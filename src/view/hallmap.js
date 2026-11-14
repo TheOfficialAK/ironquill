@@ -17,6 +17,7 @@ import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
 import { crowdStep } from './crowd.js';
 import { beginLeave, beginArrive, cancelLeave, leaveTick } from './leave.js';      // setting out together by the gate (iq-m5-194)
+import { lettingGo } from '../sim/dismiss.js';      // a hero let go walks out by the gate (iq-m5-280, view only)
 import { seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep, SIT } from './seating.js';
 import { decorOn, guildCols, liveryKey, heraldryOf } from '../sim/livery.js';      // the guild's livery and decor (Treasury II, H4: cosmetic)
 import { wingsKey } from '../sim/wings.js';
@@ -829,8 +830,8 @@ export class HallMap {
     // gate and out through it together while the Quarter is looked at; dropped at once only when it is not
     { const homeN = new Set(home.map(([m]) => m)), go = [];
       for (const [k, w] of this.walkers){ if (w.staff || w.animal) continue; if (homeN.has(k)){ if (w.leave && w.leave.grp.kind === 'leave') cancelLeave(this, w); continue; } if (!w.leave) go.push(w); }
-      if (go.length){ const T = g.realm && g.realm.trip, co = new Set((T && [...(T.party || []), ...(T.carry || [])]) || []), A = go.filter(w => co.has(w.name)), B = go.filter(w => !co.has(w.name)), ck = (g.clock || 0) | 0;
-        for (const [ws, id] of [[A, 'company'], [B, 'guild']]) if (ws.length && !beginLeave(this, this.leaveA(), ws, {id: id + ':' + ck, who: id})) for (const w of ws) this.walkers.delete(w.name); }
+      if (go.length){ const T = g.realm && g.realm.trip, co = new Set((T && [...(T.party || []), ...(T.carry || [])]) || []), LG = go.filter(w => lettingGo(g, w.name)), A = go.filter(w => co.has(w.name) && !LG.includes(w)), B = go.filter(w => !co.has(w.name) && !LG.includes(w)), ck = (g.clock || 0) | 0;
+        for (const [ws, id] of [[A, 'company'], [B, 'guild'], [LG, 'letgo']]) if (ws.length && !beginLeave(this, this.leaveA(), ws, {id: id + ':' + ck, who: id})) for (const w of ws) this.walkers.delete(w.name); }
       if (fresh.length > 1 && this.settled) beginArrive(this, this.leaveA(), fresh, {id: 'in:' + ((g.clock || 0) | 0), who: 'guild'}); }
     for (const [n, h] of home){ const w = this.walkers.get(n); w.gear = h.gear; w.cls = h.cls; w.mood = h.mood; }
     // the first look at the Quarter (iq-m5-168): everyone found where their day has them now, asleep in their beds or up in

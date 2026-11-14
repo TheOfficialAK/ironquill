@@ -51,7 +51,7 @@ export function fixSquads(g){
   return S;
 }
 export const squadOf = (g, n) => fixSquads(g).list.find(q => q.members.includes(n)) || null;
-const lead = h => (h.lv || 1) + 10*(h.acumen || .6) + (h.mood || 0);
+export const lead = h => (h.lv || 1) + 10*(h.acumen || .6) + (h.mood || 0);      /* (who leads a squad best; read by sim/dismiss.js too, iq-m5-280) */
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
 
 /* who may serve in a squad: party-duty heroes outside the Company and not standing in with it */

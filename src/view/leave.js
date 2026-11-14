@@ -45,6 +45,7 @@ export const LEAVE_WORDS = {
   helped: 'Setting out, helped along by the others',
   arrive: 'Coming in with the others',
   arriveWait: 'Gathered with the others, just arrived',
+  letgo: 'Leaving the guild for good',
 };
 /* the policing's eyes (tools/police/leave200.mjs): every walker taken off, with where and whether it could be seen */
 export const LEAVE_LOG = {on: false, gone: [], groups: []};
@@ -114,7 +115,7 @@ export function cancelLeave(map, w){ const L = w && w.leave; if (!L) return; dro
 function drop(grp, w){ const i = grp.members.indexOf(w); if (i >= 0) grp.members.splice(i, 1); }
 
 /* the words for the card: null when the walker is not leaving or coming in */
-export function leaveWords(w){ const L = w && w.leave; return L ? L.words : null; }
+export function leaveWords(w){ const L = w && w.leave; return L ? (L.grp && L.grp.who === 'letgo' ? LEAVE_WORDS.letgo : L.words) : null; }      /* (a hero let go, iq-m5-280) */
 
 /* off the screen a walker is simply where it is going (the town's own rule): it is put on its path just short of where
    the path comes into view, and walks from there */
@@ -141,7 +142,7 @@ const faceGate = (w, G) => { const f = G.gate; w.facing = (f[0] - w.x - (f[1] - 
    someone asleep; the map's adapter puts it in a bubble in the speaker's voice (A.say). Cosmetic: the views' random */
 export const LEAVE_TALK = {gather: .55, wait: .5, go: .6, hurt: .8, arrive: .5, waitAfter: 4};
 function talk(A, grp, kind, w){ if (!A.say || !w || w.asleep || w.lying) return; const S = grp.said || (grp.said = {}); if (S[kind]) return; S[kind] = true;
-  if (Math.random() >= (LEAVE_TALK[kind] || .5)) return; const k = String(grp.who || '').startsWith('r') && kind !== 'hurt' ? 'rival' : kind; try { A.say(w, leaveLine(k)); } catch (e) {} }
+  if (Math.random() >= (LEAVE_TALK[kind] || .5)) return; const k = grp.who === 'letgo' ? 'letgo' : String(grp.who || '').startsWith('r') && kind !== 'hurt' ? 'rival' : kind; try { A.say(w, leaveLine(k)); } catch (e) {} }
 export function leaveTick(map, A, dt){
   const list = map._leave, nowT = typeof performance !== 'undefined' ? performance.now() : Date.now(), gap = map._leaveAt ? nowT - map._leaveAt : 0; map._leaveAt = nowT; if (!list || !list.length) return;
   // (13 Nov, the user: Brynja and Wren still walking out of the Quarter when the Company was halfway to Millbrook): a map not

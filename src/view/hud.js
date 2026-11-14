@@ -135,6 +135,7 @@ import { waitLineFinder, finderMode, setFinderMode, FINDER_MODES, pickHero, canC
 import { className } from '../sim/classes.js';
 import { heldLine } from '../sim/refill.js';      // new tenants (iq-m5-188)
 import { openTale, taleLines, heardTales } from '../sim/tales.js';
+import { dismissBlocks, dismissPop } from './dismisssheet.js';      // DISMISS on a hero's page and the hold that confirms it (iq-m5-280)
 import { waitShown } from './waitfoes.js';
 import { liveDraw } from './framepace.js';      // waiting monsters seen only as far as the party sees (iq-m5-281)
 import { heardRoads, roadTaleLines } from '../sim/roadtales.js';      // tales of the roads (iq-m5-265)      // rumours that are sometimes wrong (iq-m5-188)
@@ -302,6 +303,14 @@ export class Hud {
   /* how tall a row of buttons must be (UI units) for a thumb's tap of TAP.fail CSS px on this phone, less the gap between rows (iq-m5-215) */
   /* the last hit made a thumb's height, centred on what it was (a chip drawn 14 high taps 40 CSS px; iq-m5-215) */
   tallLast(floor = TAP.fail){ const h = this.hits[this.hits.length - 1], T = this.thumb(0, floor); if (h && h.h < T){ h.y -= (T - h.h)/2; h.h = T; } return h; }
+  /* a button confirmed by holding it (iq-m5-280, DISMISS; as NEW GAME's on the start page): a finger down on a hit with
+     hold starts it (main.js press), lifted early nothing happens (main.js tap and cancel), held its secs it goes once.
+     The hold is let go if its button is no longer on the screen */
+  holdDown(x, y){ const q = this.hits.find(q => q.hold && x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h); if (!q) return false; this.holding = {t0: performance.now(), fn: q.hold, key: q.holdKey, secs: q.secs || 2, done: false}; return true; }
+  holdUp(){ const H = this.holding; this.holding = null; return !!H; }
+  holdFrac(key){ const H = this.holding; return H && H.key === key ? Math.min(1, (performance.now() - H.t0)/1000/H.secs) : 0; }
+  holdTick(){ const H = this.holding; if (!H || H.done) return; if (!this.hits.some(q => q.holdKey === H.key)){ this.holding = null; return; }
+    if ((performance.now() - H.t0)/1000 < H.secs) return; H.done = true; try { H.fn(); } catch (e){ this.note = {text: 'That did not go through: nothing was changed.', t: 0}; } }
   thumb(gap = 0, floor = TAP.fail){ return Math.ceil(floor*1.03/(this.cssPx || 1.07)) - gap; }
   open(m){ if (m && m.back === 'town' && !m.townAt) m.townAt = this.townPlace;      // the town it was opened in, so closing it goes back there (iq-m5-136)
     if (m && m.back === 'realm' && m.realmCo == null) m.realmCo = this.realmCo;      // the map it was opened over: the Company's (COMPANY) or the map to browse (MAP), so closing it goes back to the same (iq-m5-172)
@@ -376,6 +385,7 @@ export class Hud {
 
   draw(g, run, W, H, top, speed, cloud){
     const A = this.anim; this.cloudRef = cloud;
+    this.holdTick();      // a button held down to confirm (iq-m5-280: DISMISS)
     this.deciding = false;      // set by any decision card drawn this frame: time stands still until the player answers (main.js; the user, 30 Oct)
     if (this.mode !== this.lastMode){ if (this.lastMode) A.mode = 0; this.lastMode = this.mode; }
     // time away being settled (iq-m5-072): the cover alone, over a dark screen; the scene fades in afterwards
@@ -1114,6 +1124,7 @@ export class Hud {
     { const F = friendsOf(G.life, n).filter(f => placeById(f.place)); if (F.length) B.push(this.tb(g, `Friends in town: ${F.map(f => `${friendName(f)} of ${placeById(f.place).name}`).join('; ')}.`, x + 10, w - 20, FAINT, 4, 'friends')); }
     if (hh.colt) B.push(this.tb(g, `Rides out with ${hh.colt.name}, a ${COATS[hh.colt.coat] || 'dun'} colt gentled at ${(placeById(hh.colt.place) || {name: 'Thornby'}).name}.`, x + 10, w - 20, FAINT, 4, 'colt'));
     { const S = ((G.realm && G.realm.ships) || []).find(s => s.hero === n); if (S) B.push(this.tb(g, `A ship bears ${n}'s name: ${S.ship}, out of Saltmere.`, x + 10, w - 20, FAINT, 4, 'namedShip')); }
+    B.push(...dismissBlocks(this, g, x, w, n));      // DISMISS, greyed with why when not now; never on a founder's page (iq-m5-280, view/dismisssheet.js)
     // (13 Nov, the user: "the new layout should also account for new info shown like more skills or pack still fitting on
     // a page"): what the page holds measured against the most the screen gives a sheet; over it, the next step closes up
     // (the pack to one row, the skills to come to one row, the carried skills as icons), each behind a tap; a change in
@@ -1186,6 +1197,7 @@ export class Hud {
     const add = (t, col) => { for (const l of wrap(t, pw - 16)) rows.push([l, col]); };
     if (m.pop.k === 'slot') return slotPop(this, g, m, hh, n, x, y, w, h);      // gear in the player's hands (iq-m5-063, view/gearsheet.js)
     if (m.pop.k === 'sub') return this.subPop(g, m, hh, n, x, y, w, h);
+    if (m.pop.k === 'dismiss') return dismissPop(this, g, m, hh, n, x, y, w, h);      // the hold that lets a hero go (iq-m5-280)
     { const S = skillOf(m.pop.id); if (!S){ m.pop = null; return; } const K = known(hh, G), kn = K[S.id], on = loadout(hh, G).some(z => z.id === S.id);
       const how = S.tier === 'M' ? `from a mastery tome, read at level ${S.lv} or more` : S.tier === 'L' ? `a deed: ${DEED_WORD[S.deed] || S.deed}` : S.tier === 'A' ? 'level 100 and the rite at the Ashgate' : S.lv ? `learned at level ${S.lv}` : 'only from a skill book';
       add(`${S.name}${kn ? `  ·  rank ${K[S.id]} of 5` : `  ·  ${how}`}`, S.tier ? GOLD : CREAM); add(S.desc, DIM);

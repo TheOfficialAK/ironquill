@@ -49,6 +49,7 @@ import { USE_TUNE, leanOf, noteUse } from '../world/uses.js';      // the furnit
 import { crowdStep, CROWD } from './crowd.js';
 import { SIT, seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep } from './seating.js';
 import { beginLeave, beginArrive, cancelLeave, leaveTick } from './leave.js';      // leaving together by the gate, and coming in by it (iq-m5-194)
+import { lettingGo } from '../sim/dismiss.js';      // a hero let go walks out by the way in (iq-m5-280, view only)
 import { BUILDINGS, sigBuildings, YARD_SIZE, feastAt } from '../sim/places.js';
 import { districtOf, DISTRICT_BLD } from '../sim/districts.js';
 import { identityOf, buildingLook, stallLook, stallV, FITTINGS, INN_NAMES, TAV_NAMES } from '../world/identity.js';      // each place's own inns, taverns, markets and frontages (iq-m5-269)
@@ -2648,10 +2649,10 @@ export class CityMap {
     // leaving (iq-m5-194, the user: "when heroes leave locations they should gather then walk out the entrance not just
     // disappear suddenly from the map"): the Company gathers by the gate and walks out through it together; anyone else of
     // the guild going (out of Greywater) the same; dropped at once only when the town is not being looked at
-    { const inH = new Set(here.map(([n]) => 'h_' + n)), co = [], rest = [];
+    { const inH = new Set(here.map(([n]) => 'h_' + n)), co = [], rest = [], gone = [];      // (gone: a hero let go, out by the way in on their own, iq-m5-280)
       for (const [k, w] of this.walkers){ if (!k.startsWith('h_')) continue; if (inH.has(k)){ if (w.leave && w.leave.grp.kind === 'leave') cancelLeave(this, w); continue; } if (w.leave) continue;
-        if (w.outOfTown){ this.walkers.delete(k); continue; } (w.company ? co : rest).push(w); }
-      for (const [ws, id] of [[co, 'company'], [rest, 'guild']]) if (ws.length && !beginLeave(this, this.leaveA(), ws, {id: id + ':' + ((g.clock || 0) | 0), who: id})) for (const w of ws) this.walkers.delete(w.id);
+        if (w.outOfTown){ this.walkers.delete(k); continue; } (lettingGo(g, w.name) ? gone : w.company ? co : rest).push(w); }
+      for (const [ws, id] of [[co, 'company'], [rest, 'guild'], [gone, 'letgo']]) if (ws.length && !beginLeave(this, this.leaveA(), ws, {id: id + ':' + ((g.clock || 0) | 0), who: id})) for (const w of ws) this.walkers.delete(w.id);
       if (fresh.length > 1 && this.ready && T0 && T0.phase === 'home') beginArrive(this, this.leaveA(), fresh, {id: 'in:' + ((g.clock || 0) | 0), who: 'company'}); }
     for (const [n, h] of here){ const w = this.walkers.get('h_' + n); if (w){ w.gear = h.gear; w.cls = h.cls; w.name = n; w.company = here0.has(n) || hurt0.has(n); w.nameTag = w.company; w.hurt = hurt0.has(n) || injured(g, h); } }
     let now = null; try { now = lifeNow(g); } catch (e) { now = null; }
