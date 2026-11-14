@@ -10,6 +10,9 @@
 //                only when the charger is there
 //   friends      a heal of the Company's reaching a teamed party's hero in a live contract (sim/meet.js; the party worn to
 //                under half once a fight so there is something to mend), and theirs ours
+//   gate         a scouted raid met at the gate (the user, 14 Nov: "they should have already gone out to face them if
+//                noticed"): in raids scouted the day before (every raid the game starts, sim/vault.js startRaid) the first
+//                blow lands at or near the Quarter's gate, never on the vault level (sim/run.js turnOut)
 // Run on its own: node tools/police/fight289.mjs [n]
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
@@ -92,4 +95,29 @@ export async function friends({grades = [1, 3, 5], n = 2} = {}){
   out.push(F('info', 'logic', `${runs} contracts with a friendly party (${met} met): ${ours} heals of the Company's reached them, ${theirs} of theirs reached the Company.`, at));
   return out;
 }
-if (import.meta.url === `file://${process.argv[1]}`){ const n = +process.argv[2] || 1; for (const f of [...await reach(), ...await live({n}), ...await friends()]) console.log(f.level, f.text, f.where || '', f.detail || ''); }
+/* a scouted raid's first blow: at or near the gate (within GATE.near paces of its middle), never on the vault level */
+export const GATE = {near: 12};
+export function judgeGate(P, at){ if (!at) return 'no blow was struck';
+  if (at.x >= P.zoneX) return 'the first blow landed on the vault level';
+  const dd = Math.hypot(at.x - (P.gate.x + P.gate.w/2), at.y - P.gate.y); return dd > GATE.near ? `the first blow landed ${dd.toFixed(0)} paces from the gate` : null; }
+export const GATE_RAID = (seed, scouted, kit) => ({seed, level: 20, rooms: {vault: 1 + seed % 4, barracks: 1, yard: 1}, vt: 1 + seed % 4, scouted, rival: {name: 'The Grey Hand', cols: ['#a00', '#ff0']},
+  defenders: [{name: 'Brann', cls: 'knight', lv: 20, post: 'guard', gear: kit('knight', 20)}, {name: 'Brynja', cls: 'cleric', lv: 19, post: 'sleep', room: 'barracks', gear: kit('cleric', 19)},
+    {name: 'Wren', cls: 'ranger', lv: 21, post: 'home', room: 'yard', gear: kit('ranger', 21)}, {name: 'Odrin', cls: 'mage', lv: 20, post: 'home', room: 'great', gear: kit('mage', 20)}, {name: 'Ivo', cls: 'paladin', lv: 20, post: 'sleep', room: 'barracks', gear: kit('paladin', 20)}],
+  wardens: [{name: 'Gareth', cls: 'knight', lv: 18, post: 'gate', room: 'gate', role: 'warden', k: .6}, {name: 'Osric', cls: 'knight', lv: 18, post: 'home', room: 'great', role: 'steward', k: .6}],
+  raiders: [{cls: 'knight', lv: 21}, {cls: 'mage', lv: 20}, {cls: 'cleric', lv: 19}, {cls: 'ranger', lv: 22}, {cls: 'berserker', lv: 20}].slice(0, 3 + seed % 3)});
+export async function firstBlow(o){ const RN = await imp('src/sim/run.js'), run = RN.newRaid(JSON.parse(JSON.stringify(o)));
+  let at = null; while (!run.result && run.tick < 12000){ RN.raidStep(run); if (!at) for (const e of run.events) if (e.type === 'dmg' && !e.immune && !e.image && e.n > 0){ at = {x: e.x, y: e.y, t: run.t}; break; } }
+  return {at, P: run.d.raid, run}; }
+export async function gate({n = 6} = {}){
+  await imp('src/sim/run.js'); const out = [], IT = await imp('src/sim/items.js'), RG = await imp('src/sim/rng.js'), at = 'src/sim/run.js turnOut'; let held = 0, near = [], far = [];
+  for (let k = 0; k < n; k++){ const r = RG.rng(5 + k), kit = (c, lv) => IT.starterKit(r, c, lv), seed = 4100 + k*37;
+    const A = await firstBlow(GATE_RAID(seed, true, kit)), why = judgeGate(A.P, A.at);
+    if (why) out.push(F('error', 'logic', `A scouted raid (seed ${seed}): ${why}; it should be met at the gate.`, at));
+    else near.push(Math.hypot(A.at.x - (A.P.gate.x + A.P.gate.w/2), A.at.y - A.P.gate.y));
+    if (A.run.result && A.run.result.won) held++;
+    if (!A.run.heroes.some(h => h.rear)) out.push(F('error', 'logic', `A scouted raid (seed ${seed}) left nobody to keep the treasure room's door.`, at));
+    const B = await firstBlow(GATE_RAID(seed, false, (c, lv) => IT.starterKit(RG.rng(5 + k), c, lv))); if (B.at) far.push(B.at.x >= B.P.zoneX ? 'vault' : Math.hypot(B.at.x - (B.P.gate.x + B.P.gate.w/2), B.at.y - B.P.gate.y).toFixed(0)); }
+  out.push(F('info', 'logic', `${n} scouted raids: the first blow ${near.map(v => v.toFixed(0)).join(', ')} paces from the gate, ${held} held; unscouted, the same raids' first blows at ${far.join(', ')} (the late alarm kept).`, at));
+  return out;
+}
+if (import.meta.url === `file://${process.argv[1]}`){ const n = +process.argv[2] || 1; for (const f of [...await reach(), ...await gate(), ...await live({n}), ...await friends()]) console.log(f.level, f.text, f.where || '', f.detail || ''); }

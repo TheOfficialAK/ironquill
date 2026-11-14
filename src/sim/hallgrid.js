@@ -373,7 +373,8 @@ export function buildHall(g, opts){
   }
   // the raiders come up the road from out of sight
   const raid = {entry: [GATE.x + 1, gy + 8], stairsUp, landing: V.landing, door: V.door, traps: V.traps, loot: V.loot, collapse: V.collapse, posts: V.posts, maze: V.maze, zoneX: UX - 4,
-    hallDoor: [PLAN.great.x + Math.floor(PLAN.great.w/2) + .5, PLAN.great.y + PLAN.great.h + .5], vaultRoom: vb};
+    hallDoor: [PLAN.great.x + Math.floor(PLAN.great.w/2) + .5, PLAN.great.y + PLAN.great.h + .5], vaultRoom: vb,
+    gate: {x: GATE.x, w: GATE.w, y: gy}};      /* (the Quarter's gate in the low wall: where a scouted raid is met, sim/run.js turnOut, 14 Nov) */
   const hd = {W, H, tiles, block, props, deco, decals, objs, traps, gates, rooms: list, roomOf, fk, wk, lastFloor: false, raid};
   keepLedger('hall', `${r}/${c}/${vt}${opts && opts.raid ? '/raid' : ''}`, PL, hd);
   return {d: hd, rooms, explored: new Uint8Array(W*H).fill(1), visible: lit, rank: r, cond: c, stage: hallStage(g), zoneX: UX - 4, bld,

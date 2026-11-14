@@ -714,7 +714,12 @@ TOPICS.push(
 );
 /* the Steward's party's words in a raid (iq-m5-218; sim/run.js, bubbles from the raid's own talk stream) */
 export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! They\'re at the gate!', 'Not past this gate, you won\'t.', 'Ring the bell! Raiders!', 'Hold here. Make them pay for every step.'),
-  fall: L('Back to the hall! I\'ve done what I can.', 'I\'m spent. Falling back!', 'To the great hall. Hold them, the rest of you!', 'That\'s all I have. Back, back!', 'Leave them to the heroes now.')};
+  fall: L('Back to the hall! I\'ve done what I can.', 'I\'m spent. Falling back!', 'To the great hall. Hold them, the rest of you!', 'That\'s all I have. Back, back!', 'Leave them to the heroes now.'),
+  /* a scouted raid met at the gate (14 Nov): turning out, the line holding the gate as they come, the rearguard at the vault */
+  turnout: L('They\'re coming. Everyone to the gate.', 'Scouts were right. Out we go.', 'Front line at the gate, the rest behind.', 'We meet them on the road, not in our cellar.', 'Form up by the gate. Quickly now.', 'No one gets as far as the treasure room.', 'Light the braziers. Let them see us waiting.'),
+  hold: L('Here they come. Hold the line!', 'Steady. Let them come to us.', 'Not one step past the gate!', 'Now! Hit them as they come through!', 'Hold! Make them pay for the road.', 'Shoulder to shoulder. Hold the gate!'),
+  rear: L('I\'ll keep the vault door.', 'Go on. I\'ve got the treasure room.', 'Nobody gets past me down here.', 'I\'ll hold the door. Shout if they break through.'),
+  back: L('Give ground! Back towards the vault!', 'They\'re through! Fall back to the treasure room!', 'Back, back, keep between them and the door!', 'Don\'t let them get round us. Back to the vault!')};
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 export const FEATURES = {
   'iq-m5-167': {what: 'the battle AI\'s plan and who to hit', topics: ['tac_plan'], battle: ['callBack'], run: ['tactics']},
@@ -752,7 +757,7 @@ export const FEATURES = {
   'iq-m5-273': {what: 'the trades\' goods on show in their rooms', topics: ['displays']},
   'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']},
   'iq-m5-285': {what: 'the camp struck before the Company sets out: a word as they start to pack', leave: true},
-  'iq-m5-289a': {what: 'healing, wards and songs that reach a friendly party fighting beside the Company, and their healers helping ours', battle: ['friendHeal', 'friendThanks']}
+  'iq-m5-289a': {what: 'healing, wards and songs that reach a friendly party fighting beside the Company, and their healers helping ours; a scouted raid met at the gate', battle: ['friendHeal', 'friendThanks'], raid: ['turnout', 'hold', 'rear', 'back']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
