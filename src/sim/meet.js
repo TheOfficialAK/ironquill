@@ -22,7 +22,7 @@ import { rng, hashSeed } from './rng.js';
 import { isHealer, CLASSES } from './classes.js';
 import { the, The } from './words.js';
 import { rivalAt, rivalSays } from './rivals.js';
-import { allyTarget, laneStep, allySpot } from './tactics.js';      // a party teamed up with the Company takes its kill order and keeps out of its lanes (iq-m5-167)
+import { allyTarget, laneStep, allySpot, allyApproach } from './tactics.js';      // a party teamed up with the Company takes its kill order and keeps out of its lanes (iq-m5-167)
 import { WORK, est, offFloor, onFloor, onWork, othersFoe, turnBack, follow, idleWatch, spawnParty, keepApart } from './others.js';
 import { LADDER_HOOKS } from './ladder.js';      // the ladder's ambush, played here (iq-m5-116/122)
 
@@ -188,7 +188,9 @@ function teamStep(run, M, A, heroes, fighting, D, S, dt){
       if (held && Math.hypot(held[0] - s.x, held[1] - s.y) > .5 && A.free(held[0], held[1])) A.moveE(s, held[0], held[1], A.speed, .3);
       else if (held) s.facing = f.x > s.x ? 1 : -1;
       else if (lane && A.free(lane[0], lane[1])) A.moveE(s, lane[0], lane[1], A.speed, .2);
-      else if (Math.hypot(f.x - s.x, f.y - s.y) > reach) A.moveE(s, f.x, f.y, A.speed, reach*.85); else blow(run, M, A, s, f, dt, ranged); }
+      else if (Math.hypot(f.x - s.x, f.y - s.y) > reach){ const ap = allyApproach(run, s, f, reach, A.free);      // in from the side of the Company's lanes, at its reach (14 Nov)
+        if (ap && Math.hypot(ap[0] - s.x, ap[1] - s.y) > .3) A.moveE(s, ap[0], ap[1], A.speed, .2); else A.moveE(s, f.x, f.y, A.speed, reach*.85); }
+      else blow(run, M, A, s, f, dt, ranged); }
     else { const T = A.trail(3.9 + i*.9); if (Math.hypot(T.x - s.x, T.y - s.y) > .8) A.moveE(s, T.x, T.y, A.speed*1.05, .6); else s.doing = 'talk'; } });
   if (fighting) keepApart(run, A, S, A.speed*.6);
   if (!M.helped && M.hits >= 3){ M.helped = true; A.log(`${M.They} fight${M.plural ? '' : 's'} beside the party.`, 'gold'); }
