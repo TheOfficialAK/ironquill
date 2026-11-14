@@ -20,7 +20,7 @@ import { T as TILE } from '../sim/dungeon.js';
 import { los as losOf } from '../sim/path.js';
 import { cachedNight, cachedEmber, shadeOf } from './buildart.js';
 import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../gfx/shade.js';
-import { drawMount, drawStanding } from './trophyart.js';
+import { drawMount, drawStanding, drawGreatMount } from './trophyart.js';
 import { foeIngest, drawFoeFx, drawDanger, foeShield, foeOnHero } from './foefx.js';
 import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';
 import { powerIngest, drawPowerFx } from './powerfx.js';      // legendary powers, seen (iq-m5-199)      // the fight affixes, seen (iq-m5-170)
@@ -563,7 +563,7 @@ export class WorldView {
     if (RG.hold && !foe){ const H = {hold: RG.hold, fc, sc}; this.held.set(e.id, H);      // the party's light in the bearer's far hand: a torch while one burns, else a lantern
       if (e.id === this.bearerId || (e.stranger && e.torch && !e.downed && !run.home)){ H.kind = e.stranger ? 'torch' : lightKind(run.where, this.bearerLit); /* (iq-m5-137: a torch, or a lantern where the kind of dungeon calls for one) */ H.src = heldPoint(H.kind, RG.hold.far, fc, sc); (H.kind === 'torch' ? drawTorch : drawLantern)(g, RG.hold.far, fc, sc, now, e.id); } }      // (another party in the dungeon carries its own torch, iq-m5-110)
     if (e.gear){ const A = RG.arm; g.save(); if (A && A.rot){ g.translate(A.dx, A.dy); g.translate(A.px, A.py); g.rotate(A.rot); g.translate(-A.px, -A.py); } else if (A) g.translate(A.dx, A.dy); drawGearFx(g, e, layers, RG.x, RG.y, fc < 0, sc, now); g.restore(); }
-    if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5); RG.tint(g, '#ffffff'); g.globalAlpha = dead ? Math.max(0, 1 - (this.dead.get(e.id) || 0)/1.2) : 1; }
+    if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5) * (e.great ? .3 : 1); RG.tint(g, '#ffffff'); g.globalAlpha = dead ? Math.max(0, 1 - (this.dead.get(e.id) || 0)/1.2) : 1; }
     if (e.m || e.bspec) this.monOverlay(g, e, bx, by, sc, now, dead, layers, fc, RG);
     if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
     if (!foe && !dead) this.heroOverlay(g, run, e, x, y, now);
@@ -901,6 +901,7 @@ export class WorldView {
       if (board) add(t.x + t.y - .46, () => { const X = Math.round(x), Y = Math.round(y), top = Y - t.lift - 13; g.fillStyle = 'rgba(20,16,34,.3)'; g.fillRect(X - 9, Y - 1, 19, 3);
         g.fillStyle = '#3a2614'; g.fillRect(X - 9, top, 2, Y - top); g.fillRect(X + 7, top, 2, Y - top); g.fillStyle = '#5a3a22'; g.fillRect(X - 8, top + 1, 16, Math.min(28, Y - top - 6)); g.fillStyle = '#7a5232'; g.fillRect(X - 9, top, 18, 1); g.fillRect(X - 8, top + 1, 1, Math.min(28, Y - top - 6)); });
       if (t.k === 'mount') add(t.x + t.y - .45 + (t.dx != null ? .5 : 0), () => { drawMount(g, t.look, x + (t.dx || 0), y - t.lift, t.taken); if (t.taken) this.labels.push({kind: 'text', x: x + (t.dx || 0), y: y - t.lift - 12 - (t.dx != null ? 0 : 0), text: `TAKEN BY ${String(t.by || 'RAIDERS').toUpperCase()}`, col: '#ff9a8a', alpha: .9}); });
+      else if (t.k === 'great') add(t.x + t.y + .3, () => drawGreatMount(g, t.look, x, y - t.lift));      // a great beast's head, a great mount on the back wall (iq-m5-277)
       else if (t.k === 'rack') add(t.x + t.y + .4, () => { const X = Math.round(x), Y = Math.round(y);      // two rough posts and a crossbar
         g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(X, Y, 22, 6, 0, 0, 7); g.fill(); g.fillStyle = '#3a2614'; g.fillRect(X - 21, Y - 34, 3, 34); g.fillRect(X + 18, Y - 34, 3, 34);
         g.fillStyle = '#5a3a22'; g.fillRect(X - 22, Y - 33, 44, 3); g.fillStyle = '#7a5232'; g.fillRect(X - 22, Y - 33, 44, 1); g.fillRect(X - 21, Y - 34, 1, 34); });
@@ -1027,7 +1028,7 @@ export class WorldView {
         if (e.hold) e.hold(g, Math.round(bx), Math.round(by), e, now, {spr, glow});      // what they carry in a town's happening: a bucket, a lantern, a drum, a wooden sword, a rider
         // a legendary or ancestral weapon glows in its own colour (weapons take no dark edge; src/gfx/depth.js)
         if (e.gear) drawGearFx(g, e, layers, bx, by, fc < 0, sc, now);      // the finest gear glows (view/gearart.js)
-        if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5); for (const n of layers) sprTint(g, n, bx, by, fc < 0, sc, '#ffffff'); }
+        if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5) * (e.great ? .3 : 1); for (const n of layers) sprTint(g, n, bx, by, fc < 0, sc, '#ffffff'); }
         if (e.m || e.bspec) this.monOverlay(g, e, bx, by, sc, now, dead, layers, fc);      // (a built boss: its element's tint and glow)
         if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
         if (!foe && !dead) this.heroOverlay(g, run, e, x, y, now);

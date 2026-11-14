@@ -275,6 +275,7 @@ export function squadLine(g, q){
   if (q.trip.recalled) return 'Turning back for the hall';
   if (q.trip.raid != null){ const nm = (((g.realm.rivals || {}).list || []).find(z => z.id === q.trip.raid) || {}).name || 'a rival guild';      // with the warband on a rival's hall (iq-m5-276)
     return A.mode === 'camp' ? `Camped by the road with the warband` : A.phase === 'out' ? `Riding with the warband on ${poss(nm)} hall` : A.phase === 'delve' ? `With the warband at ${poss(nm)} hall` : `Riding home from ${poss(nm)} hall`; }
+  if (q.trip.hunt) return A.phase === 'out' ? `Riding out to join the hunt at ${placeName(q.trip.dest)}` : A.phase === 'delve' ? `With the Company at the hunt near ${placeName(q.trip.dest)}` : `Riding home from the hunt at ${placeName(q.trip.dest)}`;      // called to a great beast's hunt or a giant (sim/beasts.js, iq-m5-277)
   if (q.trip.sq){ const w = questWhere(g, q.trip, A.phase); if (w) return A.mode === 'camp' ? `${w}; camped by the road for the night` : w; return `Walking home from ${placeName(q.trip.dest)}`; }
   if (A.mode === 'camp') return A.phase === 'out' ? `Camped by the road to ${s.name}` : `Camped by the road home from ${s.name}`;
   if (A.phase === 'out') return `On the road to ${s.name}`;

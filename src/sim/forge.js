@@ -354,7 +354,7 @@ export function commCost(g, h, slot){
   return {gold, mats, from, buy, rar, days: rar === 'anc' ? COMM_TUNE.ancDays : COMM_TUNE.days};
 }
 /* the slot's kind for a hero's calling (a knight's sword, a mage's robe) */
-const kindFor = (cls, slot) => { const K = COMM_KIT[cls] || COMM_KIT.knight; return slot === 'weapon' ? K.weapon : slot === 'offhand' ? K.offhand : ['helm', 'chest', 'gloves', 'boots'].includes(slot) ? K.armour : slot === 'ring2' ? 'ring' : slot; };
+export const kindFor = (cls, slot) => { const K = COMM_KIT[cls] || COMM_KIT.knight; return slot === 'weapon' ? K.weapon : slot === 'offhand' ? K.offhand : ['helm', 'chest', 'gloves', 'boots'].includes(slot) ? K.armour : slot === 'ring2' ? 'ring' : slot; };
 const RARITY_RANK = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
 /* how much better a commission would be than what the hero wears there (a share: 0.25 is a quarter more power) */
 export function commGain(g, name, slot){ const h = g.heroes[name]; if (!h) return 0; const rar = commRar(h), est = Math.min(powerCap(h.lv || 1), Math.round(powerAt((h.lv || 1) + 5) * ({com: .72, unc: .78, rar: .86, epi: .93, leg: 1, anc: 1.1})[rar])), cur = (h.gear || {})[slot];

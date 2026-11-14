@@ -118,6 +118,7 @@ const CORE = {
     '{us} ambush got us at the gate', 'our healer is still shaking', '{us} guards hit like trolls', 'retreat was not the plan', 'not raiding {us} again'],
   ambushed: ['{us} jumped our lads on the road. noted', 'so {us} ambushes people now', 'watch the roads, {us} is out for blood', '{us} hit our party on the way to a run. cowards', 'we will remember this, {us}'],
   ambush_won: ['{us} tried to jump us on the road', '{us} ambush went well for us', 'nice try {us}', '{us} laid an ambush and got sent home', 'tell {us} to bring more next time'],
+  beast_top: ['our {hero} did the most harm to {beast}. the prize is ours', 'hit {beast} harder than the {us} lot. ask {hero}', '{hero} is wearing the prize from {beast} and will not shut up about it', 'stood with {us} against {beast}. we won the prize though', 'most harm to {beast}: {hero}. just saying'],
   statue: ['saw the new statue in {town}. bit much', '{us} put up a statue of themselves in {town}. we should do that', 'pigeons love the new statue in {town}', 'the statue in {town} looks nothing like them', 'they unveiled a statue in {town} today. there was cake',
     'went to {town} and everyone kept pointing at the statue', 'if we save {town} next time do we get a statue too', 'that statue in {town} is taller than they are'],
   /* iq-m5-276: the warband of the guild at their own hall */

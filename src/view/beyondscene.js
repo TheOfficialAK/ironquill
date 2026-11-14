@@ -5,6 +5,7 @@ import { hashSeed } from '../sim/rng.js';
 import { resolveScene } from '../sim/run.js';
 import { SCENES } from '../sim/scene.js';
 import { BEYOND, BEYOND_TITLE as TITLE } from '../sim/beyond.js';
+import { KINDS } from '../sim/beastdata.js';      // (a rival's hunt fought on the beast's own ground, iq-m5-277)
 /* the scene's options for a note: its foes at k of their usual strength */
 function optsOf(e, k){
   const base = {seed: hashSeed('beyond', e.id, e.seed >>> 0, Math.round(k*100)), level: e.lv || 1, grade: e.grade || 1, party: e.party, luck: e.won ? 1 : -1, night: !!e.night, land: e.land || null, title: TITLE[e.kind] || (e.kind === 'finder' ? 'A RUN WITH ANOTHER GUILD' : 'BEYOND THE DUNGEON'), sub: e.sub || null, foeK: Math.round(k*100)/100,
@@ -13,6 +14,10 @@ function optsOf(e, k){
   if (e.kind === 'squad') return Object.assign(base, {id: 'beyond_squad', foes: foes('beyond_squad')});
   if (e.kind === 'lend' || e.kind === 'finder') return Object.assign(base, {id: 'beyond_lend', foes: foes('beyond_lend'), vars: Object.assign(base.vars, {rival: e.rival})});
   if (e.kind === 'rescue') return Object.assign(base, {id: 'beyond_rescue', foes: [], foeK: 1, luck: 1, npcs: rescuers(e), vars: Object.assign(base.vars, {rival: e.byName || ''})});
+  // the great beasts (iq-m5-277, sim/beasts.js): a beast falling on a village (its watch can only get the people clear), or
+  // another guild's hunt; fought at the beast's own strength, so the ladder steps it until the fight ends as it did
+  if (e.kind === 'beast' || e.kind === 'beasthunt') return Object.assign(base, {id: e.kind === 'beast' ? 'beyond_beast' : 'beyond_beasthunt', map: e.kind === 'beast' ? 'bf_burnt' : (KINDS[e.beast] && KINDS[e.beast].fields[(e.seed >>> 0) % KINDS[e.beast].fields.length]) || 'bf_clearing', land: Object.assign({}, e.land || {}, {beast: e.beast}), noMatch: true, branch: null,
+    foes: [{kind: 'wb_' + e.beast, n: 1, at: 'set'}], vars: Object.assign(base.vars, {rival: e.rival || ''})});
   return Object.assign(base, {id: 'beyond_cultraid', foes: foes('beyond_cultraid'), branch: e.won ? 'ok' : 'bad'});
 }
 /* who carries a fallen Company out (iq-m5-289): enough of them for everyone who cannot walk (all but the one or two who
@@ -26,6 +31,6 @@ function rescuers(e){ const n = (e.party || []).length || 4, borne = Math.max(0,
 /* the scene for a note, ending as the note says (cosmetic: built only when watched) */
 export function beyondScene(e){
   const fight = e.kind !== 'rescue', L = e.won ? BEYOND.ladder.win : BEYOND.ladder.lose; let best = null;
-  for (const k of fight ? L : [1]){ const o = optsOf(e, k), run = resolveScene(o), R = run.result, won = !R.lost && !(R.min < .3 && !e.won); best = {o, time: R.time}; if (!fight || won === !!e.won) break; }      // (a fight that went badly: the party beaten down, or driven back with the worst of it)
+  for (const k of fight ? L : [1]){ const o = optsOf(e, k), run = resolveScene(o), R = run.result, won = R.bt ? R.bt.hpF <= 0 : !R.lost && !(R.min < .3 && !e.won); best = {o, time: R.time}; if (!fight || won === !!e.won) break; }      /* (a great beast's: won only when it falls, iq-m5-277) */      // (a fight that went badly: the party beaten down, or driven back with the worst of it)
   return best;
 }

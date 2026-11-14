@@ -152,6 +152,9 @@ M('nature', 'meadow scree drift windcrust fern foxglove', {b: 'soft'}); for (con
 M('nature', 'serac crevasse cornice icefall buttress nurselog waterfall'); for (const [id, w, h] of [['serac', 2, 2], ['crevasse', 2, 1], ['cornice', 2, 1], ['icefall', 2, 2], ['buttress', 2, 2], ['nurselog', 3, 1], ['waterfall', 3, 2]]) set(id, {foot: [w, h]});
 for (const id of ['serac', 'crevasse', 'cornice', 'icefall']) set(id, {biomes: ['glacier']}); for (const id of ['buttress', 'nurselog']) set(id, {biomes: ['weald']}); set('waterfall', {aff: ['falls', 'river', 'weald'], solo: true});      // (on the bank, its falls pouring into the water below its front)
 for (const id of ['crevasse', 'cornice', 'nurselog']) set(id, {turn: 4});
+// the great beasts' spoor on their battlefields (iq-m5-277, sim/battlefield.js SPOOR): what each kind leaves where it lies up
+M('nature', 'wallow wolfden shedskin mammothbed eyrie stagring ashvent hoard charbones'); for (const [id, w, h] of [['wallow', 2, 2], ['wolfden', 2, 2], ['shedskin', 3, 1], ['mammothbed', 2, 2], ['eyrie', 2, 2], ['stagring', 2, 2], ['hoard', 2, 2], ['charbones', 2, 1]]) set(id, {foot: [w, h], aff: ['battlefield']});
+set('ashvent', {aff: ['battlefield'], light: {k: 'fire', z: 5, sched: 'always'}}); for (const id of ['shedskin', 'charbones']) set(id, {turn: 4});
 // (iq-m5-049b: each district building made unmistakable: the glassworks' cone kiln, the bellfoundry's casting pit and
 // chimney stack, the assay house's strongroom tower, the chandler's yard under its awning, the ropewalk's bays, the
 // tannery's vats, the mead hall's fire pit)
@@ -407,6 +410,7 @@ const FRONT = {
   // to the rock, the ways run along their span (set by the trek's map), the rest is round or set by its own lie
   stormhut: [0, 'lane'], shieling: [0, 'lane'], treehall: [0, 'centre'], chainpath: [0, 'wall'], lampniche: [0, 'wall'], ropebridge: [1, 'free'], walkway: [1, 'free'], oreboat: [1, 'free'],
   bellows: [0, 'free'], waterfall: [0, 'free'], lanternpost: [0, 'free'], cairn: [0, 'free'], minepillar: [0, 'free'], gianttree: [0, 'free'], larch: [0, 'free'], krummholz: [0, 'free'], juniper: [0, 'free'],
+  wallow: [0, 'free'], wolfden: [0, 'free'], shedskin: [0, 'free'], mammothbed: [0, 'free'], eyrie: [0, 'free'], stagring: [0, 'free'], ashvent: [0, 'free'], hoard: [0, 'free'], charbones: [0, 'free'],      /* (the great beasts' spoor, iq-m5-277: lying where it fell) */
   meadow: [0, 'free'], scree: [0, 'free'], drift: [0, 'free'], windcrust: [0, 'free'], serac: [0, 'free'], crevasse: [0, 'free'], cornice: [0, 'free'], icefall: [0, 'free'], fern: [0, 'free'], foxglove: [0, 'free'], buttress: [0, 'free'], nurselog: [0, 'free'],
   suitstand: [0, 'wall'], armstable: [0, 'free'], helmshelf: [0, 'wall'], polerack: [0, 'wall'], swordbarrel: [0, 'free'], toolrack: [0, 'wall'], cooltable: [0, 'free'], potionshelf: [0, 'wall'], alembic: [0, 'free'],
   herbtable: [0, 'free'], jewelcase: [0, 'wall'], boltrack: [0, 'wall'], garmentrail: [0, 'wall'], breadtable: [0, 'free'], goodsshelf: [0, 'wall'],      // the trades' goods on show (iq-m5-273)

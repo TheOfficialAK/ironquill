@@ -28,7 +28,7 @@ const MAT = {
   beard: ['#a4744a', '#7c5434', '#563a24', '#36261a'], cloth: ['#c04a40', '#922f2c', '#64201f', '#3e1618'], hood: ['#625c7a', '#46405a', '#302c40', '#1e1c2a'],
   gold: ['#fff0a8', '#e8bc54', '#ae8232', '#6e4e26'], spirit: ['#d4e8f6', '#9cbcdc', '#6888b0', '#40527e'], ghoul: ['#b0bca2', '#86927a', '#5e6856', '#3e4638'],
   nose: ['#5a4a48', '#3e3234', '#2a2226', '#1a1418'], socket: ['#3a2e34', '#2a2026', '#1e161c', '#140e14'], pink: ['#d89a8e', '#b0706a', '#7e4c4c', '#523234'],
-  wood: ['#b48250', '#8a5e38', '#623f26', '#3e281a'], brass: ['#f6dc8a', '#cca04a', '#906a2e', '#5c4222'], ribbon: ['#e05a4a', '#b03434', '#7a2228', '#4c1820']
+  cinder: ['#7a6e6e', '#544a4c', '#383034', '#221e24'], wood: ['#b48250', '#8a5e38', '#623f26', '#3e281a'], brass: ['#f6dc8a', '#cca04a', '#906a2e', '#5c4222'], ribbon: ['#e05a4a', '#b03434', '#7a2228', '#4c1820']
 };
 const FURRY = new Set(['elk', 'fur', 'furgrey', 'furdark', 'boar', 'beard', 'hair', 'bark']);
 /* the solids: E ellipsoid; C a chain of spheres [[x, y, z, r], ...] (horns, antlers, ears, tusks); G a glow, lit from within */
@@ -88,12 +88,32 @@ const LOOKS = {
   'fam:lightless': () => [E(0, -1, 1, 3.6, 4.6, 3.2, 'gloom'), E(0, 2.6, 2.8, 2.6, 1.6, 2.4, 'gloom'), ...pointy('gloom', 3, -1.6, 4, 3), E(0, 2.6, 4.6, 2, .6, .4, 'socket'), ...[-1.4, -.5, .5, 1.4].map(x => C([[x, 2.2, 4.9, .3], [x, 2.9, 5, .2]], 'ivory'))],
   'fam:blight': () => [E(0, -.6, 1, 3.8, 4.4, 3.2, 'bark'), E(0, 2.2, 3, 2.4, 1.8, 2.4, 'bark'), ...antlers('bark', .9), E(0, .4, 3.6, 1.6, 1.2, .5, 'socket'), G(-.6, .2, 4, .5, '200,240,120'), G(.7, .4, 4, .45, '200,240,120'), ...[[-3, 2.4], [3, 1.8]].map(([x, y]) => E(x, y, 2.4, 1.2, .9, .9, 'stem'))],
   'fam:rimeborn': () => [E(0, -.4, 1, 4.2, 4.6, 3.2, 'spirit'), E(0, 2.6, 2.6, 2.6, 1.4, 1.8, 'spirit'), ...both(s => C([[s*2.2, -3.6, 1.4, .8], [s*3.6, -6.6, .8, .55], [s*4.2, -9, .4, .3]], 'spirit')), ...eyes(1.6, -1, 3.5, .5, '120,200,255')],
+  // the great beasts (iq-m5-277, sim/beastdata.js KINDS[].look): each kind's head for the great mount in the hall
+  'beast:boar': () => [E(0, -.4, 1, 5.2, 4.6, 4, 'boar'), E(0, 1.8, 4.2, 3, 2.3, 3.4, 'boar'), E(0, 2, 7.2, 1.7, 1.3, .7, 'pink'), ...both(s => C([[s*2.1, 3.4, 5.6, 1], [s*3.6, 1.6, 6, .7], [s*4.2, -.8, 5.6, .45]], 'ivory')),
+    ...[-3, -1.5, 0, 1.5, 3].map(x => C([[x, -4.4, 1.6, .5], [x*1.2, -8.2, .6, .25]], 'horn')), ...pointy('boar', 3.4, -3.4, 3.4, 1.6), ...eyes(2.1, -.9, 4.2, .6, '255,120,80')],
+  'beast:wolf': () => [E(0, -.6, 1, 4.8, 4.4, 3.8, 'furgrey'), E(0, 2, 4.4, 2.6, 2, 3.8, 'furgrey'), E(0, 1.3, 8, 1, .8, .55, 'nose'), E(0, 3.6, 4, 2, 1, 2.4, 'furgrey'), ...both(s => C([[s*1.4, 4, 6, .45], [s*1.4, 5, 6.2, .3]], 'ivory')), ...pointy('furgrey', 3.1, -3.8, 5.6, 2), ...eyes(2, -1.1, 4, .7, '150,210,255')],
+  'beast:serpent': () => [E(0, -.4, 1.2, 4.2, 3.4, 4.2, 'lurker'), E(0, 1.8, 5, 2.8, 1.6, 3.4, 'lurker'), ...[-2.8, -1.4, 0, 1.4, 2.8].map(x => C([[x, -3.2, 1.6, .55], [x, -5.6, .8, .3]], 'leaf')), ...both(s => C([[s*1.2, 2.8, 7.2, .4], [s*1.2, 4, 7.4, .25]], 'ivory')), ...eyes(2.2, -1.2, 4, .65, '210,255,120')],
+  'beast:mammoth': () => [E(0, -.8, 1, 5.4, 5, 4.2, 'furdark'), E(0, 2.6, 4.2, 2, 3.6, 2, 'furdark'), ...both(s => C([[s*2, 3.4, 5, 1], [s*4, 6, 5.8, .8], [s*5.4, 5.4, 6.2, .55], [s*5.6, 3.4, 6, .3]], 'ivory')), ...roundEars('furdark', 5, -1.6, 2.2), ...eyes(2.4, -1.2, 4, .55, null)],
+  'beast:gryphon': () => [E(0, -.6, 1, 4, 4.4, 3.6, 'gold'), E(0, 1.4, 4.4, 1.8, 1.6, 2.2, 'gold'), C([[0, 1, 5.4, 1], [0, 2.6, 6.6, .7], [0, 4.2, 6.2, .4]], 'horn'), ...pointy('gold', 2.4, -3.6, 3, 1.2), ...eyes(1.8, -1.2, 3.8, .6, '255,210,90')],
+  'beast:treestag': () => [E(0, -.6, 1, 4, 4.2, 3.4, 'bark'), E(0, 2.2, 3.8, 2, 2.4, 2.6, 'bark'), ...antlers('bark', 1.35), ...[[-4, -6], [4.2, -7], [-5.4, -9], [5, -10.4], [0, -5]].map(([x, y]) => E(x, y, .6, 1.4, 1.1, 1, 'leaf')), ...eyes(1.8, -1, 3.8, .55, '170,255,120')],
+  'beast:behemoth': () => [E(0, -.4, 1, 5.2, 4.8, 4.2, 'demon'), E(0, 2.4, 4, 3, 2.2, 3, 'demon'), ...both(s => C([[s*3, -3, 1.4, 1.4], [s*5.4, -4.4, .8, 1.1], [s*6.6, -2.4, .4, .7], [s*6.4, -.4, .2, .4]], 'horndark')), ...[[-2, -1.4], [2, -2.2], [0, 3.4]].map(([x, y]) => G(x, y, 4.6, .45, '255,140,60')), ...eyes(2.2, -1, 4.2, .7, '255,170,60')],
+  'beast:dragon': () => [E(0, -.8, 1, 4.6, 4.2, 4, 'demon'), E(0, 2.4, 5.2, 2.6, 2, 4.4, 'demon'), E(0, 4, 4.8, 2.4, 1, 3.6, 'demon'), ...both(s => C([[s*2.4, -3.4, 1.2, 1.2], [s*4.2, -6.6, .4, .9], [s*5, -9.6, 0, .55], [s*4.6, -12, 0, .3]], 'horndark')),
+    ...both(s => C([[s*4.2, -.4, .6, .8], [s*6.4, -1.2, 0, .55], [s*7.6, .4, 0, .3]], 'horndark')), ...[-2, -.7, .7, 2].map(x => C([[x, 3.2, 7, .3], [x, 4, 7.2, .2]], 'ivory')), G(0, 3.8, 6.6, .7, '255,140,60'), ...eyes(2, -1.2, 4.4, .7, '255,200,60')],
+  // the giants beyond the lair (iq-m5-277, sim/beasts.js GIANT_FORMS): each form's own head
+  'giant:ossuary': () => [...skull('bone', '138,255,196'), ...both(s => C([[s*3, -3.6, 1.2, 1.1], [s*5, -6.2, .6, .8], [s*5.6, -8.8, .2, .5]], 'horn')), ...both(s => E(s*4.6, 1.8, .4, 1.4, 1.2, 1, 'bone'))],
+  'giant:ash': () => [E(0, -.6, 1, 4.4, 4.6, 3.8, 'cinder'), E(0, 2.6, 2.6, 3, 1.8, 2.6, 'cinder'), ...both(s => C([[s*3, -3, 1.2, 1.2], [s*5.6, -5, .6, .9], [s*7, -8, .2, .5]], 'horn')), ...eyes(1.8, -.9, 4, .7, '255,170,60'),
+    G(-1.6, 1.6, 4.4, .35, '255,120,40'), G(1.2, -2.8, 4.2, .3, '255,120,40'), G(0, 3.6, 4.6, .5, '255,150,60')],
+  'giant:mountain': () => [E(0, -.4, 1, 4.6, 4.8, 3.8, 'stone'), E(0, 3.4, 2.4, 3.4, 2.6, 2.8, 'gloom'), E(0, -4, 1.6, 3.8, 1.6, 2.4, 'leaf'), ...[-2.4, 0, 2.4].map(x => C([[x, 4.6, 2.6, .7], [x*1.1, 7, 2, .5]], 'gloom')), ...eyes(1.8, -.6, 4, .6, '200,230,255')],
+  'giant:root': () => [E(0, -.4, 1, 4, 4.6, 3.4, 'bark'), E(0, 2.6, 2.6, 2.6, 1.8, 2.4, 'bark'), ...both(s => [C([[s*1.6, -4, .6, .7], [s*3.6, -7.4, .2, .5], [s*5.4, -9, 0, .3]], 'bark'), E(s*5.4, -9.6, .2, 1.4, 1.1, 1, 'leaf'), E(s*3, -8.6, .6, 1.2, 1, .9, 'leaf')]).flat(), E(0, -7.4, .6, 1.4, 1.2, 1, 'leaf'), ...eyes(1.6, -.6, 3.6, .6, '255,204,74')],
+  'giant:engine': () => [E(0, -.4, 1, 4.2, 4.6, 3.6, 'brass'), E(0, -4.6, 1.4, 1, .6, .8, 'iron'), C([[0, -5, 1.4, .4], [0, -8, 1.2, .3]], 'brass'), E(0, -.6, 3.9, 3.2, .7, .4, 'socket'), G(-1.6, -.6, 4.2, .55, '122,224,255'), G(1.6, -.6, 4.2, .55, '122,224,255'),
+    ...[-3, -1, 1, 3].map(x => E(x, 3, 3.2, .35, .35, .3, 'iron', {gloss: 1}))],
+  'giant:brood': () => [E(0, -.4, 1, 4.6, 4, 3.6, 'chitin'), E(0, 2.2, 2.8, 3, 1.6, 2.6, 'chitin'), ...both(s => C([[s*1.4, 3.4, 4.2, .9], [s*2.6, 5.8, 4, .65], [s*1.6, 7.4, 4.2, .4]], 'horn')), ...[[-2, -1.6], [-.7, -2.2], [.7, -2.2], [2, -1.6], [-1.2, -.4], [1.2, -.4]].map(([x, y]) => G(x, y, 4.3, .4, '255,74,74'))],
   laurel: () => [...Array.from({length: 14}, (_, i) => { const a = i/14*Math.PI*2, r = 4.6; return E(Math.cos(a)*r, Math.sin(a)*r*1.05, 1.4, 1.5, .9, .8, i % 3 ? 'leaf' : 'gold'); }), E(-1, 5, 2.2, 1.2, .8, .6, 'ribbon'), E(1, 5, 2.2, 1.2, .8, .6, 'ribbon'),
     C([[-.6, 5.4, 2, .45], [-1.6, 7.6, 2, .35]], 'ribbon'), C([[.6, 5.4, 2, .45], [1.6, 7.6, 2, .35]], 'ribbon')]
 };
 export const TROPHY_LOOKS = Object.keys(LOOKS);
 /* a look the art knows (an unknown family's head is a beast's; anything else the Gravecaller's skull) */
-export const trophyLookOf = look => LOOKS[look] ? look : /^(fam|hunt):/.test(String(look)) ? 'fam:beast' : 'gravecaller';
+export const trophyLookOf = look => LOOKS[look] ? look : /^(fam|hunt|beast):/.test(String(look)) ? 'fam:beast' : 'gravecaller';
 /* a fixed grain (fur, bark) and its strokes: the ramp index nudged by one, never a new colour */
 const hash = (x, y) => { let h = (x*374761393 + y*668265263) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h & 1023)/1023; };
 const dark = hex => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return `rgb(${Math.round(r*.62)},${Math.round(g*.6)},${Math.min(255, Math.round(b*.68 + 6))})`; };
@@ -151,6 +171,27 @@ function standArt(look, s){ const key = 's' + look + s; let cv = cache.get(key);
   cache.set(key, cv); return cv; }
 /* a trophy on a wall plaque, the board's centre at (x, y) */
 export function drawMount(g, look, x, y, taken){ g.drawImage(mountArt(look, taken), Math.round(x) - 16, Math.round(y) - 16); }
+/* a great mount (the M6 design's addition 27: "world bosses' heads go up as great mounts in the trophy room", iq-m5-277): a
+   broad carved escutcheon of oak (26 x 30) bound with iron, studded at its rim, a long brass plate under the head, and the
+   head itself at twice the detail of a wall plaque; its shadow on the wall. Cached per look */
+function greatBoard(g, x0, y0){
+  const W = 26, H = 30, R = MAT.wood, I = MAT.iron, half = y => y < 15 ? 12 : Math.max(0, 12 - (y - 14)*.82), inside = (x, y) => y >= 0 && y < H && Math.abs(x - 12.5) <= half(y) + .01;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ if (!inside(x, y)) continue; const rim = !inside(x - 2, y) || !inside(x + 2, y) || !inside(x, y - 2) || !inside(x, y + 2), edgeL = !inside(x - 1, y) || !inside(x, y - 1), edgeR = !inside(x + 1, y) || !inside(x, y + 1);
+    const carved = !rim && (!inside(x - 4, y) || !inside(x + 4, y) || !inside(x, y - 4) || !inside(x, y + 4)) && (inside(x - 3, y) && inside(x + 3, y) && inside(x, y - 3) && inside(x, y + 3));
+    let k, M = R; if (rim){ M = I; k = edgeL ? 0 : edgeR ? 3 : 1; } else { k = carved ? 2 : 1; if (k === 1 && y % 5 === 2 && hash(x + 9, y) > .35) k = 2; if (k === 1 && hash(x, y + 3) > .9) k = 0; }
+    g.fillStyle = M[k]; g.fillRect(x0 + x, y0 + y, 1, 1); }
+  for (let y = -1; y <= H; y++) for (let x = -1; x <= W; x++){ if (inside(x, y)) continue; if (inside(x + 1, y) || inside(x - 1, y) || inside(x, y + 1) || inside(x, y - 1)){ g.fillStyle = '#24180f'; g.fillRect(x0 + x, y0 + y, 1, 1); } }
+  for (const [x, y] of [[2, 1], [12, 0], [23, 1], [1, 10], [24, 10], [5, 22], [20, 22], [12, 28]]){ g.fillStyle = I[0]; g.fillRect(x0 + x, y0 + y, 1, 1); g.fillStyle = I[3]; g.fillRect(x0 + x + 1, y0 + y + 1, 1, 1); }      // the iron studs
+  const B = MAT.brass; g.fillStyle = B[2]; g.fillRect(x0 + 6, y0 + 21, 14, 3); g.fillStyle = B[0]; g.fillRect(x0 + 6, y0 + 21, 14, 1); g.fillStyle = B[3]; g.fillRect(x0 + 6, y0 + 23, 14, 1);
+  for (let x = 8; x < 18; x += 2){ g.fillStyle = B[3]; g.fillRect(x0 + x, y0 + 22, 1, 1); }      // the plate's engraved line
+}
+function greatArt(look){ const key = 'g' + look; let cv = cache.get(key); if (cv) return cv;
+  const W = 60, H = 58, BX = 17, BY = 12; cv = canvasOf(W, H); const g = cv.getContext('2d'), fig = canvasOf(W, H), f = fig.getContext('2d'); greatBoard(f, BX, BY);
+  paintPixels(f, castPixels(LOOKS[trophyLookOf(look)](), 2, W, H, BX + 13, BY + 11), W);
+  const sh = canvasOf(W, H), s = sh.getContext('2d'); s.drawImage(fig, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = 'rgb(20,16,34)'; s.fillRect(0, 0, W, H);
+  for (const [dx, dy, a] of [[3, 4, .22], [5, 6, .14], [2, 2, .12]]){ g.globalAlpha = a; g.drawImage(sh, dx, dy); } g.globalAlpha = 1; g.drawImage(fig, 0, 0);
+  cache.set(key, cv); return cv; }
+export function drawGreatMount(g, look, x, y){ g.drawImage(greatArt(look), Math.round(x) - 30, Math.round(y) - 26); }
 /* a trophy standing free: on a pedestal, or (big) as the centrepiece; (x, y) where it stands */
 export function drawStanding(g, look, x, y, big){ const s = big ? 2 : 1, cv = standArt(look, s); g.imageSmoothingEnabled = false; g.drawImage(cv, Math.round(x - cv.width/2), Math.round(y - cv.height + 3*s + (big ? 10 : 6))); }      // (the stand's foot on the pedestal's top)
 /* for the policing (tools/police/heroB137.mjs): the solids of a look and the ramps */

@@ -16,6 +16,7 @@ import { WAR_TIPS } from '../sim/warband.js';      // raiding rival halls (iq-m5
 import { whole } from '../sim/numfmt.js';
 import { STRESS_TIPS } from '../sim/stress.js';
 import { MECH_TIPS } from '../sim/bossmech.js';      // a master's ways (iq-m5-226)
+import { BEAST_TIPS } from '../sim/beasts.js';      // the great beasts (iq-m5-277)
 import { setTips } from '../sim/sets.js';
 import { TYPE_TIPS } from '../sim/armourtype.js';
 import { ladderTips } from '../sim/ladder.js';
@@ -828,6 +829,7 @@ addTips(FINDER_TIPS); addTips(DISMISS_TIPS); addTips(PRESET_TIPS); addTips(ANNAL
 addTips(TYPE_TIPS);      // armour by type (iq-m5-242)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
 addTips(MECH_TIPS);      // a master's ways by grade (iq-m5-226)
+addTips(BEAST_TIPS);      // the great beasts, the hunt, giants beyond the lair (iq-m5-277)
 addTips(setTips());      // item sets (iq-m5-217)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)
 addTips(heatTips()); addTips(COMM_TIPS);      // the Heat dial and the commissions (iq-m5-203)
