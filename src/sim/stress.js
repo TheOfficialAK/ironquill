@@ -131,7 +131,7 @@ export function stressEvent(run, kind, who){
 /* the check of nerve: HOLDS FIRM, SHAKEN or FINDS COURAGE (a virtue). At most STRESS.nerve.per a hero a contract;
    past that the stress sits at the top until it is let out */
 function nerveCheck(run, h){
-  if (h.checks >= STRESS.nerve.per || run.calmTick === run.tick) return; h.checks++;
+  if (h.checks >= STRESS.nerve.per) return; h.checks++;
   const N = STRESS.nerve, r = run.nr();
   let c = N.courage + (hasTrait(h, 'brave') ? .05 : 0) + (hasTrait(h, 'pious') ? .03 : 0) - (hasTrait(h, 'superstitious') ? .05 : 0) + (honour(h, 'deathmark') ? .03 : 0);
   let s = N.shaken - (hasTrait(h, 'brave') ? .08 : 0) + (hasTrait(h, 'superstitious') ? .08 : 0) - (h.kept === 'steadfast' ? .1 : 0) + (h.fear && fearHere(run, h.fear) ? .08 : 0);
@@ -150,7 +150,7 @@ function pickVirtue(run, h){ const w = [['steadfast', 1 + (h.cls === 'knight' ||
   ['hopeful', 1 + (h.cls === 'cleric' || h.cls === 'bard' ? 1 : 0) + (hasTrait(h, 'cheerful') || hasTrait(h, 'pious') ? .5 : 0)]];
   const tot = w.reduce((a, q) => a + q[1], 0); let x = run.nr()*tot; for (const [k, v] of w){ x -= v; if (x <= 0) return k; } return 'steadfast'; }
 /* a camp eases the shaken (a short breather or a night) and lets stress out */
-export function stressCamp(run, kind){ if (!run.stressOn) return; const d = STRESS.down[kind] || 0; run.calmTick = run.tick;      /* (no new check of nerve in the tick the camp steadies them: a burn landing the same tick shook a hero past the camp, 14 Nov) */
+export function stressCamp(run, kind){ if (!run.stressOn) return; const d = STRESS.down[kind] || 0;
   for (const h of run.heroes){ if (h.dead || h.stress == null) continue; h.stress = Math.max(0, h.stress - d); if (h.shaken){ h.shaken = false; run.events.push({type: 'nerve_end', id: h.id}); } } }
 /* the fight's numbers: damage dealt, damage taken, healing done, the act clock, acumen (read in sim/run.js) */
 export const famOf = f => f && (f.fam || (f.k && f.k.fam)) || null;
