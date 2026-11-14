@@ -503,8 +503,8 @@ export class Hud {
     panel(g, W - 107, y0 + 32, 103, 82); this.minimap(g, run, W - 107 + 51, y0 + 38);
     // QUESTS under the card (iq-m5-289, the user, 14 Nov: "quests tab should be more easily seen and found"): the whole quest
     // book one tap from the dungeon too, as from the Company's card everywhere else; its dot while a quest is offered
-    const qy = y0 + 8 + cardH + 5, QH = 19;
-    { const c0 = chip(this, g, 4, qy, 'QUESTS', () => this.open({k: 'quests'})); this.withTip('quests'); this.dotIf(g, 'company', 'QUESTS', 4 + c0, qy); }
+    const qy = y0 + 8 + cardH + 5, QH = 26;      /* (room for a thumb's tap above the loot toast, iq-m5-215) */
+    { const c0 = chip(this, g, 4, qy, 'QUESTS', () => this.open({k: 'quests'})); this.withTip('quests'); this.tallLast(); this.dotIf(g, 'company', 'QUESTS', 4 + c0, qy); }
     this.headerB = y0 + 8 + Math.max(cardH + QH, 106);
     if (run.epic){ const eh = epicLine(this, g, 4, this.headerB + 2, W - 8); this.headerB += eh + 2; }      // an epic's stage and its budgets (iq-m5-187)
     const cy = y0 + 8 + cardH + 6 + QH, ch = 0;
