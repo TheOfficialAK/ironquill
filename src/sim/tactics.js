@@ -283,7 +283,7 @@ export function spotCtx(run, h, tgt, foes){
   const P = run.tac && run.tac.plan, d = run.d, healer = (CLASSES[h.cls] || {}).role === 'healer';
   const others = run.heroes.filter(o => o !== h && o.alive && !o.downed), bodies = [...others, ...alliesOf(run)];
   const tank = others.filter(isTank).sort(byId)[0] || others.filter(isFront).sort(byId)[0] || null;
-  const live = foes.filter(f => f.alive && f.kind !== 'cage'), archers = live.filter(f => ranged(run, f) && D(f, h) < 13), melee = live.filter(f => !ranged(run, f));
+  const live = foes.filter(f => f.alive && f.kind !== 'cage'), archers = live.filter(f => ranged(run, f) && D(f, h) < 10), melee = live.filter(f => !ranged(run, f));
   const casting = live.some(f => foeRole(run, f) === 'caster');
   let pocket = null; if (healer && tank && melee.length){ const mx = melee.reduce((a, f) => a + f.x, 0)/melee.length, my = melee.reduce((a, f) => a + f.y, 0)/melee.length, l = Math.hypot(tank.x - mx, tank.y - my) || 1;
     pocket = [tank.x + (tank.x - mx)/l*TAC.pocket, tank.y + (tank.y - my)/l*TAC.pocket]; }
@@ -433,7 +433,7 @@ export function dangerFoe(run, h, reach){
 /* a mark on its way to a foe: someone standing (this hero too) with a mark ready that reaches it, the foe worth marking */
 function markComing(run, h, T){
   if (!(T.kit || T.boss || T.lt || T.hp > T.maxHp*.4)) return false;
-  for (const o of run.heroes){ if (!o.alive || o.downed || o.asleep || (o.skG || 0) > .4) continue; const c = CLASSES[o.cls] || {}, reach = c.proj ? (c.range || 9) : (c.range || 1.2) + .4;
+  for (const o of run.heroes){ if (!o.alive || o.downed || o.asleep || (o.skG || 0) > .4) continue; const c = CLASSES[o.cls] || {}, reach = c.proj ? 6 : (c.range || 1.2) + .4;
     if (D(o, T) > reach + .6) continue;
     if ((o.skills || []).some(q => MARKS.has(q.kind) && q.cdT <= 0 && (q.kind !== 'shatter' || T.kit || T.boss || T.elite || T.rank === 'champion'))) return true; }
   return false;

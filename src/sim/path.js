@@ -72,31 +72,3 @@ export function barred(d, x0, y0, x1, y1){
   for (let i = 1; i < n; i++){ const j = Math.floor(y0 + dy*i/n)*d.W + Math.floor(x0 + dx*i/n); if (d.tiles[j] === T.SEAL || (d.chasm && d.chasm[j])) return true; }
   return false;
 }
-/* is a wall cell on a straight line (14 Nov, the user: a charge "shouldn't be straight line clipping through walls")? A
-   wall: rock (VOID), a puzzle's barrier, a shut gate or ground off the map. Every cell the segment touches is walked
-   (a line through a cell's corner touches both cells beside it), so a line slipping past a wall's corner is caught. The
-   leap, the hop back, a foe dragged and a foe's rush keep to lines with no wall cell on them; the policing reads it too */
-export function wallCell(d, x, y, opened){
-  if (x < 0 || y < 0 || x >= d.W || y >= d.H) return true;
-  const t = d.tiles[y*d.W + x]; return t === T.VOID || t === T.SEAL || (t === T.GATE && !opened);
-}
-export function lineCells(x0, y0, x1, y1){
-  const out = [], dx = x1 - x0, dy = y1 - y0; let cx = Math.floor(x0), cy = Math.floor(y0); const ex = Math.floor(x1), ey = Math.floor(y1);
-  out.push([cx, cy]); if (cx === ex && cy === ey) return out;
-  const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, tdx = dx ? Math.abs(1/dx) : Infinity, tdy = dy ? Math.abs(1/dy) : Infinity;
-  let tx = dx ? ((dx > 0 ? cx + 1 - x0 : x0 - cx))*tdx : Infinity, ty = dy ? ((dy > 0 ? cy + 1 - y0 : y0 - cy))*tdy : Infinity;
-  for (let n = 0; n < 400 && (cx !== ex || cy !== ey); n++){
-    if (Math.abs(tx - ty) < 1e-9){ out.push([cx + sx, cy], [cx, cy + sy]); cx += sx; cy += sy; tx += tdx; ty += tdy; }      /* (through a corner: both cells beside it) */
-    else if (tx < ty){ cx += sx; tx += tdx; } else { cy += sy; ty += tdy; }
-    out.push([cx, cy]); }
-  return out;
-}
-export function lineClear(d, x0, y0, x1, y1, opened){
-  for (const [x, y] of lineCells(x0, y0, x1, y1)) if (wallCell(d, x, y, opened)) return false;
-  return true;
-}
-/* a route along points (a path's cells) clear of walls end to end */
-export function routeClear(d, pts, opened){
-  for (let i = 1; i < pts.length; i++) if (!lineClear(d, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], opened)) return false;
-  return true;
-}

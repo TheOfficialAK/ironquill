@@ -112,13 +112,6 @@ export const ATTACKS = {
   // a beast's lunge and bite
   bite: {dur: .4, keys: [K(0, {g: [-1, 0]}), K(.25, {g: [4, 0], hd: [1, 1]}), K(.5, {g: [3, 0], hd: [1, 1]}), K(1, {})]}
 };
-/* a fight drawn less frantic (14 Nov, the user: "can fight animations be slowed by 15%?"): every attack and cast above,
-   the wind-up's window before a blow (view/rig.js), and the fight's effects (swings, hits, casts, the foes' moves,
-   classes' and powers' effects: FIGHT_FX, view/world.js tick) take this much longer on screen. The view only: a blow
-   at its slowest (the strum, .69 s) still ends inside the quickest interval between blows, so the sim's pace is kept */
-export const FIGHT_SLOW = 1.15;
-export const FIGHT_FX = new Set(['slash', 'hit', 'burst', 'chain', 'pull', 'auramend', 'taunt', 'slam', 'interrupt', 'bolt', 'zonehit', 'ltsig', 'skillfx', 'foefx', 'classfx', 'afx', 'pw', 'blue', 'orange', 'heal', 'ward', 'cleanse', 'leech']);
-for (const A of Object.values(ATTACKS)) A.dur *= FIGHT_SLOW;
 /* the wind-up before a blow (read from the sim's countdown to the next one): the weapon drawn back, the bow drawn */
 export const WINDUP = {slash: {ar: [-.6, 0, -1]}, over: {ar: [-2, -2, -3], g: [-1, -1], hd: [-1, -1]}, smash: {ar: [-1.6, -1, -2], g: [-1, 0]}, stab: {ar: [.2, -2, 0], g: [-1, 0]},
   dual: {o: [-1, -1]}, bash: {o: [-1, 0], g: [-1, 0]}, draw: {pull: 4, ar: [-.1, -1, 0]}, cast: {ar: [.2, 0, -3], bk: [0, -1], g: [0, -1]}, strum: {ar: [.25, 0, 1]}, roar: {}, bite: {g: [-1, 0], hd: [0, -1]}};

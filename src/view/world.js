@@ -39,7 +39,7 @@ import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
 import { rigDraw, ANIM, figureStill, viewFor } from './rig.js';
 import { gaitOf, depthOf, posOf, leanOf, useKey } from './steady.js';
 import { LIE, BED_LAY } from './bedlay.js';      // how a sleeper lies in a bed (iq-m5-285)      // steady figures in towns, the hall and camp (iq-m5-083)
-import { GREAT_LOOK, GREAT_K, OLD_LOOK, CROWN_AT, headDrop, PROP, familyOf, GAITS, SIT_WORK, FIGHT_SLOW, FIGHT_FX } from './rigdata.js';      // the monsters' great forms and the old looks redrawn (iq-m5-080)
+import { GREAT_LOOK, GREAT_K, OLD_LOOK, CROWN_AT, headDrop, PROP, familyOf, GAITS, SIT_WORK } from './rigdata.js';      // the monsters' great forms and the old looks redrawn (iq-m5-080)
 import { drawRock, rockLook, ROCK } from './rockart.js';
 import { UNITLIGHT, beginUnitLight, sampleFeet, notePerson, noteCover, covers as coversOne, finishUnitLight } from './unitlight.js';      // a person lit as a whole by the light where they stand (iq-m5-113)
 import { drawBarrier, drawDeepWater, drawDaisFaces, drawLever, drawSluice, drawStash, drawFloorLamp, drawWeight, EL } from './puzzleart.js';
@@ -281,8 +281,6 @@ const shadeHex = (c, [r, gg, b], k) => { const n = parseInt(c.slice(1), 16), m =
 export const bedOf = e => (e.downed || e.asleep) && e.bed && e.bed.cx != null && e.bed.dx != null ? e.bed : null;
 /* sat on a seat (src/world/seats.js): the seat's sitting spot, or null while walking there or gliding on or off it */
 export const satOn = e => { const s = e.seated; return s && s.sx != null && !e.glide && e.anim && SIT_WORK.has(e.anim.work) ? s : null; };
-/* a point a distance along a way of points (a hop, a drag: drawn along the sim's own way, never across a wall, 14 Nov) */
-function alongWay(pts, at){ for (let i = 1; i < pts.length; i++){ const [ax, ay] = pts[i - 1], [bx, by] = pts[i], l = Math.hypot(bx - ax, by - ay); if (at <= l || i === pts.length - 1){ const q = l ? Math.min(1, at/l) : 1; return [ax + (bx - ax)*q, ay + (by - ay)*q]; } at -= l; } return pts[pts.length - 1]; }
 export class WorldView {
   constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.floorKey = -1; this.dead = new Map(); }
   resize(w, h){ this.w = w; this.h = h; this.light.width = w; this.light.height = h; }
@@ -403,11 +401,8 @@ export class WorldView {
       else if (e.type === 'give') this.fx.push({k: 'give', id: e.id, x: e.x, y: e.y, t: 0, life: 1.2});
       else if (e.type === 'interrupt'){ this.fx.push({k: 'interrupt', id: e.foe, t: 0, life: .6}); this.nums.push({id: e.foe, x: 0, y: 0, t: 0, n: 'INTERRUPT', gold: true, dx: 0, dy: 14, follow: true, foe: true}); }
       else if (e.type === 'bash') this.fx.push({k: 'slash', id: e.id, t: 0, life: .3, bash: true});
-      else if (e.type === 'dash' && e.sk !== 'g_step'){ if (e.walk){ const parts = []; for (let i = 0; i < 5; i++) parts.push([(Math.random() - .5)*1.6, -Math.random()*.4, Math.random()]); this.fx.push({k: 'dust', x: e.x0, y: e.y0, t: 0, life: .7, parts}); continue; }      /* (14 Nov: a charge is run in the sim along its path, drawn where it is: only the dust of the start here) */
-        const pts = e.pts || [[e.x0, e.y0], [e.x1, e.y1]], d = pts.reduce((a, p, i) => i ? a + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0, 0);
-        const life = e.dur ? Math.min(1400, e.dur*1000/1.5) : e.sk === 'hop' ? Math.min(420, 160 + 70*d) : e.sk === 'drag' ? Math.min(600, 200 + 80*d) : Math.min(1150, 260 + 150*d);      /* (the move's own time from the sim: the hop back and a drag at a step's pace, never a blur, 14 Nov) */
-        const DSn = (this.dashes || (this.dashes = {}))[e.id] = {pts, len: d, ex: e.x1, ey: e.y1, t0: performance.now(), life, hop: e.sk === 'hop'}; if (e.sk !== 'hop' && e.sk !== 'drag') this.dashHold = {x: e.x1, y: e.y1, at: DSn.t0 + DSn.life*.9}; }      // (13 Nov, the user: "the heroes just seemingly teleport to attack": a move over the ground is drawn along its way; the shadowstep stays a step through the shadows)
-      else if (e.type === 'leap') this.fx.push({k: 'classfx', type: 'leap', id: e.id, x0: e.x0, y0: e.y0, x1: e.x1, y1: e.y1, t: 0, life: Math.max(CLASS_FX.leap, (e.dur || 0) + .05), seed: 1 + Math.floor(Math.random()*999)});      // the new callings (iq-m5-066, view/skillfx.js)
+      else if (e.type === 'dash' && e.sk !== 'g_step'){ const d = Math.hypot(e.x1 - e.x0, e.y1 - e.y0); const DSn = (this.dashes || (this.dashes = {}))[e.id] = {dx: e.x1 - e.x0, dy: e.y1 - e.y0, t0: performance.now(), life: e.sk === 'hop' ? Math.min(420, 160 + 70*d) : e.sk === 'drag' ? Math.min(600, 200 + 80*d) : Math.min(1150, 260 + 150*d), hop: e.sk === 'hop'}; if (e.sk !== 'hop' && e.sk !== 'drag') this.dashHold = {x: e.x1, y: e.y1, at: DSn.t0 + DSn.life*.9};      /* (13 Nov, the user: the charge 'unnaturally fast': a charge at a sprint, about five paces a second, not fourteen) */ }      // (13 Nov, the user: "the heroes just seemingly teleport to attack": a charge is drawn as a rush over the ground; the shadowstep stays a step through the shadows)
+      else if (e.type === 'leap') this.fx.push({k: 'classfx', type: 'leap', id: e.id, x0: e.x0, y0: e.y0, x1: e.x1, y1: e.y1, t: 0, life: CLASS_FX.leap, seed: 1 + Math.floor(Math.random()*999)});      // the new callings (iq-m5-066, view/skillfx.js)
       else if (e.type === 'land') this.fx.push({k: 'classfx', type: 'land', id: e.id, x1: e.x, y1: e.y, r: e.r, t: 0, life: CLASS_FX.land, seed: 1 + Math.floor(Math.random()*999)});
       else if (e.type === 'backstab' || e.type === 'stealth' || e.type === 'fiend' || e.type === 'song') this.fx.push({k: 'classfx', type: e.type, id: e.id, x1: e.x, y1: e.y, k2: e.k, t: 0, life: CLASS_FX[e.type], seed: 1 + Math.floor(Math.random()*999)});
       else if (e.type === 'leech') leechIngest(e, this.fx, this.nums, run);      // life steal, seen (iq-m5-066b, view/skillfx.js)
@@ -432,7 +427,7 @@ export class WorldView {
     }
   }
   tick(dt){
-    for (const f of this.fx) f.t += FIGHT_FX.has(f.k) && !(f.k === 'classfx' && f.type === 'leap') ? dt/FIGHT_SLOW : dt; this.fx = this.fx.filter(f => f.t < f.life);      /* (a fight's blows, casts and moves drawn about 15% slower, 14 Nov: FIGHT_SLOW in view/rigdata.js) */
+    for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.life);
     for (const n of this.nums) n.t += dt; this.nums = this.nums.filter(n => n.t < (n.life || .9));
     for (const [k, v] of this.dead) this.dead.set(k, v + dt);
   }
@@ -953,7 +948,7 @@ export class WorldView {
       if (e.kind === 'cage' || LITDBG && LITDBG.nounits) return; const skipMe = LITDBG && LITDBG.skip === e.id;      // (tools: one person left out, but still counted for the see-through below, so nothing else in the frame changes, iq-m5-129)
       let x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), kx, ky; const inBed = bedOf(e), onSeat = !inBed && satOn(e);
       const VB = !foe && e.downed ? borneOf(run, e) : null; if (VB && VB.view){ x0 = lerp(VB.by, 'x') + .05; y0 = lerp(VB.by, 'y') + .05; }      // (carried out: over a friend's shoulders, iq-m5-289)
-      { const DS = this.dashes && this.dashes[e.id]; if (DS){ const u = (performance.now() - DS.t0)/DS.life; if (u >= 1 || !(e.alive || e.hp > 0)) delete this.dashes[e.id]; else { const [ax, ay] = alongWay(DS.pts, DS.len*u*u*(3 - 2*u)); x0 += ax - DS.ex; y0 += ay - DS.ey; if (DS.hop){ const lift = Math.sin(Math.PI*u)*.35; x0 -= lift; y0 -= lift; } } } }      /* (a hop back rises off the ground and lands) */      /* (a charge: drawn behind where the sim put them, catching up at a sprint) */ if (run.home && !e.art){ [x0, y0] = posOf(e, x0, y0); kx = x0; ky = y0; if (!e.animal){ const ln = leanOf(e, now); x0 += ln[0]; y0 += ln[1]; } } else { kx = x0; ky = y0; }      // (kx, ky: where they stand, for their depth; the lean is drawn only, iq-m5-161)      // (leant in to the furniture they use, iq-m5-155)      // (in a town, the hall or camp: a hair's nudge never shows, view/steady.js)
+      { const DS = this.dashes && this.dashes[e.id]; if (DS){ const u = (performance.now() - DS.t0)/DS.life; if (u >= 1 || !(e.alive || e.hp > 0)) delete this.dashes[e.id]; else { const k = 1 - u*u*(3 - 2*u); x0 -= DS.dx*k; y0 -= DS.dy*k; if (DS.hop){ const lift = Math.sin(Math.PI*u)*.35; x0 -= lift; y0 -= lift; } } } }      /* (a hop back rises off the ground and lands) */      /* (a charge: drawn behind where the sim put them, catching up at a sprint) */ if (run.home && !e.art){ [x0, y0] = posOf(e, x0, y0); kx = x0; ky = y0; if (!e.animal){ const ln = leanOf(e, now); x0 += ln[0]; y0 += ln[1]; } } else { kx = x0; ky = y0; }      // (kx, ky: where they stand, for their depth; the lean is drawn only, iq-m5-161)      // (leant in to the furniture they use, iq-m5-155)      // (in a town, the hall or camp: a hair's nudge never shows, view/steady.js)
       if (inBed){ x0 = kx = inBed.cx; y0 = ky = inBed.cy; }      // (asleep in a bed: where the bed is, whatever spot the sleeper's own body stands on, iq-m5-285)
       else if (onSeat){ x0 = kx = onSeat.sx; y0 = ky = onSeat.sy; }      // (sat: on the seat's own sitting spot, never a step off it, iq-m5-285)
       else if (run.home && !e.art){ [x0, y0] = posOf(e, x0, y0); kx = x0; ky = y0; if (!e.animal){ const ln = leanOf(e, now); x0 += ln[0]; y0 += ln[1]; } } else { kx = x0; ky = y0; }      // (kx, ky: where they stand, for their depth; the lean is drawn only, iq-m5-161)      // (leant in to the furniture they use, iq-m5-155)      // (in a town, the hall or camp: a hair's nudge never shows, view/steady.js)

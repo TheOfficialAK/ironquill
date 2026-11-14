@@ -19,8 +19,7 @@ import { NEW_CONVOS, JOIN_TUNE, fitsNew, fillNew } from './newtalk.js';
 import { hasTrait } from './people.js';
 import { voiceFor, speak, newTalkMem, saidLately, noteSaid } from './voices.js';
 import { moodExchange } from './mood.js';
-import { MECH_TALK } from './mechtalk.js';
-import { FRIEND_TALK } from './friendtalk.js';      // healing that reaches a friendly party (14 Nov)      // a master's ways in the heroes' mouths (iq-m5-226)
+import { MECH_TALK } from './mechtalk.js';      // a master's ways in the heroes' mouths (iq-m5-226)
 import { HEAT_T, HEAT_LIFE, HEAT_W } from './heattalk.js';      // the Heat dial's topics (iq-m5-203)
 
 /* ---------------------------------------------------------------- blackboard */
@@ -1248,10 +1247,7 @@ export const BATTLE = {
     sly: ['Agreed.', 'Get them out.', 'With you.'], cheerful: ['Right!', 'Together!', 'On it!'], stoic: ['Hold.', 'Yes.', 'With you.'],
     fierce: ['OUT!', 'With you!', 'Break them!']})
 };
-Object.assign(BATTLE, MECH_TALK);
-Object.assign(BATTLE, FRIEND_TALK);      /* a heal on a friendly party, and its thanks (sim/friendtalk.js, 14 Nov; said by sim/run.js friendSaid) */
-/* a friendly party's battle line in the hero's voice, never twice running (null: nothing fresh) */
-export function friendLine(run, h, kind){ const B = run.br; if (!B || !BATTLE[kind]) return null; const L0 = BATTLE[kind][voiceOf(h)] || BATTLE[kind].stoic, L = L0.filter(t => !saidLately(vmem(run), t)); if (!L.length) return null; const t = pick(B, L); noteSaid(vmem(run), t); return t; }      // a master's ways: seen, answered, hurting, its last stand (sim/mechtalk.js, iq-m5-226; said by sim/run.js mechSay)
+Object.assign(BATTLE, MECH_TALK);      // a master's ways: seen, answered, hurting, its last stand (sim/mechtalk.js, iq-m5-226; said by sim/run.js mechSay)
 /* a call of the fight's plan answered by one of the others (sim/tactics.js CALLS: the focus, the pull to the doorway, the
    regroup; iq-m5-202): queued a moment after the call, on the run's banter stream only */
 export const ANSWER_CALL = {call: 'callBack', pull: 'pullBack', hold: 'pullBack', regroup: 'regroupBack', chance: .5, after: 1.3};

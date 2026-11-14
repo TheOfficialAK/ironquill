@@ -770,8 +770,7 @@ export const FEATURES = {
   'iq-m5-273': {what: 'the trades\' goods on show in their rooms', topics: ['displays']},
   'iq-m5-280': {what: 'a hero let go from the guild for good: friends downcast, the others, the Steward and the household; the walk out by the gate', topics: ['let_go'], leave: true},
   'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']},
-  'iq-m5-285': {what: 'the camp struck before the Company sets out: a word as they start to pack', leave: true},
-  'iq-m5-289a': {what: 'healing, wards and songs that reach a friendly party fighting beside the Company, and their healers helping ours', battle: ['friendHeal', 'friendThanks']}
+  'iq-m5-285': {what: 'the camp struck before the Company sets out: a word as they start to pack', leave: true}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */

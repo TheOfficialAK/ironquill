@@ -77,17 +77,6 @@ async function determinismCanary(sig){ sig = sig || detSig; const R = await imp(
   const a = play(7919, N), b = play(7919, N), c = play(7920, N), d = play(7919, N - 1), why = [];
   if (a !== b) why.push('the same seed played twice differs'); if (a === c) why.push('another seed reads the same'); if (a === d) why.push('one tick less reads the same');
   return why.length ? fail('determinism', why.join('; ') + '.', 'tools/determinism.mjs') : []; }
-/* dashes keep to the floor (tools/police/fight289.mjs judgeDash): a charge drawn straight through a wall and one at the old
-   blur's pace must each be caught, and a sound short hop passed */
-async function dashCanary(){ const FT = await import('./fight289.mjs'), PA = await imp('src/sim/path.js'), RN = await imp('src/sim/run.js');
-  const W = 7, H = 3, tiles = new Uint8Array(W*H).fill(1); for (let y = 0; y < H; y++) tiles[y*W + 3] = 0; const d = {W, H, tiles};
-  const wall = FT.judgeDash(PA, RN.DASH, d, {type: 'dash', sk: 'p_charge', x0: 1.5, y0: 1.5, x1: 5.5, y1: 1.5, dur: 2}, false);
-  const blur = FT.judgeDash(PA, RN.DASH, d, {type: 'dash', sk: 'hop', x0: 4.2, y0: .5, x1: 6.5, y1: 2.5, dur: .2}, false);
-  const ok = FT.judgeDash(PA, RN.DASH, d, {type: 'dash', sk: 'hop', x0: 4.5, y0: 1.5, x1: 6.5, y1: 1.5, dur: 1}, false);
-  if (!wall) return fail('dashes keep to the floor', 'a charge straight through a wall was not caught.', 'tools/police/fight289.mjs');
-  if (!blur) return fail('dashes keep to the floor', 'a hop at fifteen paces a second was not caught.', 'tools/police/fight289.mjs');
-  if (ok) return fail('dashes keep to the floor', `a sound hop was failed: ${ok}.`, 'tools/police/fight289.mjs');
-  return []; }
 /* waiting monsters (tools/police/waitfoes281.mjs bySight): the old drawing (a foe not stirred drawn whenever any hero has
    it in a line, at any distance, popping in and out) at Brackley Fort in fog must be caught */
 async function waitfoesCanary(WF){ WF = WF || await import('./waitfoes281.mjs'); const RL = await imp('src/sim/realm.js'), W = await imp('src/view/waitfoes.js'), PA = await imp('src/sim/path.js');
@@ -137,7 +126,6 @@ export const CANARIES = [
   {name: 'determinism', guards: 'tools/determinism.mjs', fn: () => determinismCanary()},
   {name: 'letting a hero go', guards: 'sim:letting a hero go: refused and allowed, gear, ledger, squads, nothing left dangling', fn: async () => (await import('./dismiss280.mjs')).canary()},
   {name: 'waiting monsters', guards: 'live:waiting monsters', fn: () => waitfoesCanary()},
-  {name: 'dashes keep to the floor', guards: 'live:the ranged keep their distance, dashes keep to the floor (iq-m5-289a)', fn: () => dashCanary()},
   {name: 'sleepers, sitters and the struck camp', guards: 'world:sleepers in their beds, every bed and facing (iq-m5-285), world:sitters on their seats, every seat and facing (iq-m5-285), sim:the camp struck before they go (iq-m5-285)', fn: () => campCanary()},
   {name: 'the cloud never asks needlessly', guards: 'data:the cloud never asks needlessly (iq-m5-289)', fn: async () => (await CL289.canary()) ? [] : fail('the cloud never asks needlessly', 'iq-m5-288\'s settle (the card on coming back after playing on offline) was not caught.', 'tools/cloudresume289.mjs')},
   {name: 'calmer numbers', guards: 'data:calmer numbers (iq-m5-287)', fn: async () => (await (await import('./calm287.mjs')).canary()) ? [] : fail('calmer numbers', 'the old numbers (one for every blow, a 0 for an immune or dodged one) were not caught.', 'tools/police/calm287.mjs')},
