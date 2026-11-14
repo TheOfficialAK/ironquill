@@ -301,7 +301,7 @@ function beastEnd(g, H, won, res){
   const B = fixBeasts(g), b = beastById(g, H.id); B.hunt = null; if (!b) return null; const K = KINDS[b.kind], day = dayNo(g), P = placeById(b.near), nm = beastName(b);
   b.hunted = false;
   // allies beside the Company (iq-m5-291): each thanked, the pact warmed; the head to the guild whose heroes did the most
-  // harm, the gold shared by heads (8c, the recommended answer to the user's question 4)
+  // harm, the gold shared by heads (8c, the user's answer 4 of 14 Nov, A)
   const A = H.allies, aN = A ? (A.heroes || []).length : 0, heads = (H.names || []).length/Math.max(1, (H.names || []).length + aN);
   if (A) for (const x of A.list || []) shareWith(g, x.id, won ? `Hunted ${K.name} beside the «G» and saw it fall.` : `Hunted ${K.name} beside the «G»; it drove them off.`, {record: {kind: 'hunt', beast: K.name, won}});
   if (!won){ b.remember++; b.offered = day; const t = res.fellBack || res.lost ? `The hunt for ${nm} is lost: the Company fell back near ${P ? P.name : 'its haunt'}, carrying its fallen. It heals, and it will remember them.` : `${cap(nm)} broke away, bleeding, before the Company could finish it. It will heal, and remember.`;

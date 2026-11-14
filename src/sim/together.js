@@ -3,7 +3,7 @@
 
    13A Alliances, from rank D. A guild at Friendly standing may offer a pact (a card: SWEAR THE PACT or NOT NOW); the guild
        holds two at most. The offer waits for you two days and then lapses (it may come again in a fortnight); the Steward
-       never swears or ends a pact on his own (the recommended answer to the user's question 3 of 14 Nov, pending). While a
+       never swears or ends a pact on his own (the user's answer 3 of 14 Nov, A). While a
        pact holds the ally counts the guild an Ally (TOG.floor) and never raids the hall. Allies answer the guild's calls:
          - a raid on the hall: an ally whose party is home and can be at the hall before the raiders sends two to four to
            help hold it (allyDefence, read by sim/vault.js into the raid's defenders);
@@ -25,8 +25,8 @@
            beside the Company (a road scene, sim/events.js 'jointcaravan');
          - from rank A, a coalition against a Nemesis guild: the guild's allies and any friendly guild who will stand with it
            ride in the warband on the Nemesis's hall (sixteen raiders at most); two coalition wins break the feud: the
-           Nemesis loses renown and heroes, falls back to Rival, and a long truce follows (the recommended answer to the
-           user's question 1, pending).
+           Nemesis loses renown and heroes, falls back to Rival, and a long truce follows (the user's answer 1 of 14 Nov,
+           A).
    Hard but fair: nobody is lost; renown from any of it is capped as the raids', hunts' and contracts' own are, so the
    three-month road holds. Every act on its own seeded stream, so a guild with no allies plays exactly as before.
    Saves: g.realm.together starts empty and fills in from rank D.

@@ -14,7 +14,7 @@
        with the partner's real party on its real trip), the haul shared by heads.
    When a listing sets out, every party travels to the fight by the roads; the haul is shared by heads. The head and the
    prize of a beast killed in a hunt of several guilds go to the guild whose heroes did the most harm, read from the
-   fight's ranking (the recommended answer to the user's question 4 of 14 Nov, pending); every hero who fought shares the
+   fight's ranking (the user's answer 4 of 14 Nov, A); every hero who fought shares the
    gold by heads, and the guild that took part has its deed and its Hall of Fame line.
    State: listings in g.realm.together.room [{n, k: 'hunt' | 'joint', host: rival id | 'us', name, col, beast, site, at,
    sets, grade, lv, heroes (the host's party), ours: {company, squads: [{id, name, names}], sent: [names]}, partner}].
