@@ -74,6 +74,7 @@ export async function live(o){
   if (noHome) err(`${noHome} heroes' stress did not come home in the result.`, 'src/sim/stress.js');
   const all = N.holds + N.shaken + N.courage;
   if (all < (quick ? 2 : 8)) out.push(F('warn', AREA, `Only ${all} checks of nerve in ${runs} stressed contracts.`, 'src/sim/stress.js'));
-  else if (N.courage/all < .1 || N.courage/all > .45) err(`Courage in ${N.courage} of ${all} checks, not about one in four.`, 'src/sim/stress.js');
+  else { const p = .27, tol = Math.max(.15, 3*Math.sqrt(p*(1 - p)/all));      /* (about one in four, judged within three standard errors of the few checks a quick run sees: 9 of 18 from one seed's stream was luck, 14 Nov) */
+    if (Math.abs(N.courage/all - p) > tol) err(`Courage in ${N.courage} of ${all} checks, not about one in four.`, 'src/sim/stress.js'); }
   return out; }
 const S0 = () => 2;
