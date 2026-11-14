@@ -38,4 +38,4 @@ export function findLive(g, it){
   return (g.stash || []).find(q => sig(q) === s) || ((((g.company || {}).pack || {}).items) || []).find(q => sig(q) === s) || null;
 }
 /* the words for where a piece ended */
-export const FATE_WORD = {stash: 'to the stash', pack: 'in the pack', camp: 'at the forward camp', sold: 'sold', salvaged: 'salvaged', learned: 'salvaged, its power learned for the Armourer\'s Roll', sealed: 'salvaged for its set\'s seal', cleared: 'sold or left behind', worn: 'worn'};
+export const FATE_WORD = {stash: 'to the stash', pack: 'in the pack', camp: 'at the forward camp', sold: 'sold', salvaged: 'salvaged', learned: 'salvaged, its power learned for the Armourer\'s Roll', sealed: 'salvaged for its set\'s seal', cleared: 'sold or left behind', worn: 'worn', left: 'left with the other guild: nobody here could use it'};

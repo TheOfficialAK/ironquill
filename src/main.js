@@ -7,6 +7,7 @@ import { tapHit } from './view/tapslop.js';
 import { whole } from './sim/numfmt.js';
 import { markTravel } from './view/travelkit.js';
 import { HAUL } from './sim/haul.js';
+import { runsN, runsSince } from './sim/runcards.js';      // the run cards written while away, gathered in Since you left (iq-m5-290)
 import { crossStage } from './view/crossart.js';
 import { withSceneLap } from './view/waterlap.js';      // the lap at a road scene's soft banks (iq-m5-209)
 import { rideFrame } from './view/sceneride.js';      // the Company's coach in a road scene (iq-m5-196)
@@ -565,7 +566,7 @@ function beginAway(secs){
   secs = Math.min(AWAY_MAX, secs); if (secs < 30) return; const real = secs, lived = awayLived(secs); reconcile(guild);      // the books squared before the tally
   const from = guild.clock || 0, total = lived*PACE;
   catchUp = {left: total, total, real, from, end: from + total, day0: dayNo(guild), log: [], lv0: Object.fromEntries(Object.entries(guild.heroes).map(([n, h]) => [n, h.lv])),
-    gold0: guild.gold, books0: tally(guild), renown0: guild.realm.renown, rank0: guild.realm.rank, feed0: guild.realm.feed.length, rooms0: JSON.stringify(guild.rooms), heroes0: Object.keys(guild.heroes)};
+    gold0: guild.gold, books0: tally(guild), renown0: guild.realm.renown, rank0: guild.realm.rank, feed0: guild.realm.feed.length, rooms0: JSON.stringify(guild.rooms), heroes0: Object.keys(guild.heroes), runs0: runsN(guild)};      /* (the run cards written while away, iq-m5-290) */
   if (globalThis.__IQ_AWAY) globalThis.__IQ_AWAY.begin = {real, lived, from, end: catchUp.end, t: performance.now()};      // the policing (tools/police/away.mjs)
 }
 function awayStep(){
@@ -585,14 +586,14 @@ function finishAway(){
   const lv = Object.entries(guild.heroes).filter(([n, h]) => C.lv0[n] != null && h.lv > C.lv0[n]).map(([n, h]) => [n, C.lv0[n], h.lv]);
   const gone = C.heroes0.filter(n => !guild.heroes[n]), livedS = ((guild.clock || 0) - C.from)/PACE;
   guild.realm.report = {hours: (C.real || C.total/PACE)/3600, lived: livedS/3600, days: dayNo(guild) - C.day0, log: C.log, levels: lv, gold: guild.gold - C.gold0, books: since(guild, C.books0), renown: guild.realm.renown - C.renown0,
-    rank: guild.realm.rank !== C.rank0 ? guild.realm.rank : null, rooms: C.rooms0 !== JSON.stringify(guild.rooms), feed: guild.realm.feed.slice(C.feed0), gone, at: Date.now(), inside: !!(live() && (C.frozen || C.end - guild.clock < DT)), door: !!(C.door && trip() && trip().phase === 'delve')};
+    rank: guild.realm.rank !== C.rank0 ? guild.realm.rank : null, rooms: C.rooms0 !== JSON.stringify(guild.rooms), feed: guild.realm.feed.slice(C.feed0), gone, at: Date.now(), inside: !!(live() && (C.frozen || C.end - guild.clock < DT)), door: !!(C.door && trip() && trip().phase === 'delve'), runs: runsSince(guild, C.runs0).map(r => r.id)};
   if (globalThis.__IQ_AWAY) globalThis.__IQ_AWAY.end = {clock: guild.clock, lived: livedS, t: performance.now()};
   // the scenes start at the present, never fast-forwarding where you can see it: a contract waiting at its door begins
   // now; the dungeon's camera finds the party; a road scene or a raid under way is brought to this moment unseen
   if (trip() && trip().phase === 'delve' && !live()) startRun();
   if (run){ view.cam = null; run.events.length = 0; }
   presentNow();
-  const opened = !!(C.log.length || lv.length || livedS > 600 || guild.realm.report.inside || guild.realm.report.door); if (opened) hud.open({k: 'away'});
+  const opened = !!(C.log.length || guild.realm.report.runs.length || lv.length || livedS > 600 || guild.realm.report.inside || guild.realm.report.door); if (opened) hud.open({k: 'away'});
   if (globalThis.__IQ_AWAY && globalThis.__IQ_AWAY.end) globalThis.__IQ_AWAY.end.opened = opened;
   saveGuild(); save(); last = performance.now(); acc = 0; guild.at = Date.now();
 }

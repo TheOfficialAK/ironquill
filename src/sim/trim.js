@@ -8,13 +8,15 @@
      names keeps its record;
    - the forge's finished commissions (src/sim/forge.js): those under way and those a piece still names (it.cid) stay,
      with the last TRIM.comm finished, which the Treasury's MADE list shows (three of them);
-   - the skill books nobody could learn (src/sim/skills.js bookLog, kept to its own 40 like the rest of the log).
+   - the skill books nobody could learn (src/sim/skills.js bookLog, kept to its own 40 like the rest of the log);
+   - the run cards past their bound (src/sim/runcards.js pruneRuns, iq-m5-290: the last four a squad or a hero, 48 in all).
    (A disbanded guild's last trip was a candidate too, but the sim still reads it: trimming it changed a long run, so it
    stays.)
    Never trimmed: the ledger's pages, the journal and quest log, the trophies, the Bestiary, the replays of the last
    three raids, the feeds and logs (each already kept to its own length), anything the sim reads. Trimming changes no
    outcome: tools/trimproof.mjs plays a guild for years with and without it and finds the same guild. Pure, no DOM. */
 import { SITES } from './realm.js';
+import { pruneRuns } from './runcards.js';
 
 export const TRIM = {comm: 12, books: 40};
 let STATIC = null;      // the realm's lasting sites (src/sim/realm.js SITES before any dynamic one joins them)
@@ -45,4 +47,6 @@ export function trimSave(g, only){
   if (Array.isArray(g.bookLog) && g.bookLog.length > TRIM.books && on('books')){ out.books = g.bookLog.length - TRIM.books; g.bookLog.splice(0, out.books); }
   /* the Annals (iq-m5-266, sim/annals.js ANNALS keep 60, oldLines 3): the newest sixty months whole, older pages down to their first lines */
   const AN = R && R.annals; if (AN && Array.isArray(AN.pages) && on('annals')){ out.annals = 0; for (let i = 0; i < AN.pages.length - 60; i++){ const p = AN.pages[i]; if (p && Array.isArray(p.lines) && p.lines.length > 3){ out.annals += p.lines.length - 3; p.lines = p.lines.slice(0, 3); } } }
+  /* the run cards (iq-m5-290, sim/runcards.js RUNCARD): the last few for each squad and each hero, never more than its max in all */
+  if (R && R.runs && on('runs')) out.runs = pruneRuns(g);
   return out; }

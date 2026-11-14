@@ -16,6 +16,8 @@ import { chip } from './header.js';
 import { fixSquads, squadLine, squadCap, oldCap } from '../sim/squads.js';
 import { ORDERS, ORDER_KEYS, orderOf, orderByYou, setOrder, canCaptain, captainsOf, poolK, poolSeason, earners, POOL, CAPTAIN, leadLine, orderLine, purseLine } from '../sim/muster.js';
 import { titled } from './sheets.js';
+import { runsOfSquad } from '../sim/runcards.js';
+import { lastRunLine } from './runcardwords.js';      // a squad's last runs, each on its card (iq-m5-290)
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070';
 const money = n => whole(n || 0);
@@ -43,12 +45,16 @@ export function musterSheet(h, g, x, y, w, ht){
   { const cl = callLine(G); if (cl) B.push(h.tb(g, cl, x + 10, w - 20, GOLD, 6, 'raidCall')); }      // the Steward's call for a raid (iq-m5-197)
   for (const q of L){ const ow = textWidth('CHANGE ORDER') + 12, LL = wrap(leadLine(G, q), w - 30), OL = wrap(orderLine(q), w - 30), WL = wrap(squadLine(G, q) + (q.trip && q.trip.callHome ? ', then home' : '') + '.', w - 30);
     const QQ = q.quests || {done: 0, gold: 0}, RL = wrap(`${q.record.won} cleared  ·  ${q.record.lost} fell back  ·  ${QQ.done} quest${QQ.done === 1 ? '' : 's'} of their own  ·  ${money(q.record.gold + QQ.gold)} gold`, w - 30), PL = wrap(purseLine(G, q), w - 30);
-    const bh = 16 + (LL.length + OL.length + WL.length + RL.length + PL.length)*10 + 4;
+    const rw = textWidth('LAST RUNS') + 12, RR = runsOfSquad(G, q.id), past = RR.length || (q.record.won + q.record.lost) > 0, XL = past ? wrap(`Last run: ${lastRunLine(G, RR[0])}.`, w - 34 - rw) : [];      /* (iq-m5-290) */
+    const NL = wrap(q.name.toUpperCase(), w - 40 - ow), nx = (NL.length - 1)*10;      /* (a long name wraps clear of CHANGE ORDER, iq-m5-290) */
+    const bh = nx + 16 + (LL.length + OL.length + WL.length + RL.length + PL.length)*10 + (past ? Math.max(22, XL.length*10 + 6) : 0) + 4;
     B.push({h: bh + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
       g.fillStyle = q.cols[0]; g.fillRect(x + 12, by + 1, 4, 9); g.fillStyle = q.cols[1]; g.fillRect(x + 13, by + 4, 2, 3);
-      T(g, q.name.toUpperCase(), x + 22, by + 2, CREAM); chip(h, g, x + w - 12 - ow, by - 1, 'CHANGE ORDER', () => { m.pop = q.id; }); h.withTip('orders');
-      let yy = by + 16; const put = (A, col, tip) => { A.forEach((l, j) => T(g, l, x + 14, yy + j*10, col)); if (tip) h.tipHit(x + 12, yy - 2, w - 28, A.length*10 + 2, tip); yy += A.length*10; };
-      put(LL, DIM, canCaptain(G.heroes[q.leader]) ? 'captain' : 'squads'); put(OL, q.raidCall ? '#ff9a8a' : orderByYou(q) ? GOLD : CREAM, q.raidCall ? 'raidCall' : 'order:' + orderOf(q)); put(WL, q.trip ? GREEN : FAINT, 'followSquad'); put(RL, FAINT, 'squadQuests'); put(PL, q.resting && !q.trip ? AMBER : FAINT, 'squadPurse'); }}); }
+      NL.forEach((l, j) => T(g, l, x + 22, by + 2 + j*10, CREAM)); chip(h, g, x + w - 12 - ow, by - 1, 'CHANGE ORDER', () => { m.pop = q.id; }); h.withTip('orders');
+      let yy = by + 16 + nx; const put = (A, col, tip) => { A.forEach((l, j) => T(g, l, x + 14, yy + j*10, col)); if (tip) h.tipHit(x + 12, yy - 2, w - 28, A.length*10 + 2, tip); yy += A.length*10; };
+      put(LL, DIM, canCaptain(G.heroes[q.leader]) ? 'captain' : 'squads'); put(OL, q.raidCall ? '#ff9a8a' : orderByYou(q) ? GOLD : CREAM, q.raidCall ? 'raidCall' : 'order:' + orderOf(q)); put(WL, q.trip ? GREEN : FAINT, 'followSquad'); put(RL, FAINT, 'squadQuests'); put(PL, q.resting && !q.trip ? AMBER : FAINT, 'squadPurse');
+      if (past){ XL.forEach((l, j) => T(g, l, x + 14, yy + 6 + j*10, RR.length ? DIM : FAINT)); h.tipHit(x + 12, yy + 4, w - 34 - rw, XL.length*10 + 2, 'runCard');
+        chip(h, g, x + w - 12 - rw, yy + 4, 'LAST RUNS', () => h.open({k: 'runcard', squad: q.id, prev: m})); h.hits[h.hits.length - 1].go = 'runcard'; h.withTip('runCard'); } }}); }
   h.pagedBlocks(g, 'muster', B, x, y + 14, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
