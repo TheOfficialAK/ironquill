@@ -51,13 +51,14 @@ export function epicCards(h, g, W, H){
 /* Osric's card: TAKE IT ON or NOT YET (over the realm map, the hall and a town; returns the card's bottom, or y) */
 export function epicAskGeom(h, W, y){ const G = h.guild, E = G && G.realm && G.realm.epics, A = E && E.ask; if (!A || A.answer || h.catchUp) return null; const P = EPICS[A.id]; if (!P) return null;
   const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), L = wrap(`${P.giver.name}, ${P.giver.role}, asks the guild: "${P.say}" Osric thinks the Company is ready for ${P.name}. It saves at every stage and waits while you are away; you watch it from the first step to the last.`, w - 20);
-  return {x, y, w, L, P, A, h: 18 + L.length*10 + 26 + 10}; }
+  const TT = Math.max(22, h.thumb ? h.thumb(0) : 22);      /* (the buttons a thumb tall, 13 Nov: the UI audit's tap floor) */
+  return {x, y, w, L, P, A, TT, h: 18 + L.length*10 + 26 + (TT - 22) + 10}; }
 export function epicAskCard(h, g, W, H, y){ const Q = epicAskGeom(h, W, y); if (!Q) return y; const {x, w, L, A} = Q, G = h.guild; h.deciding = true;
-  const ch = 18 + L.length*10 + 26; panel(g, x, y + 8, w, ch, 'AN EPIC JOURNEY'); L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
-  const by = y + 8 + ch - 22, bw = Math.floor((w - 30)/2);
+  const TT = Q.TT, ch = 18 + L.length*10 + 26 + (TT - 22); panel(g, x, y + 8, w, ch, 'AN EPIC JOURNEY'); L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
+  const by = y + 8 + ch - 22 - Math.round((TT - 22)/2), bw = Math.floor((w - 30)/2);
   h.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}});
   [['TAKE IT ON', true], ['NOT YET', false]].forEach(([t, v], i) => { const bx = x + 10 + i*(bw + 10); nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, v ? GOLD : DIM, 'center');
-    h.hits.unshift({x: bx - 2, y: by - 3, w: bw + 4, h: 22, fn: () => { h.note = {text: answerEpic(G, v, A.id), t: 0}; h.onGuild && h.onGuild(); }, tip: 'epicAsk'}); });
+    h.hits.unshift({x: bx - 2, y: by + 8 - Math.round(TT/2), w: bw + 4, h: TT, fn: () => { h.note = {text: answerEpic(G, v, A.id), t: 0}; h.onGuild && h.onGuild(); }, tip: 'epicAsk'}); });
   return y + 8 + ch; }
 
 /* the chip while the epic waits for the player (they are looking at another place) */

@@ -51,7 +51,8 @@ import { musterSheet } from './mustersheet.js';      // the Muster board (iq-m5-
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine, rejoinPt } from '../sim/rejoin.js';
 import { loanOf, loanAt, loanLine } from '../sim/loans.js';
-import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK } from './saver.js';
+import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK, SMOOTH, QUALITY_SET, SOUND_SWITCH } from './saver.js';
+import { VOLUME } from '../audio/engine.js';      // the volume's three steps (iq-m5-283)
 import { TEXT_SIZE } from './uiengine.js';      // the text size (iq-m5-265)      // SETTINGS (iq-m5-203)
 import { IN_KINDS, OUT_KINDS } from '../sim/ledger.js';
 import { hallCondition, hallStage, CONDITION, CONDITION_HINT, STAGES } from '../sim/hallgrid.js';
@@ -87,12 +88,15 @@ import { journal, KIND_WORD, arcMarks } from '../sim/arcs.js';
 import { qdSheet, qdWithCompany } from '../sim/questdungeons.js';
 import { endMarks } from '../sim/endgame.js';
 import { known, loadout, skillOf, nextSkill, toggleSkill, rankHow, SKILLS, RARE, TIER_WORD, DEED_WORD, shownSkills } from '../sim/skills.js';
+import { fixPack } from '../sim/pack.js';      /* (the hero page's fit, 13 Nov) */
 import { companyParty, fixCompany, promote, dismiss, swapWhy, swapWhat, seatsFor, isFounder, BASE_SEATS, SEAT_RANKS, answerSeat, setNext, nextStop, stewardNext, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
 import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf, squadState } from '../sim/squads.js';
 import { SQQ_KINDS } from '../sim/squadquests.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
 import { the, The } from '../sim/words.js';
 import { statusStrip, speedBox, chip, bar as hbar, STRIP_H, clockLine } from './header.js';
+const CO_STEP = 18;      /* (the Company card's chip rows: a 14-high chip and a 4 gap, 13 Nov) */
+const coStep = (h, nR) => nR >= 3 ? Math.max(CO_STEP, h.thumb(0) + 1) : CO_STEP;
 import { theCamp, CAMP_TUNE } from '../sim/camps.js';
 import { campWatch, campLine } from '../sim/campnight.js';
 import { SERVICE_USE } from '../sim/services.js';
@@ -134,6 +138,8 @@ import { waitLineFinder, finderMode, setFinderMode, FINDER_MODES, pickHero, canC
 import { className } from '../sim/classes.js';
 import { heldLine } from '../sim/refill.js';      // new tenants (iq-m5-188)
 import { openTale, taleLines, heardTales } from '../sim/tales.js';
+import { waitShown } from './waitfoes.js';
+import { liveDraw } from './framepace.js';      // waiting monsters seen only as far as the party sees (iq-m5-281)
 import { heardRoads, roadTaleLines } from '../sim/roadtales.js';      // tales of the roads (iq-m5-265)      // rumours that are sometimes wrong (iq-m5-188)
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER_W = '#ffb070';
@@ -1086,28 +1092,32 @@ export class Hud {
     const better = sl => { const cur = gear[sl], c = slotChoices(G, n, sl).find(q => (q.from === 'stash' || q.from === 'pack') && q.up > score(cur, hh.cls)*.02); return c ? c.it : null; };      // a better piece in the stash or the pack (sim/gear.js)
     if (!m.slot) m.slot = 'weapon';
     const SR = Math.max(30, this.thumb());      // (the slots a thumb's tap apart, iq-m5-215)
-    B.push({h: 5*SR + 12, draw: by => { g.fillStyle = '#16131e'; g.fillRect(x + 8, by, w - 16, 5*SR + 8);
+    // (13 Nov, the user: "close up this sheet so everything will always fit on 1 page ... the equipment section since there
+    // are gaps"): the five pieces each side in two columns, three rows a thumb apart, instead of one column of five
+    const GR = 3, GC = 52, at = i => [i & 1, i >> 1];
+    B.push({h: GR*SR + 12, draw: by => { g.fillStyle = '#16131e'; g.fillRect(x + 8, by, w - 16, GR*SR + 8);
       const slot = (sl, sx, sy, inR) => { const it = gear[sl]; blit(g, 'bslot', sx, sy); if (it){ if (frameFor(it)) blit(g, 'bring_' + frameFor(it), sx, sy); blit(g, itemIcon(it), sx + 5, sy + 5); if (inR) T(g, String(it.power), sx - 3, sy + 17, CREAM, 'right'); else T(g, String(it.power), sx + 29, sy + 17, CREAM); }
         else { const ek = META['ic_' + EMPTY_IC[sl]]; if (ek){ g.save(); g.globalAlpha = .22; g.drawImage(atlas, ek[0], ek[1], 16, 16, sx + 5, sy + 5, 16, 16); g.restore(); } }
         if (better(sl)){ g.fillStyle = GREEN; g.fillRect(sx + 2, sy + 4, 3, 1); g.fillRect(sx + 1, sy + 5, 5, 1); g.fillRect(sx + 3, sy + 2, 1, 2); }
         if (m.slot === sl){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(sx - .5, sy - .5, 27, 27); }
         this.hits.push({x: sx - 2, y: sy - 2, w: 30, h: 30, fn: () => { m.slot = sl; m.pop = {k: 'slot', id: sl}; }, tip: it ? {item: it} : null}); };
-      LEFT.forEach((sl, i) => slot(sl, x + 14, by + 4 + i*SR)); RIGHT.forEach((sl, i) => slot(sl, x + w - 14 - 26, by + 4 + i*SR, true));
+      LEFT.forEach((sl, i) => { const [c, r] = at(i); slot(sl, x + 14 + c*GC, by + 4 + r*SR); }); RIGHT.forEach((sl, i) => { const [c, r] = at(i); slot(sl, x + w - 14 - 26 - c*GC, by + 4 + r*SR, true); });
       // the hero, twice the size, on a patch of floor
-      const fx = Math.round(x + w/2 - 26), fy = by + 20; g.fillStyle = '#2a2418'; g.fillRect(fx + 6, fy + 70, 40, 6);
+      const fx = Math.round(x + w/2 - 26), fy = by + Math.max(4, Math.round((GR*SR - 96)/2)); g.fillStyle = '#2a2418'; g.fillRect(fx + 6, fy + 70, 40, 6);
       g.save(); g.imageSmoothingEnabled = false; if (hurt) g.globalAlpha = .75;
       { const LY = heroLayers({cls: hh.cls, gear, name: n, sub: hh.sub}), still = figureStill(LY); if (still) g.drawImage(still, fx, fy, 52, 80);      // as the world draws them (view/rig.js figureStill: the sturdier proportions, iq-m5-137)
         else for (const L of LY){ const mm = META[L]; if (mm) g.drawImage(atlas, mm[0], mm[1], mm[2], mm[3], fx + (13 - mm[4])*2, fy + (34 - mm[5])*2, mm[2]*2, mm[3]*2); } } g.restore();      // by each layer's anchor (gloves and boots are cropped)
-      this.tipT(g, `GEAR ${gearPower(hh)}`, x + w/2, by + 5*SR - 14, DIM, 'center', 'gearPower'); }});
+      this.tipT(g, `GEAR ${gearPower(hh)}`, x + w/2, fy + 82, DIM, 'center', 'gearPower'); }});
     // the hero's numbers at their own level: health, damage per blow, armour, and a healer's prayer
     { const S0 = heroSheetStats(Object.assign({}, hh, {gear})), parts = [`HEALTH ${S0.hp}`, `DAMAGE ${S0.dmg} A BLOW`, `ARMOUR ${S0.armour}%`].concat(S0.heal ? [`HEALS ${S0.heal} A PRAYER`] : []);
       const L = wrap(parts.join('  ·  '), w - 20), PK = {HEALTH: 'health', DAMAGE: 'damage', ARMOUR: 'armour', HEALS: 'heals'};
       B.push({h: L.length*10 + 6, draw: by => L.forEach((l, i) => { const lw = T(g, l, x + w/2, by + 2 + i*10, CREAM, 'center'); let px = x + w/2 - lw/2;      // each part of the line has its own tip
         for (const part of l.split('  ·  ')){ const pw = textWidth(part); this.tipHit(px - 2, by + i*10 - 1, pw + 4, 12, PK[part.split(' ')[0]]); px += pw + textWidth('  ·  '); } })}); }
     B.push(...finderHeroBlocks(this, g, x, w, n));      // ON THE FINDER, OUT ON A RUN, or PUT ON THE FINDER (iq-m5-211, view/findersheet.js)
-    if (inCo) packStrip(this, g, x, w, B);      // what the Company carries, tap one for what it is (iq-m5-067, view/packstrip.js)
+    const FL = m._fit || 0, fitO = {rest: FL >= 2 && !m.allSkills, carried: FL >= 3};      /* (13 Nov: held to one page, the pack, then the skills still to come, then the carried skills drawn smaller) */
+    if (inCo) packStrip(this, g, x, w, B, FL >= 1 ? 1 : 0);      // what the Company carries, tap one for what it is (iq-m5-067, view/packstrip.js)
     // skills: the four carried first, each with its icon, name and rank; then the rest as tiles (iq-m5-071)
-    B.push(...this.skillBlocks(g, hh, x, w, m));
+    B.push(...this.skillBlocks(g, hh, x, w, m, null, fitO));
     const bonds = Object.entries(G.bonds || {}).filter(([k]) => k.split('|').includes(n)).sort((a, b) => b[1] - a[1]).slice(0, 4);
     if (bonds.length) B.push(this.tb(g, `Close to: ${bonds.map(([k, v]) => `${k.split('|').find(z => z !== n)} (${bondWord(v).toLowerCase()})`).join(', ')}.`, x + 10, w - 20, FAINT, 4, 'bonds'));
     { const sworn = Object.values(gear).some(it => it && (it.affixes || []).some(a => a.st === 'sworn'));      // a sworn friend affix: who it fights for (iq-m5-170)
@@ -1117,6 +1127,14 @@ export class Hud {
     { const F = friendsOf(G.life, n).filter(f => placeById(f.place)); if (F.length) B.push(this.tb(g, `Friends in town: ${F.map(f => `${friendName(f)} of ${placeById(f.place).name}`).join('; ')}.`, x + 10, w - 20, FAINT, 4, 'friends')); }
     if (hh.colt) B.push(this.tb(g, `Rides out with ${hh.colt.name}, a ${COATS[hh.colt.coat] || 'dun'} colt gentled at ${(placeById(hh.colt.place) || {name: 'Thornby'}).name}.`, x + 10, w - 20, FAINT, 4, 'colt'));
     { const S = ((G.realm && G.realm.ships) || []).find(s => s.hero === n); if (S) B.push(this.tb(g, `A ship bears ${n}'s name: ${S.ship}, out of Saltmere.`, x + 10, w - 20, FAINT, 4, 'namedShip')); }
+    // (13 Nov, the user: "the new layout should also account for new info shown like more skills or pack still fitting on
+    // a page"): what the page holds measured against the most the screen gives a sheet; over it, the next step closes up
+    // (the pack to one row, the skills to come to one row, the carried skills as icons), each behind a tap; a change in
+    // what it holds starts again from the full page. Only past all three does it page
+    { const sig = [n, (fixPack(G).items || []).length + (fixPack(G).gems || []).length + (fixPack(G).relics || []).length, loadout(hh, G).length, shownSkills(hh, G).length, B.length > 40 ? 40 : 0, !!m.allSkills].join('|');
+      if (m._fitSig !== sig){ m._fitSig = sig; if (m._fit){ m._fit = 0; } }
+      const TT = (m._tap || {}).gh || [], tot = B.reduce((a, b, i) => a + Math.max(b.h, TT[i] || 0), 0), room = (this.sheetFull || 1e9) - 20;      /* (as pagedBlocks counts it: rows grown to a thumb) */
+      if (tot > room && (m._fit || 0) < 3) m._fit = (m._fit || 0) + 1; }
     this.pagedBlocks(g, 'gh', B, x, y + 12, w, y + h - 8);      // jobs are changed on the Heroes list, not here
     if (m.pop) this.heroPop(g, m, hh, n, x, y, w, h);
     this.hits.push({x, y, w, h, fn: () => {}});
@@ -1126,7 +1144,8 @@ export class Hud {
      is ready; then every other skill as a tile: known ones with their rank pips, those still to come with the level that
      brings them. Skills from books, tomes and deeds stay unseen until learned (the user, 30 Oct). A tap on any opens the
      brief popup (heroPop) with what it does and CARRY IT or SET IT DOWN. live: the run's own skills, with cooldowns */
-  skillBlocks(g, hh, x, w, m, live){
+  skillBlocks(g, hh, x, w, m, live, fit){      /* (fit: the hero page held to one page, 13 Nov: rest one row with +N, carried in one row of icons) */
+    fit = fit || {};
     const G = this.guild, K = known(hh, G), B = [], TIERC = {M: '#6aa0ff', L: '#ff9a3a', A: '#f0e0a0'};
     const carried = live ? live.map(q => ({id: q.id, rank: q.rank, cdT: q.cdT})) : loadout(hh, G);
     const Ld = carried.map(z => z.id);
@@ -1134,9 +1153,16 @@ export class Hud {
     const pick = id => { m.skill = id; m.pop = {k: 'skill', id, live: !!live}; };
     B.push({h: 16, draw: by => { this.tipT(g, 'SKILLS', x + 10, by + 3, GOLD, 'left', 'skills'); this.tipT(g, `${Ld.length} of 4 carried · tap one for more`, x + 16 + textWidth('SKILLS'), by + 3, FAINT, 'left', 'carried'); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
     if (!carried.length) B.push(this.tb(g, `No skill carried yet: the first comes at level ${(nextSkill(hh) || {lv: 1}).lv}.`, x + 10, w - 20, FAINT, 4, 'skills'));
-    // the four carried, two to a row
+    // the four carried, two to a row; held to one page, one row of four icons with their rank (the name in the tap)
     const cw = Math.floor((w - 24)/2);
-    for (let i = 0; i < carried.length; i += 2){
+    if (fit.carried && carried.length > 2){ const SQ = Math.max(34, this.thumb()), cs = carried.map(c => ({c, S: skillOf(c.id)})).filter(p => p.S);
+      B.push({h: 42, draw: by => cs.forEach((p, j) => { const sx = x + 10 + j*(SQ + 6), S = p.S;
+        g.fillStyle = '#22301e'; g.fillRect(sx, by, 30, 30); g.strokeStyle = S.tier ? TIERC[S.tier] : GOLD; g.lineWidth = 1; g.strokeRect(sx + .5, by + .5, 29, 29);
+        if (hasSkillIcon(S.id)) drawSkill(g, S.id, sx + 3, by + 3, 2); else T(g, S.name.split(' ').map(z => z[0]).join('').slice(0, 2).toUpperCase(), sx + 15, by + 11, CREAM, 'center');
+        for (let r = 0; r < 5; r++){ g.fillStyle = r < (p.c.rank || 1) ? GOLD : '#2c2839'; g.fillRect(sx + 1 + r*6, by + 34, 4, 3); }
+        if (m.skill === S.id){ g.strokeStyle = CREAM; g.strokeRect(sx - 1.5, by - 1.5, 33, 33); }
+        this.hits.push({x: sx - 2, y: by - 2, w: SQ, h: 42, fn: () => pick(S.id), tip: 'skill:' + S.id}); })}); }
+    else for (let i = 0; i < carried.length; i += 2){
       const pair = carried.slice(i, i + 2).map(c => { const S = skillOf(c.id); const nl = S ? wrap(S.name, cw - 40) : ['?']; return {c, S, nl}; });
       const rh = Math.max(34, ...pair.map(p => p.nl.length*10 + 16));
       B.push({h: rh + 4, draw: by => pair.forEach((p, j) => { const sx = x + 10 + j*(cw + 4), S = p.S; if (!S) return;
@@ -1151,8 +1177,12 @@ export class Hud {
     // the rest: known and not carried, then those to come, then the rare ones known
     const rest = all.filter(S => !Ld.includes(S.id)), plain = rest.filter(S => !S.tier), rare = rest.filter(S => S.tier);
     if (rest.length) B.push({h: 14, draw: by => { this.tipT(g, plain.some(S => !K[S.id]) ? 'KNOWN AND TO COME' : 'ALSO KNOWN', x + 10, by + 3, FAINT, 'left', 'skills'); if (rare.length) this.tipT(g, 'rare ones edged in colour', x + w - 10, by + 3, FAINT, 'right', 'rareSkills'); }});
-    const SP = Math.max(34, this.thumb()), per = Math.max(1, Math.floor((w - 20 + 4)/SP)), list = plain.concat(rare), rowsN = Math.ceil(list.length/per);      // (SP: a thumb's tap apart, iq-m5-215)
+    const SP = Math.max(34, this.thumb()), per = Math.max(1, Math.floor((w - 20 + 4)/SP)); let list = plain.concat(rare), moreN = 0;      // (SP: a thumb's tap apart, iq-m5-215)
+    if (fit.rest && list.length > per){ const kept = list.filter(S => K[S.id]).concat(list.filter(S => !K[S.id])).slice(0, per - 1); moreN = list.length - kept.length; list = kept.concat([{more: true}]); }      /* (held to one page: the known first, then the next to come, the rest behind +N) */
+    const rowsN = Math.ceil(list.length/per);
     if (list.length) B.push({h: rowsN*44 + 2, draw: by => list.forEach((S, i) => { const sx = x + 10 + (i % per)*SP, sy = by + Math.floor(i/per)*44, kn = K[S.id];
+      if (S.more){ g.fillStyle = '#16131e'; g.fillRect(sx, sy, 30, 30); g.strokeStyle = '#3a3448'; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 29, 29); T(g, `+${moreN}`, sx + 15, sy + 11, DIM, 'center'); T(g, 'MORE', sx + 15, sy + 33, FAINT, 'center');
+        this.hits.push({x: sx - 2, y: sy - 2, w: SP, h: 42, fn: () => { m.allSkills = true; }, tip: 'skills'}); return; }
       g.fillStyle = '#16131e'; g.fillRect(sx, sy, 30, 30); g.strokeStyle = S.tier ? (kn ? TIERC[S.tier] : '#3a3448') : kn ? '#5a5468' : '#2c2839'; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 29, 29);
       if (hasSkillIcon(S.id)){ g.save(); if (!kn) g.globalAlpha = .3; drawSkill(g, S.id, sx + 3, sy + 3, 2); g.restore(); }
       else T(g, S.name.split(' ').map(z => z[0]).join('').slice(0, 2).toUpperCase(), sx + 15, sy + 11, kn ? CREAM : FAINT, 'center');
@@ -1321,14 +1351,14 @@ export class Hud {
   /* a sheet sits at the bottom of the screen, only as tall as what it holds (it is drawn once out of sight to measure
      it), with a bar under it to go back; one that holds more than the screen fills it and pages as before */
   drawModalBody(g, run, W, H, y0, navY){
-    const m = this.modal, top0 = y0 + 14, full = navY - 8 - SHEET_FOOT - top0;
+    const m = this.modal, top0 = y0 + 14, full = navY - 8 - SHEET_FOOT - top0; this.sheetFull = full;
     // every sheet has the bar at its foot (iq-m5-162, one way out): one that fills the screen fills it above the bar
     let h = full, foot = true;
     // a sheet is as tall as what it holds, up to the room above its BACK bar (then it pages there); the UI engine eases
     // the height when a tab or page changes it, so the sheet grows or shrinks instead of snapping
     if (!this._measuring && !FULL_SHEETS.has(m.k)){ const need = this.measureSheet(run, W, H, y0, navY, top0); if (need) h = Math.min(need, full); }
     const hc = this._measuring ? h : sheetHeight(this.anim, m, h), bottom = foot ? navY - 8 - SHEET_FOOT : top0 + h;
-    this._geo = [8, bottom - hc, W - 16, hc]; this._pageSlack = h - hc; this.footOn = foot; this.sheetTop = bottom - hc;
+    this._geo = [8, bottom - hc, W - 16, hc]; this._pageSlack = h - hc; this.footOn = foot; this.sheetTop = bottom - hc; if (!this._measuring) this.sheetEasing = hc !== h;      /* (still easing: no quiet frame, view/framepace.js, iq-m5-281) */
     if (hc !== h){ g.save(); g.beginPath(); g.rect(0, bottom - hc - 16, W, hc + 16); g.clip(); }
     const n0 = DRAWN.n; PATH.m = m; try { this.drawSheet(g, run, W, H, y0, navY); } finally { PATH.m = null; } this._geo = null; this._pageSlack = 0;
     // a sheet that draws nothing (the user, 11 Nov, point 19: a blank sheet after a guild page): closed, back where it came
@@ -1806,7 +1836,7 @@ export class Hud {
       if (R.carry.length) add(`${R.carry.length > 1 ? R.carry.slice(0, -1).join(', ') + ' and ' + R.carry[R.carry.length - 1] + ' lie' : R.carry[0] + ' lies'} on a litter by the fire.`, FAINT); }
     const ph = 8 + rows.length*10 + 2; panel(g, 4, y0, cw, ph); rows.forEach(([l, c], i) => T(g, l, 12, y0 + 6 + i*10, c)); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     this.tipHit(8, y0 + 4, cw - 8, rows.length*10, 'companyCamp');
-    this.headerB = y0 + Math.max(ph, 18);
+    this.headerB = y0 + Math.max(ph, 18); this.footerT = navY - 26;      // (the space the camp is framed in, view/campframe.js, iq-m5-285)
     nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 26, w: 96, h: 22, fn: () => this.open({k: 'realm', co: true})});      // (the map following the Company, its card on top: iq-m5-172)
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.drawNote(g, W, navY - 26);
@@ -1828,7 +1858,7 @@ export class Hud {
     const CW = C && T0 && T0.phase === 'home' && T0.place === C.id ? firstOn(this.waits(), 'company') : null, cwH = this.waitLine(g, 0, 0, w - 8, CW, true), ry0 = y0 + cwH;      // (the Company's camp: COMPANY's card leads with what waits, iq-m5-184)
     const ph = cwH + 8 + rows.length*10 + (C ? 18 : 0) + 2; panel(g, 4, y0, w, ph); if (CW) this.waitLine(g, 8, y0 + 4, w - 8, CW); rows.forEach(([l, c], i) => T(g, l, 12, ry0 + 6 + i*10, c));
     if (C){ chip(this, g, 12, ry0 + 6 + rows.length*10 + 2, 'STASH', () => this.open({k: 'campstash', back: 'camp'})); this.withTip('campStash'); this.tipHit(8, ry0 + 4, w - 8, rows.length*10, 'forwardCamp'); }
-    this.headerB = y0 + ph;
+    this.headerB = y0 + ph; this.footerT = navY - 26;      // (the space the camp is framed in, view/campframe.js, iq-m5-285)
     nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 26, w: 96, h: 22, fn: () => this.open({k: 'realm'})});
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.drawNote(g, W, navY - 26);
@@ -2087,6 +2117,7 @@ export class Hud {
   nextStopText(){
     const G = this.guild, N = nextStop(G); if (N){ const w = pickWhen(G), qt = questTitle(G, N.quest); return {text: `Next stop: ${placeName(N.place)}${qt ? ` for "${qt}"` : ''} (your pick)${w ? `, ${w}` : ''}.`, mine: true, tip: qt ? 'quests' : null}; }      // when it goes, said where the player looks (iq-m5-062); the quest it goes for (iq-m5-064)
     const P = stewardPreview(G); if (!P) return {text: 'Next stop: the Steward will choose once a contract fits.', mine: false};
+    { const T1 = G.realm.trip; if (T1 && T1.phase === 'delve' && P.place === T1.site) return {text: 'Next stop: the Steward chooses when this contract ends.', mine: false, tip: 'nextStop'}; }      // (iq-m5-286: never the dungeon the Company is already in)
     const tip = P.full && P.full !== P.why ? Object.assign({}, tipOf('nextStop'), {more: `The Steward's reason: the Company ${P.full.replace(/^for /, 'goes for ')}.`}) : 'nextStop';
     if (P.stay) return {text: `Next: the Company ${P.why}. The Steward's choice.`, mine: false, tip};
     const T0 = G.realm.trip, gw = !isStop(P.place) && T0 && T0.phase === 'home' ? gearHold(G, T0.party || []) : 0;      // a contract waits for the Company's gear to be mended (sim/wear.js)
@@ -2128,10 +2159,15 @@ export class Hud {
       else if (GO) coCh.push([P0 === 'hall' ? 'THE HALL' : String(P0).startsWith('camp:') ? 'THE CAMP' : String(placeName(P0)).toUpperCase(), GO.fn, P0 === 'hall' ? 'hall' : String(P0).startsWith('camp:') ? 'forwardCamp' : 'place:' + P0]);
       coCh.push(['CHANGE NEXT STOP', () => this.open({k: 'company', tab: 'next', back: 'realm'}), 'nextStop'], ['QUESTS', () => this.open({k: 'quests', back: 'realm'}), 'quests'],
         ['PACK', () => this.open({k: 'company', tab: 'pack', back: 'realm'}), 'pack'], ['SQUADS', () => this.open({k: 'company', tab: 'squads', back: 'realm'}), 'squads']); }
-    const coRows = []; { let cur = [], cwd = 0; for (const c of coCh){ const c0 = textWidth(c[0]) + 12; if (cur.length && cwd + c0 > iw){ coRows.push(cur); cur = []; cwd = 0; } cur.push(c); cwd += c0 + 6; } if (cur.length) coRows.push(cur); }
+    // (iq-m5-286, the user: "looks weird spaced"): the chips laid in as few rows as fit, shared evenly between them (five as three
+    // and two, never four and one); their old size, rows CO_STEP apart with no band of empty card between them (the user, 13 Nov)
+    const coRows = []; { const natW = c => textWidth(c[0]) + 12, fits = r => r.reduce((a, c) => a + natW(c), 0) + 6*(r.length - 1) <= iw;
+      let n = 0; { let cwd = 0, k = 0; for (const c of coCh){ const c0 = natW(c); if (k && cwd + c0 > iw){ n++; cwd = 0; k = 0; } cwd += c0 + 6; k++; } if (k) n++; }
+      for (let rows = Math.max(1, n); rows <= coCh.length && !coRows.length; rows++){ const per = Math.ceil(coCh.length/rows), split = []; for (let i = 0; i < coCh.length; i += per) split.push(coCh.slice(i, i + per)); if (split.every(fits)) coRows.push(...split); }
+      if (!coRows.length) coCh.forEach(c => coRows.push([c])); }
     const coSt = !CM ? '' : !TR || (TR.phase === 'home' && (TR.place || 'hall') === 'hall') ? 'AT THE HALL' : TR.phase === 'delve' ? 'IN A DUNGEON' : TR.phase !== 'home' ? (campWatch(G) ? 'CAMPED' : 'ON THE ROAD') : isSettlement(TR.place) ? 'IN TOWN' : 'AT CAMP';
     const fnL = CM ? this.finderCoLines(iw) : [];      // one of the Company out on a finder run: who, with whom, when back (iq-m5-211)
-    const ph = wlH + (CM ? 6 + 11 + pl.length*10 + fnL.length*10 + (prog != null ? 6 : 0) + nx.length*10 + coRows.length*Math.max(18, this.thumb(0) - 2) + 2 : 6 + 10 + (rkOne ? 0 : 10) + pl.length*10 + (prog != null ? 6 : 0) + gl.length*10 + nx.length*10 + 20 + 2), cardB = y0 + ph + 4;
+    const ph = wlH + (CM ? 6 + 11 + pl.length*10 + fnL.length*10 + (prog != null ? 6 : 0) + nx.length*10 + coRows.length*coStep(this, coRows.length) + 2 : 6 + 10 + (rkOne ? 0 : 10) + pl.length*10 + (prog != null ? 6 : 0) + gl.length*10 + nx.length*10 + 20 + 2), cardB = y0 + ph + 4;
     this.headerB = cardB;
     const fLast = R.feed[R.feed.length - 1], fl = fLast ? wrap(`${onDay(fLast.day, G)}  ·  ${fLast.text}`, W - 16) : [], fh = fl.length ? Math.max(fl.length*10 + 8, this.thumb(0, 28) - 2) : 0;      // (the feed's line a thumb's row, iq-m5-215)
     const PP = this.thumb(0), CHS = PP*((R.request ? 1 : 0) + (this.threat() ? 1 : 0) + (gathering(G) ? 1 : 0));      // the chips over the feed, a thumb apart (iq-m5-215)
@@ -2174,9 +2210,18 @@ export class Hud {
       pl.forEach((l, i) => T(g, l, 12, ly + i*10, CREAM)); this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => this.onCompanyMap && this.onCompanyMap(), tip: 'company'}); this.tallLast(28); ly += pl.length*10;      // (tap: the map glides back to the Company)
       if (prog != null){ g.fillStyle = '#121018'; g.fillRect(12, ly, iw, 4); g.fillStyle = '#8fd46a'; g.fillRect(13, ly + 1, Math.round((iw - 2)*Math.max(0, Math.min(1, prog))), 2); ly += 6; }
       if (fnL.length){ this.tipHit(8, ly - 2, cw - 8, fnL.length*10 + 2, 'finderCompany'); fnL.forEach(l => { T(g, l, 12, ly, '#a8b8e8'); ly += 10; }); }
+      const tipAt = this.hits.length;      /* (the chips' taps go in ahead of the next-stop line's tip, so a tap over it presses the top row) */
       this.tipHit(8, ly - 2, cw - 8, nx.length*10 + 2, NS.tip || 'nextStop'); nx.forEach(l => { T(g, l, 12, ly, N0 ? GOLD : DIM); ly += 10; });
-      const RP = Math.max(18, this.thumb(0) - 2), cy0 = Math.round((RP - 18)/2);      /* (chip rows a thumb apart, iq-m5-230) */
-      for (const row of coRows){ let cx = 12; for (const [t, fn, tip] of row){ const c0 = chip(this, g, cx, ly + 2 + cy0, t, fn); this.withTip(tip); const z = this.hits[this.hits.length - 1]; if (z && z.h < RP){ z.y = ly + 1; z.h = RP - 1; } this.dotIf(g, 'company', t, cx + c0, ly + 2 + cy0); cx += c0 + 6; } ly += RP; } }
+      // (13 Nov, the user's pick: old-size chips, rows close, every tap still a thumb tall: the top row's reaches up over the
+      // next-stop line, the bottom row's down past the card's foot, rows between meet halfway)
+      const RP = Math.max(22, this.thumb(0) + 1), nR = coRows.length, own = [], CS = coStep(this, nR);      /* (three rows or more, a larger phone's: a thumb apart, so the middle one taps a thumb tall too) */
+      coRows.forEach((row, ri) => { const py = ly + 2 + ri*CS; let cx = 12;
+        const top = ri > 0 ? py - (CS - 14)/2 : nR > 1 ? py + 14 + (CS - 14)/2 - RP : py + 7 - RP/2,
+          bot = ri < nR - 1 ? py + 14 + (CS - 14)/2 : nR > 1 ? py - (CS - 14)/2 + RP : py + 7 + RP/2;
+        for (const [t, fn, tip] of row){ const h0 = this.hits.length, c0 = chip(this, g, cx, py, t, fn); this.withTip(tip);
+          const z = this.hits[h0]; if (z){ z.x = cx - 3; z.w = c0 + 6; z.y = top; z.h = bot - top; own.push(...this.hits.splice(h0)); }
+          this.dotIf(g, 'company', t, cx + c0, py); cx += c0 + 6; } });
+      this.hits.splice(tipAt, 0, ...own); ly += nR*CS; }
     else {
     let ly = y0 + 6; const ri = rankIndex(R.rank), next = RANKS[ri + 1];
     if (WL){ this.waitLine(g, 8, ly - 2, cw - 8, WL); ly += wlH; }
@@ -2360,7 +2405,7 @@ export class Hud {
   /* SETTINGS (iq-m5-203; the user, 11 Nov): how long the screen stays lit untouched before the screensaver, and whether the
      phone may lock itself after an hour in it; kept in the save (view/saver.js settingsOf) */
   settingsSheet(g, x, y, w, h){ const G = this.guild, S = settingsOf(G), save = () => { this.onGuild && this.onGuild(); }; let ly = y + 2;
-    const para = (t, col, tip) => { const L = wrap(t, w - 20); L.forEach((l, i) => T(g, l, x + 10, ly + i*10, col)); if (tip) this.tipHit(x + 8, ly - 2, w - 16, L.length*10 + 2, tip); ly += L.length*10 + 4; };
+    const M = this.modal || {}, para = (t, col, tip) => { if (M._settingsTight) return; const L = wrap(t, w - 20);      /* (13 Nov: past the room it has, SETTINGS keeps its switches and drops the lines under them, which their tips hold too) */ L.forEach((l, i) => T(g, l, x + 10, ly + i*10, col)); if (tip) this.tipHit(x + 8, ly - 2, w - 16, L.length*10 + 2, tip); ly += L.length*10 + 4; };
     this.tipT(g, 'SCREENSAVER AFTER', x + 10, ly, GOLD, 'left', 'saverAfter'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, SAVER_AFTER.map(([v, nm]) => [String(v), nm, 'saverAfter']), String(S.saver), k => { setSetting(G, 'saver', +k); save(); }); ly += 22;
     para(S.saver ? `The screen stays lit while the game is open. After ${S.saver >= 3600 ? 'an hour' : S.saver/60 + ' minutes'} untouched it darkens to a dim picture of the Company with the time; a touch brings it back.` : 'The screen stays lit while the game is open, and never darkens on its own.', DIM);
@@ -2371,11 +2416,26 @@ export class Hud {
     ly += 6; this.tipT(g, 'TEXT SIZE', x + 10, ly, GOLD, 'left', 'textSize'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, TEXT_SIZE.map(([v, nm]) => [String(v), nm, 'textSize']), String(S.text), k => { setSetting(G, 'text', +k); save(); }); ly += 22;
     para(S.text > 0 ? 'Words, buttons and cards are drawn larger. Long sheets wrap and page sooner; nothing is cut short.' : S.text < 0 ? 'Words, buttons and cards are drawn smaller where the screen has room (a Pro Max), so more fits on a page. On a Pro they are already as small as a thumb\'s tap allows.' : 'Words, buttons and cards at their usual size. Choose another size if they are hard to read or you want more on a page.', DIM);
+    // how smoothly it is drawn (iq-m5-281, view/framepace.js): 30 frames a second, easier on the phone, or SMOOTH up to 60
+    ly += 6; this.tipT(g, 'FRAMES A SECOND', x + 10, ly, GOLD, 'left', 'smooth'); ly += 12;
+    this.tabs(g, x + 10, ly, w - 20, SMOOTH.map(([v, nm]) => [String(v), nm, 'smooth']), String(S.smooth), k => { setSetting(G, 'smooth', +k); save(); }); ly += 22;
+    para(S.smooth ? 'Drawn up to 60 frames a second at all times: smoother to watch, but the phone works harder, uses more battery and may grow warm.' : 'Drawn at 30 frames a second, up to 60 while a finger is on the screen, and only a few while nothing moves: easier on the phone and its battery.', DIM);
+    // how much work goes into each picture (iq-m5-287, view/quality.js): the battery saver, the usual, or FULL QUALITY
+    ly += 6; this.tipT(g, 'PICTURE', x + 10, ly, GOLD, 'left', 'quality'); ly += 12;
+    this.tabs(g, x + 10, ly, w - 20, QUALITY_SET.map(([v, nm]) => [String(v), nm, 'quality']), String(S.full), k => { setSetting(G, 'full', +k); save(); }); ly += 22;
+    para(S.full ? 'Every light and shadow drawn in full: the finest picture, but the phone works harder and grows warm in long fights. Best while it is plugged in.' : 'Lights and shadows drawn a little more simply, and fewer sparks from spells: nearly the same picture, with less work for the phone and its battery. Choose FULL QUALITY while it is plugged in.', DIM);
+    // sound (iq-m5-283; audio/sound.js): the score and the effects each on or off, and the volume; heard after the first touch
+    ly += 6; { const half = Math.floor((w - 28)/2), row = (lbl, tip, k, xx) => { this.tipT(g, lbl, xx, ly, GOLD, 'left', tip);
+        this.tabs(g, xx, ly + 12, half, SOUND_SWITCH.map(([v, nm]) => [String(v), nm, tip]), S[k] ? '1' : '0', v => { setSetting(G, k, v === '1'); save(); }); };
+      row('MUSIC', 'soundMusic', 'music', x + 10); row('EFFECTS', 'soundFx', 'fx', x + 18 + half); ly += 34; }
+    this.tipT(g, 'VOLUME', x + 10, ly, GOLD, 'left', 'soundVol'); ly += 12;
+    this.tabs(g, x + 10, ly, w - 20, VOLUME.map(([v, nm]) => [String(v), nm, 'soundVol']), String(S.vol), k => { setSetting(G, 'vol', +k); save(); }); ly += 22;
+    para(!S.music && !S.fx ? 'The game is silent.' : `${S.music ? 'A quiet score that follows the place and the moment' : 'No score'}${S.fx ? `${S.music ? ', with' : '; only'} the sounds of the world: steel, steps, fire, spells, rain and crowds` : ''}. It starts at your first touch and keeps to the phone's silent switch.`, DIM);
     // the version as a button (iq-m5-241, view/update.js): a tap looks for a newer build, saves and reloads into it
     ly += 6; this.tipT(g, 'VERSION', x + 10, ly, GOLD, 'left', 'version'); ly += 10;
     { const TB = this.thumb(0); versionPlate(g, x + w/2, ly + Math.round((TB - 14)/2), TB, this.hits, () => this.onVersion && this.onVersion(), T, textWidth); ly += TB + 2; }
-    para('Tap the version to look for a newer build. If there is one, the guild is saved and the game reloads into it: no need to remove the app from the Home Screen.', DIM);
-    return ly; }
+    if (ly > y + h - 4 && !M._settingsTight) M._settingsTight = true;
+    return ly; }      /* (13 Nov: with the sound's switches SETTINGS ran past the bar on a Pro Max; what the version does is in its tip, VERSION) */
   /* a row of tabs sized to their labels, spread over the width given */
   tabs(g, x, y, w, list, cur, set){
     const at = [], need = list.map(([, nm]) => textWidth(nm) + 10), gap = 4, room = w - gap*(list.length - 1); let bx = x;
@@ -2681,7 +2741,7 @@ export class Hud {
   }
   /* relics: what the guild holds and which stand on podiums, what each does, and who else holds one */
   relicSheet(g, x, y, w, h, closeBtn, para){
-    const G = this.guild, X = fixRelics(G), save = () => this.onGuild && this.onGuild(), say = t => { this.note = {text: t, t: 0}; }, now = performance.now()/1000;
+    const G = this.guild, X = fixRelics(G), save = () => this.onGuild && this.onGuild(), say = t => { this.note = {text: t, t: 0}; }, now = performance.now()/1000; liveDraw();      /* (the relics glow on their sheet: no quiet frame, iq-m5-281) */
     panel(g, x, y, w, h, 'RELICS'); closeBtn(); const B = [];
     { const th = this.heroTabs(g, x, y, w, 'relics'); y += th; h -= th; }      // (iq-m5-172)
     B.push(this.tb(g, `Relics are one of a kind. On a podium in the hall, each gives the whole guild its power. A boss, a champion or a named monster may carry one, but nothing is ever certain. Raiders who get in may carry one off, and what a rival or the Cult loses goes back out into the realm. Podiums: ${X.shown.length} of ${podiums(G)} (two more for each Trophy hall tier).`, x + 10, w - 20, FAINT, 6, 'podium'));
@@ -2857,7 +2917,7 @@ export class Hud {
     for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++){ const i = r*d.W + c, t = d.tiles[i]; if (!t || !run.explored[i]) continue;
       const [x, y] = P(c, r); g.fillStyle = t === TILE.WATER ? '#4a7ab0' : t === TILE.STAIRS ? '#f2c55e' : t === TILE.GATE ? '#7a8290' : t === TILE.SEAL ? '#b08a5a' : run.visible[i] ? '#b8b0cc' : '#7a7394'; g.fillRect(x, y, Math.max(2, Math.round(k*1.2)), Math.max(1, Math.round(k*.6))); }
     const dot = (x0, y0, col) => { const [x, y] = P(x0, y0); g.fillStyle = '#121018'; g.fillRect(x - 2, y - 1, 4, 3); g.fillStyle = col; g.fillRect(x - 1, y, 2, 1); };
-    for (const f of run.foes) if (f.alive && run.visible[Math.floor(f.y)*d.W + Math.floor(f.x)]) dot(f.x, f.y, f.boss ? '#ff4040' : RED);
+    for (const f of run.foes) if (f.alive && run.visible[Math.floor(f.y)*d.W + Math.floor(f.x)] && waitShown(run, f)) dot(f.x, f.y, f.boss ? '#ff4040' : RED);      /* (a waiting foe only once the party truly sees it, iq-m5-281) */
     for (const dr of run.drops) if (!dr.taken) dot(dr.x, dr.y, RCOL[dr.rar]);
     for (const h of run.heroes) if (!h.downed) dot(h.x, h.y, GOLD);
   }
@@ -2865,6 +2925,10 @@ export class Hud {
   results(g, run, W, H){
     if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; }   // what was drawn underneath is covered
     const R = run.result, G = this.guild;
+    // (13 Nov, the user: "sometimes when a dungeon ends the summary window can't be closed"): the dungeon's own taps (the
+    // party's portraits, the belt, the chronicle) were still listed ahead of the card's, so with a long haul CONTINUE sat
+    // over one of them and the tap opened a hero's page or a supply under the card, unseen; under the card only the tabs stay
+    { const nav = new Set(this.navHits || []); this.hits = this.hits.filter(z => nav.has(z)); }
     g.fillStyle = 'rgba(7,6,10,.72)'; g.fillRect(0, 0, W, H);
     const w = W - 32, x = 16, iw = w - 24;
     const head = [...wrap(`Floors ${R.floors}  ·  ${R.slain} slain  ·  ${mmss(R.time)}`, iw).map(t => [t, DIM, 'contract']),

@@ -199,7 +199,7 @@ export function buildArea(seed, map, land){
       if (!K.cart) put('f_sacks', cx - 4, cy + 3);
       if (loc === 'mountain' || loc === 'snow' || (loc === 'cinder' && C.overhang)) obj('overhang', cx - 1, cy + 5, loc === 'cinder' ? 1 : loc === 'snow' ? 2 : 0, {face: [cx + .5, cy + .5]});
       const SP = seatsOf({W, H, tiles, block, props, objs}, objs.filter(o => o.type === 'logseat' || o.type === 'stumpseat')).sort((p, q) => Math.atan2(p.y - cy - .5, p.x - cx - .5) - Math.atan2(q.y - cy - .5, q.x - cx - .5));
-      const seats = SP.map(q => q.ap.slice()); spots.seatSpots = SP.map(q => ({ap: q.ap, sx: q.sx, sy: q.sy, fc: q.fc, back: q.back, dk: q.dk}));
+      const seats = SP.map(q => q.ap.slice()); spots.seatSpots = SP.map(q => ({ap: q.ap, sx: q.sx, sy: q.sy, fc: q.fc, back: q.back, dk: q.dk, h: q.h, rest: q.rest, type: q.type, of: {type: q.of.type, x: q.of.x, y: q.of.y}}));      // (the seat itself, for the view: a sitter on it, iq-m5-285)
       spots.fire = [cx + .5, cy + .5]; spots.seats = seats; spots.beds = beds; spots.litters = litters; spots.pot = [cx + 1.6, cy - .2]; spots.wood = [cx + 3.2, cy + 2.6]; spots.cart = [cx + 4.6, cy + 3.4];
       spots.horse = [cx + 4.4, cy - 2.2]; spots.watch = [cx + .5, cy - 2.2]; spots.set = spots.fire; spots.camp = spots.fire; spots.tentA = [cx - 4.5, cy - .5]; spots.tentB = [cx + 3.5, cy - .5];
       spots.edge = [cx + 8.5, cy + 1.5]; spots.edgeW = [cx - 8.5, cy + .5]; spots.dark = [Math.min(W - 2, cx + 15.5), cy + 2.5]; spots.across = [cx + 7.5, ry(cx + 7) - 3]; spots.lane = [cx + .5, ry(cx) + 1];

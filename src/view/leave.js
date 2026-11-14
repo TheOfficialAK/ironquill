@@ -143,8 +143,10 @@ export const LEAVE_TALK = {gather: .55, wait: .5, go: .6, hurt: .8, arrive: .5, 
 function talk(A, grp, kind, w){ if (!A.say || !w || w.asleep || w.lying) return; const S = grp.said || (grp.said = {}); if (S[kind]) return; S[kind] = true;
   if (Math.random() >= (LEAVE_TALK[kind] || .5)) return; const k = String(grp.who || '').startsWith('r') && kind !== 'hurt' ? 'rival' : kind; try { A.say(w, leaveLine(k)); } catch (e) {} }
 export function leaveTick(map, A, dt){
-  const list = map._leave; if (!list || !list.length) return;
-  const seen = looking(map), inView = A.inView || (() => true);
+  const list = map._leave, nowT = typeof performance !== 'undefined' ? performance.now() : Date.now(), gap = map._leaveAt ? nowT - map._leaveAt : 0; map._leaveAt = nowT; if (!list || !list.length) return;
+  // (13 Nov, the user: Brynja and Wren still walking out of the Quarter when the Company was halfway to Millbrook): a map not
+  // ticked for a while (looked away from, the app put away) never resumes a gathering left half done; they are simply gone
+  const seen = looking(map) && gap <= LEAVE.seen*1000, inView = A.inView || (() => true);
   for (const grp of list.slice()){
     grp.t += dt; const G = grp.G, M = grp.members.filter(w => !A.has || A.has(w)); grp.members = M;
     if (!M.length){ list.splice(list.indexOf(grp), 1); continue; }

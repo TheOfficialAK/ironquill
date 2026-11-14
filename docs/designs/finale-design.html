@@ -1,0 +1,383 @@
+<title>The Unending</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: the M6 design's reading column of decision cards, in the same type; the spire in sky gold, the roots in Hollow violet. */
+:root{
+  --bg:#f1f1f3; --panel:#ffffff; --ink:#1c1f26; --muted:#5a6070; --line:#d8d8de;
+  --iron:#3b4352; --sky:#a66a10; --skySoft:#f6ead2; --deep:#6a3fa0; --deepSoft:#ebe2f5; --rec:#1f6b4f; --recSoft:#dcefe6; --warn:#9a5a12;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14151b; --panel:#1c1e26; --ink:#e6e5ea; --muted:#a2a6b4; --line:#30333f;
+  --iron:#bcc3d3; --sky:#e9b45c; --skySoft:#3a2d16; --deep:#b896e6; --deepSoft:#2a2140; --rec:#6fcfa4; --recSoft:#16302a; --warn:#e5a85a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14151b; --panel:#1c1e26; --ink:#e6e5ea; --muted:#a2a6b4; --line:#30333f;
+  --iron:#bcc3d3; --sky:#e9b45c; --skySoft:#3a2d16; --deep:#b896e6; --deepSoft:#2a2140; --rec:#6fcfa4; --recSoft:#16302a; --warn:#e5a85a; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:780px;margin:0 auto;display:grid;gap:30px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+h1{font-size:2.6rem;font-weight:700;letter-spacing:.01em}
+h2{font-size:1.7rem;font-weight:600;color:var(--iron);border-bottom:2px solid var(--line);padding-bottom:6px}
+h3{font-size:1.25rem;font-weight:600}
+p{margin:0}
+.lede{display:grid;gap:10px;color:var(--muted)}
+.lede strong{color:var(--ink)}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--sky)}
+.how{background:var(--skySoft);border-radius:8px;padding:14px 16px;display:grid;gap:6px}
+section{display:grid;gap:14px}
+.two{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.way{border-radius:8px;padding:14px 16px;display:grid;gap:6px;min-width:0}
+.way.up{background:var(--skySoft)} .way.down{background:var(--deepSoft)}
+.way h3{color:var(--sky)} .way.down h3{color:var(--deep)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:grid;gap:8px;min-width:0}
+.tag{display:inline-block;font-family:var(--mono);font-size:.7rem;padding:2px 7px;border-radius:99px;background:var(--line);color:var(--ink);white-space:nowrap}
+.beats{list-style:none;margin:0;padding:0;display:grid;gap:0;border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden}
+.beats li{display:grid;grid-template-columns:76px 1fr;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);min-width:0}
+.beats li:last-child{border-bottom:0}
+.beats .t{font-family:var(--mono);font-size:.78rem;color:var(--sky);padding-top:3px;font-variant-numeric:tabular-nums}
+.beats b{font-family:var(--display);font-size:1.12rem;font-weight:600}
+.cue{display:block;font-size:.88rem;color:var(--muted);margin-top:2px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.9rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--display);font-size:1.02rem;font-weight:600;color:var(--iron);background:var(--bg)}
+td.f{font-family:var(--mono);font-size:.78rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.up td.f{color:var(--sky)} .down td.f{color:var(--deep)}
+td.n{font-weight:600;min-width:120px}
+.fams{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.fam{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:4px;min-width:0}
+.fam b{font-family:var(--display);font-size:1.1rem}
+.fam .w{font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase}
+.fam.up .w{color:var(--sky)} .fam.down .w{color:var(--deep)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:10px;min-width:0}
+.card header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.id{font-family:var(--mono);font-size:.85rem;color:var(--sky)}
+.q{color:var(--muted);font-size:.95rem}
+ol.opts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ol.opts li{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:8px 10px;border-radius:6px;border:1px solid var(--line)}
+ol.opts li.r{background:var(--recSoft);border-color:transparent}
+ol.opts b.k{font-family:var(--mono);color:var(--iron)}
+ol.opts li.r b.k{color:var(--rec)}
+.pick{font-family:var(--mono);font-size:.7rem;color:var(--rec);letter-spacing:.06em;text-transform:uppercase;margin-left:6px}
+.why{font-size:.9rem;color:var(--muted)}
+ul.plain{margin:0;padding-left:20px;display:grid;gap:6px}
+.order{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.order li{display:grid;grid-template-columns:44px 1fr;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.order .st{font-family:var(--mono);color:var(--sky);font-size:.85rem;padding-top:2px}
+.size{font-family:var(--mono);font-size:.75rem;color:var(--warn)}
+code{font-family:var(--mono);font-size:.82em;background:var(--bg);padding:1px 4px;border-radius:4px}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+@media (prefers-reduced-motion: no-preference){.card{transition:border-color .15s}.card:hover{border-color:var(--iron)}}
+@media (max-width:440px){.beats li{grid-template-columns:1fr;gap:2px}}
+</style>
+
+<div class="wrap">
+  <header class="lede">
+    <span class="eyebrow">Ironquill · the finale · for sign-off, 13 Nov</span>
+    <h1>The Unending: the end game's finale and the endless tower</h1>
+    <p>You asked for more than a feed line when the end game is met: a cutscene, and then an endless tower that several guilds raid together to see how far they can push it. You chose <strong>both ways</strong>: a spire into the sky and its roots into the deep, each an endless climb with records of its own.</p>
+    <p>The story already ends on this word. When the Ash King falls, Act V's last line reads <em>"The Unending begins."</em> This design makes that line happen.</p>
+    <div class="how">
+      <p><strong>How to answer:</strong> reply "all as recommended", or name the choices you want changed (for example "U2B, U6C").</p>
+      <p>Each recommended choice is shaded green. The ten decisions are at the end. Nothing here is built until you sign it off.</p>
+    </div>
+  </header>
+
+  <section>
+    <h2>1 · What happens today</h2>
+    <p class="q">Read from the game's own code (<code>src/sim/endgame.js</code>).</p>
+    <ul class="plain">
+      <li>The end game has five marks: rank S; the Crypt of Ash cleared; first among all guilds by renown for seven days running; the great beast slain; and one more drawn from the realm's seed (the Bestiary, the three houses, the hall at its finest, six relics, every regional tale, the Cult broken, or a hero at level 100).</li>
+      <li>Once a day the world's clock checks them. Each newly met mark writes one line in the realm feed. When all five are met, the game records the day and writes one more line: <em>"Every mark of the end game is met. The guild's name will outlast the realm itself."</em></li>
+      <li>That is all. Nothing else in the game reads that day. The quest book's THE END GAME page shows the five ticked.</li>
+      <li>Today nobody can reach it: the great beast's mark says it "arrives in a later update". It comes with M6.2, so the finale cannot play before M6.2 ships.</li>
+      <li>The feed keeps its last 80 lines, so in a busy week the moment can scroll away unseen.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>2 · The finale</h2>
+    <p>About 85 seconds, played the moment the last mark is met (or at the next quiet moment, see U2). Time stands still while it plays, as it does for a decision card. Everything in it is the player's own guild: its name, banner, livery, hall, founders in their real gear, the beast it killed and where the story's last choice put Kingsbane.</p>
+    <ol class="beats">
+      <li><span class="t">0 to 6 s</span><div><b>The world holds its breath</b>Wherever the player is, the scene eases to stillness. The status strip and tab bar slide away. Wind drops, birds settle, smoke hangs.<span class="cue">Sound: everything fades to silence, then one deep bell.</span></div></li>
+      <li><span class="t">6 to 16 s</span><div><b>The last mark</b>The mark that was met last, shown as it happened. If it was the great beast, its fall is replayed from the battlefield's own record: the killing blow, the beast coming down, dust rolling over the field, the heroes' cheer. Any other mark has a tableau of its own (below).<span class="cue">Sound: the beast's last roar cut short, then the score's first theme.</span></div></li>
+      <li><span class="t">16 to 28 s</span><div><b>Five marks</b>Five tableaux, about two seconds each: the rank seal stamped S; the Crypt of Ash's door swinging shut; the rankings board with the guild on top; the beast's head raised on the trophy wall; the realm's own mark (the Bestiary's pages turning, the three houses' banners dipping, six relics lit on their podiums, and so on).<span class="cue">Sound: one low drum beat for each mark.</span></div></li>
+      <li><span class="t">28 to 40 s</span><div><b>The realm lights its beacons</b>The real realm map at dusk, gliding from the place of the last mark towards the hall. Beacon fires catch from town to town along the roads. Travellers stop and look up. Windows come on in every town the guild has helped.<span class="cue">Sound: the score swells; distant horns from the towns.</span></div></li>
+      <li><span class="t">40 to 52 s</span><div><b>The Guild Quarter gathers</b>The Quarter as it stands, at its stage. The household, the squads, the captains, the gate wardens and Osric fill the square. The guild's banner is run up the great hall's pole.<span class="cue">Sound: a cheer, the halyard's rattle, the banner snapping.</span></div></li>
+      <li><span class="t">52 to 62 s</span><div><b>The Founders' Table</b>The start page's night hall: Brann, Wren, Odrin and Brynja, with seats 5 and 6 if filled, at the long table in their real gear. The hearth burns, Kingsbane hangs over it if it was kept there, and they raise a toast. Each founder says a few words (kept private, like all talk).<span class="cue">Sound: fire, cups, then quiet.</span></div></li>
+      <li><span class="t">62 to 68 s</span><div><b>The banner</b>The guild's banner in its own design fills the screen, the gold title over it: the guild's name, and <em>its name will outlast the realm</em>.<span class="cue">Sound: the theme resolves.</span></div></li>
+      <li><span class="t">68 to 80 s</span><div><b>The Unending rises</b>At the Ashgate the ground shudders. The seal the guild made fast cracks with light. A spire of pale stone and gold pushes up through the clouds in stages. The view drops into a cut-away of the mountain to show its roots going down into the Hollow's violet glow.<span class="cue">Sound: a rumble rising to a long held chord, a second voice under it from below.</span></div></li>
+      <li><span class="t">80 to 86 s</span><div><b>Back to the map</b>The realm map again, with the tower now standing at the Ashgate. A card: THE UNENDING, what it is in two lines, GO TO THE TOWER and LATER.<span class="cue">Sound: the score returns to the place's own music.</span></div></li>
+    </ol>
+    <div class="two">
+      <div class="panel"><h3>How it is drawn</h3>
+        <p>In the game's own pixel art, never a video. Each beat is a scene built the way the start page's backdrops are: hand-drawn pixel art and ray-modelled solids lit from one sun, with rim light, haze and real cast shadows. The founders are drawn by the game's own rig with their real gear (as on the start page's night scene), the banner by its cloth painter, the realm beat by the real realm map's glide.</p>
+        <p>The scenes are built in the background while the last mark nears (once four of five are met), a few milliseconds a frame, and cached on the device, so it starts at once. It runs at the phone's normal 30 frames a second, fills the screen top to foot with no black bands, and under reduce motion shows one still frame a beat with soft cross-fades.</p>
+      </div>
+      <div class="panel"><h3>Watching it again, and when you are away</h3>
+        <p><strong>Replay:</strong> THE HALL OF FAME gets a page, THE UNENDING, with WATCH AGAIN. Replays are drawn from what is kept in the save, so they show the guild as it was that day.</p>
+        <p><strong>Away:</strong> the marks are checked during time away as now. The finale waits until the catch-up has settled, then plays before Since you left (U2). It never plays in the middle of a fight; a watched contract finishes first.</p>
+        <p><strong>Sound:</strong> the cues above are written for the sound release now being built. If the finale ships first, the cues are hooks and it plays silent.</p>
+        <p><strong>The start page:</strong> after the finale, the dawn backdrop shows the spire on the horizon behind the Quarter.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>3 · The tower</h2>
+    <div class="panel">
+      <h3>Where it rises: the Ashgate</h3>
+      <p>At the Ashgate Approach in the Frostspine, the story's last road ("the Hollow breathes up through the stones"), above the Crypt of Ash. In the story Oswin swore to keep the Ashgate sealed, and beneath it lies the Hollow, the living underworld that pushes up through the earth as dungeons. The guild shut the gate for good. The Hollow answers by pushing up one last time: a tower that cannot be finished, climbing into the sky and sinking into the deep at once.</p>
+      <p>At its foot the World Builder lays out a new lasting place, <strong>the Foot of the Unending</strong>: a muster ground with each climbing guild's pavilion in its colours, the lodge of the Keepers of the Stair (an old order who carry the fallen down), a field hospital, a smith, a market for tower finds, and the <strong>record stone</strong>, a tall carved column where every guild's best climb is cut at its height. Everyone travels there by the roads; nobody appears there without the journey. The Foot has its own services, so the forward-camp question is never asked there, and the guild's pavilion is the Company's lodging.</p>
+    </div>
+    <div class="two">
+      <div class="way up"><h3>The Spire (up)</h3><p>Ring halls round a winding stair core, with open galleries at the edge where the realm map lies far below in its real weather and season. Higher bands rise above the clouds, so the party sees storms from above. Height is felt: wind on the galleries, thin cold air, light that grows harder and whiter.</p><p>Floors read THE SPIRE · FLOOR 12.</p></div>
+      <div class="way down"><h3>The Roots (down)</h3><p>The tower's own roots break through the Hollow: caverns that widen as they go down, the roots standing as pillars, everything lit only by the party's lamps and what glows down there. Deeper bands grow stranger and more alive. Weather is only felt: drips, vapour, heat, breath.</p><p>Floors read THE ROOTS · FLOOR 12, never a minus number.</p></div>
+    </div>
+
+    <h3>The spire's ten bands</h3>
+    <p class="q">Ten floors a band, each a country of its own with its own building, families, hazard and set piece. The tenth floor of each band is its warden's hall.</p>
+    <div class="scroll"><table class="up">
+      <thead><tr><th>Floors</th><th>Band</th><th>What it looks like</th><th>Who lives there</th><th>Its hazard</th><th>Set piece and warden</th></tr></thead>
+      <tbody>
+        <tr><td class="f">1 to 10</td><td class="n">The Oathstair</td><td>The Ashgate's own black stone, Oswin's oath carved on every door, ash drifting upwards</td><td>The Cult's last zealots, bound spirits</td><td>Ash updrafts that shorten sight in waves</td><td>Oswin's broken seal; the Oathbreaker, a cultist lord who climbed first</td></tr>
+        <tr><td class="f">11 to 20</td><td class="n">The Belfries</td><td>Open bell chambers, great bronze bells on oak frames, galleries over the drop</td><td>Rook-crones, the Watchstones</td><td>The bells toll on a cycle and stagger all who stand near; gusts on open galleries</td><td>The Bell of Nine Tongues; the Bellwarden</td></tr>
+        <tr><td class="f">21 to 30</td><td class="n">The Hanging Gardens</td><td>Overgrown terraces in cloud, waterfalls that fall upward, roots through broken urns</td><td>Forest spirits, the fey</td><td>Thorn beds and drifting spores</td><td>The upward fountain; the Gardener, a fey queen grown into her throne</td></tr>
+        <tr><td class="f">31 to 40</td><td class="n">The Glass Cloisters</td><td>Stained-glass halls, coloured light falling in lances</td><td>The Hallowed</td><td>Light beams that burn as the sun moves</td><td>The Rose Window that turns with the hour; the False Saint</td></tr>
+        <tr><td class="f">41 to 50</td><td class="n">The Stormcrown</td><td>Copper roofs, lightning rods, rain driven sideways</td><td>Constructs, the Clockwrought</td><td>Lightning that leaps across wet metal floors</td><td>The Lightning Forge; a lesser Thunder Colossus kin</td></tr>
+        <tr><td class="f">51 to 60</td><td class="n">The Frozen Heights</td><td>Rime on every surface, icicle curtains, a frozen choir in its stalls</td><td>The Rimeborn, pale spirits</td><td>Thin air (skills come round slower) and black ice</td><td>The Frozen Choir; the Cantor of Rime</td></tr>
+        <tr><td class="f">61 to 70</td><td class="n">The Orrery</td><td>Brass rings and spheres turning through the halls, floors that rotate</td><td>The Clockwrought</td><td>Doors that move with the turning rings</td><td>The Great Orrery; the Astronomer</td></tr>
+        <tr><td class="f">71 to 80</td><td class="n">The Shattered Sky</td><td>Floating islands of broken masonry joined by chains and plank bridges</td><td>Giants, the Watchstones</td><td>Bridges that sway and drop a hero to the island below (knocked out, never lost)</td><td>The Chainway; the Sky-Chained Giant</td></tr>
+        <tr><td class="f">81 to 90</td><td class="n">The Sunward Court</td><td>Gold leaf and blinding white, empty thrones, a court of gilded dead kings</td><td>The Hallowed, gilded undead</td><td>Glare that blinds archers at range</td><td>The Empty Throne; the King Above</td></tr>
+        <tr><td class="f">91 to 100</td><td class="n">The Crown</td><td>Above every cloud, stars by day, the realm a map far below</td><td>All the spire's families, at their greatest</td><td>Every band's hazard in turn</td><td>The Starfall Lantern; the Warden of the Spire</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>The roots' ten bands</h3>
+    <div class="scroll"><table class="down">
+      <thead><tr><th>Floors</th><th>Band</th><th>What it looks like</th><th>Who lives there</th><th>Its hazard</th><th>Set piece and warden</th></tr></thead>
+      <tbody>
+        <tr><td class="f">1 to 10</td><td class="n">The Under-Ash</td><td>The Crypt of Ash's deeper halls, cinders still warm, the Ash King's broken works</td><td>Cultists, the undead</td><td>Ash falls that bury the floor's light</td><td>The Ash King's empty forge; the Last Ashen Knight</td></tr>
+        <tr><td class="f">11 to 20</td><td class="n">The Root Halls</td><td>Masonry split by grey roots as thick as towers</td><td>The Rootbound, spider broods</td><td>Roots that grasp and hold a hero in place</td><td>The Heartroot; the Rootmother</td></tr>
+        <tr><td class="f">21 to 30</td><td class="n">The Drowned Undercroft</td><td>Black water, coffins floating on their chains</td><td>The drowned, water lurkers</td><td>Rising and falling water</td><td>The coffin barge; the Ferryman Below</td></tr>
+        <tr><td class="f">31 to 40</td><td class="n">The Bone Orchards</td><td>Trees of bone in rows, fruit that rattles</td><td>Barrow dead, the Sightless</td><td>Bone fruit that bursts in a cloud</td><td>The orchard's gate; the Harvester</td></tr>
+        <tr><td class="f">41 to 50</td><td class="n">The Lightless Deep</td><td>No light at all but the party's lamps and the eyes in the dark</td><td>The Lightless, the Sightless</td><td>The light budget burns fast, as on an epic</td><td>The Lamp of the First Miner; the Unseen</td></tr>
+        <tr><td class="f">51 to 60</td><td class="n">The Hollow's Lungs</td><td>Chambers that breathe, walls that swell and sink</td><td>Fungal growths, the Hollowborn</td><td>Each breath in drags heroes towards the walls; each breath out pushes them back</td><td>The great lung; the Breath of the Hollow</td></tr>
+        <tr><td class="f">61 to 70</td><td class="n">The Furnace Veins</td><td>Rivers of molten rock, old forges of the Hollow</td><td>Demons</td><td>Lava that breaks through the floor</td><td>The Vein Forge; a Burning Lord's kin</td></tr>
+        <tr><td class="f">71 to 80</td><td class="n">The Mirror Dark</td><td>Halls of black glass where reflections walk on their own</td><td>The fey, pale spirits</td><td>A hero's reflection fights them for a while</td><td>The mirror lake; the Other Company, the party's own reflections</td></tr>
+        <tr><td class="f">81 to 90</td><td class="n">The Moon Cistern</td><td>A vast still lake reflecting the Hollow's own moon (the drowned cult's moon from Act II)</td><td>The Moonlost, the drowned</td><td>The moon's pull lifts the water and slows everyone in it</td><td>The moon in the water; the Moon's Bride</td></tr>
+        <tr><td class="f">91 to 100</td><td class="n">The Heart of the Hollow</td><td>Living stone, veins of violet light, the underworld itself</td><td>All the roots' families, at their greatest</td><td>Every band's hazard in turn</td><td>The Hollow's heart; the Warden of the Roots</td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="panel">
+      <h3>Never repeating: past floor 100</h3>
+      <p>Past the tenth band come <strong>the far reaches</strong>: each new band joins two earlier bands' countries under a new sky or a new dark, with a new warden built by the monster builder for that pairing and a set piece of its own, never the same pair twice (U5). Every floor is laid from its own seed with its band's own furniture, wall and floor work, props and lighting, by the World Builder's catalogue and placer: no band borrows another band's building, and no southern or northern piece is renamed for the tower.</p>
+    </div>
+
+    <h3>Six new families for the tower</h3>
+    <p class="q">Distinct from the north's seven. Dragons stay kept for the great beast.</p>
+    <div class="fams">
+      <div class="fam up"><span class="w">Spire</span><b>The Watchstones</b><p>Gargoyles that wake on the ledges. Stone while still, so blows glance off until they move.</p></div>
+      <div class="fam up"><span class="w">Spire</span><b>The Hallowed</b><p>Gilded false angels of the stolen holy light. They ward each other and blind with glare.</p></div>
+      <div class="fam up"><span class="w">Spire</span><b>The Clockwrought</b><p>Brass engines of the Orrery with a caught star in the chest. They wind up, strike in a set rhythm and must be stopped mid-turn.</p></div>
+      <div class="fam down"><span class="w">Roots</span><b>The Hollowborn</b><p>The Hollow's own children, flesh-stone and many-mouthed. They mend from the walls unless dragged away from them.</p></div>
+      <div class="fam down"><span class="w">Roots</span><b>The Rootbound</b><p>People the roots took long ago, half grey root and half bone. They hold heroes fast and pull them in.</p></div>
+      <div class="fam down"><span class="w">Roots</span><b>The Moonlost</b><p>Pale lantern-eyed swimmers of the Hollow's moon. Stronger in its light, weak when it sets.</p></div>
+    </div>
+    <p class="why">Each has its art front and back, its great form for the warden, its tips and a Bestiary chapter. The end game's Bestiary mark stays as it is: the tower's families never count towards it.</p>
+
+    <div class="panel">
+      <h3>How hard it gets</h3>
+      <ul class="plain">
+        <li>The first ten floors each way read as Grade VIII. With M6's mythic grades, floors 11 to 20 read as Grade IX and 21 to 30 as Grade X; past that the plan's mythic tiers carry on (Mythic 1, 2, 3, and so on).</li>
+        <li>Each floor is about one level harder than the one below it (U6). Every elite carries an aura. Each band adds one of the unlock ladder's floor conditions (lightless, cursed, burning, flooded, collapsing, echoing), up to three at once.</li>
+        <li>Masters on every floor draw from all six boss mechanics. Each warden has all six plus its band's own.</li>
+        <li>Heroes stop at level 100, so the tower is a wall by design: how far a party gets comes from its line-up, gear, sets and powers, the Bestiary, relics, Ascension ranks once they are built, and how many guilds climb together. As a rough guide, measured once and never tuned to the point: a strong Company alone reaches somewhere near floor 20 to 30, three strong parties together into the forties.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h3>A climb</h3>
+      <ul class="plain">
+        <li><strong>Starting.</strong> The Company climbs only by your yes: GO TO THE TOWER, then CLIMB THE SPIRE or GO DOWN TO THE ROOTS at the Foot. A climb starts at floor 1, or at the first floor of any band the guild has opened by felling its warden (U7). A Charter switch, THE UNENDING (ASK ME, THE STEWARD'S, NEVER), lets the Steward send squads on climbs of their own.</li>
+        <li><strong>Floors.</strong> Each floor is played as a real contract, saved as its seed and ticks, so a climb left halfway resumes exactly where it was. Floors are grand-dungeon size, with wide ways, set pieces and the party's camp inside a long floor as in today's long dungeons.</li>
+        <li><strong>Landings.</strong> Every fifth floor is a landing, a haven in the epic sense: the party mends, restocks, sleeps, and the climb is saved. The epics' budgets come along: warmth in the high spire, light in the roots, food in both, said in words (plenty, enough, getting low, running low).</li>
+        <li><strong>Leaving.</strong> At any landing, LEAVE FOR NOW takes the Keepers' rope lift back to the Foot. Inside a floor, the party backs out by today's rules: only when the danger is plain, back the way it came, chased, and it can fail.</li>
+        <li><strong>Falling.</strong> A party that all goes down is carried to the last landing by the Keepers of the Stair. The climb ends there, a share of its finds is left behind, and a day is lost. Nobody is lost for good; a grave wound mends at the Foot's hospital.</li>
+        <li><strong>The record.</strong> The highest floor whose stair a party reached. The Hall of Fame also keeps the longest climb in one go.</li>
+        <li><strong>Time away.</strong> The Company's climb is never played by the summary model: it holds where it is while you are away, and the rest of the realm goes on (U9). Squads' and rival guilds' climbs are settled by the summary model, so records can move while you are gone.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h3>Guilds together</h3>
+      <ul class="plain">
+        <li><strong>The waiting room.</strong> A climb is posted in the Party Finder's waiting room (signed off in M6 as 8c): host one, or join a climb a rival guild has posted. It shows who has joined (guilds, parties, heroes and their strength) and when the climb sets out. The Company, a squad or heroes you send can join. A guild that counts you as Nemesis never posts to you or joins yours.</li>
+        <li><strong>On a floor.</strong> Up to three parties (U8). Each floor is laid with a wing for each party, as in M6's guild raids of three parties: a lever pulled in one wing opens a way in another, and you switch between wings to watch. Every warden's hall is laid out large as a battlefield, with high ground, cover and several ways in, and every party fights the warden there together.</li>
+        <li><strong>The haul.</strong> Shared by heads, by the Party Finder's rule. A Rival or raiding guild may short the share, and the waiting room says so before you join.</li>
+        <li><strong>Credit.</strong> A record belongs to every guild in the climb, named together ("with Blackhorn and the Grey Lanterns").</li>
+        <li><strong>Rivals climb too.</strong> The great guilds post their own climbs and push their records by the summary model on their real trips to the Foot. They start two weeks after the tower rises, so the Company gets the first climb.</li>
+        <li><strong>The boards.</strong> OTHER GUILDS gains two columns, THE SPIRE and THE ROOTS, beside RENOWN, DEEPEST and FASTEST, for this season and for all time.</li>
+      </ul>
+    </div>
+
+    <div class="two">
+      <div class="panel"><h3>What a climb earns</h3>
+        <p>Mostly prestige, so the end game's balance holds (U10):</p>
+        <ul class="plain">
+          <li><strong>Titles</strong> at floors 10, 25, 50, 75 and 100 each way, on the hero page and said by townsfolk, like local names.</li>
+          <li><strong>Trophies:</strong> each warden's crest on a new wall in the trophy room.</li>
+          <li><strong>Looks:</strong> a tower look for a piece of gear, worn over it. The card says "a look only: the piece does not change".</li>
+          <li><strong>The hall's spire:</strong> the great hall grows a slender spire, tier by tier, with the guild's spire record, and an iron-grated well-head glowing violet in the square with its roots record. The realm map's hall icon shows the spire too.</li>
+          <li><strong>The banner:</strong> a star mark and a root-knot mark the guild may add to its design.</li>
+          <li>Gold and materials at a contract's pace, renown capped like a strong contract, XP for anyone under level 100, finds no better than the mythic grades give. Nothing raises damage or toughness by itself.</li>
+        </ul>
+      </div>
+      <div class="panel"><h3>Ascension, Dynasty and a new realm</h3>
+        <ul class="plain">
+          <li><strong>Ascension</strong> (after the end game): XP past level 100 earned in the tower goes to Ascension ranks once they are built. A hero's personal quest at Ascension I may have a stage inside it.</li>
+          <li><strong>Dynasty:</strong> a retired hero's name stays cut on the record stone. An heir inherits the family's line in the Hall of Fame and may climb to beat it.</li>
+          <li><strong>A new realm:</strong> the tower rises again at the new realm's end game, at its own gate. The old realm's records stay in the Hall of Fame as the Legends' records. The Legends' lasting bonus does not apply inside the tower, so records stay fair.</li>
+          <li><strong>Seasons:</strong> the tower turns with M6's themed seasons of about four real weeks (U9): every floor is laid afresh, and each season keeps its own records beside the all-time ones.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>4 · Every engine's pass</h2>
+    <ul class="plain">
+      <li><strong>Logic and realism.</strong> Every floor seeded by the tower, the season and the floor, so a floor is the same for everyone in a season and the same replayed; the finale reads the save and never a random stream; the tower opens in the sim the day after the last mark whether or not the finale has been watched.</li>
+      <li><strong>Continuity.</strong> Every party travels to the Foot by the roads and home again; the fallen are carried down, never vanish; the wounded stay with the Company; a hero on a climb is never in two places (the Finder's checks extended).</li>
+      <li><strong>Policing.</strong> Every floor sound at depths sampled to the far reaches (the way on open, every wing reachable, every warden's hall a battlefield); records only ever rise within a season; nothing the tower gives raises power; renown within its cap and the pace guard untouched (the tower opens after the end game); a canary for each. A check that the finale's beats all draw for every kind of last mark.</li>
+      <li><strong>UI.</strong> The finale fills the screen top to foot on the iPhone 16 Pro and 17 Pro Max, its SKIP and card buttons at least 40 CSS px; the climb's card, the waiting room and the records page paged, never scrolled; every new tip with a HOW and a handbook page, THE UNENDING; floors named without counts of what is left, because nothing is left: the tower has no end.</li>
+      <li><strong>The World Builder.</strong> The tower on the realm map with real depth and shadow over the Ashgate, the Foot laid out as a place, twenty bands of floor work, wall work, furniture and props, each its own, every directional piece in its facings, nothing flat, the realm seen from the spire's galleries in its real weather.</li>
+      <li><strong>Lighting.</strong> In the spire a hard high sun, coloured light through the cloisters' glass, lightning as a real light; in the roots the party's own lamps and torches, fungus glow, lava light, the Hollow moon on water; people lit as a whole as everywhere.</li>
+      <li><strong>Weather.</strong> In the spire, weather by height: the realm's weather below and around the lower bands, cloud seas under the party higher up, wind on the galleries, never rain indoors. In the roots, felt only: drips, vapour, heat, breath.</li>
+      <li><strong>Language and talk.</strong> Talk for the finale's moment, the tower, the Foot, each band, family and warden, climbing with other guilds and a record set or lost, in every voice and mood, from heroes, townsfolk, keepers, the wall and the chronicle. The lines stay private: counts and kinds only.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>5 · Build order</h2>
+    <p>Sizes are rough: <span class="size">M</span> about one ordinary build, <span class="size">L</span> about places batch 3, <span class="size">XL</span> about the first epics build. The finale needs M6.2 (the great beast makes the last mark reachable); the climbs with other guilds need M6.2's waiting room and M6.5's guild raids and mythic grades.</p>
+    <ol class="order">
+      <li><span class="st">U1</span><div><b>The finale.</b> The nine beats, the tableaux for every kind of last mark, the background build and cache, skip and replay, THE UNENDING page in the Hall of Fame, the start page's spire, the sound cues as hooks. Ships with or right after M6.2. <span class="size">L</span></div></li>
+      <li><span class="st">U2</span><div><b>The tower and the Foot.</b> The tower on the realm map, the Foot of the Unending as a lasting place, the Keepers of the Stair, the record stone, the Charter switch. <span class="size">M</span></div></li>
+      <li><span class="st">U3</span><div><b>The climb.</b> Floors as contracts, landings, budgets, leaving and falling, scaling past Grade VIII, records, time away holding the climb. <span class="size">L</span></div></li>
+      <li><span class="st">U4</span><div><b>The spire, bands one to five,</b> with the Watchstones and the Hallowed and their wardens. <span class="size">XL</span></div></li>
+      <li><span class="st">U5</span><div><b>The roots, bands one to five,</b> with the Rootbound and the Hollowborn and their wardens. <span class="size">XL</span></div></li>
+      <li><span class="st">U6</span><div><b>Guilds together.</b> Climbs in the waiting room, a wing a party, rivals' own climbs, the two new columns on the boards. After M6.3 and M6.5. <span class="size">M</span></div></li>
+      <li><span class="st">U7</span><div><b>Bands six to ten each way,</b> with the Clockwrought and the Moonlost and the two great wardens. <span class="size">XL</span></div></li>
+      <li><span class="st">U8</span><div><b>Prestige.</b> Titles, trophies, looks, the hall's spire and well-head, the banner's marks, the Hall of Fame's records. <span class="size">M</span></div></li>
+      <li><span class="st">U9</span><div><b>The far reaches and the tower's seasons.</b> Paired bands and their wardens, the turning, season records. <span class="size">M</span></div></li>
+    </ol>
+    <p class="why">Every step carries its talk, tips, HOW, handbook lines and checks, and keeps your live guild safe: nothing changes for a save until its end game is met.</p>
+  </section>
+
+  <section>
+    <h2>6 · Your decisions</h2>
+
+    <article class="card"><header><span class="id">U1</span><h3>The finale's length and skipping</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>About 85 seconds, as above. The first time, after the first beat, a held SKIP (one second) jumps to the tower card; on replays a tap skips.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>A short cut of about 40 seconds: the last mark, the banner and the tower rising.</span></li>
+        <li><b class="k">C</b><span>About two minutes with a longer founders' scene, never skippable the first time.</span></li>
+      </ol>
+      <p class="why">A keeps it a moment worth the three months without trapping anyone; the hold stops an accidental tap from losing it.</p>
+    </article>
+
+    <article class="card"><header><span class="id">U2</span><h3>When it plays</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>At the next quiet moment: a watched fight finishes first, and after time away it plays as soon as the catch-up has settled, before Since you left. Time stands still while it plays.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>At once, wherever you are, even mid-fight.</span></li>
+        <li><b class="k">C</b><span>A card, THE UNENDING · WATCH, that waits until you choose.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">U3</span><h3>Where it rises, and its name</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>At the Ashgate, over the Crypt of Ash and the Hollow, named the Unending (the Spire and the Roots), after the story's last line.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>At the Ashgate, named Oswin's Spire and Oswin's Roots.</span></li>
+        <li><b class="k">C</b><span>In the far north (the Shatter), named the Hollowspire.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">U4</span><h3>Who climbs with whom</h3></header>
+      <p class="q">How many guilds a climb can hold is choice U8; this is who decides to go.</p>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>The Company only by your yes. Squads by the Charter switch THE UNENDING (ASK ME by default). Rivals post their own climbs from two weeks after it rises.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>The Steward may send the Company too, as he chooses contracts.</span></li>
+        <li><b class="k">C</b><span>Only the Company climbs; no squads.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">U5</span><h3>How many hand-made bands</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>Ten each way (100 floors each), then the far reaches: two earlier countries joined under a new sky with a new warden, never the same pair twice.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>Six each way, then the far reaches.</span></li>
+        <li><b class="k">C</b><span>Fifteen each way, then the far reaches.</span></li>
+      </ol>
+      <p class="why">Ten reaches past where three strong parties are likely to get, so every floor most players see is hand-made.</p>
+    </article>
+
+    <article class="card"><header><span class="id">U6</span><h3>How steeply it climbs</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>About one level harder a floor, a warden every tenth floor, a floor condition more each band (three at most).<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>About two levels a floor: a hard wall sooner.</span></li>
+        <li><b class="k">C</b><span>About half a level a floor: a long gentle climb.</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">U7</span><h3>Where a climb can start</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>From floor 1, or from the first floor of any band the guild has opened by felling its warden. The record is the highest floor reached; the longest climb in one go is kept beside it.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>Always from floor 1.</span></li>
+        <li><b class="k">C</b><span>From any landing reached (every fifth floor).</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">U8</span><h3>How many parties in a climb</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>Up to three parties, a wing each on every floor, together at every warden's hall. Any guild but a Nemesis; the haul by heads; the record shared by every guild in it.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>Two parties.</span></li>
+        <li><b class="k">C</b><span>Only the guild's own parties (the Company and squads), no rivals.</span></li>
+      </ol>
+      <p class="why">A matches M6's guild raids of three parties, so the wing and lever work is shared.</p>
+    </article>
+
+    <article class="card"><header><span class="id">U9</span><h3>Time away and the tower's seasons</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>The Company's climb holds where it is while you are away and the realm goes on; squads' and rivals' climbs settle by the summary model. The tower turns with M6's themed seasons (about four real weeks), with season and all-time records.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>The whole game waits while the Company climbs, as on an epic; the tower never turns.</span></li>
+        <li><b class="k">C</b><span>As A, but the tower turns every calendar month (about half a real day).</span></li>
+      </ol>
+    </article>
+
+    <article class="card"><header><span class="id">U10</span><h3>What climbing gives</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>Prestige: titles, trophies, looks, the hall's spire and well-head, the banner's marks. Gold and materials at a contract's pace, renown capped, XP towards Ascension, no power of its own.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>As A, plus a small lasting boon every ten floors (1% damage and healing, capped at 5%).</span></li>
+        <li><b class="k">C</b><span>Prestige only, no gold or materials.</span></li>
+      </ol>
+      <p class="why">A keeps the end game's balance, and leaves the records to show who climbed best.</p>
+    </article>
+  </section>
+
+  <section>
+    <h2>Rules every part keeps</h2>
+    <ul class="plain">
+      <li>Hard but fair: nobody is lost for good. A fall in the tower costs time, a share of the finds and pride, never a hero.</li>
+      <li>Your live guild is safe: nothing in a save changes until its end game is met, and every release passes the save check.</li>
+      <li>Every asset is unique and detailed: each band, family, warden and piece its own, never a piece from elsewhere renamed.</li>
+      <li>Balance stays rough on purpose: aimed at the band, measured once, never tuned to a number.</li>
+    </ul>
+  </section>
+</div>

@@ -28,7 +28,7 @@ export function campLight(run, now){ const N = nightOf(run); if (!N || !N.lit ||
 /* the fire or the lantern in the depth order, and the sleepers' slow breath (a few drifting z's) */
 export function drawCampPieces(run, S, add, g, now, spr, ember){ const N = nightOf(run); if (!N || !N.lit || N.phase === 'go') return;
   const [x, y] = S(N.x, N.y), out = N.phase === 'strike' && N.pt > 8;
-  if (N.style === 'wild'){ if (!out) add(N.x + N.y + .05, () => spr(g, 'bflame' + (Math.floor(now*9) % 3), x, y - 3)); }      // the flames licking up out of the pit (its stones and coals a 3D piece, campBuildings)
+  if (N.style === 'wild'){ if (!out) add(N.x + N.y + .05, () => spr(g, 'bflame' + (Math.floor(now*9) % 3), x, y - 3)); else add(N.x + N.y + .05, () => smoke(g, x, y, now, N.pt - 8)); }      // the flames licking up out of the pit (its stones and coals a 3D piece, campBuildings); put out as they strike camp, its smoke (iq-m5-285)
   else add(N.x + N.y - .1, () => lantern(g, x, y, now, out));
   if (N.phase === 'sleep' && !N.inFight) for (const h of run.heroes){ if (!h.asleep || !h.bed) continue; const b = h.bed, [hx, hy] = S(b.cx - b.dx*.4, b.cy - b.dy*.4), ph = (now*.45 + h.id*.37) % 1;
     add(b.cx + b.cy + .6, () => zees(g, hx, hy - 8, ph)); } }
@@ -49,6 +49,9 @@ function lantern(g, x, y, now, out){ const X = Math.round(x), Y = Math.round(y),
   P(-3, -10, '#3a3440', 7, 1); P(-2, -11, '#4a4452', 5, 1); P(-1, -12, '#5a5462', 3, 1);              // the hood
   P(0, -14, '#6a6472', 1, 1); P(-1, -13, '#4a4452', 1, 1); P(1, -13, '#4a4452', 1, 1);               // the ring
   if (!out){ g.fillStyle = `rgba(255,${Math.round(200*k)},120,.35)`; g.fillRect(X - 6, Y - 3, 4, 2); } }      // the light it throws out of its open side, on the floor
+/* a fire put out as the camp is struck: thin grey smoke rising from the wet coals, thinning (iq-m5-285) */
+function smoke(g, x, y, now, t){ const fade = Math.max(0, 1 - t/14); if (fade <= 0) return; for (let i = 0; i < 7; i++){ const q = (now*.22 + i/7) % 1, px = x + Math.sin(i*2.7 + q*3)*3 + q*8, py = y - 4 - q*40, r = 1.5 + q*5;
+  g.fillStyle = `rgba(150,148,156,${((1 - q)*.4*fade).toFixed(2)})`; g.beginPath(); g.ellipse(Math.round(px), Math.round(py), r, r*.8, 0, 0, 7); g.fill(); } }
 /* a sleeper's slow breath: a small z drifting up and fading */
 function zees(g, x, y, ph){ const a = Math.sin(ph*Math.PI)*.75; if (a < .05) return; const X = Math.round(x + ph*5), Y = Math.round(y - ph*10), s = ph < .5 ? 2 : 3;
   g.fillStyle = `rgba(214,226,255,${a.toFixed(2)})`; g.fillRect(X, Y, s, 1); g.fillRect(X + s - 1 - (s > 2 ? 1 : 0), Y + 1, 1, 1); if (s > 2) g.fillRect(X, Y + 2, 1, 1); g.fillRect(X, Y + s, s, 1); }

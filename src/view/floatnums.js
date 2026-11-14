@@ -1,0 +1,61 @@
+/* Calmer numbers (iq-m5-287; the user, 13 Nov: battles looked sped up, "digits flying nonstop"). The fight's own pace is
+   unchanged: only how its numbers are drawn.
+   - Hits landing on one target close together (within NUMS.merge of the last, a number never gathering for longer than
+     NUMS.span) add into the number already rising over it, which grows and stays a little longer, instead of a new
+     number each blow; heals the same (a party's heal on friends standing close summed into one, as before), and life
+     drawn back by its look (view/skillfx.js).
+   - Each number by its weight against the target's health: a small hit (under NUMS.small of it) faint and quickly gone,
+     an ordinary one as ever, a big one (NUMS.big of it or more), a critical blow and a skill's blow drawn twice the size
+     and kept longer (NUMS.life).
+   - Never a 0: a blow the target is immune to reads IMMUNE, one a rogue slips reads DODGED, one blocked to nothing BLOCK,
+     each once a moment over a target (NUMS.word); a blow a ward soaks up whole shows nothing; a number is never less
+     than 1. (The word IMMUNE was written for it long ago but never reached: its 0 was drawn first.)
+   - At most NUMS.cap numbers in the air: past it the faintest and oldest give way.
+   Every colour keeps its meaning (world.js draws them: red on the Company, white on foes, gold on a critical blow, green
+   for healing, life drawn back in its own look's colour). The sim and its events are never touched. View only. */
+export const NUMS = {merge: .45, span: 1.1, small: .05, big: .15, cap: 8, word: .7, life: {small: .55, normal: .85, big: 1.2}, jitter: 12, skillNear: 2.5, skillFor: .6};
+
+/* the one hit: its target by where it landed (the event says where, not who: the nearest of its side within a pace) */
+export function unitAt(run, e){
+  const L = e.team === 0 ? run.heroes : e.team === 1 ? run.foes : (run.heroes || []).concat(run.foes || []); if (!L) return null;
+  let best = null, bd = .9; for (const u of L){ const d = Math.abs(u.x - e.x) + Math.abs(u.y - e.y); if (d < bd){ bd = d; best = u; } } return best; }
+/* a number's weight: small, normal or big, by how much of the target's health it took (raw sim units), a critical blow
+   or a skill's blow always big */
+export function tierOf(raw, maxHp, crit, skill){
+  if (crit || skill) return 'big'; if (!(maxHp > 0)) return 'normal'; const f = raw/maxHp;
+  return f >= NUMS.big ? 'big' : f < NUMS.small ? 'small' : 'normal'; }
+/* how a number is drawn: its scale (whole pixels) and how strongly (a small hit fainter) */
+export function numLook(n){ return n.tier === 'big' ? {sc: 2, a: 1} : n.tier === 'small' ? {sc: 1, a: .72} : {sc: 1, a: 1}; }
+const lifeOf = tier => NUMS.life[tier] || NUMS.life.normal;
+const isNum = m => m.dmg || m.heal;
+/* the cap: the faintest and oldest give way first (a cast's name, a word, a roll are never pushed out) */
+export function capNums(nums){
+  let k = nums.filter(isNum).length; if (k <= NUMS.cap) return;
+  const rank = m => (m.tier === 'small' ? 0 : m.tier === 'big' ? 2 : 1);
+  const order = nums.filter(isNum).sort((a, b) => rank(a) - rank(b) || b.t - a.t);
+  for (const m of order){ if (k <= NUMS.cap) break; const i = nums.indexOf(m); if (i >= 0){ nums.splice(i, 1); k--; } } }
+/* a word over a target (IMMUNE, DODGED, BLOCK), once a moment there; BLOCK keeps its side's colour as before (team) */
+function wordAt(nums, e, u, text, team){
+  if (nums.some(m => m.wordOf === text && (u ? m.uid === u.id : Math.abs(m.x - e.x) + Math.abs(m.y - e.y) < .9) && m.t < NUMS.word)) return;
+  nums.push({x: e.x, y: e.y, t: 0, n: text, blocked: true, wordOf: text, team, uid: u ? u.id : null, dx: (Math.random() - .5)*8, dy: 4}); }
+/* a 'dmg' event into the world's numbers (view/world.js ingest); skill: the blow lands where a skill was just cast */
+export function dmgNum(nums, e, run, skill){
+  const u = unitAt(run, e);
+  if (e.immune) return wordAt(nums, e, u, 'IMMUNE');
+  if (e.image) return wordAt(nums, e, u, 'DODGED');
+  if (!(e.n > 0)) return e.blocked ? wordAt(nums, e, u, 'BLOCK', e.team) : undefined;      // (soaked up whole by a ward: nothing to show)
+  if (e.blocked) return wordAt(nums, e, u, 'BLOCK', e.team);      // (a blocked blow has always read BLOCK, not its number)
+  const v = e.n*(run.ns || 1), max = u ? u.maxHp : 0;
+  const q = u ? nums.find(m => m.dmg && m.uid === u.id && m.team === e.team && m.t - m.lastT < NUMS.merge && m.t < NUMS.span) : null;
+  if (q){ q.raw += e.n; q.sum += v; q.n = Math.max(1, Math.round(q.sum)); q.crit = q.crit || !!e.crit; q.skill = q.skill || !!skill; q.tier = tierOf(q.raw, max, q.crit, q.skill); q.lastT = q.t; q.life = Math.max(q.life, q.t + lifeOf(q.tier)); return q; }
+  const tier = tierOf(e.n, max, e.crit, skill), m = {x: e.x, y: e.y, t: 0, lastT: 0, n: Math.max(1, Math.round(v)), raw: e.n, sum: v, dmg: true, crit: !!e.crit, skill: !!skill, team: e.team, kind: e.kind, tier,
+    uid: u ? u.id : null, id: u ? u.id : undefined, foe: e.team === 1, follow: !!u, dx: (Math.random() - .5)*NUMS.jitter, dy: Math.random()*6, life: lifeOf(tier)};
+  nums.push(m); capNums(nums); return m; }
+/* a heal into the numbers (view/foefx.js foeIngest): the same target, or friends standing close, summed while it rises */
+export function healNum(nums, e, run, o){
+  const v = e.n*(run.ns || 1); if (!(v >= .5)) return null;      // (never a +0)
+  const tgt = (o.foe ? run.foes : run.heroes).find(h => h.id === e.id) || null, max = tgt ? tgt.maxHp : 0;
+  const q = nums.find(m => m.heal && !m.leech && !!m.foeHeal === !!o.foe && m.t - (m.lastT || 0) < NUMS.merge && m.t < NUMS.span && (m.hid === e.id || Math.abs(m.x - e.x) + Math.abs(m.y - e.y) < 1.5));
+  if (q){ q.raw = (q.raw || 0) + e.n; q.sum += v; q.n = '+' + Math.max(1, Math.round(q.sum)); q.tier = tierOf(q.raw, max, false, false); q.lastT = q.t; q.life = Math.max(q.life || NUMS.life.normal, q.t + lifeOf(q.tier)); return q; }
+  const tier = tierOf(e.n, max, false, false), m = {x: e.x, y: e.y, t: 0, lastT: 0, n: '+' + Math.max(1, Math.round(v)), sum: v, raw: e.n, heal: true, hid: e.id, foeHeal: !!o.foe, col: o.col, dx: 0, dy: o.dy || 0, tier, life: lifeOf(tier)};
+  nums.push(m); capNums(nums); return m; }

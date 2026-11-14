@@ -1,7 +1,8 @@
 /* The guild board's commissions (iq-m5-203, sim/commissions.js; the design's 13A and 14A): a COMMISSIONS group in the
    quest book and pinned notes on the board's NOTICES, each with its reward and when it comes down; PIN puts one first
-   among the Steward's own picks; a met weekly offers its three rewards to choose from. Never a count of what is left:
-   "partly done" is all a note says of its progress. Reads the board (commBoard) and calls its actions; decides nothing. */
+   among the Steward's own picks; a met weekly offers its three rewards to choose from. A commission of more than one
+   ("Five puzzles solved") says how far it has come, "2 of 5 done" (13 Nov, the user: "quests should show progress for
+   quests like solve 5 puzzles"; it said only "partly done" before). Reads the board (commBoard) and calls its actions; decides nothing. */
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
 import { commBoard, pinComm, chooseReward } from '../sim/commissions.js';
@@ -15,7 +16,7 @@ export function commBlocks(h, g, x, w, save, o){
   if (!L.length){ B.push(h.tb(g, 'None on the board just now. Three go up each day and two larger ones each week.', x + 10, w - 20, FAINT, 6)); return B; }
   for (const c of L.slice(0, o.max || L.length)){
     const tag = c.size === 'w' ? 'WEEKLY' : 'DAILY', tl = wrap(c.title, w - 34 - textWidth(tag)), wl = wrap(c.what, w - 28);
-    const state = c.choose ? 'Met: choose its reward.' : c.done ? 'Met.' : `${c.got > 0 ? 'Partly done. ' : ''}${c.pinned ? 'Pinned: the Steward puts it first among his own picks. ' : ''}It ${leftWords(c.left)}.`;
+    const state = c.choose ? 'Met: choose its reward.' : c.done ? 'Met.' : `${c.need > 1 ? `${Math.min(c.got, c.need)} of ${c.need} done. ` : ''}${c.pinned ? 'Pinned: the Steward puts it first among his own picks. ' : ''}It ${leftWords(c.left)}.`;
     const pay = c.choose ? null : c.reward ? `Pays ${c.reward}.` : `Pays your choice of ${c.choices.join('; ')}.`;
     const sl = wrap(state, w - 28), pl = pay ? wrap(pay, w - 28) : [], RP = h.thumb ? Math.max(17, h.thumb(0, 28) + 1) : 17, PP = h.thumb ? Math.max(17, h.thumb(0)) : 17, btnH = c.choose ? c.choices.length*RP : c.done ? 0 : PP;      // (a thumb's tap: rows 28 CSS px, the PIN 40; iq-m5-215)
     const ht = 5 + tl.length*10 + wl.length*10 + sl.length*10 + pl.length*10 + btnH + 4;
