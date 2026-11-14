@@ -86,11 +86,35 @@ export async function oneRun(C, o = {}){
     if (bad.length >= 6) break; }
   return {bad, fell, shown, near, done: !!run.result};
 }
+/* an archer backed into a dead end with a blade at the open side shoots where it stands (sim/run.js foeAct f.backing):
+   six contracts at Sexton's Cellar, each with an archer set in a pocket of the floor and the paladin before it; on the
+   old walk it shuffled there with its bow down, 0 shots in ten seconds */
+export async function cornered(o = {}){
+  const RN = await imp('src/sim/run.js'), RO = await imp('tools/realopts.mjs'), RL = await imp('src/sim/realm.js'), PA = await imp('src/sim/path.js');
+  const site = RL.SITES.find(s => s.id === 'sexton'), out = []; let tried = 0, quiet = 0;
+  for (const seed of o.seeds || [9001, 9002, 9003, 9004, 9005, 9006]){
+    const run = RN.newRun(Object.assign({seed, party: LINE.map(([name, cls]) => ({name, cls, lv: site.level})), heard: new Set()}, RO.realOpts(site, seed, 3)));
+    for (let i = 0; i < 40; i++) RN.step(run);
+    const d = run.d, A = run.foes.find(f => f.alive && f.k && f.k.proj); if (!A) continue;
+    let spot = null; for (let y = 1; y < d.H - 1 && !spot; y++) for (let x = 1; x < d.W - 1 && !spot; x++){ if (!PA.passable(d, x, y)) continue;
+      const open = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => PA.passable(d, x + a, y + b)); if (open.length === 1 && PA.passable(d, x + open[0][0]*2, y + open[0][1]*2)) spot = [x, y, open[0]]; }
+    if (!spot) continue; tried++;
+    for (const f of run.foes) if (f !== A) f.alive = false;
+    A.x = A.px = spot[0] + .5; A.y = A.py = spot[1] + .5; A.aware = true; A.dormant = false; A.path = null; A.hp = A.maxHp = 1e6;
+    const H = run.heroes.find(h => h.name === 'Brann'); H.x = H.px = spot[0] + .5 + spot[2][0]*1.2; H.y = H.py = spot[1] + .5 + spot[2][1]*1.2;
+    for (const h of run.heroes) if (h !== H){ h.x = h.px = H.x + spot[2][0]*3; h.y = h.py = H.y + spot[2][1]*3; }
+    let shots = 0; for (let i = 0; i < 200; i++){ const c = A.cd; RN.step(run); if (A.cd > c + .05) shots++; }
+    if (!shots){ quiet++; out.push(F('error', 'logic', `Sexton's Cellar (seed ${seed}): an archer in a dead end with the paladin at its open side loosed no shot in ten seconds.`, at)); } }
+  if (!tried){ const { setupFail } = await import('./honest.mjs'); return [setupFail('live', 'no archer and no dead end to set it in.', at)]; }
+  out.push(F('info', 'logic', `A cornered archer shoots: ${tried - quiet} of ${tried} archers set in a dead end with a blade before them loosed their bows.`, at));
+  return out;
+}
 export async function live(o = {}){
   const out = [], C = await cases(o); let fell = 0, shown = 0, runs = 0;
   for (const c of C){ const R = await oneRun(c, {secs: o.secs});
     if (R.setup){ const { setupFail } = await import('./honest.mjs'); out.push(setupFail('live', R.setup, at)); continue; }
     runs++; fell += R.fell; shown += R.shown; for (const b of R.bad) out.push(F('error', b.view ? 'view' : 'logic', b.t, b.view ? atV : at)); }
+  out.push(...await cornered());
   if (!fell){ const { setupFail } = await import('./honest.mjs'); out.push(setupFail('live', 'no foe fell in any contract, so there was nothing to see.', at)); }
   out.push(F('info', 'logic', `Monsters never stand about ignored: ${runs} contracts at every grade (sites of different settings, a quest dungeon, grand floors); no living foe stood within ${NEAR} paces of the party for ${SECS} s with neither side fighting; ${fell} foes fell and a view that never saw them fall drew none, a watching view each only while it faded (${shown} frames of fading).`, at));
   return out;
