@@ -1029,7 +1029,7 @@ export class Hud {
     { const HW = firstOn(this.waits(), 'heroes'); if (HW) blocks.push({h: this.waitLine(g, 0, 0, w - 20, HW, true), draw: by => this.waitLine(g, x + 10, by, w - 20, HW)}); }      // what waits on HEROES (a path to choose, iq-m5-184)
     { const qw = textWidth('QUESTS') + 12, sub = coWhere(G), room = w - 20 - textWidth('THE COMPANY') - 6 - qw - 6, one = textWidth(sub) <= room, SL = one ? [sub] : wrap(sub, w - 20), hh = one ? 20 : 20 + SL.length*10;      // (tap: COMPANY, the Company where it is; iq-m5-172, FIND THE COMPANY's button gave way to the tab)
       blocks.push({h: hh, draw: by => {
-        { const qx = x + w - 10 - qw, c0 = chip(this, g, qx, by + 1, 'QUESTS', () => this.open({k: 'quests', prev: m})); this.withTip('quests'); this.dotIf(g, 'company', 'QUESTS', qx + c0, by + 1); }      // the quest book from HEROES too, by the Company's own line (iq-m5-289)
+        { const qx = x + w - 10 - qw, c0 = chip(this, g, qx, by + 1, 'QUESTS', () => this.open({k: 'quests', prev: m})); this.withTip('quests'); this.tallLast(); this.dotIf(g, 'company', 'QUESTS', qx + c0, by + 1); }      // the quest book from HEROES too, by the Company's own line (iq-m5-289)
         this.hits.push({x: x + 8, y: by, w: w - 16 - qw - 6, h: hh - 4, fn: () => this.companyView(), tip: 'findCompany'});
         this.tipT(g, 'THE COMPANY', x + 10, by + 5, GOLD, 'left', 'company');
         if (one) T(g, sub, x + 16 + textWidth('THE COMPANY'), by + 5, FAINT); else SL.forEach((l, i) => T(g, l, x + 10, by + 17 + i*10, FAINT));
