@@ -42,7 +42,7 @@ export async function data(){
 
 /* the dangling-reference walk: every place the save names the hero after they are let go, but the records */
 const RECORDS = [/^g\.realm\.feed/, /^g\.notes/, /^g\.realm\.raids\.(replays|log|last|ledger)/, /^g\.realm\.annals/, /^g\.fame/, /^g\.realm\.letGo/, /^g\.realm\.finder\.log/, /^g\.realm\.rivals\.list\[\]\.(hist|log)/,
-  /^g\.realm\.beyond/, /^g\.bookLog/, /^g\.monsters\.named\[\]\.downed/, /^g\.realm\.wall/, /^g\.realm\.steward\.(lastHire|log|books)/, /\.made\./, /^g\.realm\.loanLog/, /^g\.realm\.tre\.(log|spent|notes)/, /^g\.realm\.treNote/, /^g\.realm\.games\.(log|past|results)/, /^g\.realm\.lists\.(log|past|crowned|champions)/, /^g\.realm\.ships/, /^g\.gearLog/, /^g\.realm\.backs/, /^g\.life\.log/, /^g\.realm\.wallSeen/, /^g\.realm\.(hallNews|news)/, /^g\.realm\.couriers\.log/];
+  /^g\.realm\.beyond/, /^g\.bookLog/, /^g\.monsters\.named\[\]\.downed/, /^g\.realm\.wall/, /^g\.realm\.steward\.(lastHire|log|books)/, /\.made\./, /^g\.realm\.loanLog/, /^g\.realm\.runs/, /^g\.realm\.tre\.(log|spent|notes)/, /^g\.realm\.treNote/, /^g\.realm\.games\.(log|past|results)/, /^g\.realm\.lists\.(log|past|crowned|champions)/, /^g\.realm\.ships/, /^g\.gearLog/, /^g\.realm\.backs/, /^g\.life\.log/, /^g\.realm\.wallSeen/, /^g\.realm\.(hallNews|news)/, /^g\.realm\.couriers\.log/];
 export function dangling(g, n){ const out = new Set(), first = String(n);
   const walk = (o, p) => { if (o == null) return; if (typeof o === 'string'){ if (o === first || o.includes(first)) out.add(p); return; } if (typeof o !== 'object') return;
     for (const k of Object.keys(o)){ const q = Array.isArray(o) ? p + '[]' : p + '.' + k; if (!Array.isArray(o) && (k === first || k.includes(first))) out.add(q + ' (key)'); walk(o[k], q); } };

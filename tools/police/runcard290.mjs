@@ -72,9 +72,13 @@ export async function sim({days = 60, seed = 4100} = {}){
 /* the records change nothing the sim decides: a guild with them written and one with none end the same */
 export async function determinism({days = 30, seed = 6100} = {}){
   const out = [], RC = await imp(AT);
-  const play = async off => { RC.RUNCARD.off = off; try { const {g, advance, M} = await player(seed); for (let h = 0; h < days*24; h++) advance(M.Re.HOUR); return g; } finally { RC.RUNCARD.off = false; } };
+  // each guild from the same random stream and clock (the harness draws a new guild's names from Math.random, and a check
+  // runs on one seeded stream: the second guild would otherwise start further down it)
+  const RN = await imp('src/sim/rng.js');
+  const play = async off => { const MR = Math.random, DN = Date.now; RC.RUNCARD.off = off; Math.random = RN.rng(RN.hashSeed('runcard290', seed)); let t = 1.79e12; Date.now = () => (t += 1000);
+    try { const {g, advance, M} = await player(seed); for (let h = 0; h < days*24; h++) advance(M.Re.HOUR); return g; } finally { RC.RUNCARD.off = false; Math.random = MR; Date.now = DN; } };
   const a = await play(false), b = await play(true);
-  const sig = g => { const c = JSON.parse(JSON.stringify(g, (k, v) => typeof v === 'number' && v > 1e12 ? 0 : v)); delete c.realm.runs; delete c.realm.feed; delete c.realm.founder; return canon(c); };      /* (the stash's wall-clock stamps aside, and the old founder's family name, drawn afresh for every new guild by the harness) */
+  const sig = g => { const c = JSON.parse(JSON.stringify(g, (k, v) => typeof v === 'number' && v > 1e12 ? 0 : v)); delete c.realm.runs; delete c.realm.feed; return canon(c); };      /* (the wall-clock stamps aside) */
   if (!(a.realm.runs && a.realm.runs.n)) out.push(setupFail('runcard', `no run settled in ${days} days of seed ${seed}`, AT));
   if (sig(a) !== sig(b)) out.push(F('error', 'runcard', 'a guild with the run cards written ends differently from one with none: the record changed the sim', AT));
   return out;
