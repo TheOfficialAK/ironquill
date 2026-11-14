@@ -487,7 +487,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     else if (ck >= 0 && ck < 1){ const i = Math.min(ATK_FRAMES - 1, Math.floor(ck*ATK_FRAMES)); P = atPose(ATTACKS[cstyle] || ATTACKS.cast, (i + .5)/ATK_FRAMES); pk = 'c' + cstyle + i; }
     else if (e.cast && e.cast.dur){ const k = Math.max(0, Math.min(1, 1 - e.cast.t/e.cast.dur)), i = Math.min(3, Math.floor(k*4)); P = mulPose(WINDUP.over, ease((i + 1)/4)); P.up = 1; pk = 'tw' + i; }      // a boss's telegraph: drawn back and rising for the whole cast
     else if (o.fight && e.target && e.cd > 0 && e.cd < .22*tempo && WINDUP[style]){ const i = e.cd < .11*tempo ? 1 : 0; P = mulPose(WINDUP[style], i ? 1 : .5); pk = 'w' + style + i; }
-    else if (o.carrying) P = Object.assign({}, CYCLES.lift[0]), pk = 'carry';
+    else if (o.carrying) P = o.carrying === 'litter' ? Object.assign({}, CYCLES.give[0]) : Object.assign({}, CYCLES.lift[0]), pk = o.carrying === 'litter' ? 'carryL' : 'carry';      // (a litter's poles held low before them, a body over the shoulders held up: iq-m5-289)
     else if (work && !moving) P = (cyc(work, 0, (now*(WORK_RATE[work] || .8) + s.ph) % 1));      // (each work at its own pace, iq-m5-083)
     else if (e.dance > 0 && !moving){ const i = Math.floor(now*3.2 + s.ph) % 4; P = CYCLES.dance[i]; pk = 'dance' + i; }      // a country dance, each dancer on their own beat (iq-m5-076)
     if (!P && WALK_HOLD[A.work]){ P = CYCLES[WALK_HOLD[A.work]][0]; pk = A.work; }      // a barmaid's tankard carried walking too; a sack on the shoulder (iq-m5-083)

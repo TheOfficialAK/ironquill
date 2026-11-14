@@ -29,7 +29,8 @@ import { epicOn, epicHolds, epicDeepOpts, epicAfterDeep, epicShift, epicSceneNow
 import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
 import { floorLook } from './view/settinglook.js';
 import { propsOf } from './view/dundress.js';      // (a dungeon's view-only dressing, for its pieces in 3D under the open sky, iq-m5-216)
-import { beyondScene } from './view/beyondscene.js';      // what happened beyond the dungeon, staged to watch (iq-m5-067)
+import { beyondScene } from './view/beyondscene.js';
+import { watchable } from './sim/beyond.js';      // which happenings beyond the dungeon are offered to watch (iq-m5-289: never a squad's contract)      // what happened beyond the dungeon, staged to watch (iq-m5-067)
 import { WorldView, giantOf } from './view/world.js';
 import { Hud, coWhere } from './view/hud.js';
 import { SV, initSaver, touched, applySettings, saverTick, saverShift, saverUi, drawSaver, settingsOf } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
@@ -414,7 +415,7 @@ function sceneView(){
   if (!N.place && !N.epic) sceneLast = {run: sceneRun, e: N.e};      // a road scene (not a place's own): its closing card when it ends
   return sceneRun; }
 /* watch a happening beyond the dungeon (sim/beyond.js): its scene built from its note, played from the start */
-function watchBeyond(e){ if (!e) return false; let sc = null; try { sc = beyondScene(e); } catch (err) { sc = null; } if (!sc) return false;
+function watchBeyond(e){ if (!e || !watchable(e)) return false; let sc = null; try { sc = beyondScene(e); } catch (err) { sc = null; } if (!sc) return false;
   forcedScene = {e: {scene: {o: sc.o, time: sc.time}}, start: guild.clock, place: null, beyond: true}; sceneSeen = null; (hud.beyondSeen || (hud.beyondSeen = new Set())).add(e.id); hud.sceneBack = {k: 'realm'}; hud.modal = null; hud.watchScene = true; return true; }
 /* the sky as every view sees it (iq-m5-094, view/wxmix.js): the eased picture of the day's weather, the minute's hour (the
    light eases by the minute, not the hour), and what falls and how much morning mist lies in a place */
@@ -497,7 +498,13 @@ function hallTime(){
    screen, like time away (the user, 31 Oct): only the pace of the clock changes, never what happens; not while a scene
    on its road plays, the hall is raided or a contract is being watched */
 const CAMP_PACE = 4;
-function campPace(){ const T = trip(); if (T && T.phase === 'epic' && speed && !hud.deciding && !live()){ const O = epicOn(guild), C = O && O.cur;      // an epic (iq-m5-187): a haven's rest four times faster, a trek's quiet walking up to four times, anything happening at normal speed
+/* a scene being watched plays at the game's own pace, never the camp's (iq-m5-289, the user, 14 Nov: "a playback of a
+   squads instance looked sped up. that should not be. of any instance"): a happening beyond the dungeon, a place's own
+   scene or one played late is replayed by the realm's clock, so while one is on screen the clock keeps the pace a
+   contract keeps (PACE by the speed); held by tools/police/ui289.mjs and tools/watchpace289.cjs */
+const watchingScene = () => !!forcedScene || !!(sceneRun && (hud.mode === 'scene' || hud.watchScene));
+function campPace(){ if (watchingScene() && !(trip() && trip().phase === 'epic')) return 1;      /* (an epic's own quiet walking keeps its signed-off pace, iq-m5-187) */
+  const T = trip(); if (T && T.phase === 'epic' && speed && !hud.deciding && !live()){ const O = epicOn(guild), C = O && O.cur;      // an epic (iq-m5-187): a haven's rest four times faster, a trek's quiet walking up to four times, anything happening at normal speed
     if (!C || O.held) return 1; if (C.k === 'rest') return CAMP_PACE; if (C.k !== 'scene' || !sceneRun) return 1; const S = sceneRun.scene, b = S.beats[S.bi];
     return C.kind === 'leg' && S.phase === 'beats' && b && b[0] === 'walk' && !sceneRun.inFight ? EPIC_TUNE.quiet : 1; }
   if (live() && speed && !hud.deciding) return nightPace(run);      // asleep in a camp inside the dungeon (iq-m5-130): the dungeon's clock and the realm's run together, four times faster
@@ -1061,7 +1068,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     document.body.appendChild(inp); inp.focus(); inp.select(); };
   window.__iq = {get view(){ return view; }, get guild(){ return guild; }, get saver(){ return SV; }, get dev(){ return dev; }, get raidCam(){ return raidCam; }, get realmMap(){ return realm; }, get run(){ return run; }, step: n => { for (let i = 0; i < n; i++){ if (!run || run.result) break; step(run); view.ingest(run); hud.ingest(run); } if (run && run.result) settleRun(); },
     advance: secs => advance(secs), away: secs => beginAway(secs), townReady: id => { const c = towns.get(id); return !!(c && c.ready && c.prebaked); },      // (the first-open timing, tools/firstrun132.cjs)
-    get catching(){ return catchUp; }, get clock(){ return CLOCK; }, get sceneRun(){ return sceneRun; }, get sceneShown(){ return sceneView(); }, get sceneCam(){ return sceneCam; }, get raidRun(){ return raidRun; },      // (time away being settled, a road scene and a raid under way: tools/awaycheck.cjs, savecompat, firstrun132, startperf; iq-m5-132 had put them inside the comment above, so they were gone)
+    get catching(){ return catchUp; }, get clock(){ return CLOCK; }, get sceneRun(){ return sceneRun; }, get campPace(){ return campPace(); },      /* (the clock's pace now: 1 while a scene is watched, iq-m5-289) */ get sceneShown(){ return sceneView(); }, get sceneCam(){ return sceneCam; }, get raidRun(){ return raidRun; },      // (time away being settled, a road scene and a raid under way: tools/awaycheck.cjs, savecompat, firstrun132, startperf; iq-m5-132 had put them inside the comment above, so they were gone)
     // the light (view/lightcast.js): on = stopped by walls, soft = the soft light (off: the old banded pools)
     lightcast: async (on, soft) => { const {LIGHTCAST} = await import('./view/lightcast.js'); if (on != null) LIGHTCAST.on = !!on; if (soft != null) LIGHTCAST.soft = !!soft; return Object.assign({}, LIGHTCAST); },
     zoom: (z, mode) => { const m = mode || hud.mode; if (z != null) zoomT[m] = clampZ(m, z); return zoomC[m]; },

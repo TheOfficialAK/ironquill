@@ -79,9 +79,19 @@ export function keepRanges(words){ const out = [];
     out.push(w); }
   return out; }
 export const BINDS = /^(a|an|the|of|to|in|on|at|by|as|or|and|is|for|I|&)$/i;
+/* a name kept whole (iq-m5-289, the user, 14 Nov: the dungeon card's "Ashzul the Bone / Lord waits" "always line breaks
+   which looks half baked"): wrapKeep(str, width, keep) wraps as wrap does, but each phrase in keep that fits the width
+   travels as one word, never broken over two lines; the UI audit (tools/uiaudit.cjs, "words:") fails a kept phrase that
+   fits its room and was broken all the same */
+const HOLD = '\u00a0';
+export function wrapKeep(str, width, keep){ let s = fillGuild(String(str)); const held = [];
+  for (const k of keep || []){ const p = fillGuild(String(k)); if (!p || !p.includes(' ') || textWidth(p) > width || !s.includes(p)) continue; s = s.split(p).join(p.split(' ').join(HOLD)); held.push(p); }
+  const lines = wrap(s, width).map(l => l.split(HOLD).join(' '));
+  const A = globalThis.__IQ_AUDIT; if (A && A.on) for (const p of keep || []){ const q = fillGuild(String(p)); if (q && textWidth(q) <= width && String(str).includes(p)) (A.whole || (A.whole = [])).push({str: q, lines: lines.slice(), w: width}); }
+  return lines; }
 export function wrap(str, width){
   const words = keepRanges(fillGuild(String(str)).split(' ')), lines = []; let cur = [];
-  const fits = a => textWidth(a.join(' ')) <= width;
+  const fits = a => textWidth(a.join(' ').split(HOLD).join(' ')) <= width;
   for (const w of words){ const t = cur.concat(w);
     if (cur.length && !fits(t)){ let carry = [];
       while (cur.length > 1 && BINDS.test(cur[cur.length - 1])) carry.unshift(cur.pop());
@@ -91,6 +101,6 @@ export function wrap(str, width){
   if (cur.length) lines.push(cur.join(' '));
   const n = lines.length;
   if (n >= 2 && !lines[n - 1].includes(' ')){ const prev = lines[n - 2].split(' ');
-    if (prev.length >= 3 && !BINDS.test(prev[prev.length - 2])){ const nl = prev[prev.length - 1] + ' ' + lines[n - 1]; if (textWidth(nl) <= width){ prev.pop(); lines[n - 2] = prev.join(' '); lines[n - 1] = nl; } } }
+    if (prev.length >= 3 && !BINDS.test(prev[prev.length - 2])){ const nl = prev[prev.length - 1] + ' ' + lines[n - 1]; if (textWidth(nl.split(HOLD).join(' ')) <= width){ prev.pop(); lines[n - 2] = prev.join(' '); lines[n - 1] = nl; } } }
   return lines;
 }

@@ -104,7 +104,7 @@ export const PERKS = {
   devoted:   ['Devoted', 'heal', .06, '+6% healing done'],
   hardhit:   ['Hard Hitter', 'dmg', .05, '+5% damage'],
   thick:     ['Thick Skin', 'armour', .03, '+3% armour'],
-  quick:     ['Quick Study', 'cdr', .05, 'Abilities recover 5% faster'],
+  quick:     ['Quick Study', 'cdr', .05, 'Skills and instincts recover 5% faster'],
   fleet:     ['Fleet', 'move', .04, '+4% movement speed'],
   stubborn:  ['Stubborn', 'save', 1, 'A little better at shrugging off harmful spells and traps'],
   giant:     ['Giant-killer', 'boss', .06, '+6% damage to bosses'],

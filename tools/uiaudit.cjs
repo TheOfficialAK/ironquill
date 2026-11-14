@@ -359,6 +359,8 @@ const STATES = [
   ['commission', `q.hud.open({k: 'commission', back: 'hallmap'});`],
   ['houses-crusade', `q.hud.open({k: 'houses', back: 'hallmap'});`],
   ['header-dungeon', `q.hud.onFollow(null); q.testRun({seed: 4242, site: 'palewatch'}); q.step(40); q.hud.modal = null;`],
+  ['dungeon-master', `q.hud.onFollow(null); q.testRun({seed: 4242, site: 'millers'}); q.step(40); q.hud.modal = null; q.hud.toast = null; q.run.level = 13; q.run.bossName = 'Ashzul the Bone Lord';`],      // the master's name read whole on the dungeon's card (iq-m5-289)
+  ['dungeon-master-long', `q.hud.onFollow(null); q.testRun({seed: 4242, site: 'millers'}); q.step(40); q.hud.modal = null; q.hud.toast = null; q.run.level = 34; q.run.bossName = 'Ashzul the Old Bear of the Barrows';`],
   ['dungeon-camp', `q.hud.onFollow(null); q.testRun({seed: 4242, site: 'palewatch'}); q.step(400); q.run.awake = 99999; let k = 0; while (!(q.run.busy && q.run.busy.kind === 'night' && q.run.busy.phase === 'sleep') && !q.run.result && k++ < 600) q.step(10); q.hud.modal = null;`],      // a night's camp inside the dungeon: the card's line and the banner (iq-m5-130)
   ['conflict', `q.run.result = null; q.cloud.overlay = {kind: 'conflict', local: {seed: 1, ticks: 9000, at: Date.now() - 3600e3}, remote: {seed: 2, ticks: 30000, at: Date.now() - 86400e3*3}};`],
   ['elsewhere', `q.cloud.overlay = {kind: 'elsewhere'};`],
@@ -474,6 +476,8 @@ const STATES = [
         // see-through (the user, 31 Oct): in a town only the Company and the hero being followed may make a building or prop go faint
         // lines broken the way a typesetter would (the user, 31 Oct): none ends on a word that leans on the next
         const below = t => A.texts.some(u => u !== t && Math.abs(u.y - t.y - 10) <= 1 && (Math.abs(u.x - t.x) <= 1 || Math.abs(u.x + u.w/2 - t.x - t.w/2) <= 2)), dangle = [...new Set(A.texts.filter(t => t.str !== t.str.toUpperCase() && /\s(a|an|the|of|to|in|on|at|by|and|or|for|&)$/i.test(t.str.trim()) && below(t)).map(t => `line ends on "${t.str.trim().split(' ').pop()}": ${t.str.trim()}`))];
+        // a name kept whole (gfx/font.js wrapKeep, iq-m5-289: the dungeon card's "Ashzul the Bone / Lord waits"): one that fits its room and was still broken over two lines
+        for (const o of A.whole || []) if (o.lines.some(l => A.texts.some(t => t.str.trim() === l.trim())) && !o.lines.some(l => l.includes(o.str))) dangle.push(`name broken over two lines: "${o.str}" in ${o.lines.join(' / ')}`);
         const seen = [...new Set(FD.filter(f => !f.poi).map(f => `faded for ${f.who}, who is not with the Company nor followed`))]; A.on = false; const W = A.texts.length ? A.texts[0].c : 0;
         const T = A.texts.filter(t => t.str.trim());
         const HS = (q.hud.hits || []).map(z => ({x: z.x, y: z.y, w: z.w, h: z.h, go: z.go || null}));      // (the buttons beside the words, for the dead-end check, iq-m5-184)
