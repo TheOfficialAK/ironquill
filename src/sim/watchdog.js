@@ -135,9 +135,9 @@ export function watchTick(run){
   for (const [u, kind] of list){
     const key = kind + ':' + (u.id != null ? u.id : u.name);
     let S = W.units.get(key); if (!S){ S = {ax: u.x, ay: u.y, still: 0, fast: 0, unseen: 0, why: null, x: u.x, y: u.y}; W.units.set(key, S); ALL.units++; }
-    // how fast it moved this tick (a leap, a knock, a carry or a ferry is not a sprint)
+    // how fast it moved this tick (a leap, a knock, a carry, a ferry or a charge run along its walked way, capped by run.js RUSH.secs, is not a sprint)
     const v = Math.hypot(u.x - S.x, u.y - S.y)/dt; S.x = u.x; S.y = u.y;
-    const lim = Math.max(WD.fastMin, topSpeed(u, kind)*WD.runK), excused = u.leap || u.carried || u.knockT > run.t || u.charge || u.lift || run.fade > 0 || (run.scene && run.scene.phase === 'beats' && run.scene.beats[run.scene.bi] && run.scene.beats[run.scene.bi][0] === 'ferry');
+    const lim = Math.max(WD.fastMin, topSpeed(u, kind)*WD.runK), excused = u.leap || u.carried || u.knockT > run.t || u.charge || u.rush || u.lift || run.fade > 0 || (run.scene && run.scene.phase === 'beats' && run.scene.beats[run.scene.bi] && run.scene.beats[run.scene.bi][0] === 'ferry');
     if (v > lim && v < 40 && !excused) S.fast += dt; else S.fast = 0;
     if (S.fast > WD.sprint && !S.fastSaid){ S.fastSaid = true; fault(run, W, 'sprint', u, kind, S, `moved faster than a run (${v.toFixed(1)} tiles a second) for over ${WD.sprint} s`); }
     if (S.fast === 0) S.fastSaid = false;
