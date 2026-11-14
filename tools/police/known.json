@@ -7,13 +7,6 @@
    "owner": "work-uifix203",
    "expires": "2026-11-25",
    "why": "The stash's forge-materials line crosses its slate on the iPhone 17 Pro installed (a target phone), as well as on the SE and the small Android (no longer targets once work-uiguard215 changes the audit's phones); the UI fixes' build owns it."
-  },
-  {
-   "check": "sim:the pace guard",
-   "case": "seed 4100: lv40 was never reached on main, now 495",
-   "owner": "work-beasts6-277",
-   "expires": "2026-11-20",
-   "why": "The great beasts (M6.2): seed 4100's first founder reaches level 40 on day 495, just inside the guard's 500 days; main reaches it on day 517 (measured to day 580, iq-m5-289b), so it is 4% sooner, inside the 15% band, and fails only because main's stored value falls past the window. Not the hunts' XP: the same day 495 with a hunt's XP at 0, with no prize, no gold and no ranking prizes; gone only when the Company never hunts (the hunts move it to the beast's country, and its next contracts follow from there). Every other milestone within its band. The XP was trimmed as asked (a quarter of a level to 0.15); for the user: store the pace (node tools/paceguard.mjs --store) or keep this owned."
   }
  ],
  "entries": [
