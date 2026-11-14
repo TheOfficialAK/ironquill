@@ -70,7 +70,8 @@ import { DCAMP_TIPS } from '../sim/dungeoncamp.js';
 import { deedTips } from '../sim/deeds.js'; import { FAME_TIPS } from '../sim/fame.js'; import { COLL_TIPS } from '../sim/collections.js';      // collections (iq-m5-191)      // camping inside a long dungeon (iq-m5-130)
 import { TREASURY_TIPS } from '../sim/treasury.js';
 import { FINDER_TIPS } from '../sim/finder.js';
-import { DISMISS_TIPS } from '../sim/dismiss.js';      // letting a hero go (iq-m5-280)
+import { DISMISS_TIPS } from '../sim/dismiss.js';
+import { BOND_TIPS } from '../sim/bondread.js';      // THE GUILD'S BONDS (iq-m5-292)      // letting a hero go (iq-m5-280)
 import { PRESET_TIPS } from '../sim/presets.js'; import { ANNALS_TIPS } from '../sim/annals.js';      // Charter presets and the Annals (iq-m5-266)      // the Party Finder (iq-m5-211)
 import { placeTips } from './placetips.js';
 import { puzzleTips } from '../sim/puzzles.js';
@@ -97,7 +98,7 @@ export const TIPS = {
   xp: {title: 'Experience', what: 'Progress towards a hero\'s next level.', forWhat: 'Fills from contracts, fights, events and the Training yard. Each level needs a little more.'},
   acumen: {title: 'Acumen', what: 'How well a hero reads a fight: when to dodge, interrupt, rest and drink.', forWhat: 'Grows with experience, the Training yard and the Archive. Gear never raises it.'},
   mood: {title: 'Mood', what: 'How a hero feels, from miserable to elated.', forWhat: 'Good spirits fight and defend a little better; a low mood can make the Steward bring the Company home to rest. The Chapel and Trophy hall lift it.'},
-  bonds: {title: 'Bonds', what: 'How close two heroes have grown from time spent together.', forWhat: 'Close friends look out for each other in a fight and lift each other\'s mood.'},
+  bonds: {title: 'Bonds', what: 'How close two heroes have grown from time spent together.', forWhat: 'Close friends look out for each other in a fight: a healer prays for them sooner, a tank pulls foes off them first, a sworn friend affix strikes harder beside them. Friends are downcast when one is let go.'},
   traits: {title: 'Traits', what: 'A hero\'s nature: two traits each, like Brave, Greedy or Pious.', forWhat: 'Each trait changes how they fight, rest, guard or build, a little for the better and sometimes for the worse.'},
   scars: {title: 'Scars', what: 'A lasting mark from a fall in a Deathmark battle.', forWhat: 'Each scar has an upside and a downside, for good. Nobody is ever lost for good in a fight.'},
   gearPower: {title: 'Gear', what: 'The average power of the ten pieces a hero wears.', forWhat: 'A quick measure of how well kitted out a hero is. Higher is stronger.'},
@@ -537,7 +538,7 @@ const HOW = {
   xp: 'Earned on contracts, on the road, in quests and on the Training job with a Training yard. It fills by itself.',
   acumen: 'It grows by itself with experience; the Training job (with a Training yard) and the Archive help it along.',
   mood: 'Rest at the hall lifts it; a Chapel, a Tavern, trophies in a Trophy hall, feasts and the household\'s cooks lift it faster. Wounds and unpaid wages lower it.',
-  bonds: 'They grow by themselves as heroes spend time together: contracts, stays in town and evenings at the hall.',
+  bonds: 'They grow as heroes fight and live side by side (contracts, stays in town, nights at camp) and ease back towards Neutral after every contract. Every bond is on THE GUILD\'S BONDS (HEROES, or the BONDS tile on the Guild screen).',
   traits: 'Every hero has two from the start, and they never change; a fall in a Deathmark battle may add a scar. Read them on the hero\'s page.',
   scars: 'Only from a fall in a Deathmark battle. A scar stays for good.',
   gearPower: 'Better pieces raise it: drops from harder grades, the shops, and tempering at the forge.',
@@ -822,7 +823,7 @@ addTips(MAKER_TIPS);      // Larkspire's makers (iq-m5-219)
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
 addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS);      // the Company's camp (iq-m5-100)
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
-addTips(FINDER_TIPS); addTips(DISMISS_TIPS); addTips(PRESET_TIPS); addTips(ANNALS_TIPS);      // the Party Finder (iq-m5-211)
+addTips(BOND_TIPS); addTips(FINDER_TIPS); addTips(DISMISS_TIPS); addTips(PRESET_TIPS); addTips(ANNALS_TIPS);      // the Party Finder (iq-m5-211)
 addTips(TYPE_TIPS);      // armour by type (iq-m5-242)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
 addTips(MECH_TIPS);      // a master's ways by grade (iq-m5-226)

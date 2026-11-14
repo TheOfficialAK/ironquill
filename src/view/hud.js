@@ -48,7 +48,8 @@ import { fixSteward, stewardPlan, weekBooks, onRetainer, MAT_PRICE, matPrice, bu
 import { buildQueueSheet, queuePlate } from './buildqsheet.js';      // the player's build queue (iq-m5-144, point 15)
 import { beyondSheet, feedWatchRow } from './beyondsheet.js';      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
 import { lodgingsSheet, lodgeCell } from './lodgesheet.js';      // the beds and the lodgings (iq-m5-163, the guild growth's G1)
-import { musterSheet } from './mustersheet.js';      // the Muster board (iq-m5-173, the guild growth's G2)
+import { musterSheet } from './mustersheet.js';
+import { bondsSheet } from './bondsheet.js';      // THE GUILD'S BONDS (iq-m5-292)      // the Muster board (iq-m5-173, the guild growth's G2)
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine, rejoinPt } from '../sim/rejoin.js';
 import { loanOf, loanAt, loanLine } from '../sim/loans.js';
@@ -1047,7 +1048,8 @@ export class Hud {
         if (have < seats){ chip(this, g, x + w - 10 - aw, by + 1, 'ADD', () => this.open({k: 'company', back: 'roster', swap: '+', prev: m})); this.withTip('seats'); } }}); }
     head('SQUADS', sq.length ? `${sq.length} of ${squadCap(G)}` : 'none yet');
     if (!sq.length) blocks.push(this.tb(g, 'Heroes beyond the Company form squads of 3 or 4 and take their own contracts.', x + 10, w - 20, FAINT, 4));
-    blocks.push({h: 26, draw: by => { const bw = Math.min(w - 20, 170), bx = Math.round(x + w/2 - bw/2); this.button(g, bx, by + 2, bw, 'THE MUSTER BOARD', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'muster', prev: this.modal}); this.withTip('muster'); }});      // every squad, its captain and its orders (iq-m5-173)
+    blocks.push({h: 26, draw: by => { const bw = Math.min(w - 20, 170), bx = Math.round(x + w/2 - bw/2); this.button(g, bx, by + 2, bw, 'THE MUSTER BOARD', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'muster', prev: this.modal}); this.withTip('muster'); }});
+    blocks.push({h: 26, draw: by => { const bw = Math.min(w - 20, 170), bx = Math.round(x + w/2 - bw/2); this.button(g, bx, by + 2, bw, 'THE GUILD\'S BONDS', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'bonds', prev: this.modal}); this.withTip('bondsSheet'); }});      // every bond in the guild (iq-m5-292, view/bondsheet.js)      // every squad, its captain and its orders (iq-m5-173)
     for (const q of sq){ const fw = textWidth('FOLLOW') + 12, L = wrap(`${q.name}: ${squadLine(G, q)}`, w - 30 - fw);      // tap: the realm map follows the squad (iq-m5-071)
       blocks.push({h: Math.max(22, L.length*10 + 8), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, DIM)); this.hits.push({x: x + 8, y: by, w: w - 26 - fw, h: L.length*10 + 4,      /* (a little more room round FOLLOW: a thumb's tap at SMALL on the Pro Max, iq-m5-268) */ fn: () => this.followSquadOn(q.id), tip: 'followSquad'});
         chip(this, g, x + w - 10 - fw, by + 1, 'FOLLOW', () => this.followSquadOn(q.id)); this.withTip('followSquad'); }});
@@ -1121,8 +1123,10 @@ export class Hud {
     if (inCo) packStrip(this, g, x, w, B, FL >= 1 ? 1 : 0);      // what the Company carries, tap one for what it is (iq-m5-067, view/packstrip.js)
     // skills: the four carried first, each with its icon, name and rank; then the rest as tiles (iq-m5-071)
     B.push(...this.skillBlocks(g, hh, x, w, m, null, fitO));
-    const bonds = Object.entries(G.bonds || {}).filter(([k]) => k.split('|').includes(n)).sort((a, b) => b[1] - a[1]).slice(0, 4);
-    if (bonds.length) B.push(this.tb(g, `Close to: ${bonds.map(([k, v]) => `${k.split('|').find(z => z !== n)} (${bondWord(v).toLowerCase()})`).join(', ')}.`, x + 10, w - 20, FAINT, 4, 'bonds'));
+    { const bonds = Object.entries(G.bonds || {}).filter(([k]) => k.split('|').includes(n) && G.heroes[k.split('|').find(z => z !== n)]).sort((a, b) => b[1] - a[1]).slice(0, 4), sw = textWidth('SEE ALL') + 12;      // a tap: THE GUILD'S BONDS filtered to this hero (iq-m5-292)
+      const L = wrap(bonds.length ? `Close to: ${bonds.map(([k, v]) => `${k.split('|').find(z => z !== n)} (${bondWord(v).toLowerCase()})`).join(', ')}.` : 'Neutral with everyone so far.', w - 34 - sw - textWidth('BONDS') - 6);
+      B.push({h: Math.max(20, L.length*10 + 6), draw: by => { const lw = this.tipT(g, 'BONDS', x + 10, by + 2, DIM, 'left', 'bonds'); L.forEach((l, i) => T(g, l, x + 16 + lw, by + 2 + i*10, FAINT)); this.tipHit(x + 14 + lw, by, w - 34 - sw - lw, L.length*10 + 2, 'bonds');
+        chip(this, g, x + w - 10 - sw, by + 1, 'SEE ALL', () => this.open({k: 'bonds', hero: n, prev: m})); this.withTip('bondsFilter'); }}); }
     { const sworn = Object.values(gear).some(it => it && (it.affixes || []).some(a => a.st === 'sworn'));      // a sworn friend affix: who it fights for (iq-m5-170)
       if (sworn){ const sw = swornOf(G, n); B.push(this.tb(g, sw.length ? `Sworn friend: ${n}'s gear strikes harder beside ${sw.length > 1 ? sw.slice(0, -1).join(', ') + ' or ' + sw[sw.length - 1] : sw[0]}.` : `Sworn friend: ${n} has no close friend yet for the gear to fight beside.`, x + 10, w - 20, FAINT, 4, 'swornWho')); } }
     // more to do in every place, the second batch (iq-m5-047): the hero's local names, friends in the towns, a colt, a ship
@@ -1480,6 +1484,7 @@ export class Hud {
     } else if (m.k === 'lodgings'){ lodgingsSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'epic'){ epicSheet(this, g, x, y, w, h, closeBtn);      // THE WAY SO FAR (iq-m5-187)
     } else if (m.k === 'muster'){ musterSheet(this, g, x, y, w, h);
+    } else if (m.k === 'bonds'){ bondsSheet(this, g, x, y, w, h);      // THE GUILD'S BONDS (iq-m5-292, view/bondsheet.js)
     } else if (m.k === 'vault'){
       this.vaultSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'forge'){

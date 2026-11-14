@@ -43,6 +43,11 @@ const STATES = [
   ['lodgings-built', `const G = q.guild; window.__lodgeWas = JSON.stringify({rank: G.realm.rank, rooms: G.rooms, perks: G.perks}); G.realm.rank = 'A'; Object.assign(G.rooms, {barracks: 5, bunkhouse: 3, captains: 2, longbarracks: 1, keep: 2}); G.perks.barracks = 2; for (let k = 0; k < 30; k++) G.heroes['Lodger ' + k] = {cls: 'knight', lv: 20, traits: ['brave', 'strong'], acumen: .6, xp: 0, perks: [], gear: {}, mood: 0, duty: k % 3 ? 'party' : 'train'}; q.hud.open({k: 'lodgings'});`],
   ['room-keep', `q.hud.open({k: 'room', id: 'keep'});`],
   ['muster', `const G = q.guild, SQ = await import('/src/sim/squads.js'); window.__musterWas = JSON.stringify(G.squads || {}); SQ.squadsHour(G, {}); const L = G.squads.list; if (L[1]) L[1].order = 'guard'; if (L[2]){ L[2].resting = true; L[2].purse = 12; } if (L[0]) L[0].purse = 2480; q.hud.open({k: 'muster', prev: {k: 'roster'}});`],      // the Muster board (iq-m5-173)
+  ['bonds', `const G = q.guild, N = Object.keys(G.heroes), key = (a, b) => [a, b].sort().join('|'); window.__bonds0 = JSON.stringify(G.bonds || {}); G.bonds = G.bonds || {}; if (N[1]) G.bonds[key(N[0], N[1])] = .72; if (N[2]) G.bonds[key(N[0], N[2])] = .33; if (N[3]) G.bonds[key(N[1], N[3])] = -.4; q.hud.open({k: 'bonds', prev: {k: 'roster'}});`],
+  ['bonds-hero', `const N = Object.keys(q.guild.heroes); q.hud.open({k: 'bonds', hero: N[0], prev: {k: 'ghero', name: N[0], _title: N[0].toUpperCase(), prev: {k: 'roster'}}});`],
+  ['bonds-pick', `q.hud.open({k: 'bonds', pop: 'pick', prev: {k: 'roster'}});`],
+  ['bonds-none', `const G = q.guild; G.bonds = {}; q.hud.open({k: 'bonds', prev: {k: 'roster'}});`],
+  ['bonds-back', `const G = q.guild; if (window.__bonds0) G.bonds = JSON.parse(window.__bonds0); window.__bonds0 = null; q.hud.open({k: 'roster'});`],
   ['muster-pick', `const L = q.guild.squads.list; q.hud.open({k: 'muster', prev: {k: 'roster'}, pop: L.length ? L[0].id : null});`],
   ['charter-squads', `q.hud.open({k: 'charter'});`],
   ['lodgings-back', `const G = q.guild, W = JSON.parse(window.__lodgeWas || 'null'); for (const n of Object.keys(G.heroes)) if (n.startsWith('Lodger ')) delete G.heroes[n]; if (window.__musterWas) G.squads = JSON.parse(window.__musterWas); if (W){ G.realm.rank = W.rank; G.rooms = W.rooms; G.perks = W.perks; } q.hud.open({k: 'guild', tab: 'hall'});`],
@@ -434,6 +439,15 @@ const STATES = [
   ['worst-guild', `q.hud.tabTo('guild');`],
   ['worst-roster', `q.hud.tabTo('heroes');`],
   ['worst-hero', `q.hud.open({k: 'ghero', name: 'Bartholomew Stormhald', prev: {k: 'roster'}});`],
+  ['worst-bonds', `const G = q.guild, base = G.heroes['Bartholomew Stormhald']; window.__bondsWas = window.__bondsWas || JSON.stringify(G.bonds || {}); G.bonds = G.bonds || {};
+    for (let i = 0; Object.keys(G.heroes).length < 100; i++){ const n = 'Wilhelmina Featherstonehaugh-Ashcombe ' + (i + 1); G.heroes[n] = Object.assign(JSON.parse(JSON.stringify(base)), {cls: 'bard', duty: 'train', lv: 1}); }
+    const N = Object.keys(G.heroes), key = (a, b) => [a, b].sort().join('|'); let s = 7; for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j += 5){ s = (s*1103515245 + 12345) % 2147483648; G.bonds[key(N[i], N[j])] = Math.round(((s/2147483648)*2 - 1)*1000)/1000; }
+    const C = G.company.members; for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) G.bonds[key(C[i], C[j])] = [.95, .7, .4, .1, -.3, -.8][(i + j) % 6];
+    q.hud.open({k: 'bonds', prev: {k: 'roster'}});`],
+  ['worst-bonds-hero', `q.hud.open({k: 'bonds', hero: 'Wilhelmina Featherstonehaugh-Ashcombe 7', prev: {k: 'ghero', name: 'Wilhelmina Featherstonehaugh-Ashcombe 7', _title: 'WILHELMINA FEATHERSTONEHAUGH-ASHCOMBE 7', prev: {k: 'roster'}}});`],
+  ['worst-bonds-pick', `q.hud.open({k: 'bonds', pop: 'pick', prev: {k: 'roster'}});`],
+  ['worst-bonds-guild', `q.hud.tabTo('guild');`],
+  ['worst-bonds-done', `const G = q.guild; for (const n of Object.keys(G.heroes)) if (n.startsWith('Wilhelmina Featherstonehaugh-Ashcombe ')) delete G.heroes[n]; if (window.__bondsWas) G.bonds = JSON.parse(window.__bondsWas); window.__bondsWas = null; q.hud.open({k: 'roster'});`],
   ['worst-dungeon', `q.hud.modal = null; q.testRun({seed: 4252, site: 'gannet'}); q.step(60); q.hud.modal = null; q.hud.toast = {drop: Object.assign({}, q.run.heroes[0].gear.weapon, {rar: 'anc', name: 'Kingsbane, the Oath of the Lantern Wardens'}), up: 12.5, who: q.run.heroes[0].name, t: 0}; await new Promise(z => setTimeout(z, 300));`],
   ['worst-done', `const G = q.guild, W = JSON.parse(window.__worstWas || 'null'); window.__worstWas = null; if (W){ G.company.members = W.m; if (G.realm.trip && W.p) G.realm.trip.party = W.p; } G.realm.request = null; for (const n of ['Wilhelmina Ashcombe', 'Bartholomew Stormhald', 'Evangeline Hollowell', 'Maximilian Varrowmere', 'Seraphina Ashenford', 'Theodoric Brightwater']) delete G.heroes[n]; q.hud.open({k: 'realm'});`],
   // (last: it leaves a contract under way, so no later state is drawn over its result card)
