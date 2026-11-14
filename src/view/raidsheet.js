@@ -75,7 +75,7 @@ function planBlocks(h, g, x, w, m){
     if (m.skip.length) B.push({h: 22, draw: by => { T(g, `${m.skip.length} squad${m.skip.length > 1 ? 's' : ''} left behind.`, x + 10, by + 5, FAINT); btn(h, g, x + w - 110, by, 100, 'TAKE ALL', () => { m.skip = []; }, DIM); }});
     if (!P.squads.length && !m.skip.length) B.push(h.tb(g, 'No squad is at home to ride with them. Squads on GUARD THE HALL or TRAIN on the Muster board stay at home.', x + 10, w - 20, FAINT, 2, 'muster'));
     const sell = sellswordsFor(G); B.push({h: 22, draw: by => { T(g, sell ? `A band of ${sell.n} sellswords rides with them.` : 'No sellswords hired.', x + 10, by + 5, sell ? CREAM : FAINT);
-      if (!sell) btn(h, g, x + w - 150, by, 140, `HIRE SELLSWORDS (${whole(bandFor(G).cost)})`, () => act(h, hireSellswords(G), 'Sellswords hired.'), GOLD, 'sellswords'); }});
+      if (!sell){ const lb = `HIRE SELLSWORDS (${whole(bandFor(G).cost)})`, bw = Math.max(140, Math.min(w - 20, textWidth(lb) + 24)); btn(h, g, x + w - 10 - bw, by, bw, lb, () => act(h, hireSellswords(G), 'Sellswords hired.'), GOLD, 'sellswords'); } }});
     const k = readOdds(G, q, P, S), size = P.size;
     B.push(h.tb(g, `${size} in all against ${S && S.ready ? `the ${S.said.fight} the scouts counted` : 'a hall nobody has scouted'}: ${oddsWord(k)}, the Steward reckons.${size < RAID6.band4.min ? ` A warband needs at least ${RAID6.band4.min}.` : ''}`, x + 10, w - 20, k >= 1.1 ? GREEN : k >= .8 ? CREAM : RED, 6, 'raidOdds'));
   }
