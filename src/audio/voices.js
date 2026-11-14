@@ -9,7 +9,8 @@ const filt = (c, type, f, q) => { const n = c.createBiquadFilter(); n.type = typ
 /* an envelope on a gain: rise to peak over a, fall to sus by a + d, hold to end, release over r */
 function env(p, t, a, peak, d, sus, end, r){ p.setValueAtTime(0, t); p.linearRampToValueAtTime(peak, t + a); if (d) p.setTargetAtTime(sus, t + a, d/3); p.setValueAtTime(sus, Math.max(t + a + (d || 0), end));
   p.linearRampToValueAtTime(0, end + r); }
-function osc(c, type, f, t, end){ const o = c.createOscillator(); o.type = type; o.frequency.value = f; o.start(t); o.stop(end); return o; }
+const SOFT = {square: 'triangle'};      /* (the user, 14 Nov: "too machinery or robot": no square waves, they buzz) */
+function osc(c, type, f, t, end){ const o = c.createOscillator(); o.type = SOFT[type] || type; o.frequency.value = f; o.start(t); o.stop(end); return o; }
 
 /* ---- the score's instruments: (G, out, t, midi, dur, vel) ---- */
 const pluck = (bright, decay, tone, len) => (G, out, t, m, dur, v) => { const c = G.ctx, s = c.createBufferSource(); s.buffer = pluckBuf(c, m, bright, decay, len);
@@ -38,8 +39,8 @@ const drum = (f0, f1, len, nf, nk, k) => (G, out, t, m, dur, v) => { const c = G
 export const INST = {
   lute: pluck(.55, .996, 3000, 1.4), harp: pluck(.8, .9975, 4200, 1.8), dulcimer: pluck(.95, .994, 5200, 1.1), cittern: pluck(.7, .993, 3600, 1),
   flute: blown('sine', .12, .05, .09), recorder: blown('triangle', .06, .07, .05), shawm: reed, fiddle: bowed(2000, .1), viol: bowed(1100, .25),
-  choir: held('sawtooth', [-8, 0, 7], 1300, .9, 1.6, .11), organ: held('triangle', [0, 1200], 1800, .3, .8, .2), hum: held('sawtooth', [-5, 5], 520, 1.2, 2, .14),
-  horn: held('sawtooth', [0, 4], 900, .18, .6, .22),
+  choir: held('triangle', [-8, 0, 7], 1300, .9, 1.6, .11), organ: held('triangle', [0, 1200], 1800, .3, .8, .2), hum: held('triangle', [-5, 5], 520, 1.2, 2, .14),
+  horn: held('triangle', [0, 4], 900, .18, .6, .22),
   bell: struck([1, 2.76, 5.4, 8.93], [1, .55, .28, .14], 2.6, .22), chime: struck([1, 3.01, 4.17], [1, .4, .2], 1.4, .16), gong: struck([1, 1.004, 2.1, 3.3], [1, .9, .3, .12], 5, .2),
   anvil: struck([1, 2.41, 3.93, 5.3], [1, .7, .45, .3], .6, .14), drip: struck([1, 2.2], [1, .3], .25, .12),
   tabor: drum(190, 95, .14, 2400, .25, .5), bodhran: drum(120, 48, .32, 700, .12, .8), heart: drum(70, 40, .22, 300, .05, .9),
@@ -47,7 +48,7 @@ export const INST = {
 export const INST_KINDS = Object.keys(INST);
 
 /* ---- the drone under a score: one or two notes held, a slow breath in its filter; started and let go with the score ---- */
-const DRONES = {reed: ['sawtooth', 1.6, 1500], organ: ['triangle', 0, 1200], hum: ['sawtooth', 0, 480], deep: ['sawtooth', 0, 260], pipes: ['square', 1.2, 900], strings: ['sawtooth', 0, 800]};
+const DRONES = {reed: ['triangle', 1.6, 1300], organ: ['triangle', 0, 1100], hum: ['sine', 0, 480], deep: ['triangle', 0, 260], pipes: ['triangle', 1.2, 900], strings: ['triangle', 0, 800]};      /* (warmer, 14 Nov: no buzzing saws under the score) */
 export const DRONE_KINDS = Object.keys(DRONES);
 export function drone(G, out, kind, notes, lvl, t){ const c = G.ctx, D = DRONES[kind] || DRONES.hum, g = gainAt(c, 0), lp = filt(c, 'lowpass', D[2], .5), lfo = osc(c, 'sine', .07, t, t + 3600), lg = gainAt(c, D[2]*.35), oscs = [];
   lfo.connect(lg); lg.connect(lp.frequency); lp.connect(g); g.connect(out);
@@ -62,15 +63,15 @@ function burst(G, out, t, v, type, f, q, len, sweepTo){ const c = G.ctx, n = c.c
   n.start(t, (hashT(t) % 90)/100); n.stop(t + len + .02); return n; }
 const hashT = t => Math.floor(t*997) >>> 0;
 function tone(G, out, t, v, type, f, len, to){ const c = G.ctx, o = osc(c, type, f, t, t + len + .02), g = gainAt(c, 0); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .005); g.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(g); g.connect(out); return o; }
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(g); g.connect(out); return o; }      /* (a softer onset: no click, 14 Nov) */
 function ring(G, out, t, v, f, parts, len){ let first = null; parts.forEach((p, i) => { const o = tone(G, out, t + i*.001, v/(1 + i*1.4), 'sine', f*p, len*(1 - i*.15)); first = first || o; }); return first; }
 const ELEM_FX = {
   fire: (G, out, t, v) => { burst(G, out, t, v*.9, 'lowpass', 400, .8, .55, 2200); return burst(G, out, t + .05, v*.5, 'bandpass', 1800, .7, .4); },
   frost: (G, out, t, v) => { burst(G, out, t, v*.4, 'highpass', 5000, .7, .35); return ring(G, out, t, v*.5, 1760 + hashT(t) % 300, [1, 2.3, 3.9], .7); },
-  storm: (G, out, t, v) => { burst(G, out, t, v*1.1, 'highpass', 1200, .5, .18); return tone(G, out, t, v*.7, 'sawtooth', 70, .35, 40); },
+  storm: (G, out, t, v) => { burst(G, out, t, v*1.1, 'highpass', 1200, .5, .18); return tone(G, out, t, v*.7, 'triangle', 70, .35, 40); },
   holy: (G, out, t, v) => { [0, 4, 7].forEach((s, i) => ring(G, out, t + i*.05, v*.32, hz(79 + s), [1, 2.76], 1.1)); return tone(G, out, t, v*.05, 'sine', hz(67), .9); },
   arcane: (G, out, t, v) => { const o = tone(G, out, t, v*.45, 'sine', 600, .45, 1500); tone(G, out, t, v*.25, 'triangle', 900, .4, 380); return o; },
-  shadow: (G, out, t, v) => { burst(G, out, t, v*.6, 'lowpass', 900, 1, .5, 180); return tone(G, out, t, v*.4, 'sawtooth', 110, .55, 55); },
+  shadow: (G, out, t, v) => { burst(G, out, t, v*.6, 'lowpass', 900, 1, .5, 180); return tone(G, out, t, v*.4, 'triangle', 110, .55, 55); },
   fel: (G, out, t, v) => { for (let i = 0; i < 4; i++) tone(G, out, t + i*.06, v*.3, 'sine', 300 + (hashT(t + i) % 400), .08, 180); return burst(G, out, t, v*.4, 'bandpass', 700, 2, .4); },
   nature: (G, out, t, v) => { burst(G, out, t, v*.5, 'bandpass', 2200, 1.5, .4, 900); return ring(G, out, t + .04, v*.25, 990, [1, 1.5], .5); },
   earth: (G, out, t, v) => { tone(G, out, t, v*.9, 'sine', 80, .4, 38); return burst(G, out, t, v*.6, 'lowpass', 500, .7, .45); },

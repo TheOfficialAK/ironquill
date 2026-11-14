@@ -12,7 +12,7 @@ export const SOUND = {
   fxMax: 10,           /* effects sounding at once */
   musicMax: 16,        /* the score's notes sounding at once */
   fade: 3.2,           /* a score's cross-fade into the next, in seconds */
-  levels: {music: .42, fx: .62, amb: .5},
+  levels: {music: .4, fx: .5, amb: .45},      /* (softer, 14 Nov: the effects most of all) */
   saverDuck: 0,        /* the score under the screensaver: silent, as its effects are (the user, 13 Nov) */
   rate: 22050,         /* the plucked strings' buffers are worked out at this rate */
 };
@@ -38,9 +38,11 @@ export function buildGraph(ctx, dest){
   guard(() => { G.limit.threshold.value = -10; G.limit.knee.value = 8; G.limit.ratio.value = 6; G.limit.attack.value = .004; G.limit.release.value = .25; });
   G.master.connect(G.limit); G.limit.connect(dest || ctx.destination);
   G.music = gain(SOUND.levels.music); G.fx = gain(SOUND.levels.fx); G.amb = gain(SOUND.levels.amb);
-  G.music.connect(G.master); G.fx.connect(G.master); G.amb.connect(G.master);
+  /* a warm top on the score and the effects (the user, 14 Nov: "sounds too machinery or robot"): the harsh highs rolled off */
+  const warm = f => { const q = ctx.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = f; q.Q.value = .5; q.connect(G.master); return q; };
+  G.music.connect(warm(3000)); G.fx.connect(warm(3600)); G.amb.connect(warm(4200));
   G.echoIn = gain(1); G.delay = ctx.createDelay(2); G.delay.delayTime.value = .32; G.fb = gain(.28); G.tone = ctx.createBiquadFilter(); G.tone.type = 'lowpass'; G.tone.frequency.value = 2400;
-  G.wet = gain(.2); G.echoIn.connect(G.delay); G.delay.connect(G.tone); G.tone.connect(G.fb); G.fb.connect(G.delay); G.tone.connect(G.wet); G.wet.connect(G.master);
+  G.wet = gain(.26); G.echoIn.connect(G.delay); G.delay.connect(G.tone); G.tone.connect(G.fb); G.fb.connect(G.delay); G.tone.connect(G.wet); G.wet.connect(G.master);
   G.musicSend = gain(1); G.musicSend.connect(G.music); G.musicSend.connect(G.echoIn);
   G.fxSend = gain(.35); G.fxSend.connect(G.echoIn); G.fx.connect(G.fxSend);
   /* one slow vibrato shared by every flute and fiddle note (a single oscillator, not one a note) */
