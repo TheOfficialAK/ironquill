@@ -130,10 +130,18 @@ export const CANARIES = [
   {name: 'waiting monsters', guards: 'live:waiting monsters', fn: () => waitfoesCanary()},
   {name: 'sleepers, sitters and the struck camp', guards: 'world:sleepers in their beds, every bed and facing (iq-m5-285), world:sitters on their seats, every seat and facing (iq-m5-285), sim:the camp struck before they go (iq-m5-285)', fn: () => campCanary()},
   {name: 'the cloud never asks needlessly', guards: 'data:the cloud never asks needlessly (iq-m5-289)', fn: async () => (await CL289.canary()) ? [] : fail('the cloud never asks needlessly', 'iq-m5-288\'s settle (the card on coming back after playing on offline) was not caught.', 'tools/cloudresume289.mjs')},
+  {name: 'monsters never stand about ignored', guards: 'live:monsters never stand about ignored (iq-m5-289)', fn: () => ghostCanary()},
+  {name: 'nobody held nose to nose', guards: 'live:nobody held nose to nose (iq-m5-289)', fn: () => heldCanary()},
   {name: 'calmer numbers', guards: 'data:calmer numbers (iq-m5-287)', fn: async () => (await (await import('./calm287.mjs')).canary()) ? [] : fail('calmer numbers', 'the old numbers (one for every blow, a 0 for an immune or dodged one) were not caught.', 'tools/police/calm287.mjs')},
 ];
 /* sleepers, sitters and the struck camp (tools/police/camp285.mjs): a sleeper head to foot, under the bed or beside it, a
    sitter behind a stump or beside it, a camp left half struck must each be caught */
 async function campCanary(M){ M = M || await import('./camp285.mjs'); const bad = await M.canary(); return bad.length ? fail('sleepers, sitters and the struck camp', bad.join('; ') + '.', 'tools/police/camp285.mjs') : []; }
+/* monsters never stand about ignored (tools/police/ghostfoes289.mjs): a foe held beside the leader that neither side
+   touches, and the old drawing of the fallen (a foe fallen where the view never read its fall drawn standing for ever),
+   must each be caught */
+async function ghostCanary(G){ G = G || await import('./ghostfoes289.mjs'); const why = await G.canary(); return why ? fail('monsters never stand about ignored', why + '.', 'tools/police/ghostfoes289.mjs') : []; }
+/* nobody held nose to nose (tools/police/held289.mjs): a leader held where he stands must be caught */
+async function heldCanary(H){ H = H || await import('./held289.mjs'); const why = await H.canary(); return why ? fail('nobody held nose to nose', why + '.', 'tools/police/held289.mjs') : []; }
 /* the canaries' own bodies, each taking the module it tests (for proving a canary bites: hand it a broken copy) */
-export const BODIES = {straggleCanary, collideCanary, continuityCanary, tipsCanary, syntaxCanary, handbookCanary, determinismCanary, waitfoesCanary, campCanary};
+export const BODIES = {straggleCanary, collideCanary, continuityCanary, tipsCanary, syntaxCanary, handbookCanary, determinismCanary, waitfoesCanary, campCanary, ghostCanary, heldCanary};
