@@ -4,17 +4,20 @@
    Everything that used to ask "is there a knight?" or "is there a cleric?" asks these helpers instead. Pure data. */
 
 /* the fight numbers (sim/run.js reads them as CLASSES): health, a blow, reach, seconds between blows, pace, armour, the
-   fighting role (the AI's: tank, bruiser, skirmisher, ranged, caster, healer, support), what it shoots, its heal */
+   fighting role (the AI's: tank, bruiser, skirmisher, ranged, caster, healer, support), what it shoots, its heal. The
+   ranged reach half as far again since 14 Nov (the user: "range of range units should be at least 50% more"): a bow,
+   a mage's or warlock's bolt 6 to 9 paces, a bard's note 5.5 to 8.25; RANGE_K says so for the foes' tables too */
+export const RANGE_K = 1.5;
 export const CLASSES = {
   knight:    {sprite: 'knight', hp: 560, dmg: [34, 48], range: 1.15, rate: 1.0, speed: 1.9, armour: .30, role: 'tank'},
   paladin:   {sprite: 'knight', hp: 580, dmg: [36, 50], range: 1.15, rate: 1.05, speed: 1.85, armour: .3, role: 'tank', heal: [84, 108], healRate: 2.2, selfHeal: true},      // iq-m5-137: a holy warrior (a blow from 31-43 before); his prayers as strong as before when no cleric is there, held back when one is (sim/run.js CLASS_TUNE.aura.priest)
   berserker: {sprite: 'knight', hp: 580, dmg: [44, 62], range: 1.2, rate: 1.0, speed: 2.15, armour: .2, role: 'bruiser'},
-  ranger:    {sprite: 'ranger', hp: 360, dmg: [26, 38], range: 6.0, rate: 1.05, speed: 2.0, armour: .10, role: 'ranged', proj: 'arrow'},
+  ranger:    {sprite: 'ranger', hp: 360, dmg: [26, 38], range: 9.0, rate: 1.05, speed: 2.0, armour: .10, role: 'ranged', proj: 'arrow'},
   rogue:     {sprite: 'ranger', hp: 450, dmg: [32, 46], range: 1.1, rate: .8, speed: 2.25, armour: .14, role: 'skirmisher', dodge: .2},
-  mage:      {sprite: 'mage', hp: 300, dmg: [44, 62], range: 6.0, rate: 2.3, speed: 1.8, armour: .05, role: 'caster', proj: 'fireball', aoe: 1.3},
-  warlock:   {sprite: 'mage', hp: 330, dmg: [36, 52], range: 6.0, rate: 1.9, speed: 1.8, armour: .06, role: 'caster', proj: 'shadowbolt'},
+  mage:      {sprite: 'mage', hp: 300, dmg: [44, 62], range: 9.0, rate: 2.3, speed: 1.8, armour: .05, role: 'caster', proj: 'fireball', aoe: 1.3},
+  warlock:   {sprite: 'mage', hp: 330, dmg: [36, 52], range: 9.0, rate: 1.9, speed: 1.8, armour: .06, role: 'caster', proj: 'shadowbolt'},
   cleric:    {sprite: 'cleric', hp: 400, dmg: [14, 20], range: 1.15, rate: 1.2, speed: 1.9, armour: .15, role: 'healer', heal: [70, 92], healRate: 2.1},
-  bard:      {sprite: 'cleric', hp: 380, dmg: [28, 40], range: 5.5, rate: 1.2, speed: 1.95, armour: .10, role: 'support', proj: 'note'}
+  bard:      {sprite: 'cleric', hp: 380, dmg: [28, 40], range: 8.25, rate: 1.2, speed: 1.95, armour: .10, role: 'support', proj: 'note'}
 };
 /* the callings a guild can take on now (recruits, volunteers, rivals, tomes and books); a later part adds the rest */
 export const CALLINGS = ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard'];
