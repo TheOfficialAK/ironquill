@@ -339,11 +339,15 @@ export function planTarget(run, h, list, role){
    else, while the foes come on and none is at him, he keeps within a few paces of his back line rather than running
    out to meet them (build 1 measured this alone as worse; with cover, the pocket and the regroup beside it, it is
    build 2's); else null, and he takes the called foe when it is close, else the nearest, as the front always has */
+/* the foes that never come on to the line by their role (a monster's healer, archer or caster without a missile of its
+   own): the tank waiting at his leash for them stepped out to the foe he could reach and back to the line every other
+   tick for ever (Sexton's Cellar, a barrow bowman and two healers, the quest dungeons' seed 102; iq-m5-290) */
+const STAYS_BACK = new Set(['healer', 'archer', 'caster']);
 export function holdTarget(run, h, list){
   const P = run.tac && run.tac.plan; if (!P || P.jobs[h.id] !== 'hold' || !TAC.use.hold) return null;      // (the open road too since build 3, iq-m5-175: the line in front of the back line)
   const on = list.filter(f => !ranged(run, f) && f.kind !== 'cage' && f.alive && D(f, h) < 1.7).sort((a, b) => D(a, h) - D(b, h) || byId(a, b))[0];
   if (P.door || P.regroup) return on || 'wait';      // holding the passage: he fights what reaches him, and the rest come to him
-  if (TAC.use.line && P.back && !on && !list.some(f => f.kit || f.boss || f.lt) && Math.hypot(h.x - P.back[0], h.y - P.back[1]) > TAC.leash && list.some(f => f.alive && f.kind !== 'cage' && !ranged(run, f) && D(f, h) < 7)) return 'wait';      // (a master or a lieutenant: he goes to meet it, as its script expects)
+  if (TAC.use.line && P.back && !on && !list.some(f => f.kit || f.boss || f.lt) && Math.hypot(h.x - P.back[0], h.y - P.back[1]) > TAC.leash && list.some(f => f.alive && f.kind !== 'cage' && !ranged(run, f) && !STAYS_BACK.has(foeRole(run, f)) && D(f, h) < 7)) return 'wait';      // (a master or a lieutenant: he goes to meet it, as its script expects)
   return null;
 }
 /* the guard (the second at the front, a berserker or a rogue): a melee foe at someone of the back line, close by, first */
