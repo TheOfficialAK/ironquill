@@ -2,7 +2,7 @@
 // must catch (and, where it matters, a clean case it must pass). A canary that returns no finding is alive; one that
 // returns an error means its check has gone blind. Run before each deploy, after the full tier: node tools/checks.mjs --tier=canary.
 // An entry: {name, guards (the check it keeps honest), fn () => findings}.
-import { F } from './lib.mjs';
+import { F, ROOT } from './lib.mjs';
 import { stream, withSeed, setupFail } from './honest.mjs';
 import * as CML from './commentlint.mjs';
 import * as SND283 from './sound283.mjs';      // sound and music (iq-m5-283)
@@ -157,6 +157,7 @@ export const CANARIES = [
   {name: 'dashes keep to the floor', guards: 'live:the ranged keep their distance, dashes keep to the floor (iq-m5-289a)', fn: () => dashCanary()},
   {name: 'a scouted raid met at the gate', guards: 'live:a scouted raid met at the gate (iq-m5-289a)', fn: () => gateCanary()},
   {name: 'sleepers, sitters and the struck camp', guards: 'world:sleepers in their beds, every bed and facing (iq-m5-285), world:sitters on their seats, every seat and facing (iq-m5-285), sim:the camp struck before they go (iq-m5-285)', fn: () => campCanary()},
+  {name: 'a stalled connection never piles saves up', guards: 'data:the cloud never asks needlessly (iq-m5-289)', fn: async () => { const {spawnSync} = await import('child_process'); const r = spawnSync(process.execPath, ['tools/cloudstall292.mjs', '--canary'], {cwd: ROOT, encoding: 'utf8'}); return r.status !== 0 && /piled up/.test(r.stdout) ? [] : fail('a stalled connection never piles saves up', 'saves sent behind a stalled one were not caught.', 'tools/cloudstall292.mjs'); }},
   {name: 'the cloud never asks needlessly', guards: 'data:the cloud never asks needlessly (iq-m5-289)', fn: async () => (await CL289.canary()) ? [] : fail('the cloud never asks needlessly', 'iq-m5-288\'s settle (the card on coming back after playing on offline) was not caught.', 'tools/cloudresume289.mjs')},
   {name: 'monsters never stand about ignored', guards: 'live:monsters never stand about ignored (iq-m5-289)', fn: () => ghostCanary()},
   {name: 'nobody held nose to nose', guards: 'live:nobody held nose to nose (iq-m5-289)', fn: () => heldCanary()},

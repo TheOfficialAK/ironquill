@@ -16,6 +16,7 @@ export const TOOLS = [
   ['tools/cloudlisten279.mjs', 'the cache\'s echo is confirmed'],
   ['tools/cloudwait282.mjs', 'the cloud\'s silence is said'],
   ['tools/cloudfresh132.mjs', 'a fresh device takes the cloud\'s guild'],
+  ['tools/cloudstall292.mjs', 'a stalled connection never piles saves up'],
 ];
 const run = (file, args = []) => new Promise(res => { const p = spawn(process.execPath, [file, ...args], {cwd: ROOT}); let out = '';
   p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d); const t = setTimeout(() => p.kill('SIGKILL'), 120000);

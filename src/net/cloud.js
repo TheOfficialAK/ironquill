@@ -24,10 +24,13 @@ import { pack, unpack, plainError } from './cloudform.js';      // the save as o
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
 /* (iq-m5-279) how long the first read may wait for the listener before the server is asked itself (ms) */
-export const CONFIRM = {wait: 8000, write: 30000, slow: 20000};
+export const CONFIRM = {wait: 8000, write: 20000, slow: 20000};
 /* (iq-m5-282) a promise that fails with the code 'deadline-exceeded' when it takes longer than ms */
 const inTime = (p, ms) => new Promise((ok, no) => { const t = setTimeout(() => no({code: 'deadline-exceeded', message: 'no answer in ' + Math.round(ms/1000) + ' s'}), ms); p.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); no(e); }); });
 const LEASE_MS = 150000, RENEW_MS = 60000;
+/* (iq-m5-292) how long one unanswered save holds the next back (ms; after CONFIRM.write it is said and the connection restarted)
+   before a new one is sent anyway, and the restart's own limit */
+export const STALL = {drop: 120000, kick: 8000};
 const wire = o => JSON.parse(JSON.stringify(o));
 const DEVICE = (() => { try { let d = localStorage.getItem('ironquill.device'); if (!d){ d = Math.random().toString(36).slice(2, 10); localStorage.setItem('ironquill.device', d); } return d; } catch (e) { return 'nostore'; } })();
 const DIAG = 'ironquill.cloud.last';
@@ -292,6 +295,12 @@ export class Cloud {
       if (!was || this.listenDead || this.queued || this.status === 'OFFLINE' || (this.confirmed && !this.leaseHeld && !this.overlay)) this.resume(); was = on; }, 15000); }      /* (tried whatever the browser says of the connection: it is often wrong after the app returns) */
 
   /* the game saved locally: send it when we can */
+  /* (iq-m5-292) a stalled connection restarted: Firestore's stream on an iPhone can hang after the app comes back, every write
+     waiting behind it; turning its network off and on again opens a fresh stream and sends what was waiting */
+  async kick(){ if (this.kicking || !this.F || !this.db || !this.F.disableNetwork || !this.F.enableNetwork) return; this.kicking = true; note('push', 'connection restarted');
+    try { await inTime(this.F.disableNetwork(this.db), STALL.kick); } catch (e){}
+    try { await inTime(this.F.enableNetwork(this.db), STALL.kick); } catch (e){}
+    this.kicking = false; }
   push(){ this.queued = true; if (!this.timer) this.timer = setTimeout(() => { this.timer = 0; this.flush(); }, 1500); }
   async flush(){
     if (!this.queued) return;
@@ -301,17 +310,26 @@ export class Cloud {
     // (iq-m5-289) one save on its way at a time: two at once could reach the cloud out of order (each is packed first),
     // the older last; one asked for meanwhile goes as soon as this one is done
     if (this.flushing) return;
+    // (iq-m5-292, the user, 15 Nov: "saving still wonky and unreliable": deadline-exceeded again and again) a save Firestore has
+    // not answered is still on its way in its queue: never a second sent behind it (a stalled connection then held a growing
+    // pile, each one waiting on the last); the newest goes the moment that one lands, or once the connection is restarted
+    if (this.inflight && Date.now() - this.inflight.at < STALL.drop){ this.queued = true; clearTimeout(this.retryT); this.retryT = setTimeout(() => this.flush(), STALL.drop - (Date.now() - this.inflight.at) + 50); return; }
+    this.inflight = null;
     const L = this.h.getLocal(); if (!L) return;
     this.queued = false; this.status = 'SYNCING';
     const v = Math.max(L.baseV || 0, this.remote ? this.remote.v || 0 : 0, this.sentV()) + 1; this.noteSent(v);      /* (iq-m5-289) never a version sent before */
     const payload = wire({seed: L.seed, ticks: L.ticks, ropts: L.ropts || null, site: L.site || null, speed: L.speed, at: L.at, know: L.know || {}, growth: L.growth || {}, guildStart: L.guildStart || null, guild: L.guild || null, v, editedBy: DEVICE});
     this.flushing = true;
+    let w = null;
     try {
-      const uid = this.user.uid, P = await inTime(pack(payload), CONFIRM.write), w = this.writeSave('run', payload, true, P);      /* (packed first: handed to Firestore at once, so saves reach the cloud in the order they were made) */ w.then(() => { if (this.user && this.user.uid === uid) this.landed(v, L.seed, payload); }, () => {});      /* (iq-m5-289) taken late, after the wait ran out: still ours, the base moves on */
+      const uid = this.user.uid, P = await inTime(pack(payload), CONFIRM.write); w = this.writeSave('run', payload, true, P);      /* (packed first: handed to Firestore at once, so saves reach the cloud in the order they were made) */
+      const late = () => { if (this.inflight && this.inflight.w === w){ this.inflight = null; this.status = 'SAVED'; this.lastErr = null; this.backoff = 5000; if (this.queued) setTimeout(() => this.flush(), 0); } };
+      w.then(() => { if (this.user && this.user.uid === uid) this.landed(v, L.seed, payload); late(); }, () => { if (this.inflight && this.inflight.w === w){ this.inflight = null; if (this.queued) setTimeout(() => this.flush(), 0); } });      /* (iq-m5-289) taken late, after the wait ran out: still ours, the base moves on */
       await inTime(w, CONFIRM.write);      // (iq-m5-282) a save the cloud never answers is a failure, said and tried again
       this.landed(v, L.seed, payload); this.status = 'SAVED'; this.backoff = 5000; this.lastErr = null;
     } catch (e){
       this.queued = true; this.status = typeof navigator !== 'undefined' && navigator.onLine === false ? 'OFFLINE' : 'RETRYING'; note('push', e.code || e.message); this.lastErr = {code: e.code || e.message, at: Date.now(), kind: 'push'};
+      if (w && e && e.code === 'deadline-exceeded'){ this.inflight = {w, at: Date.now()}; this.kick(); }      /* (iq-m5-292) the save stays on its way; the stalled connection is restarted */
       clearTimeout(this.retryT); this.retryT = setTimeout(() => this.flush(), this.backoff); this.backoff = Math.min(120000, this.backoff*2);      // (its own name: it once took the place of retry(), the error card's button)
       this.flushing = false; return;
     }
