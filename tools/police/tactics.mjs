@@ -262,7 +262,7 @@ export async function freezes({grades = [2, 4, 6], n = 3, under = 6} = {}){
     while (!run.result && run.t < 12000){ RN.step(run);
       const H = run.heroes.filter(h => h.alive && !h.downed && !h.caged && !h.asleep), Lh = run.leaderRef;
       if (!run.inFight && !run.busy && Lh){ sg = H.some(h => Math.hypot(h.x - Lh.x, h.y - Lh.y) > 12) ? sg + .05 : 0; if (sg > 20 && sg < 20.06) W.strag++; }
-      if (!run.inFight){ st.clear(); continue; } W.fightT += .05;
+      if (!run.inFight || run.state !== 'run'){ st.clear(); continue; } W.fightT += .05;      /* (once the contract is won or lost the fight is over: the party stands through the closing beat while inFight is still set, which read as a freeze, main's ten too, 14 Nov) */
       const act = new Set(run.events.filter(e => ['swing', 'skill', 'heal', 'taunt', 'ward', 'interrupt', 'bash', 'fiend', 'song'].includes(e.type)).map(e => e.id ?? e.src));
       for (const h of H){ let r = st.get(h.id); if (!r){ r = {x: h.x, y: h.y, t: run.t, a: run.t}; st.set(h.id, r); }
         if (Math.hypot(h.x - r.x, h.y - r.y) > .04){ r.x = h.x; r.y = h.y; r.t = run.t; } if (h.anim.atk > 0 || h.anim.cast > 0 || act.has(h.id) || h.leap) r.a = run.t;

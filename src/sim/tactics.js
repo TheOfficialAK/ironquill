@@ -26,7 +26,7 @@
    over the focused foe (view/world.js reads run.tac.mark), and the foes' own calls. Words only on the cosmetic stream.
    Determinism: the plan is made from what is on the floor, every list in a fixed order with ties broken by id, and no
    dice at all (the calls' words use the run's banter stream, which never touches the fight). */
-import { CLASSES, isTank, isFront, isHealer, isRanged } from './classes.js';
+import { CLASSES, isTank, isFront, isHealer, isRanged, RANGE_K } from './classes.js';
 import { passable, los } from './path.js';
 
 export const TAC = {
@@ -377,6 +377,25 @@ export function laneStep(run, s){
     const side = ((s.x - px)*(-dy) + (s.y - py)*dx) >= 0 ? 1 : -1; return [s.x - dy/l*side*1.5, s.y + dx/l*side*1.5]; }
   return null;
 }
+/* where an ally of theirs closes on its foe from (14 Nov): with the Company's shots reaching half as far again, an ally
+   walking straight at the foe the Company shoots at walked down the length of the lane; it comes in from the side
+   instead, at its reach, to a spot clear of every lane (the nearest of those round the foe, a pace or so of walk spared
+   for it), kept a second so it does not waver (null: none clear, straight in as before) */
+export const APPROACH = {dirs: 12, clear: 1.1, every: 1, lane: 6};
+export function allyApproach(run, s, f, reach, free){
+  const A = s.appr; if (A && A.id === f.id && A.until > run.t) return A.at;
+  const lanes = run.heroes.filter(h => h.alive && !h.downed && isRanged(h) && h.target && h.target.alive).map(h => [h, h.target]);
+  if (!lanes.length){ s.appr = {id: f.id, until: run.t + APPROACH.every, at: null}; return null; }
+  const r = Math.max(.9, reach*.85); let best = null;
+  for (let i = 0; i < APPROACH.dirs; i++){ const a = i/APPROACH.dirs*Math.PI*2, x = f.x + Math.cos(a)*r, y = f.y + Math.sin(a)*r;
+    if (free && !free(x, y)) continue;
+    let cost = Math.hypot(x - s.x, y - s.y);
+    for (const [h, t] of lanes){ const dx = t.x - h.x, dy = t.y - h.y, l = Math.hypot(dx, dy); if (l < 1) continue;
+      const u = ((x - h.x)*dx + (y - h.y)*dy)/(l*l); if (u <= .05 || u >= .95) continue;
+      const off = Math.hypot(x - (h.x + dx*u), y - (h.y + dy*u)); if (off < APPROACH.clear) cost += APPROACH.lane*(APPROACH.clear - off + .5); }
+    if (!best || cost < best.c - 1e-9) best = {at: [x, y], c: cost}; }
+  s.appr = {id: f.id, until: run.t + APPROACH.every, at: best ? best.at : null}; return s.appr.at;
+}
 /* in the lane: a body of the given side standing within half a pace of the line between a shooter and its target */
 export function inLane(a, t, bodies){ const dx = t.x - a.x, dy = t.y - a.y, l = Math.hypot(dx, dy); if (l < 1) return null;
   for (const b of bodies){ if (b === a || b === t) continue; const u = ((b.x - a.x)*dx + (b.y - a.y)*dy)/(l*l); if (u <= .08 || u >= .92) continue;
@@ -573,7 +592,7 @@ export function foeTarget(run, f, cands, o){
   if (k.proj && TAC.use.ranged){
     // archers and casters: the softest they can see, the tank's body in the line of the shot weighing against it
     const rng = (k.range || 5)*((o && o.rangeK) || 1) + 2, n0 = cands.reduce((a, b) => D(b, f) < D(a, f) || (D(b, f) === D(a, f) && byId(b, a) < 0) ? b : a);
-    const pick = cands.map(h => { const d = D(f, h); if (d > rng && h !== n0) return null; if (los && !los(f, h)) return {h, s: d + 6};
+    const pick = cands.map(h => { const d = D(f, h)/RANGE_K; if (d*RANGE_K > rng && h !== n0) return null; if (los && !los(f, h)) return {h, s: d + 6};      /* (a pace weighed against the soft target as a pace was before the reaches grew by half: the back line standing further off is no less tempting, 14 Nov) */
       let soft = (SOFT[h.cls] != null ? SOFT[h.cls] : 1)*TAC.soft*sh; if (tank && h !== tank && screened(f, h, tank)) soft *= TAC.shield;
       return {h, s: d - soft - (h.maxHp - h.hp)*.004}; }).filter(Boolean).sort((a, b) => a.s - b.s || byId(a.h, b.h));
     const got = pick.length ? pick[0].h : null; if (got) audit('foe', run, 'ranged', got === tank ? 'tank' : isFront(got) || got.cls === 'rogue' ? 'front' : 'back'); return got; }

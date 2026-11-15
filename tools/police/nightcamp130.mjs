@@ -94,7 +94,7 @@ export async function live(o){
     for (const six of [false, true]) one(site, 8800 + gr*13 + (six ? 1 : 0), six, {force}); }
   { const site = RL.SITES.find(s => s.grade === 5 && !s.dyn && !TR.grandOf(s)); if (site) one(site, 8811, false, {force}); }
   // an escort at a grand place: bedded with the Company and on its feet again
-  { const QT = await imp('tools/questtest.mjs'), site = RL.SITES.find(s => s.grade === 6 && !s.dyn && TR.grandOf(s)); if (site){ const run = QT.questRun(site, 'escort', 812); const N = watch(R, D, run, out, `${site.name} (an escort)`); runs++; nights += N.length; } }
+  { const QT = await imp('tools/questtest.mjs'), site = RL.SITES.find(s => s.grade === 6 && !s.dyn && TR.grandOf(s)); if (site){ const run = QT.questRun(site, 'escort', 812); const N = watch(R, D, run, out, `${site.name} (an escort)`, {rest: PE.restingMood}); runs++;      /* (the night's drift back towards a hero's own spirits is excused here as in the others: it was left out, and a low Brynja's drift read as the camp's lift, 14 Nov) */ nights += N.length; } }
   if (!nights) out.push(F('error', 'nightcamp', 'No contract made camp inside: long dungeons should.', at));
   if (Math.abs(model - real) > Math.max(2, real*.25)) out.push(F('warn', 'nightcamp', `The summary model counts ${model} nights where the watched contracts made ${real}: refit NIGHT_AWAY.`, 'src/sim/away.js'));
   if (!fights) out.push(setupFail('nightcamp', 'No visitor was fought in the night (the forced one too).', at));

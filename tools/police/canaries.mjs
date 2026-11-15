@@ -89,6 +89,14 @@ async function dashCanary(){ const FT = await import('./fight289.mjs'), PA = awa
   if (!blur) return fail('dashes keep to the floor', 'a hop at fifteen paces a second was not caught.', 'tools/police/fight289.mjs');
   if (ok) return fail('dashes keep to the floor', `a sound hop was failed: ${ok}.`, 'tools/police/fight289.mjs');
   return []; }
+/* a scouted raid met at the gate (tools/police/fight289.mjs judgeGate): a first blow on the vault level and one far up
+   the Quarter must each be caught, and one at the gate passed */
+async function gateCanary(){ await imp('src/sim/run.js'); const FT = await import('./fight289.mjs'), IT = await imp('src/sim/items.js'), RG = await imp('src/sim/rng.js'), r = RG.rng(9);
+  const A = await FT.firstBlow(FT.GATE_RAID(4100, true, (c, lv) => IT.starterKit(r, c, lv))), P = A.P, gx = P.gate.x + P.gate.w/2;
+  if (!FT.judgeGate(P, {x: P.zoneX + 3, y: 10})) return fail('a scouted raid met at the gate', 'a first blow on the vault level was not caught.', 'tools/police/fight289.mjs');
+  if (!FT.judgeGate(P, {x: gx, y: P.gate.y - 30})) return fail('a scouted raid met at the gate', 'a first blow thirty paces inside the Quarter was not caught.', 'tools/police/fight289.mjs');
+  if (FT.judgeGate(P, {x: gx, y: P.gate.y + 2})) return fail('a scouted raid met at the gate', 'a first blow at the gate was failed.', 'tools/police/fight289.mjs');
+  return []; }
 /* waiting monsters (tools/police/waitfoes281.mjs bySight): the old drawing (a foe not stirred drawn whenever any hero has
    it in a line, at any distance, popping in and out) at Brackley Fort in fog must be caught */
 async function waitfoesCanary(WF){ WF = WF || await import('./waitfoes281.mjs'); const RL = await imp('src/sim/realm.js'), W = await imp('src/view/waitfoes.js'), PA = await imp('src/sim/path.js');
@@ -140,6 +148,7 @@ export const CANARIES = [
   {name: 'letting a hero go', guards: 'sim:letting a hero go: refused and allowed, gear, ledger, squads, nothing left dangling', fn: async () => (await import('./dismiss280.mjs')).canary()},
   {name: 'waiting monsters', guards: 'live:waiting monsters', fn: () => waitfoesCanary()},
   {name: 'dashes keep to the floor', guards: 'live:the ranged keep their distance, dashes keep to the floor (iq-m5-289a)', fn: () => dashCanary()},
+  {name: 'a scouted raid met at the gate', guards: 'live:a scouted raid met at the gate (iq-m5-289a)', fn: () => gateCanary()},
   {name: 'sleepers, sitters and the struck camp', guards: 'world:sleepers in their beds, every bed and facing (iq-m5-285), world:sitters on their seats, every seat and facing (iq-m5-285), sim:the camp struck before they go (iq-m5-285)', fn: () => campCanary()},
   {name: 'the cloud never asks needlessly', guards: 'data:the cloud never asks needlessly (iq-m5-289)', fn: async () => (await CL289.canary()) ? [] : fail('the cloud never asks needlessly', 'iq-m5-288\'s settle (the card on coming back after playing on offline) was not caught.', 'tools/cloudresume289.mjs')},
   {name: 'monsters never stand about ignored', guards: 'live:monsters never stand about ignored (iq-m5-289)', fn: () => ghostCanary()},

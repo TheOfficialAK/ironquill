@@ -1718,6 +1718,17 @@ function auraOn(run, tgt){
   let best = 0; for (const p of run.heroes) if (p.cls === 'paladin' && p.alive && !p.downed && dist(p, tgt) < CLASS_TUNE.aura.r) best = Math.max(best, CLASS_TUNE.aura.dr + stat(p, 'aura'));
   return Math.min(.25, best);
 }
+/* where a shooter out of reach goes: open ground the hero can walk to, in reach of the foe with a clear line to it, the
+   nearest walk first; looked for at most every SHOT_SPOT.every seconds (null: none, the old way up to the foe) */
+const SHOT_SPOT = {every: 1.5, rings: [.7, .5, .85], dirs: 16, walk: 40};
+function shotSpot(run, h, tgt, rg){
+  const A = h.ap; if (A && A.id === tgt.id && A.until > run.t) return A.at;
+  let best = null; for (const k of SHOT_SPOT.rings) for (let i = 0; i < SHOT_SPOT.dirs; i++){ const an = i/SHOT_SPOT.dirs*Math.PI*2, x = tgt.x + Math.cos(an)*rg*k, y = tgt.y + Math.sin(an)*rg*k;
+    if (!passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) || solidAt(run, x, y) || !los(run.d, x, y, tgt.x, tgt.y) || barred(run.d, x, y, tgt.x, tgt.y)) continue;
+    const p = findPath(run.d, h.x, h.y, x, y, {gateOpen: run.gateOpen}); if (!p || p.length > SHOT_SPOT.walk) continue;
+    if (!best || p.length < best.n) best = {at: [x, y], n: p.length}; }
+  h.ap = {id: tgt.id, until: run.t + SHOT_SPOT.every, at: best ? best.at : null}; return h.ap.at;
+}
 /* the berserker's pick: a knot of foes to land in, a foe on the back line, else the nearest */
 function bruiserPick(run, h, list){
   const T = run.heroes.find(q => isTank(q) && q.alive && !q.downed), near = f => T && dist(T, f) < 3.5 ? 2.5 : 0;      // beside the tank, where the foes are already turned away from her
@@ -1995,6 +2006,7 @@ function heroAct(run, h, foesNear){
   if (!moved && sideStep(run, h, c, tgt)) return true;      // the berserker fights a great foe from its flank, out of what it swings at the front (iq-m5-066)
   const B = h.bt || {}, rg = c.range + (B.reach || 0) + (B.far || 0);      // a longsword's reach, a longbow's draw (iq-m5-158)
   if (!moved && B.throw && sees && dd > rg && dd < 6 && run.t - (h.throwT == null ? -999 : h.throwT) > BT.throwCD && tgt.kind !== 'cage'){ h.throwT = run.t; h.anim.atk = .3; run.events.push({type: 'swing', id: h.id}); hurt(run, h, tgt, (c.dmg[0] + c.dmg[1])/2*h.mult*BT.throw, 'melee'); }      // a throwing axe at a foe out of reach (iq-m5-158)
+  if (!moved && c.proj && BACKLINE.has(c.role) && (dd > rg - .1 || !sees)){ const ap = shotSpot(run, h, tgt, rg); if (ap){ moveToward(run, h, ap[0], ap[1], c.speed, {near: .3}); return true; } }      /* (a shooter out of reach goes to ground in reach with a clear shot, not up to the foe: one in the water out of a blade's reach held a knight, a bard and a mage a whole floor, 14 Nov) */
   if (!moved && (dd > rg - .1 || !sees)){ const x0 = h.x, y0 = h.y; moveToward(run, h, tgt.x, tgt.y, c.speed, {near: rg*.8});
     // no way to it (across a gap, behind bars: iq-m5-225, the user's point 15, a berserker stood a minute facing one): after
     // a moment it is let be for a while and another foe taken, or, with none, the hero falls back beside the party
@@ -3382,9 +3394,40 @@ export function newRaid(o){
     f.px = f.x; f.py = f.y; run.foes.push(f);
   });
   if (run.raid.door){ const tot = run.foes.reduce((a, f) => a + f.maxHp, 0); run.raid.door.hp = run.raid.door.max = Math.round(tot * .45); }
-  if (vt >= 3){ run.raid.alarm = 0; logLine(run, 'The ward on the treasure room flares: raiders at the gate!', 'warn'); }
+  if (o.scouted && P.gate) turnOut(run);      // scouted the day before: the guild is out at the gate before they come (14 Nov)
+  else if (vt >= 3){ run.raid.alarm = 0; logLine(run, 'The ward on the treasure room flares: raiders at the gate!', 'warn'); }
   else logLine(run, `Raiders under ${(o.rival && o.rival.name) || 'a rival banner'} slip in at the gate.`, 'warn');
   return run;
+}
+/* a scouted raid met at the gate (14 Nov, the user: "why do the heroes not take the raiders on BEFORE they enter the
+   treasure room? they should have already gone out to face them if noticed"): the scouts saw them a day before, so by the
+   hour they come the defenders and the wardens have turned out. The front line stands just inside the Quarter's gate,
+   the ranged behind the low wall either side of it, the healers a few paces back; the guards on post (or, with none on
+   post and five or more at home, one of them) keep the treasure room's door as the rearguard. The line holds its ground
+   (TURN.engage: the blades meet them as they come through, the ranged shoot from the wall) and gives ground back towards
+   the vault only once a raider is through it (TURN.through). An unscouted raid keeps the late alarm. Each defender's
+   ambush strike from cover is kept. Deterministic: places from the gate's cells in a fixed order, no dice. */
+export const TURN = {engage: 4.5, close: 2.5, through: 7, back: .6};
+function turnOut(run){
+  const R = run.raid, d = run.d, P = d.raid, G = P.gate, taken = new Set();
+  const cell = (cx, cy) => { for (let rr = 0; rr <= 4; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue;
+      const x = cx + dx, y = cy + dy; if (y >= G.y || x < 0 || y < 0 || x >= d.W) continue; const i = y*d.W + x;
+      if (d.tiles[i] === T.FLOOR && !d.block[i] && !taken.has(i)){ taken.add(i); return [x + .5, y + .5]; } }
+    return null; };
+  const mid = G.x + G.w/2, out = run.heroes.filter(h => h.post !== 'guard');
+  if (!run.heroes.some(h => h.post === 'guard' && !h.warden)){ const home = out.filter(h => !h.warden && !isHealer(h));
+    if (out.filter(h => !h.warden).length >= 5 && home.length){ const rg = home.find(h => isTank(h)) || home[home.length - 1];      // (none on post: the sturdiest keeps the door)
+      rg.post = 'guard'; const at = P.posts.length ? P.posts[0].map(v => v + .5) : null; if (at){ rg.x = rg.px = at[0]; rg.y = rg.py = at[1]; rg.home = at; } rg.rear = true; } }
+  let f = 0, w = 0, b = 0;
+  for (const h of run.heroes){ if (h.post === 'guard'){ h.rear = true; continue; }
+    const ranged = isRanged(h) && !isFront(h), heal = isHealer(h) && !isFront(h);
+    const at = heal ? cell(Math.floor(mid) - 1 + (b++ % 3), G.y - 4) : ranged ? cell(w % 2 ? G.x + G.w + 1 + Math.floor(w++/2) : G.x - 2 - Math.floor(w++/2), G.y - 1) : cell(G.x + (f % G.w), G.y - 1 - Math.floor(f++/G.w));
+    if (!at) continue; h.x = h.px = at[0]; h.y = h.py = at[1]; h.home = at; h.post = 'gate'; h.turn = true; h.facing = 1; h.resp = 0; }
+  R.alarm = 0; R.scouted = true;
+  logLine(run, `The scouts were right: ${(R.rival && R.rival.name) || 'raiders'} on the road, and the guild is out at the gate to meet them.`, 'warn');
+  const sp = run.heroes.filter(h => h.turn && !h.warden), rr = run.heroes.find(h => h.rear);
+  if (sp.length) bubble(run, sp[0], run.br.pick(WARD_SAY.turnout), 2.4);
+  if (rr) R.rearSay = rr.id;
 }
 /* the room plates the hall view shows, for the raid's replay */
 export function hallTags(L){ return Object.values(L.rooms).filter(r => r.name && r.max).map(r => ({id: r.id, name: r.name, tier: r.tier, max: r.max, x: r.x + r.w/2, y: r.y})); }
@@ -3493,9 +3536,16 @@ export function raidStep(run){
       logLine(run, back === all && all > 1 ? `${run.heroes.filter(q => q.warden).map(q => q.name).join(', ').replace(/, ([^,]*)$/, ' and $1')} fall back to the hall.` : `${h.name} falls back to the great hall.`, 'warn');
       bubble(run, h, run.br.pick(WARD_SAY.fall), 2.2); }
     if (h.safe){ const [hx, hy] = run.d.raid.hallDoor; if (Math.hypot(hx - h.x, hy - 2 - h.y) > .6) travel(run, h, hx, hy - 2, CLASSES[h.cls].speed, {near: .5}); } }
+  // a scouted raid (14 Nov): the line at the gate holds; the blades take the raiders as they come through it, the ranged
+  // shoot from the wall at what they can reach; once a raider is past the line it gives ground back towards the vault
+  const G = R.scouted && d.raid.gate, gx = G ? G.x + G.w/2 : 0, gy = G ? G.y : 0;
+  const holdSees = h => raiders.filter(f => (dist(f, h) < TURN.close || Math.hypot(f.x - gx, f.y - gy) < TURN.engage || isRanged(h) && !isFront(h) && dist(f, h) < CLASSES[h.cls].range + .5) && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y)));
+  if (G && !R.pushed && raiders.some(f => zoneOf(run, f) === 1 || f.y < gy - TURN.through)){ R.pushed = true; const sp = heroes.filter(h => h.turn)[0]; if (sp) bubble(run, sp, run.br.pick(WARD_SAY.back), 2.2); }
+  if (G && !R.holdSaid && raiders.some(f => Math.hypot(f.x - gx, f.y - gy) < TURN.engage + 2)){ R.holdSaid = true; const sp = heroes.filter(h => h.turn && !h.warden).slice(-1)[0]; if (sp) bubble(run, sp, run.br.pick(WARD_SAY.hold), 2.2); }
+  if (R.rearSay && run.t > 1.5){ const rr = heroes.find(h => h.id === R.rearSay); R.rearSay = null; if (rr) bubble(run, rr, run.br.pick(WARD_SAY.rear), 2.2); }
   for (const h of heroes){
     if (h.warden && h.post === 'gate' && !h.called && raiders.some(f => dist(f, h) < 6)){ h.called = true; bubble(run, h, run.br.pick(WARD_SAY.gate), 2.2); }
-    const near = respond(run, h) || h.post === 'guard' ? seenBy(h) : raiders.filter(f => dist(f, h) < 2);
+    const near = h.turn && !R.pushed ? holdSees(h) : respond(run, h) || h.post === 'guard' ? seenBy(h) : raiders.filter(f => dist(f, h) < 2);
     if (near.length) run.inFight = true;
     if (heroAct(run, h, near)) continue;
     if (!respond(run, h)) continue;
@@ -3504,6 +3554,7 @@ export function raidStep(run){
       if (tgt) travel(run, h, tgt.x, tgt.y, CLASSES[h.cls].speed, {near: CLASSES[h.cls].range*.8});
       else if (Math.hypot(h.home[0] - h.x, h.home[1] - h.y) > .4) travel(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed*.8, {near: .3});
       continue; }
+    if (h.turn && !R.pushed){ if (Math.hypot(h.home[0] - h.x, h.home[1] - h.y) > TURN.back) travel(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed, {near: .3}); else h.facing = 1; continue; }      // holding the gate: back to their place in the line (a scouted raid, 14 Nov)
     const tgt = raiders.slice().sort((a, b) => (zoneOf(run, a) !== zoneOf(run, h)) - (zoneOf(run, b) !== zoneOf(run, h)) || dist(a, h) - dist(b, h))[0];
     if (tgt) travel(run, h, tgt.x, tgt.y, CLASSES[h.cls].speed*1.1, {near: CLASSES[h.cls].range*.8});
   }
