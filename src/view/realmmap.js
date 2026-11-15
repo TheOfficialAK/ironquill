@@ -13,8 +13,9 @@ import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default 
 import { isTank } from '../sim/classes.js';
 import { arcMarks } from '../sim/arcs.js';
 import { questMarks, pursuedBanner } from '../sim/questlog.js';      // the quest marks by kind and the pursued road (iq-m5-111)
-import { pathBetween, legHours, placePt } from '../sim/company.js';
+import { pathBetween, legHours, placePt, nextStop, stewardPreview } from '../sim/company.js';
 import { squadAt } from '../sim/squads.js';
+import { reversePath } from '../sim/travel.js';
 import { glow } from '../gfx/draw.js';
 import { text as ftext, textWidth } from '../gfx/font.js';
 import { SITES, NODES, MAP_ROADS, MAP_W, MAP_H, TOWN, HALL, siteLevel, blocked, weatherAt, HOUR, DAY, along, route, siteById, rankIndex } from '../sim/realm.js';
@@ -394,7 +395,15 @@ function layoutPlaces(seed, biome, keep = [], snowAt = null){
 
 /* ---------------------------------------------------------------- the world, built once per seed */
 const CH = 192, PADX = 56, PADT = 104, PADB = 14;
-const CHUNK_KEEP = 60, CHUNK_SPARE = 12;      /* chunks kept painted: at least this many, and never fewer than those in view and a margin */
+const CHUNK_KEEP = 60, CHUNK_SPARE = 12;
+/* the road ahead's dots (iq-m5-293): the Company's in its gold, a followed squad's in pale blue; a resting Company's next
+   stop worked out again every this many clock seconds */
+const ROUTE = {co: 'rgba(242,197,94,.95)', sq: 'rgba(150,200,255,.95)', every: 300};
+/* the rest of a path from the share f of its length: where on it now, then every point after */
+function wayAhead(p, f){ if (!p || p.length < 2) return null; const here = along(p, f), L = pathLenOf(p)*Math.max(0, Math.min(1, f)); let acc = 0, i = 1;
+  for (; i < p.length; i++){ const sg = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (acc + sg >= L) break; acc += sg; }
+  return [[here[0], here[1]], ...p.slice(i)]; }
+const pathLenOf = p => { let a = 0; for (let i = 1; i < p.length; i++) a += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return a; };      /* chunks kept painted: at least this many, and never fewer than those in view and a margin */
 /* the lushness pass's odds (iq-m5-195): a windmill in a chunk, a ruin in a 96-pixel cell, an upland block walled, a
    field bound's gateway, a gap in a run, a farm's well, a herd or a hare or a heron in a 48-pixel cell; on: false leaves
    the open country as it was before (for before and after shots and timings) */
@@ -1549,6 +1558,25 @@ export class RealmMap {
     // one for a tale, a gold ! for a town quest in hand (at the town or dungeon it sends the Company to), a pale dashed ?
     // for one offered in a known town; the pursued one larger with a ring, and its road drawn from the Company with the
     // hours. A tap opens the quest's card
+    // (iq-m5-293, the user, 15 Nov: "there should always be a dotted line to where the company, or if following a squad, is
+    // going") the road still ahead drawn as marching dots: the Company's from where it is to where it is bound (resting, to
+    // its next stop: the one you picked, else the Steward's), a followed squad's to its dungeon or home
+    try { const ways = [];
+      const pa = partyAt(g), T = g.realm.trip;
+      if (pa){ const p = pa.back ? pa.p.slice().reverse() : pa.p; ways.push({pts: wayAhead(p, pa.f), col: ROUTE.co}); }
+      else if (T && T.phase !== 'delve'){ const from = T.phase === 'home' ? (T.place || 'hall') : T.kind === 'move' ? T.dest : T.site || 'hall';
+        const key = from + '>' + ((nextStop(g) || {}).place || '') + '>' + Math.floor((g.clock || 0)/ROUTE.every);
+        if (this._rtKey !== key){ this._rtKey = key; let to = (nextStop(g) || {}).place; if (!to){ try { const sp = stewardPreview(g); to = sp && !sp.stay ? sp.place : null; } catch (e) { to = null; } }
+          this._rtPts = to && to !== from ? (() => { try { return pathBetween(from, to, g); } catch (e) { return null; } })() : null; }
+        if (this._rtPts && this._rtPts.length > 1) ways.push({pts: this._rtPts, col: ROUTE.co}); }
+      if (this.followSq){ const q = ((g.squads || {}).list || []).find(z => z.id === this.followSq), A = q && squadAt(g, q);
+        if (A && A.phase !== 'delve'){ const Tq = q.trip;
+          if (Tq.recalled) ways.push({pts: wayAhead(reversePath(Tq.path), 1 - (A.f0 || 0)*(1 - A.f)), col: ROUTE.sq});      /* called home: back the way it came (squadPt's own reckoning) */
+          else ways.push({pts: wayAhead(A.back ? (Tq.pathB || reversePath(Tq.path)) : Tq.path, Math.max(0, Math.min(1, A.f))), col: ROUTE.sq}); } }
+      for (const w of ways){ if (!w.pts || w.pts.length < 2) continue; c.save(); c.setLineDash([2, 4]); c.lineDashOffset = -Math.floor(t*6) % 6; c.lineCap = 'round';
+        const trace = () => { c.beginPath(); w.pts.forEach(([x0, y0], i) => { const [X, Y] = S(x0, y0); if (i) c.lineTo(X, Y - 3); else c.moveTo(X, Y - 3); }); c.stroke(); };
+        c.strokeStyle = 'rgba(20,14,10,.55)'; c.lineWidth = 3; trace(); c.strokeStyle = w.col; c.lineWidth = 1.5; trace(); c.restore();
+        const E = w.pts[w.pts.length - 1], [X, Y] = S(E[0], E[1]); c.fillStyle = 'rgba(20,14,10,.6)'; c.beginPath(); c.arc(X, Y - 3, 3.5, 0, 7); c.fill(); c.fillStyle = w.col; c.beginPath(); c.arc(X, Y - 3, 2.2, 0, 7); c.fill(); } } catch (e) { /* the road ahead is only a drawing: never let it stop the map */ }
     { let QM = []; try { QM = questMarks(g); } catch (e) { QM = []; }
       const PB = QM.find(q => q.pursued) ? pursuedBanner(g) : null;
       if (PB && PB.to){ const pts = pathBetween(PB.from, PB.to, g), pp = this.partyPt(g); c.save(); c.strokeStyle = 'rgba(242,197,94,.85)'; c.lineWidth = 2; c.setLineDash([4, 4]); c.lineDashOffset = -Math.floor(t*8) % 8; c.beginPath();

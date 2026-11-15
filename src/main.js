@@ -810,6 +810,7 @@ function frame(now){
       if (!q) hud.followSquad = null; else { const p = squadPt(guild, q), c = realm.cam || p, e = Math.min(1, dt*4); realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); } }
     if (realm.glide){ const p = (!realm.glide.fixed && realm.companyPt(guild)) || realm.glide.to, c = realm.cam || p, e = Math.min(1, dt*5);      // gliding to the Company (COMPANY), on to it if it walks
       realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); if (Math.hypot(p[0] - realm.cam[0], p[1] - realm.cam[1]) < 1.5) realm.glide = null; }
+    realm.followSq = hud.followSquad ? hud.followSquad.id : null;      /* the squad followed, its road ahead drawn (iq-m5-293) */
     realm.draw(wg, guild, world.width, world.height, vt);
     grew = growWarm();      // a town whose works grew it is laid out in the background, so the map can draw its new quarter (src/world/grow.js)
     { const T = trip(), pt = realm.partyWorld || placePt(!T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.site || T.dest || 'hall'); hud.realmPlace = pt ? regionAt(pt[0], pt[1]) : 'vellmarch'; }

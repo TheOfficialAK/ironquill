@@ -11,7 +11,10 @@ export async function statics(){
   if (!/evict\(\)\{[\s\S]{0,400}inView[\s\S]{0,400}view\.has\(old\)/.test(s)) out.push(F('error', 'world', 'The realm map can let go of a chunk still in view (World.evict no longer keeps those in view): zoomed out, the land shows bare squares for ever.', 'src/view/realmmap.js', 'Never evict a chunk in view; keep the cap at least the view\'s own count.'));
   if (!/Wd\.inView = new Set\(/.test(s)) out.push(F('error', 'world', 'The realm map no longer tells its cache which chunks are in view (Wd.inView).', 'src/view/realmmap.js draw'));
   if (/this\.order\.length > 60\)/.test(s)) out.push(F('error', 'world', 'The realm map\'s chunk cache is back to a fixed 60, fewer than a zoomed-out view holds.', 'src/view/realmmap.js chunk'));
-  if (!out.length) out.push(F('info', 'world', 'The realm map keeps every chunk in view painted, whatever the zoom.', 'src/view/realmmap.js'));
+  // (iq-m5-293, the user, 15 Nov: "there should always be a dotted line to where the company, or if following a squad, is going")
+  if (!/wayAhead\(/.test(s) || !/ROUTE\.co/.test(s) || !/ROUTE\.sq/.test(s) || !/stewardPreview\(g\)/.test(s)) out.push(F('error', 'ui', 'The realm map no longer draws the road ahead: the Company\'s to where it is bound (or its next stop while it rests), and a followed squad\'s.', 'src/view/realmmap.js', 'Keep the dotted road ahead (wayAhead, ROUTE).'));
+  if (!/realm\.followSq = /.test(read('src/main.js'))) out.push(F('error', 'ui', 'The realm map is no longer told which squad is followed, so its road ahead is not drawn.', 'src/main.js', 'Set realm.followSq before drawing the map.'));
+  if (!out.length) out.push(F('info', 'world', 'The realm map keeps every chunk in view painted, whatever the zoom, and draws the road ahead.', 'src/view/realmmap.js'));
   return out; }
 
 export async function tools(){
