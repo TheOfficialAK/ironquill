@@ -8,6 +8,7 @@
 import { whole } from './numfmt.js';
 import { bossSpec } from './monsters.js';
 import { rng, hashSeed } from './rng.js';
+import { allyDefence, defenceDone } from './together.js';      // allies at the hall's defence (iq-m5-291)
 import { cultParty, afterAssault } from './cult.js';
 import { hasPerk } from './houses.js';
 import { DAY, HOUR, dayNo, powerAt, gradeOfLevel, xpNeed, gainXp, capRarity, siteById, GRADES, renownFor, route, rankIndex } from './realm.js';
@@ -172,6 +173,7 @@ function scout(g, q, r, revenge){
   const hh = raidWarnDays(g), ahead = Math.min(2, hh + beggarWarn(g)), beg = ahead > hh;
   R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: (g.clock || 0) + Math.round(DAY*ahead) + r.int(-3, 3)*HOUR, seen: g.clock || 0, tries: 0, ahead};
   raidRoad(g, q, R.plan);      // the raiders set out from their own home in time to arrive when the raid comes (iq-m5-197)
+  { const A = allyDefence(g, R.plan); if (A.length) R.plan.allies = A; }      // allies who can be at the hall in time ride to hold it with the guild (iq-m5-291, 13A)
   touchRival(g, q, -5, 'raid', 'Their scouts were seen watching «G»\'s hall.');
   if (revenge) feed(g, `${q.name} have not forgotten the warband at their gate: they ride for revenge.`, {bad: true, col: q.banner.cols[0], rival: q.id});
   feed(g, ahead >= 1.5 ? `${beg ? 'The Beggar King\'s children in Highmoor' : 'The household\'s scouts'} saw riders in ${q.name} colours watching the hall from the woods. A raid may come within two days.` : `Scouts in ${q.name} colours were seen watching the hall. A raid may come within a day.`, {bad: true, col: q.banner.cols[0], rival: q.id});
@@ -252,11 +254,11 @@ function startRaid(g, hr, away){
   R.plan = null;
   const r = rng(hashSeed('raidstart', hr, q.id, g.realm.seed)), n = warbandSize(g, q, r);
   const raiders = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));
-  const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away), wardens: [], raiders,
+  const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away).concat((P.allies || []).flatMap(A => A.heroes)), wardens: [], raiders,
     rival: {id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
   inputs.wardens = globalThis.__IQ_NOWARD ? [] : wardensAt(g, hr % 24, !inputs.defenders.length);      /* (every raid comes from a scouted plan: met at the gate, sim/run.js turnOut, 14 Nov) */
   const run = resolveRaid(inputs);
-  R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null, bells: P.bells || null, seen: P.seen != null ? P.seen : null};
+  R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null, bells: P.bells || null, seen: P.seen != null ? P.seen : null, allies: P.allies || null};
   feed(g, q.cult ? `The Ashen Cult assaults the hall: ${raiders.length} zealots at the gate!` : `${q.name} raid the hall: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id, replay: g.clock});      // (replay: the line offers WATCH while the raid is on and WATCH REPLAY after, iq-m5-197)
   // the household never fights: they bar themselves in and are never hurt (sim/household.js)
   { const hh = householdOf(g).filter(m => stateOf(g, m) === 'home'); if (hh.length) feed(g, `The household, ${hh.length} strong, bars itself in the ${shelterOf(g) === 'chapel' ? 'chapel' : 'household lodge'} until it is over.`); }
@@ -283,6 +285,7 @@ function xpBetween(a, b){ let s = 0; for (let L = a.lv; L < b.lv; L++) s += xpNe
 /* the raid is over: the plan's loss rules for a failed defence, renown and the raiders' gear for a won one */
 export function settleRaid(g){
   const R = fixVault(g), L = R.live; if (!L) return; R.live = null;
+  if (L.allies) defenceDone(g, L, !!(L.result && L.result.won));      // allies who stood with the hall thanked (iq-m5-291)
   const res = L.result, RL = g.realm, q = RL.rivals.list.find(z => z.id === L.by), gl = guildLevel(g), gr = gradeOfLevel(gl), r = rng(hashSeed('raidend', L.start | 0, g.realm.seed));
   // the defenders: what they learned, how they feel, and the wounded out for days
   for (const d of L.inputs.defenders){ const h = g.heroes[d.name]; if (!h) continue; const grow = res.grow[d.name];

@@ -90,6 +90,8 @@ export function finderSheet(h, g, x, y, w, ht){
     for (const L of V.log){ const t = L.fell ? `${L.name} with ${L.guild} at ${siteName(L.site)}: the run fell through; ${money(L.gold)} gold for the trouble.`
       : `${L.name} with ${L.guild} at ${siteName(L.site)}: ${L.won ? 'won' : 'beaten back'}; ${money(L.gold)} gold${L.short ? ' (they shorted the share)' : ''}, ${money(L.xp)} XP${L.piece ? `, ${L.piece} for the stash` : ''}.`;
       B.push(h.tb(g, t, x + 10, w - 20, L.won ? DIM : FAINT, 3, 'finderRun')); } }
+  // the waiting room: hunts, giants and joint runs for several parties (iq-m5-291, 8c)
+  B.push(h.tbGo(g, 'Hunts, giants and joint runs for several parties, with who has joined and when each sets out, are in the waiting room.', x + 10, w - 20, DIM, 6, 'THE WAITING ROOM', () => h.open({k: 'waitroom', prev: m}), 'waitroom', 'waitingRoom'));
   h.pagedBlocks(g, 'finder', B, x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }

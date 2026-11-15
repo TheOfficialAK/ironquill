@@ -48,6 +48,7 @@ import { fixSteward, stewardPlan, weekBooks, onRetainer, MAT_PRICE, matPrice, bu
 import { buildQueueSheet, queuePlate } from './buildqsheet.js';      // the player's build queue (iq-m5-144, point 15)
 import { beyondSheet, feedWatchRow } from './beyondsheet.js';      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
 import { beastAskCard, beastAskGeom } from './beastcard.js';      // the great beasts' cards: the hunt, a giant beyond the lair (iq-m5-277)
+import { alliesSheet, waitroomSheet, togetherCard, togetherGeom } from './togethersheet.js';      // guilds together: ALLIES, THE WAITING ROOM, a pact offered and an ally's call (iq-m5-291)
 import { lodgingsSheet, lodgeCell } from './lodgesheet.js';      // the beds and the lodgings (iq-m5-163, the guild growth's G1)
 import { musterSheet } from './mustersheet.js';
 import { runCardSheet } from './runcardsheet.js';
@@ -691,7 +692,7 @@ export class Hud {
     this.threatChip(g, W, cy, 'hallmap'); const ey = cy - (this.threat() ? PP : 0), eh = this.eventChip(g, W, ey) || 0;
     const chipTop = eh ? ey - 1 : this.threat() ? cy - 1 : null;      // the note sits clear above the chips (iq-m5-076: the raid's note lay over them on a Pro Max)
     for (const t of this.tagHits || []) if (t.y > y0 + ph + 4 && t.y + t.h < Math.min(navY - 14, fTop)) if (String(t.id).startsWith('unit:')){ const id = t.id.slice(5), uid = /^\d+$/.test(id) ? +id : id; this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.onRaidFollow && this.onRaidFollow(uid), fig: true}); } else if (String(t.id).startsWith('hallnpc:')){ const id = t.id.slice(8); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.onNpc && this.onNpc(id), tip: 'hallPeople', fig: true}); } else if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFollow && this.onFollow(n), fig: true}); } else this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fig: true, tip: t.id === 'vault' ? 'treasureRoom' : ROOMS[t.id] ? 'room:' + t.id : null, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : t.id === 'forge' && (this.guild.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
-    epicAskCard(this, g, W, H, y0 + ph + 6); beastAskCard(this, g, W, H, y0 + ph + 6); this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); this.welcomeCard(g, W, H, y0 + ph + 6); if (!this.deciding) raidAskCard(this, g, W, H, y0 + ph + 6);      // the Steward's raid or a truce (iq-m5-276)
+    epicAskCard(this, g, W, H, y0 + ph + 6); beastAskCard(this, g, W, H, y0 + ph + 6); this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); this.welcomeCard(g, W, H, y0 + ph + 6); if (!this.deciding) raidAskCard(this, g, W, H, y0 + ph + 6); if (!this.deciding) togetherCard(this, g, W, H, y0 + ph + 6);      // the Steward's raid or a truce (iq-m5-276); a pact offered or an ally's call (iq-m5-291)
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.firstTip('hall', 'Drag to look around. Tap a hero to follow them.');
     if (this.note){ const lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), ny = (chipTop != null ? chipTop - 4 : Math.min(fTop - 4, navY - 24)) - th;
@@ -1596,6 +1597,8 @@ export class Hud {
     } else if (m.k === 'keeper'){ keeperSheet(this, g, x, y, w, h, closeBtn);      // the person in charge of a place (iq-m5-115)
     } else if (m.k === 'life'){ lifeSheet(this, g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'raids'){ raidsSheet(this, g, x, y, w, h, closeBtn);      // RAIDS (iq-m5-276)
+    } else if (m.k === 'allies'){ alliesSheet(this, g, x, y, w, h, closeBtn);      // ALLIES (iq-m5-291)
+    } else if (m.k === 'waitroom'){ waitroomSheet(this, g, x, y, w, h, closeBtn);      // THE WAITING ROOM (iq-m5-291, 8c)
     } else if (m.k === 'makers'){ makersSheet(this, g, x, y, w, h, closeBtn, para);      // Larkspire's makers (iq-m5-219)
     } else if (m.k === 'svcs'){ svcsSheet(this, g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'svc'){ svcSheet(this, g, x, y, w, h, closeBtn, para);
@@ -1675,7 +1678,7 @@ export class Hud {
     if (this.sceneLive && this.scenePlace === place && !this.watchScene){ const txt = `${this.sceneLive.toUpperCase()}  ·  WATCH`, CL = wrap(txt, W - 28), ch = CL.length*10 + 4, tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x0 = 8, ry = chipTop + 2 - PP - (ch - 14);
       g.fillStyle = '#0c0a12'; g.fillRect(x0, ry - 1, tw + 2, ch + 2); g.fillStyle = '#2c2416'; g.fillRect(x0 + 1, ry, tw, ch); g.fillStyle = '#e8b04a'; g.fillRect(x0 + 1, ry, 3, ch);
       CL.forEach((l, i) => T(g, l, x0 + 8, ry + 4 + i*10, GOLD)); this.hits.push({x: x0, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => { this.sceneBack = {k: 'town', place}; this.watchScene = true; this.modal = null; }}); this.tallLast(); chipTop = ry - 2; }
-    epicAskCard(this, g, W, H, y0 + ph + 6); beastAskCard(this, g, W, H, y0 + ph + 6); this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); if (!this.deciding) raidAskCard(this, g, W, H, y0 + ph + 6);      // the Steward's raid or a truce (iq-m5-276)
+    epicAskCard(this, g, W, H, y0 + ph + 6); beastAskCard(this, g, W, H, y0 + ph + 6); this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); if (!this.deciding) raidAskCard(this, g, W, H, y0 + ph + 6); if (!this.deciding) togetherCard(this, g, W, H, y0 + ph + 6);      // the Steward's raid or a truce (iq-m5-276); a pact or a call (iq-m5-291)
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.firstTip('town', 'Tap a hero to follow them.');
     this.drawNote(g, W, Math.min(navY - 26, chipTop));
@@ -2235,11 +2238,11 @@ export class Hud {
     const fb = null, fc = null;      // (FIND THE COMPANY's button and card gave way to the COMPANY tab, iq-m5-172)
     if (M){ const sb = sqC ? sqC.y - 26 : navY - 26 - fh - CHS; M.keepOut = [{x: 0, y: sb, w: W, h: H - sb}]; }      // the cards stacked above the nav (the feed, a rival's request, the threat, a gathering): the regions' names step aside from them
     // the map's labels: the site's grade and level always, its name where there is room
-    const seatUp = !!(G.realm.seatAsk && !G.realm.seatAsk.answer) || !!(G.realm.beasts && (G.realm.beasts.ask || (G.realm.beasts.giant && !G.realm.beasts.giant.answer)));      /* (a great beast's card too, iq-m5-277) */      // (the new seat's card waits: the arrival banner keeps out of its way)
+    const seatUp = !!(G.realm.seatAsk && !G.realm.seatAsk.answer) || !!(G.realm.beasts && (G.realm.beasts.ask || (G.realm.beasts.giant && !G.realm.beasts.giant.answer))) || !!(G.realm.together && (G.realm.together.offer || (G.realm.together.calls || []).some(c => !c.answer)));      /* (a pact or an ally's call too, iq-m5-291) */      /* (a great beast's card too, iq-m5-277) */      // (the new seat's card waits: the arrival banner keeps out of its way)
     const banner = this.arrived && this.live && this.arrived.t < 7 && !this.catchUp && !seatUp ? (() => { const al = wrap(`THE COMPANY REACHES ${this.arrived.name.toUpperCase()}`, W - 40), bw = Math.max(200, ...al.map(l => textWidth(l) + 24));      // (the arrival banner as it is drawn below, wider for a long name)
       return {x: Math.round(W/2 - bw/2) - 4, y: Math.max(Math.round(H*.36), cardB + 8) - 8, w: bw + 8, h: 38 + al.length*10 + 4}; })() : null;
     const cuBox = this.catchUp ? {x: Math.round(W/2 - 130), y: Math.round(H*.42) - 14, w: 260, h: 62} : null;
-    if (M){ const placed = [banner, cuBox, this.catchUp ? null : epicAskGeom(this, W, cardB + 4), this.catchUp ? null : beastAskGeom(this, W, cardB + 4), this.catchUp ? null : this.campAskGeom(W, cardB + 4) || this.seatAskGeom(W, cardB + 4), this.catchUp ? null : this.welcomeGeom(W, cardB + 4), fb, fc].filter(Boolean);      /* (the epic's card too: a town's name lay under it, iq-m5-205) */ M.keepOut = (M.keepOut || []).slice(0, 1).concat(placed); const free = b => !placed.some(q => b.x < q.x + q.w && q.x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h);
+    if (M){ const placed = [banner, cuBox, this.catchUp ? null : epicAskGeom(this, W, cardB + 4), this.catchUp ? null : beastAskGeom(this, W, cardB + 4), this.catchUp ? null : togetherGeom(this, W, cardB + 4), this.catchUp ? null : this.campAskGeom(W, cardB + 4) || this.seatAskGeom(W, cardB + 4), this.catchUp ? null : this.welcomeGeom(W, cardB + 4), fb, fc].filter(Boolean);      /* (the epic's card too: a town's name lay under it, iq-m5-205) */ M.keepOut = (M.keepOut || []).slice(0, 1).concat(placed); const free = b => !placed.some(q => b.x < q.x + q.w && q.x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h);
       const AU = globalThis.__IQ_AUDIT; if (AU && AU.on && M.regionText) for (const t of M.regionText) if (t.y >= cardB && t.y + t.h <= navY && free(t)){ const x0 = Math.max(0, t.x), x1 = Math.min(W, t.x + t.w); if (x1 > x0) AU.texts.push(Object.assign({}, t, {x: x0, w: x1 - x0, c: W})); }      // the regions' names written on the map under the labels (a name running off the map's edge is cut at it; one under a card is hidden by it), for the UI audit
       { const FLs = globalThis.__IQ_STEADY; if (FLs) FLs.hud = false; }      /* (the map's own labels move with the map: not the probe's) */
       const RL = globalThis.__IQ_LABELS, rec = (kind, b, text) => { if (RL) RL.push({kind, x: b.x, y: b.y, w: b.w, h: b.h, W, H, text, realm: true}); };      /* (the UI audit's eyes, iq-m5-215) */
@@ -2313,7 +2316,7 @@ export class Hud {
     if (fLast && !fUnder && !toastUp){ const col = fLast.bad ? '#ff9a8a' : fLast.good ? GREEN : '#cfc6e4'; g.fillStyle = 'rgba(12,10,18,.75)'; g.fillRect(0, navY - fh - 2, W, fh); fl.forEach((l, i) => T(g, l, 8, navY - fh + 3 + Math.round((fh - fl.length*10 - 8)/2) + i*10, col)); this.hits.push({x: 0, y: navY - fh - 4, w: W, h: fh + 2, fn: () => this.open({k: 'feed', back: 'realm'}), tip: 'feed'}); }
     const chipsTop = this.hits.slice(h0).reduce((m, h) => h.y + h.h < navY - fh - 2 ? Math.min(m, h.y) : m, 1e9);
     if (sqC) this.squadCard(g, W, sqB);
-    if (!this.catchUp){ epicAskCard(this, g, W, H, cardB + 4); beastAskCard(this, g, W, H, cardB + 4); this.campAskCard(g, W, H, cardB + 4); this.ladderNoteCard(g, W, H, cardB + 4); this.welcomeCard(g, W, H, cardB + 4); if (!this.deciding) raidAskCard(this, g, W, H, cardB + 4); }
+    if (!this.catchUp){ epicAskCard(this, g, W, H, cardB + 4); beastAskCard(this, g, W, H, cardB + 4); this.campAskCard(g, W, H, cardB + 4); this.ladderNoteCard(g, W, H, cardB + 4); this.welcomeCard(g, W, H, cardB + 4); if (!this.deciding) raidAskCard(this, g, W, H, cardB + 4); if (!this.deciding) togetherCard(this, g, W, H, cardB + 4); }
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.drawNote(g, W, Math.min(sqC ? sqC.y - 4 : 1e9, navY - 4 - fh - CHS, chipsTop + 4, fc ? fc.y - 4 : fb ? fb.y - 4 : 1e9));      // (above a followed squad's card, and the FIND THE COMPANY button)
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);

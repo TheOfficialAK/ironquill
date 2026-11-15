@@ -59,7 +59,9 @@ export const SHEETS = {
   annals: {name: 'THE ANNALS', tab: 'guild', from: ['collections']},
   warrecord: {name: 'THE WAR RECORD', tab: 'guild', from: ['collections']},      // the War Record (iq-m5-276, the M6 design's addition 29)      // the Guild's Annals, a page a month (iq-m5-266)
   houses: {name: 'NOBLE HOUSES', tab: 'guild', from: ['guild', 'treasury>power'], often: true},
-  raids: {name: 'RAIDS', tab: 'guild', from: ['guild', 'rival', 'feed', 'hallmap']},      // rival halls, the warband and the war chest (iq-m5-276, view/raidsheet.js)
+  raids: {name: 'RAIDS', tab: 'guild', from: ['guild', 'rival', 'feed', 'hallmap', 'allies']},      // rival halls, the warband and the war chest (iq-m5-276, view/raidsheet.js)
+  allies: {name: 'ALLIES', tab: 'guild', from: ['guild', 'feed'], often: true},      // pacts, allies' calls and the coalition (iq-m5-291, view/togethersheet.js)
+  waitroom: {name: 'THE WAITING ROOM', tab: 'heroes', from: ['finder', 'allies', 'feed']},      // the Party Finder's waiting room: hunts, giants and joint runs for several parties (iq-m5-291, 8c)
   handbook: {name: 'THE HANDBOOK', tab: 'guild', from: ['guild'], often: true},
   settings: {name: 'SETTINGS', tab: 'guild', from: ['guild']},      // the screen and the screensaver (iq-m5-203)
   banner: {name: 'THE BANNER', tab: 'guild', from: ['guild']},
@@ -137,6 +139,7 @@ export const GUILD_TILES = [
   ['wall', 'THE WALL', 'What the guilds say', 'wall'],
   ['houses', 'NOBLE HOUSES', 'Favour and the crusade', 'houses'],
   ['raids', 'RAIDS', 'Rival halls and the war chest', 'warRaids'],      // (iq-m5-276)
+  ['allies', 'ALLIES', 'Pacts and the coalition', 'pact'],      // (iq-m5-291)
   ['ranks', 'OTHER GUILDS', 'Rankings and rivals', 'rivals'],
   ['collections', 'COLLECTIONS', 'Bestiary, cabinet, deeds, fame', 'collections'],
   ['banner', 'BANNER', 'The name and the design', 'banner'],

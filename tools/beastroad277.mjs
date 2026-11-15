@@ -47,7 +47,7 @@ export function playGuild(k, DAYS, o){
   };
   let prev = snapshot(g), asked = null;
   for (let h = 0; h < DAYS*24; h++){
-    const rn0 = g.realm.renown; advance(HOUR);
+    const rn0 = g.realm.renown; advance(HOUR); if (o.hook) o.hook(g);      // (a caller's hand each hour: tools/together291.mjs, iq-m5-291)
     const B = g.realm.beasts; if (B){ if (B.ask && B.ask !== asked){ asked = B.ask; out.cards++; } out.maxLive = Math.max(out.maxLive, B.list.filter(b => !b.gone).length); }
     if (B && h % 24 === 0) out.track.push({day: dayNo(g), beasts: B.list.map(b => ({id: b.id, kind: b.kind, region: b.region, phase: b.phase, gone: b.gone ? Object.assign({}, b.gone) : null, born: b.born, passed: b.passed, learned: b.learned, tier: b.tier}))});
     if (g.realm.renown - rn0 > 0 && g.realm.trip && g.realm.trip.lastHunt && g.realm.trip.lastHunt.day === dayNo(g)) out.renown.push(g.realm.renown - rn0);

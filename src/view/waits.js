@@ -31,6 +31,7 @@ export const KINDS = {
   finder: {tab: 'heroes', chip: 'FINDER', seen: false, what: 'Another guild asks for a hand on its run, or takes up one of ours offered on the Party Finder, with a deadline.'},      // (iq-m5-211: the FINDER tab of HEROES)
   urgent: {tab: 'guild', chip: 'NOTICES', seen: true, what: 'An urgent notice is posted, for a while only.'},
   path: {tab: 'heroes', chip: null, seen: false, what: 'A hero has reached level 10 and can choose a path.'},
+  pact: {tab: 'guild', chip: 'ALLIES', seen: false, what: 'A friendly guild offers a pact, or an ally calls for help, with a deadline.'},      // (iq-m5-291)
 };
 /* where a dot may sit beside its tab: the chip's word on the tab's card, or the Guild screen's tile */
 export const DOT_ON = Object.fromEntries(Object.entries(KINDS).filter(([, K]) => K.chip).map(([id, K]) => [id, K.chip]));
@@ -60,6 +61,9 @@ export function waitsOf(G, o = {}){
   else if (R.request){ const Q = R.request; out.push({id: 'request', key: 'request:' + (Q.until || 0), text: `${Q.name} asks a favour of the guild. Answer within ${Math.max(1, Math.ceil((Q.until - (G.clock || 0))/HOUR))} hours.`, btn: 'ANSWER', open: {k: 'request'}}); }
   { let Tn = null; try { Tn = fixTown(G); } catch (e) { Tn = null; } const U = Tn && Tn.urgent ? siteById(Tn.urgent.site) : null, uk = U ? 'urgent:' + U.id + ':' + (Tn.urgent.until || Tn.urgent.day || 0) : null;
     if (U && !isSeen(uk)) out.push({id: 'urgent', key: uk, text: `An urgent notice: ${U.name}, while it lasts.`, btn: 'NOTICES', open: {k: 'notices'}}); }
+  { const TG = R.together, O = TG && TG.offer, C = TG && (TG.calls || []).find(c => !c.answer);      // a pact offered, an ally's call (iq-m5-291)
+    if (O) out.push({id: 'pact', key: 'pact:' + O.id + ':' + (O.until || 0), text: `${O.name} offer the guild a pact. Answer within ${Math.max(1, Math.ceil((O.until - (G.clock || 0))/HOUR))} hours.`, btn: 'ALLIES', open: {k: 'allies'}});
+    else if (C) out.push({id: 'pact', key: 'call:' + C.n, text: `${C.name} call on the guild for help. Answer within ${Math.max(1, Math.ceil((C.until - (G.clock || 0))/HOUR))} hours.`, btn: 'ALLIES', open: {k: 'allies'}}); }
   { const n = Object.keys(G.heroes || {}).find(n => subReady(G.heroes[n]));
     if (n) out.push({id: 'path', key: 'path:' + n, who: n, text: `${n} has reached level 10 and can choose a path. Left a day, the Steward chooses by their nature.`, btn: 'CHOOSE', open: {k: 'ghero', name: n}}); }
   // (in a dungeon the COMPANY tab is the dungeon itself, with no card to lead with: an offered quest waits on the map's

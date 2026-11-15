@@ -117,6 +117,8 @@ export const busySite = (g, id) => { const R = g.realm, T = R.trip;
 const busyPlace = (g, id) => { const R = g.realm, T = R.trip; return !!((T && (T.place === id || T.to === id || T.dest === id)) || R.next === id); };
 
 import { beastsDay } from './beasts.js';
+import { togetherDay, cultForced, cultHeld } from './together.js';      // guilds together (iq-m5-291, M6.3)
+import { roomDay } from './waitroom.js';
 export function worldDay(g){
   if (!g || !g.realm) return; const D = fixDyn(g), R = g.realm, day = dayNo(g); if (D.lastDay === day) return; D.lastDay = day;
   syncDyn(g);
@@ -125,6 +127,7 @@ export function worldDay(g){
   checkDeeds(g); fixFame(g); annalsDay(g);      // the Annals, a page a month (sim/annals.js, iq-m5-266); the Book of Deeds read once a day, the Hall of Fame kept (sim/deeds.js, sim/fame.js, iq-m5-191)
   relicsDay(g);      // relics that rivals and the Cult lose go back out into the world (sim/relics.js, round 6)
   beastsDay(g);      // the great beasts: roaming, rivals' hunts, the next one (sim/beasts.js, iq-m5-277)
+  togetherDay(g); roomDay(g);      // pacts and their calls, allies' joint runs posted (sim/together.js, sim/waitroom.js, iq-m5-291)
   const r = rng(hashSeed('worldday2', R.seed, day)); let changed = false;
   // what has run its course goes (never while someone is on the way there or inside)
   for (const s of D.sites){ if (s.gone){ continue; } const st = R.sites[s.id];
@@ -222,6 +225,9 @@ export function openBy(g, evId, luck, near, r){ const O = OPENS[evId]; if (!O ||
 
 /* ------------------------------------------------------------------ the Ashen Cult raids a town */
 function cultRaids(g, D, r, day){
+  // a raid an ally's scouts foretold (iq-m5-291, 14A: a town held together): it falls tonight on the town they named, on
+  // a stream of its own, so the realm's other dice are as they were
+  const FC = cultForced(g, day); if (FC) return heldTogether(g, D, FC, day);
   if (cultThreat(g) < 60 || r() >= .15*(crusadeOn(g) ? CRUSADE.towns : 1)) return;      // the crusade's wardens make it rarer (sim/cult.js)
   const T = g.realm.trip, here = T && T.phase === 'home' ? T.place : null;
   const towns = PLACES.filter(p => p.kind !== 'camp' && p.kind !== 'fair');
@@ -249,6 +255,24 @@ function cultRaids(g, D, r, day){
     feed(g, `The Ashen Cult raided ${P.name}: stalls and roofs burned and the granary looted. Prices there are up, and the town will be weeks rebuilding unless someone pays to hurry it.`);
     friendsRaided(g, P.id, t => feed(g, t));      // the heroes' friends there are hurt, and they hear of it (sim/friends.js, iq-m5-047)
   }
+  if (D.raids.length > 20) D.raids.splice(0, D.raids.length - 20);
+}
+/* the town held together (iq-m5-291): the Company there with the ally's party beside it, or the ally alone */
+function heldTogether(g, D, FC, day){
+  const P = FC.P, r = rng(hashSeed('cultheld', P.id, day, g.realm.seed)), T = g.realm.trip, here = !!(T && T.phase === 'home' && T.place === P.id);
+  const res = cultHeld(g, FC, here, r); if (!res) return;
+  const L = fixLife(g), rec = L.places[P.id] || (L.places[P.id] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1});
+  const party = here ? (T.party || []).filter(n => g.heroes[n]) : [], lvU = party.length ? Math.round(party.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/party.length) : Math.round(res.heroes.reduce((a, h) => a + h.lv, 0)/Math.max(1, res.heroes.length));
+  const snap = snapParty(g, party).concat(res.heroes.map(h => ({name: h.name, cls: h.cls, lv: h.lv})));
+  if (res.held){ rec.raided = Math.floor((g.clock || 0)/HOUR) + 24; D.raids.push({day, place: P.id, held: true, with: res.q.name});
+    if (here){ for (const n of party){ const h = g.heroes[n]; gainXp(h, n, Math.round(xpNeed(h.lv || 1)*.04)); }
+      g.realm.renown = (g.realm.renown || 0) + Math.round(20 + 10*P.size); addRegard(rec, 14); shiftThreat(g, -6, `the Company and ${res.q.name} held ${P.name} against the Cult`); }
+    else shiftThreat(g, -3, `${res.q.name} held ${P.name} against the Cult`);
+    noteBeyond(g, {kind: 'cultraid', seed: hashSeed('cultraid', P.id, day), party: snap, lv: Math.max(1, lvU), grade: Math.max(1, Math.min(8, gradeOfLevel(Math.max(1, lvU)))), won: true, night: true, land: {region: P.region}, where: P.name, sub: here ? `The Company and ${res.q.name} hold ${P.name}` : `${res.q.name} hold ${P.name}`, line: here ? `The Company and ${res.q.name} drove the Cult out of ${P.name}, side by side.` : `${res.q.name} drove the Cult out of ${P.name}.`});
+    feed(g, here ? `The Ashen Cult fell on ${P.name} in the night, and the Company and ${res.q.name} were waiting for it, side by side: the cultists were driven off. ${P.name} will not forget either guild.` : `The Ashen Cult fell on ${P.name} in the night; ${res.q.name} held it without the «G».`, {good: true, rival: res.q.id});
+  } else { rec.raided = Math.floor((g.clock || 0)/HOUR) + 24; rec.price = Math.min(1.25, rec.price + .06); D.raids.push({day, place: P.id, held: false, with: res.q.name}); afterRaid(g, P.id);
+    noteBeyond(g, {kind: 'cultraid', seed: hashSeed('cultraid', P.id, day), party: snap, lv: Math.max(1, lvU), grade: Math.max(1, Math.min(8, gradeOfLevel(Math.max(1, lvU)))), won: false, night: true, land: {region: P.region}, where: P.name, sub: `${res.q.name} at ${P.name}`, line: `The Ashen Cult raided ${P.name}; ${res.q.name} could not hold it.`});
+    feed(g, `The Ashen Cult fell on ${P.name} in the night. ${res.q.name} tried to hold it without the «G» and could not: stalls and roofs burned.`, {bad: true, rival: res.q.id}); friendsRaided(g, P.id, t => feed(g, t)); }
   if (D.raids.length > 20) D.raids.splice(0, D.raids.length - 20);
 }
 export const raidedNow = (g, placeId) => { const rec = g.life && g.life.places[placeId]; return !!(rec && rec.raided > Math.floor((g.clock || 0)/HOUR)); };

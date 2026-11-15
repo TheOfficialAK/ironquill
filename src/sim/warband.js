@@ -28,6 +28,7 @@
    Deterministic: every die on a stream of its own (warhour, warraid, warscout), so contracts and the life engine replay as
    before; nothing here runs unless the guild has reached rank C. State g.realm.war, empty on an older save. */
 import { rng, hashSeed } from './rng.js';
+import { allyRiders, ridersDone, mayCoalition, coalitionDone, TOG } from './together.js';      // allies and the coalition in the warband (iq-m5-291)
 import { DAY, HOUR, dayNo, powerAt, rankIndex, gradeOfLevel, renownFor, capRarity, siteById, SITES, gainXp, xpNeed, perLevel } from './realm.js';
 import { avgLv, touchRival, standWord, rivalChat, rivalDeed } from './rivals.js';
 import { resolveRaid } from './run.js';
@@ -182,12 +183,15 @@ export function companyFree(g){
   return {names: F.names, place: T ? T.place || 'hall' : 'hall', carry: (F.hurt || []).slice(), stand: F.stand || {}};
 }
 /* the Steward's proposal: the Company and up to two squads, four to twelve; skip: squad ids left behind by the player */
-export function proposeWarband(g, q, skip){
+export function proposeWarband(g, q, skip, o){
+  o = o || {};
   const C = companyFree(g); if (!C.names) return {why: C.why};
   const sk = new Set(skip || []), sq = squadsFree(g).filter(e => !sk.has(e.q.id)), names = C.names.slice(), squads = [];
   for (const e of sq){ if (squads.length >= RAID6.band4.squads) break; const room = RAID6.band4.max - names.length; if (room < 3) break; const take = e.fit.slice(0, room); names.push(...take); squads.push({id: e.q.id, name: e.q.name, names: take}); }
   const sell = sellswordsFor(g);
-  return {names, company: C.names, squads, place: C.place, carry: C.carry, stand: C.stand, sell, size: names.length + (sell ? sell.n : 0), all: sq.map(e => ({id: e.q.id, name: e.q.name, n: e.fit.length}))};
+  // allies ride with it (iq-m5-291, 13A: up to four of each, twelve in all); a coalition on a Nemesis up to sixteen (14A)
+  const allies = allyRiders(g, q, (o.coal ? TOG.coal.most : RAID6.band4.max) - names.length - (sell ? sell.n : 0), !!o.coal), an = allies.reduce((a, x) => a + x.list.length, 0);
+  return {names, company: C.names, squads, place: C.place, carry: C.carry, stand: C.stand, sell, allies, coal: !!o.coal, size: names.length + (sell ? sell.n : 0) + an, all: sq.map(e => ({id: e.q.id, name: e.q.name, n: e.fit.length}))};
 }
 /* how strong the warband reads against the hall (a rough reckoning, never the fight itself): >1 the warband the stronger */
 export function readOdds(g, q, P, S){
@@ -207,7 +211,7 @@ export function raidInputs(g, q, P, at){
   const defenders = Wt.fight.map(([h, i], k) => ({name: h.name || `${q.name.split(' ').pop()} ${h.cls} ${i + 1}`, cls: h.cls, lv: h.lv || 1, xp: 0, perks: [], acumen: Math.min(.9, .5 + (q.know || .4)*.4), traits: [], mood: .1, gear: undefined,
     post: k < Wt.post ? 'guard' : night ? 'sleep' : 'home', room: k < Wt.post ? 'vault' : night ? 'barracks' : ['great', 'tavern', 'yard', 'forge'][k % 4]}));
   const before = fixWar(g).log.filter(l => l.by === q.id && l.ours).length, pct = 12 + 2*t + 2*Math.min(3, t) - Math.min(12, 4*before) - (night ? 3 : 0);
-  const raiders = P.names.map(n => raiderOf(g, n)).concat(P.sell ? P.sell.list.map(s => ({name: s.name, cls: s.cls, lv: s.lv, k: RAID6.tune, ours: true, sell: true})) : []);
+  const raiders = P.names.map(n => raiderOf(g, n)).concat(P.sell ? P.sell.list.map(s => ({name: s.name, cls: s.cls, lv: s.lv, k: RAID6.tune, ours: true, sell: true})) : [], (P.allies || []).flatMap(A => A.list.map(s => ({name: s.name, cls: s.cls, lv: s.lv, k: RAID6.tune, ours: true, ally: A.id}))));
   return {seed: hashSeed('warraid', q.id, at | 0, g.realm.seed) >>> 0, level: lv, rank: q.rank || 'F', rooms: rivalRooms(q), hall: {}, vt: Math.min(5, t), defenders, wardens: [], raiders,
     rival: {id: 'us', name: '«G»', cols: guildCols(g).slice(), ours: true}, host: {id: q.id, name: q.name, cols: q.banner.cols.slice(), charge: q.banner.charge}, away: true, ours: true,
     potions: 4, charter: {}, bonds: {}, look: hallLook(q, g.realm.seed), home: {mult: Math.max(1, Math.min(1.4, 1 + pct/100)), pct: Math.max(0, Math.min(40, pct))}};
@@ -219,8 +223,9 @@ export function launchRaid(g, q, o){
   if (!q || !q.alive) return 'That guild is no more.';
   if (W.band) return 'A warband is already out.';
   const RR = g.realm.raids || {}; if (RR.plan || RR.live) return 'Raiders are coming for our own hall: the warband stays to defend it.';
-  const P = proposeWarband(g, q, o.skip); if (!P.names) return P.why;
-  if (P.names.length + (P.sell ? P.sell.n : 0) < RAID6.band4.min) return `A warband needs at least ${RAID6.band4.min}.`;
+  if (o.coal && !mayCoalition(g, q)) return 'No coalition will ride on them: the coalition stands only against a Nemesis, from rank A, with an ally or a friendly guild willing.';
+  const P = proposeWarband(g, q, o.skip, o); if (!P.names) return P.why;
+  if (P.size < RAID6.band4.min) return `A warband needs at least ${RAID6.band4.min}.`;
   const seat = seatOf(q), t0 = g.clock || 0;
   // the Company's road (no road events on a warband's ride: it keeps off the roads' business) and the squads'
   const cPath = withNights(pathBetween(P.place, seat, g), hourOfClock(t0)), cAt = t0 + legHours(g, cPath)*HOUR;
@@ -231,9 +236,10 @@ export function launchRaid(g, q, o){
   for (const s of sq){ const Q = fixSquads(g).list.find(z => z.id === s.id); if (!Q) continue; const back = withNights(reversePath(s.raw), hourOfClock(end)), bh = legHours(g, back);
     Q.trip = {raid: q.id, dest: seat, party: s.names.slice(), seed: inputs.seed, start: t0, arrive: s.arrive, done: end, end: end + bh*HOUR, path: s.path, legs: s.path.legs || null, legsB: back.legs || null, pathB: back, settled: true, order: 'raid'}; }
   if (P.sell) P.sell.used = true;
-  W.band = {by: q.id, name: q.name, cols: q.banner.cols.slice(), seat, start: t0, at, end, names: P.names.slice(), company: P.company.slice(), squads: P.squads.map(s => s.id), sell: P.sell ? P.sell.n : 0, inputs, result: res, report: W.scouts[q.id] ? W.scouts[q.id].off || 'right' : null, by_: o.by || 'you', live: false};
+  W.band = {by: q.id, name: q.name, cols: q.banner.cols.slice(), seat, start: t0, at, end, names: P.names.slice(), company: P.company.slice(), squads: P.squads.map(s => s.id), sell: P.sell ? P.sell.n : 0, allies: (P.allies || []).map(A => ({id: A.id, name: A.name, list: A.list})), coal: !!P.coal, inputs, result: res, report: W.scouts[q.id] ? W.scouts[q.id].off || 'right' : null, by_: o.by || 'you', live: false};
   W.asked[q.id] = t0; W.ask = null;
-  feed(g, `«G»'s warband rides on ${poss(q.name)} hall by ${seatName(q)}: ${listNames(P.company)}${P.squads.length ? ` with ${listNames(P.squads.map(s => s.name))}` : ''}${P.sell ? ` and ${P.sell.n} sellswords` : ''}, ${P.names.length + (P.sell ? P.sell.n : 0)} in all. They should be at the gate ${dateIn(g, at)}.`, {rival: q.id, col: q.banner.cols[0]});
+  for (const A of P.allies || []){ const z = rivalById(g, A.id); if (z) z.helping = end; }      // (an ally's riders are with the warband until it is over)
+  feed(g, `«G»'s ${P.coal ? 'coalition' : 'warband'} rides on ${poss(q.name)} hall by ${seatName(q)}: ${listNames(P.company)}${P.squads.length ? ` with ${listNames(P.squads.map(s => s.name))}` : ''}${P.sell ? ` and ${P.sell.n} sellswords` : ''}${(P.allies || []).length ? `, and riders of ${listNames(P.allies.map(A => A.name))}` : ''}, ${P.size} in all. They should be at the gate ${dateIn(g, at)}.`, {rival: q.id, col: q.banner.cols[0]});
   touchRival(g, q, -3, 'raid', 'A warband of «G» was seen riding on their hall.');
   return null;
 }
@@ -265,6 +271,10 @@ export function recordLine(e){ const n = e.name || 'a guild';
   if (e.kind === 'onus') return e.held ? `${n} raided our hall and were beaten off.` : `${n} raided our hall and got away with part of its treasure.`;
   if (e.kind === 'truce') return `A truce with ${n}, six weeks with no raids either way.`;
   if (e.kind === 'feud') return `${n} offered a truce; the feud went on.`;
+  if (e.kind === 'pact') return `A pact sworn with ${n}.`;      // (guilds together, iq-m5-291)
+  if (e.kind === 'pactend') return e.why === 'you' ? `The pact with ${n} ended by the «G».` : `The pact with ${n} soured and ended.`;
+  if (e.kind === 'coalition') return e.wins >= 2 ? `The coalition broke ${n} at their own gate.` : `The coalition beat ${n} at their own gate.`;
+  if (e.kind === 'shared') return `${n}: ${e.text || 'shared work with the «G»'}`;
   return e.text || ''; }
 /* ---------------------------------------------------------------- the settlement */
 export function settleWar(g){
@@ -278,7 +288,7 @@ export function settleWar(g){
   for (const n of B.names){ const h = g.heroes[n]; if (!h) continue; gainXp(h, n, Math.round(xpNeed(h.lv || 1)/perLevel(h.lv || 1)*(won ? .3 : .15))); h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + (won ? .15 : -.12))); }
   const unit = renownFor({grade: gr, floors: 1}, {won: true, floors: 1}), cap = RAID_RENOWN_WINS*unit;
   if (won && q){
-    out.gold = Math.min(q.gold || 0, Math.round(rivalExposed(q)*(RAID6.take.lo + (RAID6.take.hi - RAID6.take.lo)*k))); q.gold -= out.gold; if (out.gold) earn(g, out.gold, 'raids');
+    out.gold = Math.min(q.gold || 0, Math.round(rivalExposed(q)*(RAID6.take.lo + (RAID6.take.hi - RAID6.take.lo)*k))); q.gold -= out.gold; out.gold = ridersDone(g, B, out.gold, true); if (out.gold) earn(g, out.gold, 'raids');      // (allies who rode take their share by heads, iq-m5-291)
     const n = RAID6.take.items[0] + Math.round((RAID6.take.items[1] - RAID6.take.items[0])*k), lv = Math.max(1, Math.round(avgLv(q)));
     const got = []; for (let i = 0; i < n; i++) got.push(makeItem(r, lv, 0, capRarity(gradeOfLevel(lv), r.weighted([['unc', 3], ['rar', 3], ['epi', 1.2], ['leg', lv >= 30 ? .3 : 0]]))));
     got.sort((a, b) => (b.power || 0) - (a.power || 0)); for (const it of got){ it.from = q.name; addToStash(g, it); } out.items = got.map(it => it.name);
@@ -304,7 +314,9 @@ export function settleWar(g){
     out.renown = Math.min(RL.renown || 0, Math.round(RAID6.renown.lost*unit)); RL.renown = (RL.renown || 0) - out.renown; q.renown = (q.renown || 0) + Math.round(out.renown/2);
     touchRival(g, q, -15, 'raid', 'They beat off a raid by «G».'); rivalDeed(g, q, 'Beat off a raid by «G» on their hall.');
     if (r() < .7) rivalChat(g, q, 'beat_raid', r);
+    ridersDone(g, B, 0, false);
   }
+  if (B.coal && q) out.coal = coalitionDone(g, q, won);      // a coalition's raid: two wins break the feud (iq-m5-291, 14A)
   // what follows: a grudge, their revenge within days, both sides left alone two days, the count for a truce
   if (q){ q.grudge = Math.min(3, (q.grudge || 0) + 1); W.revenge[q.id] = {from: t + RAID6.revenge.from*DAY, until: t + RAID6.revenge.to*DAY};
     W.cool[q.id] = t + RAID6.protect*DAY; const C = W.count[q.id] || (W.count[q.id] = {ours: 0, theirs: 0}); C.ours++; truceCheck(g, q); }
@@ -371,7 +383,7 @@ export const warLive = g => { const B = g.realm && g.realm.war && g.realm.war.ba
 export function warFaults(g){
   const W = g.realm && g.realm.war, out = []; if (!W) return out;
   for (const l of W.log){ if (l.items && l.items.length > RAID6.take.items[1]) out.push(`a raid took ${l.items.length} pieces`); if (l.relic && l.ours && W.log.filter(x => x.at === l.at && x.relic).length > 1) out.push('two relics in one raid'); }
-  const B = W.band; if (B){ for (const n of B.names) if (!g.heroes[n]) out.push(`${n} rides with the warband but is not of the guild`); if (B.names.length + (B.sell || 0) > RAID6.band4.max + 4) out.push('a warband past twelve'); }
+  const B = W.band; if (B){ for (const n of B.names) if (!g.heroes[n]) out.push(`${n} rides with the warband but is not of the guild`); if (B.names.length + (B.sell || 0) + (B.allies || []).reduce((a, x) => a + x.list.length, 0) > (B.coal ? TOG.coal.most : RAID6.band4.max) + 4) out.push(B.coal ? 'a coalition past sixteen' : 'a warband past twelve'); }
   return out.concat(warchestFaults(g));      /* insurance, ransom and sellswords (sim/warchest.js) */
 }
 export const heraldryCols = g => ({cols: guildCols(g), her: heraldryOf(g)});

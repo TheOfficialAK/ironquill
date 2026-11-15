@@ -1,0 +1,236 @@
+/* The Party Finder's waiting room (iq-m5-291, M6.3; the M6 design's 8c, the user's note of 13 Nov: "there is a party
+   finder feature ya? this should appear there as well. for multi group of parties. like a waiting room", and "the party
+   finder also appears for dungeons large and normal right").
+   A list of fights for several parties, each showing who has joined (guilds, parties, heroes, their strength), when it
+   sets out and the room left:
+     - hunts of a great beast: the guild's own (sim/beasts.js huntListing: the Company, the squads it called, allies coming)
+       and those a rival guild posts once rivals may hunt it (8b: after about two weeks, or once the guild let it go): join
+       with the Company (it travels to the beast's village and fights beside the host's party), a squad or heroes you send
+       (they ride there by the roads and fight in it);
+     - a giant beyond a cleared dungeon, the guild's own (sim/beasts.js), with the allies and the guilds it enlisted;
+     - joint runs for any dungeon, normal or grand: host one (a site the Company can take on; an ally, else a friendly
+       guild, comes to work it beside the Company) or join one an ally or friendly guild posts (with the Company, or a hero
+       sent on it as a Party Finder run): each party goes in by its own way and works the floors side by side (sim/meet.js
+       with the partner's real party on its real trip), the haul shared by heads.
+   When a listing sets out, every party travels to the fight by the roads; the haul is shared by heads. The head and the
+   prize of a beast killed in a hunt of several guilds go to the guild whose heroes did the most harm, read from the
+   fight's ranking (the user's answer 4 of 14 Nov, A); every hero who fought shares the
+   gold by heads, and the guild that took part has its deed and its Hall of Fame line.
+   State: listings in g.realm.together.room [{n, k: 'hunt' | 'joint', host: rival id | 'us', name, col, beast, site, at,
+   sets, grade, lv, heroes (the host's party), ours: {company, squads: [{id, name, names}], sent: [names]}, partner}].
+   Every draw on its own seeded stream; a guild that never opens the room plays as before but for the rivals' hunts, which
+   now wait a day or so in the room before they set out (settled by the same odds when nobody of the guild's joins). */
+import { rng, hashSeed } from './rng.js';
+import { DAY, HOUR, dayNo, siteById, rankIndex, SITES, gradeTop, gainXp, xpNeed, perLevel, weatherAt, renownFor, rankUp } from './realm.js';
+import { placeById } from './world.js';
+import { pathBetween, legHours, placeName, fixCompany, placePt } from './company.js';
+import { withNights, reversePath, hourOfClock } from './travel.js';
+import { fixTogether, togetherOpen, isAlly, allies, allyParty, shareWith, declined, TOG } from './together.js';
+import { avgLv, planHeldTrip, standWord } from './rivals.js';
+import { beastById, beastName, huntListing, rivalKill, BEAST, fixBeasts, squadsFree, beastShare } from './beasts.js';
+import { KINDS, TIERS } from './beastdata.js';
+import { resolveScene } from './run.js';
+import { partyOf, charterOf, woundOf } from './placescenes.js';
+import { fixSquads } from './squads.js';
+import { injured } from './hall.js';
+import { noteBeyond } from './beyond.js';
+import { trek } from './rejoin.js';
+import { fixLoans, lendable } from './loans.js';
+import { startRun, finderWhy } from './finder.js';
+import { earn } from './ledger.js';
+import { priceScale } from './town.js';
+import { whole } from './numfmt.js';
+
+export const ROOM = {
+  sets: [24, 40],            // hours a rival's hunt waits in the room before it sets out
+  joint: {p: .1, sets: [20, 36], lv: 4, ally: 14, friend: 40},      // an ally's (or a friendly guild's) joint run: a day's chance, hours before it sets out, levels either way (an ally's own a wider band: it comes for the guild), the standing a non-ally needs
+  send: 4,                   // heroes sent to a hunt at most
+  keep: 8,                   // listings kept at most (the oldest settled first)
+  xp: .12};                  // of a level for each of ours in a rival's hunt (a little under the guild's own, BEAST.xp)
+const R_ = g => g && g.realm;
+const rivals = g => ((R_(g).rivals || {}).list || []);
+const rivalById = (g, id) => rivals(g).find(z => z.id === id) || null;
+const feed = (g, text, o) => { const F = g.realm.feed; F.push(Object.assign({day: dayNo(g), text}, o || {})); if (F.length > 80) F.splice(0, F.length - 80); };
+const poss = n => /s$/.test(n) ? n + '\'' : n + '\'s';
+const col = q => ((q && q.banner && q.banner.cols) || ['#8a8a8a'])[0];
+const siteName = id => (siteById(id) || {name: 'a dungeon'}).name;
+const listOf = g => (fixTogether(g) || {room: []}).room;
+export const roomOpen = g => togetherOpen(g, 'pact');
+const resting = g => { const T = R_(g).trip; return T && T.phase === 'home' && !T.hunt ? (T.place || 'hall') : null; };
+const coLv = g => { const C = fixCompany(g).members.filter(n => g.heroes[n]); return C.length ? Math.round(C.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/C.length) : 1; };
+const lvOfList = hs => hs.length ? Math.round(hs.reduce((a, h) => a + (h.lv || 1), 0)/hs.length) : 1;
+
+/* ------------------------------------------------------------------ a rival's hunt posted (sim/beasts.js rivalDay) */
+/* instead of setting out at once, the rival posts its hunt in the room and sets out a day or so later; the beast is
+   brought to bay meanwhile (it waits for the hunters). Returns true when posted */
+export function postHunt(g, b, q, r){
+  if (!roomOpen(g) || listOf(g).some(L => L.k === 'hunt' && L.beast === b.id)) return false;
+  const T = fixTogether(g), t = g.clock || 0, heroes = allyParty(g, q, 4).map(h => Object.assign(h, {gear: {}}));
+  const L = {n: ++T.n, k: 'hunt', host: q.id, name: q.name, col: col(q), beast: b.id, kind: b.kind, at: b.near, sets: t + r.int(ROOM.sets[0], ROOM.sets[1])*HOUR, grade: TIERS[b.tier].grade, lv: TIERS[b.tier].lv, heroes, ours: {company: false, squads: [], sent: []}, made: t};
+  T.room.push(L); b.claim = L.n; trim(g);
+  feed(g, `${q.name} post a hunt for ${beastName(b)} in the Party Finder's waiting room: they set out from ${placeName(b.near)} in about ${Math.round((L.sets - t)/HOUR)} hours, and other parties may join.`, {rival: q.id, col: col(q), room: L.n});
+  return true; }
+function trim(g){ const T = fixTogether(g); while (T.room.length > ROOM.keep){ const L = T.room.slice().sort((a, b) => a.sets - b.sets)[0]; settle(g, L, true); } }
+
+/* ------------------------------------------------------------------ joint runs (14A) */
+/* the sites a joint run could be for: what the Company could take now, near its level, never a quest's sealed part */
+export function jointSites(g, n){ const lv = coLv(g), top = gradeTop(R_(g).rank || 'F');
+  return SITES.filter(s => !s.gone && !s.quest && s.grade <= top && Math.abs((s.level || 1) - lv) <= ROOM.joint.lv + 2 && !(s.dyn && s.until != null && dayNo(g) >= s.until))
+    .sort((a, b) => Math.abs((a.level || 1) - lv) - Math.abs((b.level || 1) - lv) || (a.id < b.id ? -1 : 1)).slice(0, n || 4); }
+/* who would come to a joint run the guild hosts: allies first, then a guild Friendly by a good margin, free, near the level */
+export function partnerFor(g, site){ const lv = site.level || coLv(g);
+  const t = g.clock || 0, free = q => !q.trip || q.trip.end < t + 6*HOUR;      // (home, or home within a few hours)
+  const C = rivals(g).filter(q => q.alive && !q.cult && free(q) && (q.heroes || []).length >= 3 && (isAlly(g, q.id) || (q.stand || 0) >= ROOM.joint.friend) && Math.abs(avgLv(q) - lv) <= (isAlly(g, q.id) ? ROOM.joint.ally : ROOM.joint.lv + 4) && rankIndex(q.rank || 'F') + 2 >= site.grade);
+  return C.sort((a, b) => (isAlly(g, b.id) - isAlly(g, a.id)) || (b.stand || 0) - (a.stand || 0) || a.id - b.id)[0] || null; }
+/* HOST A JOINT RUN: the Company's next stop is the site, and a partner comes. Returns null or why not */
+export function hostJoint(g, siteId){
+  if (!togetherOpen(g, 'joint')) return 'Joint runs open at rank C.';
+  const s = siteById(siteId); if (!s) return 'That dungeon is not known.';
+  if (listOf(g).some(L => L.k === 'joint' && L.host === 'us')) return 'The guild is hosting a joint run already.';
+  const q = partnerFor(g, s); if (!q) return 'No allied or friendly guild is free to come for that dungeon now.';
+  const T = fixTogether(g), t = g.clock || 0, at = resting(g) || 'hall', h = legHours(g, pathBetween(at, s.id, g) || []) || 6;
+  const L = {n: ++T.n, k: 'joint', host: 'us', name: '«G»', col: null, site: s.id, at: s.id, sets: t + Math.max(2, h)*HOUR, grade: s.grade, lv: s.level, partner: q.id, pname: q.name, pcol: col(q), heroes: allyParty(g, q, 4), ours: {company: true, squads: [], sent: []}, made: t};
+  T.room.push(L); R_(g).next = {place: s.id, set: t, joint: L.n}; trim(g);
+  feed(g, `The «G» hosts a joint run at ${s.name}: ${q.name} will work it beside the Company, each party in by its own way, the haul shared by heads.`, {rival: q.id, col: col(q), room: L.n, good: true});
+  return null; }
+/* once a day: an ally (or a friendly guild) posts a joint run of its own, from rank C */
+export function roomDay(g){
+  if (!togetherOpen(g, 'joint')) return; const T = fixTogether(g); if (T.room.some(L => L.k === 'joint' && L.host !== 'us')) return;
+  const r = rng(hashSeed('jointpost', g.realm.seed, dayNo(g))); if (r() >= ROOM.joint.p) return;
+  const sites = jointSites(g, 6); if (!sites.length) return; const s = sites[r.int(0, sites.length - 1)], q = partnerFor(g, s); if (!q) return;
+  const t = g.clock || 0, L = {n: ++T.n, k: 'joint', host: q.id, name: q.name, col: col(q), site: s.id, at: s.id, sets: t + r.int(ROOM.joint.sets[0], ROOM.joint.sets[1])*HOUR, grade: s.grade, lv: s.level, heroes: allyParty(g, q, 4), ours: {company: false, squads: [], sent: []}, made: t};
+  T.room.push(L); trim(g);
+  feed(g, `${q.name} post a joint run at ${s.name} in the Party Finder's waiting room: they set out in about ${Math.round((L.sets - t)/HOUR)} hours and would welcome the «G» beside them.`, {rival: q.id, col: col(q), room: L.n}); }
+
+/* ------------------------------------------------------------------ joining */
+/* why the Company cannot join a listing now (null when it can) */
+export function companyWhy(g, L){
+  const RR = R_(g).raids || {}; if (RR.plan || RR.live) return 'Raiders are coming for the hall: the Company stays to defend it.';
+  const at = resting(g); if (!at) return 'The Company is not at rest: it may join once it is.';
+  const B = fixBeasts(g); if (B && (B.hunt || B.giant)) return 'The Company has a hunt of its own in hand.';
+  if (L.ours.company) return 'The Company is already in it.';
+  const h = legHours(g, pathBetween(at, L.at, g) || []); if (!(h >= 0)) return 'There is no road there.';
+  if ((g.clock || 0) + h*HOUR > L.sets + 12*HOUR) return `The Company could not be there in time (about ${Math.round(h)} hours away).`;
+  return null; }
+/* JOIN WITH THE COMPANY: for a hunt, the hunt becomes the Company's (the host's party waits at the beast's village and
+   fights beside it); for a joint run, the site is the Company's next stop and the host's party works it beside it */
+export function joinWithCompany(g, n){
+  const L = listOf(g).find(z => z.n === n); if (!L) return 'That listing has gone.'; const why = companyWhy(g, L); if (why) return why;
+  const q = rivalById(g, L.host); if (!q) return 'That guild is no more.';
+  if (L.k === 'hunt'){ const b = beastById(g, L.beast); if (!b || b.gone) return 'The beast is gone.';
+    const B = fixBeasts(g); b.hunted = true; b.claim = 0; L.ours.company = true; L.state = 'ours';
+    B.hunt = {id: b.id, squads: false, by: 'you', at: g.clock || 0, host: q.id, hostName: q.name, room: L.n, allies: [{id: q.id, name: q.name, heroes: L.heroes.slice()}], start0: L.sets};
+    listOf(g).splice(listOf(g).indexOf(L), 1);
+    feed(g, `The Company joins ${poss(q.name)} hunt for ${beastName(b)}; it makes for ${placeName(b.near)} once it has rested.`, {rival: q.id, col: col(q), good: true}); return null; }
+  L.ours.company = true; R_(g).next = {place: L.site, set: g.clock || 0, joint: L.n};
+  feed(g, `The Company will work ${siteName(L.site)} beside ${q.name}: it makes for it once it has rested.`, {rival: q.id, col: col(q), good: true}); return null; }
+/* SEND A SQUAD (hunts): a squad at home with three fit rides out to be there when it sets out */
+export function squadsFor(g, L){ if (L.k !== 'hunt') return []; return squadsFree(g).filter(({q}) => { const raw = pathBetween('hall', L.at, g); if (!raw) return false; const h = legHours(g, withNights(raw, hourOfClock(g.clock || 0))); return (g.clock || 0) + h*HOUR <= L.sets; }); }
+export function sendSquad(g, n, qid){
+  const L = listOf(g).find(z => z.n === n); if (!L || L.k !== 'hunt') return 'That hunt has gone.';
+  const room = BEAST.most - L.heroes.length - roomUsed(L); if (room < 3) return 'The hunt is full.';
+  const e = squadsFor(g, L).find(x => x.q.id === qid); if (!e) return 'That squad could not be there in time.';
+  const t0 = g.clock || 0, raw = pathBetween('hall', L.at, g), path = withNights(raw, hourOfClock(t0)), h = legHours(g, path), party = e.fit.slice(0, room);
+  e.q.trip = {hunt: true, room: L.n, dest: L.at, party, seed: hashSeed('roomsquad', e.q.id, t0 | 0) >>> 0, start: t0, arrive: t0 + h*HOUR, done: L.sets + 4*HOUR, end: 0, path, legs: path.legs || null, legsB: null, settled: true};
+  const back = withNights(reversePath(raw), hourOfClock(e.q.trip.done)); e.q.trip.legsB = back.legs || null; e.q.trip.end = e.q.trip.done + legHours(g, back)*HOUR;
+  L.ours.squads.push({id: e.q.id, name: e.q.name, names: party.slice()});
+  feed(g, `${e.q.name} ride out to join ${poss(L.name)} hunt at ${placeName(L.at)}.`, {squad: e.q.id}); return null; }
+const roomUsed = L => L.ours.squads.reduce((a, s) => a + s.names.length, 0) + L.ours.sent.length;
+/* who may be sent: free heroes at the hall (as a lent hero: not of the Company, no guard post, no squad on a trip) */
+export function sendable(g, L){ if (L.k === 'joint') return lendable(g).filter(n => !finderWhy(g, n, true)).slice(0, 6);
+  return lendable(g).filter(n => { const {h} = trek(g, 'hall', L.at); return (g.clock || 0) + h*HOUR <= L.sets; }).slice(0, 8); }
+/* SEND HEROES: to a hunt they ride to the beast's village (a loan of kind 'together'); to a joint run one hero goes with
+   the host's party as a Party Finder run (sim/finder.js startRun) */
+export function sendHeroes(g, n, names){
+  const L = listOf(g).find(z => z.n === n); if (!L) return 'That listing has gone.'; const q = rivalById(g, L.host); if (!q) return 'That guild is no more.';
+  const ok = sendable(g, L), go = (names || []).filter(x => ok.includes(x)); if (!go.length) return 'Nobody free can be there in time.';
+  if (L.k === 'joint'){ if (L.ours.sent.length) return 'One of ours is going already.'; const run = startRun(g, go[0], q, L.site, {by: 'room'}); if (!run) return `${go[0]} could not reach them in time.`;
+    L.ours.sent.push(go[0]); L.state = 'gone'; return null; }
+  const room = Math.min(ROOM.send - L.ours.sent.length, BEAST.most - L.heroes.length - roomUsed(L)); if (room <= 0) return 'The hunt is full.';
+  const Lo = fixLoans(g);
+  for (const nm of go.slice(0, room)){ const {path, h} = trek(g, 'hall', L.at), id = (g.realm.loanN = (g.realm.loanN || 0) + 1);
+    Lo.push({id, name: nm, kind: 'together', room: L.n, from: q.id, guild: q.name, col: col(q), site: L.at, phase: 'out', start: g.clock || 0, end: (g.clock || 0) + h*HOUR, path, seed: hashSeed('roomhero', id, g.realm.seed | 0) >>> 0});
+    L.ours.sent.push(nm); }
+  feed(g, `${go.slice(0, room).join(', ')} set${go.length > 1 ? '' : 's'} out to join ${poss(L.name)} hunt at ${placeName(L.at)}.`, {rival: q.id, col: col(q)}); return null; }
+/* a hero sent to a hunt: out, waiting at the village, the fight, home (sim/loans.js loansHour hands kind 'together' here) */
+export function roomLoanHour(g, Lo){
+  const t = g.clock || 0, L = listOf(g).find(z => z.n === Lo.room);
+  if (Lo.phase === 'out' && t >= Lo.end){ Lo.phase = 'wait'; Lo.path = null; Lo.start = t; feed(g, `${Lo.name} reaches ${placeName(Lo.site)} and waits with ${Lo.guild} for the hunt.`, {col: Lo.col}); }
+  if (Lo.phase === 'wait' && !L){ goHome(g, Lo); }
+  if (Lo.phase === 'back' && t >= Lo.end){ const all = fixLoans(g); all.splice(all.indexOf(Lo), 1); feed(g, `${Lo.name} is home from ${poss(Lo.guild)} hunt.`, {col: Lo.col, good: true}); } }
+function goHome(g, Lo){ const {path, h} = trek(g, Lo.site, 'hall'); Object.assign(Lo, {phase: 'back', start: g.clock || 0, end: (g.clock || 0) + h*HOUR, path}); }
+export const roomLoanLine = (g, Lo) => { const hrs = Math.max(1, Math.round((Lo.end - (g.clock || 0))/HOUR));
+  return Lo.phase === 'out' ? `On the way to ${placeName(Lo.site)} to hunt beside ${Lo.guild} (${hrs} h)` : Lo.phase === 'wait' ? `At ${placeName(Lo.site)} with ${Lo.guild}, waiting for the hunt` : `On the way home from ${poss(Lo.guild)} hunt (${hrs} h)`; };
+
+/* ------------------------------------------------------------------ setting out (once an hour) */
+export function roomHour(g){ const T = R_(g).together; if (!T) return; const t = g.clock || 0;
+  for (const L of T.room.slice()) if (t >= L.sets && L.state !== 'ours') settle(g, L, false); }
+function settle(g, L, early){
+  const T = fixTogether(g), i = T.room.indexOf(L); if (i >= 0) T.room.splice(i, 1); const q = rivalById(g, L.host);
+  if (L.k === 'joint'){ if (L.host === 'us') return;
+    if (!L.ours.company && !L.ours.sent.length && q && isAlly(g, q.id) && !early) declined(g, q.id, `Their joint run at ${siteName(L.site)} went without the «G».`, true, TOG.warm.room);
+    return; }
+  const b = beastById(g, L.beast); if (!b || b.gone){ return; } b.claim = 0;
+  if (!q || !q.alive) return;
+  const r = rng(hashSeed('roomhunt', g.realm.seed, L.n, L.beast)), day = dayNo(g);
+  const ours = L.ours.squads.flatMap(s => s.names).concat(fixLoans(g).filter(Lo => Lo.kind === 'together' && Lo.room === L.n && Lo.phase === 'wait').map(Lo => Lo.name)).filter(n => g.heroes[n] && !injured(g, g.heroes[n]));
+  if (!ours.length || early){ rivalKill(g, b, q, r() < BEAST.rivalWin, day, r); endOurs(g, L); return; }
+  // a hunt of several parties, played: the host's party and ours on the beast's battlefield
+  const K = KINDS[b.kind], seed = hashSeed('roomhuntscene', g.realm.seed, b.id, L.n) >>> 0, rs = rng(seed), P = placeById(b.near);
+  const o = {seed, id: 'beasthunt', map: rs.pick(K.fields), land: {terrain: (P && P.kind === 'mining') ? 'ash' : 'farm', region: b.region, wx: weatherAt(g).k, beast: b.kind}, level: TIERS[b.tier].lv, party: partyOf(g, ours).concat(L.heroes.map(h => Object.assign({}, h, {ally: q.id}))).slice(0, BEAST.most),
+    luck: 0, grade: TIERS[b.tier].grade, night: false, charter: charterOf(g), noMatch: true, foes: [{kind: 'wb_' + b.kind, n: 1, at: 'set', bo: {learned: b.learned, answer: b.answer, remember: b.remember}}], vars: {hero: ours[0], dest: P ? P.name : 'the wilds', beast: K.name},
+    title: 'A HUNT OF SEVERAL GUILDS', sub: `${L.name} and the «G» hunt ${K.name}`, place: b.near, logTitle: `${poss(L.name)} hunt for ${beastName(b)}.`};
+  const res = resolveScene(o).result, won = !!(res.bt && res.bt.hpF <= 0);
+  noteBeyond(g, {kind: 'roomhunt', seed, beast: b.kind, rival: L.name, party: o.party.map(p => ({name: p.name, cls: p.cls, lv: p.lv})), scene: o, lv: TIERS[b.tier].lv, grade: TIERS[b.tier].grade, won, land: o.land, where: P ? P.name : 'the wilds', sub: o.sub,
+    line: won ? `${L.name} and the «G» brought down ${K.name}.` : `${L.name} and the «G» went after ${K.name} and were driven off.`});
+  for (const n of ours){ const h = g.heroes[n]; const w = woundOf(res, n); if (w) h.injuredUntil = Math.max(h.injuredUntil || 0, (g.clock || 0) + w*HOUR); if (won) gainXp(h, n, ROOM.xp*xpNeed(h.lv || 1)/perLevel(h.lv || 1)); }
+  const heads = ours.length/Math.max(1, ours.length + L.heroes.length);
+  if (won){ const dealt = ((res.bt.rank || {}).dealt || []), mine = dealt.filter(([n]) => g.heroes[n]).reduce((a, x) => a + x[1], 0), theirs = dealt.filter(([n]) => !g.heroes[n]).reduce((a, x) => a + x[1], 0);
+    const gold = Math.round(BEAST.gold*TIERS[b.tier].grade*priceScale(g)*heads); earn(g, gold, 'quests');
+    if (mine > theirs) beastShare(g, b, ours, heads, res, q);
+    else { rivalKill(g, b, q, true, day, r, {helped: true}); feed(g, `${q.name} take the head of ${K.name}, their heroes having done the most harm; the «G»'s share of the gold is ${whole(gold)}.`, {rival: q.id, col: col(q)}); }
+    shareWith(g, q.id, `Hunted ${K.name} beside the «G».`, {d: 4, record: {kind: 'hunt', beast: K.name, won: true, head: mine > theirs ? 'us' : q.name}}); }
+  else { b.remember = (b.remember || 0) + 1; feed(g, `${q.name} and the «G» went after ${beastName(b)} near ${P ? P.name : 'its haunt'} and were driven off, carrying their wounded.`, {rival: q.id, col: col(q), bad: true}); shareWith(g, q.id, `Hunted ${K.name} beside the «G»; it drove them off.`, {d: 2}); }
+  endOurs(g, L); }
+/* the squads and heroes sent go home */
+function endOurs(g, L){ const t = g.clock || 0;
+  for (const s of L.ours.squads){ const Q = fixSquads(g).list.find(z => z.id === s.id); if (Q && Q.trip && Q.trip.room === L.n){ Q.trip.done = Math.min(Q.trip.done, t + 2*HOUR); const back = withNights(reversePath(pathBetween('hall', L.at, g)), hourOfClock(Q.trip.done)); Q.trip.legsB = back.legs || null; Q.trip.end = Q.trip.done + legHours(g, back)*HOUR; } }
+  for (const Lo of fixLoans(g)) if (Lo.kind === 'together' && Lo.room === L.n && (Lo.phase === 'wait' || Lo.phase === 'out')) goHome(g, Lo); }
+
+/* ------------------------------------------------------------------ the joint run on its way (sim/trip.js, sim/meet.js) */
+/* the Company sets out for a contract at a site: the joint listing it is making for, its partner's party planned to be
+   inside when it arrives (its real trip held at the mouth, sim/rivals.js planHeldTrip) */
+export function jointDepart(g, siteId, arrive){
+  const T = R_(g).together; if (!T) return null; const L = T.room.find(z => z.k === 'joint' && z.site === siteId && (z.host === 'us' || z.ours.company)); if (!L) return null;
+  const q = rivalById(g, L.host === 'us' ? L.partner : L.host); T.room.splice(T.room.indexOf(L), 1); if (!q || !q.alive) return null;
+  if (q.trip && q.trip.end <= (g.clock || 0)) q.trip = null;      // (home already: its trip is over, sim/rivals.js finishes it next hour)
+  if (q.trip){ if (q.trip.site === siteId) { q.trip.joint = L.n; return {q, L}; } feed(g, `${q.name} are out on a trip of their own and cannot work ${siteName(siteId)} with the Company after all.`, {rival: q.id, col: col(q)}); return null; }
+  const Tr = planHeldTrip(g, q, siteId, arrive, L.n); if (!Tr) return null; Tr.joint = L.n; Tr.hold = Math.max(Tr.hold, 1);
+  return {q, L}; }
+/* planMeet's question: a party here for a joint run with the Company (always met, friendly, teamed from the first) */
+export const jointHere = (g, siteId) => rivals(g).find(q => q.alive && q.trip && q.trip.joint && q.trip.site === siteId) || null;
+/* a joint run over (sim/meet.js meetSettle): the pact warmed and the record */
+export function jointDone(g, q, site, won){ if (!q) return; if (q.trip) q.trip.joint = 0;
+  shareWith(g, q.id, won ? `Cleared ${site} beside the «G», the haul shared by heads.` : `Worked ${site} beside the «G».`, {d: won ? 6 : 3, record: {kind: 'joint', site, won}}); }
+
+/* ------------------------------------------------------------------ the view */
+/* every listing, ours first: {n, k, title, host, hostName, col, at, place, sets, grade, lv, parties: [{who, n, lv, col}], room, joined, why} */
+export function roomView(g){
+  const out = [], t = g.clock || 0;
+  for (const H of huntListing(g)) out.push(Object.assign({}, H, {n: 'h' + H.id, ours: true, title: H.k === 'giant' ? `${H.name}, beyond a lair` : `The hunt for ${H.name}`, hostName: '«G»', place: H.k === 'giant' ? siteName(H.at) : placeName(H.at),
+    hours: H.sets ? Math.max(0, Math.round((H.sets - t)/HOUR)) : null}));
+  for (const L of listOf(g)){ const q = rivalById(g, L.host === 'us' ? L.partner : L.host), b = L.k === 'hunt' ? beastById(g, L.beast) : null;
+    const parties = [{who: L.host === 'us' ? 'the Company' : L.name, n: L.host === 'us' ? fixCompany(g).members.length : L.heroes.length, lv: L.host === 'us' ? coLv(g) : lvOfList(L.heroes), col: L.host === 'us' ? null : L.col}];
+    if (L.host === 'us' && q) parties.push({who: q.name, n: L.heroes.length, lv: lvOfList(L.heroes), col: col(q)});
+    if (L.host !== 'us' && L.ours.company) parties.push({who: 'the Company', n: fixCompany(g).members.length, lv: coLv(g), col: null});
+    for (const s of L.ours.squads) parties.push({who: s.name, n: s.names.length, lv: Math.round(s.names.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/Math.max(1, s.names.length)), col: null});
+    if (L.ours.sent.length) parties.push({who: L.ours.sent.join(', '), n: L.ours.sent.length, lv: Math.round(L.ours.sent.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/L.ours.sent.length), col: null});
+    out.push({n: L.n, k: L.k, ours: L.host === 'us', title: L.k === 'hunt' ? `The hunt for ${b ? beastName(b) : 'a great beast'}` : `A joint run at ${siteName(L.site)}`, host: L.host, hostName: L.host === 'us' ? '«G»' : L.name, col: L.host === 'us' ? (q ? col(q) : null) : L.col,
+      place: L.k === 'hunt' ? placeName(L.at) : siteName(L.site), at: L.at, sets: L.sets, hours: Math.max(0, Math.round((L.sets - t)/HOUR)), grade: L.grade, lv: L.lv, parties, room: Math.max(0, (L.k === 'hunt' ? BEAST.most : 12) - parties.reduce((a, p) => a + p.n, 0)),
+      company: L.ours.company || L.host === 'us', companyWhy: L.host === 'us' ? null : companyWhy(g, L), squads: L.k === 'hunt' ? squadsFor(g, L).map(e => ({id: e.q.id, name: e.q.name})) : [], sendable: L.host === 'us' ? [] : sendable(g, L), ally: q ? isAlly(g, q.id) : false, stand: q ? standWord(q.stand || 0) : null}); }
+  return out; }
+export const ROOM_TIPS = {
+  waitingRoom: {title: 'The waiting room', what: 'The Party Finder\'s list of fights for several parties: beast hunts, giants beyond a lair and joint runs, with who has joined and when each sets out.', forWhat: 'More hands for the hardest fights, and a share of what other guilds go after.', how: 'On HEROES, then FINDER, then THE WAITING ROOM: JOIN WITH THE COMPANY, SEND A SQUAD or SEND HEROES on another guild\'s listing; HOST A JOINT RUN for a dungeon the Company can take on. Opens at rank D; joint runs at rank C.', page: 'together'},
+  jointRun: {title: 'A joint run', what: 'A dungeon cleared side by side with another guild\'s party, each in by its own way.', forWhat: 'The two parties meet and fight together inside; the haul is shared by heads, and an ally\'s pact is warmed.', how: 'HOST A JOINT RUN in the waiting room (an ally comes first, else a guild Friendly by a good margin), or join one an ally or friendly guild posts, with the Company or a hero sent.', page: 'together'},
+  roomHunt: {title: 'A hunt of several guilds', what: 'A great beast hunted by more than one guild together, on its battlefield.', forWhat: 'The head and the prize go to the guild whose heroes did the most harm; everyone who fought shares the gold by heads.', how: 'Join a hunt a rival posts with the Company, a squad or heroes you send; they travel there by the roads in time for it to set out.', page: 'together'}};
+export const roomKey = g => listOf(g).map(L => `${L.n}:${L.ours.company ? 1 : 0}:${L.ours.squads.length}:${L.ours.sent.length}`).join(',');
