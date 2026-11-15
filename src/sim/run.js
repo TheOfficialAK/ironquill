@@ -1314,7 +1314,7 @@ function bodyMove(run, e, dx, dy){
   } else if (got >= want*.5 && !shuffle){
     // a free tick between two shoves is not way made: the leader turned back through his file at Miller's Barrow slipped
     // a full step every fourth or fifth tick as the friend in front jostled aside and back, so the clock never reached the
-    // squeeze and he crept a tenth of a pace a second for good (seed 459305, iq-m5-290); while the friend who held him is
+    // squeeze and he crept a tenth of a pace a second for good (seed 459305, iq-m5-290). While the friend who held him is
     // still against him, the clock waits instead of starting again
     const B = e.bkBy, still = B && calm && run.leaderRef === e && friends(e, B) && B.alive !== false && !B.downed && Math.hypot(B.x - e.x, B.y - e.y) < bodyMin(run, e, B) + .2;
     if (!still){ e.bkT = 0; e.bkBy = null; } }
