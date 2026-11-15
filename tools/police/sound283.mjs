@@ -74,12 +74,16 @@ export async function statics(){ const out = [], fs = await import('node:fs'), u
   const sw = fs.readFileSync(new URL('../../sw.js', import.meta.url), 'utf8'); for (const f of ['engine', 'voices', 'scores', 'composer', 'hear', 'sound']) if (!sw.includes(`src/audio/${f}.js`)) out.push(F('error', 'sound', `sw.js SHELL is missing src/audio/${f}.js.`, 'sw.js'));
   return out; }
 
+/* a running hash of a run's state, tick by tick (the sim check and its canary, tools/police/canaries.mjs) */
+export const fold = (h, t) => { for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) >>> 0; return h; };
 export async function sim(o = {}){ const out = [], R = await imp('src/sim/run.js'), SO = await imp('src/audio/sound.js'), H = await imp('src/audio/hear.js');
   // a contract played with the cues read every step steps to the same state as one played without: sound reads, never writes
   const sig = r => r.heroes.map(h => h.x.toFixed(5) + ',' + h.y.toFixed(5) + ',' + h.hp + ',' + (h.alive !== false)).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx + ' ' + r.tick;
-  for (const seed of o.seeds || [7, 41, 1856]){ const a = R.newRun({seed}), b = R.newRun({seed}); let sa = '', sb = '';
-    for (let i = 0; i < (o.ticks || 4000) && !a.result; i++){ R.step(a); H.cuesOf(a, []); H.dangerOf(a); H.lairOf(a); SO.soundHear(a); if (i === (o.ticks || 4000) - 1 || a.result) sa = sig(a); }
-    for (let i = 0; i < (o.ticks || 4000) && !b.result; i++){ R.step(b); if (i === (o.ticks || 4000) - 1 || b.result) sb = sig(b); }
+  // (every tick's state folded into one running hash, not only the last tick's: a nudge the sim later erases, such as
+  // the party set out anew at a floor's foot, still shows; iq-m5-289, the canary found a nudge the end no longer saw)
+  for (const seed of o.seeds || [7, 41, 1856]){ const a = R.newRun({seed}), b = R.newRun({seed}); let sa = 0, sb = 0;
+    for (let i = 0; i < (o.ticks || 4000) && !a.result; i++){ R.step(a); H.cuesOf(a, []); H.dangerOf(a); H.lairOf(a); SO.soundHear(a); sa = fold(sa, sig(a)); }
+    for (let i = 0; i < (o.ticks || 4000) && !b.result; i++){ R.step(b); sb = fold(sb, sig(b)); }
     if (sa !== sb) out.push(F('error', 'sound', `reading the cues changed a contract (seed ${seed}): the sim must play the same with sound on or off.`, 'src/audio/hear.js', 'Sound reads the run and its events; it writes to neither.')); }
   // the switches kept in the save survive a round trip
   const SV = await imp('src/view/saver.js'); const g = {settings: {}}; SV.setSetting(g, 'music', false); SV.setSetting(g, 'fx', true); SV.setSetting(g, 'vol', 3);

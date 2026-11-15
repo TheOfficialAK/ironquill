@@ -104,12 +104,16 @@ export async function live({grades = [2, 5], secs = 420} = {}){
 /* the ground (iq-m5-171, build 2 of 4): doorways and pulls, firing lanes and cover, the healer's pocket, the regroup, the
    foes' formations and their answer to a held passage, flight by family. Line-ups under a Careful Charter with "Hold the
    doorways" (pulls when a room is a little crowded) and under the default Steady one, at Grades III and V */
-export async function ground({grades = [3, 5], secs = 900} = {}){
+export async function ground({grades = [3, 5], secs = 900, more = [4, 6]} = {}){
   const out = [], RO = await imp('tools/realopts.mjs'), T = await imp(AT), P0 = await imp('src/sim/path.js'), C = await imp('src/sim/classes.js'), at = AT, inLane = T.inLane;
   const A0 = globalThis.__IQ_TAC; const A = globalThis.__IQ_TAC = {};
   const W = {heldT: 0, alone: 0, aloneLong: 0, overLong: 0, rgFloor: 0, lane: 0, laneT: 0, cover: 0, coverT: 0, pocket: 0, pocketT: 0, held: new Set(), lineups: new Set(), rgSeen: new Set(), fights: 0};
   const lineups = [LINEUPS[0], LINEUPS[1], LINEUPS[3], LINEUPS[7]];      // the founders, no tank, five, six with nobody at the front
-  for (const gr of grades) for (const [li, L] of lineups.entries()) for (const temper of ['Careful', 'Steady']){
+  // a pull is rare (about one fight in four hundred, on main and since): when none comes in the first grades, a second
+  // sample is played before a pull is called missing, so chance alone never decides it (iq-m5-289)
+  const pulled = () => (A.doors || []).some(d => d.kind === 'pull');
+  function* gradesToPlay(){ for (const gr of grades) yield gr; if (!pulled()) for (const gr of more || []) yield gr; }
+  for (const gr of gradesToPlay()) for (const [li, L] of lineups.entries()) for (const temper of ['Careful', 'Steady']){
     const site = RO.gradeSites(gr)[li % 2] || RO.gradeSites(gr)[0], seed = 5200 + gr*29 + li*11 + (temper === 'Careful' ? 1 : 0);
     const o = Object.assign(RO.realOpts(site, seed, 2), {seed, party: L.map((cls, i) => ({name: NAMES[i], cls, lv: site.level})), guild: {charter: {temperament: temper, edicts: temper === 'Careful' ? ['doors'] : []}}});
     const aloneT = new Map(); let rgAt = null;

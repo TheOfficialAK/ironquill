@@ -1271,18 +1271,19 @@ function bodyMove(run, e, dx, dy){
   if (mx || my) tryMove(run, e, mx, my);
   const got = Math.hypot(e.x - x0, e.y - y0), fwd = ((e.x - x0)*dx + (e.y - y0)*dy)/(want || 1);
   if (got > want*.15) e.mvT = run.tick;
-  // held up: what counts is the way made on, not a shuffle to the side. Two friends nose to nose in a narrow passage slid
-  // a twentieth of a pace left and right against each other for ever, each shuffle read as progress, so neither ever
-  // asked the other to give way or squeezed past: the leader turning back down a corridor through his own file stood
-  // there, and the progress watchdog forced the floor (Miller's Barrow, the user, 13 Nov; iq-m5-289)
-  if (hit && fwd < want*.5){
+  // held up: a step cut short, or one that makes next to no way on however far it slides to the side. Two friends nose to
+  // nose in a narrow passage slid a twentieth of a pace left and right against each other for ever, each shuffle read as
+  // progress, so neither ever asked the other to give way or squeezed past: the leader turning back down a corridor
+  // through his own file stood there, and the progress watchdog forced the floor (Miller's Barrow, the user, 13 Nov; iq-m5-289)
+  const calm = !(run.inFight || (run.scene && run.scene.phase === 'fight') || run.raid), shuffle = calm && hit && run.leaderRef === e && friends(e, hit) && fwd < want*.15;      /* (the one leading the way, against a friend, out of a fight only: the file's own jostling behind and a fighter's sidestep to a free side are left as they were) */
+  if (hit && (got < want*.5 || shuffle)){
     e.bkT = (e.bkT || 0) + DT; e.bkBy = hit; e.bkTick = run.tick;
     giveWay(run, e, hit, dx/want, dy/want);
-    const foe = !friends(e, hit), fight = run.inFight || (run.scene && run.scene.phase === 'fight') || !!run.raid;
+    const foe = !friends(e, hit), fight = !calm;
     if (e.bkT > BODY.planT && !(e.occT > run.t)){ e.occT = run.t + 3; e.path = null; e.pathT = 0; }      // plan again round whoever stands still
     const last = fight && (foe || e.team === 1) ? BODY.fightGhostT : BODY.ghostT;
     if (e.bkT > last && !(e.thruT > run.t)){ e.thruT = run.t + BODY.ghostDur; e.thruAll = e.bkT > last + BODY.ghostAllT - BODY.ghostT || (foe && !fight); run.stats.thru = (run.stats.thru || 0) + 1; }
-  } else if (fwd >= want*.5){ e.bkT = 0; e.bkBy = null; }
+  } else if (got >= want*.5 && !shuffle){ e.bkT = 0; e.bkBy = null; }
 }
 /* the give-way rules between friends: one standing about, or walking below the other's rank, steps aside (to the side
    away from the one coming, else on ahead of them in a narrow place); held nose to nose, or held a moment by one who
@@ -2205,7 +2206,7 @@ function foeAct(run, f){
   // an archer with a blade in its face steps back to shoot; backed into a corner where no step takes it further from the
   // blade, it shoots where it stands (it shuffled in a dead end beside the paladin with its bow down for ever, neither side
   // fighting the other: Sexton's Cellar, iq-m5-289)
-  if (k.proj && dd < 2.4){ const B = f.backing && f.backing.id === tgt.id && dd < f.backing.d + .3 ? f.backing : (f.backing = {id: tgt.id, d: dd, t: run.t});      /* (way made from the blade since it began to back off, not a shuffle to and fro against the wall) */
+  if (k.proj && dd < 2.4){ const B = f.backing && f.backing.id === tgt.id && dd < f.backing.d + .3 && Math.hypot(f.x - f.backing.x, f.y - f.backing.y) < .5 ? f.backing : (f.backing = {id: tgt.id, d: dd, t: run.t, x: f.x, y: f.y});      /* (no way made from the blade, and hardly a step from where it began to back off: a shuffle to and fro against the wall, not an archer kiting a chaser) */
     if (run.t - B.t < .8){ moveToward(run, f, f.x - (tgt.x - f.x), f.y - (tgt.y - f.y), spd); return; } }
   else f.backing = null;
   const kr = k.proj ? k.range*WX(run).range : k.range;            // in fog, archers must come closer to see what they shoot

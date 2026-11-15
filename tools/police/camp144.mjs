@@ -54,9 +54,11 @@ export async function sim(o){
     const want = mine ? ['chapel', 'forge', 'chapel', 'yard'] : ['archive', 'chapel']; for (const r of want) S.queueRoom(g, r);
     if (mine) S.moveQueued(g, 2, -1);      // (chapel tier 2 moved above the forge: the tiers keep their order)
     const order = g.hallQueue.map(e => e.room + e.tier), started = []; let lastP = null;
-    for (let h = 0; h < (o.days || 70)*24; h++){ const res = S.reserve(g), gold = g.gold, before = g.project ? g.project.room + g.project.tier : null; P.advance(HOUR);
+    for (let h = 0; h < (o.days || 70)*24; h++){ const res = S.reserve(g), gold = g.gold, before = g.project ? g.project.room + g.project.tier : null, plan = S.stewardPlan(g); P.advance(HOUR);
       const now = g.project ? g.project.room + g.project.tier : null; if (now && now !== before && now !== lastP){ started.push(now); lastP = now;
-        const spent = gold - g.gold; if (g.gold < res*.98 - 5 && spent > 0) out.push(F('error', 'queue', `The Steward started ${now} and left ${Math.round(g.gold)} gold, under the reserve of ${res}.`, SQ)); } }
+        // what the start itself left: the coffers before it less its cost (the plan's, made just before); a raid or a wage
+        // in the same hour is not the Steward's choice (iq-m5-289: Hollow Keys raided the hall the hour the Archive began)
+        const left = plan && plan.room + plan.tier === now ? gold - plan.cost : g.gold; if (left < res*.98 - 5 && gold > g.gold) out.push(F('error', 'queue', `The Steward started ${now} and left ${Math.round(left)} gold, under the reserve of ${res}.`, SQ)); } }
     const mineOnly = started.filter(x => order.includes(x)); if (mine && started.some(x => !order.includes(x))) out.push(F('error', 'queue', `With building in the player's hands the Steward built ${started.filter(x => !order.includes(x)).join(', ')}, not in the queue.`, SQ));
     const exp = order.filter(x => mineOnly.includes(x)); if (exp.join() !== mineOnly.slice(0, exp.length).join()) out.push(F('error', 'queue', `The queue (${order.join(', ')}) was built out of order: ${mineOnly.join(', ')}.`, SQ));
     if (!mineOnly.length) out.push(F('error', 'queue', `Nothing in the queue was built in ${o.days || 70} days (${mine ? 'in the player\'s hands' : 'the Steward building'}).`, SQ));
