@@ -1027,7 +1027,7 @@ function fromNewcomer(run, B, st){
     const mine = pool.filter(c => c.cast.includes(FOUNDER_PART[best])); if (mine.length && B() < .6) use = mine; }
   const c = pick(B, use), cast = {N: n}; for (const L of c.cast) if (L !== 'N') cast[L] = st.find(h => h.name === FOUNDER_OF[L]);
   told[n.name] = (told[n.name] || 0) + 1;
-  return {id: c.id, pri: 0, newcomer: stage, lines: c.lines.map(([L, t]) => ({h: cast[L], text: fillNew(fillNames(run, t, cast), n)}))};
+  return {id: c.id, pri: 0, newcomer: stage, nn: n.name, lines: c.lines.map(([L, t]) => ({h: cast[L], text: fillNew(fillNames(run, t, cast), n)}))};
 }
 function fromLibrary(run, B, st){
   const tryTag = (tag, pri) => {

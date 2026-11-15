@@ -1311,7 +1311,13 @@ function bodyMove(run, e, dx, dy){
     if (e.bkT > BODY.planT && !(e.occT > run.t)){ e.occT = run.t + 3; e.path = null; e.pathT = 0; }      // plan again round whoever stands still
     const last = fight && (foe || e.team === 1) ? BODY.fightGhostT : BODY.ghostT;
     if (e.bkT > last && !(e.thruT > run.t)){ e.thruT = run.t + BODY.ghostDur; e.thruAll = e.bkT > last + BODY.ghostAllT - BODY.ghostT || (foe && !fight); run.stats.thru = (run.stats.thru || 0) + 1; }
-  } else if (got >= want*.5 && !shuffle){ e.bkT = 0; e.bkBy = null; }
+  } else if (got >= want*.5 && !shuffle){
+    // a free tick between two shoves is not way made: the leader turned back through his file at Miller's Barrow slipped
+    // a full step every fourth or fifth tick as the friend in front jostled aside and back, so the clock never reached the
+    // squeeze and he crept a tenth of a pace a second for good (seed 459305, iq-m5-290); while the friend who held him is
+    // still against him, the clock waits instead of starting again
+    const B = e.bkBy, still = B && calm && run.leaderRef === e && friends(e, B) && B.alive !== false && !B.downed && Math.hypot(B.x - e.x, B.y - e.y) < bodyMin(run, e, B) + .2;
+    if (!still){ e.bkT = 0; e.bkBy = null; } }
 }
 /* the give-way rules between friends: one standing about, or walking below the other's rank, steps aside (to the side
    away from the one coming, else on ahead of them in a narrow place); held nose to nose, or held a moment by one who
@@ -2892,7 +2898,7 @@ function talkStep(run, fighting){
   if (fighting){
     // a fight cuts in: whoever was about to speak breaks off, and the rest of the exchange may pick up afterwards
     if (tk.cur){ const nx = tk.cur.lines[tk.cur.i + 1], h = nx && nx.h && !nx.h.downed ? nx.h : null;
-      if (h && tk.cur.i + 1 < tk.cur.lines.length){ bubble(run, h, cutLine(run, h), 2.2); tk.paused = {lines: tk.cur.lines.slice(tk.cur.i + 1), at: run.t, who: h, prev: tk.cur.lines[tk.cur.i]}; } tk.cur = null; }
+      if (h && tk.cur.i + 1 < tk.cur.lines.length){ bubble(run, h, cutLine(run, h), 2.2); tk.paused = {lines: tk.cur.lines.slice(tk.cur.i + 1), at: run.t, who: h, prev: tk.cur.lines[tk.cur.i], newcomer: tk.cur.newcomer, nn: tk.cur.nn}; } tk.cur = null; }
     tk.next = Math.max(tk.next, run.t + 3);
     // battle banter (iq-m5-114, the user: "small talk during battle is fine"): short quips that fit how the fight goes
     battleTalk(run, standing(run), (h, text) => { if (run.bubbles.some(b => b.id === h.id) || h.asleep || h.sleep) return; /* (an answer queued in a fight is not said by one who has since gone to sleep, iq-m5-167) */ const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); logLine(run, `${h.name}: ${t}`, 'talk'); (run.talk.blog || (run.talk.blog = [])).push(Object.assign({text: t}, run.talk.bmeta || {})); if (run.talk.blog.length > 30) run.talk.blog.shift(); });
@@ -2909,11 +2915,16 @@ function talkStep(run, fighting){
   if (run.t < tk.next) return;
   const st = standing(run);
   if (tk.paused){ const P = tk.paused; tk.paused = null;
+    // a newcomer's own conversation cut by a fight and never taken up again gives the newcomer back their turn, and one
+    // taken up again is still their story: a Company's second newcomer had both of theirs cut short in a contract of
+    // longer fights and none of their own heard (talk147, knightRogue; iq-m5-290)
+    const backTo = () => { if (P.nn && run.talk.newTold && run.talk.newTold[P.nn] > 0) run.talk.newTold[P.nn]--; };
     // (iq-m5-114: whoever had spoken last picks the thread back up, saying their line again after a word, and the answer
     // follows it, as people do after an interruption; before, the answer came with "as I was saying" stuck on its front)
     if (run.t - P.at < 45 && run.br() < .4 && P.lines.every(l => l.h && !l.h.downed && !l.h.dead)){ const pv = P.prev && P.prev.h && !P.prev.h.downed && !P.prev.h.dead ? P.prev : null;
       const pvt = pv && pv.text.replace(/^(Hm|Right|Well|So|Look|Listen|Oh|Ah|Now)[.,!] /, '').replace(/^([a-z])/, m => m.toUpperCase()), rs = pv && resumeLine(run, pv.h), first = pv ? Object.assign({}, pv, {text: (rs + ' ' + pvt).length > 72 ? pvt : rs + ' ' + pvt}) : Object.assign({}, P.lines[0], {text: resumeLine(run, P.lines[0].h) + ' ' + P.lines[0].text});
-      tk.cur = {id: null, lines: pv ? [first, ...P.lines] : [first, ...P.lines.slice(1)], i: 0, t: 0}; speak(run); return; } }
+      tk.cur = {id: null, newcomer: P.newcomer, nn: P.nn, lines: pv ? [first, ...P.lines] : [first, ...P.lines.slice(1)], i: 0, t: 0}; speak(run); return; }
+    backTo(); }
   const c = chooseTalk(run, st);
   if (!c){ tk.next = run.t + 8; return; }
   if (c.id){ run.heard.add(c.id); run.events.push({type: 'talk', id: c.id}); }
