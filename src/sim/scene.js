@@ -23,6 +23,7 @@ import { seatsOf } from '../world/seats.js';
 import { buildIsle } from './gullmap.js';
 import { buildDeck, DECK_MAPS } from './deckmap.js';      // a riverboat's deck, a ship's, a quay (iq-m5-256)
 import { countryDress } from '../world/scenedress209.js';      // (iq-m5-209: view only, on the margin)
+import { buildField, FIELD_MAPS } from './battlefield.js';
 
 export const SFK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
 export const SW = 46, SH = 32;      // big enough that the edge of the world is seldom on screen
@@ -35,6 +36,7 @@ export const SW = 46, SH = 32;      // big enough that the edge of the world is 
 /* map: road | woods | camp | ford | bridge (washed out) | ferry | shrine | crossroads | ruin | pass | fen | farm | battle | barn | base (a forward camp)
    land: {terrain, region}; night: a fire is lit at a camp */
 export function buildArea(seed, map, land){
+  if (FIELD_MAPS.has(map)) return buildField(seed, map, land);      // a great beast's battlefield (iq-m5-277, sim/battlefield.js)
   if (map === 'gullrock') return buildIsle(seed, land);
   if (DECK_MAPS.has(map)) return buildDeck(seed, map, land);      // the water's own scenes (iq-m5-256, sim/deckmap.js)      // Gull Rock: the sea and the island (iq-m5-189, sim/gullmap.js)
   const W = map === 'bivouac' ? 56 : SW, H = map === 'bivouac' ? 44 : SH, r = rng(hashSeed('area', seed, map));      // (the Company's camp a little bigger, so its country runs off past the screen's edge)
@@ -568,6 +570,25 @@ Object.assign(SCENES, {
   beyond_cultraid: {map: 'farm', night: true, carry: true, foes: c => [{kind: 'cultist', n: 3 + (c.grade >= 4 ? 1 : 0) + (c.grade >= 7 ? 1 : 0) + (c.luck < 0 ? 2 : 0)}],
     beats: {ok: [B('walk', 'mid'), B('say', 'lead', 'To the gate! They are in the lanes!'), B('fight', {flee: .8}), B('say', 'lead', 'Put out the fires. Then count the hurt.'), B('walk', 'start')],
       bad: [B('walk', 'mid'), B('say', 'lead', 'Hold them at the barn! Hold!'), B('fight'), B('say', 'lead', 'The granary is burning... we cannot hold.'), B('walk', 'start')]}, close: {any: BYD_CLOSE}}});
+/* the great beasts (iq-m5-277, M6.2): the hunt on a battlefield of its own (sim/battlefield.js), a giant beyond a cleared
+   dungeon in the hall past its lair, and a beast falling on a village or a rival guild's hunt watched from the realm card
+   (sim/beyond.js, view/beyondscene.js); each fight fought to the end, or to the fall back (sim/beastfight.js) */
+const ifS = (...b) => ['if', 'slew', b], ifE = (...b) => ['if', 'escaped', b], ifF = (...b) => ['if', 'fell', b];
+Object.assign(SCENES, {
+  beasthunt: {map: 'bf_clearing', place: true, backLost: true, cap: 420, foes: () => [{kind: 'wb_thornback', n: 1, at: 'set'}],      /* (the hunt's own foe comes in its options, sim/beasts.js huntBegin) */
+    beats: {any: [B('walk', 'mid'), B('say', 'lead', ['There it is. Spread out, and keep moving.', 'Wide, all of you. Do not bunch up for it.', 'Make your peace. Here it comes.']), B('fight', {flee: 9, stand: true, max: 330}), B('walk', 'start')]},
+    close: {any: [ifS('say', 'lead', ['It is down. It is really down.', 'Done. Sit, before you fall.']), ifS('act', 'all', 'cheer', 3), ifE('say', 'lead', 'It is away, and bleeding. It will remember us.'),
+      ifF('say', 'lead', 'Back, and bring everyone. We go again another day.'), ifF('act', 'all', 'lift', 2)]}},
+  giantboss: {map: 'bf_arena', place: true, backLost: true, cap: 420, foes: () => [{kind: 'wb_rimehorn', n: 1, at: 'set'}],      /* (the giant itself comes in the options, sim/beasts.js giantBegin) */
+    beats: {any: [B('walk', 'mid'), B('say', 'lead', ['Something bigger than the master. Steady.', 'That was not the end of the place. Steady now.']), B('fight', {flee: 9, stand: true, max: 330}), B('walk', 'start')]},
+    close: {any: [ifS('say', 'lead', 'Now the place is ours.'), ifS('act', 'all', 'cheer', 3), ifE('say', 'lead', 'It is gone into the dark. Let it go.'), ifF('say', 'lead', 'Out, the way we came. Carry them.'), ifF('act', 'all', 'lift', 2)]}},
+  beyond_beast: {map: 'bf_burnt', backLost: true, cap: 260, foes: () => [{kind: 'wb_thornback', n: 1, at: 'set'}],
+    beats: {any: [B('walk', 'mid'), B('say', 'lead', 'Get the people clear! To the lane!'), B('fight', {flee: 9, stand: true, max: 120}), B('walk', 'start')]},
+    close: {any: [ifS('say', 'lead', 'Down! The village is saved!'), ifE('say', 'lead', 'It has the village. Get them away.'), ifF('say', 'lead', 'It has the village. Get them away.'), ifF('act', 'all', 'mourn', 2)]}},
+  beyond_beasthunt: {map: 'bf_clearing', backLost: true, cap: 420, foes: () => [{kind: 'wb_thornback', n: 1, at: 'set'}],
+    beats: {any: [B('walk', 'mid'), B('fight', {flee: 9, stand: true, max: 300}), B('walk', 'start')]},
+    close: {any: [ifS('act', 'all', 'cheer', 3), ifS('say', 'lead', 'Take its head. The «G» will hear of this.'), ifE('say', 'lead', 'Gone. And it took our best with it.'), ifF('say', 'lead', 'Away! Carry who cannot walk!'), ifF('act', 'all', 'lift', 2)]}}});
+Object.assign(SCENE_TITLE_MORE, {beasthunt: 'A GREAT BEAST AT BAY', giantboss: 'A GIANT BEYOND THE LAIR', beyond_beast: 'A BEAST FALLS ON A VILLAGE', beyond_beasthunt: 'ANOTHER GUILD\'S HUNT'});
 Object.assign(SCENE_TITLE_MORE, {beyond_squad: 'A SQUAD AT THE DUNGEON\'S MOUTH', beyond_lend: 'A HERO LENT TO ANOTHER GUILD', beyond_rescue: 'CARRIED OUT', beyond_cultraid: 'THE CULT FALLS ON A TOWN'});
 Object.assign(SCENE_TITLE_MORE, {gullrock: 'A DAY\'S SAIL TO GULL ROCK', seam: 'THE DEEP SEAM', longhunt: 'THE LONG HUNT', lists: 'THE KING\'S LISTS', legend: 'A LOCAL LEGEND', gamesfinal: 'THE TOURNEY FINAL'});
 /* weather lines, trivial finds and passing moments stay text (the user's "unless it's like finding gold") */
@@ -733,4 +754,4 @@ export const SCENE_TITLE = {ambush: 'AMBUSH ON THE ROAD', wolves: 'WOLVES IN THE
   oldsoldier: 'AN OLD SOLDIER', ferryman: 'THE FERRYMAN', poachers: 'THE POACHERS', waylay: 'AN AMBUSH LAID'};
 export const sceneTitle = id => id.startsWith('arc:') ? 'ON THE STORY\'S TRAIL' : SCENE_TITLE[id] || SCENE_TITLE_MORE[id] || 'ON THE ROAD';
 /* the places' own scenes, which the Company watches in a town rather than on the road */
-export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend', 'gamesfinal', 'gullrock'];
+export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend', 'gamesfinal', 'gullrock', 'beasthunt', 'giantboss'];      /* (a great beast's hunt at its village, a giant beyond a dungeon's lair: watched from the town or the camp, iq-m5-277) */

@@ -1,0 +1,79 @@
+/* The great beasts' tables (iq-m5-277, M6.2; the M6 design signed off 13 Nov, docs/designs/m6-design.html, choices 8, 8b,
+   9, 10, 11 and 12, the addition 28). No imports: read by the sim (sim/beasts.js, sim/beastfight.js, sim/run.js's scene
+   foes, sim/battlefield.js) and the views alike.
+
+   Three tiers (choice 9A), each kind its own body, size and moves, drawn by hand at its own size (tools/art/beasts277.py,
+   sprites 'mgq_wb_*' and 'mgc_wb_*', side-on on the beasts' gaits as decided in iq-m5-209), never a dungeon monster scaled up:
+     lesser (from rank D, fought about Grade IV): the Thornback, a quilled boar the size of a hay wain; Greymaw, a dire wolf
+       that runs with a pack; the Mirecoil, a fen serpent as long as a barge;
+     elder (from rank B, about Grade VI): the Rimehorn, a shaggy frost mammoth; the Fell Gryphon; the Wealdfather, a stag
+       grown into an oak; the Cinder Behemoth, an ash-crusted beast of the vents;
+     great (rank S, Grade VIII): the dragon, Ashgrave the Old Flame, the end game's mark (sim/endgame.js E.bossSlain).
+   Each fights on a battlefield of its own (sim/battlefield.js FIELDS) laid out from its country. */
+
+export const TIERS = {
+  lesser: {name: 'lesser beast', rank: 'D', grade: 4, lv: 36, word: 'A LESSER BEAST'},
+  elder: {name: 'elder beast', rank: 'B', grade: 6, lv: 62, word: 'AN ELDER BEAST'},
+  great: {name: 'the great beast', rank: 'S', grade: 8, lv: 92, word: 'THE GREAT BEAST'}};
+
+/* each kind: tier, its name (in a sentence) and short name, what it is, the art (front; the back is art + '_bk'), its gait
+   (quad or crawl, read by the rig from the sprite's prefix), its element, how much bigger than its canvas it is drawn
+   (big), its strength on the monster builder's brute (hp, dmg), the regions it roams (homes; the first is where it is
+   first seen), the battlefields it is fought on, its moves (sim/beastfight.js MOVES), its prize's name, and the head's
+   look for the trophy hall (view/trophyart.js 'beast:*') */
+export const KINDS = {
+  thornback: {tier: 'lesser', name: 'the Thornback', short: 'Thornback', what: 'a boar the size of a hay wain, its back a ridge of quills as long as spears', art: 'mgq_wb_thornback', el: 'physical', big: 1.2, hp: 310, dmg: 18.7, speed: 1.15,
+    homes: ['heartland', 'vellmarch', 'gloamfen'], fields: ['bf_clearing', 'bf_burnt'], moves: ['charge', 'quills'], prize: 'Thornback', look: 'beast:boar'},
+  greymaw: {tier: 'lesser', name: 'Greymaw', short: 'Greymaw', what: 'a dire wolf as tall as a horse, grey as old ash, who runs with a pack of his own', art: 'mgq_wb_greymaw', el: 'frost', big: 1.15, hp: 250, dmg: 14, speed: 1.3,
+    homes: ['frostspine', 'vellmarch', 'heartland'], fields: ['bf_ravine', 'bf_cliff'], moves: ['howl', 'pounce'], prize: 'Greymaw', look: 'beast:wolf'},
+  mirecoil: {tier: 'lesser', name: 'the Mirecoil', short: 'Mirecoil', what: 'a fen serpent as long as a barge, green-black, with a crest of fins and a bite that numbs', art: 'mgc_wb_mirecoil', el: 'poison', big: 1.2, hp: 290, dmg: 17.8, speed: 1,
+    homes: ['gloamfen', 'vellmarch', 'heartland'], fields: ['bf_mere', 'bf_burnt'], moves: ['venom', 'coil'], prize: 'Mirecoil', look: 'beast:serpent'},
+  rimehorn: {tier: 'elder', name: 'the Rimehorn', short: 'Rimehorn', what: 'a frost mammoth shaggy to the ground, its tusks rimed white, old as the snow', art: 'mgq_wb_rimehorn', el: 'frost', big: 1.3, hp: 400, dmg: 22.5, speed: .95,
+    homes: ['rimefields', 'frostspine', 'fells'], fields: ['bf_lake', 'bf_cliff'], moves: ['stamp', 'tusks'], prize: 'Rimehorn', look: 'beast:mammoth'},
+  gryphon: {tier: 'elder', name: 'the Fell Gryphon', short: 'Gryphon', what: 'an eagle-headed lion of the high fells, its wings as wide as a barn', art: 'mgq_wb_gryphon', el: 'physical', big: 1.25, hp: 340, dmg: 21.5, speed: 1.4,
+    homes: ['fells', 'frostspine', 'heartland'], fields: ['bf_cliff', 'bf_ravine'], moves: ['dive', 'gale'], prize: 'Gryphon', look: 'beast:gryphon'},
+  wealdfather: {tier: 'elder', name: 'the Wealdfather', short: 'Wealdfather', what: 'a great stag grown half into an oak, moss on its flanks and a crown of branches', art: 'mgq_wb_wealdfather', el: 'poison', big: 1.3, hp: 400, dmg: 20.6, speed: 1,
+    homes: ['deepweald', 'heartland', 'gloamfen'], fields: ['bf_clearing', 'bf_fort'], moves: ['roots', 'mend'], prize: 'Wealdfather', look: 'beast:treestag'},
+  behemoth: {tier: 'elder', name: 'the Cinder Behemoth', short: 'Behemoth', what: 'a horned beast of the vents, crusted in cooling ash with fire in its cracks', art: 'mgq_wb_behemoth', el: 'fire', big: 1.3, hp: 410, dmg: 22.5, speed: .95,
+    homes: ['cinder', 'frostspine', 'heartland'], fields: ['bf_vents', 'bf_fort'], moves: ['ashbreath', 'stamp'], prize: 'Behemoth', look: 'beast:behemoth'},
+  dragon: {tier: 'great', name: 'Ashgrave the Old Flame', short: 'Ashgrave', what: 'the last of the old dragons, red-black and scarred, its breath the colour of a forge\'s heart', art: 'mgq_wb_dragon', el: 'fire', big: 1.4, hp: 540, dmg: 26.2, speed: 1.2,
+    homes: ['cinder', 'frostspine', 'fells'], fields: ['bf_vents', 'bf_cliff', 'bf_fort'], moves: ['breath', 'wing', 'dive'], prize: 'Ashgrave', look: 'beast:dragon', great: true}};
+export const KIND_IDS = Object.keys(KINDS);
+/* each kind's prize (choice 11: "one unique piece in the legendary band"; the user's rule of 13 Nov: rewards with their own
+   looks): its own name, slot and make, what it is, its own icon ('ic_wb_<kind>', tools/art/beasts277.py) and the beast's
+   colour about it when worn (view/gearart.js beastSheen) */
+export const PRIZES = {
+  thornback: {name: 'The Thornback Ward', slot: 'offhand', kind: 'shield', what: 'a heater shield faced with the Thornback\'s own quills', glow: '216,190,150'},
+  greymaw: {name: 'Greymaw\'s Pelt', slot: 'chest', kind: 'leather', what: 'his grey hide worn as a coat, the head for a hood', glow: '200,228,255'},
+  mirecoil: {name: 'The Mirecoil Fang', slot: 'amulet', kind: 'amulet', what: 'one of its numbing fangs on a cord of its own sinew', glow: '190,240,120'},
+  rimehorn: {name: 'The Rimehorn Tusk', slot: 'weapon', kind: 'mace', what: 'a length of its tusk bound in iron, cold to the touch in summer', glow: '170,220,255'},
+  gryphon: {name: 'The Gryphon\'s Pinion', slot: 'weapon', kind: 'bow', what: 'a bow strung with its sinew, its arrows fletched with its feathers', glow: '255,226,150'},
+  wealdfather: {name: 'The Wealdfather\'s Bough', slot: 'weapon', kind: 'staff', what: 'a bough of its crown that never stops coming into leaf', glow: '190,240,140'},
+  behemoth: {name: 'The Behemoth\'s Horns', slot: 'helm', kind: 'plate', what: 'a helm made from its horned skull, the fire still glowing in the cracks', glow: '255,150,70'},
+  dragon: {name: 'Ashgrave\'s Tooth', slot: 'weapon', kind: 'sword', what: 'a blade ground from the Old Flame\'s fang, warm as a coal', glow: '255,120,60'}};
+export const kindsOf = tier => KIND_IDS.filter(k => KINDS[k].tier === tier);
+
+/* the regions next to each (a beast's journey goes to one of these); the lesser keep to the older lands, the elder roam
+   the north too (choice 8 as amended: "elder beasts roam the northern lands too") */
+export const NEIGHBOURS = {
+  vellmarch: ['heartland', 'gloamfen', 'frostspine'], heartland: ['vellmarch', 'gloamfen', 'cinder'], gloamfen: ['vellmarch', 'heartland'],
+  cinder: ['heartland', 'frostspine', 'deepweald'], frostspine: ['vellmarch', 'cinder', 'fells'], fells: ['frostspine', 'rimefields', 'deepweald'],
+  rimefields: ['fells'], deepweald: ['fells', 'cinder']};
+export const NORTH = new Set(['fells', 'rimefields', 'deepweald']);
+
+/* the scene foes the beasts fight as (sim/run.js SCENE_FOE takes these): the monster builder's brute of the beasts'
+   family, at the kind's own strength, in its own art */
+export const BEAST_FOES = Object.fromEntries(KIND_IDS.map(k => { const K = KINDS[k];
+  return ['wb_' + k, {mon: {fam: 'beast', look: K.art.startsWith('mgc_') ? 'centipede' : 'bear', role: 'brute', el: K.el}, hp: K.hp, dmg: K.dmg, name: K.name.replace(/^./, c => c.toUpperCase()), big: K.big, layers: [K.art], beast: k}]; }));
+/* Greymaw's pack, called in by his howl: wolves of the scene's own kind */
+export const PACK_FOE = 'wolf';
+
+/* the battlefields (sim/battlefield.js): what each is called and said to be */
+export const FIELD_NAME = {bf_ravine: 'a ravine with ledges', bf_burnt: 'a burnt village', bf_fort: 'a ruined fort', bf_clearing: 'a forest clearing with felled trunks', bf_lake: 'a frozen lake', bf_cliff: 'a cliffside', bf_mere: 'a fen mere with black channels', bf_vents: 'a field of cooling ash and vents', bf_arena: 'the hall beyond the dungeon'};
+export const FIELDS = Object.keys(FIELD_NAME);
+
+/* how a kind that learned answers the way the last of it fell (choice 8b, signed off 13 Nov): a rival's kill by blades,
+   arrows or spells; the next of its kind takes less of that, and is a little stronger */
+export const ANSWER = {melee: {name: 'a hide grown thicker against blades', k: .85}, shot: {name: 'keeps under cover from arrows and bolts', k: .85}, spell: {name: 'shrugs off spells it has felt before', k: .85}};
+/* the way a rival's hunting party brought one down, by the calling that led it */
+export const CLS_ANSWER = {knight: 'melee', paladin: 'melee', berserker: 'melee', rogue: 'melee', ranger: 'shot', mage: 'spell', warlock: 'spell', cleric: 'spell', bard: 'spell'};

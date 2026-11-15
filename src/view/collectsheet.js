@@ -16,6 +16,7 @@ import { CHAPTERS, chapterOpen, chapterPage, boonWords, fixDeeds } from '../sim/
 import { fixFame, heroRecords, longestServed } from '../sim/fame.js';
 import { className } from '../sim/classes.js';
 import { fixAnnals } from '../sim/annals.js';      // the Guild's Annals (iq-m5-266)
+import { warRecord, recordLine } from '../sim/warband.js';      // the War Record (iq-m5-276)
 import { GUILD_NAME } from '../sim/guildname.js';
 import { siteById } from '../sim/realm.js';
 import { siteKindOf } from '../sim/puzzles.js';
@@ -25,7 +26,7 @@ import { guildCols, heraldryOf } from '../sim/livery.js';
 import { heroPortrait } from './portrait.js';
 import { heroLayers } from './world.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a';
+const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
   if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
@@ -71,6 +72,13 @@ export function fameSheet(h, g, x, y, w, ht, closeBtn){
   for (const n of gr){ const q = F.firsts[n]; B.push(h.tb(g, `Grade ${ROMAN[n]}: ${q.name}, ${onDay(q.day, G)}${q.by ? `, by ${q.by}` : ''}.`, x + 14, w - 24, CREAM, 2, 'fameFirst')); }
   B.push({h: 4, draw: () => {}}); B.push(head(h, g, x + 10, 'THE DEEPEST DUNGEON', 'fameDeep'));
   B.push(h.tb(g, F.deep ? `Floor ${F.deep.floors}, at ${F.deep.name}, ${onDay(F.deep.day, G)}.` : 'Not yet below the first floor.', x + 14, w - 24, F.deep ? CREAM : FAINT, 6, 'fameDeep'));
+  if ((F.beasts || []).length){ B.push(head(h, g, x + 10, 'GREAT BEASTS BROUGHT DOWN', 'beastPrize'));      // (iq-m5-277, sim/beasts.js)
+    for (const q of F.beasts.slice(-6)) B.push(h.tb(g, `${q.name.replace(/^./, c => c.toUpperCase())}${q.near ? `, near ${q.near}` : ''}, ${onDay(q.day, G)}${(q.by || []).length ? `: ${q.by.join(', ')}` : ''}.`, x + 14, w - 24, CREAM, 2, 'beastPrize'));
+    B.push({h: 4, draw: () => {}}); }
+  if ((F.ranks || []).length){ B.push(head(h, g, x + 10, 'THE COMPANY\'S PLACES IN GREAT FIGHTS', 'beastRank'));      // (iq-m5-289, sim/beasts.js rankPrize)
+    const nth = i => ['first', 'second', 'third', 'fourth', 'fifth'][i - 1] || `${i}th`;
+    for (const q of F.ranks.slice(-6)) B.push(h.tb(g, `${q.what.replace(/^./, c => c.toUpperCase())}, ${onDay(q.day, G)}: ${q.places.length ? q.places.map(([n, i]) => `${n} ${nth(i)}`).join(', ') : 'none of ours in the top five'}${q.heal ? `; best healer ${q.heal}` : ''}${q.prize ? `; the prize to ${q.prize}` : ''}.`, x + 14, w - 24, CREAM, 2, 'beastRank'));
+    B.push({h: 4, draw: () => {}}); }
   const L = longestServed(G); if (L){ B.push(head(h, g, x + 10, 'THE LONGEST SERVED', 'fameHero')); B.push(h.tb(g, `${L.full}, ${L.served} days with the guild.`, x + 14, w - 24, CREAM, 6, 'fameHero')); }
   B.push(head(h, g, x + 10, 'THE HEROES', 'fameHero'));
   if ((F.from || 1) > 1) B.push(h.tb(g, `Contracts and masters counted since ${onDay(F.from, G)}.`, x + 14, w - 24, FAINT, 4, 'fameFrom'));
@@ -110,6 +118,17 @@ function annalsBlocks(h, g, G, A, x, w){
     B.push(annalsPicture(h, g, G, x, w, P));
     for (const l of P.lines || []) B.push(h.tb(g, l, x + 14, w - 24, CREAM, 4, 'annalsPage')); });
   ANNALS_KEEP.set(g, {A, G, h, pages: A.pages, first: A.pages[0], last: A.pages[A.pages.length - 1], sig, B}); return B; }
+/* the War Record (iq-m5-276, the M6 design's addition 29): the raids and truces by day, newest first, paged */
+export function warRecordSheet(h, g, x, y, w, ht, closeBtn){
+  const G = h.guild, B = [], E = warRecord(G).slice().reverse();
+  panel(g, x, y, w, ht, 'THE WAR RECORD'); closeBtn();
+  B.push(h.tb(g, 'The guild\'s wars, by day: every raid the warband made and every raid on our hall, and every truce offered. The great beasts\' hunts and the guilds\' pacts are written here when they come.', x + 10, w - 20, FAINT, 6, 'warRecord'));
+  if (!E.length) B.push(h.tb(g, 'Nothing yet. The first raid ridden or suffered is written here.', x + 10, w - 20, DIM, 4, 'warRecord'));
+  for (const e of E){ const col = e.kind === 'raid' ? (e.won ? GREEN : RED) : e.kind === 'onus' ? (e.held ? GREEN : RED) : e.kind === 'truce' ? GOLD : DIM, dt = onDay(e.day, G), L = wrap(recordLine(e), w - 34 - textWidth(dt));
+    B.push({h: L.length*10 + 4, draw: by => { g.fillStyle = col; g.fillRect(x + 14, by + 3, 3, 3); L.forEach((l, i) => T(g, l, x + 22, by + i*10, CREAM)); T(g, dt, x + w - 10, by, FAINT, 'right'); h.tipHit(x + 10, by - 2, w - 20, L.length*10 + 2, 'warRecord'); }}); }
+  h.pagedBlocks(g, 'warrecord', B, x, y + 12, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}
 export function annalsSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, A = fixAnnals(G);
   panel(g, x, y, w, ht, 'THE ANNALS'); closeBtn();

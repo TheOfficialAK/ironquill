@@ -42,7 +42,7 @@ export const beyondList = g => (((g || {}).realm || {}).beyond || {}).list || []
 export const WATCH_LIST = {show: 6};
 export function watchList(g){ const loans = ((g && g.realm) || {}).loans || [];
   return beyondList(g).filter(watchable).slice().reverse().slice(0, WATCH_LIST.show).map(e => ({e, still: loans.some(L => L.beyond === e.id && L.phase === 'job')})); }
-export const BEYOND_TITLE = {squad: 'A SQUAD AT THE DUNGEON\'S MOUTH', lend: 'A HERO LENT TO ANOTHER GUILD', finder: 'A RUN WITH ANOTHER GUILD', rescue: 'CARRIED OUT', cultraid: 'THE CULT FALLS ON A TOWN'};
+export const BEYOND_TITLE = {squad: 'A SQUAD AT THE DUNGEON\'S MOUTH', lend: 'A HERO LENT TO ANOTHER GUILD', finder: 'A RUN WITH ANOTHER GUILD', rescue: 'CARRIED OUT', cultraid: 'THE CULT FALLS ON A TOWN', beast: 'A BEAST FALLS ON A VILLAGE', beasthunt: 'ANOTHER GUILD\'S HUNT'};      // (the great beasts, iq-m5-277)
 const WATCH = [{name: 'Captain Hale', cls: 'knight'}, {name: 'Sergeant Brask', cls: 'knight'}, {name: 'Watchman Tull', cls: 'ranger'}, {name: 'Sister Anwen', cls: 'cleric'}];
 /* the watch of a town, as a party (lv by the town's size) */
 export const townWatch = (size, lv) => WATCH.slice(0, Math.max(3, Math.min(4, 2 + (size || 1)))).map(w => Object.assign({lv}, w));

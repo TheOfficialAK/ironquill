@@ -7,6 +7,7 @@
      fastest clear; where its party is now; its deeds; what has passed between it and the guild, and where that leaves
      its standing; the same ambush button.
    Drawn in the HUD's style by the UI engine's rules (one page when it fits, else pages with arrows; every line in full). */
+import { raidingOpen, whyNot, stolenBy, seatName } from '../sim/warband.js';      // raiding their hall (iq-m5-276)
 import { whole } from '../sim/numfmt.js';
 import { bust, rivalSpec } from './portrait.js';      // a rival leader's bust (iq-m5-185)
 import { loanLine } from '../sim/loans.js';
@@ -17,6 +18,8 @@ import { onDay } from '../sim/calendar.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { avgLv, standWord, STYLE_WORD, STAND_WORD_LINE, rivalNow, ambushWhyNot, ambushFor, layAmbush, callOffAmbush, AMBUSH } from '../sim/rivals.js';
 import { squadLine } from '../sim/squads.js';
+import { beastById, beastName, beastLines } from '../sim/beasts.js';      // a great beast's card (iq-m5-277)
+import { TIERS } from '../sim/beastdata.js';
 import { raidersAt, raidCountdown } from '../sim/vault.js';
 import { callLine, raidParty } from '../sim/raidcall.js';
 import { bellLine } from '../sim/militiabell.js';      // the raiders on the road and the Steward's call (iq-m5-197)
@@ -89,6 +92,12 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
       { const cl = callLine(G); if (cl) B.push(h.tb(g, cl, x + 10, w - 20, GOLD, 3, 'raidCall')); }
       B.push({h: 24, draw: by => { const bw = P.cult ? w - 20 : Math.floor((w - 24)/2); h.button(g, x + 10, by, bw, RD.live ? 'WATCH THE RAID' : 'TREASURE ROOM', null); h.hits[h.hits.length - 1].fn = () => RD.live ? (h.onWatchLive ? h.onWatchLive() : h.open({k: 'hallmap'})) : h.open({k: 'vault', prev: m});
         if (!P.cult){ h.button(g, x + 14 + bw, by, bw, 'THEIR GUILD', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'rival', id: q.id, prev: m}); } }}); } }
+  else if (U.k === 'beast'){ const b = beastById(G, U.id); title = b ? TIERS[b.tier].word : 'A GREAT BEAST';      // a great beast (iq-m5-277, sim/beasts.js)
+    if (!b || b.gone) B.push(h.tb(g, b && b.gone ? `It is dead, brought down by ${b.gone.by === 'you' ? 'the «G»' : b.gone.by}.` : 'It has gone.', x + 10, w - 20, FAINT));
+    else { B.push(h.tb(g, beastName(b).replace(/^./, c => c.toUpperCase()), x + 10, w - 20, GOLD, 3, 'greatBeast'));
+      for (const l of beastLines(G, b)) B.push(h.tb(g, l, x + 10, w - 20, CREAM, 3));
+      const A = (R.beasts || {}).ask; if (A && A.id === b.id) B.push(h.tb(g, 'Its card is waiting: answer it to hunt it or let it go.', x + 10, w - 20, GOLD, 3, 'beastHunt'));
+      B.push(h.tb(g, 'When it comes within a few days\' travel of the Company, a card offers the hunt. It is fought on a battlefield of its own country; the Company can call squads to it.', x + 10, w - 20, FAINT, 2, 'beastHunt')); } }
   else if (U.k === 'squad'){ const q = ((G.squads || {}).list || []).find(z => z.id === U.id); title = 'ONE OF THE GUILD\'S SQUADS';
     if (!q) B.push(h.tb(g, 'They are home again.', x + 10, w - 20, FAINT));
     else { B.push(h.tb(g, String(q.name), x + 10, w - 20, GOLD, 3)); B.push(h.tb(g, `${squadLine(G, q)}.`, x + 10, w - 20, CREAM, 3));
@@ -152,6 +161,10 @@ export function rivalSheet(h, g, x, y, w, ht, closeBtn){
   if (!deeds.length) B.push(h.tb(g, 'Nothing the realm has heard of yet.', x + 10, w - 20, FAINT, 4));
   for (const d of deeds.slice(0, 6)) B.push(h.tb(g, `${onDay(d.day, G)}: ${d.text}`, x + 10, w - 20, DIM, 2));
   if (q.alive) ambushBlocks(h, g, x, w, q, B);
+  // their hall (iq-m5-276, M6.1): RAID THEIR HALL opens RAIDS planning against them, or says why not
+  if (q.alive && raidingOpen(G)){ const why = whyNot(G, q), rev = stolenBy(G, q.id);
+    B.push(h.tb(g, rev ? 'They hold what they took from our hall: ride within three days to win it back.' : why || `Their hall stands by ${seatName(q)}. Scouts say who is home before the warband rides.`, x + 10, w - 20, rev ? RED : why ? FAINT : DIM, 4, 'warRaids'));
+    B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'RAID THEIR HALL', null, why && !rev ? FAINT : null); const b = h.hits[h.hits.length - 1]; b.fn = () => h.open({k: 'raids', tab: 'targets', plan: q.id, prev: h.modal}); b.tip = 'warRaids'; }}); }
   h.pagedBlocks(g, 'rival', B, x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }

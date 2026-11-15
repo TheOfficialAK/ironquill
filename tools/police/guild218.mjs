@@ -12,7 +12,7 @@ const NAME = 'the guild growth G3 to G5 (iq-m5-218)';
 export async function g3(){
   const out = [], err = (t, w) => out.push(F('error', NAME, t, w || 'src/sim/hall.js'));
   const G = await imp('src/sim/guild.js'), H = await imp('src/sim/hall.js'), HS = await imp('src/sim/hallstage.js'), ST = await imp('src/sim/steward.js'), FG = await imp('src/sim/forge.js'), TB = await imp('src/sim/talkbank.js');
-  for (const id of H.ROOM_ORDER){ const want = id === 'maproom' ? 3 : 5, n = H.maxTier(id);
+  for (const id of H.ROOM_ORDER){ const want = id === 'maproom' ? 4 : 5, n = H.maxTier(id);      // (the Map Room's three grades and its fourth tier, the War Room, iq-m5-276)
     if (n !== want) err(`${H.ROOMS[id].name} rises to tier ${n}, not ${want}.`);
     const C = H.ROOMS[id].cost; for (let t = 1; t < C.length; t++) if (!(C[t][0] > C[t - 1][0]) || !(C[t][2] >= C[t - 1][2])) err(`${H.ROOMS[id].name}'s tier ${t + 1} costs no more than its tier ${t}.`);
     for (let t = 0; t <= n; t++){ const e = H.ROOMS[id].eff(t); if (!e || /undefined|NaN|null/.test(e)) err(`${H.ROOMS[id].name}'s words at tier ${t}: "${e}".`); } }

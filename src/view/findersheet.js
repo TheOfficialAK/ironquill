@@ -59,7 +59,7 @@ export function finderSheet(h, g, x, y, w, ht){
   // ON THE QUEUE
   head('ON THE QUEUE', 'finderQueue');
   if (!V.queue.length) B.push(h.tb(g, mode === 'steward' ? 'Nobody yet: the Steward puts free heroes on it once a day, or put one on below.' : 'Nobody yet: put a hero on below.', x + 10, w - 20, FAINT, 4));
-  for (const e of V.queue){ const tw = textWidth('TAKE OFF') + 12, NL = wrap(who(G, e.name), w - 34 - tw), WL = wrap(`${e.you ? 'Put on by you' : 'Put on by the Steward'}${e.why ? `; cannot go now: ${e.why}` : '; free to go'}.`, w - 34 - tw), bh = (NL.length + WL.length)*10 + 6;
+  for (const e of V.queue){ const tw = textWidth('TAKE OFF') + 12, NL = wrap(who(G, e.name), w - 34 - tw), WL = wrap(`${e.you ? 'Put on by you' : 'Put on by the Steward'}${e.why ? `; cannot go now: ${e.why}` : '; free to go'}.`, w - 34 - tw), bh = Math.max((NL.length + WL.length)*10 + 6, h.thumb ? h.thumb(0) : 0);      /* a row a thumb's height, so its button is (iq-m5-290) */
     B.push({h: bh + 3, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
       NL.forEach((l, i) => T(g, l, x + 14, by + 1 + i*10, CREAM)); WL.forEach((l, i) => T(g, l, x + 14, by + 1 + (NL.length + i)*10, e.why ? AMBER : FAINT)); h.tipHit(x + 8, by - 2, w - 22 - tw, bh, 'finderQueue');
       chip(h, g, x + w - 12 - tw, by + 1, 'TAKE OFF', () => { if (takeOffFinder(G, e.name)){ save(); say(`${e.name} is off the Party Finder.`); } }); h.withTip('finderQueue'); }}); }
@@ -70,7 +70,7 @@ export function finderSheet(h, g, x, y, w, ht){
     if (!cand.length) B.push(h.tb(g, 'Nobody else is free to go now.', x + 10, w - 20, FAINT, 4));
     for (const c of cand){ const co = isCo(G, c.n), ok = !c.why || c.why === 'mending', tw = textWidth('PUT ON') + 12;
       const sub = co ? (c.why ? `Of the Company, and cannot go now (${c.why}).` : `Of the Company: goes only by your hand. ${carryWithout(G, c.n) ? 'The rest carry on while they are out.' : 'The Company would wait where it stays until they are back.'}`) : c.why === 'mending' ? 'Mending: may wait on the queue until fit.' : 'Free to go.';
-      const NL = wrap(who(G, c.n), w - 34 - tw), SL = wrap(sub, w - 34 - tw), bh = (NL.length + SL.length)*10 + 6;
+      const NL = wrap(who(G, c.n), w - 34 - tw), SL = wrap(sub, w - 34 - tw), bh = Math.max((NL.length + SL.length)*10 + 6, h.thumb ? h.thumb(0) : 0);      /* a row a thumb's height, so its button is (iq-m5-290) */
       B.push({h: bh + 3, draw: by => { g.fillStyle = '#16131e'; g.fillRect(x + 8, by - 2, w - 16, bh);
         NL.forEach((l, i) => T(g, l, x + 14, by + 1 + i*10, ok ? CREAM : DIM)); SL.forEach((l, i) => T(g, l, x + 14, by + 1 + (NL.length + i)*10, ok ? FAINT : AMBER)); h.tipHit(x + 8, by - 2, w - 22 - tw, bh, co ? 'finderCompany' : 'finderQueue');
         chip(h, g, x + w - 12 - tw, by + 1, 'PUT ON', () => { if (!ok){ say(`${c.n} cannot go now: ${c.why}.`); return; } if (putOnFinder(G, c.n, true)){ save(); say(`${c.n} is on the Party Finder.`); } else say(`${c.n} cannot go on the Party Finder now.`); }, ok ? GOLD : FAINT); h.withTip('finderQueue'); }}); }

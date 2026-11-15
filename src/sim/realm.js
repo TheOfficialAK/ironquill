@@ -275,7 +275,7 @@ export function freshRealm(seed){
   return R;
 }
 /* how far the guild can see on the map: the Map Room charts every site of the grades its tier allows */
-export function mapReach(g){ const t = (g.rooms || {}).maproom || 0; return [2, 4, 6, 8][t]; }
+export function mapReach(g){ const t = (g.rooms || {}).maproom || 0; return [2, 4, 6, 8, 8][Math.min(4, t)]; }      // (tier IV the War Room charts no further, iq-m5-276)
 /* bring the sites in line with the guild's rank and Map Room; called whenever either may have changed */
 export function chart(g){
   const R = g.realm, reach = mapReach(g), ri = rankIndex(R.rank);

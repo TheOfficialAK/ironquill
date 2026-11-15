@@ -12,9 +12,11 @@
    - addTips({key: tip}): the hook for new parts of the game (curios, the household, the pack) to add their own.
    - tipKeys(): every key the glossary answers (the policing checks each one).
    Pure data: nothing here draws, and nothing here touches the guild (cosmetic only). */
+import { WAR_TIPS } from '../sim/warband.js';      // raiding rival halls (iq-m5-276)
 import { whole } from '../sim/numfmt.js';
 import { STRESS_TIPS } from '../sim/stress.js';
 import { MECH_TIPS } from '../sim/bossmech.js';      // a master's ways (iq-m5-226)
+import { BEAST_TIPS } from '../sim/beasts.js';      // the great beasts (iq-m5-277)
 import { setTips } from '../sim/sets.js';
 import { TYPE_TIPS } from '../sim/armourtype.js';
 import { ladderTips } from '../sim/ladder.js';
@@ -821,6 +823,7 @@ addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the
 addTips(TREASURY_TIPS);
 addTips(EPIC_TIPS);
 addTips(MAKER_TIPS);      // Larkspire's makers (iq-m5-219)
+addTips(WAR_TIPS);      // raids on rival halls and the war chest (iq-m5-276)
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
 addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS);      // the Company's camp (iq-m5-100)
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
@@ -828,6 +831,7 @@ addTips(BOND_TIPS); addTips(FINDER_TIPS); addTips(RUN_TIPS); addTips(DISMISS_TIP
 addTips(TYPE_TIPS);      // armour by type (iq-m5-242)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
 addTips(MECH_TIPS);      // a master's ways by grade (iq-m5-226)
+addTips(BEAST_TIPS);      // the great beasts, the hunt, giants beyond the lair (iq-m5-277)
 addTips(setTips());      // item sets (iq-m5-217)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)
 addTips(heatTips()); addTips(COMM_TIPS);      // the Heat dial and the commissions (iq-m5-203)

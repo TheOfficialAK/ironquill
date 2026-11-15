@@ -40,6 +40,7 @@ import { mapCrossings, mapLandings, deckZ, placeStreets, siteSpot, roadNear, wat
 import { SITE_SET, SETTINGS } from '../sim/settings.js';      // the newer dungeons' pictures by their setting (iq-m5-067)      // the roads' own lines (iq-m5-067)
 import { routeNodes } from '../sim/realm.js';
 import { raidersAt } from '../sim/vault.js';      // the raiders on their road to the hall (iq-m5-197)
+import { drawBeastsOnMap } from './beastmap.js';      // the great beasts on the map (iq-m5-277)
 import { roadWorks } from '../sim/roads.js';      // the Treasury's roads, estates, ventures and livery (Treasury II)
 import { venturesOut, ventureAt } from '../sim/ventures.js';
 import { qdMarks, qdWalkers } from '../sim/questdungeons.js';
@@ -1430,6 +1431,9 @@ export class RealmMap {
       if (sh.name){ this.labels.push({unit: true, x, y: y - sp.ay - 6, text: sh.name.toUpperCase(), col: '#e8e2f2'}); unitHit(this, x, y, {k: 'ship', name: sh.name, big: !!sh.big}); } }
     // the other guilds' parties, on their way to a site or home again, under their own banners
     this._rivShown = 0;
+    // the great beasts (iq-m5-277, the addition 28; view/beastmap.js): the beast, its shadow and trail, the farms it burned,
+    // the roads it shuts and the travellers fleeing it; tapped for its card
+    drawBeastsOnMap(this, c, S, g, t, vw, vh, {hit: (x, y, u) => unitHit(this, x, y, u), walker: (look, x, y, fl, fr) => putSprite(c, A.person(look, 'walk', 'r', fr), x, y, fl, 6), label: (x, y, text) => this.labels.push({unit: true, x, y, text, col: '#ff9a8a'})});
     // raiders on the road to the hall (iq-m5-197, the user's point 7): from their guild's home, under its banner, camped by
     // the road at night; tapped for a card (view/groupsheet.js 'raiders'). Counted in the crowd budget of rival parties
     { const RP = R.raids && R.raids.plan, ra = RP && !RP.cult && raidersAt(g), q = ra && ra.phase === 'road' && (R.rivals ? R.rivals.list : []).find(z => z.id === RP.by);

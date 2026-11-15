@@ -21,6 +21,7 @@ import { useArt } from './skillfx.js';
 import { lookOf, personLayers } from './herolook.js';
 import { fitKinds, FIT_BY_K } from '../sim/fitting.js';
 import { typeOf } from '../sim/armourtype.js';
+import { PRIZES } from '../sim/beastdata.js';      // a great beast's prize: its own icon and its colour about it (iq-m5-277)
 
 export const bandOf = it => !it ? 1 : it.power < 180 ? 1 : it.power < 480 ? 2 : 3;
 const VAR = {sword: [['Broadsword', 'broad'], ['Arming', 'arming'], ['Longsword', 'long']], axe: [['Bearded', 'beard'], ['War Axe', 'war']],
@@ -58,11 +59,11 @@ const setL = (it, n) => it && it.set && META[`st_${it.set.id}_${n}`] ? `st_${it.
 /* a set piece's own layer (drawn from its calling's layer, tools/art/sets217.py) where there is one, else the typed layer */
 const setOr = (it, untyped, typed) => { if (it && it.set){ const n = untyped(), s = setL(it, n); if (s !== n) return s; } return typed(); };
 export function gearLayers(h){
-  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) + (g[k].fit ? '^' + g[k].fit.k : '') + (typeOf(g[k]) || '') : '-').join('|') + h.cls + (h.sub || '') + (h.name || '');
+  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) + (g[k].fit ? '^' + g[k].fit.k : '') + (typeOf(g[k]) || '') : '-').join('|') + h.cls + (h.sub || '') + (h.houseCloak || '') + (h.name || '');
   if (h._lk === key) return h._layers;
   const look = lookOf(h.name || h.cls, h.cls), helm = headOf(h.cls, g.helm);
   const P = personLayers(look, helm && META[helm] ? helm : null), L = [];
-  if (h.sub && META['hc_' + h.sub]) L.push('hc_' + h.sub);
+  if (h.houseCloak && META[h.houseCloak]) L.push(h.houseCloak); else if (h.sub && META['hc_' + h.sub]) L.push('hc_' + h.sub);      // (another guild's house cloak, iq-m5-276)
   const ct = typeOf(g.chest), body = setOr(g.chest, () => 'hb_' + h.cls + '_' + plain(g.chest), () => bodyOf(h.cls, g.chest, ct));
   L.push(P.skin, body);
   if (g.boots) L.push(setOr(g.boots, () => `hbt_${h.cls}_${plain(g.boots)}_${bandOf(g.boots)}`, () => feetOf('hbt', h.cls, g.boots, 'treads')));      // boots and gloves (iq-m5-063), by their own type (iq-m5-242); a set piece in its set's trim (iq-m5-217)
@@ -111,6 +112,7 @@ export function itemIcon(it){
   if (!it) return 'ic_trinket';
   if (it.unique && META[`ic_u_${it.unique}_${it.rar}`]) return `ic_u_${it.unique}_${it.rar}`;
   if (it.set && META[`ic_st_${it.set.id}_${it.set.p}`]) return `ic_st_${it.set.id}_${it.set.p}`;      // a set piece's own icon (iq-m5-217)
+  if (it.beast && META['ic_wb_' + it.beast]) return 'ic_wb_' + it.beast;      // a great beast's prize, its own icon (iq-m5-277)
   const slot = it.slot === 'ring2' ? 'ring' : it.slot, m = mat(it);
   const key = ICON_SLOT[slot] ? `${slot}_${it.kind}` : slot === 'ring' || slot === 'amulet' || slot === 'trinket' ? `${slot}_${variantOf(Object.assign({}, it, {kind: slot}))}` : it.kind === 'quiver' ? 'quiver' : `${it.kind}_${variantOf(it)}`;
   const n = `ic_${key}_${m}`; return META[n] ? n : META[`ic_${key}_epi`] && (m === 'leg' || m === 'anc') ? `ic_${key}_epi` : 'ic_' + it.ic;
@@ -137,6 +139,8 @@ export function drawGearFx(g, h, layers, x, y, flip, s, now){
       const tx = flip ? w - 1 - b[2] : b[2], px = Math.round(x + (tx - (flip ? w - 1 - ax : ax))*s), py = Math.round(y + (b[1] + 1 - ay)*s), r = Math.sin(k*Math.PI)*2.5*s;
       g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,240,255,${(Math.sin(k*Math.PI)*.9).toFixed(2)})`; g.fillRect(px - Math.round(r), py, Math.round(r*2) + 1, s); g.fillRect(px, py - Math.round(r), s, Math.round(r*2) + 1); g.restore(); } } }
   if (wpn && wl && wpn.sky) skySheen(g, wl, x, y, flip, s, now);      // a skyiron piece (iq-m5-219)
+  if (wpn && wl && wpn.beast && PRIZES[wpn.beast]) motes(g, wl, x, y, flip, s, PRIZES[wpn.beast].glow, now + .7, 3);      // a great beast's prize: its colour drifting off it (iq-m5-277)
+  if (off && ol && off.beast && PRIZES[off.beast]) motes(g, ol, x, y, flip, s, PRIZES[off.beast].glow, now + 1.9, 2);
 }
 /* skyiron's own look (iq-m5-219): the meteoric iron's cold blue-grey catching the light, a sheen that runs down the
    piece's length now and then (the skyiron ramp of view/propart.js: #b8c4dc lightest, #66708e its middle) */

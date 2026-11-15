@@ -20,7 +20,7 @@ import { T as TILE } from '../sim/dungeon.js';
 import { los as losOf } from '../sim/path.js';
 import { cachedNight, cachedEmber, shadeOf } from './buildart.js';
 import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../gfx/shade.js';
-import { drawMount, drawStanding } from './trophyart.js';
+import { drawMount, drawStanding, drawGreatMount } from './trophyart.js';
 import { foeIngest, drawFoeFx, drawDanger, foeShield, foeOnHero } from './foefx.js';
 import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';
 import { powerIngest, drawPowerFx } from './powerfx.js';      // legendary powers, seen (iq-m5-199)      // the fight affixes, seen (iq-m5-170)
@@ -85,7 +85,18 @@ function foeSeen(run, f){
 }
 export function heroLayers(h){
   if (h.layers) return h.layers;                                              // an animal, or anything else drawn from its own sprite
-  return gearLayers(h);
+  return h.raidKit ? raidLayers(h) : gearLayers(h);
+}
+/* a raider's kit (iq-m5-276, the M6 design's 7A; tools/art/raid276.py): the hero's own gear under a dark cloak, the
+   calling's blackened plate, harness, jerkin or robe, and a sallet or a hood with the face wrapped (hair and beard hidden
+   under it); front and back alike through view/backs.js. Our warband and every rival's raiders wear it. View only */
+export function raidLayers(h){
+  const base = gearLayers(h), key = base.join('|') + '#raid'; if (h._rk === key) return h._rkL;
+  const cls = h.cls, body = 'ha_raid_' + cls, head = 'hh_raid_' + cls;
+  if (!META[body] || !META[head]) return base;
+  const L = ['hc_raid'].concat(base.filter(n => !/^(hc_|hr_|hd_|hh_|hp_)/.test(n)));
+  const at = L.findIndex(n => /^(hw_|ho_)/.test(n)); L.splice(at < 0 ? L.length : at, 0, body, head);
+  L.build = base.build; L.fit = base.fit; L.fitCol = base.fitCol; h._rk = key; h._rkL = L; return L;
 }
 
 /* a flame's breath: layered waves and a little noise around 1, different for every fire (ph); amp scales it */
@@ -564,7 +575,7 @@ export class WorldView {
     if (RG.hold && !foe){ const H = {hold: RG.hold, fc, sc}; this.held.set(e.id, H);      // the party's light in the bearer's far hand: a torch while one burns, else a lantern
       if (e.id === this.bearerId || (e.stranger && e.torch && !e.downed && !run.home)){ H.kind = e.stranger ? 'torch' : lightKind(run.where, this.bearerLit); /* (iq-m5-137: a torch, or a lantern where the kind of dungeon calls for one) */ H.src = heldPoint(H.kind, RG.hold.far, fc, sc); (H.kind === 'torch' ? drawTorch : drawLantern)(g, RG.hold.far, fc, sc, now, e.id); } }      // (another party in the dungeon carries its own torch, iq-m5-110)
     if (e.gear){ const A = RG.arm; g.save(); if (A && A.rot){ g.translate(A.dx, A.dy); g.translate(A.px, A.py); g.rotate(A.rot); g.translate(-A.px, -A.py); } else if (A) g.translate(A.dx, A.dy); drawGearFx(g, e, layers, RG.x, RG.y, fc < 0, sc, now); g.restore(); }
-    if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5); RG.tint(g, '#ffffff'); g.globalAlpha = dead ? Math.max(0, 1 - this.fadeOf(e)/1.2) : 1; }
+    if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5) * (e.great ? .3 : 1); RG.tint(g, '#ffffff'); g.globalAlpha = dead ? Math.max(0, 1 - this.fadeOf(e)/1.2) : 1; }
     if (e.m || e.bspec) this.monOverlay(g, e, bx, by, sc, now, dead, layers, fc, RG);
     if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
     if (!foe && !dead) this.heroOverlay(g, run, e, x, y, now);
@@ -641,7 +652,7 @@ export class WorldView {
     const LK = floorLook(run, d), OPEN = !!(LK && LK.open); curD = d;
     // a dungeon's walls built stone by stone (view/wallart.js, iq-m5-142): its look by the setting or the site's kind and
     // country; a cave or a den's raw rock (view/cliffart.js); a barrow keeps its dry-stone
-    const DUN = WALLART.on && !run.home && !run.raid && !d.bg, WST = DUN && !(LK && LK.rock) ? wallStyle(run.where, LK && LK.tall && /^dw_(\w+)_$/.test(LK.tall) ? LK.tall.slice(3, -1) : null) : null, CAVE = DUN && !WST && !(LK && LK.rock) ? caveRock(run.where) : null;
+    const DUN = WALLART.on && !run.home && !run.raid && !d.bg, RIV = WALLART.on && run.raid && run.raid.away && d.wallLook, WST = RIV ? d.wallLook : DUN && !(LK && LK.rock) ? wallStyle(run.where, LK && LK.tall && /^dw_(\w+)_$/.test(LK.tall) ? LK.tall.slice(3, -1) : null) : null, CAVE = DUN && !WST && !(LK && LK.rock) ? caveRock(run.where) : null;
     WALLART.left = WALLART.budget; if (WST) wallFloor(d);
     const DECO = WST ? decoCells(d) : null, fixAt = DECO ? (c, r) => DECO.has(r*d.W + c) : null;
     const wallAt = (c, r, x, y, tall) => { const cv = wallBlock(WST, c, r, tall, isFloor(c, r + 1), isFloor(c + 1, r), fixAt); if (!cv) return false; g.drawImage(cv, Math.round(x - 16), Math.round(y)); return true; };      // (a dungeon under the open sky stands in its country, iq-m5-067)
@@ -821,7 +832,7 @@ export class WorldView {
       const hw = d.wk ? d.wk[r*d.W + c] : 0, tall = (LK && LK.tall) || ['iw_', 'hw_', 'hwr_', 'dw_mine_'][hw] || 'iw_', low = (LK && LK.low) || ['iws_', 'hws_', 'hwsr_', 'dws_mine_'][hw] || 'iws_';   // crypt, dressed or weathered stone, a mining town's cliff (iq-m5-085); or the setting's own (iq-m5-067)
       const bk = d.back && d.back[r*d.W + c];      // a guild building's back wall, standing (iq-m5-073: only the front walls are lowered)
       const st = d.stand && d.stand.get(r*d.W + c);      // the old seat's standing corner: tall, broken along its top (view/hallmap.js)
-      if (bk){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => spr(g, n, x, y - WALL), boxOf(n, x, y - WALL)); }      // (faint where it hides someone, like any tall wall)
+      if (bk){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (!(WST && wallAt(c, r, x, y - WALL, true))) spr(g, n, x, y - WALL); }, boxOf(n, x, y - WALL)); }      // (another guild's hall in its own stone, iq-m5-276)      // (faint where it hides someone, like any tall wall)
       else if (st){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (st >= WALL) return spr(g, n, x, y - WALL); g.save(); g.beginPath(); g.moveTo(x - 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x + 16, y + 8); g.lineTo(x + 16, y - 90); g.lineTo(x - 16, y - 90); g.closePath(); g.clip(); spr(g, n, x, y - st); g.restore(); }, boxOf(n, x, y - st)); }
       else if (front && !behind && ((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]))){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => cutWall(g, n, x, y, WST ? () => wallAt(c, r, x, y - WALL, true) : null), null, {ob: [x - 16, y - 40, x + 16, y + 16]}); }      // walls down: cut, with its capstone (iq-m5-055); a ruin under the sky, broken low (iq-m5-067)
       else if (CAVE || (LK ? LK.rock : hw === 4)){ const rv = (c*7 + r*13 + (c*r) % 5) & 7, look = CAVE || (LK && LK.rock) || d.rock || 'plain';      // natural rock: a scene's cliffs, a gallery's face, a cave's or a den's hollow (view/cliffart.js, iq-m5-116, iq-m5-142)
@@ -902,6 +913,7 @@ export class WorldView {
       if (board) add(t.x + t.y - .46, () => { const X = Math.round(x), Y = Math.round(y), top = Y - t.lift - 13; g.fillStyle = 'rgba(20,16,34,.3)'; g.fillRect(X - 9, Y - 1, 19, 3);
         g.fillStyle = '#3a2614'; g.fillRect(X - 9, top, 2, Y - top); g.fillRect(X + 7, top, 2, Y - top); g.fillStyle = '#5a3a22'; g.fillRect(X - 8, top + 1, 16, Math.min(28, Y - top - 6)); g.fillStyle = '#7a5232'; g.fillRect(X - 9, top, 18, 1); g.fillRect(X - 8, top + 1, 1, Math.min(28, Y - top - 6)); });
       if (t.k === 'mount') add(t.x + t.y - .45 + (t.dx != null ? .5 : 0), () => { drawMount(g, t.look, x + (t.dx || 0), y - t.lift, t.taken); if (t.taken) this.labels.push({kind: 'text', x: x + (t.dx || 0), y: y - t.lift - 12 - (t.dx != null ? 0 : 0), text: `TAKEN BY ${String(t.by || 'RAIDERS').toUpperCase()}`, col: '#ff9a8a', alpha: .9}); });
+      else if (t.k === 'great') add(t.x + t.y + .3, () => drawGreatMount(g, t.look, x, y - t.lift));      // a great beast's head, a great mount on the back wall (iq-m5-277)
       else if (t.k === 'rack') add(t.x + t.y + .4, () => { const X = Math.round(x), Y = Math.round(y);      // two rough posts and a crossbar
         g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(X, Y, 22, 6, 0, 0, 7); g.fill(); g.fillStyle = '#3a2614'; g.fillRect(X - 21, Y - 34, 3, 34); g.fillRect(X + 18, Y - 34, 3, 34);
         g.fillStyle = '#5a3a22'; g.fillRect(X - 22, Y - 33, 44, 3); g.fillStyle = '#7a5232'; g.fillRect(X - 22, Y - 33, 44, 1); g.fillRect(X - 21, Y - 34, 1, 34); });
@@ -1028,7 +1040,7 @@ export class WorldView {
         if (e.hold) e.hold(g, Math.round(bx), Math.round(by), e, now, {spr, glow});      // what they carry in a town's happening: a bucket, a lantern, a drum, a wooden sword, a rider
         // a legendary or ancestral weapon glows in its own colour (weapons take no dark edge; src/gfx/depth.js)
         if (e.gear) drawGearFx(g, e, layers, bx, by, fc < 0, sc, now);      // the finest gear glows (view/gearart.js)
-        if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5); for (const n of layers) sprTint(g, n, bx, by, fc < 0, sc, '#ffffff'); }
+        if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5) * (e.great ? .3 : 1); for (const n of layers) sprTint(g, n, bx, by, fc < 0, sc, '#ffffff'); }
         if (e.m || e.bspec) this.monOverlay(g, e, bx, by, sc, now, dead, layers, fc);      // (a built boss: its element's tint and glow)
         if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
         if (!foe && !dead) this.heroOverlay(g, run, e, x, y, now);

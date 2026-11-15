@@ -40,7 +40,10 @@ export const TRE_ITEMS = {
   village: {name: 'Founded villages', purse: 'Build', rank: 4}, roads: {name: 'Roads, bridges and waystations', purse: 'Build', rank: 3}, monument: {name: 'Monuments', purse: 'Build', rank: 3},
   wings: {name: 'New wings', purse: 'Build', rank: 4}, estates: {name: 'Estates', purse: 'Build', rank: 3}, livery: {name: 'Livery and decor', purse: 'Build', rank: 2},
   trainer: {name: 'Famous trainers', purse: 'Arm', rank: 3}, wish: {name: 'Heroes\' wishes', purse: 'Arm', rank: 3}, squire: {name: 'Squires', purse: 'Arm', rank: 3}, scholars: {name: 'Scholars and cartographers', purse: 'Arm', rank: 2},
-  patron: {name: 'Patronage', purse: 'Save'}, ventures: {name: 'Trade ventures', purse: 'Save', rank: 3}};
+  patron: {name: 'Patronage', purse: 'Save'}, ventures: {name: 'Trade ventures', purse: 'Save', rank: 3},
+  // the war chest (iq-m5-276, M6.1, the M6 design's 25A): opened with raiding at rank C (sim/warchest.js)
+  fort: {name: 'Fortifications', purse: 'Build', rank: 3}, insure: {name: 'Insurance on the vault', purse: 'Save', rank: 3}, ransom: {name: 'Ransoms', purse: 'Save', rank: 3},
+  chest: {name: 'The war chest', purse: 'Save', rank: 3}, raids: {name: 'Raids: scouts and sellswords', purse: 'Arm', rank: 3}};
 /* does the guild's rank open this item yet (Treasury II's items open at a rank, so a new guild's first weeks are as before) */
 export const treOpen = (g, item) => { const I = TRE_ITEMS[item]; return !I || I.rank == null || rankIndex((g.realm || {}).rank || 'F') >= I.rank; };
 export const RANK_WORD = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];

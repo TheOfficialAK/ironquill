@@ -69,6 +69,8 @@ import { perfWords } from './view/perform.js';      // the follow card's words f
 import { lifeHour } from './sim/life.js';
 import { worldDay, postHour } from './sim/changes.js';
 import { raidHour, vaultDay, fixVault, raidReplay, raidRoad } from './sim/vault.js';
+import { warReplay, poss } from './sim/warband.js';      // our raids on rival halls (iq-m5-276)
+import { dressRival } from './view/rivalhall.js';      // every guild's hall its own (iq-m5-276)
 import { forgeDay } from './sim/forge.js';
 import { stewardDay } from './sim/steward.js';
 import { housesDay, housesHour } from './sim/houses.js';
@@ -89,6 +91,7 @@ import { campWatch, testRecord, CN_TEST } from './sim/campnight.js';
 import { regionAt } from './sim/services.js';
 import { lifeNow, personById, placeSceneNow } from './sim/life.js';
 import { gamesSceneNow } from './sim/games.js';      // the Games' tourney final, fought in the tiltyard (round 6)
+import { beastSceneNow } from './sim/beasts.js';      // a great beast's hunt or a giant beyond the lair, watched in step with the clock (iq-m5-277)
 import { checkUpdate } from './view/update.js';      // the version as a button (iq-m5-241)
 import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, drawStart, startReady, startContinue, startFadeIn, uiScaleOf, holdDown, holdUp } from './view/startpage.js';      // the start page (iq-m5-088)
 import { startSummary } from './view/startinfo.js';
@@ -374,11 +377,17 @@ function panRaid(sx, sy){ if (!raidRun) return; const d = raidRun.d, c = raidCam
   raidCam.follow = null; raidCam.free = [Math.max(2, Math.min(d.W - 2, c[0] - dX)), Math.max(2, Math.min(d.H - 2, c[1] - dY))]; if (raidRun) raidRun.cam = raidCam.free.slice(); }
 function watchRaid(at){ const E = raidReplay(guild, at); if (!E) return false;      // (iq-m5-197: a past raid can be watched while another is on; the live one again from its chip, watchLive)
   raidAgain = {E, t: 0, over: 0, live: ((guild.realm.raids || {}).live || {}).start ?? null}; raidRun = null; hud.open({k: 'hallmap'}); hud.banner = {text: 'THE RAID AGAIN', sub: `${E.name} at the gate, ${onDay(E.day, guild)}`, t: 0}; return true; }
+/* our warband's raid on a rival's hall (iq-m5-276, sim/warband.js): watched live from the moment it is at (its kept inputs
+   replayed from the start, brought to now) or again as a replay; played on the rival's own hall, built from the inputs */
+function watchWar(at, live){ const B = (guild.realm.war || {}).band, E0 = live && B && B.at === at && (guild.clock || 0) >= B.at ? B : warReplay(guild, at); if (!E0) return false;
+  const E = {at, day: E0.day || Math.floor(at/DAY) + 1, name: E0.name, cols: E0.cols, inputs: E0.inputs, ours: true, replay: !live};
+  raidAgain = {E, t: live ? Math.max(0, (guild.clock || 0) - at) : 0, over: 0, live: ((guild.realm.raids || {}).live || {}).start ?? null}; raidRun = null; hud.open({k: 'hallmap'});
+  hud.banner = {text: live ? 'THE WARBAND' : 'THE RAID AGAIN', sub: `At ${poss(E.name)} hall${live ? '' : ', ' + onDay(E.day, guild)}`, t: 0}; return true; }
 function raidView(dt = 0){
   const L = guild.realm.raids && guild.realm.raids.live; if (L && raidAgain && raidAgain.live !== L.start) raidAgain = null;      // a raid that begins puts a replay away; one chosen while it was on plays on
   const src = raidAgain ? raidAgain.E.inputs : L ? L.inputs : null; hud.raidAgain = raidAgain ? raidAgain.E : null;
   if (!src){ raidRun = null; hud.raidLook = null; return null; }
-  if (!raidRun || raidRun.seed !== (src.seed >>> 0)){ raidRun = newRaid(src); hallView.cam = null; hallView.dead = new Map(); raidCam.free = null; raidCam.follow = null; }
+  if (!raidRun || raidRun.seed !== (src.seed >>> 0)){ raidRun = newRaid(src); if (raidRun.raid && raidRun.raid.away) dressRival(raidRun);      /* (another guild's hall dressed before its first frame, iq-m5-276) */ hallView.cam = null; hallView.dead = new Map(); raidCam.free = null; raidCam.follow = null; }
   if (raidAgain){ raidAgain.t += dt * (speed || 0) * PACE; if (raidRun.result && (raidAgain.over += dt) > 4){ raidAgain = null; hud.raidAgain = null; raidRun = null; hud.note = {text: 'The replay is over.', t: 0}; return null; } }
   const want = Math.floor(Math.max(0, raidAgain ? raidAgain.t : (guild.clock || 0) - L.start) / DT);
   for (let n = 0; raidRun.tick < want && !raidRun.result && n < 4000; n++){ raidStep(raidRun); if (want - raidRun.tick < 40){ hallView.ingest(raidRun); soundHear(raidRun); } }
@@ -402,7 +411,7 @@ function sceneView(){
   if (forcedScene && guild.clock - forcedScene.start > forcedScene.e.scene.time + 2) forcedScene = null;
   // the road's scenes, and the places' own (iq-m5-043: the deep seam, the Long Hunt, the King's Lists, a legend out in the
   // country), played while the Company stays in a place: from the realm map or that town you are brought to it
-  const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start, place: forcedScene.place} : epicSceneNow(guild) || sceneNow(guild) || placeSceneNow(guild) || gamesSceneNow(guild); if (!N){ sceneRun = null; hud.scenePlace = null; return null; }
+  const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start, place: forcedScene.place} : epicSceneNow(guild) || sceneNow(guild) || placeSceneNow(guild) || gamesSceneNow(guild) || beastSceneNow(guild); if (!N){ sceneRun = null; hud.scenePlace = null; return null; }
   const o = N.e.scene.o; hud.scenePlace = N.place || null;
   const sceneKey = (o.seed >>> 0) + '|' + o.id + '|' + (o.map || '') + '|' + (o.land ? o.land.terrain + '/' + o.land.region : '');      // (two test scenes may share a seed: iq-m5-146)
   if (!sceneRun || sceneRun.key !== sceneKey){ sceneRun = newScene(o); sceneRun.key = sceneKey; sceneWV.cam = null; sceneWV.dead = new Map();
@@ -601,7 +610,7 @@ function finishAway(){
 function presentNow(){
   for (let n = 0; n < 200; n++){ const before = raidRun ? raidRun.tick : -1; raidView(); if (!raidRun || raidRun.result || raidRun.tick === before) break; }
   if (raidRun) hallView.cam = null;
-  const N = sceneNow(guild) || placeSceneNow(guild) || gamesSceneNow(guild);
+  const N = sceneNow(guild) || placeSceneNow(guild) || gamesSceneNow(guild) || beastSceneNow(guild);      // (a great beast's hunt too, iq-m5-277)
   if (N){ const o = N.e.scene.o; if (!sceneRun || sceneRun.seed !== (o.seed >>> 0)){ sceneRun = newScene(o); sceneSeen = o.seed; sceneWV.cam = null; sceneWV.dead = new Map(); }
     const want = Math.floor(N.at / DT); for (let n = 0; sceneRun.tick < want && !sceneRun.result && n < 200000; n++) sceneStep(sceneRun);
     for (const f of sceneRun.foes) if (!f.alive) sceneWV.dead.set(f.id, 2); }
@@ -1037,6 +1046,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   // is settling or the two saves are being swapped
   hud.onVersion = START.onVersion = () => checkUpdate({busy: () => catchUp ? 'time away is still being settled' : swapping ? 'the saves are being swapped' : null,
     save: () => { saveGuild(); try { localStorage.setItem(SAVE, localSnap()); } catch (e) {} saveHeard(); cloud.push(); }, flush: () => cloud.flush()});
+  hud.onWatchWar = (at, live) => watchWar(at, live);      // our warband's raid, live or again (iq-m5-276)
   hud.onWatchLive = () => { raidAgain = null; hud.raidAgain = null; raidRun = null; hud.open({k: 'hallmap'}); return true; };      // the raid under way, from any of its WATCH chips (iq-m5-197)      // a past raid watched again (iq-m5-136)
   // COMPANY (iq-m5-172, the UI redesign's A1; it took over FIND THE COMPANY, iq-m5-084, the user, 3 Nov: "tap to bring us
   // to where the company is ... instead of having to pan all the way back"): with the realm map following the Company, the
@@ -1099,6 +1109,17 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
         vars: {hero: names[1] || names[0], dest: 'Greywater', house: 'House Varrow', rival: 'The Gilded Horn', rivalCols: ['#c43a3a', '#f2c55e']}};
       if (ride) o.ride = ride;      // met by coach (iq-m5-196)
       forcedScene = {e: {scene: {o, time: resolveScene(o).result.time}, card: card || null}, start: guild.clock}; sceneSeen = null; hud.open({k: 'realm'}); return forcedScene.e.scene.time; },
+    /* test harness: a great beast's hunt on a battlefield (iq-m5-277): __iq.testBeast('dragon', 'bf_cliff', 'cinder', 6) */
+    testBeast: async (kind, map, region, n, wx, seed) => { const {KINDS, TIERS} = await import('./sim/beastdata.js'), K = KINDS[kind]; if (!K) return null; const names = Object.keys(guild.heroes), lv = TIERS[K.tier].lv;
+      const party = Array.from({length: Math.max(1, n || 4)}, (_, i) => { const nm = names[i % names.length], h = guild.heroes[nm]; return {name: i < names.length ? nm : nm + ' ' + (i + 1), cls: h.cls, lv, gear: {}}; });
+      const o = {seed: seed != null ? seed : 2770 + kind.length*31 + (map || '').length, id: 'beasthunt', map: map || K.fields[0], land: {terrain: 'farm', region: region || K.homes[0], beast: kind, wx: wx || 'clear'}, level: lv, party, luck: 0, grade: TIERS[K.tier].grade, noMatch: true, foes: [{kind: 'wb_' + kind, n: 1, at: 'set'}], vars: {hero: party[0].name}, title: 'A GREAT BEAST AT BAY', sub: K.name.replace(/^t/, 'T')};
+      forcedScene = {e: {scene: {o, time: resolveScene(o).result.time}}, start: guild.clock}; sceneSeen = null; hud.open({k: 'realm'}); return forcedScene.e.scene.time; },
+    /* test harness: a giant beyond a lair in its own form (iq-m5-277): __iq.testGiant('undead', 6) */
+    testGiant: async (fam, n, lv) => { const {giantForm, BEAST, GIANT_TITLE} = await import('./sim/beasts.js'), GF = giantForm(fam), names = Object.keys(guild.heroes), L = lv || 50;
+      const party = Array.from({length: Math.max(1, n || 4)}, (_, i) => { const nm = names[i % names.length], h = guild.heroes[nm]; return {name: i < names.length ? nm : nm + ' ' + (i + 1), cls: h.cls, lv: L, gear: {}}; });
+      const o = {seed: 2790 + fam.length*17, id: 'giantboss', map: 'bf_arena', land: {terrain: 'hills', region: 'vellmarch'}, level: L, party, luck: 0, grade: 6, noMatch: true, vars: {hero: party[0].name}, title: 'A GIANT BEYOND THE LAIR', sub: GIANT_TITLE[fam] || 'A giant',
+        foes: [{kind: 'giant', n: 1, at: 'set', spec: {mon: {fam, look: GF.art.startsWith('mgc_') ? 'centipede' : 'skel', role: 'brute', el: GF.el}, hp: BEAST.giant.hp, dmg: BEAST.giant.dmg, name: (GIANT_TITLE[fam] || 'the Colossus').replace(/^t/, 'T'), big: GF.big, layers: [GF.art], beast: null}, beast: 'giant', bo: {moves: GF.moves, names: GF.names}}]};
+      forcedScene = {e: {scene: {o, time: resolveScene(o).result.time}}, start: guild.clock}; sceneSeen = null; hud.open({k: 'realm'}); return forcedScene.e.scene.time; },
     /* test harness: play one of the places' own scenes now (iq-m5-043): __iq.testPlaceScene('seam', {branch: 'breach'}), */
     /* ('longhunt'), ('lists'), ('legend', {id: 'rm-wyrm', branch: 'beast'}); shown as if the Company were in its town */
     testPlaceScene: async (k, o) => { o = o || {}; const PS = await import('./sim/placescenes.js'), LG = await import('./sim/legends.js'), RS = await import('./sim/run.js'), SC = await import('./sim/scene.js');

@@ -123,6 +123,8 @@ export const CANARIES = [
   {name: 'code hidden by a line comment', guards: 'static:code hidden by a line comment', fn: () => CML.canary()},
   {name: 'the known failures', guards: 'the baseline (tools/police/known.mjs)', fn: () => KN.canary()},
   {name: 'the pace guard', guards: 'sim:the pace guard', fn: () => PACE.canary()},
+  {name: 'raiding rival halls', guards: 'sim:raids on rival halls over weeks (iq-m5-276)', fn: async () => (await import('./raid276.mjs')).canary()},
+  {name: 'the war chest (insurance, ransom, sellswords)', guards: 'data:raiding rival halls (iq-m5-276)', fn: async () => (await import('./raid276.mjs')).canaryChest()},
   {name: 'sound never touches the sim', guards: 'sim:sound never touches the sim, data:every place and effect has a sound', fn: () => soundCanary()},
   {name: 'every check seeded', guards: 'every check (tools/police/honest.mjs)', fn: async () => {
     const a = await withSeed('x', () => [Math.random(), Math.random()]), b = await withSeed('x', () => [Math.random(), Math.random()]), c = await withSeed('y', () => Math.random());
@@ -149,6 +151,7 @@ export const CANARIES = [
   {name: 'how and the handbook', guards: 'data:how and the handbook', fn: () => handbookCanary()},
   {name: 'determinism', guards: 'tools/determinism.mjs', fn: () => determinismCanary()},
   {name: 'letting a hero go', guards: 'sim:letting a hero go: refused and allowed, gear, ledger, squads, nothing left dangling', fn: async () => (await import('./dismiss280.mjs')).canary()},
+  {name: 'the great beasts', guards: 'sim:the great beasts over months: roaming, the card, rivals, the dragon (iq-m5-277)', fn: async () => (await import('./beasts277.mjs')).canary()},
   {name: 'waiting monsters', guards: 'live:waiting monsters', fn: () => waitfoesCanary()},
   {name: 'dashes keep to the floor', guards: 'live:the ranged keep their distance, dashes keep to the floor (iq-m5-289a)', fn: () => dashCanary()},
   {name: 'a scouted raid met at the gate', guards: 'live:a scouted raid met at the gate (iq-m5-289a)', fn: () => gateCanary()},

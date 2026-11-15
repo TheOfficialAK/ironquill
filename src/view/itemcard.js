@@ -35,6 +35,7 @@ import { the } from '../sim/words.js';
 import { SETS, SET_COL, SET_POWERS } from '../sim/setdata.js';
 import { setsWorn } from '../sim/items.js';
 import { twoWords, fourWords, gotOf } from '../sim/sets.js';
+import { KINDS, PRIZES } from '../sim/beastdata.js';      // the great beasts' prizes (iq-m5-277)
 
 export const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 export const RNAME = {com: 'Common', anc: 'Ancestral', leg: 'Legendary', epi: 'Epic', rar: 'Rare', unc: 'Uncommon'};
@@ -107,6 +108,7 @@ export function cardRows(hud, g, G, it, o, x, w){
       NL.forEach((l, i) => big(g, l, X + 28, by - 2 + i*15, ncol)); tip(X - 2, by - 2, iw + 4, NL.length*15 + 2, 'itemCard'); }});
     rows.push({h: 10, draw: by => { const a = T(g, sub, X, by, DIM); tip(X - 2, by - 2, a + 4, 12, it.set ? 'itemSet' : 'rarity:' + it.rar); }});
     { const tw = typeWord(it); if (tw) rows.push({h: 10, draw: by => { const a = T(g, `Worn as ${tw}`, X, by, DIM); tip(X - 2, by - 2, a + 4, 12, typeTip(it)); }}); }      // how it is made (iq-m5-242)
+    if (it.beast && PRIZES[it.beast]) line(`Taken from ${KINDS[it.beast] ? KINDS[it.beast].name : 'a great beast'}: ${PRIZES[it.beast].what}.`, '#e6a26a', 'beastPrize');      // a great beast's prize, its own piece (iq-m5-277)
     rows.push({h: 12, draw: by => { const a = T(g, `Item power ${num(it.power)}`, X, by, DIM); tip(X - 2, by - 2, a + 4, 12, 'power'); if (it.locked){ T(g, 'LOCKED', X + iw, by, GOLD, 'right'); tip(X + iw - 40, by - 2, 42, 12, 'locked'); } }}); }
   // the main number for the hero the card is for, with its change; a weapon's blow and pace
   if (hh && canUse(hh.cls, it)){

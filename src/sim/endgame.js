@@ -34,7 +34,7 @@ export const EXTRA = {
   bestiary: {text: 'Fill every chapter of the Bestiary: the undead, the cultists and the grave beasts complete, and every other family known to its highest tier, every kind of it met and beaten.',
     met: g => bestiaryMark(g).met},      // (every chapter, the user, 1 Nov: "it should be for all"; eighteen since iq-m5-081, see BEST_MARK)
   houses:   {text: 'Be trusted by all three noble houses.', met: g => Object.keys(HOUSES).every(k => ((g.houses || {}).rep || {})[k] >= 600)},
-  hall:     {text: 'Restore the guild hall to its full glory, every room at its finest.', met: g => hallCondition(g) >= 5 && Object.keys(ROOMS).every(id => ((g.rooms || {})[id] || 0) >= maxTier(id))},
+  hall:     {text: 'Restore the guild hall to its full glory, every room at its finest.', met: g => hallCondition(g) >= 5 && Object.keys(ROOMS).every(id => ((g.rooms || {})[id] || 0) >= (id === 'maproom' ? 3 : maxTier(id)))}      /* (the War Room, the Map Room's tier IV, is for raiding, never this mark: iq-m5-276) */,
   relics:   {text: 'Gather six relics in the hall.', met: g => ((g.relics || {}).owned || []).length >= 6},      // (half the first twelve: the realm holds more since round 6, the mark stays where it was)
   regions:  {text: 'See every regional tale to its end.', met: g => arcsDone(g, 'region')},
   cult:     {text: 'Break the Ashen Cult: end its every tale, and drive it back into the shadows.', met: g => arcsDone(g, 'cult') && ((g.realm.cult || {}).threat ?? 100) < 25},      // late in a realm the threat bottoms out near 17-22 (long road, 29 Oct)
@@ -44,7 +44,7 @@ export const NEEDS = [
   ['rank', 'Raise the guild to rank S.'],
   ['ash', 'Clear the Crypt of Ash.'],
   ['top', 'Stand first among all the guilds by renown for a week running.'],
-  ['boss', 'Slay the great beast that walks the realm. It has not come yet: it arrives in a later update.'],      /* (iq-m5-275, the user: say it comes later; the world boss is M6's) */
+  ['boss', 'Slay the great beast that walks the realm: the dragon comes once the guild is rank S.'],      /* (iq-m5-277, M6.2: built, sim/beasts.js; the dragon never falls to a rival) */
   ['extra', null]];
 export function fixEnd(g){
   const R = g.realm; if (!R) return null; const E = R.end || (R.end = {met: {}, top: 0});

@@ -71,6 +71,15 @@ export const DEEDS = [
     g => raids(g).some(e => e && e.won && !(e.downed || []).length)),
   D('cult', 'battles', 'The Cult driven from the hall', 'The Ashen Cult\'s assault on the hall was beaten back.', 'Hold the hall when the Cult\'s threat runs full and it marches on the Guild Quarter.', 'The Cult may one day march on the hall itself.',
     g => raids(g).some(e => e && e.won && /Cult/.test(e.by || ''))),
+  /* the great beasts (iq-m5-277, M6.2, sim/beasts.js): one of each tier brought down by the guild, and a giant beyond a lair */
+  D('beast_lesser', 'battles', 'A great beast brought down', 'The guild hunted down one of the lesser beasts that roam the realm.', 'From rank D a great beast roams the realm map. When one comes near the Company, answer its card with HUNT IT or HUNT WITH SQUADS and win the fight.', 'Something big roams the realm\'s roads.',
+    g => noted(g, 'beast_lesser')),
+  D('beast_elder', 'battles', 'An elder beast brought down', 'The guild hunted down one of the elder beasts, older and stronger than the rest.', 'From rank B the elder beasts roam, the north too. Level the Company and call squads to the hunt.', 'Older things than boars and wolves roam the realm.',
+    g => noted(g, 'beast_elder')),
+  D('beast_great', 'battles', 'The great beast slain', 'The guild slew the dragon, the great beast that walks the realm.', 'At rank S the dragon comes. Hunt it with the Company and every squad you can call; no other guild can take it from you.', 'The oldest of them all has not yet woken.',
+    g => noted(g, 'beast_great')),
+  D('beast_giant', 'battles', 'A giant beyond the lair', 'The guild slew something far greater than a dungeon\'s master, in a hall beyond its lair.', 'From Grade V at rank B, a cleared dungeon sometimes hides a giant beyond its lair; a card asks who goes back in.', 'Some dungeons go deeper than their masters.',
+    g => noted(g, 'beast_giant')),
   D('champion', 'battles', 'A champion of the Lists', 'A hero of the guild was crowned in the King\'s Lists at Highmoor.', 'Stay in Highmoor in a festival month; knights and fighters ride in the Lists, and the best three are crowned.', 'The King\'s Lists have yet to crown a hero of the guild.',
     g => heroDeed(g, 'champion')),
   /* Heat (iq-m5-261, the user, 11 Nov): the guild's first contract won under Heat, a step held with nobody down, and each

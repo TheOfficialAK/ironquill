@@ -1,0 +1,37 @@
+/* The great beasts' cards (iq-m5-277, M6.2; the M6 design's choices 8b and 12): a decision card over the realm map, the
+   town or the hall, time standing still while it waits (hud.deciding), the Steward's call marked in gold and taken if you
+   are away (sim/beasts.js beastsHour).
+   - The hunt (8b, the Company's first chance): HUNT IT, HUNT WITH SQUADS, LET IT GO.
+   - A giant beyond a cleared dungeon (12): COMPANY ALONE, CALL SQUADS, ENLIST A GUILD (greyed with why when no squad is
+     free or no guild counts the «G» Friendly).
+   One card at a time: none while the camp, seat, epic or quest cards are up. */
+import { nine } from '../gfx/draw.js';
+import { text as T, wrap } from '../gfx/font.js';
+import { askWords, giantWords, answerBeast, answerGiant } from '../sim/beasts.js';
+import { questAsk } from '../sim/questlog.js';
+
+const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e';
+const STEWARD = ' (THE STEWARD\'S CALL)';
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); if (title){ const tw = title.length*5 + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+const busy = h => { const G = h.guild, R = G && G.realm; if (!R || h.catchUp) return true; return !!((R.campAsk && !R.campAsk.answer) || (R.seatAsk && !R.seatAsk.answer) || (R.epics && R.epics.ask && !R.epics.ask.answer) || questAsk(G)); };
+/* the card's words and buttons (null when there is none to show) */
+const BTN = 22, ROW = 28;      /* a button a thumb's height, a list row's 28 CSS px with the gap (iq-m5-290) */
+export function beastAskGeom(h, W, y){ if (busy(h)) return null; const G = h.guild, A = askWords(G), Gt = A ? null : giantWords(G); if (!A && !Gt) return null;
+  const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), Q = A || Gt, L = wrap(Q.text + (Q.why ? ` The Steward: ${Q.why}.` : ''), w - 20);
+  const opts = A ? [['HUNT IT', 'alone', true], ['HUNT WITH SQUADS', 'squads', A.squads > 0], ['LET IT GO', 'pass', true]]
+    : [['COMPANY ALONE', 'alone', true], ['CALL SQUADS', 'squads', Gt.squads > 0], ['ENLIST A GUILD', 'guild', !!Gt.friend]];
+  const rows = opts.map(([t, v, ok]) => ({t: t + (v === Q.def ? STEWARD : ''), v, ok, why: ok ? null : v === 'squads' ? 'no squad is at the hall and free' : 'no guild counts the «G» Friendly'}));
+  for (const r of rows) r.wl = r.why ? wrap(`(${r.why})`, w - 20) : [];      /* the reason wrapped: a long guild's name never runs past the card (iq-m5-290) */
+  const ch = 18 + L.length*10 + 4 + rows.length*ROW + rows.reduce((n, r) => n + r.wl.length*10, 0) + 4;
+  return {x, y, w, L, rows, ch, h: ch + 10, A, Gt, title: Q.title}; }
+export function beastAskCard(h, g, W, H, y){ const Q = beastAskGeom(h, W, y); if (!Q) return y; const {x, w, L, rows, ch} = Q, G = h.guild; h.deciding = true;
+  panel(g, x, y + 8, w, ch, Q.title); L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
+  h.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}, tip: Q.A ? 'greatBeast' : 'giantBeyond'});
+  let by = y + 18 + L.length*10 + 4;
+  for (const r of rows){ const def = r.t.endsWith(STEWARD); nine(g, 'plate', x + 10, by, w - 20, BTN, 4); if (def){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + 10.5, by + .5, w - 21, BTN - 1); }
+    T(g, r.t, x + w/2, by + (BTN - 6)/2, !r.ok ? FAINT : def ? GOLD : CREAM, 'center');
+    if (r.ok) h.hits.unshift({x: x + 8, y: by - 3, w: w - 16, h: ROW, tip: Q.A ? 'beastHunt' : 'giantBeyond', fn: () => { const said = Q.A ? answerBeast(G, r.v, 'you') : answerGiant(G, r.v, 'you');
+      h.note = {text: said === 'pass' ? 'The guild lets it go. Other guilds will hunt it now.' : said ? 'The Company will go.' : 'The moment has passed.', t: 0}; h.onGuild && h.onGuild(); }});
+    by += ROW; for (const l of r.wl){ T(g, l, x + w/2, by - 4, FAINT, 'center'); by += 10; } }
+  return y + 8 + ch; }
+export { DIM };

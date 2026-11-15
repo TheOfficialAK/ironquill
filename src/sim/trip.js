@@ -48,6 +48,7 @@ import { planMeet } from './meet.js';
 import { takeLarder } from './campnight.js';
 import { gearHold, readyWord, smithDetour, wearHour, mendSpot, wornEnough } from './wear.js';      // worn gear mended before the next contract (iq-m5-067j)      // others met inside a dungeon (iq-m5-067)      // a cartographer's survey of the site (Treasury II, K1)
 import { planSet, questSetAt } from './sets.js';      // item sets (iq-m5-217)
+import { huntDest, huntSetOut, huntBegin, huntEnd, giantAfter, giantBegin, beastName, BEAST } from './beasts.js';      // the great beasts (iq-m5-277, M6.2)
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
 export const REST = {Push: 1, Balanced: 2.5, Protect: 5};
@@ -118,7 +119,7 @@ export function visitWeather(g, site, seed){
 export const visitSeed = (g, site, k) => hashSeed(site.id, k || 0, (g.realm.sites[site.id] || {}).visits || 0, g.realm.seed, (g.clock || 0) | 0) >>> 0;
 
 /* the Company as it can set out now (fit members and stand-ins), or null with the reason */
-function fieldable(g, place){
+export function fieldable(g, place){
   const H = n => g.heroes[n], T = g.realm.trip;
   if (place && place !== 'hall' && T){
     // away from the hall the Company can only set out with who is there: nobody walks in from the hall to stand in
@@ -237,7 +238,7 @@ export function pickWhen(g){
    stands (on foot only; a coach, boat or ship goes on to its stop, a journey to the healers too); decided once a pick */
 function reroute(g, T){
   const N = nextStop(g); if (!N || N.looked === T.start) return false; N.looked = T.start;
-  if (T.phase !== 'out' || T.kind !== 'move' || T.mend || T.turned || !T.from || !T.path || !T.path.length || T.dest === N.place || sceneNow(g)) return false;
+  if (T.phase !== 'out' || T.kind !== 'move' || T.mend || T.turned || T.raid != null || !T.from || !T.path || !T.path.length || T.dest === N.place || sceneNow(g)) return false;
   const legs = T.legs || []; if (legs.some(L => L.mode !== 'foot' && L.mode !== 'camp')) return false;
   const f = movedFrac(T, g.clock), l = legAt(legs, f).l; if (l <= .02 || l >= .98) return false;
   const walk = legs.length ? legs.filter(L => L.mode !== 'camp').reduce((a, L) => a + (L.h || 0), 0) : (T.end - T.start)/HOUR, backH = Math.max(.3, walk*l);
@@ -322,6 +323,12 @@ export function tripStep(g){
   const R = g.realm; let T = R.trip;
   if (T && T.phase === 'epic') return epicStep(g);      // on an epic journey: its own stages (sim/epic.js, iq-m5-187)
   if (!T || T.phase === 'home'){
+    // a great beast's hunt or a giant beyond the lair (sim/beasts.js, iq-m5-277): while it plays, nothing else; at its end,
+    // what it settled; the Company at the beast's village begins it once the squads it called are there; a giant waits for
+    // your word (the Steward's when you are away) and for whoever was called
+    if (T && T.hunt){ if (g.clock < T.hunt.end) return null; huntEnd(g, T); }
+    { const Bh = R.beasts && R.beasts.hunt; if (T && Bh && Bh.dest && T.place === Bh.dest){ if (g.clock < (Bh.start || 0)){ T.readyAt = Math.max(T.readyAt || 0, Bh.start); T.why = 'waits for the squads it called'; return null; } if (huntBegin(g, T)) return null; } }
+    { const Gt = R.beasts && R.beasts.giant; if (T && Gt && T.place === Gt.site){ if (!Gt.answer || g.clock < (Gt.start || 0)){ T.readyAt = Math.max(T.readyAt || 0, Math.max(g.clock, Gt.start || 0) + HOUR); return null; } if (giantBegin(g, T)) return null; } }
     // a fair or a camp that packs up while the Company stays there: they pack up with it and move on (found by the
     // policing engine's long run: the place vanished under them)
     if (T && T.place && isCamp(T.place) && !campStands(g, T.place) && g.clock < T.readyAt){ T.readyAt = g.clock; R.feed.push({day: dayNo(g), text: 'The forward camp is struck around the Company; they load the wagon and move on.'}); }
@@ -356,6 +363,11 @@ export function tripStep(g){
     if (place !== 'hall' && !((R.raids || {}).plan || (R.raids || {}).live)){ const C2 = fixCompany(g), near = (R.rejoin || []).filter(q => C2.members.includes(q.name) && !q.home && q.to === place && ((q.phase === 'road' && q.end - g.clock <= NEAR_JOIN*HOUR) || q.phase === 'wait'));      // (arrived and joining within the hour, or on the road and near)
       if (near.length){ const until = Math.max(g.clock, ...near.map(q => q.end)); R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: Math.min(until, g.clock + NEAR_JOIN*HOUR) + HOUR, restUntil: null, why: `waits for ${listNames(near.map(q => q.name))} to join it (${Math.max(1, Math.round((until - g.clock)/HOUR))} h away)`});
         noteWait(g, R.trip.why); return null; } }
+    // a great beast to hunt (sim/beasts.js, iq-m5-277; the card's answer, yours or the Steward's): to the village nearest it,
+    // the squads called riding out from the hall to be there in time; never while the hall is threatened
+    { const HD = huntDest(g), Bh = HD && R.beasts.hunt; if (HD && !Bh.dest && !((R.raids || {}).plan || (R.raids || {}).live)){
+        if (HD.dest === place){ huntSetOut(g, place, g.clock, BEAST.most - F.names.length); T.readyAt = Math.max(T.readyAt || 0, R.beasts.hunt.start); return null; }
+        moveTo(g, place, HD.dest, F.names, carry, F.stand, `to hunt ${beastName(HD.b)}`, true); huntSetOut(g, HD.dest, R.trip.end, BEAST.most - F.names.length); return 'out'; } }
     // the next stop: the player's pick, else the Steward's
     let pick = nextStop(g), dest = pick ? pick.place : null, why = null, sn0 = null;
     if (dest && !isStop(dest) && blocked(g, siteById(dest))){ const s0 = siteById(dest), b0 = s0 && blocked(g, s0); R.feed.push({day: dayNo(g), text: `${s0 ? s0.name : 'The place you picked'} cannot be taken now${typeof b0 === 'string' ? ` (${b0.toLowerCase()})` : ''}; the Steward chooses the Company's next stop instead.`}); R.next = null; dest = null; pick = null; }      // (not called "your pick" after this)
@@ -433,6 +445,7 @@ export function tripStep(g){
     if (place === 'hall') noteHome(g, (T.party || []).concat(T.carry || []));      // (home after a long trip: for the talk, iq-m5-202)
     Object.assign(T, {phase: 'home', place, arrived: g.clock, restUntil: g.clock + rest*HOUR, readyAt: g.clock + (rest + stay)*HOUR, why: base && !smith ? base.why : T.mend ? `rests at ${placeName(place)} while the wounded are tended` : smith ? 'has its gear mended' : stay ? `stays in ${placeName(place)}${(w => w ? ' ' + w : '')(purposeWords(g, T.purpose))}` : `rests at ${placeName(place)}`});
     if (smith){ wearHour(g); const sp = mendSpot(g, (T.party || [])[0]); T.why = `has its gear mended by ${sp.by}`; }      // the smith's pace from now
+    if (T.raid != null && T.raidEnd){ T.readyAt = Math.max(T.readyAt, T.raidEnd + 6*HOUR); T.restUntil = Math.max(T.restUntil || 0, T.raidEnd); T.why = 'waits at the edge of the rival\'s hall with the warband'; }      // a warband's ride (sim/warband.js): it waits for the raid and rests after it
     if (base && base.tended.length) R.feed.push({day: dayNo(g), text: `At ${isCamp(place) ? 'the forward camp' : 'the chapter house'} the wounds of ${listNames(base.tended)} are cleaned and dressed.`, good: true});
     if (place === 'hall'){ fixCompany(g).since = 0; T.carry = []; unpackHall(g); }      // home: the pack is unpacked into the stash (sim/pack.js)
     else if (base && isCamp(place)) unpackCamp(g);      // at the forward camp, the gear goes into its small stash (a chapter house keeps none: the pack stays with the Company)
@@ -463,6 +476,7 @@ export function tripBack(g){
   const resc = R.rescueHours || 0; R.rescueHours = 0;      // the hours before the bearers found them (sim/guild.js rescue)
   Object.assign(T, {phase: 'home', place: site.id, campAt: g.clock, readyAt: g.clock + (campH*(1 - relicPower(g, 'rest')) + resc)*HOUR, why: `camps at ${site.name}`, events: [], mods: {}});
   delete T.smithGo; delete T.smith; delete T.gearWait;
+  { const st = R.sites[site.id]; giantAfter(g, T, site, !!(st && st.wonAt === g.clock)); }      // something greater beyond the lair, now and then (sim/beasts.js, iq-m5-277)
   wearHour(g);      // the camp's mending pace from now (the contract's end reckoned it at the dungeon's slow pace; iq-m5-092)
   // a very hard fight: the Steward may break camp for a smith close by (sim/wear.js smithDetour, iq-m5-069), when going
   // there and resting and mending there is quicker than the camp; decided now, said on the realm card and in the feed
@@ -479,6 +493,14 @@ function moveTo(g, place, dest, party, carry, stand, why, asked, mend){
   if (mend) R.trip.mend = true;      // to the healers: the stay there is the rest and the mending, no more
   payFare(g, path);
   R.feed.push({day: dayNo(g), text: `The Company sets out for ${placeName(dest)}${howGo(path)}${why ? `: ${why}` : asked ? ', as you asked' : ''}.`});
+}
+/* the warband's ride on a rival's hall (iq-m5-276, sim/warband.js launchRaid): the Company on the road to the hall's edge
+   with nothing befalling it on the way (it keeps off the roads' business), then camped there until the raid is over and
+   rested; the player's pick waits for it (reroute leaves it be) */
+export function raidMove(g, place, dest, party, carry, stand, why, rivalId, raidEnd){
+  const R = g.realm; R.next = null; moveTo(g, place, dest, party, carry, stand, why, false);
+  const T = R.trip; T.events = []; T.raid = rivalId; T.raidEnd = raidEnd;
+  T.end = g.clock + legHours(g, T.path)*HOUR; return T;
 }
 /* the nearest place that can heal the wounded (the hall, or a town with a temple), when getting there and being tended
    is quicker than waiting where they are; else null */
@@ -507,7 +529,8 @@ export function partyAt(g){
 export { startOf };
 export { movedFrac };
 /* the scene playing out on the Company's road right now, if any: {e, at} (at: clock seconds into it) */
-export function sceneNow(g){ const T = g.realm && g.realm.trip; if (!T || (T.phase !== 'out' && T.phase !== 'back')) return null;
+export function sceneNow(g){      /* (a great beast's hunt is sim/beasts.js beastSceneNow) */
+ const T = g.realm && g.realm.trip; if (!T || (T.phase !== 'out' && T.phase !== 'back')) return null;
   for (const e of T.events || []) if (e.scene && e.firedAt != null && g.clock - e.firedAt < e.scene.time + 2) return {e, at: g.clock - e.firedAt}; return null; }
 
 /* the fare for coaches, boats and ships on a planned path, paid on setting out */

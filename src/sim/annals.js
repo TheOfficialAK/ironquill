@@ -74,6 +74,11 @@ function writePage(g, S, to){ const from = S.from, inn = d => d >= from && d <= 
   { const RD = (((R.raids || {}).log) || []).filter(r => r && inn(r.day || 0)), held = [...new Set(RD.filter(r => r.won).map(r => r.by))], lost = [...new Set(RD.filter(r => !r.won).map(r => r.by))];
     if (held.length) L.push(`${list(held.slice(0, 3))} raided the hall and ${held.length > 1 ? 'were all' : 'were'} beaten off.`);
     if (lost.length) L.push(`${list(lost.slice(0, 3))} raided the hall and got away with part of its treasure.`); }
+  // the warband's raids on other guilds' halls and the truces, from the War Record (iq-m5-276, sim/warband.js noteRecord)
+  { const WR = (((R.war || {}).record) || []).filter(e => e && inn(e.day || 0)), won = [...new Set(WR.filter(e => e.kind === 'raid' && e.won).map(e => e.name))], beat = [...new Set(WR.filter(e => e.kind === 'raid' && !e.won).map(e => e.name))], tr = [...new Set(WR.filter(e => e.kind === 'truce').map(e => e.name))];
+    if (won.length) L.push(pick(key('wr'), [`The warband rode on the halls of ${list(won.slice(0, 3))} and came home with their gold and their banners.`, `«G»'s warband broke into the halls of ${list(won.slice(0, 3))} and carried off their treasure.`]));
+    if (beat.length) L.push(`The warband was beaten off at the halls of ${list(beat.slice(0, 3))}.`);
+    if (tr.length) L.push(`A truce was made with ${list(tr.slice(0, 3))}.`); }
   // people: grave wounds, who joined and left, the Company's seats, who grew most
   const grave = Object.keys(heroesNow).filter(k => S.heroes[k] && (heroesNow[k].scars || []).length > S.heroes[k][1]);
   if (grave.length){ L.push(`${list(grave.slice(0, 3))} ${grave.length > 1 ? 'were' : 'was'} carried out gravely wounded, and ${grave.length > 1 ? 'carry the scars' : 'carries the scar'} still.`); pics.heroes.push(...grave.slice(0, 1)); }
