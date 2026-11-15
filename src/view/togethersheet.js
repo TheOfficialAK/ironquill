@@ -99,15 +99,15 @@ function listBlocks(h, g, x, w, m){
     const top = wrap(`${L.title} (Grade ${ROMAN[L.grade] || L.grade}), at ${L.place}. Hosted by ${L.hostName}${L.ally ? ', an ally' : L.stand ? ` (${L.stand})` : ''}; sets out ${when}.`, w - 30);
     const who = wrap(`In it: ${L.parties.map(p => `${p.who}, ${p.n} of about level ${p.lv}`).join('; ')}. Room for ${L.room} more.`, w - 30);
     const why = !L.ours && !L.company && L.companyWhy ? wrap(L.companyWhy, w - 30) : [];
-    const rows = L.ours ? 0 : (L.company ? 0 : 1) + (L.squads.length ? 1 : 0) + (L.sendable.length ? 1 : 0), bh = (top.length + who.length + why.length)*10 + rows*24 + 6;
+    const rows = L.ours ? 0 : (L.company ? 0 : 1) + (L.squads.length ? 1 : 0) + (L.sendable.length ? 1 : 0), RS = Math.max(24, h.thumb ? h.thumb() : 24), bh = (top.length + who.length + why.length)*10 + rows*RS + 6;      /* (a row a thumb's tap: the buttons stacked 24 apart tapped 35 CSS px, iq-m5-291) */
     B.push({h: bh + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh); g.fillStyle = L.col || GOLD; g.fillRect(x + 10, by + 1, 3, 6);
       top.forEach((l, i) => T(g, l, x + 17, by + i*10, CREAM)); who.forEach((l, i) => T(g, l, x + 17, by + (top.length + i)*10, FAINT)); why.forEach((l, i) => T(g, l, x + 17, by + (top.length + who.length + i)*10, AMBER));
       h.tipHit(x + 8, by - 2, w - 16, (top.length + who.length)*10, L.k === 'joint' ? 'jointRun' : 'roomHunt');
       let yb = by + (top.length + who.length + why.length)*10 + 2; const bw = Math.min(w - 30, 200), bx = x + w - 14 - bw;
-      if (!L.ours && !L.company){ btn(h, g, bx, yb, bw, 'JOIN WITH THE COMPANY', () => act(h, joinWithCompany(G, L.n), 'The Company will join it.'), L.companyWhy ? FAINT : GOLD, L.k === 'joint' ? 'jointRun' : 'roomHunt'); yb += 24; }
-      if (!L.ours && L.squads.length){ const s = L.squads[0]; btn(h, g, bx, yb, bw, `SEND ${s.name.toUpperCase()}`, () => act(h, sendSquad(G, L.n, s.id), `${s.name} ride out.`), GOLD, 'roomHunt'); yb += 24; }
+      if (!L.ours && !L.company){ btn(h, g, bx, yb, bw, 'JOIN WITH THE COMPANY', () => act(h, joinWithCompany(G, L.n), 'The Company will join it.'), L.companyWhy ? FAINT : GOLD, L.k === 'joint' ? 'jointRun' : 'roomHunt'); h.tallLast(); yb += RS; }
+      if (!L.ours && L.squads.length){ const s = L.squads[0]; btn(h, g, bx, yb, bw, `SEND ${s.name.toUpperCase()}`, () => act(h, sendSquad(G, L.n, s.id), `${s.name} ride out.`), GOLD, 'roomHunt'); h.tallLast(); yb += RS; }
       if (!L.ours && L.sendable.length){ const go = L.k === 'joint' ? L.sendable.slice(0, 1) : L.sendable.slice(0, 2), lb = `SEND ${go.join(' AND ').toUpperCase()}`;
-        btn(h, g, bx, yb, bw, textWidth(lb) + 12 <= bw ? lb : 'SEND HEROES', () => act(h, sendHeroes(G, L.n, go), `${go.join(' and ')} set${go.length > 1 ? '' : 's'} out.`), GOLD, L.k === 'joint' ? 'jointRun' : 'roomHunt'); } }}); }
+        btn(h, g, bx, yb, bw, textWidth(lb) + 12 <= bw ? lb : 'SEND HEROES', () => act(h, sendHeroes(G, L.n, go), `${go.join(' and ')} set${go.length > 1 ? '' : 's'} out.`), GOLD, L.k === 'joint' ? 'jointRun' : 'roomHunt'); h.tallLast(); } }}); }
   return B; }
 function hostBlocks(h, g, x, w){
   const G = h.guild, B = [];

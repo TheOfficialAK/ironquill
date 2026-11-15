@@ -426,6 +426,7 @@ export class Hud {
       const AU = globalThis.__IQ_AUDIT; globalThis.__IQ_AUDIT = null;      // the fading sheet is not part of the screen's layout
       g.save(); g.globalAlpha = 1 - p; g.translate(0, Math.round(p*10)); try { this.drawModalBody(g, run, ...this.sheetGeom); } catch (e) { A.out = null; } g.restore(); globalThis.__IQ_AUDIT = AU;
       this._ghost = false; this._modal = cur; this.sel = sel; this.hits = keep; }
+    if (this.sceneToast && this.mode !== 'scene'){ const C = this.sceneToast; if (C.mode == null) C.mode = this.mode; else if (C.mode !== this.mode) this.sceneToast = null; }      /* (a scene's closing card belongs to the screen the scene gave way to: gone once the player moves on, never left over a contract's party panel or the hall's chips; a hunt's close lay over both in the UI audit, iq-m5-291) */
     if (this.sceneToast && this.mode !== 'scene' && !this.catchUp) this.sceneToastDraw(g, W, H);      // how a road scene ended, once it has faded (iq-m5-196)
     if (this.cardOpen && !this.catchUp) drawCardOpen(this, g, W, H, (top || 0) + 6, this.bottom || 0);      // a piece's card over everything (view/itemcard.js, iq-m5-158)
     if (this.tipOpen) this.drawTipOpen(g, W, H, top);
