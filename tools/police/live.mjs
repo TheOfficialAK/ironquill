@@ -49,7 +49,7 @@ export async function scenes(){
       let run; try { run = R.newScene({seed: 97 + id.length*31 + luck, id, map: S.map, land: S.land || {terrain: 'farm', region: 'vellmarch'}, level: 20, party, luck, branch, grade: 3, foes: S.foes ? S.foes(c) : [], npcs: S.npcs ? S.npcs(c) : [],
         vars: Object.assign({hero: party[1].name, dest: 'Greywater', house: 'House Varrow', rival: 'The Gilded Horn'}, S.vars || {})}); } catch (e){ add('error', 'crash', `Scene ${id} failed to start: ${e.message}`, where); continue; }
       const heard = new Set();
-      try { while (!run.result && run.tick < 5400){ R.sceneStep(run);
+      try { while (!run.result && run.tick < Math.max(5400, ((S.cap || 170) + 30)*20)){ R.sceneStep(run);      /* (as long as the scene's own limit: a giant beyond the lair has 420 s, and a hard fight with it ran past the old 270, iq-m5-291) */
         for (const b of run.bubbles) if (!heard.has(b)){ heard.add(b); const who = [...run.heroes, ...run.npcs, ...run.foes].find(e => e.id === b.id); readLine(add, run, who && who.team === 0 ? who : null, b.text, who && who.team === 0 ? `A ${who.cls}'s line` : 'A bystander\'s line', where); } } }
       catch (e){ add('error', 'crash', `Scene ${id} crashed: ${e.message}`, `${where} · ${String(e.stack).split('\n')[1] || ''}`.trim()); continue; }
       if (!run.result) add('error', 'scenes', `Scene ${id} never ends.`, where);
