@@ -29,6 +29,7 @@ import { findQuest, joinPath, timeAtLen, taskHours, settleQuest, takeLine, endLi
 import { along } from './realm.js';
 import { placePt, placeName } from './company.js';
 import { raidCall, raidCallHour } from './raidcall.js';      // the Steward calls just enough squads home for a raid (iq-m5-197)
+import { noteSquadRun, heroBefore, tagFeed } from './runcards.js';      // the run's summary card, written once it is settled (iq-m5-290)
 
 const KIND = ['Lance', 'Band', 'Blades', 'Watch', 'Spears', 'Lanterns', 'Wardens', 'Hounds', 'Shields', 'Ravens'];
 const PENNANT = [['#2a4a7a', '#e8d070'], ['#6a2a2a', '#f0e0c0'], ['#2a5a3a', '#e8e0b0'], ['#4a2a6a', '#e0c8f0'], ['#5a4a1a', '#f0d890'], ['#1a4a4a', '#c8f0e8']];
@@ -222,15 +223,20 @@ function settleSquad(g, q, know, forQuest){
   const res = resolveContract(gs, opts, T.seed, know); res.ropts = opts; res.squad = q.id; res.squadName = q.name; res.renownShare = SQ_TUNE.renown*k; res.poolK = k;
   // a squad's kills count half towards the Bestiary: the chapters are the Company's to earn (and the pool shares them)
   const M = res.result.monsters; if (M && M.kills) for (const f in M.kills) M.kills[f] = Math.round(M.kills[f] / 2 * k);
-  const R = g.realm, before = new Set(R.feed), applied = g.applied, gold0 = g.gold, rn0 = R.renown;
+  const R = g.realm, before = new Set(R.feed), applied = g.applied, gold0 = g.gold, rn0 = R.renown, was = heroBefore(g, names);      /* (who went as they were, for the run's card: iq-m5-290) */
   settle(g, res); g.applied = applied;            // the Company's own settled contract keeps its guard
   for (const e of R.feed.filter(e => !before.has(e))) e.text = /^The (party|Company) /.test(e.text) ? e.text.replace(/^The (party|Company) /, `${q.name} `) : /^(First clear of|Cleared) /.test(e.text) ? `${q.name}: ${e.text[0].toLowerCase()}${e.text.slice(1)}` : e.text;
   // a squad keeps most of its takings as its own pay and upkeep and hands the guild its share (so the guild's gold grows
   // at the pace it did before the squads: iq-m5-013, the user's ask); the Banner of the First Company raises the share
-  { const earned = g.gold - gold0, keep = Math.round(earned * (1 - Math.min(1, SQ_TUNE.share * (1 + relicPower(g, 'squad'))))); if (keep > 0){ const ks = Math.min(keep, Math.round(keep * Math.max(0, res.result.gold || 0) / Math.max(1, earned))); earn(g, -ks, 'squads'); if (keep > ks) earn(g, -(keep - ks), 'sales'); q.purse = (q.purse || 0) + keep; } }      // the books: the squad's pay, from its contract's gold and its sales alike; it goes into the squad's own purse, which pays its wages (iq-m5-173, D1)
+  let kept = 0; { const earned = g.gold - gold0, keep = Math.round(earned * (1 - Math.min(1, SQ_TUNE.share * (1 + relicPower(g, 'squad'))))); kept = Math.max(0, keep); if (keep > 0){ const ks = Math.min(keep, Math.round(keep * Math.max(0, res.result.gold || 0) / Math.max(1, earned))); earn(g, -ks, 'squads'); if (keep > ks) earn(g, -(keep - ks), 'sales'); q.purse = (q.purse || 0) + keep; } }      // the books: the squad's pay, from its contract's gold and its sales alike; it goes into the squad's own purse, which pays its wages (iq-m5-173, D1)
   const won = res.result.won; q.lastWon = !!won; q.record[won ? 'won' : 'lost']++; q.record.gold += g.gold - gold0; q.record.renown += R.renown - rn0; notePool(g, R.renown - rn0);
   if (!won) restIfPoor(g, q);
   q.last = {day: dayNo(g), site: site.id, won, gold: g.gold - gold0};
+  // the run's summary card (iq-m5-290, the user, 14 Nov): written from what was settled, read only; the feed's lines about
+  // it open it (a line of its own when the settling wrote none naming the squad)
+  { const fresh = R.feed.filter(e => !before.has(e)), id = noteSquadRun(g, {q, site, res, before: was, gold: g.gold - gold0, keep: kept, renown: R.renown - rn0});
+    const named = fresh.filter(e => String(e.text || '').includes(q.name)); if (id != null && !named.length){ feed(g, `${q.name} ${won ? 'cleared' : 'came back beaten from'} ${site.name}.`, {good: !!won, bad: !won}); named.push(R.feed[R.feed.length - 1]); }
+    tagFeed(named, id); }
   noteBeyond(g, {kind: 'squad', seed: T.seed >>> 0, party: snapParty(g, names), lv: opts.level, grade: site.grade, fam: ((opts.monsters || {}).list || [{}])[0].fam || 'undead', won, land: {terrain: site.terrain}, where: site.name, sub: `${q.name} at ${site.name}`, line: `${q.name} ${won ? 'cleared' : 'fell back from'} ${site.name}.`});
   for (const n of res.result.fallen || []) q.members = q.members.filter(m => m !== n);
   void forQuest; return won;

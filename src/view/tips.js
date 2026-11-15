@@ -70,6 +70,7 @@ import { DCAMP_TIPS } from '../sim/dungeoncamp.js';
 import { deedTips } from '../sim/deeds.js'; import { FAME_TIPS } from '../sim/fame.js'; import { COLL_TIPS } from '../sim/collections.js';      // collections (iq-m5-191)      // camping inside a long dungeon (iq-m5-130)
 import { TREASURY_TIPS } from '../sim/treasury.js';
 import { FINDER_TIPS } from '../sim/finder.js';
+import { RUN_TIPS } from '../sim/runcards.js';      // a run's card (iq-m5-290)
 import { DISMISS_TIPS } from '../sim/dismiss.js';      // letting a hero go (iq-m5-280)
 import { PRESET_TIPS } from '../sim/presets.js'; import { ANNALS_TIPS } from '../sim/annals.js';      // Charter presets and the Annals (iq-m5-266)      // the Party Finder (iq-m5-211)
 import { placeTips } from './placetips.js';
@@ -822,7 +823,7 @@ addTips(MAKER_TIPS);      // Larkspire's makers (iq-m5-219)
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
 addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS);      // the Company's camp (iq-m5-100)
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
-addTips(FINDER_TIPS); addTips(DISMISS_TIPS); addTips(PRESET_TIPS); addTips(ANNALS_TIPS);      // the Party Finder (iq-m5-211)
+addTips(FINDER_TIPS); addTips(RUN_TIPS); addTips(DISMISS_TIPS); addTips(PRESET_TIPS); addTips(ANNALS_TIPS);      // the Party Finder (iq-m5-211)
 addTips(TYPE_TIPS);      // armour by type (iq-m5-242)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
 addTips(MECH_TIPS);      // a master's ways by grade (iq-m5-226)

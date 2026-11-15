@@ -48,7 +48,10 @@ import { fixSteward, stewardPlan, weekBooks, onRetainer, MAT_PRICE, matPrice, bu
 import { buildQueueSheet, queuePlate } from './buildqsheet.js';      // the player's build queue (iq-m5-144, point 15)
 import { beyondSheet, feedWatchRow } from './beyondsheet.js';      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
 import { lodgingsSheet, lodgeCell } from './lodgesheet.js';      // the beds and the lodgings (iq-m5-163, the guild growth's G1)
-import { musterSheet } from './mustersheet.js';      // the Muster board (iq-m5-173, the guild growth's G2)
+import { musterSheet } from './mustersheet.js';
+import { runCardSheet } from './runcardsheet.js';
+import { lastRunLine } from './runcardwords.js';      // a squad's, a lent hero's or a Party Finder run's summary card (iq-m5-290)
+import { runById, runsOfHero, runsSince } from '../sim/runcards.js';      // the Muster board (iq-m5-173, the guild growth's G2)
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine, rejoinPt } from '../sim/rejoin.js';
 import { loanOf, loanAt, loanLine } from '../sim/loans.js';
@@ -232,6 +235,7 @@ function raiseNow(G){ if (G.project) return null; const opt = {materials: G.char
    for a quest or a tale, NOTICES for an urgent notice. null when it names nothing that has a sheet. View only */
 const FEED_SUBJ = new WeakMap();
 function feedSubject(G, f){ if (!f || f.replay != null) return null; if (FEED_SUBJ.has(f)) return FEED_SUBJ.get(f);
+  if (f.card != null){ const c = {k: 'runcard', id: f.card, tip: 'runCard'}; FEED_SUBJ.set(f, c); return c; }      // a squad's, a lent hero's or a Party Finder run's card (iq-m5-290)
   const t = String(f.text || ''), R = G.realm, has = n => n && n.length > 3 && t.includes(String(n).replace(/^The /, '')); let s = null;
   if (R.request && /asks a favour|request/i.test(t) && has(R.request.name)) s = {k: 'request', tip: 'request'};
   if (!s){ const S = SITES.filter(z => has(z.name)).sort((a, b) => b.name.length - a.name.length)[0]; if (S) s = {k: 'site', id: S.id, tip: 'site:' + S.id}; }
@@ -242,7 +246,7 @@ function feedSubject(G, f){ if (!f || f.replay != null) return null; if (FEED_SU
   if (!s && /\bquests?\b|\btales?\b/i.test(t)) s = {k: 'quests', tip: 'quests'};
   if (!s && /\burgent\b/i.test(t)) s = {k: 'notices', tip: 'urgent'};
   FEED_SUBJ.set(f, s); return s; }
-const FEED_LIVE = (G, s) => s && (s.k === 'site' ? !!siteById(s.id) : s.k === 'rival' ? ((G.realm.rivals || {}).list || []).some(z => z.id === s.id) : s.k === 'ghero' ? !!(G.heroes || {})[s.name] : s.k === 'request' ? !!G.realm.request : true);
+const FEED_LIVE = (G, s) => s && (s.k === 'runcard' ? !!runById(G, s.id) : s.k === 'site' ? !!siteById(s.id) : s.k === 'rival' ? ((G.realm.rivals || {}).list || []).some(z => z.id === s.id) : s.k === 'ghero' ? !!(G.heroes || {})[s.name] : s.k === 'request' ? !!G.realm.request : true);
 /* where the Company is, in a few words for the Heroes list */
 export function coWhere(G){ const T = G.realm && G.realm.trip; if (!T || (T.phase === 'home' && (T.place || 'hall') === 'hall')) return 'at the hall';
   if (T.phase === 'out' || T.phase === 'back') return `on the road to ${T.kind === 'move' ? placeName(T.dest) : (siteById(T.site) || {}).name || 'a dungeon'}`;
@@ -1117,6 +1121,10 @@ export class Hud {
       B.push({h: L.length*10 + 6, draw: by => L.forEach((l, i) => { const lw = T(g, l, x + w/2, by + 2 + i*10, CREAM, 'center'); let px = x + w/2 - lw/2;      // each part of the line has its own tip
         for (const part of l.split('  ·  ')){ const pw = textWidth(part); this.tipHit(px - 2, by + i*10 - 1, pw + 4, 12, PK[part.split(' ')[0]]); px += pw + textWidth('  ·  '); } })}); }
     B.push(...finderHeroBlocks(this, g, x, w, n));      // ON THE FINDER, OUT ON A RUN, or PUT ON THE FINDER (iq-m5-211, view/findersheet.js)
+    { const RR = runsOfHero(G, n), past = RR.length || (hh.finderRuns || 0) > 0 || ((G.realm && G.realm.loanLog) || []).some(z => z.name === n) || ((G.squads || {}).list || []).some(q => q.members.includes(n) && (q.record.won + q.record.lost) > 0);      /* their last run with a squad, a loan or the Party Finder (iq-m5-290) */
+      if (past){ const lb = 'LAST RUN', cw = textWidth(lb) + 12, LL = wrap(`LAST RUN: ${lastRunLine(G, RR[0])}.`, w - 30 - cw);
+        B.push({h: Math.max(LL.length*10 + 6, 22), draw: by => { LL.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, RR.length ? DIM : FAINT)); this.tipHit(x + 8, by, w - 24 - cw, LL.length*10 + 2, 'runCard');
+          chip(this, g, x + w - 10 - cw, by, lb, () => this.open({k: 'runcard', hero: n, prev: m})); this.hits[this.hits.length - 1].go = 'runcard'; this.withTip('runCard'); }}); } }
     const FL = m._fit || 0, fitO = {rest: FL >= 2 && !m.allSkills, carried: FL >= 3};      /* (13 Nov: held to one page, the pack, then the skills still to come, then the carried skills drawn smaller) */
     if (inCo) packStrip(this, g, x, w, B, FL >= 1 ? 1 : 0);      // what the Company carries, tap one for what it is (iq-m5-067, view/packstrip.js)
     // skills: the four carried first, each with its icon, name and rank; then the rest as tiles (iq-m5-071)
@@ -1479,6 +1487,7 @@ export class Hud {
     } else if (m.k === 'buildq'){ buildQueueSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'lodgings'){ lodgingsSheet(this, g, x, y, w, h, closeBtn);
     } else if (m.k === 'epic'){ epicSheet(this, g, x, y, w, h, closeBtn);      // THE WAY SO FAR (iq-m5-187)
+    } else if (m.k === 'runcard'){ runCardSheet(this, g, x, y, w, h);
     } else if (m.k === 'muster'){ musterSheet(this, g, x, y, w, h);
     } else if (m.k === 'vault'){
       this.vaultSheet(g, x, y, w, h, closeBtn, para);
@@ -2857,7 +2866,7 @@ export class Hud {
     if (Rp.levels.length) ly = para(Rp.levels.map(([n, a, b]) => `${n} ${a} > ${b}`).join('  ·  '), x + 10, ly, w - 20, GREEN) + 4;
     const fallen = Rp.log.flatMap(e => e.fallen || []); if (fallen.length) ly = para(`Lost in Deathmark battles: ${fallen.join(', ')}`, x + 10, ly, w - 20, RED) + 4;
     if (Rp.rooms) ly = para('Building work went on at the hall.', x + 10, ly, w - 20, DIM) + 4;
-    ly += 2; this.tipT(g, 'CONTRACTS', x + 10, ly, FAINT, 'left', 'contract'); ly += 11;
+    if (Rp.log.length || !(Rp.runs || []).length){ ly += 2; this.tipT(g, 'CONTRACTS', x + 10, ly, FAINT, 'left', 'contract'); ly += 11; }      /* (only the runs while away: no empty heading, iq-m5-290) */
     // every contract on its own row, on pages
     // each day's contracts under its date (the realm's calendar, 31 Oct)
     const blocks = []; let lastD = null; Rp.log.forEach((e, ei) => { if (e.day !== lastD){ lastD = e.day; const d = onDay(e.day, this.guild).toUpperCase(); blocks.push({h: 11, draw: by => T(g, d, x + 10, by, FAINT)}); }
@@ -2868,6 +2877,12 @@ export class Hud {
       if (open) for (const r of haulRows(this.guild, e.haul)){ const L = wrap(`${r.name}: ${r.line}`, w - 50); blocks.push({h: Math.max(L.length*10 + 2, this.thumb(0, 28) + 2), draw: by => { blit(g, itemIcon(r.it), x + 22, by - 4, .5);
         g.fillStyle = RCOL[r.it.rar]; g.fillRect(x + 22, by + 4, 2, 2); L.forEach((l, i) => T(g, l, x + 32, by + i*10, i === 0 ? RCOL[r.it.rar] : r.col)); this.hits.push({x: x + 18, y: by - 2, w: w - 28, h: Math.max(L.length*10 + 2, this.thumb(0, 28)), fn: () => this.tip({item: findLive(this.guild, r.it) || r.it, who: r.who || null, where: 'haul'}), tip: 'haul'}); }}); }
       if (open && e.hauln > hl) blocks.push({h: 11, draw: by => T(g, `and ${e.hauln - hl} plainer piece${e.hauln - hl === 1 ? '' : 's'}`, x + 32, by, FAINT)}); });
+    // the squads' contracts, the lent days and the Party Finder runs settled while away (iq-m5-290): each opens its card
+    { const RS = (Rp.runs || []).map(id => runById(this.guild, id)).filter(Boolean).reverse(), am = this.modal;
+      if (RS.length){ blocks.push({h: 15, draw: by => this.tipT(g, 'SQUADS, LENT DAYS AND RUNS', x + 10, by + 3, FAINT, 'left', 'runCard')});
+        for (const r of RS){ const lb = 'OPEN', cw = textWidth(lb) + 12, who = r.kind === 'squad' ? r.squadName : ((r.who || [])[0] || {}).n, NL = wrap(`${who}: ${lastRunLine(this.guild, r)}`, w - 40 - cw);
+          blocks.push({h: Math.max(NL.length*10 + 4, 22), draw: by => { NL.forEach((l, i) => T(g, l, x + 18, by + 2 + i*10, r.won ? CREAM : '#ff9a8a'));
+            chip(this, g, x + w - 10 - cw, by, lb, () => this.open({k: 'runcard', id: r.id, prev: am})); this.hits[this.hits.length - 1].go = 'runcard'; this.withTip('runCard'); }}); } } }
     this.pagedBlocks(g, 'away', blocks, x, ly, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
   }

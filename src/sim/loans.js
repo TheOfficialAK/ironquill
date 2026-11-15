@@ -22,6 +22,7 @@ import { trek, rejoinPt, rejoinCamped } from './rejoin.js';
 import { noteBeyond, snapParty } from './beyond.js';
 import { touchRival } from './rivals.js';
 import { injured } from './hall.js';
+import { noteLoanRun, heroBefore, tagFeed } from './runcards.js';      // the day's summary card (iq-m5-290)
 import { runHour, runLine } from './finder.js';      // the Party Finder's runs ride on the loans' journey (iq-m5-211, D1)
 
 export const LOAN_TUNE = {job: [8, 13], win: .84, pay: {won: 1, lost: .6}, favour: {won: 15, lost: 8, asked: 4}, xp: {won: .08, lost: .04}, hurt: {lost: [6, 14], won: [2, 6], wonOdds: .25}, keep: 6};
@@ -81,9 +82,11 @@ export function loansHour(g){
       continue; }
     if (q.phase === 'back' && g.clock >= q.end){
       L.splice(L.indexOf(q), 1); const T = LOAN_TUNE, pay = Math.round(q.gold*(q.res.won ? T.pay.won : T.pay.lost)), R = g.realm, riv = ((R.rivals && R.rivals.list) || []).find(z => z.id === q.from);
+      const was = heroBefore(g, [q.name]), st0 = riv ? riv.stand || 0 : null;      /* (as they were, for the day's card: iq-m5-290) */
       if (pay > 0) earn(g, pay, 'other'); if (q.res.xp) gainXp(h, q.name, q.res.xp);
       if (riv) touchRival(g, riv, q.res.won ? T.favour.won : T.favour.lost, 'request', `${q.name} of the «G» spent a day with them${q.res.won ? '' : ', and it went badly'}.`);
       feed(g, `${q.name} is home from the day with ${q.guild}: +${whole(pay)} gold, and a favour owed.`, {col: q.col, good: true});
+      { const s0 = siteById(q.site); tagFeed([R.feed[R.feed.length - 1]], noteLoanRun(g, q, {before: was, pay, siteName: siteName(q.site), grade: s0 ? s0.grade : null, stand: riv ? {from: st0, to: riv.stand || 0} : null})); }
       noteBack(g, {names: [q.name], from: 'loan', since: q.t0 || q.start, won: !!q.res.won, hurt: q.res.hurt > 0, guild: q.guild});      // (for the talk, iq-m5-202)
       const log = R.loanLog || (R.loanLog = []); log.push({id: q.id, name: q.name, guild: q.guild, site: q.site, won: q.res.won, pay, at: g.clock}); if (log.length > LOAN_TUNE.keep) log.splice(0, log.length - LOAN_TUNE.keep); }
   } }

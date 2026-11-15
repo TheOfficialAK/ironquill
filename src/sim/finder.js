@@ -49,6 +49,7 @@ import { noteBeyond, snapParty } from './beyond.js';
 import { guildCols } from './heraldry.js';
 import { noteBack } from './backs.js';
 import { whole } from './numfmt.js';
+import { noteFinderRun, heroBefore, tagFeed } from './runcards.js';      // the run's summary card (iq-m5-290)
 const guildColOf = g => guildCols(g)[0];
 
 /* the live contract's door, set by main.js: (g, name) => true when one of the Company has joined the contract being
@@ -286,7 +287,7 @@ function fallThrough(g, L, line){ const to = L.comp ? companyGoal(g) : 'hall', {
   Object.assign(L, {phase: 'back', to, start: g.clock, end: g.clock + h*HOUR, path}); feed(g, line + '.', {col: L.col, bad: true}); }
 
 /* what comes back, once home: gold, the fee, XP, a piece, standing, renown into the pool, the wall's words */
-function payOut(g, L, q){ const res = L.res || {}, h = g.heroes[L.name], F = fixFinder(g);
+function payOut(g, L, q){ const res = L.res || {}, h = g.heroes[L.name], F = fixFinder(g), was = heroBefore(g, [L.name]), st0 = q ? q.stand || 0 : null;      /* (as they were, for the run's card: iq-m5-290) */
   const gold = (res.gold || 0) + (res.fee || 0); if (gold > 0) earn(g, gold, 'finder');
   if (res.xp && h) gainXp(h, L.name, res.xp);
   let piece = null; if (res.item){ const it = res.item; it.uid = 'i' + (g.nextItem++); it.at = Date.now(); if (wantedBy(g, it)){ g.stash.push(it); piece = it.name; clearStash(g); } }
@@ -297,6 +298,7 @@ function payOut(g, L, q){ const res = L.res || {}, h = g.heroes[L.name], F = fix
   noteBack(g, {names: [L.name], from: 'loan', guild: L.guild, won: !!res.won, since: L.start});      // (the reunion talk reads it, sim/talkbank.js)
   const where = L.comp ? 'back with the Company' : 'home';
   feed(g, res.fell ? `${L.name} is ${where} from a run that fell through: +${whole(res.fee || 0)} gold for the trouble.` : `${L.name} is ${where} from the run with ${L.guild}: +${whole(gold)} gold${res.short ? ' (they shorted the share)' : ''}${piece ? `, and ${piece} for the stash` : ''}.`, {col: L.col, good: !!res.won});
+  { const s0 = siteById(L.site); tagFeed([g.realm.feed[g.realm.feed.length - 1]], noteFinderRun(g, L, {before: was, gold, renown: rn, piece, siteName: siteName(L.site), grade: s0 ? s0.grade : null, stand: q ? {from: st0, to: q.stand || 0} : null})); }
   F.log.push({id: L.id, name: L.name, guild: L.guild, site: L.site, won: !!res.won, fell: !!res.fell, gold, xp: res.xp || 0, renown: rn, piece, short: !!res.short, at: g.clock}); if (F.log.length > FINDER.keep) F.log.splice(0, F.log.length - FINDER.keep); }
 
 /* ---------------------------------------------------------------- stand-ins (the user's refinement of 11 Nov) */
