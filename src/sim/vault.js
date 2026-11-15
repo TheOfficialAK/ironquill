@@ -195,11 +195,14 @@ export const wardLevel = g => Math.max(1, Math.round(guildLevel(g) - 3 - (5 - ha
 /* their strength besides their level, by the hall's condition: a ruin's wardens and Steward are worn men with old blades
    (a quarter of a fighter's blows and health), a proud hall's are fed, drilled and armed (.65) */
 export const wardK = g => Math.round((.47 + .08*hallCondition(g))*100)/100;      // (.25 + .08 till 11 Nov; with raiders no longer swinging at a warden who has fallen back, the user's raids won by the raiders about a quarter to three in ten)
-/* the defence party at the hour of the raid: who, where and their kit (seeded, so the replay is exact) */
-export function wardensAt(g, hour){ const night = hour < 6 || hour >= 22, lv = wardLevel(g), kit = (n, cls) => starterKit(rng(hashSeed('warden', n, g.realm ? g.realm.seed : 1)), cls, lv);
+/* with no hero at home the wardens and the Steward hold the hall alone, and they know it: a touch sturdier then (15 Nov,
+   the user: a fresh guild robbed about three times in ten; on forty fresh raids alone they were robbed every time) */
+export const WARD_ALONE = 1.35;
+/* the defence party at the hour of the raid: who, where and their kit (seeded, so the replay is exact); alone: no hero at home */
+export function wardensAt(g, hour, alone){ const night = hour < 6 || hour >= 22, lv = wardLevel(g), kit = (n, cls) => starterKit(rng(hashSeed('warden', n, g.realm ? g.realm.seed : 1)), cls, lv);
   const watchOf = hour >= 6 && hour < 14 ? 'Gareth' : hour >= 14 && hour < 22 ? 'Wynn' : null;
   return [['Osric', 'knight', night ? 'sleep' : 'home', 'great', 'steward'], ['Gareth', 'knight', watchOf === 'Gareth' ? 'gate' : 'sleep', watchOf === 'Gareth' ? 'gate' : 'gatelodge', 'warden'], ['Wynn', 'ranger', watchOf === 'Wynn' ? 'gate' : 'sleep', watchOf === 'Wynn' ? 'gate' : 'gatelodge', 'warden']]
-    .map(([name, cls, post, room, role]) => ({name, cls, lv, post, room, role, k: wardK(g), gear: kit(name, cls), mood: .1, acumen: .55, traits: role === 'steward' ? ['cautious', 'loyal'] : ['vigilant', 'loyal']})); }
+    .map(([name, cls, post, room, role]) => ({name, cls, lv, post, room, role, k: Math.round(wardK(g)*(alone ? WARD_ALONE : 1)*100)/100, gear: kit(name, cls), mood: .1, acumen: .55, traits: role === 'steward' ? ['cautious', 'loyal'] : ['vigilant', 'loyal']})); }
 /* who is in the hall when the raiders come, and where: guards on post in the treasure room, the off shift asleep in the
    barracks, the others about their duties (asleep, at night) */
 export function raidDefenders(g, hour, away){
@@ -233,8 +236,9 @@ function startRaid(g, hr, away){
   R.plan = null;
   const r = rng(hashSeed('raidstart', hr, q.id, g.realm.seed)), n = warbandSize(g, q, r);
   const raiders = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));
-  const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away), wardens: globalThis.__IQ_NOWARD ? [] : wardensAt(g, hr % 24), raiders,
-    rival: {id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};      /* (every raid comes from a scouted plan: met at the gate, sim/run.js turnOut, 14 Nov) */
+  const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away), wardens: [], raiders,
+    rival: {id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
+  inputs.wardens = globalThis.__IQ_NOWARD ? [] : wardensAt(g, hr % 24, !inputs.defenders.length);      /* (every raid comes from a scouted plan: met at the gate, sim/run.js turnOut, 14 Nov) */
   const run = resolveRaid(inputs);
   R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null, bells: P.bells || null};
   feed(g, q.cult ? `The Ashen Cult assaults the hall: ${raiders.length} zealots at the gate!` : `${q.name} raid the hall: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id, replay: g.clock});      // (replay: the line offers WATCH while the raid is on and WATCH REPLAY after, iq-m5-197)
