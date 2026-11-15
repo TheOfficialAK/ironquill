@@ -641,7 +641,7 @@ export class Hud {
     let lookAt = -1;
     if (RR){ const up = RR.foes.filter(f => f.alive).length, def = RR.heroes.filter(hh => hh.alive && !hh.downed).length, last = RR.log[RR.log.length - 1];
       add(`${this.raidAgain ? `REPLAY: ${this.raidAgain.name.toUpperCase()}, ${onDay(this.raidAgain.day, G).toUpperCase()}` : 'RAID'}  ·  ${up} raider${up === 1 ? '' : 's'} in the hall  ·  ${def} defender${def === 1 ? '' : 's'} standing`, '#ff9a8a'); if (last) add(last.text, CREAM);
-      if (this.raidLook){ lookAt = rows.length; add(this.raidLook.who ? `Following ${this.raidLook.who}. Drag to look around.` : 'Looking around. Tap someone to follow them.', DIM, w - 26 - textWidth('FOLLOW THE RAID') - 12); } }
+      if (this.raidLook){ lookAt = rows.length; add(this.raidLook.who ? `Following ${this.raidLook.who}. Drag to look around.` : 'Looking around. Tap someone to follow them.', DIM); } }      /* (the line at the card's full width, its button on a row of its own below: beside the button on the card narrowed for the speed box it wrapped a word a line and the card grew down over the raid, so no one in it could be tapped; iq-m5-290) */
     else if (P){ const R = ROOMS[P.room], left = Math.max(0, (P.days - P.done) / buildSpeed(G)); add(`Building ${R.name}${P.tier > 1 ? ', tier ' + P.tier : ''}`, CREAM, w - 90); bar = {left, f: Math.min(1, P.done / P.days)}; }
     else { const c = hallCondition(G), st = hallStage(G); add(c === 0 ? `${STAGES[0]}. ${CONDITION_HINT[0]}` : `${STAGES[st]}. The great hall is ${CONDITION[c].toLowerCase()}.${c < 5 ? ' ' + CONDITION_HINT[c] : ''}`, c < 2 ? '#c8a878' : FAINT); }
     // a room that can be started now, the gold and materials in hand (iq-m5-172, the HALL tab's card: the queue's first,
@@ -649,9 +649,10 @@ export class Hud {
     const HW = !RR && !P ? firstOn(this.waits(), 'hall') : null, hwH = this.waitLine(g, 0, 0, w - 8, HW, true);      // (what waits on the HALL tab, view/waits.js: a room to raise now, iq-m5-184)
     const below = !RR && this.hallBelow, bl = below ? wrap('Below the treasure house: the vault level.', w - 26 - textWidth('UP TO THE HALL') - 16) : [];
     const twoRows = ['BUILD', 'FORGE', 'TREASURE ROOM', 'TROPHIES'].reduce((a, nm) => a + textWidth(nm) + 10, 0) > w - 16 - 12;      // (the plates in two rows on a narrow phone)
-    const ph = 8 + rows.length*10 + (bar ? 8 : 0) + hwH + (bl.length ? Math.max(16, bl.length*10 + 4) : 0) + 22 + (twoRows ? 20 : 0); panel(g, 4, y0, w, ph); speedBox(this, g, 8 + w, y0, W - 12 - w);      // the game's speed and pause wherever game time runs (iq-m5-290)
+    const ph = 8 + rows.length*10 + (bar ? 8 : 0) + hwH + (bl.length ? Math.max(16, bl.length*10 + 4) : 0) + 22 + (twoRows ? 20 : 0) + (lookAt >= 0 ? 18 : 0); panel(g, 4, y0, w, ph); speedBox(this, g, 8 + w, y0, W - 12 - w);      // the game's speed and pause wherever game time runs (iq-m5-290)
     let ly = y0 + 6;
-    rows.forEach((r, i) => { T(g, r.l, 12, ly, r.col); if (i === lookAt) chip(this, g, 4 + w - 8 - textWidth('FOLLOW THE RAID') - 12, ly - 3, 'FOLLOW THE RAID', () => { this.onRaidFree && this.onRaidFree(); }); if (bar && i === 0) T(g, `${bar.left.toFixed(1)} DAYS LEFT`, 4 + w - 8, ly, DIM, 'right'); ly += 10; });
+    rows.forEach((r, i) => { T(g, r.l, 12, ly, r.col); if (bar && i === 0) T(g, `${bar.left.toFixed(1)} DAYS LEFT`, 4 + w - 8, ly, DIM, 'right'); ly += 10; });
+    if (lookAt >= 0){ chip(this, g, 4 + w - 8 - textWidth('FOLLOW THE RAID') - 12, ly, 'FOLLOW THE RAID', () => { this.onRaidFree && this.onRaidFree(); }); ly += 18; }
     if (bar){ g.fillStyle = '#121018'; g.fillRect(12, ly, w - 16, 4); g.fillStyle = '#c9a24a'; g.fillRect(13, ly + 1, Math.round((w - 18)*bar.f), 2); ly += 8; }
     if (HW){ this.waitLine(g, 8, ly - 1, w - 8, HW); ly += hwH; }
     if (bl.length){ bl.forEach((l, i) => T(g, l, 12, ly + 2 + i*10, DIM)); chip(this, g, 4 + w - 8 - textWidth('UP TO THE HALL') - 12, ly, 'UP TO THE HALL', () => { this.onBelow && this.onBelow(); }); this.withTip('treasureRoom'); ly += Math.max(16, bl.length*10 + 4); }
@@ -661,7 +662,7 @@ export class Hud {
     const PLATES = [['BUILD', () => this.open({k: 'build', back: 'hallmap'}), 'building'], ['FORGE', () => this.open((G.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: 'forge', back: 'hallmap'}), 'room:forge'],
       ['TREASURE ROOM', () => this.open({k: 'vault', back: 'hallmap'}), 'treasureRoom'], ['TROPHIES', () => this.open({k: 'room', id: 'trophy', back: 'hallmap'}), 'room:trophy']];
     { const need = PLATES.map(([nm]) => textWidth(nm) + 10), avail = w - 16 - (PLATES.length - 1)*4, sum = need.reduce((a, b) => a + b, 0), one = sum <= avail, extra = one ? (avail - sum)/PLATES.length : 0;      // (plates as wide as their words, never shortened; two to a row where four do not fit)
-      let bx = 12, by = ly; PLATES.forEach(([nm, fn, tip], i) => { const bw = one ? Math.floor(need[i] + extra) : Math.floor((w - 20)/2); if (!one && i === 2){ bx = 12; by += 20; }
+      let bx = 12, by = ly; PLATES.forEach(([nm, fn, tip], i) => { const pr = i < 2 ? [0, 1] : [2, 3], room = (w - 20) - need[pr[0]] - need[pr[1]], bw = one ? Math.floor(need[i] + extra) : Math.floor(need[i] + Math.max(0, room)/2);      /* (two rows: each pair shares its row by its words, TREASURE ROOM never spilling out of a half: iq-m5-290) */ if (!one && i === 2){ bx = 12; by += 20; }
         nine(g, 'plate', bx, by, bw, 16, 4); T(g, nm, bx + bw/2, by + 5, CREAM, 'center'); this.hits.push({x: bx, y: by, w: bw, h: 16, fn, tip}); this.tallLast(); this.dotIf(g, 'hall', nm, bx + bw, by); bx += bw + 4; }); }
     if (!RR && !P) this.tipHit(8, y0 + 4, w - 8, rows.length*10 + 2, 'stage:' + hallStage(G)); else if (P) this.tipHit(8, y0 + 4, w - 8, rows.length*10 + 2, 'building');
     this.headerB = y0 + Math.max(ph, 18);
