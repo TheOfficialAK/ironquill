@@ -599,7 +599,10 @@ export function foeTarget(run, f, cands, o){
     const pick = cands.map(h => { const d = D(f, h)/RANGE_K; if (d*RANGE_K > rng && h !== n0) return null; if (los && !los(f, h)) return {h, s: d + 6};      /* (a pace weighed against the soft target as a pace was before the reaches grew by half: the back line standing further off is no less tempting, 14 Nov) */
       let soft = (SOFT[h.cls] != null ? SOFT[h.cls] : 1)*TAC.soft*sh; if (tank && h !== tank && screened(f, h, tank)) soft *= TAC.shield;
       return {h, s: d - soft - (h.maxHp - h.hp)*.004}; }).filter(Boolean).sort((a, b) => a.s - b.s || byId(a.h, b.h));
-    const got = pick.length ? pick[0].h : null; if (got) audit('foe', run, 'ranged', got === tank ? 'tank' : isFront(got) || got.cls === 'rogue' ? 'front' : 'back'); return got; }
+    /* (the policing counts the soft target only for an archer free to choose: one with a blade at arm's reach shoots
+       that blade, cornered or backing off, and is counted apart; since monsters are never left unfought, iq-m5-289, a
+       cornered archer fights on and its picks had pulled the measure down: iq-m5-290) */
+    const got = pick.length ? pick[0].h : null; if (got) audit('foe', run, 'ranged', cands.some(h => D(h, f) < 2.4) ? 'close' : got === tank ? 'tank' : isFront(got) || got.cls === 'rogue' ? 'front' : 'back'); return got; }
   const near = cands.slice().sort((a, b) => D(a, f) - D(b, f) || byId(a, b)), n0 = near[0], d0 = D(n0, f);
   if (k.proj) return null;
   if ((r === 'brute' || r === 'lieutenant') && TAC.use.brute){
