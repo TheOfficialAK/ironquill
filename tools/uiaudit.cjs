@@ -550,6 +550,9 @@ const STATES = [
         // (src/view/sheets.js). Every sheet opened must be in that table. Printed as "nav:"
         const nav = []; { let SH = null; try { SH = await import('/src/view/sheets.js'); } catch (e) {}
           const M = q.hud.modal, shown = M && !(q.start && q.start.on) && !q.hud.catchUp && !q.hud.arriving && !(q.hud.mode === 'run' && q.run && q.run.result);
+          // the game's speed and pause wherever game time runs (iq-m5-290, the user, 14 Nov: "the speed toggle (and pause) should be
+          // seen everywhere that is (could be) affected by it"): every scene's own screen has its two buttons
+          if (SH && !(q.start && q.start.on) && !(q.cloud && q.cloud.overlay) && !q.hud.deciding && !q.hud.catchUp && !q.hud.arriving && !q.hud.cardOpen && (!M || SH.isScene(M.k)) && !(q.hud.mode === 'run' && q.run && q.run.result) && !(q.hud.hits || []).some(z => z.act === 'speed')) nav.push(`no speed box (pause and speed) on the ${q.hud.mode} screen '${M ? M.k : q.hud.mode}'`);
           if (SH && shown && !SH.isScene(M.k) && !q.hud.cardOpen){      // (a piece's card over the sheet: the card is what shows)
             if (!SH.isSheetKind(M.k)) nav.push(`the sheet '${M.k}' is not in the table of sheets (src/view/sheets.js)`);
             if (T.some(t => t.str.trim() === 'X')) nav.push(`an X is drawn on the sheet '${M.k}': the bar at its foot is the one way out`);

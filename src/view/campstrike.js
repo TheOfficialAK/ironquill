@@ -13,6 +13,9 @@ export const STRIKE = {wake: [.3, 1.8], bed: 2.6, tent: 3.6, leanto: 3, fire: 2.
 /* the poses of each job (view/rigdata.js CYCLES): rolling and tying a bedroll knelt, pulling pegs and canvas by hauling, the
    fire doused knelt, the pot lifted, the banner hoisted down, the load heaved onto the cart or the mule; carried on the
    shoulder as a sack */
+/* each hero's own place round the pack to set their load down and wait (iq-m5-290): a body's width and more apart, never on
+   the pack's own spot (the loader's) */
+export const DROP_RING = [[.95, 0], [0, .95], [-.95, 0], [.8, .8], [-.8, .8], [1.6, .4], [.4, 1.6], [-1.6, .4], [-.4, 1.6], [1.4, 1.2], [-1.4, 1.2], [1.8, -.5], [-1.8, -.5], [0, 1.9], [2, .9], [-2, .9]];
 export const STRIKE_POSE = {bed: 'kneel', tent: 'haul', leanto: 'haul', fire: 'kneel', pot: 'lift', banner: 'hoist', litter: 'lift', kit: 'lift', load: 'haul', carry: 'sack'};
 const CARRIED = new Set(['bed', 'tent', 'leanto', 'pot', 'banner', 'litter', 'kit']);
 const KIT = new Set(['anvil', 'grindstone', 'barrelstack', 'strongbox']);
@@ -48,6 +51,10 @@ export function planStrike(run, o){ o = o || {}; const d = run.d, S = d.spots ||
   const cart = (d.objs || []).find(q => q.type === 'wagon' || q.type === 'handcart'), mule = (d.objs || []).find(q => q.type === 'packmule'), sacks = (d.props || []).find(p => p.type === 'f_sacks');
   const packAt = cart ? [cart.x + .5, cart.y + 2.2] : mule ? [mule.x + 1.6, mule.y + .6] : sacks ? [Math.floor(sacks.x) + 1.4, Math.floor(sacks.y) + .6] : [fire[0] + .5, fire[1] - 2.6];
   items.push({k: 'load', at: packAt.slice(), last: true});
+  // (iq-m5-290, the visual sweep: everyone dropped their load on the very same spot and stood inside one another by the cart)
+  // each sets theirs down at a place of their own round the pack, on open ground, and waits there
+  const open = (x, y) => { const c = Math.floor(x), r = Math.floor(y); return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[r*d.W + c] === 1 && !(d.block && d.block[r*d.W + c]); };
+  const drops = DROP_RING.map(([a, b]) => [packAt[0] + a, packAt[1] + b]).filter(q => open(q[0], q[1]));
   items.forEach((it, i) => { it.id = i; it.state = 'open'; it.who = null; });
   // who does what: each their own bed or tent first, the rest shared to whoever has least to do, the carried wounded
   // nothing (they are helped up); the load last, by whoever is free at the pack
@@ -55,7 +62,7 @@ export function planStrike(run, o){ o = o || {}; const d = run.d, S = d.spots ||
   // (each their own bed or tent; the rest taken as hands come free, the nearest first: plan.pool)
   for (const it of items){ if (it.k === 'load') continue; const own = it.beds ? able.find(h => it.beds.includes(h.bedI) && !Q.get(h).length) : null; if (own){ Q.get(own).push(it); it.who = own.id; } }
   const loadIt = items.find(it => it.k === 'load');
-  const st = new Map(H.map((h, i) => [h, {q: Q.get(h) || [], cur: null, phase: 'asleep', t: 0, wakeAt: h.sleep ? STRIKE.wake[0] + ((i*.37 + .11) % 1)*(STRIKE.wake[1] - STRIKE.wake[0]) : 0, carry: null}]));
+  const st = new Map(H.map((h, i) => [h, {q: Q.get(h) || [], cur: null, phase: 'asleep', t: 0, wakeAt: h.sleep ? STRIKE.wake[0] + ((i*.37 + .11) % 1)*(STRIKE.wake[1] - STRIKE.wake[0]) : 0, carry: null, drop: drops.length ? drops[i % drops.length] : packAt}]));
   return {t: 0, items, st, packAt, loadIt, done: false, struck: new Set(), flat: [], doused: null, log: [], cap: o.cap || STRIKE.cap}; }
 
 /* one step of the strike: dt seconds at the scene's pace. Moves the heroes (h.x, h.y, the facing, the walk), sets their
@@ -76,7 +83,7 @@ export function strikeStep(P, run, dt){ if (P.done) return true; P.t += dt; cons
       const b = (S.beds || [])[h.bedI]; if (h.sleep){ h.sleep = false; h.inTent = false; h.rest = null;
         if (b && b.type === 'tent' && b.door){ h.x = h.px = b.door[0]; h.y = h.py = b.door[1]; }
         else { const bd = b && (b.cx != null ? b : ((run.d.props || []).find(p => p.bed && b.cell && Math.floor(p.x) === b.cell[0] && Math.floor(p.y) === b.cell[1]) || {}).bed); if (bd){ h.x = h.px = bd.cx - bd.dy*.9; h.y = h.py = bd.cy + bd.dx*.9; } } }
-      if (h.carried){ h.carried = false; h.hurt = true; } h.seated = null; h.seatView = null; h.dk = 0; h.downed = false; h.anim.work = null; s.phase = 'next'; P.log.push({t: P.t, who: h.name, did: 'up'}); }
+      if (h.carried){ h.carried = false; h.hurt = true; aside(h, P, run); } h.seated = null; h.seatView = null; h.dk = 0; h.downed = false; h.anim.work = null; s.phase = 'next'; P.log.push({t: P.t, who: h.name, did: 'up'}); }
     if (s.phase === 'next'){ s.cur = s.q.find(it => it.state === 'open') || null;
       if (!s.cur && !h.hurt){ let best = null, bd = Infinity; for (const it of P.items) if (it.state === 'open' && !it.who && it !== P.loadIt){ const dd = by(it.at, [h.x, h.y]); if (dd < bd){ bd = dd; best = it; } } if (best){ best.who = h.id; s.cur = best; } }      // (a free hand takes the nearest job left)
       if (!s.cur){ if (P.loadIt.state === 'open' && P.items.every(it => it === P.loadIt || it.state === 'done' || it.state === 'carried') && !P.loadIt.who){ P.loadIt.who = h.id; s.cur = P.loadIt; } else { s.phase = 'idle'; h.anim.work = null; continue; } }
@@ -91,12 +98,17 @@ export function strikeStep(P, run, dt){ if (P.done) return true; P.t += dt; cons
       P.log.push({t: P.t, who: h.name, did: it.k});
       if (it.k === 'load'){ it.state = 'done'; s.phase = 'next'; h.anim.work = null; continue; }
       if (CARRIED.has(it.k)){ s.carry = it.k; it.state = 'carried'; s.phase = 'topack'; } else { it.state = 'done'; s.phase = 'next'; } }
-    if (s.phase === 'topack'){ h.anim.work = STRIKE_POSE.carry; if (!walk(h, P.packAt, s)) continue; s.phase = 'drop'; s.t = 0; }
+    if (s.phase === 'topack'){ h.anim.work = STRIKE_POSE.carry; if (!walk(h, s.drop || P.packAt, s)) continue; s.phase = 'drop'; s.t = 0; }
     if (s.phase === 'drop'){ h.anim.work = 'lift'; s.t += dt; if (s.t < STRIKE.drop) continue; const it = s.cur; it.state = 'done'; P.log.push({t: P.t, who: h.name, did: 'packed ' + it.k}); s.carry = null; s.phase = 'next'; h.anim.work = null; } }
   // done when everything is packed and loaded and everyone up; past the cap, the rest packed at once (never far behind the sim)
   const all = P.items.every(it => it.state === 'done') && [...P.st.values()].every(s => s.phase !== 'asleep');
   if (all || P.t >= P.cap){ if (!all) finishNow(P, run); P.done = true; for (const h of run.heroes){ h.anim.work = null; h.px = h.x; h.py = h.y; } }
   return P.done; }
+/* the wounded helped up off the litter or the bedroll where they were carried (iq-m5-290, the sweep: they stood on it while
+   another struck it): a step aside onto open ground clear of every job's place and of the others */
+function aside(h, P, run){ const d = run.d, open = (x, y) => { const c = Math.floor(x), r = Math.floor(y); return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[r*d.W + c] === 1 && !(d.block && d.block[r*d.W + c]); };
+  for (const [a, b] of DROP_RING){ const x = h.x + a*1.2, y = h.y + b*1.2; if (!open(x, y)) continue;
+    if (P.items.some(it => by(it.at, [x, y]) < .8) || run.heroes.some(o => o !== h && by([o.x, o.y], [x, y]) < .7)) continue; h.x = h.px = x; h.y = h.py = y; return; } }
 /* everything left packed at once (the cap passed): nobody left lying, nothing left standing that was the camp's */
 export function finishNow(P, run){ for (const it of P.items){ if (it.prop && it.k !== 'fire') P.struck.add(it.prop); if (it.obj && it.k !== 'fire') P.struck.add(it.obj); if (it.k === 'fire'){ if (it.prop) it.prop.off = true; if (it.obj) it.obj.cold = true; if (!P.doused) P.doused = {at: it.at.slice(), t: P.t}; } it.state = 'done'; }
   for (const h of run.heroes){ if (h.sleep){ h.sleep = false; h.inTent = false; } if (h.carried){ h.carried = false; h.hurt = true; } h.seated = null; h.seatView = null; } }

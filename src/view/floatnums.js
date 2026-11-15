@@ -34,10 +34,16 @@ export function capNums(nums){
   const rank = m => (m.tier === 'small' ? 0 : m.tier === 'big' ? 2 : 1);
   const order = nums.filter(isNum).sort((a, b) => rank(a) - rank(b) || b.t - a.t);
   for (const m of order){ if (k <= NUMS.cap) break; const i = nums.indexOf(m); if (i >= 0){ nums.splice(i, 1); k--; } } }
+/* (iq-m5-290, the visual sweep: a heal and a BLOCK risen over one hero at once were drawn one over the other) a new number
+   or word over a target where another young one is still rising starts a line lower (clear of a cast's name above), so each reads */
+export const STACK = {near: .9, young: .6, step: 11, big: 20};
+export function stackUp(nums, m){ let low = null; for (const o of nums){ if (o === m || o.t > STACK.young || !(o.dmg || o.heal || o.wordOf) || (o.heal && m.heal)) continue;      /* (numbers and words only: a cast's name keeps its own place above) */
+    if ((m.uid != null && o.uid === m.uid) || Math.abs(o.x - m.x) + Math.abs(o.y - m.y) < STACK.near){ const d = (o.dy || 0) - (m.tier === 'big' ? STACK.big : STACK.step); low = low == null ? d : Math.min(low, d); } }
+  if (low != null && low < (m.dy || 0)) m.dy = low; return m; }
 /* a word over a target (IMMUNE, DODGED, BLOCK), once a moment there; BLOCK keeps its side's colour as before (team) */
 function wordAt(nums, e, u, text, team){
   if (nums.some(m => m.wordOf === text && (u ? m.uid === u.id : Math.abs(m.x - e.x) + Math.abs(m.y - e.y) < .9) && m.t < NUMS.word)) return;
-  nums.push({x: e.x, y: e.y, t: 0, n: text, blocked: true, wordOf: text, team, uid: u ? u.id : null, dx: (Math.random() - .5)*8, dy: 4}); }
+  nums.push(stackUp(nums, {x: e.x, y: e.y, t: 0, n: text, blocked: true, wordOf: text, team, uid: u ? u.id : null, dx: (Math.random() - .5)*8, dy: 4})); }
 /* a 'dmg' event into the world's numbers (view/world.js ingest); skill: the blow lands where a skill was just cast */
 export function dmgNum(nums, e, run, skill){
   const u = unitAt(run, e);
@@ -50,12 +56,12 @@ export function dmgNum(nums, e, run, skill){
   if (q){ q.raw += e.n; q.sum += v; q.n = Math.max(1, Math.round(q.sum)); q.crit = q.crit || !!e.crit; q.skill = q.skill || !!skill; q.tier = tierOf(q.raw, max, q.crit, q.skill); q.lastT = q.t; q.life = Math.max(q.life, q.t + lifeOf(q.tier)); return q; }
   const tier = tierOf(e.n, max, e.crit, skill), m = {x: e.x, y: e.y, t: 0, lastT: 0, n: Math.max(1, Math.round(v)), raw: e.n, sum: v, dmg: true, crit: !!e.crit, skill: !!skill, team: e.team, kind: e.kind, tier,
     uid: u ? u.id : null, id: u ? u.id : undefined, foe: e.team === 1, follow: !!u, dx: (Math.random() - .5)*NUMS.jitter, dy: Math.random()*6, life: lifeOf(tier)};
-  nums.push(m); capNums(nums); return m; }
+  nums.push(stackUp(nums, m)); capNums(nums); return m; }
 /* a heal into the numbers (view/foefx.js foeIngest): the same target, or friends standing close, summed while it rises */
 export function healNum(nums, e, run, o){
   const v = e.n*(run.ns || 1); if (!(v >= .5)) return null;      // (never a +0)
   const tgt = (o.foe ? run.foes : run.heroes).find(h => h.id === e.id) || null, max = tgt ? tgt.maxHp : 0;
   const q = nums.find(m => m.heal && !m.leech && !!m.foeHeal === !!o.foe && m.t - (m.lastT || 0) < NUMS.merge && m.t < NUMS.span && (m.hid === e.id || Math.abs(m.x - e.x) + Math.abs(m.y - e.y) < 1.5));
   if (q){ q.raw = (q.raw || 0) + e.n; q.sum += v; q.n = '+' + Math.max(1, Math.round(q.sum)); q.tier = tierOf(q.raw, max, false, false); q.lastT = q.t; q.life = Math.max(q.life || NUMS.life.normal, q.t + lifeOf(q.tier)); return q; }
-  const tier = tierOf(e.n, max, false, false), m = {x: e.x, y: e.y, t: 0, lastT: 0, n: '+' + Math.max(1, Math.round(v)), sum: v, raw: e.n, heal: true, hid: e.id, foeHeal: !!o.foe, col: o.col, dx: 0, dy: o.dy || 0, tier, life: lifeOf(tier)};
-  nums.push(m); capNums(nums); return m; }
+  const tier = tierOf(e.n, max, false, false), m = {x: e.x, y: e.y, t: 0, lastT: 0, n: '+' + Math.max(1, Math.round(v)), sum: v, raw: e.n, heal: true, hid: e.id, foeHeal: !!o.foe, col: o.col, dx: 0, dy: o.dy || 0, tier, life: lifeOf(tier), uid: e.id};
+  nums.push(stackUp(nums, m)); capNums(nums); return m; }

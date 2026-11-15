@@ -518,6 +518,12 @@ function stallBody(s, x0, x1, g, v, sd, cond, cloth, shape){ const [m1, m2] = cl
   // a timber booth (iq-m5-269): a boarded back and sides, a pent roof of boards, the shutter propped up as a hood over the
   // counter, a painted board along its head in the cloth's colours
   if (shape === 'booth'){ s.push(box(x0, .14, 0, x1, .24, ST.top, 'wood'), box(x0, .24, 0, x0 + .06, .9, ST.low, 'wood'), box(x1 - .06, .24, 0, x1, .9, ST.low, 'wood'));
+    // (iq-m5-290, the visual sweep: seen from behind across a market the booth was a plain brown slab) its back built of
+    // upright boards with their seams, two battens across them and a brace, and the side boards' seams too
+    { const n = Math.max(4, Math.round(W/.22)), bw = W/n; for (let k = 1; k < n; k++){ const xa = x0 + k*bw; s.push(box(xa - .012, .115, .5, xa + .012, .142, ST.top - .5, 'oak', {noLine: true})); }
+      for (const zb of [6, ST.top - 7]) s.push(box(x0 + .03, .1, zb, x1 - .03, .142, zb + 2.2, 'oak'));
+      { const bx = W*.86*K, bz = ST.top - 14, bl = Math.hypot(bx, bz); s.push(obox([xm, .12, ST.top/2], [bx/bl, 0, bz/bl], [0, 1, 0], [-bz/bl, 0, bx/bl], bl/2, .025*K, 1.1, 'oak')); }
+      for (const x of [x0, x1 - .06]) for (const yy of [.45, .68]) s.push(box(x - .005, yy - .012, .5, x + .065, yy + .012, ST.low - 1, 'oak', {noLine: true})); }
     s.push(box(x0 + .02, .9, 0, x1 - .02, .93, z - .4, 'wood'), pent(x0 - .04, .1, x1 + .04, .98, ST.top + 2, ST.low + 1, 'y', 'oak'));
     s.push(obox([xm, 1.02, ST.low - 3], [1, 0, 0], [0, .5, .866], [0, -.866, .5], W*.48*K, .22*K, .6, 'wood'), box(x0 + .06, .9, ST.low - 7, x1 - .06, .93, ST.low - 3, m1, {noLine: true}), box(x0 + .06, .931, ST.low - 6, x1 - .06, .934, ST.low - 4, m2, {noLine: true}));
     s.push(box(x0 + .08, .26, 24, x1 - .08, .38, 25.4, 'wood'));

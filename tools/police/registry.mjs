@@ -124,6 +124,7 @@ import * as EPX from './epics.mjs';      // epic journeys, the engine and the pi
 import * as S204 from './scenefix204.mjs';      // road scenes by the way the Company travels, business then a spread, "on the way" only on the way, words that fit the hand (iq-m5-196)
 import * as SC274 from './scenecam274.mjs';      // road scenes hold their frame: no following, never empty ground, a drag looks round (12 Nov 2026)
 import * as UI289 from './ui289.mjs';
+import * as SW290 from './sweep290.mjs';      // the fixes release: the speed box everywhere, the visual sweep (iq-m5-290)
 import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS, read only (iq-m5-292)      // the user's points of 14 Nov: the quest book found, the master read whole, watched scenes at the game's pace, no squad cutscene, carried out, INSTINCTS (iq-m5-289)
 import * as CP285 from './camp285.mjs';      // the camp framed, sleepers in their beds, sitters on their seats, the camp struck before they go (iq-m5-285)
 import * as WV275 from './weave275.mjs';      /* the final weave audit: every grade a rank opens charted and open, the map to browse holds still (iq-m5-275) */
@@ -199,6 +200,8 @@ export function registry(o = {}){
     ['data', 'every grade a rank opens is charted and open (iq-m5-275)', () => WV275.data()], ['static', 'the map to browse holds still (iq-m5-275)', () => WV275.statics()],
     ['data', 'the quest book one tap from where you look (iq-m5-289)', () => UI289.quests()], ['data', 'the dungeon card reads its master whole (iq-m5-289)', () => UI289.master()], ['static', 'a watched scene keeps the game\'s pace (iq-m5-289)', () => UI289.pace()], ['tools', 'a watched scene keeps the game\'s pace: measured in the browser (iq-m5-289)', () => UI289.paceTools()],
     ['data', 'a squad\'s contract no longer offered to watch (iq-m5-289)', () => UI289.squads()], ['sim', 'carried out, never strolling (iq-m5-289)', () => UI289.carry()], ['data', 'the hero page\'s INSTINCTS (iq-m5-289)', () => UI289.instincts()],
+    ['static', 'the speed box wherever game time runs (iq-m5-290)', () => SW290.speed()],
+    ['sim', 'the camp struck: nobody stands inside another (iq-m5-290)', () => SW290.strikeBodies()], ['data', 'the visual sweep\'s finds hold (iq-m5-290)', () => SW290.finds()],
     ['data', 'the guild\'s bonds: the sheet\'s ways in and its words (iq-m5-292)', () => BONDS292.data()], ['sim', 'the guild\'s bonds read right against the save (iq-m5-292)', () => BONDS292.sim()],
     ['static', 'road scenes hold their frame', () => SC274.statics()], ['tools', 'road scenes hold their frame: every scene in the browser', () => SC274.tools()],
     ['static', 'camps: sleepers at their beds, sitters on their seats, struck and framed (iq-m5-285)', () => CP285.statics()], ['world', 'sleepers in their beds, every bed and facing (iq-m5-285)', () => CP285.sleepers()], ['world', 'sitters on their seats, every seat and facing (iq-m5-285)', () => CP285.seats()],

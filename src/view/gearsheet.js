@@ -48,7 +48,7 @@ export function slotPop(h, g, m, hh, n, x, y, w, ht){
       const txt = `${t.name}: ${cl || 'no change'}${swap && t.back ? `; ${n} gets ${the(t.back.name)}${back ? ` (${back})` : ''}` : t.back ? `; ${the(t.back.name)} goes into ${STORE_WORD[spot]}` : ''}.`, L2 = wrap(txt, iw - 68);
       const RH = Math.max(h.thumb ? h.thumb() : 24, L2.length*10 + 4); rows.push({h: RH, draw: (by, H) => { L2.forEach((l, i) => T(g, l, px + 8, by + 2 + i*10, i === 0 && better(cl) ? GREEN : DIM)); const bx = px + pw - 70;
         nine(g, 'plate', bx, by, 62, 20, 4); T(g, swap ? 'SWAP' : 'GIVE', bx + 31, by + 7, GOLD, 'center');
-        H.push({x: bx, y: by - 1, w: 62, h: RH - 2, fn: () => done(givePiece(G, n, sl, t.name, swap), swap ? `${n} and ${t.name} swap: ${t.name} wears ${the(it.name)}.` : `${n} gives ${the(it.name)} to ${t.name}.`), tip: swap ? 'swapWith' : 'giveTo'}); }}); }
+        H.push({x: bx, y: by - 1, w: 62, h: RH, fn: () => done(givePiece(G, n, sl, t.name, swap), swap ? `${n} and ${t.name} swap: ${t.name} wears ${the(it.name)}.` : `${n} gives ${the(it.name)} to ${t.name}.`), tip: swap ? 'swapWith' : 'giveTo'}); }}); }
     buttons([{label: 'BACK TO THE SLOT', col: DIM, fn: () => { m.pop = {k: 'slot', id: sl}; }}]); }
   else {
     const T0 = it ? takersOf(G, n, sl) : [];
@@ -67,7 +67,7 @@ export function slotPop(h, g, m, hh, n, x, y, w, ht){
         nl.forEach((l, i) => T(g, l, px + 32, by + 1 + i*10, RCOL[c.it.rar] || CREAM)); dl.forEach((l, i) => T(g, l, px + 32, by + 1 + (nl.length + i)*10, better(cl) ? GREEN : cl ? RED : FAINT));
         H.push({x: px + 6, y: by - 1, w: iw - 60, h: RH - 2, tip: {item: c.it, who: n}});
         const bx = px + pw - 66; nine(g, 'plate', bx, by, 58, 20, 4); T(g, lab, bx + 29, by + 7, lab === 'WEAR' ? GREEN : GOLD, 'center');
-        H.push({x: bx, y: by - 1, w: 58, h: RH - 2, fn: () => done(wearPiece(G, n, sl, c.it), lab === 'SWAP' ? `${n} and ${c.from} swap: ${n} wears ${the(c.it.name)}.` : lab === 'TAKE' ? `${n} takes ${the(c.it.name)} from ${c.from}.` : `${n} now wears ${the(c.it.name)}.`), tip: 'slotList'}); }}); } }
+        H.push({x: bx, y: by - 1, w: 58, h: RH, fn: () => done(wearPiece(G, n, sl, c.it), lab === 'SWAP' ? `${n} and ${c.from} swap: ${n} wears ${the(c.it.name)}.` : lab === 'TAKE' ? `${n} takes ${the(c.it.name)} from ${c.from}.` : `${n} now wears ${the(c.it.name)}.`), tip: 'slotList'}); }}); } }
   // the popup's box: up to most of the page, paged when the rows will not fit (the UI engine: never a scroll bar)
   const maxH = Math.max(120, ht - 40), PAGER = 24, pages = [];
   { let cur = [], ch = 0; const room = maxH - 12; const need = rows.reduce((a, r) => a + r.h, 0), lim = need > room ? room - PAGER : room;

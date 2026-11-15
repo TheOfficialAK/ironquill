@@ -19,7 +19,7 @@ import { turnTo } from './steady.js';
 import { crowdStep } from './crowd.js';
 import { beginLeave, cancelLeave, leaveTick, leaveWords } from './leave.js';      // breaking camp together and out by the road (iq-m5-194)
 import { campSleeps, talkFault, murmur } from '../sim/awake.js';      // the camp's night: who sleeps, and talk that knows it (iq-m5-144)
-import { DAY, HOUR } from '../sim/realm.js';
+import { DAY, HOUR, weatherAt } from '../sim/realm.js';
 
 const SAY = {
   keeper: ['Fire\'s banked. Kettle\'s on.', 'Mind the guy ropes.', 'Wagon\'s loaded, if we have to move.', 'Rain\'s coming. Peg it down.', 'Another day\'s keep paid.', 'Quiet night, by the look of it.'],
@@ -28,6 +28,11 @@ const SAY = {
   hero: ['Good to sit by a fire.', 'Better than the hall\'s beds? Nearly.', 'Who\'s on first watch?', 'Pass the bread.', 'My boots are still wet.', 'One more job from here.', 'The smith did good work.', 'Quiet out tonight.',
     'Nice to have a roof of sorts.', 'That smith\'s a marvel with a dent.', 'Any word from the hall?', 'I could get used to a camp like this.']};
 const pick = a => a[Math.floor(Math.random()*a.length)];
+/* (iq-m5-290, the visual sweep: a word of the coming night said over breakfast, rain foretold in a storm) the lines tied to
+   the hour or the weather said only when they fit it */
+const WHEN = {'Quiet night, by the look of it.': 'eve', 'Quiet out tonight.': 'eve', 'Who\'s on first watch?': 'eve', 'Back by dusk, with luck.': 'day', 'Rain\'s coming. Peg it down.': 'dry', 'Roads were dry, for once.': 'dry'};
+export const fitsNow = (t, hr, wet) => { const k = WHEN[t]; return !k || (k === 'eve' ? hr >= 17 || hr < 5 : k === 'day' ? hr >= 5 && hr < 16 : !wet); };
+const nowLines = (a, hr, wet) => { const f = a.filter(t => fitsNow(t, hr, wet)); return f.length ? f : a; };
 
 import { seatBook, book as bookSeat, land, rise, unseat, seatStep } from './seating.js';
 import { CampCam } from './campframe.js';      // framed whole and held still (iq-m5-285)
@@ -131,7 +136,7 @@ export class CampMap {
       const all = [...this.walkers.values()].filter(w => up(w) && !this.bubbles.some(b => b.id === w.id));
       const w = all.length ? pick(all) : null; if (w){ const H = w.hero && g.heroes[w.name], mates = [...this.walkers.values()].filter(q => q.hero && up(q) && g.heroes[q.name]).map(q => q.name);
         let text = null, ans = null;
-        for (let k = 0; k < 4 && !text; k++){ let t = w.hero ? freshPick(SAY.hero) : pick(SAY[w.role] || SAY.keeper); if (w.hero && Math.random() < .6) t = heroChat(g, w.name, 'camp', {mates, night: this.night}) || t;      // (sim/chitchat.js, iq-m5-064)
+        for (let k = 0; k < 4 && !text; k++){ const hr0 = ((g.clock || 0) % DAY)/HOUR, wk = (weatherAt(g) || {}).k, wet = wk === 'rain' || wk === 'storm'; let t = w.hero ? freshPick(nowLines(SAY.hero, hr0, wet)) : pick(nowLines(SAY[w.role] || SAY.keeper, hr0, wet)); if (w.hero && Math.random() < .6) t = heroChat(g, w.name, 'camp', {mates, night: this.night}) || t;      // (sim/chitchat.js, iq-m5-064)
           // an exchange round the fire in the camp's mood (iq-m5-078, sim/mood.js): the night, the weather, the road, a wound
           let a = null; if (H && mates.length > 1 && Math.random() < .4){ a = heroExchange(g, w.name, 'camp', {road: true, mates}); if (a && a.by === w.name) t = a.text; else a = null; }
           if (!t) continue; if (H) t = speak({name: w.name, cls: H.cls, traits: H.traits || []}, t, null, a && a.mood, {names: Object.keys(g.heroes)});
