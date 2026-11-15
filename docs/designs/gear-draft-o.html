@@ -1,0 +1,531 @@
+<title>The Armoury Grows</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<style>
+/* Layout: one reading column on cool slate, the game's own bitmap face for headings, rarity colours used only as semantic chips; the pixel mock-ups are the one bold place. */
+:root{
+  --bg:#eceff0; --panel:#f8f9f9; --ink:#1c2430; --muted:#566170; --rule:#c9d0d5;
+  --set:#1f8c74; --setsoft:#d6efe8; --rec:#e3f1e7; --recline:#4f9a68;
+  --com:#7d8288; --unc:#4f8a43; --rar:#3f6fc2; --epi:#8a4fc0; --leg:#c9721e; --anc:#b8901c;
+  --code:#e3e7ea;
+  --display:"Jersey 10", "Courier New", monospace;
+  --body:"Public Sans", "Segoe UI", system-ui, sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#14181e; --panel:#1c222a; --ink:#e3e7ea; --muted:#9aa5b1; --rule:#2e3742;
+  --set:#4fd0b0; --setsoft:#173a33; --rec:#183326; --recline:#5fb27c;
+  --com:#a5aab0; --unc:#7cc06a; --rar:#79a2ec; --epi:#b88ae6; --leg:#f0a250; --anc:#e8c450;
+  --code:#262d36; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#14181e; --panel:#1c222a; --ink:#e3e7ea; --muted:#9aa5b1; --rule:#2e3742;
+  --set:#4fd0b0; --setsoft:#173a33; --rec:#183326; --recline:#5fb27c;
+  --com:#a5aab0; --unc:#7cc06a; --rar:#79a2ec; --epi:#b88ae6; --leg:#f0a250; --anc:#e8c450;
+  --code:#262d36; color-scheme:dark; }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.58 var(--body);margin:0}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:28px 64px}
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:3.1rem;letter-spacing:.01em}
+h2{font-size:2.15rem;margin-top:44px;padding-top:14px;border-top:2px solid var(--rule)}
+h3{font-size:1.5rem;margin-top:24px}
+p,li{max-width:66ch}
+p{margin:10px 0}
+ul,ol{padding-left:22px;margin:8px 0}
+li{margin:4px 0}
+.eyebrow{font-size:.78rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.lede{font-size:1.08rem}
+.muted{color:var(--muted)}
+.tabnum{font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0}
+.stat{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 12px}
+.stat b{font-family:var(--display);font-size:2rem;font-weight:400;display:block;line-height:1}
+.stat span{font-size:.86rem;color:var(--muted)}
+.note{background:var(--panel);border-left:4px solid var(--set);padding:10px 14px;margin:14px 0;border-radius:0 6px 6px 0}
+.found{border-left-color:var(--leg)}
+.scroll{overflow-x:auto;margin:12px 0;border:1px solid var(--rule);border-radius:6px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:560px}
+th,td{text-align:left;vertical-align:top;padding:7px 9px;border-bottom:1px solid var(--rule)}
+th{font-size:.74rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--code)}
+tr:last-child td{border-bottom:0}
+td.sub{background:var(--code);font-weight:600;font-size:.82rem;letter-spacing:.04em}
+.chip{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.05em;padding:1px 7px;border-radius:3px;border:1px solid currentColor;white-space:nowrap}
+.c-com{color:var(--com)} .c-unc{color:var(--unc)} .c-rar{color:var(--rar)} .c-epi{color:var(--epi)} .c-leg{color:var(--leg)} .c-anc{color:var(--anc)} .c-set{color:var(--set)}
+.t{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 6px;border-radius:3px;background:var(--setsoft);color:var(--ink);white-space:nowrap}
+.fig{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}
+.fig figure{margin:0;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px;flex:1 1 120px;max-width:160px}
+.fig canvas{image-rendering:pixelated;width:96px;height:136px;max-width:100%}
+.fig figcaption{font-size:.76rem;text-align:center;line-height:1.3;color:var(--muted)}
+.fig figcaption b{color:var(--ink);display:block;font-size:.8rem}
+.ramps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:14px 0}
+.ramp{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:8px}
+.ramp .sw{display:flex;height:18px;margin-bottom:6px}
+.ramp .sw i{flex:1}
+.ramp div.n{font-size:.8rem;font-weight:600}
+.ramp div.d{font-size:.74rem;color:var(--muted);line-height:1.3}
+.dec{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px 14px;margin:12px 0}
+.dec h3{margin:0 0 6px;font-size:1.35rem}
+.opt{padding:6px 10px;margin:5px 0;border-radius:4px;border:1px solid var(--rule)}
+.opt.rec{background:var(--rec);border-color:var(--recline)}
+.opt b{font-family:var(--display);font-size:1.15rem;font-weight:400;margin-right:6px}
+.why{font-size:.88rem;color:var(--muted);margin-top:6px}
+.answer{font-family:var(--display);font-size:1.45rem;background:var(--rec);border:1px solid var(--recline);padding:10px 14px;border-radius:6px;word-break:break-word}
+.build{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline}
+.build .k{font-family:var(--display);font-size:1.3rem}
+code{background:var(--code);padding:0 4px;border-radius:3px;font-size:.86em}
+a{color:var(--set)}
+@media (max-width:480px){ h1{font-size:2.5rem} h2{font-size:1.85rem} }
+</style>
+
+<div class="wrap">
+
+<p class="eyebrow">Ironquill · equipment design · for sign-off, 15 Nov</p>
+<h1>The Armoury Grows</h1>
+<p class="lede">You asked how heroes get a set, how many pieces one has, whether sets could follow a kind of hero instead of a single calling so more heroes can chase them, and for more gear that looks different at every rarity, with sets and above much cooler to look at. This page answers each and proposes the work. Nothing here is built until you sign it off.</p>
+<p class="muted">How to answer: reply "all as recommended", or name the choices you want changed (for example "3B, 9B"). Recommended options are shaded green. The fifteen decisions are at the end.</p>
+
+<div class="stats tabnum">
+  <div class="stat"><b>6 → 42</b><span>item sets, at epic, legendary and ancestral</span></div>
+  <div class="stat"><b>2 → 15+</b><span>sets each calling can chase (today two, or three for the mage)</span></div>
+  <div class="stat"><b>19 → 47</b><span>named uniques, each region its own</span></div>
+  <div class="stat"><b>0 → 36</b><span>masterworks: named epic pieces with a look of their own</span></div>
+  <div class="stat"><b>11</b><span>regional styles for common to rare gear</span></div>
+</div>
+
+<h2>1 · How a set is chased today, and what to fix</h2>
+<p><b>Your question: how many in a set?</b> Four, today. Every one of the six sets has four pieces. Here is how a hero comes by them, read from the code:</p>
+<ol>
+  <li><b>A master's drop.</b> When the Company or a squad kills the master of a Grade V or harder dungeon in a set's home region, there is about a 1 in 22 chance it leaves a piece of that region's set. The Wayfarer's Tokens turn up anywhere, about 1 in 80. The drop is decided before the contract, from its own stream, so a replay drops the same.</li>
+  <li><b>The set's quest.</b> Each set has one dungeon in the quest book (the Oathbound's is the Sixth Dawn Sepulchre). Only there, each clear without a piece makes the next likelier, and after four dry clears the next one always gives a piece. The game never says so. On average a piece takes two or three clears, so a whole set is about ten clears of one dungeon at most, fewer with lucky drops elsewhere.</li>
+  <li><b>Seals.</b> The guild keeps one copy of each piece. A second copy is salvaged for its set's seal, and four seals and an ember shard make a missing piece at the forge, chosen at random.</li>
+  <li><b>The bonuses.</b> Two pieces give a pair of stats; four give the set's power, for the set's two callings only.</li>
+</ol>
+<div class="note found"><b>Found in the code.</b> The two-piece stats already work for anyone wearing two pieces; only the four-piece power checks the calling. And the guild keeps only one copy of each piece, so however many knights the guild has, only one of them can ever wear the whole Oathbound. Seals rarely come in, because a second copy has to drop first.</div>
+
+<h3>What to keep, and why</h3>
+<ul>
+  <li><b>The master's drop, decided before the contract from its own stream.</b> Replays and time away stay exact.</li>
+  <li><b>Bad-luck protection only on the set's own quest</b> (your 25 Oct decision: nothing else is limited), and never shown as a count.</li>
+  <li><b>Seals and the forge</b> as the way to finish a set without luck.</li>
+  <li><b>Four pieces for legendary sets.</b> It is a good length: long enough to chase, short enough that a hero still has slots for a unique or a powered legendary.</li>
+</ul>
+<h3>What to fix</h3>
+<ul>
+  <li><b>One copy for each Company hero who can wear it</b>, not one for the whole guild. The quest stays open until every member of the set's type in the Company has the whole set, so a second knight or a newcomer in seat 5 has their own chase. Beyond that a copy is salvaged for a seal, as now. (Decision 4.)</li>
+  <li><b>Drops lean to the Company.</b> With more sets in each region, a master's drop picks among them twice as often for a set someone in the Company could wear. The overall chance of a set piece stays as it is today. (Decision 7.)</li>
+  <li><b>The forge's piece is chosen</b> by you on the forge's SETS tab, or by the Steward for the hero it helps most, instead of at random. (Decision 8.)</li>
+  <li><b>Armour fitted to the wearer.</b> A set's armour piece is cut in the armour kind of the hero it dropped for (plate for a knight, leather for a berserker, cloth for a bard), and the forge refits it to another kind for one seal. Without this a berserker could never wear the Oathbound's plate helm. (Decision 6.)</li>
+  <li><b>One set's top power at a time.</b> With more sets, a hero could fit two four-piece powers into ten slots. Only the strongest set's top power counts; the other set's two-piece stats still count. (Decision 5.)</li>
+  <li><b>Pieces per set by rarity:</b> three for epic sets (early goals), four for legendary, five for ancestral (the last, longest chase). (Decision 3.)</li>
+</ul>
+
+<h2>2 · Sets by kind of hero, not by calling</h2>
+<p>The party rule already thinks in seats: someone at the front, someone who heals, those at range. I propose four types, each holding three callings, so each set can be chased by three callings instead of two. Three callings sit in two types because they fight two ways (the paladin holds the front and heals, as he fills both seats today).</p>
+<div class="scroll"><table>
+<tr><th>Type</th><th>What they do</th><th>Callings</th><th>Paths that also join it</th></tr>
+<tr><td><span class="t">Front line</span></td><td>Stand in front and take the blows</td><td>knight, paladin, berserker</td><td>Skald (a bard of war songs, sung from the front), Inquisitor (a cleric of the hammer)</td></tr>
+<tr><td><span class="t">Skirmisher</span></td><td>Quick blades and shots, the kill, the scouting</td><td>rogue, ranger, berserker</td><td>Hexblade (a warlock of curses at arm's length)</td></tr>
+<tr><td><span class="t">Caster</span></td><td>Spells, curses, songs and summonings</td><td>mage, warlock, bard</td><td>Beastmaster (a ranger whose hawk and hound are called beasts)</td></tr>
+<tr><td><span class="t">Mender</span></td><td>Heals, wards and keeping others standing</td><td>cleric, paladin, bard</td><td>Guardian (a knight whose shield takes blows for others)</td></tr>
+</table></div>
+<p>A path that fights a second way adds that type at level 10. The other thirteen paths stay with their calling's type. Sets that belong to no type (like the Wayfarer's Tokens) stay open to everyone.</p>
+
+<h3>How one set reads for different callings</h3>
+<p>Most set powers already work the same in any hands, because they use what the fight plays for every calling (allies beside take less, a kill quickens the next blows). Where a type mixes a tank with a damage dealer, or a healer with a singer, the four-piece power has one reading for each seat, chosen from the wearer and shown on the card. Its size is the same for all.</p>
+<div class="scroll"><table>
+<tr><th>Set</th><th>Knight or paladin (holds the line)</th><th>Berserker (front, not a tank)</th></tr>
+<tr><td>The Slag Kings' Harness</td><td>Blows he takes build heat; at full heat slag bursts round him.</td><td>The heat builds on the blows she lands, and the burst comes with her leap.</td></tr>
+<tr><th>Set</th><th>Cleric or paladin (heals)</th><th>Bard (sings)</th></tr>
+<tr><td>The Hornwardens' Call</td><td>When the first ally falls below a third, the horn sounds: the party is warded.</td><td>The same horn, as the last line of her song: the party is warded and steadied.</td></tr>
+</table></div>
+
+<h3>The old six in old saves</h3>
+<p>Every old piece keeps its set and every hero keeps what they wear. Each old set gains its type and <b>keeps the callings it named before</b>, so nobody loses a bonus. The Oathbound becomes Front line (berserkers gain it). The Fenwitch's Weeds becomes Caster (bards gain it). The Cinderborn becomes Skirmisher (rangers gain it). The Rimewalker becomes Skirmisher and keeps the bard. The Dawn Choir becomes Mender and keeps the mage. The Wayfarer's Tokens stay open to all. This is a change to the tables, not to saves, so no migration is needed, and the save check proves it.</p>
+
+<h2>3 · More sets</h2>
+<p>Forty-two sets in all: the six kept and thirty-six new, built over several releases (section 9). Every calling has at least three to choose from at each tier, and fifteen or more over the whole game.</p>
+<div class="scroll"><table class="tabnum">
+<tr><th>Tier</th><th>Pieces</th><th>Sets</th><th>Where they come from</th><th>When</th></tr>
+<tr><td><span class="chip c-epi">EPIC SET</span></td><td>3</td><td>9</td><td>Masters of Grade II to IV dungeons in the south; a quest at Grade II to IV</td><td>From rank E: the first goal</td></tr>
+<tr><td><span class="chip c-leg">LEGENDARY SET</span></td><td>4</td><td>9 south (6 kept, 3 new)</td><td>Masters of Grade V+ dungeons in the home region; the set's quest</td><td>From rank B</td></tr>
+<tr><td><span class="chip c-leg">LEGENDARY SET</span></td><td>4</td><td>12 north</td><td>The north's dungeons, two sets for each of its six regions</td><td>With the north's dungeons</td></tr>
+<tr><td><span class="chip c-leg">BEASTCRAFT</span></td><td>3 and 4</td><td>2</td><td>Forged from the parts of great beasts the guild helped kill</td><td>With M6.2, live now</td></tr>
+<tr><td><span class="chip c-leg">RIFT SET</span></td><td>4</td><td>4</td><td>Hollow Rifts, one set leaning each season, back every year</td><td>With M6.5</td></tr>
+<tr><td><span class="chip c-anc">ANCESTRAL SET</span></td><td>5</td><td>6</td><td>Mythic Grade IX and X dungeons; the Unending's wardens</td><td>After rank S</td></tr>
+</table></div>
+<p>The effects below are shapes, not numbers. Each will be sized like today's set powers: an epic set's three-piece about half a legendary power, a legendary four-piece about a legendary power's top, an ancestral five-piece about an ancestral power.</p>
+
+<h3>Epic sets: the early goals</h3>
+<p>Three pieces: two give a stat, all three a small effect. Drawn with a sea-green trim over the epic band's bright steel, silk or leather.</p>
+<div class="scroll"><table>
+<tr><th>Set</th><th>Type</th><th>Home · quest</th><th>Pieces</th><th>Two · three pieces</th></tr>
+<tr><td>The Gatewarden's Iron</td><td><span class="t">Front line</span></td><td>Vellmarch · Low Kings' Rest (IV)</td><td>Kettle hat, quilted jack in Greywater's colours, hobnailed boots</td><td>Armour · <b>Hold the Gate:</b> the first blow each fight on him or the ally behind him is halved</td></tr>
+<tr><td>The Saltwatch Oilskins</td><td><span class="t">Front line</span></td><td>Heartland · The Saltwatch (IV)</td><td>Sou'wester hood, oilskin coat, sea-boots</td><td>Health · <b>Breakwater:</b> shrugs off the first stagger or shove each fight, and the ally beside him too</td></tr>
+<tr><td>The Poacher's Lot</td><td><span class="t">Skirmisher</span></td><td>Heartland · Barrow Downs (III)</td><td>Dun hood, snare-wire gloves, soft boots</td><td>Critical chance · <b>Out of the Bracken:</b> the first blow or shot each fight on a foe that has not seen her strikes critically</td></tr>
+<tr><td>The Reedcutter's Garb</td><td><span class="t">Skirmisher</span></td><td>Gloamfen · Reedmarsh Crypt (III)</td><td>Reed hat, waxed jerkin, wading boots</td><td>Speed · <b>Fen-footed:</b> flood and mud never slow the wearer, and blows land harder from the water</td></tr>
+<tr><td>The Hedge-Wizard's Satchel</td><td><span class="t">Caster</span></td><td>Heartland · The Highmoor Sinks (III)</td><td>Patched hat, ink-stained mitts, a satchel of notes</td><td>Quicker skills · <b>Scribbled Margins:</b> every fifth spell or song comes round at once</td></tr>
+<tr><td>The Bog-Lantern Charms</td><td><span class="t">Caster</span></td><td>Gloamfen · Blackwater Sepulchre (IV)</td><td>Reed cowl, eel-bone ring, a lantern charm</td><td>Damage · <b>Will-o'-the-wisp:</b> a kill leaves a wisp that strikes the nearest foe once</td></tr>
+<tr><td>The Gravekeeper's Vigil</td><td><span class="t">Mender</span></td><td>Vellmarch · Gallows Hill Vault (III)</td><td>Black stole, gravedigger's gloves, a sexton's lantern</td><td>Healing · <b>Last Light:</b> the first heal each fight on an ally below a quarter is doubled</td></tr>
+<tr><td>The Pilgrim's Scrip</td><td><span class="t">Mender</span></td><td>Vellmarch · Saint Orra's Reliquary (IV)</td><td>Scallop badge, walking boots, the scrip</td><td>Wards · <b>Road Blessing:</b> the party mends a little quicker in camp and on the road</td></tr>
+<tr><td>The Militia's Colours</td><td><span class="t">Any</span></td><td>Any Grade II to IV master · Greywater Catacombs (II)</td><td>A town's badge, a cockade, the militia ring</td><td>Health · <b>Shoulder to Shoulder:</b> takes less while an ally stands beside them</td></tr>
+</table></div>
+
+<h3>Legendary sets of the south</h3>
+<p>Four pieces: two give a pair of stats, all four a power. The six kept, with their type, and three new.</p>
+<div class="scroll"><table>
+<tr><th>Set</th><th>Type</th><th>Home · quest</th><th>Pieces</th><th>Four-piece power</th></tr>
+<tr><td>The Oathbound <span class="muted">(kept)</span></td><td><span class="t">Front line</span></td><td>Vellmarch · Sixth Dawn Sepulchre</td><td>Helm, cuirass, seal, signet</td><td>Oath of the Bound: allies beside take less</td></tr>
+<tr><td>The Cinderborn <span class="muted">(kept)</span></td><td><span class="t">Skirmisher</span></td><td>Cinder Reach · Emberdeep Mine</td><td>Jerkin, bracers, treads, band</td><td>Ember Rush: each kill quickens the next blows</td></tr>
+<tr><td>The Rimewalker <span class="muted">(kept, bard too)</span></td><td><span class="t">Skirmisher</span></td><td>Frostspine · Rimehold Barrows</td><td>Hood, boots, torc, horn</td><td>Hard Winter: more damage below half health</td></tr>
+<tr><td>The Fenwitch's Weeds <span class="muted">(kept)</span></td><td><span class="t">Caster</span></td><td>Gloamfen · The Mire Fane</td><td>Cowl, wraps, charm, knucklebone</td><td>Bog-Hunger: each kill brings every skill round sooner</td></tr>
+<tr><td>The Dawn Choir <span class="muted">(kept, mage too)</span></td><td><span class="t">Mender</span></td><td>Heartland · The Sea-Saint's Court</td><td>Vestment, sandals, pendant, ring</td><td>Hymn at Dawn: a ward as each fight begins</td></tr>
+<tr><td>The Wayfarer's Tokens <span class="muted">(kept)</span></td><td><span class="t">Any</span></td><td>Anywhere · The Quiet Bells</td><td>Pendant, ring, band, coin</td><td>Wayfarer's Return: takes less below 30% health</td></tr>
+<tr><td>The Slag Kings' Harness</td><td><span class="t">Front line</span></td><td>Cinder Reach · Hall of the Slag Kings (VI)</td><td>Slag-iron helm, furnace cuirass, rivet gauntlets, sabatons</td><td>Molten Core: heat builds and bursts as slag round him (see the readings above)</td></tr>
+<tr><td>The Grave-Lord's Regalia</td><td><span class="t">Caster</span></td><td>Vellmarch · Kingsgrave (VII)</td><td>Barrow crown, shroud-robe, the king's torc, a grave ring</td><td>Court of the Dead: each kill raises a barrow-wisp that strikes three times and fades; a bard's wisp sings, slowing the foe</td></tr>
+<tr><td>The Winter Court's Grace</td><td><span class="t">Mender</span></td><td>Frostspine · The Court of Winter (VI)</td><td>Rime circlet, winter mantle, frost-silk gloves, snow-pearl ring</td><td>Frost Grace: the first foe to strike a warded ally is chilled</td></tr>
+</table></div>
+
+<h3>Legendary sets of the north</h3>
+<p>Two for each of the north's six regions, as the north's design asked: its own make, never a southern piece renamed. Whalebone, sealskin, antler, star-glass, amber, living bark and sea-silver.</p>
+<div class="scroll"><table>
+<tr><th>Set</th><th>Type</th><th>Region · quest</th><th>Pieces</th><th>Four-piece power</th></tr>
+<tr><td class="sub" colspan="5">The High Fells</td></tr>
+<tr><td>The Eyrie-Keepers' Jesses</td><td><span class="t">Skirmisher</span></td><td>The Stormwings' Eyrie (VI)</td><td>Feathered hood, falconer's gauntlet, crag boots, an eaglet's bell</td><td>Stoop: after a kill, the next blow or shot dives on the farthest foe for a heavy strike</td></tr>
+<tr><td>The Hornwardens' Call</td><td><span class="t">Mender</span></td><td>The Hornless Hermitage (VI)</td><td>Felt cloak, horn-toggled hood, iron-shod boots, the valley horn</td><td>Avalanche Warning: the party warded when the first ally falls below a third</td></tr>
+<tr><td class="sub" colspan="5">The Rimefields</td></tr>
+<tr><td>The Sledge-Jarl's Harness</td><td><span class="t">Front line</span></td><td>The Drowned Sledges (V)</td><td>Antler helm, deerhide coat with bone plates, sledge mittens, runner boots</td><td>Drift: foes that strike the wearer wade as through snow</td></tr>
+<tr><td>The Lights-Ring Veil</td><td><span class="t">Caster</span></td><td>The Lights Ring (VI)</td><td>Aurora veil, star-stitched robe, lights-glass amulet, ring</td><td>Curtain of Lights: now and then a spell bends to strike a second foe in a ribbon of green and violet</td></tr>
+<tr><td class="sub" colspan="5">The Deepweald</td></tr>
+<tr><td>The Woodwards' Green</td><td><span class="t">Skirmisher</span></td><td>Bole Hall (V)</td><td>Leaf hood, bark-scale jerkin, woodward's bracers, moss boots</td><td>Among the Boles: the first blow on each new foe lands from cover, harder</td></tr>
+<tr><td>The Amber Choir</td><td><span class="t">Mender</span></td><td>The Amber Deeps (VI)</td><td>Amber circlet, honeyed vestment, an amber drop, comb ring</td><td>Sealed in Amber: healing past full health sets on the ally as a ward</td></tr>
+<tr><td class="sub" colspan="5">The Shatter</td></tr>
+<tr><td>The Skyiron Harness</td><td><span class="t">Front line</span></td><td>The Skyiron Vault (VI)</td><td>Star-iron helm, plate of fallen iron, skyiron gauntlets, glassed greaves</td><td>Ringing Plates: blows taken ring the plates; at the last ring, shards burst from him</td></tr>
+<tr><td>The Star-Readers' Vestments</td><td><span class="t">Caster</span></td><td>The Glass Crater (V)</td><td>Star-chart hood, bead-hung robe, an astrolabe, glass-bead ring</td><td>Falling Star: now and then a spell calls a small star down on the thickest knot of foes</td></tr>
+<tr><td class="sub" colspan="5">The Hoarfast</td></tr>
+<tr><td>The Hearthguard of Frostwold</td><td><span class="t">Front line</span></td><td>The Long Night Barrows (VII)</td><td>Whalebone helm, wolf-fur hauberk, a hearthstone amulet, fur boots</td><td>The Great Fire: allies near him cannot be chilled or slowed, and mend a little each second</td></tr>
+<tr><td>The Rune-Carvers' Marks</td><td><span class="t">Caster</span></td><td>The Rime-sealed City (VII)</td><td>Sealskin robe, carving gloves, rune-cut torc, a rune stone</td><td>Cut Deep: a curse or burn lasts longer and marks the foe, who takes more from everyone</td></tr>
+<tr><td class="sub" colspan="5">The Skerry Coast</td></tr>
+<tr><td>The Harpooner's Rig</td><td><span class="t">Skirmisher</span></td><td>Wreck Skerry (VI)</td><td>Tarred hood, oilskin jerkin, line gloves, whalebone-toggle ring</td><td>Fast to the Whale: the first hit on a master or lieutenant hooks a line; it takes more from the wearer while the line holds</td></tr>
+<tr><td>The Truce-Tide Silver</td><td><span class="t">Mender</span></td><td>The Seal Caves (V)</td><td>Sea-silver circlet, sealskin mantle, tide-pearl amulet, Finfolk ring</td><td>Turn of the Tide: every other heal flows on to a second ally</td></tr>
+</table></div>
+
+<h3>Beastcraft: sets made from great beasts</h3>
+<p>The great beasts of M6.2 are rare, so their sets are made, not dropped. When the guild takes part in a kill, the Company brings home a part of that beast (a quill, a pelt, a fang, a tusk), whoever wins the top-harm prize. The forge makes each piece from its beast's part. No luck, only hunting.</p>
+<div class="scroll"><table>
+<tr><th>Set</th><th>Type</th><th>From</th><th>Pieces</th><th>Effects</th></tr>
+<tr><td>The Lesser Hunt</td><td><span class="t">Any</span></td><td>Thornback, Greymaw, Mirecoil</td><td>Quillhide coat, Greymaw fang necklace, Mirecoil-scale gloves (3)</td><td>Two: health. Three: <b>Hunter's Due</b>, more damage to great beasts and giants for the wearer and a little for the party</td></tr>
+<tr><td>The Elder Hunt</td><td><span class="t">Any</span></td><td>Rimehorn, Fell Gryphon, Wealdfather, Cinder Behemoth</td><td>Tusk-plate, pinion cloak, bough-wood ring, horn helm (4)</td><td>Two: health and armour. Four: <b>Elder's Respect</b>, the party takes less from a beast's great moves on its battlefield</td></tr>
+</table></div>
+<p class="muted">The beasts' own prizes (the Thornback Ward, Ashgrave's Tooth and the rest) stay as they are, as uniques.</p>
+
+<h3>Rift sets</h3>
+<p>Four sets, one for each type, found only in Hollow Rifts. Each themed season leans to one, and each comes round again every year, so none is ever missed for good. Their powers read a floor's conditions, so they also work under Heat.</p>
+<ul>
+  <li><b>The Riftwarden's Plates</b> <span class="t">Front line</span>: Anchored. Pulls and shoves never move the wearer or the ally beside him.</li>
+  <li><b>The Hollow Step</b> <span class="t">Skirmisher</span>: Between. Once a fight, the wearer steps through a seam to behind a foe.</li>
+  <li><b>The Unmade Sigils</b> <span class="t">Caster</span>: Unwritten. A little more damage for each condition on the floor.</li>
+  <li><b>The Stitched Light</b> <span class="t">Mender</span>: Mend the Tear. Heals on allies under a floor condition are stronger.</li>
+</ul>
+
+<h3>Ancestral sets: the last chase</h3>
+<p>Five pieces: two give stats, three a power, all five a great power and a change you can see from across the room.</p>
+<div class="scroll"><table>
+<tr><th>Set</th><th>Type</th><th>From</th><th>The five-piece</th></tr>
+<tr><td>The Starwell Harness</td><td><span class="t">Front line</span></td><td>The Starwell (IX)</td><td>Fallen Star: when he would fall, he burns instead for a few seconds, untouchable, once a contract</td></tr>
+<tr><td>The Deep Ship's Gear</td><td><span class="t">Skirmisher</span></td><td>The Deep Ship (IX)</td><td>Undertow: her kills drag the foes beside them a pace towards her, off their feet</td></tr>
+<tr><td>The Crowned Light's Regalia</td><td><span class="t">Caster</span></td><td>The World's Edge (X)</td><td>Aurora Crown: every spell leaves a curtain of light that strikes what passes through it</td></tr>
+<tr><td>The Heartwood Mantle</td><td><span class="t">Mender</span></td><td>The Heartwood (IX)</td><td>Rootbound: an ally the wearer heals cannot be shoved or downed for a moment</td></tr>
+<tr><td>The Spire-Climber's Marks</td><td><span class="t">Any</span></td><td>The Unending, the Spire's wardens</td><td>Higher Still: a little stronger for every warden the guild has felled on the Spire, capped</td></tr>
+<tr><td>The Root-Delver's Marks</td><td><span class="t">Any</span></td><td>The Unending, the Roots' wardens</td><td>Deeper Still: the same, for the Roots</td></tr>
+</table></div>
+
+<h3>Sets each calling can chase</h3>
+<div class="scroll"><table class="tabnum">
+<tr><th>Calling</th><th>Epic</th><th>Legendary south</th><th>Legendary north</th><th>Beast, Rift</th><th>Ancestral</th><th>All</th></tr>
+<tr><td>knight</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>15</td></tr>
+<tr><td>paladin</td><td>5</td><td>5</td><td>6</td><td>4</td><td>4</td><td>24</td></tr>
+<tr><td>berserker</td><td>5</td><td>5</td><td>6</td><td>4</td><td>4</td><td>24</td></tr>
+<tr><td>ranger</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>15</td></tr>
+<tr><td>rogue</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>15</td></tr>
+<tr><td>mage</td><td>3</td><td>4</td><td>3</td><td>3</td><td>3</td><td>16</td></tr>
+<tr><td>warlock</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>15</td></tr>
+<tr><td>cleric</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>15</td></tr>
+<tr><td>bard</td><td>5</td><td>6</td><td>6</td><td>4</td><td>4</td><td>25</td></tr>
+</table></div>
+<p class="muted">Counted by calling alone; a path that joins a second type adds that type's sets on top. Today the knight, rogue, ranger, warlock and cleric each have two.</p>
+
+<h2>4 · More named uniques, and masterworks</h2>
+<div class="note found"><b>Found in the code.</b> Each kind of piece has exactly one named unique, so every unique bow the realm ever drops is Whisperthorn and every unique sword is Emberwake. That is why legendaries can feel samey even with the power library.</div>
+<h3>Named uniques: 19 → 47</h3>
+<p>Each region gets its own pool: a unique rolled in a dungeon is drawn from that region's uniques of the piece's kind, falling back on today's. Each has its own art in the hand, as an icon and on the floor, and one power of its own.</p>
+<ul>
+  <li><b>10 for the south</b>, two for each region. For example <b>Brackwater</b>, a Gloamfen bow whose arrows leave a patch of mire that slows; <b>Slagfather</b>, a Cinder Reach war hammer whose blows leave the ground glowing for a moment.</li>
+  <li><b>12 for the north</b>, two for each region. For example <b>The Shardheart Splinter</b>, a dagger of star-glass whose critical hits crack a foe's armour; <b>Frostwold's Long-Night Brand</b>, a sword that burns brighter the darker the floor; <b>The Finwife's Comb</b>, a trinket that lets a healer's ward flow to whoever stands in water.</li>
+  <li><b>6 epic keepsakes</b>, one for each northern epic, given at its end. For example <b>The Bell-Rope of Whitecrown</b>, an amulet that rings once a fight to steady a shaken ally.</li>
+</ul>
+<p>The eight great-beast prizes and the six Larkspire maker pieces stay as they are.</p>
+
+<h3>Masterworks: named epic pieces</h3>
+<p>Thirty-six masterworks, four for each calling: epic pieces by a known maker or workshop, each with its own drawn shape, the maker's mark on it and one small quirk on top of its base's trait (within the same 5% as the bases). They are not one of a kind: a guild can own two. They drop from Grade II up in their maker's region, and a master smith can be commissioned for one in its town.</p>
+<ul>
+  <li><b>The Coldwater Recurve</b>, horn-backed and bound in red thread: shoots a touch quicker in the cold.</li>
+  <li><b>A Saltmere Buckler</b> with a brass boss shaped like a shell: a block now and then splashes the attacker, slowing it.</li>
+  <li><b>A Slag Guild War Axe</b>, blackened with a riveted cheek-plate: lieutenants stagger a moment longer.</li>
+  <li><b>An Ambermouth Rod</b> with an amber head that holds a trapped fly: its spells glow a little longer.</li>
+  <li><b>Hask's Arming Sword</b>, from Greywater's cutler, a fuller etched with the town's mark: the first blow each fight is sure.</li>
+  <li><b>A Hornhaugh Fiddle</b>, its scroll carved as a ram: songs reach a pace further.</li>
+</ul>
+
+<h2>5 · Common to rare, seen on the hero</h2>
+<p>Gear below epic already changes by base, material and size band. These additions make two rare pieces from different places look different on the hero, front and back. All of them are look only: no number in the game reads them.</p>
+<h3>Regional styles</h3>
+<p>A common, uncommon or rare piece takes the style of the region where it was found or bought (kept on the piece as its style; older pieces read a style from a hash of the piece, as armour types do). A style is a set of ramps and one or two small shapes per slot: a fur collar, horn toggles, reed binding, rivets, bark scales, glass beads.</p>
+<div class="ramps" id="ramps"></div>
+<h3>More bases</h3>
+<p>Sixteen new bases, each with its pace and one small trait, damage a second within 5% of the others for its calling, using blows the rig already has: <b>Falchion</b>, <b>Sabre</b> and <b>Estoc</b>; the <b>Dane Axe</b>; the <b>Warhammer</b> and <b>Morning Star</b>; the <b>Shortbow</b> and the northern <b>Horn Bow</b>; the <b>Stave</b>; the <b>Stiletto</b> and the northern <b>Seax</b>; the <b>Francisca</b>; the <b>Round Shield</b>, <b>Tower Shield</b> and <b>Targe</b>; and the <b>Fiddle</b>.</p>
+<h3>Wear, rarity and makers' marks</h3>
+<ul>
+  <li><b>Wear drawn.</b> Gear waiting on mending shows it: scuffs on the plates, a dent, mud at the hem. It clears when mended.</li>
+  <li><b>Rarity read by shape, not only colour.</b> Common pieces patched and rusted, uncommon clean, rare etched or inlaid.</li>
+  <li><b>Makers' marks.</b> A piece bought or forged in a town carries that town's smith's mark on the card and a pixel stamp on a shield boss or a blade's ricasso. A tempered piece shows a brighter edge for each tempering.</li>
+</ul>
+<h3>What the art pipeline needs</h3>
+<ul>
+  <li>A new script after <code>sets217.py</code> in <code>sprites.py</code>, so no older sprite moves: each style's ramps recolour the existing layers by value (as the set trims do today), then lay that style's small shapes on top, front and back.</li>
+  <li>One shape per new base and band, in each calling's cut, recoloured by rarity as now.</li>
+  <li>The atlas is 512 by 5,689 today. All of this would roughly double it, so the atlas splits into a second page before it passes 8,192 rows, which old iPhones handle reliably.</li>
+  <li>Contact sheets front and back for each style, linted, with the hero at 1x beside a townsperson.</li>
+</ul>
+
+<h2>6 · Sets and above, much cooler</h2>
+<div class="note found"><b>Found in the art.</b> Today a set piece is the epic layer of its calling recoloured into the set's two ramps. The trim is new; the shape is not. A full set looks like four matching epic pieces.</div>
+<div class="fig" id="figs"></div>
+<p class="muted">Mock-ups drawn in your browser at the game's figure size, lit from the upper left. From left: a common knight; a rare one in the Frostspine's style; the epic Gatewarden's Iron; the Oathbound in full, front and back; the ancestral Starwell Harness in full.</p>
+<ul>
+  <li><b>Silhouettes.</b> Every set gets one or two shapes of its own: the Oathbound's winged crest and broad pauldrons, the Cinderborn's ragged hide shoulder, the Rimewalker's fur ruff, the Sledge-Jarl's antlers. Drawn in each armour kind the set is fitted to, front and back.</li>
+  <li><b>The full-set mark.</b> When every piece is worn, one more layer appears: a tabard, a cape, a back banner, a mantle of light or a halo, by set. It is the thing you see from across the room.</li>
+  <li><b>Idle effects.</b> Two pieces: a slow mote or two in the set's colour. A full set: its own idle air (embers rising off the Cinderborn, rime drifting off the Rimewalker, a faint choir light round the Dawn Choir). Ancestral sets: a second ring of motes and a soft glow at the feet. Glow sits outside the ramps, has no outline, is drawn after the dark, is held to the one budget of added light so it never whites out a fight, and stands still under reduce motion.</li>
+  <li><b>Ramps and light.</b> Each set's colours as hue-shifted ramps of four or five tones, banded light on the plates, coloured outlines, contact and cast shadows like every other layer.</li>
+  <li><b>The floor.</b> A set piece's beam keeps its sea-green rim with the set's own colour at its core, a set's emblem on the name plate, and the call names it: <b>OATHBOUND!</b> The piece that completes a set calls <b>SET COMPLETE!</b> with a gold chronicle line and the finder's word.</li>
+  <li><b>Everywhere else.</b> The card shows small pictures of the pieces held and missing for the hero it is read for. On the realm map, a hero in a full set carries the set's colour on their cloak.</li>
+</ul>
+
+<h2>7 · Balance guardrails</h2>
+<ul>
+  <li><b>Item power and the equip limit hold.</b> An epic set piece has an epic's power, a legendary set piece a legendary's, an ancestral set piece an ancestral's. Nobody wears anything past their level plus five.</li>
+  <li><b>Replace, never add.</b> A set piece, masterwork or regional unique takes the place of a drop that would have come anyway: an epic set piece instead of an epic, a set piece instead of a legendary. The number of finds and the gold they are worth do not change, so the three-month road neither shortens nor stretches.</li>
+  <li><b>Sized to today's powers.</b> A full set gives about what a legendary power at its top gives, never more than about a tenth on what the hero's seat is judged by. One set's top power at a time.</li>
+  <li><b>Masters read the kit.</b> Sets count in the card's numbers, so the masters' kit reading already answers part of a party's lead. At-level wins stay in the 75 to 95% band, measured once per tier, roughly, never tuned to the point.</li>
+  <li><b>No XP or renown</b> from sets, uniques, masterworks or styles.</li>
+  <li><b>Time away.</b> The summary model already drops set pieces from the same stream; it reads the new tiers the same way, and its fit is checked against real runs once.</li>
+  <li><b>The pace guard</b> and the save check run on every build that touches drops.</li>
+</ul>
+
+<h2>8 · Talk, tips, the handbook and the checks</h2>
+<ul>
+  <li><b>Talk.</b> About nine new situations, each in every voice and mood, with replies: a set piece found, a set completed, a friend's full set remarked on, a regional unique found, a masterwork bought or commissioned, a style noticed, beastcraft at the forge, a Rift set piece, an ancestral piece. Keepers' rumours of a set's quest dungeon; the wall's posts on a rival guild's full set; a chronicle line the first time each set power fires. The lines stay private: counts and kinds only.</li>
+  <li><b>Tips.</b> One for each of the 42 sets, the four types, each new unique, each masterwork, each style, beastcraft, refitting and "one set's top power at a time", every one with a HOW.</li>
+  <li><b>The handbook.</b> The item sets page rewritten, and new pages for the four types, masterworks and makers' marks, and beastcraft.</li>
+  <li><b>Checks.</b> Every set wearable by every calling of its type in every armour kind, with its art front and back; old saves' pieces still giving their old callings' bonuses; no drop added (the finds a contract against main); uniques by region; styles look only (nothing reads them); the band at each tier; determinism; the language engine on every new name and tip; a canary for each.</li>
+</ul>
+
+<h2>9 · Build order</h2>
+<p>Each a release of its own, with its art, talk, tips and checks.</p>
+<div class="build">
+  <span class="k">G6</span><span><b>Types and the chase.</b> The four types, the old six re-homed, a copy for each hero, drops that lean to the Company, the forge's chosen piece, fitted armour and refitting, one set's top power at a time. Little art. M</span>
+  <span class="k">G7</span><span><b>Sets look like sets.</b> The old six redrawn with their own silhouettes, the full-set mark, idle effects, the beam, call and card. M</span>
+  <span class="k">G8</span><span><b>Epic sets.</b> The nine early sets. L</span>
+  <span class="k">G9</span><span><b>Beastcraft.</b> The two hunt sets from the beasts already roaming. M</span>
+  <span class="k">G10</span><span><b>The south seen.</b> Five southern styles, wear drawn, makers' marks, the sixteen bases. L</span>
+  <span class="k">G11</span><span><b>The south's uniques and masterworks.</b> Uniques by region (ten), eighteen masterworks, three new legendary sets. L</span>
+  <span class="k">G12</span><span><b>The north's gear.</b> After the north's dungeons: six northern styles, twelve sets, twelve uniques, eighteen masterworks. XL, in two halves</span>
+  <span class="k">G13</span><span><b>Rift sets.</b> With M6.5's Rifts. M</span>
+  <span class="k">G14</span><span><b>Ancestral sets and keepsakes.</b> With the mythic grades, the northern epics' ends and the Unending. L</span>
+</div>
+
+<h2>10 · Decisions</h2>
+<p>Each recommended option is shaded green.</p>
+
+<div class="dec"><h3>1 · Sets by type</h3>
+<div class="opt rec"><b>A</b>Four types (Front line, Skirmisher, Caster, Mender), three callings each, five paths adding a second type.</div>
+<div class="opt"><b>B</b>Five types, with Marksman split from Skirmisher.</div>
+<div class="opt"><b>C</b>Keep sets bound to two callings each.</div>
+<p class="why">A gives every set three callings and is easy to read. B leaves the Marksman with only the ranger.</p></div>
+
+<div class="dec"><h3>2 · The old six</h3>
+<div class="opt rec"><b>A</b>Each gains its type and keeps the callings it named before.</div>
+<div class="opt"><b>B</b>Each moves wholly to its type (the Rimewalker would drop the bard, the Dawn Choir the mage).</div>
+<p class="why">A never takes a bonus away from a hero in your save.</p></div>
+
+<div class="dec"><h3>3 · Pieces per set</h3>
+<div class="opt rec"><b>A</b>Three for epic sets, four for legendary, five for ancestral.</div>
+<div class="opt"><b>B</b>Four at every tier.</div>
+<p class="why">A makes the first set quick to finish and the last one long, so the chase grows with the game.</p></div>
+
+<div class="dec"><h3>4 · Copies kept</h3>
+<div class="opt rec"><b>A</b>One copy of each piece for each Company hero of the set's type; the quest stays open until each has the whole set.</div>
+<div class="opt"><b>B</b>One copy for the guild, as now.</div>
+<div class="opt"><b>C</b>Keep every copy.</div>
+<p class="why">A lets your second knight or a newcomer chase the same set. C would fill the stash.</p></div>
+
+<div class="dec"><h3>5 · Two sets at once</h3>
+<div class="opt rec"><b>A</b>Only one set's top power at a time; another set's two-piece stats still count.</div>
+<div class="opt"><b>B</b>Both powers count.</div>
+<p class="why">B would let a hero stack two powers in ten slots, beyond the size the band is measured for.</p></div>
+
+<div class="dec"><h3>6 · Set armour</h3>
+<div class="opt rec"><b>A</b>Fitted: cut in the armour kind of the hero it dropped for, refitted at the forge for one seal.</div>
+<div class="opt"><b>B</b>One armour kind for each set.</div>
+<p class="why">Without A, a type set's plate could never be worn by its berserkers or a cloth set by its bards.</p></div>
+
+<div class="dec"><h3>7 · Drops lean to the Company</h3>
+<div class="opt rec"><b>A</b>A master's set drop picks twice as often a set someone in the Company can wear; the overall chance stays as it is.</div>
+<div class="opt"><b>B</b>Every set of the region equally.</div>
+<p class="why">A keeps the chase moving as regions gain more sets, without making pieces more common.</p></div>
+
+<div class="dec"><h3>8 · The forge's piece</h3>
+<div class="opt rec"><b>A</b>You choose which missing piece four seals make; the Steward picks for the hero it helps most.</div>
+<div class="opt"><b>B</b>At random, as now.</div>
+<p class="why">Seals are the no-luck path, so the choice should be yours.</p></div>
+
+<div class="dec"><h3>9 · How many sets</h3>
+<div class="opt rec"><b>A</b>All 42 over the builds: 9 epic, 21 legendary by region, 2 beastcraft, 4 Rift, 6 ancestral.</div>
+<div class="opt"><b>B</b>A first wave of 20 (the epic sets, the south's new three, beastcraft and the old six), the rest decided later.</div>
+<p class="why">A gives every calling at least three sets at every tier, including the north's own.</p></div>
+
+<div class="dec"><h3>10 · Named uniques</h3>
+<div class="opt rec"><b>A</b>Each region its own pool, 28 more: 10 south, 12 north, 6 epic keepsakes.</div>
+<div class="opt"><b>B</b>Keep one unique for each kind of piece.</div>
+<p class="why">Today every unique bow is Whisperthorn. A gives the north its own, as its design requires.</p></div>
+
+<div class="dec"><h3>11 · Masterworks</h3>
+<div class="opt rec"><b>A</b>36 named epic pieces with their own shape, maker's mark and a small quirk; found or commissioned.</div>
+<div class="opt"><b>B</b>None.</div>
+<p class="why">A gives the middle of the game finds with a name and a look before legendaries arrive.</p></div>
+
+<div class="dec"><h3>12 · Regional styles</h3>
+<div class="opt rec"><b>A</b>Every common to rare piece takes its region's style, look only.</div>
+<div class="opt"><b>B</b>Rare pieces only.</div>
+<p class="why">A makes the Company's gear tell where it has been from the first weeks.</p></div>
+
+<div class="dec"><h3>13 · Rift sets</h3>
+<div class="opt rec"><b>A</b>Four sets, one leaning each season, every one back each year.</div>
+<div class="opt"><b>B</b>A new set every season, gone after it.</div>
+<div class="opt"><b>C</b>No Rift sets.</div>
+<p class="why">B would make power depend on playing in a given month, which the themed seasons were signed off to avoid (cosmetic rewards only).</p></div>
+
+<div class="dec"><h3>14 · Beast sets</h3>
+<div class="opt rec"><b>A</b>Forged from the parts of beasts the guild helped kill.</div>
+<div class="opt"><b>B</b>Dropped by the beasts at random.</div>
+<p class="why">Beasts come every three to five weeks; luck on top of that would make a set take a year.</p></div>
+
+<div class="dec"><h3>15 · The full-set look</h3>
+<div class="opt rec"><b>A</b>Own silhouettes, a full-set mark (cape, tabard, halo) and an idle effect, still under reduce motion.</div>
+<div class="opt"><b>B</b>Trims and colours only, as now.</div>
+<p class="why">A is what makes a set read as a set from across the room.</p></div>
+
+<p class="eyebrow" style="margin-top:22px">The recommended answer</p>
+<p class="answer">1A 2A 3A 4A 5A 6A 7A 8A 9A 10A 11A 12A 13A 14A 15A</p>
+
+</div>
+
+<script>
+(function(){
+  // regional styles: 4-tone hue-shifted ramps, lightest first
+  const R = [
+    ['Vellmarch','plain iron, grey wool, pewter buckles',['#c7ccc9','#8e958f','#5c6360','#343a3c']],
+    ['The Heartland','polished steel, blue cloth, heraldic piping',['#d6e0ec','#7f9bc4','#45608f','#24324f']],
+    ['The Gloamfen','oiled leather, reed binding, green-brown',['#c9c59a','#8a8a58','#56603c','#2e3a28']],
+    ['The Cinder Reach','blackened iron, rivets, ember orange',['#f0a060','#a35634','#5a3226','#2a1c1e']],
+    ['The Frostspine','fur trim, bronze, pale blue',['#e6eef0','#a9c4d0','#6f8aa0','#3c4a62']],
+    ['The High Fells','felt, horn toggles, slate',['#e2d4b8','#a88e6c','#6a5a4e','#38343c']],
+    ['The Rimefields','deerhide, bone toggles, rime',['#f2ece0','#c8b49a','#86705e','#463c40']],
+    ['The Deepweald','living bark, leaf, moss',['#c8dc8a','#78a050','#46683a','#24382c']],
+    ['The Shatter','red rock, star-glass, skyiron flecks',['#f4c2a0','#c06a50','#7a3a40','#3a2236']],
+    ['The Hoarfast','whalebone, walrus ivory, runes',['#f4f0e4','#c4bca8','#7e8290','#3e4458']],
+    ['The Skerry Coast','sealskin, tar, sea-silver',['#d0e2e4','#7ea4ac','#466872','#22343e']]];
+  const host = document.getElementById('ramps');
+  for (const [n,d,c] of R){ const el = document.createElement('div'); el.className='ramp';
+    el.innerHTML = '<div class="sw">'+c.map(x=>'<i style="background:'+x+'"></i>').join('')+'</div><div class="n">'+n+'</div><div class="d">'+d+'</div>';
+    host.appendChild(el); }
+
+  // pixel figures: 24 x 34, lit from the upper left, coloured outline, contact shadow
+  const W = 24, H = 34;
+  const SKIN = ['#f0c8a0','#d09a76','#9a6a52','#5a3c36'];
+  const LOOKS = [
+    {name:'Common', note:'rusted iron, patched tunic', metal:['#a8a49a','#7c7870','#55524e','#33322f'], cloth:['#b08a62','#86643f','#5c442c','#36281e'], helm:'cap'},
+    {name:'Rare, Frostspine', note:'bronze, fur collar, pale blue', metal:['#e8c890','#b88c50','#7a5a36','#443226'], cloth:['#b8d0de','#7f9cb4','#4e6680','#2c3a50'], helm:'nasal', fur:true},
+    {name:'Epic set', note:'the Gatewarden’s Iron', metal:['#e8eef2','#aeb8c4','#6e7a8a','#3a4252'], cloth:['#7ed8c0','#3aa88c','#1e6c5c','#123c36'], helm:'kettle', trim:true},
+    {name:'Legendary set, full', note:'the Oathbound', metal:['#dfe8f4','#90a8cc','#56709a','#2c3a5a'], cloth:['#86e0c8','#3aa88c','#1e6c5c','#123c36'], helm:'crest', pauld:true, cape:true, tabard:true, motes:'#7ff0d4'},
+    {name:'Legendary set, back', note:'cape and crest from behind', metal:['#dfe8f4','#90a8cc','#56709a','#2c3a5a'], cloth:['#86e0c8','#3aa88c','#1e6c5c','#123c36'], helm:'crest', pauld:true, cape:true, back:true, motes:'#7ff0d4'},
+    {name:'Ancestral set, full', note:'the Starwell Harness', metal:['#f0b070','#b05a3a','#6a2a30','#30162a'], cloth:['#ffe08a','#e0a040','#9a5a26','#4a2a1e'], helm:'crest', pauld:true, cape:true, tabard:true, motes:'#ffd870', halo:true}];
+
+  function shadeOf(hex, k){ const n = parseInt(hex.slice(1),16); let r=n>>16,g=n>>8&255,b=n&255; r=Math.round(r*k*.8+10*(1-k)); g=Math.round(g*k*.8+8*(1-k)); b=Math.round(b*k*.9+30*(1-k)); return 'rgb('+r+','+g+','+b+')'; }
+  function build(L){
+    const G = Array.from({length:H}, () => Array(W).fill(null));
+    const put = (x,y,c) => { if (x>=0&&y>=0&&x<W&&y<H) G[y][x] = c; };
+    // a box with banded light: left lit, right shaded, bottom row a step darker
+    const box = (x0,y0,x1,y1,ramp) => { for (let y=y0;y<=y1;y++) for (let x=x0;x<=x1;x++){
+      let i = x===x0 ? 0 : x===x1 ? 2 : 1; if (y===y1 && i<2) i++; if (y===y0 && i>0 && x<x1) i--; put(x,y,ramp[i]); } };
+    const M = L.metal, C = L.cloth;
+    if (L.cape){ box(6,15,17,31,[C[2],C[2],C[3],C[3]]); }
+    // legs and boots
+    box(9,24,11,29,C); box(12,24,14,29,C); box(8,29,11,31,M); box(12,29,15,31,M);
+    // torso
+    box(8,15,15,24,M);
+    if (!L.back){
+      if (L.tabard){ box(10,16,13,26,C); put(11,18,M[0]); put(12,18,M[0]); put(11,19,M[1]); put(12,19,M[1]); }
+      else if (L.trim){ for (let x=8;x<=15;x++) put(x,20,C[1]); put(11,17,C[0]); }
+      else if (!L.fur && L.name==='Common'){ box(9,17,14,23,C); put(13,19,C[3]); put(10,22,C[0]); }
+      else { box(10,17,13,23,C); }
+    } else { if (L.cape) box(8,15,15,26,[C[1],C[2],C[2],C[3]]); }
+    // arms
+    box(6,15,7,22,M); box(16,15,17,22,M); put(6,22,SKIN[1]); put(17,22,SKIN[1]);
+    if (L.pauld){ box(5,14,8,16,M); box(15,14,18,16,M); put(5,14,M[0]); }
+    if (L.fur){ for (let x=7;x<=16;x++){ put(x,14, x%2? '#f2f2ee':'#d4d6d4'); put(x,15, x%3? '#c4c6c4':'#e8eae8'); } }
+    // head
+    box(9,8,14,14,SKIN);
+    if (!L.back){ put(10,11,'#2a2430'); put(13,11,'#2a2430'); put(11,13,SKIN[2]); put(12,13,SKIN[2]); }
+    else box(9,8,14,14,[C[1],C[2],C[2],C[3]]);
+    // helm
+    if (L.helm==='cap'){ box(9,7,14,9,M); }
+    else if (L.helm==='nasal'){ box(9,6,14,9,M); put(11,6,M[0]); put(12,5,M[1]); if(!L.back){ put(11,10,M[1]); put(11,11,M[2]); } }
+    else if (L.helm==='kettle'){ box(7,8,16,8,M); box(9,5,14,8,M); put(10,6,C[1]); }
+    else if (L.helm==='crest'){ box(9,6,14,10,M); box(10,3,13,6,C); put(10,2,C[0]); put(11,1,C[0]); if(!L.back){ for (let x=10;x<=13;x++) put(x,10,'#1c1a22'); } if (L.halo){} }
+    // shield (front only) and sword
+    if (!L.back){
+      const S = L.trim||L.tabard ? C : M;
+      box(2,16,6,23,S); put(4,19,M[0]); put(4,20,M[0]); for (let y=16;y<=23;y++) put(2,y,S[0]);
+      for (let y=8;y<=21;y++) put(19,y, y<10? M[0] : M[1]); put(18,21,M[2]); put(19,22,C[2]); put(20,21,M[2]); put(19,23,C[3]);
+    }
+    // coloured outline: a deep shade of what it wraps
+    const out = G.map(r => r.slice());
+    for (let y=0;y<H;y++) for (let x=0;x<W;x++) if (!G[y][x]){
+      const n = [[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy]) => (G[y+dy]||[])[x+dx]).find(Boolean);
+      if (n) out[y][x] = shadeOf(n.startsWith('#')? n : '#333333', y<12 ? .55 : .35);
+    }
+    return out;
+  }
+  function draw(cv, L, t){
+    const g = cv.getContext('2d'); g.clearRect(0,0,W,H);
+    // contact shadow in one cool shadow colour, laid as alpha
+    g.fillStyle = 'rgba(20,16,34,.32)'; g.fillRect(6,32,13,1); g.fillRect(8,33,9,1);
+    if (L.halo){ g.fillStyle = 'rgba(255,200,90,.18)'; g.fillRect(5,31,15,2); }
+    const P = build(L);
+    for (let y=0;y<H;y++) for (let x=0;x<W;x++) if (P[y][x]){ g.fillStyle = P[y][x]; g.fillRect(x,y,1,1); }
+    if (L.motes){ // glow outside the ramps, no outline, drawn last
+      const ph = t/900, pts = L.halo ? [[4,6],[19,4],[21,14],[2,12],[12,0]] : [[4,9],[20,12],[3,25]];
+      pts.forEach(([x,y],i) => { const dy = Math.round(Math.sin(ph + i*1.7)*1.2); g.fillStyle = L.motes; g.globalAlpha = .85; g.fillRect(x,y+dy,1,1); g.globalAlpha = .3; g.fillRect(x-1,y+dy,3,1); g.fillRect(x,y+dy-1,1,3); g.globalAlpha = 1; });
+    }
+  }
+  const box = document.getElementById('figs'), cvs = [];
+  for (const L of LOOKS){ const f = document.createElement('figure'), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    cv.setAttribute('role','img'); cv.setAttribute('aria-label', L.name + ': ' + L.note);
+    const cap = document.createElement('figcaption'); cap.innerHTML = '<b>'+L.name+'</b>'+L.note;
+    f.appendChild(cv); f.appendChild(cap); box.appendChild(f); cvs.push([cv,L]); draw(cv, L, 0); }
+  const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!still){ const tick = t => { for (const [cv,L] of cvs) if (L.motes) draw(cv, L, t); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+})();
+</script>
