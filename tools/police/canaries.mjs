@@ -6,7 +6,8 @@ import { F } from './lib.mjs';
 import { stream, withSeed, setupFail } from './honest.mjs';
 import * as CML from './commentlint.mjs';
 import * as SND283 from './sound283.mjs';      // sound and music (iq-m5-283)
-import * as CL289 from './cloud289.mjs';      // the cloud's save decisions (iq-m5-289)
+import * as CL289 from './cloud289.mjs';
+import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS (iq-m5-292)      // the cloud's save decisions (iq-m5-289)
 import * as KN from './known.mjs';
 import * as PACE from './pace.mjs';
 import fs from 'fs';
@@ -96,6 +97,7 @@ async function soundCanary(){ const R = await imp('src/sim/run.js');
   return play(7, false) !== play(7, true) ? [] : fail('sound', 'the sim check would not catch a cue read that nudged the run.', 'tools/police/sound283.mjs'); }
 
 export const CANARIES = [
+  {name: 'the guild\'s bonds read right', guards: 'sim:the guild\'s bonds read right against the save (iq-m5-292)', fn: async () => (await BONDS292.canary()) ? [] : fail('the guild\'s bonds read right', 'a reader that drops a bond, misreads a word or writes to the guild was not caught.', 'tools/police/bonds292.mjs')},
   {name: 'code hidden by a line comment', guards: 'static:code hidden by a line comment', fn: () => CML.canary()},
   {name: 'the known failures', guards: 'the baseline (tools/police/known.mjs)', fn: () => KN.canary()},
   {name: 'the pace guard', guards: 'sim:the pace guard', fn: () => PACE.canary()},
