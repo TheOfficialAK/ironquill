@@ -394,6 +394,7 @@ function layoutPlaces(seed, biome, keep = [], snowAt = null){
 
 /* ---------------------------------------------------------------- the world, built once per seed */
 const CH = 192, PADX = 56, PADT = 104, PADB = 14;
+const CHUNK_KEEP = 60, CHUNK_SPARE = 12;      /* chunks kept painted: at least this many, and never fewer than those in view and a margin */
 /* the lushness pass's odds (iq-m5-195): a windmill in a chunk, a ruin in a 96-pixel cell, an upland block walled, a
    field bound's gateway, a gap in a run, a farm's well, a herd or a hare or a heron in a 48-pixel cell; on: false leaves
    the open country as it was before (for before and after shots and timings) */
@@ -895,9 +896,16 @@ export class World {
     const probe = globalThis.__IQ_LUSHPROBE ? {items: items.map(it => [it.x, it.y]), depth: items.map(it => [it.noShadow || 0, it.s && it.s.c ? it.s.c.height : 0, !!(it.s && it.s.run), it.s && it.s.own || null]), steads: steads.length, kAt, field: (x, y) => !!this.field(x, y).k, roads, rivers} : null;      // (the policing's eyes: tools/police/lush191realm.mjs)
     return {g: gc, s: sc, gx: minIX, gy: minIY, sx: ox, sy: oy, tall, wins, smokes, beasts, X0, Y0, lush, game, mills, probe};
   }
+  /* the oldest chunks let go past the cap, never one in view (iq-m5-292: zoomed right out a phone's screen holds about 73
+     chunks, more than the old fixed 60, so each new bake threw away one still on screen and the land showed bare squares
+     for ever); the cap is the view's own count and a margin when that is more */
+  evict(){
+    const view = this.inView || new Set(), cap = Math.max(CHUNK_KEEP, view.size + CHUNK_SPARE);
+    for (let n = this.order.length; this.order.length > cap && n > 0; n--){ const old = this.order.shift(); if (view.has(old)) this.order.push(old); else this.chunks.delete(old); }
+  }
   chunk(ci, cj, mayBake){
     const k = ci + ',' + cj; let c = this.chunks.get(k);
-    if (!c && mayBake){ c = this.bake(ci, cj); this.chunks.set(k, c); this.order.push(k); if (this.order.length > 60){ const old = this.order.shift(); this.chunks.delete(old); } }
+    if (!c && mayBake){ c = this.bake(ci, cj); this.chunks.set(k, c); this.order.push(k); this.evict(); }
     else if (c){ const i = this.order.indexOf(k); if (i >= 0 && i < this.order.length - 20){ this.order.splice(i, 1); this.order.push(k); } }
     return c || null;
   }
@@ -1210,6 +1218,7 @@ export class RealmMap {
     const i0 = Math.max(0, Math.floor(Math.min(...xs)/CH) - 1), i1 = Math.min(Math.ceil(MAP_W/CH) - 1, Math.floor(Math.max(...xs)/CH) + 1), j0 = Math.max(Math.floor(MAP_TOP/CH), Math.floor(Math.min(...ys)/CH) - 1), j1 = Math.min(Math.ceil(MAP_H/CH) - 1, Math.floor(Math.max(...ys)/CH) + 1);
     const vis = []; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ const X0 = i*CH, Y0 = j*CH, gx = X0 - Y0 - CH - ox, gy = (X0 + Y0)/2 - oy; if (gx + CH*2 + PADX < 0 || gx - PADX > vw || gy + CH + PADB < 0 || gy - PADT > vh) continue; vis.push([i, j]); }
     vis.sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]));
+    Wd.inView = new Set(vis.map(([i, j]) => i + ',' + j));
     const t0 = performance.now(), budget = this.warm ? 10 : 40, got = [];
     for (const [i, j] of vis){ const ch = Wd.chunk(i, j, performance.now() - t0 < budget); got.push(ch); if (ch) c.drawImage(ch.g, ch.gx - ox, ch.gy - oy); }
     this.warm = got.every(Boolean);

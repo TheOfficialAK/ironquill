@@ -125,6 +125,7 @@ import * as C144 from './camp144.mjs';      // sleepers in every camp, the build
 import * as NC130 from './nightcamp130.mjs';
 import * as EPX from './epics.mjs';      // epic journeys, the engine and the pilot (iq-m5-187)      // camping inside a long dungeon, the grand guardians a tenth stronger (iq-m5-130)
 import * as S204 from './scenefix204.mjs';      // road scenes by the way the Company travels, business then a spread, "on the way" only on the way, words that fit the hand (iq-m5-196)
+import * as RH292 from './realmholes292.mjs';      // the realm map fills when zoomed out (15 Nov 2026)
 import * as SC274 from './scenecam274.mjs';      // road scenes hold their frame: no following, never empty ground, a drag looks round (12 Nov 2026)
 import * as UI289 from './ui289.mjs';
 import * as SW290 from './sweep290.mjs';      // the fixes release: the speed box everywhere, the visual sweep (iq-m5-290)
@@ -208,6 +209,7 @@ export function registry(o = {}){
     ['static', 'the speed box wherever game time runs (iq-m5-290)', () => SW290.speed()],
     ['sim', 'the camp struck: nobody stands inside another (iq-m5-290)', () => SW290.strikeBodies()], ['data', 'the visual sweep\'s finds hold (iq-m5-290)', () => SW290.finds()],
     ['data', 'the guild\'s bonds: the sheet\'s ways in and its words (iq-m5-292)', () => BONDS292.data()], ['sim', 'the guild\'s bonds read right against the save (iq-m5-292)', () => BONDS292.sim()],
+    ['static', 'the realm map fills when zoomed out', () => RH292.statics()], ['tools', 'the realm map fills when zoomed out: in the browser', () => RH292.tools()],
     ['static', 'road scenes hold their frame', () => SC274.statics()], ['tools', 'road scenes hold their frame: every scene in the browser', () => SC274.tools()],
     ['static', 'camps: sleepers at their beds, sitters on their seats, struck and framed (iq-m5-285)', () => CP285.statics()], ['world', 'sleepers in their beds, every bed and facing (iq-m5-285)', () => CP285.sleepers()], ['world', 'sitters on their seats, every seat and facing (iq-m5-285)', () => CP285.seats()],
     ['data', 'the camp framed on the phones and held still (iq-m5-285)', () => CP285.frames()], ['sim', 'the camp struck before they go (iq-m5-285)', () => CP285.strikes()], ['tools', 'the camp framed in the browser (iq-m5-285)', () => CP285.tools()],
