@@ -139,7 +139,7 @@ import { bannerSheet } from './bannersheet.js';      // the guild's banner desig
 import { flagAt } from './bannerart.js';
 import { guildCols, heraldryOf } from '../sim/livery.js';
 import { standingAt, feastAt, feastNext, feastName, feastFor, BUILDINGS } from '../sim/places.js';
-import { stewardFeast, stewardPreview, isStop } from '../sim/company.js';
+import { stewardFeast, stewardPreview, isStop, placePt } from '../sim/company.js';
 import { wornLine, gearHold, readyWord, heldByGear } from '../sim/wear.js';      // worn gear being mended (iq-m5-067j)
 import { heardLegends, legendLine } from '../sim/legends.js';
 import { drawTipCard } from './tipcard.js';
@@ -466,6 +466,13 @@ export class Hud {
   tapTip(h){ return !!(h && !h.fn && !h.act && h.tip && this.tip(h.tip, h)); }
   /* a place on screen whose tap opens a tip */
   tipHit(x, y, w, h, tip){ if (tip) this.hits.push({x, y, w, h, tip}); }
+  /* (iq-m5-293, the user, 16 Nov) the next stop's line: a tap glides the map to where the Company is bound, its road ahead
+     in view; its tip on a long press */
+  destHit(x, y, w, h, tip){ const to = this.companyDest(); if (!to){ this.tipHit(x, y, w, h, tip); return; } this.hits.push({x, y, w, h, fn: () => this.glideTo(to), tip}); }
+  companyDest(){ const G = this.guild, T = G && G.realm && G.realm.trip; if (!T) return null;
+    if (T.phase === 'out') return T.kind === 'move' ? T.dest : T.site; if (T.phase === 'back') return T.dest || T.place || 'hall';
+    const N = nextStop(G); if (N && N.place) return N.place; try { const P = stewardPreview(G); return P && !P.stay ? P.place : null; } catch (e) { return null; } }
+  glideTo(place){ const p = placePt(place); if (!p) return; this.follow = null; this.followSquad = null; if (!this.modal || this.modal.k !== 'realm') this.open({k: 'realm'}); if (this.onRealmPoint) this.onRealmPoint(p); }
   /* text with its tip: drawn as T(), tapped for the tip; returns the width */
   tipT(g, str, x, y, col, align, tip){ const w = T(g, str, x, y, col, align), tx = align === 'right' ? x - w : align === 'center' ? x - w/2 : x; this.tipHit(tx - 3, y - 3, w + 6, 13, tip); return w; }
   /* the last hit made (a button, a tile) also has a tip, opened by a long press */
@@ -1070,7 +1077,7 @@ export class Hud {
     { const fl = this.finderCoText(); if (fl) blocks.push(this.tb(g, fl, x + 10, w - 20, '#a8b8e8', 4, 'finderCompany')); }      // one of the Company out on a finder run: who, with whom, when back (iq-m5-211)
     // the next stop, once for the Company (the user, 31 Oct: no asking every time): the Steward's choice named, CHANGE to pick
     { const NS = this.nextStopText(), cwid = textWidth('CHANGE') + 12, L = wrap(NS.text, w - 34 - cwid);
-      const bh = Math.max(18, L.length*10 + 6); blocks.push({h: bh, draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, NS.mine ? GOLD : DIM)); this.tipHit(x + 8, by, w - 30 - cwid, L.length*10 + 2, NS.tip || 'nextStop');
+      const bh = Math.max(18, L.length*10 + 6); blocks.push({h: bh, draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, NS.mine ? GOLD : DIM)); this.destHit(x + 8, by, w - 30 - cwid, L.length*10 + 2, NS.tip || 'nextStop');
         chip(this, g, x + w - 10 - cwid, by + 1, 'CHANGE', () => this.open({k: 'company', tab: 'next', prev: m})); this.withTip('nextStop'); { const z = this.hits[this.hits.length - 1], th = this.thumb(); if (z){ z.y = Math.round(by + bh/2 - th/2); z.h = th; } } }}); }      // (CHANGE takes the row's height: a thumb's tap, iq-m5-215)
     { const b0 = blocks.length; for (const n of co) row(n, 'status'); for (let i = b0; i < blocks.length; i++) blocks[i].keep = 'company'; }      // the Company's rows on one page, never split (the UI engine, 28 Oct)
     // the Company's other seats (a Company of six): an open one to fill, else the rank that opens the next
@@ -1759,7 +1766,9 @@ export class Hud {
     this.tipT(g, `FOLLOWING ${q.name.toUpperCase()}`, x + 16, y + 5, GOLD, 'left', 'followSquad');
     const st = {hall: 'AT THE HALL', mending: 'MENDING', camp: 'CAMPED', dungeon: 'IN A DUNGEON', work: 'AT THEIR WORK', road: 'ON THE ROAD', raid: 'ON A RAID'}[squadState(G, q)] || '';
     T(g, st, x + w - 8, y + 5, DIM, 'right');
-    let ly = y + 16; L1.forEach(l => { T(g, l, x + 8, ly, CREAM); ly += 10; }); L2.forEach(l => { T(g, l, x + 8, ly, DIM); ly += 10; });
+    let ly = y + 16; { const T0 = q.trip, to = T0 && (T0.recalled || squadState(G, q) === 'hall' ? 'hall' : (squadAt(G, q) || {}).back ? 'hall' : T0.dest || T0.site);      /* (iq-m5-293) a tap on where it is bound glides there */
+      if (to) this.hits.push({x: x + 6, y: ly - 2, w: w - 12, h: (L1.length + L2.length)*10 + 2, fn: () => this.glideTo(to), tip: 'followSquad'}); }
+    L1.forEach(l => { T(g, l, x + 8, ly, CREAM); ly += 10; }); L2.forEach(l => { T(g, l, x + 8, ly, DIM); ly += 10; });
     if (L3.length){ this.tipHit(x + 6, ly - 2, w - 12, L3.length*10 + 2, 'squadQuests'); L3.forEach(l => { T(g, l, x + 8, ly, FAINT); ly += 10; }); }
     const E = this.squadBeyond(q), btns = [['STOP FOLLOWING', () => { this.followSquad = null; }], ['NEXT SQUAD', () => { const i = list.indexOf(q); this.followSquad = {id: list[(i + 1) % list.length].id, at: performance.now()/1000}; }]];
     if (E) btns.push(['WATCH', () => { this.followSquad = null; this.onWatchBeyond && this.onWatchBeyond(E); }]);
@@ -2275,7 +2284,7 @@ export class Hud {
       if (prog != null){ g.fillStyle = '#121018'; g.fillRect(12, ly, iw, 4); g.fillStyle = '#8fd46a'; g.fillRect(13, ly + 1, Math.round((iw - 2)*Math.max(0, Math.min(1, prog))), 2); ly += 6; }
       if (fnL.length){ this.tipHit(8, ly - 2, cw - 8, fnL.length*10 + 2, 'finderCompany'); fnL.forEach(l => { T(g, l, 12, ly, '#a8b8e8'); ly += 10; }); }
       const tipAt = this.hits.length;      /* (the chips' taps go in ahead of the next-stop line's tip, so a tap over it presses the top row) */
-      this.tipHit(8, ly - 2, cw - 8, nx.length*10 + 2, NS.tip || 'nextStop'); nx.forEach(l => { T(g, l, 12, ly, N0 ? GOLD : DIM); ly += 10; });
+      this.destHit(8, ly - 2, cw - 8, nx.length*10 + 2, NS.tip || 'nextStop'); nx.forEach(l => { T(g, l, 12, ly, N0 ? GOLD : DIM); ly += 10; });
       // (13 Nov, the user's pick: old-size chips, rows close, every tap still a thumb tall: the top row's reaches up over the
       // next-stop line, the bottom row's down past the card's foot, rows between meet halfway)
       const RP = Math.max(22, this.thumb(0) + 1), nR = coRows.length, own = [], CS = coStep(this, nR);      /* (three rows or more, a larger phone's: a thumb apart, so the middle one taps a thumb tall too) */
@@ -2297,7 +2306,7 @@ export class Hud {
     ly += pl.length*10;
     if (prog != null){ g.fillStyle = '#121018'; g.fillRect(12, ly, iw, 4); g.fillStyle = '#8fd46a'; g.fillRect(13, ly + 1, Math.round((iw - 2)*Math.max(0, Math.min(1, prog))), 2); ly += 6; }
     this.tipHit(8, ly - 2, cw - 8, gl.length*10 + 2, 'cult'); gl.forEach(([l, c]) => { T(g, l, 12, ly, c); ly += 10; });
-    this.tipHit(8, ly - 2, cw - 8, nx.length*10 + 2, NS.tip || 'nextStop'); nx.forEach(l => { T(g, l, 12, ly, N0 ? GOLD : DIM); ly += 10; });
+    this.destHit(8, ly - 2, cw - 8, nx.length*10 + 2, NS.tip || 'nextStop'); nx.forEach(l => { T(g, l, 12, ly, N0 ? GOLD : DIM); ly += 10; });
     let cx = 12; if (watch) cx += chip(this, g, cx, ly + 2, 'WATCH', () => { this.modal = null; this.showResult = null; }) + 6;
     { const c0 = chip(this, g, cx, ly + 2, 'QUESTS', () => this.open({k: 'quests', back: 'realm'})); this.withTip('quests'); this.dotIf(g, '*', 'QUESTS', cx + c0, ly + 2); }      // the quest log, one tap away (iq-m5-064)
     }
