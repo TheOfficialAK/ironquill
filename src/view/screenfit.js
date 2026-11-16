@@ -8,12 +8,11 @@
        real foot of the screen (an app added before keeps the style it was added with until it is added again);
      - the canvas is the window's height, the part that is really drawn, so the card, the tab bar and every button sit
        whole above its foot on any install. */
-export function fullHeight(){ const h = Math.round(window.innerHeight || document.documentElement.clientHeight || 0), sh = Math.round((typeof screen !== 'undefined' && screen.height) || 0);
-  return sh && h > sh + 2 && narrow() ? sh : h; }      /* (iq-m5-293) never taller than the phone's screen */
+export function fullHeight(){ return Math.round(window.innerHeight || document.documentElement.clientHeight || 0); }
 /* the screen's width for the canvas (iq-m5-293, the user's photo of 16 Nov: on a cold launch after a while the start page
    showed for a second blown up, its title cut off at the right, then framed itself): an iPhone's web view can report the
    desktop layout width (980) before the page's viewport takes hold, so the first frame was laid out four phones wide.
-   A width past the screen's own on a phone is taken as the screen's (or the document's, when that is narrower) */
+   A width past the screen's own on a phone (the height is the window's, as before) is taken as the screen's (or the document's, when that is narrower) */
 export function fullWidth(){ const w = Math.round(window.innerWidth || document.documentElement.clientWidth || 0), sw = Math.round((typeof screen !== 'undefined' && screen.width) || 0);
   if (sw && w > sw + 2 && narrow()){ const dw = Math.round(document.documentElement.clientWidth || 0); return dw && dw <= sw + 2 ? dw : sw; }
   return w; }

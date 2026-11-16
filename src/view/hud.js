@@ -2218,7 +2218,7 @@ export class Hud {
     const cp = this.realmPlace || 'vellmarch', y0 = statusStrip(this, g, W, top, {place: (REGIONS[cp] || REGIONS.vellmarch).name.replace(/^The /, ''), cloud, tip: 'region:' + (REGIONS[cp] ? cp : 'vellmarch'), quest: true}) + 3;
     const cw = w - 88, iw = cw - 16;
     const [pLine, prog] = this.partyLine(), pl = wrap(pLine, iw), ri0 = rankIndex(R.rank), next0 = RANKS[ri0 + 1];
-    const rkText = next0 ? `Rank ${next0[0]} at ${whole(next0[1])} renown` : 'The highest rank', rkOne = textWidth(`RANK ${R.rank}`) + 44 + textWidth(rkText) <= iw;
+    const rkLeft = next0 ? Math.max(0, next0[1] - (R.renown || 0)) : 0, rkText = next0 ? (rkLeft > 0 ? `${whole(rkLeft)} renown to Rank ${next0[0]}` : `Rank ${next0[0]}: a proving clear left`) : 'The highest rank',      /* (iq-m5-293, the user, 16 Nov: what is left to the next rank, not its total) */ rkOne = textWidth(`RANK ${R.rank}`) + 44 + textWidth(rkText) <= iw;
     const ct = cultThreat(G), ce = cultEffects(G), gl = wrap(`Ashen Cult ${Math.round(ct)} of 100${ce.length ? ': ' + ce.join(', ') : ', quiet for now'}`, iw).map(l => [l, ct >= 70 ? '#ff9a8a' : ct >= 40 ? '#ffb070' : FAINT]);
     const NS = this.nextStopText(), N0 = NS.mine, nx = wrap(NS.text, iw);      // the next stop: your pick, or the Steward's named with why (31 Oct)
     const watch = TR && TR.phase === 'delve' && this.live;
