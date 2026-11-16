@@ -95,7 +95,7 @@ import { beastSceneNow } from './sim/beasts.js';      // a great beast's hunt or
 import { checkUpdate } from './view/update.js';      // the version as a button (iq-m5-241)
 import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, drawStart, startReady, startContinue, startFadeIn, uiScaleOf, holdDown, holdUp } from './view/startpage.js';      // the start page (iq-m5-088)
 import { startSummary } from './view/startinfo.js';
-import { fullHeight, fullWidth } from './view/screenfit.js';      // the whole screen, to its foot (iq-m5-113)
+import { fullHeight } from './view/screenfit.js';      // the whole screen, to its foot (iq-m5-113)
 startDone('books');      // the game's code has loaded (src/boot.js painted the start page while it did)
 readServerClock();      // the server's time, read once while the art and fonts load (src/net/servertime.js; restore waits for it, briefly)
 
@@ -668,7 +668,7 @@ function layout(){
   // (the battery saver, the user's yes of 13 Nov): on a 3x screen the game is drawn at 2x and the screen scales it up: a
   // little under half the pixels a frame to fill and lay on the screen; the world and the interface keep the very same
   // size and layout (their scales worked out at the screen's own sharpness, then brought down by the same ratio)
-  const dpr0 = window.devicePixelRatio || 1, dpr = lowRes() ? Math.min(dpr0, 2) : dpr0, K = dpr/dpr0, cw = fullWidth(), ch = fullHeight();      // (the whole screen, to its foot, as src/boot.js)
+  const dpr0 = window.devicePixelRatio || 1, dpr = lowRes() ? Math.min(dpr0, 2) : dpr0, K = dpr/dpr0, cw = window.innerWidth, ch = fullHeight();      // (the whole screen, to its foot, as src/boot.js)
   const W = Math.round(cw * dpr), H = Math.round(ch * dpr), W0 = Math.round(cw * dpr0);
   canvas.width = W; canvas.height = H; canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
   const ws = Math.max(1, Math.max(2, Math.round(W0 / 390))*K), us = uiScaleFor(uiScaleOf(W0), W0, guild, dpr0)*K;      // (times the player's text size, iq-m5-265: view/uiengine.js)      // (uiScaleOf: Math.max(2, Math.round(W / 293)) * UI_SCALE, shared with the start page)   // world: a wide bird's-eye view; the UI at 0.8 of its old size (more fits on one page)
@@ -1008,7 +1008,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   startDone('art');
   layout(); await restore(); settleSwap();
   if (!START.on) openStart('cold', startSummary(guild)); else startInfo(startSummary(guild));      // (src/boot.js opened it; the save as the game reads it)
-  window.addEventListener('resize', layout); if (window.visualViewport) window.visualViewport.addEventListener('resize', layout); window.addEventListener('pageshow', layout);      /* (iq-m5-293) the viewport settling on a cold launch */
+  window.addEventListener('resize', layout);
   watchInput(window);      // every touch wakes the next frame at once (view/framepace.js, iq-m5-281)
   canvas.addEventListener('pointerdown', press); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', tap);
   initSaver(performance.now()); soundInit();
