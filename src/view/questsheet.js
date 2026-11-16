@@ -131,6 +131,7 @@ export function questCard(h, g, x, y, w, ht, closeBtn){
   if (e.chosen) B.push(h.tb(g, `Chosen: ${e.chosen.toLowerCase()}.`, x + 10, w - 20, FAINT, 4));
   if (e.osric){ const ol = wrap(`OSRIC: "${e.osric}"`, w - 24); B.push({h: ol.length*10 + 8, draw: by => { g.fillStyle = '#211d2b'; g.fillRect(x + 8, by - 2, w - 16, ol.length*10 + 4); g.fillStyle = GOLD; g.fillRect(x + 8, by - 2, 2, ol.length*10 + 4); ol.forEach((l, i) => T(g, l, x + 12, by + i*10, CREAM)); h.tipHit(x + 8, by - 2, w - 16, ol.length*10 + 4, 'questOsric'); }}); }
   // the buttons, by state
+  if (live){ const tw = e.target || {}, lq = (tw.place || tw.site) || (e.giver && e.giver.place); if (lq && lq !== 'hall') B.push(h.mapBlock(g, x, w, lq)); }      /* (iq-m5-296) SHOW ON MAP: the map glides there, its sheet with GO HERE NEXT */
   if (live){ const L = [];
     if (m.confirm){ B.push(h.tb(g, giveUpCost(G, e.key) || '', x + 10, w - 20, AMBER, 4)); L.push(['GIVE IT UP', () => { m.confirm = false; return dropQuest(G, e.key); }, 'questGiveUp', AMBER], ['KEEP IT', () => { m.confirm = false; return null; }, 'questGiveUp']); }
     else if (e.src === 'epic'){ if (e.state !== 'inhand') L.push(['TAKE IT ON', () => acceptQuest(G, e.key), 'epicAsk']); if (e.state === 'offered') L.push(['NOT YET', () => declineQuest(G, e.key), 'epicAsk', DIM]); if (e.state === 'inhand') L.push(['THE WAY SO FAR', () => { h.open({k: 'epic', prev: h.modal}); return null; }, 'epicWay']); }      // an epic journey (iq-m5-187): only your yes begins one

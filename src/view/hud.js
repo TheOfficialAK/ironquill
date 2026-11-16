@@ -472,6 +472,14 @@ export class Hud {
   companyDest(){ const G = this.guild, T = G && G.realm && G.realm.trip; if (!T) return null;
     if (T.phase === 'out') return T.kind === 'move' ? T.dest : T.site; if (T.phase === 'back') return T.dest || T.place || 'hall';
     const N = nextStop(G); if (N && N.place) return N.place; try { const P = stewardPreview(G); return P && !P.stay ? P.place : null; } catch (e) { return null; } }
+  /* (iq-m5-296, the user, 16 Nov: "if quests need me to go a place... i should be able to tap to bring me there so i can ask my guys
+     to go there. not pan and hunt the entire map myself") the map glides to a place or a dungeon and its sheet opens, with
+     COMPANY: GO HERE NEXT on it */
+  showPlace(id){ if (!id || id === 'hall'){ this.open({k: 'hallmap'}); return; } const p = placePt(id); if (!p) return;
+    this.follow = null; this.followSquad = null; this.open({k: 'realm'}); if (this.onRealmPoint) this.onRealmPoint(p);
+    this.open(placeById(id) ? {k: 'place', id, back: 'realm'} : {k: 'site', id, back: 'realm'}); }
+  /* a SHOW ON MAP button as a block of a paged sheet */
+  mapBlock(g, x, w, id){ const bw = Math.min(150, w - 20); return {h: 24, draw: by => { this.button(g, x + 10, by, bw, 'SHOW ON MAP', null, GOLD); const hh = this.hits[this.hits.length - 1]; hh.fn = () => this.showPlace(id); hh.tip = 'showOnMap'; }}; }
   glideTo(place){ const p = placePt(place); if (!p) return; this.follow = null; this.followSquad = null; if (!this.modal || this.modal.k !== 'realm') this.open({k: 'realm'}); if (this.onRealmPoint) this.onRealmPoint(p); }
   /* text with its tip: drawn as T(), tapped for the tip; returns the width */
   tipT(g, str, x, y, col, align, tip){ const w = T(g, str, x, y, col, align), tx = align === 'right' ? x - w : align === 'center' ? x - w/2 : x; this.tipHit(tx - 3, y - 3, w + 6, 13, tip); return w; }
@@ -2055,9 +2063,9 @@ export class Hud {
     if (nsel === 'steward'){ hd('THE STEWARD'); const [line] = this.partyLine(); B.push(this.tb(g, line, x + 10, w - 20, CREAM, 2));
       B.push(this.tb(g, `${this.nextStopText().text} The Charter's temperament is ${G.charter.temperament}.`, x + 10, w - 20, DIM, 8)); }      // named with why (31 Oct)
     else if (nsel === 'urgent' && Tn.urgent){ hd('URGENT', '#ff8a6a'); const s2 = siteById(Tn.urgent.site), left = Math.max(0, (Tn.urgent.until - G.clock) / DAY), a = wrap(`${s2.name}  ·  Grade ${roman(s2.grade)}`, w - 30), b = wrap(`${Tn.urgent.why} Cleared within ${left.toFixed(1)} days: half again the gold and renown.`, w - 30);
-      B.push({h: (a.length + b.length)*10 + 8, draw: by => { g.fillStyle = '#7a1e1a'; g.fillRect(x + 10, by, 3, (a.length + b.length)*10); a.forEach((l, i) => T(g, l, x + 18, by + i*10, CREAM)); b.forEach((l, i) => T(g, l, x + 18, by + (a.length + i)*10, DIM)); }}); }
+      B.push({h: (a.length + b.length)*10 + 8, draw: by => { g.fillStyle = '#7a1e1a'; g.fillRect(x + 10, by, 3, (a.length + b.length)*10); a.forEach((l, i) => T(g, l, x + 18, by + i*10, CREAM)); b.forEach((l, i) => T(g, l, x + 18, by + (a.length + i)*10, DIM)); }});  B.push(this.mapBlock(g, x, w, s2.id)); }
     else { const s2 = rum.find(q => 'rum:' + q.id === nsel); hd('RUMOURS');
-      if (s2) B.push(this.tb(g, `Travellers talk of a Grade ${roman(s2.grade)} site out past ${s2.terrain === 'marsh' ? 'the fen' : s2.terrain === 'wood' ? 'the woods' : s2.terrain === 'hills' ? 'the hills' : s2.terrain === 'ash' ? 'the ash fields' : s2.terrain === 'peaks' ? 'the peaks' : 'the farms'}. The guild needs rank ${GRADES[s2.grade].rank} to be offered it.`, x + 10, w - 20, DIM, 3)); }
+      if (s2) B.push(this.tb(g, `Travellers talk of a Grade ${roman(s2.grade)} site out past ${s2.terrain === 'marsh' ? 'the fen' : s2.terrain === 'wood' ? 'the woods' : s2.terrain === 'hills' ? 'the hills' : s2.terrain === 'ash' ? 'the ash fields' : s2.terrain === 'peaks' ? 'the peaks' : 'the farms'}. The guild needs rank ${GRADES[s2.grade].rank} to be offered it.`, x + 10, w - 20, DIM, 3)); if (s2) B.push(this.mapBlock(g, x, w, s2.id)); }
     if (!Tn.urgent) B.push(this.tb(g, 'Nothing urgent pinned up today. Notices go up every few days.', x + 10, w - 20, FAINT, 4));
     for (const b of commBlocks(this, g, x, w, () => { this.onGuild && this.onGuild(); })) B.push(b);      // the board's commissions, pinned notes (iq-m5-203)
     B.push({h: 4, draw: () => {}}); hd('NEWS');
