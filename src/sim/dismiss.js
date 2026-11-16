@@ -123,7 +123,7 @@ export function dismissHero(g, n){
       if (q.leader === n){ const c = nextLead(g, q); if (c){ q.leader = c; squad.leader = c; } }
       if (q.leader === n || q.members.length < 3){ S.splice(S.indexOf(q), 1); squad.broke = true; } } }
   // queues, duties and the rest of what names them
-  { takeOffFinder(g, n); const F = R.finder; if (F && F.last) delete F.last[n];
+  { takeOffFinder(g, n); const F = R.finder; if (F && F.last) delete F.last[n]; for (const A of (F && F.asks) || []) if (A.taken === n) A.taken = true;      /* (an ask they had taken stays answered, their name off it, iq-m5-297) */
     const Q = R.request; if (Q && Q.kind === 'finder' && ((Q.picks || []).includes(n) || Q.hero === n)){ Q.picks = (Q.picks || []).filter(x => x !== n);
       if (Q.hero === n){ if (Q.picks.length) Q.hero = Q.picks[0]; else { const z = ((R.rivals && R.rivals.list) || []).find(r => r.id === Q.from); if (z) z.pfAsk = 0; R.request = null; } } }
     const Tr = R.tre && R.tre.trainer; if (Tr && Tr.hours) delete Tr.hours[n];

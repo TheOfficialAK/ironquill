@@ -116,9 +116,9 @@ export async function rule(opts){
   // stand-in hands it back where the Company stays
   { const {g, advance} = await player(7300); let prev = Ct.snapshot(g), sent = null, stood = null, handed = false;
     for (let h = 0; h < 24*60 && !handed; h++){ const T = g.realm.trip, n = ((g.company || {}).members || []).find(x => g.heroes[x] && g.heroes[x].cls === 'paladin');
-      if (!sent && dayNo(g) >= 12 && n && (!T || T.phase === 'home') && !g.realm.request && Fi.mayGo(g, n, true) && Fi.pickStandIn(g, n)){
+      if (!sent && dayNo(g) >= 12 && n && T && T.phase === 'home' && T.place !== 'hall' &&      /* (away from the hall, where a stand-in rides out to the Company; at the hall one only goes with it, iq-m5-297) */ !g.realm.request && Fi.mayGo(g, n, true) && Fi.pickStandIn(g, n)){
         const q = ((g.realm.rivals || {}).list || []).filter(z => z.alive && !z.trip && (z.heroes || []).length >= 3 && Ri.standWord(z.stand || 0) !== 'Nemesis').sort((a, b) => a.id - b.id)[0];
-        const s = q && (await imp('src/sim/realm.js')).SITES.find(x => !x.gone && x.grade <= 2 && (g.realm.sites[x.id] || {}).state === 'charted');
+        const RM = await imp('src/sim/realm.js'), HN = RM.NODES.hall, s = q && RM.SITES.filter(x => !x.gone && x.grade <= 2 && (g.realm.sites[x.id] || {}).state === 'charted').sort((a, b) => Math.hypot(b.x - HN[0], b.y - HN[1]) - Math.hypot(a.x - HN[0], a.y - HN[1]))[0];      /* (the farthest such dungeon: a run long enough that a stand-in is worth calling, iq-m5-297's quicker roads) */
         if (q && s){ const L = Fi.startRun(g, n, q, s.id, {by: 'ask', fee: 10}); if (L) sent = {n, L}; } }
       advance(HOUR); for (const b of Ct.continuity(g, prev)) add(`continuity (stand-in): ${b.text || b}`, `day ${dayNo(g)}`); prev = Ct.snapshot(g);
       if (!sent) continue; const T2 = g.realm.trip;
