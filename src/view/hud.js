@@ -1206,7 +1206,10 @@ export class Hud {
   skillBlocks(g, hh, x, w, m, live, fit){      /* (fit: the hero page held to one page, 13 Nov: rest one row with +N, carried in one row of icons) */
     fit = fit || {};
     const G = this.guild, K = known(hh, G), B = [], TIERC = {M: '#6aa0ff', L: '#ff9a3a', A: '#f0e0a0'};
-    const carried = live ? live.map(q => ({id: q.id, rank: q.rank, cdT: q.cdT})) : loadout(hh, G);
+    // (iq-m5-296, the user, 16 Nov: a skill set down and another carried still showed the old four) the four you chose,
+    // always; in a dungeon each still carried shows its wait, one chosen for the next contract says so
+    const liveOf = live ? Object.fromEntries(live.map(q => [q.id, q])) : null;
+    const carried = loadout(hh, G).map(c => !liveOf ? c : liveOf[c.id] ? {id: c.id, rank: liveOf[c.id].rank, cdT: liveOf[c.id].cdT} : Object.assign({}, c, {pending: true}));
     const Ld = carried.map(z => z.id);
     const all = shownSkills(hh, G);      // skills from books, tomes and deeds stay unseen until learned: a surprise when they come (the user, 30 Oct; sim/skills.js, held by a check since iq-m5-192)
     const pick = id => { m.skill = id; m.pop = {k: 'skill', id, live: !!live}; };
@@ -1230,7 +1233,7 @@ export class Hud {
         if (hasSkillIcon(S.id)) drawSkill(g, S.id, sx + 5, by + 5, 2); else T(g, S.name.split(' ').map(z => z[0]).join('').slice(0, 2).toUpperCase(), sx + 17, by + 13, CREAM, 'center');
         p.nl.forEach((l, k) => T(g, l, sx + 36, by + 5 + k*10, S.tier ? GOLD : CREAM));
         const ry = by + 8 + p.nl.length*10; for (let r = 0; r < 5; r++){ g.fillStyle = r < (p.c.rank || 1) ? GOLD : '#2c2839'; g.fillRect(sx + 36 + r*6, ry, 4, 3); }
-        if (live){ const left = Math.max(0, p.c.cdT || 0); T(g, left > 0 ? `${Math.ceil(left)}s` : 'READY', sx + cw - 6, ry - 2, left > 0 ? DIM : GREEN, 'right'); }
+        if (live){ if (p.c.pending) T(g, 'NEXT CONTRACT', sx + cw - 6, ry - 2, AMBER_W, 'right'); else { const left = Math.max(0, p.c.cdT || 0); T(g, left > 0 ? `${Math.ceil(left)}s` : 'READY', sx + cw - 6, ry - 2, left > 0 ? DIM : GREEN, 'right'); } }
         this.hits.push({x: sx, y: by, w: cw, h: rh, fn: () => pick(S.id), tip: 'skill:' + S.id}); })});
     }
     // the rest: known and not carried, then those to come, then the rare ones known

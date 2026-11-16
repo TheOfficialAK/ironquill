@@ -17,6 +17,7 @@ import { drawSpell, spellLife, spellIngest, spellLights, setLive, ART as SPELL_A
 import { drawFoeFx, drawFoeWind, fxKey } from './foefx.js';
 export { spellIngest, spellLights, setLive };
 import { META } from '../gfx/atlas-meta.js';
+import { spr } from '../gfx/draw.js';
 /* the hero's own layers, for afterimages; handed in by view/gearart.js so this file loads without the atlas (the policing
    engine reads SKILL_ANIM in Node) */
 const ART = {gearLayers: null, sprTint: null};
@@ -220,6 +221,32 @@ function bloodlust(g, h, x, y, now){
   for (let i = 0; i < 7; i++){ const ph = (now*.7 + i/7) % 1, a = i*.9 + now*.8, r = 9 + ph*8, px = x + Math.cos(a)*r, py = y0 + Math.sin(a)*r*.6 - ph*10;
     glowAt(g, px, py, 3, '200,30,30', .2*(1 - ph)); g.fillStyle = rgba('255,90,80', .6*(1 - ph)); g.fillRect(Math.round(px), Math.round(py), 1, 1); }
 }
+/* the ranger's companions as real animals (iq-m5-296, the user, 16 Nov: "for summon skills like the hawk and hound for
+   ranger, shouldn't there be the actual animal appearing and fighting"): the hound at her heel and the hawk wheeling over
+   her, each running or stooping at the foe the sim's bite lands on (h.spirits: tid, bt, n), then back; drawn solid, lit
+   as the rest, with a shadow on the ground. Spirit summons (a red wolf, the twins, imps, demons) stay as they were */
+const REAL_PACK = {hawkhound: ['hawk', 'hound'], falcon: ['hawk'], alpha: ['wolf'], wildhunt: ['wolf', 'wolf', 'hawk']};
+const BITE = .7, HAWK_C = ['#e6cfa0', '#a5764a', '#6a4630', '#2e1e16'];
+function realPack(g, run, S, h, x, y, kinds, now){
+  const op = g.globalCompositeOperation; g.globalCompositeOperation = 'source-over';
+  const P = h.spirits, fc = h.facing || 1, bt = P && P.bt != null ? run.t - P.bt : 9, who = P ? ((P.n || 1) - 1) % kinds.length : -1, f = P && run.foes.find(q => q.id === P.tid && q.alive);
+  const tgt = f ? S(f.x, f.y) : null;
+  kinds.forEach((k, i) => {
+    let bx, by; if (k === 'hawk'){ const a = now*1.4 + i*2.1 + h.id; bx = x + Math.cos(a)*18; by = y - 30 + Math.sin(a)*4; }
+    else { bx = x - fc*(10 + i*7); by = y + 3 + i*2; }
+    let px = bx, py = by, dir = k === 'hawk' ? (Math.cos(now*1.4 + i*2.1 + h.id + 1.6) > 0 ? 1 : -1) : fc, biting = false;
+    if (i === who && tgt && bt >= 0 && bt < BITE){ const q = bt/BITE, go = q < .4 ? q/.4 : q < .6 ? 1 : 1 - (q - .6)/.4, e = go*go*(3 - 2*go), tx = tgt[0] - (tgt[0] >= bx ? 8 : -8), ty = tgt[1] - (k === 'hawk' ? 12 : 0) + (k === 'hawk' ? 0 : 1);
+      px = bx + (tx - bx)*e; py = by + (ty - by)*e; dir = tgt[0] >= bx ? 1 : -1; biting = q >= .35 && q <= .65; }
+    const gy = k === 'hawk' ? y + 4 : py;      // its shadow on the ground
+    g.fillStyle = 'rgba(16,12,20,.3)'; g.beginPath(); g.ellipse(Math.round(px), Math.round(gy), k === 'hawk' ? 4 : 7, k === 'hawk' ? 1.5 : 2.5, 0, 0, TAU); g.fill();
+    if (k === 'hound') spr(g, 'a_dog', Math.round(px), Math.round(py + (biting ? 0 : Math.abs(Math.sin(now*9 + i))*-1)), dir < 0);
+    else if (k === 'wolf') spr(g, 'mq_beast_wolf', Math.round(px), Math.round(py), dir < 0, .6);
+    else hawk(g, Math.round(px), Math.round(py), dir, now + i, biting); });
+  g.globalCompositeOperation = op; }
+/* a hawk, solid, wings beating (spread on the stoop) */
+function hawk(g, x, y, d, now, stoop){ const C = HAWK_C, up = stoop ? 0 : (Math.sin(now*12) > 0 ? -2 : 1), R = (dx, dy, w, h, c) => { g.fillStyle = c; g.fillRect(x + (d > 0 ? dx : -dx - w), y + dy, w, h); };
+  R(-7, -1 + up, 5, 1, C[2]); R(-6, -2 + up, 3, 1, C[1]); R(2, -1 + up, 5, 1, C[2]); R(3, -2 + up, 3, 1, C[1]);      // the wings
+  R(-2, -2, 5, 3, C[1]); R(-2, -1, 5, 1, C[0]); R(3, -3, 2, 2, C[1]); R(5, -2, 1, 1, '#e8b030'); R(4, -3, 1, 1, '#1a1210'); R(-4, -1, 2, 1, C[2]); R(-1, 1, 1, 1, C[3]); R(1, 1, 1, 1, C[3]); }
 export function drawLasting(g, run, S, now){
   drawLtWind(g, run, S, now);      // a lieutenant's own move winding up (iq-m5-056)
   g.save(); g.globalCompositeOperation = 'lighter';
@@ -269,7 +296,8 @@ export function drawLasting(g, run, S, now){
       else if (F.pulse === 'arrows') for (let i = 0; i < 5; i++){ const a = now*3 + i/5*TAU, px = x + Math.cos(a)*13, py = y - 16 + Math.sin(a)*5; arrow(g, px - Math.sin(a)*4, py + Math.cos(a)*2, px, py, A[2], A[1], .9); } }
     if (fight && h.spirits && h.spirits.until > run.t){ const q = (h.skills || []).filter(z => z.kind === 'spirits').sort((a, b) => (b.cdT || 0) - (a.cdT || 0))[0], L = q && SPELLS[q.id], o = L ? ((L[1].find(z => z[0] === 'spirits') || [])[1] || {}) : {};      // the summoned, each its own (iq-m5-098)
       const kinds = {wildhunt: ['wolf', 'wolf', 'hawk'], redwolf: ['wolf'], twins: ['twin', 'twin'], demons: ['imp', 'imp'], hawkhound: ['hawk', 'wolf'], alpha: ['wolf'], imps: ['imp', 'imp', 'imp'], greater: ['greater'], falcon: ['hawk']}[o.k] || ['wolf', 'wolf', 'hawk'], R = o.k === 'redwolf' ? ELEM.blood.ramp : L ? (ELEM[L[0]] || ELEM.spirit).ramp : ELEM.spirit.ramp;
-      kinds.forEach((k2, i) => { const a = now*1.6 + i/kinds.length*TAU, px = x + Math.cos(a)*20, py = y + Math.sin(a)*9; glowAt(g, px, py - 5, 8, R[1], .3); beast(g, k2, px, py, Math.cos(a + 1.6) > 0 ? 1 : -1, R, .85, now, o.big); }); }
+      if (REAL_PACK[o.k]) realPack(g, run, S, h, x, y, REAL_PACK[o.k], now);      /* (iq-m5-296) a hawk and a hound of flesh and feather, running at what she shoots */
+      else kinds.forEach((k2, i) => { const a = now*1.6 + i/kinds.length*TAU, px = x + Math.cos(a)*20, py = y + Math.sin(a)*9; glowAt(g, px, py - 5, 8, R[1], .3); beast(g, k2, px, py, Math.cos(a + 1.6) > 0 ? 1 : -1, R, .85, now, o.big); }); }
     if (fight && h.evade && h.evade.until > run.t) for (const s of [-1, 1]) ghost(g, h, x + s*13 + Math.sin(now*3 + s)*2, y, '224,208,255', .35);
     if (h.hidden > run.t){ g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(20,16,40,.45)'; g.beginPath(); g.ellipse(x, y - 14, 12, 18, 0, 0, TAU); g.fill(); g.globalCompositeOperation = 'lighter'; }
     if (fight && h.rampart > run.t){ g.strokeStyle = 'rgba(255,240,210,.5)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, 4*32/2.6, 4*32/5.2, 0, 0, TAU); g.stroke();

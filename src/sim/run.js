@@ -2231,7 +2231,7 @@ function rareFx(run){
       else if (F.pulse === 'archon'){ for (const q of h.skills || []) if (q.kind !== 'form') q.cdT = Math.min(q.cdT, 0); h.skG = Math.min(h.skG || 0, .3); }
       else if (F.pulse === 'dawn'){ for (const a of run.heroes) if (a.alive && !a.downed && dist(h, a) < 5){ const n = Math.round(F.hp); a.hp = Math.min(a.maxHp, a.hp + n); run.events.push({type: 'heal', x: a.x, y: a.y, n, id: a.id, src: h.id}); }
         for (const f of foesAlive) if (dist(h, f) < 2.5) hurt(run, h, f, F.dm, 'fire'); } }
-    const S = h.spirits; if (S && S.until > t && t >= S.next){ S.next = t + .7; const f = foesAlive.filter(f => dist(h, f) < 7).sort((a, b) => dist(h, a) - dist(h, b))[0]; if (f) hurt(run, h, f, S.dm, 'melee'); } }
+    const S = h.spirits; if (S && S.until > t && t >= S.next){ S.next = t + .7; const f = foesAlive.filter(f => dist(h, f) < 7).sort((a, b) => dist(h, a) - dist(h, b))[0]; if (f){ hurt(run, h, f, S.dm, 'melee'); S.tid = f.id; S.bt = t; S.n = (S.n || 0) + 1; } } }      /* (tid, bt, n: who was bitten and when, for the view's beasts running at it, iq-m5-296) */
   if (run.hzones && run.hzones.length){ run.hzones = run.hzones.filter(z => z.until > t);
     for (const z of run.hzones) if (t >= z.next){ z.next = t + 1; const src = run.heroes.find(q => q.id === z.src);
       for (const f of foesAlive) if (Math.hypot(f.x - z.x, f.y - z.y) < z.r) hurt(run, src, f, z.dm, z.kind);
