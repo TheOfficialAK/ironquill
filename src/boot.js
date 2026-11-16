@@ -22,7 +22,8 @@ function readInfo(){
 const dev = {}; let safeTop = 0, bottom = 0;
 /* the screen's whole height: an installed app on an iPhone can report the window short, which left a black bar at the
    foot (the user, 3 Nov); view/screenfit.js */
-function lay(){ const dpr = window.devicePixelRatio || 1, cw = fullWidth(), ch = fullHeight(), W = Math.round(cw*dpr), H = Math.round(ch*dpr);
+function lay(){ if (START.owner === 'main') return;      /* (iq-m5-294) the game lays out the canvas from here, at its own sharpness (the battery saver's 2x): the loader never sizes it again */
+  const dpr = window.devicePixelRatio || 1, cw = fullWidth(), ch = fullHeight(), W = Math.round(cw*dpr), H = Math.round(ch*dpr);
   if (canvas.width !== W || canvas.height !== H){ canvas.width = W; canvas.height = H; canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px'; }
   const us = uiScaleOf(W); ui.width = Math.ceil(W/us); ui.height = Math.ceil(H/us); Object.assign(dev, {W, H, us, dpr});
   const it = document.getElementById('safe').getBoundingClientRect().height, ib = document.getElementById('safeb').getBoundingClientRect().height;

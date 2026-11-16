@@ -14,6 +14,8 @@ export async function statics(){
   // (iq-m5-293, the user, 15 Nov: "there should always be a dotted line to where the company, or if following a squad, is going")
   if (!/wayAhead\(/.test(s) || !/ROUTE\.co/.test(s) || !/ROUTE\.sq/.test(s) || !/stewardPreview\(g\)/.test(s)) out.push(F('error', 'ui', 'The realm map no longer draws the road ahead: the Company\'s to where it is bound (or its next stop while it rests), and a followed squad\'s.', 'src/view/realmmap.js', 'Keep the dotted road ahead (wayAhead, ROUTE).'));
   if (!/realm\.followSq = /.test(read('src/main.js'))) out.push(F('error', 'ui', 'The realm map is no longer told which squad is followed, so its road ahead is not drawn.', 'src/main.js', 'Set realm.followSq before drawing the map.'));
+  // (iq-m5-294) the loader never sizes the canvas once the game owns it: iq-m5-293's settling loop fought the battery saver's 2x and left the start page drawn in a corner over a stale frame
+  if (!/function lay\(\)\{ if \(START\.owner === 'main'\) return;/.test(read('src/boot.js'))) out.push(F('error', 'ui', 'src/boot.js can size the canvas after the game has taken it over: with the battery saver the start page is drawn in a corner over an old frame.', 'src/boot.js lay', 'Return from lay() once START.owner is main.'));
   if (!out.length) out.push(F('info', 'world', 'The realm map keeps every chunk in view painted, whatever the zoom, and draws the road ahead.', 'src/view/realmmap.js'));
   return out; }
 
