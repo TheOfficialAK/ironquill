@@ -17,7 +17,7 @@ import { stressHour } from './stress.js';
 import { epicHour } from './epic.js';
 import { stewardMayFit, keptFrom } from './gear.js';
 import { fitGain } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
-import { placeById } from './world.js';
+import { placeById, WALK_PX } from './world.js';
 import { stepAt } from './places.js';
 import { DAY, HOUR, dayNo, siteById, SITES, siteLevel, blocked, pathLen } from './realm.js';
 import { injured } from './hall.js';
@@ -64,7 +64,7 @@ export const theCamp = g => (g && g.realm && g.realm.camp && !g.realm.camp.packe
 export const campStands = (g, id) => { const C = theCamp(g); return !!(C && C.id === id); };
 /* how far a place is from the hall: hours on foot along the roads (a measure that does not change with the purse, the
    mounts or the weather) */
-export const hoursFromHall = (g, placeId) => Math.round(pathLen(pathBetween('hall', placeId)) / 95 * 10) / 10;
+export const hoursFromHall = (g, placeId) => Math.round(pathLen(pathBetween('hall', placeId)) / WALK_PX * 10) / 10;
 /* what a camp costs here: {setup, daily} */
 export function campCost(g, placeId){ const P = placeById(placeId) || {kind: 'town'}, k = (KIND_K[P.kind] || 1) * priceScale(g);
   const fr = stepAt(g, placeId) >= 2 ? .8 : 1;      // among Friends, the town helps: a fifth off the setting up (sim/places.js)

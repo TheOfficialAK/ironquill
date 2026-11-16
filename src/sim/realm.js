@@ -2,7 +2,7 @@
    Steward's choice of contract. Everything here is plain data and pure functions of the guild and the hall clock, so it
    replays exactly. Nothing here runs inside a contract except the level and power curves. */
 import { commLean } from './commissions.js';
-import { CONTINENT, VELLMARCH_AT, WORLD_NODES, WORLD_ROADS, WORLD_SITES, WORLD_OFF, WORLD_LANES, NORTH_ROADS, TRAILS } from './world.js';
+import { CONTINENT, VELLMARCH_AT, WORLD_NODES, WORLD_ROADS, WORLD_SITES, WORLD_OFF, WORLD_LANES, NORTH_ROADS, TRAILS, WALK_PX } from './world.js';
 import { SITE_SET } from './settings.js';      // each site's setting (iq-m5-067): its walls, its monsters, its picture
 import { rng, hashSeed } from './rng.js';
 import { roadMult } from './cult.js';
@@ -23,7 +23,11 @@ export const LATE = L => 1 - .35*ss(85, 100, L);
 /* the pace was first measured on the test harness's step counter, which runs about 1.7 times behind the game's own
    days (contracts move the clock on too); LV_PACE brings it back to the agreed pace in true game days (29 Oct) */
 export const LV_PACE = .55;
-export const perLevel = L => 1.15*(1.6 + .3*L + .0005*L*L)*LATE(L)*LV_PACE;      // faster than the plan (28 Oct: level 100 in a few months, not a year), then a touch slower (round 2, 28 Oct)
+/* the counterweight to journeys 10% quicker (iq-m5-297, the user: "decrease whatever we need to to counter balance the
+   10% travel speed"): more contracts a day, so a level takes that much more of them and a contract's renown a little
+   less; measured on the pace guard's two seeds (tools/paceguard.mjs) back near the stored milestones */
+export const TRAVEL_K = {xp: 1.1, renown: .95};
+export const perLevel = L => 1.15*(1.6 + .3*L + .0005*L*L)*LATE(L)*LV_PACE*TRAVEL_K.xp;      // faster than the plan (28 Oct: level 100 in a few months, not a year), then a touch slower (round 2, 28 Oct)
 /* the expected XP "weight" of a three-floor contract (kills, floors, rooms, caches); measured with tools/xpweight.mjs */
 export const WREF = 330;
 /* XP for one unit of weight earned in a dungeon of level L */
@@ -107,7 +111,7 @@ export function renownFor(site, R, first){
   if (R.won){ n = 5*G2; if (first) n *= 3; if (R.flawlessBoss) n *= 1.5; }
   else n = Math.max(1, Math.round(G2*.6*(R.floors / site.floors)));
   n += 2*g*(R.stats && R.stats.lts || 0);
-  return Math.round(n*(RENOWN_TUNE.high[g] || 1));
+  return Math.round(n*(RENOWN_TUNE.high[g] || 1)*TRAVEL_K.renown);
 }
 /* the hardest site of each grade must be cleared before the guild can rank past it */
 /* the highest grade a rank opens (iq-m5-275, the weave audit): each grade's own rank, so rank S opens Grades VII and VIII;
@@ -254,7 +258,7 @@ export const dayNo = g => Math.floor((g.clock || 0) / DAY) + 1;
 export function travelHours(g, site){
   const l = pathLen(tripPath(site)), w = weatherAt(g).slow;
   const stable = Math.min([1, .85, .72, .6][((g.realm || {}).stable) || 0], hasPerk(g, 'coach') ? .6 : 1);      // House Ashcombe lends a coach
-  return Math.max(1, Math.round(l / 95 * w * stable * 10) / 10);
+  return Math.max(1, Math.round(l / WALK_PX * w * stable * 10) / 10);
 }
 /* the weather for the current in-game day */
 export const WEATHER = {clear: {name: 'Clear', slow: 1}, cloud: {name: 'Overcast', slow: 1}, rain: {name: 'Rain', slow: 1.2}, fog: {name: 'Fog', slow: 1.1}, storm: {name: 'Storm', slow: 1.4}};

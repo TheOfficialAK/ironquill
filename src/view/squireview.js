@@ -4,6 +4,8 @@
    quill, the master's kite shield on its arm and a spare lance or a bundle of the master's kit (tools/art/household.py
    hs_squire, hs_squire_b). It keeps up when the master walks, waits at its shoulder when the master stops, and is gone
    whenever the master is (inside a building, out of the town). Never in a raid or a fight: squires keep to the baggage.
+   Since iq-m5-297 (the user: "squires should be seen following the company") at the forward camp and the camp by the
+   road too (view/campmap.js, view/campwatch.js), never in a dungeon or a fight, where they wait with the baggage.
    Purely the view's: it reads who has a squire (h.squire) and where the master's walker is, and moves on its own each
    frame; nothing here touches the guild or the sim. */
 import { hashSeed } from '../sim/rng.js';
@@ -12,11 +14,11 @@ import { keepClear } from './crowd.js';
 export const SQUIRE_LOOK = {scale: .84, lag: 1.1, side: .3, ease: 4.5};
 export const SQUIRE_SPRITES = ['hs_squire', 'hs_squire_b'];
 /* the squires of the masters shown (the walkers drawn this frame), placed and moved for this frame */
-export function squiresFor(map, shown, g, now){
+export function squiresFor(map, shown, g, now, any){      /* any: a camp's heroes by name, not the towns' h_ walkers (iq-m5-297) */
   const F = map._squires || (map._squires = new Map()), t = (now != null ? now : map.vnow != null ? map.vnow : performance.now())/1000, dt = Math.min(.25, Math.max(0, t - (map._squireT == null ? t : map._squireT)));
   map._squireT = t; const out = [], seen = new Set();
   for (const w of shown){
-    if (!w || typeof w.id !== 'string' || !w.id.startsWith('h_') || w.outOfTown || w.downed) continue;
+    if (!w || !(any ? w.name : typeof w.id === 'string' && w.id.startsWith('h_')) || w.outOfTown || w.downed || w.lying || w.sleep || w.inTent || w.carried) continue;      /* (a sleeping master's squire is asleep too, iq-m5-297) */
     const h = g && g.heroes && g.heroes[w.name], s0 = h && h.squire; if (!s0) continue;
     const id = 'sq_' + w.name; seen.add(id); let s = F.get(id);
     if (!s){ s = {id, name: s0.name, squire: true, extra: true, small: true, big: SQUIRE_LOOK.scale, layers: [SQUIRE_SPRITES[hashSeed('squire', s0.name) % SQUIRE_SPRITES.length]],

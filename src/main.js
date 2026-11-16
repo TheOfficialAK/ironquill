@@ -34,7 +34,7 @@ import { beyondScene } from './view/beyondscene.js';
 import { watchable } from './sim/beyond.js';      // which happenings beyond the dungeon are offered to watch (iq-m5-289: never a squad's contract)      // what happened beyond the dungeon, staged to watch (iq-m5-067)
 import { WorldView, giantOf } from './view/world.js';
 import { Hud, coWhere } from './view/hud.js';
-import { SV, initSaver, touched, applySettings, saverTick, saverShift, saverUi, drawSaver, settingsOf } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
+import { SV, initSaver, touched, keepAwake, applySettings, saverTick, saverShift, saverUi, drawSaver, settingsOf } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
 import { lowRes } from './view/quality.js';      /* (the battery saver draws at 2x on a 3x screen, iq-m5-287) */
 import { drawNow, settle as settlePace, watchInput } from './view/framepace.js';      // easier on the phone: 30 frames a second, 60 under a finger, a few when nothing moves (iq-m5-281)
 import { soundInit, soundFrame, soundHear, soundTap } from './audio/sound.js';      // sound and music, made in the browser (iq-m5-283)
@@ -932,6 +932,7 @@ const focus = {};               // the last pinch's centre, per mode: the releas
 /* a long press (a finger resting about half a second without moving) opens the tip of what is under it (hud.holdAt) */
 let holdT = 0;
 function press(ev){
+  if (!SV.lock && !SV.released) keepAwake();      // the first touch, the start page's too, holds the screen awake (iq-m5-297)
   if (START.on){ const hx = ev.clientX * dev.dpr / dev.us, hy = ev.clientY * dev.dpr / dev.us; if (holdDown(hx, hy)){ try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); return; } }      // (iq-m5-223) the hold that confirms a new game or a switch
   if (!START.on && (touched(performance.now()) || SV.swallow)){ ev.preventDefault(); return; }      // a touch on the screensaver wakes the screen and does nothing else (iq-m5-203)
   if (!START.on && hud.holdDown(ev.clientX * dev.dpr / dev.us, ev.clientY * dev.dpr / dev.us)){ try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} pts.delete(ev.pointerId); drag = null; ev.preventDefault(); return; }      /* (iq-m5-280) a button held to confirm: DISMISS on a hero's page */

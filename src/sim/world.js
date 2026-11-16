@@ -2,7 +2,7 @@
    joined by roads through villages to four great places and a capital. Pure data, read by realm.js (which merges these
    roads and sites with Vellmarch's), the map (view/realmmap.js), the cities (view/citymap.js) and the life engine
    (sim/life.js). Coordinates are map pixels on the continent (MAP_W x MAP_H); a road's length in map pixels sets its
-   hours on the road (company.js legHours: 95 px an hour), so Greywater to Highmoor is about a day.
+   hours on the road (company.js legHours: 104.5 px an hour since iq-m5-297, WALK_PX), so Greywater to Highmoor is about a day.
 
    Vellmarch keeps its own layout and all 24 of its sites; realm.js shifts it by VELLMARCH_AT to the continent's south
    west. Its peaks run north into the Frostspine, its fens east towards the Gloamfen, its ash fields north-east
@@ -214,6 +214,9 @@ export const COACH_LINES = [
   ['town', 'w1', 'v_millbrook', 'w2', 'w3', 'c_highmoor'], ['c_highmoor', 'w4', 'w7', 'c_saltmere'], ['c_highmoor', 'h3', 'w5', 'v_ashby', 'c_cinderhold'],
   ['v_thornby', 'w3'], ['v_millbrook', 'c_reedmarsh'], ['c_highmoor', 'h2', 'w8', 'v_gullhaven', 'c_saltmere']];
 /* how each way of travel goes: speed against walking, the fare per hour (scaled by local prices), the wait to board */
+/* the pace on foot in map px an hour (iq-m5-297, the user: "can heroes travel 10% faster": 95 to 104.5); every
+   journey's hours read it (sim/travel.js, company.js legHours, realm.js, trip.js, camps.js, rivals.js) */
+export const WALK_PX = 104.5;
 export const TRAVEL = {foot: {speed: 1, fare: 0, board: 0, name: 'on foot'}, coach: {speed: 2.2, fare: 4, board: .75, name: 'by coach'},
   boat: {speed: 2.6, up: 1.5, fare: 3, board: .75, name: 'by riverboat'}, ship: {speed: 3.2, fare: 6, board: 1.5, name: 'by ship'}};
 

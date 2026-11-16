@@ -204,7 +204,9 @@ function friendSign(C){ const {g, k, now} = C, a0 = u(C, C.I, C.I + .12)*C.live;
    callings' own heals, view/skillfx.js) */
 export function friendAt(g, x, y, q, a, B, theirs, now, tint, j){ const FR = theirs ? SIDE_COL.theirs.ramp : SIDE_COL.friend.ramp; tint = tint || (theirs ? SIDE_COL.theirs.sick : FR[1]); j = j || 0; if (a <= 0) return;
   add(g); const rr = 9 + 4*ease(clamp(q*1.6)); ell(g, x, y, rr, rr*.45, FR[1], .75*a, 1); ell(g, x, y, rr - 3, (rr - 3)*.45, tint, .35*a, 1);
-  for (let i = 0; i < 3; i++){ const ph = (q*1.3 + i/3) % 1, yy = y - 2 - ph*26; chev(g, x, yy, 3, i === 1 ? tint : FR[1], a*(1 - ph)*.9); }
+  /* soft rings of light rising up through the friend, narrowing as they climb (iq-m5-297, the user: the climbing chevrons
+     read as sharp angles round a healed friend; a curse's downward chevrons stay) */
+  for (let i = 0; i < 3; i++){ const ph = (q*1.3 + i/3) % 1, yy = y - 2 - ph*26, rw = 7 - ph*3; ell(g, x, yy, rw, rw*.42, i === 1 ? tint : FR[1], a*(1 - ph)*.7, 1); }
   for (let i = 0; i < 5; i++){ const ph = (now*.9 + i/5 + j*.13) % 1; px(g, x - 6 + (i*3) % 12, y - 4 - ph*30, 1, 2, i % 2 ? FR[0] : tint, a*(1 - ph)*.8); }
   badge(g, x, y - 42 - 4*ease(q), B, theirs, a*bell(clamp(q*1.4)), tint); }
 /* the badge: plus (a heal), shield (a ward), chevrons (a strength), sun (a revive); theirs barbed */

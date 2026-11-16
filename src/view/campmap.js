@@ -5,6 +5,7 @@
    (away riding to the hall while a messenger is on the road, sim/couriers.js) and their horse; and the Company when it
    rests here (sim/camps.js), round the fire. The guild's own camp is always open to the player, like the hall.
    Cosmetic only: it reads the guild and changes nothing in it. */
+import { squiresFor } from './squireview.js';
 import { heroChat, heroExchange, followOn } from '../sim/chitchat.js';
 import { buildArea } from '../sim/scene.js';
 import { hashSeed } from '../sim/rng.js';
@@ -179,7 +180,7 @@ export class CampMap {
   /* a free seat by the fire (the log or a stump), booked: its approach (iq-m5-068) */
   sit(w){ const s = this.seats.near(this.S.fire[0], this.S.fire[1], 4); return s && bookSeat(w, s, this.seats) ? s.ap.slice() : null; }
   view(){ const sl = [...this.walkers.values()].filter(w => w.lying), SM = this.smokeAt, P = this.pack;
-    return {stageGround: P && P.flat.length ? [(G, now, HP) => drawStruck(G, HP.S, P)] : null, d: this.d, explored: this.explored, visible: this.visible, heroes: [...this.walkers.values()].filter(w => !w.away && !w.inTent), foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags: [], buildings: this.buildings,
+    return {stageGround: P && P.flat.length ? [(G, now, HP) => drawStruck(G, HP.S, P)] : null, d: this.d, explored: this.explored, visible: this.visible, heroes: (A => A.concat(squiresFor(this, A, this.g)))([...this.walkers.values()].filter(w => !w.away && !w.inTent)),      /* each hero's squire a step behind (iq-m5-297) */ foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags: [], buildings: this.buildings,
       overlay: sl.length || SM ? (G, S, now) => { for (const w of sl) zees(G, S, w, now); if (SM) smokeOver(G, S, SM, now); } : null}; }
   pan(sx, sy){ this.cc.pan(sx, sy, this.d, performance.now()); if (this.cc.c){ this.cam[0] = this.cc.c[0]; this.cam[1] = this.cc.c[1]; } }      // a drag looks round; the frame comes back after it (view/campframe.js, iq-m5-285)
 }

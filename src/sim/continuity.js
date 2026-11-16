@@ -54,7 +54,7 @@ import { pickWait, readyFor } from './trip.js';
 import { qdSnap, qdFaults } from './questdungeons.js';
 import { wearFaults } from './wear.js';
 
-const SPEED = 320;                 // map px an hour: a little over the fastest ship (95 px/h x 3.2)
+const SPEED = 360;                 // map px an hour: a little over the fastest ship (104.5 px/h x 3.2)
 
 /* where each hero is: {name: {k, at, pt, with}} k: hall | road | dungeon | camp | place | squad-road | squad-dungeon */
 export function whereAll(g){

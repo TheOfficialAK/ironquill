@@ -64,7 +64,7 @@ export function slotChoices(g, n, sl){
 }
 const fresh = it => { delete it.got; delete it.home; delete it.via; return it; };      // worn: the pack's stamps are done with (sim/pack.js)
 const giveUid = (g, it) => { if (it && !it.uid) it.uid = 'i' + (g.nextItem++); return it; };
-/* the pack's load (sim/pack.js PACK.gear): the pack takes no more once full */
+/* the pack's load (sim/pack.js packCap): the pack takes no more once full */
 export const PACK_GEAR = 24;
 const packFull = (g, s) => s === 'company' && storeOf(g, s).filter(it => it.kind !== 'curio').length >= PACK_GEAR;
 const coSpot = g => { const T = T_(g); return !T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.phase === 'delve' ? T.site : (T.dest || T.site || T.from || 'hall'); };

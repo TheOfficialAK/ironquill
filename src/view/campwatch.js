@@ -6,6 +6,7 @@
    the clock runs at the camp's (main.js campPace): watching never slows it. Cosmetic: nothing here changes the guild.
    Snores, the watch tending the fire, a word by the fire (sim/chitchat.js) and the night's small lights (beasts' eyes,
    a falling star, fireflies, marsh-light, the northern lights) are drawn here. */
+import { squiresFor } from './squireview.js';
 import { newScene, sceneStep } from '../sim/run.js';
 import { campWatch, routineOpts } from '../sim/campnight.js';
 import { as3d, inside3d } from '../world/catalogue.js';
@@ -107,7 +108,7 @@ export class CampWatch {
       return p; });
     const foes = run.foes.filter(f => !f.hidden), cam = this.cam || (this.cam = camHome(d));
     const fx = this.fx, P = this.pack, ground = P && P.flat.length ? [(G, now, HP) => drawStruck(G, HP.S, P)] : null;
-    return Object.assign(Object.create(run), {heroes: [...heroes, ...run.npcs], foes, home: true, bars: fight, cam, buildings: this.buildings, sky, ambient, overlay: (G, S, now) => drawFx(G, S, now, fx, run), stageGround: ground}); }
+    return Object.assign(Object.create(run), {heroes: [...heroes, ...(fight ? [] : squiresFor(this, heroes, g, null, true)), ...run.npcs],      /* squires a step behind, never in a fight (iq-m5-297) */ foes, home: true, bars: fight, cam, buildings: this.buildings, sky, ambient, overlay: (G, S, now) => drawFx(G, S, now, fx, run), stageGround: ground}); }
   pan(sx, sy){ const d = this.run && this.run.d; if (!d) return; this.cc.pan(sx, sy, d, performance.now()); }      // a drag looks round; the frame comes back after it (view/campframe.js, iq-m5-285)
 }
 /* where the camera rests: on the fire, or between it and the dungeon's way in at a dungeon's camp */

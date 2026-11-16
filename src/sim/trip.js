@@ -22,7 +22,7 @@ import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, pickContract, pickSalt, 
 import { chooseParty, ensureClasses, injured, guildLevel } from './hall.js';
 import { stewardEquip, startOf, addToStash } from './guild.js';
 import { stewardShop, takeDraughts } from './town.js';
-import { stayHours, placeById, PLACES } from './world.js';
+import { stayHours, placeById, PLACES, WALK_PX } from './world.js';
 import { questSites, purposeWords } from './life.js';
 import { questTitle } from './questlog.js';
 import { questOpts, lairBoss, qdDepart } from './questdungeons.js';
@@ -262,7 +262,7 @@ function reroute(g, T){
    starts again where it stands: the scene playing out first (its halt), then the new way. Returns true when it turned */
 export const TOLL_TUNE = {track: 1.6, off: 24, past: .06, most: 2.5, plus: 8};
 const segDist = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx*dx + dy*dy, k = L ? Math.max(0, Math.min(1, ((p[0] - a[0])*dx + (p[1] - a[1])*dy)/L)) : 0; return Math.hypot(p[0] - a[0] - dx*k, p[1] - a[1] - dy*k); };
-const walkH = (g, pts) => pathLen(pts) / 95 * weatherAt(g).slow;
+const walkH = (g, pts) => pathLen(pts) / WALK_PX * weatherAt(g).slow;
 function tollRound(g, T, e){
   const P = T.path; if (!P || P.length < 2 || !T.legs) return false;
   const legs = T.legs, f = movedFrac(T, g.clock), l = legAt(legs, f).l; if (l >= .995) return false;      // (still where it set out, at a night's camp: it goes round from there)

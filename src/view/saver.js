@@ -30,13 +30,27 @@ export function setSetting(g, k, v){ g.settings = Object.assign({}, g.settings |
 export function applySettings(g){ const S = settingsOf(g); SAVER.idle = S.saver || Infinity; SAVER.release = S.lock || Infinity; setQuality(S.full); }      // (full: FULL QUALITY, the battery saver off, iq-m5-287)
 export const SV = globalThis.__IQ_SAVER = {last: 0, a: 0, on: false, lock: null, want: true, released: false, drift: [0, 0], driftAt: 0, frameAt: 0, swallow: false, wokeAt: 0, test: false, off: false};
 
-/* the wake lock: asked for when the game opens and whenever the page is shown again; silent where not supported */
+/* the wake lock: asked for when the game opens, whenever the page is shown again, on every touch while it is not held
+   and every few seconds from saverTick (iq-m5-297, the user: "please do not allow phone screen to dim, follow the
+   screensaver settings": an iPhone's home-screen app often refuses the first ask, made before any touch, and drops the
+   lock on its own, so it is asked again until it holds); where the Wake Lock API is missing or keeps refusing, a muted
+   inline video of a still canvas plays, which keeps the screen on in older iOS */
 export async function keepAwake(){
-  SV.want = true; SV.released = false;
-  try { if (SV.lock && !SV.lock.released) return; if (!('wakeLock' in navigator) || document.hidden) return;
-    SV.lock = await navigator.wakeLock.request('screen'); SV.lock.addEventListener && SV.lock.addEventListener('release', () => { SV.lock = null; }); } catch (e) { SV.lock = null; }
+  SV.want = true; SV.released = false; SV.askAt = performance.now();
+  try { if (SV.lock && !SV.lock.released) return; if (typeof document === 'undefined' || document.hidden) return;
+    if (!('wakeLock' in navigator)){ videoAwake(true); return; }
+    SV.lock = await navigator.wakeLock.request('screen'); videoAwake(false);
+    SV.lock.addEventListener && SV.lock.addEventListener('release', () => { SV.lock = null; }); } catch (e) { SV.lock = null; SV.fails = (SV.fails || 0) + 1; if (SV.fails >= 2) videoAwake(true); }
 }
-export function letSleep(){ SV.released = true; try { if (SV.lock) SV.lock.release(); } catch (e) {} SV.lock = null; }
+/* the fallback: a 2x2 canvas streamed into a muted, inline, looping video kept on the page (never seen) */
+function videoAwake(on){ try {
+  if (!on){ if (SV.vid && !SV.vid.paused) SV.vid.pause(); return; }
+  if (!SV.vid){ const c = document.createElement('canvas'); c.width = c.height = 2; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 2, 2);
+    if (!c.captureStream) return; const v = document.createElement('video'); v.muted = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.playsInline = true; v.loop = true;
+    v.srcObject = c.captureStream(1); v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0.01;pointer-events:none;z-index:-1';
+    document.body.appendChild(v); SV.vid = v; SV.vcv = x; }
+  if (SV.vid.paused){ const r = SV.vid.play(); if (r && r.catch) r.catch(() => {}); } } catch (e) {} }
+export function letSleep(){ SV.released = true; try { if (SV.lock) SV.lock.release(); } catch (e) {} SV.lock = null; videoAwake(false); }
 export function initSaver(now){ SV.last = now; keepAwake();
   document.addEventListener('visibilitychange', () => { if (!document.hidden){ SV.last = performance.now(); if (SV.on) wake(performance.now()); keepAwake(); } }); }
 
@@ -44,7 +58,7 @@ export function initSaver(now){ SV.last = now; keepAwake();
 const auto = () => !SV.test && (SV.off || (typeof navigator !== 'undefined' && navigator.webdriver));
 
 /* a touch: true when it was swallowed to wake the screen (the caller then does nothing else with it until it lifts) */
-export function touched(now){ const was = SV.a > .02 || SV.on; SV.last = now; if (SV.released) keepAwake();
+export function touched(now){ const was = SV.a > .02 || SV.on; SV.last = now; if (SV.released || !SV.lock || (SV.vid && SV.vid.paused && SV.fails >= 2)) keepAwake();      /* (asked again on a touch while not held, iq-m5-297) */
   if (was){ wake(now); SV.swallow = true; return true; } return false; }
 function wake(now){ SV.on = false; SV.a = 0; SV.wokeAt = now; SV.onWake && SV.onWake(); }
 
@@ -54,6 +68,7 @@ function wake(now){ SV.on = false; SV.a = 0; SV.wokeAt = now; SV.onWake && SV.on
 export function saverTick(now, live){
   if (auto() || !live){ SV.last = Math.max(SV.last, now - 1000*SAVER.idle*.5); if (SV.on || SV.a) wake(now); return false; }
   const idle = (now - SV.last)/1000;
+  if (!SV.released && !SV.lock && now - (SV.askAt || 0) > 5000) keepAwake();      /* (still not held: asked again every few seconds, iq-m5-297) */
   if (!SV.on && idle >= SAVER.idle){ SV.on = true; SV.onStart && SV.onStart(); }
   if (SV.on){ SV.a = Math.min(1, (idle - SAVER.idle)/SAVER.ease);
     if (idle >= SAVER.idle + SAVER.release && !SV.released) letSleep();

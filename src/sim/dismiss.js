@@ -28,7 +28,7 @@ import { SLOTS } from './items.js';
 import { heroWage } from './steward.js';
 import { spend } from './ledger.js';
 import { takeOffFinder } from './finder.js';
-import { PACK } from './pack.js';
+import { packCap } from './pack.js';
 import { sendCarrier } from './couriers.js';
 import { oldCap, lead } from './squads.js';
 import { canCaptain } from './muster.js';
@@ -98,7 +98,7 @@ export function dismissHero(g, n){
   const h = g.heroes[n], R = g.realm, T = T_(g), C = fixCompany(g), spot = gearSpot(g, n) === 'company' ? 'company' : 'hall', at = placeOf(g, n), day = dayNo(g);
   // gear: into the store where they are, each piece once, with its own id; in a town a full pack sends them home
   const pieces = [], carry = [];
-  { const store = storeOf(g, spot), room = spot === 'company' ? Math.max(0, PACK.gear - store.filter(it => it.kind !== 'curio').length) : Infinity;
+  { const store = storeOf(g, spot), room = spot === 'company' ? Math.max(0, packCap(g).gear - store.filter(it => it.kind !== 'curio').length) : Infinity;
     for (const sl of SLOTS){ const it = (h.gear || {})[sl]; if (!it) continue; delete it.pinned; delete it.keepFor; if (!it.uid) it.uid = 'i' + (g.nextItem++);
       if (spot === 'company'){ if (!it.got) it.got = {at: g.clock || 0, where: at, how: 'worn'}; if (pieces.length - carry.length < room) store.push(it); else carry.push(it); } else store.push(it);
       pieces.push(it.uid); delete h.gear[sl]; }

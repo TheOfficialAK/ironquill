@@ -5,13 +5,13 @@
    share of the time and of the distance, so the map can show the Company walking, in a coach, on a boat or a ship.
    Seeded nothing: a plan depends only on the map, the weather and the guild. */
 import { NODES, ROADS, weatherAt, pathLen } from './realm.js';
-import { RIVERS, SEA_LANES, COACH_LINES, TRAVEL, REGIONS, regionsAt, NORTH_ROADS, TRAILS, karrowWalked } from './world.js';
+import { RIVERS, SEA_LANES, COACH_LINES, TRAVEL, REGIONS, regionsAt, NORTH_ROADS, TRAILS, karrowWalked, WALK_PX } from './world.js';
 import { hasPerk } from './houses.js';
 import { roadK, roadsKey } from './roads.js';
 import { roadWeigh, roadTrue, roadTalesKey } from './roadtales.js';      // tales of the roads (iq-m5-265)      // the guild's paved roads and bridges (Treasury II, W4)
 import { roadLine, groundAt } from './roadline.js';      // the roads' own lines (iq-m5-067): walked along the curve the map draws
 
-const FOOT = 95;                                               // map px an hour on foot
+const FOOT = WALK_PX;                                               // map px an hour on foot
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 /* the travel graph: edges [a, b, mode, pts, dir, hl, go] (dir: +1 downstream on a river, -1 up, 0 otherwise; hl: the
    length its hours are reckoned by; go: the going over its ground). A road's points follow its curve (sim/roadline.js),

@@ -862,7 +862,11 @@ export class HallMap {
     // the loft at night, never all walking there at once; later arrivals walk in
     if (!this.settled){ this.settled = true; for (const [k, w] of this.walkers){ if (w.animal || w.job) continue; const h = w.staff ? null : g.heroes[k]; if (!w.staff && !h) continue;
       const J = this.jobFor(g, w, h); if (J.act === 'sleep' && J.spot){ w.x = w.px = J.spot.at[0]; w.y = w.py = J.spot.at[1]; w.job = J; w.t = 0; }
-      else if (J.act === 'loft' && this.QS && this.QS.loft){ w.job = J; w.upstairs = true; w.x = w.px = this.QS.loft.top[0]; w.y = w.py = this.QS.loft.top[1]; w.t = 0; } } }
+      else if (J.act === 'loft' && this.QS && this.QS.loft){ w.job = J; w.upstairs = true; w.x = w.px = this.QS.loft.top[0]; w.y = w.py = this.QS.loft.top[1]; w.t = 0; }
+      /* everyone else found already at what their day has them doing, never all walking in from the gate as the Quarter
+         first opens (iq-m5-297, the user); a seat's sitter set beside it, sitting down from there */
+      else { const at = (J.spot && J.spot.at) || J.go || (J.room && this.L.rooms[J.room] ? this.spot(J.room) : null);
+        if (at && isFinite(at[0]) && isFinite(at[1])){ w.x = w.px = at[0]; w.y = w.py = at[1]; w.job = J; w.t = 0; w.wait = Math.random()*1.5; } } } }
   }
   /* the Quarter to view/leave.js (iq-m5-194): the gate's outer end, who is still home, how they break off */
   leaveA(){ const d = this.L.d; if (this._la && this._la.d === d) return this._la; const r = this.L.rooms.gate || this.L.rooms.great;

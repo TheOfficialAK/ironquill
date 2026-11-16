@@ -7,6 +7,7 @@ import { whole } from './numfmt.js';
 import { DEFAULT_NAME } from './guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { CALLINGS } from './classes.js';
 import { rng, hashSeed } from './rng.js';
+import { WALK_PX } from './world.js';
 import { SITES, GRADES, RANKS, rankIndex, gradeTop, xpNeed, perLevel, powerAt, levelFactor, renownFor, entrances, entState, siteById, dayNo, DAY, HOUR, NODES, route, gradeOfLevel, roman } from './realm.js';
 import { earn, spend } from './ledger.js';
 import { dateWord } from './calendar.js';
@@ -83,7 +84,7 @@ export function rivalsHour(g){
     // more parties on the roads: the realm map's crowd budget holds)
     { const pl = pullTo(g, q, cands); if (pl) s = pl; }
     const ents = entrances(s), e = r.pick(ents);
-    const travel = Math.max(1, plen(route(q.home, s.node)) / 95);
+    const travel = Math.max(1, plen(route(q.home, s.node)) / WALK_PX);
     // the other guilds keep the road's hours too (the user, 31 Oct): by day, camped by the road at night
     const oL = nightLegs(travel, hourOfClock(g.clock)), ih = GRADES[s.grade].floors*.6, bL = nightLegs(travel, hourOfClock(g.clock + (oL.hours + ih)*HOUR));
     q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + (oL.hours + ih + bL.hours)*HOUR, travel, oh: oL.hours, ih, lo: oL.legs, lb: bL.legs};
@@ -100,7 +101,7 @@ function pullTo(g, q, cands){
   const cs = cands.find(x => x.id === T.site); if (!cs) return null;
   if (R.rivals.list.some(o => o !== q && o.alive && o.trip && o.trip.site === cs.id)) return null;
   if (rng(hashSeed('rivpull', (g.clock / HOUR) | 0, R.seed, q.id))() >= PULL.p) return null;
-  const travel = Math.max(1, plen(route(q.home, cs.node)) / 95), oh = nightLegs(travel, hourOfClock(g.clock)).hours, ih = GRADES[cs.grade].floors*.6;
+  const travel = Math.max(1, plen(route(q.home, cs.node)) / WALK_PX), oh = nightLegs(travel, hourOfClock(g.clock)).hours, ih = GRADES[cs.grade].floors*.6;
   const inAt = g.clock + oh*HOUR, outAt = inAt + ih*HOUR*(1 - PULL.early);
   if (!(inAt <= T.end && T.end < outAt)) return null;
   R.rivals.pulled = (R.rivals.pulled || 0) + 1; return cs;
@@ -121,14 +122,14 @@ export function rivalAt(g, q){ const T = q.trip; if (!T) return null;
    trip, or null when the guild is already out */
 export function planHeldTrip(g, q, siteId, ready, fid){
   const s = siteById(siteId); if (!s || q.trip || !q.alive) return null;
-  const ents = entrances(s), e = ents[(fid | 0) % ents.length], travel = Math.max(1, plen(route(q.home, s.node)) / 95);
+  const ents = entrances(s), e = ents[(fid | 0) % ents.length], travel = Math.max(1, plen(route(q.home, s.node)) / WALK_PX);
   const oL = nightLegs(travel, hourOfClock(g.clock)), hold = Math.max(0, ((ready || 0) - g.clock)/HOUR - oL.hours), ih = GRADES[s.grade].floors*.6, bL = nightLegs(travel, hourOfClock(g.clock + (oL.hours + hold + ih)*HOUR));
   q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + (oL.hours + hold + ih + bL.hours)*HOUR, travel, oh: oL.hours, hold, ih, lo: oL.legs, lb: bL.legs, finder: fid};
   q.pfAsk = 0; return q.trip; }
 /* when a held trip goes in and comes out (clock) */
 export const tripIn = T => T.start + ((T.oh || 0) + (T.hold || 0))*HOUR;
 export const tripOut = T => tripIn(T) + (T.ih || 0)*HOUR;
-export const routeLen = (q, s) => Math.max(1, plen(route(q.home, s.node)) / 95);
+export const routeLen = (q, s) => Math.max(1, plen(route(q.home, s.node)) / WALK_PX);
 function finishTrip(g, q, T, r){
   const R = g.realm, s = siteById(T.site), G = GRADES[s.grade], lv = avgLv(q);
   const S = Math.log(levelFactor(lv, s.level)**2) / 2, p = 1 / (1 + Math.exp(-(-.1 + 3.5*S + 1.6*q.know - .35*Math.max(0, G.floors - 3))));

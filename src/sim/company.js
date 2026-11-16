@@ -16,7 +16,7 @@ import { arcSites } from './arcs.js';
 import { qdReadyWithCompany as qdWithCompanyReady } from './questdungeons.js';
 import { questSites } from './life.js';
 import { hasPerk } from './houses.js';
-import { placeById } from './world.js';
+import { placeById, WALK_PX } from './world.js';
 import { planTrip, legAt } from './travel.js';
 import { priceScale } from './town.js';
 import { baseFor, campWork } from './camps.js';
@@ -184,7 +184,7 @@ export function pathBetween(a, b, g){
 export function legHours(g, path){
   if (path && path.hours != null) return path.hours;
   const stable = Math.min([1, .85, .72, .6][((g.realm || {}).stable) || 0], hasPerk(g, 'coach') ? .6 : 1);
-  return Math.max(.5, Math.round(pathLen(path) / 95 * weatherAt(g).slow * stable * 10) / 10);
+  return Math.max(.5, Math.round(pathLen(path) / WALK_PX * weatherAt(g).slow * stable * 10) / 10);
 }
 /* where the Company is: its place when resting, else null */
 export const companyPlace = g => { const T = g.realm && g.realm.trip; return !T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : null; };
