@@ -14,6 +14,9 @@ export async function statics(){
   // (iq-m5-293, the user, 15 Nov: "there should always be a dotted line to where the company, or if following a squad, is going")
   if (!/wayAhead\(/.test(s) || !/ROUTE\.co/.test(s) || !/ROUTE\.sq/.test(s) || !/stewardPreview\(g\)/.test(s)) out.push(F('error', 'ui', 'The realm map no longer draws the road ahead: the Company\'s to where it is bound (or its next stop while it rests), and a followed squad\'s.', 'src/view/realmmap.js', 'Keep the dotted road ahead (wayAhead, ROUTE).'));
   if (!/realm\.followSq = /.test(read('src/main.js'))) out.push(F('error', 'ui', 'The realm map is no longer told which squad is followed, so its road ahead is not drawn.', 'src/main.js', 'Set realm.followSq before drawing the map.'));
+  // (iq-m5-296, the user, 16 Nov) only a road event that came to a fight is shown as a scene
+  { const M = read('src/main.js'), E = read('src/sim/events.js');
+    if (!/function roadFight\(\)\{[^}]*scene\.fought/.test(M) || /epicSceneNow\(guild\) \|\| sceneNow\(guild\)/.test(M) || /const N = sceneNow\(guild\) \|\|/.test(M) || !/fought: !!R\.fought/.test(E)) out.push(F('error', 'ui', 'A road event that did not come to a fight can be shown as a scene again (main.js roadFight, sim/events.js e.scene.fought).', 'src/main.js', 'Open a road scene only through roadFight.')); }
   if (!out.length) out.push(F('info', 'world', 'The realm map keeps every chunk in view painted, whatever the zoom, and draws the road ahead.', 'src/view/realmmap.js'));
   return out; }
 

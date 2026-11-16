@@ -411,7 +411,7 @@ function sceneView(){
   if (forcedScene && guild.clock - forcedScene.start > forcedScene.e.scene.time + 2) forcedScene = null;
   // the road's scenes, and the places' own (iq-m5-043: the deep seam, the Long Hunt, the King's Lists, a legend out in the
   // country), played while the Company stays in a place: from the realm map or that town you are brought to it
-  const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start, place: forcedScene.place} : epicSceneNow(guild) || sceneNow(guild) || placeSceneNow(guild) || gamesSceneNow(guild) || beastSceneNow(guild); if (!N){ sceneRun = null; hud.scenePlace = null; return null; }
+  const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start, place: forcedScene.place} : epicSceneNow(guild) || roadFight() || placeSceneNow(guild) || gamesSceneNow(guild) || beastSceneNow(guild); if (!N){ sceneRun = null; hud.scenePlace = null; return null; }
   const o = N.e.scene.o; hud.scenePlace = N.place || null;
   const sceneKey = (o.seed >>> 0) + '|' + o.id + '|' + (o.map || '') + '|' + (o.land ? o.land.terrain + '/' + o.land.region : '');      // (two test scenes may share a seed: iq-m5-146)
   if (!sceneRun || sceneRun.key !== sceneKey){ sceneRun = newScene(o); sceneRun.key = sceneKey; sceneWV.cam = null; sceneWV.dead = new Map();
@@ -610,7 +610,7 @@ function finishAway(){
 function presentNow(){
   for (let n = 0; n < 200; n++){ const before = raidRun ? raidRun.tick : -1; raidView(); if (!raidRun || raidRun.result || raidRun.tick === before) break; }
   if (raidRun) hallView.cam = null;
-  const N = sceneNow(guild) || placeSceneNow(guild) || gamesSceneNow(guild) || beastSceneNow(guild);      // (a great beast's hunt too, iq-m5-277)
+  const N = roadFight() || placeSceneNow(guild) || gamesSceneNow(guild) || beastSceneNow(guild);      // (a great beast's hunt too, iq-m5-277)
   if (N){ const o = N.e.scene.o; if (!sceneRun || sceneRun.seed !== (o.seed >>> 0)){ sceneRun = newScene(o); sceneSeen = o.seed; sceneWV.cam = null; sceneWV.dead = new Map(); }
     const want = Math.floor(N.at / DT); for (let n = 0; sceneRun.tick < want && !sceneRun.result && n < 200000; n++) sceneStep(sceneRun);
     for (const f of sceneRun.foes) if (!f.alive) sceneWV.dead.set(f.id, 2); }
@@ -664,6 +664,10 @@ async function restore(){
   if (!live()) hud.open({k: 'realm', co: true});      // the game opens on COMPANY: the map following the Company, its card on top (iq-m5-172, the UI redesign's A1)
 }
 
+/* (iq-m5-296, the user, 16 Nov: "let's scrap all 'on the road' instances ... unless a battle then or fight") a road event is
+   shown as a scene only when it came to a fight; the rest are told in the feed and on the Company's card as before, the
+   journey's halt for them kept (sim/events.js settles every one at setting out, so nothing in play changes) */
+function roadFight(){ const N = sceneNow(guild); return N && N.e && N.e.scene && N.e.scene.fought ? N : null; }
 function layout(){
   // (the battery saver, the user's yes of 13 Nov): on a 3x screen the game is drawn at 2x and the screen scales it up: a
   // little under half the pixels a frame to fill and lay on the screen; the world and the interface keep the very same
