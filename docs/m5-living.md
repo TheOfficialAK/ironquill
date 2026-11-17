@@ -5752,6 +5752,56 @@ With it, SHOW ON MAP (the user, 16 Nov: "if quests need me to go a place... i sh
 - The Book of Deeds, Dungeons chapter: masters of Grades IX and X, a mythic master slain, a Hollow Rift closed, the hardest kind closed, a Rift of the mythic grades closed; read back quietly from an old save; hints, never counts.
 - The Hall of Fame: THE HOLLOW RIFTS (how many closed, how many of the hardest kind, the hardest closed; `sim/fame.js fameRift`, `fameRifts`), read back once from an old save.
 - Talk: the situation `coll_rift` (FEATURES `iq-m5-310cg`, private). Checks: `tools/police/coll310.mjs` `data2`, `sim2` and `canary2` (registered as their own check and canary); `tools/police/classes.mjs` now holds four legendary skills a calling, one of them past Grade VIII.
+## iq-m5-311 (17 Nov): the trophy hall and the treasure room
+The user's two asks of 17 Nov ("trophy heads, yes you propose well"; of the treasure room, "does it ever get filled? it
+looks barren half the time"), with the M6.4 handbook trim. View only: the dressing is laid in the view's own copy of the
+Quarter (`view/hallmap.js dress`); the raid's map (`sim/hallgrid.js buildHall` with `raid`) is built apart and is the
+same before and after (held by the check); nothing the sim stores changed.
+- The trophy hall (`sim/vault.js trophyDisplay(g, o)`, a pure read; `view/hallmap.js trophiesNow`): the wall mounts in
+  proper rows, along the back wall from the great places in its middle outward (a cell with a stand before it last), then
+  down the west wall towards the door, the lower row the whole way first; the best nearest the middle. The great ones (a
+  great beast's, a giant's head) keep the middle of the back wall on their boards with their brass plates; the
+  centrepiece and the pedestals now carry a brass plaque each (`view/trophyart.js drawPlaque`). A shelf of smaller finds
+  (`TROPHY_SHELF` by tier, and the wall's overflow of the least of the mounts) at the back wall's east end, four to a
+  shelf (`drawShelf`: an oak shelf on brackets, the finds modelled small, a brass label); the rest wait in the chest.
+- Glow: a Rift's shard, a hardest Rift's heart-shard and a master of the mythic grades lit by their own glow, drawn on
+  the one budget of added light (`view/trophyread.js glowOf`, `view/fxbudget.js takeGlow`).
+- A trophy tapped shows its story (`view/hud.js trophyCard`, `view/trophyread.js trophyStory`, `storyLines`): what it is,
+  who felled it, where and when, read from what the save keeps (the trophy's record, the great beasts' kills with the
+  names of those who fought, the Hall of Fame's first clears, the squads' last runs, a laurel's winner in its own words);
+  what the books never kept is said plainly ("never wrote down"), never guessed. Missing in today's saves: who felled a
+  site's master is kept only for each grade's first clear (by the Company or a squad), a squad's run for its last few,
+  so most masters' cards say who is not written down; the Long Hunt's and a named monster's trophies keep no place. Tip
+  `trophyCard` with a HOW; the handbook's relics page names it. NEXT TROPHY goes on through the guild's trophies.
+- The great hall's best few (`trophyread.js hallBestN`: one once the hall is patched up, up to three when proud), the
+  most famous after the trophy hall's own centrepiece, hung high over the high seat, each trophy shown once (a wall piece
+  taken down where one hangs, never a window, torch, the honours board or a taken banner).
+- A raided rival's hall: its great beasts' heads as CG1 drew them, and its own best few, the masters of the dungeons the
+  realm says it cleared first (`rivalTrophies`, from `R.firstClear`), hung on its great hall's back wall; `dressRival(run,
+  g)` (main.js and the hall view pass the guild).
+- The treasure room by what it truly holds (`src/view/vaultdress.js`, read through `src/sim/vaultfill.js`, which now
+  holds the safe reserve's table for `sim/vault.js safeGold` too). Down in the chamber: the safe reserve in sealed,
+  iron-bound coffers along the back wall, apart from the open gold heaped on pallets about the loot's cell (coin units
+  `3*log2(1 + open/unit)`, never fewer for more gold, capped by tier `VD.units`); the sim's own gold heaps drawn the same
+  way (swept nearly bare when the purse is low); chests stacked along the front wall by the stash; each locked piece in
+  its cage of bars against the east wall. Up in the treasure house: the stash's best on velvet stands, the raids' spoils
+  (a forced strongbox, sacks, spears, and their banners furled once the great hall's wall holds four). After a raid that
+  took its share: a quarter of the coin gone from the pallets for the day or two of its aftermath, a chest broken open,
+  coins dropped on the way out. Grander by tier (more of everything, gold bars and gilt bands from tier IV). The walkway
+  kept: the way in, the loot's cell and its cross clear, every cell walkable before still walkable, at most `VD.share`
+  of the chamber dressed. Six new models, each its own (`view/propart.js`: `coinheap`, `reservecoffer`, `chestpile`,
+  `lockcage`, `treasurestand`, `raidspoils`), in the catalogue, `SCALE`, facing and `world/uses.js`.
+- Talk: the situation `vault_fill` (a full chamber, a near bare one, a raid's share gone, every lock slot full) in the
+  heroes' words and exchanges, the household's, the townsfolk's and a keeper's, and the quartermaster's own at his
+  strongbox (kind `qm`, `view/hallmap.js`); FEATURES `iq-m5-311`; private, 30 lines in six kinds.
+- The handbook: M6.4's "The turning year" WHAT IT IS cut to 330 letters, saying the same.
+- Check `tools/police/hall311.mjs` (world: the treasure room follows the gold at four tiers, a raid's loss, the walkway,
+  the raid's map unchanged; data: no trophy shown twice, the best few, the shelf, the great places, every story, the
+  glow, a rival's own, the talk) and its canary (a chamber left barren whatever the gold, a piece on the loot's cell);
+  `tools/police/coll310.mjs` counts the shelf and the great hall's few as shown. Shots `node tools/shots311.cjs <dir>
+  [prefix] [port] [names]` (a poor guild, a rich one, the rich one after a raid; the trophy hall, the great hall, the
+  treasure house, the chamber; a trophy's card).
+
 ## iq-m5-306 (17 Nov): the Guild Quarter lit at night (BC1, branch `work-lights-bc`)
 The buildings design's first release (`docs/designs/buildings-design.html`, D4A, D5A: the lights at once). View only:
 everything is placed by the World Builder's placer in the view's copy of the Quarter's grid (`view/hallmap.js dress`),

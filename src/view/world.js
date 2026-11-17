@@ -21,7 +21,7 @@ import { T as TILE } from '../sim/dungeon.js';
 import { los as losOf } from '../sim/path.js';
 import { cachedNight, cachedEmber, shadeOf } from './buildart.js';
 import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../gfx/shade.js';
-import { drawMount, drawStanding, drawGreatMount } from './trophyart.js';
+import { drawMount, drawStanding, drawGreatMount, drawShelf, drawPlaque } from './trophyart.js';
 import { foeIngest, drawFoeFx, drawDanger, foeShield, foeOnHero } from './foefx.js';
 import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';
 import { powerIngest, drawPowerFx } from './powerfx.js';      // legendary powers, seen (iq-m5-199)      // the fight affixes, seen (iq-m5-170)
@@ -32,7 +32,7 @@ import { spriteOf, stopsLight, lightSpec, flameOf } from '../world/catalogue.js'
 import { SEASON, seasonTree, GIANT_SCALE } from '../world/rules.js';
 import { drawCliff } from './cliffart.js';
 import { marginOf, marginSprite } from './margin.js';
-import { fxFrame, fxGovern } from './fxbudget.js';
+import { fxFrame, fxGovern, takeGlow } from './fxbudget.js';
 import { Q } from './quality.js';      // the battery saver (iq-m5-287)
 import { NUMS, dmgNum, healNum, numLook } from './floatnums.js';      // calmer numbers (iq-m5-287)
 const TREEY = new Set(['f_oak', 'f_tree', 'f_tree2', 'f_birch', 'f_poplar', 'f_sapling', 'f_autumn', 'f_autumn2']), treeHash = (x, y) => { const v = Math.sin(Math.floor(x)*12.9898 + Math.floor(y)*78.233)*43758.5453; return v - Math.floor(v); };
@@ -483,7 +483,7 @@ export class WorldView {
       g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(mx - 3, my + 11, 7, 1);
       this.tagHits.push({id: 'npc:' + l.pid, x: mx - 9, y: my - 4, w: 19, h: 20}); }
     // the heroes themselves, as tap targets (a little larger than the sprite, for a thumb)
-    for (const l of this.labels) if (l.kind === 'hit'){ const w = Math.max(18, 16*k), h = Math.max(26, 32*k); this.tagHits.push({id: l.unit != null ? 'unit:' + l.unit : l.keeper ? 'keeper:' + l.keeper : l.npc ? 'hallnpc:' + l.npc : 'hero:' + l.who, info: l.info, x: Math.round(l.x*k - w/2), y: Math.round(l.y*k - h + 2*k), w, h, sprite: true}); }
+    for (const l of this.labels.filter(q => q.kind === 'hit').sort((a, b) => (a.trophy ? 1 : 0) - (b.trophy ? 1 : 0))){ const w = Math.max(18, 16*k), h = Math.max(26, 32*k); this.tagHits.push({id: l.unit != null ? 'unit:' + l.unit : l.keeper ? 'keeper:' + l.keeper : l.npc ? 'hallnpc:' + l.npc : l.trophy ? 'trophy:' + l.trophy : 'hero:' + l.who, info: l.info, x: Math.round(l.x*k - w/2), y: Math.round(l.y*k - h + 2*k), w, h, sprite: true}); }
     // dice: a small dark tag with a d20 and the result, stacked so rolls from heroes standing together stay readable
     const tags = [];
     // loot on the floor (iq-m5-158): an epic or finer piece's name plate at its foot, a tap on any lying piece (its card),
@@ -910,16 +910,22 @@ export class WorldView {
     for (const rl of run.relics || []){ const [x, y] = S(rl.x, rl.y); add(rl.x + rl.y, () => { spr(g, 'pedestal_e', x, y + 6); drawRelic(g, rl.id, x, y - 18, now); }); }
     // the trophies (view/hallmap.js trophySpots): plaques on the walls, named heads on pedestals, the centrepiece, the chest
     for (const t of run.trophies || []){ const [x, y] = S(t.x, t.y);
+      // (iq-m5-311) a Rift's shard or a mythic master lit by its own glow, on the one budget of added light; every trophy a tap
+      // target for its story (view/trophycard.js), behind anyone standing before it
+      { const wall = t.k === 'mount' || t.k === 'great' || t.k === 'shelf', ty = wall ? y - t.lift : y - (t.k === 'centre' ? 42 : 24), gx = x + (t.dx || 0), G = t.glow || (t.glows || []).find(Boolean);
+        if (G) add(t.x + t.y + .31, () => { const a = takeGlow(G.r, G.a*(.82 + .18*Math.sin(now*G.beat + t.x*1.7))); if (a > .004) glow(g, gx, ty, G.r, G.col, a); });
+        const key = t.key || (t.keys || [])[0]; if (key) this.labels.push({kind: 'hit', x: gx, y: ty + 14, trophy: key}); }
       const board = t.k === 'mount' && t.dx == null && d.cut && d.cut[Math.floor(t.y)*d.W + Math.floor(t.x)] && !(d.back && d.back[Math.floor(t.y)*d.W + Math.floor(t.x) - (t.y % 1 < .1 ? d.W : 1)]);      // (iq-m5-073: a back wall that stands takes them on its own stone)      // walls down (iq-m5-055): the trophies' wall is cut low, so they hang on a timber board stood before it
       if (board) add(t.x + t.y - .46, () => { const X = Math.round(x), Y = Math.round(y), top = Y - t.lift - 13; g.fillStyle = 'rgba(20,16,34,.3)'; g.fillRect(X - 9, Y - 1, 19, 3);
         g.fillStyle = '#3a2614'; g.fillRect(X - 9, top, 2, Y - top); g.fillRect(X + 7, top, 2, Y - top); g.fillStyle = '#5a3a22'; g.fillRect(X - 8, top + 1, 16, Math.min(28, Y - top - 6)); g.fillStyle = '#7a5232'; g.fillRect(X - 9, top, 18, 1); g.fillRect(X - 8, top + 1, 1, Math.min(28, Y - top - 6)); });
       if (t.k === 'mount') add(t.x + t.y - .45 + (t.dx != null ? .5 : 0), () => { drawMount(g, t.look, x + (t.dx || 0), y - t.lift, t.taken); if (t.taken) this.labels.push({kind: 'text', x: x + (t.dx || 0), y: y - t.lift - 12 - (t.dx != null ? 0 : 0), text: `TAKEN BY ${String(t.by || 'RAIDERS').toUpperCase()}`, col: '#ff9a8a', alpha: .9}); });
       else if (t.k === 'great') add(t.x + t.y + .3, () => drawGreatMount(g, t.look, x, y - t.lift, t.tier));      // a great beast's head, a great mount on the back wall (iq-m5-277)
+      else if (t.k === 'shelf') add(t.x + t.y - .45, () => drawShelf(g, t.looks, x, y - t.lift));      // the shelf of smaller finds (iq-m5-311)
       else if (t.k === 'rack') add(t.x + t.y + .4, () => { const X = Math.round(x), Y = Math.round(y);      // two rough posts and a crossbar
         g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(X, Y, 22, 6, 0, 0, 7); g.fill(); g.fillStyle = '#3a2614'; g.fillRect(X - 21, Y - 34, 3, 34); g.fillRect(X + 18, Y - 34, 3, 34);
         g.fillStyle = '#5a3a22'; g.fillRect(X - 22, Y - 33, 44, 3); g.fillStyle = '#7a5232'; g.fillRect(X - 22, Y - 33, 44, 1); g.fillRect(X - 21, Y - 34, 1, 34); });
       else if (t.k === 'ped' || t.k === 'centre') add(t.x + t.y, () => { const big = t.k === 'centre'; spr(g, 'pedestal_e', x, y + 6); if (big){ spr(g, 'pedestal_e', x, y + 2); glow(g, x, y - 30, 26, '255,210,140', .35 + .1*Math.sin(now*2)); }
-        drawStanding(g, t.look, x, y - (big ? 14 : 12), big); });
+        drawStanding(g, t.look, x, y - (big ? 14 : 12), big); drawPlaque(g, x, y + (big ? 1 : 3), big ? 11 : 7); });      // (each with its brass plaque, iq-m5-311)
       else if (t.k === 'chest') add(t.x + t.y, () => { spr(g, 'ichest', x, y); this.labels.push({kind: 'text', x, y: y - 22, text: `${t.n} MORE`, col: '#e8d8a8', alpha: .85}); }); }
     // the city's buildings, cut into upright strips a tile-column wide: each strip sorts at the depth of the front-most
     // tile under it, so people in front of, beside and behind a building are drawn right; a building opening up (a hero

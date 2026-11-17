@@ -218,6 +218,28 @@ export function drawGreatMount(g, look, x, y, tier){ g.drawImage(greatArt(look, 
 export function greatBoardPixels(tier){ const W = 26, H = 30, px = new Map(), g = {fillStyle: '', fillRect(x, y){ px.set((x | 0) + ',' + (y | 0), this.fillStyle); }}; greatBoard(g, 0, 0, tier); return px; }
 /* a trophy standing free: on a pedestal, or (big) as the centrepiece; (x, y) where it stands */
 export function drawStanding(g, look, x, y, big){ const s = big ? 2 : 1, cv = standArt(look, s); g.imageSmoothingEnabled = false; g.drawImage(cv, Math.round(x - cv.width/2), Math.round(y - cv.height + 3*s + (big ? 10 : 6))); }      // (the stand's foot on the pedestal's top)
+/* the trophy hall's smaller finds (iq-m5-311): a shelf of oak hung on the wall (14 x 28 at 1x), two boards on carved
+   brackets, each board's lip lit on top and shaded under, the finds on it modelled as the heads are but small (ray-cast at
+   a little over half the plaques' detail), a brass label strip under the lower board; its cast shadow on the wall. Up to
+   four finds, two to a board. Cached per set of looks */
+function tokenPixels(look){ const key = 't' + look; let P = cache.get(key); if (P) return P; P = castPixels(LOOKS[trophyLookOf(look)](), .55, 10, 11, 5, 6.2); cache.set(key, P); return P; }
+function shelfArt(looks){ const key = 'sh' + looks.join('|'); let cv = cache.get(key); if (cv) return cv;
+  const W = 22, H = 34, X0 = 4, R = MAT.wood; cv = canvasOf(W, H); const g = cv.getContext('2d'), fig = canvasOf(W, H), f = fig.getContext('2d');
+  for (const [by, k] of [[13, 0], [26, 1]]){      // the two boards: lip lit on top, the board's front, its shade under, the brackets
+    f.fillStyle = R[0]; f.fillRect(X0, by, 14, 1); f.fillStyle = R[1]; f.fillRect(X0, by + 1, 14, 1); f.fillStyle = R[3]; f.fillRect(X0, by + 2, 14, 1);
+    for (const bx of [X0 + 1, X0 + 11]){ f.fillStyle = R[2]; f.fillRect(bx, by + 3, 2, 1); f.fillRect(bx + (bx > X0 + 5 ? 1 : 0), by + 4, 1, 1); f.fillStyle = R[3]; f.fillRect(bx + 1, by + 3, 1, 1); }
+    looks.slice(k*2, k*2 + 2).forEach((lk, i) => { const P = tokenPixels(lk), ox = X0 + 1 + i*6 - 2, oy = by - 11; for (let j = 0; j < P.col.length; j++) if (P.col[j]){ const x = j % 10, y = Math.floor(j/10); f.fillStyle = P.col[j]; f.fillRect(ox + x, oy + y, 1, 1); } }); }
+  const B = MAT.brass; f.fillStyle = B[0]; f.fillRect(X0 + 4, 31, 6, 1); f.fillStyle = B[2]; f.fillRect(X0 + 4, 32, 6, 1); f.fillStyle = B[3]; f.fillRect(X0 + 4, 32, 1, 1); f.fillRect(X0 + 9, 32, 1, 1);
+  const sh = canvasOf(W, H), s = sh.getContext('2d'); s.drawImage(fig, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = 'rgb(20,16,34)'; s.fillRect(0, 0, W, H);
+  for (const [dx, dy, a] of [[2, 3, .22], [3, 4, .12]]){ g.globalAlpha = a; g.drawImage(sh, dx, dy); } g.globalAlpha = 1; g.drawImage(fig, 0, 0);
+  cache.set(key, cv); return cv; }
+/* a shelf of finds hung on the wall, its middle at (x, y) */
+export function drawShelf(g, looks, x, y){ g.drawImage(shelfArt(looks.slice(0, 4)), Math.round(x) - 11, Math.round(y) - 17); }
+/* a brass plaque on a pedestal's or the centrepiece's front (iq-m5-311): a plate lit along its top edge, shaded below, its
+   engraved line and its two pins, a thin shadow under it; w its width */
+export function drawPlaque(g, x, y, w){ const B = MAT.brass, X = Math.round(x - w/2), Y = Math.round(y);
+  g.fillStyle = 'rgba(20,16,34,.45)'; g.fillRect(X, Y + 3, w, 1); g.fillStyle = B[2]; g.fillRect(X, Y, w, 3); g.fillStyle = B[0]; g.fillRect(X, Y, w, 1); g.fillStyle = B[3]; g.fillRect(X, Y + 2, w, 1);
+  g.fillStyle = B[3]; for (let k = 2; k < w - 2; k += 2) g.fillRect(X + k, Y + 1, 1, 1); g.fillStyle = B[0]; g.fillRect(X, Y + 1, 1, 1); g.fillRect(X + w - 1, Y + 1, 1, 1); }
 /* for the policing (tools/police/heroB137.mjs): the solids of a look and the ramps */
 export const trophyParts = look => LOOKS[trophyLookOf(look)]();
 export { MAT as TROPHY_MAT };

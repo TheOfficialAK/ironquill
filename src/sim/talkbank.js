@@ -29,6 +29,7 @@ const STATS_K = ['str', 'dex', 'int', 'wil', 'vit'];
 import { seasonAt } from './calendar.js';
 import { BEDS, LODGINGS } from './hall.js';
 import { hallCondition } from './hallstage.js';
+import { fillWord } from './vaultfill.js';      // the treasure room by what it holds (iq-m5-311)
 import { freshBacks } from './backs.js';
 import { SETS as ITEM_SETS } from './setdata.js';
 const SET_NAME = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.name])), SET_QUEST = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.quest]));
@@ -293,6 +294,22 @@ export const TOPICS = [
       'skill|One of the «G»\'s heroes came back from the mythic grades changed, they say. Stronger.'),
     keeper: L('relic|Something out of a Rift? Not at my counter, thank you.', 'curio|You found that in a Rift? I\'ve no shelf for things that fall upward.'),
     house: L('relic|Another podium, and this one to stand well clear of. Dust it with a long brush.', 'curio|The cabinet\'s getting strange. Mind the stone, it won\'t stay put.', 'heart|The heart-shard wants a board of its own. The joiner says it hums while he works.')},
+  /* the treasure room by what it holds (iq-m5-311, view/vaultdress.js): the open gold heaped high, the room near bare, a raid
+     just carried off its share, every lock slot holding a piece; the quartermaster's own words at his strongbox (qm) */
+  {id: 'vault_fill', feat: ['iq-m5-311'], where: 'hall,camp,town', w: .8,
+    live: g => { const k = fillWord(g); return k ? {k} : null; },
+    say: L('full|proud|Went down to the chamber. You can\'t see the flags for the coin any more.', 'full|wry|The pallets are bowing. Someone tell the joiner before one goes.', 'full|There\'s more gold down there than I\'ve seen in my life. Counted, too.',
+      'thin|grim|The chamber echoes. That\'s never a good sound in a treasure room.', 'thin|wry|Swept pallets and an honest quartermaster. That\'s all we have below.', 'thin|One good contract and the pallets fill again. That\'s the job.',
+      'raided|grim|They knew where the open gold was. Straight past the coffers to it.', 'raided|tense|A broken chest, coins all down the stair. I keep seeing it.', 'raided|We have three days. Then it\'s theirs for good.',
+      'locked|Every cage below has something in it now. Pick carefully what goes in next.', 'locked|proud|The best of it is behind bars down there. No raider is walking off with that.'),
+    ex: L(['full|Is it all ours, down there?', 'Every coin of it. The reserve\'s sealed and the rest is heaped.'], ['thin|How bad is the chamber?', 'Bad enough that the quartermaster counts it twice to make it last.'],
+      ['raided|How much did they take?', 'Enough to see the gaps on the pallets. Not the coffers, though.'], ['locked|Room in the cages?', 'Not one. Something will have to come out first.']),
+    house: L('full|The quartermaster asked for another lamp in the chamber. Says the gold blinds him.', 'thin|wry|Not much to dust down below these days.', 'raided|We swept the stair twice and still found coins in the cracks.', 'locked|The porters have stopped asking which cage is which.'),
+    qm: L('full|Heaped to the beams below. Every coin with its line in the book.', 'full|wry|I need a bigger ledger, or a smaller guild.', 'full|The reserve\'s sealed. The rest I can see from the stair.',
+      'thin|grim|Two pallets and a rumour. Bring something home, please.', 'thin|I count the same coins every morning. They don\'t multiply.',
+      'raided|grim|Short. I know to the coin how short.', 'raided|tense|The coffers held. The open gold didn\'t.', 'locked|Every slot locked. Choose what matters before the next raid.'),
+    folk: L('full|They say the «G» keep their gold in heaps. Heaps, like hay.', 'raided|I heard the «G» were raided. Coins on the road out of their gate, someone said.'),
+    keeper: L('full|The «G» pay on the nail these days. Their vault must be groaning.')},
   {id: 'pact', feat: ['iq-m5-291'], where: 'town,hall,camp', w: .9,
     live: g => { const T = g.realm && g.realm.together, P = T && (T.pacts || []); if (!P || !P.length) return null; const fresh = P.find(p => day(g) - p.since <= 8), cool = P.find(p => p.warm < 25);
       const p = fresh || cool || P[0]; return {k: fresh ? 'sworn' : cool ? 'cool' : 'held', ally: p.name.replace(/^The /, 'the '), Ally: p.name}; },
@@ -1106,6 +1123,7 @@ export const FEATURES = {
   'iq-m5-276': {what: 'raiding rival halls: the warband riding and inside, a raid won or beaten off, a truce, the walls raised, the hall after a raid on it, the insurers paying back, a relic ransomed home, a sellsword band hired and riding; the rivals\' posts about it', topics: ['war_ride', 'war_after', 'war_truce', 'war_walls', 'war_aftermath', 'war_hall', 'war_table', 'war_insure', 'war_ransom', 'war_sellswords'], wall: ['raided_by', 'beat_raid']},
   'iq-m5-285': {what: 'the camp struck before the Company sets out: a word as they start to pack', leave: true},
   'iq-m5-310cg': {what: 'the collections catching up with M6: a great beast\'s curio or relic carried home, a beast\'s head won back off a rival\'s wall, a deed of War, Beasts or Together; and the Rifts and the mythic grades (CG2): a Rift\'s relic or curio, a hardest Rift\'s heart-shard, a legendary skill learned past Grade VIII, a deed of the Rifts', topics: ['coll_find', 'coll_rift']},
+  'iq-m5-311': {what: 'the treasure room by what it holds: the open gold heaped high, the room near bare, a raid just carried off its share, every lock slot holding a piece; the quartermaster at his strongbox', topics: ['vault_fill']},
   'iq-m5-289a': {what: 'healing, wards and songs that reach a friendly party fighting beside the Company, and their healers helping ours; a scouted raid met at the gate', battle: ['friendHeal', 'friendThanks'], raid: ['turnout', 'hold', 'rear', 'back']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
@@ -1130,7 +1148,7 @@ export const SAMPLES = {
   epic_ask: [{}], epic_on: [{low: 'the light'}, {low: null}], epic_done: [{}],
   tenant_news: [{site: 'the Sunken Crypt', k: 'wrong'}, {site: 'the Sunken Crypt', k: 'heard'}],
   road_tale: ['bandits', 'bridge', 'quick'].flatMap(kind => ['true', 'false', 'heard'].map(k => ({road: 'the road north-west of Greywater', k, kind}))),
-  comm_deed: [{k: 'deed'}], coll_find: [{k: 'relic', beast: 'the Rimehorn'}, {k: 'curio', beast: 'the Thornback'}, {k: 'head', beast: 'Greymaw'}, {k: 'deed'}], coll_rift: [{k: 'relic', rift: 'the Violet Rift'}, {k: 'curio', rift: 'the Violet Rift'}, {k: 'heart', rift: 'the Violet Rift'}, {k: 'skill'}, {k: 'deed'}],
+  vault_fill: ['full', 'thin', 'raided', 'locked'].map(k => ({k})), comm_deed: [{k: 'deed'}], coll_find: [{k: 'relic', beast: 'the Rimehorn'}, {k: 'curio', beast: 'the Thornback'}, {k: 'head', beast: 'Greymaw'}, {k: 'deed'}], coll_rift: [{k: 'relic', rift: 'the Violet Rift'}, {k: 'curio', rift: 'the Violet Rift'}, {k: 'heart', rift: 'the Violet Rift'}, {k: 'skill'}, {k: 'deed'}],
   comm_deed: [{k: 'deed'}],
   yearpart: ['winter', 'thaw', 'harvest', 'summer'].map(k => ({k})), themed: [{k: 'on'}, {k: 'got'}], stats: ['str', 'dex', 'int', 'wil', 'vit'].map(k => ({k, mate: 'Wren'})), loyal: ['ask', 'word', 'raise', 'no'].map(k => ({k, mate: 'Halvard'})), mythic: [{k: 'nine'}, {k: 'ten'}], adapt: [{k: 'up', fam: 'undead', more: 'archers'}, {k: 'fade', fam: 'undead', more: 'archers'}], graid: ['set', 'won', 'shut', 'lost'].map(k => ({k, ward: 'the Deep Wards of Miller\'s Barrow', with: 'the Gilded Horn and the Brass Owls'})),
   rift: [{k: 'open', rift: 'the Violet Rift'}, {k: 'hard', rift: 'the Violet Rift'}, {k: 'ours', rift: 'the Violet Rift', by: ''}, {k: 'theirs', rift: 'the Violet Rift', by: 'The Gilded Horn'}],

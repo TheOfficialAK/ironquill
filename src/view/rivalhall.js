@@ -15,6 +15,7 @@ import { STYLES } from './wallart.js';
 import { setGroundLook } from './ground.js';
 import { armsOf } from './walldeco.js';
 import { SPAN } from './hallrooms.js';
+import { rivalTrophies } from './trophyread.js';      // a rival's own best few on its walls (iq-m5-311)
 
 /* the country's stone, lightest first, and how it weathers (view/wallart.js's looks) */
 export const HALL_STONE = {
@@ -37,7 +38,7 @@ export function hallStone(L){
 const hsh = (x, y, k) => { let h = Math.imul(x + 31, 374761393) ^ Math.imul(y + 17, 668265263) ^ Math.imul((k | 0) + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 /* once, on the raid's floor: the stone, the ground, the walls cut and the back walls hung (returns the floor's look) */
-export function dressRival(run){
+export function dressRival(run, g){
   const d = run && run.d, L = d && d.look; if (!L || d._rival) return L || null; d._rival = true;
   const W = d.W, H = d.H, zx = d.raid && d.raid.zoneX != null ? d.raid.zoneX : W, built = (d.bld || []).filter(b => b.state === 'built');
   d.wallLook = hallStone(L);
@@ -69,5 +70,13 @@ export function dressRival(run){
   if (heads.length && room && room.iw >= 4){ const mid = room.ix + Math.floor(room.iw/2), order = []; for (let k = 0; k < room.iw; k++){ const c = mid - 1 + (k % 2 ? 1 : -1)*Math.ceil(k/2)*2; if (c > room.ix && c + 1 < room.ix + room.iw - 1 && !order.includes(c)) order.push(c); }
     run.trophies = heads.slice(0, order.length).map((t, n) => { const c = order[n]; d.deco = d.deco.filter(q => !(q.r === room.y && (q.c === c || q.c === c + 1)));
       return {k: 'great', x: c + 1, y: room.iy + .04, lift: 28, look: t.look, name: t.name, tier: t.tier}; }); }
+  // its own best few (iq-m5-311): the heads of the masters of the dungeons the realm says it cleared first, hung high on its
+  // great hall's back wall from the middle outward, clear of the great heads, a wall piece taken down where one hangs
+  // (never a torch); a guild that cleared none first shows none (view/trophyread.js rivalTrophies, read only)
+  const GH = built.find(b => b.id === 'great'), own = g && GH ? rivalTrophies(g, ((run.raid && run.raid.host) || {}).id, Math.min(3, Math.floor(GH.iw/4))) : [];
+  if (own.length){ const busy = new Set((run.trophies || []).filter(t => Math.abs(t.y - (GH.iy + .04)) < .01).flatMap(t => [Math.floor(t.x) - 1, Math.floor(t.x)])), mid = GH.ix + Math.floor(GH.iw/2), order = [];
+    for (let k = 0; k < GH.iw; k++){ const c = mid + (k % 2 ? 1 : -1)*Math.ceil(k/2)*2; if (c > GH.ix && c < GH.ix + GH.iw - 1 && !busy.has(c) && !order.includes(c)) order.push(c); }
+    run.trophies = (run.trophies || []).concat(own.slice(0, order.length).map((t, n) => { const c = order[n]; d.deco = d.deco.filter(q => !(q.r === GH.y && q.c === c && q.type !== 'itorch'));
+      return {k: 'mount', x: c + .5, y: GH.iy + .04, lift: 30, look: t.look, name: t.name}; })); }
   return L;
 }
