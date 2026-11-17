@@ -169,6 +169,7 @@ import { dismissBlocks, dismissPop } from './dismisssheet.js';      // DISMISS o
 import { waitShown } from './waitfoes.js';
 import { storyLines, trophyByKey, trophyKey } from './trophyread.js';      // a trophy's story, tapped (iq-m5-311)
 import { liveDraw } from './framepace.js';      // waiting monsters seen only as far as the party sees (iq-m5-281)
+import { callingParts, callingLine, PATH_COL } from './calling.js';      // the calling and its path, the same everywhere (iq-m5-315)
 import { heardRoads, roadTaleLines } from '../sim/roadtales.js';      // tales of the roads (iq-m5-265)      // rumours that are sometimes wrong (iq-m5-188)
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER_W = '#ffb070';
@@ -1075,11 +1076,11 @@ export class Hud {
     const head = (label, sub) => blocks.push({h: 16, draw: by => {
       this.tipT(g, label, x + 10, by + 3, GOLD, 'left', {'THE COMPANY': 'company', SQUADS: 'squads', 'AT THE HALL': 'jobs'}[label]); if (sub) T(g, sub, x + 16 + textWidth(label), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
     const row = (n, right) => { const hh = G.heroes[n], lv = hh.lv || 1, xf = lv >= 100 ? 1 : Math.max(0, Math.min(1, (hh.xp || 0) / xpNeed(lv))), gp = gearPower(hh), hurt = injured(G, hh);
-      const wl = !hurt && wornLine(G, n), wh = wl && heldByGear(G, n), aw = px - 6 - (x + 36), act = heroActivity(G, n, hh, out, shift).replace(right === 'status' ? / \(heals in \d+ h\)$/ : /$^/, '') + (wl ? `; ${wl}` : ''), al = wrap(act, aw), fn = fullName(n, hh), cl = x + 36 + textWidth(fn) + 12 + textWidth(`LV ${lv}`) + textWidth(hh.cls) > px - 12 - textWidth(`GEAR ${gp}`) ? 10 : 0, rh = Math.max(this.thumb(), 24 + cl + al.length*10 + 2);      // worn gear (sim/wear.js); cl: a long name leaves no room for the calling beside it, so it goes on a line of its own under the bar (the UI audit, iq-m5-084)
+      const wl = !hurt && wornLine(G, n), wh = wl && heldByGear(G, n), aw = px - 6 - (x + 36), act = heroActivity(G, n, hh, out, shift).replace(right === 'status' ? / \(heals in \d+ h\)$/ : /$^/, '') + (wl ? `; ${wl}` : ''), al = wrap(act, aw), fn = fullName(n, hh), cw0 = callingLine(hh), cl = x + 36 + textWidth(fn) + 12 + textWidth(`LV ${lv}`) + textWidth(cw0) > px - 12 - textWidth(`GEAR ${gp}`) ? 10 : 0, rh = Math.max(this.thumb(), 24 + cl + al.length*10 + 2);      // worn gear (sim/wear.js); cl: a long name leaves no room for the calling beside it, so it goes on a line of its own under the bar (the UI audit, iq-m5-084)
       blocks.push({h: rh, draw: ry => {
         g.fillStyle = '#16131e'; g.fillRect(x + 8, ry, 22, 26); drawPortrait(g, heroLayers({cls: hh.cls, gear: hh.gear || {}, name: n}), x + 11, ry + 5, 2); if (subReady(hh)) drawDot(g, x + 29, ry + 2);      // (a path to choose waits on their page)
         drawPin(g, x + 24, ry + 18);      // the portrait, tapped: where they are (iq-m5-203)
-        T(g, fn, x + 36, ry + 2, CREAM); if (cl){ T(g, `LV ${lv}`, x + 36, ry + 20, GOLD); T(g, hh.cls, x + 42 + textWidth(`LV ${lv}`), ry + 20, FAINT); } else { T(g, `LV ${lv}`, x + 36 + textWidth(fn) + 6, ry + 2, GOLD); T(g, hh.cls, x + 36 + textWidth(fn) + 12 + textWidth(`LV ${lv}`), ry + 2, FAINT); } T(g, `GEAR ${gp}`, px - 6, ry + 2, DIM, 'right');
+        T(g, fn, x + 36, ry + 2, CREAM); if (cl){ T(g, `LV ${lv}`, x + 36, ry + 20, GOLD); T(g, cw0, x + 42 + textWidth(`LV ${lv}`), ry + 20, FAINT); } else { T(g, `LV ${lv}`, x + 36 + textWidth(fn) + 6, ry + 2, GOLD); T(g, cw0, x + 36 + textWidth(fn) + 12 + textWidth(`LV ${lv}`), ry + 2, FAINT); }      /* (the calling and its path, iq-m5-315) */ T(g, `GEAR ${gp}`, px - 6, ry + 2, DIM, 'right');
         g.fillStyle = '#121018'; g.fillRect(x + 36, ry + 12, aw, 4); g.fillStyle = '#8fd46a'; g.fillRect(x + 37, ry + 13, Math.round((aw - 2)*xf), 2);
         al.forEach((l, i) => T(g, l, x + 36, ry + 20 + cl + i*10, hurt ? '#ffb070' : out.has(n) ? GREEN : FAINT));
         if (right === 'status'){ const hrs = Math.max(1, Math.round(((hh.injuredUntil || 0) - G.clock) / DAY * 24));
@@ -1137,12 +1138,17 @@ export class Hud {
     // class, level and the bar to the next
     // their portrait (iq-m5-185): the bust, blinking and breathing, its face by their mood; then the calling and level
     B.push({h: 40, draw: by => { const bx = x + 50, cl = hh.cls[0].toUpperCase() + hh.cls.slice(1); heroPortrait(g, Object.assign({name: n}, hh), heroLayers(Object.assign({name: n}, hh)), x + 10, by, 1, {expr: hurt ? 'worried' : exprOfMood(hh.mood)}); { const ws = wholeSetOf(hh); if (ws && SETS[ws]){ g.strokeStyle = SETS[ws].col; g.lineWidth = 1; g.strokeRect(x + 9.5, by - .5, 33, 37); this.tipHit(x + 8, by - 2, 36, 40, 'setMark'); } }      /* (the portrait in its whole set's frame, iq-m5-305) */ this.tipHit(x + 8, by - 2, 36, 40, 'portraits');
-      this.tipT(g, cl, bx, by + 4, CREAM, 'left', 'class:' + hh.cls); this.tipT(g, `LV ${lv}`, bx + 6 + textWidth(cl), by + 4, GOLD, 'left', 'level');      // the calling's word opens its tip (iq-m5-066)
-      if (lv < 100) this.tipT(g, `${Math.round(100*(hh.xp || 0)/xpNeed(lv))}% TO LV ${lv + 1}`, x + w - 26, by + 4, DIM, 'right', 'xp');
+      // the calling, its path beside it in the path's colour (a tap: what the path is) and the level (iq-m5-315); with no room beside the next level's share, the path goes under the bar
+      const CP = callingParts(hh), pct = lv < 100 ? `${Math.round(100*(hh.xp || 0)/xpNeed(lv))}% TO LV ${lv + 1}` : '', sep = ' · ', low = CP.sub && bx + textWidth(cl + sep + CP.sub) + 6 + textWidth(`LV ${lv}`) + 8 > x + w - 26 - textWidth(pct);
+      let lx = bx + this.tipT(g, cl, bx, by + 4, CREAM, 'left', 'class:' + hh.cls);      // the calling's word opens its tip (iq-m5-066)
+      if (CP.sub && !low){ lx += T(g, sep, lx, by + 4, FAINT); lx += this.tipT(g, CP.sub, lx, by + 4, PATH_COL, 'left', 'sub:' + CP.id); }
+      this.tipT(g, `LV ${lv}`, lx + 6, by + 4, GOLD, 'left', 'level');
+      if (CP.sub && low) this.tipT(g, CP.sub, bx, by + 24, PATH_COL, 'left', 'sub:' + CP.id);
+      if (pct) this.tipT(g, pct, x + w - 26, by + 4, DIM, 'right', 'xp');
       g.fillStyle = '#121018'; g.fillRect(bx, by + 15, x + w - 10 - bx, 4); g.fillStyle = '#8fd46a'; g.fillRect(bx + 1, by + 16, Math.round((x + w - 12 - bx)*(lv >= 100 ? 1 : Math.min(1, (hh.xp || 0)/xpNeed(lv)))), 2); }});
     // the hero's path (iq-m5-066, part B): the subclass taken, or the choice once at level 10
     { const sb = heroSub(hh), two = SUBS_OF[hh.cls] || [];
-      if (sb) B.push({h: 14, draw: by => { const t = `PATH: ${SUBS[sb][0].toUpperCase()}`; this.tipT(g, t, x + 10, by, '#e8c0ff', 'left', 'sub:' + sb); }});
+      if (sb){}      /* (the path taken is named beside the calling on the top line, iq-m5-315) */
       else if (subReady(hh)) B.push({h: 24, draw: by => { const bw = w - 20, t = `CHOOSE A PATH: ${two.map(s => SUBS[s][0].toUpperCase()).join(' OR ')}`;
         nine(g, 'plate', x + 10, by, bw, 20, 4); T(g, fit(t, bw - 8), x + 10 + bw/2, by + 7, GOLD, 'center'); this.hits.push({x: x + 10, y: by, w: bw, h: 20, fn: () => { m.pop = {k: 'sub'}; }}); }});
       else if (two.length) B.push({h: 14, draw: by => this.tipT(g, `A PATH AT LEVEL 10: ${two.map(s => SUBS[s][0].toUpperCase()).join(' OR ')}`, x + 10, by, DIM, 'left', 'subclass')}); }
@@ -1537,12 +1543,16 @@ export class Hud {
       if (hr.downed){ g.fillStyle = 'rgba(18,16,24,.6)'; g.fillRect(x + 8, y + 20, 64, 84); }
       const cx = x + 80; let ly = y + 22;
       const status = hr.dead ? 'FALLEN' : hr.grave ? 'GRAVELY WOUNDED' : hr.downed ? 'DOWN' : hr.caged ? 'CAGED' : run.inFight ? 'FIGHTING' : hr.act ? 'SEARCHING' : 'EXPLORING';
-      T(g, `${hr.cls.toUpperCase()}  ·  LV ${hr.lv}`, cx, ly, GOLD); T(g, status, x + w - 10, ly, hr.dead || hr.downed ? RED : DIM, 'right'); ly += 12;
+      // the calling, the path taken at level 10 in its own colour (a tap: what the path is) and the level (iq-m5-315)
+      const CP = callingParts(hr), lvT = `LV ${hr.lv}`, sep = '  ·  ', hw = textWidth(CP.cls.toUpperCase() + sep + (CP.sub ? CP.sub.toUpperCase() + sep : '') + lvT), stCol = hr.dead || hr.downed ? RED : DIM, stLow = cx + hw + 8 > x + w - 10 - textWidth(status);      // (no room beside it: the status goes on the XP line)
+      { let hx = cx + this.tipT(g, CP.cls.toUpperCase(), cx, ly, GOLD, 'left', 'class:' + hr.cls); hx += T(g, sep, hx, ly, GOLD);
+        if (CP.sub){ hx += this.tipT(g, CP.sub.toUpperCase(), hx, ly, PATH_COL, 'left', 'sub:' + CP.id); hx += T(g, sep, hx, ly, GOLD); } this.tipT(g, lvT, hx, ly, GOLD, 'left', 'level'); }
+      if (!stLow) T(g, status, x + w - 10, ly, stCol, 'right'); ly += 12;
       g.fillStyle = '#121018'; g.fillRect(cx, ly, w - 90, 6); g.fillStyle = '#3a1418'; g.fillRect(cx + 1, ly + 1, w - 92, 4);
       g.fillStyle = '#c83a3a'; g.fillRect(cx + 1, ly + 1, Math.round((w - 92)*Math.max(0, hr.hp/hr.maxHp)), 4);
       const ns = run.ns || 1, need = xpNeed(hr.lv || 1);
       T(g, `${Math.max(0, Math.round(hr.hp*ns))} / ${Math.round(hr.maxHp*ns)}`, x + w - 10, ly + 8, DIM, 'right');
-      g.fillStyle = '#121018'; g.fillRect(cx, ly + 9, 44, 3); g.fillStyle = '#6a5ac8'; g.fillRect(cx + 1, ly + 10, Math.round(42*Math.min(1, (hr.xp || 0)/need)), 1); T(g, 'XP', cx + 48, ly + 8, FAINT); ly += 18;
+      g.fillStyle = '#121018'; g.fillRect(cx, ly + 9, 44, 3); g.fillStyle = '#6a5ac8'; g.fillRect(cx + 1, ly + 10, Math.round(42*Math.min(1, (hr.xp || 0)/need)), 1); T(g, 'XP', cx + 48, ly + 8, FAINT); if (stLow) T(g, status, cx + 62, ly + 8, stCol); ly += 18;
       const dmg = c.dmg.map(v => Math.round(v*hr.mult*(hr.lvF || 1)*ns*(1 + ((hr.st && hr.st.dmg) || 0))));
       const learned = hr.acumen - (hr.baseAcumen || hr.acumen);
       [['POWER', String(hr.power)], ['DAMAGE', `${dmg[0]}-${dmg[1]}`], ['ARMOUR', Math.round(Math.min(.6, c.armour + ((hr.st && hr.st.armour) || 0))*100) + '%'], ['ACUMEN', hr.acumen.toFixed(2) + (learned > .004 ? `  (+${learned.toFixed(2)})` : '')], ['KILLS', String(hr.kills || 0)]]
@@ -1569,11 +1579,18 @@ export class Hud {
       // the calling's own moves, then the hero's skills: the four carried in the fight with their cooldowns, the rest as
       // tiles (iq-m5-071, the user, 2 Nov: the skills on the hero page itself, not only on the guild's page)
       const B = [], gh = (this.guild && this.guild.heroes || {})[hr.name], sh = gh ? Object.assign({name: hr.name}, gh) : hr;
+      // the Company's pack, to look at only (iq-m5-315: tiles give their tips; nothing changes hands inside a dungeon, sim/gear.js gearSpot)
+      const G0 = this.guild, inCo = !!(G0 && gh && fixCompany(G0).members.includes(hr.name)), FL = m._fit || 0, fitO = {rest: FL >= 2 && !m.allSkills, carried: FL >= 3};      /* (held to one page as the guild's hero page is, 13 Nov: the pack to one row, then the skills to come, then the carried ones smaller) */
+      if (inCo){ packStrip(this, g, x, w, B, FL >= 1 ? 1 : 0); B.push({h: 4, draw: () => {}}); }
       B.push({h: 10, draw: by => this.tipT(g, 'INSTINCTS', x + 10, by, FAINT, 'left', 'instincts')});      // (what they are and how they differ from skills, iq-m5-289)
       for (const [name, key, cd, desc] of INSTINCTS[hr.cls] || []){ const left = Math.max(0, hr[key] || 0), L = wrap(desc, w - 20);
         B.push({h: 13 + L.length*10, draw: by => { T(g, name, x + 10, by, CREAM); T(g, left > 0 ? `${Math.ceil(left)}s` : 'READY', x + w - 10, by, left > 0 ? DIM : GREEN, 'right'); L.forEach((l, i) => T(g, l, x + 10, by + 10 + i*10, FAINT)); }}); }
       B.push({h: 4, draw: () => {}});
-      B.push(...this.skillBlocks(g, sh, x, w, m, hr.skills || []));
+      B.push(...this.skillBlocks(g, sh, x, w, m, hr.skills || [], fitO));
+      if (inCo){ const P = fixPack(G0), sig = [hr.id, (P.items || []).length + (P.gems || []).length + (P.relics || []).length, (hr.skills || []).length, !!m.allSkills].join('|');
+        if (m._fitSig !== sig){ m._fitSig = sig; m._fit = 0; }
+        const TT = (m._tap || {}).hero || [], tot = B.reduce((a, b, i) => a + Math.max(b.h, TT[i] || 0), 0), room = (y + h - 8) - (ey + 2);
+        if (tot > room && (m._fit || 0) < 3) m._fit = (m._fit || 0) + 1; }
       this.pagedBlocks(g, 'hero', B, x, ey + 2, w, y + h - 8);
       if (m.pop && gh) this.heroPop(g, m, gh, hr.name, x, y, w, h); else m.pop = null;
       this.hits.push({x, y, w, h, fn: () => {}});
@@ -2861,7 +2878,7 @@ export class Hud {
       { const what = swapWhat(G, null, out); if (what) B.push(this.tb(g, what[0].toUpperCase() + what.slice(1), x + 10, w - 20, FAINT, 6, 'company')); }      // what follows (iq-m5-093)
       const cands = Object.entries(G.heroes).filter(([n]) => !C.members.includes(n)).sort((a, b) => (b[1].lv || 1) - (a[1].lv || 1));
       for (const [n, hh] of cands){ const q = squadOf(G, n), where = heroWhere(G, n) || (injured(G, hh) ? 'WOUNDED' : hh.duty === 'party' ? 'AT THE HALL' : hh.duty.toUpperCase());
-        const no = swapWhy(G, n, out), sub = wrap(`${hh.cls[0].toUpperCase() + hh.cls.slice(1)} ${hh.lv || 1}${q ? `  ·  ${q.name}` : ''}  ·  ${where}`, w - 40), why = no ? wrap(no, w - 40) : [];      // (a swap that leaves no one at the front or no one who heals is refused: the reason under the name)
+        const no = swapWhy(G, n, out), sub = wrap(`${callingLine(hh)}, LV ${hh.lv || 1}${q ? `  ·  ${q.name}` : ''}  ·  ${where}`, w - 40), why = no ? wrap(no, w - 40) : [];      // (a swap that leaves no one at the front or no one who heals is refused: the reason under the name)
         B.push({h: 12 + (sub.length + why.length)*10 + 4, draw: by => { nine(g, 'plate', x + 8, by - 2, w - 16, 10 + (sub.length + why.length)*10 + 2, 4); T(g, n, x + 14, by + 1, no ? DIM : CREAM); sub.forEach((l, i) => T(g, l, x + 14, by + 11 + i*10, DIM)); why.forEach((l, i) => T(g, l, x + 14, by + 11 + (sub.length + i)*10, '#ffb070'));
           this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: 10 + (sub.length + why.length)*10 + 2, fn: () => { if (no){ say(no); return; } if (promote(G, n, out)){ save(); say(`${n} joins the Company.`); } m.swap = null; }}); }}); }
       if (!cands.length) B.push(this.tb(g, 'Every hero is already in the Company. Recruit more at the hall.', x + 10, w - 20, FAINT));
@@ -2880,7 +2897,7 @@ export class Hud {
         if (!n && i >= seats){ const L = wrap(`The ${ORD[i]} seat opens at rank ${SEAT_RANKS[i]}.`, w - 40);      // (a seat the rank has not opened yet)
           B.push({h: L.length*10 + 8, draw: by => { g.fillStyle = '#16141c'; g.fillRect(x + 8, by - 2, w - 16, L.length*10 + 5); L.forEach((l, j) => T(g, l, x + 14, by + 1 + j*10, FAINT)); this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: L.length*10 + 5, fn: () => {}, tip: 'seats'}); }}); continue; }
         if (!n){ B.push({h: 26, draw: by => { this.button(g, x + 10, by, w - 20, `ADD A HERO TO THE ${ORD[i].toUpperCase()} SEAT`); this.hits[this.hits.length - 1].fn = () => { m.swap = '+'; }; this.withTip('seats'); }}); continue; }
-        const hh = G.heroes[n], fixed = isFounder(G, n), bw = fixed ? 0 : 108, where = heroWhere(G, n) || (injured(G, hh) ? `WOUNDED ${((hh.injuredUntil - G.clock)/DAY).toFixed(1)} DAYS` : 'AT THE HALL'), sub = wrap(`${hh.cls[0].toUpperCase() + hh.cls.slice(1)} ${hh.lv || 1}  ·  ${where}${hand[n] ? `  ·  ${hand[n]} keeps the seat` : stand[n] ? `  ·  ${stand[n]} stands in` : ''}`, w - 36 - (fixed ? 60 : bw));
+        const hh = G.heroes[n], fixed = isFounder(G, n), bw = fixed ? 0 : 108, where = heroWhere(G, n) || (injured(G, hh) ? `WOUNDED ${((hh.injuredUntil - G.clock)/DAY).toFixed(1)} DAYS` : 'AT THE HALL'), sub = wrap(`${callingLine(hh)}, LV ${hh.lv || 1}  ·  ${where}${hand[n] ? `  ·  ${hand[n]} keeps the seat` : stand[n] ? `  ·  ${stand[n]} stands in` : ''}`, w - 36 - (fixed ? 60 : bw));
         B.push({h: 12 + sub.length*10 + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 12 + sub.length*10); T(g, n, x + 14, by + 1, CREAM); sub.forEach((l, j) => T(g, l, x + 14, by + 11 + j*10, injured(G, hh) ? '#ffb070' : FAINT));
           if (fixed){ T(g, 'FOUNDER', x + w - 14, by + 1, DIM, 'right'); this.hits.push({x: x + w - 70, y: by - 2, w: 62, h: 14, fn: () => {}, tip: 'founder'}); return; }      // (the founders ride with it for good)
           nine(g, 'plate', x + w - 120, by, 54, 16, 4); T(g, 'CHANGE', x + w - 93, by + 5, GOLD, 'center'); this.hits.push({x: x + w - 120, y: by - 2, w: 54, h: 20, fn: () => { m.swap = n; }});
