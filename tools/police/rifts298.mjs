@@ -67,6 +67,23 @@ export async function sim(o){
   if (!hard) err('At rank A the hardest kind of Rift never opened.');
   return out; }
 
+/* guild raids of three parties (M6.5, g1 to g3 A): the numbers, tips, page, sheet; weeks of raids played: never one guild
+   in two wings, once a week a dungeon, the heart shut when two wings fall, nobody lost, no continuity break */
+export async function graid(o){
+  const out = [], err = (t, w) => out.push(F('error', 'guild raids (M6.5)', t, w || 'src/sim/guildraid.js'));
+  const GR = await imp('src/sim/guildraid.js'), TIP = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js'), SH = await imp('src/view/sheets.js');
+  if (GR.GR.rank !== 'B' || GR.GR.week !== 7 || GR.GR.party !== 4 || GR.GR.coMax !== 6) err('Guild raids are not as signed off (rank B, once a week, parties of four, the Company up to six).');
+  const D = GR.raidDungeons(GR.GRAID_API); if (D.length < 2 || D.some(d => d.grade < 5 || d.wings.length !== 3)) err('The raid dungeons are not a handful of three-winged Deep Wards of Grade V and up.');
+  for (const k of Object.keys(GR.GRAID_TIPS)){ const T = TIP.tipOf(k); if (!T || !T.how) err(`The tip ${k} has no HOW.`, 'src/view/tips.js'); if (HB.pageFor(k) !== 'guildraids') err(`The tip ${k} does not lead to the handbook page.`, 'src/view/handbook.js'); }
+  if (!HB.HANDBOOK.find(p => p.id === 'guildraids')) err('No handbook page for guild raids.', 'src/view/handbook.js'); if (!SH.SHEETS.graid) err('The guild raid sheet has no row in the table of sheets.', 'src/view/sheets.js');
+  const P = await import('../graid298.mjs'); let done = 0, shut = 0, round = 0;
+  for (let k = 0; k < (o && o.quick ? 1 : 2); k++){ const R = P.playGraid(k, o && o.quick ? 22 : 30, {rank: 'B', level: 50}), G = R.G; done += G.log.length; shut += G.log.filter(r => r.shut).length; round += G.log.filter(r => r.round).length;
+    if (R.breaks.length) err(`Weeks of guild raids broke continuity ${R.breaks.length} times (${JSON.stringify(R.breaks[0]).slice(0, 140)}).`, 'src/sim/continuity.js');
+    for (const f of R.seen.faults.slice(0, 3)) err(f); if (Object.keys(R.g.heroes).length < R.heroes0) err('Heroes were lost in guild raids.');
+    const by = {}; for (const r of G.log){ if (by[r.site] != null && r.day - by[r.site] < GR.GR.week) err(`${r.name} was raided twice inside a week.`); by[r.site] = r.day; if (r.shut && r.won) err(`${r.name} was won with its heart shut.`); } }
+  if (!done) err('In weeks of play no guild raid was ever fought.');
+  return out; }
+
 export async function determinism(){
   const out = [], P = await import('../rifts298.mjs'), a = P.playRifts(1, 14, {rank: 'C', level: 34}), b = P.playRifts(1, 14, {rank: 'C', level: 34}), key = R => JSON.stringify([R.F.log, R.F.clears, [...R.seen.opened]]);
   if (key(a) !== key(b)) out.push(F('error', AREA, 'The same guild played its Rifts differently twice.', AT));

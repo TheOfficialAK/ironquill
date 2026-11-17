@@ -164,6 +164,16 @@ export const TOPICS = [
     keeper: L('ours|For the ones who killed {beast}? Anything you like.', 'theirs|{by} came through here with {beast}\'s head on a cart. Loud lot.'),
     house: L('ours|proud|The head is going up in the great hall. The porters are arguing about how.', 'ours|The towns have sent thanks. A whole cart of it, mostly cheese.', 'giant|The masons say they\'ve never mounted anything that big.')}
 ,
+  /* guild raids (M6.5, sim/guildraid.js): one set and on the way, one just won or lost */
+  {id: 'graid', feat: ['iq-m5-298'], where: 'town,hall,camp', w: 1,
+    live: g => { const G = g.realm && g.realm.graid; if (!G) return null; if (G.plan) return {k: 'set', ward: G.plan.name.replace(/^The /, 'the '), with: G.plan.parties.map(p => p.name).join(' and ')};
+      const L = (G.log || [])[G.log.length - 1]; if (L && day(g) - L.day <= 6) return {k: L.won ? 'won' : L.shut ? 'shut' : 'lost', ward: L.name.replace(/^The /, 'the '), with: L.with.map(p => p.name).join(' and ')}; return null; },
+    say: L('set|eager|Three parties into {ward}. I have never seen anything like it planned.', 'set|tense|We take the first wing of {ward}. The others had better pull their levers.', 'set|wry|{with}, on our flanks. Let us hope they read the same map.',
+      'won|proud|We took the heart of {ward} with {with}. It took all three of us.', 'won|merry|Three guilds round one fire after {ward}. Good night.', 'shut|grim|Both wings of {ward} fell back. We stood at the heart\'s door and could not get in.', 'lost|grim|We reached the heart of {ward} and it threw us out.'),
+    ex: L(['set|What if one of the others falls back?', 'Then we go round for their lever ourselves.'], ['won|Did you see the levers go?', 'I heard them. Like the whole place unlocking.'], ['shut|Whose fault was it?', 'Nobody\'s. The wings were worse than anyone thought.']),
+    folk: L('set|They say three guilds are going into {ward} at once.', 'won|The «G» and {with} took the heart of {ward}!'),
+    keeper: L('set|Into {ward}? Then eat well first.'),
+    house: L('set|The Steward has drawn three routes on one map. He says it is a guild raid.')},
   /* the mythic grades (M6.5, sim/mythic.js): Grade IX or X just opened; a grand dungeon's master in its mythic form */
   {id: 'mythic', feat: ['iq-m5-298'], where: 'town,hall,camp', w: .9,
     live: g => { const R = g.realm; if (!R || !(R.mythicSeen >= 9) || day(g) - (R.mythicOn || 0) > 10) return null; return {k: R.mythicSeen >= 10 ? 'ten' : 'nine'}; },
@@ -995,7 +1005,7 @@ export const FEATURES = {
   'iq-m5-280': {what: 'a hero let go from the guild for good: friends downcast, the others, the Steward and the household; the walk out by the gate', topics: ['let_go'], leave: true},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
-  'iq-m5-298': {what: 'Hollow Rifts (one torn open, the hardest kind, closed by the Company or another guild) and the mythic grades opening', topics: ['rift', 'mythic'], wall: ['rift_open', 'rift_closed']},
+  'iq-m5-298': {what: 'Hollow Rifts (one torn open, the hardest kind, closed by the Company or another guild), the mythic grades opening and guild raids of three parties', topics: ['rift', 'mythic', 'graid'], wall: ['rift_open', 'rift_closed']},
   'iq-m5-291': {what: 'guilds together: a pact sworn, held or cooling, an ally\'s call, what was shared with an ally (a joint run, a town held, a caravan, the hall defended, a raid ridden, a hunt), the waiting room\'s listings, the coalition against a Nemesis', topics: ['pact', 'ally_call', 'together_done', 'waiting_room', 'coalition'], wall: ['pact_offer', 'pact_sworn', 'pact_broken', 'held_town', 'caravan_done', 'coalition']},
   'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']},
   'iq-m5-276': {what: 'raiding rival halls: the warband riding and inside, a raid won or beaten off, a truce, the walls raised, the hall after a raid on it, the insurers paying back, a relic ransomed home, a sellsword band hired and riding; the rivals\' posts about it', topics: ['war_ride', 'war_after', 'war_truce', 'war_walls', 'war_aftermath', 'war_hall', 'war_table', 'war_insure', 'war_ransom', 'war_sellswords'], wall: ['raided_by', 'beat_raid']},
@@ -1024,7 +1034,7 @@ export const SAMPLES = {
   tenant_news: [{site: 'the Sunken Crypt', k: 'wrong'}, {site: 'the Sunken Crypt', k: 'heard'}],
   road_tale: ['bandits', 'bridge', 'quick'].flatMap(kind => ['true', 'false', 'heard'].map(k => ({road: 'the road north-west of Greywater', k, kind}))),
   comm_deed: [{k: 'deed'}],
-  mythic: [{k: 'nine'}, {k: 'ten'}],
+  mythic: [{k: 'nine'}, {k: 'ten'}], graid: ['set', 'won', 'shut', 'lost'].map(k => ({k, ward: 'the Deep Wards of Miller\'s Barrow', with: 'the Gilded Horn and the Brass Owls'})),
   rift: [{k: 'open', rift: 'the Violet Rift'}, {k: 'hard', rift: 'the Violet Rift'}, {k: 'ours', rift: 'the Violet Rift', by: ''}, {k: 'theirs', rift: 'the Violet Rift', by: 'The Gilded Horn'}],
   beast_near: ['here', 'far', 'hunt'].map(k => ({k, beast: 'the Thornback', Beast: 'The Thornback', place: 'Ashcombe'})), pact: ['sworn', 'held', 'cool'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), ally_call: ['hold', 'caravan', 'asked'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn', town: 'Ashcombe'})), together_done: ['joint', 'held', 'caravan', 'defend', 'rode', 'hunt'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), waiting_room: [{k: 'hunt', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'Ashcombe'}, {k: 'joint', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'the Sunken Crypt'}], coalition: ['feud', 'won', 'broken'].map(k => ({k, foe: 'the Black Lantern', Foe: 'The Black Lantern'})), beast_rank: [{k: 'top', hero: 'Brynja', by: '', beast: 'the Thornback', healer: 'Brann'}, {k: 'theirs', hero: 'Ser Hale', by: 'the Gilded Horn', beast: 'the Ossuary Colossus', healer: 'Brann'}, {k: 'lost', hero: 'Wren', by: '', beast: 'Greymaw', healer: ''}], beast_slain: [{k: 'ours', beast: 'the Thornback', by: ''}, {k: 'theirs', beast: 'the Thornback', by: 'The Gilded Horn'}, {k: 'giant', beast: 'the Ossuary Colossus', by: ''}],
   afloat: ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'].map(ev => ({ev})),

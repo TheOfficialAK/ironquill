@@ -268,7 +268,8 @@ export function newRun(opts){
   // where: the site's kind and country (the puzzles that fit it); pzAvoid: the puzzles the guild met lately (settle)
   // (the guardians a touch lighter for the wear puzzles and side passages put on a party: tools/gradetest.mjs)
   run.sprawl = !!opts.level && !opts.noPuzzles; if (run.sprawl && opts.bossF == null) run.bossF *= SPRAWL_TUNE.boss;
-  if (run.sprawl && run.grand && opts.bossF == null) run.bossF *= GRAND_BOSS[run.grand] || 1;      // a grand place's guardians and master a little stronger (iq-m5-130, the user, 4 Nov)
+  if (run.sprawl && run.grand && opts.bossF == null) run.bossF *= GRAND_BOSS[run.grand] || 1;
+  if (opts.graid && opts.heartK) run.bossF *= opts.heartK; run.graidShut = !!(opts.graid && opts.graid.shut);      // (two wings fell back: the heart's door stays shut, g3 A)      // a guild raid's master stands strong enough for the parties at its heart (sim/guildraid.js, M6.5)      // a grand place's guardians and master a little stronger (iq-m5-130, the user, 4 Nov)
   run.sky = !!(opts.site && isOpenAir(siteById(opts.site)) && opts.daylight !== false && !(opts.weather && /rain|storm|snow/.test(opts.weather.k || '')));      // under an open sky in daylight (the forest spirits mend in it, iq-m5-081)
   run.where = opts.where || placeWhere(opts.site ? siteById(opts.site) : null); run.pzAvoid = (opts.pzAvoid || []).slice(); run.pzMet = [];
   // another guild's party came in by the same entrance
@@ -1031,17 +1032,18 @@ function startDoor(run){
   const party = run.heroes.filter(h => !h.dead && !h.grave), kit = bossKit(run.finalBoss), hp = avgHp(run);
   const odds = bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true, (run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? run.bosses.final.k : 1)*(run.sprawl ? SPRAWL_TUNE.boss : 1), run.floors)*Math.pow(party.length/4, 1.5)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0)*(run.survey ? 1.08 : 1)*(run.tale && run.tale.spot && run.tale.truth === 'worse' ? TALE.door : 1);      // (a survey: the Steward reads the lair surer, sim/scholars.js; a worse tale seen through, warier: sim/tales.js)
   const call = doorCall(odds, run.charter.temperament, rng(hashSeed(run.seed, 'door')));
+  if (run.graidShut) call.back = true;      // a guild raid whose levers were not pulled: the heart stays shut (sim/guildraid.js)
   run.door = {t: DOOR_T, call, odds}; run.goal = null;
-  logLine(run, `The party gathers at the lair door. ${bossThe(run.bossName, true)} waits beyond. The odds look ${call.word}.`, 'warn');
+  logLine(run, run.graidShut ? `The party reaches the heart's door. Both its locks are still fast: no lever was pulled in the other wings.` : `The party gathers at the lair door. ${bossThe(run.bossName, true)} waits beyond. The odds look ${call.word}.`, 'warn');
   run.events.push({type: 'door', word: call.word, back: call.back});
 }
 function doorStep(run){
   const D = run.door; D.t -= DT; if (D.t > 0) return;
-  run.door = null; run.doorDone = true; const back = run.doorPick ? run.doorPick === 'back' : D.call.back;
+  run.door = null; run.doorDone = true; const back = run.graidShut || (run.doorPick ? run.doorPick === 'back' : D.call.back);
   if (back){ run.doorBack = true; run.state = 'lost'; run.endT = 3;
     // they watched it from the door: a little of every move learned
     const kit = bossKit(run.finalBoss); for (const h of run.heroes) for (const m of BOSS_MOVES[kit] || []){ const k = h.name + '.' + m, n = Math.min(3, (run.know[k] || 0) + .175); run.know[k] = n; run.events.push({type: 'lesson', key: k, n}); }
-    logLine(run, run.doorPick ? 'On your word, the party turns back from the lair unfought.' : 'The Steward judges the odds too long. The party turns back from the lair unfought.', 'warn'); return; }
+    logLine(run, run.graidShut ? 'The heart stays shut. The party turns back up its wing, carrying what it found.' : run.doorPick ? 'On your word, the party turns back from the lair unfought.' : 'The Steward judges the odds too long. The party turns back from the lair unfought.', 'warn'); return; }
   logLine(run, run.doorPick ? 'On your word, the party goes in.' : 'The Steward weighs it, and sends them in.', 'warn');
   decide(run, true);
 }
