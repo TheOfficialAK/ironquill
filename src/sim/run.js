@@ -459,6 +459,11 @@ export function fitGain(h, it, sl){
   // healer's healing and the front's toughness move little with one piece, so their upgrades still come)
   const ok = gain > FIT.bar || (moved && gain > FIT.flat && sr > FIT.bar);
   return {slot, cur, gain, ch, main, ok, sr}; }
+/* the Steward's set plan (iq-m5-303, the Armoury Plan's G7): a whole new gear against the old, by the same seat's numbers */
+export function fitGainGear(h, G1){
+  const G0 = h.gear || {}, A = heroFight(h, G0), B = heroFight(h, G1), W = seatWeights(h.cls), ch = {}; let sum = 0, wsum = 0;
+  for (const k of ['dps', 'tough', 'hps']){ ch[k] = A[k] > 0 ? B[k]/A[k] - 1 : B[k] > 0 ? 1 : 0; if (!W[k] || !(A[k] > 0 || B[k] > 0)) continue; sum += W[k]*ch[k]; wsum += W[k]; }
+  const gain = wsum ? sum/wsum : 0; return {gain, ch, ok: gain > FIT.bar}; }
 /* what a hero's gear is worth in a fight, as two numbers a boss can match: how hard they hit and how much they can take.
    1.0 is a hero in plain gear at the contract's grade. */
 function heroOffense(run, h){

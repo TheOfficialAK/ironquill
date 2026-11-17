@@ -11,7 +11,8 @@
    - Condition: the wearer's gear condition from the mending (sim/wear.js), never per piece (the 1 Nov decision). */
 import { spct } from './numfmt.js';
 import { heroFight, fitGain } from './run.js';
-import { SLOTS, canUse, score, slotFor, gearStats } from './items.js';
+import { SLOTS, canUse, score, slotFor, gearStats, setsWorn } from './items.js';
+import { SETS as SET_TABLE } from './setdata.js';
 import { isHealer, isTank } from './classes.js';
 import { powerCap } from './realm.js';
 import { stewardMayFit, gearSpot, keptFor } from './gear.js';
@@ -59,6 +60,8 @@ export const pctWord = pct;
    auction: what it would do for the Company). Returns {text, tip} */
 export function stewardWord(G, it, where){
   const W = wearerOf(G, it);
+  if (W && it.set && SET_TABLE[it.set.id] && (setsWorn(G.heroes[W.name].gear || {})[it.set.id] || []).length >= SET_TABLE[it.set.id].pieces.length && !it.pinned)
+    return {text: `Part of the whole of ${SET_TABLE[it.set.id].name} on ${W.name}: the Steward weighs the set as one against the best single pieces.`, tip: 'setPlan'};      // (iq-m5-303, the Steward's set plan)
   if (W){ if (it.pinned) return {text: `Chosen by you: the Steward fits nothing over it on ${W.name}.`, tip: 'chosen'};
     return {text: `${W.name} wears it. The Steward fits something over it only when a piece is clearly better for ${W.name}.`, tip: 'stewardLine'}; }
   if (keptFor(G, it)) return {text: `Kept for ${it.keepFor}: the Steward will not sell it or give it to anyone else.`, tip: 'keepFor'};

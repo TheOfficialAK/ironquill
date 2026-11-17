@@ -162,6 +162,7 @@ export const CANARIES = [
   {name: 'monsters never stand about ignored', guards: 'live:monsters never stand about ignored (iq-m5-289)', fn: () => ghostCanary()},
   {name: 'nobody held nose to nose', guards: 'live:nobody held nose to nose (iq-m5-289)', fn: () => heldCanary()},
   {name: 'every gear name its own', guards: 'static:every gear name its own (iq-m5-302)', fn: async () => (await (await import('./gearnames.mjs')).canary()) ? [] : fail('every gear name its own', 'a set piece planted with another piece\'s name was not caught.', 'tools/police/gearnames.mjs')},
+  {name: 'one whole set at a time', guards: 'sim:the chase for sets: copies, refits, renewing, the Steward\'s plan (iq-m5-303)', fn: async () => (await (await import('./chase303.mjs')).canary()) ? [] : fail('one whole set at a time', 'two whole sets\' powers at once were not caught.', 'tools/police/chase303.mjs')},
   {name: 'no old set bonus lost', guards: 'data:the five types of hero, no old bonus lost (iq-m5-302)', fn: async () => (await (await import('./types302.mjs')).canary()) ? [] : fail('no old set bonus lost', 'the Rimewalker without its bards was not caught.', 'tools/police/types302.mjs')},
   {name: 'calmer numbers', guards: 'data:calmer numbers (iq-m5-287)', fn: async () => (await (await import('./calm287.mjs')).canary()) ? [] : fail('calmer numbers', 'the old numbers (one for every blow, a 0 for an immune or dodged one) were not caught.', 'tools/police/calm287.mjs')},
 ];

@@ -26,7 +26,8 @@ import { treasuryDay } from './treasuryhub.js';
 import { titleOn } from './houses.js';
 import { PURSE } from './muster.js';      // the squads' purses (iq-m5-173)      // Knight-Captain of Varrow (Treasury II, P1)
 import { commCost } from './forge.js';      // the Company's next piece (iq-m5-201)
-import { setsDay } from './sets.js';      // item sets (iq-m5-217)
+import { setsDay, wireSets } from './sets.js';      // item sets (iq-m5-217)
+import { gearSpot } from './gear.js';
 
 /* the tuning: a hero's wage is about three times a guard's post pay, and grows with the hero's level as the gold found
    does; a day's upkeep is 0.25% of what the built rooms cost, more as the guild rises (servants, stores and prices at its
@@ -86,6 +87,7 @@ export function upkeepDue(g){
 }
 /* what the Steward never spends below: a week of wages (the household's too) and upkeep, and the Company's fares */
 export const reserve = g => Math.round(7 * (guildWagesDue(g) + householdWages(g) + upkeepDue(g)) + 150 + 600 * powerAt(guildLevel(g)) / 720);
+wireSets({gearSpot, reserve});      /* the sets' forge work reads where a hero is and the reserve (iq-m5-303) */
 
 /* a contract is settled: its gold is income, and the Company's gear goes to be mended (squads mend their own) */
 export function stewardSettle(g, run){
