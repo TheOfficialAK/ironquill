@@ -934,12 +934,12 @@ const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'e
 const numWord = n => (n >= 0 && n <= 12 && Number.isInteger(+n)) ? WORDS[n] : String(n);
 /* the hook's lines for a dungeon moment (TK3): an exchange between two of the party when the opener's voice has one, else
    one of them says a line of the kind's own (or its family's), never one said lately; null when nothing fits */
-function fromHook(run, B, kind, st){ if (!st.length) return null; const a = pick(B, st), va = voiceOf(a), M = vmem(run);
-  const X = st.length > 1 && B() < .5 ? answersFor(kind, va).filter(p => !saidLately(M, p[0])) : [];
-  if (X.length){ const [o, r] = pick(B, X), b = pick(B, st.filter(h => h !== a)); const strip = s => s.replace(/^([a-z]+\|)+/, '');
+function fromHook(run, B, kind, st){ if (!st.length) return null; const a = pick(B, st), va = voiceOf(a), M = vmem(run), C = new Set(friendDown(run) ? ['hurt'] : []), ok = s => { const m = /^\{([a-z]+)\}/.exec(s); return !m || C.has(m[1]); };      /* (a line tagged for a moment only when it holds: inside, a friend hurt) */
+  const X = st.length > 1 && B() < .5 ? answersFor(kind, va).filter(p => ok(p[0]) && !saidLately(M, p[0])) : [];
+  if (X.length){ const [o, r] = pick(B, X), b = pick(B, st.filter(h => h !== a)); const strip = s => s.replace(/^\{[a-z]+\}/, '').replace(/^([a-z]+\|)+/, '');
     noteSaid(M, o); return {id: `h.${kind}.${va}.${o.length}`, lines: [{h: a, text: voiced(B, a, strip(o))}, {h: b, text: voiced(B, b, strip(r))}], topic: 'hook:' + kind, pair: [a, b]}; }
-  const L = linesFor(kind, 'company', va).filter(s => !saidLately(M, s)); if (!L.length) return null;
-  const s = pick(B, L); noteSaid(M, s); return {id: `h.${kind}.${va}.${s.length}`, lines: [{h: a, text: voiced(B, a, s.replace(/^([a-z]+\|)+/, ''))}], topic: 'hook:' + kind, pair: null}; }
+  const L = linesFor(kind, 'company', va).filter(s => ok(s) && !saidLately(M, s)); if (!L.length) return null;
+  const s = pick(B, L); noteSaid(M, s); return {id: `h.${kind}.${va}.${s.length}`, lines: [{h: a, text: voiced(B, a, s.replace(/^\{[a-z]+\}/, '').replace(/^([a-z]+\|)+/, ''))}], topic: 'hook:' + kind, pair: null}; }
 function fromFacts(run, B, st){
   let best = null;
   for (const f of run.bb || []){ const s = scoreFact(run, f, st) * (.85 + B()*.3); if (s > .25 && (!best || s > best.s)) best = {f, s}; }

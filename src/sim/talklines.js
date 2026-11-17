@@ -14,5 +14,6 @@ import * as sigB from './talklines/sigB.js';
 import * as feastTre from './talklines/feastTre.js';
 import * as meet from './talklines/meet.js';
 import * as guildheroes from './talklines/guildheroes.js';
-export const BANKS = {roadA, roadB, waterTown, street, dungeonA, puzzle, pursuit, sigA, sigB, feastTre, meet, guildheroes};
+import * as m6 from './talklines/m6.js';
+export const BANKS = {roadA, roadB, waterTown, street, dungeonA, puzzle, pursuit, sigA, sigB, feastTre, meet, guildheroes, m6};
 for (const B of Object.values(BANKS)) registerLines(B.KINDS, B.FAMS);

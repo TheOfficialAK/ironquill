@@ -14,6 +14,10 @@
    keeper: [line], house: [line], guild: {temper: [line]}}; a line may lead with keys and a mood ('tense|...') as the talk
    bank's do, and {hero}, {place}, {dest}, {mate} are filled from what happened */
 import { VOICES } from './voices.js';
+/* a line with a moment's tag ({rain}, {night}, {hurt}...) drawn only when it holds (the user, 17 Nov: better fitted): the
+   callers pass what is true now as o.ctx (sim/everyday.js ctxOf); with none, only untagged lines */
+const fitsNow = (s, C) => { const m = /^\{([a-z]+)\}/.exec(String(s)); return !m || !!(C && C.has(m[1])); }, ctxOf = (g, o) => (o && o.ctx) || null;
+const untag = s => String(s).replace(/^\{[a-z]+\}/, '');
 
 export const HOOK = {span: 1, chat: 2.6, reply: .45, fresh: 6};      // how many days an event stays worth talking of, its weight in a chat, an answer's chance, recent events looked at
 
@@ -86,15 +90,15 @@ function whoGroup(e, o, group){ group = group || 'company'; if (!e.who) return g
 export const LIGHT_MOODS = new Set(['merry', 'lively', 'triumphant', 'wry']);
 const moodOf = s => { const m = /^([a-z]+)\|/.exec(s); return m ? m[1] : null; };
 export function reactLine(g, voice, where, o, r, group){ r = r || Math.random; for (const e of recent(g, where, o)){ const f = famOf(e.kind), R = REACT[f], gp = whoGroup(e, o, group); if (!R || !gp || !R.who.includes(gp) || r() > R.p) continue;
-    const L = linesFor(e.kind, gp, voice).filter(s => !(o && o.grave && LIGHT_MOODS.has(moodOf(s)))); if (L.length) return {text: L[Math.floor(r()*L.length)], kind: e.kind, slots: e.slots || {}}; }
+    const C = ctxOf(g, o), L = linesFor(e.kind, gp, voice).filter(s => fitsNow(s, C) && !(o && o.grave && LIGHT_MOODS.has(moodOf(untag(s))))); if (L.length) return {text: untag(L[Math.floor(r()*L.length)]), kind: e.kind, slots: e.slots || {}}; }
   return null; }
 /* an opener and its answer about what just happened (sim/chitchat.js heroExchange): [opener, answer] in the opener's voice */
 export function reactExchange(g, voice, where, o, r){ r = r || Math.random; for (const e of recent(g, where, o)){ const f = famOf(e.kind), R = REACT[f]; if (!R || !R.reply || (e.who && !(o && e.who.includes(o.me))) || r() > R.p) continue;
-    const X = answersFor(e.kind, voice); if (X.length) return {pair: X[Math.floor(r()*X.length)], kind: e.kind}; }
+    const C = ctxOf(g, o), X = answersFor(e.kind, voice).filter(x => fitsNow(x[0], C)); if (X.length) return {pair: X[Math.floor(r()*X.length)].map(untag), kind: e.kind}; }
   return null; }
 /* a townsperson's, a keeper's or the household's word about what happened near them (folk, keeper, house) */
 export function groupLine(g, group, where, o, r){ r = r || Math.random; for (const e of recent(g, where, o)){ const f = famOf(e.kind), R = REACT[f]; if (!R || !R.who.includes(group)) continue;
-    const L = linesFor(e.kind, group); if (L.length && r() < R.p) return {text: L[Math.floor(r()*L.length)], kind: e.kind}; }
+    const C = ctxOf(g, o), L = linesFor(e.kind, group).filter(s => fitsNow(s, C)); if (L.length && r() < R.p) return {text: untag(L[Math.floor(r()*L.length)]), kind: e.kind}; }
   return null; }
 
 /* how well a kind is covered: for each Company voice its fitting lines (its own and its family's) and answers */
