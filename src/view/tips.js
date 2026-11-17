@@ -28,6 +28,7 @@ import { MYTHIC_TIPS } from '../sim/mythic.js';
 import { GRAID_TIPS } from '../sim/guildraid.js';
 import { ADAPT_TIPS } from '../sim/adapt.js';
 import { STAT_TIPS } from '../sim/herostats.js';
+import { LOYAL_TIPS } from '../sim/loyalty.js';
 import { COMM_TIPS } from '../sim/commissions.js';
 import { SUB_TIPS } from '../sim/subclasses.js';
 import { CLASS_INFO, CALLINGS, isFront, isHealer } from '../sim/classes.js';
@@ -845,7 +846,7 @@ addTips(BEAST_TIPS);      // the great beasts, the hunt, giants beyond the lair 
 addTips(TOGETHER_TIPS); addTips(ROOM_TIPS);      // pacts, allies' calls, teamwork, the coalition, the waiting room (iq-m5-291)
 addTips(setTips());      // item sets (iq-m5-217)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)
-addTips(heatTips()); addTips(COMM_TIPS); addTips(RIFT_TIPS); addTips(MYTHIC_TIPS); addTips(GRAID_TIPS); addTips(ADAPT_TIPS); addTips(STAT_TIPS);      // (Hollow Rifts, the mythic grades, M6.5)      // the Heat dial and the commissions (iq-m5-203)
+addTips(heatTips()); addTips(COMM_TIPS); addTips(RIFT_TIPS); addTips(MYTHIC_TIPS); addTips(GRAID_TIPS); addTips(ADAPT_TIPS); addTips(STAT_TIPS); addTips(LOYAL_TIPS);      // (Hollow Rifts, the mythic grades, M6.5)      // the Heat dial and the commissions (iq-m5-203)
 addTips(FOE_TIPS);      // the epic quests' foes' tricks (E4)
 for (const [k, G] of Object.entries(GREAT_BEASTS)) addTips({['great:' + k]: {title: G.name, what: G.what, forWhat: G.words, how: 'Met only at the end of its epic, at its lair: a GO IN or FALL BACK card first. Felled, it is a trophy and enters the Bestiary.', page: 'bestiary'}});      // the great beasts (E4)
 addTips(puzzleTips()); addTips(qdTips()); addTips(QUEST_TIPS);      // the quest rework (iq-m5-111)      // quest dungeons (iq-m5-058)

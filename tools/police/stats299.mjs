@@ -26,6 +26,15 @@ export async function data(){
   if (!HB.HANDBOOK.find(p => p.id === 'herostats')) err('No handbook page for hero stats.', 'src/view/handbook.js');
   if (!/statsOf\(Object\.assign\(\{\}, hh\)\)/.test(fs.readFileSync(new URL('../../src/view/hud.js', import.meta.url), 'utf8'))) err('The hero page has no stats line.', 'src/view/hud.js');
   if (!TB.TOPICS.some(t => t.id === 'stats')) err('The talk bank has no situation for hero stats.', 'src/sim/talkbank.js');
+  // loyalty (M6.6, without poaching): never the Company's, a floor, the ask and its answers, the tips and the page
+  const LY = await imp('src/sim/loyalty.js'), G = {clock: 30*1800, gold: 5000, charter: {purse: 'Arm'}, company: {members: ['Brann']}, squads: {list: []}, heroes: {Brann: {lv: 50, loyal: 40}, Hal: {lv: 30, worked: 0, unpaid: 31, mood: -.6, wishLapsed: 31}}, realm: {feed: []}};
+  for (let d = 0; d < 40; d++){ G.clock += 1800; LY.loyaltyDay(G, {squadOf: () => null, captainOf: () => false, spend: (g, n) => { g.gold -= n; }, wage: () => 10, reserve: () => 100}); }
+  if (G.heroes.Brann.loyal != null) err('A hero of the Company has a loyalty.', 'src/sim/loyalty.js');
+  if (!(G.heroes.Hal.loyal >= LY.LOYAL.floor)) err('A hero\'s loyalty fell through its floor.', 'src/sim/loyalty.js');
+  if (!(G.realm.loyal && (G.realm.loyal.ask || G.realm.loyal.log.length))) err('An idle, unpaid hero never asked to be heard.', 'src/sim/loyalty.js');
+  if (Object.keys(G.heroes).length !== 2) err('Loyalty took a hero away.', 'src/sim/loyalty.js');
+  for (const k of ['loyalty', 'loyalAsk']){ const T = TIP.tipOf(k); if (!T || !T.how || HB.pageFor(k) !== 'loyalty') err(`The tip ${k} has no HOW or does not lead to the page.`, 'src/view/tips.js'); }
+  if (!HB.HANDBOOK.find(p => p.id === 'loyalty')) err('No handbook page for loyalty.', 'src/view/handbook.js');
   return out; }
 export async function canary(){ const H = await imp(AT), was = H.TUNE.modHi; H.TUNE.modHi = 9; const b = H.checkBonus({cls: 'rogue', lv: 99, gear: {a: {kind: 'leather', rar: 'anc'}, b: {kind: 'bow', rar: 'anc'}}, drilled: 99}, 'spot'); H.TUNE.modHi = was;
   return b > 3 ? [] : [F('error', 'canary', 'hero stats: a weight past its bounds was not caught.', AT)]; }

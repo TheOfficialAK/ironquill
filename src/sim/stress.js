@@ -136,7 +136,8 @@ function nerveCheck(run, h){
   const N = STRESS.nerve, r = run.nr();
   let c = N.courage + (hasTrait(h, 'brave') ? .05 : 0) + (hasTrait(h, 'pious') ? .03 : 0) - (hasTrait(h, 'superstitious') ? .05 : 0) + (honour(h, 'deathmark') ? .03 : 0);
   let s = N.shaken - (hasTrait(h, 'brave') ? .08 : 0) + (hasTrait(h, 'superstitious') ? .08 : 0) - (h.kept === 'steadfast' ? .1 : 0) + (h.fear && fearHere(run, h.fear) ? .08 : 0);
-  { const wm = checkBonus(h, 'nerve'); s -= .04*wm; c += .02*wm; }      // a steady Will holds firmer (sim/herostats.js, M6.6 h1 A)
+  { const wm = checkBonus(h, 'nerve'); s -= .04*wm; c += .02*wm; }
+  if (h.loyal != null && !h.founder) s -= h.loyal >= 75 ? .03 : h.loyal <= 25 ? -.03 : 0;      // loyalty (sim/loyalty.js, M6.6): the devoted hold a little firmer      // a steady Will holds firmer (sim/herostats.js, M6.6 h1 A)
   c = Math.max(.1, Math.min(.4, c)); s = Math.max(.2, Math.min(.6, s));
   const out = r < c ? 'courage' : r < c + s ? 'shaken' : 'holds';
   h.stress = N.after[out]; run.nerve[out]++;

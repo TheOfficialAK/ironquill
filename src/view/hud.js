@@ -44,7 +44,7 @@ import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProj
 import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage, raidCountdown, raidReplays, raidReplay } from '../sim/vault.js';
 import { callLine } from '../sim/raidcall.js';      // the Steward's call for a raid (iq-m5-197)
 import { bellLine } from '../sim/militiabell.js';      // the bells rung on the raiders' road (iq-m5-216)
-import { fixSteward, stewardPlan, weekBooks, onRetainer, MAT_PRICE, matPrice, buyMat, queueRoom, queueTier, fixQueue, QUEUE_MAX } from '../sim/steward.js';
+import { fixSteward, stewardPlan, weekBooks, onRetainer, MAT_PRICE, matPrice, buyMat, queueRoom, queueTier, fixQueue, QUEUE_MAX, heroWage, reserve } from '../sim/steward.js';
 import { buildQueueSheet, queuePlate } from './buildqsheet.js';      // the player's build queue (iq-m5-144, point 15)
 import { beyondSheet, feedWatchRow } from './beyondsheet.js';      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
 import { beastAskCard, beastAskGeom } from './beastcard.js';      // the great beasts' cards: the hunt, a giant beyond the lair (iq-m5-277)
@@ -63,7 +63,7 @@ import { loanOf, loanAt, loanLine } from '../sim/loans.js';
 import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK, SMOOTH, QUALITY_SET, SOUND_SWITCH } from './saver.js';
 import { VOLUME } from '../audio/engine.js';      // the volume's three steps (iq-m5-283)
 import { TEXT_SIZE } from './uiengine.js';      // the text size (iq-m5-265)      // SETTINGS (iq-m5-203)
-import { IN_KINDS, OUT_KINDS } from '../sim/ledger.js';
+import { IN_KINDS, OUT_KINDS, spend } from '../sim/ledger.js';
 import { hallCondition, hallStage, CONDITION, CONDITION_HINT, STAGES } from '../sim/hallgrid.js';
 import { standing, nextStanding, STANDING_NAME, draughtPrice, STABLE, mendCost, buyItem, buyDraughts, buyStable, mend, restock, fixTown } from '../sim/town.js';
 import { addToStash } from '../sim/guild.js';
@@ -124,6 +124,7 @@ import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from '.
 import { makersSheet } from './makerssheet.js';
 import { raidsSheet, raidAskCard } from './raidsheet.js';      // RAIDS: rival halls and the war chest (iq-m5-276)
 import { statsOf, statWord, STAT_NAME, STATS as HSTATS } from '../sim/herostats.js';      // hero stats (M6.6)
+import { hasLoyalty, loyaltyOf, loyalWord, answerLoyal } from '../sim/loyalty.js';      // loyalty (M6.6)
 import { adaptLine } from '../sim/adapt.js';      // enemies that adapt (M6.5)
 import { riftsMode, setRiftsMode, riftsOpen, RIFTS_MODES, RIFTS_WORDS, riftLines } from '../sim/rifts.js';      // Hollow Rifts (M6.5)
 import { poss, warReplay, warLive, raidsMode, setRaidsMode, raidingOpen, RAIDS_MODES, RAIDS_WORD } from '../sim/warband.js';
@@ -1155,7 +1156,13 @@ export class Hud {
       // the hero's stats in words (sim/herostats.js, M6.6): Strength, Dexterity, Intellect, Will, Vitality
       { const S = statsOf(Object.assign({}, hh)), items = HSTATS.map(k => [`${STAT_NAME[k].toUpperCase()} ${statWord(S[k]).toUpperCase()}`, k]), rows2 = []; let cur2 = [], cw2 = 0;
         for (const it of items){ const tw = textWidth(it[0]) + 10; if (cw2 + tw > w - 20 && cur2.length){ rows2.push(cur2); cur2 = []; cw2 = 0; } cur2.push(it); cw2 += tw; } if (cur2.length) rows2.push(cur2);
-        B.push({h: rows2.length*11 + 3, draw: by => rows2.forEach((r, ri) => { let cx = x + 10; for (const [s, k] of r){ this.tipT(g, s, cx, by + ri*11, DIM, 'left', 'stat:' + k); cx += textWidth(s) + 10; } })}); } }
+        B.push({h: rows2.length*11 + 3, draw: by => rows2.forEach((r, ri) => { let cx = x + 10; for (const [s, k] of r){ this.tipT(g, s, cx, by + ri*11, DIM, 'left', 'stat:' + k); cx += textWidth(s) + 10; } })}); }
+      // loyalty (sim/loyalty.js, M6.6): never the founders or seats 5 and 6; a hero near its floor asks for a word or a raise
+      if (hasLoyalty(G, n)){ const lv0 = loyaltyOf(G, n), ask = G.realm.loyal && G.realm.loyal.ask && G.realm.loyal.ask.hero === n;
+        B.push({h: 12, draw: by => { const lw = this.tipT(g, 'LOYALTY', x + 10, by, FAINT, 'left', 'loyalty'); this.tipT(g, loyalWord(lv0).toUpperCase(), x + 16 + lw, by, lv0 >= 60 ? GREEN : lv0 >= 40 ? DIM : '#ffb070', 'left', 'loyalty'); }});
+        if (ask){ const api = {spend, wage: heroWage, reserve};
+          B.push(this.tb(g, `${n} would like a word with you, or better pay.`, x + 10, w - 20, '#ffd890', 2, 'loyalAsk'));
+          B.push({h: 26, draw: by => { let cx = x + 10; for (const [lab, c] of [['A WORD', 'word'], ['A RAISE', 'raise'], ['NOT NOW', 'no']]){ cx += chip(this, g, cx, by + 4, lab, () => { const e = answerLoyal(G, c, api, 'you'); if (e) this.note = {text: e + '.', t: 0}; }) + 8; this.withTip('loyalAsk'); } }}); } } }
     // the paper doll: the hero in the middle, the ten pieces round them; a slot marked with an arrow has a better piece in the stash
     const LEFT = ['helm', 'chest', 'gloves', 'boots', 'trinket'], RIGHT = ['weapon', 'offhand', 'amulet', 'ring', 'ring2'], gear = hh.gear || {};
     const better = sl => { const cur = gear[sl], c = slotChoices(G, n, sl).find(q => (q.from === 'stash' || q.from === 'pack') && q.up > score(cur, hh.cls)*.02); return c ? c.it : null; };      // a better piece in the stash or the pack (sim/gear.js)
