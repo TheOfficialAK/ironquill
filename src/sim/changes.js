@@ -226,8 +226,9 @@ function spotNear(r, near, off){ const segs = [];
 const DEEP_NAME = ['The Sealed Under-vault', 'The Vault Beneath the Hills', 'The Deep Reliquary', 'The Undercroft of Kings', 'The Sunken Treasury', 'The Hollow Below'];
 export function openDeep(g, site, seed, p){
   if (!site || site.dyn || (site.grade || 0) < 7 || !g.realm) return null; const r = rng(hashSeed('deepvault', seed >>> 0, site.id));
+  const deepGrade = Math.min(10, Math.max(site.grade, (site.grade >= 8 && mythicTop(g) >= 9) ? site.grade + 1 : site.grade));      // (an under-vault below a Grade VIII master reaches the mythic grades once they open, M6.5)
   if (r() >= p || fixDyn(g).sites.some(s => s.deep && !s.gone)) return null;
-  return openSite(g, 'crypt', {r, near: [site.x, site.y], grade: site.grade, deep: true, family: r.pick(['demon', 'undead', 'construct']), look: 'crypt', cause: `Where ${site.name}'s master fell, the floor cracked open on a stair that goes further down than any map shows. Its way leads out under the realm.`}); }
+  return openSite(g, 'crypt', {r, near: [site.x, site.y], grade: deepGrade, deep: true, family: r.pick(['demon', 'undead', 'construct']), look: 'crypt', cause: `Where ${site.name}'s master fell, the floor cracked open on a stair that goes further down than any map shows. Its way leads out under the realm.`}); }
 /* something on the road or in town opens a transient dungeon (sim/events.js): by the event, a chance, and the kind */
 export const OPENS = {rockfall: {p: .3, kind: 'cave', why: 'The rockfall on the road has torn open a cave mouth.'}, chapel: {p: .3, ok: true, kind: 'crypt', look: 'crypt', why: 'Under the loose flag in the roofless chapel a stair goes down into the dark.'},
   battlefield: {p: .2, kind: 'crypt', look: 'barrow', why: 'Past the old battlefield the Company found a war-barrow, its stones pulled apart.'}, hanged: {p: .2, ok: true, kind: 'crypt', look: 'barrow', why: 'The shade at the gallows crossroads pointed the way to a barrow that should not be open.'},

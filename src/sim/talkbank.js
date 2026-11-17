@@ -188,14 +188,14 @@ export const TOPICS = [
     ex: L(['str|Who forces the bars this time?', 'Who do you think. {mate}.'], ['dex|Who goes first?', '{mate}. They see everything.'], ['int|Can anyone read that?', '{mate} can.'], ['wil|How is {mate} so calm?', 'Practice. And stubbornness.'], ['vit|Is {mate} ever ill?', 'Not that anyone has seen.']),
     house: L('str|The porters asked {mate} to move the anvil. They did, in one go.', 'int|{mate} spent the evening in the archive again.')},
   /* enemies that adapt (M6.5, sim/adapt.js): a family that has learned from the Company, or one going back to its old ways */
-  {id: 'adapt', feat: ['iq-m5-298'], where: 'town,hall,camp', w: .9,
+  {id: 'adapt', feat: ['iq-m5-299'], where: 'town,hall,camp', w: .9,
     live: g => { const A = g.realm && g.realm.adapt; const e = A && (A.log || [])[A.log.length - 1]; if (!e || day(g) - e.day > 8) return null;
       const F = A.fam[e.fam] || {}; return {k: e.k, fam: ((FAMILIES[e.fam] || {}).plural) || e.fam, more: ({archer: 'archers', caster: 'casters', brute: 'brutes', skirmisher: 'flankers'})[({blades: 'archer', shields: 'archer', arrows: 'caster', spells: 'brute', notank: 'skirmisher'})[F.way]] || 'more of them'}; },
     say: L('up|tense|The {fam} have changed. More {more} every time we go in.', 'up|wry|The {fam} are learning. I do not like monsters that learn.', 'up|grim|They saw how we fight. Now the {fam} bring {more}.', 'fade|wry|The {fam} have forgotten us already. Good.', 'fade|eager|We fought the {fam} another way and they never knew what to do.'),
     ex: L(['up|Is it me, or are there more {more}?', 'It is not you. The {fam} have worked us out.'], ['up|What do we do?', 'Something else. Anything else.'], ['fade|They are back to how they were.', 'Because we are not.']),
     folk: L('up|They say the {fam} in the old places are cleverer than they were.'), keeper: L('up|Hunters say the {fam} have changed their ways. Mind yourselves.'), house: L('up|The Steward has been reading the Bestiary late into the night.')},
   /* guild raids (M6.5, sim/guildraid.js): one set and on the way, one just won or lost */
-  {id: 'graid', feat: ['iq-m5-298'], where: 'town,hall,camp', w: 1,
+  {id: 'graid', feat: ['iq-m5-299'], where: 'town,hall,camp', w: 1,
     live: g => { const G = g.realm && g.realm.graid; if (!G) return null; if (G.plan) return {k: 'set', ward: G.plan.name.replace(/^The /, 'the '), with: G.plan.parties.map(p => p.name).join(' and ')};
       const L = (G.log || [])[G.log.length - 1]; if (L && day(g) - L.day <= 6) return {k: L.won ? 'won' : L.shut ? 'shut' : 'lost', ward: L.name.replace(/^The /, 'the '), with: L.with.map(p => p.name).join(' and ')}; return null; },
     say: L('set|eager|Three parties into {ward}. I have never seen anything like it planned.', 'set|tense|We take the first wing of {ward}. The others had better pull their levers.', 'set|wry|{with}, on our flanks. Let us hope they read the same map.',
@@ -205,7 +205,7 @@ export const TOPICS = [
     keeper: L('set|Into {ward}? Then eat well first.'),
     house: L('set|The Steward has drawn three routes on one map. He says it is a guild raid.')},
   /* the mythic grades (M6.5, sim/mythic.js): Grade IX or X just opened; a grand dungeon's master in its mythic form */
-  {id: 'mythic', feat: ['iq-m5-298'], where: 'town,hall,camp', w: .9,
+  {id: 'mythic', feat: ['iq-m5-299'], where: 'town,hall,camp', w: .9,
     live: g => { const R = g.realm; if (!R || !(R.mythicSeen >= 9) || day(g) - (R.mythicOn || 0) > 10) return null; return {k: R.mythicSeen >= 10 ? 'ten' : 'nine'}; },
     say: L('nine|awed|Past Grade VIII. I did not know there was a past.', 'nine|tense|They say the Grade IX halls go down further than the maps.', 'nine|eager|After the Crypt of Ash, I thought we were done. Apparently not.',
       'ten|grim|Grade X. Even the Steward said it quietly.', 'ten|proud|Three Grade IX dungeons cleared. There is only one grade left.', 'ten|tense|Grade X. I keep checking my straps.'),
@@ -214,7 +214,7 @@ export const TOPICS = [
     keeper: L('nine|Past Grade VIII? Then you will want the good rope.'),
     house: L('nine|The Steward has had new maps drawn. Most of them are blank.')},
   /* Hollow Rifts (M6.5, sim/rifts.js): one torn open near by, the hardest kind, closed by the Company or another guild */
-  {id: 'rift', feat: ['iq-m5-298'], where: 'town,hall,camp', w: 1,
+  {id: 'rift', feat: ['iq-m5-299'], where: 'town,hall,camp', w: 1,
     live: g => { const F = g.realm && g.realm.rifts; if (!F) return null; const S = SITES.filter(s => s.dyn === 'rift' && s.rift);
       const open = S.find(s => !s.gone), last = (F.log || []).slice().reverse().find(e => (e.k === 'ours' || e.k === 'theirs') && day(g) - e.day <= 5);
       if (last) return {k: last.k, rift: last.site.replace(/^The /, 'the '), by: last.by || ''};
@@ -1036,7 +1036,7 @@ export const FEATURES = {
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
   'iq-m5-300': {what: 'hero stats (the Company\'s strongest, quickest, most learned, steadiest and hardiest) and loyalty (a hero who asks to be heard, and the answer)', topics: ['stats', 'loyal']},
-  'iq-m5-298': {what: 'Hollow Rifts (one torn open, the hardest kind, closed by the Company or another guild), the mythic grades opening, guild raids of three parties and enemies that adapt', topics: ['rift', 'mythic', 'graid', 'adapt'], wall: ['rift_open', 'rift_closed']},
+  'iq-m5-299': {what: 'Hollow Rifts (one torn open, the hardest kind, closed by the Company or another guild), the mythic grades opening, guild raids of three parties and enemies that adapt', topics: ['rift', 'mythic', 'graid', 'adapt'], wall: ['rift_open', 'rift_closed']},
   'iq-m5-291': {what: 'guilds together: a pact sworn, held or cooling, an ally\'s call, what was shared with an ally (a joint run, a town held, a caravan, the hall defended, a raid ridden, a hunt), the waiting room\'s listings, the coalition against a Nemesis', topics: ['pact', 'ally_call', 'together_done', 'waiting_room', 'coalition'], wall: ['pact_offer', 'pact_sworn', 'pact_broken', 'held_town', 'caravan_done', 'coalition']},
   'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']},
   'iq-m5-276': {what: 'raiding rival halls: the warband riding and inside, a raid won or beaten off, a truce, the walls raised, the hall after a raid on it, the insurers paying back, a relic ransomed home, a sellsword band hired and riding; the rivals\' posts about it', topics: ['war_ride', 'war_after', 'war_truce', 'war_walls', 'war_aftermath', 'war_hall', 'war_table', 'war_insure', 'war_ransom', 'war_sellswords'], wall: ['raided_by', 'beat_raid']},

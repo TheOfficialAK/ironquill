@@ -192,7 +192,15 @@ const OFF = {millers: [34, -8], sexton: [-36, -14], hollowoak: [30, 26], catacom
   palewatch: [-6, -38], gallows: [32, 22], lowkings: [34, 26], orra: [-40, -8], cinderfield: [8, -38], quietbells: [-34, 24], gloamfen: [38, -16],
   sixthdawn: [-40, -10], hollowmere: [-36, 26], sunless: [36, -14], tallow: [32, 24], ashencourt: [-34, -24], kingsgrave: [40, 12], longstair: [36, -26],
   ash: [10, -40], oswin: [-40, -18], ashgate: [44, -40]};
-export const SITES = [...SITE_ROWS, ...WORLD_SITES].map(([id, name, grade, level, node, terrain, blurb]) => {
+/* the mythic dungeons of the south (M6.5, the user's answer of 17 Nov, 1A): past the Ashgate, two of Grade IX and one of X,
+   listed after every other site so no list the realm already draws from moves; charted only once their grade opens
+   (sim/realm.js mythicTop). The north's seven come with the north. */
+const MYTHIC_ROWS = [
+  ['emberthrone', 'The Ember Throne', 9, 93, 's20', 'peaks', 'Under the last ridge past the Ashgate, a throne hall cut for something that never needed to sit. The fire in it has not gone out in a thousand years.'],
+  ['hollowheart', 'The Hollowheart', 9, 95, 's19', 'peaks', 'Where the Hollow breathes up through the stones there is a door, and behind it the place the breathing comes from.'],
+  ['lastgate', 'The Gate Below the Gate', 10, 100, 's20', 'peaks', 'The Ashgate was built to shut one door. This is the other one.']];
+Object.assign(OFF, {emberthrone: [-12, -64], hollowheart: [-54, -48], lastgate: [64, -72]});
+export const SITES = [...SITE_ROWS, ...WORLD_SITES, ...MYTHIC_ROWS].map(([id, name, grade, level, node, terrain, blurb]) => {
   const [nx, ny] = NODES[node], [ox, oy] = OFF[id] || WORLD_OFF[id];
   return {id, name, grade, level, node, terrain, blurb, x: nx + ox, y: ny + oy, floors: GRADES[grade].floors, set: (SITE_SET[id] || {}).set || null};
 });

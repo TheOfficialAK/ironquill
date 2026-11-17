@@ -32,7 +32,8 @@ export const graidOpen = g => !!(g && g.realm && rankIndex(g.realm.rank || 'F') 
 export function fixGraid(g){ const R = g.realm; if (!R) return null; const G = R.graid || (R.graid = {}); if (!G.last || typeof G.last !== 'object') G.last = {}; if (!Array.isArray(G.log)) G.log = []; if (G.plan === undefined) G.plan = null; return G; }
 
 /* the raid dungeons: the Deep Wards under the grand dungeons of Grade V and up (api: {SITES, isGreat}) */
-export function raidDungeons(api){ return api.SITES.filter(s => !s.dyn && s.grade >= GR.grade && api.isGreat(s)).sort((a, b) => a.grade - b.grade || (a.id < b.id ? -1 : 1)).slice(0, GR.most)
+export function raidDungeons(api){ const by = (a, b) => a.grade - b.grade || (a.id < b.id ? -1 : 1);
+  return api.SITES.filter(s => !s.dyn && s.grade >= GR.grade && s.grade <= 8 && api.isGreat(s)).sort(by).slice(0, GR.most).concat(api.SITES.filter(s => !s.dyn && s.grade >= 9).sort(by))      // (and the mythic dungeons, M6.5 1A)
   .map((s, i) => ({site: s.id, name: `The Deep Wards of ${s.name.replace(/^The /, 'the ')}`, grade: s.grade, wings: WINGS[i % WINGS.length]})); }
 export const raidOf = (api, sid) => raidDungeons(api).find(d => d.site === sid) || null;
 /* why the guild cannot raid this one now, or null */
