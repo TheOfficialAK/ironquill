@@ -14,6 +14,7 @@ import * as PACE from './pace.mjs';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import * as GR308 from './grand308.mjs';      /* grander late skills and foes (iq-m5-308) */
 const imp = p => import(new URL('../../' + p, import.meta.url));
 
 const fail = (name, text, where) => [F('error', 'canary', `${name}: ${text}`, where || 'tools/police/canaries.mjs')];
@@ -117,6 +118,7 @@ async function soundCanary(){ const R = await imp('src/sim/run.js');
   return play(7, false) !== play(7, true) ? [] : fail('sound', 'the sim check would not catch a cue read that nudged the run.', 'tools/police/sound283.mjs'); }
 
 export const CANARIES = [
+  {name: 'grander casts', guards: 'data:grander casts (iq-m5-308)', fn: async () => (await GR308.canary()) ? [] : fail('grander casts', 'a level-1 skill made grand, foes out of order, a strong shake or the warnings under the casts was not caught.', 'tools/police/grand308.mjs')},
   {name: 'the camp struck, bodies apart', guards: 'sim:the camp struck: nobody stands inside another (iq-m5-290)', fn: async () => (await SW290.strikeCanary()) ? [] : fail('the camp struck, bodies apart', 'every load set down on one spot was not caught.', 'tools/police/sweep290.mjs')},
   {name: 'the speed box wherever time runs', guards: 'static:the speed box wherever game time runs (iq-m5-290)', fn: async () => (await SW290.canary()) ? [] : fail('the speed box wherever time runs', 'a town card drawn without its speed box was not caught.', 'tools/police/sweep290.mjs')},
   {name: 'the guild\'s bonds read right', guards: 'sim:the guild\'s bonds read right against the save (iq-m5-292)', fn: async () => (await BONDS292.canary()) ? [] : fail('the guild\'s bonds read right', 'a reader that drops a bond, misreads a word or writes to the guild was not caught.', 'tools/police/bonds292.mjs')},

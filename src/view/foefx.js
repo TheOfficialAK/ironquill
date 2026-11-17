@@ -13,6 +13,7 @@
    (tele), what it does when it lands (strike), its side (danger or theirs) and how long it plays. A new family's move
    slots in by adding an entry here (and, if its look is new, a drawing to STRIKE or TELE). Reads the run, never changes it;
    its particles from each event's own seed. */
+import { foeStature, STAT, dimAt, scarAt, shakeAt, echoBeat } from './stature.js';      // grander foes by role and grade (GR3, GR4, iq-m5-308)
 import { healNum, NUMS } from './floatnums.js';
 import { ELEM, SIDE_COL } from './spellbook.js';
 import { glow, part } from './spells.js';
@@ -175,6 +176,16 @@ export function drawDanger(g, z, S, now, run){
       g.strokeStyle = rgba(DANGER.hot, .8*bell(ph)); g.lineWidth = 1.4; g.beginPath(); g.moveTo(lx, ly); g.lineTo(fx, fy); g.lineTo(rx2, ry2); g.stroke(); void cx; void cy; }
     if (z.lt){ const [a0, b0] = P(0, 0), [a1, b1] = P(z.len, 0); g.setLineDash([3, 3]); line(g, a0, b0, a1, b1, R[1], .6, 1); g.setLineDash([]); } }
   g.restore(); }
+/* a warning's rim drawn again over every cast (GR1, the design D5A: a slice kept for warnings, drawn last, never weakened):
+   the serrated rim of a circle, the outline of a line; a master's double, the grandest's wider (by its maker's stature) */
+export function dangerRim(g, z, S, now, run){ if (z.ash === true) return; const k = 1 - Math.max(0, z.t)/z.dur, pul = .7 + .3*Math.sin(now*(10 + 18*k)), src = z.kit ? run.foes.find(f => f.kit === z.kit && f.alive) : null, st = foeStature(src, run);
+  g.save(); g.globalCompositeOperation = 'source-over';
+  if (z.shape === 'circle'){ const [x, y] = S(z.x, z.y), rx = z.r*22.6, ry = z.r*11.3; serrated(g, x, y, rx, ry, DANGER.rim, pul*.9, now, k);
+    if (st >= 2 && (src && (src.boss || src.kind === 'boss' || src.final))) serrated(g, x, y, rx*1.1, ry*1.1, DANGER.hot, .55*pul, now, k);      // a master's double rim
+    if (st >= 4){ ell(g, x, y, rx*1.22, ry*1.22, DANGER.rim, .35*pul, 1); } }      // the grandest's widest
+  else if (z.len){ const P = (a, b) => S(z.x + z.dx*a - z.dy*b, z.y + z.dy*a + z.dx*b), pts = [[-.3, -z.w/2], [z.len, -z.w/2], [z.len, z.w/2], [-.3, z.w/2]].map(([a, b]) => P(a, b));
+    g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.strokeStyle = rgba(DANGER.rim, pul*.9); g.lineWidth = st >= 4 ? 2.6 : 2; g.stroke(); }
+  g.restore(); }
 /* what is coming, drawn in its warning as it fills */
 function teleDress(g, kind, x, y, rx, ry, k, R, now, z){
   if (kind === 'cracks'){ const q = rand(z.id*7 + 1); for (let i = 0; i < 7; i++){ let an = q()*TAU, sx = x, sy = y; paint(g); g.strokeStyle = rgba('40,14,10', .55); g.lineWidth = 1; g.beginPath(); g.moveTo(sx, sy); for (let j = 0; j < 3; j++){ if (j/3 > k) break; an += (q() - .5)*.8; sx += Math.cos(an)*rx*.3; sy += Math.sin(an)*ry*.3; g.lineTo(sx, sy); } g.stroke(); add(g); g.strokeStyle = rgba(DANGER.hot, .4*k); g.stroke(); } }
@@ -186,13 +197,13 @@ function teleDress(g, kind, x, y, rx, ry, k, R, now, z){
 /* ------------------------------------------------------------------ events into the world (view/world.js ingest) */
 export function foeIngest(e, fx, nums, run){
   const F = FOE_FX[e.type === 'zone_hit' ? fxKey(e.fx) || e.kind : e.type === 'mode' ? (e.mode === 'bulwark' ? 'mode' : '') : e.type];
-  const seed = 1 + Math.floor(Math.random()*999), foe = id => run.foes.find(f => f.id === id), push = o => { fx.push(Object.assign({k: 'foefx', t: 0, seed}, o)); return true; };
+  const seed = 1 + Math.floor(Math.random()*999), foe = id => run.foes.find(f => f.id === id), push = o => { const sf = foe(o.from) || foe(o.id) || (o.kit ? run.foes.find(q => q.kit === o.kit) : null); fx.push(Object.assign({k: 'foefx', t: 0, seed, st: foeStature(sf, run)}, o)); return true; };      // (its stature by who made it, view/stature.js)
   if (e.type === 'heal'){ const f = foe(e.id);      // a heal's number; numbers landing together (on one friend, or a party heal on friends standing close) summed into one while it rises, never a +0 (view/floatnums.js, iq-m5-287)
     healNum(nums, e, run, {foe: !!f, col: f ? THEIRS.word : undefined, dy: clearOfNames(nums, run, e)});
     if (!f){ fx.push({k: 'heal', id: e.id, t: 0, life: 1.1}); return true; }
     return push({move: 'heal', id: e.id, life: FOE_FX.heal.life}); }      // a foe mended (a healer's, a vampire's drink, a blood aura): theirs, crimson
   if (!F) return false;
-  if (e.type === 'zone_hit'){ const src = run.foes.find(f => f.alive && f.kit) || null, z = run.zones.find(q => q.id === e.id); return push({move: fxKey(e.fx) || e.kind, x: e.x, y: e.y, el: (z && z.el) || elOf(src), r: z ? z.r : 1.4, dx: z ? z.dx : 1, dy: z ? z.dy : 0, len: z ? z.len : 3, life: F.life}); }
+  if (e.type === 'zone_hit'){ const src = run.foes.find(f => f.alive && f.kit) || null, z = run.zones.find(q => q.id === e.id); return push({move: fxKey(e.fx) || e.kind, x: e.x, y: e.y, kit: z && z.kit, el: (z && z.el) || elOf(src), r: z ? z.r : 1.4, dx: z ? z.dx : 1, dy: z ? z.dy : 0, len: z ? z.len : 3, life: F.life}); }
   if (e.type === 'bolt'){ const f = foe(e.from); return push({move: 'bolt', from: e.from, id: e.id, el: elOf(f), life: F.life}); }
   if (e.type === 'cage' || e.type === 'rot') return push({move: e.type, id: e.id, life: F.life});
   if (e.type === 'shell' || e.type === 'shield' || e.type === 'stagger' || e.type === 'mode'){ const f = foe(e.id); if (!f) return false; return push({move: e.type, id: e.id, el: elOf(f), life: F.life}); }
@@ -294,6 +305,10 @@ export function drawFoeFx(g, f, S, run, now, pos){
       for (let i = 0; i < 3; i++){ const ph = (k*1.3 + i/3) % 1; g.strokeStyle = rgba(i === 1 ? THEIRS.sick : T[1], live*(1 - ph)); g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - 3, y - 2 - ph*26 + 2); g.lineTo(x, y - 2 - ph*26); g.lineTo(x + 3, y - 2 - ph*26 + 2); g.stroke(); }
       for (let i = 0; i < 7; i++){ const ph = (k*1.1 + q()) % 1; part(g, 'mote', x + (q() - .5)*14, y - 4 - ph*30, 1, T, live*(1 - ph), 0); } foeSign(g, x, y - 44, live*bell(k*1.3), now, true); break; }
   }
+  /* its stature's steps (GR3, GR4): a lieutenant's and a master's second beat, a master's scar and the dimming from Grade VI,
+     the grandest's shake on its greatest move */
+  if (f.st && !/^(heal|shield|shell|mode|stagger|summon|blink|wake)$/.test(f.move)){ const rr = (f.r || 1.4)*18; if (!f.landed && k > .12){ f.landed = true; const u0 = f.x != null ? null : unit(f.id), wx = f.x != null ? f.x : u0 ? P(u0)[0] : null, wy = f.x != null ? f.y : u0 ? P(u0)[1] : null; if (wx != null){ dimAt(wx, wy, rr, now, f.st); scarAt(wx, wy, rr*.8, now, '28,16,12', f.st, run && run.d); } shakeAt(now, f.st); }
+    if (f.st >= STAT.beat) echoBeat(g, x, y, rr, R[1], (k - .2)/.5); }
   g.restore(); }
 /* theirs: a barbed badge (a crimson plus for a mend, else a crimson diamond), never the Company's gold */
 function foeSign(g, x, y, a, now, plus){ if (a <= .02) return; const X = r0(x), Y = r0(y), c = THEIRS.badge; paint(g); g.fillStyle = rgba('30,10,18', .55*a); g.beginPath(); g.arc(X + .5, Y + .5, 5, 0, TAU); g.fill(); add(g);
@@ -302,7 +317,9 @@ function foeSign(g, x, y, a, now, plus){ if (a <= .02) return; const X = r0(x), 
 /* a foe winding up a move (a cast bar is up): motes of its element and red sparks drawn in to it (danger coming) */
 export function drawFoeWind(g, run, S, now, pos){ const P = pos || (e => [e.x, e.y]);
   for (const f of run.foes){ if (!f.alive || !f.cast || !(f.cast.dur > 0)) continue; const p = 1 - f.cast.t/f.cast.dur, [x, y] = S(...P(f)), R = rampOf(elOf(f)), sc = f.bspec ? f.big : f.kind === 'boss' ? 2 : 1;
-    g.save(); for (let i = 0; i < 10; i++){ const an = i/10*TAU + now*3, rr = (26*(1 - p) + 5)*sc; part(g, i % 3 ? 'mote' : 'spark', x + Math.cos(an)*rr, y - 16*sc + Math.sin(an)*rr*.5, 1, i % 3 ? R : ['255,220,180', DANGER.hot, DANGER.rim, '160,40,20'], .4 + .6*p, an + Math.PI, i); } glow(g, x, y - 16*sc, (8 + 10*p)*sc, R[1], .3*p); g.restore(); } }
+    g.save(); for (let i = 0; i < 10; i++){ const an = i/10*TAU + now*3, rr = (26*(1 - p) + 5)*sc; part(g, i % 3 ? 'mote' : 'spark', x + Math.cos(an)*rr, y - 16*sc + Math.sin(an)*rr*.5, 1, i % 3 ? R : ['255,220,180', DANGER.hot, DANGER.rim, '160,40,20'], .4 + .6*p, an + Math.PI, i); } glow(g, x, y - 16*sc, (8 + 10*p)*sc, R[1], .3*p);
+    const st = foeStature(f, run); if (st >= 3){ for (let i = 0; i < 2 + (st > 3); i++){ const q = (p + i/3) % 1, rr = (34 - 26*q)*sc; ell(g, x, y, rr, rr*.5, DANGER.rim, .45*q*(st > 3 ? 1 : .7), st > 3 ? 1.6 : 1); } }      /* a grand foe's gathering: rings drawn in on the ground (GR3; no light) */
+    g.restore(); } }
 /* what a foe's move leaves on a hero while it lasts: grave rot (a green-black miasma sinking in, chevrons down) */
 export function foeOnHero(g, run, h, x, y, now){
   if (h.rot){ g.save(); for (let i = 0; i < 4; i++){ const ph = (now*.8 + i/4) % 1; part(g, 'smoke', x - 6 + i*4, y - 30 + ph*20, 1, ELEM.poison.ramp.concat(['44,64,34']), .5*(1 - ph), 0); px(g, x - 5 + i*4, y - 12 + ph*10, 1, 2, ELEM.poison.ramp[1], 1 - ph); } g.restore(); }

@@ -44,6 +44,7 @@ import { mechDress, mechHold, mechStep, mechTaken, mechFall, mechResult, MECH } 
 import { BEAST_FOES } from './beastdata.js';
 import { beastDress, beastAct, beastTick, beastOut, answerK } from './beastfight.js';      // the great beasts in a fight (iq-m5-277, M6.2)
 import { mechLine, mechKind, MECH_REPLY, MECH_TALK_GAP } from './mechtalk.js';
+import { isGrand, grandLine, GRAND as GRAND_SAY } from './grandtalk.js';      /* a grand skill remarked on (iq-m5-308) */
 import { WD, watchTick } from './watchdog.js';      // the stillness watchdog: only reads, only while a check has it on (iq-m5-232)
 import { progressTick, studyStep, endOut } from './progress.js';
 import { fits as wordsFit } from './wordfit.js';      // words that fit the speaker: one gate for every bubble (iq-m5-232)      // the progress watchdog: something new every quarter hour, or the way forced (iq-m5-232)
@@ -937,6 +938,11 @@ function mechSay(run, f, key, phase, why){
   bubble(run, h, voiceLine(run, h, t), 1.8);
   const rk = kind === 'mechCall' ? key : MECH_REPLY[kind], by = rk && way !== 'bad' && friendOf(run, h), t2 = by && mechLine(run, by, rk, sub);      // (a way first seen: a friend says what to do about it)
   if (t2) (run.mq || (run.mq = [])).push({t: run.t + 1.4, id: by.id, text: t2}); }
+/* a grand skill cast: now and then a friend near says so, and the caster answers (iq-m5-308; cosmetic, the banter stream) */
+function grandSay(run, h){ if (!run.br || h.team !== 0) return; if (run.t - (run.grandT == null ? -99 : run.grandT) < GRAND_SAY.gap) return; const st = standing(run).filter(x => !x.asleep);
+  if (fightWay(run, st) === 'bad' || run.br() > GRAND_SAY.p) return; const by = friendOf(run, h); if (!by || run.bubbles.some(b => b.id === by.id)) return;
+  const t = grandLine(run, by, 'grandSeen'); if (!t) return; run.grandT = run.t; bubble(run, by, voiceLine(run, by, t), 1.8);
+  const t2 = run.br() < GRAND_SAY.reply && grandLine(run, h, 'grandBack'); if (t2) (run.mq || (run.mq = [])).push({t: run.t + 1.4, id: h.id, text: t2}); }
 function mechQueue(run){ while (run.mq && run.mq.length && run.mq[0].t <= run.t){ const q = run.mq.shift(), h = run.heroes.find(x => x.id === q.id); if (!h || !h.alive || h.downed || h.asleep) continue; bubble(run, h, voiceLine(run, h, q.text), 1.8); } }
 /* the night camp's api (sim/dungeoncamp.js, iq-m5-130): the ladder's own, and a few more */
 const NA = new WeakMap();
@@ -2144,6 +2150,7 @@ function skillStep(run, h, tgt, foesNear, allies){
     if (used && (h.skT || {})[q.id]) cue(run, h, 'skill', {sid: q.id});      // a skill-tied affix at work (iq-m5-170)
     if (used){ skillDone(run, h, q, X); if (X.combo || X.why === 'danger') tacSay(run, h, X.combo ? 'combo' : 'stun'); q.cdT = q.cd*T.cd*cdMul(h)*(1 - Math.min(.4, (h.skT || {})[q.id] || 0))*(q.kind !== 'form' && h.form && h.form.pulse === 'archon' && h.form.until > run.t ? 0 : 1); h.skG = 1.2; h.anim.cast = .4;
       { const at = X.at || X.tgt; run.events.push({type: 'skill', id: h.id, name: q.name, sid: q.id, x: h.x, y: h.y, tx: at ? at.x : h.x, ty: at ? at.y : h.y}); }      // (a revive's mark is on the one it raised)
+      if (isGrand(q.id)) grandSay(run, h);      // a friend struck by a grand skill (sim/grandtalk.js, GR; the banter stream)
       if (q.kind !== 'echo' && q.kind !== 'form') run.lastCast = {q, hid: h.id, t: run.t};
       const act = !FREEK.has(q.kind);
       if (act) h.cd = Math.max(h.cd, c.rate*(.9 + run.r()*.2) / (1 + stat(h, 'aspd') + buffV(run, h, 'aspd')));      // a skill takes the place of the next swing
