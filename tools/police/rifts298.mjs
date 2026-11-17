@@ -95,7 +95,7 @@ export async function adapt(o){
   const g = {realm: {adapt: {fam: {undead: {step: 2, way: 'blades'}}, log: []}}}, S = AD.adaptRoles(g, [['undead', 'brute'], ['undead', 'brute'], ['beast', 'brute'], ['undead', 'caster'], ['beast', 'archer']]);
   if (S.filter(s => s[0] === 'undead' && s[1] === 'archer').length !== 2 || S.filter(s => s[0] === 'beast' && s[1] === 'brute').length !== 1) err('A step changes other than one slot of its own family.');
   const T0 = TIP.tipOf('adapt'); if (!T0 || !T0.how || HB.pageFor('adapt') !== 'adapt' || !HB.HANDBOOK.find(p => p.id === 'adapt')) err('Enemies that adapt lack their tip, HOW or handbook page.', 'src/view/handbook.js');
-  const P = await import('../adapt298.mjs'), R = P.playAdapt(0, o && o.quick ? 60 : 90, {rank: 'C', level: 34});
+  const P = await import('../adapt298.mjs'), R = P.playAdapt(0, o && o.quick ? 150 : 200, {rank: 'C', level: 34});
   if (R.breaks.length) err(`Months of play broke continuity ${R.breaks.length} times.`, 'src/sim/continuity.js'); for (const f of R.seen.faults.slice(0, 3)) err(f);
   if (!R.seen.ups) err('In months with one line-up no family ever adapted.'); if (R.seen.maxStep > 3) err('A family adapted past three steps.');
   return out; }
