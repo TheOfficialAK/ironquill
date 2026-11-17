@@ -140,6 +140,7 @@ import { slotPop } from './gearsheet.js';
 import { careLine } from '../sim/care.js';
 import { slotChoices, keepPiece, gearSpot, SPOT_WORD, FIT_WORD, fitMode } from '../sim/gear.js';
 import { cabinetSheet } from './cabinetsheet.js';
+import { shownLog } from '../sim/changelog.js';      // WHAT'S NEW (iq-m5-315)
 import { collectionsSheet, deedsSheet, fameSheet, annalsSheet, warRecordSheet, tomesSheet } from './collectsheet.js';
 import { PRESETS, presetOf, applyPreset } from '../sim/presets.js';      // Charter presets (iq-m5-266)      // collections (iq-m5-191)
 import { handbookSheet } from './handbooksheet.js';
@@ -1682,6 +1683,7 @@ export class Hud {
     } else if (m.k === 'charter'){ this.charterSheet(g, x, y, w, h);      // the Guild screen's tiles (iq-m5-176): the Charter, the household, the couriers
     } else if (m.k === 'household'){ panel(g, x, y, w, h, 'THE HOUSEHOLD'); householdTab(this, g, x, y + 12, w, h - 12); householdPop(this, g, x, y, w, h); this.hits.push({x, y, w, h, fn: () => {}});
     } else if (m.k === 'settings'){ panel(g, x, y, w, h, 'SETTINGS'); this.settingsSheet(g, x, y + 12, w, h - 12); this.hits.push({x, y, w, h, fn: () => {}});
+    } else if (m.k === 'changelog'){ panel(g, x, y, w, h, 'WHAT\'S NEW'); this.changelogSheet(g, x, y + 12, w, h - 12); this.hits.push({x, y, w, h, fn: () => {}});      // (iq-m5-315)
     } else if (m.k === 'couriers'){ panel(g, x, y, w, h, 'COURIERS'); couriersTab(this, g, x, y + 12, w, h - 12); this.hits.push({x, y, w, h, fn: () => {}});
     } else if (m.k === 'merchant'){ this.merchantSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'temple'){ this.templeSheet(g, x, y, w, h, closeBtn, para);
@@ -2620,9 +2622,18 @@ export class Hud {
     para(!S.music && !S.fx ? 'The game is silent.' : `${S.music ? 'A quiet score that follows the place and the moment' : 'No score'}${S.fx ? `${S.music ? ', with' : '; only'} the sounds of the world: steel, steps, fire, spells, rain and crowds` : ''}. It starts at your first touch and keeps to the phone's silent switch.`, DIM);
     // the version as a button (iq-m5-241, view/update.js): a tap looks for a newer build, saves and reloads into it
     ly += 6; this.tipT(g, 'VERSION', x + 10, ly, GOLD, 'left', 'version'); ly += 10;
-    { const TB = this.thumb(0); versionPlate(g, x + w/2, ly + Math.round((TB - 14)/2), TB, this.hits, () => this.onVersion && this.onVersion(), T, textWidth); ly += TB + 2; }
+    { const TB = this.thumb(0), lbl = 'WHAT\'S NEW', cw = textWidth(lbl) + 12, vy = ly + Math.round((TB - 14)/2);      /* the version and WHAT'S NEW side by side (iq-m5-315) */
+      versionPlate(g, x + 10 + Math.floor((w - 28 - cw)/2), vy, TB, this.hits, () => this.onVersion && this.onVersion(), T, textWidth);
+      chip(this, g, x + w - 10 - cw, vy, lbl, () => this.open({k: 'changelog', prev: this.modal})); const H = this.hits[this.hits.length - 1]; H.tip = 'changelog'; H.go = 'changelog'; ly += TB + 2; }
     if (ly > y + h - 4 && !M._settingsTight) M._settingsTight = true;
     return ly; }      /* (13 Nov: with the sound's switches SETTINGS ran past the bar on a Pro Max; what the version does is in its tip, VERSION) */
+  /* WHAT'S NEW (iq-m5-315; the user, 17 Nov): the newest five updates, each its version and date, then a line or three;
+     paged with the arrows when it does not fit, never scrolled (sim/changelog.js) */
+  changelogSheet(g, x, y, w, h){ const B = [];
+    B.push(this.tb(g, 'What the newest updates brought, newest first.', x + 10, w - 20, FAINT, 6, 'changelog'));
+    for (const e of shownLog()){ B.push({h: 13, draw: by => { T(g, e.v.toUpperCase(), x + 10, by + 1, GOLD); T(g, e.date, x + w - 10, by + 1, FAINT, 'right'); }});
+      e.lines.forEach((l, i) => { const L = wrap(l, w - 32); B.push({h: L.length*10 + (i === e.lines.length - 1 ? 8 : 2), draw: by => { g.fillStyle = DIM; g.fillRect(x + 14, by + 3, 3, 3); L.forEach((t, j) => T(g, t, x + 22, by + j*10, CREAM)); this.tipHit(x + 10, by - 2, w - 20, L.length*10 + 2, 'changelog'); }}); }); }
+    this.pagedBlocks(g, 'changelog', B, x, y, w, y + h - 8); }
   /* a row of tabs sized to their labels, spread over the width given */
   tabs(g, x, y, w, list, cur, set){
     const at = [], need = list.map(([, nm]) => textWidth(nm) + 10), gap = 4, room = w - gap*(list.length - 1); let bx = x;
