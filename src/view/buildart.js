@@ -81,7 +81,15 @@ export const WEATHERING = {
   // leaves; the fells' stone with lichen and the snow's damp; the forest's edge earthy and mossy
   weald: {foot: [74, 104, 58], footH: 12, footK: .46, streak: [56, 70, 48], streakK: .5, stain: .3, fall: 0},
   fells: {foot: [176, 172, 128], footH: 8, footK: .4, streak: [70, 70, 66], streakK: .4, stain: .26, fall: 0},
-  wealdedge: {foot: [86, 96, 58], footH: 11, footK: .44, streak: [60, 62, 50], streakK: .45, stain: .3, fall: .3}};
+  wealdedge: {foot: [86, 96, 58], footH: 11, footK: .44, streak: [60, 62, 50], streakK: .45, stain: .3, fall: .3},
+  // other guilds' halls by their country (BC7, iq-m5-306): the Heartland's road dust, the woods' moss, the fen's green
+  // damp, the downs' chalk, the fells' lichen and snow-damp (the Cinder Reach's soot is the mining style's)
+  rival_heart: {foot: [112, 96, 70], footH: 9, footK: .38, streak: [62, 58, 56], streakK: .45, stain: .24, fall: .2},
+  rival_weald: {foot: [72, 102, 56], footH: 12, footK: .46, streak: [56, 68, 48], streakK: .5, stain: .3, fall: .1},
+  rival_fen: {foot: [58, 90, 52], footH: 15, footK: .54, streak: [52, 62, 50], streakK: .5, stain: .38, fall: .1},
+  rival_downs: {foot: [196, 192, 176], footH: 8, footK: .36, streak: [92, 92, 88], streakK: .4, stain: .22, fall: .3},
+  rival_cinder: {foot: [40, 36, 38], footH: 10, footK: .5, streak: [34, 32, 34], streakK: .6, stain: .36, fall: .1},
+  rival_fells: {foot: [180, 176, 134], footH: 8, footK: .4, streak: [70, 70, 66], streakK: .4, stain: .26, fall: 0}};
 /* how each kind of building is built: storeys [min, max], roof shape, a tower, chimneys, a sign, an awning, a banner */
 const USE = {
   home: {st: [1, 2], chim: 1}, inn: {st: [2, 3], chim: 2, sign: 'bed', flowers: 1}, tavern: {st: [2, 2], chim: 1, sign: 'mug'},
