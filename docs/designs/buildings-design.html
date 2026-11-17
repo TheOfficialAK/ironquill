@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Buildings With Character</title>
+<meta name="description" content="Buildings with character and the Guild Quarter lit at night.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{
+ --bg:#eef1f0; --panel:#ffffff; --ink:#1b2226; --muted:#55626a; --line:#d2dad8; --band:#e4e9e8;
+ --iron:#33485a; --acc:#127a66; --accSoft:#d9eee8; --rec:#1f6b4f; --recSoft:#dcefe6; --warn:#955512; --warnSoft:#f6ead9;
+ --gap:#a3361f; --gapSoft:#f6e0da; --ok:#2f6f3a; --stage:#232733; --stageInk:#d9d4e2;
+ --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+ --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+ --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+ --bg:#11171a; --panel:#192125; --ink:#e2e8e8; --muted:#9caaae; --line:#2c393d; --band:#1f292d;
+ --iron:#b4c6d4; --acc:#5fd6ba; --accSoft:#143029; --rec:#6fcfa4; --recSoft:#16302a; --warn:#e5a85a; --warnSoft:#2e2416;
+ --gap:#f08a72; --gapSoft:#35201b; --ok:#8fd49a; --stage:#232733; --stageInk:#d9d4e2; color-scheme:dark}}
+:root[data-theme="dark"]{
+ --bg:#11171a; --panel:#192125; --ink:#e2e8e8; --muted:#9caaae; --line:#2c393d; --band:#1f292d;
+ --iron:#b4c6d4; --acc:#5fd6ba; --accSoft:#143029; --rec:#6fcfa4; --recSoft:#16302a; --warn:#e5a85a; --warnSoft:#2e2416;
+ --gap:#f08a72; --gapSoft:#35201b; --ok:#8fd49a; --stage:#232733; --stageInk:#d9d4e2; color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;margin:0;overflow-x:hidden;
+ padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:800px;margin:0 auto;display:grid;gap:32px}
+.wrap>*{min-width:0}
+h1,h2,h3,h4{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+h1{font-size:2.6rem;font-weight:700}
+h2{font-size:1.7rem;font-weight:600;color:var(--iron);border-bottom:2px solid var(--line);padding-bottom:6px}
+h3{font-size:1.25rem;font-weight:600}
+h4{font-size:1.06rem;font-weight:600;color:var(--iron)}
+p{margin:0;max-width:68ch}
+.lede{display:grid;gap:10px;color:var(--muted)}
+.lede strong{color:var(--ink)}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.how{background:var(--accSoft);border-radius:8px;padding:14px 16px;display:grid;gap:6px}
+section{display:grid;gap:14px;min-width:0}
+section>*{min-width:0}
+.nums{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:2px;min-width:0}
+.num b{font-family:var(--display);font-size:2rem;font-weight:700;color:var(--acc);line-height:1;font-variant-numeric:tabular-nums}
+.num span{font-size:.88rem;color:var(--muted)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:7px;align-content:start;min-width:0}
+.box p,.box li{font-size:.93rem}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel);-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.89rem}
+table.narrow{min-width:360px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--display);font-size:1.02rem;font-weight:600;color:var(--iron);background:var(--band)}
+td.c,th.c{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.gap{color:var(--gap);font-weight:600}
+td.ok{color:var(--ok);font-weight:600}
+tr.reg td{background:var(--accSoft);font-family:var(--display);font-size:1.05rem;font-weight:600;color:var(--iron)}
+.tag{display:inline-block;font-family:var(--mono);font-size:.68rem;padding:2px 7px;border-radius:99px;background:var(--band);color:var(--ink);white-space:nowrap}
+.found{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:8px;padding:12px 14px;display:grid;gap:4px}
+.found p{font-size:.94rem}
+.bare{border-left-color:var(--gap)}
+ul.plain{margin:0;padding-left:20px;display:grid;gap:6px}
+ul.plain li{max-width:68ch}
+.order{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.order li{display:grid;grid-template-columns:58px 1fr;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.order li>div{min-width:0}
+.order li.m6{background:transparent;border:1px dashed var(--line);color:var(--muted);font-size:.92rem}
+.order .st{font-family:var(--mono);color:var(--acc);font-size:.85rem;padding-top:2px}
+.order li.m6 .st{color:var(--muted)}
+.size{font-family:var(--mono);font-size:.75rem;color:var(--warn);white-space:nowrap;margin-left:4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:10px;min-width:0}
+.card header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.id{font-family:var(--mono);font-size:.85rem;color:var(--acc)}
+.q{color:var(--muted);font-size:.95rem}
+ol.opts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ol.opts li{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:8px 10px;border-radius:6px;border:1px solid var(--line)}
+ol.opts li>span{min-width:0}
+ol.opts li.r{background:var(--recSoft);border-color:transparent}
+ol.opts b.k{font-family:var(--mono);color:var(--iron)}
+ol.opts li.r b.k{color:var(--rec)}
+.pick{font-family:var(--mono);font-size:.7rem;color:var(--rec);letter-spacing:.06em;text-transform:uppercase;margin-left:6px;white-space:nowrap}
+.why{font-size:.9rem;color:var(--muted)}
+.answer{font-family:var(--mono);font-size:1rem;background:var(--recSoft);border-radius:6px;padding:10px 14px;color:var(--rec);overflow-wrap:anywhere}
+.stage{background:var(--stage);border-radius:8px;padding:14px 12px 10px;display:flex;flex-wrap:wrap;gap:14px 10px;justify-content:space-around;align-items:flex-end}
+.stage figure{margin:0;display:grid;gap:5px;justify-items:center;min-width:0}
+.stage figcaption{font-family:var(--mono);font-size:.66rem;color:var(--stageInk);text-align:center;max-width:150px}
+.stage figcaption b{display:block;color:#fff;font-weight:500}
+.stage svg{display:block;max-width:100%;height:auto;shape-rendering:crispEdges}
+.cap{font-size:.86rem;color:var(--muted)}
+.bar{display:flex;height:12px;border-radius:3px;overflow:hidden;background:var(--band);min-width:80px}
+.bar i{display:block;background:var(--acc)}
+.foot{font-size:.9rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;display:grid;gap:6px}
+.toc{display:flex;flex-wrap:wrap;gap:6px}
+.toc a{font-family:var(--mono);font-size:.74rem;color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:3px 9px;background:var(--panel)}
+a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (max-width:480px){h1{font-size:2.1rem} h2{font-size:1.42rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="lede">
+<p class="eyebrow">Design for sign-off · 17 Nov · from a read-only audit of origin/main</p>
+<h1>Buildings with character</h1>
+<p>On 15 Nov, with a shot of the Guild Quarter: "buildings should not all look like bloody warehouses lol. the guild hall should look grand inside (eventually) and out. as for some buildings in town or certain locales", and the Quarter lit outdoors at night from its first stages. This page shows how buildings are drawn now, then proposes a shape for each by what it is, the great hall grand by tier inside and out, landmarks in their country's style, and the Quarter's lights.</p>
+<p>The pictures are small sketches, front on, to show the shapes only; the game draws every building as a lit solid in its own isometric style, with its own stone, slate, timber and weathering.</p>
+</header>
+
+<nav class="toc"><a href="#now">How it works now</a><a href="#grammar">Shapes by what it is</a><a href="#hall">The great hall</a><a href="#rooms">The Quarter's rooms</a><a href="#towns">Towns' landmarks</a><a href="#lights">The Quarter's lights</a><a href="#engines">Engines</a><a href="#order">Build order</a><a href="#decide">Decisions</a></nav>
+
+<section id="now">
+<h2>1 · How buildings are drawn now</h2>
+<div class="grid">
+<div class="box"><h4>One box, one roof</h4><p>Every building is a rectangle on the grid, its walls raised to a number of storeys and one roof over the whole of it: a gable, a hip, a pyramid or battlements. A tower (a spire, a pyramid tower or a bell cote) can stand on a few kinds, and the great places (the cathedral, the palace, a guild hall's tower) have their own measures.</p></div>
+<div class="box"><h4>Finish, not form</h4><p>A building's kind picks flags: storeys and their height, chimneys, buttresses, porches, quoins, dormers, a cupola, banners, the windows' shape, ivy. The Guild Quarter's 16 buildings and its new wings and Ward all share the one box; a room's tiers add a storey, height, a cupola or banners, never a new shape.</p></div>
+<div class="box"><h4>The great hall</h4><p>A box 22 by 17 under one steep hip roof with two great chimneys, buttresses, a porch and a cupola from its third tier. Its condition (a ruin to proud) changes its repair, not its shape.</p></div>
+<div class="box"><h4>Towns</h4><p>Each place's style (stone, timber, plaster, logs, thatch, slate, turf) and since iq-m5-269 its own inns, taverns, markets and frontages (gable to the street, a jetty, a porch, an arch, a bay, an outside stair). The civic buildings and landmarks other than the great few are still single boxes.</p></div>
+</div>
+<div class="found bare"><h4>The Quarter at night</h4><p>The lanterns painted by every guild building's door give no light. Real light outdoors comes only from the gate's braziers (from rank E), the lamps on the avenue and round the square once the great hall's condition reaches its fourth step (Comfortable), the Ward's muster field (rank D) and the Treasury's lamp decor. Before that the Quarter's lanes are dark.</p></div>
+<div class="stage"><figure><canvas data-m="today" width="288" height="168"></canvas><figcaption><b>Today</b>every room the same long box</figcaption></figure><figure><canvas data-m="today2" width="288" height="168"></canvas><figcaption><b>Today, tier V</b>taller, a cupola, banners</figcaption></figure></div>
+</section>
+
+<section id="grammar">
+<h2>2 · Shapes by what a building is</h2>
+<p>The proposal: a building is put together from masses, each with its own roof, joined where they meet. The World Builder picks the masses by the building's kind, its tier and its country, inside the footprint the sim already uses, so doors, rooms and paths stay where they are.</p>
+<div class="scroll"><table>
+<thead><tr><th>Mass</th><th>What it is</th><th>Used for</th></tr></thead>
+<tbody>
+<tr><td>Main range</td><td>The body of the building, its long roof</td><td>Every building</td></tr>
+<tr><td>Cross wing</td><td>A wing at right angles with its gable to the front</td><td>Halls, inns, manors, the infirmary</td></tr>
+<tr><td>Tower</td><td>Square or round, with a pyramid, a spire, battlements or a lantern</td><td>The archive, the chapel, the keep, town halls</td></tr>
+<tr><td>Porch or gatehouse</td><td>A projecting entrance, an arch through it</td><td>The great hall, the gate lodge, the treasure house</td></tr>
+<tr><td>Lean-to and open bays</td><td>A low roof against a wall; bays open under it</td><td>The forge, stables, the mess, markets</td></tr>
+<tr><td>Jetty and bay</td><td>An upper storey out over the street; a bay window</td><td>The tavern, merchants' houses</td></tr>
+<tr><td>Apse and clerestory</td><td>A rounded end; a raised row of high windows</td><td>The chapel, the trophy gallery, temples</td></tr>
+<tr><td>Buttressed hall</td><td>Tall walls stepped with buttresses between tall windows</td><td>The great hall, the hall of heroes, cathedrals</td></tr>
+</tbody></table></div>
+<p class="cap">Roofs come in gable, hip, half-hip, catslide, pyramid, cone, spire and battlements, with valleys where they meet, louvres for smoke and lanterns for light. Ordinary homes keep simple shapes so the landmarks stand out.</p>
+</section>
+
+<section id="hall">
+<h2>3 · The great hall, grand by tier</h2>
+<div class="stage">
+<figure><canvas data-m="hall1" width="288" height="168"></canvas><figcaption><b>Tier I</b>a tall hall, patched, a porch</figcaption></figure>
+<figure><canvas data-m="hall3" width="288" height="168"></canvas><figcaption><b>Tier III</b>buttresses, tall windows, a cross wing, the bell tower begun</figcaption></figure>
+<figure><canvas data-m="hall5" width="288" height="168"></canvas><figcaption><b>Tier V</b>the clock and bell tower, the gatehouse porch, traceried windows, banners</figcaption></figure>
+</div>
+<div class="grid">
+<div class="box"><h4>Outside</h4><ul class="plain"><li>I: the main range raised tall, a porch, the founders' corner mended.</li><li>II: buttresses down the long walls, the great chimneys, the windows lengthened.</li><li>III: a cross wing for the high table, the base of a tower, tall windows with tracery.</li><li>IV: the tower to its belfry, a louvre on the ridge, banners between the windows.</li><li>V: the clock and bell tower with its lantern, a gatehouse porch with the guild's arms carved over the arch, pinnacles.</li></ul></div>
+<div class="box"><h4>Inside (walls down at the usual zoom)</h4><ul class="plain"><li>I: bare stone, the long table, the hearth.</li><li>II: a dais and the high seat, the first hangings.</li><li>III: a row of columns down each side, a minstrels' gallery over the door.</li><li>IV: chandeliers on chains, the honours board and trophies on the walls, a great carved hearth.</li><li>V: a painted ceiling's beams, banners of every rank won, tall windows throwing coloured light across the floor by day.</li></ul></div>
+</div>
+<p class="cap">The hall's footprint and doors stay as the sim has them; columns and the dais stand where nobody walks today, and the raid map reads them as solid.</p>
+</section>
+
+<section id="rooms">
+<h2>4 · Each room its own shape</h2>
+<div class="stage">
+<figure><canvas data-m="forge" width="216" height="140"></canvas><figcaption><b>The forge</b>open bays, a great chimney</figcaption></figure>
+<figure><canvas data-m="tavern" width="216" height="140"></canvas><figcaption><b>The tavern</b>a jettied front, two gables</figcaption></figure>
+<figure><canvas data-m="archive" width="216" height="140"></canvas><figcaption><b>The archive</b>a tower over the reading room</figcaption></figure>
+<figure><canvas data-m="trophy" width="216" height="140"></canvas><figcaption><b>The trophy hall</b>a long gallery with high windows</figcaption></figure>
+<figure><canvas data-m="vault" width="216" height="140"></canvas><figcaption><b>The treasure house</b>a squat strongroom, iron door</figcaption></figure>
+<figure><canvas data-m="chapel" width="216" height="140"></canvas><figcaption><b>The chapel</b>a nave and its bell tower</figcaption></figure>
+</div>
+<div class="scroll"><table>
+<thead><tr><th>Room</th><th>Its shape</th></tr></thead>
+<tbody>
+<tr><td>Barracks</td><td>A long range under a catslide, a stair tower at one end, a loft's dormers from tier IV</td></tr>
+<tr><td>Tavern</td><td>A jettied upper storey over the lane, two gables to the front, a bay, a hanging sign; the brewhouse louvre at V</td></tr>
+<tr><td>Infirmary</td><td>An H: two wards joined by a low cloister, a herb garth between</td></tr>
+<tr><td>Training yard</td><td>An open yard with a covered walk and a judges' loggia</td></tr>
+<tr><td>Archive</td><td>A two-storey reading room with a square tower; the map table's lantern on the tower at V</td></tr>
+<tr><td>Forge</td><td>Open bays under a lean-to, a great square chimney, a second hearth's stack at IV, the trip hammer's shed at V</td></tr>
+<tr><td>Armoury</td><td>A stout stone store, barred, a small corner turret</td></tr>
+<tr><td>Chapel</td><td>A nave with an apse, a bell tower, a rose window in the gable</td></tr>
+<tr><td>Treasure house</td><td>Squat and thick-walled, a flat roof behind battlements, an iron door in a deep arch</td></tr>
+<tr><td>Trophy hall</td><td>A long gallery with a clerestory of high windows, a great arched door for the biggest beasts at V</td></tr>
+<tr><td>Map Room</td><td>A round tower with a cone roof and a viewing platform</td></tr>
+<tr><td>Gate lodge, stables, guest house, the Ward's buildings and the wings</td><td>Each by the same rules: the gate lodge an arch between two towers, the stables a courtyard, the observatory a domed tower, the keep a great tower</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="towns">
+<h2>5 · Towns' landmarks in their country's style</h2>
+<p>Guildhalls, temples, keeps, market halls, town halls and the richest merchants' houses get the mass grammar too, each in its country's way. Homes and small shops stay modest, so the landmarks read from across a town.</p>
+<div class="stage">
+<figure><canvas data-m="vell" width="180" height="130"></canvas><figcaption><b>Vellmarch</b>grey stone church, a square tower</figcaption></figure>
+<figure><canvas data-m="heart" width="180" height="130"></canvas><figcaption><b>Heartland</b>a jettied guildhall on posts</figcaption></figure>
+<figure><canvas data-m="fen" width="180" height="130"></canvas><figcaption><b>Gloamfen</b>a long hall on stilts, reed roof</figcaption></figure>
+<figure><canvas data-m="cinder" width="180" height="130"></canvas><figcaption><b>Cinder Reach</b>a basalt tower, a furnace stack</figcaption></figure>
+<figure><canvas data-m="frost" width="180" height="130"></canvas><figcaption><b>Frostspine</b>a longhouse with carved gables</figcaption></figure>
+</div>
+<div class="scroll"><table>
+<thead><tr><th>Country</th><th>Its landmarks</th></tr></thead>
+<tbody>
+<tr><td>Vellmarch</td><td>Coursed grey stone, slate, square church towers, a market cross under a little roof</td></tr>
+<tr><td>Heartland and Highmoor</td><td>Jettied timber halls on posts over an open market floor, tall merchants' houses gable to the street, the cathedral and the palace as built</td></tr>
+<tr><td>Saltmere and the coast</td><td>Whitewashed custom houses with a lookout tower, chapels with a lantern for ships, warehouses with hoists</td></tr>
+<tr><td>Gloamfen</td><td>Long halls on stilts, steep reed roofs, walkways round them, a bell on a frame</td></tr>
+<tr><td>Cinder Reach</td><td>Basalt towers, iron-banded doors, furnace stacks, guildhalls with arcades of black stone</td></tr>
+<tr><td>Frostspine</td><td>Longhouses with carved gable horns and turf, a jarl's hall on a stone plinth, round stone towers</td></tr>
+<tr><td>The north (with M6.7 on)</td><td>Its own, from the north design: never a southern piece renamed</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="lights">
+<h2>6 · The Quarter lit at night, from the first stage</h2>
+<p>Every light below is real: it lights the ground and the walls by the game's soft light, casts shadows, flickers if it is a flame and goes out at dawn.</p>
+<div class="stage">
+<figure><canvas data-m="n0" width="220" height="160"></canvas><figcaption><b>The ruin</b>the founders' fire, two lanterns at their corner, a brazier at the gate</figcaption></figure>
+<figure><canvas data-m="n1" width="220" height="160"></canvas><figcaption><b>Rooms raised</b>a lantern by every built room's door</figcaption></figure>
+<figure><canvas data-m="n2" width="220" height="160"></canvas><figcaption><b>Grown</b>lamp posts on the lanes and square, braziers at the guard posts</figcaption></figure>
+</div>
+<div class="grid">
+<div class="box"><h4>By stage</h4><ul class="plain"><li>From the first night: the founders' campfire, two lanterns hung at their corner of the great hall, a brazier at the gate.</li><li>As each room is raised: a lantern by its door (two from tier IV), lit by the household at dusk.</li><li>As the lanes are cleared (rank E): lamp posts along them; round the square once it is paved (rank D); along the avenue and round the greens once the grounds are restored.</li><li>Where a guard stands (the gate, the treasure house, the Ward's gate): braziers, lit while someone is on watch.</li></ul></div>
+<div class="box"><h4>Windows</h4><p>Lit from inside while someone is in the room and awake, going dark room by room through the night, as the towns' windows do.</p></div>
+<div class="box"><h4>Cost</h4><p>Real lights are baked when they stand still and only their flicker is drawn each frame, as the towns' lamps are. A frame-time check in the Quarter at night holds it.</p></div>
+</div>
+</section>
+
+<section id="engines">
+<h2>7 · What every engine checks</h2>
+<ul class="plain">
+<li><strong>World Builder:</strong> every mass inside its building's footprint; doors where the sim has them; no tower or wing over a lane, a plot or another building; the catalogue and the policing's flat-sprite check.</li>
+<li><strong>Lighting:</strong> every lantern, lamp and brazier a real light; none painted without light; nothing lit by day; the night frame's time.</li>
+<li><strong>Logic and realism:</strong> the raid map and the paths unchanged where people walk; columns and daises solid; determinism "same".</li>
+<li><strong>Weather:</strong> no rain inside an open building; snow on the new roofs by the month.</li>
+<li><strong>UI:</strong> walls down at the usual zoom and whole past it; peeking in keeps the two back walls; plates and tags clear.</li>
+<li><strong>Policing and language:</strong> the World Builder's bar on every place; tips for anything new; the shots tools for the eye.</li>
+</ul>
+</section>
+
+<section id="order">
+<h2>8 · Build order</h2>
+<ol class="order">
+<li><span class="st">BC1</span><div><strong>The Quarter's lights.</strong> Real lanterns by doors, lamp posts by rank, braziers at guard posts, windows by who is inside. Small, and seen at once. <span class="size">S</span></div></li>
+<li><span class="st">BC2</span><div><strong>The mass grammar.</strong> Masses and roofs joined, in the World Builder, with the old box kept for anything not yet given a shape. <span class="size">L</span></div></li>
+<li><span class="st">BC3</span><div><strong>The great hall outside.</strong> Its five tiers. <span class="size">M</span></div></li>
+<li><span class="st">BC4</span><div><strong>The great hall inside.</strong> Columns, the dais, the gallery, chandeliers, hangings by tier. <span class="size">M</span></div></li>
+<li><span class="st">BC5</span><div><strong>The Quarter's rooms, wings and the Ward.</strong> Each its own shape by tier. <span class="size">L</span></div></li>
+<li class="m6"><span class="st">M6</span><div>Done alongside M6, as you asked: BC6 and BC7 can sit between M6 parts.</div></li>
+<li><span class="st">BC6</span><div><strong>Towns' landmarks in the south.</strong> Civic buildings and landmarks by country. <span class="size">L</span></div></li>
+<li><span class="st">BC7</span><div><strong>Rival guilds' halls.</strong> The same grammar for M6.1's halls, so a rival's hall reads as grand as its rank. <span class="size">M</span></div></li>
+</ol>
+</section>
+
+<section id="decide">
+<h2>9 · Your decisions</h2>
+
+<div class="card"><header><span class="id">D1</span><h3>Footprints</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>Keep every footprint the sim uses; the masses fit inside it. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>Let the World Builder change footprints too (L-shapes, courtyards).</span></li>
+</ol><p class="why">A changes only what is drawn, so raids, paths and saves are untouched. B would change the Quarter's grid and every old save's layout.</p></div>
+
+<div class="card"><header><span class="id">D2</span><h3>Which buildings get shapes</h3></header>
+<ol class="opts">
+<li><b class="k">A</b><span>The Guild Quarter only.</span></li>
+<li class="r"><b class="k">B</b><span>The Quarter, then towns' landmarks and civic buildings; homes stay simple. <span class="pick">Recommended</span></span></li>
+<li><b class="k">C</b><span>Every building, homes included.</span></li>
+</ol><p class="why">Your note named the hall and "some buildings in town or certain locales"; simple homes make the landmarks stand out.</p></div>
+
+<div class="card"><header><span class="id">D3</span><h3>The great hall's tower</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>A clock and bell tower at tier V, begun at III, its bell rung for a raid and at a great win. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>A bell tower only.</span></li>
+<li><b class="k">C</b><span>Twin towers flanking the porch.</span></li>
+</ol><p class="why">One tall tower reads from across the Quarter and on the realm map; the bell gives it something to do.</p></div>
+
+<div class="card"><header><span class="id">D4</span><h3>The lights from the first night</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>As shown: the founders' fire and lanterns from day one, a lantern at each built room's door, posts by rank, braziers where a guard stands. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>Door lanterns from day one, but posts and braziers only at today's stages.</span></li>
+</ol><p class="why">A matches your note (lanterns by every door and at the gate, posts on the lanes and square, braziers where the guard stands) from the first stages.</p></div>
+
+<div class="card"><header><span class="id">D5</span><h3>When to build it</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>BC1 (the lights) at once; the rest alongside M6, as you parked it. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>All of it alongside M6.</span></li>
+</ol><p class="why">The lights are small and fix the dark Quarter now.</p></div>
+
+<p class="eyebrow">The recommended answer</p>
+<p class="answer">D1A D2B D3A D4A D5A</p>
+</section>
+
+<div class="foot">
+<h3>Rules every part keeps</h3>
+<p>Depth everywhere: every mass lit and shaded, cast and contact shadows, never painted on. Buildings stay shut by the town rules; the Quarter's walls down at the usual zoom with the back two standing. The World Builder decides layouts. View only.</p>
+</div>
+
+<script>
+(function(){
+const C = {sky:'#232733', st:'#9aa0a3', stD:'#6f767a', stK:'#4a5054', sl:'#4f5b68', slD:'#3a4450', tim:'#5e4230', pl:'#d9cfb6', plD:'#b7ad95', win:'#2a3038', lit:'#ffcf6a', glow:'rgba(255,190,90,', ban:'#2c3a78', gold:'#f2c55e', iron:'#3a3f44', reed:'#a08a55', reedD:'#7d6a3e', bas:'#3d3b3c', basD:'#2b2a2b', fire:'#ff8a3a', turf:'#5c7a3c', grass:'#3a4a32', lane:'#6b665c', snow:'#e8eef2'};
+const S = 3;
+function px(g, x, y, w, h, c){ g.fillStyle = c; g.fillRect(x*S, y*S, w*S, h*S); }
+function tri(g, x, y, w, h, c, c2){ // a gable from base y (bottom) up h; c lit left half, c2 right half
+  for (let i = 0; i < h; i++){ const ww = Math.round(w*(h - i)/h), x0 = x + Math.round((w - ww)/2); px(g, x0, y - i - 1, Math.ceil(ww/2), 1, c); px(g, x0 + Math.ceil(ww/2), y - i - 1, ww - Math.ceil(ww/2), 1, c2 || c); } }
+function hip(g, x, y, w, h, c, c2){ for (let i = 0; i < h; i++){ const ins = Math.round(i*(w*.32)/h), ww = w - 2*ins; px(g, x + ins, y - i - 1, Math.ceil(ww/2), 1, c); px(g, x + ins + Math.ceil(ww/2), y - i - 1, ww - Math.ceil(ww/2), 1, c2 || c); } }
+function wall(g, x, y, w, h, c, c2){ px(g, x, y - h, w, h, c); if (c2) px(g, x + w - Math.max(1, Math.round(w*.18)), y - h, Math.max(1, Math.round(w*.18)), h, c2); }
+function win(g, x, y, w, h, lit, arch){ px(g, x, y - h, w, h, lit ? C.lit : C.win); if (arch) px(g, x, y - h - 1, w, 1, C.stD); }
+function cren(g, x, y, w, c){ for (let i = 0; i < w; i += 2) px(g, x + i, y - 2, 1, 2, c); }
+function flag(g, x, y){ px(g, x, y - 8, 1, 8, C.iron); px(g, x + 1, y - 8, 4, 3, C.ban); px(g, x + 1, y - 7, 1, 1, C.gold); }
+function ground(g, W, H){ px(g, 0, 0, W, H, C.sky); px(g, 0, H - 4, W, 4, C.grass); }
+function shadow(g, x, y, w){ g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x*S, y*S, w*S, S); }
+const M = {
+ today(g){ ground(g, 96, 56); const y = 52; shadow(g, 10, y, 76); wall(g, 10, y, 76, 18, C.st, C.stD); tri(g, 9, y - 18, 78, 14, C.sl, C.slD); for (let i = 16; i < 82; i += 9) win(g, i, y - 6, 3, 5); px(g, 46, y - 8, 4, 8, C.tim); px(g, 20, y - 36, 3, 6, C.stK); },
+ today2(g){ ground(g, 96, 56); const y = 52; shadow(g, 10, y, 76); wall(g, 10, y, 76, 26, C.st, C.stD); tri(g, 9, y - 26, 78, 14, C.sl, C.slD); for (let i = 16; i < 82; i += 9){ win(g, i, y - 6, 3, 5); win(g, i, y - 17, 3, 5); } px(g, 46, y - 8, 4, 8, C.tim); px(g, 45, y - 44, 6, 4, C.stD); tri(g, 44, y - 44, 8, 4, C.sl); flag(g, 13, y - 26); flag(g, 80, y - 26); },
+ hall(g, t){ ground(g, 96, 56); const y = 52; shadow(g, 14, y, 70);
+   wall(g, 16, y, 50, t >= 3 ? 30 : 26, C.st, C.stD); tri(g, 15, y - (t >= 3 ? 30 : 26), 52, 14, C.sl, C.slD);
+   if (t >= 2) for (let i = 16; i <= 66; i += 10) px(g, i, y - 22, 2, 22, C.stD);
+   for (let i = 20; i < 62; i += 10) win(g, i, y - 6, 4, t >= 3 ? 14 : 9, t >= 3, true);
+   if (t >= 3){ wall(g, 66, y, 16, 24, C.st, C.stD); tri(g, 65, y - 24, 18, 10, C.sl, C.slD); win(g, 72, y - 8, 4, 10, true, true); }
+   if (t >= 3){ const th = t >= 5 ? 46 : 34; wall(g, 4, y, 12, th, C.st, C.stD); if (t >= 4) win(g, 8, y - th + 10, 4, 5, false, true); if (t >= 5){ px(g, 7, y - th + 4, 6, 5, C.pl); px(g, 9, y - th + 5, 2, 2, C.iron); hip(g, 3, y - th, 14, 8, C.sl, C.slD); px(g, 9, y - th - 12, 2, 4, C.iron); } else cren(g, 4, y - th, 12, C.st); }
+   const pw = t >= 5 ? 12 : 8; wall(g, 41 - pw/2, y, pw, t >= 5 ? 20 : 12, C.st, C.stD); tri(g, 40 - pw/2, y - (t >= 5 ? 20 : 12), pw + 2, t >= 5 ? 7 : 5, C.sl, C.slD); px(g, 41 - 2, y - 9, 4, 9, C.tim); if (t >= 5){ px(g, 39, y - 16, 4, 3, C.ban); px(g, 40, y - 15, 2, 1, C.gold); }
+   if (t >= 4){ flag(g, 24, y - 30); flag(g, 58, y - 30); } px(g, 30, y - 50, 4, 8, C.stK); px(g, 52, y - 50, 4, 8, C.stK);
+   if (t === 1){ px(g, 60, y - 26, 6, 3, C.stK); px(g, 22, y - 24, 3, 2, C.stK); } },
+ hall1(g){ M.hall(g, 1); }, hall3(g){ M.hall(g, 3); }, hall5(g){ M.hall(g, 5); },
+ forge(g){ ground(g, 72, 46); const y = 42; shadow(g, 6, y, 60); wall(g, 26, y, 34, 18, C.st, C.stD); tri(g, 25, y - 18, 36, 10, C.sl, C.slD); px(g, 6, y - 12, 20, 2, C.slD); for (let i = 6; i <= 24; i += 6) px(g, i, y - 10, 2, 10, C.tim); px(g, 10, y - 6, 8, 4, C.fire); px(g, 44, y - 40, 8, 26, C.stK); px(g, 44, y - 42, 8, 2, C.stD); win(g, 32, y - 6, 4, 5, true); win(g, 50, y - 6, 4, 5, true); },
+ tavern(g){ ground(g, 72, 46); const y = 42; shadow(g, 8, y, 56); wall(g, 10, y, 52, 12, C.pl, C.plD); wall(g, 8, y - 12, 56, 12, C.pl, C.plD); for (let i = 8; i <= 64; i += 7) px(g, i, y - 24, 1, 12, C.tim); px(g, 8, y - 13, 56, 1, C.tim); tri(g, 8, y - 24, 28, 12, C.sl, C.slD); tri(g, 36, y - 24, 28, 12, C.sl, C.slD); win(g, 14, y - 16, 6, 4, true); win(g, 46, y - 16, 6, 4, true); px(g, 30, y - 8, 5, 8, C.tim); px(g, 38, y - 8, 10, 6, C.lit); px(g, 64, y - 10, 1, 4, C.iron); px(g, 65, y - 10, 4, 3, C.tim); },
+ archive(g){ ground(g, 72, 46); const y = 42; shadow(g, 10, y, 52); wall(g, 10, y, 40, 20, C.st, C.stD); hip(g, 9, y - 20, 42, 9, C.sl, C.slD); for (let i = 14; i < 46; i += 8){ win(g, i, y - 7, 3, 5, true, true); win(g, i, y - 16, 3, 5, false, true); } wall(g, 48, y, 14, 38, C.st, C.stD); hip(g, 47, y - 38, 16, 7, C.sl, C.slD); win(g, 53, y - 30, 4, 6, true, true); px(g, 54, y - 49, 2, 4, C.lit); },
+ trophy(g){ ground(g, 72, 46); const y = 42; shadow(g, 4, y, 64); wall(g, 4, y, 64, 14, C.st, C.stD); wall(g, 10, y - 14, 52, 9, C.st, C.stD); hip(g, 9, y - 23, 54, 7, C.sl, C.slD); px(g, 4, y - 15, 64, 1, C.slD); for (let i = 13; i < 60; i += 6) win(g, i, y - 16, 3, 5, true, true); for (let i = 8; i < 64; i += 8) px(g, i, y - 12, 2, 12, C.stD); px(g, 32, y - 11, 8, 11, C.tim); px(g, 32, y - 12, 8, 1, C.stD); },
+ vault(g){ ground(g, 72, 46); const y = 42; shadow(g, 14, y, 44); wall(g, 14, y, 44, 22, C.stD, C.stK); cren(g, 14, y - 22, 44, C.stD); px(g, 32, y - 12, 8, 12, C.stK); px(g, 33, y - 11, 6, 11, C.iron); for (let i = 34; i < 39; i += 2) px(g, i, y - 11, 1, 11, '#2a2e32'); win(g, 20, y - 14, 2, 4); win(g, 50, y - 14, 2, 4); px(g, 30, y - 8, 1, 2, C.lit); px(g, 41, y - 8, 1, 2, C.lit); },
+ chapel(g){ ground(g, 72, 46); const y = 42; shadow(g, 6, y, 58); wall(g, 18, y, 36, 18, C.st, C.stD); tri(g, 17, y - 18, 38, 13, C.sl, C.slD); px(g, 54, y - 14, 6, 14, C.st); hip(g, 54, y - 14, 6, 4, C.sl); for (let i = 24; i < 50; i += 7) win(g, i, y - 6, 3, 10, true, true); wall(g, 6, y, 12, 36, C.st, C.stD); win(g, 10, y - 28, 4, 5, false, true); tri(g, 5, y - 36, 14, 14, C.sl, C.slD); px(g, 34, y - 26, 4, 4, C.lit); },
+ vell(g){ ground(g, 60, 43); const y = 39; wall(g, 18, y, 30, 14, C.st, C.stD); tri(g, 17, y - 14, 32, 10, C.sl, C.slD); wall(g, 6, y, 12, 30, C.st, C.stD); cren(g, 6, y - 30, 12, C.st); win(g, 10, y - 22, 4, 5, false, true); for (let i = 23; i < 46; i += 7) win(g, i, y - 6, 3, 6, true, true); },
+ heart(g){ ground(g, 60, 43); const y = 39; for (let i = 8; i <= 50; i += 7) px(g, i, y - 10, 2, 10, C.tim); px(g, 6, y - 22, 48, 12, C.pl); for (let i = 6; i <= 54; i += 6) px(g, i, y - 22, 1, 12, C.tim); px(g, 6, y - 11, 48, 1, C.tim); tri(g, 5, y - 22, 50, 14, C.sl, C.slD); px(g, 27, y - 39, 6, 4, C.pl); tri(g, 26, y - 39, 8, 4, C.sl); win(g, 14, y - 18, 4, 4, true); win(g, 40, y - 18, 4, 4, true); },
+ fen(g){ ground(g, 60, 43); px(g, 0, 33*1, 60, 6, '#2c4a5e'); const y = 33; for (let i = 8; i <= 52; i += 6) px(g, i, y - 2, 1, 8, C.tim); px(g, 4, y - 3, 52, 1, C.tim); wall(g, 8, y - 3, 44, 9, C.tim); tri(g, 6, y - 12, 48, 18, C.reed, C.reedD); win(g, 18, y - 6, 3, 3, true); win(g, 38, y - 6, 3, 3, true); px(g, 54, y - 14, 1, 11, C.tim); px(g, 52, y - 14, 5, 1, C.tim); px(g, 53, y - 13, 3, 3, C.gold); },
+ cinder(g){ ground(g, 60, 43); const y = 39; wall(g, 16, y, 30, 16, C.bas, C.basD); hip(g, 15, y - 16, 32, 6, C.slD); for (let i = 20; i < 44; i += 6){ px(g, i, y - 10, 4, 10, C.basD); px(g, i + 1, y - 9, 2, 5, C.fire); } wall(g, 6, y, 10, 34, C.bas, C.basD); cren(g, 6, y - 34, 10, C.bas); win(g, 9, y - 26, 3, 4, true); px(g, 48, y - 30, 6, 30, C.basD); px(g, 49, y - 33, 4, 3, '#5a5555'); },
+ frost(g){ ground(g, 60, 43); const y = 39; wall(g, 6, y, 48, 10, C.tim, '#4a3424'); tri(g, 4, y - 10, 52, 16, C.turf, '#4a6431'); tri(g, 20, y - 20, 20, 6, C.snow, '#cfd8de'); px(g, 27, y - 29, 2, 3, C.tim); px(g, 31, y - 29, 2, 3, C.tim); px(g, 25, y - 31, 2, 2, C.tim); px(g, 33, y - 31, 2, 2, C.tim); px(g, 26, y - 8, 6, 8, '#3a281c'); win(g, 14, y - 6, 3, 3, true); win(g, 42, y - 6, 3, 3, true); },
+ night(g, stage){ const W = 73, H = 53; px(g, 0, 0, W, H, '#151a22'); const L = [[0, 13, 73, 2], [19, 0, 2, 53], [44, 0, 3, 53], [0, 32, 73, 2], [28, 44, 20, 9]]; for (const l of L) px(g, l[0], l[1], l[2], l[3], '#262b30');
+   const R = [['trophy', 3, 3, 15, 9, 'S'], ['archive', 22, 4, 14, 8, 'S'], ['chapel', 47, 2, 12, 10, 'S'], ['tavern', 3, 15, 15, 10, 'E'], ['great', 21, 15, 22, 17, 'S'], ['maproom', 47, 14, 7, 7, 'S'], ['infirmary', 47, 23, 14, 10, 'W'], ['vault', 20, 34, 8, 9, 'E'], ['barracks', 36, 34, 8, 11, 'W'], ['forge', 47, 36, 12, 8, 'W'], ['armoury', 60, 36, 8, 8, 'S']];
+   const built = stage === 0 ? [] : stage === 1 ? ['tavern', 'barracks', 'forge', 'infirmary', 'great', 'vault'] : R.map(r => r[0]);
+   const lights = [];
+   for (const [id, x, y, w, h, d] of R){ const b = built.includes(id) || id === 'great' && stage > 0; px(g, x, y, w, h, b ? '#3a4048' : '#24282d'); if (!b){ g.strokeStyle = '#3a4048'; g.lineWidth = 1; g.strokeRect(x*S + .5, y*S + .5, w*S - 1, h*S - 1); continue; }
+     const dx = d === 'S' ? x + w/2 : d === 'E' ? x + w : d === 'W' ? x : x + w/2, dy = d === 'S' ? y + h : d === 'E' || d === 'W' ? y + h/2 : y; lights.push([dx + (d === 'S' ? -1.5 : 0), dy + (d === 'S' ? .5 : -1.5), 'lamp']); lights.push([dx + (d === 'S' ? 1.5 : 0), dy + (d === 'S' ? .5 : 1.5), 'lamp']);
+     for (let i = x + 2; i < x + w - 1; i += 4) if ((i * 7 + y) % 3) px(g, i, y + 1, 1, 1, C.lit); }
+   if (stage === 0){ lights.push([30, 26, 'fire']); lights.push([26, 30, 'lamp']); lights.push([34, 30, 'lamp']); px(g, 21, 15, 22, 17, '#2b2f35'); px(g, 21, 24, 11, 8, '#3a4048'); }
+   lights.push([30, 50, 'brazier']); lights.push([46, 50, 'brazier']);
+   if (stage === 2){ for (let y = 2; y < 52; y += 6){ lights.push([20, y, 'post']); lights.push([45.5, y, 'post']); } for (let x = 4; x < 72; x += 8){ lights.push([x, 14, 'post']); lights.push([x, 33, 'post']); } lights.push([19, 39, 'brazier']); lights.push([45, 39, 'brazier']); }
+   for (const [x, y, k] of lights){ const r = k === 'fire' ? 9 : k === 'brazier' ? 6 : k === 'post' ? 4.5 : 3.5; const gr = g.createRadialGradient(x*S, y*S, 0, x*S, y*S, r*S); gr.addColorStop(0, C.glow + (k === 'fire' ? .55 : .42) + ')'); gr.addColorStop(1, C.glow + '0)'); g.fillStyle = gr; g.fillRect((x - r)*S, (y - r)*S, 2*r*S, 2*r*S); px(g, Math.round(x) - .5, Math.round(y) - .5, 1, 1, k === 'fire' || k === 'brazier' ? C.fire : C.lit); } },
+ n0(g){ M.night(g, 0); }, n1(g){ M.night(g, 1); }, n2(g){ M.night(g, 2); }
+};
+for (const cv of document.querySelectorAll('canvas[data-m]')){ const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; const f = M[cv.dataset.m]; if (f) f(g); cv.style.width = '100%'; cv.style.maxWidth = cv.width + 'px'; cv.style.imageRendering = 'pixelated'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', cv.parentNode.querySelector('figcaption').textContent); }
+})();
+</script>
+
+</div>
+</body>
+</html>

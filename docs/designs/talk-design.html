@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Talk Everywhere</title>
+<meta name="description" content="Talk everywhere: a coverage audit of what is said against every event, and one hook so the right people always have something fitting to say.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{
+ --bg:#eef1f0; --panel:#ffffff; --ink:#1b2226; --muted:#55626a; --line:#d2dad8; --band:#e4e9e8;
+ --iron:#33485a; --acc:#127a66; --accSoft:#d9eee8; --rec:#1f6b4f; --recSoft:#dcefe6; --warn:#955512; --warnSoft:#f6ead9;
+ --gap:#a3361f; --gapSoft:#f6e0da; --ok:#2f6f3a; --stage:#232733; --stageInk:#d9d4e2;
+ --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+ --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+ --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+ --bg:#11171a; --panel:#192125; --ink:#e2e8e8; --muted:#9caaae; --line:#2c393d; --band:#1f292d;
+ --iron:#b4c6d4; --acc:#5fd6ba; --accSoft:#143029; --rec:#6fcfa4; --recSoft:#16302a; --warn:#e5a85a; --warnSoft:#2e2416;
+ --gap:#f08a72; --gapSoft:#35201b; --ok:#8fd49a; --stage:#232733; --stageInk:#d9d4e2; color-scheme:dark}}
+:root[data-theme="dark"]{
+ --bg:#11171a; --panel:#192125; --ink:#e2e8e8; --muted:#9caaae; --line:#2c393d; --band:#1f292d;
+ --iron:#b4c6d4; --acc:#5fd6ba; --accSoft:#143029; --rec:#6fcfa4; --recSoft:#16302a; --warn:#e5a85a; --warnSoft:#2e2416;
+ --gap:#f08a72; --gapSoft:#35201b; --ok:#8fd49a; --stage:#232733; --stageInk:#d9d4e2; color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;margin:0;overflow-x:hidden;
+ padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:800px;margin:0 auto;display:grid;gap:32px}
+.wrap>*{min-width:0}
+h1,h2,h3,h4{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+h1{font-size:2.6rem;font-weight:700}
+h2{font-size:1.7rem;font-weight:600;color:var(--iron);border-bottom:2px solid var(--line);padding-bottom:6px}
+h3{font-size:1.25rem;font-weight:600}
+h4{font-size:1.06rem;font-weight:600;color:var(--iron)}
+p{margin:0;max-width:68ch}
+.lede{display:grid;gap:10px;color:var(--muted)}
+.lede strong{color:var(--ink)}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.how{background:var(--accSoft);border-radius:8px;padding:14px 16px;display:grid;gap:6px}
+section{display:grid;gap:14px;min-width:0}
+section>*{min-width:0}
+.nums{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:2px;min-width:0}
+.num b{font-family:var(--display);font-size:2rem;font-weight:700;color:var(--acc);line-height:1;font-variant-numeric:tabular-nums}
+.num span{font-size:.88rem;color:var(--muted)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:7px;align-content:start;min-width:0}
+.box p,.box li{font-size:.93rem}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel);-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.89rem}
+table.narrow{min-width:360px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--display);font-size:1.02rem;font-weight:600;color:var(--iron);background:var(--band)}
+td.c,th.c{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.gap{color:var(--gap);font-weight:600}
+td.ok{color:var(--ok);font-weight:600}
+tr.reg td{background:var(--accSoft);font-family:var(--display);font-size:1.05rem;font-weight:600;color:var(--iron)}
+.tag{display:inline-block;font-family:var(--mono);font-size:.68rem;padding:2px 7px;border-radius:99px;background:var(--band);color:var(--ink);white-space:nowrap}
+.found{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:8px;padding:12px 14px;display:grid;gap:4px}
+.found p{font-size:.94rem}
+.bare{border-left-color:var(--gap)}
+ul.plain{margin:0;padding-left:20px;display:grid;gap:6px}
+ul.plain li{max-width:68ch}
+.order{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.order li{display:grid;grid-template-columns:58px 1fr;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.order li>div{min-width:0}
+.order li.m6{background:transparent;border:1px dashed var(--line);color:var(--muted);font-size:.92rem}
+.order .st{font-family:var(--mono);color:var(--acc);font-size:.85rem;padding-top:2px}
+.order li.m6 .st{color:var(--muted)}
+.size{font-family:var(--mono);font-size:.75rem;color:var(--warn);white-space:nowrap;margin-left:4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:10px;min-width:0}
+.card header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.id{font-family:var(--mono);font-size:.85rem;color:var(--acc)}
+.q{color:var(--muted);font-size:.95rem}
+ol.opts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ol.opts li{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:8px 10px;border-radius:6px;border:1px solid var(--line)}
+ol.opts li>span{min-width:0}
+ol.opts li.r{background:var(--recSoft);border-color:transparent}
+ol.opts b.k{font-family:var(--mono);color:var(--iron)}
+ol.opts li.r b.k{color:var(--rec)}
+.pick{font-family:var(--mono);font-size:.7rem;color:var(--rec);letter-spacing:.06em;text-transform:uppercase;margin-left:6px;white-space:nowrap}
+.why{font-size:.9rem;color:var(--muted)}
+.answer{font-family:var(--mono);font-size:1rem;background:var(--recSoft);border-radius:6px;padding:10px 14px;color:var(--rec);overflow-wrap:anywhere}
+.stage{background:var(--stage);border-radius:8px;padding:14px 12px 10px;display:flex;flex-wrap:wrap;gap:14px 10px;justify-content:space-around;align-items:flex-end}
+.stage figure{margin:0;display:grid;gap:5px;justify-items:center;min-width:0}
+.stage figcaption{font-family:var(--mono);font-size:.66rem;color:var(--stageInk);text-align:center;max-width:150px}
+.stage figcaption b{display:block;color:#fff;font-weight:500}
+.stage svg{display:block;max-width:100%;height:auto;shape-rendering:crispEdges}
+.cap{font-size:.86rem;color:var(--muted)}
+.bar{display:flex;height:12px;border-radius:3px;overflow:hidden;background:var(--band);min-width:80px}
+.bar i{display:block;background:var(--acc)}
+.foot{font-size:.9rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;display:grid;gap:6px}
+.toc{display:flex;flex-wrap:wrap;gap:6px}
+.toc a{font-family:var(--mono);font-size:.74rem;color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:3px 9px;background:var(--panel)}
+a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (max-width:480px){h1{font-size:2.1rem} h2{font-size:1.42rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="lede">
+<p class="eyebrow">Design for sign-off · 17 Nov · from a read-only audit of origin/main</p>
+<h1>Talk everywhere</h1>
+<p>You asked for "a contextually proper comment or conversation for every possible event, anywhere", with the guild's heroes first and the Company most of all. This page first counts what the game can already say, and to whom, against everything that can happen. Then it proposes one hook that every event goes through, so the right people always have something fitting to say, how deep each group of speakers should go, the check that keeps it so, and a build order.</p>
+<p><strong>The lines stay private.</strong> Every figure here is a count or a kind. No line is quoted, and the camp's happenings are counted only.</p>
+</header>
+
+<nav class="toc"><a href="#now">What exists</a><a href="#events">Events against talk</a><a href="#who">Who can speak</a><a href="#gaps">The gaps</a><a href="#hook">The hook</a><a href="#targets">Targets</a><a href="#check">The check</a><a href="#engines">Engines</a><a href="#order">Build order</a><a href="#decide">Decisions</a></nav>
+
+<section id="now">
+<h2>1 · What the game can say today</h2>
+<p>Counted from the talk banks as they stand on main.</p>
+<div class="nums">
+<div class="num"><b>13</b><span>voices (12 shared and Brynja's own)</span></div>
+<div class="num"><b>9</b><span>moods</span></div>
+<div class="num"><b>792</b><span>written conversations for the Company</span></div>
+<div class="num"><b>76</b><span>situations in the talk bank</span></div>
+<div class="num"><b>30</b><span>battle moments, each in all 13 voices</span></div>
+<div class="num"><b>605</b><span>parts the wall's posts are built from</span></div>
+</div>
+<div class="scroll"><table>
+<thead><tr><th>Bank</th><th>What it covers</th><th class="c">Size</th></tr></thead>
+<tbody>
+<tr><td>Dungeon talk (talk.js)</td><td>22 moments of a contract (a find, a trap, a fall, the master seen and slain, low supplies, a new floor, the camp, a rescue, odds, being shaken), each keyed by voice</td><td class="c">22 kinds</td></tr>
+<tr><td>Battle banter (talk.js BATTLE)</td><td>30 moments of a fight with answers (a score, a kill, a turn, a friend down, a mechanic called and done, the fury, a raid, allies), every one in all 13 voices</td><td class="c">1,079 lines</td></tr>
+<tr><td>The fight plan's calls (battlecalls.js)</td><td>25 tactical moments with answers (marks, stuns, wards, the big skills, a called target, the retreat, carrying the fallen)</td><td class="c">715 lines</td></tr>
+<tr><td>Puzzle talk</td><td>2 general moments, the puzzle named by a word; 20 puzzle kinds share them</td><td class="c">78 lines</td></tr>
+<tr><td>The dungeon's own exchanges (talkrun.js)</td><td>7 situations between fights</td><td class="c">33 exchanges</td></tr>
+<tr><td>Written conversations (banter.js)</td><td>Cast by calling for four to six, with solo mutterings and talk about gear</td><td class="c">792 · 126 · 120</td></tr>
+<tr><td>Newcomers (newtalk.js)</td><td>A new hero's first weeks with the founders, and group talk for five or six</td><td class="c">108 · 220 · 12</td></tr>
+<tr><td>Talk by mood (mood.js)</td><td>54 families of setting and situation, openers and replies by voice and mood</td><td class="c">271 · 468</td></tr>
+<tr><td>The talk bank (talkbank.js)</td><td>76 situations from 41 builds: hero lines, exchanges, townsfolk, keepers, household, leaving</td><td class="c">547 · 269 · 87 · 65 · 88 · 40</td></tr>
+<tr><td>Chit-chat (chitchat.js)</td><td>12 tables: the place, why we came, the quest, the weather, each other, the hall, the camp, the forge, the bridge, sets</td><td class="c">239 lines</td></tr>
+<tr><td>Keepers (keepertalk.js)</td><td>Their own counters by the day's mood, plus greetings and rumours built from parts</td><td class="c">47 lines</td></tr>
+<tr><td>Others in a dungeon (meet.js)</td><td>11 kinds of meeting (help, trade, ask, race, brawl, the master, thanks)</td><td class="c">about 80 lines</td></tr>
+<tr><td>The wall (wall.js)</td><td>71 kinds of post, each guild's voice by its play style</td><td class="c">605 parts</td></tr>
+</tbody></table></div>
+<p class="cap">Each line is cast through the speaker's voice (contractions, a stamp now and then, names trimmed) and held by natural talk's rules: nothing said twice inside a stay, nothing light while a friend is hurt, sleepers only murmur.</p>
+</section>
+
+<section id="events">
+<h2>2 · Everything that can happen, against what is said</h2>
+<p>Every event, situation and change of state the sim and the views raise, grouped by where it happens. "Company" means the four to six in the party; "fitting" means a line written for that event, not a general one.</p>
+<div class="scroll"><table>
+<thead><tr><th>Where</th><th>What happens</th><th class="c">Kinds</th><th>Company</th><th>Others who answer</th></tr></thead>
+<tbody>
+<tr class="reg"><td colspan="5">In a dungeon</td></tr>
+<tr><td>Fights</td><td>Battle moments and the plan's calls</td><td class="c">55</td><td class="ok">Deep, every voice, replies</td><td>Allies in the fight: a few set lines</td></tr>
+<tr><td>Floors</td><td>Finds, traps, a fall, the master, supplies, camp</td><td class="c">22</td><td class="ok">Every voice</td><td>None needed</td></tr>
+<tr><td>Puzzles</td><td>Runes, plates, bars, seals, levers, statues, keys, floods, bridges, riddles and their variants</td><td class="c">20</td><td class="gap">Two general moments only</td><td>An escort on a quest: none</td></tr>
+<tr><td>The unlock ladder</td><td>Auras on elites, floor conditions (lightless, cursed, burning, flooded, collapsing, echoing), mid-run happenings (a shrine, a scout, an ambush, a vault), twists, mythic masters</td><td class="c">25</td><td class="gap">Almost nothing fitting</td><td>None</td></tr>
+<tr><td>Boss mechanics</td><td>Servants, ground that hurts, the rite, the ward, twins, the last stand, the fury</td><td class="c">11</td><td class="ok">Called, answered and done</td><td>None needed</td></tr>
+<tr><td>Night camp inside</td><td>Making camp, the watch, the night's disturbances</td><td class="c">10</td><td>Their own private lines</td><td>None needed</td></tr>
+<tr><td>Others met inside</td><td>Six temperaments, eleven kinds of meeting</td><td class="c">11</td><td class="gap">The Company barely answers them</td><td>About 80 set lines, one voice for all</td></tr>
+<tr class="reg"><td colspan="5">On the road and on the water</td></tr>
+<tr><td>Road, water, street and town events</td><td>50 on the road, 10 on the water, 30 in the street, 16 as a town's event</td><td class="c">106</td><td class="gap">60 have one fixed line; 46 have none; no replies</td><td>Townsfolk at a town event: a few by mood</td></tr>
+<tr><td>Road scenes</td><td>Played on a map, with scripted beats</td><td class="c">82</td><td>255 hero beats, each one wording, voiced lightly</td><td>345 beats by the people met</td></tr>
+<tr><td>The camp by the road</td><td>The camp's happenings (private), sleep, the watch</td><td class="c">97</td><td>Their own private lines</td><td>None needed</td></tr>
+<tr><td>Travel</td><td>Setting out, coaches, boats, ships, a toll, a ferry, a washed-out bridge, rain, fen and mountains</td><td class="c">about 20</td><td>Leaving and arriving, the ride, afloat, the ferry: covered</td><td>Ferrymen, toll men: set lines</td></tr>
+<tr class="reg"><td colspan="5">In towns and the Guild Quarter</td></tr>
+<tr><td>The life engine</td><td>42 pursuits, 60 signatures (each with a building of its own), 19 feasts, the training yards</td><td class="c">121</td><td class="gap">One general "pursuit" situation and 20 place lines</td><td>Keepers: their counters; townsfolk: by mood</td></tr>
+<tr><td>Town services</td><td>Shops, temple, smith, apothecary, stables, tavern, board, couriers</td><td class="c">about 30</td><td>Hero chit-chat by place kind</td><td class="ok">Keepers and counters</td></tr>
+<tr><td>The Quarter</td><td>Rooms raised by stages, tiers, the household's work, the guild growing, squads and captains</td><td class="c">about 25</td><td class="ok">Covered (build, growth, tiers)</td><td class="ok">Household and the Steward</td></tr>
+<tr><td>The Treasury</td><td>Works, rebuilding, chapter houses, the auction, the Games, the crusade, villages, roads, statues, wings, estates, livery, trainers, wishes, squires, scholars, ventures</td><td class="c">25</td><td class="gap">Almost none: the auction, estates, squires, trainers and chapter houses are silent</td><td class="gap">The wall now and then; townsfolk and keepers none</td></tr>
+<tr><td>Weather and the year</td><td>Drizzle to storm, fog, snow and sleet, the months</td><td class="c">about 12</td><td>Covered by mood and chit-chat</td><td>Townsfolk by mood</td></tr>
+<tr class="reg"><td colspan="5">The guild and the world</td></tr>
+<tr><td>Raids on the hall</td><td>Scouted, coming, fought, after, replays</td><td class="c">about 8</td><td class="ok">Covered</td><td class="ok">Wardens, household, the wall</td></tr>
+<tr><td>M6 built so far</td><td>Raiding rival halls, the war chest, great beasts, guilds together, the waiting room</td><td class="c">about 20</td><td class="ok">Covered (20 situations)</td><td>Townsfolk and keepers on about half</td></tr>
+<tr><td>Gear</td><td>Finds, powers, sets, armour looks, the forge, the Roll</td><td class="c">about 15</td><td class="ok">Covered</td><td>The smith; the household a little</td></tr>
+<tr><td>Heroes' own state</td><td>Mood, stress and nerve, wounds and scars, a wish, a level, a path, a newcomer, a reunion</td><td class="c">about 20</td><td>Mostly covered; scars, a path chosen and a wish granted thin</td><td>The household on wounds only</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="who">
+<h2>3 · Who can speak, by group</h2>
+<div class="scroll"><table class="narrow">
+<thead><tr><th>Speaker</th><th>Where they speak</th><th>How deep today</th></tr></thead>
+<tbody>
+<tr><td>The Company</td><td>Everywhere they are</td><td class="ok">Deepest: every voice, mood and reply, in fights and conversations</td></tr>
+<tr><td>The guild's other heroes</td><td>The Quarter, a town the squad stops in, a reunion</td><td>Chit-chat and the bank's hall situations; nothing of their own squad's day</td></tr>
+<tr><td>Townsfolk</td><td>Their town</td><td>By mood (53 lines) and 36 of the 76 situations</td></tr>
+<tr><td>Keepers</td><td>Their counter</td><td>Their counters and 32 of the 76 situations, a rumour</td></tr>
+<tr><td>The household and the Steward</td><td>The Quarter</td><td>40 of the 76 situations, the guild growing</td></tr>
+<tr><td>Other guilds</td><td>The wall; met inside dungeons; on raids and hunts</td><td>The wall is rich; met in person they share one voice</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="gaps">
+<h2>4 · The gaps, in order of how often you would notice them</h2>
+<div class="found bare"><h4>The road's events say one line or nothing</h4><p>106 events: 60 carry a single fixed line, 46 none, and none has an answer from another hero. The road is where the Company spends most of its hours, so this is the gap seen most.</p></div>
+<div class="found bare"><h4>What makes a floor new is not talked about</h4><p>The nine auras, six floor conditions, four mid-run happenings, three twists and three mythic masters change how a floor plays, but the heroes have almost nothing fitting to say when they meet them.</p></div>
+<div class="found bare"><h4>Twenty puzzles share two moments</h4><p>A rune door and a flooded passage draw from the same lines with only the puzzle's name changed.</p></div>
+<div class="found"><h4>The life engine's 121 things to do share one situation</h4><p>A night at the stilt races, the Anvil Trial and a day hunting with House Morrandt all fall back on the same general lines about a pursuit.</p></div>
+<div class="found"><h4>The Treasury is spent in silence</h4><p>25 kinds of spending, and the town where a well was paid for, the squire who follows a hero, the estate's yield and the auction won are never mentioned by anyone.</p></div>
+<div class="found"><h4>Others met in person share one voice</h4><p>A friendly guild and cutthroats draw on the same 80 lines, and the Company rarely answers.</p></div>
+<div class="found"><h4>Squads have no day of their own in talk</h4><p>A squad's contract is settled by the summary model, so when its heroes come home nobody can say how it went in their own words.</p></div>
+</section>
+
+<section id="hook">
+<h2>5 · The design: one hook for every event</h2>
+<p>Today each part of the game calls its own talk: the fight calls battle banter, the bank polls the save for situations, a scene speaks its scripted beats. The proposal adds one path that every event goes through, and leaves the existing banks as the pools it draws from.</p>
+<div class="grid">
+<div class="box"><h4>1 · Every event is announced</h4><p>Wherever the sim or a view raises something (an event fires, a floor turns, a puzzle starts or fails, a scene closes, a coin is spent, a beast is sighted), it announces it once, with its kind, where it happened, who saw it and how it went. Announcing never changes the sim: it is read only and uses talk's own random stream.</p></div>
+<div class="box"><h4>2 · One table says who reacts</h4><p>For each kind of event a row says who should speak (the Company first, then whoever is near: other heroes, townsfolk, keepers, the household, another guild), how soon, how likely, and whether a reply should follow. Kinds share families, so one row can serve many (every road danger, every floor condition).</p></div>
+<div class="box"><h4>3 · Lines are picked as today</h4><p>The line comes from the banks by the event's kind and family, the speaker's voice and mood, then through natural talk: fits the speaker (their weapon, calling, he or she), not said lately, nothing light while a friend is down, nobody spoken to who is asleep.</p></div>
+<div class="box"><h4>4 · Nothing gets louder</h4><p>The hook does not add chatter. Each place keeps its own pace of talk; the hook only makes the next line said fit what just happened. A big moment may jump the queue; small ones wait or pass.</p></div>
+</div>
+<div class="how"><h4>Falling back gracefully</h4><p>If an event has no line for a speaker, the hook falls back to its family's lines, then the mood engine's lines for the place, then silence. Silence is allowed; a wrong line is not. The check below is what makes sure the fallback is rarely needed for the Company.</p></div>
+</section>
+
+<section id="targets">
+<h2>6 · How deep, by group of speakers</h2>
+<p>A target is a minimum for each event kind. "Lines" are distinct lines; replies are counted separately.</p>
+<div class="scroll"><table>
+<thead><tr><th>Speaker</th><th>For each event kind</th><th>Replies</th><th class="c">Adds about</th></tr></thead>
+<tbody>
+<tr><td>The Company</td><td>At least 3 lines in every one of the 13 voices, with a lean for each mood that fits (a happy event never in a grieving line)</td><td>At least 2 answers per voice for the openers, so two heroes can talk it over</td><td class="c">9,000 lines</td></tr>
+<tr><td>The guild's other heroes</td><td>At least 6 lines across the voices, for what happens at home and on their squad's own work, told on coming home</td><td>At least 3</td><td class="c">1,200</td></tr>
+<tr><td>Townsfolk</td><td>At least 4 lines by mood, for what happens in or near their town</td><td>At least 2</td><td class="c">1,100</td></tr>
+<tr><td>Keepers</td><td>At least 3 for anything touching their trade or their town</td><td>Not needed</td><td class="c">500</td></tr>
+<tr><td>The household and the Steward</td><td>At least 3 for anything touching the hall, the Treasury or the heroes' welfare</td><td>At least 1</td><td class="c">450</td></tr>
+<tr><td>Other guilds</td><td>Met in person: at least 3 per temperament; on the wall as today</td><td>At least 2 per temperament</td><td class="c">600</td></tr>
+</tbody></table></div>
+<p class="cap">The Company's share is the deepest, as you asked: about seven in ten of the new lines. The numbers are rough; the check counts kinds covered, not totals.</p>
+</section>
+
+<section id="check">
+<h2>7 · The check</h2>
+<div class="grid">
+<div class="box"><h4>Fails</h4><ul class="plain"><li>Any event kind the game can raise with no fitting line for any one of the 13 Company voices.</li><li>A kind added to the game (an event, a scene, a pursuit, a Treasury item, a floor condition) without a row in the reaction table.</li><li>A line that breaks natural talk's rules (too long for a bubble, a name in every line, the wrong speaker for a weapon or a founder's story).</li></ul></div>
+<div class="box"><h4>Warns</h4><ul class="plain"><li>Another group under its target for a kind it should answer.</li><li>A kind whose lines are mostly from the fallback.</li><li>A voice with far fewer lines than the others for the same kind.</li></ul></div>
+<div class="box"><h4>Its canary</h4><p>A made-up event kind with no lines must fail the check, and one with a Company line missing in one voice must fail too.</p></div>
+<div class="box"><h4>Where it runs</h4><p>In the language engine, in the smoke tier (it reads tables only, so it is quick), and played: a sampler forces each kind through the hook in a played save and reads what is said, as the existing situation sampler does.</p></div>
+</div>
+</section>
+
+<section id="engines">
+<h2>8 · What every engine checks</h2>
+<ul class="plain">
+<li><strong>Language:</strong> the new check above; British spelling; no counts of rooms, floors or quest steps in any line; the guild named only by its mark; dice in plain words.</li>
+<li><strong>Logic and realism:</strong> the hook is read only (determinism "same" with talk on and off); only people present can speak; the wounded and sleepers kept to their rules.</li>
+<li><strong>Continuity:</strong> nobody speaks of a place they have not been, or of a friend as present who is away.</li>
+<li><strong>UI:</strong> bubbles stay clear of the HUD, plates and tags; three chronicle lines whole; nothing cut short.</li>
+<li><strong>Policing:</strong> the canary; the known-failures baseline; a frame-time check that a busy town does not slow with the hook.</li>
+<li><strong>World Builder, lighting, weather:</strong> no change to what is drawn; weather lines only where the weather is felt (never rain indoors).</li>
+</ul>
+</section>
+
+<section id="order">
+<h2>9 · Build order</h2>
+<p>Small releases, each with its lines, its share of the check and the engines its change touches. Sizes: S under a build, M an ordinary build, L a build of mostly writing.</p>
+<ol class="order">
+<li><span class="st">TK1</span><div><strong>The hook and the table.</strong> Every event announced, the reaction table with a row for every kind that exists today (most rows pointing at the lines already written), the fallback, the check with its canary in warning mode. No new lines. <span class="size">M</span></div></li>
+<li><span class="st">TK2</span><div><strong>The road.</strong> The 106 events and the 82 scenes' hero beats: lines in every voice with replies; scene beats keep their scripted shape and gain voiced wordings. The check fails from here on for road and water. <span class="size">L</span></div></li>
+<li><span class="st">TK3</span><div><strong>Dungeons.</strong> The ladder's 25 kinds, the 20 puzzles by kind, the others met by temperament and the Company's answers to them. <span class="size">L</span></div></li>
+<li><span class="st">TK4</span><div><strong>Towns.</strong> The 42 pursuits and 60 signatures by family, the 19 feasts, the training yards; townsfolk and keepers on what happens near them. <span class="size">L</span></div></li>
+<li><span class="st">TK5</span><div><strong>The Treasury and the hall.</strong> The 25 kinds of spending, for the Company, the household, the towns that benefit and the wall. <span class="size">M</span></div></li>
+<li><span class="st">TK6</span><div><strong>The guild's other heroes.</strong> Squads tell their own day when they come home, captains on their orders, heroes on scars, paths chosen and wishes granted. <span class="size">M</span></div></li>
+<li><span class="st">TK7</span><div><strong>Other guilds in person.</strong> Rival parties met, raiders, hunters and joint runs by temperament, with the Company's answers. <span class="size">M</span></div></li>
+<li class="m6"><span class="st">then</span><div>Every later build (M6.4 on, the north, the gear plan) adds its rows and lines as it goes, held by the check, as the standing rule already asks.</div></li>
+</ol>
+</section>
+
+<section id="decide">
+<h2>10 · Your decisions</h2>
+
+<div class="card"><header><span class="id">D1</span><h3>How talk reaches every event</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>One hook: every event announced once, one table of who reacts, the existing banks as its pools. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>Keep the talk bank's way: add a situation for each new kind and let the bank find it when it polls the save.</span></li>
+<li><b class="k">C</b><span>Each system keeps its own talk table, as today, and fills its gaps.</span></li>
+</ol><p class="why">A is the only way the check can know every event and fail a missing one. The bank's polling is right for lasting states (the hall growing) and stays, but it misses things that happen in a moment.</p></div>
+
+<div class="card"><header><span class="id">D2</span><h3>How deep the Company goes</h3></header>
+<ol class="opts">
+<li><b class="k">A</b><span>One line per voice for each kind.</span></li>
+<li class="r"><b class="k">B</b><span>At least three lines per voice for each kind, two answers per voice, a lean by mood. <span class="pick">Recommended</span></span></li>
+<li><b class="k">C</b><span>Five lines per voice and three answers.</span></li>
+</ol><p class="why">Three is the least that keeps a hero from saying the same thing about the same kind of event twice inside a stay (natural talk's rule). Five would double the writing for a small gain.</p></div>
+
+<div class="card"><header><span class="id">D3</span><h3>What the check fails</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>Fails any event kind with no fitting line for any Company voice; warns for the other groups. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>Fails for every group under its target.</span></li>
+<li><b class="k">C</b><span>Warns only.</span></li>
+</ol><p class="why">A holds your priority (the Company first) without stopping every build over a townsperson's line.</p></div>
+
+<div class="card"><header><span class="id">D4</span><h3>The road scenes' scripted beats</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>Keep each scene's beats and their order; give every hero beat voiced wordings, so the same beat sounds like whoever says it. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>Rewrite every scene's hero beats from the bank.</span></li>
+<li><b class="k">C</b><span>Leave them as they are.</span></li>
+</ol><p class="why">The beats carry each scene's story and closing; A keeps that and removes the one-wording sameness.</p></div>
+
+<div class="card"><header><span class="id">D5</span><h3>How much more talk you hear</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>The same amount as today, but fitting what just happened. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>About a third more, mostly on the road and in towns.</span></li>
+</ol><p class="why">You asked for fitting talk, not more of it; today's pace was tuned so bubbles do not crowd the screen.</p></div>
+
+<div class="card"><header><span class="id">D6</span><h3>Squads' own stories</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>A squad's contract keeps a few facts as it settles (the master, a fall, a find, a close call), so its heroes can talk of it at home. Talk only, from its own stream. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>They speak in general terms of "the last job".</span></li>
+</ol><p class="why">A gives the guild's other heroes something true to say without playing their contracts out.</p></div>
+
+<p class="eyebrow">The recommended answer</p>
+<p class="answer">D1A D2B D3A D4A D5A D6A</p>
+</section>
+
+<div class="foot">
+<h3>Rules every part keeps</h3>
+<p>Talk never changes the sim and stays on its own random stream. The lines stay private: counts and kinds only in docs, reports and commits. Natural talk's rules hold. A sleeper only murmurs. Nothing light while a friend is down.</p>
+</div>
+
+</div>
+</body>
+</html>
