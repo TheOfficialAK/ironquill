@@ -157,6 +157,10 @@ export async function sampleSituations(o = {}){
   const TB = await imp('src/sim/talkbank.js'), TR = await imp('src/sim/talkrun.js'), T = await imp('src/sim/talk.js'), V = await imp('src/sim/voices.js'), CC = await imp('src/sim/chitchat.js'), RNG = await imp('src/sim/rng.js');
   const { player } = await imp('tools/police/sim.mjs'), P = await player(o.seed || 5150), g = P.g, cover = o.cover || {}, out = [], keep = Math.random;
   { const Re = await imp('src/sim/realm.js'); for (let h = 0; h < 24*(o.days || 3); h++) P.advance(Re.HOUR); }      // (a little of the guild's life first)
+  // the bank is read with nobody hurt: a friend down holds back every light line and the views' topic talk (talkbank.js
+  // friendHurt), so a guild that happened to come out of its first contract wounded counted a bank short that was whole
+  // (iq-m5-309: where the Company's first days took it decided it). The coverage is the bank's, never the luck of the play
+  for (const h of Object.values(g.heroes)) h.injuredUntil = 0; if (g.realm) g.realm.rejoin = [];
   const names = Object.keys(g.heroes), C = ((g.company && g.company.members) || []).filter(n => g.heroes[n]), mates = C.length >= 2 ? C : names.slice(0, 4), who = n => ({name: n, cls: g.heroes[n].cls, traits: g.heroes[n].traits || []});
   const folkWho = {name: 'Tobin Reed', cls: null, traits: []};
   try { Math.random = RNG.rng(RNG.hashSeed(o.seed || 5150, 'situations'));

@@ -44,10 +44,12 @@ const BY_ACT = {
   fellguide: ['Scree-Foot', 'of the Snow Bridges'], mulestring: ['Mule-Friend', 'of the Shielings'], felllamp: ['Lamp-Keeper', 'of the Fell Lamp'],
   felling: ['Axe-Arm', 'of the Woodcutters'], firstloaf: ['Loaf-Bearer', 'the Hart\'s Friend'], wealdmoot: ['Weald-Speaker', 'of the Moot'],      // the trailhead hamlets (iq-m5-208)
   dressstone: ['Stone-Hand', 'of the Masons\' Yard'], bounds: ['Bound-Walker', 'of the Willow Wands'], bridgevigil: ['Lamp-on-the-Bridge', 'the Carriers\' Friend'], kellford: ['Wheel-Shoulder', 'of the Ford'],      // the south's hamlets (iq-m5-309)
+  saltpan: ['Salt-Rake', 'of the Pans'], firstsalt: ['Salt-Bearer', 'of the Strand Shrine'], crossmarket: ['the Crier', 'of the Cross'], merepunt: ['Pole-Arm', 'of the Mere'],
+  shearing: ['Fleece-Taker', 'of the Shears'], sheepwash: ['Wet-Fleece', 'of the Brook Pool'], withycut: ['Withy-Hand', 'of the Holts'], basketweave: ['Creel-Weaver', 'of the Basket House'],
   sortie: ['the House\'s Blade'], housedrill: ['the Drill-Master'], firstyear: ['the Settler\'s Friend']};      // (iq-m5-189, sim/wayfare.js: names are given only in lasting places, so the fitters and the champions count)
 /* a place's own, when what was done most has no form of its own */
 const BY_PLACE = {highmoor: 'the Highmoor Blade', saltmere: 'the Saltmere Lantern', cinderhold: 'Ash-Hand', hrimgard: 'Frost-Friend', reedmarsh: 'Reed-Walker', town: 'the Grey\'s Own',
-  millbrook: 'of the Mill Road', thornby: 'of the Hedges', fenwick: 'Fen-Friend', ashby: 'Soot-Brow', coldwater: 'of the Pass', gullhaven: 'of the Cove', cragfoot: 'Fell-Walker', fernhythe: 'of the Greenwood', larkspire: 'Leaf-Friend', stoneacre: 'of the Grey Stone', kellbridge: 'of the Old Bridge',
+  millbrook: 'of the Mill Road', thornby: 'of the Hedges', fenwick: 'Fen-Friend', ashby: 'Soot-Brow', coldwater: 'of the Pass', gullhaven: 'of the Cove', cragfoot: 'Fell-Walker', fernhythe: 'of the Greenwood', larkspire: 'Leaf-Friend', stoneacre: 'of the Grey Stone', kellbridge: 'of the Old Bridge', saltcote: 'Salt-Brow', hythecross: 'of the Drove Road', westmarch: 'of the Far March', withyholme: 'Willow-Friend',
   varrowmill: 'Bread-Friend', ashcombe: 'of the Long Road', morrandt: 'of the North Wall'};
 /* a name with its local title: "Brann the Eel-Catcher", "Wren of the Long Hunt", "Odrin Long-Legs" */
 export const withEpithet = (name, form) => `${name} ${form}`;

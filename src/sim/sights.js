@@ -68,7 +68,34 @@ export const SIGHTS = [
     what: 'A great white horse cut in the turf of the down above the Ashcombe road, so old nobody knows who cut it. Ashcombe scours it clean each summer.',
     say: ['The Company climbs the down to the White Horse and walks the length of it; {hero} stands in its eye and waves down at the road.',
       'On the way to {dest} the Company stops below the White Horse and climbs up to help the Ashcombe folk scour the chalk; {hero} weeds the tail till dusk comes on.',
-      'The Company sits on the down above the Ashcombe road with the White Horse cut beside them, the whole Heartland laid out below, and {hero} names every road they can see.']}
+      'The Company sits on the down above the Ashcombe road with the White Horse cut beside them, the whole Heartland laid out below, and {hero} names every road they can see.']},
+  // SF2 to SF4 (iq-m5-309): the coast's lighthouse and its black wreck, the march's old beacon, the fen's drowned tower, the
+  // Reach's giant of slag
+  {id: 'gulllighthouse', name: 'Gullhaven Lighthouse', kind: 'lighthouse', x: 3436, y: 2620, region: 'heartland', road: ['v_gullhaven', 'c_saltmere'], on: 'the coast road north of Gullhaven', near: 'gullhaven', act: 'climb', keep: 'sg_lampglass', legend: 'gh-ship',
+    what: 'A tall white tower on the cliff top above the coast road north of Gullhaven, raised when the old light on Gull Point went dark. Its keeper lets travellers climb to the gallery for a coin.',
+    say: ['The Company leaves the coast road for Gullhaven Lighthouse; {hero} climbs the hundred steps to the gallery with the keeper and comes down saying the sea goes on for ever.',
+      'On the way to {dest} the Company stops at the lighthouse on the cliff; the keeper shows {hero} how the great lens turns, and gives them all tea out of a tin pot.',
+      'The Company sits in the lee of Gullhaven Lighthouse out of the wind, watching the fishing boats come round the point, while {hero} helps the keeper carry oil up the stair.']},
+  {id: 'blacksands', name: 'The Wreck on Black Sands', kind: 'wreck', x: 3731, y: 2045, region: 'heartland', road: ['c_saltmere', 'n_brine'], on: 'the strand road north of Saltmere', near: 'saltmere', act: 'look', keep: 'sg_blacknail', legend: 'sc-blackship',
+    what: 'The black ribs of a great ship on a strand of dark sand below the road north of Saltmere, run aground long before anyone now living. Nobody in Saltmere will say what she carried.',
+    say: ['The Company goes down from the strand road to the wreck on the black sands; {hero} walks the length of her keel and counts the ribs, and the tide comes in round their boots.',
+      'On the way to {dest} the Company eats on the black sands in the shadow of the wreck, and {hero} climbs up into what is left of her bow to look out to sea.',
+      'The Company stands a while by the wreck on Black Sands with the gulls crying over her; {hero} finds a name carved on her stern post, too worn to read.']},
+  {id: 'beaconhill', name: 'The Old Beacon Hill', kind: 'beacon', x: 1418, y: 2670, region: 'vellmarch', road: ['v_millbrook', 'w2'], on: 'the Highmoor road out of Millbrook', near: 'millbrook', act: 'climb', keep: 'sg_beaconcoal', legend: 'we-beacon',
+    what: 'A round green hill above the Highmoor road out of Millbrook, a ring of stones on its crown round the hearth where the march lit its warning fires. From the top you can see three counties.',
+    say: ['The Company climbs the Old Beacon Hill above the Highmoor road; {hero} stands in the cold hearth on its crown and looks west to the Grey and east to the capital\'s smoke.',
+      'On the way to {dest} the Company rests on the Old Beacon Hill, and {hero} rakes over the old beacon\'s hearth and finds it full of charred oak, as if lit not long ago.',
+      'The Company eats on the crown of the Old Beacon Hill with the wind in the grass; {hero} picks out the next beacon hill along the march, and the one after that.']},
+  {id: 'drownedtower', name: 'The Drowned Church Tower', kind: 'tower', x: 1646, y: 2952, region: 'gloamfen', road: ['v_millbrook', 'c_reedmarsh'], on: 'the Millbrook road into Reedmarsh', near: 'reedmarsh', act: 'listen', keep: 'sg_towerglass', legend: 'rm-bell',
+    what: 'A church tower standing alone in a black pool beside the Millbrook road into Reedmarsh, its church sunk under the peat long ago. On still days the fen folk say you can hear it toll.',
+    say: ['The Company leaves the Reedmarsh road for the drowned church tower and stands on the boards at the pool\'s edge; {hero} throws a stone in and they listen to it go down a long way.',
+      'On the way to {dest} the Company rests by the drowned tower in the fen, and {hero} wades out along the old churchyard wall under the water to touch its stones.',
+      'The Company stands by the black pool round the drowned church tower in the quiet; {hero} swears there is a bell somewhere under the water, ringing very slowly.']},
+  {id: 'slaggiant', name: 'The Slag Giant', kind: 'slaggiant', x: 2605, y: 1088, region: 'cinder', road: ['v_ashby', 'c_cinderhold'], on: 'the road from Ashby to Cinderhold', near: 'ashby', act: 'look', keep: 'sg_slagbead', legend: 'ch-slagking',
+    what: 'A great figure of a man built of furnace slag and clinker on a spoil heap by the road from Ashby to Cinderhold, raised by the furnace men a hundred years ago. Carters leave a lump of coal at his feet for luck.',
+    say: ['The Company stops below the Slag Giant on the Cinderhold road; {hero} climbs his spoil heap and leaves a lump of coal at his feet with the carters\' others.',
+      'On the way to {dest} the Company rests in the Slag Giant\'s shadow out of the ash wind, and {hero} counts the glassy blue beads of slag that make up his eyes.',
+      'The Company stands a while looking up at the Slag Giant on his heap by the road, and {hero} swears his iron hand has moved since the last carter passed.']}
 ];
 export const sightById = id => SIGHTS.find(s => s.id === id) || null;
 const fixSights = g => g.realm.sights || (g.realm.sights = {last: {}, log: []});

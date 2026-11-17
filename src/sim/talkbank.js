@@ -22,6 +22,7 @@
    The lines themselves stay private (the user, 3 Nov: "i want to keep the chatter a mystery"): reports count them. */
 import { placeById, RIVERS, CITY_WAYS } from './world.js';
 import { lastSight } from './sights.js';      // sights by the roads (iq-m5-309; read only)
+import { HAMLET_PLACES as HAMLET_IDS } from './hamlets.js';      // the south's hamlets (iq-m5-309; read only)
 import { identityOf } from '../world/identity.js';      // a place's own inn, tavern and market (iq-m5-269; read only, cosmetic)
 import { SITES, DAY, HOUR, siteById } from './realm.js';
 import { FAMILIES } from './monsters.js';
@@ -143,28 +144,60 @@ export const TOPICS = [
       'kellwood|That hermit knew more about the road than any innkeeper.', 'kellwood|wry|He blessed my boots. They still leak.', 'kellwood|I liked the old man. Hope the winter\'s kind to him.',
       'kellwood|Water from his spring was the best I\'ve had all year.', 'kellwood|wry|He wouldn\'t take a coin. Took the bread, mind.',
       'whitehorse|You can see half the Heartland from the horse\'s eye.', 'whitehorse|My knees still ache from that down.', 'whitehorse|wry|Chalk in my boots, chalk in my hair, chalk in my supper.',
-      'whitehorse|awed|Nobody knows who cut it. Think about that.', 'whitehorse|The Ashcombe folk scour it every summer. Kind of them to let us help.'),
+      'whitehorse|awed|Nobody knows who cut it. Think about that.', 'whitehorse|The Ashcombe folk scour it every summer. Kind of them to let us help.',
+      'gulllighthouse|A hundred steps up that tower. I counted every one.', 'gulllighthouse|awed|You could see the curve of the world from that gallery.', 'gulllighthouse|wry|The keeper\'s tea was stronger than his lamp.',
+      'gulllighthouse|Imagine keeping that light every night, alone.', 'gulllighthouse|The old light on the point looks small from up there. And dark.',
+      'blacksands|gloomy|That wreck has a bad feel to it.', 'blacksands|Black sand. I\'ve never seen the like.', 'blacksands|tense|Nobody in Saltmere would say what she carried. I noticed.',
+      'blacksands|wry|I\'ll be shaking that sand out of my boots till Hearthfall.', 'blacksands|Her ribs stand up out of the beach like a whale\'s.',
+      'beaconhill|You can see three counties from that hill. I believe it now.', 'beaconhill|That hearth looked used. Recently.', 'beaconhill|awed|Every hill along the march had one, once.',
+      'beaconhill|wry|Good wind up there. Took my hat to Millbrook.', 'beaconhill|I\'d like to see them all lit at once. From a distance.',
+      'drownedtower|gloomy|A whole church under that water. Pews and all, I expect.', 'drownedtower|tense|I heard something under the pool. Don\'t look at me like that.', 'drownedtower|The stones of the churchyard wall stick up out of the water. Horrible.',
+      'drownedtower|awed|Still standing, after all this time in the fen.', 'drownedtower|wry|I\'ve had dryer feet in a river.',
+      'slaggiant|Who builds a man out of slag? And why so big?', 'slaggiant|wry|I left him a lump of coal. Seemed rude not to.', 'slaggiant|tense|His hand moved. I\'m not saying it again.',
+      'slaggiant|Blue glass for eyes. They catch the light like they\'re looking.', 'slaggiant|awed|A hundred years he\'s stood there, the carters say.'),
     ex: L(['Did you get anything out of that stop?', 'A rest and a good look. That\'s plenty.'], ['wry|Was that worth the walk off the road?', 'Ask your feet. Mine say yes.'],
       ['Think we\'ll stop there again?', 'Not this month. The Steward keeps a tally.'],
       ['ninemaids|How many stones did you count?', 'Nine. Then eight. Then I stopped counting.'], ['ninemaids|tense|Did the ring feel strange to you?', 'Like walking into a room where someone\'s just stopped talking.'],
       ['ashlow|Who fought at Ashlow, anyway?', 'The old kings against the northern host. Long before any of us.'], ['ashlow|gloomy|Do you think anyone visits those graves?', 'The plough does. And now us.'],
       ['kellwood|What did the hermit tell you?', 'Which inns water the ale. And a tale I\'ll not repeat.'], ['kellwood|Why does a man live alone in a wood like that?', 'Peace and quiet. I envied him a little.'],
-      ['whitehorse|Who cut that horse into the hill?', 'Nobody knows. Older than Ashcombe, older than the road.'], ['whitehorse|wry|Did you enjoy the scouring?', 'I enjoyed the cider after it.']),
+      ['whitehorse|Who cut that horse into the hill?', 'Nobody knows. Older than Ashcombe, older than the road.'], ['whitehorse|wry|Did you enjoy the scouring?', 'I enjoyed the cider after it.'],
+      ['gulllighthouse|Why did they build a new light, anyway?', 'The old one on the point went dark. Nobody likes to say why.'], ['gulllighthouse|wry|Did the keeper charge you for the stairs?', 'A coin up. Nothing down. Fair.'],
+      ['blacksands|What do you think she carried?', 'Nothing good, by the way they all went quiet.'], ['blacksands|tense|Did you feel watched down on those sands?', 'Every step. I put it down to the gulls.'],
+      ['beaconhill|Who lit the beacons, in the old days?', 'The march wardens. One hill to the next, all the way to the capital.'], ['beaconhill|Why would that hearth still be warm?', 'Shepherds, I expect. I hope.'],
+      ['drownedtower|How does a church sink like that?', 'The fen takes everything, slowly. A church just takes longer.'], ['drownedtower|tense|Did you hear the bell?', 'I heard the water. Let\'s leave it at that.'],
+      ['slaggiant|Is he meant to be anyone?', 'The carters say he\'s the first furnace master. The furnace men say he\'s just big.'], ['slaggiant|wry|Did he move, or did you?', 'Ask me again when we\'re past Ashby.']),
     folk: L('You stopped up at {sight}? Few bother these days.', 'My gran used to take us to {sight} every summer.', 'They say there\'s luck in a visit to {sight}.', 'ninemaids|Don\'t count the stones. It never comes out right.',
-      'ashlow|My grandfather ploughed Ashlow field. Said it gave him bad dreams.', 'kellwood|The old man in Kell Wood blessed my cart once. Not a wheel lost since.', 'whitehorse|We scour the horse every summer. You\'d be welcome.'),
-    keeper: L('Been up to {sight}? Then you\'ve earned a drink.', 'Folk who stop at {sight} always come in thirsty.', 'kellwood|If you see the hermit again, take him a loaf from me.')},
-  /* the south's hamlets (iq-m5-309, sim/hamlets.js): Stoneacre's masons and bounds, Kellbridge's bridge and ford, talked of while
-     the Company stays there */
+      'ashlow|My grandfather ploughed Ashlow field. Said it gave him bad dreams.', 'kellwood|The old man in Kell Wood blessed my cart once. Not a wheel lost since.', 'whitehorse|We scour the horse every summer. You\'d be welcome.',
+      'gulllighthouse|The keeper up at the light hasn\'t been to market in ten years.', 'blacksands|Keep off those black sands after dark. That\'s all I\'ll say.', 'beaconhill|My father saw the beacon hill lit once. Said it meant nothing good.',
+      'drownedtower|They rang that bell for my grandmother\'s wedding, before the water came.', 'slaggiant|Leave the old man a coal on the way past. Everybody does.'),
+    keeper: L('Been up to {sight}? Then you\'ve earned a drink.', 'Folk who stop at {sight} always come in thirsty.', 'kellwood|If you see the hermit again, take him a loaf from me.', 'gulllighthouse|You climbed the light? He\'ll have told you about the old one, then.', 'slaggiant|The carters drink to the Slag Giant in here. Join them.')},
+  /* the south's hamlets (iq-m5-309, sim/hamlets.js): Stoneacre's masons and bounds, Kellbridge's bridge and ford, Saltcote's
+     pans, Hythe Cross's market and punt, Westmarch End's flock and Withy Holme's willows, talked of while the Company stays there */
   {id: 'hamlet', feat: ['iq-m5-309'], where: 'town', w: .9,
-    live: (g, o) => { const P = o && o.place && placeById(o.place); return P && (P.id === 'stoneacre' || P.id === 'kellbridge') ? {k: P.id, place: P.name} : null; },
+    live: (g, o) => { const P = o && o.place && placeById(o.place); return P && HAMLET_IDS.includes(P.id) ? {k: P.id, place: P.name} : null; },
     say: L('stoneacre|Every house here has a mason\'s mark cut over the door.', 'stoneacre|wry|I\'ve never seen so much stone and so few people.', 'stoneacre|The cider\'s better than the capital\'s, and half the price.',
       'stoneacre|They walk their bounds with willow wands. I want one.', 'stoneacre|tense|Somebody said one of their bound stones moves. I\'m staying in.',
       'kellbridge|The carriers here know every rut between Saltmere and the hall.', 'kellbridge|That bridge is older than anything in the capital.', 'kellbridge|wry|A chapel the size of my tent. Lovely, though.',
-      'kellbridge|tense|I don\'t like the noise the water makes under those arches.', 'kellbridge|Watching the big wagons ford the Kell beats any show in Highmoor.'),
+      'kellbridge|tense|I don\'t like the noise the water makes under those arches.', 'kellbridge|Watching the big wagons ford the Kell beats any show in Highmoor.',
+      'saltcote|Everything here tastes of salt. The bread, the ale, the air.', 'saltcote|wry|My cloak\'s gone stiff with it.', 'saltcote|They bless the salt here. Every week. I like that.',
+      'saltcote|tense|Somebody walks that strand at the turn of the tide. I saw a shawl.', 'saltcote|Those pans boil day and night. The boilers sleep in shifts.',
+      'hythecross|Half the drovers in the south come through this place.', 'hythecross|wry|I\'ve been offered three heifers and a dog since breakfast.', 'hythecross|That cross house is older than Gullhaven, they say.',
+      'hythecross|tense|I don\'t trust that mere in a fog.', 'hythecross|Poling sheep across water. There\'s a trade I never thought of.',
+      'westmarch|Last houses before the Grey. You can feel it.', 'westmarch|wry|I smell of sheep. We all smell of sheep.', 'westmarch|That barn could hold the whole guild.',
+      'westmarch|tense|The shepherds count their flock twice at dusk. I asked why. They didn\'t say.', 'westmarch|Best cheese I\'ve had on the road. Don\'t tell the Steward.',
+      'withyholme|Willow in every yard, in every roof, in every chair.', 'withyholme|wry|I\'ve agreed to buy a creel I don\'t need.', 'withyholme|The basket-makers talk faster than they weave. And they weave fast.',
+      'withyholme|tense|That great willow on the point. Don\'t walk under it at night.', 'withyholme|You can only get here by the causeway. I like that, oddly.'),
     ex: L(['stoneacre|What do they do here besides cut stone?', 'Drink cider and argue about whose wall is straighter.'], ['stoneacre|Why bump the children on the bound stones?', 'So they remember where the parish ends. It works.'],
-      ['kellbridge|Why don\'t the wagons use the bridge?', 'Too narrow. It was built for packhorses, not wagons.'], ['kellbridge|tense|Did you hear a bell last night?', 'No. And I\'d thank you not to tell me you did.']),
-    folk: L('stoneacre|Half the capital\'s walls came out of our yard.', 'stoneacre|Mind the bound stones on the down. Don\'t move them.', 'kellbridge|The carriers come through at all hours. We\'re used to it.', 'kellbridge|Light the bridge lamp when the carts are late. That\'s the rule here.'),
-    keeper: L('stoneacre|Masons drink like fish. You\'ll fit right in.', 'kellbridge|The carriers pay in news as often as coin. I don\'t mind.')},
+      ['kellbridge|Why don\'t the wagons use the bridge?', 'Too narrow. It was built for packhorses, not wagons.'], ['kellbridge|tense|Did you hear a bell last night?', 'No. And I\'d thank you not to tell me you did.'],
+      ['saltcote|Why bless salt, of all things?', 'It\'s what they live on. You\'d bless your bread.'], ['saltcote|wry|Could you live on fish stew?', 'They seem to manage. I\'d manage a week.'],
+      ['hythecross|Why not bridge the mere?', 'Too wide, too soft. The punt\'s cheaper and it never washes out.'], ['hythecross|Is it always this loud on market day?', 'Louder, they tell me, when the drove\'s in.'],
+      ['westmarch|Why wash the sheep before shearing?', 'Clean wool fetches more. And the shepherds like an excuse for a feast.'], ['westmarch|tense|Did you see anyone on the down last night?', 'A shepherd. In grey. He wasn\'t ours.'],
+      ['withyholme|What do they do with all the willow?', 'Baskets, eel hives, fences, coffins. Everything but boats.'], ['withyholme|tense|Why does nobody sit under that willow?', 'They say it weeps. Leave it be.']),
+    folk: L('stoneacre|Half the capital\'s walls came out of our yard.', 'stoneacre|Mind the bound stones on the down. Don\'t move them.', 'kellbridge|The carriers come through at all hours. We\'re used to it.', 'kellbridge|Light the bridge lamp when the carts are late. That\'s the rule here.',
+      'saltcote|A pinch of our salt on your threshold keeps the damp out.', 'saltcote|Don\'t go down the strand at the turn of the tide.', 'hythecross|Market\'s every few days. You\'ll hear it.',
+      'hythecross|Shout for the punt from the landing. He\'ll come.', 'westmarch|The flock comes first here. Then the people. Then the guild.', 'westmarch|Shearing\'s hard on the back. Good pay, mind.',
+      'withyholme|Mind the causeway after rain.', 'withyholme|Buy a basket. Go on. They last a lifetime.'),
+    keeper: L('stoneacre|Masons drink like fish. You\'ll fit right in.', 'kellbridge|The carriers pay in news as often as coin. I don\'t mind.', 'saltcote|The boilers drink salt beer. It\'s an acquired taste.', 'hythecross|Drovers pay in coin, beasts or lies. Mostly lies.', 'westmarch|Shepherds talk weather all night. Pull up a stool.', 'withyholme|Every chair in here was woven on the holme.')},
   /* a city's own way into its dungeons (SF1, the south filled, D5A; sim/world.js CITY_WAYS): the stair in a cellar and the
      grate in a square, talked of in the city, more so when the Company has just come up by one (T.upFrom, sim/trip.js) */
   {id: 'city_way', feat: ['iq-m5-309'], where: 'town', w: .8,
@@ -1111,7 +1144,7 @@ export const FEATURES = {
   'iq-m5-276': {what: 'raiding rival halls: the warband riding and inside, a raid won or beaten off, a truce, the walls raised, the hall after a raid on it, the insurers paying back, a relic ransomed home, a sellsword band hired and riding; the rivals\' posts about it', topics: ['war_ride', 'war_after', 'war_truce', 'war_walls', 'war_aftermath', 'war_hall', 'war_table', 'war_insure', 'war_ransom', 'war_sellswords'], wall: ['raided_by', 'beat_raid']},
   'iq-m5-285': {what: 'the camp struck before the Company sets out: a word as they start to pack', leave: true},
   'iq-m5-289a': {what: 'healing, wards and songs that reach a friendly party fighting beside the Company, and their healers helping ours; a scouted raid met at the gate', battle: ['friendHeal', 'friendThanks'], raid: ['turnout', 'hold', 'rear', 'back']},
-  'iq-m5-309': {what: 'the south filled, the Heartland: a city\'s own way into its dungeons, gone down and come up by; sights by the roads the Company stops at, and the hamlets of Stoneacre and Kellbridge', topics: ['city_way', 'sight', 'hamlet']}
+  'iq-m5-309': {what: 'the south filled: a city\'s own way into its dungeons (Highmoor\'s and Saltmere\'s), gone down and come up by; sights by the roads the Company stops at, and the hamlets of Stoneacre, Kellbridge, Saltcote, Hythe Cross, Westmarch End and Withy Holme', topics: ['city_way', 'sight', 'hamlet']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
@@ -1119,8 +1152,8 @@ export const SAMPLES = {
   war_ride: [{k: 'ride', rival: 'The Gilded Horn'}, {k: 'inside', rival: 'The Gilded Horn'}], war_after: [{k: 'won', won: true, rival: 'The Gilded Horn'}, {k: 'lost', won: false, rival: 'The Gilded Horn'}], war_truce: [{rival: 'The Gilded Horn'}],
   war_walls: [{k: 'raising'}, {k: 'done'}], war_hall: ['raider', 'trader', 'builder', 'glory'].map(k => ({k, rival: 'The Gilded Horn'})), war_table: [{k: 'plan'}, {k: 'ride'}], war_insure: [{k: 'paid', gold: 1200}], war_ransom: [{k: 'home', relic: 'The Drowned Bell', rival: 'The Gilded Horn'}], war_sellswords: [{k: 'hired'}, {k: 'ride', rival: 'The Gilded Horn'}], war_aftermath: [{k: 'lost', won: false, rival: 'The Gilded Horn'}, {k: 'held', won: true, rival: 'The Gilded Horn'}],
   heat_cleared: [{k: 'three', site: 'the Frost Vault'}, {k: 'five', site: 'the Frost Vault'}],
-  sight: ['ninemaids', 'ashlow', 'kellwood', 'whitehorse'].map(k => ({k, sight: 'the Ring of the Nine Maids'})), hamlet: [{k: 'stoneacre', place: 'Stoneacre'}, {k: 'kellbridge', place: 'Kellbridge'}],
-  city_way: [{k: 'up', site: 'the Highmoor Sinks', way: 'the grate in Tanners\' Square', place: 'Highmoor'}, {k: 'near', site: 'the Highmoor Sinks', way: 'the grate in Tanners\' Square', place: 'Highmoor'}],
+  sight: ['ninemaids', 'ashlow', 'kellwood', 'whitehorse', 'gulllighthouse', 'blacksands', 'beaconhill', 'drownedtower', 'slaggiant'].map(k => ({k, sight: 'the Ring of the Nine Maids'})), hamlet: [['stoneacre', 'Stoneacre'], ['kellbridge', 'Kellbridge'], ['saltcote', 'Saltcote'], ['hythecross', 'Hythe Cross'], ['westmarch', 'Westmarch End'], ['withyholme', 'Withy Holme']].map(([k, place]) => ({k, place})),
+  city_way: [{k: 'up', site: 'the Highmoor Sinks', way: 'the grate in Tanners\' Square', place: 'Highmoor'}, {k: 'near', site: 'the Highmoor Sinks', way: 'the grate in Tanners\' Square', place: 'Highmoor'}, {k: 'near', site: 'the Saltmere Sumps', way: 'the sluice under the fish market', place: 'Saltmere'}],
   own_place: ['port', 'fen', 'mine', 'frost', 'capital', 'lowland', 'weald'].map(k => ({k, inn: 'the Red Fox', Inn: 'The Red Fox', tavern: 'the Bell', place: 'Saltmere', lay: 'ring'})),
   let_go: ['friend', 'plain'].map(k => ({k, who: 'Halvard'})),
   annals: ['proud', 'hard', 'quiet'].map(k => ({k, month: 'Highsun, Year 1137'})), charter_preset: ['bold', 'careful', 'rich', 'rank', 'hands'].map(k => ({k})),

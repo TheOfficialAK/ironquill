@@ -136,6 +136,10 @@ export const PIECES = {
   'sig:bounds': {k: 'crowd', svc: ['masonyard'], dur: 2, title: 'the parish beating its bounds'},
   'sig:bridgevigil': {k: 'crowd', svc: ['bridgechapel'], dur: 3, title: 'the bridge lamp'},
   'sig:kellford': {k: 'crowd', svc: ['bridgechapel'], dur: 3, title: 'the wagons at the ford'},
+  'sig:saltpan': {k: 'crowd', svc: ['boilinghouse'], dur: 3, title: 'the salt pans boiling'}, 'sig:firstsalt': {k: 'crowd', svc: ['boilinghouse'], dur: 1.5, title: 'the first salt carried to the shrine'},
+  'sig:crossmarket': {k: 'crowd', svc: ['crosshouse'], dur: 3, title: 'market day at the cross'}, 'sig:merepunt': {k: 'crowd', svc: ['crosshouse'], dur: 2.5, title: 'the punt on the mere'},
+  'sig:shearing': {k: 'crowd', svc: ['shearbarn'], dur: 3, title: 'the shearing'}, 'sig:sheepwash': {k: 'crowd', svc: ['shearbarn'], dur: 2.5, title: 'the sheep wash'},
+  'sig:withycut': {k: 'crowd', svc: ['baskethouse'], dur: 3, title: 'the withy-cutters at work'}, 'sig:basketweave': {k: 'crowd', svc: ['baskethouse'], dur: 2, title: 'an evening at the basket house'},
   // the houses' seats' feast days (iq-m5-189, sim/houseseats.js): in the house's great hall
   'sig:loafmass': {k: 'crowd', svc: ['seathall'], dur: 8, title: 'Loaf Mass'},
   'sig:roadfeast': {k: 'crowd', svc: ['seathall'], dur: 7, title: 'the Wayfarers\' Feast'},

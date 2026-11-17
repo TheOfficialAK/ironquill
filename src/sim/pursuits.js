@@ -26,7 +26,8 @@ export const IDEAS = {'hm-reading-room': ['threads'], 'hm-beggar-king': ['beggar
   // the trailhead hamlets (iq-m5-208, sim/pursuits2.js through sim/pursuits1.js)
   'cf-fell-guides': ['fellguide'], 'cf-mule-string': ['mulestring'], 'cf-fell-lamp': ['felllamp'], 'fh-woodcutters': ['felling'], 'fh-first-loaf': ['firstloaf'], 'fh-weald-moot': ['wealdmoot'],
   // the south's hamlets (iq-m5-309, sim/hamlets.js)
-  'sa-mason-yard': ['dressstone'], 'sa-bounds': ['bounds'], 'kb-bridge-lamp': ['bridgevigil'], 'kb-carriers-ford': ['kellford']};
+  'sa-mason-yard': ['dressstone'], 'sa-bounds': ['bounds'], 'kb-bridge-lamp': ['bridgevigil'], 'kb-carriers-ford': ['kellford'],
+  'sc-salt-pans': ['saltpan'], 'sc-first-salt': ['firstsalt'], 'hc-cross-market': ['crossmarket'], 'hc-mere-punt': ['merepunt'], 'we-shearing': ['shearing'], 'we-sheep-wash': ['sheepwash'], 'wh-withy-cut': ['withycut'], 'wh-basket-house': ['basketweave']};
 export const PURSUITS = Object.keys(DONE);
 /* what an activity of the third batch comes to for a hero: {fx, text, luck, done}. X: the life engine's helpers and the
    moment's facts ({P, U, step, top, party, population, placeRec, offerKind, spend, feed}), as for sim/pastimes.js */

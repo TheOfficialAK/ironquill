@@ -52,7 +52,8 @@ export async function data(){
     if (s.legend && !LG.LEGENDS[s.legend]) out.push(F('error', 'legends', `${s.name}'s legend ${s.legend} is not a legend.`, at));
     if (!s.say || s.say.length < 3 || s.say.some(x => !/\{hero\}/.test(x))) out.push(F('error', 'language', `${s.name}: fewer than three set pieces, or one with nobody in it.`, at)); }
   // the hamlets
-  for (const id of ['stoneacre', 'kellbridge']){ const P = W.placeById(id), at = `src/sim/world.js (${id})`; if (!P){ out.push(F('error', 'hamlets', `The hamlet ${id} is not a place.`, at)); continue; }
+  const HM = await imp('src/sim/hamlets.js');
+  for (const id of HM.HAMLET_PLACES){ const P = W.placeById(id), at = `src/sim/world.js (${id})`; if (!P){ out.push(F('error', 'hamlets', `The hamlet ${id} is not a place.`, at)); continue; }
     const [x, y] = R.NODES[P.node] || [];
     if (!R.routeNodes('hall', P.node).length) out.push(F('error', 'hamlets', `${P.name} cannot be reached by road.`, at));
     if (L.lake(x, y) || L.river(x, y) < 30 || L.sea(x, y)) out.push(F('error', 'world', `${P.name} is not on dry ground.`, at));
@@ -63,11 +64,20 @@ export async function data(){
     if (!PL.sigBuildings(P).length) out.push(F('error', 'hamlets', `${P.name} has no building of its own.`, 'src/sim/places.js SIGS'));
     if (!LG.legendsOf(P, 1).length) out.push(F('error', 'legends', `${P.name} has no legend of its own.`, 'src/sim/legends.js'));
     for (const s of ['inn', 'board']) if (!(P.services || []).includes(s) && !(s === 'inn' && P.services.includes('shrine'))) out.push(F('error', 'hamlets', `${P.name} has no ${s}.`, at));
-    if (!TI.tipOf('place:' + id)) out.push(F('error', 'tips', `${P.name} has no tip.`, 'src/view/tips.js')); }
+    if (!TI.tipOf('place:' + id)) out.push(F('error', 'tips', `${P.name} has no tip.`, 'src/view/tips.js'));
+    // (SF2 to SF4) each of its own things done in its own building, with its prize, its set piece and the follow card's words
+    const PU = await imp('src/sim/pursuits.js');
+    for (const a of PL.OWN[id] || []){ const sig = Object.entries(PL.SIGS).find(([k, S]) => S.place === id && (PU.IDEAS[k] || []).includes(a) && S.bld && PL.BUILDINGS[S.bld]);
+      if (!PL.PRIZES.some(z => z[3] === id && z[4].includes(a))) out.push(F('error', 'hamlets', `${P.name}'s ${a} gives no prize of its own.`, 'src/sim/places.js PRIZES'));
+      if (!sig) out.push(F('error', 'hamlets', `${P.name}'s ${a} has no signature in its own building.`, 'src/sim/places.js SIGS')); }
+    if (!(TOWNS[id] || {}).buildings) out.push(F('error', 'world', `${P.name} is laid out with no buildings.`, 'src/world/towns.js')); }
+  // every hamlet's name and every sight's its own (Unique and detailed: names never used twice)
+  { const names = [...W.PLACES.map(p => p.name), ...R.SITES.map(s => s.name), ...S.SIGHTS.map(s => s.name)].map(n => n.replace(/^The /, '').toLowerCase()), seen = new Set();
+    for (const n of names){ if (seen.has(n)) out.push(F('error', 'language', `The name ${n} is used twice among the places, dungeons and sights.`, AT)); seen.add(n); } }
   // their talk (the language engine reads the lines; here only that each is there)
   { const TB = await imp('src/sim/talkbank.js'), ids2 = TB.TOPICS.map(t => t.id); for (const k of ['sight', 'hamlet']) if (!ids2.includes(k)) out.push(F('error', 'language', `No talk for ${k === 'sight' ? 'the sights' : 'the hamlets'}.`, 'src/sim/talkbank.js'));
     if (!((TB.FEATURES['iq-m5-309'] || {}).topics || []).includes('sight')) out.push(F('error', 'language', 'The talk bank does not answer iq-m5-309 for the sights.', 'src/sim/talkbank.js FEATURES')); }
-  if (!out.length) out.push(F('info', 'sights', `${S.SIGHTS.length} sights and 2 hamlets placed, drawn, tipped and talked of.`, AT));
+  if (!out.length) out.push(F('info', 'sights', `${S.SIGHTS.length} sights and ${HM.HAMLET_PLACES.length} hamlets placed, drawn, tipped and talked of.`, AT));
   return out; }
 
 /* one guild's journeys planned by sightOnWay as the trip engine plans them: the findings, and what was seen */
@@ -97,7 +107,9 @@ function audit(S, R, C, TR, g, journeys, where){
   return {out, seen}; }
 async function plan(S0){
   const S = S0 || await imp(AT), R = await imp('src/sim/realm.js'), C = await imp('src/sim/company.js'), TR = await imp('src/sim/travel.js'), G = await imp('src/sim/guild.js');
-  const pairs = [['highmoor', 'thornby'], ['thornby', 'highmoor'], ['town', 'highmoor'], ['highmoor', 'town'], ['highmoor', 'ashcombe'], ['ashcombe', 'highmoor'], ['highmoor', 'saltmere'], ['saltmere', 'highmoor'], ['thornby', 'town'], ['highmoor', 'ravenscar']];
+  const pairs = [['highmoor', 'thornby'], ['thornby', 'highmoor'], ['town', 'highmoor'], ['highmoor', 'town'], ['highmoor', 'ashcombe'], ['ashcombe', 'highmoor'], ['highmoor', 'saltmere'], ['saltmere', 'highmoor'], ['thornby', 'town'], ['highmoor', 'ravenscar'],
+    // SF2 to SF4's sights: the coast road, the strand road, the Highmoor and Reedmarsh roads out of Millbrook, the Cinderhold road
+    ['gullhaven', 'saltmere'], ['saltmere', 'gullhaven'], ['saltmere', 'brinecaves'], ['saltmere', 'saltcote'], ['millbrook', 'highmoor'], ['highmoor', 'millbrook'], ['millbrook', 'reedmarsh'], ['reedmarsh', 'millbrook'], ['ashby', 'cinderhold'], ['cinderhold', 'ashby']];
   return {S, R, C, TR, G, pairs}; }
 export async function sim(){
   const out = [], {S, R, C, TR, G, pairs} = await plan(); let n = 0, stops = 0; const by = {};

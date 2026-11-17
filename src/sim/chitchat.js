@@ -64,7 +64,23 @@ const PLACE_SAY = {
   kellbridge: {bright: ['That bridge is older than the capital, they say.', 'The carriers all stop here. Best gossip on the road.', 'You could miss the chapel if you blinked. It\'s the size of a wardrobe.',
       'Watch them bring the big wagons through the ford. It\'s a show.', 'Nice to hear water running under the window.'],
     gloom: ['They light the lamp on the bridge on nights like this.', 'I don\'t like the sound the water makes under the arches.', 'Somebody\'s still out on the road. Poor soul.',
-      'They say a bell rings under that bridge. I\'m not listening for it.', 'The ford will be up by morning, with this rain.']}};
+      'They say a bell rings under that bridge. I\'m not listening for it.', 'The ford will be up by morning, with this rain.']},
+  saltcote: {bright: ['You can taste the salt on the air before you see the houses.', 'Those pans never go off. Day and night, they say.', 'I like a place where you can hear the sea from bed.',
+      'The salt here is whiter than anything in the capital.', 'Fish stew again. I\'m not complaining.'],
+    gloom: ['The steam off the boiling house looks like ghosts at dusk.', 'That wind off the sea goes right through you.', 'Somebody\'s walking the strand. I can see a shawl.',
+      'Quiet tonight. Just the sea and the fire under the pans.', 'Everything here is grey. The sea, the sky, the stew.']},
+  hythecross: {bright: ['Drovers from three counties, all in one inn. Loud.', 'That cross must be older than the road.', 'You can see right across the mere from the green.',
+      'I\'d trust that punt with sheep. With me, I\'m less sure.', 'Market day here is half the fun of the road.'],
+    gloom: ['Mist on the mere again. I don\'t like not seeing the far bank.', 'The drovers go quiet when the fog comes down.', 'Listen. Something splashing out there.',
+      'The landing creaks all night. Old wood.', 'Nobody crosses the mere after dark here. Nobody.']},
+  westmarch: {bright: ['Sheep everywhere. I counted forty on the way in and gave up.', 'You can see the Grey from the top of the down.', 'That barn is bigger than the church. Says a lot.',
+      'The shepherds\' cheese is worth the walk alone.', 'Quiet, clean air. I could sleep for a week here.'],
+    gloom: ['End of the march. Feels like the end of something.', 'The wind comes up off the Grey at night like it\'s looking for you.', 'Who\'s that out on the down? Only a shepherd, I hope.',
+      'Not a light between here and the river.', 'The dogs won\'t settle tonight.']},
+  withyholme: {bright: ['Every yard\'s got willow stacked in it. Smells green.', 'The basket-makers never stop talking, even weaving.', 'An island of willows in the fen. Who\'d have thought it.',
+      'I\'m buying a creel before we go. I\'ve decided.', 'Lovely evening for it, out on the holme.'],
+    gloom: ['The fen\'s right up to the doors. Mind your step at night.', 'That big willow on the point gives me the shivers.', 'Lights out on the fen again. Don\'t look at them.',
+      'The causeway floods if it rains hard. Then we\'re stuck.', 'Hear that? Just the rods knocking in the dyke. Probably.']}};
 /* the quest in hand, said the way people mention a job (iq-m5-114: its title is the journal's, never said in quotes) */
 const QUEST_SAY = ['We\'re not here for the sights. There\'s the job.', 'Don\'t forget why we came.', 'Somebody\'s counting on us for this one.', 'After this job, I want a long sleep.', 'What do you make of this business we\'ve taken on?', 'I keep turning this job over in my head.',
   'The sooner it\'s done, the sooner we\'re home.', 'Any word on the job?', 'This job\'s been nagging at me.', 'Let\'s not dawdle. People are waiting on us.'];

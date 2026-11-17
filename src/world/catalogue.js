@@ -344,6 +344,7 @@ const USES = {home: [4, 4], inn: [8, 6], tavern: [7, 6], smithy: [6, 5], forge: 
   driftstore: [6, 4], eggerhut: [5, 4], mummerscart: [6, 5], beastwagon: [6, 5], masterwagon: [7, 6], commandtent: [8, 6], settlerhut: [7, 5], fitter: [6, 6], seathall: [11, 7],
   guidehut: [5, 5], mulefold: [6, 5], fellerslodge: [8, 5], mootlodge: [6, 6],      // the trailhead hamlets (iq-m5-208)
   masonyard: [7, 5], bridgechapel: [4, 4],      // the south's hamlets (iq-m5-309)
+  boilinghouse: [7, 4], crosshouse: [5, 5], shearbarn: [9, 5], baskethouse: [8, 4],
   // the new districts (round 6, sim/districts.js): found only in a city's new district, raised with its hall
   mcompanies: [9, 7], glassworks: [8, 7], chandlery: [7, 6], ropewalk: [14, 4], assayhouse: [7, 6], bellfoundry: [9, 7], meadhall: [12, 7], tannery: [9, 6]};
 for (const [use, foot] of Object.entries(USES)) C['bld_' + use] = {id: 'bld_' + use, k: 'building', g: 'building', b: 'solid', art: use, foot, cond: true, season: true, aff: [use]};

@@ -540,6 +540,25 @@ act('bridgevigil', 'keeping the bridge lamp', 'bridgechapel', [2, 4], 'night', {
   {cond: c => c.hr >= 20 && c.pu.vigilOk, trait: {pious: .6, vigilant: .5}, say: ['Trim the wick.', 'Cart on the road.', 'This way, over the bridge!', 'Quiet water tonight.', 'Did you hear that?']});
 act('kellford', 'at the carriers\' ford', 'bridgechapel', [3, 4], 'day', {coin: .8, train: .4}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.hr >= 7 && c.hr < 17 && c.pu.fordOk, trait: {strong: .6, lazy: -.5}, say: ['Heave!', 'Left, on the stones!', 'Steady the leader.', 'Mind the deep side.', 'Over she goes.']});
+// SF2 to SF4's hamlets (iq-m5-309, sim/hamlets.js): Saltcote's pans by day and its first salt once a stay; Hythe Cross's
+// market on market days and its punt by day; Westmarch End's shearing by day and its sheep wash once a stay; Withy
+// Holme's withies by day and its basket house of an evening
+act('saltpan', 'at the salt pans', 'boilinghouse', [3, 5], 'day', {coin: .7, train: .5}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => !c.hurt && c.hr >= 7 && c.hr < 17 && c.pu.panOk, trait: {cautious: .4, lazy: -.6}, say: ['Rake it gently.', 'Mind the boil!', 'Feel that heat.', 'More driftwood.', 'White as snow, look.']});
+act('firstsalt', 'carrying the first salt', 'boilinghouse', [1, 2], 'day', {faith: .7, fame: .4, bond: .3}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => c.hr >= 6 && c.hr < 11 && c.pu.saltOk, trait: {pious: .6, cheerful: .3}, say: ['Steady with the box.', 'Bless the pans.', 'Mind the gulls.', 'A pinch for luck.', 'Nearly there.']});
+act('crossmarket', 'at the cross market', 'crosshouse', [2, 4], 'day', {coin: .6, fame: .4, fun: .5}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => c.hr >= 8 && c.hr < 16 && c.pu.marketOk, trait: {cheerful: .6, greedy: .4}, say: ['Fine heifers here!', 'What am I bid?', 'Fresh from the mere!', 'A fair price, friend.', 'Sold!']});
+act('merepunt', 'poling the mere punt', 'crosshouse', [3, 4], 'day', {coin: .8, train: .5}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => !c.hurt && c.hr >= 7 && c.hr < 17 && c.pu.puntOk, trait: {strong: .6, lazy: -.5}, say: ['Push off!', 'Mind the weed.', 'Steady, sheep.', 'Far bank coming.', 'Pole up!']});
+act('shearing', 'at the shearing', 'shearbarn', [3, 5], 'day', {coin: .7, train: .6}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => !c.hurt && c.hr >= 7 && c.hr < 17 && c.pu.shearOk, trait: {cautious: .4, strong: .4, lazy: -.6}, say: ['Hold her still.', 'One long cut.', 'Roll the fleece.', 'Next ewe!', 'Mind her ears.']});
+act('sheepwash', 'at the sheep wash', 'shearbarn', [2, 3], 'day', {bond: .6, fame: .4, fun: .4}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => !c.hurt && c.hr >= 9 && c.hr < 16 && c.pu.washOk, trait: {cheerful: .5, loyal: .3}, say: ['In she goes!', 'Duck her under.', 'Cold, cold, cold!', 'Hold the hurdle!', 'Last one, then dinner.']});
+act('withycut', 'cutting withies', 'baskethouse', [3, 5], 'day', {coin: .7, train: .5}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => !c.hurt && c.hr >= 7 && c.hr < 16 && c.pu.withyOk, trait: {strong: .4, cautious: .3, lazy: -.6}, say: ['Cut at the stool.', 'Bundle of fifty.', 'Mind the dyke!', 'Good straight rods.', 'Tie it tight.']});
+act('basketweave', 'at the basket house', 'baskethouse', [2, 3], 'any', {fun: .7, coin: .3, bond: .3}, [[1, {pu: 1}, '{pu}']],
+  {cond: c => c.hr >= 15 && c.hr < 22 && c.pu.basketOk, trait: {cautious: .4, bookish: .3}, say: ['Over, under.', 'Wet the rod.', 'Is that a creel?', 'Pass the bodkin.', 'Tell the willow one.']});
 // every fair: the mummers play the guild, once a fair; the beast show now and then
 act('mummers', 'watching the mummers play the guild', 'mummerscart', [2, 3], 'any', {fun: 1.4, fame: .4}, [[1, {pu: 1}, '{pu}']],
   {cond: c => c.hr >= 16 && c.hr < 23 && c.pu.mummerOk, say: ['Is that meant to be me?', 'I never said that!', 'Look at the dragon!', 'Bravo!', 'That was not how it went.']});
@@ -825,7 +844,12 @@ export const SIG_PIECE = {seam: P => `The shift bell rings at the pithead of ${P
   firstloaf: P => `A loaf comes out of the woodcutters' oven at ${P.name}, bound for the Greenway.`, wealdmoot: P => `A Wealdkin envoy has come out of the trees to the moot-lodge of ${P.name}.`,
   // the south's hamlets (iq-m5-309)
   dressstone: P => `Mallets ring in the masons' yard at ${P.name}: a block for the capital's walls is being dressed.`, bounds: P => `The parish of ${P.name} gathers with willow wands to beat its bounds.`,
-  bridgevigil: P => `The carriers are late on the road tonight: the lamp is lit in the bridge chapel at ${P.name}.`, kellford: P => `The big wagons are queued at the ford below the bridge at ${P.name}.`};
+  bridgevigil: P => `The carriers are late on the road tonight: the lamp is lit in the bridge chapel at ${P.name}.`, kellford: P => `The big wagons are queued at the ford below the bridge at ${P.name}.`,
+  // SF2 to SF4's hamlets (iq-m5-309)
+  saltpan: P => `Smoke and steam pour from the boiling house at ${P.name}: the pans are on.`, firstsalt: P => `The week's first salt is boxed at ${P.name}, ready for the shrine.`,
+  crossmarket: P => `It is market day at ${P.name}: the drovers come in off the mere to the cross.`, merepunt: P => `The punt is loading at the landing below ${P.name}, sheep and all.`,
+  shearing: P => `The shears are going in the great barn at ${P.name}.`, sheepwash: P => `The brook is dammed below ${P.name}: it is the day of the sheep wash.`,
+  withycut: P => `Billhooks are out in the willow holts round ${P.name}.`, basketweave: P => `The lamp is lit in the basket house at ${P.name}, and the makers are at work.`};
 /* how likely each of a place's own things turns up a curio (sim/curios.js); the rest of a place's own, a little */
 const CURIO_P = {nightmarket: .1, weirs: .05, yarns: .04, quay: .05, mill: .06, coaching: .07, reedcut: .08, charcoal: .08, passwatch: .07, nets: .08, slaghills: .08, furs: .07,
   docks: .05, boat: .05, smugglers: .08, tattoo: .04, fishing: .04, masterwork: .06, mine: .07, jeweller: .05, longhouse: .07, hunt: .05, feast: .1, tourney: .1, arena: .04, duel: .05, noble: .04, gardens: .04, play: .05, song: .05, wager: .04, fortune: .25};

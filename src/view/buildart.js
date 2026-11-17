@@ -185,6 +185,13 @@ const USE = {
   // gabled cell with quoins and a lamp-niche, a lantern for its sign)
   masonyard: {st: [1, 1], tall: .95, wide: 1, chim: 0, sign: 'hammer', quoins: 1},
   bridgechapel: {st: [1, 1], tall: 1.2, steep: 1.35, chim: 0, sign: 'lantern', quoins: 1},
+  // SF2 to SF4's hamlets (iq-m5-309): Saltcote's boiling house (long and low, two chimneys for the pans' smoke, a ladle for its sign, a turf roof
+  // against the sea wind), Hythe Cross's cross house (short, steep, open-looking, a cross for its sign), Westmarch End's
+  // shearing barn (wide and tall, no chimney, the shears for its sign) and Withy Holme's basket house (long, low, thatched with the fen's reed)
+  boilinghouse: {st: [1, 1], tall: .85, wide: 1, chim: 2, sign: 'ladle', roofMat: 'turf'},
+  crosshouse: {st: [1, 1], tall: 1.05, steep: 1.3, chim: 0, sign: 'cross', quoins: 1},
+  shearbarn: {st: [1, 1], tall: 1.25, wide: 1, steep: 1.1, chim: 0, sign: 'shears', quoins: 1},
+  baskethouse: {st: [1, 1], tall: .9, wide: 1, chim: 1, sign: 'net', roofMat: 'thatch'},
   // the new districts (round 6, sim/districts.js), each city its own: Highmoor's Merchant Companies' Hall (three storeys,
   // a pyramid tower and the companies' banner, a bale-mark over the door) and glassworks (one tall storey, a great
   // smoking chimney, a goblet sign); Saltmere's ship chandler's (two storeys, an awning, a lantern) and ropewalk (long,

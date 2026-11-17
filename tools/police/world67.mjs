@@ -49,7 +49,17 @@ export async function data(){
     for (const [id, e] of Object.entries(ST.SITE_SET).filter(([, e]) => e.near)){ const S = R.siteById(id); if (!S) continue; const h = hrs(e.near, id);
       if (h > 6) out.push(F('error', 'dungeons', `${S.name} is built for ${(W.placeById(e.near) || {}).name || e.near} but stands ${h.toFixed(1)} hours from it.`, 'src/sim/world.js')); }
     for (const t of ['highmoor', 'thornby', 'ashcombe']){ const hs = R.SITES.filter(s => !s.dyn).map(s => hrs(t, s.id)), n3 = hs.filter(h => h <= 3).length, n6 = hs.filter(h => h <= 6).length;
-      if (n3 < 2 || n6 < 4) out.push(F('error', 'dungeons', `${W.placeById(t).name} has ${n3} dungeons within three hours and ${n6} within six on foot: the south's design wants at least two and four.`, 'src/sim/world.js')); } }
+      if (n3 < 2 || n6 < 4) out.push(F('error', 'dungeons', `${W.placeById(t).name} has ${n3} dungeons within three hours and ${n6} within six on foot: the south's design wants at least two and four.`, 'src/sim/world.js')); }
+    // SF2 to SF4: every southern town the design names, by the better of the walk and the Company's own journeys with fares
+    // paid (as the design's audit measured them: roads, coaches, riverboats and ships). The design's two and four where the
+    // dungeons it gave a town reach it; a town given only one dungeon of its own (D1B's thirty, as listed) is held to what
+    // they bring, measured 17 Nov, so a later change can never take one away (the shortfall is the design's, in the report)
+    const gP = Object.assign({}, g0, {gold: 500}), hrsP = (a, b) => { const P = CO.pathBetween(a, b, gP); return P && P.hours != null ? P.hours : Infinity; };
+    const FLOOR = {saltmere: [2, 4], gullhaven: [2, 4], hrimgard: [2, 4], fenwick: [2, 4], cinderhold: [2, 4], millbrook: [1, 4], varrowmill: [2, 3], morrandt: [1, 1], coldwater: [1, 4], reedmarsh: [1, 4], ashby: [1, 4]}, seen = [];
+    for (const [t, [w3, w6]] of Object.entries(FLOOR)){ const L = R.SITES.filter(s => !s.dyn), f = L.map(s => hrs(t, s.id)), p = L.map(s => hrsP(t, s.id));
+      const n3 = Math.max(f.filter(h => h <= 3).length, p.filter(h => h <= 3).length), n6 = Math.max(f.filter(h => h <= 6).length, p.filter(h => h <= 6).length); seen.push(`${W.placeById(t).name} ${n3}/${n6}`);
+      if (n3 < w3 || n6 < w6) out.push(F('error', 'dungeons', `${W.placeById(t).name} has ${n3} dungeons within three hours and ${n6} within six: the south's design holds it to at least ${w3} and ${w6}.`, 'src/sim/world.js')); }
+    out.push(F('info', 'dungeons', `Dungeons within three and six hours of the south's towns (the walk or the Company's own journeys): ${seen.join(', ')}.`, 'src/sim/world.js')); }
   // older sites in a setting's look breed what fits it, always with their kept master's family (iq-m5-067d)
   for (const [id, e] of Object.entries(ST.SITE_SET).filter(([, e]) => e.look)){ const S = R.siteById(id); if (!S) continue;
     const fams = ST.famsOf(S), B = M.bossSpec(S), set = ST.SETTINGS[e.set];
