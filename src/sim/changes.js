@@ -35,7 +35,7 @@ import { friendsRaided } from './friends.js';
 import { noteBeyond, snapParty, townWatch } from './beyond.js';      // a Cult raid on a town, to watch (iq-m5-067)
 import { setOpener, qdClosed } from './questdungeons.js';
 
-export const DYN_KINDS = {caravan: 'Caravan camp', war: 'War camp', fair: 'Travelling fair', lair: 'Monster lair', ruin: 'Newly found ruins', cave: 'Cave', crypt: 'Opened crypt', village: 'New village'};
+export const DYN_KINDS = {rift: 'Hollow Rift', caravan: 'Caravan camp', war: 'War camp', fair: 'Travelling fair', lair: 'Monster lair', ruin: 'Newly found ruins', cave: 'Cave', crypt: 'Opened crypt', village: 'New village'};
 /* the transient dungeons (iq-m5-054, the user's point 21: "more dungeons, some appearing once and gone once cleared"):
    lairs, newly found ruins, caves and opened crypts. Each appears once (by chance, or opened by something on the road:
    a rockfall opens a cave, a loose flag in a chapel a stair down to a crypt; or a rumour in town proves true), stays
@@ -119,6 +119,11 @@ const busyPlace = (g, id) => { const R = g.realm, T = R.trip; return !!((T && (T
 import { beastsDay } from './beasts.js';
 import { togetherDay, cultForced, cultHeld } from './together.js';      // guilds together (iq-m5-291, M6.3)
 import { roomDay } from './waitroom.js';
+import { riftsDay } from './rifts.js';      // Hollow Rifts (M6.5)
+import { rivalDeed, rivalSays } from './rivals.js';
+import { topGradeOf } from './ladder.js';
+import { rankIndex as rankIx } from './ranks.js';
+const RIFT_API = {SITES: null, GRADES: null, gradeOfLevel: null, openSite: (g, k, o) => openSite(g, k, o), busy: null, rivals: null, rivalDeed: null, G: null, roman: n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] || String(n), regionName: s => (REGIONS[s.region] || {}).name || 'the realm', topGrade: null};
 export function worldDay(g){
   if (!g || !g.realm) return; const D = fixDyn(g), R = g.realm, day = dayNo(g); if (D.lastDay === day) return; D.lastDay = day;
   syncDyn(g);
@@ -127,13 +132,15 @@ export function worldDay(g){
   checkDeeds(g); fixFame(g); annalsDay(g);      // the Annals, a page a month (sim/annals.js, iq-m5-266); the Book of Deeds read once a day, the Hall of Fame kept (sim/deeds.js, sim/fame.js, iq-m5-191)
   relicsDay(g);      // relics that rivals and the Cult lose go back out into the world (sim/relics.js, round 6)
   beastsDay(g);      // the great beasts: roaming, rivals' hunts, the next one (sim/beasts.js, iq-m5-277)
+  RIFT_API.SITES = SITES; RIFT_API.GRADES = GRADES; RIFT_API.gradeOfLevel = gradeOfLevel; RIFT_API.busy = id => busySite(g, id); RIFT_API.rivals = () => (R.rivals && R.rivals.list) || []; RIFT_API.rivalDeed = (q, text) => rivalDeed(g, q, text, false); RIFT_API.rivalSays = (q, k, v, r2) => rivalSays(g, q, k, v, r2); RIFT_API.topGrade = g2 => topGradeOf(g2.realm.rank || 'F', GRADES, rankIx);
+  riftsDay(g, RIFT_API);      // Hollow Rifts: one torn open, others closed by rival guilds (sim/rifts.js, M6.5): its own stream
   togetherDay(g); roomDay(g);      // pacts and their calls, allies' joint runs posted (sim/together.js, sim/waitroom.js, iq-m5-291)
   const r = rng(hashSeed('worldday2', R.seed, day)); let changed = false;
   // what has run its course goes (never while someone is on the way there or inside)
   for (const s of D.sites){ if (s.gone){ continue; } const st = R.sites[s.id];
-    const done = isTransient(s) && (s.quest ? qdClosed(g, s.id) : st && st.clears > 0), late = day >= s.until && (!s.quest || qdClosed(g, s.id) || day >= s.until + 2);      // a quest's own dungeon goes once its quest is done (sim/questdungeons.js)
+    const done = (isTransient(s) || s.dyn === 'rift') && (s.quest ? qdClosed(g, s.id) : st && st.clears > 0), late = day >= s.until && (!s.quest || qdClosed(g, s.id) || day >= s.until + 2);      // a quest's own dungeon goes once its quest is done (sim/questdungeons.js)
     if ((done || late) && !busySite(g, s.id)){ s.gone = day; changed = true;
-      feed(g, done ? `${s.name} lies empty now: the guild cleared it out, and it is gone from the map.` : s.dyn === 'lair' ? `The ${FAMILIES[s.family].plural} of ${s.name} have moved on; the lair is empty.` : s.dyn === 'cave' ? `${s.name} has fallen in; the way down is gone.` : s.dyn === 'crypt' ? `Other hands have emptied ${s.name}, and the local folk have sealed it again.` : `${s.name} is picked clean; the diggers move on.`); } }
+      feed(g, s.dyn === 'rift' ? (done ? `${s.name} has closed behind the guild; where it stood is only grass and a faint smell of storms.` : `${s.name} has closed on its own, and whatever was inside went with it.`) : done ? `${s.name} lies empty now: the guild cleared it out, and it is gone from the map.` : s.dyn === 'lair' ? `The ${FAMILIES[s.family].plural} of ${s.name} have moved on; the lair is empty.` : s.dyn === 'cave' ? `${s.name} has fallen in; the way down is gone.` : s.dyn === 'crypt' ? `Other hands have emptied ${s.name}, and the local folk have sealed it again.` : `${s.name} is picked clean; the diggers move on.`); } }
   for (const p of D.places.slice()){ if (p.until == null || day < p.until || busyPlace(g, p.id)) continue;
     D.places.splice(D.places.indexOf(p), 1); { const i = PLACES.indexOf(p); if (i >= 0) PLACES.splice(i, 1); } /* gone from the live list at once, so nobody sets out for it (the policing engine's long run, iq-m5-041) */ changed = true; feed(g, p.dyn === 'fair' ? `${p.name} packs up its tents and moves on.` : p.dyn === 'war' ? `${p.name} breaks camp and marches.` : `${p.name} rolls on down the road.`); }
   // gone sites leave the lists after three weeks, once nothing names them
@@ -172,17 +179,18 @@ const TR_BLURB = {lair: s => `A nest of ${FAMILIES[s.family].plural} that came u
 const TR_RUMOUR = {lair: 'a new monster lair', ruin: 'newly found ruins', cave: 'a cave that was not there before', crypt: 'an old crypt broken open'};
 export function openSite(g, kind, o){
   const D = fixDyn(g), R = g.realm, day = dayNo(g), r = o.r, live = D.sites.filter(s => isTransient(s) && !s.gone);
-  if (live.length >= TRANSIENT.cap && !o.quest) return null;      // (a quest's own dungeon has its own cap, sim/questdungeons.js QD_TUNE.cap)
+  if (live.length >= TRANSIENT.cap && !o.quest && !o.rift) return null;      // (a Hollow Rift is not counted among them, sim/rifts.js)      // (a quest's own dungeon has its own cap, sim/questdungeons.js QD_TUNE.cap)
   // spread: a few spots by the roads (near what opened it, when something did), the one furthest from the others; never a
   // third in one region
   const cands = []; for (let k = 0; k < 4; k++){ const at = o.near ? spotNear(r, o.near, [30, 46]) : spotByRoad(r, [30, 46]); if (at) cands.push(at); }
-  const room = o.quest ? cands : cands.filter(([x, y]) => live.filter(s => s.region === regionAt(x, y)).length < TRANSIENT.perRegion);
+  const room = o.quest || o.rift ? cands : cands.filter(([x, y]) => live.filter(s => s.region === regionAt(x, y)).length < TRANSIENT.perRegion);
   if (!room.length) return null;
   const far = ([x, y]) => Math.min(9999, ...live.map(s => Math.hypot(s.x - x, s.y - y)));
   const [x, y, node] = room.sort((a, b) => far(b) - far(a))[0], reg = regionAt(x, y), [lo, hi] = REGIONS[reg].grades, gg = guildGrade(g), grade = o.grade || Math.max(lo, Math.min(hi, gg + r.int(-1, 1))), lv = GRADES[grade].lv;      // (a quest's own: at the Company's level band)
   const fam = o.family || (kind === 'crypt' ? r.weighted([['undead', 4], ['cultist', 1]]) : kind === 'cave' ? r.weighted([['beast', 4], ['undead', 1]]) : r.pick(['undead', 'cultist', 'beast']));
   const s = {id: `dyn${(R.seed >>> 0).toString(36)}_${kind}${++D.n}`, name: '', grade, level: r.int(lv[0], lv[1] - 1), node, terrain: r.pick(TERRAIN[REGIONS[reg].ground] || ['farm']), blurb: '', x, y, floors: o.quest ? GRADES[grade].floors : TRANSIENT_FLOORS(grade), dyn: kind, from: day,
     until: o.until != null ? o.until : day + r.int(TR_DAYS[kind][0], TR_DAYS[kind][1]), region: reg, family: kind === 'ruin' ? undefined : fam};
+  if (o.rift){ s.floors = GRADES[grade].floors; s.rift = {mods: [], hard: false}; D.sites.push(s); SITES.push(s); D.v++; chart(g); R.sites[s.id] = Object.assign(R.sites[s.id] || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'}); return s; }      // a Hollow Rift (sim/rifts.js): on the map at once, its name, conditions and news its own
   if (o.quest) s.quest = true;
   if (o.deep){ s.deep = true; s.family = o.family; s.floors = GRADES[grade].floors + 1; s.look = 'crypt'; }      // an under-vault (iq-m5-077): one floor deeper than its grade's, its master mythic
   if (kind === 'crypt') s.look = o.look || (r() < .4 ? 'barrow' : 'crypt');

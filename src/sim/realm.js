@@ -94,7 +94,8 @@ export const capRarity = (grade, rar) => RAR[Math.min(RAR.indexOf(rar), RAR.inde
 export const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][n] || String(n);
 
 /* ---------------------------------------------------------------- guild rank */
-import { RANKS, rankIndex } from './ranks.js';      // (kept in their own small module for the start page, iq-m5-088)
+import { RANKS, rankIndex } from './ranks.js';
+import { stewardRift } from './rifts.js';      // Hollow Rifts (M6.5)      // (kept in their own small module for the start page, iq-m5-088)
 export { RANKS, rankIndex };
 /* renown for a finished contract */
 /* how renown grows with the grade (round 3, 28 Oct: rank S late in a three-month road, thresholds unchanged): g^1.35 then,
@@ -322,6 +323,7 @@ export function pickContract(g, partyLv, focus, from, salt){
     const L = siteLevel(g, s), st = R.sites[s.id];
     if (L > top + 1 && cands.some(q => siteLevel(g, q) <= top + 1)) continue;     // never above the Charter's reach while something fits
     if (GRADES[s.grade].deathmark && (g.charter.edicts || []).includes('nodeathmark')) continue;
+    const RF = stewardRift(g, s); if (!RF.ok) continue;      // a Hollow Rift only under the Charter's RIFTS: THE STEWARD'S (sim/rifts.js)
     let sc = 10 - Math.abs(top - 1 - L)*1.2;                                         // close to the party's level, a touch under
     if ((st.quietUntil || 0) > (g.clock || 0)) sc -= 4;                              // cleared lately: thin pickings
     if (!st.clears) sc += 4;                                                         // a first clear: renown
@@ -331,7 +333,7 @@ export function pickContract(g, partyLv, focus, from, salt){
     if (focus && Object.keys(focus).length) sc += 1.5;                               // any contract can serve an objective; deeper ones more
     if (st.last && dayNo(g) - st.last < 1) sc -= 3;                                  // a change of scene
     if (from) sc -= .3 * Math.hypot(s.x - from[0], s.y - from[1]) / 95;            // hours on the road: nearer work first (realism, 28 Oct)
-    sc += commLean(g, s).sc;      // a commission it would serve on the guild board, a pinned one more (sim/commissions.js, iq-m5-203)
+    sc += commLean(g, s).sc + RF.lean;      // a commission it would serve on the guild board, a pinned one more (sim/commissions.js, iq-m5-203)
     sc += r()*1.5;
     if (!best || sc > best.sc) best = {s, sc};
   }

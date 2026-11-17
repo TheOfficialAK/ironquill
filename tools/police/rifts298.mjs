@@ -1,0 +1,59 @@
+// Hollow Rifts (M6.5; the M6 design's 15A, the details of 15 Nov r1 A, r2 A, r3 A and B). The policing's pass:
+//   data   the numbers as signed off (rank D, one open, two from rank A the second the hardest with four, a new one every
+//          five to seven days, open about three, two conditions at D and C, three from B), the Rifts' own conditions
+//          never on the Heat dial, every tip with a HOW and the handbook page, the talk bank's situation and the wall's
+//          posts, the Charter's RIFTS switch, the new file in the offline shell, the map's art and the trophy's look
+//   sim    guilds played for weeks at ranks D and A under each RIFTS word: Rifts open and close, never more than two,
+//          never a quest's, the Company and squads clear some (and NEVER keeps everyone out), each clear gives one sure
+//          piece of epic or better and a shard, nobody lost, no continuity break
+//   determinism  the same guild plays the same Rifts twice
+//   canary  three Rifts open, a Rift with five conditions and one open past its time must all be caught
+import { F } from './lib.mjs';
+import fs from 'fs';
+const imp = p => import(new URL('../../' + p, import.meta.url));
+const AREA = 'Hollow Rifts (M6.5)', AT = 'src/sim/rifts.js';
+
+export async function data(){
+  const out = [], err = (t, w) => out.push(F('error', AREA, t, w || AT));
+  const RF = await imp(AT), HT = await imp('src/sim/heat.js'), TIP = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js'), TB = await imp('src/sim/talkbank.js'), WL = fs.readFileSync(new URL('../../src/sim/wall.js', import.meta.url), 'utf8');
+  const R = RF.RIFT; if (R.rank !== 'D' || R.two !== 'A' || R.squads !== 'C' || R.open !== 3 || R.every[0] !== 5 || R.every[1] !== 7) err('The Rifts\' ranks or days are not as signed off (rank D, two from A, squads from C, a new one every five to seven days, open three).');
+  if (RF.condsFor('D') !== 2 || RF.condsFor('C') !== 2 || RF.condsFor('B') !== 3 || RF.condsFor('A') !== 3 || RF.condsFor('A', true) !== 4 || RF.condsFor('B', true) !== 3) err('A Rift\'s conditions do not climb as signed off (two at D and C, three from B, four only in the hardest from A).');
+  for (const k of Object.keys(HT.RIFT_OWN)) if (HT.ALL_MODS.includes(k)) err(`The Rifts' own condition ${k} is on the Heat dial.`, 'src/sim/heat.js');
+  if (RF.riftsMode({}) !== 'steward') err('The Charter\'s RIFTS is not THE STEWARD\'S by default.');
+  for (const [k, v] of Object.entries(RF.RIFT_TIPS)){ const t = TIP.tipOf(k); if (!t || !t.how) err(`The tip ${k} has no HOW.`, 'src/view/tips.js'); if (!v.forWhat) err(`The tip ${k} does not say what it is for.`); if (HB.pageFor(k) !== 'rifts') err(`The tip ${k} does not lead to the handbook page "Hollow Rifts".`, 'src/view/handbook.js'); }
+  const P = HB.HANDBOOK.find(p => p.id === 'rifts'); if (!P) err('No handbook page for Hollow Rifts.', 'src/view/handbook.js'); else for (const k of ['what', 'you', 'guild', 'finish', 'where']) if (!P[k]) err(`The handbook page lacks its ${k}.`, 'src/view/handbook.js');
+  const FE = Object.entries(TB.FEATURES).find(([, v]) => (v.topics || []).includes('rift')); if (!FE) err('The talk bank has no situation for the Rifts.', 'src/sim/talkbank.js');
+  else for (const k of FE[1].wall || []) if (!new RegExp(`\\b${k}: \\[`).test(WL)) err(`The wall has no posts for ${k}.`, 'src/sim/wall.js');
+  const HUD = fs.readFileSync(new URL('../../src/view/hud.js', import.meta.url), 'utf8'); if (!/'RIFTS'/.test(HUD)) err('The Charter has no RIFTS switch.', 'src/view/hud.js');
+  const SW = fs.readFileSync(new URL('../../sw.js', import.meta.url), 'utf8'); if (!SW.includes(`'${AT}'`)) err(`${AT} is not in the offline shell.`, 'sw.js');
+  const RA = fs.readFileSync(new URL('../../src/view/realmart.js', import.meta.url), 'utf8'); if (!/\n  rift\(\{/.test(RA)) err('The realm map has no art of its own for a Rift.', 'src/view/realmart.js');
+  const TA = fs.readFileSync(new URL('../../src/view/trophyart.js', import.meta.url), 'utf8'); if (!TA.includes("'rift:shard'")) err('The trophy room has no Rift shard.', 'src/view/trophyart.js');
+  const WA = fs.readFileSync(new URL('../../src/view/wallart.js', import.meta.url), 'utf8'); if (!/\n  rift: +\{ramp/.test(WA)) err('A Rift\'s halls have no walls of their own.', 'src/view/wallart.js');
+  return out; }
+
+export async function sim(o){
+  const out = [], err = (t, w) => out.push(F('error', AREA, t, w || AT)), P = await import('../rifts298.mjs'), days = o && o.quick ? 25 : 40;
+  let cleared = 0, pieces = 0, hard = 0;
+  for (const [rank, level, mode] of [['D', 26, 'steward'], ['C', 34, 'steward'], ['A', 64, 'steward'], ['C', 34, 'never']]){ const R = P.playRifts(0, days, {rank, level, mode}), S = R.seen, Fd = R.F;
+    if (!S.opened.size) err(`At rank ${rank} no Rift opened in ${days} days.`);
+    if (S.max > (rank === 'A' ? 2 : 1)) err(`At rank ${rank} ${S.max} Rifts were open at once.`);
+    if (R.breaks.length) err(`At rank ${rank} (${mode}) continuity broke ${R.breaks.length} times (${JSON.stringify(R.breaks[0]).slice(0, 140)}).`, 'src/sim/continuity.js');
+    for (const f of S.faults.slice(0, 3)) err(`At rank ${rank}: ${f}`);
+    if (Object.keys(R.g.heroes).length < R.heroes0) err(`At rank ${rank} heroes were lost.`);
+    const ours = Fd.clears.length; if (mode === 'never' && ours) err(`Under NEVER the guild still cleared ${ours} Rifts.`, 'src/sim/rifts.js');
+    if (mode !== 'never'){ cleared += ours; pieces += (R.g.feed || R.g.realm.feed).filter(f => /closed .* for /.test(f.text)).length; }
+    if (rank === 'A') hard += S.hard; for (const c of S.conds) if (c < 2 || c > 4) err(`A Rift with ${c} conditions.`); }
+  if (!cleared) err('In weeks of play under THE STEWARD\'S the guild never cleared a Rift.');
+  if (!hard) err('At rank A the hardest kind of Rift never opened.');
+  return out; }
+
+export async function determinism(){
+  const out = [], P = await import('../rifts298.mjs'), a = P.playRifts(1, 14, {rank: 'C', level: 34}), b = P.playRifts(1, 14, {rank: 'C', level: 34}), key = R => JSON.stringify([R.F.log, R.F.clears, [...R.seen.opened]]);
+  if (key(a) !== key(b)) out.push(F('error', AREA, 'The same guild played its Rifts differently twice.', AT));
+  return out; }
+
+export async function canary(){
+  const RF = await imp(AT), mk = (n, o) => Object.assign({id: 'r' + n, name: 'Rift ' + n, dyn: 'rift', rift: {mods: ['mod:cursed', 'hunted']}, until: 9}, o || {});
+  const g = {clock: 20*1800, realm: {}}, f = RF.riftFaults(g, [mk(1), mk(2, {rift: {mods: ['a', 'b', 'c', 'd', 'e']}}), mk(3, {until: 40})]);
+  const want = [/3 Rifts open/, /5 conditions/, /past its time/].filter(re => !f.some(t => re.test(t)));
+  return want.length ? [F('error', 'canary', `Hollow Rifts: the check missed ${want.map(String).join(', ')}.`, AT)] : []; }

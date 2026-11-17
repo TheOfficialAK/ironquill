@@ -525,8 +525,8 @@ function enterFloor(run, idx){
   run.keyHeld = false; run.gateOpen = false; run.gateApproach = null; run.goal = null;
   run.foes = []; run.shots = []; run.drops = []; run.busy = null; run.floorStart = run.t; run.trail = [];
   if (idx > 0 && run.bb) note(run, 'new_floor', {floor: idx + 1});
-  if (idx === 0 && run.heat && run.heat.n && !run.scene && !run.raid){ const L = HEAT_LOG.in, mods = run.heat.mods.map(k => ((heatInfo(k) || {name: k}).name || '').toLowerCase()).join(', ');      // going in under Heat: the chronicle says so, and the Company talks of it (cosmetic: the line by the seed, never a stream)
-    logLine(run, L[hashSeed(run.seed >>> 0, 'heatlog') % L.length].replace('{n}', run.heat.n).replace('{mods}', mods), 'warn'); if (run.bb) note(run, 'heat_on', {floor: 1}); }
+  if (idx === 0 && run.heat && run.heat.n && !run.scene && !run.raid){ const L = run.heat.rift ? HEAT_LOG.rift : HEAT_LOG.in, mods = run.heat.mods.map(k => ((heatInfo(k) || {name: k}).name || '').toLowerCase()).join(', ');      // going in under Heat: the chronicle says so, and the Company talks of it (cosmetic: the line by the seed, never a stream)
+    logLine(run, L[hashSeed(run.seed >>> 0, 'heatlog') % L.length].replace('{n}', run.heat.n).replace('{mods}', mods), 'warn'); if (run.bb && !run.heat.rift) note(run, 'heat_on', {floor: 1}); }
   if (idx > 0) earn(run, XPW.floor);
   run.badFront = null; run.descending = false; run.engaging = false; run.stairsSeen = false; run.arenaSeen = false; run.pushOn = false; run.heading = [1, 1]; run.zones = [];
   run.partyPower = run.heroes.reduce((a, h) => a + kitValue(h), 0) / run.heroes.length;
@@ -2607,7 +2607,7 @@ function bossAct(run, f, k, heroes, tgt){
     if (ro > 1.001){ f.hp = Math.round(f.hp*ro); f.maxHp = Math.round(f.maxHp*ro); } if (rd > 1.001) f.scale *= rd; f.gearF = P.adds; }
   if (f.downsAt == null) f.downsAt = run.downs || 0;
   if (!run.met.has(f.kit)){ run.met.add(f.kit); note(run, 'boss_seen', {boss: f.name}); run.events.push({type: 'bossmet', kit: f.kit}); ctx(run, 'boss', 5, 10); logLine(run, `${f.name} stirs.`, 'warn');
-    if (run.heat && run.heat.guard > 1 && (f.boss || f.lt) && !run.scene && !run.raid){ const L = HEAT_LOG.guard; logLine(run, L[hashSeed(run.seed >>> 0, f.kit, 'heatguard') % L.length].replace('{boss}', f.name), 'warn'); note(run, 'heat_guard', {boss: f.name});
+    if (run.heat && run.heat.guard > 1 && (f.boss || f.lt) && !run.scene && !run.raid){ const L = run.heat.rift ? HEAT_LOG.riftguard : HEAT_LOG.guard; logLine(run, L[hashSeed(run.seed >>> 0, f.kit, 'heatguard') % L.length].replace('{boss}', f.name), 'warn'); note(run, 'heat_guard', {boss: f.name});
       const hs = run.heroes.filter(h => h.alive && !h.downed && !h.asleep && !run.bubbles.some(b => b.id === h.id)), h = hs.length ? hs[hashSeed(run.seed >>> 0, f.kit, 'heatbark') % hs.length] : null;      // someone says so, a bark as the fight begins (talk can never land at first sight)
       if (h){ const t = freshBark(run, (HEAT_T.heat_guard.open[voiceOf(h)] || HEAT_T.heat_guard.open.stoic).map(x => x.split('{boss}').join(f.name)).filter(x => x.length <= TALK_FIT - 12)); if (t) bubble(run, h, voiceLine(run, h, t)); } } }      // a guardian made stronger by the Heat (iq-m5-203)
   for (const key in f.tm) f.tm[key] -= DT*(f.cdK || 1);

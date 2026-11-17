@@ -164,6 +164,22 @@ export const TOPICS = [
     keeper: L('ours|For the ones who killed {beast}? Anything you like.', 'theirs|{by} came through here with {beast}\'s head on a cart. Loud lot.'),
     house: L('ours|proud|The head is going up in the great hall. The porters are arguing about how.', 'ours|The towns have sent thanks. A whole cart of it, mostly cheese.', 'giant|The masons say they\'ve never mounted anything that big.')}
 ,
+  /* Hollow Rifts (M6.5, sim/rifts.js): one torn open near by, the hardest kind, closed by the Company or another guild */
+  {id: 'rift', feat: ['iq-m5-298'], where: 'town,hall,camp', w: 1,
+    live: g => { const F = g.realm && g.realm.rifts; if (!F) return null; const S = SITES.filter(s => s.dyn === 'rift' && s.rift);
+      const open = S.find(s => !s.gone), last = (F.log || []).slice().reverse().find(e => (e.k === 'ours' || e.k === 'theirs') && day(g) - e.day <= 5);
+      if (last) return {k: last.k, rift: last.site.replace(/^The /, 'the '), by: last.by || ''};
+      if (open) return {k: open.rift.hard ? 'hard' : 'open', rift: open.name.replace(/^The /, 'the ')};
+      return null; },
+    say: L('open|tense|They say {rift} has torn open. Halls that should not be there.', 'open|eager|A Rift, open for three days. I would like a look inside before it shuts.', 'open|wry|Another hole in the world. Somebody should really fix these.',
+      'hard|grim|{rift} is the worst kind. Four kinds of trouble at once, by all accounts.', 'hard|eager|The hardest Rift yet. If we can do that one, we can do anything.',
+      'ours|proud|We closed {rift}. It shut behind us like a door.', 'ours|merry|I brought back a bit of {rift}. It hums at night.', 'ours|wry|My ears are still ringing from {rift}.',
+      'theirs|wry|{by} got to {rift} before us. Next time.', 'theirs|grim|{by} closed {rift}. Fair enough. There will be another.'),
+    ex: L(['open|What is it like, inside a Rift?', 'Wrong. The stone is the wrong colour and the air tastes of storms.'], ['open|tense|Do we go in?', 'If the Steward says so. Three days and it is gone.'],
+      ['hard|Four conditions at once?', 'And the pay to match, they say.'], ['ours|proud|Did you see it close?', 'I heard it. Like a breath let out.'], ['theirs|Should we have gone?', 'There will be another within the week.']),
+    folk: L('open|There\'s a light in the sky over {rift}. Violet, like a bruise.', 'open|tense|Nobody goes near {rift}. Things came out of it, the shepherds say.', 'ours|They say the «G» closed {rift}! Went in and shut it from inside.', 'theirs|{by} came back from {rift} singing.'),
+    keeper: L('open|If you are going to {rift}, take an extra torch. The dark in there is hungry.', 'ours|You closed {rift}? Then this one is on the house.', 'hard|They say {rift} is the worst yet. I would not.'),
+    house: L('open|The Steward has the map out. There\'s a Rift open, he says.', 'ours|The porters set the shard up in the trophy room. It glows a little at night.')},
   /* guilds together (iq-m5-291, M6.3, sim/together.js, sim/waitroom.js): a pact sworn, steady or cooling; an ally's call;
      what was shared with an ally; the waiting room's listings; the coalition against a Nemesis */
   {id: 'pact', feat: ['iq-m5-291'], where: 'town,hall,camp', w: .9,
@@ -970,6 +986,7 @@ export const FEATURES = {
   'iq-m5-280': {what: 'a hero let go from the guild for good: friends downcast, the others, the Steward and the household; the walk out by the gate', topics: ['let_go'], leave: true},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
+  'iq-m5-298': {what: 'Hollow Rifts: one torn open, the hardest kind, closed by the Company or by another guild', topics: ['rift'], wall: ['rift_open', 'rift_closed']},
   'iq-m5-291': {what: 'guilds together: a pact sworn, held or cooling, an ally\'s call, what was shared with an ally (a joint run, a town held, a caravan, the hall defended, a raid ridden, a hunt), the waiting room\'s listings, the coalition against a Nemesis', topics: ['pact', 'ally_call', 'together_done', 'waiting_room', 'coalition'], wall: ['pact_offer', 'pact_sworn', 'pact_broken', 'held_town', 'caravan_done', 'coalition']},
   'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']},
   'iq-m5-276': {what: 'raiding rival halls: the warband riding and inside, a raid won or beaten off, a truce, the walls raised, the hall after a raid on it, the insurers paying back, a relic ransomed home, a sellsword band hired and riding; the rivals\' posts about it', topics: ['war_ride', 'war_after', 'war_truce', 'war_walls', 'war_aftermath', 'war_hall', 'war_table', 'war_insure', 'war_ransom', 'war_sellswords'], wall: ['raided_by', 'beat_raid']},
@@ -998,6 +1015,7 @@ export const SAMPLES = {
   tenant_news: [{site: 'the Sunken Crypt', k: 'wrong'}, {site: 'the Sunken Crypt', k: 'heard'}],
   road_tale: ['bandits', 'bridge', 'quick'].flatMap(kind => ['true', 'false', 'heard'].map(k => ({road: 'the road north-west of Greywater', k, kind}))),
   comm_deed: [{k: 'deed'}],
+  rift: [{k: 'open', rift: 'the Violet Rift'}, {k: 'hard', rift: 'the Violet Rift'}, {k: 'ours', rift: 'the Violet Rift', by: ''}, {k: 'theirs', rift: 'the Violet Rift', by: 'The Gilded Horn'}],
   beast_near: ['here', 'far', 'hunt'].map(k => ({k, beast: 'the Thornback', Beast: 'The Thornback', place: 'Ashcombe'})), pact: ['sworn', 'held', 'cool'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), ally_call: ['hold', 'caravan', 'asked'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn', town: 'Ashcombe'})), together_done: ['joint', 'held', 'caravan', 'defend', 'rode', 'hunt'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), waiting_room: [{k: 'hunt', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'Ashcombe'}, {k: 'joint', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'the Sunken Crypt'}], coalition: ['feud', 'won', 'broken'].map(k => ({k, foe: 'the Black Lantern', Foe: 'The Black Lantern'})), beast_rank: [{k: 'top', hero: 'Brynja', by: '', beast: 'the Thornback', healer: 'Brann'}, {k: 'theirs', hero: 'Ser Hale', by: 'the Gilded Horn', beast: 'the Ossuary Colossus', healer: 'Brann'}, {k: 'lost', hero: 'Wren', by: '', beast: 'Greymaw', healer: ''}], beast_slain: [{k: 'ours', beast: 'the Thornback', by: ''}, {k: 'theirs', beast: 'the Thornback', by: 'The Gilded Horn'}, {k: 'giant', beast: 'the Ossuary Colossus', by: ''}],
   afloat: ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'].map(ev => ({ev})),
   epic_waits: [{story: true, season: false}], epic_trailhead: [{place: 'Cragfoot'}], epic_journey: [{road: 'the Greenway'}], epic_larkspire: [{}], epic_makers: [{item: 'The Bow That Sings'}], epic_skyiron: [{k: 'piece'}], epic_runner: [{}], epic_joining: [{name: 'Maud Ferrers'}],
