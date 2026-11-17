@@ -40,14 +40,14 @@ const hash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.char
 export function choicesOf(it){
   if (!it || !ARMOUR.includes(it.slot)) return null;
   const pool = (it.slot === 'helm' ? HELMS : POOL)[it.kind]; if (!pool) return null;
-  const H = HINT[it.slot] || {}, nm = it.name || '';
+  const H = HINT[it.slot] || {}, nm = it.bn || it.name || '';
   for (const w of Object.keys(H)) if (nm.includes(w)){ const c = H[w].filter(t => pool.includes(t)); if (c.length) return c; }
   return pool;
 }
 /* the piece's type by its own make: the same piece always the same */
 export function deriveType(it){
   const C = choicesOf(it); if (!C) return null;
-  const key = `${it.name}|${it.power}|${(it.affixes || []).map(a => a.st + ':' + a.v).join(',')}`;
+  const key = `${it.bn || it.name}|${it.power}|${(it.affixes || []).map(a => a.st + ':' + a.v).join(',')}`;
   return C[hash(key) % C.length];
 }
 /* the type: kept on the piece, else read the same way (older pieces) */

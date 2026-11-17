@@ -54,6 +54,7 @@ import { stewardMayFit, keptFrom, keptFor, gearSpot } from './gear.js';
 import { refillAfter } from './refill.js';
 import { taleGold, settleTale } from './tales.js';
 import { setSettle, keepSetPiece, sealFrom, setFor } from './sets.js';
+import { nameHeld } from './naming.js';
 import { SETS as ITEM_SETS, SET_IDS as ITEM_SET_IDS } from './setdata.js';      // item sets (iq-m5-217)
 
 export const STASH_CAP = 60;
@@ -230,6 +231,7 @@ export function settle(g, run){
   settleBeasts(g, run);
   if ((R.gems || []).length){ if (!run.squadName && companyAway(g)) gemsFound(g, R.gems, `out of ${(siteById(run.site) || {}).name || 'the dark'}`); else { addGems(g, R.gems); g.realm.feed.push({day: dayNo(g), text: `The Company brought home ${R.gems.length === 1 ? 'a gem' : R.gems.length + ' gems'} for the forge.`, good: true}); } }
   tidy(g);
+  nameHeld(g);      // a new legendary named, a second unique made one of a kind (sim/naming.js, iq-m5-304, D3A)
   R.haul = haulOf(g, run);      // THE HAUL: every piece found and where it ended (sim/haul.js, iq-m5-158)
   return true;
 }

@@ -715,6 +715,22 @@ export const TOPICS = [
     folk: L('The «G» smiths had a matched helm on the anvil, recut for someone else.', 'Saw one of the «G» in kit that all matched. Expensive, that.'),
     keeper: L('Recutting good armour is fine work. Not many do it right.', 'Old pieces made new again? That\'s a seal\'s worth of work.'),
     house: L('The forge has seals on the bench again. Set work, the smiths say.', 'The Steward had a whole set laid out on the table before he gave it over.')},
+  /* the name is the look (iq-m5-304, the Armoury Plan's G8): a legendary with a name of its own, worn by one of the guild,
+     and a piece that looks its name (rusted, plain, its house's device) */
+  {id: 'named_piece', feat: ['iq-m5-304'], where: 'hall,town,camp', w: 1,
+    live: g => { for (const n of Object.keys(g.heroes || {}).sort()){ const G = (g.heroes[n] || {}).gear || {}; for (const it of Object.values(G)) if (it && it.dn && it.name) return {who: n, piece: it.name, k: 'named'}; }
+      for (const n of Object.keys(g.heroes || {}).sort()){ const G = (g.heroes[n] || {}).gear || {}; for (const it of Object.values(G)) if (it && it.rar === 'com' && /^(Rusted|Battered|Cracked|Old) /.test(it.name || '')) return {who: n, piece: it.name, k: 'shabby'}; }
+      return null; },
+    say: L('named|{who} calls it {piece} now. The name stuck.', 'named|merry|{piece}. Every good blade wants a name.', 'named|calm|Nobody else has a {piece}. Nobody ever will.',
+      'named|wry|{who} talks to {piece} when nobody is listening.', 'shabby|{who}\'s {piece} has seen better years.', 'shabby|wry|That {piece} looks every bit as bad as it sounds.',
+      'shabby|We\'ll find {who} something better than that {piece}.'),
+    ex: L(['named|Where does a name like {piece} come from?', 'The old country. Somebody wore it first, I expect.'],
+      ['named|Is there another {piece} anywhere?', 'No. One of its kind.'],
+      ['shabby|Is that rust on {who}\'s {piece}?', 'It\'s holding. Just.'],
+      ['shabby|wry|{who}, your {piece} is falling apart.', 'Then it\'ll fall apart on someone else first.']),
+    folk: L('The «G» name their blades, like the old companies did.', 'Saw a «G» shield with their colours on the face.'),
+    keeper: L('A piece with a name of its own fetches a story, not a price.', 'Rust like that wants a whetstone and an honest week.'),
+    house: L('The armourer keeps a list of the named pieces now.', 'Someone scratched a name on the rack where that blade hangs.')},
   /* the history audit's gaps (iq-m5-216): the bell rung as raiders passed, the bridge washed out and mended, the
      ferryman fetched by his bell, Gull Rock's evening tide home, a piece fitted by a local craft, a wake's mark */
   {id: 'bell_rung', feat: ['iq-m5-216'], where: 'town,hall,camp', w: 2,
@@ -988,6 +1004,7 @@ export const FEATURES = {
   'iq-m5-196': {what: 'road scenes by the way of travel, the coach', topics: ['ride'], wall: ['ride']},
   'iq-m5-202': {what: 'reunions: a hero back from mending, a lent day, a squad, a stand-in, a long trip or an epic', topics: ['reunion'], run: ['rejoin']},
   'iq-m5-217': {what: 'item sets: a piece found, a set\'s quest, a set made whole', topics: ['sets']},
+  'iq-m5-304': {what: 'the name is the look: a legendary named, a piece that looks its name', topics: ['named_piece']},
   'iq-m5-303': {what: 'the chase for sets: a piece made, armour refitted, a piece renewed, a whole set put on', topics: ['set_forge']},
   'iq-m5-302': {what: 'the five types of hero: a path brings a second type, and a set of it', topics: ['set_types']},
   'iq-m5-224': {what: 'the working country, water at the banks, packs and bedrolls on the road', topics: ['worked', 'water', 'kit']},
@@ -1044,6 +1061,7 @@ export const SAMPLES = {
   pursuit: [{mate: 'Wren', doing: 'out on the ice, fishing'}], stress_self: [{edge: true}], stress_mate: [{mate: 'Odrin'}],
   nerve: [{k: 'fear', fear: 'the dark'}, {k: 'honour'}, {k: 'virtue'}], deeds: [{k: 'deed'}, {k: 'fame'}], follow: [{k: 'hunt'}, {k: 'howe'}],
   country: [{season: 'spring'}, {season: 'summer'}, {season: 'autumn'}, {season: 'winter'}, {season: 'summer', port: true}], ride: [{mode: 'coach'}, {mode: 'boat'}, {mode: 'ship'}],
+  named_piece: [{who: 'Wren', piece: 'Fenstring', k: 'named'}, {who: 'Brann', piece: 'Rusted Mace', k: 'shabby'}],
   set_forge: [{k: 'made', who: 'Brann', set: 'the Oathbound', piece: 'Oathbound Helm'}, {k: 'refit', who: 'Brynja', set: 'the Oathbound', piece: 'Oathbound Cuirass'}, {k: 'renew', who: 'Wren', set: 'the Rimewalker', piece: 'Rimewalker Hood'}, {k: 'plan', who: 'Odrin', set: 'the Fenwitch\'s Weeds', piece: 'Fenwitch\'s Cowl'}],
   set_types: [{who: 'Odrin', path: 'Pyromancer', set: 'the Cinderborn', type: 'slayer'}, {who: 'Brynja', path: 'Ravager', set: 'the Oathbound', type: 'front line'}],
   sets: [{set: 'the Oathbound', k: 'found'}, {set: 'the Oathbound', site: 'Sixth Dawn', k: 'quest'}, {set: 'the Oathbound', k: 'whole'}],

@@ -28,6 +28,7 @@ import { PURSE } from './muster.js';      // the squads' purses (iq-m5-173)     
 import { commCost } from './forge.js';      // the Company's next piece (iq-m5-201)
 import { setsDay, wireSets } from './sets.js';      // item sets (iq-m5-217)
 import { gearSpot } from './gear.js';
+import { nameHeld } from './naming.js';
 
 /* the tuning: a hero's wage is about three times a guard's post pay, and grows with the hero's level as the gold found
    does; a day's upkeep is 0.25% of what the built rooms cost, more as the guild rises (servants, stores and prices at its
@@ -261,7 +262,7 @@ function pickRecruit(g){
 }
 
 /* ---------------------------------------------------------------- once a day */
-export function stewardDay(g){ stewardDay0(g); commissionsDay(g); setsDay(g);      // the sets' quests heard of, seals made into pieces (iq-m5-217, sim/sets.js)      // the guild board's commissions (sim/commissions.js, iq-m5-203)
+export function stewardDay(g){ stewardDay0(g); commissionsDay(g); setsDay(g); nameHeld(g);      /* (pieces bought or forged named, iq-m5-304) */      // the sets' quests heard of, seals made into pieces (iq-m5-217, sim/sets.js)      // the guild board's commissions (sim/commissions.js, iq-m5-203)
   subsDay(g);      // a path for a hero at level 10 who has none (iq-m5-066, sim/subclasses.js)
   if (g && g.realm) treasuryDay(g); }      // then the Treasury's day (sim/treasuryhub.js): its works, houses, commissions and the Steward's one act by the Purse
 function stewardDay0(g){

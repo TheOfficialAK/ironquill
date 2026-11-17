@@ -205,7 +205,7 @@ export function buyHere(g, placeId, svc, o, intoStash, walkHome){
     if (placeId === 'town' && svc === 'market') return buyItem(g, o.uid, intoStash);
     if (svc === 'tradepost') return buyPost(g, placeId, o.uid, intoStash);
     const it = shelf(g, placeId, svc).find(q => q.uid === o.uid); if (!it) return 'gone'; if (g.gold < it.price) return 'cost';
-    spend(g, it.price, 'purchases'); S.taken[it.uid] = g.clock || 0; const c = Object.assign({}, it); delete c.price; intoStash(c);
+    spend(g, it.price, 'purchases'); S.taken[it.uid] = g.clock || 0; const c = Object.assign({}, it); delete c.price; c.mk = P.name; intoStash(c);      /* (its maker's mark: where it was bought, iq-m5-304) */
     note(g, `Bought ${the(it.name)} in ${P.name} for ${it.price} gold.`); return 'ok'; }
   if (U.what === 'draughts'){ const T = fixTown(g), n = Math.max(1, Math.min(o.n || 4, DRAUGHT_CAP - (T.draughts || 0))), c = draughtCost(g, placeId)*n; if (n <= 0 || (T.draughts || 0) >= DRAUGHT_CAP) return 'full'; if (g.gold < c) return 'cost';
     spend(g, c, 'purchases'); T.draughts = (T.draughts || 0) + n; return 'ok'; }

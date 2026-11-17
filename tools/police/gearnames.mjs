@@ -43,7 +43,9 @@ export function judge(names, world, norm){
 export async function check(){ await imp('src/sim/guild.js');
   const GN = await imp(at), names = GN.fixedNames(), world = await worldNames(), out = judge(names, world, GN.normName);
   if (names.length < 100) out.push(F('error', A, `The registry holds ${names.length} names; it should read every table of named things.`, at));
-  if (GN.ROLLED && typeof GN.ROLLED.every === 'function'){ const hit = GN.ROLLED.every(n => GN.nameTaken(n)); if (hit) out.push(F('error', A, `The rolled names can make "${hit}", a fixed name.`, at)); }
+  if (GN.ROLLED && typeof GN.ROLLED.every === 'function'){ const hit = GN.ROLLED.every(n => GN.nameTaken(n)); if (hit) out.push(F('error', A, `The rolled names can make "${hit}", a fixed name.`, at));
+    const W = new Set(world.map(w => GN.normName(w.name))), hw = GN.ROLLED.every(n => W.has(GN.normName(n))); if (hw) out.push(F('error', A, `The rolled names can make "${hw}", a name of the world.`, 'src/sim/rollnames.js'));
+    const all = GN.ROLLED.all(), dup = all.find((n, i) => all.indexOf(n) !== i); if (dup) out.push(F('error', A, `The rolled names hold "${dup}" twice.`, 'src/sim/rollnames.js')); }
   out.push(F('info', A, `${names.length} fixed names, none alike; checked against ${world.length} names of the world.`, at));
   return out;
 }
@@ -51,3 +53,19 @@ export async function check(){ await imp('src/sim/guild.js');
 export async function canary(){ await imp('src/sim/guild.js'); const GN = await imp(at), names = GN.fixedNames(), a = names.find(n => n.kind === 'set piece'), b = names.find(n => n.kind === 'set piece' && n.id.split(':')[0] !== a.id.split(':')[0]);
   const planted = names.concat([{kind: 'set piece', id: 'zz:0', name: b.name, key: b.key}]);
   return judge(planted, [], GN.normName).some(f => f.sev === 'error' && f.text.includes('zz:0')); }
+/* a played guild's pieces (sim layer): no two named pieces with one name (copies of a set piece aside), a second unique
+   made one of a kind, the same guild named the same twice */
+export async function saved(fake){ await imp('src/sim/guild.js'); const G = await imp('src/sim/guild.js'), NM0 = await imp('src/sim/naming.js'), NM = fake ? Object.assign({}, NM0, fake) : NM0, I = await imp('src/sim/items.js'), Rg = await imp('src/sim/rng.js'), out = [];
+  const build = () => { const now0 = Date.now; let g; Date.now = () => 1.7e12; try { g = G.newGuild(); } finally { Date.now = now0; } g.stash = []; const r = Rg.rng(3041);
+    for (let i = 0; i < 160; i++){ const it = I.makeItem(r, 60, 0, i % 3 ? 'leg' : 'anc'); it.uid = 'i' + (g.nextItem++); g.stash.push(it); }
+    const u = I.makeItem(r, 60, 0, 'leg'); for (let i = 0; i < 2; i++) g.stash.push(Object.assign(JSON.parse(JSON.stringify(u)), {unique: 'emberwake', name: 'Emberwake', pw: undefined, uid: 'i' + (g.nextItem++)}));
+    NM.nameHeld(g); return g; };
+  const a = build(), b = build(), seen = new Map();
+  for (const it of NM.heldPieces(a)){ if (it.set || !(it.dn || it.unique)) continue; const k = it.name.toLowerCase(); if (seen.has(k)) out.push(F('error', A, `Two pieces of a played guild are both called "${it.name}".`, 'src/sim/naming.js')); seen.set(k, it); }
+  const em = NM.heldPieces(a).filter(it => it.unique === 'emberwake').length; if (em !== 1) out.push(F('error', A, `The guild holds ${em} Emberwakes after naming; a unique is one of a kind (D3A).`, 'src/sim/naming.js oneOfAKind'));
+  if (JSON.stringify(NM.heldPieces(a).map(it => it.name)) !== JSON.stringify(NM.heldPieces(b).map(it => it.name))) out.push(F('error', A, 'The same guild named twice came out different.', 'src/sim/naming.js'));
+  const old = NM.heldPieces(a).filter(it => it.dn && !it.bn); if (old.length) out.push(F('error', A, 'A named legendary lost its old name for the card\'s line.', 'src/sim/naming.js'));
+  if (!out.length) out.push(F('info', A, `${seen.size} named pieces in a played guild, every name its own; a second unique made one of a kind; named the same twice.`, 'src/sim/naming.js'));
+  return out; }
+/* the canary of the save half: naming that never makes a second unique one of a kind must be caught */
+export async function savedCanary(){ const f = await saved({nameHeld: () => 0}); return f.some(x => x.sev === 'error' && /Emberwakes/.test(x.text)); }

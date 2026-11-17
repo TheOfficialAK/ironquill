@@ -12,6 +12,7 @@
      handed to.
    - Common and uncommon pieces are not laid down: they are many and plain, and keep their small sparkle over the hero
      (view/world.js 'equip'). */
+import { derive } from './namelook.js';
 import { META, blit, spr } from '../gfx/draw.js';
 import { itemIcon } from './gearart.js';
 
@@ -19,7 +20,7 @@ export const FLOOR_RAR = {rar: 1, epi: 1, leg: 1, anc: 1};
 export const LOOT_RGB = {anc: '255,190,110', leg: '255,200,100', epi: '214,150,255', rar: '120,190,255'};
 export const PICK = {lie: .85, stoop: .42, arc: .4};      // seconds: a found piece shown lying, the stoop, the arc into the hands
 /* the floor sprite for an item (its laid-down icon), or null */
-export function floorSprite(it){ const ic = itemIcon(it), n = 'lf_' + ic.slice(3); return META[n] ? n : null; }
+export function floorSprite(it){ const ic = itemIcon(it), [b, lk] = ic.split('~'), n = 'lf_' + b.slice(3); return META[n] ? (lk ? derive(n, lk) : n) : null; }      /* (its look as the icon's, iq-m5-304) */
 /* an item lying on the floor at (x, y) on screen: shadow, the piece, its glow and motes (k: 0..1 how solid it is) */
 export function drawFloorItem(g, it, x, y, now, k){
   k = k == null ? 1 : k; const c = LOOT_RGB[it.rar] || '220,214,196', n = floorSprite(it), seed = (it.id || 7)*1.37, puls = .75 + .25*Math.sin(now*3 + seed);

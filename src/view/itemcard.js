@@ -35,7 +35,9 @@ import { the } from '../sim/words.js';
 import { SETS, SET_COL, SET_POWERS } from '../sim/setdata.js';
 import { setsWorn } from '../sim/items.js';
 import { twoWords, fourWords, gotOf, wornBy, setFor, setReading } from '../sim/sets.js';
-import { KINDS, PRIZES } from '../sim/beastdata.js';      // the great beasts' prizes (iq-m5-277)
+import { KINDS, PRIZES } from '../sim/beastdata.js';
+import { rolledWhat } from '../sim/naming.js';
+import { lookWords } from './namelook.js';      // the great beasts' prizes (iq-m5-277)
 
 export const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 export const RNAME = {com: 'Common', anc: 'Ancestral', leg: 'Legendary', epi: 'Epic', rar: 'Rare', unc: 'Uncommon'};
@@ -55,6 +57,8 @@ const AKCOL = {o: ['#ff9a7a', '#c84a3a', '#5e2222'], d: ['#a8d0ff', '#4a7ad0', '
 function whoWears(it){ const c = Object.keys(KIT).filter(k => canUse(k, it)).map(k => className(k).toLowerCase() + 's');
   if (c.length >= Object.keys(KIT).length) return 'Anyone'; if (!c.length) return 'Nobody'; const s = c.length === 1 ? c[0] : c.slice(0, -1).join(', ') + ' and ' + c[c.length - 1]; return s[0].toUpperCase() + s.slice(1); }
 const num = v => whole(v);
+/* who made a piece, for the card (iq-m5-304): the guild's forge, a commission, a maker, a shop */
+const madeBy = it => it.forged ? 'Made by the «G» forge: the guild\'s colours on it.' : it.maker || it.made ? null : it.mk ? `Bought in ${it.mk}: its smith\'s mark on it.` : null;
 /* an affix's range in words for the card's right edge: "15-22%" */
 const rangeText = R => `${pc(R[0]).replace('%', '')}-${pc(R[1])}`;
 const temperWord = n => n === 1 ? 'Tempered once' : n === 2 ? 'Tempered twice' : `Tempered ${['', '', '', 'three', 'four', 'five'][n] || n} times`;
@@ -108,6 +112,11 @@ export function cardRows(hud, g, G, it, o, x, w){
       NL.forEach((l, i) => big(g, l, X + 28, by - 2 + i*15, ncol)); tip(X - 2, by - 2, iw + 4, NL.length*15 + 2, 'itemCard'); }});
     rows.push({h: 10, draw: by => { const a = T(g, sub, X, by, DIM); tip(X - 2, by - 2, a + 4, 12, it.set ? 'itemSet' : 'rarity:' + it.rar); }});
     { const tw = typeWord(it); if (tw) rows.push({h: 10, draw: by => { const a = T(g, `Worn as ${tw}`, X, by, DIM); tip(X - 2, by - 2, a + 4, 12, typeTip(it)); }}); }      // how it is made (iq-m5-242)
+    // the name is the look (iq-m5-304, G8): a named legendary's base and power under its name, what its name shows, who made it
+    { const rw = it.dn ? rolledWhat(it) : null; if (rw) line(rw[0].toUpperCase() + rw.slice(1) + '.', '#e8c89a', 'rolledName');
+      if (it.wasUnique) line('One of a kind: the guild holds the unique of its kind already, so this one came as its own.', '#c8b890', 'oneOfAKind');
+      const lw = lookWords(it); if (lw) line(lw, DIM, 'nameLook');
+      const mk = madeBy(it); if (mk) line(mk, '#c8b890', 'makerMark'); }
     if (it.beast && PRIZES[it.beast]) line(`Taken from ${KINDS[it.beast] ? KINDS[it.beast].name : 'a great beast'}: ${PRIZES[it.beast].what}.`, '#e6a26a', 'beastPrize');      // a great beast's prize, its own piece (iq-m5-277)
     rows.push({h: 12, draw: by => { const a = T(g, `Item power ${num(it.power)}`, X, by, DIM); tip(X - 2, by - 2, a + 4, 12, 'power'); if (it.locked){ T(g, 'LOCKED', X + iw, by, GOLD, 'right'); tip(X + iw - 40, by - 2, 42, 12, 'locked'); } }}); }
   // the main number for the hero the card is for, with its change; a weapon's blow and pace

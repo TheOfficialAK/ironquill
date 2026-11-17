@@ -13,13 +13,14 @@
 import { fixGuild } from './guild.js';
 import { trimSave } from './trim.js';
 import { SETS } from './setdata.js';
+import { nameHeld } from './naming.js';
 /* every item a guild holds that is a set piece (worn, the stash, the Company's pack, a forward camp's stash) */
 export function setPiecesOf(g){ const out = [], add = it => { if (it && typeof it === 'object' && it.set && SETS[it.set.id]) out.push(it); };
   for (const h of Object.values(g.heroes || {})) for (const it of Object.values((h && h.gear) || {})) add(it);
   for (const it of g.stash || []) add(it); for (const it of ((g.company || {}).pack || {}).items || []) add(it); for (const it of ((g.realm || {}).camp || {}).stash || []) add(it);
   return out; }
 
-export const SAVE_VER = 6;
+export const SAVE_VER = 7;
 /* each migration brings a save to its version; it takes the parsed guild before fixGuild and changes it in place.
    Write one whenever a field changes meaning or moves (an added field needs none: fixGuild and the fix* functions give
    it its default). Never remove one */
@@ -50,6 +51,10 @@ export const MIGRATIONS = {
   // stash, the Company's pack, a forward camp's stash) records its set's type, and an armour piece the weight it was cut
   // in (it keeps it for whoever wears it; G7's forge refits it). No number moves and nothing comes off: every calling an
   // old set worked for still has it (sim/setdata.js `also`, the policing's "no old bonus lost" and its canary)
+  // 7 (iq-m5-304, the Armoury Plan's G8): every rolled legendary and ancestral the guild holds is named once, in the
+  // order of its uid, its old name kept for the card's line under it (it.bn); a unique held twice keeps its first and the
+  // second becomes a powered legendary with a name of its own (D3A). No number moves but the second unique's power
+  7: g => { nameHeld(g); },
   6: g => { for (const it of setPiecesOf(g)){ const S = SETS[it.set.id]; it.set.ty = S.type || 'any'; if (['helm', 'chest', 'gloves', 'boots'].includes(it.slot) && !it.cut) it.cut = it.kind; } },
 };
 export function migrate(g){

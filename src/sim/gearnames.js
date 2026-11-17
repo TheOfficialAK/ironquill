@@ -16,6 +16,7 @@ import { PIECES } from './makers.js';
 import { PRIZES } from './beastdata.js';
 import { RELICS } from './relics.js';
 import { CURIOS } from './curios.js';
+import { allRolled } from './rollnames.js';
 
 /* a name as the rule compares it: lower case, a leading "the" and the guild's mark left out, spaces and dashes evened */
 export const normName = s => String(s || '').replace(/«[^»]*»/g, '').toLowerCase().replace(/^the\s+/, '').replace(/[’`]/g, '\'').replace(/[-\s]+/g, ' ').replace(/[,.!]/g, '').trim();
@@ -37,3 +38,5 @@ export function fixedNames(){ const out = []; for (const [kind, f] of TABLES) fo
 /* a name already held by a fixed thing, or null */
 let IDX = null;
 export function nameTaken(name){ if (!IDX){ IDX = new Map(); for (const n of fixedNames()) if (!IDX.has(n.key)) IDX.set(n.key, n); } return IDX.get(normName(name)) || null; }
+/* the rolled names' space (G8, sim/rollnames.js): every(f) the first name f says yes to, or null */
+export const ROLLED = {every(f){ for (const n of allRolled()) if (f(n)) return n; return null; }, all: allRolled};

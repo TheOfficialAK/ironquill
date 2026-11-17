@@ -2,6 +2,9 @@
    The guild lives on the hall clock: parties walk out to a site, run it, walk home and rest, and the Steward picks the
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
+import { NAMELOOK } from './view/namelook.js';
+import { guildCols } from './sim/heraldry.js';
+import { isWorn } from './sim/wear.js';
 import { textK, uiScaleFor } from './view/uiengine.js';      // the text size (iq-m5-265)
 import { tapHit } from './view/tapslop.js';
 import { whole } from './sim/numfmt.js';
@@ -744,6 +747,7 @@ function frame(now){
   view.tick(vdt * Math.max(speed, 1) * PACE); hud.tick(dt);
   const alpha = speed ? acc / DT : 1;
   ug.clearRect(0, 0, ui.width, ui.height);
+  lookTick();      // what the looks of gear read (the guild's colours, the Company, gear waiting to be mended; view/namelook.js, iq-m5-304)
   if (GUILD_NAME.v !== (guild.name || DEFAULT_NAME)) setGuildName(guild.name);      // the name every line with the guild's mark is drawn with (sim/guildname.js)
   if (guild.realm && guild.realm.founder && FOUNDER.v !== guild.realm.founder) setFounderName(guild.realm.founder);      // Oswin's family name in this realm (iq-m5-067e)
   hud.guild = guild; hud.catchUp = catchUp || hud.catchUpTest || null; hud.live = L; hud.speed = speed;
@@ -1172,3 +1176,9 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   START.owner = 'main'; START.marks.main = performance.now();      // the start page is drawn by the game's frame from here (src/boot.js lets go)
   requestAnimationFrame(t => { last = t; frame(t); });
 });
+
+/* what the looks of gear read, once a second (view/namelook.js, iq-m5-304): view only */
+let lookAt = 0;
+function lookTick(){ const now = performance.now(); if (now - lookAt < 1000 || !guild) return; lookAt = now;
+  const cols = guildCols(guild); NAMELOOK.guild = cols && cols.length >= 2 ? [cols[1], cols[0]] : null; NAMELOOK.device = !!((guild.settings || {}).shieldDevice);
+  NAMELOOK.company = new Set(((guild.company || {}).members) || []); const W = new Set(); for (const n of Object.keys(guild.heroes || {})) { try { if (isWorn(guild, n)) W.add(n); } catch (e) { /* (a hero without a record of wear) */ } } NAMELOOK.worn = W; }
