@@ -262,7 +262,7 @@ function happen(run, N, A, e, w){ N.happen++; const D = e.D, fx = D.fx || {}; if
   if (fx.mood) for (const h of run.heroes) if (!h.dead) h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + fx.mood));
   if (D.k === 'foe'){ wanderer(run, N, A, e, w); return; }
   A.log(e.line, D.k === 'calm' ? '' : 'warn');
-  if (w && D.k !== 'calm') A.say(w, e.D.k === 'vermin' ? run.cr.pick(['Get out of it!', 'Off, you!']) : run.cr.pick(['Did you hear that?', 'Hm.', 'Easy. Just the dark.'])); }
+  if (w && D.k !== 'calm') A.say(w, e.D.k === 'vermin' ? run.cr.pick(['Get out of it!', 'Off, you!']) : run.cr.pick(['What was that...', 'Hm.', 'Easy. Just the dark.'])); }
 /* something wanders in: one or two of the floor's own kind come down the passage; the watch's dice say whether it is
    heard in time (the camp roused at once) or the sleepers wake to it on top of them */
 function wanderer(run, N, A, e, w){
@@ -277,7 +277,7 @@ function wanderer(run, N, A, e, w){
   N.fought = true; N.rough = true; A.log(e.line, 'bad');
   const heard = w ? A.spot(w, 12 + Math.floor((run.grade || 1)/2), N.style === 'hall' && N.barred ? 3 : 0, ['HEARD IT', 'DOZED OFF']) : false; N.heard = heard;
   N.alarmAt = run.t; for (const h of run.heroes) if (h.asleep) h.wakeAt = run.t + (heard ? .3 : 1.6 + run.cr()*1.2);
-  if (w) A.say(w, heard ? run.cr.pick(['Up! Up! Something comes!', 'On your feet!', 'Wake up, we have company!']) : run.cr.pick(['What the...', 'Where did you come from?']));
+  if (w) A.say(w, heard ? run.cr.pick(['Up! Up! Something comes!', 'To arms!', 'Something in the passage! Up!']) : run.cr.pick(['What the...', 'Where did that come from...']));
 }
 /* a fight in the night (sim/run.js step): the sleepers wake as the alarm reaches them (heard in time, at once; else a
    moment late); the beds stay where they lie */
