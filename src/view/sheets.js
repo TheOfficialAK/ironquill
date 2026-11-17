@@ -84,6 +84,8 @@ export const SHEETS = {
   ghero: {name: null, tab: 'heroes', from: ['roster', 'feed'], often: true},
   runcard: {name: 'THE RUN', tab: null, from: ['feed', 'muster', 'ghero', 'away']},      // a squad's contract, a lent day or a Party Finder run on one card (iq-m5-290, view/runcardsheet.js)
   muster: {name: 'THE MUSTER BOARD', tab: 'heroes', from: ['roster', 'guild', 'charter', 'lodgings']},      // every squad, its captain and its orders (iq-m5-173)
+  calendar: {name: 'THE CALENDAR', tab: 'guild', from: ['guild']},      // the turning year (M6.4, view/calendarsheet.js)
+  graid: {name: 'A GUILD RAID', tab: null, from: ['site']},      // a guild raid of three parties (M6.5, view/graidsheet.js)
   bonds: {name: 'THE GUILD\'S BONDS', tab: 'heroes', from: ['roster', 'guild', 'ghero'], often: true},      // every bond in the guild, read only (iq-m5-292, view/bondsheet.js)
   recruits: {name: 'THE TAVERN', tab: 'heroes', from: ['roster']},
   stash: {name: 'THE STASH', tab: 'heroes', from: ['roster'], often: true},
@@ -133,6 +135,7 @@ export const GUILD_TILES = [
   ['household', 'HOUSEHOLD', 'Helpers of the Quarter', 'household'],
   ['couriers', 'COURIERS', 'Order from far towns', 'couriers'],
   ['muster', 'MUSTER', 'Squads, captains, orders', 'muster'],      // the Muster board (iq-m5-173)
+  ['calendar', 'CALENDAR', 'The year ahead, feasts, seasons', 'calendarPage'],      // the turning year (M6.4)
   ['bonds', 'BONDS', 'Who is close to whom', 'bondsSheet'],      // THE GUILD'S BONDS (iq-m5-292)
   ['quests', 'QUESTS', 'Quests, the story, legends', 'quests'],      // (iq-m5-289, the user, 14 Nov: "quests tab should be more easily seen and found"; was THE STORY, on the book's STORY tab)
   ['notices', 'NOTICES', 'Work and news', 'notices'],

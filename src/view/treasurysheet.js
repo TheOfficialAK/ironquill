@@ -11,6 +11,7 @@
    Nothing here changes the guild except through the sim's own calls (fundWork, buyChapter, orderCommission,
    beginScarCare, setBid, hostGames, giveCrusade), each of which books its gold. */
 import { onDay, dateWord } from '../sim/calendar.js';
+import { chip } from './header.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { placeById } from '../sim/world.js';
@@ -22,7 +23,7 @@ import { chapterRec, chapterOpen, chapterFits, chapterCost, chapterDaily, buyCha
 import { MASTERS, fixForge, commissionsOut, commBusy, commCost, commGain, orderCommission, slotWord, fixComm, skyironHeld, SKY_NEED } from '../sim/forge.js';
 import { untended, careHere, heroAt, beginScarCare, scarCareCost, fixScarCare } from '../sim/town.js';
 import { lotsFor, bidOn, setBid, lastSale, hoursToSale, fixAuction, AUCTION, LOT_WORD } from '../sim/auction.js';
-import { gamesPlaces, gamesCost, hostGames, whyNotGames, fixGames, lastGames, gamesOn, EVENTS } from '../sim/games.js';
+import { gamesPlaces, gamesCost, hostGames, freeGamesDays, whyNotGames, fixGames, lastGames, gamesOn, EVENTS } from '../sim/games.js';
 import { fixFund, crusadeDays, crusadeDaily, giveCrusade, crusadeOn, CRUSADE } from '../sim/cult.js';
 import { SCARS } from '../sim/people.js';
 import { rankIndex } from '../sim/realm.js';
@@ -187,7 +188,9 @@ export function gamesSheet(h, g, x, y, w, ht, closeBtn){
   B.push(h.tb(g, 'Two days of tourney, archery, a melee and a fair, once a season, in a city of your choosing. Rival guilds send their best; the Company competes if it is there when they open. Regard everywhere, a little renown, laurels for the trophy hall.', x + 10, w - 44, DIM, 6, 'tre:games'));
   if (N){ const P = placeById(N.place); B.push(card(h, g, x, w, [[`Called in ${P.name}`, GOLD], [hourNow(G) < N.start ? `They open in about ${Math.ceil((N.start - hourNow(G))/24)} days. The Steward brings the Company if it is in reach.` : 'On now: watch them in the town.', DIM]], {})); }
   else for (const pl of gamesPlaces()){ const P = placeById(pl), cost = gamesCost(G, pl) + letterOf(G, pl).fee, why = whyNotGames(G, pl);
-    B.push(card(h, g, x, w, [[`${P.name}  ·  ${n(cost)} gold`, CREAM], [why && why !== 'Not enough gold.' ? why : 'Heralds cry them for three days, then two days of Games.', DIM]], {btn: 'HOST', bw: 56, fn: () => { const r = hostGames(G, pl, 'you'); if (r) say(h, r); else { save(h); say(h, `The Games are called in ${P.name}.`); } }, col: why ? FAINT : GOLD, tip: 'place:' + pl})); }
+    const m = h.modal, FD = why ? [] : freeGamesDays(G, pl, 4), pick = FD.length ? FD[Math.min(FD.length - 1, ((m.gday || {})[pl] || 0))] : null;      // a free date of your choosing (M6.4, t4 A)
+    if (pick != null) B.push({h: 24, draw: by => { const lab = `OPENS ${dateWord(pick + 1, dayNo(G)).toUpperCase()}  ›`; chip(h, g, x + 10, by + 4, lab, () => { m.gday = m.gday || {}; m.gday[pl] = (((m.gday[pl] || 0) + 1) % FD.length); }); h.withTip('gamesDate'); }});
+    B.push(card(h, g, x, w, [[`${P.name}  ·  ${n(cost)} gold`, CREAM], [why && why !== 'Not enough gold.' ? why : 'Heralds cry them for three days, then two days of Games.', DIM]], {btn: 'HOST', bw: 56, fn: () => { const r = hostGames(G, pl, 'you', pick); if (r) say(h, r); else { save(h); say(h, `The Games are called in ${P.name}.`); } }, col: why ? FAINT : GOLD, tip: 'place:' + pl})); }
   const last = lastGames(G); if (last){ B.push(head(h, g, x, w, `LAST HELD IN ${(placeById(last.place) || {name: 'a city'}).name.toUpperCase()}, ${onDay(last.day, G).toUpperCase()}`));
     for (const r of last.results){ const E = EVENTS.find(e => e.k === r.ev); B.push(h.tb(g, `${cap(E.name)}: ${r.winner ? `${r.winner}${r.us ? ' of the guild' : ` of ${r.guild}`}` : 'no field'}`, x + 10, w - 20, r.us ? GREEN : FAINT, 2)); } }
   h.pagedBlocks(g, 'games', keep(B), x, y + 12, w, y + ht - 8);
