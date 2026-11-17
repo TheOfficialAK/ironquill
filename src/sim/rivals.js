@@ -3,6 +3,7 @@
    summary model's. They keep online hours, walk the roads, rise and collapse, merge, and remember the guild.
    The population is not fixed: new guilds form when work goes unclaimed or the Cult is strong, and fail when they lose
    their heroes or their gold. Everything is seeded from the hall clock, so it replays exactly. */
+import { riftInTime } from './rifts.js';      // Hollow Rifts (M6.5): nobody sets out for one that closes first
 import { whole } from './numfmt.js';
 import { DEFAULT_NAME } from './guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { CALLINGS } from './classes.js';
@@ -87,6 +88,7 @@ export function rivalsHour(g){
     const travel = Math.max(1, plen(route(q.home, s.node)) / WALK_PX);
     // the other guilds keep the road's hours too (the user, 31 Oct): by day, camped by the road at night
     const oL = nightLegs(travel, hourOfClock(g.clock)), ih = GRADES[s.grade].floors*.6, bL = nightLegs(travel, hourOfClock(g.clock + (oL.hours + ih)*HOUR));
+    if (!riftInTime(s, g.clock + (oL.hours + ih)*HOUR)) continue;      /* (a Rift that would close before they are out: not this trip, sim/rifts.js riftInTime) */
     q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + (oL.hours + ih + bL.hours)*HOUR, travel, oh: oL.hours, ih, lo: oL.legs, lb: bL.legs};
   }
   // once a day: wages, recruiting, collapse, merging, and new guilds forming

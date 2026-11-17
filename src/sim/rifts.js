@@ -77,6 +77,9 @@ export function condWords(s){ const N = ((s && s.rift && s.rift.mods) || []).map
 
 /* the Steward's say (sim/realm.js pickContract): may he take this Rift, and how much he leans to it */
 export function stewardRift(g, s){ if (!isRift(s)) return {ok: true, lean: 0}; const m = riftsMode(g); return {ok: m === 'steward', lean: m === 'steward' ? 1.5 : 0}; }
+/* nobody sets out for a Rift they cannot be in and done with before it closes (squads, rival guilds): done, the clock
+   when they would be out again; a Rift goes on its `until` day, so they must be done the day before */
+export const riftInTime = (s, done) => !isRift(s) || Math.floor((done || 0)/1800) + 1 < (s.until || 0);
 /* a squad may take one from rank C, unless the Charter says NEVER (sim/squads.js) */
 export const squadRift = (g, s) => isRift(s) && riftsMode(g) !== 'never' && rankIndex(g.realm.rank || 'F') >= rankIndex(RIFT.squads);
 /* the Rift's conditions as the contract's Heat (sim/trip.js contractOpts): never Heat on top */
