@@ -4,6 +4,9 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-317', date: '17 Nov', lines: [
+    'A hero\'s armour drawn on them again on the hero page in a dungeon.',
+  ]},
   {v: 'iq-m5-316', date: '17 Nov', lines: [
     'The south filled: about thirty new dungeons in the Heartland, on the coast, in the villages, the fen and the Reach.',
     'Six hamlets with things of their own to do, and sights the Steward stops at on the way.',

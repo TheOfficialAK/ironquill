@@ -1543,7 +1543,7 @@ export class Hud {
       this.hits.push({x: x + 32, y: y + 9 - Math.max(30, this.thumb())/2, w: 34, h: Math.max(30, this.thumb()), fn: () => this.open({k: 'hero', id: heroes[(idx + 1) % heroes.length].id, prev: m.prev})});
       // the hero as they look right now, twice size
       g.fillStyle = '#16131e'; g.fillRect(x + 8, y + 20, 64, 84);
-      for (const n of heroLayers(hr)) spr(g, n, x + 40, y + 92, false, 2);
+      { const LY = heroLayers(hr), still = figureStill(LY); if (still) g.drawImage(still, x + 40 - 26, y + 92 - 68, 52, 80); else for (const n of LY) spr(g, n, x + 40, y + 92, false, 2); }      /* as the world and the guild's hero page draw them (view/rig.js figureStill): each layer by its anchor, so the cropped armour, gloves and boots sit on the body, not behind it (iq-m5-317) */
       if (hr.downed){ g.fillStyle = 'rgba(18,16,24,.6)'; g.fillRect(x + 8, y + 20, 64, 84); }
       const cx = x + 80; let ly = y + 22;
       const status = hr.dead ? 'FALLEN' : hr.grave ? 'GRAVELY WOUNDED' : hr.downed ? 'DOWN' : hr.caged ? 'CAGED' : run.inFight ? 'FIGHTING' : hr.act ? 'SEARCHING' : 'EXPLORING';
