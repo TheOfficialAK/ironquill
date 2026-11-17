@@ -20,9 +20,9 @@ const at = 'src/sim/sets.js', A = 'item sets';
 export async function data(){
   const out = [], G = await imp('src/sim/guild.js'), D = await imp('src/sim/setdata.js'), I = await imp('src/sim/items.js'), P = await imp('src/sim/powers.js'), R = await imp('src/sim/realm.js'), C = await imp('src/sim/curios.js');
   const T = await imp('src/view/tips.js'), Run = await imp('src/sim/run.js'), Rg = await imp('src/sim/rng.js'), M = (await imp('src/gfx/atlas-meta.js')).META, HB = await imp('src/view/handbook.js');
-  const ids = D.SET_IDS, ALL = ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard'], runSrc = read('src/sim/run.js');
+  const ids = D.SET_IDS, ALL = ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard'], runSrc = read('src/sim/run.js'), TY = await imp('src/sim/types.js');
   if (ids.length !== 6) out.push(F('error', A, `${ids.length} sets; the spec asks for six to begin with.`, 'src/sim/setdata.js'));
-  for (const id of ids){ const S = D.SETS[id], cls = S.cls || ALL, site = R.siteById(S.quest), pw = P.PWR[S.power];
+  for (const id of ids){ const S = D.SETS[id], cls = S.was || ALL, site = R.siteById(S.quest), pw = P.PWR[S.power];
     if (S.pieces.length !== 4) out.push(F('error', A, `${S.name} has ${S.pieces.length} pieces, not four.`, 'src/sim/setdata.js'));
     if (!site) out.push(F('error', A, `${S.name}'s quest dungeon ${S.quest} does not exist.`, 'src/sim/setdata.js'));
     else { if (site.grade < 5) out.push(F('error', A, `${S.name}'s quest dungeon is Grade ${site.grade}; sets are Grade V and harder.`, 'src/sim/setdata.js'));
@@ -42,7 +42,7 @@ export async function data(){
       const h = {cls: c, lv: 50, gear}, h0 = {cls: c, lv: 50, gear: Object.assign({}, gear)}, sl3 = Object.keys(gear).find(k => gear[k] && gear[k].set && gear[k].set.p === 3), kit0 = I.starterKit(Rg.rng(9), c, 50); h0.gear[sl3] = Object.assign({}, gear[sl3], {set: null});      // the same piece without its set
       const f4 = Run.heroFight(h), f3 = Run.heroFight(h0); if (!(f4.dps + f4.tough + f4.hps > f3.dps + f3.tough + f3.hps)) out.push(F('warn', A, `${S.name}: the card's reckoning sees no gain for a ${c} from the fourth piece.`, 'src/sim/run.js heroFight')); }
     // a calling outside the set gets the stats, never the power
-    if (S.cls){ const other = ALL.find(c => !S.cls.includes(c) && (S.armour == null || I.canUse(c, {slot: 'chest', kind: S.armour}))); if (other){ const gear = I.starterKit(Rg.rng(3), other, 50); for (let p = 0; p < 4; p++){ const it = I.makeSetPiece(Rg.rng(p), 50, 0, id, p); gear[I.slotFor({gear}, it)] = it; }
+    if (S.type){ const other = ALL.find(c => !TY.typesOf({cls: c}).includes(S.type) && !(S.also || []).includes(c) && (S.armour == null || I.canUse(c, {slot: 'chest', kind: S.armour}))); if (other){ const gear = I.starterKit(Rg.rng(3), other, 50); for (let p = 0; p < 4; p++){ const it = I.makeSetPiece(Rg.rng(p), 50, 0, id, p); gear[I.slotFor({gear}, it)] = it; }
       if (I.gearStats({gear, cls: other}).pw[S.power]) out.push(F('error', A, `${S.name}'s power works for a ${other}, a calling it is not made for.`, 'src/sim/items.js gearStats')); } }
     // tips and art
     for (const k of ['iset:' + id]){ const t = T.tipOf(k); if (!t || !t.how || !t.page) out.push(F('error', A, `The tip "${k}" is missing a HOW or a page.`, 'src/sim/sets.js setTips')); }

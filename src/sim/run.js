@@ -411,7 +411,7 @@ export function heroSheetStats(h){
    (health against armour, blocks, a rogue's slips and plate); hps: healing a second while they heal (healers). In the
    fight's own units (tools/police/gearG1.mjs measures dps against a real fight); times ns for the numbers shown. */
 export function heroFight(h, gear){
-  const G = gear || h.gear || {}, H = {cls: h.cls, gear: G}, lv = h.lv || 1, c = CLASSES[h.cls], m = gearScore(H) / (powerAt(lv)*.82), {st, uq} = gearStats(H);
+  const G = gear || h.gear || {}, H = {cls: h.cls, sub: h.sub, gear: G}, lv = h.lv || 1, c = CLASSES[h.cls], m = gearScore(H) / (powerAt(lv)*.82), {st, uq} = gearStats(H);
   for (const pk of h.perks || []){ const P = LV_PERKS[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }
   for (const sc of h.scars || []){ const S = SCARS[sc], care = h.scarCare && h.scarCare[sc]; if (S) for (const [k, v] of Object.entries(S[2])) if (!(care && v < 0)) st[k] = (st[k] || 0) + v; }
   if (h.drilled) for (const [k, v] of Object.entries(drillStats(h))) st[k] = (st[k] || 0) + v;

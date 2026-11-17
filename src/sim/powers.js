@@ -19,6 +19,7 @@
    Sized like the uniques: about a tenth more of what the hero's seat is judged by at the most (FIT below is the card's
    reckoning of it, the same numbers the Steward fits by). Reads and tables only: no dice here. */
 import { SET_POWERS } from './setdata.js';
+import { typesOf } from './types.js';
 export const POWERS = {
   // knight: Cleave, Rallying Cry, Bulwark, Sunder
   oathwall:  ['Oath of the Wall', 'knight', 'ao', 'wardAlly', 'k_bulwark', [.3, .45], 'pc', 'Bulwark also wards the most hurt ally beside him for {v} of it.', 'shields {a} too', 'wall'],
@@ -33,7 +34,7 @@ export const POWERS = {
   // berserker: Earthshaker, Frenzy, Bloodletting; kills
   harvest:   ['Red Harvest', 'berserker', 'wj', 'killHaste', null, [.15, .25], 'pc', 'Each kill quickens her swings by {v} for 4 seconds.', 'quickens on the kill', 'blood'],
   skyfall:   ['Skyfall Tremor', 'berserker', 'a', 'long', 'b_quake', [.6, 1], 'pc', 'Earthshaker staggers foes {v} longer.', 'shakes them off their feet', 'ring'],
-  bloodfury: ['Blood Frenzy', 'berserker', 'j', 'long', 'b_frenzy', [.4, .6], 'pc', 'Frenzy lasts {v} longer.', 'burns on', 'blood'],
+  bloodfury: ['The Long Rage', 'berserker', 'j', 'long', 'b_frenzy', [.4, .6], 'pc', 'Frenzy lasts {v} longer.', 'burns on', 'blood'],
   deepwound: ['Deep Wounds', 'berserker', 'wo', 'boost', 'b_gore', [.35, .5], 'pc', 'Bloodletting bleeds the foe for {v} more.', 'cuts deep', 'blood'],
   // ranger: Double Shot, Snare, Barbed Arrows; the first shot
   split:     ['Split Fletching', 'ranger', 'wo', 'more', 'r_double', [.1, .2], 'pc', 'Double Shot looses one more arrow, each {v} harder.', 'looses a third arrow', 'arrows'],
@@ -59,10 +60,10 @@ export const POWERS = {
   beacon:    ['Beacon\'s Echo', 'cleric', 'aj', 'wardTgt', 'c_beacon', [.12, .18], 'pc', 'Beacon of Light also wards its target for {v} of their health.', 'wards {a} too', 'wall'],
   wideprayer:['Wide Prayer', 'cleric', 'wo', 'boost', 'c_mend', [.25, .4], 'pc', 'Prayer of Mending heals {v} more.', 'carries further', 'mend'],
   renewal:   ['Lasting Renewal', 'cleric', 'j', 'boost', 'c_renew', [.35, .5], 'pc', 'Renew heals {v} more.', 'runs deep', 'mend'],
-  hallowed:  ['Hallowed Ground', 'cleric', 'oa', 'boost', 'c_sanct', [.3, .45], 'pc', 'Sanctuary wards {v} more.', 'holds firm', 'wall'],
+  hallowed:  ['Deep Sanctuary', 'cleric', 'oa', 'boost', 'c_sanct', [.3, .45], 'pc', 'Sanctuary wards {v} more.', 'holds firm', 'wall'],
   // bard: Ballad of Valour, Lullaby, Song of Mending, Requiem
   encore:    ['Encore', 'bard', 'oj', 'long', 'v_ballad', [.4, .6], 'pc', 'Ballad of Valour lasts {v} longer.', 'plays on', 'note'],
-  lullaby:   ['Deep Lullaby', 'bard', 'a', 'boost', 'v_lull', [.4, .6], 'pc', 'Lullaby keeps the foe asleep {v} longer.', 'sings it deeper', 'note'],
+  lullaby:   ['Heavy Slumber', 'bard', 'a', 'boost', 'v_lull', [.4, .6], 'pc', 'Lullaby keeps the foe asleep {v} longer.', 'sings it deeper', 'note'],
   verse:     ['Second Verse', 'bard', 'w', 'echo', 'v_requiem', [.35, .5], 'pc', 'Requiem crashes again a second later at {v} of its strength.', 'sings a second verse', 'note'],
   refrain:   ['Healing Refrain', 'bard', 'oj', 'boost', 'v_mend', [.3, .45], 'pc', 'Song of Mending heals {v} more.', 'heals in the refrain', 'mend'],
   // any calling
@@ -113,7 +114,12 @@ export function rangeWords(id, anc){ const P = PWR[id], R = powerRange(id, anc);
 /* the powers a piece can roll: its slot's group, and a calling that can wear it (canUse passed in: sim/items.js) */
 export function powersFor(slot, canWear){ const gp = slotGroup(slot); return Object.keys(POWERS).filter(id => { const P = POWERS[id]; return P[2].includes(gp) && (P[1] === 'any' || canWear(P[1])); }); }
 /* whether a power acts for a hero of this calling */
-export const powerFits = (id, cls) => !!PWR[id] && (PWR[id][1] === 'any' || PWR[id][1].split('|').includes(cls));      // (a set's power names its two callings, 'a|b')
+/* who: a calling or a hero ({cls, sub}). A library power names its calling; a set power (iq-m5-302, the Armoury Plan's G6)
+   names its set's type ('type:front', and any calling the old set kept by name, 'type:hunter|bard'), read from the hero's
+   home type and their path's second (sim/types.js typesOf); a calling alone reads its home type only */
+export function powerFits(id, who){ const P = PWR[id]; if (!P) return false; if (P[1] === 'any') return true; const cls = typeof who === 'string' ? who : who && who.cls, L = P[1].split('|');
+  if (L[0].startsWith('type:')){ const T = typesOf(who); return T.includes(L[0].slice(5)) || L.slice(1).includes(cls); }
+  return L.includes(cls); }
 /* The card's reckoning of a power (the same numbers the Steward fits by, sim/run.js heroFight): how much more of each
    number it gives at a strength, roughly, for a hero who carries the skill it is tied to. Damage a second counts no
    skills, so a skill's power is a share of what skills add on top (about a quarter of a fight's harm). */
@@ -125,7 +131,7 @@ const FITK = {boost: {dps: .07, hps: .12, tough: .05}, long: {dps: .05, tough: .
 /* which numbers a tied skill's power moves: a healing skill heals, a ward toughens, the rest harm */
 const HEALS = new Set(['p_light', 'c_mend', 'c_renew', 'c_beacon', 'v_mend']), WARDS = new Set(['k_bulwark', 'c_sanct', 'm_shield']);
 export function powerFit(id, v, h, carried){
-  const P = PWR[id]; if (!P || !powerFits(id, h.cls)) return {dps: 0, tough: 0, hps: 0};
+  const P = PWR[id]; if (!P || !powerFits(id, h)) return {dps: 0, tough: 0, hps: 0};
   if (P[4] && Array.isArray(carried) && !carried.includes(P[4])) return {dps: 0, tough: 0, hps: 0};      // a skill the hero does not carry: nothing
   const K = FITK[P[3]] || {}, s = v, out = {dps: (K.dps || 0)*s, tough: (K.tough || 0)*s, hps: (K.hps || 0)*s};
   if (P[3] === 'boost' && P[4]){ if (HEALS.has(P[4])){ out.dps = 0; out.tough = 0; } else if (WARDS.has(P[4])){ out.dps = 0; out.hps = 0; } else { out.hps = 0; out.tough = 0; } }

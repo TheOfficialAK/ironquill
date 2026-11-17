@@ -28,6 +28,7 @@ import { BEDS, LODGINGS } from './hall.js';
 import { hallCondition } from './hallstage.js';
 import { freshBacks } from './backs.js';
 import { SETS as ITEM_SETS } from './setdata.js';
+import { typesOf, pathOf, TYPES as HERO_TYPES, PATH_NAME } from './types.js';      // the five types of hero (iq-m5-302)
 const SET_NAME = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.name])), SET_QUEST = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.quest]));
 import { typeWord } from './armourtype.js';
 import { KINDS as BEAST_KINDS } from './beastdata.js';      // the great beasts (iq-m5-277)
@@ -678,6 +679,24 @@ export const TOPICS = [
     folk: L('The «G» lot keep going back to the same old dungeon. Looking for something.', 'Saw one of the «G» in matched armour. Very fine.'),
     keeper: L('Old harness turns up now and then. Never the whole of it, mind.', 'If you\'re after matched pieces, they say the old dungeons hold them.'),
     house: L('The smiths have a seal on the bench again. Set work.', 'Polish the matched pieces separately. The Steward was particular about it.')},
+  /* the five types of hero (iq-m5-302, the Armoury Plan's G6): a hero whose path brought a second type, and a set of it the
+     guild holds that they can now wear whole for its power */
+  {id: 'set_types', feat: ['iq-m5-302'], where: 'hall,town,camp', w: 1,
+    live: g => { const got = (g.sets && g.sets.got) || {};
+      for (const [n, h] of Object.entries(g.heroes || {})){ const p = pathOf(h); if (!p) continue; const T = typesOf(h); if (T.length < 2) continue;
+        const id = Object.keys(got).find(k => (got[k] || []).length && ITEM_SETS[k] && ITEM_SETS[k].type === T[1]); if (id) return {who: n, path: PATH_NAME[p], set: ITEM_SETS[id].name.replace(/^The /, 'the '), type: HERO_TYPES[T[1]].name.toLowerCase()}; }
+      return null; },
+    say: L('{who} took the {path}\'s road, and now {set} fits.', 'wry|Since {who} went {path}, the smiths measure them twice.',
+      'Every path opens something. For {who} it was {set}.', 'merry|{who} keeps trying on {set}. Says it suits a {path}.', 'A {path} wears the {type}\'s sets, Osric says.',
+      'calm|It isn\'t the calling that wears a set. It\'s how you fight.', 'tense|If {who} wears {set} whole, we stand easier.'),
+    ex: L(['Since when does {who} wear {set}?', 'Since the {path}\'s road. A second kind of kit.'],
+      ['wry|Matching kit for a {path}?', 'Made for how you fight, not what you trained as.'],
+      ['Does the path change what you can wear?', 'It adds to it. You keep what you had.'],
+      ['merry|{who}, you look the part.', 'Feels like it was cut for me. Near enough.'],
+      ['calm|Will {set} work for {who}, truly?', 'All of it, once the pieces are together.']),
+    folk: L('One of the «G» changed their ways last season. Changed their armour too.', 'They say the «G» match their kit to how they fight now.'),
+    keeper: L('Old sets were made for a way of fighting, not a trade.', 'A set fits whoever fights like its makers did.'),
+    house: L('The Steward had the set pieces moved to another rack. By who can wear them, he said.', 'There\'s a list on the armoury door now: who wears which set.')},
   /* the history audit's gaps (iq-m5-216): the bell rung as raiders passed, the bridge washed out and mended, the
      ferryman fetched by his bell, Gull Rock's evening tide home, a piece fitted by a local craft, a wake's mark */
   {id: 'bell_rung', feat: ['iq-m5-216'], where: 'town,hall,camp', w: 2,
@@ -951,6 +970,7 @@ export const FEATURES = {
   'iq-m5-196': {what: 'road scenes by the way of travel, the coach', topics: ['ride'], wall: ['ride']},
   'iq-m5-202': {what: 'reunions: a hero back from mending, a lent day, a squad, a stand-in, a long trip or an epic', topics: ['reunion'], run: ['rejoin']},
   'iq-m5-217': {what: 'item sets: a piece found, a set\'s quest, a set made whole', topics: ['sets']},
+  'iq-m5-302': {what: 'the five types of hero: a path brings a second type, and a set of it', topics: ['set_types']},
   'iq-m5-224': {what: 'the working country, water at the banks, packs and bedrolls on the road', topics: ['worked', 'water', 'kit']},
   'iq-m5-197': {what: 'raids: squads called home, raiders on the road', topics: ['raid_coming', 'raid_after'], battle: ['raid', 'raidBack'], wall: ['raid_call']},
   'iq-m5-206': {what: 'the guild growing: the hall filling, new hands, captains, squads out, on guard or drilling, a hire held for the gold (the mood families and lines in sim/growtalk.js, heard at the hall)', mood: ['crowd', 'newhands', 'captains', 'squadsout', 'guarding', 'training', 'tight'], wall: ['you_grow', 'you_grow_bad', 'you_captain', 'you_squads']},
@@ -1005,6 +1025,7 @@ export const SAMPLES = {
   pursuit: [{mate: 'Wren', doing: 'out on the ice, fishing'}], stress_self: [{edge: true}], stress_mate: [{mate: 'Odrin'}],
   nerve: [{k: 'fear', fear: 'the dark'}, {k: 'honour'}, {k: 'virtue'}], deeds: [{k: 'deed'}, {k: 'fame'}], follow: [{k: 'hunt'}, {k: 'howe'}],
   country: [{season: 'spring'}, {season: 'summer'}, {season: 'autumn'}, {season: 'winter'}, {season: 'summer', port: true}], ride: [{mode: 'coach'}, {mode: 'boat'}, {mode: 'ship'}],
+  set_types: [{who: 'Odrin', path: 'Pyromancer', set: 'the Cinderborn', type: 'slayer'}, {who: 'Brynja', path: 'Ravager', set: 'the Oathbound', type: 'front line'}],
   sets: [{set: 'the Oathbound', k: 'found'}, {set: 'the Oathbound', site: 'Sixth Dawn', k: 'quest'}, {set: 'the Oathbound', k: 'whole'}],
   raid_coming: [{by: 'The Gilded Horn', cap: 'Halvard', road: true}, {by: 'The Gilded Horn', cap: null, road: false}], raid_after: [{by: 'The Gilded Horn', won: true}, {by: 'The Gilded Horn', won: false}],
   reunion: ['mend', 'company', 'loan', 'squad', 'standin', 'trip', 'epic'].flatMap(from => ['them', 'me'].flatMap(side => ['glad', 'worry', 'sober'].map(tone => ({side, who: 'Brynja', from, tone, stand: 'Halvard', guild: 'The Gilded Horn', squad: 'Halvard\'s Wardens', rec: {names: ['Brynja'], from, t: 0, since: 0}}))))};

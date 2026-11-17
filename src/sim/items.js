@@ -213,7 +213,9 @@ export function makeItem(r, level, floor, rar, want){
    and no power of its own (the set's bonuses are its power: gearStats below) */
 export function makeSetPiece(r, level, floor, id, p){
   const S = SETS[id], [slot, name] = S.pieces[p], kind = ARMOUR.includes(slot) ? S.armour : slot, power = itemPower(level, floor, 'leg', r);
-  return {slot, kind, rar: 'leg', name, ic: ICON[ARMOUR.includes(slot) ? slot : kind], power, affixes: rollAffixes(r, slot, 'leg', power, kind), unique: null, set: {id, p}};
+  const it = {slot, kind, rar: 'leg', name, ic: ICON[ARMOUR.includes(slot) ? slot : kind], power, affixes: rollAffixes(r, slot, 'leg', power, kind), unique: null, set: {id, p, ty: S.type || 'any'}};
+  if (ARMOUR.includes(slot)) it.cut = kind;      // the weight it was cut in (iq-m5-302)
+  return it;
 }
 /* the pieces of each set a hero wears ({set id: [piece indexes]}) */
 export function setsWorn(gear){ const out = {}; for (const sl of SLOTS){ const it = gear && gear[sl]; if (!it || !it.set || !SETS[it.set.id]) continue; const L = out[it.set.id] || (out[it.set.id] = []); if (!L.includes(it.set.p)) L.push(it.set.p); } return out; }
@@ -263,7 +265,7 @@ export function gearStats(h){
     if (it.pw && powerFits(it.pw.id, h.cls)) pw[it.pw.id] = Math.max(pw[it.pw.id] || 0, it.pw.v); }      // a library power acts only for a calling it is made for (iq-m5-199)
   const sets = setsWorn(h.gear);      // a set's bonuses (iq-m5-217): two pieces its stats, four its power (for its own callings)
   for (const [id, L] of Object.entries(sets)){ const S = SETS[id]; if (L.length >= 2) for (const [k, v] of Object.entries(S.two)) st[k] += v;
-    if (L.length >= 4 && powerFits(S.power, h.cls)) pw[S.power] = setPowerV(id); }
+    if (L.length >= 4 && powerFits(S.power, h)) pw[S.power] = setPowerV(id); }      /* (iq-m5-302: for the set's type of hero, home or by path) */
   st.save = Math.min(2, Math.round(st.save)); st.spot = Math.min(3, Math.round(st.spot));   // gear can tip a roll, never decide it
   return {st, uq, sk, pw, sets};
 }

@@ -161,6 +161,8 @@ export const CANARIES = [
   {name: 'the cloud never asks needlessly', guards: 'data:the cloud never asks needlessly (iq-m5-289)', fn: async () => (await CL289.canary()) ? [] : fail('the cloud never asks needlessly', 'iq-m5-288\'s settle (the card on coming back after playing on offline) was not caught.', 'tools/cloudresume289.mjs')},
   {name: 'monsters never stand about ignored', guards: 'live:monsters never stand about ignored (iq-m5-289)', fn: () => ghostCanary()},
   {name: 'nobody held nose to nose', guards: 'live:nobody held nose to nose (iq-m5-289)', fn: () => heldCanary()},
+  {name: 'every gear name its own', guards: 'static:every gear name its own (iq-m5-302)', fn: async () => (await (await import('./gearnames.mjs')).canary()) ? [] : fail('every gear name its own', 'a set piece planted with another piece\'s name was not caught.', 'tools/police/gearnames.mjs')},
+  {name: 'no old set bonus lost', guards: 'data:the five types of hero, no old bonus lost (iq-m5-302)', fn: async () => (await (await import('./types302.mjs')).canary()) ? [] : fail('no old set bonus lost', 'the Rimewalker without its bards was not caught.', 'tools/police/types302.mjs')},
   {name: 'calmer numbers', guards: 'data:calmer numbers (iq-m5-287)', fn: async () => (await (await import('./calm287.mjs')).canary()) ? [] : fail('calmer numbers', 'the old numbers (one for every blow, a 0 for an immune or dodged one) were not caught.', 'tools/police/calm287.mjs')},
 ];
 /* sleepers, sitters and the struck camp (tools/police/camp285.mjs): a sleeper head to foot, under the bed or beside it, a

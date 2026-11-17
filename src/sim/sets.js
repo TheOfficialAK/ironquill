@@ -14,7 +14,8 @@
      Steward does it as soon as he can, or the player on the forge's SETS tab).
    State g.sets = {got: {id: [piece indexes found]}, q: {id: {open, runs, last, done}}, seals: {id: n}, made: {id: day}}.
    Deterministic: every roll from a named stream of the visit's seed. */
-import { SETS, SET_IDS, SET_POWERS, setPowerV } from './setdata.js';
+import { SETS, SET_IDS, SET_POWERS, SET_READS, setPowerV } from './setdata.js';
+import { typesOf, seatOf, wornByWords, TYPES } from './types.js';
 import { makeSetPiece, SLOTS } from './items.js';
 import { siteById, blocked, siteLevel, dayNo } from './realm.js';
 import { siteRegion } from './curios.js';
@@ -130,7 +131,7 @@ export function setEntries(g){ const S = fixSets(g), out = [];
       need: done ? `Every piece of ${T.name} is the guild's.` : `Clear ${site ? site.name : 'its dungeon'}: its master keeps what is left of ${T.name}.`, now: done ? null : `Clear ${site ? site.name : 'its dungeon'} again until the rest of the set turns up.`,
       where: site ? site.name : null, why: T.tale, target: done ? null : {site: T.quest}, by: 'the Steward', canDrop: false, story: T.tale,
       giver: null, say: null, needs: done ? [] : [`The pieces: ${names.join(', ')}.`, have.length ? `The guild has ${have.join(', ')}.` : 'The guild has none of it yet.', 'Each time the Company clears it without a piece, the next is likelier; one always comes in the end.'],
-      terms: [`the pieces of ${T.name}, worn for ${T.cls ? T.cls.map(c => c + 's').join(' and ') : 'any calling'}: two together give ${twoWords(id)}, all four ${SET_POWERS[T.power][0]}`],
+      terms: [`the pieces of ${T.name}, worn by ${T.type ? TYPES[T.type].many : 'any hero'}: two together give ${twoWords(id)}, all four ${SET_POWERS[T.power][0]}`],
       due: {none: 'No set day: the set waits in its dungeon.'}, beats: [], ahead: null, ask: null}); }
   return out; }
 /* the two-piece bonus in words */
@@ -139,6 +140,14 @@ const pcw = v => { const p = v*100; return (Math.abs(p) < 9.95 ? Math.round(p*10
 export const twoWords = id => Object.entries(SETS[id].two).map(([k, v]) => `+${pcw(v)} ${STAT_WORD[k] || k}`).join(' and ');
 export const fourWords = id => { const P = SETS[id].power; return `${SET_POWERS[P][0]}: ${powerText(P, setPowerV(id)).replace(/^([A-Z])(?=[a-z])/, c => c.toLowerCase())}`; };
 
+/* WORN BY in words (iq-m5-302): the set's type, its callings and the paths that join it */
+export const wornBy = id => { const T = SETS[id]; return T && T.type ? 'Worn by ' + TYPES[T.type].many + wornByWords(T.type, T.also).replace(/^[^:]+/, '') : 'Worn by any hero, of any type.'; };
+/* may this hero wear the set whole for its power: the set's type, home or by path, or a calling the old set kept by name */
+export const setFor = (id, h) => { const T = SETS[id]; if (!T || !h) return false; if (!T.type) return true; return typesOf(h).includes(T.type) || (T.also || []).includes(h.cls); };
+/* the four-piece power's words read for this hero's seat and name (the same size for every seat; O's per-seat readings) */
+export function setReading(id, h, name){ const T = SETS[id], P = SET_POWERS[T.power], R = SET_READS[T.power] || {}, seat = h ? seatOf(h) : 'blow', w = R[seat] || P[7];
+  const v = powerText(T.power, setPowerV(id)).length ? w.replace('{v}', (() => { const t = powerText(T.power, setPowerV(id)), m = t.match(/\d+(\.\d+)?%|\d+(\.\d+)? s(econds)?/); return m ? m[0] : ''; })()) : w;
+  const s = name ? v.replace(/the wearer's/g, name + '\'s').replace(/the wearer/g, name) : v; return s.replace(/^([a-z])/, c => c.toUpperCase()); }
 /* the tips (view/tips.js adds them): every set, its quest, seals; a function, as the sites are read once everything has loaded */
 export const setTips = () => Object.assign({
   itemSet: {title: 'Item sets', what: 'Six sets of four pieces in the legendary band, drawn in sea-green, each with its own trim and colour on the hero.', forWhat: 'Two pieces of a set worn together give its stats; all four give its power, for the callings it is made for.',
@@ -148,4 +157,4 @@ export const setTips = () => Object.assign({
   setQuest: {title: 'A set\'s quest', what: 'One dungeon in each set\'s home keeps what is left of it.', forWhat: 'Clearing it again and again is the sure way to finish the set: a piece always comes in the end.',
     how: 'In the quest book once a piece is found or the Company nears that dungeon\'s level. Each clear without a piece makes the next likelier. PURSUE NOW sends the Company; the Steward goes now and then.'}
 }, Object.fromEntries(SET_IDS.map(id => [`iset:${id}`, {title: SETS[id].name, what: SETS[id].tale, forWhat: `Two pieces: ${twoWords(id)}. All four: ${fourWords(id)}`,
-  how: `Worn by ${SETS[id].cls ? SETS[id].cls.map(c => c + 's').join(' and ') : 'any calling'}. ${SETS[id].region ? 'Masters of its home region\'s Grade V and harder dungeons drop its pieces now and then' : 'Its pieces turn up in any Grade V or harder dungeon, rarely'}, and its quest is at ${(siteById(SETS[id].quest) || {}).name || 'one of them'}.`}])));
+  how: `${wornBy(id)} ${SETS[id].region ? 'Masters of its home region\'s Grade V and harder dungeons drop its pieces now and then' : 'Its pieces turn up in any Grade V or harder dungeon, rarely'}, and its quest is at ${(siteById(SETS[id].quest) || {}).name || 'one of them'}.`}])));

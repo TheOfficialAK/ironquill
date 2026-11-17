@@ -463,7 +463,7 @@ export const PRIZES = [
   ['pz_darklamp', 'A Free Trader\'s dark lantern', 'prizes', 'saltmere', ['freetrade'], 'torch', ['#3a3a42', '#e8b04a'], 'A shuttered lantern that shows a light only out to sea.'],
   ['pz_customs', 'A customs seal', 'prizes', 'saltmere', ['freetrade'], 'badge', ['#b83a3a', '#f2e8d0'], 'The Crown\'s seal for goods landed honestly, given in thanks by the customs men.'],
   ['pz_mark', 'A cutter\'s mark', 'prizes', 'cinderhold', ['cutters'], 'shard', ['#a8d8e8', '#4a4a5a'], 'A chip of clear crystal cut with a master\'s mark, given when the hero earned theirs.'],
-  ['pz_ember', 'An Ember charm', 'prizes', 'cinderhold', ['furnacenight'], 'charm', ['#e8602a', '#2a2026'], 'A bead of slag from the fire-path, given to one who walked it unscathed.'],
+  ['pz_ember', 'A fire-path bead', 'prizes', 'cinderhold', ['furnacenight'], 'charm', ['#e8602a', '#2a2026'], 'A bead of slag from the fire-path, given to one who walked it unscathed.'],
   ['pz_icehook', 'A bone fish-hook', 'prizes', 'hrimgard', ['icefish'], 'hook', ['#e8e4d8', '#4a6a8a'], 'Carved by an old fisher on the ice for a hero who sat the cold out with her.'],
   ['pz_hazel', 'A holmgang pole', 'prizes', 'hrimgard', ['holmgang'], 'stilt', ['#8a6a3a', '#c8b078'], 'One of the hazel poles of a holmgang the guild won, given by the lawspeaker.'],
   ['pz_knot', 'A knot-cord', 'prizes', 'reedmarsh', ['knotcords'], 'cord', ['#c8a868', '#5a3a1a'], 'A cord knotted with the guild\'s name, for the stilt-folk\'s records and the guild\'s own.'],

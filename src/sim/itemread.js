@@ -93,7 +93,7 @@ export function conditionOf(G, it){
   return {text: 'Condition: ' + L.replace(/^gear: /, '').replace(/^gear being mended/, 'being mended'), tip: 'condition'};
 }
 /* the gear stats the card sums for a hero's whole kit (for the WORN NOW tab's lines) */
-export const kitStats = h => gearStats({cls: h.cls, gear: h.gear || {}}).st;
+export const kitStats = h => gearStats({cls: h.cls, sub: h.sub, gear: h.gear || {}}).st;
 export { gearSpot };
 
 /* ------------------------------------------------------------------ the tips (added by view/tips.js), each with a HOW */
