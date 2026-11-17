@@ -25,6 +25,11 @@ const STATES = [
   ['boss-sheet', `const f = q.run.foes.find(f => f.kit); q.hud.open({k: 'boss', id: f.id}); q.hud.seen = new Set(['Bone Prison', 'Grave Rot', 'Bone shell', 'Feast', 'Bulwark']);`],
   ['hero-sheet', `q.hud.open({k: 'hero', id: q.run.heroes[q.run.heroes.length - 1].id}); q.hud.sel = 'trinket';`],
   ['hero-sheet-long', `const h = q.run.heroes[0]; h.gear.weapon = Object.assign({}, h.gear.weapon, {rar: 'anc', name: 'Kingsbane, Oath of the «G»', unique: 'kingsbane', affixes: [{st: 'critDmg', v: .5, greater: true}, {st: 'stagger', v: .3}, {st: 'leech', v: .05}, {st: 'pierce', v: .2}]}); q.hud.open({k: 'hero', id: h.id}); q.hud.sel = 'weapon';`],
+  // the path beside the calling (iq-m5-315): a hero past level 10 with a path, the Company's pack on the dungeon's hero page (a dozen pieces: one row and its +N)
+  ['hero-sheet-path', `const G = q.guild, SB = await import('/src/sim/subclasses.js'), P = await import('/src/sim/pack.js'), h = q.run.heroes[0], gh = G.heroes[h.name], K = P.fixPack(G); window.__pathWas = window.__pathWas || {pack: K.items.slice(), h: q.run.heroes.map(r => [r.name, r.lv, r.sub, (G.heroes[r.name] || {}).lv, (G.heroes[r.name] || {}).sub])};
+    for (const r of q.run.heroes){ const s = (SB.SUBS_OF[r.cls] || [])[1]; if (!s) continue; r.lv = Math.max(r.lv || 1, 11); r.sub = s; const gg = G.heroes[r.name]; if (gg){ gg.lv = Math.max(gg.lv || 1, 11); gg.sub = s; } }
+    const pcs = q.run.heroes.flatMap(r => Object.values(r.gear).filter(Boolean)); K.items = []; for (let i = 0; i < 12; i++) K.items.push(Object.assign({}, pcs[i % pcs.length])); q.hud.open({k: 'hero', id: h.id});`],
+  ['hero-sheet-path-back', `const G = q.guild, P = await import('/src/sim/pack.js'), W = window.__pathWas; if (W){ P.fixPack(G).items = W.pack; for (const [n, lv, sb, glv, gsb] of W.h){ const r = q.run.heroes.find(z => z.name === n), gg = G.heroes[n]; if (r){ r.lv = lv; r.sub = sb; } if (gg){ gg.lv = glv; if (gsb) gg.sub = gsb; else delete gg.sub; } } } window.__pathWas = null; q.hud.open({k: 'hero', id: q.run.heroes[1].id});`],
   ['item', `const it = q.run.heroes[0].gear.weapon; q.hud.open({k: 'item', it});`],
   ['supply', `q.hud.open({k: 'supply', key: 'bandage'});`],
   ['contract', `q.hud.open({k: 'contract'});`],
@@ -289,6 +294,12 @@ const STATES = [
   ['scene-chip', `q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 400));`],
   ['scene-chip-realm', `q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
   ['ghero', `q.hud.open({k: 'ghero', name: Object.keys(q.guild.heroes)[0], back: 'realm'});`],
+  ['ghero-path', `const G = q.guild, SB = await import('/src/sim/subclasses.js'), n = G.company.members[0], gh = G.heroes[n]; window.__gpWas = window.__gpWas || G.company.members.map(m => [m, (G.heroes[m] || {}).lv, (G.heroes[m] || {}).sub]);
+    for (const m of G.company.members){ const gg = G.heroes[m], s = gg && (SB.SUBS_OF[gg.cls] || [])[0]; if (s){ gg.lv = Math.max(gg.lv || 1, 12); gg.sub = s; } } q.hud.open({k: 'ghero', name: n, back: 'realm'});`],
+  ['heroes-path', `q.hud.open({k: 'roster'});`],
+  ['company-path', `q.hud.open({k: 'company', back: 'realm'});`],
+  ['path-back', `const G = q.guild; for (const [m, lv, sb] of window.__gpWas || []){ const gg = G.heroes[m]; if (gg){ gg.lv = lv; if (sb) gg.sub = sb; else delete gg.sub; } } window.__gpWas = null; q.hud.open({k: 'roster'});`],
+
   // iq-m5-063: a slot's list (every piece that fits), GIVE TO and SWAP, the stash's KEEP FOR, the Company's care in a town
   ['ghero-slot', `const g = q.guild, I = await import('/src/sim/items.js'), R = await import('/src/sim/rng.js'), r = R.rng(63); const T = g.realm.trip; if (T){ T.phase = 'home'; T.place = 'hall'; } q.hud.showResult = null;
     const ns = Object.keys(g.heroes); for (const n of ns){ g.heroes[n].lv = Math.max(g.heroes[n].lv || 1, 20); const a = I.makeItem(r, 20, 0, 'rar', {slot: 'amulet', kind: 'amulet'}); a.uid = 'i' + (g.nextItem++); g.heroes[n].gear.amulet = a; }
@@ -414,6 +425,7 @@ const STATES = [
   // with its card, BUILD and the Trophy hall; GUILD
   ['tab-company-dungeon', `q.cloud.overlay = null; q.hud.tabTo('company'); await new Promise(r => setTimeout(r, 600));`],
   ['settings', `q.hud.note = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'settings', prev: q.hud.modal});`],      // (iq-m5-203)
+  ['changelog', `q.hud.note = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'settings', prev: q.hud.modal}); q.hud.open({k: 'changelog', prev: q.hud.modal});`],      // WHAT'S NEW (iq-m5-315)
   ['tab-heroes', `q.hud.note = null; q.hud.tabTo('heroes');`],
   ['tab-heroes-stash', `q.hud.note = null; q.hud.open({k: 'stash', page: 0}); q.hud.sel = null;`],
   ['tab-heroes-tavern', `q.hud.open({k: 'recruits'});`],
