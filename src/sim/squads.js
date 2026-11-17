@@ -18,7 +18,7 @@ import { cultThreat } from './cult.js';
 import { heroWage } from './steward.js';      // (a wage by level: what a squad's purse pays)
 import { startOf, settle } from './guild.js';
 import { contractOpts } from './trip.js';
-import { isRift, squadRift } from './rifts.js';      // Hollow Rifts (M6.5)
+import { isRift, squadRift, riftInTime } from './rifts.js';      // Hollow Rifts (M6.5)
 import { resolveContract } from './away.js';
 import { relicPower } from './relics.js';
 import { noteBeyond, snapParty } from './beyond.js';      // a squad's fight, to watch (iq-m5-067)
@@ -186,6 +186,7 @@ export function squadsHour(g, know){
     // pressing on when the dungeon or the hall is near (sim/travel.js withNights)
     const ents = entrances(site), e = ents[r.int(0, ents.length - 1)], t0 = g.clock || 0, raw = pathBetween('hall', site.id, g), path = withNights(raw, hourOfClock(t0)), hours = legHours(g, path), G = GRADES[site.grade];
     const arrive = t0 + hours*HOUR, done = arrive + G.floors*.8*HOUR, back = withNights(reversePath(raw), hourOfClock(done)), bh = legHours(g, back);
+    if (!riftInTime(site, done)) continue;      /* (a Rift that would close before they are out: they stay home, sim/rifts.js riftInTime) */
     q.trip = {site: site.id, ent: e.k, party: fit, seed: hashSeed('squad', q.id, t0 | 0, R.seed) >>> 0, start: t0, arrive, done, end: done + bh*HOUR, path, legs: path.legs || null, legsB: back.legs || null, order};
     if (mark) Object.assign(q.trip, {behind: mark.since, near: mark.at});      // (following the Company: when it went and where, iq-m5-173)
   }
