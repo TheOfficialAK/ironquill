@@ -5733,6 +5733,61 @@ With it, SHOW ON MAP (the user, 16 Nov: "if quests need me to go a place... i sh
 ## iq-m5-298 (17 Nov): squires inside dungeons
 - The user's yes of 17 Nov: a squire walks a step behind its master inside the dungeon too, along the master's own footsteps (`view/squireview.js` `map.sqTrail`, a short trail of the master's positions, so never through a wall's corner), holding back where it stands while a fight is on (`map.sqHold` from `run.inFight`), asleep or gone when its master is down, carried or asleep; drawn by `view/world.js` from `run.squireOf` (set each frame by `main.js`, view only); never in a raid.
 
+## iq-m5-306 (17 Nov): the Guild Quarter lit at night (BC1, branch `work-lights-bc`)
+The buildings design's first release (`docs/designs/buildings-design.html`, D4A, D5A: the lights at once). View only:
+everything is placed by the World Builder's placer in the view's copy of the Quarter's grid (`view/hallmap.js dress`),
+never in the sim's (`sim/hallgrid.js`, which the raids build), so no result changes.
+- `src/view/quarterlights.js`: `lightQuarter` places the founders' two lanterns at their corner while the great hall is a
+  ruin or just roofed, a lantern by each raised room's door (two from tier IV; where a doorway opens straight onto a kept
+  walk, a post across the walk with its lantern hung towards the door, `doorSpots`), a brazier at the gate before the
+  sim's pair (rank E), braziers at the treasure house's door, lamp posts down the lanes from rank E (not where the
+  Treasury's lamp decor stands), at the square's corners from rank D, by the kitchen garden, orchard and pond and down
+  the approach from rank C. `lightsTick` lights every lamp and lantern from dusk to dawn and puts it out by day (the
+  hall's lamps had burned at noon), the gate's braziers while a warden is on watch (all night before the wardens come),
+  the treasure house's while a guard is on post, and darkens a room's windows when nobody awake is in it (`b.dark`, read
+  by `view/world.js`).
+- A new 3D model, the Quarter's door lantern (`doorlantern` in `view/propart.js`: a dressed-stone foot, a square iron post,
+  a crook arm with a scroll, a glazed lantern hung on a short chain with its corner bars, base plate and capped top),
+  in the catalogue (a real light, `LIGHT.lantern`), scaled (`world/rules.js SCALE`), used (lit by a novice with a taper,
+  `world/uses.js`); unlit by day (`art(..., 'unlit')`).
+- Talk: the situation `quarter_lit` (`sim/talkbank.js`, FEATURES `iq-m5-306`): heroes and the household at the hall at
+  dusk by the Quarter's stage; lines private (12 heroes' lines, 5 exchanges, 4 household lines).
+- Checks `tools/police/lights306.mjs` (world: ranks F, E, D, C, A at night and noon, the founders' corner, doors, lanes,
+  square, every lamp a real light, lit by night and out by day, windows by who is awake inside; sim: the sim's grid
+  untouched) and its canary; shots `node tools/shots306.cjs <dir> [prefix] [port] [names]`; `HOUR=22` in
+  `tools/hallperf168.cjs` (night frame times against main at iq-m5-298, back to back: still p50 45.7 against 45.9 ms,
+  whole 48.5 against 53.3; the machine is shared).
+- With it in the same release (BC2 to BC6, built together to save check runs; the design D1A D2B D3A D5A):
+  - The mass grammar (`src/world/masses.js`, painted by `view/buildart.js`): a building put together from masses inside
+    the footprint the sim uses (doors, rooms, raids and saves untouched): cross wings with their gables to the front,
+    towers (pyramid, spire, battlements), round turrets under a cone (an octagon flat on the footprint's sides), great
+    stacks, a raised clerestory, a gatehouse porch; each its walls (weathered as the main walls), windows over the main
+    eaves, a belfry, a clock face, a rose window, the guild's arms carved, pinnacles; drawn as one solid with the main range
+    (each surface where it is nearest); chimneys and dormers kept off the masses. Anything not given a shape keeps the old
+    box (`massesOf` empty).
+  - The Quarter's rooms by tier (`MASS_RULES`): the barracks' stair tower, the tavern's two front gables, the infirmary's
+    H, the archive's tower (a spire at V), the forge's great stack (a second at IV), the armoury's turret, the chapel's
+    bell tower (a spire at IV, the cote and cupola given up to it), the treasure house flat behind battlements, the trophy
+    hall's and the hall of heroes' clerestory, the Map Room a round tower, the gate lodge between two towers, the guest
+    house's and the library's cross wings, the observatory's domed turret, the Ward's gables and stair towers.
+  - The great hall outside (BC3, D3A): from its third condition a cross wing for the high table and the tower's base, tall
+    stained windows; at IV the tower to its belfry and the wing's rose; at V the clock and bell tower under a copper spire,
+    the gatehouse porch with the guild's arms and pinnacles. Its bell (`src/audio/sound.js`) peals over the Quarter when a
+    raid comes and after a great win (a grade cleared first, a great beast down), from the belfry's condition.
+  - The great hall inside (BC4, `view/hallrooms.js greatHall`): at III its columns in 3D on the sim's own pillars (the raid's
+    grid the same) and a minstrels' gallery on the west wall; at IV chandeliers hung over the walk (lit at dusk, a reason
+    `hung` in `world/rules.js`), the carved great hearth, gilt capitals; at V the painted beam and more banners. New models
+    `hallcolumn`, `chandelier`, `greathearth` in `view/propart.js` (catalogued, scaled, exempt or used in `world/uses.js`).
+  - Towns' landmarks (BC6, `LANDMARKS`, `TOWN_MASS`): court halls, law and militia halls, the merchant companies', custom,
+    assay and seat halls, mead halls, longhouses, manors, banks, libraries, church houses: Vellmarch a stone tower with
+    battlements, Highmoor and the capital gables to the street, the coast a lookout tower, the Cinder Reach a basalt tower
+    and a furnace stack, the Frostspine a round stone tower, the Gloamfen's long halls kept long; homes and shops simple;
+    the north waits for its own.
+  - Checks `tools/police/masses307.mjs` (every Quarter building at every tier and every landmark in every country: inside
+    its footprint, never two masses on one ground, towers over the eaves, round towers square, homes the old box) and its
+    canary; contact sheets `node tools/masses307.cjs <out.png> [port] [svc,...|towns]`; shots `tools/shots306.cjs`
+    (`great`, `far` frames).
+- BC7, rival halls (the user's answer of 17 Nov: A, and "the building positions should vary so layout is not predictable"): another guild's hall stands whole when zoomed out in a raid, as the Quarter does (`view/hallmap.js rivalWhole`: each built building with its roof, the guild's own shapes from the mass grammar in its country's walls and roof, `world/rules.js PLACE_STYLE rival_*`: a Heartland's stone and red tile, the woods' stone and brown tile, the fen's brick, the downs' plaster and slate, the Cinder Reach's dark stone and dark slate, the fells' stone and steep slate; its inside hidden while it stands shut). Each guild's compound laid out its own way, seeded by the guild and the realm (`sim/rivalhall.js hallLook` `mirror`, `towers`; drawn last on its stream, so the looks before are as they were): about half laid out the other way about, east for west (`sim/hallgrid.js mirrorEstate`: every cell, building, piece, door, the gate, the raiders' way in, the hall's door and the treasure house's stair mirrored, each building keeping its own inside, the vault level untouched), one to four wall towers where it raised them, on top of its rooms' plots and turns. The same guild keeps its own layout every visit; an old replay keeps the layout it was fought on (its look is in its inputs). Check `tools/police/rivallayout306.mjs` (forty guilds at two ranks: crossed to the hall and the stair, doors onto floor, the same built twice, none alike; its canary); shots `node tools/rivalhalls276.cjs <dir> <port> 4` (the wide shot zoomed out).
 
 ## iq-m5-299: M6.5, new ways into the deep (17 Nov, branch `work-m65`, from main at iq-m5-297)
 Built in a cloud sub-session from the M6 design's Part 4 (15A to 18A) and the details signed off 15 Nov (r1 A, r2 A, r3 A and B, g1 to g3 A, m1 A, m2 A, a1 A, a2 A), with the user's answers of 17 Nov (1A, 3A). Not merged, not deployed.

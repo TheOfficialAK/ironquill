@@ -109,7 +109,7 @@ function check(S, C, out, seen){
   // doors and paths clear
   if (view === 'scene' && d.road) for (const [i, w] of taker){ if (d.road[i] && CAT[w] && CAT[w].b === 'solid') say('error', `${w} blocks the road at ${i % W},${(i / W) | 0}.`); }
   if (view === 'hall' && S.ledger){ for (const q of S.ledger.ledger){ if (q.why === 'structure' || q.k === 'wall') continue; for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (S.keep && S.keep.has(at(x, y))) say('error', `${q.id} stands on a kept walk or doorway at ${x},${y}.`); } }
-  if (view === 'hall') for (const o of S.objs || []) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) if (S.keep && S.keep.has(at(x, y))) say('error', `the 3D ${o.type} stands on a kept walk at ${x},${y}.`);
+  if (view === 'hall') for (const o of S.objs || []) if (!o.hung) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) if (S.keep && S.keep.has(at(x, y))) say('error', `the 3D ${o.type} stands on a kept walk at ${x},${y}.`);
   if (view === 'city' && S.bld){ // every closed building can be walked into from the square
     const pass = i => d.tiles[i] === 1 && !d.block[i], R = new Uint8Array(W*H), q = []; const sq = S.L.square, s0 = at(Math.floor(sq[0]), Math.floor(sq[1]));
     let st = pass(s0) ? s0 : -1; for (let i = 0; i < W*H && st < 0; i++) if (S.L.wide[i]) st = i; if (st >= 0){ R[st] = 1; q.push(st); }

@@ -13,7 +13,8 @@
      keep, a high seat under a canopy), how its tables stand (in rows, in long lines, in a horseshoe, round), its yards
      (spoil-poles and stakes; bales, scales and carts; a mason's yard; steles and statues), its square's centrepiece,
      what each room keeps more of, the pieces on its walls and the house kit its people wear.
-   - Its own hand: which old plot each room stands on (the rooms shuffled among the plots their size fits, the great
+   - Its own hand: the whole compound laid out one way or the other about (BC7, the user, 17 Nov: "the building
+     positions should vary so layout is not predictable"), its wall towers where it raised them, which old plot each room stands on (the rooms shuffled among the plots their size fits, the great
      hall, the treasure house and the barracks beside it kept), which rooms are laid out the other way about, which of
      its country's walls it raised, the shade of its stone.
    The house kit (`house`): the cut of plate, leather and cloth its people wear and the helms over them, and a house
@@ -59,7 +60,8 @@ export function hallLook(q, seed){
   return {id: q.id, name: q.name, ways, country: c, seed: hashSeed('rivalhall', q.id | 0, seed | 0) >>> 0, perm, flip, fence: pick(C.fences), lane: C.lane, square: C.square,
     trees: C.trees.slice(), ground: C.ground, walls: C.walls, tone: Math.round((r()*2 - 1)*100)/100, warm: Math.round((r()*2 - 1)*100)/100,
     tables: pick(S.tables), head: S.head, yard: S.yard.slice(), centre: S.centre, extra: S.extra, hang: S.hang, house,
-    cols: (q.banner && q.banner.cols || ['#444444', '#cccccc']).slice(), charge: (q.banner && q.banner.charge) || 'none', yardAt: Math.floor(r()*4), pen: r() < .6, pond: r() < .5};
+    cols: (q.banner && q.banner.cols || ['#444444', '#cccccc']).slice(), charge: (q.banner && q.banner.charge) || 'none', yardAt: Math.floor(r()*4), pen: r() < .6, pond: r() < .5,
+    mirror: r() < .5, towers: [r(), r(), r(), r()].slice(0, 1 + Math.floor(r()*4)).map(v => Math.round(v*1000)/1000)};      /* (BC7: the compound the other way about, and its own wall towers; drawn last, so the looks above are as they were)*/
 }
 /* how two halls differ, in words (the policing and the report): the parts of the look that are not the same */
 export function lookDiff(a, b){ const out = [];
@@ -68,6 +70,7 @@ export function lookDiff(a, b){ const out = [];
   if (Object.keys(a.flip).some(id => a.flip[id] !== b.flip[id])) out.push('rooms turned');
   if (Math.abs(a.tone - b.tone) > .15 || Math.abs(a.warm - b.warm) > .15) out.push('stone');
   if (JSON.stringify(a.house) !== JSON.stringify(b.house)) out.push('house kit');
+  if (!!a.mirror !== !!b.mirror) out.push('layout'); if (JSON.stringify(a.towers || []) !== JSON.stringify(b.towers || [])) out.push('towers');
   if (a.cols.join() !== b.cols.join() || a.charge !== b.charge) out.push('colours');
   return out; }
 /* the words for a hall in the scouts' report and the RAIDS sheet */

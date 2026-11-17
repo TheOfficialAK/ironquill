@@ -89,7 +89,7 @@ function judge(S, K, out, tally){
     if (m[3] < LOW_PX){ T.low++; continue; }
     if (!SH.spriteShadows(sn, m[3]).contact) say('error', 'contact', `"${p.type}" (${m[2]}x${m[3]} px) stands with no contact shadow at its base: its lit copy lays none (src/gfx/shade.js DEPTH_KINDS).`, 'src/gfx/shade.js'); }
   for (const o of S.models || []){ if (!o || !o.type) continue; T.models++; const r = K.modelContact(o.type, o.v | 0);
-    if (!r.ok) say('error', 'contact', `the 3D "${o.type}" (look ${o.v | 0}) has no part low enough to lay a contact shadow where it stands${r.why ? ` (${r.why})` : ''}.`, 'src/view/propart.js'); }
+    if (!r.ok && !((C.entry(o.type) || {}).hung)) say('error', 'contact', `the 3D "${o.type}" (look ${o.v | 0}) has no part low enough to lay a contact shadow where it stands${r.why ? ` (${r.why})` : ''}.`, 'src/view/propart.js'); }
 }
 
 /* ------------------------------------------------------------------ the realm map */
@@ -130,7 +130,7 @@ export async function check({quick} = {}){
   for (const S of await surfaces(quick)){ if (S.err){ out.push(F('error', 'flat', `${S.key} would not lay out: ${S.err}`, 'tools/police/flat216.mjs')); continue; } try { judge(S, K, out, tally); } catch (e){ out.push(F('error', 'police', `The flat-sprite check on ${S.key} failed: ${e.message}`, String(e.stack).split('\n')[1] || '')); } }
   await realm(quick, out, tally);
   // every model the catalogue knows, every look a placer may ask for, stands on its contact shadow
-  for (const id of C.idsOf('model')){ const e = C.entry(id); if (e.unused) continue; for (const v of [0, 1, 2, 3]){ const r = modelContact(id, v); if (!r.ok){ out.push(F('warn', 'flat', `The 3D "${id}" (look ${v}) lays no contact shadow (${r.why}).`, 'src/view/propart.js')); break; } } }
+  for (const id of C.idsOf('model')){ const e = C.entry(id); if (e.unused || e.hung) continue; for (const v of [0, 1, 2, 3]){ const r = modelContact(id, v); if (!r.ok){ out.push(F('warn', 'flat', `The 3D "${id}" (look ${v}) lays no contact shadow (${r.why}).`, 'src/view/propart.js')); break; } } }
   // the counts
   for (const [s, T] of Object.entries(tally)){ if (s === 'realm'){ out.push(F('info', 'flat', `The realm map: ${T.things} pieces of country in ${T.places} chunks baked, ${T.cast} casting their shadow, ${T.own} with their own baked in, ${T.run} field bounds lit as built, ${T.low} under 5 px lying in the grass; ${T.drawn} draws of the living layer read, each with its shadow.`, 'view/realmmap.js')); continue; }
     out.push(F('info', 'flat', `${s}: ${T.places} laid out, ${T.things} things placed (${T.d3} sprites drawn as their 3D models, ${T.flat} as lit sprites${Object.keys(T.reasons).length ? `, of which ${Object.entries(T.reasons).map(([k, n]) => `${n} ${k}`).join(', ')} by the catalogue's reasons` : ''}, ${T.low} lying low on the ground), ${T.models} 3D models standing on their contact shadows.`, 'tools/police/flat216.mjs')); }
