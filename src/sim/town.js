@@ -45,8 +45,8 @@ export function restock(g){
     it.uid = 'm' + day + '_' + i; it.price = Math.round(sellPrice(it) * 4 * priceMult(g)); T.stock.push(it);
   }
 }
-const KITS = KIT;      // what each calling wears (sim/items.js)
-function wantFor(cls, slot, r){ const k = KITS[cls]; return {slot, kind: slot === 'weapon' ? r.pick(k.weapon) : slot === 'offhand' ? r.pick(k.offhand) : ['helm', 'chest', 'gloves', 'boots'].includes(slot) ? k.armour : slot}; }
+/* what each calling wears (sim/items.js KIT), read when used: the import is a cycle, so never copied at load (iq-m5-313) */
+function wantFor(cls, slot, r){ const k = KIT[cls]; return {slot, kind: slot === 'weapon' ? r.pick(k.weapon) : slot === 'offhand' ? r.pick(k.offhand) : ['helm', 'chest', 'gloves', 'boots'].includes(slot) ? k.armour : slot}; }
 
 /* buying from the shelf puts the piece in the stash */
 export function buyItem(g, uid, intoStash){

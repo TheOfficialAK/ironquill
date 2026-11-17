@@ -109,8 +109,8 @@ export function shelf(g, placeId, svc){
 }
 /* Greywater's shelf is restocked by sim/town.js every two days; reading it here must not restock (that is the sim's) */
 function restockQuiet(g){ const T = fixTown(g); if (!T.stock || !T.stock.length) restock(g); }
-const KITS = KIT;      // what each calling wears (sim/items.js)
-function want(cls, slot, r){ const k = KITS[cls]; return {slot, kind: slot === 'weapon' ? r.pick(k.weapon) : slot === 'offhand' ? r.pick(k.offhand) : ['helm', 'chest', 'gloves', 'boots'].includes(slot) ? k.armour : slot}; }
+/* what each calling wears (sim/items.js KIT), read when used: the import is a cycle, so never copied at load (iq-m5-313) */
+function want(cls, slot, r){ const k = KIT[cls]; return {slot, kind: slot === 'weapon' ? r.pick(k.weapon) : slot === 'offhand' ? r.pick(k.offhand) : ['helm', 'chest', 'gloves', 'boots'].includes(slot) ? k.armour : slot}; }
 /* who in the guild a piece would be an upgrade for (the best), or null */
 export function upgradeFor(g, it){
   let best = null; for (const [n, h] of Object.entries(g.heroes || {})){ if (!canUse(h.cls, it, h.lv || 1)) continue; const cur = (h.gear || {})[slotFor({cls: h.cls, gear: h.gear || {}}, it)], d = score(it, h.cls) - score(cur, h.cls);

@@ -62,4 +62,6 @@ export const fits = (line, h, m) => !unfit(line, h, m);
 /* the first of several candidate lines that fits, or null */
 export function firstFit(lines, h, m){ for (const t of lines || []) if (t && fits(t, h, m)) return t; return null; }
 /* what each calling may carry, weapon hand and off hand, for the property test (sim/items.js KIT, the game's own) */
-export const CARRIES = Object.fromEntries(Object.entries(KIT).map(([c, k]) => [c, k.weapon.flatMap(w => k.offhand.map(o => [w, o]))]));
+/* made on first read: sim/items.js is reached through a cycle, so its KIT is never read at load (iq-m5-313) */
+let CARRIES_ = null; const carries = () => CARRIES_ || (CARRIES_ = Object.fromEntries(Object.entries(KIT).map(([c, k]) => [c, k.weapon.flatMap(w => k.offhand.map(o => [w, o]))])));
+export const CARRIES = new Proxy({}, {get: (o, k) => carries()[k], has: (o, k) => k in carries(), ownKeys: () => Reflect.ownKeys(carries()), getOwnPropertyDescriptor: (o, k) => Object.getOwnPropertyDescriptor(carries(), k)});

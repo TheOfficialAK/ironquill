@@ -5977,3 +5977,14 @@ Branch `work-gear-g6`, on iq-m5-304 merged with main at iq-m5-301. View only, bu
 
 ## For the next release (17 Nov): the ranger's hawk and hound move as animals
 - The user: "the hawk and hound, should behave like real unit and not just pound back and forth like a yoyo. however since they are small they do not take up a cell and can stack and move through people". `view/skillfx.js realPack` (PACK_MOVE, PACK_ST): each keeps a position and velocity in the world and steers within a top speed and acceleration; never a body, so it passes through people and may share a spot. The hound runs to the master's target and stays at it, circling and snapping, lunging in on its bite, back to heel when there is none; the hawk wheels over its master or the target, stoops on its bite and climbs away. View only.
+
+## iq-m5-313 (17 Nov): the release after iq-m5-306 (branch `rel/iq-m5-313`, from main at iq-m5-306)
+One release branch holding, merged in this order onto main at iq-m5-306 (live), every side's work kept (the south, iq-m5-309, goes on its own as iq-m5-314):
+- `work-gear-g6`, the Armoury Plan's G6 to G9 (iq-m5-302 to 305): save migrations 6 and 7 (`src/sim/save.js SAVE_VER 7`), the sets, the named pieces, the atlas 512 x 5842 (`tools/art/sets305.py`), the Striker type named Slayer.
+- `work-talk-tk`, talk everywhere (iq-m5-307): the talk hook, every event kind's lines, everyday small talk fitted to its moment, moods the engine never knew read as the nearest it does (`talkbank.js MOOD_ALIAS`) and the check on bank moods.
+- `work-grand-gr`, grander late skills and foes (iq-m5-308).
+- `work-pack-306b`, the ranger's hawk and hound drawn as animals (view only, `src/view/skillfx.js realPack`).
+- `work-coll-cg`, the collections catching up with M6 (iq-m5-310, CG1 and CG2): deeds of War, Beasts and Together, the beasts' and the Rifts' relics and curio sets, the heart-shard, the curios' page saying every way a curio is found.
+- `work-hall-311`, the trophy hall in rows with its great places, plaques, a shelf and a card, and the treasure room filled by what the vault holds (iq-m5-311).
+- `work-tomes-312`, TOMES AND DEEDS under COLLECTIONS and the handbook page Rare skills, tomes and deeds (iq-m5-312).
+Joined at the merges: the talk bank's situations from every branch (the collections', the vault's, the tomes'), each once; the handbook's skills page from the tomes branch with the grander look's line kept and shortened, its tables of tips to pages the union of both sides; the offline shell every file once. Found on the way: the lights' and the gear's lines keyed 'hopeful' and 'calm', moods the engine never knew, read as lively and as a plain line; three tables that copied the items' kit at load (`sim/services.js`, `sim/town.js`, `sim/wordfit.js CARRIES`) read it when used, as the gear's merge made it reachable through an import cycle.

@@ -74,7 +74,7 @@ export async function everydayCanary(){ const E = await imp('src/sim/everyday.js
    as one, sim/talkbank.js MOOD_ALIAS) or one of its situation's own keys; a word that is neither is a line never said */
 export async function bankMoods(o){ o = o || {}; const T = await imp('src/sim/talkbank.js'), topics = (o.topics || T.TOPICS), bad = []; let n = 0, aliased = 0;
   for (const t of topics) for (const kind of ['say', 'ex', 'folk', 'keeper', 'house']) for (const s of t[kind] || []) for (const a of (Array.isArray(s) ? s : [s])){ n++;
-    const P = T.parseLine(a, t); if (String(a).split('|').slice(0, -1).some(p => T.MOOD_ALIAS[p] && !T.keysOf(t).has(p))) aliased++;
+    const P = T.parseLine(a, t); if (String(a).split('|').slice(0, -1).some(p => (p in T.MOOD_ALIAS) && !T.keysOf(t).has(p))) aliased++;
     for (const k of P.keys) if (!T.KEYS_OK.has(k) && !T.keysOf(t).has(k)) bad.push(`the talk bank's "${t.id}" has a line keyed "${k}", neither a mood the engine knows nor one of the situation's keys: it is never said`); }
   return {bad: [...new Set(bad)], n, aliased}; }
 export async function bankMoodsData(){ const {bad, n, aliased} = await bankMoods(), out = bad.slice(0, 10).map(b => F('error', 'talk bank moods', b, 'src/sim/talkbank.js'));

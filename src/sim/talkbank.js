@@ -1055,11 +1055,11 @@ const MOODS = new Set(['lively', 'merry', 'wry', 'tense', 'weary', 'gloomy', 'aw
 /* a line's parts: its keys before the text ('request|tense|...'): moods, and the sub-key the live slots must carry */
 /* moods written in the bank that the engine does not know, read as the nearest it does (the user, 17 Nov: "A"), unless the
    word is one of the situation's own keys (the Annals' 'proud' month) */
-export const MOOD_ALIAS = {grim: 'tense', eager: 'lively', proud: 'triumphant'};
+export const MOOD_ALIAS = {grim: 'tense', eager: 'lively', proud: 'triumphant', hopeful: 'lively', calm: ''};      /* (calm: no mood of its own, a plain line) */
 export const KEYS_OK = new Set(['open', 'called', 'road', 'won', 'lost', 'port']);
 export const keysOf = T => T ? (T._k || (T._k = new Set((SAMPLES[T.id] || []).flatMap(v => Object.values(v || {})).map(String)))) : new Set();
 export function parseLine(s, T){ const P = String(s).split('|'), text = P.pop(); let mood = null; const keys = [];
-  for (const p of P){ if (MOODS.has(p)) mood = p; else if (MOOD_ALIAS[p] && !keysOf(T).has(p)) mood = mood || MOOD_ALIAS[p]; else keys.push(p); } return {text, mood, keys}; }
+  for (const p of P){ if (MOODS.has(p)) mood = p; else if (p in MOOD_ALIAS && !keysOf(T).has(p)) mood = mood || MOOD_ALIAS[p] || null; else keys.push(p); } return {text, mood, keys}; }
 /* does a line's sub-key fit the situation as it is (the slots' k, wrong, mode, season, or a slot that is set) */
 const fits = (keys, v) => keys.every(k => (k === 'open' ? v.wrong === null : k === 'called' ? !!v.cap : k === 'road' ? !!v.road : k === 'won' ? v.won === true : k === 'lost' ? v.won === false : k === 'port' ? !!v.port :
   Object.values(v).includes(k)));
