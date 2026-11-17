@@ -17,7 +17,7 @@
 import { fixTown } from '../sim/town.js';
 import { questLog } from '../sim/questlog.js';
 import { subReady } from '../sim/subclasses.js';
-import { siteById, HOUR } from '../sim/realm.js';
+import { siteById, HOUR, SITES } from '../sim/realm.js';
 import { beyondNow } from '../sim/beyond.js';
 
 /* each kind, in the order a card leads with them (the first waiting on a tab is its card's line); its tab, the chip it
@@ -31,6 +31,8 @@ export const KINDS = {
   finder: {tab: 'heroes', chip: 'FINDER', seen: false, what: 'Another guild asks for a hand on its run, or takes up one of ours offered on the Party Finder, with a deadline.'},      // (iq-m5-211: the FINDER tab of HEROES)
   urgent: {tab: 'guild', chip: 'NOTICES', seen: true, what: 'An urgent notice is posted, for a while only.'},
   path: {tab: 'heroes', chip: null, seen: false, what: 'A hero has reached level 10 and can choose a path.'},
+  rift: {tab: 'map', chip: null, seen: true, what: 'A Hollow Rift has torn open somewhere in the realm, for a few days only.'},      // (M6.5, 3A: the card when watching)
+  season: {tab: 'guild', chip: 'CALENDAR', seen: true, what: 'A season of the year has begun and changes a little of the play.'},      // (M6.4, the turning year)
   pact: {tab: 'guild', chip: 'ALLIES', seen: false, what: 'A friendly guild offers a pact, or an ally calls for help, with a deadline.'},      // (iq-m5-291)
 };
 /* where a dot may sit beside its tab: the chip's word on the tab's card, or the Guild screen's tile */
@@ -61,6 +63,9 @@ export function waitsOf(G, o = {}){
   else if (R.request){ const Q = R.request; out.push({id: 'request', key: 'request:' + (Q.until || 0), text: `${Q.name} asks a favour of the guild. Answer within ${Math.max(1, Math.ceil((Q.until - (G.clock || 0))/HOUR))} hours.`, btn: 'ANSWER', open: {k: 'request'}}); }
   { let Tn = null; try { Tn = fixTown(G); } catch (e) { Tn = null; } const U = Tn && Tn.urgent ? siteById(Tn.urgent.site) : null, uk = U ? 'urgent:' + U.id + ':' + (Tn.urgent.until || Tn.urgent.day || 0) : null;
     if (U && !isSeen(uk)) out.push({id: 'urgent', key: uk, text: `An urgent notice: ${U.name}, while it lasts.`, btn: 'NOTICES', open: {k: 'notices'}}); }
+  { const RF = SITES.find(s => s.dyn === 'rift' && s.rift && !s.gone && !isSeen('rift:' + s.id));      // a Hollow Rift open (sim/rifts.js, M6.5 3A)
+    if (RF) out.push({id: 'rift', key: 'rift:' + RF.id, text: `A Hollow Rift has torn open: ${RF.name}, grade ${RF.grade}, for a few days only.`, btn: 'SEE IT', open: {k: 'site', id: RF.id}}); }
+  { const YC = R.year && R.year.card; if (YC && !isSeen('season:' + YC.key)) out.push({id: 'season', key: 'season:' + YC.key, text: YC.text, btn: 'CALENDAR', open: {k: 'calendar'}}); }      // a season of the year begun (sim/year.js, M6.4)
   { const TG = R.together, O = TG && TG.offer, C = TG && (TG.calls || []).find(c => !c.answer);      // a pact offered, an ally's call (iq-m5-291)
     if (O) out.push({id: 'pact', key: 'pact:' + O.id + ':' + (O.until || 0), text: `${O.name} offer the guild a pact. Answer within ${Math.max(1, Math.ceil((O.until - (G.clock || 0))/HOUR))} hours.`, btn: 'ALLIES', open: {k: 'allies'}});
     else if (C) out.push({id: 'pact', key: 'call:' + C.n, text: `${C.name} call on the guild for help. Answer within ${Math.max(1, Math.ceil((C.until - (G.clock || 0))/HOUR))} hours.`, btn: 'ALLIES', open: {k: 'allies'}}); }

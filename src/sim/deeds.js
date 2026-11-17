@@ -15,7 +15,7 @@ import { commRec } from './commissions.js';
 import { PLACES, REGIONS } from './world.js';
 
 const rgn = k => REGIONS[k].name.replace(/^The /, 'the ');      // a region's name inside a sentence
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const life = g => (g.life && g.life.places) || {};
 const raids = g => ((g.realm && g.realm.raids && g.realm.raids.log) || []).concat(g.realm && g.realm.raids && g.realm.raids.last ? [g.realm.raids.last] : []);
 const heroDeed = (g, k) => Object.values(g.heroes || {}).some(h => h && h.rare && h.rare.deeds && h.rare.deeds[k]);

@@ -16,6 +16,7 @@
    State: g.realm.games = {next: {place, start, end, by, season, tourney, final}, held: [{season, place, day, results, by}]};
    next.tourney = {h, field: [{name, us, lv, gear, cls, guild, q}]} (q a rival's id), next.final = {o, start, time, place,
    a, b, won}. */
+import { feastAt } from './places.js';
 import { whole } from './numfmt.js';
 import { rng, hashSeed } from './rng.js';
 import { HOUR, dayNo, gradeOfLevel, powerAt } from './realm.js';
@@ -51,12 +52,17 @@ export function whyNotGames(g, placeId){
   return null;
 }
 /* call the Games: 'you' or 'steward' */
-export function hostGames(g, placeId, by){
+/* the free dates the Games could open on in a city (M6.4, t4 A: you pick a free date and it goes on the calendar): the
+   first days from the heralds' end on which no feast of that city falls during the two days; day numbers from 0 */
+export function freeGamesDays(g, placeId, n){ const H = g.realm.lastHour != null ? g.realm.lastHour : Math.floor((g.clock || 0)/HOUR), d0 = Math.floor(H/24) + GAMES.herald, out = [];
+  for (let d = d0; d < d0 + 60 && out.length < (n || 4); d++){ let clash = false; for (let h = d*24 + 9; h < (d + GAMES.days)*24 + 18 && !clash; h += 6) if (feastAt(g.realm.seed, placeId, h)) clash = true; if (!clash) out.push(d); }
+  return out; }
+export function hostGames(g, placeId, by, atDay){
   const why = whyNotGames(g, placeId); if (why) return why;
   const G = fixGames(g), P = placeById(placeId), cost = gamesCost(g, placeId), L = letterOf(g, placeId);
   if (L.fee) trePay(g, L.fee, 'games', null);
   trePay(g, cost, 'games', `The «G» Games in ${P.name}`);
-  const H = g.realm.lastHour != null ? g.realm.lastHour : Math.floor((g.clock || 0)/HOUR), day0 = Math.floor(H/24) + GAMES.herald;
+  const H = g.realm.lastHour != null ? g.realm.lastHour : Math.floor((g.clock || 0)/HOUR), day0 = Math.max(Math.floor(H/24) + GAMES.herald, atDay != null ? atDay | 0 : 0);      // (a date you picked, M6.4)
   G.next = {place: placeId, start: day0*24 + 9, end: (day0 + GAMES.days)*24 + 18, by, season: seasonOf(g), cost};
   treFeed(g, `${by === 'steward' ? 'The Steward calls' : 'The guild calls'} the «G» Games in ${P.name}: ${whole(cost)} gold. Heralds cry them round the realm; they open in ${GAMES.herald} days, two days of tourney, archery, melee and a fair.`, {good: true});
   return null;

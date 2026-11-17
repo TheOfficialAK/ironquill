@@ -18,7 +18,7 @@ import { rankIndex } from './ranks.js';
 
 export const HEAT_MAX = 5;
 /* steps the grade allows (index = grade): 1 at II, 2 at III and IV, 3 at V and VI, 4 at VII, 5 at VIII */
-export const STEPS = [0, 0, 1, 2, 2, 3, 3, 4, 5];
+export const STEPS = [0, 0, 1, 2, 2, 3, 3, 4, 5, 5, 5];
 export const HEAT_TUNE = {gold: .12, mats: .12, find: .1, rank: 'E', fort: .1, rations: .6, hunted: 1, guard: .02, top: .15};      // guard: each step the floor's guardians (lieutenants and the master) stand this much stronger a grade (a tenth at Grade V, about a fifth at VIII: top adds a share a grade past VI, where the masters shrugged the rest off), so a step costs about five points of at-level wins at every grade (the modifiers alone barely touched a Grade VIII master)
 /* Heat's own modifiers (grade: from which grade it can be drawn) */
 export const OWN = {
@@ -26,6 +26,10 @@ export const OWN = {
   rations:   {name: 'Short rations', grade: 2, what: 'The packs go in light: fewer draughts, bandages, bread, torches and bombs than usual.'},
   hunted:    {name: 'Hunted', grade: 2, what: 'Something wanders one floor looking for the party: an elite that stalks them from room to room until it is put down.'},
   tyrant:    {name: 'Tyrant', grade: 3, hook: 'tyrant', what: 'The master draws one more of its dread mechanics into the fight.'}};
+/* the Hollow Rifts' own conditions (sim/rifts.js, M6.5): met only inside a Rift, never on the Heat dial (not in ALL_MODS) */
+export const RIFT_OWN = {
+  riftborn: {name: 'Riftborn', grade: 2, rift: true, what: 'What came through the tear is not quite of this world: every foe a little tougher, wrapped in a violet light.'},
+  hollow:   {name: 'The hollow air', grade: 2, rift: true, what: 'The air inside drinks warmth and wit: draughts and bandages go a little less far, and the packs feel lighter for it.'}};
 /* hooks another build registers (the new boss mechanics: HEAT_HOOKS.tyrant(run, master) gives a master one more mechanic) */
 export const HEAT_HOOKS = {tyrant: null};
 
@@ -34,7 +38,7 @@ export function heatInfo(k){
   if (!k) return null;
   if (k.startsWith('mod:')){ const M = MODS[k.slice(4)]; return M && {k, name: M.name, grade: M.grade, what: M.what, kind: 'floor'}; }
   if (k.startsWith('aura:')){ const A = AURAS[k.slice(5)]; return A && {k, name: A.name + ' elites', grade: A.grade, what: 'Every elite carries this aura. ' + A.what, kind: 'aura'}; }
-  const O = OWN[k]; return O && {k, name: O.name, grade: O.grade, what: O.what, kind: 'own', hook: O.hook};
+  const O = OWN[k] || RIFT_OWN[k]; return O && {k, name: O.name, grade: O.grade, what: O.what, kind: O.rift ? 'rift' : 'own', hook: O.hook};
 }
 export const ALL_MODS = [...Object.keys(MODS).map(k => 'mod:' + k), ...Object.keys(AURAS).map(k => 'aura:' + k), ...Object.keys(OWN)];
 const usable = k => { const I = heatInfo(k); return !!I && (!I.hook || !!HEAT_HOOKS[I.hook]); };
@@ -44,7 +48,7 @@ export function heatPool(grade, bar, floors){
   return ALL_MODS.filter(k => { const I = heatInfo(k); if (!I || I.grade > grade || B.has(k) || !usable(k)) return false;
     if (k === 'mod:collapsing' && (floors || 1) < 2) return false; return true; });
 }
-export const stepsAt = grade => STEPS[Math.max(0, Math.min(8, grade | 0))] || 0;
+export const stepsAt = grade => STEPS[Math.max(0, Math.min(10, grade | 0))] || 0;
 
 /* the guild's Heat records: the Charter's dial and bars, the last contract's set, the step dropped after a loss, deeds */
 export function fixHeat(g){
@@ -99,12 +103,14 @@ export function applyHeat(plan, heat, floors, seed){
 /* the run's Heat (sim/run.js reads it): multipliers for the foes, the packs and the finds */
 export function heatRun(heat, grade){
   if (!heat || !heat.n) return null; const M = heat.mods || [];
-  return {n: heat.n, mods: M.slice(), guard: 1 + HEAT_TUNE.guard*Math.max(2, grade || 3)*(1 + HEAT_TUNE.top*Math.max(0, (grade || 3) - 6))*heat.n, fort: M.includes('fortified') ? 1 + HEAT_TUNE.fort : 1, rations: M.includes('rations') ? HEAT_TUNE.rations : 1, findK: 1 + HEAT_TUNE.find*heat.n, tyrant: M.includes('tyrant')};
+  return {n: heat.n, mods: M.slice(), guard: 1 + HEAT_TUNE.guard*Math.max(2, grade || 3)*(1 + HEAT_TUNE.top*Math.max(0, (grade || 3) - 6))*heat.n, fort: (M.includes('fortified') ? 1 + HEAT_TUNE.fort : 1)*(M.includes('riftborn') ? 1 + RIFT_TUNE.born : 1), rations: (M.includes('rations') ? HEAT_TUNE.rations : 1)*(M.includes('hollow') ? RIFT_TUNE.hollow : 1), rift: !!heat.rift, findK: 1 + HEAT_TUNE.find*heat.n, tyrant: M.includes('tyrant')};
 }
+/* the Rifts' own conditions in numbers (riftborn: foes this much tougher; hollow: the packs carried in this share) */
+export const RIFT_TUNE = {born: .08, hollow: .8};
 export const goldK = n => 1 + HEAT_TUNE.gold*(n || 0);
 export const findK = n => 1 + HEAT_TUNE.find*(n || 0);
 /* "Heat 2: Cursed, Hunted" (the contract card, the dungeon's header) */
-export function heatWords(heat){ if (!heat || !heat.n) return ''; return `Heat ${heat.n}: ${heat.mods.map(k => (heatInfo(k) || {name: k}).name).join(', ')}`; }
+export function heatWords(heat){ if (!heat || !heat.n) return ''; return `${heat.rift ? 'Rift' : 'Heat ' + heat.n}: ${heat.mods.map(k => (heatInfo(k) || {name: k}).name).join(', ')}`; }
 /* the step's words on the Charter's dial */
 export const STEP_WORDS = ['Off: contracts as they come', 'One modifier: a little more to it, a little more in the packs home', 'Two modifiers', 'Three modifiers: hard going', 'Four modifiers: for a strong Company', 'Five modifiers: a real test'];
 
@@ -113,15 +119,15 @@ export const STEP_WORDS = ['Off: contracts as they come', 'One modifier: a littl
 export function heatSettle(g, run, earnFn, dayNo, salvageYield){
   if (run.squadName || !g.realm) return null;
   const H = fixHeat(g), heat = run.ropts && run.ropts.heat || run.heat0 || null, R = run.result || {};
-  H.drop = R.won ? 0 : 1;
+  if (!(heat && heat.rift)) H.drop = R.won ? 0 : 1;      // (a Hollow Rift's conditions are its own, sim/rifts.js: paid as Heat, never the dial's step, set or deeds)
   if (!heat || !heat.n) return null;
-  H.last = heat.mods.slice(); H.runs++;
+  if (!heat.rift){ H.last = heat.mods.slice(); H.runs++; }
   const gold = Math.round((R.gold || 0)*HEAT_TUNE.gold*heat.n);
   if (gold > 0){ earnFn(g, gold, 'contracts'); R.gold = (R.gold || 0) + gold; R.heatGold = gold; }
   const mats = {}; for (const it of run.items || []){ const y = salvageYield(it) || {}; for (const k in y) mats[k] = (mats[k] || 0) + y[k]; }
   const got = {}; for (const k in mats){ const v = Math.round(mats[k]*HEAT_TUNE.mats*heat.n); if (v > 0){ got[k] = v; g.materials[k] = (g.materials[k] || 0) + v; } }
   if (Object.keys(got).length) R.heatMats = got;
-  if (R.won){ H.won++;
+  if (R.won && !heat.rift){ H.won++;
     const D = H.deeds, day = dayNo(g), fresh = [], down = (run.heroes || []).some(h => h.downed || h.dead);
     const sid = run.site || (run.ropts || {}).site; if (sid){ const S = H.sites || (H.sites = {}); if (!(S[sid] >= heat.n)) S[sid] = heat.n; }      // the highest step each dungeon was cleared at (the Book of Deeds' Heat chapter, iq-m5-261)
     const k1 = 'won' + heat.n; if (!D[k1]){ D[k1] = day; fresh.push(`a contract won at Heat ${heat.n}`); }
