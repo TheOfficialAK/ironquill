@@ -1318,6 +1318,7 @@ export class Hud {
   heroPop(g, m, hh, n, x, y, w, h){
     const G = this.guild, lv = hh.lv || 1, gear = hh.gear || {}, rows = [], pw = w - 24, px = x + 12; let btn = null;
     const add = (t, col) => { for (const l of wrap(t, pw - 16)) rows.push([l, col]); };
+    { const nav = new Set(this.navHits || []); this.hits = this.hits.filter(z => nav.has(z) || !(z.x >= x - 1 && z.y >= y - 1 && z.x + z.w <= x + w + 1 && z.y + z.h <= y + h + 1)); }      /* (iq-m5-316b: the page under an open popup takes no taps: every popup here closes on a tap outside it, so a target left under it was one only the UI audit could press) */
     if (m.pop.k === 'slot') return slotPop(this, g, m, hh, n, x, y, w, h);      // gear in the player's hands (iq-m5-063, view/gearsheet.js)
     if (m.pop.k === 'sub') return this.subPop(g, m, hh, n, x, y, w, h);
     if (m.pop.k === 'dismiss') return dismissPop(this, g, m, hh, n, x, y, w, h);      // the hold that lets a hero go (iq-m5-280)
@@ -1538,8 +1539,8 @@ export class Hud {
       closeBtn();
       // previous / next hero
       g.fillStyle = GOLD; for (let i = 0; i < 4; i++){ g.fillRect(x + 10 + i, y + 9 - i, 1, 1 + i*2); g.fillRect(x + 51 - i, y + 9 - i, 1, 1 + i*2); }   // previous / next arrows (apart, a thumb's tap each: iq-m5-215)
-      this.hits.push({x: x - 6, y: y - 6, w: 34, h: 30, fn: () => this.open({k: 'hero', id: heroes[(idx + heroes.length - 1) % heroes.length].id, prev: m.prev})});
-      this.hits.push({x: x + 32, y: y - 6, w: 34, h: 30, fn: () => this.open({k: 'hero', id: heroes[(idx + 1) % heroes.length].id, prev: m.prev})});
+      this.hits.push({x: x - 6, y: y + 9 - Math.max(30, this.thumb())/2, w: 34, h: Math.max(30, this.thumb()), fn: () => this.open({k: 'hero', id: heroes[(idx + heroes.length - 1) % heroes.length].id, prev: m.prev})});
+      this.hits.push({x: x + 32, y: y + 9 - Math.max(30, this.thumb())/2, w: 34, h: Math.max(30, this.thumb()), fn: () => this.open({k: 'hero', id: heroes[(idx + 1) % heroes.length].id, prev: m.prev})});
       // the hero as they look right now, twice size
       g.fillStyle = '#16131e'; g.fillRect(x + 8, y + 20, 64, 84);
       for (const n of heroLayers(hr)) spr(g, n, x + 40, y + 92, false, 2);
