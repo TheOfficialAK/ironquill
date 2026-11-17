@@ -90,7 +90,7 @@ export function riftSettle(g, run, api){
   const slot = r.pick(['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'ring', 'amulet']), want = api.capRarity(s.grade, r() < (RIFT.leg[s.grade] || 0) ? 'leg' : 'epi');
   const rar = want === 'com' || want === 'unc' || want === 'rar' ? 'epi' : want;      // (a sure piece of epic or better, whatever the grade)
   const it = api.makeItem(r, run.level || s.level, Math.max(1, s.floors - 1), rar, {slot, kind: api.kindFor(cls, slot)}); it.power = Math.min(it.power, api.powerCap((run.level || s.level) + 1));
-  it.rift = s.name; it.riftFor = who;      // (the Armoury Plan's Rift sets, G16, read these)
+  it.rift = s.name; it.riftFor = who; if (g.themes && g.themes.id) it.season = g.themes.id;      // (the themed season's Rift set, the Armoury Plan's G16, reads it.season, M6.4)      // (the Armoury Plan's Rift sets, G16, read these)
   run.items.push(it); s.rift.paid = true;
   if (!g.trophies) g.trophies = []; if (!g.trophies.some(t => t.site === s.id)) g.trophies.push({site: s.id, name: `A shard of ${s.name}`, grade: s.grade, day: dayOf(g), look: 'rift:shard'});
   if (s.grade === 9) g.realm.mythicIX = (g.realm.mythicIX || 0) + 1;      // (a Rift of Grade IX counts towards Grade X, sim/realm.js mythicTop)

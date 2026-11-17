@@ -44,7 +44,9 @@ import { HallMap, daylight } from './view/hallmap.js';
 import { skyNow, precipFor, mistAt, WX_HERE, asMix } from './view/wxmix.js';      // the sky as it is seen, one eased picture for every view (iq-m5-094)
 import { RealmMap } from './view/realmmap.js';
 import { Cloud } from './net/cloud.js';
-import { readServerClock, awayFrom, stampS, stampOf, CLOCK } from './net/servertime.js';      // time away by the server's clock (iq-m5-216)
+import { readServerClock, awayFrom, stampS, stampOf, CLOCK, serverNow } from './net/servertime.js';
+import { themesTick } from './sim/themes.js';      // themed seasons by the real calendar (M6.4)
+let themeAt0 = 0;      // time away by the server's clock (iq-m5-216)
 import { fixGuild, startOf, settle, stewardEquip } from './sim/guild.js';
 /* one of the Company back from a Party Finder run joins the contract being played (iq-m5-211): the join is kept in the
    run's options, so the replay takes them in on the same tick (sim/run.js joinRun) */
@@ -713,7 +715,8 @@ function fitWorld(s){
 function frame(now){
   applySettings(guild);      // the player's SETTINGS (iq-m5-203)
   if (dev && guild && (dev.tk !== textK(guild) || dev.low !== lowRes())) layout();      // the text size changed (iq-m5-265): the UI laid out again at its new scale; the battery saver turned on or off (iq-m5-287)
-  if (saverTick(now, !START.on && !catchUp && !warming)){ requestAnimationFrame(frame); return; }      // the screensaver's few frames a second: the next frame's step carries the time between
+  if (saverTick(now, !START.on && !catchUp && !warming)){ requestAnimationFrame(frame); return; }
+  if (guild && !START.on && !catchUp && now - themeAt0 > 30000){ themeAt0 = now; const ms = serverNow(); if (ms != null) themesTick(guild, ms); }      // the themed season, from the server's clock, about twice a minute (sim/themes.js)      // the screensaver's few frames a second: the next frame's step carries the time between
   if (!START.on && !catchUp && !warming && !SV.on && !hud.arriving && !drawNow(now, settingsOf(guild).smooth)){ requestAnimationFrame(frame); return; }      // easier on the phone (view/framepace.js, iq-m5-281): a frame not drawn does nothing; the next drawn one's step carries the time between; never while time away or a town's first opening is under way
   const dt = Math.min(.25, (now - last) / 1000); last = now;
   // the start page (iq-m5-088): on a cold launch, on coming back after a while, and until there is an account (it took

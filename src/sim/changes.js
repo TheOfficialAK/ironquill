@@ -22,6 +22,7 @@ import { mythicTop } from './realm.js';
 import { mythicDay } from './mythic.js';
 import { graidDay } from './guildraid.js';
 import { adaptDay } from './adapt.js';
+import { yearDay, fairK } from './year.js';
 import { SITES, NODES, ROADS, GRADES, dayNo, DAY, HOUR, chart, gradeOfLevel, gainXp, xpNeed, TRANSIENT_FLOORS } from './realm.js';
 import { rawLine as roadLine, lineAt } from './roadline.js';      // the roads' own lines (iq-m5-067): a new place stands off the road as drawn (rawLine, iq-m5-067b: as before the roads were taken out of the rivers at wet waypoints, so nothing placed moves)
 import { PLACES, REGIONS, COAST, RIVERS, LAKES, placeById, regionsAt, HIDDEN_PLACES, larkspireReached, HOOKS } from './world.js';
@@ -137,7 +138,7 @@ export function worldDay(g){
   relicsDay(g);      // relics that rivals and the Cult lose go back out into the world (sim/relics.js, round 6)
   beastsDay(g);      // the great beasts: roaming, rivals' hunts, the next one (sim/beasts.js, iq-m5-277)
   RIFT_API.SITES = SITES; RIFT_API.GRADES = GRADES; RIFT_API.gradeOfLevel = gradeOfLevel; RIFT_API.busy = id => busySite(g, id); RIFT_API.rivals = () => (R.rivals && R.rivals.list) || []; RIFT_API.rivalDeed = (q, text) => rivalDeed(g, q, text, false); RIFT_API.rivalSays = (q, k, v, r2) => rivalSays(g, q, k, v, r2); RIFT_API.topGrade = g2 => Math.max(topGradeOf(g2.realm.rank || 'F', GRADES, rankIx), mythicTop(g2));
-  mythicDay(g); graidDay(g); adaptDay(g);      // the mythic grades opening; a guild raid set and never reached (M6.5)
+  mythicDay(g); graidDay(g); adaptDay(g); yearDay(g);      // (and the turning year's seasons told, sim/year.js, M6.4)      // the mythic grades opening; a guild raid set and never reached (M6.5)
   riftsDay(g, RIFT_API);      // Hollow Rifts: one torn open, others closed by rival guilds (sim/rifts.js, M6.5): its own stream
   togetherDay(g); roomDay(g);      // pacts and their calls, allies' joint runs posted (sim/together.js, sim/waitroom.js, iq-m5-291)
   const r = rng(hashSeed('worldday2', R.seed, day)); let changed = false;
@@ -165,7 +166,7 @@ export function worldDay(g){
     blurb: 'Wagons in a ring by the road: merchants from the far towns, their guards and their goods.', news: `${n} has made camp by the road, with rare goods from far away.`}; });
   place('war', .12, 1, [3, 5], (r, reg) => { const k = r.pick(Object.keys(HOUSES)), n = `${HOUSES[k].name}'s war camp`; return {name: used(n) ? n + ' ' + r.int(2, 5) : n, kind: 'camp', house: k, pop: r.int(18, 26), districts: ['camp'], services: ['barracks', 'smithy', 'temple', 'board'],
     blurb: `Tents in rows under ${HOUSES[k].name}'s colours; the house is mustering against the dark.`, news: `${HOUSES[k].name} musters a war camp by the road in ${REGIONS[reg].name}.`}; });
-  place('fair', .12, 1, [3, 5], r => { const n = fresh(r, () => `${r.pick(SUR)}'s ${r.pick(FAIR)}`); return {name: n, kind: 'fair', pop: r.int(28, 36), districts: ['fairground'], services: ['market', 'stage', 'arena', 'tavern', 'board'],
+  place('fair', .12*fairK(g), 1, [3, 5], r => { const n = fresh(r, () => `${r.pick(SUR)}'s ${r.pick(FAIR)}`); return {name: n, kind: 'fair', pop: r.int(28, 36), districts: ['fairground'], services: ['market', 'stage', 'arena', 'tavern', 'board'],
     blurb: 'Striped tents, a prize ring, players and pedlars: here for a few days, then gone.', news: `${n} has pitched its tents by the road.`}; });
   if (D.places.filter(p => p.dyn === 'village' && !p.guild).length < 8) place('village', .02, 99, null, (r, reg) => { const n = fresh(r, () => r.pick(VPRE) + r.pick(VSUF)); return {name: n, kind: 'village', pop: r.int(14, 22), districts: ['green'],
     services: r() < .5 ? ['inn', 'shrine', 'board'] : ['inn', 'smithy', 'shrine'], blurb: 'A new village: settlers, fresh thatch and a well still being dug.', news: `Settlers have founded a new village, ${n}, in ${REGIONS[reg].name}.`}; });

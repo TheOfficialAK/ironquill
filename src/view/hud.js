@@ -55,7 +55,8 @@ import { runCardSheet } from './runcardsheet.js';
 import { lastRunLine } from './runcardwords.js';      // a squad's, a lent hero's or a Party Finder run's summary card (iq-m5-290)
 import { runById, runsOfHero, runsSince } from '../sim/runcards.js';      // the Muster board (iq-m5-173, the guild growth's G2)
 import { bondsSheet } from './bondsheet.js';
-import { graidSheet, GRAID_API } from './graidsheet.js';      /* guild raids (M6.5) */
+import { graidSheet, GRAID_API } from './graidsheet.js';
+import { calendarSheet } from './calendarsheet.js';      /* the calendar (M6.4) */      /* guild raids (M6.5) */
 import { raidOf, graidOpen } from '../sim/guildraid.js';      /* THE GUILD'S BONDS (iq-m5-292) */
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine, rejoinPt } from '../sim/rejoin.js';
@@ -1563,6 +1564,7 @@ export class Hud {
     } else if (m.k === 'epic'){ epicSheet(this, g, x, y, w, h, closeBtn);      // THE WAY SO FAR (iq-m5-187)
     } else if (m.k === 'runcard'){ runCardSheet(this, g, x, y, w, h);
     } else if (m.k === 'muster'){ musterSheet(this, g, x, y, w, h);
+    } else if (m.k === 'calendar'){ calendarSheet(this, g, x, y, w, h);      // THE CALENDAR (M6.4, view/calendarsheet.js)
     } else if (m.k === 'graid'){ graidSheet(this, g, x, y, w, h);      // a guild raid of three parties (M6.5, view/graidsheet.js)
     } else if (m.k === 'bonds'){ bondsSheet(this, g, x, y, w, h);      // THE GUILD'S BONDS (iq-m5-292, view/bondsheet.js)
     } else if (m.k === 'vault'){
