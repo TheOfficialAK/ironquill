@@ -118,6 +118,7 @@ async function soundCanary(){ const R = await imp('src/sim/run.js');
   return play(7, false) !== play(7, true) ? [] : fail('sound', 'the sim check would not catch a cue read that nudged the run.', 'tools/police/sound283.mjs'); }
 
 export const CANARIES = [
+  {name: 'how a curio is found', guards: 'data:how a curio is found, on its page', fn: async () => (await (await import('./handbook.mjs')).curioCanary()) ? [] : fail('how a curio is found', 'a page that leaves out the ways a curio is found, or a new way, was not caught.', 'tools/police/handbook.mjs')},
   {name: 'the camp struck, bodies apart', guards: 'sim:the camp struck: nobody stands inside another (iq-m5-290)', fn: async () => (await SW290.strikeCanary()) ? [] : fail('the camp struck, bodies apart', 'every load set down on one spot was not caught.', 'tools/police/sweep290.mjs')},
   {name: 'the speed box wherever time runs', guards: 'static:the speed box wherever game time runs (iq-m5-290)', fn: async () => (await SW290.canary()) ? [] : fail('the speed box wherever time runs', 'a town card drawn without its speed box was not caught.', 'tools/police/sweep290.mjs')},
   {name: 'the collections catch up with M6', guards: 'sim:the collections catch up with M6: deeds reached, finds, a rival\'s head taken back (CG1)', fn: async () => (await COLL310.canary()) ? [] : fail('the collections catch up with M6', 'a rival\'s head left on its wall, the beasts\' curios lost or a leaking cap was not caught.', 'tools/police/coll310.mjs')},

@@ -87,3 +87,28 @@ export async function data(){
   if (!out.some(f => f.sev === 'error')) out.push(F('info', 'how', `${withHow} tips say how to get, use or complete their thing (${keys.length - withHow - noHow.length} only describe); ${H.HANDBOOK.length} handbook pages, ${Object.keys(FEATURE_FILES).length} features each with a page; ${linked} tips lead to their page.`, at));
   return out;
 }
+
+/* How a curio is found, on its page (the user, 17 Nov: "could not find how to get curios in the handbook"): every curio set
+   named on the page "Curios and the cabinet", every file in the sim that finds a curio mapped to a way of finding one and
+   that way told there (a new caller of findCurio fails until its way is on the page and below), the page pointed to from
+   "How Ironquill plays", and every curio's tip saying how it is found and leading to the page */
+export const CURIO_WAYS = {'src/sim/life.js': [/trades/i, /Harvest Home/, /legend/i], 'src/sim/gullrock.js': [/Gull Rock/], 'src/sim/beasts.js': [/great beast/i],
+  'src/sim/guild.js': [/Rift/], 'src/sim/rifts.js': [/Rift/], 'src/sim/pursuits1.js': [/prize/i], 'src/sim/pursuits2.js': [/prize/i], 'src/sim/pastimes.js': [/prize/i], 'src/sim/wayfare.js': [/prize/i],
+  'src/sim/sights.js': [/sight/i], 'src/sim/hamlets.js': [/prize/i]};
+const SET_WORD = {wanderers: /wanderers/i, beasts: /great beasts/i, rifts: /Rifts/, legends: /legends/i, prizes: /prizes/i, sights: /sight/i};
+export async function curioWays(o){ o = o || {}; const out = [], H = await imp('src/view/handbook.js'), C = await imp('src/sim/curios.js'), T = await imp('src/view/tips.js'), hb = 'src/view/handbook.js';
+  const P = o.page || H.HANDBOOK.find(p => p.id === 'curios'), text = P ? ['what', 'you', 'guild', 'finish', 'where'].map(k => P[k] || '').join(' ') : '';
+  if (!P){ out.push(F('error', 'handbook', 'No page "Curios and the cabinet".', hb)); return out; }
+  for (const [k, S] of Object.entries(C.SETS)){ const re = SET_WORD[k] || (S.region ? /region/i : new RegExp(k, 'i')); if (!re.test(text)) out.push(F('error', 'handbook', `The curio set "${S.name}" is not named on the page "${P.title}": how is it found?`, hb)); }
+  const files = o.files || fs.readdirSync(path.join(ROOT, 'src/sim')).filter(f => f.endsWith('.js') && f !== 'curios.js').map(f => 'src/sim/' + f)
+    .filter(f => /\bfindCurio(Id)?\(/.test(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^import .*$/gm, '')));
+  for (const f of files){ const W = CURIO_WAYS[f]; if (!W){ out.push(F('error', 'handbook', `${f} finds curios, a way the page "${P.title}" does not tell (add it to the page and to CURIO_WAYS in tools/police/handbook.mjs).`, hb)); continue; }
+    for (const re of W) if (!re.test(text)) out.push(F('error', 'handbook', `The page "${P.title}" does not tell how ${f} finds curios (${re}).`, hb)); }
+  const play = (o.play || H.HANDBOOK.find(p => p.id === 'play')) || {}; if (!/curio/i.test(Object.values(play).join(' '))) out.push(F('error', 'handbook', 'The page "How Ironquill plays" does not point to curios.', hb));
+  let bad = 0; for (const c of (Array.isArray(C.CURIOS) ? C.CURIOS : Object.entries(C.CURIOS).map(([id, v]) => Object.assign({id}, v)))){ const t = T.tipOf('curio:' + c.id); if (!t || !t.how || !t.page) bad++; }
+  if (bad) out.push(F('error', 'how', `${bad} curios' tips do not say how they are found or lead to no handbook page.`, 'src/view/placetips.js'));
+  if (!out.length) out.push(F('info', 'handbook', `Every way a curio is found (${files.length} places in the sim) and every curio set is told on the page "${P.title}"; every curio's tip says how.`, hb));
+  return out; }
+export async function curioCanary(){ const H = await imp('src/view/handbook.js'), P = Object.assign({}, H.HANDBOOK.find(p => p.id === 'curios')), bare = Object.assign({}, P, {what: 'Keepsakes.', guild: '', finish: '', you: ''});
+  const a = (await curioWays({page: bare})).some(f => f.sev === 'error'), b = (await curioWays({files: ['src/sim/madeup.js']})).some(f => /madeup/.test(f.text)), c = !(await curioWays()).some(f => f.sev === 'error');
+  return a && b && c; }
