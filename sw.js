@@ -7,7 +7,8 @@ const SHELL = ['./', 'src/sim/bossmech.js', 'src/sim/mechtalk.js', 'src/sim/armo
   'src/view/world.js', 'src/view/hallmap.js', 'src/view/realmmap.js', 'src/view/hud.js', 'src/net/cloud.js', 'src/net/firebase-config.js', 'src/net/servertime.js', 'src/sim/roadcross.js', 'src/sim/militiabell.js', 'src/view/fitsheet.js',
   'src/sim/talkhook.js', 'src/sim/talklines.js', 'src/sim/talknote.js', 'src/sim/everyday.js', 'src/sim/talklines/dungeonA.js', 'src/sim/talklines/everyday.js', 'src/sim/talklines/everydayFolk.js', 'src/sim/talklines/feastTre.js', 'src/sim/talklines/guildheroes.js', 'src/sim/talklines/m6.js', 'src/sim/talklines/meet.js', 'src/sim/talklines/pursuit.js', 'src/sim/talklines/puzzle.js', 'src/sim/talklines/roadA.js', 'src/sim/talklines/roadB.js', 'src/sim/talklines/sigA.js', 'src/sim/talklines/sigB.js', 'src/sim/talklines/street.js', 'src/sim/talklines/waterTown.js',
   'src/view/stature.js', 'src/sim/grandtalk.js',
-  'src/view/trophyread.js', 'src/view/vaultdress.js', 'src/sim/vaultfill.js'];
+  'src/view/trophyread.js', 'src/view/vaultdress.js', 'src/sim/vaultfill.js',
+  'src/sim/tomebook.js'];
 // (iq-m5-241: each file once, as addAll refuses a list with a file twice, which had left the install failing since merges
 // listed some twice; the version as a button: every file fetched past the browser's own cache, so a new build is whole; the page
 // may also ask a waiting worker to take over at once; the activation below clears every older build's cache)

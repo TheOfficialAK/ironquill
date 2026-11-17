@@ -57,6 +57,7 @@ export const SHEETS = {
   deeds: {name: 'THE BOOK OF DEEDS', tab: 'guild', from: ['collections']},
   fame: {name: 'THE HALL OF FAME', tab: 'guild', from: ['collections', 'room']},
   annals: {name: 'THE ANNALS', tab: 'guild', from: ['collections']},
+  tomes: {name: 'TOMES AND DEEDS', tab: 'guild', from: ['collections']},      // the rare skills as the guild has come by them (iq-m5-312, view/collectsheet.js tomesSheet)
   warrecord: {name: 'THE WAR RECORD', tab: 'guild', from: ['collections']},      // the War Record (iq-m5-276, the M6 design's addition 29)      // the Guild's Annals, a page a month (iq-m5-266)
   houses: {name: 'NOBLE HOUSES', tab: 'guild', from: ['guild', 'treasury>power'], often: true},
   raids: {name: 'RAIDS', tab: 'guild', from: ['guild', 'rival', 'feed', 'hallmap', 'allies']},      // rival halls, the warband and the war chest (iq-m5-276, view/raidsheet.js)

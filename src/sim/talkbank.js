@@ -311,6 +311,31 @@ export const TOPICS = [
       'raided|grim|Short. I know to the coin how short.', 'raided|tense|The coffers held. The open gold didn\'t.', 'locked|Every slot locked. Choose what matters before the next raid.'),
     folk: L('full|They say the «G» keep their gold in heaps. Heaps, like hay.', 'raided|I heard the «G» were raided. Coins on the road out of their gate, someone said.'),
     keeper: L('full|The «G» pay on the nail these days. Their vault must be groaning.')},
+  /* tomes and deeds (iq-m5-312, the book under COLLECTIONS, sim/tomebook.js): a mastery tome found, a tome read, a tome
+     left waiting on the archive shelf for someone to reach its level, a deed of legend done; never the skill's name */
+  {id: 'tome_deed', feat: ['iq-m5-312'], where: 'town,hall,camp', w: 1,
+    live: g => { const d = day(g), S = Array.isArray(g.tomes) ? g.tomes : [], Lg = Array.isArray(g.tomeLog) ? g.tomeLog : [];
+      if (S.some(t => t && t.day && d - t.day <= 6) || Lg.some(e => e && e.day && d - e.day <= 3)) return {k: 'found'};
+      if (Lg.some(e => e && e.read && d - e.read <= 4)) return {k: 'read'};
+      if (Object.values(g.heroes || {}).some(h => h && h.rare && h.rare.deeds && ['named', 'deathmark', 'champion'].some(k => h.rare.deeds[k] && d - h.rare.deeds[k] <= 4))) return {k: 'deed'};
+      return S.length ? {k: 'shelf'} : null; },
+    say: L('found|awed|A mastery tome, out of the dark. The binding alone is older than the hall.', 'found|Nobody\'s to open that tome until someone\'s ready for it. Steward\'s orders.',
+      'found|wry|We fought all day and the best thing in there was a book. I\'m not complaining.', 'found|tense|Careful with it. Whoever wrote that tome didn\'t mean it for us.',
+      'read|weary|Up all night with that tome, by the look of them. It shows.', 'read|awed|Whatever was in that tome, it\'s in their hands now. You can see it.',
+      'read|triumphant|Read cover to cover, and it took. Not everyone can say that.',
+      'deed|triumphant|The clerk wrote it in Tomes and Deeds tonight. A deed of legend, he says.', 'deed|weary|A deed of legend. I\'d settle for a quiet week after it.',
+      'deed|They\'ll sing about that fight. I\'d rather they sang it badly and soon.',
+      'shelf|There\'s a tome on the archive shelf nobody here can read yet. It waits.', 'shelf|wry|That tome on the shelf is the most patient thing in the hall.',
+      'shelf|Someone ought to train harder. That tome won\'t read itself.'),
+    ex: L(['found|What\'s in the tome, then?', 'Nobody knows till someone of its calling can read it.'], ['found|Who gets it?', 'Whoever\'s strong enough to read it. Steward decides.'],
+      ['read|Was it worth the candles?', 'Ask me after the next fight.'], ['read|Did it change anything?', 'My hands know something they didn\'t yesterday.'],
+      ['deed|Did you feel it, after?', 'Something settled. Like a lesson finally sinking in.'], ['deed|Is it in the book yet?', 'The clerk was writing before we\'d washed.'],
+      ['shelf|Still nobody for that tome?', 'Not yet. A few more years in someone\'s arms.']),
+    folk: L('found|They say the «G» brought a book out of a dungeon. Who fights for a book?', 'deed|The «G» did something they\'ll be singing in the taverns for a year.',
+      'read|One of the «G»\'s lot read a tome no scholar in town could open.'),
+    keeper: L('found|A mastery tome? I\'d not sell it if I had it. I\'d not open it either.', 'deed|Heard what your lot did. Drinks are on the house. Well, one is.'),
+    house: L('found|The tome\'s on the archive shelf. Gloves when you dust it, the clerk says.', 'read|Leave the candles in the reading room. Someone sat up with that tome all night.',
+      'shelf|That tome on the shelf wants a cloth over it. The light fades the ink.', 'deed|The clerk\'s writing up another deed. He wants better ink.')},
   {id: 'pact', feat: ['iq-m5-291'], where: 'town,hall,camp', w: .9,
     live: g => { const T = g.realm && g.realm.together, P = T && (T.pacts || []); if (!P || !P.length) return null; const fresh = P.find(p => day(g) - p.since <= 8), cool = P.find(p => p.warm < 25);
       const p = fresh || cool || P[0]; return {k: fresh ? 'sworn' : cool ? 'cool' : 'held', ally: p.name.replace(/^The /, 'the '), Ally: p.name}; },
@@ -1200,6 +1225,7 @@ export const FEATURES = {
   'iq-m5-285': {what: 'the camp struck before the Company sets out: a word as they start to pack', leave: true},
   'iq-m5-310cg': {what: 'the collections catching up with M6: a great beast\'s curio or relic carried home, a beast\'s head won back off a rival\'s wall, a deed of War, Beasts or Together; and the Rifts and the mythic grades (CG2): a Rift\'s relic or curio, a hardest Rift\'s heart-shard, a legendary skill learned past Grade VIII, a deed of the Rifts', topics: ['coll_find', 'coll_rift']},
   'iq-m5-311': {what: 'the treasure room by what it holds: the open gold heaped high, the room near bare, a raid just carried off its share, every lock slot holding a piece; the quartermaster at his strongbox', topics: ['vault_fill']},
+  'iq-m5-312': {what: 'tomes and deeds: a mastery tome found, read, or waiting on the archive shelf, and a deed of legend done', topics: ['tome_deed']},
   'iq-m5-289a': {what: 'healing, wards and songs that reach a friendly party fighting beside the Company, and their healers helping ours; a scouted raid met at the gate', battle: ['friendHeal', 'friendThanks'], raid: ['turnout', 'hold', 'rear', 'back']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
@@ -1226,6 +1252,7 @@ export const SAMPLES = {
   road_tale: ['bandits', 'bridge', 'quick'].flatMap(kind => ['true', 'false', 'heard'].map(k => ({road: 'the road north-west of Greywater', k, kind}))),
   vault_fill: ['full', 'thin', 'raided', 'locked'].map(k => ({k})), comm_deed: [{k: 'deed'}], coll_find: [{k: 'relic', beast: 'the Rimehorn'}, {k: 'curio', beast: 'the Thornback'}, {k: 'head', beast: 'Greymaw'}, {k: 'deed'}], coll_rift: [{k: 'relic', rift: 'the Violet Rift'}, {k: 'curio', rift: 'the Violet Rift'}, {k: 'heart', rift: 'the Violet Rift'}, {k: 'skill'}, {k: 'deed'}],
   comm_deed: [{k: 'deed'}],
+  tome_deed: [{k: 'found'}, {k: 'read'}, {k: 'deed'}, {k: 'shelf'}],
   yearpart: ['winter', 'thaw', 'harvest', 'summer'].map(k => ({k})), themed: [{k: 'on'}, {k: 'got'}], stats: ['str', 'dex', 'int', 'wil', 'vit'].map(k => ({k, mate: 'Wren'})), loyal: ['ask', 'word', 'raise', 'no'].map(k => ({k, mate: 'Halvard'})), mythic: [{k: 'nine'}, {k: 'ten'}], adapt: [{k: 'up', fam: 'undead', more: 'archers'}, {k: 'fade', fam: 'undead', more: 'archers'}], graid: ['set', 'won', 'shut', 'lost'].map(k => ({k, ward: 'the Deep Wards of Miller\'s Barrow', with: 'the Gilded Horn and the Brass Owls'})),
   rift: [{k: 'open', rift: 'the Violet Rift'}, {k: 'hard', rift: 'the Violet Rift'}, {k: 'ours', rift: 'the Violet Rift', by: ''}, {k: 'theirs', rift: 'the Violet Rift', by: 'The Gilded Horn'}],
   beast_near: ['here', 'far', 'hunt'].map(k => ({k, beast: 'the Thornback', Beast: 'The Thornback', place: 'Ashcombe'})), pact: ['sworn', 'held', 'cool'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), ally_call: ['hold', 'caravan', 'asked'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn', town: 'Ashcombe'})), together_done: ['joint', 'held', 'caravan', 'defend', 'rode', 'hunt'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), waiting_room: [{k: 'hunt', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'Ashcombe'}, {k: 'joint', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'the Sunken Crypt'}], coalition: ['feud', 'won', 'broken'].map(k => ({k, foe: 'the Black Lantern', Foe: 'The Black Lantern'})), beast_rank: [{k: 'top', hero: 'Brynja', by: '', beast: 'the Thornback', healer: 'Brann'}, {k: 'theirs', hero: 'Ser Hale', by: 'the Gilded Horn', beast: 'the Ossuary Colossus', healer: 'Brann'}, {k: 'lost', hero: 'Wren', by: '', beast: 'Greymaw', healer: ''}], beast_slain: [{k: 'ours', beast: 'the Thornback', by: ''}, {k: 'theirs', beast: 'the Thornback', by: 'The Gilded Horn'}, {k: 'giant', beast: 'the Ossuary Colossus', by: ''}],

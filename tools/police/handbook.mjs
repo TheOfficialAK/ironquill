@@ -29,6 +29,8 @@ const FEATURE_FILES = {'run cards': 'src/sim/runcards.js', 'types of hero': 'src
   // the second batch of more to do in every place (iq-m5-047)
   'court day': 'src/sim/pastimes.js', 'launch day': 'src/sim/pastimes.js', 'the Anvil Trial': 'src/sim/pastimes.js', 'the skald\'s saga': 'src/sim/pastimes.js', 'the stilt races': 'src/sim/life.js', 'the Grey regatta': 'src/sim/pastimes.js',
   'named ships': 'src/sim/pastimes.js', forgemarks: 'src/sim/pastimes.js', 'the barrow watch': 'src/sim/pastimes.js', colts: 'src/sim/pastimes.js', 'the wisps': 'src/sim/pastimes.js', 'the charcoal clamp': 'src/sim/pastimes.js',
+  // rare skills, tomes and deeds (iq-m5-312): the page of their own and the book under COLLECTIONS
+  'rare skills': 'src/sim/skills.js', 'mastery tomes': 'src/sim/skills.js', 'deeds of legend': 'src/sim/skills.js', 'the rite of the Ascended': 'src/sim/arcs.js', 'tomes and deeds': 'src/sim/tomebook.js',
   'the flock': 'src/sim/pastimes.js', 'the lifeboat': 'src/sim/pastimes.js', 'village wakes': 'src/sim/pastimes.js', 'the prize ring': 'src/sim/pastimes.js', 'local names': 'src/sim/epithets.js', 'friends in town': 'src/sim/friends.js'};
 /* the screens, tabs and buttons a player is sent to: each must be named where a page says where to look */
 const PLACES_ON_SCREEN = ['COMPANY', 'HEROES', 'MAP', 'HALL', 'GUILD', 'STASH', 'TAVERN', 'BUILD', 'TREASURE ROOM', 'TROPHIES', 'CHARTER', 'LEDGER', 'HOUSEHOLD', 'THE STORY', 'COURIERS', 'BESTIARY', 'NOBLE HOUSES', 'THE WALL', 'PACK', 'SQUADS',
@@ -84,6 +86,7 @@ export async function data(){
   for (const [k, id] of Object.entries(H.PAGE_KEYS.KEY_PAGE)) if (!H.pageById(id)) out.push(F('error', 'handbook', `The tip "${k}" is mapped to a page "${id}" that does not exist.`, hb));
   for (const [k, id] of Object.entries(H.PAGE_KEYS.PREFIX_PAGE)) if (!H.pageById(id)) out.push(F('error', 'handbook', `Tips "${k}..." are mapped to a page "${id}" that does not exist.`, hb));
   if (linked < keys.length*.9) out.push(F('warn', 'handbook', `Only ${linked} of ${keys.length} tips lead to a handbook page.`, hb));
+  out.push(...(await rareWays()));      // rare skills, tomes and deeds on their own page (iq-m5-312)
   if (!out.some(f => f.sev === 'error')) out.push(F('info', 'how', `${withHow} tips say how to get, use or complete their thing (${keys.length - withHow - noHow.length} only describe); ${H.HANDBOOK.length} handbook pages, ${Object.keys(FEATURE_FILES).length} features each with a page; ${linked} tips lead to their page.`, at));
   return out;
 }
@@ -112,3 +115,25 @@ export async function curioWays(o){ o = o || {}; const out = [], H = await imp('
 export async function curioCanary(){ const H = await imp('src/view/handbook.js'), P = Object.assign({}, H.HANDBOOK.find(p => p.id === 'curios')), bare = Object.assign({}, P, {what: 'Keepsakes.', guild: '', finish: '', you: ''});
   const a = (await curioWays({page: bare})).some(f => f.sev === 'error'), b = (await curioWays({files: ['src/sim/madeup.js']})).some(f => /madeup/.test(f.text)), c = !(await curioWays()).some(f => f.sev === 'error');
   return a && b && c; }
+
+/* Rare skills, tomes and deeds on their page (iq-m5-312; the user, 17 Nov, "all as recommended"): the page "Rare skills,
+   tomes and deeds" tells the real numbers from the code (a tome's odds and grade, sim/skills.js TOME_ODDS; the mastery
+   levels, the legendary level and the ascended level read from RARE), every kind of deed a legendary skill asks for
+   (DEED_WORD's kinds, the relics and those past Grade VIII among them), the rite, and where to look (TOMES AND DEEDS);
+   the page on Skills points to it; every rare skill's tip, the tiers' and the book's own tips have a HOW and lead to it */
+const DEED_RE = {named: /named monster/i, deathmark: /Deathmark/, bestiary: /Bestiary/, relic: /relic/i, mythic: /mythic/i, elder: /elder beast/i, rifthard: /hardest Rift|hardest kind of (Hollow )?Rift/i};
+export async function rareWays(o){ o = o || {}; const out = [], H = await imp('src/view/handbook.js'), S = await imp('src/sim/skills.js'), T = await imp('src/view/tips.js'), hb = 'src/view/handbook.js', at = 'src/view/tips.js';
+  const P = o.page || H.HANDBOOK.find(p => p.id === 'rareskills'); if (!P){ out.push(F('error', 'handbook', 'No page "Rare skills, tomes and deeds".', hb)); return out; }
+  const text = ['what', 'you', 'guild', 'finish', 'where'].map(k => P[k] || '').join(' '), R = Object.values(S.RARE).flatMap(c => Object.values(c));
+  const pc = v => Math.round(v*100) + '%', ROM = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+  const need = [[pc(S.TOME_ODDS.base), 'a tome\'s odds'], [pc(S.TOME_ODDS.base + S.TOME_ODDS.champion), 'a tome\'s odds when a champion falls'], ['Grade ' + ROM[S.TOME_ODDS.grade], 'the grade tomes come from'],
+    ...[...new Set(R.filter(r => r[1] === 'M').map(r => r[2]))].map(lv => [String(lv), `the mastery level ${lv}`]), ...[...new Set(R.filter(r => r[1] === 'L').map(r => r[2]))].map(lv => ['level ' + lv, 'the legendary level']),
+    ...[...new Set(R.filter(r => r[1] === 'A').map(r => r[2]))].map(lv => ['level ' + lv, 'the ascended level']), ['rank ' + S.MAX_RANK, 'the top rank a tome raises a skill to'], ['Ashgate', 'the rite'], ['TOMES AND DEEDS', 'where to look']];
+  for (const [w, what] of need) if (!text.includes(w)) out.push(F('error', 'handbook', `The page "${P.title}" does not tell ${what} (${w}), as the code has it.`, hb));
+  const kinds = new Set(R.filter(r => r[1] === 'L').map(r => String((r[7] || {}).deed || '').replace(/^relic:.*/, 'relic')));
+  for (const k of kinds){ const re = DEED_RE[k]; if (!re) out.push(F('error', 'handbook', `A legendary skill asks for a deed "${k}" the page "${P.title}" knows nothing of (add it to the page and to DEED_RE in tools/police/handbook.mjs).`, hb)); else if (!re.test(text)) out.push(F('error', 'handbook', `The page "${P.title}" does not tell the deed "${k}" a legendary skill asks for.`, hb)); }
+  const sk = o.skills || H.HANDBOOK.find(p => p.id === 'skills'); if (!sk || !Object.values(sk).join(' ').includes(P.title)) out.push(F('error', 'handbook', `The page on Skills does not point to "${P.title}".`, hb));
+  let bad = 0; const keys = o.keys || [...Object.entries(S.RARE).flatMap(([, c]) => Object.keys(c).map(id => 'skill:' + id)), ...Object.keys(S.TIER_WORD).map(k => 'skilltier:' + k), 'rareSkills', 'tomeBook', 'tomeShelf', 'tomeRead', 'rareDeeds', 'rareDeedHint', 'rareRite'];
+  for (const k of keys){ const t = T.tipOf(k); if (!t || !t.how){ bad++; out.push(F('error', 'how', `The tip "${k}" says nothing of how its rare skill is come by (no HOW).`, at)); } else if (t.page !== P.id){ bad++; out.push(F('error', 'how', `The tip "${k}" does not lead to the page "${P.title}".`, at)); } }
+  if (!out.length) out.push(F('info', 'handbook', `The page "${P.title}" tells a tome's odds and grade, the levels, every deed and the rite as the code has them; ${keys.length} rare skills' and the book's tips have a HOW and lead to it.`, hb));
+  return out; }

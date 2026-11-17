@@ -4,6 +4,7 @@
                        books' boons together under their one cap;
      deedsSheet        the Book of Deeds, chapter by chapter: the deeds done with their day, a hint or two of what may come,
                        the chapter's boon (whole, or what it will give);
+     tomesSheet        TOMES AND DEEDS (iq-m5-312): the mastery tomes, each calling's deeds of legend, the rite;
      fameSheet         the Hall of Fame: the guild's first clears and deepest dungeon, the longest served, then each hero's
                        record (contracts, masters slain, honours, scars, days served).
    Paged with the arrows (pagedBlocks), never scrolled. Draws only; nothing here changes the guild. */
@@ -17,6 +18,7 @@ import { fixFame, heroRecords, longestServed, fame6, fameRifts } from '../sim/fa
 import { className } from '../sim/classes.js';
 import { fixAnnals } from '../sim/annals.js';      // the Guild's Annals (iq-m5-266)
 import { warRecord, recordLine } from '../sim/warband.js';      // the War Record (iq-m5-276)
+import { bookLines } from '../sim/tomebook.js';      // TOMES AND DEEDS (iq-m5-312)
 import { GUILD_NAME } from '../sim/guildname.js';
 import { siteById } from '../sim/realm.js';
 import { siteKindOf } from '../sim/puzzles.js';
@@ -140,6 +142,26 @@ export function warRecordSheet(h, g, x, y, w, ht, closeBtn){
   for (const e of E){ const col = e.kind === 'raid' ? (e.won ? GREEN : RED) : e.kind === 'onus' ? (e.held ? GREEN : RED) : e.kind === 'truce' ? GOLD : DIM, dt = onDay(e.day, G), L = wrap(recordLine(e), w - 34 - textWidth(dt));
     B.push({h: L.length*10 + 4, draw: by => { g.fillStyle = col; g.fillRect(x + 14, by + 3, 3, 3); L.forEach((l, i) => T(g, l, x + 22, by + i*10, CREAM)); T(g, dt, x + w - 10, by, FAINT, 'right'); h.tipHit(x + 10, by - 2, w - 20, L.length*10 + 2, 'warRecord'); }}); }
   h.pagedBlocks(g, 'warrecord', B, x, y + 12, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}
+/* TOMES AND DEEDS (iq-m5-312): the mastery tomes found and read, each calling's deeds of legend and the rite, as
+   sim/tomebook.js bookLines reads them (a rare skill named only once learned, a hint for a deed not yet done, never a
+   count); built once while the guild's day and heroes are the same, paged by the arrows, every line whole */
+const TOMES_KEEP = new WeakMap();
+const tomesSig = G => { let n = 0, l = 0; for (const h of Object.values(G.heroes || {})) if (h){ n++; l += (h.lv || 1) + Object.keys((h.rare && h.rare.deeds) || {}).length*1000 + Object.values((h.rare && h.rare.tomes) || {}).reduce((a, b) => a + b, 0)*7 + (h.rare && h.rare.rite ? 3 : 0); }
+  return [Math.floor((G.clock || 0)/1800), n, l, (G.tomes || []).length, (G.tomeLog || []).length, ((G.relics || {}).shown || []).join(), Object.keys((G.bestiary || {}).done || {}).length, GUILD_NAME].join('|'); };
+export function tomesSheet(h, g, x, y, w, ht, closeBtn){
+  const G = h.guild; panel(g, x, y, w, ht, 'TOMES AND DEEDS'); closeBtn();
+  const sig = tomesSig(G), K = TOMES_KEEP.get(g); let L = K && K.G === G && K.sig === sig ? K.L : null;
+  if (!L){ L = bookLines(G); TOMES_KEEP.set(g, {G, sig, L}); }
+  const B = [];
+  for (const b of L){
+    if (b.k === 'head') B.push({h: 4, draw: () => {}}), B.push(head(h, g, x + 10, b.text, b.tip));
+    else if (b.k === 'sub') B.push(head(h, g, x + 14, b.text, b.tip, CREAM));
+    else if (b.k === 'note') B.push(h.tb(g, b.text, x + 10, w - 20, FAINT, 6, b.tip));
+    else { const col = b.k === 'hint' ? DIM : CREAM, mark = b.k === 'line' ? (b.good ? GOLD : FAINT) : null, LL = wrap(b.text, w - 34);
+      B.push({h: LL.length*10 + 3, draw: by => { if (mark){ g.fillStyle = mark; g.fillRect(x + 14, by + 3, 3, 3); } LL.forEach((l, i) => T(g, l, x + 22, by + i*10, col)); h.tipHit(x + 10, by - 2, w - 20, LL.length*10 + 2, b.tip); }}); } }
+  h.pagedBlocks(g, 'tomes', B, x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
 export function annalsSheet(h, g, x, y, w, ht, closeBtn){
