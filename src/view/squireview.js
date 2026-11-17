@@ -26,7 +26,13 @@ export function squiresFor(map, shown, g, now, any){      /* any: a camp's heroe
     // the way the master is heading while it walks (kept while it stands), the squire a step behind and to its side
     const mx = w.x - (w.px != null ? w.px : w.x), my = w.y - (w.py != null ? w.py : w.y), L = Math.hypot(mx, my);
     if (L > .002){ s.hx = mx/L; s.hy = my/L; }
-    const tx = w.x - s.hx*SQUIRE_LOOK.lag - s.hy*SQUIRE_LOOK.side, ty = w.y - s.hy*SQUIRE_LOOK.lag + s.hx*SQUIRE_LOOK.side;
+    let tx = w.x - s.hx*SQUIRE_LOOK.lag - s.hy*SQUIRE_LOOK.side, ty = w.y - s.hy*SQUIRE_LOOK.lag + s.hx*SQUIRE_LOOK.side;
+    /* in a dungeon (iq-m5-298, the user: "yes" to squires inside): a step behind along the master's own footsteps, so
+       never through a wall's corner; in a fight it hangs back where it is, out of the way, until the fight is done */
+    if (map.sqTrail){ const T = s.tr || (s.tr = [[w.x, w.y]]), L0 = T[T.length - 1]; if (Math.hypot(w.x - L0[0], w.y - L0[1]) > .2){ T.push([w.x, w.y]); if (T.length > 24) T.shift(); }
+      let need = SQUIRE_LOOK.lag + .3, px = w.x, py = w.y; tx = px; ty = py;
+      for (let i = T.length - 1; i >= 0 && need > 0; i--){ const dd = Math.hypot(T[i][0] - px, T[i][1] - py); if (dd >= need){ const k = need/dd; tx = px + (T[i][0] - px)*k; ty = py + (T[i][1] - py)*k; need = 0; } else { need -= dd; px = tx = T[i][0]; py = ty = T[i][1]; } }
+      if (map.sqHold){ tx = s.x; ty = s.y; } }
     s.px = s.x; s.py = s.y;
     // sat with the master (iq-m5-068, "squires where it fits"): a free seat beside the master's, taken while the master
     // sits (map.seats, view/seating.js); up again when the master stands
@@ -36,7 +42,7 @@ export function squiresFor(map, shown, g, now, any){      /* any: a camp's heroe
     else if (s.seated){ if (SB) SB.free(s.id); s.x = s.px = s.seated.ap[0]; s.y = s.py = s.seated.ap[1]; s.seated = null; s.seatView = null; s.dk = 0; s.anim.work = null; }
     if (Math.hypot(tx - s.x, ty - s.y) > 4){ s.x = tx; s.y = ty; s.px = tx; s.py = ty; }      // (the master came out of a door or round a corner: the squire is with them)
     else { const k = Math.min(1, dt*SQUIRE_LOOK.ease); s.x += (tx - s.x)*k; s.y += (ty - s.y)*k; }
-    keepClear(s, shown, map.L && map.L.d);      // a body among bodies: it steps round its master and anyone near (iq-m5-065b)
+    keepClear(s, shown, map.sqD || (map.L && map.L.d));      // a body among bodies: it steps round its master and anyone near (iq-m5-065b)
     const dx = s.x - s.px, dy = s.y - s.py;
     if (Math.hypot(dx, dy) > .002){ s.anim.walk += Math.hypot(dx, dy)*1.6; s.facing = dx - dy >= 0 ? 1 : -1; } else s.facing = w.facing || s.facing;
     out.push(s); }
