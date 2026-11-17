@@ -11,6 +11,7 @@ export const REASONS = {
   gate: {lifts: ['taken'], text: 'a gate is walked through: a lychgate stands over the churchyard path it opens on'},
   structure: {lifts: ['kept'], text: 'part of the building itself (the hall\'s pillars, the high seat, the gate\'s braziers, the vault level\'s fittings), laid before the ways through it are kept'},
   centrepiece: {lifts: ['kept'], text: 'the heart of a room (the key\'s pedestal, the vault\'s chest) stands in its middle, even when the room is so small that its middle is also the way in'},
+  hung: {lifts: ['taken', 'kept'], text: 'hung overhead (a chandelier on its chains): over the walk, never in anyone\'s way'},
   loose: {lifts: ['taken', 'kept'], text: 'a small loose thing (a cluster of candles on the floor) set between the cells, on whatever floor is there'},
   dressing: {lifts: [], text: 'a dungeon\'s dressing, placed by its own corner rule'},
   setpiece: {lifts: ['reserved'], text: 'the set piece the clearing was kept for'},
@@ -320,7 +321,7 @@ export const SCALE = {
   // shoulder blades; a loom and a dresser near a man's shoulder; a wash stand's basin at the belt)
   chair: {h: [.42, .62], seat: SEAT}, pew: {h: [.45, .68], across: [2, 2], seat: SEAT}, logseat: {h: [.18, .32], across: [2, 2], seat: SEAT}, stumpseat: {h: [.18, .3], seat: SEAT},
   innstair: {h: [1.9, 2.6]}, loftladder: {h: [1.8, 2.6]}, loom: {h: [.65, .95]}, spinwheel: {h: [.45, .75]}, washstand: {h: [.4, .62]}, cookpot: {h: [.4, .7]}, dresser: {h: [.8, 1.1]},
-  shrine: {h: [.9, 1.5]}, stonebench: {h: [.2, .3], across: [2, 2], seat: SEAT}, bench: {h: [.42, .62], across: [2, 2], seat: SEAT}, settle: {h: [.42, .62], seat: SEAT}, lamp: {h: [1.4, 2.1]}, lamppost: {h: [1.4, 2.1]}, bollard: {h: [.4, .7]},
+  shrine: {h: [.9, 1.5]}, stonebench: {h: [.2, .3], across: [2, 2], seat: SEAT}, bench: {h: [.42, .62], across: [2, 2], seat: SEAT}, settle: {h: [.42, .62], seat: SEAT}, lamp: {h: [1.4, 2.1]}, lamppost: {h: [1.4, 2.1]}, doorlantern: {h: [1.2, 1.6]}, bollard: {h: [.4, .7]},
   // the market: stalls and booths at the waist with headroom under the awning; carts' beds a little over the waist
   snugscreen: {h: [.75, 1]}, cellartrap: {h: [.03, .1]}, stall: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD}, trestle: {h: [1.1, 1.6], counter: [.45, .62], clear: [.95, 1.3]}, tradebooth: {h: [1.4, 2], counter: [.45, .62], clear: HEAD}, booth: {h: [1.4, 1.9], counter: [.45, .62], clear: HEAD},
   marketcart: {h: [1.3, 1.9], bed: WAIST, clear: HEAD}, handcart: {h: [.5, 1.1], bed: [.45, .7]}, haywain: {h: [1.2, 1.8], bed: WAIST}, wagon: {h: [.95, 1.6], bed: WAIST}, cartgo: {h: [1.3, 1.8]}, coachgo: {h: [1.6, 2.1]},
@@ -332,7 +333,7 @@ export const SCALE = {
   lychgate: {h: [1.5, 2.1], clear: HEAD}, tent: {h: [1, 1.9]}, scaffold: {h: [1.3, 1.8]}, stonepile: {h: [.3, .6]},
   blockpile: {h: [.35, .75]}, timberstack: {h: [.3, .65]}, slatestack: {h: [.25, .6]}, mortarboard: {h: [.5, .95]}, limetub: {h: [.25, .55]}, framestack: {h: [.45, .85]}, ginpole: {h: [2, 3.2]}, sawhorse: {h: [.5, .95]}, setline: {h: [.15, .4]},      // a building site's things (iq-m5-198)
   // the great things of a town: as tall as the houses and taller
-  crane: {h: [2.4, 3.2]}, windmill: {h: [3.1, 4.5]}, tower: {h: [2.5, 4.5]}, lighthouse: {h: [4.2, 5.6], across: [3, 3]}, column: {h: [1.6, 2.2]}, bannerpole: {h: [2, 3]},
+  crane: {h: [2.4, 3.2]}, windmill: {h: [3.1, 4.5]}, tower: {h: [2.5, 4.5]}, lighthouse: {h: [4.2, 5.6], across: [3, 3]}, column: {h: [1.6, 2.2]}, hallcolumn: {h: [1.8, 2.6]}, chandelier: {h: [2, 3.2]}, greathearth: {h: [1.4, 2.2]}, bannerpole: {h: [2, 3]},
   // trees: a grown tree tops a cottage's eaves, a fruit tree half again a man
   oak: {h: [2.1, 3]}, birch: {h: [1.8, 2.6]}, willow: {h: [1.9, 2.6]}, poplar: {h: [2.2, 3]}, autumntree: {h: [1.7, 2.4]}, blossomtree: {h: [1.5, 2.2]}, fir: {h: [2.1, 3]}, yew: {h: [1.7, 2.3]}, fruittree: {h: [1.25, 1.9]},
   // the low things: hedges, walls and fences (a paddock's rail at a man's waist at most)

@@ -17,8 +17,8 @@ export const SPAN = {wd_tapestry: 2, wd_rack: 2, wd_map: 2, wd_honours: 2, wd_pl
    wd_*: a hand-drawn piece with its look [type, v]. From tier: [type, v, tier] */
 export const HANG = {
   // (the great hall's tier is its condition, 1 patched up to 5 proud: a bare hall gets its finery as it is mended)
-  great:     {L: [['wd_banner', 0, 2], ['itorch'], ['wd_honours', 0, 0, 'fame'], ['wd_tapestry', 0, 3], ['itorch'], ['wd_window', 0], ['wd_arms', 0, 2], ['itorch'], ['wd_banner', 1, 2], ['wd_tapestry', 1, 4], ['itorch'], ['wd_window', 0], ['wd_board', 0]],
-              R: [['wd_window', 0], ['wd_taken', 0, 1, 'taken0'], ['itorch'], ['wd_portrait', 0, 3], ['wd_taken', 0, 1, 'taken1'], ['wd_banner', 0, 2], ['itorch'], ['wd_taken', 0, 1, 'taken2'], ['wd_portrait', 5, 4], ['wd_window', 0], ['wd_taken', 0, 1, 'taken3'], ['wd_pegs', 1]]},      // (wd_taken: banners taken in raids, iq-m5-276)
+  great:     {L: [['wd_banner', 0, 2], ['itorch'], ['wd_honours', 0, 0, 'fame'], ['wd_tapestry', 0, 3], ['itorch'], ['wd_window', 0], ['wd_arms', 0, 2], ['itorch'], ['wd_banner', 1, 2], ['wd_tapestry', 1, 4], ['itorch'], ['wd_window', 0], ['wd_board', 0], ['wd_beam', 0, 5], ['wd_banner', 2, 5]],
+              R: [['wd_gallery', 2, 3], ['wd_window', 0], ['wd_taken', 0, 1, 'taken0'], ['itorch'], ['wd_portrait', 0, 3], ['wd_taken', 0, 1, 'taken1'], ['wd_banner', 0, 2], ['itorch'], ['wd_taken', 0, 1, 'taken2'], ['wd_portrait', 5, 4], ['wd_window', 0], ['wd_taken', 0, 1, 'taken3'], ['wd_pegs', 1]]},      // (wd_taken: banners taken in raids, iq-m5-276)
   barracks:  {L: [['wd_pegs', 0], ['itorch'], ['wd_shield', 0], ['wd_board', 0]], R: [['wd_rack', 0], ['itorch'], ['wd_pegs', 1], ['wd_window', 0], ['wd_shield', 0]]},
   tavern:    {L: [['wd_shelf', 2], ['itorch'], ['wd_herbs', 1], ['wd_window', 0], ['wd_board', 0], ['itorch'], ['wd_shelf', 3]], R: [['wd_shelf', 0], ['itorch'], ['wd_portrait', 2], ['wd_window', 0]]},
   infirmary: {L: [['wd_herbs', 0], ['wd_shelf', 0], ['itorch'], ['wd_window', 0], ['wd_herbs', 2], ['wd_sconce', 0]], R: [['wd_shelf', 0], ['wd_herbs', 1], ['itorch'], ['wd_window', 0]]},
@@ -126,3 +126,18 @@ export function furnishRooms(L, put, decals, taken){
     for (const [type, x, y, w, h] of FLOOR[B.id] || []) for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++){ const [X, Y] = at(b, x + xx, y + yy);
       if (X < b.x || Y < b.y || X >= b.x + b.w || Y >= b.y + b.h || (taken && taken(X, Y))) continue; decals.push({c: X, r: Y, type}); } }
   return n; }
+
+/* the great hall grand inside by its condition (BC4, iq-m5-308; the buildings design, the great hall's inside): III its
+   arcade's columns in 3D (clustered piers where the sim's pillars stand, so the raid's grid is the same) and a
+   minstrels' gallery on its west wall; IV chandeliers hung over the walk on their chains, the carved great hearth, the
+   capitals gilt; V the painted beams and a banner of every rank the guild has won (HANG). Returns the 3D things to draw
+   (each standing on the sim's own sprite, which is then drawn as the model) */
+export function greatHall(L, PL, c, rank){ const G = L.rooms && L.rooms.great, d = L.d, out = []; if (!G || G.state !== 'built' || c < 3) return out;
+  const inG = (x, y) => x >= G.x && x < G.x + G.w && y >= G.y && y < G.y + G.h;
+  for (const p of d.props){ const x = Math.floor(p.x), y = Math.floor(p.y); if (!inG(x, y) || p.r3) continue;
+    if (p.type === 'ipillar'){ p.r3 = true; out.push({type: 'hallcolumn', v: c >= 4 ? 1 : 0, x, y, w: 1, h: 1, from: p}); }
+    else if (p.type === 'f_hearth' && c >= 4){ p.r3 = true; out.push({type: 'greathearth', v: 0, x, y, w: 1, h: 1, from: p}); } }
+  if (c >= 4 && PL){ const xs = []; for (let x = G.x; x < G.x + G.w; x++) if (L.keep && L.keep.has((G.y + 4)*d.W + x)) xs.push(x); const mx = xs.length ? xs[0] : G.x + Math.floor(G.w/2) - 1;
+    const n = c >= 5 ? 3 : 2, step = Math.floor((G.h - 4)/(n + 1)); for (let k = 1; k <= n; k++){ const o = PL.put('chandelier', mx, G.y + 2 + k*step, 0, {why: 'hung'}); if (o) o.hung = true; } }
+  void rank; return out; }
+

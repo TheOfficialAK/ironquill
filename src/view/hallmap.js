@@ -36,10 +36,11 @@ import { makeSpec, painted, isPainted, guildKey } from './buildart.js';
 import { guildPole } from './bannerart.js';      // the guild's banner on its poles (iq-m5-066e)
 import { footOf, isTree, as3d, inside3d, isSolid, lightSpec, lightOf, faced } from '../world/catalogue.js';
 import { setArms, setNight, setTaken } from './walldeco.js';      // the guild's arms on its shields and tapestries (iq-m5-073)
-import { furnishRooms, hangWalls, setFameWall, setTakenWall } from './hallrooms.js';      // every room furnished, its back walls hung (iq-m5-073)
+import { furnishRooms, hangWalls, setFameWall, setTakenWall, greatHall } from './hallrooms.js';      // every room furnished, its back walls hung (iq-m5-073)
 import { wallOf, fameKey } from '../sim/fame.js';      // the Hall of Fame's honours on the walls (iq-m5-191)
 import { NATURE, SEASON } from '../world/rules.js';
-import { dressEstate } from './estate.js';      // the grounds made full (iq-m5-195)
+import { dressEstate } from './estate.js';
+import { lightQuarter, lightsTick } from './quarterlights.js';      // the Quarter lit at night (BC1, iq-m5-306)      // the grounds made full (iq-m5-195)
 import { sitesOf, siteWalls, siteDress, siteWork, WORK_AT, workWords, siteSay, siteLine, siteRemark, SITE_MOOD, SITE_TALK, talkKey } from './buildsite.js';
 const SITE_TALK_HEARD = (text, k) => { const B = SITE_TALK[k]; return !!B && (B.any.includes(text) || Object.values(B.v).some(L => L.includes(text))); };      // a room being raised, by stages (iq-m5-198)
 import { placer, keepLedger } from '../world/place.js';
@@ -315,6 +316,11 @@ export class HallMap {
     // room's pieces (iq-m5-073, view/hallrooms.js; the sim's old dressing on those walls taken down, so each is drawn one way)
     furnishRooms(L, put, d.decals);
     if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state !== 'ruin') hangWalls(d, B, Math.max(1, B.tier || 1)); }
+    // the Quarter lit at night from its first stage (BC1, iq-m5-306, view/quarterlights.js): lanterns at the doors, lamp posts
+    // by rank, braziers where a guard stands, each through the placer and each a real light
+    lightQuarter(this, {L, R, c, rk, put, decorLamps: !!(this.g && decorOn(this.g, 'lamps'))});
+    // the great hall grand inside by its condition (BC4, iq-m5-308, view/hallrooms.js greatHall): its columns and hearth in 3D, chandeliers
+    const greatR3 = greatHall(L, PL, c, rk);
     // ---------------- the grounds (cosmetic: nothing here changes the sim)
     const box = (q, f) => { for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) f(x, y); };
     // the kitchen garden: beds once the hall is kept, hives and a coop of hens while it is still finding its feet
@@ -363,7 +369,7 @@ export class HallMap {
         d.props.push({type: pick, x: x + .5, y: y + .5, view: true}); held.add(i); } }
     // outdoors, a well, a bench, a lamp, a cart, a fence, hay and firewood are drawn in 3D like the rest of the grounds (src/world/catalogue.js as3d); under the sky
     // means what the weather says (d.sky, closeUp): the old foundations and a room still in scaffolding are open to it (iq-m5-216)
-    this.r3 = as3d(d.props, (x, y) => !!(d.sky ? d.sky[y*W + x] : !inB(x, y)), true).concat(as3d(d.props.filter(p => p.type === 'statue' && !p.r3), () => true));      // statues in 3D indoors too, so a pair never differs
+    this.r3 = as3d(d.props, (x, y) => !!(d.sky ? d.sky[y*W + x] : !inB(x, y)), true).concat(as3d(d.props.filter(p => p.type === 'statue' && !p.r3), () => true), greatR3);      // statues in 3D indoors too, so a pair never differs
     // the beds, cots, bedrolls and the massage couch two cells long, at a person's size, and the forge's anvils on their
     // stumps (iq-m5-055, src/world/catalogue.js inside3d); a bed's second cell is kept clear here, in the view's own copy
     // of the grid (the sim's raids build their own and are unchanged)
@@ -883,6 +889,7 @@ export class HallMap {
   tick(g, dt){
     if (WD.on) watchMap(this, dt, 'the Guild Quarter');      // the stillness watchdog, only while a check has it on (sim/watchdog.js, iq-m5-232)
     this.clock += dt; this.events = []; this.openStep(dt);
+    lightsTick(this, dt);      // its lights by the hour and the watch, its windows by who is awake inside (BC1)
     for (const [k, w] of this.walkers){ const h = w.staff || w.animal ? null : g.heroes[k]; if (!w.staff && !w.animal && !h) continue;
       w.px = w.x; w.py = w.y; for (const a of ['atk', 'hit', 'cast']) w.anim[a] = Math.max(0, w.anim[a] - dt);
       if (w.glide){ seatStep(w, dt, this.seats); continue; }      // settling onto a seat or getting up (view/seating.js, iq-m5-068)
@@ -1095,14 +1102,14 @@ export class HallMap {
     // they fade open; a building shown shut hides its inside (walls, furniture, lights) as the towns do
     const t0 = performance.now(), shown = [], below = this.below;
     for (const b of this.closed || []){ if (below){ b.painted = false; continue; } if (!isPainted(b.key) && performance.now() - t0 > (this.warm ? 6 : 400)) { b.painted = false; continue; }
-      const B = painted(b.key, b.spec); b.painted = true; if (b.openK < 1) shown.push({x: b.x, y: b.y, B, a: 1 - b.openK, birds: (b.x*7 + b.y*13) % 5 === 0 ? 2 : 0}); }
+      const B = painted(b.key, b.spec); b.painted = true; if (b.openK < 1) shown.push({x: b.x, y: b.y, B, a: 1 - b.openK, birds: (b.x*7 + b.y*13) % 5 === 0 ? 2 : 0, dark: !!b.dark}); }
     this.warm = true;
     for (const b of this.closed || []){ const shut = !!b.painted && b.openK <= 0;
       if (shut !== b.hidden){ b.hidden = shut; for (let y = b.y; y < b.y + b.h; y++) d.hide.fill(shut ? 1 : 0, y*d.W + b.x, y*d.W + b.x + b.w); } }
     const liftOf = id => { const b = (this.closed || []).find(q => q.id === id); return b && b.painted && b.openK < .5 ? Math.round(b.spec.hz*.9 + 14) : 0; };
     const tags = Object.values(L.rooms).filter(r => r.max).map(r => ({id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, x: r.x + r.w/2, y: r.y, lift: liftOf(r.id)}));
     const buildings = shown.concat((this.objs || []).concat(this.r3 || []).filter(o => !d.hide[Math.floor(o.y)*d.W + Math.floor(o.x)]).map(o =>      // (a building stood whole hides its beds and anvils)
-      ({x: o.x, y: o.y, B: o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v), a: 1, birds: 0, baked: !o.from})));      // (the Quarter's banner poles fly the guild's banner, iq-m5-066e)
+      ({x: o.x, y: o.y, B: o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v, null, o.unlit ? 'unlit' : null), a: 1, birds: 0, baked: !o.from})));      // (the Quarter's banner poles fly the guild's banner, iq-m5-066e)
     return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, events: this.events, ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots()};
   }
   /* go down to the vault level, or back up to the hall */
