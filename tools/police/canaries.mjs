@@ -9,7 +9,8 @@ import * as SND283 from './sound283.mjs';      // sound and music (iq-m5-283)
 import * as CL289 from './cloud289.mjs';
 import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS (iq-m5-292)      // the cloud's save decisions (iq-m5-289)
 import * as QL306 from './lights306.mjs';
-import * as MS307 from './masses307.mjs';      // the Quarter's lights (iq-m5-306)
+import * as MS307 from './masses307.mjs';
+import * as TH307 from './talkhook.mjs';      // the Quarter's lights (iq-m5-306)
 import * as SW290 from './sweep290.mjs';      // the speed box wherever time runs (iq-m5-290)
 import * as KN from './known.mjs';
 import * as PACE from './pace.mjs';
@@ -119,6 +120,7 @@ async function soundCanary(){ const R = await imp('src/sim/run.js');
   return play(7, false) !== play(7, true) ? [] : fail('sound', 'the sim check would not catch a cue read that nudged the run.', 'tools/police/sound283.mjs'); }
 
 export const CANARIES = [
+  {name: 'talk everywhere', guards: 'data:talk everywhere: every event kind has its row and its lines (iq-m5-307)', fn: async () => (await TH307.canary()) ? [] : fail('talk everywhere', 'a kind with no row or an enforced voice with no line was not caught.', 'tools/police/talkhook.mjs')},
   {name: 'the mass grammar', guards: 'data:the mass grammar: masses inside their footprints (iq-m5-306)', fn: async () => (await MS307.canary()) ? [] : fail('the mass grammar', 'a tower past its footprint or two masses on one ground was not caught.', 'tools/police/masses307.mjs')},
   {name: 'the Quarter\'s lights', guards: 'world:the Quarter lit at night, every lamp a real light (iq-m5-306)', fn: async () => (await QL306.canary()) ? [] : fail('the Quarter\'s lights', 'a lamp lit by day, a lantern with no light or a lit window with nobody inside was not caught.', 'tools/police/lights306.mjs')},
   {name: 'the camp struck, bodies apart', guards: 'sim:the camp struck: nobody stands inside another (iq-m5-290)', fn: async () => (await SW290.strikeCanary()) ? [] : fail('the camp struck, bodies apart', 'every load set down on one spot was not caught.', 'tools/police/sweep290.mjs')},
