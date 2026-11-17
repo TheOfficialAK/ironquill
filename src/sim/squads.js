@@ -19,6 +19,7 @@ import { cultThreat } from './cult.js';
 import { heroWage } from './steward.js';      // (a wage by level: what a squad's purse pays)
 import { startOf, settle } from './guild.js';
 import { contractOpts } from './trip.js';
+import { isRift, squadRift } from './rifts.js';      // Hollow Rifts (M6.5)
 import { resolveContract } from './away.js';
 import { relicPower } from './relics.js';
 import { noteBeyond, snapParty } from './beyond.js';      // a squad's fight, to watch (iq-m5-067)
@@ -124,7 +125,7 @@ const squadLv = (g, q) => q.members.reduce((a, n) => a + (g.heroes[n].lv || 1), 
 function candidates(g, q, withCo){
   const lv = squadLv(g, q), T = g.realm.trip;
   const busy = new Set(fixSquads(g).list.filter(z => z.trip && z.trip.site).map(z => z.trip.site)); if (T && T.site && !withCo) busy.add(T.site);      // (a squad following the Company may go where it went, iq-m5-173)
-  return SITES.filter(s => !blocked(g, s) && !GRADES[s.grade].deathmark && !busy.has(s.id) && !s.quest && siteLevel(g, s) <= lv + 2);
+  return SITES.filter(s => !blocked(g, s) && (isRift(s) ? squadRift(g, s) : !GRADES[s.grade].deathmark) && !busy.has(s.id) && !s.quest && siteLevel(g, s) <= lv + 2);      // (a Hollow Rift from rank C, unless the Charter says NEVER: sim/rifts.js)
 }
 /* what a site has for the Bestiary: 1 when its families are new to the guild, 0 when the guild has finished them */
 const bestNeed = (g, s) => { const F = famsOf(s).filter(f => FAMILIES[f]); if (!F.length) return 0;

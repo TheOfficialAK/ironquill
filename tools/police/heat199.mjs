@@ -19,7 +19,7 @@ export async function data(){
   const out = [], err = (t, w) => out.push(F('error', 'heat and commissions (iq-m5-203)', t, w || AT));
   const H = await imp('src/sim/heat.js'), C = await imp('src/sim/commissions.js'), G = await imp('src/sim/guild.js'), Re = await imp('src/sim/realm.js'), Tr = await imp('src/sim/trip.js'), TIPS = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js');
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  if (!same(H.STEPS, [0, 0, 1, 2, 2, 3, 3, 4, 5]) || H.HEAT_MAX !== 5) err(`The steps by grade are ${H.STEPS}, not 1 at II, 2 at III and IV, 3 at V and VI, 4 at VII, 5 at VIII.`);
+  if (!same(H.STEPS, [0, 0, 1, 2, 2, 3, 3, 4, 5, 5, 5]) || H.HEAT_MAX !== 5) err(`The steps by grade are ${H.STEPS}, not 1 at II, 2 at III and IV, 3 at V and VI, 4 at VII, 5 at VIII and the mythic grades past it (M6.5).`);
   if (H.HEAT_TUNE.rank !== 'E') err(`The dial opens at rank ${H.HEAT_TUNE.rank}, not E.`);
   if (Math.abs(H.HEAT_TUNE.gold - .12) > .005 || Math.abs(H.HEAT_TUNE.mats - .12) > .005) err('A step does not pay about 12% more gold and materials.');
   const site = g => Re.SITES.find(s => s.grade === g && !s.dyn), fresh = rank => { const g = G.newGuild(); g.realm.rank = rank; H.fixHeat(g); return g; };
@@ -88,8 +88,8 @@ export async function sim(o){
   const DAYS = o && o.quick ? 400 : 900, {g, advance, M, hooks} = await player(4417); const { dayNo, siteById, DAY } = M.Re;
   H.setHeat(g, 5); let heatRuns = 0, bad = 0, firsts = 0, checked = 0;
   hooks.delve.push(T => { checked++; const site = siteById(T.site), opts = M.Tr.contractOpts(g, site), st = g.realm.sites[site.id] || {};
-    if (opts.heat){ heatRuns++; if (opts.heat.n > H.stepsAt(site.grade)) bad++; if (!st.clears){ firsts++; } if (opts.quest) err(`Heat on a quest's dungeon at ${site.name}.`); }
-    if (M.Tr.contractOpts(g, site, T.ent, true).heat) err('A squad\'s contract carries Heat.'); });
+    if (opts.heat && !opts.heat.rift){ heatRuns++; if (opts.heat.n > H.stepsAt(site.grade)) bad++; if (!st.clears){ firsts++; } if (opts.quest) err(`Heat on a quest's dungeon at ${site.name}.`); }
+    { const sq = M.Tr.contractOpts(g, site, T.ent, true).heat; if (sq && !sq.rift) err('A squad\'s contract carries Heat.'); } });
   let lastDay = -1;
   while (dayNo(g) < DAYS){ advance(M.Re.HOUR); if (dayNo(g) !== lastDay){ lastDay = dayNo(g); const f = C.commFaults(g); if (f.length){ err(`The board on day ${lastDay}: ${f.join('; ')}.`, AC); break; } } }
   if (bad) err(`${bad} contracts carried more Heat than their grade allows.`);

@@ -12,6 +12,8 @@ import { commissionsDay } from './commissions.js';
 import { subsDay } from './subclasses.js';
 import { isFront, isHealer, fillCls } from './classes.js';
 import { ROOMS, projectCost, canAfford, startProject, rosterCap, guildBeds, oldBeds, autoBeds, HIRE_PAST, tierOpen, tierRank, LODGINGS, hire, guildLevel, maxTier, armouryBill, FIVE_TIER } from './hall.js';
+import { loyaltyDay } from './loyalty.js';      // loyalty (M6.6)
+import { knack } from './muster.js';
 import { powerAt, dayNo, mapReach, rankIndex, gradeOfLevel, roman, RANKS } from './realm.js';
 import { MATERIALS } from './items.js';
 import { guardWage } from './vault.js';
@@ -49,6 +51,9 @@ function book(g){ fixSteward(g); return page(g); }
 /* the level the Company works at: the best four heroes */
 const topLevel = g => { const l = Object.values(g.heroes || {}).map(h => h.lv || 1).sort((a, b) => b - a).slice(0, 4); return l.length ? l.reduce((a, b) => a + b, 0) / l.length : 1; };
 /* a hero's daily wage by level (guards are paid their guard wage in vault.js; the Steward tops it up to this) */
+const LOYAL_API = g => ({squadOf: n => ((g.squads && g.squads.list) || []).find(q => (q.members || []).includes(n)) || null,
+  captainOf: n => { const q = ((g.squads && g.squads.list) || []).find(z => (z.members || []).includes(n)); const c = q && g.heroes[q.leader]; return !!(c && q.leader !== n && knack(c) >= .7); },
+  spend, wage: h => heroWage(h), reserve});
 export const heroWage = h => Math.max(2, Math.round(STEWARD_TUNE.wage * powerAt(h.lv || 1) / 720));
 /* the retainer (iq-m5-163, the guild growth's D1, signed off 7 Nov): a hero at home outside the Company and outside a squad
    draws half a wage while they train, guard, build or rest. The Company's members, anyone out with it as a stand-in or
@@ -259,7 +264,7 @@ function pickRecruit(g){
 }
 
 /* ---------------------------------------------------------------- once a day */
-export function stewardDay(g){ stewardDay0(g); commissionsDay(g); setsDay(g);      // the sets' quests heard of, seals made into pieces (iq-m5-217, sim/sets.js)      // the guild board's commissions (sim/commissions.js, iq-m5-203)
+export function stewardDay(g){ stewardDay0(g); commissionsDay(g); setsDay(g); loyaltyDay(g, LOYAL_API(g));      // loyalty worn and lifted, a hero's ask answered (sim/loyalty.js, M6.6)      // the sets' quests heard of, seals made into pieces (iq-m5-217, sim/sets.js)      // the guild board's commissions (sim/commissions.js, iq-m5-203)
   subsDay(g);      // a path for a hero at level 10 who has none (iq-m5-066, sim/subclasses.js)
   if (g && g.realm) treasuryDay(g); }      // then the Treasury's day (sim/treasuryhub.js): its works, houses, commissions and the Steward's one act by the Purse
 function stewardDay0(g){
@@ -270,7 +275,7 @@ function stewardDay0(g){
   const unpaid = [], founding = !(g.contracts > 0), due = wagesOf(g), SQ = new Map(); for (const q of (g.squads && g.squads.list) || []) for (const n of q.members || []) SQ.set(n, q);
   for (const [n, h] of Object.entries(g.heroes)){ if (founding) break; let w = due[n] || 0; if (!w) continue;
     const q = SQ.get(n); if (q && q.purse > 0){ const t = Math.min(q.purse, w); q.purse -= t; w -= t; q.paid = (q.paid || 0) + t; if (!w) continue; }      // a squad's own purse first (iq-m5-173)
-    if (g.gold >= w){ spend(g, w, 'wages'); b.wages += w; if (q) q.cost = (q.cost || 0) + w; } else { unpaid.push(n); h.mood = Math.max(-1, (h.mood || 0) - .1); } }
+    if (g.gold >= w){ spend(g, w, 'wages'); b.wages += w; if (q) q.cost = (q.cost || 0) + w; } else { unpaid.push(n); h.mood = Math.max(-1, (h.mood || 0) - .1); h.unpaid = dayNo(g); } }      // (loyalty reads the day, sim/loyalty.js, M6.6)
   for (const q of (g.squads && g.squads.list) || []){ const cap = PURSE.days*q.members.reduce((a, n) => a + (g.heroes[n] ? heroWage(g.heroes[n]) : 0), 0); if (q.purse > cap){ q.kit = (q.kit || 0) + q.purse - cap; q.purse = cap; } }      // past a month of wages, a squad's purse goes on its own kit and keep
   if (unpaid.length) feed(g, `The coffers could not cover ${unpaid.length === 1 ? unpaid[0] + '\'s wage' : unpaid.length + ' heroes\' wages'} today.`, {bad: true});
   const up = Math.min(upkeepDue(g), Math.max(0, g.gold)); if (up > 0){ spend(g, up, 'upkeep'); b.upkeep += up; }

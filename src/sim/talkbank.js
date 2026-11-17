@@ -23,6 +23,9 @@
 import { placeById, RIVERS } from './world.js';
 import { identityOf } from '../world/identity.js';      // a place's own inn, tavern and market (iq-m5-269; read only, cosmetic)
 import { SITES, DAY, HOUR, siteById } from './realm.js';
+import { FAMILIES } from './monsters.js';
+import { statsOf } from './herostats.js';
+const STATS_K = ['str', 'dex', 'int', 'wil', 'vit'];
 import { seasonAt } from './calendar.js';
 import { BEDS, LODGINGS } from './hall.js';
 import { hallCondition } from './hallstage.js';
@@ -164,6 +167,83 @@ export const TOPICS = [
     keeper: L('ours|For the ones who killed {beast}? Anything you like.', 'theirs|{by} came through here with {beast}\'s head on a cart. Loud lot.'),
     house: L('ours|proud|The head is going up in the great hall. The porters are arguing about how.', 'ours|The towns have sent thanks. A whole cart of it, mostly cheese.', 'giant|The masons say they\'ve never mounted anything that big.')}
 ,
+  /* the turning year (M6.4, sim/year.js, sim/themes.js): the part of the year that changes the play; a themed season */
+  {id: 'yearpart', feat: ['iq-m5-301'], where: 'town,hall,camp', w: .8,
+    live: g => { const Y = g.realm && g.realm.year; return Y && Y.part ? {k: Y.part} : null; },
+    say: L('winter|grim|The roads are hard going in this cold. Everything takes longer.', 'winter|wry|Prices go up with the snow. Funny, that.', 'winter|tense|Stay on the road. The drifts hide the ditches.',
+      'thaw|tense|The fords are running high. We go round or we get wet.', 'thaw|wry|Every stream in the realm thinks it is a river this week.', 'thaw|eager|The thaw. The roads will be open properly soon.',
+      'harvest|merry|Bread is cheap and the ale is fresh. I like the harvest.', 'harvest|merry|Every barn has a feast in it this month.', 'harvest|wry|The bakers practically give it away at harvest.',
+      'summer|merry|Fairs on every crossroads. The whole realm is out.', 'summer|eager|Long days. Good for the road.', 'summer|wry|Another fair. I have bought three hats.'),
+    ex: L(['winter|Why does everything cost more?', 'Winter. Everyone is burning wood they had to buy.'], ['thaw|Can we cross?', 'Not here. The water is up to a horse\'s chest.'], ['harvest|Is bread really this cheap?', 'At harvest it is. Buy now.'], ['summer|Another fair?', 'It is summer. There is always another fair.']),
+    folk: L('winter|Mind the ice on the bridge, friends.', 'thaw|The ford is out. Take the long road.', 'harvest|Fresh loaves, cheap as you like!', 'summer|There is a fair at the crossroads, have you heard?'),
+    keeper: L('winter|Prices are up, I am afraid. Winter.', 'harvest|Bread is a fifth off this month. Harvest.'), house: L('winter|The porters are bringing in more wood than ever.', 'harvest|The cook has been baking all day.')},
+  {id: 'themed', feat: ['iq-m5-301'], where: 'town,hall,camp', w: .6,
+    live: g => { const T = g.themes; if (!T || !T.id) return null; return {k: (T.got || []).includes(T.id) ? 'got' : 'on'}; },
+    say: L('on|eager|There is a feel to this season. Like something we should make our mark on.', 'on|merry|Bunting in every square. The season has a name and everyone uses it.', 'on|wry|Everyone keeps telling me what season it is. I know what season it is.', 'got|proud|The season\'s colours are ours. I want a new cloak.', 'got|merry|We earned the season. The tailors will be busy.', 'got|wry|New colours. The old ones had only just stopped fading.'),
+    ex: L(['on|What does the season want from us?', 'Three deeds. The Steward has them written up.'], ['got|Did we really earn the colours?', 'We did. Sewn free, too.']),
+    house: L('on|The seamstresses are waiting to hear if we earn the season\'s colours.')},
+  /* loyalty (M6.6, sim/loyalty.js): a hero who asked to be heard, and how it was answered */
+  {id: 'loyal', feat: ['iq-m5-300'], where: 'hall,town', w: .7,
+    live: g => { const L = g.realm && g.realm.loyal; if (!L) return null; if (L.ask && g.heroes[L.ask.hero]) return {k: 'ask', mate: L.ask.hero};
+      const e = (L.log || [])[L.log.length - 1]; if (!e || day(g) - e.day > 5 || !g.heroes[e.hero]) return null; return {k: e.choice, mate: e.hero}; },
+    say: L('ask|tense|{mate} has been sitting at the window for days. Someone should talk to them.', 'ask|wry|{mate} is asking about pay again. Loudly.', 'ask|grim|{mate} says the guild has forgotten them.',
+      'word|merry|{mate} looks lighter since they had a word with the guild.', 'word|wry|A word goes a long way with {mate}. So does ale.', 'raise|merry|{mate} got a raise. They are buying, apparently.', 'raise|proud|{mate} is out in the yard before dawn now. Funny what a raise does.',
+      'no|grim|{mate} was told not now. They have gone quiet.', 'no|wry|Not now, they told {mate}. Not ever, {mate} heard.'),
+    ex: L(['ask|What is eating {mate}?', 'Too long at home with nothing to do.'], ['raise|Did {mate} really get more pay?', 'They did. Do not ask for the same.'], ['word|Is {mate} all right now?', 'Better. Someone listened.']),
+    house: L('ask|{mate} has been short with the porters. That is not like them.', 'raise|The clerk booked a raise for {mate}. The Steward signed it himself.')},
+  /* hero stats (M6.6, sim/herostats.js): the Company's strongest, quickest, most learned, steadiest and hardiest, remarked on */
+  {id: 'stats', feat: ['iq-m5-300'], where: 'town,hall,camp', w: .6,
+    live: g => { const M = ((g.company && g.company.members) || []).filter(n => g.heroes[n]); if (M.length < 2) return null; const k = STATS_K[day(g) % STATS_K.length];
+      const best = M.map(n => [n, statsOf(g.heroes[n])[k]]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]; return {k, mate: best[0]}; },
+    say: L('str|wry|{mate} carried the litter half a mile and did not stop to breathe.', 'str|merry|If a door will not open, give it to {mate}.', 'str|proud|{mate} turned that statue on their own. I watched.',
+      'dex|wry|{mate} saw the tripwire before I saw the corridor.', 'dex|merry|Nobody picks a pocket near {mate}. Nobody tries twice.', 'dex|tense|Follow {mate}\'s feet in there. Exactly.',
+      'int|wry|{mate} read the runes on that door like a shopping list.', 'int|awed|I asked {mate} what the riddle meant. I still do not understand the answer.', 'int|merry|{mate} has opinions about every carving we pass.',
+      'wil|proud|{mate} never flinches. Not once.', 'wil|tense|When it gets bad I watch {mate}. If they are calm, I am calm.', 'wil|wry|Curses slide off {mate} like rain.',
+      'vit|wry|{mate} drank from the bad well and was fine. Of course.', 'vit|merry|{mate} could walk through a fen in winter and come out whistling.', 'vit|proud|Nothing keeps {mate} down for long.'),
+    ex: L(['str|Who forces the bars this time?', 'Who do you think. {mate}.'], ['dex|Who goes first?', '{mate}. They see everything.'], ['int|Can anyone read that?', '{mate} can.'], ['wil|How is {mate} so calm?', 'Practice. And stubbornness.'], ['vit|Is {mate} ever ill?', 'Not that anyone has seen.']),
+    house: L('str|The porters asked {mate} to move the anvil. They did, in one go.', 'int|{mate} spent the evening in the archive again.')},
+  /* enemies that adapt (M6.5, sim/adapt.js): a family that has learned from the Company, or one going back to its old ways */
+  {id: 'adapt', feat: ['iq-m5-299'], where: 'town,hall,camp', w: .9,
+    live: g => { const A = g.realm && g.realm.adapt; const e = A && (A.log || [])[A.log.length - 1]; if (!e || day(g) - e.day > 8) return null;
+      const F = A.fam[e.fam] || {}; return {k: e.k, fam: ((FAMILIES[e.fam] || {}).plural) || e.fam, more: ({archer: 'archers', caster: 'casters', brute: 'brutes', skirmisher: 'flankers'})[({blades: 'archer', shields: 'archer', arrows: 'caster', spells: 'brute', notank: 'skirmisher'})[F.way]] || 'more of them'}; },
+    say: L('up|tense|The {fam} have changed. More {more} every time we go in.', 'up|wry|The {fam} are learning. I do not like monsters that learn.', 'up|grim|They saw how we fight. Now the {fam} bring {more}.', 'fade|wry|The {fam} have forgotten us already. Good.', 'fade|eager|We fought the {fam} another way and they never knew what to do.'),
+    ex: L(['up|Is it me, or are there more {more}?', 'It is not you. The {fam} have worked us out.'], ['up|What do we do?', 'Something else. Anything else.'], ['fade|They are back to how they were.', 'Because we are not.']),
+    folk: L('up|They say the {fam} in the old places are cleverer than they were.'), keeper: L('up|Hunters say the {fam} have changed their ways. Mind yourselves.'), house: L('up|The Steward has been reading the Bestiary late into the night.')},
+  /* guild raids (M6.5, sim/guildraid.js): one set and on the way, one just won or lost */
+  {id: 'graid', feat: ['iq-m5-299'], where: 'town,hall,camp', w: 1,
+    live: g => { const G = g.realm && g.realm.graid; if (!G) return null; if (G.plan) return {k: 'set', ward: G.plan.name.replace(/^The /, 'the '), with: G.plan.parties.map(p => p.name).join(' and ')};
+      const L = (G.log || [])[G.log.length - 1]; if (L && day(g) - L.day <= 6) return {k: L.won ? 'won' : L.shut ? 'shut' : 'lost', ward: L.name.replace(/^The /, 'the '), with: L.with.map(p => p.name).join(' and ')}; return null; },
+    say: L('set|eager|Three parties into {ward}. Never seen the like.', 'set|tense|We take the first wing. The others had better pull their levers.', 'set|wry|Two other guilds on our flanks. Let us hope they read the same map.',
+      'won|proud|We took the heart of {ward}. It took all three of us.', 'won|merry|Three guilds round one fire after {ward}. Good night.', 'won|wry|Next time I want a wing with fewer stairs.', 'shut|grim|Both other wings fell back. We stood at the heart\'s door, shut out.', 'shut|wry|All that way for a locked door.', 'shut|tense|Two parties carried out. It is worse down there than anyone said.', 'lost|grim|We reached the heart of {ward} and it threw us out.', 'lost|wry|The master of {ward} was not impressed by any of us.', 'lost|tense|We got out of {ward}. That is the best I can say.'),
+    ex: L(['set|What if one of the others falls back?', 'Then we go round for their lever ourselves.'], ['won|Did you see the levers go?', 'I heard them. Like the whole place unlocking.'], ['shut|Whose fault was it?', 'Nobody\'s. The wings were worse than anyone thought.']),
+    folk: L('set|They say three guilds are going into {ward} at once.', 'won|The «G» and {with} took the heart of {ward}!'),
+    keeper: L('set|Into {ward}? Then eat well first.'),
+    house: L('set|The Steward has drawn three routes on one map. He says it is a guild raid.')},
+  /* the mythic grades (M6.5, sim/mythic.js): Grade IX or X just opened; a grand dungeon's master in its mythic form */
+  {id: 'mythic', feat: ['iq-m5-299'], where: 'town,hall,camp', w: .9,
+    live: g => { const R = g.realm; if (!R || !(R.mythicSeen >= 9) || day(g) - (R.mythicOn || 0) > 10) return null; return {k: R.mythicSeen >= 10 ? 'ten' : 'nine'}; },
+    say: L('nine|awed|Past Grade VIII. I did not know there was a past.', 'nine|tense|They say the Grade IX halls go down further than the maps.', 'nine|eager|After the Crypt of Ash, I thought we were done. Apparently not.',
+      'ten|grim|Grade X. Even the Steward said it quietly.', 'ten|proud|Three Grade IX dungeons cleared. There is only one grade left.', 'ten|tense|Grade X. I keep checking my straps.'),
+    ex: L(['nine|What is past Grade VIII?', 'Grade IX. Deeper, and worse, and richer.'], ['ten|Is there anything past X?', 'Ask me when we come back from one.']),
+    folk: L('nine|The «G» goes where no guild\'s maps go, now.', 'ten|They say the «G» has opened the last grade of all.'),
+    keeper: L('nine|Past Grade VIII? Then you will want the good rope.'),
+    house: L('nine|The Steward has had new maps drawn. Most of them are blank.')},
+  /* Hollow Rifts (M6.5, sim/rifts.js): one torn open near by, the hardest kind, closed by the Company or another guild */
+  {id: 'rift', feat: ['iq-m5-299'], where: 'town,hall,camp', w: 1,
+    live: g => { const F = g.realm && g.realm.rifts; if (!F) return null; const S = SITES.filter(s => s.dyn === 'rift' && s.rift);
+      const open = S.find(s => !s.gone), last = (F.log || []).slice().reverse().find(e => (e.k === 'ours' || e.k === 'theirs') && day(g) - e.day <= 5);
+      if (last) return {k: last.k, rift: last.site.replace(/^The /, 'the '), by: last.by || ''};
+      if (open) return {k: open.rift.hard ? 'hard' : 'open', rift: open.name.replace(/^The /, 'the ')};
+      return null; },
+    say: L('open|tense|They say {rift} has torn open. Halls that should not be there.', 'open|eager|A Rift, open for three days. I would like a look inside before it shuts.', 'open|wry|Another hole in the world. Somebody should really fix these.',
+      'hard|grim|This Rift is the worst kind. Four kinds of trouble at once.', 'hard|eager|The hardest Rift yet. If we can do that one, we can do anything.',
+      'ours|proud|We closed {rift}. It shut behind us like a door.', 'ours|merry|I brought back a bit of {rift}. It hums at night.', 'ours|wry|My ears are still ringing from {rift}.',
+      'theirs|wry|{by} got to {rift} before us. Next time.', 'theirs|grim|{by} closed {rift}. Fair enough. There will be another.'),
+    ex: L(['open|What is it like, inside a Rift?', 'Wrong. The stone is the wrong colour and the air tastes of storms.'], ['open|tense|Do we go in?', 'If the Steward says so. Three days and it is gone.'],
+      ['hard|Four conditions at once?', 'And the pay to match, they say.'], ['ours|proud|Did you see it close?', 'I heard it. Like a breath let out.'], ['theirs|Should we have gone?', 'There will be another within the week.']),
+    folk: L('open|There\'s a light in the sky over {rift}. Violet, like a bruise.', 'open|tense|Nobody goes near {rift}. Things came out of it, the shepherds say.', 'ours|They say the «G» closed {rift}! Went in and shut it from inside.', 'theirs|{by} came back from {rift} singing.'),
+    keeper: L('open|Going into the Rift? Take an extra torch. The dark in there is hungry.', 'ours|You closed {rift}? Then this one is on the house.', 'hard|They say {rift} is the worst yet. I would not.'),
+    house: L('open|The Steward has the map out. There\'s a Rift open, he says.', 'ours|The porters set the shard up in the trophy room. It glows a little at night.')},
   /* guilds together (iq-m5-291, M6.3, sim/together.js, sim/waitroom.js): a pact sworn, steady or cooling; an ally's call;
      what was shared with an ally; the waiting room's listings; the coalition against a Nemesis */
   {id: 'pact', feat: ['iq-m5-291'], where: 'town,hall,camp', w: .9,
@@ -970,6 +1050,9 @@ export const FEATURES = {
   'iq-m5-280': {what: 'a hero let go from the guild for good: friends downcast, the others, the Steward and the household; the walk out by the gate', topics: ['let_go'], leave: true},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
+  'iq-m5-301': {what: 'the turning year: winter, the thaw, harvest and summer in play; a themed season and its colours earned', topics: ['yearpart', 'themed']},
+  'iq-m5-300': {what: 'hero stats (the Company\'s strongest, quickest, most learned, steadiest and hardiest) and loyalty (a hero who asks to be heard, and the answer)', topics: ['stats', 'loyal']},
+  'iq-m5-299': {what: 'Hollow Rifts (one torn open, the hardest kind, closed by the Company or another guild), the mythic grades opening, guild raids of three parties and enemies that adapt', topics: ['rift', 'mythic', 'graid', 'adapt'], wall: ['rift_open', 'rift_closed']},
   'iq-m5-291': {what: 'guilds together: a pact sworn, held or cooling, an ally\'s call, what was shared with an ally (a joint run, a town held, a caravan, the hall defended, a raid ridden, a hunt), the waiting room\'s listings, the coalition against a Nemesis', topics: ['pact', 'ally_call', 'together_done', 'waiting_room', 'coalition'], wall: ['pact_offer', 'pact_sworn', 'pact_broken', 'held_town', 'caravan_done', 'coalition']},
   'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']},
   'iq-m5-276': {what: 'raiding rival halls: the warband riding and inside, a raid won or beaten off, a truce, the walls raised, the hall after a raid on it, the insurers paying back, a relic ransomed home, a sellsword band hired and riding; the rivals\' posts about it', topics: ['war_ride', 'war_after', 'war_truce', 'war_walls', 'war_aftermath', 'war_hall', 'war_table', 'war_insure', 'war_ransom', 'war_sellswords'], wall: ['raided_by', 'beat_raid']},
@@ -998,6 +1081,8 @@ export const SAMPLES = {
   tenant_news: [{site: 'the Sunken Crypt', k: 'wrong'}, {site: 'the Sunken Crypt', k: 'heard'}],
   road_tale: ['bandits', 'bridge', 'quick'].flatMap(kind => ['true', 'false', 'heard'].map(k => ({road: 'the road north-west of Greywater', k, kind}))),
   comm_deed: [{k: 'deed'}],
+  yearpart: ['winter', 'thaw', 'harvest', 'summer'].map(k => ({k})), themed: [{k: 'on'}, {k: 'got'}], stats: ['str', 'dex', 'int', 'wil', 'vit'].map(k => ({k, mate: 'Wren'})), loyal: ['ask', 'word', 'raise', 'no'].map(k => ({k, mate: 'Halvard'})), mythic: [{k: 'nine'}, {k: 'ten'}], adapt: [{k: 'up', fam: 'undead', more: 'archers'}, {k: 'fade', fam: 'undead', more: 'archers'}], graid: ['set', 'won', 'shut', 'lost'].map(k => ({k, ward: 'the Deep Wards of Miller\'s Barrow', with: 'the Gilded Horn and the Brass Owls'})),
+  rift: [{k: 'open', rift: 'the Violet Rift'}, {k: 'hard', rift: 'the Violet Rift'}, {k: 'ours', rift: 'the Violet Rift', by: ''}, {k: 'theirs', rift: 'the Violet Rift', by: 'The Gilded Horn'}],
   beast_near: ['here', 'far', 'hunt'].map(k => ({k, beast: 'the Thornback', Beast: 'The Thornback', place: 'Ashcombe'})), pact: ['sworn', 'held', 'cool'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), ally_call: ['hold', 'caravan', 'asked'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn', town: 'Ashcombe'})), together_done: ['joint', 'held', 'caravan', 'defend', 'rode', 'hunt'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), waiting_room: [{k: 'hunt', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'Ashcombe'}, {k: 'joint', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'the Sunken Crypt'}], coalition: ['feud', 'won', 'broken'].map(k => ({k, foe: 'the Black Lantern', Foe: 'The Black Lantern'})), beast_rank: [{k: 'top', hero: 'Brynja', by: '', beast: 'the Thornback', healer: 'Brann'}, {k: 'theirs', hero: 'Ser Hale', by: 'the Gilded Horn', beast: 'the Ossuary Colossus', healer: 'Brann'}, {k: 'lost', hero: 'Wren', by: '', beast: 'Greymaw', healer: ''}], beast_slain: [{k: 'ours', beast: 'the Thornback', by: ''}, {k: 'theirs', beast: 'the Thornback', by: 'The Gilded Horn'}, {k: 'giant', beast: 'the Ossuary Colossus', by: ''}],
   afloat: ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'].map(ev => ({ev})),
   epic_waits: [{story: true, season: false}], epic_trailhead: [{place: 'Cragfoot'}], epic_journey: [{road: 'the Greenway'}], epic_larkspire: [{}], epic_makers: [{item: 'The Bow That Sings'}], epic_skyiron: [{k: 'piece'}], epic_runner: [{}], epic_joining: [{name: 'Maud Ferrers'}],

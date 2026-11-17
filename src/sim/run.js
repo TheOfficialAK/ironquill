@@ -26,6 +26,7 @@ import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossA
 import { isOpenAir } from './settings.js';      // (the forest spirits' sun, iq-m5-081)
 import { rollGem, gemName } from './forge.js';
 import { heatRun, HEAT_HOOKS, heatInfo } from './heat.js';
+import { checkBonus, strengthK } from './herostats.js';      // hero stats (M6.6)
 import { HEAT_LOG, HEAT_T } from './heattalk.js';      // the chronicle's Heat lines (iq-m5-203)
 import { POWERS, PWR, powerFit, ROLL_PAGE, rollPages } from './powers.js';      // legendary and ancestral powers (iq-m5-199)
 import { ladderInit, ladderPre, ladderFloor, ladderTick, ladderBusy, eliteAura, hitK, thornsBack, ladderMark, ladderHeal, ladderDown, ladderLtDown, twistBegin, twistDone, ladderResult } from './delve.js';      // the unlock ladder in the dungeon (iq-m5-077)
@@ -257,10 +258,11 @@ export function newRun(opts){
   };
   // a longer dungeon is packed for: draughts, bandages and bread for every floor past the third
   if (run.floors > 3){ const k = run.floors / 3; for (const key of ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch']) run.supplies[key] = Math.round(run.supplies[key]*k); }
-  run.gs = powerAt(run.level) / 720 * (opts.level ? GRADES[Math.max(1, Math.min(8, run.grade))].gold || 1 : 1);      // gold found grows with the dungeon's level (and by grade, iq-m5-060, as time away pays)
+  run.gs = powerAt(run.level) / 720 * (opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].gold || 1 : 1);      // gold found grows with the dungeon's level (and by grade, iq-m5-060, as time away pays)
   run.ns = numScale(run.level);                                       // the size of the numbers on screen
   // boss strength by grade (tuned so a party that knows the bosses wins about 4 in 5); test runs without a site keep the M1 tuning
-  run.bossF = opts.bossF != null ? opts.bossF : opts.level ? GRADES[Math.max(1, Math.min(8, run.grade))].bossF : 1;
+  run.gfind = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].find || 1 : 1;      // legendary and ancestral finds more often at Grades IX and X (M6.5, m2 A)
+  run.bossF = opts.bossF != null ? opts.bossF : opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].bossF : 1;
   run.pages = rollPages(opts.guild);      // the Armourer's Roll's filled pages (iq-m5-199)
   run.kitMatch = !!opts.level;      // masters meet the expected kit and half the gap (3B, iq-m5-170); test runs without a site keep the M1 tuning
   run.useSkills = !!opts.level && !opts.noSkills;                    // skills (iq-m5-015) on real contracts; test runs keep the M1 tuning
@@ -268,7 +270,8 @@ export function newRun(opts){
   // where: the site's kind and country (the puzzles that fit it); pzAvoid: the puzzles the guild met lately (settle)
   // (the guardians a touch lighter for the wear puzzles and side passages put on a party: tools/gradetest.mjs)
   run.sprawl = !!opts.level && !opts.noPuzzles; if (run.sprawl && opts.bossF == null) run.bossF *= SPRAWL_TUNE.boss;
-  if (run.sprawl && run.grand && opts.bossF == null) run.bossF *= GRAND_BOSS[run.grand] || 1;      // a grand place's guardians and master a little stronger (iq-m5-130, the user, 4 Nov)
+  if (run.sprawl && run.grand && opts.bossF == null) run.bossF *= GRAND_BOSS[run.grand] || 1;
+  if (opts.graid && opts.heartK) run.bossF *= opts.heartK; run.graidShut = !!(opts.graid && opts.graid.shut);      // (two wings fell back: the heart's door stays shut, g3 A)      // a guild raid's master stands strong enough for the parties at its heart (sim/guildraid.js, M6.5)      // a grand place's guardians and master a little stronger (iq-m5-130, the user, 4 Nov)
   run.sky = !!(opts.site && isOpenAir(siteById(opts.site)) && opts.daylight !== false && !(opts.weather && /rain|storm|snow/.test(opts.weather.k || '')));      // under an open sky in daylight (the forest spirits mend in it, iq-m5-081)
   run.where = opts.where || placeWhere(opts.site ? siteById(opts.site) : null); run.pzAvoid = (opts.pzAvoid || []).slice(); run.pzMet = [];
   // another guild's party came in by the same entrance
@@ -488,8 +491,8 @@ function heroDefense(run, h){
    they make a fight faster, never safer. Other foes that match the party (a rival's party in a dungeon, a road scene's)
    still match the whole kit. */
 export const BOSS_KIT = {on: true, half: .5, cap: .12,
-  exp: {off: [1, 1.4, 1.65, 1.9, 2.7, 4.1, 5.2, 5.9, 6.6], def: [1, 1.35, 1.55, 1.85, 2.6, 4.05, 4.6, 5.1, 5.6]}};      // (Grades I to VI the long road's own on four seeds to day 3,000; VII and VIII carried on, roughly)
-export function expectedKit(grade){ const g = Math.max(1, Math.min(8, Math.round(grade || 1))); return {off: BOSS_KIT.exp.off[g], def: BOSS_KIT.exp.def[g]}; }
+  exp: {off: [1, 1.4, 1.65, 1.9, 2.7, 4.1, 5.2, 5.9, 6.6, 7.2, 7.8], def: [1, 1.35, 1.55, 1.85, 2.6, 4.05, 4.6, 5.1, 5.6, 6.1, 6.6]}};      // (IX and X carried on, M6.5)      // (Grades I to VI the long road's own on four seeds to day 3,000; VII and VIII carried on, roughly)
+export function expectedKit(grade){ const g = Math.max(1, Math.min(10, Math.round(grade || 1))); return {off: BOSS_KIT.exp.off[g], def: BOSS_KIT.exp.def[g]}; }
 /* the party's kit on its own (gear, gems, perks and scars; no skills), as the two numbers a master matches, read against
    each hero's own level: how good their gear is for who they are (a hero above the contract's level carries finer gear
    for it, and that the master still matches in full: only the kit's quality counts half) */
@@ -526,8 +529,8 @@ function enterFloor(run, idx){
   run.keyHeld = false; run.gateOpen = false; run.gateApproach = null; run.goal = null;
   run.foes = []; run.shots = []; run.drops = []; run.busy = null; run.floorStart = run.t; run.trail = [];
   if (idx > 0 && run.bb) note(run, 'new_floor', {floor: idx + 1});
-  if (idx === 0 && run.heat && run.heat.n && !run.scene && !run.raid){ const L = HEAT_LOG.in, mods = run.heat.mods.map(k => ((heatInfo(k) || {name: k}).name || '').toLowerCase()).join(', ');      // going in under Heat: the chronicle says so, and the Company talks of it (cosmetic: the line by the seed, never a stream)
-    logLine(run, L[hashSeed(run.seed >>> 0, 'heatlog') % L.length].replace('{n}', run.heat.n).replace('{mods}', mods), 'warn'); if (run.bb) note(run, 'heat_on', {floor: 1}); }
+  if (idx === 0 && run.heat && run.heat.n && !run.scene && !run.raid){ const L = run.heat.rift ? HEAT_LOG.rift : HEAT_LOG.in, mods = run.heat.mods.map(k => ((heatInfo(k) || {name: k}).name || '').toLowerCase()).join(', ');      // going in under Heat: the chronicle says so, and the Company talks of it (cosmetic: the line by the seed, never a stream)
+    logLine(run, L[hashSeed(run.seed >>> 0, 'heatlog') % L.length].replace('{n}', run.heat.n).replace('{mods}', mods), 'warn'); if (run.bb && !run.heat.rift) note(run, 'heat_on', {floor: 1}); }
   if (idx > 0) earn(run, XPW.floor);
   run.badFront = null; run.descending = false; run.engaging = false; run.stairsSeen = false; run.arenaSeen = false; run.pushOn = false; run.heading = [1, 1]; run.zones = [];
   run.partyPower = run.heroes.reduce((a, h) => a + kitValue(h), 0) / run.heroes.length;
@@ -1031,17 +1034,18 @@ function startDoor(run){
   const party = run.heroes.filter(h => !h.dead && !h.grave), kit = bossKit(run.finalBoss), hp = avgHp(run);
   const odds = bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true, (run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? run.bosses.final.k : 1)*(run.sprawl ? SPRAWL_TUNE.boss : 1), run.floors)*Math.pow(party.length/4, 1.5)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0)*(run.survey ? 1.08 : 1)*(run.tale && run.tale.spot && run.tale.truth === 'worse' ? TALE.door : 1);      // (a survey: the Steward reads the lair surer, sim/scholars.js; a worse tale seen through, warier: sim/tales.js)
   const call = doorCall(odds, run.charter.temperament, rng(hashSeed(run.seed, 'door')));
+  if (run.graidShut) call.back = true;      // a guild raid whose levers were not pulled: the heart stays shut (sim/guildraid.js)
   run.door = {t: DOOR_T, call, odds}; run.goal = null;
-  logLine(run, `The party gathers at the lair door. ${bossThe(run.bossName, true)} waits beyond. The odds look ${call.word}.`, 'warn');
+  logLine(run, run.graidShut ? `The party reaches the heart's door. Both its locks are still fast: no lever was pulled in the other wings.` : `The party gathers at the lair door. ${bossThe(run.bossName, true)} waits beyond. The odds look ${call.word}.`, 'warn');
   run.events.push({type: 'door', word: call.word, back: call.back});
 }
 function doorStep(run){
   const D = run.door; D.t -= DT; if (D.t > 0) return;
-  run.door = null; run.doorDone = true; const back = run.doorPick ? run.doorPick === 'back' : D.call.back;
+  run.door = null; run.doorDone = true; const back = run.graidShut || (run.doorPick ? run.doorPick === 'back' : D.call.back);
   if (back){ run.doorBack = true; run.state = 'lost'; run.endT = 3;
     // they watched it from the door: a little of every move learned
     const kit = bossKit(run.finalBoss); for (const h of run.heroes) for (const m of BOSS_MOVES[kit] || []){ const k = h.name + '.' + m, n = Math.min(3, (run.know[k] || 0) + .175); run.know[k] = n; run.events.push({type: 'lesson', key: k, n}); }
-    logLine(run, run.doorPick ? 'On your word, the party turns back from the lair unfought.' : 'The Steward judges the odds too long. The party turns back from the lair unfought.', 'warn'); return; }
+    logLine(run, run.graidShut ? 'The heart stays shut. The party turns back up its wing, carrying what it found.' : run.doorPick ? 'On your word, the party turns back from the lair unfought.' : 'The Steward judges the odds too long. The party turns back from the lair unfought.', 'warn'); return; }
   logLine(run, run.doorPick ? 'On your word, the party goes in.' : 'The Steward weighs it, and sends them in.', 'warn');
   decide(run, true);
 }
@@ -1423,7 +1427,7 @@ function trailAt(run, L, back){
 
 /* ------------------------------------------------------------------ gear */
 function lootRarity(run, table){
-  const bump = run.floorIdx*.04 + standing(run).reduce((a, h) => a + stat(h, 'find'), 0)/4, r = run.r()/(run.heat ? run.heat.findK : 1);      // (Heat: finer finds within the grade's limit)
+  const bump = run.floorIdx*.04 + standing(run).reduce((a, h) => a + stat(h, 'find'), 0)/4, r = run.r()/(run.heat ? run.heat.findK : 1)/(run.gfind || 1);      // (Heat: finer finds within the grade's limit; the mythic grades' own, M6.5)
   for (const [rar, p] of table){ if (r < p + (rar === 'unc' ? -bump : 0) + (rar === 'leg' || rar === 'epi' ? bump/2 : 0)) return capRarity(run.grade, rar); }
   return capRarity(run.grade, 'rar');
 }
@@ -1706,7 +1710,7 @@ function dropLoot(run, foe){
   let rar = null;
   if (foe.boss) rar = 'anc';
   else if (foe.rank === 'champion') rar = foe.m && foe.m.named ? (run.r() < .5 ? 'leg' : 'epi') : (run.r() < .3 ? 'epi' : 'rar');      // a champion always leaves something good
-  else { const r = run.r()/lm/(run.heat ? run.heat.findK : 1); if (r < .005*(1 + run.floorIdx)) rar = 'leg'; else if (r < .02 + (foe.elite ? .06 : 0)) rar = 'epi'; else if (r < .05 + (foe.elite ? .1 : 0)) rar = 'rar'; }
+  else { const r = run.r()/lm/(run.heat ? run.heat.findK : 1)/(run.gfind || 1); if (r < .005*(1 + run.floorIdx)) rar = 'leg'; else if (r < .02 + (foe.elite ? .06 : 0)) rar = 'epi'; else if (r < .05 + (foe.elite ? .1 : 0)) rar = 'rar'; }
   if (!rar) return;
   rar = capRarity(run.grade, rar);                                    // a dungeon's grade sets the best it can drop
   const it = rar === 'anc' && foe.kind === 'boss' && run.grade >= 7 ? Object.assign(kingsbane(run.r, run.level), {id: run.nextId++}) : newItem(run, rar);
@@ -2459,7 +2463,7 @@ const span = h => Math.max(1, Math.floor(acu(h)*3.4));
 function lanternOf(run, h){ const v = h.pwK && h.pwK.lantern; if (!v) return 0; const W = WX(run); if (!(W.sight < 1 || run.floorIdx >= 2 || W.wade < 1)) return 0; pwFire(run, h, 'lantern'); return Math.round(v); }
 function check(run, h, kind, m, dc, extra){
   let r = 1 + Math.floor(run.r()*20);
-  const b = Math.round((h.acumen - .5)*10) + (m ? Math.floor(lesson(run, h, m)) : 0) + (extra || 0) +
+  const b = Math.round((h.acumen - .5)*10) + (m ? Math.floor(lesson(run, h, m)) : 0) + (extra || 0) + (kind === 'puzzle' ? 0 : checkBonus(h, kind)) +      // (the hero's stats, sim/herostats.js, M6.6: a puzzle's own stat comes in its bonus)
     (kind === 'save' ? stat(h, 'save') + (has(h, 'crown') ? 1 : 0) : kind === 'spot' ? stat(h, 'spot') + (has(h, 'sixthdawn') ? 3 : 0) + (hasTrait(h, 'vigilant') ? 2 : 0) + lanternOf(run, h) : 0);
   let ok = r === 20 || (r === 2 && kind === 'save' && has(h, 'crown')) || (r !== 1 && r + b >= dc);
   if (!ok && kind === 'save' && has(h, 'seventh') && h.rerollFight !== run.fightNo){ h.rerollFight = run.fightNo; run.events.push({type: 'roll', id: h.id, kind, r, b, dc, ok}); r = 1 + Math.floor(run.r()*20); ok = r === 20 || (r !== 1 && r + b >= dc); }
@@ -2608,7 +2612,7 @@ function bossAct(run, f, k, heroes, tgt){
     if (ro > 1.001){ f.hp = Math.round(f.hp*ro); f.maxHp = Math.round(f.maxHp*ro); } if (rd > 1.001) f.scale *= rd; f.gearF = P.adds; }
   if (f.downsAt == null) f.downsAt = run.downs || 0;
   if (!run.met.has(f.kit)){ run.met.add(f.kit); note(run, 'boss_seen', {boss: f.name}); { const mk = typeof f.mythic === 'string' ? f.mythic : f.spec && typeof f.spec.mythic === 'string' ? f.spec.mythic : null; if (mk) hookNote(run, 'mythic:' + mk); } run.events.push({type: 'bossmet', kit: f.kit}); ctx(run, 'boss', 5, 10); logLine(run, `${f.name} stirs.`, 'warn');
-    if (run.heat && run.heat.guard > 1 && (f.boss || f.lt) && !run.scene && !run.raid){ const L = HEAT_LOG.guard; logLine(run, L[hashSeed(run.seed >>> 0, f.kit, 'heatguard') % L.length].replace('{boss}', f.name), 'warn'); note(run, 'heat_guard', {boss: f.name});
+    if (run.heat && run.heat.guard > 1 && (f.boss || f.lt) && !run.scene && !run.raid){ const L = run.heat.rift ? HEAT_LOG.riftguard : HEAT_LOG.guard; logLine(run, L[hashSeed(run.seed >>> 0, f.kit, 'heatguard') % L.length].replace('{boss}', f.name), 'warn'); note(run, 'heat_guard', {boss: f.name});
       const hs = run.heroes.filter(h => h.alive && !h.downed && !h.asleep && !run.bubbles.some(b => b.id === h.id)), h = hs.length ? hs[hashSeed(run.seed >>> 0, f.kit, 'heatbark') % hs.length] : null;      // someone says so, a bark as the fight begins (talk can never land at first sight)
       if (h){ const t = freshBark(run, (HEAT_T.heat_guard.open[voiceOf(h)] || HEAT_T.heat_guard.open.stoic).map(x => x.split('{boss}').join(f.name)).filter(x => x.length <= TALK_FIT - 12)); if (t) bubble(run, h, voiceLine(run, h, t)); } } }      // a guardian made stronger by the Heat (iq-m5-203)
   for (const key in f.tm) f.tm[key] -= DT*(f.cdK || 1);
@@ -4019,7 +4023,7 @@ function exitFor(run, f){ const V = run.d.vessel;
    only: such scenes are watched from their notes (view/beyondscene.js), settled before, and change nothing; the road's own
    scenes never set carry. CARRY: the paces (a share of a walk), the litter's length, who comes round when all are down */
 export const CARRY = {bear: .55, litter: .5, limp: .62, len: .62, back: 1.25, rise: n => n >= 5 ? 2 : 1, hurt: .5};
-const carryK = e => !e ? 1 : e.litterOf ? CARRY.litter : e.bearing ? CARRY.bear : e.limp ? CARRY.limp : 1;
+const carryK = e => !e ? 1 : e.litterOf ? CARRY.litter : e.bearing ? CARRY.bear*strengthK(e) : e.limp ? CARRY.limp : 1;      // (a strong bearer a little quicker, sim/herostats.js, M6.6)
 const CARRY_SAY = {lift: ['I have you. Hold on.', 'Up you come. Easy.', 'Got you. Don\'t fight me.', 'On my shoulders, then.'],
   litter: ['Lift on three. One, two...', 'Gently. Keep the poles level.', 'Steady with them.'],
   come: ['...still here. Just.', 'Not done yet.', 'Help me up.']};
