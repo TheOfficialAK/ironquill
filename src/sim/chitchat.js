@@ -21,8 +21,7 @@ function skyOf(g, o){ const W = weatherAt(g); if (W.k !== 'rain' && W.k !== 'sto
   const p = n ? precipFalls(n[0], n[1], P ? P.region : 'vellmarch', seasonAt(Math.floor((g.clock || 0)/DAY) + 1).month) : 0; return p === 2 && W.k === 'rain' ? Object.assign({}, W, {k: 'snow'}) : W; }
 import { moodExchange, moodLine, FOLK, MINSTREL, PATRON } from './mood.js';
 import { questLog } from './questlog.js';
-import { saidLately, VIEW_MEM, voiceFor } from './voices.js';
-import { reactLine, groupLine, HOOK } from './talkhook.js';      // talk everywhere: what just happened, by its kind (TK1, iq-m5-307)
+import { saidLately, VIEW_MEM } from './voices.js';
 import { joinStage, JOIN_TUNE, NEW_EX, NEW_SAY, ABOUT_NEW, CHORUS, sayHere } from './newtalk.js';      // a newcomer's weeks, and a full Company together (iq-m5-147)
 import { FOUNDER_PART } from './classes.js';
 import { washouts } from './roadcross.js';      // the bridges the flood took (iq-m5-216)
@@ -150,10 +149,6 @@ export function heroChat(g, name, where, o, rnd){
   // what is going on now (sim/talkbank.js, iq-m5-202): a raid coming, squads called home, a dungeon filled again, a friend
   // worn thin, the coach ride in; weighed up when something is going on, so the talk follows the situation
   { const tc = topicChat(g, name, where, o, r, t => saidLately(null, t)); if (tc) add([tc.text], TALKBANK_TUNE.chat, {}, 'topic:' + tc.topic); }
-  // what just happened, by its kind (sim/talkhook.js, TK1): a road's danger met, a town's day, a floor's turn; the Company's
-  // own lines for it in the speaker's voice, else its family's; a hero outside the Company speaks as the guild's heroes
-  { const h0 = g.heroes[name], co = ((g.company || {}).members || []).includes(name), hk = h0 ? reactLine(g, voiceFor(h0), where, o, r, co ? 'company' : 'heroes') : null;
-    if (hk){ const tx = hk.text.replace(/^([a-z]+\|)+/, ''); add([tx], HOOK.chat, Object.assign({place: P ? P.name : '', mate: mates[0] || ''}, hk.slots), 'hook:' + hk.kind); } }
   if (!pool.length) return null;
   // a line said lately (by anyone) is not said again inside the span (iq-m5-114); a pool with nothing fresh steps aside
   for (const p of pool) p[0] = p[0].filter(t => !saidLately(null, fill(t, p[2]))); const live = pool.filter(p => p[0].length); if (!live.length) return null;
@@ -255,7 +250,6 @@ export function folkMood(g, role, o, rnd){
   if (o && o.place && bellNow(g, o.place)) keys.push('bell', 'bell');      // raiders passed on their road to the hall (iq-m5-216)
   if (o && o.raided) keys.push('burned', 'burned'); if (o && o.feast) keys.push('feast', 'feast'); if (W.k === 'storm') keys.push('storm'); if (W.k === 'fog') keys.push('fog'); if (W.k === 'snow') keys.push('snow');
   if (cult) keys.push('cult'); if (H >= 5 && H < 8) keys.push('dawn'); if (H >= 23 || H < 3) keys.push('late'); if (o && o.hardship) keys.push('hardship');
-  if (role === 'folk'){ const hk = groupLine(g, 'folk', 'town', o || {}, r); if (hk && !saidLately(null, hk.text)) return hk.text.replace(/^([a-z]+\|)+/, ''); }      // what just happened near them (sim/talkhook.js, TK1)
   if (role === 'folk' && r() < TALKBANK_TUNE.folk){ const x = otherLine(g, 'folk', 'town', o || {}, r, t => saidLately(null, t)); if (x) return x.text; }      // what is going on (sim/talkbank.js, iq-m5-202)
   const ok = keys.filter(k => T[k]); if (!ok.length || r() < .45) return null;
   const L = T[ok[Math.floor(r()*ok.length)]]; return L[Math.floor(r()*L.length)];
