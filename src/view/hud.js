@@ -44,7 +44,7 @@ import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProj
 import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage, raidCountdown, raidReplays, raidReplay } from '../sim/vault.js';
 import { callLine } from '../sim/raidcall.js';      // the Steward's call for a raid (iq-m5-197)
 import { bellLine } from '../sim/militiabell.js';      // the bells rung on the raiders' road (iq-m5-216)
-import { fixSteward, stewardPlan, weekBooks, onRetainer, MAT_PRICE, matPrice, buyMat, queueRoom, queueTier, fixQueue, QUEUE_MAX } from '../sim/steward.js';
+import { fixSteward, stewardPlan, weekBooks, onRetainer, MAT_PRICE, matPrice, buyMat, queueRoom, queueTier, fixQueue, QUEUE_MAX, heroWage, reserve } from '../sim/steward.js';
 import { buildQueueSheet, queuePlate } from './buildqsheet.js';      // the player's build queue (iq-m5-144, point 15)
 import { beyondSheet, feedWatchRow } from './beyondsheet.js';      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
 import { beastAskCard, beastAskGeom } from './beastcard.js';      // the great beasts' cards: the hunt, a giant beyond the lair (iq-m5-277)
@@ -54,14 +54,17 @@ import { musterSheet } from './mustersheet.js';
 import { runCardSheet } from './runcardsheet.js';
 import { lastRunLine } from './runcardwords.js';      // a squad's, a lent hero's or a Party Finder run's summary card (iq-m5-290)
 import { runById, runsOfHero, runsSince } from '../sim/runcards.js';      // the Muster board (iq-m5-173, the guild growth's G2)
-import { bondsSheet } from './bondsheet.js';      /* THE GUILD'S BONDS (iq-m5-292) */
+import { bondsSheet } from './bondsheet.js';
+import { graidSheet, GRAID_API } from './graidsheet.js';
+import { calendarSheet } from './calendarsheet.js';      /* the calendar (M6.4) */      /* guild raids (M6.5) */
+import { raidOf, graidOpen } from '../sim/guildraid.js';      /* THE GUILD'S BONDS (iq-m5-292) */
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine, rejoinPt } from '../sim/rejoin.js';
 import { loanOf, loanAt, loanLine } from '../sim/loans.js';
 import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK, SMOOTH, QUALITY_SET, SOUND_SWITCH } from './saver.js';
 import { VOLUME } from '../audio/engine.js';      // the volume's three steps (iq-m5-283)
 import { TEXT_SIZE } from './uiengine.js';      // the text size (iq-m5-265)      // SETTINGS (iq-m5-203)
-import { IN_KINDS, OUT_KINDS } from '../sim/ledger.js';
+import { IN_KINDS, OUT_KINDS, spend } from '../sim/ledger.js';
 import { hallCondition, hallStage, CONDITION, CONDITION_HINT, STAGES } from '../sim/hallgrid.js';
 import { standing, nextStanding, STANDING_NAME, draughtPrice, STABLE, mendCost, buyItem, buyDraughts, buyStable, mend, restock, fixTown } from '../sim/town.js';
 import { addToStash } from '../sim/guild.js';
@@ -121,6 +124,10 @@ import { SERVICE_USE } from '../sim/services.js';
 import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from './servicesheet.js';
 import { makersSheet } from './makerssheet.js';
 import { raidsSheet, raidAskCard } from './raidsheet.js';      // RAIDS: rival halls and the war chest (iq-m5-276)
+import { statsOf, statWord, STAT_NAME, STATS as HSTATS } from '../sim/herostats.js';      // hero stats (M6.6)
+import { hasLoyalty, loyaltyOf, loyalWord, answerLoyal } from '../sim/loyalty.js';      // loyalty (M6.6)
+import { adaptLine } from '../sim/adapt.js';      // enemies that adapt (M6.5)
+import { riftsMode, setRiftsMode, riftsOpen, RIFTS_MODES, RIFTS_WORDS, riftLines } from '../sim/rifts.js';      // Hollow Rifts (M6.5)
 import { poss, warReplay, warLive, raidsMode, setRaidsMode, raidingOpen, RAIDS_MODES, RAIDS_WORD } from '../sim/warband.js';
 import { lookLine } from '../sim/rivalhall.js';      // another guild's hall in words (iq-m5-276)
 import { treasuryTab, worksSheet, auctionSheet, gamesSheet, commissionSheet, crusadeBlocks } from './treasurysheet.js';
@@ -853,6 +860,14 @@ export class Hud {
           T(g, fit(RAIDS_WORD[v], bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
           this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { setRaidsMode(G, v); save(); }, tip: 'raids:' + v}); });
         dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
+    // Hollow Rifts (M6.5): THE STEWARD'S, ASK ME, NEVER
+    { const M0 = riftsMode(G), dl = wrap(({steward: 'The Steward takes a Hollow Rift when one is open near the Company\'s level and nothing more pressing waits; squads may take one too from rank C.', ask: 'The Steward leaves the Rifts to you: the Company goes into one only when you send it there. Squads may still take one from rank C.', never: 'Nobody from the guild goes into the Rifts, squads included.'})[M0] + (riftsOpen(G) ? '' : ' (Rifts open at rank D.)'), w - 20);
+      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'RIFTS', x + 10, by, DIM, 'left', 'riftsMode'); const yy = by + 10, bw = Math.floor((w - 28) / 3);
+        RIFTS_MODES.forEach((v, i) => { const bx = x + 10 + i*(bw + 4), sel = M0 === v;
+          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
+          T(g, fit(RIFTS_WORDS[v], bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
+          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { setRiftsMode(G, v); save(); }, tip: 'riftsMode'}); });
+        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
     // who builds and hires (round 3, 28 Oct): the Steward by the Purse, or the player alone
     { const on = C.stewardBuilds !== false, dl = wrap(on ? 'The Steward builds rooms (your queue first) and hires recruits by the Purse, keeping a week of wages and upkeep in hand.' : 'Only you start building work and hire recruits; the Steward builds only what you queue. Wages, upkeep and repairs are still paid.', w - 20);
       B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'BUILDING AND HIRING', x + 10, by, DIM, 'left', 'buildHire'); const yy = by + 10, bw = Math.floor((w - 24) / 2);
@@ -1138,7 +1153,17 @@ export class Hud {
       const rows = []; let cur = [], cw = 0; for (const c of chips){ const tw = textWidth(c[0]) + 8; if (cw + tw > w - 20 && cur.length){ rows.push(cur); cur = []; cw = 0; } cur.push(c); cw += tw + 4; } if (cur.length) rows.push(cur);
       B.push({h: rows.length*14 + 4, draw: by => rows.forEach((r, ri) => { let cx = x + 10; for (const c of r){ const tw = textWidth(c[0]) + 8; g.fillStyle = c[2]; g.fillRect(cx, by + ri*14, tw, 12); T(g, c[0], cx + 4, by + ri*14 + 3, c[1]);
         if (c[3]) this.hits.push({x: cx, y: by + ri*14 - 1, w: tw, h: 14, fn: c[3], tip: c[4]}); else this.tipHit(cx, by + ri*14 - 1, tw, 14, c[4]); cx += tw + 4; } })});
-      B.push({h: 14, draw: by => stressBar(this, g, x + 10, by, w - 20, hh.stress || 0)}); }      // stress beside the mood (sim/stress.js, iq-m5-190)
+      B.push({h: 14, draw: by => stressBar(this, g, x + 10, by, w - 20, hh.stress || 0)});      // stress beside the mood (sim/stress.js, iq-m5-190)
+      // the hero's stats in words (sim/herostats.js, M6.6): Strength, Dexterity, Intellect, Will, Vitality
+      { const S = statsOf(Object.assign({}, hh)), items = HSTATS.map(k => [`${STAT_NAME[k].toUpperCase()} ${statWord(S[k]).toUpperCase()}`, k]), rows2 = []; let cur2 = [], cw2 = 0;
+        for (const it of items){ const tw = textWidth(it[0]) + 10; if (cw2 + tw > w - 20 && cur2.length){ rows2.push(cur2); cur2 = []; cw2 = 0; } cur2.push(it); cw2 += tw; } if (cur2.length) rows2.push(cur2);
+        B.push({h: rows2.length*11 + 3, draw: by => rows2.forEach((r, ri) => { let cx = x + 10; for (const [s, k] of r){ this.tipT(g, s, cx, by + ri*11, DIM, 'left', 'stat:' + k); cx += textWidth(s) + 10; } })}); }
+      // loyalty (sim/loyalty.js, M6.6): never the founders or seats 5 and 6; a hero near its floor asks for a word or a raise
+      if (hasLoyalty(G, n)){ const lv0 = loyaltyOf(G, n), ask = G.realm.loyal && G.realm.loyal.ask && G.realm.loyal.ask.hero === n;
+        B.push({h: 12, draw: by => { const lw = this.tipT(g, 'LOYALTY', x + 10, by, FAINT, 'left', 'loyalty'); this.tipT(g, loyalWord(lv0).toUpperCase(), x + 16 + lw, by, lv0 >= 60 ? GREEN : lv0 >= 40 ? DIM : '#ffb070', 'left', 'loyalty'); }});
+        if (ask){ const api = {spend, wage: heroWage, reserve};
+          B.push(this.tb(g, `${n} would like a word with you, or better pay.`, x + 10, w - 20, '#ffd890', 2, 'loyalAsk'));
+          B.push({h: 26, draw: by => { let cx = x + 10; for (const [lab, c] of [['A WORD', 'word'], ['A RAISE', 'raise'], ['NOT NOW', 'no']]){ cx += chip(this, g, cx, by + 4, lab, () => { const e = answerLoyal(G, c, api, 'you'); if (e) this.note = {text: e + '.', t: 0}; }) + 8; this.withTip('loyalAsk'); } }}); } } }
     // the paper doll: the hero in the middle, the ten pieces round them; a slot marked with an arrow has a better piece in the stash
     const LEFT = ['helm', 'chest', 'gloves', 'boots', 'trinket'], RIGHT = ['weapon', 'offhand', 'amulet', 'ring', 'ring2'], gear = hh.gear || {};
     const better = sl => { const cur = gear[sl], c = slotChoices(G, n, sl).find(q => (q.from === 'stash' || q.from === 'pack') && q.up > score(cur, hh.cls)*.02); return c ? c.it : null; };      // a better piece in the stash or the pack (sim/gear.js)
@@ -1539,6 +1564,8 @@ export class Hud {
     } else if (m.k === 'epic'){ epicSheet(this, g, x, y, w, h, closeBtn);      // THE WAY SO FAR (iq-m5-187)
     } else if (m.k === 'runcard'){ runCardSheet(this, g, x, y, w, h);
     } else if (m.k === 'muster'){ musterSheet(this, g, x, y, w, h);
+    } else if (m.k === 'calendar'){ calendarSheet(this, g, x, y, w, h);      // THE CALENDAR (M6.4, view/calendarsheet.js)
+    } else if (m.k === 'graid'){ graidSheet(this, g, x, y, w, h);      // a guild raid of three parties (M6.5, view/graidsheet.js)
     } else if (m.k === 'bonds'){ bondsSheet(this, g, x, y, w, h);      // THE GUILD'S BONDS (iq-m5-292, view/bondsheet.js)
     } else if (m.k === 'vault'){
       this.vaultSheet(g, x, y, w, h, closeBtn, para);
@@ -2115,7 +2142,8 @@ export class Hud {
         T(g, P.next ? `${whole(P.kills)} / ${whole(P.next)} slain` : `${whole(P.kills)} slain`, x + 10, yy, DIM);
         this.tipT(g, `CHAMPIONS ${Math.min(P.champs, BEST_CHAMPS)}/${BEST_CHAMPS}`, x + w - 10, yy, P.champs >= BEST_CHAMPS ? GREEN : FAINT, 'right', 'champion'); yy += 11;
         ROLES.forEach((r, i) => { const bx = x + 10 + i*(cw + 3), on = P.roles.includes(r); g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(bx, yy, cw, 11); g.fillStyle = on ? '#5a8a4a' : '#2c2839'; g.fillRect(bx, yy + 10, cw, 1);
-          T(g, fit(SHORT[r], cw - 2), bx + cw/2, yy + 3, on ? GREEN : FAINT, 'center'); this.tipHit(bx, yy - 1, cw, 13, 'role:' + r); }); }}); }
+          T(g, fit(SHORT[r], cw - 2), bx + cw/2, yy + 3, on ? GREEN : FAINT, 'center'); this.tipHit(bx, yy - 1, cw, 13, 'role:' + r); }); }});
+      { const al = adaptLine(G, fam); if (al) B.push(this.tb(g, al, x + 10, w - 20, '#ffb070', 4, 'adapt')); } }      // a family that has adapted to the Company (sim/adapt.js, M6.5)
     // the masters of the sites the guild has put down (sim/monsters.js recordBoss, iq-m5-054)
     { const MS = Object.entries(BZ.bosses || {}).sort((a, b) => (b[1].last || 0) - (a[1].last || 0));
       B.push({h: 11, draw: by => this.tipT(g, `MASTERS SLAIN  ${MS.length}`, x + 10, by, FAINT, 'left', 'masters')});
@@ -2893,14 +2921,16 @@ export class Hud {
     const G = this.guild, s = siteById(this.modal.id), st = G.realm.sites[s.id] || {}, Gr = GRADES[s.grade], rum = st.state === 'rumour', T0 = G.realm.trip;
     const QS = rum ? null : qdSheet(G, s.id), qdTxt = QS ? `${QS.quest ? `For "${QS.quest}". ` : ''}${[QS.what, QS.how, QS.wait].filter(Boolean).join(' ')}` : '';      // a quest's own dungeon (sim/questdungeons.js, iq-m5-058)
     const LX = 10 + textWidth('BEST DROP') + 8, held = rum ? null : heldLine(G, s), tl = rum ? null : (t => t && taleLines(G, t))(openTale(G, s.id)), heldH = held ? wrap(held, w - LX - 10).length*10 + 1 : 0, taleH = tl ? wrap(tl.head, w - LX - 10).length*10 + 1 : 0;      // who holds it now and what is said of it (sim/refill.js, sim/tales.js, iq-m5-188)
-    const ph = Math.min(h, rum ? 70 : 92 + heldH + taleH + (s.dyn && !s.quest ? 24 : 0) + (QS ? 16 + wrap(qdTxt, w - 20).length*10 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
+    const RL = rum ? null : riftLines(G, s), rtx = RL ? RL.conds.map(c => c.name).join(', ') + '. ' + RL.when + ' ' + RL.pays : '', riftH = RL ? 14 + wrap(rtx, w - 20).length*10 + 4 : 0;      // a Hollow Rift (M6.5)
+    const ph = Math.min(h, rum ? 70 : 92 + riftH + (graidOpen(G) && raidOf(GRAID_API, s.id) ? 24 : 0) + heldH + taleH + (s.dyn && !s.quest ? 24 : 0) + (QS ? 16 + wrap(qdTxt, w - 20).length*10 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
     panel(g, x, y, w, ph, rum ? 'RUMOURED SITE' : s.name.toUpperCase()); closeBtn();
     let ly = y + 12;
     this.tipT(g, `GRADE ${roman(s.grade)}`, x + 10, ly, GOLD, 'left', 'grade:' + s.grade); this.tipT(g, rum ? 'NOT CHARTED' : `LEVEL ${siteLevel(G, s)}`, x + w - 30, ly, DIM, 'right', rum ? 'rumours' : 'floors'); ly += 14;
     if (rum){ ly = para(`Travellers speak of something to the north: a Grade ${roman(s.grade)} site. The Map Room will chart it, and the guild needs rank ${Gr.rank} to take it.`, x + 10, ly, w - 20, FAINT) + 6; this.hits.push({x, y, w, h: ph, fn: () => {}}); return; }
     this.tipHit(x + 8, ly - 2, w - 16, wrap(s.blurb, w - 20).length*10 + 2, 'site:' + s.id); ly = para(s.blurb, x + 10, ly, w - 20, CREAM) + 6;
     if (QS){ this.tipT(g, QS.title, x + 10, ly, GOLD, 'left', 'questdungeon:' + QS.kind); ly += 12; this.tipHit(x + 8, ly - 2, w - 16, wrap(qdTxt, w - 20).length*10 + 2, 'questdungeon:' + QS.kind); ly = para(qdTxt, x + 10, ly, w - 20, '#ffd890') + 4; }
-    if (s.dyn && !s.quest){ const left = Math.max(0, s.until - dayOf(G)); ly = para(s.gone ? 'Gone now.' : `${({lair: 'A new lair', ruin: 'Newly found', cave: 'A new cave', crypt: 'An opened crypt'})[s.dyn] || 'New'}: here once, gone for good once cleared, or in ${left} day${left === 1 ? '' : 's'} if nobody comes.${s.why ? ' ' + s.why : ''}`, x + 10, ly, w - 20, '#ffb070') + 4; }
+    if (RL){ this.tipT(g, RL.title, x + 10, ly, '#d8b0ff', 'left', RL.title.includes('HARDEST') ? 'riftHard' : 'rift'); ly += 12; this.tipHit(x + 8, ly - 2, w - 16, wrap(rtx, w - 20).length*10 + 2, 'rift'); ly = para(rtx, x + 10, ly, w - 20, '#e6d4ff') + 4; }
+    if (s.dyn && !s.quest){ const left = Math.max(0, s.until - dayOf(G)); ly = para(s.gone ? (s.takenBy ? `Closed: ${s.takenBy} got there first.` : 'Gone now.') : `${({lair: 'A new lair', ruin: 'Newly found', cave: 'A new cave', crypt: 'An opened crypt', rift: 'A Hollow Rift'})[s.dyn] || 'New'}: here once, gone for good once cleared, or in ${left} day${left === 1 ? '' : 's'} if nobody comes.${s.why ? ' ' + s.why : ''}`, x + 10, ly, w - 20, '#ffb070') + 4; }
     const boss = QS && QS.boss ? QS.boss : (b => b ? b.name : ({gravecaller: 'The Gravecaller', sentinel: 'The Ashen Sentinel', boss: 'The Bone Warden'})[Gr.final])(bossSpec(s));      // the site's own master (sim/monsters.js, iq-m5-054)
     this.tipT(g, 'BOSS', x + 10, ly, FAINT, 'left', 'boss'); this.tipT(g, boss + (Gr.deathmark ? '  ·  DEATHMARK' : ''), x + LX, ly, Gr.deathmark ? '#ff8a6a' : CREAM, 'left', Gr.deathmark ? 'deathmark' : 'boss'); ly += 11;
     this.tipT(g, 'BEST DROP', x + 10, ly, FAINT, 'left', 'bestDrop'); this.tipT(g, RNAME[Gr.best], x + LX, ly, RCOL[Gr.best], 'left', 'rarity:' + Gr.best); ly += 11;
@@ -2920,6 +2950,7 @@ export class Hud {
     if (!why){ const N = nextStop(G), on = N && N.place === s.id, bw = 150, bx = Math.round(x + w/2 - bw/2); ly += 6;
       this.button(g, bx, ly, bw, on ? 'NEXT STOP: CANCEL' : 'COMPANY: GO HERE NEXT', null, on ? GREEN : GOLD);
       this.hits[this.hits.length - 1].fn = () => { if (!on && !setNext(G, s.id)){ this.note = {text: 'The Company can\'t go there yet.', t: 0}; return; } if (on) setNext(G, null); this.onGuild && this.onGuild(); this.note = {text: on ? 'The Steward chooses the Company\'s next stop again.' : goLine(G, s.name), t: 0}; }; }
+    if (!rum && graidOpen(G) && raidOf(GRAID_API, s.id)){ const bw = 150, bx = Math.round(x + w/2 - bw/2); ly += 24; this.button(g, bx, ly, bw, 'GUILD RAID', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'graid', site: s.id, prev: this.modal}); this.withTip('guildRaid'); }      // the Deep Wards (M6.5)
     this.hits.push({x, y, w, h: ph, fn: () => {}});
   }
   feedSheet(g, x, y, w, h, closeBtn, para){

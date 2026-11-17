@@ -50,6 +50,13 @@ import { companyAway, packGear, gemsFound, relicFound } from './pack.js';
 import { awayNames } from './company.js';
 import { qdSettle } from './questdungeons.js';
 import { heatSettle } from './heat.js';
+import { riftSettle } from './rifts.js';      // Hollow Rifts (M6.5)
+import { loyalSettle } from './loyalty.js';      // loyalty (M6.6)
+import { graidSettle } from './guildraid.js';      // guild raids (M6.5)
+import { adaptSettle } from './adapt.js';      // enemies that adapt (M6.5)
+import { makeItem } from './items.js';
+import { capRarity, powerCap } from './realm.js';
+import { kindFor } from './forge.js';
 import { stewardMayFit, keptFrom, keptFor, gearSpot } from './gear.js';
 import { refillAfter } from './refill.js';
 import { taleGold, settleTale } from './tales.js';
@@ -206,6 +213,10 @@ export function settle(g, run){
   // a squad's haul and gems share the renown pool too (iq-m5-173, sim/muster.js): many squads bring the stash about what one
   // did; the rest stays with the squad as its own kit
   if (run.squadName && run.poolK != null && run.poolK < 1){ run.items = run.items.filter((it, i) => poolKeeps((run.seed >>> 0) + 7919*(i + 1), run.poolK)); if (R.gems) R.gems = R.gems.filter((gm, i) => poolKeeps((run.seed >>> 0) + 104729*(i + 1), run.poolK)); }
+  riftSettle(g, run, {siteById, makeItem, capRarity, powerCap, kindFor});
+  graidSettle(g, run);      // a guild raid's record and the week's mark (sim/guildraid.js, M6.5)
+  adaptSettle(g, run);      // the families the Company keeps beating the same way learn from it (sim/adapt.js, M6.5)
+  loyalSettle(g, run);      // a contract counts as work for loyalty, a win a little more (sim/loyalty.js, M6.6)      // a Hollow Rift's sure piece and its shard (sim/rifts.js, M6.5)
   { const camp = campTakes(g, run), pack = !run.squadName && !camp && companyAway(g); for (const it of run.items) camp ? toCamp(g, it) : pack ? packGear(g, it, 'haul') : intoStash(g, it); }
   if (!run.squadName && run.supplies) fixShort(g, run);      // what the Company ran out of, for the porters (sim/household.js)
   const ck = run.squadName ? 'squads' : 'contracts';      // the hall's ledger (sim/ledger.js)

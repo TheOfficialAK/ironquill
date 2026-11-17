@@ -18,6 +18,10 @@ import { speak } from './voices.js';
 import { entrances, pickEntrance, entState } from './realm.js';
 import { planLadder, ladderRecent } from './ladder.js';
 import { heatFor, applyHeat } from './heat.js';      // the Heat dial (iq-m5-203)
+import { isRift, riftHeat } from './rifts.js';      // Hollow Rifts (M6.5)
+import { graidOpts } from './guildraid.js';      // guild raids of three parties (M6.5)
+import { adaptWord } from './adapt.js';      // enemies that adapt (M6.5)
+import { famsOf } from './settings.js';
 import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, pickContract, pickSalt, travelHours, tripPath, dayNo, weatherAt, chart, blocked, floorsOf, ROADS, NODES, pathLen } from './realm.js';
 import { chooseParty, ensureClasses, injured, guildLevel } from './hall.js';
 import { stewardEquip, startOf, addToStash } from './guild.js';
@@ -28,7 +32,7 @@ import { questTitle } from './questlog.js';
 import { questOpts, lairBoss, qdDepart } from './questdungeons.js';
 import { legAt, modeName, withNights, hourOfClock, planAround } from './travel.js';
 const hourOfDay = g => ((g.clock || 0) % DAY) / HOUR;
-import { directorRoster, championSpec, siteBosses } from './monsters.js';
+import { directorRoster, championSpec, siteBosses, FAMILIES } from './monsters.js';
 import { tenantsOf } from './refill.js';
 import { taleFor } from './tales.js';
 import { offerMaster } from './forge.js';
@@ -76,7 +80,9 @@ export function contractOpts(g, site, entK, noHeat){
   // Grade III grow with it, more and bigger rooms, more side wings and puzzles, and for six a floor deeper (bigOf)
   const T0 = g.realm.trip, n0 = T0 && T0.site === site.id && T0.party ? T0.party.filter(n => g.heroes[n]).length : 4, big = bigOf(site, n0) && !(T0 && T0.quest);
   // (the grandest, from Grade VI, a floor deeper for any Company, iq-m5-126: the user, 4 Nov, "yes do it"; a quest's own dungeon stays as it is)
-  const G = GRADES[site.grade], NF = floorsOf(site) + (big >= 2 ? 1 : 0) + (GRAND_FLOOR(site) && !(T0 && T0.quest) ? 1 : 0), r = rng(hashSeed(site.id, 'lts', E.k)), first = r() < .5 ? 'gravecaller' : 'sentinel';
+  // a guild raid of three parties (sim/guildraid.js, M6.5): the Company's wing and the heart, the other wings settled now
+  const GRO = (entK == null || (T0 && T0.site === site.id && entK === T0.ent)) && !(T0 && T0.quest) ? graidOpts(g, site, T0 && T0.site === site.id && T0.seed != null ? T0.seed : visitSeed(g, site, E.k), floorsOf(site) + (big >= 2 ? 1 : 0) + (GRAND_FLOOR(site) ? 1 : 0), Math.max(1, siteLevel(g, site) + E.off)) : null;
+  const G = GRADES[site.grade], NF = GRO ? GRO.floors : floorsOf(site) + (big >= 2 ? 1 : 0) + (GRAND_FLOOR(site) && !(T0 && T0.quest) ? 1 : 0), r = rng(hashSeed(site.id, 'lts', E.k)), first = r() < .5 ? 'gravecaller' : 'sentinel';
   const lts = Array.from({length: NF}, (_, i) => i % 2 ? (first === 'gravecaller' ? 'sentinel' : 'gravecaller') : first);
   // the encounter director's roster for this visit (seeded by the trip, so a replay meets the same monsters)
   const T = g.realm.trip, seed = T && T.site === site.id && T.seed != null ? T.seed : visitSeed(g, site, E.k), ros = directorRoster(g, site, seed);
@@ -89,11 +95,12 @@ export function contractOpts(g, site, entK, noHeat){
   let ten = null;
   if (quest && quest.kind === 'relic') ros2 = directorRoster(g, Object.assign({}, site, {family: 'cultist'}), seed);
   else if (!quest){ ten = tenantsOf(g, site); if (ten) ros2 = directorRoster(g, Object.assign({}, site, {family: ten}), seed); }      // new tenants walk its floors under its own master (sim/refill.js, iq-m5-188; a quest's own dungeon keeps its roster)
-  const HT = !noHeat && !quest && T && T.site === site.id && T.kind === 'contract' && T.heat && T.heat.n ? {n: T.heat.n, mods: T.heat.mods.slice()} : null;      // the Company's Heat (sim/heat.js): never a squad's, never a quest's
+  const HT = isRift(site) && !quest ? riftHeat(site) : !noHeat && !quest && T && T.site === site.id && T.kind === 'contract' && T.heat && T.heat.n ? {n: T.heat.n, mods: T.heat.mods.slice()} : null;      // (a Hollow Rift carries its own conditions as its Heat, whoever goes in, and never the dial's on top: sim/rifts.js)      // the Company's Heat (sim/heat.js): never a squad's, never a quest's
   return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: NF, big: big || 0, grand: grandOf(site), finalBoss: bosses.final ? bosses.final.kind : G.final, quest, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
     monsters: {list: ros2.list, champ: championSpec(g, ros2)}, weather: visitWeather(g, site, seed), bosses, daylight: (h => h >= 6 && h < 20)(hourOfClock(g.clock)),      /* (the forest spirits mend only in the sun, iq-m5-081) */
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, ((g.realm.sites || {})[site.id] || {}).remember || 0),
-    survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: T && T.site === site.id && !quest ? planMeet(g, site, seed, NF, Math.max(1, siteLevel(g, site) + E.off)) : null,
+    graid: GRO ? GRO.graid : null, heartK: GRO ? GRO.bossK : null,
+    survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: GRO ? GRO.meet : T && T.site === site.id && !quest ? planMeet(g, site, seed, NF, Math.max(1, siteLevel(g, site) + E.off)) : null,
     where: placeWhere(site), pzAvoid: recentPuzzles(g).slice(-PZ.span),
     heat: HT, ladder: applyHeat(planLadder({grade: site.grade, floors: NF, seed, site: site.id, recent: ladderRecent(g), deep: !!site.deep}), HT, NF, seed),
     tenants: ten || null,      // (the talk's only: new tenants on its floors, sim/talkrun.js, iq-m5-202)
@@ -399,7 +406,7 @@ export function tripStep(g){
     const qsite = dest ? null : questSite(g, lv);      // (sim/company.js: a story's dungeon even when the Company has outgrown it, iq-m5-060)
     const cw = dest || qsite ? null : campWork(g, lv), site = dest ? siteById(dest) : qsite || cw || pickContract(g, lv, null, placePt(place), pickSalt(T));      // working from a forward camp: work near it first (sim/camps.js)
     // why the Steward chose it, said in the feed (the user's points 13 and 25, 31 Oct)
-    const sWhy = !site ? null : dest ? (pick ? null : why) : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : `a contract to suit the Company's level (${lv}) near ${placeName(place)}` + ((c => c ? ', ' + leanWords(c) : '')(commLean(g, site).c));      // (a site the Steward named itself: the quest the player tracks, sim/questlog.js)
+    const sWhy = !site ? null : dest ? (pick ? null : why) : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : `a contract to suit the Company's level (${lv}) near ${placeName(place)}` + ((c => c ? ', ' + leanWords(c) : '')(commLean(g, site).c)) + adaptWord(g, famsOf(site), f => (FAMILIES[f] || {}).plural || f);      // (a family there that has adapted, sim/adapt.js, M6.5)      // (a site the Steward named itself: the quest the player tracks, sim/questlog.js)
     if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)
     // one of the Company out on a Party Finder run with nobody in their seat: never a suicide mission (sim/finder.js longOdds)
     { const gap = unfilled(g, F.stand); if (gap.length){ const lo = longOdds(g, site, F.names);
@@ -415,7 +422,7 @@ export function tripStep(g){
     R.trip = {phase: 'out', kind: 'contract', why: pick && dest ? 'your pick' : sWhy, quest: (pick && pick.quest) || (sn0 && sn0.quest) || null, from: place, site: site.id, ent: ent.k, entName: ent.name, party: F.names, carry, stand: F.stand, start: g.clock, end, events, mods: Object.assign(pot ? {pot} : {}, sup ? {sup} : {}), seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
     R.trip.legs = path.legs || null; payFare(g, path);
     { const J = jointDepart(g, site.id, end); if (J){ R.trip.joint = J.L.n; R.trip.jointWith = J.q.id; } }      // a joint run: the partner's party at the mouth when the Company arrives (sim/waitroom.js)
-    { const st = R.sites[site.id] || {}, q = !!(qsite || R.trip.quest || questOpts(g, site) || arcSites(g).includes(site.id)), Hh = heatFor(g, site, R.trip.seed, floorsOf(site), {quest: q, first: !st.clears});      // the Heat dial (sim/heat.js, iq-m5-203): the Steward applies it to ordinary contracts
+    { const st = R.sites[site.id] || {}, q = !!(qsite || R.trip.quest || questOpts(g, site) || arcSites(g).includes(site.id)), Hh = isRift(site) ? {n: 0, why: null} : heatFor(g, site, R.trip.seed, floorsOf(site), {quest: q, first: !st.clears});      // the Heat dial (sim/heat.js, iq-m5-203): the Steward applies it to ordinary contracts
       if (Hh.n || Hh.why) R.trip.heat = Hh; }
     if (surveyOn(g, site.id)) R.trip.mods.survey = true;      // the first traps of each floor known, the lair read surer (sim/scholars.js, sim/run.js)
     for (const t of placesDepart(g, site, R.trip, visitWeather(g, site, R.trip.seed))) R.feed.push({day: dayNo(g), text: t, good: true});      // a thread's lead, a knot-cord reading, a fen tonic, a pilgrim's blessing (sim/puhooks.js, iq-m5-189)

@@ -362,7 +362,16 @@ export const FEASTS = {
     for: 'House Ashcombe sets its tables for everyone on the road that day, as it has since the Kingsroad was cut: spirits, bonds and the house\'s regard'},
   holdnight: {sig: 'house-seats', name: 'Hold Night at the Morrandt Keep', at: P => P.id === 'morrandt', from: 18, len: 7, cycle: () => 28, steer: false,
     for: 'House Morrandt drinks to everyone who has held the north, by name, under its banners: spirits and the house\'s regard, and a toast to the guild when its deeds are worth it'}};
-const feastDays = (seed, k, id) => { const F = FEASTS[k], c = F.cycle(seed >>> 0, id), off = hashSeed('feastday', seed >>> 0, k, id) % c; return [c, off]; };
+/* the feast calendar (M6.4, t4 A): every feast on fixed days each year. A monthly feast already falls on the same day of
+   every month (a month is 28 days); the rest are fixed: Harvest Home once a year in Reaping, each village's wake once a
+   year on its saint's day, a ship's launch on its day each month, the stilt races twice a month. ON_YEAR: the month (or
+   null for any) and the cycle in days, the day within it by the place's own hash */
+export const ON_YEAR = {harvest: {month: 5, cycle: 336}, wake: {month: null, cycle: 336}, launch: {month: null, cycle: 28}, stiltraces: {month: null, cycle: 14}};
+const feastDays = (seed, k, id) => { const Y = ON_YEAR[k], h = hashSeed('feastday', seed >>> 0, k, id);
+  if (Y){ if (Y.cycle === 336) return [336, Y.month != null ? Y.month*28 + h % 28 : h % 336]; return [Y.cycle, h % Y.cycle]; }
+  const F = FEASTS[k], c = F.cycle(seed >>> 0, id), off = h % c; return [c, off]; };
+/* a feast's fixed day for the CALENDAR page: {every: 'month' | 'year' | 'fortnight' | 'week', month, day} */
+export function feastDay(seed, k, id){ const [c, off] = feastDays(seed, k, id); return c === 336 ? {every: 'year', month: Math.floor(off/28), day: off % 28 + 1} : c === 28 ? {every: 'month', day: off + 1} : c === 14 ? {every: 'fortnight', day: off + 1} : c === 7 ? {every: 'week', day: off + 1} : {every: 'days', cycle: c}; }
 /* the feast on in a place at hour H (or null): {k, start, end, name} */
 export function feastAt(seed, placeId, H){
   const P = placeById(placeId); if (!P) return null;

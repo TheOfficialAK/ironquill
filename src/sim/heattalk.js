@@ -76,6 +76,8 @@ export const HEAT_LIFE = {heat_on: 60, heat_guard: 50}, HEAT_W = {heat_on: .55, 
 /* the chronicle's lines: going in under Heat ({mods} its modifiers in words), a guardian made stronger by it */
 export const HEAT_LOG = {
   in: ['The Company goes in under Heat {n}: {mods}.', 'Heat {n} on this contract: {mods}.', 'Harder going by the Charter, Heat {n}: {mods}.'],
+  rift: ['Through the tear and into the Rift: {mods}.', 'The Rift closes its throat behind them. Inside: {mods}.', 'Wrong stone, wrong air. The Rift holds {mods}.'],
+  riftguard: ['{boss} has drunk from the Rift and stands stronger for it.', 'The Rift\'s light runs in {boss}: a harder fight.', '{boss} is more than its kind, the Rift in it.'],
   guard: ['{boss} stands stronger for the Heat.', '{boss} is tougher than its kind, the Heat on it.', 'The Heat has made {boss} a harder fight.']
 };
 

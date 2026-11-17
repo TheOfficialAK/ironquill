@@ -1284,6 +1284,20 @@ const SITE_ART = {
       put(rock(1, v), CR + 2, 3); put(rock(0, v + 2), CR*.2, CR + 3); if (!ash && !frost) put(bare(0, v + 1, 0), -CR - 2, CR*.2); else put(deadTree(v), -CR - 1, CR*.3);
       if (dread === 2) over((g, Q) => mist(g, Q, E, v));
       meta.flag = [-CR*.3, -CR*.3, CH*.7]; }); },
+  // a Hollow Rift (M6.5): a ring of old standing stones leaning away from a tear in the air, a jagged seam of violet
+  // light taller than a man with a white-hot heart, the grass about it burned grey and the stones lit on their inner faces
+  rift({sz, tier, v, terrain}){ const E = Math.round(16*sz) + 5, R0 = Math.round(9*sz) + 2, TH = 18 + tier*5, ash = terrain === 'ash', P = ash ? ASHR : ROCK;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, ash ? '#3a3238' : '#4a5040', .85); ellipseQ(g, Q, 0, 0, R0 + 2, '#5e5468', .8); ellipseQ(g, Q, 0, 0, R0*.55, '#3a2e4a', .75);
+        sprinkle(g, Q, R0*.5, R0 + 3, 50, ['#7a6a92', '#4a3e5e', '#9a8cb4'], v); sprinkle(g, Q, R0 + 3, E - 2, 40, ash ? ['#2a2624', '#5a524a'] : ['#3e4a2a', '#5a6a44', '#6a6458'], v + 3);
+        for (let k = 0; k < 7; k++){ const a = k/7*Math.PI*2 + v, [x, y] = Q(Math.cos(a)*R0*.75, Math.sin(a)*R0*.75); g.fillStyle = '#c8a8f0'; g.fillRect(Math.round(x), Math.round(y), 1, 1); } });      // motes caught in the grass
+      for (let k = 0; k < 5; k++){ const a = (k/5)*Math.PI*2 + .4 + v*.3, x = Math.cos(a)*R0, y = Math.sin(a)*R0, h = 7 + Math.round(hh(k, v)*4) + tier;
+        put(relief(`riftstone${h}|${k}|${v}|${ash ? 1 : 0}`, 2.2, 1.6, h, (px, py) => { const d = Math.hypot(px/2.2, py/1.6); return d >= 1 ? 0 : h*Math.pow(1 - d*d, .3); },
+          (px, py, z, lt) => { const inner = (px*Math.cos(a) + py*Math.sin(a)) < 0; return toneOf(P, lt + (inner ? .25 : -.08), px, py, .2); }), x, y, {d: x + y}); }
+      over((g, Q) => { const [a, b] = Q(0, 0, 0); const top = b - TH, pts = []; for (let y = 0; y <= TH; y += 2) pts.push([a + Math.round(Math.sin(y*.7 + v)*1.6 + (hh(y, v) - .5)*1.6), top + y]);
+        for (const [w, col] of [[4, 'rgba(120,70,200,.35)'], [2, 'rgba(190,140,255,.85)'], [1, '#fbf2ff']]) for (let i = 0; i + 1 < pts.length; i++){ const [x, y] = pts[i]; g.fillStyle = col; g.fillRect(x - Math.floor(w/2), y, w, 2); } });
+      light(0, 0, TH*.5, 16 + tier*4, '170,110,255', 'glow'); over((g, Q) => mist(g, Q, E, v, .12));
+      meta.flag = [R0, -R0*.4, 10 + tier]; }); },
   dig({sz, tier, v}){ const E = Math.round(16*sz) + 4;
     return siteScene(E, ({put, ground, light, meta}) => {
       ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#5a5040', .85); sprinkle(g, Q, 2, E - 2, 50, ['#6a5e48', '#4a4234', STONE.stone[2]], v);
