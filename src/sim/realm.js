@@ -26,7 +26,7 @@ export const LV_PACE = .55;
 /* the counterweight to journeys 10% quicker (iq-m5-297, the user: "decrease whatever we need to to counter balance the
    10% travel speed"): more contracts a day, so a level takes that much more of them and a contract's renown a little
    less; measured on the pace guard's two seeds (tools/paceguard.mjs) back near the stored milestones */
-export const TRAVEL_K = {xp: 1.1, renown: .95};
+export const TRAVEL_K = {xp: 1.25, renown: .9};
 export const perLevel = L => 1.15*(1.6 + .3*L + .0005*L*L)*LATE(L)*LV_PACE*TRAVEL_K.xp;      // faster than the plan (28 Oct: level 100 in a few months, not a year), then a touch slower (round 2, 28 Oct)
 /* the expected XP "weight" of a three-floor contract (kills, floors, rooms, caches); measured with tools/xpweight.mjs */
 export const WREF = 330;
@@ -335,10 +335,21 @@ export function blocked(g, s){
    named on the realm card while it travels, fights, camps or waits is the one it makes; never the clock, which changed
    the pick every second while it was out, and every hour while it waited for someone to rejoin it */
 export const pickSalt = T => !T ? 0 : T.start != null ? T.start : T.readyAt != null ? T.readyAt : 0;
+/* the Steward's sense (iq-m5-302b, the user, 17 Nov: "heroes still go back to the lowest dungeons"; "limit the distance
+   the steward will send the heroes ... he shouldnt send them halfway across the map just because he recently cleared
+   the area, unless its quest related or with a purpose besides just dungeoning"): an ordinary contract never more than
+   `below` levels under the party (a dungeon's level is its own, so a far easier one teaches little and is a walkover),
+   a first clear's pull only near the party's level, and nothing past `reach` hours on foot while anything that fits
+   lies nearer (the cleared places near by taken again, thin pickings and all); an urgent notice or a patron's contract
+   is a purpose of its own and goes past both; quests, the story and the player's own pick never pass through here */
+export const STEWARD_PICK = {below: 4, reach: 10};
 export function pickContract(g, partyLv, focus, from, salt){
   const T = (g.charter || {}).temperament || 'Steady', top = partyLv + ({Bold: 2, Steady: 0, Careful: -2})[T];
-  const cands = SITES.filter(s => !blocked(g, s));
+  let cands = SITES.filter(s => !blocked(g, s));
   if (!cands.length) return null;
+  { const purpose = s => (g.town && g.town.urgent && g.town.urgent.site === s.id) || patronFor(g, s.id), hrs = s => from ? Math.hypot(s.x - from[0], s.y - from[1]) / WALK_PX : 0;
+    const low = s => siteLevel(g, s) < partyLv - STEWARD_PICK.below && !purpose(s), far = s => hrs(s) > STEWARD_PICK.reach && !purpose(s);
+    const ok = cands.filter(s => !low(s) && !far(s)); if (ok.length) cands = ok; else { const ok2 = cands.filter(s => !low(s)); if (ok2.length) cands = ok2; } }
   const R = g.realm, r = rng(hashSeed('pick', (salt != null ? salt : g.clock) | 0, R.seed));      // salt: the hour the Company is ready to set out, so the Steward's choice can be named before it is made (company.js stewardPreview)
   let best = null;
   for (const s of cands){
@@ -348,7 +359,7 @@ export function pickContract(g, partyLv, focus, from, salt){
     const RF = stewardRift(g, s); if (!RF.ok) continue;      // a Hollow Rift only under the Charter's RIFTS: THE STEWARD'S (sim/rifts.js)
     let sc = 10 - Math.abs(top - 1 - L)*1.2;                                         // close to the party's level, a touch under
     if ((st.quietUntil || 0) > (g.clock || 0)) sc -= 4;                              // cleared lately: thin pickings
-    if (!st.clears) sc += 4;                                                         // a first clear: renown
+    if (!st.clears && L >= partyLv - STEWARD_PICK.below) sc += 4;                    // a first clear: renown (near the party's level only, iq-m5-302b)
     if (g.town && g.town.urgent && g.town.urgent.site === s.id) sc += 5;             // the red ribbon on the guild board
     if (patronFor(g, s.id)) sc += 5;                                                 // a noble house's patron contract
     if (st.grown) sc += 2*st.grown;                                                  // stirred and growing: richer

@@ -146,7 +146,7 @@ import { bannerSheet } from './bannersheet.js';      // the guild's banner desig
 import { flagAt } from './bannerart.js';
 import { guildCols, heraldryOf } from '../sim/livery.js';
 import { standingAt, feastAt, feastNext, feastName, feastFor, BUILDINGS } from '../sim/places.js';
-import { stewardFeast, stewardPreview, isStop, placePt } from '../sim/company.js';
+import { stewardFeast, stewardPreview, isStop, placePt, easyRun } from '../sim/company.js';
 import { wornLine, gearHold, readyWord, heldByGear } from '../sim/wear.js';      // worn gear being mended (iq-m5-067j)
 import { heardLegends, legendLine } from '../sim/legends.js';
 import { drawTipCard } from './tipcard.js';
@@ -2227,7 +2227,7 @@ export class Hud {
   /* the Company's next stop in plain words (the user, 31 Oct): the player's pick, else what the Steward will choose and
      why, in a few words; {text, mine} */
   nextStopText(){
-    const G = this.guild, N = nextStop(G); if (N){ const w = pickWhen(G), qt = questTitle(G, N.quest); return {text: `Next stop: ${placeName(N.place)}${qt ? ` for "${qt}"` : ''} (your pick)${w ? `, ${w}` : ''}.`, mine: true, tip: qt ? 'quests' : null}; }      // when it goes, said where the player looks (iq-m5-062); the quest it goes for (iq-m5-064)
+    const G = this.guild, N = nextStop(G); if (N){ const w = pickWhen(G), qt = questTitle(G, N.quest); return {text: `Next stop: ${placeName(N.place)}${qt ? ` for "${qt}"` : ''} (your pick)${w ? `, ${w}` : ''}.${easyRun(G, N.place) ? ' An easy run for them: little to learn there.' : ''}`, mine: true, tip: qt ? 'quests' : null}; }      // when it goes, said where the player looks (iq-m5-062); the quest it goes for (iq-m5-064)
     const P = stewardPreview(G); if (!P) return {text: 'Next stop: the Steward will choose once a contract fits.', mine: false};
     { const T1 = G.realm.trip; if (T1 && T1.phase === 'delve' && P.place === T1.site) return {text: 'Next stop: the Steward chooses when this contract ends.', mine: false, tip: 'nextStop'}; }      // (iq-m5-286: never the dungeon the Company is already in)
     const tip = P.full && P.full !== P.why ? Object.assign({}, tipOf('nextStop'), {more: `The Steward's reason: the Company ${P.full.replace(/^for /, 'goes for ')}.`}) : 'nextStop';

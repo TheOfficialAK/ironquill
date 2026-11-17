@@ -11,7 +11,7 @@ import { isFront, isHealer, lacking, fills, seatScore } from './classes.js';
 import { arcVisit } from './arcs.js';
 import { FOUNDERS, SETTLE } from './people.js';
 import { injured, postBound } from './hall.js';
-import { SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, pickSalt, siteLevel, rankIndex } from './realm.js';
+import { SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, pickSalt, siteLevel, rankIndex, STEWARD_PICK } from './realm.js';
 import { arcSites } from './arcs.js';
 import { qdReadyWithCompany as qdWithCompanyReady } from './questdungeons.js';
 import { questSites } from './life.js';
@@ -350,3 +350,8 @@ export function stewardPreview(g){
   return {place: s.id, name: s.name, why: (urgent ? 'the urgent notice on the notice board' : !st.clears ? `a first clear near the party's level, at level ${siteLevel(g, s)}` : `a good fit for the party's level, at level ${siteLevel(g, s)}`) + cw2};
 }
 export { SITES, GRADES, NODES };
+
+/* a dungeon well below the Company (iq-m5-302b): its level is its own, so the Company walks over it and learns little;
+   said on the next stop when you pick one (the Steward never picks one for an ordinary contract, realm.js STEWARD_PICK) */
+export function easyRun(g, place){ const s = siteById(place); if (!s) return false; const M = ((g.company && g.company.members) || []).filter(n => g.heroes[n]); if (!M.length) return false;
+  const lv = M.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/M.length; return siteLevel(g, s) < lv - STEWARD_PICK.below; }
