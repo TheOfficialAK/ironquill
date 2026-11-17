@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>The South Filled</title>
+<meta name="description" content="The south filled: what lies near every southern town, the bare stretches, and thirty new dungeons, sights and hamlets.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{
+ --bg:#eef1f0; --panel:#ffffff; --ink:#1b2226; --muted:#55626a; --line:#d2dad8; --band:#e4e9e8;
+ --iron:#33485a; --acc:#127a66; --accSoft:#d9eee8; --rec:#1f6b4f; --recSoft:#dcefe6; --warn:#955512; --warnSoft:#f6ead9;
+ --gap:#a3361f; --gapSoft:#f6e0da; --ok:#2f6f3a; --stage:#232733; --stageInk:#d9d4e2;
+ --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+ --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+ --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+ --bg:#11171a; --panel:#192125; --ink:#e2e8e8; --muted:#9caaae; --line:#2c393d; --band:#1f292d;
+ --iron:#b4c6d4; --acc:#5fd6ba; --accSoft:#143029; --rec:#6fcfa4; --recSoft:#16302a; --warn:#e5a85a; --warnSoft:#2e2416;
+ --gap:#f08a72; --gapSoft:#35201b; --ok:#8fd49a; --stage:#232733; --stageInk:#d9d4e2; color-scheme:dark}}
+:root[data-theme="dark"]{
+ --bg:#11171a; --panel:#192125; --ink:#e2e8e8; --muted:#9caaae; --line:#2c393d; --band:#1f292d;
+ --iron:#b4c6d4; --acc:#5fd6ba; --accSoft:#143029; --rec:#6fcfa4; --recSoft:#16302a; --warn:#e5a85a; --warnSoft:#2e2416;
+ --gap:#f08a72; --gapSoft:#35201b; --ok:#8fd49a; --stage:#232733; --stageInk:#d9d4e2; color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;margin:0;overflow-x:hidden;
+ padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:800px;margin:0 auto;display:grid;gap:32px}
+.wrap>*{min-width:0}
+h1,h2,h3,h4{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+h1{font-size:2.6rem;font-weight:700}
+h2{font-size:1.7rem;font-weight:600;color:var(--iron);border-bottom:2px solid var(--line);padding-bottom:6px}
+h3{font-size:1.25rem;font-weight:600}
+h4{font-size:1.06rem;font-weight:600;color:var(--iron)}
+p{margin:0;max-width:68ch}
+.lede{display:grid;gap:10px;color:var(--muted)}
+.lede strong{color:var(--ink)}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.how{background:var(--accSoft);border-radius:8px;padding:14px 16px;display:grid;gap:6px}
+section{display:grid;gap:14px;min-width:0}
+section>*{min-width:0}
+.nums{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:2px;min-width:0}
+.num b{font-family:var(--display);font-size:2rem;font-weight:700;color:var(--acc);line-height:1;font-variant-numeric:tabular-nums}
+.num span{font-size:.88rem;color:var(--muted)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:7px;align-content:start;min-width:0}
+.box p,.box li{font-size:.93rem}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel);-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.89rem}
+table.narrow{min-width:360px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--display);font-size:1.02rem;font-weight:600;color:var(--iron);background:var(--band)}
+td.c,th.c{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.gap{color:var(--gap);font-weight:600}
+td.ok{color:var(--ok);font-weight:600}
+tr.reg td{background:var(--accSoft);font-family:var(--display);font-size:1.05rem;font-weight:600;color:var(--iron)}
+.tag{display:inline-block;font-family:var(--mono);font-size:.68rem;padding:2px 7px;border-radius:99px;background:var(--band);color:var(--ink);white-space:nowrap}
+.found{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:8px;padding:12px 14px;display:grid;gap:4px}
+.found p{font-size:.94rem}
+.bare{border-left-color:var(--gap)}
+ul.plain{margin:0;padding-left:20px;display:grid;gap:6px}
+ul.plain li{max-width:68ch}
+.order{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.order li{display:grid;grid-template-columns:58px 1fr;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.order li>div{min-width:0}
+.order li.m6{background:transparent;border:1px dashed var(--line);color:var(--muted);font-size:.92rem}
+.order .st{font-family:var(--mono);color:var(--acc);font-size:.85rem;padding-top:2px}
+.order li.m6 .st{color:var(--muted)}
+.size{font-family:var(--mono);font-size:.75rem;color:var(--warn);white-space:nowrap;margin-left:4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:10px;min-width:0}
+.card header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.id{font-family:var(--mono);font-size:.85rem;color:var(--acc)}
+.q{color:var(--muted);font-size:.95rem}
+ol.opts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ol.opts li{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:8px 10px;border-radius:6px;border:1px solid var(--line)}
+ol.opts li>span{min-width:0}
+ol.opts li.r{background:var(--recSoft);border-color:transparent}
+ol.opts b.k{font-family:var(--mono);color:var(--iron)}
+ol.opts li.r b.k{color:var(--rec)}
+.pick{font-family:var(--mono);font-size:.7rem;color:var(--rec);letter-spacing:.06em;text-transform:uppercase;margin-left:6px;white-space:nowrap}
+.why{font-size:.9rem;color:var(--muted)}
+.answer{font-family:var(--mono);font-size:1rem;background:var(--recSoft);border-radius:6px;padding:10px 14px;color:var(--rec);overflow-wrap:anywhere}
+.stage{background:var(--stage);border-radius:8px;padding:14px 12px 10px;display:flex;flex-wrap:wrap;gap:14px 10px;justify-content:space-around;align-items:flex-end}
+.stage figure{margin:0;display:grid;gap:5px;justify-items:center;min-width:0}
+.stage figcaption{font-family:var(--mono);font-size:.66rem;color:var(--stageInk);text-align:center;max-width:150px}
+.stage figcaption b{display:block;color:#fff;font-weight:500}
+.stage svg{display:block;max-width:100%;height:auto;shape-rendering:crispEdges}
+.cap{font-size:.86rem;color:var(--muted)}
+.bar{display:flex;height:12px;border-radius:3px;overflow:hidden;background:var(--band);min-width:80px}
+.bar i{display:block;background:var(--acc)}
+.foot{font-size:.9rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;display:grid;gap:6px}
+.toc{display:flex;flex-wrap:wrap;gap:6px}
+.toc a{font-family:var(--mono);font-size:.74rem;color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:3px 9px;background:var(--panel)}
+a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (max-width:480px){h1{font-size:2.1rem} h2{font-size:1.42rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="lede">
+<p class="eyebrow">Design for sign-off · 17 Nov · from a read-only audit of origin/main</p>
+<h1>The south filled</h1>
+<p>On 15 Nov you sent shots of the Heartland round Highmoor and Gullhaven: "there's almost nothing to do here near some towns. that's wrong. we need more possible dungeons and stuff to do and places to explore". This page measures what lies within a few hours of every southern town, names the bare stretches, and proposes how to fill them through the World Builder so the road's pace still holds.</p>
+<p>Hours are journeys as the Company plans them today (the roads, coaches and boats it can pay for). One game hour is about fifty seconds of play.</p>
+</header>
+
+<nav class="toc"><a href="#audit">The audit</a><a href="#bare">Bare stretches</a><a href="#map">The map</a><a href="#dungeons">New dungeons</a><a href="#sights">Sights and hamlets</a><a href="#short">Short-lived</a><a href="#pace">Pace</a><a href="#engines">Engines</a><a href="#order">Build order</a><a href="#decide">Decisions</a></nav>
+
+<section id="audit">
+<h2>1 · What lies near every southern town</h2>
+<div class="nums">
+<div class="num"><b>62</b><span>lasting dungeons, all in the south</span></div>
+<div class="num"><b>29</b><span>of them in Vellmarch, round the hall</span></div>
+<div class="num"><b>10</b><span>in the Heartland, a region twice Vellmarch's size</span></div>
+<div class="num"><b>15</b><span>southern towns and villages</span></div>
+<div class="num"><b>7</b><span>short-lived dungeons at most, 2 a region</span></div>
+</div>
+<div class="scroll"><table>
+<thead><tr><th>Place</th><th>Region</th><th class="c">Within 3 h</th><th class="c">Within 6 h</th><th>Grades within 6 h</th><th>Nearest</th><th class="c">Own things to do</th></tr></thead>
+<tbody>
+<tr><td>Greywater</td><td>Vellmarch</td><td class="c ok">7</td><td class="c ok">15</td><td>I to IV</td><td>1.2 h, Grade I</td><td class="c">5</td></tr>
+<tr><td>Highmoor (the capital)</td><td>Heartland</td><td class="c gap">1</td><td class="c">4</td><td>II, III, III, IV</td><td>3.0 h, Grade III</td><td class="c">21</td></tr>
+<tr><td>Coldwater</td><td>Frostspine</td><td class="c gap">0</td><td class="c">3</td><td>V, VI, VI</td><td>3.7 h, Grade VI</td><td class="c">5</td></tr>
+<tr><td>Millbrook</td><td>Vellmarch</td><td class="c gap">0</td><td class="c">3</td><td>I, I, I</td><td>5.6 h, Grade I</td><td class="c">4</td></tr>
+<tr><td>Reedmarsh</td><td>Gloamfen</td><td class="c gap">0</td><td class="c">3</td><td>III, IV, V</td><td>5.0 h, Grade III</td><td class="c">8</td></tr>
+<tr><td>Gullhaven</td><td>Heartland</td><td class="c gap">1</td><td class="c gap">2</td><td>IV, IV</td><td>3.0 h, Grade IV</td><td class="c">7</td></tr>
+<tr><td>Ashby</td><td>Cinder Reach</td><td class="c gap">0</td><td class="c gap">2</td><td>III, VI</td><td>3.3 h, Grade VI</td><td class="c">5</td></tr>
+<tr><td>Fenwick</td><td>Gloamfen</td><td class="c gap">0</td><td class="c gap">2</td><td>IV, V</td><td>4.5 h, Grade V</td><td class="c">5</td></tr>
+<tr><td>Thornby</td><td>Heartland</td><td class="c gap">0</td><td class="c gap">2</td><td>II, III</td><td>5.7 h, Grade II</td><td class="c">5</td></tr>
+<tr><td>Hrimgard</td><td>Frostspine</td><td class="c gap">0</td><td class="c gap">2</td><td>VI, VII</td><td>5.2 h, Grade VI</td><td class="c">10</td></tr>
+<tr><td>Cinderhold</td><td>Cinder Reach</td><td class="c gap">0</td><td class="c gap">2</td><td>III, V</td><td>5.6 h, Grade V</td><td class="c">9</td></tr>
+<tr><td>Ashcombe</td><td>Heartland</td><td class="c gap">1</td><td class="c gap">1</td><td>III</td><td>2.6 h, Grade III</td><td class="c">4</td></tr>
+<tr><td>Saltmere (the great port)</td><td>Heartland</td><td class="c gap">0</td><td class="c gap">0</td><td>none</td><td>6.1 h, Grade IV</td><td class="c">10</td></tr>
+<tr><td>Morrandt</td><td>Frostspine</td><td class="c gap">0</td><td class="c gap">0</td><td>none</td><td>9.7 h, Grade VI</td><td class="c">5</td></tr>
+<tr><td>Varrow Mill</td><td>Vellmarch</td><td class="c gap">0</td><td class="c gap">0</td><td>none</td><td>8.3 h, Grade I</td><td class="c">4</td></tr>
+</tbody></table></div>
+<p class="cap">"Own things to do" counts the place's own activities in the life engine. Short-lived dungeons are not in the counts: they can appear anywhere in a region, two at a time at most, and are gone in a week or two.</p>
+</section>
+
+<section id="bare">
+<h2>2 · The bare stretches</h2>
+<div class="found bare"><h4>The Heartland</h4><p>Ten lasting dungeons over the largest region, no Grade I and one Grade II. The capital has one dungeon within three hours; Thornby and Ashcombe have one or two within six. This is what your shots showed.</p></div>
+<div class="found bare"><h4>The coast: Saltmere and Gullhaven</h4><p>The great port has no dungeon within six hours. Gullhaven has two, both Grade IV. The coast road between them has nothing to stop for.</p></div>
+<div class="found bare"><h4>The cities' own dungeons stand far from their cities</h4><p>The Highmoor Undervault is 4.1 hours from Highmoor and the Highmoor Sinks 5.6 hours; the Saltmere Sumps are 9.2 hours from Saltmere by the roads, though they sit beside it on the map. Their way in is joined to the road network elsewhere.</p></div>
+<div class="found bare"><h4>Vellmarch's west and the Frostspine's villages</h4><p>Millbrook's nearest dungeon is 5.6 hours away, Varrow Mill's 8.3 and Morrandt's 9.7. Coldwater and Hrimgard have only Grade V to VII dungeons, nothing for a younger squad.</p></div>
+<div class="found"><h4>Nothing between dungeons and towns</h4><p>Outside the towns and dungeons there is nowhere to stop: no ruin to look round, no holy well, no hamlet with an inn. Every hour on the road is travel and road events.</p></div>
+</section>
+
+<section id="map">
+<h2>3 · The south, today and filled</h2>
+<div class="stage" style="display:block;padding:10px"><svg viewBox="0 0 800 680" width="800" role="img" aria-label="The south: dungeons today as filled dots, proposed as rings, towns as squares"><rect width="100%" height="100%" fill="#2b3a2e"/><polygon points="800,0 790,140 770,280 742,380 702,450 710,496 642,540 666,596 662,650 650,680 800,680 800,0" fill="#233a52"/><rect x="109" y="600" width="8" height="8" fill="#7fb069"/><rect x="69" y="594" width="8" height="8" fill="#7fb069"/><rect x="126" y="593" width="8" height="8" fill="#7fb069"/><rect x="91" y="569" width="8" height="8" fill="#a5c05a"/><rect x="54" y="582" width="8" height="8" fill="#a5c05a"/><rect x="134" y="559" width="8" height="8" fill="#a5c05a"/><rect x="47" y="550" width="8" height="8" fill="#d6c04a"/><rect x="85" y="538" width="8" height="8" fill="#d6c04a"/><rect x="118" y="540" width="8" height="8" fill="#d6c04a"/><rect x="145" y="533" width="8" height="8" fill="#e3a33c"/><rect x="60" y="518" width="8" height="8" fill="#e3a33c"/><rect x="98" y="502" width="8" height="8" fill="#e3a33c"/><rect x="41" y="505" width="8" height="8" fill="#df7a32"/><rect x="130" y="491" width="8" height="8" fill="#df7a32"/><rect x="70" y="480" width="8" height="8" fill="#df7a32"/><rect x="49" y="467" width="8" height="8" fill="#cf5530"/><rect x="113" y="467" width="8" height="8" fill="#cf5530"/><rect x="140" y="463" width="8" height="8" fill="#cf5530"/><rect x="79" y="441" width="8" height="8" fill="#b23a3a"/><rect x="124" y="438" width="8" height="8" fill="#b23a3a"/><rect x="63" y="457" width="8" height="8" fill="#b23a3a"/><rect x="88" y="438" width="8" height="8" fill="#7d2d5e"/><rect x="108" y="432" width="8" height="8" fill="#7d2d5e"/><rect x="125" y="428" width="8" height="8" fill="#7d2d5e"/><rect x="333" y="292" width="8" height="8" fill="#a5c05a"/><rect x="458" y="333" width="8" height="8" fill="#d6c04a"/><rect x="483" y="471" width="8" height="8" fill="#e3a33c"/><rect x="259" y="630" width="8" height="8" fill="#d6c04a"/><rect x="402" y="642" width="8" height="8" fill="#e3a33c"/><rect x="513" y="612" width="8" height="8" fill="#df7a32"/><rect x="339" y="81" width="8" height="8" fill="#df7a32"/><rect x="533" y="92" width="8" height="8" fill="#cf5530"/><rect x="590" y="181" width="8" height="8" fill="#b23a3a"/><rect x="49" y="230" width="8" height="8" fill="#cf5530"/><rect x="203" y="81" width="8" height="8" fill="#b23a3a"/><rect x="59" y="122" width="8" height="8" fill="#7d2d5e"/><rect x="59" y="628" width="8" height="8" fill="#7fb069"/><rect x="119" y="615" width="8" height="8" fill="#7fb069"/><rect x="49" y="567" width="8" height="8" fill="#a5c05a"/><rect x="140" y="573" width="8" height="8" fill="#a5c05a"/><rect x="643" y="620" width="8" height="8" fill="#d6c04a"/><rect x="352" y="447" width="8" height="8" fill="#d6c04a"/><rect x="498" y="389" width="8" height="8" fill="#e3a33c"/><rect x="655" y="378" width="8" height="8" fill="#e3a33c"/><rect x="208" y="648" width="8" height="8" fill="#df7a32"/><rect x="606" y="52" width="8" height="8" fill="#df7a32"/><rect x="473" y="46" width="8" height="8" fill="#cf5530"/><rect x="692" y="117" width="8" height="8" fill="#cf5530"/><rect x="187" y="266" width="8" height="8" fill="#b23a3a"/><rect x="696" y="268" width="8" height="8" fill="#b23a3a"/><rect x="265" y="41" width="8" height="8" fill="#7d2d5e"/><rect x="20" y="368" width="8" height="8" fill="#7d2d5e"/><rect x="620" y="477" width="8" height="8" fill="#e3a33c"/><rect x="389" y="544" width="8" height="8" fill="#df7a32"/><rect x="737" y="224" width="8" height="8" fill="#df7a32"/><rect x="531" y="198" width="8" height="8" fill="#cf5530"/><rect x="324" y="200" width="8" height="8" fill="#cf5530"/><rect x="15" y="272" width="8" height="8" fill="#cf5530"/><rect x="373" y="30" width="8" height="8" fill="#b23a3a"/><rect x="211" y="32" width="8" height="8" fill="#b23a3a"/><rect x="772" y="75" width="8" height="8" fill="#7d2d5e"/><rect x="27" y="66" width="8" height="8" fill="#7d2d5e"/><rect x="333" y="389" width="10" height="10" fill="none" stroke="#7fb069" stroke-width="2.5"/><rect x="431" y="333" width="10" height="10" fill="none" stroke="#a5c05a" stroke-width="2.5"/><rect x="397" y="395" width="10" height="10" fill="none" stroke="#d6c04a" stroke-width="2.5"/><rect x="317" y="313" width="10" height="10" fill="none" stroke="#e3a33c" stroke-width="2.5"/><rect x="469" y="405" width="10" height="10" fill="none" stroke="#df7a32" stroke-width="2.5"/><rect x="361" y="281" width="10" height="10" fill="none" stroke="#cf5530" stroke-width="2.5"/><rect x="663" y="559" width="10" height="10" fill="none" stroke="#7fb069" stroke-width="2.5"/><rect x="589" y="523" width="10" height="10" fill="none" stroke="#d6c04a" stroke-width="2.5"/><rect x="679" y="495" width="10" height="10" fill="none" stroke="#e3a33c" stroke-width="2.5"/><rect x="659" y="469" width="10" height="10" fill="none" stroke="#a5c05a" stroke-width="2.5"/><rect x="643" y="405" width="10" height="10" fill="none" stroke="#df7a32" stroke-width="2.5"/><rect x="671" y="509" width="10" height="10" fill="none" stroke="#d6c04a" stroke-width="2.5"/><rect x="257" y="375" width="10" height="10" fill="none" stroke="#a5c05a" stroke-width="2.5"/><rect x="185" y="321" width="10" height="10" fill="none" stroke="#d6c04a" stroke-width="2.5"/><rect x="549" y="379" width="10" height="10" fill="none" stroke="#a5c05a" stroke-width="2.5"/><rect x="223" y="471" width="10" height="10" fill="none" stroke="#7fb069" stroke-width="2.5"/><rect x="259" y="569" width="10" height="10" fill="none" stroke="#a5c05a" stroke-width="2.5"/><rect x="169" y="525" width="10" height="10" fill="none" stroke="#d6c04a" stroke-width="2.5"/><rect x="365" y="561" width="10" height="10" fill="none" stroke="#a5c05a" stroke-width="2.5"/><rect x="419" y="603" width="10" height="10" fill="none" stroke="#d6c04a" stroke-width="2.5"/><rect x="499" y="539" width="10" height="10" fill="none" stroke="#e3a33c" stroke-width="2.5"/><rect x="463" y="273" width="10" height="10" fill="none" stroke="#df7a32" stroke-width="2.5"/><rect x="461" y="167" width="10" height="10" fill="none" stroke="#e3a33c" stroke-width="2.5"/><rect x="381" y="159" width="10" height="10" fill="none" stroke="#cf5530" stroke-width="2.5"/><rect x="157" y="353" width="10" height="10" fill="none" stroke="#df7a32" stroke-width="2.5"/><rect x="147" y="189" width="10" height="10" fill="none" stroke="#cf5530" stroke-width="2.5"/><rect x="165" y="175" width="10" height="10" fill="none" stroke="#b23a3a" stroke-width="2.5"/><rect x="93" y="239" width="10" height="10" fill="none" stroke="#df7a32" stroke-width="2.5"/><rect x="727" y="389" width="10" height="10" fill="none" stroke="#e3a33c" stroke-width="2.5"/><rect x="285" y="333" width="10" height="10" fill="none" stroke="#e3a33c" stroke-width="2.5"/><polygon points="456,356 462,362 456,368 450,362" fill="none" stroke="#9fd3f0" stroke-width="2"/><polygon points="330,410 336,416 330,422 324,416" fill="none" stroke="#9fd3f0" stroke-width="2"/><polygon points="218,392 224,398 218,404 212,398" fill="none" stroke="#9fd3f0" stroke-width="2"/><polygon points="478,320 484,326 478,332 472,326" fill="none" stroke="#9fd3f0" stroke-width="2"/><polygon points="692,546 698,552 692,558 686,552" fill="none" stroke="#9fd3f0" stroke-width="2"/><polygon points="712,520 718,526 712,532 706,526" fill="none" stroke="#9fd3f0" stroke-width="2"/><polygon points="196,516 202,522 196,528 190,522" fill="none" stroke="#9fd3f0" stroke-width="2"/><polygon points="298,550 304,556 298,562 292,556" fill="none" stroke="#9fd3f0" stroke-width="2"/><polygon points="528,214 534,220 528,226 522,220" fill="none" stroke="#9fd3f0" stroke-width="2"/><circle cx="510" cy="346" r="4.5" fill="none" stroke="#f4efe2" stroke-width="2"/><circle cx="278" cy="382" r="4.5" fill="none" stroke="#f4efe2" stroke-width="2"/><circle cx="586" cy="402" r="4.5" fill="none" stroke="#f4efe2" stroke-width="2"/><circle cx="600" cy="474" r="4.5" fill="none" stroke="#f4efe2" stroke-width="2"/><circle cx="544" cy="558" r="4.5" fill="none" stroke="#f4efe2" stroke-width="2"/><circle cx="298" cy="420" r="4.5" fill="none" stroke="#f4efe2" stroke-width="2"/><circle cx="138" cy="486" r="4.5" fill="none" stroke="#f4efe2" stroke-width="2"/><circle cx="536" cy="624" r="4.5" fill="none" stroke="#f4efe2" stroke-width="2"/><rect x="87" y="613" width="14" height="14" fill="#f4efe2" stroke="#1b2226" stroke-width="1.5"/><text text-anchor="start" x="104" y="625" font-family="JetBrains Mono,monospace" font-size="26" fill="#f4efe2">Greywater</text><rect x="383" y="363" width="14" height="14" fill="#f4efe2" stroke="#1b2226" stroke-width="1.5"/><text text-anchor="start" x="400" y="375" font-family="JetBrains Mono,monospace" font-size="26" fill="#f4efe2">Highmoor</text><rect x="693" y="443" width="14" height="14" fill="#f4efe2" stroke="#1b2226" stroke-width="1.5"/><text text-anchor="end" x="690" y="455" font-family="JetBrains Mono,monospace" font-size="26" fill="#f4efe2">Saltmere</text><rect x="423" y="133" width="14" height="14" fill="#f4efe2" stroke="#1b2226" stroke-width="1.5"/><text text-anchor="start" x="440" y="145" font-family="JetBrains Mono,monospace" font-size="26" fill="#f4efe2">Cinderhold</text><rect x="123" y="203" width="14" height="14" fill="#f4efe2" stroke="#1b2226" stroke-width="1.5"/><text text-anchor="start" x="140" y="215" font-family="JetBrains Mono,monospace" font-size="26" fill="#f4efe2">Hrimgard</text><rect x="323" y="583" width="14" height="14" fill="#f4efe2" stroke="#1b2226" stroke-width="1.5"/><text text-anchor="start" x="340" y="595" font-family="JetBrains Mono,monospace" font-size="26" fill="#f4efe2">Reedmarsh</text><rect x="225" y="545" width="10" height="10" fill="#f4efe2" stroke="#1b2226" stroke-width="1.5"/><text text-anchor="start" x="240" y="555" font-family="JetBrains Mono,monospace" font-size="20" fill="#f4efe2">Millbrook</text><rect x="225" y="345" width="10" height="10" fill="#f4efe2" stroke="#1b2226" stroke-width="1.5"/><text text-anchor="start" x="240" y="355" font-family="JetBrains Mono,monospace" font-size="20" fill="#f4efe2">Thornby</text><rect x="455" y="575" width="10" height="10" fill="#f4efe2" stroke="#1b2226" stroke-width="1.5"/><text text-anchor="start" x="470" y="585" font-family="JetBrains Mono,monospace" font-size="20" fill="#f4efe2">Fenwick</text><rect x="495" y="245" width="10" height="10" fill="#f4efe2" stroke="#1b2226" stroke-width="1.5"/><text text-anchor="start" x="510" y="255" font-family="JetBrains Mono,monospace" font-size="20" fill="#f4efe2">Ashby</text><rect x="121" y="325" width="10" height="10" fill="#f4efe2" stroke="#1b2226" stroke-width="1.5"/><text text-anchor="start" x="136" y="335" font-family="JetBrains Mono,monospace" font-size="20" fill="#f4efe2">Coldwater</text><rect x="635" y="535" width="10" height="10" fill="#f4efe2" stroke="#1b2226" stroke-width="1.5"/><text text-anchor="start" x="650" y="545" font-family="JetBrains Mono,monospace" font-size="20" fill="#f4efe2">Gullhaven</text><rect x="199" y="493" width="10" height="10" fill="#f4efe2" stroke="#1b2226" stroke-width="1.5"/><text text-anchor="start" x="214" y="503" font-family="JetBrains Mono,monospace" font-size="20" fill="#f4efe2">Varrow Mill</text><rect x="509" y="347" width="10" height="10" fill="#f4efe2" stroke="#1b2226" stroke-width="1.5"/><text text-anchor="start" x="524" y="357" font-family="JetBrains Mono,monospace" font-size="20" fill="#f4efe2">Ashcombe</text><rect x="177" y="159" width="10" height="10" fill="#f4efe2" stroke="#1b2226" stroke-width="1.5"/><text text-anchor="start" x="192" y="169" font-family="JetBrains Mono,monospace" font-size="20" fill="#f4efe2">Morrandt</text><rect x="131" y="75" width="10" height="10" fill="#f4efe2" stroke="#1b2226" stroke-width="1.5"/><text text-anchor="start" x="146" y="85" font-family="JetBrains Mono,monospace" font-size="20" fill="#f4efe2">Cragfoot</text><rect x="625" y="3" width="10" height="10" fill="#f4efe2" stroke="#1b2226" stroke-width="1.5"/><text text-anchor="start" x="640" y="13" font-family="JetBrains Mono,monospace" font-size="20" fill="#f4efe2">Fernhythe</text></svg></div>
+<p class="cap">Filled squares: the 62 lasting dungeons by grade (green Grade I to plum Grade VIII). Hollow squares: the 30 proposed. Blue diamonds: sights. White rings: hamlets. Pale squares: towns. Positions are a sketch: the World Builder places each one on the land, off rivers and roads, by its kind.</p>
+</section>
+
+<section id="dungeons">
+<h2>4 · Thirty new lasting dungeons</h2>
+<p>Each by the region's band, with one or two a grade either side near the great towns so a Company or squad of any level has something near wherever it is. Each from the settings already built (crypt, sewer, mine, fey hall, forge, frost vault, fort, quarry, temple, wreck, giant's barrow), with its own name, look, master and mix of monsters from the 22 families, and its own talk.</p>
+<div class="scroll"><table>
+<thead><tr><th>Dungeon</th><th class="c">Grade</th><th class="c">Level</th><th>Setting</th><th>Near</th></tr></thead>
+<tbody>
+<tr><td>Ashby Pit</td><td class="c">V</td><td class="c">48</td><td>mine</td><td>Ashby</td></tr>
+<tr><td>Ashcombe Quarries</td><td class="c">II</td><td class="c">16</td><td>quarry</td><td>Ashcombe</td></tr>
+<tr><td>The Clinker Galleries</td><td class="c">IV</td><td class="c">41</td><td>mine</td><td>Cinderhold</td></tr>
+<tr><td>The Old Assay Vaults</td><td class="c">VI</td><td class="c">62</td><td>forge</td><td>Cinderhold</td></tr>
+<tr><td>Coldwater Ice-Caves</td><td class="c">V</td><td class="c">51</td><td>frost</td><td>Coldwater</td></tr>
+<tr><td>Fenwick Decoy</td><td class="c">III</td><td class="c">26</td><td>wreck</td><td>Fenwick</td></tr>
+<tr><td>The Sunken Priory</td><td class="c">IV</td><td class="c">40</td><td>temple</td><td>Fenwick</td></tr>
+<tr><td>Wreckers' Cove</td><td class="c">I</td><td class="c">6</td><td>wreck</td><td>Gullhaven</td></tr>
+<tr><td>The Smugglers' Run</td><td class="c">III</td><td class="c">23</td><td>sewer</td><td>Gullhaven</td></tr>
+<tr><td>Gullhaven Light</td><td class="c">IV</td><td class="c">37</td><td>fort</td><td>Gullhaven</td></tr>
+<tr><td>The Old Tithe Barn Cellars</td><td class="c">I</td><td class="c">3</td><td>crypt</td><td>Highmoor</td></tr>
+<tr><td>Kingsmeadow Barrows</td><td class="c">II</td><td class="c">12</td><td>crypt</td><td>Highmoor</td></tr>
+<tr><td>The Capital Drains</td><td class="c">III</td><td class="c">26</td><td>sewer</td><td>Highmoor</td></tr>
+<tr><td>Harrowgate Hillfort</td><td class="c">IV</td><td class="c">34</td><td>fort</td><td>Highmoor</td></tr>
+<tr><td>The Chalk Kings' Hollow</td><td class="c">V</td><td class="c">46</td><td>giant</td><td>Highmoor</td></tr>
+<tr><td>The Abbey of Saint Hesk</td><td class="c">VI</td><td class="c">59</td><td>temple</td><td>Highmoor</td></tr>
+<tr><td>Hrimgard Barrows</td><td class="c">V</td><td class="c">50</td><td>crypt</td><td>Hrimgard</td></tr>
+<tr><td>The Stair of Kings</td><td class="c">VII</td><td class="c">75</td><td>frost</td><td>Hrimgard</td></tr>
+<tr><td>The Millbrook Hollows</td><td class="c">II</td><td class="c">9</td><td>feyhall</td><td>Millbrook</td></tr>
+<tr><td>Morrandt Watch</td><td class="c">VI</td><td class="c">58</td><td>fort</td><td>Morrandt</td></tr>
+<tr><td>The Eel-Kings' Mound</td><td class="c">II</td><td class="c">18</td><td>crypt</td><td>Reedmarsh</td></tr>
+<tr><td>The Brine Caves</td><td class="c">II</td><td class="c">14</td><td>mine</td><td>Saltmere</td></tr>
+<tr><td>The Tidewall Forts</td><td class="c">III</td><td class="c">31</td><td>fort</td><td>Saltmere</td></tr>
+<tr><td>The Saltworks Tunnels</td><td class="c">IV</td><td class="c">35</td><td>sewer</td><td>Saltmere</td></tr>
+<tr><td>The Drowned Chantry</td><td class="c">V</td><td class="c">43</td><td>temple</td><td>Saltmere</td></tr>
+<tr><td>Thornby Warren</td><td class="c">II</td><td class="c">10</td><td>feyhall</td><td>Thornby</td></tr>
+<tr><td>The Hanging Wood</td><td class="c">III</td><td class="c">22</td><td>feyhall</td><td>Thornby</td></tr>
+<tr><td>Thornby Gallows</td><td class="c">IV</td><td class="c">33</td><td>crypt</td><td>Thornby</td></tr>
+<tr><td>Varrow Mill Race</td><td class="c">I</td><td class="c">2</td><td>sewer</td><td>Varrow Mill</td></tr>
+<tr><td>Saint Brede's Well</td><td class="c">III</td><td class="c">20</td><td>temple</td><td>Varrow Mill</td></tr>
+
+</tbody></table></div>
+<div class="grid">
+<div class="box"><h4>By grade</h4><p>Grade I 3, II 6, III 6, IV 6, V 5, VI 3, VII 1. Most are where the Company is at Grades II to V, which is where your shots were.</p></div>
+<div class="box"><h4>What each brings</h4><p>A lair by the rule (the last room at the end of the way), floors by grade, puzzles that fit its setting and country, its own master from the monster builder, a legend or rumour in the nearest town, the realm map's picture, tips and a handbook line.</p></div>
+<div class="box"><h4>The cities' own ways in</h4><p>The Undervault, the Sinks and the Sumps each get a second entrance inside their city (a grate in a square, a stair in a cellar), as the M5 spec's "sites have several entrances" allows. The old entrances stay.</p></div>
+</div>
+</section>
+
+<section id="sights">
+<h2>5 · Sights and hamlets</h2>
+<p>Places that are not dungeons: somewhere to stop on the way, an hour or two, with something to see or do. The Steward stops at one only on the way to somewhere, never instead of a contract.</p>
+<div class="grid">
+<div class="box"><h4>Sights (about 18 across the south, 9 shown on the map)</h4><p>Stone rings, battlefields, a hermit's cell, a white horse cut in the down, a lighthouse, a wreck on the sands, a beacon hill, a drowned church tower, a giant of slag. Each a small scene through the World Builder with its own set piece: the heroes look round, rest, pray, climb, dig or listen. A small capped reward (a curio, a legend heard, a little mood or standing), and its own talk.</p></div>
+<div class="box"><h4>Hamlets (8)</h4><p>On the bare roads: four in the Heartland, two on the coast, one in Vellmarch's west, one in the Gloamfen. Each a handful of homes, an inn or a shrine, a notice board, one or two things of its own to do and a keeper to talk to. Lasting places, so they keep their standing and their quests.</p></div>
+<div class="box"><h4>Ruins and caves to explore</h4><p>A few sights are small explorable places: a ruined manor, a sea cave, a collapsed chapel. Walked through like a one-room dungeon with no master, sometimes a few beasts, a cache and a curio. Never a contract, never renown.</p></div>
+</div>
+<div class="scroll"><table class="narrow">
+<thead><tr><th>Shown on the map</th><th>Kind</th><th>Near</th></tr></thead>
+<tbody>
+<tr><td>Ring of the Nine Maids</td><td>Sight</td><td>Highmoor</td></tr>
+<tr><td>The Battle Field of Ashlow</td><td>Sight</td><td>Highmoor</td></tr>
+<tr><td>The Hermit of Kell Wood</td><td>Sight</td><td>Thornby</td></tr>
+<tr><td>The White Horse on the Down</td><td>Sight</td><td>Ashcombe</td></tr>
+<tr><td>Gullhaven Lighthouse</td><td>Sight</td><td>Gullhaven</td></tr>
+<tr><td>The Wreck on Black Sands</td><td>Sight</td><td>Saltmere</td></tr>
+<tr><td>The Old Beacon Hill</td><td>Sight</td><td>Millbrook</td></tr>
+<tr><td>The Drowned Church Tower</td><td>Sight</td><td>Reedmarsh</td></tr>
+<tr><td>The Slag Giant</td><td>Sight</td><td>Ashby</td></tr>
+<tr><td>Stoneacre</td><td>Hamlet</td><td>Highmoor</td></tr>
+<tr><td>Kellbridge</td><td>Hamlet</td><td>Highmoor</td></tr>
+<tr><td>Downend</td><td>Hamlet</td><td>Ashcombe</td></tr>
+<tr><td>Saltcote</td><td>Hamlet</td><td>Saltmere</td></tr>
+<tr><td>Hythe Cross</td><td>Hamlet</td><td>Gullhaven</td></tr>
+<tr><td>Bramblemere</td><td>Hamlet</td><td>Thornby</td></tr>
+<tr><td>Westmarch End</td><td>Hamlet</td><td>Varrow Mill</td></tr>
+<tr><td>Withy Holme</td><td>Hamlet</td><td>Fenwick</td></tr>
+
+</tbody></table></div>
+</section>
+
+<section id="short">
+<h2>6 · Short-lived dungeons where the land is bare</h2>
+<p>Today a lair, ruin, cave or opened crypt appears anywhere in its region by chance, up to two a region and seven in all. The proposal weights where they appear towards towns with the fewest dungeons near them, and lets the Heartland, the largest region, hold three.</p>
+</section>
+
+<section id="pace">
+<h2>7 · Keeping the pace</h2>
+<p>More dungeons near home means less time walking and more time in contracts, which could make the road shorter. The measures and the guard:</p>
+<ul class="plain">
+<li>Renown and gold by grade stay as they are; nothing pays more for being near.</li>
+<li>Vellmarch round the hall is already full, so the first weeks barely change (Grades I and II are near the hall either way).</li>
+<li>The pace guard on its two seeds (founders at levels 20 and 40, ranks D and C, renown on day 300) must stay inside its band, and the long road on four seeds (ranks B and A) within a seed's luck.</li>
+<li>If the road runs quicker than that, the lever is the time a sight or a hamlet takes and how often the Steward stops, never a trim to rewards.</li>
+<li>Squads take a share of the new dungeons too; their renown stays in the pool with its ceiling.</li>
+</ul>
+</section>
+
+<section id="engines">
+<h2>8 · What every engine checks</h2>
+<ul class="plain">
+<li><strong>World Builder:</strong> every new place on dry ground, off rivers, roads and other places, with depth and its own look; the realm map and the scenes agree; the towns' summary rebuilt.</li>
+<li><strong>Logic and realism:</strong> every dungeon's floors as built (the lair last, every room reachable, no dead end), its monsters bred by its setting, puzzles that fit; at-level wins inside the band.</li>
+<li><strong>Continuity:</strong> nobody appears without travelling; the new entrances join their city's streets.</li>
+<li><strong>Policing:</strong> every place reachable; the pace guard; the advisor's long road; every new dungeon in the handbook check with a HOW.</li>
+<li><strong>Language:</strong> no counts of rooms or floors; names never used twice; talk for every new place and sight (with the talk design's hook if signed off).</li>
+<li><strong>UI, lighting, weather:</strong> the realm map's crowd budget holds; labels never overlap; each sight lit and weathered as its country.</li>
+</ul>
+</section>
+
+<section id="order">
+<h2>9 · Build order</h2>
+<ol class="order">
+<li><span class="st">SF1</span><div><strong>The Heartland.</strong> The ten round Highmoor, Thornby and Ashcombe, Highmoor's own ways in, two hamlets, four sights. Pace guard run. <span class="size">L</span></div></li>
+<li><span class="st">SF2</span><div><strong>The coast.</strong> The seven round Saltmere and Gullhaven, the Sumps' way in from the city, two hamlets, the lighthouse and the wreck. <span class="size">L</span></div></li>
+<li><span class="st">SF3</span><div><strong>The quiet villages.</strong> Millbrook, Varrow Mill, Morrandt, Coldwater and Hrimgard: seven, one hamlet. <span class="size">M</span></div></li>
+<li><span class="st">SF4</span><div><strong>The Gloamfen and the Cinder Reach.</strong> Their six, one hamlet, the drowned tower and the slag giant. <span class="size">M</span></div></li>
+<li><span class="st">SF5</span><div><strong>Ruins to explore and the short-lived weighting.</strong> The explorable sights, the rest of the sights, short-lived dungeons drawn to bare stretches; the long road measured on four seeds. <span class="size">M</span></div></li>
+<li class="m6"><span class="st">then</span><div>The north's own filling is in its design (M6.7 to M6.11); this is the south's, and can go before or between M6 parts.</div></li>
+</ol>
+</section>
+
+<section id="decide">
+<h2>10 · Your decisions</h2>
+
+<div class="card"><header><span class="id">D1</span><h3>How many new lasting dungeons</h3></header>
+<ol class="opts">
+<li><b class="k">A</b><span>About 15, only for the barest towns.</span></li>
+<li class="r"><b class="k">B</b><span>About 30, so every southern town has at least two within three hours and four within six. <span class="pick">Recommended</span></span></li>
+<li><b class="k">C</b><span>About 50, as dense as Vellmarch everywhere.</span></li>
+</ol><p class="why">B meets your note in every town without making the realm map look crowded; C would crowd the map and push the pace.</p></div>
+
+<div class="card"><header><span class="id">D2</span><h3>Their grades</h3></header>
+<ol class="opts">
+<li><b class="k">A</b><span>Strictly each region's band.</span></li>
+<li class="r"><b class="k">B</b><span>The region's band, with one or two a grade either side near the great towns. <span class="pick">Recommended</span></span></li>
+</ol><p class="why">B gives a squad or a Company of any level something near the town it is in, which is what made the Heartland feel empty.</p></div>
+
+<div class="card"><header><span class="id">D3</span><h3>New monster families for the south</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>None: the 22 families in new mixes, each dungeon with its own master and lieutenants. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>Two new southern families (for the coast and the downs).</span></li>
+</ol><p class="why">The north brings seven new families and frees four; the south's variety comes cheaper from new settings and masters.</p></div>
+
+<div class="card"><header><span class="id">D4</span><h3>Sights and hamlets</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>Both: about 18 sights (a few explorable) and 8 hamlets. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>Sights only.</span></li>
+<li><b class="k">C</b><span>Neither: dungeons only.</span></li>
+</ol><p class="why">"Places to explore" in your note reads as more than dungeons; hamlets also give the bare roads somewhere to sleep and a notice board.</p></div>
+
+<div class="card"><header><span class="id">D5</span><h3>The cities' far-off dungeons</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>A second way in from inside the city for the Undervault, the Sinks and the Sumps; the old ways kept. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>Leave them as they are.</span></li>
+</ol><p class="why">A dungeon named for a city that lies nine hours from it reads as a mistake.</p></div>
+
+<div class="card"><header><span class="id">D6</span><h3>If the road runs quicker</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>Hold it inside the pace guard's band by the time sights take and how often the Steward stops; rewards unchanged. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>Accept a quicker road.</span></li>
+</ol><p class="why">The three-month road is a standing rule.</p></div>
+
+<p class="eyebrow">The recommended answer</p>
+<p class="answer">D1B D2B D3A D4A D5A D6A</p>
+</section>
+
+<div class="foot">
+<h3>Rules every part keeps</h3>
+<p>The World Builder decides where each thing stands. Every asset has depth. Dungeons keep their mystery (no room or floor counts). Nobody appears without travelling. Balance stays rough on purpose.</p>
+</div>
+
+</div>
+</body>
+</html>

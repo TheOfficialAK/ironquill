@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Grander Skills and Foes</title>
+<meta name="description" content="Grander late skills and foes, inside the one budget of light.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{
+ --bg:#eef1f0; --panel:#ffffff; --ink:#1b2226; --muted:#55626a; --line:#d2dad8; --band:#e4e9e8;
+ --iron:#33485a; --acc:#127a66; --accSoft:#d9eee8; --rec:#1f6b4f; --recSoft:#dcefe6; --warn:#955512; --warnSoft:#f6ead9;
+ --gap:#a3361f; --gapSoft:#f6e0da; --ok:#2f6f3a; --stage:#232733; --stageInk:#d9d4e2;
+ --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+ --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+ --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+ --bg:#11171a; --panel:#192125; --ink:#e2e8e8; --muted:#9caaae; --line:#2c393d; --band:#1f292d;
+ --iron:#b4c6d4; --acc:#5fd6ba; --accSoft:#143029; --rec:#6fcfa4; --recSoft:#16302a; --warn:#e5a85a; --warnSoft:#2e2416;
+ --gap:#f08a72; --gapSoft:#35201b; --ok:#8fd49a; --stage:#232733; --stageInk:#d9d4e2; color-scheme:dark}}
+:root[data-theme="dark"]{
+ --bg:#11171a; --panel:#192125; --ink:#e2e8e8; --muted:#9caaae; --line:#2c393d; --band:#1f292d;
+ --iron:#b4c6d4; --acc:#5fd6ba; --accSoft:#143029; --rec:#6fcfa4; --recSoft:#16302a; --warn:#e5a85a; --warnSoft:#2e2416;
+ --gap:#f08a72; --gapSoft:#35201b; --ok:#8fd49a; --stage:#232733; --stageInk:#d9d4e2; color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;margin:0;overflow-x:hidden;
+ padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:800px;margin:0 auto;display:grid;gap:32px}
+.wrap>*{min-width:0}
+h1,h2,h3,h4{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+h1{font-size:2.6rem;font-weight:700}
+h2{font-size:1.7rem;font-weight:600;color:var(--iron);border-bottom:2px solid var(--line);padding-bottom:6px}
+h3{font-size:1.25rem;font-weight:600}
+h4{font-size:1.06rem;font-weight:600;color:var(--iron)}
+p{margin:0;max-width:68ch}
+.lede{display:grid;gap:10px;color:var(--muted)}
+.lede strong{color:var(--ink)}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.how{background:var(--accSoft);border-radius:8px;padding:14px 16px;display:grid;gap:6px}
+section{display:grid;gap:14px;min-width:0}
+section>*{min-width:0}
+.nums{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:2px;min-width:0}
+.num b{font-family:var(--display);font-size:2rem;font-weight:700;color:var(--acc);line-height:1;font-variant-numeric:tabular-nums}
+.num span{font-size:.88rem;color:var(--muted)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:7px;align-content:start;min-width:0}
+.box p,.box li{font-size:.93rem}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel);-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.89rem}
+table.narrow{min-width:360px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--display);font-size:1.02rem;font-weight:600;color:var(--iron);background:var(--band)}
+td.c,th.c{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.gap{color:var(--gap);font-weight:600}
+td.ok{color:var(--ok);font-weight:600}
+tr.reg td{background:var(--accSoft);font-family:var(--display);font-size:1.05rem;font-weight:600;color:var(--iron)}
+.tag{display:inline-block;font-family:var(--mono);font-size:.68rem;padding:2px 7px;border-radius:99px;background:var(--band);color:var(--ink);white-space:nowrap}
+.found{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:8px;padding:12px 14px;display:grid;gap:4px}
+.found p{font-size:.94rem}
+.bare{border-left-color:var(--gap)}
+ul.plain{margin:0;padding-left:20px;display:grid;gap:6px}
+ul.plain li{max-width:68ch}
+.order{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.order li{display:grid;grid-template-columns:58px 1fr;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.order li>div{min-width:0}
+.order li.m6{background:transparent;border:1px dashed var(--line);color:var(--muted);font-size:.92rem}
+.order .st{font-family:var(--mono);color:var(--acc);font-size:.85rem;padding-top:2px}
+.order li.m6 .st{color:var(--muted)}
+.size{font-family:var(--mono);font-size:.75rem;color:var(--warn);white-space:nowrap;margin-left:4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:10px;min-width:0}
+.card header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.id{font-family:var(--mono);font-size:.85rem;color:var(--acc)}
+.q{color:var(--muted);font-size:.95rem}
+ol.opts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ol.opts li{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:8px 10px;border-radius:6px;border:1px solid var(--line)}
+ol.opts li>span{min-width:0}
+ol.opts li.r{background:var(--recSoft);border-color:transparent}
+ol.opts b.k{font-family:var(--mono);color:var(--iron)}
+ol.opts li.r b.k{color:var(--rec)}
+.pick{font-family:var(--mono);font-size:.7rem;color:var(--rec);letter-spacing:.06em;text-transform:uppercase;margin-left:6px;white-space:nowrap}
+.why{font-size:.9rem;color:var(--muted)}
+.answer{font-family:var(--mono);font-size:1rem;background:var(--recSoft);border-radius:6px;padding:10px 14px;color:var(--rec);overflow-wrap:anywhere}
+.stage{background:var(--stage);border-radius:8px;padding:14px 12px 10px;display:flex;flex-wrap:wrap;gap:14px 10px;justify-content:space-around;align-items:flex-end}
+.stage figure{margin:0;display:grid;gap:5px;justify-items:center;min-width:0}
+.stage figcaption{font-family:var(--mono);font-size:.66rem;color:var(--stageInk);text-align:center;max-width:150px}
+.stage figcaption b{display:block;color:#fff;font-weight:500}
+.stage svg{display:block;max-width:100%;height:auto;shape-rendering:crispEdges}
+.cap{font-size:.86rem;color:var(--muted)}
+.bar{display:flex;height:12px;border-radius:3px;overflow:hidden;background:var(--band);min-width:80px}
+.bar i{display:block;background:var(--acc)}
+.foot{font-size:.9rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;display:grid;gap:6px}
+.toc{display:flex;flex-wrap:wrap;gap:6px}
+.toc a{font-family:var(--mono);font-size:.74rem;color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:3px 9px;background:var(--panel)}
+a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (max-width:480px){h1{font-size:2.1rem} h2{font-size:1.42rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="lede">
+<p class="eyebrow">Design for sign-off · 17 Nov · from a read-only audit of origin/main</p>
+<h1>Grander late skills and foes</h1>
+<p>On 16 Nov: "ok add", and "please ensure enemies / bosses also get the similar treatment". Today a skill grows grander only by its rank and its rarity, never by how late it opens; foes' moves look the same at Grade I as at Grade VIII. This page shows how it works now and proposes a stature for every cast, heroes' and foes', inside the one budget of added light so a fight never whites out and every warning reads as clearly as today.</p>
+<p>Reduce motion: you decided on 17 Nov there will never be such a setting, so this design keeps every movement small and purposeful rather than switchable.</p>
+</header>
+
+<nav class="toc"><a href="#now">How it works now</a><a href="#stature">Stature</a><a href="#heroes">Heroes' skills</a><a href="#foes">Foes' moves</a><a href="#budget">The light budget</a><a href="#warn">Warnings</a><a href="#engines">Engines</a><a href="#order">Build order</a><a href="#decide">Decisions</a></nav>
+
+<section id="now">
+<h2>1 · How it works now</h2>
+<div class="nums">
+<div class="num"><b>91</b><span>calling skills (9 callings, opening at levels 1 to 25, and from books)</span></div>
+<div class="num"><b>54</b><span>path skills (18 paths, at levels 10, 30 and 60)</span></div>
+<div class="num"><b>72</b><span>rare skills</span></div>
+<div class="num"><b>106</b><span>foe moves drawn, each with its warning</span></div>
+<div class="num"><b>33</b><span>kinds of layer a cast is built from</span></div>
+</div>
+<div class="grid">
+<div class="box"><h4>One number, two inputs</h4><p>Every cast is drawn from its look (element, layers, friend or harm) and scaled by one "grand" figure: a little more for each rank past the first (up to a quarter at rank 5), and a quarter for a Mastery tome, nearly half again for a Legendary deed, three quarters for the Ascended, capped at a little over double. It scales reach, particle counts and sizes, never brightness.</p></div>
+<div class="box"><h4>What it ignores</h4><p>The level a skill opens at, and whether it is a path's skill. A level 60 path skill and a level 1 skill at the same rank are drawn the same size.</p></div>
+<div class="box"><h4>Foes</h4><p>Every foe move (a caster's bolt, a slam, a sweep, a breath, the hands of the dead, each family's masters' and lieutenants' moves, the epic beasts') has its look and its red or orange warning that fills. A lieutenant's warning has a dashed inner rim; nothing else changes by role, grade or size.</p></div>
+<div class="box"><h4>The budget</h4><p>One budget a frame: all full-screen flashes together at most 8% of white, all glows together at most 30% of the screen's area at full strength; past that each is drawn weaker. A governor reads the screen's brightness every few frames in a fight and damps the budget if it jumps.</p></div>
+</div>
+</section>
+
+<section id="stature">
+<h2>2 · Stature: one figure for every cast</h2>
+<p>Every cast, a hero's or a foe's, gets a stature from 0 to 4. Stature decides what the cast may add (below); "grand" still scales its size by rank and rarity as today.</p>
+<div class="scroll"><table>
+<thead><tr><th class="c">Stature</th><th>Heroes</th><th>Foes</th></tr></thead>
+<tbody>
+<tr><td class="c">0</td><td>Skills opening before level 16</td><td>Servants, Grades I to V</td></tr>
+<tr><td class="c">1</td><td>Skills opening at 16 to 25; path skills at level 10</td><td>Servants from Grade VI; lieutenants to Grade V</td></tr>
+<tr><td class="c">2</td><td>Path skills at level 30; Mastery tomes</td><td>Lieutenants from Grade VI; masters to Grade V</td></tr>
+<tr><td class="c">3</td><td>Path skills at level 60; Legendary deeds</td><td>Masters from Grade VI; lesser beasts</td></tr>
+<tr><td class="c">4</td><td>The Ascended; Ascension's fourth path skill</td><td>Mythic masters, elder and great beasts, giant bosses</td></tr>
+</tbody></table></div>
+<div class="stage">
+<figure><canvas data-g="0" width="180" height="120"></canvas><figcaption><b>Stature 0</b>as today</figcaption></figure>
+<figure><canvas data-g="1" width="180" height="120"></canvas><figcaption><b>Stature 1</b>a wider reach</figcaption></figure>
+<figure><canvas data-g="2" width="180" height="120"></canvas><figcaption><b>Stature 2</b>a second beat</figcaption></figure>
+<figure><canvas data-g="3" width="180" height="120"></canvas><figcaption><b>Stature 3</b>a scar on the ground, the room dims</figcaption></figure>
+<figure><canvas data-g="4" width="180" height="120"></canvas><figcaption><b>Stature 4</b>all of it, and a small shake</figcaption></figure>
+</div>
+<p class="cap">Sketches of the shape only; each cast keeps its own element, layers and colours.</p>
+</section>
+
+<section id="heroes">
+<h2>3 · What stature adds to a hero's skill</h2>
+<div class="scroll"><table>
+<thead><tr><th>Step</th><th>From stature</th><th>What you see</th></tr></thead>
+<tbody>
+<tr><td>A wider reach</td><td class="c">1</td><td>The cast's rings, arcs and bursts drawn to the true size of what it hits, a little larger than today's for wide skills</td></tr>
+<tr><td>A second beat</td><td class="c">2</td><td>An echo after the impact that fits the skill: an after-shock ring for a slam, a second volley's glints for a shot, motes settling for a prayer, a cracking for ice</td></tr>
+<tr><td>A longer scar</td><td class="c">3</td><td>The mark on the ground lasts longer and spreads (scorch, frost, holy light, cracks), fading over a few seconds</td></tr>
+<tr><td>The room dims</td><td class="c">3</td><td>For a moment the floor round the cast darkens a little, so the cast stands out without adding light</td></tr>
+<tr><td>A small shake</td><td class="c">4</td><td>At most two pixels, for a quarter of a second, only on the impact of the grandest</td></tr>
+</tbody></table></div>
+<p>About 28 calling skills open from level 16 and all 54 path skills step up; the 72 rare skills keep their tier's extras (rune circle, shafts of light, a crown of motes) and gain stature's steps. Friend casts still rise in gold with their ring, chevrons, badge and word; harm comes down in its element.</p>
+</section>
+
+<section id="foes">
+<h2>4 · Foes' moves by role and grade</h2>
+<ul class="plain">
+<li><strong>Servants</strong> keep today's look until Grade VI, then a wider reach.</li>
+<li><strong>Lieutenants</strong> grander than their servants: their moves a size up and, from Grade VI, a second beat.</li>
+<li><strong>Masters</strong> grander again: from Grade VI a scar on the ground and the room dimming as the move lands; their boss mechanics (the rite, the ward, the twins, the last stand) each a moment of their own.</li>
+<li><strong>Mythic masters, great beasts and giant bosses</strong> the grandest: everything above, the small shake on their greatest move, and a move's wind-up drawn on the creature itself (a breath drawn in, a glow in the chest, the ground lifting) before the warning fills.</li>
+</ul>
+<div class="stage">
+<figure><canvas data-f="0" width="180" height="120"></canvas><figcaption><b>Servant</b>today's warning</figcaption></figure>
+<figure><canvas data-f="1" width="180" height="120"></canvas><figcaption><b>Lieutenant</b>a size up, the dashed rim</figcaption></figure>
+<figure><canvas data-f="2" width="180" height="120"></canvas><figcaption><b>Master</b>a double rim, a longer fill</figcaption></figure>
+<figure><canvas data-f="3" width="180" height="120"></canvas><figcaption><b>Mythic or great beast</b>the wind-up on the creature, the widest warning</figcaption></figure>
+</div>
+</section>
+
+<section id="budget">
+<h2>5 · Inside the one budget of light</h2>
+<div class="grid">
+<div class="box"><h4>The caps do not rise</h4><p>Flashes stay at most 8% of white together and glows at most 30% of the screen. A grander cast draws a bigger share of the frame's budget, so two grand casts at once are each a little weaker, never brighter together.</p></div>
+<div class="box"><h4>Grandeur through darkness and motion</h4><p>Stature's steps mostly add size, a second beat, a scar and a dimming round the cast, none of which adds light. The dimming has its own small cap (the floor at most a sixth darker for under half a second) and never covers a hero, a foe or a warning.</p></div>
+<div class="box"><h4>The governor stays</h4><p>The brightness check in a fight keeps damping the budget if anything slips past; the white-out check keeps failing a frame whose brightness jumps.</p></div>
+</div>
+</section>
+
+<section id="warn">
+<h2>6 · Warnings as readable as ever</h2>
+<ul class="plain">
+<li>Warnings are drawn after every cast and are never weakened by the budget: a slice of it is kept for them alone.</li>
+<li>A grander foe's warning is larger, with a double rim and a slightly longer fill, so there is more time to read it, never less.</li>
+<li>Red and orange stay the foes' alone; no hero skill uses them. Gold stays the friends' alone.</li>
+<li>A warning is never under a hero's skill: if both fall on the same place, the warning is drawn on top and the skill's glow there is lighter.</li>
+</ul>
+</section>
+
+<section id="engines">
+<h2>7 · What every engine checks</h2>
+<ul class="plain">
+<li><strong>Lighting:</strong> the white-out check on the worst case (six heroes at stature 3 and 4 with a mythic master's move); the dimming's cap; frame times in a busy fight.</li>
+<li><strong>Policing:</strong> every skill and foe move has a stature; every stature step drawn; warnings never clipped by the budget (with a canary: a warning dimmed must fail); friend and harm colours apart.</li>
+<li><strong>Logic and realism:</strong> view only, determinism "same"; the sim's numbers unchanged.</li>
+<li><strong>UI:</strong> the shake never moves the HUD; bubbles and the chronicle steady.</li>
+<li><strong>World Builder and weather:</strong> scars on the floor kinds they fit (no scorch on water); weather layers unaffected.</li>
+<li><strong>Language:</strong> the skill tips say nothing new is stronger (it is not).</li>
+</ul>
+</section>
+
+<section id="order">
+<h2>8 · Build order</h2>
+<ol class="order">
+<li><span class="st">GR1</span><div><strong>Stature and the reserved warnings.</strong> Every cast's stature, the warning slice of the budget, the dimming's cap, the checks and canary. <span class="size">S</span></div></li>
+<li><span class="st">GR2</span><div><strong>Heroes from level 16 and the paths.</strong> Wider reach, second beats, scars and the dimming for the 28 calling skills and 54 path skills. <span class="size">L</span></div></li>
+<li><span class="st">GR3</span><div><strong>Lieutenants and masters.</strong> By grade, and their boss mechanics. <span class="size">M</span></div></li>
+<li><span class="st">GR4</span><div><strong>The grandest.</strong> Mythic masters, the great beasts and giant bosses (with M6.2's beasts as built), the wind-ups on the creature, the shake. <span class="size">M</span></div></li>
+<li><span class="st">GR5</span><div><strong>Rare and Ascended.</strong> Stature's steps for the 72 rare skills and Ascension's path skills when they are built. <span class="size">M</span></div></li>
+<li class="m6"><span class="st">then</span><div>The north's seven families and the mythic grades (M6.5, M6.10 on) take their stature as they are built.</div></li>
+</ol>
+</section>
+
+<section id="decide">
+<h2>9 · Your decisions</h2>
+
+<div class="card"><header><span class="id">D1</span><h3>What decides how grand a hero's skill is</h3></header>
+<ol class="opts">
+<li><b class="k">A</b><span>Rank and rarity only, as today, with larger steps.</span></li>
+<li class="r"><b class="k">B</b><span>A stature from the level it opens at and whether it is a path's skill, as well as rank and rarity. <span class="pick">Recommended</span></span></li>
+</ol><p class="why">B is what you asked for: the skills opening from about level 16 and every path's skills given a step up.</p></div>
+
+<div class="card"><header><span class="id">D2</span><h3>Foes by role and grade</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>Lieutenants grander than servants, masters grander again, Grade VI and up, mythic masters, great beasts and giant bosses grandest. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>Masters and beasts only.</span></li>
+</ol><p class="why">A follows your note to the letter.</p></div>
+
+<div class="card"><header><span class="id">D3</span><h3>The small shake</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>At most two pixels for a quarter of a second, only stature 4's greatest impacts. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>None.</span></li>
+<li><b class="k">C</b><span>From stature 3, up to four pixels.</span></li>
+</ol><p class="why">With no reduce-motion setting, a shake must be rare and small; A keeps it for the moments that earn it.</p></div>
+
+<div class="card"><header><span class="id">D4</span><h3>The room dimming round a grand cast</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>From stature 3, at most a sixth darker for under half a second, never over a figure or a warning. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>No dimming; grandeur from size and beats only.</span></li>
+</ol><p class="why">Dimming makes a cast stand out without adding light, so the budget is not stretched.</p></div>
+
+<div class="card"><header><span class="id">D5</span><h3>Warnings</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>A slice of the budget kept for warnings, drawn last, never weakened; grander foes' warnings larger and a touch longer. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>Warnings as today, sharing the budget.</span></li>
+</ol><p class="why">Grander casts must never make a warning harder to read; A guarantees it.</p></div>
+
+<p class="eyebrow">The recommended answer</p>
+<p class="answer">D1B D2A D3A D4A D5A</p>
+</section>
+
+<div class="foot">
+<h3>Rules every part keeps</h3>
+<p>View only: no skill or move gets stronger. Never a white-out. Friends gold, harm in its element, foes' warnings red and orange. Every skill keeps its own icon and look.</p>
+</div>
+
+<script>
+(function(){
+
+function base(g, W, H){ g.fillStyle = '#232733'; g.fillRect(0, 0, W, H); g.fillStyle = '#3a3f48'; for (let y = 60; y < H; y += 6) for (let x = (y/6 % 2)*6; x < W; x += 12) g.fillRect(x, y, 10, 4); }
+function ell(g, x, y, rx, ry, c, w, a, dash){ g.save(); g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = w; if (dash) g.setLineDash(dash); g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI*2); g.stroke(); g.restore(); }
+function fill(g, x, y, rx, ry, c, a){ g.save(); g.globalAlpha = a; g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI*2); g.fill(); g.restore(); }
+function fig(g, x, y, c){ g.fillStyle = c; g.fillRect(x - 3, y - 14, 6, 10); g.fillRect(x - 2, y - 18, 4, 4); g.fillRect(x - 3, y - 4, 2, 4); g.fillRect(x + 1, y - 4, 2, 4); }
+for (const cv of document.querySelectorAll('canvas[data-g]')){ const g = cv.getContext('2d'), W = cv.width, H = cv.height, s = +cv.dataset.g; base(g, W, H);
+  if (s >= 3){ g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 50, W, H - 50); }
+  const cx = 90, cy = 88, r = [26, 36, 36, 42, 48][s];
+  if (s >= 3){ fill(g, cx, cy, r*1.1, r*.42, '#5a2a14', .6); for (let i = 0; i < 9; i++){ const a = i/9*Math.PI*2; g.strokeStyle = '#8a3a18'; g.globalAlpha = .7; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + Math.cos(a)*r*.4, cy + Math.sin(a)*r*.16); g.lineTo(cx + Math.cos(a)*r*1.05, cy + Math.sin(a)*r*.42); g.stroke(); g.globalAlpha = 1; } }
+  fill(g, cx, cy, r, r*.4, '#ff8a3a', .22); ell(g, cx, cy, r, r*.4, '#ffb060', 3, .9); if (s >= 2) ell(g, cx, cy, r*1.25, r*.5, '#ffd090', 2, .55);
+  if (s >= 2) for (let i = 0; i < 10; i++){ const a = i/10*Math.PI*2; g.fillStyle = '#ffd9a0'; g.fillRect(cx + Math.cos(a)*r*1.35 - 1, cy + Math.sin(a)*r*.55 - 1, 2, 2); }
+  fig(g, cx, cy, '#d8d0c0'); fig(g, 30, 80, '#8fb0d8');
+  if (s >= 4){ g.strokeStyle = '#fff3d0'; g.globalAlpha = .5; g.lineWidth = 1; g.beginPath(); g.moveTo(4, 6); g.lineTo(10, 6); g.moveTo(W - 10, 6); g.lineTo(W - 4, 6); g.stroke(); g.globalAlpha = 1; g.fillStyle = '#fff3d0'; g.font = '10px JetBrains Mono, monospace'; g.fillText('shake 2px', 52, 14); }
+}
+for (const cv of document.querySelectorAll('canvas[data-f]')){ const g = cv.getContext('2d'), W = cv.width, H = cv.height, s = +cv.dataset.f; base(g, W, H);
+  const cx = 96, cy = 90, r = [20, 28, 36, 46][s];
+  fill(g, cx, cy, r, r*.4, '#c0281e', .18 + .06*s); fill(g, cx, cy, r*.62, r*.25, '#e05a1e', .35);
+  ell(g, cx, cy, r, r*.4, '#ff4a30', 2.5, .95); if (s === 1) ell(g, cx, cy, r*.8, r*.32, '#ff8a40', 1.5, .8, [3, 3]); if (s >= 2) ell(g, cx, cy, r*1.12, r*.45, '#ff8a40', 1.5, .85);
+  fig(g, cx - 6, cy + 2, '#8fb0d8'); fig(g, cx + 8, cy - 2, '#8fb0d8');
+  const mx = 30, my = 70, k = [1, 1.2, 1.5, 2.2][s]; g.fillStyle = '#5b3a5a'; g.fillRect(mx - 6*k, my - 22*k, 12*k, 22*k); g.fillRect(mx - 4*k, my - 28*k, 8*k, 6*k);
+  if (s === 3){ fill(g, mx, my - 16*k, 7, 7, '#ff9a40', .8); fill(g, mx, my - 16*k, 13, 13, '#ff6a20', .25); }
+}
+for (const cv of document.querySelectorAll('canvas[data-g],canvas[data-f]')){ cv.style.width = '100%'; cv.style.maxWidth = cv.width + 'px'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', cv.parentNode.querySelector('figcaption').textContent); }
+})();
+</script>
+
+</div>
+</body>
+</html>
