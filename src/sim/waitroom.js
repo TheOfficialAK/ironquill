@@ -21,6 +21,7 @@
    Every draw on its own seeded stream; a guild that never opens the room plays as before but for the rivals' hunts, which
    now wait a day or so in the room before they set out (settled by the same odds when nobody of the guild's joins). */
 import { rng, hashSeed } from './rng.js';
+import { fameJoint } from './fame.js';      // the Hall of Fame's joint runs (CG1)
 import { DAY, HOUR, dayNo, siteById, rankIndex, SITES, gradeTop, gainXp, xpNeed, perLevel, weatherAt, renownFor, rankUp } from './realm.js';
 import { placeById } from './world.js';
 import { pathBetween, legHours, placeName, fixCompany, placePt } from './company.js';
@@ -211,6 +212,7 @@ export function jointDepart(g, siteId, arrive){
 export const jointHere = (g, siteId) => rivals(g).find(q => q.alive && q.trip && q.trip.joint && q.trip.site === siteId) || null;
 /* a joint run over (sim/meet.js meetSettle): the pact warmed and the record */
 export function jointDone(g, q, site, won){ if (!q) return; if (q.trip) q.trip.joint = 0;
+  fameJoint(g, site, won);      // the Hall of Fame's joint runs (CG1), before the record shareWith writes
   shareWith(g, q.id, won ? `Cleared ${site} beside the «G», the haul shared by heads.` : `Worked ${site} beside the «G».`, {d: won ? 6 : 3, record: {kind: 'joint', site, won}}); }
 
 /* ------------------------------------------------------------------ the view */

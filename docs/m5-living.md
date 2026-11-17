@@ -5732,3 +5732,14 @@ With it, SHOW ON MAP (the user, 16 Nov: "if quests need me to go a place... i sh
 
 ## iq-m5-298 (17 Nov): squires inside dungeons
 - The user's yes of 17 Nov: a squire walks a step behind its master inside the dungeon too, along the master's own footsteps (`view/squireview.js` `map.sqTrail`, a short trail of the master's positions, so never through a wall's corner), holding back where it stands while a fight is on (`map.sqHold` from `run.inFight`), asleep or gone when its master is down, carried or asleep; drawn by `view/world.js` from `run.squireOf` (set each frame by `main.js`, view only); never in a raid.
+
+## iq-m5-310 (17 Nov): the collections catch up with M6 (CG1)
+- The collections design signed off 17 Nov (D1B D2A D3A D4A D5A D6A), its first part, CG1: what M6.1 to M6.3 built, collected.
+- The Book of Deeds: three chapters more (`sim/deeds.js`): War (8: raids, a relic off a rival's podium, what they took won back, a head taken back, revenge beaten off, a truce, the walls raised), Beasts (9: the four beast deeds moved from Battles with their ids, every lesser and every elder beast, a beast come again beaten, the most harm and the best healer of a great fight) and Together (8: pacts, two allies, a dungeon side by side, a town held, a caravan, a hunt, allies at the gate, a Nemesis broken); each read from what the save keeps, so an old save gets its deeds quietly; hints, never counts.
+- Trophies: the great board drawn by the beast's tier (oak and iron, walnut and gilt for the elder, bog-oak and fire-red studs for the dragon; `view/trophyart.js`), the great wall given to the elder beasts, the dragon and the giants first, a lesser head beyond it on an ordinary plaque (`sim/vault.js trophyTier`).
+- Curios: the great beasts' set, one a kind (`sim/curios.js`, icons in `view/curioart.js`), only from a kill with the Company in the fight, home in the pack.
+- Relics: three from the elder beasts (`sim/relics.js`, `view/relicart.js`), of existing kinds under the existing caps, in a share of their own, so the road's thirty and the dealers' ten stay as they were (43 in all).
+- The Hall of Fame: great beasts by kind, rival halls raided, joint runs (`sim/fame.js`), read back once from an old save.
+- D6A: a beast a rival fells leaves its head in that rival's hall (`sim/beasts.js rivalHead`, four at most), drawn on its great wall in a raid (`view/rivalhall.js`), taken back by a won raid as its trophy (`sim/warband.js settleWar`).
+- The one cap on every book's boons holds; never XP or renown. Talk: the situation `coll_find` (FEATURES `iq-m5-310cg`, private). Check `tools/police/coll310.mjs` (data, sim, a canary).
+- Waiting: CG2 (the Rifts and the mythic grades) can follow now M6.5 is on main; CG3 and CG4 with the north's land and dungeons (M6.7 to M6.11); CG5 with the Unending.

@@ -83,6 +83,18 @@ const C = [
   ['wd_buckle', 'A prize-ring belt buckle', 'wanderers', 'fair', ['arena', 'duel', 'wager', 'prizering'], 'coin', ['#d8a83a', '#7a2a2a'], 'Won off the fair\'s strongman, who wanted it back.'],
   ['wd_bell', 'A dancing bear\'s bell', 'wanderers', 'fair', ['play', 'song', 'fortune'], 'bell', ['#d8a83a', '#6a3a2a'], 'A brass bell on a frayed collar; the bear has a bigger one now.'],
   ['wd_poster', 'A circus bill', 'wanderers', 'fair', ['play', 'song'], 'card', ['#f2d266', '#d8483c'], 'THE GREATEST SHOW IN FIVE REGIONS, it says, in letters a hand high.']];
+// the beasts' set (CG1, the collections design signed off 17 Nov): one from each kind of great beast, taken on the
+// battlefield where the guild brought it down with the Company in the fight (sim/beasts.js beastShare); never found in a
+// town (where 'beast' fits no place), never bought or stolen
+C.push(
+  ['bc_thornback', 'A Thornback quill', 'beasts', 'beast', ['beast:thornback'], 'quill', ['#e8dcc0', '#5a4632'], 'One of the quills off its back, as long as a forearm, banded brown and bone and still needle-sharp.'],
+  ['bc_greymaw', 'Greymaw\'s broken claw', 'beasts', 'beast', ['beast:greymaw'], 'claw', ['#d8d4cc', '#5a606e'], 'A dewclaw the size of a hook, snapped off in the fight; it smells of ash and frost.'],
+  ['bc_mirecoil', 'A Mirecoil scale', 'beasts', 'beast', ['beast:mirecoil'], 'scale', ['#3a5a3c', '#a8d860'], 'A scale like a green-black shield, ridged down the middle; it gleams wet even when it is dry.'],
+  ['bc_rimehorn', 'A rimed tusk-tip', 'beasts', 'beast', ['beast:rimehorn'], 'tusktip', ['#eef4f8', '#7aa8c8'], 'The broken tip of the Rimehorn\'s tusk, rimed white; frost forms on it on a summer\'s day.'],
+  ['bc_gryphon', 'A Fell Gryphon\'s pinion', 'beasts', 'beast', ['beast:gryphon'], 'pinion', ['#d8a840', '#5a3a1a'], 'A flight feather as long as a spear, barred gold and brown, that hums in a draught.'],
+  ['bc_wealdfather', 'A leafing tine of the Wealdfather', 'beasts', 'beast', ['beast:wealdfather'], 'tine', ['#8a6a44', '#7ac850'], 'A tine of its antler-crown, bark and bone together, that puts out a new leaf each spring.'],
+  ['bc_behemoth', 'A cinder from the Behemoth\'s hide', 'beasts', 'beast', ['beast:behemoth'], 'cinder', ['#4a3a36', '#ff8a3a'], 'A crust of its ash-hide the size of a fist, the fire still glowing in its cracks.'],
+  ['bc_dragon', 'A scale of Ashgrave the Old Flame', 'beasts', 'beast', ['beast:dragon'], 'dscale', ['#6a1a1a', '#ffb040'], 'A red-black scale with an ember\'s edge, warm to hold however long it is kept.']);
 // the keepsakes of the local legends that turn out true (iq-m5-043, sim/legends.js): the legends' own shelf, open-ended
 C.push(...KEEPSAKES);
 // the second batch's prizes and keepsakes (iq-m5-047, sim/pastimes.js): a shelf of their own, and a pilgrim's badge of
@@ -99,6 +111,7 @@ export const SETS = {
   cinder: {name: 'The Cinder Reach set', region: 'cinder', boon: {gold: .02, standing: .02}},
   frostspine: {name: 'The Frostspine set', region: 'frostspine', boon: {gold: .02, standing: .02}},
   wanderers: {name: 'The wanderers\' set', region: null, boon: {gold: .01, standing: 0}},
+  beasts: {name: 'The great beasts\' set', region: null, boon: {gold: .01, standing: 0}, beasts: true},      // (CG1: one from each kind, on its battlefield)
   // the legends' keepsakes: a shelf, never a set to complete (how many legends there are stays unknown)
   legends: {name: 'Keepsakes of the legends', region: null, boon: {gold: 0, standing: 0}, open: true, blurb: 'Keepsakes of the local legends that turned out true.'},
   // the second batch's prizes (iq-m5-047): a shelf, never a set to complete
@@ -106,6 +119,8 @@ export const SETS = {
 export const BOON_CAP = .05;
 export const setOf = k => Object.values(CURIOS).filter(c => c.set === k);
 const REGION_NAME = k => (REGIONS[k] || {name: 'the realm'}).name;
+/* the beasts' set: a kind's curio, and taken on its battlefield (sim/beasts.js beastShare, only with the Company in the fight) */
+export const beastCurio = kind => CURIOS['bc_' + kind] || null;
 export const boonText = k => { const S = SETS[k]; return S.region ? `+${Math.round(S.boon.gold*100)}% gold from contracts in ${REGION_NAME(S.region).replace(/^The /, 'the ')} and its towns warming +${Math.round(S.boon.standing*100)}% quicker` : `+${Math.round(S.boon.gold*100)}% gold from every contract`; };
 
 /* ------------------------------------------------------------------ the guild's records */

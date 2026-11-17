@@ -174,24 +174,35 @@ export function drawMount(g, look, x, y, taken){ g.drawImage(mountArt(look, take
 /* a great mount (the M6 design's addition 27: "world bosses' heads go up as great mounts in the trophy room", iq-m5-277): a
    broad carved escutcheon of oak (26 x 30) bound with iron, studded at its rim, a long brass plate under the head, and the
    head itself at twice the detail of a wall plaque; its shadow on the wall. Cached per look */
-function greatBoard(g, x0, y0){
-  const W = 26, H = 30, R = MAT.wood, I = MAT.iron, half = y => y < 15 ? 12 : Math.max(0, 12 - (y - 14)*.82), inside = (x, y) => y >= 0 && y < H && Math.abs(x - 12.5) <= half(y) + .01;
+/* by the beast's tier (CG1, the collections design: the elder ones on the trophy hall's great wall): a lesser beast's or a
+   giant's on oak bound in iron, as first built; an elder beast's on dark walnut bound in gilt with a laurel spray either
+   side of its plate; the great beast's on black bog-oak bound in gilt, its studs set with fire-red stones */
+const BOARD = {lesser: {wood: 'wood', rim: 'iron', stud: null, laurel: false}, giant: {wood: 'wood', rim: 'iron', stud: null, laurel: false},
+  elder: {wood: 'walnut', rim: 'gold', stud: null, laurel: true}, great: {wood: 'bogoak', rim: 'gold', stud: ['#ff6a44', '#8a1a10'], laurel: true}};
+const BOARD_MAT = {walnut: ['#8e5c38', '#664026', '#482c1a', '#2c1a10'], bogoak: ['#5c4c48', '#403432', '#2c2222', '#1a1414'], laurel: ['#a8d474', '#6e9a42', '#46682a']};
+function greatBoard(g, x0, y0, tier){
+  const BD = BOARD[tier] || BOARD.lesser, W = 26, H = 30, R = MAT[BD.wood] || BOARD_MAT[BD.wood] || MAT.wood, I = MAT[BD.rim] || MAT.iron, half = y => y < 15 ? 12 : Math.max(0, 12 - (y - 14)*.82), inside = (x, y) => y >= 0 && y < H && Math.abs(x - 12.5) <= half(y) + .01;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ if (!inside(x, y)) continue; const rim = !inside(x - 2, y) || !inside(x + 2, y) || !inside(x, y - 2) || !inside(x, y + 2), edgeL = !inside(x - 1, y) || !inside(x, y - 1), edgeR = !inside(x + 1, y) || !inside(x, y + 1);
     const carved = !rim && (!inside(x - 4, y) || !inside(x + 4, y) || !inside(x, y - 4) || !inside(x, y + 4)) && (inside(x - 3, y) && inside(x + 3, y) && inside(x, y - 3) && inside(x, y + 3));
     let k, M = R; if (rim){ M = I; k = edgeL ? 0 : edgeR ? 3 : 1; } else { k = carved ? 2 : 1; if (k === 1 && y % 5 === 2 && hash(x + 9, y) > .35) k = 2; if (k === 1 && hash(x, y + 3) > .9) k = 0; }
     g.fillStyle = M[k]; g.fillRect(x0 + x, y0 + y, 1, 1); }
   for (let y = -1; y <= H; y++) for (let x = -1; x <= W; x++){ if (inside(x, y)) continue; if (inside(x + 1, y) || inside(x - 1, y) || inside(x, y + 1) || inside(x, y - 1)){ g.fillStyle = '#24180f'; g.fillRect(x0 + x, y0 + y, 1, 1); } }
-  for (const [x, y] of [[2, 1], [12, 0], [23, 1], [1, 10], [24, 10], [5, 22], [20, 22], [12, 28]]){ g.fillStyle = I[0]; g.fillRect(x0 + x, y0 + y, 1, 1); g.fillStyle = I[3]; g.fillRect(x0 + x + 1, y0 + y + 1, 1, 1); }      // the iron studs
+  for (const [x, y] of [[2, 1], [12, 0], [23, 1], [1, 10], [24, 10], [5, 22], [20, 22], [12, 28]]){ g.fillStyle = BD.stud ? BD.stud[0] : I[0]; g.fillRect(x0 + x, y0 + y, 1, 1); g.fillStyle = BD.stud ? BD.stud[1] : I[3]; g.fillRect(x0 + x + 1, y0 + y + 1, 1, 1); }      // the studs (iron, or gilt-set stones)
+  if (BD.laurel){ const Lc = BOARD_MAT.laurel;      // a laurel spray either side of the plate, lit from the upper left
+    for (const s of [-1, 1]) for (let k = 0; k < 5; k++){ const x = 12.5 + s*(8 + k*.7), y = 23 - k*1.6, px = Math.round(x), py = Math.round(y);
+      g.fillStyle = Lc[k % 2 ? 1 : 0]; g.fillRect(x0 + px, y0 + py, 1, 1); g.fillStyle = Lc[2]; g.fillRect(x0 + px + s, y0 + py + 1, 1, 1); } }
   const B = MAT.brass; g.fillStyle = B[2]; g.fillRect(x0 + 6, y0 + 21, 14, 3); g.fillStyle = B[0]; g.fillRect(x0 + 6, y0 + 21, 14, 1); g.fillStyle = B[3]; g.fillRect(x0 + 6, y0 + 23, 14, 1);
   for (let x = 8; x < 18; x += 2){ g.fillStyle = B[3]; g.fillRect(x0 + x, y0 + 22, 1, 1); }      // the plate's engraved line
 }
-function greatArt(look){ const key = 'g' + look; let cv = cache.get(key); if (cv) return cv;
-  const W = 60, H = 58, BX = 17, BY = 12; cv = canvasOf(W, H); const g = cv.getContext('2d'), fig = canvasOf(W, H), f = fig.getContext('2d'); greatBoard(f, BX, BY);
+function greatArt(look, tier){ const key = 'g' + look + ':' + (tier || ''); let cv = cache.get(key); if (cv) return cv;
+  const W = 60, H = 58, BX = 17, BY = 12; cv = canvasOf(W, H); const g = cv.getContext('2d'), fig = canvasOf(W, H), f = fig.getContext('2d'); greatBoard(f, BX, BY, tier);
   paintPixels(f, castPixels(LOOKS[trophyLookOf(look)](), 2, W, H, BX + 13, BY + 11), W);
   const sh = canvasOf(W, H), s = sh.getContext('2d'); s.drawImage(fig, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = 'rgb(20,16,34)'; s.fillRect(0, 0, W, H);
   for (const [dx, dy, a] of [[3, 4, .22], [5, 6, .14], [2, 2, .12]]){ g.globalAlpha = a; g.drawImage(sh, dx, dy); } g.globalAlpha = 1; g.drawImage(fig, 0, 0);
   cache.set(key, cv); return cv; }
-export function drawGreatMount(g, look, x, y){ g.drawImage(greatArt(look), Math.round(x) - 30, Math.round(y) - 26); }
+export function drawGreatMount(g, look, x, y, tier){ g.drawImage(greatArt(look, tier), Math.round(x) - 30, Math.round(y) - 26); }
+/* for the policing (tools/police/coll310.mjs): a great board's pixels by tier, drawn into a plain buffer */
+export function greatBoardPixels(tier){ const W = 26, H = 30, px = new Map(), g = {fillStyle: '', fillRect(x, y){ px.set((x | 0) + ',' + (y | 0), this.fillStyle); }}; greatBoard(g, 0, 0, tier); return px; }
 /* a trophy standing free: on a pedestal, or (big) as the centrepiece; (x, y) where it stands */
 export function drawStanding(g, look, x, y, big){ const s = big ? 2 : 1, cv = standArt(look, s); g.imageSmoothingEnabled = false; g.drawImage(cv, Math.round(x - cv.width/2), Math.round(y - cv.height + 3*s + (big ? 10 : 6))); }      // (the stand's foot on the pedestal's top)
 /* for the policing (tools/police/heroB137.mjs): the solids of a look and the ramps */

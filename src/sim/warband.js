@@ -47,7 +47,9 @@ import { earn, spend } from './ledger.js';
 import { trePrice } from './treasury.js';
 import { chestPay, sellswordsFor, hireSellswords, fortTier, warchestFaults } from './warchest.js';
 import { whole } from './numfmt.js';
-import { hallLook } from './rivalhall.js';      // every guild's hall its own (iq-m5-276; the user, 13 Nov)
+import { hallLook } from './rivalhall.js';
+import { markDeed } from './deeds.js';      // the War chapter's deeds noted as they happen (CG1)
+import { fameHall } from './fame.js';      // the Hall of Fame's rival halls raided (CG1)      // every guild's hall its own (iq-m5-276; the user, 13 Nov)
 
 export const RAID6 = {
   rank: 3,                                   // rank C
@@ -213,7 +215,7 @@ export function raidInputs(g, q, P, at){
   const before = fixWar(g).log.filter(l => l.by === q.id && l.ours).length, pct = 12 + 2*t + 2*Math.min(3, t) - Math.min(12, 4*before) - (night ? 3 : 0);
   const raiders = P.names.map(n => raiderOf(g, n)).concat(P.sell ? P.sell.list.map(s => ({name: s.name, cls: s.cls, lv: s.lv, k: RAID6.tune, ours: true, sell: true})) : [], (P.allies || []).flatMap(A => A.list.map(s => ({name: s.name, cls: s.cls, lv: s.lv, k: RAID6.tune, ours: true, ally: A.id}))));
   return {seed: hashSeed('warraid', q.id, at | 0, g.realm.seed) >>> 0, level: lv, rank: q.rank || 'F', rooms: rivalRooms(q), hall: {}, vt: Math.min(5, t), defenders, wardens: [], raiders,
-    rival: {id: 'us', name: '«G»', cols: guildCols(g).slice(), ours: true}, host: {id: q.id, name: q.name, cols: q.banner.cols.slice(), charge: q.banner.charge}, away: true, ours: true,
+    rival: {id: 'us', name: '«G»', cols: guildCols(g).slice(), ours: true}, host: {id: q.id, name: q.name, cols: q.banner.cols.slice(), charge: q.banner.charge, heads: (q.trophies || []).map(t => ({look: t.look, tier: t.tier, name: t.name}))},      /* (heads: the great beasts' heads on their wall, drawn only, view/rivalhall.js, CG1) */ away: true, ours: true,
     potions: 4, charter: {}, bonds: {}, look: hallLook(q, g.realm.seed), home: {mult: Math.max(1, Math.min(1.4, 1 + pct/100)), pct: Math.max(0, Math.min(40, pct))}};
 }
 /* the warband sets out (the player's RIDE, or the Steward's): the Company on the road to the hall's edge, the squads from
@@ -292,9 +294,14 @@ export function settleWar(g){
     const n = RAID6.take.items[0] + Math.round((RAID6.take.items[1] - RAID6.take.items[0])*k), lv = Math.max(1, Math.round(avgLv(q)));
     const got = []; for (let i = 0; i < n; i++) got.push(makeItem(r, lv, 0, capRarity(gradeOfLevel(lv), r.weighted([['unc', 3], ['rar', 3], ['epi', 1.2], ['leg', lv >= 30 ? .3 : 0]]))));
     got.sort((a, b) => (b.power || 0) - (a.power || 0)); for (const it of got){ it.from = q.name; addToStash(g, it); } out.items = got.map(it => it.name);
-    // a trophy off their walls: the head of a beast of a kind they hunt
-    const fams = ['undead', 'beast', 'cultist', 'goblin', 'crawler'], fam = fams[(q.id | 0) % fams.length];
-    out.trophy = {site: null, name: `A trophy of ${poss(q.name)}, taken from their hall`, grade: Math.max(1, gradeOfLevel(lv)), day: dayNo(g), fam, look: 'fam:' + fam, from: q.id}; (g.trophies || (g.trophies = [])).push(out.trophy);
+    // a trophy off their walls: a great beast's head they brought down hangs there first (D6A, CG1: the best of them, the
+    // highest grade and then the newest), else the head of a beast of a kind they hunt
+    const heads = (q.trophies || []).slice().sort((a, c) => (c.grade || 1) - (a.grade || 1) || (c.day || 0) - (a.day || 0)), H0 = heads[0];
+    if (H0){ q.trophies = q.trophies.filter(z => z !== H0);
+      out.trophy = {site: 'beast:rival:' + q.id + ':' + dayNo(g), name: `${H0.name}, taken back from ${poss(q.name)} hall`, grade: H0.grade || 4, day: dayNo(g), look: H0.look, beast: H0.kind, from: q.id, back: true}; out.head = H0.kind;
+      (g.trophies || (g.trophies = [])).push(out.trophy); markDeed(g, 'war_head'); }
+    else { const fams = ['undead', 'beast', 'cultist', 'goblin', 'crawler'], fam = fams[(q.id | 0) % fams.length];
+      out.trophy = {site: null, name: `A trophy of ${poss(q.name)}, taken from their hall`, grade: Math.max(1, gradeOfLevel(lv)), day: dayNo(g), fam, look: 'fam:' + fam, from: q.id}; (g.trophies || (g.trophies = [])).push(out.trophy); }
     // at most one relic off a podium (about half the time, as theirs from ours)
     if ((q.relics || []).length && r() < .5){ const id = r.pick(q.relics); q.relics = q.relics.filter(z => z !== id); if (gainRelic(g, id, `Taken from ${poss(q.name)} hall`)) out.relic = id; }
     // what they took from us, won back within the three days
@@ -306,6 +313,7 @@ export function settleWar(g){
     // their banner, hung in the great hall (27)
     W.banners = W.banners.filter(b => b.by !== q.id).concat([{by: q.id, name: q.name, cols: q.banner.cols.slice(), charge: q.banner.charge, day: dayNo(g)}]).slice(-8);
     out.renown = Math.min(cap, Math.round(RAID6.renown.k*unit*(.6 + .4*k))); RL.renown = (RL.renown || 0) + out.renown;
+    fameHall(g, q.id, q.name); if (out.relic) markDeed(g, 'war_relic'); if (!out.fell.length) markDeed(g, 'war_clean');      // (CG1: the Hall of Fame and the War chapter, before the record below is written)
     q.renown = Math.max(0, (q.renown || 0) - Math.round(out.renown/2));
     touchRival(g, q, -25, 'raid', '«G» raided their hall and got away with it.'); rivalDeed(g, q, 'Their hall was raided by «G».');
     if (r() < .7) rivalChat(g, q, 'raided_by', r);
@@ -320,7 +328,7 @@ export function settleWar(g){
   // what follows: a grudge, their revenge within days, both sides left alone two days, the count for a truce
   if (q){ q.grudge = Math.min(3, (q.grudge || 0) + 1); W.revenge[q.id] = {from: t + RAID6.revenge.from*DAY, until: t + RAID6.revenge.to*DAY};
     W.cool[q.id] = t + RAID6.protect*DAY; const C = W.count[q.id] || (W.count[q.id] = {ours: 0, theirs: 0}); C.ours++; truceCheck(g, q); }
-  const lost = [out.gold ? `${whole(out.gold)} gold` : '', out.items.length ? `${out.items.length} piece${out.items.length === 1 ? '' : 's'} from their stash` : '', out.trophy ? 'a trophy' : '', out.relic ? RELICS[out.relic][0].replace(/^The /, 'the ') : ''].filter(Boolean);
+  const lost = [out.gold ? `${whole(out.gold)} gold` : '', out.items.length ? `${out.items.length} piece${out.items.length === 1 ? '' : 's'} from their stash` : '', out.trophy ? (out.head ? out.trophy.name.split(', taken back')[0].replace(/^The /, 'the ') : 'a trophy') : '', out.relic ? RELICS[out.relic][0].replace(/^The /, 'the ') : ''].filter(Boolean);
   feed(g, won ? `The raid on ${poss(B.name)} hall is a success: the warband gets away with ${listNames(lost)}${out.back ? ', and wins back what they took from us' : ''}; +${out.renown} renown.${out.fell.length ? ` ${listNames(out.fell)} ${out.fell.length > 1 ? 'are' : 'is'} hurt, mending within a day.` : ''}`
     : `The raid on ${poss(B.name)} hall is beaten off; the warband rides back empty-handed${out.renown ? `, −${out.renown} renown` : ''}.${out.fell.length ? ` ${listNames(out.fell)} ${out.fell.length > 1 ? 'are' : 'is'} hurt, mending within a day.` : ''}`, {good: won, bad: !won, rival: B.by, col: B.cols[0], war: B.at});
   if (B.report === 'worse' || B.report === 'better') feed(g, `The scouts had it wrong: ${poss(B.name)} hall was ${B.report === 'worse' ? 'better held' : 'more thinly held'} than they said.`, {rival: B.by});

@@ -45,7 +45,11 @@ export const RELIC_ICONS = {
   pennant:    ['oo         ', 'obooooo    ', 'oboccbboo  ', 'obocccbbbo ', 'oboccbbbaao', 'obocbbaaoo ', 'oboaaoo    ', 'obooo      ', 'obo        ', 'obo        ', 'ooo        '],
   drum:       ['  o     o  ', '   o   o   ', '    o o    ', ' ooooooooo ', 'obbbbbbbbbo', 'ocacacacaco', 'oacacacacao', 'ocacacacaco', 'obbbbbbbbbo', ' ooooooooo ', '           '],
   lens:       ['  ooooo    ', ' obbbbbo   ', 'obcccccbo  ', 'obcccccbo  ', 'obcccccbo  ', 'obcccccbo  ', ' obbbbboo  ', '  ooooooao ', '       oaao', '        oao', '         o '],
-  dowsing:    ['o       o  ', 'oo     oo  ', ' oo   oo   ', '  ob ob    ', '   obo     ', '   oao     ', '   oao     ', '   oao     ', '   oco     ', '   oco     ', '    o      ']
+  dowsing:    ['o       o  ', 'oo     oo  ', ' oo   oo   ', '  ob ob    ', '   obo     ', '   oao     ', '   oao     ', '   oao     ', '   oco     ', '   oco     ', '    o      '],
+  // the great beasts' own (CG1): the Rimehorn's heart-ice, the Fell Gryphon's nest-stone with a pinion in it, the Wealdfather's acorn under its leaf
+  rimeheart:  ['    o   o  ', '   obo obo ', '  obbbobbo ', ' obbcccbbo ', ' obcccccbo ', 'oabcccccbao', 'oabbcccbbao', ' oabbcbbao ', '  oaabaao  ', '   oaaao   ', '    ooo    '],
+  eyrie:      ['      o    ', '     obo   ', '    obbo   ', '  oooobooo ', ' oaabbbbaao', 'oaabbccbbao', 'oabbcccbbao', 'oabbbccbaao', ' oaabbbaao ', '  oaaaaao  ', '   ooooo   '],
+  wealdacorn: ['    oo  oo ', '     obobbo', '   ooobbbo ', '  oaaaaaao ', ' oabababao ', ' oaaaaaaao ', '  obcccbo  ', '  occccco  ', '  obcccbo  ', '   obcbo   ', '    ooo    ']
 };
 /* a lighter and a darker shade of the relic's colour */
 const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v)*k : v*(1 + k))))); return `rgb(${c.join(',')})`; };

@@ -914,7 +914,7 @@ export class WorldView {
       if (board) add(t.x + t.y - .46, () => { const X = Math.round(x), Y = Math.round(y), top = Y - t.lift - 13; g.fillStyle = 'rgba(20,16,34,.3)'; g.fillRect(X - 9, Y - 1, 19, 3);
         g.fillStyle = '#3a2614'; g.fillRect(X - 9, top, 2, Y - top); g.fillRect(X + 7, top, 2, Y - top); g.fillStyle = '#5a3a22'; g.fillRect(X - 8, top + 1, 16, Math.min(28, Y - top - 6)); g.fillStyle = '#7a5232'; g.fillRect(X - 9, top, 18, 1); g.fillRect(X - 8, top + 1, 1, Math.min(28, Y - top - 6)); });
       if (t.k === 'mount') add(t.x + t.y - .45 + (t.dx != null ? .5 : 0), () => { drawMount(g, t.look, x + (t.dx || 0), y - t.lift, t.taken); if (t.taken) this.labels.push({kind: 'text', x: x + (t.dx || 0), y: y - t.lift - 12 - (t.dx != null ? 0 : 0), text: `TAKEN BY ${String(t.by || 'RAIDERS').toUpperCase()}`, col: '#ff9a8a', alpha: .9}); });
-      else if (t.k === 'great') add(t.x + t.y + .3, () => drawGreatMount(g, t.look, x, y - t.lift));      // a great beast's head, a great mount on the back wall (iq-m5-277)
+      else if (t.k === 'great') add(t.x + t.y + .3, () => drawGreatMount(g, t.look, x, y - t.lift, t.tier));      // a great beast's head, a great mount on the back wall (iq-m5-277)
       else if (t.k === 'rack') add(t.x + t.y + .4, () => { const X = Math.round(x), Y = Math.round(y);      // two rough posts and a crossbar
         g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(X, Y, 22, 6, 0, 0, 7); g.fill(); g.fillStyle = '#3a2614'; g.fillRect(X - 21, Y - 34, 3, 34); g.fillRect(X + 18, Y - 34, 3, 34);
         g.fillStyle = '#5a3a22'; g.fillRect(X - 22, Y - 33, 44, 3); g.fillStyle = '#7a5232'; g.fillRect(X - 22, Y - 33, 44, 1); g.fillRect(X - 21, Y - 34, 1, 34); });

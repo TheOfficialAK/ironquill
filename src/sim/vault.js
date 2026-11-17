@@ -6,6 +6,7 @@
    then raid it a day later; the raid plays out on the hall map with the combat engine (run.js newRaid). A failed defence
    follows the plan's loss rules. Everything here is seeded from the hall clock, so it replays exactly. */
 import { whole } from './numfmt.js';
+import { KINDS as BEAST_KINDS } from './beastdata.js';      // a great mount's tier (CG1)
 import { bossSpec } from './monsters.js';
 import { rng, hashSeed } from './rng.js';
 import { allyDefence, defenceDone } from './together.js';      // allies at the hall's defence (iq-m5-291)
@@ -75,15 +76,20 @@ export const trophyLook = t => t.look ? t.look : t.named ? 'fam:' + (t.fam || 'b
    trophy room's back wall as a great mount, so many by the room's tier (the rest wait in the chest) */
 export const GREAT_MOUNTS = [1, 2, 2, 3, 4, 5];
 export const isGreat = t => !!(t && (t.beast || t.giant || /^(beast|giant):/.test(String(t.site || ''))));
+/* a great mount's tier (CG1, the collections design: "beasts' trophies by kind and tier, the elder ones on the trophy hall's
+   great wall"): its beast's tier, or a giant's; the great wall takes the elder, the great and the giants first, and a lesser
+   beast's head the great wall has no room for hangs on a plaque with the others rather than waiting in the chest */
+export const trophyTier = t => !t ? null : t.beast && BEAST_KINDS[t.beast] ? BEAST_KINDS[t.beast].tier : (t.giant || /^giant:/.test(String(t.site || ''))) ? 'giant' : isGreat(t) ? 'lesser' : null;
 export function trophyDisplay(g){
-  fixVault(g); const tier = Math.min(5, (g.rooms || {}).trophy || 0), S = TROPHY_SHOW[tier], great = isGreat, greats = g.trophies.filter(great).sort((a, b) => (b.grade || 1) - (a.grade || 1) || (b.day || 0) - (a.day || 0)).slice(0, GREAT_MOUNTS[tier]), all = g.trophies.filter(t => !great(t));      // (a great beast's head or a giant's goes up as a great mount, iq-m5-277)
+  fixVault(g); const tier = Math.min(5, (g.rooms || {}).trophy || 0), S = TROPHY_SHOW[tier], great = isGreat, greatAll = g.trophies.filter(great).sort((a, b) => (b.grade || 1) - (a.grade || 1) || (b.day || 0) - (a.day || 0)), greats = greatAll.slice(0, GREAT_MOUNTS[tier]);      // (a great beast's head or a giant's goes up as a great mount, iq-m5-277)
+  const plaqued = greatAll.slice(GREAT_MOUNTS[tier]).filter(t => trophyTier(t) === 'lesser'), all = g.trophies.filter(t => !great(t)).concat(plaqued);
   const fame = x => (x.grade || 1)*10 + (x.named ? 4 : 0) + (GRADES[x.grade] && GRADES[x.grade].deathmark ? 2 : 0);
-  const centre = S.centre && all.length ? all.slice().sort((a, b) => fame(b) - fame(a) || (a.day || 0) - (b.day || 0))[0] : null;
+  const centre = S.centre && all.some(t => !great(t)) ? all.filter(t => !great(t)).sort((a, b) => fame(b) - fame(a) || (a.day || 0) - (b.day || 0))[0] : null;
   const rest = all.filter(x => x !== centre), peds = rest.filter(x => x.named).sort((a, b) => b.grade - a.grade || b.day - a.day).slice(0, S.peds);
   const R = (g.realm && g.realm.raids) || {}, taken = (R.stolen || []).filter(s => s.trophy).map(s => Object.assign({}, s.trophy, {taken: true, by: s.name})).slice(0, S.mounts);
   const hang = rest.filter(x => !peds.includes(x)).sort((a, b) => b.grade - a.grade || b.day - a.day).slice(0, Math.max(0, S.mounts - taken.length));
   const mounts = hang.concat(taken).sort((a, b) => a.grade - b.grade || (a.day || 0) - (b.day || 0));      // by grade from the door inward
-  return {tier, rack: !!S.rack, mounts, peds, centre, greats, chest: all.length - (centre ? 1 : 0) - peds.length - hang.length + g.trophies.filter(great).length - greats.length, cap: S};
+  return {tier, rack: !!S.rack, mounts, peds, centre, greats, chest: all.length - (centre ? 1 : 0) - peds.length - hang.length + greatAll.length - greats.length - plaqued.length, cap: S};
 }
 /* a first clear hangs the boss's trophy in the hall */
 export function addTrophy(g, s){ fixVault(g); if (g.trophies.some(t => t.site === s.id)) return; g.trophies.push(trophyOf(s, dayNo(g))); }

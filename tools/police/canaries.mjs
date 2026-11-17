@@ -7,6 +7,7 @@ import { stream, withSeed, setupFail } from './honest.mjs';
 import * as CML from './commentlint.mjs';
 import * as SND283 from './sound283.mjs';      // sound and music (iq-m5-283)
 import * as CL289 from './cloud289.mjs';
+import * as COLL310 from './coll310.mjs';      // the collections catching up with M6 (CG1)
 import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS (iq-m5-292)      // the cloud's save decisions (iq-m5-289)
 import * as SW290 from './sweep290.mjs';      // the speed box wherever time runs (iq-m5-290)
 import * as KN from './known.mjs';
@@ -119,6 +120,7 @@ async function soundCanary(){ const R = await imp('src/sim/run.js');
 export const CANARIES = [
   {name: 'the camp struck, bodies apart', guards: 'sim:the camp struck: nobody stands inside another (iq-m5-290)', fn: async () => (await SW290.strikeCanary()) ? [] : fail('the camp struck, bodies apart', 'every load set down on one spot was not caught.', 'tools/police/sweep290.mjs')},
   {name: 'the speed box wherever time runs', guards: 'static:the speed box wherever game time runs (iq-m5-290)', fn: async () => (await SW290.canary()) ? [] : fail('the speed box wherever time runs', 'a town card drawn without its speed box was not caught.', 'tools/police/sweep290.mjs')},
+  {name: 'the collections catch up with M6', guards: 'sim:the collections catch up with M6: deeds reached, finds, a rival\'s head taken back (CG1)', fn: async () => (await COLL310.canary()) ? [] : fail('the collections catch up with M6', 'a rival\'s head left on its wall, the beasts\' curios lost or a leaking cap was not caught.', 'tools/police/coll310.mjs')},
   {name: 'the guild\'s bonds read right', guards: 'sim:the guild\'s bonds read right against the save (iq-m5-292)', fn: async () => (await BONDS292.canary()) ? [] : fail('the guild\'s bonds read right', 'a reader that drops a bond, misreads a word or writes to the guild was not caught.', 'tools/police/bonds292.mjs')},
   {name: 'code hidden by a line comment', guards: 'static:code hidden by a line comment', fn: () => CML.canary()},
   {name: 'the known failures', guards: 'the baseline (tools/police/known.mjs)', fn: () => KN.canary()},

@@ -166,6 +166,23 @@ export const TOPICS = [
 ,
   /* guilds together (iq-m5-291, M6.3, sim/together.js, sim/waitroom.js): a pact sworn, steady or cooling; an ally's call;
      what was shared with an ally; the waiting room's listings; the coalition against a Nemesis */
+  /* the collections catching up with M6 (CG1, the collections design signed off 17 Nov): a great beast's curio or relic
+     carried home from its battlefield, a beast's head won back off a rival's wall, a deed of War, Beasts or Together */
+  {id: 'coll_find', feat: ['iq-m5-310cg'], where: 'town,hall,camp', w: 1.1,
+    live: g => { const d = day(g), B = g.realm && g.realm.beasts, F = B && B.finds, nm = k => ((BEAST_KINDS[k] || {}).name || 'the beast').replace(/^The /, 'the ');
+      if (F && d - F.day <= 6) return F.relic ? {k: 'relic', beast: nm(F.kind)} : {k: 'curio', beast: nm(F.kind)};
+      const H = (g.trophies || []).filter(t => t && t.back && t.beast && d - (t.day || 0) <= 6).pop(); if (H) return {k: 'head', beast: nm(H.beast)};
+      const D = (g.deeds && g.deeds.done) || {}, M6 = /^(war_|tog_|beast_(lessers|elders|learned|first|healer))/;
+      return Object.keys(D).some(id => M6.test(id) && d - D[id] <= 3) ? {k: 'deed'} : null; },
+    say: L('relic|awed|There was something inside {beast} that wasn\'t meant to be found. We found it anyway.', 'relic|It\'s cold to the touch, whatever we took off {beast}. Or warm. Depends on the day.', 'relic|wry|I\'ve carried heavier things than a relic. None that hummed at me, mind.',
+      'curio|I kept a bit of {beast}. For the cabinet, before anyone asks.', 'curio|wry|The archivist will want to know exactly where I picked this up. Under it, mostly.', 'curio|Every kind we bring down leaves something for the cabinet. It\'s filling up strange.',
+      'head|triumphant|That head was on their wall a week ago. Now it\'s on ours.', 'head|wry|They\'ll miss that head more than the gold, I reckon.', 'head|We didn\'t kill it, but we brought it home. That counts for something.',
+      'deed|The clerk wrote another page in the Book of Deeds today. A new chapter, he says.', 'deed|wry|Raids and beasts and allies. The book\'s getting a lot longer than it used to be.'),
+    ex: L(['relic|Where does a thing like that go?', 'On a podium, where everyone can see it and nobody can touch it.'], ['curio|What will you do with that?', 'The cabinet. It\'ll sit next to a mermaid\'s comb and look out of place.'],
+      ['head|Did they put up a fight for it?', 'Not for the head. They were busy guarding the gold.'], ['deed|What chapter is that one in?', 'A new one. The clerk had to rule fresh lines.']),
+    folk: L('relic|They say the «G» took a relic off one of the great beasts. Out of its body, if you believe it.', 'head|The «G» came back from a raid with a beast\'s head on a cart. Not even theirs to begin with.', 'curio|The «G» keep bits of every beast they bring down. Odd lot.'),
+    keeper: L('relic|Something off a great beast? Keep it away from my counter, if it\'s all the same.', 'head|I hear that head has been on two walls this month. Busy head.'),
+    house: L('relic|Another podium wanted, by the look of it. Mind the glow when you dust.', 'curio|Make room in the cabinet. And label it, this time.', 'head|The porters are getting good at hanging heads. They\'ve had the practice.', 'deed|The clerk wants more ink for the Book of Deeds.')},
   {id: 'pact', feat: ['iq-m5-291'], where: 'town,hall,camp', w: .9,
     live: g => { const T = g.realm && g.realm.together, P = T && (T.pacts || []); if (!P || !P.length) return null; const fresh = P.find(p => day(g) - p.since <= 8), cool = P.find(p => p.warm < 25);
       const p = fresh || cool || P[0]; return {k: fresh ? 'sworn' : cool ? 'cool' : 'held', ally: p.name.replace(/^The /, 'the '), Ally: p.name}; },
@@ -974,6 +991,7 @@ export const FEATURES = {
   'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']},
   'iq-m5-276': {what: 'raiding rival halls: the warband riding and inside, a raid won or beaten off, a truce, the walls raised, the hall after a raid on it, the insurers paying back, a relic ransomed home, a sellsword band hired and riding; the rivals\' posts about it', topics: ['war_ride', 'war_after', 'war_truce', 'war_walls', 'war_aftermath', 'war_hall', 'war_table', 'war_insure', 'war_ransom', 'war_sellswords'], wall: ['raided_by', 'beat_raid']},
   'iq-m5-285': {what: 'the camp struck before the Company sets out: a word as they start to pack', leave: true},
+  'iq-m5-310cg': {what: 'the collections catching up with M6: a great beast\'s curio or relic carried home, a beast\'s head won back off a rival\'s wall, a deed of War, Beasts or Together', topics: ['coll_find']},
   'iq-m5-289a': {what: 'healing, wards and songs that reach a friendly party fighting beside the Company, and their healers helping ours; a scouted raid met at the gate', battle: ['friendHeal', 'friendThanks'], raid: ['turnout', 'hold', 'rear', 'back']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
@@ -997,7 +1015,7 @@ export const SAMPLES = {
   epic_ask: [{}], epic_on: [{low: 'the light'}, {low: null}], epic_done: [{}],
   tenant_news: [{site: 'the Sunken Crypt', k: 'wrong'}, {site: 'the Sunken Crypt', k: 'heard'}],
   road_tale: ['bandits', 'bridge', 'quick'].flatMap(kind => ['true', 'false', 'heard'].map(k => ({road: 'the road north-west of Greywater', k, kind}))),
-  comm_deed: [{k: 'deed'}],
+  comm_deed: [{k: 'deed'}], coll_find: [{k: 'relic', beast: 'the Rimehorn'}, {k: 'curio', beast: 'the Thornback'}, {k: 'head', beast: 'Greymaw'}, {k: 'deed'}],
   beast_near: ['here', 'far', 'hunt'].map(k => ({k, beast: 'the Thornback', Beast: 'The Thornback', place: 'Ashcombe'})), pact: ['sworn', 'held', 'cool'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), ally_call: ['hold', 'caravan', 'asked'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn', town: 'Ashcombe'})), together_done: ['joint', 'held', 'caravan', 'defend', 'rode', 'hunt'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), waiting_room: [{k: 'hunt', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'Ashcombe'}, {k: 'joint', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'the Sunken Crypt'}], coalition: ['feud', 'won', 'broken'].map(k => ({k, foe: 'the Black Lantern', Foe: 'The Black Lantern'})), beast_rank: [{k: 'top', hero: 'Brynja', by: '', beast: 'the Thornback', healer: 'Brann'}, {k: 'theirs', hero: 'Ser Hale', by: 'the Gilded Horn', beast: 'the Ossuary Colossus', healer: 'Brann'}, {k: 'lost', hero: 'Wren', by: '', beast: 'Greymaw', healer: ''}], beast_slain: [{k: 'ours', beast: 'the Thornback', by: ''}, {k: 'theirs', beast: 'the Thornback', by: 'The Gilded Horn'}, {k: 'giant', beast: 'the Ossuary Colossus', by: ''}],
   afloat: ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'].map(ev => ({ev})),
   epic_waits: [{story: true, season: false}], epic_trailhead: [{place: 'Cragfoot'}], epic_journey: [{road: 'the Greenway'}], epic_larkspire: [{}], epic_makers: [{item: 'The Bow That Sings'}], epic_skyiron: [{k: 'piece'}], epic_runner: [{}], epic_joining: [{name: 'Maud Ferrers'}],

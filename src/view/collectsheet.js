@@ -13,7 +13,7 @@ import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
 import { openBooks, boonSummary, BOON_KINDS, COLL_CAP } from '../sim/collections.js';
 import { CHAPTERS, chapterOpen, chapterPage, boonWords, fixDeeds } from '../sim/deeds.js';
-import { fixFame, heroRecords, longestServed } from '../sim/fame.js';
+import { fixFame, heroRecords, longestServed, fame6 } from '../sim/fame.js';
 import { className } from '../sim/classes.js';
 import { fixAnnals } from '../sim/annals.js';      // the Guild's Annals (iq-m5-266)
 import { warRecord, recordLine } from '../sim/warband.js';      // the War Record (iq-m5-276)
@@ -79,6 +79,15 @@ export function fameSheet(h, g, x, y, w, ht, closeBtn){
     const nth = i => ['first', 'second', 'third', 'fourth', 'fifth'][i - 1] || `${i}th`;
     for (const q of F.ranks.slice(-6)) B.push(h.tb(g, `${q.what.replace(/^./, c => c.toUpperCase())}, ${onDay(q.day, G)}: ${q.places.length ? q.places.map(([n, i]) => `${n} ${nth(i)}`).join(', ') : 'none of ours in the top five'}${q.heal ? `; best healer ${q.heal}` : ''}${q.prize ? `; the prize to ${q.prize}` : ''}.`, x + 14, w - 24, CREAM, 2, 'beastRank'));
     B.push({h: 4, draw: () => {}}); }
+  { const M = fame6(G), times = n => n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`;      // M6 as built (CG1): beasts by kind, rival halls raided, joint runs
+    if (M.kinds.length){ B.push(head(h, g, x + 10, 'GREAT BEASTS BY KIND', 'fameKinds'));
+      for (const q of M.kinds) B.push(h.tb(g, `${q.name.replace(/^./, c => c.toUpperCase())} (${q.tierName}): brought down ${times(q.n)}, first ${onDay(q.first, G)}.`, x + 14, w - 24, CREAM, 2, 'fameKinds'));
+      B.push({h: 4, draw: () => {}}); }
+    if (M.halls.length){ B.push(head(h, g, x + 10, 'RIVAL HALLS RAIDED', 'fameHalls'));
+      for (const q of M.halls) B.push(h.tb(g, `${q.name}: raided ${times(q.n)}, first ${onDay(q.first, G)}.`, x + 14, w - 24, CREAM, 2, 'fameHalls'));
+      B.push({h: 4, draw: () => {}}); }
+    if (M.joint && M.joint.n){ const J = M.joint; B.push(head(h, g, x + 10, 'JOINT RUNS', 'fameJoint'));
+      B.push(h.tb(g, `${J.n === 1 ? 'One dungeon' : `${J.n} dungeons`} worked beside another guild, ${J.won === J.n ? (J.n === 1 ? 'and cleared' : 'every one cleared') : `${J.won} cleared`}; the first ${onDay(J.first, G)}${J.last && J.last.site ? `, the last at ${J.last.site}` : ''}.`, x + 14, w - 24, CREAM, 6, 'fameJoint')); } }
   const L = longestServed(G); if (L){ B.push(head(h, g, x + 10, 'THE LONGEST SERVED', 'fameHero')); B.push(h.tb(g, `${L.full}, ${L.served} days with the guild.`, x + 14, w - 24, CREAM, 6, 'fameHero')); }
   B.push(head(h, g, x + 10, 'THE HEROES', 'fameHero'));
   if ((F.from || 1) > 1) B.push(h.tb(g, `Contracts and masters counted since ${onDay(F.from, G)}.`, x + 14, w - 24, FAINT, 4, 'fameFrom'));

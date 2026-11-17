@@ -60,8 +60,18 @@ export const RELICS = {
   pennant:    ['The Kingsroad Pennant', 'squad', .06, 'Squads bring home 6% more gold.', 'Carried by the road wardens of the old kings.', ['#c04040', '255,100,100']],
   drum:       ['The Marching Drum', 'squad', .06, 'Squads bring home 6% more gold.', 'It keeps tired feet in step on the longest road.', ['#b07040', '240,160,90']],
   lens:       ["The Cartographer's Lens", 'loot', .05, 'Monsters drop 5% more gold and loot.', 'Through it, a dungeon\'s hidden corners show.', ['#90c0e0', '170,220,255']],
-  dowsing:    ['The Dowsing Rod of Ashby', 'loot', .05, 'Monsters drop 5% more gold and loot.', 'It dips over buried things, and it is seldom wrong.', ['#a0b060', '200,230,120']]
+  dowsing:    ['The Dowsing Rod of Ashby', 'loot', .05, 'Monsters drop 5% more gold and loot.', 'It dips over buried things, and it is seldom wrong.', ['#a0b060', '200,230,120']],
+  // the great beasts' own (CG1, the collections design signed off 17 Nov, D1B D2A): taken only from an elder beast the
+  // guild brings down, never the great one; never a sure find; powers of today's kinds, under today's caps
+  rimeheart:  ["The Rimehorn's Heart-ice", 'rest', .1, 'Rests between contracts are a tenth shorter.', 'A lump of blue ice from deep in the Rimehorn\'s chest. It has never thawed, and those who sleep near it wake rested.', ['#9ccbe8', '170,225,255']],
+  eyrie:      ["The Fell Gryphon's Eyrie-stone", 'home', 2, '+2% home advantage when the hall is raided.', 'The stone of the high nest the gryphon was hatched on; strangers at the wall feel it watching.', ['#b89a64', '255,220,140']],
+  wealdacorn: ["The Wealdfather's Green Acorn", 'mend', .12, 'Wounds mend 12% faster.', 'From its crown, still green after a winter in the vault; a sick-room smells of the forest while it stands.', ['#7aa84a', '170,240,120']]
 };
+/* the beasts' relics: which elder kind carries which (sim/beasts.js beastShare; the Cinder Behemoth may carry any of them),
+   the chance of one at a kill before relicLuck, and their own share of the realm (never the road's or the dealers') */
+export const BEAST_RELICS = {rimeheart: 'rimehorn', eyrie: 'gryphon', wealdacorn: 'wealdfather'};
+export const BEAST_RELIC = {p: .3};
+export const RELIC_HOW = Object.fromEntries(Object.entries(BEAST_RELICS).map(([id, k]) => [id, `Never a sure find: bring down ${{rimehorn: 'the Rimehorn', gryphon: 'the Fell Gryphon', wealdfather: 'the Wealdfather'}[k]} (an elder beast, from rank B) with the Company in the hunt, and now and then it is taken from the body; the Cinder Behemoth may carry one too. Put it on a podium on the RELICS sheet.`]));
 /* the chance a contract turns up a relic, by what was put down: no guarantee, ever */
 const CHANCE = {boss: .012, champion: .05, named: .12, lead: .03};      // (lead: a puzzle stash's or a secret room's note, iq-m5-057)
 
@@ -96,8 +106,8 @@ export const FIRST = new Set(['lantern', 'crown', 'seal', 'phylactery', 'ember',
 const shareCache = new Map();
 export function relicShare(g, id){
   const seed = (g && g.realm && g.realm.seed) || 0; let S = shareCache.get(seed);
-  if (!S){ S = new Set(Object.keys(RELICS).filter(id => !FIRST.has(id)).sort((a, b) => (hashSeed('relicshare', seed, a) - hashSeed('relicshare', seed, b)) || (a < b ? -1 : 1)).slice(0, RELIC_SUPPLY.block)); shareCache.clear(); shareCache.set(seed, S); }
-  return S.has(id) ? 'block' : 'road';
+  if (!S){ S = new Set(Object.keys(RELICS).filter(id => !FIRST.has(id) && !BEAST_RELICS[id]).sort((a, b) => (hashSeed('relicshare', seed, a) - hashSeed('relicshare', seed, b)) || (a < b ? -1 : 1)).slice(0, RELIC_SUPPLY.block)); shareCache.clear(); shareCache.set(seed, S); }
+  return BEAST_RELICS[id] ? 'beast' : S.has(id) ? 'block' : 'road';      // (the beasts' own share, CG1: never found in the dark or sold)
 }
 /* the relics nobody holds, in a share ('road' or 'block'; all when none is named) */
 export function freeRelics(g, share){ const held = holders(g); return Object.keys(RELICS).filter(id => held[id] == null && (!share || relicShare(g, id) === share)); }
@@ -125,7 +135,7 @@ export function relicsDay(g){
     for (const id of q.relics.slice()) if (r() < RELIC_SUPPLY.rival){ q.relics = q.relics.filter(z => z !== id); const f = r.pick(RETURN_WHY); back.push([id, n => `${q.name} ${f(n)}`]); } }
   const C = R.cult && R.cult.relics; if (C) for (const id of C.slice()) if (r() < RELIC_SUPPLY.cult){ R.cult.relics = R.cult.relics.filter(z => z !== id); back.push([id, n => `The Ashen Cult loses ${n} in the Hollow`]); }
   for (const [id, say] of back){ const N = RELICS[id]; if (!N) continue;
-    feed(g, `${say(the(N[0]))}. ${relicShare(g, id) === 'block' ? 'It will turn up in a dealer\'s hands before long.' : 'It lies somewhere out in the realm again.'}`, {relic: id}); }
+    const sh = relicShare(g, id); feed(g, `${say(the(N[0]))}. ${sh === 'block' ? 'It will turn up in a dealer\'s hands before long.' : sh === 'beast' ? 'Folk say the next great beast of its kind will carry it.' : 'It lies somewhere out in the realm again.'}`, {relic: id}); }
   return back.length;
 }
 /* several of a kind add up, to a cap a little over the strongest one alone (renown never past the Kingsgrave Seal's, so
@@ -152,6 +162,12 @@ export function rollRelic(g, res, seed){
   if (!(r() < p*relicLuck(g))) return null;
   return r.weighted(free.map(id => [id, FIRST.has(id) ? RELIC_SUPPLY.first : 1]));      // the great relics turn up first, more often than not
 }
+/* an elder beast brought down by the guild (sim/beasts.js beastShare): now and then a relic of the beasts' own share is taken
+   from it, its own kind's first; never a sure find, rarer the more the guild holds (relicLuck). r: the kill's own stream */
+export function beastRelic(g, kind, r){
+  const held = holders(g), free = Object.keys(BEAST_RELICS).filter(id => held[id] == null && (BEAST_RELICS[id] === kind || kind === 'behemoth'));
+  if (!free.length || !(r() < BEAST_RELIC.p*relicLuck(g))) return null;
+  return free.find(id => BEAST_RELICS[id] === kind) || free[Math.floor(r()*free.length)]; }
 /* a relic comes to the guild: onto a free podium if there is one */
 export function gainRelic(g, id, from){
   const X = fixRelics(g); if (X.owned.some(o => o.id === id)) return false;

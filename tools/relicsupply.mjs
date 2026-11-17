@@ -19,5 +19,5 @@ while (Re.dayNo(g) < DAYS){ advance(Re.HOUR);
   const S = g.realm.auction && g.realm.auction.results && g.realm.auction.results.slice(-1)[0];
   if (S && S !== seenSale){ seenSale = S; for (const q of S.lots) if (q.k === 'relic'){ lots.offered++; if (q.winner === 'us') lots.us++; else if (q.winner) lots.rivals++; else lots.none++; } }
   if (Re.dayNo(g) - last >= STEP){ last = Re.dayNo(g); tell(); } }
-const shares = {road: 0, block: 0}; for (const id of Object.keys(RELICS)) shares[relicShare(g, id)]++;
-console.log(`relics in all ${Object.keys(RELICS).length}: road ${shares.road}, dealers ${shares.block}`);
+const shares = {road: 0, block: 0, beast: 0}; for (const id of Object.keys(RELICS)) shares[relicShare(g, id)]++;
+console.log(`relics in all ${Object.keys(RELICS).length}: road ${shares.road}, dealers ${shares.block}, the elder beasts' own ${shares.beast} (CG1)`);

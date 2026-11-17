@@ -13,6 +13,7 @@ import { siteById, GRADES, dayNo, SITES } from './realm.js';
 import { stepsAt } from './heat.js';
 import { commRec } from './commissions.js';
 import { PLACES, REGIONS } from './world.js';
+import { KINDS as BEAST_KINDS } from './beastdata.js';      // the great beasts' kinds, for the Beasts chapter (CG1)
 
 const rgn = k => REGIONS[k].name.replace(/^The /, 'the ');      // a region's name inside a sentence
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
@@ -31,6 +32,17 @@ export const GREAT_CITY = (() => { const by = {}; for (const P of Object.values(
 function masterAt(g, n){ if ((g.trophies || []).some(t => t && !t.named && t.grade === n && !String(t.site || '').startsWith('named:'))) return true;
   const S = (g.realm && g.realm.sites) || {}; for (const [id, st] of Object.entries(S)){ if (!st || !st.clears) continue; const s = siteById(id); if (s && s.grade === n) return true; } return false; }
 const standing = (g, step) => Object.values(life(g)).some(r => r && (r.step || 0) >= step);
+/* M6's records (CG1): the War Record and the raids' log (sim/warband.js), the beasts' slain list (sim/beasts.js), the pacts
+   and the together log (sim/together.js), the Hall of Fame's ranks (sim/fame.js); read only */
+const war = g => (g.realm && g.realm.war) || {};
+const record = g => (war(g).record || []).filter(Boolean);
+const recs = (g, k) => record(g).filter(e => e.kind === k);
+const warLog = g => (war(g).log || []).filter(l => l && l.ours);
+const slainByUs = g => (((g.realm && g.realm.beasts) || {}).slain || []).filter(s => s && s.by === 'you');
+const killedAll = (g, tier) => { const K = BEAST_KINDS, mine = new Set(slainByUs(g).map(s => s.kind)); return Object.keys(K).filter(k => K[k].tier === tier).every(k => mine.has(k)); };
+const tog = g => (g.realm && g.realm.together) || {};
+const shared = (g, k) => recs(g, k).concat(((tog(g).log) || []).filter(e => e && e.record && e.record.kind === k).map(e => e.record));
+const ranks = g => ((g.fame && g.fame.ranks) || []).filter(Boolean);
 
 /* the chapters, in the book's order. boon: what a whole chapter gives (sim/collections.js caps it with the others);
    open: false keeps a chapter out of the book until its systems are built (Heat and Commissions: a hook) */
@@ -39,7 +51,12 @@ export const CHAPTERS = [
   {k: 'road', name: 'The Road', boon: {standing: .04}, blurb: 'The great cities reached, and the road\'s troubles met well.'},
   {k: 'towns', name: 'Towns', boon: {standing: .06}, blurb: 'What the towns think of the guild.'},
   {k: 'battles', name: 'Battles', boon: {mend: .06}, blurb: 'The hall held, and fights won with honour.'},
-  {k: 'heat', name: 'Heat and Commissions', boon: {gold: .01}, blurb: 'Contracts made harder by choice on the Heat dial, each dungeon cleared at Heat 3 and at Heat 5, and the board\'s commissions met.'}];
+  {k: 'heat', name: 'Heat and Commissions', boon: {gold: .01}, blurb: 'Contracts made harder by choice on the Heat dial, each dungeon cleared at Heat 3 and at Heat 5, and the board\'s commissions met.'},
+  // M6 as built (CG1, the collections design signed off 17 Nov, D4A): a chapter each for raiding rival halls, the great
+  // beasts and guilds together; read from what the save keeps for them, so an old save's are found quietly
+  {k: 'war', name: 'War', boon: {gold: .01}, blurb: 'Rival halls raided, what was taken won back, and the feuds and truces between the guilds.'},
+  {k: 'beasts', name: 'Beasts', boon: {standing: .02}, blurb: 'The great beasts that roam the realm brought down, and the giants beyond the lairs.'},
+  {k: 'together', name: 'Together', boon: {mend: .02}, blurb: 'Pacts sworn with other guilds, and the work done side by side with them.'}];
 export const chapterOf = k => CHAPTERS.find(c => c.k === k) || null;
 export const chapterOpen = c => c && c.open !== false;
 
@@ -72,16 +89,61 @@ export const DEEDS = [
   D('cult', 'battles', 'The Cult driven from the hall', 'The Ashen Cult\'s assault on the hall was beaten back.', 'Hold the hall when the Cult\'s threat runs full and it marches on the Guild Quarter.', 'The Cult may one day march on the hall itself.',
     g => raids(g).some(e => e && e.won && /Cult/.test(e.by || ''))),
   /* the great beasts (iq-m5-277, M6.2, sim/beasts.js): one of each tier brought down by the guild, and a giant beyond a lair */
-  D('beast_lesser', 'battles', 'A great beast brought down', 'The guild hunted down one of the lesser beasts that roam the realm.', 'From rank D a great beast roams the realm map. When one comes near the Company, answer its card with HUNT IT or HUNT WITH SQUADS and win the fight.', 'Something big roams the realm\'s roads.',
+  D('beast_lesser', 'beasts', 'A great beast brought down', 'The guild hunted down one of the lesser beasts that roam the realm.', 'From rank D a great beast roams the realm map. When one comes near the Company, answer its card with HUNT IT or HUNT WITH SQUADS and win the fight.', 'Something big roams the realm\'s roads.',
     g => noted(g, 'beast_lesser')),
-  D('beast_elder', 'battles', 'An elder beast brought down', 'The guild hunted down one of the elder beasts, older and stronger than the rest.', 'From rank B the elder beasts roam, the north too. Level the Company and call squads to the hunt.', 'Older things than boars and wolves roam the realm.',
+  D('beast_elder', 'beasts', 'An elder beast brought down', 'The guild hunted down one of the elder beasts, older and stronger than the rest.', 'From rank B the elder beasts roam, the north too. Level the Company and call squads to the hunt.', 'Older things than boars and wolves roam the realm.',
     g => noted(g, 'beast_elder')),
-  D('beast_great', 'battles', 'The great beast slain', 'The guild slew the dragon, the great beast that walks the realm.', 'At rank S the dragon comes. Hunt it with the Company and every squad you can call; no other guild can take it from you.', 'The oldest of them all has not yet woken.',
+  D('beast_great', 'beasts', 'The great beast slain', 'The guild slew the dragon, the great beast that walks the realm.', 'At rank S the dragon comes. Hunt it with the Company and every squad you can call; no other guild can take it from you.', 'The oldest of them all has not yet woken.',
     g => noted(g, 'beast_great')),
-  D('beast_giant', 'battles', 'A giant beyond the lair', 'The guild slew something far greater than a dungeon\'s master, in a hall beyond its lair.', 'From Grade V at rank B, a cleared dungeon sometimes hides a giant beyond its lair; a card asks who goes back in.', 'Some dungeons go deeper than their masters.',
+  D('beast_giant', 'beasts', 'A giant beyond the lair', 'The guild slew something far greater than a dungeon\'s master, in a hall beyond its lair.', 'From Grade V at rank B, a cleared dungeon sometimes hides a giant beyond its lair; a card asks who goes back in.', 'Some dungeons go deeper than their masters.',
     g => noted(g, 'beast_giant')),
+  /* the Beasts chapter (CG1): every kind of a tier, one come again wiser, the Company's places in a great fight */
+  D('beast_lessers', 'beasts', 'Every lesser beast brought down', 'The guild has brought down the Thornback, Greymaw and the Mirecoil, each at least once.', 'Hunt each of the lesser beasts when it roams near (from rank D): the Thornback, Greymaw and the Mirecoil.', 'Other lesser beasts roam the older lands.',
+    g => killedAll(g, 'lesser')),
+  D('beast_elders', 'beasts', 'Every elder beast brought down', 'The guild has brought down the Rimehorn, the Fell Gryphon, the Wealdfather and the Cinder Behemoth, each at least once.', 'From rank B hunt each of the elder beasts: the Rimehorn, the Fell Gryphon, the Wealdfather and the Cinder Behemoth.', 'Other elder beasts roam the north and the high country.',
+    g => killedAll(g, 'elder')),
+  D('beast_learned', 'beasts', 'A beast come again, beaten', 'The guild brought down a great beast that came back wiser after another guild killed the last of its kind.', 'A beast another guild kills comes back later as one of its kind that has learned; hunt it and win.', 'A beast that learned from another guild\'s hunt may yet meet the «G».',
+    g => noted(g, 'beast_learned') || slainByUs(g).some(s => s.learned) || (((g.realm && g.realm.beasts) || {}).list || []).some(b => b && b.gone && b.gone.by === 'you' && b.learned)),
+  D('beast_first', 'beasts', 'The most harm in a great fight', 'A hero of the guild did more harm than anyone else in a great beast\'s or a giant\'s fight, every party in it counted.', 'Fight a great beast or a giant with the Company; the fight\'s closing card ranks everyone in it by the harm they did.', 'A great fight\'s ranking has yet to put a hero of the guild first.',
+    g => ranks(g).some(q => (q.places || []).some(p => p && p[1] === 1))),
+  D('beast_healer', 'beasts', 'The best healer of a great fight', 'A hero of the guild was named the best healer of a great beast\'s or a giant\'s fight.', 'Take a healer (a cleric, a paladin or a bard) to a great beast\'s or a giant\'s fight and keep the others standing.', 'A great fight\'s best healer has yet to come from the «G».',
+    g => ranks(g).some(q => q.heal)),
   D('champion', 'battles', 'A champion of the Lists', 'A hero of the guild was crowned in the King\'s Lists at Highmoor.', 'Stay in Highmoor in a festival month; knights and fighters ride in the Lists, and the best three are crowned.', 'The King\'s Lists have yet to crown a hero of the guild.',
     g => heroDeed(g, 'champion')),
+  /* the War chapter (CG1, M6.1 raiding rival halls, sim/warband.js) */
+  D('war_raid', 'war', 'A rival hall raided', 'The warband rode on a rival guild\'s hall and got away with its takings.', 'From rank C, scout a rival hall on RAIDS (Guild screen) and ride on it, or let the Steward by the Charter\'s RAIDS.', 'Another guild\'s hall stands unraided by the «G».',
+    g => recs(g, 'raid').some(e => e.won) || warLog(g).some(l => l.won)),
+  D('war_clean', 'war', 'A raid with nobody down', 'The warband raided a rival hall and came home without a single raider knocked down.', 'Ride on a hall the scouts read as thinly held, with a strong warband; the War Room\'s scouts are rarely wrong.', 'A raid could be ridden cleaner.',
+    g => noted(g, 'war_clean') || warLog(g).some(l => l.won && !(l.fell || []).length)),
+  D('war_relic', 'war', 'A relic off a rival\'s podium', 'The warband carried a relic home from a rival guild\'s podium.', 'Raid the hall of a guild that holds a relic; about half the raids that get away bring one back.', 'A relic stands on a rival\'s podium.',
+    g => noted(g, 'war_relic') || recs(g, 'raid').some(e => e.won && e.relic) || warLog(g).some(l => l.won && l.relic)),
+  D('war_back', 'war', 'What they took, won back', 'The warband won back what a rival guild had carried off from the hall.', 'When raiders get away with part of the treasure, ride on their hall within three days for the raid back.', 'What raiders carry off can be won back.',
+    g => recs(g, 'raid').some(e => e.won && e.back) || warLog(g).some(l => l.won && l.back)),
+  D('war_head', 'war', 'A beast\'s head taken back', 'A great beast another guild brought down hung on their hall\'s wall, until the warband carried its head home.', 'A beast another guild kills leaves its head in their hall; raid that hall and it comes back with the takings.', 'Another guild\'s wall may hold a head the «G» wants.',
+    g => noted(g, 'war_head') || (g.trophies || []).some(t => t && t.beast && t.back)),
+  D('war_revenge', 'war', 'Their revenge beaten off', 'A guild the warband raided rode on the hall in revenge and was beaten off.', 'After a raid, keep the hall guarded for the days the raided guild may ride back; hold their raid.', 'A raided guild may ride back in revenge.',
+    g => { const R = record(g); return R.some((e, i) => e.kind === 'onus' && e.held && R.slice(0, i).some(x => x.kind === 'raid' && x.id === e.id)); }),
+  D('war_truce', 'war', 'A truce made', 'After raids both ways, the «G» and a rival guild made a truce.', 'Two raids each way with one guild bring a truce to the table; take it on its card.', 'A feud could end in a truce.',
+    g => recs(g, 'truce').length > 0),
+  D('war_walls', 'war', 'The hall\'s walls raised', 'The Guild Quarter has walls, a gatehouse or towers raised against raiders.', 'From rank C, raise the hall\'s walls from the WAR CHEST on RAIDS (Guild screen), or let the Steward by the Purse.', 'The hall\'s old wall could stand higher.',
+    g => (war(g).fort || 0) > 0),
+  /* the Together chapter (CG1, M6.3 guilds together, sim/together.js, sim/waitroom.js) */
+  D('tog_pact', 'together', 'A pact sworn', 'The «G» swore a pact with another guild.', 'From rank D a guild that counts the «G» Friendly may offer a pact; SWEAR THE PACT on its card or on ALLIES.', 'A friendly guild may yet offer a pact.',
+    g => recs(g, 'pact').length > 0 || (tog(g).pacts || []).length > 0 || (tog(g).log || []).some(e => e && e.k === 'pact')),
+  D('tog_two', 'together', 'Two allies at once', 'The «G» held pacts with two guilds at the same time.', 'Swear a second pact while the first holds warm: share calls and runs to keep it.', 'A second ally could stand with the «G».',
+    g => (tog(g).pacts || []).length >= 2),
+  D('tog_joint', 'together', 'A dungeon cleared side by side', 'The Company cleared a dungeon beside another guild\'s party, each in by its own way.', 'From rank C, join or host a joint run in HEROES, then FINDER, then THE WAITING ROOM.', 'A dungeon waits to be cleared beside another guild.',
+    g => shared(g, 'joint').some(e => e.won)),
+  D('tog_held', 'together', 'A town held together', 'The «G» and an ally held a town side by side against the Ashen Cult\'s night.', 'When an ally\'s call names a town the Cult will fall on, send the Company there.', 'An ally may yet call the «G» to hold a town.',
+    g => shared(g, 'held').length > 0),
+  D('tog_caravan', 'together', 'A caravan seen safe together', 'A merchant\'s wagons came safe to town with the «G» and an ally riding beside them.', 'When an ally\'s call asks for a caravan escort, take it and make its town the Company\'s next stop.', 'A merchant\'s wagons may need riders.',
+    g => shared(g, 'caravan').some(e => e.won)),
+  D('tog_hunt', 'together', 'A hunt with another guild', 'The «G» hunted a great beast beside another guild, and it fell.', 'Join a hunt another guild posts in THE WAITING ROOM, or hunt one yourself with an ally to answer the call.', 'Another guild\'s hunters may yet ride with the «G».',
+    g => shared(g, 'hunt').some(e => e.won)),
+  D('tog_defend', 'together', 'Allies at the gate', 'An ally rode in to help hold the hall against raiders, and the hall held.', 'Keep an ally\'s pact warm; when raiders are scouted, an ally who can be there in time comes to hold the hall.', 'An ally may yet stand at the hall\'s gate.',
+    g => shared(g, 'defend').some(e => e.held)),
+  D('tog_coal', 'together', 'A Nemesis broken', 'A coalition of the «G» and its friends beat a Nemesis guild at its own gate twice, and broke the feud.', 'From rank A, raise a coalition on ALLIES against a Nemesis and ride with it; two wins break the feud.', 'A Nemesis could be broken with friends beside the «G».',
+    g => recs(g, 'coalition').some(e => (e.wins || 0) >= 2)),
   /* Heat (iq-m5-261, the user, 11 Nov): the guild's first contract won under Heat, a step held with nobody down, and each
      dungeon cleared at Heat 3 and at Heat 5, kept per site; the hints name a grade, never a count of what is left */
   D('heat_first', 'heat', 'A contract won under Heat', 'The Company won a contract with the Heat dial turned up.', 'Turn up the Heat dial on the Charter (from rank E) and win one of the Company\'s ordinary contracts.', 'The Heat dial has yet to be turned up and won.',
@@ -146,8 +208,8 @@ export function deedsBoon(g){ const o = {gold: 0, mend: 0, standing: 0}; for (co
 
 function tipOfDeed(d){ return {title: d.name, what: d.what, forWhat: `A deed in the chapter ${chapterOf(d.ch).name}.`, how: d.how}; }
 export const DEED_TIPS = (() => { const T = {
-  deeds: {title: 'The Book of Deeds', what: 'The guild\'s achievements, kept in chapters: Dungeons, The Road, Towns, Battles, and Heat and Commissions.', forWhat: 'A whole chapter gives a small boon that lasts. The book shows what is done and a hint of what may come, never how much is left.',
-    how: 'Open COLLECTIONS on the Guild screen, then THE BOOK OF DEEDS. Deeds come from playing: clearing dungeons, travelling, helping towns, holding the hall and winning under Heat.'},
+  deeds: {title: 'The Book of Deeds', what: 'The guild\'s achievements, kept in chapters: Dungeons, The Road, Towns, Battles, Heat and Commissions, War, Beasts and Together.', forWhat: 'A whole chapter gives a small boon that lasts. The book shows what is done and a hint of what may come, never how much is left.',
+    how: 'Open COLLECTIONS on the Guild screen, then THE BOOK OF DEEDS. Deeds come from playing: dungeons, travel, towns, the hall held, Heat, raids on rival halls, the great beasts and work beside allies.'},
   deedHint: {title: 'A hint', what: 'Something the guild has not done yet.', forWhat: 'The book only hints; what the deed is and how it is done show once it is done.', how: 'Follow the hint: the chapter says where to look.'}};
   for (const c of CHAPTERS) T['deedch:' + c.k] = {title: c.name, what: c.blurb, forWhat: `When the chapter is whole: ${boonWords(c.boon).replace(/\.$/, '').toLowerCase()}, for good.`, how: 'Every deed of the chapter done. The book never says how many there are.'};
   for (const d of DEEDS) T['deed:' + d.id] = tipOfDeed(d);
