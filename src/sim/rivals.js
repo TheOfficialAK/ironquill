@@ -77,7 +77,10 @@ export function rivalsHour(g){
     // pick a site for the party's level and rank, and an entrance
     const lv = avgLv(q), ri = rankIndex(q.rank), top = lv + (q.style === 'glory' ? 2 : q.style === 'builder' ? -2 : 0);
     const cands = SITES.filter(s => !s.gone && s.grade <= gradeTop(q.rank) &&      /* (iq-m5-275: a rank S guild takes on Grade VIII too, the user's yes) */ s.level <= top + 1 && !(['lair', 'ruin', 'cave', 'crypt'].includes(s.dyn) && (R.sites[s.id] || {}).clears) && !(s.dyn && s.until != null && day >= s.until)); if (!cands.length) continue;      // (nor one whose time is up: their parties kept it on the map day after day, iq-m5-064)      // (a cleared transient dungeon is empty, iq-m5-054)
-    let s = cands.sort((a, b) => b.level - a.level)[Math.min(cands.length - 1, r.int(0, 2))];
+    /* one of the three nearest a touch under their reach (RIVAL_PICK.under levels), as the Steward picks: so a guild wins
+       as often however many dungeons the realm holds (the south's thirty had crowded its picks to the very top; iq-m5-316) */
+    const aim = top - RIVAL_PICK.under, near = cands.slice().sort((a, b) => Math.abs(a.level - aim) - Math.abs(b.level - aim) || b.level - a.level || (a.id < b.id ? -1 : 1));
+    let s = near[Math.min(near.length - 1, r.int(0, 2))];
     // drawn to the Company's dungeon (iq-m5-127, the user, 4 Nov: "a modest pull so guilds feel more present while staying
     // continuous"): a guild for whom it is fit work now and then sets out for the dungeon the Company is on its way to,
     // timed to be inside when the Company goes in (sim/meet.js planMeet meets only a party whose own trip has it there);
@@ -122,6 +125,7 @@ export function rivalAt(g, q){ const T = q.trip; if (!T) return null;
 /* a trip planned for a run with a hero of the guild's (the Party Finder, iq-m5-211): out by the roads from its home,
    holding the door at the dungeon's mouth until `ready` (the clock the hero gets there), in, and home. Returns the
    trip, or null when the guild is already out */
+export const RIVAL_PICK = {under: 1};
 export function planHeldTrip(g, q, siteId, ready, fid){
   const s = siteById(siteId); if (!s || q.trip || !q.alive) return null;
   const ents = entrances(s), e = ents[(fid | 0) % ents.length], travel = Math.max(1, plen(route(q.home, s.node)) / WALK_PX);

@@ -170,11 +170,11 @@ const placeNode = p => isCampId(p) ? placeNode(p.slice(5)) : p === 'hall' || p =
 export const placePt = p => isCampId(p) ? campPt(p.slice(5)) : p === 'hall' ? [HALL.x, HALL.y] : p === 'town' ? [TOWN.x, TOWN.y] : placeById(p) ? (placeById(p).x != null ? [placeById(p).x, placeById(p).y] : NODES[placeNode(p)].slice()) : (s => s ? [s.x, s.y] : [HALL.x, HALL.y])(siteById(p));
 /* the way from one place to another, in map pixels. With the guild given, it is planned over the roads, coach lines,
    rivers and sea lanes (sim/travel.js) and carries .hours, .fare and .legs; without, it is the walking road */
-export function pathBetween(a, b, g){
+export function pathBetween(a, b, g, o){
   const s = placePt(a), e = placePt(b);
   // from a city into its own dungeon by the way in inside it (SF1, D5A; sim/world.js CITY_WAYS): a walk through the
   // streets, the Company in the city while inside (door: the city), so no road and no fare
-  { const w = cityWay(b); if (w && w.place === a){ const out = [s.slice(), s.slice()]; out.hours = w.h; out.fare = 0; out.legs = null; out.door = a; return out; } }
+  { const w = !(o && o.roads) && cityWay(b); if (w && w.place === a){      /* (o.roads: a walker bound for the camp at its mouth, not inside, takes the roads; iq-m5-316) */ const out = [s.slice(), s.slice()]; out.hours = w.h; out.fare = 0; out.legs = null; out.door = a; return out; } }
   if (g){ const purse = (g.charter || {}).purse || 'Arm', paid = purse !== 'Save' && (g.gold || 0) >= 40;
     const P = planTrip(g, placeNode(a), placeNode(b), paid, priceScale(g), s, e) || planTrip(g, placeNode(a), placeNode(b), false, 1, s, e);
     if (P){ const out = P.pts.map(q => q.slice()); out.hours = Math.max(.5, P.hours); out.fare = P.fare; out.legs = P.legs; return out; } }
