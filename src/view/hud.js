@@ -1,4 +1,5 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
+import { wholeSetOf } from './setfx.js';
 import { TAP, swallow } from './tapslop.js';
 import { whole } from '../sim/numfmt.js';
 import { versionPlate } from './update.js';      // the version as a button (iq-m5-241)
@@ -1132,7 +1133,7 @@ export class Hud {
     panel(g, x, y, w, h, fullName(n, hh).toUpperCase()); closeBtn(); const B = [];      // the founders' full names (iq-m5-137)
     // class, level and the bar to the next
     // their portrait (iq-m5-185): the bust, blinking and breathing, its face by their mood; then the calling and level
-    B.push({h: 40, draw: by => { const bx = x + 50, cl = hh.cls[0].toUpperCase() + hh.cls.slice(1); heroPortrait(g, Object.assign({name: n}, hh), heroLayers(Object.assign({name: n}, hh)), x + 10, by, 1, {expr: hurt ? 'worried' : exprOfMood(hh.mood)}); this.tipHit(x + 8, by - 2, 36, 40, 'portraits');
+    B.push({h: 40, draw: by => { const bx = x + 50, cl = hh.cls[0].toUpperCase() + hh.cls.slice(1); heroPortrait(g, Object.assign({name: n}, hh), heroLayers(Object.assign({name: n}, hh)), x + 10, by, 1, {expr: hurt ? 'worried' : exprOfMood(hh.mood)}); { const ws = wholeSetOf(hh); if (ws && SETS[ws]){ g.strokeStyle = SETS[ws].col; g.lineWidth = 1; g.strokeRect(x + 9.5, by - .5, 33, 37); this.tipHit(x + 8, by - 2, 36, 40, 'setMark'); } }      /* (the portrait in its whole set's frame, iq-m5-305) */ this.tipHit(x + 8, by - 2, 36, 40, 'portraits');
       this.tipT(g, cl, bx, by + 4, CREAM, 'left', 'class:' + hh.cls); this.tipT(g, `LV ${lv}`, bx + 6 + textWidth(cl), by + 4, GOLD, 'left', 'level');      // the calling's word opens its tip (iq-m5-066)
       if (lv < 100) this.tipT(g, `${Math.round(100*(hh.xp || 0)/xpNeed(lv))}% TO LV ${lv + 1}`, x + w - 26, by + 4, DIM, 'right', 'xp');
       g.fillStyle = '#121018'; g.fillRect(bx, by + 15, x + w - 10 - bx, 4); g.fillStyle = '#8fd46a'; g.fillRect(bx + 1, by + 16, Math.round((x + w - 12 - bx)*(lv >= 100 ? 1 : Math.min(1, (hh.xp || 0)/xpNeed(lv)))), 2); }});

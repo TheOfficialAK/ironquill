@@ -8,6 +8,10 @@
    Every frame adds the living layer: the sites and the hall, the light of the hour, clouds and their shadows, rain,
    smoke, turning windmills, bobbing ships, carts, pilgrims and patrols, other guilds' parties, the guild's squads and
    the Company under its banner. Cosmetic only: it reads the guild, never changes it, and uses Math.random freely. */
+import { wholeSetOf } from './setfx.js';
+import { SETS as SET_TABLE } from '../sim/setdata.js';
+/* a hero in a whole set carries its colour on the map (iq-m5-305) */
+const setCloak = h => { const id = wholeSetOf(h); return id ? {cloak: SET_TABLE[id].col} : null; };
 import { epicPt } from '../sim/epic.js';
 import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { isTank } from '../sim/classes.js';
@@ -1538,7 +1542,7 @@ export class RealmMap {
         this.partyPos = [x, y]; }
       else { dusty();
         const pth = pa.back ? pa.p.slice().reverse() : pa.p, fighters = ((T && T.party) || []).filter(n => g.heroes[n]).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0)), hurt = ((T && T.carry) || []).filter(n => g.heroes[n]);
-        const items = fighters.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: Object.assign({kit: kitOf(g.heroes[n].cls)}, !i ? {flag: decorOn(g, 'standard') ? [A.GUILD[0], A.GUILD[1], 's', heraldryKey(g)] : [A.GUILD[0], A.GUILD[1], '', heraldryKey(g)]} : i === 1 && lit ? {hold: 'lantern'} : null)}));      // (each with a pack and bedroll on the road, view/travelkit.js, iq-m5-209)      // (the Company's own standard, sim/livery.js)
+        const items = fighters.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: Object.assign({kit: kitOf(g.heroes[n].cls)}, setCloak(g.heroes[n]), !i ? {flag: decorOn(g, 'standard') ? [A.GUILD[0], A.GUILD[1], 's', heraldryKey(g)] : [A.GUILD[0], A.GUILD[1], '', heraldryKey(g)]} : i === 1 && lit ? {hold: 'lantern'} : null)}));      // (each with a pack and bedroll on the road, view/travelkit.js, iq-m5-209)      // (the Company's own standard, sim/livery.js)
         // a colt gentled at Thornby (sim/pastimes.js h.colt) is ridden by its hero (round 7, r7_colt: "Draw the hero riding
         // it on the map"): the rider in the saddle in their own look, the standard in hand if they lead; it keeps its
         // place in the file, so it trots in step with the Company at the Company's pace

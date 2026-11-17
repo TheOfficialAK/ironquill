@@ -111,8 +111,12 @@ export function setsDay(g){
     if (lv >= siteLevel(g, s) - SETQ.near) openQuest(g, id, 'heard'); }
   for (const id of SET_IDS) questState(g, id);
   for (const id of SET_IDS) if ((S.seals[id] || 0) >= SETQ.seals && missingOf(g, id).length && !sealWhy(g, id)){ const pk = stewardPick(g, id); sealPiece(g, id, 'the Steward', pk.p, pk.for); }
-  stewardSetForge(g);
+  stewardSetForge(g); noteWhole(g);
 }
+/* (iq-m5-305) a Company hero wearing a whole set of their type, noted once a set and hero: the feed and the talk's word */
+function noteWhole(g){ const S = fixSets(g), W = S.whole || (S.whole = {});
+  for (const n of companyOf(g)){ const h = g.heroes[n], worn = setsWorn(h.gear || {}); for (const id of Object.keys(worn)){ const T = SETS[id]; if (!T || worn[id].length < T.pieces.length || !setFor(id, h)) continue;
+    const k = n + ':' + id; if (W[k]) continue; W[k] = dayNo(g); logForge(g, 'whole', id, T.name, n); feed(g, `${n} wears the whole of ${T.name} now.`); } } }
 /* a set's quest stays open until every Company hero of its type has a copy of every piece; it opens again when a
    newcomer of the type joins or a piece is lost (G7) */
 export function questState(g, id){ const S = fixSets(g), Q = S.q[id]; if (!Q || Q.open == null) return; const whole = wholeSet(g, id);
@@ -238,6 +242,10 @@ export const setTips = () => Object.assign({
     how: 'CHOOSE PIECE on the forge\'s SETS tab picks it, and the armour is cut for the hero who lacks it. Left alone, the Steward picks the piece for the hero it helps most.', page: 'sets'},
   setPlan: {title: 'The Steward\'s set plan', what: 'The Steward weighs a whole set the guild could put on a hero against the best single pieces they wear.', forWhat: 'A lone set piece does little; whole, the set does something no single piece does.',
     how: 'He fits the whole set when it does more by the card\'s numbers, never over a piece you chose, and says so on the card. Choose the pieces yourself on the hero\'s page to keep it in your hands.', page: 'sets'},
+  setMark: {title: 'A whole set\'s look', what: 'A hero in a whole set wears its own mark over their armour (a tabard and crest, a ragged hide, a fur ruff, a mossy shawl, a stole, a travelling cloak), a ring on the ground and its idle air; the portrait takes its frame and the map their cloak its colour.', forWhat: 'To see at a glance who wears a set whole. Two pieces show a slow mote in its colour.',
+    how: 'Wear every piece of a set of the hero\'s type. The first time a hero is seen in it, the ring draws itself and the pieces light one after another.', page: 'sets'},
+  setComplete: {title: 'SET COMPLETE!', what: 'The call over the piece the guild still wanted last of a set; any other set piece calls its set\'s name.', forWhat: 'So the find that finishes a set is not missed.',
+    how: 'Nothing to do: the call, a gold chronicle line and the finder\'s word come with the last piece the guild wanted of a set.', page: 'sets'},
   oneSetPower: {title: 'One whole set at a time', what: 'Only one whole set\'s power is alive on a hero at once: the larger set, then the finer.', forWhat: 'Keeps the numbers honest across ten slots.',
     how: 'Another set\'s two pieces still give their stats beside it. Sets never take the weapon or the off hand.', page: 'sets'},
   setQuest: {title: 'A set\'s quest', what: 'One dungeon in each set\'s home keeps what is left of it.', forWhat: 'Clearing it again and again is the sure way to finish the set: a piece always comes in the end.',

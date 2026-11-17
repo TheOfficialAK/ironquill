@@ -811,6 +811,19 @@ export const TOPICS = [
     folk: L('The «G» name their blades, like the old companies did.', 'Saw a «G» shield with their colours on the face.'),
     keeper: L('A piece with a name of its own fetches a story, not a price.', 'Rust like that wants a whetstone and an honest week.'),
     house: L('The armourer keeps a list of the named pieces now.', 'Someone scratched a name on the rack where that blade hangs.')},
+  /* sets look the part (iq-m5-305, the Armoury Plan's G9): a hero seen in a whole set for the first time, and whoever is
+     near has something to say */
+  {id: 'set_whole', feat: ['iq-m5-305'], where: 'hall,town,camp', w: 1,
+    live: g => { const L = ((g.sets || {}).log) || [], d = day(g), e = L.filter(x => x && x.k === 'whole' && d - x.day <= 6).slice(-1)[0]; return e ? {who: e.who || 'one of us', set: (SET_NAME[e.id] || 'the set').replace(/^The /, 'the ')} : null; },
+    say: L('{who} in the whole of {set}. You can see it from across the yard.', 'triumphant|Look at {who}. The whole of {set}, at last.', 'calm|{who} stands differently in {set}.',
+      'wry|{who} hasn\'t taken {set} off since. Sleeps in it, I think.', 'merry|Somebody find {who} a mirror.', 'tense|Whatever {set} does, {who} had better be right about it.'),
+    ex: L(['Is that all of {set} on {who}?', 'Every piece. Took long enough.'],
+      ['merry|{who}, you\'re shining.', 'It\'s the set. Mostly the set.'],
+      ['calm|Does it feel any different?', 'Like it was made for me. It was, near enough.'],
+      ['wry|Do we salute now?', 'Only on feast days.']),
+    folk: L('One of the «G» goes about in a whole matched harness now. Old, by the look of it.', 'Saw a «G» hero in matched kit that shone.'),
+    keeper: L('A whole set is a rare thing to see on one body these days.', 'Old harness like that was made to be worn together.'),
+    house: L('The Steward had a new frame made for a portrait. The set\'s colours.', 'The washerwomen have learned the set\'s colours by now.')},
   /* the history audit's gaps (iq-m5-216): the bell rung as raiders passed, the bridge washed out and mended, the
      ferryman fetched by his bell, Gull Rock's evening tide home, a piece fitted by a local craft, a wake's mark */
   {id: 'bell_rung', feat: ['iq-m5-216'], where: 'town,hall,camp', w: 2,
@@ -1084,6 +1097,7 @@ export const FEATURES = {
   'iq-m5-196': {what: 'road scenes by the way of travel, the coach', topics: ['ride'], wall: ['ride']},
   'iq-m5-202': {what: 'reunions: a hero back from mending, a lent day, a squad, a stand-in, a long trip or an epic', topics: ['reunion'], run: ['rejoin']},
   'iq-m5-217': {what: 'item sets: a piece found, a set\'s quest, a set made whole', topics: ['sets']},
+  'iq-m5-305': {what: 'sets look the part: a hero seen in a whole set', topics: ['set_whole']},
   'iq-m5-304': {what: 'the name is the look: a legendary named, a piece that looks its name', topics: ['named_piece']},
   'iq-m5-303': {what: 'the chase for sets: a piece made, armour refitted, a piece renewed, a whole set put on', topics: ['set_forge']},
   'iq-m5-302': {what: 'the five types of hero: a path brings a second type, and a set of it', topics: ['set_types']},
@@ -1146,6 +1160,7 @@ export const SAMPLES = {
   pursuit: [{mate: 'Wren', doing: 'out on the ice, fishing'}], stress_self: [{edge: true}], stress_mate: [{mate: 'Odrin'}],
   nerve: [{k: 'fear', fear: 'the dark'}, {k: 'honour'}, {k: 'virtue'}], deeds: [{k: 'deed'}, {k: 'fame'}], follow: [{k: 'hunt'}, {k: 'howe'}],
   country: [{season: 'spring'}, {season: 'summer'}, {season: 'autumn'}, {season: 'winter'}, {season: 'summer', port: true}], ride: [{mode: 'coach'}, {mode: 'boat'}, {mode: 'ship'}],
+  set_whole: [{who: 'Brann', set: 'the Oathbound'}],
   named_piece: [{who: 'Wren', piece: 'Fenstring', k: 'named'}, {who: 'Brann', piece: 'Rusted Mace', k: 'shabby'}],
   set_forge: [{k: 'made', who: 'Brann', set: 'the Oathbound', piece: 'Oathbound Helm'}, {k: 'refit', who: 'Brynja', set: 'the Oathbound', piece: 'Oathbound Cuirass'}, {k: 'renew', who: 'Wren', set: 'the Rimewalker', piece: 'Rimewalker Hood'}, {k: 'plan', who: 'Odrin', set: 'the Fenwitch\'s Weeds', piece: 'Fenwitch\'s Cowl'}],
   set_types: [{who: 'Odrin', path: 'Pyromancer', set: 'the Cinderborn', type: 'slayer'}, {who: 'Brynja', path: 'Ravager', set: 'the Oathbound', type: 'front line'}],

@@ -12,7 +12,8 @@
      handed to.
    - Common and uncommon pieces are not laid down: they are many and plain, and keep their small sparkle over the hero
      (view/world.js 'equip'). */
-import { derive } from './namelook.js';
+import { derive, NAMELOOK } from './namelook.js';
+import { SETS } from '../sim/setdata.js';
 import { META, blit, spr } from '../gfx/draw.js';
 import { itemIcon } from './gearart.js';
 
@@ -68,7 +69,10 @@ export const BEAM = {rar: {h: 30, w: 3, a: .5}, epi: {h: 48, w: 5, a: .62}, leg:
 export const CALL = {leg: 'LEGENDARY!', anc: 'ANCESTRAL!'}, CALL_T = 1.9;
 /* a set piece (iq-m5-217): its call and its sea-green beam and plate */
 export const SET_CALL = 'SET PIECE!', SET_RGB = '110,230,200';
-export const callOf = it => it && it.set ? SET_CALL : CALL[it && it.rar];
+export const SET_DONE = 'SET COMPLETE!';
+/* (iq-m5-305) the call names the set (OATHBOUND!), or SET COMPLETE! when it is the last piece the guild wants of it (NAMELOOK.need, from main.js lookTick) */
+export const callOf = it => { if (!(it && it.set)) return CALL[it && it.rar]; const S = SETS[it.set.id]; if (!S) return SET_CALL; const need = (NAMELOOK.need || {})[it.set.id];
+  return need && need.length === 1 && need[0] === it.set.p ? SET_DONE : S.name.replace(/^The /, '').replace(/'s .*$/, '').toUpperCase() + '!'; };
 /* the beam over a lying piece: a column of its colour, brighter at the foot, banded in its ramp, slowly pulsing; a ring of
    light on the ground under the finest */
 export function drawBeam(g, it, x, y, now){
@@ -78,6 +82,8 @@ export function drawBeam(g, it, x, y, now){
   for (const [w, a] of [[B.w + 6, .1], [B.w + 2, .2], [B.w, .34], [Math.max(1, B.w - 4), .55], [1, .9]]){
     const gr = g.createLinearGradient(0, y - H, 0, y); gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(.55, `rgba(${c},${(a*B.a*.55*p).toFixed(3)})`); gr.addColorStop(1, `rgba(${c},${(a*B.a*p).toFixed(3)})`);
     g.fillStyle = gr; g.fillRect(Math.round(x - w/2), y - H, w, H); }
+  if (it.set && SETS[it.set.id]){ const h0 = SETS[it.set.id].col.slice(1), sc = [0, 2, 4].map(i => parseInt(h0.slice(i, i + 2), 16)).join(','), gr = g.createLinearGradient(0, y - H*.8, 0, y);      // the set's own colour at the beam's core (iq-m5-305)
+    gr.addColorStop(0, `rgba(${sc},0)`); gr.addColorStop(1, `rgba(${sc},${(.6*p).toFixed(3)})`); g.fillStyle = gr; g.fillRect(Math.round(x - 1), Math.round(y - H*.8), 2, Math.round(H*.8)); }
   if (it.rar === 'leg' || it.rar === 'anc'){      // a ring of light on the ground, an ellipse in the floor's plane
     const r = it.rar === 'anc' ? 11 : 9, k2 = .5 + .5*Math.sin(now*2 + seed);
     g.strokeStyle = `rgba(${c},${(.35 + .25*k2).toFixed(3)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, r, r*.45, 0, 0, 7); g.stroke();

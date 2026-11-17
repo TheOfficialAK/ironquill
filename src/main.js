@@ -2,6 +2,9 @@
    The guild lives on the hall clock: parties walk out to a site, run it, walk home and rest, and the Steward picks the
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
+import { SETFX, wholeSetOf } from './view/setfx.js';
+import { SET_IDS as SET_IDS_MAIN } from './sim/setdata.js';
+import { missingOf as setMissing } from './sim/sets.js';
 import { NAMELOOK } from './view/namelook.js';
 import { guildCols } from './sim/heraldry.js';
 import { isWorn } from './sim/wear.js';
@@ -1184,4 +1187,8 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
 let lookAt = 0;
 function lookTick(){ const now = performance.now(); if (now - lookAt < 1000 || !guild) return; lookAt = now;
   const cols = guildCols(guild); NAMELOOK.guild = cols && cols.length >= 2 ? [cols[1], cols[0]] : null; NAMELOOK.device = !!((guild.settings || {}).shieldDevice);
-  NAMELOOK.company = new Set(((guild.company || {}).members) || []); const W = new Set(); for (const n of Object.keys(guild.heroes || {})) { try { if (isWorn(guild, n)) W.add(n); } catch (e) { /* (a hero without a record of wear) */ } } NAMELOOK.worn = W; }
+  NAMELOOK.company = new Set(((guild.company || {}).members) || []); const W = new Set(); for (const n of Object.keys(guild.heroes || {})) { try { if (isWorn(guild, n)) W.add(n); } catch (e) { /* (a hero without a record of wear) */ } } NAMELOOK.worn = W;
+  try { const N = {}; for (const id of SET_IDS_MAIN) if (((guild.sets || {}).got || {})[id]) N[id] = setMissing(guild, id); NAMELOOK.need = N; } catch (e) { NAMELOOK.need = {}; }      /* (what a set still wants, for the floor's SET COMPLETE!, iq-m5-305) */
+  { let seen; try { seen = new Set(JSON.parse(localStorage.getItem('ironquill.whole') || '[]')); } catch (e) { seen = null; }      /* the set is whole: once a set and hero on this device (iq-m5-305) */
+    if (seen){ let grew = false; for (const [n, h] of Object.entries(guild.heroes || {})){ const id = wholeSetOf(Object.assign({name: n}, h)); if (!id || seen.has(n + ':' + id)) continue; seen.add(n + ':' + id); grew = true; SETFX.moment[n] = {sid: id, t0: null}; }
+      if (grew) try { localStorage.setItem('ironquill.whole', JSON.stringify([...seen])); } catch (e) { /* (private window) */ } } } }
