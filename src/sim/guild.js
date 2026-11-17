@@ -218,7 +218,8 @@ export function settle(g, run){
   settleSite(g, run);
   commContract(g, run);      // the guild board's commissions (sim/commissions.js, iq-m5-203): filled only by work done
   if (!run.squadName) qdSettle(g, run);      // a quest dungeon's aim met or not (sim/questdungeons.js): its quest moves on
-  if (!run.squadName){ lifeAfterContract(g, run.site, !!(run.result && run.result.won)); arcAfterContract(g, run.site, !!(run.result && run.result.won)); }      // quest steps the Company's contracts complete (sim/life.js)
+  if (!run.squadName){ hookNow(g, run.result && run.result.won ? 'co:won' : 'co:lost');      /* how the last contract went, for talk fitted to it (sim/everyday.js ctxOf) */
+    lifeAfterContract(g, run.site, !!(run.result && run.result.won)); arcAfterContract(g, run.site, !!(run.result && run.result.won)); }      // quest steps the Company's contracts complete (sim/life.js)
   if (!run.squadName) rareDeeds(g, run);      // deeds that open legendary skills
   fameAfter(g, run);      // the Hall of Fame's records (sim/fame.js, iq-m5-191)
   if (!run.squadName && R.won){ const gs0 = cs && GRADES[cs.grade]; if (gs0 && gs0.deathmark && R.flawlessBoss) markDeed(g, 'deathmark'); if (run.grand || (run.ropts && run.ropts.grand)) markDeed(g, 'grand'); }

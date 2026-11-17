@@ -1116,9 +1116,9 @@ function fromMood(run, B, st){
 /* everyday small talk in a lull (sim/everyday.js, TK): deep inside, on the road in a scene, round the camp's fire; one
    says something about nothing much, now and then another answers */
 function fromEveryday(run, B, st){ const where = run.camp ? 'camp' : run.scene ? 'road' : 'dungeon', hs = (st || []).filter(h => !h.asleep), grave = friendDown(run); if (!hs.length) return null;
-  const h = hs[Math.floor(B()*hs.length)], v = voiceOf(h), mates = hs.filter(x => x !== h);
-  if (mates.length && B() < .4){ const x = everydayEx(where, v, B, grave); if (x) return {id: 'everyday', pri: 0, topic: 'everyday', mood: null, lines: [{h, text: x[0]}, {h: mates[Math.floor(B()*mates.length)], text: x[1]}]}; }
-  const L = everydaySay(where, v, grave); if (!L.length) return null; return {id: 'everyday', pri: 0, topic: 'everyday', mood: null, lines: [{h, text: bare(L[Math.floor(B()*L.length)])}]}; }
+  const h = hs[Math.floor(B()*hs.length)], v = voiceOf(h), mates = hs.filter(x => x !== h), C = new Set(where === 'camp' ? ['night'] : where === 'road' ? ['day'] : []); if (grave) C.add('hurt');      /* fitted: the camp by night, the road by day, a friend hurt */
+  if (mates.length && B() < .4){ const x = everydayEx(where, v, B, grave, C); if (x) return {id: 'everyday', pri: 0, topic: 'everyday', mood: null, lines: [{h, text: x[0]}, {h: mates[Math.floor(B()*mates.length)], text: x[1]}]}; }
+  const L = everydaySay(where, v, grave, C); if (!L.length) return null; return {id: 'everyday', pri: 0, topic: 'everyday', mood: null, lines: [{h, text: bare(L[Math.floor(B()*L.length)])}]}; }
 
 /* the moment decides what fits (iq-m5-114, the user: talk that fits the situation): with a friend down nobody cheers a
    find or a tally, and nothing is said in a light voice; a line said lately is not said again inside the span */

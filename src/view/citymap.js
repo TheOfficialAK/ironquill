@@ -11,7 +11,8 @@
    sim/life.js) going about their day; the Company walks to whatever it is doing (lifeNow). Cosmetic only: reads the
    guild, never changes it; the layout is seeded by the place so it never changes.
    Interface (main.js): new CityMap(placeId); .place; sync(g, away); tick(g, dt); view(g); pan(sx, sy); cam; L. */
-import { EVERY, guildLine } from '../sim/everyday.js';      /* everyday small talk (TK, iq-m5-307) */
+import { EVERY, guildLine, ctxOf } from '../sim/everyday.js';
+import { groupLine } from '../sim/talkhook.js';      /* what other guilds say of what just happened (TK7) */      /* everyday small talk (TK, iq-m5-307) */
 import { WD, watchMap } from '../sim/watchdog.js';
 import { folkLook, COMMON } from './folklook.js';
 import { keeperMarks } from '../sim/keepers.js';      // the marks over heads (iq-m5-111)
@@ -2924,7 +2925,7 @@ export class CityMap {
         else if (w.companion) text = pick(SAY.courtesan);
         else if (w.pub) text = folkMood(g, 'patron', MO) || pick(SAY.patron);
         else if (!w.hero && !w.rival && (text = folkMood(g, 'folk', MO))){}
-        else { const lines = wet && Math.random() < .6 ? SAY.rain : w.hero ? SAY.hero : w.rival ? SAY.rival : E && E.kind && SAY[E.kind] && Math.random() < .5 ? SAY[E.kind] : night ? SAY.night : sayFor(w.role); text = w.hero ? freshPick(lines) : w.rival && Math.random() < EVERY.guild ? (guildLine(Math.random) || pick(lines)) : pick(lines);      /* other guilds' everyday talk (sim/everyday.js, TK7) */
+        else { const lines = wet && Math.random() < .6 ? SAY.rain : w.hero ? SAY.hero : w.rival ? SAY.rival : E && E.kind && SAY[E.kind] && Math.random() < .5 ? SAY[E.kind] : night ? SAY.night : sayFor(w.role); text = w.hero ? freshPick(lines) : w.rival && Math.random() < EVERY.guild ? ((Math.random() < .4 && (groupLine(g, 'guild', 'town', {place: this.place}, Math.random) || {}).text || '').replace(/^([a-z]+\|)+/, '') || guildLine(Math.random, ctxOf(g, {place: this.place})) || pick(lines)) : pick(lines);      /* other guilds' everyday talk (sim/everyday.js, TK7) */
           // a hero of the Company close by who is known here by name (sim/epithets.js), or whose friend this is (sim/friends.js): greeted
           if (w.person && Math.random() < .55){ const kn = [...this.walkers.values()].find(q => q.hero && !q.away && g.heroes[q.name] && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 4); const hh = kn && g.heroes[kn.name];
             if (hh){ const fr = friendAt(g.life, kn.name, this.place), ep = epithetHere(hh, this.place);

@@ -9,8 +9,9 @@
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 const AT = 'src/sim/talkhook.js';
-/* the families whose lines are written, so a missing voice fails (each talk release adds its own) */
-export const ENFORCED = new Set([]);
+/* the families whose lines are written, so a missing voice fails: every family in the reaction table since iq-m5-307 (a
+   new family must come with its lines) */
+export const ENFORCED = null;
 
 /* every kind the game can raise, by its tables */
 export async function allKinds(){ await imp('src/view/citymap.js');
@@ -25,7 +26,7 @@ export async function allKinds(){ await imp('src/view/citymap.js');
   for (const k of ['won', 'lost', 'lairwon', 'lairlost', 'quest', 'questfail']) out.push('squad:' + k); for (const k of ['scar', 'path', 'wish']) out.push('self:' + k);
   return [...new Set(out)]; }
 
-export async function judge(o){ o = o || {}; const H = await imp(AT), kinds = (await allKinds()).concat(o.extra || []), enf = o.enforce || ENFORCED, bad = [], cov = {full: 0, some: 0, none: 0, voices: {}}, fams = {};
+export async function judge(o){ o = o || {}; const H = await imp(AT), kinds = (await allKinds()).concat(o.extra || []), enf = o.enforce || ENFORCED || new Set(Object.keys(H.REACT)), bad = [], cov = {full: 0, some: 0, none: 0, voices: {}}, fams = {};
   for (const k of kinds){ const f = H.famOf(k); if (!f || !H.REACT[f]){ bad.push(`the kind ${k} has no row in the reaction table`); continue; }
     const C = H.coverage(k), have = H.VOICE_KEYS.filter(v => C.by[v].lines > 0); fams[f] = fams[f] || {n: 0, full: 0};
     fams[f].n++; if (have.length === H.VOICE_KEYS.length){ cov.full++; fams[f].full++; } else if (have.length) cov.some++; else cov.none++;
@@ -35,15 +36,35 @@ export async function judge(o){ o = o || {}; const H = await imp(AT), kinds = (a
 
 export async function data(){ const out = [], {bad, cov, fams, n} = await judge();
   for (const b of bad.slice(0, 10)) out.push(F('error', 'talk everywhere', b, AT));
-  const thin = Object.entries(fams).filter(([f]) => !ENFORCED.has(f)).map(([f, x]) => `${f} ${x.full}/${x.n}`).join(', ');
-  out.push(F(cov.full === n ? 'info' : 'warn', 'talk everywhere', `${n} kinds of event; every Company voice has fitting lines for ${cov.full}, some for ${cov.some}, none for ${cov.none}. Not yet written: ${thin || 'nothing'}.`, AT));
+  out.push(F(cov.full === n ? 'info' : 'warn', 'talk everywhere', `${n} kinds of event in ${Object.keys(fams).length} families; every Company voice has fitting lines for ${cov.full}, some for ${cov.some}, none for ${cov.none}.`, AT));
   return out; }
 
 /* the canary: a made-up kind with no row, and an enforced family with one voice missing, must both fail */
 export async function canary(){ const a = (await judge({extra: ['road:madeupkind']})).bad.some(s => /madeupkind/.test(s));
-  const H = await imp(AT), k = 'road:ambush', saved = H.KIND_LINES[k]; H.KIND_LINES[k] = {say: Object.fromEntries(H.VOICE_KEYS.slice(1).map(v => [v, ['x']]))};
+  const H = await imp(AT), k = 'road:ambush', saved = H.KIND_LINES[k], savedF = H.FAM_LINES['road:danger']; H.KIND_LINES[k] = {say: Object.fromEntries(H.VOICE_KEYS.slice(1).map(v => [v, ['x']]))}; delete H.FAM_LINES['road:danger'];
   const b = (await judge({enforce: new Set(['road:danger'])})).bad.some(s => s.startsWith(k + ': no fitting line for the ' + H.VOICE_KEYS[0]));
-  if (saved) H.KIND_LINES[k] = saved; else delete H.KIND_LINES[k];
+  if (saved) H.KIND_LINES[k] = saved; else delete H.KIND_LINES[k]; if (savedF) H.FAM_LINES['road:danger'] = savedF;
   return a && b && !(await judge()).bad.length; }
 
 if (import.meta.url === `file://${process.argv[1]}`){ for (const f of await data()) console.log(f.sev, f.text); console.log('canary', await canary()); }
+
+/* everyday small talk (TK, the user's D5 as changed, 17 Nov): every place has lines and exchanges in every voice, every
+   tag is one ctxOf can hold, townsfolk, keepers, the household and other guilds have theirs; a tagged line is drawn only
+   when its tag holds (sim/everyday.js fitsNow). Counts only */
+const TAGS = new Set(['rain', 'snow', 'cold', 'hot', 'night', 'day', 'dawn', 'won', 'lost', 'hurt', 'rich', 'poor', 'winter', 'summer', 'spring', 'autumn', 'market', 'feast', 'raided', 'cult']);
+export async function everyday(o){ o = o || {}; const E = o.E || (await imp('src/sim/everyday.js')), D = o.D || (await imp('src/sim/talklines/everyday.js')).EVERYDAY, Fk = o.Fk || (await imp('src/sim/talklines/everydayFolk.js')), H = await imp(AT), bad = [];
+  for (const pl of ['town', 'hall', 'camp', 'road', 'dungeon']){ const P = D[pl]; if (!P){ bad.push(`no everyday talk for ${pl}`); continue; }
+    for (const v of H.VOICE_KEYS){ if (((P.say || {})[v] || []).length < 8) bad.push(`${pl}: the ${v} voice has too few everyday lines`); if (((P.ex || {})[v] || []).length < 4) bad.push(`${pl}: the ${v} voice has too few everyday exchanges`); } }
+  const all = []; const walk = v => { if (typeof v === 'string') all.push(v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); }; walk(D); walk(Fk);
+  for (const s of all){ const t = E.tagOf(s); if (t && !TAGS.has(t)) bad.push(`a line carries a tag nothing holds ({${t}})`); }
+  for (const k of ['FOLK', 'KEEPER', 'FOLK_EX']) if (!Fk[k] || Object.values(Fk[k]).some(L => L.length < 10)) bad.push(`everyday ${k} too thin`);
+  if (!(Fk.HOUSE || []).length || !(Fk.GUILD || []).length) bad.push('the household or other guilds have no everyday talk');
+  // fitted: with nothing true now, no tagged line is drawn; with rain, a rain line can be
+  const none = new Set(), wet = new Set(['rain']); for (const v of H.VOICE_KEYS){ if (E.everydaySay('town', v, false, none).some(s => E.tagOf(s))) bad.push('a tagged line drawn when its tag does not hold'); }
+  if (!H.VOICE_KEYS.some(v => E.everydaySay('road', v, false, wet).some(s => E.tagOf(s) === 'rain')) && all.some(s => E.tagOf(s) === 'rain')) bad.push('a rain line never drawn in the rain');
+  return {bad, n: all.length, tagged: all.filter(s => E.tagOf(s)).length}; }
+export async function everydayData(){ const {bad, n, tagged} = await everyday(); const out = bad.slice(0, 10).map(b => F('error', 'everyday talk', b, 'src/sim/everyday.js'));
+  if (!bad.length) out.push(F('info', 'everyday talk', `${n} everyday lines and exchanges for the Company, the guild's heroes, townsfolk, keepers, the household and other guilds; ${tagged} fitted to a moment.`, 'src/sim/everyday.js'));
+  return out; }
+export async function everydayCanary(){ const E = await imp('src/sim/everyday.js'), real = (await imp('src/sim/talklines/everyday.js')).EVERYDAY, D = JSON.parse(JSON.stringify(real)); D.town.say.gruff = D.town.say.gruff.slice(0, 2); D.camp.say.dry.push('{moonlit}x');
+  const r = await everyday({E, D}); return r.bad.some(s => /too few/.test(s)) && r.bad.some(s => /moonlit/.test(s)) && !(await everyday()).bad.length; }

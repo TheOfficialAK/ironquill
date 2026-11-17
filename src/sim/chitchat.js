@@ -23,7 +23,7 @@ import { moodExchange, moodLine, FOLK, MINSTREL, PATRON } from './mood.js';
 import { questLog } from './questlog.js';
 import { saidLately, VIEW_MEM, voiceFor } from './voices.js';
 import { reactLine, reactExchange, groupLine, HOOK } from './talkhook.js';
-import { EVERY, everydaySay, everydayEx, bare, folkLine } from './everyday.js';      /* everyday small talk (TK, iq-m5-307) */
+import { EVERY, everydaySay, everydayEx, bare, folkLine, ctxOf } from './everyday.js';      /* everyday small talk (TK, iq-m5-307) */
 import './talklines.js';      // the hook's banks, registered (sim/talklines/*.js)      // talk everywhere: what just happened, by its kind (TK1, iq-m5-307)
 import { joinStage, JOIN_TUNE, NEW_EX, NEW_SAY, ABOUT_NEW, CHORUS, sayHere } from './newtalk.js';      // a newcomer's weeks, and a full Company together (iq-m5-147)
 import { FOUNDER_PART } from './classes.js';
@@ -157,7 +157,7 @@ export function heroChat(g, name, where, o, rnd){
   { const h0 = g.heroes[name], co = ((g.company || {}).members || []).includes(name), hk = h0 ? reactLine(g, voiceFor(h0), where, Object.assign({}, o, {grave: friendHurt(g, Object.assign({name, mates}, o)), me: name}), r, co ? 'company' : 'heroes') : null;      // (nothing light while a friend is down)
     if (hk){ const tx = hk.text.replace(/^([a-z]+\|)+/, ''); add([tx], HOOK.chat, Object.assign({place: P ? P.name : '', mate: mates[0] || ''}, hk.slots), 'hook:' + hk.kind); }
     // everyday small talk here, in the speaker's voice (sim/everyday.js): the most of what people say is about nothing much
-    if (h0){ const ev = everydaySay(where, voiceFor(h0), friendHurt(g, Object.assign({name, mates}, o))).map(bare); add(ev, EVERY.chat, {mate: mates[0] || ''}, 'everyday'); } }
+    if (h0){ const gr = friendHurt(g, Object.assign({name, mates}, o)), ev = everydaySay(where, voiceFor(h0), gr, ctxOf(g, Object.assign({}, o, {grave: gr}))).map(bare); add(ev, EVERY.chat, {mate: mates[0] || ''}, 'everyday'); } }
   if (!pool.length) return null;
   // a line said lately (by anyone) is not said again inside the span (iq-m5-114); a pool with nothing fresh steps aside
   for (const p of pool) p[0] = p[0].filter(t => !saidLately(null, fill(t, p[2]))); const live = pool.filter(p => p[0].length); if (!live.length) return null;
@@ -218,7 +218,7 @@ export function heroExchange(g, name, where, o, rnd){
   // answer are drawn from everyone there (iq-m5-147: before, only the first three, so a fifth or sixth never answered)
   const pool = mates.slice(); for (let i = pool.length - 1; i > 0; i--){ const j = Math.floor(r()*(i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   // everyday small talk, talked over (sim/everyday.js): the speaker opens, one of the others answers
-  if (r() < EVERY.ex && pool.length){ const x = everydayEx(where, voiceFor(g.heroes[name] || {}), r, friendHurt(g, Object.assign({name, mates: mates.map(m => m.name)}, o))); if (x && !saidLately(null, x[0])) return {text: x[0], by: name, mood: null, fam: 'everyday', reply: {name: pool[0].name, text: x[1]}}; }
+  if (r() < EVERY.ex && pool.length){ const gx = friendHurt(g, Object.assign({name, mates: mates.map(m => m.name)}, o)), x = everydayEx(where, voiceFor(g.heroes[name] || {}), r, gx, ctxOf(g, Object.assign({}, o, {grave: gx}))); if (x && !saidLately(null, x[0])) return {text: x[0], by: name, mood: null, fam: 'everyday', reply: {name: pool[0].name, text: x[1]}}; }
   const c = moodExchange(ctx, [me, ...pool.slice(0, 3)], r, null, true); if (!c) return null;
   const [a, b] = c.lines; return {text: a.text, by: a.h.name, mood: c.mood, fam: c.fam, reply: b ? {name: b.h.name, text: b.text} : null};
 }
@@ -265,7 +265,7 @@ export function folkMood(g, role, o, rnd){
   if (cult) keys.push('cult'); if (H >= 5 && H < 8) keys.push('dawn'); if (H >= 23 || H < 3) keys.push('late'); if (o && o.hardship) keys.push('hardship');
   if (role === 'folk'){ const hk = groupLine(g, 'folk', 'town', o || {}, r); if (hk && !saidLately(null, hk.text)) return hk.text.replace(/^([a-z]+\|)+/, ''); }      // what just happened near them (sim/talkhook.js, TK1)
   if (role === 'folk' && r() < TALKBANK_TUNE.folk){ const x = otherLine(g, 'folk', 'town', o || {}, r, t => saidLately(null, t)); if (x) return x.text; }      // what is going on (sim/talkbank.js, iq-m5-202)
-  if (role === 'folk' && r() < EVERY.folk){ const fl = folkLine(o && o.place ? placeById(o.place) : null, r); if (fl && !saidLately(null, fl)) return fl; }      // everyday talk by the kind of place (sim/everyday.js)
+  if (role === 'folk' && r() < EVERY.folk){ const fl = folkLine(o && o.place ? placeById(o.place) : null, r, ctxOf(g, o)); if (fl && !saidLately(null, fl)) return fl; }      // everyday talk by the kind of place (sim/everyday.js)
   const ok = keys.filter(k => T[k]); if (!ok.length || r() < .45) return null;
   const L = T[ok[Math.floor(r()*ok.length)]]; return L[Math.floor(r()*L.length)];
 }

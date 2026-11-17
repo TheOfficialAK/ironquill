@@ -337,7 +337,7 @@ export const KINDS = {
   "ex": {
    "gruff": [
     [
-     "You're limping.",
+     "Squall knock you about?",
      "Spar caught me. I'll live."
     ]
    ],
@@ -921,7 +921,7 @@ export const KINDS = {
    ],
    "nervous": [
     [
-     "Catch anything?",
+     "Any luck over the side?",
      "Nothing pulled me in. That counts."
     ]
    ],
@@ -1306,7 +1306,7 @@ export const KINDS = {
   "ex": {
    "gruff": [
     [
-     "Worth the coin?",
+     "Paying their passage, was that wise?",
      "Coin's for spending. That's as good as any."
     ]
    ],
@@ -1645,7 +1645,7 @@ export const KINDS = {
    ],
    "cheerful": [
     [
-     "Who did you back?",
+     "Who'd you cheer at the lists?",
      "The one with the funniest helmet. He lost. Still funny."
     ]
    ],
@@ -1767,7 +1767,7 @@ export const KINDS = {
    ],
    "poetic": [
     [
-     "Was it beautiful?",
+     "How was the procession?",
      "Beautiful, and somehow a little sad."
     ]
    ],
@@ -1889,7 +1889,7 @@ export const KINDS = {
    ],
    "eager": [
     [
-     "Did you light a candle?",
+     "Light one for the saint?",
      "Three! One for each of us I could think of."
     ]
    ],
@@ -1907,7 +1907,7 @@ export const KINDS = {
    ],
    "poetic": [
     [
-     "What did it feel like?",
+     "What was the saint's day like?",
      "Like the whole town remembering something together."
     ]
    ],
@@ -2328,7 +2328,7 @@ export const KINDS = {
    ],
    "poetic": [
     [
-     "Will you remember it?",
+     "Will the lanterns stay with you?",
      "As long as I remember anything."
     ]
    ],
@@ -2638,7 +2638,7 @@ export const KINDS = {
    ],
    "fierce": [
     [
-     "You enjoyed that, didn't you?",
+     "Rats, though? You were grinning.",
      "A fight's a fight. Even a small one."
     ]
    ]
@@ -2753,7 +2753,7 @@ export const KINDS = {
    ],
    "devout": [
     [
-     "Was anyone hurt?",
+     "Did the fire take anyone?",
      "Burns and smoke. Nobody taken, thank the saints."
     ]
    ],
@@ -3143,7 +3143,7 @@ export const KINDS = {
    ],
    "warm": [
     [
-     "You're soaked to the knees.",
+     "Look at you, wet through from the flood.",
      "Better wet legs than his whole house."
     ]
    ],

@@ -4,7 +4,8 @@
    level below; and the hall's staff at work (the smith at the anvil, the cook at the hearth, the priest at the altar,
    the scribe, the healer, the quartermaster, the gate wardens, the gardener). Daylight follows the hall clock.
    Cosmetic only: it reads the guild and never changes it, so it can use Math.random freely. */
-import { EVERY, houseLine, guildLine } from '../sim/everyday.js';      /* everyday small talk (TK, iq-m5-307) */
+import { EVERY, houseLine, guildLine, ctxOf } from '../sim/everyday.js';
+import { groupLine } from '../sim/talkhook.js';      /* the household on what just happened (TK5) */      /* everyday small talk (TK, iq-m5-307) */
 import { WD, watchMap } from '../sim/watchdog.js';
 import { isRanged } from '../sim/classes.js';
 import { heroChat, heroExchange, followOn } from '../sim/chitchat.js';
@@ -969,7 +970,7 @@ export class HallMap {
         // stage a site is at, a room just finished; near a site (or anywhere for a day after one is done)
         const seen = this.siteTopic(w), topic = !atSite && seen && Math.random() < (w.staff ? .25 : .3) ? seen : null;
         if (w.staff){ const x = !atSite && !topic && Math.random() < TALKBANK_TUNE.house ? otherLine(g, 'house', 'hall', {}, null, t => saidLately(null, t)) : null;      // the household on what is going on (sim/talkbank.js, iq-m5-202)
-          text = speak(w.staff, atSite && Math.random() < .55 ? siteSay(jobSite, Math.random()) : topic ? siteRemark(topic, null, Math.random()) : x ? x.text : (w.staff.visitor ? (Math.random() < EVERY.guild && guildLine(Math.random)) || pick(w.staff.say) : staffGrow(g, w.staff) || (Math.random() < EVERY.house && houseLine(Math.random)) || pick(w.staff.say)), null, topic ? SITE_MOOD[topic] : x ? x.mood : null); }
+          text = speak(w.staff, atSite && Math.random() < .55 ? siteSay(jobSite, Math.random()) : topic ? siteRemark(topic, null, Math.random()) : x ? x.text : (w.staff.visitor ? (Math.random() < EVERY.guild && guildLine(Math.random, ctxOf(g))) || pick(w.staff.say) : staffGrow(g, w.staff) || (Math.random() < .35 && ((groupLine(g, 'house', 'hall', {}, Math.random) || {}).text || '').replace(/^([a-z]+\|)+/, '')) || (Math.random() < EVERY.house && houseLine(Math.random, ctxOf(g))) || pick(w.staff.say)), null, topic ? SITE_MOOD[topic] : x ? x.mood : null); }
         else { const h = g.heroes[w.name]; if (!h) return; const act = injured(g, h) ? 'hurt' : w.job && (w.job.act === 'strike' || w.job.act === 'spar' || w.job.act === 'shoot') ? 'train' : w.job && w.job.act === 'build' ? 'build' : w.job && (w.job.act === 'sit' || w.job.act === 'rest' || w.job.act === 'pray') ? 'rest' : 'idle';
           const who = {name: w.name, cls: h.cls || w.cls, traits: h.traits || []}, v = voiceFor(who);
           { const pool = (LINES[act][v] || LINES[act].stoic).filter(l => lineFits(l, h)); text = atSite && Math.random() < .35 ? siteSay(jobSite, Math.random()) : freshPick(pool.length ? pool : LINES[act].stoic); } if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed).map(q => q.name)}) || text;      // (never a mate asleep in their bed, iq-m5-144)      // (sim/chitchat.js, iq-m5-064)

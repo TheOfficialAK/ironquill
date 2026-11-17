@@ -125,7 +125,7 @@ export const KINDS = {
    blunt: [["What did they want?", "Same as us. Ale and a bed."]],
    poetic: [["Strange to see our own trade in other faces.", "Like catching yourself in a dark window."]],
    devout: [["Should we have blessed their road?", "I did, under my breath. Can't hurt."]],
-   sly: [["What did you learn from them?", "Where they've been. Which means where they haven't."]],
+   sly: [["Get anything out of that lot?", "Where they've been. Which means where they haven't."]],
    cheerful: [["That went rather well, didn't it?", "Nobody fell in the river. I'll call it well."]],
    stoic: [["Rivals?", "For now."]],
    fierce: [["You'd fight their whole guild, wouldn't you?", "One at a time. Fair's fair."]]
@@ -253,7 +253,7 @@ export const KINDS = {
    grand: [["Did they know the guild by sight?", "Eventually. Fame is slow after dark."]],
    warm: [["Were they kind enough, the watch?", "Tired, mostly. Kind enough."]],
    eager: [["Can we walk with the watch one night?", "Ask them. I'd bet they'd like the company."]],
-   nervous: [["Do you think they'll remember us?", "Watchmen remember everyone. That's not a bad thing."]],
+   nervous: [["Will the watch have our faces now?", "Watchmen remember everyone. That's not a bad thing."]],
    blunt: [["Late walks from now on?", "In pairs, with a lamp."]],
    poetic: [["The town looked different by watch-light.", "Every town does. Smaller, and kinder."]],
    devout: [["Should we thank the watch?", "A word of thanks never goes amiss."]],
@@ -537,7 +537,7 @@ export const KINDS = {
    eager: ["lively|A horse came straight down the street! Hooves like thunder!", "I've never seen anyone go for the bridle like that. So brave!"],
    nervous: ["tense|I can still hear those hooves on the cobbles. Horrible.", "Horses in markets are an accident waiting to happen. I always said."],
    blunt: ["Horse bolted. Someone went for the bridle. Brave or daft.", "Tie your horses properly. That's all it would've taken."],
-   poetic: ["Its mane streaming, eyes white, the whole street parting like water.", "Hooves and shouting, then a stillness full of apples rolling."],
+   poetic: ["Its mane streaming, eyes white, the whole street parting like water.", "Hooves and shouting, then a stillness full of apples tumbling."],
    devout: ["Saints, nobody trampled. That's a blessing on the whole street.", "The beast was only frightened. May its owner be gentler with it."],
    sly: ["The stallholders will want someone to pay. Not us, I hope.", "Good market for picking up apples cheap, after that."],
    cheerful: ["merry|Not every day you get a horse race through the cabbages.", "The horse is fine, the cabbages less so."],
@@ -870,7 +870,7 @@ export const KINDS = {
    poetic: ["Ash drifting down like a slow, dirty snow, and no one looking up.", "Grey on grey, and one woman holding out a kerchief."],
    devout: ["Saints bless that widow. She gave from very little.", "A hard town, and a soft heart in it."],
    sly: ["Folk round here sell masks for a fortune. She gave hers free.", "The miners know how to live in this. Worth asking them more."],
-   cheerful: ["merry|I sneezed grey for an hour. Very festive.", "I look like I've been rolled in a hearth. Better than it sounds."],
+   cheerful: ["merry|I sneezed grey for an hour. Very festive.", "I look like I've been dragged through a hearth. Better than it sounds."],
    stoic: ["Ash. A kindness. Both stay with you.", "The town lives in it. So can we, a while."],
    fierce: ["Ash in your teeth and folk with iron in them. I like this place.", "That widow had a spine. Wouldn't take the kerchief back for the world."]
   },
@@ -924,3 +924,139 @@ export const KINDS = {
   },
   folk: ["Never eat on the quay, love. The gulls know a stranger.", "The gulls here would take the hat off your head given half a chance."]
  },
+ "street:channel": {
+  say: {
+   gruff: ["Child off the boardwalk into black water. Folk here need rails.", "Stilt towns. One slip and you're in the fen."],
+   dry: ["wry|The boardwalks here are charming. Also slippery and full of water below.", "A soaking for someone, a fright for everyone. Fen towns."],
+   grand: ["The fen's dark channels show no mercy to the small or careless.", "A child in the water, and a whole town turning as one."],
+   warm: ["That little girl. I can't stop thinking how cold she must have been.", "Is she all right? Someone said she was crying but warm by nightfall."],
+   eager: ["Did you see how fast everyone moved? The whole boardwalk at once!", "lively|Splash, shout, and then everyone running! Heart going like a drum!"],
+   nervous: ["tense|Black water right under your feet the whole time. I hate it here.", "What else is down in those channels? I don't want to know."],
+   blunt: ["Child fell in. She's out. Rails would stop it happening again.", "The fen folk know their water. Still caught out."],
+   poetic: ["The water closed like a dark eye, then opened again.", "Ripples on the black channel, and then the whole town shouting."],
+   devout: ["Saints be thanked she came out. The fen is a hungry place.", "A blessing on whoever reached her first, whoever it was."],
+   sly: ["Boatmen here are quicker than any guild. Know every inch of water.", "That family'll remember our faces now, either way."],
+   cheerful: ["merry|Everyone's dry again by now and the child's fine. Good ending.", "Fen water's cold enough to wake the dead. And the living."],
+   stoic: ["The fen takes. Sometimes it gives back.", "She's out. That's all."],
+   fierce: ["I'd go into black water for a bairn without thinking twice.", "The fen's cold, but not colder than a northern lake in spring."]
+  },
+  ex: {
+   gruff: [["That child from the channel.", "Home and dry. Shaken."]],
+   dry: [["Do they ever put rails up here?", "Rails cost wood. Children apparently don't."]],
+   grand: [["Did the town give thanks?", "At the evening fire. Most moving."]],
+   warm: [["Did the little one get warm again?", "Wrapped in three blankets by the stove."]],
+   eager: [["How deep was it?", "Deep enough. That's the fen."]],
+   nervous: [["What if one of us falls in?", "Then someone pulls you out. Same as her."]],
+   blunt: [["Lesson from it?", "Stay off the edges. Watch the little ones."]],
+   poetic: [["The water looked so still before.", "Still water's the worst kind here."]],
+   devout: [["Did you say a word for her?", "At the waterside, after. Saints heard."]],
+   sly: [["Get the boatman's name?", "Useful man. Knows every channel."]],
+   cheerful: [["Everyone's fine. Can I stop worrying now?", "You never started. You were cracking jokes."]],
+   stoic: [["The little one from the water?", "Dry and home."]],
+   fierce: [["You were at the edge before anyone shouted.", "Water doesn't wait for shouting."]]
+  },
+  folk: ["A bairn went off the boardwalk by the eel weir! Out safe, thank the saints.", "We lose a child to the channels most years. Not this one."]
+ },
+ "street:sheep": {
+  say: {
+   gruff: ["Lane full of sheep. Village life.", "Spent a morning among sheep. Better company than some."],
+   dry: ["wry|We were outnumbered by sheep. They knew it, too.", "The sheep had the lane. We merely visited."],
+   grand: ["A pastoral interlude, and not entirely dignified.", "The shepherd's art is subtler than one might suppose."],
+   warm: ["The shepherd's boy was such a dear. Very serious about his flock.", "I love a village morning. Sheep and all."],
+   eager: ["lively|There were sheep everywhere! In the lane, on the green, everywhere!", "I want a sheepdog. Can the hall have a sheepdog?"],
+   nervous: ["That ram had a look in its eye. I won't forget it.", "Sheep in a narrow lane. You can't get past, you can't get away."],
+   blunt: ["Sheep in the lane. Sorted. Moving on.", "Village needs a better gate on that field."],
+   poetic: ["A river of wool flowing slow down the village lane.", "Bells on the lead ewe, and dew on every back."],
+   devout: ["Saints watch the shepherds. Patient folk, all of them.", "There's peace in a village with sheep in its lanes."],
+   sly: ["The wool's good round here. Worth knowing for the merchants.", "That shepherd'll tell the whole valley about the guild now."],
+   cheerful: ["merry|I've been in battles less chaotic than that lane of sheep.", "The sheep had a lovely morning. So did I, mostly."],
+   stoic: ["Sheep. A lane. A morning.", "The flock went where it wanted. Then where it should."],
+   fierce: ["Ha! I grew up with sheep. They're cleverer than they let on.", "That ram had more fight in him than half the bandits on the road."]
+  },
+  ex: {
+   gruff: [["Sheep all where they should be?", "For now. Sheep never stay put."]],
+   dry: [["Did we win against the sheep?", "We negotiated a truce."]],
+   grand: [["Shall the guild add shepherding to its trades?", "Only in the direst times."]],
+   warm: [["Did the shepherd's boy get home all right?", "Whistling, with his dog. Happy as anything."]],
+   eager: [["Did you see the dog work?", "Better than any captain I've known."]],
+   nervous: [["Is that ram still about?", "On the green, glaring. Walk the long way."]],
+   blunt: [["Flock sorted?", "Right field, gate shut."]],
+   poetic: [["The whole lane smelt of wool and rain.", "Village smells. I'll miss them on the road."]],
+   devout: [["A peaceful morning, wasn't it?", "The kind you remember on a hard night."]],
+   sly: [["Think the shepherd'll sell us a fleece cheap?", "After this morning? He owes us one."]],
+   cheerful: [["I'm counting sheep tonight. Literally.", "You'll lose count at three."]],
+   stoic: [["The sheep?", "Penned."]],
+   fierce: [["You went toe to toe with that ram.", "It glared first. I only glared back."]]
+  },
+  folk: ["The guild helped young Cob with his flock! Sheep everywhere this morning.", "That old ram's chased half the village round the green. Your turn, was it?"]
+ }
+};
+export const FAMS = {
+ "street:trouble": {
+  say: {
+   gruff: ["Towns. Always some bother in the streets.", "Give me a quiet road over a busy street any day.", "Can't walk ten paces in a town without some fuss."],
+   dry: ["wry|Ah, town life. Never a dull moment, worse luck.", "We came here to rest. The town had other ideas.", "Another day, another bit of bother in the lanes."],
+   grand: ["The streets of a town are a theatre of small follies.", "Civilisation, it seems, brings its own minor perils.", "One expects such disorder in a town without a firm hand."],
+   warm: ["As long as nobody's hurt, I don't mind a bit of fuss.", "I worry more in towns than on the road, honestly.", "Let's have a quiet night in after all that, shall we?"],
+   eager: ["lively|Something's always happening in town! I love it.", "That was exciting. Not good, maybe, but exciting.", "I'll be telling that one at the hall, I can tell you."],
+   nervous: ["tense|I knew this town had a bad feel to it.", "Can we keep to the inn tonight? Please?", "Every corner here hides some fresh trouble."],
+   blunt: ["Trouble in town. Dealt with. Move on.", "Keep your eyes open and your purse close. That's towns.", "Bit of bother. Nothing that'll matter tomorrow."],
+   poetic: ["The street's noise closes over any trouble like water.", "Every town has a darker lane than the one you're on.", "Lamps and shadows. The town keeps both."],
+   devout: ["Saints keep the town's folk, the rough ones most of all.", "Patience in the streets is harder than courage on the road.", "A town is full of souls. Not all of them easy ones."],
+   sly: ["Every bit of trouble teaches you something about a town.", "The best gossip comes after a scene in the street.", "Towns are busy. Busy is good for business. Mostly."],
+   cheerful: ["merry|Well, nobody can say this town's boring.", "We'll laugh about it by supper. I already am.", "Bit of bother, bit of a tale. Fair trade."],
+   stoic: ["Towns have their troubles.", "It passed.", "Nothing worth carrying out of here."],
+   fierce: ["Town folk make trouble out of nothing. I'd sooner a straight fight.", "Ha! A bit of bother. Wakes the blood up.", "Let the town try us. It'll find we're not easy meat."]
+  },
+  ex: {
+   gruff: [["Trouble again in town.", "There's always trouble in town."], ["Keep to the inn tonight?", "Suits me."]],
+   dry: [["Is every town like this?", "The nice ones, especially."], ["Shall we stay another day?", "If we enjoy being hassled, certainly."]],
+   grand: [["Has the town treated us fairly, do you think?", "As fairly as towns treat anyone."], ["Should the guild complain to the reeve?", "It would only make more trouble."]],
+   warm: [["Everyone all right after today?", "A bit rattled. We'll be fine."], ["Cup of something warm?", "Please. It's been a day."]],
+   eager: [["Did you see all that?", "Couldn't miss it. Half the street did."], ["What happens next, do you think?", "Supper, hopefully. Nothing else."]],
+   nervous: [["Do you think it's over?", "It's over. Truly."], ["Can we leave early?", "We'll see what the Steward says."]],
+   blunt: [["Anything we need to do about it?", "No. It's done."], ["Tell the hall?", "Only if it comes up."]],
+   poetic: [["The town seems different now, somehow.", "Places change when you've seen their rough side."], ["Is it the lamps or the shadows that make a town?", "Both, and the folk between them."]],
+   devout: [["Should we forgive the town its ways?", "Every town needs forgiving a little."], ["Did that sit badly with you?", "A little. It'll pass with a quiet hour."]],
+   sly: [["Learn anything from all that?", "Who to avoid. That's always worth knowing."], ["Think it'll cost us?", "Only if we let it."]],
+   cheerful: [["Good thing we're leaving soon.", "And a good tale to take with us."], ["Shall we call that the day's adventure?", "The day's misadventure, more like."]],
+   stoic: [["Anything to mind?", "No."], ["Leave it behind?", "Already have."]],
+   fierce: [["Grinning over a street brawl?", "A bit. Don't tell the Steward."], ["Want to go out again tonight?", "Always. Bring someone who'll keep up."]]
+  },
+  folk: ["Your guild's been in the thick of it today, I hear.", "Never a quiet day in these streets, is there?", "Mind yourselves after dark. It's not what it was.", "The watch can't be everywhere. Glad someone was about.", "The whole lane was talking about it at the well.", "Strangers get the worst of it here. Don't take it to heart."],
+  keeper: ["Bit of bother in town today, was there? Sit down, have a drink.", "Trouble outside always brings the custom in after.", "You've had a day of it. The next mug's on the house.", "The watch drinks here. I'll have a word with the sergeant.", "Town's been jumpy all season. Not your fault.", "Every guild that passes through gets a taste of the streets."]
+ },
+ "street:light": {
+  say: {
+   gruff: ["Good town, this. Folk are decent enough.", "Not every day in town's a bother. That was a good one.", "Didn't mind that. Don't tell anyone."],
+   dry: ["wry|A pleasant morning in town. I'll have to sit down.", "Something nice happened. I'm told it does, now and then.", "I'll admit it. That was charming."],
+   grand: ["A town shows its true face in such small moments.", "These little meetings are the true chronicle of a guild.", "One forgets, on the road, how gentle town life can be."],
+   warm: ["That's what I love about towns. The people.", "Little things like that make the long roads worth it.", "My heart's still warm from it. Silly, but there it is."],
+   eager: ["lively|That was the best bit of the whole trip so far!", "Can every town be like this one?", "I've so much to tell the hall now."],
+   nervous: ["That went well, didn't it? I keep waiting for the catch.", "Nice towns make me nervous. Too good to last.", "I suppose not everything has to go wrong."],
+   blunt: ["Good day in town. Worth noting.", "Folk here like us. Useful.", "Simple things. They count."],
+   poetic: ["A town is a thousand small kindnesses, if you look.", "Sunlight on a busy street, and someone smiling at you.", "The lane will remember us a while, and we it."],
+   devout: ["Saints be thanked for the small joys of a town.", "There's grace in a market street, if you watch for it.", "A good day among good folk. I'll remember it."],
+   sly: ["A town that likes the guild is a town that trades fair with it.", "Good word spreads. That's worth more than gold.", "We'll be welcome back here. Remember that."],
+   cheerful: ["merry|What a day! I could live in this town.", "I've not smiled so much since the last festival.", "Nice town, nice folk, nice everything."],
+   stoic: ["A good day.", "The town was kind.", "Glad we stopped."],
+   fierce: ["Good folk here. I'd stand with them in a fight.", "Ha! I like this town. Loud and warm.", "Days like that remind you why we bother."]
+  },
+  ex: {
+   gruff: [["Not a bad town, eh?", "Not bad. I'll allow it."], ["Stay a while longer?", "Wouldn't argue."]],
+   dry: [["Did you actually enjoy that?", "Against my better judgement."], ["Nice town, then?", "Suspiciously nice."]],
+   grand: [["Shall we commend this town to the hall?", "In the highest terms."], ["The folk here have taken to us, it seems.", "As well they might."]],
+   warm: [["Wasn't that lovely?", "It was. Days like that keep us going."], ["What shall we bring the little ones next time?", "Sweets for the children, I think."]],
+   eager: [["Can we come back here?", "I'd like that too."], ["Best town yet?", "Close. Very close."]],
+   nervous: [["Did that really go well?", "It really did. Breathe."], ["Nothing went wrong at all?", "Not a thing. I checked."]],
+   blunt: [["Good stop?", "Good stop."], ["Worth coming back?", "Yes."]],
+   poetic: [["Will you remember this town?", "The light on the lane, mostly."], ["Do towns have hearts, do you think?", "This one does."]],
+   devout: [["A blessed sort of day, wasn't it?", "Saints had a hand in it, I'm sure."], ["Will you bless the town as we leave?", "At the gate, as always."]],
+   sly: [["Worth making friends here?", "Always worth it in a market town."], ["Did that do the guild's name good?", "More than a contract would."]],
+   cheerful: [["I'm in a ridiculously good mood.", "It's catching. I am too."], ["Shall we stay forever?", "Till the ale runs out."]],
+   stoic: [["Good day?", "Good day."], ["Remember it?", "I will."]],
+   fierce: [["You're grinning like a wolf.", "Good days deserve teeth."], ["Fond of this town?", "Fond enough to fight for it."]]
+  },
+  folk: ["Your guild's well liked round here now, you know.", "Folk are still smiling about it at the well.", "We don't often get guild folk who stop to chat.", "My mother says you're welcome at our table any time.", "That's the nicest thing to happen in the lane all month.", "Come back soon, won't you? The town likes you."]
+ }
+};

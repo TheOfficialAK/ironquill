@@ -295,7 +295,7 @@ export const KINDS = {
       stoic: [["Regrets, about the poachers?", "Some. They pass."]],
       fierce: [["You were itching to fight those keepers.", "Still itching. Point me at one."]]
     },
-    folk: ["The lord's keepers chased a poaching family clean across the road. Guild folk got mixed up in it."]
+    folk: ["The lord's keepers chased poachers across the road. Guild folk got caught up in it."]
   },
   "road:waylay": {
     say: {
@@ -589,7 +589,7 @@ export const KINDS = {
       devout: [["Did you bless their house?", "Before we left. Their barn too."]],
       sly: [["What gossip did you get?", "The miller's in debt, and the reeve knows why."]],
       cheerful: [["You're glowing today.", "Farm bread does that. Try it."]],
-      stoic: [["A good night?", "Good enough."]],
+      stoic: [["A good night?", "Dry, and that'll do."]],
       fierce: [["You wrestled the farmer's son.", "He asked! I let him win once."]]
     },
     folk: ["A guild party sheltered at a farm out on the road. The farmer's been bragging since."]
@@ -786,7 +786,7 @@ export const FAMS = {
       eager: [["You're still buzzing from the road.", "Aren't you? That was something!"], ["Scared out there?", "Only a bit. Mostly thrilled!"]],
       nervous: [["It's over now. You can breathe.", "I'll breathe when we're behind walls."], ["Same road back, do you think?", "Please, anything but that road."]],
       blunt: [["Could've gone worse.", "Could've gone better. Learn from it."], ["Change the route next time?", "No. Change how we walk it."]],
-      poetic: [["What are you thinking about?", "How still the road was, just before."], ["You keep looking back.", "The road behind us looks so innocent now."]],
+      poetic: [["Still turning it over?", "How still the road was, just before."], ["You keep looking back.", "The road behind us looks so innocent now."]],
       devout: [["Did you pray out there?", "Before, during and after. It helped."], ["Someone was looking after us.", "Someone always is. We just forget to notice."]],
       sly: [["Did we lose anything on the road?", "Some dignity. I've already recovered mine."], ["Worth the trouble, the road?", "Ask me when the purse comes in."]],
       cheerful: [["How are you smiling after that?", "We're alive and there's stew. What else is there?"], ["Rough day.", "Good story, though!"]],
