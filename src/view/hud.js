@@ -506,7 +506,7 @@ export class Hud {
   }
   drawScreen(g, run, W, H, top, speed, cloud){
     if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; globalThis.__IQ_AUDIT.whole = []; }   // what was drawn underneath is covered
-    this.hits = []; this.navLit = null; this.scrollZone = null; this._navOn = false; this.headerB = null; this.footerT = null;      // (headerB, footerT: set again by the scene's own card this frame)      // (set again by drawNav when the tab bar is drawn this frame; the scroll window by scrollBlocks)
+    this.hits = []; this.navLit = null; this.scrollZone = null; this._navOn = false; this.headerB = null; this.footerT = null; this.resBox = null;      // (headerB, footerT: set again by the scene's own card this frame)      // (set again by drawNav when the tab bar is drawn this frame; the scroll window by scrollBlocks)
     this._run = run;      // (the contract whose result card may wait: view/waits.js 'haul')
     CO.place = this.guild ? companyPlace(this.guild) : null;      // (a town or forward camp the Company stays in lights COMPANY, view/sheets.js)
     if (this.mode === 'scene' && this.sceneRun){ this.sceneHud(g, this.sceneRun, W, H, top); this.sceneFadeOver(g, W, H, this.sceneRun); return; }
@@ -1776,7 +1776,7 @@ export class Hud {
     L.forEach((l, i) => T(g, l, 16, y + 16 + i*10, CREAM)); Wh.forEach((l, i) => T(g, l, 16, y + 16 + (L.length + i)*10, FAINT));
     const by = y + ch - 20, bw = Math.floor((w - 28)/2);
     [['STOP FOLLOWING', () => this.onFollow && this.onFollow(null)], ['NEXT HERO', () => this.onFollow && this.onFollow(this.followNext || F.name)]].forEach(([t, fn], i) => { const bx = 16 + i*(bw + 12);
-      nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, GOLD, 'center'); this.hits.push({x: bx - 2, y: by - 8, w: bw + 4, h: 32, fn}); });
+      nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, GOLD, 'center'); this.hits.push({x: bx - 2, y: by + 8 - Math.max(32, this.thumb())/2, w: bw + 4, h: Math.max(32, this.thumb()), fn}); });
     this.hits.push({x: 8, y, w, h: ch, fn: () => {}});
     return y - 2;
   }
@@ -1828,7 +1828,7 @@ export class Hud {
     const E = this.squadBeyond(q), btns = [['STOP FOLLOWING', () => { this.followSquad = null; }], ['NEXT SQUAD', () => { const i = list.indexOf(q); this.followSquad = {id: list[(i + 1) % list.length].id, at: performance.now()/1000}; }]];
     if (E) btns.push(['WATCH', () => { this.followSquad = null; this.onWatchBeyond && this.onWatchBeyond(E); }]);
     const by = y + h - 20, bw = Math.floor((w - 16 - (btns.length - 1)*8)/btns.length);
-    btns.forEach(([t, fn], i) => { const bx = x + 8 + i*(bw + 8); nine(g, 'plate', bx, by, bw, 16, 4); T(g, fit(t, bw - 6), bx + bw/2, by + 5, GOLD, 'center'); this.hits.push({x: bx - 2, y: by - 8, w: bw + 4, h: 32, fn}); });
+    btns.forEach(([t, fn], i) => { const bx = x + 8 + i*(bw + 8); nine(g, 'plate', bx, by, bw, 16, 4); T(g, fit(t, bw - 6), bx + bw/2, by + 5, GOLD, 'center'); this.hits.push({x: bx - 2, y: by + 8 - Math.max(32, this.thumb())/2, w: bw + 4, h: Math.max(32, this.thumb()), fn}); });
     this.hits.push({x, y, w, h, fn: () => {}});
     return y - 2;
   }
@@ -1847,7 +1847,7 @@ export class Hud {
     const by = y + 8 + ch - 22, bw = Math.floor((w - 30)/2);
     this.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}});      // the card takes the taps that miss its buttons; its buttons go in front of it (iq-m5-113: they were behind it and could not be pressed)
     [['SET UP CAMP', true], ['NOT NOW', false]].forEach(([t, v], i) => { const bx = x + 10 + i*(bw + 10); nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, v ? GOLD : DIM, 'center');
-      this.hits.unshift({x: bx - 2, y: by - 8, w: bw + 4, h: 32, fn: () => { this.onCampAnswer && this.onCampAnswer(v); }}); });
+      this.hits.unshift({x: bx - 2, y: by + 8 - Math.max(32, this.thumb())/2, w: bw + 4, h: Math.max(32, this.thumb()), fn: () => { this.onCampAnswer && this.onCampAnswer(v); }}); });
     return y + 8 + ch;
   }
   /* a seat the guild's rank opened in the Company (a Company of six): the Steward's suggestion, the player's answer */
@@ -1862,7 +1862,7 @@ export class Hud {
     L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
     const by = y + 8 + ch - 22, opts = [[hh ? 'TAKE ' + A.n.split(' ')[0].toUpperCase() : null, 'take'], ['CHOOSE', 'choose'], ['LATER', 'later']].filter(o => o[0]), bw = Math.floor((w - 20 - 6*(opts.length - 1))/opts.length);
     opts.forEach(([t, v], i) => { const bx = x + 10 + i*(bw + 6); nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, v === 'later' ? DIM : GOLD, 'center');
-      this.hits.unshift({x: bx - 2, y: by - 8, w: bw + 4, h: 32, fn: () => { const save = () => this.onGuild && this.onGuild();
+      this.hits.unshift({x: bx - 2, y: by + 8 - Math.max(32, this.thumb())/2, w: bw + 4, h: Math.max(32, this.thumb()), fn: () => { const save = () => this.onGuild && this.onGuild();
         if (v === 'take'){ answerSeat(G, true); save(); this.note = {text: `${A.n} joins the Company.`, t: 0}; }
         else if (v === 'choose'){ answerSeat(G, false); save(); this.open({k: 'company', back: 'realm', swap: '+'}); }
         else { answerSeat(G, false); save(); this.note = {text: 'The seat stays open until you fill it.', t: 0}; } }}); });
@@ -1931,7 +1931,7 @@ export class Hud {
     const by = y + 8 + ch - 22, bw = Math.floor((w - 30)/2);
     this.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}});      // (the card behind its buttons)
     [['HOW IT PLAYS', () => this.openHandbook('play')], ['GOT IT', () => { R.welcomed = true; this.onGuild && this.onGuild(); }]].forEach(([t, fn], i) => { const bx = x + 10 + i*(bw + 10); nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, i ? GOLD : DIM, 'center');
-      this.hits.unshift({x: bx - 2, y: by - 8, w: bw + 4, h: 32, fn}); });
+      this.hits.unshift({x: bx - 2, y: by + 8 - Math.max(32, this.thumb())/2, w: bw + 4, h: Math.max(32, this.thumb()), fn}); });
     return y + 8 + ch;
   }
   /* one short tip the first time a screen is seen on this device, then never again */
@@ -2808,6 +2808,8 @@ export class Hud {
   drawNote(g, W, navY){ if (!this.note) return; const lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), up = isSheet(this._modal) && this.sheetTop != null ? this.sheetTop - 16 - th : -1,
       ny = up >= (this.headerB || 60) ? up : navY - 8 - th - (isSheet(this._modal) && this.footOn ? SHEET_FOOT + 2 : 0);      // above the sheet where there is room (never over its last rows), else above its BACK bar
     let NY = ny; { const cap = !isSheet(this._modal) ? (this.mode === 'realm' && this.realmMap && this.realmMap.keepOut && this.realmMap.keepOut[0] ? this.realmMap.keepOut[0].y : this.footerT) : null; if (cap && NY + th > cap - 4) NY = Math.max(this.headerB || 60, cap - 4 - th); } if (this.sceneToast && this.toastTop != null && this.mode !== 'scene' && NY + th > this.toastTop - 4) NY = Math.max(this.headerB || 60, this.toastTop - 4 - th);      /* (never over a scene's closing card, iq-m5-306) */      /* (over a scene: above its cards and chips, never on them: iq-m5-215) */
+    if (this.resBox){ const B = this.resBox, top = (this.headerB || 0) + 4;      /* a contract's summary card up: the note above it, else below it, else held until it is put away (never over its lines) */
+      if (B.y - 4 - th >= top) NY = B.y - 4 - th; else if (B.y + B.h + 4 + th <= navY - 4) NY = B.y + B.h + 4; else { this.note.t = Math.min(this.note.t, .4); return; } }
     g.globalAlpha = Math.max(0, Math.min(1, (3.2 - this.note.t)*3)); panel(g, x, NY, tw, th); lines.forEach((l, i) => T(g, l, W/2, NY + 4 + i*10, CREAM, 'center')); g.globalAlpha = 1; }
   catchUpCard(g, W, H){
     // the realm settling what time away was worth (iq-m5-072): how long you were gone and how much of it the realm lives
@@ -3106,7 +3108,7 @@ export class Hud {
     const pages = []; { let cur = [], ch = 0; const need = rows.reduce((a, q) => a + q.h, 0), lim = need > maxBody ? maxBody - PAGER : maxBody; for (const q of rows){ if (ch + q.h > lim && cur.length){ pages.push(cur); cur = []; ch = 0; } cur.push(q); ch += q.h; } if (cur.length) pages.push(cur); }
     const pg = Math.min(this.haulPg || 0, Math.max(0, pages.length - 1)), body = pages.length ? Math.max(...pages.map(p => p.reduce((a, q) => a + q.h, 0))) + (pages.length > 1 ? PAGER : 0) : 12;
     const h = top + 14 + body + foot, y = Math.max(8, Math.round((H - h)/2));
-    panel(g, x, y, w, h, R.won ? 'CONTRACT COMPLETE' : 'RETREAT');
+    panel(g, x, y, w, h, R.won ? 'CONTRACT COMPLETE' : 'RETREAT'); this.resBox = {y, h};      /* (a note keeps off the card, drawNote) */
     big(g, fit(R.won ? `${run.bossName.replace(/^The /, '')} falls` : 'The Company pulls back', w - 24), x + 12, y + 10, R.won ? GOLD : '#ff9a8a');
     head.forEach(([t, c, k], i) => this.tipT(g, t, x + 12, y + 34 + i*11, c, 'left', k));
     this.tipT(g, 'THE HAUL', x + 12, y + top + 2, FAINT, 'left', 'haul');
