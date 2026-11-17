@@ -10,6 +10,7 @@ import * as CL289 from './cloud289.mjs';
 import * as H311 from './hall311.mjs';      // the trophy hall and the treasure room (iq-m5-311)
 import * as COLL310 from './coll310.mjs';      // the collections catching up with M6 (CG1)
 import * as TOMES312 from './tomes312.mjs';      // TOMES AND DEEDS (iq-m5-312)      // the collections catching up with M6 (CG1)
+import * as SLOTS314 from './skillslots314.mjs';      // the four skill slots (iq-m5-314)
 import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS (iq-m5-292)      // the cloud's save decisions (iq-m5-289)
 import * as QL306 from './lights306.mjs';
 import * as RL306 from './rivallayout306.mjs';      /* BC7 */
@@ -139,6 +140,7 @@ export const CANARIES = [
   {name: 'the collections catch up with M6', guards: 'sim:the collections catch up with M6: deeds reached, finds, a rival\'s head taken back (CG1)', fn: async () => (await COLL310.canary()) ? [] : fail('the collections catch up with M6', 'a rival\'s head left on its wall, the beasts\' curios lost or a leaking cap was not caught.', 'tools/police/coll310.mjs')},
   {name: 'the collections: the Rifts and the mythic grades', guards: 'sim:the collections: the Rifts and the mythic grades (CG2)', fn: async () => (await COLL310.canary2()) ? [] : fail('the collections: the Rifts and the mythic grades', 'a heart-shard drawn as a plain shard, a Rift curio held twice or a Rifts\' count out of step was not caught.', 'tools/police/coll310.mjs')},
   {name: 'tomes and deeds keep their secrets', guards: 'sim:tomes and deeds: every tome and deed in the book, nothing unlearned named (iq-m5-312)', fn: async () => (await TOMES312.canary()) ? [] : fail('tomes and deeds keep their secrets', 'a book that names an unlearned skill, counts what is left, drops a deed\'s day or leaves out a tome was not caught.', 'tools/police/tomes312.mjs')},
+  {name: 'skill slots hold', guards: 'data:skill slots: set down stays free, carry fills, a chosen slot replaced (iq-m5-314)', fn: async () => (await SLOTS314.canary()) ? [] : fail('skill slots hold', 'a Steward that picks back a skill set down was not caught.', 'tools/police/skillslots314.mjs')},
   {name: 'the guild\'s bonds read right', guards: 'sim:the guild\'s bonds read right against the save (iq-m5-292)', fn: async () => (await BONDS292.canary()) ? [] : fail('the guild\'s bonds read right', 'a reader that drops a bond, misreads a word or writes to the guild was not caught.', 'tools/police/bonds292.mjs')},
   {name: 'code hidden by a line comment', guards: 'static:code hidden by a line comment', fn: () => CML.canary()},
   {name: 'the known failures', guards: 'the baseline (tools/police/known.mjs)', fn: () => KN.canary()},

@@ -285,7 +285,39 @@ export function known(h, g){
 }
 /* the four a hero carries: the player's choice where it still holds, filled up by the Steward (the rare skills first,
    then by use: the party heal, crowd damage, a strong blow, ahead of passives and escapes; round 2) */
-export function loadout(h, g){
+export function loadout(h, g){ return loadoutSlots(h, g).filter(Boolean).map(z => ({id: z.id, rank: z.rank})); }
+/* the four slots in order (iq-m5-314, the user, 17 Nov: "unequipping and equipping skills ... doesnt let me know if its
+   actually being done"): each {id, rank, by: 'you' | 'steward'} or null for a free slot. h.loadout holds the player's
+   slots: a skill's id (chosen by you), SLOT_FREE (set down: the slot stays free) or SLOT_STEWARD (his pick); a list with
+   neither mark is read the old way (the player's skills first, the Steward filling the rest), so old saves fight as before */
+export const SLOT_FREE = '-', SLOT_STEWARD = '*';
+export function loadoutSlots(h, g){
+  const raw = h.loadout || [];
+  if (!raw.some(x => typeof x === 'string' && (x[0] === SLOT_FREE || x === SLOT_STEWARD))){ const R = oldLoadout(h, g); return R.out.map((id, i) => ({id, rank: R.K[id], by: i < R.mine ? 'you' : 'steward'})); }
+  const K = known(h, g), slots = [], used = new Set(), down = raw.filter(x => typeof x === 'string' && x[0] === SLOT_FREE && x.length > 1).map(x => x.slice(1));      /* (a slot set down keeps the skill's name: the Steward never picks it back) */
+  for (let i = 0; i < SLOTS_EQUIPPED; i++){ const x = raw[i]; if (typeof x === 'string' && x[0] === SLOT_FREE) slots.push(null); else if (x && x !== SLOT_STEWARD && K[x] && !used.has(x)){ used.add(x); slots.push({id: x, rank: K[x], by: 'you'}); } else slots.push('s'); }
+  const pool = stewardOrder(h, K, [...used, ...down]); let k = 0;
+  for (let i = 0; i < slots.length; i++) if (slots[i] === 's'){ const id = pool[k++]; slots[i] = id ? {id, rank: K[id], by: 'steward'} : null; }
+  return slots;
+}
+const stewardOrder = (h, K, mine) => { const pr = id => { const S = (SKILLS[h.cls] || {})[id] || (SUB_SKILLS[id] && SUB_SKILLS[id].row); if (S) return (KIND_V[S[2]] || 1)*10 + K[id] + (S[1] ? 0 : 3) + (SUB_SKILLS[id] ? 4 : 0) + (h.cls === 'paladin' && S[2] === 'revive' ? 6 : 0); return {M: 200, L: 300, A: 400}[RARE[h.cls][id][1]] + RARE[h.cls][id][2]; };
+  return Object.keys(K).filter(id => !mine.includes(id)).sort((a, b) => (pr(b) - pr(a)) || (K[b] - K[a])); };
+/* the player's hand on the slots: carry a known skill (into a free slot, or the slot given), set one down (its slot stays
+   free), or give a slot back to the Steward; each returns {ok, slot, was} for the view's words */
+const isDown = x => typeof x === 'string' && x[0] === SLOT_FREE && x.length > 1;
+const handSlots = (h, g, keep) => { const raw = h.loadout || [], S = loadoutSlots(h, g), down = raw.filter(isDown).map(x => x.slice(1)).filter(id => id !== keep);
+  const L = S.map(z => !z ? SLOT_FREE : z.by === 'you' ? z.id : SLOT_STEWARD);
+  return L.concat(down.filter(id => !L.includes(id)).map(id => SLOT_FREE + id)); };      /* (past the four: the skills set down, which the Steward leaves alone) */
+export function carrySkill(h, id, g, slot){ const K = known(h, g); if (!K[id]) return {ok: false, why: 'unknown'};
+  const S = loadoutSlots(h, g), L = handSlots(h, g, id), at = S.findIndex(z => z && z.id === id);
+  if (at >= 0 && S[at].by === 'you' && slot == null) return {ok: false, why: 'carried', slot: at};
+  const i = slot != null ? slot : S.findIndex(z => !z); if (i < 0 || i >= SLOTS_EQUIPPED) return {ok: false, why: 'full'};
+  const was = S[i] && S[i].id !== id ? S[i].id : null; if (at >= 0 && at !== i) L[at] = SLOT_STEWARD;      /* (one the Steward had picked moves to the slot chosen) */
+  L[i] = id; h.loadout = L; h.loadoutSet = true; return {ok: true, slot: i, was}; }
+export function setDownSkill(h, id, g){ const S = loadoutSlots(h, g), at = S.findIndex(z => z && z.id === id); if (at < 0) return {ok: false, why: 'not carried'};
+  const L = handSlots(h, g); L[at] = SLOT_FREE; if (!L.includes(SLOT_FREE + id)) L.push(SLOT_FREE + id); h.loadout = L; h.loadoutSet = true; return {ok: true, slot: at}; }
+export function stewardSlot(h, slot, g){ const L = handSlots(h, g); L[slot] = SLOT_STEWARD; h.loadout = L; h.loadoutSet = true; const z = loadoutSlots(h, g)[slot]; return {ok: true, slot, id: z && z.id}; }
+function oldLoadout(h, g){
   const K = known(h, g), mine = (h.loadout || []).filter(id => K[id]).slice(0, SLOTS_EQUIPPED);
   const pr = id => { const S = (SKILLS[h.cls] || {})[id] || (SUB_SKILLS[id] && SUB_SKILLS[id].row); if (S) return (KIND_V[S[2]] || 1)*10 + K[id] + (S[1] ? 0 : 3) + (SUB_SKILLS[id] ? 4 : 0) + (h.cls === 'paladin' && S[2] === 'revive' ? 6 : 0); return {M: 200, L: 300, A: 400}[RARE[h.cls][id][1]] + RARE[h.cls][id][2]; };      // (a subclass's skill a little ahead of the calling's own)      // the rarest first, then by use (a book skill a touch ahead), then rank
   const order = Object.keys(K).filter(id => !mine.includes(id)).sort((a, b) => (pr(b) - pr(a)) || (K[b] - K[a]));
@@ -295,7 +327,7 @@ export function loadout(h, g){
   const kindOf = id => (skillOf(id) || {}).kind;
   if (out.length >= SLOTS_EQUIPPED && !out.some(id => TIMED.has(kindOf(id)))){ const t = order.find(id => TIMED.has(kindOf(id)));
     if (t) for (let i = out.length - 1; i >= mine.length; i--) if (!KEEP.has(kindOf(out[i]))){ out[i] = t; break; } }
-  return out.map(id => ({id, rank: K[id]}));
+  return {out, K, mine: mine.length};
 }
 /* what the Steward always finds room for in the four: a stun, a snare-like hold or a mark (sim/tactics.js STUNK and its
    marks), and what he never gives up for it */
@@ -307,10 +339,10 @@ export const nextSkill = h => { const S = SKILLS[h.cls] || {}; const nx = Object
 export const rankMul = rank => 1 + .15*((rank || 1) - 1);
 /* toggle a skill on a hero's four (the player's choice) */
 export function toggleSkill(h, id, g){
-  const L = loadout(h, g).map(s => s.id), K = known(h, g); if (!K[id]) return 'unknown';
-  if (L.includes(id)){ h.loadout = L.filter(x => x !== id); h.loadoutSet = true; return 'off'; }
-  if (L.length >= SLOTS_EQUIPPED){ h.loadout = L.slice(0, SLOTS_EQUIPPED - 1).concat([id]); h.loadoutSet = true; return 'swap'; }
-  h.loadout = L.concat([id]); h.loadoutSet = true; return 'on';
+  const K = known(h, g); if (!K[id]) return 'unknown';
+  if (loadoutSlots(h, g).some(z => z && z.id === id)){ setDownSkill(h, id, g); return 'off'; }
+  const r = carrySkill(h, id, g); if (r.ok) return 'on';
+  carrySkill(h, id, g, SLOTS_EQUIPPED - 1); return 'swap';
 }
 
 /* ---------------------------------------------------------------- skill books */

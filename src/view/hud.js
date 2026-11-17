@@ -109,7 +109,7 @@ const byCoach = t => t.replace(/\b(walks|walk|walked|walking) on\b/g, (m, w) => 
 import { journal, KIND_WORD, arcMarks } from '../sim/arcs.js';
 import { qdSheet, qdWithCompany } from '../sim/questdungeons.js';
 import { endMarks } from '../sim/endgame.js';
-import { known, loadout, skillOf, nextSkill, toggleSkill, rankHow, SKILLS, RARE, TIER_WORD, DEED_WORD, shownSkills } from '../sim/skills.js';
+import { known, loadout, loadoutSlots, carrySkill, setDownSkill, stewardSlot, skillOf, nextSkill, toggleSkill, rankHow, SKILLS, RARE, TIER_WORD, DEED_WORD, shownSkills } from '../sim/skills.js';
 import { fixPack } from '../sim/pack.js';      /* (the hero page's fit, 13 Nov) */
 import { companyParty, fixCompany, promote, dismiss, swapWhy, swapWhat, seatsFor, isFounder, BASE_SEATS, SEAT_RANKS, answerSeat, setNext, nextStop, stewardNext, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
 import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf, squadState } from '../sim/squads.js';
@@ -628,6 +628,7 @@ export class Hud {
     this.hits.push(...this.navHits);
 
     if (run.result) this.results(g, run, W, H);
+    if (run.result && this.skillDue){ this.note = {text: `The contract is over, and the change to ${this.skillDue.name}'s skills takes hold: ${this.skillDue.text}`, t: 0}; this.skillDue = null; }      /* (a skill swapped during it, iq-m5-314) */
     if (this.modal && !run.result){ this.drawModal(g, run, W, H, y0 + 5, navY); this.hits.push(...this.navHits); statusStrip(this, g, W, top, {place: run.name, cloud, tip: 'contract'}); }
     // a short note, above whatever is open, wrapped to the screen
     this.drawNote(g, W, navY);      // above the sheet's BACK bar when a sheet is open
@@ -1234,39 +1235,60 @@ export class Hud {
   skillBlocks(g, hh, x, w, m, live, fit){      /* (fit: the hero page held to one page, 13 Nov: rest one row with +N, carried in one row of icons) */
     fit = fit || {};
     const G = this.guild, K = known(hh, G), B = [], TIERC = {M: '#6aa0ff', L: '#ff9a3a', A: '#f0e0a0'};
-    // (iq-m5-296, the user, 16 Nov: a skill set down and another carried still showed the old four) the four you chose,
-    // always; in a dungeon each still carried shows its wait, one chosen for the next contract says so
-    const liveOf = live ? Object.fromEntries(live.map(q => [q.id, q])) : null;
-    const carried = loadout(hh, G).map(c => !liveOf ? c : liveOf[c.id] ? {id: c.id, rank: liveOf[c.id].rank, cdT: liveOf[c.id].cdT} : Object.assign({}, c, {pending: true}));
-    const Ld = carried.map(z => z.id);
+    // the four slots (iq-m5-314, the user, 17 Nov: "unequipping and equipping skills ... misleading and doesnt let me know
+    // if its actually being done"): numbered, a free one drawn as free; one you chose marked CHOSEN BY YOU, the Steward's
+    // plain; in a contract the skill in use keeps its slot, an amber arrow to the one that takes it from the next contract
+    if (!live && this.skillDue && this.skillDue.name === (m.name || hh.name)){ m.flash = {i: -1, t: 0}; this.note = {text: `The change to ${this.skillDue.name}'s skills has taken hold: ${this.skillDue.text}`, t: 0}; this.skillDue = null; }      /* (a swap made in a contract, now in hand) */
+    const name = m.name || (live && hh.name), tgt = (G.heroes || {})[name] || hh, slots = loadoutSlots(hh, G), NOW = performance.now();
+    const liveIds = live ? live.map(q => q.id) : null, running = live ? live.filter(q => !slots.some(z => z && z.id === q.id)) : [];
+    const show = slots.map((z, i) => { const o = {i, z, use: null, next: false}; if (live){ const q = z && live.find(q => q.id === z.id); if (q) o.use = q; else { o.use = running.shift() || null; o.next = !!(z || o.use); } } return o; });
+    const Ld = slots.filter(Boolean).map(z => z.id);
     const all = shownSkills(hh, G);      // skills from books, tomes and deeds stay unseen until learned: a surprise when they come (the user, 30 Oct; sim/skills.js, held by a check since iq-m5-192)
-    const pick = id => { m.skill = id; m.pop = {k: 'skill', id, live: !!live}; };
-    B.push({h: 16, draw: by => { this.tipT(g, 'SKILLS', x + 10, by + 3, GOLD, 'left', 'skills'); this.tipT(g, `${Ld.length} of 4 carried · tap one for more`, x + 16 + textWidth('SKILLS'), by + 3, FAINT, 'left', 'carried'); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
-    if (!carried.length) B.push(this.tb(g, `No skill carried yet: the first comes at level ${(nextSkill(hh) || {lv: 1}).lv}.`, x + 10, w - 20, FAINT, 4, 'skills'));
-    // the four carried, two to a row; held to one page, one row of four icons with their rank (the name in the tap)
-    const cw = Math.floor((w - 24)/2);
-    if (fit.carried && carried.length > 2){ const SQ = Math.max(34, this.thumb()), cs = carried.map(c => ({c, S: skillOf(c.id)})).filter(p => p.S);
-      B.push({h: 42, draw: by => cs.forEach((p, j) => { const sx = x + 10 + j*(SQ + 6), S = p.S;
-        g.fillStyle = '#22301e'; g.fillRect(sx, by, 30, 30); g.strokeStyle = S.tier ? TIERC[S.tier] : GOLD; g.lineWidth = 1; g.strokeRect(sx + .5, by + .5, 29, 29);
-        if (hasSkillIcon(S.id)) drawSkill(g, S.id, sx + 3, by + 3, 2); else T(g, S.name.split(' ').map(z => z[0]).join('').slice(0, 2).toUpperCase(), sx + 15, by + 11, CREAM, 'center');
-        for (let r = 0; r < 5; r++){ g.fillStyle = r < (p.c.rank || 1) ? GOLD : '#2c2839'; g.fillRect(sx + 1 + r*6, by + 34, 4, 3); }
-        if (m.skill === S.id){ g.strokeStyle = CREAM; g.strokeRect(sx - 1.5, by - 1.5, 33, 33); }
-        this.hits.push({x: sx - 2, y: by - 2, w: SQ, h: 42, fn: () => pick(S.id), tip: 'skill:' + S.id}); })}); }
-    else for (let i = 0; i < carried.length; i += 2){
-      const pair = carried.slice(i, i + 2).map(c => { const S = skillOf(c.id); const nl = S ? wrap(S.name, cw - 40) : ['?']; return {c, S, nl}; });
-      const rh = Math.max(34, ...pair.map(p => p.nl.length*10 + 16));
-      B.push({h: rh + 4, draw: by => pair.forEach((p, j) => { const sx = x + 10 + j*(cw + 4), S = p.S; if (!S) return;
-        nine(g, 'plate', sx, by, cw, rh, 4); if (m.skill === S.id){ g.strokeStyle = CREAM; g.lineWidth = 1; g.strokeRect(sx + .5, by + .5, cw - 1, rh - 1); }
-        g.fillStyle = '#22301e'; g.fillRect(sx + 4, by + 4, 26, 26); g.strokeStyle = S.tier ? TIERC[S.tier] : GOLD; g.lineWidth = 1; g.strokeRect(sx + 4.5, by + 4.5, 25, 25);
-        if (hasSkillIcon(S.id)) drawSkill(g, S.id, sx + 5, by + 5, 2); else T(g, S.name.split(' ').map(z => z[0]).join('').slice(0, 2).toUpperCase(), sx + 17, by + 13, CREAM, 'center');
-        p.nl.forEach((l, k) => T(g, l, sx + 36, by + 5 + k*10, S.tier ? GOLD : CREAM));
-        const ry = by + 8 + p.nl.length*10; for (let r = 0; r < 5; r++){ g.fillStyle = r < (p.c.rank || 1) ? GOLD : '#2c2839'; g.fillRect(sx + 36 + r*6, ry, 4, 3); }
-        if (live){ if (p.c.pending) T(g, 'NEXT CONTRACT', sx + cw - 6, ry - 2, AMBER_W, 'right'); else { const left = Math.max(0, p.c.cdT || 0); T(g, left > 0 ? `${Math.ceil(left)}s` : 'READY', sx + cw - 6, ry - 2, left > 0 ? DIM : GREEN, 'right'); } }
-        this.hits.push({x: sx, y: by, w: cw, h: rh, fn: () => pick(S.id), tip: 'skill:' + S.id}); })});
-    }
+    const pick = id => { m.swapIn = null; m.skill = id; m.pop = {k: 'skill', id, live: !!live}; };
+    const said = (text, i) => { this.note = {text, t: 0}; m.said = {text, t: NOW}; if (i != null) m.flash = {i, t: performance.now()}; this.onGuild && this.onGuild();
+      if (live) this.skillDue = {name, text: text.replace(/ \(from the next contract\)\.$/, '.')}; };
+    const slotTap = o => { if (m.swapIn){ const id = m.swapIn, S = skillOf(id), r = carrySkill(tgt, id, G, o.i); m.swapIn = null;
+        if (r.ok) said(`${name} carries ${S.name} in slot ${o.i + 1}${r.was ? ` in place of ${(skillOf(r.was) || {}).name}` : ''}${live ? ' (from the next contract)' : ''}.`, o.i); return; }
+      if (!o.z && !o.use){ m.skill = null; m.pop = {k: 'freeslot', slot: o.i, live: !!live}; return; } pick((o.use && !o.z ? o.use : o.z || o.use).id); };
+    this.skillSaid = said;
+    { const n4 = Ld.length, lab = m.swapIn ? `All four are full: tap the slot ${(skillOf(m.swapIn) || {}).name} should take` : `${n4} of 4 slots filled`;
+      const LL = wrap(lab, w - 30 - textWidth('CARRIED'));
+      B.push({h: 6 + LL.length*10 + 4, draw: by => { this.tipT(g, 'CARRIED', x + 10, by + 3, GOLD, 'left', 'skills'); LL.forEach((l, k) => this.tipT(g, l, x + 16 + textWidth('CARRIED'), by + 3 + k*10, m.swapIn ? AMBER_W : FAINT, 'left', 'carried')); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 3 + LL.length*10 + 1, w - 20, 1); }}); }
+    if (!all.some(S => K[S.id])) B.push(this.tb(g, `No skill known yet: the first comes at level ${(nextSkill(hh) || {lv: 1}).lv}.`, x + 10, w - 20, FAINT, 4, 'skills'));
+    const flashOn = (sx, sy, sw, sh, i) => { const F = m.flash; if (!F || F.i !== i) return; const a = 1 - (performance.now() - F.t)/600; if (a <= 0){ m.flash = null; return; } g.fillStyle = `rgba(242,197,94,${(.45*a).toFixed(3)})`; g.fillRect(sx, sy, sw, sh); };
+    const lit = (sx, sy, sw, sh) => { if (!m.swapIn) return; const a = .55 + .45*Math.sin(performance.now()/180); g.strokeStyle = `rgba(255,176,112,${a.toFixed(3)})`; g.lineWidth = 1; g.strokeRect(sx - .5, sy - .5, sw + 1, sh + 1); };
+    const iconAt = (S, sx, sy, dim) => { g.fillStyle = '#22301e'; g.fillRect(sx, sy, 26, 26); g.strokeStyle = S.tier ? TIERC[S.tier] : GOLD; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 25, 25);
+      g.save(); if (dim) g.globalAlpha = .45; if (hasSkillIcon(S.id)) drawSkill(g, S.id, sx + 1, sy + 1, 2); else T(g, S.name.split(' ').map(z => z[0]).join('').slice(0, 2).toUpperCase(), sx + 13, sy + 9, CREAM, 'center'); g.restore(); };
+    // held to one page: one row of four squares, numbered, a free one dashed (the name in the tap)
+    if (fit.carried){ const SQ = Math.max(34, this.thumb());
+      B.push({h: 44, draw: by => show.forEach((o, j) => { const sx = x + 10 + j*(SQ + 6), z = o.use && o.next ? o.use : o.z, S = z && skillOf(z.id);
+        if (S){ iconAt(S, sx + 2, by + 2); for (let r = 0; r < 5; r++){ g.fillStyle = r < (z.rank || 1) ? GOLD : '#2c2839'; g.fillRect(sx + 1 + r*6, by + 34, 4, 3); } }
+        else { g.fillStyle = '#16131e'; g.fillRect(sx + 2, by + 2, 26, 26); g.strokeStyle = '#4a4458'; g.setLineDash && g.setLineDash([2, 2]); g.strokeRect(sx + 2.5, by + 2.5, 25, 25); g.setLineDash && g.setLineDash([]); T(g, 'free', sx + 15, by + 31, FAINT, 'center'); }
+        T(g, String(j + 1), sx + 4, by + 3, S ? CREAM : FAINT); if (o.next && live) { g.fillStyle = AMBER_W; g.fillRect(sx + 24, by + 2, 4, 4); } else if (o.z && o.z.by === 'you'){ g.fillStyle = GOLD; g.beginPath(); g.moveTo(sx + 28, by + 2); g.lineTo(sx + 28, by + 8); g.lineTo(sx + 22, by + 2); g.fill(); }      /* (gold corner: chosen by you) */
+        if (S && m.skill === S.id){ g.strokeStyle = CREAM; g.strokeRect(sx + .5, by + .5, 29, 29); } lit(sx, by, 30, 30); flashOn(sx, by, 30, 30, o.i);
+        this.hits.push({x: sx - 2, y: by - 2, w: SQ, h: 44, fn: () => slotTap(o), tip: S ? 'skill:' + S.id : 'freeSlot'}); })}); }
+    else { const cw = Math.floor((w - 24)/2);
+      const plateOf = o => { const z = o.next && live ? o.use : o.z, S = z && skillOf(z.id), N = o.next && live ? o.z && skillOf(o.z.id) : null;
+        const nl = S ? wrap(S.name, cw - 44) : ['free slot'], extra = [];
+        if (o.z && o.z.by === 'you' && !(o.next && live)) extra.push(['CHOSEN BY YOU', GOLD]);
+        if (o.next && live) for (const l of wrap(`${N ? '› ' + N.name : '› a free slot'}, from the next contract`, cw - 10)) extra.push([l, AMBER_W]);
+        return {o, z, S, nl, extra, top: S ? Math.max(18 + nl.length*10, 34) : 34, h: Math.max(38, (S ? Math.max(18 + nl.length*10, 34) : 34) + extra.length*10 + 4)}; };
+      for (let i = 0; i < show.length; i += 2){ const pair = show.slice(i, i + 2).map(plateOf), rh = Math.max(...pair.map(p => p.h));
+        B.push({h: rh + 4, draw: by => pair.forEach((p, j) => { const sx = x + 10 + j*(cw + 4), S = p.S;
+          nine(g, S ? 'plate' : 'slate', sx, by, cw, rh, 4); if (S && m.skill === S.id){ g.strokeStyle = CREAM; g.lineWidth = 1; g.strokeRect(sx + .5, by + .5, cw - 1, rh - 1); }
+          T(g, String(p.o.i + 1), sx + 4, by + 4, S ? FAINT : '#4a4458');
+          if (S){ iconAt(S, sx + 14, by + 4); p.nl.forEach((l, k) => T(g, l, sx + 44, by + 5 + k*10, S.tier ? GOLD : CREAM));
+            const ry = by + 8 + p.nl.length*10; for (let r = 0; r < 5; r++){ g.fillStyle = r < (p.z.rank || 1) ? GOLD : '#2c2839'; g.fillRect(sx + 44 + r*6, ry, 4, 3); }
+            if (live && p.z){ const left = Math.max(0, p.z.cdT || 0); T(g, left > 0 ? `${Math.ceil(left)}s` : 'READY', sx + cw - 6, ry - 2, left > 0 ? DIM : GREEN, 'right'); }
+            p.extra.forEach(([l, col], k) => col === GOLD ? T(g, l, sx + 44, ry + 6, col) : T(g, l, sx + 6, by + p.top + k*10, col)); }
+          else { g.strokeStyle = '#4a4458'; g.lineWidth = 1; g.setLineDash && g.setLineDash([2, 2]); g.strokeRect(sx + 14.5, by + 4.5, 25, 25); g.setLineDash && g.setLineDash([]); T(g, 'free slot', sx + 44, by + 9, FAINT);
+            p.extra.forEach(([l, col], k) => T(g, l, sx + 6, by + 34 + k*10, col)); }
+          lit(sx, by, cw, rh); flashOn(sx, by, cw, rh, p.o.i);
+          this.hits.push({x: sx, y: by, w: cw, h: rh, fn: () => slotTap(p.o), tip: S ? 'skill:' + S.id : 'freeSlot'}); })}); } }
+    if (m.said && NOW - m.said.t < 8000){ const L = wrap(m.said.text, w - 20); B.push({h: L.length*10 + 4, draw: by => L.forEach((l, k) => T(g, l, x + 10, by + 1 + k*10, GREEN))}); }
     // the rest: known and not carried, then those to come, then the rare ones known
-    const rest = all.filter(S => !Ld.includes(S.id)), plain = rest.filter(S => !S.tier), rare = rest.filter(S => S.tier);
-    if (rest.length) B.push({h: 14, draw: by => { this.tipT(g, plain.some(S => !K[S.id]) ? 'KNOWN AND TO COME' : 'ALSO KNOWN', x + 10, by + 3, FAINT, 'left', 'skills'); if (rare.length) this.tipT(g, 'rare ones edged in colour', x + w - 10, by + 3, FAINT, 'right', 'rareSkills'); }});
+    const rest = all.filter(S => !Ld.includes(S.id) && !(liveIds && liveIds.includes(S.id))), plain = rest.filter(S => !S.tier), rare = rest.filter(S => S.tier);
+    if (rest.length) B.push({h: 14, draw: by => { this.tipT(g, 'KNOWN, NOT CARRIED', x + 10, by + 3, GOLD, 'left', 'skills'); if (rare.length) this.tipT(g, 'rare ones edged in colour', x + w - 10, by + 3, FAINT, 'right', 'rareSkills'); }});
     const SP = Math.max(34, this.thumb()), per = Math.max(1, Math.floor((w - 20 + 4)/SP)); let list = plain.concat(rare), moreN = 0;      // (SP: a thumb's tap apart, iq-m5-215)
     if (fit.rest && list.length > per){ const kept = list.filter(S => K[S.id]).concat(list.filter(S => !K[S.id])).slice(0, per - 1); moreN = list.length - kept.length; list = kept.concat([{more: true}]); }      /* (held to one page: the known first, then the next to come, the rest behind +N) */
     const rowsN = Math.ceil(list.length/per);
@@ -1290,12 +1312,20 @@ export class Hud {
     if (m.pop.k === 'slot') return slotPop(this, g, m, hh, n, x, y, w, h);      // gear in the player's hands (iq-m5-063, view/gearsheet.js)
     if (m.pop.k === 'sub') return this.subPop(g, m, hh, n, x, y, w, h);
     if (m.pop.k === 'dismiss') return dismissPop(this, g, m, hh, n, x, y, w, h);      // the hold that lets a hero go (iq-m5-280)
-    { const S = skillOf(m.pop.id); if (!S){ m.pop = null; return; } const K = known(hh, G), kn = K[S.id], on = loadout(hh, G).some(z => z.id === S.id);
+    const said = (t, i) => this.skillSaid ? this.skillSaid(t, i) : (this.note = {text: t, t: 0}), nx = m.pop.live ? ' (from the next contract)' : '';
+    if (m.pop.k === 'freeslot'){ const i = m.pop.slot;      /* a free slot (iq-m5-314): carry one from KNOWN, or give it back to the Steward */
+      add(`Slot ${i + 1} is free.`, CREAM); add('Tap a skill under KNOWN, NOT CARRIED and CARRY IT to fill it, or let the Steward pick one for it.', DIM);
+      btn = {label: "LET THE STEWARD CHOOSE", col: GOLD, fn: () => { const r = stewardSlot(hh, i, G); m.pop = null; said(r.id ? `The Steward puts ${(skillOf(r.id) || {}).name} in ${n}'s slot ${i + 1}${nx}.` : `Slot ${i + 1} is the Steward's to fill; nothing is free to put in it yet.`, i); }}; }
+    else { const S = skillOf(m.pop.id); if (!S){ m.pop = null; return; } const K = known(hh, G), kn = K[S.id], SL = loadoutSlots(hh, G), at = SL.findIndex(z => z && z.id === S.id), on = at >= 0;
       const how = S.tier === 'M' ? `from a mastery tome, read at level ${S.lv} or more` : S.tier === 'L' ? `a deed: ${DEED_WORD[S.deed] || S.deed}` : S.tier === 'A' ? 'level 100 and the rite at the Ashgate' : S.lv ? `learned at level ${S.lv}` : 'only from a skill book';
       add(`${S.name}${kn ? `  ·  rank ${K[S.id]} of 5` : `  ·  ${how}`}`, S.tier ? GOLD : CREAM); add(S.desc, DIM);
       if (kn && K[S.id] < 5) add(`Next rank: ${rankHow(S, hh)}.`, FAINT);      // how to raise it (iq-m5-071)
+      if (on) add(SL[at].by === 'you' ? `Carried in slot ${at + 1}, chosen by you.` : `Carried in slot ${at + 1}, the Steward's pick.`, on && SL[at].by === 'you' ? GOLD : FAINT);
       if (kn && m.pop.live) add('A change takes hold from the next contract; this fight goes on as it began.', FAINT);
-      if (kn) btn = {label: on ? 'SET IT DOWN' : 'CARRY IT', col: on ? DIM : GOLD, fn: () => { const r = toggleSkill(hh, S.id, G); this.onGuild && this.onGuild(); this.note = {text: r === 'off' ? `${n} sets ${S.name} aside.` : r === 'swap' ? `${n} carries ${S.name} in place of another skill.` : `${n} carries ${S.name}.`, t: 0}; m.pop = null; }}; }
+      const free = SL.findIndex(z => !z);
+      if (kn && on) btn = {label: 'SET IT DOWN', col: DIM, fn: () => { setDownSkill(hh, S.id, G); m.pop = null; said(`${n} sets down ${S.name}: slot ${at + 1} is free${nx}.`, at); }};
+      else if (kn) btn = {label: free >= 0 ? `CARRY IT IN SLOT ${free + 1}` : 'CARRY IT: CHOOSE A SLOT', col: GOLD, fn: () => { m.pop = null;
+        if (free >= 0){ carrySkill(hh, S.id, G, free); said(`${n} carries ${S.name} in slot ${free + 1}${nx}.`, free); } else { m.swapIn = S.id; this.note = {text: `Tap the slot ${S.name} should take.`, t: 0}; } }}; }
     const ph = rows.length*10 + 12 + (btn ? 26 : 0), py = y + h - ph - 14;
     g.fillStyle = 'rgba(7,6,10,.55)'; g.fillRect(x + 2, y + 12, w - 4, h - 14);
     { const A = globalThis.__IQ_AUDIT; if (A){ const inside = t => t && t.x != null && t.x + (t.w || 0) > px && t.x < px + pw && t.y + (t.h || 10) > py && t.y < py + ph;      // the page under the popup is covered (the UI audit)

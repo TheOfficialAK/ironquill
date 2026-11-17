@@ -195,7 +195,7 @@ export const HANDBOOK = [
     'The WATCH chip on the map\'s card; WATCH AGAIN in the realm feed for the last few; the feed tells each one too. A run\'s card: its line in the realm feed, LAST RUNS on the Muster board, LAST RUN on a hero\'s page, OPEN in Since you left. Raids on the hall play in the hall itself.'),
   P('heroes', 'Heroes',
     'Each hero has a calling (see The callings), a level from 1 to 100, two traits, a mood, bonds with the others, ten pieces of gear and skills.',
-    'On the HEROES list give each hero a job (squads, training, building, smithing, resting or guarding) and hire recruits once a Tavern stands. Open a hero to choose the four skills they carry. Hold DISMISS on a page to let a hero go for good.',
+    'On the HEROES list give each hero a job (squads, training, building, smithing, resting or guarding) and hire recruits once a Tavern stands. Open a hero to choose the four skills they carry: four numbered slots under CARRIED, the rest under KNOWN, NOT CARRIED; CARRY IT fills a free slot (all four full, tap the slot it takes), SET IT DOWN frees one, and each change is said at the foot of the page. In a contract a change waits for the next one. Hold DISMISS on a page to let a hero go for good.',
     'Heroes gain experience on contracts, on the road and in training, and rest, mend and cheer each other up on their own.',
     'Level 100 is the height of a hero\'s craft; the highest levels need the hardest grades. Each level hits harder and lasts longer, opens skills and lets a hero wear stronger gear.',
     'HEROES at the bottom; tap a hero for their page; STASH, TAVERN and RELICS at its top.'),

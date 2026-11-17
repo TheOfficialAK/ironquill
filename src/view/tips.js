@@ -267,6 +267,7 @@ export const TIPS = {
   skills: {title: 'Skills', what: 'A hero\'s special moves: ten for each calling, learned with levels, plus rare ones.', forWhat: 'A hero carries four into a fight. Each skill ranks up to 5 with use and levels.'},
   instincts: {title: 'Instincts', what: 'The calling\'s own moves: a knight\'s taunt and shield bash, a cleric\'s ward, a berserker\'s leap. Every hero of the calling has them from the start and uses them in every fight by themselves, each when it is ready again.', forWhat: 'They are always used and never chosen, so they take none of the four places. Skills are different: learned as a hero levels or from books, and four are carried into a fight.'},      // (the hero page's INSTINCTS, iq-m5-289)
   carried: {title: 'Carried skills', what: 'The four skills a hero takes into a fight.', forWhat: 'Only carried skills are used. Tap a known skill to carry it or set it down.'},
+  freeSlot: {title: 'A free slot', what: 'One of the four skill slots with nothing in it: a skill set down leaves its slot free.', forWhat: 'A free slot stays free until you carry a skill into it or let the Steward pick one for it.'},
   skillRank: {title: 'Skill rank', what: 'How far a hero has mastered a skill, from 1 to 5.', forWhat: 'Each rank makes the skill stronger. Ranks come with levels.'},
   rareSkills: {title: 'Rare skills', what: 'Mastery, legendary and ascended skills, far beyond the ten of a calling.', forWhat: 'Learned from tomes, great deeds or the rite at level 100. Unknown ones stay hidden until learned.'},
   // contracts and dungeons
@@ -684,7 +685,8 @@ const HOW = {
   jobs: 'Tap a hero\'s job on the HEROES list and pick from the list.',
   instincts: 'Nothing to do: they come with the calling and are used by themselves. Their cooldowns show beside them on the hero\'s page; Haste and Quick Study make them, and skills, ready sooner.',
   skills: 'Learned by level and from skill books; rare ones from tomes, deeds and the rite. Choose the four on the hero\'s page.',
-  carried: 'Tap a known skill on the hero\'s page to carry it or set it down; the Steward fills any empty slot, and finds room for a stun or a mark when the hero knows one (never in place of one you chose).',
+  carried: 'On the hero\'s page, CARRY IT puts a known skill in a free slot (all four full: tap the slot it takes); SET IT DOWN frees one. The Steward fills the rest, never one you set down. In a contract a change waits for the next.',
+  freeSlot: 'Tap a skill under KNOWN, NOT CARRIED and CARRY IT, or tap the free slot and LET THE STEWARD CHOOSE.',
   skillRank: 'Ranks rise with levels; a skill book of a known skill adds one, and each tome read again adds one to a mastery skill.',
   rareSkills: 'Mastery: a tome from the Company\'s won contracts in Grade VII and deeper dungeons, read at level 60 to 80. Legendary: from level 50, a deed of legend. Ascended: level 100 and the rite at the Ashgate.',
   contract: 'Pick a site as the Company\'s next stop, or let the Steward choose; squads take their own.',
