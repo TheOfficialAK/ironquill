@@ -11,6 +11,7 @@ import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS (iq-m5-292
 import * as QL306 from './lights306.mjs';
 import * as RL306 from './rivallayout306.mjs';      /* BC7 */
 import * as MS307 from './masses307.mjs';      // the Quarter's lights (iq-m5-306)
+import * as TH307 from './talkhook.mjs';
 import * as SW290 from './sweep290.mjs';      // the speed box wherever time runs (iq-m5-290)
 import * as KN from './known.mjs';
 import * as PACE from './pace.mjs';
@@ -123,6 +124,9 @@ export const CANARIES = [
   {name: 'rival compounds crossed', guards: 'data:rival compounds laid out their own way (iq-m5-306)', fn: async () => (await RL306.canary()) ? [] : fail('rival compounds crossed', 'a hall whose way in is walled off was not caught.', 'tools/police/rivallayout306.mjs')},
   {name: 'the mass grammar', guards: 'data:the mass grammar: masses inside their footprints (iq-m5-306)', fn: async () => (await MS307.canary()) ? [] : fail('the mass grammar', 'a tower past its footprint or two masses on one ground was not caught.', 'tools/police/masses307.mjs')},
   {name: 'the Quarter\'s lights', guards: 'world:the Quarter lit at night, every lamp a real light (iq-m5-306)', fn: async () => (await QL306.canary()) ? [] : fail('the Quarter\'s lights', 'a lamp lit by day, a lantern with no light or a lit window with nobody inside was not caught.', 'tools/police/lights306.mjs')},
+  {name: 'everyday talk', guards: 'data:everyday talk, fitted to the moment (iq-m5-307)', fn: async () => (await TH307.everydayCanary()) ? [] : fail('everyday talk', 'a voice with too few lines or a tag nothing holds was not caught.', 'tools/police/talkhook.mjs')},
+  {name: 'talk bank moods', guards: 'data:talk bank moods the engine knows (iq-m5-307)', fn: async () => (await TH307.bankMoodsCanary()) ? [] : fail('talk bank moods', 'a line keyed with a mood nobody knows was not caught')},
+  {name: 'talk everywhere', guards: 'data:talk everywhere: every event kind has its row and its lines (iq-m5-307)', fn: async () => (await TH307.canary()) ? [] : fail('talk everywhere', 'a kind with no row or an enforced voice with no line was not caught.', 'tools/police/talkhook.mjs')},
   {name: 'the camp struck, bodies apart', guards: 'sim:the camp struck: nobody stands inside another (iq-m5-290)', fn: async () => (await SW290.strikeCanary()) ? [] : fail('the camp struck, bodies apart', 'every load set down on one spot was not caught.', 'tools/police/sweep290.mjs')},
   {name: 'the speed box wherever time runs', guards: 'static:the speed box wherever game time runs (iq-m5-290)', fn: async () => (await SW290.canary()) ? [] : fail('the speed box wherever time runs', 'a town card drawn without its speed box was not caught.', 'tools/police/sweep290.mjs')},
   {name: 'the guild\'s bonds read right', guards: 'sim:the guild\'s bonds read right against the save (iq-m5-292)', fn: async () => (await BONDS292.canary()) ? [] : fail('the guild\'s bonds read right', 'a reader that drops a bond, misreads a word or writes to the guild was not caught.', 'tools/police/bonds292.mjs')},

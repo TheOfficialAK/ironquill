@@ -6,6 +6,7 @@
    When raiders or the Cult are seen coming, squads stay home and those still on the outward road turn back; the player
    can also call any squad home. Squad heroes can be promoted into the Company (sim/company.js).
    Seeded from the hall clock: the same hours give the same squads and the same contracts. */
+import { hookNow } from './talkhook.js';      /* talk everywhere (TK6, iq-m5-307) */
 import { noteBack } from './backs.js';
 import { fills } from './classes.js';
 import { rng, hashSeed } from './rng.js';
@@ -206,7 +207,7 @@ function startQuest(g, q, fit, Q, r){
 /* a quest's work done: a lair is settled as the squad's contract first; the town pays by the outcome (sim/squadquests.js) */
 function finishQuest(g, q, know){
   const T = q.trip; T.settled = true; const won = T.sq.kind === 'lair' ? settleSquad(g, q, know, true) : null;
-  const o = settleQuest(g, q, T, won, poolK(g)); feed(g, endLine(q, T.sq, o), {good: o.ok, bad: !o.ok && !!o.hurt, squad: q.id});
+  const o = settleQuest(g, q, T, won, poolK(g)); hookNow(g, o.ok ? 'squad:quest' : 'squad:questfail', {who: T.party.filter(n => g.heroes[n])}); feed(g, endLine(q, T.sq, o), {good: o.ok, bad: !o.ok && !!o.hurt, squad: q.id});
   if (o.keep > 0) q.purse = (q.purse || 0) + o.keep; notePool(g, o.renown); if (!o.ok) restIfPoor(g, q);
   return T.sq.kind === 'lair';
 }
@@ -241,6 +242,7 @@ function settleSquad(g, q, know, forQuest){
     const named = fresh.filter(e => String(e.text || '').includes(q.name)); if (id != null && !named.length){ feed(g, `${q.name} ${won ? 'cleared' : 'came back beaten from'} ${site.name}.`, {good: !!won, bad: !won}); named.push(R.feed[R.feed.length - 1]); }
     tagFeed(named, id); }
   noteBeyond(g, {kind: 'squad', seed: T.seed >>> 0, party: snapParty(g, names), lv: opts.level, grade: site.grade, fam: ((opts.monsters || {}).list || [{}])[0].fam || 'undead', won, land: {terrain: site.terrain}, where: site.name, sub: `${q.name} at ${site.name}`, line: `${q.name} ${won ? 'cleared' : 'fell back from'} ${site.name}.`});
+  hookNow(g, forQuest ? (won ? 'squad:lairwon' : 'squad:lairlost') : won ? 'squad:won' : 'squad:lost', {who: names});      /* the squad tells its own day when home (TK6) */
   for (const n of res.result.fallen || []) q.members = q.members.filter(m => m !== n);
   void forQuest; return won;
 }
@@ -273,7 +275,7 @@ export function stewardOrders(g){
     if (Object.keys(FAMILIES).some(f => !((g.bestiary || {}).done || {})[f])){ const k = Math.floor(n / (purse === 'Arm' ? 3 : 4)); for (const q of free().slice(1, 1 + k)) want.set(q, 'bestiary'); }
     { const k = Math.floor(n / (purse === 'Arm' ? 6 : 4)); for (const q of free().slice(1).reverse().slice(0, k)) want.set(q, 'roads'); }
   }
-  for (const q of L){ const w = want.get(q), was = q.steward; q.steward = w;
+  for (const q of L){ const w = want.get(q), was = q.steward; q.steward = w; if (!q.order && was !== w && q.leader && g.heroes[q.leader]) hookNow(g, 'order:' + w, {who: [q.leader]});
     if (!q.order && was && was !== w) feed(g, `The Steward sets ${q.name} to ${ORDERS[w].say}.`); }
 }
 /* the squad roster as the HUD shows it */

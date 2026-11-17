@@ -15,6 +15,7 @@
      Company gets there, and the boards say so.
    - The Armoury Plan's Rift sets (G16) read `it.rift` on the sure piece and `R.rifts.clears`; nothing of gear is built here.
    Every roll here is on the Rifts' own stream (hashSeed('rift', ...)), so the realm's other dice are as they were. */
+import { hookNow } from './talkhook.js';      /* told to the talk hook (TK, iq-m5-307) */
 import { rng, hashSeed } from './rng.js';
 import { rankIndex } from './ranks.js';
 import { heatPool, drawMods, heatInfo, RIFT_OWN } from './heat.js';
@@ -51,7 +52,7 @@ export function riftsDay(g, api){
   for (const s of live){ if (day <= s.from || api.busy(s.id) || r() >= RIFT.rival) continue;
     const L = s.level, Q = (api.rivals() || []).filter(q => !q.cult && q.alive !== false && (q.heroes || []).length >= 3).map(q => ({q, lv: q.heroes.reduce((a, h) => a + (h.lv || 1), 0)/q.heroes.length})).filter(o => Math.abs(o.lv - L) <= 8);
     if (!Q.length) continue; const {q} = r.pick(Q); s.gone = day; s.takenBy = q.name; F.log.push({day, k: 'theirs', site: s.name, by: q.name});
-    api.rivalDeed(q, `Closed ${s.name}, a Hollow Rift of Grade ${api.roman(s.grade)}.`); if (api.rivalSays) api.rivalSays(q, 'rift_closed', {site: s.name}, r); feed(g, `${q.name} went into ${s.name} and came out with its hoard; the Rift has closed behind them.`); }
+    api.rivalDeed(q, `Closed ${s.name}, a Hollow Rift of Grade ${api.roman(s.grade)}.`); if (api.rivalSays) api.rivalSays(q, 'rift_closed', {site: s.name}, r); hookNow(g, 'rift:rival'); feed(g, `${q.name} went into ${s.name} and came out with its hoard; the Rift has closed behind them.`); }
   if (F.next < 0){ F.next = day + r.int(1, 3); return; }      // (a guild new to rank D sees its first within a few days)
   // the ordinary Rift on its own clock; from rank A the hardest kind beside it while it is open (two at once at most)
   const two = rankIndex(R.rank || 'F') >= rankIndex(RIFT.two), plain = live.filter(s => !s.rift.hard), hardDue = two && plain.length === 1 && !live.some(s => s.rift.hard) && day > plain[0].from;
@@ -66,7 +67,7 @@ export function riftsDay(g, api){
   if (!hard) F.next = day + r.int(RIFT.every[0], RIFT.every[1]); F.log.push({day, k: 'open', site: s.name, grade});
   if (F.log.length > 40) F.log.splice(0, F.log.length - 40);
   { const Q = (api.rivals() || []).filter(q => !q.cult && q.alive !== false); if (Q.length && api.rivalSays && r() < .5) api.rivalSays(r.pick(Q), 'rift_open', {site: s.name}, r); }
-  feed(g, `A Hollow Rift has torn open in ${api.regionName(s)}: ${s.name} (grade ${grade}${hard ? ', the hardest kind' : ''}). It will close within ${RIFT.open} days. Inside: ${condWords(s)}.`, {good: true});
+  hookNow(g, 'rift:open'); feed(g, `A Hollow Rift has torn open in ${api.regionName(s)}: ${s.name} (grade ${grade}${hard ? ', the hardest kind' : ''}). It will close within ${RIFT.open} days. Inside: ${condWords(s)}.`, {good: true});
 }
 const RIFT_NAMES = ['The Hollow at {w}', 'The {a} Rift', 'The Tear by {w}', 'The {a} Hollow', 'The Wound in {w}'], RIFT_A = ['Violet', 'Weeping', 'Starless', 'Hungering', 'Silent', 'Glass', 'Turning', 'Bleak'], RIFT_W = ['the Barrows', 'the Old Mill', 'Crowmoor', 'the Hollow Ash', 'Thornfield', 'the Grey Cross', 'Wether Down', 'the Sallows'];
 function riftName(r, s){ return r.pick(RIFT_NAMES).replace('{a}', r.pick(RIFT_A)).replace('{w}', r.pick(RIFT_W)); }
@@ -99,7 +100,7 @@ export function riftSettle(g, run, api){
   if (s.grade === 9) g.realm.mythicIX = (g.realm.mythicIX || 0) + 1;      // (a Rift of Grade IX counts towards Grade X, sim/realm.js mythicTop)
   F.won++; F.clears.push({day: dayOf(g), site: s.name, grade: s.grade, n: s.rift.mods.length, hard: !!s.rift.hard, by: run.squadName || 'company'}); if (F.clears.length > 60) F.clears.splice(0, F.clears.length - 60);
   F.log.push({day: dayOf(g), k: 'ours', site: s.name, by: run.squadName || null});
-  feed(g, `${run.squadName || 'The Company'} closed ${s.name}: a shard of it for the trophy room, and ${it.name} for ${who || 'the stash'}.`, {good: true});
+  hookNow(g, run.squadName ? 'squad:won' : 'rift:closed', run.squadName ? {who: (run.heroes || []).map(h => h.name).filter(n => g.heroes[n])} : null); feed(g, `${run.squadName || 'The Company'} closed ${s.name}: a shard of it for the trophy room, and ${it.name} for ${who || 'the stash'}.`, {good: true});
   if (run.result) run.result.riftPiece = it.name;
   return it;
 }

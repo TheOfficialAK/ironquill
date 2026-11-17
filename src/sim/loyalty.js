@@ -7,6 +7,7 @@
    floor grumbles, and asks for a word or a raise on their own page (A WORD, A RAISE, NOT NOW). Left a day, the Steward
    answers by the Purse: a word first, a raise only above the reserve, booked as wages (l2 A as it fits without poaching).
    No dice: the same days give the same loyalty. */
+import { hookNow } from './talkhook.js';      /* told to the talk hook (TK, iq-m5-307) */
 export const LOYAL = {start: 60, floor: 15, top: 100, idle: 21, perIdle: 1, unpaid: 3, low: .5, word: 10, wordGap: 28, raise: 18, raiseDays: 7, win: 2, work: 1, wish: 10, lapse: 6, captain: .3, ask: 28, nerve: .03, rest: .02};
 const dayOf = g => Math.floor((g.clock || 0)/1800) + 1;
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayOf(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
@@ -34,16 +35,16 @@ export function loyaltyDay(g, api){
   const L = R.loyal || (R.loyal = {ask: null, log: []});
   if (L.ask && day - L.ask.day >= 1) stewardLoyal(g, api);
   if (!L.ask){ const low = Object.keys(g.heroes || {}).filter(n => hasLoyalty(g, n) && loyaltyOf(g, n) <= 25 && day - (g.heroes[n].asked || -99) >= LOYAL.ask).sort((a, b) => loyaltyOf(g, a) - loyaltyOf(g, b) || (a < b ? -1 : 1))[0];
-    if (low){ g.heroes[low].asked = day; L.ask = {hero: low, day}; feed(g, `${low} is unhappy with the guild and would like a word, or better pay. Their page says more.`); } }
+    if (low){ g.heroes[low].asked = day; L.ask = {hero: low, day}; hookNow(g, 'loyal:ask', {who: [low]}); feed(g, `${low} is unhappy with the guild and would like a word, or better pay. Their page says more.`); } }
 }
 /* the answer: 'word', 'raise' or 'no' (the player on the hero's page, or the Steward a day later); api: {spend, gold, reserve, wage} */
 export function answerLoyal(g, choice, api, by){
   const L = g.realm.loyal, A = L && L.ask; if (!A) return 'Nothing waits'; const h = g.heroes[A.hero]; if (!h){ L.ask = null; return 'Gone'; } const day = dayOf(g);
   if (choice === 'raise'){ const cost = api.wage(h)*LOYAL.raiseDays; if ((g.gold || 0) < cost) return 'The coffers cannot cover it'; api.spend(g, cost, 'wages'); h.loyal = Math.min(LOYAL.top, loyaltyOf(g, A.hero) + LOYAL.raise);
-    feed(g, `${by === 'steward' ? 'The Steward' : 'You'} gave ${A.hero} a raise: ${cost} gold. They are back at it with a will.`, {good: true}); }
+    hookNow(g, 'loyal:raise', {who: [A.hero]}); feed(g, `${by === 'steward' ? 'The Steward' : 'You'} gave ${A.hero} a raise: ${cost} gold. They are back at it with a will.`, {good: true}); }
   else if (choice === 'word'){ h.loyal = Math.min(LOYAL.top, loyaltyOf(g, A.hero) + (day - (h.worded || -99) >= LOYAL.wordGap ? LOYAL.word : LOYAL.word/2)); h.worded = day;
-    feed(g, `${by === 'steward' ? 'The Steward' : 'You'} had a word with ${A.hero}. They feel heard, for now.`); }
-  else feed(g, `${A.hero} is told not now. They take it quietly.`);
+    hookNow(g, 'loyal:heard', {who: [A.hero]}); feed(g, `${by === 'steward' ? 'The Steward' : 'You'} had a word with ${A.hero}. They feel heard, for now.`); }
+  else { hookNow(g, 'loyal:notnow', {who: [A.hero]}); feed(g, `${A.hero} is told not now. They take it quietly.`); }
   L.log.push({day, hero: A.hero, choice, by: by || 'you'}); if (L.log.length > 30) L.log.splice(0, L.log.length - 30); L.ask = null; return null; }
 /* the Steward's answer by the Purse: a word first; a raise only above the reserve, under Arm or Build, when a word was lately given */
 export function stewardLoyal(g, api){ const L = g.realm.loyal, A = L && L.ask; if (!A) return; const h = g.heroes[A.hero], purse = (g.charter || {}).purse || 'Arm';

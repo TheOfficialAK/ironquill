@@ -9,7 +9,10 @@
    4. Lines are built from pieces with slots (names, items, bosses, numbers), so the same moment rarely sounds the same.
    5. Turn-taking: two to four turns; a fight cuts a conversation off and it may pick back up afterwards.
    6. Memory: heroes bring up earlier contracts. How they talk to each other nudges their bonds when the contract ends. */
+import { EVERY, everydaySay, everydayEx, bare } from './everyday.js';      /* everyday small talk (TK, iq-m5-307) */
 import { runTopics } from './talkrun.js';
+import { linesFor, answersFor } from './talkhook.js';      // the dungeon's moments by their kind (TK3, iq-m5-307)
+import './talklines.js';      // the hook's banks, registered
 import { CONVOS, SOLO, THEMES, SOLO_CLS } from './banter.js';
 import { fits as wordsFit } from './wordfit.js';
 import { POWER_TALK, POWER_FIERCE } from './powertalk.js';      // legendary finds and powers going off (iq-m5-199)
@@ -929,11 +932,20 @@ const bondOf = (run, a, b) => (a && b && run.bonds) ? (run.bonds[[a.name, b.name
 const shortNoun = name => { const n = String(name || '').split(' of ')[0].trim().split(' ').pop(); return n ? n.toLowerCase() : 'that'; };
 const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const numWord = n => (n >= 0 && n <= 12 && Number.isInteger(+n)) ? WORDS[n] : String(n);
+/* the hook's lines for a dungeon moment (TK3): an exchange between two of the party when the opener's voice has one, else
+   one of them says a line of the kind's own (or its family's), never one said lately; null when nothing fits */
+function fromHook(run, B, kind, st){ if (!st.length) return null; const a = pick(B, st), va = voiceOf(a), M = vmem(run), C = new Set(friendDown(run) ? ['hurt'] : []), ok = s => { const m = /^\{([a-z]+)\}/.exec(s); return !m || C.has(m[1]); };      /* (a line tagged for a moment only when it holds: inside, a friend hurt) */
+  const X = st.length > 1 && B() < .5 ? answersFor(kind, va).filter(p => ok(p[0]) && !saidLately(M, p[0])) : [];
+  if (X.length){ const [o, r] = pick(B, X), b = pick(B, st.filter(h => h !== a)); const strip = s => s.replace(/^\{[a-z]+\}/, '').replace(/^([a-z]+\|)+/, '');
+    noteSaid(M, o); return {id: `h.${kind}.${va}.${o.length}`, lines: [{h: a, text: voiced(B, a, strip(o))}, {h: b, text: voiced(B, b, strip(r))}], topic: 'hook:' + kind, pair: [a, b]}; }
+  const L = linesFor(kind, 'company', va).filter(s => ok(s) && !saidLately(M, s)); if (!L.length) return null;
+  const s = pick(B, L); noteSaid(M, s); return {id: `h.${kind}.${va}.${s.length}`, lines: [{h: a, text: voiced(B, a, s.replace(/^\{[a-z]+\}/, '').replace(/^([a-z]+\|)+/, ''))}], topic: 'hook:' + kind, pair: null}; }
 function fromFacts(run, B, st){
   let best = null;
   for (const f of run.bb || []){ const s = scoreFact(run, f, st) * (.85 + B()*.3); if (s > .25 && (!best || s > best.s)) best = {f, s}; }
   if (!best) return null;
   const f = best.f; f.used = true;
+  if (f.k === 'hook') return fromHook(run, B, f.kind, st);      // a floor's turn, a puzzle, a master's mechanic: its own lines (sim/talkhook.js)
   const sub = subjectOf(run, f);
   // what people would say (iq-m5-114): a new piece is "boots" or "the sword", not its full name (a great find keeps its
   // name); a handful of draughts in words; gold and the tally without numbers (nobody counts out loud mid-crypt)
@@ -1101,6 +1113,13 @@ function fromMood(run, B, st){
   return {id: c.id, pri: 0, topic: 'mood', mood: c.mood, fam: c.fam, lines: c.lines};
 }
 
+/* everyday small talk in a lull (sim/everyday.js, TK): deep inside, on the road in a scene, round the camp's fire; one
+   says something about nothing much, now and then another answers */
+function fromEveryday(run, B, st){ const where = run.camp ? 'camp' : run.scene ? 'road' : 'dungeon', hs = (st || []).filter(h => !h.asleep), grave = friendDown(run); if (!hs.length) return null;
+  const h = hs[Math.floor(B()*hs.length)], v = voiceOf(h), mates = hs.filter(x => x !== h), C = new Set(where === 'camp' ? ['night'] : where === 'road' ? ['day'] : []); if (grave) C.add('hurt');      /* fitted: the camp by night, the road by day, a friend hurt */
+  if (mates.length && B() < .4){ const x = everydayEx(where, v, B, grave, C); if (x) return {id: 'everyday', pri: 0, topic: 'everyday', mood: null, lines: [{h, text: x[0]}, {h: mates[Math.floor(B()*mates.length)], text: x[1]}]}; }
+  const L = everydaySay(where, v, grave, C); if (!L.length) return null; return {id: 'everyday', pri: 0, topic: 'everyday', mood: null, lines: [{h, text: bare(L[Math.floor(B()*L.length)])}]}; }
+
 /* the moment decides what fits (iq-m5-114, the user: talk that fits the situation): with a friend down nobody cheers a
    find or a tally, and nothing is said in a light voice; a line said lately is not said again inside the span */
 const CHEERY = new Set(['power_find', 'power_fired', 'gold', 'equip', 'great_loot', 'kills', 'cache', 'nat20', 'interrupt', 'close', 'odds', 'memory']);
@@ -1115,7 +1134,7 @@ function fromBank(run, B, st){ if (st.length < 2) return null; const L = runTopi
   return {id: 'bank:' + x.E.id, pri: 1, topic: 'bank', mood: x.mood, lines: [{h: a, text: fl(x.open)}, {h: b, text: fl(x.reply)}]}; }
 export function chooseTalk(run, st){
   const B = run.br; run.ctx = run.ctx.filter(c => c.until > run.t);
-  const c = fromFacts(run, B, st) || (B() < BANK_RUN.chance ? fromBank(run, B, st) : null) || (B() < .35 ? fromPeople(run, B, st) : null) || (B() < .45 ? fromMood(run, B, st) : null) || fromLibrary(run, B, st) || fromPeople(run, B, st);
+  const c = fromFacts(run, B, st) || (B() < BANK_RUN.chance ? fromBank(run, B, st) : null) || (B() < .35 ? fromPeople(run, B, st) : null) || (B() < .45 ? fromMood(run, B, st) : null) || (B() < EVERY.run && !st.some(h => h.join && JOIN_TUNE.dungeon[h.join]) ? fromEveryday(run, B, st) : null)      /* (a newcomer's first weeks keep their own story first) */ || fromLibrary(run, B, st) || fromPeople(run, B, st);
   if (!c) return c;
   const down = friendDown(run), M = vmem(run);
   if (down && (CHEERY.has(c.topic) || (c.mood && ['merry', 'lively', 'wry', 'triumphant'].includes(c.mood)) || (!c.topic && !c.mood && c.pri === 0))) return null;

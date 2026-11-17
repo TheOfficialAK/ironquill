@@ -8,6 +8,7 @@
    - summer (Highsun to Reaping): the travelling fairs pitch their tents a little more often.
    Time away counts them too (the same journeys and prices). Pure readings of the day: no stream, no state but the note of
    the last season told. The north's high passes (Frostmoot to Candlemark) come with the north. */
+import { hookNow } from './talkhook.js';      /* told to the talk hook (TK, iq-m5-307) */
 import { dateOf, MONTHS } from './calendar.js';
 import { rankIndex } from './ranks.js';
 import { stretchById } from './roads.js';
@@ -47,7 +48,7 @@ export const monthWords = m => { const P = []; if (m >= 9) P.push(YEAR_WORDS.win
 export function yearDay(g){ if (!yearOn(g)) return; const R = g.realm, D = dateOf(day(g)), Y = R.year || (R.year = {told: null}), key = `${D.year}:${D.month}`;
   if (Y.told === key) return; Y.told = key; const P = PART_OF(D.month), was = Y.part; Y.part = P;
   if (!P || P === was) return; const text = `${MONTHS[D.month].name} begins. ${YEAR_WORDS[P]}`;
-  R.feed.push({day: day(g), text}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); Y.card = {key, part: P, text}; }
+  hookNow(g, 'year:' + P); R.feed.push({day: day(g), text}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); Y.card = {key, part: P, text}; }
 export const YEAR_TIPS = {
   feastCalendar: {title: 'The feast calendar', what: 'Every feast on fixed days each year: the monthly ones on the same day of every month, Harvest Home once a year in Reaping, each village\'s wake on its saint\'s day.', forWhat: 'Plan the Company\'s road to be in a town on its day.', how: 'The CALENDAR page lists the feasts of the places the guild has been to. The Games are yours to host: pick their date on the Treasury\'s GAMES.', page: 'year'},
   calendarPage: {title: 'The CALENDAR', what: 'The year ahead: what each season changes, the feasts and their days, the themed season and its deeds.', forWhat: 'Planning by the seasons.', how: 'Open it from the Guild screen\'s CALENDAR tile.', page: 'year'},

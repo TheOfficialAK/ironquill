@@ -4,6 +4,8 @@
    are carried like them), and a visible mark on the hero: a cape, a crest, an aura or a glow on the weapon
    (view/sublook.js). Pure data and helpers; the fighting uses the same skill kinds as sim/skills.js. */
 import { dayNo } from './realm.js';
+import { hookNow } from './talkhook.js';      /* the guild's other heroes' own moments told to the talk hook (TK6, iq-m5-307) */
+
 export const SUB_LV = [10, 30, 60];
 /* [name, what it is, the traits that lean towards it, its look {cape, crest, aura, glow: 'r,g,b' or '#hex'}, its three
    skills as sim/skills.js rows: [name, level, kind, cooldown s, power, what it does, more]] */
@@ -80,7 +82,7 @@ export function subsDay(g){
   const day = dayNo(g);
   for (const [n, h] of Object.entries(g.heroes || {})){ if (!subReady(h)){ delete h.subDay; continue; }
     if (h.subDay == null){ h.subDay = day; continue; } if (day - h.subDay < 1) continue;
-    const id = stewardSub(h); if (id && takeSub(h, id)){ delete h.subDay; h.loadout = []; h.loadoutSet = false; const R = g.realm;
+    const id = stewardSub(h); if (id && takeSub(h, id)){ hookNow(g, 'self:path', {who: [n]}); delete h.subDay; h.loadout = []; h.loadoutSet = false; const R = g.realm;
       if (R && R.feed){ R.feed.push({day, text: `${n} takes the path of the ${SUBS[id][0]}: ${SUBS[id][1].charAt(0).toLowerCase() + SUBS[id][1].slice(1)}`, good: true}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); } } }
 }
 /* tips (view/tips.js adds them) */

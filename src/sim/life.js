@@ -51,7 +51,8 @@ import { fixMonsters } from './monsters.js';
 import { freeRelics, relicLuck } from './relics.js';
 import { the, The } from './words.js';
 import { earn, spend, move } from './ledger.js';
-import { ownOf, PLACE_TUNE, hasBuilding, addRegard, feastAt, FEASTS, stepOf, STEPS, STEP_PRICE, standingAt, topOf } from './places.js';
+import { ownOf, PLACE_TUNE, hasBuilding, addRegard, feastAt, FEASTS, stepOf, STEPS, STEP_PRICE, standingAt, topOf, BUILDINGS } from './places.js';
+import { hookNow } from './talkhook.js';      /* talk everywhere: a pursuit, a signature, a feast told to the talk hook (TK4, iq-m5-307) */
 import { findCurio, CURIOS, newSets, SETS, boonText } from './curios.js';
 import { offerMaster } from './forge.js';
 import { noteHappen } from './happen.js';
@@ -894,6 +895,9 @@ function finish(g, L, name, a, H){
       spend: c => { spend(g, c, 'purchases'); L.tally.gold -= c; }, hearLegend: q => hearLegend(g, L, q, place, H), feed: (t, good) => feed(g, t, good ? {good: true} : {})};
     const R1 = pursuit(g, L, a.id, name, place, H, r, X); if (R1){ fx = Object.assign({}, R1.fx); text = R1.text; luck2 = R1.luck; done.push(...(R1.done || [])); } else { fx = {mood: .02}; text = '{hero} spends a while about {place}.'; } }
   if (fx.keep){ const c = findCurioId(g, fx.keep, place, name, `Won by ${name} ${tpl.title} in ${P.name}`); if (c) done.push(`${c.name.replace(/^./, m => m.toUpperCase())} goes in the Company's pack for the cabinet.`); }
+  // talk everywhere (TK4): what was just done here, for the talk hook (cosmetic, no draw)
+  if (fx.pu) hookNow(g, 'pursuit:' + a.id); { const Bd = BUILDINGS[a.at]; if (Bd && Bd.sig) hookNow(g, 'sig:' + Bd.sig); }
+  { const fz = feastAt(g.realm.seed, place, H); if (fz) hookNow(g, 'feast:' + fz.k); }
   // effects
   if (fx.mood) h.mood = clamp((h.mood || 0) + fx.mood, -1, 1);
   if (!(luck2 < 0)) stressLife(g, name, a.at);      // an evening at the tavern, a prayer, the baths: stress let out (sim/stress.js, iq-m5-190)

@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { hookNow } from './talkhook.js';      /* talk everywhere (TK6, iq-m5-307) */
 import { noteMechs } from './bossmech.js';
 import { commContract } from './commissions.js';
 import { stressSettle, fixStress } from './stress.js';
@@ -230,7 +231,8 @@ export function settle(g, run){
   settleSite(g, run);
   commContract(g, run);      // the guild board's commissions (sim/commissions.js, iq-m5-203): filled only by work done
   if (!run.squadName) qdSettle(g, run);      // a quest dungeon's aim met or not (sim/questdungeons.js): its quest moves on
-  if (!run.squadName){ lifeAfterContract(g, run.site, !!(run.result && run.result.won)); arcAfterContract(g, run.site, !!(run.result && run.result.won)); }      // quest steps the Company's contracts complete (sim/life.js)
+  if (!run.squadName){ hookNow(g, run.result && run.result.won ? 'co:won' : 'co:lost');      /* how the last contract went, for talk fitted to it (sim/everyday.js ctxOf) */
+    lifeAfterContract(g, run.site, !!(run.result && run.result.won)); arcAfterContract(g, run.site, !!(run.result && run.result.won)); }      // quest steps the Company's contracts complete (sim/life.js)
   if (!run.squadName) rareDeeds(g, run);      // deeds that open legendary skills
   fameAfter(g, run);      // the Hall of Fame's records (sim/fame.js, iq-m5-191)
   if (!run.squadName && R.won){ const gs0 = cs && GRADES[cs.grade]; if (gs0 && gs0.deathmark && R.flawlessBoss) markDeed(g, 'deathmark'); if (run.grand || (run.ropts && run.ropts.grand)) markDeed(g, 'grand'); }
@@ -358,7 +360,7 @@ function graveWound(g, hero, name, run){
   const days = GRAVE_DAYS*(1 - .1*((g.rooms || {}).infirmary || 0))*(1 - relicPower(g, 'mend'));
   hero.injuredUntil = (g.clock || 0) + days*DAY; hero.graveUntil = hero.injuredUntil;
   const have = new Set(hero.scars || []), pool = Object.keys(SCARS).filter(k => !have.has(k)), r = rng(hashSeed('scar', run.seed >>> 0, name));
-  const sc = pool.length ? pool[Math.floor(r()*pool.length)] : null; if (sc) hero.scars = [...(hero.scars || []), sc];
+  const sc = pool.length ? pool[Math.floor(r()*pool.length)] : null; if (sc){ hero.scars = [...(hero.scars || []), sc]; hookNow(g, 'self:scar', {who: [name]}); }
   const site = siteById(run.site);
   g.memory.push({text: `when ${name} nearly died in the Deathmark battle${site ? ' at ' + site.name : ''}`, n: (g.contracts || 0) + 1});
   g.realm.feed.push({day: dayNo(g), text: `${name} fell in the Deathmark battle${site ? ` at ${site.name}` : ''} and was carried out gravely wounded: about ${Math.round(days)} days to mend${sc ? `, and a scar to keep: ${SCARS[sc][0]} (${SCARS[sc][1].replace(/^[^:]*: /, '')})` : ''}.`, bad: true});

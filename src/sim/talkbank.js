@@ -171,7 +171,7 @@ export const TOPICS = [
     live: g => { const S = ((g.realm && g.realm.beasts && g.realm.beasts.slain) || []).filter(s => day(g) - s.day <= 8); const s = S[S.length - 1]; if (!s) return null;
       return {k: s.by === 'you' ? (s.kind === 'giant' ? 'giant' : 'ours') : 'theirs', beast: s.name.replace(/^The /, 'the '), by: s.by === 'you' ? '' : s.by}; },
     say: L('ours|proud|We brought down {beast}. I keep saying it and it still sounds made up.', 'ours|merry|The towns are buying our drinks. I could get used to this.', 'ours|wry|My arms still hurt from {beast}.',
-      'theirs|wry|{by} got {beast}. Good for them, I suppose.', 'theirs|grim|{by} killed {beast}. They say another of its kind will come, and it will remember.',
+      'theirs|wry|{by} got {beast}. Good for them, I suppose.', 'theirs|grim|{by} killed {beast}. Another of its kind will come, and remember.',
       'giant|proud|There was more beyond that lair than anyone knew. Not any more.', 'giant|tense|I still dream about that hall beyond the lair.'),
     ex: L(['ours|proud|Did you see it go down?', 'I was underneath it at the time. I felt it go down.'], ['ours|merry|Where are you hanging the head?', 'Where everyone can see it. The great hall, obviously.'],
       ['theirs|Should that have been us?', 'Maybe. There will be another.'], ['giant|How did nobody know that hall was there?', 'Nobody who found it came back to say.']),
@@ -975,8 +975,13 @@ const LIGHT = new Set(['merry', 'lively', 'triumphant', 'wry']);
 export const TALKBANK_TUNE = {chat: 2.4, ex: .38, folk: .3, keeper: .55, house: .3, reunion: .7};
 const MOODS = new Set(['lively', 'merry', 'wry', 'tense', 'weary', 'gloomy', 'awed', 'grieving', 'triumphant']);
 /* a line's parts: its keys before the text ('request|tense|...'): moods, and the sub-key the live slots must carry */
-export function parseLine(s){ const P = String(s).split('|'), text = P.pop(); let mood = null; const keys = [];
-  for (const p of P) (MOODS.has(p) ? (mood = p) : keys.push(p)); return {text, mood, keys}; }
+/* moods written in the bank that the engine does not know, read as the nearest it does (the user, 17 Nov: "A"), unless the
+   word is one of the situation's own keys (the Annals' 'proud' month) */
+export const MOOD_ALIAS = {grim: 'tense', eager: 'lively', proud: 'triumphant'};
+export const KEYS_OK = new Set(['open', 'called', 'road', 'won', 'lost', 'port']);
+export const keysOf = T => T ? (T._k || (T._k = new Set((SAMPLES[T.id] || []).flatMap(v => Object.values(v || {})).map(String)))) : new Set();
+export function parseLine(s, T){ const P = String(s).split('|'), text = P.pop(); let mood = null; const keys = [];
+  for (const p of P){ if (MOODS.has(p)) mood = p; else if (MOOD_ALIAS[p] && !keysOf(T).has(p)) mood = mood || MOOD_ALIAS[p]; else keys.push(p); } return {text, mood, keys}; }
 /* does a line's sub-key fit the situation as it is (the slots' k, wrong, mode, season, or a slot that is set) */
 const fits = (keys, v) => keys.every(k => (k === 'open' ? v.wrong === null : k === 'called' ? !!v.cap : k === 'road' ? !!v.road : k === 'won' ? v.won === true : k === 'lost' ? v.won === false : k === 'port' ? !!v.port :
   Object.values(v).includes(k)));
@@ -994,9 +999,9 @@ export function liveTopics(g, where, o = {}){ const out = [];
 export function friendHurt(g, o = {}){ const M = (o.mates || []).concat(members(g)); if (M.some(n => n !== o.name && hurtNow(g, n))) return true;
   return (((g.realm && g.realm.rejoin) || []).some(q => q && hero(g, q.name) && (q.phase === 'healers' || q.phase === 'mend'))); }
 /* the lines of one kind a situation has that fit it now, filled: [{text, mood}] (keepers and folk, a hero's say) */
-export function linesOf(T, kind, v, o = {}){ const out = []; for (const s of T[kind] || []){ const a = kind === 'ex' ? s[0] : s, P = parseLine(a); if (!fits(P.keys, v)) continue; if (o.grave && P.mood && LIGHT.has(P.mood)) continue;
+export function linesOf(T, kind, v, o = {}){ const out = []; for (const s of T[kind] || []){ const a = kind === 'ex' ? s[0] : s, P = parseLine(a, T); if (!fits(P.keys, v)) continue; if (o.grave && P.mood && LIGHT.has(P.mood)) continue;
   const text = fill(P.text, v); if (/\{\w+\}/.test(text)) continue;
-  if (kind === 'ex'){ const B = parseLine(s[1]), reply = fill(B.text, v); if (/\{\w+\}/.test(reply)) continue; out.push({text, mood: P.mood, reply}); } else out.push({text, mood: P.mood}); }
+  if (kind === 'ex'){ const B = parseLine(s[1], T), reply = fill(B.text, v); if (/\{\w+\}/.test(reply)) continue; out.push({text, mood: P.mood, reply}); } else out.push({text, mood: P.mood}); }
   return out; }
 /* a Company hero who is not there to hear (asleep, or not among the mates): a line never names them */
 function absentOf(g, name, o){ const M = o && o.mates; if (!M || !M.length) return null; const here = new Set([name, ...M]);

@@ -14,6 +14,7 @@
 import { like, isFront, isScout, isTank, KIN, CALLINGS } from './classes.js';
 import { SITE_SET, SETTINGS } from './settings.js';      // the newer dungeons' settings (iq-m5-067)
 import { rng, hashSeed } from './rng.js';
+import { hookNote } from './talknote.js';      // the puzzle told to the talk hook (TK3, iq-m5-307; talk only)
 import { checkBonus, strengthK } from './herostats.js';      // hero stats (M6.6)
 
 export const PZ = {
@@ -298,7 +299,7 @@ function waitSpot(p, i, n){ const [ax, ay] = p.at, [bx, by] = p.front, dx = ax -
 export function puzzleBegin(run, p, A){
   const P = PUZZLES[p.kind], V = P.variants[p.variant];
   run.busy = {kind: 'puzzle', p, ph: 'gather', t: 0, tries: p.tries || 0, order: solvers(P, A.standing()).map(h => h.id), dev: 0, crossed: [], cur: null};
-  if (!p.told){ p.told = true; A.log(V.see, 'warn'); }
+  if (!p.told){ p.told = true; A.log(V.see, 'warn'); hookNote(run, 'puzzle:' + p.kind); }
   run.events.push({type: 'puzzle', id: p.id, kind: p.kind, ph: 'begin'});
 }
 /* one tick of the puzzle being worked (run.busy.kind 'puzzle'); a fight breaks it off (sim/run.js), and it picks up where
