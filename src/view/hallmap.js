@@ -1069,11 +1069,26 @@ export class HallMap {
   raidDressing(run){ const d = run.d, W = d.W, away = !!(run.raid && run.raid.away), B = away ? [] : (this.L && this.L.bld) || [];      // (a rival's hall, iq-m5-276: its own furniture and banners, never ours)
     if (away) dressRival(run);      // its stone, its ground, its rooms cut away and its back walls hung (view/rivalhall.js)
     if (!d._r3) d._r3 = as3d(d.props, (x, y) => x < d.raid.zoneX && !B.some(b => b.state === 'built' && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h), true).concat(as3d(d.props.filter(p => p.type === 'statue' && !p.r3 && p.x < d.raid.zoneX), () => true));
-    const objs = (away ? (d.objs || []) : (this.objs || [])).concat(d._r3); if (!objs.length) return [];
+    const whole = away ? this.rivalWhole(run) : [];      // a rival's hall stands whole when zoomed out (BC7, iq-m5-306)
+    const objs = (away ? (d.objs || []) : (this.objs || [])).concat(d._r3).filter(o => !(away && d.hide && d.hide[Math.floor(o.y)*W + Math.floor(o.x)])); if (!objs.length) return whole;
     const host = away ? run.raid.host || {} : null, hostHer = host ? {div: 'plain', em: HERALDRY_EMS.includes(host.charge) ? host.charge : 'none'} : null;
     const at = new Set(); for (const e of run.heroes.concat(run.foes)) if (e.alive !== false || e.downed) at.add(Math.floor(e.y)*W + Math.floor(e.x));
     return objs.map(o => { let a = 1; for (let y = o.y - 1; y <= o.y + o.h && a === 1; y++) for (let x = o.x - 1; x <= o.x + o.w; x++) if (at.has(y*W + x) && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h){ a = .35; break; }
-      return {x: o.x, y: o.y, B: o.type === 'bannerpole' && host ? guildPole(art(o.type, o.v), hostHer, host.cols || ['#444', '#ccc']) : o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v), a, birds: 0, baked: false}; }); }
+      return {x: o.x, y: o.y, B: o.type === 'bannerpole' && host ? guildPole(art(o.type, o.v), hostHer, host.cols || ['#444', '#ccc']) : o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v), a, birds: 0, baked: false}; }).concat(whole); }
+  /* another guild's hall in a raid stands whole when zoomed out past WHOLE_Z, as the Quarter does (BC7, the user, 17 Nov:
+     A): each built building with its roof, the same shapes as ours (view/world/masses.js) in its country's walls and roof
+     (world/rules.js PLACE_STYLE rival_*), easing up and down, its inside hidden while it stands shut. View only */
+  rivalWhole(run){ const d = run.d, L = d.look, W = d.W; if (!L) return [];
+    if (!this.rv || this.rv.seed !== run.seed){ const P = {id: 'rival' + L.id, kind: 'guild', style: 'rival_' + L.country, banner: L.cols};
+      this.rv = {seed: run.seed, t: performance.now(), whole: false, list: (d.bld || []).filter(b => b.state === 'built').map(b => { const sb = {svc: b.svc || 'g_great', x: b.x, y: b.y, w: b.w, h: b.h, doors: b.doors || [], tier: Math.max(1, b.tier || 1)}; return {x: b.x, y: b.y, w: b.w, h: b.h, spec: makeSpec(sb, P), key: guildKey(sb, P), openK: 1, hidden: false}; })};
+      d.hide = d.hide || new Uint8Array(W*d.H); }
+    const R = this.rv, now = performance.now(), dt = Math.min(.1, (now - R.t)/1000), z = this.zoom || 1; R.t = now;
+    if (z < WHOLE_Z - .02) R.whole = true; else if (z > WHOLE_Z + .02) R.whole = false;
+    const out = [], t0 = now;
+    for (const b of R.list){ b.openK = Math.max(0, Math.min(1, b.openK + (R.whole ? -2.4 : 2.4)*dt)); const ready = isPainted(b.key) || performance.now() - t0 < 6;
+      const Bp = ready ? painted(b.key, b.spec) : null; if (Bp && b.openK < 1) out.push({x: b.x, y: b.y, B: Bp, a: 1 - b.openK, birds: 0});
+      const shut = !!Bp && b.openK <= 0; if (shut !== b.hidden){ b.hidden = shut; for (let y = b.y; y < b.y + b.h; y++) d.hide.fill(shut ? 1 : 0, y*W + b.x, y*W + b.x + b.w); } }
+    return out; }
   /* who someone of the Quarter is, what they do, what they are doing now, and whether that is worth a card (iq-m5-143) */
   personInfo(id, g){ const w = this.walkers.get(id); if (!w || !w.staff) return null; const st = w.staff, J = w.job || {}, H = g.heroes || {};
     const out = {id, name: w.name, who: '', what: '', now: '', worth: false};

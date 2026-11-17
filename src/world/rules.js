@@ -175,6 +175,14 @@ export const PLACE_STYLE = {
   camp: {tent: true}, fair: {tent: true, stripes: true},
   // the guild's own estate, the Guild Quarter (iq-m5-036): grey dressed stone and slate, no timber framing
   guild: {wall: 'greystone', base: 'greystone', roofs: ['guildslate'], imp: {wall: 'greystone', roof: 'guildslate'}, poor: {wall: 'greystone', roof: 'guildslate'}},
+  // other guilds' halls in a raid, whole when zoomed out (BC7, iq-m5-306): the guild's own shapes in their country's walls
+  // and roofs (sim/rivalhall.js COUNTRY; view/hallmap.js rivalWhole), never our grey stone and slate
+  rival_heart: {wall: 'stone', base: 'stone', roofs: ['tile'], imp: {wall: 'stone', roof: 'tile'}, poor: {wall: 'stone', roof: 'tile'}},
+  rival_weald: {wall: 'stone', base: 'stone', roofs: ['tilebrown'], imp: {wall: 'stone', roof: 'tilebrown'}, poor: {wall: 'stone', roof: 'tilebrown'}},
+  rival_fen: {wall: 'brick', base: 'stone', roofs: ['tilebrown'], imp: {wall: 'brick', roof: 'tilebrown'}, poor: {wall: 'brick', roof: 'tilebrown'}},
+  rival_downs: {wall: 'plaster', base: 'stone', roofs: ['slate'], imp: {wall: 'plaster', roof: 'slate'}, poor: {wall: 'plaster', roof: 'slate'}},
+  rival_cinder: {wall: 'darkstone', base: 'darkstone', roofs: ['darkslate'], imp: {wall: 'darkstone', roof: 'darkslate'}, poor: {wall: 'darkstone', roof: 'darkslate'}, soot: true},
+  rival_fells: {wall: 'stone', base: 'stone', roofs: ['slate'], imp: {wall: 'stone', roof: 'slate'}, poor: {wall: 'stone', roof: 'slate'}, steep: 1.15},
   // the Wealdkin's (iq-m5-187, Larkspire): living timber over carved pale stone, leaf-shingle roofs, lanterns of coloured
   // glass at the doors and eaves (view/buildart.js livewood, leafshingle, glasslamp)
   weald: {wall: 'livewood', base: 'carved', roofs: ['leafshingle', 'leafshingle', 'leafshingle'], imp: {wall: 'carved', roof: 'leafshingle'}, poor: {wall: 'livewood', roof: 'leafshingle'}, lamps: 'glass', tall: 1},
