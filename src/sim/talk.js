@@ -1134,7 +1134,7 @@ function fromBank(run, B, st){ if (st.length < 2) return null; const L = runTopi
   return {id: 'bank:' + x.E.id, pri: 1, topic: 'bank', mood: x.mood, lines: [{h: a, text: fl(x.open)}, {h: b, text: fl(x.reply)}]}; }
 export function chooseTalk(run, st){
   const B = run.br; run.ctx = run.ctx.filter(c => c.until > run.t);
-  const c = fromFacts(run, B, st) || (B() < BANK_RUN.chance ? fromBank(run, B, st) : null) || (B() < .35 ? fromPeople(run, B, st) : null) || (B() < .45 ? fromMood(run, B, st) : null) || (B() < EVERY.run ? fromEveryday(run, B, st) : null) || fromLibrary(run, B, st) || fromPeople(run, B, st);
+  const c = fromFacts(run, B, st) || (B() < BANK_RUN.chance ? fromBank(run, B, st) : null) || (B() < .35 ? fromPeople(run, B, st) : null) || (B() < .45 ? fromMood(run, B, st) : null) || (B() < EVERY.run && !st.some(h => h.join && JOIN_TUNE.dungeon[h.join]) ? fromEveryday(run, B, st) : null)      /* (a newcomer's first weeks keep their own story first) */ || fromLibrary(run, B, st) || fromPeople(run, B, st);
   if (!c) return c;
   const down = friendDown(run), M = vmem(run);
   if (down && (CHEERY.has(c.topic) || (c.mood && ['merry', 'lively', 'wry', 'triumphant'].includes(c.mood)) || (!c.topic && !c.mood && c.pri === 0))) return null;

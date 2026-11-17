@@ -26,7 +26,7 @@ export function ctxOf(g, o){ o = o || {}; const C = new Set(); if (!g) return C;
   if (w === 'rain' || w === 'storm') C.add('rain'); if (w === 'snow' || ((w === 'rain' || w === 'storm') && se === 'winter')) C.add('snow');
   if (se === 'winter' || w === 'snow') C.add('cold'); if (se === 'summer' && w === 'clear' && hr >= 11 && hr < 17) C.add('hot'); if (se) C.add(se);
   if (hr >= 21 || hr < 5) C.add('night'); else if (hr < 8) C.add('dawn'); else C.add('day');
-  { const day = today(g), A = annList().filter(a => a.day >= day - 1 && /^co:/.test(a.kind)).pop(); if (o.won || (A && A.kind === 'co:won')) C.add('won'); if (o.lost || (A && A.kind === 'co:lost')) C.add('lost'); } if (o.grave || o.hurt) C.add('hurt'); if (o.feast) C.add('feast'); if (o.market) C.add('market');
+  { const day = today(g), A = annList(g).filter(a => a.day >= day - 1 && /^co:/.test(a.kind)).pop(); if (o.won || (A && A.kind === 'co:won')) C.add('won'); if (o.lost || (A && A.kind === 'co:lost')) C.add('lost'); } if (o.grave || o.hurt) C.add('hurt'); if (o.feast) C.add('feast'); if (o.market) C.add('market');
   if (o.place && raidedNow(g, o.place)) C.add('raided'); if ((((g.realm || {}).cult || {}).threat || 0) >= 60) C.add('cult');
   const gold = g.gold || 0; if (gold > 20000) C.add('rich'); if (gold < 300) C.add('poor');
   return C; }

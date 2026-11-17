@@ -70,13 +70,16 @@ export function answersFor(kind, voice){ const out = [], f = famOf(kind); for (c
 
 /* what has happened lately that the speaker could talk of, newest first: {kind, at (the place), day, hero} from what the
    sim has written (the events' log) and what the views announced */
-const ANN = [];
-export function announce(e){ ANN.push(Object.assign({t: Date.now()}, e)); if (ANN.length > 40) ANN.splice(0, ANN.length - 40); }
+/* kept per guild (a second guild in the same page or check never hears the first one's moments) */
+const ANNS = new WeakMap(), NONE = [];
+const annOf = (g, make) => { if (!g || typeof g !== 'object') return NONE; let L = ANNS.get(g); if (!L && make){ L = []; ANNS.set(g, L); } return L || NONE; };
+export function announce(e, g){ const ANN = annOf(g || LAST, true); if (ANN === NONE) return; ANN.push(Object.assign({t: Date.now()}, e)); if (ANN.length > 40) ANN.splice(0, ANN.length - 40); }
+let LAST = null;
 /* the sim's moments the event log does not keep (TK4 to TK7): a pursuit, a signature, a feast, the Treasury's spending, a
    meeting inside; once a kind a day, kept in memory only (cosmetic, never in the save, never a random draw) */
-export function hookNow(g, kind, o){ if (!g) return; const day = Math.floor((g.clock || 0)/1800) + 1; const who = o && o.who ? o.who.join('|') : ''; if (ANN.some(a => a.kind === kind && a.day === day && (a.who ? a.who.join('|') : '') === who)) return; announce(Object.assign({kind, day}, o || {})); }
-export const annList = () => ANN.slice();
-export function recent(g, where, o){ o = o || {}; const day = Math.floor((g.clock || 0)/1800) + 1, out = [], E = (g.ev && g.ev.log) || [];
+export function hookNow(g, kind, o){ if (!g) return; LAST = g; const ANN = annOf(g, true), day = Math.floor((g.clock || 0)/1800) + 1; const who = o && o.who ? o.who.join('|') : ''; if (ANN.some(a => a.kind === kind && a.day === day && (a.who ? a.who.join('|') : '') === who)) return; announce(Object.assign({kind, day}, o || {}), g); }
+export const annList = g => annOf(g || LAST).slice();
+export function recent(g, where, o){ o = o || {}; const ANN = annOf(g), day = Math.floor((g.clock || 0)/1800) + 1, out = [], E = (g.ev && g.ev.log) || [];
   for (let i = E.length - 1; i >= 0 && out.length < HOOK.fresh; i--){ const e = E[i], kind = e.at + ':' + e.id, f = famOf(kind), R = f && REACT[f]; if (!R || day - e.day > R.span) continue;
     if ((e.at === 'street' || e.at === 'town') && where !== 'town' && where !== 'hall') continue; out.push({kind, day: e.day, text: e.text}); }
   for (let i = ANN.length - 1; i >= 0 && out.length < HOOK.fresh; i--){ const a = ANN[i]; if (a.day != null && day - a.day > ((REACT[famOf(a.kind)] || {}).span || HOOK.span)) continue; if (a.where && a.where !== where) continue; out.push(a); }
