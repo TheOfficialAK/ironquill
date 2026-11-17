@@ -19,7 +19,7 @@ import { stewardMayFit, keptFrom } from './gear.js';
 import { fitGain } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
 import { placeById, WALK_PX } from './world.js';
 import { stepAt } from './places.js';
-import { DAY, HOUR, dayNo, siteById, SITES, siteLevel, blocked, pathLen } from './realm.js';
+import { DAY, HOUR, dayNo, siteById, SITES, siteLevel, blocked, pathLen, STEWARD_PICK } from './realm.js';
 import { injured } from './hall.js';
 import { priceScale } from './town.js';
 import { seatHour, fixCompany, pathBetween, legHours, placeName, campPt } from './company.js';
@@ -97,9 +97,9 @@ export function campWork(g, lv, placeId){
   const C = placeId ? {id: campId(placeId), place: placeId} : theCamp(g); if (!C) return null;
   const top = lv + ({Bold: 2, Steady: 0, Careful: -2})[(g.charter || {}).temperament || 'Steady'];
   let best = null;
-  for (const s of SITES){ if (s.gone || blocked(g, s)) continue; const L = siteLevel(g, s); if (L > top + 1 || L < top - 6) continue;
+  for (const s of SITES){ if (s.gone || blocked(g, s)) continue; const L = siteLevel(g, s); if (L > top + 1 || L < lv - STEWARD_PICK.below) continue;      /* (the Steward's own rule: never far under the party, realm.js STEWARD_PICK; iq-m5-316) */
     if (!nearCamp(g, C, s.id)) continue; const st = g.realm.sites[s.id] || {};
-    const sc = 10 - Math.abs(top - 1 - L)*1.2 + (st.clears ? 0 : 4) - ((st.quietUntil || 0) > (g.clock || 0) ? 4 : 0) - (st.last && dayNo(g) - st.last < 1 ? 3 : 0);
+    const sc = 10 - Math.abs(top - 1 - L)*1.2 + (!st.clears && L >= lv - STEWARD_PICK.below ? 4 : 0) - ((st.quietUntil || 0) > (g.clock || 0) ? 4 : 0) - (st.last && dayNo(g) - st.last < 1 ? 3 : 0);
     if (!best || sc > best.sc || (sc === best.sc && s.id < best.s.id)) best = {s, sc}; }
   return best ? best.s : null;
 }
