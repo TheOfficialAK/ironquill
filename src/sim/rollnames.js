@@ -36,7 +36,7 @@ export function spaceOf(gk){ if (SPACE[gk]) return SPACE[gk]; const G = GROUPS[g
   for (const r of ROOTS) for (const e of G.ends){ const n = cap(r + e); if (!AVOID.has(n)) out.push(n); }
   for (const m of MAKERS) for (const n of G.nouns) out.push(`${m}'s ${n}`);
   return SPACE[gk] = out; }
-export const AVOID = new Set(['Frostbite', 'Thornward', 'Ravenbite', 'Stormcall', 'Nightfang', 'Emberwake']);
+export const AVOID = new Set(['Hollowheart', 'Frostbite', 'Thornward', 'Ravenbite', 'Stormcall', 'Nightfang', 'Emberwake']);
 export const allRolled = () => Object.keys(GROUPS).flatMap(spaceOf);
 const ORD = ['', 'the Second', 'the Third', 'the Fourth', 'the Fifth', 'the Sixth', 'the Seventh', 'the Eighth', 'the Ninth', 'the Tenth'];
 /* the k-th name of a group, dealt in an order seeded by the realm (a stride coprime with the space) */
