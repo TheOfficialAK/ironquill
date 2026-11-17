@@ -46,7 +46,7 @@ export function slotPop(h, g, m, hh, n, x, y, w, ht){
     if (!L.length) line(swap ? 'Nobody here wears something this hero could wear in its place.' : `Nobody ${SPOT_WORD[spot]} can wear it.`, FAINT);
     for (const t of L){ const o = G.heroes[t.name], cl = changeLine(o, t.slot, it), back = swap && t.back ? changeLine(hh, sl, t.back) : '';
       const txt = `${t.name}: ${cl || 'no change'}${swap && t.back ? `; ${n} gets ${the(t.back.name)}${back ? ` (${back})` : ''}` : t.back ? `; ${the(t.back.name)} goes into ${STORE_WORD[spot]}` : ''}.`, L2 = wrap(txt, iw - 68);
-      const RH = Math.max(h.thumb ? h.thumb() : 24, L2.length*10 + 4); rows.push({h: RH, draw: (by, H) => { L2.forEach((l, i) => T(g, l, px + 8, by + 2 + i*10, i === 0 && better(cl) ? GREEN : DIM)); const bx = px + pw - 70;
+      const RH = Math.max(h.thumb ? h.thumb() + 1 : 24, L2.length*10 + 4); rows.push({h: RH, draw: (by, H) => { L2.forEach((l, i) => T(g, l, px + 8, by + 2 + i*10, i === 0 && better(cl) ? GREEN : DIM)); const bx = px + pw - 70;
         nine(g, 'plate', bx, by, 62, 20, 4); T(g, swap ? 'SWAP' : 'GIVE', bx + 31, by + 7, GOLD, 'center');
         H.push({x: bx, y: by - 1, w: 62, h: RH, fn: () => done(givePiece(G, n, sl, t.name, swap), swap ? `${n} and ${t.name} swap: ${t.name} wears ${the(it.name)}.` : `${n} gives ${the(it.name)} to ${t.name}.`), tip: swap ? 'swapWith' : 'giveTo'}); }}); }
     buttons([{label: 'BACK TO THE SLOT', col: DIM, fn: () => { m.pop = {k: 'slot', id: sl}; }}]); }
@@ -63,7 +63,7 @@ export function slotPop(h, g, m, hh, n, x, y, w, ht){
     if (!C.length) line(`Nothing in ${STORE_WORD[spot]} or worn by anyone ${SPOT_WORD[spot]} fits ${n}'s ${SLOT_WORD[sl]}.`, FAINT);
     for (const c of C){ const R0 = readFor(hh, c.it, sl), d0 = R0.ch[R0.main], cl = Math.abs(d0) >= .0005 ? `${pctWord(d0)} ${MAIN_WORD[R0.main]}` : '', from = c.from === 'stash' ? 'in the stash' : c.from === 'pack' ? 'in the pack' : `worn by ${c.from}`;
       const nl = wrap(`${c.it.name}  ·  ${c.it.power}`, iw - 92), dl = wrap(`${cl || 'no change'}  ·  ${from}${c.it.keepFor === n ? ', kept for ' + n : ''}`, iw - 92), lab = c.from === 'stash' || c.from === 'pack' ? 'WEAR' : c.swap ? 'SWAP' : 'TAKE';
-      const RH = Math.max(h.thumb ? h.thumb() : 24, (nl.length + dl.length)*10 + 4); rows.push({h: RH, draw: (by, H) => {      /* (a thumb's tap a row, iq-m5-215) */ blit(g, 'sslot', px + 8, by); if (c.it.rar !== 'com') blit(g, 'sring_' + c.it.rar, px + 8, by); blit(g, itemIcon(c.it), px + 9, by + 1);
+      const RH = Math.max(h.thumb ? h.thumb() + 1 : 24, (nl.length + dl.length)*10 + 4); rows.push({h: RH, draw: (by, H) => {      /* (a thumb's tap a row, iq-m5-215) */ blit(g, 'sslot', px + 8, by); if (c.it.rar !== 'com') blit(g, 'sring_' + c.it.rar, px + 8, by); blit(g, itemIcon(c.it), px + 9, by + 1);
         nl.forEach((l, i) => T(g, l, px + 32, by + 1 + i*10, RCOL[c.it.rar] || CREAM)); dl.forEach((l, i) => T(g, l, px + 32, by + 1 + (nl.length + i)*10, better(cl) ? GREEN : cl ? RED : FAINT));
         H.push({x: px + 6, y: by - 1, w: iw - 60, h: RH - 2, tip: {item: c.it, who: n}});
         const bx = px + pw - 66; nine(g, 'plate', bx, by, 58, 20, 4); T(g, lab, bx + 29, by + 7, lab === 'WEAR' ? GREEN : GOLD, 'center');
