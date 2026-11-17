@@ -128,6 +128,7 @@ export function dismissHero(g, n){
       if (Q.hero === n){ if (Q.picks.length) Q.hero = Q.picks[0]; else { const z = ((R.rivals && R.rivals.list) || []).find(r => r.id === Q.from); if (z) z.pfAsk = 0; R.request = null; } } }
     const Tr = R.tre && R.tre.trainer; if (Tr && Tr.hours) delete Tr.hours[n];
     for (const w of (R.tre && R.tre.wishes) || []) if (w.hero === n && w.state === 'open') w.state = 'gone';
+    if (R.loyal && R.loyal.ask && R.loyal.ask.hero === n) R.loyal.ask = null;      /* (a word they asked for goes with them; the log of answers is history and keeps its names, sim/loyalty.js; iq-m5-316) */
     if (R.pu){ if (R.pu.thread && R.pu.thread.hero === n) delete R.pu.thread; const Cu = R.pu.cut; if (Cu) for (const k of Object.keys(Cu)) if (Cu[k] && typeof Cu[k] === 'object') delete Cu[k][n]; }
     const Ls = R.lists && R.lists.table; if (Ls) for (const e of Ls) if (e.us && e.name === n){ e.us = false; e.city = true; }      /* (a champion still: they ride for the city now) */
     for (const b of R.backs || []) if (Array.isArray(b.names)) b.names = b.names.filter(x => x !== n);
