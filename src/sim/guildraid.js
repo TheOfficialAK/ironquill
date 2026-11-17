@@ -14,6 +14,7 @@
    sim/meet.js), the haul shared by heads. Renown as a contract of the grade, under the usual caps; the master is stronger
    for the parties it faces (GR.heart). The squads' own parties and watching the other wings live are hooks for later
    (`GR_HOOKS`). Never a story step; nothing else's dice move. */
+import { hookNow } from './talkhook.js';      /* told to the talk hook (TK, iq-m5-307) */
 import { rng, hashSeed } from './rng.js';
 import { rankIndex } from './ranks.js';
 import { SITES, siteById, blocked } from './realm.js';
@@ -54,7 +55,7 @@ export function proposeGraid(g, api, sid){ const D = raidOf(api, sid); if (!D) r
 export function launchGraid(g, api, plan){ const why = graidWhy(g, api, plan && plan.site); if (why) return why; if (!plan.parties || plan.parties.length !== 2) return 'Two parties are needed beside the Company';
   if (!api.setNext(g, plan.site)) return 'The Company cannot go there yet'; const G = fixGraid(g);
   G.plan = {site: plan.site, name: plan.name, wings: plan.wings, parties: plan.parties.map(p => Object.assign({}, p)), set: dayOf(g)};
-  feed(g, `A guild raid is set on ${plan.name}: the Company takes ${plan.wings[0]}, ${plan.parties[0].name} ${plan.wings[1]}, ${plan.parties[1].name} ${plan.wings[2]}.`, {good: true}); return null; }
+  hookNow(g, 'graid:set'); feed(g, `A guild raid is set on ${plan.name}: the Company takes ${plan.wings[0]}, ${plan.parties[0].name} ${plan.wings[1]}, ${plan.parties[1].name} ${plan.wings[2]}.`, {good: true}); return null; }
 /* a raid set and never reached goes stale after a week (sim/changes.js worldDay) */
 export function graidDay(g){ const G = g.realm && g.realm.graid; if (G && G.plan && dayOf(g) - G.plan.set > GR.week){ feed(g, `The guild raid on ${G.plan.name} has lapsed: the Company never got there, and the other parties went home.`); G.plan = null; } }
 export function cancelGraid(g){ const G = fixGraid(g); if (G.plan){ feed(g, `The guild raid on ${G.plan.name} is called off.`); G.plan = null; } }
@@ -77,7 +78,7 @@ export function graidSettle(g, run){ const G = fixGraid(g), O = run.ropts && run
   G.last[run.site] = day; G.plan = null;
   const rec = {day, site: run.site, name: O.name, won: !!R.won, shut: O.shut, round: O.round, with: O.parties.map(p => ({name: p.name, pulled: p.pulled}))}; G.log.push(rec); if (G.log.length > 30) G.log.splice(0, G.log.length - 30);
   const fellW = O.parties.filter(p => !p.pulled).map(p => p.name);
-  feed(g, O.shut ? `The guild raid on ${O.name} ended at the heart's door: ${fellW.join(' and ')} fell back from their wings, and no lever opened the way.` : R.won ? `The guild raid on ${O.name} is won: the master at its heart is down${O.round ? `, the Company having gone round for ${fellW[0]}'s lever` : ''}.` : `The guild raid on ${O.name} failed at the heart; everyone came out carrying their own.`, R.won ? {good: true} : {bad: true});
+  hookNow(g, O.shut ? 'graid:shut' : R.won ? 'graid:won' : 'graid:lost'); feed(g, O.shut ? `The guild raid on ${O.name} ended at the heart's door: ${fellW.join(' and ')} fell back from their wings, and no lever opened the way.` : R.won ? `The guild raid on ${O.name} is won: the master at its heart is down${O.round ? `, the Company having gone round for ${fellW[0]}'s lever` : ''}.` : `The guild raid on ${O.name} failed at the heart; everyone came out carrying their own.`, R.won ? {good: true} : {bad: true});
   return rec; }
 /* the continuity engine's eye: a plan never names a dungeon that is not a raid dungeon, never two parties of one guild */
 export function graidFaults(g, api){ const G = g.realm && g.realm.graid, out = []; if (!G || !G.plan) return out; if (!raidOf(api, G.plan.site)) out.push(`a guild raid set on ${G.plan.site}, not a raid dungeon`);

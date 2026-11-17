@@ -7,12 +7,13 @@
    may take its mythic form (sim/monsters.js mythicReach; the user's note of 14 Nov).
    This file tells the guild when a mythic grade opens: once a day it reads the gate, and when it has risen it charts what
    it opens and says so on the feed and as the unlock ladder's note. */
+import { hookNow } from './talkhook.js';      /* told to the talk hook (TK, iq-m5-307) */
 import { mythicTop, chart, dayNo } from './realm.js';
 export function mythicDay(g){
   const R = g && g.realm; if (!R) return; const top = mythicTop(g), was = R.mythicSeen || 8; if (top <= was) return;
   R.mythicSeen = top; R.mythicOn = dayNo(g); chart(g);
   const text = top >= 10 ? 'Grade X has opened: the guild has cleared three Grade IX dungeons, and the deepest work of all is open to it.' : 'Grade IX has opened: with the Crypt of Ash cleared, the mythic grades lie open to a guild of rank S.';
-  R.feed.push({day: dayNo(g), text, good: true}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80);
+  hookNow(g, 'grade:mythic'); R.feed.push({day: dayNo(g), text, good: true}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80);
   g.notes = g.notes || []; g.notes.push({t: Date.now(), text, kind: 'gold'}); if (g.notes.length > 20) g.notes.shift();
 }
 export const MYTHIC_TIPS = {

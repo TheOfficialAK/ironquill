@@ -24,6 +24,7 @@ export async function allKinds(){ await imp('src/view/citymap.js');
   for (const k of new Set(PU.PURSUITS)) out.push('pursuit:' + k);
   const MU = await imp('src/sim/muster.js'); for (const k of Object.keys(MU.ORDERS)) out.push('order:' + k);
   for (const k of ['won', 'lost', 'lairwon', 'lairlost', 'quest', 'questfail']) out.push('squad:' + k); for (const k of ['scar', 'path', 'wish']) out.push('self:' + k);
+  for (const k of ['rift:open', 'rift:closed', 'rift:rival', 'graid:set', 'graid:won', 'graid:lost', 'graid:shut', 'loyal:ask', 'loyal:raise', 'loyal:heard', 'loyal:notnow', 'year:winter', 'year:thaw', 'year:harvest', 'year:summer', 'theme:begin', 'theme:earned', 'grade:mythic', 'adapt:up', 'adapt:fade']) out.push(k);      /* M6.4 to M6.6 */
   return [...new Set(out)]; }
 
 export async function judge(o){ o = o || {}; const H = await imp(AT), kinds = (await allKinds()).concat(o.extra || []), enf = o.enforce || ENFORCED || new Set(Object.keys(H.REACT)), bad = [], cov = {full: 0, some: 0, none: 0, voices: {}}, fams = {};

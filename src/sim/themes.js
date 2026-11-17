@@ -5,6 +5,7 @@
    deeds on the CALENDAR page: meet any three for the reward, a livery colour of its own, sewn free. No change to the rules
    (t2 A). Never part of the sim's own dice: main.js hands it the server's time (`themesTick`), and a tool that never does
    leaves it empty. The deeds read the save's own counters against where they stood when the season began. */
+import { hookNow } from './talkhook.js';      /* told to the talk hook (TK, iq-m5-307) */
 export const THEME_TUNE = {days: 28, epoch: Date.UTC(2026, 10, 2), need: 3};
 export const THEMES = [
   {id: 'ember', name: 'The Season of Embers', cols: ['#3a1c14', '#f08a3a'], what: 'Forges burn late and the Cinder Reach glows on the skyline.', deeds: ['rifts2', 'heat', 'named', 'contracts8']},
@@ -34,9 +35,9 @@ const counts = g => Object.fromEntries(Object.entries(SEASON_DEEDS).map(([k, D])
 /* the server's time handed in (main.js, once a minute or so): a new season begins with the counters where they stand;
    deeds met are marked, and three met give the season's colours */
 export function themesTick(g, ms){ const A = themeAt(ms); if (!A || !g || !g.realm) return null; const T = fixThemes(g);
-  if (T.n !== A.n){ T.n = A.n; T.id = A.theme.id; T.base = counts(g); T.met = []; g.realm.feed.push({day: Math.floor((g.clock || 0)/1800) + 1, text: `${A.theme.name} begins. ${A.theme.what} Its deeds are on the CALENDAR page.`, good: true}); }
+  if (T.n !== A.n){ hookNow(g, 'theme:begin'); T.n = A.n; T.id = A.theme.id; T.base = counts(g); T.met = []; g.realm.feed.push({day: Math.floor((g.clock || 0)/1800) + 1, text: `${A.theme.name} begins. ${A.theme.what} Its deeds are on the CALENDAR page.`, good: true}); }
   const C = counts(g); for (const k of A.theme.deeds){ if (T.met.includes(k)) continue; if ((C[k] || 0) - (T.base[k] || 0) >= SEASON_DEEDS[k].need) T.met.push(k); }
-  if (T.met.length >= THEME_TUNE.need && !T.got.includes(A.theme.id)){ T.got.push(A.theme.id); g.realm.feed.push({day: Math.floor((g.clock || 0)/1800) + 1, text: `The guild has earned ${A.theme.name.replace(/^The /, 'the ')}'s colours: they can be sewn free through the Treasury's livery.`, good: true}); }
+  if (T.met.length >= THEME_TUNE.need && !T.got.includes(A.theme.id)){ T.got.push(A.theme.id); hookNow(g, 'theme:earned'); g.realm.feed.push({day: Math.floor((g.clock || 0)/1800) + 1, text: `The guild has earned ${A.theme.name.replace(/^The /, 'the ')}'s colours: they can be sewn free through the Treasury's livery.`, good: true}); }
   return A; }
 /* the CALENDAR page's season block */
 export function themeView(g, ms){ const A = themeAt(ms); if (!A) return null; const T = fixThemes(g), cur = T.n === A.n;

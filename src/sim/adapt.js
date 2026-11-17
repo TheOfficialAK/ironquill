@@ -12,6 +12,7 @@
      most one slot of five a step.
    - Seen as a line in its Bestiary chapter, a feed line when it shifts, the Steward's word before a contract and the
      heroes' talk; never a number. */
+import { hookNow } from './talkhook.js';      /* told to the talk hook (TK, iq-m5-307) */
 import { isTank } from './classes.js';
 import { rankIndex } from './ranks.js';
 import { FAMILIES } from './monsters.js';      // (read only at play, never as the module loads)
@@ -55,7 +56,7 @@ const pl = fam => (FAMILIES[fam] && FAMILIES[fam].plural) || fam;
 function note(g, A, fam, F, k){ const day = dayOf(g);
   A.log.push({day, fam, k, step: F.step, way: F.way}); if (A.log.length > 30) A.log.splice(0, A.log.length - 30);
   const R = g.realm, text = k === 'up' ? `Word from the dungeons: the ${pl(fam)} have learned from the Company's ${WAY_WORDS[F.way]}, and come on now with ${COUNTER_WORDS[ADAPT.counter[F.way]]}.` : `The ${pl(fam)} are slipping back to their old ways, now the Company fights them differently.`;
-  R.feed.push({day, text, good: k !== 'up'}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); return {fam, k}; }
+  hookNow(g, 'adapt:' + k); R.feed.push({day, text, good: k !== 'up'}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); return {fam, k}; }
 /* the Bestiary chapter's line (view), and the Steward's word before a contract (sim/trip.js) */
 export function adaptLine(g, fam, plural){ const A = adaptOf(g, fam); if (!A) return null; const how = A.step >= 3 ? 'have changed a great deal' : A.step === 2 ? 'have changed' : 'have begun to change';
   return `They ${how} to meet the Company's ${WAY_WORDS[A.way]}: ${COUNTER_WORDS[A.counter]} than before.`; }

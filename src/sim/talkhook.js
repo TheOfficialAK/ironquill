@@ -43,10 +43,12 @@ export const REACT = {
   'puzzle': ROW('company', .7, 1), 'mech': ROW('company', .8, 1), 'meet': ROW('company guild', .7, 1),
   'pursuit': ROW('company heroes folk keeper', .5, 1), 'signature': ROW('company folk keeper', .55, 1), 'feast': ROW('company heroes folk keeper house', .6, 1, 2),
   'treasury': ROW('company heroes folk keeper house guild', .55, 1, 3),
+  'rift': ROW('company heroes folk keeper guild', .7, 1, 2), 'graid': ROW('company heroes house guild', .7, 1, 2), 'loyal': ROW('company heroes house', .6, 1, 2),
+  'year': ROW('company heroes folk keeper house', .5, 1, 3), 'theme': ROW('company heroes house', .5, 1, 3), 'grade': ROW('company heroes guild', .8, 1, 3), 'adapt': ROW('company heroes', .6, 1, 2),      /* M6.4 to M6.6 (iq-m5-299 to 301): a Rift, a guild raid, loyalty, the turning year, a themed season, the mythic grades, foes that adapt */
   'squad': ROW('company heroes house', .7, 1, 2), 'order': ROW('company heroes', .6, 1), 'self': ROW('company heroes house', .6, 1, 3)};      /* TK6: a squad's own day, a captain's order, a scar, a path, a wish: those who were there tell it, the rest heard of it */
 
 /* a kind's family: 'road:ambush' by the road's table, the rest by their prefix */
-const PREFIX = {aura: 'floor:aura', mod: 'floor:cond', happen: 'floor:happen', twist: 'floor:twist', mythic: 'floor:mythic', puzzle: 'puzzle', mech: 'mech', meet: 'meet', pursuit: 'pursuit', sig: 'signature', feast: 'feast', tre: 'treasury', squad: 'squad', order: 'order', self: 'self'};
+const PREFIX = {aura: 'floor:aura', mod: 'floor:cond', happen: 'floor:happen', twist: 'floor:twist', mythic: 'floor:mythic', puzzle: 'puzzle', mech: 'mech', meet: 'meet', pursuit: 'pursuit', sig: 'signature', feast: 'feast', tre: 'treasury', squad: 'squad', order: 'order', self: 'self', rift: 'rift', graid: 'graid', loyal: 'loyal', year: 'year', theme: 'theme', grade: 'grade', adapt: 'adapt'};
 export function famOf(kind){ const [p, id] = String(kind).split(':'); if (p === 'road' || p === 'water' || p === 'street' || p === 'town') return EVENT_FAM[id] || null; return PREFIX[p] || null; }
 
 /* the banks: lines by kind and by family, registered by their own files */
