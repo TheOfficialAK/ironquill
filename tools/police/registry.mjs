@@ -144,6 +144,7 @@ import * as MS307 from './masses307.mjs';      // the mass grammar: the Quarter,
 import * as TH307 from './talkhook.mjs';      // talk everywhere: every event kind has its row and its lines (TK1 on, iq-m5-307)
 import * as SW290 from './sweep290.mjs';      // the fixes release: the speed box everywhere, the visual sweep (iq-m5-290)
 import * as SLOTS314 from './skillslots314.mjs';      // the four skill slots in the player's hands (iq-m5-314)
+import * as SIGHTS309 from './sights309.mjs';      // sights by the roads and the south's hamlets (iq-m5-309)
 import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS, read only (iq-m5-292)      // the user's points of 14 Nov: the quest book found, the master read whole, watched scenes at the game's pace, no squad cutscene, carried out, INSTINCTS (iq-m5-289)
 import * as H311 from './hall311.mjs';      // the trophy hall and the treasure room filled by what it holds (iq-m5-311)
 import * as TOMES312 from './tomes312.mjs';      // TOMES AND DEEDS under COLLECTIONS: tomes found and read, deeds of legend by calling, never an unlearned name (iq-m5-312)
@@ -235,6 +236,7 @@ export function registry(o = {}){
     ['world', 'the treasure room filled by what it holds (iq-m5-311)', () => H311.world()], ['data', 'the trophy hall: rows, great places, the shelf, a trophy\'s story (iq-m5-311)', () => H311.data()],
     ['data', 'the collections catch up with M6: chapters, curios, relics, trophies (CG1)', () => COLL310.data()], ['sim', 'the collections catch up with M6: deeds reached, finds, a rival\'s head taken back (CG1)', () => COLL310.sim()], ['sim', 'the collections: the Rifts and the mythic grades (CG2)', () => COLL310.sim2()],
     ['data', 'tomes and deeds: the book, its tips, its talk, no boon (iq-m5-312)', () => TOMES312.data()], ['sim', 'tomes and deeds: every tome and deed in the book, nothing unlearned named (iq-m5-312)', () => TOMES312.sim()],
+    ['data', 'sights and hamlets: placed, drawn, tipped, talked of (iq-m5-309)', () => SIGHTS309.data()], ['sim', 'sights: the Steward stops only on the way, never twice a month, capped (iq-m5-309)', () => SIGHTS309.sim()],
     ['static', 'the realm map fills when zoomed out', () => RH292.statics()], ['tools', 'the realm map fills when zoomed out: in the browser', () => RH292.tools()],
     ['static', 'road scenes hold their frame', () => SC274.statics()], ['tools', 'road scenes hold their frame: every scene in the browser', () => SC274.tools()],
     ['static', 'camps: sleepers at their beds, sitters on their seats, struck and framed (iq-m5-285)', () => CP285.statics()], ['world', 'sleepers in their beds, every bed and facing (iq-m5-285)', () => CP285.sleepers()], ['world', 'sitters on their seats, every seat and facing (iq-m5-285)', () => CP285.seats()],

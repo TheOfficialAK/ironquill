@@ -29,7 +29,7 @@ const where = p => p === 'hall' ? 'the hall' : siteById(p) ? `the camp at ${site
 
 /* where the Company is, or where it is going: the place it rests at, the site it is in, or its journey's end */
 export function companyGoal(g){ const T = g.realm && g.realm.trip; if (!T) return 'hall';
-  if (T.phase === 'home') return T.place || 'hall'; if (T.phase === 'delve') return T.site; if (T.phase === 'back') return 'hall';
+  if (T.phase === 'home') return T.place || 'hall'; if (T.phase === 'delve') return T.door || T.site; if (T.phase === 'back') return 'hall';
   return T.kind === 'move' ? T.dest : T.site; }
 /* is the Company resting at p now (so a hero arriving there joins it)? */
 const restsAt = (g, p) => { const T = g.realm.trip; return !T ? p === 'hall' : T.phase === 'home' && (T.place || 'hall') === p; };
@@ -121,7 +121,7 @@ export function rejoinHour(g){
       if (restsAt(g, q.to)){ if (!T.carry) T.carry = []; (injured(g, h) ? T.carry : T.party).push(q.name); L.splice(L.indexOf(q), 1); backFrom(g, q, h);
         feed(g, `${q.name} rejoins the Company at ${where(q.to)}.`, true); continue; }
       // the Company has moved on (or is in the dungeon here): follow it, or wait at its camp until it comes out
-      const T2 = g.realm.trip; if (T2 && T2.phase === 'delve' && T2.site === q.to){
+      const T2 = g.realm.trip; if (T2 && T2.phase === 'delve' && (T2.site === q.to || (T2.door && T2.door === q.to))){      // (or down by a city's own way, SF1)
         if (q.run && FINDER_HOOKS.join && FINDER_HOOKS.join(g, q.name)){ L.splice(L.indexOf(q), 1); feed(g, `${q.name} goes in after the Company and catches up with it.`, true); }      // back from a Party Finder run: in after them (iq-m5-211)
         continue; }
       const to = companyGoal(g); if (to === q.to) continue;

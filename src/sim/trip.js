@@ -56,7 +56,8 @@ import { SET_IDS as SETS_ALL } from './setdata.js';
 const setNeedMap = g => { const out = {}; for (const id of SETS_ALL) if (((g.sets || {}).got || {})[id]) out[id] = setMissingOf(g, id); return out; };      // item sets (iq-m5-217)
 import { huntDest, huntSetOut, huntBegin, huntEnd, giantAfter, giantBegin, beastName, BEAST } from './beasts.js';      // the great beasts (iq-m5-277, M6.2)
 import { holdFor } from './together.js';      // a town held with an ally against the Cult: the Company waits there for the night (iq-m5-291)
-import { jointDepart, jointDone } from './waitroom.js';      // a joint run: the partner's party planned to be inside when the Company arrives (iq-m5-291)
+import { jointDepart, jointDone } from './waitroom.js';
+import { sightOnWay, addSight, sightFire } from './sights.js';      // a sight on the way, now and then (iq-m5-309, the south filled)      // a joint run: the partner's party planned to be inside when the Company arrives (iq-m5-291)
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
 export const REST = {Push: 1, Balanced: 2.5, Protect: 5};
@@ -306,6 +307,7 @@ function tollRound(g, T, e){
   path = path || withNights(Object.assign(pts, {hours, legs: [{mode: 'foot', t0: 0, t1: 1, l0: 0, l1: 1}]}), hourOfDay(g));
   const leftAll = legs.reduce((a, L) => a + (L.h || 0), 0)*(1 - f), H = legHours(g, path), extra = Math.max(0, Math.round((H - leftAll)*10)/10);
   // the clock from here: what has been played out stays behind; what is still to come on the road keeps its order
+  T.events = T.events.filter(x => x.done || x === e || !x.sight);      // (a sight still ahead is on the old way: it goes round and passes it by)
   const rest = T.events.filter(x => !x.done && x !== e);
   for (const x of T.events) if (x.done && x !== e){ x.halt0 = x.halt; x.halt = 0; }
   for (const x of rest) x.at = Math.max(.05, Math.min(.95, (x.at - f) / Math.max(.05, 1 - f)));
@@ -398,7 +400,7 @@ export function tripStep(g){
     R.next = null;
     if (isStop(dest)){
       // a move: walk to the hall, Greywater or a city, and stay there a while
-      moveTo(g, place, dest, F.names, carry, F.stand, pick ? null : why, !!pick);
+      moveTo(g, place, dest, F.names, carry, F.stand, pick ? null : why, !!pick, false, !!(sn0 && (sn0.smith || sn0.purpose && (sn0.purpose.k === 'defend' || sn0.purpose.k === 'mend'))));      // (no sight on the way to a smith, to defend the hall or to mend)
       R.trip.purpose = purposeFor(g, pick, sn0, F, dest);      // what the Company goes there for, carried into its stay (sim/life.js PURPOSE, iq-m5-064)
       if (!pick && sn0 && sn0.smith){ R.trip.smith = sn0.smith.rest ? 'rest' : 'mend'; if (globalThis.__IQ_SMITH) globalThis.__IQ_SMITH.push({day: dayNo(g), from: place, to: dest, saves: sn0.smith.saves, h: sn0.smith.hours}); }      // (__IQ_SMITH: tools count the detours)      // to a smith to mend its gear: it stays only for the mending (sim/wear.js smithDetour, iq-m5-069)
       return 'out';
@@ -416,14 +418,16 @@ export function tripStep(g){
       if (lo){ const w = `will not take on ${site.name} while ${listNames(gap)} is away on a run: the odds for ${F.names.length} are too long (about ${Math.round(lo.p*100)} in a hundred)`;
         R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + 2*HOUR, restUntil: null, why: w}); if (pick) R.next = null; noteWait(g, w); return null; } } }
     qdDepart(g, place, site.id);      // whoever travels with the Company and is not needed there goes home from here (sim/questdungeons.js)
-    const path = withNights(groomed(g, place, pathBetween(place, site.id, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, site, 'out', F.names, path);      // the household's grooms (sim/household.js)
+    const path = withNights(groomed(g, place, pathBetween(place, site.id, g)), hourOfDay(g)), hours = legHours(g, path), events = path.door ? [] : roadEvents(g, site, 'out', F.names, path);      // the household's grooms (sim/household.js)      // (a city's own way in: a walk through its streets, no road, SF1)
+    if (!path.door) addSight(events, sightOnWay(g, path, F.names, {pick: !!(pick && dest), carry, to: site.name}));      // a sight on the way, the Steward's stop (sim/sights.js; never on the way to your pick)
     let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);      // a detour on the way, a halt while a scene plays out (sim/events.js)
     pinRides(fitScenes(events, end - g.clock), end - g.clock);
     const pot = takeDraughts(g), sup0 = porterSupplies(g, place), lard = takeLarder(g), sup = lard ? Object.assign({}, sup0 || {}, {bread: ((sup0 || {}).bread || 0) + lard}) : sup0;      // a meal or two from the camps in the packs (sim/campnight.js)      // the household's porters pack one more of what ran short (sim/household.js)
-    const ent = pickEntrance(g, site);
+    const ent = (path.door && entrances(site, g).find(e => e.city === path.door)) || pickEntrance(g, site);      // going in from the city by its own way (sim/world.js CITY_WAYS, SF1)
     if (place === 'hall') noteLeft(g);      // (for the talk: how long the Company is away, iq-m5-202)
     R.trip = {phase: 'out', kind: 'contract', why: pick && dest ? 'your pick' : sWhy, quest: (pick && pick.quest) || (sn0 && sn0.quest) || null, from: place, site: site.id, ent: ent.k, entName: ent.name, party: F.names, carry, stand: F.stand, start: g.clock, end, events, mods: Object.assign(pot ? {pot} : {}, sup ? {sup} : {}), seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
     R.trip.legs = path.legs || null; payFare(g, path);
+    if (path.door) R.trip.door = path.door;      // inside by the city's own way: the Company is in the city while it is down there, and comes up into it after
     { const J = jointDepart(g, site.id, end); if (J){ R.trip.joint = J.L.n; R.trip.jointWith = J.q.id; } }      // a joint run: the partner's party at the mouth when the Company arrives (sim/waitroom.js)
     { const st = R.sites[site.id] || {}, q = !!(qsite || R.trip.quest || questOpts(g, site) || arcSites(g).includes(site.id)), Hh = isRift(site) ? {n: 0, why: null} : heatFor(g, site, R.trip.seed, floorsOf(site), {quest: q, first: !st.clears});      // the Heat dial (sim/heat.js, iq-m5-203): the Steward applies it to ordinary contracts
       if (Hh.n || Hh.why) R.trip.heat = Hh; }
@@ -435,7 +439,7 @@ export function tripStep(g){
         R.feed.push({day: dayNo(g), text: `${Fo.hero} remembers the fortune-teller's words on the way to ${site.name}: "${Fo.line}"`}); } }
     for (const t of setOut(g, F.names)) R.feed.push({day: dayNo(g), text: t, good: true});      // the saga board's heart, a wake's blessing (sim/pastimes.js)
     note(g, `The Company sets out for ${site.name}.`);
-    R.feed.push({day: dayNo(g), text: `${listNames(F.names)} set out for ${site.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][site.grade]})${howGo(path)}${pick && dest ? ', as you asked' : sWhy ? `: the Steward's choice, ${sWhy}` : ''}${carry.length ? `; ${listNames(carry)} ${carry.length > 1 ? 'come' : 'comes'} along to mend at the camp` : ''}.`});
+    R.feed.push({day: dayNo(g), text: `${listNames(F.names)} set out for ${site.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][site.grade]})${path.door ? `, going down by ${ent.name.replace(/^The /, 'the ')}` : howGo(path)}${pick && dest ? ', as you asked' : sWhy ? `: the Steward's choice, ${sWhy}` : ''}${carry.length ? `; ${listNames(carry)} ${carry.length > 1 ? 'come' : 'comes'} along to mend at the camp` : ''}.`});
     return 'out';
   }
   if (T.phase === 'out' || T.phase === 'back'){
@@ -488,19 +492,23 @@ export function tripBack(g){
   // the old walk home took, so the Company's pace (and the guild's gold) stays what it was before it camped (iq-m5-013)
   const campH = REST[g.charter.care || 'Balanced'] + CAMP_TUNE.k * legHours(g, pathBetween(site.id, 'hall', g));
   const resc = R.rescueHours || 0; R.rescueHours = 0;      // the hours before the bearers found them (sim/guild.js rescue)
-  Object.assign(T, {phase: 'home', place: site.id, campAt: g.clock, readyAt: g.clock + (campH*(1 - relicPower(g, 'rest')) + resc)*HOUR, why: `camps at ${site.name}`, events: [], mods: {}});
+  // in by a city's own way (SF1): it comes up into the city again and rests there, not at a camp by the old mouths
+  const up = T.door && placeById(T.door) ? T.door : null; delete T.door;
+  Object.assign(T, {phase: 'home', place: up || site.id, campAt: g.clock, readyAt: g.clock + (campH*(1 - relicPower(g, 'rest')) + resc)*HOUR, why: up ? `comes up into ${placeById(up).name} from ${site.name.replace(/^The /, 'the ')} and rests` : `camps at ${site.name}`, events: [], mods: {}});
+  if (up){ T.arrived = g.clock; T.upFrom = site.id; }      // (the city's talk of it: sim/talkbank.js city_way)
   delete T.smithGo; delete T.smith; delete T.gearWait;
   if (T.joint){ const q = ((R.rivals || {}).list || []).find(z => z.id === T.jointWith); if (q && q.trip && q.trip.joint === T.joint) jointDone(g, q, site.name, !!((R.sites[site.id] || {}).wonAt === g.clock)); delete T.joint; delete T.jointWith; }      // (a joint run settled without a meeting, as time away settles it: still shared)
   { const st = R.sites[site.id]; giantAfter(g, T, site, !!(st && st.wonAt === g.clock)); }      // something greater beyond the lair, now and then (sim/beasts.js, iq-m5-277)
   wearHour(g);      // the camp's mending pace from now (the contract's end reckoned it at the dungeon's slow pace; iq-m5-092)
   // a very hard fight: the Steward may break camp for a smith close by (sim/wear.js smithDetour, iq-m5-069), when going
   // there and resting and mending there is quicker than the camp; decided now, said on the realm card and in the feed
-  if (!nextStop(g) && !resc && wornEnough(g, T.party, g.clock)){ const sn = stewardNext(g, site.id, true);
-    if (sn && sn.smith){ T.smithGo = Object.assign({from: site.id, at: g.clock}, sn.smith); T.readyAt = g.clock; T.why = `breaks camp at ${site.name.replace(/^The /, 'the ')} for ${sn.smith.by}`; } }
+  if (!nextStop(g) && !resc && wornEnough(g, T.party, g.clock)){ const sn = stewardNext(g, T.place, true);
+    if (sn && sn.smith){ T.smithGo = Object.assign({from: T.place, at: g.clock}, sn.smith); T.readyAt = g.clock; T.why = `breaks camp at ${site.name.replace(/^The /, 'the ')} for ${sn.smith.by}`; } }
 }
 /* set the Company on the road to a stop: party walks, carry are the wounded travelling with it */
-function moveTo(g, place, dest, party, carry, stand, why, asked, mend){
+function moveTo(g, place, dest, party, carry, stand, why, asked, mend, noSight){
   const R = g.realm, path = withNights(groomed(g, place, pathBetween(place, dest, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, {id: dest, name: placeName(dest)}, 'out', party, path);
+  if (!noSight) addSight(events, sightOnWay(g, path, party, {pick: asked, mend, carry, to: placeName(dest)}));      // a sight on the way (sim/sights.js): never on your pick's way, to the healers or a smith
   let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);
   pinRides(fitScenes(events, end - g.clock), end - g.clock);
   if (place === 'hall') noteLeft(g);
@@ -531,7 +539,7 @@ export function mendTrip(g, place, hurt){
 }
 /* what happens on the road */
 /* a road event happening part way along: the Events and Quest Engine settles it (sim/events.js) */
-function roadEvent(g, T, e){ fireRoad(g, T, e); }
+function roadEvent(g, T, e){ if (e.sight) return sightFire(g, T, e); fireRoad(g, T, e); }      // (a sight on the way: sim/sights.js)
 const listNames = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || 'nobody';
 function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 

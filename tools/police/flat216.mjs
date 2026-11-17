@@ -33,7 +33,7 @@ const LOW_PX = 6;      // a sprite under this lies on the ground (spriteShadows'
 const REALM_OWN = {campfire: 'a fire on the ground: its light and glow, never a shadow', coach: 'its own shadow baked under its body, wheels and team (realmart.js vehicleShadow)',
   wagon: 'its own shadow baked under its body, wheels and team (realmart.js vehicleShadow)', shadow: 'it is the shadow itself'};
 // the realm map's direct draws that bake their pieces' own cast shadows from each foot (realmart.js: "every piece stands on its own foot and casts its own shadow")
-const REALM_SELF = /A\.(siteSprite|hallSeat)\(/;
+const REALM_SELF = /A\.(siteSprite|sightSprite|hallSeat)\(/;      // (a sight is a siteScene too, its shadows cast inside it: iq-m5-309)
 
 /* ------------------------------------------------------------------ the surfaces, laid out as they are drawn */
 async function surfaces(quick){

@@ -64,7 +64,7 @@ export function whereAll(g){
   if (T && T.party){
     let k, at, pt;
     if (T.phase === 'out' || T.phase === 'back'){ const p = partyAt(g); k = 'road'; at = T.dest || T.site || 'hall'; pt = p ? along(p.p, p.f).slice(0, 2) : placePt(T.from || 'hall'); }
-    else if (T.phase === 'delve'){ const s = siteById(T.site); k = 'dungeon'; at = T.site; pt = s ? [s.x, s.y] : [HALL.x, HALL.y]; }
+    else if (T.phase === 'delve'){ const s = siteById(T.site); k = 'dungeon'; at = T.site; pt = T.door ? placePt(T.door) : s ? [s.x, s.y] : [HALL.x, HALL.y]; }      // (in by a city's own way: it went down in the city, SF1)
     else if (T.phase === 'epic'){ k = 'epic'; at = 'epic:' + T.epic; pt = epicPt(g) || placePt(T.from || 'hall'); }      // on an epic journey (sim/epic.js, iq-m5-187)
     else { at = T.place || 'hall'; k = at === 'hall' ? 'hall' : siteById(at) ? 'camp' : 'place'; pt = placePt(at); }
     if (!(k === 'hall')){ for (const n of T.party) put(n, {k, at, pt, with: 'company'}); for (const n of T.carry || []) put(n, {k: k === 'dungeon' ? 'camp' : k, at, pt, with: 'company', hurt: true}); }

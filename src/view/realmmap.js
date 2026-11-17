@@ -59,6 +59,7 @@ import { flagAt } from './bannerart.js';      // the guild's banner, its design 
 const gflag = (c, g, x, y, W, H, wv = 0) => flagAt(c, x - 1, y - 1, heraldryOf(g), A.GUILD, W, H, wv);
 const REALM_WOODS = realmWoods();
 import * as A from './realmart.js';
+import { SIGHTS, sightPos, sightNow } from '../sim/sights.js';      // sights by the roads (iq-m5-309)
 import { dress209, hedgeOdds } from './realmdress209.js';      // the fen's and the Cinder Reach's working country, the Heartland's hedges lighter (iq-m5-209)
 import { RLAP, drawRealmLap, drawLandingBoats } from './realmlap.js';      // the water lapping at the banks, the moored boats bobbing (iq-m5-209)
 import { STEP_C } from './rigdata.js';      // feet that never slide on the map too (iq-m5-154)
@@ -637,7 +638,7 @@ export class World {
     const ox = minIX - PADX, oy = minIY - PADT, place = (x, y, s, d) => items.push({x, y, s, d: d == null ? x + y : d});
     const blockedAt = (x, y, m) => { for (const z of zones) if (Math.hypot(x - z.x, y - z.y) < z.r + m) return true; for (const s of SITES) if (!s.gone && Math.hypot(x - s.x, y - s.y) < 26 + m) return true; for (const p of PLACES) if (p.dyn && Number.isFinite(p.x) && Math.hypot(x - p.x, y - p.y) < 34 + m) return true;
       for (const [x1, y1, x2, y2] of roads) if (segDist(x, y, x1, y1, x2, y2) < 5 + m) return true; for (const [x1, y1, x2, y2] of trailsHere) if (segDist(x, y, x1, y1, x2, y2) < 3 + m) return true;
-      for (const [gx, gy] of this.gates) if (Math.hypot(x - gx, y - gy) < 22 + m) return true; if (Math.hypot(x - NORTH_MARKS.whitecrown[0], y - NORTH_MARKS.whitecrown[1]) < 34 + m) return true; for (const [x1, y1, x2, y2, w] of rivers) if (segDist(x, y, x1, y1, x2, y2) < w + 4 + m) return true;
+      for (const [gx, gy] of this.gates) if (Math.hypot(x - gx, y - gy) < 22 + m) return true; if (Math.hypot(x - NORTH_MARKS.whitecrown[0], y - NORTH_MARKS.whitecrown[1]) < 34 + m) return true; for (const SG of SIGHTS) if (Math.hypot(x - SG.x, y - SG.y) < 24 + m) return true; for (const [x1, y1, x2, y2, w] of rivers) if (segDist(x, y, x1, y1, x2, y2) < w + 4 + m) return true;
       for (const q of xing){ if (segDist(x, y, q.a[0], q.a[1], q.b[0], q.b[1]) < 12 + m) return true;
         for (let f = 0; f <= 1; f += .25){ const px = q.a[0] + (q.b[0] - q.a[0])*f, py = q.a[1] + (q.b[1] - q.a[1])*f, sx = (x - y) - (px - py), sy = (x + y)/2 - (px + py)/2; if (sy > -2 && sy < 22 && Math.abs(sx) < 10) return true; } }      // (nothing grows on a bridge's abutments, leans over its deck or stands in front of it, hiding it)
       return this.lakeAt(x, y) < 1.15; };
@@ -1123,13 +1124,14 @@ export class RealmMap {
   pan(dx, dy){ if (!this.cam) return; const z = this.zoom || 1; this.cam[0] -= (dx/2 + dy)/z; this.cam[1] -= (dy - dx/2)/z; this.clamp(); this.follow = false; this.glide = null; }      // (a drag lets go of a glide to the Company, iq-m5-084)
   /* where the Company is on the road now, in map pixels, as draw() puts it (null when it is not travelling): FIND THE
      COMPANY glides there (main.js onCompanyMap, iq-m5-084, iq-m5-172) */
-  partyPt(g){ const pa = partyAt(g); if (!pa) return null; let [x, y] = along(pa.back ? pa.p.slice().reverse() : pa.p, pa.f); if (pa.mode === 'ship') [x, y] = seaward(x, y); return [x, y]; }
+  partyPt(g){ const pa = partyAt(g); if (!pa) return null; let [x, y] = along(pa.back ? pa.p.slice().reverse() : pa.p, pa.f); if (pa.mode === 'ship') [x, y] = seaward(x, y); return sightPos(g, [x, y]) || [x, y]; }      // (at a sight on the way, iq-m5-309)
   /* where the Company is drawn now, in map pixels, wherever it is (iq-m5-136, the user's point 22: FIND THE COMPANY went to
      the middle of a dungeon where another guild's party was arriving, the Company being inside and not drawn): on the road
      as partyPt; camped by a dungeon or at the forward camp, round its fire (campScene's spot); inside a dungeon, at its
      banner by the way in (drawn below); in a town, at its tag; home, the hall */
   companyPt(g){ const p = this.partyPt(g); if (p) return p; const T = g.realm && g.realm.trip; if (!T) return placePt('hall');
     if (T.phase === 'epic'){ const ep = epicPt(g); if (ep) return ep; }      // on an epic journey (iq-m5-187)
+    if (T.phase === 'delve' && T.door) return offPt(placePt(T.door), ...CO_INSIDE);      // gone down by a city's own way (SF1)
     const s = T.phase === 'delve' ? siteById(T.site) : T.phase === 'home' && T.place && T.place !== 'hall' && !placeById(T.place) ? siteById(T.place) : null;
     if (s) return offPt([s.x, s.y], ...(T.phase === 'delve' ? CO_INSIDE : CO_CAMP));
     const C = theCamp(g); if (C && T.phase === 'home' && T.place === C.id) return offPt(C.pt, ...CO_CAMP);
@@ -1216,7 +1218,7 @@ export class RealmMap {
     this.ensure(g); this.vw = vw; this.vh = vh; const Wd = this.world;
     { const gc = guildCols(g); A.GUILD[0] = gc[0]; A.GUILD[1] = gc[1]; }      // the guild's colours, as its livery has them (sim/livery.js; cosmetic)
     const pa = partyAt(g); let party = null;
-    if (pa){ let [x, y, dx, dy] = along(pa.back ? pa.p.slice().reverse() : pa.p, pa.f); if (pa.mode === 'ship') [x, y] = seaward(x, y); party = {x, y, dx, dy, mode: pa.mode || 'foot'}; }
+    if (pa){ let [x, y, dx, dy] = along(pa.back ? pa.p.slice().reverse() : pa.p, pa.f); if (pa.mode === 'ship') [x, y] = seaward(x, y); { const sq = sightPos(g, [x, y]); if (sq){ dx = sq[0] - x; dy = sq[1] - y; [x, y] = sq; } } party = {x, y, dx, dy, mode: sightNow(g) ? 'foot' : pa.mode || 'foot'}; }      // (stopped at a sight on the way: walked out to it and back, on foot, sim/sights.js)
     if (!this.cam){ const T = g.realm.trip, s = T && T.site && SITES.find(q => q.id === T.site), P0 = T && T.place && placeById(T.place);
       this.cam = party ? [party.x, party.y] : s ? [s.x, s.y] : P0 ? NODES[P0.node].slice() : [HALL.x + 30, HALL.y - 60]; this.follow = !!party; }
     if (party && this.follow){ this.cam[0] += (party.x - this.cam[0])*.05; this.cam[1] += (party.y - this.cam[1])*.05; }
@@ -1281,6 +1283,13 @@ export class RealmMap {
       this.labels.push({x, y: y + sp.label, text: st.state === 'rumour' ? 'Rumoured site' : s.name, grade: s.grade, lv: siteLevel(g, s), why, rumour: st.state === 'rumour', here, deathmark: s.grade >= 3, grown: st.grown});
       const bw = Math.max(36, sp.box[2]), bh = Math.max(40, sp.box[3]); this.hits.push({id: s.id, x: x + sp.box[0] + Math.round((sp.box[2] - bw)/2), y: y + sp.box[1] + sp.box[3] - bh + 8, w: bw, h: bh});
       QP[s.id] = [x, y + sp.top - 2]; }
+    // the sights by the roads (iq-m5-309, sim/sights.js): each its own small scene (view/realmart.js sightSprite), its name on
+    // a flat plate as a place's, tapped for its card (view/groupsheet.js 'sight')
+    for (const SG of SIGHTS){ const [x, y] = S(SG.x, SG.y); if (x < -60 || x > vw + 60 || y < -50 || y > vh + 80) continue;
+      const sp = A.sightSprite(SG.kind, strHash(SG.id) % 7); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay);
+      for (const [lx, ly, r, rgb] of sp.lights || []) glow(c, x + lx, y + ly, r, rgb, night || dusk ? .4 : .12);
+      this.labels.push({x, y: y + sp.label, text: SG.name, town: true, sight: true});
+      const bw = Math.max(34, sp.box[2]), bh = Math.max(30, sp.box[3]); this.hits.push({id: 'unit:sight:' + SG.id, unit: {k: 'sight', id: SG.id}, x: x + sp.box[0] + Math.round((sp.box[2] - bw)/2), y: y + sp.box[1] + sp.box[3] - bh + 8, w: bw, h: bh}); }
     // the new country, live (iq-m5-187): Larkspire's lanterns among the trees (all that shows of it until it is reached,
     // then its lights over the town), and once Karrowdeep has been walked, a dashed line under the mountains between its gates
     { const reached = larkspireReached(g); if (reached !== !!Wd.lark){ Wd.lark = reached; Wd.places = layoutPlaces(Wd.seed, Wd.placeBiome, Wd.placeKeep, (x, y) => Wd.roofSnow(x, y)); Wd.chunks.clear(); Wd.order = []; }
@@ -1519,7 +1528,7 @@ export class RealmMap {
     { const C = theCamp(g); if (C && T && T.phase === 'home' && T.place === C.id){ const [x0, y0] = S(C.pt[0], C.pt[1]); campScene(x0, y0, x0 - 18, y0 + 14); } }      // resting at the forward camp
     // the Company inside a dungeon (iq-m5-136): its banner planted by the way in, its tag over it, so the map shows where
     // the Company is and FIND THE COMPANY lands on it (never on another guild's party arriving at the same dungeon)
-    if (T && T.phase === 'delve' && T.site){ const s = siteById(T.site); if (s){ const [x0, y0] = S(s.x, s.y), x = x0 + CO_INSIDE[0], y = y0 + CO_INSIDE[1];
+    if (T && T.phase === 'delve' && T.site){ const s = siteById(T.site); if (s){ const d0 = T.door ? placePt(T.door) : [s.x, s.y], [x0, y0] = S(d0[0], d0[1]), x = x0 + CO_INSIDE[0], y = y0 + CO_INSIDE[1];      // (by a city's own way: its banner in the city, SF1)
       c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x - 2, y, 6, 2); c.fillStyle = P.out; c.fillRect(x, y - 22, 1, 22); c.fillStyle = '#e8c860'; c.fillRect(x, y - 23, 1, 1); gflag(c, g, x + 1, y - 21, 7, 5, Math.floor(t*3) & 1);
       this.labels.push({unit: true, own: true, x, y: y - 26, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · THE COMPANY, INSIDE`, col: A.GUILD[1]}); unitHit(this, x, y, {k: 'company', mode: 'delve'}); } }
     // the Company on the road: on foot in file behind the knight with the banner, a wounded member in a handcart, dust at

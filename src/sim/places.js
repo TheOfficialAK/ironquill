@@ -35,6 +35,15 @@ export const OWN = {
   // the trailhead hamlets (iq-m5-208, sim/pursuits2.js): the High Fells' guides, mules and lamp; the forest edge's woodcutters, loaf and moot
   cragfoot: ['fellguide', 'mulestring', 'felllamp'],
   fernhythe: ['felling', 'firstloaf', 'wealdmoot'],
+  // the south's hamlets (iq-m5-309, sim/hamlets.js): Stoneacre's masons and its bounds; Kellbridge's bridge lamp and the carriers' ford
+  stoneacre: ['dressstone', 'bounds'],
+  kellbridge: ['bridgevigil', 'kellford'],
+  // SF2 to SF4's hamlets (iq-m5-309, sim/hamlets.js): Saltcote's pans and first salt, Hythe Cross's market and punt,
+  // Westmarch End's shearing and sheep wash, Withy Holme's withies and basket house
+  saltcote: ['saltpan', 'firstsalt'],
+  hythecross: ['crossmarket', 'merepunt'],
+  westmarch: ['shearing', 'sheepwash'],
+  withyholme: ['withycut', 'basketweave'],
   // the houses' seats (iq-m5-189, sim/houseseats.js): court with the house, its feast day, a patron contract asked in person; Morrandt's hunt
   varrowmill: ['seatcourt', 'loafmass', 'patronask', 'mill'],
   ashcombe: ['seatcourt', 'roadfeast', 'patronask', 'coaching'],
@@ -49,8 +58,8 @@ export function ownOf(P){ if (!P) return []; return [...new Set([...(OWN[P.id] |
 export const PLACE_TUNE = {on: true, home: 1.6, block: 3,
   // the weight by place, measured (tools/lifetest.mjs) so each lands in the 20 to 30% band: a capital has a dozen things
   // of its own and needs little help; a village one or two, and its stay is short and mostly asleep
-  homeOf: {saltmere: .9, highmoor: .85, coldwater: 1, hrimgard: 1.05, cinderhold: .7, thornby: 2.4, ashby: 2.8, millbrook: 2.2, fenwick: 1.0, gullhaven: 1.8, varrowmill: 2.3, ashcombe: 2.1, morrandt: 1.1, cragfoot: 3.4, fernhythe: 3},
-  blockOf: {village: 2, highmoor: 8, coldwater: 4, hrimgard: 4, cinderhold: 4, cragfoot: 1, fernhythe: 1}};
+  homeOf: {saltmere: .9, highmoor: .85, coldwater: 1, hrimgard: 1.05, cinderhold: .7, thornby: 2.4, ashby: 2.8, millbrook: 2.2, fenwick: 1.0, gullhaven: 1.8, varrowmill: 2.3, ashcombe: 2.1, morrandt: 1.1, cragfoot: 3.4, fernhythe: 3, stoneacre: 3.2, kellbridge: 3.2, saltcote: 3.2, hythecross: 5.2, westmarch: 3.6, withyholme: 3.4},
+  blockOf: {village: 2, highmoor: 8, coldwater: 4, hrimgard: 4, cinderhold: 4, cragfoot: 1, fernhythe: 1, stoneacre: 1, kellbridge: 1, saltcote: 1, hythecross: 1, westmarch: 1, withyholme: 1}};
 
 /* ------------------------------------------------------------------ the signatures and their buildings */
 export const SIGS = {
@@ -213,6 +222,45 @@ export const SIGS = {
   'fh-weald-moot': {name: 'The Wealdkin\'s moot', place: 'fernhythe', bld: 'mootlodge',
     what: 'Now and then a Wealdkin envoy comes out of the trees to the moot-lodge at the forest\'s edge to trade salt and news, and a hero sits with them.',
     forWhat: 'Leaf-salve for the road (a draught), word of which ways under the trees are watched: for a few days the Deepweald\'s roads hold fewer surprises for the Company.'},
+  // the south's hamlets (iq-m5-309, sim/hamlets.js): Stoneacre north-west of the capital, Kellbridge south-east of it
+  'sa-mason-yard': {name: 'Dressing stone with the masons', place: 'stoneacre', bld: 'masonyard',
+    what: 'Stoneacre\'s masons square grey blocks for Highmoor\'s walls in the yard by the green, and a hero takes a mallet and a chisel to one.',
+    forWhat: 'A share of the masons\' pay, the hamlet\'s regard and a little experience; strong heroes and front fighters shine. A slip of the chisel costs an hour.'},
+  'sa-bounds': {name: 'Beating the bounds', place: 'stoneacre', bld: 'masonyard',
+    what: 'Once each stay the parish of Stoneacre walks its bounds from stone to stone across the down with willow wands, and a hero walks at the front.',
+    forWhat: 'The hamlet\'s regard, spirits and the Company a little closer; now and then the legend of the stone that walks is heard.'},
+  'kb-bridge-lamp': {name: 'The bridge lamp', place: 'kellbridge', bld: 'bridgechapel',
+    what: 'On nights the carriers are late on the road, Kellbridge lights a lamp in the little chapel at the bridge\'s end to bring them over, and a hero keeps it.',
+    forWhat: 'A late carrier\'s thanks and a coin or two, the hamlet\'s regard; now and then a bell heard under the arches where no bell is.'},
+  'kb-carriers-ford': {name: 'The carriers\' ford', place: 'kellbridge', bld: 'bridgechapel',
+    what: 'The old packhorse bridge is too narrow for the big wagons, so the carriers ford the Kell beside it, and a hero puts a shoulder to the wheel.',
+    forWhat: 'A share of the carriage, the hamlet\'s regard and a little experience. A wetting, and now and then a wheel on a foot for an hour.'},
+  // SF2 to SF4's hamlets (iq-m5-309, sim/hamlets.js): Saltcote on the strand north of Saltmere, Hythe Cross on the mere west
+  // of Gullhaven, Westmarch End above the Grey, Withy Holme in the fen west of Fenwick
+  'sc-salt-pans': {name: 'The salt pans', place: 'saltcote', bld: 'boilinghouse',
+    what: 'Saltcote boils sea water down in broad lead pans over a driftwood fire, and a hero rakes the crust and carries the wet salt to the drying baskets.',
+    forWhat: 'A share of the salt money, the hamlet\'s regard and a little experience. A boiling pan can scald a wrist for an hour.'},
+  'sc-first-salt': {name: 'The first salt', place: 'saltcote', bld: 'boilinghouse',
+    what: 'Once each stay, of a morning, the week\'s first salt goes from the boiling house in its oak box along the strand to the shrine to be blessed, and a hero carries it.',
+    forWhat: 'The hamlet\'s regard and spirits; now and then the tale of the salt-wife of the strand is heard.'},
+  'hc-cross-market': {name: 'The cross market', place: 'hythecross', bld: 'crosshouse',
+    what: 'On market days the drovers bring their beasts in off the mere to the old cross house, and a hero cries their wares from its steps.',
+    forWhat: 'A coin or two, the hamlet\'s regard and spirits. A light-fingered hand in the crowd now and then.'},
+  'hc-mere-punt': {name: 'The mere punt', place: 'hythecross', bld: 'crosshouse',
+    what: 'The drove road crosses the mere by a flat punt poled from the landing, a score of sheep at a time, and a hero takes the pole.',
+    forWhat: 'A share of the fares, the hamlet\'s regard and a little experience; a ducking, now and then a kick from a ram, and the tale of the drover who never landed.'},
+  'we-shearing': {name: 'The shearing', place: 'westmarch', bld: 'shearbarn',
+    what: 'Westmarch End\'s great barn is where the march\'s flocks come to be shorn and dipped, and a hero works the boards with the shearers.',
+    forWhat: 'A share of the wool money, the hamlet\'s regard and a little experience. A nick of the shears for an hour, now and then.'},
+  'we-sheep-wash': {name: 'The sheep wash', place: 'westmarch', bld: 'shearbarn',
+    what: 'Once each stay the hamlet dams its brook below the barn and washes the flock through the pool, and a hero stands in the water.',
+    forWhat: 'The hamlet\'s regard, spirits and the Company a little closer; a soaking; now and then the tale of the grey shepherd.'},
+  'wh-withy-cut': {name: 'Cutting withies', place: 'withyholme', bld: 'baskethouse',
+    what: 'The willow holts round Withy Holme are cut each year at the stool, and a hero cuts and bundles the rods with the holme folk.',
+    forWhat: 'A share of the rods\' price, the hamlet\'s regard and a little experience. A slip into the dyke, and now and then a cut hand.'},
+  'wh-basket-house': {name: 'The basket house', place: 'withyholme', bld: 'baskethouse',
+    what: 'From the afternoon into the evening the basket-makers weave eel hives and creels by the lamp in their long low house, and a hero sits on the floor with them.',
+    forWhat: 'A coin, spirits and the hamlet\'s regard; now and then the tale of the weeping willow.'},
   'fair-mummers': {name: 'The mummers play the guild', kind: 'fair', bld: 'mummerscart',
     what: 'The travelling players stage the guild\'s own deeds from what the realm has heard: badly, loudly, with a painted dragon.',
     forWhat: 'Once a fair: spirits (or blushes) and a little renown; a hero with a deed in the play gets a laugh line.'},
@@ -290,6 +338,12 @@ export const BUILDINGS = {
   mulefold: {name: 'The mule fold', sig: 'cf-mule-string', what: 'A drystone fold and a lean-to of packsaddles, where Cragfoot\'s mules stand between climbs.', forWhat: 'The mule string sets out from here up to the shielings.'},
   fellerslodge: {name: 'The woodcutters\' lodge', sig: 'fh-woodcutters', what: 'A long log lodge at the forest\'s edge, axes and saws on its walls, a bread oven at its end and the timber stacked outside.', forWhat: 'The woodcutters set out from here to fell, and at dawn or dusk a loaf goes from its oven to the Greenway.'},
   mootlodge: {name: 'The moot-lodge', sig: 'fh-weald-moot', what: 'A round lodge of living timber at the very edge of the trees, built by the Wealdkin and kept by the hamlet, where the two meet.', forWhat: 'A Wealdkin envoy comes out of the trees here now and then to trade salt and news.'},
+  masonyard: {name: 'The masons\' yard', sig: 'sa-mason-yard', what: 'A walled yard of grey stone by Stoneacre\'s green, its open-fronted lodge full of bankers and chisels, dressed blocks stacked for the carriers and a crane over the stone pile.', forWhat: 'The masons work here by day, and once each stay the parish sets out from its gate to beat the bounds.'},
+  bridgechapel: {name: 'The bridge chapel', sig: 'kb-bridge-lamp', what: 'A chapel the size of a cupboard at the end of Kellbridge\'s old packhorse bridge, a lamp-niche over its door and the carriers\' box for alms.', forWhat: 'On nights the carriers are late its lamp is lit to bring them over; by day the wagons queue below it for the ford.'},
+  boilinghouse: {name: 'The boiling house', sig: 'sc-salt-pans', what: 'A low stone house on Saltcote\'s strand, smoke and steam out of every gap in its roof, its lead pans over a long driftwood fire and the salt drying in wicker baskets along the walls.', forWhat: 'The boilers work the pans here by day, and once each stay the first salt sets out from its door for the shrine.'},
+  crosshouse: {name: 'The cross house', sig: 'hc-cross-market', what: 'An open-sided market house of old oak round Hythe Cross\'s weathered stone cross, on the green above the landing on the mere.', forWhat: 'The drovers\' beasts are cried here on market days, and the punt for the far bank goes from the landing below it.'},
+  shearbarn: {name: 'The shearing barn', sig: 'we-shearing', what: 'A great stone barn at Westmarch End, bigger than its church, with a boarded shearing floor, wool bins and pens along its flank.', forWhat: 'The march\'s flocks are shorn here, and once each stay the hamlet sets out from it to wash the flock in the brook.'},
+  baskethouse: {name: 'The basket house', sig: 'wh-basket-house', what: 'A long low house of tarred boards on Withy Holme, its floor deep in willow ends, bundles of rods soaking in the dyke beside it.', forWhat: 'The basket-makers weave here from the afternoon into the evening, and the withy-cutters set out from it to the holts by day.'},
   driftstore: {name: 'The driftwood store', sig: 'gh-moon-tide', what: 'A shed of grey driftwood above the shingle, where what the sea gives back is sorted and dried.', forWhat: 'At the moon tide each festival month the cove goes beachcombing from here with lanterns.'},
   eggerhut: {name: 'The cliff-men\'s hut', sig: 'gh-cliff-eggs', what: 'A stone hut at the cliff top with coils of rope, iron stakes and egg baskets.', forWhat: 'While the gulls nest, the cove\'s young go down the cliffs from here.'},
   mummerscart: {name: 'The mummers\' wagon', sig: 'fair-mummers', what: 'A painted wagon that opens into a stage, a canvas dragon folded on its roof.', forWhat: 'Once a fair the players stage the guild\'s deeds on it.'},
@@ -501,4 +555,18 @@ export const PRIZES = [
   ['pz_flint', 'The lamp-keeper\'s flint', 'prizes', 'cragfoot', ['felllamp'], 'stone', ['#5a5a66', '#e8b04a'], 'The flint the guides strike the fell lamp with, given to one who kept it through a night.'],
   ['pz_wedge', 'A feller\'s wedge', 'prizes', 'fernhythe', ['felling'], 'nail', ['#9a9aa8', '#7a5a30'], 'An iron felling wedge, its head mushroomed by a woodcutter\'s maul.'],
   ['pz_loafstamp', 'A loaf-stamp', 'prizes', 'fernhythe', ['firstloaf'], 'tally', ['#a87e50', '#4e6a34'], 'The woodcutters\' wooden stamp for the hart\'s loaf, carved with a hart.'],
-  ['pz_leafcharm', 'A Wealdkin leaf-charm', 'prizes', 'fernhythe', ['wealdmoot'], 'charm', ['#6e9a44', '#c8b078'], 'A leaf of beaten bronze on a cord, given by an envoy of the Wealdkin; it stays cool in the hand.']];
+  ['pz_leafcharm', 'A Wealdkin leaf-charm', 'prizes', 'fernhythe', ['wealdmoot'], 'charm', ['#6e9a44', '#c8b078'], 'A leaf of beaten bronze on a cord, given by an envoy of the Wealdkin; it stays cool in the hand.'],
+  // the south's hamlets (iq-m5-309, sim/hamlets.js)
+  ['pz_masonmark', 'A mason\'s mark', 'prizes', 'stoneacre', ['dressstone'], 'token', ['#a8a49c', '#5a5660'], 'A chip of grey stone cut with a Stoneacre mason\'s own mark, the one he puts on every block he dresses.'],
+  ['pz_boundwand', 'A bounds wand', 'prizes', 'stoneacre', ['bounds'], 'stilt', ['#c8b07a', '#4e6a34'], 'A peeled willow wand, its bark ribboned, carried round the bounds of Stoneacre at the head of the parish.'],
+  ['pz_bridgelamp', 'A carrier\'s lamp-horn', 'prizes', 'kellbridge', ['bridgevigil'], 'torch', ['#e8c060', '#6a4a2a'], 'The horn panes off an old carrier\'s lamp, given for the night the bridge lamp brought his team home.'],
+  ['pz_kellpenny', 'A Kell ford penny', 'prizes', 'kellbridge', ['kellford'], 'coin', ['#b87a3a', '#3a4a42'], 'A worn copper the carriers of Kellbridge drop in the ford for luck; they gave this one back to the hero who kept their wagons upright.'],
+  // SF2 to SF4's hamlets (iq-m5-309, sim/hamlets.js)
+  ['pz_saltcake', 'A cake of Saltcote salt', 'prizes', 'saltcote', ['saltpan'], 'piece', ['#f0ece2', '#8a8478'], 'A hard white cake of salt from the pans at Saltcote, pressed in a wooden mould with the boilers\' gull on it.'],
+  ['pz_saltbox', 'The first-salt box', 'prizes', 'saltcote', ['firstsalt'], 'jar', ['#8a6a44', '#e8e4dc'], 'A little oak box with a sliding lid, salt-white in its grain, that carried a week\'s first salt to Saltcote\'s shrine.'],
+  ['pz_crossbadge', 'A cross-market token', 'prizes', 'hythecross', ['crossmarket'], 'badge', ['#b89a5a', '#4a5a3a'], 'A pewter token stamped with Hythe Cross\'s cross, given by the stallholders to one who cried their wares well.'],
+  ['pz_ferrywhistle', 'The punt-man\'s whistle', 'prizes', 'hythecross', ['merepunt'], 'whistle', ['#c8b07a', '#3a4a5a'], 'A bone whistle the Hythe Cross punt-men blow from the landing to tell the far bank the punt is coming.'],
+  ['pz_fleece', 'A lock of the march fleece', 'prizes', 'westmarch', ['shearing'], 'favour', ['#ece6d4', '#6a5a3a'], 'A lock of fine grey fleece tied with red wool, the shearers\' token at Westmarch End for a fleece taken off whole.'],
+  ['pz_crook', 'A shepherd\'s crook-head', 'prizes', 'westmarch', ['sheepwash'], 'hook', ['#b8a07a', '#5a4630'], 'A crook-head carved from a ram\'s horn, given by the shepherds of Westmarch End after a long day in the brook pool.'],
+  ['pz_withybundle', 'A bolt of withies', 'prizes', 'withyholme', ['withycut'], 'cord', ['#c8b48a', '#6a7a3a'], 'A small bolt of peeled white willow rods tied with a twist of green ones, Withy Holme\'s measure in miniature.'],
+  ['pz_creel', 'A little creel', 'prizes', 'withyholme', ['basketweave'], 'cage', ['#a8885a', '#4a3a24'], 'A hand-sized wicker creel, the kind the Withy Holme makers weave for children, its lid on a willow hinge.']];

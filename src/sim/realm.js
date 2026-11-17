@@ -2,7 +2,7 @@
    Steward's choice of contract. Everything here is plain data and pure functions of the guild and the hall clock, so it
    replays exactly. Nothing here runs inside a contract except the level and power curves. */
 import { commLean } from './commissions.js';
-import { CONTINENT, VELLMARCH_AT, WORLD_NODES, WORLD_ROADS, WORLD_SITES, WORLD_OFF, WORLD_LANES, NORTH_ROADS, TRAILS, WALK_PX } from './world.js';
+import { CONTINENT, VELLMARCH_AT, WORLD_NODES, WORLD_ROADS, WORLD_SITES, WORLD_OFF, WORLD_LANES, NORTH_ROADS, TRAILS, WALK_PX, cityWay, placeById as placeOf } from './world.js';
 import { SITE_SET } from './settings.js';      // each site's setting (iq-m5-067): its walls, its monsters, its picture
 import { rng, hashSeed } from './rng.js';
 import { roadMult } from './cult.js';
@@ -218,6 +218,9 @@ export function entrances(site, g){
   // the hidden ways in the guild has found (iq-m5-043: the deep seam's old tunnels, a local legend): only the guild knows
   // them, so no rival party ever comes in by one; a side way in, a level gentler than the site
   if (g) for (const w of hiddenWays(g, site.id)) out.push({k: w.k, name: w.name, off: -1, hidden: true, from: w.from});
+  // a way in from inside a city (SF1, D5A; sim/world.js CITY_WAYS): the guild's to use when it sets out from that city,
+  // never a rival's (they are given no guild); k 9, between the site's own and the hidden ways
+  { const w = g && cityWay(site.id); if (w) out.push({k: 9, name: w.name, off: 0, city: w.place}); }
   return out;
 }
 /* the hidden ways into a site the guild knows: [{k, name, from, day}] (k from 10 on, so the site's own keep theirs) */
@@ -234,7 +237,8 @@ export function entState(g, site, k){ const st = g.realm.sites[site.id]; if (!st
 /* the entrance the Steward goes in by: one nobody has cleared lately, a grown one by preference */
 export function pickEntrance(g, site){
   let best = null;
-  for (const e of entrances(site, g)){ const es = entState(g, site, e.k); let sc = -Math.abs(e.off)*.5 + (es.grown || 0)*1.5 + (es.clears ? 0 : 1) + (e.hidden ? 1.5 : 0);      // the guild's own way in, by preference
+  for (const e of entrances(site, g)){ if (e.city) continue; const es = entState(g, site, e.k);      // (a city's own way in is taken only from the city: sim/trip.js)
+    let sc = -Math.abs(e.off)*.5 + (es.grown || 0)*1.5 + (es.clears ? 0 : 1) + (e.hidden ? 1.5 : 0);      // the guild's own way in, by preference
     if ((es.quietUntil || 0) > (g.clock || 0)) sc -= 4; if ((es.byUntil || 0) > (g.clock || 0)) sc -= 5;
     if (!best || sc > best.sc) best = {e, sc}; }
   return best.e;
@@ -365,7 +369,8 @@ export function pickContract(g, partyLv, focus, from, salt){
     if (st.grown) sc += 2*st.grown;                                                  // stirred and growing: richer
     if (focus && Object.keys(focus).length) sc += 1.5;                               // any contract can serve an objective; deeper ones more
     if (st.last && dayNo(g) - st.last < 1) sc -= 3;                                  // a change of scene
-    if (from) sc -= .3 * Math.hypot(s.x - from[0], s.y - from[1]) / 95;            // hours on the road: nearer work first (realism, 28 Oct)
+    if (from){ const w = cityWay(s.id), P = w && placeOf(w.place), at = P && NODES[P.node], dw = at && Math.hypot(at[0] - from[0], at[1] - from[1]) < 1 ? 0 : Infinity;      // (a city's own way in: no road at all from the city, SF1)
+      sc -= .3 * Math.min(dw, Math.hypot(s.x - from[0], s.y - from[1])) / 95; }            // hours on the road: nearer work first (realism, 28 Oct)
     sc += commLean(g, s).sc + RF.lean;      // a commission it would serve on the guild board, a pinned one more (sim/commissions.js, iq-m5-203)
     sc += r()*1.5;
     if (!best || sc > best.sc) best = {s, sc};

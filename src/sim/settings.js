@@ -63,6 +63,20 @@ export const SITE_SET = {
   rimevault: {set: 'frost'}, hollowkings: {set: 'mine'}, underhill: {set: 'feyhall'}, palethrone: {set: 'frost'},
   saltwatch: {set: 'fort'}, locks: {set: 'sewer'}, seasaint: {set: 'temple'}, sulphur: {set: 'mine'}, greyscar: {set: 'quarry', master: 'troll'}, winter: {set: 'feyhall'},
   brimstone: {set: 'forge', master: 'bound'}, wolfsgate: {set: 'fort'}, gannet: {set: 'wreck'}, howe: {set: 'giant'},
+  /* the south filled, SF1 (17 Nov): the Heartland's own (near: the town it stands by, which the policing measures it from;
+     the three crypts are crypt-built, as the older sites are, so they have no entry) */
+  drains: {set: 'sewer', master: 'lurker', near: 'highmoor'}, harrowgate: {set: 'fort', master: 'barrow', near: 'highmoor'}, chalkkings: {set: 'giant', master: 'giant', near: 'highmoor'},
+  hesk: {set: 'temple', master: 'sylvan', near: 'highmoor'}, warren: {set: 'feyhall', near: 'thornby'}, hangingwood: {set: 'feyhall', master: 'crone', near: 'thornby'},
+  ashquarry: {set: 'quarry', near: 'ashcombe'},
+  /* the south filled, SF2 to SF4 (17 Nov): the coast, the quiet villages, the Gloamfen and the Cinder Reach (the two
+     crypts, Hrimgard Barrows and the Eel-Kings' Mound, crypt-built with no entry, as SF1's); each master its own of the
+     setting's families where its grade allows it (sim/monsters.js bossSpec reads famGrade) */
+  wreckerscove: {set: 'wreck', near: 'gullhaven'}, smugrun: {set: 'sewer', master: 'cultist', near: 'gullhaven'}, gulllight: {set: 'fort', master: 'troll', near: 'gullhaven'},
+  brinecaves: {set: 'mine', master: 'beast', near: 'saltmere'}, tidewall: {set: 'fort', near: 'saltmere'}, saltworks: {set: 'sewer', master: 'gloom', near: 'saltmere'}, chantry: {set: 'temple', master: 'fey', near: 'saltmere'},
+  mbhollows: {set: 'feyhall', master: 'sylvan', near: 'millbrook'}, millrace: {set: 'sewer', master: 'beast', near: 'varrowmill'}, brede: {set: 'temple', master: 'brood', near: 'varrowmill'},
+  mwatch: {set: 'fort', master: 'barrow', near: 'morrandt'}, icecaves: {set: 'frost', master: 'wraith', near: 'coldwater'}, stairkings: {set: 'frost', master: 'giant', near: 'hrimgard'},
+  decoy: {set: 'wreck', master: 'lurker', near: 'fenwick'}, priory: {set: 'temple', near: 'fenwick'}, ashbypit: {set: 'mine', master: 'undead', near: 'ashby'},
+  clinker: {set: 'mine', master: 'troll', near: 'cinderhold'}, assayvaults: {set: 'forge', master: 'construct', near: 'cinderhold'},
   /* older sites that took a setting's look (look: true) keep their named master and its balance (sim/monsters.js bossSpec
      reads the terrain as before), but since iq-m5-067d (the user, 1 Nov: "update the monsters accordingly") breed what
      fits the setting mixed with what they always had (fams, commonest first, always with the family of the master it keeps): iron guardians and growths in the mines,

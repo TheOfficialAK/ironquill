@@ -278,3 +278,136 @@ export const larkspireReached = g => !!(((g && g.realm && g.realm.epics) || {}).
 export const karrowWalked = g => !!(((g && g.realm && g.realm.epics) || {}).walked || {}).karrow;
 /* the Rimefields' frozen mere (iq-m5-187): far north of every older road, so no road's line changes for it */
 LAKES.push([690, -830, 74, 40]);
+
+/* ---------------------------------------------------------------- the south filled, SF1: the Heartland (17 Nov)
+   The design docs/designs/south-design.html, signed off D1B D2B D3A D4A D5A D6A: the Heartland's bare stretches round
+   Highmoor, Thornby and Ashcombe get ten lasting dungeons of their own, from the settings already built (sim/settings.js
+   SITE_SET; the crypts are crypt-built as the older ones are, with no entry), each a grade either side of the region's
+   band where it stands near a great town (D2B). Each on a spur road of its own, pushed after every older road, so no
+   journey between older places changes its hours and every older road keeps its place in the list (tools/northhours.mjs
+   proves the pairs); their nodes are added after every older node, so the road planner meets the older ones in the same
+   order. Placed on the Heartland's open farmland, off the Sallow, the roads, the towns and the other dungeons (the
+   realm map's checks, tools/police/realm67b.mjs). */
+export const SOUTH_NODES = {
+  n_tithe: [1880, 1790], n_kmead: [2070, 1630], n_drains: [2140, 2095], n_harrow: [2390, 2030], n_chalk: [2600, 1570], n_hesk: [2530, 1860],      // round Highmoor (the chalk and the abbey off the Kingsroad's bend at h3)
+  n_warren: [1420, 1600], n_hanging: [1310, 1945], n_tgallow: [1515, 1765],      // round Thornby
+  n_aquarry: [2870, 1700]      // past Ashcombe
+};
+Object.assign(WORLD_NODES, SOUTH_NODES);
+WORLD_ROADS.push(['c_highmoor', 'n_tithe'], ['c_highmoor', 'n_kmead'], ['c_highmoor', 'n_drains'], ['c_highmoor', 'n_harrow'], ['h3', 'n_chalk'], ['h3', 'n_hesk'],
+  ['v_thornby', 'n_warren'], ['v_thornby', 'n_hanging'], ['v_thornby', 'n_tgallow'], ['v_ashcombe', 'n_aquarry']);
+WORLD_SITES.push(
+  ['tithebarn', 'The Old Tithe Barn Cellars', 1, 3, 'n_tithe', 'farm', 'Under a roofless tithe barn west of the capital the abbey kept its dead with its grain. The grain went long ago.'],
+  ['kingsmeadow', 'Kingsmeadow Barrows', 2, 12, 'n_kmead', 'farm', 'Grassy mounds in the meadow north of the walls, where Highmoor\'s first kings were laid before it had walls at all.'],
+  ['drains', 'The Capital Drains', 3, 26, 'n_drains', 'farm', 'Where half of Highmoor\'s drains run out under the bank to the Sallow. The night-soil men stopped going in last spring.'],
+  ['harrowgate', 'Harrowgate Hillfort', 4, 34, 'n_harrow', 'hills', 'Ramparts of turf and timber on a bald hill east of the capital, older than the realm. Its chieftains never left their hall.'],
+  ['chalkkings', 'The Chalk Kings\' Hollow', 5, 46, 'n_chalk', 'hills', 'A hollow in the downs where the chalk was dug away to bare a giant\'s grave, and the giants laid in it sat up.'],
+  ['hesk', 'The Abbey of Saint Hesk', 6, 59, 'n_hesk', 'farm', 'A great abbey in the fields off the Kingsroad, given up to the briars after its last abbess went into the cloister and did not come out.'],
+  ['warren', 'Thornby Warren', 2, 10, 'n_warren', 'wood', 'A coney warren in the copse above Thornby where the rabbits dig too deep, and something under the hill digs back.'],
+  ['hangingwood', 'The Hanging Wood', 3, 22, 'n_hanging', 'wood', 'An old wood south of Thornby where the hill opens under the beeches, and the rooks sit very still.'],
+  ['thornbygallows', 'Thornby Gallows', 4, 33, 'n_tgallow', 'hills', 'The vaults dug under the gallows mound where the Kingsroad meets the north road, for those the parish would not bury.'],
+  ['ashquarry', 'Ashcombe Quarries', 2, 16, 'n_aquarry', 'hills', 'The pits that built Ashcombe Hall, worked out and left to the ivy. The house\'s gamekeepers will not walk the rim after dark.']);
+Object.assign(WORLD_OFF, {tithebarn: [-24, -18], kingsmeadow: [-26, -20], drains: [22, 20], harrowgate: [26, -18], chalkkings: [28, -18], hesk: [24, 18],
+  warren: [26, -20], hangingwood: [-26, 20], thornbygallows: [24, 22], ashquarry: [26, -18]});
+/* Highmoor's own ways in (SF1, D5A): the Highmoor Undervault and the Highmoor Sinks stand hours from the capital by the
+   roads (their mouths open in the country beyond), so each has a second way in inside the city itself, kept beside its
+   old ones: a stair down from a cellar, a grate in a square. A contract the Company sets out on from the city goes in by
+   it: the walk is through the streets (h hours), the Company is in the city while it is inside, and it comes up into
+   the city again after (sim/company.js pathBetween, sim/trip.js, sim/realm.js entrances). Nobody else uses them: rivals
+   and the squads come by the old mouths, so no other journey changes. {site: {place, name, h}} */
+export const CITY_WAYS = {
+  highvault: {place: 'highmoor', name: 'The stair in the vintners\' cellars', h: .5},
+  sinks: {place: 'highmoor', name: 'The grate in Tanners\' Square', h: .5}
+};
+export const cityWay = id => CITY_WAYS[id] || null;
+/* SF1's hamlets (the design's section 5, D4A): two lasting hamlets near Highmoor where the land was bare, each a handful
+   of homes, an inn or a shrine, a notice board, a keeper and a thing or two of its own (sim/hamlets.js). Stoneacre, the
+   masons' hamlet on the rise north-west of the capital, out along the Tithe Barn's lane; Kellbridge,
+   at the old packhorse bridge over the Kell brook south-east of the walls, out along the Drains' lane. Each on a spur of
+   its own off a spur's end (pushed after every older road, its node after every older node), so no journey between older
+   places changes its hours (tools/northhours.mjs --against); laid out by the village generator (view/citymap.js) like
+   any village. Last in PLACES, so every older place keeps its index. */
+export const SOUTH_HAMLETS = {v_stoneacre: [1780, 1680], v_kellbridge: [2270, 2200]};
+Object.assign(WORLD_NODES, SOUTH_HAMLETS);
+WORLD_ROADS.push(['n_tithe', 'v_stoneacre'], ['n_drains', 'v_kellbridge']);
+PLACES.push(
+  {id: 'stoneacre', name: 'Stoneacre', kind: 'village', hamlet: true, region: 'heartland', node: 'v_stoneacre', size: 1, pop: 15, districts: ['green'], services: ['inn', 'shrine', 'board'],
+    blurb: 'A masons\' hamlet of grey stone on the rise north-west of the capital, its yard full of dressed blocks for Highmoor\'s walls and its parish stones out across the down.'},
+  {id: 'kellbridge', name: 'Kellbridge', kind: 'village', hamlet: true, region: 'heartland', node: 'v_kellbridge', size: 1, pop: 14, districts: ['green'], services: ['inn', 'stables', 'board'],
+    blurb: 'A carriers\' hamlet at the old packhorse bridge over the Kell brook, south-east of the capital, with a chapel the size of a cupboard at the bridge\'s end.'});
+
+/* ---------------------------------------------------------------- the south filled, SF2 to SF4 (17 Nov)
+   The design's build order after SF1 (docs/designs/south-design.html section 9): the coast round Saltmere and Gullhaven
+   (SF2), the quiet villages of Vellmarch's east and the Frostspine (SF3), and the Gloamfen and the Cinder Reach (SF4).
+   Twenty lasting dungeons from the settings already built (sim/settings.js SITE_SET, D3A; the two crypts crypt-built with
+   no entry, as SF1's), each a grade either side of its region's band where it stands by a town (D2B). As SF1's: each on
+   a spur of its own (or, beyond a spur's end, a hamlet's), its node after every older node and its road after every
+   older road, so no journey between older places changes its hours and every older road keeps its place in the list
+   (tools/northhours.mjs --against). Placed through the realm map's checks: dry ground, off the rivers, the lakes and the
+   sea, the roads, the towns and the other dungeons (tools/police/realm67b.mjs, world67.mjs). */
+export const SOUTH_NODES2 = {
+  // the coast (SF2): round Gullhaven, south down the shore, west towards the mere, and out on Gull Point
+  n_wreckers: [3330, 2860], n_smugrun: [3150, 2800], n_gulllight: [3392, 3000],
+  // round Saltmere: north up the strand, south along the sea wall, west behind the port and out in its salt marsh
+  n_brine: [3735, 1975], n_tidewall: [3590, 2440], n_saltworks: [3420, 2280], n_chantry: [3330, 2090],
+  // the quiet villages (SF3): below Millbrook, round Varrow Mill, above Morrandt, above Coldwater and round Hrimgard
+  n_mbhollow: [1330, 2905], n_millrace: [1080, 2400], n_brede: [1250, 2350], n_mwatch: [1230, 760], n_icecave: [910, 1540],
+  n_hbarrow: [690, 1190], n_kingstair: [867, 1217],
+  // the Gloamfen and the Cinder Reach (SF4)
+  n_eelking: [1840, 2770], n_decoy: [2300, 2800], n_priory: [2480, 3085], n_ashpit: [2800, 1360], n_clinker: [2514, 770], n_assay: [2188, 895]
+};
+Object.assign(WORLD_NODES, SOUTH_NODES2);
+WORLD_ROADS.push(['v_gullhaven', 'n_wreckers'], ['v_gullhaven', 'n_smugrun'], ['n_wreckers', 'n_gulllight'],
+  ['c_saltmere', 'n_brine'], ['c_saltmere', 'n_tidewall'], ['c_saltmere', 'n_saltworks'], ['c_saltmere', 'n_chantry'],
+  ['v_millbrook', 'n_mbhollow'], ['v_varrow', 'n_millrace'], ['v_varrow', 'n_brede'], ['v_morrandt', 'n_mwatch'], ['v_coldwater', 'n_icecave'],
+  ['c_hrimgard', 'n_hbarrow'], ['c_hrimgard', 'n_kingstair'],
+  ['c_reedmarsh', 'n_eelking'], ['v_fenwick', 'n_decoy'], ['v_fenwick', 'n_priory'], ['v_ashby', 'n_ashpit'], ['c_cinderhold', 'n_clinker'], ['c_cinderhold', 'n_assay']);
+WORLD_SITES.push(
+  // SF2, the coast
+  ['wreckerscove', 'Wreckers\' Cove', 1, 6, 'n_wreckers', 'hills', 'A shingle cove under the cliffs south of Gullhaven where the old wreckers lured ships in with lanterns. The ribs of their last catch still stand in the surf.'],
+  ['smugrun', 'The Smugglers\' Run', 3, 23, 'n_smugrun', 'hills', 'Cellars and cuts under the down west of Gullhaven, dug to run brandy from the cove to the inland roads without the excise men seeing. Somebody is running something through them again.'],
+  ['gulllight', 'Gullhaven Light', 4, 37, 'n_gulllight', 'hills', 'The old walled light on Gull Point, dark since the new lighthouse went up the coast. Its keepers bricked themselves in the night the false light was lit.'],
+  ['brinecaves', 'The Brine Caves', 2, 14, 'n_brine', 'farm', 'Caves in the white cliffs north of Saltmere where the sea seeps in and leaves its salt on every wall. The salt-diggers broke into a seam that sang.'],
+  ['tidewall', 'The Tidewall Forts', 3, 31, 'n_tidewall', 'farm', 'A chain of squat forts along the sea wall south of the port, half under the tide twice a day. The last garrison was relieved by nobody.'],
+  ['saltworks', 'The Saltworks Tunnels', 4, 35, 'n_saltworks', 'farm', 'Brick tunnels that once carried sea water inland to the boiling houses behind Saltmere. The pans went cold forty years ago; the tunnels never ran dry.'],
+  ['chantry', 'The Drowned Chantry', 5, 43, 'n_chantry', 'marsh', 'A chantry chapel in the salt marsh behind the port, drowned when the old sea bank broke. Its bell still swings in the tide, and its priests still say the office.'],
+  // SF3, the quiet villages
+  ['mbhollows', 'The Millbrook Hollows', 2, 9, 'n_mbhollow', 'wood', 'Hollow ways sunk deep in the woods below Millbrook, their banks so high the light comes down green. The children say a door opens in the bank at harvest.'],
+  ['millrace', 'Varrow Mill Race', 1, 2, 'n_millrace', 'farm', 'The culverts that feed House Varrow\'s great wheel, run under the fields in brick. The millers send the youngest down to clear them, and lately the youngest come back up scared.'],
+  ['brede', 'Saint Brede\'s Well', 3, 20, 'n_brede', 'farm', 'A holy well in a ruined well-house above Varrow Mill, where pilgrims tied rags to the thorns for healing. The rags are still there; the pilgrims are not.'],
+  ['mwatch', 'Morrandt Watch', 6, 58, 'n_mwatch', 'peaks', 'The house\'s old march-tower on the ridge east of the keep, where the Morrandts\' first wardens kept the passes and were buried at their posts.'],
+  ['icecaves', 'Coldwater Ice-Caves', 5, 51, 'n_icecave', 'peaks', 'Caves under the glacier tongue above Coldwater where the village cut its summer ice. One summer the cutters found the ice had faces in it.'],
+  ['hrimbarrows', 'Hrimgard Barrows', 5, 50, 'n_hbarrow', 'peaks', 'Barrows on the slope below the hold, where Hrimgard buried its jarls with their ships dragged up from the lakes. The ships are still in them.'],
+  ['stairkings', 'The Stair of Kings', 7, 75, 'n_kingstair', 'peaks', 'A stair cut down into the ice south of the hold, a step for every king of the old north, to a hall where the last of them sits waiting for the rest.'],
+  // SF4, the Gloamfen and the Cinder Reach
+  ['eelkings', 'The Eel-Kings\' Mound', 2, 18, 'n_eelking', 'marsh', 'A low mound in the reeds north of Reedmarsh where the eel-fishers buried the headmen they called kings, each with his best trap and his boat.'],
+  ['decoy', 'Fenwick Decoy', 3, 26, 'n_decoy', 'marsh', 'An old duck decoy in the fen west of Fenwick, its netted pipes rotten, and in the decoy pool the black hulls of the eel-boats sunk there in the flood year.'],
+  ['priory', 'The Sunken Priory', 4, 40, 'n_priory', 'marsh', 'A priory of the fen saints south of Fenwick by the Sallow, its cloister settled into the peat so the arches stand to their knees in black water.'],
+  ['ashbypit', 'Ashby Pit', 5, 48, 'n_ashpit', 'ash', 'A coal pit south-east of Ashby that fired the charcoal burners\' trade before it flooded with the men still in it. Its winding wheel has started to turn again.'],
+  ['clinker', 'The Clinker Galleries', 4, 41, 'n_clinker', 'ash', 'Galleries dug through a hill of old furnace clinker east of Cinderhold for the iron the first smelters left in it. The hill is warm to the touch, all year.'],
+  ['assayvaults', 'The Old Assay Vaults', 6, 62, 'n_assay', 'ash', 'The strongrooms under Cinderhold\'s first assay house, where the masters weighed ore against their own brass weights. The weights kept weighing after the masters stopped.']);
+Object.assign(WORLD_OFF, {wreckerscove: [28, 10], smugrun: [-24, 20], gulllight: [-24, 18], brinecaves: [-6, -24], tidewall: [22, 16], saltworks: [-24, 18], chantry: [-24, -20],
+  mbhollows: [26, 16], millrace: [-22, -18], brede: [22, -18], mwatch: [24, -18], icecaves: [22, -18], hrimbarrows: [-22, 18], stairkings: [24, 18],
+  eelkings: [22, -18], decoy: [-24, -18], priory: [22, -18], ashbypit: [26, 18], clinker: [22, -16], assayvaults: [-24, 18]});
+/* the Saltmere Sumps' way in from inside the port (SF2, D5A, as Highmoor's): the sumps' mouths open by the Kingsroad's
+   bend nine hours off by the roads, though they drain the port itself; the old sluice under the fish market goes down
+   into them, the Company's to use when it sets out from Saltmere (sim/company.js pathBetween, sim/trip.js) */
+CITY_WAYS.sumps = {place: 'saltmere', name: 'The sluice under the fish market', h: .5};
+/* SF2 to SF4's hamlets (the design's section 5, D4A): four more lasting hamlets where the roads were bare, as SF1's two
+   (sim/hamlets.js). Saltcote, the salt-boilers' hamlet on the strand north of Saltmere, out past the Brine Caves; Hythe
+   Cross, at the landing on the mere west of Gullhaven where the drove road crosses, out past the Smugglers' Run;
+   Westmarch End, the shepherds' hamlet at the west end of Varrow's march above the Grey, out past the Mill Race; Withy
+   Holme, the basket-makers' island of willows in the fen west of Fenwick, out past Fenwick Decoy. Each on a spur
+   off a spur's end, its node and road after every older one, last in PLACES, so no older journey changes its hours. */
+export const SOUTH_HAMLETS2 = {v_saltcote: [3760, 1810], v_hythe: [2960, 2860], v_westmarch: [990, 2340], v_withy: [2180, 2900]};
+Object.assign(WORLD_NODES, SOUTH_HAMLETS2);
+WORLD_ROADS.push(['n_brine', 'v_saltcote'], ['n_smugrun', 'v_hythe'], ['n_millrace', 'v_westmarch'], ['n_decoy', 'v_withy']);
+PLACES.push(
+  {id: 'saltcote', name: 'Saltcote', kind: 'village', hamlet: true, region: 'heartland', node: 'v_saltcote', size: 1, pop: 13, districts: ['green'], services: ['inn', 'shrine', 'board'],
+    blurb: 'A salt-boilers\' hamlet on the strand north of Saltmere: a row of cottages, the smoking boiling house over its lead pans and the shrine where the first salt of the week is blessed.'},
+  {id: 'hythecross', name: 'Hythe Cross', kind: 'village', hamlet: true, region: 'heartland', node: 'v_hythe', size: 1, pop: 15, districts: ['green'], services: ['inn', 'smithy', 'board'],
+    blurb: 'A drovers\' hamlet at the landing on the mere west of Gullhaven, where the drove road crosses the water by punt and the old cross house stands for the market.'},
+  {id: 'westmarch', name: 'Westmarch End', kind: 'village', hamlet: true, region: 'vellmarch', node: 'v_westmarch', size: 1, pop: 12, districts: ['green'], services: ['inn', 'shrine', 'board'],
+    blurb: 'The shepherds\' hamlet at the west end of Varrow\'s march, the last houses before the downs fall away to the Grey, with a shearing barn bigger than its church.'},
+  {id: 'withyholme', name: 'Withy Holme', kind: 'village', hamlet: true, region: 'gloamfen', node: 'v_withy', size: 1, pop: 14, districts: ['green'], services: ['inn', 'shrine', 'board'],
+    blurb: 'A basket-makers\' hamlet on an island of willows in the fen west of Fenwick, out past the old decoy, reached by a causeway, its yards stacked with peeled rods drying in bundles.'});

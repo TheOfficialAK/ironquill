@@ -280,7 +280,7 @@ export function runHour(g, L){
   if (L.phase === 'back' && g.clock >= L.end){ const i = fixLoans(g).indexOf(L); if (i >= 0) fixLoans(g).splice(i, 1); payOut(g, L, q); if (L.comp) backToCompany(g, L); }
 }
 function backToCompany(g, L){ const T = R_(g).trip, at = L.to || 'hall';
-  if (T && T.phase === 'delve' && T.site === at && tryJoin(g, L.name)){ feed(g, `${L.name} goes into ${siteName(at)} after the Company and catches up with it, one more for the rest of the contract${(T.stand || {})[L.name] ? `; ${T.stand[L.name]} stays to the end and goes home after` : ''}.`, {good: true}); return; }
+  if (T && T.phase === 'delve' && (T.site === at || (T.door && T.door === at)) && tryJoin(g, L.name)){ feed(g, `${L.name} goes into ${siteName(T.site)} after the Company and catches up with it, one more for the rest of the contract${(T.stand || {})[L.name] ? `; ${T.stand[L.name]} stays to the end and goes home after` : ''}.`, {good: true}); return; }
   if (T && T.phase === 'home' && (T.place || 'hall') === at && at !== 'hall'){ if (!(T.party || []).includes(L.name)) (T.party = T.party || []).push(L.name); feed(g, `${L.name} rejoins the Company at ${placeName(at)}.`, {good: true}); return; }
   if (at === 'hall' && (!T || (T.phase === 'home' && (T.place || 'hall') === 'hall'))) return;      // home with the Company at the hall
   const q = sendToCompany(g, L.name, at); if (q) q.run = true; }

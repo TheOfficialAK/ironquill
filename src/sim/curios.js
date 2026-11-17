@@ -112,6 +112,19 @@ C.push(...KEEPSAKES);
 // the second batch's prizes and keepsakes (iq-m5-047, sim/pastimes.js): a shelf of their own, and a pilgrim's badge of
 // each lasting village's saint, given at its wake
 C.push(...PRIZES);
+// the keepsakes of the sights by the roads (iq-m5-309, sim/sights.js): a shelf of their own, each found now and then when
+// the Company stops at its sight (never by a place's activity, never bought)
+C.push(
+  ['sg_maidspebble', 'A pebble from the Nine Maids', 'sights', 'highmoor', ['sight'], 'stone', ['#e8e4dc', '#7a7484'], 'A white quartz pebble from the middle of the Ring of the Nine Maids, where nothing grows.'],
+  ['sg_ashlowhead', 'An arrowhead from Ashlow', 'sights', 'highmoor', ['sight'], 'nail', ['#8a6a4a', '#4a3a30'], 'A rusted bodkin arrowhead turned up by the plough on Ashlow field, from the day the old kings broke the northern host.'],
+  ['sg_hermitcord', 'The hermit\'s knotted cord', 'sights', 'thornby', ['sight'], 'cord', ['#c8a46e', '#5a3a20'], 'A cord the hermit of Kell Wood knots a blessing into for travellers, one knot for each mile of the road.'],
+  ['sg_horsechalk', 'Chalk from the White Horse', 'sights', 'ashcombe', ['sight'], 'shard', ['#f2f0e8', '#8aa86a'], 'A lump of white chalk cut from the White Horse on the Down at its scouring, with the turf still on one side.'],
+  // SF2 to SF4 (iq-m5-309)
+  ['sg_lampglass', 'A pane of the lighthouse\'s lamp', 'sights', 'gullhaven', ['sight'], 'shard', ['#e8d890', '#5a7a8a'], 'A thick curved pane of yellow glass from Gullhaven Lighthouse\'s old lantern, cracked when the new lens went in.'],
+  ['sg_blacknail', 'A nail from the black wreck', 'sights', 'saltmere', ['sight'], 'nail', ['#2e2e2e', '#9a6a3a'], 'A square iron nail out of the wreck on the black sands north of Saltmere, rusted to the colour of the sand it lay in.'],
+  ['sg_beaconcoal', 'A coal from the old beacon', 'sights', 'millbrook', ['sight'], 'stone', ['#3a3434', '#c8622a'], 'A lump of charred oak from the hearth on the Old Beacon Hill, where the march once lit its warning fires.'],
+  ['sg_towerglass', 'A shard of the drowned window', 'sights', 'reedmarsh', ['sight'], 'shard', ['#5a8ab0', '#c8a040'], 'A shard of blue and gold window glass washed out of the drowned church tower in the fen, its saint\'s eye still painted on it.'],
+  ['sg_slagbead', 'A bead from the Slag Giant', 'sights', 'ashby', ['sight'], 'pearl', ['#4a5a6a', '#9ab0c0'], 'A bead of glassy blue slag broken off the Slag Giant by the Cinderhold road, smooth as a sea pebble.']);
 for (const P of PLACES.filter(q => q.kind === 'village' && !q.dyn)) C.push([`pz_badge_${P.id}`, `${P.name}'s wake badge`, 'prizes', `village:${P.id}`, ['wake'], 'badge', ['#e0e4ec', ['#3a6ab8', '#b83a3a', '#2e7a4e', '#6a3a8a', '#c8962e', '#3a8a8a'][P.id.length % 6]],
   `A pilgrim's badge of ${saintOf(P)}, ${P.name}'s own saint, given at its wake to those who walked in the procession.`]);
 export const CURIOS = Object.fromEntries(C.map(([id, name, set, where, src, shape, cols, what]) => [id, {id, name, set, where, src, shape, cols, what}]));
@@ -128,7 +141,9 @@ export const SETS = {
   // the legends' keepsakes: a shelf, never a set to complete (how many legends there are stays unknown)
   legends: {name: 'Keepsakes of the legends', region: null, boon: {gold: 0, standing: 0}, open: true, blurb: 'Keepsakes of the local legends that turned out true.'},
   // the second batch's prizes (iq-m5-047): a shelf, never a set to complete
-  prizes: {name: 'Prizes of the places', region: null, boon: {gold: 0, standing: 0}, open: true, blurb: 'Prizes and keepsakes the places gave the Company: won, saved, earned or given.'}};
+  prizes: {name: 'Prizes of the places', region: null, boon: {gold: 0, standing: 0}, open: true, blurb: 'Prizes and keepsakes the places gave the Company: won, saved, earned or given.'},
+  // the sights' keepsakes (iq-m5-309): a shelf, never a set to complete
+  sights: {name: 'Keepsakes of the sights', region: null, boon: {gold: 0, standing: 0}, open: true, blurb: 'Keepsakes the Company found where it stopped by the roads to look round.'}};
 export const BOON_CAP = .05;
 export const setOf = k => Object.values(CURIOS).filter(c => c.set === k);
 const REGION_NAME = k => (REGIONS[k] || {name: 'the realm'}).name;

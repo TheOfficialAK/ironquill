@@ -56,6 +56,7 @@ import { PU_TUNE, regionOfNode, siteRegion, beggarWarn, militiaLv, militiaSteady
 export { PU_TUNE, beggarWarn, militiaLv, militiaSteady, militiaTurns, flourK, cairnOn, cairnK, passOn, roadDangerK, leadFor, cordsFor, tonics, placesDepart };
 import { dateOf } from './calendar.js';
 import { NORTH_DONE, northCtx, northLines } from './pursuits2.js';      // the trailhead hamlets, Cragfoot and Fernhythe (iq-m5-208)
+import { hamletLines } from './hamlets.js';      // the south's hamlets, Stoneacre and Kellbridge (iq-m5-309)
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const has = (h, t) => !!h && (h.traits || []).includes(t);
@@ -407,5 +408,6 @@ export function placesLines(g, P, svc, H){ if (!P || !g.realm) return []; const 
   if (svc === 'passhouse') out.push(passOn(g) ? {text: `The pass log says ${R.pass.log}: the Frostspine's roads hold fewer surprises for now.`, col: 'gold', tip: 'passLog'} : {text: 'Each stay a hero climbs to the col to read the snow for the log.', col: 'faint', tip: 'passLog'});
   if (svc === 'driftstore') next('moontide', 'the next moon tide');
   out.push(...northLines(g, P, svc));
+  out.push(...hamletLines(g, P, svc));
   if (svc === 'eggerhut') out.push({text: eggSeason(g) ? 'The gulls are nesting: the cove\'s young go down the cliffs for eggs.' : 'The gulls nest from Seedtide to Highsun; until then the ropes hang in the hut.', col: eggSeason(g) ? 'cream' : 'faint', tip: 'sig:gh-cliff-eggs'});
   return out; }

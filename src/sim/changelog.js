@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-316', date: '17 Nov', lines: [
+    'The south filled: about thirty new dungeons across the Heartland, the coast, the quiet villages, the fen and the Cinder Reach.',
+    'Six hamlets with things of their own to do, and sights the Steward stops at on the way.',
+    'Ways into Highmoor\'s and Saltmere\'s dungeons from inside the city.']},
   {v: 'iq-m5-315', date: '17 Nov', lines: [
     'The start page\'s dawn view of the Guild Quarter redrawn for every stage of the guild.',
     'Each hero\'s path shown beside their calling everywhere; the Company\'s pack on the hero page in a dungeon.',

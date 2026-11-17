@@ -1015,6 +1015,165 @@ export function siteSprite(kind, dim, v, o = {}){
       for (let i = 0; i < D.length; i += 4){ const l = (D[i] + D[i + 1] + D[i + 2])/3; D[i] = l*.42 + 78; D[i + 1] = l*.42 + 84; D[i + 2] = l*.44 + 98; } g.putImageData(im, 0, 0); sp.lights = []; }      // (iq-m5-145: faded towards the map's fog, a cool grey, no longer near black; a veil of fog is laid over it, view/realmmap.js)
     return sp; });
 }
+/* the sights (iq-m5-309, sim/sights.js): places by the roads that are neither towns nor dungeons, each a small scene of
+   its own, lit from the upper left with its cast and contact shadows (siteScene), never a dungeon's dread: the Ring of
+   the Nine Maids (nine tall stones in a tight ring on a heathery rise, one leaning, the turf worn bare inside, a lone
+   thorn), the Battle Field of Ashlow (rows of low grave mounds with their marker stones, a broken standard on a leaning
+   pole, its rag in the wind), the Hermit of Kell Wood (a beehive cell of wattle and turf in a ring of trees, its spring,
+   the bell on a post, a woodpile), the White Horse on the Down (a chalk down rising from the road, the horse cut white
+   in its face). v: the sight's own seed. Cosmetic only */
+const HEATH = ['#5a3a5a', '#8a5a8a', '#b07ab0'].map(rgbOf);
+function horseAt(u, w){      // the White Horse's figure on the down's face: u across (-1 to 1), w up (0 to 1); long and thin, as the old ones are
+  const ell = (cx, cy, rx, ry) => ((u - cx)/rx)**2 + ((w - cy)/ry)**2 <= 1;
+  const bar = (x1, y1, x2, y2, t) => { const dx = x2 - x1, dy = y2 - y1, k = Math.max(0, Math.min(1, ((u - x1)*dx + (w - y1)*dy)/(dx*dx + dy*dy))); return Math.hypot(u - x1 - dx*k, w - y1 - dy*k) <= t; };
+  return ell(-.02, .5, .42, .07) || bar(.3, .54, .52, .72, .045) || ell(.6, .74, .1, .04) || bar(.64, .78, .7, .84, .015)
+    || bar(-.3, .47, -.42, .24, .028) || bar(-.18, .46, -.24, .24, .028) || bar(.2, .46, .27, .25, .028) || bar(.3, .47, .44, .27, .028) || bar(-.42, .52, -.66, .44, .022); }
+const SIGHT_ART = {
+  stones({v}){ const R = 15, E = R + 8;
+    return siteScene(E, ({put, ground, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#4e6e34', .9); sprinkle(g, Q, R - 2, E - 1, 70, ['#5a3a5a', '#8a5a8a', '#3d6a2c'], v);      // heather on the rise
+        ellipseQ(g, Q, 0, 0, R - 2, '#7a8a52', .85); ellipseQ(g, Q, 0, 0, R - 5, '#8a8a5a', .85); sprinkle(g, Q, 0, R - 5, 18, ['#9a9468', '#6a7a44'], v + 1);      // the turf worn bare inside the ring
+        pathTo(g, Q, R*.7, R*.6, E - 2, E - 3, 2, '#6a5a3e'); });
+      const rise = relief(`sgr${v}`, E - 3, (E - 3)*.85, 4, (x, y) => { const q = 1 - (x/(E - 3))**2 - (y/((E - 3)*.85))**2; return q <= 0 ? 0 : 4*Math.sqrt(q); },
+        (x, y, z, lt) => { const P = hh(Math.round(x*1.3), Math.round(y*1.3) + v) < .3 ? HEATH : GRASS[0]; return toneOf(P, lt, x, y, .14); });
+      put(rise, 0, 0, {d: -40, sh: false});
+      for (let k = 0; k < 9; k++){ const a = k/9*Math.PI*2 + .35, x = Math.cos(a)*R, y = Math.sin(a)*R*.85, lean = k === 6;
+        put(menhir(lean ? 6 : 7 + ((k*5 + v) % 3), v*11 + k*7, false), x, y, {z: 2}); }
+      put(tree(0, 2, v + 3), -E + 4, -2, {d: -E});      // a lone thorn on the rise's edge
+      meta.flag = [0, 0, 6]; meta.label = E*.6; }); },
+  battlefield({v}){ const L = 22, E = L*.7 + 8;
+    return siteScene(E, ({put, ground, over, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#5a7a3a', .85); for (let k = -2; k <= 2; k++) pathTo(g, Q, -L/2, k*4 - 1, L/2, k*4 + 1, 1, k % 2 ? '#6a7a3e' : '#62743a');      // old furrows across the field
+        sprinkle(g, Q, 2, E - 1, 40, ['#c8b84a', '#e8e0c0', '#3d6a2c'], v); pathTo(g, Q, 0, L*.35, E - 2, E - 2, 2, '#6a5238'); });
+      for (let row = 0; row < 3; row++) for (let i = 0; i < 4; i++){ const x = -L*.4 + i*L*.27 + (row % 2)*2, y = -L*.25 + row*6, k = row*4 + i;
+        put(relief(`sgm${k % 3}`, 3.2, 2.4, 2.2, (a, b) => { const q = 1 - (a/3.2)**2 - (b/2.4)**2; return q <= 0 ? 0 : 2.2*Math.sqrt(q); }, (a, b, z, lt) => toneOf(GRASS[0], lt, a, b, .12)), x, y, {d: x + y});
+        if ((k + v) % 3 === 0) put(grave(v + k), x + 2, y + 2, {d: x + y + 3}); }
+      // the broken standard: a leaning pole with a crossbar and a tattered rag, its tip snapped
+      const st = cv(14, 26), sg = st.getContext('2d'); sg.fillStyle = '#4a3420'; for (let k = 0; k < 20; k++) sg.fillRect(4 + Math.round(k*.15), 24 - k, 1, 1); sg.fillStyle = '#7a5a34'; for (let k = 6; k < 20; k++) sg.fillRect(3 + Math.round(k*.15), 24 - k, 1, 1);
+      sg.fillStyle = '#5a4026'; sg.fillRect(4, 6, 7, 1); poly(sg, [[6, 7], [12, 7], [11, 12], [12, 15], [9, 13], [7, 16], [6, 12]], '#8a2a2a'); poly(sg, [[6, 7], [12, 7], [11, 9], [6, 9]], '#b03a32'); sg.fillStyle = '#3a1818'; sg.fillRect(8, 11, 1, 2);
+      outline(st, OUT); put(S(st, 4, 24), L*.15, -L*.05, {d: L*.1});
+      meta.flag = [L*.15, -L*.05, 20]; }); },
+  hermit({v}){ const E = 20;
+    return siteScene(E, ({put, ground, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#3e5e2a', .9); sprinkle(g, Q, 6, E - 1, 60, ['#2c4a22', '#55893a', '#7a6a3a'], v);      // the wood's floor, leaf litter
+        ellipseQ(g, Q, 0, 0, 7, '#6a6040', .85); ellipseQ(g, Q, 5, 4, 2.2, '#4a8ab0', .7); ellipseQ(g, Q, 5, 4, 1.2, '#8ac0d8', .7);      // the clearing and its spring
+        pathTo(g, Q, 3, 5, E - 2, E - 2, 2, '#6a5238'); });
+      // the cell: a low beehive of wattle and daub under a turf cap, its dark doorway towards the spring
+      const cell = relief(`sgh${v}`, 4.5, 4.5, 7, (x, y) => { const q = 1 - (x/4.5)**2 - (y/4.5)**2; return q <= 0 ? 0 : 7*Math.pow(q, .7); },
+        (x, y, z, lt) => { if (z > 4.6) return toneOf(GRASS[0], lt, x, y, .1); const P = [[90, 70, 46], [124, 98, 62], [156, 128, 84], [184, 158, 110]]; return toneOf(P, lt, x, y, .22); });
+      put(cell, -2, -2, {d: -2});
+      const door = cv(5, 7), dg = door.getContext('2d'); dg.fillStyle = '#1a120c'; dg.fillRect(1, 1, 3, 6); dg.fillStyle = '#3a2a1a'; dg.fillRect(1, 1, 3, 1); put(S(door, 2, 6), 1.5, 1.5, {d: 2, sh: false});
+      // the bell on its post, the woodpile, and the wood close round
+      const bp = cv(7, 14), bg = bp.getContext('2d'); bg.fillStyle = '#4a3420'; bg.fillRect(3, 3, 1, 11); bg.fillStyle = '#6a4a2a'; bg.fillRect(1, 3, 5, 1); bg.fillStyle = '#b08a3a'; bg.fillRect(2, 4, 3, 3); bg.fillStyle = '#e0b860'; bg.fillRect(2, 4, 1, 2); outline(bp, OUT); put(S(bp, 3, 13), 6, -1, {d: 5});
+      const wp = cv(8, 6), wg = wp.getContext('2d'); for (let k = 0; k < 3; k++){ wg.fillStyle = '#6a4a2a'; wg.fillRect(1, 1 + k*2, 6, 2); wg.fillStyle = '#c8a46e'; wg.fillRect(1, 1 + k*2, 1, 2); } outline(wp, OUT); put(S(wp, 4, 5), -6, 3, {d: -3});
+      for (const [x, y, sz, pl] of [[-12, -6, 2, 0], [-6, -13, 2, 1], [5, -12, 1, 0], [-14, 4, 1, 1], [11, -4, 1, 0], [-10, 11, 0, 1]]) put(tree(sz, pl, v + x*3 + y), x, y, {d: x + y});
+      light(-2, -2, 2, 6, '255,190,110', 'glow');      // his fire's glow in the doorway
+      meta.flag = [-2, -2, 9]; }); },
+  chalk({v}){ const Rx = 22, Ry = 14, H = 17, E = Rx + 6;
+    return siteScene(E, ({put, ground, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#5a8034', .8); sprinkle(g, Q, Rx - 2, E - 1, 40, ['#3d6a2c', '#79ad4e', '#e8e0c8'], v); pathTo(g, Q, Rx*.5, Ry*.4, E - 2, E - 3, 1.6, '#c8c0a8'); });
+      // the down: a long smooth rise, its face to the road cut with the horse in white chalk (on its near slope)
+      const down = relief(`sgw${v}`, Rx, Ry, H, (x, y) => { const q = 1 - (x/Rx)**2 - (y/Ry)**2; return q <= 0 ? 0 : H*Math.pow(q, .55)*(1 - .25*Math.max(0, -(x + y)/(Rx + Ry))); },
+        (x, y, z, lt, n) => { const u = (x - y)/(Rx*1.25), w = z/H; if (n[0] + n[1] > .12 && horseAt(u, w)) return [[214, 212, 200], [232, 230, 220], [242, 240, 232], [250, 250, 244]][lt > .9 ? 3 : lt > .66 ? 2 : lt > .36 ? 1 : 0];
+          return toneOf(hh(Math.round(x*.8), Math.round(y*.8) + v) < .12 ? GRASS[1] : GRASS[0], lt*.92, x, y, .22); });
+      put(down, 0, 0, {d: 0});
+      for (const [x, y] of [[-Rx*.75, -2], [-Rx*.3, -Ry*.85], [Rx*.85, -Ry*.15]]) put(bush(2, v + Math.round(x)), x, y, {d: x + y});      // gorse on the down's flanks
+      meta.flag = [0, 0, H + 2]; meta.label = E*.55; }); },
+  /* SF2 to SF4 (iq-m5-309): Gullhaven Lighthouse (a white tower on a cliff-top rise, its red band, the gallery and the
+     lantern lit, the keeper's whitewashed cottage under a slate roof), the Wreck on Black Sands (a ship's black ribs half
+     sunk in a strand of dark sand, a broken mast, tide pools), the Old Beacon Hill (a round green hill, a ring of small
+     stones on its crown round a stone beacon platform heaped with charred timber), the Drowned Church Tower (a square
+     church tower standing alone in a black pool, its pyramid cap and louvred belfry, the churchyard wall's top just
+     out of the water, reeds), the Slag Giant (a great man of slag blocks on his spoil heap, blue glass eyes, coal at
+     his feet) */
+  lighthouse({v}){ const E = 20, R0 = 3.4, R1 = 2.6, TH = 26;
+    return siteScene(E, ({put, ground, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#4e6e34', .85); sprinkle(g, Q, 6, E - 1, 50, ['#6a8a44', '#e8e2c8', '#3d6a2c'], v); pathTo(g, Q, 2, 4, E - 2, E - 3, 1.6, '#7a6a4a'); });
+      const rise = relief(`sglh${v}`, E - 4, (E - 4)*.8, 4, (x, y) => { const q = 1 - (x/(E - 4))**2 - (y/((E - 4)*.8))**2; return q <= 0 ? 0 : 4*Math.sqrt(q); }, (x, y, z, lt) => toneOf(GRASS[0], lt, x, y, .14));
+      put(rise, 0, 0, {d: -40, sh: false});
+      const WH = [[150, 150, 158], [196, 196, 202], [228, 228, 230], [248, 246, 240]].map(c => c), RED = [[96, 30, 30], [140, 44, 40], [176, 60, 52], [204, 86, 74]];
+      const tower = relief(`sglt${v}`, R0 + .5, R0 + .5, TH, (x, y) => { const d = Math.hypot(x, y); if (d > R0) return 0; return d <= R1 ? TH : TH*(R0 - d)/(R0 - R1); },
+        (x, y, z, lt) => { const band = z > TH*.42 && z < TH*.58; const P = band ? RED : WH; const c = P[lt > .8 ? 3 : lt > .5 ? 2 : lt > .2 ? 1 : 0]; return Math.floor(z) % 5 === 0 && !band ? [c[0] - 14, c[1] - 14, c[2] - 12] : c; });
+      put(tower, -3, -3, {z: 3, d: -3});
+      // the gallery and the lantern: an iron rail, the lit glass room and its cap
+      const ln = cv(11, 12), lg = ln.getContext('2d'); lg.fillStyle = '#2a2a30'; lg.fillRect(0, 9, 11, 2); lg.fillStyle = '#5a5a64'; lg.fillRect(0, 9, 11, 1); lg.fillStyle = '#1a1a20'; for (let k = 0; k < 11; k += 2) lg.fillRect(k, 7, 1, 2);
+      lg.fillStyle = '#e8c860'; lg.fillRect(2, 3, 7, 5); lg.fillStyle = '#fff0b0'; lg.fillRect(3, 4, 3, 3); lg.fillStyle = '#2a2a30'; lg.fillRect(5, 3, 1, 5); lg.fillRect(2, 3, 1, 5); lg.fillRect(8, 3, 1, 5);
+      poly(lg, [[1, 3], [5.5, 0], [10, 3]], '#3a3a44'); lg.fillStyle = '#6a6a76'; lg.fillRect(2, 2, 3, 1); outline(ln, OUT); put(S(ln, 5, 11), -3, -3, {z: TH + 3, d: -2, sh: false});
+      light(-3, -3, TH + 9, 18, '255,224,140', 'glow');
+      // the keeper's cottage: a whitewashed box under a grey slate ridge roof, its door to the path
+      const hs = relief(`sglc${v}`, 4, 3, 7, (x, y) => Math.abs(x) <= 4 && Math.abs(y) <= 2.6 ? 4 + Math.max(0, 2.6 - Math.abs(y))*1.15 : 0,
+        (x, y, z, lt) => z <= 4.1 ? WH[lt > .7 ? 3 : lt > .4 ? 2 : 1] : toneOf([[52, 56, 66], [74, 80, 92], [98, 104, 118], [124, 130, 144]], lt, x, y, .1));
+      put(hs, 6, 3, {z: 2, d: 9});
+      for (const [x, y] of [[-E + 6, 2], [E - 7, -5]]) put(bush(2, v + x), x, y, {d: x + y});      // gorse on the cliff top
+      meta.flag = [-3, -3, TH + 12]; meta.label = E*.6; }); },
+  wreck({v}){ const L = 13, E = L + 8;
+    return siteScene(E, ({put, ground, over, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#3a3632', .9); ellipseQ(g, Q, 2, 2, E - 4, '#2a2724', .85); sprinkle(g, Q, 4, E - 2, 60, ['#4a4640', '#1e1c1a', '#6a645a', '#8aa0aa'], v);      // the black sand, wet and dry
+        for (const [x, y, r] of [[-L*.7, L*.5, 2.4], [L*.6, L*.7, 1.8], [-2, L*.85, 1.4]]){ ellipseQ(g, Q, x, y, r, '#4a6a7a', .7); ellipseQ(g, Q, x - .4, y - .3, r*.5, '#8ab0c0', .7); }      // tide pools
+        pathTo(g, Q, -L*.2, -L*.4, -E + 2, -E + 3, 1.4, '#5a544a'); });
+      // the hull, half sunk along the map's x: its ribs standing up out of the sand in a row, the keel's ridge, planking at the stern
+      const TB = [[42, 36, 32], [80, 68, 58], [120, 104, 88], [160, 144, 124]];      // old timber, weathered silver-grey on its lit faces
+      const hull = relief(`sgwk${v}`, L + .5, 5, 12, (x, y) => { const q = 1 - (x/L)**2; if (q <= 0) return 0; const half = 4.6*Math.sqrt(q), ay = Math.abs(y); if (ay > half) return 0;
+          const rib = Math.abs(((x + L) % 2.4) - 1.2) < .45, side = ay > half - 1.1, stern = x > L*.55; if (ay < .6) return 2 + 1.2*q; if (side && (rib || stern)) return (stern ? 6 : 9.5)*Math.sqrt(q) + (rib ? 1.5 : 0); return 0; },
+        (x, y, z, lt) => toneOf(TB, lt, x, y, .16));
+      put(hull, 0, 0, {d: 0});
+      // the broken mast, leaning off the wreck, a rag of rope
+      const ms = cv(10, 22), mg = ms.getContext('2d'); for (let k = 0; k < 18; k++){ mg.fillStyle = '#2a2420'; mg.fillRect(2 + Math.round(k*.35), 20 - k, 2, 1); mg.fillStyle = '#5a4a3a'; mg.fillRect(2 + Math.round(k*.35), 20 - k, 1, 1); }
+      mg.fillStyle = '#6a5a44'; mg.fillRect(4, 7, 5, 1); mg.fillStyle = '#8a7a5a'; mg.fillRect(7, 8, 1, 4); outline(ms, OUT); put(S(ms, 3, 20), -2, -1, {z: 2, d: 1});
+      over((g, Q) => { for (let k = 0; k < 6; k++){ const [a, b] = Q(-L + k*4.5, 5.5 + (k % 2)); g.fillStyle = 'rgba(220,228,232,.45)'; g.fillRect(Math.round(a), Math.round(b), 4, 1); } });      // the foam's edge along her landward side
+      meta.flag = [-2, -1, 20]; }); },
+  beacon({v}){ const R = 18, E = R + 6, H = 9;
+    return siteScene(E, ({put, ground, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#4a6e30', .85); sprinkle(g, Q, R - 3, E - 1, 50, ['#3d6a2c', '#79ad4e', '#c8b84a'], v); pathTo(g, Q, R*.5, R*.4, E - 2, E - 2, 1.6, '#7a6a48'); });
+      const hill = relief(`sgbh${v}`, R, R*.85, H, (x, y) => { const q = 1 - (x/R)**2 - (y/(R*.85))**2; return q <= 0 ? 0 : H*Math.pow(q, .6); }, (x, y, z, lt) => toneOf(GRASS[0], lt*.95, x, y, .2));
+      put(hill, 0, 0, {d: -40, sh: false});
+      // the ring of small stones on the crown
+      for (let k = 0; k < 11; k++){ const a = k/11*Math.PI*2, x = Math.cos(a)*6, y = Math.sin(a)*5; put(menhir(3 + (k*7 + v) % 2, v*13 + k, k === 4), x, y, {z: H - 1}); }
+      // the beacon platform: a low drystone drum, its heap of charred timber, a stain of old soot
+      const PL = [[58, 54, 58], [86, 82, 86], [114, 110, 112], [140, 136, 136]];
+      const drum = relief(`sgbp${v}`, 3.2, 3.2, 5, (x, y) => { const d = Math.hypot(x, y); if (d > 3) return 0; return d > 2 ? 3 : 3 + (2 - d)*1.1; },
+        (x, y, z, lt) => z > 3.1 ? toneOf([[26, 20, 18], [48, 34, 26], [74, 50, 34], [120, 70, 40]], lt, x, y, .4) : PL[lt > .7 ? 3 : lt > .45 ? 2 : lt > .2 ? 1 : 0]);
+      put(drum, 0, 0, {z: H - .5, d: 1});
+      light(0, 0, H + 4, 6, '220,110,50', 'glow');      // an ember deep in the heap
+      meta.flag = [0, 0, H + 8]; meta.label = E*.55; }); },
+  tower({v}){ const E = 20, TW = 6, TH = 26;
+    return siteScene(E, ({put, ground, over, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#3e5a34', .85); sprinkle(g, Q, 9, E - 1, 60, ['#5a7a3a', '#2e4a26', '#a8a060'], v);      // the fen round about
+        ellipseQ(g, Q, 0, 0, 10.5, '#5a6a4a', .8); ellipseQ(g, Q, 0, 0, 9.5, '#10181c', .8); ellipseQ(g, Q, -2, -1.5, 5, '#1a262c', .8);      // the black pool, its lip
+        for (let k = 0; k < 9; k++){ const a = k/9*Math.PI*2 + .4, [x, y] = Q(Math.cos(a)*7.5, Math.sin(a)*7.5*.8); g.fillStyle = '#6a7068'; g.fillRect(Math.round(x), Math.round(y), 2, 1); g.fillStyle = '#8a9088'; g.fillRect(Math.round(x), Math.round(y), 1, 1); }      // the churchyard wall's top just out of the water
+        pathTo(g, Q, 9, 4, E - 2, E - 3, 1.2, '#6a5a3a'); });
+      // the tower: coursed fen stone, damp-dark at its foot where it stands in the water, a louvred belfry near the top
+      const ST = [[54, 58, 52], [80, 84, 74], [110, 112, 100], [140, 140, 126]];
+      const tw = relief(`sgdt${v}`, TW/2 + .5, TW/2 + .5, TH, (x, y) => Math.abs(x) <= TW/2 && Math.abs(y) <= TW/2 ? TH : 0,
+        (x, y, z, lt) => { if (z > TH - 7 && z < TH - 3 && (Math.abs(x) < .8 || Math.abs(y) < .8)) return [24, 22, 26]; const c = toneOf(ST, lt, x, y + z, .12); const damp = z < 4; return damp ? [c[0]*.55, c[1]*.65, c[2]*.6] : Math.floor(z) % 4 === 0 ? [c[0] - 10, c[1] - 10, c[2] - 10] : c; });
+      put(tw, 0, 0, {d: 0});
+      // its pyramid cap of lead, gone green, with a crooked weathercock
+      const cp = cv(12, 11), cg = cp.getContext('2d'); poly(cg, [[0, 10], [6, 1], [12, 10], [6, 12]], '#4a6a5a'); poly(cg, [[0, 10], [6, 1], [6, 12]], '#6a9a82'); cg.fillStyle = '#2a2a2a'; cg.fillRect(6, 0, 1, 2); cg.fillRect(5, 0, 3, 1);
+      outline(cp, OUT); put(S(cp, 6, 11), 0, 0, {z: TH, d: 1, sh: false});
+      for (const [x, y] of [[-9, 4], [8, -6], [-6, -9], [10, 5]]) put(menhir(2, v + x, (x + v) % 3 === 0), x, y, {d: x + y});      // old gravestones of the drowned churchyard, standing and fallen, out in the fen
+      over((g, Q) => { for (let k = 0; k < 4; k++){ const [a, b] = Q(-4 + k*2.6, 4 - k*.6); g.fillStyle = 'rgba(180,200,210,.35)'; g.fillRect(Math.round(a), Math.round(b), 3, 1); } });      // ripples round its foot
+      meta.flag = [0, 0, TH + 12]; meta.label = E*.6; }); },
+  slaggiant({v}){ const R = 15, E = R + 6, H = 7, GH = 20;
+    return siteScene(E, ({put, ground, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#4a4642', .85); sprinkle(g, Q, R - 2, E - 1, 60, ['#2e2a28', '#5e5750', '#3a4a5a'], v); pathTo(g, Q, R*.4, R*.5, E - 2, E - 2, 1.6, '#5a5048'); });
+      const heap = relief(`sgsh${v}`, R, R*.8, H, (x, y) => { const q = 1 - (x/R)**2 - (y/(R*.8))**2; return q <= 0 ? 0 : H*Math.pow(q, .7); },
+        (x, y, z, lt) => { if (hh(Math.round(x*2), Math.round(y*2) + v) < .05) return [90, 130, 160]; return toneOf(ASHR, lt, x, y, .25); });
+      put(heap, 0, 0, {d: -40, sh: false});
+      // the giant: legs apart, arms down, a heavy head, built of slag blocks in the dark ramp with glassy blue in the joints
+      const gc = cv(16, GH + 4), gg = gc.getContext('2d'), SL = ['#1e1c1c', '#34302e', '#4c4642', '#665e58'], R2 = (x, y, w, h, c) => { gg.fillStyle = c; gg.fillRect(x, y, w, h); };
+      R2(3, 12, 3, 9, SL[1]); R2(3, 12, 1, 9, SL[2]); R2(10, 12, 3, 9, SL[0]); R2(10, 12, 1, 9, SL[1]);              // the legs, lit left
+      R2(3, 5, 10, 8, SL[1]); R2(3, 5, 4, 8, SL[2]); R2(3, 5, 10, 1, SL[3]);                                         // the trunk
+      R2(1, 6, 2, 8, SL[2]); R2(13, 6, 2, 8, SL[0]); R2(1, 13, 2, 2, SL[1]); R2(13, 13, 2, 2, '#3a3030');                 // the arms, an iron hand
+      R2(5, 0, 6, 5, SL[2]); R2(5, 0, 3, 5, SL[3]); R2(6, 2, 1, 1, '#9ad0f0'); R2(9, 2, 1, 1, '#6aa0c8');               // the head, its blue glass eyes
+      for (const [x, y] of [[4, 8], [9, 10], [11, 7], [4, 15], [11, 17]]) R2(x, y, 1, 1, '#5a8aaa');                  // blue slag glinting in the joints
+      R2(2, 21, 12, 1, SL[0]); outline(gc, OUT); put(S(gc, 8, GH + 2), 0, 0, {z: H - 1, d: 2});
+      const cl = cv(8, 4), cg2 = cl.getContext('2d'); for (const [x, y] of [[0, 2], [2, 1], [4, 2], [6, 1], [3, 0]]){ cg2.fillStyle = '#16141a'; cg2.fillRect(x, y, 2, 2); cg2.fillStyle = '#3a3640'; cg2.fillRect(x, y, 1, 1); } outline(cl, OUT); put(S(cl, 4, 3), 3, 3, {z: H - 1.5, d: 5});      // the carters' coal at his feet
+      light(0, 0, H + GH - 4, 5, '140,200,240', 'glow');
+      meta.flag = [0, 0, H + GH + 2]; meta.label = E*.6; }); }
+};
+/* a sight's picture on the realm map (sim/sights.js SIGHTS[].kind) */
+export function sightSprite(kind, v){ return memo(`SG${kind}|${v}`, () => (SIGHT_ART[kind] || SIGHT_ART.stones)({v})); }
+export const SIGHT_KINDS = Object.keys(SIGHT_ART);
 const SITE_ART = {
   // ---------------------------------------------------------------- the newer dungeons' settings (iq-m5-067, sim/settings.js)
   // a ruined border fort: a square of curtain walls broken low at the front, a round tower at its back corner, the gate gap

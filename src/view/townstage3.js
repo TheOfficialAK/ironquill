@@ -36,6 +36,14 @@ const holdRod = (g, x, y, e, now) => { const hx = x + e.facing*4, bob = Math.rou
 const holdAxe = (g, x, y, e) => { const up = e.anim.atk > 0 ? -6 : 0, hx = x + e.facing*4; g.fillStyle = '#7a5a30'; g.fillRect(hx, y - 22 + up, 1, 12); g.fillStyle = '#9aa0ac'; g.fillRect(hx + e.facing*1 - (e.facing < 0 ? 2 : 0), y - 23 + up, 3, 3); g.fillStyle = '#d0d4de'; g.fillRect(hx + e.facing*3, y - 23 + up, 1, 3); };
 const holdLoaf = (g, x, y, e) => { const hx = x + e.facing*3, hy = y - 14; g.fillStyle = '#e8dcc0'; g.fillRect(hx - 3, hy + 1, 7, 2); g.fillStyle = '#a8703a'; g.fillRect(hx - 2, hy - 2, 5, 3); g.fillStyle = '#c8904e'; g.fillRect(hx - 2, hy - 2, 3, 1); };
 /* a beast drawn on the town's floor as a canvas figure (cattle, a herd's dog), lit from the upper left */
+/* a ewe (iq-m5-309, the sheep wash and the shearing): a contact shadow, banded wool lit from the upper left, dark face and
+   legs; shorn, her wool short and pale; wet, her fleece darker and dripping */
+function ewe(g, X, Y, f, shorn, wet){ g.fillStyle = 'rgba(20,16,34,.3)'; g.fillRect(X - 5, Y, 11, 2);
+  const W = wet ? ['#a8a296', '#c4beb2', '#d6d0c4'] : shorn ? ['#cfc8b8', '#e4ded0', '#f0ebe0'] : ['#c8c0b0', '#e6e0d2', '#f4f0e6'], h = shorn ? 4 : 5;
+  g.fillStyle = '#2e2a30'; g.fillRect(X - 4, Y - 2, 1, 2); g.fillRect(X + 3, Y - 2, 1, 2);
+  g.fillStyle = W[0]; g.fillRect(X - 5, Y - 2 - h, 10, h); g.fillStyle = W[1]; g.fillRect(X - 5, Y - 2 - h, 10, h - 1); g.fillStyle = W[2]; g.fillRect(X - 4, Y - 2 - h, 6, 1);
+  const hx = f > 0 ? X + 4 : X - 7; g.fillStyle = '#3a3438'; g.fillRect(hx, Y - 4 - h, 3, 3); g.fillStyle = '#5a5258'; g.fillRect(hx, Y - 4 - h, 3, 1);
+  if (wet){ g.fillStyle = 'rgba(160,200,230,.7)'; g.fillRect(X - 3, Y - 1, 1, 1); g.fillRect(X + 1, Y, 1, 1); } }
 function cow(g, X, Y, c, f){ g.fillStyle = 'rgba(20,16,34,.3)'; g.fillRect(X - 7, Y, 15, 2); const [a, b, d] = c;
   g.fillStyle = d; g.fillRect(X - 6, Y - 3, 2, 3); g.fillRect(X + 3, Y - 3, 2, 3); g.fillStyle = b; g.fillRect(X - 7, Y - 9, 13, 6); g.fillStyle = a; g.fillRect(X - 7, Y - 9, 13, 2);
   const hx = f > 0 ? X + 6 : X - 10; g.fillStyle = b; g.fillRect(hx, Y - 10, 4, 4); g.fillStyle = a; g.fillRect(hx, Y - 10, 4, 1); g.fillStyle = '#e8dcc0'; g.fillRect(hx + (f > 0 ? 3 : 0), Y - 12, 1, 2); g.fillRect(hx + (f > 0 ? 0 : 3), Y - 12, 1, 2);
@@ -432,6 +440,35 @@ export function thirdBatch(CROWD, K){
     A.lights.push({x: ins[0], y: ins[1], z: 12, r: 26, c: '200,230,170', a: .4, flick: .3});
     A.talk = [[() => A.ev, ['Salt for salve.', 'The east ways are watched.', 'Walk softly under the old trees.', 'Peace on your hearths.'], 1], [() => A.hw, ['Be welcome.', 'Salt, as ever.', 'Is the Greenway quiet?'], 1]];
     A.centre = ins.slice(); A.ready = true; };
+  // ---- Stoneacre and Kellbridge (iq-m5-309, sim/hamlets.js)
+  // the masons at work: two masons at their bankers by the yard, mallets rising and falling, stone chips flying, a block on the pile
+  CROWD.dressstone = (S, A, g, x, y) => { const d = at(S, A, x, y), wp = S.clear(d[0] + 2, d[1] + 2, 3) || S.near(d[0] + 2, d[1] + 2, 3, true) || d; A.focus = wp.slice();
+    placeProp(S, A, 'blockpile', 0, Math.floor(wp[0]) + 1, Math.floor(wp[1]), 1, 1, 2); A.crowd = [];
+    for (let i = 0; i < 2; i++){ const w = mk(S, A, ['tf_man_b', 'tf_man_d'][i], d); w.hold = holdHammer; const p = S.near(wp[0] + (i ? .9 : -.4), wp[1] + (i ? .3 : .6), 2, true) || wp; S.go(w, p[0], p[1], 1); w.look = wp.slice(); A.crowd.push(w); }
+    A.chips = []; A.talk = [[() => pick(A.crowd), ['True to the line.', 'Hear it ring?', 'Another face, then.', 'That one\'s for the gatehouse.', 'Mind the hard seam.'], 2]];
+    A.tick = dt => { for (const w of A.crowd){ const was = w.anim.atk; swingNow(S, w, dt, 1.1); if (w.anim.atk > was) A.chips.push({x: w.x + w.facing*.4, y: w.y, t: 0, v: rnd()}); } for (const q of A.chips) q.t += dt; A.chips = A.chips.filter(q => q.t < .5); };
+    A.dyn = list => { for (const q of A.chips) list.push({x: q.x, y: q.y, dk: .3, draw: (g2, sx, sy) => { const k = q.t/.5; g2.fillStyle = '#c8c4bc'; g2.fillRect(Math.round(sx + (q.v - .5)*10*k), Math.round(sy - 12 - 6*k + 12*k*k), 1, 1); }}); };
+    A.centre = wp.slice(); A.ready = true; };
+  // beating the bounds: the parish gathers by the yard with willow wands, the elder with the cross at its head, and sets out for the gate
+  CROWD.bounds = (S, A, g, x, y) => { const d = at(S, A, x, y), gate = S.c.L.gate.slice(); A.focus = d.slice();
+    A.el = mk(S, A, 'tf_elder', d); A.el.hold = holdStick; A.waitFor = A.el; const p0 = S.near(d[0] + 1, d[1] + 1, 2, true) || d; S.go(A.el, p0[0], p0[1], .8);
+    const on = gather(S, A, 6, d[0] + 1.6, d[1] + 1.6, 1.3, null); for (const w of on){ w.hold = holdStick; w.look = gate.slice(); } A.crowd = [A.el, ...on];
+    A.talk = [[() => A.el, ['To the first stone!', 'Every stone, mind.', 'Bump the young ones gently.', 'Wands up!'], 1], [() => pick(A.crowd), ['Which way is the first?', 'I remember this one!', 'Not me again!'], 2]];
+    A.tick = () => { if (!A.go && A.t > 20){ A.go = true; const q = toward(S, p0, gate, .35); S.go(A.el, q[0], q[1], .6); on.forEach((w, i) => { const r = S.near(q[0] + (i % 3)*.6, q[1] + Math.floor(i/3)*.6 + .6, 2, true) || q; S.go(w, r[0], r[1], .6); }); } A.focus = [A.el.x, A.el.y]; };
+    A.centre = null; A.ready = true; };
+  // the bridge lamp: the lamp lit in the chapel's niche, its glow on the road, the warden sitting up, now and then a carrier coming in by it
+  CROWD.bridgevigil = (S, A, g, x, y) => { const d = at(S, A, x, y), gate = S.c.L.gate.slice(), lp = S.near(d[0] + .8, d[1] + .8, 2, true) || d; A.focus = lp.slice();
+    A.wd = mk(S, A, 'tf_elder', d); A.wd.hold = holdLantern; S.go(A.wd, lp[0], lp[1], 1); A.wd.look = gate.slice(); A.crowd = [A.wd];
+    A.lights.push({x: d[0], y: d[1], z: 16, r: 40, c: '255,200,120', a: .75, flick: .5}, {x: lp[0], y: lp[1], z: 12, r: 16, c: '255,190,110', a: .4, flick: .5});
+    A.talk = [[() => A.wd, ['Over the bridge, this way!', 'Keep it burning.', 'Quiet water tonight.', 'Late on the road again.'], 1]];
+    A.tick = () => { if (!A.cr && A.t > 35 && rnd() < .5){ A.cr = mk(S, A, 'tf_farmer', gate); A.cr.hold = holdStick; A.cr.speed = .5; A.crowd.push(A.cr); S.go(A.cr, lp[0] + .8, lp[1] + .6, .5); S.say(A.cr, 'Saw your lamp from the hill. Bless you for it.', A.g); } else if (!A.cr && A.t > 35) A.cr = true; };
+    A.centre = lp.slice(); A.ready = true; };
+  // the carriers' ford: a wagon at the edge of the hamlet waiting its turn, carriers at its wheels, one calling the crossing
+  CROWD.kellford = (S, A, g, x, y) => { const d = at(S, A, x, y), gate = S.c.L.gate.slice(), c0 = toward(S, d, gate, .4); A.focus = c0.slice();
+    placeProp(S, A, 'wagon', (Math.floor(c0[0]) + Math.floor(c0[1])) % 3, Math.floor(c0[0]), Math.floor(c0[1]), 2, 1, 3); A.crowd = [];
+    for (let i = 0; i < 3; i++){ const w = mk(S, A, ['tf_farmer', 'tf_man_b', 'tf_man_d'][i], d); w.hold = i === 0 ? holdStick : null; const p = S.near(c0[0] + (i - 1)*.8, c0[1] + 1.2, 2, true) || c0; S.go(w, p[0], p[1], 1); w.look = gate.slice(); A.crowd.push(w); }
+    A.talk = [[() => pick(A.crowd), ['Heave!', 'Left, on the flat stones.', 'Steady the leader!', 'She\'s up past the marker.', 'Next wagon!'], 2]];
+    A.centre = c0.slice(); A.ready = true; };
   // ---- any town: a rival town's champion in the square, a judge, the two towns' people on either side
   CROWD.challenge = (S, A, g, x, y) => { const c0 = S.clear(x, y, 5) || [x, y]; A.focus = c0.slice();
     A.ch = mk(S, A, 'tf_man_d', S.c.L.gate); A.ch.hold = holdBanner(['#6a3a8a', '#f2ecd8']); A.waitFor = A.ch; S.go(A.ch, c0[0] + .5, c0[1] - .5, 1.2);
@@ -442,8 +479,76 @@ export function thirdBatch(CROWD, K){
     A.tick = dt => { if (!A.us || !S.there(A.us, 1) || !S.there(A.ch, 1) || A.bn >= 12) return; if ((A.bt = (A.bt == null ? 3 : A.bt) - dt) > 0) return; A.bt = .8 + rnd()*.6; A.bn = (A.bn || 0) + 1; if (A.bn === 12){ S.say(A.jd, 'That is the contest. Shake hands, the pair of you.', A.g); return; } const [p, q] = rnd() < .5 ? [A.us, A.ch] : [A.ch, A.us]; S.swing(p, q); };
     A.talk = [[() => A.ch, ['I come for my town\'s honour!', 'Name your contest.', 'Best of three!', 'Your guild is all talk.'], 2], [() => A.jd, ['Fair play, both!', 'The first round!', 'Again!'], 1], [() => pick(A.crowd), ['Go on!', 'Send him home!', 'Our town!', 'Ooh!'], 3]];
     A.centre = c0.slice(); A.ready = true; };
+  // ---- Saltcote, Hythe Cross, Westmarch End and Withy Holme (iq-m5-309, sim/hamlets.js)
+  // the salt pans: the boilers at the pans in the boiling house's doorway, raking, the fire under them glowing, steam rising,
+  // a boy carrying driftwood in and the drying baskets on the stand by the door
+  CROWD.saltpan = (S, A, g, x, y) => { const d = at(S, A, x, y), ins = inside(S, A.b) || d; A.focus = ins.slice(); A.crowd = [];
+    for (let i = 0; i < 2; i++){ const w = mk(S, A, ['tf_man_b', 'tf_woman_c'][i], d); w.hold = holdHook; const p = S.near(ins[0] + (i ? .9 : -.3), ins[1] + (i ? .3 : .5), 2, false) || ins; S.go(w, p[0], p[1], 1); w.look = ins.slice(); A.crowd.push(w); }
+    A.boy = mk(S, A, 'tf_child_b', S.c.L.gate.slice()); A.boy.hold = holdSack; const bp = S.near(d[0] + 1, d[1] + 1, 2, true) || d; S.go(A.boy, bp[0], bp[1], .9); A.crowd.push(A.boy);
+    placeProp(S, A, 'baskets', 0, Math.floor(d[0]) + 1, Math.floor(d[1]), 1, 1, 2);
+    A.lights.push({x: ins[0], y: ins[1], z: 4, r: 30, c: '255,150,80', a: .65, flick: .7});
+    A.talk = [[() => pick(A.crowd), ['Rake it gently.', 'She\'s coming to the boil.', 'More wood, lad!', 'White as a gull.', 'Into the baskets.'], 2]];
+    A.tick = dt => { for (const w of A.crowd) if (w !== A.boy) swingNow(S, w, dt, .8); };
+    A.dyn = list => list.push({x: ins[0], y: ins[1], dk: .5, draw: (g2, sx, sy, now) => { plume(g2, sx - 3, sy - 14, .22, 0, .25, now); plume(g2, sx + 4, sy - 12, .16, 0, .2, now + 1.3); }});
+    A.centre = ins.slice(); A.ready = true; };
+  // the first salt: the old boiler with the oak box at the head, the hamlet behind him, along to the shrine and a word there
+  CROWD.firstsalt = (S, A, g, x, y) => { const d = at(S, A, x, y), sh = ((S.c.bySvc || {}).shrine || [])[0], to = sh && sh.out && sh.out[0] ? sh.out[0].slice() : S.c.L.gate.slice(); A.focus = d.slice();
+    A.el = mk(S, A, 'tf_elder', d); A.el.hold = holdBasket; A.waitFor = A.el; const p0 = S.near(d[0] + 1, d[1] + 1, 2, true) || d; S.go(A.el, p0[0], p0[1], .8);
+    const on = gather(S, A, 5, d[0] + 1.5, d[1] + 1.5, 1.2, null); for (const w of on) w.look = to.slice(); A.crowd = [A.el, ...on];
+    A.talk = [[() => A.el, ['The first salt of the week.', 'Gently, gently.', 'To the shrine with it.', 'Bless the pans and the sea.'], 1], [() => pick(A.crowd), ['A pinch for my pot!', 'Mind the gulls!', 'Sing up, children.'], 2]];
+    A.tick = () => { if (!A.go && A.t > 18){ A.go = true; const q = S.near(to[0], to[1], 2, true) || to; S.go(A.el, q[0], q[1], .55); on.forEach((w, i) => { const r = S.near(q[0] + (i % 3)*.6 - .6, q[1] + Math.floor(i/3)*.6 + .7, 2, true) || q; S.go(w, r[0], r[1], .55); }); } A.focus = [A.el.x, A.el.y]; };
+    A.centre = null; A.ready = true; };
+  // the cross market: trestles round the cross house, a widow's cheeses, a drover with two heifers, the crier on the steps, buyers
+  CROWD.crossmarket = (S, A, g, x, y) => { const d = at(S, A, x, y), c0 = S.clear(d[0] + 2, d[1] + 2, 4) || S.near(d[0] + 2, d[1] + 2, 3, true) || d; A.focus = c0.slice();
+    placeProp(S, A, 'trestle', 0, Math.floor(c0[0]) - 1, Math.floor(c0[1]), 1, 1, 2); placeProp(S, A, 'trestle', 1, Math.floor(c0[0]) + 1, Math.floor(c0[1]) - 1, 1, 1, 2);
+    A.cr = mk(S, A, 'tf_farmer', d); A.cr.hold = holdStick; A.waitFor = A.cr; S.go(A.cr, d[0] + .6, d[1] + .6, 1); A.cr.look = c0.slice();
+    A.wd = mk(S, A, 'tf_woman_d', d); const wp = S.near(c0[0] - 1, c0[1] + 1, 2, true) || c0; S.go(A.wd, wp[0], wp[1], 1); A.wd.look = c0.slice();
+    A.crowd = [A.cr, A.wd]; fill(S, A, 6, c0[0], c0[1], 1.8, null);
+    A.herd = []; for (let i = 0; i < 2; i++) A.herd.push({ph: rnd()*6, o: [1.6 + i*.9, 1.4 - i*.5], col: (i + 1) % COWS.length});
+    A.talk = [[() => A.cr, ['Fine heifers off the march!', 'What am I bid?', 'Cheeses, fresh this week!', 'Sold, to the man in the hat!'], 2], [() => pick(A.crowd), ['Too dear.', 'Is she in calf?', 'Two pennies, no more.', 'Any news from Saltmere?'], 2]];
+    A.dyn = list => { for (const q of A.herd){ const cx = c0[0] + q.o[0] + Math.sin(A.t*.3 + q.ph)*.15, cy = c0[1] + q.o[1]; if (!S.free(cx, cy)) continue; list.push({x: cx, y: cy, dk: 0, draw: (g2, sx, sy) => cow(g2, Math.round(sx), Math.round(sy), COWS[q.col], Math.sin(A.t*.1 + q.ph) > 0 ? 1 : -1)}); } };
+    A.centre = c0.slice(); A.ready = true; };
+  // the mere punt: sheep penned at the edge of the hamlet waiting for the punt, the punt-man with his pole, a drover and his dog
+  CROWD.merepunt = (S, A, g, x, y) => { const d = at(S, A, x, y), gate = S.c.L.gate.slice(), c0 = toward(S, d, gate, .45); A.focus = c0.slice();
+    A.pm = mk(S, A, 'tf_sailor', d); A.pm.hold = holdPike; A.waitFor = A.pm; const pp = S.near(c0[0] + .8, c0[1] + .4, 2, true) || c0; S.go(A.pm, pp[0], pp[1], 1); A.pm.look = gate.slice();
+    A.dv = mk(S, A, 'tf_man_d', gate); A.dv.hold = holdStick; const dp = S.near(c0[0] - .8, c0[1] + .8, 2, true) || c0; S.go(A.dv, dp[0], dp[1], 1);
+    A.dog = S.spawn(A, 'a_dog', gate.slice(), {animal: 'dog'}); A.dog.exit = gate.slice(); S.go(A.dog, c0[0] - 1.4, c0[1] + .2, 1.2); A.crowd = [A.pm, A.dv];
+    A.flock = []; for (let i = 0; i < 6; i++) A.flock.push({ph: rnd()*6, o: [(i % 3)*.7 - .7, Math.floor(i/3)*.6 + .9]});
+    A.talk = [[() => A.pm, ['Twenty at a time, no more.', 'Mind the weed by the stakes.', 'Push off!', 'Far bank by noon.'], 2], [() => A.dv, ['Go on, get on!', 'That ram\'s a devil.', 'Steady, girls.'], 2]];
+    A.dyn = list => { for (const q of A.flock){ const cx = c0[0] + q.o[0] + Math.sin(A.t*.4 + q.ph)*.15, cy = c0[1] + q.o[1] + Math.cos(A.t*.3 + q.ph)*.1; if (!S.free(cx, cy)) continue; list.push({x: cx, y: cy, dk: 0, draw: (g2, sx, sy) => ewe(g2, Math.round(sx), Math.round(sy), Math.sin(A.t*.15 + q.ph) > 0 ? 1 : -1, false, false)}); } };
+    A.centre = c0.slice(); A.ready = true; };
+  // the shearing: two shearers at the barn's door, a ewe on the boards between them, the wool roller, shorn ewes trotting off
+  CROWD.shearing = (S, A, g, x, y) => { const d = at(S, A, x, y), c0 = S.near(d[0] + 1.2, d[1] + 1.2, 2, true) || d; A.focus = c0.slice(); A.crowd = [];
+    for (let i = 0; i < 2; i++){ const w = mk(S, A, ['tf_farmer', 'tf_man_b'][i], d); const p = S.near(c0[0] + (i ? .8 : -.8), c0[1] + (i ? -.2 : .3), 2, true) || c0; S.go(w, p[0], p[1], 1); w.look = c0.slice(); A.crowd.push(w); }
+    A.rl = mk(S, A, 'tf_woman_a', d); A.rl.hold = holdBasket; const rp = S.near(c0[0] + .2, c0[1] + 1.2, 2, true) || c0; S.go(A.rl, rp[0], rp[1], 1); A.crowd.push(A.rl);
+    A.flock = []; for (let i = 0; i < 4; i++) A.flock.push({ph: rnd()*6, o: [1.8 + (i % 2)*.8, (i >> 1)*.8 - .4], shorn: i < 2});
+    A.talk = [[() => pick(A.crowd), ['Hold her still.', 'One long blow, now.', 'Roll it, tie it.', 'Next ewe!', 'That\'s a fine fleece.'], 2]];
+    A.tick = dt => { for (const w of A.crowd) if (w !== A.rl) swingNow(S, w, dt, .9); };
+    A.dyn = list => { list.push({x: c0[0], y: c0[1], dk: 0, draw: (g2, sx, sy) => ewe(g2, Math.round(sx), Math.round(sy), 1, false, false)});
+      for (const q of A.flock){ const cx = c0[0] + q.o[0] + Math.sin(A.t*.35 + q.ph)*.2, cy = c0[1] + q.o[1]; if (!S.free(cx, cy)) continue; list.push({x: cx, y: cy, dk: 0, draw: (g2, sx, sy) => ewe(g2, Math.round(sx), Math.round(sy), Math.sin(A.t*.2 + q.ph) > 0 ? 1 : -1, q.shorn, false)}); } };
+    A.centre = c0.slice(); A.ready = true; };
+  // the sheep wash: the hamlet out by the gate with hurdles, the flock driven down, the shepherd calling, wet ewes coming back
+  CROWD.sheepwash = (S, A, g, x, y) => { const d = at(S, A, x, y), gate = S.c.L.gate.slice(), c0 = toward(S, d, gate, .55); A.focus = c0.slice();
+    A.sh = mk(S, A, 'tf_elder', d); A.sh.hold = holdStick; A.waitFor = A.sh; const sp = S.near(c0[0] + .9, c0[1] - .3, 2, true) || c0; S.go(A.sh, sp[0], sp[1], .9); A.sh.look = gate.slice();
+    A.dog = S.spawn(A, 'a_dog', d.slice(), {animal: 'dog'}); A.dog.exit = d.slice(); S.go(A.dog, c0[0] - 1.2, c0[1] + .6, 1.2);
+    const on = gather(S, A, 5, c0[0], c0[1] + 1, 1.5, null); A.crowd = [A.sh, ...on];
+    A.flock = []; for (let i = 0; i < 7; i++) A.flock.push({ph: rnd()*6, o: [(i % 4)*.6 - .9, Math.floor(i/4)*.6], wet: i % 3 === 0});
+    A.talk = [[() => A.sh, ['Bring them down to the pool!', 'Hurdles up!', 'Duck every one, mind.', 'That\'s the last of them.'], 2], [() => pick(A.crowd), ['It\'s freezing!', 'Ha! He\'s in!', 'Hold that ram!', 'Bread\'s on the bank.'], 2]];
+    A.dyn = list => { const f = clamp(A.t/30, 0, 1); for (const q of A.flock){ const cx = d[0] + (c0[0] - d[0])*f + q.o[0] + Math.sin(A.t*.4 + q.ph)*.15, cy = d[1] + (c0[1] - d[1])*f + q.o[1]; if (!S.free(cx, cy)) continue;
+      list.push({x: cx, y: cy, dk: 0, draw: (g2, sx, sy) => ewe(g2, Math.round(sx), Math.round(sy), f < 1 ? 1 : (Math.sin(A.t*.2 + q.ph) > 0 ? 1 : -1), false, q.wet && f >= 1)}); } };
+    A.centre = c0.slice(); A.ready = true; };
+  // the withy-cutters: the holme folk setting out with billhooks, bundles of rods stacked by the basket house waiting for the boats
+  CROWD.withycut = (S, A, g, x, y) => { const d = at(S, A, x, y), gate = S.c.L.gate.slice(), c0 = S.near(d[0] + 1.5, d[1] + 1.5, 3, true) || d; A.focus = c0.slice();
+    placeProp(S, A, 'reedstack', 0, Math.floor(c0[0]) + 1, Math.floor(c0[1]), 1, 1, 2); A.crowd = [];
+    for (let i = 0; i < 3; i++){ const w = mk(S, A, ['tf_man_a', 'tf_woman_b', 'tf_man_c'][i], d); w.hold = i < 2 ? holdHook : holdReed; const p = S.near(c0[0] + i*.6 - .6, c0[1] + .9, 2, true) || c0; S.go(w, p[0], p[1], 1); w.look = c0.slice(); A.crowd.push(w); }
+    A.talk = [[() => pick(A.crowd), ['Cut at the stool, low.', 'Fifty to a bundle.', 'The holts are thick this year.', 'Mind the dyke!', 'White rods by Hearthfall.'], 2]];
+    A.tick = dt => { for (const w of A.crowd) swingNow(S, w, dt, .7); if (!A.go && A.t > 30){ A.go = true; A.crowd.forEach((w, i) => { const q = toward(S, c0, gate, .6 + i*.08); S.go(w, q[0], q[1], .7); }); } };
+    A.centre = c0.slice(); A.ready = true; };
+  // the basket house of an evening: the makers on the floor weaving by the lamp, rods in the soak, a finished creel by the door
+  CROWD.basketweave = (S, A, g, x, y) => { const r0 = quiet(S, A, x, y, ['tf_elder', 'tf_woman_c', 'tf_woman_a'], ['Over, under, over.', 'Wet that rod again.', 'The willow wept last spring, you know.', 'An eel hive for Fenwick.', 'Pass the bodkin, love.'], {hold: [holdReed, holdReed, holdBasket], r: 26, a: .55});
+    placeProp(S, A, 'baskets', 1, Math.floor(r0.d[0]) + 1, Math.floor(r0.d[1]) + 1, 1, 1, 2); };
   return ['threads', 'beggarking', 'freetrade', 'cutters', 'furnace', 'icefish', 'holmgang', 'knotcords', 'lowwater', 'militia', 'militiabell', 'millwheel', 'hedgelay', 'drovers', 'thatchbee', 'herbround',
-    'burnerstale', 'cairns', 'passlog', 'lasthearth', 'moontide', 'eggs', 'mummers', 'beastshow', 'signon', 'fartales', 'sortie', 'housedrill', 'firstyear', 'fitting', 'challenge', 'fellguide', 'mulestring', 'felllamp', 'felling', 'firstloaf', 'wealdmoot'];
+    'burnerstale', 'cairns', 'passlog', 'lasthearth', 'moontide', 'eggs', 'mummers', 'beastshow', 'signon', 'fartales', 'sortie', 'housedrill', 'firstyear', 'fitting', 'challenge', 'fellguide', 'mulestring', 'felllamp', 'felling', 'firstloaf', 'wealdmoot', 'dressstone', 'bounds', 'bridgevigil', 'kellford', 'saltpan', 'firstsalt', 'crossmarket', 'merepunt', 'shearing', 'sheepwash', 'withycut', 'basketweave'];
 }
 /* how the third batch's great nights are dressed (view/townstage.js FESTOON): bunting or lanterns round them */
 export const FESTOON3 = {furnace: {R: 6, band: false, lanterns: true, poles: 4}, hedgelay: {R: 5, band: false}, drovers: {R: 5, lanterns: true}, mummers: {R: 5, band: false}};
