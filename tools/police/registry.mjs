@@ -214,7 +214,7 @@ export function registry(o = {}){
     ['static', 'the speed box wherever game time runs (iq-m5-290)', () => SW290.speed()],
     ['sim', 'the camp struck: nobody stands inside another (iq-m5-290)', () => SW290.strikeBodies()], ['data', 'the visual sweep\'s finds hold (iq-m5-290)', () => SW290.finds()],
     ['data', 'the guild\'s bonds: the sheet\'s ways in and its words (iq-m5-292)', () => BONDS292.data()], ['sim', 'the guild\'s bonds read right against the save (iq-m5-292)', () => BONDS292.sim()],
-    ['data', 'the collections catch up with M6: chapters, curios, relics, trophies (CG1)', () => COLL310.data()], ['sim', 'the collections catch up with M6: deeds reached, finds, a rival\'s head taken back (CG1)', () => COLL310.sim()],
+    ['data', 'the collections catch up with M6: chapters, curios, relics, trophies (CG1)', () => COLL310.data()], ['sim', 'the collections catch up with M6: deeds reached, finds, a rival\'s head taken back (CG1)', () => COLL310.sim()], ['sim', 'the collections: the Rifts and the mythic grades (CG2)', () => COLL310.sim2()],
     ['static', 'the realm map fills when zoomed out', () => RH292.statics()], ['tools', 'the realm map fills when zoomed out: in the browser', () => RH292.tools()],
     ['static', 'road scenes hold their frame', () => SC274.statics()], ['tools', 'road scenes hold their frame: every scene in the browser', () => SC274.tools()],
     ['static', 'camps: sleepers at their beds, sitters on their seats, struck and framed (iq-m5-285)', () => CP285.statics()], ['world', 'sleepers in their beds, every bed and facing (iq-m5-285)', () => CP285.sleepers()], ['world', 'sitters on their seats, every seat and facing (iq-m5-285)', () => CP285.seats()],

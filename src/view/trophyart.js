@@ -18,6 +18,7 @@ const SUN = (() => { const v = [-.5, -.7, .6], n = Math.hypot(...v); return v.ma
 /* the ramps, lightest first (hue-shifted: warm lights, cool darks, never black) */
 const MAT = {
   riftglass: ['#f4e8ff', '#c4a4f0', '#8a64c8', '#4e3484'],      // a Hollow Rift's shard (M6.5)
+  riftdark: ['#b89ae8', '#6e4ab0', '#3e2a6e', '#22163e'],      // the heart of a Rift of the hardest kind (CG2)
   fur: ['#b8885a', '#8e623c', '#624228', '#3e2a1e'], furgrey: ['#eceef2', '#bcc0cc', '#868ca0', '#525870'], furdark: ['#8e6a4a', '#684832', '#483222', '#2e2018'],
   boar: ['#a28066', '#7a5a44', '#563e2e', '#36271e'], elk: ['#c6ae92', '#977d64', '#68564a', '#40363c'], bone: ['#f4ecd8', '#d4c8aa', '#a6967c', '#6c6054'], horn: ['#ece0c4', '#c0a884', '#8a7252', '#564636'],
   horndark: ['#6a6070', '#4a4252', '#302a38', '#1e1a26'], ivory: ['#fffaf0', '#eae0c8', '#bcac8c', '#7e705c'], iron: ['#d0d4de', '#969eb0', '#626a7e', '#3c4054'],
@@ -62,6 +63,13 @@ const LOOKS = {
   // stone, the tallest leaning, light caught in their hearts
   'rift:shard': () => [E(0, 3.4, 1.6, 3.6, 1.8, 2.6, 'chitin'), C([[0, 3, 2, 1.3], [-.4, -4.6, 2.6, .9], [-.8, -9.2, 3, .2]], 'riftglass'), C([[1.8, 3, 1.6, .9], [3.2, -2.4, 2, .6], [3.8, -5.6, 2.2, .15]], 'riftglass'),
     C([[-1.8, 3.2, 1.8, .8], [-3.4, -1.4, 2.4, .55], [-4.2, -4, 2.6, .12]], 'riftglass'), C([[.8, 3.4, 3, .6], [1.4, .2, 4, .35], [1.6, -1.6, 4.4, .1]], 'riftglass'), G(-.4, -3, 3.4, .55, '200,150,255'), G(2.8, -1.6, 2.8, .35, '200,150,255')],
+  // the heart-shard of a Rift of the hardest kind (CG2, the collections design): one tall spire of the Rift's darkest glass
+  // out of a block of its grey stone, a broken iron band bound round its waist, four lesser splinters of violet about it and
+  // a cold light deep in its heart; it hangs on its own board in the trophy room where a master's head would
+  'rift:hard': () => [E(0, 3.8, 1.4, 4.4, 1.7, 2.8, 'stone'), C([[0, 3, 2, 1.7], [0, -3.4, 2.8, 1.2], [.4, -9.2, 3.2, .6], [.6, -12.2, 3.2, .15]], 'riftdark'),
+    ...both(s => C([[s*2.4, 3, 1.8, 1], [s*4, -1.8, 2.3, .7], [s*5, -5.4, 2.5, .2]], 'riftglass')), ...both(s => C([[s*1.4, 3.4, 3.4, .55], [s*2.2, 0, 4.3, .3], [s*2.4, -1.6, 4.5, .1]], 'riftglass')),
+    ...Array.from({length: 9}, (_, i) => { const a = i/9*Math.PI*2 + .3; return E(Math.cos(a)*1.9, -1.2 + Math.sin(a)*.4, 2.8 + Math.sin(a)*1.6, .42, .42, .42, 'iron'); }),
+    G(0, -4.4, 4.1, .75, '150,90,255'), G(.4, -8.8, 3.8, .4, '220,190,255')],
   gravecaller: () => skull('bone', '160,255,170').concat(both(s => C([[s*2.5, -4, 1.6, .7], [s*3, -6.4, 1, .45]], 'bone')), [C([[0, -4.6, 1.8, .8], [0, -7.4, 1.2, .45]], 'bone')]),
   'fam:barrow': () => skull('bone', '170,210,255').concat(crown('gold')),
   boss: () => skull('bone', '255,190,90').concat(both(s => C([[s*2.8, -3.6, 1, 1.25], [s*4.8, -5.6, .4, 1], [s*5.8, -8.4, 0, .7], [s*5.2, -10.8, 0, .35]], 'horn'))),

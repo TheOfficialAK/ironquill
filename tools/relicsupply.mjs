@@ -15,9 +15,9 @@ const ways = {}, lots = {offered: 0, us: 0, rivals: 0, none: 0}; let seenSale = 
 const tell = () => { const H = holders(g), byR = Object.values(H).filter(v => v !== 'guild' && v !== 'cult').length, cult = Object.values(H).filter(v => v === 'cult').length;
   console.log(`day ${Re.dayNo(g)}: rank ${g.realm.rank}; guild ${(g.relics.owned || []).length} (podiums ${podiums(g)}), rivals ${byR}, Cult ${cult}; free on the road ${freeRelics(g, 'road').length}, free for the dealers ${freeRelics(g, 'block').length}; luck ${relicLuck(g).toFixed(2)}; found by ${Object.entries(ways).map(([k, v]) => `${k} ${v}`).join(', ') || 'nothing yet'}; auction relic lots ${lots.offered} (guild ${lots.us}, rivals ${lots.rivals}, unsold ${lots.none})`); };
 while (Re.dayNo(g) < DAYS){ advance(Re.HOUR);
-  for (const o of (g.relics.owned || [])) if (!counted.has(o.id + o.day)){ counted.add(o.id + o.day); const w = /auction/i.test(o.from) ? 'auction' : /quest|"|legend/i.test(o.from) ? 'quests and legends' : /squad|brought it out/i.test(o.from) ? 'dungeons' : 'other'; ways[w] = (ways[w] || 0) + 1; }
+  for (const o of (g.relics.owned || [])) if (!counted.has(o.id + o.day)){ counted.add(o.id + o.day); const w = /auction/i.test(o.from) ? 'auction' : /quest|"|legend/i.test(o.from) ? 'quests and legends' : /last hall/i.test(o.from) ? 'the Rifts' : /squad|brought it out/i.test(o.from) ? 'dungeons' : 'other'; ways[w] = (ways[w] || 0) + 1; }
   const S = g.realm.auction && g.realm.auction.results && g.realm.auction.results.slice(-1)[0];
   if (S && S !== seenSale){ seenSale = S; for (const q of S.lots) if (q.k === 'relic'){ lots.offered++; if (q.winner === 'us') lots.us++; else if (q.winner) lots.rivals++; else lots.none++; } }
   if (Re.dayNo(g) - last >= STEP){ last = Re.dayNo(g); tell(); } }
-const shares = {road: 0, block: 0, beast: 0}; for (const id of Object.keys(RELICS)) shares[relicShare(g, id)]++;
-console.log(`relics in all ${Object.keys(RELICS).length}: road ${shares.road}, dealers ${shares.block}, the elder beasts' own ${shares.beast} (CG1)`);
+const shares = {road: 0, block: 0, beast: 0, rift: 0}; for (const id of Object.keys(RELICS)) shares[relicShare(g, id)]++;
+console.log(`relics in all ${Object.keys(RELICS).length}: road ${shares.road}, dealers ${shares.block}, the elder beasts' own ${shares.beast} (CG1), the Rifts' own ${shares.rift} (CG2)`);

@@ -41,7 +41,7 @@ for (const gr of grades){ if (process.env.DEALT){ globalThis.__IQ_DEALT = {}; fo
   let won = 0, t = 0, w = 0, lv = 0, dead = 0, gold = 0, items = 0, kn = 0, kf = 0;
   for (let s = 1 + S0; s <= n + S0; s++){
     const site0 = process.env.SITES === 'all' || process.env.SITES === 'great' ? pool[s % pool.length] : one, site = process.env.FAM ? Object.assign({}, site0, {family: process.env.FAM}) : site0;      // FAM=troll: the site's master and main family forced to one family (iq-m5-081)
-    const party = LINE.map(([name, cls]) => ({name, cls, lv: Math.max(1, site.level + gap)}));
+    const party = LINE.map(([name, cls]) => Object.assign({name, cls, lv: Math.max(1, site.level + gap)}, process.env.DEEDS ? {rare: {deeds: Object.fromEntries(process.env.DEEDS.split(',').map(k => [k, 1]))}} : {}));      // DEEDS=mythic,elder,rifthard: the party has done those deeds of legend (CG2: the legendary skills past Grade VIII)
     const big = process.env.BIG === 'auto' ? bigOf(site, party.length) : +(process.env.BIG || 0), grand = process.env.GRAND != null ? +process.env.GRAND : grandOf(site), NF = G.floors + (big >= 2 ? 1 : 0) + (grand >= 2 ? 1 : 0);      // (the grandest a floor deeper, iq-m5-126)
     const lts = Array.from({length: NF}, (_, i) => i % 2 ? 'sentinel' : 'gravecaller');
     let monsters = null, bosses = null; if (process.env.MON){ bosses = siteBosses(site, lts.slice(0, NF - 1)); }

@@ -27,7 +27,7 @@ export function cabinetSheet(h, g, x, y, w, ht, closeBtn){
           g.save(); if (!onS) g.globalAlpha = .45; drawCurio(g, c.id, cx, cy - 1, 2); g.restore();
           h.tipHit(cx - cell/2, cy - cell/2, cell, cell, Object.assign({}, tipOf('curio:' + c.id), {more: onS ? `${q.from}, ${onDay(q.day, G)}.` : `In the Company's pack: ${q.from}.`})); }); }});
       continue; }
-    const S = SETS[k], waiting = Object.assign({}, tipOf('curioset:' + k), {title: 'Not found yet', more: S.beasts ? 'Taken on a great beast\'s battlefield, when the Company brings it down.' : 'The places\' own trades and feasts turn curios up, never a shop.'}), st = setState(G, k), L = setOf(k), rows = Math.ceil(L.length/per), bl = wrap(st.whole ? `Whole: ${boonText(k)}.` : `When whole: ${boonText(k)}.`, w - 20);
+    const S = SETS[k], waiting = Object.assign({}, tipOf('curioset:' + k), {title: 'Not found yet', more: S.beasts ? 'Taken on a great beast\'s battlefield, when the Company brings it down.' : S.rifts ? 'Found in a Hollow Rift\'s last hall, when the Company closes it.' : 'The places\' own trades and feasts turn curios up, never a shop.'}), st = setState(G, k), L = setOf(k), rows = Math.ceil(L.length/per), bl = wrap(st.whole ? `Whole: ${boonText(k)}.` : `When whole: ${boonText(k)}.`, w - 20);
     B.push({h: 12 + bl.length*10 + rows*cell + 8, draw: by => {
       h.tipT(g, S.name.toUpperCase(), x + 10, by, st.whole ? GOLD : CREAM, 'left', 'curioset:' + k);
       T(g, `${st.found} OF ${st.n}${st.carried ? `  ·  ${st.carried} IN THE PACK` : ''}`, x + w - 10, by, st.whole ? GOLD : DIM, 'right');

@@ -1,4 +1,5 @@
-/* The Book of Deeds (iq-m5-191, the collections design, signed off 8 Nov "all as recommended": 7A, 8A, 9A). The
+/* The Book of Deeds (iq-m5-191, the collections design, signed off 8 Nov "all as recommended": 7A, 8A, 9A; the Dungeons
+   chapter grown past Grade VIII by the Rifts and the mythic grades, CG2). The
    guild's achievements in chapters: Dungeons, The Road, Towns, Battles, and Heat and Commissions (open since iq-m5-261:
    the Heat dial's deeds and each dungeon cleared at Heat 3 and Heat 5; commissions may add theirs). A deed is done once and kept for good (g.deeds.done
    {id: day}); most are read from what the save already records (trophies, the places' standing, the raids' log, the
@@ -66,6 +67,18 @@ const D = (id, ch, name, what, how, hint, test) => ({id, ch, name, what, how, hi
 export const DEEDS = [
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => D('master' + n, 'dungeons', `A master of Grade ${ROMAN[n]} slain`, `The guild slew the master of a Grade ${ROMAN[n]} dungeon for the first time.`,
     `Clear a Grade ${ROMAN[n]} dungeon to its master; the guild may take its grade once its rank allows.`, n < 3 ? 'A master waits in the dungeons of the next grade.' : n < 6 ? 'Deeper grades keep masters the guild has not yet faced.' : 'Something waits in the deepest dungeons of the realm.', g => masterAt(g, n))),
+  /* past Grade VIII (CG2, the collections design signed off 17 Nov: the Rifts and the mythic grades, sim/rifts.js, sim/mythic.js):
+     the mythic grades' masters, a mythic master slain with the Company, and the Hollow Rifts closed; hints never a count */
+  D('master9', 'dungeons', 'A master of Grade IX slain', 'The guild slew the master of a Grade IX dungeon, the first of the mythic grades, for the first time.', 'At rank S clear the Crypt of Ash: Grade IX opens. Then clear a Grade IX dungeon to its master (a Hollow Rift of Grade IX counts).', 'Past the deepest grade lies another, behind the Crypt of Ash.', g => masterAt(g, 9)),
+  D('master10', 'dungeons', 'A master of Grade X slain', 'The guild slew the master of a Grade X dungeon, the deepest work of all, for the first time.', 'Clear three Grade IX dungeons (a Hollow Rift of Grade IX counts): Grade X opens. Then clear one of its dungeons to its master.', 'Under the mythic grade lies a deeper one still.', g => masterAt(g, 10)),
+  D('mythic_master', 'dungeons', 'A mythic master slain', 'The Company slew the master of a mythic grade, a thing older than the realm\'s kings, with its own hands.', 'Take the Company into a Grade IX or X dungeon (or an under-vault of Grade VIII) and slay its master: every hero there has done a deed of legend.', 'Some masters past the deepest grade are mythic things.',
+    g => heroDeed(g, 'mythic')),
+  D('rift_first', 'dungeons', 'A Hollow Rift closed', 'A party of the guild went into a Hollow Rift, cleared it, and came out before it closed.', 'From rank D a Rift opens every five to seven days near the Company\'s level: GO HERE NEXT on its sheet, or let the Steward by the Charter\'s RIFTS.', 'The tears in the world close before most guilds reach them.',
+    g => noted(g, 'rift_first') || (((g.realm && g.realm.rifts) || {}).won || 0) > 0),
+  D('rift_hard', 'dungeons', 'The hardest kind of Rift closed', 'The guild closed a Hollow Rift of the hardest kind, four conditions stacked at once, and hung its heart-shard in the trophy room.', 'From rank A the second Rift open is the hardest kind; take a strong Company in and clear it.', 'The hardest kind of Rift has yet to be closed by the «G».',
+    g => noted(g, 'rift_hard') || ((((g.realm && g.realm.rifts) || {}).clears) || []).some(c => c && c.hard) || (g.trophies || []).some(t => t && t.look === 'rift:hard')),
+  D('rift_mythic', 'dungeons', 'A Rift of the mythic grades closed', 'The guild closed a Hollow Rift torn as deep as the mythic grades.', 'Once Grade IX is open, the Rifts open as deep as the Company\'s level; close one of Grade IX or X.', 'A Rift can tear as deep as the mythic grades.',
+    g => noted(g, 'rift_mythic') || ((((g.realm && g.realm.rifts) || {}).clears) || []).some(c => c && c.grade >= 9)),
   D('named', 'dungeons', 'A named monster slain', 'A monster that once downed a hero and took a name was slain by the guild.', 'A champion that downs a hero and gets away takes a name; meet it again and finish it.', 'A named foe is still out there somewhere.',
     g => (g.trophies || []).some(t => t && t.named) || heroDeed(g, 'named')),
   D('deathmark', 'dungeons', 'A Deathmark with nobody down', 'A Deathmark battle won without a single hero knocked down.', 'Win a Deathmark battle (from Grade III) with the whole party on its feet.', 'A Deathmark fight could be won cleaner.',

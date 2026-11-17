@@ -15,14 +15,14 @@ import { arcAfterContract } from './arcs.js';
 import { syncDyn } from './changes.js';
 import { lifeAfterContract } from './life.js';
 import { rollBook, gainBook, rareFor, rareDeeds, rollTome } from './skills.js';
-import { relicPower, withRelics, rollRelic, gainRelic } from './relics.js';
+import { relicPower, withRelics, rollRelic, gainRelic, riftRelic } from './relics.js';
 import { notePuzzles } from './puzzles.js';
 import { noteLadder, ladderNotes, topGradeOf, LAD } from './ladder.js';      // the unlock ladder (iq-m5-077)
 import { openDeep } from './changes.js';
-import { siteRegion } from './curios.js';
+import { siteRegion, riftCurio, findCurioId } from './curios.js';
 import { collBoon } from './collections.js';      // the books' boons under one cap (iq-m5-191)
 import { checkDeeds, markDeed } from './deeds.js';
-import { fameAfter } from './fame.js';
+import { fameAfter, fameRift } from './fame.js';
 import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield, gainText } from './items.js';
 import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND, forgeFx } from './hall.js';
 import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
@@ -211,7 +211,7 @@ export function settle(g, run){
   // a squad's haul and gems share the renown pool too (iq-m5-173, sim/muster.js): many squads bring the stash about what one
   // did; the rest stays with the squad as its own kit
   if (run.squadName && run.poolK != null && run.poolK < 1){ run.items = run.items.filter((it, i) => poolKeeps((run.seed >>> 0) + 7919*(i + 1), run.poolK)); if (R.gems) R.gems = R.gems.filter((gm, i) => poolKeeps((run.seed >>> 0) + 104729*(i + 1), run.poolK)); }
-  riftSettle(g, run, {siteById, makeItem, capRarity, powerCap, kindFor});
+  riftSettle(g, run, {siteById, makeItem, capRarity, powerCap, kindFor, fameRift, riftRelic, relicFound, gainRelic, riftCurio, findCurioId, markDeed});      // (the Rifts' relics, curios, deeds and record, CG2)
   graidSettle(g, run);      // a guild raid's record and the week's mark (sim/guildraid.js, M6.5)
   adaptSettle(g, run);      // the families the Company keeps beating the same way learn from it (sim/adapt.js, M6.5)
   loyalSettle(g, run);      // a contract counts as work for loyalty, a win a little more (sim/loyalty.js, M6.6)      // a Hollow Rift's sure piece and its shard (sim/rifts.js, M6.5)

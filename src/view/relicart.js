@@ -49,7 +49,11 @@ export const RELIC_ICONS = {
   // the great beasts' own (CG1): the Rimehorn's heart-ice, the Fell Gryphon's nest-stone with a pinion in it, the Wealdfather's acorn under its leaf
   rimeheart:  ['    o   o  ', '   obo obo ', '  obbbobbo ', ' obbcccbbo ', ' obcccccbo ', 'oabcccccbao', 'oabbcccbbao', ' oabbcbbao ', '  oaabaao  ', '   oaaao   ', '    ooo    '],
   eyrie:      ['      o    ', '     obo   ', '    obbo   ', '  oooobooo ', ' oaabbbbaao', 'oaabbccbbao', 'oabbcccbbao', 'oabbbccbaao', ' oaabbbaao ', '  oaaaaao  ', '   ooooo   '],
-  wealdacorn: ['    oo  oo ', '     obobbo', '   ooobbbo ', '  oaaaaaao ', ' oabababao ', ' oaaaaaaao ', '  obcccbo  ', '  occccco  ', '  obcccbo  ', '   obcbo   ', '    ooo    ']
+  wealdacorn: ['    oo  oo ', '     obobbo', '   ooobbbo ', '  oaaaaaao ', ' oabababao ', ' oaaaaaaao ', '  obcccbo  ', '  occccco  ', '  obcccbo  ', '   obcbo   ', '    ooo    '],
+  // the Hollow Rifts' own (CG2): a shard of black glass, a hand-bell from a chapel that never stood, a lamp of violet glass
+  starless:   ['     oo    ', '    obco   ', '    obcao  ', '   obcbao  ', '   obcbaao ', '  obccbaao ', '  obcbbaao ', '  obbbaao  ', '   obaaao  ', '    oaao   ', '     oo    '],
+  riftbell:   ['     o     ', '    oao    ', '    oao    ', '   ooooo   ', '  oabbbao  ', '  obcccbo  ', ' oabcccbao ', ' obcccccbo ', 'oaaaaaaaaao', 'ooooooooooo', '    oco    '],
+  otherlamp:  ['    ooo    ', '    o o    ', '   ooooo   ', '  obcccbo  ', ' obcccccbo ', ' occcbccco ', ' obcccccbo ', '  obcccbo  ', '   oaaao   ', '  oaaaaao  ', '  ooooooo  ']
 };
 /* a lighter and a darker shade of the relic's colour */
 const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v)*k : v*(1 + k))))); return `rgb(${c.join(',')})`; };

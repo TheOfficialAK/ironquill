@@ -51,6 +51,7 @@ import { markDeed } from './deeds.js';
 import { fixFame, fameBeast } from './fame.js';
 import { beastRelic } from './relics.js';      // a relic of the beasts' own, now and then, from an elder beast (CG1)
 import { beastCurio, findCurioId } from './curios.js';      // the great beasts' curio set (CG1)
+import { rareDeed } from './skills.js';      // an elder beast brought down with the Company in the hunt opens a legendary skill (CG2)
 import { relicFound } from './pack.js';
 import { fixEnd } from './endgame.js';
 import { postHunt } from './waitroom.js';      // a rival's hunt waits in the Party Finder's waiting room before it sets out (iq-m5-291, 8c)
@@ -338,7 +339,7 @@ export function beastShare(g, b, names, heads, res, q){
   fixVault(g); g.trophies.push({site: 'beast:' + b.id, name: `The head of ${K.name}, brought down near ${P ? P.name : 'its haunt'}`, grade: gr, day, look: K.look, beast: b.kind});
   for (const Pl of placesIn(b.region)){ const rec = g.life && g.life.places && g.life.places[Pl.id]; if (rec) addRegard(rec, b.tier === 'lesser' ? 6 : 10); }
   b.gone = {day, by: 'you'}; B.slain.push(Object.assign({day, kind: b.kind, name: K.name, by: 'you', near: P ? P.name : null, names: names.slice(), with: q ? q.name : null}, b.learned ? {learned: b.learned} : {})); B.next = day + rng(hashSeed('beastnext', R.seed, day)).int(BEAST.every[0], BEAST.every[1]);
-  markDeed(g, 'beast_' + b.tier); if (b.learned) markDeed(g, 'beast_learned'); const F = fixFame(g); (F.beasts || (F.beasts = [])).push({day, name: K.name, near: P ? P.name : null, by: names.slice(0, 6)});
+  markDeed(g, 'beast_' + b.tier); if (b.learned) markDeed(g, 'beast_learned'); if (b.tier === 'elder'){ const C0 = fixCompany(g).members; rareDeed(g, names.filter(n => C0.includes(n)), ['elder']); }      /* (the deed of an elder beast felled, CG2) */ const F = fixFame(g); (F.beasts || (F.beasts = [])).push({day, name: K.name, near: P ? P.name : null, by: names.slice(0, 6)});
   // the finds on its battlefield (CG1), only when the Company was in the fight (it carries them home in its pack): the
   // kind's curio once, and from an elder beast now and then a relic of the beasts' own (never sure), each from its own stream
   const co = names.some(n => fixCompany(g).members.includes(n)), finds = {};

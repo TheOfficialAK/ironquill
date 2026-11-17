@@ -13,7 +13,7 @@ import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
 import { openBooks, boonSummary, BOON_KINDS, COLL_CAP } from '../sim/collections.js';
 import { CHAPTERS, chapterOpen, chapterPage, boonWords, fixDeeds } from '../sim/deeds.js';
-import { fixFame, heroRecords, longestServed, fame6 } from '../sim/fame.js';
+import { fixFame, heroRecords, longestServed, fame6, fameRifts } from '../sim/fame.js';
 import { className } from '../sim/classes.js';
 import { fixAnnals } from '../sim/annals.js';      // the Guild's Annals (iq-m5-266)
 import { warRecord, recordLine } from '../sim/warband.js';      // the War Record (iq-m5-276)
@@ -88,6 +88,10 @@ export function fameSheet(h, g, x, y, w, ht, closeBtn){
       B.push({h: 4, draw: () => {}}); }
     if (M.joint && M.joint.n){ const J = M.joint; B.push(head(h, g, x + 10, 'JOINT RUNS', 'fameJoint'));
       B.push(h.tb(g, `${J.n === 1 ? 'One dungeon' : `${J.n} dungeons`} worked beside another guild, ${J.won === J.n ? (J.n === 1 ? 'and cleared' : 'every one cleared') : `${J.won} cleared`}; the first ${onDay(J.first, G)}${J.last && J.last.site ? `, the last at ${J.last.site}` : ''}.`, x + 14, w - 24, CREAM, 6, 'fameJoint')); } }
+  { const X = fameRifts(G), ROM = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];      // the Hollow Rifts (CG2)
+    if (X){ B.push(head(h, g, x + 10, 'THE HOLLOW RIFTS', 'fameRifts'));
+      B.push(h.tb(g, `${X.n === 1 ? 'One Rift' : `${X.n} Rifts`} closed${X.hard ? `, ${X.hard === 1 ? 'one' : X.hard} of the hardest kind` : ''}; the first ${onDay(X.first, G)}.`, x + 14, w - 24, CREAM, 2, 'fameRifts'));
+      if (X.best) B.push(h.tb(g, `The hardest closed: ${X.best.site}, Grade ${ROM[X.best.grade] || X.best.grade}, ${X.best.n === 1 ? 'one condition' : `${X.best.n} conditions`}${X.best.hard ? ', the hardest kind' : ''}, ${onDay(X.best.day, G)}.`, x + 14, w - 24, CREAM, 6, 'fameRifts')); } }
   const L = longestServed(G); if (L){ B.push(head(h, g, x + 10, 'THE LONGEST SERVED', 'fameHero')); B.push(h.tb(g, `${L.full}, ${L.served} days with the guild.`, x + 14, w - 24, CREAM, 6, 'fameHero')); }
   B.push(head(h, g, x + 10, 'THE HEROES', 'fameHero'));
   if ((F.from || 1) > 1) B.push(h.tb(g, `Contracts and masters counted since ${onDay(F.from, G)}.`, x + 14, w - 24, FAINT, 4, 'fameFrom'));
