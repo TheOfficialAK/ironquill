@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Collections Grow</title>
+<meta name="description" content="Collections grow with the world: relics, curios, legends, books, deeds and trophies for the north and M6.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{
+ --bg:#eef1f0; --panel:#ffffff; --ink:#1b2226; --muted:#55626a; --line:#d2dad8; --band:#e4e9e8;
+ --iron:#33485a; --acc:#127a66; --accSoft:#d9eee8; --rec:#1f6b4f; --recSoft:#dcefe6; --warn:#955512; --warnSoft:#f6ead9;
+ --gap:#a3361f; --gapSoft:#f6e0da; --ok:#2f6f3a; --stage:#232733; --stageInk:#d9d4e2;
+ --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+ --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+ --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+ --bg:#11171a; --panel:#192125; --ink:#e2e8e8; --muted:#9caaae; --line:#2c393d; --band:#1f292d;
+ --iron:#b4c6d4; --acc:#5fd6ba; --accSoft:#143029; --rec:#6fcfa4; --recSoft:#16302a; --warn:#e5a85a; --warnSoft:#2e2416;
+ --gap:#f08a72; --gapSoft:#35201b; --ok:#8fd49a; --stage:#232733; --stageInk:#d9d4e2; color-scheme:dark}}
+:root[data-theme="dark"]{
+ --bg:#11171a; --panel:#192125; --ink:#e2e8e8; --muted:#9caaae; --line:#2c393d; --band:#1f292d;
+ --iron:#b4c6d4; --acc:#5fd6ba; --accSoft:#143029; --rec:#6fcfa4; --recSoft:#16302a; --warn:#e5a85a; --warnSoft:#2e2416;
+ --gap:#f08a72; --gapSoft:#35201b; --ok:#8fd49a; --stage:#232733; --stageInk:#d9d4e2; color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;margin:0;overflow-x:hidden;
+ padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:800px;margin:0 auto;display:grid;gap:32px}
+.wrap>*{min-width:0}
+h1,h2,h3,h4{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+h1{font-size:2.6rem;font-weight:700}
+h2{font-size:1.7rem;font-weight:600;color:var(--iron);border-bottom:2px solid var(--line);padding-bottom:6px}
+h3{font-size:1.25rem;font-weight:600}
+h4{font-size:1.06rem;font-weight:600;color:var(--iron)}
+p{margin:0;max-width:68ch}
+.lede{display:grid;gap:10px;color:var(--muted)}
+.lede strong{color:var(--ink)}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.how{background:var(--accSoft);border-radius:8px;padding:14px 16px;display:grid;gap:6px}
+section{display:grid;gap:14px;min-width:0}
+section>*{min-width:0}
+.nums{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:2px;min-width:0}
+.num b{font-family:var(--display);font-size:2rem;font-weight:700;color:var(--acc);line-height:1;font-variant-numeric:tabular-nums}
+.num span{font-size:.88rem;color:var(--muted)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:7px;align-content:start;min-width:0}
+.box p,.box li{font-size:.93rem}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel);-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.89rem}
+table.narrow{min-width:360px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--display);font-size:1.02rem;font-weight:600;color:var(--iron);background:var(--band)}
+td.c,th.c{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.gap{color:var(--gap);font-weight:600}
+td.ok{color:var(--ok);font-weight:600}
+tr.reg td{background:var(--accSoft);font-family:var(--display);font-size:1.05rem;font-weight:600;color:var(--iron)}
+.tag{display:inline-block;font-family:var(--mono);font-size:.68rem;padding:2px 7px;border-radius:99px;background:var(--band);color:var(--ink);white-space:nowrap}
+.found{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:8px;padding:12px 14px;display:grid;gap:4px}
+.found p{font-size:.94rem}
+.bare{border-left-color:var(--gap)}
+ul.plain{margin:0;padding-left:20px;display:grid;gap:6px}
+ul.plain li{max-width:68ch}
+.order{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.order li{display:grid;grid-template-columns:58px 1fr;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.order li>div{min-width:0}
+.order li.m6{background:transparent;border:1px dashed var(--line);color:var(--muted);font-size:.92rem}
+.order .st{font-family:var(--mono);color:var(--acc);font-size:.85rem;padding-top:2px}
+.order li.m6 .st{color:var(--muted)}
+.size{font-family:var(--mono);font-size:.75rem;color:var(--warn);white-space:nowrap;margin-left:4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:10px;min-width:0}
+.card header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.id{font-family:var(--mono);font-size:.85rem;color:var(--acc)}
+.q{color:var(--muted);font-size:.95rem}
+ol.opts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ol.opts li{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:8px 10px;border-radius:6px;border:1px solid var(--line)}
+ol.opts li>span{min-width:0}
+ol.opts li.r{background:var(--recSoft);border-color:transparent}
+ol.opts b.k{font-family:var(--mono);color:var(--iron)}
+ol.opts li.r b.k{color:var(--rec)}
+.pick{font-family:var(--mono);font-size:.7rem;color:var(--rec);letter-spacing:.06em;text-transform:uppercase;margin-left:6px;white-space:nowrap}
+.why{font-size:.9rem;color:var(--muted)}
+.answer{font-family:var(--mono);font-size:1rem;background:var(--recSoft);border-radius:6px;padding:10px 14px;color:var(--rec);overflow-wrap:anywhere}
+.stage{background:var(--stage);border-radius:8px;padding:14px 12px 10px;display:flex;flex-wrap:wrap;gap:14px 10px;justify-content:space-around;align-items:flex-end}
+.stage figure{margin:0;display:grid;gap:5px;justify-items:center;min-width:0}
+.stage figcaption{font-family:var(--mono);font-size:.66rem;color:var(--stageInk);text-align:center;max-width:150px}
+.stage figcaption b{display:block;color:#fff;font-weight:500}
+.stage svg{display:block;max-width:100%;height:auto;shape-rendering:crispEdges}
+.cap{font-size:.86rem;color:var(--muted)}
+.bar{display:flex;height:12px;border-radius:3px;overflow:hidden;background:var(--band);min-width:80px}
+.bar i{display:block;background:var(--acc)}
+.foot{font-size:.9rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;display:grid;gap:6px}
+.toc{display:flex;flex-wrap:wrap;gap:6px}
+.toc a{font-family:var(--mono);font-size:.74rem;color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:3px 9px;background:var(--panel)}
+a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (max-width:480px){h1{font-size:2.1rem} h2{font-size:1.42rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="lede">
+<p class="eyebrow">Design for sign-off · 17 Nov · from a read-only audit of origin/main</p>
+<h1>Collections grow with the world</h1>
+<p>On 16 Nov: "ok add, and the collections grow with the world". The north (58 dungeons, 26 lasting places, 7 new monster families and the 4 epic families freed) and M6 (raiding halls, great beasts, guilds together, the Rifts and mythic grades, the Unending) add a great deal to find and do. This page counts what the guild collects today, then sets out what each new part of the world adds to each book, tied to the order the world is built in, so a region never arrives without its share.</p>
+</header>
+
+<nav class="toc"><a href="#now">Today</a><a href="#relics">Relics</a><a href="#curios">Curios</a><a href="#legends">Legends</a><a href="#books">Skill books</a><a href="#deeds">Deeds and fame</a><a href="#trophies">Trophies and the Bestiary</a><a href="#guard">Guardrails</a><a href="#engines">Engines</a><a href="#order">Build order</a><a href="#decide">Decisions</a></nav>
+
+<section id="now">
+<h2>1 · What the guild collects today</h2>
+<div class="nums">
+<div class="num"><b>40</b><span>relics, each one of a kind</span></div>
+<div class="num"><b>131</b><span>curios in 8 sets</span></div>
+<div class="num"><b>22</b><span>local legends, and 3 kinds for new places</span></div>
+<div class="num"><b>72</b><span>rare skills (27 tome, 27 deed, 18 Ascended)</span></div>
+<div class="num"><b>41</b><span>deeds in 5 chapters</span></div>
+<div class="num"><b>22</b><span>monster families in the Bestiary</span></div>
+</div>
+<div class="scroll"><table>
+<thead><tr><th>Book or shelf</th><th>Today</th><th>Where it comes from</th></tr></thead>
+<tbody>
+<tr><td>Relics</td><td>40: 10 held back for the auction, 30 for the road (dungeons, quests, legends)</td><td>Rare finds, never a sure drop; on podiums in the trophy hall (2 plus 2 a tier); raiders can take them; rivals hold some</td></tr>
+<tr><td>The Cabinet (curios)</td><td>131: the five regions 10 to 12 each, the wanderers' 8, the legends' 13 keepsakes, 58 prizes from places</td><td>Found by the Company in towns and on the road, carried home in the pack</td></tr>
+<tr><td>Legends</td><td>22 for the lasting places, 3 kinds for a new place</td><td>Heard as rumours, looked into, true or a hoax</td></tr>
+<tr><td>Rare skills</td><td>72 across nine callings</td><td>Mastery tomes from Grade VII and VIII masters, Legendary deeds from level 50, the Ascended rite</td></tr>
+<tr><td>The Book of Deeds</td><td>41: Dungeons 11, the Road 9, Towns 5, Battles 8, Heat and Commissions 8</td><td>What the guild does, read from the save</td></tr>
+<tr><td>The Hall of Fame</td><td>First clears, the deepest dungeon, each hero's record, honours</td><td>The guild's records</td></tr>
+<tr><td>The Bestiary</td><td>22 families, tiers by kills, masters slain</td><td>Every kill</td></tr>
+<tr><td>Trophies</td><td>One by each master slain, shown neatly by the trophy hall's tier</td><td>Masters, named monsters, the Games' laurels</td></tr>
+<tr><td>Also</td><td>The Armourer's Roll, the Annals, the War Record</td><td>Kept as they are</td></tr>
+</tbody></table></div>
+<p class="cap">Every boon from every book shares one cap (a tenth of gold from contracts, mending and towns warming), never XP or renown. That stays.</p>
+</section>
+
+<section id="relics">
+<h2>2 · Relics, 40 to 70</h2>
+<div class="scroll"><table>
+<thead><tr><th>From</th><th class="c">New</th><th>Kind</th><th>Arrives with</th></tr></thead>
+<tbody>
+<tr><td>The High Fells</td><td class="c">4</td><td>From its lore: the summits' bells, the shepherds' saints, the lost watch</td><td>M6.10</td></tr>
+<tr><td>The Rimefields</td><td class="c">4</td><td>The frozen mere, the wind-carvers</td><td>M6.10</td></tr>
+<tr><td>The Deepweald</td><td class="c">4</td><td>The Wealdkin, the old growth, Larkspire's makers</td><td>M6.10</td></tr>
+<tr><td>The Shatter</td><td class="c">4</td><td>Its broken land's own story</td><td>M6.11</td></tr>
+<tr><td>The Hoarfast</td><td class="c">4</td><td>The far ice</td><td>M6.11</td></tr>
+<tr><td>The Skerry Coast</td><td class="c">4</td><td>The sea and its saints</td><td>M6.11</td></tr>
+<tr><td>Great beasts</td><td class="c">3</td><td>Taken from the elder beasts, never the great one</td><td>M6.2 (built) and M6.14</td></tr>
+<tr><td>The Rifts</td><td class="c">3</td><td>From the hardest Rifts only</td><td>M6.5</td></tr>
+</tbody></table></div>
+<div class="grid">
+<div class="box"><h4>The shares widen</h4><p>The dealers' share for the auction grows from 10 to 16 and the road's from 30 to 54, so relics never run out, as round 6 asked. Raids on rival halls move relics between guilds, so a relic lost to a rival is one you can take back.</p></div>
+<div class="box"><h4>No more power</h4><p>Each relic's power keeps to today's caps by kind (gold, renown, mending, rest and the rest); several of a kind still stop at the cap. More relics means more to choose from for the podiums and more to chase, not a stronger guild.</p></div>
+</div>
+</section>
+
+<section id="curios">
+<h2>3 · Curios</h2>
+<div class="scroll"><table class="narrow">
+<thead><tr><th>New set</th><th class="c">Curios</th><th>Found</th></tr></thead>
+<tbody>
+<tr><td>One for each of the six northern regions</td><td class="c">60</td><td>In its towns, villages, passes and on its roads</td></tr>
+<tr><td>The Rifts</td><td class="c">8</td><td>Inside Rifts, at the end of a run</td></tr>
+<tr><td>The beasts</td><td class="c">8</td><td>One from each kind of great beast, on its battlefield</td></tr>
+<tr><td>The legends' shelf</td><td class="c">about 36</td><td>A keepsake for each new legend (below)</td></tr>
+<tr><td>The prizes shelf</td><td class="c">about 30</td><td>The north's own pursuits and feasts, as the south's 58</td></tr>
+</tbody></table></div>
+<p class="cap">About 140 more, near 270 in all. A set made whole gives its small boon under the shared cap, as today.</p>
+</section>
+
+<section id="legends">
+<h2>4 · Legends</h2>
+<p>One or two for each of the 26 new lasting places in the north, about 36, each with its keepsake; a few each for the south's new places if the south design is signed off (its eight hamlets and its sights). Heard and looked into the same way; true, a hoax or stranger by the realm's seed; never counted in the quest book.</p>
+</section>
+
+<section id="books">
+<h2>5 · Rare skill books</h2>
+<div class="grid">
+<div class="box"><h4>The north's tomes</h4><p>One more Mastery tome for each calling (9), found only from the north's Grade VII and VIII masters and its great places' libraries.</p></div>
+<div class="box"><h4>The mythic grades' deeds</h4><p>One more Legendary deed for each calling (9), earned past Grade VIII: a mythic master slain with the Company, an elder beast felled, a Rift's hardest run.</p></div>
+<div class="box"><h4>What stays</h4><p>Rare skills stay hidden on the hero page until learned, keep today's levels (tomes from 60, deeds from 50) and the same caps, and each has its own icon and animation by the grandeur design.</p></div>
+</div>
+</section>
+
+<section id="deeds">
+<h2>6 · The Book of Deeds and the Hall of Fame</h2>
+<div class="scroll"><table>
+<thead><tr><th>New chapter</th><th class="c">Deeds</th><th>Kinds</th><th>With</th></tr></thead>
+<tbody>
+<tr><td>The North</td><td class="c">about 12</td><td>Each region's first clear, a pass crossed in winter, an ice road, a northern epic ended</td><td>M6.7 to M6.13</td></tr>
+<tr><td>Beasts</td><td class="c">about 8</td><td>A lesser, an elder, each kind felled, a beast's replacement beaten</td><td>M6.2 (built)</td></tr>
+<tr><td>War</td><td class="c">about 8</td><td>A rival's hall raided, a relic taken back, a raid held, a truce kept</td><td>M6.1 (built)</td></tr>
+<tr><td>Together</td><td class="c">about 6</td><td>A joint run, a coalition, a hunt hosted in the waiting room</td><td>M6.3 (built)</td></tr>
+<tr><td>The Unending</td><td class="c">about 8</td><td>Wardens felled up and down, bands passed, a season's record</td><td>The finale</td></tr>
+</tbody></table></div>
+<p>The Hall of Fame gains records for each: the deepest northern dungeon, beasts felled by kind, halls raided, joint runs, and the Unending's floors both ways (season and all time, as the finale already signs off). The honours board on the great hall's wall and the hall of heroes show the new ones. Deeds show only what is done and a hint or two, never a count.</p>
+</section>
+
+<section id="trophies">
+<h2>7 · Trophies and the Bestiary</h2>
+<ul class="plain">
+<li>A trophy for every new master: the 58 northern dungeons' masters, each by its family, size and look.</li>
+<li>Beasts' trophies by kind and tier, the elder ones on the trophy hall's great wall (its tier V).</li>
+<li>A Rift's trophy for its hardest runs, and a rival's banner from a hall raided.</li>
+<li>The Bestiary gains the 7 new families and the 4 epic families' own chapters, with masters slain.</li>
+<li>Trophies keep showing neatly as they pile up (the display's tiers grow with the hall; the oldest of a kind go to the archive's store).</li>
+</ul>
+</section>
+
+<section id="guard">
+<h2>8 · Guardrails</h2>
+<ul class="plain">
+<li>The one shared cap on every book's boons holds; no new book adds a boon of its own past it.</li>
+<li>Never XP or renown from a collection; the three-month road unchanged.</li>
+<li>The north's things are the north's own: never a southern relic, curio or trophy renamed. No name used twice.</li>
+<li>Every new thing has a tip with a HOW and a place in the handbook.</li>
+</ul>
+</section>
+
+<section id="engines">
+<h2>9 · What every engine checks</h2>
+<ul class="plain">
+<li><strong>Policing:</strong> every relic, curio, legend, book, deed and trophy reachable in play and drawn; the relics' supply never runs dry on the long road; the shared cap.</li>
+<li><strong>Language:</strong> names unique, plain English, no counts of deeds left; talk for every new find.</li>
+<li><strong>Logic and continuity:</strong> a curio travels home in the pack; a relic held by one guild only; a beast's trophy only where it fell.</li>
+<li><strong>UI:</strong> every book's pages hold the longest names; the Cabinet's shelves page by arrows, never scroll.</li>
+<li><strong>World Builder and lighting:</strong> the new trophies and podiums with depth and their glow; the trophy hall's display by tier.</li>
+</ul>
+</section>
+
+<section id="order">
+<h2>10 · Build order</h2>
+<p>Each part ships with the world it belongs to.</p>
+<ol class="order">
+<li><span class="st">CG1</span><div><strong>Catch up with M6 as built.</strong> The War, Beasts and Together chapters, the beasts' trophies and their curio set, three beast relics, the Hall of Fame's new records. <span class="size">M</span></div></li>
+<li class="m6"><span class="st">M6.4</span><div>The turning year.</div></li>
+<li class="m6"><span class="st">M6.5</span><div>Rifts and mythic grades.</div></li>
+<li><span class="st">CG2</span><div><strong>The Rifts and the mythic grades.</strong> Three Rift relics, the Rifts' curio set and trophies, the nine mythic deeds. <span class="size">M</span></div></li>
+<li class="m6"><span class="st">M6.7 to M6.9</span><div>The north's land and places.</div></li>
+<li><span class="st">CG3</span><div><strong>The north's places.</strong> Its 36 legends and keepsakes, the six regional curio sets, the north's prizes, the North chapter's first deeds. <span class="size">L</span></div></li>
+<li class="m6"><span class="st">M6.10, M6.11</span><div>The north's dungeons.</div></li>
+<li><span class="st">CG4</span><div><strong>The north's dungeons.</strong> 24 regional relics, the nine northern tomes, trophies for 58 masters, the Bestiary's new chapters. <span class="size">L</span></div></li>
+<li><span class="st">CG5</span><div><strong>The Unending.</strong> Its deeds and records, with its build. <span class="size">S</span></div></li>
+</ol>
+</section>
+
+<section id="decide">
+<h2>11 · Your decisions</h2>
+
+<div class="card"><header><span class="id">D1</span><h3>How many relics</h3></header>
+<ol class="opts">
+<li><b class="k">A</b><span>About 55: two a northern region and a few of the beasts and Rifts.</span></li>
+<li class="r"><b class="k">B</b><span>About 70: four a northern region, three of the beasts, three of the Rifts. <span class="pick">Recommended</span></span></li>
+<li><b class="k">C</b><span>About 90.</span></li>
+</ol><p class="why">B is the figure you named; four a region gives each its own story without thinning each relic's rarity.</p></div>
+
+<div class="card"><header><span class="id">D2</span><h3>Relic power</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>Today's caps by kind hold; more relics, more choice, no stronger guild. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>New kinds of power for the northern relics, with their own caps.</span></li>
+</ol><p class="why">A keeps the road's pace; the northern relics can still have new looks and stories.</p></div>
+
+<div class="card"><header><span class="id">D3</span><h3>Rare skill books for the north and the mythic grades</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>Eighteen: a northern tome and a mythic deed for each calling, in today's Mastery and Legendary kinds. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>A new kind of book (rune-carved) with its own tier above Legendary.</span></li>
+<li><b class="k">C</b><span>None: the 72 stay.</span></li>
+</ol><p class="why">A gives every calling something to find in the north without a new tier to balance; Ascension already adds a fourth path skill at its rank V.</p></div>
+
+<div class="card"><header><span class="id">D4</span><h3>New chapters in the Book of Deeds</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>Five: the North, Beasts, War, Together, the Unending. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>Fold them into today's five chapters.</span></li>
+</ol><p class="why">Each is a part of the game of its own, and a chapter keeps its hints together.</p></div>
+
+<div class="card"><header><span class="id">D5</span><h3>The shared cap on boons</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>Holds at a tenth a kind, however many books. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>Raised to an eighth once the north is open.</span></li>
+</ol><p class="why">A keeps collections a pleasure, not a road to power.</p></div>
+
+<div class="card"><header><span class="id">D6</span><h3>A beast felled by a rival</h3></header>
+<ol class="opts">
+<li class="r"><b class="k">A</b><span>Its trophy hangs in the rival's hall, where a raid can take it. <span class="pick">Recommended</span></span></li>
+<li><b class="k">B</b><span>No trophy for anyone.</span></li>
+</ol><p class="why">A ties beasts to raiding and gives the rival's win a mark you can see.</p></div>
+
+<p class="eyebrow">The recommended answer</p>
+<p class="answer">D1B D2A D3A D4A D5A D6A</p>
+</section>
+
+<div class="foot">
+<h3>Rules every part keeps</h3>
+<p>Relics never a sure drop. Collections never give XP or renown. Deeds and quests never counted. Every find explained with a HOW. Every asset unique and with depth.</p>
+</div>
+
+</div>
+</body>
+</html>

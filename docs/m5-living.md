@@ -5730,6 +5730,8 @@ With it, SHOW ON MAP (the user, 16 Nov: "if quests need me to go a place... i sh
 - **Squires at the camps** (the user: "squires should be seen following the company"): as well as in towns and the Quarter, a squire walks a step behind its master at the forward camp (`view/campmap.js`) and the camp by the road (`view/campwatch.js`, never during a fight there); asleep when its master is; never in a dungeon or a road fight, where squires keep to the baggage.
 - Found by the checks on the way: a hero let go no longer leaves their name on a Party Finder ask they had answered (`sim/dismiss.js`); people at their own time out of doors go in when a downpour comes on (`view/hallmap.js tick`); the checks for letting a hero go and the Party Finder's stand-in set up their own cases where the quicker roads changed the played guild (`tools/police/dismiss280.mjs`, `tools/police/finder.mjs`).
 
+## iq-m5-298 (17 Nov): squires inside dungeons
+- The user's yes of 17 Nov: a squire walks a step behind its master inside the dungeon too, along the master's own footsteps (`view/squireview.js` `map.sqTrail`, a short trail of the master's positions, so never through a wall's corner), holding back where it stands while a fight is on (`map.sqHold` from `run.inFight`), asleep or gone when its master is down, carried or asleep; drawn by `view/world.js` from `run.squireOf` (set each frame by `main.js`, view only); never in a raid.
 
 ## iq-m5-302 (17 Nov): the Armoury Plan's G6, types of hero
 
