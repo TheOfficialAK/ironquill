@@ -17,18 +17,18 @@
    contracts (LAD.span), like the puzzles' span. Nothing here counts rooms or floors for the player. */
 import { rng, hashSeed } from './rng.js';
 
-export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 /* the tuning: chances by grade (index = grade), how many recent contracts' modifiers, events and auras are left out */
 export const LAD = {
-  mod: [0, 0, .14, .2, .24, .28, .3, .33, .36],        // a floor carries a condition (never two the same in one contract)
-  event: [0, 0, .3, .4, .45, .5, .5, .55, .55],         // a contract holds one happening, on one floor
-  elite: [0, 0, 0, .3, .4, .5, .55, .6, .65],          // an elite carries an aura
-  mythic: [0, 0, 0, 0, 0, 0, .14, .2, .26],            // a floor holds a mythic monster (one at most)
-  twist: [0, 0, 0, 0, .35, .4, .45, .5, .5],           // a contract's puzzles carry a twist
+  mod: [0, 0, .14, .2, .24, .28, .3, .33, .36, .4, .44],      // (IX and X, M6.5: the mythic grades carry on)        // a floor carries a condition (never two the same in one contract)
+  event: [0, 0, .3, .4, .45, .5, .5, .55, .55, .6, .6],         // a contract holds one happening, on one floor
+  elite: [0, 0, 0, .3, .4, .5, .55, .6, .65, .7, .75],          // an elite carries an aura
+  mythic: [0, 0, 0, 0, 0, 0, .14, .2, .26, .34, .42],            // a floor holds a mythic monster (one at most)
+  twist: [0, 0, 0, 0, .35, .4, .45, .5, .5, .55, .6],           // a contract's puzzles carry a twist
   sigMaster: .7,                                      // a Grade VI to VIII master of a family with a signature form takes it
-  deep: [0, 0, 0, 0, 0, 0, 0, .14, .2],               // a master's fall opens an under-vault somewhere (Grade VII and VIII)
+  deep: [0, 0, 0, 0, 0, 0, 0, .14, .2, .2, .2],               // a master's fall opens an under-vault somewhere (Grade VII and VIII)
   span: {mod: 4, event: 3, aura: 2, twist: 2},
-  ambush: [0, 0, 0, 0, .08, .1, .12, .14, .16]};       // a rival party met on a floor turns on the Company (behind LADDER_HOOKS.ambush)
+  ambush: [0, 0, 0, 0, .08, .1, .12, .14, .16, .18, .2]};       // a rival party met on a floor turns on the Company (behind LADDER_HOOKS.ambush)
 /* the ladder's hooks for what another file plays (iq-m5-116; the unlock ladder's missing part: rival ambushes inside
    dungeons). sim/meet.js (the others met inside, work-others110) registers ambush(run, api, floor): on that floor a rival
    party it places waits for the Company and fights. Until a hook is registered nothing is planned, so no contract changes;

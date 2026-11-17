@@ -82,7 +82,13 @@ export const GRADES = [null,
   {n: 5, lv: [40, 55],  floors: 6, final: 'boss',        deathmark: true,  best: 'leg', rank: 'B', map: 2, bossF: .76, gold: 1.4},
   {n: 6, lv: [55, 70],  floors: 6, final: 'boss',        deathmark: true,  best: 'leg', rank: 'A', map: 2, bossF: .74, gold: 1.25},
   {n: 7, lv: [70, 85],  floors: 7, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .74, gold: 1.35},
-  {n: 8, lv: [85, 100], floors: 7, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .84, gold: 1.2}];      // (.66 until iq-m5-227, the battle AI's build 4: its plan won Grade VIII 24 of 24 at level; .84 22 of 24)
+  {n: 8, lv: [85, 100], floors: 7, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .84, gold: 1.2},
+  // the mythic grades (M6.5; the M6 design's 17A, the details of 15 Nov m1 A and m2 A): rank S stays the top rank; Grade IX
+  // opens once the Crypt of Ash is cleared, Grade X once three Grade IX dungeons are (mythicTop); pitched near level 94
+  // and 100, a floor deeper and two, a master's way more, legendary and ancestral finds more often (find), no new rarity
+  {n: 9, lv: [90, 98],   floors: 8, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .86, gold: 1.2, find: 1.3, mythic: true},
+  {n: 10, lv: [96, 104], floors: 9, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .88, gold: 1.2, find: 1.6, mythic: true}];
+export const GMAX = 10;      // (.66 until iq-m5-227, the battle AI's build 4: its plan won Grade VIII 24 of 24 at level; .84 22 of 24)
 /* how many floors a site goes down (iq-m5-077, the user, 2 Nov: "increase the average number of levels of each dungeon"):
    its grade's, a short-lived dungeon one fewer (never under one); a site keeps the count it was made with */
 export const floorsOf = s => Math.max(1, (s && s.floors) || GRADES[(s && s.grade) || 1].floors);
@@ -90,8 +96,8 @@ export const TRANSIENT_FLOORS = grade => Math.max(1, GRADES[grade].floors - 1);
 export const gradeOfLevel = L => { for (let g = 8; g >= 1; g--) if (L >= GRADES[g].lv[0]) return g; return 1; };
 const RAR = ['com', 'unc', 'rar', 'epi', 'leg', 'anc'];
 /* the best rarity a dungeon of this grade can drop */
-export const capRarity = (grade, rar) => RAR[Math.min(RAR.indexOf(rar), RAR.indexOf(GRADES[Math.max(1, Math.min(8, grade))].best))];
-export const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][n] || String(n);
+export const capRarity = (grade, rar) => RAR[Math.min(RAR.indexOf(rar), RAR.indexOf(GRADES[Math.max(1, Math.min(10, grade))].best))];
+export const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] || String(n);
 
 /* ---------------------------------------------------------------- guild rank */
 import { RANKS, rankIndex } from './ranks.js';
@@ -105,7 +111,7 @@ export { RANKS, rankIndex };
    later, rank S some 4,000 days after it), so a contract from Grade V up is worth more: `high` by grade, monotone with the
    grade (V 29.7, VI 32.8, VII 35.1, VIII 39.4 against g^1.62's 13.5, 18.2, 23.4, 29.2), the thresholds unchanged;
    Grades I to IV untouched, so the first 500 days do not move (Grade V opens at rank B) */
-export const RENOWN_TUNE = {exp: 1.62, high: {5: 2.2, 6: 1.8, 7: 1.5, 8: 1.35}};
+export const RENOWN_TUNE = {exp: 1.62, high: {5: 2.2, 6: 1.8, 7: 1.5, 8: 1.35, 9: 1.25, 10: 1.15}};      // (IX and X, M6.5: a little above VIII, under the same caps)
 export function renownFor(site, R, first){
   const g = site.grade; let n = 0;
   const G2 = Math.pow(g, RENOWN_TUNE.exp);
@@ -117,7 +123,7 @@ export function renownFor(site, R, first){
 /* the hardest site of each grade must be cleared before the guild can rank past it */
 /* the highest grade a rank opens (iq-m5-275, the weave audit): each grade's own rank, so rank S opens Grades VII and VIII;
    the same as the old `rank's index + 1` for Grades I to VII, which never charted Grade VIII even at rank S */
-export const gradeTop = rank => { const ri = rankIndex(rank || 'F'); let t = 1; for (let k = 1; k < GRADES.length; k++) if (rankIndex(GRADES[k].rank) <= ri) t = k; return t; };
+export const gradeTop = rank => { const ri = rankIndex(rank || 'F'); let t = 1; for (let k = 1; k <= 8; k++) if (rankIndex(GRADES[k].rank) <= ri) t = k; return t; };
 export const provingSite = grade => SITES.filter(s => s.grade === grade && !s.dyn).sort((a, b) => b.level - a.level)[0];
 export function rankUp(g){
   const R = g.realm; let i = rankIndex(R.rank), changed = false;
@@ -280,12 +286,19 @@ export function freshRealm(seed){
   return R;
 }
 /* how far the guild can see on the map: the Map Room charts every site of the grades its tier allows */
+/* the mythic grades' gate (M6.5, m1 A): Grade IX at rank S once the Crypt of Ash is cleared; Grade X once the guild has
+   cleared three Grade IX dungeons (a Rift of Grade IX counts); 8 until then */
+export function mythicTop(g){ const R = g && g.realm; if (!R || rankIndex(R.rank || 'F') < rankIndex('S')) return 8;
+  const S = R.sites || {}; if (!(S.ash && S.ash.clears)) return 8;
+  return Object.keys(S).filter(id => S[id].clears && (siteById(id) || {}).grade === 9 && !(siteById(id) || {}).rift).length + (R.mythicIX || 0) >= 3 ? 10 : 9; }      // (R.mythicIX: Rifts of Grade IX cleared, sim/rifts.js)
+export function mythicWhy(g, grade){ const top = mythicTop(g); if (grade <= top) return null;
+  return rankIndex(g.realm.rank || 'F') < rankIndex('S') ? 'Needs rank S' : grade === 9 || top < 9 ? 'Opens once the Crypt of Ash is cleared' : 'Opens once three Grade IX dungeons are cleared'; }
 export function mapReach(g){ const t = (g.rooms || {}).maproom || 0; return [2, 4, 6, 8, 8][Math.min(4, t)]; }      // (tier IV the War Room charts no further, iq-m5-276)
 /* bring the sites in line with the guild's rank and Map Room; called whenever either may have changed */
 export function chart(g){
   const R = g.realm, reach = mapReach(g), ri = rankIndex(R.rank);
   for (const s of SITES){ const st = R.sites[s.id];
-    if (s.grade <= Math.min(reach, gradeTop(R.rank)) && (!st || st.state === 'rumour')){ R.sites[s.id] = Object.assign(st || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'}); if (st) R.feed.push({day: dayNo(g), text: `The Map Room charts ${s.name}.`}); }
+    if ((s.grade >= 9 ? s.grade <= mythicTop(g) : s.grade <= Math.min(reach, gradeTop(R.rank))) && (!st || st.state === 'rumour')){ R.sites[s.id] = Object.assign(st || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'}); if (st) R.feed.push({day: dayNo(g), text: `The Map Room charts ${s.name}.`}); }
     else if (!st && s.grade <= ri + 2) R.sites[s.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}; }
 }
 /* the level a site stands at now: sites left alone for a long time grow, up to 3 levels */
@@ -304,7 +317,8 @@ export function blocked(g, s){
   if (s.gone) return 'Gone';
   if (!st || st.state !== 'charted') return 'Not charted yet';
   if (rankIndex(R.rank) < rankIndex(GRADES[s.grade].rank)) return `Needs rank ${GRADES[s.grade].rank}`;      /* (the grade's own rank, iq-m5-274: the old `grade > rank's index + 1` is the same for Grades I to VII but barred Grade VIII even at rank S, so Act V's dungeons and the Crypt of Ash never opened) */
-  if (s.grade > mapReach(g)) return 'Beyond the Map Room\'s reach';
+  if (s.grade >= 9){ const M = mythicWhy(g, s.grade); if (M) return M; }      // the mythic grades (M6.5): the Crypt of Ash, then three Grade IX dungeons
+  else if (s.grade > mapReach(g)) return 'Beyond the Map Room\'s reach';
   return null;
 }
 /* the Steward's pick: the best contract for a party of this level, by the Charter's temperament and the hall's needs */

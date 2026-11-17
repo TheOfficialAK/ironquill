@@ -256,10 +256,11 @@ export function newRun(opts){
   };
   // a longer dungeon is packed for: draughts, bandages and bread for every floor past the third
   if (run.floors > 3){ const k = run.floors / 3; for (const key of ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch']) run.supplies[key] = Math.round(run.supplies[key]*k); }
-  run.gs = powerAt(run.level) / 720 * (opts.level ? GRADES[Math.max(1, Math.min(8, run.grade))].gold || 1 : 1);      // gold found grows with the dungeon's level (and by grade, iq-m5-060, as time away pays)
+  run.gs = powerAt(run.level) / 720 * (opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].gold || 1 : 1);      // gold found grows with the dungeon's level (and by grade, iq-m5-060, as time away pays)
   run.ns = numScale(run.level);                                       // the size of the numbers on screen
   // boss strength by grade (tuned so a party that knows the bosses wins about 4 in 5); test runs without a site keep the M1 tuning
-  run.bossF = opts.bossF != null ? opts.bossF : opts.level ? GRADES[Math.max(1, Math.min(8, run.grade))].bossF : 1;
+  run.gfind = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].find || 1 : 1;      // legendary and ancestral finds more often at Grades IX and X (M6.5, m2 A)
+  run.bossF = opts.bossF != null ? opts.bossF : opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].bossF : 1;
   run.pages = rollPages(opts.guild);      // the Armourer's Roll's filled pages (iq-m5-199)
   run.kitMatch = !!opts.level;      // masters meet the expected kit and half the gap (3B, iq-m5-170); test runs without a site keep the M1 tuning
   run.useSkills = !!opts.level && !opts.noSkills;                    // skills (iq-m5-015) on real contracts; test runs keep the M1 tuning
@@ -487,8 +488,8 @@ function heroDefense(run, h){
    they make a fight faster, never safer. Other foes that match the party (a rival's party in a dungeon, a road scene's)
    still match the whole kit. */
 export const BOSS_KIT = {on: true, half: .5, cap: .12,
-  exp: {off: [1, 1.4, 1.65, 1.9, 2.7, 4.1, 5.2, 5.9, 6.6], def: [1, 1.35, 1.55, 1.85, 2.6, 4.05, 4.6, 5.1, 5.6]}};      // (Grades I to VI the long road's own on four seeds to day 3,000; VII and VIII carried on, roughly)
-export function expectedKit(grade){ const g = Math.max(1, Math.min(8, Math.round(grade || 1))); return {off: BOSS_KIT.exp.off[g], def: BOSS_KIT.exp.def[g]}; }
+  exp: {off: [1, 1.4, 1.65, 1.9, 2.7, 4.1, 5.2, 5.9, 6.6, 7.2, 7.8], def: [1, 1.35, 1.55, 1.85, 2.6, 4.05, 4.6, 5.1, 5.6, 6.1, 6.6]}};      // (IX and X carried on, M6.5)      // (Grades I to VI the long road's own on four seeds to day 3,000; VII and VIII carried on, roughly)
+export function expectedKit(grade){ const g = Math.max(1, Math.min(10, Math.round(grade || 1))); return {off: BOSS_KIT.exp.off[g], def: BOSS_KIT.exp.def[g]}; }
 /* the party's kit on its own (gear, gems, perks and scars; no skills), as the two numbers a master matches, read against
    each hero's own level: how good their gear is for who they are (a hero above the contract's level carries finer gear
    for it, and that the master still matches in full: only the kit's quality counts half) */
@@ -1422,7 +1423,7 @@ function trailAt(run, L, back){
 
 /* ------------------------------------------------------------------ gear */
 function lootRarity(run, table){
-  const bump = run.floorIdx*.04 + standing(run).reduce((a, h) => a + stat(h, 'find'), 0)/4, r = run.r()/(run.heat ? run.heat.findK : 1);      // (Heat: finer finds within the grade's limit)
+  const bump = run.floorIdx*.04 + standing(run).reduce((a, h) => a + stat(h, 'find'), 0)/4, r = run.r()/(run.heat ? run.heat.findK : 1)/(run.gfind || 1);      // (Heat: finer finds within the grade's limit; the mythic grades' own, M6.5)
   for (const [rar, p] of table){ if (r < p + (rar === 'unc' ? -bump : 0) + (rar === 'leg' || rar === 'epi' ? bump/2 : 0)) return capRarity(run.grade, rar); }
   return capRarity(run.grade, 'rar');
 }
@@ -1705,7 +1706,7 @@ function dropLoot(run, foe){
   let rar = null;
   if (foe.boss) rar = 'anc';
   else if (foe.rank === 'champion') rar = foe.m && foe.m.named ? (run.r() < .5 ? 'leg' : 'epi') : (run.r() < .3 ? 'epi' : 'rar');      // a champion always leaves something good
-  else { const r = run.r()/lm/(run.heat ? run.heat.findK : 1); if (r < .005*(1 + run.floorIdx)) rar = 'leg'; else if (r < .02 + (foe.elite ? .06 : 0)) rar = 'epi'; else if (r < .05 + (foe.elite ? .1 : 0)) rar = 'rar'; }
+  else { const r = run.r()/lm/(run.heat ? run.heat.findK : 1)/(run.gfind || 1); if (r < .005*(1 + run.floorIdx)) rar = 'leg'; else if (r < .02 + (foe.elite ? .06 : 0)) rar = 'epi'; else if (r < .05 + (foe.elite ? .1 : 0)) rar = 'rar'; }
   if (!rar) return;
   rar = capRarity(run.grade, rar);                                    // a dungeon's grade sets the best it can drop
   const it = rar === 'anc' && foe.kind === 'boss' && run.grade >= 7 ? Object.assign(kingsbane(run.r, run.level), {id: run.nextId++}) : newItem(run, rar);

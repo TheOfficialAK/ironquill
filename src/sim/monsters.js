@@ -16,7 +16,10 @@ import { whole } from './numfmt.js';
 import { poolKeeps } from './muster.js';
 import { rng, hashSeed } from './rng.js';
 import { famsOf, leanOf, SITE_SET, SETTINGS } from './settings.js';
-import { SIGNATURES, SIG_OF_FAM, LAD, AURAS } from './ladder.js';      // the mythic masters (iq-m5-077)      // the families each dungeon's setting breeds (iq-m5-067)
+import { SIGNATURES, SIG_OF_FAM, LAD, AURAS } from './ladder.js';
+import { siteKindOf } from './puzzles.js';      // (the grand dungeons, M6.5: sim/trip.js isGreat's own test, kept here so no import goes round in a circle)
+const GREAT_KINDS = new Set(['crypt', 'abbey', 'mine', 'gate', 'fort', 'temple', 'giant', 'vault', 'forge', 'feyhall']);
+const isGreat = site => !!site && site.grade >= 3 && !site.dyn && GREAT_KINDS.has(siteKindOf(site)) && hashSeed(site.id, 'great') % 5 < 2;      // the mythic masters (iq-m5-077)      // the families each dungeon's setting breeds (iq-m5-067)
 
 export const FAMILIES = {
   undead:  {name: 'Undead', plural: 'undead', elements: [['physical', 4], ['frost', 2], ['shadow', 2]], weak: {fire: .2}},
@@ -570,7 +573,7 @@ export function bossSpec(site, lt, floor){
   const gb = !body.great && GREAT_BEAST[body.look], layers = body.great ? [body.great] : gb ? [gb] : LOOK_LAYERS[body.look] || (b0.sprite ? [b0.sprite] : [b0.base, b0.hp + b0.heads[(body.head || 0) % b0.heads.length], body.weapon]);      // (the newer families' masters in a great form of their own, drawn at its own size: gsize, iq-m5-067d)
   const big = SS && SS.bossBig && !lt ? SS.bossBig : 1;      // (a giant's barrow's master stands a head taller still; its size is only how it is drawn)
   return {site: site.id, lt: !!lt, kind: FRAME_KIND[frame], frame, fam, look: body.look, layers, size: Math.round((body.great ? body.gsize : gb ? body.size/greatK(gb) : body.size)*(lt ? .82 : 1)*big*100)/100, el,
-    tint: el === 'physical' ? null : ELEMENT[el].tint, glow: ELEMENT[el].glow || null, given, title, name: `${given} ${title}`, moves, sig, k: (lt ? 1 : (FRAME_K[frame + ':' + grade] || 1))*(lt || !(site.grade >= 6 || site.deep) || !SIG_OF_FAM[fam] || (!site.deep && rng(hashSeed('mythicmaster', site.id))() >= LAD.sigMaster) ? 1 : MYTHIC_K),
+    tint: el === 'physical' ? null : ELEMENT[el].tint, glow: ELEMENT[el].glow || null, given, title, name: `${given} ${title}`, moves, sig, k: (lt ? 1 : (FRAME_K[frame + ':' + grade] || 1))*(lt || !mythicReach(site) || !SIG_OF_FAM[fam] || (!site.deep && rng(hashSeed('mythicmaster', site.id))() >= LAD.sigMaster) ? 1 : MYTHIC_K),
     move: lt ? ltMove(site, floor, frame, fam, body.look, el) : masterMove(fam, body.look, el, frame), ...mythicMaster(site, lt, fam, given)};
 }
 /* a mythic master (iq-m5-077): from Grade VI, a master of a family with a signature form (the Burning Lord of the demons,
@@ -578,8 +581,11 @@ export function bossSpec(site, lt, floor){
    at its great size (view/mythicart.js) with its aura in the fight (sim/delve.js); an under-vault's master always does.
    Its own stream, so no other site's master changes; on the same frame, a little frailer for its aura (k) */
 export const MYTHIC_K = .95;
+/* where a master may take its mythic form: from Grade VI, an under-vault, and (M6.5, the user, 14 Nov: "let's make mythics
+   appear in grand dungeons or earlier", answer A) a grand dungeon's master from Grade V */
+export const mythicReach = site => !!site && (site.grade >= 6 || !!site.deep || (site.grade >= 5 && isGreat(site)));
 function mythicMaster(site, lt, fam, given){
-  if (lt || !(site.grade >= 6 || site.deep)) return {}; const key = SIG_OF_FAM[fam]; if (!key) return {};
+  if (lt || !mythicReach(site)) return {}; const key = SIG_OF_FAM[fam]; if (!key) return {};
   if (!site.deep && rng(hashSeed('mythicmaster', site.id))() >= LAD.sigMaster) return {};
   const S = SIGNATURES[key]; return {mythic: key, art: key, aura: S.aura, title: S.title, name: `${given} ${S.title}`, size: Math.round(S.size*(SITE_SET[site.id] && !SITE_SET[site.id].look && SETTINGS[SITE_SET[site.id].set].bossBig || 1)*100)/100, tint: null, glow: AURAS[S.aura].col};
 }

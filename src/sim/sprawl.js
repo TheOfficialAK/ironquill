@@ -13,7 +13,7 @@ import { furn } from '../world/catalogue.js';
 import { PUZZLES, PZ, planPuzzles, takenBefore, perFloor, pzDC, RIDDLES } from './puzzles.js';
 
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
-export const SPRAWL = {wingKeep: 3, wingMin: 2, wingMax: 4, secretP: [0, 0, .5, .55, .65, .7, .75, .8, .8], chasmP: .3, chasmKinds: {mine: .75, cave: .8, gate: .65, den: .7}};
+export const SPRAWL = {wingKeep: 3, wingMin: 2, wingMax: 4, secretP: [0, 0, .5, .55, .65, .7, .75, .8, .8, .85, .85], chasmP: .3, chasmKinds: {mine: .75, cave: .8, gate: .65, den: .7}};
 
 function empty(d){ const N = d.W*d.H;
   return Object.assign(d, {elev: d.elev || new Uint8Array(N), chasm: d.chasm || new Uint8Array(N), bridge: d.bridge || new Uint8Array(N), hidden: d.hidden || new Uint8Array(N), thin: d.thin || new Uint8Array(N),

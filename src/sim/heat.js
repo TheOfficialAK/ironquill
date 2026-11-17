@@ -18,7 +18,7 @@ import { rankIndex } from './ranks.js';
 
 export const HEAT_MAX = 5;
 /* steps the grade allows (index = grade): 1 at II, 2 at III and IV, 3 at V and VI, 4 at VII, 5 at VIII */
-export const STEPS = [0, 0, 1, 2, 2, 3, 3, 4, 5];
+export const STEPS = [0, 0, 1, 2, 2, 3, 3, 4, 5, 5, 5];
 export const HEAT_TUNE = {gold: .12, mats: .12, find: .1, rank: 'E', fort: .1, rations: .6, hunted: 1, guard: .02, top: .15};      // guard: each step the floor's guardians (lieutenants and the master) stand this much stronger a grade (a tenth at Grade V, about a fifth at VIII: top adds a share a grade past VI, where the masters shrugged the rest off), so a step costs about five points of at-level wins at every grade (the modifiers alone barely touched a Grade VIII master)
 /* Heat's own modifiers (grade: from which grade it can be drawn) */
 export const OWN = {
@@ -48,7 +48,7 @@ export function heatPool(grade, bar, floors){
   return ALL_MODS.filter(k => { const I = heatInfo(k); if (!I || I.grade > grade || B.has(k) || !usable(k)) return false;
     if (k === 'mod:collapsing' && (floors || 1) < 2) return false; return true; });
 }
-export const stepsAt = grade => STEPS[Math.max(0, Math.min(8, grade | 0))] || 0;
+export const stepsAt = grade => STEPS[Math.max(0, Math.min(10, grade | 0))] || 0;
 
 /* the guild's Heat records: the Charter's dial and bars, the last contract's set, the step dropped after a loss, deeds */
 export function fixHeat(g){

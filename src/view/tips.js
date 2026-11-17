@@ -24,6 +24,7 @@ import { TYPE_TIPS } from '../sim/armourtype.js';
 import { ladderTips } from '../sim/ladder.js';
 import { heatTips } from '../sim/heat.js';
 import { RIFT_TIPS } from '../sim/rifts.js';
+import { MYTHIC_TIPS } from '../sim/mythic.js';
 import { COMM_TIPS } from '../sim/commissions.js';
 import { SUB_TIPS } from '../sim/subclasses.js';
 import { CLASS_INFO, CALLINGS, isFront, isHealer } from '../sim/classes.js';
@@ -84,7 +85,7 @@ import { puzzleTips } from '../sim/puzzles.js';
 import { qdTips } from '../sim/questdungeons.js';
 import { DISTRICT_BLD, districtHow } from '../sim/districts.js';
 
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const pc = v => Math.round(v*100) + '%';
 const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 const dot = s => { s = String(s).trim(); return /[.!?]$/.test(s) ? s : s + '.'; };
@@ -480,6 +481,7 @@ for (const [k, H0] of Object.entries(HOUSES)) TIPS['house:' + k] = {title: H0.na
 REP_TIERS.forEach(([n, nm], i) => { TIPS['rep:' + i] = {title: `Favour: ${nm}`, what: `A noble house's regard for the guild, from ${n} favour.`, forWhat: ['Clear the house\'s sites to win its favour.', 'The house offers patron contracts.', 'More patron contracts, and better.', 'The house\'s perk is the guild\'s.', 'The house is sworn to the guild.'][i]}; });
 RANKS.forEach(([r, n], i) => { TIPS['rank:' + r] = {title: `Rank ${r}`, what: i ? `A guild rank, from ${whole(n)} renown and a proving clear.` : 'The first rank: every guild starts here.', forWhat: `Opens Grade ${ROMAN[Math.min(8, i + 1)]}${i >= 6 ? ' and VIII' : ''} contracts.${i === 6 ? ' Rank S is one of the end game\'s marks.' : ''}`}; });
 for (let n = 1; n <= 8; n++){ const Gr = GRADES[n]; TIPS['grade:' + n] = {title: `Grade ${ROMAN[n]}`, what: `Sites for levels ${Gr.lv[0]} to ${Gr.lv[1]}${Gr.floors > 1 ? ', deeper than they look' : ', a single floor'}${Gr.deathmark ? ', ending in a Deathmark battle' : ''}.`, forWhat: `Needs rank ${Gr.rank}. Its best drop is ${RAR_WORD[Gr.best]}.`}; }
+for (const n of [9, 10]){ const Gr = GRADES[n]; TIPS['grade:' + n] = {title: `Grade ${n === 9 ? 'IX' : 'X'}, a mythic grade`, what: `Sites for levels ${Gr.lv[0]} to ${Gr.lv[1]}, past Grade VIII: deeper, a master with more ways, legendary and ancestral finds more often, ending in a Deathmark battle.`, forWhat: 'The guild\'s hardest work after the Crypt of Ash, at rank S.', how: n === 9 ? 'Reach rank S and clear the Crypt of Ash: Grade IX opens. Hollow Rifts and the deepest dungeons reach it too.' : 'Clear three Grade IX dungeons (a Rift of Grade IX counts): Grade X opens.', page: 'mythic'}; }      // the mythic grades (M6.5)
 STANDING_NAME.forEach((nm, i) => { if (nm) TIPS['standing:' + i] = {title: `Standing: ${nm}`, what: `How the guild is known in town: ${nm.toLowerCase()}.`, forWhat: 'Higher standing brings better stock and more recruits. Renown raises it.'}; });
 STABLE.forEach((S, i) => { TIPS['mount:' + i] = {title: S.name, what: i ? `${S.name}, bought for ${whole(S.cost)} gold.` : 'The guild walks everywhere.', forWhat: i ? `The Company travels ${Math.round((1 - S.speed)*100)}% faster on every road.` : 'Buy a mount at the stables to travel faster.'}; });
 for (const [k, W0] of Object.entries(WEATHER)) TIPS['weather:' + k] = {title: W0.name, what: {clear: 'Clear skies.', cloud: 'Grey skies, no rain.', rain: 'Rain, from drizzle to heavy rain.', fog: 'Thick fog on the roads.', storm: 'Thunder, lightning and driving rain.'}[k], forWhat: W0.slow > 1 ? `Travel is ${Math.round((W0.slow - 1)*100)}% slower${k === 'storm' || k === 'rain' ? '; in heavy rain people take cover' : ''}.` : 'Travel goes at its usual pace.'};
@@ -840,7 +842,7 @@ addTips(BEAST_TIPS);      // the great beasts, the hunt, giants beyond the lair 
 addTips(TOGETHER_TIPS); addTips(ROOM_TIPS);      // pacts, allies' calls, teamwork, the coalition, the waiting room (iq-m5-291)
 addTips(setTips());      // item sets (iq-m5-217)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)
-addTips(heatTips()); addTips(COMM_TIPS); addTips(RIFT_TIPS);      // (Hollow Rifts, M6.5)      // the Heat dial and the commissions (iq-m5-203)
+addTips(heatTips()); addTips(COMM_TIPS); addTips(RIFT_TIPS); addTips(MYTHIC_TIPS);      // (Hollow Rifts, the mythic grades, M6.5)      // the Heat dial and the commissions (iq-m5-203)
 addTips(FOE_TIPS);      // the epic quests' foes' tricks (E4)
 for (const [k, G] of Object.entries(GREAT_BEASTS)) addTips({['great:' + k]: {title: G.name, what: G.what, forWhat: G.words, how: 'Met only at the end of its epic, at its lair: a GO IN or FALL BACK card first. Felled, it is a trophy and enters the Bestiary.', page: 'bestiary'}});      // the great beasts (E4)
 addTips(puzzleTips()); addTips(qdTips()); addTips(QUEST_TIPS);      // the quest rework (iq-m5-111)      // quest dungeons (iq-m5-058)

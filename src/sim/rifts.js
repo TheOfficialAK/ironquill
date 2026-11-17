@@ -93,6 +93,7 @@ export function riftSettle(g, run, api){
   it.rift = s.name; it.riftFor = who;      // (the Armoury Plan's Rift sets, G16, read these)
   run.items.push(it); s.rift.paid = true;
   if (!g.trophies) g.trophies = []; if (!g.trophies.some(t => t.site === s.id)) g.trophies.push({site: s.id, name: `A shard of ${s.name}`, grade: s.grade, day: dayOf(g), look: 'rift:shard'});
+  if (s.grade === 9) g.realm.mythicIX = (g.realm.mythicIX || 0) + 1;      // (a Rift of Grade IX counts towards Grade X, sim/realm.js mythicTop)
   F.won++; F.clears.push({day: dayOf(g), site: s.name, grade: s.grade, n: s.rift.mods.length, hard: !!s.rift.hard, by: run.squadName || 'company'}); if (F.clears.length > 60) F.clears.splice(0, F.clears.length - 60);
   F.log.push({day: dayOf(g), k: 'ours', site: s.name, by: run.squadName || null});
   feed(g, `${run.squadName || 'The Company'} closed ${s.name}: a shard of it for the trophy room, and ${it.name} for ${who || 'the stash'}.`, {good: true});

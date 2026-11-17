@@ -31,6 +31,26 @@ export async function data(){
   const WA = fs.readFileSync(new URL('../../src/view/wallart.js', import.meta.url), 'utf8'); if (!/\n  rift: +\{ramp/.test(WA)) err('A Rift\'s halls have no walls of their own.', 'src/view/wallart.js');
   return out; }
 
+/* the mythic grades (M6.5, m1 A, m2 A): the rows, the gate, the grand dungeons' mythic masters from Grade V, tips and page */
+export async function mythic(){
+  const out = [], err = (t, w) => out.push(F('error', 'the mythic grades (M6.5)', t, w || 'src/sim/realm.js'));
+  const RE = await imp('src/sim/realm.js'), BM = await imp('src/sim/bossmech.js'), MO = await imp('src/sim/monsters.js'), TIP = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js');
+  const G9 = RE.GRADES[9], G10 = RE.GRADES[10];
+  if (!G9 || !G10) return [F('error', 'the mythic grades (M6.5)', 'Grades IX and X are missing.', 'src/sim/realm.js')];
+  const mid = G => (G.lv[0] + G.lv[1])/2; if (Math.abs(mid(G9) - 94) > 2 || Math.abs(mid(G10) - 100) > 2) err('Grades IX and X are not pitched near level 94 and 100.');
+  if (G9.floors <= RE.GRADES[8].floors || G10.floors <= G9.floors) err('Grades IX and X are not deeper than Grade VIII.');
+  if (G9.rank !== 'S' || G10.rank !== 'S' || G9.best !== 'anc' || G10.best !== 'anc') err('The mythic grades open past rank S or with a new rarity.');
+  if (!(BM.MECH.count[9] > BM.MECH.count[8]) || !(BM.MECH.count[10] >= BM.MECH.count[9])) err('A mythic grade\'s master has no more ways than Grade VIII\'s.', 'src/sim/bossmech.js');
+  const g = {realm: {rank: 'A', sites: {ash: {clears: 1}}}}; if (RE.mythicTop(g) !== 8) err('A rank A guild has the mythic grades open.');
+  g.realm.rank = 'S'; g.realm.sites = {}; if (RE.mythicTop(g) !== 8) err('Grade IX opens before the Crypt of Ash is cleared.');
+  g.realm.sites.ash = {clears: 1}; if (RE.mythicTop(g) !== 9) err('Grade IX does not open once the Crypt of Ash is cleared at rank S.');
+  g.realm.mythicIX = 3; if (RE.mythicTop(g) !== 10) err('Grade X does not open after three Grade IX clears.');
+  if (!RE.SITES.some(s => !s.dyn && s.grade === 5 && MO.mythicReach(s))) err('No grand dungeon of Grade V can hold a mythic master.', 'src/sim/monsters.js');
+  if (RE.SITES.some(s => !s.dyn && s.grade < 5 && MO.mythicReach(s))) err('A master below Grade V can take a mythic form.', 'src/sim/monsters.js');
+  for (const k of ['grade:9', 'grade:10', 'mythicGrades', 'mythicGrand']){ const T = TIP.tipOf(k); if (!T || !T.how) err(`The tip ${k} has no HOW.`, 'src/view/tips.js'); if (HB.pageFor(k) !== 'mythic') err(`The tip ${k} does not lead to the handbook page.`, 'src/view/handbook.js'); }
+  if (!HB.HANDBOOK.find(p => p.id === 'mythic')) err('No handbook page for the mythic grades.', 'src/view/handbook.js');
+  return out; }
+
 export async function sim(o){
   const out = [], err = (t, w) => out.push(F('error', AREA, t, w || AT)), P = await import('../rifts298.mjs'), days = o && o.quick ? 25 : 40;
   let cleared = 0, pieces = 0, hard = 0;

@@ -31,7 +31,7 @@ export const CAL = {
     'warden:final': {a: 1.96, k: 1.82}, 'warden:lt': {a: 2.42, k: 1.41}}, s: 2.07,      // (refit in iq-m5-227 for the battle AI's plan: MON=1 tools/awayfit.mjs 6 a grade, Grade VIII 3, gaps -4, 0, 4, 1,896 guardians; was s 2.61)
   /* what the grade's own halls add or take away, beyond the boss strength (grade III's lieutenants are where parties fall);
      fitted, then set so the summary's win rate sits within about 8 points of real runs over 60 or more contracts a grade */
-  go: [0, -.16, -.15, -.86, .51, .77, .49, 2.13, 1.94],      // (iq-m5-227: set against real at-level wins, MON=1 tools/awaycal.mjs 12 a grade with tools/gradetest.mjs 24, the summary over 300 a grade)      // (iq-m5-077: raised for the longer dungeons, against real runs: MON=1 tools/awaycal.mjs)
+  go: [0, -.16, -.15, -.86, .51, .77, .49, 2.13, 1.94, 1.94, 1.94],      // (IX and X as VIII, M6.5: rough on purpose)      // (iq-m5-227: set against real at-level wins, MON=1 tools/awaycal.mjs 12 a grade with tools/gradetest.mjs 24, the summary over 300 a grade)      // (iq-m5-077: raised for the longer dungeons, against real runs: MON=1 tools/awaycal.mjs)
   /* the party's make-up (iq-m5-066): a party without anyone who heals, or without anyone at the front, is weaker than its
      gear says (MON=1 tools/gradetest.mjs PARTY=...: measured against the founders' line-up, which keeps 0). Refit for the
      nine callings in iq-m5-116 on real contracts (16 a grade, Grades III and V, at level and three under): no healer
@@ -111,7 +111,7 @@ export function knowledge(party, know, kit){
 export const bossKit = name => KIT[name] || name;
 /* the depth of a floor as the fit reads it (iq-m5-077: dungeons got more floors; the fit was made on the old counts, so a
    floor's depth is read on that old scale: the last floor of a seven-floor dungeon is as deep as the last of five was) */
-export const OLD_FLOORS = [1, 1, 2, 3, 3, 4, 4, 5, 5];
+export const OLD_FLOORS = [1, 1, 2, 3, 3, 4, 4, 5, 5, 5, 5];
 export const fitDepth = (floor, grade, floors) => { const n = floors || (GRADES[grade] || GRADES[8]).floors, o = OLD_FLOORS[grade] || 5; return n > 1 ? floor*(o - 1)/(n - 1) : 0; };
 export function bossOdds(party, level, know, kit, floor0, grade, last, k, floors){
   const floor = fitDepth(floor0, grade, floors), G = GRADES[grade] || GRADES[8], S = strength(party, level), K = knowledge(party, know, kit), c = CAL.pass[kit + (last ? ':final' : ':lt')] || CAL.pass['warden:final'];
@@ -139,7 +139,7 @@ export function resolveContract(gs, opts, seed, know){
   let setGot = null, gold = 0, slain = 0, t = 0, won = false, floor = 0, w = 0, met = [], doorBack = false, fellBack = false;
   const wxA = wxAway(party, opts.weather, !!((gs.mods && gs.mods.tonic) || (opts.guild && opts.guild.mods && opts.guild.mods.tonic)));      // a fen tonic in the fog, the fittings against the weather below (iq-m5-216)
   const gs2 = powerAt(L) / 720, sv = !!opts.survey, BIGK = 1 + BIG_AWAY*(opts.big || 0) + (GRAND_AWAY[opts.grand || 0] || 0);      // (a larger dungeon for a Company of five or six: more rooms, more to fight and find, longer; iq-m5-093)      // a cartographer's survey (sim/scholars.js; round 6): the first traps of each floor known, the lair read surer
-  const HN = opts.heat && opts.heat.n || 0, HK = {find: findK(HN), fight: Math.pow(HEAT_AWAY.fight, HN)};      // the Heat dial (sim/heat.js, iq-m5-203): finer finds, a harder fight on every floor
+  const HN = opts.heat && opts.heat.n || 0, HK = {find: findK(HN)*((GRADES[opts.grade] || {}).find || 1), fight: Math.pow(HEAT_AWAY.fight, HN)};      // the Heat dial (sim/heat.js, iq-m5-203): finer finds, a harder fight on every floor
   const earn = wt => { w += wt; stats.xp += wt; const u = xpUnit(L);
     for (const h of party){ if (h.dead) continue; h.xp += wt*u*(h.downed ? .6 : 1)*xpShare(h.lv, L, gs.best);
       while (h.lv < MAX_LV && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; stats.levels++; if (h.lv % 10 === 0) h.perks.push(pickPerk(h, h.lv)); } } };
