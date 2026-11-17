@@ -198,8 +198,8 @@ export const TOPICS = [
   {id: 'graid', feat: ['iq-m5-299'], where: 'town,hall,camp', w: 1,
     live: g => { const G = g.realm && g.realm.graid; if (!G) return null; if (G.plan) return {k: 'set', ward: G.plan.name.replace(/^The /, 'the '), with: G.plan.parties.map(p => p.name).join(' and ')};
       const L = (G.log || [])[G.log.length - 1]; if (L && day(g) - L.day <= 6) return {k: L.won ? 'won' : L.shut ? 'shut' : 'lost', ward: L.name.replace(/^The /, 'the '), with: L.with.map(p => p.name).join(' and ')}; return null; },
-    say: L('set|eager|Three parties into {ward}. I have never seen anything like it planned.', 'set|tense|We take the first wing of {ward}. The others had better pull their levers.', 'set|wry|{with}, on our flanks. Let us hope they read the same map.',
-      'won|proud|We took the heart of {ward} with {with}. It took all three of us.', 'won|merry|Three guilds round one fire after {ward}. Good night.', 'won|wry|Next time I want a wing with fewer stairs.', 'shut|grim|Both wings of {ward} fell back. We stood at the heart\'s door and could not get in.', 'shut|wry|All that way for a locked door.', 'shut|tense|Two parties carried out of {ward}. It is worse down there than anyone said.', 'lost|grim|We reached the heart of {ward} and it threw us out.', 'lost|wry|The master of {ward} was not impressed by any of us.', 'lost|tense|We got out of {ward}. That is the best I can say.'),
+    say: L('set|eager|Three parties into {ward}. Never seen the like.', 'set|tense|We take the first wing. The others had better pull their levers.', 'set|wry|Two other guilds on our flanks. Let us hope they read the same map.',
+      'won|proud|We took the heart of {ward}. It took all three of us.', 'won|merry|Three guilds round one fire after {ward}. Good night.', 'won|wry|Next time I want a wing with fewer stairs.', 'shut|grim|Both other wings fell back. We stood at the heart\'s door, shut out.', 'shut|wry|All that way for a locked door.', 'shut|tense|Two parties carried out. It is worse down there than anyone said.', 'lost|grim|We reached the heart of {ward} and it threw us out.', 'lost|wry|The master of {ward} was not impressed by any of us.', 'lost|tense|We got out of {ward}. That is the best I can say.'),
     ex: L(['set|What if one of the others falls back?', 'Then we go round for their lever ourselves.'], ['won|Did you see the levers go?', 'I heard them. Like the whole place unlocking.'], ['shut|Whose fault was it?', 'Nobody\'s. The wings were worse than anyone thought.']),
     folk: L('set|They say three guilds are going into {ward} at once.', 'won|The «G» and {with} took the heart of {ward}!'),
     keeper: L('set|Into {ward}? Then eat well first.'),
@@ -221,13 +221,13 @@ export const TOPICS = [
       if (open) return {k: open.rift.hard ? 'hard' : 'open', rift: open.name.replace(/^The /, 'the ')};
       return null; },
     say: L('open|tense|They say {rift} has torn open. Halls that should not be there.', 'open|eager|A Rift, open for three days. I would like a look inside before it shuts.', 'open|wry|Another hole in the world. Somebody should really fix these.',
-      'hard|grim|{rift} is the worst kind. Four kinds of trouble at once, by all accounts.', 'hard|eager|The hardest Rift yet. If we can do that one, we can do anything.',
+      'hard|grim|This Rift is the worst kind. Four kinds of trouble at once.', 'hard|eager|The hardest Rift yet. If we can do that one, we can do anything.',
       'ours|proud|We closed {rift}. It shut behind us like a door.', 'ours|merry|I brought back a bit of {rift}. It hums at night.', 'ours|wry|My ears are still ringing from {rift}.',
       'theirs|wry|{by} got to {rift} before us. Next time.', 'theirs|grim|{by} closed {rift}. Fair enough. There will be another.'),
     ex: L(['open|What is it like, inside a Rift?', 'Wrong. The stone is the wrong colour and the air tastes of storms.'], ['open|tense|Do we go in?', 'If the Steward says so. Three days and it is gone.'],
       ['hard|Four conditions at once?', 'And the pay to match, they say.'], ['ours|proud|Did you see it close?', 'I heard it. Like a breath let out.'], ['theirs|Should we have gone?', 'There will be another within the week.']),
     folk: L('open|There\'s a light in the sky over {rift}. Violet, like a bruise.', 'open|tense|Nobody goes near {rift}. Things came out of it, the shepherds say.', 'ours|They say the «G» closed {rift}! Went in and shut it from inside.', 'theirs|{by} came back from {rift} singing.'),
-    keeper: L('open|If you are going to {rift}, take an extra torch. The dark in there is hungry.', 'ours|You closed {rift}? Then this one is on the house.', 'hard|They say {rift} is the worst yet. I would not.'),
+    keeper: L('open|Going into the Rift? Take an extra torch. The dark in there is hungry.', 'ours|You closed {rift}? Then this one is on the house.', 'hard|They say {rift} is the worst yet. I would not.'),
     house: L('open|The Steward has the map out. There\'s a Rift open, he says.', 'ours|The porters set the shard up in the trophy room. It glows a little at night.')},
   /* guilds together (iq-m5-291, M6.3, sim/together.js, sim/waitroom.js): a pact sworn, steady or cooling; an ally's call;
      what was shared with an ally; the waiting room's listings; the coalition against a Nemesis */

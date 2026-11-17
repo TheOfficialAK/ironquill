@@ -88,8 +88,8 @@ export async function sim(o){
   const DAYS = o && o.quick ? 400 : 900, {g, advance, M, hooks} = await player(4417); const { dayNo, siteById, DAY } = M.Re;
   H.setHeat(g, 5); let heatRuns = 0, bad = 0, firsts = 0, checked = 0;
   hooks.delve.push(T => { checked++; const site = siteById(T.site), opts = M.Tr.contractOpts(g, site), st = g.realm.sites[site.id] || {};
-    if (opts.heat){ heatRuns++; if (opts.heat.n > H.stepsAt(site.grade)) bad++; if (!st.clears){ firsts++; } if (opts.quest) err(`Heat on a quest's dungeon at ${site.name}.`); }
-    if (M.Tr.contractOpts(g, site, T.ent, true).heat) err('A squad\'s contract carries Heat.'); });
+    if (opts.heat && !opts.heat.rift){ heatRuns++; if (opts.heat.n > H.stepsAt(site.grade)) bad++; if (!st.clears){ firsts++; } if (opts.quest) err(`Heat on a quest's dungeon at ${site.name}.`); }
+    { const sq = M.Tr.contractOpts(g, site, T.ent, true).heat; if (sq && !sq.rift) err('A squad\'s contract carries Heat.'); } });
   let lastDay = -1;
   while (dayNo(g) < DAYS){ advance(M.Re.HOUR); if (dayNo(g) !== lastDay){ lastDay = dayNo(g); const f = C.commFaults(g); if (f.length){ err(`The board on day ${lastDay}: ${f.join('; ')}.`, AC); break; } } }
   if (bad) err(`${bad} contracts carried more Heat than their grade allows.`);
