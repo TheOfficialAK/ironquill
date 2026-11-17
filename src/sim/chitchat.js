@@ -55,7 +55,16 @@ const PLACE_SAY = {
   cragfoot: {bright: ['The guides say the snow bridges are holding this week.', 'I\'d trust those mules on a ledge before I\'d trust myself.', 'You can see the whole Crag Trail from the top of the hamlet on a day like this.', 'The guides test every step. I like that in a guide.', 'Somebody should tell that lead mule who\'s in charge.'],
     gloom: ['Nobody wants to be up on the fell tonight.', 'They\'ll have the lamp out on the guides\' hut, I expect.', 'Listen to that wind coming off the scree.', 'The guides don\'t like to talk about the other light.', 'Somebody\'s still out there. Look at the guides\' faces.']},
   fernhythe: {bright: ['You can hear the axes from the inn.', 'They never touch the old trees. Not one.', 'A Wealdkin came out to the moot-lodge this morning, they say.', 'I\'d give a lot to see that hart.', 'Smells like sawdust and bread. Good smell.'],
-    gloom: ['The trees are very close tonight.', 'I wouldn\'t walk the Greenway after dark.', 'Something\'s moving out past the woodpiles.', 'The Wealdkin will be watching the ways. They always are.', 'They leave a loaf out for the hart. I don\'t blame them.']}};
+    gloom: ['The trees are very close tonight.', 'I wouldn\'t walk the Greenway after dark.', 'Something\'s moving out past the woodpiles.', 'The Wealdkin will be watching the ways. They always are.', 'They leave a loaf out for the hart. I don\'t blame them.']},
+  // the south's hamlets (iq-m5-309, sim/hamlets.js)
+  stoneacre: {bright: ['Every wall in this place is dressed stone. Even the pigsty.', 'You can hear the mallets from the inn.', 'The masons say half of Highmoor\'s new wall came out of that yard.',
+      'They beat the bounds here with willow wands. The children love it.', 'Grey stone, grey roofs, and the best cider I\'ve had in a month.'],
+    gloom: ['The bound stones look like men standing out on the down at dusk.', 'Quiet once the masons put their tools away.', 'They say one of the stones moves. I\'d rather not watch it.',
+      'Cold wind off the down tonight.', 'Every house here has a mason\'s mark over the door. Like eyes.']},
+  kellbridge: {bright: ['That bridge is older than the capital, they say.', 'The carriers all stop here. Best gossip on the road.', 'You could miss the chapel if you blinked. It\'s the size of a wardrobe.',
+      'Watch them bring the big wagons through the ford. It\'s a show.', 'Nice to hear water running under the window.'],
+    gloom: ['They light the lamp on the bridge on nights like this.', 'I don\'t like the sound the water makes under the arches.', 'Somebody\'s still out on the road. Poor soul.',
+      'They say a bell rings under that bridge. I\'m not listening for it.', 'The ford will be up by morning, with this rain.']}};
 /* the quest in hand, said the way people mention a job (iq-m5-114: its title is the journal's, never said in quotes) */
 const QUEST_SAY = ['We\'re not here for the sights. There\'s the job.', 'Don\'t forget why we came.', 'Somebody\'s counting on us for this one.', 'After this job, I want a long sleep.', 'What do you make of this business we\'ve taken on?', 'I keep turning this job over in my head.',
   'The sooner it\'s done, the sooner we\'re home.', 'Any word on the job?', 'This job\'s been nagging at me.', 'Let\'s not dawdle. People are waiting on us.'];

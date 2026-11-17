@@ -35,6 +35,9 @@ export const OWN = {
   // the trailhead hamlets (iq-m5-208, sim/pursuits2.js): the High Fells' guides, mules and lamp; the forest edge's woodcutters, loaf and moot
   cragfoot: ['fellguide', 'mulestring', 'felllamp'],
   fernhythe: ['felling', 'firstloaf', 'wealdmoot'],
+  // the south's hamlets (iq-m5-309, sim/hamlets.js): Stoneacre's masons and its bounds; Kellbridge's bridge lamp and the carriers' ford
+  stoneacre: ['dressstone', 'bounds'],
+  kellbridge: ['bridgevigil', 'kellford'],
   // the houses' seats (iq-m5-189, sim/houseseats.js): court with the house, its feast day, a patron contract asked in person; Morrandt's hunt
   varrowmill: ['seatcourt', 'loafmass', 'patronask', 'mill'],
   ashcombe: ['seatcourt', 'roadfeast', 'patronask', 'coaching'],
@@ -49,8 +52,8 @@ export function ownOf(P){ if (!P) return []; return [...new Set([...(OWN[P.id] |
 export const PLACE_TUNE = {on: true, home: 1.6, block: 3,
   // the weight by place, measured (tools/lifetest.mjs) so each lands in the 20 to 30% band: a capital has a dozen things
   // of its own and needs little help; a village one or two, and its stay is short and mostly asleep
-  homeOf: {saltmere: .9, highmoor: .85, coldwater: 1, hrimgard: 1.05, cinderhold: .7, thornby: 2.4, ashby: 2.8, millbrook: 2.2, fenwick: 1.0, gullhaven: 1.8, varrowmill: 2.3, ashcombe: 2.1, morrandt: 1.1, cragfoot: 3.4, fernhythe: 3},
-  blockOf: {village: 2, highmoor: 8, coldwater: 4, hrimgard: 4, cinderhold: 4, cragfoot: 1, fernhythe: 1}};
+  homeOf: {saltmere: .9, highmoor: .85, coldwater: 1, hrimgard: 1.05, cinderhold: .7, thornby: 2.4, ashby: 2.8, millbrook: 2.2, fenwick: 1.0, gullhaven: 1.8, varrowmill: 2.3, ashcombe: 2.1, morrandt: 1.1, cragfoot: 3.4, fernhythe: 3, stoneacre: 3.2, kellbridge: 3.2},
+  blockOf: {village: 2, highmoor: 8, coldwater: 4, hrimgard: 4, cinderhold: 4, cragfoot: 1, fernhythe: 1, stoneacre: 1, kellbridge: 1}};
 
 /* ------------------------------------------------------------------ the signatures and their buildings */
 export const SIGS = {
@@ -213,6 +216,19 @@ export const SIGS = {
   'fh-weald-moot': {name: 'The Wealdkin\'s moot', place: 'fernhythe', bld: 'mootlodge',
     what: 'Now and then a Wealdkin envoy comes out of the trees to the moot-lodge at the forest\'s edge to trade salt and news, and a hero sits with them.',
     forWhat: 'Leaf-salve for the road (a draught), word of which ways under the trees are watched: for a few days the Deepweald\'s roads hold fewer surprises for the Company.'},
+  // the south's hamlets (iq-m5-309, sim/hamlets.js): Stoneacre north-west of the capital, Kellbridge south-east of it
+  'sa-mason-yard': {name: 'Dressing stone with the masons', place: 'stoneacre', bld: 'masonyard',
+    what: 'Stoneacre\'s masons square grey blocks for Highmoor\'s walls in the yard by the green, and a hero takes a mallet and a chisel to one.',
+    forWhat: 'A share of the masons\' pay, the hamlet\'s regard and a little experience; strong heroes and front fighters shine. A slip of the chisel costs an hour.'},
+  'sa-bounds': {name: 'Beating the bounds', place: 'stoneacre', bld: 'masonyard',
+    what: 'Once each stay the parish of Stoneacre walks its bounds from stone to stone across the down with willow wands, and a hero walks at the front.',
+    forWhat: 'The hamlet\'s regard, spirits and the Company a little closer; now and then the legend of the stone that walks is heard.'},
+  'kb-bridge-lamp': {name: 'The bridge lamp', place: 'kellbridge', bld: 'bridgechapel',
+    what: 'On nights the carriers are late on the road, Kellbridge lights a lamp in the little chapel at the bridge\'s end to bring them over, and a hero keeps it.',
+    forWhat: 'A late carrier\'s thanks and a coin or two, the hamlet\'s regard; now and then a bell heard under the arches where no bell is.'},
+  'kb-carriers-ford': {name: 'The carriers\' ford', place: 'kellbridge', bld: 'bridgechapel',
+    what: 'The old packhorse bridge is too narrow for the big wagons, so the carriers ford the Kell beside it, and a hero puts a shoulder to the wheel.',
+    forWhat: 'A share of the carriage, the hamlet\'s regard and a little experience. A wetting, and now and then a wheel on a foot for an hour.'},
   'fair-mummers': {name: 'The mummers play the guild', kind: 'fair', bld: 'mummerscart',
     what: 'The travelling players stage the guild\'s own deeds from what the realm has heard: badly, loudly, with a painted dragon.',
     forWhat: 'Once a fair: spirits (or blushes) and a little renown; a hero with a deed in the play gets a laugh line.'},
@@ -290,6 +306,8 @@ export const BUILDINGS = {
   mulefold: {name: 'The mule fold', sig: 'cf-mule-string', what: 'A drystone fold and a lean-to of packsaddles, where Cragfoot\'s mules stand between climbs.', forWhat: 'The mule string sets out from here up to the shielings.'},
   fellerslodge: {name: 'The woodcutters\' lodge', sig: 'fh-woodcutters', what: 'A long log lodge at the forest\'s edge, axes and saws on its walls, a bread oven at its end and the timber stacked outside.', forWhat: 'The woodcutters set out from here to fell, and at dawn or dusk a loaf goes from its oven to the Greenway.'},
   mootlodge: {name: 'The moot-lodge', sig: 'fh-weald-moot', what: 'A round lodge of living timber at the very edge of the trees, built by the Wealdkin and kept by the hamlet, where the two meet.', forWhat: 'A Wealdkin envoy comes out of the trees here now and then to trade salt and news.'},
+  masonyard: {name: 'The masons\' yard', sig: 'sa-mason-yard', what: 'A walled yard of grey stone by Stoneacre\'s green, its open-fronted lodge full of bankers and chisels, dressed blocks stacked for the carriers and a crane over the stone pile.', forWhat: 'The masons work here by day, and once each stay the parish sets out from its gate to beat the bounds.'},
+  bridgechapel: {name: 'The bridge chapel', sig: 'kb-bridge-lamp', what: 'A chapel the size of a cupboard at the end of Kellbridge\'s old packhorse bridge, a lamp-niche over its door and the carriers\' box for alms.', forWhat: 'On nights the carriers are late its lamp is lit to bring them over; by day the wagons queue below it for the ford.'},
   driftstore: {name: 'The driftwood store', sig: 'gh-moon-tide', what: 'A shed of grey driftwood above the shingle, where what the sea gives back is sorted and dried.', forWhat: 'At the moon tide each festival month the cove goes beachcombing from here with lanterns.'},
   eggerhut: {name: 'The cliff-men\'s hut', sig: 'gh-cliff-eggs', what: 'A stone hut at the cliff top with coils of rope, iron stakes and egg baskets.', forWhat: 'While the gulls nest, the cove\'s young go down the cliffs from here.'},
   mummerscart: {name: 'The mummers\' wagon', sig: 'fair-mummers', what: 'A painted wagon that opens into a stage, a canvas dragon folded on its roof.', forWhat: 'Once a fair the players stage the guild\'s deeds on it.'},
@@ -501,4 +519,9 @@ export const PRIZES = [
   ['pz_flint', 'The lamp-keeper\'s flint', 'prizes', 'cragfoot', ['felllamp'], 'stone', ['#5a5a66', '#e8b04a'], 'The flint the guides strike the fell lamp with, given to one who kept it through a night.'],
   ['pz_wedge', 'A feller\'s wedge', 'prizes', 'fernhythe', ['felling'], 'nail', ['#9a9aa8', '#7a5a30'], 'An iron felling wedge, its head mushroomed by a woodcutter\'s maul.'],
   ['pz_loafstamp', 'A loaf-stamp', 'prizes', 'fernhythe', ['firstloaf'], 'tally', ['#a87e50', '#4e6a34'], 'The woodcutters\' wooden stamp for the hart\'s loaf, carved with a hart.'],
-  ['pz_leafcharm', 'A Wealdkin leaf-charm', 'prizes', 'fernhythe', ['wealdmoot'], 'charm', ['#6e9a44', '#c8b078'], 'A leaf of beaten bronze on a cord, given by an envoy of the Wealdkin; it stays cool in the hand.']];
+  ['pz_leafcharm', 'A Wealdkin leaf-charm', 'prizes', 'fernhythe', ['wealdmoot'], 'charm', ['#6e9a44', '#c8b078'], 'A leaf of beaten bronze on a cord, given by an envoy of the Wealdkin; it stays cool in the hand.'],
+  // the south's hamlets (iq-m5-309, sim/hamlets.js)
+  ['pz_masonmark', 'A mason\'s mark', 'prizes', 'stoneacre', ['dressstone'], 'token', ['#a8a49c', '#5a5660'], 'A chip of grey stone cut with a Stoneacre mason\'s own mark, the one he puts on every block he dresses.'],
+  ['pz_boundwand', 'A bounds wand', 'prizes', 'stoneacre', ['bounds'], 'stilt', ['#c8b07a', '#4e6a34'], 'A peeled willow wand, its bark ribboned, carried round the bounds of Stoneacre at the head of the parish.'],
+  ['pz_bridgelamp', 'A carrier\'s lamp-horn', 'prizes', 'kellbridge', ['bridgevigil'], 'torch', ['#e8c060', '#6a4a2a'], 'The horn panes off an old carrier\'s lamp, given for the night the bridge lamp brought his team home.'],
+  ['pz_kellpenny', 'A Kell ford penny', 'prizes', 'kellbridge', ['kellford'], 'coin', ['#b87a3a', '#3a4a42'], 'A worn copper the carriers of Kellbridge drop in the ford for luck; they gave this one back to the hero who kept their wagons upright.']];

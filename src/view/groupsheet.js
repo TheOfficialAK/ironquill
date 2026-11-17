@@ -20,6 +20,7 @@ import { avgLv, standWord, STYLE_WORD, STAND_WORD_LINE, rivalNow, ambushWhyNot, 
 import { squadLine } from '../sim/squads.js';
 import { beastById, beastName, beastLines } from '../sim/beasts.js';      // a great beast's card (iq-m5-277)
 import { TIERS } from '../sim/beastdata.js';
+import { sightById, sightLines } from '../sim/sights.js';      // a sight by the road (iq-m5-309)
 import { raidersAt, raidCountdown } from '../sim/vault.js';
 import { callLine, raidParty } from '../sim/raidcall.js';
 import { bellLine } from '../sim/militiabell.js';      // the raiders on the road and the Steward's call (iq-m5-197)
@@ -98,6 +99,11 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
       for (const l of beastLines(G, b)) B.push(h.tb(g, l, x + 10, w - 20, CREAM, 3));
       const A = (R.beasts || {}).ask; if (A && A.id === b.id) B.push(h.tb(g, 'Its card is waiting: answer it to hunt it or let it go.', x + 10, w - 20, GOLD, 3, 'beastHunt'));
       B.push(h.tb(g, 'When it comes within a few days\' travel of the Company, a card offers the hunt. It is fought on a battlefield of its own country; the Company can call squads to it.', x + 10, w - 20, FAINT, 2, 'beastHunt')); } }
+  else if (U.k === 'sight'){ const S = sightById(U.id); title = 'A SIGHT BY THE ROAD';      // a sight (iq-m5-309, sim/sights.js)
+    if (!S) B.push(h.tb(g, 'There is nothing to see here now.', x + 10, w - 20, FAINT));
+    else { B.push(h.tb(g, S.name, x + 10, w - 20, GOLD, 3, 'sight:' + S.id));
+      sightLines(G, S).forEach((l, i) => B.push(h.tb(g, l, x + 10, w - 20, i ? DIM : CREAM, 3)));
+      B.push(h.tb(g, `The Steward stops here on his own when the Company's road passes close, for an hour or two, at most once a month; never on the way to your pick, the healers or a hunt, or while the hall is threatened.`, x + 10, w - 20, FAINT, 2, 'sights')); } }
   else if (U.k === 'squad'){ const q = ((G.squads || {}).list || []).find(z => z.id === U.id); title = 'ONE OF THE GUILD\'S SQUADS';
     if (!q) B.push(h.tb(g, 'They are home again.', x + 10, w - 20, FAINT));
     else { B.push(h.tb(g, String(q.name), x + 10, w - 20, GOLD, 3)); B.push(h.tb(g, `${squadLine(G, q)}.`, x + 10, w - 20, CREAM, 3));

@@ -151,6 +151,7 @@ export const CANARIES = [
   {name: 'how and the handbook', guards: 'data:how and the handbook', fn: () => handbookCanary()},
   {name: 'determinism', guards: 'tools/determinism.mjs', fn: () => determinismCanary()},
   {name: 'letting a hero go', guards: 'sim:letting a hero go: refused and allowed, gear, ledger, squads, nothing left dangling', fn: async () => (await import('./dismiss280.mjs')).canary()},
+  {name: 'sights only on the way', guards: 'sim:sights: the Steward stops only on the way, never twice a month, capped (iq-m5-309)', fn: async () => (await (await import('./sights309.mjs')).canary()) ? [] : fail('sights only on the way', 'a Steward who stops on the way to your pick, forgets the month or stops for half a day')},
   {name: 'the great beasts', guards: 'sim:the great beasts over months: roaming, the card, rivals, the dragon (iq-m5-277)', fn: async () => (await import('./beasts277.mjs')).canary()},
   {name: 'the turning year', guards: 'data:the turning year: seasons, the feast calendar, themed seasons (M6.4)', fn: async () => (await import('./year301.mjs')).canary()},
   {name: 'hero stats', guards: 'data:hero stats: calling, level, gear, drilling; the checks only (M6.6)', fn: async () => (await import('./stats299.mjs')).canary()},

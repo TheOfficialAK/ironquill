@@ -432,6 +432,35 @@ export function thirdBatch(CROWD, K){
     A.lights.push({x: ins[0], y: ins[1], z: 12, r: 26, c: '200,230,170', a: .4, flick: .3});
     A.talk = [[() => A.ev, ['Salt for salve.', 'The east ways are watched.', 'Walk softly under the old trees.', 'Peace on your hearths.'], 1], [() => A.hw, ['Be welcome.', 'Salt, as ever.', 'Is the Greenway quiet?'], 1]];
     A.centre = ins.slice(); A.ready = true; };
+  // ---- Stoneacre and Kellbridge (iq-m5-309, sim/hamlets.js)
+  // the masons at work: two masons at their bankers by the yard, mallets rising and falling, stone chips flying, a block on the pile
+  CROWD.dressstone = (S, A, g, x, y) => { const d = at(S, A, x, y), wp = S.clear(d[0] + 2, d[1] + 2, 3) || S.near(d[0] + 2, d[1] + 2, 3, true) || d; A.focus = wp.slice();
+    placeProp(S, A, 'blockpile', 0, Math.floor(wp[0]) + 1, Math.floor(wp[1]), 1, 1, 2); A.crowd = [];
+    for (let i = 0; i < 2; i++){ const w = mk(S, A, ['tf_man_b', 'tf_man_d'][i], d); w.hold = holdHammer; const p = S.near(wp[0] + (i ? .9 : -.4), wp[1] + (i ? .3 : .6), 2, true) || wp; S.go(w, p[0], p[1], 1); w.look = wp.slice(); A.crowd.push(w); }
+    A.chips = []; A.talk = [[() => pick(A.crowd), ['True to the line.', 'Hear it ring?', 'Another face, then.', 'That one\'s for the gatehouse.', 'Mind the hard seam.'], 2]];
+    A.tick = dt => { for (const w of A.crowd){ const was = w.anim.atk; swingNow(S, w, dt, 1.1); if (w.anim.atk > was) A.chips.push({x: w.x + w.facing*.4, y: w.y, t: 0, v: rnd()}); } for (const q of A.chips) q.t += dt; A.chips = A.chips.filter(q => q.t < .5); };
+    A.dyn = list => { for (const q of A.chips) list.push({x: q.x, y: q.y, dk: .3, draw: (g2, sx, sy) => { const k = q.t/.5; g2.fillStyle = '#c8c4bc'; g2.fillRect(Math.round(sx + (q.v - .5)*10*k), Math.round(sy - 12 - 6*k + 12*k*k), 1, 1); }}); };
+    A.centre = wp.slice(); A.ready = true; };
+  // beating the bounds: the parish gathers by the yard with willow wands, the elder with the cross at its head, and sets out for the gate
+  CROWD.bounds = (S, A, g, x, y) => { const d = at(S, A, x, y), gate = S.c.L.gate.slice(); A.focus = d.slice();
+    A.el = mk(S, A, 'tf_elder', d); A.el.hold = holdStick; A.waitFor = A.el; const p0 = S.near(d[0] + 1, d[1] + 1, 2, true) || d; S.go(A.el, p0[0], p0[1], .8);
+    const on = gather(S, A, 6, d[0] + 1.6, d[1] + 1.6, 1.3, null); for (const w of on){ w.hold = holdStick; w.look = gate.slice(); } A.crowd = [A.el, ...on];
+    A.talk = [[() => A.el, ['To the first stone!', 'Every stone, mind.', 'Bump the young ones gently.', 'Wands up!'], 1], [() => pick(A.crowd), ['Which way is the first?', 'I remember this one!', 'Not me again!'], 2]];
+    A.tick = () => { if (!A.go && A.t > 20){ A.go = true; const q = toward(S, p0, gate, .35); S.go(A.el, q[0], q[1], .6); on.forEach((w, i) => { const r = S.near(q[0] + (i % 3)*.6, q[1] + Math.floor(i/3)*.6 + .6, 2, true) || q; S.go(w, r[0], r[1], .6); }); } A.focus = [A.el.x, A.el.y]; };
+    A.centre = null; A.ready = true; };
+  // the bridge lamp: the lamp lit in the chapel's niche, its glow on the road, the warden sitting up, now and then a carrier coming in by it
+  CROWD.bridgevigil = (S, A, g, x, y) => { const d = at(S, A, x, y), gate = S.c.L.gate.slice(), lp = S.near(d[0] + .8, d[1] + .8, 2, true) || d; A.focus = lp.slice();
+    A.wd = mk(S, A, 'tf_elder', d); A.wd.hold = holdLantern; S.go(A.wd, lp[0], lp[1], 1); A.wd.look = gate.slice(); A.crowd = [A.wd];
+    A.lights.push({x: d[0], y: d[1], z: 16, r: 40, c: '255,200,120', a: .75, flick: .5}, {x: lp[0], y: lp[1], z: 12, r: 16, c: '255,190,110', a: .4, flick: .5});
+    A.talk = [[() => A.wd, ['Over the bridge, this way!', 'Keep it burning.', 'Quiet water tonight.', 'Late on the road again.'], 1]];
+    A.tick = () => { if (!A.cr && A.t > 35 && rnd() < .5){ A.cr = mk(S, A, 'tf_farmer', gate); A.cr.hold = holdStick; A.cr.speed = .5; A.crowd.push(A.cr); S.go(A.cr, lp[0] + .8, lp[1] + .6, .5); S.say(A.cr, 'Saw your lamp from the hill. Bless you for it.', A.g); } else if (!A.cr && A.t > 35) A.cr = true; };
+    A.centre = lp.slice(); A.ready = true; };
+  // the carriers' ford: a wagon at the edge of the hamlet waiting its turn, carriers at its wheels, one calling the crossing
+  CROWD.kellford = (S, A, g, x, y) => { const d = at(S, A, x, y), gate = S.c.L.gate.slice(), c0 = toward(S, d, gate, .4); A.focus = c0.slice();
+    placeProp(S, A, 'wagon', (Math.floor(c0[0]) + Math.floor(c0[1])) % 3, Math.floor(c0[0]), Math.floor(c0[1]), 2, 1, 3); A.crowd = [];
+    for (let i = 0; i < 3; i++){ const w = mk(S, A, ['tf_farmer', 'tf_man_b', 'tf_man_d'][i], d); w.hold = i === 0 ? holdStick : null; const p = S.near(c0[0] + (i - 1)*.8, c0[1] + 1.2, 2, true) || c0; S.go(w, p[0], p[1], 1); w.look = gate.slice(); A.crowd.push(w); }
+    A.talk = [[() => pick(A.crowd), ['Heave!', 'Left, on the flat stones.', 'Steady the leader!', 'She\'s up past the marker.', 'Next wagon!'], 2]];
+    A.centre = c0.slice(); A.ready = true; };
   // ---- any town: a rival town's champion in the square, a judge, the two towns' people on either side
   CROWD.challenge = (S, A, g, x, y) => { const c0 = S.clear(x, y, 5) || [x, y]; A.focus = c0.slice();
     A.ch = mk(S, A, 'tf_man_d', S.c.L.gate); A.ch.hold = holdBanner(['#6a3a8a', '#f2ecd8']); A.waitFor = A.ch; S.go(A.ch, c0[0] + .5, c0[1] - .5, 1.2);
@@ -443,7 +472,7 @@ export function thirdBatch(CROWD, K){
     A.talk = [[() => A.ch, ['I come for my town\'s honour!', 'Name your contest.', 'Best of three!', 'Your guild is all talk.'], 2], [() => A.jd, ['Fair play, both!', 'The first round!', 'Again!'], 1], [() => pick(A.crowd), ['Go on!', 'Send him home!', 'Our town!', 'Ooh!'], 3]];
     A.centre = c0.slice(); A.ready = true; };
   return ['threads', 'beggarking', 'freetrade', 'cutters', 'furnace', 'icefish', 'holmgang', 'knotcords', 'lowwater', 'militia', 'militiabell', 'millwheel', 'hedgelay', 'drovers', 'thatchbee', 'herbround',
-    'burnerstale', 'cairns', 'passlog', 'lasthearth', 'moontide', 'eggs', 'mummers', 'beastshow', 'signon', 'fartales', 'sortie', 'housedrill', 'firstyear', 'fitting', 'challenge', 'fellguide', 'mulestring', 'felllamp', 'felling', 'firstloaf', 'wealdmoot'];
+    'burnerstale', 'cairns', 'passlog', 'lasthearth', 'moontide', 'eggs', 'mummers', 'beastshow', 'signon', 'fartales', 'sortie', 'housedrill', 'firstyear', 'fitting', 'challenge', 'fellguide', 'mulestring', 'felllamp', 'felling', 'firstloaf', 'wealdmoot', 'dressstone', 'bounds', 'bridgevigil', 'kellford'];
 }
 /* how the third batch's great nights are dressed (view/townstage.js FESTOON): bunting or lanterns round them */
 export const FESTOON3 = {furnace: {R: 6, band: false, lanterns: true, poles: 4}, hedgelay: {R: 5, band: false}, drovers: {R: 5, lanterns: true}, mummers: {R: 5, band: false}};

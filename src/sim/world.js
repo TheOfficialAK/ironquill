@@ -320,3 +320,18 @@ export const CITY_WAYS = {
   sinks: {place: 'highmoor', name: 'The grate in Tanners\' Square', h: .5}
 };
 export const cityWay = id => CITY_WAYS[id] || null;
+/* SF1's hamlets (the design's section 5, D4A): two lasting hamlets near Highmoor where the land was bare, each a handful
+   of homes, an inn or a shrine, a notice board, a keeper and a thing or two of its own (sim/hamlets.js). Stoneacre, the
+   masons' hamlet on the rise north-west of the capital, out along the Tithe Barn's lane; Kellbridge,
+   at the old packhorse bridge over the Kell brook south-east of the walls, out along the Drains' lane. Each on a spur of
+   its own off a spur's end (pushed after every older road, its node after every older node), so no journey between older
+   places changes its hours (tools/northhours.mjs --against); laid out by the village generator (view/citymap.js) like
+   any village. Last in PLACES, so every older place keeps its index. */
+export const SOUTH_HAMLETS = {v_stoneacre: [1780, 1680], v_kellbridge: [2270, 2200]};
+Object.assign(WORLD_NODES, SOUTH_HAMLETS);
+WORLD_ROADS.push(['n_tithe', 'v_stoneacre'], ['n_drains', 'v_kellbridge']);
+PLACES.push(
+  {id: 'stoneacre', name: 'Stoneacre', kind: 'village', hamlet: true, region: 'heartland', node: 'v_stoneacre', size: 1, pop: 15, districts: ['green'], services: ['inn', 'shrine', 'board'],
+    blurb: 'A masons\' hamlet of grey stone on the rise north-west of the capital, its yard full of dressed blocks for Highmoor\'s walls and its parish stones out across the down.'},
+  {id: 'kellbridge', name: 'Kellbridge', kind: 'village', hamlet: true, region: 'heartland', node: 'v_kellbridge', size: 1, pop: 14, districts: ['green'], services: ['inn', 'stables', 'board'],
+    blurb: 'A carriers\' hamlet at the old packhorse bridge over the Kell brook, south-east of the capital, with a chapel the size of a cupboard at the bridge\'s end.'});

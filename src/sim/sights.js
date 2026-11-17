@@ -1,0 +1,171 @@
+/* Sights (iq-m5-309, the south filled, SF1; the design docs/designs/south-design.html section 5, D4A, and section 7, D6A).
+   Places that are neither towns nor dungeons: somewhere to stop on the way, an hour or two, with something to see or do.
+   Each sight stands a short walk off a road the Company travels (a ring of standing stones, an old battlefield, a hermit's
+   cell, a white horse cut in a chalk down); the Steward stops at one only on the way to somewhere, never instead of a
+   contract or the player's pick.
+
+   The stop, as the Steward reckons it when the Company sets out (sightOnWay, called from sim/trip.js beside the road's
+   events and kept with them in T.events, so it is planned once and replays exactly):
+     - only the Company, never a squad; never on the way to the player's pick, to the healers, a raid, a hunt or an epic;
+       never while the hall is threatened, a member is gravely wounded or the wounded travel with it;
+     - only where the road passes close: the walk off the road and back at most SIGHT.detour hours, and only where the
+       Company is on foot or riding a coach on that stretch (never afloat, never in the night's camp);
+     - each sight at most once a month (SIGHT.every days) for the Company, one sight a journey, and then only now and then
+       (SIGHT.p by the Charter's Care: the lever that holds the road's pace, with the stop's length, D6A);
+     - the stop takes an hour or two (SIGHT.hours) from its own seeded stream, plus the walk there and back: a halt on
+       the journey, as a road event's scene is (sim/company.js movedFrac), so the journey's hours are what it was plus that.
+   At the sight (sightFire, from sim/trip.js roadEvent when the Company reaches it): the set piece in the feed (what the
+   heroes do there: look round, rest, pray, climb, dig, listen), a little mood for the party, and now and then one small
+   thing more (SIGHT's caps): the sight's own keepsake for the cabinet (once), a local legend heard (once), or the nearest
+   place's regard. Never gold past a few coins, never renown or experience. Draws only from its own seeded streams.
+
+   State (made as needed; old saves load as they were): g.realm.sights = {last: {id: day}, log: [{id, day, to}]}.
+   Read by the realm map (view/realmmap.js: each sight drawn, view/realmart.js sightSprite; tapped for its card,
+   view/groupsheet.js; the Company drawn walking to it and standing at it during the stop), the Company's card
+   (view/hud.js partyLine, coWhere), the talk bank (sim/talkbank.js 'sight') and the tips (SIGHT_TIPS). Kept sound for
+   SF2 to SF5: a sight is one row of SIGHTS, its picture one entry of view/realmart.js SIGHT_ART. */
+import { rng, hashSeed } from './rng.js';
+import { HOUR, dayNo, NODES } from './realm.js';
+import { WALK_PX, placeById } from './world.js';
+import { legAt } from './travel.js';
+import { addRegard } from './places.js';
+import { findCurioId, owned } from './curios.js';
+import { legendById } from './legends.js';
+import { fixLife, hearLegendFrom } from './life.js';
+
+/* the knobs (D6A: the pace is held by how long a stop takes and how often the Steward stops, never by the rewards) */
+export const SIGHT = {
+  detour: .5,                 // the walk off the road and back, hours at most
+  hours: [1, 2],              // the stop itself, hours (from its own stream, in quarter hours)
+  every: 28,                  // days before the Company stops at the same sight again (a month)
+  p: {Push: .3, Balanced: .45, Protect: .6},      // how often the Steward stops when the road passes one (by the Charter's Care; set by the pace guard, D6A)
+  mood: [.03, .06],           // the party's lift
+  regard: 2,                  // the nearest place's regard, now and then
+  curioP: .3, legendP: .35, regardP: .45,      // the one thing more, each in turn while there is one to give
+  log: 12                     // stops remembered (the talk reads the last)
+};
+/* the sights. x, y on the continent's map (each a short walk off the road it overlooks, on dry ground, off the rivers, the
+   roads and the places: tools/police/sights309.mjs); road: the stretch it overlooks; near: the place it is reckoned by
+   (its regard, its tip); act: the set piece's verb; keep: its keepsake (sim/places.js PRIZES); legend: a local legend
+   heard there (sim/legends.js); say: what the Company does there (the feed), {hero} one of them, {dest} where it is bound */
+export const SIGHTS = [
+  {id: 'ninemaids', name: 'The Ring of the Nine Maids', kind: 'stones', x: 2531, y: 1992, region: 'heartland', road: ['c_highmoor', 'w4'], on: 'the Saltmere road east of Highmoor', near: 'highmoor', act: 'look', keep: 'sg_maidspebble', legend: 'kb-maids',
+    what: 'Nine grey stones in a ring on a rise above the Saltmere road east of the capital, leaning as if they had stopped mid-dance. Nobody has ever counted nine twice running.',
+    say: ['The Company leaves the Saltmere road for the Ring of the Nine Maids on the rise; {hero} walks round it counting, and gets eight, then nine, then eight again.',
+      'On the way to {dest} the Company rests in the lee of the Nine Maids, backs to the warm stone, while {hero} goes from stone to stone with a hand on each.',
+      'The Company climbs to the Ring of the Nine Maids and stands in its middle a while, saying nothing much; {hero} swears even the wind goes quiet there.']},
+  {id: 'ashlow', name: 'The Battle Field of Ashlow', kind: 'battlefield', x: 1790, y: 2013, region: 'heartland', road: ['w3', 'c_highmoor'], on: 'the Greywater road west of Highmoor', near: 'highmoor', act: 'rest', keep: 'sg_ashlowhead', legend: 'sa-ashlow',
+    what: 'The long field west of the capital where the old kings broke the northern host, its grave mounds in rows and a broken standard still on its pole.',
+    say: ['The Company walks the rows of grave mounds on Ashlow field; {hero} straightens the broken standard on its pole and they stand a while with their heads bowed.',
+      'On the road to {dest} the Company stops at Ashlow and eats in the shade of the mounds; {hero} turns up a rusted arrowhead in the furrow by the hedge.',
+      'The Company crosses Ashlow field from mound to mound; {hero} reads the old marker stones aloud, the names half worn away, and nobody laughs at the slow parts.']},
+  {id: 'kellwood', name: 'The Hermit of Kell Wood', kind: 'hermit', x: 1508, y: 1883, region: 'heartland', road: ['v_thornby', 'w3'], on: 'the road south from Thornby', near: 'thornby', act: 'listen', keep: 'sg_hermitcord', legend: 'tb-blacktom',
+    what: 'An old man in a cell of wattle and turf in the edge of Kell Wood off the road south of Thornby, with a spring, a bell on a post and more stories than teeth.',
+    say: ['The Company rings the bell on the post at the edge of Kell Wood, and the hermit comes out to sit with {hero} by his spring and talk of the road for an hour.',
+      'On the way to {dest} the Company takes the hermit of Kell Wood bread and salt; he blesses their boots, every pair, and tells {hero} which inns on the road water their ale.',
+      'The hermit of Kell Wood is chopping kindling when the Company comes up; {hero} takes over the axe, and he tells them old tales of the road while they rest.']},
+  {id: 'whitehorse', name: 'The White Horse on the Down', kind: 'chalk', x: 2598, y: 1726, region: 'heartland', road: ['h3', 'v_ashcombe'], on: 'the road to Ashcombe', near: 'ashcombe', act: 'climb', keep: 'sg_horsechalk', legend: 'ac-coach',
+    what: 'A great white horse cut in the turf of the down above the Ashcombe road, so old nobody knows who cut it. Ashcombe scours it clean each summer.',
+    say: ['The Company climbs the down to the White Horse and walks the length of it; {hero} stands in its eye and waves down at the road.',
+      'On the way to {dest} the Company stops below the White Horse and climbs up to help the Ashcombe folk scour the chalk; {hero} weeds the tail till dusk comes on.',
+      'The Company sits on the down above the Ashcombe road with the White Horse cut beside them, the whole Heartland laid out below, and {hero} names every road they can see.']}
+];
+export const sightById = id => SIGHTS.find(s => s.id === id) || null;
+const fixSights = g => g.realm.sights || (g.realm.sights = {last: {}, log: []});
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* where the path passes nearest a point: {d, l} (d map pixels, l the share of the path's length there) */
+function nearest(path, x, y){ let L = 0, total = 0; for (let i = 1; i < path.length; i++) total += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+  let best = {d: Infinity, l: 0}; if (!total) return best;
+  for (let i = 1; i < path.length; i++){ const [x1, y1] = path[i - 1], [x2, y2] = path[i], dx = x2 - x1, dy = y2 - y1, s = Math.hypot(dx, dy);
+    const t = s ? clamp(((x - x1)*dx + (y - y1)*dy)/(s*s), 0, 1) : 0, d = Math.hypot(x - x1 - dx*t, y - y1 - dy*t); if (d < best.d) best = {d, l: (L + s*t)/total}; L += s; }
+  return best; }
+/* the share of the journey's moving time where the path's length share is l, and how it travels there (null: not
+   on foot or by coach) */
+function timeAt(legs, l){ if (!legs || !legs.length) return {t: l, mode: 'foot'};
+  for (const L of legs){ if (L.l1 <= L.l0) continue; if (l >= L.l0 - 1e-6 && l <= L.l1 + 1e-6){ const t = L.t0 + (L.t1 - L.t0)*clamp((l - L.l0)/(L.l1 - L.l0), 0, 1);
+    return L.mode === 'foot' || L.mode === 'coach' ? {t, mode: L.mode} : null; } }
+  return null; }
+/* is the Company free to stop on this journey (o: {pick, mend, carry, why})? */
+export function mayStop(g, party, o = {}){ const R = g.realm, now = g.clock || 0;
+  if (o.pick || o.mend || o.raid || o.hunt || o.epic) return false;
+  if ((o.carry || []).length) return false;      // the wounded travel with it: on to the healers or the camp
+  if ((R.raids || {}).plan || (R.raids || {}).live) return false;      // the hall threatened (a rival's raid or the Cult's assault)
+  const C = (g.company && g.company.members) || [];
+  for (const n of [...new Set([...(party || []), ...C])]){ const h = g.heroes[n]; if (h && (h.injuredUntil || 0) > now && h.graveUntil && h.graveUntil >= h.injuredUntil) return false; }
+  if ((R.rejoin || []).some(q => C.includes(q.name) && (q.phase === 'mend' || q.phase === 'healers'))) return false;
+  return true; }
+/* the sight the Steward stops at on this journey, as a road event to put with the others (or null). path: the planned
+   way (its points and legs, as sim/company.js pathBetween and sim/travel.js withNights give them) */
+export function sightOnWay(g, path, party, o = {}){
+  if (!path || path.length < 2 || path.door || !(party || []).length || !mayStop(g, party, o)) return null;
+  const S0 = fixSights(g), today = dayNo(g), care = (g.charter || {}).care || 'Balanced', p = SIGHT.p[care] != null ? SIGHT.p[care] : SIGHT.p.Balanced;
+  const cands = [];
+  for (const S of SIGHTS){ const last = S0.last[S.id]; if (last != null && today - last < SIGHT.every) continue;
+    const N = nearest(path, S.x, S.y), det = 2*N.d/WALK_PX; if (det > SIGHT.detour || N.l < .04 || N.l > .96) continue;
+    const at = timeAt(path.legs, N.l); if (!at || at.t < .03 || at.t > .97) continue; cands.push({S, N, det, at}); }
+  if (!cands.length) return null;
+  cands.sort((a, b) => a.at.t - b.at.t);
+  const c = cands[0], r = rng(hashSeed('sightstop', g.realm.seed, (g.clock || 0) | 0, c.S.id));
+  if (r() >= p) return null;
+  const [h0, h1] = SIGHT.hours, stay = Math.round((h0 + r()*(h1 - h0))*4)/4, walk = Math.round(c.det/2*HOUR);
+  return {id: 'sight', sight: c.S.id, at: c.at.t, mf: c.at.t, mode: c.at.mode, detour: 0, halt: Math.round(stay*HOUR) + walk*2, walk, stay: Math.round(stay*HOUR), to: o.to || null, res: {luck: 1}};
+}
+/* the stop's own place in the journey's events (sim/trip.js): put it in order by where it falls on the way */
+export function addSight(events, e){ if (!e) return events; events.push(e); events.sort((a, b) => (a.mf != null ? a.mf : a.at) - (b.mf != null ? b.mf : b.at)); return events; }
+const pick = (r, a) => a[Math.floor(r()*a.length)];
+const listNames = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || 'the Company';
+/* the Company reaches the sight (sim/trip.js roadEvent): the set piece, the lift, now and then one thing more */
+export function sightFire(g, T, e){
+  e.firedAt = g.clock; const S = sightById(e.sight); if (!S) return null;
+  const R = g.realm, S0 = fixSights(g), party = (T.party || []).filter(n => g.heroes[n]), r = rng(hashSeed('sightfire', R.seed, (T.start || 0) | 0, S.id));
+  const hero = party.length ? pick(r, party) : null, dest = T.kind === 'move' ? ((placeById(T.dest) || {}).name || 'the hall') : 'the contract';
+  const text = pick(r, S.say).replace(/\{hero\}/g, hero || 'one of them').replace(/\{dest\}/g, dest), extra = [];
+  const lift = SIGHT.mood[0] + r()*(SIGHT.mood[1] - SIGHT.mood[0]); for (const n of party){ const h = g.heroes[n]; h.mood = clamp((h.mood || 0) + lift, -1, 1); }
+  // one thing more, now and then: the keepsake (once), a legend heard (once), the nearest place's regard
+  const what = [];
+  if (S.keep && !owned(g, S.keep)) what.push(['keep', SIGHT.curioP]);
+  if (S.legend){ const L = fixLife(g), lg = legendById(S.legend, R.seed); if (lg && !(L.legends || {})[lg.id]) what.push(['legend', SIGHT.legendP]); }
+  what.push(['regard', SIGHT.regardP]);
+  for (const [k, q] of what){ if (r() >= q) continue;
+    if (k === 'keep'){ const c = findCurioId(g, S.keep, S.near, hero, `Found at ${S.name.replace(/^The /, 'the ')} by ${hero || 'the Company'}`); if (c){ extra.push(`${c.name.replace(/^./, m => m.toUpperCase())} goes in the Company's pack for the cabinet.`); break; } }
+    if (k === 'legend'){ const lg = legendById(S.legend, R.seed), P = lg && placeById(lg.place); if (lg && hearLegendFrom(g, lg, S.near)){ extra.push(`They hear there the tale of ${lg.name.replace(/^The /, 'the ')}${P ? ` from ${P.name}` : ''}: it is in the quest book's LEGENDS now.`); break; } }
+    if (k === 'regard'){ const L = fixLife(g), rec = L.places[S.near] || (L.places[S.near] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}); addRegard(rec, SIGHT.regard); extra.push(`${placeById(S.near).name} hears of it kindly.`); break; } }
+  S0.last[S.id] = dayNo(g); S0.log.push({id: S.id, day: dayNo(g), to: dest, hero}); if (S0.log.length > SIGHT.log) S0.log.splice(0, S0.log.length - SIGHT.log);
+  R.feed.push({day: dayNo(g), text: [text, ...extra].join(' '), good: true}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80);
+  T.lastEvent = {text: `At ${S.name.replace(/^The /, 'the ')}`, at: g.clock};
+  e.card = {text, gold: 0, renown: 0, mood: lift, draughts: 0, hurt: [], detour: 0, luck: 1, lost: false, dest};
+  if (globalThis.__IQ_SIGHT) globalThis.__IQ_SIGHT.push({day: dayNo(g), id: S.id, h: e.halt/HOUR, to: dest});      // (the tools count the stops)
+  return text;
+}
+/* the stop under way now (the Company at the sight, or walking there and back): {e, S, u} (u: clock seconds into it), or null */
+export function sightNow(g){ const T = g.realm && g.realm.trip; if (!T || (T.phase !== 'out' && T.phase !== 'back')) return null;
+  for (const e of T.events || []) if (e.sight && e.firedAt != null && e.halt && g.clock - e.firedAt < e.halt){ const S = sightById(e.sight); if (S) return {e, S, u: g.clock - e.firedAt}; }
+  return null; }
+/* where the Company is drawn during the stop, from its point on the road (base, map pixels): walking out to the sight,
+   standing by it (a few paces short, on the road's side, so the picture shows), walking back */
+export function sightPos(g, base){ const N = sightNow(g); if (!N || !base) return null; const {e, S, u} = N, w = Math.max(1, e.walk || 0);
+  const dx = base[0] - S.x, dy = base[1] - S.y, d = Math.hypot(dx, dy) || 1, by = [S.x + dx/d*Math.min(7, d), S.y + dy/d*Math.min(7, d)];
+  const k = u < w ? u/w : u > e.halt - w ? (e.halt - u)/w : 1, f = clamp(k, 0, 1);
+  return [base[0] + (by[0] - base[0])*f, base[1] + (by[1] - base[1])*f]; }
+/* the last stop the Company made, within a few days (the talk bank's) */
+export function lastSight(g, days = 3){ const S0 = g.realm && g.realm.sights; if (!S0 || !S0.log || !S0.log.length) return null; const q = S0.log[S0.log.length - 1];
+  return dayNo(g) - q.day <= days ? Object.assign({S: sightById(q.id)}, q) : null; }
+/* the card's lines (view/groupsheet.js): what it is, where, when the Company last stopped there and when it may again */
+export function sightLines(g, S){ const out = [S.what], last = ((g.realm.sights || {}).last || {})[S.id], P = placeById(S.near);
+  out.push(`Just off ${S.on}${P ? `, not far from ${P.name}` : ''}.`);
+  if (last != null){ const ago = dayNo(g) - last; out.push(ago < SIGHT.every ? `The Company stopped here ${ago === 0 ? 'today' : ago === 1 ? 'yesterday' : `${ago} days ago`}; the Steward will not stop again until next month.` : `The Company has stopped here before.`); }
+  else out.push('The Company has not stopped here yet.');
+  return out; }
+const roadWords = S => `on ${S.on}`;
+/* where on the map (for the tools and the map) */
+export const sightPt = S => [S.x, S.y];
+/* the policing's eyes: every sight's road stretch named by real nodes */
+export const sightRoadsKnown = () => SIGHTS.every(S => S.road.every(n => NODES[n]));
+/* the tips (view/tips.js adds them) */
+export const SIGHT_TIPS = Object.assign({
+  sights: {title: 'Sights', what: 'Places by the roads that are neither towns nor dungeons: a stone ring, an old battlefield, a hermit\'s cell, a white horse cut in a down. A stop on the way, an hour or two.',
+    forWhat: 'The heroes look round, rest, climb or listen: spirits lift, and now and then a keepsake for the cabinet, a local legend heard, or the nearest town hears of it kindly. Never gold, renown or experience.',
+    how: 'The Steward stops at one on his own when the road passes close, now and then, once a month at most at each; never on the way to your pick or the healers, or while the hall is threatened. Tap one on the MAP.', page: 'sights'}},
+  Object.fromEntries(SIGHTS.map(S => ['sight:' + S.id, {title: S.name, what: S.what, forWhat: 'A stop on the way: the heroes\' spirits lift, and now and then a keepsake, a legend or the regard of ' + ((placeById(S.near) || {}).name || 'the town near by') + '.',
+    how: `The Steward stops here on his own when the Company passes ${roadWords(S)}, at most once a month. It is never a stop you pick: on the way to your own pick he goes straight there.`, page: 'sights'}])));

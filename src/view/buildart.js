@@ -180,6 +180,11 @@ const USE = {
   mulefold: {st: [1, 1], tall: .9, wide: 1, steep: .9, sign: 'horse', chim: 0, roofMat: 'turf'},
   fellerslodge: {st: [1, 1], tall: 1.1, wide: 1, chim: 2, sign: 'axe'},
   mootlodge: {st: [1, 1], tall: 1.15, steep: 1.25, chim: 1, sign: 'leaf', wall: 'livewood', roofMat: 'leafshingle'},
+  // the south's hamlets (iq-m5-309), in the Heartland's own grey stone: Stoneacre's masons' yard (a long low lodge of
+  // dressed ashlar with quoins, wide, no chimney, a mallet over the door) and Kellbridge's bridge chapel (a tiny steep
+  // gabled cell with quoins and a lamp-niche, a lantern for its sign)
+  masonyard: {st: [1, 1], tall: .95, wide: 1, chim: 0, sign: 'hammer', quoins: 1},
+  bridgechapel: {st: [1, 1], tall: 1.2, steep: 1.35, chim: 0, sign: 'lantern', quoins: 1},
   // the new districts (round 6, sim/districts.js), each city its own: Highmoor's Merchant Companies' Hall (three storeys,
   // a pyramid tower and the companies' banner, a bale-mark over the door) and glassworks (one tall storey, a great
   // smoking chimney, a goblet sign); Saltmere's ship chandler's (two storeys, an awning, a lantern) and ropewalk (long,

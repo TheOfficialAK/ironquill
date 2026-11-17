@@ -52,7 +52,7 @@ const GROUP = {tavern: 'drink', inn: 'drink', longhouse: 'drink', taleroom: 'dri
   rollsroom: 'learned', cordhouse: 'learned', passhouse: 'learned', customhouse: 'watch', militiahall: 'watch', lawhouse: 'watch', commandtent: 'watch', refuge: 'faith', ragcourt: 'drink', droveyard: 'drink', masterwagon: 'trade',
   smackhouse: 'trade', bellhut: 'trade', driftstore: 'trade', icehut: 'trade', eggerhut: 'trade', cuttershall: 'smith', furnacehouse: 'smith', fitter: 'trade', herbhouse: 'trade', mummerscart: 'trade', beastwagon: 'trade',
   sluicehouse: 'horse', hedgeshed: 'horse', reedstore: 'horse', cartyard: 'horse', settlerhut: 'horse',
-  guidehut: 'watch', mulefold: 'horse', fellerslodge: 'horse', mootlodge: 'learned'};
+  guidehut: 'watch', mulefold: 'horse', fellerslodge: 'horse', mootlodge: 'learned', masonyard: 'smith', bridgechapel: 'faith'};
 export const groupOf = svc => GROUP[svc] || 'other';
 
 /* who runs a building the life engine's people do not staff (a signature building, a work): what they are called, and the
@@ -69,7 +69,8 @@ export const KEEPER_ROLE = {taleroom: ['keeper of the tale room', 'innkeeper'], 
   sluicehouse: ['miller', 'farmer'], hedgeshed: ['hedger', 'farmer'], droveyard: ['drove master', 'farmer'], reedstore: ['reed-cutter', 'farmer'], herbhouse: ['herb-wife', 'trader'], cartyard: ['carter', 'farmer'],
   passhouse: ['pass-keeper', 'watchman'], refuge: ['refuge keeper', 'priest'], driftstore: ['beachcomber', 'trader'], eggerhut: ['cliff-man', 'farmer'], mummerscart: ['mummers\' master', 'trader'], beastwagon: ['showman', 'trader'],
   masterwagon: ['caravan master', 'trader'], commandtent: ['sergeant', 'watchman'], settlerhut: ['headman', 'farmer'], fitter: ['fitter', 'trader'],
-  guidehut: ['fell guide', 'watchman'], mulefold: ['muleteer', 'ostler'], fellerslodge: ['head woodcutter', 'woodcutter'], mootlodge: ['keeper of the moot-lodge', 'scholar']};
+  guidehut: ['fell guide', 'watchman'], mulefold: ['muleteer', 'ostler'], fellerslodge: ['head woodcutter', 'woodcutter'], mootlodge: ['keeper of the moot-lodge', 'scholar'],
+  masonyard: ['master mason', 'smith'], bridgechapel: ['bridge-warden', 'priest']};      // the south's hamlets (iq-m5-309)
 const FIRST = ['Aldo', 'Bertil', 'Cora', 'Dunstan', 'Edda', 'Fenn', 'Greta', 'Hob', 'Ilsa', 'Jory', 'Katrin', 'Lowe', 'Mabel', 'Nell', 'Osgar', 'Petra', 'Quill', 'Rowan', 'Sabine', 'Tobin', 'Ulla', 'Wat', 'Yolanda', 'Elric'];
 const FAMILY = ['Ashdown', 'Brightwater', 'Coppersmith', 'Dunmore', 'Fallow', 'Gorse', 'Hartwell', 'Kettle', 'Larkin', 'Marsh', 'Oakes', 'Pell', 'Reed', 'Sallow', 'Thatcher', 'Underhill', 'Wren', 'Yarrow'];
 /* a view keeper's name: the same for the building every time */

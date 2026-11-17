@@ -168,5 +168,20 @@ T.fortune = {title: 'A fortune told', what: 'The fortune-teller\'s warning for t
     hartBlessing: {title: 'The hart\'s blessing', what: 'The blessing of the great hart that stands where the Greenway goes in under the trees above Fernhythe, seen at dawn or dusk by the hero who carried the woodcutters\' loaf.', forWhat: 'The Company sets out on its next contract in better spirits.', how: 'Stay in Fernhythe: once each stay, at dawn or dusk, a hero carries the woodcutters\' loaf to the Greenway; the hart is seen only now and then.'},
     wealdWord: {title: 'The Wealdkin\'s word', what: 'What a Wealdkin envoy says at Fernhythe\'s moot-lodge of which ways under the trees are watched.', forWhat: 'For about six days the Deepweald\'s roads hold fewer surprises for the Company.', how: 'Stay in Fernhythe: once each stay a hero sits with the envoy at the moot-lodge.'}});
 }
+// the south's hamlets and sights (iq-m5-309, sim/hamlets.js, sim/sights.js): Stoneacre's and Kellbridge's own, how each
+// prize and keepsake is got
+{ const STAY = w => `Make ${w} the Company's next stop (tap it on the MAP); its heroes take part on their own while it stays.`;
+  const PZ = {pz_masonmark: 'Given now and then by the masons of Stoneacre to a hero who dresses stone with them in their yard.', pz_boundwand: 'Given now and then by the parish of Stoneacre to a hero who walks its bounds at the front.',
+    pz_bridgelamp: 'Given now and then by a late carrier at Kellbridge to the hero who kept the bridge lamp that brought him in.', pz_kellpenny: 'Given now and then by the carriers of Kellbridge to a hero who helps their wagons through the ford.',
+    sg_maidspebble: 'Found now and then when the Company stops at the Ring of the Nine Maids on the Saltmere road east of Highmoor.', sg_ashlowhead: 'Found now and then when the Company stops at the Battle Field of Ashlow on the Greywater road west of Highmoor.',
+    sg_hermitcord: 'Given now and then by the hermit of Kell Wood when the Company stops at his cell on the road south from Thornby.', sg_horsechalk: 'Given now and then by the Ashcombe folk when the Company stops to climb to the White Horse on the Down.'};
+  for (const [id, how] of Object.entries(PZ)){ const c = CURIOS[id]; if (!c) continue; if (c.set === 'sights') T['curio:' + id] = {title: c.name, what: c.what, forWhat: 'A keepsake of a sight by the road, kept on the cabinet\'s shelf of the sights. It has no power; it remembers a stop on the way.', how, page: 'sights'};
+    else if (T['curio:' + id]) Object.assign(T['curio:' + id], {how, page: 'sights'}); }
+  T['curioset:sights'] = {title: 'Keepsakes of the sights', what: 'Things the Company found where it stopped by the roads: a pebble from a stone ring, an old arrowhead, a hermit\'s cord.', forWhat: 'A shelf of its own, never a set to complete. No power and no boon.', how: 'The Steward stops at the sights on his own when the Company\'s road passes close; now and then a stop turns one up.', page: 'sights'};
+  const SIG = {'sa-mason-yard': ['Stoneacre', 'By day, once a day for each hero; strong heroes and front fighters work best.'], 'sa-bounds': ['Stoneacre', 'Once each stay, by day.'],
+    'kb-bridge-lamp': ['Kellbridge', 'On the nights the carriers are late on the road, now and then.'], 'kb-carriers-ford': ['Kellbridge', 'By day, once a day for each hero.']};
+  for (const [id, [w, when]] of Object.entries(SIG)){ const S = SIGS[id]; if (!S) continue; const how = `${STAY(w)} ${when}`;
+    if (T['sig:' + id]) Object.assign(T['sig:' + id], {how, page: 'sights'}); if (T['svc:' + S.bld] && !T['svc:' + S.bld].how){ T['svc:' + S.bld].how = how; T['bld:' + S.bld] = T['svc:' + S.bld]; } }
+}
 return T; }
 

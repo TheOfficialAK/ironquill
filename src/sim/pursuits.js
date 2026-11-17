@@ -13,8 +13,9 @@ import { PLACES_DONE, placesCtx } from './pursuits1.js';
 import { wayfareDone, wayfareCtx } from './wayfare.js';      // (a hoisted function: a view may load wayfare.js before the life engine)
 import { gullCtx } from './gullrock.js';
 import { SEATS_DONE, seatsCtx } from './houseseats.js';
+import { HAMLETS_DONE, hamletsCtx } from './hamlets.js';      // the south's hamlets (iq-m5-309)
 
-const DONE = Object.assign({}, PLACES_DONE, wayfareDone(), SEATS_DONE);
+const DONE = Object.assign({}, PLACES_DONE, wayfareDone(), SEATS_DONE, HAMLETS_DONE);
 /* every idea of the third batch and the activities that play it (the policing holds each one reachable: tools/police/places.mjs batch3) */
 export const IDEAS = {'hm-reading-room': ['threads'], 'hm-beggar-king': ['beggarking'], 'sm-island-run': ['gullrock'], 'sm-free-traders': ['freetrade'], 'ch-cutters-mark': ['cutters'],
   'ch-furnace-night': ['furnacenight'], 'hg-ice-fishing': ['icefish'], 'hg-holmgang': ['holmgang'], 'rm-knot-cords': ['knotcords'], 'rm-low-water': ['lowwater'], 'gw-militia': ['militia'],
@@ -23,10 +24,12 @@ export const IDEAS = {'hm-reading-room': ['threads'], 'hm-beggar-king': ['beggar
   'car-ride-along': ['signon'], 'car-far-tales': ['fartales'], 'war-sortie': ['sortie'], 'war-drill': ['housedrill'], 'nv-first-year': ['firstyear'], 'town-rivalries': ['challenge'], 'local-craft': ['localfit'],
   'house-seats': ['seatcourt', 'patronask', 'loafmass', 'roadfeast', 'holdnight', 'seathunt'],
   // the trailhead hamlets (iq-m5-208, sim/pursuits2.js through sim/pursuits1.js)
-  'cf-fell-guides': ['fellguide'], 'cf-mule-string': ['mulestring'], 'cf-fell-lamp': ['felllamp'], 'fh-woodcutters': ['felling'], 'fh-first-loaf': ['firstloaf'], 'fh-weald-moot': ['wealdmoot']};
+  'cf-fell-guides': ['fellguide'], 'cf-mule-string': ['mulestring'], 'cf-fell-lamp': ['felllamp'], 'fh-woodcutters': ['felling'], 'fh-first-loaf': ['firstloaf'], 'fh-weald-moot': ['wealdmoot'],
+  // the south's hamlets (iq-m5-309, sim/hamlets.js)
+  'sa-mason-yard': ['dressstone'], 'sa-bounds': ['bounds'], 'kb-bridge-lamp': ['bridgevigil'], 'kb-carriers-ford': ['kellford']};
 export const PURSUITS = Object.keys(DONE);
 /* what an activity of the third batch comes to for a hero: {fx, text, luck, done}. X: the life engine's helpers and the
    moment's facts ({P, U, step, top, party, population, placeRec, offerKind, spend, feed}), as for sim/pastimes.js */
 export function pursuit(g, L, act, name, place, H, r, X){ const f = DONE[act]; return f ? f(g, L, name, place, H, r, X) : null; }
 /* may a hero take part now: the flags the activities' conditions read (c.pu) */
-export function pursuitCtx(g, L, name, place, H){ return Object.assign({}, placesCtx(g, L, name, place, H), wayfareCtx(g, L, name, place, H), gullCtx(g, L, name, place, H), seatsCtx(g, L, name, place, H)); }
+export function pursuitCtx(g, L, name, place, H){ return Object.assign({}, placesCtx(g, L, name, place, H), wayfareCtx(g, L, name, place, H), gullCtx(g, L, name, place, H), seatsCtx(g, L, name, place, H), hamletsCtx(g, L, name, place, H)); }

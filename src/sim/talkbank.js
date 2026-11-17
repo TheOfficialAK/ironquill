@@ -21,6 +21,7 @@
 
    The lines themselves stay private (the user, 3 Nov: "i want to keep the chatter a mystery"): reports count them. */
 import { placeById, RIVERS, CITY_WAYS } from './world.js';
+import { lastSight } from './sights.js';      // sights by the roads (iq-m5-309; read only)
 import { identityOf } from '../world/identity.js';      // a place's own inn, tavern and market (iq-m5-269; read only, cosmetic)
 import { SITES, DAY, HOUR, siteById } from './realm.js';
 import { FAMILIES } from './monsters.js';
@@ -129,6 +130,41 @@ export const TOPICS = [
       'fen|Best eels in the fen, our market.', 'mine|Need a pick? Our stalls sell the best this side of the Reach.', 'frost|Our furs keep you alive up here. Buy two.',
       'capital|Our market has spices from across the sea.', 'lowland|Market day\'s the day to be here.', 'weald|Everything here grew on a branch this year.'),
     keeper: L('Welcome to {inn}. Mind the sign, it swings in a wind.', 'That sign\'s been over the door longer than I have.', 'The house has had that name since my grandmother\'s time.')},
+  /* a sight the Company stopped at on the way, a day or two since (iq-m5-309, sim/sights.js): talked of in town, at a
+     camp or at the hall by the Company, the townsfolk and the keepers (k: the sight; the lines without one fit any) */
+  {id: 'sight', feat: ['iq-m5-309'], where: 'town,camp,hall', w: .9,
+    live: g => { const q = lastSight(g, 3); return q && q.S ? {k: q.id, sight: q.S.name.replace(/^The /, 'the ')} : null; },
+    say: L('Good to stop and look at something that isn\'t trying to kill us.', 'wry|My legs liked that stop more than the rest of me did.', 'I\'d go back there. Not in a hurry, but I would.',
+      'awed|Some places just make you go quiet. That was one.', 'Glad the Steward called a halt there.', 'wry|An hour off the road and I feel a year younger.',
+      'ninemaids|Eight stones. I counted eight. I\'ll swear to it.', 'ninemaids|awed|The air inside that ring was warmer. I\'m not imagining it.', 'ninemaids|Who drags nine great stones up a hill? And why?',
+      'ninemaids|wry|Nobody\'s counted nine twice. I believe it now.', 'ninemaids|The grass doesn\'t grow in the middle of the ring. Odd, that.',
+      'ashlow|gloomy|All those mounds. All those names worn off the stones.', 'ashlow|Somebody ought to keep that field better.', 'ashlow|tense|The plough still turns up arrowheads there.',
+      'ashlow|I straightened that old standard. Felt like the least we could do.', 'ashlow|Quiet field. Too quiet, given what happened on it.',
+      'kellwood|That hermit knew more about the road than any innkeeper.', 'kellwood|wry|He blessed my boots. They still leak.', 'kellwood|I liked the old man. Hope the winter\'s kind to him.',
+      'kellwood|Water from his spring was the best I\'ve had all year.', 'kellwood|wry|He wouldn\'t take a coin. Took the bread, mind.',
+      'whitehorse|You can see half the Heartland from the horse\'s eye.', 'whitehorse|My knees still ache from that down.', 'whitehorse|wry|Chalk in my boots, chalk in my hair, chalk in my supper.',
+      'whitehorse|awed|Nobody knows who cut it. Think about that.', 'whitehorse|The Ashcombe folk scour it every summer. Kind of them to let us help.'),
+    ex: L(['Did you get anything out of that stop?', 'A rest and a good look. That\'s plenty.'], ['wry|Was that worth the walk off the road?', 'Ask your feet. Mine say yes.'],
+      ['Think we\'ll stop there again?', 'Not this month. The Steward keeps a tally.'],
+      ['ninemaids|How many stones did you count?', 'Nine. Then eight. Then I stopped counting.'], ['ninemaids|tense|Did the ring feel strange to you?', 'Like walking into a room where someone\'s just stopped talking.'],
+      ['ashlow|Who fought at Ashlow, anyway?', 'The old kings against the northern host. Long before any of us.'], ['ashlow|gloomy|Do you think anyone visits those graves?', 'The plough does. And now us.'],
+      ['kellwood|What did the hermit tell you?', 'Which inns water the ale. And a tale I\'ll not repeat.'], ['kellwood|Why does a man live alone in a wood like that?', 'Peace and quiet. I envied him a little.'],
+      ['whitehorse|Who cut that horse into the hill?', 'Nobody knows. Older than Ashcombe, older than the road.'], ['whitehorse|wry|Did you enjoy the scouring?', 'I enjoyed the cider after it.']),
+    folk: L('You stopped up at {sight}? Few bother these days.', 'My gran used to take us to {sight} every summer.', 'They say there\'s luck in a visit to {sight}.', 'ninemaids|Don\'t count the stones. It never comes out right.',
+      'ashlow|My grandfather ploughed Ashlow field. Said it gave him bad dreams.', 'kellwood|The old man in Kell Wood blessed my cart once. Not a wheel lost since.', 'whitehorse|We scour the horse every summer. You\'d be welcome.'),
+    keeper: L('Been up to {sight}? Then you\'ve earned a drink.', 'Folk who stop at {sight} always come in thirsty.', 'kellwood|If you see the hermit again, take him a loaf from me.')},
+  /* the south's hamlets (iq-m5-309, sim/hamlets.js): Stoneacre's masons and bounds, Kellbridge's bridge and ford, talked of while
+     the Company stays there */
+  {id: 'hamlet', feat: ['iq-m5-309'], where: 'town', w: .9,
+    live: (g, o) => { const P = o && o.place && placeById(o.place); return P && (P.id === 'stoneacre' || P.id === 'kellbridge') ? {k: P.id, place: P.name} : null; },
+    say: L('stoneacre|Every house here has a mason\'s mark cut over the door.', 'stoneacre|wry|I\'ve never seen so much stone and so few people.', 'stoneacre|The cider\'s better than the capital\'s, and half the price.',
+      'stoneacre|They walk their bounds with willow wands. I want one.', 'stoneacre|tense|Somebody said one of their bound stones moves. I\'m staying in.',
+      'kellbridge|The carriers here know every rut between Saltmere and the hall.', 'kellbridge|That bridge is older than anything in the capital.', 'kellbridge|wry|A chapel the size of my tent. Lovely, though.',
+      'kellbridge|tense|I don\'t like the noise the water makes under those arches.', 'kellbridge|Watching the big wagons ford the Kell beats any show in Highmoor.'),
+    ex: L(['stoneacre|What do they do here besides cut stone?', 'Drink cider and argue about whose wall is straighter.'], ['stoneacre|Why bump the children on the bound stones?', 'So they remember where the parish ends. It works.'],
+      ['kellbridge|Why don\'t the wagons use the bridge?', 'Too narrow. It was built for packhorses, not wagons.'], ['kellbridge|tense|Did you hear a bell last night?', 'No. And I\'d thank you not to tell me you did.']),
+    folk: L('stoneacre|Half the capital\'s walls came out of our yard.', 'stoneacre|Mind the bound stones on the down. Don\'t move them.', 'kellbridge|The carriers come through at all hours. We\'re used to it.', 'kellbridge|Light the bridge lamp when the carts are late. That\'s the rule here.'),
+    keeper: L('stoneacre|Masons drink like fish. You\'ll fit right in.', 'kellbridge|The carriers pay in news as often as coin. I don\'t mind.')},
   /* a city's own way into its dungeons (SF1, the south filled, D5A; sim/world.js CITY_WAYS): the stair in a cellar and the
      grate in a square, talked of in the city, more so when the Company has just come up by one (T.upFrom, sim/trip.js) */
   {id: 'city_way', feat: ['iq-m5-309'], where: 'town', w: .8,
@@ -1075,7 +1111,7 @@ export const FEATURES = {
   'iq-m5-276': {what: 'raiding rival halls: the warband riding and inside, a raid won or beaten off, a truce, the walls raised, the hall after a raid on it, the insurers paying back, a relic ransomed home, a sellsword band hired and riding; the rivals\' posts about it', topics: ['war_ride', 'war_after', 'war_truce', 'war_walls', 'war_aftermath', 'war_hall', 'war_table', 'war_insure', 'war_ransom', 'war_sellswords'], wall: ['raided_by', 'beat_raid']},
   'iq-m5-285': {what: 'the camp struck before the Company sets out: a word as they start to pack', leave: true},
   'iq-m5-289a': {what: 'healing, wards and songs that reach a friendly party fighting beside the Company, and their healers helping ours; a scouted raid met at the gate', battle: ['friendHeal', 'friendThanks'], raid: ['turnout', 'hold', 'rear', 'back']},
-  'iq-m5-309': {what: 'the south filled, the Heartland: a city\'s own way into its dungeons, gone down and come up by', topics: ['city_way']}
+  'iq-m5-309': {what: 'the south filled, the Heartland: a city\'s own way into its dungeons, gone down and come up by; sights by the roads the Company stops at, and the hamlets of Stoneacre and Kellbridge', topics: ['city_way', 'sight', 'hamlet']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
@@ -1083,6 +1119,7 @@ export const SAMPLES = {
   war_ride: [{k: 'ride', rival: 'The Gilded Horn'}, {k: 'inside', rival: 'The Gilded Horn'}], war_after: [{k: 'won', won: true, rival: 'The Gilded Horn'}, {k: 'lost', won: false, rival: 'The Gilded Horn'}], war_truce: [{rival: 'The Gilded Horn'}],
   war_walls: [{k: 'raising'}, {k: 'done'}], war_hall: ['raider', 'trader', 'builder', 'glory'].map(k => ({k, rival: 'The Gilded Horn'})), war_table: [{k: 'plan'}, {k: 'ride'}], war_insure: [{k: 'paid', gold: 1200}], war_ransom: [{k: 'home', relic: 'The Drowned Bell', rival: 'The Gilded Horn'}], war_sellswords: [{k: 'hired'}, {k: 'ride', rival: 'The Gilded Horn'}], war_aftermath: [{k: 'lost', won: false, rival: 'The Gilded Horn'}, {k: 'held', won: true, rival: 'The Gilded Horn'}],
   heat_cleared: [{k: 'three', site: 'the Frost Vault'}, {k: 'five', site: 'the Frost Vault'}],
+  sight: ['ninemaids', 'ashlow', 'kellwood', 'whitehorse'].map(k => ({k, sight: 'the Ring of the Nine Maids'})), hamlet: [{k: 'stoneacre', place: 'Stoneacre'}, {k: 'kellbridge', place: 'Kellbridge'}],
   city_way: [{k: 'up', site: 'the Highmoor Sinks', way: 'the grate in Tanners\' Square', place: 'Highmoor'}, {k: 'near', site: 'the Highmoor Sinks', way: 'the grate in Tanners\' Square', place: 'Highmoor'}],
   own_place: ['port', 'fen', 'mine', 'frost', 'capital', 'lowland', 'weald'].map(k => ({k, inn: 'the Red Fox', Inn: 'The Red Fox', tavern: 'the Bell', place: 'Saltmere', lay: 'ring'})),
   let_go: ['friend', 'plain'].map(k => ({k, who: 'Halvard'})),

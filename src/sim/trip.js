@@ -54,7 +54,8 @@ import { gearHold, readyWord, smithDetour, wearHour, mendSpot, wornEnough } from
 import { planSet, questSetAt } from './sets.js';      // item sets (iq-m5-217)
 import { huntDest, huntSetOut, huntBegin, huntEnd, giantAfter, giantBegin, beastName, BEAST } from './beasts.js';      // the great beasts (iq-m5-277, M6.2)
 import { holdFor } from './together.js';      // a town held with an ally against the Cult: the Company waits there for the night (iq-m5-291)
-import { jointDepart, jointDone } from './waitroom.js';      // a joint run: the partner's party planned to be inside when the Company arrives (iq-m5-291)
+import { jointDepart, jointDone } from './waitroom.js';
+import { sightOnWay, addSight, sightFire } from './sights.js';      // a sight on the way, now and then (iq-m5-309, the south filled)      // a joint run: the partner's party planned to be inside when the Company arrives (iq-m5-291)
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
 export const REST = {Push: 1, Balanced: 2.5, Protect: 5};
@@ -303,6 +304,7 @@ function tollRound(g, T, e){
   path = path || withNights(Object.assign(pts, {hours, legs: [{mode: 'foot', t0: 0, t1: 1, l0: 0, l1: 1}]}), hourOfDay(g));
   const leftAll = legs.reduce((a, L) => a + (L.h || 0), 0)*(1 - f), H = legHours(g, path), extra = Math.max(0, Math.round((H - leftAll)*10)/10);
   // the clock from here: what has been played out stays behind; what is still to come on the road keeps its order
+  T.events = T.events.filter(x => x.done || x === e || !x.sight);      // (a sight still ahead is on the old way: it goes round and passes it by)
   const rest = T.events.filter(x => !x.done && x !== e);
   for (const x of T.events) if (x.done && x !== e){ x.halt0 = x.halt; x.halt = 0; }
   for (const x of rest) x.at = Math.max(.05, Math.min(.95, (x.at - f) / Math.max(.05, 1 - f)));
@@ -395,7 +397,7 @@ export function tripStep(g){
     R.next = null;
     if (isStop(dest)){
       // a move: walk to the hall, Greywater or a city, and stay there a while
-      moveTo(g, place, dest, F.names, carry, F.stand, pick ? null : why, !!pick);
+      moveTo(g, place, dest, F.names, carry, F.stand, pick ? null : why, !!pick, false, !!(sn0 && (sn0.smith || sn0.purpose && (sn0.purpose.k === 'defend' || sn0.purpose.k === 'mend'))));      // (no sight on the way to a smith, to defend the hall or to mend)
       R.trip.purpose = purposeFor(g, pick, sn0, F, dest);      // what the Company goes there for, carried into its stay (sim/life.js PURPOSE, iq-m5-064)
       if (!pick && sn0 && sn0.smith){ R.trip.smith = sn0.smith.rest ? 'rest' : 'mend'; if (globalThis.__IQ_SMITH) globalThis.__IQ_SMITH.push({day: dayNo(g), from: place, to: dest, saves: sn0.smith.saves, h: sn0.smith.hours}); }      // (__IQ_SMITH: tools count the detours)      // to a smith to mend its gear: it stays only for the mending (sim/wear.js smithDetour, iq-m5-069)
       return 'out';
@@ -414,6 +416,7 @@ export function tripStep(g){
         R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + 2*HOUR, restUntil: null, why: w}); if (pick) R.next = null; noteWait(g, w); return null; } } }
     qdDepart(g, place, site.id);      // whoever travels with the Company and is not needed there goes home from here (sim/questdungeons.js)
     const path = withNights(groomed(g, place, pathBetween(place, site.id, g)), hourOfDay(g)), hours = legHours(g, path), events = path.door ? [] : roadEvents(g, site, 'out', F.names, path);      // the household's grooms (sim/household.js)      // (a city's own way in: a walk through its streets, no road, SF1)
+    if (!path.door) addSight(events, sightOnWay(g, path, F.names, {pick: !!(pick && dest), carry, to: site.name}));      // a sight on the way, the Steward's stop (sim/sights.js; never on the way to your pick)
     let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);      // a detour on the way, a halt while a scene plays out (sim/events.js)
     pinRides(fitScenes(events, end - g.clock), end - g.clock);
     const pot = takeDraughts(g), sup0 = porterSupplies(g, place), lard = takeLarder(g), sup = lard ? Object.assign({}, sup0 || {}, {bread: ((sup0 || {}).bread || 0) + lard}) : sup0;      // a meal or two from the camps in the packs (sim/campnight.js)      // the household's porters pack one more of what ran short (sim/household.js)
@@ -500,8 +503,9 @@ export function tripBack(g){
     if (sn && sn.smith){ T.smithGo = Object.assign({from: T.place, at: g.clock}, sn.smith); T.readyAt = g.clock; T.why = `breaks camp at ${site.name.replace(/^The /, 'the ')} for ${sn.smith.by}`; } }
 }
 /* set the Company on the road to a stop: party walks, carry are the wounded travelling with it */
-function moveTo(g, place, dest, party, carry, stand, why, asked, mend){
+function moveTo(g, place, dest, party, carry, stand, why, asked, mend, noSight){
   const R = g.realm, path = withNights(groomed(g, place, pathBetween(place, dest, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, {id: dest, name: placeName(dest)}, 'out', party, path);
+  if (!noSight) addSight(events, sightOnWay(g, path, party, {pick: asked, mend, carry, to: placeName(dest)}));      // a sight on the way (sim/sights.js): never on your pick's way, to the healers or a smith
   let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);
   pinRides(fitScenes(events, end - g.clock), end - g.clock);
   if (place === 'hall') noteLeft(g);
@@ -532,7 +536,7 @@ export function mendTrip(g, place, hurt){
 }
 /* what happens on the road */
 /* a road event happening part way along: the Events and Quest Engine settles it (sim/events.js) */
-function roadEvent(g, T, e){ fireRoad(g, T, e); }
+function roadEvent(g, T, e){ if (e.sight) return sightFire(g, T, e); fireRoad(g, T, e); }      // (a sight on the way: sim/sights.js)
 const listNames = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || 'nobody';
 function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 

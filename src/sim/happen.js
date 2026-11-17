@@ -131,6 +131,11 @@ export const PIECES = {
   'sig:felling': {k: 'crowd', svc: ['fellerslodge'], dur: 3, title: 'the woodcutters felling'},
   'sig:firstloaf': {k: 'crowd', svc: ['fellerslodge'], dur: 1.5, title: 'the loaf for the Greenway'},
   'sig:wealdmoot': {k: 'crowd', svc: ['mootlodge'], dur: 2.5, title: 'the Wealdkin\'s moot'},
+  // the south's hamlets (iq-m5-309, sim/hamlets.js)
+  'sig:dressstone': {k: 'crowd', svc: ['masonyard'], dur: 3, title: 'the masons at work'},
+  'sig:bounds': {k: 'crowd', svc: ['masonyard'], dur: 2, title: 'the parish beating its bounds'},
+  'sig:bridgevigil': {k: 'crowd', svc: ['bridgechapel'], dur: 3, title: 'the bridge lamp'},
+  'sig:kellford': {k: 'crowd', svc: ['bridgechapel'], dur: 3, title: 'the wagons at the ford'},
   // the houses' seats' feast days (iq-m5-189, sim/houseseats.js): in the house's great hall
   'sig:loafmass': {k: 'crowd', svc: ['seathall'], dur: 8, title: 'Loaf Mass'},
   'sig:roadfeast': {k: 'crowd', svc: ['seathall'], dur: 7, title: 'the Wayfarers\' Feast'},

@@ -88,6 +88,13 @@ C.push(...KEEPSAKES);
 // the second batch's prizes and keepsakes (iq-m5-047, sim/pastimes.js): a shelf of their own, and a pilgrim's badge of
 // each lasting village's saint, given at its wake
 C.push(...PRIZES);
+// the keepsakes of the sights by the roads (iq-m5-309, sim/sights.js): a shelf of their own, each found now and then when
+// the Company stops at its sight (never by a place's activity, never bought)
+C.push(
+  ['sg_maidspebble', 'A pebble from the Nine Maids', 'sights', 'highmoor', ['sight'], 'stone', ['#e8e4dc', '#7a7484'], 'A white quartz pebble from the middle of the Ring of the Nine Maids, where nothing grows.'],
+  ['sg_ashlowhead', 'An arrowhead from Ashlow', 'sights', 'highmoor', ['sight'], 'nail', ['#8a6a4a', '#4a3a30'], 'A rusted bodkin arrowhead turned up by the plough on Ashlow field, from the day the old kings broke the northern host.'],
+  ['sg_hermitcord', 'The hermit\'s knotted cord', 'sights', 'thornby', ['sight'], 'cord', ['#c8a46e', '#5a3a20'], 'A cord the hermit of Kell Wood knots a blessing into for travellers, one knot for each mile of the road.'],
+  ['sg_horsechalk', 'Chalk from the White Horse', 'sights', 'ashcombe', ['sight'], 'shard', ['#f2f0e8', '#8aa86a'], 'A lump of white chalk cut from the White Horse on the Down at its scouring, with the turf still on one side.']);
 for (const P of PLACES.filter(q => q.kind === 'village' && !q.dyn)) C.push([`pz_badge_${P.id}`, `${saintOf(P)}'s badge`, 'prizes', `village:${P.id}`, ['wake'], 'badge', ['#e0e4ec', ['#3a6ab8', '#b83a3a', '#2e7a4e', '#6a3a8a', '#c8962e', '#3a8a8a'][P.id.length % 6]],
   `A pilgrim's badge of ${saintOf(P)}, ${P.name}'s own saint, given at its wake to those who walked in the procession.`]);
 export const CURIOS = Object.fromEntries(C.map(([id, name, set, where, src, shape, cols, what]) => [id, {id, name, set, where, src, shape, cols, what}]));
@@ -102,7 +109,9 @@ export const SETS = {
   // the legends' keepsakes: a shelf, never a set to complete (how many legends there are stays unknown)
   legends: {name: 'Keepsakes of the legends', region: null, boon: {gold: 0, standing: 0}, open: true, blurb: 'Keepsakes of the local legends that turned out true.'},
   // the second batch's prizes (iq-m5-047): a shelf, never a set to complete
-  prizes: {name: 'Prizes of the places', region: null, boon: {gold: 0, standing: 0}, open: true, blurb: 'Prizes and keepsakes the places gave the Company: won, saved, earned or given.'}};
+  prizes: {name: 'Prizes of the places', region: null, boon: {gold: 0, standing: 0}, open: true, blurb: 'Prizes and keepsakes the places gave the Company: won, saved, earned or given.'},
+  // the sights' keepsakes (iq-m5-309): a shelf, never a set to complete
+  sights: {name: 'Keepsakes of the sights', region: null, boon: {gold: 0, standing: 0}, open: true, blurb: 'Keepsakes the Company found where it stopped by the roads to look round.'}};
 export const BOON_CAP = .05;
 export const setOf = k => Object.values(CURIOS).filter(c => c.set === k);
 const REGION_NAME = k => (REGIONS[k] || {name: 'the realm'}).name;
