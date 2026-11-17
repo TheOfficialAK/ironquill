@@ -365,7 +365,7 @@ export function tripStep(g){
     const F = fieldable(g, place), carry = F.hurt && place !== 'hall' ? F.hurt : [];
     if (!F.names){
       // away and unable to fight: carry the wounded to the nearest temple or the hall when that is quicker than waiting
-      const go = place !== 'hall' && F.hurt && F.hurt.length ? mendTrip(g, place, F.hurt) : null;
+      const go = place !== 'hall' && F.hurt && F.hurt.length && !shortOnRun(g) ? mendTrip(g, place, F.hurt) : null;      /* (one of its own out on a run and too few left to carry on: it waits where it stays, the wounded mending there, the hero rejoining it there; the user's F1, iq-m5-316) */
       if (go){ moveTo(g, place, go.place, F.present.filter(n => !injured(g, g.heroes[n])), F.hurt, T && T.stand, `${listNames(F.hurt)} need${F.hurt.length > 1 ? '' : 's'} a healer${thenPick(g)}`, false, true); R.trip.purpose = {k: 'mend'}; return 'out'; }
       // a member away mending (sim/rejoin.js): when they will be a while, the Company goes to them; else it waits for them here
       if (place !== 'hall' && F.present){ const away = fixCompany(g).members.map(n => rejoinOf(g, n)).filter(Boolean);
@@ -527,6 +527,10 @@ export function raidMove(g, place, dest, party, carry, stand, why, rivalId, raid
 }
 /* the nearest place that can heal the wounded (the hall, or a town with a temple), when getting there and being tended
    is quicker than waiting where they are; else null */
+/* one of the Company out on a run and those left, the wounded with them, not three with someone who heals and someone who
+   tanks: by the user's F1 the Company waits where it stays (sim/finder.js canCarryOn) */
+const shortOnRun = g => { const out = companyOutOnRun(g); if (!out.length) return false; const away = new Set(out.map(L => L.name));
+  return !canCarryOn(g, fixCompany(g).members.filter(n => !away.has(n) && g.heroes[n])); };
 export function mendTrip(g, place, hurt){
   const wait = Math.max(...hurt.map(n => ((g.heroes[n].injuredUntil || 0) - g.clock)/HOUR));
   let best = null;
