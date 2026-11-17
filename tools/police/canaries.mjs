@@ -18,6 +18,7 @@ import * as PACE from './pace.mjs';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import * as GR308 from './grand308.mjs';      /* grander late skills and foes (iq-m5-308) */
 const imp = p => import(new URL('../../' + p, import.meta.url));
 
 const fail = (name, text, where) => [F('error', 'canary', `${name}: ${text}`, where || 'tools/police/canaries.mjs')];
@@ -127,6 +128,7 @@ export const CANARIES = [
   {name: 'everyday talk', guards: 'data:everyday talk, fitted to the moment (iq-m5-307)', fn: async () => (await TH307.everydayCanary()) ? [] : fail('everyday talk', 'a voice with too few lines or a tag nothing holds was not caught.', 'tools/police/talkhook.mjs')},
   {name: 'talk bank moods', guards: 'data:talk bank moods the engine knows (iq-m5-307)', fn: async () => (await TH307.bankMoodsCanary()) ? [] : fail('talk bank moods', 'a line keyed with a mood nobody knows was not caught')},
   {name: 'talk everywhere', guards: 'data:talk everywhere: every event kind has its row and its lines (iq-m5-307)', fn: async () => (await TH307.canary()) ? [] : fail('talk everywhere', 'a kind with no row or an enforced voice with no line was not caught.', 'tools/police/talkhook.mjs')},
+  {name: 'grander casts', guards: 'data:grander casts (iq-m5-308)', fn: async () => (await GR308.canary()) ? [] : fail('grander casts', 'a level-1 skill made grand, foes out of order, a strong shake or the warnings under the casts was not caught.', 'tools/police/grand308.mjs')},
   {name: 'the camp struck, bodies apart', guards: 'sim:the camp struck: nobody stands inside another (iq-m5-290)', fn: async () => (await SW290.strikeCanary()) ? [] : fail('the camp struck, bodies apart', 'every load set down on one spot was not caught.', 'tools/police/sweep290.mjs')},
   {name: 'the speed box wherever time runs', guards: 'static:the speed box wherever game time runs (iq-m5-290)', fn: async () => (await SW290.canary()) ? [] : fail('the speed box wherever time runs', 'a town card drawn without its speed box was not caught.', 'tools/police/sweep290.mjs')},
   {name: 'the guild\'s bonds read right', guards: 'sim:the guild\'s bonds read right against the save (iq-m5-292)', fn: async () => (await BONDS292.canary()) ? [] : fail('the guild\'s bonds read right', 'a reader that drops a bond, misreads a word or writes to the guild was not caught.', 'tools/police/bonds292.mjs')},

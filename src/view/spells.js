@@ -13,6 +13,7 @@
    anyone not of the Company casting good on their own side draws THEIRS, crimson and sickly violet with a barbed badge.
    Nothing outlives its caster: a fallen or vanished caster takes its cast with it, and a cast's lingering ends with the
    fight. Cosmetic only: particles come from the cast's own seed, never the run's random stream. */
+import { skillStature, STAT, dimAt, scarAt, shakeAt, echoBeat } from './stature.js';      // grander late skills (GR, iq-m5-308)
 import { Q } from './quality.js';
 import { SPELLS, ELEM, SIDE_COL, BADGE, WORD, STAT_WORD, sideOfKind } from './spellbook.js';
 import { takeFlash, takeGlow } from './fxbudget.js';      // one budget of added light a frame (iq-m5-116)
@@ -155,7 +156,7 @@ export function drawSpell(g, f, S, run, now, pos){
   const P = pos || (e => [e.x, e.y]), k = clamp(f.t/f.life), tier = TIER[f.sid], el = ELEM[L[0]] || ELEM.steel;
   const [cx, cy] = P(caster), [hx, hy] = S(cx, cy), T = whoIs(run, f.tid), [twx, twy] = T && !gone(T) ? P(T) : [f.tx, f.ty], [tx, ty] = S(twx, twy);
   const fc = caster.facing || (tx >= hx ? 1 : -1), dir = Math.atan2(ty - hy, tx - hx);
-  const grand = Math.min(2.1, 1 + ((f.rank || 1) - 1)*.07 + ({M: .25, L: .45, A: .75}[tier] || 0));
+  const st = f.side === 'theirs' ? 0 : skillStature(f.sid), grand = Math.min(2.4, (1 + ((f.rank || 1) - 1)*.07 + ({M: .25, L: .45, A: .75}[tier] || 0))*STAT.reach[st]);      // (its stature: a wider reach from 1, view/stature.js)
   const scr = ids => (ids || []).map(id => whoIs(run, id)).filter(e => e && !gone(e)).map(e => { const [x, y] = S(...P(e)); return [x, y, e]; });
   const side = f.side || 'harm', theirs = side === 'theirs';
   const C = {g, S, run, now, f, k, el, R: el.ramp, side, theirs, grand, tier, hx, hy, tx, ty, fc, dir, hand: [hx + fc*6, hy - 17], W: .14, I: .14, live: 1 - clamp((k - .72)/.28),
@@ -167,6 +168,10 @@ export function drawSpell(g, f, S, run, now, pos){
   if (C.kind !== 'passive' && !own){ gather(C); if (tier || (f.rank || 1) >= 4) circle(C); }
   for (const [name, o] of L[1]){ const fn = LAYERS[name]; if (fn){ fn(C, o || {}); if (FXSTAT.on) FXSTAT.layers[name] = (FXSTAT.layers[name] || 0) + 1; } }
   if (own){ g.restore(); return true; }
+  /* its stature's steps (view/stature.js): a second beat after the impact, the scar and the room dimming, the small shake */
+  if (st && C.kind !== 'passive'){ const self = side === 'friend' || /^(whirl|tauntall|form|frenzy|ward)$/.test(C.kind), ix = self ? hx : tx, iy = self ? hy : ty, wx = self ? cx : twx, wy = self ? cy : twy;
+    if (!f.landed && k >= C.I){ f.landed = true; dimAt(wx, wy, 16*Math.min(1.5, grand), now, st); scarAt(wx, wy, 12*Math.min(1.5, grand), now, side === 'friend' ? '230,210,140' : '30,20,16', side === 'friend' ? 0 : st, run && run.d); shakeAt(now, side === 'friend' ? 0 : st); }
+    if (st >= STAT.beat) echoBeat(g, ix, iy, 18*Math.min(1.5, grand), C.R[1], (k - C.I - .06)/.42); }
   if (side === 'friend' || side === 'theirs' || side === 'mixed') friendSign(C);
   if (side === 'harm' || side === 'mixed') harmSign(C);
   scar(C, L);

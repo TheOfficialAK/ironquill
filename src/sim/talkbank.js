@@ -1137,6 +1137,7 @@ export const FEATURES = {
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
   'iq-m5-306': {what: 'the Guild Quarter lit at night: the founders\' lanterns, the lanterns by each door, lamps down the lanes and round the square, the gate\'s fire', topics: ['quarter_lit']},
+  'iq-m5-308': {what: 'grander late skills and foes: a grand skill cast beside a friend, and the caster\'s answer', topics: [], battle: ['grandSeen', 'grandBack']},
   'iq-m5-301': {what: 'the turning year: winter, the thaw, harvest and summer in play; a themed season and its colours earned', topics: ['yearpart', 'themed']},
   'iq-m5-300': {what: 'hero stats (the Company\'s strongest, quickest, most learned, steadiest and hardiest) and loyalty (a hero who asks to be heard, and the answer)', topics: ['stats', 'loyal']},
   'iq-m5-299': {what: 'Hollow Rifts (one torn open, the hardest kind, closed by the Company or another guild), the mythic grades opening, guild raids of three parties and enemies that adapt', topics: ['rift', 'mythic', 'graid', 'adapt'], wall: ['rift_open', 'rift_closed']},
