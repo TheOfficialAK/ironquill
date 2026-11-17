@@ -89,6 +89,14 @@ const STATES = [
   ['waitroom-host', `q.hud.open({k: 'waitroom', tab: 'host'});`],
   ['finder-waitroom', `q.hud.open({k: 'finder'});`],
   ['war-record', `q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'collections', prev: q.hud.modal}); q.hud.open({k: 'warrecord', prev: q.hud.modal});`],
+  ['tomes', `q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'collections', prev: q.hud.modal}); q.hud.open({k: 'tomes', prev: q.hud.modal});`],      // TOMES AND DEEDS (iq-m5-312)
+  ['tomes-full', `const G = q.guild, S = await import('/src/sim/skills.js'), N = Object.keys(G.heroes), d = Math.floor((G.clock || 0)/1800) + 1; window.__tomesWas = window.__tomesWas || JSON.stringify({heroes: G.heroes, tomes: G.tomes || null, log: G.tomeLog || null});
+    const M = c => Object.keys(S.RARE[c]).filter(id => S.RARE[c][id][1] === 'M'); N.forEach((n, i) => { const h = G.heroes[n]; h.rare = Object.assign({}, h.rare, {deeds: Object.assign({}, (h.rare || {}).deeds, {named: d, deathmark: Math.max(1, d - 3)})}); if (i === 0){ h.lv = Math.max(h.lv || 1, 82); h.rare.rite = d; h.rare.tomes = {[M(h.cls)[0]]: 3}; } });
+    G.tomes = (G.tomes || []).concat(['knight', 'warlock', 'bard', 'mage'].map(c => ({id: M(c)[2], day: d, from: 'the Sunken Halls under the Frostspine Monastery'})));
+    G.tomeLog = (G.tomeLog || []).concat([{id: M(G.heroes[N[0]].cls)[0], day: Math.max(1, d - 9), from: 'the Ashen Court of the Hollow King', who: N[0], read: d, rank: 3}]);
+    q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'collections', prev: q.hud.modal}); q.hud.open({k: 'tomes', prev: q.hud.modal});`],
+  ['tomes-full-p2', `q.hud.modal.pg = Object.assign({}, q.hud.modal.pg, {tomes: 1});`],
+  ['tomes-back', `const G = q.guild; if (window.__tomesWas){ const W = JSON.parse(window.__tomesWas); G.heroes = W.heroes; if (W.tomes) G.tomes = W.tomes; else delete G.tomes; if (W.log) G.tomeLog = W.log; else delete G.tomeLog; window.__tomesWas = null; } q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'collections', prev: q.hud.modal});`],
   ['rival-hall', `const G = q.guild, Wb = await import('/src/sim/warband.js'), W = Wb.fixWar(G), z = G.realm.rivals.list.find(r => r.alive && r.heroes.length >= 4); W.replays.push({at: 990000, day: 1, name: z.name, cols: z.banner.cols, won: false, inputs: Wb.raidInputs(G, z, {names: Object.keys(G.heroes).slice(0, 4)}, 990000)}); q.hud.modal = null; q.hud.onWatchWar(990000, false); await new Promise(r => setTimeout(r, 1500));`],
   ['rival-hall-out', `q.hud.modal = null; q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 300));`],
   ['charter-presets', `q.hud.modal = null; const P = await import('/src/sim/presets.js'); P.applyPreset(q.guild, 'careful'); q.hud.open({k: 'charter', prev: {k: 'guild'}});`],      // Charter presets (iq-m5-266)

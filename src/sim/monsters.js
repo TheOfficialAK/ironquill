@@ -351,7 +351,8 @@ export function settleMonsters(g, run, feed, trophy){
     for (const [f, n] of Object.entries(slain)){ const c = (carry[f] || 0) + n*.1, add = Math.floor(c); carry[f] = Math.round((c - add)*100)/100; if (add) BZ.kills[f] = (BZ.kills[f] || 0) + add; } }
   for (const fam of Object.keys(FAMILIES)){ const t = tierOf(BZ.kills[fam] || 0);
     if (t > was[fam] && !BZ.done[fam]) feed(`The Bestiary: ${BEST_TIERS[t - 1].name} of ${FAMILIES[fam].plural} (${whole(BEST_TIERS[t - 1].kills)} slain). +${Math.round(BEST_TIERS[t - 1].b*100)}% damage and armour against them.`, true);
-    if (!BZ.done[fam] && completes(BZ, fam)){ BZ.done[fam] = true; feed(`The Bestiary's chapter on ${FAMILIES[fam].plural} is complete: +${Math.round(BEST_DONE*100)}% damage and armour against them, and +10% gold and loot from them, for good.`, true); } }
+    if (!BZ.done[fam] && completes(BZ, fam)){ BZ.done[fam] = true; (BZ.doneOn || (BZ.doneOn = {}))[fam] = Math.floor((g.clock || 0)/1800) + 1;      /* the day it was whole, for TOMES AND DEEDS (iq-m5-312; realm.js dayNo, its DAY of 1800 written here to keep this file's imports few) */
+      feed(`The Bestiary's chapter on ${FAMILIES[fam].plural} is complete: +${Math.round(BEST_DONE*100)}% damage and armour against them, and +10% gold and loot from them, for good.`, true); } }
   // the last few contracts' combinations, for the director
   M.recent = (M.recent || []).concat(mon.roster || []).slice(-15);
   // the champion: slain, escaped with a title, or back again stronger

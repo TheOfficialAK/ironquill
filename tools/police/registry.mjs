@@ -133,6 +133,7 @@ import * as SC274 from './scenecam274.mjs';      // road scenes hold their frame
 import * as UI289 from './ui289.mjs';
 import * as SW290 from './sweep290.mjs';      // the fixes release: the speed box everywhere, the visual sweep (iq-m5-290)
 import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS, read only (iq-m5-292)      // the user's points of 14 Nov: the quest book found, the master read whole, watched scenes at the game's pace, no squad cutscene, carried out, INSTINCTS (iq-m5-289)
+import * as TOMES312 from './tomes312.mjs';      // TOMES AND DEEDS under COLLECTIONS: tomes found and read, deeds of legend by calling, never an unlearned name (iq-m5-312)
 import * as COLL310 from './coll310.mjs';      // the collections catching up with M6: War, Beasts and Together, the beasts' curios, relics and trophies, D6A (CG1)
 import * as CP285 from './camp285.mjs';      // the camp framed, sleepers in their beds, sitters on their seats, the camp struck before they go (iq-m5-285)
 import * as WV275 from './weave275.mjs';      /* the final weave audit: every grade a rank opens charted and open, the map to browse holds still (iq-m5-275) */
@@ -215,6 +216,7 @@ export function registry(o = {}){
     ['sim', 'the camp struck: nobody stands inside another (iq-m5-290)', () => SW290.strikeBodies()], ['data', 'the visual sweep\'s finds hold (iq-m5-290)', () => SW290.finds()],
     ['data', 'the guild\'s bonds: the sheet\'s ways in and its words (iq-m5-292)', () => BONDS292.data()], ['sim', 'the guild\'s bonds read right against the save (iq-m5-292)', () => BONDS292.sim()],
     ['data', 'the collections catch up with M6: chapters, curios, relics, trophies (CG1)', () => COLL310.data()], ['sim', 'the collections catch up with M6: deeds reached, finds, a rival\'s head taken back (CG1)', () => COLL310.sim()], ['sim', 'the collections: the Rifts and the mythic grades (CG2)', () => COLL310.sim2()],
+    ['data', 'tomes and deeds: the book, its tips, its talk, no boon (iq-m5-312)', () => TOMES312.data()], ['sim', 'tomes and deeds: every tome and deed in the book, nothing unlearned named (iq-m5-312)', () => TOMES312.sim()],
     ['static', 'the realm map fills when zoomed out', () => RH292.statics()], ['tools', 'the realm map fills when zoomed out: in the browser', () => RH292.tools()],
     ['static', 'road scenes hold their frame', () => SC274.statics()], ['tools', 'road scenes hold their frame: every scene in the browser', () => SC274.tools()],
     ['static', 'camps: sleepers at their beds, sitters on their seats, struck and framed (iq-m5-285)', () => CP285.statics()], ['world', 'sleepers in their beds, every bed and facing (iq-m5-285)', () => CP285.sleepers()], ['world', 'sitters on their seats, every seat and facing (iq-m5-285)', () => CP285.seats()],

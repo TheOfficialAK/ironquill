@@ -358,19 +358,27 @@ export function rareDeed(g, names, keys){
 const rareFeed = (g, text) => { const R = g.realm; if (!R) return; R.feed.push({day: dayNo(g), text, good: true}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
 /* a mastery tome: rarely from a Grade VII or VIII final boss (more often when a named monster fell too). It goes to the
    hero of its calling who can read it (the Company first); if nobody can yet, it waits on the shelf until someone can. */
+export const TOME_ODDS = {grade: 7, base: .06, champion: .04};      // (told on the handbook's page on rare skills, held by tools/police/handbook.mjs rareWays)
 export function rollTome(g, run, seed){
   const shelf = (g.tomes = g.tomes || []), R = run.result || {}, site = run.site && siteById(run.site);
-  if (R.won && site && site.grade >= 7 && !run.squadName){ const r = rng(hashSeed(seed, 'tome')), M = R.monsters || {};
-    if (r() < .06 + (M.champion && M.champion.slain ? .04 : 0)){ const cls = r.pick(CALLINGS), ids = Object.keys(RARE[cls]).filter(id => RARE[cls][id][1] === 'M');
-      const id = r.pick(ids); shelf.push({id, day: dayNo(g)}); rareFeed(g, `A mastery tome! "${skillOf(id).name}" came out of ${site.name}. Only a ${cls} of level ${RARE[cls][id][2]} or more can read it.`); } }
+  if (R.won && site && site.grade >= TOME_ODDS.grade && !run.squadName){ const r = rng(hashSeed(seed, 'tome')), M = R.monsters || {};
+    if (r() < TOME_ODDS.base + (M.champion && M.champion.slain ? TOME_ODDS.champion : 0)){ const cls = r.pick(CALLINGS), ids = Object.keys(RARE[cls]).filter(id => RARE[cls][id][1] === 'M');
+      const id = r.pick(ids); shelf.push({id, day: dayNo(g), from: site.name}); rareFeed(g, `A mastery tome! "${skillOf(id).name}" came out of ${site.name}. Only a ${cls} of level ${RARE[cls][id][2]} or more can read it.`); } }
   // the shelf: each tome to the strongest who can read it and still gains from it
   const C = (g.company && g.company.members) || [];
   for (let i = shelf.length - 1; i >= 0; i--){ const t = shelf[i], S = skillOf(t.id); if (!S) { shelf.splice(i, 1); continue; }
     const who = Object.entries(g.heroes).filter(([, h]) => h.cls === S.cls && (h.lv || 1) >= S.lv && (((h.rare || {}).tomes || {})[t.id] || 0) < MAX_RANK)
       .sort((a, b) => (C.includes(b[0]) ? 1000 : 0) + (b[1].lv || 1) - (C.includes(a[0]) ? 1000 : 0) - (a[1].lv || 1))[0];
     if (!who) continue; const [n, h] = who, T = ((h.rare = h.rare || {}).tomes = h.rare.tomes || {}), had = T[t.id] || 0; T[t.id] = had + 1; shelf.splice(i, 1);
+    noteTome(g, t, n, T[t.id]);
     rareFeed(g, had ? `${n} studies the tome again: ${S.name} rises to rank ${T[t.id]}.` : `${n} reads the mastery tome and learns ${S.name}: ${S.desc}`); }
 }
+/* the tomes read, kept for TOMES AND DEEDS under COLLECTIONS (iq-m5-312, sim/tomebook.js): each tome as it was found (the
+   day, where from) and who read it, on what day, to what rank; the newest TOME_LOG kept. A record only: nothing reads it
+   but the book and its talk. An older save has none: the book reads its tomes back from the heroes (h.rare.tomes) */
+export const TOME_LOG = 60;
+function noteTome(g, t, who, rank){ const L = Array.isArray(g.tomeLog) ? g.tomeLog : (g.tomeLog = []);
+  L.push({id: t.id, day: t.day || null, from: t.from || null, who, read: dayNo(g), rank}); if (L.length > TOME_LOG) L.splice(0, L.length - TOME_LOG); }
 /* how a known skill gains its next rank, in plain words, from the rules in known() above (iq-m5-071: the hero page's
    popup says it): a calling's skill by level once (rank 2), then skill books and a famous trainer's lessons; a path's
    skill thirty levels on, then books; a mastery skill by another tome; a legendary one every twelve levels past 50 */

@@ -178,7 +178,7 @@ function arrive(g, c){
   if ((K.gems || []).length){ addGems(g, K.gems); done.push(K.gems.length === 1 ? 'a gem' : `${K.gems.length} gems`); }
   for (const b of K.books || []) gainBook(g, rng(hashSeed('courierbook', b.key, g.realm.seed)), `Brought by courier from the library in ${placeName(c.place)}`, b.cls);
   // won at the auction (sim/auction.js): a mastery tome for the archive shelf, a relic for a podium, a master for the forge
-  for (const id of K.tomes || []){ (g.tomes = g.tomes || []).push({id, day: dayNo(g)}); done.push('a mastery tome for the archive shelf'); }
+  for (const id of K.tomes || []){ (g.tomes = g.tomes || []).push({id, day: dayNo(g), from: 'the Highmoor auction'}); done.push('a mastery tome for the archive shelf'); }
   for (const r of K.relics || []){ gainRelic(g, r.id, r.from); done.push('a relic'); }
   for (const id of K.masters || []){ const F = fixForge(g); if (!F.masters.includes(id)){ F.masters.push(id); done.push(`${MASTERS[id].name}, who takes the forge`); } }
   if (K.mount && (g.realm.stable || 0) < K.mount.tier){ g.realm.stable = K.mount.tier; done.push(K.mount.name.toLowerCase()); }

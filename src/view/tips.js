@@ -79,6 +79,7 @@ import { WEAR_TIPS } from '../sim/wear.js';
 import { READ_TIPS } from '../sim/itemread.js';
 import { CAMP_TIPS } from '../sim/campnight.js';
 import { DCAMP_TIPS } from '../sim/dungeoncamp.js';
+import { TOME_TIPS } from '../sim/tomebook.js';      // TOMES AND DEEDS (iq-m5-312)
 import { deedTips } from '../sim/deeds.js'; import { FAME_TIPS } from '../sim/fame.js'; import { COLL_TIPS } from '../sim/collections.js';      // collections (iq-m5-191)      // camping inside a long dungeon (iq-m5-130)
 import { TREASURY_TIPS } from '../sim/treasury.js';
 import { FINDER_TIPS } from '../sim/finder.js';
@@ -426,8 +427,8 @@ for (const k of Object.keys(GEMS)) TIPS['gem:' + k] = Object.assign({}, gemTip({
 for (const [id, R] of Object.entries(RELICS)) TIPS['relic:' + id] = Object.assign({title: R[0], what: `A relic, one of a kind. ${dot(R[4])}`, forWhat: `On a podium in the hall: ${dot(R[3].charAt(0).toLowerCase() + R[3].slice(1))}`}, RELIC_HOW[id] ? {how: RELIC_HOW[id]} : {});      // (the beasts' relics their own HOW, CG1)
 /* skills, of a calling and rare (an unlearned book, tome or deed skill is never shown, so never asked for) */
 export function skillTip(id){ const S = skillOf(id); if (!S) return null;
-  const how = S.tier === 'M' ? `A mastery skill: a ${S.cls} of level ${S.lv} or more reads its tome, which rarely drops from a Grade VII or VIII final boss.` : S.tier === 'L' ? `A legendary skill: from level ${S.lv}, ${DEED_WORD[S.deed] || 'a great deed'}.` : S.tier === 'A' ? 'An ascended skill: level 100, and the rite at the Ashgate at the main story\'s end.' : S.lv ? `Learned at level ${S.lv}, by itself.` : 'Learned only from a skill book: from dungeons, a library or a town\'s people.';
-  return {title: S.name, what: dot(S.desc), forWhat: `A ${S.tier ? TIER_WORD[S.tier].toLowerCase() + ' ' : ''}skill of the ${S.cls}. Carried into a fight, it ranks up to 5 as the hero grows.`, how: `${how} Carry it from the hero's page.`, page: 'skills'}; }
+  const how = S.tier === 'M' ? `A mastery skill: a ${S.cls} of level ${S.lv} or more reads its tome, found now and then in the Company's won contracts at Grade VII or deeper, or at the Highmoor auction.` : S.tier === 'L' ? `A legendary skill: from level ${S.lv}, ${DEED_WORD[S.deed] || 'a great deed'}.` : S.tier === 'A' ? 'An ascended skill: level 100, and the rite at the Ashgate at the main story\'s end.' : S.lv ? `Learned at level ${S.lv}, by itself.` : 'Learned only from a skill book: from dungeons, a library or a town\'s people.';
+  return {title: S.name, what: dot(S.desc), forWhat: `A ${S.tier ? TIER_WORD[S.tier].toLowerCase() + ' ' : ''}skill of the ${S.cls}. Carried into a fight, it ranks up to 5 as the hero grows.`, how: `${how} Carry it from the hero's page.`, page: S.tier ? 'rareskills' : 'skills'}; }      // (a rare skill's page: Rare skills, tomes and deeds, iq-m5-312)
 for (const cls of Object.keys(SKILLS)) for (const id of Object.keys(SKILLS[cls])) TIPS['skill:' + id] = skillTip(id);
 for (const cls of Object.keys(RARE)) for (const id of Object.keys(RARE[cls])) TIPS['skill:' + id] = skillTip(id);
 for (const [k, t] of Object.entries(TIER_WORD)) TIPS['skilltier:' + k] = {title: `${t} skills`, what: {M: 'Rare skills learned from mastery tomes.', L: 'Rare skills won by legendary deeds.', A: 'The rarest skills, from the rite at level 100.'}[k], forWhat: 'Stronger than a calling\'s own skills; they stay hidden until learned.'};
@@ -682,7 +683,7 @@ const HOW = {
   skills: 'Learned by level and from skill books; rare ones from tomes, deeds and the rite. Choose the four on the hero\'s page.',
   carried: 'Tap a known skill on the hero\'s page to carry it or set it down; the Steward fills any empty slot, and finds room for a stun or a mark when the hero knows one (never in place of one you chose).',
   skillRank: 'Ranks rise with levels; a skill book of a known skill adds one, and each tome read again adds one to a mastery skill.',
-  rareSkills: 'Mastery: a tome from a Grade VII or VIII final boss, read at level 60 to 80. Legendary: from level 50, a deed of legend. Ascended: level 100 and the rite at the Ashgate.',
+  rareSkills: 'Mastery: a tome from the Company\'s won contracts in Grade VII and deeper dungeons, read at level 60 to 80. Legendary: from level 50, a deed of legend. Ascended: level 100 and the rite at the Ashgate.',
   contract: 'Pick a site as the Company\'s next stop, or let the Steward choose; squads take their own.',
   grade: 'Each grade opens with a rank and must be charted by the Map Room.',
   deathmark: 'Every Grade III or harder site ends in one. Win it to clear the site; a win also counts as a deed of legend.',
@@ -782,7 +783,7 @@ export function howFor(key, t){
     case 'kind': return 'Dropped in dungeons, sold in markets and armouries, or forged at the forge.';
     case 'gem': return gemTip({k: a, t: +(b || 0), fam: 'undead'}).how;
     case 'relic': return HOW.relics;
-    case 'skilltier': return {M: 'Read a mastery tome at level 60 to 80; tomes drop rarely from Grade VII and VIII final bosses.', L: 'From level 50, a deed of legend: a named monster slain, a Deathmark battle won, a Bestiary chapter, a crowning, or a relic on a podium.', A: 'Level 100, and the rite at the Ashgate at the main story\'s end.'}[a] || null;
+    case 'skilltier': return {M: 'Read a mastery tome at level 60 to 80; tomes come now and then from the Company\'s won contracts in Grade VII and deeper dungeons.', L: 'From level 50, a deed of legend: a named monster slain, a Deathmark battle won, a Bestiary chapter, a crowning, or a relic on a podium.', A: 'Level 100, and the rite at the Ashgate at the main story\'s end.'}[a] || null;
     case 'fam': return 'Met in dungeons of every grade; kills by the Company and the squads (at half) raise the chapter. See the BESTIARY.';
     case 'role': return 'Beat one in a fight against each family; the BESTIARY marks the roles beaten.';
     case 'btier': return `At ${whole(BEST_TIERS[+a].kills)} kills of one family, counted by itself.`;
@@ -840,6 +841,7 @@ addTips(WAR_TIPS);      // raids on rival halls and the war chest (iq-m5-276)
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
 addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS);      // the Company's camp (iq-m5-100)
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
+addTips(TOME_TIPS);      // TOMES AND DEEDS under COLLECTIONS (iq-m5-312)
 addTips(BOND_TIPS); addTips(FINDER_TIPS); addTips(RUN_TIPS); addTips(DISMISS_TIPS); addTips(PRESET_TIPS); addTips(ANNALS_TIPS);      // the Party Finder (iq-m5-211)
 addTips(TYPE_TIPS);      // armour by type (iq-m5-242)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
