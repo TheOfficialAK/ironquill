@@ -123,6 +123,7 @@ import { SERVICE_USE } from '../sim/services.js';
 import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from './servicesheet.js';
 import { makersSheet } from './makerssheet.js';
 import { raidsSheet, raidAskCard } from './raidsheet.js';      // RAIDS: rival halls and the war chest (iq-m5-276)
+import { adaptLine } from '../sim/adapt.js';      // enemies that adapt (M6.5)
 import { riftsMode, setRiftsMode, riftsOpen, RIFTS_MODES, RIFTS_WORDS, riftLines } from '../sim/rifts.js';      // Hollow Rifts (M6.5)
 import { poss, warReplay, warLive, raidsMode, setRaidsMode, raidingOpen, RAIDS_MODES, RAIDS_WORD } from '../sim/warband.js';
 import { lookLine } from '../sim/rivalhall.js';      // another guild's hall in words (iq-m5-276)
@@ -857,7 +858,7 @@ export class Hud {
           this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { setRaidsMode(G, v); save(); }, tip: 'raids:' + v}); });
         dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
     // Hollow Rifts (M6.5): THE STEWARD'S, ASK ME, NEVER
-    { const M0 = riftsMode(G), dl = wrap(({steward: 'The Steward takes a Hollow Rift when one is open near the Company\'s level and nothing more pressing waits; squads may take one too from rank C.', ask: 'The Steward leaves the Rifts to you: send the Company with GO HERE NEXT on a Rift\'s sheet. Squads may still take one from rank C.', never: 'Nobody from the guild goes into the Rifts, squads included.'})[M0] + (riftsOpen(G) ? '' : ' (Rifts open at rank D.)'), w - 20);
+    { const M0 = riftsMode(G), dl = wrap(({steward: 'The Steward takes a Hollow Rift when one is open near the Company\'s level and nothing more pressing waits; squads may take one too from rank C.', ask: 'The Steward leaves the Rifts to you: the Company goes into one only when you send it there. Squads may still take one from rank C.', never: 'Nobody from the guild goes into the Rifts, squads included.'})[M0] + (riftsOpen(G) ? '' : ' (Rifts open at rank D.)'), w - 20);
       B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'RIFTS', x + 10, by, DIM, 'left', 'riftsMode'); const yy = by + 10, bw = Math.floor((w - 28) / 3);
         RIFTS_MODES.forEach((v, i) => { const bx = x + 10 + i*(bw + 4), sel = M0 === v;
           nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
@@ -2127,7 +2128,8 @@ export class Hud {
         T(g, P.next ? `${whole(P.kills)} / ${whole(P.next)} slain` : `${whole(P.kills)} slain`, x + 10, yy, DIM);
         this.tipT(g, `CHAMPIONS ${Math.min(P.champs, BEST_CHAMPS)}/${BEST_CHAMPS}`, x + w - 10, yy, P.champs >= BEST_CHAMPS ? GREEN : FAINT, 'right', 'champion'); yy += 11;
         ROLES.forEach((r, i) => { const bx = x + 10 + i*(cw + 3), on = P.roles.includes(r); g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(bx, yy, cw, 11); g.fillStyle = on ? '#5a8a4a' : '#2c2839'; g.fillRect(bx, yy + 10, cw, 1);
-          T(g, fit(SHORT[r], cw - 2), bx + cw/2, yy + 3, on ? GREEN : FAINT, 'center'); this.tipHit(bx, yy - 1, cw, 13, 'role:' + r); }); }}); }
+          T(g, fit(SHORT[r], cw - 2), bx + cw/2, yy + 3, on ? GREEN : FAINT, 'center'); this.tipHit(bx, yy - 1, cw, 13, 'role:' + r); }); }});
+      { const al = adaptLine(G, fam); if (al) B.push(this.tb(g, al, x + 10, w - 20, '#ffb070', 4, 'adapt')); } }      // a family that has adapted to the Company (sim/adapt.js, M6.5)
     // the masters of the sites the guild has put down (sim/monsters.js recordBoss, iq-m5-054)
     { const MS = Object.entries(BZ.bosses || {}).sort((a, b) => (b[1].last || 0) - (a[1].last || 0));
       B.push({h: 11, draw: by => this.tipT(g, `MASTERS SLAIN  ${MS.length}`, x + 10, by, FAINT, 'left', 'masters')});

@@ -17,7 +17,8 @@ import { poolKeeps } from './muster.js';
 import { rng, hashSeed } from './rng.js';
 import { famsOf, leanOf, SITE_SET, SETTINGS } from './settings.js';
 import { SIGNATURES, SIG_OF_FAM, LAD, AURAS } from './ladder.js';
-import { siteKindOf } from './puzzles.js';      // (the grand dungeons, M6.5: sim/trip.js isGreat's own test, kept here so no import goes round in a circle)
+import { siteKindOf } from './puzzles.js';
+import { adaptRoles } from './adapt.js';      // enemies that adapt (M6.5)      // (the grand dungeons, M6.5: sim/trip.js isGreat's own test, kept here so no import goes round in a circle)
 const GREAT_KINDS = new Set(['crypt', 'abbey', 'mine', 'gate', 'fort', 'temple', 'giant', 'vault', 'forge', 'feyhall']);
 const isGreat = site => !!site && site.grade >= 3 && !site.dyn && GREAT_KINDS.has(siteKindOf(site)) && hashSeed(site.id, 'great') % 5 < 2;      // the mythic masters (iq-m5-077)      // the families each dungeon's setting breeds (iq-m5-067)
 
@@ -287,7 +288,7 @@ export function directorRoster(g, site, seed){
   const main = site.family && FAMILIES[site.family] ? site.family : r() < .7 ? order[0] : r.pick(fams), second = r.pick(fams.filter(f => f !== main));
   const list = [];
   const lean = leanOf(site), elW = f => !lean ? null : FAMILIES[f].elements.some(([e]) => e === lean) ? FAMILIES[f].elements.map(([e, w]) => [e, e === lean ? w + 3 : w]) : null;      // (a setting's cold or heat, iq-m5-067d)
-  for (const [fam, role] of [[main, r.pick(FRONT)], [main, r.pick(FRONT)], [second, r.pick(FRONT)], [main, r.pick(RANGED)], [second, r.pick(RANGED)]]){
+  for (const [fam, role] of adaptRoles(g, [[main, r.pick(FRONT)], [main, r.pick(FRONT)], [second, r.pick(FRONT)], [main, r.pick(RANGED)], [second, r.pick(RANGED)]])){      // (a family that has adapted answers the Company's way, sim/adapt.js, M6.5)
     const m = buildOne(r, fam, role, elW(fam), recent.concat(list.map(monKey))); list.push(m); }
   let champion = null;
   const due = (M.named || []).filter(n => (n.dueAt || 0) <= beastClock(g)).sort((a, b) => a.dueAt - b.dueAt)[0];

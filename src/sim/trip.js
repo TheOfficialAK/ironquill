@@ -17,9 +17,11 @@ import { rng, hashSeed } from './rng.js';
 import { speak } from './voices.js';
 import { entrances, pickEntrance, entState } from './realm.js';
 import { planLadder, ladderRecent } from './ladder.js';
-import { heatFor, applyHeat } from './heat.js';
+import { heatFor, applyHeat } from './heat.js';      // the Heat dial (iq-m5-203)
 import { isRift, riftHeat } from './rifts.js';      // Hollow Rifts (M6.5)
-import { graidOpts } from './guildraid.js';      // guild raids of three parties (M6.5)      // the Heat dial (iq-m5-203)
+import { graidOpts } from './guildraid.js';      // guild raids of three parties (M6.5)
+import { adaptWord } from './adapt.js';      // enemies that adapt (M6.5)
+import { famsOf } from './settings.js';
 import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, pickContract, pickSalt, travelHours, tripPath, dayNo, weatherAt, chart, blocked, floorsOf, ROADS, NODES, pathLen } from './realm.js';
 import { chooseParty, ensureClasses, injured, guildLevel } from './hall.js';
 import { stewardEquip, startOf, addToStash } from './guild.js';
@@ -30,7 +32,7 @@ import { questTitle } from './questlog.js';
 import { questOpts, lairBoss, qdDepart } from './questdungeons.js';
 import { legAt, modeName, withNights, hourOfClock, planAround } from './travel.js';
 const hourOfDay = g => ((g.clock || 0) % DAY) / HOUR;
-import { directorRoster, championSpec, siteBosses } from './monsters.js';
+import { directorRoster, championSpec, siteBosses, FAMILIES } from './monsters.js';
 import { tenantsOf } from './refill.js';
 import { taleFor } from './tales.js';
 import { offerMaster } from './forge.js';
@@ -404,7 +406,7 @@ export function tripStep(g){
     const qsite = dest ? null : questSite(g, lv);      // (sim/company.js: a story's dungeon even when the Company has outgrown it, iq-m5-060)
     const cw = dest || qsite ? null : campWork(g, lv), site = dest ? siteById(dest) : qsite || cw || pickContract(g, lv, null, placePt(place), pickSalt(T));      // working from a forward camp: work near it first (sim/camps.js)
     // why the Steward chose it, said in the feed (the user's points 13 and 25, 31 Oct)
-    const sWhy = !site ? null : dest ? (pick ? null : why) : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : `a contract to suit the Company's level (${lv}) near ${placeName(place)}` + ((c => c ? ', ' + leanWords(c) : '')(commLean(g, site).c));      // (a site the Steward named itself: the quest the player tracks, sim/questlog.js)
+    const sWhy = !site ? null : dest ? (pick ? null : why) : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : `a contract to suit the Company's level (${lv}) near ${placeName(place)}` + ((c => c ? ', ' + leanWords(c) : '')(commLean(g, site).c)) + adaptWord(g, famsOf(site), f => (FAMILIES[f] || {}).plural || f);      // (a family there that has adapted, sim/adapt.js, M6.5)      // (a site the Steward named itself: the quest the player tracks, sim/questlog.js)
     if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)
     // one of the Company out on a Party Finder run with nobody in their seat: never a suicide mission (sim/finder.js longOdds)
     { const gap = unfilled(g, F.stand); if (gap.length){ const lo = longOdds(g, site, F.names);

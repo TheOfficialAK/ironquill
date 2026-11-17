@@ -84,6 +84,21 @@ export async function graid(o){
   if (!done) err('In weeks of play no guild raid was ever fought.');
   return out; }
 
+/* enemies that adapt (M6.5, a1 A, a2 A): the pace, the counters, a step one slot of five, the tips and page; a guild played
+   for months: steps climb with one way of fighting and never past three, no fault, no continuity break */
+export async function adapt(o){
+  const out = [], err = (t, w) => out.push(F('error', 'enemies that adapt (M6.5)', t, w || 'src/sim/adapt.js'));
+  const AD = await imp('src/sim/adapt.js'), TIP = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js');
+  if (AD.ADAPT.rank !== 'D' || AD.ADAPT.wins !== 10 || AD.ADAPT.fade !== 10 || AD.ADAPT.max !== 3 || AD.ADAPT.month !== 28) err('The pace is not as signed off (rank D, a step after ten wins, three at most, ten fights or a month to fade).');
+  if (AD.wayOf(['knight', 'paladin', 'mage', 'cleric']) !== 'shields' || AD.wayOf(['ranger', 'mage', 'berserker', 'rogue']) !== 'notank' || AD.wayOf(['knight', 'mage', 'warlock', 'cleric']) !== 'spells') err('The Company\'s way of fighting is read wrong.');
+  const g = {realm: {adapt: {fam: {undead: {step: 2, way: 'blades'}}, log: []}}}, S = AD.adaptRoles(g, [['undead', 'brute'], ['undead', 'brute'], ['beast', 'brute'], ['undead', 'caster'], ['beast', 'archer']]);
+  if (S.filter(s => s[0] === 'undead' && s[1] === 'archer').length !== 2 || S.filter(s => s[0] === 'beast' && s[1] === 'brute').length !== 1) err('A step changes other than one slot of its own family.');
+  const T0 = TIP.tipOf('adapt'); if (!T0 || !T0.how || HB.pageFor('adapt') !== 'adapt' || !HB.HANDBOOK.find(p => p.id === 'adapt')) err('Enemies that adapt lack their tip, HOW or handbook page.', 'src/view/handbook.js');
+  const P = await import('../adapt298.mjs'), R = P.playAdapt(0, o && o.quick ? 60 : 90, {rank: 'C', level: 34});
+  if (R.breaks.length) err(`Months of play broke continuity ${R.breaks.length} times.`, 'src/sim/continuity.js'); for (const f of R.seen.faults.slice(0, 3)) err(f);
+  if (!R.seen.ups) err('In months with one line-up no family ever adapted.'); if (R.seen.maxStep > 3) err('A family adapted past three steps.');
+  return out; }
+
 export async function determinism(){
   const out = [], P = await import('../rifts298.mjs'), a = P.playRifts(1, 14, {rank: 'C', level: 34}), b = P.playRifts(1, 14, {rank: 'C', level: 34}), key = R => JSON.stringify([R.F.log, R.F.clears, [...R.seen.opened]]);
   if (key(a) !== key(b)) out.push(F('error', AREA, 'The same guild played its Rifts differently twice.', AT));
@@ -91,6 +106,7 @@ export async function determinism(){
 
 export async function canary(){
   const RF = await imp(AT), mk = (n, o) => Object.assign({id: 'r' + n, name: 'Rift ' + n, dyn: 'rift', rift: {mods: ['mod:cursed', 'hunted']}, until: 9}, o || {});
+  const AD = await imp('src/sim/adapt.js'), fa = AD.adaptFaults({realm: {adapt: {fam: {undead: {step: 5, way: 'blades'}}}}}); if (!fa.length) return [F('error', 'canary', 'Enemies that adapt: a family at step 5 was not caught.', 'src/sim/adapt.js')];
   const g = {clock: 20*1800, realm: {}}, f = RF.riftFaults(g, [mk(1), mk(2, {rift: {mods: ['a', 'b', 'c', 'd', 'e']}}), mk(3, {until: 40})]);
   const want = [/3 Rifts open/, /5 conditions/, /past its time/].filter(re => !f.some(t => re.test(t)));
   return want.length ? [F('error', 'canary', `Hollow Rifts: the check missed ${want.map(String).join(', ')}.`, AT)] : []; }
