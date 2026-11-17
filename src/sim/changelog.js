@@ -5,7 +5,7 @@
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
   {v: 'iq-m5-316', date: '17 Nov', lines: [
-    'The south filled: about thirty new dungeons across the Heartland, the coast, the quiet villages, the fen and the Cinder Reach.',
+    'The south filled: about thirty new dungeons in the Heartland, on the coast, in the villages, the fen and the Reach.',
     'Six hamlets with things of their own to do, and sights the Steward stops at on the way.',
     'Ways into Highmoor\'s and Saltmere\'s dungeons from inside the city.']},
   {v: 'iq-m5-315', date: '17 Nov', lines: [
