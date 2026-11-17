@@ -8,6 +8,7 @@ import * as CML from './commentlint.mjs';
 import * as SND283 from './sound283.mjs';      // sound and music (iq-m5-283)
 import * as CL289 from './cloud289.mjs';
 import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS (iq-m5-292)      // the cloud's save decisions (iq-m5-289)
+import * as TH307 from './talkhook.mjs';
 import * as SW290 from './sweep290.mjs';      // the speed box wherever time runs (iq-m5-290)
 import * as KN from './known.mjs';
 import * as PACE from './pace.mjs';
@@ -117,6 +118,7 @@ async function soundCanary(){ const R = await imp('src/sim/run.js');
   return play(7, false) !== play(7, true) ? [] : fail('sound', 'the sim check would not catch a cue read that nudged the run.', 'tools/police/sound283.mjs'); }
 
 export const CANARIES = [
+  {name: 'talk everywhere', guards: 'data:talk everywhere: every event kind has its row and its lines (iq-m5-307)', fn: async () => (await TH307.canary()) ? [] : fail('talk everywhere', 'a kind with no row or an enforced voice with no line was not caught.', 'tools/police/talkhook.mjs')},
   {name: 'the camp struck, bodies apart', guards: 'sim:the camp struck: nobody stands inside another (iq-m5-290)', fn: async () => (await SW290.strikeCanary()) ? [] : fail('the camp struck, bodies apart', 'every load set down on one spot was not caught.', 'tools/police/sweep290.mjs')},
   {name: 'the speed box wherever time runs', guards: 'static:the speed box wherever game time runs (iq-m5-290)', fn: async () => (await SW290.canary()) ? [] : fail('the speed box wherever time runs', 'a town card drawn without its speed box was not caught.', 'tools/police/sweep290.mjs')},
   {name: 'the guild\'s bonds read right', guards: 'sim:the guild\'s bonds read right against the save (iq-m5-292)', fn: async () => (await BONDS292.canary()) ? [] : fail('the guild\'s bonds read right', 'a reader that drops a bond, misreads a word or writes to the guild was not caught.', 'tools/police/bonds292.mjs')},

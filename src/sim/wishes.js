@@ -13,6 +13,8 @@ import { whole } from './numfmt.js';
 import { stressWish } from './stress.js';
 import { rng, hashSeed } from './rng.js';
 import { dayNo } from './realm.js';
+import { hookNow } from './talkhook.js';      /* the guild's other heroes' own moments told to the talk hook (TK6, iq-m5-307) */
+
 import { trePrice, trePay, treFeed, treNote, stewardMay, stewardMayAny, stewardActed, treOpen, fixTreasury } from './treasury.js';
 import { traitsOf } from './people.js';
 
@@ -65,7 +67,7 @@ export function whyNotWish(g, id){ const w = fixWishes(g).find(q => q.id === id)
 /* grant a wish: 'you' or 'steward'; null when done, else why not */
 export function grantWish(g, id, by){
   const why = whyNotWish(g, id); if (why) return why; const w = fixWishes(g).find(q => q.id === id), h = g.heroes[w.hero];
-  trePay(g, w.cost, 'wish', `${w.hero}'s wish: ${wishText(g, w)}`); w.state = 'granted'; w.by = by;
+  trePay(g, w.cost, 'wish', `${w.hero}'s wish: ${wishText(g, w)}`); w.state = 'granted'; w.by = by; hookNow(g, 'self:wish', {who: [w.hero]});
   h.granted = (h.granted || 0) + 1; h.mood = Math.min(1, (h.mood || 0) + WISH_TUNE.lift); stressWish(h);      // (sim/stress.js) if (w.kind === 'wedding') h.wed = true;
   treFeed(g, fill(WISHES[w.kind][2], w.hero, h), {good: true}); treNote(g, 'wish', `${w.hero}'s wish granted`);
   return null;

@@ -15,6 +15,7 @@ import { CLASSES, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMa
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
 import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS } from './stress.js';
 import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk, fightWay, friendLine } from './talk.js';
+import { hookNote } from './talknote.js';      // the dungeon's moments told to the talk hook (TK3, iq-m5-307; talk only)
 import { FRIEND_SAY } from './friendtalk.js';
 import { tacTalk, tacLine, TAC_TALK_GAP } from './battlecalls.js';      // the plan's moments in the heroes' own voices (iq-m5-225)
 import { powerAt, levelFactor, capRarity, GRADES, XPW, xpUnit, xpShare, xpNeed, MAX_LV, numScale, SPRAWL_BOSS, GRAND_BOSS } from './realm.js';
@@ -926,7 +927,7 @@ function bApi(run){ let A = BA.get(run); if (A) return A;
     tint: (f, el) => { const E = ELEMENT[el] || ELEMENT.shadow; if (E.tint) f.tint = E.tint; if (E.glow) f.glow = E.glow; },
     servant: (f, kind) => { const W = f.mech.W, s = built(f, 'elite', MECH.servant.hp, {}); if (s) s.name = (kind === 'mend' ? W.mend : W.guard).replace(/^./, c => c.toUpperCase()); return s; },
     twin: (f, share) => { const W = f.mech.W, t = built(f, 'elite', 1, {}); if (!t) return null; t.hp = t.maxHp = Math.round(f.maxHp*share); if (f.layers) t.layers = f.layers.slice(); t.big = f.big; t.tint = f.tint; t.glow = f.glow; t.twinOf = f.id; t.name = `${f.name.replace(/^The /, 'the ')}'s ${W.twin}`.replace(/^./, c => c.toUpperCase()); t.scale *= 1.3; run.events.push({type: 'rise', x: t.x, y: t.y}); return t; },
-    talk: (f, key, phase, why) => mechSay(run, f, key, phase, why)};
+    talk: (f, key, phase, why) => { hookNote(run, 'mech:' + key); return mechSay(run, f, key, phase, why); }};
   BA.set(run, A); return A; }
 /* the heroes on a master's way (sim/mechtalk.js): a bubble now and then and a friend's answer; cosmetic (the banter stream) */
 function mechSay(run, f, key, phase, why){
@@ -2606,7 +2607,7 @@ function bossAct(run, f, k, heroes, tgt){
   if (!f.scaled){ f.scaled = true; const P = partyStrength(run, true), p0 = f.p0 || P, ro = P.off / p0.off, rd = P.def / p0.def;
     if (ro > 1.001){ f.hp = Math.round(f.hp*ro); f.maxHp = Math.round(f.maxHp*ro); } if (rd > 1.001) f.scale *= rd; f.gearF = P.adds; }
   if (f.downsAt == null) f.downsAt = run.downs || 0;
-  if (!run.met.has(f.kit)){ run.met.add(f.kit); note(run, 'boss_seen', {boss: f.name}); run.events.push({type: 'bossmet', kit: f.kit}); ctx(run, 'boss', 5, 10); logLine(run, `${f.name} stirs.`, 'warn');
+  if (!run.met.has(f.kit)){ run.met.add(f.kit); note(run, 'boss_seen', {boss: f.name}); { const mk = typeof f.mythic === 'string' ? f.mythic : f.spec && typeof f.spec.mythic === 'string' ? f.spec.mythic : null; if (mk) hookNote(run, 'mythic:' + mk); } run.events.push({type: 'bossmet', kit: f.kit}); ctx(run, 'boss', 5, 10); logLine(run, `${f.name} stirs.`, 'warn');
     if (run.heat && run.heat.guard > 1 && (f.boss || f.lt) && !run.scene && !run.raid){ const L = HEAT_LOG.guard; logLine(run, L[hashSeed(run.seed >>> 0, f.kit, 'heatguard') % L.length].replace('{boss}', f.name), 'warn'); note(run, 'heat_guard', {boss: f.name});
       const hs = run.heroes.filter(h => h.alive && !h.downed && !h.asleep && !run.bubbles.some(b => b.id === h.id)), h = hs.length ? hs[hashSeed(run.seed >>> 0, f.kit, 'heatbark') % hs.length] : null;      // someone says so, a bark as the fight begins (talk can never land at first sight)
       if (h){ const t = freshBark(run, (HEAT_T.heat_guard.open[voiceOf(h)] || HEAT_T.heat_guard.open.stoic).map(x => x.split('{boss}').join(f.name)).filter(x => x.length <= TALK_FIT - 12)); if (t) bubble(run, h, voiceLine(run, h, t)); } } }      // a guardian made stronger by the Heat (iq-m5-203)

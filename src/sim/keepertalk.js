@@ -17,6 +17,7 @@
    words only, on its own random stream; the rumour (since iq-m5-127) is picked from the sim's own stream and what it
    names is charted when the Company hears it (keeperRumour, hearKeeper). Keeper dialogue lives in this file's own
    tables. */
+import { EVERY, keeperLine } from './everyday.js';      /* everyday small talk (TK, iq-m5-307) */
 import { otherLine, TALKBANK_TUNE } from './talkbank.js';
 import { personById, hearLegendFrom } from './life.js';
 import { speak } from './voices.js';
@@ -220,6 +221,7 @@ export function keeperTalk(g, K, o = {}){
   // what else is going on that a keeper would mention across the counter (sim/talkbank.js, iq-m5-202): raiders seen on the
   // road, a dungeon near by filling again, the squads passing through, the board and the shelves
   if (r() < TALKBANK_TUNE.keeper){ const x = otherLine(g, 'keeper', 'town', {place}, r); if (x && !lines.includes(x.text)) lines.push(x.text); }
+  if (r() < EVERY.keeper){ const ev = keeperLine(K.svc, r); if (ev && !lines.includes(ev)) lines.push(ev); }      // a keeper's everyday word at work (sim/everyday.js, TK)
   // the weather and the hour, said indoors
   const wx = weatherAt(g).k, sea = seasonAt(today(g)).season, closing = o.closesIn != null && o.closesIn <= 1;
   const w = r() < .6 ? pick(WX[wx]) : pick(WX[sea]); if (w) lines.push(w);

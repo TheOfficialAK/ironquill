@@ -11,6 +11,7 @@
 import { rng, hashSeed } from './rng.js';
 import { lineClear } from './path.js';
 import { LAD, AURAS, MODS, EVENTS, TWISTS, LADDER_HOOKS } from './ladder.js';
+import { hookNote } from './talknote.js';      // the moment told to the talk hook (TK3, iq-m5-307; talk only)
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 /* a hero on a bridge or at a chasm's lip is never the mark of the ladder's flames, rock or pull (the crossing is its own business, sim/puzzles.js) */
@@ -36,7 +37,7 @@ export function ladderPre(run, idx, wxMods){
 export function ladderFloor(run, A){
   const L = run.lad; if (!L) return; const d = run.d, P = L.plan, idx = run.floorIdx;
   if (P.ambush && P.ambush.floor === idx && LADDER_HOOKS.ambush) LADDER_HOOKS.ambush(run, A, idx);      // a rival party lying in wait (sim/ladder.js LADDER_HOOKS, iq-m5-116)
-  if (L.mod) A.log(MODS[L.mod].see + ` (${MODS[L.mod].name} floor)`, 'warn');
+  if (L.mod){ A.log(MODS[L.mod].see + ` (${MODS[L.mod].name} floor)`, 'warn'); hookNote(run, 'mod:' + L.mod); }
   // the mythic: an elite of this floor (else a monster in a room) made into one
   if (P.mythic && P.mythic.floor === idx){ const pool = run.foes.filter(f => f.alive && f.m && !f.minion && f.rank === 'elite'), pool2 = pool.length ? pool : run.foes.filter(f => f.alive && f.m && !f.minion && f.rank === 'normal' && f.room >= 0 && f.room !== d.exit);
     if (pool2.length) makeMythic(run, L.lr.pick(pool2), P.mythic.aura, A); }
@@ -89,7 +90,7 @@ function makeMythic(run, f, aura, A){
   f.mythic = true; f.elite = true; f.rank = f.rank === 'champion' ? 'champion' : 'elite'; f.affixes = [];
   f.hp = f.maxHp = Math.round(f.maxHp*(f.rank === 'elite' ? 1.55 : 2.4)); f.scale *= 1.12; f.big = 1.4;
   giveAura(run, f, aura, A); f.name = `${given}, a mythic ${(f.baseName || f.name).toLowerCase()}`; L.met.mythic++;
-  A.log(`Something of legend walks this floor: ${f.name}, ${AURAS[aura].name.toLowerCase()}.`, 'warn');
+  A.log(`Something of legend walks this floor: ${f.name}, ${AURAS[aura].name.toLowerCase()}.`, 'warn'); hookNote(run, 'aura:' + aura);
 }
 /* what an aura does each tick (every half second, on its own clock) */
 export function auraTick(run, heroes, A){
@@ -163,6 +164,7 @@ export function ladderTick(run, heroes, fighting, A){
   if (L.rush) rushTick(run, heroes, A);
   const ev = L.ev; if (!ev || ev.state === 'done' || ev.state === 'open' || fighting || run.busy || run.descending && ev.kind !== 'vault') return;
   const d = run.d, seen = run.roomSeen[ev.room], near = heroes.some(h => dist(h, ev) < 5), quiet = !run.foes.some(f => f.alive && f.team === 1 && f.kind !== 'cage' && (f.room === ev.room || dist(f, ev) < 7));      // (never kneel with monsters about)
+  if (seen && ev.state === 'wait' && !ev.hooked){ ev.hooked = true; hookNote(run, 'happen:' + ev.kind); }      // (told to the talk hook once it is seen; ev.hooked is the view's word only)
   if (ev.kind === 'shrine' && seen && near && quiet && ev.state === 'wait'){ run.busy = {kind: 'ladder', ph: 'gather', t: 0}; A.log('A little shrine stands here, candles long dead. Someone kneels to it.', 'warn'); return; }
   if (ev.kind === 'scout' && seen && ev.state === 'wait'){ const guards = run.foes.filter(f => f.alive && f.scoutGuard); if (guards.length){ if (!ev.heard){ ev.heard = true; A.log('A voice calls out weakly from the dark: "Here! Over here!" Monsters stand between.', 'warn'); for (const f of guards) f.aware = true; } return; }
     if (quiet) run.busy = {kind: 'ladder', ph: 'gather', t: 0}; return; }
@@ -212,6 +214,7 @@ export function twistOf(run, p){ const L = run.lad; if (!L || !L.plan.twist || L
    if (L.twisted && L.twisted !== p.id) return null; return L.plan.twist.kind; }
 export function twistBegin(run, p, A){
   const k = twistOf(run, p); if (!k) return; const L = run.lad; if (L.twisted === p.id) return; L.twisted = p.id; L.met.twist = k; p.twist = k;
+  hookNote(run, 'twist:' + k);
   if (k === 'unstable'){ p.dc = (p.dc || 0) + TWISTS.unstable.dc; A.log('The stonework here groans at the lightest touch. Careful now.', 'warn'); }
   if (k === 'guarded'){ const at = freeAt(run, A, p.at[0] + .5, p.at[1] + .5); if (at){ const f = A.spawnElite(at[0], at[1], -1); f.aware = true; const au = L.plan.auras[0]; if (au) giveAura(run, f, au, A); run.events.push({type: 'rise', x: f.x, y: f.y}); A.log(`As they touch it, a guardian stirs beside it: ${f.name}!`, 'warn'); } }
   if (k === 'echo') A.log('Every sound they make here comes back changed, as if the puzzle were listening.', 'warn');

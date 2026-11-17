@@ -25,6 +25,7 @@ import { reserve, stewardPlan } from './steward.js';
 import { spend, page } from './ledger.js';
 import { dayNo, DAY, rankIndex } from './realm.js';
 import { masterWage } from './forge.js';
+import { hookNow } from './talkhook.js';      /* the guild's spending told to the talk hook (TK5, iq-m5-307) */
 
 export const TRE_TUNE = {
   floor: 2,                                         // the Steward keeps twice the reserve before any Treasury spend
@@ -65,6 +66,7 @@ const feedLine = (g, text, o) => { const F = g.realm.feed; F.push(Object.assign(
 export function trePay(g, n, item, text){
   n = Math.round(n); if (!(n > 0) || g.gold < n) return 0;
   const T = fixTreasury(g); spend(g, n, 'treasury'); T.spent[item] = (T.spent[item] || 0) + n; const b = page(g); if (b) b.tre = (b.tre || 0) + n;      // the Steward's day book's Treasury column
+  hookNow(g, 'tre:' + item);
   if (text){ T.log.push({day: dayNo(g), item, text, gold: n}); if (T.log.length > 40) T.log.splice(0, T.log.length - 40); }
   return n;
 }

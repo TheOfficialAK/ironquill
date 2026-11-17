@@ -25,6 +25,7 @@ import { rivalAt, rivalSays } from './rivals.js';
 import { allyTarget, laneStep, allySpot, allyApproach } from './tactics.js';      // a party teamed up with the Company takes its kill order and keeps out of its lanes (iq-m5-167)
 import { WORK, est, offFloor, onFloor, onWork, othersFoe, turnBack, follow, idleWatch, spawnParty, keepApart } from './others.js';
 import { LADDER_HOOKS } from './ladder.js';      // the ladder's ambush, played here (iq-m5-116/122)
+import { hookNow } from './talkhook.js';      /* a meeting inside told to the talk hook (TK7, iq-m5-307) */
 import { jointHere, jointDone } from './waitroom.js';      // a joint run with another guild's party (iq-m5-291, 14A)
 
 export const MEET = {base: .06, perFloor: .05, max: .4, inSite: .9, near: 5.2, again: 90, againLog: 2, talk: 3.2, trade: {gold: .1, pots: 2, bandages: 2}, helpEvery: 1.6, helpHit: .07, helpBig: .02, helpBoss: .0015,
@@ -313,6 +314,7 @@ export function meetResult(run){ const M = run.meet; if (!M) return undefined;
 /* the guild remembers what passed (sim/guild.js settle): standing and deeds with a guild, the feed, and the wall */
 export function meetSettle(g, R, siteName, touchRival, feedPush){
   const M = R.meet; if (!M || !M.met) return;
+  hookNow(g, 'meet:' + (FROM_KIND[M.kind] || 'neutral'));
   const q = M.id != null ? (((g.realm || {}).rivals || {}).list || []).find(z => z.id === M.id) : null, k = M.kind, raced = M.raced;      // raced: true they won, false the Company won, null no race
   const D = ({help: 8 + (M.joined ? 4 : 0), trade: 5, ask: M.helped ? 14 : 0, nod: 1, race: raced == null ? 0 : M.contested ? -7 : 2, turn: M.beaten ? -16 : -10})[k] + (M.carried ? 12 : 0);
   const text = M.carried ? `Were found beaten in ${siteName} and carried out by the «G».` : ({help: M.joined ? `Fought the master of ${siteName} beside the «G».` : `Cleared a level of ${siteName} beside the «G».`, trade: `Traded with the «G» in ${siteName}.`, ask: `Were helped by the «G» when hurt in ${siteName}.`,

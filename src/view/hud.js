@@ -150,6 +150,7 @@ import { epithetsOf, withEpithet } from '../sim/epithets.js';
 import { friendsOf, friendName } from '../sim/friends.js';
 import { COATS } from '../sim/pastimes.js';
 import { TABS, TAB_WORD, CO, tabOf, barOf, titled, PATH, GUILD_TILES } from './sheets.js';
+import { hookNow } from '../sim/talkhook.js';      /* a path chosen, told to the talk hook (TK6) */
 import { waitsOf, tabsWaiting, firstOn, chipWaits, drawDot, markSeen, KINDS as WAIT_KINDS } from './waits.js';      // what waits for you: the dots and the leading lines (iq-m5-184, B1)      // every sheet, its tab and what opens it (iq-m5-162; the tab bar A1, iq-m5-172)
 import { finderSheet, finderHeroBlocks, MODE_LINE as FINDER_LINE, carryWithout } from './findersheet.js';      // the Party Finder's screens (iq-m5-211, PF3)
 import { waitLineFinder, finderMode, setFinderMode, FINDER_MODES, pickHero, canCarryOn } from '../sim/finder.js';
@@ -1289,7 +1290,7 @@ export class Hud {
     g.fillStyle = 'rgba(7,6,10,.55)'; g.fillRect(x + 2, y + 12, w - 4, h - 14);
     nine(g, 'slate', px, py, pw, ph, 4); rows.forEach(([l, col], i) => T(g, l, px + 8, py + 6 + i*10, col));
     const H = []; btns.forEach((b, i) => { const bx = px + 8, bw = pw - 16, by = py + rows.length*10 + 8 + i*24; nine(g, 'plate', bx, by, bw, 20, 4); T(g, fit(`TAKE THE PATH OF THE ${SUBS[b.s][0].toUpperCase()}`, bw - 8), bx + bw/2, by + 7, GOLD, 'center');
-      H.push({x: bx, y: by, w: bw, h: 20, fn: () => { if (takeSub(hh, b.s)){ hh.loadout = []; hh.loadoutSet = false; this.onGuild && this.onGuild(); this.note = {text: `${n} takes the path of the ${SUBS[b.s][0]}.`, t: 0}; } m.pop = null; }}); });
+      H.push({x: bx, y: by, w: bw, h: 20, fn: () => { if (takeSub(hh, b.s)){ hookNow(G, 'self:path', {who: [n]}); hh.loadout = []; hh.loadoutSet = false; this.onGuild && this.onGuild(); this.note = {text: `${n} takes the path of the ${SUBS[b.s][0]}.`, t: 0}; } m.pop = null; }}); });
     H.push({x: px, y: py, w: pw, h: ph, fn: () => {}}, {x, y, w, h, fn: () => { m.pop = null; }});
     this.hits.unshift(...H);
   }

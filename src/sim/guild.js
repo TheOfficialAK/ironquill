@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { hookNow } from './talkhook.js';      /* talk everywhere (TK6, iq-m5-307) */
 import { noteMechs } from './bossmech.js';
 import { commContract } from './commissions.js';
 import { stressSettle, fixStress } from './stress.js';
@@ -344,7 +345,7 @@ function graveWound(g, hero, name, run){
   const days = GRAVE_DAYS*(1 - .1*((g.rooms || {}).infirmary || 0))*(1 - relicPower(g, 'mend'));
   hero.injuredUntil = (g.clock || 0) + days*DAY; hero.graveUntil = hero.injuredUntil;
   const have = new Set(hero.scars || []), pool = Object.keys(SCARS).filter(k => !have.has(k)), r = rng(hashSeed('scar', run.seed >>> 0, name));
-  const sc = pool.length ? pool[Math.floor(r()*pool.length)] : null; if (sc) hero.scars = [...(hero.scars || []), sc];
+  const sc = pool.length ? pool[Math.floor(r()*pool.length)] : null; if (sc){ hero.scars = [...(hero.scars || []), sc]; hookNow(g, 'self:scar', {who: [name]}); }
   const site = siteById(run.site);
   g.memory.push({text: `when ${name} nearly died in the Deathmark battle${site ? ' at ' + site.name : ''}`, n: (g.contracts || 0) + 1});
   g.realm.feed.push({day: dayNo(g), text: `${name} fell in the Deathmark battle${site ? ` at ${site.name}` : ''} and was carried out gravely wounded: about ${Math.round(days)} days to mend${sc ? `, and a scar to keep: ${SCARS[sc][0]} (${SCARS[sc][1].replace(/^[^:]*: /, '')})` : ''}.`, bad: true});
