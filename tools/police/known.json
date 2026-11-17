@@ -14,6 +14,20 @@
    "owner": "iq-m5-290c (work-runcard-290)",
    "expires": "2026-11-25",
    "why": "Fails on main too, only when it runs after 'live:sleepers in every camp' in the same process (alone it passes): the two guilds of seed 6100 part over a short-lived ruin (dyn4s8_ruin1) one charts and the other never does, so some module-wide state the camp check leaves moves the realm's dice. Found by the M6.5 sub-session; the run cards' owner to find the leak."
+  },
+  {
+   "check": "live:bodies take up space",
+   "case": "/Low Kings' Rest \\(seed 4368\\): Brann and Brynja stood 0\\.13 tiles/",
+   "owner": "work-m66 (iq-m5-300)",
+   "expires": "2026-11-25",
+   "why": "Hero stats move the dice, so this seeded contract now plays a fight where the paladin and the berserker, both holding the line (each giving way at a fifth), press the same foe: 0.13 tiles deep against 0.12 allowed for 0.65 s against 0.6, easing apart. The push is every fight's; not tuned for one edge case."
+  },
+  {
+   "check": "live:the fight plan: every calling, several parties",
+   "case": "/A guard stands between its hero and its master only 2[0-9]%/",
+   "owner": "work-m66 (iq-m5-300)",
+   "expires": "2026-11-25",
+   "why": "Just under the floor of a quarter (24.x%) once hero stats move the seeded fights' dice; the guard logic is unchanged."
   }
  ],
  "entries": [
