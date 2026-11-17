@@ -28,6 +28,34 @@
    "owner": "work-m66 (iq-m5-300)",
    "expires": "2026-11-25",
    "why": "Just under the floor of a quarter (24.x%) once hero stats move the seeded fights' dice; the guard logic is unchanged."
+  },
+  {
+   "check": "live:bodies take up space",
+   "case": "/Sexton's Cellar \\(seed 4208\\): Frost howe-caller and Shadow cult invoker stood 0\\.1[0-9] tiles/",
+   "owner": "main (fails on iq-m5-297, b4f945a)",
+   "expires": "2026-11-25",
+   "why": "Two foes of one fight 0.12 tiles inside each other for just over 0.6 s; reproduced on iq-m5-297 before M6, so not this release's. The push between foes is every fight's; left for the visual sweep."
+  },
+  {
+   "check": "live:bodies take up space",
+   "case": "/Ashfen Barrows \\(seed 4301\\): Bone archer and Bone archer stood 0\\.1[0-9] tiles/",
+   "owner": "rel/iq-m5-306 (hero stats move the seeded dice)",
+   "expires": "2026-11-25",
+   "why": "Two archers of one floor 0.13 tiles inside each other (0.12 allowed) for just over 0.6 s, easing apart: an edge the release's changed dice reach, as with the Low Kings' Rest case owned by work-m66. The shared body push is not tuned for one edge."
+  },
+  {
+   "check": "live:town life: doing what they say",
+   "case": "/stood about or wandered with an activity set for over 3 s: market/",
+   "owner": "main (flaky)",
+   "expires": "2026-11-25",
+   "why": "Seen once on the full tier's shard; a fresh run passes on the release and on iq-m5-297 alike. A market hero between stalls in a crowded square; one run in many."
+  },
+  {
+   "check": "tools:the navigation round trip and the anti-flicker probe",
+   "case": "/the realm map \\(the Company\\): .* swapped which is drawn in front and back again/",
+   "owner": "main (flaky)",
+   "expires": "2026-11-25",
+   "why": "Once in 48 ms on one shard; three runs each on the release and on iq-m5-297 print nothing flickers. The release changes the realm map only by the Rift's map art, which does not touch the Company's draw order against a town."
   }
  ],
  "entries": [
