@@ -278,3 +278,45 @@ export const larkspireReached = g => !!(((g && g.realm && g.realm.epics) || {}).
 export const karrowWalked = g => !!(((g && g.realm && g.realm.epics) || {}).walked || {}).karrow;
 /* the Rimefields' frozen mere (iq-m5-187): far north of every older road, so no road's line changes for it */
 LAKES.push([690, -830, 74, 40]);
+
+/* ---------------------------------------------------------------- the south filled, SF1: the Heartland (17 Nov)
+   The design docs/designs/south-design.html, signed off D1B D2B D3A D4A D5A D6A: the Heartland's bare stretches round
+   Highmoor, Thornby and Ashcombe get ten lasting dungeons of their own, from the settings already built (sim/settings.js
+   SITE_SET; the crypts are crypt-built as the older ones are, with no entry), each a grade either side of the region's
+   band where it stands near a great town (D2B). Each on a spur road of its own, pushed after every older road, so no
+   journey between older places changes its hours and every older road keeps its place in the list (tools/northhours.mjs
+   proves the pairs); their nodes are added after every older node, so the road planner meets the older ones in the same
+   order. Placed on the Heartland's open farmland, off the Sallow, the roads, the towns and the other dungeons (the
+   realm map's checks, tools/police/realm67b.mjs). */
+export const SOUTH_NODES = {
+  n_tithe: [1880, 1790], n_kmead: [2070, 1630], n_drains: [2140, 2095], n_harrow: [2390, 2030], n_chalk: [2600, 1570], n_hesk: [2530, 1860],      // round Highmoor (the chalk and the abbey off the Kingsroad's bend at h3)
+  n_warren: [1420, 1600], n_hanging: [1310, 1945], n_tgallow: [1515, 1765],      // round Thornby
+  n_aquarry: [2870, 1700]      // past Ashcombe
+};
+Object.assign(WORLD_NODES, SOUTH_NODES);
+WORLD_ROADS.push(['c_highmoor', 'n_tithe'], ['c_highmoor', 'n_kmead'], ['c_highmoor', 'n_drains'], ['c_highmoor', 'n_harrow'], ['h3', 'n_chalk'], ['h3', 'n_hesk'],
+  ['v_thornby', 'n_warren'], ['v_thornby', 'n_hanging'], ['v_thornby', 'n_tgallow'], ['v_ashcombe', 'n_aquarry']);
+WORLD_SITES.push(
+  ['tithebarn', 'The Old Tithe Barn Cellars', 1, 3, 'n_tithe', 'farm', 'Under a roofless tithe barn west of the capital the abbey kept its dead with its grain. The grain went long ago.'],
+  ['kingsmeadow', 'Kingsmeadow Barrows', 2, 12, 'n_kmead', 'farm', 'Grassy mounds in the meadow north of the walls, where Highmoor\'s first kings were laid before it had walls at all.'],
+  ['drains', 'The Capital Drains', 3, 26, 'n_drains', 'farm', 'Where half of Highmoor\'s drains run out under the bank to the Sallow. The night-soil men stopped going in last spring.'],
+  ['harrowgate', 'Harrowgate Hillfort', 4, 34, 'n_harrow', 'hills', 'Ramparts of turf and timber on a bald hill east of the capital, older than the realm. Its chieftains never left their hall.'],
+  ['chalkkings', 'The Chalk Kings\' Hollow', 5, 46, 'n_chalk', 'hills', 'A hollow in the downs where the chalk was dug away to bare a giant\'s grave, and the giants laid in it sat up.'],
+  ['hesk', 'The Abbey of Saint Hesk', 6, 59, 'n_hesk', 'farm', 'A great abbey in the fields off the Kingsroad, given up to the briars after its last abbess went into the cloister and did not come out.'],
+  ['warren', 'Thornby Warren', 2, 10, 'n_warren', 'wood', 'A coney warren in the copse above Thornby where the rabbits dig too deep, and something under the hill digs back.'],
+  ['hangingwood', 'The Hanging Wood', 3, 22, 'n_hanging', 'wood', 'An old wood south of Thornby where the hill opens under the beeches, and the rooks sit very still.'],
+  ['thornbygallows', 'Thornby Gallows', 4, 33, 'n_tgallow', 'hills', 'The vaults dug under the gallows mound where the Kingsroad meets the north road, for those the parish would not bury.'],
+  ['ashquarry', 'Ashcombe Quarries', 2, 16, 'n_aquarry', 'hills', 'The pits that built Ashcombe Hall, worked out and left to the ivy. The house\'s gamekeepers will not walk the rim after dark.']);
+Object.assign(WORLD_OFF, {tithebarn: [-24, -18], kingsmeadow: [-26, -20], drains: [22, 20], harrowgate: [26, -18], chalkkings: [28, -18], hesk: [24, 18],
+  warren: [26, -20], hangingwood: [-26, 20], thornbygallows: [24, 22], ashquarry: [26, -18]});
+/* Highmoor's own ways in (SF1, D5A): the Highmoor Undervault and the Highmoor Sinks stand hours from the capital by the
+   roads (their mouths open in the country beyond), so each has a second way in inside the city itself, kept beside its
+   old ones: a stair down from a cellar, a grate in a square. A contract the Company sets out on from the city goes in by
+   it: the walk is through the streets (h hours), the Company is in the city while it is inside, and it comes up into
+   the city again after (sim/company.js pathBetween, sim/trip.js, sim/realm.js entrances). Nobody else uses them: rivals
+   and the squads come by the old mouths, so no other journey changes. {site: {place, name, h}} */
+export const CITY_WAYS = {
+  highvault: {place: 'highmoor', name: 'The stair in the vintners\' cellars', h: .5},
+  sinks: {place: 'highmoor', name: 'The grate in Tanners\' Square', h: .5}
+};
+export const cityWay = id => CITY_WAYS[id] || null;

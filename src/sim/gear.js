@@ -67,7 +67,7 @@ const giveUid = (g, it) => { if (it && !it.uid) it.uid = 'i' + (g.nextItem++); r
 /* the pack's load (sim/pack.js packCap): the pack takes no more once full */
 export const PACK_GEAR = 24;
 const packFull = (g, s) => s === 'company' && storeOf(g, s).filter(it => it.kind !== 'curio').length >= PACK_GEAR;
-const coSpot = g => { const T = T_(g); return !T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.phase === 'delve' ? T.site : (T.dest || T.site || T.from || 'hall'); };
+const coSpot = g => { const T = T_(g); return !T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.phase === 'delve' ? T.door || T.site : (T.dest || T.site || T.from || 'hall'); };
 /* into the store here: the pack stamps where a piece was got, as sim/pack.js stow does */
 function into(g, s, it){ delete it.pinned; giveUid(g, it); if (s === 'company' && !it.got) it.got = {at: g.clock || 0, where: coSpot(g), how: 'worn'}; storeOf(g, s).push(it); }
 /* the gear log the continuity engine reads: who handed what to whom, where (kept short) */

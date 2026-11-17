@@ -48,7 +48,7 @@ export function companyAway(g){ const T = g.realm && g.realm.trip; return !!(T &
 /* who travels with the Company now (the fighters and the wounded it carries) */
 export const withCompany = g => { const T = g.realm && g.realm.trip; return T ? [...(T.party || []), ...(T.carry || [])].filter(n => g.heroes[n]) : []; };
 /* where the Company is: a place, a site's camp, or where it is bound */
-export function companySpot(g){ const T = g.realm && g.realm.trip; if (!T) return 'hall'; return T.phase === 'home' ? (T.place || 'hall') : T.phase === 'delve' ? T.site : (T.dest || T.site || T.from || 'hall'); }
+export function companySpot(g){ const T = g.realm && g.realm.trip; if (!T) return 'hall'; return T.phase === 'home' ? (T.place || 'hall') : T.phase === 'delve' ? T.door || T.site : (T.dest || T.site || T.from || 'hall'); }
 const feed = (g, text, o) => { const F = g.realm.feed; F.push(Object.assign({day: dayNo(g), text}, o || {})); if (F.length > 80) F.splice(0, F.length - 80); };
 const logIt = (g, text) => { const P = fixPack(g); P.log.push({day: dayNo(g), text}); if (P.log.length > PACK.log) P.log.splice(0, P.log.length - PACK.log); };
 const listOf = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';

@@ -20,7 +20,7 @@
    sim/newtalk.js; FEATURES says which build each part of the bank answers to, for the language engine's check.
 
    The lines themselves stay private (the user, 3 Nov: "i want to keep the chatter a mystery"): reports count them. */
-import { placeById, RIVERS } from './world.js';
+import { placeById, RIVERS, CITY_WAYS } from './world.js';
 import { identityOf } from '../world/identity.js';      // a place's own inn, tavern and market (iq-m5-269; read only, cosmetic)
 import { SITES, DAY, HOUR, siteById } from './realm.js';
 import { seasonAt } from './calendar.js';
@@ -126,6 +126,23 @@ export const TOPICS = [
       'fen|Best eels in the fen, our market.', 'mine|Need a pick? Our stalls sell the best this side of the Reach.', 'frost|Our furs keep you alive up here. Buy two.',
       'capital|Our market has spices from across the sea.', 'lowland|Market day\'s the day to be here.', 'weald|Everything here grew on a branch this year.'),
     keeper: L('Welcome to {inn}. Mind the sign, it swings in a wind.', 'That sign\'s been over the door longer than I have.', 'The house has had that name since my grandmother\'s time.')},
+  /* a city's own way into its dungeons (SF1, the south filled, D5A; sim/world.js CITY_WAYS): the stair in a cellar and the
+     grate in a square, talked of in the city, more so when the Company has just come up by one (T.upFrom, sim/trip.js) */
+  {id: 'city_way', feat: ['iq-m5-309'], where: 'town', w: .8,
+    live: (g, o) => { const P = o && o.place && placeById(o.place); if (!P) return null; const T = (g.realm || {}).trip || {}, low = n => String(n).replace(/^The /, 'the ');
+      const ids = Object.keys(CITY_WAYS).filter(id => CITY_WAYS[id].place === P.id && siteById(id)); if (!ids.length) return null;
+      const up = T.phase === 'home' && T.place === P.id && ids.includes(T.upFrom) ? T.upFrom : null, id = up || ids[day(g) % ids.length];
+      return {k: up ? 'up' : 'near', site: low(siteById(id).name), way: low(CITY_WAYS[id].name), place: P.name}; },
+    say: L('up|Good to see the sky again. Even this sky.', 'up|wry|I\'ll smell those tunnels on my cloak for a week.', 'up|Strange, climbing out into a busy street like that.',
+      'up|tense|Nobody up here has any idea what\'s under their feet.', 'up|My boots are still wet from down there.',
+      'near|Odd to think {site} runs right under these streets.', 'near|wry|Every cellar in {place} leads somewhere it shouldn\'t.', 'near|There\'s a way down into {site} from {way}. Handy.',
+      'near|tense|I don\'t like walking over that grate at night.', 'near|At least we don\'t need the roads to reach {site} from here.'),
+    ex: L(['up|Did the market folk see us come up?', 'They saw. Nobody asked. That says something about {place}.'],
+      ['up|wry|Do we smell as bad as I think?', 'Worse. Find a bathhouse before supper.'],
+      ['near|Is it true you can get into {site} from inside the walls?', 'From {way}. We\'ve done it. Bring a lamp.'],
+      ['near|tense|What stops things climbing out the same way?', 'An iron bar and a lot of hope, I think.']),
+    folk: L('Don\'t go near {way} after dark. Things come up it.', 'My cousin dropped a ring through that grate. Never went after it.', 'The watch locks {way} at night. Mostly.'),
+    keeper: L('You went down into {site}? From inside the walls? Have a drink on the house.', 'There\'s a draught from {way} in winter you would not believe.')},
   /* places as scenes, with portraits (iq-m5-185): the shop's shelves, the tavern's tables, the notice board */
   {id: 'scenes', feat: ['iq-m5-185'], where: 'town', w: .9,
     live: (g, o) => { const P = o && o.place && placeById(o.place); return P ? {place: P.name} : null; },
@@ -974,7 +991,8 @@ export const FEATURES = {
   'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']},
   'iq-m5-276': {what: 'raiding rival halls: the warband riding and inside, a raid won or beaten off, a truce, the walls raised, the hall after a raid on it, the insurers paying back, a relic ransomed home, a sellsword band hired and riding; the rivals\' posts about it', topics: ['war_ride', 'war_after', 'war_truce', 'war_walls', 'war_aftermath', 'war_hall', 'war_table', 'war_insure', 'war_ransom', 'war_sellswords'], wall: ['raided_by', 'beat_raid']},
   'iq-m5-285': {what: 'the camp struck before the Company sets out: a word as they start to pack', leave: true},
-  'iq-m5-289a': {what: 'healing, wards and songs that reach a friendly party fighting beside the Company, and their healers helping ours; a scouted raid met at the gate', battle: ['friendHeal', 'friendThanks'], raid: ['turnout', 'hold', 'rear', 'back']}
+  'iq-m5-289a': {what: 'healing, wards and songs that reach a friendly party fighting beside the Company, and their healers helping ours; a scouted raid met at the gate', battle: ['friendHeal', 'friendThanks'], raid: ['turnout', 'hold', 'rear', 'back']},
+  'iq-m5-309': {what: 'the south filled, the Heartland: a city\'s own way into its dungeons, gone down and come up by', topics: ['city_way']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
@@ -982,6 +1000,7 @@ export const SAMPLES = {
   war_ride: [{k: 'ride', rival: 'The Gilded Horn'}, {k: 'inside', rival: 'The Gilded Horn'}], war_after: [{k: 'won', won: true, rival: 'The Gilded Horn'}, {k: 'lost', won: false, rival: 'The Gilded Horn'}], war_truce: [{rival: 'The Gilded Horn'}],
   war_walls: [{k: 'raising'}, {k: 'done'}], war_hall: ['raider', 'trader', 'builder', 'glory'].map(k => ({k, rival: 'The Gilded Horn'})), war_table: [{k: 'plan'}, {k: 'ride'}], war_insure: [{k: 'paid', gold: 1200}], war_ransom: [{k: 'home', relic: 'The Drowned Bell', rival: 'The Gilded Horn'}], war_sellswords: [{k: 'hired'}, {k: 'ride', rival: 'The Gilded Horn'}], war_aftermath: [{k: 'lost', won: false, rival: 'The Gilded Horn'}, {k: 'held', won: true, rival: 'The Gilded Horn'}],
   heat_cleared: [{k: 'three', site: 'the Frost Vault'}, {k: 'five', site: 'the Frost Vault'}],
+  city_way: [{k: 'up', site: 'the Highmoor Sinks', way: 'the grate in Tanners\' Square', place: 'Highmoor'}, {k: 'near', site: 'the Highmoor Sinks', way: 'the grate in Tanners\' Square', place: 'Highmoor'}],
   own_place: ['port', 'fen', 'mine', 'frost', 'capital', 'lowland', 'weald'].map(k => ({k, inn: 'the Red Fox', Inn: 'The Red Fox', tavern: 'the Bell', place: 'Saltmere', lay: 'ring'})),
   let_go: ['friend', 'plain'].map(k => ({k, who: 'Halvard'})),
   annals: ['proud', 'hard', 'quiet'].map(k => ({k, month: 'Highsun, Year 1137'})), charter_preset: ['bold', 'careful', 'rich', 'rank', 'hands'].map(k => ({k})),

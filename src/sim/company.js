@@ -16,7 +16,7 @@ import { arcSites } from './arcs.js';
 import { qdReadyWithCompany as qdWithCompanyReady } from './questdungeons.js';
 import { questSites } from './life.js';
 import { hasPerk } from './houses.js';
-import { placeById, WALK_PX } from './world.js';
+import { placeById, WALK_PX, cityWay } from './world.js';
 import { planTrip, legAt } from './travel.js';
 import { priceScale } from './town.js';
 import { baseFor, campWork } from './camps.js';
@@ -110,7 +110,7 @@ export function swapWhat(g, n, out){      // (n null: whoever the player chooses
   const T = g.realm && g.realm.trip, who = n || 'whoever you choose', comes = n ? `${n} arrives` : 'they arrive';
   const rq = m => ((g.realm && g.realm.rejoin) || []).find(q => q.name === m), duty = m => (g.heroes[m] || {}).duty === 'party' ? ' and goes back to the squads' : '';
   if (!companyOut(g)) return !out ? '' : rq(out) ? `${out} comes home to the hall${rq(out).phase === 'mend' || rq(out).phase === 'healers' ? ' once mended' : ''}${duty(out)}.` : `${out} stays at the hall${duty(out)}.`;
-  const goal = !T ? 'the hall' : T.phase === 'delve' ? `the camp at ${placeName(T.site)}` : placeName(T.phase === 'home' ? T.place : T.kind === 'move' ? T.dest : T.site);
+  const goal = !T ? 'the hall' : T.phase === 'delve' ? (T.door ? placeName(T.door) : `the camp at ${placeName(T.site)}`) : placeName(T.phase === 'home' ? T.place : T.kind === 'move' ? T.dest : T.site);
   const there = n && withCoNow(g, n) ? `${n} is with the Company already` : `${who} travels to meet the Company at ${goal}`;
   if (!out) return `${there}.`;
   if (!withCoNow(g, out)) return `${there}; ${out} goes home to the hall${rq(out) && rq(out).phase !== 'road' ? ' once mended' : ''}.`;
@@ -172,6 +172,9 @@ export const placePt = p => isCampId(p) ? campPt(p.slice(5)) : p === 'hall' ? [H
    rivers and sea lanes (sim/travel.js) and carries .hours, .fare and .legs; without, it is the walking road */
 export function pathBetween(a, b, g){
   const s = placePt(a), e = placePt(b);
+  // from a city into its own dungeon by the way in inside it (SF1, D5A; sim/world.js CITY_WAYS): a walk through the
+  // streets, the Company in the city while inside (door: the city), so no road and no fare
+  { const w = cityWay(b); if (w && w.place === a){ const out = [s.slice(), s.slice()]; out.hours = w.h; out.fare = 0; out.legs = null; out.door = a; return out; } }
   if (g){ const purse = (g.charter || {}).purse || 'Arm', paid = purse !== 'Save' && (g.gold || 0) >= 40;
     const P = planTrip(g, placeNode(a), placeNode(b), paid, priceScale(g), s, e) || planTrip(g, placeNode(a), placeNode(b), false, 1, s, e);
     if (P){ const out = P.pts.map(q => q.slice()); out.hours = Math.max(.5, P.hours); out.fare = P.fare; out.legs = P.legs; return out; } }

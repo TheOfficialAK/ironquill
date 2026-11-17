@@ -1126,6 +1126,7 @@ export class RealmMap {
      banner by the way in (drawn below); in a town, at its tag; home, the hall */
   companyPt(g){ const p = this.partyPt(g); if (p) return p; const T = g.realm && g.realm.trip; if (!T) return placePt('hall');
     if (T.phase === 'epic'){ const ep = epicPt(g); if (ep) return ep; }      // on an epic journey (iq-m5-187)
+    if (T.phase === 'delve' && T.door) return offPt(placePt(T.door), ...CO_INSIDE);      // gone down by a city's own way (SF1)
     const s = T.phase === 'delve' ? siteById(T.site) : T.phase === 'home' && T.place && T.place !== 'hall' && !placeById(T.place) ? siteById(T.place) : null;
     if (s) return offPt([s.x, s.y], ...(T.phase === 'delve' ? CO_INSIDE : CO_CAMP));
     const C = theCamp(g); if (C && T.phase === 'home' && T.place === C.id) return offPt(C.pt, ...CO_CAMP);
@@ -1515,7 +1516,7 @@ export class RealmMap {
     { const C = theCamp(g); if (C && T && T.phase === 'home' && T.place === C.id){ const [x0, y0] = S(C.pt[0], C.pt[1]); campScene(x0, y0, x0 - 18, y0 + 14); } }      // resting at the forward camp
     // the Company inside a dungeon (iq-m5-136): its banner planted by the way in, its tag over it, so the map shows where
     // the Company is and FIND THE COMPANY lands on it (never on another guild's party arriving at the same dungeon)
-    if (T && T.phase === 'delve' && T.site){ const s = siteById(T.site); if (s){ const [x0, y0] = S(s.x, s.y), x = x0 + CO_INSIDE[0], y = y0 + CO_INSIDE[1];
+    if (T && T.phase === 'delve' && T.site){ const s = siteById(T.site); if (s){ const d0 = T.door ? placePt(T.door) : [s.x, s.y], [x0, y0] = S(d0[0], d0[1]), x = x0 + CO_INSIDE[0], y = y0 + CO_INSIDE[1];      // (by a city's own way: its banner in the city, SF1)
       c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x - 2, y, 6, 2); c.fillStyle = P.out; c.fillRect(x, y - 22, 1, 22); c.fillStyle = '#e8c860'; c.fillRect(x, y - 23, 1, 1); gflag(c, g, x + 1, y - 21, 7, 5, Math.floor(t*3) & 1);
       this.labels.push({unit: true, own: true, x, y: y - 26, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · THE COMPANY, INSIDE`, col: A.GUILD[1]}); unitHit(this, x, y, {k: 'company', mode: 'delve'}); } }
     // the Company on the road: on foot in file behind the knight with the banner, a wounded member in a handcart, dust at

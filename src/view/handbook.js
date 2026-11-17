@@ -58,7 +58,7 @@ export const HANDBOOK = [
   P('contracts', 'Contracts and dungeons',
     'A job to clear a dungeon site: its floors, a lieutenant holding the way down on each floor above the last, and a boss at the bottom. From Grade III the last fight is a Deathmark battle.',
     'Make the site the next stop, or leave it to the Steward. Watch it under COMPANY. At a lair door, while you watch, a card asks GO IN or FALL BACK.',
-    'The party explores, fights, searches and uses its supplies by the temperament, Care and the edicts. A party that all goes down is carried out by others, for a share of the haul.',
+    'The party explores, fights, searches and uses its supplies by the temperament, Care and the edicts. A party that all goes down is carried out by others, for a share of the haul. A city\'s own dungeon may have a way in inside the city: set out from there and the Company goes down in the streets and comes up there after.',
     'Beat the boss to clear the site: the first clear pays the most renown and hangs a trophy in the hall. How many rooms a floor holds stays a mystery. A cleared dungeon fills again after about a week, now and then with new tenants who come from near by and hold it under its old master; a fall back leaves it as it was.',
     'COMPANY at the bottom while a contract is under way; a site\'s sheet on the realm map (grade, ways in, best drop).'),
   P('tactics', 'How the party fights',

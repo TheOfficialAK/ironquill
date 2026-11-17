@@ -29,7 +29,7 @@ import { CLASS_INFO, CALLINGS, isFront, isHealer } from '../sim/classes.js';
 import { RELICS } from '../sim/relics.js';
 import { SKILLS, RARE, skillOf, TIER_WORD, DEED_WORD } from '../sim/skills.js';
 import { GEMS, GEM_TIER, RECIPES, MASTERS } from '../sim/forge.js';
-import { SERVICES, PLACES, REGIONS, placeById, HIDDEN_PLACES } from '../sim/world.js';
+import { SERVICES, PLACES, REGIONS, placeById, HIDDEN_PLACES, cityWay } from '../sim/world.js';
 import { SERVICE_USE } from '../sim/services.js';
 import { FAMILIES, ROLES, ROLE_NAME, AFFIX, BEST_TIERS, BEST_DONE, BEST_CHAMPS, ELEMENT, bossSpec } from '../sim/monsters.js';
 import { SETTINGS } from '../sim/settings.js';
@@ -500,7 +500,7 @@ export function siteTip(id){ const S = siteById(id); if (!S) return null; const 
   const ST = S.set && SETTINGS[S.set] && S.set !== 'crypt' ? SETTINGS[S.set] : null;      // (its setting, iq-m5-067)
   return {title: S.name, what: `A Grade ${ROMAN[S.grade]} ${ST ? ST.name.toLowerCase().replace(/^the /, '') + (ST.open ? ', under the open sky,' : '') : 'site'}${TERRAIN[S.terrain] ? ' in ' + TERRAIN[S.terrain] : ''}. ${S.blurb ? dot(S.blurb) : ''}`.trim(),      // (never how deep it goes: the floors' total stays unknown, iq-m5-126)
     forWhat: `Clear it for gold, renown and loot: ${(b => b ? b.name : BOSS[Gr.final] || 'its boss')(bossSpec(S))} waits at the bottom${Gr.deathmark ? ', in a Deathmark battle' : ''}.`,
-    how: `Needs rank ${Gr.rank}${Gr.map ? ` and the Map Room at tier ${Gr.map}` : ''}. Tap it on the realm map and pick GO HERE NEXT, or let the Steward choose it.`, page: 'contracts', ...(grandOf(S) ? {more: 'A grand place: broad corridors, larger floors and great halls of its own.'} : {})}; }      // (the grand dungeons, iq-m5-126)
+    how: `Needs rank ${Gr.rank}${Gr.map ? ` and the Map Room at tier ${Gr.map}` : ''}. Tap it on the realm map and pick GO HERE NEXT, or let the Steward choose it.${(w => w ? ` Its way in inside ${placeById(w.place).name}, ${w.name.replace(/^The /, 'the ')}, is taken when the Company sets out from there.` : '')(cityWay(S.id))}`, page: 'contracts', ...(grandOf(S) ? {more: 'A grand place: broad corridors, larger floors and great halls of its own.'} : {})}; }      // (the grand dungeons, iq-m5-126)
 for (const S of SITES) TIPS['site:' + S.id] = siteTip(S.id);
 // a fuller world (iq-m5-067): the dungeons' settings, others met inside, what happens beyond the dungeon, the roads
 for (const [k, ST] of Object.entries(SETTINGS)) TIPS['set:' + k] = {title: ST.name, what: ST.what, forWhat: `${ST.open ? 'Under the open sky: daylight and the sky\'s own weather on the fight. ' : ''}Its monsters: ${ST.fams.map(f => (FAMILIES[f] || {plural: f}).plural).join(', ')}.`,
@@ -682,7 +682,7 @@ const HOW = {
   boss: 'The party fights it on its own. The Archive passes what one party learned of a boss to the heroes at home.',
   floors: 'Set by the grade: one floor at Grade I, up to five at Grade VII and VIII.',
   bestDrop: 'Take on harder grades: legendary from Grade IV, ancestral from Grade VII.',
-  waysIn: 'Read them on a site\'s sheet. A hidden way in can be found by the deep seam\'s miners or by a true legend.',
+  waysIn: 'Read them on a site\'s sheet. A hidden way in can be found by the deep seam\'s miners or by a true legend. A city\'s own dungeon may have a way in inside the city: the Company takes it when it sets out from there.',
   stirring: 'Clear it to settle it, and the Cult\'s threat falls too.',
   quiet: 'Wait a while, or pick another site.',
   mapRoom: 'Raise it from BUILD on the HALL card: tier 1 charts Grade IV, tier 2 Grade VI, tier 3 Grade VIII.',
