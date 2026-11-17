@@ -2337,7 +2337,7 @@ export class Hud {
     else {
     let ly = y0 + 6; const ri = rankIndex(R.rank), next = RANKS[ri + 1];
     if (WL){ this.waitLine(g, 8, ly - 2, cw - 8, WL); ly += wlH; }
-    T(g, `RANK ${R.rank}`, 12, ly, GOLD); this.hits.push({x: 4, y: ly - 4, w: 80, h: 16, fn: () => this.open({k: 'guild', back: 'realm'}), tip: 'rank:' + R.rank});      // RANK opens the Guild screen (iq-m5-176, D1: the rankings in one place, OTHER GUILDS)
+    T(g, `RANK ${R.rank}`, 12, ly, GOLD); this.hits.push({x: 4, y: ly - 4, w: 80, h: 16, fn: () => this.open({k: 'guild', back: 'realm'}), tip: 'rank:' + R.rank}); this.tallLast();      // RANK opens the Guild screen (iq-m5-176, D1: the rankings in one place, OTHER GUILDS)
     const bx = 12 + textWidth(`RANK ${R.rank}`) + 6; if (next){ const lo = RANKS[ri][1]; hbar(g, bx, ly + 2, 32, (R.renown - lo) / (next[1] - lo)); }
     if (rkOne) this.tipT(g, rkText, bx + 38, ly, FAINT, 'left', 'renown'); else { ly += 10; this.tipT(g, rkText, 12, ly, FAINT, 'left', 'renown'); }
     ly += 10; pl.forEach((l, i) => T(g, l, 12, ly + i*10, CREAM));
@@ -2440,6 +2440,7 @@ export class Hud {
     const C = this.sceneToast, age = performance.now() - C.t0; if (age > SCENE_TOAST.ms || !C.run){ this.sceneToast = null; return; }
     const w = W - 16, S = C.run.scene, L = this.sceneLines(C).map(([t, c]) => [wrap(t, w - 16), c]), ch = 14 + L.reduce((a, [l]) => a + l.length*10 + 2, 0) + 4;
     const y = H - 40 - (this.bottom || 0) - ch - 8, a = Math.min(1, age/220, (SCENE_TOAST.ms - age)/400), lift = Math.round((1 - Math.min(1, age/220))*8);
+    this.toastTop = y - 10;      /* (a note keeps above the card, drawNote: the frame after it first shows) */
     g.save(); g.globalAlpha = Math.max(0, a); panel(g, 8, y + lift, w, ch, `HOW IT ENDED: ${S.title.toUpperCase()}`); let ly = y + lift + 8;
     for (const [l, c] of L){ l.forEach(t => { T(g, t, 16, ly, c); ly += 10; }); ly += 2; } g.restore();
     this.hits.unshift({x: 8, y: y - 10, w, h: ch + 10, fn: () => { this.sceneToast = null; }, tip: S.afloat ? 'waterEvents' : 'sceneOutcome'}); }
@@ -2774,7 +2775,7 @@ export class Hud {
   }
   drawNote(g, W, navY){ if (!this.note) return; const lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), up = isSheet(this._modal) && this.sheetTop != null ? this.sheetTop - 16 - th : -1,
       ny = up >= (this.headerB || 60) ? up : navY - 8 - th - (isSheet(this._modal) && this.footOn ? SHEET_FOOT + 2 : 0);      // above the sheet where there is room (never over its last rows), else above its BACK bar
-    let NY = ny; { const cap = !isSheet(this._modal) ? (this.mode === 'realm' && this.realmMap && this.realmMap.keepOut && this.realmMap.keepOut[0] ? this.realmMap.keepOut[0].y : this.footerT) : null; if (cap && NY + th > cap - 4) NY = Math.max(this.headerB || 60, cap - 4 - th); }      /* (over a scene: above its cards and chips, never on them: iq-m5-215) */
+    let NY = ny; { const cap = !isSheet(this._modal) ? (this.mode === 'realm' && this.realmMap && this.realmMap.keepOut && this.realmMap.keepOut[0] ? this.realmMap.keepOut[0].y : this.footerT) : null; if (cap && NY + th > cap - 4) NY = Math.max(this.headerB || 60, cap - 4 - th); } if (this.sceneToast && this.toastTop != null && this.mode !== 'scene' && NY + th > this.toastTop - 4) NY = Math.max(this.headerB || 60, this.toastTop - 4 - th);      /* (never over a scene's closing card, iq-m5-306) */      /* (over a scene: above its cards and chips, never on them: iq-m5-215) */
     g.globalAlpha = Math.max(0, Math.min(1, (3.2 - this.note.t)*3)); panel(g, x, NY, tw, th); lines.forEach((l, i) => T(g, l, W/2, NY + 4 + i*10, CREAM, 'center')); g.globalAlpha = 1; }
   catchUpCard(g, W, H){
     // the realm settling what time away was worth (iq-m5-072): how long you were gone and how much of it the realm lives

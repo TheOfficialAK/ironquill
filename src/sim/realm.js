@@ -26,7 +26,7 @@ export const LV_PACE = .55;
 /* the counterweight to journeys 10% quicker (iq-m5-297, the user: "decrease whatever we need to to counter balance the
    10% travel speed"): more contracts a day, so a level takes that much more of them and a contract's renown a little
    less; measured on the pace guard's two seeds (tools/paceguard.mjs) back near the stored milestones */
-export const TRAVEL_K = {xp: 1.25, renown: .9};
+export const TRAVEL_K = {xp: 1.25, renown: .88};
 export const perLevel = L => 1.15*(1.6 + .3*L + .0005*L*L)*LATE(L)*LV_PACE*TRAVEL_K.xp;      // faster than the plan (28 Oct: level 100 in a few months, not a year), then a touch slower (round 2, 28 Oct)
 /* the expected XP "weight" of a three-floor contract (kills, floors, rooms, caches); measured with tools/xpweight.mjs */
 export const WREF = 330;
