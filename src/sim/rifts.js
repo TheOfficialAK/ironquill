@@ -56,7 +56,7 @@ export function riftsDay(g, api){
   // the ordinary Rift on its own clock; from rank A the hardest kind beside it while it is open (two at once at most)
   const two = rankIndex(R.rank || 'F') >= rankIndex(RIFT.two), plain = live.filter(s => !s.rift.hard), hardDue = two && plain.length === 1 && !live.some(s => s.rift.hard) && day > plain[0].from;
   if (!hardDue && (day < F.next || plain.length)) return;
-  const hard = hardDue, lv = coLevel(g), top = api.topGrade(g), grade = Math.max(2, Math.min(top, api.gradeOfLevel(lv)));
+  const hard = hardDue, lv = coLevel(g), top = api.topGrade(g), grade = Math.max(2, Math.min(top, lv >= api.GRADES[10].lv[0] ? 10 : lv >= api.GRADES[9].lv[0] ? 9 : api.gradeOfLevel(lv)));      // (the mythic grades once open, M6.5 1A)
   const fam = r.pick(RIFT.fams), s = api.openSite(g, 'rift', {r, grade, family: fam, rift: true, until: day + RIFT.open});
   if (!s) return;
   const band = api.GRADES[grade].lv; s.level = Math.max(band[0], Math.min(band[1] - 1, lv + r.int(-1, 1)));
