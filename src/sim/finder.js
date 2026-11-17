@@ -222,10 +222,11 @@ export function startRun(g, n, q, siteId, o){
   const seed = hashSeed('finder', id, q.id | 0, R_(g).seed | 0) >>> 0;
   const run = {id, name: n, kind: 'finder', by: o.by || 'ask', from: q.id, guild: q.name, col: q.banner.cols[0], site: siteId, home: from, comp, gold: o.fee | 0, phase: 'out', start: g.clock, end: arrive, path, seed, inAt: tripIn(T), outAt: tripOut(T), short: mayShort(q)};
   L.push(run);
-  if (comp && from !== 'hall'){ const TT = R_(g).trip; if (TT){ TT.party = (TT.party || []).filter(x => x !== n); if (g.life && g.life.acts) delete g.life.acts[n];
+  if (comp){ const TT = R_(g).trip; if (TT){ TT.party = (TT.party || []).filter(x => x !== n); if (g.life && g.life.acts) delete g.life.acts[n];      /* (out of the party at the hall too, iq-m5-306: the Company resting at home kept them on its list) */
+      if (from === 'hall') { /* (at the hall the party is chosen afresh as it sets out; nobody rides to it) */ } else {
       // a stand-in may help out (the user, 11 Nov): the fittest free hero at the hall for the seat sets out by the roads
       // to the Company and fills the seat until the member is back (sim/rejoin.js joins them to it where it stays)
-      const s = pickStandIn(g, n); if (s){ TT.stand = Object.assign({}, TT.stand || {}, {[n]: s}); sendToCompany(g, s, 'hall'); run.stand = s; } } }
+      const s = pickStandIn(g, n); if (s){ TT.stand = Object.assign({}, TT.stand || {}, {[n]: s}); sendToCompany(g, s, 'hall'); run.stand = s; } } } }
   else if (comp){ const s = pickStandIn(g, n); if (s) run.stand = s; }      // (at the hall: the stand-in simply goes with the Company, sim/company.js companyParty)
   takeOffFinder(g, n);
   feed(g, `${n} sets out for ${siteName(siteId)} to run it with ${q.name} (${hoursW(h)} by the roads; back in about ${hoursW((run.outAt - g.clock)/HOUR + h)}).${comp ? canCarryOn(g) ? ' The Company carries on without them meanwhile.' : ' The Company waits for them where it stays.' : ''}`, {col: run.col});

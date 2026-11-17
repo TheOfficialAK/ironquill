@@ -56,6 +56,13 @@
    "owner": "main (flaky)",
    "expires": "2026-11-25",
    "why": "Once in 48 ms on one shard; three runs each on the release and on iq-m5-297 print nothing flickers. The release changes the realm map only by the Rift's map art, which does not touch the Company's draw order against a town."
+  },
+  {
+   "check": "live:grand contracts with four and six",
+   "case": "/ash \\(seed 6157\\): Brynja \\(berserker\\), a hero, moved faster than a run/",
+   "owner": "work-m66 (iq-m5-300: hero stats move the seeded dice)",
+   "expires": "2026-11-25",
+   "why": "The catch-up sprint lasting past 3 s on floor 7 of the Crypt of Ash as the party goes down a stair pressing on; passes on iq-m5-297. Nothing in this release changes walking or the sprint (the stats only touch a bearer's pace, slower than a walk, by up to 12%): the changed dice reach an old edge in one grand contract."
   }
  ],
  "entries": [

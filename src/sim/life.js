@@ -635,6 +635,7 @@ export const QL_TUNE = {offered: 3, offerDays: 4, open: 4, days: 12, reach: 6, p
 export function takeUpLife(g, q, by){
   const L = fixLife(g), H = hourOf(g); if (!q || q.state !== 'offered') return 'That quest is no longer offered.';
   if (L.quests.filter(x => x.state === 'open').length >= QL_TUNE.open) return 'The Company has its hands full: drop a quest first.';
+  if (!placeById(q.place)){ q.state = 'lapsed'; q.why = 'the place it was offered in has moved on'; return 'The place that asked has moved on, and the quest with it.'; }      /* (a fair or a camp packed up before anyone took it up, iq-m5-306) */
   if (q.qdPending){ const kd = Q[q.kind], r = rng(hashSeed('qtake', g.realm.seed, q.id, H)), giver = personById(q.giver);
     const sp = giver && qdSpec(g, kd, q.kind, questCtx(g, L, q.place, q.giver, r), r, giver, q.place, q.steps, q), rec = sp && openQD(g, 'life:' + q.id, sp);
     if (!rec){ q.state = 'lapsed'; q.why = 'the trail went cold before anyone took it up'; return 'The trail has gone cold: nobody can say where to look now.'; }
@@ -748,7 +749,7 @@ function story(g, L, tpl, v, r){
   return tpl.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : W[k] ? pick(r, W[k]) : m);
 }
 function siteNear(g, place, r, terrains){
-  const P = placeById(place), [px, py] = NODES[P.node] || [0, 0], R = g.realm, reach = mapReach(g), ri = rankIndex(R.rank);
+  const P = placeById(place), [px, py] = (P && NODES[P.node]) || [0, 0], R = g.realm, reach = mapReach(g), ri = rankIndex(R.rank);
   const ok = SITES.filter(s => !s.gone && R.sites[s.id] && R.sites[s.id].state === 'charted' && s.grade <= Math.min(reach, gradeTop(R.rank)) && (!terrains || terrains.includes(s.terrain)));
   const pool = (ok.length ? ok : SITES.filter(s => s.grade === 1 && !s.dyn)).map(s => [s, Math.hypot(s.x - px, s.y - py)]).sort((a, b) => a[1] - b[1]).slice(0, 4);
   return pool.length ? r.pick(pool)[0] : SITES[0];
