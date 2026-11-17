@@ -69,3 +69,16 @@ export async function everydayData(){ const {bad, n, tagged} = await everyday();
   return out; }
 export async function everydayCanary(){ const E = await imp('src/sim/everyday.js'), real = (await imp('src/sim/talklines/everyday.js')).EVERYDAY, D = JSON.parse(JSON.stringify(real)); D.town.say.gruff = D.town.say.gruff.slice(0, 2); D.camp.say.dry.push('{moonlit}x');
   const r = await everyday({E, D}); return r.bad.some(s => /too few/.test(s)) && r.bad.some(s => /moonlit/.test(s)) && !(await everyday()).bad.length; }
+
+/* moods the engine knows (the user, 17 Nov: "A"): every key leading a talk bank line is a mood the engine knows (or reads
+   as one, sim/talkbank.js MOOD_ALIAS) or one of its situation's own keys; a word that is neither is a line never said */
+export async function bankMoods(o){ o = o || {}; const T = await imp('src/sim/talkbank.js'), topics = (o.topics || T.TOPICS), bad = []; let n = 0, aliased = 0;
+  for (const t of topics) for (const kind of ['say', 'ex', 'folk', 'keeper', 'house']) for (const s of t[kind] || []) for (const a of (Array.isArray(s) ? s : [s])){ n++;
+    const P = T.parseLine(a, t); if (String(a).split('|').slice(0, -1).some(p => T.MOOD_ALIAS[p] && !T.keysOf(t).has(p))) aliased++;
+    for (const k of P.keys) if (!T.KEYS_OK.has(k) && !T.keysOf(t).has(k)) bad.push(`the talk bank's "${t.id}" has a line keyed "${k}", neither a mood the engine knows nor one of the situation's keys: it is never said`); }
+  return {bad: [...new Set(bad)], n, aliased}; }
+export async function bankMoodsData(){ const {bad, n, aliased} = await bankMoods(), out = bad.slice(0, 10).map(b => F('error', 'talk bank moods', b, 'src/sim/talkbank.js'));
+  if (!bad.length) out.push(F('info', 'talk bank moods', `${n} bank lines read: every key a known mood or the situation's own; ${aliased} written with a mood read as its nearest.`, 'src/sim/talkbank.js'));
+  return out; }
+export async function bankMoodsCanary(){ const T = await imp('src/sim/talkbank.js'), t = T.TOPICS.find(x => x.say && x.say.length); const fake = Object.assign({}, t, {say: ['sulky|A line in a mood nobody knows.'], _k: undefined});
+  return (await bankMoods({topics: [fake]})).bad.length > 0; }
