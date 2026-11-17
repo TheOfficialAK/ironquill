@@ -19,8 +19,8 @@ import { HEAT_HOOKS } from './heat.js';
 
 export const MECH = {
   hp: .05,                                   // a master's health a mechanic (a little less for more to do)
-  count: {3: 1, 4: 1, 5: 2, 6: 2, 7: 3, 8: 3}, mythic: 2, tyrant: 1,
-  fury: {7: 1.5, 8: 2},                      // the soft enrage's steps grow faster
+  count: {3: 1, 4: 1, 5: 2, 6: 2, 7: 3, 8: 3, 9: 4, 10: 4}, mythic: 2, tyrant: 1,      // (IX and X a way more than VIII, M6.5 m2 A)
+  fury: {7: 1.5, 8: 2, 9: 2.2, 10: 2.4},                      // the soft enrage's steps grow faster
   servant: {mend: .04, every: 6, guard: .55, hp: 1.6, again: .5},
   ground: {every: 13, last: 7, first: 8, r: 1.2, warn: 1.9, pct: .18, n: 2},      // (a rough nudge: Grade IV at 16 of 24 with .28 every 10 s)
   rite: {first: 14, every: 26, cast: 4.5, pct: .5, howl: .3, dc: 16},
@@ -87,8 +87,8 @@ const SHIFT = {physical: 'shadow', fire: 'frost', frost: 'fire', poison: 'shadow
 export const SHIFT_K = {fire: {fire: .65, frost: 1.25}, frost: {fire: 1.3}, shadow: {}, poison: {}, physical: {}};
 
 /* the draw: a master's mechanics, the site's own (seeded by the site and the master, never the fight's stream) */
-export function mechDraw(grade, fam, o){ o = o || {}; const G = Math.max(0, Math.min(8, grade || 0)); if (G < 3) return [];
-  const reach = Math.min(8, G + (o.tyrant ? MECH.tyrant : 0)), pool = MECH_KEYS.filter(k => MECHS[k].grade <= reach);
+export function mechDraw(grade, fam, o){ o = o || {}; const G = Math.max(0, Math.min(10, grade || 0)); if (G < 3) return [];
+  const reach = Math.min(10, G + (o.tyrant ? MECH.tyrant : 0)), pool = MECH_KEYS.filter(k => MECHS[k].grade <= reach);
   let n = (MECH.count[G] || 0) + (o.mythic ? MECH.mythic : 0) + (o.tyrant ? MECH.tyrant : 0); n = Math.min(n, pool.length);
   const r = rng(hashSeed(String(o.site || ''), String(o.name || ''), 'bossmech', G)), F = FIT[fam] || {};
   // ranked by weight with a seeded draw (the newer a mechanic, a little likelier), so a Tyrant's one more is the next in line

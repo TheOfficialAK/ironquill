@@ -10,6 +10,7 @@
 import { whole } from './numfmt.js';
 import { HOUR } from './realm.js';
 import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen } from './treasury.js';
+import { themeLivery } from './themes.js';      // a themed season's colours (M6.4)
 import { LIVERY, guildCols, HERALDRY_DEFAULT, HERALDRY_DIVS, HERALDRY_EMS, heraldryOf, heraldryKey } from './heraldry.js';      // (the colours and the banner's design in a small module the start page can read, iq-m5-088)
 export { LIVERY, guildCols, HERALDRY_DEFAULT, HERALDRY_DIVS, HERALDRY_EMS, heraldryOf, heraldryKey };
 
@@ -24,7 +25,9 @@ const nowHour = g => Math.floor((g.clock || 0) / HOUR);
 const money = v => whole(v);
 export const fixLivery = g => { const L = g.livery || (g.livery = {}); if (L.cols === undefined) L.cols = null; if (!L.decor) L.decor = {}; if (L.pend === undefined) L.pend = null; return L; };
 /* the livery's name (the colours themselves, the old blue and gold until new ones are sewn: guildCols in sim/heraldry.js) */
-export const liveryName = g => (LIVERY.find(q => q.cols.join() === guildCols(g).join()) || LIVERY[0]).name;
+/* the colours the guild can sew: the eight, and any themed season's it has earned (sim/themes.js, M6.4) */
+export const liveryList = g => LIVERY.concat(themeLivery(g));
+export const liveryName = g => (liveryList(g).find(q => q.cols.join() === guildCols(g).join()) || LIVERY[0]).name;
 /* a piece of decor put up and ready */
 export const decorOn = (g, id) => { const d = ((g && g.livery) || {}).decor; const q = d && d[id]; return !!(q && q.ready <= nowHour(g)); };
 export const decorCost = (g, id) => trePrice(g, DECOR[id].base, 1, 1000);
@@ -41,14 +44,14 @@ export function buyDecor(g, id, by){
   return null;
 }
 export function whyNotColours(g, id){
-  if (!treOpen(g, 'livery')) return 'Livery and decor wait for rank D.'; const C = LIVERY.find(q => q.id === id); if (!C) return 'No such colours.';
+  if (!treOpen(g, 'livery')) return 'Livery and decor wait for rank D.'; const C = liveryList(g).find(q => q.id === id); if (!C) return 'No such colours.';
   const L = fixLivery(g); if (guildCols(g).join() === C.cols.join() && !L.pend) return 'Those are the guild\'s colours already.'; if (L.pend) return 'New banners are being sewn already.';
-  if ((g.gold || 0) < coloursCost(g)) return 'Not enough gold.'; return null;
+  if (!C.season && (g.gold || 0) < coloursCost(g)) return 'Not enough gold.'; return null;
 }
 /* new colours: sewn in a few days, then everywhere the guild goes */
 export function setColours(g, id, by){
-  const why = whyNotColours(g, id); if (why) return why; const C = LIVERY.find(q => q.id === id), cost = coloursCost(g);
-  trePay(g, cost, 'livery', `New colours: ${C.name.toLowerCase()}`); fixLivery(g).pend = {cols: C.cols.slice(), ready: nowHour(g) + LIVERY_TUNE.colsDays*24, name: C.name};
+  const why = whyNotColours(g, id); if (why) return why; const C = liveryList(g).find(q => q.id === id), cost = C.season ? 0 : coloursCost(g);      // (a themed season's earned colours are sewn free, M6.4)
+  if (cost) trePay(g, cost, 'livery', `New colours: ${C.name.toLowerCase()}`); fixLivery(g).pend = {cols: C.cols.slice(), ready: nowHour(g) + LIVERY_TUNE.colsDays*24, name: C.name};
   treFeed(g, `The guild takes new colours, ${C.name.toLowerCase()}: ${money(cost)} gold for banners, pennants and tabards, sewn in about ${LIVERY_TUNE.colsDays} days.`, {good: true});
   return null;
 }
