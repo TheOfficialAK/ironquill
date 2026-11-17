@@ -48,7 +48,11 @@ import { addToStash } from './guild.js';
 import { injured } from './hall.js';
 import { bossSpec } from './monsters.js';
 import { markDeed } from './deeds.js';
-import { fixFame } from './fame.js';
+import { fixFame, fameBeast } from './fame.js';
+import { beastRelic } from './relics.js';      // a relic of the beasts' own, now and then, from an elder beast (CG1)
+import { beastCurio, findCurioId } from './curios.js';      // the great beasts' curio set (CG1)
+import { rareDeed } from './skills.js';      // an elder beast brought down with the Company in the hunt opens a legendary skill (CG2)
+import { relicFound } from './pack.js';
 import { fixEnd } from './endgame.js';
 import { postHunt } from './waitroom.js';      // a rival's hunt waits in the Party Finder's waiting room before it sets out (iq-m5-291, 8c)
 import { huntAllies, shareWith } from './together.js';      // allies at the guild's hunts (iq-m5-291, 13A)
@@ -165,9 +169,17 @@ export function rivalKill(g, b, q, won, day, r, o){
   const B = fixBeasts(g), ans = CLS_ANSWER[lead.cls] || 'melee', kn = B.kinds[b.kind] || (B.kinds[b.kind] = {});
   if (!o.helped){ kn.learned = Math.min(3, (kn.learned || 0) + 1); kn.answer = ans; kn.lost = (kn.lost || 0) + 1; }
   b.gone = {day, by: q.name, rival: q.id}; B.pending = o.helped ? null : b.kind; B.next = day + r.int(BEAST.every[0], BEAST.every[1]); B.slain.push({day, kind: b.kind, name: KINDS[b.kind].name, by: q.name});
+  rivalHead(g, q, b, day);      // its head hangs in their hall, where a raid can take it (D6A, CG1)
   q.renown = (q.renown || 0) + Math.round(renownFor({grade: TIERS[b.tier].grade, floors: 1}, {won: true, floors: 1, stats: {}}, false)*BEAST.renown);
   const t = `${q.name} have brought down ${nm} near ${(placeById(b.near) || {}).name || 'the roads'}.${o.helped ? '' : ' Its kind will not forget how it fell.'}`; rivalDeed(g, q, t, false); feed(g, t, {beast: b.id, bad: true}); logB(g, t); }
 
+/* D6A (the collections design, signed off 17 Nov): a great beast a rival brings down leaves its head on that guild's hall's
+   wall (q.trophies, a few at most), seen there when the warband raids it and carried home with the raid's takings
+   (sim/warband.js settleWar). Never the dragon (no rival kills it). Deterministic: no dice */
+export const RIVAL_HEADS = 4;
+export function rivalHead(g, q, b, day){ if (!q || !b || b.tier === 'great') return null; const K = KINDS[b.kind];
+  const t = {kind: b.kind, tier: b.tier, name: `The head of ${K.name}`, grade: TIERS[b.tier].grade, day, look: K.look, near: (placeById(b.near) || {}).name || null};
+  q.trophies = (q.trophies || []).concat([t]).slice(-RIVAL_HEADS); return t; }
 /* ------------------------------------------------------------------ the card: the Company's first chance */
 const avgLv = (g, names) => names.length ? names.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/names.length : 1;
 const fieldNames = (g, T) => (T && T.party ? T.party : fixCompany(g).members).filter(n => g.heroes[n] && !injured(g, g.heroes[n]));
@@ -316,6 +328,7 @@ function beastEnd(g, H, won, res){
    it too, never under half a kill's) */
 export function beastShare(g, b, names, heads, res, q){
   const B = fixBeasts(g), K = KINDS[b.kind], day = dayNo(g), P = placeById(b.near), nm = beastName(b); B.hunt = null; b.hunted = false; b.claim = 0;
+  fameBeast(g, b.kind);      // the Hall of Fame's count by kind (CG1), noted before the slain list below is written
   const gr = TIERS[b.tier].grade, rn = Math.round(renownFor({grade: gr, floors: 1}, {won: true, floors: 1, stats: {}}, false)*BEAST.renown*Math.max(.5, Math.min(1, heads))), R = g.realm;
   R.renown = (R.renown || 0) + rn; rankUp(g);
   const gold = Math.round(BEAST.gold*gr*priceScale(g)*Math.min(1, heads)); earn(g, gold, 'quests');
@@ -325,11 +338,16 @@ export function beastShare(g, b, names, heads, res, q){
   goods(g, it, 'the hunt', x => addToStash(g, x));
   fixVault(g); g.trophies.push({site: 'beast:' + b.id, name: `The head of ${K.name}, brought down near ${P ? P.name : 'its haunt'}`, grade: gr, day, look: K.look, beast: b.kind});
   for (const Pl of placesIn(b.region)){ const rec = g.life && g.life.places && g.life.places[Pl.id]; if (rec) addRegard(rec, b.tier === 'lesser' ? 6 : 10); }
-  b.gone = {day, by: 'you'}; B.slain.push({day, kind: b.kind, name: K.name, by: 'you', near: P ? P.name : null, names: names.slice(), with: q ? q.name : null}); B.next = day + rng(hashSeed('beastnext', R.seed, day)).int(BEAST.every[0], BEAST.every[1]);
-  markDeed(g, 'beast_' + b.tier); const F = fixFame(g); (F.beasts || (F.beasts = [])).push({day, name: K.name, near: P ? P.name : null, by: names.slice(0, 6)});
+  b.gone = {day, by: 'you'}; B.slain.push(Object.assign({day, kind: b.kind, name: K.name, by: 'you', near: P ? P.name : null, names: names.slice(), with: q ? q.name : null}, b.learned ? {learned: b.learned} : {})); B.next = day + rng(hashSeed('beastnext', R.seed, day)).int(BEAST.every[0], BEAST.every[1]);
+  markDeed(g, 'beast_' + b.tier); if (b.learned) markDeed(g, 'beast_learned'); if (b.tier === 'elder'){ const C0 = fixCompany(g).members; rareDeed(g, names.filter(n => C0.includes(n)), ['elder']); }      /* (the deed of an elder beast felled, CG2) */ const F = fixFame(g); (F.beasts || (F.beasts = [])).push({day, name: K.name, near: P ? P.name : null, by: names.slice(0, 6)});
+  // the finds on its battlefield (CG1), only when the Company was in the fight (it carries them home in its pack): the
+  // kind's curio once, and from an elder beast now and then a relic of the beasts' own (never sure), each from its own stream
+  const co = names.some(n => fixCompany(g).members.includes(n)), finds = {};
+  if (co){ const C = beastCurio(b.kind); if (C && findCurioId(g, C.id, b.near, names[0], `Taken on the battlefield where ${K.name} fell`)) finds.curio = C.name;
+    if (b.tier === 'elder'){ const id = beastRelic(g, b.kind, rng(hashSeed('beastrelic', R.seed, b.id))); if (id){ relicFound(g, id, `Taken from ${K.name}`); finds.relic = id; } } }
   if (b.kind === 'dragon'){ const E = fixEnd(g); if (E) E.bossSlain = day; }
   const t = `${cap(nm)} is dead, brought down near ${P ? P.name : 'its haunt'}! Its head goes to the hall, ${it.name} to the guild, and every town of ${rgn(b.region)} drinks to the «G».`;
-  feed(g, t, {beast: b.id, good: true}); logB(g, t); return {won: true, text: t, item: it, renown: rn, gold}; }
+  feed(g, t, {beast: b.id, good: true}); logB(g, t); if (finds.curio || finds.relic) B.finds = Object.assign({day, kind: b.kind}, finds); return {won: true, text: t, item: it, renown: rn, gold, finds}; }
 
 /* ------------------------------------------------------------------ giant bosses beyond a cleared dungeon (choice 12) */
 export const GIANT_TITLE = {undead: 'the Ossuary Colossus', beast: 'the Old One of the Deep', cultist: 'the Ash Colossus', construct: 'the Great Engine', fungal: 'the Mother Bloom', drowned: 'the Leviathan of the Cistern', fey: 'the Thorn King',
@@ -395,7 +413,7 @@ function giantEnd(g, H, won, res){
   const gr = Math.min(8, (site ? site.grade : 5) + 1), rn = Math.round(renownFor({grade: gr, floors: 1}, {won: true, floors: 1, stats: {}}, false)), gold = Math.round(BEAST.gold*gr*.8*priceScale(g));
   R.renown = (R.renown || 0) + rn; rankUp(g); earn(g, H.allies ? Math.round(gold*(1 - 3/Math.max(4, H.names.length + 3))) : gold, 'contracts');
   fixVault(g); g.trophies.push({site: 'giant:' + (site ? site.id : 'x') + ':' + day, name: `${cap(nm)}, from beyond the lair of ${site ? sn(site.name) : 'a dungeon'}`, grade: gr, day, look: giantForm(site && bossSpec(site) ? bossSpec(site).fam : 'giant').look, giant: true});
-  markDeed(g, 'beast_giant'); B.slain.push({day, kind: 'giant', name: nm, by: 'you', near: site ? sn(site.name) : null, names: H.names.slice()});
+  markDeed(g, 'beast_giant'); fameBeast(g, 'giant'); B.slain.push({day, kind: 'giant', name: nm, by: 'you', near: site ? sn(site.name) : null, names: H.names.slice()});
   const t = `${cap(nm)} is slain beyond the lair of ${site ? sn(site.name) : 'the dungeon'}! Its head goes to the hall.`; feed(g, t, {good: true}); logB(g, t); return {won: true, text: t, renown: rn}; }
 
 /* ------------------------------------------------------------------ for the views and the policing */

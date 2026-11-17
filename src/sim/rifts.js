@@ -96,12 +96,22 @@ export function riftSettle(g, run, api){
   const it = api.makeItem(r, run.level || s.level, Math.max(1, s.floors - 1), rar, {slot, kind: api.kindFor(cls, slot)}); it.power = Math.min(it.power, api.powerCap((run.level || s.level) + 1));
   it.rift = s.name; it.riftFor = who; if (g.themes && g.themes.id) it.season = g.themes.id;      // (the themed season's Rift set, the Armoury Plan's G16, reads it.season, M6.4)      // (the Armoury Plan's Rift sets, G16, read these)
   run.items.push(it); s.rift.paid = true;
-  if (!g.trophies) g.trophies = []; if (!g.trophies.some(t => t.site === s.id)) g.trophies.push({site: s.id, name: `A shard of ${s.name}`, grade: s.grade, day: dayOf(g), look: 'rift:shard'});
+  // the trophy: a shard of it, or for the hardest kind its heart-shard on a board of its own (CG2, view/trophyart.js 'rift:hard')
+  if (!g.trophies) g.trophies = []; if (!g.trophies.some(t => t.site === s.id)) g.trophies.push(s.rift.hard ? {site: s.id, name: `The heart-shard of ${s.name}, a Rift of the hardest kind`, grade: s.grade, day: dayOf(g), look: 'rift:hard', rift: 'hard'}
+    : {site: s.id, name: `A shard of ${s.name}`, grade: s.grade, day: dayOf(g), look: 'rift:shard'});
   if (s.grade === 9) g.realm.mythicIX = (g.realm.mythicIX || 0) + 1;      // (a Rift of Grade IX counts towards Grade X, sim/realm.js mythicTop)
+  // the collections (CG2, the collections design signed off 17 Nov): the Hall of Fame's count, noted before the clear below is
+  // written; the hardest kind now and then gives up one of the Rifts' own relics (never sure), and a Rift the Company closes
+  // now and then one of the Rifts' curios (one at a time, never one held); each on a stream of its own, so the piece is as it was
+  const finds = {}; if (api.fameRift) api.fameRift(g, {site: s.name, grade: s.grade, n: s.rift.mods.length, hard: !!s.rift.hard, by: run.squadName || 'company'});
+  if (s.rift.hard && api.riftRelic){ const id = api.riftRelic(g, rng(hashSeed('riftrelic', (g.realm.seed >>> 0), s.id))); if (id){ const from = `${run.squadName || 'The Company'} found it in the last hall of ${s.name}`; if (run.squadName) api.gainRelic(g, id, from); else api.relicFound(g, id, from); finds.relic = id; } }
+  if (!run.squadName && api.riftCurio){ const c = api.riftCurio(g, rng(hashSeed('riftcurio', (g.realm.seed >>> 0), s.id))); if (c && api.findCurioId(g, c.id, s.id, who, `Found in the last hall of ${s.name}`)) finds.curio = c.name; }
+  if (api.markDeed){ api.markDeed(g, 'rift_first'); if (s.rift.hard) api.markDeed(g, 'rift_hard'); if (s.grade >= 9) api.markDeed(g, 'rift_mythic'); }
+  if (finds.relic || finds.curio || s.rift.hard) F.finds = Object.assign({day: dayOf(g), site: s.name, hard: !!s.rift.hard}, finds);
   F.won++; F.clears.push({day: dayOf(g), site: s.name, grade: s.grade, n: s.rift.mods.length, hard: !!s.rift.hard, by: run.squadName || 'company'}); if (F.clears.length > 60) F.clears.splice(0, F.clears.length - 60);
   F.log.push({day: dayOf(g), k: 'ours', site: s.name, by: run.squadName || null});
-  hookNow(g, run.squadName ? 'squad:won' : 'rift:closed', run.squadName ? {who: (run.heroes || []).map(h => h.name).filter(n => g.heroes[n])} : null); feed(g, `${run.squadName || 'The Company'} closed ${s.name}: a shard of it for the trophy room, and ${it.name} for ${who || 'the stash'}.`, {good: true});
-  if (run.result) run.result.riftPiece = it.name;
+  hookNow(g, run.squadName ? 'squad:won' : 'rift:closed', run.squadName ? {who: (run.heroes || []).map(h => h.name).filter(n => g.heroes[n])} : null); feed(g, `${run.squadName || 'The Company'} closed ${s.name}: ${s.rift.hard ? 'its heart-shard' : 'a shard of it'} for the trophy room, and ${it.name} for ${who || 'the stash'}${finds.curio ? `; and ${finds.curio.replace(/^A /, 'a ').replace(/^An /, 'an ')} for the cabinet` : ''}.`, {good: true});
+  if (run.result){ run.result.riftPiece = it.name; if (finds.relic) run.result.riftRelic = finds.relic; if (finds.curio) run.result.riftCurio = finds.curio; }
   return it;
 }
 /* the site sheet's lines (view/hud.js siteSheet) */
@@ -119,5 +129,6 @@ export const RIFT_TIPS = {
   riftHard: {title: 'The hardest kind of Rift', what: 'From rank A the second Rift open is the hardest kind: four conditions at once.', forWhat: 'The richest of the Rifts for a strong Company.', how: 'It opens on its own beside the other once the guild is rank A. Bar nothing: a Rift\'s conditions are its own.', page: 'rifts'},
   riftsMode: {title: 'RIFTS', what: 'The Charter\'s word on Hollow Rifts: THE STEWARD\'S (he takes them when they suit), ASK ME (only when you send the Company), NEVER (nobody goes, squads included).', forWhat: 'Your say over how often the guild goes into the Rifts.', how: 'On the CHARTER tile of the Guild screen, under RIFTS. Squads may take a Rift from rank C unless it says NEVER.', page: 'rifts'},
   riftShard: {title: 'A Rift shard', what: 'A splinter of a closed Rift, mounted in the trophy room where a master\'s head would hang.', forWhat: 'The guild\'s record of the Rifts it has closed.', how: 'Clear a Hollow Rift: the shard comes home with the haul.', page: 'rifts'},
+  riftHeart: {title: 'A Rift\'s heart-shard', what: 'The black heart of a Rift of the hardest kind, a spire of dark crystal bound in iron on its own board in the trophy room.', forWhat: 'The guild\'s record of the hardest Rifts it has closed.', how: 'From rank A close the hardest kind of Hollow Rift (four conditions): its heart-shard comes home with the haul instead of a plain shard.', page: 'rifts'},
   riftPiece: {title: 'A Rift\'s sure piece', what: 'Every Rift cleared gives one piece of epic or better, fitted to someone in the party, legendary more often at the higher grades.', forWhat: 'A sure reward for the harder going.', how: 'Clear a Hollow Rift. It comes home in the haul, marked as the Rift\'s.', page: 'rifts'}};
 for (const [k, O] of Object.entries(RIFT_OWN)) RIFT_TIPS['heat:' + k] = {title: O.name, what: O.what, forWhat: 'One of a Hollow Rift\'s own conditions: harder going for more in the packs home.', how: 'Met only inside Hollow Rifts, never on the Heat dial.', page: 'rifts'};

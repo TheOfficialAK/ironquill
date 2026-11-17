@@ -81,6 +81,7 @@ export const SPELLS = {
   k_wbreak:   ['steel', [['hex', {g: 'brokenshield', big: 1}], ['burst', {k: 'shatter'}]], ['shield', 'shards', 'storm']],
   k_lion:     ['holy', [['roar', {k: 'lion'}], ['emblem', {k: 'lion'}], ['surge', {k: 'roar'}]], ['lion', '', 'holy']],
   k_crown:    ['holy', [['taunt', {}], ['emblem', {k: 'crown'}], ['shell', {k: 'gold', who: 'self'}]], ['crown', 'shield', 'holy']],
+  k_oldkings: ['earth', [['shell', {k: 'rampart', who: 'party'}], ['emblem', {k: 'crown'}]], ['oldwall', 'crown', 'earth']],      // the mythic deeds (CG2): each its own look
   k_titan:    ['earth', [['form', {k: 'titan'}]], ['helm', 'mountain', 'earth']],
   k_rampart:  ['earth', [['shell', {k: 'rampart', who: 'party'}]], ['wall', '', 'earth']],
   // ---- the ranger: ash and goose-feather, the wood, the moon and the wild
@@ -100,6 +101,7 @@ export const SPELLS = {
   r_starfall: ['moon', [['fall', {k: 'stars', n: 7}]], ['quiver', 'stars', 'moon']],
   r_wild:     ['spirit', [['spirits', {k: 'wildhunt', n: 3}]], ['wolf', 'hawk', 'spirit']],
   r_moon:     ['moon', [['smoke', {k: 'moon'}], ['emblem', {k: 'moon'}]], ['moon', '', 'moon']],
+  r_hollow:   ['void', [['beam', {k: 'ghost', w: 3}], ['burst', {k: 'shatter'}]], ['hollowarrow', 'void', 'void']],
   r_tree:     ['nature', [['emblem', {k: 'tree'}], ['missile', {k: 'leafarrow', all: 1}]], ['tree', '', 'nature']],
   r_eternal:  ['nature', [['form', {k: 'hunt'}]], ['spiral', 'arrow', 'nature']],
   // ---- the mage: fire, frost, the storm and the arcane
@@ -119,6 +121,7 @@ export const SPELLS = {
   m_echo:     ['arcane', [['nova', {k: 'echo', r: 40}], ['emblem', {k: 'rune'}]], ['rings', 'rune', 'arcane']],
   m_tomb:     ['frost', [['bind', {k: 'ice'}]], ['iceblock', '', 'frost']],
   m_sky:      ['fire', [['fall', {k: 'meteor', n: 3}]], ['meteors', '', 'fire']],
+  m_starbind: ['moon', [['vortex', {k: 'blacksun'}], ['fall', {k: 'stars', n: 5}]], ['starbind', 'stars', 'moon']],
   m_archon:   ['arcane', [['form', {k: 'archon'}]], ['diamond', 'wings', 'arcane']],
   m_unmake:   ['void', [['unmake', {k: 'void'}]], ['figure', 'flakes', 'void']],
   // ---- the cleric: holy light, dawn and the green of mending
@@ -139,6 +142,7 @@ export const SPELLS = {
   c_mercy:    ['holy', [['emblem', {k: 'hand'}], ['shell', {k: 'mercy', who: 'party'}]], ['hand', '', 'holy']],
   c_martyr:   ['blood', [['beam', {k: 'martyr', w: 3}], ['bloom', {k: 'blood', who: 't'}]], ['heart', 'halo', 'blood']],
   c_lantern:  ['holy', [['emblem', {k: 'lantern'}], ['surge', {k: 'lantern'}]], ['lantern', '', 'holy']],
+  c_elder:    ['nature', [['bloom', {k: 'hymn', who: 'party'}], ['surge', {k: 'horn'}]], ['eldertree', 'plus', 'nature']],
   c_avatar:   ['dawn', [['form', {k: 'dawnwings'}]], ['sun', 'wings', 'dawn']],
   c_miracle:  ['holy', [['revive', {k: 'miracle', all: 1}]], ['star8', 'figure', 'holy']],
   // ---- the paladin: gold and white light, hammers of light, the sun on the ground
@@ -158,6 +162,7 @@ export const SPELLS = {
   p_sacred:   ['holy', [['dash', {k: 'guard'}], ['shell', {k: 'sacred', who: 't'}]], ['heart', 'sword', 'holy']],
   p_verdict:  ['holy', [['fall', {k: 'blade', n: 1, big: 1}], ['pillar', {k: 'verdict', at: 't', w: 10}], ['burst', {k: 'holy', big: 1}]], ['sword', 'scales', 'holy']],
   p_sunlance: ['dawn', [['beam', {k: 'sunlance', w: 5}]], ['spear', 'sun', 'dawn']],
+  p_mythbane: ['dawn', [['missile', {k: 'hammer'}], ['pillar', {k: 'gold', at: 't', w: 8}], ['burst', {k: 'holy', big: 1}]], ['mythhammer', 'sun', 'dawn']],
   p_avatar:   ['dawn', [['form', {k: 'sun'}]], ['helm', 'rays', 'dawn']],
   p_interv:   ['holy', [['revive', {k: 'intervention', all: 1}]], ['hand', 'figure', 'holy']],
   // ---- the berserker: blood-red and ember; great sweeps, roars, the broken ground
@@ -176,6 +181,7 @@ export const SPELLS = {
   b_skyfall:  ['earth', [['quake', {k: 'sky', big: 1}]], ['figure', 'crack', 'earth']],
   b_deathless:['blood', [['shell', {k: 'deathless', who: 'self'}], ['emblem', {k: 'skullwings'}]], ['skull', 'wings', 'blood']],
   b_wolf:     ['blood', [['spirits', {k: 'redwolf', n: 1}]], ['wolf', '', 'blood']],
+  b_elder:    ['blood', [['roar', {k: 'lion'}], ['surge', {k: 'thirst2', who: 'self'}]], ['elderfang', 'rage', 'blood']],
   b_skull:    ['steel', [['sweep', {span: 1, r: 20, down: 1, k: 'axe'}], ['hex', {g: 'skullcrack'}], ['burst', {k: 'bone'}]], ['skull', 'crack', 'steel']],
   b_wrath:    ['fire', [['form', {k: 'wrath'}]], ['flames', 'figure', 'fire']],
   b_vengeance:['blood', [['roar', {k: 'vengeance', big: 1}], ['surge', {k: 'vengeance'}]], ['mouth', 'flames', 'blood']],
@@ -196,6 +202,7 @@ export const SPELLS = {
   g_king:     ['holy', [['stab', {n: 1, k: 'gold'}], ['hex', {g: 'crownbreak', big: 1}]], ['crown', 'dagger', 'holy']],
   g_vanish:   ['shadow', [['smoke', {k: 'vanish'}]], ['cloak', 'smoke', 'shadow']],
   g_twins:    ['shadow', [['spirits', {k: 'twins', n: 2}]], ['mask', 'mask', 'shadow']],
+  g_riftstep: ['void', [['images', {k: 'ghost'}], ['smoke', {k: 'vanish'}]], ['riftcloak', 'blur', 'void']],
   g_reaper:   ['void', [['unmake', {k: 'reaper'}]], ['scythe', '', 'void']],
   g_cuts:     ['blood', [['form', {k: 'cuts'}]], ['slashes', '', 'blood']],
   // ---- the warlock: green fire, shadow and curses
@@ -215,6 +222,7 @@ export const SPELLS = {
   w_deep:     ['void', [['shell', {k: 'deep', who: 'self'}]], ['eye', 'tendril', 'void']],
   w_plague:   ['poison', [['fall', {k: 'ash', n: 9}], ['erupt', {k: 'plague', at: 't'}]], ['rat', 'cloud', 'poison']],
   w_bind:     ['arcane', [['bind', {k: 'soulchains'}]], ['chains', 'souls', 'arcane']],
+  w_maw:      ['void', [['erupt', {k: 'souls', all: 1}], ['vortex', {k: 'eclipse'}]], ['maw', 'souls', 'void']],
   w_lord:     ['fire', [['form', {k: 'demonlord'}]], ['horns', 'flames', 'fire']],
   w_void:     ['void', [['unmake', {k: 'void2'}]], ['eye', 'void', 'void']],
   // ---- the bard: rose and gold; notes, rings of song
@@ -234,6 +242,7 @@ export const SPELLS = {
   v_epic:     ['fire', [['roar', {k: 'epic'}], ['surge', {k: 'epic'}]], ['harp', 'flames', 'fire']],
   v_mirth:    ['song', [['quake', {k: 'mirth'}]], ['mask', 'crack', 'song']],
   v_muse:     ['arcane', [['emblem', {k: 'lyre'}], ['notes', {k: 'muse'}]], ['lyre', '', 'arcane']],
+  v_elder:    ['song', [['roar', {k: 'epic'}], ['still', {k: 'lullaby'}]], ['elderlyre', 'notes', 'song']],
   v_saga:     ['holy', [['form', {k: 'saga'}]], ['scroll', 'rays', 'holy']],
   v_finale:   ['song', [['notes', {k: 'finale', all: 1}], ['nova', {k: 'sound', r: 70}]], ['bell', 'stars', 'song']],
   // ---- the paths (part B), each its own look now
@@ -316,7 +325,10 @@ export const SIG = {
   s_ruin: ['furrow', 'crater'], s_smite: ['skyfall', 'plus'], s_thunder: ['zig', 'quake'], s_wave: ['furrow', 'splashcrown'], s_winter: ['ripple', 'rain'], s_wither: ['ribbon', 'rain'],
   v_charm: ['hook', 'petals'], v_chord: ['furrow', 'stack'], v_discord: ['zig', 'tri'], w_curse: ['helix', 'rain'], w_doom: ['skyfall', 'bars'], w_hex: ['hook', 'bars'],
   w_siphon: ['helix', 'implode'], w_terror: ['hook', 'eye'], w_void: ['furrow', 'implode'], p_smite: ['skyfall', 'spikes'], p_charge: ['furrow', 'shatter'], p_radiant: ['fan', 'plus'],
-  p_hammer: ['hook', 'needle'], p_consec: ['ripple', 'rune'], p_light: ['beads', 'petals'], c_renew: ['ribbon', 'petals'], g_step: ['twin', 'twister'], s_hymn: ['lob', 'plus']
+  p_hammer: ['hook', 'needle'], p_consec: ['ripple', 'rune'], p_light: ['beads', 'petals'], c_renew: ['ribbon', 'petals'], g_step: ['twin', 'twister'], s_hymn: ['lob', 'plus'],
+  // the mythic deeds (CG2): each its own release and impact
+  k_oldkings: ['stomp', 'ringhalo'], r_hollow: ['beads', 'needle'], m_starbind: ['helix', 'twister'], c_elder: ['rise', 'petals'], p_mythbane: ['skyfall', 'shatter'],
+  b_elder: ['star5', 'splashcrown'], g_riftstep: ['shroud', 'twister'], w_maw: ['zig', 'implode'], v_elder: ['ribbon', 'eye']
 };
 for (const [id, [rel, hit]] of Object.entries(SIG)) if (SPELLS[id] && !SPELLS[id][1].some(l => l[0] === 'sig')) SPELLS[id][1].push(['sig', {rel, hit}]);
 /* Raise the Fallen (iq-m5-063) and the rest are in SPELLS above; a skill id's look, or null */

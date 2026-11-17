@@ -7,6 +7,7 @@ import { stream, withSeed, setupFail } from './honest.mjs';
 import * as CML from './commentlint.mjs';
 import * as SND283 from './sound283.mjs';      // sound and music (iq-m5-283)
 import * as CL289 from './cloud289.mjs';
+import * as COLL310 from './coll310.mjs';      // the collections catching up with M6 (CG1)
 import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS (iq-m5-292)      // the cloud's save decisions (iq-m5-289)
 import * as QL306 from './lights306.mjs';
 import * as RL306 from './rivallayout306.mjs';      /* BC7 */
@@ -129,8 +130,11 @@ export const CANARIES = [
   {name: 'talk bank moods', guards: 'data:talk bank moods the engine knows (iq-m5-307)', fn: async () => (await TH307.bankMoodsCanary()) ? [] : fail('talk bank moods', 'a line keyed with a mood nobody knows was not caught')},
   {name: 'talk everywhere', guards: 'data:talk everywhere: every event kind has its row and its lines (iq-m5-307)', fn: async () => (await TH307.canary()) ? [] : fail('talk everywhere', 'a kind with no row or an enforced voice with no line was not caught.', 'tools/police/talkhook.mjs')},
   {name: 'grander casts', guards: 'data:grander casts (iq-m5-308)', fn: async () => (await GR308.canary()) ? [] : fail('grander casts', 'a level-1 skill made grand, foes out of order, a strong shake or the warnings under the casts was not caught.', 'tools/police/grand308.mjs')},
+  {name: 'how a curio is found', guards: 'data:how a curio is found, on its page', fn: async () => (await (await import('./handbook.mjs')).curioCanary()) ? [] : fail('how a curio is found', 'a page that leaves out the ways a curio is found, or a new way, was not caught.', 'tools/police/handbook.mjs')},
   {name: 'the camp struck, bodies apart', guards: 'sim:the camp struck: nobody stands inside another (iq-m5-290)', fn: async () => (await SW290.strikeCanary()) ? [] : fail('the camp struck, bodies apart', 'every load set down on one spot was not caught.', 'tools/police/sweep290.mjs')},
   {name: 'the speed box wherever time runs', guards: 'static:the speed box wherever game time runs (iq-m5-290)', fn: async () => (await SW290.canary()) ? [] : fail('the speed box wherever time runs', 'a town card drawn without its speed box was not caught.', 'tools/police/sweep290.mjs')},
+  {name: 'the collections catch up with M6', guards: 'sim:the collections catch up with M6: deeds reached, finds, a rival\'s head taken back (CG1)', fn: async () => (await COLL310.canary()) ? [] : fail('the collections catch up with M6', 'a rival\'s head left on its wall, the beasts\' curios lost or a leaking cap was not caught.', 'tools/police/coll310.mjs')},
+  {name: 'the collections: the Rifts and the mythic grades', guards: 'sim:the collections: the Rifts and the mythic grades (CG2)', fn: async () => (await COLL310.canary2()) ? [] : fail('the collections: the Rifts and the mythic grades', 'a heart-shard drawn as a plain shard, a Rift curio held twice or a Rifts\' count out of step was not caught.', 'tools/police/coll310.mjs')},
   {name: 'the guild\'s bonds read right', guards: 'sim:the guild\'s bonds read right against the save (iq-m5-292)', fn: async () => (await BONDS292.canary()) ? [] : fail('the guild\'s bonds read right', 'a reader that drops a bond, misreads a word or writes to the guild was not caught.', 'tools/police/bonds292.mjs')},
   {name: 'code hidden by a line comment', guards: 'static:code hidden by a line comment', fn: () => CML.canary()},
   {name: 'the known failures', guards: 'the baseline (tools/police/known.mjs)', fn: () => KN.canary()},

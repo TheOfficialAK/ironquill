@@ -258,6 +258,42 @@ export const TOPICS = [
     house: L('open|The Steward has the map out. There\'s a Rift open, he says.', 'ours|The porters set the shard up in the trophy room. It glows a little at night.')},
   /* guilds together (iq-m5-291, M6.3, sim/together.js, sim/waitroom.js): a pact sworn, steady or cooling; an ally's call;
      what was shared with an ally; the waiting room's listings; the coalition against a Nemesis */
+  /* the collections catching up with M6 (CG1, the collections design signed off 17 Nov): a great beast's curio or relic
+     carried home from its battlefield, a beast's head won back off a rival's wall, a deed of War, Beasts or Together */
+  {id: 'coll_find', feat: ['iq-m5-310cg'], where: 'town,hall,camp', w: 1.1,
+    live: g => { const d = day(g), B = g.realm && g.realm.beasts, F = B && B.finds, nm = k => ((BEAST_KINDS[k] || {}).name || 'the beast').replace(/^The /, 'the ');
+      if (F && d - F.day <= 6) return F.relic ? {k: 'relic', beast: nm(F.kind)} : {k: 'curio', beast: nm(F.kind)};
+      const H = (g.trophies || []).filter(t => t && t.back && t.beast && d - (t.day || 0) <= 6).pop(); if (H) return {k: 'head', beast: nm(H.beast)};
+      const D = (g.deeds && g.deeds.done) || {}, M6 = /^(war_|tog_|beast_(lessers|elders|learned|first|healer))/;
+      return Object.keys(D).some(id => M6.test(id) && d - D[id] <= 3) ? {k: 'deed'} : null; },
+    say: L('relic|awed|Something in {beast} wasn\'t meant to be found. We found it.', 'relic|What we took off {beast} is cold to the touch. Or warm. Depends.', 'relic|wry|I\'ve carried heavier things than a relic. None that hummed at me, mind.',
+      'curio|I kept a bit of {beast}. For the cabinet, before anyone asks.', 'curio|wry|The archivist will ask where I picked this up. Under it, mostly.', 'curio|Every kind we bring down leaves the cabinet something. It\'s odd now.',
+      'head|triumphant|That head was on their wall a week ago. Now it\'s on ours.', 'head|wry|They\'ll miss that head more than the gold, I reckon.', 'head|We didn\'t kill it, but we brought it home. That counts for something.',
+      'deed|The clerk wrote a new chapter in the Book of Deeds today.', 'deed|wry|Raids, beasts, allies. The book\'s got a lot longer.'),
+    ex: L(['relic|Where does a thing like that go?', 'On a podium, where everyone can see it and nobody can touch it.'], ['curio|What will you do with that?', 'The cabinet. It\'ll sit next to a mermaid\'s comb and look out of place.'],
+      ['head|Did they put up a fight for it?', 'Not for the head. They were busy guarding the gold.'], ['deed|What chapter is that one in?', 'A new one. The clerk had to rule fresh lines.']),
+    folk: L('relic|They say the «G» cut a relic out of a great beast. Believe that?', 'head|The «G» came home from a raid with a beast\'s head on a cart.', 'curio|The «G» keep bits of every beast they bring down. Odd lot.'),
+    keeper: L('relic|Something off a great beast? Keep it off my counter.', 'head|I hear that head has been on two walls this month. Busy head.'),
+    house: L('relic|Another podium wanted, by the look of it. Mind the glow when you dust.', 'curio|Make room in the cabinet. And label it, this time.', 'head|The porters are getting good at hanging heads. They\'ve had the practice.', 'deed|The clerk wants more ink for the Book of Deeds.')},
+  /* the Rifts and the mythic grades in the collections (CG2): one of the Rifts' own relics or curios brought out of a last
+     hall, a hardest Rift's heart-shard hung, a legendary skill learned past Grade VIII, a deed of the Rifts or the mythic grades */
+  {id: 'coll_rift', feat: ['iq-m5-310cg'], where: 'town,hall,camp', w: 1,
+    live: g => { const d = day(g), F = g.realm && g.realm.rifts && g.realm.rifts.finds, nm = x => String(x || 'the Rift').replace(/^The /, 'the ');
+      if (F && d - F.day <= 6) return F.relic ? {k: 'relic', rift: nm(F.site)} : F.curio ? {k: 'curio', rift: nm(F.site)} : F.hard ? {k: 'heart', rift: nm(F.site)} : null;
+      if (Object.values(g.heroes || {}).some(h => h && h.rare && h.rare.deeds && ['mythic', 'elder', 'rifthard'].some(k => h.rare.deeds[k] && d - h.rare.deeds[k] <= 4))) return {k: 'skill'};
+      const D = (g.deeds && g.deeds.done) || {}; return Object.keys(D).some(id => /^(rift_|mythic_master$|master(9|10)$)/.test(id) && d - D[id] <= 3) ? {k: 'deed'} : null; },
+    say: L('relic|awed|What hung in the last hall of {rift} came home. It hums at night.', 'relic|tense|We took a thing out of {rift} before it shut. Hope it was ours.',
+      'curio|wry|I pocketed something odd in {rift}. The archivist will love it.', 'curio|The thing from {rift} doesn\'t behave. That\'s how you know.',
+      'heart|proud|The heart of {rift}, on a board. Four conditions, and we walked out.', 'heart|grim|I\'m not sure all of me came back out of {rift}.',
+      'skill|awed|Something past the deepest grade changes you. I can feel it in my hands.', 'skill|proud|A deed of legend, they\'re calling it. I just call it the worst day I\'ve had.',
+      'deed|The clerk wrote the Rifts into the Book of Deeds. Fresh quill.', 'deed|wry|Past Grade VIII, the book says. As if the book was there.'),
+    ex: L(['relic|What is it, the thing from {rift}?', 'Something from the other side. It\'ll sit on a podium and behave, I hope.'], ['curio|Should we be keeping that?', 'The cabinet\'s kept stranger. Just don\'t turn it over.'],
+      ['heart|Was it worth it, the hardest kind?', 'Ask me once the shaking stops.'], ['skill|Where did you learn that?', 'Down where the grades stop. You\'ll see, one day.'],
+      ['deed|Another page in the Book of Deeds?', 'A new grade of page, the clerk says.']),
+    folk: L('relic|They say the «G» brought a thing out of a Rift with no reflection.', 'heart|The «G» closed the worst Rift yet. A carter saw them come out.',
+      'skill|One of the «G»\'s heroes came back from the mythic grades changed.'),
+    keeper: L('relic|Something out of a Rift? Not at my counter, thank you.', 'curio|You found that in a Rift? I\'ve no shelf for things that fall upward.'),
+    house: L('relic|Another podium. Dust this one with a long brush.', 'curio|The cabinet\'s getting strange. Mind the stone, it won\'t stay put.', 'heart|The heart-shard wants its own board. The joiner says it hums.')},
   {id: 'pact', feat: ['iq-m5-291'], where: 'town,hall,camp', w: .9,
     live: g => { const T = g.realm && g.realm.together, P = T && (T.pacts || []); if (!P || !P.length) return null; const fresh = P.find(p => day(g) - p.since <= 8), cool = P.find(p => p.warm < 25);
       const p = fresh || cool || P[0]; return {k: fresh ? 'sworn' : cool ? 'cool' : 'held', ally: p.name.replace(/^The /, 'the '), Ally: p.name}; },
@@ -1145,6 +1181,7 @@ export const FEATURES = {
   'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']},
   'iq-m5-276': {what: 'raiding rival halls: the warband riding and inside, a raid won or beaten off, a truce, the walls raised, the hall after a raid on it, the insurers paying back, a relic ransomed home, a sellsword band hired and riding; the rivals\' posts about it', topics: ['war_ride', 'war_after', 'war_truce', 'war_walls', 'war_aftermath', 'war_hall', 'war_table', 'war_insure', 'war_ransom', 'war_sellswords'], wall: ['raided_by', 'beat_raid']},
   'iq-m5-285': {what: 'the camp struck before the Company sets out: a word as they start to pack', leave: true},
+  'iq-m5-310cg': {what: 'the collections catching up with M6: a great beast\'s curio or relic carried home, a beast\'s head won back off a rival\'s wall, a deed of War, Beasts or Together; and the Rifts and the mythic grades (CG2): a Rift\'s relic or curio, a hardest Rift\'s heart-shard, a legendary skill learned past Grade VIII, a deed of the Rifts', topics: ['coll_find', 'coll_rift']},
   'iq-m5-289a': {what: 'healing, wards and songs that reach a friendly party fighting beside the Company, and their healers helping ours; a scouted raid met at the gate', battle: ['friendHeal', 'friendThanks'], raid: ['turnout', 'hold', 'rear', 'back']}
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
@@ -1169,6 +1206,7 @@ export const SAMPLES = {
   epic_ask: [{}], epic_on: [{low: 'the light'}, {low: null}], epic_done: [{}],
   tenant_news: [{site: 'the Sunken Crypt', k: 'wrong'}, {site: 'the Sunken Crypt', k: 'heard'}],
   road_tale: ['bandits', 'bridge', 'quick'].flatMap(kind => ['true', 'false', 'heard'].map(k => ({road: 'the road north-west of Greywater', k, kind}))),
+  comm_deed: [{k: 'deed'}], coll_find: [{k: 'relic', beast: 'the Rimehorn'}, {k: 'curio', beast: 'the Thornback'}, {k: 'head', beast: 'Greymaw'}, {k: 'deed'}], coll_rift: [{k: 'relic', rift: 'the Violet Rift'}, {k: 'curio', rift: 'the Violet Rift'}, {k: 'heart', rift: 'the Violet Rift'}, {k: 'skill'}, {k: 'deed'}],
   comm_deed: [{k: 'deed'}],
   yearpart: ['winter', 'thaw', 'harvest', 'summer'].map(k => ({k})), themed: [{k: 'on'}, {k: 'got'}], stats: ['str', 'dex', 'int', 'wil', 'vit'].map(k => ({k, mate: 'Wren'})), loyal: ['ask', 'word', 'raise', 'no'].map(k => ({k, mate: 'Halvard'})), mythic: [{k: 'nine'}, {k: 'ten'}], adapt: [{k: 'up', fam: 'undead', more: 'archers'}, {k: 'fade', fam: 'undead', more: 'archers'}], graid: ['set', 'won', 'shut', 'lost'].map(k => ({k, ward: 'the Deep Wards of Miller\'s Barrow', with: 'the Gilded Horn and the Brass Owls'})),
   rift: [{k: 'open', rift: 'the Violet Rift'}, {k: 'hard', rift: 'the Violet Rift'}, {k: 'ours', rift: 'the Violet Rift', by: ''}, {k: 'theirs', rift: 'the Violet Rift', by: 'The Gilded Horn'}],

@@ -63,5 +63,11 @@ export function dressRival(run){
         const span = SPAN[t] || 1, run0 = cells.slice(i, i + span); if (run0.length < span || !run0.every(([c, r]) => d.back[r*W + c] && d.tiles[r*W + c] === 0)){ i++; continue; }
         const [c, r] = cells[i]; d.deco.push(t === 'itorch' ? {c, r, face, type: 'itorch'} : {c, r, face, type: t, k: 'wd', v: (L.seed + i + n) % 8, span, arms});
         last = t; k++; i += span + 1 + (hsh(c, r, L.seed % 97) < .25 ? 1 : 0); } } }
+  // D6A (CG1): the great beasts' heads this guild brought down hang as great mounts on its trophy room's back wall (else its
+  // great hall's), from the middle outward, two wall cells each, the wall's own pieces taken down where they hang
+  const heads = ((run.raid && run.raid.host) || {}).heads || [], room = built.find(b => b.id === 'trophy') || built.find(b => b.id === 'great');
+  if (heads.length && room && room.iw >= 4){ const mid = room.ix + Math.floor(room.iw/2), order = []; for (let k = 0; k < room.iw; k++){ const c = mid - 1 + (k % 2 ? 1 : -1)*Math.ceil(k/2)*2; if (c > room.ix && c + 1 < room.ix + room.iw - 1 && !order.includes(c)) order.push(c); }
+    run.trophies = heads.slice(0, order.length).map((t, n) => { const c = order[n]; d.deco = d.deco.filter(q => !(q.r === room.y && (q.c === c || q.c === c + 1)));
+      return {k: 'great', x: c + 1, y: room.iy + .04, lift: 28, look: t.look, name: t.name, tier: t.tier}; }); }
   return L;
 }

@@ -134,7 +134,9 @@ export const SKILLS = {
 /* Rare skills (round 2, 28 Oct): eight more for each class that only powerful heroes come by, on top of its ten.
    Mastery (M): a mastery tome, read at level 60, 70 or 80; tomes drop rarely from Grade VII and VIII final bosses.
    Legendary (L): a deed, from level 50: a named monster slain with the Company, a Deathmark battle won, a Bestiary
-     chapter complete, or (while it stands on a podium in the hall) a certain relic.
+     chapter complete, or (while it stands on a podium in the hall) a certain relic; and one more for each calling (CG2,
+     the collections design's D3A) earned past Grade VIII: the master of a mythic grade slain with the Company ('mythic'),
+     an elder beast brought down with the Company in the hunt ('elder'), the hardest kind of Rift closed ('rifthard').
    Ascended (A): level 100 and the rite at the Ashgate (a quest of the Events and Quest Engine).
    [name, tier, level, kind, cooldown s, power, what it does, more] */
 export const RARE = {
@@ -145,6 +147,7 @@ export const RARE = {
     k_wbreak:   ['Wardenbreaker', 'L', 50, 'shatter', 22, .2, 'Shatters a great foe\'s shield and guard: it reels and takes 20% more damage for 6 seconds.', {deed: 'named'}],
     k_lion:     ['Lionheart', 'L', 50, 'avenge', 30, .25, 'When an ally falls he roars: the party deals 25% more damage for 6 seconds.', {deed: 'deathmark'}],
     k_crown:    ['Kingsguard', 'L', 50, 'tauntall', 24, .3, 'Every foe within 6 paces turns on him, and he takes 30% less damage for 5 seconds.', {deed: 'relic:crown'}],
+    k_oldkings: ['Wall of the Old Kings', 'L', 50, 'rampart', 40, .5, 'For 4 seconds he takes half of every blow aimed at an ally within 4 paces, as the old kings\' guard stood before them.', {deed: 'mythic', dur: 4}],
     k_titan:    ['Oathsworn Titan', 'A', 100, 'form', 45, .4, 'Twice his size for 8 seconds: 40% more damage, 30% more armour, and every second the ground shakes around him.', {dur: 8, pulse: 'slam', every: 1}],
     k_rampart:  ['Last Rampart', 'A', 100, 'rampart', 40, .5, 'For 6 seconds he takes half of every blow aimed at an ally within 4 paces.', {dur: 6}]
   },
@@ -155,6 +158,7 @@ export const RARE = {
     r_starfall: ['Starfall Quiver', 'L', 50, 'zone', 24, .5, 'Arrows of light rain on the target\'s ground for 5 seconds: 50% of a shot each second.', {deed: 'named', r: 2, dur: 5}],
     r_wild:     ['Wild Hunt', 'L', 50, 'spirits', 30, .5, 'Spirit wolves and hawks fight beside her for 10 seconds, striking for 50% of a shot.', {deed: 'bestiary', dur: 10}],
     r_moon:     ['Moonshadow', 'L', 50, 'vanish', 26, 3, 'Slips into shadow: foes lose her for 4 seconds, and her next shot deals 300%.', {deed: 'relic:mirror'}],
+    r_hollow:   ['Arrow of the Hollow', 'L', 50, 'line', 14, 1.6, 'An arrow that learned the way through a Rift: it passes through every foe in a line, through armour, for 160% of a shot.', {deed: 'rifthard', len: 9, pierce: true}],
     r_tree:     ['Arrow of the World-Tree', 'A', 100, 'roomshot', 30, 2.5, 'One arrow that finds every foe she can see, for 250% of a shot.'],
     r_eternal:  ['Eternal Hunt', 'A', 100, 'form', 40, .6, 'For 10 seconds every shot leaps on to two more foes for 60%.', {dur: 10, pulse: 'arrows', every: .8}]
   },
@@ -165,6 +169,7 @@ export const RARE = {
     m_echo:     ['Hollow\'s Echo', 'L', 50, 'echo', 18, 1, 'Casts again the last skill an ally used, as her own.', {deed: 'named'}],
     m_tomb:     ['Glacial Tomb', 'L', 50, 'tomb', 24, 2, 'Seals a foe in ice for 4 seconds; then the ice bursts for 200% of a spell on all around.', {deed: 'bestiary'}],
     m_sky:      ['Falling Sky', 'L', 50, 'meteors', 34, 1.2, 'Three stars fall on the thickest knots of foes over 3 seconds, each for 120% of a spell.', {deed: 'relic:ember', n: 3}],
+    m_starbind: ['Starbinder', 'L', 50, 'vortex', 22, .8, 'Binds the stars round the target: the foes about it are dragged together and burn for 80% of a spell over 4 seconds.', {deed: 'mythic', r: 3}],
     m_archon:   ['Archon Form', 'A', 100, 'form', 50, 0, 'She rises and floats: for 6 seconds her skills need no rest.', {dur: 6, pulse: 'archon', every: .25}],
     m_unmake:   ['Unmaking', 'A', 100, 'unmake', 40, .15, 'A lesser foe below half its health simply ceases; a great foe loses 15% of its health.']
   },
@@ -175,6 +180,7 @@ export const RARE = {
     c_mercy:    ['Orra\'s Mercy', 'L', 50, 'mercy', 50, 3, 'For 3 seconds nobody in the party can fall.', {deed: 'named'}],
     c_martyr:   ['Martyr\'s Vow', 'L', 50, 'martyr', 36, .5, 'Gives half her health to the most hurt ally and wards the party for 10% of their health.', {deed: 'deathmark'}],
     c_lantern:  ['Lantern of the Lost', 'L', 50, 'buff', 30, .15, 'For 6 seconds every blow the party lands heals them for 15% of it.', {deed: 'relic:lantern', k: 'leech', dur: 6}],
+    c_elder:    ['Elder Benison', 'L', 50, 'choir', 30, .8, 'A blessing older than the temples: the party heals for 80% of a heal over 6 seconds, and burns and poison wash out.', {deed: 'elder'}],
     c_avatar:   ['Avatar of Dawn', 'A', 100, 'form', 50, .3, 'Wings of light for 8 seconds: every second she heals all around her and smites the foes beside her.', {dur: 8, pulse: 'dawn', every: 1}],
     c_miracle:  ['Miracle', 'A', 100, 'miracle', 0, .3, 'Once a contract, when two of the party are down, raises every fallen ally at 30% health.']
   },
@@ -185,6 +191,7 @@ export const RARE = {
     p_sacred:   ['Sacred Oath', 'L', 50, 'intercept', 0, 1, 'Once a floor, takes the killing blow meant for an ally within 4 paces.', {deed: 'named'}],
     p_verdict:  ['Final Verdict', 'L', 50, 'strike', 15, 3, 'A finishing blow of light for 300% on a foe below 30% health.', {deed: 'deathmark', below: .3}],
     p_sunlance: ['Sunlance', 'L', 50, 'line', 16, 1.5, 'A lance of sunlight: every foe in a line of 6 paces takes 150% of a blow and staggers.', {deed: 'relic:crown', len: 6, stun: .8}],
+    p_mythbane: ['Mythbreaker', 'L', 50, 'judge', 18, 2.4, 'A hammer of dawn at the mightiest foe in sight: 240% of a blow, and it takes 20% more damage from everyone for 6 seconds.', {deed: 'mythic', mark: .2, dur: 6, reach: 6}],
     p_avatar:   ['Avatar of the Dawn', 'A', 100, 'form', 50, .4, 'For 8 seconds he burns like the sun: 40% more damage, 30% more armour, and the ground blazes round him.', {dur: 8, pulse: 'slam', every: 1}],
     p_interv:   ['Divine Intervention', 'A', 100, 'miracle', 0, .35, 'Once a contract, when two of the party are down, raises every fallen ally at 35% health.']
   },
@@ -195,6 +202,7 @@ export const RARE = {
     b_deathless:['Deathless', 'L', 50, 'deathless', 50, 0, 'Below 35% health, for 6 seconds nothing can bring her down.', {deed: 'deathmark', dur: 6}],
     b_wolf:     ['Wolf Spirit', 'L', 50, 'spirits', 30, .5, 'A great red wolf fights beside her for 10 seconds, biting for 50% of a blow.', {deed: 'bestiary', dur: 10}],
     b_skull:    ['Skullsplitter', 'L', 50, 'shatter', 22, .2, 'Splits a great foe\'s guard: it reels and takes 20% more damage for 6 seconds.', {deed: 'named'}],
+    b_elder:    ['Blood of the Elder Beasts', 'L', 50, 'frenzy', 28, .18, 'The fury of the old beasts: for 8 seconds 18% of every blow she lands heals her.', {deed: 'elder', k: 'leech', dur: 8}],
     b_wrath:    ['Avatar of Wrath', 'A', 100, 'form', 45, .5, 'For 8 seconds she is wrath itself: 50% more damage, 30% more armour, every second the ground breaks round her.', {dur: 8, pulse: 'slam', every: 1}],
     b_vengeance:['Vengeance Unbound', 'A', 100, 'avenge', 30, .3, 'When an ally falls she howls: the party deals 30% more damage for 6 seconds.']
   },
@@ -205,6 +213,7 @@ export const RARE = {
     g_king:     ['Kingslayer', 'L', 50, 'shatter', 22, .25, 'Finds the gap in a great foe\'s guard: it reels and takes 25% more damage for 6 seconds.', {deed: 'named'}],
     g_vanish:   ['Vanishing Act', 'L', 50, 'vanish', 24, 3, 'Gone: foes lose her for 4 seconds, and her next blow deals 300%.', {deed: 'relic:mirror'}],
     g_twins:    ['Shadow Twins', 'L', 50, 'spirits', 30, .5, 'Two shadows of her fight beside her for 10 seconds, for 50% of a blow.', {deed: 'bestiary', dur: 10}],
+    g_riftstep: ['Riftstep', 'L', 50, 'evade', 26, .6, 'She steps half out of the world: for 5 seconds six blows in ten aimed at her find nothing.', {deed: 'rifthard', dur: 5}],
     g_reaper:   ['The Reaper', 'A', 100, 'unmake', 40, .15, 'A lesser foe below half its health simply falls; a great foe loses 15% of its health.'],
     g_cuts:     ['A Thousand Cuts', 'A', 100, 'form', 45, .7, 'For 8 seconds, twice a second, she cuts the two foes nearest her for 70% of a blow.', {dur: 8, pulse: 'blades', every: .5}]
   },
@@ -215,6 +224,7 @@ export const RARE = {
     w_deep:     ['Pact of the Deep', 'L', 50, 'deathless', 50, 0, 'Below 35% health, for 5 seconds nothing can bring him down.', {deed: 'deathmark', dur: 5}],
     w_plague:   ['Plague of Ash', 'L', 50, 'zone', 24, .5, 'A plague on the target\'s ground for 5 seconds: 50% of a spell each second.', {deed: 'relic:ember', r: 2.5, dur: 5}],
     w_bind:     ['Soulbind', 'L', 50, 'tomb', 24, 2, 'Binds a foe for 4 seconds; then its soul bursts for 200% of a spell on all around.', {deed: 'named'}],
+    w_maw:      ['The Hollow Maw', 'L', 50, 'roomshot', 30, 1.3, 'The Hollow opens behind him: every foe he can see loses 130% of a spell.', {deed: 'rifthard'}],
     w_lord:     ['Demon Lord', 'A', 100, 'form', 50, .45, 'For 8 seconds he takes a demon\'s shape: 45% more damage, 30% more armour, and the ground burns round him.', {dur: 8, pulse: 'slam', every: 1}],
     w_void:     ['The Void', 'A', 100, 'unmake', 40, .15, 'A lesser foe below half its health is swallowed whole; a great foe loses 15% of its health.']
   },
@@ -225,13 +235,15 @@ export const RARE = {
     v_epic:     ['Epic of the «G»', 'L', 50, 'avenge', 30, .25, 'When an ally falls she sings their saga: the party deals 25% more damage for 6 seconds.', {deed: 'deathmark'}],
     v_mirth:    ['Mirthquake', 'L', 50, 'whirl', 22, 1.2, 'A chord that shakes the ground: every foe within 3 paces takes 120% and staggers.', {deed: 'named', r: 3, stun: 1}],
     v_muse:     ['The Muse', 'L', 50, 'echo', 18, 1, 'Sings again the last skill an ally used, as her own.', {deed: 'relic:lantern'}],
+    v_elder:    ['Lay of the Elder Beasts', 'L', 50, 'timestop', 30, 1.8, 'She sings of the old beasts: every foe she can see stands still to listen for 1.8 seconds (great foes a moment).', {deed: 'elder'}],
     v_saga:     ['The Endless Saga', 'A', 100, 'form', 50, .3, 'For 8 seconds her song heals all around her each second and burns the foes beside her.', {dur: 8, pulse: 'dawn', every: 1}],
     v_finale:   ['Grand Finale', 'A', 100, 'roomshot', 34, 2, 'The last chord: every foe she can see takes 200% of a blow.']
   }
 };
 export const TIER_WORD = {M: 'Mastery', L: 'Legendary', A: 'Ascended'};
 export const DEED_WORD = {named: 'slay a named monster with the Company, or be crowned Champion of the King\'s Lists', deathmark: 'win a Deathmark battle', bestiary: 'complete a chapter of the Bestiary',
-  'relic:crown': 'the Crown of the Low Kings on a podium in the hall', 'relic:mirror': 'the Sunless Mirror on a podium in the hall', 'relic:ember': 'the Ember of the Ashgate on a podium in the hall', 'relic:lantern': 'Saint Orra\'s Lantern on a podium in the hall'};
+  'relic:crown': 'the Crown of the Low Kings on a podium in the hall', 'relic:mirror': 'the Sunless Mirror on a podium in the hall', 'relic:ember': 'the Ember of the Ashgate on a podium in the hall', 'relic:lantern': 'Saint Orra\'s Lantern on a podium in the hall',
+  mythic: 'slay the master of a mythic grade (Grade IX or X) with the Company', elder: 'bring down an elder beast with the Company in the hunt', rifthard: 'close the hardest kind of Hollow Rift with the Company'};
 export const MAX_RANK = 5, SLOTS_EQUIPPED = 4;
 /* rank 2 of a level skill comes at the level it used to before round 2 moved the skills earlier, so ranks still mark the
    middle and late game */
@@ -331,9 +343,15 @@ export function rollBook(g, res, seed){
 export function rareDeeds(g, run){
   const R = run.result || {}, M = R.monsters || {}, site = run.site && siteById(run.site), names = (run.heroes || []).map(h => h.name).filter(n => g.heroes[n]);
   const named = M.champion && M.champion.slain && M.champion.named, dm = R.won && site && GRADES[site.grade] && GRADES[site.grade].deathmark;
-  for (const n of names){ const h = g.heroes[n], D = ((h.rare = h.rare || {}).deeds = h.rare.deeds || {});
+  const myth = R.won && site && (site.grade >= 9 || (site.deep && site.grade >= 8)), hard = R.won && site && site.dyn === 'rift' && site.rift && site.rift.hard;      // past Grade VIII (CG2)
+  rareDeed(g, names, [named && 'named', dm && 'deathmark', myth && 'mythic', hard && 'rifthard'].filter(Boolean));
+}
+/* the deeds (keys) done by the heroes named: each noted once, and any legendary skill it opens told in the feed (also from
+   sim/beasts.js beastShare: an elder beast brought down with the Company in the hunt, CG2) */
+export function rareDeed(g, names, keys){
+  for (const n of names){ const h = g.heroes[n]; if (!h) continue; const D = ((h.rare = h.rare || {}).deeds = h.rare.deeds || {});
     const was = Object.keys(known(h, g)).filter(id => RARE[h.cls] && RARE[h.cls][id]);
-    if (named && !D.named) D.named = dayNo(g); if (dm && !D.deathmark) D.deathmark = dayNo(g);
+    for (const k of keys) if (!D[k]) D[k] = dayNo(g);
     const now = Object.keys(known(h, g)).filter(id => RARE[h.cls] && RARE[h.cls][id] && !was.includes(id));
     for (const id of now) rareFeed(g, `${n} has done a deed of legend and learns ${skillOf(id).name}: ${skillOf(id).desc}`); }
 }

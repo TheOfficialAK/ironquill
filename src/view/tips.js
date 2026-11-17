@@ -36,7 +36,7 @@ import { THEME_TIPS } from '../sim/themes.js';
 import { COMM_TIPS } from '../sim/commissions.js';
 import { SUB_TIPS } from '../sim/subclasses.js';
 import { CLASS_INFO, CALLINGS, isFront, isHealer } from '../sim/classes.js';
-import { RELICS } from '../sim/relics.js';
+import { RELICS, RELIC_HOW } from '../sim/relics.js';
 import { SKILLS, RARE, skillOf, TIER_WORD, DEED_WORD } from '../sim/skills.js';
 import { GEMS, GEM_TIER, RECIPES, MASTERS } from '../sim/forge.js';
 import { SERVICES, PLACES, REGIONS, placeById, HIDDEN_PLACES } from '../sim/world.js';
@@ -425,7 +425,7 @@ export function gemTip(q){
 }
 for (const k of Object.keys(GEMS)) for (let t = 0; t < 3; t++) TIPS[`gem:${k}:${t}`] = gemTip({k, t, fam: 'undead'});
 for (const k of Object.keys(GEMS)) TIPS['gem:' + k] = Object.assign({}, gemTip({k, t: 0, fam: 'undead'}), {title: cap(GEMS[k].name)});
-for (const [id, R] of Object.entries(RELICS)) TIPS['relic:' + id] = {title: R[0], what: `A relic, one of a kind. ${dot(R[4])}`, forWhat: `On a podium in the hall: ${dot(R[3].charAt(0).toLowerCase() + R[3].slice(1))}`};
+for (const [id, R] of Object.entries(RELICS)) TIPS['relic:' + id] = Object.assign({title: R[0], what: `A relic, one of a kind. ${dot(R[4])}`, forWhat: `On a podium in the hall: ${dot(R[3].charAt(0).toLowerCase() + R[3].slice(1))}`}, RELIC_HOW[id] ? {how: RELIC_HOW[id]} : {});      // (the beasts' relics their own HOW, CG1)
 /* skills, of a calling and rare (an unlearned book, tome or deed skill is never shown, so never asked for) */
 export function skillTip(id){ const S = skillOf(id); if (!S) return null;
   const how = S.tier === 'M' ? `A mastery skill: a ${S.cls} of level ${S.lv} or more reads its tome, which rarely drops from a Grade VII or VIII final boss.` : S.tier === 'L' ? `A legendary skill: from level ${S.lv}, ${DEED_WORD[S.deed] || 'a great deed'}.` : S.tier === 'A' ? 'An ascended skill: level 100, and the rite at the Ashgate at the main story\'s end.' : S.lv ? `Learned at level ${S.lv}, by itself.` : 'Learned only from a skill book: from dungeons, a library or a town\'s people.';

@@ -24,11 +24,12 @@ export async function data(){
   const out = [], CU = await imp('src/sim/curios.js'), PL = await imp('src/sim/places.js'), TI = await imp('src/view/tips.js'), CA = await imp('src/view/curioart.js'), LI = await imp('src/sim/life.js');
   const W = await imp('src/sim/world.js'), EV = await imp('src/sim/events.js'), HP = await imp('src/sim/happen.js'), CT = await imp('src/world/catalogue.js'), BA = await imp('src/view/buildart.js'), TS = await imp('src/view/townstage.js');
   const acts = new Set(LI.ACTIVITIES.map(a => a.id)), at = 'src/sim/curios.js';
-  const n = Object.values(CU.CURIOS).filter(c => !CU.SETS[c.set].open).length; if (n < 55 || n > 70) out.push(F('warn', 'curios', `${n} curios: the spec asks for about 60.`, at));
+  const n = Object.values(CU.CURIOS).filter(c => !CU.SETS[c.set].open && !CU.SETS[c.set].beasts && !CU.SETS[c.set].rifts).length;      /* (the beasts' set is taken on battlefields, never in a place: CG1, held by tools/police/coll310.mjs) */ if (n < 55 || n > 70) out.push(F('warn', 'curios', `${n} curios: the spec asks for about 60.`, at));
   for (const c of Object.values(CU.CURIOS)){
     if (!TI.tipOf('curio:' + c.id)) out.push(F('error', 'curios', `The curio ${c.name} has no tip.`, 'src/view/placetips.js'));
     if (!CA.CURIO_SHAPES.includes(c.shape)) out.push(F('error', 'curios', `The curio ${c.name} has no icon (shape "${c.shape}").`, 'src/view/curioart.js'));
     if (!CU.SETS[c.set]) out.push(F('error', 'curios', `The curio ${c.name} belongs to no set.`, at));
+    if (CU.SETS[c.set] && (CU.SETS[c.set].beasts || CU.SETS[c.set].rifts)) continue;      /* (the Rifts' set too, CG2) */      // (found on a beast's battlefield, never by a place's activity: tools/police/coll310.mjs)
     for (const a of c.src) if (!acts.has(a)) out.push(F('error', 'curios', `The curio ${c.name} is found by "${a}", which is not an activity.`, at));
     const where = c.where.replace(/^village:/, ''); if (!['fair', '*'].includes(where) && !W.placeById(where)) out.push(F('error', 'curios', `The curio ${c.name} is found in "${where}", which is not a place.`, at));
     if (!['fair', '*'].includes(where) && !CU.SETS[c.set].open){ const P = W.placeById(where), own = PL.ownOf(P); if (P && !c.src.some(a => own.includes(a))) out.push(F('warn', 'curios', `The curio ${c.name} is found only by things that are not ${P.name}'s own.`, at)); }

@@ -29,7 +29,7 @@ import { wingsKey } from '../sim/wings.js';
 import { memorialState } from '../sim/monuments.js';
 import { trainerNow, TRAINERS } from '../sim/trainers.js';
 import { weatherAt } from '../sim/realm.js';
-import { guardShift, trophyDisplay, trophyLook } from '../sim/vault.js';
+import { guardShift, trophyDisplay, trophyLook, trophyTier } from '../sim/vault.js';
 export { buildHall };
 import { moodWord } from '../sim/people.js';
 import { voiceFor, speak, freshPick, saidLately } from '../sim/voices.js';
@@ -1036,7 +1036,7 @@ export class HallMap {
     // wall cells to each, from the middle of the wall outward
     if ((D.greats || []).length){ const mid = room.x + Math.floor(room.w/2), order = []; for (let k = 0; k < room.w; k++){ const c = mid - 1 + (k % 2 ? 1 : -1)*Math.ceil(k/2)*2; if (c > room.x && c + 1 < room.x + room.w - 1) order.push(c); }
       for (const t of D.greats){ const c = order.find(c => !greatAt.has(c) && !greatAt.has(c + 1) && !decoAt.has(c + ',' + (room.y - 1)) && !decoAt.has((c + 1) + ',' + (room.y - 1))); if (c == null){ D.chest++; continue; }
-        greatAt.add(c); greatAt.add(c + 1); out.push({k: 'great', x: c + 1, y: room.y + .04, lift: 28, look: trophyLook(t), name: t.name}); } }
+        greatAt.add(c); greatAt.add(c + 1); out.push({k: 'great', x: c + 1, y: room.y + .04, lift: 28, look: trophyLook(t), name: t.name, tier: trophyTier(t)}); } }      /* (its board by the beast's tier, CG1) */
     if (D.rack){ // a rough wooden rack standing by the hearth: up to three plaques side by side, the chest beside it
       const hearth = d.props.find(p => (p.light === 'hearth' || /hearth|fireplace|campfire/.test(p.type)) && p.x >= room.x - 2 && p.x < room.x + room.w + 2 && p.y >= room.y - 2 && p.y < room.y + room.h + 2) || {x: room.x + room.w/2, y: room.y + 2};
       const busy = new Set(d.props.map(p => Math.floor(p.y)*d.W + Math.floor(p.x))), spots = [];
