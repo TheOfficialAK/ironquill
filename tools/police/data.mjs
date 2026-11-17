@@ -98,7 +98,7 @@ export async function world(){
     let p; try { p = C.pathBetween('hall', P.id, g); } catch (e) { out.push(F('error', 'world', `No way from the hall to ${P.name}: ${e.message}`, at)); continue; }
     const h = C.legHours(g, p); if (!Number.isFinite(h) || h <= 0 || h > 400) out.push(F('error', 'world', `The journey from the hall to ${P.name} takes ${h} hours.`, at)); }
   for (const S of R.SITES){ const at = `src/sim/realm.js (site ${S.id})`;
-    if (!(S.grade >= 1 && S.grade <= 8)) out.push(F('error', 'world', `${S.name} has grade ${S.grade}.`, at));
+    if (!(S.grade >= 1 && S.grade <= 10)) out.push(F('error', 'world', `${S.name} has grade ${S.grade}.`, at));
     if (!(S.floors >= 1)) out.push(F('error', 'world', `${S.name} has ${S.floors} floors.`, at));
     let p; try { p = C.pathBetween('hall', S.id, g); } catch (e) { out.push(F('error', 'world', `No way from the hall to ${S.name}: ${e.message}`, at)); continue; }
     const h = C.legHours(g, p); if (!Number.isFinite(h) || h <= 0 || h > 400) out.push(F('error', 'world', `The journey from the hall to ${S.name} takes ${h} hours.`, at)); }

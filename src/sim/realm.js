@@ -199,7 +199,7 @@ const MYTHIC_ROWS = [
   ['emberthrone', 'The Ember Throne', 9, 93, 's20', 'peaks', 'Under the last ridge past the Ashgate, a throne hall cut for something that never needed to sit. The fire in it has not gone out in a thousand years.'],
   ['hollowheart', 'The Hollowheart', 9, 95, 's19', 'peaks', 'Where the Hollow breathes up through the stones there is a door, and behind it the place the breathing comes from.'],
   ['lastgate', 'The Gate Below the Gate', 10, 100, 's20', 'peaks', 'The Ashgate was built to shut one door. This is the other one.']];
-Object.assign(OFF, {emberthrone: [-12, -64], hollowheart: [-54, -48], lastgate: [64, -72]});
+Object.assign(OFF, {emberthrone: [-6, -78], hollowheart: [-96, -74], lastgate: [70, -100]});
 export const SITES = [...SITE_ROWS, ...WORLD_SITES, ...MYTHIC_ROWS].map(([id, name, grade, level, node, terrain, blurb]) => {
   const [nx, ny] = NODES[node], [ox, oy] = OFF[id] || WORLD_OFF[id];
   return {id, name, grade, level, node, terrain, blurb, x: nx + ox, y: ny + oy, floors: GRADES[grade].floors, set: (SITE_SET[id] || {}).set || null};
