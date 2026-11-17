@@ -1,0 +1,45 @@
+/* A GUILD RAID (M6.5, sim/guildraid.js): the raid dungeon's three wings and who takes each, the Steward's proposal with
+   CHANGE for the two other parties, SEND THE RAID or CALL IT OFF, and the guild's last raids. Opened from a grand
+   dungeon's sheet (GUILD RAID); row 'graid' in view/sheets.js. Paged, never scrolled; every line in full. The choice
+   being made lives on the sheet's own modal (m.plan, m.pick), never the guild, until it is sent. */
+import { nine } from '../gfx/draw.js';
+import { text as T, textWidth, wrap } from '../gfx/font.js';
+import { chip } from './header.js';
+import { titled } from './sheets.js';
+import { dayNo } from '../sim/realm.js';
+import { GRAID_API, GR, fixGraid, raidOf, graidWhy, proposeGraid, launchGraid, cancelGraid, wingParties } from '../sim/guildraid.js';
+
+const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
+export { GRAID_API };
+function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
+  if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+
+export function graidSheet(h, g, x, y, w, ht){
+  const G = h.guild, m = h.modal, B = [], tb = (s, col, tip, after) => B.push(h.tb(g, s, x + 10, w - 20, col, after == null ? 4 : after, tip)), A = GRAID_API, D = raidOf(A, m.site), GD = fixGraid(G);
+  panel(g, x, y, w, ht, 'A GUILD RAID');
+  if (!D){ tb('This dungeon has no Deep Wards for a guild raid.', FAINT, 'guildRaid'); h.pagedBlocks(g, 'graid', B, x, y + 14, w, y + ht - 8); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
+  const set = GD.plan && GD.plan.site === D.site ? GD.plan : null;
+  if (!m.plan && !set) m.plan = proposeGraid(G, A, D.site);
+  const P = set || m.plan, why = set ? null : graidWhy(G, A, D.site);
+  tb(D.name, GOLD, 'guildRaid', 2);
+  tb('Three parties take the three wings at once. A lever at the end of each outer wing opens the heart, where the master waits for everyone who got through.', DIM, 'guildRaid', 6);
+  // the wings and who takes each; CHANGE cycles the parties the guild could ask
+  P.wings.forEach((wn, i) => { const who = i === 0 ? 'The Company' : P.parties[i - 1] ? `${P.parties[i - 1].name}${P.parties[i - 1].ally ? ', an ally' : ''} (level ${P.parties[i - 1].lv})` : 'Nobody yet', L = wrap(`${wn.charAt(0).toUpperCase() + wn.slice(1)}: ${who}`, w - (set || i === 0 ? 24 : 96));
+    B.push({h: Math.max(h.thumb(), L.length*10 + 8) + 3, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 1, w - 16, Math.max(h.thumb(), L.length*10 + 8));
+      L.forEach((l, k) => T(g, l, x + 14, by + 5 + k*10, i === 0 ? GOLD : CREAM)); h.tipHit(x + 8, by - 1, w - 90, L.length*10 + 8, 'graidWing');
+      if (!set && i > 0){ chip(h, g, x + w - 82, by + 3, 'CHANGE', () => { const C = (wingParties(G, A, D.site) || []).filter(p => !P.parties.some((q, j) => j !== i - 1 && q && q.id === p.id)); if (!C.length) return;
+        const cur = C.findIndex(p => P.parties[i - 1] && p.id === P.parties[i - 1].id); P.parties[i - 1] = C[(cur + 1) % C.length]; }); h.withTip('graidWing'); } }}); });
+  B.push({h: 4, draw: () => {}});
+  if (set) tb(`Set on ${dayNo(G) === set.set ? 'today' : 'an earlier day'}: the Company is bound there as its next stop.`, GREEN, 'guildRaid');
+  else if (why) tb(`Not now: ${why.charAt(0).toLowerCase() + why.slice(1)}.`, RED, 'guildRaid');
+  else if (P.parties.length < 2) tb('Two parties are needed beside the Company, and no other guild near its level can come now.', RED, 'guildRaid');
+  B.push({h: 30, draw: by => { const bw = Math.min(w - 20, 170), bx = Math.round(x + w/2 - bw/2);
+    if (set){ h.button(g, bx, by + 3, bw, 'CALL IT OFF', null); h.hits[h.hits.length - 1].fn = () => { cancelGraid(G); m.plan = null; h.onGuild && h.onGuild(); }; }
+    else if (!why && P.parties.length === 2){ h.button(g, bx, by + 3, bw, 'SEND THE RAID', null, GOLD); h.hits[h.hits.length - 1].fn = () => { const e = launchGraid(G, A, P); h.note = {text: e || 'The raid is set: the Company is bound for the Deep Wards.', t: 0}; if (!e){ m.plan = null; h.onGuild && h.onGuild(); } }; }
+    h.withTip('guildRaid'); }});
+  tb(`Each raid dungeon once a week. If a party falls back, the Company goes round for its lever; if two fall back, the raid ends at the heart's door. The haul is shared by heads with those who reach the heart.`, FAINT, 'graidHeart', 6);
+  const past = GD.log.filter(r => r.site === D.site).slice(-4).reverse();
+  if (past.length){ tb('LAST RAIDS HERE', GOLD, 'guildRaid', 2); for (const r of past) tb(`${r.won ? 'Won' : r.shut ? 'Ended at the heart\'s door' : 'Failed at the heart'}, with ${r.with.map(p => p.name).join(' and ')}.`, r.won ? GREEN : DIM, 'guildRaid'); }
+  h.pagedBlocks(g, 'graid', B, x, y + 14, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}

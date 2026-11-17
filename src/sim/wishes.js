@@ -45,7 +45,7 @@ export const wishRest = h => WISH_TUNE.rest[Math.min(2, (h && h.granted) || 0)];
 export function wishesDay(g){
   const day = dayNo(g), L = fixWishes(g);
   for (const w of L){ if (w.state !== 'open' || day < w.until) continue; w.state = 'lapsed'; const h = g.heroes[w.hero]; if (!h) continue;
-    h.mood = Math.max(-1, (h.mood || 0) - WISH_TUNE.dip); treFeed(g, `${w.hero} lets the wish go (${wishText(g, w)}); a little quieter for a while.`); }
+    h.wishLapsed = day;      /* (loyalty reads it, sim/loyalty.js, M6.6) */ h.mood = Math.max(-1, (h.mood || 0) - WISH_TUNE.dip); treFeed(g, `${w.hero} lets the wish go (${wishText(g, w)}); a little quieter for a while.`); }
   if (L.length > 30) L.splice(0, L.length - 30);
   if (!treOpen(g, 'wish') || openWishes(g).length >= WISH_TUNE.open) return;
   for (const [n, h] of Object.entries(g.heroes).sort((a, b) => a[0] < b[0] ? -1 : 1)){

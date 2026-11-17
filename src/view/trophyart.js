@@ -17,6 +17,7 @@
 const SUN = (() => { const v = [-.5, -.7, .6], n = Math.hypot(...v); return v.map(x => x/n); })();
 /* the ramps, lightest first (hue-shifted: warm lights, cool darks, never black) */
 const MAT = {
+  riftglass: ['#f4e8ff', '#c4a4f0', '#8a64c8', '#4e3484'],      // a Hollow Rift's shard (M6.5)
   fur: ['#b8885a', '#8e623c', '#624228', '#3e2a1e'], furgrey: ['#eceef2', '#bcc0cc', '#868ca0', '#525870'], furdark: ['#8e6a4a', '#684832', '#483222', '#2e2018'],
   boar: ['#a28066', '#7a5a44', '#563e2e', '#36271e'], elk: ['#c6ae92', '#977d64', '#68564a', '#40363c'], bone: ['#f4ecd8', '#d4c8aa', '#a6967c', '#6c6054'], horn: ['#ece0c4', '#c0a884', '#8a7252', '#564636'],
   horndark: ['#6a6070', '#4a4252', '#302a38', '#1e1a26'], ivory: ['#fffaf0', '#eae0c8', '#bcac8c', '#7e705c'], iron: ['#d0d4de', '#969eb0', '#626a7e', '#3c4054'],
@@ -57,6 +58,10 @@ const LOOKS = {
     ...both(s => C([[s*4, -1.2, .8, 1.2], [s*6, -1.8, .2, .8], [s*7.4, -1.4, 0, .4]], 'troll')), ...[[-2.4, -4.2], [0, -4.8], [2.4, -4.2], [-1.2, -4.6], [1.2, -4.6]].map(([x, y]) => E(x, y, 1.6, 1.3, 1, 1, 'leaf')), ...eyes(1.8, -1.2, 3.6, .55, '255,200,90')],
   'fam:undead': () => [E(0, -.8, 1, 4, 4, 3.4, 'ghoul'), E(0, 2.8, 2.4, 2.6, 1.6, 2.2, 'ghoul'), ...both(s => E(s*1.7, -.9, 3.5, 1.1, 1, .5, 'socket')), ...eyes(1.7, -.9, 3.9, .5, '170,255,150'),
     C([[-1.6, 3.6, 4.2, .4], [-.55, 3.8, 4.4, .4], [.55, 3.8, 4.4, .4], [1.6, 3.6, 4.2, .4]], 'bone'), E(0, 1.2, 4.2, .6, .7, .4, 'socket')],
+  // a shard of a closed Hollow Rift (M6.5): a cluster of violet crystal splinters grown out of a lump of the Rift's dark
+  // stone, the tallest leaning, light caught in their hearts
+  'rift:shard': () => [E(0, 3.4, 1.6, 3.6, 1.8, 2.6, 'chitin'), C([[0, 3, 2, 1.3], [-.4, -4.6, 2.6, .9], [-.8, -9.2, 3, .2]], 'riftglass'), C([[1.8, 3, 1.6, .9], [3.2, -2.4, 2, .6], [3.8, -5.6, 2.2, .15]], 'riftglass'),
+    C([[-1.8, 3.2, 1.8, .8], [-3.4, -1.4, 2.4, .55], [-4.2, -4, 2.6, .12]], 'riftglass'), C([[.8, 3.4, 3, .6], [1.4, .2, 4, .35], [1.6, -1.6, 4.4, .1]], 'riftglass'), G(-.4, -3, 3.4, .55, '200,150,255'), G(2.8, -1.6, 2.8, .35, '200,150,255')],
   gravecaller: () => skull('bone', '160,255,170').concat(both(s => C([[s*2.5, -4, 1.6, .7], [s*3, -6.4, 1, .45]], 'bone')), [C([[0, -4.6, 1.8, .8], [0, -7.4, 1.2, .45]], 'bone')]),
   'fam:barrow': () => skull('bone', '170,210,255').concat(crown('gold')),
   boss: () => skull('bone', '255,190,90').concat(both(s => C([[s*2.8, -3.6, 1, 1.25], [s*4.8, -5.6, .4, 1], [s*5.8, -8.4, 0, .7], [s*5.2, -10.8, 0, .35]], 'horn'))),
@@ -113,7 +118,7 @@ const LOOKS = {
 };
 export const TROPHY_LOOKS = Object.keys(LOOKS);
 /* a look the art knows (an unknown family's head is a beast's; anything else the Gravecaller's skull) */
-export const trophyLookOf = look => LOOKS[look] ? look : /^(fam|hunt|beast):/.test(String(look)) ? 'fam:beast' : 'gravecaller';
+export const trophyLookOf = look => LOOKS[look] ? look : /^(fam|hunt|beast|rift):/.test(String(look)) ? 'fam:beast' : 'gravecaller';
 /* a fixed grain (fur, bark) and its strokes: the ramp index nudged by one, never a new colour */
 const hash = (x, y) => { let h = (x*374761393 + y*668265263) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h & 1023)/1023; };
 const dark = hex => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return `rgb(${Math.round(r*.62)},${Math.round(g*.6)},${Math.min(255, Math.round(b*.68 + 6))})`; };
