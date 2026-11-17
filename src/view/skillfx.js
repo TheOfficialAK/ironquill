@@ -227,21 +227,36 @@ function bloodlust(g, h, x, y, now){
    as the rest, with a shadow on the ground. Spirit summons (a red wolf, the twins, imps, demons) stay as they were */
 const REAL_PACK = {hawkhound: ['hawk', 'hound'], falcon: ['hawk'], alpha: ['wolf'], wildhunt: ['wolf', 'wolf', 'hawk']};
 const BITE = .7, HAWK_C = ['#e6cfa0', '#a5764a', '#6a4630', '#2e1e16'];
+/* the companions move as animals (iq-m5-306b, the user: "should behave like real unit and not just pound back and forth
+   like a yoyo. however since they are small they do not take up a cell and can stack and move through people"): each
+   keeps a position and a velocity in the world and steers (accelerates and turns within a top speed) towards a goal;
+   they are not bodies, so they pass through people and may share a spot. The hound runs to its master's target and stays
+   at it, circling and snapping between bites, lunging in on its own bite, and trots back to heel when there is none; the
+   hawk wheels over its master, or over the target in a fight, stoops on its bite and climbs away in an arc. View only */
+const PACK_MOVE = {hound: {top: 5.2, acc: 26, orbit: .75, heel: .9}, wolf: {top: 5.6, acc: 28, orbit: .8, heel: 1}, hawk: {top: 6.5, acc: 18, orbit: 1.4, heel: 1.6, alt: 30, dive: 6}};
+const PACK_ST = new WeakMap();
 function realPack(g, run, S, h, x, y, kinds, now){
   const op = g.globalCompositeOperation; g.globalCompositeOperation = 'source-over';
-  const P = h.spirits, fc = h.facing || 1, bt = P && P.bt != null ? run.t - P.bt : 9, who = P ? ((P.n || 1) - 1) % kinds.length : -1, f = P && run.foes.find(q => q.id === P.tid && q.alive);
-  const tgt = f ? S(f.x, f.y) : null;
-  kinds.forEach((k, i) => {
-    let bx, by; if (k === 'hawk'){ const a = now*1.4 + i*2.1 + h.id; bx = x + Math.cos(a)*18; by = y - 30 + Math.sin(a)*4; }
-    else { bx = x - fc*(10 + i*7); by = y + 3 + i*2; }
-    let px = bx, py = by, dir = k === 'hawk' ? (Math.cos(now*1.4 + i*2.1 + h.id + 1.6) > 0 ? 1 : -1) : fc, biting = false;
-    if (i === who && tgt && bt >= 0 && bt < BITE){ const q = bt/BITE, go = q < .4 ? q/.4 : q < .6 ? 1 : 1 - (q - .6)/.4, e = go*go*(3 - 2*go), tx = tgt[0] - (tgt[0] >= bx ? 8 : -8), ty = tgt[1] - (k === 'hawk' ? 12 : 0) + (k === 'hawk' ? 0 : 1);
-      px = bx + (tx - bx)*e; py = by + (ty - by)*e; dir = tgt[0] >= bx ? 1 : -1; biting = q >= .35 && q <= .65; }
-    const gy = k === 'hawk' ? y + 4 : py;      // its shadow on the ground
-    g.fillStyle = 'rgba(16,12,20,.3)'; g.beginPath(); g.ellipse(Math.round(px), Math.round(gy), k === 'hawk' ? 4 : 7, k === 'hawk' ? 1.5 : 2.5, 0, 0, TAU); g.fill();
-    if (k === 'hound') spr(g, 'a_dog', Math.round(px), Math.round(py + (biting ? 0 : Math.abs(Math.sin(now*9 + i))*-1)), dir < 0);
-    else if (k === 'wolf') spr(g, 'mq_beast_wolf', Math.round(px), Math.round(py), dir < 0, .6);
-    else hawk(g, Math.round(px), Math.round(py), dir, now + i, biting); });
+  const P = h.spirits || {}, bt = P.bt != null ? run.t - P.bt : 9, who = ((P.n || 1) - 1) % kinds.length, f = run.foes.find(q => q.id === P.tid && q.alive && !q.downed);
+  let ST = PACK_ST.get(h); if (!ST){ ST = {t: now, a: kinds.map((k, i) => ({x: h.x - .6 - i*.4, y: h.y + .4, vx: 0, vy: 0, alt: k === 'hawk' ? PACK_MOVE.hawk.alt : 0, dir: 1, ph: i*2.1 + (h.id || 0)}))}; PACK_ST.set(h, ST); }
+  const dt = Math.min(.1, Math.max(0, now - ST.t)); ST.t = now;
+  kinds.forEach((k, i) => { const M = PACK_MOVE[k] || PACK_MOVE.hound, A = ST.a[i] || (ST.a[i] = {x: h.x, y: h.y, vx: 0, vy: 0, alt: 0, dir: 1, ph: i}), mine = i === who && f && bt >= 0 && bt < BITE, q = mine ? bt/BITE : 0;
+    // the goal: round the target in a fight, at heel (or wheeling over the master) out of one
+    const cx = f ? f.x : h.x, cy = f ? f.y : h.y; A.ph += dt*(k === 'hawk' ? 1.3 : f ? 1.1 : .5);
+    let r = f ? M.orbit : M.heel; if (mine) r = k === 'hawk' ? M.orbit*(1 - Math.sin(q*Math.PI)*.85) : M.orbit*(1 - Math.sin(q*Math.PI)*.75);
+    let gx = cx + Math.cos(A.ph)*r, gy = cy + Math.sin(A.ph)*r*.7; if (!f && k !== 'hawk'){ const fc = h.facing || 1; gx = h.x - fc*(.6 + i*.35); gy = h.y + .25 + i*.15; }
+    // steer: accelerate towards the goal, slowing as it nears, never past the top speed
+    const dx = gx - A.x, dy = gy - A.y, d = Math.hypot(dx, dy), want = Math.min(M.top, d*4), wx = d > 1e-4 ? dx/d*want : 0, wy = d > 1e-4 ? dy/d*want : 0;
+    let ax = (wx - A.vx), ay = (wy - A.vy); const al = Math.hypot(ax, ay), amax = M.acc*dt; if (al > amax){ ax *= amax/al; ay *= amax/al; }
+    A.vx += ax; A.vy += ay; A.x += A.vx*dt; A.y += A.vy*dt; if (Math.abs(A.vx) > .3) A.dir = A.vx > 0 ? 1 : -1;
+    if (Math.hypot(A.x - h.x, A.y - h.y) > 9){ A.x = h.x - .6; A.y = h.y + .4; A.vx = A.vy = 0; }      // (the master went down a stair or through a door: with them again)
+    if (k === 'hawk'){ const goal = mine ? M.alt - (M.alt - M.dive)*Math.sin(q*Math.PI) : M.alt; A.alt += (goal - A.alt)*Math.min(1, dt*6); }
+    const biting = mine && q >= .35 && q <= .65, [px, py0] = S(A.x, A.y), moving = Math.hypot(A.vx, A.vy) > .4, py = py0 - (k === 'hawk' ? A.alt : 0);
+    if (biting && f){ const [fx] = S(f.x, f.y); A.dir = fx >= px ? 1 : -1; }
+    g.fillStyle = 'rgba(16,12,20,.3)'; g.beginPath(); g.ellipse(Math.round(px), Math.round(py0 + (k === 'hawk' ? 2 : 0)), k === 'hawk' ? 4 : 7, k === 'hawk' ? 1.5 : 2.5, 0, 0, TAU); g.fill();
+    if (k === 'hound') spr(g, 'a_dog', Math.round(px), Math.round(py + (moving ? -Math.abs(Math.sin(now*12 + i))*1.5 : 0)), A.dir < 0);
+    else if (k === 'wolf') spr(g, 'mq_beast_wolf', Math.round(px), Math.round(py + (moving ? -Math.abs(Math.sin(now*11 + i)) : 0)), A.dir < 0, .6);
+    else hawk(g, Math.round(px), Math.round(py), A.dir, now + i, biting || (mine && q > .2 && q < .5)); });
   g.globalCompositeOperation = op; }
 /* a hawk, solid, wings beating (spread on the stoop) */
 function hawk(g, x, y, d, now, stoop){ const C = HAWK_C, up = stoop ? 0 : (Math.sin(now*12) > 0 ? -2 : 1), R = (dx, dy, w, h, c) => { g.fillStyle = c; g.fillRect(x + (d > 0 ? dx : -dx - w), y + dy, w, h); };
