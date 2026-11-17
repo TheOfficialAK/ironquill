@@ -45,6 +45,8 @@ export const STYLES = {
   karrow: {ramp: ['#b4aca4', '#938b84', '#746d69', '#57514f', '#383336'], ch: 9, bl: [12, 18], damp: .2, cracks: .25, chips: .15, lampglow: true, fx: {lampniche: 4, carve: 2, ring: 1}, fp: .24},
   ice:    {ramp: ['#e8f6ff', '#b4daf2', '#82b4dc', '#5a86b4', '#3a5a86'], rock: true, rime: true, fx: {}},
   weald:  {ramp: ['#a8a496', '#86827a', '#68655f', '#4c4a48', '#323134'], ch: 7, bl: [7, 12], roots: .95, moss: .55, cracks: .55, chips: .45, lichen: .3, fx: {niche: 1, carve: 1}},
+  // a Hollow Rift's halls (M6.5): stone not of this world, cold violet, split by seams that glow from somewhere behind
+  rift:   {ramp: ['#bcaed6', '#9384b4', '#6e6090', '#4c406a', '#2e2646'], mortar: '#1a1430', ch: 7, bl: [6, 13], cracks: .9, chips: .45, seams: .7, fx: {carve: 2, niche: 1}},
   fells:  {ramp: ['#d4d6d8', '#acb0b6', '#868c96', '#626874', '#424852'], strata: true, rime: true, fx: {}},
 };
 /* the epics' settings by name (they have no wall sprites of their own: their walls are only ever built here) */
@@ -54,6 +56,7 @@ const EPIC_WALL = {karrow: 'karrow', rimeice: 'ice', weald: 'weald', fells: 'fel
 const BY_WALLS = {sewer: 'sewer', mine: 'mine', fey: 'fey', forge: 'cult', frost: 'frost', fort: 'fort', quarry: 'quarry', temple: 'temple', wreck: 'wreck', giant: 'giant'};
 export function wallStyle(where, setWalls){
   if (!where) return 'crypt';
+  if (where.rift) return 'rift';      // a Hollow Rift's own stone (M6.5)
   if (where.set && where.set !== 'crypt') return BY_WALLS[setWalls] || EPIC_WALL[where.set] || null;
   const k = where.kind, t = where.terrain;
   if (k === 'barrow' || k === 'cave' || k === 'den') return null;
@@ -205,6 +208,10 @@ function paint(S, style, pc, pr, h, dress, fx){
       for (let d = 0; d < L; d++){ const y = y0 + d; if (y >= foot(x)) break; tint(x, y, style === 'sewer' ? [40, 60, 34] : [30, 32, 44], .32*(1 - d/L)); if (d > 2 && hh(k, d, 109, 1) < .3) tint(x + (x < 15 ? 1 : -1), y, [30, 32, 44], .15); } }
     // cracks across the stones, a lit lip on their upper side
     if (S.cracks && hh(dress, 1, 111, sd) < S.cracks){ const p = pick(113); if (p){ let [x, y] = p; for (let d = 0; d < 7 + dress*2; d++){ if (!ON(x, y) || y < TOP + 1) break; put(x, y, R[4]); if (ON(x - 1, y - 1) && x < 16) tint(x - 1, y - 1, R[0], .35); x += hh(d, dress, 115, sd) < .5 ? 1 : hh(d, dress, 117, sd) < .5 ? -1 : 0; y += 1; } } }
+    // a Rift's seams: a jagged line of violet light down the face, brightest at its heart, lighting itself (M6.5)
+    if (S.seams && hh(dress, 7, 201, sd) < S.seams){ let x = 3 + Math.floor(hh(dress, 8, 203, sd)*26), y = topY(x) + 1; const L = Math.max(6, h - 6);
+      for (let d = 0; d < L; d++){ if (y >= foot(x) - 1) break; if (ON(x, y)){ const hot = d > L*.3 && d < L*.7; put(x, y, hot ? [246, 226, 255] : [196, 150, 255]); glow[y*W + x] = 2; if (ON(x + 1, y)) tint(x + 1, y, [150, 96, 230], .5); if (ON(x - 1, y)) tint(x - 1, y, [120, 70, 200], .35); }
+        x += hh(d, dress, 205, sd) < .33 ? 1 : hh(d, dress, 207, sd) < .5 ? -1 : 0; y++; } }
     // moss in the low joints and at the foot
     if (S.moss){ const MS = S.glowmoss ? [[150, 220, 170], [110, 170, 120], [70, 120, 84]] : [[122, 146, 74], [92, 116, 54], [64, 86, 42]];
       for (const [x, y, F] of faces){ const near = F.v < 10 + 6*S.moss, j = get(x, y), dark = j[0] + j[1] + j[2] < (MORT[0] + MORT[1] + MORT[2]) + 30;
@@ -230,7 +237,7 @@ function paint(S, style, pc, pr, h, dress, fx){
   if (fx) fixture(fx, S, style, h, faceOf, ON, put, get, mix, tint, R, MORT, glow, dress);
   g.putImageData(img, 0, 0);
   // embers and glow-moss light themselves (drawn bright over the stone)
-  if (S.ember || S.glowmoss || S.lampglow){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (glow[y*W + x]){ g.fillStyle = 'rgba(255,140,50,.25)'; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } }
+  if (S.ember || S.glowmoss || S.lampglow || S.seams){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (glow[y*W + x]){ g.fillStyle = glow[y*W + x] === 2 ? 'rgba(190,120,255,.3)' : 'rgba(255,140,50,.25)'; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } }
   return cv;
 }
 
