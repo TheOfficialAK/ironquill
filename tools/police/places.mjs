@@ -264,7 +264,7 @@ const IDEA_SKIP = new Set(['hm-kings-lists', 'ch-deep-seam', 'hg-long-hunt']);
 export async function batch3(){
   const out = [], PL = await imp('src/sim/places.js'), PU = await imp('src/sim/pursuits.js'), LI = await imp('src/sim/life.js'), EV = await imp('src/sim/events.js'), CU = await imp('src/sim/curios.js');
   const TI = await imp('src/view/tips.js'), LG = await imp('tools/police/language.mjs'), fs = await import('fs'), at = 'src/sim/pursuits.js';
-  const ideas = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/m5-places-ideas.json'), 'utf8')), srcAll = fs.readdirSync(path.join(ROOT, 'src/sim')).map(f => fs.readFileSync(path.join(ROOT, 'src/sim', f), 'utf8')).join('\n');
+  const ideas = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/m5-places-ideas.json'), 'utf8')), srcAll = fs.readdirSync(path.join(ROOT, 'src/sim')).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(ROOT, 'src/sim', f), 'utf8')).join('\n');
   const acts = new Map(LI.ACTIVITIES.map(a => [a.id, a]));
   for (const I of ideas){ if (I.batch1 || IDEA_SKIP.has(I.id) || !PU.IDEAS[I.id]) continue;      // (the first two batches' ideas are held by their own checks)
     if (!srcAll.includes(`'${I.id}'`)) { out.push(F('error', 'batch three', `The place idea "${I.name}" (${I.id}) is not built.`, at)); continue; }
