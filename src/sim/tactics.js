@@ -508,8 +508,7 @@ export function masterCall(run, f, heroes){
   let c = C[f.id]; if (c && (c.until <= t || !heroes.some(h => h.id === c.on))){ delete C[f.id]; c = null; }
   if (c) return c;
   const last = (R.mcallAt || (R.mcallAt = {}))[f.id]; if ((f.ft || 0) < TAC.call.first || (last != null && t - last < TAC.call.every)) return null;
-  const tank = heroes.filter(isTank).sort(byId)[0];
-  const cands = heroes.filter(h => h !== tank && !(h.hidden > t) && D(h, f) < TAC.call.reach && los(run.d, f.x, f.y, h.x, h.y)); if (!cands.length) return null;
+  const cands = heroes.filter(h => !isTank(h) && /* (never a tank: every one left out, not only the first, as a party may field two; iq-m5-316) */ !(h.hidden > t) && D(h, f) < TAC.call.reach && los(run.d, f.x, f.y, h.x, h.y)); if (!cands.length) return null;
   const sc = h => (SOFT[h.cls] != null ? SOFT[h.cls] : 1) + (1 - h.hp/h.maxHp) - .08*D(h, f);      // (the soft first: a hurt blade only before a whole archer when badly hurt)
   const on = cands.sort((a, b) => sc(b) - sc(a) || byId(a, b))[0];
   R.mcallAt[f.id] = t; c = C[f.id] = {by: f.id, on: on.id, t0: t, until: t + TAC.call.dur, room: f.room, lt: !!f.lt, told: false};
