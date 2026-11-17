@@ -1,4 +1,5 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
+import { wholeSetOf } from './setfx.js';
 import { TAP, swallow } from './tapslop.js';
 import { whole } from '../sim/numfmt.js';
 import { versionPlate } from './update.js';      // the version as a button (iq-m5-241)
@@ -80,7 +81,7 @@ import { packStrip } from './packstrip.js';      // beyond the dungeon, to watch
 import { cultThreat, cultEffects, CULT_AT, fixCult } from '../sim/cult.js';
 import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, reforgeable, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman, rollEntries, imprintable, imprintWhy, reforgePlan, pageFilled } from '../sim/forge.js';
 import { POWERS, pageOf } from '../sim/powers.js';
-import { fixSets, missingOf, sealWhy, sealPiece } from '../sim/sets.js';
+import { fixSets, missingOf, sealWhy, sealPiece, wearersOf, stewardPick, wantsPiece, refitWhy, refitPiece, refitGold, renewWhy, renewPiece, renewFor, renewGold, cutFor } from '../sim/sets.js';
 import { SETS, SET_IDS } from '../sim/setdata.js';      // item sets (iq-m5-217)
 import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower, bossSpec, FRAME_MOVES, KIND_FRAME, SIGS, LT_MOVES } from '../sim/monsters.js';
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
@@ -1132,7 +1133,7 @@ export class Hud {
     panel(g, x, y, w, h, fullName(n, hh).toUpperCase()); closeBtn(); const B = [];      // the founders' full names (iq-m5-137)
     // class, level and the bar to the next
     // their portrait (iq-m5-185): the bust, blinking and breathing, its face by their mood; then the calling and level
-    B.push({h: 40, draw: by => { const bx = x + 50, cl = hh.cls[0].toUpperCase() + hh.cls.slice(1); heroPortrait(g, Object.assign({name: n}, hh), heroLayers(Object.assign({name: n}, hh)), x + 10, by, 1, {expr: hurt ? 'worried' : exprOfMood(hh.mood)}); this.tipHit(x + 8, by - 2, 36, 40, 'portraits');
+    B.push({h: 40, draw: by => { const bx = x + 50, cl = hh.cls[0].toUpperCase() + hh.cls.slice(1); heroPortrait(g, Object.assign({name: n}, hh), heroLayers(Object.assign({name: n}, hh)), x + 10, by, 1, {expr: hurt ? 'worried' : exprOfMood(hh.mood)}); { const ws = wholeSetOf(hh); if (ws && SETS[ws]){ g.strokeStyle = SETS[ws].col; g.lineWidth = 1; g.strokeRect(x + 9.5, by - .5, 33, 37); this.tipHit(x + 8, by - 2, 36, 40, 'setMark'); } }      /* (the portrait in its whole set's frame, iq-m5-305) */ this.tipHit(x + 8, by - 2, 36, 40, 'portraits');
       this.tipT(g, cl, bx, by + 4, CREAM, 'left', 'class:' + hh.cls); this.tipT(g, `LV ${lv}`, bx + 6 + textWidth(cl), by + 4, GOLD, 'left', 'level');      // the calling's word opens its tip (iq-m5-066)
       if (lv < 100) this.tipT(g, `${Math.round(100*(hh.xp || 0)/xpNeed(lv))}% TO LV ${lv + 1}`, x + w - 26, by + 4, DIM, 'right', 'xp');
       g.fillStyle = '#121018'; g.fillRect(bx, by + 15, x + w - 10 - bx, 4); g.fillStyle = '#8fd46a'; g.fillRect(bx + 1, by + 16, Math.round((x + w - 12 - bx)*(lv >= 100 ? 1 : Math.min(1, (hh.xp || 0)/xpNeed(lv)))), 2); }});
@@ -2642,6 +2643,15 @@ export class Hud {
           if (k === 'gem'){ const q = bestGemFor(G, e.cls || 'knight'); setGem(G, it, q); say(`${gemName(q)} set in ${the(it.name)}.`); }
           else { order(G, k, it, k === 'reforge' ? {who: e.who, ai: rfA} : {who: e.who}); say(`${RECIPES[k].name}: ${the(it.name)} goes on the queue.`); } save(); }; });
       ly += 24;
+      if (it.set){      // a set piece: refitted to another weight, renewed to its wearer's level (iq-m5-303, the Armoury Plan's G7)
+        const arm = ['helm', 'chest', 'gloves', 'boots'].includes(it.slot), WTS = ['plate', 'leather', 'cloth'].filter(q => q !== it.kind), wn = !e.who && wantsPiece(G, it.set.id, it.set.p), wh = wn && G.heroes[wn];
+        const wt = this.refitTo && this.refitTo.key === this.sel && WTS.includes(this.refitTo.wt) ? this.refitTo.wt : wh && cutFor(wh) !== it.kind ? cutFor(wh) : WTS[0];
+        const rWhy = arm ? refitWhy(G, it, wt) : 'Only armour is cut to a weight.', nn = renewFor(G, it), nWhy = renewWhy(G, it, nn), bw2 = Math.floor((w - 28)/2);
+        this.button(g, x + 10, ly, bw2, arm ? `REFIT: ${wt.toUpperCase()}` : 'REFIT', null, rWhy ? FAINT : GOLD); this.withTip('setRefit');
+        this.hits[this.hits.length - 1].fn = () => { if (rWhy){ const i2 = WTS.indexOf(wt); this.refitTo = {key: this.sel, wt: WTS[(i2 + 1) % WTS.length]}; say(rWhy); return; } say(refitPiece(G, it, wt, 'you')); save(); };
+        this.button(g, x + 18 + bw2, ly, bw2, 'RENEW', null, nWhy ? FAINT : GOLD); this.withTip('setRenew');
+        this.hits[this.hits.length - 1].fn = () => { if (nWhy){ say(nWhy); return; } say(renewPiece(G, it, nn, 'you')); save(); };
+        ly += 24; ly = para(`Refit: a seal and ${whole(refitGold(it))}g · Renew${nn ? ` for ${nn}` : ''}: ${it.rar === 'anc' ? 'two seals' : 'a seal'}${nn && G.heroes[nn] ? ` and ${whole(renewGold(it, G.heroes[nn].lv || 1))}g` : ''}`, x + 10, ly, w - 20, FAINT); }
       for (const k of ['temper', 'reforge', 'socket']) ly = para(`${RECIPES[k].name}: ${costTxt(costOf(G, k, it))}`, x + 10, ly, w - 20, FAINT);
       { const RP = t >= 2 ? reforgePlan(G, it, e.who ? G.heroes[e.who] : null, rfA) : null; if (RP){ const ly0 = ly; ly = para(RP.text, x + 10, ly + 2, w - 20, DIM); this.tipHit(x + 8, ly0, w - 16, ly - ly0, 'reforgePlan');
         const opts = reforgeable(it); if (opts.length > 1){ ly += 2; this.button(g, x + 10, ly, w - 20, 'CHOOSE AFFIX', null, GOLD); this.withTip('reforgeChoose');      /* the player's own pick (the spec's 5A, signed off 7 Nov): each tap the next affix, then the Steward's again */
@@ -2655,9 +2665,15 @@ export class Hud {
       for (const id of known){ const T0 = SETS[id], got = (S.got[id] || []).map(p => T0.pieces[p][1]), n = S.seals[id] || 0, miss = missingOf(G, id).length, why = sealWhy(G, id);
         blocks.push({h: 13, draw: by => this.tipT(g, T0.name.toUpperCase(), x + 10, by + 3, '#4fd0b0', 'left', 'iset:' + id)});
         para2(got.length ? `Found: ${got.join(', ')}.` : 'Heard of: no piece found yet.', got.length ? CREAM : DIM, 'iset:' + id);
-        para2(!miss ? 'Whole: every piece is the guild\'s.' : n ? `Seals: ${n}.` : 'No seals yet: a second copy of a piece salvages into one.', !miss ? '#a8f0dc' : DIM, 'setSeal');
-        if (miss && n) blocks.push({h: 24, draw: by => { const fb = 150, fx = Math.round(x + w/2 - fb/2); this.button(g, fx, by + 1, fb, why ? 'CAN\'T MAKE ONE' : 'MAKE A PIECE', null, why ? FAINT : GOLD); this.withTip('setSeal');
-          this.hits[this.hits.length - 1].fn = () => { const r = why || sealPiece(G, id, 'you'); if (!why) save(); say(r); }; }}); }
+        { const W = wearersOf(G, id); if (W.length) para2(`For ${W.join(', ')}: a copy each.`, DIM, 'setCopies'); }      // (iq-m5-303: a copy for each Company hero of the set's type)
+        if (miss) para2(`Wanted: ${missingOf(G, id).map(p => T0.pieces[p][1]).join(', ')}.`, DIM, 'setCopies');
+        para2(!miss ? 'Whole: every hero it is for has every piece.' : n ? `Seals: ${n}.` : 'No seals yet: a copy past what the Company wants salvages into one.', !miss ? '#a8f0dc' : DIM, 'setSeal');
+        if (miss && n){ const M = missingOf(G, id), own = this.setPick && this.setPick.id === id && M.includes(this.setPick.p) ? this.setPick.p : null, pk = own != null ? {p: own, for: wantsPiece(G, id, own)} : stewardPick(G, id);
+          para2(`The forge would make ${T0.pieces[pk.p][1]}${pk.for ? ` for ${pk.for}` : ''}${own == null ? ' (the Steward\'s pick)' : ''}.`, CREAM, 'setPick');
+          blocks.push({h: 24, draw: by => { const fb = Math.floor((w - 28)/2); this.button(g, x + 10, by + 1, fb, 'CHOOSE PIECE', null, M.length > 1 ? GOLD : FAINT); this.withTip('setPick');
+            this.hits[this.hits.length - 1].fn = () => { const at = own == null ? -1 : M.indexOf(own); this.setPick = at + 1 < M.length ? {id, p: M[at + 1]} : null; };
+            this.button(g, x + 18 + fb, by + 1, fb, why ? 'CAN\'T MAKE ONE' : 'MAKE A PIECE', null, why ? FAINT : GOLD); this.withTip('setSeal');
+            this.hits[this.hits.length - 1].fn = () => { const r = why || sealPiece(G, id, 'you', pk.p, pk.for); if (!why){ this.setPick = null; save(); } say(r); }; }}); } }
       this.pagedBlocks(g, 'sets', blocks, x, ly, w, y + h - 8);
     }
     if (tab === 'roll'){      // the Armourer's Roll: the powers learned, by calling, and imprinting one on an epic piece (iq-m5-199)

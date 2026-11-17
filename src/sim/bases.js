@@ -72,7 +72,7 @@ export function baseOf(it){
   if (!it) return null;
   if (it.unique) return UNIQUE_BASE[it.unique] || null;      // (a unique keeps the base its own art draws)
   if (it.base && BASES[it.base]) return it.base;
-  const n = it.name || ''; for (const b of NAMES) if (n.includes(b) && BASES[b].kind === it.kind) return b;
+  const n = it.bn || it.name || ''; for (const b of NAMES) if (n.includes(b) && BASES[b].kind === it.kind) return b;
   return null;
 }
 /* the pace of a hero's weapon hand: a multiplier on the calling's rate and the blow (1 for none) */

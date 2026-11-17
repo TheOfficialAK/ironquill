@@ -31,6 +31,7 @@ import { BEDS, LODGINGS } from './hall.js';
 import { hallCondition } from './hallstage.js';
 import { freshBacks } from './backs.js';
 import { SETS as ITEM_SETS } from './setdata.js';
+import { typesOf, pathOf, TYPES as HERO_TYPES, PATH_NAME } from './types.js';      // the five types of hero (iq-m5-302)
 const SET_NAME = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.name])), SET_QUEST = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.quest]));
 import { typeWord } from './armourtype.js';
 import { KINDS as BEAST_KINDS } from './beastdata.js';      // the great beasts (iq-m5-277)
@@ -769,6 +770,71 @@ export const TOPICS = [
     folk: L('The «G» lot keep going back to the same old dungeon. Looking for something.', 'Saw one of the «G» in matched armour. Very fine.'),
     keeper: L('Old harness turns up now and then. Never the whole of it, mind.', 'If you\'re after matched pieces, they say the old dungeons hold them.'),
     house: L('The smiths have a seal on the bench again. Set work.', 'Polish the matched pieces separately. The Steward was particular about it.')},
+  /* the five types of hero (iq-m5-302, the Armoury Plan's G6): a hero whose path brought a second type, and a set of it the
+     guild holds that they can now wear whole for its power */
+  {id: 'set_types', feat: ['iq-m5-302'], where: 'hall,town,camp', w: 1,
+    live: g => { const got = (g.sets && g.sets.got) || {};
+      for (const [n, h] of Object.entries(g.heroes || {})){ const p = pathOf(h); if (!p) continue; const T = typesOf(h); if (T.length < 2) continue;
+        const id = Object.keys(got).find(k => (got[k] || []).length && ITEM_SETS[k] && ITEM_SETS[k].type === T[1]); if (id) return {who: n, path: PATH_NAME[p], set: ITEM_SETS[id].name.replace(/^The /, 'the '), type: HERO_TYPES[T[1]].name.toLowerCase()}; }
+      return null; },
+    say: L('{who} took the {path}\'s road, and now {set} fits.', 'wry|Since {who} went {path}, the smiths measure them twice.',
+      'Every path opens something. For {who} it was {set}.', 'merry|{who} keeps trying on {set}. Says it suits a {path}.', 'A {path} wears the {type}\'s sets, Osric says.',
+      'calm|It isn\'t the calling that wears a set. It\'s how you fight.', 'tense|If {who} wears {set} whole, we stand easier.'),
+    ex: L(['Since when does {who} wear {set}?', 'Since the {path}\'s road. A second kind of kit.'],
+      ['wry|Matching kit for a {path}?', 'Made for how you fight, not what you trained as.'],
+      ['Does the path change what you can wear?', 'It adds to it. You keep what you had.'],
+      ['merry|{who}, you look the part.', 'Feels like it was cut for me. Near enough.'],
+      ['calm|Will {set} work for {who}, truly?', 'All of it, once the pieces are together.']),
+    folk: L('One of the «G» changed their ways last season. Changed their armour too.', 'They say the «G» match their kit to how they fight now.'),
+    keeper: L('Old sets were made for a way of fighting, not a trade.', 'A set fits whoever fights like its makers did.'),
+    house: L('The Steward had the set pieces moved to another rack. By who can wear them, he said.', 'There\'s a list on the armoury door now: who wears which set.')},
+  /* the chase for sets (iq-m5-303, the Armoury Plan's G7): a piece made at the forge for someone, armour refitted, a piece
+     renewed, the Steward putting a whole set on a hero; the last few days' work from g.sets.log */
+  {id: 'set_forge', feat: ['iq-m5-303'], where: 'hall,town,camp', w: 1,
+    live: g => { const L = ((g.sets || {}).log) || [], d = day(g), e = L.filter(x => x && d - x.day <= 5).slice(-1)[0]; if (!e) return null;
+      return {k: e.k, who: e.who || 'one of us', set: (SET_NAME[e.id] || 'the set').replace(/^The /, 'the '), piece: e.name || 'a piece'}; },
+    say: L('made|The forge made {piece} from seals. For {who}.', 'made|merry|Four seals and a shard, and there\'s {piece}. Smiths are wizards.',
+      'refit|They cut {piece} down for {who}. Fits like it was always theirs.', 'refit|wry|Same piece, new cut. The armourer swears it\'s no trick.',
+      'renew|{piece} came back from the forge like new.', 'renew|calm|Old kit, made good again. {who} won\'t part with it now.',
+      'plan|The Steward put the whole of {set} on {who}.', 'plan|triumphant|{who} in the whole of {set}. Look at that.',
+      'plan|tense|If the whole of {set} works as they say, {who} is the one to watch.'),
+    ex: L(['made|Who\'s {piece} for?', '{who}. The Steward picked it.'],
+      ['refit|Can armour change its weight?', 'A good armourer can recut it. Costs a seal.'],
+      ['renew|Isn\'t that the old {piece}?', 'Renewed. Made as good as anything found today.'],
+      ['plan|Why the whole set, all at once?', 'Together they do what no one piece can.'],
+      ['plan|merry|{who}, you clink when you walk now.', 'Matching kit. Get used to it.']),
+    folk: L('The «G» smiths had a matched helm on the anvil, recut for someone else.', 'Saw one of the «G» in kit that all matched. Expensive, that.'),
+    keeper: L('Recutting good armour is fine work. Not many do it right.', 'Old pieces made new again? That\'s a seal\'s worth of work.'),
+    house: L('The forge has seals on the bench again. Set work, the smiths say.', 'The Steward had a whole set laid out on the table before he gave it over.')},
+  /* the name is the look (iq-m5-304, the Armoury Plan's G8): a legendary with a name of its own, worn by one of the guild,
+     and a piece that looks its name (rusted, plain, its house's device) */
+  {id: 'named_piece', feat: ['iq-m5-304'], where: 'hall,town,camp', w: 1,
+    live: g => { for (const n of Object.keys(g.heroes || {}).sort()){ const G = (g.heroes[n] || {}).gear || {}; for (const it of Object.values(G)) if (it && it.dn && it.name) return {who: n, piece: it.name, k: 'named'}; }
+      for (const n of Object.keys(g.heroes || {}).sort()){ const G = (g.heroes[n] || {}).gear || {}; for (const it of Object.values(G)) if (it && it.rar === 'com' && /^(Rusted|Battered|Cracked|Old) /.test(it.name || '')) return {who: n, piece: it.name, k: 'shabby'}; }
+      return null; },
+    say: L('named|{who} calls it {piece} now. The name stuck.', 'named|merry|{piece}. Every good blade wants a name.', 'named|calm|Nobody else has a {piece}. Nobody ever will.',
+      'named|wry|{who} talks to {piece} when nobody is listening.', 'shabby|{who}\'s {piece} has seen better years.', 'shabby|wry|That {piece} looks every bit as bad as it sounds.',
+      'shabby|We\'ll find {who} something better than that {piece}.'),
+    ex: L(['named|Where does a name like {piece} come from?', 'The old country. Somebody wore it first, I expect.'],
+      ['named|Is there another {piece} anywhere?', 'No. One of its kind.'],
+      ['shabby|Is that rust on {who}\'s {piece}?', 'It\'s holding. Just.'],
+      ['shabby|wry|{who}, your {piece} is falling apart.', 'Then it\'ll fall apart on someone else first.']),
+    folk: L('The «G» name their blades, like the old companies did.', 'Saw a «G» shield with their colours on the face.'),
+    keeper: L('A piece with a name of its own fetches a story, not a price.', 'Rust like that wants a whetstone and an honest week.'),
+    house: L('The armourer keeps a list of the named pieces now.', 'Someone scratched a name on the rack where that blade hangs.')},
+  /* sets look the part (iq-m5-305, the Armoury Plan's G9): a hero seen in a whole set for the first time, and whoever is
+     near has something to say */
+  {id: 'set_whole', feat: ['iq-m5-305'], where: 'hall,town,camp', w: 1,
+    live: g => { const L = ((g.sets || {}).log) || [], d = day(g), e = L.filter(x => x && x.k === 'whole' && d - x.day <= 6).slice(-1)[0]; return e ? {who: e.who || 'one of us', set: (SET_NAME[e.id] || 'the set').replace(/^The /, 'the ')} : null; },
+    say: L('{who} in the whole of {set}. You can see it from across the yard.', 'triumphant|Look at {who}. The whole of {set}, at last.', 'calm|{who} stands differently in {set}.',
+      'wry|{who} hasn\'t taken {set} off since. Sleeps in it, I think.', 'merry|Somebody find {who} a mirror.', 'tense|Whatever {set} does, {who} had better be right about it.'),
+    ex: L(['Is that all of {set} on {who}?', 'Every piece. Took long enough.'],
+      ['merry|{who}, you\'re shining.', 'It\'s the set. Mostly the set.'],
+      ['calm|Does it feel any different?', 'Like it was made for me. It was, near enough.'],
+      ['wry|Do we salute now?', 'Only on feast days.']),
+    folk: L('One of the «G» goes about in a whole matched harness now. Old, by the look of it.', 'Saw a «G» hero in matched kit that shone.'),
+    keeper: L('A whole set is a rare thing to see on one body these days.', 'Old harness like that was made to be worn together.'),
+    house: L('The Steward had a new frame made for a portrait. The set\'s colours.', 'The washerwomen have learned the set\'s colours by now.')},
   /* the history audit's gaps (iq-m5-216): the bell rung as raiders passed, the bridge washed out and mended, the
      ferryman fetched by his bell, Gull Rock's evening tide home, a piece fitted by a local craft, a wake's mark */
   {id: 'bell_rung', feat: ['iq-m5-216'], where: 'town,hall,camp', w: 2,
@@ -1042,6 +1108,10 @@ export const FEATURES = {
   'iq-m5-196': {what: 'road scenes by the way of travel, the coach', topics: ['ride'], wall: ['ride']},
   'iq-m5-202': {what: 'reunions: a hero back from mending, a lent day, a squad, a stand-in, a long trip or an epic', topics: ['reunion'], run: ['rejoin']},
   'iq-m5-217': {what: 'item sets: a piece found, a set\'s quest, a set made whole', topics: ['sets']},
+  'iq-m5-305': {what: 'sets look the part: a hero seen in a whole set', topics: ['set_whole']},
+  'iq-m5-304': {what: 'the name is the look: a legendary named, a piece that looks its name', topics: ['named_piece']},
+  'iq-m5-303': {what: 'the chase for sets: a piece made, armour refitted, a piece renewed, a whole set put on', topics: ['set_forge']},
+  'iq-m5-302': {what: 'the five types of hero: a path brings a second type, and a set of it', topics: ['set_types']},
   'iq-m5-224': {what: 'the working country, water at the banks, packs and bedrolls on the road', topics: ['worked', 'water', 'kit']},
   'iq-m5-197': {what: 'raids: squads called home, raiders on the road', topics: ['raid_coming', 'raid_after'], battle: ['raid', 'raidBack'], wall: ['raid_call']},
   'iq-m5-206': {what: 'the guild growing: the hall filling, new hands, captains, squads out, on guard or drilling, a hire held for the gold (the mood families and lines in sim/growtalk.js, heard at the hall)', mood: ['crowd', 'newhands', 'captains', 'squadsout', 'guarding', 'training', 'tight'], wall: ['you_grow', 'you_grow_bad', 'you_captain', 'you_squads']},
@@ -1103,6 +1173,10 @@ export const SAMPLES = {
   pursuit: [{mate: 'Wren', doing: 'out on the ice, fishing'}], stress_self: [{edge: true}], stress_mate: [{mate: 'Odrin'}],
   nerve: [{k: 'fear', fear: 'the dark'}, {k: 'honour'}, {k: 'virtue'}], deeds: [{k: 'deed'}, {k: 'fame'}], follow: [{k: 'hunt'}, {k: 'howe'}],
   country: [{season: 'spring'}, {season: 'summer'}, {season: 'autumn'}, {season: 'winter'}, {season: 'summer', port: true}], ride: [{mode: 'coach'}, {mode: 'boat'}, {mode: 'ship'}],
+  set_whole: [{who: 'Brann', set: 'the Oathbound'}],
+  named_piece: [{who: 'Wren', piece: 'Fenstring', k: 'named'}, {who: 'Brann', piece: 'Rusted Mace', k: 'shabby'}],
+  set_forge: [{k: 'made', who: 'Brann', set: 'the Oathbound', piece: 'Oathbound Helm'}, {k: 'refit', who: 'Brynja', set: 'the Oathbound', piece: 'Oathbound Cuirass'}, {k: 'renew', who: 'Wren', set: 'the Rimewalker', piece: 'Rimewalker Hood'}, {k: 'plan', who: 'Odrin', set: 'the Fenwitch\'s Weeds', piece: 'Fenwitch\'s Cowl'}],
+  set_types: [{who: 'Odrin', path: 'Pyromancer', set: 'the Cinderborn', type: 'slayer'}, {who: 'Brynja', path: 'Ravager', set: 'the Oathbound', type: 'front line'}],
   sets: [{set: 'the Oathbound', k: 'found'}, {set: 'the Oathbound', site: 'Sixth Dawn', k: 'quest'}, {set: 'the Oathbound', k: 'whole'}],
   raid_coming: [{by: 'The Gilded Horn', cap: 'Halvard', road: true}, {by: 'The Gilded Horn', cap: null, road: false}], raid_after: [{by: 'The Gilded Horn', won: true}, {by: 'The Gilded Horn', won: false}],
   reunion: ['mend', 'company', 'loan', 'squad', 'standin', 'trip', 'epic'].flatMap(from => ['them', 'me'].flatMap(side => ['glad', 'worry', 'sober'].map(tone => ({side, who: 'Brynja', from, tone, stand: 'Halvard', guild: 'The Gilded Horn', squad: 'Halvard\'s Wardens', rec: {names: ['Brynja'], from, t: 0, since: 0}}))))};

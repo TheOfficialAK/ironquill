@@ -97,7 +97,7 @@ export async function data(){
     if (existsSync(dir)) for (const b of readdirSync(dir).filter(b => /^iq-/.test(b)).sort().slice(-3)) for (const f of readdirSync(path.join(dir, b)).filter(f => /day30|day120|late|five/.test(f))){
       const S = JSON.parse(zlib.brotliDecompressSync(readFileSync(path.join(dir, b, f))).toString('utf8')), raw = S.keys['ironquill.guild']; if (!raw) continue;
       const g0 = JSON.parse(raw), L = SV.loadGuild(raw, null).guild, all = g => Object.values(g.heroes || {}).flatMap(h => Object.values(h.gear || {}).filter(Boolean)).concat(g.stash || []);
-      const key = it => [it.name, it.rar, it.unique || '', it.pw ? it.pw.id + it.pw.v : '', it.power].join('|');
+      const key = it => { const u = it.wasUnique || it.unique; return [u ? 'U:' + u : it.bn || it.name, it.rar, u && !it.unique ? '' : it.pw ? it.pw.id + it.pw.v : '', it.power].join('|'); };      /* (a name dealt keeps the old one in it.bn; a second unique made one of a kind, D3A: iq-m5-304) */
       n++; legs += all(g0).filter(it => it.rar === 'leg' || it.rar === 'anc').length; if (all(g0).map(key).join('/') !== all(L).map(key).join('/')) changed++; }
     if (changed) out.push(F('error', A, `${changed} of ${n} older saves came back with a piece's power or unique changed: what players own is never re-rolled.`, 'src/sim/save.js'));
     else out.push(F('info', A, `${n} older saves keep every piece as it was (${legs} legendary and ancestral pieces among them).`, 'src/sim/save.js')); }

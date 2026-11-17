@@ -8,12 +8,14 @@
    drawn side-on and are the same whichever way they go (BACKS.side). A look with any layer that has no back keeps the old
    way, its face covered by the back of the head (view/rig.js backData). View only. */
 import { META, HERO_ART } from '../gfx/atlas-meta.js';
+import { derive } from './namelook.js';
 
 export const BACKS = HERO_ART && HERO_ART.backs || {};
 const NONE = new RegExp(BACKS.none || '^$'), SAME = new RegExp(BACKS.same || '^$');
 /* a layer's back: its `<name>_bk` where one is drawn, the layer itself where it reads the same from behind (gloves,
    crests, tomes, hatchets, daggers, a harp, a buckler), '' where it is hidden (a beard), null where it has none */
-export function backName(n){ return META[n + '_bk'] ? n + '_bk' : NONE.test(n) ? '' : SAME.test(n) ? n : null; }
+export function backName(n){ if (n && n.includes('~')){ const [b, lk] = n.split('~'), bb = backName(b); return bb && bb !== b ? derive(bb, lk) : bb === b ? n : bb; }      /* (a piece's look, iq-m5-304: its back takes the same) */
+  return META[n + '_bk'] ? n + '_bk' : NONE.test(n) ? '' : SAME.test(n) ? n : null; }
 /* a look's layers from behind, in the order they are seen: the body, its clothes and armour, a path's cape over the back
    (under the hair and the headgear), then the hair, the headgear and a crest; null when any layer has no back */
 export function backLayers(names){

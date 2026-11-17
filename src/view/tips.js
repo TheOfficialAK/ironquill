@@ -20,6 +20,8 @@ import { BEAST_TIPS } from '../sim/beasts.js';      // the great beasts (iq-m5-2
 import { TOGETHER_TIPS } from '../sim/together.js';      // guilds together (iq-m5-291)
 import { ROOM_TIPS } from '../sim/waitroom.js';      // the waiting room (iq-m5-291)
 import { setTips } from '../sim/sets.js';
+import { TYPE_TIPS as HERO_TYPE_TIPS } from '../sim/types.js';
+import { NAMING_TIPS, LOOK_TIPS } from '../sim/naming.js';
 import { TYPE_TIPS } from '../sim/armourtype.js';
 import { ladderTips } from '../sim/ladder.js';
 import { heatTips } from '../sim/heat.js';
@@ -847,6 +849,8 @@ addTips(MECH_TIPS);      // a master's ways by grade (iq-m5-226)
 addTips(BEAST_TIPS);      // the great beasts, the hunt, giants beyond the lair (iq-m5-277)
 addTips(TOGETHER_TIPS); addTips(ROOM_TIPS);      // pacts, allies' calls, teamwork, the coalition, the waiting room (iq-m5-291)
 addTips(setTips());      // item sets (iq-m5-217)
+addTips(NAMING_TIPS); addTips(LOOK_TIPS);      // names and looks (iq-m5-304)
+addTips(HERO_TYPE_TIPS());      // the five types of hero (iq-m5-302)
 addTips(ladderTips());      // the unlock ladder (iq-m5-077)
 addTips(heatTips()); addTips(COMM_TIPS); addTips(RIFT_TIPS); addTips(MYTHIC_TIPS); addTips(GRAID_TIPS); addTips(ADAPT_TIPS); addTips(STAT_TIPS); addTips(LOYAL_TIPS); addTips(YEAR_TIPS); addTips(THEME_TIPS);      // (Hollow Rifts, the mythic grades, M6.5)      // the Heat dial and the commissions (iq-m5-203)
 addTips(FOE_TIPS);      // the epic quests' foes' tricks (E4)

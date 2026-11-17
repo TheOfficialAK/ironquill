@@ -211,10 +211,18 @@ export function makeItem(r, level, floor, rar, want){
 }
 /* a set piece (iq-m5-217, sim/setdata.js): piece p of set id, in the legendary band, with a legendary's three affixes
    and no power of its own (the set's bonuses are its power: gearStats below) */
-export function makeSetPiece(r, level, floor, id, p){
-  const S = SETS[id], [slot, name] = S.pieces[p], kind = ARMOUR.includes(slot) ? S.armour : slot, power = itemPower(level, floor, 'leg', r);
-  return {slot, kind, rar: 'leg', name, ic: ICON[ARMOUR.includes(slot) ? slot : kind], power, affixes: rollAffixes(r, slot, 'leg', power, kind), unique: null, set: {id, p}};
+export function makeSetPiece(r, level, floor, id, p, cut){
+  const S = SETS[id], [slot, name] = S.pieces[p], kind = ARMOUR.includes(slot) ? (cut || S.armour) : slot, power = itemPower(level, floor, 'leg', r);
+  const it = {slot, kind, rar: 'leg', name, ic: ICON[ARMOUR.includes(slot) ? slot : kind], power, affixes: rollAffixes(r, slot, 'leg', power, kind), unique: null, set: {id, p, ty: S.type || 'any'}};
+  if (ARMOUR.includes(slot)) it.cut = kind;      // the weight it was cut in (iq-m5-302)
+  return it;
 }
+/* a piece renewed to a level (iq-m5-303, the Armoury Plan's G7): what a fresh find at that level is, on the approved
+   curve (the floor's and the roll's luck left out), and its affixes carried to that strength at the same place in their range */
+export const renewPower = (level, rar) => Math.round(720 * (powerAt(level) / 720) * MULT[rar || 'leg']);
+export function rescaleAffixes(it, power){ const t0 = tierOf(it.power), t1 = tierOf(power); if (t1 === t0) return it;
+  for (const a of it.affixes || []){ const k = TIER[Math.min(5, a.tier + (t1 - t0))] / TIER[a.tier]; if (!(k > 0)) continue; a.v = Math.round(a.v*k*1000)/1000; a.tier = Math.max(1, Math.min(5, a.tier + (t1 - t0))); }
+  return it; }
 /* the pieces of each set a hero wears ({set id: [piece indexes]}) */
 export function setsWorn(gear){ const out = {}; for (const sl of SLOTS){ const it = gear && gear[sl]; if (!it || !it.set || !SETS[it.set.id]) continue; const L = out[it.set.id] || (out[it.set.id] = []); if (!L.includes(it.set.p)) L.push(it.set.p); } return out; }
 /* the boss's own blade */
@@ -253,6 +261,7 @@ export function score(it, cls){
 }
 /* gem stats (sim/forge.js GEMS, repeated here so items.js stays self-contained) */
 const GEM_ST = {ruby: 'dmg', sapphire: 'armour', emerald: 'hp', topaz: 'crit'}, GEM_V = {ruby: [.03, .06, .10], sapphire: [.015, .03, .05], emerald: [.04, .08, .13], topaz: [.012, .025, .04], onyx: [.05, .10, .16]};
+const SET_RANK = {epi: 1, leg: 2, anc: 3};
 /* everything a hero's gear adds up to */
 export function gearStats(h){
   const st = {}; for (const k in STATS) st[k] = 0; const uq = new Set(), sk = {}, pw = {};
@@ -262,8 +271,10 @@ export function gearStats(h){
     if (it.unique) uq.add(it.unique);
     if (it.pw && powerFits(it.pw.id, h.cls)) pw[it.pw.id] = Math.max(pw[it.pw.id] || 0, it.pw.v); }      // a library power acts only for a calling it is made for (iq-m5-199)
   const sets = setsWorn(h.gear);      // a set's bonuses (iq-m5-217): two pieces its stats, four its power (for its own callings)
+  let whole = null;      // one whole-set power alive at a time (iq-m5-303, G7): the larger set, then the finer; other sets' smaller steps still count
   for (const [id, L] of Object.entries(sets)){ const S = SETS[id]; if (L.length >= 2) for (const [k, v] of Object.entries(S.two)) st[k] += v;
-    if (L.length >= 4 && powerFits(S.power, h.cls)) pw[S.power] = setPowerV(id); }
+    if (L.length >= S.pieces.length && powerFits(S.power, h)){ const k = S.pieces.length*10 + (SET_RANK[S.rar || 'leg'] || 0); if (!whole || k > whole.k) whole = {id, k}; } }      /* (iq-m5-302: for the set's type of hero, home or by path) */
+  if (whole) pw[SETS[whole.id].power] = setPowerV(whole.id);
   st.save = Math.min(2, Math.round(st.save)); st.spot = Math.min(3, Math.round(st.spot));   // gear can tip a roll, never decide it
   return {st, uq, sk, pw, sets};
 }

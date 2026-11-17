@@ -6,7 +6,7 @@ import { commContract } from './commissions.js';
 import { stressSettle, fixStress } from './stress.js';
 import { poolKeeps } from './muster.js';
 import { FATES, noteFate, haulOf } from './haul.js';
-import { fitGain } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
+import { fitGain, fitGainGear } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
 import { tokenise, founderSweep, setFounderName, DEFAULT_NAME, OLD_DEFAULT } from './guildname.js';
 import { touchRival } from './rivals.js';
 import { meetSettle } from './meet.js';
@@ -60,7 +60,9 @@ import { kindFor } from './forge.js';
 import { stewardMayFit, keptFrom, keptFor, gearSpot } from './gear.js';
 import { refillAfter } from './refill.js';
 import { taleGold, settleTale } from './tales.js';
-import { setSettle, keepSetPiece, sealFrom } from './sets.js';      // item sets (iq-m5-217)
+import { setSettle, keepSetPiece, sealFrom, setFor } from './sets.js';
+import { nameHeld } from './naming.js';
+import { SETS as ITEM_SETS, SET_IDS as ITEM_SET_IDS } from './setdata.js';      // item sets (iq-m5-217)
 
 export const STASH_CAP = 60;
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -240,6 +242,7 @@ export function settle(g, run){
   settleBeasts(g, run);
   if ((R.gems || []).length){ if (!run.squadName && companyAway(g)) gemsFound(g, R.gems, `out of ${(siteById(run.site) || {}).name || 'the dark'}`); else { addGems(g, R.gems); g.realm.feed.push({day: dayNo(g), text: `The Company brought home ${R.gems.length === 1 ? 'a gem' : R.gems.length + ' gems'} for the forge.`, good: true}); } }
   tidy(g);
+  nameHeld(g);      // a new legendary named, a second unique made one of a kind (sim/naming.js, iq-m5-304, D3A)
   R.haul = haulOf(g, run);      // THE HAUL: every piece found and where it ended (sim/haul.js, iq-m5-158)
   return true;
 }
@@ -410,6 +413,7 @@ export function stewardEquip(g){
   let n = 0; const done = []; const away = new Set(awayNames(g));      // the stash is at the hall: nobody away from it is fitted from it (goods travel, sim/pack.js)
   for (const [name, hero] of Object.entries(g.heroes)){
     if (away.has(name)) continue;
+    n += stewardSets(g, name, hero, done);      // whole sets first, weighed as one against the best single pieces (iq-m5-303)
     for (const it of g.stash.slice().sort((a, b) => b.power - a.power)){
       if (!canUse(hero.cls, it, hero.lv) || (it.forHero && it.forHero !== name && g.heroes[it.forHero]) || keptFrom(g, it, name)) continue;      // (a commissioned piece is its hero's; a piece kept for a hero too)
       const h = {cls: hero.cls, gear: hero.gear}, sl = slotFor(h, it), cur = hero.gear[sl];
@@ -418,9 +422,30 @@ export function stewardEquip(g){
       if (F.ok){ const nm = it.name; equip(g, it.uid, name); delete hero.gear[sl].pinned; n++; done.push({nm, name, F, old: cur && cur.name}); }
     }
   }
-  if (n){ note(g, fitLine(done)); clearStash(g); }      // what came off goes straight to the market or the salvage pile (the stash keeps only upgrades)
+  if (n){ if (done.length) note(g, fitLine(done)); clearStash(g); }      // what came off goes straight to the market or the salvage pile (the stash keeps only upgrades)
   return n;
 }
+/* the Steward plans by sets (iq-m5-303, the Armoury Plan's G7): for each set of the hero's type the guild could put on
+   them whole from the stash and what they wear, the whole set against what they wear now by the card's numbers (the set's
+   power counted); fitted when it wins, never over a piece you chose, never a piece kept or found for another hero who lacks it */
+export function setPlanFor(g, name, hero){ const out = [];
+  for (const id of ITEM_SET_IDS){ const S = ITEM_SETS[id]; if (!setFor(id, hero)) continue; const pick = []; let ok = true;
+    for (let p = 0; p < S.pieces.length && ok; p++){ const worn = SLOTS.map(sl => [sl, hero.gear[sl]]).find(([, it]) => it && it.set && it.set.id === id && it.set.p === p);
+      if (worn){ pick.push({sl: worn[0], it: worn[1], worn: true}); continue; }
+      const c = (g.stash || []).filter(it => it.set && it.set.id === id && it.set.p === p && canUse(hero.cls, it, hero.lv) && !keptFrom(g, it, name) && !(it.setFor && it.setFor !== name && g.heroes[it.setFor] && !SLOTS.some(sl => { const q = g.heroes[it.setFor].gear[sl]; return q && q.set && q.set.id === id && q.set.p === p; }))).sort((a, b) => b.power - a.power)[0];
+      if (!c) ok = false; else pick.push({it: c}); }
+    if (!ok || pick.every(q => q.worn)) continue;
+    const G1 = Object.assign({}, hero.gear), used = new Set(pick.filter(q => q.worn).map(q => q.sl));
+    for (const q of pick.filter(q => !q.worn)){ let sl = q.it.slot === 'ring' ? (used.has('ring') ? 'ring2' : used.has('ring2') ? 'ring' : slotFor({cls: hero.cls, gear: G1}, q.it)) : q.it.slot; if (used.has(sl)){ ok = false; break; } used.add(sl); q.sl = sl; G1[sl] = q.it; }
+    if (!ok || pick.some(q => !q.worn && !stewardMayFit(g, hero.gear[q.sl]))) continue;
+    const F = fitGainGear(hero, G1); if (F.ok) out.push({id, pick, F}); }
+  return out.sort((a, b) => b.F.gain - a.F.gain)[0] || null; }
+function stewardSets(g, name, hero, done){ const P = setPlanFor(g, name, hero); if (!P) return 0; let n = 0;
+  for (const q of P.pick){ if (q.worn) continue; const i = g.stash.indexOf(q.it); if (i < 0) continue; const old = hero.gear[q.sl]; g.stash.splice(i, 1); hero.gear[q.sl] = q.it; delete q.it.pinned; delete q.it.keepFor; delete q.it.got; delete q.it.home; delete q.it.via; if (old){ delete old.pinned; intoStash(g, old); } n++; }
+  if (n){ const S = fixSetsLog(g); S.push({k: 'plan', id: P.id, name: ITEM_SETS[P.id].name, who: name, day: dayNo(g)}); if (S.length > 12) S.splice(0, S.length - 12);
+    note(g, `The Steward puts the whole of ${ITEM_SETS[P.id].name} on ${name}: as one it does more than the pieces it replaces.`); }
+  return n; }
+const fixSetsLog = g => { const S = g.sets || (g.sets = {}); return S.log || (S.log = []); };
 /* the best hero in the guild for an item, and how much better it is than what they wear */
 export function bestFor(g, it){
   let best = null;

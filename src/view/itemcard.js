@@ -34,8 +34,10 @@ import { gemName, gemText, GEMS } from '../sim/forge.js';
 import { the } from '../sim/words.js';
 import { SETS, SET_COL, SET_POWERS } from '../sim/setdata.js';
 import { setsWorn } from '../sim/items.js';
-import { twoWords, fourWords, gotOf } from '../sim/sets.js';
-import { KINDS, PRIZES } from '../sim/beastdata.js';      // the great beasts' prizes (iq-m5-277)
+import { twoWords, fourWords, gotOf, wornBy, setFor, setReading } from '../sim/sets.js';
+import { KINDS, PRIZES } from '../sim/beastdata.js';
+import { rolledWhat } from '../sim/naming.js';
+import { lookWords } from './namelook.js';      // the great beasts' prizes (iq-m5-277)
 
 export const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 export const RNAME = {com: 'Common', anc: 'Ancestral', leg: 'Legendary', epi: 'Epic', rar: 'Rare', unc: 'Uncommon'};
@@ -55,6 +57,8 @@ const AKCOL = {o: ['#ff9a7a', '#c84a3a', '#5e2222'], d: ['#a8d0ff', '#4a7ad0', '
 function whoWears(it){ const c = Object.keys(KIT).filter(k => canUse(k, it)).map(k => className(k).toLowerCase() + 's');
   if (c.length >= Object.keys(KIT).length) return 'Anyone'; if (!c.length) return 'Nobody'; const s = c.length === 1 ? c[0] : c.slice(0, -1).join(', ') + ' and ' + c[c.length - 1]; return s[0].toUpperCase() + s.slice(1); }
 const num = v => whole(v);
+/* who made a piece, for the card (iq-m5-304): the guild's forge, a commission, a maker, a shop */
+const madeBy = it => it.forged ? 'Made by the «G» forge: the guild\'s colours on it.' : it.maker || it.made ? null : it.mk ? `Bought in ${it.mk}: its smith\'s mark on it.` : null;
 /* an affix's range in words for the card's right edge: "15-22%" */
 const rangeText = R => `${pc(R[0]).replace('%', '')}-${pc(R[1])}`;
 const temperWord = n => n === 1 ? 'Tempered once' : n === 2 ? 'Tempered twice' : `Tempered ${['', '', '', 'three', 'four', 'five'][n] || n} times`;
@@ -108,6 +112,11 @@ export function cardRows(hud, g, G, it, o, x, w){
       NL.forEach((l, i) => big(g, l, X + 28, by - 2 + i*15, ncol)); tip(X - 2, by - 2, iw + 4, NL.length*15 + 2, 'itemCard'); }});
     rows.push({h: 10, draw: by => { const a = T(g, sub, X, by, DIM); tip(X - 2, by - 2, a + 4, 12, it.set ? 'itemSet' : 'rarity:' + it.rar); }});
     { const tw = typeWord(it); if (tw) rows.push({h: 10, draw: by => { const a = T(g, `Worn as ${tw}`, X, by, DIM); tip(X - 2, by - 2, a + 4, 12, typeTip(it)); }}); }      // how it is made (iq-m5-242)
+    // the name is the look (iq-m5-304, G8): a named legendary's base and power under its name, what its name shows, who made it
+    { const rw = it.dn ? rolledWhat(it) : null; if (rw) line(rw[0].toUpperCase() + rw.slice(1) + '.', '#e8c89a', 'rolledName');
+      if (it.wasUnique) line('One of a kind: the guild holds the unique of its kind already, so this one came as its own.', '#c8b890', 'oneOfAKind');
+      const lw = lookWords(it); if (lw) line(lw, DIM, 'nameLook');
+      const mk = madeBy(it); if (mk) line(mk, '#c8b890', 'makerMark'); }
     if (it.beast && PRIZES[it.beast]) line(`Taken from ${KINDS[it.beast] ? KINDS[it.beast].name : 'a great beast'}: ${PRIZES[it.beast].what}.`, '#e6a26a', 'beastPrize');      // a great beast's prize, its own piece (iq-m5-277)
     rows.push({h: 12, draw: by => { const a = T(g, `Item power ${num(it.power)}`, X, by, DIM); tip(X - 2, by - 2, a + 4, 12, 'power'); if (it.locked){ T(g, 'LOCKED', X + iw, by, GOLD, 'right'); tip(X + iw - 40, by - 2, 42, 12, 'locked'); } }}); }
   // the main number for the hero the card is for, with its change; a weapon's blow and pace
@@ -159,15 +168,24 @@ export function cardRows(hud, g, G, it, o, x, w){
       const wl = it.pw && !wearerOf(G, it) ? wouldLearn(G, it) : null; if (wl) line(wl === 'new' ? 'The forge has not learned this power: salvaging the piece teaches it to the Armourer\'s Roll.' : 'Stronger than the Armourer\'s Roll holds: salvaging it teaches the forge the stronger.', '#c8b890', 'rollLearn'); } }
   // a set piece's set (iq-m5-217, the spec's 7A): its name in sea-green, the four pieces lit as the card's hero wears them,
   // the two- and four-piece bonuses lit once they are worn, and a word when the set is not made for this hero
-  if (it.set && SETS[it.set.id]){ const S = SETS[it.set.id], worn = hh ? (setsWorn(hh.gear || {})[it.set.id] || []) : [], n = worn.length, got = gotOf(G, it.set.id); rule();
-    rows.push({h: 12, draw: by => { const a = T(g, S.name.toUpperCase(), X, by, SET_COL); tip(X - 2, by - 2, a + 4, 12, 'iset:' + it.set.id); if (hh){ const t = n ? `${who} wears ${['', 'one', 'two', 'three', 'all four'][n]}` : `${who} wears none`; T(g, t, X + iw, by, FAINT, 'right'); } }});
+  if (it.set && SETS[it.set.id]){ const S = SETS[it.set.id], sid = it.set.id, worn = hh ? (setsWorn(hh.gear || {})[sid] || []) : [], n = worn.length, got = gotOf(G, sid), np = S.pieces.length, NW = ['', 'one', 'two', 'three', 'four', 'five']; rule();
+    rows.push({h: 12, draw: by => { const a = T(g, S.name.toUpperCase(), X, by, SET_COL); tip(X - 2, by - 2, a + 4, 12, 'iset:' + sid); if (hh){ const t = n ? `${who} wears ${n >= np ? 'all ' + NW[np] : NW[n]}` : `${who} wears none`; T(g, t, X + iw, by, FAINT, 'right'); } }});
+    // WORN BY (iq-m5-302, the Armoury Plan's G6): the set's type of hero, its callings and the paths that join it
+    { const L = wrap(wornBy(sid), iw); rows.push({h: L.length*10 + 2, draw: by => { L.forEach((l, i) => T(g, l, X, by + i*10, DIM)); tip(X - 2, by - 2, iw + 4, L.length*10 + 2, S.type ? 'htype:' + S.type : 'wornBy'); }}); }
+    // the pieces held and missing, as small pictures for the hero the card is read for: bright worn, dimmer the guild's, dark not found yet
+    rows.push({h: 24, draw: by => { S.pieces.forEach((q, p) => { const on = worn.includes(p), seen = got.includes(p), x = X + p*22;
+        g.fillStyle = on ? SET_COL : seen ? '#2a5a52' : '#2a2834'; g.fillRect(x, by, 20, 20); g.fillStyle = '#16141e'; g.fillRect(x + 1, by + 1, 18, 18);
+        g.save(); g.globalAlpha = on ? 1 : seen ? .55 : .22; blit(g, itemIcon({slot: q[0], kind: q[0], rar: 'leg', set: {id: sid, p}, ic: q[2]}), x + 2, by + 2); g.restore();
+        if (!seen){ g.fillStyle = FAINT; g.fillRect(x + 9, by + 6, 2, 5); g.fillRect(x + 9, by + 13, 2, 2); }
+        tip(x - 1, by - 1, 22, 22, 'setHeld'); }); }});
     S.pieces.forEach(([sl, nm], p) => { const on = worn.includes(p), seen = got.includes(p);
       rows.push({h: 10, draw: by => { g.fillStyle = on ? SET_COL : seen ? '#3a6a60' : '#2a2a36'; g.fillRect(X + 2, by + 2, 4, 4); if (on){ g.fillStyle = '#c8fff0'; g.fillRect(X + 2, by + 2, 1, 1); }
-        T(g, nm + (on ? '' : seen ? '' : '  (not found yet)'), X + 10, by, on ? CREAM : seen ? DIM : FAINT); tip(X - 2, by - 2, iw + 4, 10, 'iset:' + it.set.id); }}); });
-    const L2 = wrap(`Two pieces: ${twoWords(it.set.id)}.`, iw), L4 = wrap(`All four: ${fourWords(it.set.id)}`, iw), c2 = n >= 2 ? '#a8f0dc' : FAINT, c4 = n >= 4 ? '#a8f0dc' : FAINT;
+        T(g, nm + (on ? '' : seen ? '' : '  (not found yet)'), X + 10, by, on ? CREAM : seen ? DIM : FAINT); tip(X - 2, by - 2, iw + 4, 10, 'iset:' + sid); }}); });
+    const fits = !hh || setFor(sid, hh), four = hh && fits ? `${SET_POWERS[S.power][0]}: ${setReading(sid, hh, who).replace(/^([A-Z])(?=[a-z])/, c => c.toLowerCase())}` : fourWords(sid);
+    const L2 = wrap(`Two pieces: ${twoWords(sid)}.`, iw), L4 = wrap(`All ${NW[np]}: ${four}`, iw), c2 = n >= 2 ? '#a8f0dc' : FAINT, c4 = n >= np && fits ? '#a8f0dc' : FAINT;
     rows.push({h: L2.length*10 + 2, draw: by => { L2.forEach((l, i) => T(g, l, X, by + 2 + i*10, c2)); tip(X - 2, by, iw + 4, L2.length*10 + 2, 'itemSet'); }});
     rows.push({h: L4.length*10, draw: by => { L4.forEach((l, i) => T(g, l, X, by + i*10, c4)); tip(X - 2, by - 2, iw + 4, L4.length*10 + 2, 'itemSet'); }});
-    if (hh && S.cls && !S.cls.includes(hh.cls)) line(`Made for ${S.cls.map(c => className(c).toLowerCase() + 's').join(' and ')}: the four-piece power does nothing for ${who}.`, FAINT, 'itemSet');
+    if (hh && !fits) line(`Not of ${who}'s type: the whole set's power does nothing for ${who}, though two pieces still give their stats.`, FAINT, 'wornBy');
     if (!wearerOf(G, it)) line('A second copy of a set piece salvages into its set\'s seal; four seals make a missing piece at the forge.', '#c8b890', 'setSeal'); }
   // sockets and the forge's marks
   { const S = it.sockets || []; if (S.length){ rule();

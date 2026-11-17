@@ -1489,10 +1489,11 @@ export function look(name){
 /* a person: look name, pose (walk, stand or sit), face (r: side, heading right; f: towards the viewer; b: away), frame
    0-3, and what is held over the look's own (a lantern or a torch at night, a banner [c1, c2]); rain puts hoods up */
 export function person(name, pose, face, fr, opt){
-  const o = opt || {}, L0 = look(name), wet = o.rain && (L0.head === 'hair' || L0.head === 'hat'), key = `P${name}|${pose}|${face}|${fr}|${o.hold || ''}|${o.flag ? o.flag.join('') : ''}|${wet ? 1 : 0}|${o.kit || ''}`;      // (o.kit: a pack and bedroll on the road, view/travelkit.js mapKit, iq-m5-209)
+  const o = opt || {}, L0 = look(name), wet = o.rain && (L0.head === 'hair' || L0.head === 'hat'), key = `P${name}|${pose}|${face}|${fr}|${o.hold || ''}|${o.flag ? o.flag.join('') : ''}|${wet ? 1 : 0}|${o.kit || ''}|${o.cloak || ''}`;      // (o.kit: a pack and bedroll on the road, view/travelkit.js mapKit, iq-m5-209)
   return memo(key, () => {
     const L = Object.assign({}, L0), W = 22, H = 28, ax = 10, ay = 25, c = cv(W, H), g = c.getContext('2d');
     if (o.hold) L.hold = o.hold; if (o.flag){ L.hold = 'banner'; L.flag = o.flag; }
+    if (o.cloak) L.cloak = tones(o.cloak);      // a whole set's colour on the cloak (iq-m5-305)
     if (wet){ L.head = 'hood'; L.hc = L.cloak || tones(mix(L.body[1], '#3a3a40', .4)); }
     const R = (x, y, w, h, col) => { if (!col) return; g.fillStyle = col; g.fillRect(x, y, w, h); };
     const sit = pose === 'sit', walk = pose === 'walk', b = walk && (fr & 1) ? 1 : 0, Y = ay - b + (sit ? 2 : 0), hand = [];

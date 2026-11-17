@@ -28,7 +28,9 @@ import { treasuryDay } from './treasuryhub.js';
 import { titleOn } from './houses.js';
 import { PURSE } from './muster.js';      // the squads' purses (iq-m5-173)      // Knight-Captain of Varrow (Treasury II, P1)
 import { commCost } from './forge.js';      // the Company's next piece (iq-m5-201)
-import { setsDay } from './sets.js';      // item sets (iq-m5-217)
+import { setsDay, wireSets } from './sets.js';      // item sets (iq-m5-217)
+import { gearSpot } from './gear.js';
+import { nameHeld } from './naming.js';
 
 /* the tuning: a hero's wage is about three times a guard's post pay, and grows with the hero's level as the gold found
    does; a day's upkeep is 0.25% of what the built rooms cost, more as the guild rises (servants, stores and prices at its
@@ -91,6 +93,7 @@ export function upkeepDue(g){
 }
 /* what the Steward never spends below: a week of wages (the household's too) and upkeep, and the Company's fares */
 export const reserve = g => Math.round(7 * (guildWagesDue(g) + householdWages(g) + upkeepDue(g)) + 150 + 600 * powerAt(guildLevel(g)) / 720);
+wireSets({gearSpot, reserve});      /* the sets' forge work reads where a hero is and the reserve (iq-m5-303) */
 
 /* a contract is settled: its gold is income, and the Company's gear goes to be mended (squads mend their own) */
 export function stewardSettle(g, run){
@@ -264,7 +267,7 @@ function pickRecruit(g){
 }
 
 /* ---------------------------------------------------------------- once a day */
-export function stewardDay(g){ stewardDay0(g); commissionsDay(g); setsDay(g); loyaltyDay(g, LOYAL_API(g));      // loyalty worn and lifted, a hero's ask answered (sim/loyalty.js, M6.6)      // the sets' quests heard of, seals made into pieces (iq-m5-217, sim/sets.js)      // the guild board's commissions (sim/commissions.js, iq-m5-203)
+export function stewardDay(g){ stewardDay0(g); commissionsDay(g); setsDay(g); nameHeld(g); loyaltyDay(g, LOYAL_API(g));      /* (pieces bought or forged named, iq-m5-304) */      // loyalty worn and lifted, a hero's ask answered (sim/loyalty.js, M6.6)      // the sets' quests heard of, seals made into pieces (iq-m5-217, sim/sets.js)      // the guild board's commissions (sim/commissions.js, iq-m5-203)
   subsDay(g);      // a path for a hero at level 10 who has none (iq-m5-066, sim/subclasses.js)
   if (g && g.realm) treasuryDay(g); }      // then the Treasury's day (sim/treasuryhub.js): its works, houses, commissions and the Steward's one act by the Purse
 function stewardDay0(g){

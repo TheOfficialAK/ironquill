@@ -243,7 +243,7 @@ export function newRun(opts){
   const run = {
     seed, epic: opts.epic || null, epicKit: (opts.epic && opts.epic.kit) || null, grade: opts.grade || 8, floors: opts.floors || 3, floorIdx: 0, t: 0, tick: 0, big: opts.big || 0, grand: opts.grand || 0,
     level: opts.level || 90, site: opts.site || null, finalBoss: opts.finalBoss || 'boss', lts: opts.lts || null, deathmarkOn: opts.deathmark !== false,
-    best: opts.best || null, arena: false, xpLog: [], remember: opts.remember || 0, doorPick: opts.door || null, tale: opts.tale || null, tenants: opts.tenants || null, setDrop: opts.setDrop || null, setQuest: opts.setQuest || null, setGot: null,
+    best: opts.best || null, arena: false, xpLog: [], remember: opts.remember || 0, doorPick: opts.door || null, tale: opts.tale || null, tenants: opts.tenants || null, setDrop: opts.setDrop || null, setNeed: opts.setNeed ? JSON.parse(JSON.stringify(opts.setNeed)) : null, setQuest: opts.setQuest || null, setGot: null,
     name: opts.name || 'Crypt of Ash', r: rng(hashSeed(seed, 'run')), br: rng(hashSeed(seed, 'banter')),
     heroes: [], foes: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: 10, pot_mp: 6, bandage: 8, bread: 12, torch: 4, scroll: 1, key: 0, bomb: 3},
@@ -414,7 +414,7 @@ export function heroSheetStats(h){
    (health against armour, blocks, a rogue's slips and plate); hps: healing a second while they heal (healers). In the
    fight's own units (tools/police/gearG1.mjs measures dps against a real fight); times ns for the numbers shown. */
 export function heroFight(h, gear){
-  const G = gear || h.gear || {}, H = {cls: h.cls, gear: G}, lv = h.lv || 1, c = CLASSES[h.cls], m = gearScore(H) / (powerAt(lv)*.82), {st, uq} = gearStats(H);
+  const G = gear || h.gear || {}, H = {cls: h.cls, sub: h.sub, gear: G}, lv = h.lv || 1, c = CLASSES[h.cls], m = gearScore(H) / (powerAt(lv)*.82), {st, uq} = gearStats(H);
   for (const pk of h.perks || []){ const P = LV_PERKS[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }
   for (const sc of h.scars || []){ const S = SCARS[sc], care = h.scarCare && h.scarCare[sc]; if (S) for (const [k, v] of Object.entries(S[2])) if (!(care && v < 0)) st[k] = (st[k] || 0) + v; }
   if (h.drilled) for (const [k, v] of Object.entries(drillStats(h))) st[k] = (st[k] || 0) + v;
@@ -462,6 +462,11 @@ export function fitGain(h, it, sl){
   // healer's healing and the front's toughness move little with one piece, so their upgrades still come)
   const ok = gain > FIT.bar || (moved && gain > FIT.flat && sr > FIT.bar);
   return {slot, cur, gain, ch, main, ok, sr}; }
+/* the Steward's set plan (iq-m5-303, the Armoury Plan's G7): a whole new gear against the old, by the same seat's numbers */
+export function fitGainGear(h, G1){
+  const G0 = h.gear || {}, A = heroFight(h, G0), B = heroFight(h, G1), W = seatWeights(h.cls), ch = {}; let sum = 0, wsum = 0;
+  for (const k of ['dps', 'tough', 'hps']){ ch[k] = A[k] > 0 ? B[k]/A[k] - 1 : B[k] > 0 ? 1 : 0; if (!W[k] || !(A[k] > 0 || B[k] > 0)) continue; sum += W[k]*ch[k]; wsum += W[k]; }
+  const gain = wsum ? sum/wsum : 0; return {gain, ch, ok: gain > FIT.bar}; }
 /* what a hero's gear is worth in a fight, as two numbers a boss can match: how hard they hit and how much they can take.
    1.0 is a hero in plain gear at the contract's grade. */
 function heroOffense(run, h){
@@ -1448,6 +1453,7 @@ const GAIN_WORD = {dps: 'damage a second', tough: 'toughness', hps: 'healing a s
 function gainWords(c){ return `+${NF.pct(c.up)} ${GAIN_WORD[c.main] || 'by the Steward\'s reckoning'}`; }      // (one formatter, sim/numfmt.js, iq-m5-215)
 /* a hero comes by an item: wear it if it is better, hand it to whoever it suits best, or bag it for the guild */
 function obtain(run, finder, it){
+  if (it.set && run.setNeed && (run.setNeed[it.set.id] || []).length === 1 && run.setNeed[it.set.id][0] === it.set.p && SETS[it.set.id]){ logLine(run, `SET COMPLETE! ${finder.name} finds ${the(it.name)}: the last piece of ${SETS[it.set.id].name}.`, 'gold'); run.setNeed[it.set.id] = []; }      // (iq-m5-305)
   const cands = standing(run).filter(h => canUse(h.cls, it, h.lv)).map(h => { const sl = slotFor(h, it); const F = fitGain(h, it, sl); return {h, sl, up: F.gain, main: F.main}; }).filter(c => c.up > 0).sort((a, b) => b.up - a.up);
   if (!cands.length){ run.items.push(it); logLine(run, `${finder.name} bags ${the(it.name)} for the guild.`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : ''); run.events.push({type: 'loot', drop: it, who: finder.id}); return; }
   let pick = cands[0]; const mine = cands.find(c => c.h === finder);

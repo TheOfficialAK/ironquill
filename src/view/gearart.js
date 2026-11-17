@@ -21,7 +21,9 @@ import { useArt } from './skillfx.js';
 import { lookOf, personLayers } from './herolook.js';
 import { fitKinds, FIT_BY_K } from '../sim/fitting.js';
 import { typeOf } from '../sim/armourtype.js';
-import { PRIZES } from '../sim/beastdata.js';      // a great beast's prize: its own icon and its colour about it (iq-m5-277)
+import { PRIZES } from '../sim/beastdata.js';
+import { looked, NAMELOOK } from './namelook.js';
+import { wholeSetOf } from './setfx.js';      // a whole set's own marks (iq-m5-305)      // the name is the look (iq-m5-304)      // a great beast's prize: its own icon and its colour about it (iq-m5-277)
 
 export const bandOf = it => !it ? 1 : it.power < 180 ? 1 : it.power < 480 ? 2 : 3;
 const VAR = {sword: [['Broadsword', 'broad'], ['Arming', 'arming'], ['Longsword', 'long']], axe: [['Bearded', 'beard'], ['War Axe', 'war']],
@@ -32,7 +34,7 @@ const VAR = {sword: [['Broadsword', 'broad'], ['Arming', 'arming'], ['Longsword'
 const hashOf = s => { let h = 7; for (const c of String(s)) h = (h*31 + c.charCodeAt(0)) >>> 0; return h; };
 /* the base an item was made from, by its name (a unique's name says nothing of it: the first base of its kind) */
 export function variantOf(it){
-  const V = VAR[it.kind]; if (!V) return null; const nm = it.name || '';
+  const V = VAR[it.kind]; if (!V) return null; const nm = it.bn || it.name || '';      /* (a legendary's own name is not its base: its old one, iq-m5-304) */
   for (const [w, v] of V) if (nm.includes(w)) return v;
   return V[hashOf(nm + it.kind) % V.length][1];
 }
@@ -59,7 +61,7 @@ const setL = (it, n) => it && it.set && META[`st_${it.set.id}_${n}`] ? `st_${it.
 /* a set piece's own layer (drawn from its calling's layer, tools/art/sets217.py) where there is one, else the typed layer */
 const setOr = (it, untyped, typed) => { if (it && it.set){ const n = untyped(), s = setL(it, n); if (s !== n) return s; } return typed(); };
 export function gearLayers(h){
-  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) + (g[k].fit ? '^' + g[k].fit.k : '') + (typeOf(g[k]) || '') : '-').join('|') + h.cls + (h.sub || '') + (h.houseCloak || '') + (h.name || '');
+  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) + (g[k].fit ? '^' + g[k].fit.k : '') + (typeOf(g[k]) || '') + '~' + (g[k].temper || 0) + (g[k].sockets || []).map(q => q ? q.k : '').join('') : '-').join('|') + '|' + (wholeSetOf(h) || '') + (NAMELOOK.worn.has(h.name) ? 's' : '') + (NAMELOOK.device && NAMELOOK.company.has(h.name) ? 'd' : '') + h.cls + (h.sub || '') + (h.houseCloak || '') + (h.name || '');
   if (h._lk === key) return h._layers;
   const look = lookOf(h.name || h.cls, h.cls), helm = headOf(h.cls, g.helm);
   const P = personLayers(look, helm && META[helm] ? helm : null), L = [];
@@ -71,12 +73,15 @@ export function gearLayers(h){
   const cb = g.chest ? bandOf(g.chest) : 1;
   if (cb >= 2){ const a = 'ha_' + h.cls + '_' + plain(g.chest) + '_' + cb; L.push(setL(g.chest, a) !== a ? setL(g.chest, a) : body !== 'hb_' + h.cls + '_' + plain(g.chest) && META[a + '_p'] ? a + '_p' : a); }      // (a typed body keeps its chest seen: the band's pieces without their chest cover)
   const helmL = g.helm ? setOr(g.helm, () => { const hh = 'hh_' + h.cls + '_' + plain(g.helm); return bandOf(g.helm) === 3 && META[hh + '_3'] ? hh + '_3' : hh; }, () => helm) : null;
+  const whole = wholeSetOf(h); if (whole && META['sw_' + whole]) L.push('sw_' + whole);      // the whole set's mark over the armour: a tabard, a shawl, a ruff, a cloak (tools/art/sets305.py, iq-m5-305)
   if (P.beard) L.push(P.beard); if (P.hair) L.push(P.hair); if (helmL) L.push(helmL);
+  if (whole && helmL && META['sw_' + whole + '_top']) L.push('sw_' + whole + '_top');      /* (the Oathbound's winged crest) */
   if (h.sub && META['hp_' + h.sub]) L.push('hp_' + h.sub);
   if (g.offhand){ const o = held('ho', h.cls, g.offhand); if (o) L.push(o); }
   let w = g.weapon ? held('hw', h.cls, g.weapon) : null;
   if (!w){ const [k, v] = DEF[h.cls] || []; w = `hw_${h.cls}_${k}_${v}_unc_1`; }
   L.push(w);
+  { const who = h.name || null; for (let i = 0; i < L.length; i++){ const n = L[i], it = n === w ? g.weapon : /^ho_/.test(n) ? g.offhand : n === body ? g.chest : /^hgl_|st_\w+_hgl_/.test(n) ? g.gloves : /^hbt_|st_\w+_hbt_/.test(n) ? g.boots : n === helmL ? g.helm : null; if (it) L[i] = looked(n, it, who); } }      // each piece's look from its name (view/namelook.js, iq-m5-304)
   h._lk = key; h._layers = L.filter(n => META[n]); h._layers.build = look.build; h._layers.fit = fitKinds(g); h._layers.fitCol = Object.fromEntries(h._layers.fit.map(k => [k, (FIT_BY_K[k] || {}).col])); return h._layers;      // (a hero's fittings drawn by the rig, iq-m5-189)
 }
 /* armour by type (iq-m5-242, sim/armourtype.js, tools/art/armour242.py): each layer by how the piece is made, in the
@@ -108,7 +113,8 @@ export function drawPortrait(g, layers, x, y, z){
 }
 const ICON_SLOT = {helm: 1, chest: 1, gloves: 1, boots: 1};
 /* the icon for an item: its base in its material, or its unique's own; the older icon when there is none */
-export function itemIcon(it){
+export function itemIcon(it){ return looked(itemIcon0(it), it); }
+function itemIcon0(it){
   if (!it) return 'ic_trinket';
   if (it.unique && META[`ic_u_${it.unique}_${it.rar}`]) return `ic_u_${it.unique}_${it.rar}`;
   if (it.set && META[`ic_st_${it.set.id}_${it.set.p}`]) return `ic_st_${it.set.id}_${it.set.p}`;      // a set piece's own icon (iq-m5-217)
