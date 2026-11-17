@@ -1755,6 +1755,33 @@ export const MODELS = {
       for (const [x, y] of [[.41, .41], [.59, .41], [.41, .59], [.59, .59]]) s.push(box(x - .02, y - .02, 37, x + .02, y + .02, 46, 'iron', {noLine: true}));
       s.push(cone(.5, .5, .15, .02, 46, 51, 'iron'), sph(.5, .5, 52, 1.2, 'iron')); }
     return {w: 1, h: 1, solids: s}; },
+  // the great hall's interior by its condition (BC4, iq-m5-308, view/hallrooms.js greatHall): a clustered pier of dressed
+  // grey stone on a moulded base, four shafts round its core and a carved capital (v 1: the capital's foliage gilt and a
+  // banner bracket); a chandelier hung on its chains, an iron ring of candles with a cross of straps (the candles 'fire',
+  // put out by day); and the carved great hearth, a hooded chimneypiece with its jambs, mantel and the fire in it
+  hallcolumn: (v) => { const s = [box(.12, .12, 0, .88, .88, 3, 'dark'), box(.18, .18, 3, .82, .82, 6, 'stone'), cyl(.5, .5, .2, 6, 60, 'stone', {dots: ['pale', .05]})];
+    for (const [x, y] of [[.3, .5], [.7, .5], [.5, .3], [.5, .7]]) s.push(cyl(x, y, .07, 6, 60, 'pale'));
+    s.push(box(.16, .16, 60, .84, .84, 64, v % 2 ? 'gold' : 'stone'), box(.1, .1, 64, .9, .9, 67, 'stone'));
+    if (v % 2) s.push(rod([.84, .5, 54], [1.02, .5, 54], .5, 'iron', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  chandelier: () => { const s = [];
+    for (const [x, y] of [[.2, .5], [.8, .5], [.5, .2], [.5, .8]]) s.push(rod([x, y, 44], [.5, .5, 70], .3, 'iron', {noLine: true}));
+    s.push(rod([.5, .5, 70], [.5, .5, 84], .4, 'iron', {noLine: true}), ell(.5, .5, 42, .34, .34, 2.4, 'iron', {cut: [ell(.5, .5, 41, .26, .26, 4, 'iron')]}), rod([.2, .5, 43], [.8, .5, 43], .5, 'iron', {noLine: true}), rod([.5, .2, 43], [.5, .8, 43], .5, 'iron', {noLine: true}), sph(.5, .5, 41, 1.1, 'gold', {noLine: true}));
+    for (let k = 0; k < 8; k++){ const a = k/8*Math.PI*2, x = .5 + Math.cos(a)*.3, y = .5 + Math.sin(a)*.3; s.push(cyl(x, y, .025, 44, 47, 'cream', {noLine: true}), box(x - .012, y - .012, 47, x + .012, y + .012, 49, 'fire', {noShadow: true, noLine: true})); }
+    return {w: 1, h: 1, solids: s}; },
+  greathearth: () => ({w: 1, h: 1, solids: [box(.04, .1, 0, .96, .9, 2, 'dark'), box(.04, .1, 2, .24, .62, 26, 'stone'), box(.76, .1, 2, .96, .62, 26, 'stone'), box(.24, .14, 2, .76, .58, 16, 'soot', {noLine: true}),
+    box(.3, .2, 2, .7, .5, 7, 'fire', {noLine: true, noShadow: true}), box(.0, .06, 26, 1, .7, 30, 'pale'), box(.04, .1, 30, .96, .52, 44, 'stone'), box(.08, .14, 44, .92, .48, 52, 'stone'), box(.36, .2, 32, .64, .54, 40, 'gold', {noLine: true})]}),
+  // the Guild Quarter's door lantern (BC1, iq-m5-306, view/quarterlights.js): a dressed grey-stone foot with a chamfered
+  // cap, a square iron post, a crook arm with its scroll reaching out (+x before its turn) and a glazed lantern hung from
+  // it on a short chain: iron corner bars, a base plate with its drip, a hipped iron cap and a ring finial; lit from dusk
+  // (its glass the 'fire' material, put out by the look 'unlit')
+  doorlantern: () => { const s = [prismN(.5, .5, .2, 0, 3, 'stone', 4), prismN(.5, .5, .15, 3, 5, 'pale', 4), box(.46, .46, 5, .54, .54, 35, 'iron'),
+      rod([.5, .5, 34], [.86, .5, 34.5], .7, 'iron'), rod([.54, .5, 30], [.72, .5, 34], .5, 'iron', {noLine: true}), sph(.5, .5, 36, 1, 'iron'), sph(.88, .5, 34.6, .7, 'iron', {noLine: true}),
+      rod([.84, .5, 34.2], [.84, .5, 31.6], .35, 'iron', {noLine: true}),
+      box(.77, .43, 25.5, .91, .57, 30.5, 'fire', {noLine: true}), box(.755, .415, 24.6, .925, .585, 25.5, 'iron', {noLine: true}), cone(.84, .5, .02, .01, 23.4, 24.6, 'iron', {noLine: true}),
+      cone(.84, .5, .11, .02, 30.5, 32, 'iron')];
+    for (const [x, y] of [[.77, .43], [.91, .43], [.77, .57], [.91, .57]]) s.push(box(x - .012, y - .012, 25.5, x + .012, y + .012, 30.5, 'iron', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
   // a hitching rail (2x1): a horse tied to it, saddled (v odd; coat by v), or a bucket and hay; v >= 8 turned
   hitchrail: (v) => { const s = [box(.08, .08, 0, .18, .18, 20, 'oak'), box(1.82, .08, 0, 1.92, .18, 20, 'oak'), rod([.08, .13, 18], [1.92, .13, 18], 1.3, 'oak')], rot = v >= 8;
     if (v % 2){ const coat = ['bay', 'chestnut', 'dapple', 'black'][(v >> 1) % 4]; horse(.16, .56, coat, 0, s); s.push(ell(.8, .56, 30.5, .24, .28, 2.6, 'leather'), box(.66, .27, 22, .94, .29, 30, 'red', {noLine: true}), rod([1.66, .5, 31], [1.5, .13, 18.5], .4, 'leather', {noLine: true})); }

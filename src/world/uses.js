@@ -140,7 +140,7 @@ export const USES = {
   loom: U('weavesit', .35, 'sat at, the shuttle thrown', {side: 'front', by: 'weaver|tailor|seamstress|widow'}), spinwheel: U('spinsit', .3, 'sat at, the wheel turned and the yarn drawn', {by: 'weaver|tailor|seamstress|widow'}),
   dressform: U('hold', .55, 'cloth pinned on it', {by: 'tailor|seamstress|armourer|fitter|journeyman'}), clothtable: U('wipe', .38, 'cloth measured and cut on it', {by: 'tailor|seamstress|cloth|trader'}),
   // the lamps (the lamplighter's round, view/citymap.js nextLamp)
-  f_lamp: U('lift', .9, 'lit at dusk by the lamplighter\'s pole', {lighter: true, hall: ['novice']}), lamp: U('lift', .9, 'lit at dusk by the lamplighter\'s pole', {lighter: true, hall: ['novice']}), lamppost: U('lift', .95, 'lit at dusk by the lamplighter\'s pole', {lighter: true}),
+  f_lamp: U('lift', .9, 'lit at dusk by the lamplighter\'s pole', {lighter: true, hall: ['novice']}), lamp: U('lift', .9, 'lit at dusk by the lamplighter\'s pole', {lighter: true, hall: ['novice']}), lamppost: U('lift', .95, 'lit at dusk by the lamplighter\'s pole', {lighter: true}), doorlantern: U('lift', .95, 'lit at dusk by the household, a novice with a taper', {lighter: true, hall: ['novice']}),
   // the stair (climbed: view/citymap.js goUp)
   innstair: U('look', 1, 'climbed to the rooms upstairs and down again', {climb: true}), loftladder: U('look', 1, 'climbed to the loft\'s beds at night and down again in the morning', {climb: true}),
   // the dungeon's searched things (sim/run.js searches them; the party is drawn rummaging)
@@ -184,6 +184,7 @@ export const EXEMPT = {
   blockpile: 'stone stacked on a building site (iq-m5-198): the builders take blocks from it, view/hallmap.js siteJob', timberstack: 'timber stacked on a building site: taken from and sawn by the builders, view/hallmap.js siteJob',
   slatestack: 'slates stacked on a building site: carried up by the builders, view/hallmap.js siteJob', mortarboard: 'a mason\'s mortar board on a building site, worked from by the masons at the wall beside it',
   limetub: 'a lime tub on a building site, its mortar taken to the boards', framestack: 'window frames waiting on a trestle on a building site, to be set by the glaziers',
+  hallcolumn: 'a column of the great hall\'s arcade: it holds the roof, nobody uses it', chandelier: 'a chandelier hung overhead: lit at dusk, looked up at', greathearth: 'the great hall\'s carved hearth: warmed at, view/hallmap.js (warm)',
   ginpole: 'a gin pole hoisting stone or timber: its rope hauled by the builders, view/hallmap.js siteJob (hoist)', sawhorse: 'a sawhorse with a timber on it: sawn by the builders, view/hallmap.js siteJob (saw)',
   setline: 'the setting-out line on its pegs: knelt at by the builders as they set the footings, view/hallmap.js siteJob',
   f_scaffold: 'a scaffold the builders stand on (the works\' builders hammer at the building)', scaffold: 'a works\' scaffold (the builders hammer at the building, view/citymap.js workers)', stonepile: 'a works\' stone pile (the builders carry from it)',

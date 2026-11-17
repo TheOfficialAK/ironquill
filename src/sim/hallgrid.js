@@ -395,8 +395,10 @@ export function buildHall(g, opts){
     hallDoor: [PLAN.great.x + Math.floor(PLAN.great.w/2) + .5, PLAN.great.y + PLAN.great.h + .5], vaultRoom: vb,
     gate: {x: GATE.x, w: GATE.w, y: gy}};      /* (the Quarter's gate in the low wall: where a scouted raid is met, sim/run.js turnOut, 14 Nov) */
   if (LK) lookGrounds(LK, {put, putV, PL, keep, at, tiles, fk, W, H, rooms, YARD, RANGE, ORCHARD, GARDEN, POND, PADDOCK, SQUARE, WALL_RING, hsh, r});      // another guild's grounds by its ways and its country (iq-m5-276)
+  if (LK && LK.mirror){ mirrorEstate({W, H, M: QW, tiles, block, fk, wk, lit, props, objs, deco, decals, rooms, bld, traps, raid, keep});      // the compound laid out the other way about (BC7, iq-m5-306)
+    roomOf.fill(-1); list.forEach((rm, i) => { for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (x >= 0 && y >= 0 && x < W && y < H && roomOf[y*W + x] < 0) roomOf[y*W + x] = i; }); }
   const hd = {W, H, tiles, block, props, deco, decals, objs, traps, gates, rooms: list, roomOf, fk, wk, lastFloor: false, raid};
-  if (LK){ hd.look = LK; hd.bld = bld.map(B => ({id: B.id, x: B.x, y: B.y, w: B.w, h: B.h, ix: B.ix, iy: B.iy, iw: B.iw, ih: B.ih, state: B.state, tier: B.tier})); }      // (for the view: its stone, its ground, its walls hung, view/rivalhall.js)
+  if (LK){ hd.look = LK; hd.bld = bld.map(B => ({id: B.id, svc: B.svc, doors: B.doors, x: B.x, y: B.y, w: B.w, h: B.h, ix: B.ix, iy: B.iy, iw: B.iw, ih: B.ih, state: B.state, tier: B.tier})); }      // (for the view: its stone, its ground, its walls hung, view/rivalhall.js)
   keepLedger('hall', `${r}/${c}/${vt}${opts && opts.raid ? '/raid' : ''}`, PL, hd);
   return {d: hd, rooms, explored: new Uint8Array(W*H).fill(1), visible: lit, rank: r, cond: c, stage: hallStage(g), zoneX: UX - 4, bld,
     keep};      // the cells kept clear (doorways, the lanes): the hall view dresses round them (view/hallmap.js)
@@ -450,6 +452,27 @@ function hallTables(kind, mid, SY, HB, put){
   if (kind === 'horseshoe'){ for (let x = mid - 3; x <= mid + 4; x++){ put('f_table', x, SY + 3); put('f_bench', x, SY + 4); }
     for (const x of [mid - 3, mid + 4]) for (let y = SY + 4; y < HB - 3; y++){ put('f_table', x, y); put('f_bench', x + (x < mid ? -1 : 1), y); } return; }
   if (kind === 'round') for (let y = SY + 3; y < HB - 3; y += 3) for (const x of [mid - 3, mid + 4]){ put('f_table', x, y); put('f_stool', x - 1, y); put('f_stool', x + 1, y); put('f_stool', x, y + 1); } }
+/* another guild's compound laid out the other way about (BC7, iq-m5-306; the user, 17 Nov: "the building positions
+   should vary so layout is not predictable"): every cell, piece and building of the estate (x under M) mirrored east for
+   west, so its hall, rooms, wings, yards, ward and gate stand on the other hand; each building keeps its own inside (its
+   door on the other side, its pieces turned to face the same things), the vault level below is not touched. Cosmetic to
+   the look's seed, the same every time for the same guild; the raid is fought on it as built */
+const FLIP_ROT = [0, 3, 2, 1], FACED = 4096;      /* (world/catalogue.js faced: a look with its turn in bits 10 and 11) */
+function mirrorEstate(o){ const {W, M} = o, mx = x => M - 1 - x;
+  for (const A of [o.tiles, o.block, o.fk, o.wk, o.lit]) for (let y = 0; y < o.H; y++){ const r0 = y*W; for (let x = 0; x < M/2; x++){ const a = r0 + x, b = r0 + M - 1 - x, v = A[a]; A[a] = A[b]; A[b] = v; } }
+  const kept = [...o.keep]; o.keep.clear(); for (const i of kept){ const x = i % W, y = (i / W) | 0; o.keep.add(x < M ? y*W + mx(x) : i); }
+  const rot = v => (v & FACED) ? (v & ~(3 << 10)) | (FLIP_ROT[(v >> 10) & 3] << 10) : v;
+  for (const q of o.objs) if (q.x < M){ q.x = M - q.x - (q.w || 1); if (q.v != null) q.v = rot(q.v); }
+  for (const p of o.props) if (p.x < M){ p.x = M - p.x; if (p.face === 1 || p.face === 3){ p.face = FLIP_ROT[p.face]; p.flip = !p.flip; } }
+  for (const q of o.decals) if (q.c < M) q.c = mx(q.c);
+  const flipD = d => d === 'E' ? 'W' : d === 'W' ? 'E' : d;
+  for (const rm of Object.values(o.rooms)) if (rm.x < M){ rm.x = M - rm.x - rm.w; rm.door = flipD(rm.door); if (rm.foot) rm.foot = Object.assign({}, rm.foot, {x: M - rm.foot.x - rm.foot.w}); }
+  for (const B of o.bld) if (B.x < M){ B.x = M - B.x - B.w; B.ix = M - B.ix - B.iw; B.doors = (B.doors || []).map(([x, y, sx, sy]) => [mx(x), y, -sx, sy]); }
+  // the walls' pieces: a north wall's stay on it; a west wall's go to the building's new west wall (the view hangs its own)
+  for (const q of o.deco) if (q.c < M){ q.c = mx(q.c); if (q.face === 'R'){ const B = o.bld.find(b => q.c >= b.x && q.c < b.x + b.w && q.r >= b.y && q.r < b.y + b.h); if (B) q.c = B.x; } }
+  for (const q of o.traps) if (q.x < M) q.x = M - q.x;
+  const R = o.raid, pt = P => P && P[0] < M ? [M - P[0], P[1]] : P, cell = P => P && P[0] < M ? [mx(P[0]), P[1]] : P;
+  R.entry = cell(R.entry); R.stairsUp = cell(R.stairsUp); R.hallDoor = pt(R.hallDoor); if (R.gate && R.gate.x < M) R.gate = Object.assign({}, R.gate, {x: M - R.gate.x - R.gate.w}); }
 function lookGrounds(LK, o){
   const {put, putV, at, tiles, fk, keep, rooms, YARD, RANGE, ORCHARD, GARDEN, POND, PADDOCK, SQUARE, WALL_RING, hsh} = o;
   const free = (x, y) => { const i = at(x, y); return i >= 0 && tiles[i] === T.FLOOR && !keep.has(i); };
@@ -467,6 +490,11 @@ function lookGrounds(LK, o){
   if (LK.pond) for (let y = POND.y + 1; y < POND.y + POND.h - 1; y++) for (let x = POND.x + 1; x < POND.x + POND.w - 1; x++){ const i = at(x, y); if (free(x, y) && !((x === POND.x + 1 || x === POND.x + POND.w - 2) && (y === POND.y + 1 || y === POND.y + POND.h - 2))) tiles[i] = T.WATER; }
   if (LK.pen) for (let y = PADDOCK.y; y < PADDOCK.y + PADDOCK.h; y++) for (let x = PADDOCK.x; x < PADDOCK.x + PADDOCK.w; x++){ const edge = x === PADDOCK.x || y === PADDOCK.y || x === PADDOCK.x + PADDOCK.w - 1 || y === PADDOCK.y + PADDOCK.h - 1;
     if (edge && !(x === PADDOCK.x && Math.abs(y - PADDOCK.y - 3.5) < 1) && free(x, y)) put('fence', x, y, faced(0, x === PADDOCK.x || x === PADDOCK.x + PADDOCK.w - 1 ? 1 : 0)); else if (!edge) fk[at(x, y)] = FK.sand; }
+  // their wall towers where they raised them (BC7): one to four along the low wall, by their own hand, never in the gate
+  for (const v of LK.towers || []){ const per = 2*(WALL_RING.w + WALL_RING.h), s = Math.floor(v*per), side = s < WALL_RING.w ? 0 : s < WALL_RING.w + WALL_RING.h ? 1 : s < 2*WALL_RING.w + WALL_RING.h ? 2 : 3;
+    const tx = side === 0 ? WALL_RING.x + Math.min(s, WALL_RING.w - 3) : side === 2 ? WALL_RING.x + Math.min(s - WALL_RING.w - WALL_RING.h, WALL_RING.w - 3) : side === 1 ? WALL_RING.x + WALL_RING.w - 3 : WALL_RING.x;
+    const ty = side === 0 ? WALL_RING.y : side === 2 ? WALL_RING.y + WALL_RING.h - 3 : WALL_RING.y + Math.min(Math.max(0, side === 1 ? s - WALL_RING.w : s - 2*WALL_RING.w - WALL_RING.h), WALL_RING.h - 3);
+    if (side === 2 && Math.abs(tx - GATE.x) < GATE.w + 4) continue; putV('tower', tx, ty, 1, {why: 'structure'}); }
   // the square's centrepiece by their ways, beside the way across
   put(LK.centre, SQUARE.x + 1, SQUARE.y + 2) || put(LK.centre, SQUARE.x + SQUARE.w - 2, SQUARE.y + 2);
   if (rooms.court) rooms.court.name = 'Their square';

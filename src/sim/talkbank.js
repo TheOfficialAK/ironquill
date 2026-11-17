@@ -73,6 +73,17 @@ export const TOPICS = [
       ['Caster first, or the big one?', 'Caster. The big one can\'t fling fire at your back.']),
     house: L('They say the Company fights like a drilled company now.', 'Heard them talking doorways over supper again.')},
   /* Godhand grows: beds, lodgings, the retainer (iq-m5-169) */
+  {id: 'quarter_lit', feat: ['iq-m5-306'], where: 'hall', w: .7,
+    live: g => { const h = ((g.clock || 0) % DAY)/HOUR; if (!(h >= 17.5 || h < 1)) return null; const c = hallCondition(g), rk = 'FEDCBAS'.indexOf(String((g.realm && g.realm.rank) || g.rank || 'F'));
+      return {k: c <= 0 ? 'ruin' : rk >= 3 ? 'grand' : rk >= 1 ? 'lanes' : 'doors'}; },
+    say: L('ruin|wry|Two lanterns and a fire. It is a start.', 'ruin|hopeful|One day there will be lamps down every lane here.', 'ruin|calm|The gate fire keeps the foxes honest.',
+      'doors|calm|Someone lit the lantern by the door again.', 'doors|hopeful|A light at every door we have raised. Feels like a home.', 'doors|wry|The novices fight over who gets the taper.',
+      'lanes|calm|You can walk the lanes after dark now without a torch.', 'lanes|proud|Lamps down the lanes. Like a proper town.', 'lanes|wry|Moths have found the new lamps.',
+      'grand|proud|Look at the Quarter at dusk. Every lane lit.', 'grand|calm|The square glows at night. Folk on the road must see it.', 'grand|wry|More lamps than Greywater, and half the oil bill.'),
+    ex: L(['ruin|Is the fire banked?', 'Banked and the lanterns trimmed. Get some sleep.'], ['doors|Who lights the lanterns?', 'The household, at dusk. A novice with a taper.'],
+      ['lanes|When did the lanes get lamps?', 'When we cleared them. The Steward said a lane you cannot see is no lane.'], ['grand|Ever miss the dark?', 'No. Not once.'],
+      ['grand|Are those lamps burning all night?', 'Till dawn. The watch likes to see who comes.']),
+    house: L('doors|The tapers are cut for tonight.', 'lanes|Oil for the lane lamps, a barrel a week.', 'grand|Every lamp in the Quarter lit, and the gate fire too.', 'ruin|Mind the lantern by the founders\' corner, it swings.')},
   {id: 'beds', feat: ['iq-m5-169'], where: 'hall', w: 1,
     live: g => { const R = g.rooms || {}, lodge = LODGINGS.find(k => (R[k] || 0) > 0), beds = (BEDS.barracks[R.barracks || 0] || 0) + LODGINGS.reduce((a, k) => a + ((BEDS[k] || [])[R[k] || 0] || 0), 0), n = Object.keys(g.heroes || {}).length;
       return beds ? {lodge: lodge ? ({bunkhouse: 'the bunkhouse', captains: 'Captains\' Row', longbarracks: 'the long barracks', keep: 'the keep'})[lodge] : 'the barracks', full: n >= beds} : null; },
@@ -1086,6 +1097,7 @@ export const FEATURES = {
   'iq-m5-280': {what: 'a hero let go from the guild for good: friends downcast, the others, the Steward and the household; the walk out by the gate', topics: ['let_go'], leave: true},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
+  'iq-m5-306': {what: 'the Guild Quarter lit at night: the founders\' lanterns, the lanterns by each door, lamps down the lanes and round the square, the gate\'s fire', topics: ['quarter_lit']},
   'iq-m5-301': {what: 'the turning year: winter, the thaw, harvest and summer in play; a themed season and its colours earned', topics: ['yearpart', 'themed']},
   'iq-m5-300': {what: 'hero stats (the Company\'s strongest, quickest, most learned, steadiest and hardiest) and loyalty (a hero who asks to be heard, and the answer)', topics: ['stats', 'loyal']},
   'iq-m5-299': {what: 'Hollow Rifts (one torn open, the hardest kind, closed by the Company or another guild), the mythic grades opening, guild raids of three parties and enemies that adapt', topics: ['rift', 'mythic', 'graid', 'adapt'], wall: ['rift_open', 'rift_closed']},
@@ -1099,6 +1111,7 @@ export const FEATURES = {
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
+  quarter_lit: [{k: 'ruin'}, {k: 'doors'}, {k: 'lanes'}, {k: 'grand'}],
   war_ride: [{k: 'ride', rival: 'The Gilded Horn'}, {k: 'inside', rival: 'The Gilded Horn'}], war_after: [{k: 'won', won: true, rival: 'The Gilded Horn'}, {k: 'lost', won: false, rival: 'The Gilded Horn'}], war_truce: [{rival: 'The Gilded Horn'}],
   war_walls: [{k: 'raising'}, {k: 'done'}], war_hall: ['raider', 'trader', 'builder', 'glory'].map(k => ({k, rival: 'The Gilded Horn'})), war_table: [{k: 'plan'}, {k: 'ride'}], war_insure: [{k: 'paid', gold: 1200}], war_ransom: [{k: 'home', relic: 'The Drowned Bell', rival: 'The Gilded Horn'}], war_sellswords: [{k: 'hired'}, {k: 'ride', rival: 'The Gilded Horn'}], war_aftermath: [{k: 'lost', won: false, rival: 'The Gilded Horn'}, {k: 'held', won: true, rival: 'The Gilded Horn'}],
   heat_cleared: [{k: 'three', site: 'the Frost Vault'}, {k: 'five', site: 'the Frost Vault'}],

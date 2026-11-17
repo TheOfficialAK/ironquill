@@ -131,6 +131,9 @@ import * as S204 from './scenefix204.mjs';      // road scenes by the way the Co
 import * as RH292 from './realmholes292.mjs';      // the realm map fills when zoomed out (15 Nov 2026)
 import * as SC274 from './scenecam274.mjs';      // road scenes hold their frame: no following, never empty ground, a drag looks round (12 Nov 2026)
 import * as UI289 from './ui289.mjs';
+import * as QL306 from './lights306.mjs';
+import * as RL306 from './rivallayout306.mjs';      /* every rival's compound laid out its own way (BC7, iq-m5-306) */
+import * as MS307 from './masses307.mjs';      // the mass grammar: the Quarter, the great hall, towns' landmarks (iq-m5-306)      // the Guild Quarter lit at night from its first stage (BC1, iq-m5-306)
 import * as SW290 from './sweep290.mjs';      // the fixes release: the speed box everywhere, the visual sweep (iq-m5-290)
 import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS, read only (iq-m5-292)      // the user's points of 14 Nov: the quest book found, the master read whole, watched scenes at the game's pace, no squad cutscene, carried out, INSTINCTS (iq-m5-289)
 import * as COLL310 from './coll310.mjs';      // the collections catching up with M6: War, Beasts and Together, the beasts' curios, relics and trophies, D6A (CG1)
@@ -212,6 +215,7 @@ export function registry(o = {}){
     ['data', 'the quest book one tap from where you look (iq-m5-289)', () => UI289.quests()], ['data', 'the dungeon card reads its master whole (iq-m5-289)', () => UI289.master()], ['static', 'a watched scene keeps the game\'s pace (iq-m5-289)', () => UI289.pace()], ['tools', 'a watched scene keeps the game\'s pace: measured in the browser (iq-m5-289)', () => UI289.paceTools()],
     ['data', 'a squad\'s contract no longer offered to watch (iq-m5-289)', () => UI289.squads()], ['sim', 'carried out, never strolling (iq-m5-289)', () => UI289.carry()], ['data', 'the hero page\'s INSTINCTS (iq-m5-289)', () => UI289.instincts()],
     ['static', 'the speed box wherever game time runs (iq-m5-290)', () => SW290.speed()],
+    ['world', 'the Quarter lit at night, every lamp a real light (iq-m5-306)', () => QL306.world()], ['data', 'rival compounds laid out their own way (iq-m5-306)', () => RL306.data()], ['sim', 'the Quarter\'s lights are the view\'s alone (iq-m5-306)', () => QL306.sim()], ['data', 'the mass grammar: masses inside their footprints (iq-m5-306)', () => MS307.data()],
     ['sim', 'the camp struck: nobody stands inside another (iq-m5-290)', () => SW290.strikeBodies()], ['data', 'the visual sweep\'s finds hold (iq-m5-290)', () => SW290.finds()],
     ['data', 'the guild\'s bonds: the sheet\'s ways in and its words (iq-m5-292)', () => BONDS292.data()], ['sim', 'the guild\'s bonds read right against the save (iq-m5-292)', () => BONDS292.sim()],
     ['data', 'the collections catch up with M6: chapters, curios, relics, trophies (CG1)', () => COLL310.data()], ['sim', 'the collections catch up with M6: deeds reached, finds, a rival\'s head taken back (CG1)', () => COLL310.sim()], ['sim', 'the collections: the Rifts and the mythic grades (CG2)', () => COLL310.sim2()],

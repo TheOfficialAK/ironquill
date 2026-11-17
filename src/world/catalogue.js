@@ -70,7 +70,7 @@ def('walker', 'animal', 'a_hen a_chicken a_dog a_cat a_horse a_horse_b a_horse_c
 
 /* ------------------------------------------------------------------ 3D models (src/view/propart.js) */
 const M = (g, list, base) => def('model', g, list, base);
-M('street', 'fountain_grand fountain fountain_small buttercross cross pillory gallows monument statue_small well pump trough noticeboard signpost milestone innsign shrine stonebench lamp lamppost bench settle stall booth marketcart');
+M('street', 'fountain_grand fountain fountain_small buttercross cross pillory gallows monument statue_small well pump trough noticeboard signpost milestone innsign shrine stonebench lamp lamppost doorlantern bench settle stall booth marketcart');
 M('vehicle', 'handcart haywain wagon cartgo coachgo');
 M('street', 'crane cargo barrelstack cratestack rainbarrel planter pot barrow firewood woodstack haystack sacks crate washline bollard orecart baskets');
 M('street', 'slagheap chainwinch'); set('chainwinch', {turn: 4}); set('slagheap', {foot: [2, 2]});
@@ -82,7 +82,7 @@ set('spoilheap', {aff: ['mine', 'working'], biomes: ['ash'], foot: [2, 2]}); set
 M('home', 'dovecote beehives kennel coop');
 M('building', 'privy shed tower windmill tent lychgate lighthouse');
 M('wall', 'hedge hedgetall wall_lo wall_post fence paling wall_hi');      // (wall_hi: the Quarter's walls raised, iq-m5-276)
-M('decor', 'grave flowerbed topiary column strongbox counter oven breadrack dressform clothtable spapool hotspring longtable');
+M('decor', 'grave flowerbed topiary column hallcolumn chandelier greathearth strongbox counter oven breadrack dressform clothtable spapool hotspring longtable');
 M('furniture', 'weaponrack armourstand target dummy bannerpole ringrope anvil grindstone hitchrail');
 M('nature', 'oak birch willow poplar autumntree blossomtree fir yew fruittree');
 // the signatures' furniture (iq-m5-042): the night fish market's slabs, the eel weirs' traps and the weirs in the water,
@@ -206,7 +206,7 @@ for (const [id, crown, biomes] of [['oak', 1, ['field', 'wood', 'hills', 'weald'
   ['autumntree', 1, ['ash', 'field', 'wood']], ['blossomtree', 1, ['field', 'fen', 'wood', 'weald']], ['fir', 1, ['snow', 'hills', 'ash', 'alpine', 'glacier', 'weald']], ['yew', 1, ['field', 'wood', 'hills', 'snow', 'fen', 'ash', 'weald']], ['fruittree', 1, ['field', 'wood', 'fen', 'hills', 'alpine', 'weald']]])      /* (the new country's, iq-m5-187: rowan and crab apple in the hamlets' gardens) */
   set(id, {tree: crown, biomes, season: true});
 // lights in 3D (phase 2): the lamps and lanterns, the wayside shrine's candles, the baker's oven
-set('lamp', {light: LIGHT.lamp3d, space: 4}); set('lighthouse', {light: LIGHT.beacon, aff: ['docks']}); set('lamppost', {light: LIGHT.lantern, space: 4}); set('shrine', {light: LIGHT.shrine}); set('oven', {light: LIGHT.oven});
+set('lamp', {light: LIGHT.lamp3d, space: 4}); set('lighthouse', {light: LIGHT.beacon, aff: ['docks']}); set('lamppost', {light: LIGHT.lantern, space: 4}); set('doorlantern', {light: LIGHT.lantern, space: 1.5}); set('chandelier', {light: {k: 'candle', z: 46, sched: 'dusk'}, b: 'walk', hung: true});      /* (hung overhead: no contact shadow, over the walk by the reason 'hung') */ set('greathearth', {light: LIGHT.hearth});      /* the Guild Quarter's door lanterns (BC1, iq-m5-306) */ set('shrine', {light: LIGHT.shrine}); set('oven', {light: LIGHT.oven});
 // where things belong (the rules and the checks read these)
 set('grave', {aff: ['churchyard', 'shrine']}); set('yew', {aff: ['churchyard', 'garden', 'green']}); set('fountain_grand', {aff: ['square']}); set('fountain', {aff: ['square', 'garden']}); set('fountain_small', {aff: ['garden', 'square', 'court']});
 set('well', {aff: ['square', 'green', 'court', 'yard']}); set('buttercross', {aff: ['square']}); set('pillory', {aff: ['square']}); set('gallows', {aff: ['square', 'crossroads']});

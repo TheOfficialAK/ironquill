@@ -13,7 +13,7 @@ import { scoreKey, specFor } from './scores.js';
 import { cuesOf, dangerOf, lairOf } from './hear.js';
 import { settingsOf } from '../view/saver.js';
 import { PLACES } from '../sim/world.js';
-import { hallStage } from '../sim/hallstage.js';
+import { hallStage, hallCondition } from '../sim/hallstage.js';
 import { siteById, DAY } from '../sim/realm.js';
 import { SITE_SET, SETTINGS } from '../sim/settings.js';
 import { siteKindOf } from '../sim/puzzles.js';
@@ -131,6 +131,12 @@ function frameIn(o){ {
     // thunder after the flash (view/wxmix.js flashAt: the same strike the view draws), a bell on the hour in a town with a temple
     const sky = o.sky || {}, fl = st.mode !== 'run' || st.open ? flashAt(o.vt || 0, sky.storm || 0) : 0; if (fl > .6 && S.lastFlash <= .6) setTimeout(() => play('thunder', {}, {pan: R() - .5}, .7 + .3*fl), 300 + R()*1200); S.lastFlash = fl;
     const hr = o.guild ? Math.floor(((o.guild.clock || 0) % DAY)/(DAY/24)) : -1; if (hr !== S.hour){ if (S.hour >= 0 && st.mode === 'town' && hr >= 7 && hr <= 20 && placeHasTemple(st.place)) play('bell', {}, {pan: .3}, .55); S.hour = hr; }
+    /* the great hall's bell (BC3, iq-m5-308; the buildings design D3A): once its tower has a belfry (the hall's fourth
+       condition), a peal rung over the Quarter when a raid comes and after a great win (a dungeon's grade cleared for the
+       first time, a great beast brought down), heard when the Quarter is next in view */
+    if (st.mode === 'hall' && o.guild){ const G = o.guild, wins = Object.keys((G.fame && G.fame.firsts) || {}).length + (((G.realm || {}).beasts || {}).slain || []).length, raid = !!(((G.realm || {}).raids || {}).live);
+      if (S.wins != null && guard(() => hallCondition(G), 0) >= 4 && (wins > S.wins || raid && !S.raid)) for (let k = 0; k < (raid && !S.raid ? 5 : 3); k++) setTimeout(() => play('bell', {}, {pan: .2}, .6 - k*.06), k*900);
+      S.wins = wins; S.raid = raid; }
     // a door: a building opened to view in a town, a room's sheet opened in the Quarter; coins: gold spent just after a tap
     const pk = o.town ? o.town.peek : null; if (pk != null && pk >= 0 && pk !== S.peek) play('door', {}, null, .5); S.peek = pk;
     const rm = o.hud && o.hud.modal && o.hud.modal.k === 'room' ? o.hud.modal.id : null; if (rm && rm !== S.room) play('door', {}, null, .6); S.room = rm;
