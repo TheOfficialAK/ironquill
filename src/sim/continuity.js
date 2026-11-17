@@ -46,7 +46,7 @@ import { holders, spotsOf, gearFaults } from './gear.js';
 import { isCamp, campStands, chapterAt, theCamp } from './camps.js';
 import { ledgerFaults } from './ledger.js';
 import { chapterOpen } from './chapter.js';
-import { rejoinPt } from './rejoin.js';
+import { rejoinPt, arrivedLately } from './rejoin.js';
 import { loanAt } from './loans.js';
 import { packFaults, companyAway } from './pack.js';
 import { members as householdOf, beds as householdBeds, errandsOut } from './household.js';
@@ -103,7 +103,7 @@ export function continuity(g, prev){
     // while the Company is away from the hall, nobody leaves it or joins it: they would have to cross the map alone
     if (prev.away && awayCo(g)){ const now = withCo(W);
       for (const n of prev.co) if (!now.has(n) && g.heroes[n] && W[n].k !== 'rejoin' && !(W[n].run && W[n].home === prev.where[n].at)) add('teleport', n, `${n} left the Company at ${prev.where[n].at} and is now at ${W[n].k} (${W[n].at})`);
-      for (const n of now) if (!prev.co.has(n) && (prev.where[n] || {}).k !== 'rejoin' && !((prev.where[n] || {}).run && (prev.where[n].to === W[n].at || [...prev.co].some(m => (prev.where[m] || {}).at === prev.where[n].to)))) add('teleport', n, `${n} joined the Company at ${W[n].at}, coming from ${(prev.where[n] || {}).k || 'nowhere'}`); } }
+      for (const n of now) if (!prev.co.has(n) && (prev.where[n] || {}).k !== 'rejoin' && !arrivedLately(g, n) && !((prev.where[n] || {}).run && (prev.where[n].to === W[n].at || [...prev.co].some(m => (prev.where[m] || {}).at === prev.where[n].to)))) add('teleport', n, `${n} joined the Company at ${W[n].at}, coming from ${(prev.where[n] || {}).k || 'nowhere'}`); } }
   for (const [n, h] of Object.entries(g.heroes || {})){
     if (injured(g, h) && h.injuredUntil - (g.clock || 0) > DAY*1.02 && !(h.graveUntil && h.graveUntil >= h.injuredUntil)) add('long-wound', n, `${n}'s wound lasts ${((h.injuredUntil - g.clock)/HOUR).toFixed(1)} h`);
     if (!(h.lv >= 1 && h.lv <= 100) || !Number.isFinite(h.xp || 0)) add('numbers', n, `${n} has level ${h.lv}, XP ${h.xp}`); }

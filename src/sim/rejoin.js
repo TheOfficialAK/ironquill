@@ -8,7 +8,13 @@
    State g.realm.rejoin: [{name, phase: 'healers' (on the way to the healers) | 'mend' | 'road' | 'wait', from, to,
    start, end, path, home (go to the hall, not the Company)}]. Called hourly from basesHour (sim/camps.js). */
 import { noteBack } from './backs.js';      // who came back, for the talk (iq-m5-202)
-const backFrom = (g, q, h) => noteBack(g, {names: [q.name], from: q.mend ? 'mend' : 'company', since: q.start, hurt: injured(g, h), where: q.to});
+/* who has just come to the Company by a journey of their own, read by the continuity engine (sim/continuity.js): a
+   short walk (the hall to Greywater) can begin and end between two of its looks; kept in memory only, never in the save,
+   so it changes nothing the sim decides (iq-m5-316) */
+const ARRIVED = new WeakMap();
+export const arrivedLately = (g, n) => { const M = ARRIVED.get(g), a = M && M[n]; return !!(a && (g.clock || 0) - a <= HOUR); };
+const noteArrived = (g, n) => { let M = ARRIVED.get(g); if (!M){ M = {}; ARRIVED.set(g, M); } M[n] = g.clock || 0; };
+const backFrom = (g, q, h) => { noteArrived(g, q.name); return noteBack(g, {names: [q.name], from: q.mend ? 'mend' : 'company', since: q.start, hurt: injured(g, h), where: q.to}); };
 import { hasTemple, templePlaces } from './works.js';
 import { chapterOpen, chaptersOpen, CHAPTER_TUNE } from './chapter.js';
 import { DAY, HOUR, dayNo, siteById } from './realm.js';
@@ -20,10 +26,7 @@ import { FINDER_HOOKS } from './finder.js';
 /* a journey of their own, from a to b: by the roads, coaches and boats, with nights camped by the road like everyone else
    on the road (sim/travel.js withNights; the user, 3 Nov). {path (with .legs, the night halts in them), h: hours} */
 export function trek(g, a, b){ const raw = pathBetween(a, b, g, {roads: true}); return nightsOf(g, raw); }      /* (to the Company where it rests, never down a city's own way into the dungeon: iq-m5-316) */
-/* a journey of their own takes an hour and a quarter at the least (setting out, the road, finding the Company where it
-   rests), so a hero is always seen on the way, never at the hall one hour and with the Company the next (iq-m5-316) */
-const TREK_MIN = 1.25;
-function nightsOf(g, raw){ if (!raw || !raw.legs) return {path: raw, h: Math.max(TREK_MIN, legHours(g, raw))}; const w = withNights(raw, hourOfClock(g.clock)); return {path: w, h: Math.max(TREK_MIN, w.hours || legHours(g, raw))}; }
+function nightsOf(g, raw){ if (!raw || !raw.legs) return {path: raw, h: legHours(g, raw)}; const w = withNights(raw, hourOfClock(g.clock)); return {path: w, h: Math.max(.5, w.hours || legHours(g, raw))}; }
 
 export const fixRejoin = g => { const R = g.realm; if (!R) return []; if (!Array.isArray(R.rejoin)) R.rejoin = []; R.rejoin = R.rejoin.filter(q => g.heroes && g.heroes[q.name]); return R.rejoin; };
 export const rejoinOf = (g, n) => ((g.realm && g.realm.rejoin) || []).find(q => q.name === n) || null;
