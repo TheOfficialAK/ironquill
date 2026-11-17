@@ -25,14 +25,14 @@ import { halo } from './startpix.js';
 export const SW = 144, SH = 320;
 /* the world a scene is built in (A's dawn; D's day on the road sets its own, view/startroad.js): the origin on the canvas
    and the scale, the sun's direction and colours, the sky's colour in the shade, the air's colours, the sky's share */
-let OX = 80, OY = 178, ZS = 1.2;                           // the world's origin (the gate, on the ground) on the canvas, and its scale
+let OX = 70, OY = 192, ZS = 1.35;                           // the world's origin (the gate, on the ground) on the canvas, and its scale
 export const P = (x, y, z) => [OX + ZS*(x - .42*y), OY - ZS*(z + .5*y)];      // oblique: depth recedes up and to the left, so the sun-side gables show
 const unit = v => { const n = Math.hypot(...v); return v.map(q => q/n); };
 let LS = unit([-.8, .15, .55]);                            // towards the low sun, left of the scene and a little beyond it (the long shadows come towards us)
 let SUN = [255, 196, 140], SKYC = [104, 92, 156], AIR = [236, 178, 150], AIR_FAR = [212, 160, 170], AMB = .26;
-export const DAWN_WORLD = {OX: 80, OY: 178, ZS: 1.2, LS: [-.8, .15, .55], SUN: [255, 196, 140], SKYC: [104, 92, 156], AIR: [236, 178, 150], AIR_FAR: [212, 160, 170], AMB: .26};
+export const DAWN_WORLD = {OX: 70, OY: 192, ZS: 1.35, LS: [-.8, .15, .55], SUN: [255, 196, 140], SKYC: [104, 92, 156], AIR: [236, 178, 150], AIR_FAR: [212, 160, 170], AMB: .26};
 /* D, the Company on the road (iq-m5-103; the user, 3 Nov: "it looks kinda plain"): the same estate by day, a higher sun from the left */
-export const DAY_WORLD = {OX: 80, OY: 178, ZS: 1.2, LS: [-.62, .26, .74], SUN: [255, 242, 216], SKYC: [104, 128, 186], AIR: [200, 216, 236], AIR_FAR: [180, 200, 230], AMB: .34, day: true};
+export const DAY_WORLD = {OX: 70, OY: 192, ZS: 1.35, LS: [-.62, .26, .74], SUN: [255, 242, 216], SKYC: [104, 128, 186], AIR: [200, 216, 236], AIR_FAR: [180, 200, 230], AMB: .34, day: true};
 let DAY = false;
 export function setWorld(W){ ({OX, OY, ZS} = W); LS = unit(W.LS); ({SUN, SKYC, AIR, AIR_FAR, AMB} = W); DAY = !!W.day; }
 export const world = () => ({OX, OY, ZS, LS, SUN, SKYC, AIR, AIR_FAR, AMB, day: DAY});
@@ -42,7 +42,7 @@ const lam = n => Math.max(0, n[0]*LS[0] + n[1]*LS[1] + n[2]*LS[2]);
 const RIVER = x => -40 + 3*Math.sin(x*.045 + .6) + 2*Math.sin(x*.11);
 const WATER = -21, RW = x => 8.5 + 1.5*Math.sin(x*.03 + 1);      // the river's half width (world units, which the camera halves)
 function land(x, y){
-  const inX = Math.max(0, Math.abs(x) - 66), back = y - 64; let z;
+  const inX = Math.max(0, -62 - x, x - 78), back = y - 90;      /* (iq-m5-315: the rise wider and deeper for the grown estate) */ let z;
   if (y >= -5) z = -inX*.32 + (back > 0 ? back*.07 + 7*fbm(x*.02, y*.02, 7, 2)*Math.min(1, back/30) : 0);      // the plateau, the hills rising behind
   else { const ry = RIVER(x), t = Math.max(0, Math.min(1, (-5 - y)/(-5 - ry - RW(x)))), s = t*t*(3 - 2*t);      // the slope down to the water
     z = s*(WATER + 1.5) - inX*.32*(1 - s);
@@ -55,38 +55,71 @@ function roadX(y){ for (let i = 0; i + 1 < ROAD.length; i++){ const [ax, ay] = R
 function roadDist(x, y){ let best = 1e9; for (let i = 0; i + 1 < ROAD.length; i++){ const [ax, ay] = ROAD[i], [bx, by] = ROAD[i + 1], dx = bx - ax, dy = by - ay, L = dx*dx + dy*dy;
   let t = ((x - ax)*dx + (y - ay)*dy)/L; t = Math.max(0, Math.min(1, t)); best = Math.min(best, Math.hypot(ax + t*dx - x, ay + t*dy - y)); } return best; }
 
-/* ---- the Quarter as solids, by the hall's stage. Units: an art pixel at the front of the scene */
+/* ---- the Quarter as solids, by the hall's stage (iq-m5-315; the user, 17 Nov: "looks like a hut on a hill for each of its
+   phases"). Not the save's own rooms but the guild's seat as it stands at its stage, an estate of many buildings on its rise:
+     0 the old seat in ruins: a big broken estate (the roofless great hall with its one standing corner and the founders'
+       fire, the shells of the barracks, forge, archive, stables, chapel and the gate's lodge, the tower a stump, the low
+       wall with its gaps, all overgrown);
+     1 the hall restored: the great hall whole and grand (its long slate roof, tall arched windows between buttresses, the
+       porch, three chimneys), the barracks mended, the rest still in ruins;
+     2 the grounds: the Quarter of several buildings on its lanes and the square (the forge smoking, the barracks, the
+       archive, the stables), the tower crowned, the orchard, the training field and its pells, the well;
+     3 the seat of the guild: a small guild town (houses, the chapel, the gatehouse and corner towers, the tower's spire
+       and banners, the wall whole, the fountain on the square, every window lit).
+   Units: an art pixel at the front of the scene over ZS. The estate's walls run x -56 to 70, y 0 (the front, the gate at
+   x 0) to 82; its left side runs out of the frame, as a big place should */
+export const EST = {x0: -56, x1: 70, y0: 0, y1: 82};
 function quarterOf(stage){
-  const S = [];
-  const hall = {id: 'hall', x0: -20, x1: 18, y0: 26, y1: 44, h: 20, roof: stage >= 1 ? {rise: 13} : null, chim: stage >= 1 ? {u: 31, w: 3, h: 6} : null,
-    win: [[3, 6, 3, 8, 'arch'], [11, 6, 3, 8, 'arch'], [24, 6, 3, 8, 'arch'], [32, 6, 3, 8, 'arch']], door: [16, 0, 6, 11], gableWin: [9, 23, 3],
-    ruin: stage === 0 ? {lo: .22, hi: .55, seed: 11, corner: 'left-back'} : null, lit: stage >= 1};
-  S.push(hall);
-  if (stage === 0) S.push({id: 'camp', camp: true, x: -15, y: 39});
-  // the tower at the hall's east end: a stump while the seat is in ruins or first mended, whole once the grounds are restored
-  S.push({id: 'tower', x0: 20, x1: 31, y0: 31, y1: 42, h: stage >= 3 ? 52 : stage >= 2 ? 44 : stage >= 1 ? 27 : 18, crown: stage >= 2, spire: stage >= 3, ruin: stage <= 1 ? {lo: .7, hi: 1, seed: 23} : null,
-    win: stage >= 2 ? [[4, 30, 2, 5, 'slit'], [4, 18, 2, 5, 'slit']] : [], sideWin: stage >= 2 ? [[4, 34, 2, 4, 'slit']] : [], lit: stage >= 2});
-  // the barracks to the west, the forge to the east, the archive behind
-  S.push({id: 'west', x0: -52, x1: -32, y0: 12, y1: 25, h: 12, roof: stage >= 1 ? {rise: 9} : null, chim: stage >= 1 ? {u: 4, w: 3, h: 5} : null, win: [[4, 4, 2, 4, 'rect'], [9, 4, 2, 4, 'rect'], [15, 4, 2, 4, 'rect']], door: [12, 0, 3, 7],
-    ruin: stage < 1 ? {lo: .12, hi: .4, seed: 31} : null, lit: stage >= 1});
-  S.push({id: 'east', x0: 36, x1: 52, y0: 8, y1: 20, h: 10, roof: stage >= 2 ? {rise: 8} : null, chim: stage >= 2 ? {u: 12, w: 3, h: 6, smoke: true} : null, win: [[3, 3, 2, 3, 'rect']], door: [8, 0, 4, 7], forge: stage >= 2,
-    ruin: stage < 2 ? {lo: .1, hi: .35, seed: 41} : null, lit: stage >= 2});
-  S.push({id: 'back', x0: -46, x1: -28, y0: 38, y1: 50, h: 13, roof: stage >= 2 ? {rise: 9} : null, win: [[4, 5, 2, 4, 'arch'], [11, 5, 2, 4, 'arch']], door: [7, 0, 3, 6],
-    ruin: stage < 2 ? {lo: .1, hi: .3, seed: 53} : null, lit: stage >= 2});
-  // the low wall round the estate, its gate piers (towers at the seat of the guild); gaps while it lies in ruins
-  const W = 56, wh = stage === 0 ? 3 : 4, gap = stage === 0 ? [[-40, -31], [22, 30], [44, 50]] : [];
-  const runs = (a, b) => { const out = []; let s = a; for (const [g0, g1] of gap.filter(q => q[1] > a && q[0] < b).sort((p, q) => p[0] - q[0])){ if (g0 > s) out.push([s, g0]); s = g1; } if (s < b) out.push([s, b]); return out; };
-  for (const [a, b] of runs(-W, stage >= 3 ? -15 : -6)) S.push({id: 'wallF', x0: a, x1: b, y0: 0, y1: 2, h: wh, low: true, ruin: stage === 0 ? {lo: .45, hi: 1, seed: a*3 + 7} : null});
-  for (const [a, b] of runs(stage >= 3 ? 15 : 6, W)) S.push({id: 'wallF', x0: a, x1: b, y0: 0, y1: 2, h: wh, low: true, ruin: stage === 0 ? {lo: .45, hi: 1, seed: a*3 + 9} : null});
-  S.push({id: 'wallW', x0: -W, x1: -W + 2, y0: 2, y1: 60, h: wh, low: true, ruin: stage === 0 ? {lo: .5, hi: 1, seed: 61} : null});
-  S.push({id: 'wallE', x0: W - 2, x1: W, y0: 2, y1: 60, h: wh, low: true, ruin: stage === 0 ? {lo: .5, hi: 1, seed: 67} : null});
-  if (stage >= 3){ S.push({id: 'gateW', x0: -15, x1: -7, y0: -2, y1: 6, h: 17, crown: true, win: [[3, 9, 2, 4, 'slit']], lit: true}); S.push({id: 'gateE', x0: 7, x1: 15, y0: -2, y1: 6, h: 17, crown: true, win: [[3, 9, 2, 4, 'slit']], lit: true}); }
+  const S = [], ruinOf = (lo, hi, seed, more) => Object.assign({lo, hi, seed}, more || {});
+  // a building: whole from stage `at`, before that a roofless shell of the height ruin gives (its windows dark holes)
+  const bld = (o, at, ruin) => { const b = Object.assign({}, o);
+    if (stage < at){ b.roof = null; b.chims = null; b.ruin = ruin; b.lit = false; b.forge = false; b.ivy = 0; b.backWin = b.win; } else { b.lit = true; b.ruin = null; }
+    S.push(b); return b; };
+  const arch = (us, v, w, h) => us.map(u => [u, v, w, h, 'arch']), rect = (us, v, w, h) => us.map(u => [u, v, w, h, 'rect']);
+  // the great hall, facing the gate across the square
+  bld({id: 'hall', x0: -14, x1: 30, y0: 46, y1: 64, h: 22, roof: {rise: 15}, chims: [{u: 3, w: 3, h: 6}, {u: 21, w: 3, h: 5}, {u: 39, w: 3, h: 6}],
+    win: arch([2, 8, 14, 28, 34, 40], 6, 3, 11).concat(rect([3, 9, 15, 29, 35, 41], 19, 1, 1.5)), door: [19, 0, 6, 12], gableWin: true, ivy: stage >= 2 ? 9 : 0}, 1, ruinOf(.2, .5, 11, {corner: 'left-back'}));
+  if (stage === 0) S.push({id: 'camp', camp: true, x: -9, y: 60});
+  if (stage >= 1){ S.push({id: 'porch', x0: 3, x1: 13, y0: 42.5, y1: 46, h: 10, roof: {rise: 4}, door: [3, 0, 4, 8], lit: true});
+    for (const u of [7, 13, 26.5, 33, 39]) S.push({id: 'butt', x0: -14 + u - .6, x1: -14 + u + .6, y0: 44.4, y1: 46, h: 15, low: true}); }
+  // the tower at the hall's east end: a broken stump, then mended, crowned once the grounds are restored, a spire at the seat
+  S.push({id: 'tower', x0: 31, x1: 42, y0: 50, y1: 61, h: [16, 24, 40, 46][stage], crown: stage >= 2, spire: stage >= 3, spireH: 16, ruin: stage <= 1 ? ruinOf(.7, 1, 23) : null,
+    win: stage >= 2 ? [[4, 34, 2, 4, 'slit'], [4, 24, 2, 4, 'slit'], [4, 14, 2, 4, 'slit']] : [[4, 8, 2, 4, 'slit']], sideWin: stage >= 2 ? [[4, 30, 2, 4, 'slit'], [4, 18, 2, 4, 'slit']] : [], lit: stage >= 2});
+  // the barracks front left, the gate's lodge by the lane, the forge front right, the archive, the stables, a house by the square, the chapel behind
+  bld({id: 'west', x0: -46, x1: -20, y0: 10, y1: 22, h: 12, roof: {rise: 9}, chims: [{u: 4, w: 3, h: 5}, {u: 20, w: 3, h: 5}], win: rect([3, 7, 15, 19, 23], 4, 2, 4), door: [11, 0, 3, 7]}, 1, ruinOf(.12, .42, 31));
+  bld({id: 'lodge', x0: -16, x1: -5, y0: 6, y1: 15, h: 9, roof: {rise: 7}, chims: [{u: 2, w: 2, h: 4}], win: rect([1.5, 8], 3, 2, 3), door: [5, 0, 2, 6]}, 3, ruinOf(.08, .3, 71));
+  bld({id: 'east', x0: 34, x1: 50, y0: 8, y1: 20, h: 10, roof: {rise: 8}, chims: [{u: 12, w: 3, h: 7, smoke: true}], win: rect([2, 12], 3, 2, 3), door: [6, 0, 4, 7], forge: true}, 2, ruinOf(.1, .35, 41));
+  bld({id: 'archive', x0: -36, x1: -18, y0: 32, y1: 44, h: 13, roof: {rise: 9}, chims: [{u: 14, w: 2, h: 4}], win: arch([3, 11, 14], 5, 2, 4), door: [7, 0, 3, 7], ivy: 7}, 2, ruinOf(.1, .3, 53, {corner: 'left-back'}));
+  bld({id: 'stables', x0: 44, x1: 66, y0: 28, y1: 40, h: 9, roof: {rise: 8}, win: rect([18.5], 5, 2, 2), doors: [[2, 0, 4, 6], [8, 0, 4, 6], [14, 0, 4, 6]], stable: true}, 2, ruinOf(.1, .3, 57));
+  bld({id: 'house', x0: 28, x1: 40, y0: 27, y1: 36, h: 10, roof: {rise: 7}, chims: [{u: 9, w: 2, h: 4}], win: rect([2, 8], 4, 2, 3), door: [5, 0, 2, 6]}, 3, ruinOf(.06, .25, 73));
+  bld({id: 'chapel', x0: 46, x1: 62, y0: 62, y1: 74, h: 13, roof: {rise: 10}, win: arch([3, 8, 12], 4, 2, 6), door: [6, 0, 3, 8], gableWin: true}, 3, ruinOf(.1, .34, 61, {corner: 'left-back'}));
+  // the low wall round the estate in short runs (so near and far order right), gaps while it lies in ruins; the gate's piers, then its gatehouse and corner towers
+  const wh = stage === 0 ? 3 : stage >= 3 ? 5 : 4, gaps = stage === 0 ? [[-40, -31], [22, 30], [44, 50], [18, 27], [52, 60], [-20, -12]] : [];
+  const runs = (a, b, gp) => { const out = []; let s = a; for (const [g0, g1] of gp.filter(q => q[1] > a && q[0] < b).sort((p, q) => p[0] - q[0])){ if (g0 > s) out.push([s, g0]); s = Math.max(s, g1); } if (s < b) out.push([s, b]);
+    return out.flatMap(([p, q]) => { const r = []; for (let t = p; t < q; t += 12) r.push([t, Math.min(q, t + 12)]); return r; }); };
+  const wr = (k, seed) => stage === 0 ? ruinOf(.45, 1, seed + k) : null, fg = gaps.slice(0, 3), sg = gaps.slice(3);
+  const gw = stage >= 3 ? 15 : 6, cx = stage >= 3 ? 66 : EST.x1;
+  for (const [a, b] of runs(EST.x0, -gw, fg)) S.push({id: 'wallF', x0: a, x1: b, y0: 0, y1: 2, h: wh, low: true, ruin: wr(a*3, 7)});
+  for (const [a, b] of runs(gw, cx, fg)) S.push({id: 'wallF', x0: a, x1: b, y0: 0, y1: 2, h: wh, low: true, ruin: wr(a*3, 9)});
+  for (const [a, b] of runs(stage >= 3 ? 6 : 2, stage >= 3 ? 78 : EST.y1, sg)) S.push({id: 'wallE', x0: EST.x1 - 2, x1: EST.x1, y0: a, y1: b, h: wh, low: true, ruin: wr(a*5, 67)});
+  for (const [a, b] of runs(2, EST.y1, [])) S.push({id: 'wallW', x0: EST.x0, x1: EST.x0 + 2, y0: a, y1: b, h: wh, low: true, ruin: wr(a*5, 61)});
+  for (const [a, b] of runs(EST.x0, stage >= 3 ? 66 : EST.x1, stage === 0 ? [[-8, 2], [30, 38]] : [])) S.push({id: 'wallB', x0: a, x1: b, y0: EST.y1 - 2, y1: EST.y1, h: wh, low: true, ruin: wr(a*3, 83)});
+  if (stage >= 3){ const sl = [[3, 10, 2, 4, 'slit']];
+    S.push({id: 'gateW', x0: -15, x1: -7, y0: -2, y1: 6, h: 19, crown: true, win: sl, lit: true}); S.push({id: 'gateE', x0: 7, x1: 15, y0: -2, y1: 6, h: 19, crown: true, win: sl, lit: true});
+    S.push({id: 'gate', x0: -7, x1: 7, y0: -1, y1: 5, h: 13, crown: true, gateway: true, door: [3, 0, 8, 9], win: [[6, 10, 2, 2, 'slit']], lit: true});
+    S.push({id: 'cornerF', x0: 64, x1: 72, y0: -2, y1: 6, h: 15, crown: true, win: sl, lit: true}); S.push({id: 'cornerB', x0: 64, x1: 72, y0: 76, y1: 84, h: 15, crown: true, win: sl, lit: true}); }
   else { S.push({id: 'pierW', x0: -8, x1: -5, y0: -1, y1: 2, h: stage === 0 ? 5 : 7, low: true, cap: stage > 0}); S.push({id: 'pierE', x0: 5, x1: 8, y0: -1, y1: 2, h: stage === 0 ? 4 : 7, low: true, cap: stage > 0}); }
+  // the square's well, then its fountain; the training field's pells and butts
+  if (stage === 2) S.push({id: 'well', x0: 6, x1: 9, y0: 34, y1: 37, h: 2.5, low: true});
+  if (stage >= 3){ S.push({id: 'basin', x0: 3, x1: 11, y0: 32, y1: 40, h: 1.6, low: true}); S.push({id: 'jet', x0: 6.4, x1: 7.6, y0: 35.4, y1: 36.6, h: 6, low: true}); }
+  if (stage >= 2){ for (const x of [12, 16, 20, 24]) S.push({id: 'pell', x0: x, x1: x + .8, y0: 8, y1: 8.8, h: 3.5, low: true}); S.push({id: 'butts', x0: 13, x1: 25, y0: 14, y1: 15, h: 3, low: true}); }
   // the old stone bridge where the road crosses the river (two arches, parapets)
   { const ry = RIVER(-20), w = RW(-20); S.push({id: 'bridge', bridge: true, x0: -24, x1: -16, y0: ry - w - 2, y1: ry + w + 2, z0: WATER - 1, h: 4.5}); }
-  // trees: a few old ones in the grounds; the orchard's rows once the grounds are restored
-  const T = [[-60, 40, 6], [60, 52, 5], [-24, 8, 4], [44, 40, 5], [-52, -30, 4.5], [-34, -24, 3], [34, -30, 3.8], [62, -26, 4.5], [-70, -14, 5], [78, -8, 5], [14, -18, 2.6]];      // in the grounds, and down the slope by the river
-  if (stage >= 2) for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) T.push([38 + i*6 - j*2, 26 + j*7, 2.8, 'orch']);
+  // trees: down the slope and round the walls; old ones in the grounds; wild ones in the ruins; the orchard's rows once the grounds are restored
+  const T = [[-50, -28, 4.5], [-34, -22, 3], [34, -28, 3.8], [62, -24, 4.5], [-66, -12, 5], [82, -6, 5], [14, -18, 2.6], [78, 30, 5], [80, 62, 5.5], [-30, 92, 6], [40, 94, 5]];
+  if (stage === 0) T.push([-26, 26, 3.4], [18, 38, 3], [56, 50, 4], [-4, 74, 3.5], [40, 14, 2.8]);
+  else T.push([-28, 27, 3.2], [-6, 76, 4]);
+  if (stage >= 2) for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) T.push([49 + i*4.6 - j*1.4, 45 + j*5.2, 2.4, 'orch']);
   for (const [x, y, r, k] of T) S.push({id: 'tree', tree: true, x, y, r, k});
   return S;
 }
@@ -95,7 +128,7 @@ export function volumes(S){ const V = [];
   for (const b of S){ if (b.camp) continue; if (b.tree){ V.push({ell: true, x: b.x, y: b.y, z: b.r*1.7, r: b.r*1.15, rz: b.r}); V.push({x0: b.x - .6, x1: b.x + .6, y0: b.y - .6, y1: b.y + .6, z0: 0, z1: b.r*1.3}); continue; }
     const top = b.ruin ? b.h*(b.ruin.lo + b.ruin.hi)/2 : b.h; V.push({x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, z0: 0, z1: top});
     if (b.roof) V.push({x0: b.x0 - 1, x1: b.x1 + 1, y0: b.y0 - 1, y1: b.y1 + 1, z0: b.h, z1: b.h + b.roof.rise, rise: b.roof.rise, ym: (b.y0 + b.y1)/2, hd: (b.y1 - b.y0)/2 + 1});
-    if (b.spire) V.push({x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, z0: b.h, z1: b.h + 14, spire: true}); }
+    if (b.spire) V.push({x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, z0: b.h, z1: b.h + (b.spireH || 14), spire: true}); }
   return V; }
 /* ---- the shadow map: everything seen from the sun, its nearest depth to the sun per cell */
 export function shadowMap(V){
@@ -106,7 +139,8 @@ export function shadowMap(V){
     for (let x = v.x0; x <= v.x1; x += .5) for (let y = v.y0; y <= v.y1; y += .5){ let zt = v.z1;
       if (v.rise) zt = v.z0 + v.rise*Math.max(0, 1 - Math.abs(y - v.ym)/v.hd);
       if (v.spire){ const cx = (v.x0 + v.x1)/2, cy = (v.y0 + v.y1)/2, hw = (v.x1 - v.x0)/2; zt = v.z0 + (v.z1 - v.z0)*Math.max(0, 1 - Math.max(Math.abs(x - cx), Math.abs(y - cy))/hw); }
-      for (let z = v.z0; z <= zt; z += .5) put(x, y, z); } }
+      const edge = x - v.x0 < .5 || v.x1 - x < .5 || y - v.y0 < .5 || v.y1 - y < .5;      /* (iq-m5-315: inside a solid only its top: the nearest point to the sun on any ray is on its skin) */
+      for (let z = edge ? v.z0 : Math.max(v.z0, zt - 1); z <= zt; z += .5) put(x, y, z); } }
   // how much of a point is in shadow (0 to 1), softened by looking at the cells around it
   return (x, y, z) => { const a = (x*e1[0] + y*e1[1] + z*e1[2])/C, b = (x*e2[0] + y*e2[1] + z*e2[2])/C, d = x*LS[0] + y*LS[1] + z*LS[2]; let s = 0, n = 0;
     for (const [da, db, w] of [[0, 0, 2], [-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1]]){ const o = M.get(Math.round(a + da)*4096 + Math.round(b + db)); n += w; if (o !== undefined && o > d + 1.1) s += w; }
@@ -134,8 +168,11 @@ export function face(B, ID, id, O, U, V, ul, vl, shade){
 export function stone(u, v, l, seed, o = {}){
   const course = Math.floor(v/3), off = hash(course, seed, 5)*6, len = 3 + Math.floor(hash(course, seed, 6)*3), su = u + off, sid = Math.floor(su/len);
   let nudge = 0; if ((v % 3) > 2.2 || (su % len) < .9) nudge = 1; else { const hh = hash(sid, course, seed); if (hh < .16) nudge = -1; else if (hh > .86) nudge = 1; }
+  if (o.q && (u < 1.6 || u > o.q - 1.6)) nudge = (course % 2 ? 0 : -1) + ((v % 3) > 2.2 ? 1 : 0);      /* quoins: the corners' long and short stones, paler (iq-m5-315) */
   if (v < 1.6) nudge += 1; if (o.worn && fbm(u*.3, v*.3, seed, 2) < .38) nudge += 1;
-  let c = lit('stone', l, nudge); if (o.moss && v < 4 + 3*vnoise(u*.3, seed, 2)) c = mix(c, [96, 120, 72], .3); return c; }
+  let c = lit('stone', l, nudge); if (o.moss && v < 4 + 3*vnoise(u*.3, seed, 2)) c = mix(c, [96, 120, 72], .3);
+  if (o.ivy && v < o.ivy*(.4 + .8*vnoise(u*.18, seed, 9)) && fbm(u*.35, v*.3, seed + 8, 2) > .44) c = lit('leaf', l, fbm(u*.9, v*.9, seed + 4, 2) > .55 ? 0 : 1);      /* ivy up the old walls */
+  return c; }
 /* slate in rows from the eave up: each row a step, each slate its own; moss along the eave on old roofs */
 export function slate(u, v, vl, l, seed, o = {}){
   const row = Math.floor(v/2), su = u + (row % 2)*1.5, sid = Math.floor(su/3); let nudge = 0;
@@ -146,7 +183,9 @@ export function slate(u, v, vl, l, seed, o = {}){
 /* a building: walls (whole or broken), windows set back, the door, the gable roof in slate, a chimney */
 export function building(B, ID, b, SH, k){
   const {x0, x1, y0, y1, h} = b, wx = x1 - x0, dy = y1 - y0, seed = k*7 + 3;
-  const top = b.ruin ? (u, len, s) => { const q = b.ruin.lo + (b.ruin.hi - b.ruin.lo)*fbm(u*.12 + s, s*.7, b.ruin.seed + s, 2); return Math.round(h*q/3)*3 + (hash(Math.floor(u/3), s, b.ruin.seed) < .3 ? -1 : 0); } : null;
+  /* a ruin's broken top: by course, ragged stone by stone, with breaches down to the footings here and there (iq-m5-315) */
+  const top = b.ruin ? (u, len, s) => { const q = b.ruin.lo + (b.ruin.hi - b.ruin.lo)*fbm(u*.16 + s, s*.7, b.ruin.seed + s, 2)*1.25, br = !b.low && hash(Math.floor(u/5), s, b.ruin.seed + 2) < .2 ? .25 : 1;
+    return Math.max(1, Math.round(h*q*br/3)*3 + (hash(Math.floor(u/2), s, b.ruin.seed) < .35 ? -1 - Math.floor(hash(Math.floor(u/2), s, 7)*2) : 0)); } : null;
   // a ruin's standing corner (the hall's back left, where the founders camp) rises to the eaves
   const cornerTop = (u, len, s, base) => b.ruin && b.ruin.corner && s !== 1 ? Math.max(base, Math.round(h*(1 - Math.min(1, Math.max(0, u - 6)/6)))) : base;      // s: 0 the west wall from the back, 3 the back wall from the west, 1 the front
   const openAt = (list, u, v) => list && list.find(([wu, wv, ww, wh, kind]) => u >= wu && u < wu + ww && v >= wv && v < wv + wh + (kind === 'arch' ? .9 : 0) && !(kind === 'arch' && v >= wv + wh - .1 && Math.abs(u - wu - ww/2) > ww/2 - .6));
@@ -156,15 +195,20 @@ export function building(B, ID, b, SH, k){
     if (b.lit && !(k % 3 === 2 && wu > 8)){ const m = kind !== 'slit' && (Math.abs(iu - ww/2) < .55 || Math.abs(iv - wh*.55) < .5); return hex(m ? '#3a2a30' : iv > wh*.6 ? '#ffd27a' : '#f4a04a'); }
     return iv > wh - 1.5 ? hex('#4a4466') : hex('#262236'); };
   // the inside of a roofless hall first: the back wall's inner face and the east wall's, lit through the open roof
-  if (b.ruin && !b.low && b.id === 'hall'){
-    face(B, ID, k, [x0, y1, 0], [1, 0, 0], [0, 0, 1], wx, h, (u, v, w) => { const t = cornerTop(u, wx, 3, top(u, wx, 3) + 3); if (v > t) return null; return stone(u, v, lightAt([0, -1, 0], SH(...w))*.8, seed + 1, {worn: true}); });
-    face(B, ID, k, [x1, y0, 0], [0, 1, 0], [0, 0, 1], dy, h, (u, v, w) => { const t = top(u, dy, 4) + 2; if (v > t) return null; return stone(u, v, lightAt([-1, 0, 0], SH(...w)), seed + 2, {worn: true}); });
+  if (b.ruin && !b.low){      /* (iq-m5-315: every ruined shell, not only the hall's) */
+    face(B, ID, k, [x0, y1, 0], [1, 0, 0], [0, 0, 1], wx, h, (u, v, w) => { const t = cornerTop(u, wx, 3, top(u, wx, 3) + (b.ruin.corner ? 3 : 1)); if (v > t) return null; const l = Math.max(.34, lightAt([0, -1, 0], SH(...w)));
+      if (v > t - 1) return lit('stone', lightAt([0, 0, 1], SH(...w)), -1); if (openAt(b.backWin, u, v)) return null;      /* an empty window: the land behind through it */ return stone(u, v, l, seed + 1, {worn: true, moss: true}); });
+    face(B, ID, k, [x1, y0, 0], [0, 1, 0], [0, 0, 1], dy, h, (u, v, w) => { const t = top(u, dy, 4) + 1; if (v > t) return null; if (v > t - 1) return lit('stone', lightAt([0, 0, 1], SH(...w)), -1); return stone(u, v, Math.max(.3, lightAt([-1, 0, 0], SH(...w))), seed + 2, {worn: true, moss: true}); });
+    // fallen stone on the floor inside and along the walls' feet
+    const rr = stream(b.ruin.seed*7 + 3), n = Math.round(wx*dy/14);
+    for (let i = 0; i < n; i++){ const ex = rr() < .5, rx = ex ? x0 + 1 + rr()*(wx - 2) : x0 + 1 + rr()*2.5, ry = ex ? y1 - 1 - rr()*3 : y0 + 1 + rr()*(dy - 2), [sx, sy] = P(rx, ry, 0), r = .6 + rr()*1.1;
+      const l = lightAt([-.4, -.3, .85], SH(rx, ry, .5)), M = Mask.win(sx - r - 1, sy - r - 1, sx + r + 1, sy + 1).ell(sx, sy - r*.4, r + .3, r*.7); paint(B, M, (xx, yy, d, e) => lit('stone', e > 0 ? Math.min(1, l + .25) : xx < sx ? l : l*.7, 1)); }
     if (b.inside) b.inside(B); }
   // the west face (towards the sun) and the front
   face(B, ID, k, [x0, y1, 0], [0, -1, 0], [0, 0, 1], dy, h, (u, v, w) => {
     if (b.ruin){ const t = cornerTop(u, dy, 0, top(u, dy, 1)); if (v > t) return null; if (v > t - 1) return lit('stone', lightAt([0, 0, 1], SH(...w)), -1); }
-    const sw = openAt(b.sideWin, dy - u, v); const l = lightAt([-1, 0, 0], SH(...w)); if (sw) return windowCol(sw, dy - u, v, l);
-    return stone(u, v, l, seed, {worn: !!b.ruin || !b.lit, moss: !b.lit}); });
+    const sw = openAt(b.sideWin, dy - u, v); const l = lightAt([-1, 0, 0], SH(...w)); if (sw) return b.ruin && !b.crown && b.id !== 'tower' ? null : windowCol(sw, dy - u, v, l);
+    return stone(u, v, l, seed, {worn: !!b.ruin || !b.lit, moss: !b.lit, q: b.low ? 0 : dy, ivy: b.ivy}); });
   // the gable end above the west wall
   if (b.roof) face(B, ID, k, [x0, y1, h], [0, -1, 0], [0, 0, 1], dy, b.roof.rise, (u, v, w) => { const t = b.roof.rise*(1 - Math.abs(u - dy/2)/(dy/2)); if (v > t + .2) return null;
     const gw = b.gableWin && Math.hypot(u - dy/2, v - b.roof.rise*.38) < 1.4; if (gw) return hex(b.lit && !DAY ? '#ffd27a' : '#2a2638');
@@ -173,13 +217,15 @@ export function building(B, ID, b, SH, k){
     let t = h; if (b.ruin){ t = cornerTop(u, wx, 1, top(u, wx, 2)); if (v > t) return null; }
     const l = lightAt([0, -1, 0], SH(...w));
     if (b.ruin && v > t - 1) return lit('stone', lightAt([0, 0, 1], SH(...w)), -1);      // the broken top of the wall, its thickness catching the light
-    if (b.door){ const [du, dv, dw, dh] = b.door; if (u >= du && u < du + dw && v < dh - (Math.abs(u - du - dw/2) > dw/2 - 1 ? 1 : 0)){ if (b.ruin) return hex('#2a2234');
+    for (const [du, dv, dw, dh] of b.doors || (b.door ? [b.door] : [])){ if (u >= du && u < du + dw && v < dh - (Math.abs(u - du - dw/2) > dw/2 - 1 ? 1 : 0)){ if (b.ruin) return hex('#2a2234');
+      if (b.gateway) return v < 1.2 ? lit('dirt', l*.6, 2) : hex(v > dh - 3 ? '#1e1a2c' : '#2a2436');      /* the gate's passage, dark under its arch */
       if (b.forge) return hex(v < 3 ? '#ffb03a' : v < 5 ? '#c8602e' : '#4a2a24');
-      const iu = u - du; return lit('wood', l, iu < 1 || iu > dw - 1 ? 2 : (Math.floor(iu) % 2) + 1); } }
-    const wn = openAt(b.win, u, v); if (wn) return windowCol(wn, u, v, l);
+      const iu = u - du; if (b.stable && v > dh*.5 && v < dh*.5 + .8) return lit('wood', l, 3);      /* a stable door's upper leaf */
+      return lit('wood', l, iu < 1 || iu > dw - 1 ? 2 : (Math.floor(iu) % 2) + 1); } }
+    const wn = openAt(b.win, u, v); if (wn) return b.ruin && b.id !== 'tower' ? null : windowCol(wn, u, v, l);
     // a sill under each window catches the light; a lintel's shadow over it
     if (b.win) for (const [wu, wv, ww, wh2] of b.win){ if (u >= wu - .3 && u < wu + ww + .3 && v >= wv - 1 && v < wv) return lit('stone', Math.min(1, l + .25), -1); }
-    return stone(u, v, l, seed, {worn: !!b.ruin || !b.lit, moss: !b.lit}); });
+    return stone(u, v, l, seed, {worn: !!b.ruin || !b.lit, moss: !b.lit, q: b.low ? 0 : wx, ivy: b.ivy}); });
   // the tower's crown: merlons along its top, their gaps open to the sky
   if (b.crown){ for (let u = 0; u < wx; u += 3){ face(B, ID, k, [x0 + u, y0, h], [1, 0, 0], [0, 0, 1], Math.min(1.6, wx - u), 2.5, (uu, v, w) => stone(uu, v, lightAt([0, -1, 0], SH(...w)), seed)); }
     for (let u = 0; u < dy; u += 3) face(B, ID, k, [x0, y1 - u, h], [0, -1, 0], [0, 0, 1], Math.min(1.6, dy - u), 2.5, (uu, v, w) => stone(uu, v, lightAt([-1, 0, 0], SH(...w)), seed));
@@ -187,7 +233,7 @@ export function building(B, ID, b, SH, k){
   // a low wall's coping, a pier's cap
   if (b.low && !b.ruin) face(B, ID, k, [x0, y0, h], [1, 0, 0], [0, 1, 0], wx, dy, (u, v, w) => lit('stone', lightAt([0, 0, 1], SH(w[0], w[1], w[2] + .5)), -1));
   // the spire: four faces to a point, the west and south ones seen
-  if (b.spire){ const Hs = 14, A = [(x0 + x1)/2, (y0 + y1)/2, h + Hs];
+  if (b.spire){ const Hs = b.spireH || 14, A = [(x0 + x1)/2, (y0 + y1)/2, h + Hs];
     for (const [O, U, len, n] of [[[x0, y1, h], [0, -1, 0], dy, norm([-Hs, 0, dy/2])], [[x0, y0, h], [1, 0, 0], wx, norm([0, -Hs, wx/2])]]){
       const Vv = [(A[0] - O[0] - U[0]*len/2)/Hs, (A[1] - O[1] - U[1]*len/2)/Hs, 1];
       face(B, ID, k, O, U, Vv, len, Hs, (u, v, w) => { if (Math.abs(u - len/2) > (len/2)*(1 - v/Hs) + .2) return null; return slate(u, v, Hs, lightAt(n, SH(...w)), seed + 9); }); }
@@ -197,10 +243,12 @@ export function building(B, ID, b, SH, k){
     face(B, ID, k, [x0 - o, y0 - o, h - .4], [1, 0, 0], [0, hd/len, r/len], wx + 2*o, len, (u, v, w) => slate(u, v, len, lightAt(n, SH(w[0], w[1], w[2] + .4)), seed, {moss: !b.lit}));
     // the verge: the roof's west edge in the sun
     face(B, ID, k, [x0 - o, y0 - o, h - .4], [0, hd/len, r/len], [0, 0, -1], len, 1, (u, v, w) => lit('slate', lightAt([-1, 0, 0], 0), -1)); }
-  if (b.chim){ const cu = x0 + b.chim.u, cw = b.chim.w, yc = (y0 + y1)/2 - 1, rz = b.roof ? h + b.roof.rise*(1 - 1/((y1 - y0)/2 + 1)) : h, zt = rz + b.chim.h;
+  b.smokes = [];
+  for (const ch of b.chims || (b.chim ? [b.chim] : [])){ const cu = x0 + ch.u, cw = ch.w, yc = (y0 + y1)/2 - 1, rz = b.roof ? h + b.roof.rise*(1 - 1/((y1 - y0)/2 + 1)) : h, zt = rz + ch.h;
     face(B, ID, k, [cu, yc + 2, 0], [0, -1, 0], [0, 0, 1], 2, zt, (u, v, w) => v < rz + u*.5 ? null : stone(u, v, lightAt([-1, 0, 0], SH(...w)), seed + 5));
     face(B, ID, k, [cu, yc, 0], [1, 0, 0], [0, 0, 1], cw, zt, (u, v, w) => v < rz ? null : stone(u, v, lightAt([0, -1, 0], SH(...w)), seed + 5));
-    b.smokeAt = P(cu + cw/2, yc + 1, zt + .5); }
+    face(B, ID, k, [cu - .3, yc - .3, zt], [1, 0, 0], [0, 1, 0], cw + .6, 2.6, (u, v, w) => lit('stone', lightAt([0, 0, 1], 0), u < .8 ? -1 : 0));      /* its cap */
+    b.smokes.push({at: P(cu + cw/2, yc + 1, zt + .5), k: ch.smoke ? 1.6 : 1}); }
 }
 
 /* the bridge: its sun-side face with two arches over the water, the deck in road earth, a parapet each side */
@@ -282,15 +330,15 @@ export function* buildDawn(info, W = DAWN_WORLD){      // (D builds the same est
         if (wet){ c = DAY ? [96, 124, 166] : [70, 60, 96]; const bank = Math.round(OY - ZS*(WATER + .5*(ry + RW(x)))) - 1; for (let py = top; py < bot; py++) water.push([sx, py, bank]); }
         else { // the slope's normal from the field just beyond it; the sun's shadow only where something stands to cast it
           const e = .7, zx = land(x + e, y) - z, zy = land(x, y + e) - z, n = norm([-zx/e, -zy/e, 1]);
-          const sh = x > -64 && x < 120 && y > -40 && y < 70 ? SHt(x, y, z + .3) : 0, rd = Math.abs(x - roadX(y)) < 6 ? roadDist(x, y) : 99;
+          const sh = x > -70 && x < 120 && y > -40 && y < 98 ? SHt(x, y, z + .3) : 0, rd = Math.abs(x - roadX(y)) < 6 ? roadDist(x, y) : 99;
           c = groundCol(x, y, z, n, sh, rd, stage, sx, top); }
         // aerial perspective: the further, the more of the morning air
         // (iq-m5-123: in steps of the air, not a smooth gradient, with an ordered dither only at each step's edge: pixel art, not a render)
-        const far = Math.max(0, Math.min(1, (y + 40)/190)), fa = (far*far*(DAY ? .44 : .62) + .03)*6, fb = Math.floor(fa), ff = fa - fb, airC = y > 70 ? AIR_FAR : AIR;
+        const far = Math.max(0, Math.min(1, (y + 40)/210)), fa = (far*far*(DAY ? .44 : .62) + .03)*6, fb = Math.floor(fa), ff = fa - fb, airC = y > 96 ? AIR_FAR : AIR;
         const cA = mix(c, airC, fb/6), cB = mix(c, airC, (fb + 1)/6);
         for (let py = top; py < bot; py++) B.set(sx, py, ff > .72 && bayer(sx, py) < (ff - .72)/.28 ? cB : cA); } }
     return B; };
-  const hills = terrain(54, 128, 1); yield; const main = terrain(-74, 66, .5); yield; const near = terrain(-230, -60, .75); yield;
+  const hills = terrain(86, 136, 1); yield; const main = terrain(-74, 92, .5); yield; const near = terrain(-230, -60, .75); yield;
   // the slope below the wall: an old hedgerow along the contour, bushes, the odd stone (each with its shadow)
   { const hs = stream(91), hB = new Buf(SW, SH);
     for (let x = -100; x < 110; x += .6){ if (Math.abs(x + 4) < 7) continue; const y = -14 + 3*Math.sin(x*.06) + 2*fbm(x*.05, 3, 8, 2), z = land(x, y), [sx, sy] = P(x, y, z); if (fbm(x*.08, 1, 33, 2) < .38) continue;
@@ -301,12 +349,12 @@ export function* buildDawn(info, W = DAWN_WORLD){      // (D builds the same est
     rimLight(hB, DAY ? [255, 244, 216] : [255, 210, 150], .3, -1, 0); blend(main, hB); } yield;
   // the woods on the hills and along the river, hazed by their distance
   const woods = stream(71), wB = new Buf(SW, SH), wl = [];
-  for (let i = 0; i < 90; i++){ const x = -120 + woods()*250, y = 70 + woods()*56, r = 1.8 + woods()*2.2, pn = woods() < .4; if (fbm(x*.03, y*.03, 21, 2) < .42) continue; wl.push([x, y, r, pn, i]); }
+  for (let i = 0; i < 90; i++){ const x = -110 + woods()*260, y = 96 + woods()*36, r = 1.8 + woods()*2.2, pn = woods() < .4; if (fbm(x*.03, y*.03, 21, 2) < .42) continue; wl.push([x, y, r, pn, i]); }
   wl.sort((p, q) => q[1] - p[1]); for (const [x, y, r, pn, i] of wl){ const [sx, sy] = P(x, y, land(x, y)); if (sx > -6 && sx < SW + 6) grove(wB, sx, sy, r, pn, i); }
   for (let y = 0; y < SH; y++){ const far = Math.max(0, Math.min(1, (OY - 34 - y)/50)); for (let x = 0; x < SW; x++) wB.tint(x, y, AIR_FAR, .14 + far*.4); }
   blend(hills, wB);
   // the hills' haze band, low over the woods
-  for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++){ const hy = P(0, 66, 0)[1] - y; if (hy < -2 || hy > 22) continue; const a = Math.sin(Math.PI*(hy + 2)/24)*(.75 + .5*vnoise(x*.06, y*.2, 9)); if (a*.5 > bayer(x, y)*.5) hills.set(x, y, AIR, Math.min(.5, a*.36)); }
+  for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++){ const hy = P(0, 92, 0)[1] - y; if (hy < -2 || hy > 22) continue; const a = Math.sin(Math.PI*(hy + 2)/24)*(.75 + .5*vnoise(x*.06, y*.2, 9)); if (a*.5 > bayer(x, y)*.5) hills.set(x, y, AIR, Math.min(.5, a*.36)); }
   yield;
   // the Quarter: far to near, each solid a face at a time
   const ID = new Int16Array(SW*SH).fill(-1), order = S.map((b, k) => ({b, k, d: b.tree ? b.y : b.camp ? b.y : (b.y0 + b.y1)/2 - (b.low ? .5 : 0)})).sort((p, q) => q.d - p.d || (p.b.x0 ?? p.b.x) - (q.b.x0 ?? q.b.x));
@@ -315,7 +363,9 @@ export function* buildDawn(info, W = DAWN_WORLD){      // (D builds the same est
   for (const {b} of order){ if (b.tree || b.camp) continue; for (let x = b.x0 - .5; x <= b.x1 + 1.5; x += .5) for (const dd of [.5, 1.2]){ const [sx, sy] = P(x, b.y0 - dd, 0); main.set(sx, sy, SHADOW, dd < 1 ? .26 : .1); }
     for (let y = b.y0; y <= b.y1; y += .5) for (const dd of [.5, 1.3]){ const [sx, sy] = P(b.x0 - dd, y, 0); main.set(sx, sy, SHADOW, dd < 1 ? .2 : .08); } }
   const smoke = [], flags = [], lamps = [], fires = [];
+  let built = 0;
   for (const {b, k} of order){
+    if (++built % 6 === 0) yield;      /* (iq-m5-315: the grown estate built a few solids a step, so no frame stalls) */
     if (b.tree){ const z = land(b.x, b.y), [sx, sy] = P(b.x, b.y, z); for (let dx = -b.r*.7; dx <= b.r*.9; dx += .5) for (const dd of [0, 1]) main.set(sx + dx, sy + dd, SHADOW, dd ? .1 : .25); if (b.k === 'orch') smallTree(Q, sx, sy, b.r, false, k, true); else bigTree(Q, sx, sy, b.r, k); continue; }
     if (b.camp) continue;
     if (b.id === 'hall' && stage === 0){ const C = S.find(q => q.camp), [sx, sy] = P(C.x, C.y, 0);      // the founders' camp in the standing corner, drawn inside the walls
@@ -323,13 +373,13 @@ export function* buildDawn(info, W = DAWN_WORLD){      // (D builds the same est
       fires.push([sx, sy]); smoke.push({at: [sx, sy - 2], k: 1.4}); flags.push({x: sx - 3, y: sy - 17, w: 7, h: 5, pole: 16}); }
     if (b.bridge){ bridgeOf(Q, ID, b, SHM, k); continue; }
     building(Q, ID, b, SHM, k);
-    if (b.smokeAt) smoke.push({at: b.smokeAt, k: b.chim && b.chim.smoke ? 1.6 : 1});
-    if (b.lit && b.win && !DAY) for (const [wu, wv, ww] of b.win) lamps.push(P(b.x0 + wu + ww/2, b.y0 - 2, 0));
+    for (const s of b.smokes || []) smoke.push(s);
+    if (b.lit && b.win && !DAY && !b.crown) for (const [wu, wv, ww, wh] of b.win) if (wh > 2) lamps.push(P(b.x0 + wu + ww/2, b.y0 - 2, 0));
     if (b.forge) fires.push(P(b.x0 + b.door[0] + 2, b.y0 - .5, 1));
     if (b.id === 'tower' && b.crown) flags.push({x: P(b.x0 + 5, b.y0 + 5, b.h + (b.spire ? 14 : 2))[0], y: P(b.x0 + 5, b.y0 + 5, b.h + (b.spire ? 14 : 2))[1] - 16, w: 15, h: 10, pole: 16, big: true});
-    if (b.id === 'hall' && b.roof && stage < 2){ const [fx, fy] = P(b.x0 - 1, (b.y0 + b.y1)/2, b.h + b.roof.rise); flags.push({x: fx, y: fy - 12, w: 11, h: 8, pole: 12}); }
-    if (stage >= 3 && b.roof && b.id !== 'hall'){ const [fx, fy] = P(b.x0, (b.y0 + b.y1)/2, b.h + b.roof.rise); flags.push({x: fx, y: fy - 7, w: 5, h: 4, pole: 7}); }
-    if (stage >= 3 && (b.id === 'gateW' || b.id === 'gateE')){ const [fx, fy] = P(b.x0 + 4, b.y0 + 4, b.h + 2); flags.push({x: fx, y: fy - 8, w: 6, h: 4, pole: 8}); }
+    if (b.id === 'hall' && b.roof && stage !== 2){ const [fx, fy] = P(b.x0 - 1, (b.y0 + b.y1)/2, b.h + b.roof.rise); flags.push({x: fx, y: fy - 12, w: 11, h: 8, pole: 12}); }
+    if (stage >= 3 && b.roof && (b.id === 'chapel' || b.id === 'west')){ const [fx, fy] = P(b.x0, (b.y0 + b.y1)/2, b.h + b.roof.rise); flags.push({x: fx, y: fy - 7, w: 5, h: 4, pole: 7}); }
+    if (stage >= 3 && (b.id === 'gateW' || b.id === 'gateE' || b.id === 'cornerF' || b.id === 'cornerB')){ const [fx, fy] = P(b.x0 + 4, b.y0 + 4, b.h + 2); flags.push({x: fx, y: fy - 8, w: 6, h: 4, pole: 8}); }
   }
   if (stage >= 1 && !DAY) lamps.push(P(-6, -1.5, 6), P(6, -1.5, 6));
   // the sun's rim on every edge that faces it, and a second, fainter pixel on the bigger shapes: no outlines on the sky
@@ -435,7 +485,7 @@ export function fromParts(info, L, data){
   const WR = day ? [176, 202, 232] : [236, 168, 150];      // what the water gives back of the sky
   const ripple = water.length && wy1 > wy0 ? new ImageData(SW, wy1 - wy0) : null;
   return {
-    id: day ? 'road' : 'dawn', title: 'forge', tag: day ? '#d8e2f0' : '#e8c8b8', band: [96, 202], parts: {L, data},
+    id: day ? 'road' : 'dawn', title: 'forge', tag: day ? '#d8e2f0' : '#e8c8b8', band: [90, 214], parts: {L, data},
     layers: [{c: L.sky, live: 'sky'}, {c: L.far}, {c: L.hills}, {c: L.main, live: 'main'}, {c: L.near}],
     /* the live bits, drawn on the live canvas of their layer each frame */
     live(which, g, t, dt, still){
@@ -484,16 +534,19 @@ function groundCol(x, y, z, n, sh, rd, stage, sx, sy){
   const rw = 1.3 + Math.max(0, -y)*.012;
   if (rd < rw){ const crown = rd < rw*.4; return lit('dirt', l, crown ? -1 : (Math.floor(y*1.5) % 3 === 0 ? 1 : 0)); }
   // inside the wall: lanes from the gate to the hall and round, a cobbled square once the grounds are restored
-  if (y > 1 && y < 60 && Math.abs(x) < 54){ const lane = Math.abs(x) < 2.6 && y < 26 || (y > 18 && y < 23 && x > -48 && x < 50);
-    if (lane && stage >= 1) return stage >= 2 ? lit('stone', l*.92, ((Math.floor(x/2) + Math.floor(y/1.5)) % 2) ? 1 : 0) : lit('dirt', l, 1);
-    if (stage === 0 && fbm(x*.2, y*.2, 12, 2) > .58) return lit('dirt', l*.95, 1); }
+  if (y > 1 && y < EST.y1 - 2 && x > EST.x0 + 2 && x < EST.x1 - 2){      /* (iq-m5-315) the gate lane to the hall, the cross lane, the square, the training field */
+    const lane = Math.abs(x) < 2.6 && y < 44 || (y > 22 && y < 26.5 && x > -48 && x < 66) || (x > 40 && x < 43.5 && y > 20 && y < 64) || (x > -26 && x < -22.5 && y > 22 && y < 46),
+      sq = x > -10 && x < 26 && y > 26 && y < 44, field = x > 8 && x < 28 && y > 3 && y < 17;
+    if (stage >= 2 && field) return mix(lit('dirt', l, Math.floor(x*1.3 + y*.4) % 4 === 0 ? 0 : -1), [226, 206, 160], .2);
+    if ((lane || (sq && stage >= 2)) && stage >= 1) return stage >= 2 ? lit('stone', l*.92, ((Math.floor(x/2) + Math.floor(y/1.5)) % 2) ? 1 : 0) : lit('dirt', l, 1);
+    if (stage === 0 && (fbm(x*.2, y*.2, 12, 2) > .58 || (lane && fbm(x*.4, y*.4, 3, 2) > .45))) return lit('dirt', l*.95, 1); }
   // beyond the river: fields in strips, with hedges along their edges
-  if (y < RIVER(x) - RW(x) - 3 || (DAY && y > 72)){ const fx = x*.8 + y*.35, fy = y*.9 - x*.25, cell = Math.floor(fx/26) + Math.floor(fy/18)*7, kind = hash(cell, 3, 77);
+  if (y < RIVER(x) - RW(x) - 3 || (DAY && y > 96)){ const fx = x*.8 + y*.35, fy = y*.9 - x*.25, cell = Math.floor(fx/26) + Math.floor(fy/18)*7, kind = hash(cell, 3, 77);
     const ex = ((fx % 26) + 26) % 26, ey = ((fy % 18) + 18) % 18; if (ex < 1.2 || ey < 1.1) return mix(lit('leaf', l*.8, 2), [40, 50, 40], .2);
     if (kind < .35){ const stripe = Math.floor((fx + fy*.4)/1.6) % 2; return mix(lit('dirt', l, stripe && hash(Math.floor(fx), Math.floor(fy), 4) < .6 ? 0 : 1), lit('grass', l, 1), .25); }
     if (kind < .62){ const stripe = Math.floor((fx*.3 + fy)/1.5) % 3 === 0; return mix(lit('grass', l, stripe ? 1 : 0), [214, 190, 110], .3); } }
   const g = fbm(x*.11, y*.11, 5, 3); let nudge = g > .64 ? -1 : g < .34 ? 1 : 0; if (hash(Math.floor(x*2), Math.floor(y*2), 8) < .05) nudge += 1;
-  let c = lit('grass', l, nudge); if (stage === 0 && y > 1 && y < 60 && Math.abs(x) < 56 && fbm(x*.15, y*.15, 14, 2) > .55) c = mix(c, [150, 130, 90], .25);      // the old estate overgrown
+  let c = lit('grass', l, nudge); if (stage === 0 && y > 1 && y < EST.y1 && x > EST.x0 && x < EST.x1 && fbm(x*.15, y*.15, 14, 2) > .5) c = mix(c, [150, 130, 90], .25);      // the old estate overgrown
   return c; }
 /* a tree as the World Builder grows them: a tapering trunk, boughs, clumps round a core, lit from the sun's side */
 export function bigTree(B, x, by, r, seed, dark){
