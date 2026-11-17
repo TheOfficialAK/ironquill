@@ -64,6 +64,7 @@ export const SHEETS = {
   waitroom: {name: 'THE WAITING ROOM', tab: 'heroes', from: ['finder', 'allies', 'feed']},      // the Party Finder's waiting room: hunts, giants and joint runs for several parties (iq-m5-291, 8c)
   handbook: {name: 'THE HANDBOOK', tab: 'guild', from: ['guild'], often: true},
   settings: {name: 'SETTINGS', tab: 'guild', from: ['guild']},      // the screen and the screensaver (iq-m5-203)
+  changelog: {name: 'WHAT\'S NEW', tab: 'guild', from: ['settings']},      // the newest updates, short (iq-m5-315, sim/changelog.js)
   banner: {name: 'THE BANNER', tab: 'guild', from: ['guild']},
   ranks: {name: 'OTHER GUILDS', tab: 'guild', from: ['guild']},
   rival: {name: null, tab: null, from: ['ranks', 'group', 'feed']},

@@ -28,7 +28,7 @@ export async function statics(){
   // check; the service worker takes the skipWaiting message, lets the check through and fetches past the browser's cache
   { const SP = read('src/view/startpage.js'), U = read('src/view/update.js'), SWJ = read('sw.js');
     need(/verPlate\(g, W, C\)/.test(SP) && !/APP_VERSION \|\| ''\)\.toUpperCase\(\)/.test(SP), 'The start page shows the version as plain text, not the plate (view/update.js versionPlate).', 'src/view/startpage.js');
-    need(/versionPlate\(g, x \+ w\/2, ly \+ Math\.round\(\(TB - 14\)\/2\), TB, this\.hits/.test(H), 'SETTINGS has no version plate a thumb tall.', 'src/view/hud.js settingsSheet');
+    need(/versionPlate\(g, x \+ [^,]+, (ly \+ Math\.round\(\(TB - 14\)\/2\)|vy), TB, this\.hits/.test(H), 'SETTINGS has no version plate a thumb tall.', 'src/view/hud.js settingsSheet');
     need(/hud\.onVersion = START\.onVersion = \(\) => checkUpdate\(/.test(M), 'The version plate is not wired to the check (main.js).', 'src/main.js');
     need(/Math\.max\(h \+ 4, th \|\| 0\)/.test(U) && /ver: true/.test(U), 'The plate\'s tap is not a thumb tall.', 'src/view/update.js versionPlate');
     need(/e\.data\.type === 'skipWaiting'\) self\.skipWaiting\(\)/.test(SWJ), 'sw.js does not take the skipWaiting message.', 'sw.js');

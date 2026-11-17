@@ -157,6 +157,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 - English only.
 - Ask at most 3 clarifying questions.
 - **Text size (12 Nov):** no smaller size is wanted ("the current is fine and i won't need it smaller"); the SMALL build was stopped.
+- **Changelog (17 Nov, the user: "a small updates changelog in settings ... rolling 5. short and sweet"):** a short WHAT'S NEW in SETTINGS (beside the version), the newest five updates, each its version, date and a line or three in plain words; each release adds its entry at the top of `src/sim/changelog.js` (its version the same as APP_VERSION; `tools/police/changelog315.mjs`).
 - Don't over-apologise: fix it and say what changed.
 - Don't change anything the user didn't ask for without approval.
 - Comparisons of plans or costs go in an HTML file.

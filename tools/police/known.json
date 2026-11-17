@@ -63,6 +63,13 @@
    "owner": "work-m66 (iq-m5-300: hero stats move the seeded dice)",
    "expires": "2026-11-25",
    "why": "The catch-up sprint lasting past 3 s on floor 7 of the Crypt of Ash as the party goes down a stair pressing on; passes on iq-m5-297. Nothing in this release changes walking or the sprint (the stats only touch a bearer's pace, slower than a walk, by up to 12%): the changed dice reach an old edge in one grand contract."
+  },
+  {
+   "check": "data:the changelog",
+   "case": "/the newest entry is iq-m5-315 but APP_VERSION is iq-m5-306/",
+   "owner": "iq-m5-315 (work-startdawn-315 carries the bump)",
+   "expires": "2026-11-24",
+   "why": "WHAT'S NEW was written for iq-m5-315 on its own branch; APP_VERSION goes to iq-m5-315 on work-startdawn-315, and the check passes once the two are merged (proved with a local bump). Strike this entry at the merge."
   }
  ],
  "entries": [

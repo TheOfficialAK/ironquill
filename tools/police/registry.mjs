@@ -19,7 +19,8 @@ import * as WG from './watch.mjs';      // the stillness and progress watchdogs 
 import * as RC from './rulechecks.mjs';      // standing rules no other check held (iq-m5-099)
 import * as RUL from './rules.mjs';
 import * as SND283 from './sound283.mjs';      // sound and music, made in the browser (iq-m5-283)
-import * as CL289 from './cloud289.mjs';      // the cloud never asks which save to keep when this device plays alone (iq-m5-289)
+import * as CL289 from './cloud289.mjs';
+import * as LOG315 from './changelog315.mjs';      // WHAT'S NEW in SETTINGS, the newest five, each release its entry (iq-m5-315)      // the cloud never asks which save to keep when this device plays alone (iq-m5-289)
 import * as UF203 from './uifix203.mjs';      // the user's notes of 11 Nov: numbers whole, the feed's scroll, the screensaver, the ways back (iq-m5-203)      // the rules ledger and its meta-check (iq-m5-099)
 import * as NUM215 from './numbers215.mjs';      // one formatter, raw numbers on every surface (iq-m5-215)
 import * as UG215 from './uiguard215.mjs';      // the UI guards: reserved HUD boxes, tap areas, the blank sheet, the chronicle, the round trip, the probe, the version button (iq-m5-215)
@@ -160,7 +161,7 @@ export function registry(o = {}){
     ['static', 'the table of sheets and their reach', () => RCH.stat()],
   ['static', 'the UI guards wired', () => UG215.statics()], ['data', 'tap areas grown, never shared', () => UG215.data()], ['sim', 'the chronicle in three lines', () => UG215.sim(quick ? {runs: [[12, 1, 0], [36, 5, 1]]} : {})], ['tools', 'the navigation round trip and the anti-flicker probe', () => UG215.tools()],
   ['data', 'one number formatter', () => NUM215.data()], ['static', 'numbers grouped by the formatter', () => NUM215.statics()], ['sim', 'no raw numbers on any surface', () => NUM215.sim(quick ? {days: 6, runs: [[11, 1], [41, 5]]} : {})],
-    ['data', 'the cloud never asks needlessly (iq-m5-289)', () => CL289.data()], ['data', 'every place and effect has a sound', () => SND283.data()], ['static', 'the sound settings and the Sound page', () => SND283.statics()], ['sim', 'sound never touches the sim', () => SND283.sim(quick ? {seeds: [7, 41], ticks: 2500} : {})],
+    ['data', 'the cloud never asks needlessly (iq-m5-289)', () => CL289.data()], ['data', 'the changelog', () => LOG315.data()], ['data', 'every place and effect has a sound', () => SND283.data()], ['static', 'the sound settings and the Sound page', () => SND283.statics()], ['sim', 'sound never touches the sim', () => SND283.sim(quick ? {seeds: [7, 41], ticks: 2500} : {})],
         ['data', 'numbers and ranges one colour, whole', () => UF203.data()], ['sim', 'no raw decimals in the chronicle', () => UF203.sim(quick ? {runs: [[11, 1], [37, 3]]} : {})], ['static', 'the feed scrolls, the screen kept awake, the ways back', () => UF203.statics()], ['tools', 'the 11 Nov notes pressed in the game', () => UF203.tools()],
     ['data', 'scenes and portraits: the rig, the layouts, the tips', () => SC192.data()], ['static', 'scenes and portraits: drawn where they belong', () => SC192.statics()],
     ['static', 'the table of sheets and their reach', () => RCH.stat()], ['static', 'language: no dead ends', () => LG.deadEnds()], ['data', 'what waits for you', () => WTS.data()],

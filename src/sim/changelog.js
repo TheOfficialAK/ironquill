@@ -1,0 +1,21 @@
+/* WHAT'S NEW (iq-m5-315; the user, 17 Nov: "a small updates changelog in settings ... put in the last 3-4 updates then
+   rolling 5. short and sweet"): what each update brought, in plain words, newest first. Each release adds its entry at the
+   top (its version the same as APP_VERSION in index.html: the policing's "the changelog" fails it otherwise); the sheet
+   shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
+   what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
+export const CHANGELOG = [
+  {v: 'iq-m5-315', date: '17 Nov', lines: [
+    'The start page\'s dawn view of the Guild Quarter redrawn for every stage of the guild.',
+    'Each hero\'s path shown beside their calling everywhere; the Company\'s pack on the hero page in a dungeon.',
+    'This list of what\'s new, under SETTINGS.']},
+  {v: 'iq-m5-313', date: '17 Nov', lines: [
+    'Armour by hero type and whole sets worn together, with SET COMPLETE!; grander late skills and foes.',
+    'The hawk and hound move as animals; the collections, trophy hall and treasure room show more of what they hold.',
+    'Tomes and deeds, and clearer skill carrying.']},
+  {v: 'iq-m5-306', date: '17 Nov', lines: [
+    'Raiding rival halls, great beasts, guilds together, the turning year, new ways into the deep, hero stats and loyalty.',
+    'The Steward picks nearer dungeons that suit the Company.',
+    'Buildings with more character, and the Quarter\'s lights at night.']},
+];
+export const SHOWN = 5;
+export const shownLog = () => CHANGELOG.slice(0, SHOWN);
