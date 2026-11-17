@@ -14,6 +14,7 @@
 import { like, isFront, isScout, isTank, KIN, CALLINGS } from './classes.js';
 import { SITE_SET, SETTINGS } from './settings.js';      // the newer dungeons' settings (iq-m5-067)
 import { rng, hashSeed } from './rng.js';
+import { checkBonus, strengthK } from './herostats.js';      // hero stats (M6.6)
 
 export const PZ = {
   span: 16,            // the last puzzles the guild met that are not set again (by kind and variant)
@@ -322,7 +323,7 @@ export function puzzleStep(run, heroes, A){
     h.anim.work = 0; b.chip = false;
     if (P.how === 'sequence' && b.dev < (p.devs || []).length - 1){ b.dev++; b.ph = 'walk'; b.t = 0; b.spot = devSpot(run, p, b.dev, A); return; }
     // the dice, in plain words over the hero's head
-    const ok = A.check(h, p.dc + (p.wxHard || 0), knack(P, h) + (p.bonus || 0), P.words);
+    const ok = A.check(h, p.dc + (p.wxHard || 0), knack(P, h) + (p.bonus || 0) + checkBonus(h, 'puzzle', p.kind), P.words);      // (the stat the puzzle wants, sim/herostats.js, M6.6)
     b.ph = 'after'; b.t = 0; b.ok = ok;
     if (ok){ solved(run, p, h, A); return; }
     failed(run, p, h, A); return; }
@@ -383,7 +384,7 @@ function giveUp(run, heroes, A){
   const b = run.busy, p = b.p, L = A.leader() || heroes[0];
   if (p.role !== 'way' && A.reachable(p)){ p.state = 'left'; A.stats.puzzles = (A.stats.puzzles || 0) + 1; A.log(`${L.name} gives it up. They will go the long way round.`); if (A.talk) A.talk(L, 'round'); run.busy = null; run.events.push({type: 'puzzle', id: p.id, ph: 'end'}); return; }
   const strong = heroes.slice().sort((a, c) => (isFront(c) ? 1 : 0) - (isFront(a) ? 1 : 0))[0];
-  b.cur = strong.id; b.ph = 'force'; b.t = 0; b.there = false; b.spot = p.at; b.dur = A.r.range(PZ.force[0], PZ.force[1]);
+  b.cur = strong.id; b.ph = 'force'; b.t = 0; b.there = false; b.spot = p.at; b.dur = A.r.range(PZ.force[0], PZ.force[1])/strengthK(strong);      // (a strong hero forces it a little quicker, sim/herostats.js, M6.6)
   A.log(`Nobody can work it out. ${strong.name} means to force a way through.`, 'warn'); if (A.talk) A.talk(strong, 'broke');
 }
 /* the way forced at the progress watchdog's call: the strongest suitable hero (one at the front, else the hardiest) walks

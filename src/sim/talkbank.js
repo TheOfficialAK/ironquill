@@ -24,6 +24,8 @@ import { placeById, RIVERS } from './world.js';
 import { identityOf } from '../world/identity.js';      // a place's own inn, tavern and market (iq-m5-269; read only, cosmetic)
 import { SITES, DAY, HOUR, siteById } from './realm.js';
 import { FAMILIES } from './monsters.js';
+import { statsOf } from './herostats.js';
+const STATS_K = ['str', 'dex', 'int', 'wil', 'vit'];
 import { seasonAt } from './calendar.js';
 import { BEDS, LODGINGS } from './hall.js';
 import { hallCondition } from './hallstage.js';
@@ -165,6 +167,17 @@ export const TOPICS = [
     keeper: L('ours|For the ones who killed {beast}? Anything you like.', 'theirs|{by} came through here with {beast}\'s head on a cart. Loud lot.'),
     house: L('ours|proud|The head is going up in the great hall. The porters are arguing about how.', 'ours|The towns have sent thanks. A whole cart of it, mostly cheese.', 'giant|The masons say they\'ve never mounted anything that big.')}
 ,
+  /* hero stats (M6.6, sim/herostats.js): the Company's strongest, quickest, most learned, steadiest and hardiest, remarked on */
+  {id: 'stats', feat: ['iq-m5-299'], where: 'town,hall,camp', w: .6,
+    live: g => { const M = ((g.company && g.company.members) || []).filter(n => g.heroes[n]); if (M.length < 2) return null; const k = STATS_K[day(g) % STATS_K.length];
+      const best = M.map(n => [n, statsOf(g.heroes[n])[k]]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]; return {k, mate: best[0]}; },
+    say: L('str|wry|{mate} carried the litter half a mile and did not stop to breathe.', 'str|merry|If a door will not open, give it to {mate}.', 'str|proud|{mate} turned that statue on their own. I watched.',
+      'dex|wry|{mate} saw the tripwire before I saw the corridor.', 'dex|merry|Nobody picks a pocket near {mate}. Nobody tries twice.', 'dex|tense|Follow {mate}\'s feet in there. Exactly.',
+      'int|wry|{mate} read the runes on that door like a shopping list.', 'int|awed|I asked {mate} what the riddle meant. I still do not understand the answer.', 'int|merry|{mate} has opinions about every carving we pass.',
+      'wil|proud|{mate} never flinches. Not once.', 'wil|tense|When it gets bad I watch {mate}. If they are calm, I am calm.', 'wil|wry|Curses slide off {mate} like rain.',
+      'vit|wry|{mate} drank from the bad well and was fine. Of course.', 'vit|merry|{mate} could walk through a fen in winter and come out whistling.', 'vit|proud|Nothing keeps {mate} down for long.'),
+    ex: L(['str|Who forces the bars this time?', 'Who do you think. {mate}.'], ['dex|Who goes first?', '{mate}. They see everything.'], ['int|Can anyone read that?', '{mate} can.'], ['wil|How is {mate} so calm?', 'Practice. And stubbornness.'], ['vit|Is {mate} ever ill?', 'Not that anyone has seen.']),
+    house: L('str|The porters asked {mate} to move the anvil. They did, in one go.', 'int|{mate} spent the evening in the archive again.')},
   /* enemies that adapt (M6.5, sim/adapt.js): a family that has learned from the Company, or one going back to its old ways */
   {id: 'adapt', feat: ['iq-m5-298'], where: 'town,hall,camp', w: .9,
     live: g => { const A = g.realm && g.realm.adapt; const e = A && (A.log || [])[A.log.length - 1]; if (!e || day(g) - e.day > 8) return null;
@@ -1013,6 +1026,7 @@ export const FEATURES = {
   'iq-m5-280': {what: 'a hero let go from the guild for good: friends downcast, the others, the Steward and the household; the walk out by the gate', topics: ['let_go'], leave: true},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
+  'iq-m5-299': {what: 'hero stats: the Company\'s strongest, quickest, most learned, steadiest and hardiest', topics: ['stats']},
   'iq-m5-298': {what: 'Hollow Rifts (one torn open, the hardest kind, closed by the Company or another guild), the mythic grades opening, guild raids of three parties and enemies that adapt', topics: ['rift', 'mythic', 'graid', 'adapt'], wall: ['rift_open', 'rift_closed']},
   'iq-m5-291': {what: 'guilds together: a pact sworn, held or cooling, an ally\'s call, what was shared with an ally (a joint run, a town held, a caravan, the hall defended, a raid ridden, a hunt), the waiting room\'s listings, the coalition against a Nemesis', topics: ['pact', 'ally_call', 'together_done', 'waiting_room', 'coalition'], wall: ['pact_offer', 'pact_sworn', 'pact_broken', 'held_town', 'caravan_done', 'coalition']},
   'iq-m5-269': {what: 'each place\'s own inn, tavern and market: the sign, the house\'s name, the fittings and the stalls', topics: ['own_place']},
@@ -1042,7 +1056,7 @@ export const SAMPLES = {
   tenant_news: [{site: 'the Sunken Crypt', k: 'wrong'}, {site: 'the Sunken Crypt', k: 'heard'}],
   road_tale: ['bandits', 'bridge', 'quick'].flatMap(kind => ['true', 'false', 'heard'].map(k => ({road: 'the road north-west of Greywater', k, kind}))),
   comm_deed: [{k: 'deed'}],
-  mythic: [{k: 'nine'}, {k: 'ten'}], adapt: [{k: 'up', fam: 'undead', more: 'archers'}, {k: 'fade', fam: 'undead', more: 'archers'}], graid: ['set', 'won', 'shut', 'lost'].map(k => ({k, ward: 'the Deep Wards of Miller\'s Barrow', with: 'the Gilded Horn and the Brass Owls'})),
+  stats: ['str', 'dex', 'int', 'wil', 'vit'].map(k => ({k, mate: 'Wren'})), mythic: [{k: 'nine'}, {k: 'ten'}], adapt: [{k: 'up', fam: 'undead', more: 'archers'}, {k: 'fade', fam: 'undead', more: 'archers'}], graid: ['set', 'won', 'shut', 'lost'].map(k => ({k, ward: 'the Deep Wards of Miller\'s Barrow', with: 'the Gilded Horn and the Brass Owls'})),
   rift: [{k: 'open', rift: 'the Violet Rift'}, {k: 'hard', rift: 'the Violet Rift'}, {k: 'ours', rift: 'the Violet Rift', by: ''}, {k: 'theirs', rift: 'the Violet Rift', by: 'The Gilded Horn'}],
   beast_near: ['here', 'far', 'hunt'].map(k => ({k, beast: 'the Thornback', Beast: 'The Thornback', place: 'Ashcombe'})), pact: ['sworn', 'held', 'cool'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), ally_call: ['hold', 'caravan', 'asked'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn', town: 'Ashcombe'})), together_done: ['joint', 'held', 'caravan', 'defend', 'rode', 'hunt'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), waiting_room: [{k: 'hunt', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'Ashcombe'}, {k: 'joint', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'the Sunken Crypt'}], coalition: ['feud', 'won', 'broken'].map(k => ({k, foe: 'the Black Lantern', Foe: 'The Black Lantern'})), beast_rank: [{k: 'top', hero: 'Brynja', by: '', beast: 'the Thornback', healer: 'Brann'}, {k: 'theirs', hero: 'Ser Hale', by: 'the Gilded Horn', beast: 'the Ossuary Colossus', healer: 'Brann'}, {k: 'lost', hero: 'Wren', by: '', beast: 'Greymaw', healer: ''}], beast_slain: [{k: 'ours', beast: 'the Thornback', by: ''}, {k: 'theirs', beast: 'the Thornback', by: 'The Gilded Horn'}, {k: 'giant', beast: 'the Ossuary Colossus', by: ''}],
   afloat: ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'].map(ev => ({ev})),

@@ -123,6 +123,7 @@ import { SERVICE_USE } from '../sim/services.js';
 import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from './servicesheet.js';
 import { makersSheet } from './makerssheet.js';
 import { raidsSheet, raidAskCard } from './raidsheet.js';      // RAIDS: rival halls and the war chest (iq-m5-276)
+import { statsOf, statWord, STAT_NAME, STATS as HSTATS } from '../sim/herostats.js';      // hero stats (M6.6)
 import { adaptLine } from '../sim/adapt.js';      // enemies that adapt (M6.5)
 import { riftsMode, setRiftsMode, riftsOpen, RIFTS_MODES, RIFTS_WORDS, riftLines } from '../sim/rifts.js';      // Hollow Rifts (M6.5)
 import { poss, warReplay, warLive, raidsMode, setRaidsMode, raidingOpen, RAIDS_MODES, RAIDS_WORD } from '../sim/warband.js';
@@ -1150,7 +1151,11 @@ export class Hud {
       const rows = []; let cur = [], cw = 0; for (const c of chips){ const tw = textWidth(c[0]) + 8; if (cw + tw > w - 20 && cur.length){ rows.push(cur); cur = []; cw = 0; } cur.push(c); cw += tw + 4; } if (cur.length) rows.push(cur);
       B.push({h: rows.length*14 + 4, draw: by => rows.forEach((r, ri) => { let cx = x + 10; for (const c of r){ const tw = textWidth(c[0]) + 8; g.fillStyle = c[2]; g.fillRect(cx, by + ri*14, tw, 12); T(g, c[0], cx + 4, by + ri*14 + 3, c[1]);
         if (c[3]) this.hits.push({x: cx, y: by + ri*14 - 1, w: tw, h: 14, fn: c[3], tip: c[4]}); else this.tipHit(cx, by + ri*14 - 1, tw, 14, c[4]); cx += tw + 4; } })});
-      B.push({h: 14, draw: by => stressBar(this, g, x + 10, by, w - 20, hh.stress || 0)}); }      // stress beside the mood (sim/stress.js, iq-m5-190)
+      B.push({h: 14, draw: by => stressBar(this, g, x + 10, by, w - 20, hh.stress || 0)});      // stress beside the mood (sim/stress.js, iq-m5-190)
+      // the hero's stats in words (sim/herostats.js, M6.6): Strength, Dexterity, Intellect, Will, Vitality
+      { const S = statsOf(Object.assign({}, hh)), items = HSTATS.map(k => [`${STAT_NAME[k].toUpperCase()} ${statWord(S[k]).toUpperCase()}`, k]), rows2 = []; let cur2 = [], cw2 = 0;
+        for (const it of items){ const tw = textWidth(it[0]) + 10; if (cw2 + tw > w - 20 && cur2.length){ rows2.push(cur2); cur2 = []; cw2 = 0; } cur2.push(it); cw2 += tw; } if (cur2.length) rows2.push(cur2);
+        B.push({h: rows2.length*11 + 3, draw: by => rows2.forEach((r, ri) => { let cx = x + 10; for (const [s, k] of r){ this.tipT(g, s, cx, by + ri*11, DIM, 'left', 'stat:' + k); cx += textWidth(s) + 10; } })}); } }
     // the paper doll: the hero in the middle, the ten pieces round them; a slot marked with an arrow has a better piece in the stash
     const LEFT = ['helm', 'chest', 'gloves', 'boots', 'trinket'], RIGHT = ['weapon', 'offhand', 'amulet', 'ring', 'ring2'], gear = hh.gear || {};
     const better = sl => { const cur = gear[sl], c = slotChoices(G, n, sl).find(q => (q.from === 'stash' || q.from === 'pack') && q.up > score(cur, hh.cls)*.02); return c ? c.it : null; };      // a better piece in the stash or the pack (sim/gear.js)

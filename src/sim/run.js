@@ -25,6 +25,7 @@ import { statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossA
 import { isOpenAir } from './settings.js';      // (the forest spirits' sun, iq-m5-081)
 import { rollGem, gemName } from './forge.js';
 import { heatRun, HEAT_HOOKS, heatInfo } from './heat.js';
+import { checkBonus, strengthK } from './herostats.js';      // hero stats (M6.6)
 import { HEAT_LOG, HEAT_T } from './heattalk.js';      // the chronicle's Heat lines (iq-m5-203)
 import { POWERS, PWR, powerFit, ROLL_PAGE, rollPages } from './powers.js';      // legendary and ancestral powers (iq-m5-199)
 import { ladderInit, ladderPre, ladderFloor, ladderTick, ladderBusy, eliteAura, hitK, thornsBack, ladderMark, ladderHeal, ladderDown, ladderLtDown, twistBegin, twistDone, ladderResult } from './delve.js';      // the unlock ladder in the dungeon (iq-m5-077)
@@ -2461,7 +2462,7 @@ const span = h => Math.max(1, Math.floor(acu(h)*3.4));
 function lanternOf(run, h){ const v = h.pwK && h.pwK.lantern; if (!v) return 0; const W = WX(run); if (!(W.sight < 1 || run.floorIdx >= 2 || W.wade < 1)) return 0; pwFire(run, h, 'lantern'); return Math.round(v); }
 function check(run, h, kind, m, dc, extra){
   let r = 1 + Math.floor(run.r()*20);
-  const b = Math.round((h.acumen - .5)*10) + (m ? Math.floor(lesson(run, h, m)) : 0) + (extra || 0) +
+  const b = Math.round((h.acumen - .5)*10) + (m ? Math.floor(lesson(run, h, m)) : 0) + (extra || 0) + (kind === 'puzzle' ? 0 : checkBonus(h, kind)) +      // (the hero's stats, sim/herostats.js, M6.6: a puzzle's own stat comes in its bonus)
     (kind === 'save' ? stat(h, 'save') + (has(h, 'crown') ? 1 : 0) : kind === 'spot' ? stat(h, 'spot') + (has(h, 'sixthdawn') ? 3 : 0) + (hasTrait(h, 'vigilant') ? 2 : 0) + lanternOf(run, h) : 0);
   let ok = r === 20 || (r === 2 && kind === 'save' && has(h, 'crown')) || (r !== 1 && r + b >= dc);
   if (!ok && kind === 'save' && has(h, 'seventh') && h.rerollFight !== run.fightNo){ h.rerollFight = run.fightNo; run.events.push({type: 'roll', id: h.id, kind, r, b, dc, ok}); r = 1 + Math.floor(run.r()*20); ok = r === 20 || (r !== 1 && r + b >= dc); }
@@ -4021,7 +4022,7 @@ function exitFor(run, f){ const V = run.d.vessel;
    only: such scenes are watched from their notes (view/beyondscene.js), settled before, and change nothing; the road's own
    scenes never set carry. CARRY: the paces (a share of a walk), the litter's length, who comes round when all are down */
 export const CARRY = {bear: .55, litter: .5, limp: .62, len: .62, back: 1.25, rise: n => n >= 5 ? 2 : 1, hurt: .5};
-const carryK = e => !e ? 1 : e.litterOf ? CARRY.litter : e.bearing ? CARRY.bear : e.limp ? CARRY.limp : 1;
+const carryK = e => !e ? 1 : e.litterOf ? CARRY.litter : e.bearing ? CARRY.bear*strengthK(e) : e.limp ? CARRY.limp : 1;      // (a strong bearer a little quicker, sim/herostats.js, M6.6)
 const CARRY_SAY = {lift: ['I have you. Hold on.', 'Up you come. Easy.', 'Got you. Don\'t fight me.', 'On my shoulders, then.'],
   litter: ['Lift on three. One, two...', 'Gently. Keep the poles level.', 'Steady with them.'],
   come: ['...still here. Just.', 'Not done yet.', 'Help me up.']};
