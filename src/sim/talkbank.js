@@ -179,7 +179,7 @@ export const TOPICS = [
     keeper: L('winter|Prices are up, I am afraid. Winter.', 'harvest|Bread is a fifth off this month. Harvest.'), house: L('winter|The porters are bringing in more wood than ever.', 'harvest|The cook has been baking all day.')},
   {id: 'themed', feat: ['iq-m5-301'], where: 'town,hall,camp', w: .6,
     live: g => { const T = g.themes; if (!T || !T.id) return null; return {k: (T.got || []).includes(T.id) ? 'got' : 'on'}; },
-    say: L('on|eager|There is a feel to this season. Like something we should make our mark on.', 'on|merry|Bunting in every square. The season has a name and everyone uses it.', 'got|proud|The season\'s colours are ours. I want a new cloak.', 'got|merry|We earned the season. The tailors will be busy.'),
+    say: L('on|eager|There is a feel to this season. Like something we should make our mark on.', 'on|merry|Bunting in every square. The season has a name and everyone uses it.', 'on|wry|Everyone keeps telling me what season it is. I know what season it is.', 'got|proud|The season\'s colours are ours. I want a new cloak.', 'got|merry|We earned the season. The tailors will be busy.', 'got|wry|New colours. The old ones had only just stopped fading.'),
     ex: L(['on|What does the season want from us?', 'Three deeds. The Steward has them written up.'], ['got|Did we really earn the colours?', 'We did. Sewn free, too.']),
     house: L('on|The seamstresses are waiting to hear if we earn the season\'s colours.')},
   /* loyalty (M6.6, sim/loyalty.js): a hero who asked to be heard, and how it was answered */
