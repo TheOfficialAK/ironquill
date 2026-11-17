@@ -255,13 +255,13 @@ export const TOPICS = [
       const D = (g.deeds && g.deeds.done) || {}, M6 = /^(war_|tog_|beast_(lessers|elders|learned|first|healer))/;
       return Object.keys(D).some(id => M6.test(id) && d - D[id] <= 3) ? {k: 'deed'} : null; },
     say: L('relic|awed|Something inside {beast} wasn\'t meant to be found. We found it anyway.', 'relic|Whatever we took off {beast}, it\'s cold to the touch. Or warm. Depends.', 'relic|wry|I\'ve carried heavier things than a relic. None that hummed at me, mind.',
-      'curio|I kept a bit of {beast}. For the cabinet, before anyone asks.', 'curio|wry|The archivist will want to know exactly where I picked this up. Under it, mostly.', 'curio|Every kind we bring down leaves something for the cabinet. It\'s filling up strange.',
+      'curio|I kept a bit of {beast}. For the cabinet, before anyone asks.', 'curio|wry|The archivist will ask where I picked this up. Under it, mostly.', 'curio|Every kind we bring down leaves the cabinet something. It\'s odd now.',
       'head|triumphant|That head was on their wall a week ago. Now it\'s on ours.', 'head|wry|They\'ll miss that head more than the gold, I reckon.', 'head|We didn\'t kill it, but we brought it home. That counts for something.',
-      'deed|The clerk wrote another page in the Book of Deeds today. A new chapter, he says.', 'deed|wry|Raids and beasts and allies. The book\'s getting a lot longer than it used to be.'),
+      'deed|The clerk wrote a new chapter in the Book of Deeds today.', 'deed|wry|Raids, beasts, allies. The book\'s got a lot longer.'),
     ex: L(['relic|Where does a thing like that go?', 'On a podium, where everyone can see it and nobody can touch it.'], ['curio|What will you do with that?', 'The cabinet. It\'ll sit next to a mermaid\'s comb and look out of place.'],
       ['head|Did they put up a fight for it?', 'Not for the head. They were busy guarding the gold.'], ['deed|What chapter is that one in?', 'A new one. The clerk had to rule fresh lines.']),
     folk: L('relic|They say the «G» took a relic out of a great beast. Out of its body, mind.', 'head|The «G» came home from a raid with a beast\'s head on a cart. Not even theirs.', 'curio|The «G» keep bits of every beast they bring down. Odd lot.'),
-    keeper: L('relic|Something off a great beast? Keep it away from my counter, if it\'s all the same.', 'head|I hear that head has been on two walls this month. Busy head.'),
+    keeper: L('relic|Something off a great beast? Keep it off my counter.', 'head|I hear that head has been on two walls this month. Busy head.'),
     house: L('relic|Another podium wanted, by the look of it. Mind the glow when you dust.', 'curio|Make room in the cabinet. And label it, this time.', 'head|The porters are getting good at hanging heads. They\'ve had the practice.', 'deed|The clerk wants more ink for the Book of Deeds.')},
   /* the Rifts and the mythic grades in the collections (CG2): one of the Rifts' own relics or curios brought out of a last
      hall, a hardest Rift's heart-shard hung, a legendary skill learned past Grade VIII, a deed of the Rifts or the mythic grades */
@@ -270,18 +270,18 @@ export const TOPICS = [
       if (F && d - F.day <= 6) return F.relic ? {k: 'relic', rift: nm(F.site)} : F.curio ? {k: 'curio', rift: nm(F.site)} : F.hard ? {k: 'heart', rift: nm(F.site)} : null;
       if (Object.values(g.heroes || {}).some(h => h && h.rare && h.rare.deeds && ['mythic', 'elder', 'rifthard'].some(k => h.rare.deeds[k] && d - h.rare.deeds[k] <= 4))) return {k: 'skill'};
       const D = (g.deeds && g.deeds.done) || {}; return Object.keys(D).some(id => /^(rift_|mythic_master$|master(9|10)$)/.test(id) && d - D[id] <= 3) ? {k: 'deed'} : null; },
-    say: L('relic|awed|What hung in the last hall of {rift} came home with us. It hums at night.', 'relic|tense|We took a thing out of {rift} before it closed. I hope it was ours to take.',
-      'curio|wry|I pocketed something odd in {rift}. The archivist will love it. Or burn it.', 'curio|It doesn\'t behave, the thing from {rift}. That\'s how you know it\'s real.',
-      'heart|proud|The heart of {rift}, on a board in the trophy room. Four conditions, and we still walked out.', 'heart|grim|The hardest kind of Rift. I\'m not sure all of me came back out of {rift}.',
+    say: L('relic|awed|What hung in the last hall of {rift} came home with us. It hums at night.', 'relic|tense|We took a thing out of {rift} before it shut. Hope it was ours.',
+      'curio|wry|I pocketed something odd in {rift}. The archivist will love it.', 'curio|The thing from {rift} doesn\'t behave. That\'s how you know.',
+      'heart|proud|The heart of {rift}, on a board. Four conditions, and we walked out.', 'heart|grim|I\'m not sure all of me came back out of {rift}.',
       'skill|awed|Something past the deepest grade changes you. I can feel it in my hands.', 'skill|proud|A deed of legend, they\'re calling it. I just call it the worst day I\'ve had.',
-      'deed|The clerk wrote the Rifts into the Book of Deeds today. He used a fresh quill.', 'deed|wry|Past Grade VIII, the book says. As if the book was there.'),
+      'deed|The clerk wrote the Rifts into the Book of Deeds. Fresh quill.', 'deed|wry|Past Grade VIII, the book says. As if the book was there.'),
     ex: L(['relic|What is it, the thing from {rift}?', 'Something from the other side. It\'ll sit on a podium and behave, I hope.'], ['curio|Should we be keeping that?', 'The cabinet\'s kept stranger. Just don\'t turn it over.'],
       ['heart|Was it worth it, the hardest kind?', 'Ask me once the shaking stops.'], ['skill|Where did you learn that?', 'Down where the grades stop. You\'ll see, one day.'],
       ['deed|Another page in the Book of Deeds?', 'A new grade of page, the clerk says.']),
-    folk: L('relic|The «G» brought a thing out of a Rift that gives no reflection. I\'d have left it.', 'heart|The «G» closed the worst Rift yet. Heard it from a carter who saw them come out.',
+    folk: L('relic|They say the «G» brought a thing out of a Rift with no reflection.', 'heart|The «G» closed the worst Rift yet. A carter saw them come out.',
       'skill|One of the «G»\'s lot came back from the mythic grades changed. Stronger.'),
     keeper: L('relic|Something out of a Rift? Not at my counter, thank you.', 'curio|You found that in a Rift? I\'ve no shelf for things that fall upward.'),
-    house: L('relic|Another podium, and this one to stand well clear of. Dust it with a long brush.', 'curio|The cabinet\'s getting strange. Mind the stone, it won\'t stay put.', 'heart|The heart-shard wants a board of its own. The joiner says it hums while he works.')},
+    house: L('relic|Another podium. Dust this one with a long brush.', 'curio|The cabinet\'s getting strange. Mind the stone, it won\'t stay put.', 'heart|The heart-shard wants its own board. The joiner says it hums.')},
   /* tomes and deeds (iq-m5-312, the book under COLLECTIONS, sim/tomebook.js): a mastery tome found, a tome read, a tome
      left waiting on the archive shelf for someone to reach its level, a deed of legend done; never the skill's name */
   {id: 'tome_deed', feat: ['iq-m5-312'], where: 'town,hall,camp', w: 1,
