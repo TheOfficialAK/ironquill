@@ -227,7 +227,7 @@ export async function judge2(g, notes){
   // trophies: a heart-shard for each hardest Rift, a plain shard for the rest, hung or in the chest
   for (const r of runs){ const t = (g.trophies || []).find(x => x.site === r.site); if (!t){ err(`The Rift ${r.site} left no trophy.`, 'src/sim/rifts.js riftSettle'); continue; }
     if (t.look !== (r.hard ? 'rift:hard' : 'rift:shard')) err(`The ${r.hard ? 'hardest' : 'plain'} Rift ${r.site} hung ${t.look}.`, 'src/sim/rifts.js riftSettle'); }
-  { const T = VA.trophyDisplay(g), shown = [...T.mounts, ...T.peds, T.centre].filter(Boolean).filter(t => t.look === 'rift:hard').length, hard = (g.trophies || []).filter(t => t.look === 'rift:hard').length;
+  { const T = VA.trophyDisplay(g), shown = [...T.mounts, ...T.peds, T.centre, ...(T.best || []), ...(T.shelf || [])].filter(Boolean).filter(t => t.look === 'rift:hard').length, hard = (g.trophies || []).filter(t => t.look === 'rift:hard').length;
     if (hard && !shown && !(T.chest > 0)) err('The heart-shards are neither hung nor in the trophy chest.', 'src/sim/vault.js trophyDisplay'); }
   // the Hall of Fame: the Rifts' count, the hardest kind, the hardest closed; read back the same from an older save
   const X = FA.fameRifts(g), won = ((g.realm.rifts || {}).won) || 0;
@@ -321,7 +321,7 @@ export async function judge(g, notes, o = {}){
   else if (!(notes.drawn || []).includes('beast:boar')) err('The head is not drawn on the rival\'s hall\'s wall in the raid.', 'src/view/rivalhall.js dressRival');
   const back = (g.trophies || []).filter(t => t && t.back && t.beast === 'thornback');
   if (back.length !== 1) err(`The raid on the hall that held the Thornback's head brought ${back.length} home (one wanted).`, 'src/sim/warband.js settleWar');
-  else { const T = VA.trophyDisplay(g), shown = [...T.greats, ...T.mounts].includes(back[0]); if (!VA.isGreat(back[0])) err('The head taken back is not hung as a great beast\'s.', 'src/sim/vault.js');
+  else { const T = VA.trophyDisplay(g), shown = [...T.greats, ...T.mounts, ...(T.best || []), ...(T.shelf || [])].includes(back[0]); if (!VA.isGreat(back[0])) err('The head taken back is not hung as a great beast\'s.', 'src/sim/vault.js');
     if (!shown && !(T.chest > 0)) err('The head taken back is neither hung nor in the trophy chest.', 'src/sim/vault.js trophyDisplay'); }
   if ((notes.raids || [])[0] && !notes.raids[0].head) err('The raid did not take the beast\'s head first of the hall\'s trophies.', 'src/sim/warband.js settleWar');
   // the Hall of Fame: by kind, halls, joint runs; and read back the same from an older save

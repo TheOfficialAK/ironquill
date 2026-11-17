@@ -68,6 +68,7 @@ import { QUEST_TIPS } from '../sim/questkinds.js';
 import { BANNER_TIPS } from './bannerart.js';
 import { CARE_TIPS } from '../sim/care.js';
 import { DISPLAY_TIPS } from '../sim/displaytips.js';
+import { TROPHY_TIPS } from './trophyread.js';      // a trophy's story (iq-m5-311)
 import { PILGRIM_TIPS } from '../sim/pilgrims.js';
 import { KEEPER_TIPS } from '../sim/keepertalk.js';
 import { CALL_TIPS } from '../sim/raidcall.js';      // the Steward's call and the raiders on the road (iq-m5-197)
@@ -618,7 +619,7 @@ const HOW = {
   urgent: 'Make the site the Company\'s next stop before the time runs out.',
   rumours: 'Heard in towns and on the road. The Map Room charts the site, and the right rank opens it.',
   skillBook: 'Found in dungeons (where champions or named monsters fall, and in caches), sold now and then at a library, or given in towns. It goes to a hero by itself.',
-  treasureRoom: 'Build it and raise it from TREASURE ROOM on the HALL card: five levels, for gold and materials.',
+  treasureRoom: 'Build it and raise it from TREASURE ROOM on the HALL card: five levels, for gold and materials. Its chamber below shows what it truly holds: the reserve\'s sealed coffers, the open gold, the locked pieces.',
   defence: 'Raise the treasure room, put guards on post and keep spirits high.',
   homeAdvantage: 'More guards on post, good spirits, the Drowned Bell on a podium and House Morrandt\'s ward raise it.',
   safeGold: 'Raise the treasure room: each level keeps more gold safe.',
@@ -840,7 +841,7 @@ addTips(EPIC_TIPS);
 addTips(MAKER_TIPS);      // Larkspire's makers (iq-m5-219)
 addTips(WAR_TIPS);      // raids on rival halls and the war chest (iq-m5-276)
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
-addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS);      // the Company's camp (iq-m5-100)
+addTips(TROPHY_TIPS); addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS);      // the Company's camp (iq-m5-100)
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(BOND_TIPS); addTips(FINDER_TIPS); addTips(RUN_TIPS); addTips(DISMISS_TIPS); addTips(PRESET_TIPS); addTips(ANNALS_TIPS);      // the Party Finder (iq-m5-211)
 addTips(TYPE_TIPS);      // armour by type (iq-m5-242)

@@ -143,6 +143,7 @@ import * as MS307 from './masses307.mjs';      // the mass grammar: the Quarter,
 import * as TH307 from './talkhook.mjs';      // talk everywhere: every event kind has its row and its lines (TK1 on, iq-m5-307)
 import * as SW290 from './sweep290.mjs';      // the fixes release: the speed box everywhere, the visual sweep (iq-m5-290)
 import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS, read only (iq-m5-292)      // the user's points of 14 Nov: the quest book found, the master read whole, watched scenes at the game's pace, no squad cutscene, carried out, INSTINCTS (iq-m5-289)
+import * as H311 from './hall311.mjs';      // the trophy hall and the treasure room filled by what it holds (iq-m5-311)
 import * as COLL310 from './coll310.mjs';      // the collections catching up with M6: War, Beasts and Together, the beasts' curios, relics and trophies, D6A (CG1)
 import * as CP285 from './camp285.mjs';      // the camp framed, sleepers in their beds, sitters on their seats, the camp struck before they go (iq-m5-285)
 import * as WV275 from './weave275.mjs';      /* the final weave audit: every grade a rank opens charted and open, the map to browse holds still (iq-m5-275) */
@@ -227,6 +228,7 @@ export function registry(o = {}){
     ['data', 'talk everywhere: every event kind has its row and its lines (iq-m5-307)', () => TH307.data()], ['data', 'everyday talk, fitted to the moment (iq-m5-307)', () => TH307.everydayData()], ['data', 'talk bank moods the engine knows (iq-m5-307)', () => TH307.bankMoodsData()],
     ['sim', 'the camp struck: nobody stands inside another (iq-m5-290)', () => SW290.strikeBodies()], ['data', 'the visual sweep\'s finds hold (iq-m5-290)', () => SW290.finds()],
     ['data', 'the guild\'s bonds: the sheet\'s ways in and its words (iq-m5-292)', () => BONDS292.data()], ['sim', 'the guild\'s bonds read right against the save (iq-m5-292)', () => BONDS292.sim()],
+    ['world', 'the treasure room filled by what it holds (iq-m5-311)', () => H311.world()], ['data', 'the trophy hall: rows, great places, the shelf, a trophy\'s story (iq-m5-311)', () => H311.data()],
     ['data', 'the collections catch up with M6: chapters, curios, relics, trophies (CG1)', () => COLL310.data()], ['sim', 'the collections catch up with M6: deeds reached, finds, a rival\'s head taken back (CG1)', () => COLL310.sim()], ['sim', 'the collections: the Rifts and the mythic grades (CG2)', () => COLL310.sim2()],
     ['static', 'the realm map fills when zoomed out', () => RH292.statics()], ['tools', 'the realm map fills when zoomed out: in the browser', () => RH292.tools()],
     ['static', 'road scenes hold their frame', () => SC274.statics()], ['tools', 'road scenes hold their frame: every scene in the browser', () => SC274.tools()],

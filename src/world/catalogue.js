@@ -286,6 +286,10 @@ M('furniture', 'suitstand armstable helmshelf polerack swordbarrel toolrack cool
 for (const id of ['suitstand', 'armstable', 'helmshelf', 'polerack', 'swordbarrel']) set(id, {aff: ['armoury', 'arms']});
 for (const id of ['toolrack', 'cooltable']) set(id, {aff: ['smithy', 'forge']}); for (const id of ['potionshelf', 'alembic', 'herbtable']) set(id, {aff: ['apothecary', 'herbhouse']});
 set('jewelcase', {aff: ['jeweller']}); for (const id of ['boltrack', 'garmentrail']) set(id, {aff: ['tailor', 'fitter']}); set('breadtable', {aff: ['bakery']}); set('goodsshelf', {aff: ['market', 'tradepost', 'store', 'chandlery', 'merchant']});
+// the treasure room filled by what it truly holds (iq-m5-311, view/vaultdress.js): the open gold on its pallets, the safe
+// reserve's sealed coffers, chests stacked, the locked pieces in their cages, the stash's best on show, the raids' spoils
+M('furniture', 'coinheap reservecoffer chestpile lockcage treasurestand raidspoils');
+for (const id of ['coinheap', 'reservecoffer', 'chestpile', 'lockcage', 'treasurestand', 'raidspoils']) set(id, {aff: ['vault', 'treasure']});
 set('f_bunk', {in3d: ['bed', 2]}); set('f_cot', {in3d: ['cot', 2]}); set('f_bedroll', {in3d: ['bedroll', 2]}); set('f_massage', {in3d: ['couch', 2]}); set('ianvil', {in3d: ['anvil', 1]});
 for (const id of ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage']) set(id, {flat: (C[id].flat || []).concat(['cramped'])});      // (no free second cell for it: REASONS.cramped, iq-m5-216)
 // made, and kept back on purpose
@@ -418,6 +422,7 @@ const FRONT = {
   // the third batch (iq-m5-189): a cutter's bench backs onto its wall, the cage's barred side and the stage face the fair's clearing, a
   // smack its bow to the water like a skiff (set by the caller), a channel runs its way (set by the caller)
   // a dungeon room's standing dressing (iq-m5-209): backs to the wall, or round, turned by view/dundress.js
+  coinheap: [0, 'free'], reservecoffer: [0, 'wall'], chestpile: [0, 'wall'], lockcage: [0, 'wall'], treasurestand: [0, 'wall'], raidspoils: [0, 'wall'],      // the treasure room's (iq-m5-311)
   boneshelf: [0, 'wall'], coalbin: [0, 'wall'], culvert: [0, 'wall'], hullribs: [0, 'wall'], bier: [0, 'free'], rimeurn: [0, 'free'], ropecoil: [0, 'free'], nest: [0, 'free'],
   cutwheel: [0, 'wall'], icehole: [0, 'free'], hazelring: [0, 'free'], slagrun: [0, 'free'], cagewagon: [0, 'centre'], stagewagon: [0, 'centre'], smack: [1, 'free'], cattlepen: [0, 'free'], sluicegate: [0, 'free'], reedstack: [0, 'free']};
 for (const [id, [front, facing, mirror]] of Object.entries(FRONT)) set(id, mirror ? {front, facing, mirror: true} : {front, facing});

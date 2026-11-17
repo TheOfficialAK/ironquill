@@ -395,7 +395,7 @@ function raidView(dt = 0){
   const L = guild.realm.raids && guild.realm.raids.live; if (L && raidAgain && raidAgain.live !== L.start) raidAgain = null;      // a raid that begins puts a replay away; one chosen while it was on plays on
   const src = raidAgain ? raidAgain.E.inputs : L ? L.inputs : null; hud.raidAgain = raidAgain ? raidAgain.E : null;
   if (!src){ raidRun = null; hud.raidLook = null; return null; }
-  if (!raidRun || raidRun.seed !== (src.seed >>> 0)){ raidRun = newRaid(src); if (raidRun.raid && raidRun.raid.away) dressRival(raidRun);      /* (another guild's hall dressed before its first frame, iq-m5-276) */ hallView.cam = null; hallView.dead = new Map(); raidCam.free = null; raidCam.follow = null; }
+  if (!raidRun || raidRun.seed !== (src.seed >>> 0)){ raidRun = newRaid(src); if (raidRun.raid && raidRun.raid.away) dressRival(raidRun, guild);      /* (another guild's hall dressed before its first frame, iq-m5-276) */ hallView.cam = null; hallView.dead = new Map(); raidCam.free = null; raidCam.follow = null; }
   if (raidAgain){ raidAgain.t += dt * (speed || 0) * PACE; if (raidRun.result && (raidAgain.over += dt) > 4){ raidAgain = null; hud.raidAgain = null; raidRun = null; hud.note = {text: 'The replay is over.', t: 0}; return null; } }
   const want = Math.floor(Math.max(0, raidAgain ? raidAgain.t : (guild.clock || 0) - L.start) / DT);
   for (let n = 0; raidRun.tick < want && !raidRun.result && n < 4000; n++){ raidStep(raidRun); if (want - raidRun.tick < 40){ hallView.ingest(raidRun); soundHear(raidRun); } }
