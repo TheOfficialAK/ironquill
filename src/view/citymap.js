@@ -2310,18 +2310,23 @@ function commonRoom(b, C, F){
   // booths down the east wall: a table between two high-backed settles, each booth its own (iq-m5-269)
   if (HL.seat === 'booths') for (let y = iy + 5; y + 1 <= Y1; y += 3){ const x = X1 - 1; if (!free3(x, y)) continue; if (!put('f_table', x, y, {test})) continue;
     const a = F.seatAt('settle', x, y - 1, x, y), c = F.seatAt('settle', x, y + 1, x, y); for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) took.add(at(xx, yy)); if (a || c) P.tables.push([x + .5, y + .5]); }
-  // long tables: one board as long as the room gives it, two to six cells, a bench of its length down both sides,
-  // the room's guests together (iq-m5-320, view/propart.js feastTable; was a board of two cells with chairs and stools)
-  if (HL.seat === 'long') for (let y = iy + 6; y + 1 <= Y1; y += 4){ let x = ix + 2;
-    while (x + 2 <= X1 - 1){ const clear = xx => { for (let yy = y - 1; yy <= y + 1; yy++) if (!inside(xx, yy) || keep.has(at(xx, yy)) || took.has(at(xx, yy))) return false; return true; };
-      if (!clear(x - 1) || !clear(x)){ x++; continue; }
-      let n = 1; while (n < 6 && x + n <= X1 - 1 && clear(x + n)) n++; if (!clear(x + n)) n--;      /* (a cell clear past its end to walk round it) */
-      if (n < 2){ x += Math.max(1, n); continue; }
-      const TB = 'feasttable' + n, BN = 'feastbench' + n, t = obj(TB, x, y, (hashSeed('pubtable', b.x, x, y) & 1) ? 0 : 2, {in: b, test}); if (!t){ x++; continue; }
-      obj(BN, x, y - 1, 0, {in: b, test}) || [...Array(n).keys()].forEach(k => put('f_stool', x + k, y - 1, {test}));
-      obj(BN, x, y + 1, 0, {in: b, test}) || [...Array(n).keys()].forEach(k => put('f_stool', x + k, y + 1, {test}));
-      for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + n; xx++) took.add(at(xx, yy));
-      for (let k = 0; k < n; k++) P.tables.push([x + k + .5, y + .5]); x += n + 2; } }
+  // long tables mixed with small ones (iq-m5-320; the user, 18 Nov: "not every table needs to become a long table, taverns
+  // may have small and long tables as well"): a hall that seats its guests 'long' lays one long board, two in a big room;
+  // a hall of groups or booths now and then one; each three to five cells with a bench of its length down both sides, in
+  // a row and at an end of the room the house's own seed picks; the small tables with stools and chairs fill the rest
+  { const hr = rng(hashSeed('pubboards', b.svc, b.x, b.y, b.w, b.h)), big = iw*ih >= 150, want = HL.seat === 'long' ? (big ? 2 : 1) : iw*ih >= 100 && hr() < .3 ? 1 : 0;
+    const rows = []; for (let y = iy + 6; y + 1 <= Y1; y += 4) rows.push(y); hr.shuffle(rows); let laid = 0;
+    for (const y of rows){ if (laid >= want) break; const cap = 3 + Math.floor(hr()*3), fromRight = hr() < .5;
+      const clear = xx => { for (let yy = y - 1; yy <= y + 1; yy++) if (!inside(xx, yy) || keep.has(at(xx, yy)) || took.has(at(xx, yy))) return false; return true; };
+      const starts = []; for (let x = ix + 2; x + 2 <= X1 - 1; x++) starts.push(x); if (fromRight) starts.reverse();
+      for (const x of starts){ if (!clear(x - 1) || !clear(x)) continue;
+        let n = 1; while (n < cap && x + n <= X1 - 1 && clear(x + n)) n++; if (!clear(x + n)) n--;      /* (a cell clear past its end to walk round it) */
+        if (n < 2) continue;
+        const TB = 'feasttable' + n, BN = 'feastbench' + n, t = obj(TB, x, y, (hashSeed('pubtable', b.x, x, y) & 1) ? 0 : 2, {in: b, test}); if (!t) continue;
+        obj(BN, x, y - 1, 0, {in: b, test}) || [...Array(n).keys()].forEach(k => put('f_stool', x + k, y - 1, {test}));
+        obj(BN, x, y + 1, 0, {in: b, test}) || [...Array(n).keys()].forEach(k => put('f_stool', x + k, y + 1, {test}));
+        for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + n; xx++) took.add(at(xx, yy));
+        for (let k = 0; k < n; k++) P.tables.push([x + k + .5, y + .5]); laid++; break; } } }
   for (let y = iy + 5; y <= Y1; y++) for (let x = ix + 1; x <= X1; x++){ if (!free3(x, y)) continue;
     if (!put('f_table', x, y, {test})) continue; let n = 0; for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) took.add(at(xx, yy));
     n += !!(F.seatAt('chair', x - 1, y, x, y) || put('f_stool', x - 1, y, {test})); n += !!(F.seatAt('chair', x + 1, y, x, y) || put('f_stool', x + 1, y, {test}));

@@ -327,7 +327,7 @@ export class HallMap {
     // the great hall grand inside by its condition (BC4, iq-m5-308, view/hallrooms.js greatHall): its columns and hearth in 3D, chandeliers
     const greatR3 = greatHall(L, PL, c, rk);
     // the great hall's and the mess hall's long tables, the high table and the carpets (iq-m5-320, view/feasthall.js)
-    const feastR3 = feastHall(L, {c, g: this.g, held, used}); base = reach();      /* (the cells the long boards now stand on, and the gaps they bridge, no longer walked: counted again before anything else is placed) */
+    const feastR3 = feastHall(L, {c, g: this.g, held, used, objs}); base = reach();      /* (the cells the long boards now stand on, and the gaps they bridge, no longer walked: counted again before anything else is placed) */
     // the treasure room by what it truly holds (iq-m5-311, view/vaultdress.js): the reserve's coffers, the open gold, chests, the
     // locked pieces in their cages down in the chamber; the stash's best and the raids' spoils up in the treasure house
     const vaultR3 = dressVault(this, {L, d, W, used, held, keep, objs, put});

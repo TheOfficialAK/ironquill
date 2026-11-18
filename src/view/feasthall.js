@@ -68,6 +68,12 @@ export function feastHall(L, ctx){ const out = []; if (!FEAST_HALL.on) return ou
     // the long tables down either side of the nave, broken at the cross aisle between the hearths
     let runs = runsOf(d, G, {aisle: hy, from: SY + 2, grow: 1, keep}); if (cutsOff(d, G, runs)) runs = runsOf(d, G, {aisle: hy, keep});
     out.push(...layRuns(d, G, runs, c >= 3 ? 1 : 0, ctx));
+    // the chandeliers hung over the boards' middles (iq-m5-320, the user: hung over the nave they read as standing on a
+    // board's end): each moved from the nave to the middle of a long table, the south boards first so that, hung high,
+    // they show over the cross aisle and never over the high table
+    if (ctx.objs){ const boards = out.filter(o => /^feasttable/.test(o.type) && inG(o.x, o.y)).sort((a, b) => b.y - a.y || a.x - b.x), ch = ctx.objs.filter(o => o.type === 'chandelier' && inG(o.x, o.y)).sort((a, b) => a.y - b.y);
+      ch.forEach((o, k) => { const B = boards[k]; if (!B) return; const mid = B.y + (B.h - 1)/2, ys = [...Array(B.h).keys()].map(k => B.y + k).filter(y => !d.props.some(p => Math.floor(p.x) === B.x && Math.floor(p.y) === y)).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid) || a - b);
+        if (!ys.length) return; d.block[o.y*W + o.x] = 0; if (ctx.used) ctx.used[o.y*W + o.x] = 0; o.x = B.x; o.y = ys[0]; }); }      /* (on a cell of the board the sim's own tables leave free: a gap it bridges) */
     // the high table across the head of the hall below the high seat (or its old table), chairs behind it facing down the hall
     if (c >= 2){ const n = c >= 3 ? 8 : 6, x0 = mid + 1 - n/2, y = SY, cy = G.y + 1;
       const free = x => { const i = y*W + x, p = d.props.find(q => !q.r3 && Math.floor(q.x) === x && Math.floor(q.y) === y); return d.tiles[i] === 1 && !p; };
