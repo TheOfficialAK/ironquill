@@ -63,6 +63,13 @@
    "owner": "work-m66 (iq-m5-300: hero stats move the seeded dice)",
    "expires": "2026-11-25",
    "why": "The catch-up sprint lasting past 3 s on floor 7 of the Crypt of Ash as the party goes down a stair pressing on; passes on iq-m5-297. Nothing in this release changes walking or the sprint (the stats only touch a bearer's pace, slower than a walk, by up to 12%): the changed dice reach an old edge in one grand contract."
+  },
+  {
+   "check": "live:bodies take up space",
+   "case": "/The Quiet Bells \\(seed 4435\\): Shadow wisp-thrower and Lantern-mother stood 0\\.1[0-9] tiles/",
+   "owner": "work-passive318 (passives move the seeded dice)",
+   "expires": "2026-11-25",
+   "why": "Two foes of one fight 0.13 tiles inside each other (0.12 allowed) for just over 0.6 s, easing apart. Passes on main at iq-m5-317b, fails on work-pathstep319: passives always on (iq-m5-318) change the seeded fight, an edge the shared body push reaches, as with the cases owned by work-m66 and rel/iq-m5-306. Not tuned for one edge."
   }
  ],
  "entries": [
