@@ -2251,7 +2251,7 @@ function rareCast(run, h, q, X, P, inReach){
       const dm = blow()*P; for (const z of near.filter(z => seen(z, 7)).sort((a, b) => dist(h, a) - dist(h, b)).slice(0, q.n || 3)) hurt(run, h, z, dm, 'shot'); return true; }
     case 'zone': { if (q.aegis){ const inD = allies.filter(a => dist(h, a) < (q.r || 1.5) + .6), pressed = near.filter(f => allies.some(a => dist(a, f) < 2)).length;      // the Sunwarden's Aegis of Dawn (iq-m5-319): a dome of light on him
         if (!((inD.length >= 2 && (pressed >= 2 || hurtAllies.length)) || X.ahead || near.some(great))) return false;
-        if (X.ahead) X.ahead.z.aheadDone = true; (run.aegis = (run.aegis || []).filter(z => z.until > t)).push({x: h.x, y: h.y, r: (q.r || 1.5) + .6, until: t + (q.dur || 5), v: P, ret: blow()*(q.retort || .4)*q.rm, src: h.id, sid: q.id}); run.formOn = true; return true; }
+        if (X.ahead) X.ahead.z.aheadDone = true; X.at = h; (run.aegis = (run.aegis || []).filter(z => z.until > t)).push({x: h.x, y: h.y, r: (q.r || 1.5) + .6, until: t + (q.dur || 5), v: P, ret: blow()*(q.retort || .4)*q.rm, src: h.id, sid: q.id}); run.formOn = true; return true; }
       const holy = !!q.holy, cx = holy ? h.x : tgt && tgt.x, cy = holy ? h.y : tgt && tgt.y;
       if (holy ? !(hurtAllies.length >= 2 || crowd(h.x, h.y, q.r || 2).length >= 3) : !(inReach && (crowd(tgt.x, tgt.y, q.r || 2).length >= 2 || great(tgt)))) return false;
       { const fl = !holy && kindOf === 'fire' && h.fk && h.fk.flame ? h.fk.flame : 0;      /* (Lingering Flame: her fires burn longer and hotter, iq-m5-319) */

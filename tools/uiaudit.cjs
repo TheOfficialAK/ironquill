@@ -298,6 +298,13 @@ const STATES = [
     for (const m of G.company.members){ const gg = G.heroes[m], s = gg && (SB.SUBS_OF[gg.cls] || [])[0]; if (s){ gg.lv = Math.max(gg.lv || 1, 12); gg.sub = s; } } q.hud.open({k: 'ghero', name: n, back: 'realm'});`],
   ['heroes-path', `q.hud.open({k: 'roster'});`],
   ['company-path', `q.hud.open({k: 'company', back: 'realm'});`],
+  // iq-m5-319: the Company in its higher forms at level 46 (the widest, a Bloodsworn, among them): the guild's hero page with the form's line and ALWAYS ON, the HEROES rows, the Company card, a dungeon's hero page
+  ['ghero-form', `const G = q.guild, SB = await import('/src/sim/subclasses.js'), n = G.company.members[0]; window.__gpWas = window.__gpWas || G.company.members.map(m => [m, (G.heroes[m] || {}).lv, (G.heroes[m] || {}).sub]);
+    for (const m of G.company.members){ const gg = G.heroes[m], s = gg && (gg.cls === 'berserker' ? 'bloodrager' : (SB.SUBS_OF[gg.cls] || [])[0]); if (s){ gg.lv = 46; gg.sub = s; delete gg._lk; } } q.hud.open({k: 'ghero', name: n, back: 'realm'});`],
+  ['ghero-form-b', `const G = q.guild, n = G.company.members.find(m => G.heroes[m] && G.heroes[m].cls === 'berserker') || G.company.members[1]; q.hud.open({k: 'ghero', name: n, back: 'realm'});`],
+  ['heroes-form', `q.hud.open({k: 'roster'});`],
+  ['company-form', `q.hud.open({k: 'company', back: 'realm'});`],
+  ['dungeon-hero-form', `const r = q.testRun({site: 'palewatch', seed: 319}); q.step(40); q.hud.toast = null; q.hud.open({k: 'hero', id: (r.heroes.find(h => h.cls === 'berserker') || r.heroes[0]).id});`],
   ['path-back', `const G = q.guild; for (const [m, lv, sb] of window.__gpWas || []){ const gg = G.heroes[m]; if (gg){ gg.lv = lv; if (sb) gg.sub = sb; else delete gg.sub; } } window.__gpWas = null; q.hud.open({k: 'roster'});`],
 
   // iq-m5-063: a slot's list (every piece that fits), GIVE TO and SWAP, the stash's KEEP FOR, the Company's care in a town
@@ -491,7 +498,7 @@ const STATES = [
   ['worst-setup', `const G = q.guild, RE = await import('/src/sim/realm.js'), TW = await import('/src/sim/town.js'), WX = await import('/src/view/wxmix.js'); q.hud.modal = null; q.hud.showResult = null;
     G.name = 'The Lantern Wardens of Highmoor Vale'; G.gold = 9876543; let d = Math.floor(G.clock/1800) + 1; while (RE.weatherAt(G, d).k !== 'storm' && d < 2000) d++; G.clock = d*1800 + 900; WX.WX_HERE.precip = 1;
     const LONG = ['Wilhelmina Ashcombe', 'Bartholomew Stormhald', 'Evangeline Hollowell', 'Maximilian Varrowmere', 'Seraphina Ashenford', 'Theodoric Brightwater'], base = Object.values(G.heroes)[0];
-    LONG.forEach((n, i) => { if (!G.heroes[n]) G.heroes[n] = Object.assign(JSON.parse(JSON.stringify(base)), {cls: ['paladin', 'ranger', 'mage', 'berserker', 'cleric', 'bard'][i], lv: 100, duty: 'party', injuredUntil: 0}); });
+    LONG.forEach((n, i) => { if (!G.heroes[n]) G.heroes[n] = Object.assign(JSON.parse(JSON.stringify(base)), {cls: ['paladin', 'ranger', 'mage', 'berserker', 'cleric', 'bard'][i], lv: 100, duty: 'party', injuredUntil: 0}); }); LONG.forEach(n => { const h = G.heroes[n]; h.sub = ({paladin: 'templar', ranger: 'sharpshooter', mage: 'frostweaver', berserker: 'bloodrager', cleric: 'inquisitor', bard: 'minstrel'})[h.cls]; delete h._lk; });      /* (their paths' widest higher forms in the rows, iq-m5-319) */
     window.__worstWas = window.__worstWas || JSON.stringify({m: G.company.members, p: (G.realm.trip || {}).party}); G.company.members = LONG.slice(); if (G.realm.trip) G.realm.trip.party = LONG.slice();
     G.realm.request = {from: 1, name: 'The Brotherhood of the Ashen Lantern', col: '#7a1e1a', kind: 'lend', until: G.clock + 400, site: 'gannet', gold: 400000, text: 'The Brotherhood of the Ashen Lantern asks to borrow a hero for a day for a run at The Wreck of the Black Gannet. They offer 400,000 gold and owe the guild a favour.'};
     TW.fixTown(G).urgent = {site: 'gannet', until: G.clock + 4000, gold: 12345}; try { q.raidSoon(20); } catch (e) {} q.hud.open({k: 'realm', co: true}); q.realm.cam = null; await new Promise(z => setTimeout(z, 1200));`],

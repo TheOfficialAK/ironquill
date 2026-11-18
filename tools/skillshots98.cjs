@@ -30,6 +30,7 @@ const PH = (process.env.PH || '.08,.3,.55,.85').split(',').map(Number);
     for (const c in S.SKILLS) for (const id in S.SKILLS[c]) out.push([id, c, null]);
     for (const c in S.RARE) for (const id in S.RARE[c]) out.push([id, c, null]);
     for (const [sid, X] of Object.entries(SB.SUBS)){ const cls = Object.entries(SB.SUBS_OF).find(([, v]) => v.includes(sid))[0]; for (const id in X[4]) out.push([id, cls, sid]); }
+    { const PF = await import('/src/sim/pathforms.js'); for (const [sid, Fm] of Object.entries(PF.FORMS)){ const cls = Object.entries(SB.SUBS_OF).find(([, v]) => v.includes(sid))[0]; for (const id in Fm[2]) out.push([id, cls, sid]); } }      // the higher forms' (iq-m5-319)
     return out; });
   const todo = list.filter(([id, cls]) => !ONLY || ONLY.includes(id) || ONLY.includes(cls));
   const report = {};

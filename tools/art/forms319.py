@@ -42,8 +42,8 @@ def _F319():
     b = canvas(); shade(b, FUR, oval(13, 13.6, 6.8, 2.2) + rect(8, 14, 18, 18) + [(9, 19), (11, 19), (13, 19), (15, 19), (17, 19)]); F['ironwall_bk'] = b
     c = canvas(); shade(c, STEELR, rect(12, 0, 14, 4) + [(11, 1), (15, 1), (11, 2), (15, 2)]); dot(c, 13, 1, STEELR[3]); dot(c, 13, 3, STEELR[0]); F['ironwall_top'] = c; F['ironwall_top_bk'] = c.copy()
     # ---- Warmaster: a second banner on a pole at his back; gold edging on the cape
-    a = canvas(); shade(a, WOODR := ['#2e1c10', '#5a3a22', '#8a6038', '#c08a58'], rect(19, 2, 19, 15)); shade(a, REDR, rect(20, 2, 23, 6)); shade(a, GOLDR, [(20, 7), (22, 7), (23, 5)]); shade(a, GOLDR, rect(6, 20, 6, 30) + rect(19, 20, 19, 30)); F['warmaster'] = a
-    b = canvas(); shade(b, WOODR, rect(13, 0, 13, 14)); shade(b, REDR, rect(14, 0, 18, 5)); shade(b, GOLDR, [(14, 6), (16, 6), (18, 6), (17, 2)]); shade(b, GOLDR, rect(7, 31, 19, 31) + rect(7, 14, 7, 30) + rect(19, 14, 19, 30)); F['warmaster_bk'] = b
+    a = canvas(); shade(a, WOODR := ['#2e1c10', '#5a3a22', '#8a6038', '#c08a58'], rect(19, 2, 19, 15)); shade(a, REDR, rect(20, 2, 23, 6)); shade(a, GOLDR, [(20, 7), (22, 7), (23, 5)]); shade(a, GOLDR, rect(6, 25, 6, 30) + rect(19, 25, 19, 30)); F['warmaster'] = a
+    b = canvas(); shade(b, WOODR, rect(13, 0, 13, 14)); shade(b, REDR, rect(14, 0, 18, 5)); shade(b, GOLDR, [(14, 6), (16, 6), (18, 6), (17, 2)]); shade(b, GOLDR, rect(8, 31, 18, 31) + rect(8, 27, 8, 30) + rect(18, 27, 18, 30)); dots(b, [(10, 30), (13, 30), (16, 30)], GOLDR[3]); F['warmaster_bk'] = b
     # ---- Justicar: a winged crest on the helm
     c = canvas(); shade(c, BONER, [(x, y) for x in range(5, 10) for y in range(2, 7) if y >= 6 - (x - 5) + 1 - 1 and y <= 6] + [(x, y) for x in range(16, 21) for y in range(2, 7) if y >= (x - 16) + 2 - 1 and y <= 6]); dots(c, [(6, 4), (19, 4), (7, 3), (18, 3)], BONER[3]); dot(c, 13, 1, GOLDR[2]); F['justicar_top'] = c; F['justicar_top_bk'] = c.copy()
     # ---- Sunwarden: a sun disc on the breast; a brighter, wider halo

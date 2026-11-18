@@ -147,6 +147,7 @@ import * as SLOTS314 from './skillslots314.mjs';      // the four skill slots in
 import * as SIGHTS309 from './sights309.mjs';      // sights by the roads and the south's hamlets (iq-m5-309)
 import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS, read only (iq-m5-292)      // the user's points of 14 Nov: the quest book found, the master read whole, watched scenes at the game's pace, no squad cutscene, carried out, INSTINCTS (iq-m5-289)
 import * as H311 from './hall311.mjs';      // the trophy hall and the treasure room filled by what it holds (iq-m5-311)
+import * as PATH319 from './pathstep319.mjs';      // the paths' higher forms at level 40: one a path, unique names, kinds the fight plays, casts, icons, looks, the moment at rest (iq-m5-319)
 import * as TOMES312 from './tomes312.mjs';      // TOMES AND DEEDS under COLLECTIONS: tomes found and read, deeds of legend by calling, never an unlearned name (iq-m5-312)
 import * as COLL310 from './coll310.mjs';      // the collections catching up with M6: War, Beasts and Together, the beasts' curios, relics and trophies, D6A (CG1)
 import * as CP285 from './camp285.mjs';      // the camp framed, sleepers in their beds, sitters on their seats, the camp struck before they go (iq-m5-285)
@@ -235,6 +236,7 @@ export function registry(o = {}){
     ['data', 'the guild\'s bonds: the sheet\'s ways in and its words (iq-m5-292)', () => BONDS292.data()], ['sim', 'the guild\'s bonds read right against the save (iq-m5-292)', () => BONDS292.sim()],
     ['world', 'the treasure room filled by what it holds (iq-m5-311)', () => H311.world()], ['data', 'the trophy hall: rows, great places, the shelf, a trophy\'s story (iq-m5-311)', () => H311.data()],
     ['data', 'the collections catch up with M6: chapters, curios, relics, trophies (CG1)', () => COLL310.data()], ['sim', 'the collections catch up with M6: deeds reached, finds, a rival\'s head taken back (CG1)', () => COLL310.sim()], ['sim', 'the collections: the Rifts and the mythic grades (CG2)', () => COLL310.sim2()],
+    ['data', 'the path\'s second step: forms, names, kinds, casts, icons, looks, rows (iq-m5-319)', () => PATH319.data()], ['sim', 'the path\'s second step: every form skill cast, the moment at rest (iq-m5-319)', () => PATH319.sim()],
     ['data', 'tomes and deeds: the book, its tips, its talk, no boon (iq-m5-312)', () => TOMES312.data()], ['sim', 'tomes and deeds: every tome and deed in the book, nothing unlearned named (iq-m5-312)', () => TOMES312.sim()],
     ['data', 'sights and hamlets: placed, drawn, tipped, talked of (iq-m5-309)', () => SIGHTS309.data()], ['sim', 'sights: the Steward stops only on the way, never twice a month, capped (iq-m5-309)', () => SIGHTS309.sim()],
     ['static', 'the realm map fills when zoomed out', () => RH292.statics()], ['tools', 'the realm map fills when zoomed out: in the browser', () => RH292.tools()],
