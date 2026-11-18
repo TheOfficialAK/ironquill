@@ -4,6 +4,9 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-317b', date: '18 Nov', lines: [
+    'Every quest the Company holds is in the quest book, legends it is looking into too, so a full hand is never a mystery.',
+    'More quests in hand as the guild rises: six at ranks D and C, eight at B, ten at A and S.']},
   {v: 'iq-m5-317', date: '17 Nov', lines: [
     'A hero\'s armour drawn on them again on the hero page in a dungeon.',
   ]},

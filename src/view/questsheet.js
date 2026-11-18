@@ -27,10 +27,11 @@ function chipR(g, x, y, label, col){ const w = textWidth(label) + 8; g.fillStyle
 /* one entry of the log, tappable */
 function entryLine(e){
   if (e.group === 'offered') return [e.terms && e.terms.length ? e.terms.slice(0, 2).join(', ') : null, e.due && e.due.date ? `answer by ${e.due.date}` : null].filter(Boolean).join(' · ') || e.now || '';
-  if (e.group === 'waiting') return (e.target && (e.target.wait || e.target.far)) || e.now || '';
+  if (e.group === 'waiting' || (e.group === 'inhand' && e.state !== 'inhand' && e.target && (e.target.wait || e.target.far))) return (e.target && (e.target.wait || e.target.far)) || e.now || '';      // (a town quest held but waiting is in hand, saying why: iq-m5-317b)
   if (e.group === 'past') return e.need || '';
   return [e.now, e.due && e.due.date ? `before ${e.due.date}` : null].filter(Boolean).join(' · '); }
-const chipOf = e => e.group === 'waiting' ? e.chip || 'WAITING' : e.group === 'pursuing' ? 'PURSUING' : e.group === 'offered' ? (e.due && e.due.word ? e.due.word.toUpperCase() : 'OFFERED') : e.group === 'past' ? (e.state === 'done' ? 'DONE' : e.state === 'dropped' ? 'GIVEN UP' : 'LAPSED') : e.state === 'inhand' ? 'ON IT NOW' : 'WHEN IT SUITS';
+const waitsIn = e => e.group === 'inhand' && e.state !== 'inhand' && e.target && (e.target.wait || e.target.far);
+const chipOf = e => e.group === 'waiting' || waitsIn(e) ? e.chip || 'WAITING' : e.group === 'pursuing' ? 'PURSUING' : e.group === 'offered' ? (e.due && e.due.word ? e.due.word.toUpperCase() : 'OFFERED') : e.group === 'past' ? (e.state === 'done' ? 'DONE' : e.state === 'dropped' ? 'GIVEN UP' : 'LAPSED') : e.state === 'inhand' ? 'ON IT NOW' : 'WHEN IT SUITS';
 function entryBlock(h, g, x, w, e, back){
   const head = [e.kind, e.giver ? e.giver.name : null].filter(Boolean).join(' · '), chip = chipOf(e);
   const cw = textWidth(chip) + 14, hl = wrap(head, w - 30 - cw), tl = wrap(e.title, w - 28), nl = wrap(entryLine(e), w - 28), live = e.group !== 'past';
@@ -39,7 +40,7 @@ function entryBlock(h, g, x, w, e, back){
     g.fillStyle = e.group === 'pursuing' ? '#2a2418' : e.main && live ? '#241f17' : '#1c1924'; g.fillRect(x + 8, by, w - 16, ht);
     g.fillStyle = GROUP_COL[e.group]; g.fillRect(x + 8, by, 2, ht);
     hl.forEach((l, i) => h.tipT(g, l, x + 14, by + 3 + i*10, e.main ? GOLD : FAINT, 'left', i ? null : e.tip));
-    chipR(g, x + w - 12, by + 3, chip, GROUP_COL[e.group]); h.tipHit(x + w - 12 - cw, by, cw, 12, e.group === 'waiting' ? 'questWait' : 'questGroup:' + e.group);
+    chipR(g, x + w - 12, by + 3, chip, GROUP_COL[e.group]); h.tipHit(x + w - 12 - cw, by, cw, 12, e.group === 'waiting' || waitsIn(e) ? 'questWait' : 'questGroup:' + e.group);
     const y1 = by + 3 + hl.length*10; tl.forEach((l, i) => T(g, l, x + 14, y1 + i*10, e.main || e.group === 'pursuing' ? GOLD : live ? CREAM : DIM));
     const y2 = y1 + tl.length*10; nl.forEach((l, i) => T(g, l, x + 14, y2 + i*10, live ? DIM : FAINT));
     h.hits.push({x: x + 8, y: by + 12, w: w - 16, h: ht - 12, fn: () => h.open({k: 'quest', key: e.key, prev: back})}); }};
@@ -102,7 +103,7 @@ export function questCard(h, g, x, y, w, ht, closeBtn){
   panel(g, x, y, w, ht, 'A QUEST'); closeBtn();
   if (!e){ B.push(h.tb(g, 'That quest is no longer in the log.', x + 10, w - 20, FAINT)); h.pagedBlocks(g, 'quest', B, x, y + 12, w, y + ht - 8); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
   const live = ['inhand', 'accepted', 'offered'].includes(e.state), t = e.target || {}, word = chipOf(e);
-  B.push({h: 12, draw: by => { h.tipT(g, e.kind, x + 10, by, e.main ? GOLD : FAINT, 'left', e.tip); h.tipT(g, word, x + w - 30, by, GROUP_COL[e.group] || DIM, 'right', e.group === 'waiting' ? 'questWait' : 'questGroup:' + e.group); }});
+  B.push({h: 12, draw: by => { h.tipT(g, e.kind, x + 10, by, e.main ? GOLD : FAINT, 'left', e.tip); h.tipT(g, word, x + w - 30, by, GROUP_COL[e.group] || DIM, 'right', e.group === 'waiting' || waitsIn(e) ? 'questWait' : 'questGroup:' + e.group); }});
   B.push(h.tb(g, e.title, x + 10, w - 20, GOLD, 4));
   // the giver: a portrait, who they are, and their own words
   if (e.giver){ const p = personById(e.giver.id), sub = wrap([`${e.giver.role} of ${e.giver.placeName}${e.giver.runs ? `, keeps the ${e.giver.runs}` : ''}`, e.giver.feel].filter(Boolean).join(' · '), w - 64), say = e.say ? wrap(`"${e.say}"`, w - 64) : [];

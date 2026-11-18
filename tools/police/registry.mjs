@@ -143,6 +143,7 @@ import * as RL306 from './rivallayout306.mjs';      /* every rival's compound la
 import * as MS307 from './masses307.mjs';      // the mass grammar: the Quarter, the great hall, towns' landmarks (iq-m5-306)      // the Guild Quarter lit at night from its first stage (BC1, iq-m5-306)
 import * as TH307 from './talkhook.mjs';      // talk everywhere: every event kind has its row and its lines (TK1 on, iq-m5-307)
 import * as SW290 from './sweep290.mjs';      // the fixes release: the speed box everywhere, the visual sweep (iq-m5-290)
+import * as Q317B from './quests317b.mjs';      // quests in hand: the book and the limit count the same (iq-m5-317b)
 import * as SLOTS314 from './skillslots314.mjs';      // the four skill slots in the player's hands (iq-m5-314)
 import * as SIGHTS309 from './sights309.mjs';      // sights by the roads and the south's hamlets (iq-m5-309)
 import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS, read only (iq-m5-292)      // the user's points of 14 Nov: the quest book found, the master read whole, watched scenes at the game's pace, no squad cutscene, carried out, INSTINCTS (iq-m5-289)
@@ -232,6 +233,7 @@ export function registry(o = {}){
     ['data', 'talk everywhere: every event kind has its row and its lines (iq-m5-307)', () => TH307.data()], ['data', 'everyday talk, fitted to the moment (iq-m5-307)', () => TH307.everydayData()], ['data', 'talk bank moods the engine knows (iq-m5-307)', () => TH307.bankMoodsData()],
     ['sim', 'the camp struck: nobody stands inside another (iq-m5-290)', () => SW290.strikeBodies()], ['data', 'the visual sweep\'s finds hold (iq-m5-290)', () => SW290.finds()],
     ['data', 'skill slots: set down stays free, carry fills, a chosen slot replaced (iq-m5-314)', () => SLOTS314.data()],
+    ['data', 'quests in hand: the limit by rank, quests that cannot finish lapse (iq-m5-317b)', () => Q317B.data()], ['sim', 'quests in hand: every open quest in the book, one count (iq-m5-317b)', () => Q317B.sim({guilds: quick ? 1 : 2, days: quick ? 15 : 40})],
     ['data', 'the guild\'s bonds: the sheet\'s ways in and its words (iq-m5-292)', () => BONDS292.data()], ['sim', 'the guild\'s bonds read right against the save (iq-m5-292)', () => BONDS292.sim()],
     ['world', 'the treasure room filled by what it holds (iq-m5-311)', () => H311.world()], ['data', 'the trophy hall: rows, great places, the shelf, a trophy\'s story (iq-m5-311)', () => H311.data()],
     ['data', 'the collections catch up with M6: chapters, curios, relics, trophies (CG1)', () => COLL310.data()], ['sim', 'the collections catch up with M6: deeds reached, finds, a rival\'s head taken back (CG1)', () => COLL310.sim()], ['sim', 'the collections: the Rifts and the mythic grades (CG2)', () => COLL310.sim2()],

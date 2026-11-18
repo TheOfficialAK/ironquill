@@ -708,7 +708,7 @@ const HOW = {
   quests: 'QUESTS on the Company\'s card wherever it is (the dungeon too), on the Guild screen or on HEROES. Tap a quest for its card: ACCEPT, HAGGLE or NOT FOR US an offer; PURSUE NOW or WHEN IT SUITS one in hand; GIVE IT UP.',
   'questState:inhand': 'It is in hand while the Company is on the road to it, there or in its dungeon.',
   'questState:accepted': 'ACCEPT an offered quest on its card, or let the Steward take quests up by the Charter\'s QUESTS switch. PURSUE NOW on its card puts it first.',
-  'questState:offered': 'ACCEPT on its card (or HAGGLE first). The Company works on four town quests at most: give one up to make room.',
+  'questState:offered': 'ACCEPT on its card (or HAGGLE first). The Company holds four town quests at once at ranks F and E, six at D and C, eight at B and ten at A and S: give one up to make room.',
   'questState:done': 'See its last step through: the log says what it needs now and where.',
   'questState:lapsed': 'Mind BY WHEN on its card: an offered one lapses on its answer day, one in hand gets worse past its day, then lapses. Nobody is lost for good.',
   'questState:dropped': 'GIVE IT UP on a quest\'s card (its cost is said first), or NOT FOR US on an offer. The main story cannot be given up.',
