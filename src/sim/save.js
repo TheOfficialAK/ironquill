@@ -14,6 +14,7 @@ import { fixGuild } from './guild.js';
 import { trimSave } from './trim.js';
 import { SETS } from './setdata.js';
 import { nameHeld } from './naming.js';
+import { tidyQuests } from './life.js';      // quests in hand tidied on load (iq-m5-317b)
 /* every item a guild holds that is a set piece (worn, the stash, the Company's pack, a forward camp's stash) */
 export function setPiecesOf(g){ const out = [], add = it => { if (it && typeof it === 'object' && it.set && SETS[it.set.id]) out.push(it); };
   for (const h of Object.values(g.heroes || {})) for (const it of Object.values((h && h.gear) || {})) add(it);
@@ -78,6 +79,7 @@ export function loadGuild(raw, snapRaw){
     if (!isGuild(g0)){ tries.push(`the ${source} copy is not a guild`); continue; }
     try {
       const from = migrate(g0), guild = fixGuild(g0);
+      tidyQuests(guild);      /* open quests that can no longer be finished lapse, each with its reason; a legend held out of its place goes back among the LEGENDS (iq-m5-317b; no field changes meaning, so no migration) */
       return {guild, source, from, to: guild.saveVer, migrated: from < SAVE_VER, newer: from > SAVE_VER, problem: tries.length ? tries.join('; ') + `; loaded from the ${source} copy` : null};
     } catch (e){ tries.push(`the ${source} copy did not load (${e.message})`); }
   }

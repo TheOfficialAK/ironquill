@@ -15,6 +15,9 @@ export const CHANGELOG = [
   {v: 'iq-m5-318', date: '18 Nov', lines: [
     'Passive skills are always on once learned: they no longer take one of the four slots.',
   ]},
+  {v: 'iq-m5-317b', date: '18 Nov', lines: [
+    'Every quest the Company holds is in the quest book, legends it is looking into too, so a full hand is never a mystery.',
+    'More quests in hand as the guild rises: six at ranks D and C, eight at B, ten at A and S.']},
   {v: 'iq-m5-317', date: '17 Nov', lines: [
     'A hero\'s armour drawn on them again on the hero page in a dungeon.',
   ]},

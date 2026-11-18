@@ -659,12 +659,38 @@ export const QUESTS = Q;
    the Charter while the Company has room (Careful leaves a rival's wager and a bounty to the player); else it waits in
    the QUESTS log as offered until the player takes it up or it lapses. States: offered, open (accepted), done, lapsed,
    dropped (set aside by the player). */
-export const QL_TUNE = {offered: 3, offerDays: 4, open: 4, days: 12, reach: 6, purpose: true, first: true, offer: true, later: true};      // (later, iq-m5-111: the Steward takes up the best offered quest when room frees, by the Charter's QUESTS switch; days: a quest with a limit runs so many days once taken up)      // (later: the Steward takes up an offered quest when room frees; purpose, first, offer: the visit's purpose, a quest step first, offered quests; off brings back the old ways, for the balance tools)
+export const QL_TUNE = {offered: 3, offerDays: 4, days: 12, reach: 6, purpose: true, first: true, offer: true, later: true};      // (later, iq-m5-111: the Steward takes up the best offered quest when room frees, by the Charter's QUESTS switch; days: a quest with a limit runs so many days once taken up)      // (later: the Steward takes up an offered quest when room frees; purpose, first, offer: the visit's purpose, a quest step first, offered quests; off brings back the old ways, for the balance tools)
+/* quests in hand (iq-m5-317b, the user, 18 Nov: the book showed nothing in hand while ACCEPT said the Company's hands were
+   full, the legends it was looking into counted but never listed): one rule for the limit and the book. heldQuests are
+   every town quest the guild holds open (each listed in the quest book under PURSUING or IN HAND, sim/questlog.js), and
+   the room rises with rank: four at ranks F and E, six at D and C, eight at B, ten at A and S */
+const CAP_BY_RANK = {F: 4, E: 4, D: 6, C: 6, B: 8, A: 10, S: 10};
+export const questCap = g => CAP_BY_RANK[(g && g.realm && g.realm.rank) || 'F'] || 4;
+export const heldQuests = g => ((g && g.life && g.life.quests) || []).filter(q => q.state === 'open');
+export const questsFull = g => heldQuests(g).length >= questCap(g);
+export const FULL_WORDS = 'The Company has its hands full: give a quest up first (GIVE IT UP on its card), or let one finish.';
+/* open quests that can no longer be finished lapse, each with a line saying why (hourly, and when a save is loaded): its
+   place gone, its giver gone, the dungeon it sends the Company to gone, the one to speak with gone; a legend the Company
+   meant to look into while it stayed in the legend's own place goes back among the LEGENDS once the Company has left
+   (looked into again on its next stay there: nothing lost). Returns how many it tidied */
+export function tidyQuests(g){
+  if (!g || !g.life || !Array.isArray(g.life.quests)) return 0; const L = g.life, H = hourOf(g); let n = 0;
+  for (let i = L.quests.length - 1; i >= 0; i--){ const q = L.quests[i]; if (!q || q.state !== 'open') continue; const st = (q.steps || [])[q.step] || {};
+    if (q.kind === 'legend' && L.place !== q.place && (q.place == null || placeById(q.place))){ const rec = (L.legends || {})[q.legend]; if (rec && rec.state === 'looking') rec.state = 'heard';
+      L.quests.splice(i, 1); n++; continue; }
+    const gonePl = [q.place, st.place].find(id => id && !placeById(id)), npc = st.npc && (st.k === 'talk' || st.k === 'handin') ? st.npc : null;
+    const S = st.k === 'clear' && st.site && !q.qdPending ? siteById(st.site) : null;
+    const why = gonePl ? `${pn(gonePl)} is gone, and what was asked with it` : q.giver && !personById(q.giver) ? 'the one who asked it has gone' : npc && !personById(npc) ? 'the one to speak with has gone'
+      : st.k === 'clear' && st.site && !q.qdPending && (!S || S.gone) ? 'the dungeon it sent the Company to is gone' : null;
+    if (!why) continue;
+    q.state = 'lapsed'; q.end = H; q.handinBy = null; q.why = why; beat(q, H, `It lapsed: ${why}.`); log(L, H, q.place, `"${q.name}" lapses: ${why}.`, -1);
+    if (g.realm && g.realm.feed) feed(g, `"${q.name}" lapses: ${why}.`); n++; }
+  return n; }
 /* take up an offered town quest (the player, or the Steward when room frees up): its dungeon opens now; null when done,
    else why not in words */
 export function takeUpLife(g, q, by){
   const L = fixLife(g), H = hourOf(g); if (!q || q.state !== 'offered') return 'That quest is no longer offered.';
-  if (L.quests.filter(x => x.state === 'open').length >= QL_TUNE.open) return 'The Company has its hands full: drop a quest first.';
+  if (questsFull(g)) return FULL_WORDS;
   if (!placeById(q.place)){ q.state = 'lapsed'; q.why = 'the place it was offered in has moved on'; return 'The place that asked has moved on, and the quest with it.'; }      /* (a fair or a camp packed up before anyone took it up, iq-m5-306) */
   if (q.qdPending){ const kd = Q[q.kind], r = rng(hashSeed('qtake', g.realm.seed, q.id, H)), giver = personById(q.giver);
     const sp = giver && qdSpec(g, kd, q.kind, questCtx(g, L, q.place, q.giver, r), r, giver, q.place, q.steps, q), rec = sp && openQD(g, 'life:' + q.id, sp);
@@ -998,10 +1024,9 @@ function questCtx(g, L, place, giverId, r){
 }
 function offerQuest(g, L, place, giverId, H, r, v){
   // offered or accepted (iq-m5-064; the quest rework, iq-m5-111): the Steward takes a quest up by the Charter's QUESTS
-  // switch while the Company has room (four at once): all work that suits it, only paid work, or none; else it is only
+  // switch while the Company has room (four at once at ranks F and E, more as the rank rises: questCap): all work that suits it, only paid work, or none; else it is only
   // offered, in the QUESTS log for the player to take up, haggle over or let lapse
-  const open = L.quests.filter(q => q.state === 'open'), offered = L.quests.filter(q => q.state === 'offered'); if (open.length >= 4 && (offered.length >= QL_TUNE.offered || !QL_TUNE.offer)) return;
-  const full = open.length >= 4;
+  const open = L.quests.filter(q => q.state === 'open'), offered = L.quests.filter(q => q.state === 'offered'), full = questsFull(g); if (full && (offered.length >= QL_TUNE.offered || !QL_TUNE.offer)) return;
   const pop = population(place), first = personById(giverId);
   // a follow-up a choice opened here (the miller's grudge, the letter's real reader) comes first, when its time has come
   const FU = v && v.only ? -1 : (L.follow || []).findIndex(f => f.place === place && H >= f.after && Q[f.kind] && !open.some(o => o.kind === f.kind) && !offered.some(o => o.kind === f.kind));
@@ -1044,7 +1069,7 @@ function lifeQuestsHour(g, L, H){
   if (H % 6) return;
   for (const q of L.quests) if (q.state === 'offered' && H > q.until){ q.state = 'lapsed'; q.why = 'nobody took it up in time'; q.end = H; lapsedToRival(g, L, q, H); }
   for (const q of L.quests) if (q.state === 'open' && q.until != null && H > q.until) lateOrLapse(g, L, q, H);
-  if (!QL_TUNE.later || L.quests.filter(q => q.state === 'open').length >= QL_TUNE.open) return;
+  if (!QL_TUNE.later || questsFull(g)) return;
   const best = L.quests.filter(x => x.state === 'offered' && stewardTakes(g, x.kind, x.steps)).sort((a, b) => questWorth(g, b) - questWorth(g, a))[0];
   if (best && !takeUpLife(g, best, 'steward')) feed(g, `The Steward takes up "${best.name}" for ${(personById(best.giver) || {name: pn(best.place)}).name}, now the Company has room.`);
 }
@@ -1302,9 +1327,8 @@ const EVENTS = [
 const rngOf = (a, b) => rng(hashSeed('ev', a.id, b ? b.id : '-'));
 function worldDay(g, L, H){
   const day = Math.floor(H / 24); if (day === L.lastDay) return; L.lastDay = day;
-  // a quest whose place has gone (a fair packed up, a camp struck) cannot be finished: it lapses, and the journal says so
-  for (const q of (L.quests || [])){ if (q.state !== 'open') continue; const st = q.steps[q.step] || {}, gone = [q.place, st.place].find(id => id && !placeById(id));
-    if (gone){ q.state = 'lapsed'; log(L, H, q.place, `"${q.name}" lapses: ${pn(gone)} is gone, and what was asked with it.`, -1); } }
+  // a quest that can no longer be finished (its place, giver or dungeon gone) lapses with its reason (tidyQuests, iq-m5-317b)
+  tidyQuests(g);
   const known = Object.keys(L.places).sort((a, b) => L.places[b].last - L.places[a].last).slice(0, 10);
   for (const id of known){ const P = placeById(id); if (!P) continue; const pop = population(id), rec = placeRec(L, id), r = rng(hashSeed('worldday', g.realm.seed, day, id));
     rec.price = clamp(1 + (rec.price - 1)*.85, .85, 1.25);
@@ -1417,7 +1441,7 @@ function beginStay(g, L, place, H){
 }
 /* a friend's favour (sim/friends.js): one step, a search here or a word carried to another town */
 function offerFavour(g, L, place, p, hero, H, r){
-  const open = L.quests.filter(q => q.state === 'open'); if (open.length >= 4 || open.some(q => q.kind === 'favour')) return null;
+  const open = heldQuests(g); if (questsFull(g) || open.some(q => q.kind === 'favour')) return null;
   const c = questCtx(g, L, place, p.id, r), search = r() < .5, steps = search ? [{k: 'search', place}] : [{k: 'visit', place: c.other(r)}];
   const text = search ? `${p.name} has lost something dear somewhere in ${pn(place)}, and asks ${hero} to help look for it.` : `${p.name} asks ${hero} to carry word to family in ${pn(steps[0].place)}.`;
   const Qn = {id: L.qn++, kind: 'favour', name: 'A Friend\'s Favour', giver: p.id, place, steps, step: 0, state: 'open', start: H, until: H + 24*20, text};
@@ -1440,6 +1464,7 @@ function endStay(g, L, H){
   for (const [n, a] of Object.entries(L.acts || {})) if (a && (A.find(x => x.id === a.id) || {}).ps && g.heroes[n]) finish(g, L, n, a, H);
   if (L.scene && L.scene.place === L.place) L.scene = null;
   const place = L.place; L.place = null; L.acts = {}; L.purpose = null;
+  tidyQuests(g);      // a legend the Company meant to look into here goes back among the LEGENDS (iq-m5-317b)
   const lines = L.log.filter(e => e.place === place && e.h >= L.since && e.luck);
   if (place && lines.length) feed(g, `From ${(placeById(place) || {name: (placeRec(L, place) || {}).name || 'the fair'}).name}: ${lines.slice(-2).map(e => e.text.replace(/^(LUCKY|SPOTTED IT)! /, '')).join(' ')}`);
 }

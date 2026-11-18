@@ -23,7 +23,7 @@
    'life:<id>'. Deterministic: nothing here draws from a random stream (haggling and choices roll in sim/life.js). */
 import { epicEntries, answerEpic } from './epic.js';
 import { fixArcs, arcById, journal, KIND_WORD, arcTaken, storyPaced, storyWhen, arcBeats, arcAsk, answerArc, arcAskHour, ownAway, ownWaitWords } from './arcs.js';
-import { fixLife, QUESTS, stepText, personById, takeUpLife, QL_TUNE, questsMode, stewardTakes, questWorth, haggleQuest, answerFork, relWord, termsGold, beat } from './life.js';
+import { fixLife, QUESTS, stepText, personById, takeUpLife, QL_TUNE, questsFull, heldQuests, questsMode, stewardTakes, questWorth, haggleQuest, answerFork, relWord, termsGold, beat } from './life.js';
 import { QK, askLine, lateWords, hasLimit } from './questkinds.js';
 import { placeById, REGIONS, SERVICES } from './world.js';
 import { siteById, blocked, siteLevel, dayNo, rankIndex, HOUR } from './realm.js';
@@ -147,7 +147,7 @@ function osricLine(g, e, order){
     if (m === 'paid' && !((q && q.terms && q.terms.gold) || termsGold(g, q ? q.kind : '') > 0)) return 'There is no pay in it, and the Charter says paid work only. Accept it yourself if you want it done.';
     if (t.far) return `${t.far}: I leave journeys like that to you. Accept it and PURSUE NOW, and I will see it done.`;
     if (q && !stewardTakes(g, q.kind, q.steps)) return 'It is beyond the Company for now. Accept it if you like; I would wait until it is stronger.';
-    if ((fixLife(g).quests || []).filter(x => x.state === 'open').length >= QL_TUNE.open) return 'The Company has its hands full. I will take this up when room frees, if it is still on offer, unless you give something up for it.';
+    if (questsFull(g)) return 'The Company has its hands full. I will take this up when room frees, if it is still on offer, unless you give something up for it.';
     return 'The Charter lets me take this one on. I will, when room frees, unless you say otherwise.'; }
   if (e.state === 'inhand') return e.tracked ? 'The Company is on it now, as you asked.' : 'The Company is on it now.';
   if (e.state !== 'accepted') return null;
@@ -171,14 +171,14 @@ export function questLog(g){
       why: KIND_WHY[a.kind] + (rw.length ? ` Its end brings ${listOf(rw)}.` : ''), target: t, by: Q.acc[key] ? 'you' : 'the Steward', canDrop: a.kind !== 'main', story: null,
       giver: null, say: null, needs: needsOf(g, s, t), terms: rw, due: {none: 'No set day: the story keeps its own time.'}, beats,
       ask: AA && AA.id === e.id ? {arc: true, text: AA.text, opts: AA.opts.map(o => ({id: o.key, label: o.label, means: o.text})), def: AA.def} : null, ahead: null}); }
-  for (const q of L.quests){ if (q.kind === 'legend') continue; const K = QK[q.kind] || {}, key = 'life:' + q.id, s = q.steps[q.step], giver = personById(q.giver), place = (placeById(q.place) || {name: (L.places[q.place] || {}).name || 'a place now gone'}).name;
+  for (const q of L.quests){ if (q.kind === 'legend' && q.state !== 'open') continue; const K = QK[q.kind] || {}, key = 'life:' + q.id, s = q.steps[q.step], giver = personById(q.giver), place = (placeById(q.place) || {name: (L.places[q.place] || {}).name || 'a place now gone'}).name;
     const live = q.state === 'open' || q.state === 'offered', t = live ? farOf(g, q.endWait ? {wait: 'A choice waits for the guild\'s answer.', chip: 'A CHOICE', choice: true} : lifeTarget(g, q, s), key) : null;
     const state = q.state === 'open' ? (inHand(g, t) ? 'inhand' : 'accepted') : q.state;
     const qw = s && s.qd && q.state === 'open' ? qdJournal(g, key) : '', N = giver && L.npcs[giver.id], best = N ? Object.entries(N.rel).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0] : null;
     const now = live ? (q.endWait ? 'Choose how it ends.' : stepText(s) + (qw ? ' ' + qw : '')) : null;
-    out.push({key, src: 'life', kind: q.kind === 'favour' ? 'A FRIEND\'S FAVOUR' : q.kind === 'thanks' ? 'A TOWN\'S THANKS' : 'A TOWN QUEST', tip: 'townQuest', main: false, title: q.name, state, tracked: Q.track === key,
+    out.push({key, src: 'life', kind: q.kind === 'favour' ? 'A FRIEND\'S FAVOUR' : q.kind === 'thanks' ? 'A TOWN\'S THANKS' : q.kind === 'legend' ? 'A LOCAL LEGEND' : 'A TOWN QUEST', tip: q.kind === 'legend' ? 'legendQuest' : 'townQuest', main: false, title: q.name, state, tracked: Q.track === key,
       need: live ? now : q.state === 'done' ? `Seen through${giver ? ` for ${giver.name}, ${giver.role} in ${place}` : ''}.` : q.why ? `It lapsed: ${q.why}.` : q.state === 'dropped' ? 'You gave it up.' : 'It lapsed: too long without word.', now,
-      where: t && (t.place || t.site) ? placeName(t.place || t.site) : place, why: `${giver ? `${giver.name}, ${giver.role} in ${place}, asks it.` : `Asked in ${place}.`}`,
+      where: t && (t.place || t.site) ? placeName(t.place || t.site) : place, why: q.kind === 'legend' ? `A legend of ${place} the Company means to look into while it stays there; once it moves on, the legend waits among the LEGENDS for its next stay.` : `${giver ? `${giver.name}, ${giver.role} in ${place}, asks it.` : `Asked in ${place}.`}`,
       target: t, by: q.by === 'you' ? 'you' : 'the Steward', canDrop: q.kind !== 'thanks', story: q.text || null, since: q.start, end: q.end,
       giver: giver ? {id: giver.id, name: giver.name, role: giver.role, place: q.place, placeName: place, runs: giver.head && giver.work ? (SERVICES[giver.work] || giver.work).toLowerCase() : null, feel: best ? `${relWord(best[1])} to ${best[0]}` : null} : null,
       say: askLine(q, q.words), needs: live ? needsOf(g, s, t) : [], terms: lifeTerms(g, q, giver && giver.name.split(' ')[0]), due: live ? lifeDue(g, q) : null,
@@ -195,7 +195,15 @@ export function questLog(g){
   return out.sort((a, b) => rank(a) - rank(b));
 }
 function groupOf(e){ if (!['inhand', 'accepted', 'offered'].includes(e.state)) return 'past'; if (e.state === 'offered') return 'offered'; if (e.tracked) return 'pursuing';
-  if (e.state === 'inhand') return 'inhand'; const t = e.target || {}; return t.wait || t.far ? 'waiting' : 'inhand'; }
+  if (e.state === 'inhand' || e.src === 'life') return 'inhand';      // a town quest held is always IN HAND, its chip saying what it waits on (iq-m5-317b: the book and the limit count the same)
+  const t = e.target || {}; return t.wait || t.far ? 'waiting' : 'inhand'; }
+/* the town quests the book lists under PURSUING and IN HAND: what the limit counts (sim/life.js questsFull), one rule */
+export const bookInHand = (g, log) => (log || questLog(g)).filter(e => e.src === 'life' && (e.group === 'pursuing' || e.group === 'inhand'));
+/* the policing (tools/police/quests317b.mjs): every open quest the guild holds is in the book in hand, and the counts agree */
+export function heldFaults(g, log){ const listed = new Set(bookInHand(g, log).map(e => e.key)), held = heldQuests(g), out = [];
+  for (const q of held) if (!listed.has('life:' + q.id)) out.push({k: 'hidden', key: 'life:' + q.id, text: `"${q.name}" (${q.kind}) is held open but not in the book in hand`});
+  if (listed.size !== held.length) out.push({k: 'count', text: `the limit counts ${held.length} and the book lists ${listed.size} in hand`});
+  return out; }
 export const questEntry = (g, key) => questLog(g).find(e => e.key === key) || null;
 export const isLive = e => e && ['inhand', 'accepted', 'offered'].includes(e.state);
 
@@ -217,13 +225,15 @@ export function declineQuest(g, key){
 /* what giving a quest up costs, said before it is done */
 export function giveUpCost(g, key){ const e = questEntry(g, key); if (!e) return null; if (!e.canDrop) return e.main ? 'The guild\'s own story cannot be given up.' : e.src === 'set' ? 'A set\'s quest stays in the book until the set is whole: the Steward only goes now and then.' : 'A town\'s thanks cannot be given up.';
   if (e.src === 'arc') return 'It stays in the log: take it up again whenever you like.';
+  if (e.kind === 'A LOCAL LEGEND') return 'Nobody minds: it goes back among the LEGENDS, and the Company may look into it on another stay.';
   const n = e.giver ? e.giver.name.split(' ')[0] : 'The one who asked'; return `${n} will not forget it: a little goodwill lost, and ${e.giver ? e.giver.placeName : 'the town'} hears of it.`; }
 export function dropQuest(g, key){
   const Q = fixQlog(g), e = questEntry(g, key); if (!e || !['accepted', 'inhand'].includes(e.state)) return 'That quest is not in hand.';
   if (!e.canDrop) return e.main ? 'The guild\'s own story cannot be given up.' : e.src === 'set' ? 'A set\'s quest stays in the book until the set is whole.' : 'A town\'s thanks cannot be given up.';
   if (Q.track === key) Q.track = null;
   if (e.src === 'arc'){ Q.drop[key] = true; delete Q.acc[key]; }
-  else { const L = fixLife(g), q = lifeQ(g, key); if (q){ q.state = 'dropped'; q.end = hourOf(g); q.handinBy = null; beat(q, hourOf(g), 'The guild gives it up.');
+  else { const L = fixLife(g), q = lifeQ(g, key); if (q && q.kind === 'legend'){ const rec = (L.legends || {})[q.legend]; if (rec && rec.state === 'looking') rec.state = 'heard'; L.quests.splice(L.quests.indexOf(q), 1); }      // a legend given up goes back among the LEGENDS (iq-m5-317b)
+    else if (q){ q.state = 'dropped'; q.end = hourOf(g); q.handinBy = null; beat(q, hourOf(g), 'The guild gives it up.');
     const gv = personById(q.giver); if (gv){ const N = L.npcs[gv.id] || (L.npcs[gv.id] = {rel: {}, met: 0}); for (const n of ((g.company || {}).members || [])) N.rel[n] = Math.max(-1, (N.rel[n] || 0) - .2); const M = N.mem || (N.mem = {}); M.letdown = Math.min(9, (M.letdown || 0) + 1); } } }
   const N = nextStop(g); if (N && N.quest === key) g.realm.next = null;
   feedLine(g, `You give up "${e.title}".${e.src === 'arc' ? ' It stays in the log: take it up again whenever you like.' : ''}`);
