@@ -8,6 +8,7 @@ import { blit } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { itemIcon } from './gearart.js';
 import { drawCurio } from './curioart.js';
+import { CURIOS } from '../sim/curios.js';      /* (a curio's tip only when it is a known curio; else the cabinet's, iq-m5-319) */
 import { drawRelic } from './relicart.js';
 
 const GOLD = '#e8b04a', DIM = '#a89c88', FAINT = '#6e6658';
@@ -15,7 +16,7 @@ const GEMC = {ruby: '#e84a4a', sapphire: '#4a7ae8', emerald: '#4ac87a', topaz: '
 /* the blocks for the hero page: a heading, the tiles in rows, the pack's line */
 export function packStrip(h, g, x, w, B, maxRows){      /* (maxRows: the hero page held to one page shows that many rows, the last tile +N opening the whole pack, 13 Nov) */
   const G = h.guild, P = fixPack(G), tiles = [];
-  for (const it of P.items) tiles.push(it.kind === 'curio' ? {k: 'curio', it, tip: 'curio:' + it.id} : {k: 'gear', it, tip: {item: it}});
+  for (const it of P.items) tiles.push(it.kind === 'curio' ? {k: 'curio', it, tip: it.id && CURIOS[it.id] ? 'curio:' + it.id : 'cabinet'} : {k: 'gear', it, tip: {item: it}});
   for (const r of P.relics) tiles.push({k: 'relic', id: r.id, tip: 'relic:' + r.id});
   for (const q of P.gems) tiles.push({k: 'gem', gem: q.gem || q, tip: `gem:${(q.gem || q).k}:${(q.gem || q).t || 0}`});
   B.push({h: 14, draw: by => { h.tipT(g, 'THE COMPANY\'S PACK', x + 10, by + 3, GOLD, 'left', 'pack'); if (tiles.length) T(g, 'tap one for what it is', x + 16 + textWidth('THE COMPANY\'S PACK'), by + 3, FAINT); }});

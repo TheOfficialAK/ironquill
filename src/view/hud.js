@@ -1506,7 +1506,7 @@ export class Hud {
     // the height when a tab or page changes it, so the sheet grows or shrinks instead of snapping
     if (!this._measuring && !FULL_SHEETS.has(m.k)){ const need = this.measureSheet(run, W, H, y0, navY, top0); if (need) h = Math.min(need, full); }
     const hc = this._measuring ? h : sheetHeight(this.anim, m, h), bottom = foot ? navY - 8 - SHEET_FOOT : top0 + h;
-    this._geo = [8, bottom - hc, W - 16, hc]; this._pageSlack = h - hc; this.footOn = foot; this.sheetTop = bottom - hc; if (!this._measuring) this.sheetEasing = hc !== h;      /* (still easing: no quiet frame, view/framepace.js, iq-m5-281) */
+    this._geo = [8, bottom - hc, W - 16, hc]; this._pageSlack = h - hc; this.footOn = foot; this.sheetTop = bottom - hc; if (!this._measuring){ this.sheetEasing = hc !== h; this.pagerTop = null; }      /* (the pager's row this frame, read by drawNote, iq-m5-319) */      /* (still easing: no quiet frame, view/framepace.js, iq-m5-281) */
     if (hc !== h){ g.save(); g.beginPath(); g.rect(0, bottom - hc - 16, W, hc + 16); g.clip(); }
     const n0 = DRAWN.n; PATH.m = m; try { this.drawSheet(g, run, W, H, y0, navY); } finally { PATH.m = null; } this._geo = null; this._pageSlack = 0;
     // a sheet that draws nothing (the user, 11 Nov, point 19: a blank sheet after a guild page): closed, back where it came
@@ -2691,6 +2691,7 @@ export class Hud {
       const cx = bx + bw/2, cy = y + 9; for (let i = 0; i < 5; i++) g.fillRect(Math.round(cx + dir*(i - 2)), cy - (4 - i), 1, 1 + 2*(4 - i));
       { const PH = Math.max(36, this.thumb(0)); this.hits.push({x: bx - 6, y: y + 9 - PH/2, w: bw + 12, h: PH, fn: () => set((page + dir + pages) % pages)}); } }      // (a thumb's tap: what is drawn over it first keeps its own, iq-m5-215)
     T(g, `PAGE ${page + 1} OF ${pages}`, x + w/2, y + 6, CREAM, 'center');
+    if (!this._measuring && !this._ghost) this.pagerTop = this.pagerTop == null ? y : Math.min(this.pagerTop, y);      /* (where a sheet's pager sits: a note keeps clear of it, iq-m5-319) */
   }
   /* the forge: work on gear, the gem pouch, new pieces, and who is at the anvil (smiths, a hired journeyman, a master) */
   forgeSheet(g, x, y, w, h, closeBtn, para){
@@ -2886,7 +2887,8 @@ export class Hud {
   }
   drawNote(g, W, navY){ if (!this.note) return; const lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), up = isSheet(this._modal) && this.sheetTop != null ? this.sheetTop - 16 - th : -1,
       ny = up >= (this.headerB || 60) ? up : navY - 8 - th - (isSheet(this._modal) && this.footOn ? SHEET_FOOT + 2 : 0);      // above the sheet where there is room (never over its last rows), else above its BACK bar
-    let NY = ny; { const cap = !isSheet(this._modal) ? (this.mode === 'realm' && this.realmMap && this.realmMap.keepOut && this.realmMap.keepOut[0] ? this.realmMap.keepOut[0].y : this.footerT) : null; if (cap && NY + th > cap - 4) NY = Math.max(this.headerB || 60, cap - 4 - th); } if (this.sceneToast && this.toastTop != null && this.mode !== 'scene' && NY + th > this.toastTop - 4) NY = Math.max(this.headerB || 60, this.toastTop - 4 - th);      /* (never over a scene's closing card, iq-m5-306) */      /* (over a scene: above its cards and chips, never on them: iq-m5-215) */
+    let NY = ny; if (up < (this.headerB || 60) && isSheet(this._modal) && this.pagerTop != null && NY + th > this.pagerTop - 4) NY = Math.max(this.headerB || 60, this.pagerTop - 4 - th);      /* (inside a sheet the note sits above its pager, never on PAGE 1 OF 2 or its arrows: the UI audit's hero-note, iq-m5-319) */
+    { const cap = !isSheet(this._modal) ? (this.mode === 'realm' && this.realmMap && this.realmMap.keepOut && this.realmMap.keepOut[0] ? this.realmMap.keepOut[0].y : this.footerT) : null; if (cap && NY + th > cap - 4) NY = Math.max(this.headerB || 60, cap - 4 - th); } if (this.sceneToast && this.toastTop != null && this.mode !== 'scene' && NY + th > this.toastTop - 4) NY = Math.max(this.headerB || 60, this.toastTop - 4 - th);      /* (never over a scene's closing card, iq-m5-306) */      /* (over a scene: above its cards and chips, never on them: iq-m5-215) */
     if (this.resBox){ const B = this.resBox, top = (this.headerB || 0) + 4;      /* a contract's summary card up: the note above it, else below it, else held until it is put away (never over its lines) */
       if (B.y - 4 - th >= top) NY = B.y - 4 - th; else if (B.y + B.h + 4 + th <= navY - 4) NY = B.y + B.h + 4; else { this.note.t = Math.min(this.note.t, .4); return; } }
     g.globalAlpha = Math.max(0, Math.min(1, (3.2 - this.note.t)*3)); panel(g, x, NY, tw, th); lines.forEach((l, i) => T(g, l, W/2, NY + 4 + i*10, CREAM, 'center')); g.globalAlpha = 1; }
