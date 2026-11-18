@@ -800,7 +800,8 @@ export class WorldView {
         const k = ch.bridge.reduce((a, i) => Math.max(a, i % d.W + ((i/d.W) | 0)), 0) + 1.15;      // the near rail: before whoever stands beyond it
         nearBridge.push([k, () => drawBridgeSpan(g, d, ch, S, 'near', variant, unsafe, fallen, now)]); } }
     if (PZA) for (const [c, r, x, y] of cells){ const i = r*d.W + c;
-      if (!(d.bridge && d.bridge[i]) && at(c, r) === TILE.SEAL){ const p = PZA.get(i); if (p && p.look === 'water') drawDeepWater(g, x, y, now, (c*5 + r*3) % 7); } }
+      if (!(d.bridge && d.bridge[i]) && at(c, r) === TILE.SEAL){ const p = PZA.get(i); if (p && p.look === 'water'){ const wetAt = (cc, rr) => cc >= 0 && rr >= 0 && cc < d.W && rr < d.H && !(d.bridge && d.bridge[rr*d.W + cc]) && at(cc, rr) === TILE.SEAL && (PZA.get(rr*d.W + cc) || {}).look === 'water';
+        drawDeepWater(g, x, y, now, (c*5 + r*3) % 7, [wetAt(c, r - 1), wetAt(c + 1, r), wetAt(c, r + 1), wetAt(c - 1, r)]); } } }      /* (one body of water: no rim between two cells of it, iq-m5-321) */
     const HELP = {spr, glow, blit, V: this, S};      // what a town's set piece draws with (view/townstage.js)
     if (run.stageGround) for (const f of run.stageGround) f(g, now, HELP);      // a town's happening on the ground: flood water, soot, spilt slates
     // cities: the buildings stand closed (view/buildart.js); each throws a soft shadow to the lower right, away from the light

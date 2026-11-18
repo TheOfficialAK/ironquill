@@ -85,12 +85,19 @@ function rubble(g, x, y, s){
     g.fillStyle = R.rock[0]; g.fillRect(Math.round(px - w*.5), Math.round(py - h*1.3), 2 + k, 1); }
 }
 /* (the chasm's pit and its bridge: view/pitart.js, iq-m5-059) */
-/* deep water filling a passage: dark, rippling, a glint or two */
-export function drawDeepWater(g, x, y, now, s){
-  const dia = [P(x, y, 0, 0), P(x, y, 1, 0), P(x, y, 1, 1), P(x, y, 0, 1)];
-  poly(g, dia, R.water[2]); poly(g, [P(x, y, .1, .1), P(x, y, .9, .1), P(x, y, .9, .9), P(x, y, .1, .9)], R.water[3]);
-  for (let k = 0; k < 2; k++){ const t = (now*.35 + k*.5 + s*.13) % 1, [a, b] = P(x, y, .2 + .6*t, .3 + .4*((k + s) % 2)); g.fillStyle = `rgba(207,230,255,${(.5*(1 - t)).toFixed(2)})`; g.fillRect(Math.round(a) - 2, Math.round(b), 4, 1); }
-  const [gx, gy] = P(x, y, .35, .25); g.fillStyle = R.water[0]; g.fillRect(Math.round(gx), Math.round(gy), 3, 1);
+/* deep water filling a passage: one body of dark water over the whole flooded stretch (iq-m5-321; the user, 18 Nov: two
+   squares side by side "meant to look like steps going down or something? it's a repeated design"): each cell its
+   deep middle with no rim of its own, a shallower band, the wet line and a lit lip only on a side that meets dry floor
+   (wet: [north, east, south, west], whether the neighbour is water too), so cells of water join with no seam; ripples
+   and a glint */
+export function drawDeepWater(g, x, y, now, s, wet){ wet = wet || [false, false, false, false];
+  poly(g, [P(x, y, 0, 0), P(x, y, 1, 0), P(x, y, 1, 1), P(x, y, 0, 1)], R.water[3]);
+  const B = .2, side = [[[0, 0], [1, 0], [1, B], [0, B]], [[1 - B, 0], [1, 0], [1, 1], [1 - B, 1]], [[0, 1 - B], [1, 1 - B], [1, 1], [0, 1]], [[0, 0], [B, 0], [B, 1], [0, 1]]],
+    lip = [[[0, 0], [1, 0]], [[1, 0], [1, 1]], [[0, 1], [1, 1]], [[0, 0], [0, 1]]];
+  for (let k = 0; k < 4; k++) if (!wet[k]){ poly(g, side[k].map(([c, r]) => P(x, y, c, r)), R.water[2]);
+    const [[c0, r0], [c1, r1]] = lip[k], a = P(x, y, c0, r0), b2 = P(x, y, c1, r1); g.strokeStyle = k < 2 ? R.water[0] : R.water[1]; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(a[0]) + .5, Math.round(a[1]) + .5); g.lineTo(Math.round(b2[0]) + .5, Math.round(b2[1]) + .5); g.stroke(); }
+  for (let k = 0; k < 2; k++){ const t = (now*.35 + k*.5 + s*.13) % 1, [a, b] = P(x, y, .2 + .6*t, .3 + .4*((k + s) % 2)); g.fillStyle = `rgba(207,230,255,${(.45*(1 - t)).toFixed(2)})`; g.fillRect(Math.round(a) - 2, Math.round(b), 4, 1); }
+  if (s % 3 === 0){ const [gx, gy] = P(x, y, .35 + (s % 2)*.3, .25 + (s % 5)*.1); g.fillStyle = R.water[0]; g.fillRect(Math.round(gx), Math.round(gy), 3, 1); }
 }
 /* a raised cell (the lair's dais, a great hall's gallery): its step faces where it meets the floor below; the top is the
    caller's floor drawn lifted */
