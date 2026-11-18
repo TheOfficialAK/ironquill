@@ -1980,7 +1980,7 @@ function furnish(b, C){
     case 'temple': case 'shrine': {
       put('f_altar', cx, iy) || back('f_altar'); put('f_candelabra', cx - 2, iy); put('f_candelabra', cx + 2, iy);
       if (svc === 'temple'){ for (let y = iy + 3; y < Y1; y += 2) for (const x of [cx - 3, cx + 2]){ if (!seatAt('pew', x, y, x + .5, iy)){ put('f_bench', x, y); put('f_bench', x + 1, y); } } put('statue', ix, Y1); put('statue', X1, Y1);      // pews turned to the altar (iq-m5-068)
-        for (let y = iy + 1; y <= Y1; y++) decals.push({c: cx, r: y, type: 'd_runner'}); }
+        for (let y = iy + 1; y <= Y1; y++) decals.push({c: cx, r: y, type: 'd_runner', pal: 'crimson'}); }      /* (one runner up the nave to the altar, painted into the floor: view/carpet.js, iq-m5-320) */
       else put('f_fern', X1, Y1);
       wallDeco(['icross', 'ibanner', 'itapestry']); break; }
     case 'arms': case 'barracks': {
@@ -1997,7 +1997,7 @@ function furnish(b, C){
       for (const [x, y] of corners) svc === 'castle' ? put('statue', x, y) : inObj('pot', x, y, (x + y) % 4) || put('f_planter', x, y);
       if (svc === 'castle') for (let y = iy + 2; y < Y1; y += 3){ put('ipillar', ix + 1, y); put('ipillar', X1 - 1, y); }
       put('f_candelabra', ix, cy); put('f_candelabra', X1, cy);
-      for (let y = iy + 1; y <= Y1; y++) decals.push({c: cx, r: y, type: 'd_runner'});
+      for (let y = iy + 1; y <= Y1; y++) decals.push({c: cx, r: y, type: 'd_runner', pal: svc === 'manor' ? 'madder' : 'royal'});
       wallDeco(['itapestry', 'ibanner', 'itorch']); break; }
     case 'guild': {
       put('f_maptable', cx, cy); put('f_standard', cx - 2, iy); put('f_standard', cx + 2, iy); put('ichest', X1, iy); put('f_table', ix + 1, Y1 - 1); seatAt('chair', ix + 2, Y1 - 1, ix + 1, Y1 - 1) || put('f_stool', ix + 2, Y1 - 1); seatAt('chair', ix + 1, Y1 - 2, ix + 1, Y1 - 1); anyObj('weaponrack', 1, 2) || any('f_rack'); anyObj('pot', 1, 1);
@@ -2310,10 +2310,18 @@ function commonRoom(b, C, F){
   // booths down the east wall: a table between two high-backed settles, each booth its own (iq-m5-269)
   if (HL.seat === 'booths') for (let y = iy + 5; y + 1 <= Y1; y += 3){ const x = X1 - 1; if (!free3(x, y)) continue; if (!put('f_table', x, y, {test})) continue;
     const a = F.seatAt('settle', x, y - 1, x, y), c = F.seatAt('settle', x, y + 1, x, y); for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) took.add(at(xx, yy)); if (a || c) P.tables.push([x + .5, y + .5]); }
-  // long tables: a trestle board of two cells, stools and chairs down both sides, the room's guests together
-  if (HL.seat === 'long') for (let y = iy + 6; y + 1 <= Y1; y += 4) for (let x = ix + 2; x + 1 <= X1 - 1; x += 4){ let ok = true; for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 2; xx++) if (!inside(xx, yy) || keep.has(at(xx, yy)) || took.has(at(xx, yy))) ok = false;
-    if (!ok || !obj('longtable', x, y, 0, {in: b, test})) continue; for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 2; xx++) took.add(at(xx, yy));
-    for (const xx of [x, x + 1]) for (const yy of [y - 1, y + 1]) F.seatAt('chair', xx, yy, xx, y) || put('f_stool', xx, yy, {test}); P.tables.push([x + .5, y + .5], [x + 1.5, y + .5]); }
+  // long tables: one board as long as the room gives it, two to six cells, a bench of its length down both sides,
+  // the room's guests together (iq-m5-320, view/propart.js feastTable; was a board of two cells with chairs and stools)
+  if (HL.seat === 'long') for (let y = iy + 6; y + 1 <= Y1; y += 4){ let x = ix + 2;
+    while (x + 2 <= X1 - 1){ const clear = xx => { for (let yy = y - 1; yy <= y + 1; yy++) if (!inside(xx, yy) || keep.has(at(xx, yy)) || took.has(at(xx, yy))) return false; return true; };
+      if (!clear(x - 1) || !clear(x)){ x++; continue; }
+      let n = 1; while (n < 6 && x + n <= X1 - 1 && clear(x + n)) n++; if (!clear(x + n)) n--;      /* (a cell clear past its end to walk round it) */
+      if (n < 2){ x += Math.max(1, n); continue; }
+      const TB = 'feasttable' + n, BN = 'feastbench' + n, t = obj(TB, x, y, (hashSeed('pubtable', b.x, x, y) & 1) ? 0 : 2, {in: b, test}); if (!t){ x++; continue; }
+      obj(BN, x, y - 1, 0, {in: b, test}) || [...Array(n).keys()].forEach(k => put('f_stool', x + k, y - 1, {test}));
+      obj(BN, x, y + 1, 0, {in: b, test}) || [...Array(n).keys()].forEach(k => put('f_stool', x + k, y + 1, {test}));
+      for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + n; xx++) took.add(at(xx, yy));
+      for (let k = 0; k < n; k++) P.tables.push([x + k + .5, y + .5]); x += n + 2; } }
   for (let y = iy + 5; y <= Y1; y++) for (let x = ix + 1; x <= X1; x++){ if (!free3(x, y)) continue;
     if (!put('f_table', x, y, {test})) continue; let n = 0; for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) took.add(at(xx, yy));
     n += !!(F.seatAt('chair', x - 1, y, x, y) || put('f_stool', x - 1, y, {test})); n += !!(F.seatAt('chair', x + 1, y, x, y) || put('f_stool', x + 1, y, {test}));
@@ -2422,7 +2430,11 @@ function enrich(b, C){
   for (const [x, y] of wallCells){ if (cellsN() >= goal) break; place(pick(K.wall), x, y, 'wall'); }
   for (let t = 0; t < area*2 && cellsN() < goal; t++){ const x = ix + r.int(0, iw - 1), y = iy + r.int(0, ih - 1); if (x === ix || x === X1 || y === iy || y === Y1){ if (r() < .5) continue; } place(pick(K.floor), x, y, 'wall'); }
   // underfoot: a rug where people sit or trade, straw or ash on a working floor
-  if (K.rug){ const n = K.rug === 'd_runner' ? 0 : Math.max(1, Math.round(area/18)); for (let k = 0; k < n; k++){ const x = cx + r.int(-1, 1), y = cy + r.int(-1, 1); if (!decals.some(d => d.c === x && d.r === y)) decals.push({c: x, r: y, type: K.rug}); } }
+  // (a rug is one woven piece, iq-m5-320: a rectangle about the room's middle, two by one to three by two by the room's size,
+  // painted into the floor (view/carpet.js), never the odd cells scattered that drew as separate scraps)
+  if (K.rug){ const n = K.rug === 'd_runner' ? 0 : Math.max(1, Math.round(area/18)); if (K.rug !== 'd_rug') for (let k = 0; k < n; k++){ const x = cx + r.int(-1, 1), y = cy + r.int(-1, 1); if (!decals.some(d => d.c === x && d.r === y)) decals.push({c: x, r: y, type: K.rug}); }
+    else if (n){ const rw = area >= 40 ? 3 : 2, rh = area >= 24 ? 2 : 1, x0 = cx - Math.floor(rw/2), y0 = cy - Math.floor(rh/2) + r.int(0, 1), pal = ['crimson', 'royal', 'madder', 'plum', 'forest', 'ochre'][hashSeed('rug', b.x, b.y) % 6];
+      for (let yy = y0; yy < y0 + rh; yy++) for (let xx = x0; xx < x0 + rw; xx++) if (xx >= ix && xx <= X1 && yy >= iy && yy <= Y1 && !decals.some(d => d.c === xx && d.r === yy)) decals.push({c: xx, r: yy, type: 'd_rug', pal}); } }
   // hangings and shelves along the back walls where furnish left room (never the same twice running, src/world/place.js)
   const has = new Set(deco.filter(d => d.r === iy - 1 && d.c >= ix && d.c <= X1 && d.face === 'L' || d.c === ix - 1 && d.r >= iy && d.r <= Y1 && d.face === 'R').map(d => d.c + ',' + d.r));
   const slotsL = [], slotsR = []; for (let x = ix; x <= X1; x++) if (!has.has(x + ',' + (iy - 1)) && !has.has((x - 1) + ',' + (iy - 1)) && !has.has((x + 1) + ',' + (iy - 1))) slotsL.push([x, iy - 1]);

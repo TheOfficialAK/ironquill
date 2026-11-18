@@ -2,7 +2,7 @@
 // Quarter at rank S, every room at its top, stood still and panned at the usual zoom and at 1.6x, and zoomed out whole), with
 // the household filled to its beds (40 helpers of every kind, at home) and twelve more heroes at home, so the day's people
 // are all about. Run it against the tree before and after (each on its own server); the machine is shared, so run them
-// back to back. Usage: node tools/hallperf168.cjs [port] (SLOW=4 slows the CPU like a phone; HOUR=22 at night; SITE=forge:2 with a room being raised at that stage, iq-m5-198)
+// back to back. Usage: node tools/hallperf168.cjs [port] (SLOW=4 slows the CPU like a phone; GREAT=1 in the great hall, iq-m5-320; HOUR=22 at night; SITE=forge:2 with a room being raised at that stage, iq-m5-198)
 const { chromium } = require('playwright');
 const PORT = process.argv[2] || '8881';
 (async () => {
@@ -21,7 +21,9 @@ const PORT = process.argv[2] || '8881';
     q.setSpeed(1); q.hud.open({k: 'hallmap'}); }, [process.env.SITE || '', process.env.HOUR || '']);
   const cdp = await c.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', {rate: +(process.env.SLOW || 1)});
   await p.waitForTimeout(+(process.env.WARM || 8000));      // (the ground's chunks baked first)
-  for (const [name, z, pan, cam] of [['still', .8, false, [50, 40]], ['pan', .8, true, [50, 40]], ['pan at 1.6x', 1.6, true, [60, 45]], ['whole', .5, false, [44, 44]]]){
+  const CASES = process.env.GREAT ? [['great still', 1.15, false, [41, 32]], ['great pan', 1.15, true, [41, 32]], ['great at 1.6x', 1.6, false, [40, 30]]]      /* (GREAT=1: the great hall, its long tables and carpets, iq-m5-320) */
+    : [['still', .8, false, [50, 40]], ['pan', .8, true, [50, 40]], ['pan at 1.6x', 1.6, true, [60, 45]], ['whole', .5, false, [44, 44]]];
+  for (const [name, z, pan, cam] of CASES){
     await p.evaluate(([z, cam]) => { const q = window.__iq; q.zoom(z, 'hall'); q.hall.cam = cam; }, [z, cam]); await p.waitForTimeout(2500);
     const drag = pan ? (async () => { await p.waitForTimeout(100); for (let k = 0; k < 3; k++){ await p.mouse.move(330, 500); await p.mouse.down(); for (let i = 0; i < 24; i++){ await p.mouse.move(330 - i*11, 500 - i*4); await p.waitForTimeout(25); } await p.mouse.up(); } })() : null;
     const r = await p.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), fr = []; let last = performance.now(), on = true;

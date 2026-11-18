@@ -311,7 +311,7 @@ export const DOORWAY = [.92, 1.2];
    dims.top and on the table sprites' pixels as drawn (src/gfx/tabletop.js tableTop; tools/police/tables191.mjs) */
 export const TABLE_TOP = [.37, .45];
 /* the table- and desk-like pieces held to it: sprites (lowered as the atlas loads, gfx/tabletop.js TABLE_LOWER) and 3D models */
-export const TABLE_SPRITES = ['f_table', 'f_desk', 'f_maptable'], TABLE_MODELS = ['longtable', 'clothtable'];
+export const TABLE_SPRITES = ['f_table', 'f_desk', 'f_maptable'], TABLE_MODELS = ['longtable', 'clothtable', 'feasttable2', 'feasttable5', 'feasttable8', 'hightable3', 'hightable8'];      /* (the feast's long tables, iq-m5-320: each length built alike, the shortest, a middle and the longest held) */
 export const SCALE = {
   // the square's centrepieces, by the place's size
   fountain_grand: {h: [2.4, 3.4], across: [5, 7]}, fountain: {h: [1.6, 2.4], across: [4, 5]}, fountain_small: {h: [.6, 1.2], across: [2, 2]},
@@ -356,6 +356,8 @@ export const SCALE = {
   suitstand: {h: [1.1, 1.45]}, armstable: {h: [.55, .85], top: TABLE_TOP}, helmshelf: {h: [.9, 1.2]}, polerack: {h: [1.4, 1.75]}, swordbarrel: {h: [.6, .9]}, toolrack: {h: [.9, 1.2]}, cooltable: {h: [.25, .45]},
   potionshelf: {h: [.95, 1.25]}, alembic: {h: [.7, 1]}, herbtable: {h: [.45, .75], top: TABLE_TOP}, jewelcase: {h: [.6, .9], counter: [.45, .6]}, boltrack: {h: [.85, 1.15]}, garmentrail: {h: [.9, 1.2]},
   breadtable: {h: [.4, .65], top: TABLE_TOP}, goodsshelf: {h: [.9, 1.2]},
+  // a feast's long tables, their benches and the high table (iq-m5-320, view/propart.js feastTable): the board at the belt, a candle on it, the bench at the hip, the high table's candelabrum to the shoulder
+  ...Object.fromEntries([2, 3, 4, 5, 6, 7, 8].flatMap(n => [['feasttable' + n, {h: [.45, .75], top: TABLE_TOP}], ['feastbench' + n, {h: [.2, .3], seat: SEAT}]].concat(n >= 3 ? [['hightable' + n, {h: [.6, 1], top: TABLE_TOP}]] : []))),
   strongbox: {h: [.3, .5]}, coinheap: {h: [.05, .45]}, reservecoffer: {h: [.25, .6]}, chestpile: {h: [.2, .5]}, lockcage: {h: [.8, 1.15]}, treasurestand: {h: [.5, .95]}, raidspoils: {h: [.2, 1.1]}, quench: {h: [.38, .8]}, shieldrack: {h: [.6, 1]}, gearchest: {h: [.35, .6]}, spapool: {h: [.1, .2]}, hotspring: {h: [.2, .35]},
   // the signatures' (iq-m5-042): an iced slab at a counter's height, eel traps knee high, a weir's stakes and lantern a
   // little over half a man out of the water, the cabinet of curiosities a head taller than its keeper's waist

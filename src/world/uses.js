@@ -51,6 +51,8 @@ export const USES = {
   counter: U('wipe', .38, 'wiped down, goods and coin laid on it', {side: 'front', by: 'barkeep|innkeeper|serving|cellar|' + SHOP, hall: ['cook'], folk: true}),
   f_table: U('wipe', .38, 'wiped and laid, cleared after the meal', {by: 'serving|pot-boy|chambermaid|innkeeper|barkeep|cook|footman|guild|clerk|quartermaster|noble|watch', hall: ['cook', 'novice', 'clerk']}),
   longtable: U('wipe', .38, 'laid for the meal and cleared', {by: 'farmer|priest|serving|steward', hall: ['cook', 'novice']}),
+  /* the feast's long tables and the high table (iq-m5-320): laid down their length and cleared, by whoever serves in the room */
+  ...Object.fromEntries([2, 3, 4, 5, 6, 7, 8].flatMap(n => [['feasttable' + n, U('wipe', .38, 'laid down its length for the meal and cleared', {by: 'serving|pot-boy|chambermaid|innkeeper|barkeep|cook|footman|steward', hall: ['cook', 'novice']})]].concat(n >= 3 ? [['hightable' + n, U('wipe', .4, 'its linen laid and its silver set out', {side: 'front', by: 'serving|footman|steward|chambermaid', hall: ['cook', 'novice', 'clerk']})]] : []))),
   itable0: U('rummage', .38, 'searched in a dungeon', {search: true}), itable1: U('rummage', .38, 'searched in a dungeon', {search: true}),
   dresser: U('sort', .7, 'plates and jugs taken down and put back', {side: 'front', by: 'innkeeper|chambermaid|serving|cook|pot-boy', hall: ['cook', 'novice']}),
   breadrack: U('sort', .55, 'loaves set out and handed over', {by: 'baker|trader'}), f_sacks: U('rummage', .3, 'flour or grain scooped out', {by: 'baker|miller|ostler|groom|trader|factor|farmer|porter', hall: ['porter', 'cook', 'groom'], folk: true}),

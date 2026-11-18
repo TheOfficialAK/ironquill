@@ -2818,6 +2818,49 @@ function scaleZ(S, f){ return S.map(q => { const t = Object.assign({}, q); t.bb 
   else if (q.k === 'rod'){ const P = [q.p[0], q.p[1], q.p[2]*f], Q = [q.p[0] + q.a[0]*q.L, q.p[1] + q.a[1]*q.L, (q.p[2] + q.a[2]*q.L)*f], D = [Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]], L = Math.hypot(...D);
     t.p = P; t.L = L; t.a = D.map(v => v/L); }
   if (q.cut) t.cut = scaleZ(q.cut, f); return t; }); }
+/* long tables for a feast (iq-m5-320; the user, 18 Nov: "can we have grand big long tables or something"): one board of
+   any length, 2 to 8 cells, on trestles, laid down its whole length; benches of the same length for either side; and the
+   high table across the head of a great hall, its linen hanging to the floor on the side it faces. Built along x, one
+   cell deep, so a placer turns them a quarter to run along y (v >= 4, or the faced turns: four facings, lit after the
+   turn like everything else). The board at a person's belt (src/world/rules.js TABLE_TOP), a bench's seat at the hip.
+   look (v's low bits): a feast table's 1 its linen cloth over the board, 2 bare scrubbed boards (a mess hall's),
+   else a cloth runner down its middle; a high table's its band's colour */
+function feastTable(n, v, sd){ const T = 10, s = [], linen = v & 1, bare = v & 2, top = linen ? T + .35 : T;
+  s.push(box(.04, .1, T - 2.2, n - .04, .9, T, bare ? 'wood' : 'oak'));      // the board, its planks' ends showing
+  const legs = [.38]; for (let x = 2; x < n - .9; x += 2) legs.push(x); legs.push(n - .38);
+  for (const x of legs){ s.push(rod([x, .22, 0], [x, .46, T - 2.2], 1.5, 'oak'), rod([x, .78, 0], [x, .54, T - 2.2], 1.5, 'oak'), box(x - .07, .14, 0, x + .07, .86, 1.3, 'oak'), box(x - .05, .16, T - 3.4, x + .05, .84, T - 2.2, 'oak', {noLine: true})); }
+  s.push(rod([.38, .5, 3.6], [n - .38, .5, 3.6], 1.2, 'oak', {noLine: true}));      // the stretcher between the trestles
+  if (linen) s.push(box(.02, .06, T, n - .02, .94, T + .35, 'cream', {noLine: true}), box(.02, .05, T - 3.2, n - .02, .07, T + .35, 'cream', {noLine: true}), box(.02, .93, T - 3.2, n - .02, .95, T + .35, 'cream', {noLine: true}));
+  else if (!bare) s.push(box(.04, .38, T, n - .04, .62, T + .3, (sd & 1) ? 'red' : 'cloth', {noLine: true}));
+  // laid at every place down both sides: a trencher or a plate, a tankard or a cup; candles down the middle, the food between
+  for (let k = 0; k < n; k++){ const x = k + .5;
+    for (const [y, f] of [[.27, 0], [.73, 1]]){ if (hh(k*2 + f, sd, 61) < (bare ? .45 : .12)) continue; s.push(cyl(x + (hh(k, f, sd) - .5)*.1, y, .1, top, top + .7, bare ? 'wood' : 'pale', {noLine: true}));
+      const t = hh(k*3 + f, sd, 62); s.push(cyl(x + (f ? .22 : -.22), y + (f ? -.08 : .08), .035, top, top + 3, t < .5 ? 'pale' : t < .8 ? 'iron' : 'clay')); }
+    if (k % 2 === 1 && k < n - 1 && !bare){ s.push(cyl(k + 1, .5, .028, top, top + 4.6, 'cream'), box(k + .985, .485, top + 4.6, k + 1.015, .515, top + 6.4, 'fire', {noShadow: true, noLine: true})); }
+    else if (k % 3 === 0 && k !== Math.floor(n/2)) s.push(ell(x, .5, top + 1.3, .14, .07, 2.2, 'bread'));
+    else if (k % 3 === 2) s.push(cyl(x, .5, .12, top, top + .8, 'clay'), sph(x - .04, .5, top + 1.6, 1.3, 'apple'), sph(x + .05, .47, top + 1.7, 1.2, 'apple'), sph(x, .55, top + 2.4, 1.2, 'cabbage')); }
+  if (n >= 3 && !bare){ const x = n/2; s.push(cyl(x, .5, .2, top, top + .6, 'pale', {noLine: true}), ell(x, .5, top + 2.1, .15, .1, 2.8, 'bread'), rod([x - .14, .5, top + 2.3], [x - .26, .44, top + 4.6], .8, 'pale', {noLine: true})); }      // the roast on its platter
+  return {w: n, h: 1, solids: s, dims: {top: T}}; }
+function feastBench(n, v){ const B = 6, m = v & 1 ? 'wood' : 'oak', s = [box(.02, .22, B - 1.6, n - .02, .78, B, m)];
+  const legs = [.26]; for (let x = 2; x < n - .9; x += 2) legs.push(x); legs.push(n - .26);
+  for (const x of legs) s.push(box(x - .06, .26, 0, x + .06, .74, B - 1.6, m));
+  s.push(rod([.26, .5, 1.8], [n - .26, .5, 1.8], 1, m, {noLine: true}));
+  return {w: n, h: 1, solids: s, dims: {seat: B}}; }
+function highTable(n, v, sd){ const T = 10.5, top = T + .35, band = ['crimson', 'navy', 'green', 'purple'][v & 3], s = [box(.04, .08, T - 2.2, n - .04, .92, T, 'oak')];
+  for (const x of [.24, n - .24]) for (const y of [.18, .82]) s.push(cyl(x, y, .055, 0, T - 2.2, 'oak'), sph(x, y, 1.4, 1.6, 'oak'));      // turned legs on bun feet
+  s.push(box(.02, .04, T, n - .02, .96, top, 'cream', {noLine: true}), box(.02, .94, .3, n - .02, .97, top, 'cream'), box(.02, .965, T - 3.4, n - .02, .978, T - 1.8, band, {noLine: true}));      // the linen, hung to the floor in front with its band
+  for (const x of [.02, n - .05]) s.push(box(x, .04, .3, x + .03, .97, top, 'cream', {noLine: true}));
+  for (let k = 0; k < n; k++){ const x = k + .5; s.push(cyl(x, .28, .11, top, top + .6, 'steel', {noLine: true}), cyl(x + .24, .34, .04, top, top + 2.6, 'gold'), cyl(x + .24, .34, .065, top + 2.6, top + 3.8, 'gold', {noLine: true})); }      // silver plates and gilt cups at every place
+  const cand = n >= 6 ? [n/2 - 1.5, n/2 + 1.5] : [n/2 - .6];
+  for (const x of cand){ s.push(cyl(x, .62, .09, top, top + .8, 'gold'), rod([x, .62, top], [x, .62, top + 6], .9, 'gold'), rod([x - .16, .62, top + 5.4], [x + .16, .62, top + 5.4], .7, 'gold', {noLine: true}));
+    for (const dx of [-.16, 0, .16]){ s.push(cyl(x + dx, .62, .026, top + 5.6 + (dx ? 0 : 1), top + 8.6 + (dx ? 0 : 1), 'cream'), box(x + dx - .015, .605, top + 8.6 + (dx ? 0 : 1), x + dx + .015, .635, top + 10.2 + (dx ? 0 : 1), 'fire', {noShadow: true, noLine: true})); } }
+  const mx = n/2 + (n >= 6 ? 0 : .7); s.push(cyl(mx, .6, .22, top, top + .6, 'steel', {noLine: true}), ell(mx, .6, top + 2.2, .16, .1, 3, 'bread'), ell(mx + .12, .55, top + 1.6, .05, .05, 1.2, 'apple'));      // the roast, a boar's head or a swan, on a silver charger
+  void sd; return {w: n, h: 1, solids: s, dims: {top: T}}; }
+export const FEAST = {table: [2, 8], bench: [2, 8], high: [3, 8]};
+for (let n = FEAST.table[0]; n <= FEAST.table[1]; n++) MODELS['feasttable' + n] = (v, sd) => feastTable(n, v, sd);
+for (let n = FEAST.bench[0]; n <= FEAST.bench[1]; n++) MODELS['feastbench' + n] = (v) => feastBench(n, v);
+for (let n = FEAST.high[0]; n <= FEAST.high[1]; n++) MODELS['hightable' + n] = (v, sd) => highTable(n, v, sd);
+
 export const TALLER = {oak: 1.25, birch: 1.3, willow: 1.3, poplar: 1.1, autumntree: 1.35, blossomtree: 1.35, fir: 1.25, yew: 1.25, larch: 1.15};
 for (const [id, f] of Object.entries(TALLER)){ const fn = MODELS[id]; MODELS[id] = (v, sd, c) => { const md = fn(v, sd, c); md.solids = scaleZ(md.solids, f); return md; }; }
 

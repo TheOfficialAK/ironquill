@@ -40,6 +40,7 @@ import { guildPole } from './bannerart.js';      // the guild's banner on its po
 import { footOf, isTree, as3d, inside3d, isSolid, lightSpec, lightOf, faced } from '../world/catalogue.js';
 import { setArms, setNight, setTaken } from './walldeco.js';      // the guild's arms on its shields and tapestries (iq-m5-073)
 import { furnishRooms, hangWalls, setFameWall, setTakenWall, greatHall } from './hallrooms.js';
+import { feastHall } from './feasthall.js';
 import { dressVault, vaultKey } from './vaultdress.js';      // the treasure room filled by what it truly holds (iq-m5-311)      // every room furnished, its back walls hung (iq-m5-073)
 import { wallOf, fameKey } from '../sim/fame.js';      // the Hall of Fame's honours on the walls (iq-m5-191)
 import { NATURE, SEASON } from '../world/rules.js';
@@ -325,6 +326,8 @@ export class HallMap {
     lightQuarter(this, {L, R, c, rk, put, decorLamps: !!(this.g && decorOn(this.g, 'lamps'))});
     // the great hall grand inside by its condition (BC4, iq-m5-308, view/hallrooms.js greatHall): its columns and hearth in 3D, chandeliers
     const greatR3 = greatHall(L, PL, c, rk);
+    // the great hall's and the mess hall's long tables, the high table and the carpets (iq-m5-320, view/feasthall.js)
+    const feastR3 = feastHall(L, {c, g: this.g, held, used}); base = reach();      /* (the cells the long boards now stand on, and the gaps they bridge, no longer walked: counted again before anything else is placed) */
     // the treasure room by what it truly holds (iq-m5-311, view/vaultdress.js): the reserve's coffers, the open gold, chests, the
     // locked pieces in their cages down in the chamber; the stash's best and the raids' spoils up in the treasure house
     const vaultR3 = dressVault(this, {L, d, W, used, held, keep, objs, put});
@@ -376,7 +379,7 @@ export class HallMap {
         d.props.push({type: pick, x: x + .5, y: y + .5, view: true}); held.add(i); } }
     // outdoors, a well, a bench, a lamp, a cart, a fence, hay and firewood are drawn in 3D like the rest of the grounds (src/world/catalogue.js as3d); under the sky
     // means what the weather says (d.sky, closeUp): the old foundations and a room still in scaffolding are open to it (iq-m5-216)
-    this.r3 = as3d(d.props, (x, y) => !!(d.sky ? d.sky[y*W + x] : !inB(x, y)), true).concat(as3d(d.props.filter(p => p.type === 'statue' && !p.r3), () => true), greatR3, vaultR3);      // statues in 3D indoors too, so a pair never differs
+    this.r3 = as3d(d.props, (x, y) => !!(d.sky ? d.sky[y*W + x] : !inB(x, y)), true).concat(as3d(d.props.filter(p => p.type === 'statue' && !p.r3), () => true), greatR3, feastR3, vaultR3);      // statues in 3D indoors too, so a pair never differs
     // the beds, cots, bedrolls and the massage couch two cells long, at a person's size, and the forge's anvils on their
     // stumps (iq-m5-055, src/world/catalogue.js inside3d); a bed's second cell is kept clear here, in the view's own copy
     // of the grid (the sim's raids build their own and are unchanged)

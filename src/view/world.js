@@ -50,7 +50,8 @@ import { drawCell, drawShrine, drawCache, drawNpcBar } from './questart.js';
 import { floorLook } from './settinglook.js';      // a dungeon's setting's walls, floor and sky (iq-m5-067)
 import { drawWallPiece, pieceFlame } from './walldeco.js';
 import { WALLART, wallBlock, wallStyle, caveRock, wallFloor } from './wallart.js';      // dungeon walls built, not painted (iq-m5-142)
-import { decalsOf, propsOf, DUNDRESS } from './dundress.js';      // a dungeon's rooms dressed by its kind, view only (iq-m5-195)      // dungeon walls built, not painted (iq-m5-142)
+import { decalsOf, propsOf, DUNDRESS } from './dundress.js';
+import { CARPET, carpetsOf, paintCarpets, isCarpetDecal } from './carpet.js';      // carpets painted into the floor (iq-m5-320)      // a dungeon's rooms dressed by its kind, view only (iq-m5-195)      // dungeon walls built, not painted (iq-m5-142)
 import { drawMythic } from './mythicart.js';
 import { drawCampPieces, drawCampGlow, campLight } from './dungeoncamp.js';      // the camp inside a long dungeon (iq-m5-130)      // the mythic masters drawn by hand (iq-m5-077)
 import { drawAuraGround, drawAuraFront, drawShrine as drawLadShrine, drawStrongbox, drawScout, drawLadderFx } from './auraart.js';      // auras and the ladder's things (iq-m5-077)      // the Guild Quarter's wall pieces (iq-m5-073)
@@ -344,8 +345,8 @@ export class WorldView {
      on its far side), so they sit ON it, never in front of it nor behind it (iq-m5-285, the user: "they sit beside or in
      front of them, off the seat"). The seat as drawn is the 3D thing at the seat's own place (s.of) */
   seatCover(g, run, s, S){ const of = s.of; if (!of || !run.buildings) return; const b = run.buildings.find(q => q.x === of.x && q.y === of.y && q.B && q.B.obj); if (!b) return;
-    const B = b.B, [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy), [, ay] = S(s.sx, s.sy), cut = Math.round(ay - (s.h || 6)) + 1;
-    if (cut >= Y + B.cv.height) return; g.save(); g.beginPath(); g.rect(X, cut, B.cv.width, Y + B.cv.height - cut); g.clip(); g.drawImage(B.cv, X, Y); g.restore(); }
+    const B = b.B, [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy), [ax, ay] = S(s.sx, s.sy), cut = Math.round(ay - (s.h || 6)) + 1, long = (of.w || 1) + (of.h || 1) > 3;      /* (a long bench: only the sitter's own stretch of it, iq-m5-320) */
+    if (cut >= Y + B.cv.height) return; g.save(); g.beginPath(); if (long) g.rect(Math.round(ax) - 11, cut, 22, Y + B.cv.height - cut); else g.rect(X, cut, B.cv.width, Y + B.cv.height - cut); g.clip(); g.drawImage(B.cv, X, Y); g.restore(); }
   sleeper(g, e, layers, S){ const b = e.bed, lie = LIE[b.type] || 12, BL = {bed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], cot: ['#f2ead8', '#5e8ccc', '#eadfc6', '#f2ead8'], bedroll: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], leanto: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], litter: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], couch: ['#eadfc6']}[b.type] || ['#5e8ccc'];
     const at = (u, z) => { const [x, y] = S(b.cx + b.dx*u, b.cy + b.dy*u); return [x, y - z]; };
     const [fx0, fy0] = at(BED_LAY.foot, lie + 4), [hx, hy] = at(BED_LAY.head, lie + 4), ang = Math.atan2(hy - fy0, hx - fx0) + Math.PI/2;
@@ -699,7 +700,7 @@ export class WorldView {
         if (k){ let L = by.get(k); if (!L) by.set(k, L = []); L.push(x, y); } else if (n) spr(g, n, x, y);      // (one tile for all, never the alternating four)
         if (t === TILE.STAIRS) steps(g, x, y); }
       for (const [k, L] of by){ g.fillStyle = k; g.beginPath(); for (let i = 0; i < L.length; i += 2){ const x = L[i], y = L[i + 1]; g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x - 16, y + 8); g.closePath(); } g.fill(); } };
-    const paintFloor = (g, list, Sx, decals, painted) => {
+    const paintFloor = (g, list, Sx, decals, painted, under) => {
       for (const [c, r, x, y] of list){
         const t = at(c, r);
         if (painted){ if (t === TILE.STAIRS) steps(g, x, y); continue; }
@@ -707,6 +708,7 @@ export class WorldView {
         else if (t === TILE.WATER) spr(g, 'iwater', x, y);
         else if (t === TILE.STAIRS){ spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y); steps(g, x, y); }
       }
+      if (under) under(g);      // the carpets laid on the floor, under the back walls' contact shade and the rest (view/carpet.js, iq-m5-320)
       // where the floor meets a back wall: the contact shade, deeper and fading out a few pixels (depth everywhere, 30 Oct)
       for (const [band, a] of SHADE.on ? [[0, .34], [3, .16], [6, .07]] : [[0, .35]]){ g.fillStyle = `rgba(10,8,12,${a})`;
         for (const [c, r, x, y] of list){ if (!isFloor(c, r)) continue;
@@ -755,7 +757,9 @@ export class WorldView {
         if (!ck || ck.seen !== seen || ck.sig !== sig){ if (performance.now() > bakeBy){ this.pending = true; continue; }
           const Sx = (c, r) => [(c - r)*TW - u0, (c + r)*TH - v0], list = [];
           for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++) if (ex(r*d.W + c)){ const [x, y] = Sx(c, r); list.push([c, r, x, y]); }
-          const decals = decalsOf(d, run).filter(dc => dc.c >= c0 && dc.c < c0 + CH && dc.r >= r0 && dc.r < r0 + CH && ex(dc.r*d.W + dc.c));
+          const allDc = decalsOf(d, run), decals = allDc.filter(dc => dc.c >= c0 && dc.c < c0 + CH && dc.r >= r0 && dc.r < r0 + CH && ex(dc.r*d.W + dc.c) && !isCarpetDecal(dc.type));
+          // the carpets: woven pieces painted into the floor as it is, any length either way, joined where they meet (view/carpet.js, iq-m5-320)
+          const carpets = CARPET.on ? carpetsOf(d, allDc) : null, under = carpets && carpets.length ? (q0) => paintCarpets(q0, d, carpets, c0, r0, CH, u0, v0, cex ? ex : null) : null;
           // the ground is painted a few milliseconds a frame (more the first time a place is seen): till this chunk's is
           // done each cell is a plain tone of its floor (iq-m5-192: the old tiles cell by cell flashed a checkerboard in the
           // Guild Quarter under a heavy load; plainFloor)
@@ -765,7 +769,7 @@ export class WorldView {
           let painted = false;
           // the painted ground under the explored cells: their diamonds stamped, then the ground drawn into them
           if (G){ if (seen < all){ const D = diamond(); for (const [, , x, y] of list) q.drawImage(D, x - 16, y); q.globalCompositeOperation = 'source-in'; } q.drawImage(G, 0, 0); q.globalCompositeOperation = 'source-over'; painted = true; }
-          paintFloor(q, list, Sx, decals, painted);
+          paintFloor(q, list, Sx, decals, painted, under);
           if (LK && LK.channel) sewerChannel(q, Sx, list);      // a sewer's water down its passages (iq-m5-116)
           wallShade(q, Sx, c0, r0, cw, chh);
           lowThings(q, Sx, c0, r0);

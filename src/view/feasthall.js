@@ -1,0 +1,91 @@
+/* The Guild Quarter's long tables and carpets (iq-m5-320; the user, 18 Nov: "the carpets are only 1 direction and if we
+   use them the other way it becomes separated, like the tables, can we have grand big long tables or something").
+   View only, in the hall view's own copy of the grid: the sim's tables and benches (sim/hallgrid.js, the grid the raids
+   are fought on and replayed from) stay as they are and are drawn as the long pieces standing on them (p.r3, as the
+   great hall's columns are, view/hallrooms.js greatHall).
+
+   The great hall: rows of long tables down either side of the nave instead of the many small ones, each one board with
+   a bench of its length down both sides, broken once by a cross aisle between the two hearths; the high table across
+   the head of the hall below the high seat, chairs behind it facing down the hall; the runner up the nave from the doors
+   to the high table, the cross runner from hearth to hearth with a rug before each, and the carpet under the high
+   table, all one carpet in the guild's livery (view/carpet.js). The mess hall: its tables as long boards with their
+   benches, a cell longer where the room has it. */
+import { faced } from '../world/catalogue.js';
+import { guildPal } from './carpet.js';
+
+export const FEAST_HALL = {on: true, max: 8, min: 2};
+const SOLID_OK = /^(f_table|f_bench)$/;
+
+/* the long runs of a room's tables (columns of f_table cells, a gap of one bridged), split at the aisle row (null: none)
+   and by the longest board; each run [x, y0, y1] with which sides have their benches */
+function runsOf(d, R, o){ const W = d.W, inR = (x, y) => x >= R.x && x < R.x + R.w && y >= R.y && y < R.y + R.h;
+  const cols = new Map(); for (const p of d.props){ if (p.type !== 'f_table' || p.r3) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (!inR(x, y)) continue; let L = cols.get(x); if (!L) cols.set(x, L = []); L.push(y); }
+  const benchAt = (x, y) => d.props.some(p => p.type === 'f_bench' && !p.r3 && Math.floor(p.x) === x && Math.floor(p.y) === y);
+  const propAt = (x, y) => d.props.find(p => !p.r3 && Math.floor(p.x) === x && Math.floor(p.y) === y);
+  const ok = (x, y) => { if (!inR(x, y) || d.tiles[y*W + x] !== 1) return false; const p = propAt(x, y); return !p || SOLID_OK.test(p.type); };
+  const out = [];
+  for (const [x, ys0] of cols){ if (ys0.length < 2) continue; const ys = ys0.sort((a, b) => a - b), sides = [-1, 1].filter(s => ys.some(y => benchAt(x + s, y)));
+    let y0 = ys[0], y1 = ys[ys.length - 1]; if (o.from != null) y0 = Math.max(o.from, y0 - (o.grow || 0)); y1 = Math.min(R.y + R.h - 1 - (o.foot || 0), y1 + (o.growEnd || 0));
+    const cellOk = y => ok(x, y) && sides.every(s => ok(x + s, y)) && !(o.keep && sides.concat([0]).some(s => o.keep.has(y*W + x + s)) && !ys.includes(y));
+    while (y0 < ys[0] && !cellOk(y0)) y0++; while (y1 > ys[ys.length - 1] && !cellOk(y1)) y1--;
+    // split at the aisle and by the longest board
+    let segs = o.aisle != null && o.aisle > y0 && o.aisle < y1 ? [[y0, o.aisle - 1], [o.aisle + 1, y1]] : [[y0, y1]];
+    segs = segs.map(([a, b]) => b - a + 1 < FEAST_HALL.min && b < R.y + R.h - 2 && cellOk(b + 1) ? [a, b + 1] : [a, b]).filter(([a, b]) => b - a + 1 >= FEAST_HALL.min);
+    const S2 = []; for (const [a, b] of segs){ const n = b - a + 1, k = Math.ceil(n/FEAST_HALL.max), each = Math.ceil(n/k); for (let s = a; s <= b; s += each) S2.push([s, Math.min(b, s + each - 1)]); }
+    for (const [a, b] of S2) if (b - a + 1 >= FEAST_HALL.min && [...Array(b - a + 1).keys()].every(k => cellOk(a + k))) out.push({x, y0: a, y1: b, sides, all: [ys[0], ys[ys.length - 1]]}); }
+  return out; }
+
+/* how many cells can be walked to from the estate's way in, on the grid block (the dress's own reckoning, view/hallmap.js) */
+function reachN(d, block){ const W = d.W, zx = d.raid.zoneX, st = d.raid.entry[1]*W + d.raid.entry[0], seen = new Uint8Array(W*d.H), q = [st]; seen[st] = 1; let n = 0;
+  while (q.length){ const i = q.pop(); n++; const x = i % W; for (const j of [i + 1, i - 1, i + W, i - W]){ if (j < 0 || j >= W*d.H || seen[j] || Math.abs(j % W - x) > 1 || j % W >= zx || !((d.tiles[j] === 1 || d.tiles[j] === 3) && !block[j])) continue; seen[j] = 1; q.push(j); } }
+  return n; }
+/* the runs laid on a copy of the grid first: none may shut off a cell anyone could walk to before (else the plan without
+   its added cells is tried) */
+function cutsOff(d, R, runs){ const W = d.W, B = d.block.slice(); let added = 0;
+  const xs = new Set(); for (const q of runs){ xs.add(q.x); for (const s of q.sides) xs.add(q.x + s); }
+  for (const p of d.props){ if (p.r3 || !/^(f_table|f_bench)$/.test(p.type)) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (xs.has(x) && y >= R.y && y < R.y + R.h) B[y*W + x] = 0; }
+  const n1 = reachN(d, B); for (const q of runs) for (const x of [q.x, ...q.sides.map(s => q.x + s)]) for (let y = q.y0; y <= q.y1; y++){ const i = y*W + x; if (!B[i]){ B[i] = 1; added++; } }
+  return reachN(d, B) < n1 - added; }
+/* lay a room's long tables: the sim's sprites in those columns hidden (drawn as the long pieces), their cells and the
+   bridged gaps blocked in the view's grid, the aisle's opened. Returns the pieces */
+function layRuns(d, R, runs, v, ctx){ const W = d.W, out = [], xs = new Set(runs.map(q => q.x));
+  for (const p of d.props){ if (p.r3 || !/^(f_table|f_bench)$/.test(p.type)) continue; const x = Math.floor(p.x), y = Math.floor(p.y);
+    if (y < R.y || y >= R.y + R.h || !(xs.has(x) || xs.has(x - 1) || xs.has(x + 1))) continue;
+    if (p.type === 'f_bench' && !runs.some(q => (x === q.x - 1 || x === q.x + 1) && y >= q.all[0] - 1 && y <= q.all[1] + 1)) continue;
+    p.r3 = true; d.block[y*W + x] = 0; }
+  for (const q of runs){ const n = q.y1 - q.y0 + 1, mark = (x) => { for (let y = q.y0; y <= q.y1; y++){ const i = y*W + x; d.block[i] = 1; if (ctx.held) ctx.held.add(i); if (ctx.used) ctx.used[i] = 1; } };
+    out.push({type: 'feasttable' + n, v: 4 | v, x: q.x, y: q.y0, w: 1, h: n, from: true, feast: true}); mark(q.x);
+    for (const s of q.sides){ out.push({type: 'feastbench' + n, v: 4, x: q.x + s, y: q.y0, w: 1, h: n, from: true, feast: true}); mark(q.x + s); } }
+  return out; }
+
+/* the great hall and the mess hall; ctx {c (the hall's condition), g, held, used}. Returns the 3D pieces to draw */
+export function feastHall(L, ctx){ const out = []; if (!FEAST_HALL.on) return out; const d = L.d, W = d.W, c = ctx.c || 0, keep = L.keep || new Set();
+  const G = L.rooms && L.rooms.great;
+  if (G && G.state === 'built' && c >= 1){
+    const inG = (x, y) => x >= G.x && x < G.x + G.w && y >= G.y && y < G.y + G.h, hearths = d.props.filter(p => p.type === 'f_hearth' && inG(Math.floor(p.x), Math.floor(p.y)));
+    const runner = d.decals.filter(q => q.type === 'd_runner' && inG(q.c, q.r)), mid = runner.length ? Math.min(...runner.map(q => q.c)) : G.x + Math.floor(G.w/2) - 1;
+    const hy = hearths.length ? Math.floor(hearths[0].y) : null, SY = G.y + 2, HB = G.y + G.h;
+    // the long tables down either side of the nave, broken at the cross aisle between the hearths
+    let runs = runsOf(d, G, {aisle: hy, from: SY + 2, grow: 1, keep}); if (cutsOff(d, G, runs)) runs = runsOf(d, G, {aisle: hy, keep});
+    out.push(...layRuns(d, G, runs, c >= 3 ? 1 : 0, ctx));
+    // the high table across the head of the hall below the high seat (or its old table), chairs behind it facing down the hall
+    if (c >= 2){ const n = c >= 3 ? 8 : 6, x0 = mid + 1 - n/2, y = SY, cy = G.y + 1;
+      const free = x => { const i = y*W + x, p = d.props.find(q => !q.r3 && Math.floor(q.x) === x && Math.floor(q.y) === y); return d.tiles[i] === 1 && !p; };
+      if ([...Array(n).keys()].every(k => free(x0 + k))){
+        const head = d.props.find(p => !p.r3 && p.type === 'f_table' && Math.floor(p.y) === cy && Math.floor(p.x) >= x0 && Math.floor(p.x) < x0 + n); if (head){ head.r3 = true; d.block[cy*W + Math.floor(head.x)] = 0; }
+        const band = ['crimson', 'navy', 'green', 'purple'], col = (ctx.g && ctx.g.livery && ctx.g.livery.id) || 'blue', bi = col === 'green' ? 2 : col === 'purple' ? 3 : col === 'crimson' || col === 'white' ? 0 : 1;
+        out.push({type: 'hightable' + n, v: bi, x: x0, y, w: n, h: 1, from: true, feast: true});
+        for (let k = 0; k < n; k++){ const i = y*W + x0 + k; d.block[i] = 1; if (ctx.held) ctx.held.add(i); if (ctx.used) ctx.used[i] = 1; }
+        for (let k = 0; k < n; k++){ const x = x0 + k, i = cy*W + x; if (d.tiles[i] !== 1 || d.props.some(p => !p.r3 && Math.floor(p.x) === x && Math.floor(p.y) === cy)) continue;
+          out.push({type: 'chair', v: faced(k % 2 ? 1 : 0, 2), x, y: cy, w: 1, h: 1, from: true, feast: true}); d.block[i] = 1; if (ctx.held) ctx.held.add(i); if (ctx.used) ctx.used[i] = 1; } } }
+    // the carpets: the nave's runner up to the high table, the cross runner from hearth to hearth with a rug before each,
+    // the carpet under the high table: one carpet, joined where they meet, in the guild's livery
+    if (c >= 2 && runner.length){ d.decals = d.decals.filter(q => !(q.type === 'd_runner' && inG(q.c, q.r)));
+      const rects = [[mid + .1, SY + .9, 1.8, HB - SY - 1.02]], hx = hearths.map(p => Math.floor(p.x)).sort((a, b) => a - b);
+      const hw = c >= 3 ? 4 : 3; rects.push([mid + 1 - hw - .45, G.y + 1.1, 2*hw + .9, SY + .98 - G.y - 1.1]);      // the dais carpet under the high table and its chairs
+      if (hy != null && hx.length >= 2){ rects.push([hx[0] + 1.5, hy + .12, hx[hx.length - 1] - hx[0] - 2, .76]);
+        rects.push([hx[0] + 1.1, hy - .85, 1.8, 2.7], [hx[hx.length - 1] - 1.9, hy - .85, 1.8, 2.7]); }
+      (d.carpets || (d.carpets = [])).push({rects, kind: 'runner', pal: ctx.g ? guildPal(ctx.g) : 'royal', pat: 'runner', worn: c <= 2 ? .55 : 0, id: 3201, hall: 'great'}); } }
+  // the mess hall's long boards, bare and scrubbed, a cell longer where the room has it
+  const M = L.rooms && L.rooms.mess; if (M && M.state === 'built'){ let runs = runsOf(d, M, {growEnd: 1, from: M.y, grow: 1, keep}); if (cutsOff(d, M, runs)) runs = runsOf(d, M, {keep}); out.push(...layRuns(d, M, runs, 2, ctx)); }
+  return out; }

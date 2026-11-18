@@ -109,11 +109,13 @@ export const FURNISH = {
 /* the floor's own: rugs before the hearths and down the reading room, rushes and straw where people sleep and eat, ash
    round the forge; [decal, x, y, w, h] in the room's cells, each cell its own decal (laid under what stands there) */
 export const FLOOR = {
-  great: [['d_rug', 1, 8, 2, 1], ['d_rug', 17, 8, 2, 1], ['d_straw', 2, 13, 2, 1], ['d_straw', 16, 13, 2, 1]],
-  barracks: [['d_straw', 2, 2, 2, 2], ['d_rug', 2, 6, 2, 1]], tavern: [['d_rug', 1, 4, 1, 1], ['d_straw', 4, 2, 3, 1], ['d_straw', 9, 6, 2, 1]],
-  forge: [['d_ash', 4, 2, 2, 2], ['d_ash', 8, 1, 1, 3]], armoury: [['d_rug', 2, 3, 2, 1], ['d_straw', 4, 4, 1, 1]], archive: [['d_rug', 6, 3, 3, 1], ['d_papers', 3, 2, 1, 1]],
-  chapel: [['d_runner', 4, 1, 2, 6]], maproom: [['d_papers', 3, 3, 1, 1]], vault: [['d_coins', 3, 5, 1, 1]], lodge: [['d_straw', 3, 3, 3, 1]], guest: [['d_rug', 1, 2, 2, 1]],
-  stables: [['d_straw', 1, 2, 4, 2]], library: [['d_rug', 1, 3, 2, 1]], heroes: [['d_rug', 2, 2, 4, 1]]};
+  great: [['d_straw', 2, 13, 2, 1], ['d_straw', 16, 13, 2, 1]],      /* (its runners, its hearths' rugs and the high table's carpet: view/feasthall.js, iq-m5-320) */
+  barracks: [['d_straw', 2, 2, 2, 2], ['d_rug', 2, 5, 3, 2]], tavern: [['d_rug', 1, 3, 2, 2], ['d_straw', 4, 2, 3, 1], ['d_straw', 9, 6, 2, 1]],
+  forge: [['d_ash', 4, 2, 2, 2], ['d_ash', 8, 1, 1, 3]], armoury: [['d_rug', 2, 3, 2, 2], ['d_straw', 4, 4, 1, 1]], archive: [['d_rug', 6, 3, 3, 2], ['d_papers', 3, 2, 1, 1]],
+  chapel: [['d_runner', 4, 1, 2, 6]], maproom: [['d_papers', 3, 3, 1, 1]], vault: [['d_coins', 3, 5, 1, 1]], lodge: [['d_straw', 3, 3, 3, 1]], guest: [['d_rug', 1, 2, 2, 2]],
+  stables: [['d_straw', 1, 2, 4, 2]], library: [['d_rug', 1, 3, 3, 2]], heroes: [['d_rug', 2, 2, 4, 1]]};
+/* each room's carpets in its own colours (iq-m5-320, view/carpet.js CARPET_PALS): woven pieces painted into the floor */
+export const ROOM_PAL = {barracks: 'madder', tavern: 'ochre', armoury: 'forest', archive: 'royal', chapel: 'crimson', guest: 'plum', library: 'royal', heroes: 'crimson'};
 
 /* furnish every raised room. api: put(type, x, y, v, o) (the dress's own, with its checks), decals (the floor's list), L
    the hall's layout. Returns how many things it placed */
@@ -124,7 +126,7 @@ export function furnishRooms(L, put, decals, taken){
       if (X < b.x || Y < b.y || X >= b.x + b.w || Y >= b.y + b.h) continue;
       const oo = o && o.face ? {face: at(b, o.face[0], o.face[1]).map(q => q + .5)} : o || null; if (put(type, X, Y, v, oo)) n++; }
     for (const [type, x, y, w, h] of FLOOR[B.id] || []) for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++){ const [X, Y] = at(b, x + xx, y + yy);
-      if (X < b.x || Y < b.y || X >= b.x + b.w || Y >= b.y + b.h || (taken && taken(X, Y))) continue; decals.push({c: X, r: Y, type}); } }
+      if (X < b.x || Y < b.y || X >= b.x + b.w || Y >= b.y + b.h || (taken && taken(X, Y))) continue; decals.push(ROOM_PAL[B.id] && /^d_ru/.test(type) ? {c: X, r: Y, type, pal: ROOM_PAL[B.id]} : {c: X, r: Y, type}); } }
   return n; }
 
 /* the great hall grand inside by its condition (BC4, iq-m5-308; the buildings design, the great hall's inside): III its

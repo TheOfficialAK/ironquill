@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-320', date: '18 Nov', lines: [
+    'Carpets woven into the floor: runners any length either way, joined where they cross, rugs by tables and hearths.',
+    'Long feast tables with benches in the great hall, the mess hall and the inns, and a high table in the great hall.',
+  ]},
   {v: 'iq-m5-319', date: '18 Nov', lines: [
     'At level 40 every path grows into a higher form: a new title, a skill to carry, one always on and a new look.',
     'A Lightwarden becomes a Sunwarden, a Ravager a Wrathborn: eighteen in all, each with its own flashy cast.',

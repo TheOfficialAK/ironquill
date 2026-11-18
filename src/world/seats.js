@@ -35,9 +35,11 @@ export const SEATS = {
   f_stump: {spots: [[.5, .5]], face: 'any', h: 7, what: 'a stump'},
   // a seat of state (iq-m5-155: every piece of furniture used): the lord's throne in a castle or a court, the great hall's high seat
   f_throne: {spots: [[.5, .5]], face: 'any', h: 8, rest: 1, what: 'a throne'},
-  gloryseat: {spots: [[1, .55]], face: 'front', h: 8, what: 'a guild master\'s high seat'}};      // (another guild's great hall, iq-m5-276)
+  gloryseat: {spots: [[1, .55]], face: 'front', h: 8, what: 'a guild master\'s high seat'},
+  // a feast's long bench, a place at every cell, turned to its table (iq-m5-320, view/propart.js feastBench)
+  ...Object.fromEntries([2, 3, 4, 5, 6, 7, 8].map(n => ['feastbench' + n, {spots: Array.from({length: n}, (_, k) => [k + .5, .5]), face: 'any', h: 6, per: 1, what: `a long bench at a feast's table, room for ${n}`}]))};      // (another guild's great hall, iq-m5-276)
 /* what a sitter turns to when the seat has no front of its own: the nearest of these within reach */
-export const FOCUS = /^(f_table|f_desk|f_maptable|longtable|f_hearth|f_stove|campfire|f_cookfire|firepit|fountain|fountain_small|fountain_grand|well|f_altar|cookpot|loom|spinwheel)$/;
+export const FOCUS = /^(f_table|f_desk|f_maptable|longtable|feasttable\d|hightable\d|f_hearth|f_stove|campfire|f_cookfire|firepit|fountain|fountain_small|fountain_grand|well|f_altar|cookpot|loom|spinwheel)$/;
 export const SEAT_TUNE = {fwd: .1, focusR: 2.6};
 /* a thing that looks like a seat by its name must be in SEATS (the policing's check) */
 export const SEAT_LIKE = /^(?!bld_).*(bench|stool|settle(?!r)|chair|pew|seat|f_log$|f_stump$)/;      // (a building's catalogue entry, such as the seats' great hall, is never a seat)
@@ -54,12 +56,13 @@ export const backOf = dir => dir === 2 || dir === 3;
 export function spotsOf(t, model){
   const S = SEATS[t.type]; if (!S) return [];
   const out = [];
-  if (model){ const e = CATALOGUE[t.type], f0 = (e && e.foot) || [1, 1], rot = rotOf(t.type, t.v), [w, h] = footOf(t.type, t.v), key = t.x + t.y + w + h - 1 - .01;
+  if (model){ const e = CATALOGUE[t.type], f0 = (e && e.foot) || [1, 1], rot = rotOf(t.type, t.v), [w, h] = footOf(t.type, t.v), key0 = t.x + t.y + w + h - 1 - .01;
     const pts = S.ring ? Array.from({length: S.ring.n}, (_, k) => { const a = (S.ring.a0 || 0) + k/S.ring.n*Math.PI*2; return [S.ring.c[0] + Math.cos(a)*S.ring.r, S.ring.c[1] + Math.sin(a)*S.ring.r, a]; }) : S.spots;
     for (const p of pts){ const [u, v] = turnPt(p[0], p[1], rot, f0[0], f0[1]); let dir = null;
       if (S.face === 'front') dir = frontOf(t.type, t.v);
       else if (S.face === 'out'){ const [cu, cv] = turnPt(S.ring ? S.ring.c[0] : f0[0]/2, S.ring ? S.ring.c[1] : f0[1]/2, rot, f0[0], f0[1]), dx = u - cu, dy = v - cv; dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 0 : 2); }
-      const x = t.x + u, y = t.y + v; out.push({x, y, dir, cell: [Math.floor(x), Math.floor(y)], key, of: t, type: t.type, out: S.face === 'out', h: S.h, rest: !!S.rest}); } }
+      const x = t.x + u, y = t.y + v, key = S.per ? Math.floor(x) + Math.floor(y) + 1 - .01 : key0;      /* (a long bench: each place at its own cell's depth, so a diner on the far side is behind the board, iq-m5-320) */
+      out.push({x, y, dir, cell: [Math.floor(x), Math.floor(y)], key, of: t, type: t.type, out: S.face === 'out', h: S.h, rest: !!S.rest}); } }
   else { const x = Math.floor(t.x), y = Math.floor(t.y), key = t.x + t.y - (t.solid ? 0 : .6);
     const dir = S.face === 'front' && t.face != null ? t.face : S.face === 'front' && t.flip != null ? (t.flip ? 1 : 0) : null;
     out.push({x: x + .5, y: y + .5, dir, cell: [x, y], key, of: t, type: t.type, h: S.h, rest: !!S.rest}); }
@@ -81,11 +84,14 @@ export function seatsOf(d, objs, o){
   for (const p of d.props || []) if (SEATS[p.type] && !p.r3) for (const s of spotsOf(p, false)) add(s);
   // a seat with no front of its own turns to what is near it (a table, the hearth, a fire, a fountain), else to the eye
   const foci = []; for (const p of d.props || []) if (FOCUS.test(p.type)) foci.push([Math.floor(p.x) + .5, Math.floor(p.y) + .5, p.type]);
-  for (const t of objs || []) if (FOCUS.test(t.type)) foci.push([t.x + t.w/2, t.y + t.h/2, t.type]);
+  for (const t of objs || []) if (FOCUS.test(t.type)) foci.push([t.x + t.w/2, t.y + t.h/2, t.type, Math.max(t.w, t.h) >= 3 ? [t.x, t.y, t.w, t.h] : null]);      // (a long table, iq-m5-320: faced at its nearest point, not its middle)
   if (o.foci) for (const f of o.foci) foci.push(f);
   for (const s of out){ if (s.dir != null) continue; let best = null, bd = SEAT_TUNE.focusR;
-    for (const [fx, fy, ft] of foci){ const dd = Math.hypot(fx - s.x, fy - s.y); if (dd > .3 && dd < bd){ bd = dd; best = [fx, fy, ft]; } }
+    for (const [fx0, fy0, ft, R] of foci){ const fx = R ? Math.max(R[0], Math.min(R[0] + R[2], s.x)) : fx0, fy = R ? Math.max(R[1], Math.min(R[1] + R[3], s.y)) : fy0, dd = Math.hypot(fx - s.x, fy - s.y); if ((dd > .3 || R) && dd < bd){ bd = dd; best = [fx, fy, ft]; } }
     s.focus = best; s.focusType = best && best[2] || null; if (best){ const dx = best[0] - s.x, dy = best[1] - s.y; s.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 0 : 2); } else s.dir = ((s.cell[0]*7 + s.cell[1]*13) >>> 0) % 2; }
+  // a chair drawn up to the high table (iq-m5-320): its table is what it faces, so it is a seat at table (a meal's)
+  for (const s of out){ if (s.focus || s.dir == null) continue; const [dx, dy] = DIRS[s.dir], x = s.cell[0] + dx, y = s.cell[1] + dy;
+    const t = (objs || []).find(o => /^hightable\d/.test(o.type) && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h); if (t){ s.focus = [x + .5, y + .5, t.type]; s.focusType = t.type; } }
   // where the sitter is drawn: a little forward of the seat's middle, towards its front (the knees over the edge)
   for (const s of out){ const [dx, dy] = DIRS[s.dir]; s.sx = s.x + dx*SEAT_TUNE.fwd; s.sy = s.y + dy*SEAT_TUNE.fwd;
     s.dk = (backOf(s.dir) && s.rest ? s.key - .03 : s.key + .03) - (s.sx + s.sy); s.fc = fcOf(s.dir); s.back = backOf(s.dir); }
