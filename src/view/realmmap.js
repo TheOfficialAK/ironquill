@@ -948,12 +948,13 @@ function putSprite(c, sp, x, y, fl, sw){ const s = fl ? A.flip(sp) : sp; if (sw)
 /* a group on the roads, tappable for a card with who they are (the user's point 11, iq-m5-054): in front of the places,
    about the size of the group */
 function unitHit(M, x, y, unit){ M.hits.unshift({id: 'unit:' + unit.k, x: x - 12, y: y - 26, w: 24, h: 30, unit}); }
-function occlude(c, chunks, ox, oy, units){
+function occlude(c, chunks, ox, oy, units, skip){
   if (!units.length) return; const over = [];
+  const inSkip = it => skip && skip.some(([x0, y0, x1, y1]) => { const wx = it.iy + it.ix/2, wy = it.iy - it.ix/2; return wx > x0 && wx < x1 && wy > y0 && wy < y1; });      /* (a tree standing where the forward camp is pitched is under it, never drawn over its people: iq-m5-323) */
   const hit = (u, x, y, w, h) => !(u.x + u.w <= x || u.x >= x + w || u.y + u.h <= y || u.y >= y + h);
   for (const ch of chunks){ if (!ch || !ch.tall) continue;
     for (const it of ch.tall){ const fy = it.iy - oy, x = Math.round(it.ix - ox - it.s.ax), y = Math.round(fy - it.s.ay), w = it.s.c.width, h = it.s.c.height;
-      if (units.some(u => fy > u.fy && hit(u, x, y, w, h))) over.push({it, x, y, w, h, fy}); } }
+      if (units.some(u => fy > u.fy && hit(u, x, y, w, h)) && !inSkip(it)) over.push({it, x, y, w, h, fy}); } }
   over.sort((a, b) => a.fy - b.fy);
   for (const o of over){ const front = units.filter(u => u.fy >= o.fy && hit(u, o.x, o.y, o.w, o.h));
     if (front.length){ c.save(); c.beginPath(); c.rect(o.x, o.y, o.w, o.h); for (const u of front) c.rect(u.x, u.y, u.w, u.h); c.clip('evenodd'); c.drawImage(o.it.s.c, o.x, o.y); c.restore(); }
@@ -1124,7 +1125,12 @@ export class RealmMap {
   pan(dx, dy){ if (!this.cam) return; const z = this.zoom || 1; this.cam[0] -= (dx/2 + dy)/z; this.cam[1] -= (dy - dx/2)/z; this.clamp(); this.follow = false; this.glide = null; }      // (a drag lets go of a glide to the Company, iq-m5-084)
   /* where the Company is on the road now, in map pixels, as draw() puts it (null when it is not travelling): FIND THE
      COMPANY glides there (main.js onCompanyMap, iq-m5-084, iq-m5-172) */
-  partyPt(g){ const pa = partyAt(g); if (!pa) return null; let [x, y] = along(pa.back ? pa.p.slice().reverse() : pa.p, pa.f); if (pa.mode === 'ship') [x, y] = seaward(x, y); return sightPos(g, [x, y]) || [x, y]; }      // (at a sight on the way, iq-m5-309)
+  /* the Company on the road as drawn (iq-m5-323): a road to or from the forward camp ends at the camp where it is drawn,
+     outside the walls (campSpot), not at the sim's own point a little inside the town; the sim's path is never changed */
+  paView(g){ const pa = partyAt(g); if (!pa) return null; const C = theCamp(g); if (!C || !this.world) return pa;
+    const p = pa.p, same = q => q && Math.hypot(q[0] - C.pt[0], q[1] - C.pt[1]) < 1.5, cs = this.campSpot(C); if (!same(p[0]) && !same(p[p.length - 1])) return pa;
+    const q = p.map(z => z.slice()); if (same(q[0])) q[0] = cs.slice(); if (same(q[q.length - 1])) q[q.length - 1] = cs.slice(); return Object.assign({}, pa, {p: q}); }
+  partyPt(g){ const pa = this.paView(g); if (!pa) return null; let [x, y] = along(pa.back ? pa.p.slice().reverse() : pa.p, pa.f); if (pa.mode === 'ship') [x, y] = seaward(x, y); return sightPos(g, [x, y]) || [x, y]; }      // (at a sight on the way, iq-m5-309)
   /* where the Company is drawn now, in map pixels, wherever it is (iq-m5-136, the user's point 22: FIND THE COMPANY went to
      the middle of a dungeon where another guild's party was arriving, the Company being inside and not drawn): on the road
      as partyPt; camped by a dungeon or at the forward camp, round its fire (campScene's spot); inside a dungeon, at its
@@ -1134,8 +1140,27 @@ export class RealmMap {
     if (T.phase === 'delve' && T.door) return offPt(placePt(T.door), ...CO_INSIDE);      // gone down by a city's own way (SF1)
     const s = T.phase === 'delve' ? siteById(T.site) : T.phase === 'home' && T.place && T.place !== 'hall' && !placeById(T.place) ? siteById(T.place) : null;
     if (s) return offPt([s.x, s.y], ...(T.phase === 'delve' ? CO_INSIDE : CO_CAMP));
-    const C = theCamp(g); if (C && T.phase === 'home' && T.place === C.id) return offPt(C.pt, ...CO_CAMP);
+    const C = theCamp(g); if (C && T.phase === 'home' && T.place === C.id) return this.campSpot(C);      /* (where it is drawn, outside the walls: iq-m5-323) */
     return placePt(T.phase === 'home' ? (T.place || 'hall') : T.site || T.dest || 'hall'); }
+  /* where the forward camp is drawn (iq-m5-323, the user: "it should stand OUTSIDE the city walls, beside the city (on open
+     ground close to a gate and the road in, never inside the walls or on the river)"): out along the road that leaves the
+     place towards the sim's camp point (towards the hall), past its walls and suburbs, a little to one side of that road,
+     on a plot of dry ground clear of water, roads and every place's ground; the first that fits, the same every time.
+     The sim's point (C.pt) never moves: this is the drawing's alone */
+  campSpot(C){ const Wd = this.world, key = C.place; this._cs = this._cs || new Map(); if (this._cs.has(key)) return this._cs.get(key);
+    const pl = placeById(C.place), H = Wd && Wd.places && Wd.places.hits.find(h => h.id === C.place); if (!pl || !H) return C.pt;
+    const ps = placeStreets(pl), cx = H.x, cy = H.y, to = [C.pt[0] - cx, C.pt[1] - cy], tl = Math.hypot(...to) || 1, big = TOWNS[pl.id] && TOWNS[pl.id].suburbs;
+    const dirs = (ps.dirs.length ? ps.dirs : [[to[0]/tl, to[1]/tl]]).slice().sort((p, q) => (q[0]*to[0] + q[1]*to[1]) - (p[0]*to[0] + p[1]*to[1]));
+    const zones = (Wd.places.zones || []), roads = Wd.roads || [];
+    let open = true;      /* (first the open country, fields and grass, close by the walls; then anything dry but the woods, a little further) */
+    const okAt = (x, y) => { const k = Wd.kindAt(x, y); if (k === 'sea' || k === 'wood' || k === 'pines') return false; return (!open || k === 'farm' || k === 'hills' || k === 'sand' || k === 'ash' || k === 'rime') &&  Wd.lakeAt(x, y) > 1.15 && !Wd.onRiver(x, y, 4) && !roads.some(([x1, y1, x2, y2]) => segDist(x, y, x1, y1, x2, y2) < 4) && !zones.some(z => Math.hypot(x - z.x, y - z.y) < z.r + 2); };
+    const plot = (x, y) => { for (let i = -1; i <= 1; i += .5) for (let j = -1; j <= 1; j += .5) if (!okAt(x + i*19, y + j*15)) return false; return true; };
+    let best = null;
+    for (const pass of [true, false]){ open = pass; if (best) break;
+    for (const [dx, dy] of dirs){ const nx = -dy, ny = dx;
+      for (let t = H.R*(big ? 1.25 : 1.08) + 16; t < H.R*(big ? 1.25 : 1.08) + (open ? 50 : 110) && !best; t += 6) for (const sd of [26, -26, 34, -34, 44, -44]){ const x = cx + dx*t + nx*sd, y = cy + dy*t + ny*sd; if (plot(x, y)){ best = [Math.round(x), Math.round(y)]; break; } }
+      if (best) break; } }
+    const out = best || C.pt; this._cs.set(key, out); return out; }
   setZoom(z){ this.zoom = Math.max(1, Math.min(2, z)); this.clamp(); }
   clamp(){ if (!this.cam) return; this.cam[0] = Math.max(80, Math.min(MAP_W - 80, this.cam[0])); this.cam[1] = Math.max(MAP_TOP + 80, Math.min(MAP_H - 60, this.cam[1])); }
   focus(x, y){ this.cam = [x, y]; this.clamp(); }
@@ -1217,7 +1242,7 @@ export class RealmMap {
     const c = this.cv.getContext('2d'); c.imageSmoothingEnabled = false;
     this.ensure(g); this.vw = vw; this.vh = vh; const Wd = this.world;
     { const gc = guildCols(g); A.GUILD[0] = gc[0]; A.GUILD[1] = gc[1]; }      // the guild's colours, as its livery has them (sim/livery.js; cosmetic)
-    const pa = partyAt(g); let party = null;
+    const pa = this.paView(g); let party = null;
     if (pa){ let [x, y, dx, dy] = along(pa.back ? pa.p.slice().reverse() : pa.p, pa.f); if (pa.mode === 'ship') [x, y] = seaward(x, y); { const sq = sightPos(g, [x, y]); if (sq){ dx = sq[0] - x; dy = sq[1] - y; [x, y] = sq; } } party = {x, y, dx, dy, mode: sightNow(g) ? 'foot' : pa.mode || 'foot'}; }      // (stopped at a sight on the way: walked out to it and back, on foot, sim/sights.js)
     if (!this.cam){ const T = g.realm.trip, s = T && T.site && SITES.find(q => q.id === T.site), P0 = T && T.place && placeById(T.place);
       this.cam = party ? [party.x, party.y] : s ? [s.x, s.y] : P0 ? NODES[P0.node].slice() : [HALL.x + 30, HALL.y - 60]; this.follow = !!party; }
@@ -1335,22 +1360,30 @@ export class RealmMap {
       if (T && T.phase === 'home' && T.place === pl.id) this.labels.push({unit: true, own: true, x, y: y - 32, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · THE COMPANY`, col: A.GUILD[1]}); }      // a group's tag, not a place's plate (31 Oct)
     // the forward camp (sim/camps.js): its tents, the guild's banner and the fire outside its city's gate; the Company
     // round the fire when it rests there
-    { const C = theCamp(g); if (C){ const [x, y] = S(C.pt[0], C.pt[1]); if (!(x < -60 || x > vw + 60 || y < -60 || y > vh + 60)){
-      if (T && T.phase === 'home' && T.place === C.id){ /* drawn below with the Company round the fire (campScene) */ }
-      else { const list = [{y: y - 6, d: () => putSprite(c, A.camptent(0, A.GUILD), x - 10, y - 6, false, 18)}, {y: y - 10, d: () => putSprite(c, A.camptent(1), x + 12, y - 10, false, 18)}];
-        list.push({y: y + 3, d: () => { putSprite(c, A.campfire(Math.floor(t*9) % 3), x + 2, y + 3, false, 0); glow(c, x + 2, y, 10, '255,170,80', night ? .45 : .2); }});
-        list.push({y: y - 1, d: () => { c.fillStyle = P.out; c.fillRect(x - 1, y - 20, 1, 19); gflag(c, g, x, y - 20, 6, 5); }});
-        list.sort((p, q) => p.y - q.y); for (const it of list) it.d(); this.labels.push({x, y: y + 12, text: 'FORWARD CAMP', town: true}); }
-      this.hits.push({id: C.id, x: x - 22, y: y - 26, w: 44, h: 38}); } } }
+    // (iq-m5-323, the user, 18 Nov: "a proper, nicer guild camp ... outside the city walls, beside the city") drawn as the
+    // guild's camp (view/realmart.js guildCamp: the pavilion in the livery, the tents, the fence, the horse line, the forge)
+    // where campSpot puts it: on open dry ground just outside the place's walls, beside the road in towards the hall. The
+    // sim's own point (C.pt, src/sim/company.js campPt) is kept as it was, so no road's hours change: only the drawing moved
+    const campLamps = [];      /* (the camp's fire and lanterns, into the night's lamps below) */
+    { const C = theCamp(g); if (C){ const cp = this.campSpot(C), [x, y] = S(cp[0], cp[1]); if (!(x < -70 || x > vw + 70 || y < -70 || y > vh + 70)){
+      const home = T && T.phase === 'home' && T.place === C.id, gc = A.guildCamp(guildCols(g), !!Wd.roofSnow(cp[0], cp[1])), fr = Math.floor(t*9) % 3;
+      c.drawImage(gc.c, x - gc.ax, y - gc.ay); this._campPlot = [cp[0] - 23, cp[1] - 17, cp[0] + 23, cp[1] + 17]; this._campTrack = {x: x - gc.ax, y: y - gc.ay, w: gc.c.width, h: gc.c.height, fy: y + gc.c.height - gc.ay - 4};      /* (what stands in front of it drawn over it again: occlude) */
+      const [fx, fy] = [x + gc.fire[0], y + gc.fire[1]]; putSprite(c, A.campfire(fr), fx, fy + 1, false, 0); glow(c, fx, fy - 2, 11, '255,170,80', night ? .5 : .22); campLamps.push([fx, fy - 2, 2]);
+      { const [gx, gy] = [x + gc.forge[0], y + gc.forge[1]]; c.fillStyle = Math.sin(t*7) > 0 ? '#ff8a3a' : '#e05a22'; c.fillRect(gx - 1, gy - 1, 3, 1); glow(c, gx, gy - 1, 7, '255,140,60', night ? .45 : .18); }
+      for (const [dx, dy] of gc.flags){ c.fillStyle = P.out; c.fillRect(x + dx, y + dy - 15, 1, 15); c.fillStyle = '#e8c860'; c.fillRect(x + dx, y + dy - 16, 1, 1); gflag(c, g, x + dx + 1, y + dy - 14, 6, 5, Math.floor(t*3 + dx) & 1); }
+      { const [px0, py0] = [x + gc.pennant[0], y + gc.pennant[1]], wv = Math.floor(t*4) & 1; c.fillStyle = guildCols(g)[0]; c.fillRect(px0 + 1, py0, 4 - wv, 1); c.fillRect(px0 + 1, py0 + 1, 3, 1); c.fillStyle = guildCols(g)[1]; c.fillRect(px0 + 1, py0 + 1, 1, 1); }
+      if (night) for (const [dx, dy] of gc.lamps){ c.fillStyle = '#ffd77a'; c.fillRect(x + dx, y + dy, 1, 1); glow(c, x + dx, y + dy, 6, '255,200,110', .5); campLamps.push([x + dx, y + dy, 1]); }
+      if (!home) this.labels.push({x, y: y + 20, text: 'FORWARD CAMP', town: true});      // (resting there: the Company's tag over it, campScene below)
+      this.hits.push({id: C.id, x: x - 32, y: y - 30, w: 64, h: 50}); } } }
     // the places: names, tap targets, the Company's banner when it is staying there
     for (const h of Wd.places.hits){ const [x, y] = S(h.x, h.y); if (x < -h.R*2 || x > vw + h.R*2 || y < -h.R || y > vh + h.R) continue; const ry = Math.round(h.R*.55);
       this.labels.push({x, y: y + ry, text: h.name.toUpperCase(), town: true}); this.hits.push({id: h.id, x: x - h.R*.9, y: y - h.R*.6, w: h.R*1.8, h: h.R*1.15}); QP[h.id] = [x, y - Math.round(h.R*.6) - 6];
       if (T && T.phase === 'home' && T.place === h.id){ c.fillStyle = P.out; c.fillRect(x, y - 30, 1, 22); gflag(c, g, x + 1, y - 30, 8, 6);
         this.labels.push({unit: true, own: true, x, y: y - 32, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · THE COMPANY`, col: A.GUILD[1]}); } }      // one tag for the Company, styled as a group's (the user, 31 Oct)
-    TRACK = [];
+    TRACK = []; if (this._campTrack){ TRACK.push(this._campTrack); this._campTrack = null; }
     // the shepherds' flocks on the pasture, then the traffic on the roads
     const sleepy = hour >= 22 || hour < 5;      // the dead of night: those camped by the road asleep in their bedrolls, one on watch (iq-m5-144)
-    const lit = night || dusk, W1 = this.sky || asMix(weatherAt(g)), rainy = (W1.rain || 0) > .2, lamps = this.lamps; lamps.length = 0; lamps.push(...siteLamps);      // (hoods up once the rain has set in, iq-m5-094)
+    const lit = night || dusk, W1 = this.sky || asMix(weatherAt(g)), rainy = (W1.rain || 0) > .2, lamps = this.lamps; lamps.length = 0; lamps.push(...siteLamps); if (lit) lamps.push(...campLamps);      // (hoods up once the rain has set in, iq-m5-094)
     this.grownLayer(c, g, S, vw, vh, lit);      // the quarters places grew for the guild's works (src/world/grow.js)
     this.treasuryLayer(c, g, S, vw, vh, t, lit, lamps, night, Wd);      // the Treasury's works out in the realm (Treasury II): roads, bridges, waystations, estates, ventures
     // the farmsteads' beasts in their yards (iq-m5-145, iq-m5-087's proposal): grazing, now and then looking up, shifting a
@@ -1505,12 +1538,12 @@ export class RealmMap {
         putSprite(c, A.horse(i + 1, stepFr('rs' + i, x, y, t, STEP_C.h), `scout|${plan.cols[0]}|${plan.cols[1]}|${i}`), x, y, -Math.sin(a) - Math.cos(a)*.5 < 0, 11); } } }
     // the Company at rest by a site: two tents (one in the guild's blue), the banner planted, a fire with a pot on the
     // stones, the fighters sitting round it (the knight standing watch by the banner) and the wounded lying by the warmth
-    const campScene = (x0, y0, x, y, tag = true) => {      // (tag: false when the Company's tag is put on by the road party below, so it is never named twice)
-      const fx = x + 10, fy = y + 5, list = [], fighters = (T.party || []).filter(n => g.heroes[n]).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0)), hurt = (T.carry || []).filter(n => g.heroes[n]);
-      list.push({y: y - 6, d: () => putSprite(c, A.camptent(0, A.GUILD), x - 10, y - 6, false, 18)}, {y: y - 12, d: () => putSprite(c, A.camptent(1), x + 14, y - 12, false, 18)});
-      list.push({y: y - 1, d: () => { c.fillStyle = P.out; c.fillRect(x + 1, y - 19, 1, 19); c.fillStyle = '#e8c860'; c.fillRect(x + 1, y - 20, 1, 1); const wv = Math.floor(t*3) & 1;
+    const campScene = (x0, y0, x, y, tag = true, fc = null) => {      // (tag: false when the Company's tag is put on by the road party below, so it is never named twice; fc: the forward camp's own fire, its tents and standard already drawn, iq-m5-323)
+      const fx = fc ? fc[0] : x + 10, fy = fc ? fc[1] : y + 5, list = [], fighters = (T.party || []).filter(n => g.heroes[n]).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0)), hurt = (T.carry || []).filter(n => g.heroes[n]);
+      if (!fc) list.push({y: y - 6, d: () => putSprite(c, A.camptent(0, A.GUILD), x - 10, y - 6, false, 18)}, {y: y - 12, d: () => putSprite(c, A.camptent(1), x + 14, y - 12, false, 18)});
+      if (!fc) list.push({y: y - 1, d: () => { c.fillStyle = P.out; c.fillRect(x + 1, y - 19, 1, 19); c.fillStyle = '#e8c860'; c.fillRect(x + 1, y - 20, 1, 1); const wv = Math.floor(t*3) & 1;
         gflag(c, g, x + 2, y - 18, 6, 5, wv); }});
-      list.push({y: fy, d: () => { putSprite(c, A.campfire(Math.floor(t*9) % 3), fx, fy, false, 0); if (Math.sin(t*5) > .5){ c.fillStyle = '#ffb040'; c.fillRect(fx + Math.round(Math.sin(t*2)*2), fy - 9 - Math.round((t*6) % 5), 1, 1); } }});
+      if (!fc) list.push({y: fy, d: () => { putSprite(c, A.campfire(Math.floor(t*9) % 3), fx, fy, false, 0); if (Math.sin(t*5) > .5){ c.fillStyle = '#ffb040'; c.fillRect(fx + Math.round(Math.sin(t*2)*2), fy - 9 - Math.round((t*6) % 5), 1, 1); } }});
       // a colt tethered by the fire for the night (r7_colt): standing, its head down now and then, a line to a stake
       fighters.filter(n => g.heroes[n].colt).slice(0, 2).forEach((n, i) => { const cl = g.heroes[n].colt, hx = fx + 17 + i*8, hy = fy - 4 - i*5;
         list.push({y: hy, d: () => { c.fillStyle = '#6a4a2a'; c.fillRect(hx + 9, hy - 6, 1, 6); c.fillStyle = 'rgba(70,46,26,.85)'; for (let k = 0; k <= 4; k++) c.fillRect(hx + 4 + k, hy - 9 + Math.round(k*.6), 1, 1);
@@ -1518,14 +1551,15 @@ export class RealmMap {
       const seats = [[-7, 0, false], [7, -1, true], [-4, -5, false], [5, -5, true], [-2, 5, false], [9, 3, true]];      // (six round the fire for a Company of six)
       fighters.slice(0, 6).forEach((n, i) => { const h = g.heroes[n], lk = heroLook(h.cls, n); if (i === 0 && fighters.length > 1){ list.push({y: y + 2, d: () => putPerson(c, lk, x + 4, y + 2, 1, 1, t, 0, null, null, true)}); return; }
         const [dx, dy, fl] = seats[i % seats.length];
+        if (sleepy && fc) return;      /* (at the forward camp they sleep under its canvas, iq-m5-323) */
         if (sleepy){ const [bx, by] = [[-13, 1], [4, 2], [-12, -5], [5, -6], [-5, 7], [-4, -9]][i % 6]; list.push({y: fy + by, d: () => putSprite(c, A.sleeping(lk, i + n.length), fx + bx + 8, fy + by, false, 12)}); return; }      // asleep in their bedrolls, the watch up (iq-m5-144)
         list.push({y: fy + dy, d: () => putSprite(c, A.person(lk, 'sit', 'r', 0), fx + dx, fy + dy, fl, 6)}); });
       hurt.slice(0, 2).forEach((n, i) => { const lk = heroLook(g.heroes[n].cls, n); list.push({y: fy + 8 + i, d: () => putSprite(c, A.lying(lk), fx + (i ? -10 : 3), fy + 8 + i, !!i, 12)}); });
       list.sort((p, q) => p.y - q.y); for (const it of list) it.d();
-      glow(c, fx, fy - 3, 12, '255,170,80', night ? .5 : .25); if (lit) lamps.push([fx, fy - 3, 2]);
+      if (!fc){ glow(c, fx, fy - 3, 12, '255,170,80', night ? .5 : .25); if (lit) lamps.push([fx, fy - 3, 2]); }
       if (tag) this.labels.push({unit: true, own: true, x: x + 4, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · THE COMPANY`, col: A.GUILD[1]}); };
     if (T && T.phase === 'home' && T.place && T.place !== 'hall' && !placeById(T.place)){ const s = siteById(T.place); if (s){ const [x0, y0] = S(s.x, s.y); campScene(x0, y0, x0 - 18, y0 + 14); unitHit(this, x0 - 18, y0 + 14, {k: 'company', mode: 'camp'}); } }      // (a tap watches the camp: view/campwatch.js)
-    { const C = theCamp(g); if (C && T && T.phase === 'home' && T.place === C.id){ const [x0, y0] = S(C.pt[0], C.pt[1]); campScene(x0, y0, x0 - 18, y0 + 14); } }      // resting at the forward camp
+    { const C = theCamp(g); if (C && T && T.phase === 'home' && T.place === C.id){ const cp = this.campSpot(C), [x0, y0] = S(cp[0], cp[1]), gc = A.guildCamp(guildCols(g), !!Wd.roofSnow(cp[0], cp[1])); campScene(x0, y0, x0, y0, true, [x0 + gc.fire[0], y0 + gc.fire[1]]); } }      // resting at the forward camp: round its own fire (iq-m5-323)
     // the Company inside a dungeon (iq-m5-136): its banner planted by the way in, its tag over it, so the map shows where
     // the Company is and FIND THE COMPANY lands on it (never on another guild's party arriving at the same dungeon)
     if (T && T.phase === 'delve' && T.site){ const s = siteById(T.site); if (s){ const d0 = T.door ? placePt(T.door) : [s.x, s.y], [x0, y0] = S(d0[0], d0[1]), x = x0 + CO_INSIDE[0], y = y0 + CO_INSIDE[1];      // (by a city's own way: its banner in the city, SF1)
@@ -1560,7 +1594,7 @@ export class RealmMap {
         drawFile(c, S, pth, pa.f, plen(pth), items, t, 0, lit ? lamps : null, 8);
         this.partyPos = [x, y]; } } else this.partyPos = null;
     // cloud shadows on the ground
-    occlude(c, got, ox, oy, TRACK); TRACK = null;
+    occlude(c, got, ox, oy, TRACK, this._campPlot ? [this._campPlot] : null); TRACK = null; this._campPlot = null;
     // the fog banks over the low wet ground, or the morning's mist along the water (iq-m5-087), laid over everything that
     // stands on the land (iq-m5-145, the user: "the trees clip above the fog"): it was laid under the travellers, and the
     // trees, rocks and houses drawn again in front of them (occlude) and the travellers themselves stood out of it uncut;
@@ -1574,14 +1608,19 @@ export class RealmMap {
     // (iq-m5-293, the user, 15 Nov: "there should always be a dotted line to where the company, or if following a squad, is
     // going") the road still ahead drawn as marching dots: the Company's from where it is to where it is bound (resting, to
     // its next stop: the one you picked, else the Steward's), a followed squad's to its dungeon or home
+    // (iq-m5-323, the user, 18 Nov: two dotted lines to the same place) the Company's way ahead kept as this.coWay {pts, to,
+    // hrs}: where it is bound and the hours left, so the pursued quest's road below is drawn only when it goes elsewhere
+    this.coWay = null;
     try { const ways = [];
-      const pa = partyAt(g), T = g.realm.trip;
-      if (pa){ const p = pa.back ? pa.p.slice().reverse() : pa.p; ways.push({pts: wayAhead(p, pa.f), col: ROUTE.co}); }
+      const pa = this.paView(g), T = g.realm.trip;
+      if (pa){ const p = pa.back ? pa.p.slice().reverse() : pa.p, w = {pts: wayAhead(p, pa.f), col: ROUTE.co}; ways.push(w);
+        this.coWay = {pts: w.pts, to: T.phase === 'back' ? (T.place || 'hall') : T.kind === 'move' ? T.dest : T.site || 'hall', hrs: Math.max(0, ((T.end || 0) - (g.clock || 0))/HOUR)}; }
       else if (T && T.phase !== 'delve'){ const from = T.phase === 'home' ? (T.place || 'hall') : T.kind === 'move' ? T.dest : T.site || 'hall';
         const key = from + '>' + ((nextStop(g) || {}).place || '') + '>' + Math.floor((g.clock || 0)/ROUTE.every);
         if (this._rtKey !== key){ this._rtKey = key; let to = (nextStop(g) || {}).place; if (!to){ try { const sp = stewardPreview(g); to = sp && !sp.stay ? sp.place : null; } catch (e) { to = null; } }
-          this._rtPts = to && to !== from ? (() => { try { return pathBetween(from, to, g); } catch (e) { return null; } })() : null; }
-        if (this._rtPts && this._rtPts.length > 1) ways.push({pts: this._rtPts, col: ROUTE.co}); }
+          this._rtTo = to; this._rtPts = to && to !== from ? (() => { try { return pathBetween(from, to, g); } catch (e) { return null; } })() : null;
+          { const C0 = theCamp(g); if (this._rtPts && this._rtPts.length && C0 && from === C0.id && this.world){ const p0 = this._rtPts; this._rtPts = Object.assign(p0.map(z => z.slice()), {hours: p0.hours, legs: p0.legs, fare: p0.fare}); this._rtPts[0] = this.campSpot(C0).slice(); } } }      /* (from the forward camp where it is drawn, iq-m5-323) */
+        if (this._rtPts && this._rtPts.length > 1){ ways.push({pts: this._rtPts, col: ROUTE.co}); if (this._rtHrs == null || this._rtHk !== key){ this._rtHk = key; this._rtHrs = (() => { try { return legHours(g, this._rtPts); } catch (e) { return 0; } })(); } this.coWay = {pts: this._rtPts, to: this._rtTo, hrs: this._rtHrs}; } }
       if (this.followSq){ const q = ((g.squads || {}).list || []).find(z => z.id === this.followSq), A = q && squadAt(g, q);
         if (A && A.phase !== 'delve'){ const Tq = q.trip;
           if (Tq.recalled) ways.push({pts: wayAhead(reversePath(Tq.path), 1 - (A.f0 || 0)*(1 - A.f)), col: ROUTE.sq});      /* called home: back the way it came (squadPt's own reckoning) */
@@ -1592,9 +1631,17 @@ export class RealmMap {
         const E = w.pts[w.pts.length - 1], [X, Y] = S(E[0], E[1]); c.fillStyle = 'rgba(20,14,10,.6)'; c.beginPath(); c.arc(X, Y - 3, 3.5, 0, 7); c.fill(); c.fillStyle = w.col; c.beginPath(); c.arc(X, Y - 3, 2.2, 0, 7); c.fill(); } } catch (e) { /* the road ahead is only a drawing: never let it stop the map */ }
     { let QM = []; try { QM = questMarks(g); } catch (e) { QM = []; }
       const PB = QM.find(q => q.pursued) ? pursuedBanner(g) : null;
-      if (PB && PB.to){ const pts = pathBetween(PB.from, PB.to, g), pp = this.partyPt(g); c.save(); c.strokeStyle = 'rgba(242,197,94,.85)'; c.lineWidth = 2; c.setLineDash([4, 4]); c.lineDashOffset = -Math.floor(t*8) % 8; c.beginPath();
-        const P0 = pp ? S(pp[0], pp[1]) : null; if (P0) c.moveTo(P0[0], P0[1] - 4); pts.forEach(([x0, y0], i) => { const [X, Y] = S(x0, y0); if (i || P0) c.lineTo(X, Y - 4); else c.moveTo(X, Y - 4); }); c.stroke(); c.restore();
-        const L0 = pts[pts.length - 1]; if (L0){ const [X, Y] = S(L0[0], L0[1]); const hrs = Math.max(1, Math.round(legHours(g, pts))); this.labels.push({x: X, y: Y + 14, text: `${hrs} H`, why: true}); } }
+      // (iq-m5-323) one line to one place: when the pursued quest is where the Company is bound, only the Company's own line
+      // is drawn (above) and the hours go at its end; when the quest goes on somewhere else its road is drawn from where the
+      // Company is now: the way still ahead, then on from there to the quest
+      if (PB && PB.to){ const CW = this.coWay, pl = id => typeof id === 'string' && id.startsWith('camp:') ? id.slice(5) : id, same = CW && pl(CW.to) === pl(PB.to), here = !CW && pl(PB.from) === pl(PB.to);      /* (the forward camp outside a place is that place, for the line's sake) */
+        let pts = null, hrs = 0;
+        if (same){ pts = CW.pts; hrs = CW.hrs; }
+        else if (!here){ const on = pathBetween(PB.from, PB.to, g) || [];
+          pts = CW && CW.pts && CW.pts.length ? CW.pts.concat(on.slice(1)) : on; hrs = (CW ? CW.hrs : 0) + legHours(g, on);
+          if (pts.length > 1){ c.save(); c.strokeStyle = 'rgba(242,197,94,.85)'; c.lineWidth = 2; c.setLineDash([4, 4]); c.lineDashOffset = -Math.floor(t*8) % 8; c.beginPath();
+            pts.forEach(([x0, y0], i) => { const [X, Y] = S(x0, y0); if (i) c.lineTo(X, Y - 4); else c.moveTo(X, Y - 4); }); c.stroke(); c.restore(); } }
+        const L0 = pts && pts[pts.length - 1]; if (L0){ const [X, Y] = S(L0[0], L0[1]); this.labels.push({x: X, y: Y + 14, text: `${Math.max(1, Math.round(hrs))} H`, hours: true}); } }
       for (const q of QM){ const p = QP[q.id]; if (!p) continue; const bob = Math.round(Math.sin(t*3 + p[0]*.1)*2), X = Math.round(p[0]) + 8, Y = Math.round(p[1]) + bob, big = q.pursued;
         const col = q.mark === 'story' ? ['#e8b04a', '#5a3a10', '255,210,90'] : q.mark === 'tale' ? ['#d8d0c0', '#2a2840', '210,220,255'] : q.mark === 'town' ? ['#f2c55e', '#4a3a12', '255,214,120'] : ['#9a94b0', '#2c2839', '200,200,230'];
         glow(c, X, Y - 4, big ? 16 : 12, col[2], big ? .6 : .4);

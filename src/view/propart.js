@@ -133,6 +133,12 @@ export function ell(cx, cy, cz, rx, ry, rz, m, o){ return Object.assign({k: 'ell
 export function rod(p, q, r, m, o){ const P = V(...p), Q = V(...q), a = [Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]], L = Math.hypot(...a), rt = r/K;
   return Object.assign({k: 'rod', p: P, a: a.map(v => v/L), L, r, bb: [Math.min(p[0], q[0]) - rt, Math.min(p[1], q[1]) - rt, Math.min(p[2], q[2]) - r, Math.max(p[0], q[0]) + rt, Math.max(p[1], q[1]) + rt, Math.max(p[2], q[2]) + r], m}, o || {}); }
 const sph = (x, y, z, r, m, o) => ell(x, y, z, r/K, r/K, r, m, o);
+/* a wedge of an upright n-gon prism between angles a0 and a1 (a round tent's wall in stripes, iq-m5-323), and its roof's
+   gore: the pyramid's face between the same angles from radius r at z0 up to the apex at z1 */
+function wedge(cx, cy, r, a0, a1, z0, z1, m, o){ const C = [cx*K, cy*K], am = (a0 + a1)/2, rr = r*K*Math.cos((a1 - a0)/2), n0 = [Math.sin(a0), -Math.cos(a0)], n1 = [-Math.sin(a1), Math.cos(a1)], no = [Math.cos(am), Math.sin(am)];
+  return polyOf([[n0[0], n0[1], 0, n0[0]*C[0] + n0[1]*C[1]], [n1[0], n1[1], 0, n1[0]*C[0] + n1[1]*C[1]], [no[0], no[1], 0, no[0]*C[0] + no[1]*C[1] + rr], [0, 0, 1, z1], [0, 0, -1, -z0]], [cx - r, cy - r, z0, cx + r, cy + r, z1], m, o); }
+function gore(cx, cy, r, a0, a1, z0, z1, m, o){ const C = [cx*K, cy*K], am = (a0 + a1)/2, rr = r*K*Math.cos((a1 - a0)/2), n0 = [Math.sin(a0), -Math.cos(a0)], n1 = [-Math.sin(a1), Math.cos(a1)], n = norm3([Math.cos(am)*(z1 - z0), Math.sin(am)*(z1 - z0), rr]);
+  return polyOf([[n0[0], n0[1], 0, n0[0]*C[0] + n0[1]*C[1]], [n1[0], n1[1], 0, n1[0]*C[0] + n1[1]*C[1]], [n[0], n[1], n[2], n[0]*C[0] + n[1]*C[1] + n[2]*z1], [0, 0, -1, -z0]], [cx - r, cy - r, z0, cx + r, cy + r, z1], m, o); }
 function norm3(v){ const l = Math.hypot(...v) || 1; return [v[0]/l, v[1]/l, v[2]/l]; }
 
 /* where a ray O + tD meets a solid: [t0, t1, n0, n1] (entry and exit, outward normals) or null */
@@ -1795,6 +1801,74 @@ export const MODELS = {
       for (let k = 0; k < 8; k++){ const a = (k + .5)/8*Math.PI*2; s.push(rod([1 + Math.cos(a)*.9, 1 + Math.sin(a)*.9, 15], [1 + Math.cos(a)*.99, 1 + Math.sin(a)*.99, 0], .35, 'rope', {noLine: true})); } }
     return {w: 2, h: 2, solids: s}; },
 
+  /* the guild's forward camp (iq-m5-323, the user, 18 Nov: "a proper, nicer guild camp, not a simple campsite"): the
+     great pavilion (3x3): a sixteen-sided round tent, its walls and its roof's gores in alternate stripes of red and
+     cream canvas (the red laid again in the guild's livery by view/bannerart.js liveryCloth), a scalloped valance in gold
+     at the eaves, the door open to the front (+y) with its flaps tied back, the king pole through the roof's peak with a
+     pennant, guy ropes to pegs all round; v % 2 the stripes the other way about */
+  pavilion: (v) => { const s = [], c = 1.5, R = 1.32, N = 16, Hw = 30, Hr = 64, alt = v % 2, mOf = i => (i + alt) % 2 ? 'canvas' : 'red';
+    for (let i = 0; i < N; i++){ const a0 = i/N*Math.PI*2, a1 = (i + 1)/N*Math.PI*2; s.push(wedge(c, c, R, a0, a1, 0, Hw, mOf(i)), gore(c, c, R + .1, a0, a1, Hw - 2, Hr, mOf(i)));
+      if (i % 2) s.push(sph(c + Math.cos((a0 + a1)/2)*(R + .1), c + Math.sin((a0 + a1)/2)*(R + .1), Hw - 4, 2, 'gold', {noLine: true})); }
+    s.push(cyl(c, c, R + .12, Hw - 3, Hw - 1, 'gold', {noLine: true}));      // the valance's band
+    s.push(box(c - .34, c + R - .06, 0, c + .34, c + R + .03, 24, 'soot', {noLine: true}), rod([c - .44, c + R + .02, 1], [c - .3, c + R + .04, 23], 2.2, mOf(0), {noLine: true}), rod([c + .44, c + R + .02, 1], [c + .3, c + R + .04, 23], 2.2, mOf(0), {noLine: true}));      // the door, its flaps tied back
+    s.push(cyl(c, c, .04, Hr - 2, Hr + 12, 'oak'), sph(c, c, Hr + 13, 1.6, 'gold'), obox([c + .2, c, Hr + 9], [1, 0, 0], [0, 1, 0], [0, 0, 1], .2*K, .3, 2.2, 'red'));
+    for (let k = 0; k < 8; k++){ const a = (k + .5)/8*Math.PI*2; if (Math.sin(a) > .85) continue; s.push(rod([c + Math.cos(a)*(R + .05), c + Math.sin(a)*(R + .05), Hw - 2], [c + Math.cos(a)*1.48, c + Math.sin(a)*1.48, 0], .35, 'rope', {noLine: true}), box(c + Math.cos(a)*1.48 - .03, c + Math.sin(a)*1.48 - .03, 0, c + Math.cos(a)*1.48 + .03, c + Math.sin(a)*1.48 + .03, 3, 'oak', {noLine: true})); }
+    return {w: 3, h: 3, solids: s}; },
+  // the keeper's camp desk (1x1): a folding trestle table, the camp's ledger open on it with an inkpot and a quill, a
+  // shuttered lantern and a small coffer, a stool behind it; its front (where the keeper sits to it) is -y
+  campdesk: (v) => { const s = [], top = 12;
+    for (const [x, y] of [[.12, .22], [.88, .22], [.12, .78], [.88, .78]]) s.push(rod([x, y, 0], [x + (x < .5 ? .1 : -.1), .5, top], .9, 'oak', {noLine: true}));
+    s.push(box(.06, .16, top, .94, .84, top + 1.6, 'wood'), box(.2, .3, top + 1.6, .62, .62, top + 2.4, 'cream'), box(.4, .3, top + 1.6, .42, .62, top + 2.6, 'leather', {noLine: true}), cyl(.72, .36, .05, top + 1.6, top + 3.4, 'soot'), rod([.72, .36, top + 3], [.82, .3, top + 8], .3, 'cream', {noLine: true}));
+    s.push(box(.66, .6, top + 1.6, .86, .8, top + 6, 'iron'), box(.68, .62, top + 2.6, .84, .78, top + 5, 'fire', {noLine: true}), box(.14, .58, top + 1.6, .36, .8, top + 4.6, 'oak'), box(.14, .58, top + 4.6, .36, .8, top + 5.2, 'gold', {noLine: true}));
+    s.push(cyl(.5, -.08, .14, 0, 9, 'oak'), cyl(.5, -.08, .17, 9, 10.4, 'wood'));
+    return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
+  // the cooking fire's spit (1x1, set over the camp's fire, reason 'over'): two forked posts either side of the fire, the
+  // spit across them with a joint on it and its crank, a dripping pan beneath
+  spit: (v) => { const s = [], z = 14;
+    for (const x of [.06, .94]){ s.push(rod([x, .5, 0], [x, .5, z], 1.2, 'oak')); s.push(rod([x, .5, z - 1], [x - .06, .5, z + 3], .7, 'oak', {noLine: true}), rod([x, .5, z - 1], [x + .06, .5, z + 3], .7, 'oak', {noLine: true})); }
+    s.push(rod([.02, .5, z], [1.02, .5, z], .6, 'iron'), rod([1.02, .5, z], [1.02, .5, z - 4], .5, 'iron', {noLine: true}), ell(.5, .5, z, .2, .12, 4, 'bread'), ell(.5, .5, z + 1.5, .12, .08, 2, 'leather', {noLine: true}));
+    return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
+  // the smith's field forge (2x1): a hearth of stacked stone at a working height, its bed of glowing coals under a small
+  // iron hood and flue, a leather bellows worked from the side, a quench tub and a rack of tongs
+  fieldforge: (v) => { const s = [];
+    s.push(box(.08, .14, 0, 1.18, .86, 13, 'stone', {dots: ['soot', .02]}), box(.06, .12, 13, 1.2, .88, 14.4, 'dark'), box(.2, .26, 14.4, 1.06, .74, 15.2, 'ember', {noLine: true, noShadow: true}));
+    s.push(box(.3, .3, 30, .96, .7, 33, 'iron'), cyl(.63, .5, .1, 33, 48, 'iron'), box(.3, .3, 22, .34, .34, 30, 'iron', {noLine: true}), box(.92, .3, 22, .96, .34, 30, 'iron', {noLine: true}));
+    s.push(ell(1.48, .5, 9, .22, .2, 4, 'leather'), rod([1.3, .5, 9], [1.16, .5, 10], .8, 'oak', {noLine: true}), rod([1.6, .5, 11], [1.78, .5, 20], .6, 'oak', {noLine: true}));
+    s.push(cyl(1.7, .2, .16, 0, 8, 'oak'), cyl(1.7, .2, .13, 7, 7.6, 'water', {noLine: true}), rod([1.84, .78, 0], [1.84, .78, 14], .5, 'iron', {noLine: true}), rod([1.9, .74, 0], [1.88, .8, 13], .5, 'iron', {noLine: true}));
+    return {w: 2, h: 1, solids: turn(s, v >= 4)}; },
+  // a city's wall seen from outside it (1x1, along x): ashlar on a battered plinth, a string course, the wall-walk's
+  // parapet with its merlons, the odd arrow slit; v >= 4 along y
+  citywall: (v, sd) => { const s = [], H = 58, m = v % 2 ? 'stone' : 'pale';
+    s.push(box(0, .1, 0, 1, .9, 5, 'stone', {dots: ['moss', .04]}), box(0, .16, 5, 1, .84, H, m, {dots: ['soot', .006]}), box(-.02, .12, H - 12, 1.02, .88, H - 10, 'trimstone'));
+    for (const x of [0, .5]) s.push(box(x + .04, .16, H, x + .3, .84, H + 8, m));
+    if (hh(v, sd, 1) < .5) s.push(box(.46, .83, 26, .54, .86, 36, 'soot', {noLine: true}));
+    return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
+  // the city's gate (3x1, along x): two square towers with their crenels and slits, the arch between them with its
+  // gates open and the portcullis drawn up, the city's banner over the arch
+  citygate: (v) => { const s = [], H = 74, A = 46, m = 'pale';
+    for (const x0 of [0, 2]){ s.push(box(x0 - .06, 0, 0, x0 + 1.06, 1, 6, 'stone'), box(x0, .04, 6, x0 + 1, .96, H, m, {dots: ['soot', .006]}), box(x0 - .04, 0, H - 12, x0 + 1.04, 1, H - 10, 'trimstone'));
+      for (const x of [x0, x0 + .4, x0 + .8]) s.push(box(x + .02, .04, H, x + .2, .96, H + 9, m));
+      s.push(box(x0 + .44, .95, 30, x0 + .56, .98, 42, 'soot', {noLine: true})); }
+    s.push(box(1, .08, A, 2, .92, H - 6, m), box(1, .06, A - 4, 2, .94, A, 'trimstone'), box(1.04, .1, H - 6, 1.96, .9, H - 4, 'trimstone'));
+    s.push(box(1.1, .5, 0, 1.12, .9, A - 4, 'oak', {noLine: true}), box(1.88, .5, 0, 1.9, .9, A - 4, 'oak', {noLine: true}), box(1.08, .86, A - 12, 1.92, .9, A - 5, 'iron', {noLine: true}));
+    s.push(box(1.3, .92, A + 2, 1.7, .95, H - 10, v % 2 ? 'blue' : 'red', {noLine: true}), box(1.3, .95, A + 8, 1.7, .96, A + 12, 'gold', {noLine: true}));
+    return {w: 3, h: 1, solids: s, gate: true, dims: {clear: A - 6}}; },
+  // the gate guard's post at the forward camp (iq-m5-323, the user: "their own set of basic stuff"): a sentry box of
+  // boards (1x1, open to the front, +y) under a pent roof, a horn hung on a peg on its side; a brazier on its iron tripod
+  // with its bed of coals; a spear rack with a spare spear and a round shield hung on it
+  sentrybox: (v) => { const s = [];
+    s.push(box(.1, .1, 0, .9, .2, 44, 'wood'), box(.1, .1, 0, .2, .86, 44, 'wood'), box(.8, .1, 0, .9, .86, 44, 'wood'), box(.2, .2, 0, .8, .86, 1.5, 'oak', {noLine: true}));
+    s.push(pent(.02, .02, .98, .98, 50, 42, 'y', 'slate'), box(.84, .84, 0, .9, .9, 44, 'oak'), box(.1, .84, 0, .16, .9, 44, 'oak'));
+    s.push(rod([.9, .5, 30], [.95, .5, 30], .5, 'iron', {noLine: true}), rod([.96, .38, 31], [.96, .6, 27], 1.6, 'bone'), rod([.96, .6, 27], [.96, .64, 29], 1.2, 'gold', {noLine: true}));
+    return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
+  gatebrazier: (v) => { const s = [];
+    for (const a of [0, 2.09, 4.19]) s.push(rod([.5 + Math.cos(a)*.3, .5 + Math.sin(a)*.3, 0], [.5 + Math.cos(a)*.14, .5 + Math.sin(a)*.14, 12], .7, 'iron'));
+    s.push(cone(.5, .5, .14, .26, 11, 16, 'iron'), cone(.5, .5, .22, .14, 15.4, 17.4, 'ember', {noLine: true, noShadow: true}), cone(.5, .5, .1, .02, 17, 21, 'fire', {noLine: true, noShadow: true}));
+    return {w: 1, h: 1, solids: s}; },
+  spearrack: (v) => { const s = [box(.08, .4, 0, .92, .6, 2, 'oak'), box(.1, .44, 2, .18, .56, 30, 'oak'), box(.82, .44, 2, .9, .56, 30, 'oak'), box(.08, .45, 27, .92, .55, 30, 'oak')];
+    for (const x of [.34, .56]) s.push(rod([x, .52, 2], [x, .48, 50], .8, 'oak'), cone(x, .48, .035, 0, 50, 56, 'steel'));
+    s.push(rod([.74, .58, 16], [.74, .62, 16], 7, v % 2 ? 'blue' : 'red'), rod([.74, .62, 16], [.74, .64, 16], 2, 'gold'), rod([.74, .62, 16], [.74, .625, 16], 7.6, 'iron', {cut: [rod([.74, .57, 16], [.74, .67, 16], 6.6, 'iron')]}));
+    return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
   // a weapon rack: swords (0), spears (1), swords, spears and an axe (2), swords and a round shield (3); v >= 4 turned
   weaponrack: (v) => { const s = [box(.06, .38, 0, .94, .62, 2, 'oak'), box(.1, .42, 2, .18, .58, 26, 'oak'), box(.82, .42, 2, .9, .58, 26, 'oak'), box(.08, .44, 23, .92, .56, 26, 'oak'), box(.1, .44, 7, .9, .56, 9, 'oak')], k = v % 4;
     const spear = (x) => s.push(rod([x, .53, 2], [x, .47, 42], .8, 'oak'), cone(x, .47, .035, 0, 42, 48, 'steel'));

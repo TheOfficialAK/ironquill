@@ -52,7 +52,7 @@ export async function industry(){
 
 export async function realm(){
   const out = [], MAP = 'src/view/realmmap.js', err = (t, w) => out.push(F('error', 'realm map (iq-m5-145)', t, w || MAP)), map = src(MAP), art = src('src/view/realmart.js');
-  const fog = map.indexOf('if (F) this.fogLayer(c, ox, oy, vw, vh, t, F)'), occ = map.indexOf('occlude(c, got, ox, oy, TRACK)'), marks = map.indexOf('let QM = []; try { QM = questMarks(g); }');
+  const fog = map.indexOf('if (F) this.fogLayer(c, ox, oy, vw, vh, t, F)'), occ = map.indexOf('occlude(c, got, ox, oy, TRACK'), marks = map.indexOf('let QM = []; try { QM = questMarks(g); }');
   if (fog < 0 || occ < 0 || fog < occ) err('The fog is laid before the trees drawn again over the travellers (occlude) or the travellers: they poke out of it (the user, 7 Nov).');
   if (marks >= 0 && fog > marks) err('The quest marks are laid under the fog.');
   if ((map.match(/this\.fogLayer\(c,/g) || []).length !== 1) err('The fog is laid more than once (or not at all) in a frame.');

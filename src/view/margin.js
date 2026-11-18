@@ -33,7 +33,7 @@ export function marginOf(d){
     px[o] = t[0]; px[o + 1] = t[1]; px[o + 2] = t[2]; px[o + 3] = 255; }
   g.putImageData(img, 0, 0);
   const work = (d.vobjs || []).filter(o => o.margin), byWork = (c, r) => work.some(o => c > o.x - 1.6 && c < o.x + o.w + 1.6 && r > o.y - 1.6 && r < o.y + o.h + 1.6);      // (the fen's and the Reach's working country out here, iq-m5-209: the woods keep clear of it)
-  const trees = []; if (K.dens) for (let r = -M; r < H + M; r++) for (let c = -M; c < W + M; c++){ if (c >= 0 && r >= 0 && c < W && r < H) continue; if (work.length && byWork(c, r)) continue;
+  const trees = []; if (K.dens) for (let r = -M; r < H + M; r++) for (let c = -M; c < W + M; c++){ if (c >= 0 && r >= 0 && c < W && r < H) continue; if (work.length && byWork(c, r)) continue; if (d.marginLand && d.marginLand.some(([c0, r0, c1, r1]) => c >= c0 && c < c1 && r >= r0 && r < r1)) continue;      /* (no wood on a town's paving: the city past the forward camp's wall, iq-m5-323) */
     const away = Math.max(-c, -r, c - W + 1, r - H + 1), q = hh(c, r, sd + 5); if (q < K.dens*(away < 2 ? .5 : 1)) trees.push({c: c + .3 + hh(c, r, sd + 6)*.4, r: r + .3 + hh(c, r, sd + 7)*.4, sp: K.trees[Math.floor(hh(c, r, sd + 8)*K.trees.length)], h: hh(c, r, sd + 9)});
     else if (q < K.dens + .06 && K.under.length) trees.push({c: c + .5, r: r + .5, sp: K.under[Math.floor(hh(c, r, sd + 10)*K.under.length)], h: 1}); }
   E = {cv, ox, oy, trees}; CACHE.set(d, E); return E;

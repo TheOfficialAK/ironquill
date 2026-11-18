@@ -66,7 +66,7 @@ export async function scenes({quick} = {}){
       let inW = false; for (let y = o.y; y < o.y + h; y++) for (let x = o.x; x < o.x + w; x++) if (iw(y*W + x)) inW = true;
       if (inW && !E.afloat && !STRUCT.has(o.type)) say('error', `${where}: "${o.type}" stands in the water at ${o.x},${o.y}.`);
       if (E.g === 'vehicle' && E.k !== 'model') say('error', `${where}: the vehicle "${o.type}" is not a 3D model.`);
-      if (RUNS.test(o.type) && (o.x === 0 || o.y === 0 || o.x + w === W || o.y + h === H)) say('warn', `${where}: the ${o.type} at ${o.x},${o.y} runs into the map's edge and stops there.`); }
+      if (RUNS.test(o.type) && o.type !== 'citywall' && (o.x === 0 || o.y === 0 || o.x + w === W || o.y + h === H)) say('warn', `${where}: the ${o.type} at ${o.x},${o.y} runs into the map's edge and stops there.`); }
   }
   out.push(...await pieces(quick));
   return out; }

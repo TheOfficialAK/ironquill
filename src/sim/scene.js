@@ -144,18 +144,45 @@ export function buildArea(seed, map, land){
   // a forward camp (sim/camps.js, iq-m5-035): a trampled clearing beside the road with the guild's tent and the hands'
   // tent, the banner, a fire ringed with bedrolls, the supply wagon and the camp's small stash, the travelling smith's
   // anvil and grindstone, and the messenger's horse at the rail; every piece through the World Builder's placer
-  if (map === 'base'){ const cy = sideY(mid, 3), cx = mid;
-    for (let y = cy - 2; y <= cy + 4; y++) for (let x = cx - 8; x <= cx + 8; x++){ const i = at(x, y); if (i >= 0 && !road[i]){ used[i] = 0; if (Math.abs(x - cx) + Math.abs(y - cy - 1)*1.6 < 7) fk[i] = SFK.sand; } }
-    const clear = (x, w) => Math.max(cy - 2, ...Array.from({length: w + 2}, (_, k) => ry(x - 1 + k) + 2));      // the road wanders: the back row keeps a cell off it
-    obj('tent', cx - 6, clear(cx - 6, 2), 0); obj('tent', cx + 4, clear(cx + 4, 2), 1); obj('bannerpole', cx - 2, clear(cx - 2, 1), 0); obj('hitchrail', cx + 1, clear(cx + 1, 2), 0);
-    put('campfire', cx, cy + 1, {light: 1}); for (const [dx, dy] of [[-2, 0], [2, 0], [-2, 2], [2, 2]]) put('f_bedroll', cx + dx, cy + 1 + dy);
-    obj('logseat', cx - 1, cy, 0); obj('stumpseat', cx - 1, cy + 2, 1); obj('stumpseat', cx + 1, cy + 2, 0);      // a log and two stumps round the fire to sit on (iq-m5-068, src/world/seats.js)
-    obj('wagon', cx - 7, cy + 3, 0); obj('barrelstack', cx - 4, cy + 4, 0); put('f_sacks', cx - 5, cy + 2); obj('strongbox', cx - 3, cy + 3, 0);
-    obj('anvil', cx + 5, cy + 2, 0); obj('grindstone', cx + 6, cy + 4, 0); obj('firewood', cx + 3, cy + 4, 0);
-    spots.fire = [cx + .5, cy + 1.5]; spots.seats = [[cx - 1.4, cy + .6], [cx + 2.4, cy + .6], [cx - 1.4, cy + 2.6], [cx + 2.4, cy + 2.6], [cx + .5, cy - .9], [cx + .5, cy + 3.9]];      // (six for a Company of six, iq-m5-093)
-    spots.anvil = [cx + 4.6, cy + 2.6]; spots.wagon = [cx - 4.4, cy + 3.6]; spots.horse = [cx + 3.4, cy - .9]; spots.rail = [cx + 1.5, cy - .8];
-    spots.tentA = [cx - 4.6, cy + .6]; spots.tentB = [cx + 4.4, cy + .6]; spots.set = [cx + .5, cy + .5]; spots.camp = [cx + .5, cy + 1.5];
-    keepFor(cx - 8, cy - 2, cx + 8, cy + 4); }
+  // (iq-m5-323, the user, 18 Nov: "a proper, nicer guild camp, not a simple campsite ... it should stand OUTSIDE the city
+  // walls, beside the city"): the city's wall runs along the scene's far (north) edge with its gate, a lane down from the
+  // gate to the road; the camp stands on the open ground between the wall and the road, west of the lane, fenced post and
+  // rail with its gate to the road between the guild's two standards and two lamps: the great pavilion in the livery
+  // (the keeper's desk before its door), the Company's tent and the hands' tent, the weapon rack, the horse line, the
+  // fire with its spit, the kettle on its tripod and the seats round it, the smith's field forge with the anvil and the
+  // grindstone, the wagon, crates, barrels, sacks and the camp's strongbox. Every piece through the World Builder's placer
+  if (map === 'base'){ const xL = mid - 10, xR = mid + 8, gx = mid + 10, yB = 2;
+    const yF = Math.min(...Array.from({length: xR - xL + 1}, (_, k) => ry(xL + k))) - 2, cx = mid - 1, cy = Math.max(yB + 5, yF - 4);
+    // the city: its wall along the north edge, the gate, cobbles inside it, the lane from the gate to the road
+    for (let x = 0; x < W; x++){ if (x >= gx && x < gx + 3) continue; obj('citywall', x, 0, faced(0, 0), {why: 'setpiece'}); }
+    obj('citygate', gx, 0, faced(0, 0), {why: 'setpiece'});
+    for (let y = 0; y <= 1; y++) for (let x = 0; x < W; x++){ const i = at(x, y); if (i >= 0){ fk[i] = SFK.cobble; used[i] = 1; } }
+    for (let y = 1; y < ry(gx + 1); y++) for (let x = gx; x < gx + 3; x++){ const i = at(x, y); if (i >= 0){ fk[i] = SFK.sand; used[i] = 1; } }
+    // the camp's ground, trodden, and its fence: the back row, the sides, the front row with its gate in the middle
+    for (let y = yB; y <= yF; y++) for (let x = xL; x <= xR; x++){ const i = at(x, y); if (i >= 0 && !road[i]){ used[i] = 0; if (y > yB && y < yF && x > xL && x < xR) fk[i] = Math.hypot((x - cx)*.6, y - cy) < 4.2 ? SFK.sand : fk[i]; } }
+    for (let y = yF + 1; y < ry(cx); y++) for (const x of [cx, cx + 1]){ const i = at(x, y); if (i >= 0 && !road[i]){ fk[i] = SFK.sand; used[i] = 1; } }      // the trodden way from the gate to the road
+    for (let x = xL; x <= xR; x++){ obj('fence', x, yB, faced(0, 0)); if (x < cx - 2 || x > cx + 3) obj('fence', x, yF, faced(0, 0)); }
+    for (let y = yB + 1; y < yF; y++){ obj('fence', xL, y, faced(0, 1)); obj('fence', xR, y, faced(0, 1)); }
+    obj('bannerpole', cx - 1, yF, 0); obj('bannerpole', cx + 2, yF, 0); obj('lamp', cx - 2, yF, 0); obj('lamp', cx + 3, yF, 0);
+    // the tents along the back
+    obj('pavilion', xL + 2, yB + 1, faced(0, 0)); obj('tent', cx, yB + 1, faced(0, 2)); obj('tent', cx + 4, yB + 1, faced(1, 2)); obj('weaponrack', xL + 6, yB + 1, faced(2, 0));
+    obj('hitchrail', xR - 3, yB + 1, faced(1, 0)); obj('hitchrail', xR - 3, yB + 3, faced(3, 0));
+    obj('campdesk', xL + 6, yB + 4, faced(0, 0)); obj('strongbox', xL + 1, yB + 4, 0);
+    // the fire with its spit, the seats round it, the kettle
+    put('campfire', cx, cy, {light: 1}); obj('spit', cx, cy, faced(0, 0), {why: 'over'});
+    obj('logseat', cx - 1, cy - 1, 0); obj('stumpseat', cx - 1, cy + 1, 1); obj('stumpseat', cx + 1, cy + 1, 0); obj('cookpot', cx + 2, cy, 0);
+    // the smith's corner, the stores
+    obj('fieldforge', xR - 5, cy - 1, faced(0, 0)); obj('anvil', xR - 3, cy + 1, 0); obj('grindstone', xR - 2, cy - 1, 0); obj('firewood', xR - 1, yF - 1, 0);
+    // the gate guard's post just inside the gate (the user: "their own set of basic stuff"): the sentry box, the brazier, a
+    // stool, the spear rack with a spare spear and shield, the water barrel (the horn hangs on the box)
+    obj('sentrybox', cx - 4, yF - 1, faced(0, 0)); obj('gatebrazier', cx - 3, yF - 1, 0); obj('stumpseat', cx - 5, yF - 1, 0); obj('spearrack', cx + 4, yF - 1, faced(0, 0)); obj('rainbarrel', cx + 5, yF - 1, 0);
+    spots.post = [cx - .6, yF - .3]; spots.patrol = [[xL + 1.5, yB + 1.5], [xR - .5, yB + 1.5], [xR - .5, yF - .5], [cx + 3.5, yF - .5], [xL + 1.5, yF - .5]];
+    obj('wagon', xL + 1, cy, 0); obj('barrelstack', xL + 1, yF - 1, 0); obj('cratestack', xL + 2, yF - 1, 1); put('f_sacks', xL + 3, yF - 1);
+    spots.fire = [cx + .5, cy + .5]; spots.seats = [[cx - .6, cy - .4], [cx + 1.6, cy - .5], [cx - .6, cy + 1.6], [cx + 1.6, cy + 1.6], [cx + .5, cy - 1.2], [cx + .5, cy + 2.2]];      // (six for a Company of six, iq-m5-093)
+    spots.anvil = [xR - 2.4, cy + 1.6]; spots.wagon = [xL + 2, cy + 1.6]; spots.horse = [xR - 1.5, yB + 2.6]; spots.rail = [xR - 3.5, yB + 2.6];
+    spots.tentA = [xL + 3.5, yB + 4.4]; spots.tentC = [cx + 1, yB + 3.4]; spots.tentB = [cx + 5, yB + 3.4]; spots.desk = [xL + 6.5, yB + 4.2]; spots.set = [cx + .5, cy + .5]; spots.camp = [cx + .5, cy + 1.5];
+    spots.gate = [gx + 1.5, 1.2]; d0.marginLand = [[-99, -99, 999, 0]];      /* (past the wall the city's paving, no wood: view/margin.js) */
+    keepFor(xL, yB, xR, yF); keepFor(0, 0, W - 1, 1); }
   // the Company's own camp (iq-m5-100, the user, 3 Nov: "the locales should change depending on where they are, and if
   // they are on tents or sleeping bags or whatever"): a clearing beside the road in the country where the Company really
   // is (land.camp from sim/campnight.js campLand), its kit by what the guild has: bedrolls round the fire, lean-tos over

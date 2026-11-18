@@ -11,6 +11,7 @@ export const REASONS = {
   gate: {lifts: ['taken'], text: 'a gate is walked through: a lychgate stands over the churchyard path it opens on'},
   structure: {lifts: ['kept'], text: 'part of the building itself (the hall\'s pillars, the high seat, the gate\'s braziers, the vault level\'s fittings), laid before the ways through it are kept'},
   centrepiece: {lifts: ['kept'], text: 'the heart of a room (the key\'s pedestal, the vault\'s chest) stands in its middle, even when the room is so small that its middle is also the way in'},
+  over: {lifts: ['taken'], text: 'set over another thing it works with: a spit on its forked posts straddles the fire it turns over (iq-m5-323)'},
   hung: {lifts: ['taken', 'kept'], text: 'hung overhead (a chandelier on its chains): over the walk, never in anyone\'s way'},
   loose: {lifts: ['taken', 'kept'], text: 'a small loose thing (a cluster of candles on the floor) set between the cells, on whatever floor is there'},
   dressing: {lifts: [], text: 'a dungeon\'s dressing, placed by its own corner rule'},
@@ -339,7 +340,7 @@ export const SCALE = {
   planter: {h: [.25, .9]}, pot: {h: [.4, 1.2]}, firewood: {h: [.45, .9]}, woodstack: {h: [.5, 1]}, haystack: {h: [.8, 1.6]}, washline: {h: [1, 1.4]}, orecart: {h: [.45, .75]}, minehead: {h: [2.2, 3]},
   // yards and outbuildings: a man goes in under the lintel
   privy: {h: [1.15, 1.6], door: DOORWAY}, shed: {h: [1.1, 1.6], door: DOORWAY}, kennel: {h: [.4, .7]}, coop: {h: [.6, 1]}, beehives: {h: [.4, .7]}, dovecote: {h: [1.8, 2.6]},
-  lychgate: {h: [1.5, 2.1], clear: HEAD}, tent: {h: [1, 1.9]}, scaffold: {h: [1.3, 1.8]}, stonepile: {h: [.3, .6]},
+  lychgate: {h: [1.5, 2.1], clear: HEAD}, tent: {h: [1, 1.9]}, pavilion: {h: [2.2, 3.6]}, sentrybox: {h: [1.6, 2.4]}, spearrack: {h: [1.6, 2.6]}, gatebrazier: {h: [.6, 1]}, campdesk: {h: [.4, .9]}, spit: {h: [.6, 1]}, fieldforge: {h: [1.3, 2.2]}, citywall: {h: [2, 2.9]}, citygate: {h: [2.6, 3.6]}, scaffold: {h: [1.3, 1.8]}, stonepile: {h: [.3, .6]},
   blockpile: {h: [.35, .75]}, timberstack: {h: [.3, .65]}, slatestack: {h: [.25, .6]}, mortarboard: {h: [.5, .95]}, limetub: {h: [.25, .55]}, framestack: {h: [.45, .85]}, ginpole: {h: [2, 3.2]}, sawhorse: {h: [.5, .95]}, setline: {h: [.15, .4]},      // a building site's things (iq-m5-198)
   // the great things of a town: as tall as the houses and taller
   crane: {h: [2.4, 3.2]}, windmill: {h: [3.1, 4.5]}, tower: {h: [2.5, 4.5]}, lighthouse: {h: [4.2, 5.6], across: [3, 3]}, column: {h: [1.6, 2.2]}, hallcolumn: {h: [1.8, 2.6]}, chandelier: {h: [2, 3.2]}, greathearth: {h: [1.4, 2.2]}, bannerpole: {h: [2, 3]},

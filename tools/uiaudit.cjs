@@ -279,7 +279,16 @@ const STATES = [
   ['book-endgame', `q.hud.open({k: 'quests', page: 'endgame', prev: {k: 'guild'}});`],
   ['book-town', `q.hud.open({k: 'quests', place: 'town', back: 'town'});`],
   ['journal-quests', `q.hud.open({k: 'quests', page: 'quests', prev: {k: 'guild'}});`],
-  ['realm-tracked', `const QL = await import('/src/sim/questlog.js'); QL.trackQuest(q.guild, 'life:991'); QL.goQuest(q.guild, 'life:991'); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 700)); q.guild.realm.next = null; q.guild.qlog.track = null;`],
+  // (iq-m5-323) the Company on the road into Highmoor with its forward camp there, the pursued quest in Highmoor: one line,
+  // its hours at its end (a site's plate without a grade or level was drawn "undefined · undefined" over the hours)
+  ['realm-camp323', `const G = q.guild, C = await import('/src/sim/company.js'), D = await import('/src/sim/realm.js'), L = await import('/src/sim/life.js'), QL = await import('/src/sim/questlog.js'), lf = L.fixLife(G), T0 = G.realm.trip, C0 = G.realm.camp, N0 = G.realm.next;
+    lf.quests = lf.quests.filter(z => z.id !== 993); lf.quests.push({id: 993, kind: 'letter', name: "A Rival's Wager", giver: 'town:3', place: 'town', steps: [{k: 'visit', place: 'highmoor'}], step: 0, state: 'open', start: 0, until: 1e9, by: 'player', text: 'A wager to settle.'}); QL.trackQuest(G, 'life:993');
+    G.realm.camp = {id: 'camp:highmoor', place: 'highmoor', at: G.clock, last: G.clock, paidDay: 0, setup: 0, daily: 0, stash: [], by: 'player', pt: C.campPt('highmoor'), msgDay: 0};
+    const path = C.pathBetween('town', 'highmoor', G), hrs = C.legHours(G, path); G.realm.next = null; G.realm.trip = {phase: 'out', kind: 'move', dest: 'highmoor', path, legs: path.legs, start: G.clock - hrs*.8*D.HOUR, end: G.clock + hrs*.2*D.HOUR, party: G.company.members.slice(), carry: [], events: []};
+    const pt = C.placePt('highmoor'); q.hud.open({k: 'realm'}); q.realm.setZoom(2); q.realm.follow = false; q.realm.cam = [pt[0], pt[1] + 20]; await new Promise(r => setTimeout(r, 900));
+    window.__c323 = () => { G.realm.trip = T0; G.realm.camp = C0; G.realm.next = N0; G.qlog.track = null; lf.quests = lf.quests.filter(z => z.id !== 993); };`],
+  ['realm-camp323b', `const G = q.guild, sp = q.realm.campSpot(G.realm.camp); q.realm.cam = [sp[0], sp[1] + 10]; await new Promise(r => setTimeout(r, 700));`],
+  ['realm-tracked', `if (window.__c323){ window.__c323(); window.__c323 = null; } const QL = await import('/src/sim/questlog.js'); QL.trackQuest(q.guild, 'life:991'); QL.goQuest(q.guild, 'life:991'); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 700)); q.guild.realm.next = null; q.guild.qlog.track = null;`],
   // the quest rework (iq-m5-111): a choice on its card and on the decision card, the pursued banner, a keeper's card
   ['quest-card-choice', `const L = await import('/src/sim/life.js'), q0 = L.fixLife(q.guild).quests.find(x => x.id === 991); q0.ask = {at: 0, def: 'sealed'}; q.hud.open({k: 'quest', key: 'life:991', prev: {k: 'quests', back: 'realm'}});`],
   ['quest-ask', `q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 600));`],
@@ -393,6 +402,7 @@ const STATES = [
   ['camp-ask-realm', `q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
   ['follow', `q.hud.open({k: 'town', place: 'highmoor'}); q.hud.onFollow(q.guild.realm.trip.party[1]); await new Promise(r => setTimeout(r, 1500));`],
   ['camp-scene', `q.hud.onFollow(null); q.hud.onCampAnswer(true); q.advance(80); q.advance(80); const C = q.guild.realm.camp, T = q.guild.realm.trip; if (C) Object.assign(T, {place: C.id, arrived: q.guild.clock, readyAt: q.guild.clock + 20*75}); q.advance(80); q.hud.open({k: 'camp', back: 'realm'}); await new Promise(r => setTimeout(r, 1500));`],
+  ['camp-guard', `q.hud.onNpc && q.hud.onNpc('guard1'); await new Promise(r => setTimeout(r, 300));`],      /* (iq-m5-323: the forward camp's guard tapped, their card) */
   ['camp-stash', `const C = q.guild.realm.camp; if (C) C.stash.push(Object.assign({}, q.guild.stash[0] || Object.values(q.guild.heroes)[0].gear.weapon, {uid: 'ctest'})); q.hud.open({k: 'campstash', back: 'camp'});`],
   ['camp-realm', `q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 600));`],
   ['courier-svcs', `Object.assign(q.guild.realm.trip, {place: 'hall'}); q.hud.basket = null; q.hud.open({k: 'svcs', place: 'highmoor', via: 'courier', back: 'hallmap'});`],
@@ -684,7 +694,8 @@ const STATES = [
         // (iq-m5-215, the history audit's recommendation 6) -----------------------------------------------------------------
         // the HUD's own rectangles (hud.reserve: the status strip, the tab bar, the scene's cards, the dungeon's map, speed box
         // and party panel) and the screen's edges: no bubble, tag or plate of the world drawn into one or past one ("hud box:")
-        const hudBox = []; { const R = q.hud.reserve, LB = globalThis.__IQ_LABELS || [], Wc = W || Math.ceil(q.dev.W/q.dev.us), Hc = Math.ceil(q.dev.H/q.dev.us); globalThis.__IQ_LABELS = null;
+        const hudBox = [], labelSaid = []; { const R = q.hud.reserve, LB = globalThis.__IQ_LABELS || [], Wc = W || Math.ceil(q.dev.W/q.dev.us), Hc = Math.ceil(q.dev.H/q.dev.us); globalThis.__IQ_LABELS = null;
+          for (const L of LB) if (L.text) labelSaid.push(String(L.text));      /* (iq-m5-323: the map's own tags and plates read by the language engine too: "undefined · undefined" was drawn as a site plate) */
           if (R) for (const L of LB){ const nm = `${L.kind}${L.text ? ' "' + String(L.text).slice(0, 40) + '"' : ''}`;
             if (L.x < -1 || L.y < -1 || L.x + L.w > Wc + 1 || L.y + L.h > Hc + 1){ hudBox.push(`a ${nm} runs past the screen's edge (${Math.round(L.x)},${Math.round(L.y)} ${Math.round(L.w)}x${Math.round(L.h)})`); continue; }
             const b = R.find(r => L.x < r.x + r.w - 1 && r.x < L.x + L.w - 1 && L.y < r.y + r.h - 1 && r.y < L.y + L.h - 1); if (b) hudBox.push(`a ${nm} is drawn into ${b.n}`); } }
@@ -721,7 +732,7 @@ const STATES = [
               else if (!changed) press.push(`"${String(what).slice(0, 30)}" at ${key} changes nothing when pressed`);
               if (JSON.stringify(G) !== gs) back(G, JSON.parse(gs)); H._modal = m0; for (const k of FIELDS) H[k] = keep[k]; if (H.pg && deep(H.pg) !== pg0) back(H.pg, JSON.parse(pg0)); } }
           finally { for (const k of ons) H[k] = orig[k]; H._ghost = ghost; H._modal = m0; } }
-        return {hudBox, tap, tapWarn: tapWarn.length, chron, press, nav, foot, over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle, said: T.map(t => t.str), deadT: T.map(t => ({str: t.str, x: t.x, y: t.y, w: t.w})), deadH: HS, dots: (A.dots || []).length, book: !!(q.hud.modal && q.hud.modal.k === 'handbook')};
+        return {hudBox, tap, tapWarn: tapWarn.length, chron, press, nav, foot, over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle, said: T.map(t => t.str).concat(labelSaid), deadT: T.map(t => ({str: t.str, x: t.x, y: t.y, w: t.w})), deadH: HS, dots: (A.dots || []).length, book: !!(q.hud.modal && q.hud.modal.k === 'handbook')};
       }, [js, process.env.TIPS !== '0', PRESS]); } catch (e) { problems++; console.log(`${phone} · ${name}
    error: ${String(e).split('\n')[0]}`); continue; }
       res.missing.forEach(m => missing.add(m));

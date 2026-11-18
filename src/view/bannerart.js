@@ -132,6 +132,19 @@ export function guildPole(B, design, cols){
     if (near && px[i] > px[i + 1] + 12 && px[i] >= px[i + 2] && px[i] < 150){ px[i] = OUT[0]; px[i + 1] = OUT[1]; px[i + 2] = OUT[2]; } }
   c.putImageData(d, 0, 0); out = Object.assign({}, B, {cv, _gp: null}); memo.set(key, out); return out;
 }
+/* a painted model's cloth laid again in the guild's livery (iq-m5-323: the forward camp's pavilion): every pixel of the
+   red material's ramp in the livery's first colour at the same step, every pixel of the gold's in its second. Cached by
+   the colours on the painting */
+export function liveryCloth(B, cols){
+  if (!B || !B.cv || typeof document === 'undefined' || !cols) return B; const key = cols.join('');
+  const memo = B._lc || (B._lc = new Map()); let out = memo.get(key); if (out) return out;
+  const W = B.cv.width, H = B.cv.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); c.drawImage(B.cv, 0, 0);
+  let d; try { d = c.getImageData(0, 0, W, H); } catch (e) { return B; }
+  const px = d.data, A = POLE_A.map(hex), Bc = POLE_B.map(hex), R = [five(cols[0]).map(hex), five(cols[1]).map(hex)];
+  for (let i = 0; i < px.length; i += 4){ if (px[i + 3] < 200) continue; let k = A.findIndex(q => q[0] === px[i] && q[1] === px[i + 1] && q[2] === px[i + 2]), r = 0;
+    if (k < 0){ k = Bc.findIndex(q => q[0] === px[i] && q[1] === px[i + 1] && q[2] === px[i + 2]); r = 1; } if (k < 0) continue; const c2 = R[r][k]; px[i] = c2[0]; px[i + 1] = c2[1]; px[i + 2] = c2[2]; }
+  c.putImageData(d, 0, 0); out = Object.assign({}, B, {cv, _gp: null, _lc: null}); memo.set(key, out); return out;
+}
 /* the tips (view/tips.js): the banner, its divisions and emblems, each with a HOW */
 const DIV_WHAT = {plain: 'The whole field in the first colour, the emblem in the second.', pale: 'The field split down the middle, a colour each side; the emblem counterchanged.', fess: 'The field split across, a colour above and below; the emblem counterchanged.',
   quarterly: 'Four quarters in the two colours by turns; the emblem counterchanged.', bend: 'A broad band from the top of the hoist down to the fly, in the second colour.', chevron: 'The lower part of the field in the second colour, under an inverted V.',

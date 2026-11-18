@@ -4,6 +4,11 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-323', date: '18 Nov', lines: [
+    'The forward camp is a proper guild camp: a striped pavilion in the guild\'s colours, tents, a fence and a forge.',
+    'It stands outside the city\'s walls by the road in, on the map and in its own scene.',
+    'One dotted line to where the Company is bound, its hours at the end, and no stray label on the map.',
+  ]},
   {v: 'iq-m5-322', date: '18 Nov', lines: [
     'The HALL tab\'s card always names the hall\'s stage, even while a room is being raised.',
     'Tap the stage to see what the next one waits for.',

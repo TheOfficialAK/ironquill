@@ -12,7 +12,7 @@ import { hashSeed } from '../sim/rng.js';
 import { placeById, REGIONS } from '../sim/world.js';
 import { findPath } from '../sim/path.js';
 import { as3d, inside3d } from '../world/catalogue.js';
-import { guildPole } from './bannerart.js';
+import { guildPole, liveryCloth } from './bannerart.js';
 import { guildCols, heraldryOf, heraldryKey } from '../sim/livery.js';
 import { art } from './propart.js';
 import { speak, freshPick } from '../sim/voices.js';
@@ -21,17 +21,26 @@ import { crowdStep } from './crowd.js';
 import { beginLeave, cancelLeave, leaveTick, leaveWords } from './leave.js';      // breaking camp together and out by the road (iq-m5-194)
 import { campSleeps, talkFault, murmur } from '../sim/awake.js';      // the camp's night: who sleeps, and talk that knows it (iq-m5-144)
 import { DAY, HOUR, weatherAt } from '../sim/realm.js';
+import { isFounder } from '../sim/company.js';      // (the gate guard's greeting by who it is, iq-m5-323)
 
 const SAY = {
   keeper: ['Fire\'s banked. Kettle\'s on.', 'Mind the guy ropes.', 'Wagon\'s loaded, if we have to move.', 'Rain\'s coming. Peg it down.', 'Another day\'s keep paid.', 'Quiet night, by the look of it.'],
   smith: ['Hold still, I\'m not finished.', 'Dented, not broken.', 'Fresh edge on that one.', 'Who uses an axe like that?', 'Pass me the tongs.', 'Good steel. Mostly.'],
   messenger: ['Back by dusk, with luck.', 'The hall sends its regards.', 'Saddlebags are full again.', 'Roads were dry, for once.', 'Who\'s for the hall?'],
+  guard: ['Quiet on the road.', 'Gate\'s fast.', 'Another cart for the city.', 'Wind\'s picking up.', 'Long watch, this.', 'Nothing past the wall but bells.', 'Fence wants a new post there.', 'Eyes on the road.'],
   hero: ['Good to sit by a fire.', 'Better than the hall\'s beds? Nearly.', 'Who\'s on first watch?', 'Pass the bread.', 'My boots are still wet.', 'One more job from here.', 'The smith did good work.', 'Quiet out tonight.',
     'Nice to have a roof of sorts.', 'That smith\'s a marvel with a dent.', 'Any word from the hall?', 'I could get used to a camp like this.']};
 const pick = a => a[Math.floor(Math.random()*a.length)];
 /* (iq-m5-290, the visual sweep: a word of the coming night said over breakfast, rain foretold in a storm) the lines tied to
    the hour or the weather said only when they fit it */
 const WHEN = {'Quiet night, by the look of it.': 'eve', 'Quiet out tonight.': 'eve', 'Who\'s on first watch?': 'eve', 'Back by dusk, with luck.': 'day', 'Rain\'s coming. Peg it down.': 'dry', 'Roads were dry, for once.': 'dry'};
+/* the gate guard's greetings (iq-m5-323, the user: "they greet"): by who comes through and the time of day; said now and then,
+   never twice in a row to the same one (a cooldown each and the guard's own) */
+const GREET = {master: {day: ['Guild Master.', 'Master. All quiet here.', 'Welcome back, Master.'], eve: ['Evening, Master.', 'Master. Fire\'s lit.'], night: ['Master. All\'s well.']},
+  founder: {day: ['Morning to you.', 'Welcome back.', 'Good to see you in one piece.'], eve: ['Evening.', 'Back before dark, good.'], night: ['All\'s well.', 'Quiet night so far.']},
+  other: {day: ['Morning.', 'Through you go.', 'Mind the guy ropes.'], eve: ['Evening.', 'Kettle\'s on.'], night: ['Who goes? Ah. Go on.', 'Quiet now, they\'re sleeping.']}};
+const GUARD_NAMES = ['Aldric', 'Tomas', 'Hewlin', 'Garran', 'Piers', 'Rook', 'Edda', 'Maelis', 'Corwen', 'Isolde'];
+const GUARD_TUNE = {swap: 3, greet: 2.4, cool: 14, each: 75, salute: 1.4, corner: [2, 4.5], paces: 1.3};
 export const fitsNow = (t, hr, wet) => { const k = WHEN[t]; return !k || (k === 'eve' ? hr >= 17 || hr < 5 : k === 'day' ? hr >= 5 && hr < 16 : !wet); };
 const nowLines = (a, hr, wet) => { const f = a.filter(t => fitsNow(t, hr, wet)); return f.length ? f : a; };
 
@@ -51,6 +60,11 @@ export class CampMap {
     mk('smith', 'Smith', ['tf_smith'], this.S.anvil, {role: 'smith'});
     mk('messenger', 'Messenger', ['tf_man_c'], this.S.rail, {role: 'messenger'});
     mk('horse', '', ['a_horse_b'], this.S.horse, {animal: 'horse', small: false, role: 'horse'});
+    // the camp's two guards in the guild's livery (iq-m5-323, the user: "a guard standing and patrolling around guard within
+    // the compound"): one at the gate by the standard, one walking the fence; by day they change over now and then, by night
+    // they keep watch (never asleep), the one walking it with a lantern
+    if (this.S.post){ const h0 = hashSeed('campguards', camp.place) >>> 0, n1 = GUARD_NAMES[h0 % GUARD_NAMES.length], n2 = GUARD_NAMES[(h0 >>> 4) % GUARD_NAMES.length] === n1 ? GUARD_NAMES[(h0 % GUARD_NAMES.length + 3) % GUARD_NAMES.length] : GUARD_NAMES[(h0 >>> 4) % GUARD_NAMES.length];
+      for (const [id, nm, lay, at, k] of [['guard1', n1, 'hs_scout', this.S.post, 0], ['guard2', n2, 'hs_scout_b', this.S.patrol[0], 1]]){ const w = mk(id, nm, [lay], at, {role: 'guard', staff: true, gk: k, pi: 0, nameTag: false}); w.hold = (G, X, Y, e, now, o) => guardHold(G, X, Y, e, now, o, this.night); } }
     if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055)
     this.seats = seatBook(d, d.objs.concat(d._r3));      // the log and the stumps round the fire (iq-m5-068)
     // the bedrolls round the fire, each a 3D bed at a person's length (inside3d gave its prop p.bed): who sleeps where at
@@ -62,6 +76,10 @@ export class CampMap {
       for (const p of d.props) if (USES[p.type] && USES[p.type].camp) this.U.push(...useSpots(p, free, false).map(q => Object.assign(q, {who: USES[p.type].camp})));
       for (const o of d.objs) if (USES[o.type] && USES[o.type].camp) this.U.push(...useSpots(o, free, true).map(q => Object.assign(q, {who: USES[o.type].camp}))); }
     this.buildings = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from, type: o.type, v: o.v, ref: o}));
+    // (iq-m5-323) the city past its wall, for the eye only: the wall's own towers rising behind it and the tall roofs of
+    // the town beyond, out on the margin's paving where nothing walks (view/margin.js; the scene's cells are untouched)
+    if (this.S.gate) for (const [type, x, y, v] of [['tower', 4, -3, 0], ['tower', 17, -3, 1], ['tower', 41, -3, 0], ['strongtower', 9, -7, 0], ['strongtower', 25, -8, 1], ['strongtower', 36, -6, 0], ['tower', 29, -9, 0]])
+      this.buildings.push({x, y, B: art(type, v), a: 1, birds: 0, baked: true, type, v, city: true});
   }
   /* who is here: the Company when it rests at the camp; the messenger and the horse when no messenger is on the road */
   sync(g){
@@ -83,7 +101,7 @@ export class CampMap {
     const hands = hr >= 22 || hr < 5; for (const k of ['smith', 'messenger']){ const w = this.walkers.get(k); if (w && !(k === 'messenger' && away)){ if (hands !== !!w.abed){ w.abed = hands; w.wait = 0; } } }
     this.g = g;
     // the camp's standard flies the guild's banner, its design in its livery's colours (iq-m5-066e, view/bannerart.js)
-    const gk = heraldryKey(g) + guildCols(g).join(''); if (this._gk !== gk){ this._gk = gk; for (const b of this.buildings) if (b.type === 'bannerpole') b.B = guildPole(art('bannerpole', b.v), heraldryOf(g), guildCols(g)); }
+    const gk = heraldryKey(g) + guildCols(g).join(''); if (this._gk !== gk){ this._gk = gk; for (const b of this.buildings){ if (b.type === 'bannerpole') b.B = guildPole(art('bannerpole', b.v), heraldryOf(g), guildCols(g)); if (b.type === 'pavilion') b.B = liveryCloth(art('pavilion', b.v), guildCols(g)); } }      /* (the pavilion's stripes in the livery too, iq-m5-323) */
   }
   /* the camp to view/leave.js (iq-m5-194): the road's end at the map's east edge (the way on), the fire its heart */
   leaveA(){ if (this._la) return this._la; const d = this.d, R = d.road; let gate = null;
@@ -108,7 +126,7 @@ export class CampMap {
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
     return P.done && !this.walkers.size; }
   tick(g, dt){
-    const d = this.d;
+    const d = this.d; this.guardTick(g, dt);
     for (const w of this.walkers.values()){ w.px = w.x; w.py = w.y; if (w.leave){ if (w.glide) seatStep(w, dt, this.seats); continue; }      // breaking camp together (view/leave.js moves them)
       if (w.away){ if (w.seated || w.seatGo) unseat(w, this.seats); continue; }
       if (w.inTent) { if (!w.sleepy && !w.abed){ w.inTent = false; w.wait = 1 + Math.random()*3; } else continue; }      // asleep under canvas: out of sight until morning
@@ -124,7 +142,7 @@ export class CampMap {
       if (tgt && Math.hypot(tgt[0] - w.x, tgt[1] - w.y) > .6){ const p = findPath(d, w.x, w.y, tgt[0], tgt[1]); if (p) w.path = p; else if (w.seatGo) unseat(w, this.seats); }
       if (w.role === 'smith' && Math.hypot(this.S.anvil[0] - w.x, this.S.anvil[1] - w.y) < .8) w.anim.work = 'pry';
       if (w.useAt && !(w.path && w.path.length)) this.atUse(w);
-      w.wait = w.animal ? 6 + Math.random()*10 : w.seatGo ? 12 + Math.random()*16 : 5 + Math.random()*9; }
+      w.wait = w.animal ? 6 + Math.random()*10 : w.seatGo ? 12 + Math.random()*16 : w.role === 'guard' ? (w.duty === 'patrol' ? (w.cornerWait || 2) : 3 + Math.random()*4) : 5 + Math.random()*9; }
     if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-194)
     crowdStep(d, [...this.walkers.values()].filter(w => !w.lying && !w.inTent && !w.away), dt, this._crowd || (this._crowd = {}));      // bodies (iq-m5-065b, view/crowd.js); a sleeper is never shoved
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
@@ -155,9 +173,12 @@ export class CampMap {
   toBed(w){ const S = this.S;
     if (w.abed){ const tgt = S.tentB; if (Math.hypot(tgt[0] - w.x, tgt[1] - w.y) > .6){ const p = findPath(this.d, w.x, w.y, tgt[0], tgt[1]); if (p){ w.path = p; return true; } } w.inTent = true; return true; }
     const i = this.bedFor(w), b = i == null ? null : this.beds[i];
-    if (!b){ const tgt = S.tentA; if (Math.hypot(tgt[0] - w.x, tgt[1] - w.y) > .6){ const p = findPath(this.d, w.x, w.y, tgt[0], tgt[1]); if (p){ w.path = p; return true; } } w.inTent = true; return true; }
+    if (!b){ const tgt = this.tentFor(w); if (Math.hypot(tgt[0] - w.x, tgt[1] - w.y) > .6){ const p = findPath(this.d, w.x, w.y, tgt[0], tgt[1]); if (p){ w.path = p; return true; } } w.inTent = true; return true; }
     const side = [b.cx - b.dy*.9, b.cy + b.dx*.9]; if (Math.hypot(side[0] - w.x, side[1] - w.y) > .55){ const p = findPath(this.d, w.x, w.y, side[0], side[1]); if (p && p.length){ w.path = p; return true; } }
     w.lying = true; w.downed = true; w.bed = b; w.bedI = i; w.x = w.px = b.cx; w.y = w.py = b.cy; w.anim.work = null; w.anim.walk = 0; return true; }
+  /* (iq-m5-323) the Company sleeps under canvas: the pavilion and its own tent turn about by who turns in, each keeping
+     the one they first went to */
+  tentFor(w){ const S = this.S; if (!S.tentC) return S.tentA; if (w.tentK == null){ this._tk = (this._tk || 0) + 1; w.tentK = this._tk % 2; } return w.tentK ? S.tentC : S.tentA; }
   /* a bed for a sleeper: theirs from before, else the nearest free one to the fire */
   bedFor(w){ if (w.bedI != null && this.beds[w.bedI]) return w.bedI; const used = new Set([...this.walkers.values()].filter(q => q !== w && q.bedI != null).map(q => q.bedI));
     for (let i = 0; i < this.beds.length; i++) if (!used.has(i)){ w.bedI = i; return i; } return null; }
@@ -170,16 +191,43 @@ export class CampMap {
   useGoal(w, key){ const taken = new Set([...this.walkers.values()].filter(o => o !== w && o.useAt).map(o => o.useAt.at.join())), C = (this.U || []).filter(q => q.who.includes(key) && !taken.has(q.at.join()) && q.type !== w.lastUse);
     const q = C.length ? C[Math.floor(Math.random()*C.length)] : null; if (!q) return null; w.lastUse = q.type; w.useAt = Object.assign({}, q); return q.at.slice(); }
   goal(w){ const S = this.S, r = Math.random();
-    if (!w.animal && !w.hurt && r < .3){ const u = this.useGoal(w, w.hero ? 'hero' : w.role); if (u) return u; }
+    if (!w.animal && !w.hurt && w.role !== 'guard' && r < .3){ const u = this.useGoal(w, w.hero ? 'hero' : w.role); if (u) return u; }
     if (w.hero){ if (w.hurt) return null; if (r < .75){ const s = this.sit(w); if (s) return s; } return r < .7 ? S.seats[w.seat] : r < .85 ? S.tentA : S.wagon; }
     if (w.role === 'smith'){ if (r > .8){ const s = this.sit(w); if (s) return s; } return r < .8 ? S.anvil : S.fire; }
     if (w.role === 'keeper'){ if (r > .55 && r < .75){ const s = this.sit(w); if (s) return s; } return r < .4 ? S.wagon : r < .7 ? S.fire : r < .85 ? S.tentB : S.tentA; }
+    if (w.role === 'guard') return this.guardGoal(w, r);
     if (w.role === 'messenger') return r < .6 ? S.rail : S.fire;
     if (w.animal) return [S.horse[0] + (Math.random() - .5)*.8, S.horse[1] + (Math.random() - .5)*.4];
     return null; }
+  /* the guards (iq-m5-323): who keeps the gate and who walks the fence (by day they change over every few hours, by night
+     the first keeps the gate), and the gate guard's greeting to whoever comes by */
+  dutyOf(w){ const hr = ((this.g && this.g.clock) || 0) % DAY/HOUR, night = hr >= 21 || hr < 6, k = night ? 0 : Math.floor(hr/GUARD_TUNE.swap) % 2; return (w.gk + k) % 2 ? 'patrol' : 'gate'; }
+  guardTick(g, dt){ if (!this.S.post) return; this.greetT = (this.greetT || 0) - dt;
+    for (const w of this.walkers.values()){ if (w.role !== 'guard') continue; const duty = this.dutyOf(w); if (w.duty !== duty){ w.duty = duty; w.wait = 0; w.path = null; if (w.seated || w.seatGo) unseat(w, this.seats); w.useAt = null; w.anim.work = null; }
+      if (w.saluteT > 0){ w.saluteT -= dt; if (w.saluteT <= 0) w.anim.work = null; } }
+    const gd = [...this.walkers.values()].find(w => w.role === 'guard' && w.duty === 'gate' && !(w.path && w.path.length) && !w.seated && !w.glide); if (!gd || this.greetT > 0) return;
+    const now = (g.clock || 0), hr = now % DAY/HOUR, when = hr >= 21 || hr < 5 ? 'night' : hr >= 17 ? 'eve' : 'day';
+    for (const q of this.walkers.values()){ if (q === gd || q.animal || q.role === 'guard' || q.away || q.lying || q.inTent || !(q.hero || q.role === 'messenger')) continue; if (!(q.path && q.path.length) && !q.leave) continue;
+      if (Math.hypot(q.x - gd.x, q.y - gd.y) > GUARD_TUNE.greet || (q.greetedAt != null && now - q.greetedAt < GUARD_TUNE.each*60)) continue;
+      const H = q.hero && g.heroes[q.name], who = q.name === 'Brann' ? 'master' : H && isFounder(g, q.name) ? 'founder' : 'other', L = GREET[who][when], t = L[(Math.floor(now/60) + q.name.length) % L.length];
+      q.greetedAt = now; this.greetT = GUARD_TUNE.cool; gd.anim.work = who === 'other' ? 'look' : 'salute'; gd.saluteT = GUARD_TUNE.salute; gd.facing = (q.x - gd.x - (q.y - gd.y)) >= 0 ? 1 : -1;
+      if (!this.bubbles.some(b => b.id === gd.id)) this.bubbles.push({id: gd.id, text: t, t: 0}); this.said(gd.name, t, [gd.name, q.name], []); return; } }
+  guardGoal(w, r){ const S = this.S;
+    if (w.duty === 'patrol'){ const P = S.patrol; w.pi = ((w.pi || 0) + 1) % P.length; w.wait = 0; const c = P[w.pi]; w.cornerWait = GUARD_TUNE.corner[0] + Math.random()*(GUARD_TUNE.corner[1] - GUARD_TUNE.corner[0]); return c.slice(); }
+    if (this.night && r < .3){ const u = this.useGoal(w, 'guard'); if (u) return u; }      // hands warmed at the brazier, a spear looked over
+    if (r < .12){ const s = this.seats.near(S.post[0] - 3, S.post[1], 2); if (s && bookSeat(w, s, this.seats)) return s.ap.slice(); }      // a moment on the stool
+    if (r < .55){ w.facing = -w.facing || 1; return S.post.slice(); }      // turned to look about
+    return [S.post[0] + (r < .78 ? -1 : 1)*GUARD_TUNE.paces, S.post[1] - .2]; }      // a few paces and back
+  /* someone of the camp tapped: the guards' card (hud.npcCard) */
+  personInfo(id){ const w = this.walkers.get(id); if (!w || w.role !== 'guard') return null;
+    const now = w.seated ? 'Sitting a moment on the stool by the brazier.' : w.anim.work === 'warm' ? 'Warming their hands at the brazier.' : w.duty === 'patrol' ? (w.path && w.path.length ? 'Walking the fence round the camp.' : 'Stopped at a corner of the fence, looking out.') : (w.path && w.path.length ? 'A few paces along the gate and back.' : 'At the gate by the standard, watching the road.');
+    return {id, name: w.name, who: 'On guard at the forward camp', what: w.duty === 'patrol' ? 'Walks the fence round the camp, a lantern at night; changes over with the gate now and then.' : 'Keeps the camp\'s gate: who comes in and who goes, by day and night.', now: this.night && w.duty === 'patrol' ? now.replace('.', ', a lantern in hand.') : now, worth: true}; }
+  namedPeople(){ return [...this.walkers.values()].filter(w => w.role === 'guard'); }
   /* a free seat by the fire (the log or a stump), booked: its approach (iq-m5-068) */
   sit(w){ const s = this.seats.near(this.S.fire[0], this.S.fire[1], 4); return s && bookSeat(w, s, this.seats) ? s.ap.slice() : null; }
   view(){ const sl = [...this.walkers.values()].filter(w => w.lying), SM = this.smokeAt, P = this.pack;
+    // (iq-m5-323) asleep under canvas: the slow breath drawn over the tent's door, one for each tent with a sleeper in it
+    { const T = new Map(); for (const w of this.walkers.values()) if (w.inTent && (w.sleepy || w.abed)){ const at = w.abed ? this.S.tentB : this.tentFor(w); T.set(at.join(), {x: at[0], y: at[1] - .6, name: w.name}); } for (const z of T.values()) sl.push(z); }
     return {stageGround: P && P.flat.length ? [(G, now, HP) => drawStruck(G, HP.S, P)] : null, d: this.d, explored: this.explored, visible: this.visible, heroes: (A => A.concat(squiresFor(this, A, this.g)))([...this.walkers.values()].filter(w => !w.away && !w.inTent)),      /* each hero's squire a step behind (iq-m5-297) */ foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags: [], buildings: this.buildings,
       overlay: sl.length || SM ? (G, S, now) => { for (const w of sl) zees(G, S, w, now); if (SM) smokeOver(G, S, SM, now); } : null}; }
   pan(sx, sy){ this.cc.pan(sx, sy, this.d, performance.now()); if (this.cc.c){ this.cam[0] = this.cc.c[0]; this.cam[1] = this.cc.c[1]; } }      // a drag looks round; the frame comes back after it (view/campframe.js, iq-m5-285)
@@ -192,3 +240,7 @@ function smokeOver(g, S, SM, now){ const [x, y] = S(SM.at[0], SM.at[1]), fade = 
 /* a sleeper's slow breath over their bedroll: a small z drifting up and fading, each on their own phase */
 function zees(g, S, w, now){ const ph = (now*.4 + (w.name || '').length*.37) % 1, a = Math.sin(ph*Math.PI)*.7; if (a < .05) return; const [x, y] = S(w.x, w.y), X = Math.round(x + 3 + ph*5), Y = Math.round(y - 12 - ph*10), s = ph < .5 ? 2 : 3;
   g.fillStyle = `rgba(214,226,255,${a.toFixed(2)})`; g.fillRect(X, Y, s, 1); g.fillRect(X + s - 2, Y + 1, 1, 1); if (s > 2) g.fillRect(X, Y + 2, 1, 1); g.fillRect(X, Y + s, s, 1); }
+/* what a guard carries (iq-m5-323): a spear upright in the near hand, and by night the one walking the fence a lantern */
+function guardHold(g, X, Y, e, now, o, night){ const f = e.facing < 0 ? -1 : 1, sx = X + 5*f;
+  g.fillStyle = '#5a3a22'; g.fillRect(sx, Y - 34, 1, 32); g.fillStyle = '#a4a8b4'; g.fillRect(sx, Y - 38, 1, 4); g.fillStyle = '#d8dce6'; g.fillRect(sx, Y - 38, 1, 1);
+  if (night && e.duty === 'patrol'){ const lx = X - 5*f, ly = Y - 13; g.fillStyle = '#2a2a30'; g.fillRect(lx - 1, ly - 1, 3, 4); g.fillStyle = '#ffd77a'; g.fillRect(lx, ly, 1, 2); if (o && o.glow) o.glow(g, lx, ly + 1, 9, '255,200,110', .55); } }

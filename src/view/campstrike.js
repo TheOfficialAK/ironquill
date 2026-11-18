@@ -18,7 +18,7 @@ export const STRIKE = {wake: [.3, 1.8], bed: 2.6, tent: 3.6, leanto: 3, fire: 2.
 export const DROP_RING = [[.95, 0], [0, .95], [-.95, 0], [.8, .8], [-.8, .8], [1.6, .4], [.4, 1.6], [-1.6, .4], [-.4, 1.6], [1.4, 1.2], [-1.4, 1.2], [1.8, -.5], [-1.8, -.5], [0, 1.9], [2, .9], [-2, .9]];
 export const STRIKE_POSE = {bed: 'kneel', tent: 'haul', leanto: 'haul', fire: 'kneel', pot: 'lift', banner: 'hoist', litter: 'lift', kit: 'lift', load: 'haul', carry: 'sack'};
 const CARRIED = new Set(['bed', 'tent', 'leanto', 'pot', 'banner', 'litter', 'kit']);
-const KIT = new Set(['anvil', 'grindstone', 'barrelstack', 'strongbox']);
+const KIT = new Set(['anvil', 'grindstone', 'barrelstack', 'strongbox', 'cratestack', 'campdesk', 'spit', 'fieldforge', 'weaponrack']);      /* (the forward camp's own kit too, iq-m5-323) */
 const by = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /* the plan: what there is to strike and who does it. run: the camp scene (its heroes, its area d), objs struck so far none */
@@ -36,7 +36,7 @@ export function planStrike(run, o){ o = o || {}; const d = run.d, S = d.spots ||
     items.push({k: 'bed', at, prop, bed, beds: [i]}); });
   // a camp without its own list of beds (the forward camp, view/campmap.js): its bedrolls in 3D wherever they lie
   if (!beds.length) for (const p of d.props || []) if (p.type === 'f_bedroll' && p.bed){ const bd = p.bed; items.push({k: 'bed', at: [bd.cx - bd.dy*.9, bd.cy + bd.dx*.9], prop: p, bed: bd, beds: []}); }
-  for (const q of d.objs || []) if (q.type === 'tent' && ![...tents.values()].some(t => t.obj === q)) tents.set('o' + q.x + ',' + q.y, {k: 'tent', at: [q.x + 1, q.y + 2.4], obj: q, beds: []});
+  for (const q of d.objs || []) if ((q.type === 'tent' || q.type === 'pavilion') && ![...tents.values()].some(t => t.obj === q)) tents.set('o' + q.x + ',' + q.y, {k: 'tent', at: q.type === 'pavilion' ? [q.x + 1.5, q.y + 3.4] : [q.x + 1, q.y + 2.4], obj: q, beds: []});      /* (the forward camp's pavilion struck as a tent is, iq-m5-323) */
   for (const t of tents.values()) items.push(t);
   // the forward camp's kit, loaded too when it packs up for good (o.all): the anvil, the grindstone, the barrels, the strongbox
   if (o.all) for (const q of d.objs || []) if (KIT.has(q.type)) items.push({k: 'kit', at: [q.x + .5, q.y + 1.5], obj: q});

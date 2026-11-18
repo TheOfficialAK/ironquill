@@ -2115,3 +2115,77 @@ export function shadow(w){ return memo(`s${w}`, () => { const c = cv(w + 2, 4), 
 /* the art kit lent to the fen's and the Cinder Reach's dressing (iq-m5-209, view/realmdress209.js): the same lit solids,
    palettes and outline, so its pieces read as one map with these */
 export { memo, cv, S, px, disc, hh, boxQ, relief, toneOf, rgbOf, compose, runOutline, STONE, ASHR, LIGHT };
+/* the guild's forward camp on the realm map (iq-m5-323, the user, 18 Nov: "a proper, nicer guild camp, not a simple
+   campsite"), drawn once per livery as a small lit scene on a 36 x 28 map-pixel plot: a post-and-rail fence round it with
+   its gate on the near (front-left) side; the great pavilion in the guild's colours, striped, with its conical roof, a
+   valance, the door open and a pennant on its pole; the hands' ridge tent and the Company's; the horse line with two
+   horses; the cooking fire's spit on its forked posts and the kettle on its tripod; the smith's field forge of stacked
+   stone with its anvil; crates and barrels; a weapon rack; a handcart. The fire's flames, the gate's standards and the
+   lanterns are drawn live over it (view/realmmap.js), at the points it returns: fire, flags [[x, y]], lamps, forge.
+   One light from the upper left: tops lightest, the faces to the lower left lit, those to the lower right in shade */
+export function guildCamp(cols, snow){
+  cols = cols || ['#7a1e1e', '#e8c860'];
+  return memo(`GC${cols.join('')}|${snow ? 1 : 0}`, () => {
+    const W = 44, D = 32, ox = 34, oy = 34, c = cv(W + D + 8, (W + D)/2 + oy + 6), g = c.getContext('2d');
+    const Q = (x, y, z) => [ox + x - y, oy + (x + y)/2 - z], P = pts => pts.map(p => Q(...p));
+    const quad = (pts, col) => poly(g, P(pts), col);
+    const box = (x, y, z, w, d, h, col) => { const t = mix(col, '#fff4dc', .22), l = col, r = mix(col, '#1a1424', .32);
+      quad([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], r); quad([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], l); quad([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], t); };
+    const line = (a, b, col, wd = 1) => { const [x1, y1] = Q(...a), [x2, y2] = Q(...b), n = Math.max(1, Math.round(Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)))); g.fillStyle = col; for (let k = 0; k <= n; k++) g.fillRect(Math.round(x1 + (x2 - x1)*k/n), Math.round(y1 + (y2 - y1)*k/n), wd, 1); };
+    const post = (x, y, h, col = '#6a4a2c') => { const [a, b] = Q(x, y, 0); g.fillStyle = mix(col, '#1a1424', .3); g.fillRect(Math.round(a), Math.round(b) - h, 1, h + 1); g.fillStyle = mix(col, '#fff4dc', .25); g.fillRect(Math.round(a), Math.round(b) - h, 1, 1); };
+    const ground = snow ? ['#e8eef6', '#cfd8e6'] : ['#b8a074', '#9c8660'];
+    // the trampled ground inside the fence and the trodden way out of its gate
+    quad([[0, 0, 0], [W, 0, 0], [W, D, 0], [0, D, 0]], snow ? '#dfe6f0' : '#93955c'); quad([[3, 3, 0], [W - 3, 3, 0], [W - 3, D - 3, 0], [3, D - 3, 0]], ground[1]);
+    quad([[16, 18, 0], [26, 18, 0], [26, D + 3, 0], [16, D + 3, 0]], ground[0]);
+    const items = [];      // {d: depth, f: draw}
+    const at = (x, y, f) => items.push({d: x + y, f});
+    // the fence: the far sides now, the near ones last; posts every 4 px, two rails
+    const rails = (a, b) => { line([...a, 2], [...b, 2], '#7a5a38'); line([...a, 5], [...b, 5], '#8e6c46'); };
+    const fenceRun = (x1, y1, x2, y2, skip) => { const L = Math.hypot(x2 - x1, y2 - y1), n = Math.round(L/4); let s = null;
+      for (let k = 0; k <= n; k++){ const x = x1 + (x2 - x1)*k/n, y = y1 + (y2 - y1)*k/n, gap = skip && skip(x, y); if (!gap){ if (s) rails(s, [x, y]); post(x, y, 6); s = [x, y]; } else s = null; } };
+    fenceRun(0, 0, W, 0); fenceRun(0, 0, 0, D);
+    // the pavilion: a round tent in the livery's stripes, its door to the front, a valance at the eaves, a pennant on top
+    at(13, 11, () => { const cx = 13, cy = 11, R = 7.2, Hw = 10, Hr = 22, N = 16, cl = [cols[0], '#efe4c4'];
+      const shade = (base, k) => k > .35 ? mix(base, '#fff4dc', .22) : k > -.25 ? base : mix(base, '#1a1424', .32);
+      const segs = []; for (let i = 0; i < N; i++){ const a0 = i/N*Math.PI*2, a1 = (i + 1)/N*Math.PI*2, am = (a0 + a1)/2; segs.push({i, a0, a1, k: Math.sin(am)*.85 - Math.cos(am)*.35, dep: Math.cos(am) + Math.sin(am)}); }
+      segs.sort((p, q) => p.dep - q.dep);
+      for (const s of segs){ if (s.dep < -.2) continue; const col = shade(cl[s.i % 2], s.k);
+        quad([[cx + Math.cos(s.a0)*R, cy + Math.sin(s.a0)*R, 0], [cx + Math.cos(s.a1)*R, cy + Math.sin(s.a1)*R, 0], [cx + Math.cos(s.a1)*R, cy + Math.sin(s.a1)*R, Hw], [cx + Math.cos(s.a0)*R, cy + Math.sin(s.a0)*R, Hw]], col); }
+      // the door, tied back, facing the gate (+y)
+      quad([[cx - 1.8, cy + R - .2, 0], [cx + 1.8, cy + R - .2, 0], [cx + .7, cy + R - .1, 7.5], [cx - .7, cy + R - .1, 7.5]], '#2a1e16');
+      quad([[cx + 1.8, cy + R - .2, 0], [cx + 2.8, cy + R - .7, 0], [cx + .8, cy + R - .2, 7.4]], mix(cols[0], '#1a1424', .2));
+      for (const s of segs){ const R2 = R + .6, col = shade(cl[s.i % 2], s.k + .35);
+        quad([[cx + Math.cos(s.a0)*R2, cy + Math.sin(s.a0)*R2, Hw - .5], [cx + Math.cos(s.a1)*R2, cy + Math.sin(s.a1)*R2, Hw - .5], [cx, cy, Hr]], col); }
+      for (const s of segs){ if (s.dep < -.2) continue; const R2 = R + .6;      // the valance: the livery's second colour, scalloped
+        line([cx + Math.cos(s.a0)*R2, cy + Math.sin(s.a0)*R2, Hw - .5], [cx + Math.cos(s.a1)*R2, cy + Math.sin(s.a1)*R2, Hw - .5], shade(cols[1], s.k));
+        if (s.i % 2) { const [a, b] = Q(cx + Math.cos((s.a0 + s.a1)/2)*R2, cy + Math.sin((s.a0 + s.a1)/2)*R2, Hw - .5); g.fillStyle = shade(cols[1], s.k - .3); g.fillRect(Math.round(a), Math.round(b) + 1, 1, 1); } }
+      const [px0, py0] = Q(cx, cy, Hr); g.fillStyle = '#5a3a22'; g.fillRect(Math.round(px0), Math.round(py0) - 6, 1, 6); g.fillStyle = cols[1]; g.fillRect(Math.round(px0), Math.round(py0) - 7, 1, 1);
+      // guy ropes to pegs round it
+      for (const a of [.6, 1.6, 2.6, 3.9]) line([cx + Math.cos(a)*(R + .4), cy + Math.sin(a)*(R + .4), Hw - 1], [cx + Math.cos(a)*(R + 3.2), cy + Math.sin(a)*(R + 3.2), 0], 'rgba(70,50,32,.85)'); });
+    // the hands' tent and the Company's
+    at(33, 8, () => { const s = camptent(1), [a, b] = Q(33, 8, 0); g.drawImage(s.c, Math.round(a - s.ax), Math.round(b - s.ay)); });
+    at(37, 19, () => { const s = camptent(0, cols), [a, b] = Q(37, 19, 0); g.drawImage(s.c, Math.round(a - s.ax), Math.round(b - s.ay)); });
+    // a handcart by the back fence
+    at(25, 3, () => { box(22.5, 1.5, 1.5, 5, 3, 2.5, '#8a643c'); for (const yy of [1.4, 4.6]){ const [a, b] = Q(25, yy, 1.5); g.fillStyle = '#3a2416'; g.fillRect(Math.round(a) - 1, Math.round(b) - 1, 3, 3); g.fillStyle = '#8a643c'; g.fillRect(Math.round(a), Math.round(b), 1, 1); } line([22.5, 3, 3], [19.5, 3, 1.5], '#6a4a2c'); });
+    // crates and barrels
+    at(25, 13, () => { box(23.5, 12, 0, 2.4, 2.4, 2.4, '#a8805a'); box(24, 12.4, 2.4, 1.8, 1.8, 1.8, '#b8905e'); box(25.9, 12.6, 0, 1.8, 1.8, 1.8, '#9a7450'); });
+    at(28.5, 14, () => { for (const [x, y] of [[28, 13.4], [29, 14.8]]){ box(x - .8, y - .8, 0, 1.6, 1.6, 3, '#7a5a3a'); const [a, b] = Q(x, y + .8, 1.5); g.fillStyle = '#4a4650'; g.fillRect(Math.round(a) - 1, Math.round(b), 2, 1); } });
+    // the weapon rack: two posts, a rail, spears and blades leaning in it
+    at(11, 24, () => { line([9, 24, 0], [9, 24, 6], '#6a4a2c'); line([13, 24, 0], [13, 24, 6], '#6a4a2c'); line([9, 24, 5], [13, 24, 5], '#8e6c46'); for (let k = 0; k < 4; k++) line([9.6 + k, 24.3, 0], [9.6 + k, 23.9, 10 - (k % 2)*2], k % 2 ? '#a4a8b4' : '#7c6a50'); });
+    // the horse line: a rail on two posts by the side fence, two horses tied to it
+    at(3, 22, () => { line([3, 17, 0], [3, 17, 5], '#6a4a2c'); line([3, 29, 0], [3, 29, 5], '#6a4a2c'); line([3, 17, 4.5], [3, 29, 4.5], '#8e6c46'); });
+    for (const [y, v] of [[20, 0], [26, 1]]) at(5, y + .1, () => { const s = horse(v, 0, null, null), [a, b] = Q(5, y, 0); g.drawImage(s.c, Math.round(a - s.ax), Math.round(b - s.ay)); });
+    // the cooking fire's spit on its forked posts, the kettle on its tripod beside it (the flames drawn live)
+    at(21, 23.8, () => { line([18.5, 23, 0], [18.5, 23, 6], '#5a3a22'); line([23.5, 23, 0], [23.5, 23, 6], '#5a3a22'); line([18, 23, 6], [24, 23, 6], '#4a4650');
+      const [a, b] = Q(21, 23, 6); g.fillStyle = '#8a4a26'; g.fillRect(Math.round(a) - 1, Math.round(b) - 1, 3, 2); g.fillStyle = '#b86a3a'; g.fillRect(Math.round(a) - 1, Math.round(b) - 1, 2, 1); });
+    at(26, 26, () => { for (const [x, y] of [[25, 25], [27, 25.4], [26, 27]]) line([x, y, 0], [26, 26, 5], '#3a3640'); const [a, b] = Q(26, 26, 2.5); g.fillStyle = '#2a2a30'; g.fillRect(Math.round(a) - 1, Math.round(b) - 1, 3, 2); g.fillStyle = '#5a5a64'; g.fillRect(Math.round(a) - 1, Math.round(b) - 1, 1, 1); });
+    // the smith's field forge: a hearth of stacked stone, its coals (lit live), and the anvil on its stump
+    at(33, 27.5, () => { box(31, 26, 0, 4, 3, 3, '#8a8290'); box(31.3, 26.3, 3, 3.4, 2.4, .4, '#3a2a26'); box(32.2, 25.6, 3, 1.6, .6, 4, '#7a7280'); });
+    at(38, 28, () => { box(37.2, 27.4, 0, 1.4, 1.4, 1.6, '#6a4a2c'); box(36.8, 27.6, 1.6, 2.4, 1, 1, '#4a4c56'); });
+    items.sort((p, q) => p.d - q.d); for (const it of items) it.f();
+    // the near fence, the gate left open in its middle
+    fenceRun(W, 0, W, D); fenceRun(0, D, W, D, (x) => x > 17 && x < 25);
+    outline(c, OUT);
+    const [ax, ay] = Q(W/2, D/2, 0), rel = (x, y, z) => { const [a, b] = Q(x, y, z); return [Math.round(a - ax), Math.round(b - ay)]; };
+    return Object.assign(S(c, Math.round(ax), Math.round(ay)), {fire: rel(21, 23, 0), flags: [rel(17, D + .5, 0), rel(25, D + .5, 0)], lamps: [rel(17, D + .5, 10), rel(25, D + .5, 10), rel(13, 18.4, 6)], forge: rel(33, 27.5, 3.4), pennant: rel(13, 11, 29)}); });
+}

@@ -86,7 +86,7 @@ function check(S, C, out, seen){
     if (!e){ say('error', `"${p.type}" is placed but the catalogue does not know it.`); continue; }
     const x = Math.floor(p.x), y = Math.floor(p.y), i = at(x, y); if (x < 0 || y < 0 || x >= W || y >= H){ say('error', `${p.type} stands off the map.`); continue; }
     if (!groundOk(i, e.water) && !(e.wet && d.tiles[i] === 2)) say('error', `${p.type} at ${x},${y} stands on ${d.tiles[i] === 2 ? 'water' : d.tiles[i] === 0 ? 'a wall' : 'the wrong ground'}.`);
-    if (!e.water && p.x % 1 === .5 && p.y % 1 === .5){ const other = take(i, p.type); if (other && (p.solid || CAT[other] && CAT[other].b === 'solid')) say('error', `${p.type} at ${x},${y} overlaps ${other}.`); }
+    if (!e.water && p.x % 1 === .5 && p.y % 1 === .5){ const other = take(i, p.type); if (other && !(CAT[other] && CAT[other].over) && (p.solid || CAT[other] && CAT[other].b === 'solid')) say('error', `${p.type} at ${x},${y} overlaps ${other}.`); }
     if (C.blockOf(p.type) === 'solid' && !p.solid && !p.key && view !== 'scene-dressing') say('warn', `${p.type} at ${x},${y} is solid in the catalogue but does not block.`);
     if (C.blockOf(p.type) !== 'solid' && p.solid && !p.key && !p.chest) say('warn', `${p.type} at ${x},${y} blocks, but the catalogue says it is walked over.`);
     // lights where the catalogue says
