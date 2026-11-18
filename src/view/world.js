@@ -902,7 +902,7 @@ export class WorldView {
       if (p.type === 'f_bunk' && run.where && !run.home){ const B = bunkAs(run.where); if (B){ const sn = B[(Math.floor(p.x) + Math.floor(p.y)) % B.length], k = giantK(run, sn); add(p.x + p.y, () => spr(g, sn, x, y, p.flip, k), boxOf(sn, x, y, k)); continue; } }      // (iq-m5-116; the audit: "neat bunks in tombs")
       if (p.type.startsWith('f_')){ const flat = !p.solid, sn = SEASON.month != null && d.map !== 'bivouac' && TREEY.has(p.type) ? seasonTree(spriteOf(p.type), SEASON.month, treeHash(p.x, p.y)) : spriteOf(p.type), k = giantK(run, p.type);      /* (a tree as the month has it, iq-m5-116; a giant's furniture at a giant's size, iq-m5-192) */ add(p.x + p.y - (flat ? .6 : 0) + (p.dk || 0), () => { spr(g, sn, x, y, p.flip, k); if (lit) lit(); if (FLm) FLm(); }, flat ? null : boxOf(sn, x, y, k)); continue; }      // flip: a mirrored sprite backs onto the other wall (src/world/place.js)
       const name = p.type === 'irack_l' ? 'rack' : p.type, k = giantK(run, p.type);
-      add(p.x + p.y, () => { spr(g, name, x, y + 6, false, k); if (lit) lit(); if (FLm) FLm(); }, boxOf(name, x, y + 6, k));
+      add(p.x + p.y + (p.dk || 0), () => { spr(g, name, x, y + 6, false, k); if (lit) lit(); if (FLm) FLm(); }, boxOf(name, x, y + 6, k));
     }
     // the woods past a scene's edge (view/margin.js, iq-m5-116): in the depth order like any tree, only those on screen
     if (MG) for (const q of MG.trees){ const [x, y] = S(q.c, q.r); if (x < -40 || x > W + 40 || y < -10 || y > H + 90) continue; const sp = marginSprite(q); add(q.c + q.r, () => spr(g, sp, x, y)); }

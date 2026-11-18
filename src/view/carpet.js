@@ -17,7 +17,12 @@ import { hashSeed } from '../sim/rng.js';
 import { guildCols } from '../sim/heraldry.js';
 
 export const CARPET = {on: true, S: 8, border: .07, band: .27, line: .32, abrash: .4, fringe: .13};
-const DECALS = new Set(['d_rug', 'd_runner', 'd_runner_u']);
+const DECALS = new Set(['d_rug', 'd_runner', 'd_runner_u', 'd_spatile']);
+/* a bath's or a spa's tiled floor laid as one pale floor-cloth of linen matting with a sage border (iq-m5-321; the user, 18 Nov:
+   the infirmary's floor pieces "don't join: separate white squares"): its own palette, kept out of PAL_NAMES so no rug's
+   colours move */
+export const BATH_PAL = {field: '#e6dfcb', border: '#6f8466', line: '#c4ae7e', fringe: '#efe9d8'};
+const famOf = t => t === 'd_rug' ? 'rug' : t === 'd_spatile' ? 'bath' : 'runner';
 export const isCarpetDecal = t => CARPET.on && DECALS.has(t);
 
 /* a hue-shifted ramp of four from a base colour: lighter and warmer, the base, darker and cooler, darkest (never black) */
@@ -139,18 +144,18 @@ export function carpetsOf(d, decals){
   const cells = new Map(); for (const q of decals) if (DECALS.has(q.type)) cells.set(q.c + ',' + q.r, q);
   const seen = new Set(), out = (d.carpets || []).slice();
   for (const [k, q0] of cells){ if (seen.has(k)) continue; const comp = [], st = [q0]; seen.add(k);
-    while (st.length){ const q = st.pop(); comp.push(q); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const kk = (q.c + dx) + ',' + (q.r + dy), n = cells.get(kk); if (n && !seen.has(kk) && (n.type === 'd_rug') === (q.type === 'd_rug')){ seen.add(kk); st.push(n); } } }
+    while (st.length){ const q = st.pop(); comp.push(q); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const kk = (q.c + dx) + ',' + (q.r + dy), n = cells.get(kk); if (n && !seen.has(kk) && famOf(n.type) === famOf(q.type)){ seen.add(kk); st.push(n); } } }
     out.push(gather(comp)); }
   MEMO.set(d, {base: decals, n: decals.length, laid: (d.carpets || []).length, all: out}); return out; }
 /* one run of decal cells as a carpet: its rows merged into rects (a rectangle stays one), a little in from the cells' edges */
-function gather(comp){ const runner = comp[0].type !== 'd_rug', by = new Map(); for (const q of comp){ let L = by.get(q.r); if (!L) by.set(q.r, L = []); L.push(q.c); }
+function gather(comp){ const bath = comp[0].type === 'd_spatile', runner = !bath && comp[0].type !== 'd_rug', by = new Map(); for (const q of comp){ let L = by.get(q.r); if (!L) by.set(q.r, L = []); L.push(q.c); }
   const rows = []; for (const [r, L] of [...by].sort((a, b) => a[0] - b[0])){ L.sort((a, b) => a - b); let s = L[0], p = L[0]; for (const c of L.slice(1).concat([null])){ if (c === p + 1){ p = c; continue; } rows.push([s, r, p - s + 1]); s = p = c; } }
   const rects = []; for (const [c, r, w] of rows){ const R0 = rects.find(q => q[0] === c && q[2] === w && q[1] + q[3] === r); if (R0) R0[3]++; else rects.push([c, r, w, 1]); }
-  const inset = runner ? .1 : .14, mn = Math.min(...comp.map(q => q.c)), mr = Math.min(...comp.map(q => q.r));
+  const inset = bath ? .06 : runner ? .1 : .14, mn = Math.min(...comp.map(q => q.c)), mr = Math.min(...comp.map(q => q.r));
   const R = rects.map(([x, y, w, h]) => { const touch = (dx, dy) => rects.some(o => o !== null && (dx ? (dx < 0 ? o[0] + o[2] === x : o[0] === x + w) && o[1] < y + h && o[1] + o[3] > y : (dy < 0 ? o[1] + o[3] === y : o[1] === y + h) && o[0] < x + w && o[0] + o[2] > x));
     const l = touch(-1, 0) ? 0 : inset, rr = touch(1, 0) ? 0 : inset, t = touch(0, -1) ? 0 : inset, b = touch(0, 1) ? 0 : inset; return [x + l, y + t, w - l - rr, h - t - b]; });
-  const pal = (comp.find(q => q.pal) || {}).pal || PAL_NAMES[hashSeed('rugpal', mn, mr) % PAL_NAMES.length];
-  const pat = runner ? 'runner' : rects.length === 1 && Math.min(rects[0][2], rects[0][3]) >= 2 ? 'medallion' : 'lattice';
+  const pal = bath ? BATH_PAL : (comp.find(q => q.pal) || {}).pal || PAL_NAMES[hashSeed('rugpal', mn, mr) % PAL_NAMES.length];
+  const pat = bath ? 'lattice' : runner ? 'runner' : rects.length === 1 && Math.min(rects[0][2], rects[0][3]) >= 2 ? 'medallion' : 'lattice';
   return {rects: R, kind: runner && rects.length === 1 && Math.max(rects[0][2], rects[0][3]) >= 2 ? 'runner' : 'rug', pal, pat, id: hashSeed('carpet', mn, mr) | 0, cells: comp.map(q => [q.c, q.r])}; }
 
 /* paint the carpets lying in a chunk (c0, r0, CH cells) onto its canvas q, whose screen origin is (u0, v0) (world.js);

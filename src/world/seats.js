@@ -38,6 +38,7 @@ export const SEATS = {
   gloryseat: {spots: [[1, .55]], face: 'front', h: 8, what: 'a guild master\'s high seat'},
   // the high table's own (iq-m5-321): the Guild Master's plainer high-backed chair beside the high seat; a small child's raised chair at the family's side table
   masterchair: {spots: [[.5, .5]], face: 'front', h: 7, rest: 1, what: 'the Guild Master\'s chair at the high table'},
+  famchair: {spots: [[.5, .5]], face: 'front', h: 7.8, rest: 1, what: 'a carved chair at the family\'s own table'},
   highchair: {spots: [[.5, .5]], face: 'front', h: 9, rest: 1, child: true, what: 'a child\'s raised chair at table'},      /* (child: raised past a grown sitter's hip on purpose, so a toddler sits up at the table) */
   // a feast's long bench, a place at every cell, turned to its table (iq-m5-320, view/propart.js feastBench)
   ...Object.fromEntries([2, 3, 4, 5, 6, 7, 8].map(n => ['feastbench' + n, {spots: Array.from({length: n}, (_, k) => [k + .5, .5]), face: 'any', h: 6, per: 1, what: `a long bench at a feast's table, room for ${n}`}]))};      // (another guild's great hall, iq-m5-276)

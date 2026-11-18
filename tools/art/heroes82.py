@@ -1675,6 +1675,7 @@ def _H82e():
      ('steward', [('fair', 'mo', 'crop', 'grey', 'short'), ('pale', 'ml', 'crop', 'white', 'full')], lambda s: (robe(s, R('#2e2a3e'), R('#6a5a4a')), front(lambda s: [s.p(x, y, '#e8c860') for (x, y) in ((11, 13), (12, 14), (13, 15), (14, 14), (15, 13))])(s)), None, 'keys'),
      ('squire', [('fair', 'y', 'crop', 'brown', None), ('olive', 'y', 'tied', 'black', None)], lambda s: (mail(s, torso(s, R('#8c929e'), 0, .3), STEEL['unc']), tunic(s, R('#3a5a9a'), R('#6a6470'), 'wrist', 26.6)), None, None),
     ]
+    globals()['_H82_NPC'] = dict(make=make, dress=dress, tunic=tunic, R=R, front=front)      # (for tools/art/family321.py: the Master Emeritus's family, iq-m5-321)
     for (name, tone, face, hair, col, beard, outfit, hw, hold, *rest) in NPC:
         make(name, tone, face, hair, col, beard, outfit, hw, hold, bool(rest and rest[0]))
     for (role, looks, outfit, hw, hold) in HH:

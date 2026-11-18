@@ -50,7 +50,7 @@ export async function data(){
     if (/_(rar|epi|leg|anc)$|^ic_u_/.test(n) && !META['lf_' + n.slice(3)]) out.push(F('error', 'heroes', `The icon "${n}" has no floor sprite (lf_) to lie on the ground with.`, ART)); }
   // scale: the figure about a person tall, its feet on the anchor's row; children about two thirds
   const hgt = n => { const m = META[n]; return m ? m[5] : 0; };
-  for (const n of Object.keys(META).filter(n => /^(hk_|tf_|hs_|np_)/.test(n) && n !== 'tf_cart')){ const m = META[n], h = m[5] + 1 - (RD.PROP && RD.PROP.on && RD.PROP.cuts && RD.PROP.cuts[RD.familyOf([n])] ? RD.PROP.cuts[RD.familyOf([n])].length : 0), p = h/RU.PERSON, child = /child/.test(n);      // (as drawn: the rows the rig cuts taken out, iq-m5-137)
+  for (const n of Object.keys(META).filter(n => /^(hk_|tf_|hs_|np_)/.test(n) && n !== 'tf_cart')){ const m = META[n], h = m[5] + 1 - (RD.PROP && RD.PROP.on && RD.PROP.cuts && RD.PROP.cuts[RD.familyOf([n])] ? RD.PROP.cuts[RD.familyOf([n])].length : 0), p = h/RU.PERSON, child = /child|^tf_jovane/.test(n);      // (as drawn: the rows the rig cuts taken out, iq-m5-137)
     if (m[3] - m[5] > 2) out.push(F('error', 'heroes', `"${n}" stands ${m[3] - m[5] - 1} rows below its feet.`, ART));
     if (child ? (p < .6 || p > .8) : (p < .9 || p > 1.22))      /* (a hat or a spear over a shorter person stands a little higher in people, iq-m5-137) */ out.push(F('error', 'heroes', `"${n}" stands ${p.toFixed(2)} people tall (a ${child ? 'child about .7' : 'person about 1'}).`, ART)); }
   // the rig's regions in order, every hero layer meant for the hero's figure

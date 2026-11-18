@@ -311,7 +311,7 @@ export const DOORWAY = [.92, 1.2];
    dims.top and on the table sprites' pixels as drawn (src/gfx/tabletop.js tableTop; tools/police/tables191.mjs) */
 export const TABLE_TOP = [.37, .45];
 /* the table- and desk-like pieces held to it: sprites (lowered as the atlas loads, gfx/tabletop.js TABLE_LOWER) and 3D models */
-export const TABLE_SPRITES = ['f_table', 'f_desk', 'f_maptable'], TABLE_MODELS = ['longtable', 'clothtable', 'feasttable2', 'feasttable5', 'feasttable8', 'hightable3', 'hightable8'];      /* (the feast's long tables, iq-m5-320: each length built alike, the shortest, a middle and the longest held) */
+export const TABLE_SPRITES = ['f_table', 'f_desk', 'f_maptable'], TABLE_MODELS = ['longtable', 'clothtable', 'famtable', 'feasttable2', 'feasttable5', 'feasttable8', 'hightable3', 'hightable8'];      /* (the feast's long tables, iq-m5-320: each length built alike, the shortest, a middle and the longest held) */
 export const SCALE = {
   // the square's centrepieces, by the place's size
   fountain_grand: {h: [2.4, 3.4], across: [5, 7]}, fountain: {h: [1.6, 2.4], across: [4, 5]}, fountain_small: {h: [.6, 1.2], across: [2, 2]},
@@ -328,7 +328,7 @@ export const SCALE = {
   // iq-m5-068: seats and a home's things, at a person's scale (the chair's and the pew's seat at the hip, their backs to the
   // shoulder blades; a loom and a dresser near a man's shoulder; a wash stand's basin at the belt)
   chair: {h: [.42, .62], seat: SEAT}, pew: {h: [.45, .68], across: [2, 2], seat: SEAT}, logseat: {h: [.18, .32], across: [2, 2], seat: SEAT}, stumpseat: {h: [.18, .3], seat: SEAT},
-  masterchair: {h: [.6, .9], seat: [.2, .34]}, highchair: {h: [.5, .75], seat: [.32, .46]}, kingbed: {h: [1.2, 1.6], across: [2, 2], long: LIE, lie: [.4, .6]}, childbed: {h: [.45, .7], across: [2, 2], long: [.7, 1.4], lie: [.3, .45]}, wardrobe: {h: [1.05, 1.45]}, toychest: {h: [.5, .8]}, rockinghorse: {h: [.45, .75]}, swordstand: {h: [1, 1.35]},      // the Master Emeritus's house (iq-m5-321): a four-poster's canopy over a tall man's head, a toddler's bed
+  masterchair: {h: [.6, .9], seat: [.2, .34]}, famchair: {h: [.6, .9], seat: [.2, .34]}, famtable: {h: [.6, .95], top: TABLE_TOP}, highchair: {h: [.5, .75], seat: [.32, .46]}, kingbed: {h: [1.2, 1.6], across: [2, 2], long: LIE, lie: [.4, .6]}, childbed: {h: [.45, .7], across: [2, 2], long: [.7, 1.4], lie: [.3, .45]}, wardrobe: {h: [1.05, 1.45]}, toychest: {h: [.5, .8]}, rockinghorse: {h: [.45, .75]}, swordstand: {h: [1, 1.35]},      // the Master Emeritus's house (iq-m5-321): a four-poster's canopy over a tall man's head, a toddler's bed
   innstair: {h: [1.9, 2.6]}, loftladder: {h: [1.8, 2.6]}, loom: {h: [.65, .95]}, spinwheel: {h: [.45, .75]}, washstand: {h: [.4, .62]}, cookpot: {h: [.4, .7]}, dresser: {h: [.8, 1.1]},
   shrine: {h: [.9, 1.5]}, stonebench: {h: [.2, .3], across: [2, 2], seat: SEAT}, bench: {h: [.42, .62], across: [2, 2], seat: SEAT}, settle: {h: [.42, .62], seat: SEAT}, lamp: {h: [1.4, 2.1]}, lamppost: {h: [1.4, 2.1]}, doorlantern: {h: [1.2, 1.6]}, bollard: {h: [.4, .7]},
   // the market: stalls and booths at the waist with headroom under the awning; carts' beds a little over the waist

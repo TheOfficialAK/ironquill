@@ -374,7 +374,7 @@ export function buildHall(g, opts){
   if (c >= 3) for (let y = OY + MY(46); y < gy - 2; y += 5){ put('f_lamp', GATE.x - 1, y, {light: 'lamp'}); put('f_lamp', GATE.x + GATE.w, y, {light: 'lamp'}); }
   // ---------------- the low wall round the estate: broken in the ruin, patched at rank E, whole from rank D, posts at C
   const broken = fortT ? 0 : [.42, .2, 0][Math.min(2, r)], gateCell = (x, y) => y === gy && x >= GATE.x && x < GATE.x + GATE.w;
-  const wallSeg = (x, y, v) => { if (gateCell(x, y)) return; if (famOn && x === POSTERN.x && y >= POSTERN.y && y < POSTERN.y + POSTERN.h) return;      // the postern to the Master Emeritus's house (iq-m5-321) if (towers && y === gy && (x >= GATE.x - 3 && x < GATE.x + GATE.w + 3)) return;
+  const wallSeg = (x, y, v) => { if (gateCell(x, y)) return; if (famOn && x === POSTERN.x && y >= POSTERN.y && y < POSTERN.y + POSTERN.h) return;      /* the postern to the Master Emeritus's house (iq-m5-321) */ if (towers && y === gy && (x >= GATE.x - 3 && x < GATE.x + GATE.w + 3)) return;
     if (fortT){ putV('wall_hi', x, y, faced(hsh(x, y, 15) < .5 ? 1 : 0, v === 4 ? 1 : 0), {why: 'structure'}); return; }      // (the wall raised, iq-m5-276)
     if (LK){ putV(LK.fence, x, y, faced(Math.floor(hsh(x, y, 15)*4), v === 4 ? 1 : 0), {why: 'structure'}); return; }      // another guild's wall, of its country (iq-m5-276)
     if (hsh(x, y, 11) < broken){ if (hsh(x, y, 12) < .2) put('f_rubble', x, y); return; } const post = r >= 3 && (x - WALL_RING.x) % 8 === 0 && (y === WALL_RING.y || y === gy);

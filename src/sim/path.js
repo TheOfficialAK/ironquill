@@ -21,7 +21,7 @@ export function findPath(d, sx, sy, tx, ty, opts){
   const pop = () => { const top = open[0], last = open.pop(); if (open.length){ open[0] = last; let k = 0; for (;;){ const a = 2*k + 1, b = a + 1; let m = k; if (a < open.length && open[a][0] < open[m][0]) m = a; if (b < open.length && open[b][0] < open[m][0]) m = b; if (m === k) break; [open[m], open[k]] = [open[k], open[m]]; k = m; } } return top; };
   const s = sy*W + sx; g[s] = 0; push(s, h(sx, sy));
   let n = 0;
-  const cap = d.grand ? Math.max(6000, N) : 6000;      // (a grand floor is larger: the search may look further, iq-m5-126)
+  const cap = opts.cap || (d.grand ? Math.max(6000, N) : 6000);      // (a grand floor is larger: the search may look further, iq-m5-126; a caller may ask for more, opts.cap: the Guild Quarter's view, iq-m5-321)
   while (open.length && n++ < cap){
     const [, i] = pop(); if (closed[i]) continue; closed[i] = 1;
     const x = i % W, y = (i / W) | 0;

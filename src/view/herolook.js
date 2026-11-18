@@ -11,7 +11,8 @@ export const FOUNDER_LOOK = {
   Brann:  {tone: 'fair', face: 'mj', hair: 'spiky', col: 'golden', beard: null, build: 'burly'},
   Wren:   {tone: 'fair', face: 'f', hair: 'tied', col: 'brown', beard: null, build: 'slight'},
   Odrin:  {tone: 'fair', face: 'mo', hair: 'long', col: 'white', beard: 'long', build: 'normal'},
-  Brynja: {tone: 'fair', face: 'f', hair: 'braids', col: 'flaxen', beard: null, build: 'tall'}};
+  Brynja: {tone: 'fair', face: 'f', hair: 'braids', col: 'flaxen', beard: null, build: 'tall'},
+  Alastair: {tone: 'fair', face: 'ml', hair: 'crop', col: 'white', beard: 'short', build: 'burly'}};      /* (the Master Emeritus, fair-skinned and greying, iq-m5-321; not a founder, his look kept as one is) */
 /* first names that are women's (sim/names.js FIRST, the life engine's, the household's); the rest are men's, a few by chance */
 const FEM = new Set(('Hesta Maren Tamsin Ulfa Ilse Brenna Edda Isolde Mathild Rikke Sigrun Agnes Gisela Ragna Kestrel Linnet Sorrel Teal Vesper Briar Hazel ' +
   'Lark Merle Nettle Wynne Cress Ivy Yarrow Ebba Morwen Thessaly Ysolde Cassia Elspeth Gwendel Iolanthe Jessamy Melisande Orla Rosamund Ursula Wilhelmina ' +

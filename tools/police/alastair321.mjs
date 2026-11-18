@@ -18,6 +18,7 @@ import { readFileSync } from 'node:fs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 const src = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 const clone = o => JSON.parse(JSON.stringify(o));
+let _PA = null; const PA_MODELS = () => _PA;
 export const BANDS = {leash: 6, leashShare: .97, bubble: 84, toddler: 4};
 
 export async function data(){
@@ -27,12 +28,15 @@ export async function data(){
   if (new Set(ids).size !== ids.length || new Set(names).size !== names.length) err('Two of the family share an id or a name.');
   for (const n of names) if (FAMILY_IN(n)) err(`${n} is written as a hero.`);
   // the house's furniture, each its own and in the World Builder's tables
-  const CT = await imp('src/world/catalogue.js'), RL = await imp('src/world/rules.js'), US = await imp('src/world/uses.js'), PA = src('src/view/propart.js');
-  for (const m of ['kingbed', 'childbed', 'wardrobe', 'toychest', 'rockinghorse', 'swordstand', 'masterchair', 'highchair']){
+  const CT = await imp('src/world/catalogue.js'), RL = await imp('src/world/rules.js'), US = await imp('src/world/uses.js'), PA = src('src/view/propart.js'); _PA = (await imp('src/view/propart.js')).MODELS;
+  for (const m of ['kingbed', 'childbed', 'wardrobe', 'toychest', 'rockinghorse', 'swordstand', 'masterchair', 'highchair', 'famtable', 'famchair']){
     if (!new RegExp(`\\n  ${m}: \\(v\\)`).test(PA)) err(`No 3D model for '${m}'.`, 'src/view/propart.js');
     if (!RL.SCALE[m]) err(`No scale for '${m}'.`, 'src/world/rules.js');
     if (!US.useClass(m)) err(`'${m}' is neither used, slept in nor exempt.`, 'src/world/uses.js'); }
-  void CT; { const SE = await imp('src/world/seats.js'); for (const m of ['masterchair', 'highchair']) if (!SE.SEATS[m]) err(`'${m}' is not a seat.`, 'src/world/seats.js'); }
+  void CT; { const SE = await imp('src/world/seats.js'); for (const m of ['masterchair', 'highchair', 'famchair']) if (!SE.SEATS[m]) err(`'${m}' is not a seat.`, 'src/world/seats.js'); }
+  /* their own fair-skinned figures (tools/art/family321.py), front and back; the four-poster one piece two cells across */
+  { const AM = await imp('src/gfx/atlas-meta.js'); for (const n of ['tf_jasmine', 'tf_jovane', 'tf_jasmine_bk', 'tf_jovane_bk']) if (!AM.META[n]) err(`No sprite '${n}' in the atlas.`, 'tools/art/family321.py');
+    const md = PA_MODELS().kingbed(0, 1); if (!(md.w === 2 && md.h === 2)) err('The king-sized four-poster is not one piece two cells across.', 'src/view/propart.js'); }
   // the tips, the handbook's page
   const TP = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js');
   for (const k of Object.keys(A.EM_TIPS)){ const t = TP.tipOf(k); if (!t || !t.what || !t.how) err(`The tip '${k}' is missing or has no HOW.`, 'src/view/tips.js'); }

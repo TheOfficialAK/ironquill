@@ -2120,21 +2120,51 @@ export const MODELS = {
     s.push(box(.22, .02, top, .78, .08, top + 31, 'oak'), box(.22, .07, top + 8, .78, .09, top + 9.2, 'iron', {noLine: true}), box(.22, .07, top + 22, .78, .09, top + 23.2, 'iron', {noLine: true}), cyl(.66, .1, .03, top + 14, top + 16, 'iron', {noLine: true}));
     return {w: 1, h: 3, solids: s}; },
   // a dresser against the wall: a cupboard below, two shelves of plates and jugs above under a cornice
-  /* the Master Emeritus's house (iq-m5-321, sim/alastair.js): their own furniture, none of it anyone else's. A king-sized
-     four-poster laid as two halves side by side (each a sleeper's two cells; v & 1 the half: its two posts, its drape and
-     its share of the canopy on its outer side), in the guild's deep blue and gold with a carved headboard */
-  kingbed: (v) => { const half = v & 1, oy = half ? .9 : .1, s = [];
-    for (const x of [.08, 1.86]) s.push(box(x, oy - .04, 0, x + .08, oy + .04, 36, 'oak'));      // the outer posts, to the canopy
-    s.push(box(.06, half ? .02 : .1, 14, .14, half ? .9 : .98, 26, 'oak'), box(.06, .08, 26, .14, .92, 28, 'gold', {noLine: true}));      // the carved headboard, its gilt rail
-    for (const k of [0, 1, 2]) s.push(box(.07, .2 + k*.25, 17, .13, .3 + k*.25, 23, 'navy', {noLine: true}));      // its panels in the guild's blue
-    s.push(box(1.86, half ? .02 : .1, 4, 1.92, half ? .9 : .98, 13, 'oak'));      // the footboard
-    s.push(box(.14, 0, 4, 1.86, 1, 8, 'oak', {noLine: true}), box(.16, 0, 8, 1.84, 1, 11.5, 'cloth'));      // the frame and the mattress, wide enough for two
-    s.push(ell(.4, half ? .62 : .38, 12.8, .16, .2, 2.4, 'cream'), ell(.52, half ? .5 : .5, 12.4, .1, .12, 1.6, 'gold', {noLine: true}));      // the pillows, a gold bolster between
-    s.push(box(.66, 0, 11, 1.86, 1, 13, 'navy'), box(.62, 0, 11.2, .76, 1, 13.4, 'cream'), box(1.42, 0, 13, 1.52, 1, 13.4, 'gold', {noLine: true}));      // the coverlet, its sheet turned down, a gold stripe
-    s.push(box(1.86, half ? .9 : 0, 5, 1.9, half ? 1 : .1, 13, 'navy', {noLine: true}));      // the coverlet hanging over the side
-    s.push(box(.08, 0, 34, 1.94, 1, 36, 'navy'), box(.08, half ? .9 : 0, 30, 1.94, half ? .94 : .06, 34, 'gold', {noLine: true}));      // the canopy and its gilded valance
-    s.push(box(1.5, half ? .86 : .1, 6, 1.86, half ? .9 : .14, 33, 'crimson', {noLine: true}));      // a drape gathered at the foot post
-    return {w: 2, h: 1, solids: s, dims: {long: (1.92 - .08)*K, lie: 13.4}}; },
+  /* the family's own breakfast table in their house (iq-m5-321; the user, 18 Nov: "a special table just for their room"): a
+     round carved oak top on a turned pedestal with three lion's-paw feet, a white cloth with a gold-worked hem hanging
+     over its edge, a three-branched gilt candelabra in its middle, a plate and cup at each of its three places */
+  famtable: (v) => { const T = 10.4, s = [];
+    for (let k = 0; k < 3; k++){ const a = k*2.094 + .5, fx = .5 + Math.cos(a)*.3, fy = .5 + Math.sin(a)*.3;
+      s.push(rod([.5, .5, 1.6], [fx, fy, .6], .55, 'oak'), sph(fx, fy, .7, .9, 'oak')); }      // the three paws on their legs
+    s.push(cyl(.5, .5, .12, 1, 3, 'oak'), cyl(.5, .5, .07, 3, T - 2.6, 'oak'), cyl(.5, .5, .11, 5, 6, 'gold', {noLine: true}), cyl(.5, .5, .16, T - 2.6, T - 1.4, 'oak'));      // the turned pedestal, its gilt ring
+    s.push(cyl(.5, .5, .44, T - 1.4, T - .9, 'oak'), cone(.5, .5, .47, .45, T - 3.2, T - .9, 'cream'), cyl(.5, .5, .47, T - 3.2, T - 2.7, 'gold', {noLine: true}), cyl(.5, .5, .45, T - .9, T, 'cream'));      // the top, its cloth hanging over and the gold hem
+    for (let k = 0; k < 3; k++){ const a = k*2.094 + .5 + Math.PI, px = .5 + Math.cos(a)*.27, py = .5 + Math.sin(a)*.27;
+      s.push(cyl(px, py, .09, T, T + .4, 'steel', {noLine: true}), cyl(px + Math.sin(a)*.12, py - Math.cos(a)*.12, .03, T, T + 1.6, 'steel', {noLine: true})); }      // a plate and a cup at each place
+    s.push(cyl(.5, .5, .06, T, T + .6, 'gold'), cyl(.5, .5, .018, T + .6, T + 5, 'gold', {noLine: true}), box(.36, .49, T + 4.4, .64, .51, T + 5, 'gold', {noLine: true}));      // the candelabra's foot, stem and arm
+    for (const x of [.36, .5, .64]) s.push(cyl(x, .5, .025, T + 5, T + 7.4, 'cream', {noLine: true}), ell(x, .5, T + 8, .012, .012, .6, 'fire', {noLine: true}));      // three candles, lit
+    return {w: 1, h: 1, solids: s, dims: {top: T}}; },
+  /* a chair to match the family's table: carved oak, a high curved back with a crest rail, a cushion in the guild's blue */
+  famchair: (v) => { const s = [];
+    for (const x of [.22, .72]) for (const y of [.28, .66]) s.push(box(x, y, 0, x + .06, y + .06, 6.2, 'oak'));
+    s.push(box(.18, .26, 6.2, .82, .72, 7, 'oak'), box(.22, .28, 7, .78, .64, 7.8, 'navy'), box(.22, .28, 7.6, .78, .3, 7.9, 'gold', {noLine: true}));      // the seat and its cushion, gold-piped
+    s.push(box(.22, .64, 7, .28, .72, 17, 'oak'), box(.72, .64, 7, .78, .72, 17, 'oak'), box(.3, .665, 9, .7, .695, 15.4, 'oak', {noLine: true}));      // the back's stiles and its carved splat
+    s.push(box(.34, .66, 11, .66, .7, 13.6, 'navy', {noLine: true}), box(.2, .62, 16.6, .8, .74, 18, 'oak'), ell(.5, .68, 18.6, .14, .04, 1, 'oak'), sph(.5, .68, 19.4, .5, 'gold'));      // a blue inlay, the crest rail and its gilt boss
+    s.push(box(.24, .3, 2.2, .76, .34, 2.8, 'oak', {noLine: true}));
+    return {w: 1, h: 1, solids: s, dims: {seat: 7.8}}; },
+  /* the Master Emeritus's house (iq-m5-321, sim/alastair.js): their own furniture, none of it anyone else's. The king-sized
+     four-poster (the user, 18 Nov: "an actual king-size bed and grander"): one piece two cells across and two long, raised
+     on a low oak dais with a step, four carved posts with gilt finials to a full canopy, its gilded valance all round and
+     crimson hangings gathered at each post; a tall carved headboard with a crest in the guild's blue; a thick mattress on
+     its frame, two pillows each side and a gold bolster, a deep blue coverlet with a gold border and the sheet turned
+     down; a carved chest at its foot. Its sleepers lie in its two halves (sim/hallgrid.js lays two beds; the second only
+     keeps its cells, world/catalogue.js inside3d) */
+  kingbed: (v) => { const s = [], L = .1, R = 1.9, F = 1.62;      /* (x: head at 0 to the foot; y: across, 0 to 2) */
+    s.push(box(0, 0, 0, 2, 2, 1.6, 'oak'), box(1.96, .2, 0, 2.06, 1.8, .9, 'oak', {noLine: true}));      // the dais and its step
+    for (const [x, y] of [[.06, .06], [.06, 1.86], [F, .06], [F, 1.86]]){ const t = x < .5 ? 38 : 36;
+      s.push(box(x, y, 1.6, x + .1, y + .08, t, 'oak'), box(x - .01, y - .01, 1.6, x + .11, y + .09, 4, 'oak'), box(x - .01, y - .01, 18, x + .11, y + .09, 19.2, 'gold', {noLine: true}));      // a post, its plinth, a gilt band
+      s.push(ell(x + .05, y + .04, t + 1.4, .07, .06, 1.6, 'gold')); }      // its finial
+    s.push(box(.06, .1, 12, .16, 1.9, 30, 'oak'), box(.07, .3, 18, .15, 1.7, 27, 'navy', {noLine: true}), box(.05, .08, 30, .17, 1.92, 31.4, 'gold', {noLine: true}));      // the headboard, its blue panel, the gilt rail
+    s.push(ell(.11, 1, 24.6, .03, .26, 2.6, 'gold'), ell(.12, 1, 24.6, .03, .16, 1.6, 'crimson', {noLine: true}));      // the crest on it
+    s.push(box(F - .02, .12, 4, F + .06, 1.88, 11, 'oak'), box(F - .02, .12, 11, F + .06, 1.88, 12, 'gold', {noLine: true}));      // the footboard
+    s.push(box(.16, .12, 4, F - .02, 1.88, 7, 'oak', {noLine: true}), box(.17, .14, 7, F - .04, 1.86, 9.6, 'cream'), box(.17, .14, 9.6, F - .04, 1.86, 12.4, 'cloth'));      // the frame, the under-mattress and the mattress
+    for (const y of [.5, 1.5]) s.push(ell(.36, y - .14, 13.4, .14, .18, 2, 'cream'), ell(.36, y + .14, 13.4, .14, .18, 2, 'cream'));      // two pillows each side
+    s.push(ell(.26, 1, 13, .08, .78, 1.6, 'gold', {noLine: true}));      // the bolster across the head
+    s.push(box(.64, .1, 12.4, F - .04, 1.9, 14, 'navy'), box(.58, .12, 12.6, .74, 1.88, 14.4, 'cream'), box(.64, .1, 13.6, F - .04, .2, 14.1, 'gold', {noLine: true}), box(.64, 1.8, 13.6, F - .04, 1.9, 14.1, 'gold', {noLine: true}));      // the coverlet, the sheet turned down, its gold border
+    s.push(box(.64, .06, 6, F - .04, .1, 14, 'navy', {noLine: true}), box(.64, 1.9, 6, F - .04, 1.94, 14, 'navy', {noLine: true}), box(.64, 1.9, 6, F - .04, 1.95, 7.2, 'gold', {noLine: true}));      // hanging over the sides
+    s.push(box(L - .04, .02, 36, F + .14, 1.98, 38, 'navy'), box(L - .05, .01, 33, F + .15, .04, 36, 'gold', {noLine: true}), box(L - .05, 1.96, 33, F + .15, 1.99, 36, 'gold', {noLine: true}), box(F + .12, .01, 33, F + .15, 1.99, 36, 'gold', {noLine: true}));      // the canopy and its valance
+    for (const [x, y] of [[F - .04, .02], [F - .04, 1.86], [.16, .02], [.16, 1.86]]) s.push(box(x, y, 6, x + .12, y + .12, 33, 'crimson', {noLine: true}), box(x - .01, y - .01, 19, x + .13, y + .13, 20.2, 'gold', {noLine: true}));      // the hangings gathered at the posts, tied with gold
+    s.push(box(F + .08, .3, 1.6, R + .06, 1.7, 9, 'oak'), box(F + .07, .28, 9, R + .07, 1.72, 10.4, 'oak'), box(F + .08, .3, 4, R + .06, 1.7, 4.8, 'gold', {noLine: true}), cyl(R + .07, 1, .06, 5.6, 7.2, 'gold', {noLine: true}));      // the chest at its foot, banded, its lock
+    void R; return {w: 2, h: 2, solids: s, dims: {long: (F - .16)*K, lie: 14.4}}; },
   /* Jovane's own bed: low and carved, spindle rails both sides so she cannot roll out, a patchwork quilt and her rag doll */
   childbed: (v) => { const Q = ['crimson', 'ochre', 'teal', 'blue'][v % 4], s = [];
     for (const x of [.3, 1.6]) for (const y of [.2, .8]) s.push(box(x, y - .04, 0, x + .07, y + .04, x < 1 ? 15 : 11, 'wood'));
@@ -2921,7 +2951,7 @@ function highTable(n, v, sd){ const T = 10.5, top = T + .35, band = ['crimson', 
   s.push(box(.02, .04, T, n - .02, .96, top, 'cream', {noLine: true}), box(.02, .94, .3, n - .02, .97, top, 'cream'), box(.02, .965, T - 3.4, n - .02, .978, T - 1.8, band, {noLine: true}));      // the linen, hung to the floor in front with its band
   for (const x of [.02, n - .05]) s.push(box(x, .04, .3, x + .03, .97, top, 'cream', {noLine: true}));
   for (let k = 0; k < n; k++){ const x = k + .5; s.push(cyl(x, .28, .11, top, top + .6, 'steel', {noLine: true}), cyl(x + .24, .34, .04, top, top + 2.6, 'gold'), cyl(x + .24, .34, .065, top + 2.6, top + 3.8, 'gold', {noLine: true})); }      // silver plates and gilt cups at every place
-  const cand = n >= 6 ? [n/2 - 1.5, n/2 + 1.5] : [n/2 - .6];
+  const cand = n >= 6 ? [n/2 - 2, n/2 + 2] : [Math.max(1, Math.round(n/2))];      /* (between two places, never in front of a face: the user, 18 Nov, iq-m5-321) */
   for (const x of cand){ s.push(cyl(x, .62, .09, top, top + .8, 'gold'), rod([x, .62, top], [x, .62, top + 6], .9, 'gold'), rod([x - .16, .62, top + 5.4], [x + .16, .62, top + 5.4], .7, 'gold', {noLine: true}));
     for (const dx of [-.16, 0, .16]){ s.push(cyl(x + dx, .62, .026, top + 5.6 + (dx ? 0 : 1), top + 8.6 + (dx ? 0 : 1), 'cream'), box(x + dx - .015, .605, top + 8.6 + (dx ? 0 : 1), x + dx + .015, .635, top + 10.2 + (dx ? 0 : 1), 'fire', {noShadow: true, noLine: true})); } }
   const mx = n/2 + (n >= 6 ? 0 : .7); s.push(cyl(mx, .6, .22, top, top + .6, 'steel', {noLine: true}), ell(mx, .6, top + 2.2, .16, .1, 3, 'bread'), ell(mx + .12, .55, top + 1.6, .05, .05, 1.2, 'apple'));      // the roast, a boar's head or a swan, on a silver charger

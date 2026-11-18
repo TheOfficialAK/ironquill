@@ -30,10 +30,12 @@ require('fs').mkdirSync(OUT, {recursive: true});
     q.zoom(z, 'hall'); H.cam = [w.x + (dx || 0), w.y + .5 + (dy || 0)]; await wait(1600); let I = null; if (card){ q.hud.onNpc(id); await wait(900); I = H.personInfo(id, q.guild); }
     return {name: w.name, doing: H.doingOf(w), card: I && I.now, sword: H.sword}; }, [id, z, card, dx, dy]);
   /* played on until a moment comes: the whole family and Brann seated at the high table, or Alastair sat with Osric */
-  const until = (what) => p.evaluate(async (what) => { const q = window.__iq, g = q.guild, H = q.hall; q.setSpeed(0); const C = await import('/src/sim/company.js'); const keepHome = () => { if (!g.realm.trip || g.realm.trip.phase !== 'home' || g.realm.trip.place !== 'hall'){ g.realm.trip = {phase: 'home', place: 'hall', party: Object.keys(g.heroes).slice(0, 4), restUntil: g.clock + 1e7}; g.realm.next = null; if (g.squads) g.squads.list = []; for (const h of Object.values(g.heroes)) h.injuredUntil = 0; g.realm.rejoin = []; g.realm.loans = []; } }; keepHome(); const away = new Set(C.awayNames(g));
+  const until = (what) => p.evaluate(async (what) => { const q = window.__iq, g = q.guild, H = q.hall; q.setSpeed(0); const C = await import('/src/sim/company.js'); const keepHome = () => { if (!g.realm.trip || g.realm.trip.phase !== 'home' || g.realm.trip.place !== 'hall'){ g.realm.trip = {phase: 'home', place: 'hall', party: Object.keys(g.heroes).slice(0, 4), restUntil: g.clock + 1e7}; g.realm.next = null; if (g.squads) g.squads.list = []; for (const h of Object.values(g.heroes)) h.injuredUntil = 0; g.realm.rejoin = []; g.realm.loans = []; } }; keepHome(); const away = new Set(C.awayNames(g).concat(window.__keepAway || []));
     const W = id => H.walkers.get(id), sat = (id, type) => { const w = W(id); return w && w.seated && !w.glide && (!type || w.seated.type === type); };
     const ok = () => { const a = W('f_alastair'); if (!a) return false;
-      if (what === 'dinner') return sat('f_alastair', 'f_throne') && sat('Brann', 'masterchair') && sat('f_jasmine') && sat('f_jovane', 'highchair');
+      if (/^dinner/.test(what)){ if (!(sat('f_alastair', 'f_throne') && sat('Brann', 'masterchair') && sat('f_jasmine') && sat('f_jovane', 'highchair'))) return false;
+        const row = Math.floor(H.highSeat()[1]), at = (g.company.members || []).filter(n => { const w = W(n); return w && w.seated && !w.glide && w.seated.type === 'chair' && w.seated.cell[1] === row; }).length;
+        return at >= (what === 'dinner:full' ? 2 : 1); }
       if (what === 'jovane'){ const j = W('f_jovane'), m = W('f_jasmine'); return !!(j && m && !j.seated && !j.glide && !(j.job && j.job.act === 'sleep') && !Object.keys(H.L.rooms).some(r => H.inRoom([j.x, j.y], r)) && Math.hypot(j.x - m.x, j.y - m.y) < 4); }
       if (what === 'osric') return a.seated && !a.glide && /Osric/.test((a.job && a.job.words) || ''); return true; };
     let k = 0; for (; k < 9000 && !ok(); k++){ g.clock += .15; if (k % 5 === 0){ keepHome(); H.sync(g, away); } H.tick(g, .1); } q.setSpeed(0); await new Promise(r => setTimeout(r, 1500)); return k; }, what);
@@ -42,16 +44,26 @@ require('fs').mkdirSync(OUT, {recursive: true});
     return [...H.walkers.values()].filter(w => H.inRoom([w.x, w.y], 'quarters')).map(w => `${w.name}: ${H.doingOf(w)}`); }, [z, dx, dy]);
   await quarter();
   if (ONLY.includes('hall')){ await at(9.2, 300); console.log('waited', await until('osric')); console.log('osric', JSON.stringify(await on('f_alastair', 1.5, true, 0, 1.2))); await shot('hall_with_osric'); await close(); }
-  if (ONLY.includes('dinner')){ for (let tries = 0; tries < 3; tries++){ await at(11.7, 200); const w0 = await until('dinner'); console.log('waited', w0); if (w0 < 9000) break; }      /* (a day whose dinner seats them all: the next day's when not) */
-    const r = await p.evaluate(async () => { const q = window.__iq, H = q.hall, hs = H.highSeat(); q.zoom(1.8, 'hall'); H.cam = [hs[0] - 1.5, hs[1] + 1.5]; await new Promise(r => setTimeout(r, 1800));
-      return ['f_alastair', 'Brann', 'f_jasmine', 'f_jovane'].map(id => { const w = H.walkers.get(id); return w ? `${w.name}: ${w.seated ? w.seated.type : '-'}: ${H.doingOf(w)}` : id + ' none'; }); });
-    console.log('dinner', JSON.stringify(r)); await shot('high_table_dinner');
-    await p.evaluate(async () => { const q = window.__iq, H = q.hall, hs = H.highSeat(); q.zoom(1.1, 'hall'); H.cam = [hs[0] + 1, hs[1] + 6]; await new Promise(r => setTimeout(r, 1800)); }); await shot('great_hall_dinner'); }
+  /* the high table at dinner, full (a Company of six) and half full (two of the Company eating down the hall), at the
+     usual zoom and close: everyone seated squarely behind the board */
+  if (ONLY.includes('dinner')) for (const fill of (process.env.FILL || 'full,half').split(',')){
+    await p.evaluate(fill => { const g = window.__iq.guild, F = ['Brann', 'Wren', 'Odrin', 'Brynja'], rest = Object.keys(g.heroes).filter(n => !F.includes(n));
+      window.__keepAway = fill === 'full' ? [] : ['Wren', 'Odrin']; }, fill);      /* (half full: two of the Company out of the hall) */
+    for (let tries = 0; tries < 3; tries++){ await at(13.2, 200);
+      await p.evaluate(async () => { const q = window.__iq, g = q.guild, H = q.hall, C = await import('/src/sim/company.js');      /* (the Quarter's first look at dinner, iq-m5-297: everyone found at what their day has them doing, then settling in) */
+        for (const w of H.walkers.values()){ if (w.seated) H.seats && H.seats.free(w.id); w.seated = null; w.seatGo = null; w.glide = null; w.job = null; w.path = null; }
+        H.settled = false; H.sync(g, new Set(C.awayNames(g).concat(window.__keepAway || []))); });
+      const w0 = await until('dinner:' + fill); console.log('waited', fill, w0); if (w0 < 9000) break; if (process.env.DBG) console.log(await p.evaluate(() => { const q = window.__iq, g = q.guild, H = q.hall; return (g.company.members || []).map(n => { const w = H.walkers.get(n); return n + ': ' + (w ? H.doingOf(w) + ' ' + (w.seated ? w.seated.type : '-') : 'none') + ' inj ' + ((g.heroes[n] || {}).injuredUntil > g.clock); }).join(' | '); })); }      /* (a day whose dinner seats them all: the next day's when not) */
+    const r = await p.evaluate(async () => { const q = window.__iq, H = q.hall, hs = H.highSeat(); q.zoom(2.6, 'hall'); H.cam = [hs[0] - .5, hs[1] + 1.2]; await new Promise(r => setTimeout(r, 1800));
+      return [...H.walkers.values()].filter(w => w.seated && Math.floor(w.seated.y) === Math.floor(hs[1]) || /^f_(jasmine|jovane)$/.test(w.id)).map(w => `${w.name}: ${w.seated ? w.seated.type : '-'}: ${H.doingOf(w)}`); });
+    console.log('dinner', fill, JSON.stringify(r)); await shot(`high_table_${fill}_close`);
+    await p.evaluate(async () => { const q = window.__iq, H = q.hall, hs = H.highSeat(); q.zoom(1.4, 'hall'); H.cam = [hs[0] - .5, hs[1] + 2.5]; await new Promise(r => setTimeout(r, 1800)); }); await shot(`high_table_${fill}_usual`); }
   if (ONLY.includes('house')){ await at(23.5, 700); console.log('house night', JSON.stringify(await room(1))); await shot('house_night_usual');
     await room(1.8, -2.5, -2); await shot('house_night_close');
     await at(8.15, 300); console.log('house breakfast', JSON.stringify(await room(1.8, 1, 0))); await shot('house_breakfast');
     await room(.6); await shot('house_whole'); }
   if (ONLY.includes('jovane')){ for (const [h, n] of [[9.4, 'a'], [15.9, 'b'], [16.6, 'c']]){ await at(h, 500); await until('jovane'); const r = await on('f_jovane', 1.6, true); console.log('jovane', n, JSON.stringify(r)); await shot('jovane_exploring_' + n); await close(); } }
+  if (ONLY.includes('infirmary')){ await at(10.2, 300); for (const [z, n] of [[1.8, 'infirmary_floor'], [1.1, 'infirmary_whole']]){ await p.evaluate(async z => { const q = window.__iq, H = q.hall, R = H.L.rooms.infirmary; q.zoom(z, 'hall'); H.cam = [R.x + R.w/2, R.y + R.h/2 + 1]; await new Promise(r => setTimeout(r, 2000)); }, z); await shot(n); } }
   if (ONLY.includes('hide')){ await at(14.5, 300);
     await p.evaluate(() => { const g = window.__iq.guild; g.realm.raids = g.realm.raids || {}; g.realm.raids.live = {start: g.clock, end: g.clock + 1e6, test: true, name: 'The Grey Wolves', cols: ['#5a6a7a', '#e8e0c8'], by: -1}; });      /* (a raid under way, for the Quarter's view only: no inputs, nothing fought) */
     await at(14.9, 900); console.log('hide', JSON.stringify(await room(1.6, 0, 1))); await shot('house_raid_hiding');

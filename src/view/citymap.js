@@ -2027,11 +2027,11 @@ function furnish(b, C){
       const pw = Math.min(2, Math.floor((iw - 2)/2)); inObj('spapool', cx - 1, cy - 1, 0) || anyObj('spapool', 1, 0);
       for (const [x, y] of corners) inObj('column', x, y, 0);
       put('f_sauna_bench', ix + 1, iy); put('f_massage', X1 - 1, Y1); put('f_towels', X1, cy); put('f_fern', ix, cy); put('f_spa_candles', cx, Y1); put('f_spa_bucket', ix + 1, Y1);
-      for (let y = iy; y <= Y1; y++) for (let x = ix; x <= X1; x++) if ((x + y) % 2 === 0) decals.push({c: x, r: y, type: 'd_spatile'});
+      for (let y = iy; y <= Y1; y++) for (let x = ix; x <= X1; x++) decals.push({c: x, r: y, type: 'd_spatile'});      /* (one tiled floor, laid as one pale floor-cloth: view/carpet.js BATH_PAL, iq-m5-321) */
       break; }
     case 'bathhouse': {
       back('f_stove'); rows('f_tub', 3, 3, 2); put('f_sauna_bench', ix, Y1); put('f_massage', X1, Y1); put('f_towels', X1, iy); put('f_fern', ix, iy);
-      for (let y = iy; y <= Y1; y++) for (let x = ix; x <= X1; x++) if ((x + y) % 2 === 0) decals.push({c: x, r: y, type: 'd_spatile'});
+      for (let y = iy; y <= Y1; y++) for (let x = ix; x <= X1; x++) decals.push({c: x, r: y, type: 'd_spatile'});      /* (one tiled floor, laid as one pale floor-cloth: view/carpet.js BATH_PAL, iq-m5-321) */
       break; }
     case 'tradepost': {       // a trading post: a long counter, crates and bales from far away, rugs and odd wares on show
       for (let x = ix + 1; x < X1; x++) put('f_desk', x, iy + 1); put('f_gold', X1, iy); put('ichest', ix, iy);

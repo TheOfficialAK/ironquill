@@ -39,7 +39,7 @@ import { makeSpec, painted, isPainted, guildKey } from './buildart.js';
 import { guildPole } from './bannerart.js';      // the guild's banner on its poles (iq-m5-066e)
 import { footOf, isTree, as3d, inside3d, isSolid, lightSpec, lightOf, faced } from '../world/catalogue.js';
 import { setArms, setNight, setTaken } from './walldeco.js';      // the guild's arms on its shields and tapestries (iq-m5-073)
-import { furnishRooms, hangWalls, setFameWall, setTakenWall, greatHall } from './hallrooms.js';
+import { furnishRooms, layRugs, hangWalls, setFameWall, setTakenWall, greatHall } from './hallrooms.js';
 import { feastHall } from './feasthall.js';
 import { dressVault, vaultKey } from './vaultdress.js';      // the treasure room filled by what it truly holds (iq-m5-311)      // every room furnished, its back walls hung (iq-m5-073)
 import { wallOf, fameKey } from '../sim/fame.js';      // the Hall of Fame's honours on the walls (iq-m5-191)
@@ -247,6 +247,7 @@ const easeK = x => x <= 0 ? 0 : x >= 1 ? 1 : x*x*(3 - 2*x);
 export function daylight(hr, wx){ const h = ((hr % 24) + 24) % 24, k = h >= 7 && h < 18 ? 1 : h >= 5 && h < 7 ? easeK((h - 5)/2) : h >= 18 && h < 21 ? 1 - easeK((h - 18)/3) : 0;
   const dim = !wx ? 1 : typeof wx.dim === 'number' ? wx.dim : wx.k === 'storm' || wx.shelter ? .74 : wx.k === 'rain' ? .86 : wx.k === 'cloud' || wx.k === 'fog' ? .93 : 1, cool = 8*easeK((.86 - dim)/.1);
   const mix = (a, b) => (a + (b - a)*k)*(1 - (1 - dim)*k); return `rgb(${Math.round(mix(78, 196) - cool)},${Math.round(mix(72, 184))},${Math.round(Math.min(255, mix(102, 164) + cool))})`; }
+const ROUTE = {cap: 16000};
 export class HallMap {
   constructor(){ this.key = null; this.L = null; this.walkers = new Map(); this.bubbles = []; this.cam = null; this.chat = 4; this.events = []; this.shots = []; this.clock = 0; this.below = false; }
   /* the Guild Quarter's things drawn in 3D (view/propart.js), by the rank, the great hall's condition and the rooms'
@@ -331,7 +332,7 @@ export class HallMap {
     for (const [id, v] of [['archive', 3], ['maproom', 1], ['infirmary', 0]]) if (t(id) >= 2) byWall(id, 'pot', v, 9);
     // every raised room furnished by its use and tier, rugs and straw on its floor, and its two back walls hung with the
     // room's pieces (iq-m5-073, view/hallrooms.js; the sim's old dressing on those walls taken down, so each is drawn one way)
-    furnishRooms(L, put, d.decals);
+    furnishRooms(L, put, d.decals); layRugs(L, d);      /* (the rooms whose carpets are whole pieces, the Master Emeritus's house, iq-m5-321) */
     if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state !== 'ruin') hangWalls(d, B, Math.max(1, B.tier || 1)); }
     // the Quarter lit at night from its first stage (BC1, iq-m5-306, view/quarterlights.js): lanterns at the doors, lamp posts
     // by rank, braziers where a guard stands, each through the placer and each a real light
@@ -502,7 +503,7 @@ export class HallMap {
   /* a seat in a room for w (iq-m5-068: anyone may sit on any seat), booked: a chair or a stool at a table, a bench in the
      square or the garden, a pew; near (x, y) when given (the Steward's at the great table). A job, or null */
   seatJob(w, room, dur, near){ const SB = this.seats; if (!SIT.on || !SB || !SB.size) return null; const r = this.L.rooms[room]; if (!r) return null;
-    const inR = s => s.cell[0] >= r.x && s.cell[0] < r.x + r.w && s.cell[1] >= r.y && s.cell[1] < r.y + r.h && !(w.noBack && s.back);
+    const inR = s => s.cell[0] >= r.x && s.cell[0] < r.x + r.w && s.cell[1] >= r.y && s.cell[1] < r.y + r.h && !(w.noBack && s.back) && !(s.of && s.of.high);
     const s = near ? SB.near(near[0], near[1], 4, inR) : pick(SB.all(r.x + r.w/2, r.y + r.h/2, Math.max(r.w, r.h), inR).concat([null]));
     if (!s || !bookSeat(w, s, SB)) return null; return {spot: {at: s.ap.slice()}, act: 'sit', seat: s, dur: dur || 10 + Math.random()*14}; }
   /* where someone goes and what they do there (iq-m5-168, life in the Guild Quarter): animals at their own round; a
@@ -566,7 +567,7 @@ export class HallMap {
   /* a seat in one of rooms for w, at a table when asked (a bench or a chair by one), near a point when given; the job */
   seatIn(w, rooms, o){ const SB = this.seats; if (!SIT.on || !SB || !SB.size) return null; o = o || {};
     for (const room of rooms){ const r = this.L.rooms[room]; if (!r || !this.built(room)) continue;
-      const inR = s => s.cell[0] >= r.x && s.cell[0] < r.x + r.w && s.cell[1] >= r.y && s.cell[1] < r.y + r.h && !(w.noBack && s.back) && (!o.table || s.focus) && (!o.out || !s.focus);
+      const inR = s => s.cell[0] >= r.x && s.cell[0] < r.x + r.w && s.cell[1] >= r.y && s.cell[1] < r.y + r.h && !(w.noBack && s.back) && (!o.table || s.focus) && (!o.out || !s.focus) && !(s.of && s.of.high);      /* (the high table's chairs the Company's and the captains' alone: mealJob, iq-m5-321) */
       const A = o.near ? null : SB.all(r.x + r.w/2, r.y + r.h/2, Math.max(r.w, r.h), inR).sort((p, q) => Math.hypot(p.x - w.x, p.y - w.y) - Math.hypot(q.x - w.x, q.y - w.y)), s = o.near ? SB.near(o.near[0], o.near[1], o.r || 4, inR) : A[Math.floor(Math.random()*Math.min(4, A.length))];      // (one of the nearest, iq-m5-168)
       if (s && bookSeat(w, s, SB)){ w.sitWork = o.pose || 'sit'; return {spot: {at: s.ap.slice()}, act: 'sit', seat: s, pose: o.pose || 'sit', room, dur: o.dur || 1e4}; } }
     return null; }
@@ -590,6 +591,12 @@ export class HallMap {
     if (ruin){ const R0 = this.ringOf(Q.camp, 1.6, 2.8, this.spotsTaken(w)); const at = R0.length ? this.nearOf(R0, w) : this.spot('great'); return {spot: {at, face: Q.camp ? {x: Q.camp[0], y: Q.camp[1]} : null}, act: 'meal', pose: 'eat', meal: tag, dur: 1e4, words: mealWords(tag, 'great', true)}; }
     if (w.id === 'h_Brann' && this.built('great') && this.seats && this.seats.size){ const r = this.L.rooms.great, sp = this.seats.near(r.x + r.w/2, r.y + 1, Math.max(r.w, r.h), q => q.own === w.id, w.id);      /* (the Guild Master in his own chair beside the high seat, iq-m5-321) */
       if (sp && bookSeat(w, sp, this.seats)){ w.sitWork = 'eatsit'; return {spot: {at: sp.ap.slice()}, act: 'sit', seat: sp, pose: 'eatsit', room: 'great', dur: 1e4, meal: tag, words: `At ${tag} in his own chair at the high table, beside the high seat${familyHome(g) ? ' where Alastair sits' : ''}.`}; } }
+    /* the Company's own at the high table with the Guild Master and the Master Emeritus (the user, 18 Nov: "make sure the
+       high table and its chairs all look proper when people are seated on them", iq-m5-321): its chairs, nearest the high
+       seat first, never one kept for someone else; the squads' captains in the chairs left; the rest down the long tables */
+    if (!w.staff && tag !== 'breakfast' && this.built('great') && this.seats && this.seats.size && (((g.company && g.company.members) || []).includes(w.name) || captainsOf(g).includes(w.name))){ const hs = this.highSeat(), row = hs && Math.floor(hs[1]);
+      const sp = hs && this.seats.near(hs[0], hs[1], 5, q => q.type === 'chair' && !q.own && q.of && q.of.high && q.cell[1] === row && this.inRoom([q.x, q.y], 'great'), w.id);
+      if (sp && bookSeat(w, sp, this.seats)){ w.sitWork = 'eatsit'; return {spot: {at: sp.ap.slice()}, act: 'sit', seat: sp, pose: 'eatsit', room: 'great', dur: 1e4, meal: tag, words: `At ${tag} at the high table${captainsOf(g).includes(w.name) ? ', a captain\'s place' : ' with the Company'}.`}; } }
     const rooms = w.staff && w.staff.hh ? (tag === 'breakfast' ? ['lodge', 'tavern', 'great'] : ['tavern', 'great']) : ['great', 'tavern'];      // (the household's breakfast at the lodge's own table, where they slept)
     if (!(w.staff && w.staff.hh) && this.built('tavern') && Math.random() < .5){ const dG = this.distTo(w, 'great'), dT = this.distTo(w, 'tavern'); if (dT < dG*.6) rooms.reverse(); }      // (one coming in from the far side eats in the nearer)
     if (w.staff && w.staff.act === 'steward'){ const ts = this.S.table.filter(s => this.inRoom(s.at, 'great')); const sj = ts.length && this.seatIn(w, ['great'], {near: ts[0].at, pose: 'eatsit', table: true}); if (sj) return Object.assign(sj, {meal: tag, words: mealWords(tag, 'great')}); }
@@ -770,10 +777,12 @@ export class HallMap {
     return [r.x + 1.5, r.y + 1.5];
   }
   /* a path, taking the treasure room's stairs between the hall and the vault level when needed */
+  /* (ROUTE: the Quarter's search may look further than a dungeon's 6000 cells: with the Master Emeritus's postern open the
+     meadow beyond the east wall is walkable, and the long ways round the Quarter search past it, iq-m5-321) */
   route(w, tx, ty){
     const d = this.L.d, P = d.raid, z = w.x >= P.zoneX ? 1 : 0, zt = tx >= P.zoneX ? 1 : 0;
-    if (z === zt) return findPath(d, w.x, w.y, tx, ty) || null;
-    const [sx, sy] = z ? P.landing : P.stairsUp; const p = findPath(d, w.x, w.y, sx + .5, sy + .5) || [];
+    if (z === zt) return findPath(d, w.x, w.y, tx, ty, ROUTE) || null;
+    const [sx, sy] = z ? P.landing : P.stairsUp; const p = findPath(d, w.x, w.y, sx + .5, sy + .5, ROUTE) || [];
     p.push(['stairs', z]); return p;
   }
   /* the Guild Quarter's buildings, walls down (iq-m5-055, the user: "for guild estate, the buildings should always be
@@ -1167,8 +1176,8 @@ export class HallMap {
       const [x, y] = this.settled ? this.spot('gate') : houseAt(), cls = role === 'alastair' || role === 'door' || role === 'ward' ? 'knight' : 'cleric';
       w = this.walker(F.id, F.name, cls, {}, x, y); w.staff = {id: F.id, name: F.name, cls, fam: role, room: role === 'door' ? 'quarters' : 'great', act: 'family', say: []};
       if (role === 'alastair'){ w.emeritus = true; w.sub = FAMILY.alastair.sub; w.gear = this.emKit(g, lv); }
-      else if (role === 'jasmine'){ w.layers = ['tf_noble_f']; w.famLook = 'jasmine'; }
-      else if (role === 'jovane'){ w.layers = ['tf_child_b']; w.famLook = 'jovane'; w.big = .78; w.speed = 1.2; }
+      else if (role === 'jasmine'){ w.layers = ['tf_jasmine']; w.famLook = 'jasmine'; }      /* (their own figures, fair-skinned: tools/art/family321.py) */
+      else if (role === 'jovane'){ w.layers = ['tf_jovane']; w.famLook = 'jovane'; w.big = .78; w.speed = 1.2; }
       else if (role === 'butler') w.layers = ['hs_steward_b'];
       else w.gear = {};      /* (the household guard in a warden's plain harness, as the gate wardens are drawn) */
       this.walkers.set(F.id, w); } }
@@ -1201,6 +1210,9 @@ export class HallMap {
         return out({spot: {at: this.famNear(w, this.famTable(), 3)}, act: 'stand', pose: 'look', dur: 25, room: 'quarters', words: WD[role]}); } }
     if (role === 'door') return out({spot: {at: DOOR_POST.slice(), face: {x: DOOR_POST[0] - 2, y: DOOR_POST[1] + 3}}, act: 'stand', pose: 'look', dur: 20 + Math.random()*20, phase: 'work', words: this.hourF >= 21 || this.hourF < 6 ? 'Keeping the door of the Master Emeritus\'s house through the night.' : 'Keeping the door of the Master Emeritus\'s house.'});
     if (role === 'alastair'){
+      /* (hook, a later build, docs/m5-living.md "Alastair, later": when he is called to a raid the hall would likely lose, or
+         to a great beast hunted with the squads, he takes up the sword, helm on, and runs to the hall's door or out at the gate
+         here, before his day's job; branch work-alastair-battle) */
       // the sword fetched first where the next thing needs it: to the house at bedtime, to the hall in the morning
       const sw = this.sword || {where: 'stand'}, inHall = ph === 'work' || ph === 'meal' || ph === 'free';
       if (ph === 'sleep' && sw.where === 'chair' && sw.at && this.inRoom([w.x, w.y], 'great')) return out({spot: {at: this.famNear(w, sw.at, 1), face: {x: sw.at[0], y: sw.at[1]}}, act: 'use', pose: 'lift', dur: 1.4, fetch: true, words: 'Taking Dawnwarden up from beside his chair for the night.'});
@@ -1273,7 +1285,7 @@ export class HallMap {
     if (A && s && A.job && !(A.path && A.path.length)){
       if (A.job.fetch && A.t > .8){ this.sword = {where: 'with'}; A.job.fetch = false; }
       else if (s.where === 'with' && A.job.act === 'sleep' && A.downed) this.sword = {where: 'stand'};
-      else if (s.where === 'with' && A.seated && !A.glide && this.inRoom([A.x, A.y], 'great')){ const hs = this.highSeat(), high = hs && Math.hypot(hs[0] - A.x, hs[1] - A.y) < .9; this.sword = {where: 'chair', at: high ? [A.x - .5, A.y - .15] : [A.x + .65, A.y + .15]}; }      /* (at the high seat it leans on the seat's far side, clear of Brann's chair) */
+      else if (s.where === 'with' && A.seated && !A.glide && this.inRoom([A.x, A.y], 'great')){ const hs = this.highSeat(), high = hs && Math.hypot(hs[0] - A.x, hs[1] - A.y) < .9; this.sword = {where: 'chair', at: high ? [A.x + .12, A.y - .62] : [A.x + .65, A.y + .15], high}; }      /* (at the high seat it leans behind the throne, its hilt over the back, never in front of whoever sits either side) */
     }
     const jas = this.walkers.get(FAMILY.jasmine.id), jov = this.walkers.get(FAMILY.jovane.id), wd = this.walkers.get(FAMILY.ward.id);
     if (jas && jov && jov.job && jov.job.follow && (jov.fT = (jov.fT || 0) - dt) <= 0){ jov.fT = .7; const d0 = Math.hypot(jas.x - jov.x, jas.y - jov.y);      // at her mother's heels: re-aimed as her mother goes, done once beside her
@@ -1288,7 +1300,7 @@ export class HallMap {
     if (!this.famHide && wd && wd.path && wd.path.length && this.inRoom([wd.path[wd.path.length - 1][0], wd.path[wd.path.length - 1][1]], 'quarters')){ wd.job = null; wd.path = null; wd.t = 0; } }      // (never into the house)
   /* Dawnwarden where it rests, drawn among the Quarter's things (view/world.js run.stage) */
   emStage(){ const at = this.swordAt(), s = this.sword, d = this.L && this.L.d; if (!at || !d) return null; const i = Math.floor(at[1])*d.W + Math.floor(at[0]); if (d.hide && d.hide[i]) return null;
-    const mode = s.where === 'stand' ? 'stand' : 'prop'; return [{x: at[0], y: at[1], dk: mode === 'stand' ? .4 : .1, draw: (g, x, y, now) => drawQuarterSword(g, x, y, mode, now, 1)}]; }
+    const mode = s.where === 'stand' ? 'stand' : 'prop'; return [{x: at[0], y: at[1], dk: mode === 'stand' ? .4 : s.high ? -1.11 + .5 : .1, draw: (g, x, y, now) => drawQuarterSword(g, x, y, mode, now, 1)}]; }
   /* the family's talk (iq-m5-321, sim/alastairtalk.js): one of them speaks, to whoever is by them or to nobody; always true
      (they never fall back to the staff's lines) */
   famChat(g, w){ if (w.job && w.job.act === 'sleep') return true; const role = w.staff.fam, near = this.famNearby(w, 3.2);
@@ -1302,7 +1314,7 @@ export class HallMap {
   famNearby(w, R){ return [...this.walkers.values()].filter(o => o !== w && !o.animal && !o.upstairs && !o.downed && !(o.path && o.path.length) && Math.hypot(o.x - w.x, o.y - w.y) < R && !this.bubbles.some(b => b.id === o.id) && !(o.job && o.job.act === 'sleep')); }
   famSpeak(a, from, b, to){ const ex = famExchange(from, to, Math.random); if (!ex) return false; const [t0, t1] = ex;
     this.bubbles = this.bubbles.filter(q => q.id !== a.id && q.id !== b.id); this.bubbles.push({id: a.id, text: t0, t: 0}, {id: b.id, text: t1, t: -(1.4 + t0.length*.035)});
-    a.facing = (b.x - a.x - (b.y - a.y)) > 0 ? 1 : -1; b.facing = -a.facing; return true; }
+    const f = (b.x - a.x - (b.y - a.y)) > 0 ? 1 : -1; if (!a.seated) a.facing = f; if (!b.seated) b.facing = -f; return true; }      /* (one in a chair keeps facing the way it faces) */
   /* everyone of the Quarter named, nearest the camera first: for NEXT PERSON */
   namedPeople(){ const c = this.cam || [0, 0]; return [...this.walkers.values()].filter(w => w.staff && !w.upstairs && !this.inside(w)).sort((a, b) => Math.hypot(a.x - c[0], a.y - c[1]) - Math.hypot(b.x - c[0], b.y - c[1])); }
   /* the stand-in run the world view draws */

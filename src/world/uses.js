@@ -161,6 +161,7 @@ export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'la
   kingbed: 'slept in by Alastair and Jasmine (iq-m5-321)', childbed: 'slept in by Jovane',   cot: 'lain in (the 3D cot)', bedroll: 'slept in (the 3D bedroll)', couch: 'lain on for a massage', f_massage: 'lain on for a massage', litter: 'the wounded carried and laid on it', leanto: 'slept under, two bedrolls beneath it'};
 /* drawn things only to look at (nobody would use them; the reasons said) */
 export const EXEMPT = {
+  famtable: 'the family\'s own breakfast table, eaten at (its chairs are sat on), laid by their man',
   rockinghorse: 'a toddler\'s rocking horse, ridden only in play (Jovane\'s; iq-m5-321)', swordstand: 'Dawnwarden\'s stand: the greatsword laid on it at night, taken up again in the morning',
   // other guilds' halls (iq-m5-276): walls, a yard's dressing and a great hall's head that are looked at, never worked
   spoilpole: 'a raider guild\'s taken shields on their post, looked at', chevaux: 'stakes set against a rush at the gate', gatewreck: 'a gate leaf torn down in a raid, worked at only as the masons mend the gate', tradebales: 'goods baled for the road, stacked under their tarp',
