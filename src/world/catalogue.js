@@ -296,7 +296,7 @@ set('jewelcase', {aff: ['jeweller']}); for (const id of ['boltrack', 'garmentrai
 M('furniture', 'coinheap reservecoffer chestpile lockcage treasurestand raidspoils');
 for (const id of ['coinheap', 'reservecoffer', 'chestpile', 'lockcage', 'treasurestand', 'raidspoils']) set(id, {aff: ['vault', 'treasure']});
 // the Master Emeritus's house (iq-m5-321, sim/alastair.js): the king-sized four-poster in two halves, Jovane's bed, the
-// wardrobe, her toy chest and rocking horse, Dawnwarden's stand; the family's own, found nowhere else
+// wardrobe, her toy chest and rocking horse, Truehold's stand; the family's own, found nowhere else
 M('furniture', 'kingbed childbed wardrobe toychest rockinghorse swordstand masterchair highchair famtable famchair');
 set('kingbed', {foot: [2, 2], aff: ['emeritus']}); set('famtable', {aff: ['emeritus']}); set('famchair', {aff: ['emeritus']}); set('childbed', {foot: [2, 1], aff: ['emeritus']}); for (const id of ['wardrobe', 'toychest', 'rockinghorse', 'swordstand']) set(id, {aff: ['emeritus']}); set('masterchair', {aff: ['hall']}); set('highchair', {aff: ['emeritus', 'hall']});
 set('f_bunk', {in3d: ['bed', 2]}); set('f_cot', {in3d: ['cot', 2]}); set('f_bedroll', {in3d: ['bedroll', 2]}); set('f_massage', {in3d: ['couch', 2]}); set('ianvil', {in3d: ['anvil', 1]});

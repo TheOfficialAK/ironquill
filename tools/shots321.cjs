@@ -1,5 +1,5 @@
 // Shots of Alastair, Master Emeritus, and his family in the Guild Quarter (iq-m5-321): Alastair with Osric in the great hall,
-// helm off, Dawnwarden propped by his chair; the high table at dinner (Alastair in the high seat, Brann beside him in his
+// helm off, Truehold propped by his chair; the high table at dinner (Alastair in the high seat, Brann beside him in his
 // own chair, Jasmine and Jovane at the side table); their house beyond the east wall by day and night (walls down at the
 // usual zoom, closer and whole); Jovane exploring near her mother with Hesta by them; the family kept in their house with
 // the guards inside its door while raiders are at the hall. Phone size at deviceScaleFactor 2. Needs Playwright and a

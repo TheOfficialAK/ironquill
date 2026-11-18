@@ -104,3 +104,11 @@ export function wrap(str, width){
     if (prev.length >= 3 && !BINDS.test(prev[prev.length - 2])){ const nl = prev[prev.length - 1] + ' ' + lines[n - 1]; if (textWidth(nl.split(HOLD).join(' ')) <= width){ prev.pop(); lines[n - 2] = prev.join(' '); lines[n - 1] = nl; } } }
   return lines;
 }
+
+/* wrapped lines of one text whose first `cut` characters are one colour (ca) and the rest another (cb): each line painted by
+   where its characters lie in the text, never by which line it is, so a wrap never changes the colour (the user, 18 Nov:
+   "those text that line broken becomes a different text colour", iq-m5-321; only numbers keep their own tint, legible.js).
+   L: wrap(full, ...); lh: the line height */
+export function splitLines(g, L, full, cut, x, y, lh, ca, cb){ let pos = 0; const raw = String(full); full = fillGuild(raw); cut += full.length - raw.length > 0 && raw.indexOf('«') >= 0 && raw.indexOf('«') < cut ? full.length - raw.length : 0;
+  L.forEach((l, i) => { const at = full.indexOf(l, pos), yy = y + i*lh; if (at < 0){ text(g, l, x, yy, cut > 0 ? cb : ca); return; } pos = at + l.length;
+    const k = Math.max(0, Math.min(l.length, cut - at)); if (k > 0) text(g, l.slice(0, k), x, yy, ca); if (k < l.length) text(g, l.slice(k), x + (k ? textWidth(l.slice(0, k)) + 1 : 0), yy, cb); }); }      /* (+1: textWidth leaves off the last letter's gap) */

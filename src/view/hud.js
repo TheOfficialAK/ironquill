@@ -25,7 +25,7 @@ import { lifeSheet, buildingSheet } from './lifesheet.js';
 import { keeperSheet } from './keepercard.js';
 import { isSettlement, placeById, PLACES, REGIONS, SERVICES } from '../sim/world.js';
 import { spr, blit, nine, glow, big, tinted, META, atlas } from '../gfx/draw.js';
-import { text as T, textWidth, wrap, fit, DRAWN } from '../gfx/font.js';
+import { text as T, textWidth, wrap, fit, DRAWN, splitLines } from '../gfx/font.js';
 import { masterLines, nameLines } from './masterline.js';      // the dungeon card's master read whole (iq-m5-289)
 import { T as TILE } from '../sim/dungeon.js';
 import { CLASSES, heroSheetStats } from '../sim/run.js';
@@ -747,7 +747,7 @@ export class Hud {
         nl.forEach((l, i) => T(g, l, x + 14, y1 + i*10, CREAM)); wl.forEach((l, i) => T(g, l, x + 14, y1 + nl.length*10 + i*10, FAINT));
         this.hits.push({x: x + 8, y: by + 12, w: w - 16, h: tl.length*10 + nl.length*10 + wl.length*10, fn: () => this.open({k: 'quest', key: 'arc:' + q.id, prev: this.modal})}); }}); }      // its card (iq-m5-064)
     if (J.done.length){ head('THE TALE SO FAR', '');
-      for (const q of J.done){ const tl = wrap(q.end.startsWith(q.title) ? q.end : `${q.title}: ${q.end}`, w - 28); B.push({h: tl.length*10 + 4, draw: by => tl.forEach((l, i) => T(g, l, x + 14, by + i*10, i ? FAINT : DIM))}); } }
+      for (const q of J.done){ const own = q.end.startsWith(q.title), full = own ? q.end : `${q.title}: ${q.end}`, tl = wrap(full, w - 28); B.push({h: tl.length*10 + 4, draw: by => splitLines(g, tl, full, own ? 0 : q.title.length + 1, x + 14, by, 10, DIM, FAINT)}); } }      /* (the title brighter, the tale fainter, wherever it breaks, iq-m5-321) */
     this.pagedBlocks(g, 'journal', B, x, y, w, y + h - 8);
   }
   /* the quest book's THE END GAME (iq-m5-176, was under THE STORY): the marks the guild must one day meet (sim/endgame.js),
@@ -3103,7 +3103,7 @@ export class Hud {
       if (hl){ chip(this, g, x + w - 76 - textWidth(e.won ? 'CLEARED' : `FLOOR ${e.floors}`) - cw - 6, by - 2, open ? 'FOLD' : 'HAUL', () => { this.awayHaul = open ? null : ei; }); this.withTip('haul'); } }});
       // the contract's haul folded under it (iq-m5-158): its finest pieces and where they went; a tap opens a piece's card
       if (open) for (const r of haulRows(this.guild, e.haul)){ const L = wrap(`${r.name}: ${r.line}`, w - 50); blocks.push({h: Math.max(L.length*10 + 2, this.thumb(0, 28) + 2), draw: by => { blit(g, itemIcon(r.it), x + 22, by - 4, .5);
-        g.fillStyle = RCOL[r.it.rar]; g.fillRect(x + 22, by + 4, 2, 2); L.forEach((l, i) => T(g, l, x + 32, by + i*10, i === 0 ? RCOL[r.it.rar] : r.col)); this.hits.push({x: x + 18, y: by - 2, w: w - 28, h: Math.max(L.length*10 + 2, this.thumb(0, 28)), fn: () => this.tip({item: findLive(this.guild, r.it) || r.it, who: r.who || null, where: 'haul'}), tip: 'haul'}); }}); }
+        g.fillStyle = RCOL[r.it.rar]; g.fillRect(x + 22, by + 4, 2, 2); splitLines(g, L, `${r.name}: ${r.line}`, r.name.length + 1, x + 32, by, 10, RCOL[r.it.rar], r.col);      /* (the name in its rarity's colour and the rest in its own, wherever the line breaks: the user, 18 Nov, iq-m5-321) */ this.hits.push({x: x + 18, y: by - 2, w: w - 28, h: Math.max(L.length*10 + 2, this.thumb(0, 28)), fn: () => this.tip({item: findLive(this.guild, r.it) || r.it, who: r.who || null, where: 'haul'}), tip: 'haul'}); }}); }
       if (open && e.hauln > hl) blocks.push({h: 11, draw: by => T(g, `and ${e.hauln - hl} plainer piece${e.hauln - hl === 1 ? '' : 's'}`, x + 32, by, FAINT)}); });
     // the squads' contracts, the lent days and the Party Finder runs settled while away (iq-m5-290): each opens its card
     { const RS = (Rp.runs || []).map(id => runById(this.guild, id)).filter(Boolean).reverse(), am = this.modal;

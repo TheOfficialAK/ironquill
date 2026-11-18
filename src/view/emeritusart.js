@@ -1,4 +1,4 @@
-/* Alastair, Master Emeritus, as drawn (iq-m5-321, sim/alastair.js). Dawnwarden, his greatsword, painted by hand in the
+/* Alastair, Master Emeritus, as drawn (iq-m5-321, sim/alastair.js). Truehold, his greatsword, painted by hand in the
    game's way (hue-shifted ramps, banded light, no black outline, the lit edge up): a blade near as tall as he is and broad
    as a door's plank, a gilded fuller, runes cut down it, a wide gilt crossguard with a blue stone, a wrapped grip and a
    gold pommel with a red one. Rotated pixel by pixel (never smoothed) into sixteen turns, each kept. Where it is in the
@@ -35,13 +35,13 @@ export function swordAt(step, lit){ const key = (step & 15) + (lit ? 'L' : ''); 
   g.putImageData(img, 0, 0); c = {cv, ox: R, oy: R}; CACHE.set(key, c); return c; }
 /* the step nearest a screen angle (radians, 0 pointing right; the blade's own pointing up is -PI/2) */
 const stepOf = a => ((Math.round((a + Math.PI/2)/(Math.PI*2)*16) % 16) + 16) % 16;
-/* Dawnwarden drawn with its grip at (x, y), pointing along angle a; lit: its runes awake; glow: how much light about it */
+/* Truehold drawn with its grip at (x, y), pointing along angle a; lit: its runes awake; glow: how much light about it */
 export function drawSword(g, x, y, a, lit, glow, now){ const S = swordAt(stepOf(a), lit);
   if (glow > 0){ g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(.5, glow*.35);
     const tx = x + Math.cos(a)*11, ty = y + Math.sin(a)*11, r = 16; const gr = g.createRadialGradient ? g.createRadialGradient(tx, ty, 1, tx, ty, r) : null;
     if (gr){ gr.addColorStop(0, 'rgba(255,236,170,.9)'); gr.addColorStop(1, 'rgba(255,200,110,0)'); g.fillStyle = gr; g.fillRect(tx - r, ty - r, r*2, r*2); } g.restore(); }
   g.drawImage(S.cv, Math.round(x - S.ox), Math.round(y - S.oy)); }
-/* his layers: his own kit's, but never the gear's ordinary sword drawn (Dawnwarden is drawn by hand where it rests) */
+/* his layers: his own kit's, but never the gear's ordinary sword drawn (Truehold is drawn by hand where it rests) */
 export function emLayers(h, gearLayers){ const L = gearLayers(h); if (h._emK === L) return h._emL; const out = L.filter(n => !/^hw_/.test(n)); out.build = L.build; out.fit = L.fit; out.fitCol = L.fitCol; h._emK = L; h._emL = out; return out; }
 /* ------------------------------------------------------------------ the Quarter: the sword where it rests */
 /* propped beside his chair (leaning a little, point down, its tip on the flags), or on its stand (lying across its arms);

@@ -2194,7 +2194,7 @@ export const MODELS = {
     s.push(ell(.5, .5, 9, .22, .1, 2.6, 'dapple'), ell(.78, .5, 12, .08, .06, 3.4, 'dapple'), ell(.86, .5, 14, .08, .05, 1.8, 'dapple'));      // the body, the neck, the head
     s.push(box(.7, .48, 11, .82, .52, 15.6, 'mane', {noLine: true}), box(.4, .4, 10.8, .58, .6, 12, 'red'), box(.12, .49, 8, .2, .51, 11, 'mane', {noLine: true}));      // the mane, the saddle, the tail
     return {w: 1, h: 1, solids: s}; },
-  /* Dawnwarden's stand: a broad oak foot, an upright and two padded arms the greatsword lies across at night (the blade
+  /* Truehold's stand: a broad oak foot, an upright and two padded arms the greatsword lies across at night (the blade
      itself drawn by view/emeritusart.js when it is there) */
   swordstand: (v) => { const s = [box(.2, .3, 0, .8, .7, 2.4, 'oak'), box(.44, .44, 2.4, .56, .56, 30, 'oak'), box(.3, .42, 14, .7, .58, 15.6, 'oak'), box(.3, .42, 24, .7, .58, 25.6, 'oak')];
     s.push(box(.3, .41, 15.6, .38, .59, 16.6, 'crimson', {noLine: true}), box(.62, .41, 15.6, .7, .59, 16.6, 'crimson', {noLine: true}), box(.42, .42, 30, .58, .58, 31.4, 'gold', {noLine: true}));

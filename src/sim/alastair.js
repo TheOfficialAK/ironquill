@@ -36,14 +36,14 @@ export const QUARTERS = {x: 85, y: 20, w: 15, h: 12, door: 'S', svc: 'g_emeritus
 export const EM = {
   stage: 2,                 // the seat's stage they come home at (the grounds: the great hall restored)
   lvUp: 6};                 // his kit's level (the look of it only, view/hallmap.js emKit): a few above the guild's, never past 100
-export const SWORD = {name: 'Dawnwarden', what: 'a greatsword near as tall as he is, broad as a door\'s plank, its fuller gilded and its blade cut with runes'};
+export const SWORD = {name: 'Truehold', what: 'a greatsword near as tall as he is, broad as a door\'s plank, its fuller gilded and its blade cut with runes'};
 
 /* is the family home in the Quarter (the great hall restored)? Another guild's hall has no Alastair */
 export const familyHome = g => !!g && !(g.look) && hallStage(g) >= EM.stage;
 /* his level: a few above the guild's (the old master is still the best blade in the place), never past 100 */
 export const emeritusLevel = (g, gl) => Math.max(20, Math.min(100, Math.round((gl || 1) + EM.lvUp)));
 /* his kit, for his look in the Quarter (view/hallmap.js emKit): gleaming plate in the ancestral band at his level, made
-   from this seed (the same every time); Dawnwarden is drawn by hand (view/emeritusart.js). EM_KIT: the slots and kinds */
+   from this seed (the same every time); Truehold is drawn by hand (view/emeritusart.js). EM_KIT: the slots and kinds */
 export const EM_KIT = [['helm', 'plate'], ['chest', 'plate'], ['gloves', 'plate'], ['boots', 'plate'], ['amulet', 'amulet'], ['ring', 'ring'], ['weapon', 'sword']];
 export const kitSeed = (g, lv) => hashSeed('emeritus-kit', (g && g.realm && g.realm.seed) || 1, lv) >>> 0;
 
@@ -58,4 +58,4 @@ export const EM_TIPS = {
   emeritus: {title: "ALASTAIR, MASTER EMERITUS", what: 'Alastair, the guild\'s Master Emeritus: Guild Master before Brann, who taught Brann the work. He lives at the Guild Quarter with his wife Jasmine and their daughter Jovane, in a house of their own beyond the east wall.', forWhat: 'The guild\'s old master, part of the Quarter\'s life: at the head of the high table, and about the great hall with Osric by day.',
     how: 'Home once the great hall is restored. No hero: never sent, hired or paid. Tap him, Jasmine or Jovane in the Guild Quarter to see who they are and what they are doing.'},
   emHouse: {title: "THE MASTER EMERITUS'S HOUSE", what: 'The Master Emeritus\'s house: Alastair, Jasmine and Jovane\'s own rooms beyond the east wall, through the postern. Only the family and their man go in; a sergeant of the household guard keeps the door.', forWhat: 'Where the family lives, sleeps and breakfasts, and where Jasmine and Jovane keep safe when raiders come; the Quarter keeps out of it.', how: 'Built when the family comes home with the great hall restored.'},
-  dawnwarden: {title: "DAWNWARDEN", what: 'Dawnwarden: ' + SWORD.what + '.', forWhat: 'The old master\'s blade: where it rests tells you where he is.', how: 'Alastair\'s own; it rests beside his chair in the great hall by day and on its stand in his house at night.'}};
+  truehold: {title: "TRUEHOLD", what: 'Truehold: ' + SWORD.what + '.', forWhat: 'The old master\'s blade: where it rests tells you where he is.', how: 'Alastair\'s own; it rests beside his chair in the great hall by day and on its stand in his house at night.'}};

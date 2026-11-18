@@ -13,7 +13,7 @@ import { whole } from '../sim/numfmt.js';
 import { CARE, CARE_NAME, CARE_ONE, fixCare, carePrice, buyCare, careStock } from '../sim/care.js';
 import { onDay } from '../sim/calendar.js';
 import { nine, blit, spr, META } from '../gfx/draw.js';
-import { text as T, textWidth, wrap } from '../gfx/font.js';
+import { text as T, textWidth, wrap, splitLines } from '../gfx/font.js';
 import { placeById } from '../sim/world.js';
 import { servicesAt, SERVICE_USE, inPerson, knownPlaces, shelf, recruitsAt, draughtCost, DRAUGHT_CAP, woundedHere, mendHere, honeable, honeCost, mountAt, noticesAt, gemsAt, bookAt, buyHere, bedsFree, upgradeFor, serviceName, companyIn } from '../sim/services.js';
 import { courierPlan, whyNoCourier, sendCourier, couriersOut, courierLine, lineNow, walkHome, COURIER, fixCouriers } from '../sim/couriers.js';
@@ -215,7 +215,7 @@ export function couriersTab(h, g, x, y, w, ht){
   B.push(h.tb(g, 'SEND A COURIER TO', x + 10, w - 20, FAINT, 2));
   const here = companyIn(G);
   for (const pl of knownPlaces(G)){ const P = placeById(pl), plan = courierPlan(G, pl), L = wrap(`${P.name}  ·  about ${Math.round(plan.hours)} h there and back  ·  ${n(plan.fee)} gold${pl === here ? '  ·  the Company is there' : ''}`, w - 30);
-    B.push({h: L.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, L.length*10 + 4); L.forEach((l, i) => T(g, l, x + 14, by + i*10, i ? DIM : CREAM));
+    B.push({h: L.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, L.length*10 + 4); splitLines(g, L, `${P.name}  ·  about ${Math.round(plan.hours)} h there and back  ·  ${n(plan.fee)} gold${pl === here ? '  ·  the Company is there' : ''}`, P.name.length, x + 14, by, 10, CREAM, DIM);      /* (the town's name bright, the rest dim, wherever it breaks, iq-m5-321) */
       h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: L.length*10 + 4, fn: () => h.open({k: 'svcs', place: pl, via: pl === here ? 'person' : 'courier', prev: h.modal}), tip: 'place:' + pl}); }}); }
   B.push(h.tb(g, `A courier buys, hires or orders at a town the guild knows and rides back with it. At most ${COURIER.max} are out at once.`, x + 10, w - 20, FAINT, 2, 'courierFee'));
   h.pagedBlocks(g, 'couriers', B, x, y, w, y + ht - 8);

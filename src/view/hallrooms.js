@@ -107,7 +107,7 @@ export const FURNISH = {
   heroes: [['f_bench', 3, 4, 0], ['f_candelabra', 0, 2, 0]],
   menagerie: [['sacks', 0, 4, 0], ['haystack', 0, 2, 0], ['trough', 3, 4, 0], ['woodstack', 0, 1, 1]],
   bathhouse: [['f_bench', 2, 2, 0], ['washstand', 5, 2, 0]],
-  // the Master Emeritus's house (iq-m5-321): the wardrobe, Dawnwarden's stand and his armour on its stand (gilt), the writing
+  // the Master Emeritus's house (iq-m5-321): the wardrobe, Truehold's stand and his armour on its stand (gilt), the writing
   // desk by the window, their own round breakfast table and its carved chairs, the settle and a chair at the hearth, Jovane's corner with her toy chest and
   // rocking horse beside her bed; the door's way kept clear
   quarters: [['wardrobe', 3, 0, 1], ['swordstand', 4, 0, 0], ['armourstand', 9, 0, 2], ['f_desk', 11, 0, 0], ['chair', 11, 1, 0, {face: [11, 0]}], ['f_candelabra', 12, 0, 0],

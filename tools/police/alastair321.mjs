@@ -1,7 +1,7 @@
 // Alastair, Master Emeritus (iq-m5-321; the user, 18 Nov): the family's life in the Guild Quarter. On sim/alastair.js (who
 // they are, when they are home), sim/hallgrid.js (the house and its postern), view/feasthall.js (the high table's seats),
 // world/seats.js (seats kept for their own), view/hallmap.js (their day, the raid's hiding), view/emeritusart.js
-// (Dawnwarden where it rests) and sim/alastairtalk.js (their talk, private). His fights are for a later build
+// (Truehold where it rests) and sim/alastairtalk.js (their talk, private). His fights are for a later build
 // (docs/m5-living.md, "Alastair, later"; branch work-alastair-battle).
 //   data   the family's six people named once; never a hero; the house's furniture and the two new chairs each its own
 //          model, scaled, used or exempt; the tips with a HOW and the handbook's page; the talk's lines short and plain,
