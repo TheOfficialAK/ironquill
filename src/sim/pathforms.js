@@ -31,7 +31,7 @@ export const FORMS = {
     'A second banner on a pole at his back; gold edging on the red cape.'],
   templar: ['Justicar', 'The Templar grown into a judge of the wicked, sword in hand.',
     {x_daybreak: ['Daybreak', FORM_LV, 'line', 14, 1.5, 'A sweep of white fire through a line 5 paces long for 150%; it burns for 3 seconds.', {len: 5, burn: 3, el: 'holy'}]},
-    {id: 'o_fury', name: 'Righteous Fury', desc: '+5% damage, +10% against the dead and the Cult.', st: {dmg: .05, vs_undead: .1, vs_cultist: .1}, fk: {}},
+    {id: 'o_fury', name: 'Righteous Fury', desc: '+5% damage, a little more against the dead and the Cult.', st: {dmg: .05, vs_undead: .04, vs_cultist: .04}, fk: {}},      /* (.1 against the dead measured Grade V's undead sites a little over the band; trimmed at the user's word, 18 Nov) */
     'A winged crest on the helm; the sword\'s glow trails embers.'],
   lightwarden: ['Sunwarden', 'The Lightwarden grown into the sun\'s own shield.',
     {x_aegis: ['Aegis of Dawn', FORM_LV, 'zone', 26, .2, 'A dome of light 3 paces wide for 5 seconds: allies in it take 20% less, and foes who strike them burn for 40% of a blow.', {r: 1.5, dur: 5, aegis: true, retort: .4}]},
@@ -74,7 +74,7 @@ export const FORMS = {
     {id: 'o_presc', name: 'Prescience', desc: '+6% healing; her wards rise a moment before a telegraphed blow lands.', st: {heal: .06}, fk: {presc: 1.5}},
     'A star-flecked veil; motes circling her.'],
   inquisitor: ['Purifier', 'The Inquisitor grown into a purifying flame against the dead and the Cult.',
-    {x_litany: ['Litany of Flame', FORM_LV, 'chain', 12, .8, 'Holy fire leaps to three foes for 80% each, double on the dead and the Cult.', {n: 2, undead: 2, cult: 2, el: 'holy'}]},
+    {x_litany: ['Litany of Flame', FORM_LV, 'chain', 12, .8, 'Holy fire leaps to three foes for 80% each, half again on the dead and the Cult.', {n: 2, undead: 1.5, cult: 1.5, el: 'holy'}]},
     {id: 'o_faith', name: 'Unbending Faith', desc: '+6% damage; 10% less taken from the dead and from curses.', st: {dmg: .06}, fk: {faith: .1}},
     'A haloed hammer; an iron censer smoking at the belt.'],
   demonologist: ['Fiendbinder', 'The Demonologist grown into a master who holds his fiend on a short chain.',
@@ -156,12 +156,13 @@ export const ASCENSION_CROWN = Object.fromEntries(Object.entries(FORMS).map(([p,
 
 /* ------------------------------------------------------------------ tips (view/tips.js adds them) */
 const lc = s => s.charAt(0).toLowerCase() + s.slice(1);
+const pathWord = p => p.charAt(0).toUpperCase() + p.slice(1);      /* (the path's name from its key, the same as SUBS[p][0]: the tips are built as the module loads, before subclasses.js may have finished loading, so they never read SUBS) */
 export const FORM_TIPS = Object.assign({
   pathForm: {title: 'Higher forms', what: 'At level 40 every path grows into one higher form of its own: a new title in the path\'s place, one skill to carry, one always on, and a change to the hero\'s look.',
     forWhat: 'It fills the long stretch between a path\'s skills at 30 and 60. The carried skill competes for the four seats; the always-on one takes no seat.',
     how: 'Nothing to choose: a hero with a path reaches it at level 40, marked at their next rest and told in the feed and on their page; the Steward carries its skill unless you set the four. Every hero with a path reaches it.', page: 'callings'}},
-  Object.fromEntries(Object.entries(FORMS).map(([p, F]) => ['form:' + p, {title: F[0], what: `${F[1]} The ${SUBS[p][0]}'s higher form.`,
+  Object.fromEntries(Object.entries(FORMS).map(([p, F]) => ['form:' + p, {title: F[0], what: `${F[1]} The ${pathWord(p)}'s higher form.`,
     forWhat: `To carry: ${Object.values(F[2])[0][0]}. Always on: ${F[3].name}, ${lc(F[3].desc)}`,
-    how: `A ${SUBS[p][0]} reaches it at level ${FORM_LV}, marked at their next rest. Nothing to choose; it follows the path.`, page: 'callings'}])),
+    how: `A ${pathWord(p)} reaches it at level ${FORM_LV}, marked at their next rest. Nothing to choose; it follows the path.`, page: 'callings'}])),
   Object.fromEntries(Object.values(FORMS).map(F => ['skill:' + F[3].id, {title: F[3].name, what: `${F[0]}'s always-on skill: ${lc(F[3].desc)}`, forWhat: 'Always on once the form is reached: it takes no seat among the four carried.',
     how: `Comes with the higher form at level ${FORM_LV}; nothing to carry or set.`, page: 'callings'}])));
