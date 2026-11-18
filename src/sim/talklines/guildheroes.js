@@ -442,6 +442,40 @@ export const KINDS = {
   heroes: ["Heard they were scarred for good in the master's fight. Still standing.", "That new scar's the talk of the barracks. Tough as old boots."],
   house: ["They're up and about again. Mind, the scar's still tender."]
  },
+ "self:form": {
+  say: {
+   gruff: ["Forty years of scars, near enough, and something finally clicked.", "Feels like I've grown into my own boots at last.", "weary|Took long enough. But aye, I'm more than I was."],
+   dry: ["I have a grander title now. The ale costs the same, sadly.", "Apparently I'm a higher form. I still can't find my other glove.", "New name, same knees. Marvellous."],
+   grand: ["triumphant|The path I walked has carried me higher than I dared to hope.", "What was a road is now a summit. I stand upon it.", "awed|I feel the old masters' hands upon my shoulders."],
+   warm: ["Something's settled in me. I think I'll keep you all safer now.", "I wanted you to be the first to know. I've grown, somehow.", "It's like coming home to a bigger house."],
+   eager: ["Did you see? Did you see what I can do now?", "triumphant|I knew it! I knew I'd get there one day!", "I can't wait for the next fight. Honestly, I can't."],
+   nervous: ["Everything feels a bit too big on me just now.", "What if I'm not ready for it? I feel ready. Mostly.", "It came on so quietly. I keep checking it's still there."],
+   blunt: ["I'm stronger. Next fight will show it.", "Got better. That's all there is to say.", "New trick. I'll use it."],
+   poetic: ["awed|The path bloomed, the way a bud does when no one is watching.", "I was a river; now I think I'm the sea.", "Something in me rang like a struck bell."],
+   devout: ["I prayed for the strength to carry them. It came.", "This is grace, not mine to boast of.", "awed|I felt the light lean close tonight."],
+   sly: ["A fancier title means a fancier fee, I'd say.", "They'll have to write my name larger on the board now.", "Grown into it, have I? Then the songs had better grow too."],
+   cheerful: ["merry|Look at me! Taller in spirit, if not in boots!", "Someone fetch a cake, I've gone and become something.", "I feel like singing. Don't worry, I won't. Much."],
+   stoic: ["I have grown.", "The path goes higher. I go with it.", "It is done. Onward."],
+   fierce: ["triumphant|Let them come now. Let all of them come.", "I've become what I was always meant to be: trouble for them.", "My blood's singing. Find me something to fight."]
+  },
+  ex: {
+   gruff: [["Feel different today. Steadier.", "Looks it, too. You stand like a wall."], ["Reckon I've earned the new name.", "Reckon you bled for it, aye."]],
+   dry: [["They're calling me by my new title already.", "Do you answer to it, or pretend not to hear?"], ["I'm a higher form now.", "Higher than the stairs to the barracks? Doubt it."]],
+   grand: [["The old path has opened onto a greater one.", "Then walk it, and we'll follow where it leads."], ["Few climb so far. I am humbled.", "Humbled looks a lot like grinning on you."]],
+   warm: [["I've grown. I can feel it.", "We all saw it, love. We're proud of you."], ["Do I seem changed to you?", "Only stronger. Still you underneath."]],
+   eager: [["Watch me in the next fight. Just watch.", "We'll be watching. Try not to show off."], ["Did you see my new skill?", "Twice. You'll show me a third time, won't you."]],
+   nervous: [["What if I can't live up to it?", "You already have. That's how you got here."], ["It feels so big.", "You'll grow into it, same as the last."]],
+   blunt: [["Got stronger.", "Good. We'll need it."], ["New name for me.", "Earned it."]],
+   poetic: [["I think I finally know what I am.", "Then the rest of us are lucky to see it."], ["It came like dawn, slow then all at once.", "Most good things do."]],
+   devout: [["I believe this was given me for a reason.", "Then carry it well. We're glad of it."], ["I lit a candle for the strength.", "It burns bright on you now."]],
+   sly: [["Think the other guilds have heard yet?", "They will. You'll make sure of it."], ["New title, new prices.", "Not for us, I hope."]],
+   cheerful: [["I've become something grand!", "You were always grand. Now it's official."], ["Shall we celebrate?", "Any excuse with you, isn't it."]],
+   stoic: [["I am more than I was.", "We all see it."], ["The path climbs.", "And you with it."]],
+   fierce: [["I could take on a whole host now.", "Wait for the rest of us first, will you."], ["Feel that? That's me, stronger.", "We feel it. So will they."]]
+  },
+  heroes: ["One of ours has grown into their path's higher form. You can see it in how they carry themselves.", "Word in the barracks is somebody's earned a grander title. Drinks on them, surely."],
+  house: ["They came home walking taller somehow. Grown into themselves, the Steward says."]
+ },
  "self:path": {
   say: {
    gruff: ["Picked my road at last. No turning back now.", "Took the path that suits me. About time I knew.", "Years of learning, all in one choice. Felt heavy."],

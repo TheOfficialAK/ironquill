@@ -110,6 +110,7 @@ const honour = (h, k) => (h.honours || []).some(o => o.k === k);
 const virtueK = (h, v, key) => (h.virtue === v ? 1 : 0) + (h.kept === v ? .5 : 0) > 0 ? ((h.virtue === v ? 1 : 0) + (h.kept === v ? .5 : 0))*STRESS.virtues[v][key] : 0;
 /* how much of a rise reaches this hero */
 function upK(run, h, kind){ let k = 1;
+  if (run.heroes.some(o => o.fk && o.fk.soothe && !o.dead && !o.downed)) k *= 1 - run.heroes.find(o => o.fk && o.fk.soothe && !o.dead && !o.downed).fk.soothe;      // a Songweaver's Soothing Air (iq-m5-319)
   for (const [t, m] of Object.entries(STRESS.lean)) if (hasTrait(h, t)) k *= m;
   if (hasTrait(h, 'superstitious') && fearHere(run, 'dead')) k *= STRESS.superstitiousDead;
   if (honour(h, 'deathmark')) k *= STRESS.honours.deathmark.up;

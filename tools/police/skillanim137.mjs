@@ -21,6 +21,7 @@ export async function shapes(){
   const SB = await imp('src/view/spellbook.js'), SP = await imp('src/view/spells.js'), SK = await imp('src/sim/skills.js'), SU = await imp('src/sim/subclasses.js'), SF = await imp('src/view/skillfx.js');
   const ids = []; for (const c in SK.SKILLS) for (const id in SK.SKILLS[c]) ids.push([id, c]); for (const c in SK.RARE) for (const id in SK.RARE[c]) ids.push([id, c]);
   for (const [sid, X] of Object.entries(SU.SUBS)){ const c = Object.entries(SU.SUBS_OF).find(([, v]) => v.includes(sid))[0]; for (const id in X[4]) ids.push([id, c]); }
+  { const PF = await imp('src/sim/pathforms.js'); for (const [sid, F] of Object.entries(PF.FORMS)){ const c = Object.entries(SU.SUBS_OF).find(([, v]) => v.includes(sid))[0]; for (const id in F[2]) ids.push([id, c]); } }      // the higher forms' skills (iq-m5-319)
   const P = probe(), W = 360, H = 300, cw = Math.ceil(W/ANIM.cell), ch = Math.ceil(H/ANIM.cell), out = [];
   SP.FXCAP.onlyLayers = true; const sprites = SP.FXCAP.sprites; SP.FXCAP.sprites = false;
   try {

@@ -160,7 +160,7 @@ function callings66(n){
 /* the part of the guild a contract starts from: the party the trip set out with, or the Steward's pick */
 export function startOf(g, site, names){
   names = names || chooseParty(g, site);
-  const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), drilled: h.drilled || 0, scarCare: Object.assign({}, h.scarCare || {}), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), granted: h.granted || 0, rare: rareFor(g, h), loadout: (h.loadout || []).slice(), join: joinStage(g, n)}; }) : null;
+  const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), drilled: h.drilled || 0, scarCare: Object.assign({}, h.scarCare || {}), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), granted: h.granted || 0, rare: rareFor(g, h), loadout: (h.loadout || []).slice(), join: joinStage(g, n), formNew: !!h.formNew}; }) : null;      /* (formNew: the first contract in a higher form, its chronicle line; taken off in settle, iq-m5-319) */
   const woundedIn = names.filter(n => injured(g, g.heroes[n]));
   const best = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1));
   return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiary: withRelics(g, bestiaryBonus(g)), mendDays: Math.round(MEND[(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')) * 100) / 100,
@@ -179,6 +179,7 @@ export function settle(g, run){
   if (!run.result || g.applied === run.seed) return false;
   g.applied = run.seed;
   const R = run.result; FATES.clear();
+  for (const h of run.heroes || []) if (g.heroes[h.name] && g.heroes[h.name].formNew) delete g.heroes[h.name].formNew;      // the first contract in the higher form has been fought (iq-m5-319)
   if (R.puzzles && R.puzzles.length) notePuzzles(g, R.puzzles);
   if (R.ladder && !run.squadName) noteLadder(g, R.ladder);      // what this contract held, so the next ones hold other things (sim/ladder.js)      // the puzzles met, so the next dungeons set others (sim/puzzles.js)
   if (R.stats && g.realm){ const P = g.realm.puzzles || (g.realm.puzzles = {recent: [], met: 0, solved: 0}); P.solved += R.stats.solved || 0; P.secrets = (P.secrets || 0) + (R.stats.secrets || 0); }

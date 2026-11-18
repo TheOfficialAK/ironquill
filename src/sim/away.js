@@ -3,6 +3,7 @@
    inputs as a real run (each hero's level against the dungeon's, their gear against its power, their acumen, what they
    have learned of each boss, the Charter) and the same dice source, and it is calibrated against real runs
    (tools/awaycal.mjs). It returns a stand-in run that settle() takes exactly like a real one. */
+import { formAwayK } from './pathforms.js';
 import { mechAway } from './bossmech.js';
 import { findK, HEAT_AWAY } from './heat.js';
 import { STRESS } from './stress.js';
@@ -94,9 +95,10 @@ export const NIGHT_AWAY = {grace: 0, span: 1.03, mood: .01};
    strength of every guardian in its halls (run.bossF): the summary model reads both on every floor (iq-m5-060) */
 
 /* how strong this party is for this dungeon: 0 is an at-level party in plain gear; each 0.1 is about 10% stronger */
+/* (formAwayK: a hero in their path's higher form a little stronger, iq-m5-319, sim/pathforms.js) */
 export function strength(party, level){
   let s = 0; const P = powerAt(level)*.82;
-  for (const h of party){ const lf = levelFactor(h.lv || 1, level), m = gearScore(h) / P; s += Math.log(lf*lf*Math.max(.2, m)) / 2 + ((h.acumen || .65) - .65)*1.2 - ((h.stress || 0) >= STRESS.away.edge ? STRESS.away.strength : 0); }      // (a hero at the edge of stress a little weaker, lightly: sim/stress.js)
+  for (const h of party){ const lf = levelFactor(h.lv || 1, level), m = gearScore(h) / P; s += Math.log(lf*lf*Math.max(.2, m)) / 2 + formAwayK(h) + ((h.acumen || .65) - .65)*1.2 - ((h.stress || 0) >= STRESS.away.edge ? STRESS.away.strength : 0); }      // (a hero at the edge of stress a little weaker, lightly: sim/stress.js)
   const seat = seats(party.map(h => h.cls));
   return s / Math.max(1, party.length) + (seat.healer ? 0 : CAL.comp.noHeal) + (seat.front ? 0 : CAL.comp.noFront) + (party.three ? CAL.comp.three : 0);
 }

@@ -15,6 +15,7 @@
      wraps, laced bracers, then studded ones and riding boots for the ranger; cloth, silk, then gem-set gloves and gilded
      toe caps for the mage and the cleric. These layers are cropped and anchored, so draw them by their anchors.
    Reads items, never changes them: cosmetic only. */
+import { formOf, FORMS } from '../sim/pathforms.js';      // the path's higher form's look (iq-m5-319)
 import { META, atlas, sprTint } from '../gfx/draw.js';
 import { weaponGlow } from '../gfx/depth.js';
 import { useArt } from './skillfx.js';
@@ -61,7 +62,7 @@ const setL = (it, n) => it && it.set && META[`st_${it.set.id}_${n}`] ? `st_${it.
 /* a set piece's own layer (drawn from its calling's layer, tools/art/sets217.py) where there is one, else the typed layer */
 const setOr = (it, untyped, typed) => { if (it && it.set){ const n = untyped(), s = setL(it, n); if (s !== n) return s; } return typed(); };
 export function gearLayers(h){
-  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) + (g[k].fit ? '^' + g[k].fit.k : '') + (typeOf(g[k]) || '') + '~' + (g[k].temper || 0) + (g[k].sockets || []).map(q => q ? q.k : '').join('') : '-').join('|') + '|' + (wholeSetOf(h) || '') + (NAMELOOK.worn.has(h.name) ? 's' : '') + (NAMELOOK.device && NAMELOOK.company.has(h.name) ? 'd' : '') + h.cls + (h.sub || '') + (h.houseCloak || '') + (h.name || '');
+  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) + (g[k].fit ? '^' + g[k].fit.k : '') + (typeOf(g[k]) || '') + '~' + (g[k].temper || 0) + (g[k].sockets || []).map(q => q ? q.k : '').join('') : '-').join('|') + '|' + (wholeSetOf(h) || '') + (NAMELOOK.worn.has(h.name) ? 's' : '') + (NAMELOOK.device && NAMELOOK.company.has(h.name) ? 'd' : '') + h.cls + (h.sub || '') + (formOf(h) ? '^f' : '') + (h.houseCloak || '') + (h.name || '');
   if (h._lk === key) return h._layers;
   const look = lookOf(h.name || h.cls, h.cls), helm = headOf(h.cls, g.helm);
   const P = personLayers(look, helm && META[helm] ? helm : null), L = [];
@@ -73,10 +74,12 @@ export function gearLayers(h){
   const cb = g.chest ? bandOf(g.chest) : 1;
   if (cb >= 2){ const a = 'ha_' + h.cls + '_' + plain(g.chest) + '_' + cb; L.push(setL(g.chest, a) !== a ? setL(g.chest, a) : body !== 'hb_' + h.cls + '_' + plain(g.chest) && META[a + '_p'] ? a + '_p' : a); }      // (a typed body keeps its chest seen: the band's pieces without their chest cover)
   const helmL = g.helm ? setOr(g.helm, () => { const hh = 'hh_' + h.cls + '_' + plain(g.helm); return bandOf(g.helm) === 3 && META[hh + '_3'] ? hh + '_3' : hh; }, () => helm) : null;
-  const whole = wholeSetOf(h); if (whole && META['sw_' + whole]) L.push('sw_' + whole);      // the whole set's mark over the armour: a tabard, a shawl, a ruff, a cloak (tools/art/sets305.py, iq-m5-305)
+  const whole = wholeSetOf(h); if (whole && META['sw_' + whole]) L.push('sw_' + whole);
+  const fk = formOf(h) ? 'pf_' + FORMS[formOf(h)][0].toLowerCase() : null; if (fk && META[fk]) L.push(fk);      // the path's higher form over the armour: a mantle, a mask, a sash (tools/art/forms319.py, iq-m5-319)      // the whole set's mark over the armour: a tabard, a shawl, a ruff, a cloak (tools/art/sets305.py, iq-m5-305)
   if (P.beard) L.push(P.beard); if (P.hair) L.push(P.hair); if (helmL) L.push(helmL);
   if (whole && helmL && META['sw_' + whole + '_top']) L.push('sw_' + whole + '_top');      /* (the Oathbound's winged crest) */
-  if (h.sub && META['hp_' + h.sub]) L.push('hp_' + h.sub);
+  if (h.sub && META['hp_' + h.sub] && !(fk && META[fk + '_top'])) L.push('hp_' + h.sub);      /* (a form's crest takes the path's place on the head) */
+  if (fk && META[fk + '_top']) L.push(fk + '_top');
   if (g.offhand){ const o = held('ho', h.cls, g.offhand); if (o) L.push(o); }
   let w = g.weapon ? held('hw', h.cls, g.weapon) : null;
   if (!w){ const [k, v] = DEF[h.cls] || []; w = `hw_${h.cls}_${k}_${v}_unc_1`; }

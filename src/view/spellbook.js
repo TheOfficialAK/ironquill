@@ -330,6 +330,50 @@ export const SIG = {
   k_oldkings: ['stomp', 'ringhalo'], r_hollow: ['beads', 'needle'], m_starbind: ['helix', 'twister'], c_elder: ['rise', 'petals'], p_mythbane: ['skyfall', 'shatter'],
   b_elder: ['star5', 'splashcrown'], g_riftstep: ['shroud', 'twister'], w_maw: ['zig', 'implode'], v_elder: ['ribbon', 'eye']
 };
+/* the paths' higher forms (iq-m5-319): each carried skill's cast is several beats of its own (view/spells.js aegis, herd,
+   lotus, prison, covenant) over the shared ones, the form's sigil turning under the caster (formsig) and its own release
+   and impact (SIG); the always-on skills are never cast (their tells are view/formfx.js's) but have their own icons */
+Object.assign(SPELLS, {
+  x_unyield:   ['steel', [['taunt', {}], ['shell', {k: 'tower', who: 'self'}], ['pillar', {k: 'gold', at: 'self', w: 12}], ['formsig', {k: 'ironwall'}]], ['towershield', 'mountain', 'steel']],
+  x_host:      ['holy', [['emblem', {k: 'warbanner'}], ['roar', {k: 'rally'}], ['shell', {k: 'feathers', who: 'party'}], ['formsig', {k: 'warmaster'}]], ['banner', 'wings', 'holy']],
+  x_daybreak:  ['dawn', [['sweep', {span: 1.6, r: 34, heavy: 1}], ['beam', {k: 'sunlance', w: 5}], ['drops', {k: 'mist', all: 1}], ['formsig', {k: 'justicar'}]], ['sword', 'horizon', 'dawn']],
+  x_aegis:     ['holy', [['aegis', {}], ['bloom', {k: 'holy', who: 'party'}], ['formsig', {k: 'sunwarden'}]], ['dome', 'rays', 'dawn']],
+  x_heart:     ['blood', [['surge', {k: 'redthirst', who: 'self'}], ['nova', {k: 'fire', r: 36}], ['drops', {k: 'veins', all: 1}], ['formsig', {k: 'bloodsworn'}]], ['heart', 'drops', 'blood']],
+  x_heaven:    ['fire', [['quake', {k: 'world', big: 1}], ['fall', {k: 'embers', n: 8}], ['formsig', {k: 'wrathborn'}]], ['boulder', 'wings', 'fire']],
+  x_stampede:  ['spirit', [['herd', {n: 3}], ['rift', {k: 'charge', len: 5}], ['formsig', {k: 'packlord'}]], ['antler', 'speed', 'spirit']],
+  x_ruin:      ['blood', [['missile', {k: 'arrow', n: 5, fan: 1, arc: 26, trail: 'blood'}], ['fall', {k: 'arrows', n: 6}], ['formsig', {k: 'marksman'}]], ['arrows4', 'drops', 'blood']],
+  x_lotus:     ['poison', [['dash', {k: 'blink'}], ['lotus', {}], ['drops', {k: 'venom', all: 1}], ['formsig', {k: 'nightblade'}]], ['lotus', 'fork', 'poison']],
+  x_faces:     ['arcane', [['images', {k: 'ghost'}], ['smoke', {k: 'trick'}], ['formsig', {k: 'phantom'}]], ['mask', 'souls', 'arcane']],
+  x_pyre:      ['fire', [['nova', {k: 'fire', at: 't', r: 40}], ['pillar', {k: 'flame', at: 't', w: 14}], ['fall', {k: 'embers', n: 14, foes: 1}], ['formsig', {k: 'infernalist'}]], ['pyre', 'flames', 'fire']],
+  x_prison:    ['frost', [['prison', {}], ['bind', {k: 'ice'}], ['formsig', {k: 'rimecaller'}]], ['iceblock', 'ring', 'frost']],
+  x_fate:      ['moon', [['pillar', {k: 'beacon', at: 't', w: 12, far: 1}], ['fall', {k: 'stars', n: 5}], ['bloom', {k: 'holy', who: 't'}], ['formsig', {k: 'starseer'}]], ['star8', 'hands', 'moon']],
+  x_litany:    ['holy', [['chain', {k: 'holy', n: 2}], ['pillar', {k: 'holyfire', at: 't', w: 7}], ['formsig', {k: 'purifier'}]], ['book', 'flame', 'holy']],
+  x_fiendpyre: ['fel', [['nova', {k: 'fire', at: 't', r: 44}], ['pillar', {k: 'flame', at: 't', w: 10}], ['burst', {k: 'fire', big: 1}], ['formsig', {k: 'fiendbinder'}]], ['imp', 'flames', 'fel']],
+  x_covenant:  ['shadow', [['covenant', {}], ['nova', {k: 'echo', r: 56}], ['formsig', {k: 'blightblade'}]], ['runestone', 'tendril', 'shadow']],
+  x_fallen:    ['song', [['roar', {k: 'press'}], ['notes', {k: 'saga'}], ['surge', {k: 'roar'}], ['formsig', {k: 'runesinger'}]], ['drum', 'rune', 'song']],
+  x_verse:     ['song', [['revive', {k: 'angel'}], ['notes', {k: 'choir'}], ['formsig', {k: 'songweaver'}]], ['lute', 'wings', 'song']],
+  o_wall:      ['steel', [['aura', {k: 'wall', form: 1}]], ['gate', 'shield', 'steel']],
+  o_command:   ['holy', [['aura', {k: 'command', form: 1}]], ['horn', 'chevrons', 'holy']],
+  o_fury:      ['holy', [['aura', {k: 'fury', form: 1}]], ['mace', 'rage', 'holy']],
+  o_radiant:   ['holy', [['aura', {k: 'radiant', form: 1}]], ['sun', 'shield', 'holy']],
+  o_tide:      ['blood', [['aura', {k: 'tide', form: 1}]], ['drop', 'wave', 'blood']],
+  o_unstop:    ['fire', [['aura', {k: 'unstop', form: 1}]], ['boot', 'rage', 'fire']],
+  o_wild:      ['nature', [['aura', {k: 'wild', form: 1}]], ['paw', 'leaves', 'nature']],
+  o_still:     ['moon', [['aura', {k: 'still', form: 1}]], ['quiver', 'eye', 'moon']],
+  o_cold:      ['frost', [['aura', {k: 'cold', form: 1}]], ['dagger', 'sparkle', 'frost']],
+  o_slip:      ['arcane', [['aura', {k: 'slip', form: 1}]], ['cloak', 'blur', 'arcane']],
+  o_flame:     ['fire', [['aura', {k: 'flame', form: 1}]], ['flame', 'spin', 'fire']],
+  o_bitter:    ['frost', [['aura', {k: 'bitter', form: 1}]], ['snowflake', 'shards', 'frost']],
+  o_presc:     ['moon', [['aura', {k: 'presc', form: 1}]], ['eye', 'stars', 'moon']],
+  o_faith:     ['holy', [['aura', {k: 'faith', form: 1}]], ['hammer', 'plus', 'holy']],
+  o_leash:     ['fel', [['aura', {k: 'leash', form: 1}]], ['chains', 'imp', 'fel']],
+  o_wither:    ['poison', [['aura', {k: 'wither', form: 1}]], ['skull', 'flakes', 'poison']],
+  o_rouse:     ['song', [['aura', {k: 'rouse', form: 1}]], ['mouth', 'note', 'song']],
+  o_soothe:    ['song', [['aura', {k: 'soothe', form: 1}]], ['harp', 'wind', 'song']]
+});
+Object.assign(SIG, {x_unyield: ['stomp', 'shatter'], x_host: ['spokes', 'ringhalo'], x_daybreak: ['fan', 'rain'], x_aegis: ['shroud', 'petals'], x_heart: ['rise', 'crater'], x_heaven: ['skyfall', 'quake'],
+  x_stampede: ['furrow', 'spikes'], x_ruin: ['fan', 'needle'], x_lotus: ['twin', 'petals'], x_faces: ['orbit', 'twister'], x_pyre: ['lob', 'splashcrown'], x_prison: ['beads', 'bars'],
+  x_fate: ['beads', 'ringhalo'], x_litany: ['zig', 'needle'], x_fiendpyre: ['lob', 'crater'], x_covenant: ['ripple', 'tri'], x_fallen: ['star5', 'stack'], x_verse: ['ribbon', 'crownup']});
 for (const [id, [rel, hit]] of Object.entries(SIG)) if (SPELLS[id] && !SPELLS[id][1].some(l => l[0] === 'sig')) SPELLS[id][1].push(['sig', {rel, hit}]);
 /* Raise the Fallen (iq-m5-063) and the rest are in SPELLS above; a skill id's look, or null */
 export const lookOf = id => SPELLS[id] || null;

@@ -74,6 +74,7 @@ export async function data(){
   const out = [], SB = await imp('src/view/spellbook.js'), SP = await imp('src/view/spells.js'), SI = await imp('src/view/skillicons.js'), SK = await imp('src/sim/skills.js'), SU = await imp('src/sim/subclasses.js'), FF = await imp('src/view/foefx.js'), SF = await imp('src/view/skillfx.js');
   const ids = []; for (const c in SK.SKILLS) for (const id in SK.SKILLS[c]) ids.push([id, c]); for (const c in SK.RARE) for (const id in SK.RARE[c]) ids.push([id, c]);
   for (const [sid, X] of Object.entries(SU.SUBS)){ const c = Object.entries(SU.SUBS_OF).find(([, v]) => v.includes(sid))[0]; for (const id in X[4]) ids.push([id, c]); }
+  { const PF = await imp('src/sim/pathforms.js'); for (const [sid, F] of Object.entries(PF.FORMS)){ const c = Object.entries(SU.SUBS_OF).find(([, v]) => v.includes(sid))[0]; for (const id in F[2]) ids.push([id, c]); ids.push([F[3].id, c]); } }      // the higher forms' skills (iq-m5-319)
   if (!ids.some(([id]) => id === 'c_rise')) out.push(F('error', 'skill fx', 'Raise the Fallen (c_rise) is not among the skills checked.', at));
   // ---- every skill its own look, layers the renderer knows
   const sigs = new Map();

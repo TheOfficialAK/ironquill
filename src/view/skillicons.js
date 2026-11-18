@@ -7,6 +7,7 @@
    rising in its top right corner (the friend's sign, as on the field); a curse or a blow has none.
    iconPixels(id) returns the 24 x 24 picture as RGBA numbers (Node can read it: the policing compares every icon with every
    other, so no two share a picture); drawIcon paints it, cached. Cosmetic only. */
+import { FORM_SKILLS, FORM_ON } from '../sim/pathforms.js';      // the higher forms' marks (iq-m5-319)
 import { SPELLS, ELEM, FRIEND_KINDS } from './spellbook.js';
 import { skillOf } from '../sim/skills.js';
 const N = 24;
@@ -265,6 +266,10 @@ export function iconPixels(id){
     for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]){ const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= N || yy >= N) continue; const j = (yy*N + xx)*4; if (out[j + 3] === 0){ out[j] = c[0]; out[j + 1] = c[1]; out[j + 2] = c[2]; out[j + 3] = 90; } } }
   // the friend's sign: a gold chevron rising in the top right corner
   const kind = (skillOf(id) || {}).kind; if (FRIEND_KINDS.has(kind)) for (const [x, y] of [[19, 3], [20, 2], [21, 1], [22, 2], [23, 3], [20, 3], [22, 3]]){ const i = (y*N + x)*4, gc = hexRgb(y === 1 || (x !== 20 && x !== 22) ? '255,226,138' : '208,140,54'); out[i] = gc[0]; out[i + 1] = gc[1]; out[i + 2] = gc[2]; out[i + 3] = 255; }
+  // a higher form's mark (iq-m5-319): its carried skill a lilac diamond in the top left, its always-on skill a lilac ring
+  // in the bottom left (the path's colour, view/calling.js PATH_COL)
+  if (FORM_SKILLS[id] || FORM_ON[id]){ const pts = FORM_SKILLS[id] ? [[2, 1], [1, 2], [2, 2], [3, 2], [2, 3]] : [[1, 20], [2, 19], [3, 20], [2, 21], [1, 21], [3, 21], [2, 22]];
+    for (const [x, y] of pts){ const i = (y*N + x)*4, c = hexRgb(x === 2 && (y === 2 || y === 20) ? '255,236,255' : '232,192,255'); out[i] = c[0]; out[i + 1] = c[1]; out[i + 2] = c[2]; out[i + 3] = 255; } }
   PIX.set(id, out); return out;
 }
 function clearDisc(D, cx, cy, r){ for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) if (x >= 0 && y >= 0 && x < N && y < N && (x + .5 - cx)**2 + (y + .5 - cy)**2 <= r*r){ D.m[y*N + x] = null; D.glow[y*N + x] = null; } }

@@ -250,11 +250,17 @@ export const MAX_RANK = 5, SLOTS_EQUIPPED = 4;
 const RANK2 = {1: 31, 3: 35, 6: 40, 9: 45, 12: 50, 16: 60, 18: 66, 20: 70, 25: 85};
 import { CALLINGS } from './classes.js';
 import { SUB_SKILLS, heroSub, SUBS } from './subclasses.js';
+import { FORM_SKILLS, FORMS, formOf, FORM_ON } from './pathforms.js';      // the path's higher form at level 40 (iq-m5-319)
+/* the Steward carries a hero's higher form's skill ahead of the calling's and the path's own (the form is the newest thing
+   they have to show; never over a skill the player set, and the rare ones still first) */
+const FORM_PRI = 26;
 /* how much the Steward values a skill in the four: the rare first, then the party heal, crowd damage, a strong blow */
 const KIND_V = {judge: 2.3, fiendfury: 1.6, pact: 1.5, charm: 1.3, frenzy: 1.75, leapin: 2, deathless: 1.1, zone: 2, line: 2, heal: 3, revive: 2, beacon: 2.4, splash: 2.2, chain: 2.2, whirl: 2.2, blast: 2.2, multi: 2.2, strike: 1.9, dash: 1.8, dot: 1.8, buff: 1.7, hot: 1.6, wardall: 1.6, ward: 1.3, mark: 1.3, stun: 1.3, passive: 1.2, last: 1.1, leap: .9};
 export const skillOf = id => { for (const cls in SKILLS) if (SKILLS[cls][id]) return Object.assign({id, cls}, toObj(SKILLS[cls][id]));
   for (const cls in RARE) if (RARE[cls][id]){ const [name, tier, lv, kind, cd, power, desc, o] = RARE[cls][id]; return Object.assign({id, cls, name, tier, rare: true, lv, kind, cd, power, desc}, o || {}); }
   if (SUB_SKILLS[id]){ const Q = SUB_SKILLS[id]; return Object.assign({id, cls: null, sub: Q.sub, subName: SUBS[Q.sub][0]}, toObj(Q.row)); }      // a subclass's own (part B, sim/subclasses.js)
+  if (FORM_SKILLS[id]){ const Q = FORM_SKILLS[id]; return Object.assign({id, cls: null, sub: Q.sub, subName: SUBS[Q.sub][0], form: FORMS[Q.sub][0]}, toObj(Q.row)); }      // a higher form's carried skill (iq-m5-319, sim/pathforms.js)
+  if (FORM_ON[id]){ const O = FORM_ON[id]; return {id, cls: null, sub: O.sub, subName: SUBS[O.sub][0], form: FORMS[O.sub][0], name: O.name, lv: 40, kind: 'always', cd: 0, power: 0, desc: 'Always: ' + O.desc.charAt(0).toLowerCase() + O.desc.slice(1), always: true}; }      // its always-on skill: never carried, never in a seat
   return null; };
 const toObj = ([name, lv, kind, cd, power, desc, o]) => Object.assign({name, lv, kind, cd, power, desc}, o || {});
 /* a hero's rare state: tomes read, deeds done, the rite; and (from the guild, when given) the relics on podiums and the
@@ -279,6 +285,7 @@ export function known(h, g){
   for (const [id, row] of Object.entries(S)){ const lv = row[1], read = books[id] || 0;
     if ((lv && (h.lv || 1) >= lv) || read){ const base = lv ? 1 + ((h.lv || 1) >= (RANK2[lv] || lv + 30) ? 1 : 0) : 1; out[id] = Math.min(MAX_RANK, base + Math.max(0, read - (lv ? 0 : 1)) + (lv ? ((h.lessons || {})[id] || 0) : 0)); } }      // a famous trainer's lessons (Treasury II, sim/trainers.js)
   const sb = heroSub(h); if (sb) for (const [id, row] of Object.entries(SUBS[sb][4])) if ((h.lv || 1) >= row[1]) out[id] = Math.min(MAX_RANK, 1 + ((h.lv || 1) >= row[1] + 30 ? 1 : 0) + ((h.books || {})[id] || 0));      // the subclass's three, by level; rank 2 thirty levels on
+  { const fp = formOf(h); if (fp) for (const id of Object.keys(FORMS[fp][2])) out[id] = Math.min(MAX_RANK, 1 + ((h.lv || 1) >= 70 ? 1 : 0) + ((h.books || {})[id] || 0)); }      // the higher form's carried skill at 40 (iq-m5-319); rank 2 thirty levels on
   for (const id of Object.keys(RARE[h.cls] || {})) if (rareMet(h, id, g)){ const T = RARE[h.cls][id][1], R = g ? rareFor(g, h) : rareOf(h);
     out[id] = T === 'M' ? Math.min(MAX_RANK, (R.tomes || {})[id] || 1) : T === 'L' ? Math.min(MAX_RANK, 1 + Math.floor(((h.lv || 1) - 50)/12)) : 1; }
   return out;
@@ -300,7 +307,7 @@ export function loadoutSlots(h, g){
   for (let i = 0; i < slots.length; i++) if (slots[i] === 's'){ const id = pool[k++]; slots[i] = id ? {id, rank: K[id], by: 'steward'} : null; }
   return slots;
 }
-const stewardOrder = (h, K, mine) => { const pr = id => { const S = (SKILLS[h.cls] || {})[id] || (SUB_SKILLS[id] && SUB_SKILLS[id].row); if (S) return (KIND_V[S[2]] || 1)*10 + K[id] + (S[1] ? 0 : 3) + (SUB_SKILLS[id] ? 4 : 0) + (h.cls === 'paladin' && S[2] === 'revive' ? 6 : 0); return {M: 200, L: 300, A: 400}[RARE[h.cls][id][1]] + RARE[h.cls][id][2]; };
+const stewardOrder = (h, K, mine) => { const pr = id => { const S = (SKILLS[h.cls] || {})[id] || (SUB_SKILLS[id] && SUB_SKILLS[id].row) || (FORM_SKILLS[id] && FORM_SKILLS[id].row); if (S) return (KIND_V[S[2]] || 1)*10 + K[id] + (S[1] ? 0 : 3) + (SUB_SKILLS[id] ? 4 : 0) + (FORM_SKILLS[id] ? FORM_PRI : 0) + (h.cls === 'paladin' && S[2] === 'revive' ? 6 : 0); return {M: 200, L: 300, A: 400}[RARE[h.cls][id][1]] + RARE[h.cls][id][2]; };
   return Object.keys(K).filter(id => !mine.includes(id)).sort((a, b) => (pr(b) - pr(a)) || (K[b] - K[a])); };
 /* the player's hand on the slots: carry a known skill (into a free slot, or the slot given), set one down (its slot stays
    free), or give a slot back to the Steward; each returns {ok, slot, was} for the view's words */
@@ -319,7 +326,7 @@ export function setDownSkill(h, id, g){ const S = loadoutSlots(h, g), at = S.fin
 export function stewardSlot(h, slot, g){ const L = handSlots(h, g); L[slot] = SLOT_STEWARD; h.loadout = L; h.loadoutSet = true; const z = loadoutSlots(h, g)[slot]; return {ok: true, slot, id: z && z.id}; }
 function oldLoadout(h, g){
   const K = known(h, g), mine = (h.loadout || []).filter(id => K[id]).slice(0, SLOTS_EQUIPPED);
-  const pr = id => { const S = (SKILLS[h.cls] || {})[id] || (SUB_SKILLS[id] && SUB_SKILLS[id].row); if (S) return (KIND_V[S[2]] || 1)*10 + K[id] + (S[1] ? 0 : 3) + (SUB_SKILLS[id] ? 4 : 0) + (h.cls === 'paladin' && S[2] === 'revive' ? 6 : 0); return {M: 200, L: 300, A: 400}[RARE[h.cls][id][1]] + RARE[h.cls][id][2]; };      // (a subclass's skill a little ahead of the calling's own)      // the rarest first, then by use (a book skill a touch ahead), then rank
+  const pr = id => { const S = (SKILLS[h.cls] || {})[id] || (SUB_SKILLS[id] && SUB_SKILLS[id].row) || (FORM_SKILLS[id] && FORM_SKILLS[id].row); if (S) return (KIND_V[S[2]] || 1)*10 + K[id] + (S[1] ? 0 : 3) + (SUB_SKILLS[id] ? 4 : 0) + (FORM_SKILLS[id] ? FORM_PRI : 0) + (h.cls === 'paladin' && S[2] === 'revive' ? 6 : 0); return {M: 200, L: 300, A: 400}[RARE[h.cls][id][1]] + RARE[h.cls][id][2]; };      // (a subclass's skill a little ahead of the calling's own)      // the rarest first, then by use (a book skill a touch ahead), then rank
   const order = Object.keys(K).filter(id => !mine.includes(id)).sort((a, b) => (pr(b) - pr(a)) || (K[b] - K[a]));
   const out = mine.concat(order).slice(0, SLOTS_EQUIPPED);
   // one stun or mark carried where the calling has one (the user, 11 Nov: so the fight plan's timing shows without the
@@ -420,6 +427,8 @@ export function rankHow(S, h){
   if (S.tier === 'M') return 'read another mastery tome of it';
   if (S.tier === 'L') return `every 12 levels past 50 (the next at level ${50 + 12*(Math.floor((Math.max(50, lv) - 50)/12) + 1)})`;
   if (S.tier === 'A') return 'it does not rank up';
+  if (S.always) return 'it is always on: it has no ranks';
+  if (S.form) return lv < 70 ? 'level 70, or a skill book of it' : 'a skill book of it';
   if (S.sub) return lv < (S.lv || 10) + 30 ? `level ${(S.lv || 10) + 30}, or a skill book of it` : 'a skill book of it';
   const r2 = S.lv ? (RANK2[S.lv] || S.lv + 30) : 0;
   if (S.lv && lv < r2) return `level ${r2}, or a skill book of it, or a famous trainer's lessons`;
@@ -430,6 +439,6 @@ export function rankHow(S, h){
    own by level, the path's, then the rare ones; a skill from a book, a tome or a deed stays unseen until it is learned
    (the user, 30 Oct: "rare and unique skills hidden on the hero page until known"). tools/police/follow194.mjs */
 export function shownSkills(hh, G){ const K = known(hh, G);
-  return Object.keys(SKILLS[hh.cls] || {}).map(id => skillOf(id)).sort((a, b) => (a.lv || 999) - (b.lv || 999)).concat(heroSub(hh) ? Object.keys(SUBS[heroSub(hh)][4]).map(id => skillOf(id)) : []).concat(Object.keys(RARE[hh.cls] || {}).map(id => skillOf(id)))
+  return Object.keys(SKILLS[hh.cls] || {}).map(id => skillOf(id)).sort((a, b) => (a.lv || 999) - (b.lv || 999)).concat(heroSub(hh) ? Object.keys(SUBS[heroSub(hh)][4]).map(id => skillOf(id)) : []).concat(heroSub(hh) ? Object.keys(FORMS[heroSub(hh)][2]).map(id => skillOf(id)) : []).concat(Object.keys(RARE[hh.cls] || {}).map(id => skillOf(id)))
     .filter(S => S && (K[S.id] || (S.lv && !S.tier))); }
 

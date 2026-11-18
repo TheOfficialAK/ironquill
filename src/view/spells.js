@@ -13,6 +13,7 @@
    anyone not of the Company casting good on their own side draws THEIRS, crimson and sickly violet with a barbed badge.
    Nothing outlives its caster: a fallen or vanished caster takes its cast with it, and a cast's lingering ends with the
    fight. Cosmetic only: particles come from the cast's own seed, never the run's random stream. */
+import { FORM_SKILLS } from '../sim/pathforms.js';
 import { skillStature, STAT, dimAt, scarAt, shakeAt, echoBeat } from './stature.js';      // grander late skills (GR, iq-m5-308)
 import { Q } from './quality.js';
 import { SPELLS, ELEM, SIDE_COL, BADGE, WORD, STAT_WORD, sideOfKind } from './spellbook.js';
@@ -24,7 +25,7 @@ export const FXCAP = {parts: 40, flash: .04, glow: .5, live: 3, sprites: true, o
 const partCap = () => Math.min(FXCAP.parts, Q().parts);      // a cast's sparks and motes: fewer under the battery saver (view/quality.js, iq-m5-287)
 /* what was drawn, for the policing (tools/police/skillfx98.mjs): calls of the friend, harm and theirs languages, by layer */
 export const FXSTAT = {friend: 0, harm: 0, theirs: 0, layers: {}, on: false};
-const TIER = {}; for (const cls in RARE) for (const id in RARE[cls]) TIER[id] = RARE[cls][id][1];
+const TIER = {}; for (const cls in RARE) for (const id in RARE[cls]) TIER[id] = RARE[cls][id][1]; for (const id in FORM_SKILLS) TIER[id] = 'F';      // a higher form's skill: the rune circle as a rare skill's, its own sigil on top (iq-m5-319)
 const RC = new Map();      // colour strings, made once (alpha in 64ths: a frame builds thousands)
 const rgba = (c, a) => { const q = Math.round(Math.max(0, Math.min(1, a))*64), key = c + '|' + q; let v = RC.get(key); if (!v){ v = `rgba(${c},${(q/64).toFixed(3)})`; if (RC.size > 4000) RC.clear(); RC.set(key, v); } return v; };
 const clamp = k => Math.max(0, Math.min(1, k)), ease = k => 1 - (1 - k)*(1 - k), bell = k => Math.sin(clamp(k)*Math.PI), easeIn = k => k*k;
@@ -739,6 +740,72 @@ LAYERS.sig = (C, o) => { const self = C.side !== 'harm' && SIG_SELF.test(C.kind)
   if (qh > 0 && lh > 0 && SIG_HIT[o.hit]) big(x1, y1, Z, () => SIG_HIT[o.hit](C, qh, .9*lh*C.live, x1, y1)); };
 const SIG_ROUND = new Set(['rise', 'ripple', 'orbit', 'slashX', 'star5', 'spokes', 'stomp', 'shroud']);
 LAYERS.aura = () => {};
+/* ------------------------------------------------------------------ the higher forms' own layers (iq-m5-319; the user,
+   18 Nov: "you know me, i like flashy and intricate skills"): each form's cast built of several beats of its own on top of
+   the shared ones, and every form's sigil (formsig) turning under the caster as its flourish. Held to the one budget of
+   added light (glow, column, flash all go through takeGlow and takeFlash; view/fxbudget.js), so a fight never whites out */
+const FORM_COL = {ironwall: '200,214,232', warmaster: '255,200,96', justicar: '255,238,190', sunwarden: '255,214,110', bloodsworn: '220,46,52', wrathborn: '255,128,52', packlord: '170,220,255',
+  marksman: '255,92,72', nightblade: '140,232,96', phantom: '200,150,255', infernalist: '255,120,40', rimecaller: '170,226,255', starseer: '214,206,255', purifier: '255,220,140',
+  fiendbinder: '190,96,255', blightblade: '126,214,96', runesinger: '255,206,130', songweaver: '170,240,190'};
+/* the form's sigil: two rings turning against each other under the caster, a star of spokes between them that draws itself,
+   the form's glyph rising over the head and settling; in the form's own colour (a friend's cast keeps its gold rising, a
+   harm's comes down: the glyph points down for harm) */
+LAYERS.formsig = (C, o) => { const {g, hx, hy, now, k} = C, c = FORM_COL[o.k] || C.R[1], q = ease(clamp(k*4)), live = C.live; if (live <= 0) return; add(g);
+  const rr = 26*Math.min(1.25, C.grand*.85), harm = C.side === 'harm';
+  ell(g, hx, hy, rr*q, rr*.48*q, c, .55*live, 1); ell(g, hx, hy, (rr - 5)*q, (rr - 5)*.48*q, C.R[2], .4*live, 1);
+  const n = 6, spin = now*.9; for (let i = 0; i < n; i++){ const a0 = i/n*TAU + spin, a1 = a0 + TAU*2/n, dr = clamp(k*6 - i*.25);
+    if (dr > 0) line(g, hx + Math.cos(a0)*(rr - 3), hy + Math.sin(a0)*(rr - 3)*.48, hx + Math.cos(a0) *(rr - 3) + (Math.cos(a1) - Math.cos(a0))*(rr - 3)*dr, hy + (Math.sin(a0) + (Math.sin(a1) - Math.sin(a0))*dr)*(rr - 3)*.48, c, .45*live, 1);
+    part(g, 'rune', hx + Math.cos(-spin*1.3 + i/n*TAU)*(rr + 3), hy + Math.sin(-spin*1.3 + i/n*TAU)*(rr + 3)*.48, 1, C.R, .7*live*q, 0, i); }
+  const gy = hy - 50 - (harm ? -6 : 6)*ease(u(C, C.W, C.I + .2)), ga = live*bell(clamp(k*1.6));      // the form's glyph: a diamond with a crest, its own colour
+  poly(g, [[hx, gy - 5], [hx + 4, gy], [hx, gy + 5], [hx - 4, gy]], c, .75*ga, 1); px(g, hx - .5, gy - 9, 1, 3, c, .8*ga); px(g, hx - 2.5, gy - 8, 1, 2, c, .6*ga); px(g, hx + 1.5, gy - 8, 1, 2, c, .6*ga);
+  if (harm) chev(g, hx, gy + 9, 3, c, .7*ga, true); else chev(g, hx, gy - 11, 3, c, .7*ga);
+  glow(g, hx, gy, 10, c, .22*ga); glow(g, hx, hy, rr, c, .08*live*q); };
+/* the Sunwarden's Aegis of Dawn: a dome of light ribbed like a sun, its rays turning on its skin, sun motes drifting up
+   inside it, a gold rim on the ground with the dawn's sun at its crown */
+LAYERS.aegis = (C, o) => { const {g, hx, hy, now, R} = C; C.I = Math.max(C.I, C.W + .08); const q = ease(u(C, C.W, C.W + .25)), live = 1 - u(C, .78, 1); if (q <= 0 || live <= 0) return;
+  const R0 = 46*q, x = hx, y = hy - 3; add(g);
+  g.beginPath(); g.ellipse(x, y, R0, R0*.8, 0, Math.PI, TAU); g.fillStyle = rgba(R[1], .08*live); g.fill(); ell(g, x, y + 1, R0, R0*.46, R[1], .8*live, 1.4);
+  for (let i = 0; i < 9; i++){ const an = Math.PI + i/8*Math.PI, w = Math.sin(now*2 + i)*.06; g.strokeStyle = rgba(i % 2 ? R[0] : R[2], (.25 + .2*Math.sin(now*3 + i))*live); g.lineWidth = 1; g.beginPath();
+    g.moveTo(x + Math.cos(an)*R0, y + Math.sin(an)*R0*.8); g.quadraticCurveTo(x + Math.cos(an + w)*R0*.6, y - R0*.55, x, y - R0*.8); g.stroke(); }
+  for (let i = 0; i < 12; i++){ const ph = (now*.6 + i/12) % 1, an = i*2.4, rr = R0*.7*Math.sqrt((i + 1)/12); px(g, x + Math.cos(an)*rr, y - ph*R0*.7, 1, 2, R[0], live*(1 - ph)*.8); }
+  const sy = y - R0*.8 - 6; ell(g, x, sy, 4, 4, R[0], .9*live, 1, true); for (let i = 0; i < 8; i++){ const an = i/8*TAU + now; line(g, x + Math.cos(an)*6, sy + Math.sin(an)*6, x + Math.cos(an)*9, sy + Math.sin(an)*9, R[1], .7*live); }
+  glow(g, x, sy, 14, R[1], .3*live); glow(g, x, y - R0*.3, R0*.9, R[2], .1*live); };
+/* the Packlord's Stampede: spirit elk running down the line, antlers lowered, the ground thrown up behind each, wisps of
+   them trailing; they fade as they pass the last foe */
+LAYERS.herd = (C, o) => { const {g, hx, hy, tx, ty, now, R} = C; C.I = Math.max(C.I, C.W + .2); const q = u(C, C.W, C.W + .55), live = 1 - u(C, .74, 1); if (q <= 0 || live <= 0) return;
+  const n = o.n || 3, dx = tx - hx, dy = ty - hy, L = Math.hypot(dx, dy) || 1, ux = dx/L, uy = dy/L, ex = hx + ux*L*.92, ey = hy + uy*L*.92;
+  for (let i = 0; i < n; i++){ const t = clamp(q*1.25 - i*.12), off = (i - (n - 1)/2)*9, x = hx + (ex - hx)*t - uy*off, y = hy + (ey - hy)*t + ux*off*.5, fc = dx >= 0 ? 1 : -1, a = live*bell(clamp(t*1.15));
+    if (a <= .02) continue; add(g); glow(g, x, y - 10, 14, R[1], .3*a); beast(g, 'wolf', x, y, fc, R, a*.85, now, 1);
+    for (let j = 0; j < 4; j++){ const s2 = j - 1.5; line(g, x + fc*6, y - 18, x + fc*(9 + j), y - 24 - Math.abs(s2)*2, R[0], .8*a); }      // the antlers, branching
+    paint(g); for (let j = 0; j < 4; j++) part(g, 'chunk', x - ux*(6 + j*5), y - uy*(6 + j*5)*.5 - j, 1, ELEM.earth.ramp, a*(1 - j*.22), j, j); add(g);
+    for (let j = 0; j < 5; j++) part(g, 'wisp', x - ux*(8 + j*7), y - 8 - uy*(8 + j*7)*.5, 0, R, a*(1 - j*.18), 0); } };
+/* the Nightblade's Death Lotus: a lotus of green-black petals opening over each foe she passes through, venom beading off
+   the petals' tips, a dark stem of her path joining them */
+LAYERS.lotus = (C, o) => { const {g, now, R} = C; C.I = Math.max(C.I, C.W + .16); const q = u(C, C.I, C.I + .35), live = 1 - u(C, .78, 1); if (q <= 0 || live <= 0) return;
+  const pts = (C.foes.length ? C.foes : [[C.tx, C.ty]]).slice(0, 3); add(g);
+  for (let i = 1; i < pts.length; i++) line(g, pts[i - 1][0], pts[i - 1][1] - 12, pts[i][0], pts[i][1] - 12, R[3], .5*live*q, 2);
+  pts.forEach(([x, y0], j) => { const y = y0 - 14, t = ease(clamp(q*1.3 - j*.15)); if (t <= 0) return;
+    for (let i = 0; i < 8; i++){ const an = i/8*TAU + j + now*.4, r = 4 + 9*t, cx = x + Math.cos(an)*r*.8, cy = y + Math.sin(an)*r*.45;
+      poly(g, [[x, y], [cx + Math.cos(an + 1.2)*3, cy + Math.sin(an + 1.2)*2], [x + Math.cos(an)*r*1.3, y + Math.sin(an)*r*.6], [cx + Math.cos(an - 1.2)*3, cy + Math.sin(an - 1.2)*2]], i % 2 ? R[1] : R[2], .5*live*t);
+      if (t > .7) part(g, 'bubble', x + Math.cos(an)*r*1.4, y + Math.sin(an)*r*.65 + (now*8 + i) % 6, 0, R, live*.7, 0); }
+    ell(g, x, y, 2.5, 2, R[0], .9*live*t, 1, true); glow(g, x, y, 12, R[1], .28*live*t); }); };
+/* the Rimecaller's Glacial Prison: a cage of ice crystals grows up round the strongest foe, facet by facet, each with a lit
+   edge and a cold core; frost creeps out over the ground and snow motes hang still in the air */
+LAYERS.prison = (C, o) => { const {g, tx, ty, now, R} = C; C.I = Math.max(C.I, C.W + .14); const q = ease(u(C, C.W + .06, C.W + .4)), live = 1 - u(C, .8, 1); if (q <= 0 || live <= 0) return;
+  const x = tx, y = ty; paint(g); ell(g, x, y + 1, 18*q, 8*q, '200,230,255', .18*live, 1, true); add(g);
+  for (let i = 0; i < 7; i++){ const an = i/7*TAU + .3, cx = x + Math.cos(an)*10, cy = y + Math.sin(an)*4.5, h = (16 + (i*7) % 9)*clamp(q*1.4 - i*.06), w = 4;
+    if (h <= 0) continue; poly(g, [[cx - w, cy], [cx - w*.6, cy - h], [cx, cy - h - 5], [cx + w*.6, cy - h], [cx + w, cy]], i % 2 ? R[2] : R[1], .38*live);
+    line(g, cx - w*.6, cy - h, cx, cy - h - 5, R[0], .9*live); line(g, cx, cy - h - 5, cx, cy, R[0], .3*live); }
+  for (let i = 0; i < 10; i++){ const an = i/10*TAU, r = 14 + 6*q; line(g, x + Math.cos(an)*r*.5, y + Math.sin(an)*r*.22, x + Math.cos(an)*r, y + Math.sin(an)*r*.45, R[1], .45*live*q); }
+  for (let i = 0; i < 8; i++) part(g, 'shard', x - 12 + (i*7) % 24, y - 30 + ((i*11) % 18) + Math.sin(now + i)*.5, 0, R, .6*live*q, 0); glow(g, x, y - 12, 20, R[1], .26*live*q); };
+/* the Blightblade's Black Covenant: a ring of black runes spreads out over the ground from him, each foe it reaches tied to
+   it by a green thread that tightens, a sigil of the pact hung over each */
+LAYERS.covenant = (C, o) => { const {g, hx, hy, now, R} = C; C.I = Math.max(C.I, C.W + .2); const q = ease(u(C, C.W, C.W + .4)), live = 1 - u(C, .8, 1); if (q <= 0 || live <= 0) return;
+  const rr = 64*q; paint(g); ell(g, hx, hy, rr, rr*.48, R[4], .35*live, 3); add(g); ell(g, hx, hy, rr, rr*.48, R[1], .6*live, 1);
+  for (let i = 0; i < 16; i++){ const an = i/16*TAU - now*.3; part(g, 'rune', hx + Math.cos(an)*rr, hy + Math.sin(an)*rr*.48, 1, R, .8*live, 0, i); }
+  C.foes.forEach(([x, y], j) => { const t = clamp(q*1.5 - .3 - j*.1); if (t <= 0) return; const mx = (hx + x)/2, my = (hy + y)/2 - 10*(1 - t);
+    g.strokeStyle = rgba(ELEM.fel.ramp[1], .6*live*t); g.lineWidth = 1; g.beginPath(); g.moveTo(hx, hy - 12); g.quadraticCurveTo(mx, my - 12, x, y - 14); g.stroke();
+    poly(g, [[x, y - 40], [x + 4, y - 35], [x, y - 30], [x - 4, y - 35]], R[2], .6*live*t, 1); px(g, x - .5, y - 36, 1, 2, ELEM.fel.ramp[0], .9*live*t); }); };
 export const LAYER_NAMES = Object.keys(LAYERS);      // passives are never cast; their quiet marks are drawn with what lasts (view/skillfx.js drawLasting)
 
 /* ------------------------------------------------------------------ the light a cast gives the scene (view/lightcast.js

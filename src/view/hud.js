@@ -161,7 +161,8 @@ import { friendsOf, friendName } from '../sim/friends.js';
 import { COATS } from '../sim/pastimes.js';
 import { TABS, TAB_WORD, CO, tabOf, barOf, titled, PATH, GUILD_TILES } from './sheets.js';
 import { hookNow } from '../sim/talkhook.js';      /* a path chosen, told to the talk hook (TK6) */
-import { waitsOf, tabsWaiting, firstOn, chipWaits, drawDot, markSeen, KINDS as WAIT_KINDS } from './waits.js';      // what waits for you: the dots and the leading lines (iq-m5-184, B1)      // every sheet, its tab and what opens it (iq-m5-162; the tab bar A1, iq-m5-172)
+import { waitsOf, tabsWaiting, firstOn, chipWaits, drawDot, markSeen, isSeen, KINDS as WAIT_KINDS } from './waits.js';
+import { formOf, formOnOf, FORMS } from '../sim/pathforms.js';      // the path's higher form (iq-m5-319)      // what waits for you: the dots and the leading lines (iq-m5-184, B1)      // every sheet, its tab and what opens it (iq-m5-162; the tab bar A1, iq-m5-172)
 import { finderSheet, finderHeroBlocks, MODE_LINE as FINDER_LINE, carryWithout } from './findersheet.js';      // the Party Finder's screens (iq-m5-211, PF3)
 import { waitLineFinder, finderMode, setFinderMode, FINDER_MODES, pickHero, canCarryOn } from '../sim/finder.js';
 import { className } from '../sim/classes.js';
@@ -171,7 +172,7 @@ import { dismissBlocks, dismissPop } from './dismisssheet.js';      // DISMISS o
 import { waitShown } from './waitfoes.js';
 import { storyLines, trophyByKey, trophyKey } from './trophyread.js';      // a trophy's story, tapped (iq-m5-311)
 import { liveDraw } from './framepace.js';      // waiting monsters seen only as far as the party sees (iq-m5-281)
-import { callingParts, callingLine, PATH_COL } from './calling.js';      // the calling and its path, the same everywhere (iq-m5-315)
+import { callingParts, callingLine, PATH_COL, formLine } from './calling.js';      // the calling and its path, the same everywhere (iq-m5-315)
 import { heardRoads, roadTaleLines } from '../sim/roadtales.js';      // tales of the roads (iq-m5-265)      // rumours that are sometimes wrong (iq-m5-188)
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0605a', GREEN = '#8fd46a', AMBER_W = '#ffb070';
@@ -1081,7 +1082,7 @@ export class Hud {
     const row = (n, right) => { const hh = G.heroes[n], lv = hh.lv || 1, xf = lv >= 100 ? 1 : Math.max(0, Math.min(1, (hh.xp || 0) / xpNeed(lv))), gp = gearPower(hh), hurt = injured(G, hh);
       const wl = !hurt && wornLine(G, n), wh = wl && heldByGear(G, n), aw = px - 6 - (x + 36), act = heroActivity(G, n, hh, out, shift).replace(right === 'status' ? / \(heals in \d+ h\)$/ : /$^/, '') + (wl ? `; ${wl}` : ''), al = wrap(act, aw), fn = fullName(n, hh), cw0 = callingLine(hh), cl = x + 36 + textWidth(fn) + 12 + textWidth(`LV ${lv}`) + textWidth(cw0) > px - 12 - textWidth(`GEAR ${gp}`) ? 10 : 0, rh = Math.max(this.thumb(), 24 + cl + al.length*10 + 2);      // worn gear (sim/wear.js); cl: a long name leaves no room for the calling beside it, so it goes on a line of its own under the bar (the UI audit, iq-m5-084)
       blocks.push({h: rh, draw: ry => {
-        g.fillStyle = '#16131e'; g.fillRect(x + 8, ry, 22, 26); drawPortrait(g, heroLayers({cls: hh.cls, gear: hh.gear || {}, name: n}), x + 11, ry + 5, 2); if (subReady(hh)) drawDot(g, x + 29, ry + 2);      // (a path to choose waits on their page)
+        g.fillStyle = '#16131e'; g.fillRect(x + 8, ry, 22, 26); drawPortrait(g, heroLayers({cls: hh.cls, gear: hh.gear || {}, name: n}), x + 11, ry + 5, 2); if (subReady(hh) || (formOf(hh) && hh.formSeen === formOf(hh) && !isSeen('form:' + n + ':' + formOf(hh)))) drawDot(g, x + 29, ry + 2);      // (a path to choose waits on their page; or a higher form to see, iq-m5-319)
         drawPin(g, x + 24, ry + 18);      // the portrait, tapped: where they are (iq-m5-203)
         T(g, fn, x + 36, ry + 2, CREAM); if (cl){ T(g, `LV ${lv}`, x + 36, ry + 20, GOLD); T(g, cw0, x + 42 + textWidth(`LV ${lv}`), ry + 20, FAINT); } else { T(g, `LV ${lv}`, x + 36 + textWidth(fn) + 6, ry + 2, GOLD); T(g, cw0, x + 36 + textWidth(fn) + 12 + textWidth(`LV ${lv}`), ry + 2, FAINT); }      /* (the calling and its path, iq-m5-315) */ T(g, `GEAR ${gp}`, px - 6, ry + 2, DIM, 'right');
         g.fillStyle = '#121018'; g.fillRect(x + 36, ry + 12, aw, 4); g.fillStyle = '#8fd46a'; g.fillRect(x + 37, ry + 13, Math.round((aw - 2)*xf), 2);
@@ -1136,6 +1137,7 @@ export class Hud {
   /* a hero of the guild: level, job and where they are, traits and what they mean, mood, bonds and gear */
   gheroSheet(g, x, y, w, h, closeBtn, para){
     const G = this.guild, m = this.modal, n = m.name, hh = G.heroes[n]; if (!hh){ this.modal = m.prev || null; return; }
+    { const fp = formOf(hh); if (fp && hh.formSeen === fp) markSeen(['form:' + n + ':' + fp]); }      // their higher form's moment, seen on their page (the HEROES dot clears, iq-m5-319)
     const out = new Set(awayNames(G)), lv = hh.lv || 1, hurt = injured(G, hh), q = squadOf(G, n), inCo = fixCompany(G).members.includes(n);
     panel(g, x, y, w, h, fullName(n, hh).toUpperCase()); closeBtn(); const B = [];      // the founders' full names (iq-m5-137)
     // class, level and the bar to the next
@@ -1144,9 +1146,10 @@ export class Hud {
       // the calling, its path beside it in the path's colour (a tap: what the path is) and the level (iq-m5-315); with no room beside the next level's share, the path goes under the bar
       const CP = callingParts(hh), pct = lv < 100 ? `${Math.round(100*(hh.xp || 0)/xpNeed(lv))}% TO LV ${lv + 1}` : '', sep = ' · ', low = CP.sub && bx + textWidth(cl + sep + CP.sub) + 6 + textWidth(`LV ${lv}`) + 8 > x + w - 26 - textWidth(pct);
       let lx = bx + this.tipT(g, cl, bx, by + 4, CREAM, 'left', 'class:' + hh.cls);      // the calling's word opens its tip (iq-m5-066)
-      if (CP.sub && !low){ lx += T(g, sep, lx, by + 4, FAINT); lx += this.tipT(g, CP.sub, lx, by + 4, PATH_COL, 'left', 'sub:' + CP.id); }
+      if (CP.sub && !low){ lx += T(g, sep, lx, by + 4, FAINT); lx += this.tipT(g, CP.sub, lx, by + 4, PATH_COL, 'left', CP.tip); }
       this.tipT(g, `LV ${lv}`, lx + 6, by + 4, GOLD, 'left', 'level');
-      if (CP.sub && low) this.tipT(g, CP.sub, bx, by + 24, PATH_COL, 'left', 'sub:' + CP.id);
+      if (CP.sub && low) this.tipT(g, CP.sub, bx, by + 24, PATH_COL, 'left', CP.tip);
+      else if (CP.form) this.tipT(g, fit(formLine(hh), x + w - 10 - bx), bx, by + 24, FAINT, 'left', 'sub:' + CP.id);      /* (a higher form: the path's own name under the bar, iq-m5-319) */
       if (pct) this.tipT(g, pct, x + w - 26, by + 4, DIM, 'right', 'xp');
       g.fillStyle = '#121018'; g.fillRect(bx, by + 15, x + w - 10 - bx, 4); g.fillStyle = '#8fd46a'; g.fillRect(bx + 1, by + 16, Math.round((x + w - 12 - bx)*(lv >= 100 ? 1 : Math.min(1, (hh.xp || 0)/xpNeed(lv)))), 2); }});
     // the hero's path (iq-m5-066, part B): the subclass taken, or the choice once at level 10
@@ -1311,6 +1314,15 @@ export class Hud {
       else T(g, S.tier ? ({M: 'TOME', L: 'DEED', A: 'LV 100'})[S.tier] : S.lv ? `LV ${S.lv}` : 'BOOK', sx + 15, sy + 33, FAINT, 'center');
       if (m.skill === S.id){ g.strokeStyle = CREAM; g.strokeRect(sx - 1.5, sy - 1.5, 33, 33); }
       this.hits.push({x: sx - 2, y: sy - 2, w: SP, h: 42, fn: () => pick(S.id), tip: 'skill:' + S.id}); })});
+    // the higher form's always-on skill (iq-m5-319): never in a seat; shown once the form is reached, and as the one to come
+    // for a hero on a path below level 40
+    { const sb = heroSub(hh), O = sb && formOnOf(sb), on = !!formOf(hh);
+      if (O && !(fit.rest && !on)){ const L = wrap(on ? O.desc : `At level 40, as a ${FORMS[sb][0]}: ${O.desc.charAt(0).toLowerCase() + O.desc.slice(1)}`, w - 58);
+        B.push({h: Math.max(34, 16 + L.length*10), draw: by => { const sx = x + 10, sy = by + 2; g.fillStyle = '#16131e'; g.fillRect(sx, sy, 30, 30); g.strokeStyle = on ? GOLD : '#2c2839'; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 29, 29);
+          if (hasSkillIcon(O.id)){ g.save(); if (!on) g.globalAlpha = .3; drawSkill(g, O.id, sx + 3, sy + 3, 2); g.restore(); }
+          this.tipHit(sx - 2, sy - 2, 34, 34, 'skill:' + O.id);
+          this.tipT(g, `ALWAYS ON: ${O.name.toUpperCase()}`, x + 46, sy + 1, on ? GOLD : FAINT, 'left', 'skill:' + O.id);
+          L.forEach((l, k) => T(g, l, x + 46, sy + 12 + k*10, on ? DIM : FAINT)); }}); } }
     return B;
   }
   /* the hero page's brief popup (the user, 30 Oct: one page, more as a popup): a gear slot's piece with the better one
@@ -1550,7 +1562,7 @@ export class Hud {
       // the calling, the path taken at level 10 in its own colour (a tap: what the path is) and the level (iq-m5-315)
       const CP = callingParts(hr), lvT = `LV ${hr.lv}`, sep = '  ·  ', hw = textWidth(CP.cls.toUpperCase() + sep + (CP.sub ? CP.sub.toUpperCase() + sep : '') + lvT), stCol = hr.dead || hr.downed ? RED : DIM, stLow = cx + hw + 8 > x + w - 10 - textWidth(status);      // (no room beside it: the status goes on the XP line)
       { let hx = cx + this.tipT(g, CP.cls.toUpperCase(), cx, ly, GOLD, 'left', 'class:' + hr.cls); hx += T(g, sep, hx, ly, GOLD);
-        if (CP.sub){ hx += this.tipT(g, CP.sub.toUpperCase(), hx, ly, PATH_COL, 'left', 'sub:' + CP.id); hx += T(g, sep, hx, ly, GOLD); } this.tipT(g, lvT, hx, ly, GOLD, 'left', 'level'); }
+        if (CP.sub){ hx += this.tipT(g, CP.sub.toUpperCase(), hx, ly, PATH_COL, 'left', CP.tip); hx += T(g, sep, hx, ly, GOLD); } this.tipT(g, lvT, hx, ly, GOLD, 'left', 'level'); }
       if (!stLow) T(g, status, x + w - 10, ly, stCol, 'right'); ly += 12;
       g.fillStyle = '#121018'; g.fillRect(cx, ly, w - 90, 6); g.fillStyle = '#3a1418'; g.fillRect(cx + 1, ly + 1, w - 92, 4);
       g.fillStyle = '#c83a3a'; g.fillRect(cx + 1, ly + 1, Math.round((w - 92)*Math.max(0, hr.hp/hr.maxHp)), 4);

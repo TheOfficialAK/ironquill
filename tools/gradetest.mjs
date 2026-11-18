@@ -19,6 +19,8 @@ import { heatPool, drawMods, applyHeat, stepsAt, HEAT_TUNE } from '../src/sim/he
 if (process.env.PARTYK){ const [a, b, c, d, e] = process.env.PARTYK.split(':').map(Number); Object.assign(PARTY_TUNE, {hp: a, dmg: b, boss: c != null ? c : a, bossDmg: d != null ? d : b, heal: e || 0}); }
 // TACOFF=focus,taunt,... switches parts of the battle AI's plan off (sim/tactics.js TAC.use, iq-m5-167), to see what each does
 if (process.env.TACOFF){ const T = await import('../src/sim/tactics.js'); for (const k of process.env.TACOFF.split(',')) T.TAC.use[k] = false; }
+// SUBS=1 gives each hero the first of their calling's paths (SUBS=alt the second, SUBS=mix by seat); FORMOFF=1 keeps the paths' higher forms at level 40 out (iq-m5-319), for a before and after
+import { SUBS_OF } from '../src/sim/subclasses.js'; import { FORM_TUNE } from '../src/sim/pathforms.js'; if (process.env.FORMOFF) FORM_TUNE.on = false;
 const S0 = +(process.env.SEED0 || 0);
 // GEARK=k multiplies the starter kit's item power by k (a better or poorer kit than plain gear); GEARK=exp gives the kit a
 // master expects at the grade (sim/run.js BOSS_KIT.exp, the long road's own, iq-m5-170): the plain kit reads about .97
@@ -41,7 +43,7 @@ for (const gr of grades){ if (process.env.DEALT){ globalThis.__IQ_DEALT = {}; fo
   let won = 0, t = 0, w = 0, lv = 0, dead = 0, gold = 0, items = 0, kn = 0, kf = 0;
   for (let s = 1 + S0; s <= n + S0; s++){
     const site0 = process.env.SITES === 'all' || process.env.SITES === 'great' ? pool[s % pool.length] : one, site = process.env.FAM ? Object.assign({}, site0, {family: process.env.FAM}) : site0;      // FAM=troll: the site's master and main family forced to one family (iq-m5-081)
-    const party = LINE.map(([name, cls]) => Object.assign({name, cls, lv: Math.max(1, site.level + gap)}, process.env.DEEDS ? {rare: {deeds: Object.fromEntries(process.env.DEEDS.split(',').map(k => [k, 1]))}} : {}));      // DEEDS=mythic,elder,rifthard: the party has done those deeds of legend (CG2: the legendary skills past Grade VIII)
+    const party = LINE.map(([name, cls], i) => Object.assign({name, cls, lv: Math.max(1, site.level + gap)}, process.env.SUBS ? {sub: (SUBS_OF[cls] || [])[process.env.SUBS === 'alt' ? 1 : process.env.SUBS === 'mix' ? i % 2 : 0] || null} : {}, process.env.DEEDS ? {rare: {deeds: Object.fromEntries(process.env.DEEDS.split(',').map(k => [k, 1]))}} : {}));      // DEEDS=mythic,elder,rifthard: the party has done those deeds of legend (CG2: the legendary skills past Grade VIII)
     const big = process.env.BIG === 'auto' ? bigOf(site, party.length) : +(process.env.BIG || 0), grand = process.env.GRAND != null ? +process.env.GRAND : grandOf(site), NF = G.floors + (big >= 2 ? 1 : 0) + (grand >= 2 ? 1 : 0);      // (the grandest a floor deeper, iq-m5-126)
     const lts = Array.from({length: NF}, (_, i) => i % 2 ? 'sentinel' : 'gravecaller');
     let monsters = null, bosses = null; if (process.env.MON){ bosses = siteBosses(site, lts.slice(0, NF - 1)); }

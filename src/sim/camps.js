@@ -199,10 +199,12 @@ import { campNightHour } from './campnight.js';
 import { beastsHour } from './beasts.js';
 import { togetherHour } from './together.js';      // guilds together: pacts, allies' calls (iq-m5-291, M6.3)
 import { roomHour } from './waitroom.js';      // the Party Finder's waiting room (iq-m5-291, 8c)
+import { formsHour } from './pathforms.js';      // the path's higher form marked at the hero's next rest (iq-m5-319)
 export function basesHour(g){
   if (!g || !g.realm) return;
   seatHour(g);      // a seat the rank opens in the Company: the Steward's suggestion for it (sim/company.js, a Company of six)
   campHour(g); couriersHour(g); pruneSvc(g); rejoinHour(g); loansHour(g); finderHour(g); qdHour(g);      // (loansHour: a hero lent out goes there and back, sim/loans.js, iq-m5-144)
+  formsHour(g);      // a hero grown into their path's higher form at 40: the moment at their next rest (sim/pathforms.js, iq-m5-319)
   stressHour(g);      // stress let out where each hero rests; fears pass with time (sim/stress.js, iq-m5-190)
   campNightHour(g);      // the Company's own camp by the road or at a dungeon: its happenings settled at their hour (sim/campnight.js)
   careHour(g);      // field dressings and mending draughts for the Company's wounded (sim/care.js)      // (and the quest dungeons' people: sim/questdungeons.js) heroes mending away from the Company and travelling back to it (sim/rejoin.js)

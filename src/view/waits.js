@@ -19,6 +19,7 @@ import { questLog } from '../sim/questlog.js';
 import { subReady } from '../sim/subclasses.js';
 import { siteById, HOUR, SITES } from '../sim/realm.js';
 import { beyondNow } from '../sim/beyond.js';
+import { formWaiting, formOf, FORMS } from '../sim/pathforms.js';
 
 /* each kind, in the order a card leads with them (the first waiting on a tab is its card's line); its tab, the chip it
    marks, and the HOW its tip gives (view/tips.js 'waits') */
@@ -31,6 +32,7 @@ export const KINDS = {
   finder: {tab: 'heroes', chip: 'FINDER', seen: false, what: 'Another guild asks for a hand on its run, or takes up one of ours offered on the Party Finder, with a deadline.'},      // (iq-m5-211: the FINDER tab of HEROES)
   urgent: {tab: 'guild', chip: 'NOTICES', seen: true, what: 'An urgent notice is posted, for a while only.'},
   path: {tab: 'heroes', chip: null, seen: false, what: 'A hero has reached level 10 and can choose a path.'},
+  form: {tab: 'heroes', chip: null, seen: true, what: 'A hero has grown into their path\'s higher form at level 40: their page shows its two new skills.'},      // (iq-m5-319, clears once their page is opened)
   rift: {tab: 'map', chip: null, seen: true, what: 'A Hollow Rift has torn open somewhere in the realm, for a few days only.'},      // (M6.5, 3A: the card when watching)
   season: {tab: 'guild', chip: 'CALENDAR', seen: true, what: 'A season of the year has begun and changes a little of the play.'},      // (M6.4, the turning year)
   pact: {tab: 'guild', chip: 'ALLIES', seen: false, what: 'A friendly guild offers a pact, or an ally calls for help, with a deadline.'},      // (iq-m5-291)
@@ -71,6 +73,8 @@ export function waitsOf(G, o = {}){
     else if (C) out.push({id: 'pact', key: 'call:' + C.n, text: `${C.name} call on the guild for help. Answer within ${Math.max(1, Math.ceil((C.until - (G.clock || 0))/HOUR))} hours.`, btn: 'ALLIES', open: {k: 'allies'}}); }
   { const n = Object.keys(G.heroes || {}).find(n => subReady(G.heroes[n]));
     if (n) out.push({id: 'path', key: 'path:' + n, who: n, text: `${n} has reached level 10 and can choose a path. Left a day, the Steward chooses by their nature.`, btn: 'CHOOSE', open: {k: 'ghero', name: n}}); }
+  { const F = formWaiting(G, isSeen)[0];      // a hero grown into their path's higher form (sim/pathforms.js, iq-m5-319)
+    if (F){ const p = formOf(G.heroes[F]); out.push({id: 'form', key: 'form:' + F + ':' + p, who: F, text: `${F} has become a ${FORMS[p][0]}, their path's higher form: two new skills on their page.`, btn: 'SEE THEM', open: {k: 'ghero', name: F}}); } }
   // (in a dungeon the COMPANY tab is the dungeon itself, with no card to lead with: an offered quest waits on the map's
   // card and its QUESTS chip then)
   for (const w of out){ const K = KINDS[w.id]; w.tab = w.id === 'offer' && o.inDungeon ? 'map' : K.tab; w.chip = K.chip; }

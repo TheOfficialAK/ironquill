@@ -8,6 +8,7 @@
      steal seen in the style of its source, and what lasts (zones, forms, spirit beasts, ice tombs, falling stars, images,
      shadow, the rampart, Orra's mercy and the passives' quiet marks), each gone with the one it is on and with the fight.
    Cosmetic only: particles come from the cast's own seed, never the run's random stream. */
+import { formTells, aegisDomes } from './formfx.js';      // the higher forms' tells (iq-m5-319)
 import { NUMS } from './floatnums.js';
 import { RARE, skillOf } from '../sim/skills.js';
 import { takeFlash, takeGlow } from './fxbudget.js';      // one budget of added light a frame (iq-m5-116)
@@ -276,7 +277,9 @@ export function drawLasting(g, run, S, now){
     if (h.leapZ > 0) glowAt(g, x, y - 16 - h.leapZ*22, 12, '255,140,60', .4*h.leapZ);
     if (h.cls === 'warlock' && run.inFight && !((h.fiendT || 0) > 1)){ const bx = x - 12*(h.facing || 1), by = y - 6 + Math.sin(now*3 + h.id)*2; glowAt(g, bx, by - 6, 8, '140,240,100', .3 + (h.fiendFury > run.t ? .3 : 0)); g.save(); g.globalCompositeOperation = 'source-over'; imp(g, bx, by, h.facing || 1, now); g.restore(); }
     if (h.cls === 'bard' && run.inFight && (now*2 + h.id) % 1.6 < .5){ g.fillStyle = rgba('255,224,138', .8); const ph = (now*2 + h.id) % 1.6/.5; g.fillRect(Math.round(x + 6), Math.round(y - 30 - ph*10), 2, 2); g.fillRect(Math.round(x + 7), Math.round(y - 34 - ph*10), 1, 4); }
-    if (h.sub){ g.save(); subMark(g, h, x, y, now); g.restore(); } }
+    if (h.sub){ g.save(); subMark(g, h, x, y, now); g.restore(); }
+    if (h.formId){ g.save(); formTells(g, run, h, x, y, now, {glowAt, ghost, fight: !!run.inFight}); g.restore(); } }      // a higher form's tells (iq-m5-319, view/formfx.js)
+  if (run.aegis && run.aegis.length) aegisDomes(g, run, S, now, glowAt);      // the Sunwarden's dome while it stands
   // the heroes' own ground (iq-m5-098): a hallowed one (Consecration, Hallowed Ground) mends friends and burns foes: a gold
   // rim, motes and chevrons rising (the friend's sign); a hostile one (Starfall, Caltrops, the Black Lotus, the Plague of Ash,
   // Trial by Fire) in its element, what it is made of falling or lying on it, its rim in steel with ticks turned in

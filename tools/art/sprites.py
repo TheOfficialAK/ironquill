@@ -758,6 +758,7 @@ exec(open('/home/claude/ironquill/tools/art/backs238.py').read())   # a champion
 exec(open('/home/claude/ironquill/tools/art/raid276.py').read())    # raiders' kits: hoods, blackened plate, masks and dark cloaks, front and back (iq-m5-276), last so nothing moves
 exec(open('/home/claude/ironquill/tools/art/beasts277.py').read())  # the great beasts at their own sizes (iq-m5-277, M6.2), last so nothing moves
 exec(open('/home/claude/ironquill/tools/art/sets305.py').read())    # sets look the part: the set trims for every calling of a set's type and the full-set marks (iq-m5-305), last so nothing moves
+exec(open('/home/claude/ironquill/tools/art/forms319.py').read())   # the paths' higher forms: crests, mantles, masks, cowls and the rest, front and back (iq-m5-319), last so nothing moves
 # ------------------------------------------------------------------ pack the atlas
 names = list(SPR.keys())
 pad = 1; x = y = rowh = 0; W = 512; meta = {}
