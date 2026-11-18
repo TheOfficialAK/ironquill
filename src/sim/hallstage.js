@@ -17,3 +17,14 @@ export function hallCondition(g){ const p = hallPoints(g); return p >= PROUD ? 5
 export const STAGES = ['The old seat in ruins', 'The hall restored', 'The grounds', 'The seat of the guild'];
 export function hallStage(g){ const c = hallCondition(g), r = rankOf(g); if (c === 0) return 0;
   return Math.min(r <= 2 ? 1 : r <= 4 ? 2 : 3, 1 + Math.floor(c/2)); }
+/* what the next stage waits for, read from the rule above (iq-m5-322, the HALL tab's card): the great hall's state the
+   stage needs (STAGE_CONDITION, by its word in CONDITION) and the rank (STAGE_RANK); null once the seat is whole.
+   Words only: the HALL tab's stage line's tip */
+export const STAGE_CONDITION = [0, 1, 2, 4], STAGE_RANK = [0, 0, 3, 5];
+const RANK_WORD = ['F', 'E', 'D', 'C', 'B', 'A', 'S'], HALL_WORD = ['a ruin', 'patched up', 'kept', 'comfortable', 'fine', 'proud'];
+export function nextStage(g){ const st = hallStage(g); if (st >= 3) return null; const n = st + 1, c = hallCondition(g), r = rankOf(g);
+  return {stage: n, name: STAGES[n], hall: c < STAGE_CONDITION[n] ? HALL_WORD[STAGE_CONDITION[n]] : null, rank: r < STAGE_RANK[n] ? RANK_WORD[STAGE_RANK[n]] : null}; }
+export function nextStageWords(g){ const N = nextStage(g), c = hallCondition(g);
+  if (!N) return c >= 5 ? 'The seat is whole and the great hall proud.' : 'The seat is whole. The great hall grows prouder still with rooms at tiers IV and V, and with rank.';
+  const need = [N.hall && `the great hall is ${N.hall}`, N.rank && `the guild is at rank ${N.rank}`].filter(Boolean);
+  return `Next: ${N.name.toLowerCase()}, ${need.length ? 'once ' + need.join(' and ') + (N.hall ? '. Every room tier raised mends the hall, and so does each rank' : '') : 'very soon'}.`; }

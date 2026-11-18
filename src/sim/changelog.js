@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-322', date: '18 Nov', lines: [
+    'The HALL tab\'s card always names the hall\'s stage, even while a room is being raised.',
+    'Tap the stage to see what the next one waits for.',
+  ]},
   {v: 'iq-m5-321', date: '18 Nov', lines: [
     'Alastair, the Master Emeritus, Brann\'s old teacher, comes home to the Quarter with his wife and small daughter.',
     'He takes the high seat at dinner with Brann beside him; Jasmine and Jovane have their own house past the east wall.',
