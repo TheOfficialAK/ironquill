@@ -49,7 +49,7 @@ export async function data(){
     const SK = await imp('src/sim/skills.js'), kind = id => (SK.skillOf(id) || {}).kind;
     for (const cls of C.CALLINGS) for (const lv of [6, 12, 25, 40, 60, 90]){ const h = {cls, lv}, K = SK.known(h), L = SK.loadout(h).map(q => q.id);
       if (Object.keys(K).some(id => SK.TIMED.has(kind(id))) && L.length >= 4 && !L.some(id => SK.TIMED.has(kind(id)))) out.push(F('error', 'tactics', `A ${cls} of level ${lv} knows a stun or a mark but the Steward carries none in the four.`, 'src/sim/skills.js'));
-      const mine = Object.keys(K).filter(id => !SK.TIMED.has(kind(id))).slice(0, 4), P = SK.loadout(Object.assign({}, h, {loadout: mine})).map(q => q.id);
+      const mine = Object.keys(K).filter(id => !SK.TIMED.has(kind(id)) && !SK.isPassive(id)).slice(0, 4), P = SK.loadout(Object.assign({}, h, {loadout: mine})).map(q => q.id);
       if (mine.some(id => !P.includes(id))) out.push(F('error', 'tactics', `A ${cls}'s four set by the player lost a skill to the Steward's stun or mark.`, 'src/sim/skills.js')); } }
     if (!(T.TAC.call.grade === 5)) out.push(F('error', 'tactics', 'The masters\' calls do not begin at Grade V (the user\'s 4A).', AT)); }
   if (!HB.HANDBOOK.some(p => p.id === 'tactics') || HB.pageFor('tacMark') !== 'tactics') out.push(F('error', 'tactics', 'The handbook has no page for how the party fights, or the focus mark does not lead to it.', 'src/view/handbook.js'));

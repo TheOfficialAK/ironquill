@@ -156,6 +156,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 ## User rules (standing)
 - English only.
 - Ask at most 3 clarifying questions.
+- **Passives always on (18 Nov, the user, choosing A: "this is how games work"):** a passive skill (Guardian, Eagle Eye, Arcane Focus, Grace, Thick Hide, Keen Edge, Quick Tempo, Steady Aim and any to come) works at its rank from the moment it is known, carried or not: it never takes one of the four slots, which are for skills that act; an old save's slot that held one is the Steward's to fill again; the hero page shows them in their own row PASSIVE · ALWAYS ON (built in iq-m5-318: `sim/skills.js isPassive`, `passivesOf`, `fightSkills`; `tools/police/passive318.mjs`).
 - **Text size (12 Nov):** no smaller size is wanted ("the current is fine and i won't need it smaller"); the SMALL build was stopped.
 - **Changelog (17 Nov, the user: "a small updates changelog in settings ... rolling 5. short and sweet"):** a short WHAT'S NEW in SETTINGS (beside the version), the newest five updates, each its version, date and a line or three in plain words; each release adds its entry at the top of `src/sim/changelog.js` (its version the same as APP_VERSION; `tools/police/changelog315.mjs`).
 - Don't over-apologise: fix it and say what changed.

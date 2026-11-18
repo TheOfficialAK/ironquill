@@ -4,7 +4,7 @@
    what interests them, put on anything better they find, and talk. Nothing here waits for the player. */
 import * as NF from './numfmt.js';
 import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk that knows it (iq-m5-144)
-import { loadout, skillOf, rankMul } from './skills.js';
+import { loadout, fightSkills, passivesOf, skillOf, rankMul } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { generateFloor, T, GRAND } from './dungeon.js';
 import { findPath, passable, los, barred, nearWalk, lineClear, routeClear } from './path.js';
@@ -231,7 +231,7 @@ function buildHero(run, opts, p, gr){
     if (opts.gearBoost) for (const sl of SLOTS) h.gear[sl].power = Math.round(h.gear[sl].power * opts.gearBoost);
     if (p.traits) h.traits = p.traits; if (p.scars) h.scars = p.scars.slice(); if (p.drilled) h.drilled = p.drilled; if (p.scarCare) h.scarCare = Object.assign({}, p.scarCare); if (p.granted) h.granted = p.granted;      // (a granted wish: their mood rests higher, sim/wishes.js)
     // the hero's four skills (sim/skills.js), each with its own cooldown, first uses staggered a little
-    h.skills = run.useSkills ? loadout(Object.assign({}, p, {cls: p.cls, lv: h.lv})).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5})) : [];
+    h.skills = run.useSkills ? fightSkills(Object.assign({}, p, {cls: p.cls, lv: h.lv})).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5})) : [];
     h.buffs = []; h.dots = [];
     const gh = opts.guild && opts.guild.heroes && opts.guild.heroes[p.name];
     h.mood = gh && gh.mood != null ? gh.mood : restingMood(h);
@@ -420,6 +420,7 @@ export function heroFight(h, gear){
   for (const pk of h.perks || []){ const P = LV_PERKS[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }
   for (const sc of h.scars || []){ const S = SCARS[sc], care = h.scarCare && h.scarCare[sc]; if (S) for (const [k, v] of Object.entries(S[2])) if (!(care && v < 0)) st[k] = (st[k] || 0) + v; }
   if (h.drilled) for (const [k, v] of Object.entries(drillStats(h))) st[k] = (st[k] || 0) + v;
+  for (const q of passivesFor(h)){ const S = skillOf(q.id); if (!S) continue; const v = S.power*rankMul(q.rank); st[S.k] = (st[S.k] || 0) + v; if (S.also) st[S.also] = (st[S.also] || 0) + v; }      // passives, always on once known (iq-m5-318), as the fight sums them in refresh
   const bt = gearTraits(G); addTraitStats(st, bt); const pc = bt.pace || 1, u = k => uq.has(k);
   const caster = isCaster(h.cls) && !!c.proj, cc = Math.min(1, .18 + (st.crit || 0) + (bt.keen || 0) + (bt.arming || 0) + (u('unwritten') && caster ? .15 : 0));
   const gx = (st.finisher || 0)/3 + (c.proj ? (st.far || 0) : (st.close || 0));      // the fight affixes on one foe: a finisher over its last third, close quarters or far shot by the calling's reach (iq-m5-170)
@@ -450,6 +451,11 @@ export function pwFitOf(h, pw){ const o = {dps: 0, tough: 0, hps: 0}, ids = Obje
   const car = Array.isArray(h.skills) && h.skills.length ? h.skills.map(q => q.id) : h.cls && h.lv ? carriedOf(h) : null;      // (a power tied to a skill counts only while the hero carries it)
   for (const id of ids){ const F = powerFit(id, pw[id], h, car); o.dps += F.dps; o.tough += F.tough; o.hps += F.hps; } return o; }
 const CARRIED = new WeakMap();
+/* a hero's passives for the card: the run's own when in a fight, else every one known (iq-m5-318: always on) */
+const PASSIVES = new WeakMap();
+function passivesFor(h){ if (Array.isArray(h.skills) && h.skills.length) return h.skills.filter(q => q.kind === 'passive').map(q => ({id: q.id, rank: q.rank}));
+  if (!h.cls || !h.lv) return []; const k = h.cls + (h.lv || 1) + (h.sub || '') + JSON.stringify(h.books || 0) + JSON.stringify(h.lessons || 0), c = PASSIVES.get(h); if (c && c.k === k) return c.v;
+  let v = []; try { v = passivesOf(h); } catch (e) { v = []; } PASSIVES.set(h, {k, v}); return v; }
 function carriedOf(h){ const k = h.cls + (h.lv || 1) + (h.loadout || []).join(','), c = CARRIED.get(h); if (c && c.k === k) return c.v; let v = null; try { v = loadout(h).map(q => q.id); } catch (e) { v = null; } CARRIED.set(h, {k, v}); return v; }
 export function seatWeights(cls){ return cls === 'cleric' ? {hps: 1, tough: .2} : cls === 'paladin' ? {tough: .5, dps: .5, hps: .2} : isTank(cls) ? {tough: 1, dps: .35} : {dps: 1, tough: .2}; }
 export function fitGain(h, it, sl){
@@ -791,7 +797,7 @@ function bombStep(run, h, foesNear){
    crowd of five or more, while two draughts stay packed for the lair), the mage or cleric drinks one so their
    strongest skill still waiting to come round is ready at once */
 function manaStep(run, h, foesNear){
-  if (run.supplies.pot_mp <= 0 || h.mpFight === run.fightNo || !h.skills || !h.skills.length || !usesMana(h) || run.raid || run.scene) return;
+  if (run.supplies.pot_mp <= 0 || h.mpFight === run.fightNo || !h.skills || !h.skills.some(q => q.kind !== 'passive') || !usesMana(h) || run.raid || run.scene) return;
   const pack = foesNear.filter(f => f.alive && f.kind !== 'cage');
   if (!(run.arena || pack.some(f => f.boss))) return;      // kept for the boss (29 Oct: spent on packs it cost Grade III wins)
   const low = standing(run).some(a => a.hp < a.maxHp*.55);
@@ -3321,7 +3327,6 @@ function finish(run){
   if (run.rival && run.rival.kind === 'help' && run.state === 'won'){ const cut = Math.round(run.gold*.25); run.gold -= cut; logLine(run, `${run.rival.name} take their share: ${cut} gold.`); }
   if (run.rival && run.rival.kind === 'race'){ const cut = Math.round(run.gold*.15); run.gold -= cut; logLine(run, `${run.rival.name} got to some of it first.`); }
   gatherDrops(run);      // the master's hoard gathered before they leave (iq-m5-082); on a retreat, what lies near is snatched up by whoever still stands (the scramble out still loses its share, iq-m5-158)
-  if (run.meet) meetEnd(run, mApi(run));      // others in the dungeon: the finds split, the beaten carried out (sim/meet.js, iq-m5-110)
   // what the guild will remember of this contract
   const mem = [];
   for (const n of run.notables){ if (n.k === 'boss') mem.push({text: `when we put down ${n.boss.replace(/^The /, 'the ')}`}); if (n.k === 'down') mem.push({text: `when ${n.who} went down on floor ${n.floor}`}); }
@@ -3330,6 +3335,7 @@ function finish(run){
   // nobody left standing: who comes for them (the guild settles the cost, sim/guild.js rescue)
   // falling back costs: part of the haul is dropped in the scramble out
   if (run.fellBack){ const lose = Math.floor(run.items.length*.25); for (let i = 0; i < lose; i++) run.items.splice(Math.floor(run.r()*run.items.length), 1); run.gold = Math.round(run.gold*.8); logLine(run, 'In the scramble out, part of the haul is left behind.'); }
+  if (run.meet) meetEnd(run, mApi(run));      // others in the dungeon: the finds split, the beaten carried out (sim/meet.js, iq-m5-110); after a fall back's loss, so their share is of what came out (iq-m5-318)
   if (run.allDown) logLine(run, run.rival && run.rival.name ? `Lantern light and voices: heroes of ${run.rival.name} have found them.` : 'Hours pass. Then lantern light and voices: someone has come for them.', 'warn');
   run.result = {setGot: run.setGot || null, won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
     fallen: run.heroes.filter(h => h.dead).map(h => h.name), injured: run.heroes.filter(h => h.downed && !h.dead).map(h => h.name), grave: run.heroes.filter(h => h.grave && !h.dead).map(h => h.name),
@@ -3759,7 +3765,7 @@ export function newScene(o){
       anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, target: null, kills: 0, act: null, traits: p.traits || [],
       gear: kitFor({guild: {heroes: {[p.name]: {gear: p.gear}}}}, p, gr, p.lv || run.level), acumen: p.acumen || .65, baseAcumen: p.acumen || .65,
       bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null, fol: {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0}};
-    h.skills = loadout(Object.assign({}, p, {cls: p.cls, lv: h.lv})).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5}));
+    h.skills = fightSkills(Object.assign({}, p, {cls: p.cls, lv: h.lv})).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5}));
     h.buffs = []; h.dots = []; h.mood = p.mood != null ? p.mood : restingMood(h); refresh(run, h);
     h.hp = Math.max(1, Math.round(h.maxHp*Math.min(1, (o.hpStart || {})[p.name] != null ? o.hpStart[p.name] : 1)));
     h.x = h.px = st[0] + .3 - Math.floor(i/2)*1.1; h.y = h.py = st[1] + (i % 2 ? .55 : -.55); h.slot = i;

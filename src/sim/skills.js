@@ -286,6 +286,12 @@ export function known(h, g){
 /* the four a hero carries: the player's choice where it still holds, filled up by the Steward (the rare skills first,
    then by use: the party heal, crowd damage, a strong blow, ahead of passives and escapes; round 2) */
 export function loadout(h, g){ return loadoutSlots(h, g).filter(Boolean).map(z => ({id: z.id, rank: z.rank})); }
+/* passives are always on once known (iq-m5-318, the user, 18 Nov: "this is how games work"): never one of the four
+   carried; a slot an old save gave one reads as the Steward's to fill (or free, if the player set it down) */
+export const isPassive = id => { const S = skillOf(id); return !!S && S.kind === 'passive'; };
+export function passivesOf(h, g){ const K = known(h, g); return Object.keys(K).filter(isPassive).map(id => ({id, rank: K[id]})); }
+/* what a hero takes into a fight: the four carried, then every passive known */
+export function fightSkills(h, g){ return loadout(h, g).concat(passivesOf(h, g)); }
 /* the four slots in order (iq-m5-314, the user, 17 Nov: "unequipping and equipping skills ... doesnt let me know if its
    actually being done"): each {id, rank, by: 'you' | 'steward'} or null for a free slot. h.loadout holds the player's
    slots: a skill's id (chosen by you), SLOT_FREE (set down: the slot stays free) or SLOT_STEWARD (his pick); a list with
@@ -295,20 +301,20 @@ export function loadoutSlots(h, g){
   const raw = h.loadout || [];
   if (!raw.some(x => typeof x === 'string' && (x[0] === SLOT_FREE || x === SLOT_STEWARD))){ const R = oldLoadout(h, g); return R.out.map((id, i) => ({id, rank: R.K[id], by: i < R.mine ? 'you' : 'steward'})); }
   const K = known(h, g), slots = [], used = new Set(), down = raw.filter(x => typeof x === 'string' && x[0] === SLOT_FREE && x.length > 1).map(x => x.slice(1));      /* (a slot set down keeps the skill's name: the Steward never picks it back) */
-  for (let i = 0; i < SLOTS_EQUIPPED; i++){ const x = raw[i]; if (typeof x === 'string' && x[0] === SLOT_FREE) slots.push(null); else if (x && x !== SLOT_STEWARD && K[x] && !used.has(x)){ used.add(x); slots.push({id: x, rank: K[x], by: 'you'}); } else slots.push('s'); }
+  for (let i = 0; i < SLOTS_EQUIPPED; i++){ const x = raw[i]; if (typeof x === 'string' && x[0] === SLOT_FREE) slots.push(null); else if (x && x !== SLOT_STEWARD && K[x] && !used.has(x) && !isPassive(x)){ used.add(x); slots.push({id: x, rank: K[x], by: 'you'}); } else slots.push('s'); }
   const pool = stewardOrder(h, K, [...used, ...down]); let k = 0;
   for (let i = 0; i < slots.length; i++) if (slots[i] === 's'){ const id = pool[k++]; slots[i] = id ? {id, rank: K[id], by: 'steward'} : null; }
   return slots;
 }
 const stewardOrder = (h, K, mine) => { const pr = id => { const S = (SKILLS[h.cls] || {})[id] || (SUB_SKILLS[id] && SUB_SKILLS[id].row); if (S) return (KIND_V[S[2]] || 1)*10 + K[id] + (S[1] ? 0 : 3) + (SUB_SKILLS[id] ? 4 : 0) + (h.cls === 'paladin' && S[2] === 'revive' ? 6 : 0); return {M: 200, L: 300, A: 400}[RARE[h.cls][id][1]] + RARE[h.cls][id][2]; };
-  return Object.keys(K).filter(id => !mine.includes(id)).sort((a, b) => (pr(b) - pr(a)) || (K[b] - K[a])); };
+  return Object.keys(K).filter(id => !mine.includes(id) && !isPassive(id)).sort((a, b) => (pr(b) - pr(a)) || (K[b] - K[a])); };
 /* the player's hand on the slots: carry a known skill (into a free slot, or the slot given), set one down (its slot stays
    free), or give a slot back to the Steward; each returns {ok, slot, was} for the view's words */
 const isDown = x => typeof x === 'string' && x[0] === SLOT_FREE && x.length > 1;
 const handSlots = (h, g, keep) => { const raw = h.loadout || [], S = loadoutSlots(h, g), down = raw.filter(isDown).map(x => x.slice(1)).filter(id => id !== keep);
   const L = S.map(z => !z ? SLOT_FREE : z.by === 'you' ? z.id : SLOT_STEWARD);
   return L.concat(down.filter(id => !L.includes(id)).map(id => SLOT_FREE + id)); };      /* (past the four: the skills set down, which the Steward leaves alone) */
-export function carrySkill(h, id, g, slot){ const K = known(h, g); if (!K[id]) return {ok: false, why: 'unknown'};
+export function carrySkill(h, id, g, slot){ const K = known(h, g); if (!K[id]) return {ok: false, why: 'unknown'}; if (isPassive(id)) return {ok: false, why: 'passive'};
   const S = loadoutSlots(h, g), L = handSlots(h, g, id), at = S.findIndex(z => z && z.id === id);
   if (at >= 0 && S[at].by === 'you' && slot == null) return {ok: false, why: 'carried', slot: at};
   const i = slot != null ? slot : S.findIndex(z => !z); if (i < 0 || i >= SLOTS_EQUIPPED) return {ok: false, why: 'full'};
@@ -318,9 +324,9 @@ export function setDownSkill(h, id, g){ const S = loadoutSlots(h, g), at = S.fin
   const L = handSlots(h, g); L[at] = SLOT_FREE; if (!L.includes(SLOT_FREE + id)) L.push(SLOT_FREE + id); h.loadout = L; h.loadoutSet = true; return {ok: true, slot: at}; }
 export function stewardSlot(h, slot, g){ const L = handSlots(h, g); L[slot] = SLOT_STEWARD; h.loadout = L; h.loadoutSet = true; const z = loadoutSlots(h, g)[slot]; return {ok: true, slot, id: z && z.id}; }
 function oldLoadout(h, g){
-  const K = known(h, g), mine = (h.loadout || []).filter(id => K[id]).slice(0, SLOTS_EQUIPPED);
+  const K = known(h, g), mine = (h.loadout || []).filter(id => K[id] && !isPassive(id)).slice(0, SLOTS_EQUIPPED);
   const pr = id => { const S = (SKILLS[h.cls] || {})[id] || (SUB_SKILLS[id] && SUB_SKILLS[id].row); if (S) return (KIND_V[S[2]] || 1)*10 + K[id] + (S[1] ? 0 : 3) + (SUB_SKILLS[id] ? 4 : 0) + (h.cls === 'paladin' && S[2] === 'revive' ? 6 : 0); return {M: 200, L: 300, A: 400}[RARE[h.cls][id][1]] + RARE[h.cls][id][2]; };      // (a subclass's skill a little ahead of the calling's own)      // the rarest first, then by use (a book skill a touch ahead), then rank
-  const order = Object.keys(K).filter(id => !mine.includes(id)).sort((a, b) => (pr(b) - pr(a)) || (K[b] - K[a]));
+  const order = Object.keys(K).filter(id => !mine.includes(id) && !isPassive(id)).sort((a, b) => (pr(b) - pr(a)) || (K[b] - K[a]));
   const out = mine.concat(order).slice(0, SLOTS_EQUIPPED);
   // one stun or mark carried where the calling has one (the user, 11 Nov: so the fight plan's timing shows without the
   // player setting it): in the place of the Steward's last pick, never a skill the player set and never a heal or revive
@@ -339,7 +345,7 @@ export const nextSkill = h => { const S = SKILLS[h.cls] || {}; const nx = Object
 export const rankMul = rank => 1 + .15*((rank || 1) - 1);
 /* toggle a skill on a hero's four (the player's choice) */
 export function toggleSkill(h, id, g){
-  const K = known(h, g); if (!K[id]) return 'unknown';
+  const K = known(h, g); if (!K[id]) return 'unknown'; if (isPassive(id)) return 'passive';
   if (loadoutSlots(h, g).some(z => z && z.id === id)){ setDownSkill(h, id, g); return 'off'; }
   const r = carrySkill(h, id, g); if (r.ok) return 'on';
   carrySkill(h, id, g, SLOTS_EQUIPPED - 1); return 'swap';

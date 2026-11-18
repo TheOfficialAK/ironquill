@@ -10,7 +10,7 @@
    last few lessons, for the sheet). No dice. */
 import { whole } from './numfmt.js';
 import { HOUR, dayNo } from './realm.js';
-import { SKILLS, MAX_RANK, known, loadout, skillOf } from './skills.js';
+import { SKILLS, MAX_RANK, known, loadout, fightSkills, skillOf } from './skills.js';
 import { awayNames } from './company.js';
 import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen, fixTreasury } from './treasury.js';
 
@@ -33,7 +33,7 @@ const lessonsOf = h => Object.values(h.lessons || {}).reduce((a, n) => a + n, 0)
 /* the skill a hero would take a lesson in: of the four they carry (by level, not book-only or rare), the lowest rank under 5 */
 export function lessonFor(g, h){
   if (lessonsOf(h) >= TRAINER_TUNE.max) return null; const K = known(h, g);
-  const cands = loadout(h, g).map(s => s.id).filter(id => SKILLS[h.cls] && SKILLS[h.cls][id] && K[id] < MAX_RANK).sort((a, b) => K[a] - K[b] || (a < b ? -1 : 1));
+  const cands = fightSkills(h, g).map(s => s.id).filter(id => SKILLS[h.cls] && SKILLS[h.cls][id] && K[id] < MAX_RANK).sort((a, b) => K[a] - K[b] || (a < b ? -1 : 1));
   return cands[0] || null;
 }
 /* who of a calling could still learn (for the sheet and the Steward) */

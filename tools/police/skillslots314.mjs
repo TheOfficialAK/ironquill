@@ -11,7 +11,7 @@ const imp = p => import(new URL('../../' + p, import.meta.url));
 
 export function slotFaults(S, CL){
   const out = [], ids = h => S.loadout(h).map(z => z.id);
-  for (const cls of CL) for (const lv of [3, 12, 30, 60]){ const h = {cls, lv}, K = Object.keys(S.known(h)), at = `${cls} level ${lv}`;
+  for (const cls of CL) for (const lv of [3, 12, 30, 60]){ const h = {cls, lv}, K = Object.keys(S.known(h)).filter(id => !(S.isPassive && S.isPassive(id))), at = `${cls} level ${lv}`;
     const before = ids(h); if (before.length < Math.min(4, K.length)) out.push(F('error', 'logic', `A fresh ${at} carries ${before.length} skills with ${K.length} known.`, 'src/sim/skills.js loadout'));
     if (!before.length) continue;
     const down = before[0]; S.setDownSkill(h, down);
