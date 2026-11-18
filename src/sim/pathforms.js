@@ -159,9 +159,9 @@ const lc = s => s.charAt(0).toLowerCase() + s.slice(1);
 export const FORM_TIPS = Object.assign({
   pathForm: {title: 'Higher forms', what: 'At level 40 every path grows into one higher form of its own: a new title in the path\'s place, one skill to carry, one always on, and a change to the hero\'s look.',
     forWhat: 'It fills the long stretch between a path\'s skills at 30 and 60. The carried skill competes for the four seats; the always-on one takes no seat.',
-    how: 'Nothing to choose: a hero with a path reaches it at level 40, and it is marked at their next rest (a camp, a town or the hall), told in the feed and on their page. Squads\' heroes, stand-ins, recruits and other guilds\' heroes reach it too.', page: 'callings'}},
+    how: 'Nothing to choose: a hero with a path reaches it at level 40, marked at their next rest and told in the feed and on their page; the Steward carries its skill unless you set the four. Every hero with a path reaches it.', page: 'callings'}},
   Object.fromEntries(Object.entries(FORMS).map(([p, F]) => ['form:' + p, {title: F[0], what: `${F[1]} The ${SUBS[p][0]}'s higher form.`,
-    forWhat: `Carried: ${Object.values(F[2])[0][0]} (${lc(Object.values(F[2])[0][5])}) Always on: ${F[3].name} (${lc(F[3].desc)}) Look: ${lc(F[4])}`,
+    forWhat: `To carry: ${Object.values(F[2])[0][0]}. Always on: ${F[3].name}, ${lc(F[3].desc)}`,
     how: `A ${SUBS[p][0]} reaches it at level ${FORM_LV}, marked at their next rest. Nothing to choose; it follows the path.`, page: 'callings'}])),
   Object.fromEntries(Object.values(FORMS).map(F => ['skill:' + F[3].id, {title: F[3].name, what: `${F[0]}'s always-on skill: ${lc(F[3].desc)}`, forWhat: 'Always on once the form is reached: it takes no seat among the four carried.',
     how: `Comes with the higher form at level ${FORM_LV}; nothing to carry or set.`, page: 'callings'}])));
