@@ -4,6 +4,13 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-324', date: '18 Nov', lines: [
+    'Big towns have more people looking for a guild: four in a town, six in a port, eight in the capital.',
+    'Shops, jewellers, trading posts and libraries keep a wider choice the bigger the place.',
+    'Stables sell more than the next mount up in bigger places, and only what you pick is bought.',
+    'Horses at their rails and the animals about the place graze, look about and swish their tails.',
+    'The Company\'s heroes always say where they are on the HEROES list, never just "out of the hall".',
+  ]},
   {v: 'iq-m5-323c', date: '18 Nov', lines: [
     'HIRE and LET GO on the household sheet answer the tap again.',
   ]},

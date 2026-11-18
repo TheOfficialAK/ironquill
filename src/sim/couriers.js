@@ -67,8 +67,8 @@ function lineRaw(g, place, o){
   if (o.k === 'recruit'){ const p = recruitsAt(g, place, o.svc).find(q => q.key === o.key); return p ? {price: p.fee, rec: p} : null; }
   if (o.k === 'draughts') return {price: draughtCost(g, place) * o.n};
   if (o.k === 'gem'){ const q = gemsAt(g, place).find(z => z.key === o.key); return q ? {price: q.price, gem: q} : null; }
-  if (o.k === 'book'){ const b = bookAt(g, place); return b && b.key === o.key ? {price: b.price, book: b} : null; }
-  if (o.k === 'mount'){ const m = mountAt(g, place); return m && m.tier === o.tier ? {price: m.price, mount: m} : null; }
+  if (o.k === 'book'){ const b = bookAt(g, place, o.key); return b && b.key === o.key ? {price: b.price, book: b} : null; }
+  if (o.k === 'mount'){ const m = mountAt(g, place, o.tier); return m && m.tier === o.tier ? {price: m.price, mount: m} : null; }
   return null;
 }
 /* why a courier cannot go now, or null */

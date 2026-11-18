@@ -56,7 +56,7 @@ export function buyItem(g, uid, intoStash){
   note(g, `Bought ${the(it.name)} at the merchant for ${it.price} gold.`); return 'ok';
 }
 export function buyDraughts(g, n){ const T = fixTown(g), cost = draughtPrice(g) * n; if (g.gold < cost) return 'cost'; spend(g, cost, 'purchases'); T.draughts += n; return 'ok'; }
-export function buyStable(g){ const R = g.realm, t = (R.stable || 0) + 1, S = STABLE[t]; if (!S) return 'max'; if (g.gold < S.cost) return 'cost'; spend(g, S.cost, 'purchases'); R.stable = t; note(g, `The guild buys ${S.name.toLowerCase()}: travel is ${Math.round((1 - S.speed)*100)}% faster.`); return 'ok'; }
+export function buyStable(g, tier){ const R = g.realm, t = tier || (R.stable || 0) + 1, S = STABLE[t]; if (!S) return 'max'; if (t <= (R.stable || 0)) return 'have';      /* (the tier the player chose: never the next one by a second tap, never one the guild has, iq-m5-324) */ if (g.gold < S.cost) return 'cost'; spend(g, S.cost, 'purchases'); R.stable = t; note(g, `The guild buys ${S.name.toLowerCase()}: travel is ${Math.round((1 - S.speed)*100)}% faster.`); return 'ok'; }
 export function mend(g, name){ const h = g.heroes[name]; if (!h || !injured(g, h)) return 'fine'; const c = mendCost(g, h); if (g.gold < c) return 'cost'; spend(g, c, 'purchases'); h.injuredUntil = g.clock; note(g, `The temple mends ${name} for ${c} gold.`); return 'ok'; }
 
 /* before a contract the Steward shops by the Charter's Purse: draughts for the road, and a clear upgrade off the shelf */

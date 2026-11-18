@@ -112,6 +112,10 @@ export function continuity(g, prev){
   if (C.members.length > seatsFor(g)) add('company', null, `the Company has ${C.members.length} members and ${seatsFor(g)} seats`);
   for (const f of FOUNDERS) if (g.heroes[f.name] && !C.members.includes(f.name)) add('company', f.name, `${f.name}, a founder, is not in the Company`);
   for (const n of C.members) if (!g.heroes[n]) add('company', n, `${n} is in the Company but is not a hero of the guild`);
+  // nobody of the Company left behind (iq-m5-324): while the Company is away a member travels or fights with it, is
+  // carried with it, mends at the healers or makes their way to it, or is out on a run by your hand; never just out
+  if (T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')){ const away = n => ((g.realm.rejoin || []).some(q => q.name === n)) || ((g.realm.loans || []).some(L => L.name === n)) || ((g.squads && g.squads.list) || []).some(s => s.trip && (s.trip.party || s.members).includes(n));
+    for (const n of C.members) if (g.heroes[n] && !(T.party || []).includes(n) && !(T.carry || []).includes(n) && !away(n) && !arrivedLately(g, n)) add('company', n, `${n} is of the Company but neither with it, on the way to it, mending nor out on a run`); }
   // a change in the Company (iq-m5-093): never more than four set out or fight, and nobody goes with it who is neither of
   // it nor keeping a seat for a member still on the way
   if (T && T.party && T.phase !== 'home'){ const fit = T.party.filter(n => g.heroes[n] && !injured(g, g.heroes[n])), keep = keptWith(g);

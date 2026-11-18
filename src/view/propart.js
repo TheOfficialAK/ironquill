@@ -321,26 +321,47 @@ function wheel(cx, cy, r, ax, m, out, turn){ /* turn: the spokes turned on by a 
   for (let k = 0; k < n; k++){ const a = (k + .5 + (turn || 0))/n*Math.PI*2, c = Math.cos(a), s = Math.sin(a), at = rr => ax === 'x' ? [cx, cy + c*rr/K, r + s*rr] : [cx + c*rr/K, cy, r + s*rr];
     out.push(rod(at(hub*.7), at(r - 2), r >= 8 ? .7 : .55, 'wood', {noLine: true})); }                    // the spokes
   out.push(rod(A(1.6), B(1.6), hub, m || 'oak'), rod(A(2.3), B(2.3), hub*.55, 'iron')); }                    // the hub and its cap
-/* a horse standing along +x (head at +x), feet on the ground at x0..x0 + 1.5, centred on y; frame swings its legs */
-function horse(x0, y, coat, frame, out){ const H = 22, L = 1.35, mx = x0 + L/2, sw = frame ? 3 : -3;
+/* a horse standing along +x (head at +x), feet on the ground at x0..x0 + 1.5, centred on y; frame swings its legs;
+   p (iq-m5-324, the user: "the animals don't move"), a pose at its ease: k the head lowered to the grass (0 to 1), look
+   the head turned to one side, tail swished to one side, cock a hind hoof rested on its toe, stamp a fore hoof lifted,
+   ear the ears laid back; the feet that bear its weight never move */
+function horse(x0, y, coat, frame, out, p){ const H = 22, L = 1.35, mx = x0 + L/2, sw = frame ? 3 : -3; p = p || {};
+  const k = p.k || 0, ly0 = (p.look || 0)*.1, hx = x0 + L*(1.12 + .1*k), hz = H + 11 - 15*k + (p.look ? 1.5 : 0), hy = y + ly0;
   out.push(ell(mx, y, H, L*.48, .26, 7.5, coat));                                              // the body
-  out.push(ell(x0 + L*.92, y, H + 8, .2, .15, 7, coat), rod([x0 + L*.8, y, H + 3], [x0 + L*1.02, y, H + 13], 4.2, coat));        // the neck
-  out.push(ell(x0 + L*1.12, y, H + 11, .24, .1, 3.6, coat), ell(x0 + L*1.2, y, H + 9, .1, .08, 2.6, coat));                    // the head and muzzle
-  out.push(rod([x0 + L*1.04, y - .06, H + 15], [x0 + L*1.06, y - .06, H + 17], 1, coat), rod([x0 + L*1.04, y + .06, H + 15], [x0 + L*1.06, y + .06, H + 17], 1, coat));   // ears
-  out.push(rod([x0 + L*.82, y, H + 14], [x0 + L*.98, y, H + 6], 2.2, 'mane'), rod([x0 + .02, y, H + 4], [x0 - .18, y, H - 10], 2, 'mane'));    // mane and tail
-  for (const [lx, ly, ph] of [[x0 + L*.2, y - .13, 1], [x0 + L*.2, y + .13, -1], [x0 + L*.8, y - .13, -1], [x0 + L*.8, y + .13, 1]]){ const d = sw*ph/K;
+  out.push(ell(x0 + L*.92, y, H + 8 - 4*k, .2, .15, 7, coat), rod([x0 + L*.8, y, H + 3], [x0 + L*(1.02 + .08*k), y + ly0*.6, H + 13 - 12*k], 4.2, coat));        // the neck, bowed when it grazes
+  out.push(ell(hx, hy, hz, .24, .1, 3.6, coat), ell(hx + L*.08, hy, hz - 2 - 2*k, .1, .08, 2.6, coat));                    // the head and muzzle
+  const ex = hx - L*.08 - (p.ear ? .05 : 0), ez = hz + 4, et = p.ear ? 1 : 2;
+  out.push(rod([ex, hy - .06, ez], [ex + (p.ear ? -.06 : .02), hy - .06, ez + et], 1, coat), rod([ex, hy + .06, ez], [ex + (p.ear ? -.06 : .02), hy + .06, ez + et], 1, coat));   // ears
+  out.push(rod([x0 + L*.82, y, H + 14 - 6*k], [x0 + L*(.98 + .06*k), y + ly0*.5, H + 6 - 8*k], 2.2, 'mane'), rod([x0 + .02, y, H + 4], [x0 - .18 + Math.abs(p.tail || 0)*.04, y + (p.tail || 0)*.16, H - 10 + Math.abs(p.tail || 0)*3], 2, 'mane'));    // mane and tail
+  for (const [lx, ly, ph, i] of [[x0 + L*.2, y - .13, 1, 0], [x0 + L*.2, y + .13, -1, 1], [x0 + L*.8, y - .13, -1, 2], [x0 + L*.8, y + .13, 1, 3]]){ const d = sw*ph/K;
+    if (p.cock && i === 1){ out.push(rod([lx, ly, H - 4], [lx + .02, ly, 9], 2, coat), rod([lx + .02, ly, 9], [lx + .1, ly, 4], 1.4, coat), box(lx + .06, ly - .05, 2.2, lx + .16, ly + .05, 4.2, 'black')); continue; }      // a hind hoof rested on its toe
+    if (p.stamp && i === 3){ out.push(rod([lx, ly, H - 4], [lx + .06, ly, 10], 2, coat), rod([lx + .06, ly, 10], [lx + .02, ly, 5], 1.4, coat), box(lx - .03, ly - .05, 3.5, lx + .07, ly + .05, 5.5, 'black')); continue; }      // a fore hoof lifted to stamp
     out.push(rod([lx, ly, H - 4], [lx + d*.5, ly, 8], 2, coat), rod([lx + d*.5, ly, 8], [lx + d, ly, 1.5], 1.4, coat), box(lx + d - .05, ly - .05, 0, lx + d + .05, ly + .05, 2, 'black')); }
   out.push(rod([x0 + L*.62, y - .27, H + 2], [x0 + L*.62, y + .27, H + 2], 2.4, 'leather', {noLine: true}));         // the collar strap
   out.push(ell(x0 + L*.86, y, H + 5, .1, .27, 4, 'leather'));                                                         // the collar
   return out; }
+/* an animal's poses at its ease, by index (p above), and the order it goes through them: each segment [pose, seconds];
+   a tethered horse or mule picks its way through these on its own clock (idlePose), so no two move in step */
+export const EASE_POSES = [{}, {tail: -1}, {tail: 1}, {k: .5}, {k: 1}, {k: 1, tail: 1}, {look: -1}, {look: 1}, {cock: 1}, {ear: 1}, {stamp: 1}, {k: 1, ear: 1}];
+const EASE_RUN = [[0, 3], [1, .3], [2, .3], [1, .3], [0, 2.5], [3, .5], [4, 2.5], [5, .3], [4, .3], [5, .3], [4, 2], [11, .3], [4, 1.5], [3, .5], [0, 2], [6, 1.6], [0, .6], [7, 1.4], [0, 1.5], [9, .25], [0, 2],
+  [8, 5], [0, 1.5], [2, .3], [1, .3], [0, 2], [10, .35], [0, .4], [10, .3], [0, 3], [3, .5], [4, 3.5], [3, .5], [0, 2.5], [6, 1.2], [0, 2]];
+const EASE_LEN = EASE_RUN.reduce((a, q) => a + q[1], 0);
+export function idlePose(now, ph){ const T = (now + ph*EASE_LEN) % EASE_LEN; let t = T; for (const [i, d] of EASE_RUN){ if (t < d) return i; t -= d; } return 0; }
+/* the models with an animal standing in them, and whether this variant has one (view/world.js draws them at their ease) */
+export const AT_EASE_MODELS = {hitchrail: v => lookOf(v) % 2 === 1, packmule: () => true};
 /* a pack mule (iq-m5-100) along +x: shorter than a horse, long ears and a pale muzzle, a pack saddle with two panniers
    and a rolled bundle on top */
-function mule(x0, y, coat, out){ const H = 16, L = 1.1, mx = x0 + L/2;
-  out.push(ell(mx, y, H, L*.47, .23, 6.2, coat), ell(x0 + L*.92, y, H + 6, .16, .12, 5.6, coat), rod([x0 + L*.8, y, H + 2], [x0 + L*1.0, y, H + 9], 3.4, coat));
-  out.push(ell(x0 + L*1.1, y, H + 8, .21, .09, 3, coat), ell(x0 + L*1.19, y, H + 6.8, .09, .07, 2.2, 'cream'));
-  out.push(rod([x0 + L*1.03, y - .06, H + 10], [x0 + L*.98, y - .09, H + 17], 1, coat), rod([x0 + L*1.03, y + .06, H + 10], [x0 + L*.98, y + .09, H + 17], 1, coat));      // the long ears
-  out.push(rod([x0 + L*.82, y, H + 10], [x0 + L*.97, y, H + 4], 1.4, 'mane'), rod([x0 + .02, y, H + 1], [x0 - .1, y, H - 9], 1.1, 'mane'));
-  for (const [lx, ly] of [[x0 + L*.2, y - .12], [x0 + L*.2, y + .12], [x0 + L*.8, y - .12], [x0 + L*.8, y + .12]]) out.push(rod([lx, ly, H - 4], [lx, ly, 1.5], 1.7, coat), box(lx - .05, ly - .05, 0, lx + .05, ly + .05, 2, 'black'));
+function mule(x0, y, coat, out, p){ const H = 16, L = 1.1, mx = x0 + L/2; p = p || {};
+  const k = p.k || 0, ly0 = (p.look || 0)*.08, hx = x0 + L*(1.1 + .1*k), hz = H + 8 - 11*k + (p.look ? 1 : 0), hy = y + ly0;
+  out.push(ell(mx, y, H, L*.47, .23, 6.2, coat), ell(x0 + L*.92, y, H + 6 - 3*k, .16, .12, 5.6, coat), rod([x0 + L*.8, y, H + 2], [x0 + L*(1.0 + .08*k), y + ly0*.6, H + 9 - 9*k], 3.4, coat));
+  out.push(ell(hx, hy, hz, .21, .09, 3, coat), ell(hx + L*.09, hy, hz - 1.2 - 2*k, .09, .07, 2.2, 'cream'));
+  const ex = hx - L*.07, ez = hz + 2, eb = p.ear ? -.09 : -.05;
+  out.push(rod([ex, hy - .06, ez], [ex + eb, hy - .09, ez + (p.ear ? 5 : 7)], 1, coat), rod([ex, hy + .06, ez], [ex + eb, hy + .09, ez + (p.ear ? 5 : 7)], 1, coat));      // the long ears
+  out.push(rod([x0 + L*.82, y, H + 10 - 5*k], [x0 + L*(.97 + .06*k), y + ly0*.5, H + 4 - 6*k], 1.4, 'mane'), rod([x0 + .02, y, H + 1], [x0 - .1, y + (p.tail || 0)*.12, H - 9 + Math.abs(p.tail || 0)*2], 1.1, 'mane'));
+  [[x0 + L*.2, y - .12], [x0 + L*.2, y + .12], [x0 + L*.8, y - .12], [x0 + L*.8, y + .12]].forEach(([lx, ly], i) => {
+    if (p.cock && i === 1) out.push(rod([lx, ly, H - 4], [lx + .08, ly, 3.5], 1.7, coat), box(lx + .03, ly - .05, 2, lx + .13, ly + .05, 4, 'black'));      // a hind hoof rested
+    else if (p.stamp && i === 3) out.push(rod([lx, ly, H - 4], [lx + .04, ly, 4.5], 1.7, coat), box(lx - .01, ly - .05, 3, lx + .09, ly + .05, 5, 'black'));      // a fore hoof lifted
+    else out.push(rod([lx, ly, H - 4], [lx, ly, 1.5], 1.7, coat), box(lx - .05, ly - .05, 0, lx + .05, ly + .05, 2, 'black')); });
   out.push(box(mx - .26, y - .25, H + 3, mx + .26, y + .25, H + 6.5, 'red', {noLine: true}));      // the saddle cloth
   for (const s of [-1, 1]) out.push(box(mx - .22, y + s*.26 - .07, H - 5, mx + .22, y + s*.26 + .07, H + 5, 'leather'));      // the panniers
   out.push(rod([mx - .24, y, H + 9], [mx + .24, y, H + 9], 3, 'canvas'), rod([mx - .1, y - .26, H + 9], [mx - .1, y + .26, H + 9], .4, 'rope', {noLine: true}));
@@ -1789,8 +1810,8 @@ export const MODELS = {
     for (const [x, y] of [[.77, .43], [.91, .43], [.77, .57], [.91, .57]]) s.push(box(x - .012, y - .012, 25.5, x + .012, y + .012, 30.5, 'iron', {noLine: true}));
     return {w: 1, h: 1, solids: s}; },
   // a hitching rail (2x1): a horse tied to it, saddled (v odd; coat by v), or a bucket and hay; v >= 8 turned
-  hitchrail: (v) => { const s = [box(.08, .08, 0, .18, .18, 20, 'oak'), box(1.82, .08, 0, 1.92, .18, 20, 'oak'), rod([.08, .13, 18], [1.92, .13, 18], 1.3, 'oak')], rot = v >= 8;
-    if (v % 2){ const coat = ['bay', 'chestnut', 'dapple', 'black'][(v >> 1) % 4]; horse(.16, .56, coat, 0, s); s.push(ell(.8, .56, 30.5, .24, .28, 2.6, 'leather'), box(.66, .27, 22, .94, .29, 30, 'red', {noLine: true}), rod([1.66, .5, 31], [1.5, .13, 18.5], .4, 'leather', {noLine: true})); }
+  hitchrail: (v, sd, c, pose) => { const s = [box(.08, .08, 0, .18, .18, 20, 'oak'), box(1.82, .08, 0, 1.92, .18, 20, 'oak'), rod([.08, .13, 18], [1.92, .13, 18], 1.3, 'oak')], rot = v >= 8;
+    if (v % 2){ const coat = ['bay', 'chestnut', 'dapple', 'black'][(v >> 1) % 4], P = EASE_POSES[pose | 0] || {}; horse(.16, .56, coat, 0, s, P); s.push(ell(.8, .56, 30.5, .24, .28, 2.6, 'leather'), box(.66, .27, 22, .94, .29, 30, 'red', {noLine: true}), rod([1.66 + .1*(P.k || 0), .5 + (P.look || 0)*.1, 31 - 15*(P.k || 0)], [1.5, .13, 18.5], .4, 'leather', {noLine: true})); }      /* (the rein to the rail follows the head) */
     else s.push(cone(.6, .5, .1, .13, 0, 7, 'oak', {cut: [cyl(.6, .5, .1, 2, 12, 'oak')]}), cyl(.6, .5, .1, 0, 5.6, 'water', {noShadow: true, noLine: true}), ell(1.25, .13, 17.5, .2, .1, 4, 'leather'), box(1.12, .07, 9, 1.38, .09, 17, 'red', {noLine: true}), ell(1.4, .6, 1.5, .22, .18, 3.2, 'hay', {noShadow: true}));
     return {w: 2, h: 1, solids: turn(s, rot)}; },
   // a tent (2x2): a ridge tent (v < 4) or a round pavilion with a pennant (v >= 4), its cloth by v % 4
@@ -2146,7 +2167,7 @@ export const MODELS = {
     s.push(box(.2, .26, 3.6, 1.8, .74, 4.6, 'canvas'), box(1.4, .3, 4.6, 1.74, .7, 6, ['blue', 'red', 'green', 'ochre'][v % 4]));
     return {w: 2, h: 1, solids: s, dims: {long: 1.75*K, lie: 4.6}}; },
   // a pack mule tethered to a picket: shorter than a horse, long ears, a pack saddle with panniers and a rolled bundle
-  packmule: (v) => { const s = [], coat = ['bay', 'dapple', 'black', 'chestnut'][v % 4]; mule(.3, .52, coat, s);
+  packmule: (v, sd, c, pose) => { const s = [], coat = ['bay', 'dapple', 'black', 'chestnut'][v % 4]; mule(.3, .52, coat, s, EASE_POSES[pose | 0]);
     s.push(rod([1.92, .5, 0], [1.92, .5, 14], .8, 'oak'), rod([1.48, .52, 21], [1.92, .5, 12], .3, 'rope', {noLine: true}));
     return {w: 2, h: 1, solids: s}; },
   // a rock overhang: a shelf of the country's stone over a dry hollow (the mountains and the Frostspine; basalt in the
@@ -3053,14 +3074,14 @@ for (const [id, f] of Object.entries(TALLER)){ const fn = MODELS[id]; MODELS[id]
 /* the cache: one painting per model and variant, kept within a pixel budget (about 4 million pixels, 16 MB; the
    least recently drawn painted again when it is wanted again) */
 const ART = new PixelLru('props 3D', 4e6, A => A.px + (A.sh ? A.sh.cv.width*A.sh.cv.height : 0));
-export function art(type, v, cond, season){ const g = artSteps(type, v, cond, season); let r; while (!(r = g.next()).done); return r.value; }
+export function art(type, v, cond, season, pose){ const g = artSteps(type, v, cond, season, pose); let r; while (!(r = g.next()).done); return r.value; }
 /* the same, a slice at a time (artSteps yields while it paints; done, it returns the painting, cached as art's) */
-export function* artSteps(type, v, cond, season){ v = v | 0; type = modelOf(type); const off = unlitOf(season); if (off) season = season.replace(UNLIT, '') || null;
+export function* artSteps(type, v, cond, season, pose){ v = v | 0; const season0 = season; pose = pose | 0; type = modelOf(type); const off = unlitOf(season); if (off) season = season.replace(UNLIT, '') || null;
   const c = cond === 'burned' || cond === 'ruined' ? cond : '', cin = season === 'cinder', se = !cin && season && SEASONAL.has(type) && season !== 'summer' ? season : '';
-  const k = artKey(type, v) + (c ? ':' + c : '') + (se ? '~' + se : '') + (cin ? '#c' : '') + (off ? '!u' : ''); let A = ART.get(k);      // one painting per look and turn, however the variant says it
-  if (!A){ const lk = lookOf(v), md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c); md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (se) md.solids = seasonal(md.solids, se, md.seed); if (cin) md.solids = cindered(md.solids, CLOTHED.has(type)); if (off) md.solids = unlit(md.solids, type);
+  const k = artKey(type, v) + (c ? ':' + c : '') + (se ? '~' + se : '') + (cin ? '#c' : '') + (off ? '!u' : '') + (pose ? '%' + pose : ''); let A = ART.get(k);      /* (an animal's pose at its ease, iq-m5-324) */      // one painting per look and turn, however the variant says it
+  if (!A){ const lk = lookOf(v), md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c, pose); md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (se) md.solids = seasonal(md.solids, se, md.seed); if (cin) md.solids = cindered(md.solids, CLOTHED.has(type)); if (off) md.solids = unlit(md.solids, type);
     turnModel(md, rotOf(type, v)); A = yield* paintModelSteps(md); const B = ART.get(k); if (B) return B;      // (painted meanwhile by a frame that could not wait)
-    A.type = type; A.gate = !!md.gate; A.cond = c; A.season = se; A.rot = rotOf(type, v); ART.set(k, A); }
+    A.type = type; A.gate = !!md.gate; A.cond = c; A.season = se; A.rot = rotOf(type, v); A.v = v; A.look = season0; A.pose = pose; ART.set(k, A); }
   return A; }
 /* a model turned rot quarters about its footprint (30 Oct, the user: "there should be more than 1 direction it faces"):
    one quarter takes +y to +x, +x to -y and so on round (a true turn, not a mirror), its footprint swapped; its water jets,
@@ -3156,8 +3177,8 @@ export function groundArt(type, v){ const k = type + ':' + (v | 0); let C = GD.g
     const c = fn(x, y, v | 0); if (c){ const [r, g, b] = hexRGB(c); u[py*32 + px] = pack(r, g, b); } }
   q.putImageData(im, 0, 0); GD.set(k, cv); return cv; }
 const artKey = (type, v) => { const r = rotOf(type, v); return type + ':' + lookOf(v) + (r ? '@' + r : ''); };
-export const artReady = (type, v, cond, season) => { const off = unlitOf(season); if (off) season = season.replace(UNLIT, '') || null;
-  return ART.has(artKey(modelOf(type), v) + (cond === 'burned' || cond === 'ruined' ? ':' + cond : '') + (season && season !== 'cinder' && SEASONAL.has(modelOf(type)) && season !== 'summer' ? '~' + season : '') + (season === 'cinder' ? '#c' : '') + (off ? '!u' : '')); };
+export const artReady = (type, v, cond, season, pose) => { const off = unlitOf(season); if (off) season = season.replace(UNLIT, '') || null;
+  return ART.has(artKey(modelOf(type), v) + (cond === 'burned' || cond === 'ruined' ? ':' + cond : '') + (season && season !== 'cinder' && SEASONAL.has(modelOf(type)) && season !== 'summer' ? '~' + season : '') + (season === 'cinder' ? '#c' : '') + (off ? '!u' : '') + (pose ? '%' + pose : '')); };
 /* a lamp put out (iq-m5-086, the audit: "street lamps lit at noon"): the look 'unlit' (or 'cinder unlit'), its flame's
    glowing glass as cold glass by day, an oven's fire mouth dark; the same model otherwise (a material swap) */
 const UNLIT = /\s?unlit$/;

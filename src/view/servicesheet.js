@@ -15,7 +15,7 @@ import { onDay } from '../sim/calendar.js';
 import { nine, blit, spr, META } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, splitLines } from '../gfx/font.js';
 import { placeById } from '../sim/world.js';
-import { servicesAt, SERVICE_USE, inPerson, knownPlaces, shelf, recruitsAt, draughtCost, DRAUGHT_CAP, woundedHere, mendHere, honeable, honeCost, mountAt, noticesAt, gemsAt, bookAt, buyHere, bedsFree, upgradeFor, serviceName, companyIn } from '../sim/services.js';
+import { servicesAt, SERVICE_USE, inPerson, knownPlaces, shelf, recruitsAt, draughtCost, DRAUGHT_CAP, woundedHere, mendHere, honeable, honeCost, mountAt, mountsAt, noticesAt, gemsAt, bookAt, booksAt, buyHere, bedsFree, upgradeFor, serviceName, companyIn } from '../sim/services.js';
 import { courierPlan, whyNoCourier, sendCourier, couriersOut, courierLine, lineNow, walkHome, COURIER, fixCouriers } from '../sim/couriers.js';
 import { period, ledgerLine, IN_KINDS, OUT_KINDS, KIND_NOTE, SEASON_DAYS } from '../sim/ledger.js';
 import { theCamp } from '../sim/camps.js';
@@ -32,6 +32,7 @@ import { the, The } from '../sim/words.js';
 import { notable, askers, askBuy, askLine, ASK_WORD } from '../sim/display.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 import { shopScene, tavernScene, boardScene, stallSpec, SCENE_H } from './placescene.js';      // places as scenes (iq-m5-185)
+import { tavernLayout } from './scenelayout.js';      // (how many sit at the tables a bay, iq-m5-324)
 import { folkSpec, heroSpec, bust } from './portrait.js';
 const folkSpecHero = p => heroSpec({name: p.name, cls: p.cls}, []);      // a recruit's bust: their look, their calling's clothes
 import { keeperOf } from '../sim/keepers.js';
@@ -53,6 +54,8 @@ const n = v => whole(v);
 /* the courier's order, kept on the Hud while it is being put together (it is the player's, not the guild's, until sent) */
 const basketOf = (h, place) => { if (!h.basket || h.basket.place !== place) h.basket = {place, lines: []}; return h.basket; };
 const inBasket = (h, place, test) => basketOf(h, place).lines.some(test);
+/* one mount on an order at most: adding another takes the first off (the guild keeps one stable, iq-m5-324) */
+const dropMounts = (h, place, keep) => { const B = basketOf(h, place); B.lines = B.lines.filter(q => q.k !== 'mount' || q.tier === keep); };
 const toggle = (h, place, line, test) => { const B = basketOf(h, place), i = B.lines.findIndex(test); if (i >= 0) B.lines.splice(i, 1); else B.lines.push(line); };
 /* a button whose hit runs fn */
 const btn = (h, g, x, y, w, label, fn, col) => { h.button(g, x, y, w, label, null, col); h.hits[h.hits.length - 1].fn = fn; };
@@ -133,7 +136,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
     if (!R.length) B.push(h.tb(g, (G.realm.renown || 0) < 300 ? `Nobody in ${P.name} has heard enough of the guild to want to join it yet.` : 'Nobody is looking for a guild here just now. New faces come in every few days.', x + 10, w - 20, FAINT));
     // the tavern as a scene (iq-m5-185): who is looking for a guild, sat at the tables; tap one to see them here below
     const rsel = R.some(q => q.key === m.sel) ? m.sel : (R[0] || {}).key;
-    if (R.length) B.push({h: SCENE_H.tavern + 6, draw: by => tavernScene(h, g, x + 8, by, w - 16, {recruits: R, sel: rsel, page: m.bay || 0, layers: p => heroLayers({cls: p.cls, gear: {}, name: p.name}), onPick: p => { m.sel = p.key; }, onPage: pg => { m.bay = pg; }})});
+    if (R.length) B.push({h: SCENE_H.tavern + 6, draw: by => tavernScene(h, g, x + 8, by, w - 16, {recruits: R, sel: rsel, page: m.bay || 0, layers: p => heroLayers({cls: p.cls, gear: {}, name: p.name}), onPick: p => { m.sel = p.key; }, onPage: pg => { m.bay = pg; const per = tavernLayout(w - 16, R.length).per; m.sel = (R[pg*per] || {}).key || m.sel; }})});      /* (a new page of tables picks its first, so the row below is always one on show, iq-m5-324) */
     for (const p of R.filter(q => q.key === rsel)){ const test = q => q.k === 'recruit' && q.key === p.key, on = !person && inBasket(h, m.place, test), tl = wrap(p.traits.map(t => (TRAITS[t] || [t])[0]).join(' · '), w - 150), il = wrap(`${p.cls.toUpperCase()}  ·  LV ${p.lv}  ·  ACUMEN ${p.acumen.toFixed(2)}`, w - 142), ex = (il.length - 1)*9;      // (the calling's line wraps clear of the button on a narrow phone)
       B.push({h: Math.max(46, 34 + tl.length*9 + ex), draw: by => { nine(g, 'slate', x + 8, by, w - 16, Math.max(42, 30 + tl.length*9 + ex));
         bust(g, folkSpecHero(p), p.name, x + 12, by + 3, 1, {expr: 'smile', frame: false});
@@ -158,17 +161,19 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
       if (!L.length){ intro.push(h.tb(g, 'Nothing the Company carries can be honed here.', x + 10, w - 20, FAINT)); empty.v = 'NOTHING TO HONE'; }
       for (const q of L.slice(0, 12)){ const nl = wrap(`${q.hero}: ${q.it.name} (${q.it.power})`, w - 110);
         offers.push({key: 'hone:' + q.hero + ':' + q.slot, label: q.hero.split(' ')[0].toUpperCase(), ic: {k: 'item', item: q.it}, tip: {item: q.it}, rows: () => [{h: Math.max(24, nl.length*10 + 4), draw: by => { nl.forEach((l, i) => T(g, l, x + 10, by + 3 + i*10, RCOL[q.it.rar] || CREAM)); btn(h, g, x + w - 84, by, 74, `${n(c)}G`, act({hero: q.hero, slot: q.slot}, `${The(q.it.name)} is honed.`)); }}]}); } }
-    else if (U.what === 'mounts'){ const M0 = mountAt(G, m.place), test = q => q.k === 'mount', on = !person && inBasket(h, m.place, test);
-      if (!M0){ intro.push(h.tb(g, 'The guild travels by coach already. Nothing faster can be had.', x + 10, w - 20, GOLD)); empty.v = 'NOTHING FASTER'; }
-      else { intro.push(h.tb(g, `${M0.name}: the Company travels ${Math.round((1 - M0.speed)*100)}% faster on foot. ${n(M0.price)} gold here.`, x + 10, w - 20, CREAM, 6, 'mount:' + M0.tier));
-        offers.push({key: 'mount', label: M0.name.split(' ').pop().toUpperCase(), ic: {mule: M0.tier === 1, coat: MOUNT_COAT[M0.tier % MOUNT_COAT.length]}, tip: 'mount:' + M0.tier, rows: () => [{h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(M0.price)}G` : on ? 'ADDED' : `ADD  ${n(M0.price)}G`, person ? act({}, `${M0.name} joins the guild.`) : add({k: 'mount', tier: M0.tier, name: M0.name}, test, M0.name), on ? GREEN : GOLD)}]}); } }
+    else if (U.what === 'mounts'){ const ML = mountsAt(G, m.place);      /* (every tier this stables keeps above the guild's own, iq-m5-324) */
+      if (!ML.length){ intro.push(h.tb(g, (G.realm.stable || 0) >= 3 ? 'The guild travels by coach already. Nothing faster can be had.' : 'Nothing here is faster than what the guild has.', x + 10, w - 20, GOLD)); empty.v = 'NOTHING FASTER'; }
+      else intro.push(h.tb(g, ML.length > 1 ? `The stables here keep ${ML.length} ways to travel faster than the guild does now. Tap one to see it; the guild keeps one, the best it buys.` : 'Tap the stall to see what the stables can sell.', x + 10, w - 20, DIM, 6, 'mounts'));
+      for (const M0 of ML){ const test = q => q.k === 'mount' && q.tier === M0.tier, on = !person && inBasket(h, m.place, test);
+        offers.push({key: 'mount:' + M0.tier, label: M0.name.split(' ').pop().toUpperCase(), ic: {mule: M0.tier === 1, coat: MOUNT_COAT[M0.tier % MOUNT_COAT.length]}, tip: 'mount:' + M0.tier, rows: () => [h.tb(g, `${M0.name}: the Company travels ${Math.round((1 - M0.speed)*100)}% faster on foot. ${n(M0.price)} gold here.`, x + 10, w - 20, CREAM, 6, 'mount:' + M0.tier),
+          {h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(M0.price)}G` : on ? 'ADDED' : `ADD  ${n(M0.price)}G`, person ? act({tier: M0.tier}, `${M0.name} joins the guild.`) : () => { dropMounts(h, m.place, M0.tier); add({k: 'mount', tier: M0.tier, name: M0.name}, test, M0.name)(); }, on ? GREEN : GOLD)}]}); } }
     else if (U.what === 'gems'){ const Q = gemsAt(G, m.place);
       if (!Q.length){ intro.push(h.tb(g, 'The jeweller\'s tray is empty until the next delivery.', x + 10, w - 20, FAINT)); empty.v = 'THE TRAY IS EMPTY'; }
       for (const q of Q){ const test = z => z.k === 'gem' && z.key === q.key, on = !person && inBasket(h, m.place, test);
         offers.push({key: q.key, label: (GEMS[q.gem.k] || {name: 'gem'}).name.toUpperCase(), ic: {k: 'gem', col: (GEMS[q.gem.k] || {}).col}, tip: {gem: q.gem}, rows: () => [{h: 24, draw: by => { T(g, q.name.replace(/^./, c => c.toUpperCase()), x + 10, by + 6, CREAM); h.tipHit && h.tipHit(x + 8, by + 3, w - 100, 13, {gem: q.gem}); btn(h, g, x + w - 84, by, 74, person ? `${n(q.price)}G` : on ? 'ADDED' : `ADD ${n(q.price)}G`, person ? act({key: q.key}, 'The gem goes in the pouch.') : add({k: 'gem', key: q.key, name: `a ${q.name}`}, test, 'The gem'), on ? GREEN : GOLD); }}]}); } }
-    else if (U.what === 'books'){ const b = bookAt(G, m.place);
-      if (!b){ intro.push(h.tb(g, 'No skill book for sale this week.', x + 10, w - 20, FAINT)); empty.v = 'NO BOOK THIS WEEK'; }
-      else { const test = z => z.k === 'book', on = !person && inBasket(h, m.place, test), ci = CLASS_INFO[b.cls];
+    else if (U.what === 'books'){ const BL = booksAt(G, m.place);
+      if (!BL.length){ intro.push(h.tb(g, 'No skill book for sale this week.', x + 10, w - 20, FAINT)); empty.v = 'NO BOOK THIS WEEK'; }
+      for (const b of BL){ const test = z => z.k === 'book' && z.key === b.key, on = !person && inBasket(h, m.place, test), ci = CLASS_INFO[b.cls];
         offers.push({key: b.key, label: (ci ? ci.name : b.cls).toUpperCase(), ic: {k: 'book', col: ci ? `rgb(${ci.col})` : null}, tip: 'skillBook', rows: () => [h.tb(g, `A ${b.cls}'s skill book, ${n(b.price)} gold. The guild's best ${b.cls} who can learn from it does.`, x + 10, w - 20, CREAM, 6, 'skillBook'),
           {h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(b.price)}G` : on ? 'ADDED' : `ADD  ${n(b.price)}G`, person ? act({key: b.key}, 'The book is the guild\'s.') : add({k: 'book', key: b.key, name: `a ${b.cls}'s skill book`}, test, 'The book'), on ? GREEN : GOLD)}]}); } }
     // care for the hurt (iq-m5-063, sim/care.js), on the same counter: field dressings and mending draughts, in person

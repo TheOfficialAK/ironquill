@@ -123,7 +123,7 @@ const CO_STEP = 18;      /* (the Company card's chip rows: a 14-high chip and a 
 const coStep = (h, nR) => nR >= 3 ? Math.max(CO_STEP, h.thumb(0) + 1) : CO_STEP;
 import { theCamp, CAMP_TUNE } from '../sim/camps.js';
 import { campWatch, campLine } from '../sim/campnight.js';
-import { SERVICE_USE } from '../sim/services.js';
+import { SERVICE_USE, MOUNTS_N } from '../sim/services.js';
 import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from './servicesheet.js';
 import { makersSheet } from './makerssheet.js';
 import { raidsSheet, raidAskCard } from './raidsheet.js';      // RAIDS: rival halls and the war chest (iq-m5-276)
@@ -307,13 +307,23 @@ function heroActivity(G, n, hh, out, shift){
     return `Wounded, ${/CAMPED/.test(w) ? 'resting by the road with the Company' : /ROAD/.test(w) ? 'travelling with the Company' : /^(WOUNDED, )?IN /.test(w) ? 'resting in ' + w.replace(/^(WOUNDED, )?IN /, '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : 'resting at camp with the Company'}${careLine(G, hh) ? `, ${careLine(G, hh)}` : ''} (heals in ${hrs} h)`; }      // dressed or dosed (sim/care.js)
   { const q = squadOf(G, n); if (q && q.trip && (q.trip.party || q.members).includes(n) && out.has(n)) return `With ${q.name}: ${squadLine(G, q).replace(/^\w/, c => c.toLowerCase())}`; }      // where the squad is and what it is at (iq-m5-071)
   if (out.has(n)) { const w = heroWhere(G, n); if (w && /^IN /.test(w)) return `In ${w.slice(3).toLowerCase().replace(/\b\w/g, c => c.toUpperCase())} with the Company`; }
-  if (out.has(n)) return ({'ON CONTRACT': 'On a contract with the Company', 'ON THE ROAD': 'On the road with the Company', 'CAMPED BY THE ROAD': 'Camped by the road for the night', 'AT CAMP': 'At camp with the Company', 'IN GREYWATER': 'In Greywater with the Company', 'SQUAD CONTRACT': 'On a squad contract', 'SQUAD ON ROAD': 'On the road with their squad'})[heroWhere(G, n)] || 'Out of the hall';
+  if (out.has(n)){ const L = loanOf(G, n); if (L){ const t = loanLine(G, L), c = t.startsWith(n + ' is ') ? t.slice(n.length + 4) : t; return c.replace(/^./, ch => ch.toUpperCase()); } }      /* (on a Party Finder run, lent for a day or at a hunt: where, with whom and when back; it had read only "Out of the hall", iq-m5-324) */
+  if (out.has(n)){ const w = heroWhere(G, n) || '', T = G.realm && G.realm.trip;
+    if (/EPIC/.test(w)) return 'On an epic journey with the Company';
+    if (/^WOUNDED, /.test(w) && T && (T.carry || []).includes(n)){ const at = T.phase === 'delve' && T.site ? siteById(T.site) : null;      /* (carried while hurt, mended since: they join in when the Company next sets out) */
+      return at ? `Mended at the Company's camp at ${at.name}; goes in with it next time` : T.phase === 'out' || T.phase === 'back' ? 'Mended, travelling with the Company' : 'Mended, resting with the Company'; } }
+  if (out.has(n)) return ({'ON CONTRACT': 'On a contract with the Company', 'ON THE ROAD': 'On the road with the Company', 'CAMPED BY THE ROAD': 'Camped by the road for the night', 'AT CAMP': 'At camp with the Company', 'IN GREYWATER': 'In Greywater with the Company', 'SQUAD CONTRACT': 'On a squad contract', 'SQUAD ON ROAD': 'On the road with their squad'})[heroWhere(G, n)] || awayWords(G, n);
   if (injured(G, hh)){ const hrs = Math.max(1, Math.round((hh.injuredUntil - G.clock) / DAY * 24)); return `Wounded: mending, ${hrs} hour${hrs === 1 ? '' : 's'} to go`; }
   const d = hh.duty || 'party';
   if (d === 'guard') return shift.post.includes(n) ? 'On guard at the treasure room' : 'Off shift, asleep';
   return {party: 'Resting between contracts', train: G.rooms.yard ? 'Training in the yard' : 'Training (no yard yet)', build: G.project ? 'Working on the building site' : 'Waiting for building work',
     smith: G.rooms.forge ? 'At the forge' : 'Waiting for a forge', rest: 'Resting'}[d] || 'At the hall';
 }
+/* never the bare "Out of the hall": what heroWhere says in a sentence, else with the Company where it is (iq-m5-324) */
+function awayWords(G, n){ const w = heroWhere(G, n), T = G.realm && G.realm.trip;
+  if (w) return w.toLowerCase().replace(/^./, c => c.toUpperCase()).replace(/\b(in|at) (\w)/g, (m0, a, c) => a + ' ' + c.toUpperCase());
+  if (T && T.site && siteById(T.site)) return `With the Company, bound for ${siteById(T.site).name}`;
+  return 'Away from the hall with the Company'; }
 /* stress beside the mood (iq-m5-190): STRESS, four pips and its word; Shaken or a virtue at its right */
 const STRESS_COL = ['#8fd46a', '#e8d070', '#ffb070', '#ff7060'];
 function stressBar(H, g, x, y, w, v, mark){ const i = Math.max(0, Math.min(3, Math.floor((v || 0)*4)));
@@ -2307,13 +2317,15 @@ export class Hud {
     const G = this.guild, m = this.modal, t = G.realm.stable || 0, save = () => this.onGuild && this.onGuild(), B = [];
     panel(g, x, y, w, h, 'STABLES'); closeBtn(); void para;
     B.push({h: 14, draw: by => { this.tipT(g, 'NOW', x + 10, by, FAINT, 'left', 'mounts'); this.tipT(g, `${STABLE[t].name}${t ? `: travel ${Math.round((1 - STABLE[t].speed)*100)}% faster` : ''}`, x + 50, by, CREAM, 'left', 'mount:' + t); }});
-    const N = STABLE[t + 1], offers = N ? [{key: 'mount', label: N.name.split(' ').pop().toUpperCase(), ic: {mule: t + 1 === 1, coat: GW_COAT[(t + 1) % GW_COAT.length]}, tip: 'mount:' + (t + 1)}] : [];
-    B.push({h: SCENE_H.counter + 6, draw: by => counterScene(this, g, x + 8, by, w - 16, {kind: 'stables', seed: 'greywater:stables', offers, sel: 'mount', page: 0, empty: N ? null : 'NOTHING FASTER',
-      keeperSpec: counterKeeperSpec('greywater:stables', 'stables'), keeperId: 'greywater:stables', onPick: q => { this.tip(q.tip, null); },      /* (a tap on the horse says what it is, iq-m5-215: it had done nothing) */ onPage: () => {}, onKeeper: () => { this.note = {text: 'The ostler pats the nearest horse\'s neck and nods to you.', t: 0}; }})});
-    if (N){ B.push({h: 26, draw: by => { T(g, 'NEXT', x + 10, by, FAINT); this.tipT(g, `${N.name}: travel ${Math.round((1 - N.speed)*100)}% faster`, x + 50, by, GREEN, 'left', 'mount:' + (t + 1));
-        T(g, 'COST', x + 10, by + 12, FAINT); T(g, `${whole(N.cost)} gold`, x + 50, by + 12, CREAM); }});
-      B.push({h: 28, draw: by => { const bw = 150, bx = Math.round(x + w/2 - bw/2), ok = G.gold >= N.cost; this.button(g, bx, by, bw, ok ? 'BUY' : 'NOT ENOUGH GOLD', null, ok ? GOLD : FAINT);
-        this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: 'Not enough gold yet.', t: 0}; return; } buyStable(G); save(); this.note = {text: `${N.name} joins the guild.`, t: 0}; }; }}); }
+    const tiers = []; for (let k = t + 1; k < STABLE.length && tiers.length < (MOUNTS_N.town || 1); k++) tiers.push(k);      /* (Greywater keeps a town's choice of the tiers above the guild's own, iq-m5-324) */
+    const pick = tiers.includes(m.mt) ? m.mt : tiers[0], N = pick ? STABLE[pick] : null;
+    const offers = tiers.map(k => ({key: 'mount:' + k, tier: k, label: STABLE[k].name.split(' ').pop().toUpperCase(), ic: {mule: k === 1, coat: GW_COAT[k % GW_COAT.length]}, tip: 'mount:' + k}));
+    B.push({h: SCENE_H.counter + 6, draw: by => counterScene(this, g, x + 8, by, w - 16, {kind: 'stables', seed: 'greywater:stables', offers, sel: pick ? 'mount:' + pick : null, page: 0, empty: N ? null : 'NOTHING FASTER',
+      keeperSpec: counterKeeperSpec('greywater:stables', 'stables'), keeperId: 'greywater:stables', onPick: q => { m.mt = q.tier; this.tip(q.tip, null); },      /* (a tap on a horse picks it and says what it is; only BUY buys, and only the one picked) */ onPage: () => {}, onKeeper: () => { this.note = {text: 'The ostler pats the nearest horse\'s neck and nods to you.', t: 0}; }})});
+    if (N){ B.push({h: 26, draw: by => { T(g, 'THIS ONE', x + 10, by, FAINT); this.tipT(g, `${N.name}: travel ${Math.round((1 - N.speed)*100)}% faster`, x + 60, by, GREEN, 'left', 'mount:' + pick);
+        T(g, 'COST', x + 10, by + 12, FAINT); T(g, `${whole(N.cost)} gold`, x + 60, by + 12, CREAM); }});
+      B.push({h: 28, draw: by => { const bw = 150, bx = Math.round(x + w/2 - bw/2), ok = G.gold >= N.cost, tier = pick; this.button(g, bx, by, bw, ok ? 'BUY' : 'NOT ENOUGH GOLD', null, ok ? GOLD : FAINT);
+        this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: 'Not enough gold yet.', t: 0}; return; } const r = buyStable(G, tier); save(); this.note = {text: r === 'ok' ? `${STABLE[tier].name} joins the guild.` : r === 'cost' ? 'Not enough gold yet.' : 'The guild has that already.', t: 0}; }; }}); }
     else B.push(this.tb(g, 'The guild travels by coach. Nothing faster can be had.', x + 10, w - 20, GOLD, 6));
     B.push(this.tb(g, 'Faster travel means more contracts a day, and less time on the road for ambushes.', x + 10, w - 20, FAINT, 4));
     this.pagedBlocks(g, 'stables', B, x, y + 12, w, y + h - 8);

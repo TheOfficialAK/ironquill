@@ -29,7 +29,7 @@ import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';
 import { emLayers, drawJasmine, drawJovane } from './emeritusart.js';      // Alastair, Master Emeritus, and his family (iq-m5-321)
 import { powerIngest, drawPowerFx } from './powerfx.js';      // legendary powers, seen (iq-m5-199)      // the fight affixes, seen (iq-m5-170)
 import { SKILL_ANIM, drawSkillFx, drawLasting, drawLtSig, drawClassFx, CLASS_FX, subCape, leechIngest, spellIngest, spellLights, setLive } from './skillfx.js';
-import { groundArt, art } from './propart.js';
+import { groundArt, art, artReady, idlePose, AT_EASE_MODELS } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
 import { spriteOf, stopsLight, lightSpec, flameOf } from '../world/catalogue.js';
 import { SEASON, seasonTree, GIANT_SCALE } from '../world/rules.js';
@@ -301,6 +301,16 @@ export const bedOf = e => (e.downed || e.asleep) && e.bed && e.bed.cx != null &&
 export const satOn = e => { const s = e.seated; return s && s.sx != null && !e.glide && e.anim && SIT_WORK.has(e.anim.work) ? s : null; };
 /* a point a distance along a way of points (a hop, a drag: drawn along the sim's own way, never across a wall, 14 Nov) */
 function alongWay(pts, at){ for (let i = 1; i < pts.length; i++){ const [ax, ay] = pts[i - 1], [bx, by] = pts[i], l = Math.hypot(bx - ax, by - ay); if (at <= l || i === pts.length - 1){ const q = l ? Math.min(1, at/l) : 1; return [ax + (bx - ax)*q, ay + (by - ay)*q]; } at -= l; } return pts[pts.length - 1]; }
+/* a horse at its rail or a mule at its picket at its ease (iq-m5-324, the user: "the animals don't move"): its pose by its
+   own clock (view/propart.js idlePose: grazing, a swish of the tail, a look about, a hoof cocked, a stamp), painted once
+   a pose; still under reduce motion; a pose not painted yet shows the last one until it is */
+const EASE_RM = (() => { try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } })();
+function easeOf(b, now, may){ const B = b.B; if (EASE_RM || !B || !B.obj || B.pose || !AT_EASE_MODELS[B.type] || !AT_EASE_MODELS[B.type](B.v)) return B;
+  const ph = (((Math.floor(b.x)*73856093) ^ (Math.floor(b.y)*19349663)) >>> 0) % 997/997, p = idlePose(now, ph);
+  if (!p){ b.easeB = null; return B; }
+  if (artReady(B.type, B.v, B.cond || null, B.look, p) || may()){ b.easeB = art(B.type, B.v, B.cond || null, B.look, p); }
+  return b.easeB || B; }
+
 export class WorldView {
   constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.floorKey = -1; this.dead = new Map(); }
   resize(w, h){ this.w = w; this.h = h; this.light.width = w; this.light.height = h; }
@@ -946,7 +956,8 @@ export class WorldView {
     const amb0 = (run.ambient || '').match(/\d+/g), dim0 = amb0 ? (+amb0[0] + +amb0[1] + +amb0[2])/3 : 200, nightK = BL && run.home ? smoothK((165 - dim0)/30) : 0, night = nightK > 0, winK = b => Math.max(0, Math.min(1, (nightK - ((Math.floor(b.x)*73 + Math.floor(b.y)*151) % 97)/97*.8)/.12));      // (the windows light up over half an hour of dusk, not at once, iq-m5-094; house by house, each at its own moment, iq-m5-116)      // (lit windows are the hall's and the towns': a dungeon's own air never turns its pieces into a lit night, iq-m5-067)
     const occ = BL ? (this._occ && this._occ.length === d.W*d.H ? this._occ.fill(0) : (this._occ = new Uint8Array(d.W*d.H))) : null, colStrips = BL ? new Map() : null;
     const emberL = [], furnL = [];      // the burned houses' embers, as light at night; the furnace mouths' (iq-m5-085)
-    if (BL) for (const b of BL){ const B = b.B, [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy) + (b.bob ? boatBob(b.bob, now) : 0) - (b.heave || 0);      // (a boat afloat rides a pixel up and down, view/waterlap.js, iq-m5-209)
+    let easeLeft = 1;      // (an animal's new pose painted at most one a frame: the rest keep the pose they had a moment)
+    if (BL) for (const b of BL){ const B = easeOf(b, now, () => easeLeft-- > 0), [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy) + (b.bob ? boatBob(b.bob, now) : 0) - (b.heave || 0);      // (a boat afloat rides a pixel up and down, view/waterlap.js, iq-m5-209)
       if (X > W || X + B.cw < 0 || Y > H || Y + B.ch < 0) continue;
       const a = b.a == null ? 1 : b.a, fa = b.fa == null || b.fa > .999 ? 1 : b.fa, nv = night && (B.glass.length || B.hot && B.hot.length) && !b.dark ? cachedNight(B) : null, base = b.x + b.y;
       // a house burned out in a raid: its embers glow in the ashes for the first hours (view/buildart.js burnWalls)

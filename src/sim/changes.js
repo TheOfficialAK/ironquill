@@ -296,14 +296,16 @@ export const raidedNow = (g, placeId) => { const rec = g.life && g.life.places[p
 const POST_DAYS = 3;
 export const hasPost = placeId => { const P = placeById(placeId); return !!(P && P.services.includes('tradepost')); };
 const RAR_POST = [['rar', 6], ['epi', 3], ['leg', 1]];
-/* the post's goods this window: 4 rare-to-legendary finds, each sold by an adventurer of another guild */
+/* how many finds a post sets out, by the place (iq-m5-324: a village's few, the capital's wide choice; sim/services.js POST_N says the same) */
+const POST_N = {village: 3, fair: 3, camp: 3, town: 4, stilt: 4, hold: 4, mining: 5, port: 5, capital: 6};
+/* the post's goods this window: three to six rare-to-legendary finds by the place (POST_N), each sold by an adventurer of another guild */
 export function postStock(g, placeId){
   if (!hasPost(placeId)) return [];
   const D = fixDyn(g), win = Math.floor((g.clock || 0)/(POST_DAYS*DAY)); if (D.post.win !== win){ D.post = {win, stock: {}}; }
   if (D.post.stock[placeId]) return D.post.stock[placeId];
   const r = rng(hashSeed('post', g.realm.seed, win, placeId)), lv = Math.max(1, ...Object.values(g.heroes || {}).map(h => h.lv || 1)), out = [];
   const sellers = ((g.realm.rivals || {}).list || []).filter(q => q.alive && q.heroes && q.heroes.length);
-  for (let i = 0; i < 4; i++){
+  for (let i = 0, nP = POST_N[(placeById(placeId) || {}).kind] || 4; i < nP; i++){
     const it = makeItem(r, Math.max(1, lv + r.int(-2, 2)), 0, r.weighted(RAR_POST));
     const q = sellers.length ? r.pick(sellers) : null, who = q ? r.pick(q.heroes) : null;
     it.uid = `tp${win}_${placeId}_${i}`; it.price = Math.round(sellPrice(it) * 5 * (placePrice(g, placeId)));

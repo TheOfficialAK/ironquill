@@ -279,8 +279,16 @@ export const GAIT = {
   peck: [{hd: [1, 3]}, {hd: [1, 2]}, {}, {}],
   // a beast waiting unstirred (iq-m5-281, view/waitfoes.js): nose down to the floor and up again; a lick at its flank
   sniff: [{hd: [1, 2]}, {hd: [1, 3]}, {hd: [2, 3]}, {hd: [1, 2]}, {hd: [0, 1]}, {}],
-  groom: [{hd: [-1, 1]}, {hd: [-2, 2]}, {hd: [-2, 1]}, {hd: [-2, 2]}, {hd: [-1, 1], tl: 1}, {}]
+  groom: [{hd: [-1, 1]}, {hd: [-2, 2]}, {hd: [-2, 1]}, {hd: [-2, 2]}, {hd: [-1, 1], tl: 1}, {}],
+  // an animal standing at its ease (iq-m5-324, the user: "the animals don't move"): head down to the grass, head up to
+  // look about, a hind hoof cocked to rest, a stamp; the feet that bear its weight stay planted
+  graze: [{hd: [1, 2]}, {hd: [1, 3]}, {hd: [2, 3]}, {hd: [1, 3]}],
+  look: [{hd: [0, -1]}, {hd: [1, -1]}, {hd: [0, -1]}, {hd: [-1, -1]}],
+  cock: [{lb: [0, -1]}, {lb: [0, -1], hd: [0, 1]}, {lb: [0, -1]}, {lb: [0, -1]}],
+  stamp: [{la: [0, -1]}, {la: [0, -2]}, {la: [0, 0]}, {}]
 };
+/* what an animal at its ease does next: [the gait's cycle, seconds it lasts, cycles a second], picked by its own clock */
+export const AT_EASE = [['idle', 4, .35], ['graze', 6, .3], ['idle', 3, .35], ['look', 3, .5], ['graze', 5, .25], ['cock', 5, .2], ['stamp', 1, 2], ['idle', 4, .35], ['look', 2, .6], ['graze', 7, .3]];
 for (const C of Object.values(GAIT)) for (const f of C){ if (f.f) f.la = f.f; if (f.b) f.lb = f.b; }      // (the front and back legs as the rig draws them)
 
 /* iq-m5-080: the undead's and the cultists' masters (sim/monsters.js GREAT, their layers a regular look at a great size)

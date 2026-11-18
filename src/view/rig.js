@@ -22,7 +22,7 @@ import { backLayers } from './backs.js';
 import { DEPTH, lit } from '../gfx/depth.js';
 import { PixelLru } from '../gfx/lru.js';
 import { BUILDS } from './herolook.js';
-import { PROP, squatY, FAMILY, familyOf, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs, FIGHT_SLOW } from './rigdata.js';
+import { PROP, squatY, FAMILY, familyOf, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE } from './rigdata.js';
 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
 const WEAP = /^(hw_|mw_)/, OFF = /^ho_/;
@@ -260,6 +260,11 @@ const TOOL = {
   saw: (q, x, y, ext) => { ext(x - 1, y - 2, 11, 5); q.fillStyle = '#6a4a2a'; q.fillRect(x - 1, y - 1, 3, 3); q.fillStyle = '#9aa0ac'; q.fillRect(x + 2, y, 8, 2); q.fillStyle = '#d0d4dc'; q.fillRect(x + 2, y, 8, 1); q.fillStyle = '#5c606c'; for (let k = 3; k < 10; k += 2) q.fillRect(x + k, y + 2, 1, 1); },
   sack: (q, x, y, ext) => { ext(x - 4, y - 9, 9, 9); q.fillStyle = '#5a4022'; q.fillRect(x - 4, y - 7, 9, 7); q.fillStyle = '#9a7a46'; q.fillRect(x - 3, y - 8, 7, 7); q.fillStyle = '#b8955a'; q.fillRect(x - 3, y - 8, 3, 2); q.fillStyle = '#4a3a20'; q.fillRect(x, y - 9, 2, 2); }
 };
+/* which of AT_EASE an animal is at now and how far through it: its own phase spreads a herd so none moves in step */
+const EASE_T = AT_EASE.reduce((a, q) => a + q[1], 0);
+export function easeAt(now, ph){ const T = now + ph*97.3, k = Math.floor(T/EASE_T), off = (k*7 + Math.floor(ph*13)) % AT_EASE.length; let t = T - k*EASE_T;
+  for (let i = 0; i < AT_EASE.length; i++){ const q = AT_EASE[(i + off) % AT_EASE.length]; if (t < q[1]) return [q[0], (t*q[2]) % 1]; t -= q[1]; }
+  return ['idle', 0]; }
 function paint(L, view, flip, P, mode){
   if (!SCR.c || SCR.c.width < L.CW || SCR.c.height < L.CH){ SCR.c = cv(Math.max(L.CW, SCR.c ? SCR.c.width : 0), Math.max(L.CH, SCR.c ? SCR.c.height : 0)); }
   const c = SCR.c, q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, L.CW, L.CH); q.imageSmoothingEnabled = false;
@@ -473,8 +478,9 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     else if (moving) P = cyc(speed > 3.2 ? 'run' : 'walk', 4, L.fam === 'horse' ? walkPh*1.4 : walkPh*2);      // (the tables are read, never written: no copies a draw)
     else if (L.fam === 'bird' && (A.work === 'browse' || Math.sin(now*.9 + s.ph) > .82)) P = cyc('peck', 4, (now*1.6 + s.ph) % 1);
     else if (o.work && GAIT[o.work] && L.fam !== 'swarm') P = cyc(o.work, 4, (now*(WORK_RATE[o.work] || .4) + s.ph) % 1);      // a beast waiting at its post (iq-m5-281, view/waitfoes.js)
+    else if (e.animal && L.fam !== 'swarm'){ const A2 = easeAt(now, s.ph); P = cyc(A2[0], 4, A2[1]); }      // an animal at its ease: grazing, looking about, a hoof cocked, a stamp; each on its own clock (iq-m5-324)
     else P = cyc('idle', 4, (now*.35 + s.ph) % 1);
-    if (L.fam === 'horse' && P.la){ P = Object.assign({}, P, {la: P.la.map(v => v*2), lb: P.lb.map(v => v*2), g: null}); }      // (a horse's long legs carry the stride; its body keeps level)
+    if (L.fam === 'horse' && (P.la || P.lb)){ P = Object.assign({}, P, {la: (P.la || [0, 0]).map(v => v*2), lb: (P.lb || [0, 0]).map(v => v*2), g: null}); }      // (a horse's long legs carry the stride; its body keeps level)
     if (L.fam === 'swarm'){ const j = Math.floor((now*8 + s.ph) % 4); P = {la: [j % 2, j < 2 ? -1 : 0], lb: [-(j % 2), j < 2 ? 0 : -1]}; pk = 'sw' + j; }
   } else {
     const style = o.style || styleFor(e, L), cstyle = o.castStyle || castFor(e, L);
