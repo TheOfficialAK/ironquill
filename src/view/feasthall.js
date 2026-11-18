@@ -9,7 +9,7 @@
    the head of the hall below the high seat, chairs behind it facing down the hall; the runner up the nave from the doors
    to the high table, the cross runner from hearth to hearth with a rug before each, and the carpet under the high
    table, all one carpet in the guild's livery (view/carpet.js). The mess hall: its tables as long boards with their
-   benches, a cell longer where the room has it. */
+   benches. */
 import { faced } from '../world/catalogue.js';
 import { guildPal } from './carpet.js';
 
@@ -44,7 +44,7 @@ function reachN(d, block){ const W = d.W, zx = d.raid.zoneX, st = d.raid.entry[1
 function cutsOff(d, R, runs){ const W = d.W, B = d.block.slice(); let added = 0;
   const xs = new Set(); for (const q of runs){ xs.add(q.x); for (const s of q.sides) xs.add(q.x + s); }
   for (const p of d.props){ if (p.r3 || !/^(f_table|f_bench)$/.test(p.type)) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (xs.has(x) && y >= R.y && y < R.y + R.h) B[y*W + x] = 0; }
-  const n1 = reachN(d, B); for (const q of runs) for (const x of [q.x, ...q.sides.map(s => q.x + s)]) for (let y = q.y0; y <= q.y1; y++){ const i = y*W + x; if (!B[i]){ B[i] = 1; added++; } }
+  const n1 = reachN(d, B); for (const q of runs) for (const x of [q.x]) for (let y = q.y0; y <= q.y1; y++){ const i = y*W + x; if (!B[i]){ B[i] = 1; added++; } }
   return reachN(d, B) < n1 - added; }
 /* lay a room's long tables: the sim's sprites in those columns hidden (drawn as the long pieces), their cells and the
    bridged gaps blocked in the view's grid, the aisle's opened. Returns the pieces */
@@ -55,7 +55,7 @@ function layRuns(d, R, runs, v, ctx){ const W = d.W, out = [], xs = new Set(runs
     p.r3 = true; d.block[y*W + x] = 0; }
   for (const q of runs){ const n = q.y1 - q.y0 + 1, mark = (x) => { for (let y = q.y0; y <= q.y1; y++){ const i = y*W + x; d.block[i] = 1; if (ctx.held) ctx.held.add(i); if (ctx.used) ctx.used[i] = 1; } };
     out.push({type: 'feasttable' + n, v: 4 | v, x: q.x, y: q.y0, w: 1, h: n, from: true, feast: true}); mark(q.x);
-    for (const s of q.sides){ out.push({type: 'feastbench' + n, v: 4, x: q.x + s, y: q.y0, w: 1, h: n, from: true, feast: true}); mark(q.x + s); } }
+    for (const s of q.sides) out.push({type: 'feastbench' + n, v: 4, x: q.x + s, y: q.y0, w: 1, h: n, from: true, feast: true}); }      /* (a bench is walked over as the sim's own benches are: never blocked, so no corner of the room is shut off) */
   return out; }
 
 /* the great hall and the mess hall; ctx {c (the hall's condition), g, held, used}. Returns the 3D pieces to draw */
@@ -77,7 +77,7 @@ export function feastHall(L, ctx){ const out = []; if (!FEAST_HALL.on) return ou
         out.push({type: 'hightable' + n, v: bi, x: x0, y, w: n, h: 1, from: true, feast: true});
         for (let k = 0; k < n; k++){ const i = y*W + x0 + k; d.block[i] = 1; if (ctx.held) ctx.held.add(i); if (ctx.used) ctx.used[i] = 1; }
         for (let k = 0; k < n; k++){ const x = x0 + k, i = cy*W + x; if (d.tiles[i] !== 1 || d.props.some(p => !p.r3 && Math.floor(p.x) === x && Math.floor(p.y) === cy)) continue;
-          out.push({type: 'chair', v: faced(k % 2 ? 1 : 0, 2), x, y: cy, w: 1, h: 1, from: true, feast: true}); d.block[i] = 1; if (ctx.held) ctx.held.add(i); if (ctx.used) ctx.used[i] = 1; } } }
+          out.push({type: 'chair', v: faced(k % 2 ? 1 : 0, 2), x, y: cy, w: 1, h: 1, from: true, feast: true}); if (ctx.held) ctx.held.add(i); if (ctx.used) ctx.used[i] = 1; } } }      /* (the chairs, like the benches, never blocked: the head of the hall behind them is still walked to) */
     // the carpets: the nave's runner up to the high table, the cross runner from hearth to hearth with a rug before each,
     // the carpet under the high table: one carpet, joined where they meet, in the guild's livery
     if (c >= 2 && runner.length){ d.decals = d.decals.filter(q => !(q.type === 'd_runner' && inG(q.c, q.r)));
@@ -86,6 +86,7 @@ export function feastHall(L, ctx){ const out = []; if (!FEAST_HALL.on) return ou
       if (hy != null && hx.length >= 2){ rects.push([hx[0] + 1.5, hy + .12, hx[hx.length - 1] - hx[0] - 2, .76]);
         rects.push([hx[0] + 1.1, hy - .85, 1.8, 2.7], [hx[hx.length - 1] - 1.9, hy - .85, 1.8, 2.7]); }
       (d.carpets || (d.carpets = [])).push({rects, kind: 'runner', pal: ctx.g ? guildPal(ctx.g) : 'royal', pat: 'runner', worn: c <= 2 ? .55 : 0, id: 3201, hall: 'great'}); } }
-  // the mess hall's long boards, bare and scrubbed, a cell longer where the room has it
-  const M = L.rooms && L.rooms.mess; if (M && M.state === 'built'){ let runs = runsOf(d, M, {growEnd: 1, from: M.y, grow: 1, keep}); if (cutsOff(d, M, runs)) runs = runsOf(d, M, {keep}); out.push(...layRuns(d, M, runs, 2, ctx)); }
+  // the mess hall's long boards, bare and scrubbed, as long as its tables run (a cell more would crowd the small room past
+  // half full: tools/police/hallrooms.mjs)
+  const M = L.rooms && L.rooms.mess; if (M && M.state === 'built'){ const runs = runsOf(d, M, {keep}); out.push(...layRuns(d, M, runs, 2, ctx)); }
   return out; }
