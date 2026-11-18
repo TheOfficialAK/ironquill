@@ -1506,7 +1506,7 @@ export class Hud {
     // the height when a tab or page changes it, so the sheet grows or shrinks instead of snapping
     if (!this._measuring && !FULL_SHEETS.has(m.k)){ const need = this.measureSheet(run, W, H, y0, navY, top0); if (need) h = Math.min(need, full); }
     const hc = this._measuring ? h : sheetHeight(this.anim, m, h), bottom = foot ? navY - 8 - SHEET_FOOT : top0 + h;
-    this._geo = [8, bottom - hc, W - 16, hc]; this._pageSlack = h - hc; this.footOn = foot; this.sheetTop = bottom - hc; if (!this._measuring){ this.sheetEasing = hc !== h; this.pagerTop = null; }      /* (the pager's row this frame, read by drawNote, iq-m5-319) */      /* (still easing: no quiet frame, view/framepace.js, iq-m5-281) */
+    this._geo = [8, bottom - hc, W - 16, hc]; this._pageSlack = h - hc; this.footOn = foot; this.sheetTop = bottom - hc; if (!this._measuring){ this.sheetEasing = hc !== h; this.pagerTop = null; this.pageEnd = null; }      /* (the pager's row this frame, read by drawNote, iq-m5-319) */      /* (still easing: no quiet frame, view/framepace.js, iq-m5-281) */
     if (hc !== h){ g.save(); g.beginPath(); g.rect(0, bottom - hc - 16, W, hc + 16); g.clip(); }
     const n0 = DRAWN.n; PATH.m = m; try { this.drawSheet(g, run, W, H, y0, navY); } finally { PATH.m = null; } this._geo = null; this._pageSlack = 0;
     // a sheet that draws nothing (the user, 11 Nov, point 19: a blank sheet after a guild page): closed, back where it came
@@ -2584,6 +2584,7 @@ export class Hud {
     const fitsAll = total <= avail && !blocks.some((b, i) => i && b.brk), room = fitsAll ? avail : avail - 26, pages = pageSplit(blocks, room);      // (a keep group, the Company's rows, never split: view/uiengine.js)
     const p = Math.min(m.pg[key] || 0, pages.length - 1); let by = y0;
     for (const b of pages[p]){ b.draw(by); by += b.h; }
+    if (!this._measuring && !this._ghost && pages.length > 1) this.pageEnd = Math.max(this.pageEnd || 0, by);      /* (where this page's rows end: a note may sit in the room under them, iq-m5-319) */
     // (being measured: the sheet sized with the thumb's room the blocks have just asked for, so a sheet's first frame is right)
     if (MS && this._geo){ const T = (m._tap || {})[key] || [], tot = blocks.reduce((a, b, i) => a + Math.max(b.h, T[i] || 0), 0), [, gy, , gh] = this._geo; MS.need = Math.max(MS.need || 0, (y0 - gy) + tot + (gy + gh - yMax)); }
     if (pages.length > 1) this.pager(g, x, yMax - 20, w, p, pages.length, v => { m.pg[key] = v; });
@@ -2690,8 +2691,8 @@ export class Hud {
     for (const [bx, dir] of [[x + 10, -1], [x + w - 10 - bw, 1]]){ nine(g, 'plate', bx, y, bw, 18, 4); g.fillStyle = GOLD;
       const cx = bx + bw/2, cy = y + 9; for (let i = 0; i < 5; i++) g.fillRect(Math.round(cx + dir*(i - 2)), cy - (4 - i), 1, 1 + 2*(4 - i));
       { const PH = Math.max(36, this.thumb(0)); this.hits.push({x: bx - 6, y: y + 9 - PH/2, w: bw + 12, h: PH, fn: () => set((page + dir + pages) % pages)}); } }      // (a thumb's tap: what is drawn over it first keeps its own, iq-m5-215)
-    T(g, `PAGE ${page + 1} OF ${pages}`, x + w/2, y + 6, CREAM, 'center');
-    if (!this._measuring && !this._ghost) this.pagerTop = this.pagerTop == null ? y : Math.min(this.pagerTop, y);      /* (where a sheet's pager sits: a note keeps clear of it, iq-m5-319) */
+    if (!(this.note && this.noteOnPager === y)) T(g, `PAGE ${page + 1} OF ${pages}`, x + w/2, y + 6, CREAM, 'center');      /* (a note that has nowhere else to go shows in the pager's row in its place, the arrows still live: drawNote, iq-m5-319) */
+    if (!this._measuring && !this._ghost){ this.pagerTop = this.pagerTop == null ? y : Math.min(this.pagerTop, y); this.pagerBox = {x, y, w}; }      /* (where a sheet's pager sits: a note keeps clear of it, iq-m5-319) */
   }
   /* the forge: work on gear, the gem pouch, new pieces, and who is at the anvil (smiths, a hired journeyman, a master) */
   forgeSheet(g, x, y, w, h, closeBtn, para){
@@ -2885,9 +2886,16 @@ export class Hud {
     if (hallIn){ this.button(g, x + 26 + 2*bw, by, bw, this.hallBelow ? 'GO UP' : 'GO DOWN', null); this.hits[this.hits.length - 1].fn = () => { this.modal = {k: 'hallmap'}; this.onBelow && this.onBelow(); }; this.withTip('treasureRoom'); this.tallLast(); }      // the vault level below the treasure house, on the hall map (iq-m5-172: the hall card's VAULT plate moved here)
     this.hits.push({x, y, w, h, fn: () => {}});
   }
-  drawNote(g, W, navY){ if (!this.note) return; const lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), up = isSheet(this._modal) && this.sheetTop != null ? this.sheetTop - 16 - th : -1,
+  drawNote(g, W, navY){ if (!this.note){ this.noteOnPager = null; return; } this.noteOnPager = null; const lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), up = isSheet(this._modal) && this.sheetTop != null ? this.sheetTop - 16 - th : -1,
       ny = up >= (this.headerB || 60) ? up : navY - 8 - th - (isSheet(this._modal) && this.footOn ? SHEET_FOOT + 2 : 0);      // above the sheet where there is room (never over its last rows), else above its BACK bar
-    let NY = ny; if (up < (this.headerB || 60) && isSheet(this._modal) && this.pagerTop != null && NY + th > this.pagerTop - 4) NY = Math.max(this.headerB || 60, this.pagerTop - 4 - th);      /* (inside a sheet the note sits above its pager, never on PAGE 1 OF 2 or its arrows: the UI audit's hero-note, iq-m5-319) */
+    let NY = ny; if (up < (this.headerB || 60) && isSheet(this._modal) && this.pagerTop != null && NY + th > this.pagerTop - 2 && NY < this.pagerTop + 20){      /* inside a paged sheet the note never sits on its pager (PAGE 1 OF 2 and the arrows; the UI audit's hero-note, iq-m5-319): */
+      const P = this.pagerTop, E = this.pageEnd != null ? this.pageEnd : P, foot = navY - (this.footOn ? SHEET_FOOT + 2 : 0);
+      if (P - 2 - th >= E + 2) NY = P - 2 - th;      /* in the room under the page's last rows */
+      else if (P + 20 + th <= foot) NY = P + 20;      /* under the pager, above the bar */
+      else if (this.pagerBox && this.pagerBox.y === P){      /* a packed page: in the pager's own row, between its arrows, in place of PAGE 1 OF 2 */
+        const B = this.pagerBox, ww = B.w - 2*(10 + 44 + 4), L2 = wrap(this.note.text, ww - 12), tw2 = Math.min(ww, Math.max(...L2.map(l => textWidth(l))) + 12), th2 = L2.length*10 + 6, y2 = Math.round(P + 9 - th2/2);
+        this.noteOnPager = P; g.globalAlpha = Math.max(0, Math.min(1, (3.2 - this.note.t)*3)); panel(g, Math.round(B.x + B.w/2 - tw2/2), y2, tw2, th2); L2.forEach((l, i) => T(g, l, B.x + B.w/2, y2 + 4 + i*10, CREAM, 'center')); g.globalAlpha = 1; return; }
+      else NY = Math.max(this.headerB || 60, P - 2 - th); }      /* (else over the page's last row, never the pager) */
     { const cap = !isSheet(this._modal) ? (this.mode === 'realm' && this.realmMap && this.realmMap.keepOut && this.realmMap.keepOut[0] ? this.realmMap.keepOut[0].y : this.footerT) : null; if (cap && NY + th > cap - 4) NY = Math.max(this.headerB || 60, cap - 4 - th); } if (this.sceneToast && this.toastTop != null && this.mode !== 'scene' && NY + th > this.toastTop - 4) NY = Math.max(this.headerB || 60, this.toastTop - 4 - th);      /* (never over a scene's closing card, iq-m5-306) */      /* (over a scene: above its cards and chips, never on them: iq-m5-215) */
     if (this.resBox){ const B = this.resBox, top = (this.headerB || 0) + 4;      /* a contract's summary card up: the note above it, else below it, else held until it is put away (never over its lines) */
       if (B.y - 4 - th >= top) NY = B.y - 4 - th; else if (B.y + B.h + 4 + th <= navY - 4) NY = B.y + B.h + 4; else { this.note.t = Math.min(this.note.t, .4); return; } }
