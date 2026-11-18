@@ -174,6 +174,8 @@ export function leaveTick(map, A, dt){
     for (const w of M){ const L = w.leave; if (L.state === 'wait'){ L.words = LEAVE_WORDS.out; faceGate(w, G); if (grp.tOut < L.at) continue; L.state = 'walk'; w.path = pathTo(A, w, G.gate[0], G.gate[1]); }
       L.words = M.some(q => q.hurt) ? LEAVE_WORDS.helped : LEAVE_WORDS.out;
       if (!inView(w.x, w.y) && !inView(G.gate[0], G.gate[1])){ finish(map, A, grp, w, 'out'); continue; }
+      if (L.state === 'walk'){ const d0 = Math.hypot(w.x - G.gate[0], w.y - G.gate[1]);      // no headway to the gate (someone standing in the gateway, a warden at the gate's post, the crowd pushing back off them): slip past them, as the crowd's own last resort does (view/crowd.js _thru; iq-m5-320, found by the full tier: a hero held in the gateway till the cap)
+        if (L.gbest == null || d0 < L.gbest - .05){ L.gbest = d0; L.gT = 0; } else if ((L.gT = (L.gT || 0) + dt) > LEAVE.stuck){ L.gT = 0; L.gbest = null; w._thru = 1.5; w.path = pathTo(A, w, G.gate[0], G.gate[1]); } }
       if (L.state === 'walk' && (stepAlong(w, pace, dt) || Math.hypot(w.x - G.gate[0], w.y - G.gate[1]) < .35)){ const B = beyond(A, G);      // through the gate: on a few steps down the road beyond, fading out
         if (!B){ finish(map, A, grp, w, 'gate'); continue; } L.state = 'past'; L.from = [w.x, w.y]; w.path = [B.slice()]; }
       if (L.state === 'past'){ const done = stepAlong(w, pace, dt), D = Math.hypot(G.beyond[0] - L.from[0], G.beyond[1] - L.from[1]) || 1, k = Math.min(1, Math.hypot(w.x - L.from[0], w.y - L.from[1])/D); w.fadeK = Math.max(0, 1 - k);
