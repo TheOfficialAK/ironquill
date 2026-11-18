@@ -2099,6 +2099,55 @@ export const MODELS = {
     s.push(box(.22, .02, top, .78, .08, top + 31, 'oak'), box(.22, .07, top + 8, .78, .09, top + 9.2, 'iron', {noLine: true}), box(.22, .07, top + 22, .78, .09, top + 23.2, 'iron', {noLine: true}), cyl(.66, .1, .03, top + 14, top + 16, 'iron', {noLine: true}));
     return {w: 1, h: 3, solids: s}; },
   // a dresser against the wall: a cupboard below, two shelves of plates and jugs above under a cornice
+  /* the Master Emeritus's house (iq-m5-321, sim/alastair.js): their own furniture, none of it anyone else's. A king-sized
+     four-poster laid as two halves side by side (each a sleeper's two cells; v & 1 the half: its two posts, its drape and
+     its share of the canopy on its outer side), in the guild's deep blue and gold with a carved headboard */
+  kingbed: (v) => { const half = v & 1, oy = half ? .9 : .1, s = [];
+    for (const x of [.08, 1.86]) s.push(box(x, oy - .04, 0, x + .08, oy + .04, 36, 'oak'));      // the outer posts, to the canopy
+    s.push(box(.06, half ? .02 : .1, 14, .14, half ? .9 : .98, 26, 'oak'), box(.06, .08, 26, .14, .92, 28, 'gold', {noLine: true}));      // the carved headboard, its gilt rail
+    for (const k of [0, 1, 2]) s.push(box(.07, .2 + k*.25, 17, .13, .3 + k*.25, 23, 'navy', {noLine: true}));      // its panels in the guild's blue
+    s.push(box(1.86, half ? .02 : .1, 4, 1.92, half ? .9 : .98, 13, 'oak'));      // the footboard
+    s.push(box(.14, 0, 4, 1.86, 1, 8, 'oak', {noLine: true}), box(.16, 0, 8, 1.84, 1, 11.5, 'cloth'));      // the frame and the mattress, wide enough for two
+    s.push(ell(.4, half ? .62 : .38, 12.8, .16, .2, 2.4, 'cream'), ell(.52, half ? .5 : .5, 12.4, .1, .12, 1.6, 'gold', {noLine: true}));      // the pillows, a gold bolster between
+    s.push(box(.66, 0, 11, 1.86, 1, 13, 'navy'), box(.62, 0, 11.2, .76, 1, 13.4, 'cream'), box(1.42, 0, 13, 1.52, 1, 13.4, 'gold', {noLine: true}));      // the coverlet, its sheet turned down, a gold stripe
+    s.push(box(1.86, half ? .9 : 0, 5, 1.9, half ? 1 : .1, 13, 'navy', {noLine: true}));      // the coverlet hanging over the side
+    s.push(box(.08, 0, 34, 1.94, 1, 36, 'navy'), box(.08, half ? .9 : 0, 30, 1.94, half ? .94 : .06, 34, 'gold', {noLine: true}));      // the canopy and its gilded valance
+    s.push(box(1.5, half ? .86 : .1, 6, 1.86, half ? .9 : .14, 33, 'crimson', {noLine: true}));      // a drape gathered at the foot post
+    return {w: 2, h: 1, solids: s, dims: {long: (1.92 - .08)*K, lie: 13.4}}; },
+  /* Jovane's own bed: low and carved, spindle rails both sides so she cannot roll out, a patchwork quilt and her rag doll */
+  childbed: (v) => { const Q = ['crimson', 'ochre', 'teal', 'blue'][v % 4], s = [];
+    for (const x of [.3, 1.6]) for (const y of [.2, .8]) s.push(box(x, y - .04, 0, x + .07, y + .04, x < 1 ? 15 : 11, 'wood'));
+    s.push(box(.3, .16, 3, 1.67, .84, 6, 'wood', {noLine: true}), box(.32, .2, 6, 1.65, .8, 8.4, 'cloth'), box(.3, .16, 9, .37, .84, 15, 'wood'));
+    for (let k = 0; k < 6; k++){ const x = .48 + k*.19; for (const y of [.18, .82]) s.push(box(x, y - .015, 6, x + .03, y + .015, 11, 'wood', {noLine: true})); }      // the spindles
+    s.push(box(.42, .16, 10.6, 1.62, .2, 11.4, 'wood'), box(.42, .8, 10.6, 1.62, .84, 11.4, 'wood'));      // the rails
+    s.push(ell(.52, .5, 9.6, .1, .16, 1.6, 'cream'), box(.72, .22, 8.2, 1.6, .78, 9.6, Q));
+    for (let k = 0; k < 4; k++) s.push(box(.78 + k*.2, .3, 9.6, .86 + k*.2, .38, 9.9, k % 2 ? 'cream' : 'gold', {noLine: true}));      // the quilt's patches
+    s.push(ell(.66, .62, 10.6, .05, .05, 1.4, 'skin', {noLine: true}), ell(.74, .62, 10.2, .07, .06, 1, 'crimson', {noLine: true}));      // the rag doll on the pillow
+    return {w: 2, h: 1, solids: s, dims: {long: (1.67 - .3)*K, lie: 9.9}}; },
+  /* a tall carved wardrobe: two doors with gilded rings, a cornice, the family's blue below it; its back to a wall */
+  wardrobe: (v) => { const m = v % 2 ? 'oak' : 'wood', s = [box(.08, .18, 0, .92, .62, 2, m), box(.1, .2, 2, .9, .6, 30, m), box(.06, .16, 30, .94, .64, 32, m), box(.1, .58, 27, .9, .62, 29, 'navy', {noLine: true})];
+    s.push(box(.12, .6, 4, .49, .62, 26, m), box(.51, .6, 4, .88, .62, 26, m), box(.495, .6, 3, .505, .63, 27, 'oak', {noLine: true}));      // the two doors
+    for (const x of [.2, .6]) for (const z of [7, 16]) s.push(box(x, .615, z, x + .2, .625, z + 7, m === 'oak' ? 'wood' : 'oak', {noLine: true}));      // the doors' raised panels
+    s.push(cyl(.45, .63, .02, 14, 15.5, 'gold', {noLine: true}), cyl(.55, .63, .02, 14, 15.5, 'gold', {noLine: true}));      // the rings
+    s.push(box(.1, .2, 32, .9, .6, 33.4, 'gold', {noLine: true}));      // the gilt crest
+    return {w: 1, h: 1, solids: s}; },
+  /* Jovane's toy chest, painted crimson with gold bands, its lid propped up on its hinges and a wooden horse and a ball inside */
+  toychest: (v) => { const m = v % 2 ? 'crimson' : 'teal', s = [box(.18, .26, 0, .82, .7, 9, m), box(.16, .24, 2, .84, .72, 3, 'gold', {noLine: true}), box(.16, .24, 7, .84, .72, 8, 'gold', {noLine: true})];
+    s.push(box(.18, .24, 9, .82, .3, 17, m), box(.18, .22, 16, .82, .32, 17.4, 'gold', {noLine: true}));      // the lid, propped open against its back
+    s.push(ell(.36, .5, 10.4, .1, .1, 2.6, 'ochre'), box(.56, .44, 9, .74, .56, 13, 'wood'), ell(.6, .5, 14, .07, .05, 1.8, 'wood'));      // a ball and a wooden horse's head over the rim
+    return {w: 1, h: 1, solids: s}; },
+  /* a rocking horse: curved rockers, a dappled body, a dark mane and a red saddle */
+  rockinghorse: (v) => { const s = [];
+    for (const y of [.36, .64]) for (let k = 0; k < 6; k++){ const t = k/5, x = .12 + t*.76, z = 1.6*Math.pow((t - .5)*2, 2); s.push(box(x - .06, y - .02, z, x + .07, y + .02, z + 1.2, 'wood', {noLine: true})); }      // the rockers' curve
+    for (const x of [.32, .68]) for (const y of [.38, .62]) s.push(box(x - .02, y - .02, 1.5, x + .02, y + .02, 7, 'wood'));      // the legs
+    s.push(ell(.5, .5, 9, .22, .1, 2.6, 'dapple'), ell(.78, .5, 12, .08, .06, 3.4, 'dapple'), ell(.86, .5, 14, .08, .05, 1.8, 'dapple'));      // the body, the neck, the head
+    s.push(box(.7, .48, 11, .82, .52, 15.6, 'mane', {noLine: true}), box(.4, .4, 10.8, .58, .6, 12, 'red'), box(.12, .49, 8, .2, .51, 11, 'mane', {noLine: true}));      // the mane, the saddle, the tail
+    return {w: 1, h: 1, solids: s}; },
+  /* Dawnwarden's stand: a broad oak foot, an upright and two padded arms the greatsword lies across at night (the blade
+     itself drawn by view/emeritusart.js when it is there) */
+  swordstand: (v) => { const s = [box(.2, .3, 0, .8, .7, 2.4, 'oak'), box(.44, .44, 2.4, .56, .56, 30, 'oak'), box(.3, .42, 14, .7, .58, 15.6, 'oak'), box(.3, .42, 24, .7, .58, 25.6, 'oak')];
+    s.push(box(.3, .41, 15.6, .38, .59, 16.6, 'crimson', {noLine: true}), box(.62, .41, 15.6, .7, .59, 16.6, 'crimson', {noLine: true}), box(.42, .42, 30, .58, .58, 31.4, 'gold', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
   dresser: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [box(.1, .2, 0, .9, .56, 9, m), box(.1, .2, 9, .9, .28, 26, m), box(.1, .2, 9, .16, .46, 26, m), box(.84, .2, 9, .9, .46, 26, m),
     box(.1, .2, 15, .9, .44, 15.8, m), box(.1, .2, 21, .9, .44, 21.8, m), box(.06, .18, 26, .94, .5, 27.4, m), box(.48, .56, 2, .52, .58, 7, m, {noLine: true})];
     for (const [x, z] of [[.3, 15.8], [.5, 15.8], [.7, 15.8], [.38, 21.8], [.62, 21.8]]) s.push(ell(x, .3, z + 2.6, .08, .02, 2.5, (x*10 | 0) % 2 ? 'cream' : 'blue', {noLine: true}));

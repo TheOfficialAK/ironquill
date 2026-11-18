@@ -9,7 +9,9 @@ import { whole } from './numfmt.js';
 import { KINDS as BEAST_KINDS } from './beastdata.js';      // a great mount's tier (CG1)
 import { bossSpec } from './monsters.js';
 import { rng, hashSeed } from './rng.js';
-import { allyDefence, defenceDone } from './together.js';      // allies at the hall's defence (iq-m5-291)
+import { allyDefence, defenceDone } from './together.js';
+import { familyHome, emeritusParty, familyDay, EM, EM_WORDS } from './alastair.js';      // Alastair, Master Emeritus (iq-m5-321)
+import { emeritusRead } from './raidcall.js';      // allies at the hall's defence (iq-m5-291)
 import { cultParty, afterAssault } from './cult.js';
 import { hasPerk } from './houses.js';
 import { DAY, HOUR, dayNo, powerAt, gradeOfLevel, xpNeed, gainXp, capRarity, siteById, GRADES, renownFor, route, rankIndex } from './realm.js';
@@ -125,7 +127,8 @@ export function defence(g, hour, away){
 }
 /* once a day: wages, a Greedy guard's skimming, and stolen goods passing out of reach */
 export function vaultDay(g){
-  const R = fixVault(g); if (!R) return; const r = rng(hashSeed('vaultday', dayNo(g), g.realm.seed)), gs = powerAt(guildLevel(g)) / 720;
+  const R = fixVault(g); if (!R) return; familyDay(g, feed);      /* the Master Emeritus and his family come home (iq-m5-321) */
+  const r = rng(hashSeed('vaultday', dayNo(g), g.realm.seed)), gs = powerAt(guildLevel(g)) / 720;
   let wages = 0; const unpaid = [];
   for (const [n, h] of Object.entries(g.heroes)) if (h.duty === 'guard'){ const w = guardWage(h); if (g.gold >= w){ spend(g, w, 'wages'); wages += w; } else { unpaid.push(n); h.mood = Math.max(-1, (h.mood || 0) - .15); } }
   if (wages) ledger(g, 'Guard wages', -wages);
@@ -268,10 +271,18 @@ function startRaid(g, hr, away){
   const raiders = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));
   const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away).concat((P.allies || []).flatMap(A => A.heroes)), wardens: [], raiders,
     rival: {id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
-  inputs.wardens = globalThis.__IQ_NOWARD ? [] : wardensAt(g, hr % 24, !inputs.defenders.length);      /* (every raid comes from a scouted plan: met at the gate, sim/run.js turnOut, 14 Nov) */
+  inputs.wardens = globalThis.__IQ_NOWARD ? [] : wardensAt(g, hr % 24, !inputs.defenders.length);
+  // Alastair at the gate (iq-m5-321): the Steward's reading said the hall would likely fall (sim/raidcall.js emeritusRead,
+  // made before the raid or now); the raiders' scouts marked the old master at home, so they come stronger: more of their
+  // best, and the two at their head lieutenants (EM.raid)
+  { const E = familyHome(g) && !globalThis.__IQ_NOEM ? (P.em || emeritusRead(g, P)) : null;
+    if (E && E.join){ inputs.defenders.push(emeritusParty(g, inputs.level));
+      const n2 = Math.min(q.heroes.length, n + EM.raid.more); inputs.raiders = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n2).map((h, i) => Object.assign({cls: h.cls, lv: h.lv, name: h.name}, i < EM.raid.lts ? {ltK: EM.raid.ltK} : {}));
+      inputs.emeritus = {held: E.held, n: E.n};
+      feed(g, EM_WORDS.raidCome(q.cult ? 'The Ashen Cult' : q.name), {bad: true, col: q.banner.cols[0], rival: q.id}); } }      /* (every raid comes from a scouted plan: met at the gate, sim/run.js turnOut, 14 Nov) */
   const run = resolveRaid(inputs);
   R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null, bells: P.bells || null, seen: P.seen != null ? P.seen : null, allies: P.allies || null};
-  feed(g, q.cult ? `The Ashen Cult assaults the hall: ${raiders.length} zealots at the gate!` : `${q.name} raid the hall: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id, replay: g.clock});      // (replay: the line offers WATCH while the raid is on and WATCH REPLAY after, iq-m5-197)
+  feed(g, q.cult ? `The Ashen Cult assaults the hall: ${inputs.raiders.length} zealots at the gate!` : `${q.name} raid the hall: ${inputs.raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id, replay: g.clock});      // (replay: the line offers WATCH while the raid is on and WATCH REPLAY after, iq-m5-197)
   // the household never fights: they bar themselves in and are never hurt (sim/household.js)
   { const hh = householdOf(g).filter(m => stateOf(g, m) === 'home'); if (hh.length) feed(g, `The household, ${hh.length} strong, bars itself in the ${shelterOf(g) === 'chapel' ? 'chapel' : 'household lodge'} until it is over.`); }
 }

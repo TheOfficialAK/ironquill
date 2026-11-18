@@ -36,6 +36,10 @@ export const DAYS = {
   helper:  [[21.75, 6, SLEEP], [6, 6.5, WAKE], [6.5, 7, WORK], [7, 7.75, MEAL, 'breakfast'], [7.75, 12.2, WORK], [12.2, 13.2, MEAL, 'dinner'], [13.2, 15.3, WORK], [15.3, 16.1, FREE], [16.1, 18.5, WORK], [18.5, 19.5, MEAL, 'supper'], [19.5, 21.75, FREE]],
   // the gate wardens keep the gate in two watches, one covering the other's supper; it is shut from dark to dawn
   warden1: [[21.5, 5, SLEEP], [5, 5.5, WAKE], [5.5, 6.2, MEAL, 'breakfast'], [6.2, 14, WORK], [14, 15, MEAL, 'dinner'], [15, 18.5, FREE], [18.5, 19.5, MEAL, 'supper'], [19.5, 20.2, WORK], [20.2, 21.5, FREE]],
+  // the Master Emeritus and Jasmine (iq-m5-321): an old master's easy day, the meals with the guild at the high table; Jovane a
+  // toddler's: to bed early, a nap after dinner, the rest of her waking day at play
+  family:  [[22, 6.75, SLEEP], [6.75, 7.25, WAKE], [7.25, 8, MEAL, 'breakfast'], [8, 11.8, WORK], [11.8, 13.2, MEAL, 'dinner'], [13.2, 16, WORK], [16, 18.1, FREE], [18.1, 19.5, MEAL, 'supper'], [19.5, 22, FREE]],
+  child:   [[19.75, 7, SLEEP], [7, 7.25, WAKE], [7.25, 8, MEAL, 'breakfast'], [8, 11.8, WORK], [11.8, 13.2, MEAL, 'dinner'], [13.2, 15.6, SLEEP], [15.6, 18.1, FREE], [18.1, 19.4, MEAL, 'supper'], [19.4, 19.75, FREE]],
   warden2: [[23, 7, SLEEP], [7, 7.4, WAKE], [7.4, 8.1, MEAL, 'breakfast'], [8.1, 12.2, FREE], [12.2, 13.2, MEAL, 'dinner'], [13.2, 14, FREE], [14, 19.5, WORK], [19.5, 20.2, MEAL, 'supper'], [20.2, 22.5, WORK], [22.5, 23, FREE]]
 };
 /* which day a person has */
@@ -43,6 +47,7 @@ const EARLY = new Set(['novice', 'groom', 'porter']);
 export function dayKind(w, h){ const st = w.staff;
   if (!st) return 'hero';
   if (st.hh) return st.hh === 'cook' ? 'cook' : EARLY.has(st.hh) ? 'early' : 'helper';
+  if (st.fam === 'alastair' || st.fam === 'jasmine') return 'family'; if (st.fam === 'jovane') return 'child';      // (iq-m5-321)
   if (st.id === 's_cook') return 'cook'; if (st.id === 's_ward1') return 'warden1'; if (st.id === 's_ward2') return 'warden2';
   return 'staff'; }
 
@@ -109,7 +114,7 @@ export function pickFree(id, who, day, k, ctx){
 
 /* the words the tap card and the follow card say for someone of the Quarter (from their job; on the way there: where to) */
 const MEAL_WORD = {breakfast: 'breakfast', dinner: 'dinner', supper: 'supper'};
-const ROOM_NAME = {great: 'the great hall', tavern: 'the tavern room', archive: 'the archive', court: 'the square', garden: 'the kitchen garden', orchard: 'the orchard', chapel: 'the chapel', lodge: 'the lodge', barracks: 'the barracks', yard: 'the training field', pond: 'the pond', gate: 'the gate', guest: 'the guest house', gatelodge: 'the gate lodge', trophy: 'the trophy hall', paddock: 'the paddock', stables: 'the stables', infirmary: 'the infirmary', forge: 'the forge', vault: 'the treasure room', maproom: 'the Map Room', armoury: 'the armoury', bunkhouse: 'the Bunkhouse', captains: 'Captains\' Row', longbarracks: 'the Long Barracks', keep: 'the Garrison Keep', mess: 'the mess hall', muster: 'the muster field', ward: 'the Garrison Ward'};
+const ROOM_NAME = {quarters: 'the Master Emeritus\'s house', great: 'the great hall', tavern: 'the tavern room', archive: 'the archive', court: 'the square', garden: 'the kitchen garden', orchard: 'the orchard', chapel: 'the chapel', lodge: 'the lodge', barracks: 'the barracks', yard: 'the training field', pond: 'the pond', gate: 'the gate', guest: 'the guest house', gatelodge: 'the gate lodge', trophy: 'the trophy hall', paddock: 'the paddock', stables: 'the stables', infirmary: 'the infirmary', forge: 'the forge', vault: 'the treasure room', maproom: 'the Map Room', armoury: 'the armoury', bunkhouse: 'the Bunkhouse', captains: 'Captains\' Row', longbarracks: 'the Long Barracks', keep: 'the Garrison Keep', mess: 'the mess hall', muster: 'the muster field', ward: 'the Garrison Ward'};
 export const roomName = id => ROOM_NAME[id] || 'the Quarter';
 export function mealWords(tag, room, ruin){ const m = MEAL_WORD[tag] || 'a meal'; return ruin ? `At ${m} round the campfire.` : `At ${m} in ${roomName(room)}${room === 'tavern' ? ', at the kitchen\'s table' : ''}.`; }
 export function freeWords(kind, room, mates){ const F = FREE_KINDS[kind]; if (!F) return 'Their own time.';

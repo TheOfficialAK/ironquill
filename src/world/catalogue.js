@@ -295,6 +295,10 @@ set('jewelcase', {aff: ['jeweller']}); for (const id of ['boltrack', 'garmentrai
 // reserve's sealed coffers, chests stacked, the locked pieces in their cages, the stash's best on show, the raids' spoils
 M('furniture', 'coinheap reservecoffer chestpile lockcage treasurestand raidspoils');
 for (const id of ['coinheap', 'reservecoffer', 'chestpile', 'lockcage', 'treasurestand', 'raidspoils']) set(id, {aff: ['vault', 'treasure']});
+// the Master Emeritus's house (iq-m5-321, sim/alastair.js): the king-sized four-poster in two halves, Jovane's bed, the
+// wardrobe, her toy chest and rocking horse, Dawnwarden's stand; the family's own, found nowhere else
+M('furniture', 'kingbed childbed wardrobe toychest rockinghorse swordstand');
+for (const id of ['kingbed', 'childbed']) set(id, {foot: [2, 1], aff: ['emeritus']}); for (const id of ['wardrobe', 'toychest', 'rockinghorse', 'swordstand']) set(id, {aff: ['emeritus']});
 set('f_bunk', {in3d: ['bed', 2]}); set('f_cot', {in3d: ['cot', 2]}); set('f_bedroll', {in3d: ['bedroll', 2]}); set('f_massage', {in3d: ['couch', 2]}); set('ianvil', {in3d: ['anvil', 1]});
 for (const id of ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage']) set(id, {flat: (C[id].flat || []).concat(['cramped'])});      // (no free second cell for it: REASONS.cramped, iq-m5-216)
 // made, and kept back on purpose
@@ -397,6 +401,7 @@ const FRONT = {
   // iq-m5-068: a chair is turned to its table and a pew to its altar by the caller (a point to face); a log, a stump, a pot
   // and a wheel are round enough to stand any way; a loom, a wash stand and a dresser put their backs to a wall
   ...Object.fromEntries(FEAST_IDS.map(id => [id, [0, id.startsWith('high') ? 'wall' : 'free']])),
+  kingbed: [0, 'free'], childbed: [0, 'free'], wardrobe: [0, 'wall'], toychest: [0, 'wall'], rockinghorse: [0, 'free'], swordstand: [0, 'wall'],      // (iq-m5-321)
   innstair: [0, 'wall'], loftladder: [0, 'wall'], chair: [2, 'free'], pew: [2, 'free'], logseat: [0, 'free'], stumpseat: [0, 'free'], cookpot: [0, 'free'], spinwheel: [0, 'free'], loom: [0, 'wall'], washstand: [0, 'wall'], dresser: [0, 'wall'],
   hedge: [0, 'free'], hedgetall: [0, 'free'], wall_lo: [0, 'free'], wall_hi: [0, 'free'], wartable: [0, 'free'], palisade: [0, 'free'], drystone: [0, 'free'], flintwall: [0, 'free'], basaltwall: [0, 'free'], turfbank: [0, 'free'], ashlarwall: [0, 'free'], spoilpole: [0, 'free'], chevaux: [0, 'free'], tradescales: [0, 'free'], tradebales: [0, 'wall'], gatewreck: [0, 'free'], bankerstone: [0, 'free'], stele: [0, 'free'], longhearth: [0, 'free'], countingtable: [0, 'free'], hallmodel: [0, 'free'], gloryseat: [0, 'wall'], fence: [0, 'free'], paling: [0, 'free'], ringrope: [0, 'free'], lychgate: [0, 'free'], longtable: [0, 'free'], washline: [0, 'free'],
   orecart: [0, 'free'], slagheap: [0, 'free'], peatstack: [0, 'free'], peatbank: [0, 'free'], withyfence: [0, 'free'], spoilheap: [0, 'free'], oldadit: [0, 'lane'], fallenframe: [0, 'free'], chainwinch: [0, 'centre'], counter: [0, 'free'], fishslab: [0, 'centre'], eeltrap: [0, 'wall'], curio_cabinet: [0, 'wall'], weir: [0, 'free'], grave: [0, 'free'], crane: [1, 'free'], windmill: [0, 'free'], lighthouse: [0, 'free'], anvil: [1, 'free'], grindstone: [0, 'free'], monument: [0, 'free'], statue_small: [0, 'free'],
@@ -503,11 +508,11 @@ function faceAs(m, v, dir){ const e = C[m]; if (!e || e.front == null) return v;
 export function inside3d(props, isFloor, o){ o = o || {}; const out = [], busy = new Set(props.map(p => Math.floor(p.x) + ',' + Math.floor(p.y))), used = new Set();
   const free = (x, y) => isFloor(x, y) && !busy.has(x + ',' + y) && !used.has(x + ',' + y) && !(o.blocked && o.blocked(x, y));
   for (const p of props){ const e = C[p.type]; if (!e || !e.in3d || p.r3) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (o.only && !o.only(x, y)) continue;
-    const [m, n] = e.in3d, look = ((x*7 + y*13) >>> 0) % 4;
+    const [m0, n] = e.in3d, m = p.m3 || m0, look = p.m3v != null ? p.m3v : ((x*7 + y*13) >>> 0) % 4;      /* (p.m3: a bed of its own, the Master Emeritus's four-poster and Jovane's bed, iq-m5-321) */
     if (n === 1){ p.r3 = true; out.push({type: m, v: 0, x, y, w: 1, h: 1, from: p}); continue; }
     const wallY = !isFloor(x, y - 1) || !isFloor(x, y + 1), wallX = !isFloor(x - 1, y) || !isFloor(x + 1, y);
     const along = [...(wallY ? [[1, 0], [-1, 0]] : []), ...(wallX ? [[0, 1], [0, -1]] : [])], out2 = [[0, 1], [1, 0], [0, -1], [-1, 0]].filter(d => !along.some(a => a[0] === d[0] && a[1] === d[1]));
-    const dir = along.concat(out2).find(([dx, dy]) => free(x + dx, y + dy)); if (!dir) continue;
+    const dir = p.m3dir && free(x + p.m3dir[0], y + p.m3dir[1]) ? p.m3dir : along.concat(out2).find(([dx, dy]) => free(x + dx, y + dy)); if (!dir) continue;      /* (p.m3dir: a way it must run, the four-poster's two halves side by side) */
     const [dx, dy] = dir, ex = x + dx, ey = y + dy, rot = dx > 0 ? 0 : dx < 0 ? 2 : dy > 0 ? 3 : 1;
     used.add(ex + ',' + ey); if (o.block) o.block(ex, ey); p.r3 = true;
     p.bed = {cx: (x + ex)/2 + .5, cy: (y + ey)/2 + .5, dx, dy, look, type: m};

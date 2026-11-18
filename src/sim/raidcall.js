@@ -25,6 +25,7 @@ import { cultParty } from './cult.js';
 import { ORDERS, orderOf, orderByYou } from './muster.js';
 import { awayNames } from './company.js';
 import { withCompany } from './pack.js';
+import { familyHome, EM, EM_WORDS } from './alastair.js';      // Alastair, Master Emeritus (iq-m5-321)
 
 /* the reading: how many readings, how many of them must hold for a fair fight; at most `most` squads called */
 export const READ = {seeds: 3, fair: 2, most: 6};
@@ -97,6 +98,23 @@ export function raidCall(g, P, recall){
   else if (out.late.length || out.yours.length) feed(g, `The Steward reads the hall's defence against ${who} as weak${out.late.length ? `, and ${and(out.late)} cannot be home before the raiders arrive, so ${out.late.length === 1 ? 'it carries' : 'they carry'} on with ${out.late.length === 1 ? 'its' : 'their'} orders` : ''}${out.yours.length ? `${out.late.length ? '; ' : ', and '}the Charter leaves ${and(out.yours)} on your orders` : ''}.`, {bad: true, col});
   return out;
 }
+/* the Master Emeritus called to the gate (iq-m5-321, the user, 18 Nov: he fights "in a full raid against the hall when the
+   hall is not sufficiently defended"): once the squads' call is made, and at the latest EM.raid.before hours before the
+   raiders come, the Steward reads the defence again with the squads he called (readDefence, the same reading): if it is no
+   fair fight (fewer than READ.fair of READ.seeds held) and the family is home, Alastair goes down to the gate. Kept on the
+   plan (P.em) so the raid's start (sim/vault.js) and the Quarter (view/hallmap.js) read the same answer. Hourly from
+   sim/squads.js; deterministic (the readings' own seeds) */
+export function emeritusCall(g){
+  const R = g.realm.raids || {}, P = R.plan; if (!P || P.em || !familyHome(g) || !P.read || (g.clock || 0) >= P.at) return null;
+  if (P.at - (g.clock || 0) > EM.raid.before*HOUR && !(P.read.called || []).length && !P.read.none) return null;      // (with no squads to call the reading comes nearer the hour)
+  return emeritusRead(g, P); }
+export function emeritusRead(g, P){
+  const L = (g.squads && g.squads.list) || [], home = new Set(), guard = new Set();
+  for (const q of L){ const hb = homeBy(g, q, P.at); if (q.raidCall){ guard.add(q.id); if (hb) for (const n of q.members) home.add(n); } else if (hb && !hb.turn) for (const n of q.members) home.add(n); }
+  const rd = readDefence(g, P, home, guard), join = familyHome(g) && !!rd.n && (rd.held || 0) < READ.fair;      /* (no raiders to read, nothing to answer) */
+  P.em = {held: rd.held || 0, n: rd.n || READ.seeds, join, at: g.clock || 0};
+  if (join) feed(g, EM_WORDS.raidCall(P.cult ? 'the Ashen Cult\'s assault' : `${P.name}'s raid`), {bad: true, col: (P.cols || [])[0], emeritus: true});
+  return P.em; }
 /* the call ends after the raid and the two days of protection (or when the scouts go with no raid): each squad back to
    its own order; hourly from sim/squads.js */
 export function raidCallHour(g){

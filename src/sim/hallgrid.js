@@ -14,6 +14,7 @@ import { RANKS, rankIndex } from './realm.js';
 import { placer, keepLedger } from '../world/place.js';
 import { faced, footOf } from '../world/catalogue.js';
 import { wingState } from './wings.js';
+import { familyHome, QUARTERS, POSTERN, PATH as EM_PATH } from './alastair.js';      // the Master Emeritus's house (iq-m5-321)
 import { memorialState } from './monuments.js';
 
 /* floor and wall looks (world.js): 0 crypt cobbles, 1 flagstones, 2 oak planks, 3 courtyard cobbles, 4 grass, 5 sand */
@@ -249,6 +250,7 @@ export function buildHall(g, opts){
     } }
   // ---------------- the estate's other buildings, raised with rank (the household lodge with the hall's restoration)
   const stage = hallStage(g);
+  const famOn = !LK && familyHome(g);      // the Master Emeritus and his family at home (iq-m5-321, sim/alastair.js)
   for (const [id, f] of Object.entries(GROUNDS_B)){
     const up = f.stage ? stage >= f.stage : r >= f.rank, B = raise(id, f, up ? 'built' : 'ruin', f.name, up ? (f.stage ? stage : 1) : 0), b = inner(f);
     rooms[id] = {id, name: f.name, x: b.x, y: b.y, w: b.w, h: b.h, tier: up ? 1 : 0, state: up ? 'built' : 'ruin', grounds: true, foot: {x: f.x, y: f.y, w: f.w, h: f.h}}; B.room = rooms[id];
@@ -303,6 +305,17 @@ export function buildHall(g, opts){
     const B = raise(id, f, st, f.name, 1), b = inner(f);
     rooms[id] = {id, name: f.name, x: b.x, y: b.y, w: b.w, h: b.h, tier: st === 'built' ? 1 : 0, state: st, grounds: true, wing: true, foot: {x: f.x, y: f.y, w: f.w, h: f.h}}; B.room = rooms[id];
     if (st === 'built') furnishWing(id, b, put, deco); }
+  // ---------------- the Master Emeritus's house (iq-m5-321, sim/alastair.js): beyond the east wall in the meadow, raised when the
+  // family comes home (the great hall restored); its door to the south, a garden path round to a postern in the wall; the
+  // king-sized four-poster in two halves against its west wall, Jovane's bed along the north, a hearth; the rest of its
+  // furniture is the view's (view/hallrooms.js FURNISH quarters). Only the family and their man go in (view/hallmap.js)
+  if (famOn){ const f = QUARTERS, B = raise('quarters', f, 'built', f.name, 1), b = inner(f);
+    rooms.quarters = {id: 'quarters', name: f.name, x: b.x, y: b.y, w: b.w, h: b.h, tier: 1, state: 'built', grounds: true, private: true, door: f.door, foot: {x: f.x, y: f.y, w: f.w, h: f.h}}; B.room = rooms.quarters;
+    put('f_bunk', b.x, b.y + 1, {m3: 'kingbed', m3v: 0, m3dir: [1, 0]}); put('f_bunk', b.x, b.y + 2, {m3: 'kingbed', m3v: 1, m3dir: [1, 0]}); put('f_cot', b.x + 5, b.y, {m3: 'childbed', m3v: 0});
+    put('f_hearth', b.x, b.y + 6, {light: 'hearth'}); deco.push({c: b.x + 3, r: f.y, face: 'L', type: 'itorch'}, {c: f.x, r: b.y + 4, face: 'R', type: 'itorch'});
+    for (const [x0, y0, w, h] of EM_PATH) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++){ fk[at(x, y)] = FK.flag; K(x, y); }
+    for (let y = POSTERN.y; y < POSTERN.y + POSTERN.h; y++){ fk[at(POSTERN.x, y)] = FK.flag; K(POSTERN.x, y); K(POSTERN.x - 1, y); }
+    put('f_lamp', POSTERN.x + 1, POSTERN.y - 1, {light: 'lamp'}); put('f_lamp', b.x + Math.floor(b.w/2) + 2, f.y + f.h, {light: 'lamp'}); }
   // ---------------- the open ground
   // the square: rubble and a dry well in the ruin, a well once the lanes are cleared, a fountain at rank A
   rooms.court = {id: 'court', name: 'The square', x: SQUARE.x, y: SQUARE.y, w: SQUARE.w, h: SQUARE.h, tier: 1};
@@ -361,7 +374,7 @@ export function buildHall(g, opts){
   if (c >= 3) for (let y = OY + MY(46); y < gy - 2; y += 5){ put('f_lamp', GATE.x - 1, y, {light: 'lamp'}); put('f_lamp', GATE.x + GATE.w, y, {light: 'lamp'}); }
   // ---------------- the low wall round the estate: broken in the ruin, patched at rank E, whole from rank D, posts at C
   const broken = fortT ? 0 : [.42, .2, 0][Math.min(2, r)], gateCell = (x, y) => y === gy && x >= GATE.x && x < GATE.x + GATE.w;
-  const wallSeg = (x, y, v) => { if (gateCell(x, y)) return; if (towers && y === gy && (x >= GATE.x - 3 && x < GATE.x + GATE.w + 3)) return;
+  const wallSeg = (x, y, v) => { if (gateCell(x, y)) return; if (famOn && x === POSTERN.x && y >= POSTERN.y && y < POSTERN.y + POSTERN.h) return;      // the postern to the Master Emeritus's house (iq-m5-321) if (towers && y === gy && (x >= GATE.x - 3 && x < GATE.x + GATE.w + 3)) return;
     if (fortT){ putV('wall_hi', x, y, faced(hsh(x, y, 15) < .5 ? 1 : 0, v === 4 ? 1 : 0), {why: 'structure'}); return; }      // (the wall raised, iq-m5-276)
     if (LK){ putV(LK.fence, x, y, faced(Math.floor(hsh(x, y, 15)*4), v === 4 ? 1 : 0), {why: 'structure'}); return; }      // another guild's wall, of its country (iq-m5-276)
     if (hsh(x, y, 11) < broken){ if (hsh(x, y, 12) < .2) put('f_rubble', x, y); return; } const post = r >= 3 && (x - WALL_RING.x) % 8 === 0 && (y === WALL_RING.y || y === gy);

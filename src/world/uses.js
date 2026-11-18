@@ -153,12 +153,15 @@ export const USES = {
   // the third batch (iq-m5-189): the cutters' benches, the ice-fishers' holes, the millrace's sluice gate
   cutwheel: U('grind', .5, 'a stone held to the turning lap, the treadle worked', {by: 'cutter|gem|jeweller', folk: false}),
   icehole: U('rummage', .15, 'a line let down through the ice and the catch lifted out', {by: 'ice-fisher|fisher'}),
-  sluicegate: U('crank', .45, 'its gate wound up or down to let the race run', {by: 'miller'})};
+  sluicegate: U('crank', .45, 'its gate wound up or down to let the race run', {by: 'miller'}),
+  // the Master Emeritus's house (iq-m5-321): the family's man at the wardrobe, Jovane at her toys
+  wardrobe: U('sort', .75, 'clothes folded away and taken out', {side: 'front', hall: ['butler']}), toychest: U('rummage', .3, 'toys taken out and put back', {side: 'front', hall: ['child']})};
 /* beds: a sleeper lies in it (view/world.js sleeper; the hall's barracks, lodge and infirmary, a camp's bedrolls) */
 export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'lain in by the sick and the hurt', f_bedroll: 'slept in round the fire, or by the poor', bed: 'slept in (the 3D bunk)',
-  cot: 'lain in (the 3D cot)', bedroll: 'slept in (the 3D bedroll)', couch: 'lain on for a massage', f_massage: 'lain on for a massage', litter: 'the wounded carried and laid on it', leanto: 'slept under, two bedrolls beneath it'};
+  kingbed: 'slept in by Alastair and Jasmine (iq-m5-321)', childbed: 'slept in by Jovane',   cot: 'lain in (the 3D cot)', bedroll: 'slept in (the 3D bedroll)', couch: 'lain on for a massage', f_massage: 'lain on for a massage', litter: 'the wounded carried and laid on it', leanto: 'slept under, two bedrolls beneath it'};
 /* drawn things only to look at (nobody would use them; the reasons said) */
 export const EXEMPT = {
+  rockinghorse: 'a toddler\'s rocking horse, ridden only in play (Jovane\'s; iq-m5-321)', swordstand: 'Dawnwarden\'s stand: the greatsword laid on it at night, taken up again in the morning',
   // other guilds' halls (iq-m5-276): walls, a yard's dressing and a great hall's head that are looked at, never worked
   spoilpole: 'a raider guild\'s taken shields on their post, looked at', chevaux: 'stakes set against a rush at the gate', gatewreck: 'a gate leaf torn down in a raid, worked at only as the masons mend the gate', tradebales: 'goods baled for the road, stacked under their tarp',
   stele: 'a carved stone of a guild\'s victories, read in passing', longhearth: 'a long hearth down a great hall\'s nave, sat round from the benches',

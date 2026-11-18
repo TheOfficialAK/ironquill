@@ -26,6 +26,7 @@ import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../
 import { drawMount, drawStanding, drawGreatMount, drawShelf, drawPlaque } from './trophyart.js';
 import { foeIngest, drawFoeFx, drawDanger, dangerRim, foeShield, foeOnHero } from './foefx.js';
 import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';
+import { emIngest, drawEmFx, drawEmeritusHeld, emLayers, drawAura, drawJasmine, drawJovane, drawQuarterSword } from './emeritusart.js';      // Alastair, Master Emeritus (iq-m5-321)
 import { powerIngest, drawPowerFx } from './powerfx.js';      // legendary powers, seen (iq-m5-199)      // the fight affixes, seen (iq-m5-170)
 import { SKILL_ANIM, drawSkillFx, drawLasting, drawLtSig, drawClassFx, CLASS_FX, subCape, leechIngest, spellIngest, spellLights, setLive } from './skillfx.js';
 import { groundArt, art } from './propart.js';
@@ -89,6 +90,7 @@ function foeSeen(run, f){
 }
 export function heroLayers(h){
   if (h.layers) return h.layers;                                              // an animal, or anything else drawn from its own sprite
+  if (h.emeritus) return emLayers(h, gearLayers);      // Alastair: his kit, Dawnwarden drawn by hand (iq-m5-321)
   return h.raidKit ? raidLayers(h) : gearLayers(h);
 }
 /* a raider's kit (iq-m5-276, the M6 design's 7A; tools/art/raid276.py): the hero's own gear under a dark cloak, the
@@ -386,6 +388,7 @@ export class WorldView {
       if (Math.hypot(R.x0 + dx*f - x, R.y0 + dy*f - y) > 1.8) return 0; const life = Math.min(1150, 260 + 150*Math.sqrt(L2)), u = f <= 0 ? 0 : f >= 1 ? 1 : (() => { let a = 0, b = 1; for (let i = 0; i < 12; i++){ const m = (a + b)/2; if (m*m*(3 - 2*m) < f) a = m; else b = m; } return (a + b)/2; })();
       return performance.now() + life*u; };      /* (when the drawn charger, eased as the view draws it, passes that point) */
     for (const e of run.events){
+      if (emIngest(e, this.fx, this.nums, run)) continue;      // the Master Emeritus's casts (iq-m5-321)
       if (foeIngest(e, this.fx, this.nums, run)) continue;
       if (powerIngest(e, this.fx, this.nums)) continue;      // a legendary power firing (iq-m5-199, view/powerfx.js)
       if (affixIngest(e, this.fx)) continue;      // a fight affix acting (iq-m5-170, view/affixfx.js)      // a foe's move: danger to the Company, or theirs (iq-m5-098, view/foefx.js)
@@ -576,6 +579,8 @@ export class WorldView {
     if (e.bound){ g.fillStyle = '#b08a52'; const ty = Math.round(by - 13); g.fillRect(Math.round(bx) - 5, ty, 10, 1); g.fillRect(Math.round(bx) - 5, ty + 3, 10, 1); g.fillStyle = '#7a5a32'; g.fillRect(Math.round(bx) + 4, ty, 1, 7); }
     if (ARMS[e.anim.work] && !RIG_ARMS[e.anim.work]) ARMS[e.anim.work](g, Math.round(bx), Math.round(by), fc, now, sc);
     if (e.hold) e.hold(g, Math.round(bx), Math.round(by), e, now, {spr, glow});
+    if (e.emeritus && !dead){ if (!run.home){ drawAura(g, Math.round(bx), Math.round(by), now, 5); drawEmeritusHeld(g, e, bx, by, fc, sc, now, RG); } else if (e.armed) drawQuarterSword(g, Math.round(bx), Math.round(by), 'shoulder', now, fc); }      // Dawnwarden in his hands (iq-m5-321)
+    if (e.famLook === 'jasmine') drawJasmine(g, bx, by, fc, sc); else if (e.famLook === 'jovane') drawJovane(g, bx, by, fc, sc, now, Math.hypot(e.x - e.px, e.y - e.py) > .002);
     if (RG.hold && !foe){ const H = {hold: RG.hold, fc, sc}; this.held.set(e.id, H);      // the party's light in the bearer's far hand: a torch while one burns, else a lantern
       if (e.id === this.bearerId || (e.stranger && e.torch && !e.downed && !run.home)){ H.kind = e.stranger ? 'torch' : lightKind(run.where, this.bearerLit); /* (iq-m5-137: a torch, or a lantern where the kind of dungeon calls for one) */ H.src = heldPoint(H.kind, RG.hold.far, fc, sc); (H.kind === 'torch' ? drawTorch : drawLantern)(g, RG.hold.far, fc, sc, now, e.id); } }      // (another party in the dungeon carries its own torch, iq-m5-110)
     if (e.gear){ const A = RG.arm; g.save(); if (A && A.rot){ g.translate(A.dx, A.dy); g.translate(A.px, A.py); g.rotate(A.rot); g.translate(-A.px, -A.py); } else if (A) g.translate(A.dx, A.dy); drawGearFx(g, e, layers, RG.x, RG.y, fc < 0, sc, now); g.restore(); }
@@ -816,6 +821,7 @@ export class WorldView {
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
     const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
     drawMarks(g, S, now);      // a grand cast's scar and the room dimming round it, on the floor under every figure and warning (view/stature.js, GR)
+    for (const f of this.fx) if (f.k === 'em' && (f.look === 'wake' || f.look === 'crack')) drawEmFx(g, f, S, run, now, null);      /* (Sundering Wake's and Skyfall's fissures in the floor, under every figure, iq-m5-321) */
     for (const z of run.zones) drawDanger(g, z, S, now, run);      // red and orange, filling before it strikes (view/foefx.js, iq-m5-098)
     // auras on the floor (iq-m5-077): each bearer stands in its own light
     for (const f of run.foes) if (f.aura && f.alive && foeOn(f)){ const [ax, ay] = S(lerp(f, 'x'), lerp(f, 'y')), fa = foeA(f); if (fa < 1){ g.save(); g.globalAlpha *= fa; } drawAuraGround(g, f, ax, ay, f.big || 1, now); if (fa < 1) g.restore(); }
@@ -1053,6 +1059,7 @@ export class WorldView {
         if (e.bound){ g.fillStyle = '#b08a52'; const ty = Math.round(by - 16); g.fillRect(Math.round(bx) - 5, ty, 10, 1); g.fillRect(Math.round(bx) - 5, ty + 3, 10, 1); g.fillStyle = '#7a5a32'; g.fillRect(Math.round(bx) + 4, ty, 1, 7); }      // bound where they knelt
         if (ARMS[e.anim.work]) ARMS[e.anim.work](g, Math.round(bx), Math.round(by), fc, now, sc);
         if (e.hold) e.hold(g, Math.round(bx), Math.round(by), e, now, {spr, glow});      // what they carry in a town's happening: a bucket, a lantern, a drum, a wooden sword, a rider
+        if (e.emeritus && !dead){ if (!run.home){ drawAura(g, Math.round(bx), Math.round(by), now, 5); drawEmeritusHeld(g, e, bx, by, fc, sc, now, null); } else if (e.armed) drawQuarterSword(g, Math.round(bx), Math.round(by), 'shoulder', now, fc); }      /* (Dawnwarden on the old drawing too, while the rig paints his pose, iq-m5-321) */
         // a legendary or ancestral weapon glows in its own colour (weapons take no dark edge; src/gfx/depth.js)
         if (e.gear) drawGearFx(g, e, layers, bx, by, fc < 0, sc, now);      // the finest gear glows (view/gearart.js)
         if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5) * (e.great ? .3 : 1); for (const n of layers) sprTint(g, n, bx, by, fc < 0, sc, '#ffffff'); }
@@ -1316,6 +1323,7 @@ export class WorldView {
       else if (f.k === 'classfx') drawClassFx(g, f, S, run, now);
       else if (f.k === 'afx') drawAffixFx(g, f, S, run, LPOS);
       else if (f.k === 'pw') drawPowerFx(g, f, S, run, LPOS);
+      else if (f.k === 'em'){ if (f.look !== 'wake' && f.look !== 'crack') drawEmFx(g, f, S, run, now, LPOS); }
       else if (f.k === 'ltsig') drawLtSig(g, f, S, run);
       else if (f.k === 'hit'){ const [x, y] = S(f.x, f.y); drawHit(g, f, x, y); }
       else if (f.k === 'slam'){ const [x, y] = S(f.x, f.y); g.strokeStyle = `rgba(255,200,140,${1 - k})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 10 + k*60, (10 + k*60)*.5, 0, 0, 7); g.stroke(); }

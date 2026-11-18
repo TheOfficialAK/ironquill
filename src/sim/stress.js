@@ -126,6 +126,7 @@ export function stressEvent(run, kind, who){
     if (up){ let d = up;
       if (kind === 'ally_down'){ if (h === who) continue; if (!h.downed) h.over = (h.over || 0) + 1; }
       else if (who && kind !== 'retreat' && kind !== 'torch_out' && kind !== 'rise') d = h === who ? up : up*.25;
+      if (h.emAura > run.t) d *= .5;      // beside the old master the strain tells less (iq-m5-321, sim/alastair.js)
       h.stress = Math.min(1, h.stress + d*upK(run, h, kind)); }
     else if (dn){ const d = who && kind !== 'win' ? (h === who ? dn : dn*.3) : dn; h.stress = Math.max(0, h.stress - d); } }
   if (up) for (const h of run.heroes) if (!h.dead && !h.downed && h.stress >= STRESS.nerve.at) nerveCheck(run, h);
@@ -140,7 +141,8 @@ function nerveCheck(run, h){
   { const wm = checkBonus(h, 'nerve'); s -= .04*wm; c += .02*wm; }
   if (h.loyal != null && !h.founder) s -= h.loyal >= 75 ? .03 : h.loyal <= 25 ? -.03 : 0;      // loyalty (sim/loyalty.js, M6.6): the devoted hold a little firmer      // a steady Will holds firmer (sim/herostats.js, M6.6 h1 A)
   c = Math.max(.1, Math.min(.4, c)); s = Math.max(.2, Math.min(.6, s));
-  const out = r < c ? 'courage' : r < c + s ? 'shaken' : 'holds';
+  let out = r < c ? 'courage' : r < c + s ? 'shaken' : 'holds';
+  if (out === 'shaken' && h.emAura > run.t) out = 'holds';      // nobody is shaken beside the old master (iq-m5-321)
   h.stress = N.after[out]; run.nerve[out]++;
   const Hn = run.heroes.indexOf(h);
   if (out === 'courage'){ const v = pickVirtue(run, h); h.virtue = v; h.shaken = false; (run.virtues || (run.virtues = {}))[h.name] = v; setHeal(h);

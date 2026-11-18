@@ -276,6 +276,10 @@ const GUILD = {
   g_bunkhouse: {st: [1, 2], chim: -6, hearth: 1, shutters: 1, lamps: 1, porch: 2, ws: 'mull'},
   g_captains: {st: [2, 2], chim: -3, hearth: 1, shutters: 1, flowers: 1, lamps: 1, banner: 1, gallery: 1, ws: 'mull', ivy: 1},
   g_longbarracks: {st: [2, 2], tall: 1.05, imp: 1, roof: 'hip', chim: -5, quoins: 1, buttress: 1, banner: 2, lamps: 1, ws: 'pair'},
+  // the Master Emeritus's house (iq-m5-321, sim/alastair.js): a fine house of two storeys and its attics in the same grey stone,
+  // a hipped roof with dormers and two great stacks, mullioned windows with shutters, a porch over the door, the family's
+  // banner and a lantern cupola, roses and ivy on its walls: the grandest home in the Quarter, and nobody's but theirs
+  g_emeritus: {st: [2, 2], tall: 1.18, imp: 1, roof: 'hip', steep: 1.1, chim: 2, bigChim: 1, hearth: 1, dormers: 1, banner: 1, cupola: 1, quoins: 1, lamps: 1, buttress: 1, porch: 1, ws: 'mull', shutters: 1, flowers: 1, ivy: 1, roses: 1},
   g_keep: {st: [3, 3], tall: 1.1, imp: 1, roof: 'pyramid', steep: 1.6, flag: 1, heavy: 1, quoins: 1, barred: 1, banner: 3, cupola: 3, win: [.24, 10, 0], lamps: 1, buttress: 1}};
 /* tiers IV and V outside (iq-m5-218, G4; the design: "tiers IV and V change the outside (a storey, a wing, a tower, finer
    windows and banners), so the Quarter at rank S no longer looks like the Quarter at rank C"): what each use gains at

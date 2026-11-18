@@ -143,6 +143,7 @@ import * as RL306 from './rivallayout306.mjs';      /* every rival's compound la
 import * as MS307 from './masses307.mjs';      // the mass grammar: the Quarter, the great hall, towns' landmarks (iq-m5-306)      // the Guild Quarter lit at night from its first stage (BC1, iq-m5-306)
 import * as TH307 from './talkhook.mjs';      // talk everywhere: every event kind has its row and its lines (TK1 on, iq-m5-307)
 import * as SW290 from './sweep290.mjs';      // the fixes release: the speed box everywhere, the visual sweep (iq-m5-290)
+import * as EM321 from './alastair321.mjs';      // Alastair, Master Emeritus (iq-m5-321)
 import * as Q317B from './quests317b.mjs';      // quests in hand: the book and the limit count the same (iq-m5-317b)
 import * as SLOTS314 from './skillslots314.mjs';
 import * as PASSIVE318 from './passive318.mjs';      // passives always on, never in a slot (iq-m5-318)      // the four skill slots in the player's hands (iq-m5-314)
@@ -236,6 +237,7 @@ export function registry(o = {}){
     ['sim', 'the camp struck: nobody stands inside another (iq-m5-290)', () => SW290.strikeBodies()], ['data', 'the visual sweep\'s finds hold (iq-m5-290)', () => SW290.finds()],
     ['data', 'skill slots: set down stays free, carry fills, a chosen slot replaced (iq-m5-314)', () => SLOTS314.data()],
     ['data', 'passives always on: never in a slot, applied when not carried (iq-m5-318)', () => PASSIVE318.data()],
+    ['data', 'the Master Emeritus: his skills, the retinues, the house and the talk (iq-m5-321)', () => EM321.data()], ['sim', 'the Master Emeritus: called only when the hall would fall or to a hunt with the squads, never a hero (iq-m5-321)', () => EM321.sim()], ['world', 'the Master Emeritus\'s family in the Quarter: Jovane never far from her mother, their house their own (iq-m5-321)', () => EM321.world()],
     ['data', 'quests in hand: the limit by rank, quests that cannot finish lapse (iq-m5-317b)', () => Q317B.data()], ['sim', 'quests in hand: every open quest in the book, one count (iq-m5-317b)', () => Q317B.sim({guilds: quick ? 1 : 2, days: quick ? 15 : 40})],
     ['data', 'the guild\'s bonds: the sheet\'s ways in and its words (iq-m5-292)', () => BONDS292.data()], ['sim', 'the guild\'s bonds read right against the save (iq-m5-292)', () => BONDS292.sim()],
     ['world', 'the treasure room filled by what it holds (iq-m5-311)', () => H311.world()], ['data', 'the trophy hall: rows, great places, the shelf, a trophy\'s story (iq-m5-311)', () => H311.data()],

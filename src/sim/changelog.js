@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-321', date: '18 Nov', lines: [
+    'Alastair, the Master Emeritus, Brann\'s old teacher, comes home to the Quarter with his wife and small daughter.',
+    'He fights only when a raid would take the hall or a great beast is hunted with the squads, and they come stronger.',
+  ]},
   {v: 'iq-m5-320', date: '18 Nov', lines: [
     'Carpets woven into the floor: runners any length either way, joined where they cross, rugs by tables and hearths.',
     'Long feast tables with benches in the great hall, the mess hall and the inns, and a high table in the great hall.',
