@@ -203,7 +203,7 @@ function teamStep(run, M, A, heroes, fighting, D, S, dt){
 }
 /* the finds while together, split by heads (sim/run.js finish calls meetEnd for the master's) */
 function split(run, M, A, why){ const D = M.mode; if (!D || D.k !== 'team' || D.split) return;
-  const gain = Math.max(0, run.gold - D.gold0), heads = M.n/(M.n + run.heroes.length), cut = Math.min(Math.round(gain*heads), Math.round(run.gold*MEET.split));
+  const gain = Math.max(0, run.gold - D.gold0), heads = M.n/(M.n + run.heroes.length), cut = Math.min(Math.round(gain*heads), Math.round((run.gold + M.split)*MEET.split) - M.split);      /* (the cap on all they take in a contract, not each share: two shares could pass it, iq-m5-318) */
   if (cut > 0){ run.gold -= cut; M.split += cut; M.O.loot += cut; A.log(`${M.They} take${M.plural ? '' : 's'} a fair share of what was found together: ${cut} gold.`); }
   if (why !== 'assist') M.O.end = M.O.end || (why === 'boss' ? 'boss' : 'ahead'); D.split = why !== 'assist'; }
 /* one blow of theirs at a foe in reach: a blade's swing, or an archer's arrow (a mage's bolt, a bard's note) loosed for

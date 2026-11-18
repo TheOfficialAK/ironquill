@@ -1245,7 +1245,7 @@ export class Hud {
      brings them. Skills from books, tomes and deeds stay unseen until learned (the user, 30 Oct). A tap on any opens the
      brief popup (heroPop) with what it does and CARRY IT or SET IT DOWN. live: the run's own skills, with cooldowns */
   skillBlocks(g, hh, x, w, m, live, fit){      /* (fit: the hero page held to one page, 13 Nov: rest one row with +N, carried in one row of icons) */
-    fit = fit || {};
+    fit = fit || {}; if (live) live = live.filter(q => q.kind !== 'passive');      /* (passives are always on, never in a slot: iq-m5-318) */
     const G = this.guild, K = known(hh, G), B = [], TIERC = {M: '#6aa0ff', L: '#ff9a3a', A: '#f0e0a0'};
     // the four slots (iq-m5-314, the user, 17 Nov: "unequipping and equipping skills ... misleading and doesnt let me know
     // if its actually being done"): numbered, a free one drawn as free; one you chose marked CHOSEN BY YOU, the Steward's
@@ -1255,7 +1255,7 @@ export class Hud {
     const liveIds = live ? live.map(q => q.id) : null, running = live ? live.filter(q => !slots.some(z => z && z.id === q.id)) : [];
     const show = slots.map((z, i) => { const o = {i, z, use: null, next: false}; if (live){ const q = z && live.find(q => q.id === z.id); if (q) o.use = q; else { o.use = running.shift() || null; o.next = !!(z || o.use); } } return o; });
     const Ld = slots.filter(Boolean).map(z => z.id);
-    const all = shownSkills(hh, G);      // skills from books, tomes and deeds stay unseen until learned: a surprise when they come (the user, 30 Oct; sim/skills.js, held by a check since iq-m5-192)
+    const all0 = shownSkills(hh, G), pas = all0.filter(S => S.kind === 'passive'), all = all0.filter(S => S.kind !== 'passive');      // skills from books, tomes and deeds stay unseen until learned: a surprise when they come (the user, 30 Oct; sim/skills.js, held by a check since iq-m5-192)
     const pick = id => { m.swapIn = null; m.skill = id; m.pop = {k: 'skill', id, live: !!live}; };
     const said = (text, i) => { this.note = {text, t: 0}; m.said = {text, t: NOW}; if (i != null) m.flash = {i, t: performance.now()}; this.onGuild && this.onGuild();
       if (live) this.skillDue = {name, text: text.replace(/ \(from the next contract\)\.$/, '.')}; };
@@ -1298,6 +1298,17 @@ export class Hud {
           lit(sx, by, cw, rh); flashOn(sx, by, cw, rh, p.o.i);
           this.hits.push({x: sx, y: by, w: cw, h: rh, fn: () => slotTap(p.o), tip: S ? 'skill:' + S.id : 'freeSlot'}); })}); } }
     if (m.said && NOW - m.said.t < 8000){ const L = wrap(m.said.text, w - 20); B.push({h: L.length*10 + 4, draw: by => L.forEach((l, k) => T(g, l, x + 10, by + 1 + k*10, GREEN))}); }
+    // passives (iq-m5-318, the user, 18 Nov): always on once known, never in a slot; their own row, those to come with their level
+    if (pas.length){ B.push({h: 14, draw: by => this.tipT(g, 'PASSIVE · ALWAYS ON', x + 10, by + 3, GOLD, 'left', 'passiveSkills')});
+      const SPp = Math.max(34, this.thumb()), perP = Math.max(1, Math.floor((w - 20 + 4)/SPp)), rowsP = Math.ceil(pas.length/perP);
+      B.push({h: rowsP*44 + 2, draw: by => pas.forEach((S, i) => { const sx = x + 10 + (i % perP)*SPp, sy = by + Math.floor(i/perP)*44, kn = K[S.id];
+        g.fillStyle = kn ? '#22301e' : '#16131e'; g.fillRect(sx, sy, 30, 30); g.strokeStyle = kn ? GOLD : '#2c2839'; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 29, 29);
+        if (hasSkillIcon(S.id)){ g.save(); if (!kn) g.globalAlpha = .3; drawSkill(g, S.id, sx + 3, sy + 3, 2); g.restore(); }
+        else T(g, S.name.split(' ').map(z => z[0]).join('').slice(0, 2).toUpperCase(), sx + 15, sy + 11, kn ? CREAM : FAINT, 'center');
+        if (kn && !S.always) for (let r = 0; r < 5; r++){ g.fillStyle = r < K[S.id] ? GOLD : '#2c2839'; g.fillRect(sx + 1 + r*6, sy + 34, 4, 3); }      /* (a higher form's always-on skill has no ranks, iq-m5-319) */
+        else if (!kn) T(g, S.lv ? `LV ${S.lv}` : 'BOOK', sx + 15, sy + 33, FAINT, 'center');
+        if (m.skill === S.id){ g.strokeStyle = CREAM; g.strokeRect(sx - 1.5, sy - 1.5, 33, 33); }
+        this.hits.push({x: sx - 2, y: sy - 2, w: SPp, h: 42, fn: () => pick(S.id), tip: 'skill:' + S.id}); })}); }
     // the rest: known and not carried, then those to come, then the rare ones known
     const rest = all.filter(S => !Ld.includes(S.id) && !(liveIds && liveIds.includes(S.id))), plain = rest.filter(S => !S.tier), rare = rest.filter(S => S.tier);
     if (rest.length) B.push({h: 14, draw: by => { this.tipT(g, 'KNOWN, NOT CARRIED', x + 10, by + 3, GOLD, 'left', 'skills'); if (rare.length) this.tipT(g, 'rare ones edged in colour', x + w - 10, by + 3, FAINT, 'right', 'rareSkills'); }});
@@ -1314,15 +1325,6 @@ export class Hud {
       else T(g, S.tier ? ({M: 'TOME', L: 'DEED', A: 'LV 100'})[S.tier] : S.lv ? `LV ${S.lv}` : 'BOOK', sx + 15, sy + 33, FAINT, 'center');
       if (m.skill === S.id){ g.strokeStyle = CREAM; g.strokeRect(sx - 1.5, sy - 1.5, 33, 33); }
       this.hits.push({x: sx - 2, y: sy - 2, w: SP, h: 42, fn: () => pick(S.id), tip: 'skill:' + S.id}); })});
-    // the higher form's always-on skill (iq-m5-319): never in a seat; shown once the form is reached, and as the one to come
-    // for a hero on a path below level 40
-    { const sb = heroSub(hh), O = sb && formOnOf(sb), on = !!formOf(hh);
-      if (O && !(fit.rest && !on)){ const L = wrap(on ? O.desc : `At level 40, as a ${FORMS[sb][0]}: ${O.desc.charAt(0).toLowerCase() + O.desc.slice(1)}`, w - 58);
-        B.push({h: Math.max(34, 16 + L.length*10), draw: by => { const sx = x + 10, sy = by + 2; g.fillStyle = '#16131e'; g.fillRect(sx, sy, 30, 30); g.strokeStyle = on ? GOLD : '#2c2839'; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 29, 29);
-          if (hasSkillIcon(O.id)){ g.save(); if (!on) g.globalAlpha = .3; drawSkill(g, O.id, sx + 3, sy + 3, 2); g.restore(); }
-          this.tipHit(sx - 2, sy - 2, 34, 34, 'skill:' + O.id);
-          this.tipT(g, `ALWAYS ON: ${O.name.toUpperCase()}`, x + 46, sy + 1, on ? GOLD : FAINT, 'left', 'skill:' + O.id);
-          L.forEach((l, k) => T(g, l, x + 46, sy + 12 + k*10, on ? DIM : FAINT)); }}); } }
     return B;
   }
   /* the hero page's brief popup (the user, 30 Oct: one page, more as a popup): a gear slot's piece with the better one
@@ -1341,11 +1343,14 @@ export class Hud {
     else { const S = skillOf(m.pop.id); if (!S){ m.pop = null; return; } const K = known(hh, G), kn = K[S.id], SL = loadoutSlots(hh, G), at = SL.findIndex(z => z && z.id === S.id), on = at >= 0;
       const how = S.tier === 'M' ? `from a mastery tome, read at level ${S.lv} or more` : S.tier === 'L' ? `a deed: ${DEED_WORD[S.deed] || S.deed}` : S.tier === 'A' ? 'level 100 and the rite at the Ashgate' : S.lv ? `learned at level ${S.lv}` : 'only from a skill book';
       add(`${S.name}${kn ? `  ·  rank ${K[S.id]} of 5` : `  ·  ${how}`}`, S.tier ? GOLD : CREAM); add(S.desc, DIM);
+      const passive = S.kind === 'passive';      /* (always on once known, never carried: iq-m5-318) */
+      if (passive) add(kn ? 'Passive: always on. It needs no slot.' : 'Passive: always on once learned. It needs no slot.', GOLD);
       if (kn && K[S.id] < 5) add(`Next rank: ${rankHow(S, hh)}.`, FAINT);      // how to raise it (iq-m5-071)
       if (on) add(SL[at].by === 'you' ? `Carried in slot ${at + 1}, chosen by you.` : `Carried in slot ${at + 1}, the Steward's pick.`, on && SL[at].by === 'you' ? GOLD : FAINT);
-      if (kn && m.pop.live) add('A change takes hold from the next contract; this fight goes on as it began.', FAINT);
+      if (kn && m.pop.live && !passive) add('A change takes hold from the next contract; this fight goes on as it began.', FAINT);
       const free = SL.findIndex(z => !z);
-      if (kn && on) btn = {label: 'SET IT DOWN', col: DIM, fn: () => { setDownSkill(hh, S.id, G); m.pop = null; said(`${n} sets down ${S.name}: slot ${at + 1} is free${nx}.`, at); }};
+      if (passive) btn = null;
+      else if (kn && on) btn = {label: 'SET IT DOWN', col: DIM, fn: () => { setDownSkill(hh, S.id, G); m.pop = null; said(`${n} sets down ${S.name}: slot ${at + 1} is free${nx}.`, at); }};
       else if (kn) btn = {label: free >= 0 ? `CARRY IT IN SLOT ${free + 1}` : 'CARRY IT: CHOOSE A SLOT', col: GOLD, fn: () => { m.pop = null;
         if (free >= 0){ carrySkill(hh, S.id, G, free); said(`${n} carries ${S.name} in slot ${free + 1}${nx}.`, free); } else { m.swapIn = S.id; this.note = {text: `Tap the slot ${S.name} should take.`, t: 0}; } }}; }
     const ph = rows.length*10 + 12 + (btn ? 26 : 0), py = y + h - ph - 14;

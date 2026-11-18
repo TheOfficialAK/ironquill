@@ -8,6 +8,9 @@ export const CHANGELOG = [
     'At level 40 every path grows into a higher form: a new title, a skill to carry, one always on and a new look.',
     'A Lightwarden becomes a Sunwarden, a Ravager a Wrathborn: eighteen in all, each with its own flashy cast.',
   ]},
+  {v: 'iq-m5-318', date: '18 Nov', lines: [
+    'Passive skills are always on once learned: they no longer take one of the four slots.',
+  ]},
   {v: 'iq-m5-317', date: '17 Nov', lines: [
     'A hero\'s armour drawn on them again on the hero page in a dungeon.',
   ]},

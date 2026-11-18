@@ -243,7 +243,7 @@ export const HANDBOOK = [
     'The WOUNDED chip on the hall card, and the HEROES list.'),
   P('skills', 'Skills',
     'Each calling has ten skills: eight learned with levels (1, 3, 6, 9, 12, 16, 20 and 25) and two only from skill books; Raise the Fallen (a cleric\'s, at 18) and Lay on Hands (a paladin\'s, at 25) lift a fallen ally mid-fight. Rare skills are stronger. Heroes\' area skills mark their ground in blue and gold; foes\' warnings are red.',
-    'On a hero\'s page, tap a known skill to carry it or set it down: a hero carries four into a fight.',
+    'On a hero\'s page, tap a known skill to carry it or set it down: a hero carries four into a fight. Passives (Guardian, Eagle Eye, Arcane Focus and the like) are always on once learned and take no slot: PASSIVE · ALWAYS ON on the hero\'s page.',
     'The Steward fills the four by use, with a stun or a mark among them when the hero knows one (a skill you chose stays). A skill book goes to the hero of its calling who gains most from it. Instincts, the calling\'s own moves (a knight\'s taunt, a cleric\'s ward), are always used, never chosen: INSTINCTS on the hero\'s page.',
     'Ranks rise to 5 with levels and books. Rare skills come from mastery tomes, deeds of legend and the rite at the Ashgate, and stay hidden until learned: see the page Rare skills, tomes and deeds. Later skills look grander, and so do the greatest foes\' moves, their warnings always on top.',
     'A hero\'s page (HEROES, then the hero); the feed tells when a book, tome or deed teaches one; TOMES AND DEEDS under COLLECTIONS for the rare ones.'),

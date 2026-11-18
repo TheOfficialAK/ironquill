@@ -66,10 +66,12 @@ export async function data(){ const out = [];
     if (PF.formOf({cls: c, sub: p, lv: 39})) err(`A ${SU.SUBS[p][0]} of level 39 has a form.`);
     if (PF.formOf({cls: c, sub: p, lv: 40}) !== p) err(`A ${SU.SUBS[p][0]} of level 40 has no form.`);
     const h = {cls: c, sub: p, lv: 60}, K = SK.known(h), L = SK.loadout(h).map(q => q.id), O = PF.FORMS[p][3].id, X = Object.keys(PF.FORMS[p][2])[0];
-    if (K[O] || L.includes(O)) err(`${PF.FORMS[p][3].name} is known or carried like a skill: an always-on skill takes no seat.`, 'src/sim/skills.js');
+    if (!K[O] || !SK.isPassive(O) || L.includes(O) || SK.loadoutSlots(h).some(z => z && z.id === O)) err(`${PF.FORMS[p][3].name} is not a known passive, or sits in a slot: an always-on skill is always on and takes no seat (iq-m5-318).`, 'src/sim/skills.js');
+    if (!SK.fightSkills(h).some(q => q.id === O)) err(`${PF.FORMS[p][3].name} is not taken into the fight.`, 'src/sim/skills.js');
+    if (PF.formOf({cls: c, sub: p, lv: 39}) || SK.known({cls: c, sub: p, lv: 39})[O]) err(`${PF.FORMS[p][3].name} is known at level 39.`, 'src/sim/skills.js');
     if (!K[X]) err(`A ${PF.FORMS[p][0]} does not know ${PF.FORMS[p][2][X][0]}.`, 'src/sim/skills.js');
     if (!L.includes(X)) err(`The Steward leaves ${PF.FORMS[p][2][X][0]} out of a ${PF.FORMS[p][0]}'s four.`, 'src/sim/skills.js');
-    const S = SK.shownSkills(h, null).map(s => s.id); if (!S.includes(X)) err(`${PF.FORMS[p][2][X][0]} is not on the hero page.`, 'src/sim/skills.js'); }
+    const S = SK.shownSkills(h, null).map(s => s.id); if (!S.includes(X) || !S.includes(O)) err(`${PF.FORMS[p][0]}'s skills are not both on the hero page.`, 'src/sim/skills.js'); }
   { const r = {cls: 'knight', lv: 50, name: 'Garr'}; const a = PF.formAny(r, 'Garr'), b = PF.formAny(Object.assign({}, r), 'Garr'); if (!a || a !== b) err('A rival guild\'s hero past 40 has no form, or a different one each time.'); }
   // tips with a HOW, the handbook, the talk
   { const TP = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js'), tip = k => TP.tipOf ? TP.tipOf(k) : TP.TIPS[k];
