@@ -54,10 +54,11 @@ export function householdTab(h, g, x, y, w, ht){
     const bh = 12 + sub.length*10 + 4;
     B.push({h: bh + 3, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
       T(g, head, x + 14, by + 1, open ? CREAM : FAINT); sub.forEach((l, i) => T(g, l, x + 14, by + 11 + i*10, open ? DIM : FAINT));
-      h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { m.tip = role; }});
+      const rowHit = {x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { m.tip = role; }};      /* (the row's own tap goes in after its buttons, so HIRE and LET GO are hit first: iq-m5-323c) */
       if (mine && open){ const bx = x + w - 78;
         h.button(g, bx, by, 64, 'HIRE', null, whyNoHire(G, role) ? FAINT : GOLD); h.hits[h.hits.length - 1].fn = () => { const why = whyNoHire(G, role); if (why){ say(h, why); return; } const q = hireHelper(G, role, 'you'); save(); say(h, q ? `${q.name} walks over from Greywater to join the household.` : 'Nobody could be taken on.'); };
-        if (have && bh >= 46){ h.button(g, bx, by + 22, 64, 'LET GO', null, DIM); h.hits[h.hits.length - 1].fn = () => { const nm = letGo(G, role); save(); say(h, nm ? `${nm} leaves the household with a week's thanks.` : 'Nobody to let go.'); }; } } }});
+        if (have && bh >= 46){ h.button(g, bx, by + 22, 64, 'LET GO', null, DIM); h.hits[h.hits.length - 1].fn = () => { const nm = letGo(G, role); save(); say(h, nm ? `${nm} leaves the household with a week's thanks.` : 'Nobody to let go.'); }; } }
+      h.hits.push(rowHit); }});
     if (mine && open && have && bh < 46) B.push({h: 24, draw: by => { h.button(g, x + w - 78, by, 64, 'LET GO', null, DIM); h.hits[h.hits.length - 1].fn = () => { const nm = letGo(G, role); save(); say(h, nm ? `${nm} leaves the household with a week's thanks.` : 'Nobody to let go.'); }; }}); }
   // who is out now
   const out = L.filter(q => stateOf(G, q) !== 'home');
