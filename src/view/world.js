@@ -1198,14 +1198,23 @@ export class WorldView {
     // of the other as they shuffle (the anti-flicker probe, tools/flicker215.cjs, iq-m5-215); people further apart than
     // DEPTH_TIE in depth are drawn by their depth as always. View only
     { const P = []; for (let i = 0; i < D.length; i++){ const q = D[i][3]; if (q && q.u && !q.cover) P.push(i); }      // (the people in the order, whatever lies between them)
-      // every two people next to each other in the order and within DEPTH_TIE of each other drawn by who they are, whoever
-      // else is near (iq-m5-320: the old runs, cut at twice DEPTH_TIE deep, could put two such people in different runs one
-      // frame and the same run the next, so hens and townsfolk pecking and shuffling side by side swapped and swapped back,
-      // the full tier's probe). A few passes of swaps between neighbours settle it
-      const idOf = i => String(D[i][3].u.id);
-      for (let pass = 0; pass < P.length; pass++){ let sw = false;
-        for (let n = 0; n + 1 < P.length; n++){ const a = P[n], b = P[n + 1]; if (Math.abs(D[b][0] - D[a][0]) < DEPTH_TIE && idOf(a) > idOf(b)){ const t = D[a]; D[a] = D[b]; D[b] = t; sw = true; } }
-        if (!sw) break; } }
+      // every two people within DEPTH_TIE of each other drawn by who they are, wherever anyone else stands (iq-m5-320; the full
+      // tier's probe: the old runs, cut at twice DEPTH_TIE deep, put two such people in different runs one frame and the same
+      // run the next, and a third walking near could slip between them, so hens and townsfolk shuffling side by side swapped
+      // and swapped back). Within each run of people no more than DEPTH_TIE apart in turn, the next drawn is the shallowest
+      // whom nobody still to be drawn within DEPTH_TIE of them precedes by who they are: those pairs always by who they are,
+      // everyone else as near their depth as that allows
+      const idOf = e => String(e[3].u.id);
+      for (let j = 0; j < P.length;){ let k = j; while (k + 1 < P.length && D[P[k + 1]][0] - D[P[k]][0] < DEPTH_TIE) k++;
+        if (k > j){ const idx = P.slice(j, k + 1), E = idx.map(i => D[i]), n = E.length, done = new Uint8Array(n), ids = E.map(idOf), out = [];
+          for (let s2 = 0; s2 < n; s2++){ let pick = -1;
+            for (let c = 0; c < n && pick < 0; c++){ if (done[c]) continue; let ok = true;
+              for (let m = c - 1; m >= 0 && E[c][0] - E[m][0] < DEPTH_TIE; m--) if (!done[m] && ids[m] < ids[c]){ ok = false; break; }
+              if (ok) for (let m = c + 1; m < n && E[m][0] - E[c][0] < DEPTH_TIE; m++) if (!done[m] && ids[m] < ids[c]){ ok = false; break; }
+              if (ok) pick = c; }
+            if (pick < 0) pick = done.indexOf(0); done[pick] = 1; out.push(E[pick]); }
+          idx.forEach((i, q) => { D[i] = out[q]; }); }
+        j = k + 1; } }
     // who is lit as a whole this frame (view/unitlight.js): people on the screen within reach of a light that is shaped by
     // what stops it (a plain ambient or a soft pool never cuts anyone), the nearest the middle first
     let UL = null;
