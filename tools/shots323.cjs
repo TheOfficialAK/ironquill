@@ -25,6 +25,8 @@ const SHOTS = [
   ['realmcamp', 'the realm map: the forward camp outside Highmoor by day, close', `${AT(13)} ${CAMP} g.realm.trip = {phase: 'home', place: 'highmoor', party: g.company.members.slice(), carry: [], start: g.clock, readyAt: g.clock + 9*D.HOUR}; q.hud.open({k: 'realm'}); q.realm.setZoom(2); q.realm.follow = false; await wait(400); const sp = q.realm.campSpot ? q.realm.campSpot(g.realm.camp) : g.realm.camp.pt; q.realm.cam = [sp[0], sp[1] + 30]; await wait(2500);`],
   ['day', 'the forward camp by day', `${AT(14)} ${FWD}`],
   ['night', 'the forward camp at night', `${AT(23.5)} ${FWD}`],
+  ['dayfar', 'the forward camp by day, zoomed out', `${AT(14)} ${FWD} const CF = await import('/src/view/campframe.js'), z0 = [CF.CAMP_FRAME.zMin, CF.CAMP_FRAME.zMax]; CF.CAMP_FRAME.zMin = CF.CAMP_FRAME.zMax = .8; q.campMap.cc.key = null; await wait(3000); CF.CAMP_FRAME.zMin = z0[0]; CF.CAMP_FRAME.zMax = z0[1];`],
+  ['nightfar', 'the forward camp at night, zoomed out', `${AT(23.5)} ${FWD} const CF = await import('/src/view/campframe.js'), z0 = [CF.CAMP_FRAME.zMin, CF.CAMP_FRAME.zMax]; CF.CAMP_FRAME.zMin = CF.CAMP_FRAME.zMax = .8; q.campMap.cc.key = null; await wait(3000); CF.CAMP_FRAME.zMin = z0[0]; CF.CAMP_FRAME.zMax = z0[1];`],
   ['guard', 'the forward camp by day, a guard tapped: their card', `${AT(10)} ${FWD} q.hud.onNpc('guard2'); await wait(800);`]];
 const ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
 (async () => {

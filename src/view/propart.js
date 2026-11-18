@@ -1806,14 +1806,26 @@ export const MODELS = {
      cream canvas (the red laid again in the guild's livery by view/bannerart.js liveryCloth), a scalloped valance in gold
      at the eaves, the door open to the front (+y) with its flaps tied back, the king pole through the roof's peak with a
      pennant, guy ropes to pegs all round; v % 2 the stripes the other way about */
-  pavilion: (v) => { const s = [], c = 1.5, R = 1.32, N = 16, Hw = 30, Hr = 64, alt = v % 2, mOf = i => (i + alt) % 2 ? 'canvas' : 'red';
+  pavilion: (v) => { const s = [], c = 2.5, R = 2.2, N = 16, Hw = 34, Hr = 74, alt = v % 2, mOf = i => (i + alt) % 2 ? 'canvas' : 'red';
     for (let i = 0; i < N; i++){ const a0 = i/N*Math.PI*2, a1 = (i + 1)/N*Math.PI*2; s.push(wedge(c, c, R, a0, a1, 0, Hw, mOf(i)), gore(c, c, R + .1, a0, a1, Hw - 2, Hr, mOf(i)));
       if (i % 2) s.push(sph(c + Math.cos((a0 + a1)/2)*(R + .1), c + Math.sin((a0 + a1)/2)*(R + .1), Hw - 4, 2, 'gold', {noLine: true})); }
     s.push(cyl(c, c, R + .12, Hw - 3, Hw - 1, 'gold', {noLine: true}));      // the valance's band
-    s.push(box(c - .34, c + R - .06, 0, c + .34, c + R + .03, 24, 'soot', {noLine: true}), rod([c - .44, c + R + .02, 1], [c - .3, c + R + .04, 23], 2.2, mOf(0), {noLine: true}), rod([c + .44, c + R + .02, 1], [c + .3, c + R + .04, 23], 2.2, mOf(0), {noLine: true}));      // the door, its flaps tied back
+    s.push(box(c - .5, c + R - .06, 0, c + .5, c + R + .03, 29, 'soot', {noLine: true}), rod([c - .62, c + R + .02, 1], [c - .44, c + R + .04, 28], 2.6, mOf(0), {noLine: true}), rod([c + .62, c + R + .02, 1], [c + .44, c + R + .04, 28], 2.6, mOf(0), {noLine: true}));      // the door, its flaps tied back
     s.push(cyl(c, c, .04, Hr - 2, Hr + 12, 'oak'), sph(c, c, Hr + 13, 1.6, 'gold'), obox([c + .2, c, Hr + 9], [1, 0, 0], [0, 1, 0], [0, 0, 1], .2*K, .3, 2.2, 'red'));
-    for (let k = 0; k < 8; k++){ const a = (k + .5)/8*Math.PI*2; if (Math.sin(a) > .85) continue; s.push(rod([c + Math.cos(a)*(R + .05), c + Math.sin(a)*(R + .05), Hw - 2], [c + Math.cos(a)*1.48, c + Math.sin(a)*1.48, 0], .35, 'rope', {noLine: true}), box(c + Math.cos(a)*1.48 - .03, c + Math.sin(a)*1.48 - .03, 0, c + Math.cos(a)*1.48 + .03, c + Math.sin(a)*1.48 + .03, 3, 'oak', {noLine: true})); }
-    return {w: 3, h: 3, solids: s}; },
+    for (let k = 0; k < 8; k++){ const a = (k + .5)/8*Math.PI*2; if (Math.sin(a) > .85) continue; s.push(rod([c + Math.cos(a)*(R + .05), c + Math.sin(a)*(R + .05), Hw - 2], [c + Math.cos(a)*2.46, c + Math.sin(a)*2.46, 0], .35, 'rope', {noLine: true}), box(c + Math.cos(a)*2.46 - .03, c + Math.sin(a)*2.46 - .03, 0, c + Math.cos(a)*2.46 + .03, c + Math.sin(a)*2.46 + .03, 3, 'oak', {noLine: true})); }
+    return {w: 5, h: 5, solids: s}; },
+  // (iq-m5-323b, the user: "the size of the land and tents should be realistically proportional to the hero size") a
+  // wall tent for the forward camp (2x3): canvas walls a little over half a person high under a ridge roof about a person
+  // and a half at the ridge, its door in the gable end to the front (+y), poles out at both ends, guy ropes to pegs; its
+  // cloth by v % 4 (canvas, red laid again in the livery by view/campmap.js, blue, ochre)
+  bigtent: (v) => { const s = [], m = ['canvas', 'red', 'blue', 'ochre'][v % 4], Hw = 15, Hr = 38;
+    s.push(box(.18, .12, 0, 1.82, 2.88, Hw, m), gable(.04, .06, 1.96, 2.94, Hw - 1, Hr, 'y', m), box(.7, 2.88, 0, 1.3, 2.91, 26, 'soot', {noLine: true}));
+    s.push(rod([.62, 2.92, 1], [.74, 2.94, 25], 2.2, m, {noLine: true}), rod([1.38, 2.92, 1], [1.26, 2.94, 25], 2.2, m, {noLine: true}));
+    for (const y of [-.08, 3.08]) s.push(rod([1, y, 0], [1, y, Hr + 5], 1, 'oak'));
+    for (const [x0, y0, x1, y1] of [[.1, .7, -.2, .7], [.1, 2.3, -.2, 2.3], [1.9, .7, 2.2, .7], [1.9, 2.3, 2.2, 2.3]]) s.push(rod([x0, y0, Hw + 2], [x1, y1, 0], .35, 'rope', {noLine: true}));
+    return {w: 2, h: 3, solids: turn(s, false)}; },
+  // a camp's post-and-rail fence (1x1, along x; v >= 4 along y): stout posts and two rails, the top one at a person's waist
+  railfence: (v) => { const s = [], r = v >= 4; for (const x of [.08, .92]) s.push(box(x - .06, .44, 0, x + .06, .56, 16, 'oak')); s.push(box(0, .47, 6, 1, .53, 7.6, 'wood', {noLine: true}), box(0, .47, 12.4, 1, .53, 14, 'wood', {noLine: true})); return {w: 1, h: 1, solids: turn(s, r)}; },
   // the keeper's camp desk (1x1): a folding trestle table, the camp's ledger open on it with an inkpot and a quill, a
   // shuttered lantern and a small coffer, a stool behind it; its front (where the keeper sits to it) is -y
   campdesk: (v) => { const s = [], top = 12;

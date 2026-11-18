@@ -76,10 +76,6 @@ export class CampMap {
       for (const p of d.props) if (USES[p.type] && USES[p.type].camp) this.U.push(...useSpots(p, free, false).map(q => Object.assign(q, {who: USES[p.type].camp})));
       for (const o of d.objs) if (USES[o.type] && USES[o.type].camp) this.U.push(...useSpots(o, free, true).map(q => Object.assign(q, {who: USES[o.type].camp}))); }
     this.buildings = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from, type: o.type, v: o.v, ref: o}));
-    // (iq-m5-323) the city past its wall, for the eye only: the wall's own towers rising behind it and the tall roofs of
-    // the town beyond, out on the margin's paving where nothing walks (view/margin.js; the scene's cells are untouched)
-    if (this.S.gate) for (const [type, x, y, v] of [['tower', 4, -3, 0], ['tower', 17, -3, 1], ['tower', 41, -3, 0], ['strongtower', 9, -7, 0], ['strongtower', 25, -8, 1], ['strongtower', 36, -6, 0], ['tower', 29, -9, 0]])
-      this.buildings.push({x, y, B: art(type, v), a: 1, birds: 0, baked: true, type, v, city: true});
   }
   /* who is here: the Company when it rests at the camp; the messenger and the horse when no messenger is on the road */
   sync(g){
@@ -101,7 +97,7 @@ export class CampMap {
     const hands = hr >= 22 || hr < 5; for (const k of ['smith', 'messenger']){ const w = this.walkers.get(k); if (w && !(k === 'messenger' && away)){ if (hands !== !!w.abed){ w.abed = hands; w.wait = 0; } } }
     this.g = g;
     // the camp's standard flies the guild's banner, its design in its livery's colours (iq-m5-066e, view/bannerart.js)
-    const gk = heraldryKey(g) + guildCols(g).join(''); if (this._gk !== gk){ this._gk = gk; for (const b of this.buildings){ if (b.type === 'bannerpole') b.B = guildPole(art('bannerpole', b.v), heraldryOf(g), guildCols(g)); if (b.type === 'pavilion') b.B = liveryCloth(art('pavilion', b.v), guildCols(g)); } }      /* (the pavilion's stripes in the livery too, iq-m5-323) */
+    const gk = heraldryKey(g) + guildCols(g).join(''); if (this._gk !== gk){ this._gk = gk; for (const b of this.buildings){ if (b.type === 'bannerpole') b.B = guildPole(art('bannerpole', b.v), heraldryOf(g), guildCols(g)); if (b.type === 'pavilion' || (b.type === 'bigtent' && (b.v & 3) === 1)) b.B = liveryCloth(art(b.type, b.v), guildCols(g)); } }      /* (the pavilion's stripes in the livery too, iq-m5-323) */
   }
   /* the camp to view/leave.js (iq-m5-194): the road's end at the map's east edge (the way on), the fire its heart */
   leaveA(){ if (this._la) return this._la; const d = this.d, R = d.road; let gate = null;

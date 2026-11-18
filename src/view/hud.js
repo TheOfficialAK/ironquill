@@ -2038,10 +2038,7 @@ export class Hud {
       if (R.carry.length) add(`${R.carry.length > 1 ? R.carry.slice(0, -1).join(', ') + ' and ' + R.carry[R.carry.length - 1] + ' lie' : R.carry[0] + ' lies'} on a litter by the fire.`, FAINT); }
     const ph = 8 + rows.length*10 + 2; panel(g, 4, y0, cw, ph); rows.forEach(([l, c], i) => T(g, l, 12, y0 + 6 + i*10, c)); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     this.tipHit(8, y0 + 4, cw - 8, rows.length*10, 'companyCamp');
-    // the camp's guards tapped (iq-m5-323): their card over the foot, as the Guild Quarter's people have
-    const nTop = this.npcCard(g, W, navY - 46);
-    for (const t of this.tagHits || []) if (String(t.id).startsWith('hallnpc:') && t.y > y0 + ph + 4 && t.y + t.h < nTop){ const id = t.id.slice(8); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => { if (this.onNpc) this.onNpc(id); }, tip: 'campGuard', fig: true}); }
-    this.headerB = y0 + Math.max(ph, 18); this.footerT = Math.min(nTop, navY - 26);      // (the space the camp is framed in, view/campframe.js, iq-m5-285)
+    this.headerB = y0 + Math.max(ph, 18); this.footerT = navY - 26;      // (the space the camp is framed in, view/campframe.js, iq-m5-285)
     nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 26, w: 96, h: 22, fn: () => this.open({k: 'realm', co: true})});      // (the map following the Company, its card on top: iq-m5-172)
     this.questsPlate(g, navY, 'bivouac');      // the quest book one tap from the Company's camp too (iq-m5-289)
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
@@ -2065,7 +2062,7 @@ export class Hud {
     const ph = cwH + 8 + rows.length*10 + (C ? 18 : 0) + 2; panel(g, 4, y0, w, ph); speedBox(this, g, 8 + w, y0, W - 12 - w); if (CW) this.waitLine(g, 8, y0 + 4, w - 8, CW); rows.forEach(([l, c], i) => T(g, l, 12, ry0 + 6 + i*10, c));
     if (C){ chip(this, g, 12, ry0 + 6 + rows.length*10 + 2, 'STASH', () => this.open({k: 'campstash', back: 'camp'})); this.withTip('campStash'); this.tipHit(8, ry0 + 4, w - 8, rows.length*10, 'forwardCamp'); }
     // the camp's guards tapped (iq-m5-323): their card over the foot, as the Guild Quarter's people have
-    const nTop = this.npcCard(g, W, navY - 46);
+    const nTop = this.npcCard(g, W, navY - 52);
     for (const t of this.tagHits || []) if (String(t.id).startsWith('hallnpc:') && t.y > y0 + ph + 4 && t.y + t.h < nTop){ const id = t.id.slice(8); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => { if (this.onNpc) this.onNpc(id); }, tip: 'campGuard', fig: true}); }
     this.headerB = y0 + Math.max(ph, 18); this.footerT = Math.min(nTop, navY - 26);      // (the space the camp is framed in, view/campframe.js, iq-m5-285)
     nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 26, w: 96, h: 22, fn: () => this.open({k: 'realm'})});

@@ -40,8 +40,8 @@ export async function data(){
   // the camp's scene: every piece placed through the World Builder, on the clearing, off the road
   const SC = await imp('src/sim/scene.js');
   for (const reg of Object.keys(W.REGIONS)) for (let s = 1; s <= 6; s++){ const d = SC.buildArea(s*7907, 'base', {terrain: W.REGIONS[reg].ground, region: reg}), L = d.objs.map(o => o.type), P = d.props.map(p => p.type);
-    for (const t of ['tent', 'wagon', 'anvil', 'grindstone', 'hitchrail', 'bannerpole', 'strongbox']) if (!L.includes(t)) out.push(F('error', 'camps', `The forward camp (${reg}, seed ${s}) has no ${t}: the placer refused it.`, 'src/sim/scene.js base'));
-    if (L.filter(t => t === 'tent').length < 2) out.push(F('error', 'camps', `The forward camp (${reg}, seed ${s}) has one tent, not two.`, 'src/sim/scene.js base'));
+    for (const t of ['wagon', 'anvil', 'grindstone', 'hitchrail', 'bannerpole', 'strongbox']) if (!L.includes(t)) out.push(F('error', 'camps', `The forward camp (${reg}, seed ${s}) has no ${t}: the placer refused it.`, 'src/sim/scene.js base'));
+    if (L.filter(t => t === 'tent' || t === 'bigtent').length < 2 || !L.includes('pavilion')) out.push(F('error', 'camps', `The forward camp (${reg}, seed ${s}) has not its pavilion and two tents.`, 'src/sim/scene.js base'));
     if (!P.includes('campfire')) out.push(F('error', 'camps', `The forward camp (${reg}, seed ${s}) has no fire.`, 'src/sim/scene.js base'));
     for (const o of d.objs) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) if (d.road[y*d.W + x] && ['tent', 'wagon', 'anvil', 'hitchrail', 'bannerpole'].includes(o.type)) out.push(F('error', 'camps', `The camp's ${o.type} stands on the road (${reg}, seed ${s}).`, 'src/sim/scene.js base')); }
   return out; }

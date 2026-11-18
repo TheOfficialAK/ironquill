@@ -13,7 +13,7 @@ export const CAMP_FRAME = {zMax: 2, zMin: 1, pad: 6, person: [10, 34, 10, 4], ho
 /* the things a camp's frame holds besides its 3D kit (d.objs and the beds in 3D): the fire and what lies by it as sprites */
 export const CAMP_PROPS = /^(campfire|f_cookfire|f_bedroll|f_sacks|litter|f_firewood|f_pot|f_kettle)$/;
 /* the camp's own kit among the 3D things (never what stood there before it, across the road or in the wood) */
-export const CAMP_KIT = /^(campfire|firepit|cookpot|firewood|logseat|stumpseat|leanto|tent|litter|bannerpole|wagon|handcart|packmule|hitchrail|overhang|delvemouth|bedroll|cot|f_bedroll|f_sacks|barrelstack|strongbox|anvil|grindstone)$/;
+export const CAMP_KIT = /^(campfire|firepit|cookpot|firewood|logseat|stumpseat|leanto|tent|bigtent|pavilion|litter|bannerpole|wagon|handcart|packmule|hitchrail|overhang|delvemouth|bedroll|cot|f_bedroll|f_sacks|barrelstack|strongbox|anvil|grindstone)$/;
 const TW = 16, TH = 8;
 const iso = (x, y) => [(x - y)*TW, (x + y)*TH];
 /* a placed thing's box on the screen in iso pixels (before the camera): the drawn image when the art is known (B: ox, oy,

@@ -36,7 +36,7 @@ export function planStrike(run, o){ o = o || {}; const d = run.d, S = d.spots ||
     items.push({k: 'bed', at, prop, bed, beds: [i]}); });
   // a camp without its own list of beds (the forward camp, view/campmap.js): its bedrolls in 3D wherever they lie
   if (!beds.length) for (const p of d.props || []) if (p.type === 'f_bedroll' && p.bed){ const bd = p.bed; items.push({k: 'bed', at: [bd.cx - bd.dy*.9, bd.cy + bd.dx*.9], prop: p, bed: bd, beds: []}); }
-  for (const q of d.objs || []) if ((q.type === 'tent' || q.type === 'pavilion') && ![...tents.values()].some(t => t.obj === q)) tents.set('o' + q.x + ',' + q.y, {k: 'tent', at: q.type === 'pavilion' ? [q.x + 1.5, q.y + 3.4] : [q.x + 1, q.y + 2.4], obj: q, beds: []});      /* (the forward camp's pavilion struck as a tent is, iq-m5-323) */
+  for (const q of d.objs || []) if ((q.type === 'tent' || q.type === 'pavilion' || q.type === 'bigtent') && ![...tents.values()].some(t => t.obj === q)) tents.set('o' + q.x + ',' + q.y, {k: 'tent', at: q.type === 'pavilion' ? [q.x + 2.5, q.y + 5.4] : q.type === 'bigtent' ? [q.x + 1, q.y + 3.4] : [q.x + 1, q.y + 2.4], obj: q, beds: []});      /* (the forward camp's pavilion and wall tents, iq-m5-323/323b) */      /* (the forward camp's pavilion struck as a tent is, iq-m5-323) */
   for (const t of tents.values()) items.push(t);
   // the forward camp's kit, loaded too when it packs up for good (o.all): the anvil, the grindstone, the barrels, the strongbox
   if (o.all) for (const q of d.objs || []) if (KIT.has(q.type)) items.push({k: 'kit', at: [q.x + .5, q.y + 1.5], obj: q});
