@@ -67,5 +67,14 @@ export function famSay(role, r){ const L = SAY[role]; return L ? pickOf(L, r) : 
 export function famExchange(from, to, r){ const keys = [`${from}>${to}`, from === 'jovane' ? 'jovane>any' : null, to === 'jovane' ? 'any>jovane' : null, from === 'jasmine' && to !== 'alastair' ? 'jasmine>any' : null, to === 'jasmine' && from !== 'alastair' ? 'any>jasmine' : null, from === 'door' ? 'door>any' : null].filter(k => k && EX[k]);
   if (!keys.length) return null; const L = EX[keys[0]]; return pickOf(L, r); }
 /* how many lines there are, by kind (the reports' counts; the lines kept private) */
-export function famTalkCounts(){ let say = 0, ex = 0; for (const L of Object.values(SAY)) say += L.length; for (const L of Object.values(EX)) ex += L.length; return {say, ex, kinds: Object.keys(SAY).length + Object.keys(EX).length}; }
-export const FAM_TALK = {SAY, EX};
+export function famTalkCounts(){ let say = 0, ex = 0; for (const k of Object.values(HIDE)) for (const L of Object.values(k)) say += L.length; for (const L of Object.values(SAY)) say += L.length; for (const L of Object.values(EX)) ex += L.length; return {say, ex, kinds: Object.keys(SAY).length + Object.keys(EX).length}; }
+/* raiders at the hall: hurrying into the house as the alarm sounds, and out again at the all clear (view/hallmap.js famTick) */
+const HIDE = {
+  in: {jasmine: ['Come, little one. Inside with Mama, quick as a mouse.', 'Hold my hand. We\'re going to play at hiding.', 'Shoes on, love. We\'ll be cosy in the house.'],
+    jovane: ['Hide and seek?', 'Me hide!', 'Why noisy?', 'Mama carry!'],
+    guard: ['Inside, mistress. I have the door.', 'Bar it behind you. Nobody gets past us.', 'Stay from the windows. We\'ll hold here.']},
+  out: {jasmine: ['There. All quiet again. Out we go.', 'It\'s over, sweetheart. Let\'s find Papa.', 'Well hidden, little one. You won.'],
+    jovane: ['Me win!', 'Again?', 'Out! Out!', 'Found Papa!'],
+    guard: ['All clear, mistress.', 'The hall held. You can come out.', 'Quiet again. I\'ll walk you to the square.']}};
+export function hideLines(kind, r){ const H = HIDE[kind]; if (!H) return null; const p = L => L[Math.floor(r()*L.length) % L.length]; return {jasmine: p(H.jasmine), jovane: p(H.jovane), guard: p(H.guard)}; }
+export const FAM_TALK = {SAY, EX, HIDE};

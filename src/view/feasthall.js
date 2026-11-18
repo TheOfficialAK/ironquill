@@ -11,6 +11,7 @@
    table, all one carpet in the guild's livery (view/carpet.js). The mess hall: its tables as long boards with their
    benches. */
 import { faced } from '../world/catalogue.js';
+import { familyHome, FAMILY } from '../sim/alastair.js';      // the Master Emeritus's family at the high table (iq-m5-321)
 import { guildPal } from './carpet.js';
 
 export const FEAST_HALL = {on: true, max: 8, min: 2};
@@ -82,8 +83,19 @@ export function feastHall(L, ctx){ const out = []; if (!FEAST_HALL.on) return ou
         const band = ['crimson', 'navy', 'green', 'purple'], col = (ctx.g && ctx.g.livery && ctx.g.livery.id) || 'blue', bi = col === 'green' ? 2 : col === 'purple' ? 3 : col === 'crimson' || col === 'white' ? 0 : 1;
         out.push({type: 'hightable' + n, v: bi, x: x0, y, w: n, h: 1, from: true, feast: true});
         for (let k = 0; k < n; k++){ const i = y*W + x0 + k; d.block[i] = 1; if (ctx.held) ctx.held.add(i); if (ctx.used) ctx.used[i] = 1; }
+        // the high seat at the middle (the throne from condition III, else the chair there) is the Master Emeritus's alone, and
+        // stands empty when he is not at table; the Guild Master's plainer high-backed chair beside it (iq-m5-321, the user)
+        const throne = d.look ? null : d.props.find(p => !p.r3 && p.type === 'f_throne' && Math.floor(p.x) === mid && Math.floor(p.y) === cy); if (throne){ throne.own = FAMILY.alastair.id; throne.dk = -1.1; }      /* (dk, as the chairs': its sitter behind the whole board) */
         for (let k = 0; k < n; k++){ const x = x0 + k, i = cy*W + x; if (d.tiles[i] !== 1 || d.props.some(p => !p.r3 && Math.floor(p.x) === x && Math.floor(p.y) === cy)) continue;
-          out.push({type: 'chair', v: faced(k % 2 ? 1 : 0, 2), x, y: cy, w: 1, h: 1, from: true, feast: true}); if (ctx.held) ctx.held.add(i); if (ctx.used) ctx.used[i] = 1; } } }      /* (the chairs, like the benches, never blocked: the head of the hall behind them is still walked to) */
+          const T = x === mid + 1 && !d.look ? {type: 'masterchair', v: faced(bi, 2), own: 'h_Brann'} : {type: 'chair', v: faced(k % 2 ? 1 : 0, 2), own: x === mid && !d.look ? FAMILY.alastair.id : null};
+          out.push(Object.assign({x, y: cy, w: 1, h: 1, from: true, feast: true, dk: -1.1}, T));      /* (dk: the chair a hair before its sitter, the sitter before every strip of the long board, which is drawn in strips by the columns of the screen: whoever sits there is seen behind the high table) */ if (ctx.held) ctx.held.add(i); if (ctx.used) ctx.used[i] = 1; }      /* (the chairs, like the benches, never blocked: the head of the hall behind them is still walked to) */
+        // the family's side table (iq-m5-321): a short table butting onto the high table's end, running down the hall, with
+        // a chair for Jasmine and a child's raised chair for Jovane facing it; the west end (the hall's pillars beside them, not in front, from the eye), else the east; only while they live here
+        if (ctx.g && !d.look && familyHome(ctx.g)) for (const [xs, xc, rc] of [[x0 - 1, x0 - 2, 3], [x0 + n, x0 + n + 1, 1]]){
+          const cells = [[xs, y], [xs, y + 1], [xc, y], [xc, y + 1]]; if (!cells.every(([cx, cy2]) => { const i = cy2*W + cx; return cx > 0 && cx < W - 1 && d.tiles[i] === 1 && !d.block[i] && !d.props.some(p => !p.r3 && Math.floor(p.x) === cx && Math.floor(p.y) === cy2); })) continue;
+          out.push({type: 'hightable2', v: faced(bi, 1), x: xs, y, w: 1, h: 2, from: true, feast: true, side: true}); for (const k of [0, 1]){ const i = (y + k)*W + xs; d.block[i] = 1; if (ctx.held) ctx.held.add(i); if (ctx.used) ctx.used[i] = 1; }
+          out.push({type: 'chair', v: faced(1, rc), x: xc, y, w: 1, h: 1, from: true, feast: true, own: FAMILY.jasmine.id, dk: rc === 1 ? 0 : -.06}, {type: 'highchair', v: faced(0, rc), x: xc, y: y + 1, w: 1, h: 1, from: true, feast: true, own: FAMILY.jovane.id, dk: rc === 1 ? 0 : -.06});      /* (west of the table they sit behind it from the eye) */
+          for (const k of [0, 1]){ const i = (y + k)*W + xc; if (ctx.held) ctx.held.add(i); if (ctx.used) ctx.used[i] = 1; } break; } } }
     // the carpets: the nave's runner up to the high table, the cross runner from hearth to hearth with a rug before each,
     // the carpet under the high table: one carpet, joined where they meet, in the guild's livery
     if (c >= 2 && runner.length){ d.decals = d.decals.filter(q => !(q.type === 'd_runner' && inG(q.c, q.r)));

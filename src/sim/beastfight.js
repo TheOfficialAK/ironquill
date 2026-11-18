@@ -106,7 +106,7 @@ export const beastOut = run => run.bt ? {kind: run.bt.kind, hpF: Math.round(run.
 /* the fight's ranking (the user, 14 Nov: "Damage, plus a healer's prize"): every hero who stood in it with the harm they did the
    beast and the healing they gave, by name, most first; read from the fight's own tallies (sim/run.js hurt, beastHeals) */
 export const RANK = {top: 5};
-export function rankOf(run){ const B = run.bt, D = B.dealt || {}, Hl = B.healed || {}, name = id => { const h = run.heroes.find(q => q.id === +id); return h && !h.emeritus ? h.name : null; };      /* (the Master Emeritus is never ranked for a prize, iq-m5-321) */
+export function rankOf(run){ const B = run.bt, D = B.dealt || {}, Hl = B.healed || {}, name = id => (run.heroes.find(h => h.id === +id) || {}).name;
   const dealt = Object.entries(D).map(([id, n]) => [name(id), Math.round(n)]).filter(([n, v]) => n && v > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   const healed = Object.entries(Hl).map(([id, n]) => [name(id), Math.round(n)]).filter(([n, v]) => n && v > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   const all = dealt.reduce((s, x) => s + x[1], 0);

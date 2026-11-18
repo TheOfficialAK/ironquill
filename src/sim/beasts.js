@@ -45,8 +45,7 @@ import { rivalDeed, rivalSays } from './rivals.js';
 import { noteBeyond } from './beyond.js';
 import { goods } from './pack.js';
 import { addToStash } from './guild.js';
-import { injured, guildLevel } from './hall.js';
-import { familyHome, emeritusParty, retinueFoes, RETINUE, EM_WORDS } from './alastair.js';      // Alastair rides with the squads (iq-m5-321)
+import { injured } from './hall.js';
 import { bossSpec } from './monsters.js';
 import { markDeed } from './deeds.js';
 import { fixFame, fameBeast } from './fame.js';
@@ -252,15 +251,11 @@ export function huntBegin(g, T, o0){
   const K = KINDS[b.kind], names = fieldNames(g, T), sq = (H.called || []).flatMap(s => s.names).filter(n => g.heroes[n] && !injured(g, g.heroes[n]) && !names.includes(n)).slice(0, BEAST.most - names.length);
   const all = names.concat(sq), seed = hashSeed('beasthuntscene', g.realm.seed, b.id, (g.clock || 0) | 0) >>> 0, r = rng(seed), field = r.pick(K.fields), P = placeById(b.near);
   const allied = (H.allies || []).flatMap(x => x.heroes.map(h => Object.assign({}, h, {ally: x.id}))).slice(0, Math.max(0, BEAST.most - all.length));      // (allies beside the Company, iq-m5-291)
-  // the Company hunting with the guild's squads (HUNT WITH SQUADS): the Master Emeritus rides out with them, and a beast
-  // hunted in such strength does not stand alone: what runs with it comes too (iq-m5-321, sim/alastair.js RETINUE)
-  const em = !!((H.called || []).length && familyHome(g) && !globalThis.__IQ_NOEM && b.kind && RETINUE[b.kind]);
-  const o = {seed, id: 'beasthunt', map: field, land: {terrain: (P && P.kind === 'mining') ? 'ash' : 'farm', region: b.region, wx: weatherAt(g).k, beast: b.kind}, level: TIERS[b.tier].lv, party: partyOf(g, all).concat(allied, em ? [emeritusParty(g, guildLevel(g))] : []), luck: 0, grade: TIERS[b.tier].grade, night: false, charter: charterOf(g), noMatch: true,
-    foes: [{kind: 'wb_' + b.kind, n: 1, at: 'set', bo: {learned: b.learned, answer: b.answer, remember: b.remember}}].concat(em ? retinueFoes(b.kind) : []), vars: {hero: all[0], dest: P ? P.name : 'the wilds', beast: KINDS[b.kind].name},
+  const o = {seed, id: 'beasthunt', map: field, land: {terrain: (P && P.kind === 'mining') ? 'ash' : 'farm', region: b.region, wx: weatherAt(g).k, beast: b.kind}, level: TIERS[b.tier].lv, party: partyOf(g, all).concat(allied), luck: 0, grade: TIERS[b.tier].grade, night: false, charter: charterOf(g), noMatch: true,
+    foes: [{kind: 'wb_' + b.kind, n: 1, at: 'set', bo: {learned: b.learned, answer: b.answer, remember: b.remember}}], vars: {hero: all[0], dest: P ? P.name : 'the wilds', beast: KINDS[b.kind].name},
     title: TIERS[b.tier].word === 'THE GREAT BEAST' ? 'THE GREAT BEAST AT BAY' : 'A GREAT BEAST AT BAY', sub: `${cap(beastName(b))}, near ${P ? P.name : 'the roads'}`, place: b.near, logTitle: `The hunt for ${beastName(b)}.`, ...(o0 || {})};
   const res = resolveScene(o).result, t = g.clock || 0;
   T.hunt = {k: 'beast', id: b.id, o, time: res.time, at: t, end: t + res.time, res: {hp: res.hp, downed: res.downed, lost: res.lost, slain: res.slain, bt: res.bt, fellBack: res.fellBack}, names: all, squads: (H.called || []).map(s => s.id), allies: (H.allies || []).length ? {list: H.allies.map(x => ({id: x.id, name: x.name, n: x.heroes.length})), heroes: allied} : null, host: H.host || null};
-  if (em){ T.hunt.emeritus = true; feed(g, EM_WORDS.hunt(beastName(b), RETINUE[b.kind].words), {beast: b.id}); }
   T.readyAt = Math.max(T.readyAt || 0, T.hunt.end + HOUR); T.why = `hunts ${beastName(b)}`;
   return T.hunt; }
 /* the hunt or the giant fight under way, for the views (main.js sceneView): {e: {scene: {o, time}}, at, place} */

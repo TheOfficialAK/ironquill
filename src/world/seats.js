@@ -36,6 +36,9 @@ export const SEATS = {
   // a seat of state (iq-m5-155: every piece of furniture used): the lord's throne in a castle or a court, the great hall's high seat
   f_throne: {spots: [[.5, .5]], face: 'any', h: 8, rest: 1, what: 'a throne'},
   gloryseat: {spots: [[1, .55]], face: 'front', h: 8, what: 'a guild master\'s high seat'},
+  // the high table's own (iq-m5-321): the Guild Master's plainer high-backed chair beside the high seat; a small child's raised chair at the family's side table
+  masterchair: {spots: [[.5, .5]], face: 'front', h: 7, rest: 1, what: 'the Guild Master\'s chair at the high table'},
+  highchair: {spots: [[.5, .5]], face: 'front', h: 9, rest: 1, child: true, what: 'a child\'s raised chair at table'},      /* (child: raised past a grown sitter's hip on purpose, so a toddler sits up at the table) */
   // a feast's long bench, a place at every cell, turned to its table (iq-m5-320, view/propart.js feastBench)
   ...Object.fromEntries([2, 3, 4, 5, 6, 7, 8].map(n => ['feastbench' + n, {spots: Array.from({length: n}, (_, k) => [k + .5, .5]), face: 'any', h: 6, per: 1, what: `a long bench at a feast's table, room for ${n}`}]))};      // (another guild's great hall, iq-m5-276)
 /* what a sitter turns to when the seat has no front of its own: the nearest of these within reach */
@@ -56,16 +59,16 @@ export const backOf = dir => dir === 2 || dir === 3;
 export function spotsOf(t, model){
   const S = SEATS[t.type]; if (!S) return [];
   const out = [];
-  if (model){ const e = CATALOGUE[t.type], f0 = (e && e.foot) || [1, 1], rot = rotOf(t.type, t.v), [w, h] = footOf(t.type, t.v), key0 = t.x + t.y + w + h - 1 - .01;
+  if (model){ const e = CATALOGUE[t.type], f0 = (e && e.foot) || [1, 1], rot = rotOf(t.type, t.v), [w, h] = footOf(t.type, t.v), key0 = t.x + t.y + w + h - 1 - .01 + (t.dk || 0);      /* (t.dk: a chair drawn up to a long table, its sitter drawn behind the board, iq-m5-321) */
     const pts = S.ring ? Array.from({length: S.ring.n}, (_, k) => { const a = (S.ring.a0 || 0) + k/S.ring.n*Math.PI*2; return [S.ring.c[0] + Math.cos(a)*S.ring.r, S.ring.c[1] + Math.sin(a)*S.ring.r, a]; }) : S.spots;
     for (const p of pts){ const [u, v] = turnPt(p[0], p[1], rot, f0[0], f0[1]); let dir = null;
       if (S.face === 'front') dir = frontOf(t.type, t.v);
       else if (S.face === 'out'){ const [cu, cv] = turnPt(S.ring ? S.ring.c[0] : f0[0]/2, S.ring ? S.ring.c[1] : f0[1]/2, rot, f0[0], f0[1]), dx = u - cu, dy = v - cv; dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 0 : 2); }
       const x = t.x + u, y = t.y + v, key = S.per ? Math.floor(x) + Math.floor(y) + 1 - .01 : key0;      /* (a long bench: each place at its own cell's depth, so a diner on the far side is behind the board, iq-m5-320) */
-      out.push({x, y, dir, cell: [Math.floor(x), Math.floor(y)], key, of: t, type: t.type, out: S.face === 'out', h: S.h, rest: !!S.rest}); } }
-  else { const x = Math.floor(t.x), y = Math.floor(t.y), key = t.x + t.y - (t.solid ? 0 : .6);
+      out.push({x, y, dir, cell: [Math.floor(x), Math.floor(y)], key, of: t, type: t.type, out: S.face === 'out', h: S.h, rest: !!S.rest, own: t.own || null}); } }
+  else { const x = Math.floor(t.x), y = Math.floor(t.y), key = t.x + t.y - (t.solid ? 0 : .6) + (t.dk || 0);
     const dir = S.face === 'front' && t.face != null ? t.face : S.face === 'front' && t.flip != null ? (t.flip ? 1 : 0) : null;
-    out.push({x: x + .5, y: y + .5, dir, cell: [x, y], key, of: t, type: t.type, h: S.h, rest: !!S.rest}); }
+    out.push({x: x + .5, y: y + .5, dir, cell: [x, y], key, of: t, type: t.type, h: S.h, rest: !!S.rest, own: t.own || null}); }
   return out; }
 
 /* every seat on a map: d (its grid: tiles, block, W, H, props), objs (its 3D things, the sprites drawn in 3D among them
@@ -104,16 +107,17 @@ export class SeatBook {
     for (const s of this.spots){ const k = (s.cell[0] >> 3) + ',' + (s.cell[1] >> 3); let L = this.grid.get(k); if (!L) this.grid.set(k, L = []); L.push(s); } }
   get size(){ return this.spots.length; }
   /* the nearest free spot within R cells of (x, y) that ok(s) allows, or null; nearest first, ties by id */
-  near(x, y, R, ok){ let best = null, bd = R*R; const gx0 = (Math.floor(x - R)) >> 3, gx1 = (Math.floor(x + R)) >> 3, gy0 = (Math.floor(y - R)) >> 3, gy1 = (Math.floor(y + R)) >> 3;
+  /* (a seat kept for one person, s.own, iq-m5-321: offered only to them, by who) */
+  near(x, y, R, ok, who){ let best = null, bd = R*R; const gx0 = (Math.floor(x - R)) >> 3, gx1 = (Math.floor(x + R)) >> 3, gy0 = (Math.floor(y - R)) >> 3, gy1 = (Math.floor(y + R)) >> 3;
     for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++){ const L = this.grid.get(gx + ',' + gy); if (!L) continue;
-      for (const s of L){ if (this.by.has(s.id)) continue; const dx = s.x - x, dy = s.y - y, dd = dx*dx + dy*dy; if (dd < bd && (!ok || ok(s))){ bd = dd; best = s; } } }
+      for (const s of L){ if (this.by.has(s.id) || (s.own && s.own !== who)) continue; const dx = s.x - x, dy = s.y - y, dd = dx*dx + dy*dy; if (dd < bd && (!ok || ok(s))){ bd = dd; best = s; } } }
     return best; }
   /* every free spot within R of (x, y) */
-  all(x, y, R, ok){ const out = [], gx0 = (Math.floor(x - R)) >> 3, gx1 = (Math.floor(x + R)) >> 3, gy0 = (Math.floor(y - R)) >> 3, gy1 = (Math.floor(y + R)) >> 3;
+  all(x, y, R, ok, who){ const out = [], gx0 = (Math.floor(x - R)) >> 3, gx1 = (Math.floor(x + R)) >> 3, gy0 = (Math.floor(y - R)) >> 3, gy1 = (Math.floor(y + R)) >> 3;
     for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++){ const L = this.grid.get(gx + ',' + gy); if (!L) continue;
-      for (const s of L) if (!this.by.has(s.id) && Math.hypot(s.x - x, s.y - y) <= R && (!ok || ok(s))) out.push(s); }
+      for (const s of L) if (!this.by.has(s.id) && !(s.own && s.own !== who) && Math.hypot(s.x - x, s.y - y) <= R && (!ok || ok(s))) out.push(s); }
     return out; }
-  claim(s, id){ if (!s || this.by.has(s.id) && this.by.get(s.id) !== id) return false; this.free(id); this.by.set(s.id, id); this.who.set(id, s); return true; }
+  claim(s, id){ if (!s || this.by.has(s.id) && this.by.get(s.id) !== id || (s.own && s.own !== id)) return false; this.free(id); this.by.set(s.id, id); this.who.set(id, s); return true; }
   free(id){ const s = this.who.get(id); if (s){ this.by.delete(s.id); this.who.delete(id); } }
   of(id){ return this.who.get(id) || null; }
   taken(s){ return this.by.has(s.id); }

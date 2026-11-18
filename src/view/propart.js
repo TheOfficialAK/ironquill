@@ -1982,6 +1982,27 @@ export const MODELS = {
     s.push(box(.2, .28, 6.2, .8, .72, 7.2, v % 3 === 2 ? 'straw' : m), box(.24, .64, 7.2, .3, .7, 15.4, m), box(.7, .64, 7.2, .76, .7, 15.4, m));
     s.push(box(.24, .645, 13.2, .76, .695, 14.6, m), box(.24, .645, 10.2, .76, .695, 11.2, m), box(.26, .32, 2.2, .74, .36, 2.8, m, {noLine: true}));
     return {w: 1, h: 1, solids: s, dims: {seat: 7.2}}; },
+  // the Guild Master's chair at the high table (iq-m5-321, the user: "a slightly less fancy chair ... still clearly above the
+  // others"): a chair's build in dark oak, a taller panelled back with turned and gilded finials, arms, a cushion in the
+  // guild's band; plainer than the high seat beside it, finer than every other chair at the board
+  masterchair: (v) => { const band = ['crimson', 'navy', 'green', 'purple'][v & 3], s = [];
+    for (const x of [.2, .74]) for (const y of [.26, .66]) s.push(box(x, y, 0, x + .07, y + .07, 6.2, 'oak'));
+    s.push(box(.16, .24, 6.2, .84, .74, 7, 'oak'), box(.2, .26, 7, .8, .64, 7.8, band));      // the seat and its cushion
+    s.push(box(.18, .66, 7, .26, .74, 19, 'oak'), box(.74, .66, 7, .82, .74, 19, 'oak'), box(.26, .68, 8, .74, .72, 18, 'oak', {noLine: true}), box(.3, .665, 10, .7, .685, 16.6, band, {noLine: true}));      // the panelled back, its panel in the band
+    s.push(box(.18, .66, 18.4, .82, .74, 19.4, 'oak'), sph(.22, .7, 20, .6, 'gold'), sph(.78, .7, 20, .6, 'gold'));      // the top rail and its gilt finials
+    for (const x of [.16, .78]) s.push(box(x, .28, 10.6, x + .06, .7, 11.2, 'oak'), box(x, .28, 7, x + .06, .34, 10.6, 'oak'));      // the arms on their posts
+    s.push(box(.22, .3, 2.2, .78, .34, 2.8, 'oak', {noLine: true}));
+    return {w: 1, h: 1, solids: s, dims: {seat: 7.8}}; },
+  // a child's raised chair at table (iq-m5-321, for Jovane): long splayed legs and a footrest, a seat at the table's height,
+  // a low back and rails either side so she cannot slide out, a little painted heart on its back
+  highchair: (v) => { const s = [], m = v % 2 ? 'wood' : 'oak';
+    for (const x of [.24, .7]) for (const y of [.28, .66]) s.push(box(x, y, 0, x + .06, y + .06, 9.4, m));
+    s.push(box(.24, .28, 4, .76, .32, 4.6, m, {noLine: true}), box(.24, .62, 4, .76, .66, 4.6, m, {noLine: true}));      // the stretchers
+    s.push(box(.26, .22, 5.4, .74, .3, 6, m));      // the footrest
+    s.push(box(.22, .28, 9.4, .78, .72, 10.2, m), box(.26, .32, 10.2, .74, .66, 10.7, 'red'));      // the seat and a red cushion
+    s.push(box(.24, .66, 10.2, .76, .72, 15.6, m), sph(.5, .7, 13.4, .5, 'red', {noLine: true}));      // the low back, its painted heart
+    for (const x of [.22, .72]) s.push(box(x, .3, 12.2, x + .06, .68, 12.8, m), box(x, .3, 10.2, x + .06, .36, 12.2, m));      // the side rails
+    return {w: 1, h: 1, solids: s, dims: {seat: 10.2}}; },
   // a chapel pew: a boxed seat for two with a high back and carved ends, a kneeler along the front
   pew: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [box(.06, .3, 5.8, 1.94, .66, 7, m), box(.06, .62, 7, 1.94, .7, 17, m), box(.06, .6, 16.4, 1.94, .74, 17.6, m),
     box(.02, .26, 0, .1, .74, 12.5, m), box(1.9, .26, 0, 1.98, .74, 12.5, m), box(.1, .3, 0, 1.9, .34, 5.8, m, {noLine: true}), box(.12, .06, 0, 1.88, .18, 1.6, v % 3 === 1 ? 'red' : 'leather')];
@@ -2905,7 +2926,7 @@ function highTable(n, v, sd){ const T = 10.5, top = T + .35, band = ['crimson', 
     for (const dx of [-.16, 0, .16]){ s.push(cyl(x + dx, .62, .026, top + 5.6 + (dx ? 0 : 1), top + 8.6 + (dx ? 0 : 1), 'cream'), box(x + dx - .015, .605, top + 8.6 + (dx ? 0 : 1), x + dx + .015, .635, top + 10.2 + (dx ? 0 : 1), 'fire', {noShadow: true, noLine: true})); } }
   const mx = n/2 + (n >= 6 ? 0 : .7); s.push(cyl(mx, .6, .22, top, top + .6, 'steel', {noLine: true}), ell(mx, .6, top + 2.2, .16, .1, 3, 'bread'), ell(mx + .12, .55, top + 1.6, .05, .05, 1.2, 'apple'));      // the roast, a boar's head or a swan, on a silver charger
   void sd; return {w: n, h: 1, solids: s, dims: {top: T}}; }
-export const FEAST = {table: [2, 8], bench: [2, 8], high: [3, 8]};
+export const FEAST = {table: [2, 8], bench: [2, 8], high: [2, 8]};      /* (a high table of two: the family's side table, iq-m5-321) */
 for (let n = FEAST.table[0]; n <= FEAST.table[1]; n++) MODELS['feasttable' + n] = (v, sd) => feastTable(n, v, sd);
 for (let n = FEAST.bench[0]; n <= FEAST.bench[1]; n++) MODELS['feastbench' + n] = (v) => feastBench(n, v);
 for (let n = FEAST.high[0]; n <= FEAST.high[1]; n++) MODELS['hightable' + n] = (v, sd) => highTable(n, v, sd);

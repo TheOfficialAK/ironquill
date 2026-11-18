@@ -30,7 +30,7 @@ import { withNights, legAt, reversePath, hourOfClock } from './travel.js';
 import { findQuest, joinPath, timeAtLen, taskHours, settleQuest, takeLine, endLine, questWhere } from './squadquests.js';      // their own quests (iq-m5-071)
 import { along } from './realm.js';
 import { placePt, placeName } from './company.js';
-import { raidCall, raidCallHour, emeritusCall } from './raidcall.js';      // the Steward calls just enough squads home for a raid (iq-m5-197)
+import { raidCall, raidCallHour } from './raidcall.js';      // the Steward calls just enough squads home for a raid (iq-m5-197)
 import { noteSquadRun, heroBefore, tagFeed } from './runcards.js';      // the run's summary card, written once it is settled (iq-m5-290)
 import { poss } from './warband.js';      // a name's possessive (iq-m5-276)
 
@@ -161,7 +161,7 @@ export function squadsHour(g, know){
   // a raid scouted: the Steward reads the defence and calls home just enough squads (iq-m5-197, the user's point 7; until
   // then every squad on its outward road turned back, and none called in time from anywhere else); the call ends after
   // the raid and its two days of protection
-  { const P = R.raids && R.raids.plan; if (P && !P.read && (g.clock || 0) < P.at) raidCall(g, P, recall); if (P) emeritusCall(g); raidCallHour(g); }
+  { const P = R.raids && R.raids.plan; if (P && !P.read && (g.clock || 0) < P.at) raidCall(g, P, recall); raidCallHour(g); }
   for (const q of S.list){
     const T = q.trip;
     if (T){

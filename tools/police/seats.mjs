@@ -12,13 +12,13 @@ const at = 'src/world/seats.js';
 
 export async function data(){
   const out = [], S = await imp('src/world/seats.js'), C = await imp('src/world/catalogue.js'), PA = await imp('src/view/propart.js'), R = await imp('src/world/rules.js');
-  const SEAT_PX = [R.PERSON*.17, R.PERSON*.34];      // (iq-m5-137: a row over the shorter sitter's hip at most)
+  const SEAT_PX = [R.PERSON*.17, R.PERSON*.34], CHILD_PX = [R.PERSON*.17, R.PERSON*.42];      // (iq-m5-137: a row over the shorter sitter's hip at most; a child's raised chair, s.child, higher on purpose, iq-m5-321)
   for (const [id, s] of Object.entries(S.SEATS)){ const e = C.CATALOGUE[id];
     if (!e){ out.push(F('error', 'seats', `The seat "${id}" is not in the catalogue.`, at)); continue; }
     if (!(s.spots && s.spots.length) && !s.ring) out.push(F('error', 'seats', `The seat "${id}" has no sitting spots.`, at));
     if (!['front', 'out', 'any'].includes(s.face)) out.push(F('error', 'seats', `The seat "${id}" has no facing (front, out or any).`, at));
     if (s.face === 'front' && e.front == null) out.push(F('error', 'seats', `The seat "${id}" faces its front, but the catalogue gives it none.`, at));
-    if (!(s.h >= SEAT_PX[0] && s.h <= SEAT_PX[1])) out.push(F('error', 'seats', `The seat "${id}" is ${s.h} pixels high: not at a sitter's hip (${SEAT_PX.map(v => v.toFixed(1)).join(' to ')}).`, at));
+    { const B = s.child ? CHILD_PX : SEAT_PX; if (!(s.h >= B[0] && s.h <= B[1])) out.push(F('error', 'seats', `The seat "${id}" is ${s.h} pixels high: not at a sitter's hip (${B.map(v => v.toFixed(1)).join(' to ')}).`, at)); }
     if (e.k === 'model'){ const md = PA.buildModel(id, 0, 1), dz = md.dims && md.dims.seat; if (!s.ring && dz == null) out.push(F('error', 'seats', `The seat model "${id}" has no seat height of its own (dims.seat).`, 'src/view/propart.js'));
       else if (dz != null && Math.abs(dz - s.h) > 1.5) out.push(F('error', 'seats', `The seat "${id}" says ${s.h} pixels, its model's seat is ${dz}.`, at));
       for (let rot = 0; rot < 4; rot++){ const v = C.faced(0, rot), [w, h] = C.footOf(id, v), sp = S.spotsOf({type: id, x: 0, y: 0, v, w, h}, true);

@@ -6,7 +6,7 @@
 export const CHANGELOG = [
   {v: 'iq-m5-321', date: '18 Nov', lines: [
     'Alastair, the Master Emeritus, Brann\'s old teacher, comes home to the Quarter with his wife and small daughter.',
-    'He fights only when a raid would take the hall or a great beast is hunted with the squads, and they come stronger.',
+    'He takes the high seat at dinner with Brann beside him; Jasmine and Jovane have their own house past the east wall.',
   ]},
   {v: 'iq-m5-320', date: '18 Nov', lines: [
     'Carpets woven into the floor: runners any length either way, joined where they cross, rugs by tables and hearths.',
