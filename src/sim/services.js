@@ -61,7 +61,7 @@ export const RECRUITS = {village: [1, 2], town: 4, stilt: 4, hold: 4, mining: 4,
    post's finds are sim/changes.js POST_N */
 export const GEMS_N = {village: 1, town: 3, stilt: 3, hold: 3, mining: 5, port: 4, capital: 5, fair: 2, camp: 1};
 export const BOOKS_N = {capital: 2, port: 2, mining: 2};
-export const MOUNTS_N = {village: 1, fair: 1, camp: 1, town: 2, stilt: 2, hold: 2, mining: 3, port: 3, capital: 3};
+export const MOUNTS_N = {village: 3, fair: 3, camp: 3, town: 3, stilt: 3, hold: 3, mining: 3, port: 3, capital: 3};      /* (every tier above the guild's own, skipping allowed, each at its own price: the user, 21 Nov, "actually allow skipping") */
 /* how many people look for a guild here this window: a village's one or two from its own window's stream */
 const recruitsN = (P, r) => { const v = RECRUITS[P.kind] || 1; return Array.isArray(v) ? (r() < .5 ? v[0] : v[1]) : v; };
 

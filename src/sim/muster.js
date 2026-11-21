@@ -27,6 +27,24 @@ export const canCaptain = h => !!h && (h.lv || 1) >= CAPTAIN.lv && knack(h) >= C
 /* the most squads a guild runs, whatever its beds and captains */
 export const SQUAD_MAX = 23;
 /* the squads' captains now: each squad led by one who has the knack (names) */
+/* the captain the player chose (iq-m5-324b, the user, 21 Nov): the Steward picks a squad's captain as before, the best
+   lead among those with the knack, but on the Muster board you may pick another; a chosen captain is kept, marked chosen
+   by you, unless they leave the squad, are gravely wounded or join the Company (sim/squads.js form) */
+export function captainWhy(g, q, name){ const h = (g.heroes || {})[name]; if (!q || !h) return 'Not in the guild.'; if (!q.members.includes(name)) return 'Not in this squad.';
+  if (q.trip) return 'The squad is out: change its captain once it is home.';
+  if ((h.lv || 1) < CAPTAIN.lv) return `Level ${h.lv || 1}: a captain leads from level ${CAPTAIN.lv}.`;
+  if (knack(h) < CAPTAIN.knack) return 'Has not the knack for leading yet: acumen and steadying traits.'; return null; }
+export function setCaptain(g, id, name){ const q = ((g.squads && g.squads.list) || []).find(z => z.id === id); if (!q) return 'No such squad.';
+  if (!name){ q.capt = null; return null; } const why = captainWhy(g, q, name); if (why) return why; q.capt = name; q.leader = name; return null; }
+export const captainByYou = q => !!(q && q.capt && q.capt === q.leader);
+/* a chosen captain still stands: in the squad, not gravely wounded, not in the Company */
+export function keepCaptain(g, q){ if (!q || !q.capt) return; const h = (g.heroes || {})[q.capt], C = ((g.company || {}).members || []);
+  if (!h || !q.members.includes(q.capt) || C.includes(q.capt) || (h.graveUntil && h.graveUntil > (g.clock || 0)) || !canCaptain(h)) q.capt = null; }
+/* a captained squad's small, rough edge (iq-m5-324b): the summary model's odds up a few points by the captain's knack (at
+   most CAPT.odds), lighter losses when a contract goes wrong, fewer contracts picked beyond its level, spirits and stress
+   settling a little faster. Never on the renown pool's ceiling */
+export const CAPT = {odds: .05, per: .1, downs: 1, haul: .15, gold: .88, over: 1.5, calm: .06};
+export const captainK = (g, q) => { const h = q && (g.heroes || {})[q.leader]; if (!canCaptain(h)) return 0; return Math.max(0, Math.min(CAPT.odds, .02 + (knack(h) - CAPTAIN.knack)*CAPT.per)); };
 export const captainsOf = g => ((g && g.squads && g.squads.list) || []).filter(q => q.leader && canCaptain((g.heroes || {})[q.leader])).map(q => q.leader);
 /* a captain's lodging: Captains' Row once it is raised, a house for each of its beds (the earliest squads first) */
 export function captainLodges(g, name){ const t = ((g && g.rooms) || {}).captains || 0; if (!t) return false; const beds = [0, 4, 8, 12][Math.min(3, t)];
@@ -74,7 +92,7 @@ const callOf = h => `${(h && h.cls) || 'hero'} ${(h && h.lv) || 1}`;
 
 /* the Muster board's words (view/mustersheet.js): who leads a squad, its order and its purse */
 export function leadLine(G, q){ const h = G.heroes[q.leader] || {};
-  if (canCaptain(h)) return `Captain ${q.leader} (${callOf(h)})${captainLodges(G, q.leader) ? ', who lodges on Captains\' Row' : ''}, with ${q.members.length - 1} more.`;
+  if (canCaptain(h)) return `Captain ${q.leader} (${callOf(h)}${captainByYou(q) ? ', chosen by you' : ''})${captainLodges(G, q.leader) ? ', who lodges on Captains\' Row' : ''}, with ${q.members.length - 1} more.`;
   return `Led by ${q.leader} (${callOf(h)}), with ${q.members.length - 1} more: a captain leads from level ${CAPTAIN.lv}.`; }
 /* a squad's order, in words: the order and whose it is */
 export const orderLine = q => q && q.raidCall ? `GUARD THE HALL: the Steward called it home for ${q.raidCall.by === 'The Ashen Cult' ? 'the Cult\'s assault' : `${q.raidCall.by}'s raid`}; back to ${ORDERS[q.order] ? 'your' : 'his'} order, ${ORDERS[ORDERS[q.order] ? q.order : ORDERS[q.steward] ? q.steward : 'contracts'].say}, once the raid and its two days of protection are past.` : `${ORDERS[orderOf(q)].word}: ${orderByYou(q) ? 'your order' : 'the Steward\'s choice'}${q.trip && !ORDERS[orderOf(q)].out ? ', once it is home' : ''}.`;

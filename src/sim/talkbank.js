@@ -62,6 +62,19 @@ const leadOf = g => { const M = members(g); return M.find(n => TANKS.has(hero(g,
 
 /* ---------------------------------------------------------------- the situations */
 export const TOPICS = [
+  /* the gear that goes to the Company first and the Steward's rider, captains you choose, squads grown with rank (iq-m5-324b) */
+  {id: 'gear_rider', feat: ['iq-m5-324b'], where: 'hall,camp,town', w: .6,
+    live: g => { const C = ((g.realm && g.realm.couriers) || {}).list || [], Q = (g.squads && g.squads.list) || [];
+      if (C.some(c => c.kind === 'rider' && c.state !== 'done')) return {k: 'rider'};
+      const q = Q.find(z => z.capt && z.capt === z.leader); if (q) return {k: 'captain', who: q.capt.split(' ')[0]};
+      if (Q.some(z => (z.members || []).length >= 5)) return {k: 'grow'}; return null; },
+    say: L('rider|hopeful|The Steward\'s sent a rider after us with something from the stash.', 'rider|wry|A rider, all that way, for one pair of gloves. I\'ll take it.', 'rider|calm|If the rider finds us tonight, somebody gets new kit.',
+      'captain|proud|{who} has the squad now. Picked for it, too.', 'captain|calm|A good captain keeps a squad out of trouble it can\'t handle.', 'captain|wry|{who} giving orders. Who\'d have thought.',
+      'grow|proud|Squads of five now. Six, soon enough.', 'grow|calm|More hands in a squad, fewer of them come home hurt.', 'grow|wry|Five to a squad. Five appetites, too.'),
+    ex: L(['rider|Did the Steward really send a rider after us?', 'With the best of the stash. We wear it first, he says.'], ['rider|Why not wait till we\'re home?', 'Because we\'re not going home for a while.'],
+      ['captain|Who leads {who}\'s lot now?', '{who} does. Chosen, not just the oldest.'], ['captain|Is {who} any good as a captain?', 'Steady. They come home more often than not.'],
+      ['grow|Bigger squads now?', 'Five at a time. The guild can afford the beds.'], ['grow|Is six too many for one squad?', 'Not in the deep places. Not any more.']),
+    house: L('rider|Saddled the rider\'s horse before dawn. Long road to the Company.', 'captain|The captain asked for the squad\'s purse book again.', 'grow|More bedding for the squads. Five a squad now.')},
   /* the battle AI's plan, doorways, pulls and regrouping (iq-m5-167, iq-m5-171), talked over away from the fight */
   {id: 'tac_plan', feat: ['iq-m5-167', 'iq-m5-171'], where: 'hall,camp,town', w: .9,
     live: g => { const lead = leadOf(g); return lead && members(g).length >= 3 && Object.keys((g.realm && g.realm.sites) || {}).some(k => ((g.realm.sites[k] || {}).clears || 0) > 0) ? {lead} : null; },
@@ -1260,6 +1273,7 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
   back: L('Give ground! Back towards the vault!', 'They\'re through! Fall back to the treasure room!', 'Back, back, keep between them and the door!', 'Don\'t let them get round us. Back to the vault!')};
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 export const FEATURES = {
+  'iq-m5-324b': {what: 'gear to the Company first and the Steward\'s rider, captains you choose, squads grown with rank', topics: ['gear_rider']},
   'iq-m5-167': {what: 'the battle AI\'s plan and who to hit', topics: ['tac_plan'], battle: ['callBack'], run: ['tactics']},
   'iq-m5-171': {what: 'the ground: doorways, pulls, regrouping', topics: ['tac_plan'], battle: ['pullBack', 'regroupBack'], run: ['tactics']},
   'iq-m5-169': {what: 'Godhand grows: beds, lodgings, the retainer', topics: ['beds'], newcomer: true},
@@ -1318,6 +1332,7 @@ export const FEATURES = {
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
+  gear_rider: [{k: 'rider'}, {k: 'captain', who: 'Halvard'}, {k: 'grow'}],
   quarter_lit: [{k: 'ruin'}, {k: 'doors'}, {k: 'lanes'}, {k: 'grand'}],
   war_ride: [{k: 'ride', rival: 'The Gilded Horn'}, {k: 'inside', rival: 'The Gilded Horn'}], war_after: [{k: 'won', won: true, rival: 'The Gilded Horn'}, {k: 'lost', won: false, rival: 'The Gilded Horn'}], war_truce: [{rival: 'The Gilded Horn'}],
   war_walls: [{k: 'raising'}, {k: 'done'}], war_hall: ['raider', 'trader', 'builder', 'glory'].map(k => ({k, rival: 'The Gilded Horn'})), war_table: [{k: 'plan'}, {k: 'ride'}], war_insure: [{k: 'paid', gold: 1200}], war_ransom: [{k: 'home', relic: 'The Drowned Bell', rival: 'The Gilded Horn'}], war_sellswords: [{k: 'hired'}, {k: 'ride', rival: 'The Gilded Horn'}], war_aftermath: [{k: 'lost', won: false, rival: 'The Gilded Horn'}, {k: 'held', won: true, rival: 'The Gilded Horn'}],

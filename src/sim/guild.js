@@ -59,6 +59,8 @@ import { makeItem } from './items.js';
 import { capRarity, powerCap } from './realm.js';
 import { kindFor } from './forge.js';
 import { stewardMayFit, keptFrom, keptFor, gearSpot } from './gear.js';
+import { gearOrder, holdsOf, heldFrom, keepWhy, stashPlan, inCompany } from './gearfirst.js';      // who gear goes to first, what the stash keeps (iq-m5-324b)
+import { CALLINGS } from './classes.js';
 import { refillAfter } from './refill.js';
 import { taleGold, settleTale } from './tales.js';
 import { setSettle, keepSetPiece, sealFrom, setFor } from './sets.js';
@@ -214,11 +216,13 @@ export function settle(g, run){
   // pack (sim/pack.js: upgrades for those with it are worn at once); a squad's haul goes to the hall's stash as before
   // a squad's haul and gems share the renown pool too (iq-m5-173, sim/muster.js): many squads bring the stash about what one
   // did; the rest stays with the squad as its own kit
+  const forCo = run.squadName ? squadFindsHome(g, run) : [];      // a squad's find that beats a Company member's piece comes home for them first (iq-m5-324b)
   if (run.squadName && run.poolK != null && run.poolK < 1){ run.items = run.items.filter((it, i) => poolKeeps((run.seed >>> 0) + 7919*(i + 1), run.poolK)); if (R.gems) R.gems = R.gems.filter((gm, i) => poolKeeps((run.seed >>> 0) + 104729*(i + 1), run.poolK)); }
   riftSettle(g, run, {siteById, makeItem, capRarity, powerCap, kindFor, fameRift, riftRelic, relicFound, gainRelic, riftCurio, findCurioId, markDeed});      // (the Rifts' relics, curios, deeds and record, CG2)
   graidSettle(g, run);      // a guild raid's record and the week's mark (sim/guildraid.js, M6.5)
   adaptSettle(g, run);      // the families the Company keeps beating the same way learn from it (sim/adapt.js, M6.5)
   loyalSettle(g, run);      // a contract counts as work for loyalty, a win a little more (sim/loyalty.js, M6.6)      // a Hollow Rift's sure piece and its shard (sim/rifts.js, M6.5)
+  run.items.push(...forCo);
   { const camp = campTakes(g, run), pack = !run.squadName && !camp && companyAway(g); for (const it of run.items) camp ? toCamp(g, it) : pack ? packGear(g, it, 'haul') : intoStash(g, it); }
   if (!run.squadName && run.supplies) fixShort(g, run);      // what the Company ran out of, for the porters (sim/household.js)
   const ck = run.squadName ? 'squads' : 'contracts';      // the hall's ledger (sim/ledger.js)
@@ -249,20 +253,34 @@ export function settle(g, run){
   R.haul = haulOf(g, run);      // THE HAUL: every piece found and where it ended (sim/haul.js, iq-m5-158)
   return true;
 }
+/* a squad's finds that beat what one of the Company wears (iq-m5-324b, the user's rule: the Company first): the squad's
+   hero puts their old piece back on, and the find rides home to the stash, held there for the Company (sim/gearfirst.js);
+   returns the finds for the stash */
+const sameIt = (a, b) => a && b && a.name === b.name && a.power === b.power && a.slot === b.slot && a.rar === b.rar;
+function squadFindsHome(g, run){ const out = [], co = ((g.company || {}).members || []).filter(n => g.heroes[n]); if (!co.length || !(run.haul || []).length) return out;
+  for (const e of run.haul){ if (!e || !e.who || co.includes(e.who) || !g.heroes[e.who]) continue; const H = g.heroes[e.who], cur = (H.gear || {})[e.slot]; if (!sameIt(cur, e.it)) continue;
+    const wants = co.some(n => { const h = g.heroes[n]; if (!canUse(h.cls, cur, h.lv || 1)) return false; const sl = slotFor({cls: h.cls, gear: h.gear || {}}, cur); return stewardMayFit(g, (h.gear || {})[sl]) && fitGain(h, cur, sl).ok; });
+    if (!wants) continue;
+    const i = e.old ? run.items.findIndex(q => sameIt(q, e.old)) : -1, old = i >= 0 ? run.items.splice(i, 1)[0] : null;
+    if (old) H.gear[e.slot] = old; else delete H.gear[e.slot]; delete cur.pinned; out.push(cur); e.home = true; }
+  return out; }
 /* the stash keeps only what some hero could use (the user's rule, 28 Oct): a piece that is no upgrade for anyone in the
    guild, now or within five levels, goes to market or to the salvage pile by the Purse. Locked pieces stay. */
 /* the supplies the Company ran out of on its last contract (the household's porters pack one more of each, sim/household.js) */
 const SHORTABLE = ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch', 'scroll', 'bomb'];
 function fixShort(g, run){ const C = g.company || (g.company = {}); C.short = SHORTABLE.filter(k => (run.supplies[k] ?? 1) <= 0); }
-export const wantedBy = (g, it) => wanted(g, it);
-const wanted = (g, it) => Object.values(g.heroes).some(h => canUse(h.cls, it, (h.lv || 1) + 5) && fitGain(h, it).gain > 0);      // (by the card's numbers, iq-m5-170)
+/* a piece someone wants by the stash's one standard (sim/gearfirst.js keepWhy, iq-m5-324b: a real upgrade by the Steward's
+   own bar for someone now, or for one of the Company within a level or two; it had been any gain at all within five
+   levels for anyone, so the stash held pieces nobody would ever wear) */
+const PACK_CTX = () => ({holds: new Map(), spareTop: Object.fromEntries(CALLINGS.map(c => [c, new Set()]))});
+export const wantedBy = (g, it) => !!keepWhy(g, it, PACK_CTX());
 export function clearStash(g){
   let salvaged = 0, sold = 0, gold = 0;
   // with a smith on site (the forge built, or someone at the anvil) the logic engine salvages what yields materials the
   // guild needs (the next rooms, the forge's working stock) and sells the rest; without one, the old rule by rarity
   const smith = ((g.rooms || {}).forge || 0) > 0 || smiths(g).length > 0, need = smith ? matNeed(g) : null;
-  const order = g.stash.slice().sort((a, b) => VALUE_RANK[b.rar] - VALUE_RANK[a.rar]);      // the richest salvage first
-  for (const it of order){ if (it.locked || it.maker || keptFor(g, it) || wanted(g, it) || (it.forHero && g.heroes[it.forHero]) || keepSetPiece(g, it)) continue;      // (the guild's only one of a set piece is kept, iq-m5-217)      // (a piece kept for a hero is theirs: sim/gear.js)      // (a commissioned piece waits for its hero: sim/forge.js)
+  const order = g.stash.slice().sort((a, b) => VALUE_RANK[b.rar] - VALUE_RANK[a.rar]), plan = stashPlan(g);      // the richest salvage first; what stays and why (sim/gearfirst.js, iq-m5-324b)
+  for (const it of order){ if (it.locked || it.maker || plan.has(it.uid) || (it.forHero && g.heroes[it.forHero]) || keepSetPiece(g, it)) continue;      // (the guild's only one of a set piece is kept, iq-m5-217)      // (a piece kept for a hero is theirs: sim/gear.js)      // (a commissioned piece waits for its hero: sim/forge.js)
     if (it.set){ salvage(g, it.uid); salvaged++; continue; }      // a second copy of a set piece: its set's seal (sim/sets.js)
     if (wouldLearn(g, it)){ salvage(g, it.uid); salvaged++; continue; }      // a legendary nobody wants teaches the forge its power (the Armourer's Roll, iq-m5-199)
     if (need){ const y = salvageYield(it), use = Object.keys(y).some(k => (need[k] || 0) > 0);
@@ -274,7 +292,7 @@ export function clearStash(g){
 export function tidy(g){
   clearStash(g);
   if (g.stash.length <= stashCap(g) + 10*((g.perks || {}).vault || 0)) return;
-  const order = g.stash.filter(it => !it.locked && !it.maker && !keptFor(g, it) && !keepSetPiece(g, it)).sort((a, b) => (VALUE_RANK[a.rar] - VALUE_RANK[b.rar]) || (a.power - b.power));
+  const holds = holdsOf(g), order = g.stash.filter(it => !it.locked && !it.maker && !keptFor(g, it) && !keepSetPiece(g, it)).sort((a, b) => (holds.has(a.uid) - holds.has(b.uid)) || (VALUE_RANK[a.rar] - VALUE_RANK[b.rar]) || (a.power - b.power));      /* (a piece held for one of the Company goes last, iq-m5-324b) */
   let salvaged = 0, sold = 0, gold = 0;
   while (g.stash.length > stashCap(g) + 10*((g.perks || {}).vault || 0) && order.length){
     const it = order.shift();
@@ -414,11 +432,14 @@ export function fitLine(done){
   return `The Steward fitted ${done.length} upgrades from the stash before the contract: ${shown.length > 1 ? shown.slice(0, -1).join(', ') + ' and ' + shown[shown.length - 1] : shown[0]}${more ? `, and ${more} more` : ''}.`; }
 export function stewardEquip(g){
   let n = 0; const done = []; const away = new Set(awayNames(g));      // the stash is at the hall: nobody away from it is fitted from it (goods travel, sim/pack.js)
-  for (const [name, hero] of Object.entries(g.heroes)){
+  // the founders first, then seats 5 and 6, then the rest (iq-m5-324b, the user's standing rule); what is an upgrade for one
+  // of the Company is held for them, away or not, and nobody else takes it (sim/gearfirst.js)
+  const holds = holdsOf(g);
+  for (const name of gearOrder(g)){ const hero = g.heroes[name];
     if (away.has(name)) continue;
-    n += stewardSets(g, name, hero, done);      // whole sets first, weighed as one against the best single pieces (iq-m5-303)
+    n += stewardSets(g, name, hero, done, holds);      // whole sets first, weighed as one against the best single pieces (iq-m5-303)
     for (const it of g.stash.slice().sort((a, b) => b.power - a.power)){
-      if (!canUse(hero.cls, it, hero.lv) || (it.forHero && it.forHero !== name && g.heroes[it.forHero]) || keptFrom(g, it, name)) continue;      // (a commissioned piece is its hero's; a piece kept for a hero too)
+      if (!canUse(hero.cls, it, hero.lv) || (it.forHero && it.forHero !== name && g.heroes[it.forHero]) || keptFrom(g, it, name) || heldFrom(holds, it, name)) continue;      // (a commissioned piece is its hero's; a piece kept for a hero too; one held for one of the Company too)
       const h = {cls: hero.cls, gear: hero.gear}, sl = slotFor(h, it), cur = hero.gear[sl];
       if (!stewardMayFit(g, cur)) continue;      // the Charter's GEAR switch, and never over a piece you chose (sim/gear.js)
       const F = fitGain(hero, it, sl);      // by the card's numbers: the number the hero's seat is judged by, more than about 2% (iq-m5-170)
@@ -431,11 +452,11 @@ export function stewardEquip(g){
 /* the Steward plans by sets (iq-m5-303, the Armoury Plan's G7): for each set of the hero's type the guild could put on
    them whole from the stash and what they wear, the whole set against what they wear now by the card's numbers (the set's
    power counted); fitted when it wins, never over a piece you chose, never a piece kept or found for another hero who lacks it */
-export function setPlanFor(g, name, hero){ const out = [];
+export function setPlanFor(g, name, hero, holds){ const out = [];
   for (const id of ITEM_SET_IDS){ const S = ITEM_SETS[id]; if (!setFor(id, hero)) continue; const pick = []; let ok = true;
     for (let p = 0; p < S.pieces.length && ok; p++){ const worn = SLOTS.map(sl => [sl, hero.gear[sl]]).find(([, it]) => it && it.set && it.set.id === id && it.set.p === p);
       if (worn){ pick.push({sl: worn[0], it: worn[1], worn: true}); continue; }
-      const c = (g.stash || []).filter(it => it.set && it.set.id === id && it.set.p === p && canUse(hero.cls, it, hero.lv) && !keptFrom(g, it, name) && !(it.setFor && it.setFor !== name && g.heroes[it.setFor] && !SLOTS.some(sl => { const q = g.heroes[it.setFor].gear[sl]; return q && q.set && q.set.id === id && q.set.p === p; }))).sort((a, b) => b.power - a.power)[0];
+      const c = (g.stash || []).filter(it => it.set && it.set.id === id && it.set.p === p && canUse(hero.cls, it, hero.lv) && !keptFrom(g, it, name) && !heldFrom(holds, it, name) && !(it.setFor && it.setFor !== name && g.heroes[it.setFor] && !SLOTS.some(sl => { const q = g.heroes[it.setFor].gear[sl]; return q && q.set && q.set.id === id && q.set.p === p; }))).sort((a, b) => b.power - a.power)[0];
       if (!c) ok = false; else pick.push({it: c}); }
     if (!ok || pick.every(q => q.worn)) continue;
     const G1 = Object.assign({}, hero.gear), used = new Set(pick.filter(q => q.worn).map(q => q.sl));
@@ -443,7 +464,7 @@ export function setPlanFor(g, name, hero){ const out = [];
     if (!ok || pick.some(q => !q.worn && !stewardMayFit(g, hero.gear[q.sl]))) continue;
     const F = fitGainGear(hero, G1); if (F.ok) out.push({id, pick, F}); }
   return out.sort((a, b) => b.F.gain - a.F.gain)[0] || null; }
-function stewardSets(g, name, hero, done){ const P = setPlanFor(g, name, hero); if (!P) return 0; let n = 0;
+function stewardSets(g, name, hero, done, holds){ const P = setPlanFor(g, name, hero, holds); if (!P) return 0; let n = 0;
   for (const q of P.pick){ if (q.worn) continue; const i = g.stash.indexOf(q.it); if (i < 0) continue; const old = hero.gear[q.sl]; g.stash.splice(i, 1); hero.gear[q.sl] = q.it; delete q.it.pinned; delete q.it.keepFor; delete q.it.got; delete q.it.home; delete q.it.via; if (old){ delete old.pinned; intoStash(g, old); } n++; }
   if (n){ const S = fixSetsLog(g); S.push({k: 'plan', id: P.id, name: ITEM_SETS[P.id].name, who: name, day: dayNo(g)}); if (S.length > 12) S.splice(0, S.length - 12);
     note(g, `The Steward puts the whole of ${ITEM_SETS[P.id].name} on ${name}: as one it does more than the pieces it replaces.`); }

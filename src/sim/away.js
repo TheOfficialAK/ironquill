@@ -158,6 +158,7 @@ export function resolveContract(gs, opts, seed, know){
     met.push(kit);
     const BF = opts.bosses && opts.bosses.final && opts.bosses.final.kind === opts.finalBoss ? opts.bosses.final : null;      // the site's own master (sim/monsters.js), at its measured strength: it sets every guardian's in its halls, as in a real run
     const pWin = Math.min(.99, wxOdds(bossOdds(party, L, know, kit, floor, opts.grade, last, (BF ? BF.k || 1 : 1)*(opts.where ? SPRAWL_BOSS : 1)*(GRAND_BOSS[opts.grand || 0] || 1), opts.floors), wxA.fight)*Math.pow(.88, opts.remember || 0)*(sv ? SURVEY_AWAY.fight : 1)*(opts.tale && opts.tale.kind === 'hold' && opts.tale.truth !== 'told' ? TALE.away[opts.tale.truth] : 1)*(last ? HK.fight : 1)*(last && BF ? mechAway(opts.grade, !!BF.aura) : 1));      // a master's ways by grade (sim/bossmech.js, iq-m5-226)      // (a garrison's tale, true or not: sim/tales.js, iq-m5-188)      // a boss that saw them off before is ready for them
+    const pWinC = gs.captK ? Math.min(.99, pWin + Math.min(gs.captK, gs.captK*(1 - pWin)*2)) : pWin;      /* (a squad's captain: a few points better, at most about five, sim/muster.js CAPT, iq-m5-324b) */
     // the lair door of a Deathmark battle: the Steward weighs the odds against the Charter's bar (round 3, 28 Oct)
     if (last && opts.deathmark){ const call = doorCall(Math.min(.99, pWin*(sv ? SURVEY_AWAY.door : 1)*(opts.tale && opts.tale.spot && opts.tale.truth === 'worse' ? TALE.door : 1)), opts.temperament, rng(hashSeed(seed, 'door')));      // (as sim/run.js: a surveyed lair is read surer)
       if (opts.graid && opts.graid.shut) call.back = true;      // (a guild raid's heart left shut, sim/guildraid.js)
@@ -165,7 +166,7 @@ export function resolveContract(gs, opts, seed, know){
     t += CAL.floorSpan*CG.t*(1 + .1*fd)*(.85 + r()*.3)*(sv ? SURVEY_AWAY.time : 1)*(opts.where ? PZ_AWAY.time : 1)*BIGK*wxA.time;      // (and the weather's slowing blunted, iq-m5-216)      // (marked traps cost less time; a contract's puzzles more)
     if (opts.where){ const n = opts.grade <= 1 ? 1 : 2; stats.puzzles = (stats.puzzles || 0) + n; stats.solved = (stats.solved || 0) + Math.round(n*PZ_AWAY.solved*10)/10; }
     learn(party, know, kit);
-    if (r() < pWin){
+    if (r() < pWinC){
       earn(last ? XPW.boss : XPW.lt); if (last){ stats.boss++; } else stats.lts++;
       gold += Math.round((last ? 900 : 300 + 150*fd)*gs2*CG.gold);
       const it = makeItem(r, L, floor, capRarity(opts.grade, last ? 'anc' : r() < .3 ? 'leg' : 'epi')); upgrade(party, it, items, haul);
@@ -177,7 +178,7 @@ export function resolveContract(gs, opts, seed, know){
     } else {
       // routed: some go down; in a Deathmark arena, those who fall there are lost
       t -= CAL.floorSpan*.4;
-      const downs = last ? 2 + Math.floor(r()*3) : 1 + Math.floor(r()*3);
+      const downs = Math.max(1, (last ? 2 + Math.floor(r()*3) : 1 + Math.floor(r()*3)) - (gs.captK ? 1 : 0));      // (a captain gets more of them out on their feet, iq-m5-324b)
       // in a Deathmark arena the party tries to fall back when it turns; it does not always get out (the user, 28 Oct)
       const fr = rng(hashSeed(seed, 'fallback')), fb = last && opts.deathmark && fr() < fallbackChance(opts.temperament, party.length);
       const n = fb ? 1 + Math.floor(fr()*2) : downs;
@@ -188,7 +189,7 @@ export function resolveContract(gs, opts, seed, know){
   }
   if (opts.where && rng(hashSeed(seed, 'puzzles'))() < PZ_AWAY.lead*floor) stats.leads = 1;      // a lead in a stash, about one contract in ten a floor's depth
   // falling back costs: part of the haul is dropped on the way out
-  if (fellBack){ gold = Math.round(gold*.8); const lose = Math.floor(items.length*.25); for (let i = 0; i < lose; i++) items.splice(Math.floor(r()*items.length), 1); }
+  if (fellBack){ gold = Math.round(gold*(gs.captK ? .88 : .8)); const lose = Math.floor(items.length*(gs.captK ? .15 : .25)); for (let i = 0; i < lose; i++) items.splice(Math.floor(r()*items.length), 1); }
   if (opts.meet) gold = Math.round(gold*MEET_AWAY.gold);      // others working the same halls take their share of what lies about (the expected effect of a played contract's, sim/meet.js, iq-m5-110)
   const floorsDone = Math.min(opts.floors, floor + 1);
   // the nights they made camp inside (sim/dungeoncamp.js): the hours of rest are part of the contract, as when watched

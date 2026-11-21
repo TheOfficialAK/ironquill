@@ -141,7 +141,7 @@ export function heroPlan(run, heroes, near){
   const holder0 = heroes.filter(isTank).sort(byId)[0] || heroes.filter(isFront).sort(byId)[0], no = run.fightNo || 0;
   // (a passage is planned once a fight and held at most TAC.doorHold: never planned afresh at every rethink, which kept
   // its stand-off from ever ending; iq-m5-270)
-  if (R.door && R.door.no === no) door = R.door.until > run.t && (!holder0 || R.door.by === holder0.id) ? R.door : null;
+  if (R.door && R.door.no === no) door = R.door.until > run.t && (!holder0 || R.door.by === holder0.id) && !pool.some(f => f.kit || f.boss || f.lt) ? R.door : null;      /* (a master or lieutenant come into the fight: the passage is given up, iq-m5-324b) */
   else { R.door = doorPlan(run, holder0, heroes, pool, E, T0, no, cx, cy); door = R.door && R.door.until > run.t ? R.door : null; if (door) audit('door', run, door, heroes, pool); }
   // a friend caught alone far from the passage (a piece picked up, a foe that came round): the hold is given up and the
   // party goes to them (iq-m5-225: never a hero left on their own while the rest wait in a doorway)
@@ -180,7 +180,7 @@ const open = (run, x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.ga
 function doorPlan(run, H, heroes, pool, E, T0, no, cx, cy){
   const none = {no, until: -1, foes: []}, no_ = why => { audit('why', run, why); return none; };
   if (!H || !TAC.use.hold || run.scene || run.raid || !run.d || !run.d.roomOf || run.arena || run.night) return no_('none');
-  if (pool.some(f => f.kit || f.boss)) return no_('master');      // a master's own fight keeps its own ground
+  if (pool.some(f => f.kit || f.boss || f.lt)) return no_('master');      // a master's or a lieutenant's own fight keeps its own ground (iq-m5-324b: the lieutenant too, the mage stood out of sight in a passage while the rest fought one)
   const rule = E.includes('doors') ? TAC.crowd.Careful : (T0 in TAC.crowd ? TAC.crowd[T0] : TAC.crowd.Steady); if (!rule) return no_('bold');
   const ratio = weightRatio(run, heroes, pool), archers = shootersOut(run, H, heroes, pool);
   audit('ratio', run, ratio, T0);
@@ -231,10 +231,14 @@ function slotsFor(run, door, heroes, jobs){
   const u = door.dir, px = -u[1], py = u[0], out = {}, rank = {guard: 0, strike: 1, shoot: 2, heal: 3};
   const list = heroes.filter(h => jobs[h.id] !== 'hold').sort((a, b) => (rank[jobs[a.id]] - rank[jobs[b.id]]) || byId(a, b));
   let k = 0;
-  for (const h of list){ let at = null;
-    for (let tries = 0; tries < 4 && !at; tries++, k++){ const b = 1.05 + .95*k, side = k % 2 ? -1 : 1;
+  // (iq-m5-324b, the user's screenshot: the mage stood down the passage out of sight while the rest fought): a bow or a
+  // spell stands where it has a line of fire through the doorway into the room, at the mouth just behind the holder,
+  // never further back where it can see nothing; one that can find no such place has no slot and fights as usual
+  const into = [door.at[0] - u[0]*2.5, door.at[1] - u[1]*2.5], shoots = h => ['shoot', 'heal'].includes(jobs[h.id]) && ((CLASSES[h.cls] || {}).range || 1.2) > 2.5;
+  for (const h of list){ let at = null; const need = shoots(h);
+    for (let tries = 0; tries < (need ? 6 : 4) && !at; tries++, k++){ const b = 1.05 + .95*(need ? tries*.6 : k), side = k % 2 ? -1 : 1;
       for (const lat of [.6*side, -.6*side, 0]){ const x = door.at[0] + u[0]*b + px*lat, y = door.at[1] + u[1]*b + py*lat;
-        if (open(run, x, y) && !Object.values(out).some(q => Math.hypot(q[0] - x, q[1] - y) < .9)){ at = [x, y]; break; } } }
+        if (open(run, x, y) && !Object.values(out).some(q => Math.hypot(q[0] - x, q[1] - y) < .9) && (!need || los(run.d, x, y, into[0], into[1]))){ at = [x, y]; break; } } }
     if (at){ out[h.id] = at; k++; } }
   door.slot = out;
 }

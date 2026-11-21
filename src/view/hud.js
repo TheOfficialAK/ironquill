@@ -88,7 +88,7 @@ import { SETS, SET_IDS } from '../sim/setdata.js';      // item sets (iq-m5-217)
 import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower, bossSpec, FRAME_MOVES, KIND_FRAME, SIGS, LT_MOVES } from '../sim/monsters.js';
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
 import { drawRelic } from './relicart.js';
-import { WEATHER_NAME, pickWait, pickWhen, readyFor } from '../sim/trip.js';
+import { WEATHER_NAME, pickWait, pickWhen, readyFor, changeDest, changeWhy } from '../sim/trip.js';
 import { questsSheet, questCard } from './questsheet.js';
 import { questTitle, questAsk, chooseFork } from '../sim/questlog.js';
 import { questsMode, lifeNow, companyHere } from '../sim/life.js';
@@ -112,9 +112,11 @@ import { journal, KIND_WORD, arcMarks } from '../sim/arcs.js';
 import { qdSheet, qdWithCompany } from '../sim/questdungeons.js';
 import { endMarks } from '../sim/endgame.js';
 import { known, loadout, loadoutSlots, carrySkill, setDownSkill, stewardSlot, skillOf, nextSkill, toggleSkill, rankHow, SKILLS, RARE, TIER_WORD, DEED_WORD, shownSkills } from '../sim/skills.js';
-import { fixPack } from '../sim/pack.js';      /* (the hero page's fit, 13 Nov) */
+import { fixPack, companyAway as companyAwayNow } from '../sim/pack.js';      /* (the hero page's fit, 13 Nov) */
+import { sendRider, whyNoRider } from '../sim/couriers.js';      /* SEND TO THE COMPANY (iq-m5-324b) */
+import { keepLine } from '../sim/gearfirst.js';      /* why the stash keeps a piece (iq-m5-324b) */
 import { companyParty, fixCompany, promote, dismiss, swapWhy, swapWhat, seatsFor, isFounder, BASE_SEATS, SEAT_RANKS, answerSeat, setNext, nextStop, stewardNext, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
-import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf, squadState } from '../sim/squads.js';
+import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf, squadState, squadSize } from '../sim/squads.js';
 import { SQQ_KINDS } from '../sim/squadquests.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
 import { the, The } from '../sim/words.js';
@@ -1452,12 +1454,17 @@ export class Hud {
     if (it){
       const best = bestFor(G, it);
       const cmp = !Object.keys(G.heroes).length ? {text: 'Heroes can be kitted out once they are back from their first contract.', col: FAINT}
+        : keepLine(G, it) ? {text: keepLine(G, it), col: GREEN}      /* (why the stash keeps it, iq-m5-324b: who it is held for, at what level, or a spare) */
         : best && best.up > 0 ? {text: `Best on ${best.name}: +${Math.round(best.up)} power over their ${SLOTNAME[best.sl].toLowerCase()}.`, col: GREEN} : {text: 'Nobody would wear it better than what they have.', col: FAINT};
       ly = itemLines(g, it, x + 10, ly + 4, w - 20, cmp, this);
       // KEEP FOR (iq-m5-063, sim/gear.js): set it aside for one hero; the Steward never sells, salvages or fits it elsewhere
       { const kf = it.keepFor && G.heroes[it.keepFor], lab = kf ? `KEPT FOR ${it.keepFor.toUpperCase()}  ·  CLEAR` : this.keepMode === it.uid ? 'KEEP FOR: TAP A HERO BELOW' : 'KEEP FOR A HERO';
         const bw0 = Math.min(w - 20, textWidth(lab) + 16); this.button(g, x + 10, ly, bw0, lab, null, kf || this.keepMode === it.uid ? GOLD : DIM);
         this.hits[this.hits.length - 1].fn = act(() => { if (kf){ keepPiece(G, it.uid, null); this.keepMode = null; this.note = {text: `${The(it.name)} is no longer kept for anyone.`, t: 0}; } else this.keepMode = this.keepMode === it.uid ? null : it.uid; }); this.withTip('keepFor');
+        { const sl = 'SEND TO THE COMPANY', sw = textWidth(sl) + 16;      /* (the Steward's rider takes it out to the Company's next stop, by your hand: iq-m5-324b, sim/couriers.js) */
+          if (companyAwayNow(G) && x + 14 + bw0 + sw <= x + w - 10){ const why = whyNoRider(G); this.button(g, x + 14 + bw0, ly, sw, sl, null, why ? FAINT : DIM);
+            this.hits[this.hits.length - 1].fn = act(() => { const r = why || sendRider(G, [it.uid], 'you'); if (typeof r === 'string'){ this.note = {text: r, t: 0}; return; } this.sel = null; this.note = {text: `The Steward's rider takes ${the(it.name)} out to the Company.`, t: 0}; });
+            this.withTip('riderSend'); } }
         ly += WP; }
       // who can wear it, with what it would change; tap a name to put it on them for the next contract (only heroes at the hall, where the stash is)
       const keeping = this.keepMode === it.uid; let who = Object.entries(G.heroes).filter(([, hh]) => canUse(hh.cls, it));
@@ -1551,7 +1558,7 @@ export class Hud {
      ("BACK TO THE TREASURY", or CLOSE back to the scene), within reach of a thumb */
   sheetFoot(g, W, fy, m){
     nine(g, 'slate', 8, fy, W - 16, SHEET_FOOT - 2);
-    const inner = m.duty ? () => { m.duty = null; } : m.swap ? () => { m.swap = null; } : m.pop ? () => { m.pop = null; } : null;
+    const inner = m.duty ? () => { m.duty = null; } : m.swap ? () => { m.swap = null; } : m.pop ? () => { m.pop = null; } : m.cap != null ? () => { m.cap = null; } : null;      /* (the Muster board's captain choice, iq-m5-324b) */
     const dest = m.prev ? m.prev : m.back ? this.backOf(m) : null, close = () => { this.modal = dest; };
     const B = barOf(m, dest, inner), label = B.label;
     const bw = Math.min(W - 24, Math.max(96, textWidth(label) + 24)), bx = Math.round(W/2 - bw/2); nine(g, 'plate', bx, fy + 2, bw, SHEET_FOOT - 6, 4); T(g, label, W/2, fy + 2 + Math.round((SHEET_FOOT - 6)/2) - 3, GOLD, 'center');
@@ -2378,6 +2385,7 @@ export class Hud {
     if (CM){ const GO = !watch && TR && TR.phase === 'home' ? this.findWhere() : null, P0 = TR && TR.phase === 'home' ? (TR.place || 'hall') : null;
       if (watch) coCh.push(['WATCH', () => { this.modal = null; this.showResult = null; }, 'contract']);
       else if (GO) coCh.push([P0 === 'hall' ? 'THE HALL' : String(P0).startsWith('camp:') ? 'THE CAMP' : String(placeName(P0)).toUpperCase(), GO.fn, P0 === 'hall' ? 'hall' : String(P0).startsWith('camp:') ? 'forwardCamp' : 'place:' + P0]);
+      if (TR && (TR.phase === 'out' || TR.phase === 'back')) coCh.push(['CHANGE DESTINATION', () => this.open({k: 'company', tab: 'next', dest: true, back: 'realm'}), 'changeDest']);      // (iq-m5-324b: turn where it stands; CHANGE NEXT STOP is the stop after)
       coCh.push(['CHANGE NEXT STOP', () => this.open({k: 'company', tab: 'next', back: 'realm'}), 'nextStop'], ['QUESTS', () => this.open({k: 'quests', back: 'realm'}), 'quests'],
         ['PACK', () => this.open({k: 'company', tab: 'pack', back: 'realm'}), 'pack'], ['SQUADS', () => this.open({k: 'company', tab: 'squads', back: 'realm'}), 'squads']); }
     // (iq-m5-286, the user: "looks weird spaced"): the chips laid in as few rows as fit, shared evenly between them (five as three
@@ -2975,26 +2983,30 @@ export class Hud {
     } else if (tab === 'pack'){ packBlocks(this, g, x, w, B);      // what the Company carries home (sim/pack.js)
     } else if (tab === 'next'){
       const N = nextStop(G), here = companyPlace(G);
+      // CHANGE DESTINATION (iq-m5-324b): the same list, but the pick turns the Company where it stands (sim/trip.js changeDest)
+      const goTo = (pl, nm, on) => { if (m.dest && pl && !on){ const r = changeDest(G, pl); save(); say(r === 'ok' ? `The Company turns where it stands for ${nm}.` : r === 'later' ? `The Company gets off at the next stop and makes for ${nm}.` : r === 'next' ? goLine(G, nm) : r); if (['ok', 'later', 'next'].includes(r)) m.dest = false; return; }
+        setNext(G, on ? null : pl); save(); say(on || !pl ? 'The Steward chooses the Company\'s next stop.' : goLine(G, nm)); };
+      if (m.dest) B.push(this.tb(g, changeWhy(G) || 'CHANGE DESTINATION: pick where the Company goes now. It turns where it stands; on a coach or a boat it gets off at the next stop. CHANGE NEXT STOP picks the stop after this one.', x + 10, w - 20, changeWhy(G) ? AMBER_W : GOLD, 4, 'changeDest'));
       B.push(this.tb(g, N ? `Next stop: ${placeName(N.place)}, your pick.${(w => w ? ` The Company ${w}.` : ' The Company sets out as soon as it is ready.')(pickWait(G))}` : `${this.nextStopText().text} Pick another below; STEWARD hands it back.`, x + 10, w - 20, N ? GOLD : DIM, 4));
       B.push(this.tb(g, here ? `Now at ${placeName(here)}.` : '', x + 10, w - 20, FAINT, 4));
       // (the Steward's feast, iq-m5-042, is named with what it is for in the line above: stewardPreview)
       B.push({h: 26, draw: by => { const bw = Math.floor((w - 28) / 3);
         [['STEWARD', null], ['THE HALL', 'hall'], ['GREYWATER', 'town']].forEach(([lb, pl], i) => { const on = pl ? N && N.place === pl : !N; this.button(g, x + 10 + i*(bw + 4), by, bw, lb, null, on ? GREEN : GOLD);
-          this.hits[this.hits.length - 1].fn = () => { setNext(G, pl); save(); say(pl ? goLine(G, placeName(pl)) : 'The Steward chooses the Company\'s next stop.'); }; }); }});
+          this.hits[this.hits.length - 1].fn = () => goTo(pl, pl ? placeName(pl) : '', false); }); }});
       // the cities, towns and villages of the continent, nearest first, with the hours on the road
       { const from = here || 'hall', cities = PLACES.filter(q => q.id !== 'town').map(q => [q, legHours(G, pathBetween(from, q.id, G))]).sort((a, b) => a[1] - b[1]);
         B.push({h: 12, draw: by => T(g, 'OR A CITY, TOWN OR VILLAGE', x + 10, by, FAINT)});
         for (const [q, hrs] of cities){ const on = N && N.place === q.id, sub = `${REGIONS[q.region].name}  ·  ${hrs < 24 ? Math.round(hrs) + ' h' : (hrs/24).toFixed(1) + ' days'}`, nl = wrap(q.name, w - 36 - textWidth(sub));
           B.push({h: nl.length*10 + 8, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, nl.length*10 + 5); nl.forEach((l, j) => T(g, l, x + 14, by + 1 + j*10, on ? GOLD : CREAM));
             T(g, sub, x + w - 14, by + 1, DIM, 'right');
-            this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: nl.length*10 + 5, fn: () => { setNext(G, on ? null : q.id); save(); say(on ? 'The Steward chooses the Company\'s next stop.' : goLine(G, q.name)); }, tip: 'place:' + q.id}); }}); } }
+            this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: nl.length*10 + 5, fn: () => goTo(q.id, q.name, on), tip: 'place:' + q.id}); }}); } }
       B.push({h: 12, draw: by => T(g, 'OR A CONTRACT', x + 10, by, FAINT)});
       for (const sv of SITES.filter(q => !blocked(G, q)).sort((a, b) => siteLevel(G, a) - siteLevel(G, b))){ const on = N && N.place === sv.id, st = G.realm.sites[sv.id] || {}, nl = wrap(sv.name, w - 120);
         B.push({h: nl.length*10 + 8, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, nl.length*10 + 5); nl.forEach((l, j) => T(g, l, x + 14, by + 1 + j*10, on ? GOLD : CREAM));
           T(g, `${roman(sv.grade)} · ${siteLevel(G, sv)}${st.grown ? ' +' : ''}${GRADES[sv.grade].deathmark ? '  DM' : ''}`, x + w - 14, by + 1, st.grown ? '#ff8a6a' : DIM, 'right');
-          this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: nl.length*10 + 5, fn: () => { setNext(G, on ? null : sv.id); save(); say(on ? 'The Steward chooses the Company\'s next stop.' : goLine(G, sv.name)); }, tip: 'site:' + sv.id}); }}); }
+          this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: nl.length*10 + 5, fn: () => goTo(sv.id, sv.name, on), tip: 'site:' + sv.id}); }}); }
     } else {
-      B.push(this.tb(g, `Heroes on the Squads job outside the Company form squads of three or four (up to ${squadCap(G)} now: the first few under their best hand, every one past them under a captain). On their standing orders (THE MUSTER BOARD) they choose their own contracts, a touch under their level and never a Deathmark battle, and now and then work of their own from the towns' notice boards; both pay into the guild, and none of it moves the Company's quests. Their kills count half towards the Bestiary. Seen raiders send them home. FOLLOW shows a squad on the map.`, x + 10, w - 20, FAINT, 6, 'squads'));
+      B.push(this.tb(g, `Heroes on the Squads job outside the Company form squads of three to ${squadSize(G)} (up to ${squadCap(G)} now: the first few under their best hand, every one past them under a captain). On their standing orders (THE MUSTER BOARD) they choose their own contracts, a touch under their level and never a Deathmark battle, and now and then work of their own from the towns' notice boards; both pay into the guild, and none of it moves the Company's quests. Their kills count half towards the Bestiary. Seen raiders send them home. FOLLOW shows a squad on the map.`, x + 10, w - 20, FAINT, 6, 'squads'));
       if (!SQ.list.length) B.push(this.tb(g, 'No squads yet: a squad needs three free heroes on the Squads job. Recruit more at the hall.', x + 10, w - 20, DIM));
       for (const q of SQ.list){ const ml = wrap(q.members.map(n => `${n}${n === q.leader ? ' (leader)' : ''} ${(G.heroes[n] || {}).lv || ''}`).join(', '), w - 30), A = squadAt(G, q), canCall = q.trip && !q.trip.recalled && !q.trip.callHome && A && A.phase !== 'back';
         const QQ = q.quests || {done: 0, gold: 0}, sl = wrap(squadLine(G, q) + (q.trip && q.trip.callHome ? ', then home' : ''), w - (canCall ? 100 : 30)), rec = wrap(`${q.record.won} cleared  ·  ${q.record.lost} fell back  ·  ${QQ.done} quest${QQ.done === 1 ? '' : 's'} of their own  ·  ${whole((q.record.gold + QQ.gold))} gold`, w - 30), slH = Math.max(sl.length*10, canCall ? this.thumb(2) : 0), fw = textWidth('FOLLOW') + 12;

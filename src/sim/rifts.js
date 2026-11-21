@@ -95,7 +95,7 @@ export function riftSettle(g, run, api){
   const rar = want === 'com' || want === 'unc' || want === 'rar' ? 'epi' : want;      // (a sure piece of epic or better, whatever the grade)
   const it = api.makeItem(r, run.level || s.level, Math.max(1, s.floors - 1), rar, {slot, kind: api.kindFor(cls, slot)}); it.power = Math.min(it.power, api.powerCap((run.level || s.level) + 1));
   it.rift = s.name; it.riftFor = who; if (g.themes && g.themes.id) it.season = g.themes.id;      // (the themed season's Rift set, the Armoury Plan's G16, reads it.season, M6.4)      // (the Armoury Plan's Rift sets, G16, read these)
-  run.items.push(it); s.rift.paid = true;
+  run.items.push(it); s.rift.paid = true; s.gone = dayOf(g);      // gone for good once cleared, at once (iq-m5-324b: a cleared Rift stayed on the map, "Cleared 1 time", while the Company camped by it)
   // the trophy: a shard of it, or for the hardest kind its heart-shard on a board of its own (CG2, view/trophyart.js 'rift:hard')
   if (!g.trophies) g.trophies = []; if (!g.trophies.some(t => t.site === s.id)) g.trophies.push(s.rift.hard ? {site: s.id, name: `The heart-shard of ${s.name}, a Rift of the hardest kind`, grade: s.grade, day: dayOf(g), look: 'rift:hard', rift: 'hard'}
     : {site: s.id, name: `A shard of ${s.name}`, grade: s.grade, day: dayOf(g), look: 'rift:shard'});

@@ -33,6 +33,9 @@ import { order as logOrder } from './camps.js';
 import { hhFx } from './household.js';
 import { gainRelic } from './relics.js';
 import { fixForge, MASTERS } from './forge.js';
+import { holdsOf } from './gearfirst.js';      // what the stash holds for the Company (iq-m5-324b)
+import { fitMode } from './gear.js';
+import { packGear, companySpot, withCompany, companyAway, refitPack } from './pack.js';
 
 /* the tuning: the fee is base gold plus perHour for every hour on the road (by the guild's level, like every price),
    min at the least; a rider is pace of the Company's time on the same roads; shop: hours in the town; at most max out
@@ -143,7 +146,10 @@ export function rescueJoinHour(g){
 export function couriersHour(g){
   rescueJoinHour(g);
   const C = fixCouriers(g); if (!C) return; const now = g.clock || 0;
+  refitPack(g);      // the pack tried on again at every stop out of a dungeon (iq-m5-324b)
+  riderHour(g);      // the Steward's rider takes what the stash holds for the Company out to it (iq-m5-324b)
   for (const c of C.list){
+    if (c.kind === 'rider'){ if (c.state === 'ride' && now >= c.end) riderAt(g, c); else if (c.state === 'back' && now >= c.end) arrive(g, c); continue; }
     if (c.state === 'out' && now >= c.arrive) shop(g, c);
     if (c.state === 'back' && now >= c.end) arrive(g, c);
   }
@@ -173,7 +179,7 @@ function shop(g, c){
 /* home at the hall: everything it carried is added, the recruits join */
 function arrive(g, c){
   const K = c.cargo || {}, done = [], now = g.clock || 0;
-  for (const it of K.items || []){ const s = Object.assign({}, it); if (!s.uid || (c.kind !== 'messenger' && c.kind !== 'carrier')) s.uid = 'i' + (g.nextItem++); if (s.got){ s.home = now; s.via = c.kind; } g.stash.push(s); done.push(c.kind === 'messenger' || c.kind === 'carrier' ? null : it.name); }
+  for (const it of K.items || []){ const s = Object.assign({}, it); if (!s.uid || (c.kind !== 'messenger' && c.kind !== 'carrier' && c.kind !== 'rider')) s.uid = 'i' + (g.nextItem++); if (s.got){ s.home = now; s.via = c.kind; } g.stash.push(s); done.push(c.kind === 'messenger' || c.kind === 'carrier' ? null : it.name); }
   if (K.draughts){ const T = fixTown(g); T.draughts = Math.min(DRAUGHT_CAP, (T.draughts || 0) + K.draughts); done.push(`${K.draughts} healing draughts`); }
   if ((K.gems || []).length){ addGems(g, K.gems); done.push(K.gems.length === 1 ? 'a gem' : `${K.gems.length} gems`); }
   for (const b of K.books || []) gainBook(g, rng(hashSeed('courierbook', b.key, g.realm.seed)), `Brought by courier from the library in ${placeName(c.place)}`, b.cls);
@@ -190,6 +196,7 @@ function arrive(g, c){
   const nm = placeName(c.place), what = done.filter(Boolean);
   c.text = c.kind === 'walk' ? `${listOf(joined)} walked into the hall from ${nm} and joined the guild.`
     : c.kind === 'carrier' ? `A carrier from ${nm} brought ${(K.items || []).length === 1 ? 'a piece' : `${(K.items || []).length} pieces`} from the Company's pack to the hall.`
+    : c.kind === 'rider' ? `The Steward's rider came home to the hall with ${(K.items || []).length === 1 ? 'the piece' : `the ${(K.items || []).length} pieces`} the Company was not there to take.`
     : c.kind === 'runner' ? `A Wealdkin runner came in from ${nm} with ${listOf(what) || 'what the makers made'}, and went home again by the Greenway.`
     : c.kind === 'auction' ? `The auction house's carrier from ${nm} reached the hall with ${listOf(what) || 'what the guild won'}.`
     : c.kind === 'messenger' ? `The forward camp's messenger brought ${(K.items || []).length === 1 ? 'a piece' : `${(K.items || []).length} pieces`} to the hall${c.what ? ` (${c.what})` : ''}.`
@@ -214,12 +221,53 @@ export function courierLine(g, c){
   const now = g.clock || 0, h = t => Math.max(1, Math.round((t - now)/HOUR)), nm = placeName(c.place);
   if (c.kind === 'walk') return `${listOf((c.recruits || []).map(p => p.name))} on the way from ${nm}: at the hall in about ${h(c.end)} h.`;
   if (c.kind === 'messenger') return `The forward camp's messenger, riding to the hall: about ${h(c.end)} h.`;
+  if (c.kind === 'rider') return c.state === 'back' ? `The Steward's rider, riding home from ${nm}: at the hall in about ${h(c.end)} h.` : now >= c.end ? `The Steward's rider, waiting at ${nm} for the Company with ${riderWhat(c)}.` : `The Steward's rider, taking ${riderWhat(c)} to the Company at ${nm}: there in about ${h(c.end)} h.`;
   if (c.kind === 'carrier') return `A carrier with pieces from the Company's pack, riding to the hall from ${nm}: about ${h(c.end)} h.`;
   if (c.state === 'out') return `A courier riding to ${nm} for ${listOf(c.orders.map(lineWord))}: there in about ${h(c.arrive)} h, home in about ${h(c.end)} h.`;
   if (c.state === 'back') return now < c.leave ? `A courier in ${nm}, buying: home in about ${h(c.end)} h.` : `A courier riding home from ${nm}: at the hall in about ${h(c.end)} h.`;
   return c.text || '';
 }
 
+/* ---------------------------------------------------------------- the Steward's rider (iq-m5-324b) */
+/* The Company never travels back for gear (the user, 21 Nov): what the stash holds for one of the Company who is away
+   (sim/gearfirst.js holdsOf) the Steward's rider takes out to the Company's next rest stop: a town, the forward camp or its
+   camp at a dungeon (never into a dungeon: at the camp it waits till they are out). Batched, at most one rider every
+   RIDER.every days, its fee in the ledger as couriers, never below the reserve; the Charter's GEAR switch governs (with gear
+   in your hands he sends nothing). SEND TO THE COMPANY on a stash piece sends one by your hand. On arrival the pieces go in
+   the Company's pack and are worn at once when still the better (sim/pack.js packGear); a Company gone on, the rider rides
+   after it to its next stop; one gone home, the rider rides home and the pieces go back to the stash. Nothing rolls dice */
+export const RIDER = {every: 3, pace: COURIER.pace};
+/* where the Company will next rest, if it is away and not on its way home: a place or a dungeon's camp, else null */
+export function coStop(g){ const T = g.realm && g.realm.trip; if (!T || !companyAway(g) || T.phase === 'epic' || T.phase === 'back') return null;
+  const s = T.phase === 'home' ? T.place : T.phase === 'delve' ? T.site : (T.dest || T.site); return s && s !== 'hall' ? s : null; }
+const riderWhat = c => { const L = (c.cargo && c.cargo.items) || []; return L.length === 1 ? L[0].name : `${L.length} pieces`; };
+export const riderFee = (g, to) => { const L = leg(g, 'hall', to, g.clock || 0, RIDER.pace); return Math.max(COURIER.min, Math.round((COURIER.base + COURIER.perHour*L.hours) * priceScale(g) * hhFx(g).courierFee)); };
+/* the pieces the stash holds for members of the Company who are away with it */
+export function heldForAway(g){ const H = holdsOf(g), withCo = new Set(withCompany(g)); return (g.stash || []).filter(it => withCo.has(H.get(it.uid)) || (it.keepFor && withCo.has(it.keepFor) && it.sendCo)); }
+/* why a rider cannot take this piece out now, or null */
+export function whyNoRider(g){ if (!companyAway(g)) return 'The Company is at the hall.'; const to = coStop(g); if (!to) return 'The Company is on its way home.';
+  const fee = riderFee(g, to); if (g.gold - fee < reserve(g)) return `Not enough gold to spare for the rider (${fee} gold).`; return null; }
+/* send a rider with these pieces from the stash (by 'you' or 'steward'); returns the rider, or a reason */
+export function sendRider(g, uids, by){ const why = whyNoRider(g); if (why) return why; const to = coStop(g), C = fixCouriers(g), now = g.clock || 0;
+  const items = uids.map(u => g.stash.find(it => it.uid === u)).filter(Boolean); if (!items.length) return 'Nothing to send.';
+  g.stash = g.stash.filter(it => !items.includes(it)); const fee = riderFee(g, to); spend(g, fee, 'couriers');
+  const L = leg(g, 'hall', to, now, RIDER.pace), c = {id: C.n++, kind: 'rider', by: by || 'steward', place: to, from: 'hall', start: now, end: now + L.hours*HOUR, back: L, cargo: {items}, state: 'ride', fee};
+  C.list.push(c); if (by === 'steward') C.lastRider = now;
+  feed(g, `The Steward's rider sets out for ${placeName(to)} with ${riderWhat(c)} for the Company: about ${Math.max(1, Math.round(L.hours))} hours on the road.`);
+  return c; }
+/* the hour: the Steward sends one when it is worth it */
+function riderHour(g){ const C = fixCouriers(g); if (fitMode(g) === 'none' || !companyAway(g) || !coStop(g)) return;
+  if (C.list.some(c => c.kind === 'rider' && c.by === 'steward' && c.state !== 'done') || (g.clock || 0) - (C.lastRider == null ? -1e12 : C.lastRider) < RIDER.every*DAY) return;
+  const H = heldForAway(g); if (!H.length || whyNoRider(g)) return; sendRider(g, H.map(it => it.uid), 'steward'); }
+/* the rider reaches the stop: the Company there takes the pieces; still in the dungeon or on its way there, it waits; gone
+   on, it rides after it; gone home, it rides home */
+function riderAt(g, c){ const T = g.realm && g.realm.trip, now = g.clock || 0, at = c.place;
+  if (T && T.phase === 'home' && T.place === at){ const K = c.cargo || {}, worn = [];
+    for (const it of K.items || []){ const who = packGear(g, it, 'rider', 'brought out by the Steward\'s rider'); if (who) worn.push(`${who} puts on ${it.name}`); }
+    c.state = 'done'; c.doneAt = now; c.text = `The Steward's rider reached the Company at ${placeName(at)} with ${riderWhat(c)}${worn.length ? `: ${listOf(worn)}` : '; it goes in the pack'}.`; feed(g, c.text, {good: true}); return; }
+  if (T && ((T.phase === 'delve' && T.site === at) || ((T.phase === 'out') && (T.dest || T.site) === at))) return;      // (they come to it: it waits at the camp or the gate)
+  const to = coStop(g), L = leg(g, at, to || 'hall', now, RIDER.pace);
+  c.place = to || 'hall'; c.start = now; c.end = now + L.hours*HOUR; c.back = L; if (!to){ c.state = 'back'; c.place = at; } }
 /* ---------------------------------------------------------------- the Steward's courier (by the Purse) */
 /* when a bed is free and the guild lacks a calling the hall's tavern cannot supply, the Steward sends to the nearest
    known town that has one (one for the front or for healing always; any calling unless the Purse is Save), never below the reserve,

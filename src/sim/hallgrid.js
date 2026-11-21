@@ -259,9 +259,12 @@ export function buildHall(g, opts){
     if (id === 'stables'){ for (let x = b.x; x < b.x + b.w; x += 2) put('f_hay', x, b.y); put('f_bucket', b.x + b.w - 1, b.y + b.h - 1); deco.push({c: b.x + 2, r: f.y, face: 'L', type: 'itorch'}); }
     if (id === 'lodge'){
       // the household's long room: bunks down the back wall (more as the seat grows), a long table, a hearth, pegs by the door
-      for (let k = 0; k < Math.min(b.w - 2, 2 + 2*stage); k += 2) put('f_bunk', b.x + k, b.y);
-      if (stage >= 2) for (let k = 0; k < Math.min(b.w - 3, 2*stage); k += 2) put('f_bunk', b.x + k, b.y + b.h - 1);
+      // (iq-m5-324b: the beds and the common room follow the household's size: a bed for each down both long walls, four
+      // a wall at most, the rest up the stair to the loft (view/hallrooms.js); a second table when it is more than a dozen)
+      const hhN = (((g.realm || {}).household || {}).list || []).length, was = Math.min(4, 1 + stage) + (stage >= 2 ? Math.min(3, stage) : 0), nb = Math.min(2*Math.min(4, Math.floor((b.w - 2)/2)), Math.max(was, hhN));
+      for (let i = 0; i < nb; i++) put('f_bunk', b.x + 2*Math.floor(i/2), i % 2 ? b.y + b.h - 1 : b.y);
       put('f_table', b.x + 3, b.y + 2); put('f_table', b.x + 4, b.y + 2); put('f_bench', b.x + 3, b.y + 3); put('f_bench', b.x + 4, b.y + 3);
+      if (hhN > 12 && b.w >= 9){ put('f_table', b.x + 6, b.y + 2); put('f_table', b.x + 7, b.y + 2); put('f_bench', b.x + 6, b.y + 3); put('f_bench', b.x + 7, b.y + 3); }
       put('f_hearth', b.x, b.y + 2); put('f_barrels', b.x + b.w - 2, b.y + 1);
       deco.push({c: b.x + 2, r: f.y, face: 'L', type: 'itorch'}, {c: b.x + 6, r: f.y, face: 'L', type: 'ibanner_l'}); }
     if (id === 'guest'){ put('f_bunk', b.x, b.y); put('f_bunk', b.x + 2, b.y); put('f_table', b.x + 1, b.y + b.h - 2); put('f_stool', b.x + 2, b.y + b.h - 2); deco.push({c: b.x + 1, r: f.y, face: 'L', type: 'itorch'}); }

@@ -14,11 +14,12 @@ import { makeItem, STATS, SLOTS, ARMOUR, score, canUse, slotFor, KIT, POOL, skil
 import { POWERS, powerText, powersFor, pageOf, rollPages, isMakerPower } from './powers.js';
 import { powerAt, powerCap, dayNo, capRarity, gradeOfLevel } from './realm.js';
 import { trePay, treNote } from './treasury.js';
-import { matPrice, MAT_STOCK } from './steward.js';
+import { matPrice, MAT_STOCK, reserve as guildReserve } from './steward.js';
 import { DAY, injured, guildLevel, coreRoster, forgeFx } from './hall.js';
 import { the, The } from './words.js';
-import { spend } from './ledger.js';
+import { spend, period } from './ledger.js';
 import { hhFx } from './household.js';
+import { gearOrder } from './gearfirst.js';      // who the forge serves first (iq-m5-324b)
 
 /* ---------------------------------------------------------------- gems */
 export const GEM_TIER = ['Chipped', 'Flawed', 'Perfect'];
@@ -144,8 +145,29 @@ export function order(g, kind, it, opts){
   else if (kind === 'forge'){ job.slot = opts.slot; job.cls = opts.cls; job.name = `a new ${opts.slot === 'ring2' ? 'ring' : opts.slot} for a ${opts.cls}`; }
   else { job.fid = mark(g, it); job.name = it.name; if (kind === 'reforge' && opts && opts.ai != null){ job.ai = opts.ai; job.ast = it.affixes[opts.ai].st; }      /* the player's own pick of the affix (CHOOSE AFFIX), else the Steward's at the end */
     if (kind === 'imprint'){ job.pid = opts.pid; job.name = `${POWERS[opts.pid][0]} on ${it.name}`; } }
-  F.queue.push(job); return null;
+  F.queue.push(job); spentOn(g, kind === 'fuse' ? 'fuse' : 'work', c.gold, kind === 'fuse' ? job.name : `${kind === 'temper' ? 'tempering' : kind === 'socket' ? 'a socket in' : kind === 'reforge' ? 'reforging' : kind === 'imprint' ? 'imprinting' : 'forging'} ${kind === 'forge' ? job.name : `${who ? who.split(' ')[0] + '\'s ' : ''}${it ? it.name : job.name}`}`);
+  return null;
 }
+/* the forge's spending ceiling (iq-m5-324b, the user, 21 Nov: under Arm 2,100 of 3,384 gold a week went to the forge): the
+   forge's work and its smiths' wages together about a third of the week's income under every Purse, and never below the
+   guild's reserve (sim/steward.js reserve). Under Save the Steward lets the journeyman go and keeps a
+   master only while the wage fits under it. What the money went on is kept by name (F.spentLog: wages, which piece) */
+export const FORGE_CAP = {share: 1/3, log: 24};
+const RESERVE = g => guildReserve(g);
+function spentOn(g, k, gold, what){ if (!gold) return; const F = fixForge(g), L = F.spentLog || (F.spentLog = []), day = dayNo(g), last = L[L.length - 1];
+  if (k === 'wage' && last && last.k === 'wage' && last.day === day){ last.gold += gold; last.what = what; return; }
+  L.push({day, k, gold, what}); if (L.length > FORGE_CAP.log) L.splice(0, L.length - FORGE_CAP.log); }
+/* the week's ceiling and what the forge spent in it: {cap, spent, wages, left} */
+export function forgeWeek(g){ const P = period(g, 'week') || {inT: 0, o: {}}, cap = Math.round((P.inT || 0)*FORGE_CAP.share), spent = Math.round((P.o && P.o.forge) || 0);
+  const wages = 7*((fixForge(g).journeyman ? journeymanWage(g) : 0) + fixForge(g).masters.length*masterWage(g));
+  return {cap, spent, wages, left: Math.max(0, cap - spent)}; }
+/* may the Steward spend this on the forge now: under the week's ceiling and above the reserve */
+export const forgeMay = (g, gold) => { const W = forgeWeek(g); return gold <= W.left && g.gold - gold >= RESERVE(g); };
+/* the forge's money this week in words (the LEDGER sheet): wages, and the pieces worked on */
+export function forgeSpendLine(g){ const F = fixForge(g), day = dayNo(g), L = (F.spentLog || []).filter(q => day - q.day < 7); if (!L.length) return null;
+  const wages = L.filter(q => q.k === 'wage').reduce((a, q) => a + q.gold, 0), work = L.filter(q => q.k !== 'wage');
+  const top = work.slice().sort((a, b) => b.gold - a.gold).slice(0, 3).map(q => `${q.what} (${whole(q.gold)})`);
+  return `The forge this week: ${wages ? `${whole(wages)} gold in smiths' wages` : 'no wages'}${work.length ? `; ${whole(work.reduce((a, q) => a + q.gold, 0))} on work: ${top.join(', ')}${work.length > 3 ? ` and ${work.length - 3} more` : ''}` : ''}.`; }
 export function whyNotNew(g, kind, opts){
   const F = fixForge(g), t = tierOf(g); if (t < RECIPES[kind].tier) return t ? `Needs a tier ${RECIPES[kind].tier} forge` : 'Build the forge first';
   if (F.queue.length >= 6) return 'The queue is full';
@@ -272,8 +294,12 @@ export function forgeTick(g, secs, away){
 /* once a day: wages, and a legendary craftsman passing through Greywater now and then */
 export function forgeDay(g){
   const F = fixForge(g), day = dayNo(g), r = rng(hashSeed('forgeday', day, g.realm ? g.realm.seed : 1));
-  if (F.journeyman){ const w = journeymanWage(g); if (g.gold >= w){ spend(g, w, 'forge'); F.spent += w; } else { F.journeyman = false; feed(g, 'The journeyman smith leaves: the guild could not pay the day\'s wage.', true); } }
-  for (const id of F.masters.slice()){ const w = masterWage(g); if (g.gold >= w){ spend(g, w, 'forge'); F.spent += w; } else { feed(g, `${MASTERS[id].name} will not work unpaid, and leaves the guild.`, true); F.masters.splice(F.masters.indexOf(id), 1); } }
+  // under Save the Steward lets the journeyman go and keeps a master only while the wage fits the week's ceiling (iq-m5-324b)
+  if (((g.charter || {}).purse || 'Arm') === 'Save'){ const W = forgeWeek(g);
+    if (F.journeyman){ F.journeyman = false; feed(g, 'The Steward lets the journeyman smith go: the Charter saves its gold.', true); }
+    while (F.masters.length && 7*F.masters.length*masterWage(g) > W.cap){ const id = F.masters[F.masters.length - 1]; F.masters.pop(); feed(g, `The Steward lets ${MASTERS[id].name} go: the forge's wages are more than a saving guild's week can carry.`, true); } }
+  if (F.journeyman){ const w = journeymanWage(g); if (g.gold >= w){ spend(g, w, 'forge'); F.spent += w; spentOn(g, 'wage', w, 'wages'); } else { F.journeyman = false; feed(g, 'The journeyman smith leaves: the guild could not pay the day\'s wage.', true); } }
+  for (const id of F.masters.slice()){ const w = masterWage(g); if (g.gold >= w){ spend(g, w, 'forge'); F.spent += w; spentOn(g, 'wage', w, 'wages'); } else { feed(g, `${MASTERS[id].name} will not work unpaid, and leaves the guild.`, true); F.masters.splice(F.masters.indexOf(id), 1); } }
   if (F.offer && F.offer.until <= g.clock) charterOnOffer(g);
   if (tierOf(g) && !F.offer && F.masters.length < Object.keys(MASTERS).length && r() < .05) offerMaster(g, 'town', null, r);
   stewardForge(g);
@@ -288,32 +314,33 @@ export function offerMaster(g, where, siteName, r){
   feed(g, MEET[where](id, siteName), true); return F.offer;
 }
 export function hireMaster(g){ const F = fixForge(g), O = F.offer; if (!O) return 'No offer'; const w = masterWage(g); if (g.gold < w) return 'Not enough gold for the first day';
-  spend(g, w, 'forge'); F.spent += w; F.masters.push(O.id); F.offer = null; feed(g, `${MASTERS[O.id].name} joins the guild as its ${MASTERS[O.id].craft}, for ${w} gold a day.`, true); return null; }
+  spend(g, w, 'forge'); F.spent += w; spentOn(g, 'wage', w, 'wages'); F.masters.push(O.id); F.offer = null; feed(g, `${MASTERS[O.id].name} joins the guild as its ${MASTERS[O.id].craft}, for ${w} gold a day.`, true); return null; }
 export function dismissMaster(g, id){ const F = fixForge(g), i = F.masters.indexOf(id); if (i < 0) return; F.masters.splice(i, 1); feed(g, `${MASTERS[id].name} is let go and leaves the guild.`); }
 export function declineMaster(g){ const F = fixForge(g); if (!F.offer) return; feed(g, `${MASTERS[F.offer.id].name} moves on.`); F.offer = null; }
 /* an offer the player left open: the Charter's Purse decides (Arm hires if the guild can pay the week) */
-function charterOnOffer(g){ const F = fixForge(g); if (((g.charter || {}).purse || 'Arm') === 'Arm' && g.gold >= masterWage(g)*(20 + 10*F.masters.length)) hireMaster(g); else declineMaster(g); }
+function charterOnOffer(g){ const F = fixForge(g), W = forgeWeek(g); if (((g.charter || {}).purse || 'Arm') === 'Arm' && g.gold >= masterWage(g)*(20 + 10*F.masters.length) && W.wages + 7*masterWage(g) <= W.cap) hireMaster(g); else declineMaster(g); }      /* (only while the wages fit the week's ceiling, iq-m5-324b) */
 export function setJourneyman(g, on){ const F = fixForge(g); if (on && tierOf(g) < 1) return 'Build the forge first'; F.journeyman = !!on; feed(g, on ? `A journeyman smith from Greywater takes the forge (${journeymanWage(g)} gold a day).` : 'The journeyman smith is let go.'); return null; }
 
 /* the Steward at the forge, by the Purse: Arm sets gems, tempers and sockets the party's best pieces; Build fuses gems;
    Save leaves it be. It keeps a reserve of gold for draughts and repairs. */
 export function stewardForge(g){
   const F = fixForge(g), purse = (g.charter || {}).purse || 'Arm'; if (!tierOf(g)) return;
-  const reserve = Math.max(200, masterWage(g)*(2 + 2*fixForge(g).masters.length));
+  const reserve = Math.max(200, masterWage(g)*(2 + 2*fixForge(g).masters.length), RESERVE(g));      /* (never below the guild's reserve, iq-m5-324b) */
+  const may = gold => forgeMay(g, gold);      // and within the week's ceiling
   // gems first: fill free sockets on worn gear
   // (iq-m5-201, the G2 follow-up: the Steward's forge work goes to the Company and the guild's longest-serving hands, as
   // many as the old barracks held (sim/hall.js coreRoster): with the roster in the dozens his tempering and sockets went to
   // the heroes at home in the squads while the Company was out, half a million gold by day 1,500 on seed 6100; the rest
   // of a big roster wears what its contracts bring)
-  const tended = new Set(coreRoster(g));
-  if (purse !== 'Save') for (const [n, h] of Object.entries(g.heroes).filter(([n]) => tended.has(n))) for (const s of SLOTS){ const it = h.gear[s]; while (it && (it.sockets || []).includes(null)){ const q = bestGemFor(g, h.cls); if (!q) break; setGem(g, it, q); } }
-  if (purse !== 'Save') for (const q of g.gems.slice()){ if (F.queue.length >= 3) break; if (q.t < 2 && g.gems.includes(q) && !whyNotNew(g, 'fuse', {gem: q}) && g.gold > reserve) order(g, 'fuse', null, {gem: q, by: 'steward'}); }
+  const tended = new Set(coreRoster(g)), rank = new Map(gearOrder(g).map((n, i) => [n, i]));      // the Company first (iq-m5-324b)
+  if (purse !== 'Save') for (const [n, h] of Object.entries(g.heroes).filter(([n]) => tended.has(n)).sort((a, b) => rank.get(a[0]) - rank.get(b[0]))) for (const s of SLOTS){ const it = h.gear[s]; while (it && (it.sockets || []).includes(null)){ const q = bestGemFor(g, h.cls); if (!q) break; setGem(g, it, q); } }
+  if (purse !== 'Save') for (const q of g.gems.slice()){ if (F.queue.length >= 3) break; if (q.t < 2 && g.gems.includes(q) && !whyNotNew(g, 'fuse', {gem: q}) && g.gold > reserve && may(costOf(g, 'fuse', q).gold)) order(g, 'fuse', null, {gem: q, by: 'steward'}); }
   if (purse !== 'Arm' || !smithSpeed(g)) return;
   const away = outNow(g), cands = [];
   for (const [n, h] of Object.entries(g.heroes)){ if (away.has(n) || !tended.has(n)) continue; for (const s of SLOTS){ const it = h.gear[s]; if (it && it.rar !== 'com') cands.push({n, h, it, v: score(it, h.cls)}); } }
-  cands.sort((a, b) => b.v - a.v);
+  cands.sort((a, b) => (rank.get(a.n) - rank.get(b.n) > 0) - (rank.get(a.n) - rank.get(b.n) < 0) || b.v - a.v);      /* (the founders' pieces first, then seats 5 and 6, then the rest) */
   for (const c of cands){ if (F.queue.length >= 3) break;
-    for (const kind of ['socket', 'temper']){ const cost = costOf(g, kind, c.it); if (g.gold - cost.gold < reserve) continue;
+    for (const kind of ['socket', 'temper']){ const cost = costOf(g, kind, c.it); if (g.gold - cost.gold < reserve || !may(cost.gold)) continue;
       if (kind === 'socket' && !g.gems.length) continue;
       if (!whyNot(g, kind, c.it, c.n)){ order(g, kind, c.it, {who: c.n, by: 'steward'}); break; } } }
 }

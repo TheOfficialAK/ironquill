@@ -26,6 +26,7 @@ import { tidy, wantedBy } from './guild.js';
 import { theCamp, CAMP_TUNE } from './camps.js';
 import { the, The } from './words.js';
 import { stewardMayFit, keptFrom, keptFor } from './gear.js';
+import { gearOrder } from './gearfirst.js';      // who gear goes to first (iq-m5-324b)
 
 /* how much the Company can carry: pieces of gear (a pack mule's load between four), gems, curios */
 export const PACK = {gear: 24, gems: 12, curios: 30, log: 10, perRank: {gear: 4, gems: 2}};
@@ -62,7 +63,9 @@ function better(g, n, it){ const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h
   const F = fitGain(h, it, sl); return F.ok ? {sl, gain: F.gain} : null; }      // (by the card's numbers, iq-m5-170)
 /* a member travelling with the Company puts on what is better than what they wear; returns who, or null */
 function wearNow(g, it){
-  let best = null; for (const n of withCompany(g)){ const q = better(g, n, it); if (q && (!best || q.gain > best.gain)) best = Object.assign({n}, q); }
+  // the founders first, then seats 5 and 6 (iq-m5-324b, the user's standing rule), then whoever else travels with it
+  const W = withCompany(g), order = [...gearOrder(g).filter(n => W.includes(n)), ...W.filter(n => !gearOrder(g).includes(n))];
+  let best = null; for (const n of order){ const q = better(g, n, it); if (q){ best = Object.assign({n}, q); break; } }
   if (!best) return null; const h = g.heroes[best.n], old = h.gear[best.sl]; h.gear[best.sl] = it; delete it.got; delete it.home; delete it.via;
   if (old){ delete old.pinned; stow(g, old); }
   return best.n;
@@ -194,6 +197,29 @@ export function packLine(g){
   const parts = [gear ? `${gear} of ${packCap(g).gear} pieces of gear` : '', P.gems.length ? `${P.gems.length} gem${P.gems.length > 1 ? 's' : ''}` : '', P.relics.length ? `${P.relics.length === 1 ? 'a relic' : P.relics.length + ' relics'}` : '', cur ? `${cur} curio${cur > 1 ? 's' : ''}` : '', sacks ? 'sacks of materials' : ''].filter(Boolean);
   return `In the pack: ${listOf(parts)}.`;
 }
+/* the pack put on again (iq-m5-324b, the user's point 7: pieces "For Brynja" found a dungeon before still sat in the pack
+   through the next contract): what the Company carries is tried again on those with it at every stop out of a dungeon
+   (the camp, the road, a town; sim/couriers.js couriersHour each hour), in the order gear goes, so a piece that has become
+   the better one, by a level gained or a piece worn out of the way, goes on at once. Returns how many went on */
+export function refitPack(g){ const T = g.realm && g.realm.trip; if (!companyAway(g) || !T || T.phase === 'delve' || T.phase === 'epic') return 0;
+  const P = fixPack(g); let n = 0;
+  for (const it of gearIn(P).slice().sort((a, b) => b.power - a.power)){ if (it.keepFor && g.heroes[it.keepFor] && !withCompany(g).includes(it.keepFor)) continue;
+    const i = P.items.indexOf(it); if (i < 0) continue; P.items.splice(i, 1); const who = wearNow(g, it);
+    if (who){ n++; logIt(g, `${who} puts on ${the(it.name)} from the pack at ${where(g)}.`); } else P.items.splice(i, 0, it); }
+  return n; }
+/* a packed piece that one of the Company could put on now and gains by, by the Steward's own bar (the police) */
+export const packUnfitted = g => { if (!companyAway(g)) return []; return gearIn(fixPack(g)).filter(it => !(it.keepFor && g.heroes[it.keepFor] && !withCompany(g).includes(it.keepFor)) && withCompany(g).some(n => better(g, n, it))); };
+/* who a packed piece is for, in plain words (the Company sheet's PACK): one of the Company first, then the rest */
+export function packWhy(g, it){
+  if (it.keepFor && g.heroes[it.keepFor]) return `kept for ${it.keepFor}, by your choice`;
+  const W = withCompany(g), co = gearOrder(g).filter(n => W.includes(n));
+  for (const n of co) if (better(g, n, it)) return `for ${n}: goes on at the next stop`;
+  for (const n of co){ const h = g.heroes[n]; if (canUse(h.cls, it, h.lv || 1)) continue; for (let a = 1; a <= 5; a++) if (canUse(h.cls, it, (h.lv || 1) + a)){ const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it); if (fitGain(h, it, sl).ok) return `for ${n} at level ${(h.lv || 1) + a}`; break; } }
+  for (const n of co){ const h = g.heroes[n]; if (!canUse(h.cls, it, h.lv || 1)) continue; const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[sl];
+    if (score(it, h.cls) <= score(cur, h.cls)) continue;
+    if (!stewardMayFit(g, cur)) return cur && cur.pinned ? `for ${n}, who wears a piece you chose there` : `for ${n}: gear is in your hands on the CHARTER`;
+    return `kept for ${n}: not better yet by the Steward's reckoning`; }
+  const o = packFor(g, it); return o ? `for ${o} at the hall` : null; }
 /* who in the guild a packed piece is for (the best upgrade), for the Company sheet */
 export function packFor(g, it){ let best = null; for (const [n, h] of Object.entries(g.heroes || {})){ if (!canUse(h.cls, it, h.lv || 1)) continue; const cur = (h.gear || {})[slotFor({cls: h.cls, gear: h.gear || {}}, it)], d = score(it, h.cls) - score(cur, h.cls); if (d > 0 && (!best || d > best.d)) best = {n, d}; } return best ? best.n : null; }
 export { CAMP_TUNE };

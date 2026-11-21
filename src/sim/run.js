@@ -41,7 +41,7 @@ import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './m
 import { heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC, groundGoal, spotCtx, foeGround, passTarget, foeRole, weightRatio, skillOrder, skillGate, skillDone, masterCall, calledOf, guardOf, placeAdd, tacAudit, bigSkill } from './tactics.js';      // the fight plan for both sides (iq-m5-167, the battle AI's build 1)
 import { taleFoe, TALE } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
 import { SETS, SET_POWERS } from './setdata.js';      // item sets (iq-m5-217)
-import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight } from './dungeoncamp.js';
+import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight, awakeAtStart } from './dungeoncamp.js';
 import { mechDress, mechHold, mechStep, mechTaken, mechFall, mechResult, MECH } from './bossmech.js';      // the new boss mechanics by grade (iq-m5-226)
 import { BEAST_FOES } from './beastdata.js';
 import { beastDress, beastAct, beastTick, beastOut, answerK } from './beastfight.js';      // the great beasts in a fight (iq-m5-277, M6.2)
@@ -250,6 +250,7 @@ export function newRun(opts){
     name: opts.name || 'Crypt of Ash', r: rng(hashSeed(seed, 'run')), br: rng(hashSeed(seed, 'banter')),
     heroes: [], foes: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: 10, pot_mp: 6, bandage: 8, bread: 12, torch: 4, scroll: 1, key: 0, bomb: 3},
+    clock0: typeof opts.clock0 === 'number' ? opts.clock0 : null, awake: awakeAtStart(opts.clock0),      /* (the realm's clock as the contract began, and the hours since the party last woke: its nights by the realm's clock, sim/dungeoncamp.js, iq-m5-324b) */
     gold: 0, slain: 0, items: [], haul: [], upgrades: 0, state: 'run', busy: null, lastCamp: -999, fade: 0, nextId: 1, keyHeld: false, gateOpen: false,
     stance: opts.stance || 'Steady', deathmark: false, result: null,
     heard: new Set(opts.heard || []), talk: {cur: null, next: 6, themes: new Set(), solo: new Set()}, ctx: [],
@@ -1966,6 +1967,7 @@ function holdOff(run, h, f){
   if (passable(run.d, Math.floor(h.hoAt[0]), Math.floor(h.hoAt[1]), run.gateOpen) && !solidAt(run, h.hoAt[0], h.hoAt[1]) && Math.hypot(h.hoAt[0] - h.x, h.hoAt[1] - h.y) > .1) moveToward(run, h, h.hoAt[0], h.hoAt[1], c.speed*.55, {near: .1});
   h.facing = (f.x - h.x - (f.y - h.y)) > 0 ? 1 : -1;
 }
+const BLIND_T = 1.5;      /* (seconds a bow or a spell goes without a sight of its foe before it moves to get one, iq-m5-324b) */
 function heroAct(run, h, foesNear){
   const c = CLASSES[h.cls];
   { const ck = cmdK(run); for (const q of h.skills || []) q.cdT -= DT*ck; } h.skG = (h.skG || 0) - DT;      /* (Battle Command: the party's skills come round sooner while the Warmaster stands, iq-m5-319) */
@@ -2070,6 +2072,10 @@ function heroAct(run, h, foesNear){
   // the back line picks its own ground: in range, out of reach, near the tank, out of marked areas
   if (!(run.tac && run.tac.plan && run.tac.plan.held && dist(h, tgt) > 2.2) && leapStep(run, h, tgt)) return true;                      // the berserker's leap onto a foe from a distance (never out of a held passage into the room, iq-m5-171)
   const branded = !BACKLINE.has(c.role) && run.zones.some(z => z.follow === h.id && noticed(run, h, z, 'brand'));      // a melee hero who knows a mark is on them steps away from friends (iq-m5-066: two in the front got caught together)
+  // a bow or a spell that has not seen its foe for a moment goes to where it has a shot, before its own ground (iq-m5-324b, the
+  // user's screenshot: the mage stood in a passage out of sight while the others fought; never sitting a fight out)
+  if (c.proj && BACKLINE.has(c.role) && !cage){ h.blindT = sees ? 0 : (h.blindT || 0) + DT;
+    if (h.blindT > BLIND_T){ const rg0 = c.range + ((h.bt || {}).far || 0), ap = shotSpot(run, h, tgt, rg0); if (ap) moveToward(run, h, ap[0], ap[1], c.speed, {near: .3}); else moveToward(run, h, tgt.x, tgt.y, c.speed, {near: rg0*.6}); return true; } }
   const moved = (BACKLINE.has(c.role) || branded) && !cage ? backline(run, h, c, tgt, foesNear) : false;
   if (!moved && sideStep(run, h, c, tgt)) return true;      // the berserker fights a great foe from its flank, out of what it swings at the front (iq-m5-066)
   const B = h.bt || {}, rg = c.range + (B.reach || 0) + (B.far || 0);      // a longsword's reach, a longbow's draw (iq-m5-158)
