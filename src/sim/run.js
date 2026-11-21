@@ -1793,12 +1793,13 @@ function auraOn(run, tgt){
    nearest walk first; looked for at most every SHOT_SPOT.every seconds (null: none, the old way up to the foe) */
 const SHOT_SPOT = {every: 1.5, rings: [.7, .5, .85], dirs: 16, walk: 40};
 function shotSpot(run, h, tgt, rg){
-  const A = h.ap; if (A && A.id === tgt.id && A.until > run.t) return A.at;
+  const M = h.apM || (h.apM = {}), A = M[tgt.id]; if (A && A.until > run.t) return A.at;      /* (kept a moment for each foe it looked at, iq-m5-327) */
   let best = null; for (const k of SHOT_SPOT.rings) for (let i = 0; i < SHOT_SPOT.dirs; i++){ const an = i/SHOT_SPOT.dirs*Math.PI*2, x = tgt.x + Math.cos(an)*rg*k, y = tgt.y + Math.sin(an)*rg*k;
     if (!passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) || solidAt(run, x, y) || !los(run.d, x, y, tgt.x, tgt.y) || barred(run.d, x, y, tgt.x, tgt.y)) continue;
     const p = findPath(run.d, h.x, h.y, x, y, {gateOpen: run.gateOpen}); if (!p || p.length > SHOT_SPOT.walk) continue;
     if (!best || p.length < best.n) best = {at: [x, y], n: p.length}; }
-  h.ap = {id: tgt.id, until: run.t + SHOT_SPOT.every, at: best ? best.at : null}; return h.ap.at;
+  for (const k in M) if (M[k].until <= run.t) delete M[k];
+  M[tgt.id] = {until: run.t + SHOT_SPOT.every, at: best ? best.at : null}; return M[tgt.id].at;
 }
 /* the berserker's pick: a knot of foes to land in, a foe on the back line, else the nearest */
 function bruiserPick(run, h, list){
@@ -2081,7 +2082,12 @@ function heroAct(run, h, foesNear){
   // a bow or a spell that has not seen its foe for a moment goes to where it has a shot, before its own ground (iq-m5-324b, the
   // user's screenshot: the mage stood in a passage out of sight while the others fought; never sitting a fight out)
   if (c.proj && BACKLINE.has(c.role) && !cage){ const HP = run.tac && run.tac.plan && run.tac.plan.held; h.blindT = sees || (HP && run.t < HP.standoff + 2) ? 0 : (h.blindT || 0) + DT;      // (a passage held or a pull: the foes are coming through, so waiting unseen is the plan for its moment)
-    if (h.blindT > BLIND_T){ const ap = shotSpot(run, h, tgt, c.range + ((h.bt || {}).far || 0)); if (ap && Math.hypot(ap[0] - h.x, ap[1] - h.y) > .35){ moveToward(run, h, ap[0], ap[1], c.speed, {near: .3}); return true; } } }      /* (only to ground with a clear shot it can walk to; with none, its own ground as before) */
+    if (h.blindT > BLIND_T){ const rg0 = c.range + ((h.bt || {}).far || 0); let ap = shotSpot(run, h, tgt, rg0);
+      // (no ground with a shot at its own mark: a shot at another of those in the fight, the nearest first; rangers stood
+      // out of sight through a master's fight, its mark the master behind its servants, iq-m5-327)
+      if (!ap && h.blindT > BLIND_T + .5){ const alt = foesNear.filter(f => f !== tgt && f.alive && f.kind !== 'cage' && !f.hidden).sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id).slice(0, 4);
+        for (const f of alt){ const q = shotSpot(run, h, f, rg0); if (q){ ap = q; h.target = f; break; } } }
+      if (ap && Math.hypot(ap[0] - h.x, ap[1] - h.y) > .35){ moveToward(run, h, ap[0], ap[1], c.speed, {near: .3}); return true; } } }      /* (only to ground with a clear shot it can walk to; with none, its own ground as before) */
   const moved = (BACKLINE.has(c.role) || branded) && !cage ? backline(run, h, c, tgt, foesNear) : false;
   if (!moved && sideStep(run, h, c, tgt)) return true;      // the berserker fights a great foe from its flank, out of what it swings at the front (iq-m5-066)
   const B = h.bt || {}, rg = c.range + (B.reach || 0) + (B.far || 0);      // a longsword's reach, a longbow's draw (iq-m5-158)

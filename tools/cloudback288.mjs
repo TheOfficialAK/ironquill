@@ -41,7 +41,7 @@ e.listenDead = true; e.relisten(); await wait(1700); if (relistened !== 1) bad.p
 nav.onLine = true; clearTimeout(e.relistenT); e.relistenN = 0; e.resume(); await wait(1700); if (relistened !== 2) bad.push('a dead listener was not restarted on resume (' + relistened + ')');
 // said offline with nothing waiting to save: a resume sends one, so the light clears once the cloud takes it
 { const f = new Cloud({getLocal: () => ({seed: null, ticks: 0, baseV: 1, guild: {gold: 5}}), adopt(){}, setBase(){}, pause(){}}); f.F = F; f.db = {}; f.user = c.user; f.mode = 'google'; f.leaseRef = 'lease'; f.confirmed = true; f.leaseHeld = true; lease = null;
-  let w = 0; f.writeSave = async () => { w++; }; f.status = 'OFFLINE'; f.queued = false; nav.onLine = false; f.resume(); await wait(30);
+  let w = 0; f.writeSave = async () => { w++; }; f.status = 'OFFLINE'; f.queued = false; nav.onLine = false; f.resume(); for (let k = 0; k < 100 && (!w || f.status === 'SYNCING'); k++) await wait(20);      /* (up to 2 s for the write to land: 30 ms was too short on a loaded machine, iq-m5-327) */
   if (!w || f.status !== 'SAVED') bad.push('a light stuck on offline did not clear by itself (' + f.status + ')'); clearTimeout(f.leaseTimer); clearInterval(f.netT); }
 clearTimeout(e.relistenT); clearInterval(c.netT); clearInterval(d.netT); clearInterval(e.netT);
 // the cloud that could not start (its code not fetched while the connection woke) tries again by itself, and at once
