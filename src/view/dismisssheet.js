@@ -39,7 +39,8 @@ export function dismissPop(h, g, m, hh, n, x, y, w, ht){
     const fw = Math.round((bw - 4)*f); g.fillStyle = '#1e160a'; g.fillRect(bx + 2, oy + bh - 4, bw - 4, 3); if (fw > 0){ g.fillStyle = '#f2d266'; g.fillRect(bx + 2, oy + bh - 4, fw, 2); g.fillStyle = '#d8a83a'; g.fillRect(bx + 2, oy + bh - 2, fw, 1); }
     T(g, fit(label, bw - 8), bx + bw/2, oy + Math.round(bh/2) - 4, f > .5 ? '#fffbe0' : CREAM, 'center');
     H.push({x: bx, y: by, w: bw, h: BH, holdKey: key, secs: DISMISS.hold, tip: 'dismiss',
-      hold: () => { const r = dismissHero(G, n); if (r.ok){ m.pop = null; h.onGuild && h.onGuild(); h.note = {text: `${n} has left the guild for good.`, t: 0}; } else { m.pop = null; h.note = {text: r.why, t: 0}; } },
+      hold: () => { let why = null; const ok = h.withUndo(`${n} has left the guild.`, () => { const r = dismissHero(G, n); if (!r.ok) why = r.why; return r.ok; });      /* (UNDO a few seconds, iq-m5-324a) */
+        m.pop = null; if (ok) h.onGuild && h.onGuild(); else h.note = {text: why, t: 0}; },
       fn: () => { h.note = {text: `Keep a finger on ${label} for two seconds to let ${first(n)} go.`, t: 0}; }}); }
   { const bx = px + 8, bw = pw - 16, by = py + rows.length*10 + 14 + BH, oy = by + Math.round((BH - 20)/2);
     nine(g, 'plate', bx, oy, bw, 20, 4); T(g, 'CANCEL', bx + bw/2, oy + 7, DIM, 'center'); H.push({x: bx, y: by, w: bw, h: BH, fn: () => { m.pop = null; }}); }

@@ -30,7 +30,17 @@ const inTime = (p, ms) => new Promise((ok, no) => { const t = setTimeout(() => n
 const LEASE_MS = 150000, RENEW_MS = 60000;
 /* (iq-m5-292) how long one unanswered save holds the next back (ms; after CONFIRM.write it is said and the connection restarted)
    before a new one is sent anyway, and the restart's own limit */
-export const STALL = {drop: 120000, kick: 8000};
+export const STALL = {drop: 120000, kick: 8000, again: [300000, 900000, 1800000]};
+/* (iq-m5-324a, the user, 21 Nov: "The cloud did not take the last save; trying again." for hours) the cloud's writes spaced:
+   every one carries the whole guild, so one in GAP ms is plenty while the game plays on (the device keeps every save at
+   once); a save asked for sooner waits its turn, and the app being put away sends it at once (push(true)). Before, a save
+   on its way that the cloud had not answered in STALL.drop was given up on and a new one sent behind it, and every wait
+   that ran out restarted the connection: on a slow or weak connection each restart began every upload again from its
+   first byte, the pile behind it grew a whole guild every two minutes, and none ever landed. Now a save on its way is
+   never given up on (Firestore keeps it until it lands or is refused), nothing is sent behind it, and the connection is
+   restarted once when it seems stalled, then only at the long waits of STALL.again (a stalled stream after the app comes
+   back is still woken; a slow upload is let finish) */
+export const GAP = {ms: 15000};
 const wire = o => JSON.parse(JSON.stringify(o));
 const DEVICE = (() => { try { let d = localStorage.getItem('ironquill.device'); if (!d){ d = Math.random().toString(36).slice(2, 10); localStorage.setItem('ironquill.device', d); } return d; } catch (e) { return 'nostore'; } })();
 const DIAG = 'ironquill.cloud.last';
@@ -278,7 +288,7 @@ export class Cloud {
     // and resume, the renewal and flush all waited on it for ever; a failed claim is tried again until it lands)
     clearTimeout(this.leaseTimer); this.leaseTimer = setTimeout(() => { if (!document.hidden && !this.overlay) this.claim(!this.leaseHeld && force); }, this.leaseHeld ? RENEW_MS : 10000);
   }
-  resume(){ if (!this.user) return;
+  resume(){ if (!this.user) return; this.resumedAt = Date.now();
     if (this.status === 'OFFLINE' && this.confirmed && !this.queued) this.queued = true;      /* (said offline with nothing waiting: a save sent proves the way is open again and clears the light) */
     if (this.listenDead){ this.relisten(); return; }
     if (this.F && this.F.enableNetwork && this.db) this.F.enableNetwork(this.db).catch(() => {});      /* (nudge Firestore's own connection on the way back online) */
@@ -301,7 +311,8 @@ export class Cloud {
     try { await inTime(this.F.disableNetwork(this.db), STALL.kick); } catch (e){}
     try { await inTime(this.F.enableNetwork(this.db), STALL.kick); } catch (e){}
     this.kicking = false; }
-  push(){ this.queued = true; if (!this.timer) this.timer = setTimeout(() => { this.timer = 0; this.flush(); }, 1500); }
+  push(now){ this.queued = true; if (now){ clearTimeout(this.timer); this.timer = 0; this.flush(); return; }
+    if (!this.timer) this.timer = setTimeout(() => { this.timer = 0; this.flush(); }, Math.max(1500, GAP.ms - (Date.now() - (this.sentAt || 0)))); }      /* (one write in GAP.ms, iq-m5-324a) */
   async flush(){
     if (!this.queued) return;
     if (!this.user || !this.confirmed || !this.leaseHeld || this.overlay || this.holdPush) return;  // stays queued (holdPush: the two saves being swapped, iq-m5-223); confirm/takeOver/resume call flush again
@@ -310,11 +321,9 @@ export class Cloud {
     // (iq-m5-289) one save on its way at a time: two at once could reach the cloud out of order (each is packed first),
     // the older last; one asked for meanwhile goes as soon as this one is done
     if (this.flushing) return;
-    // (iq-m5-292, the user, 15 Nov: "saving still wonky and unreliable": deadline-exceeded again and again) a save Firestore has
-    // not answered is still on its way in its queue: never a second sent behind it (a stalled connection then held a growing
-    // pile, each one waiting on the last); the newest goes the moment that one lands, or once the connection is restarted
-    if (this.inflight && Date.now() - this.inflight.at < STALL.drop){ this.queued = true; clearTimeout(this.retryT); this.retryT = setTimeout(() => this.flush(), STALL.drop - (Date.now() - this.inflight.at) + 50); return; }
-    this.inflight = null;
+    // (iq-m5-292, iq-m5-324a) a save the cloud has not answered is still on its way in Firestore's own queue, which keeps it
+    // until it lands or is refused: never a second sent behind it, however long it takes; the newest goes the moment it settles
+    if (this.inflight){ this.queued = true; return; }
     const L = this.h.getLocal(); if (!L) return;
     this.queued = false; this.status = 'SYNCING';
     const v = Math.max(L.baseV || 0, this.remote ? this.remote.v || 0 : 0, this.sentV()) + 1; this.noteSent(v);      /* (iq-m5-289) never a version sent before */
@@ -322,19 +331,29 @@ export class Cloud {
     this.flushing = true;
     let w = null;
     try {
-      const uid = this.user.uid, P = await inTime(pack(payload), CONFIRM.write); w = this.writeSave('run', payload, true, P);      /* (packed first: handed to Firestore at once, so saves reach the cloud in the order they were made) */
-      const late = () => { if (this.inflight && this.inflight.w === w){ this.inflight = null; this.status = 'SAVED'; this.lastErr = null; this.backoff = 5000; if (this.queued) setTimeout(() => this.flush(), 0); } };
-      w.then(() => { if (this.user && this.user.uid === uid) this.landed(v, L.seed, payload); late(); }, () => { if (this.inflight && this.inflight.w === w){ this.inflight = null; if (this.queued) setTimeout(() => this.flush(), 0); } });      /* (iq-m5-289) taken late, after the wait ran out: still ours, the base moves on */
-      await inTime(w, CONFIRM.write);      // (iq-m5-282) a save the cloud never answers is a failure, said and tried again
-      this.landed(v, L.seed, payload); this.status = 'SAVED'; this.backoff = 5000; this.lastErr = null;
+      const uid = this.user.uid, P = await inTime(pack(payload), CONFIRM.write); w = this.writeSave('run', payload, true, P); this.sentAt = Date.now();      /* (packed first: handed to Firestore at once, so saves reach the cloud in the order they were made) */
+      const I = this.inflight = {w, at: Date.now(), kicks: 0}, mine = () => this.inflight === I;
+      w.then(() => { if (this.user && this.user.uid === uid) this.landed(v, L.seed, payload);      /* (iq-m5-289) taken late, after the wait ran out: still ours, the base moves on */
+          this.landedAt = Date.now(); if (!mine()) return; this.inflight = null; clearTimeout(this.stallT); this.status = 'SAVED'; this.lastErr = null; this.backoff = 5000; if (this.queued) setTimeout(() => this.flush(), 0); },
+        e => { if (!mine()) return; this.inflight = null; clearTimeout(this.stallT); this.failed(e); });
+      await inTime(w, CONFIRM.write);      // (iq-m5-282) a save the cloud never answers in time is said; it stays on its way
     } catch (e){
-      this.queued = true; this.status = typeof navigator !== 'undefined' && navigator.onLine === false ? 'OFFLINE' : 'RETRYING'; note('push', e.code || e.message); this.lastErr = {code: e.code || e.message, at: Date.now(), kind: 'push'};
-      if (w && e && e.code === 'deadline-exceeded'){ this.inflight = {w, at: Date.now()}; this.kick(); }      /* (iq-m5-292) the save stays on its way; the stalled connection is restarted */
-      clearTimeout(this.retryT); this.retryT = setTimeout(() => this.flush(), this.backoff); this.backoff = Math.min(120000, this.backoff*2);      // (its own name: it once took the place of retry(), the error card's button)
+      if (w && e && e.code === 'deadline-exceeded' && this.inflight && this.inflight.w === w){      /* (unanswered, not refused: said, the connection woken once, then again only after the long waits) */
+        this.status = typeof navigator !== 'undefined' && navigator.onLine === false ? 'OFFLINE' : 'RETRYING'; note('push', e.code); this.lastErr = {code: e.code, at: Date.now(), kind: 'push'};
+        this.queued = true; const now = Date.now(); if (!this.landedAt || now - (this.resumedAt || 0) < 60000 || now - this.landedAt > STALL.again[0]) this.kick();      /* (woken at once only when nothing has landed for a while or the app has just come back, where an iPhone's stream hangs; a slow upload while saves land is let run) */
+        this.stalled(this.inflight); }
+      else if (!w) this.failed(e);      /* (the pack failed: tried again after the backoff; a write refused is said by its own handler above) */
       this.flushing = false; return;
     }
     this.flushing = false; if (this.queued) setTimeout(() => this.flush(), 0);
   }
+  /* a write refused or a pack that failed: said, and tried again after the backoff (doubling to two minutes) */
+  failed(e){ this.queued = true; this.status = typeof navigator !== 'undefined' && navigator.onLine === false ? 'OFFLINE' : 'RETRYING'; note('push', (e && (e.code || e.message)) || 'failed'); this.lastErr = {code: (e && (e.code || e.message)) || 'failed', at: Date.now(), kind: 'push'};
+    clearTimeout(this.retryT); this.retryT = setTimeout(() => this.flush(), this.backoff); this.backoff = Math.min(120000, this.backoff*2); }      // (its own name: it once took the place of retry(), the error card's button)
+  /* (iq-m5-324a) a save still on its way after the long waits: the connection restarted again (a stream that hung when the app
+     came back), never sooner, so a slow upload is never begun again from its first byte every few seconds */
+  stalled(I){ clearTimeout(this.stallT); const ms = STALL.again[Math.min(I.kicks, STALL.again.length - 1)];
+    this.stallT = setTimeout(() => { if (this.inflight !== I) return; I.kicks++; this.kick(); this.stalled(I); }, ms); }
   /* a save kept aside in the cloud (never deleted): 'run_backup' (the save a choice did not keep) or 'run_prelaunch' */
   async keepAside(lane, save, from){
     if (!this.user || !this.F) return false;

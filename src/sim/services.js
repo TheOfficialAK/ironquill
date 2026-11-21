@@ -172,7 +172,7 @@ export function bookAt(g, placeId){
   return {key, cls, price: Math.round(220 * (1 + lv/6) * priceK(g, placeId, 'library'))};
 }
 /* the next mount at a place's stables (the guild's own stable grows a step at a time, wherever it buys) */
-export function mountAt(g, placeId){ const t = (g.realm.stable || 0) + 1, S = STABLE[t]; if (!S) return null; return {tier: t, name: S.name, speed: S.speed, price: Math.round(S.cost * priceK(g, placeId, 'stables'))}; }
+export function mountAt(g, placeId, tier){ const t = (g.realm.stable || 0) + 1, S = STABLE[t]; if (!S || (tier && tier !== t)) return null;      /* (tier: the one the player tapped; a later tap never buys the next one up, iq-m5-324a) */ return {tier: t, name: S.name, speed: S.speed, price: Math.round(S.cost * priceK(g, placeId, 'stables'))}; }
 
 /* ---------------------------------------------------------------- in person: what the Company can have done here */
 /* the Company's wounded who are here (fighters and the carried) */
@@ -216,7 +216,7 @@ export function buyHere(g, placeId, svc, o, intoStash, walkHome){
     spend(g, c, 'purchases'); h.injuredUntil = svc === 'shrine' ? g.clock + Math.max(0, h.injuredUntil - g.clock)/2 : g.clock; note(g, `${n} is ${svc === 'shrine' ? 'tended' : 'mended'} in ${P.name} for ${c} gold.`); return 'ok'; }
   if (U.what === 'hone'){ const q = honeable(g, placeId).find(z => z.hero === o.hero && z.slot === o.slot); if (!q) return 'gone'; const c = honeCost(g, placeId); if (g.gold < c) return 'cost';
     spend(g, c, 'purchases'); q.it.power = Math.min(powerCap(g.heroes[q.hero].lv || 1), Math.round(q.it.power*1.05)); q.it.temper = (q.it.temper || 0) + 1; note(g, `The smith in ${P.name} hones ${q.hero}'s ${q.it.name}: power ${q.it.power}.`); return 'ok'; }
-  if (U.what === 'mounts'){ const m = mountAt(g, placeId); if (!m) return 'gone'; if (g.gold < m.price) return 'cost';
+  if (U.what === 'mounts'){ const m = mountAt(g, placeId, o.tier); if (!m || !o.tier) return 'gone';      /* (only the mount the player tapped, iq-m5-324a) */ if (g.gold < m.price) return 'cost';
     spend(g, m.price, 'purchases'); g.realm.stable = m.tier; feedLine(g, `The guild buys ${m.name.toLowerCase()} at the stables in ${P.name}: travel is ${Math.round((1 - m.speed)*100)}% faster.`, {good: true}); return 'ok'; }
   if (U.what === 'gems'){ const q = gemsAt(g, placeId).find(z => z.key === o.key); if (!q) return 'gone'; if (g.gold < q.price) return 'cost';
     spend(g, q.price, 'purchases'); S.taken[q.key] = g.clock || 0; gemsFound(g, [q.gem], `bought in ${P.name}`); note(g, `Bought a ${q.name} in ${P.name}; it goes in the Company's pack.`); return 'ok'; }

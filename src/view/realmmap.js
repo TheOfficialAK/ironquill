@@ -984,12 +984,14 @@ function putPerson(c, look, x, y, dx, dy, t, ph, opt, lamps, still){
 /* a file of people and beasts along a path: the leader at f, each next one gap map pixels behind (sgn -1 when they walk
    the path backwards). items: {k: 'p', look, opt} a person, {k: 'm', v} a pack mule, {k: 'h', v, look} a rider, {k: 'cart',
    look} a handcart with a wounded hero in it, pulled by the person before it */
+/* the guild's own coach in the colour nearest its livery (realmart.js coach's three bodies: crimson, blue, green) */
+const liveryCoach = hex => { const v = parseInt(String(hex || '#1e2a5a').slice(1), 16), r = v >> 16 & 255, gg = v >> 8 & 255, b = v & 255; return r > gg && r > b ? 0 : gg > b && gg > r ? 2 : 1; };
 function drawFile(c, S, pts, f, L, items, t, ph, lamps, gap, sgn = 1){
   // gap is in screen pixels: a file walking up or down the screen spaces out a little more in map terms
   const [, , ux0, uy0] = along(pts, Math.max(0, Math.min(1, f))), ul = Math.hypot(ux0, uy0) || 1, ux = ux0/ul, uy = uy0/ul, k = Math.hypot(ux - uy, (ux + uy)/2) || 1, mg = gap/k;
   const out = []; let back = 0;
   for (let i = 0; i < items.length; i++){ const it = items[i];
-    if (i) back += it.k === 'm' || it.k === 'h' ? mg*1.7 : it.k === 'cart' ? mg*1.3 : mg;
+    if (i) back += it.k === 'm' || it.k === 'h' ? mg*1.7 : it.k === 'cart' ? mg*1.3 : it.k === 'wagon' || (items[i - 1] && items[i - 1].k === 'wagon') ? mg*2.4 : mg;
     // people walk loosely, a little to either side of the one in front; beasts and carts keep to the middle of the way
     const [wx, wy, dx0, dy0] = along(pts, Math.max(0, Math.min(1, f - sgn*back/Math.max(1, L)))), lat = it.k === 'p' && i ? (i & 1 ? 1.8 : -1.4) : 0, [x, y] = S(wx - uy*lat, wy + ux*lat);
     out.push({it, i, x, y, dx: dx0*sgn, dy: dy0*sgn, sy: y});
@@ -1000,7 +1002,8 @@ function drawFile(c, S, pts, f, L, items, t, ph, lamps, gap, sgn = 1){
     if (it.k === 'p') putPerson(c, it.look, o.x, o.y, o.dx, o.dy, t, ph + o.i*1.3, it.opt, lamps);
     else if (it.k === 'm') putSprite(c, A.mule(it.v, fr), o.x, o.y, fl, 9);
     else if (it.k === 'h') putSprite(c, A.horse(it.v, fr, it.look, null, it.flag), o.x, o.y, fl, 11);
-    else if (it.k === 'cart') putSprite(c, A.handcart(it.look, fr), o.x, o.y, o.flc, 10); }
+    else if (it.k === 'cart') putSprite(c, A.handcart(it.look, fr), o.x, o.y, o.flc, 10);
+    else if (it.k === 'wagon'){ const sp = A.wagon(it.v || 0, A.wagonDir(o.dx, o.dy), stepFr('fw' + ph + '|' + o.i, o.x, o.y, t, STEP_C.wagon), !!lamps); putSprite(c, A.shadow(20), o.x, o.y + 2, false, 0); c.drawImage(sp.c, o.x - sp.ax, o.y - sp.ay); } }      /* the guild's wagon in the Company's file (iq-m5-324a) */
   return out;
 }
 /* a group halted for the night by the road (the user, 31 Oct: everyone travelling camps by the road at night, as the
@@ -1523,7 +1526,7 @@ export class RealmMap {
     for (const q of (g.squads && g.squads.list) || []){ const at = squadAt(g, q); if (!at || at.phase === 'delve' || !q.trip.path) continue;
       const p = q.trip.path, pb = q.trip.pathB || p.slice().reverse(), [wx, wy, ddx0] = q.trip.recalled ? along(p, (at.f0 || 0)*(1 - at.f)) : along(at.back ? pb : p, at.f), ddx = q.trip.recalled ? -ddx0 : ddx0, [x, y] = S(wx, wy);      // (a quest's road home starts where its work ended, iq-m5-071)
       if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
-      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · ${String(q.name).toUpperCase()}`, col: q.cols[0]}); unitHit(this, x, y, {k: 'squad', id: q.id});
+      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · ${String(q.name).toUpperCase()}`, col: q.cols[0], cap: !!(globalThis.__IQ_CAPTAINS && globalThis.__IQ_CAPTAINS.has(q.leader))}); unitHit(this, x, y, {k: 'squad', id: q.id});      /* (cap: a captain leads it, its tag's pennant mark: iq-m5-324a) */
       // its heroes in file under the guild's pennant in the squad's colours (walking the path backwards when called home)
       const mem = (q.trip.party || q.members).filter(n => g.heroes[n]).slice(0, 4).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0));
       const sp2 = q.trip.recalled ? p : at.back ? pb : p, sf = q.trip.recalled ? (at.f0 || 0)*(1 - at.f) : at.f;
@@ -1573,9 +1576,9 @@ export class RealmMap {
       const dusty = () => { if (Math.random() < .3) this.dust.push({x: party.x - party.dx/ul*6, y: party.y - party.dy/ul*6, t: 0});
         for (const d of this.dust){ const [dx2, dy2] = S(d.x, d.y); c.globalAlpha = .5*(1 - d.t/.9); c.fillStyle = '#b8a07a'; c.fillRect(dx2, dy2 - Math.round(d.t*3), 2, 1); } c.globalAlpha = 1; };
       if (party.mode === 'camp'){ campScene(x + 18, y - 14, x, y, false); this.partyPos = [x, y]; }      // halted for the night by the road (sim/travel.js withNights)
-      else if (party.mode !== 'foot'){ // riding: the coach, riverboat or ship they took passage on, with the guild's banner flown from it
+      else if (party.mode !== 'foot' || ((g.realm && g.realm.stable) || 0) >= 3){ // riding: the coach, riverboat or ship they took passage on, with the guild's banner flown from it; on a stretch they walk, the guild's own coach once it has one (iq-m5-324a)
         const pm = this.pOdo || (this.pOdo = {x: party.x, y: party.y, d: 0, dir: null}); pm.d += Math.min(20, Math.hypot(party.x - pm.x, party.y - pm.y)); pm.x = party.x; pm.y = party.y; pm.dir = turnTo(pm.dir, party.dx, party.dy);      // its stride by the ground it covers
-        const sp = party.mode === 'coach' ? A.coach(0, Math.floor(pm.d/2.4) & 3, true, pm.dir) : A.vessel(party.mode === 'ship' ? 'carrack' : 'riverboat', 1, A.headOf(party.dx, party.dy)), wet = party.mode !== 'coach', bob = wet ? Math.round(Math.sin(t*1.8)) : 0;      // (a coach's body rides its springs in its sprite; its wheels stay on the road)
+        const own = party.mode === 'foot', sp = party.mode === 'coach' || own ? A.coach(own ? liveryCoach(A.GUILD[0]) : 0, Math.floor(pm.d/2.4) & 3, true, pm.dir) : A.vessel(party.mode === 'ship' ? 'carrack' : 'riverboat', 1, A.headOf(party.dx, party.dy)), wet = party.mode !== 'coach', bob = wet ? Math.round(Math.sin(t*1.8)) : 0;      // (a coach's body rides its springs in its sprite; its wheels stay on the road)
         if (wet){ const L0 = Math.hypot(party.dx, party.dy) || 1, [wx2, wy2] = S(party.x - party.dx/L0*(party.mode === 'ship' ? 18 : 8), party.y - party.dy/L0*(party.mode === 'ship' ? 18 : 8)); c.fillStyle = 'rgba(220,235,245,.5)'; c.fillRect(wx2 - 4, wy2, 8, 1); } else dusty();
         c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); TRACK.push({x: x - sp.ax, y: y - sp.ay + bob, w: sp.c.width, h: sp.c.height, fy: y});
         // the guild's banner: from the stern of a boat, from the roof of a coach
@@ -1590,7 +1593,11 @@ export class RealmMap {
         // it on the map"): the rider in the saddle in their own look, the standard in hand if they lead; it keeps its
         // place in the file, so it trots in step with the Company at the Company's pace
         for (let i = 0; i < items.length; i++){ const cl = g.heroes[fighters[i]] && g.heroes[fighters[i]].colt; if (cl) items[i] = {k: 'h', v: COLT_COAT[cl.coat] || 0, look: items[i].look, flag: items[i].opt && items[i].opt.flag ? [items[i].opt.flag[0], items[i].opt.flag[1], '', items[i].opt.flag[3]] : null}; }
-        if (hurt.length && items.length) items.push({k: 'cart', look: heroLook(g.heroes[hurt[0]].cls, hurt[0])}); else for (const n of hurt) items.push({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: {kit: kitOf(g.heroes[n].cls)}});
+        const tier = (g.realm && g.realm.stable) || 0;      // the guild's own mount (sim/town.js STABLE; sim/travel.js reads it on the stretches walked), seen (iq-m5-324a)
+        if (tier === 2){ const lead = items.slice(0, 1), rest = items.slice(3).map(q => q.k === 'p' ? Object.assign({}, q, {opt: Object.assign({}, q.opt, {kit: null})}) : q);      /* the wagon: two on its bench (its carter's seat), the packs and the wounded in its bed, the others walking alongside, light */
+          items.length = 0; items.push(...lead.map(q => q.k === 'p' ? Object.assign({}, q, {opt: Object.assign({}, q.opt, {kit: null})}) : q), {k: 'wagon', v: 0}, ...rest); }
+        else { if (tier === 1 && items.length){ for (const q of items) if (q.k === 'p' && q.opt) q.opt = Object.assign({}, q.opt, {kit: null}); items.splice(1, 0, {k: 'm', v: 1}); }      /* the mule string: the packs on the mule led by the one in front, the rest walking light */
+          if (hurt.length && items.length) items.push({k: 'cart', look: heroLook(g.heroes[hurt[0]].cls, hurt[0])}); else for (const n of hurt) items.push({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: {kit: tier ? null : kitOf(g.heroes[n].cls)}}); }
         drawFile(c, S, pth, pa.f, plen(pth), items, t, 0, lit ? lamps : null, 8);
         this.partyPos = [x, y]; } } else this.partyPos = null;
     // cloud shadows on the ground

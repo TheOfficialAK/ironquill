@@ -179,6 +179,7 @@ export function settle(g, run){
   if (!run.result || g.applied === run.seed) return false;
   g.applied = run.seed;
   const R = run.result; FATES.clear();
+  for (const it of [...(run.items || []), ...(run.haul || []).map(q => q.it)]) if (it && it.from && it.from.day == null){ it.from.day = dayNo(g); it.from.where = run.site || null; if (run.squadName) it.from.squad = run.squadName; }      /* a legendary's provenance, for its card (iq-m5-324a) */
   for (const h of run.heroes || []) if (g.heroes[h.name] && g.heroes[h.name].formNew) delete g.heroes[h.name].formNew;      // the first contract in the higher form has been fought (iq-m5-319)
   if (R.puzzles && R.puzzles.length) notePuzzles(g, R.puzzles);
   if (R.ladder && !run.squadName) noteLadder(g, R.ladder);      // what this contract held, so the next ones hold other things (sim/ladder.js)      // the puzzles met, so the next dungeons set others (sim/puzzles.js)

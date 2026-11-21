@@ -126,10 +126,12 @@ export function tavernScene(h, g, x, y, w, o){ liveDraw(); const R = o.recruits 
     if (r){ const mx = s.cx + (i % 2 ? -12 : 8); rect(g, '#a8a0a0', mx, s.ty - 5, 5, 5); rect(g, '#f0e6c0', mx, s.ty - 6, 5, 1); rect(g, '#7e7682', mx + 5, s.ty - 4, 1, 3); }
     else { rect(g, '#7e7682', s.cx - 3, s.ty - 3, 6, 3); } });
   candle(g, Math.round(w*.5) - 2, L.seats.length ? L.seats[0].ty : 80, t);
-  if (pages > 1) TX(g, `${p + 1} / ${pages}`, w - 8, H - 10, '#e8e2f2', 'right');
+  if (pages > 1){ TX(g, `${p + 1} / ${pages}`, w - 50, H - 10, '#e8e2f2', 'right');      /* (more tables by the arrows, as at every counter, iq-m5-324a) */
+    for (const [ax, dir] of [[w - 22, 1], [w - 40, -1]]){ const on = dir > 0 ? p < pages - 1 : p > 0; rect(g, on ? '#3a2c1e' : '#2a2018', ax, H - 12, 14, 10); g.fillStyle = on ? '#f2c55e' : '#6a5a3a';
+      for (let i = 0; i < 3; i++) g.fillRect(OX + ax + (dir > 0 ? 5 + i : 8 - i), OY + H - 10 + i, 1, 6 - i*2); } }
   g.restore(); OX = 0; OY = 0;
   L.seats.forEach((s, i) => { const r = sat[i]; if (r) h.hits.push({x: x + s.cx - 18, y: y + s.ty - 46, w: 36, h: 66, fn: () => o.onPick(r), tip: 'tavernScene'}); });
-  if (pages > 1) { const AT = Math.max(16, h.thumb ? h.thumb(0) : 16); h.hits.push({x: x + w - 44, y: y + H - AT, w: 44, h: AT, fn: () => o.onPage((p + 1) % pages)}); }
+  if (pages > 1) { const AT = Math.max(16, h.thumb ? h.thumb(0) : 16); h.hits.push({x: x + w - 24, y: y + H - AT, w: 22, h: AT, fn: () => o.onPage(Math.min(pages - 1, p + 1)), off: p >= pages - 1}); h.hits.push({x: x + w - 44, y: y + H - AT, w: 20, h: AT, fn: () => o.onPage(Math.max(0, p - 1)), off: p <= 0}); }
   h.hits.push({x, y, w, h: H, tip: 'tavernScene'});
   return {H, pages, page: p}; }
 

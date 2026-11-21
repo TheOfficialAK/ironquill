@@ -36,6 +36,8 @@ const STATES = [
   ['log', `q.hud.open({k: 'log'});`],
   ['map', `q.hud.open({k: 'map'});`],
   // the lair door's card (GO IN / FALL BACK), the rules ledger's gap held by eye till iq-m5-192: drawn over the dungeon with the Steward's call
+  // a skill's name and the numbers of its blows on one foe at once (iq-m5-324a, the user: drawn over each other, neither readable)
+  ['floats', `q.hud.modal = null; const r = q.run, V = q.view, f = (r.foes.find(z => z.alive) || r.heroes[0]); V.nums.push({id: f.id, foe: !!r.foes.includes(f), x: f.x, y: f.y, t: .2, n: 'GREAT CLEAVE', skill: true, dx: 0, dy: 12, follow: true, life: 9}, {id: f.id, foe: !!r.foes.includes(f), x: f.x, y: f.y, t: .2, n: 128, dmg: true, dx: 0, dy: 12, follow: true, life: 9, crit: true}, {id: f.id, foe: !!r.foes.includes(f), x: f.x, y: f.y, t: .2, n: 64, dmg: true, dx: 0, dy: 10, follow: true, life: 9}); await new Promise(z => setTimeout(z, 200));`],
   ['lair-door', `q.hud.modal = null; q.hud.banner = null; q.hud.toast = null; const r = q.run; r.state = 'run'; r.bossName = r.bossName || 'The Bone Warden'; r.door = {t: 8, call: {word: 'grim', back: true}, odds: .41}; r.doorPick = null; await new Promise(z => setTimeout(z, 300));`],
   ['guild', `if (q.run) q.run.door = null; q.hud.open({k: 'guild'}); q.guild.charter.edicts = ['servants', 'cleric', 'potions']; q.hud.edictInfo = 'Clear servants first: Kill a boss\\'s summoned servants before the boss.';`],
   ['roster', `q.hud.open({k: 'roster'});`],
@@ -595,8 +597,9 @@ const STATES = [
       let res; try { res = await p.evaluate(async ([js, TIPS_ON, PRESS_ON]) => {
         const q = window.__iq; q.hud.note = null; const stage = async kit => { const m = await import('/src/sim/run.js'); const f = m.stageBoss(q.run, kit); q.step(200); return f; };
         await (new Function('q', 'stage', 'return (async () => {' + js + '})()'))(q, stage);
-        globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()}; globalThis.__IQ_FADE = []; globalThis.__IQ_LABELS = null;
-        await new Promise(r => requestAnimationFrame(r)); globalThis.__IQ_LABELS = [];      /* (the labels of the frame the audit reads) */
+        globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()}; globalThis.__IQ_FADE = []; globalThis.__IQ_LABELS = null; globalThis.__IQ_FLOATS = {on: true, boxes: []};
+        await new Promise(r => requestAnimationFrame(r));
+        const FLB = (globalThis.__IQ_FLOATS || {boxes: []}).boxes; globalThis.__IQ_FLOATS = null; globalThis.__IQ_LABELS = [];      /* (the labels of the frame the audit reads) */
         await new Promise(r => requestAnimationFrame(r));
         const A = globalThis.__IQ_AUDIT, FD = globalThis.__IQ_FADE || []; globalThis.__IQ_FADE = null;
         // see-through (the user, 31 Oct): in a town only the Company and the hero being followed may make a building or prop go faint
@@ -707,9 +710,30 @@ const STATES = [
             const what = (T.find(t => t.x >= h.x - 2 && t.x + t.w <= h.x + h.w + 2 && t.y >= h.y - 2 && t.y + t.h <= h.y + h.h + 2) || {}).str || (typeof h.tip === 'string' ? h.tip : '');
             if (m < floor && !h.fig) tap.push({k: `${row ? 'row' : 'button'}|${String(what || h.tip || '').slice(0, 30).replace(/\d+/g, '#')}`, line: `a ${row ? 'list row' : 'button'} ${what ? '"' + String(what).slice(0, 30) + '" ' : ''}at ${Math.round(h.x)},${Math.round(h.y)} taps ${cw}x${ch} CSS px (under ${floor})`});
             else if (m < TS.TAP.min) tapWarn.push(m); } }
-        // the dungeon's chronicle: three lines at most, each in full ("chronicle:")
-        const chron = []; if (q.hud.mode === 'run' && !q.hud.modal && q.hud.tickInfo){ const I = q.hud.tickInfo, F = await import('/src/gfx/font.js');
-          if (I.n > 3) chron.push(`the chronicle draws ${I.n} lines (three at most)`); for (const l of I.lines) if (F.textWidth(l) > I.room) chron.push(`a chronicle line runs past its room: ${l}`); }
+        // every button reached through the real tap path (iq-m5-324a, the user, 21 Nov: on one screen neither of two buttons
+        // answered; iq-m5-323c's HIRE had a row's own hit in front of it): a tap at each button's middle, through
+        // view/tapslop.js tapHit as main.js tap takes it, must reach that button, not another hit and not nothing ("press:")
+        const reach = []; if (!(q.start && q.start.on) && !q.hud.catchUp && !q.hud.arriving){ const TS = await import('/src/view/tapslop.js'), u = q.dev.us/q.dev.dpr, Wc = Math.ceil(q.dev.W/q.dev.us), Hc = Math.ceil(q.dev.H/q.dev.us), area = Wc*Hc, HH = q.hud.hits;
+          const nameOf = z => (T.find(t => t.x >= z.x - 2 && t.x + t.w <= z.x + z.w + 2 && t.y >= z.y - 2 && t.y + t.h <= z.y + z.h + 2) || {}).str || (typeof z.tip === 'string' ? 'tip ' + z.tip : z.act || '?');
+          const seenR = new Set(); for (const h of HH){ if (!(h.fn || h.act) || h.bg || h.keep || TS.swallow(h) || h.w*h.h >= .3*area || h.w <= 0 || h.h <= 0) continue;
+            if (h.x < 0 || h.y < 0 || h.x + h.w > Wc || h.y + h.h > Hc) continue;
+            const same = z => z === h || (z && z.fn && z.fn === h.fn) || (z && h.act && z.act === h.act) || (z && Math.abs(z.x - h.x) < .5 && Math.abs(z.y - h.y) < .5 && Math.abs(z.w - h.w) < .5 && Math.abs(z.h - h.h) < .5 && String(z.fn) === String(h.fn));      /* (the same button pushed twice) */
+            // its middle and four points inward: covered only when none of them reaches it (a child button drawn inside a row, a
+            // chip inside a banner, leaves the rest of it to the tap); an open tip's catch-anywhere (keep) is no fault: any tap
+            // closes the tip first, as it should; two hits doing the same thing under the same words are one
+            const pts = [[.5, .5], [.2, .5], [.8, .5], [.5, .25], [.5, .75]].map(([a, b]) => [h.x + h.w*a, h.y + h.h*b]), gots = pts.map(([px, py]) => TS.tapHit(HH, px, py, Wc, Hc, u));
+            if (gots.some(same)) continue; const got = gots[0]; if (got && got.keep) continue; if (got && nameOf(got) === nameOf(h) && nameOf(h) !== '?') continue;
+            // drawn under what covers it (a map's or a sheet's target under a card over it) is no fault: only a button whose own words
+            // were drawn after (over) what takes its tap, or that nothing takes, is one; a hit with no words of its own is left to the eye
+            const ti = z => T.findIndex(t => t.x >= z.x - 2 && t.x + t.w <= z.x + z.w + 2 && t.y >= z.y - 2 && t.y + t.h <= z.y + z.h + 2), hi = ti(h);
+            if (hi < 0) continue; if (got){ const gi = ti(got); if (gi >= 0 && gi > hi) continue; }
+            const k = `${Math.round(h.x)},${Math.round(h.y)}`; if (seenR.has(k)) continue; seenR.add(k);
+            reach.push(`"${String(nameOf(h)).slice(0, 30)}" at ${k} is covered: a tap on it reaches ${got ? `"${String(nameOf(got)).slice(0, 30)}" at ${Math.round(got.x)},${Math.round(got.y)} ${Math.round(got.w)}x${Math.round(got.h)} (${String(got.fn || got.act || got.tip || '').replace(/\s+/g, ' ').slice(0, 50)})` : 'nothing'}`); } }
+        // the dungeon's chronicle: six lines at most (the user, 19 Nov), each in full ("chronicle:")
+        // floating words and numbers never over each other (iq-m5-324a, the user: a skill's name drawn on a damage number)
+        const floatsBad = []; for (let i = 0; i < FLB.length; i++) for (let j = i + 1; j < FLB.length; j++){ const a = FLB[i], b2 = FLB[j]; if (a.x < b2.x + b2.w - .5 && b2.x < a.x + a.w - .5 && a.y < b2.y + b2.h - .5 && b2.y < a.y + a.h - .5) floatsBad.push(`floating words drawn over each other: "${a.text}" and "${b2.text}"`); }
+        const chron = floatsBad.slice(); if (q.hud.mode === 'run' && !q.hud.modal && q.hud.tickInfo){ const I = q.hud.tickInfo, F = await import('/src/gfx/font.js');
+          if (I.n > (I.max || 6)) chron.push(`the chronicle draws ${I.n} lines (${I.max || 6} at most)`); for (const l of I.lines) if (F.textWidth(l) > I.room) chron.push(`a chronicle line runs past its room: ${l}`); }
         // every target on the screen pressed (one phone, PRESS_PHONE): each must change something, the sheet, a choice, a tip,
         // the guild, or call out to the game; the guild and the HUD put back after each ("press:")
         const press = []; if (PRESS_ON && !(q.start && q.start.on) && !q.hud.catchUp && !q.hud.arriving){ const H = q.hud, G = q.guild, area = (Math.ceil(q.dev.W/q.dev.us))*(Math.ceil(q.dev.H/q.dev.us));
@@ -732,7 +756,7 @@ const STATES = [
               else if (!changed) press.push(`"${String(what).slice(0, 30)}" at ${key} changes nothing when pressed`);
               if (JSON.stringify(G) !== gs) back(G, JSON.parse(gs)); H._modal = m0; for (const k of FIELDS) H[k] = keep[k]; if (H.pg && deep(H.pg) !== pg0) back(H.pg, JSON.parse(pg0)); } }
           finally { for (const k of ons) H[k] = orig[k]; H._ghost = ghost; H._modal = m0; } }
-        return {hudBox, tap, tapWarn: tapWarn.length, chron, press, nav, foot, over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle, said: T.map(t => t.str).concat(labelSaid), deadT: T.map(t => ({str: t.str, x: t.x, y: t.y, w: t.w})), deadH: HS, dots: (A.dots || []).length, book: !!(q.hud.modal && q.hud.modal.k === 'handbook')};
+        return {hudBox, tap, tapWarn: tapWarn.length, chron, press: reach.concat(press), nav, foot, over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle, said: T.map(t => t.str).concat(labelSaid), deadT: T.map(t => ({str: t.str, x: t.x, y: t.y, w: t.w})), deadH: HS, dots: (A.dots || []).length, book: !!(q.hud.modal && q.hud.modal.k === 'handbook')};
       }, [js, process.env.TIPS !== '0', PRESS]); } catch (e) { problems++; console.log(`${phone} · ${name}
    error: ${String(e).split('\n')[0]}`); continue; }
       res.missing.forEach(m => missing.add(m));

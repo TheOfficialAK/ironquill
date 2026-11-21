@@ -23,8 +23,10 @@ export const PICK = {lie: .85, stoop: .42, arc: .4};      // seconds: a found pi
 /* the floor sprite for an item (its laid-down icon), or null */
 export function floorSprite(it){ const ic = itemIcon(it), [b, lk] = ic.split('~'), n = 'lf_' + b.slice(3); return META[n] ? (lk ? derive(n, lk) : n) : null; }      /* (its look as the icon's, iq-m5-304) */
 /* an item lying on the floor at (x, y) on screen: shadow, the piece, its glow and motes (k: 0..1 how solid it is) */
+const DRAWN_AT = new WeakMap();
 export function drawFloorItem(g, it, x, y, now, k){
   k = k == null ? 1 : k; const c = LOOT_RGB[it.rar] || '220,214,196', n = floorSprite(it), seed = (it.id || 7)*1.37, puls = .75 + .25*Math.sin(now*3 + seed);
+  DRAWN_AT.set(it, [x, y, now]);      /* (where the piece itself was laid this frame: its beam and its ring stand on it, iq-m5-324a) */
   g.save(); g.globalAlpha = .45*k; g.fillStyle = 'rgb(20,16,34)'; g.beginPath(); g.ellipse(x + 1, y + 1, 7, 2.6, 0, 0, 7); g.fill(); g.restore();      // the contact shadow
   g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(x, y - 1, 0, x, y - 1, 12);
   gr.addColorStop(0, `rgba(${c},${(.42*puls*k).toFixed(3)})`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(x - 12, y - 13, 24, 24); g.restore();
@@ -76,7 +78,7 @@ export const callOf = it => { if (!(it && it.set)) return CALL[it && it.rar]; co
 /* the beam over a lying piece: a column of its colour, brighter at the foot, banded in its ramp, slowly pulsing; a ring of
    light on the ground under the finest */
 export function drawBeam(g, it, x, y, now){
-  const B = BEAM[it.rar]; if (!B) return; const c = it.set ? SET_RGB : LOOT_RGB[it.rar], seed = (it.id || 7)*1.37, p = .82 + .18*Math.sin(now*2.4 + seed);
+  const B = BEAM[it.rar]; if (!B) return; { const D = DRAWN_AT.get(it); if (D && D[2] === now){ x = D[0]; y = D[1]; } }      /* (centred on the piece as it was drawn this frame, iq-m5-324a) */ const c = it.set ? SET_RGB : LOOT_RGB[it.rar], seed = (it.id || 7)*1.37, p = .82 + .18*Math.sin(now*2.4 + seed);
   g.save(); g.globalCompositeOperation = 'lighter';
   const H = Math.round(B.h*(.94 + .06*Math.sin(now*1.3 + seed)));
   for (const [w, a] of [[B.w + 6, .1], [B.w + 2, .2], [B.w, .34], [Math.max(1, B.w - 4), .55], [1, .9]]){

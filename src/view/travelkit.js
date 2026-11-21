@@ -124,3 +124,14 @@ export function mapKit(R, kind, face, ax, Y, behind){
   if (kind === 'long'){ R(ax - 1, Y - 7, 2, 5, C[1]); R(ax - 1, Y - 7, 2, 1, C[0]); return; }
   R(ax - 1, Y - 6, 3, 3, C[1]); R(ax - 1, Y - 6, 3, 1, C[0]); R(ax + 1, Y - 5, 1, 2, C[2]); R(ax - 2, Y - 7, 5, 1, W[1]); R(ax - 2, Y - 7, 1, 1, W[0]); R(ax + 2, Y - 7, 1, 1, W[2]);
 }
+
+/* a squad's captain (iq-m5-324a, the user): a crimson sash from the shoulder to the far hip and a plume at the crown, seen
+   from the front and from behind, drawn over the figure wherever a hero is drawn (the Quarter, towns, scenes, dungeons);
+   whose: the names main.js keeps in globalThis.__IQ_CAPTAINS (sim/muster.js captainsOf). View only */
+export const CAP_LOG = globalThis.__IQ_CAPLOG = {n: 0, drawn: 0};      // (the policing's eyes)
+const SASH = ['#f08a7a', '#c83c3c', '#8c2228', '#561418'], PLUME = ['#fff4e0', '#e85050', '#a82a30'];
+export const isCaptain = e => { const C = globalThis.__IQ_CAPTAINS; return !!(C && e && e.name && !e.downed && !e.asleep && !e.art && !e.hidden && C.has(e.name)); };
+export function captainOver(g, e, RG, fc, sc){ CAP_LOG.n++; if (!RG || RG.rot) return; CAP_LOG.drawn++; const view = RG.view === 'back' ? 'back' : 'front', k = sc || 1;
+  lay(g, Math.round(RG.x + (RG.body ? RG.body[0] : 0)), Math.round(RG.y + (RG.body ? RG.body[1] : 0)), fc, k, 'cap' + view + (fc > 0 ? 1 : 0) + k, P => {
+    if (view === 'back') P.sling(-4, -17, 4, -9, SASH, 2); else { P.sling(4, -17, -3, -9, SASH, 2); P.px(-4, -9, SASH[1], 2, 2); P.px(-4, -9, SASH[0]); }      // the sash, its knot at the hip
+    const hx = view === 'back' ? 0 : -1; P.px(hx, -28, PLUME[1], 2, 2); P.px(hx - 1, -30, PLUME[1], 2, 2); P.px(hx - 2, -31, PLUME[2], 2, 1); P.px(hx - 3, -31, PLUME[0]); P.px(hx, -28, PLUME[0]); }); }      // the plume, swept back

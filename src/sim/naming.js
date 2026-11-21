@@ -50,6 +50,8 @@ export const LOOK_TIPS = {
     how: 'Nothing to do: the word in a piece\'s name is drawn on it. A better piece looks better: rarer finds come from harder floors and grades.', page: 'marks'},
   makerMark: {title: 'A maker\'s mark', what: 'A small device stamped on a piece made at a forge, commissioned from a master or bought in a town; one forged at the hall wears the guild\'s colours.', forWhat: 'To see where a piece came from.',
     how: 'Forge a piece at the hall (the forge\'s NEW tab), commission one from a master, or buy one in a town\'s shop while the Company is there.', page: 'marks'},
+  itemFrom: {title: 'Where it came from', what: 'A legendary or ancestral piece remembers who found it, in which dungeon and on what day.', forWhat: 'Its story, told on its card: look only.',
+    how: 'Nothing to do: every legendary or ancestral piece the Company or a squad finds from now on keeps its finding. Pieces found before it was kept say nothing.', page: 'marks'},
   shieldDevice: {title: 'The guild\'s device on shields', what: 'The Company\'s shields can bear the guild\'s colours on their faces.', forWhat: 'Look only: the Company\'s kit says whose it is.',
     how: 'The switch on the BANNER sheet (GUILD, BANNER): THE GUILD\'S DEVICE or PLAIN FACES.', page: 'marks'}
 };

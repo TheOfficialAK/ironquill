@@ -32,6 +32,10 @@ function saveState0(h, cloud){
   if (mode === 'connecting') return {col: AMBER, where: 'Saved on this device; connecting to the cloud.'};
   if (mode === 'google'){ const who = (cloud.user && (cloud.user.displayName || cloud.user.email)) || 'your account';
     if (st === 'OFFLINE') return {col: RED, problem: 'Offline: saved on this device until the connection is back.', where: `Saved on this device. The cloud copy for ${who} catches up when you are online.`};
+    if (st === 'RETRYING' && cloud.inflight){ const why = cloud.errorLine;      /* (iq-m5-324a: a save still on its way on a slow connection is not a save refused) */
+      return {col: AMBER, problem: 'The connection is slow: the last save is still on its way to the cloud.', where: `Saved on this device; the cloud copy for ${who} lands when the upload finishes.${why ? ` The cloud said: ${why}.` : ''}`}; }
+    if (st === 'RETRYING' && cloud.lastErr && /resource-exhausted/.test(String(cloud.lastErr.code))){ const why = cloud.errorLine;      /* (the cloud's own daily allowance: said as it is) */
+      return {col: RED, problem: 'The cloud\'s allowance for today is used up: saved on this device.', where: `Saved on this device; the cloud copy for ${who} is tried again later.${why ? ` The cloud said: ${why}.` : ''}`}; }
     if (st === 'RETRYING'){ const why = cloud.errorLine;      // (iq-m5-131: the real error, in plain words, with its code and time)
       return {col: RED, problem: 'The cloud did not take the last save; trying again.', where: `Saved on this device; the cloud copy for ${who} is being retried.${why ? ` The cloud said: ${why}.` : ''}`}; }
     { const W = cloud.waitWords && cloud.waitWords(who); if (W) return {col: AMBER, problem: W.problem, where: W.where}; }      // (iq-m5-282) waiting long for the cloud: said, and why (net/cloud.js waitWords)

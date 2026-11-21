@@ -15,6 +15,8 @@
    brackets for epic, a crest for legendary, a double frame with crest, gem and glow for ancestral. It takes the
    sheet's width, pages itself when it runs past the screen (never a scroll bar), and every line opens its tip. View
    only: reading it changes nothing. */
+import { siteById } from '../sim/realm.js';
+import { dateWord } from '../sim/calendar.js';
 import { liveDraw } from './framepace.js';      // something alive drawn: no quiet frame next (iq-m5-281)
 import { whole } from '../sim/numfmt.js';
 import { fitWord } from '../sim/fitting.js';
@@ -57,6 +59,10 @@ const AKCOL = {o: ['#ff9a7a', '#c84a3a', '#5e2222'], d: ['#a8d0ff', '#4a7ad0', '
 function whoWears(it){ const c = Object.keys(KIT).filter(k => canUse(k, it)).map(k => className(k).toLowerCase() + 's');
   if (c.length >= Object.keys(KIT).length) return 'Anyone'; if (!c.length) return 'Nobody'; const s = c.length === 1 ? c[0] : c.slice(0, -1).join(', ') + ' and ' + c[c.length - 1]; return s[0].toUpperCase() + s.slice(1); }
 const num = v => whole(v);
+/* where a legendary or an ancestral piece came from (iq-m5-324a): found by whom, where and when; a piece without the
+   record (one found before it was kept) says nothing */
+const fromWords = it => { const F = it.from; if (!F || F.how !== 'found' || F.day == null) return null; const S = F.where && siteById(F.where);
+  return `Found by ${F.who}${F.squad ? ` of ${F.squad}` : ''}${S ? ` in ${S.name}` : ''} on ${dateWord(F.day)}.`; };
 /* who made a piece, for the card (iq-m5-304): the guild's forge, a commission, a maker, a shop */
 const madeBy = it => it.forged ? 'Made by the «G» forge: the guild\'s colours on it.' : it.maker || it.made ? null : it.mk ? `Bought in ${it.mk}: its smith\'s mark on it.` : null;
 /* an affix's range in words for the card's right edge: "15-22%" */
@@ -116,7 +122,8 @@ export function cardRows(hud, g, G, it, o, x, w){
     { const rw = it.dn ? rolledWhat(it) : null; if (rw) line(rw[0].toUpperCase() + rw.slice(1) + '.', '#e8c89a', 'rolledName');
       if (it.wasUnique) line('One of a kind: the guild holds the unique of its kind already, so this one came as its own.', '#c8b890', 'oneOfAKind');
       const lw = lookWords(it); if (lw) line(lw, DIM, 'nameLook');
-      const mk = madeBy(it); if (mk) line(mk, '#c8b890', 'makerMark'); }
+      const mk = madeBy(it); if (mk) line(mk, '#c8b890', 'makerMark');
+      const fw = fromWords(it); if (fw) line(fw, '#c8b890', 'itemFrom'); }      /* where a legendary came from (iq-m5-324a) */
     if (it.beast && PRIZES[it.beast]) line(`Taken from ${KINDS[it.beast] ? KINDS[it.beast].name : 'a great beast'}: ${PRIZES[it.beast].what}.`, '#e6a26a', 'beastPrize');      // a great beast's prize, its own piece (iq-m5-277)
     rows.push({h: 12, draw: by => { const a = T(g, `Item power ${num(it.power)}`, X, by, DIM); tip(X - 2, by - 2, a + 4, 12, 'power'); if (it.locked){ T(g, 'LOCKED', X + iw, by, GOLD, 'right'); tip(X + iw - 40, by - 2, 42, 12, 'locked'); } }}); }
   // the main number for the hero the card is for, with its change; a weapon's blow and pace

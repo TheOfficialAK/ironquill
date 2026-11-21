@@ -155,6 +155,8 @@ export const lettingGo = (g, n) => ((g && g.realm && g.realm.letGo) || []).some(
 /* the tips (view/tips.js) */
 export const DISMISS_TIPS = {
   dismiss: {title: 'Letting a hero go', what: 'A hero who is not a founder can leave the guild for good. What they wear goes to the stash (in a town, the Company\'s pack carries it home), and they take a week\'s wage as a parting gift.', forWhat: 'Parting with a hero you no longer want, to free their bed and their wage. Friends are a little downcast for a while; their name stays in the Hall of Fame and the Annals.',
-    how: 'On their page under HEROES, tap DISMISS and hold its button two seconds. Only while they are at the hall or in a town with the Company, never out on a contract, a run or the road; never a founder.', page: 'heroes'},
+    how: 'On their page under HEROES, tap DISMISS and hold its button two seconds (UNDO takes it back for a few seconds). Only while they are at the hall or in a town with the Company; never a founder.', page: 'heroes'},
+  undoLetGo: {title: 'Undo', what: 'For a few seconds after a hero or one of the household is let go, UNDO puts everything back exactly as it was, and time waits meanwhile.', forWhat: 'A slip of the finger never costs a hero or a helper.',
+    how: 'Tap UNDO on the bar above the tabs before its line runs out. Once it has gone, or you move to another screen, the letting go stands.', page: 'heroes'},
   dismissNo: {title: 'Not now', what: 'A hero can be let go only while they are at the hall, or in a town where the Company rests.', forWhat: 'Nobody leaves the guild halfway down a dungeon, on the road or on another guild\'s run: they come home first.',
     how: 'Wait until they are home (the line under the button says what they are doing), then hold DISMISS on their page. The founders never leave.', page: 'heroes'}};

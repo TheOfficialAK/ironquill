@@ -311,7 +311,7 @@ set('f_bunk', {in3d: ['bed', 2]}); set('f_cot', {in3d: ['cot', 2]}); set('f_bedr
 for (const id of ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage']) set(id, {flat: (C[id].flat || []).concat(['cramped'])});      // (no free second cell for it: REASONS.cramped, iq-m5-216)
 // made, and kept back on purpose
 set('cartgo', {unused: 'drawn only as a moving cart (view/propart.js cartArt), never placed'});
-set('coachgo', {unused: 'drawn only as the Company\'s coach in a road scene (view/propart.js coachArt, view/sceneride.js), never placed'});
+set('coachgo', {unused: 'drawn as the Company\'s coach in a road scene (view/propart.js coachArt, view/sceneride.js), and drawn up in the Guild Quarter as the guild\'s own coach while the Company is home (view/hallmap.js, iq-m5-324a); never placed in a town'});
 
 // what stops light (view/lightcast.js): tall solid stone that throws a shadow behind it
 def('sprite', 'decor', 'pillar'); for (const id of ['ipillar', 'f_pillar_broken', 'statue', 'pillar']) set(id, {opaque: true});

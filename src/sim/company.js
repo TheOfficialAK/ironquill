@@ -339,7 +339,11 @@ export function stewardFeast(g, from){
 export function stewardPreview(g){
   const R = g.realm, T = R && R.trip; if (!R) return null;
   const from = !T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.kind === 'move' ? T.dest : T.site || 'hall';
-  const sn = stewardNext(g, from, true);
+  /* (iq-m5-324a) bound for the forward camp or a chapter house: its arrival sets the contracts since a rest back to none
+     (camps.js campArrive, chapter.js), so the next stop is read as it will be once there, never "the hall (it has been
+     out a while)"; the count put back at once, the words only */
+  const Cc = fixCompany(g), s0 = Cc.since, arriving = T && T.phase !== 'home' && (isCampId(from) || chapterOpen(g, from));
+  let sn; if (arriving) Cc.since = 0; try { sn = stewardNext(g, from, true); } finally { Cc.since = s0; }
   if (sn.place){ const why = sn.feast ? (sn.wait ? `stays in ${placeName(from)} for ${sn.feast.name}` : `for ${sn.feast.name}`) : sn.why;      // a feast in a few words; what it is for is in sn.why
     return {place: sn.place, name: placeName(sn.wait ? from : sn.place), why, full: sn.why, stay: !!sn.wait}; }
   const names = companyParty(g).names; if (!names.length) return null;

@@ -140,7 +140,7 @@ export const SPELLS = {
   c_choir:    ['holy', [['notes', {k: 'choir'}], ['bloom', {k: 'choir', who: 'party'}]], ['candles', 'notes', 'holy']],
   c_ground:   ['holy', [['erupt', {k: 'hallow', at: 'h'}]], ['circle', 'rays', 'holy']],
   c_mercy:    ['holy', [['emblem', {k: 'hand'}], ['shell', {k: 'mercy', who: 'party'}]], ['hand', '', 'holy']],
-  c_martyr:   ['blood', [['beam', {k: 'martyr', w: 3}], ['bloom', {k: 'blood', who: 't'}]], ['heart', 'halo', 'blood']],
+  c_martyr:   ['blood', [['bloom', {k: 'blood', who: 't'}]], ['heart', 'halo', 'blood']],      /* (no line from the caster: the gift rises on the friend, iq-m5-324a) */
   c_lantern:  ['holy', [['emblem', {k: 'lantern'}], ['surge', {k: 'lantern'}]], ['lantern', '', 'holy']],
   c_elder:    ['nature', [['bloom', {k: 'hymn', who: 'party'}], ['surge', {k: 'horn'}]], ['eldertree', 'plus', 'nature']],
   c_avatar:   ['dawn', [['form', {k: 'dawnwings'}]], ['sun', 'wings', 'dawn']],
@@ -149,7 +149,7 @@ export const SPELLS = {
   p_smite:    ['holy', [['sweep', {span: 1.5, r: 22, k: 'radiant', down: 1}], ['burst', {k: 'holy', cross: 1}]], ['sword', 'rays', 'holy']],
   p_charge:   ['holy', [['dash', {k: 'charge'}], ['burst', {k: 'holy', ring: 1}]], ['towershield', 'speed', 'holy']],      // iq-m5-137: the paladin a holy warrior (a charge, a radiant sweep, a hammer of judgement)
   p_radiant:  ['holy', [['sweep', {span: 2.6, r: 28, heavy: 1, k: 'radiant'}], ['burst', {k: 'holy'}]], ['greatsword', 'rays', 'holy']],
-  p_light:    ['holy', [['beam', {k: 'holylight', w: 4}], ['bloom', {k: 'holy', who: 't'}]], ['hand', 'rays', 'holy']],
+  p_light:    ['holy', [['bloom', {k: 'holy', who: 't'}]], ['hand', 'rays', 'holy']],      /* (no line from the caster: the light rises on the friend, iq-m5-324a) */
   p_shield:   ['holy', [['shell', {k: 'divine', who: 'self'}]], ['bubble', 'cross', 'holy']],
   p_consec:   ['holy', [['erupt', {k: 'consecrate', at: 'h'}]], ['sun', 'rings', 'holy']],
   p_hammer:   ['holy', [['missile', {k: 'hammer'}], ['burst', {k: 'holy', big: 1, cross: 1}]], ['hammer', 'scales', 'holy']],

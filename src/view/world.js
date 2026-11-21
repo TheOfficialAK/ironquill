@@ -2,7 +2,7 @@
 import { drawMarks, shakeNow } from './stature.js';      // grander casts: the floor's dimming and scars, the small shake (GR, iq-m5-308)
 import { squiresFor } from './squireview.js';
 import { drawKit } from './epickit.js';
-import { travellers, wearsKit, packUnder, packOver } from './travelkit.js';
+import { travellers, wearsKit, packUnder, packOver, isCaptain, captainOver } from './travelkit.js';
 import { speechBubble } from '../gfx/draw.js';
 /* how far a speech bubble is nudged in from the screen's edge before it is left unsaid (iq-m5-203) */
 const BUBBLE_NUDGE = 40;
@@ -29,7 +29,7 @@ import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';
 import { emLayers, drawJasmine, drawJovane } from './emeritusart.js';      // Alastair, Master Emeritus, and his family (iq-m5-321)
 import { powerIngest, drawPowerFx } from './powerfx.js';      // legendary powers, seen (iq-m5-199)      // the fight affixes, seen (iq-m5-170)
 import { SKILL_ANIM, drawSkillFx, drawLasting, drawLtSig, drawClassFx, CLASS_FX, subCape, leechIngest, spellIngest, spellLights, setLive } from './skillfx.js';
-import { groundArt, art } from './propart.js';
+import { groundArt, art, artReady, idlePose, AT_EASE_MODELS } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
 import { spriteOf, stopsLight, lightSpec, flameOf } from '../world/catalogue.js';
 import { SEASON, seasonTree, GIANT_SCALE } from '../world/rules.js';
@@ -301,6 +301,16 @@ export const bedOf = e => (e.downed || e.asleep) && e.bed && e.bed.cx != null &&
 export const satOn = e => { const s = e.seated; return s && s.sx != null && !e.glide && e.anim && SIT_WORK.has(e.anim.work) ? s : null; };
 /* a point a distance along a way of points (a hop, a drag: drawn along the sim's own way, never across a wall, 14 Nov) */
 function alongWay(pts, at){ for (let i = 1; i < pts.length; i++){ const [ax, ay] = pts[i - 1], [bx, by] = pts[i], l = Math.hypot(bx - ax, by - ay); if (at <= l || i === pts.length - 1){ const q = l ? Math.min(1, at/l) : 1; return [ax + (bx - ax)*q, ay + (by - ay)*q]; } at -= l; } return pts[pts.length - 1]; }
+/* a horse at its rail or a mule at its picket at its ease (iq-m5-324a, the user: "the animals don't move"): its pose by its
+   own clock (view/propart.js idlePose: grazing, a swish of the tail, a look about, a hoof cocked, a stamp), painted once
+   a pose; still under reduce motion; a pose not painted yet shows the last one until it is */
+const EASE_RM = (() => { try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } })();
+function easeOf(b, now, may){ const B = b.B; if (EASE_RM || !B || !B.obj || B.pose || !AT_EASE_MODELS[B.type] || !AT_EASE_MODELS[B.type](B.v)) return B;
+  const ph = (((Math.floor(b.x)*73856093) ^ (Math.floor(b.y)*19349663)) >>> 0) % 997/997, p = idlePose(now, ph);
+  if (!p){ b.easeB = null; return B; }
+  if (artReady(B.type, B.v, B.cond || null, B.look, p) || may()){ b.easeB = art(B.type, B.v, B.cond || null, B.look, p); }
+  return b.easeB || B; }
+
 export class WorldView {
   constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.floorKey = -1; this.dead = new Map(); }
   resize(w, h){ this.w = w; this.h = h; this.light.width = w; this.light.height = h; }
@@ -471,7 +481,18 @@ export class WorldView {
     const shut = (x, y, w, h) => x < 0 || y < 0 || x + w > W || y + h > Hc || AV.some(q => x < q.x + q.w && q.x < x + w && y < q.y + q.h && q.y < y + h);
     const rec = (kind, x, y, w, h, text) => { if (REC) REC.push({kind, x, y, w, h, W, H: Hc, text}); };
     const keep = [];      // what speech must keep clear of (the user, 31 Oct): building and room plates, the Company's name tags
-    for (const l of this.labels) if (l.kind === 'text'){ g.globalAlpha = l.alpha == null ? 1 : l.alpha; const lx = Math.round(l.x*k), ly = Math.round(l.y*k) - (l.up || 0), lw = l.sc > 1 ? bigText(g, l.text, lx, ly, l.col, l.sc) : T(g, l.text, lx, ly, l.col, 'center', '#1a0e08');      // (a big hit twice the size, iq-m5-287)
+    // floating words and numbers never drawn over each other (iq-m5-324a, the user: a skill's name over a damage number,
+    // neither readable): laid from the lowest up, each one that would cross one already laid lifted just clear above it
+    this._floats = []; { const FLT = globalThis.__IQ_FLOATS; if (FLT && FLT.on) FLT.boxes = []; }      /* (the policing's eyes: this frame's only) */
+    { const fl = this.labels.filter(l => l.kind === 'text').map(l => { const sc = l.sc > 1 ? l.sc : 1, w = (textWidth(l.text) + 2)*sc, h = 9*sc + 1;
+        return {l, sc, w, h, x: Math.round(l.x*k), y: Math.round(l.y*k) - (l.up || 0)}; }).sort((a, b) => b.y - a.y || a.x - b.x), laid = [];
+      const said = [];      /* (the same words twice close together are said once: a skill's name over each foe it reaches stacked into a tower) */
+      for (const F of fl){ const top = () => F.y - (F.sc - 1)*8 - F.sc; this._floats = laid;
+        if (said.some(q => q.text === F.l.text && Math.abs(q.x - F.x) < 48 && Math.abs(q.y - F.y) < 48)){ F.l.skip = true; continue; } said.push({text: F.l.text, x: F.x, y: F.y});
+        let n = 0; for (; n < 24; n++){ const t0 = top(), hit = laid.find(q => F.x - F.w/2 < q.x + q.w && q.x < F.x + F.w/2 && t0 < q.y + q.h && q.y < t0 + F.h); if (!hit) break; F.y -= (t0 + F.h) - hit.y + 1; }
+        if (n >= 24 || AV.some(q => F.x - F.w/2 < q.x + q.w && q.x < F.x + F.w/2 && top() < q.y + q.h && q.y < top() + F.h)){ F.l.skip = true; continue; }      /* (no room left above, or in the HUD's own boxes, the chronicle and party panel among them: unsaid this frame rather than drawn over another) */
+        laid.push({x: F.x - F.w/2, y: top(), w: F.w, h: F.h}); F.l.drawY = F.y; (globalThis.__IQ_FLOATS || {}).on && globalThis.__IQ_FLOATS.boxes.push({x: F.x - F.w/2, y: top(), w: F.w, h: F.h, text: F.l.text}); } }
+    for (const l of this.labels) if (l.kind === 'text' && !l.skip){ g.globalAlpha = l.alpha == null ? 1 : l.alpha; const lx = Math.round(l.x*k), ly = l.drawY != null ? l.drawY : Math.round(l.y*k) - (l.up || 0), lw = l.sc > 1 ? bigText(g, l.text, lx, ly, l.col, l.sc) : T(g, l.text, lx, ly, l.col, 'center', '#1a0e08');      // (a big hit twice the size, iq-m5-287)
       if (l.hold) keep.push({x: lx - lw/2 - 2, y: ly - 2, w: lw + 4, h: 11}); }      // a level-up stays clear of speech
     g.globalAlpha = 1;
     // the Company's name tags: stacked upward when heroes stand close, so every name stays readable (front ones first)
@@ -502,8 +523,9 @@ export class WorldView {
       g.save(); g.globalAlpha = al; big(g, word, x - Math.round(textWidth(word)*.95), y, col); g.restore(); }
     for (const l of this.labels) if (l.kind === 'roll'){
       const tw = textWidth(l.text) + 16, th = 11; let bx = Math.max(2, Math.min(W - tw - 2, Math.round(l.x*k - tw/2))), by = Math.round(l.y*k) - 18;
-      for (let n = 0; n < 5; n++){ const hit = tags.find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 2 && by + th + 2 > q.y); if (!hit) break; by = hit.y - th - 2; }
-      if (shut(bx - 1, by - 1, tw + 2, th + 2)) continue; rec('dice tag', bx - 1, by - 1, tw + 2, th + 2, l.text);
+      let n = 0; for (; n < 16; n++){ const hit = tags.find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 2 && by + th + 2 > q.y) || (this._floats || []).find(q => bx < q.x + q.w + 1 && bx + tw + 1 > q.x && by < q.y + q.h + 1 && by + th + 1 > q.y); if (!hit) break; by = hit.y - th - 2; }      /* (clear of the floating words and numbers too, iq-m5-324a) */
+      if (n >= 16) continue;      /* (no room left: unsaid this frame rather than drawn over another) */
+      if (shut(bx - 1, by - 1, tw + 2, th + 2)) continue; rec('dice tag', bx - 1, by - 1, tw + 2, th + 2, l.text); (globalThis.__IQ_FLOATS || {}).on && globalThis.__IQ_FLOATS.boxes.push({x: bx - 1, y: by - 1, w: tw + 2, h: th + 2, text: l.text});
       tags.push({x: bx, y: by, w: tw, h: th}); keep.push({x: bx - 1, y: by - 1, w: tw + 2, h: th + 2});      // speech keeps clear of a roll's tag
       g.globalAlpha = l.alpha == null ? 1 : l.alpha;
       g.fillStyle = '#0c0a12'; g.fillRect(bx - 1, by - 1, tw + 2, th + 2); g.fillStyle = '#211d2c'; g.fillRect(bx, by, tw, th);
@@ -946,7 +968,8 @@ export class WorldView {
     const amb0 = (run.ambient || '').match(/\d+/g), dim0 = amb0 ? (+amb0[0] + +amb0[1] + +amb0[2])/3 : 200, nightK = BL && run.home ? smoothK((165 - dim0)/30) : 0, night = nightK > 0, winK = b => Math.max(0, Math.min(1, (nightK - ((Math.floor(b.x)*73 + Math.floor(b.y)*151) % 97)/97*.8)/.12));      // (the windows light up over half an hour of dusk, not at once, iq-m5-094; house by house, each at its own moment, iq-m5-116)      // (lit windows are the hall's and the towns': a dungeon's own air never turns its pieces into a lit night, iq-m5-067)
     const occ = BL ? (this._occ && this._occ.length === d.W*d.H ? this._occ.fill(0) : (this._occ = new Uint8Array(d.W*d.H))) : null, colStrips = BL ? new Map() : null;
     const emberL = [], furnL = [];      // the burned houses' embers, as light at night; the furnace mouths' (iq-m5-085)
-    if (BL) for (const b of BL){ const B = b.B, [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy) + (b.bob ? boatBob(b.bob, now) : 0) - (b.heave || 0);      // (a boat afloat rides a pixel up and down, view/waterlap.js, iq-m5-209)
+    let easeLeft = 1;      // (an animal's new pose painted at most one a frame: the rest keep the pose they had a moment)
+    if (BL) for (const b of BL){ const B = easeOf(b, now, () => easeLeft-- > 0), [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy) + (b.bob ? boatBob(b.bob, now) : 0) - (b.heave || 0);      // (a boat afloat rides a pixel up and down, view/waterlap.js, iq-m5-209)
       if (X > W || X + B.cw < 0 || Y > H || Y + B.ch < 0) continue;
       const a = b.a == null ? 1 : b.a, fa = b.fa == null || b.fa > .999 ? 1 : b.fa, nv = night && (B.glass.length || B.hot && B.hot.length) && !b.dark ? cachedNight(B) : null, base = b.x + b.y;
       // a house burned out in a raid: its embers glow in the ashes for the first hours (view/buildart.js burnWalls)
@@ -1035,6 +1058,7 @@ export class WorldView {
           const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit) packUnder(g, e, bx, by, fc, sc);      // (from the front, the pack behind the body)
           const RG = rigDraw(g, e, layers, bx, by, fc, sc, now, {moving: moving && !stoop, work: stoop ? 'rummage' : WP && WP.work || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
+          if (RG && !foe && isCaptain(e)) captainOver(g, e, RG, fc, sc);      // a squad's captain: the sash and the plume (iq-m5-324a)
           if (onSeat && onSeat.back && !onSeat.rest) this.seatCover(g, run, onSeat, S);      // (sat with their back to the eye on a seat with no back: its near side over their legs, iq-m5-285)
           if (FLK && !e.art) FLK.cur.push({id: e.id, k: +key.toFixed(3), fc, pose: RG ? RG.pose : null, view: RG ? RG.view : null, x: Math.round(bx), y: Math.round(by), hero: !!e.hero, name: e.name || null, work: e.anim && e.anim.work || null, doing: e.doing || null});
           if (RG){ this.unitOver(g, run, e, foe, dead, layers, RG, bx, by, x, y, sc, fc, now); return; } }

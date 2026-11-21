@@ -4,6 +4,11 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-324a', date: '21 Nov', lines: [
+    'Cloud saves land on a slow connection, one at a time; a new seat\'s buttons answer again.',
+    'HEROES says where each one is; captains wear a sash; the guild\'s mount travels with them.',
+    'Six chronicle lines in a dungeon, and floating words never cover each other.',
+  ]},
   {v: 'iq-m5-323c', date: '18 Nov', lines: [
     'HIRE and LET GO on the household sheet answer the tap again.',
   ]},

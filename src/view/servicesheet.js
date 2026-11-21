@@ -32,6 +32,7 @@ import { the, The } from '../sim/words.js';
 import { notable, askers, askBuy, askLine, ASK_WORD } from '../sim/display.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 import { shopScene, tavernScene, boardScene, stallSpec, SCENE_H } from './placescene.js';      // places as scenes (iq-m5-185)
+import { tavernLayout } from './scenelayout.js';      // (how many sit at the tables a page, iq-m5-324a)
 import { folkSpec, heroSpec, bust } from './portrait.js';
 const folkSpecHero = p => heroSpec({name: p.name, cls: p.cls}, []);      // a recruit's bust: their look, their calling's clothes
 import { keeperOf } from '../sim/keepers.js';
@@ -133,7 +134,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
     if (!R.length) B.push(h.tb(g, (G.realm.renown || 0) < 300 ? `Nobody in ${P.name} has heard enough of the guild to want to join it yet.` : 'Nobody is looking for a guild here just now. New faces come in every few days.', x + 10, w - 20, FAINT));
     // the tavern as a scene (iq-m5-185): who is looking for a guild, sat at the tables; tap one to see them here below
     const rsel = R.some(q => q.key === m.sel) ? m.sel : (R[0] || {}).key;
-    if (R.length) B.push({h: SCENE_H.tavern + 6, draw: by => tavernScene(h, g, x + 8, by, w - 16, {recruits: R, sel: rsel, page: m.bay || 0, layers: p => heroLayers({cls: p.cls, gear: {}, name: p.name}), onPick: p => { m.sel = p.key; }, onPage: pg => { m.bay = pg; }})});
+    if (R.length) B.push({h: SCENE_H.tavern + 6, draw: by => tavernScene(h, g, x + 8, by, w - 16, {recruits: R, sel: rsel, page: m.bay || 0, layers: p => heroLayers({cls: p.cls, gear: {}, name: p.name}), onPick: p => { m.sel = p.key; }, onPage: pg => { m.bay = pg; const per = tavernLayout(w - 16, R.length).per; m.sel = (R[pg*per] || {}).key || m.sel; }})});      /* (a new page of tables picks its first, so the row below is always one on show, iq-m5-324a) */
     for (const p of R.filter(q => q.key === rsel)){ const test = q => q.k === 'recruit' && q.key === p.key, on = !person && inBasket(h, m.place, test), tl = wrap(p.traits.map(t => (TRAITS[t] || [t])[0]).join(' · '), w - 150), il = wrap(`${p.cls.toUpperCase()}  ·  LV ${p.lv}  ·  ACUMEN ${p.acumen.toFixed(2)}`, w - 142), ex = (il.length - 1)*9;      // (the calling's line wraps clear of the button on a narrow phone)
       B.push({h: Math.max(46, 34 + tl.length*9 + ex), draw: by => { nine(g, 'slate', x + 8, by, w - 16, Math.max(42, 30 + tl.length*9 + ex));
         bust(g, folkSpecHero(p), p.name, x + 12, by + 3, 1, {expr: 'smile', frame: false});
@@ -161,7 +162,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
     else if (U.what === 'mounts'){ const M0 = mountAt(G, m.place), test = q => q.k === 'mount', on = !person && inBasket(h, m.place, test);
       if (!M0){ intro.push(h.tb(g, 'The guild travels by coach already. Nothing faster can be had.', x + 10, w - 20, GOLD)); empty.v = 'NOTHING FASTER'; }
       else { intro.push(h.tb(g, `${M0.name}: the Company travels ${Math.round((1 - M0.speed)*100)}% faster on foot. ${n(M0.price)} gold here.`, x + 10, w - 20, CREAM, 6, 'mount:' + M0.tier));
-        offers.push({key: 'mount', label: M0.name.split(' ').pop().toUpperCase(), ic: {mule: M0.tier === 1, coat: MOUNT_COAT[M0.tier % MOUNT_COAT.length]}, tip: 'mount:' + M0.tier, rows: () => [{h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(M0.price)}G` : on ? 'ADDED' : `ADD  ${n(M0.price)}G`, person ? act({}, `${M0.name} joins the guild.`) : add({k: 'mount', tier: M0.tier, name: M0.name}, test, M0.name), on ? GREEN : GOLD)}]}); } }
+        offers.push({key: 'mount', label: M0.name.split(' ').pop().toUpperCase(), ic: {mule: M0.tier === 1, coat: MOUNT_COAT[M0.tier % MOUNT_COAT.length]}, tip: 'mount:' + M0.tier, rows: () => [{h: 26, draw: by => btn(h, g, x + 10, by, 140, person ? `BUY  ${n(M0.price)}G` : on ? 'ADDED' : `ADD  ${n(M0.price)}G`, person ? act({tier: M0.tier}, `${M0.name} joins the guild.`) : add({k: 'mount', tier: M0.tier, name: M0.name}, test, M0.name), on ? GREEN : GOLD)}]}); } }
     else if (U.what === 'gems'){ const Q = gemsAt(G, m.place);
       if (!Q.length){ intro.push(h.tb(g, 'The jeweller\'s tray is empty until the next delivery.', x + 10, w - 20, FAINT)); empty.v = 'THE TRAY IS EMPTY'; }
       for (const q of Q){ const test = z => z.k === 'gem' && z.key === q.key, on = !person && inBasket(h, m.place, test);

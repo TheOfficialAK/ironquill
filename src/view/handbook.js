@@ -220,7 +220,7 @@ export const HANDBOOK = [
   P('emeritus', 'The Master Emeritus',
     'Alastair, the guild\'s Master Emeritus: Guild Master before Brann, who taught Brann the work. He lives at the Guild Quarter with his wife Jasmine and their small daughter Jovane, in a house of their own beyond the east wall, kept by their man and two of the household guard.',
     'Nothing to do: he is no hero and cannot be sent or hired. Tap him, Jasmine or Jovane in the Guild Quarter for who they are and what they are doing.',
-    'He spends his days about the great hall with Osric, helm off, Truehold propped by his chair. At dinner and supper he takes the high seat with Brann beside him, Jasmine and Jovane at their own side table. When raiders come, the family keeps to their house with their guards inside the door.',
+    'He spends his days about the great hall with Osric, helm off, Truehold propped by his chair. At lunch and dinner he takes the high seat with Brann beside him, Jasmine and Jovane at their own side table. When raiders come, the family keeps to their house with their guards inside the door.',
     'The family comes home once the great hall is restored (the grounds stage), and lives there from then on.',
     'HALL: the Guild Quarter (the great hall by day and at meals, the house beyond the east wall at night).'),
   P('together', 'Guilds together',

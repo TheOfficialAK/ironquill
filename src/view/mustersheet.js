@@ -52,7 +52,7 @@ export function musterSheet(h, g, x, y, w, ht){
       g.fillStyle = q.cols[0]; g.fillRect(x + 12, by + 1, 4, 9); g.fillStyle = q.cols[1]; g.fillRect(x + 13, by + 4, 2, 3);
       NL.forEach((l, j) => T(g, l, x + 22, by + 2 + j*10, CREAM)); chip(h, g, x + w - 12 - ow, by - 1, 'CHANGE ORDER', () => { m.pop = q.id; }); h.withTip('orders');
       let yy = by + 16 + nx; const put = (A, col, tip) => { A.forEach((l, j) => T(g, l, x + 14, yy + j*10, col)); if (tip) h.tipHit(x + 12, yy - 2, w - 28, A.length*10 + 2, tip); yy += A.length*10; };
-      put(LL, DIM, canCaptain(G.heroes[q.leader]) ? 'captain' : 'squads'); put(OL, q.raidCall ? '#ff9a8a' : orderByYou(q) ? GOLD : CREAM, q.raidCall ? 'raidCall' : 'order:' + orderOf(q)); put(WL, q.trip ? GREEN : FAINT, 'followSquad'); put(RL, FAINT, 'squadQuests'); put(PL, q.resting && !q.trip ? AMBER : FAINT, 'squadPurse');
+      put(LL, canCaptain(G.heroes[q.leader]) ? GOLD : DIM, canCaptain(G.heroes[q.leader]) ? 'captain' : 'squads');      /* (a captain's line in gold: iq-m5-324a) */ put(OL, q.raidCall ? '#ff9a8a' : orderByYou(q) ? GOLD : CREAM, q.raidCall ? 'raidCall' : 'order:' + orderOf(q)); put(WL, q.trip ? GREEN : FAINT, 'followSquad'); put(RL, FAINT, 'squadQuests'); put(PL, q.resting && !q.trip ? AMBER : FAINT, 'squadPurse');
       if (past){ XL.forEach((l, j) => T(g, l, x + 14, yy + 6 + j*10, RR.length ? DIM : FAINT)); h.tipHit(x + 12, yy + 4, w - 34 - rw, XL.length*10 + 2, 'runCard');
         chip(h, g, x + w - 12 - rw, yy + 4, 'LAST RUNS', () => h.open({k: 'runcard', squad: q.id, prev: m})); h.hits[h.hits.length - 1].go = 'runcard'; h.withTip('runCard'); } }}); }
   h.pagedBlocks(g, 'muster', B, x, y + 14, w, y + ht - 8);

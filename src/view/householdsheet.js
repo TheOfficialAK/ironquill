@@ -14,6 +14,7 @@ import { nine, blit } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { ROLES, ROLE_ORDER, HOUSEHOLD_TIPS, members, countOf, wantOf, stewardWant, beds, lodgeUp, roleOpen, staffed, householdWages, householdLine, whyNoHire, hireHelper, letGo, errandsOut, whereWord, stateOf } from '../sim/household.js';
 import { fixPack, packLine, packFor, PACK, packCap, PACK_TIPS, companyAway } from '../sim/pack.js';
+import { gearSpot } from '../sim/gear.js';
 import { period } from '../sim/ledger.js';
 import { gemName } from '../sim/forge.js';
 import { RELICS } from '../sim/relics.js';
@@ -43,6 +44,15 @@ export function tipBlock(h, g, tip, x, w, close){
 export function householdTab(h, g, x, y, w, ht){
   if (h.modal.tip && HOUSEHOLD_TIPS[h.modal.tip]){ const m = h.modal; h.pagedBlocks(g, 'householdtip', [tipBlock(h, g, withHowOf(HOUSEHOLD_TIPS[m.tip], HH_KEY[m.tip]), x, w, () => { m.tip = null; })], x, y, w, y + ht - 8); return; }      // the brief popup, alone on the page
   const G = h.guild, m = h.modal, B = [], save = () => h.onGuild && h.onGuild(), mine = G.charter && G.charter.stewardBuilds === false, L = members(G), st = hallStage(G);
+  // letting one of them go, asked first on its own card; then UNDO a few seconds (iq-m5-324a, the user)
+  if (m.letGo && ROLES[m.letGo]){ const role = m.letGo, who = members(G).filter(q => q.role === role && q.state !== 'chapter').sort((a, b) => b.id - a.id)[0];
+    if (!who){ m.letGo = null; } else { const R = ROLES[role], CB = [];
+      CB.push(h.tb(g, `LET GO ${who.name.toUpperCase()}?`, x + 10, w - 20, GOLD, 4));
+      CB.push(h.tb(g, `${who.name}, ${/^[aeiou]/i.test(R.one) ? "an" : "a"} ${R.one}, leaves the household with a week's thanks, and ${R.board ? 'their board' : `${R.wage} gold a day`} is saved. What they did for the guild goes with them until another is hired.`, x + 10, w - 20, CREAM, 8));
+      CB.push({h: 30, draw: by => { const bw = Math.floor((w - 30)/2); h.button(g, x + 10, by, bw, 'LET GO', null, '#ff9a8a'); h.hits[h.hits.length - 1].fn = () => { m.letGo = null;
+          const nm = h.withUndo(`${who.name} has left the household.`, () => letGo(G, role)); save(); if (!nm) say(h, 'Nobody to let go.'); };
+        h.button(g, x + 20 + bw, by, bw, 'KEEP THEM', null, GOLD); h.hits[h.hits.length - 1].fn = () => { m.letGo = null; }; }});
+      h.pagedBlocks(g, 'householdgo', CB, x, y, w, y + ht - 8); return; } }
   const tipRow = (key, text, col, after) => { const tl = wrap(text, w - 20); return {h: tl.length*10 + (after || 0), draw: by => { tl.forEach((l, i) => T(g, l, x + 10, by + i*10, col)); h.hits.push({x: x + 6, y: by - 2, w: w - 12, h: tl.length*10 + 2, fn: () => { m.tip = key; }}); }}; };
   B.push(tipRow('household', householdLine(G), CREAM, 4));
   B.push(tipRow('lodge', lodgeUp(G) ? `The household lodge, ${STAGES[st].toLowerCase()}: ${beds(G)} beds (more as the seat grows: 6, 18, then 40).` : 'The household lodge is a roofless foundation in the west of the Quarter. It is raised once the hall is restored.', FAINT, 4));
@@ -57,9 +67,9 @@ export function householdTab(h, g, x, y, w, ht){
       const rowHit = {x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { m.tip = role; }};      /* (the row's own tap goes in after its buttons, so HIRE and LET GO are hit first: iq-m5-323c) */
       if (mine && open){ const bx = x + w - 78;
         h.button(g, bx, by, 64, 'HIRE', null, whyNoHire(G, role) ? FAINT : GOLD); h.hits[h.hits.length - 1].fn = () => { const why = whyNoHire(G, role); if (why){ say(h, why); return; } const q = hireHelper(G, role, 'you'); save(); say(h, q ? `${q.name} walks over from Greywater to join the household.` : 'Nobody could be taken on.'); };
-        if (have && bh >= 46){ h.button(g, bx, by + 22, 64, 'LET GO', null, DIM); h.hits[h.hits.length - 1].fn = () => { const nm = letGo(G, role); save(); say(h, nm ? `${nm} leaves the household with a week's thanks.` : 'Nobody to let go.'); }; } }
+        if (have && bh >= 46){ h.button(g, bx, by + 22, 64, 'LET GO', null, DIM); h.hits[h.hits.length - 1].fn = () => { m.letGo = role; }; } }
       h.hits.push(rowHit); }});
-    if (mine && open && have && bh < 46) B.push({h: 24, draw: by => { h.button(g, x + w - 78, by, 64, 'LET GO', null, DIM); h.hits[h.hits.length - 1].fn = () => { const nm = letGo(G, role); save(); say(h, nm ? `${nm} leaves the household with a week's thanks.` : 'Nobody to let go.'); }; }}); }
+    if (mine && open && have && bh < 46) B.push({h: 24, draw: by => { h.button(g, x + w - 78, by, 64, 'LET GO', null, DIM); h.hits[h.hits.length - 1].fn = () => { m.letGo = role; }; }}); }      /* (asked first on its card, iq-m5-324a) */
   // who is out now
   const out = L.filter(q => stateOf(G, q) !== 'home');
   if (out.length){ B.push({h: 12, draw: by => T(g, 'ON THE ROAD', x + 10, by + 2, FAINT)});
@@ -81,9 +91,11 @@ export function packBlocks(h, g, x, w, B){
   B.push(tipRow('wornAtOnce', companyAway(G) ? 'What the Company buys or finds away from the hall travels with it. A piece better than what one of them wears goes straight on; the rest is unpacked at the hall.' : 'At the hall the pack is unpacked into the stash. It fills again when the Company sets out.', FAINT, 4));
   B.push(tipRow('packLoad', `Room for ${packCap(G).gear} pieces of gear and ${packCap(G).gems} gems (more with every rank). When it is full the Company sells what nobody can use in a market town, or pays a carrier to take the rest home.`, FAINT, 6));
   B.push(h.tb(g, `Care for the hurt: ${careStock(G)}. ${companyAway(G) ? 'Used on the Company\'s wounded on the road, at camp and in towns.' : 'Used once the Company is on the road again.'}`, x + 10, w - 20, DIM, 6, 'care'));      // sim/care.js
-  for (const it of gear){ const who = it.keepFor && G.heroes[it.keepFor] ? `kept for ${it.keepFor}` : packFor(G, it), nl = wrap(`${it.name}  ·  ${it.power}`, w - 50), sub = wrap(`${who ? `For ${who}` : 'Nobody can use it: to market or the salvage pile at home'}  ·  ${it.got && it.got.how === 'bought' ? 'bought' : it.got && it.got.how === 'worn' ? 'taken off' : 'found'} at ${placeWord(it.got)}`, w - 50);
+  for (const it of gear){ const who0 = it.keepFor && G.heroes[it.keepFor] ? `kept for ${it.keepFor}` : packFor(G, it), tgt = it.keepFor && G.heroes[it.keepFor] ? it.keepFor : packFor(G, it),      /* (gear never changes hands inside a dungeon, sim/gear.js gearSpot: said, iq-m5-324a) */
+      inside = tgt && G.heroes[tgt] && gearSpot(G, tgt) === 'dungeon', who = who0 && inside ? `${who0}  ·  goes on when the Company is out` : who0, nl = wrap(`${it.name}  ·  ${it.power}`, w - 50), sub = wrap(`${who ? `For ${who}` : 'Nobody can use it: to market or the salvage pile at home'}  ·  ${it.got && it.got.how === 'bought' ? 'bought' : it.got && it.got.how === 'worn' ? 'taken off' : 'found'} at ${placeWord(it.got)}`, w - 50);
     B.push({h: Math.max(24, (nl.length + sub.length)*10 + 4) + 3, draw: by => { blit(g, 'sslot', x + 10, by); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 10, by); blit(g, itemIcon(it), x + 11, by + 1);
-      nl.forEach((l, i) => T(g, l, x + 34, by + 2 + i*10, RCOL[it.rar] || CREAM)); sub.forEach((l, i) => T(g, l, x + 34, by + 2 + (nl.length + i)*10, who ? GREEN : FAINT)); }}); }
+      nl.forEach((l, i) => T(g, l, x + 34, by + 2 + i*10, RCOL[it.rar] || CREAM)); sub.forEach((l, i) => T(g, l, x + 34, by + 2 + (nl.length + i)*10, who ? GREEN : FAINT));
+      h.hits.push({x: x + 6, y: by - 2, w: w - 12, h: Math.max(24, (nl.length + sub.length)*10 + 4), fn: () => h.tip({item: it, where: 'pack'}), tip: {item: it}}); }}); }      /* (a piece in the pack opens its card, iq-m5-324a) */
   if (P.gems.length) B.push(h.tb(g, `Gems: ${P.gems.map(q => gemName(q.gem)).join(', ')}.`, x + 10, w - 20, DIM, 4));
   for (const r of P.relics) B.push(h.tb(g, `A relic for a podium in the hall: ${RELICS[r.id][0]} (${r.from}).`, x + 10, w - 20, GOLD, 4));
   if (cur.length) B.push(tipRow('cabinet', `Curios for the archive's cabinet: ${cur.map(c => c.name).join(', ')}.`, DIM, 4));

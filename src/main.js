@@ -2,6 +2,7 @@
    The guild lives on the hall clock: parties walk out to a site, run it, walk home and rest, and the Steward picks the
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
+import { captainsOf } from './sim/muster.js';      // the captains marked (iq-m5-324a)
 import { SETFX, wholeSetOf } from './view/setfx.js';
 import { SET_IDS as SET_IDS_MAIN } from './sim/setdata.js';
 import { missingOf as setMissing } from './sim/sets.js';
@@ -11,7 +12,7 @@ import { isWorn } from './sim/wear.js';
 import { textK, uiScaleFor } from './view/uiengine.js';      // the text size (iq-m5-265)
 import { tapHit } from './view/tapslop.js';
 import { whole } from './sim/numfmt.js';
-import { markTravel } from './view/travelkit.js';
+import { markTravel, travellers } from './view/travelkit.js';
 import { HAUL } from './sim/haul.js';
 import { runsN, runsSince } from './sim/runcards.js';      // the run cards written while away, gathered in Since you left (iq-m5-290)
 import { crossStage } from './view/crossart.js';
@@ -488,7 +489,18 @@ function sceneFrame(sr){
   const RD = rideFrame(sr, performance.now()/1000);      // met by coach: the coach, and who is down from it (view/sceneride.js, iq-m5-196)
   if (RD){ const P = RD.alighting ? [...sr.heroes, RD.coach] : [...RD.heroes.filter(h => !h.downed), ...foes.filter(f => f.alive), ...sr.npcs, RD.coach, RD.coach], cam2 = RD.aboard ? [RD.coach.x, RD.coach.y] : [P.reduce((a, e) => a + e.x, 0)/P.length, P.reduce((a, e) => a + e.y, 0)/P.length];      // (the coach in view: the party and the coach while they climb down, then weighed twice, and followed once all are aboard)
     return Object.assign(Object.create(sr), {heroes: [...RD.heroes, RD.coach, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: withSceneLap(d, XS.stageGround)}); }
+  { const OM = ownMount(sr); if (OM) buildings.push(OM); }      // the guild's own mule, wagon or coach, waiting where the road comes in (iq-m5-324a, view only)
   return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: withSceneLap(d, XS.stageGround)}); }
+/* (iq-m5-324a) the guild's own mount in the Company's road scene met on foot (sim/town.js STABLE, read by sim/travel.js on the
+   legs it walks): the pack mule, the covered wagon or the guild's coach drawn up a little behind where the road comes in,
+   beside the way, as the Company left it to deal with what it met; never in the way of the scene's own people (a lane off
+   the road), never in a hired coach's scene, a boat's or another party's */
+function ownMount(sr){ const t = (guild.realm && guild.realm.stable) || 0, sp = sr && sr.d && sr.d.spots; if (!t || !sp || !sp.start || sr.ride === 'coach' || sr.afloat || !travellers(sr)) return null;
+  const a = sp.start, b = sp.end || sp.mid || a, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0])/l, uy = (b[1] - a[1])/l, x = Math.round(a[0] - ux*1.2 - uy*2.2), y = Math.round(a[1] - uy*1.2 + ux*2.2);
+  const D = sr.d; if (x < 1 || y < 1 || x >= D.W - 3 || y >= D.H - 2) return null;
+  const type = t === 1 ? 'packmule' : t === 2 ? 'wagon' : 'coachgo', v = t === 2 ? 0 : t === 3 ? ((['red', 'blue', 'green', 'black'].indexOf(coachBody()) << 1) & 255) : 1;
+  return {x, y, B: art(type, v), a: 1, birds: 0}; }
+const coachBody = () => { const c = String((guildCols(guild) || [])[0] || '#1e2a5a'), v = parseInt(c.slice(1), 16), r = v >> 16 & 255, gg = v >> 8 & 255, b = v & 255; return r + gg + b < 120 ? 'black' : r > gg && r > b ? 'red' : gg > b && gg > r ? 'green' : 'blue'; };
 /* the hall's clock: in-game days pass while you play, not while paused */
 /* the epic is watched (iq-m5-187) when nothing of another place is on screen: the epic's own scene or dungeon, or a
    sheet over it; going to the hall, the map or a town holds it (sim/epic.js epicShift), with a chip to go back */
@@ -718,7 +730,9 @@ function fitWorld(s){
   view.resize(w, h); hallView.resize(w, h); townView.resize(w, h); sceneWV.resize(w, h); campView.resize(w, h); bivView.resize(w, h);
 }
 
+let capsAt = 0;
 function frame(now){
+  globalThis.__IQ_FRAMEN = (globalThis.__IQ_FRAMEN || 0) + 1;      /* (a frame drawn: the rig's paint budget is a frame's, view/rig.js spend, iq-m5-324a) */
   applySettings(guild);      // the player's SETTINGS (iq-m5-203)
   if (dev && guild && (dev.tk !== textK(guild) || dev.low !== lowRes())) layout();      // the text size changed (iq-m5-265): the UI laid out again at its new scale; the battery saver turned on or off (iq-m5-287)
   if (saverTick(now, !START.on && !catchUp && !warming)){ requestAnimationFrame(frame); return; }
@@ -842,6 +856,7 @@ function frame(now){
     view.avoid = mode === 'run' && !hud.modal ? hud.reserve || hud.runBoxes || null : null; view.drawLabels(ug, k, ui.width);      // (speech keeps clear of the dungeon's cards, map and party panel, iq-m5-203)
   }
   bgLife(mode, vdt);
+  if (!capsAt || now - capsAt > 1000){ capsAt = now; try { globalThis.__IQ_CAPTAINS = new Set(captainsOf(guild)); } catch (e){ globalThis.__IQ_CAPTAINS = null; } }      /* (the squads' captains, marked where they are drawn: view/travelkit.js captainOver, iq-m5-324a) */
   if (!warming) soundFrame({mode, guild, run, scene: mode === 'scene' ? sv : null, raid: mode === 'hall' ? hud.raidRun : null, town: mode === 'town' ? lastTown : null, hall, hud, place: hud.townPlace || 'town', region: hud.realmPlace, sky: SKY, vt, saver: SV.on && SV.a >= 1});      // the score and the sounds of what is on the screen (audio/sound.js)
   { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.hud = true; }
   try { hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud); } finally { const FL = globalThis.__IQ_STEADY; if (FL && FL.on){ FL.hud = false; FL.frames.push({t: performance.now(), mode, s: FL.s, u: FL.u}); FL.s = []; FL.u = []; if (FL.frames.length > (FL.max || 4000)) FL.frames.shift(); } }      // (the anti-flicker probe, tools/flicker215.cjs: each frame's words and figures, iq-m5-215)
@@ -1033,7 +1048,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   SV.onWake = () => { const K = SV.kept; SV.kept = null; if (K){ hud.modal = K.modal; hud.follow = K.follow; hud.followSquad = K.followSquad; } };
   canvas.addEventListener('pointercancel', cancel); canvas.addEventListener('lostpointercapture', cancel);
   document.addEventListener('gesturestart', e => e.preventDefault());
-  document.addEventListener('visibilitychange', async () => { if (document.hidden){ lastForce = true; guild.leftAt = Date.now(); guild.leftAtS = stampS(); save(); }
+  document.addEventListener('visibilitychange', async () => { if (document.hidden){ lastForce = true; guild.leftAt = Date.now(); guild.leftAtS = stampS(); save(); cloud.push(true);      /* (put away: the cloud's copy goes now, not after its spacing, iq-m5-324a) */ }
     else if (!paused){ const left = guild.leftAt || Date.now(), leftS = guild.leftAtS; guild.at = Date.now(); last = performance.now();
       await readServerClock(1500);      // (iq-m5-216: the server's clock read again; the phone's clock may have been moved while away)
       const away = awayFrom(left, leftS); guild.leftAt = null; guild.leftAtS = null;

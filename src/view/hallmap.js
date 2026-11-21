@@ -102,9 +102,9 @@ const LINES = {
     nervous: ['Did someone check the gate?', 'I keep hearing scratching in the walls.', 'Five minutes of quiet. Please.'],
     blunt: ['Food. Sleep. Then work.', 'Don\'t bother me.', 'Off duty. Go away.'],
     poetic: ['The fire tells stories if you let it.', 'Rain on the roof, and nowhere to be.', 'An evening as slow as honey.'],
-    devout: ['A moment\'s grace before supper.', 'I\'ll keep a quiet vigil a while.', 'Rest is a gift. Take it.'],
+    devout: ['A moment\'s grace before dinner.', 'I\'ll keep a quiet vigil a while.', 'Rest is a gift. Take it.'],
     sly: ['Cards? Small stakes. Promise.', 'You hear things in this tavern.', 'Pour me one, I\'ll tell you a secret.'],
-    cheerful: ['Best seat in the house, this.', 'A fire, a pie and friends. Perfect.', 'Who\'s up for a song after supper?'],
+    cheerful: ['Best seat in the house, this.', 'A fire, a pie and friends. Perfect.', 'Who\'s up for a song after dinner?'],
     stoic: ['Rest while you can.', 'Silence is enough.', 'The fire is warm.']},
   hurt: {
     gruff: ['Seen worse. Done worse.', 'Bandage is too tight. Leave it.', 'One more day in this cot and I bite.'],
@@ -202,11 +202,15 @@ const HWORK = {
 const HH_SEEN = 14;
 /* the Quarter's rooms under the sky (a downpour or a day's hard rain keeps free time out of them) */
 const OUT = new Set(['court', 'garden', 'orchard', 'pond', 'paddock', 'gate', 'yard', 'range', 'approach']);
+/* the guild's mount when it stands at the hall: the Company home at the hall (it travels with the Company), else 0 */
+const mountHome = g => { const t = (g && g.realm && g.realm.stable) || 0, T = g && g.realm && g.realm.trip; return t && (!T || (T.phase === 'home' && (T.place || 'hall') === 'hall')) ? t : 0; };
+/* the coach's body nearest the guild's livery (red, blue, green or black) */
+const liveryBody = g => { const c = String(((g && guildCols(g)) || [])[0] || '#1e2a5a'), v = parseInt(c.slice(1), 16), r = v >> 16 & 255, gg = v >> 8 & 255, b = v & 255; return r + gg + b < 120 ? 'black' : r > gg && r > b ? 'red' : gg > b && gg > r ? 'green' : 'blue'; };
 /* what a job is, in the cards' words, where it says nothing of its own (main.js hallDoing read these as HALL_ACT) */
 export const ACT_WORDS = {strike: 'Striking the training dummy.', shoot: 'Shooting at the butts.', spar: 'Sparring in the yard.', sleep: 'Asleep.', read: 'Reading.', pray: 'At prayer in the chapel.', hammer: 'Working at the forge.',
   spa: 'Soaking in the baths.', ask: 'Asking the Steward what needs doing.', rest: 'Resting.', hearth: 'Warming up by the hearth.', count: 'Counting the coffers.', stand: 'Keeping watch.', idle: 'Taking it easy.', hurt: 'Laid up in the infirmary.',
   tend: 'Tending.', nurse: 'Being nursed.', build: 'Building.', sit: 'Sat down a while.', peck: 'Pecking about.', meal: 'At a meal.', serve: 'Serving at the meal.', sweep: 'Sweeping.', loft: 'Going up to bed.'};
-const MEAL_GO = {breakfast: 'breakfast', dinner: 'dinner', supper: 'supper'};
+const MEAL_GO = {breakfast: 'breakfast', lunch: 'lunch', dinner: 'dinner'};
 /* the staff's work to the furniture they use (src/world/uses.js hall: iq-m5-155) */
 /* the masons hired with a project's craftsmen (iq-m5-198): two masons and a labourer, in the household's working dress */
 /* is a raid being planned or under way (the War Room's table is in use): a warband out, or scouts out or lately back (iq-m5-276) */
@@ -355,6 +359,12 @@ export class HallMap {
     // the stables and the paddock (rank B): a hitching rail, a trough, hay
     if (R.stables && R.stables.tier > 0){ const S = R.stables; put('hitchrail', S.x - 1, S.y + S.h + 2, 1); put('trough', S.x + S.w - 2, S.y + S.h + 3, 0); }
     if (R.paddock && R.paddock.tier > 0){ const P = R.paddock; put('haystack', P.x + P.w - 3, P.y + P.h - 3, 0); put('trough', P.x + 2, P.y + P.h - 2, 0); }
+    // the guild's own mount, home with the Company (iq-m5-324a; sim/town.js STABLE): the pack mule at its picket, the
+    // covered wagon or the guild's coach drawn up by the stables once they stand, else by the gate; out with the Company
+    // when it is away
+    { const mt = mountHome(this.g); if (mt){ const S = R.stables && R.stables.tier > 0 ? R.stables : null, A0 = S ? [[S.x + S.w + 1, S.y + S.h - 1], [S.x - 3, S.y + S.h + 3], [S.x + S.w + 1, S.y + 1]] : gate ? [[gate.x + gate.w + 2, gate.y - 3], [gate.x - 4, gate.y - 3], [gate.x + gate.w + 2, gate.y - 6], [gate.x - 4, gate.y - 6]] : [];
+      const m = mt === 1 ? ['packmule', 1] : mt === 2 ? ['wagon', 0] : ['coachgo', ((['red', 'blue', 'green', 'black'].indexOf(liveryBody(this.g))) << 1) & 255];
+      let done = false; for (const [x, y] of A0){ for (let rr = 0; rr <= 5 && !done; rr++) for (let dy = -rr; dy <= rr && !done; dy++) for (let dx = -rr; dx <= rr && !done; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === rr && put(m[0], x + dx, y + dy, m[1])) done = true; if (done) break; } } }      /* (the nearest free ground to each spot, never blocking a way) */
     // the pond: reeds at its edge; a reedy hollow before it is dug out
     if (R.pond){ const P = R.pond; for (let k = 0; k < 7; k++){ const x = P.x + Math.floor(hv(k, 1, 21)*P.w), y = P.y + Math.floor(hv(k, 2, 21)*P.h), i = y*W + x; if (d.tiles[i] === 1 && !d.block[i] && !held.has(i)){ d.props.push({type: 'f_reeds', x: x + .5, y: y + .5, view: true}); held.add(i); } } }
     // the square's fountain (rank A) stands as a town's fountain in 3D round the sim's own one-cell fountain (30 Oct: the
@@ -838,7 +848,7 @@ export class HallMap {
     this.tidy = hhFx(g).tidy;      // the household's gardeners keep the grounds tidy (sim/household.js)
     this.cabN = Math.min(12, shelf(g).length);      // the curios on the cabinet's shelves: the hall is dressed again as they come
     const AF = ((g.realm && g.realm.raids) || {}).after, afterOn = !!(AF && (g.clock || 0) < AF.until), fortT = ((g.realm && g.realm.war) || {}).fort || 0;      // (the walls raised and a raid's damage redress the Quarter, iq-m5-276)
-    const key = JSON.stringify([fortT, afterOn, g.rooms, g.project && g.project.room, sitesOf(g, null).map(q => q.room + q.stage).join(), g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN, wingsKey(g), memorialState(g), liveryKey(g), SEASON.month | 0, vaultKey(g)]);      // (the Treasury's wings, the memorial and the livery redress it)
+    const key = JSON.stringify([mountHome(g), fortT, afterOn, g.rooms, g.project && g.project.room, sitesOf(g, null).map(q => q.room + q.stage).join(), g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN, wingsKey(g), memorialState(g), liveryKey(g), SEASON.month | 0, vaultKey(g)]);      // (the Treasury's wings, the memorial and the livery redress it)
     // the Hall of Fame's honours (iq-m5-191): a new honour re-hangs the back walls only, so nobody's day is reset
     { const fk = fameKey(g); if (fk !== this.fameK){ this.fameK = fk; setFameWall(wallOf(g)); if (key === this.key && this.L) this.rehang(); } }
     // the banners taken in raids (iq-m5-276, addition 27): a new one hung, or one a rival won back taken down, re-hangs the walls only
