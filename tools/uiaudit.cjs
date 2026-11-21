@@ -713,7 +713,7 @@ const STATES = [
         // every button reached through the real tap path (iq-m5-324a, the user, 21 Nov: on one screen neither of two buttons
         // answered; iq-m5-323c's HIRE had a row's own hit in front of it): a tap at each button's middle, through
         // view/tapslop.js tapHit as main.js tap takes it, must reach that button, not another hit and not nothing ("press:")
-        const reach = []; if (!(q.start && q.start.on) && !q.hud.catchUp && !q.hud.arriving){ const TS = await import('/src/view/tapslop.js'), u = q.dev.us/q.dev.dpr, Wc = Math.ceil(q.dev.W/q.dev.us), Hc = Math.ceil(q.dev.H/q.dev.us), area = Wc*Hc, HH = q.hud.hits;
+        const reach = []; if (!(q.start && q.start.on) && !q.hud.catchUp && !q.hud.arriving && !q.hud.cardOpen && !q.hud.tipOpen){      /* (an open tip or item card takes every tap under it on purpose) */ const TS = await import('/src/view/tapslop.js'), u = q.dev.us/q.dev.dpr, Wc = Math.ceil(q.dev.W/q.dev.us), Hc = Math.ceil(q.dev.H/q.dev.us), area = Wc*Hc, HH = q.hud.hits;
           const nameOf = z => (T.find(t => t.x >= z.x - 2 && t.x + t.w <= z.x + z.w + 2 && t.y >= z.y - 2 && t.y + t.h <= z.y + z.h + 2) || {}).str || (typeof z.tip === 'string' ? 'tip ' + z.tip : z.act || '?');
           const seenR = new Set(); for (const h of HH){ if (!(h.fn || h.act) || h.bg || h.keep || TS.swallow(h) || h.w*h.h >= .3*area || h.w <= 0 || h.h <= 0) continue;
             if (h.x < 0 || h.y < 0 || h.x + h.w > Wc || h.y + h.h > Hc) continue;
@@ -722,13 +722,13 @@ const STATES = [
             // chip inside a banner, leaves the rest of it to the tap); an open tip's catch-anywhere (keep) is no fault: any tap
             // closes the tip first, as it should; two hits doing the same thing under the same words are one
             const pts = [[.5, .5], [.2, .5], [.8, .5], [.5, .25], [.5, .75]].map(([a, b]) => [h.x + h.w*a, h.y + h.h*b]), gots = pts.map(([px, py]) => TS.tapHit(HH, px, py, Wc, Hc, u));
-            if (gots.some(same)) continue; const got = gots[0]; if (got && got.keep) continue; if (got && nameOf(got) === nameOf(h) && nameOf(h) !== '?') continue;
+            if (gots.some(same)) continue; const got = gots[0]; if (got && (got.keep || /tipOpen = null|cardOpen = null/.test(String(got.fn)))) continue;      /* (an open tip's or card's own) */ if (got && nameOf(got) === nameOf(h) && nameOf(h) !== '?') continue;
             // drawn under what covers it (a map's or a sheet's target under a card over it) is no fault: only a button whose own words
             // were drawn after (over) what takes its tap, or that nothing takes, is one; a hit with no words of its own is left to the eye
             const ti = z => T.findIndex(t => t.x >= z.x - 2 && t.x + t.w <= z.x + z.w + 2 && t.y >= z.y - 2 && t.y + t.h <= z.y + z.h + 2), hi = ti(h);
             if (hi < 0) continue; if (got){ const gi = ti(got); if (gi >= 0 && gi > hi) continue; }
             const k = `${Math.round(h.x)},${Math.round(h.y)}`; if (seenR.has(k)) continue; seenR.add(k);
-            reach.push(`"${String(nameOf(h)).slice(0, 30)}" at ${k} is covered: a tap on it reaches ${got ? `"${String(nameOf(got)).slice(0, 30)}" at ${Math.round(got.x)},${Math.round(got.y)} ${Math.round(got.w)}x${Math.round(got.h)} (${String(got.fn || got.act || got.tip || '').replace(/\s+/g, ' ').slice(0, 50)})` : 'nothing'}`); } }
+            reach.push(`"${String(nameOf(h)).slice(0, 30)}" at ${k} ${Math.round(h.w)}x${Math.round(h.h)} is covered: a tap on it reaches ${got ? `"${String(nameOf(got)).slice(0, 30)}" at ${Math.round(got.x)},${Math.round(got.y)} ${Math.round(got.w)}x${Math.round(got.h)} (${String(got.fn || got.act || got.tip || '').replace(/\s+/g, ' ').slice(0, 50)})` : 'nothing'}`); } }
         // the dungeon's chronicle: six lines at most (the user, 19 Nov), each in full ("chronicle:")
         // floating words and numbers never over each other (iq-m5-324a, the user: a skill's name drawn on a damage number)
         const floatsBad = []; for (let i = 0; i < FLB.length; i++) for (let j = i + 1; j < FLB.length; j++){ const a = FLB[i], b2 = FLB[j]; if (a.x < b2.x + b2.w - .5 && b2.x < a.x + a.w - .5 && a.y < b2.y + b2.h - .5 && b2.y < a.y + a.h - .5) floatsBad.push(`floating words drawn over each other: "${a.text}" and "${b2.text}"`); }
