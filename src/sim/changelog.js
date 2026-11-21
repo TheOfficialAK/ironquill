@@ -22,6 +22,7 @@ export const CHANGELOG = [
     'Cloud saves land on a slow connection, one at a time; a new seat\'s buttons answer again.',
     'HEROES says where each one is; captains wear a sash; the guild\'s mount travels with them.',
     'Six chronicle lines in a dungeon, and floating words never cover each other.',
+  ]},
   {v: 'iq-m5-324b', date: '21 Nov', lines: [
     'Gear goes to the founders first, then seats 5 and 6; a rider takes upgrades out. Saving, the Steward stops forge work.',
     'Dungeon nights follow the realm\'s clock: in at nightfall, up at dawn.',
