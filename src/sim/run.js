@@ -2031,7 +2031,7 @@ function heroAct(run, h, foesNear){
   if (!foesNear.length) return false;
   h.act = null;
   if (h.readyT > run.t){ const nf = foesNear.filter(f => f.kind !== 'cage').sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0];      // readying a moment as the fight begins (iq-m5-327): the back line steps to its ground, the rest turn to the foe
-    if (nf){ h.facing = (nf.x - h.x - (nf.y - h.y)) > 0 ? 1 : -1; if (BACKLINE.has(c.role)) backline(run, h, c, nf, foesNear); else if (dist(h, nf) > c.range + 1.2) moveToward(run, h, nf.x, nf.y, c.speed, {near: c.range + 1}); }      /* (the blades close as they ready) */ h.still = 'readying'; h.stillT = run.t; return true; }
+    if (nf){ h.facing = (nf.x - h.x - (nf.y - h.y)) > 0 ? 1 : -1; if (BACKLINE.has(c.role)) backline(run, h, c, nf, foesNear); else if (dist(h, nf) > c.range + .3) moveToward(run, h, nf.x, nf.y, c.speed, {near: c.range + .2}); }      /* (the blades close as they ready) */ h.still = 'readying'; h.stillT = run.t; return true; }
   classCore(run, h, foesNear, allies);      // the rogue's hiding, the warlock's fiend, the bard's verse (part B)
   // interrupts: the knight's shield bash up close, the ranger's pinning shot from range
   if (interruptStep(run, h, foesNear)) return true;
