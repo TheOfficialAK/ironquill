@@ -133,4 +133,29 @@ export async function guild(){
   return out;
 }
 
-if (import.meta.url === 'file://' + process.argv[1]){ for (const k of (process.argv[2] || 'night,gear,guild').split(',')){ const r = await ({night, gear, guild})[k](); for (const f of r) console.log(k, f.sev, f.text); } }
+/* resources first (the user, 21 Nov): whenever the founders and others both want a limited thing, a founder never waits
+   behind one outside the Company, and seats 5 and 6 never behind the rest; amounts never change, only the order */
+export async function served(){
+  const out = [], err = (t, w) => out.push(F('error', NAME, t, w || 'src/sim/served.js'));
+  const SV = await imp('src/sim/served.js'), SK = await imp('src/sim/skills.js'), RNG = await imp('src/sim/rng.js'), WI = await imp('src/sim/wishes.js'), CA = await imp('src/sim/care.js'), GF = await imp('src/sim/gearfirst.js');
+  const mk = async () => { const g = await guildWith({lv: 30, hands: 6}); g.heroes.Hand0.cls = 'ranger'; g.heroes.Hand0.lv = 60; g.heroes.Seat5 = {cls: 'ranger', lv: 50, acumen: .6, traits: [], gear: {}, duty: 'party', perks: [], xp: 0}; g.company.members.push('Seat5'); return g; };
+  { const g = await mk(); if (SV.servedTier(g, 'Wren') !== 0 || SV.servedTier(g, 'Seat5') !== 1 || SV.servedTier(g, 'Hand0') !== 2) err('The order of service is not founders, then seats 5 and 6, then the rest.');
+    const o = GF.gearOrder(g); if (o.indexOf('Seat5') > o.indexOf('Hand0') || o.indexOf('Wren') > o.indexOf('Seat5')) err('The gear order puts the rest before seats 5 and 6, or them before a founder.', 'src/sim/gearfirst.js'); }
+  // a skill book of the ranger's: Wren (a founder) before Seat5 (seat 5) before Hand0 (higher in level, outside the Company)
+  { const g = await mk(); const r = SK.gainBook(g, RNG.rng(11), 'a test', 'ranger'); if (r && r.who !== 'Wren') err(`A ranger's skill book went to ${r.who} before Wren, a founder.`, 'src/sim/skills.js');
+    const g2 = await mk(); delete g2.heroes.Wren; g2.company.members = g2.company.members.filter(n => n !== 'Wren'); const r2 = SK.gainBook(g2, RNG.rng(11), 'a test', 'ranger'); if (r2 && r2.who !== 'Seat5') err(`A ranger's skill book went to ${r2.who} before seat 5.`, 'src/sim/skills.js'); }
+  // the Steward's wish: a founder's newer wish before an older one outside the Company
+  { const g = await mk(); g.realm.rank = 'C'; const L = WI.fixWishes(g); L.push({id: 'Hand0:1', hero: 'Hand0', kind: Object.keys(WI.WISHES)[0], day: 1, until: 999, cost: 10, state: 'open'}, {id: 'Brann:5', hero: 'Brann', kind: Object.keys(WI.WISHES)[0], day: 5, until: 999, cost: 10, state: 'open'});
+    const w = WI.openWishes(g).sort((a, b) => SV.servedTier(g, a.hero) - SV.servedTier(g, b.hero) || a.day - b.day)[0]; if (w.hero !== 'Brann') err('The Steward would grant a wish outside the Company before a founder\'s.', 'src/sim/wishes.js');
+    const src0 = src('src/sim/wishes.js'); if ((src0.match(/servedTier\(g, a\.hero\)/g) || []).length < 2) err('The Steward\'s wishes are not taken in the order of service.', 'src/sim/wishes.js'); }
+  // one field dressing, two wounded with the Company: the founder first
+  { const g = await mk(); g.realm.trip = {phase: 'home', place: 'town', party: ['Seat5', 'Brann', 'Wren', 'Odrin', 'Brynja'], carry: [], events: [], mods: {}}; const K = CA.fixCare(g); K.dress = 1; K.draught = 0;
+    for (const n of ['Seat5', 'Brann']) g.heroes[n].injuredUntil = (g.clock || 0) + 20*75; CA.careHour(g);
+    if (!(g.heroes.Brann.care && g.heroes.Brann.care.dressed) || (g.heroes.Seat5.care && g.heroes.Seat5.care.dressed)) err('The only field dressing went to seat 5 before Brann, a founder.', 'src/sim/care.js'); }
+  // the rest read in the order of service (static: forge work and gems, commissions, scar care, the shop, tomes, trainers)
+  { const need = [['src/sim/forge.js', /rank\.get\(a\.n\)/, 'forge work'], ['src/sim/forge.js', /servedTier\(g, n\)/, 'commissions'], ['src/sim/town.js', /byServed\(g, Object\.keys\(g\.heroes\)\)/, 'scar care'], ['src/sim/town.js', /servedEntries\(g\)\)\{ if \(!canUse/, 'the Steward\'s shopping'],
+      ['src/sim/skills.js', /servedTier\(g, a\[0\]\) - servedTier\(g, b\[0\]\) \|\| \(b\[1\]\.lv \|\| 1\) - \(a\[1\]\.lv \|\| 1\)\)\[0\]/, 'mastery tomes'], ['src/sim/trainers.js', /servedEntries\(g\)/, 'trainers\' lessons'], ['src/sim/care.js', /byServed\(g, withCo\(g\)\)/, 'care supplies']];
+    for (const [f, re, what] of need) if (!re.test(src(f))) err(`${what} is not handed out in the order of service.`, f); }
+  return out; }
+
+if (import.meta.url === 'file://' + process.argv[1]){ for (const k of (process.argv[2] || 'night,gear,guild,served').split(',')){ const r = await ({night, gear, guild, served})[k](); for (const f of r) console.log(k, f.sev, f.text); } }

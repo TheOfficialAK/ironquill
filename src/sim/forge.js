@@ -6,6 +6,7 @@
    wage, until let go or left unpaid), a master works twice as fast and is better at their own craft. The guild can
    keep all four in time. The Steward works the forge by the Charter's Purse.
    Everything here runs on the hall clock and is seeded from it, so it replays exactly. */
+import { servedTier, byServed, servedEntries } from './served.js';      // resources first: the founders, then seats 5 and 6, then the rest (iq-m5-324b)
 import { whole } from './numfmt.js';
 import { dateWord } from './calendar.js';
 import { awayNames } from './company.js';
@@ -456,7 +457,7 @@ export function stewardCommission(g, may, acted){
     let best = null;
     for (const [n, h] of Object.entries(g.heroes)) for (const s of MASTERS[id].slots){
       const gain = commGain(g, n, s) + (C.includes(n) ? .15 : 0); if (gain < .2 || commissionsOut(g).some(c => c.hero === n && c.slot === s)) continue;
-      if (!best || gain > best.gain || (gain === best.gain && n < best.n)) best = {n, s, gain}; }
+      const t = servedTier(g, n); if (!best || t < best.t || (t === best.t && (gain > best.gain || (gain === best.gain && n < best.n)))) best = {n, s, gain, t}; }      /* (the founders first, then seats 5 and 6, then the rest, iq-m5-324b) */
     if (!best) continue; const c = commCost(g, g.heroes[best.n], best.s);
     if (!may(g, 'commission', c.gold + c.buy)) return false;
     if (!orderCommission(g, id, best.n, best.s, 'steward')){ acted(g); return true; } }

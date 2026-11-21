@@ -666,7 +666,7 @@ const HOW = {
   tabHall: 'Tap HALL at the bottom; drag to look round, tap a room\'s name plate on the map for its sheet, or a plate on the card.',
   waits: 'Tap the button on the line: it goes straight there. The dot goes when it is dealt with (the request answered, the room started, the path chosen, the haul read), or once you have opened the quest book or NOTICES.',
   tabGuild: 'Tap GUILD at the bottom; each tile on it opens one part of the guild, and the gold opens the ledger.',
-  captain: 'A hero on the Squads job can captain at level 20 with the knack (good wits, steady traits; rarely the lazy or greedy). The Steward picks each squad\'s captain; to choose another, tap CAPTAIN on a squad on THE MUSTER BOARD. Hire sharp recruits and level them; raise Captains\' Row (rank C) to house them.',
+  captain: 'A hero on the Squads job can captain at level 20 with the knack (good wits, steady traits). The Steward picks each squad\'s captain; to choose another, tap CAPTAIN on THE MUSTER BOARD. Raise Captains\' Row (rank C) to house them.',
   muster: 'Open THE MUSTER BOARD on the HEROES list, the MUSTER tile on the Guild screen, the Charter or LODGINGS. Tap CHANGE ORDER by a squad to give it a standing order.',
   orders: 'On THE MUSTER BOARD, tap CHANGE ORDER by a squad and pick one, or LEAVE IT TO THE STEWARD. With fewer than three squads the Steward has them all take contracts.',
   'order:contracts': 'On THE MUSTER BOARD, CHANGE ORDER, then TAKE CONTRACTS. The Steward\'s choice for most squads.',
