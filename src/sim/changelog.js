@@ -6,8 +6,8 @@
 export const CHANGELOG = [
   {v: 'iq-m5-327', date: '21 Nov', lines: [
     'Fights start with a moment to spot and ready; see them first and you are ready first.',
-    'Nobody stands about in a fight. Packs and ambushers come on at once.',
-    'The crusade and Grade II wins push the Cult back; its raids are warned a day ahead; squads answer urgent notices.',
+    'Nobody stands about in a fight; packs and ambushers come on at once; squads answer urgent notices.',
+    'The crusade and Grade II wins push the Cult back; raids are warned a day ahead; a fortnight\'s crusade finds its leader.',
   ]},
   {v: 'iq-m5-326', date: '21 Nov', lines: [
     'The Company chats like friends: food, sleep, the weather, the road, teasing and running jokes.',

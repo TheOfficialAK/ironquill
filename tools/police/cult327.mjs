@@ -27,6 +27,8 @@ export async function measure(){
       TN.fixTown(g).urgent = {site: site.id, until: g.clock + 2*Re.DAY, why: 'test'}; rec.urgentTaken = SQ.urgentFor(g, q) === site;
       const q2 = Object.assign({}, q, {id: 2, name: 'Second', trip: {site: site.id, urgent: true}}); S.list.push(q2); rec.urgentOne = SQ.urgentFor(g, q) === null; S.list.pop();
       TN.fixTown(g).urgent.until = g.clock + .5*Re.HOUR; rec.urgentLate = SQ.urgentFor(g, q) === null; }
+    { const AR = await imp('src/sim/arcs.js'), P = AR.ARCS.find(a => a.id === 'cult_preacher'), g = fresh(); C.fixCult(g).threat = 10; const F = C.fixFund(g); F.pool = 1e6;
+      F.days = 13; rec.preacher13 = !!P.when(g); F.days = 14; rec.preacher14 = !!P.when(g); F.days = 0; C.fixCult(g).threat = 36; rec.preacher35 = !!P.when(g); }
   } finally { Date.now = now0; }
   return rec; }
 export function judge(r){ const out = [], bad = t => out.push(F('error', 'cult', t, AT));
@@ -40,10 +42,11 @@ export function judge(r){ const out = [], bad = t => out.push(F('error', 'cult',
   if (!r.urgentTaken) bad('A squad on "take contracts" did not take up an urgent notice it could reach in time.');
   if (!r.urgentOne) bad('A second squad took up an urgent notice another squad already answers.');
   if (!r.urgentLate) bad('A squad took up an urgent notice it could not reach before it came down.');
+  if (r.preacher13 || !r.preacher14 || !r.preacher35) bad(`The Ash Preacher's hunt under the crusade: ${r.preacher13 ? 'opened after 13 days at a low threat' : !r.preacher14 ? 'did not open after 14 days of crusade' : 'did not open at a threat of 36 while funded'}.`);
   return out; }
 export async function sim(){ const r = await measure(), out = judge(r);
   out.push(F('info', 'cult', `The Cult: a Grade II win -${r.win2}, a Grade IV -${r.win4}; the crusade -${r.fallD} a day at rank D, -${r.fallA} at A, held at 0; raids warned a day ahead ${r.warnFirst ? 'yes' : 'no'}; squads on urgent notices ${r.urgentTaken && r.urgentOne && r.urgentLate ? 'yes' : 'no'}.`, AT));
   return out; }
-export function canary(){ const ok = {win2: 2, win4: 6, fallD: 1.5, fallA: 1.05, floor: 0, riseOff: 1.9, warned: true, warnFirst: true, warnFeed: true, urgentTaken: true, urgentOne: true, urgentLate: true};
-  const bads = [{win2: 0}, {fallD: -.8}, {floor: -.6}, {warnFirst: false}, {urgentTaken: false}].map(b => Object.assign({}, ok, b));
+export function canary(){ const ok = {win2: 2, win4: 6, fallD: 1.5, fallA: 1.05, floor: 0, riseOff: 1.9, warned: true, warnFirst: true, warnFeed: true, urgentTaken: true, urgentOne: true, urgentLate: true, preacher13: false, preacher14: true, preacher35: true};
+  const bads = [{win2: 0}, {fallD: -.8}, {floor: -.6}, {warnFirst: false}, {urgentTaken: false}, {preacher14: false}].map(b => Object.assign({}, ok, b));
   return !judge(ok).length && bads.every(b => judge(b).length); }

@@ -82,7 +82,7 @@ export function cultAfterContract(g, site, R){
    ambushes), its raids on towns a third rarer (the wardens), and the spies bring on sooner the hunt for its leader, the
    last chapter of the Ashen Cult's story (the Ash Preacher's arc opens at a threat of 35 instead of 50, sim/arcs.js;
    iq-m5-136, the user's point 17: once worded as a "last tale", which said nothing). State: R.cult.fund = {pool, paid, days, last}. */
-export const CRUSADE = {daily: 300, fall: 1.5, ease: .15, floor: .9, road: 1.5, towns: .65, preacher: 35};
+export const CRUSADE = {daily: 300, fall: 1.5, ease: .15, floor: .9, road: 1.5, towns: .65, preacher: 35, preacherDays: 14};
 /* how far the crusade pushes the meter back a day: 1.5 at rank D and below, a little less each rank above it */
 export const crusadeFall = g => Math.max(CRUSADE.floor, CRUSADE.fall - CRUSADE.ease*Math.max(0, rankIndex((g.realm && g.realm.rank) || 'F') - 2));
 export const fixFund = g => { const C = fixCult(g); if (!C.fund) C.fund = {pool: 0, paid: 0, days: 0, last: null}; return C.fund; };

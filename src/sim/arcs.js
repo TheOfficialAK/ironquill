@@ -168,7 +168,7 @@ export const ARCS = [
     reward: {gold: 1200, renown: 15}, end: 'The Tallow-gold debt is paid.'},
 
   // ---------------------------------------------------------------- the Cult, a rival, the Company's own
-  {id: 'cult_preacher', kind: 'cult', title: 'The Ash Preacher', region: null, gr: 4, when: g => ((g.realm.cult || {}).threat || 0) >= (crusadeOn(g) ? CRUSADE.preacher : 50), steps: [
+  {id: 'cult_preacher', kind: 'cult', title: 'The Ash Preacher', region: null, gr: 4, when: g => ((g.realm.cult || {}).threat || 0) >= (crusadeOn(g) ? CRUSADE.preacher : 50) || ((((g.realm.cult || {}).fund) || {}).days || 0) >= CRUSADE.preacherDays,      /* (or after a fortnight of crusade in all, whatever the meter reads: the spies find him; the user, 21 Nov) */ steps: [
     V('town', 'The Ash Preacher has been seen in Greywater\'s lanes. Go and find out where he sleeps.', 'In Greywater a beggar points the Company to a door in the lanes with ash on its step.'),
     RD(null, 'Follow the preacher\'s trail out of town.', 'On the road {hero} finds the preacher\'s trail: ash handprints on every milestone, pointing east.'),
     C('sixthdawn', 'Corner the Ash Preacher in the Sixth Dawn Sepulchre.', 'The Ash Preacher is cornered in the Sixth Dawn Sepulchre and preaches no more.', {cult: -15},
