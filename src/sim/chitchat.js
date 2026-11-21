@@ -28,7 +28,9 @@ import './talklines.js';      // the hook's banks, registered (sim/talklines/*.j
 import { joinStage, JOIN_TUNE, NEW_EX, NEW_SAY, ABOUT_NEW, CHORUS, sayHere } from './newtalk.js';      // a newcomer's weeks, and a full Company together (iq-m5-147)
 import { FOUNDER_PART } from './classes.js';
 import { washouts } from './roadcross.js';      // the bridges the flood took (iq-m5-216)
-import { growNow, GROW_SAY } from './growtalk.js';      // the guild growing: new hands, captains, squads, the hall filling (iq-m5-201)
+import { growNow, GROW_SAY } from './growtalk.js';
+import { canCaptain } from './muster.js';
+import { pairEx, groupEx, newbieEx, squadOf, squadSay, squadEx, FRIEND_TUNE } from './talklines/friends.js';      // friends' talk: running jokes, a full Company, a newcomer's questions, a squad and its captain (iq-m5-326)      // the guild growing: new hands, captains, squads, the hall filling (iq-m5-201)
 import { COMM_SAY, HEAT_SAY } from './heattalk.js';      // commissions and the Heat dial in talk (iq-m5-203)
 import { topicChat, topicExchange, otherLine, reunionExchange, TALKBANK_TUNE, friendHurt } from './talkbank.js';      // what is going on, as the builds since natural talk added it (iq-m5-202)
 
@@ -96,7 +98,7 @@ const WX_SAY = {rain: ['Rain again. My boots will never be dry.', 'At least the 
 const MATE_SAY = ['{mate} snores like a bear in a barrel.', 'Has anyone seen {mate}?', 'Your round, {mate}.', '{mate}\'s got sharper since the last job.', 'I\'d follow {mate} into any crypt. Don\'t tell them.',
   '{mate} still owes me a silver.', '{mate} keeps humming that same song.', 'Watch {mate}. They\'re up to something.', 'Who ate my pie? Was it you, {mate}?', 'I worry about {mate}. They push too hard.',
   '{mate} says the next one\'s easy. They always say that.', 'Somebody get {mate} a proper hat.', 'Did {mate} ever get that boot mended?', '{mate}\'s been quiet today.', 'I\'ll say this for {mate}: never late.'];
-const HALL_SAY = ['The hall looks better every week.', 'Remember when this was a ruin with a tent in it?', 'The Steward\'s got his ledger out again.', 'Home. Proper home.', 'Who left the forge door open?', 'The training yard needs new straw dummies.',
+const HALL_SAY = ['The hall looks better every week.', 'Every building with a roof on it now. Look at that.', 'The Steward\'s got his ledger out again.', 'Home. Proper home.', 'Who left the forge door open?', 'The training yard needs new straw dummies.',
   'I could sleep for a week in those bunks.', 'The cook\'s tried something new. I\'m not sure about it.', 'Somebody\'s always hammering.', 'Somebody\'s pinched my good blanket.', 'The new roof keeps the rain out. Mostly.', 'Smells like bread. Proper bread.',
   'Quiet without the Company here.', 'The dog\'s got into the kitchen again.', 'Somebody should mend that gate.'];
 const CAMP_SAY = ['Packs down. My shoulders thank you.', 'Unroll the bedrolls before it gets dark.', 'Who\'s got first watch?', 'Pass the bread, and the salt.', 'Another night under canvas.', 'Best part of any camp, a fire.', 'My boots are still wet.', 'One more job from here, then home.', 'Quiet out tonight. I don\'t trust it.',
@@ -183,6 +185,11 @@ export function heroChat(g, name, where, o, rnd){
     if (hk){ const tx = hk.text.replace(/^([a-z]+\|)+/, ''); add([tx], HOOK.chat, Object.assign({place: P ? P.name : '', mate: mates[0] || ''}, hk.slots), 'hook:' + hk.kind); }
     // everyday small talk here, in the speaker's voice (sim/everyday.js): the most of what people say is about nothing much
     if (h0){ const gr = friendHurt(g, Object.assign({name, mates}, o)), ev = everydaySay(where, voiceFor(h0), gr, ctxOf(g, Object.assign({}, o, {grave: gr}))).map(bare); add(ev, EVERY.chat, {mate: mates[0] || ''}, 'everyday'); } }
+  // a squad's captain talks like the leader of a small band, its members defer to them (iq-m5-326): at the hall and in
+  // a town, wherever the squad's heroes are seen
+  if (where === 'hall' || where === 'town'){ const q = squadOf(g, name), h0 = g.heroes[name];
+    if (q && h0 && g.heroes[q.leader] && canCaptain(g.heroes[q.leader])){ const gr = friendHurt(g, Object.assign({name, mates}, o)), cap = q.leader === name;
+      add(squadSay(cap, voiceFor(h0), gr, q.leader), FRIEND_TUNE.squad*(cap ? 1.4 : 1), {}, 'squad'); } }
   if (!pool.length) return null;
   // a line said lately (by anyone) is not said again inside the span (iq-m5-114); a pool with nothing fresh steps aside
   for (const p of pool) p[0] = p[0].filter(t => !saidLately(null, fill(t, p[2]))); const live = pool.filter(p => p[0].length); if (!live.length) return null;
@@ -242,8 +249,16 @@ export function heroExchange(g, name, where, o, rnd){
   // the speaker opens (else another of them, when nothing fits the speaker); one of the others answers. Those who may
   // answer are drawn from everyone there (iq-m5-147: before, only the first three, so a fifth or sixth never answered)
   const pool = mates.slice(); for (let i = pool.length - 1; i > 0; i--){ const j = Math.floor(r()*(i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  // everyday small talk, talked over (sim/everyday.js): the speaker opens, one of the others answers
-  if (r() < EVERY.ex && pool.length){ const gx = friendHurt(g, Object.assign({name, mates: mates.map(m => m.name)}, o)), x = everydayEx(where, voiceFor(g.heroes[name] || {}), r, gx, ctxOf(g, Object.assign({}, o, {grave: gx}))); if (x && !saidLately(null, x[0])) return {text: x[0], by: name, mood: null, fam: 'everyday', reply: {name: pool[0].name, text: x[1]}}; }
+  // friends' talk (iq-m5-326): two founders' running joke, a newcomer's everyday question, a captain and their squad
+  { const gx = friendHurt(g, Object.assign({name, mates: mates.map(m => m.name)}, o)), said = t => saidLately(null, t);
+    if (r() < FRIEND_TUNE.pair){ const pj = pairEx([name, ...mates.map(m => m.name)], r, gx, said); if (pj && pj.a === name) return {text: pj.lines[0], by: name, mood: null, fam: 'friends', reply: {name: pj.b, text: pj.lines[1]}, more: pj.lines.slice(2).map((t, i) => ({name: i % 2 ? pj.b : pj.a, text: t}))}; }
+    const nw = [name, ...mates.map(m => m.name)].find(n => joinStage(g, n)), fd = [name, ...mates.map(m => m.name)].find(n => FOUNDER_PART[n]);
+    if (nw && fd && (name === nw || name === fd) && r() < FRIEND_TUNE.newbie){ const x = newbieEx(r, gx, said); if (x){ const a = x.first === 'N' ? nw : fd, b = a === nw ? fd : nw; if (a === name) return {text: x.lines[0], by: a, mood: null, fam: 'friends', reply: {name: b, text: x.lines[1]}}; } }
+    const q = squadOf(g, name); if (q && q.leader === name && canCaptain(g.heroes[name]) && r() < FRIEND_TUNE.squadEx){ const sm = mates.filter(m => (q.members || []).includes(m.name)); if (sm.length){ const x = squadEx(r, gx); if (x && !said(x[0])) return {text: x[0], by: name, mood: null, fam: 'squad', reply: {name: sm[0].name, text: x[1]}, more: x.slice(2).map((t, i) => ({name: i % 2 ? sm[0].name : name, text: t}))}; } }
+    if (mates.length >= 4 && r() < FRIEND_TUNE.group){ const gl = groupEx(where, mates.length + 1, r, gx, said); if (gl){ const who = pool.slice(); return {text: gl[0], by: name, mood: null, fam: 'friends', reply: {name: who[0].name, text: gl[1]}, more: gl.slice(2).map((t, i) => ({name: who[(i + 1) % who.length].name, text: t}))}; } } }
+  // everyday small talk, talked over (sim/everyday.js): the speaker opens, one of the others answers (and, with friends'
+  // talk, it may drift on a line or two)
+  if (r() < EVERY.ex && pool.length){ const gx = friendHurt(g, Object.assign({name, mates: mates.map(m => m.name)}, o)), x = everydayEx(where, voiceFor(g.heroes[name] || {}), r, gx, ctxOf(g, Object.assign({}, o, {grave: gx}))); if (x && !saidLately(null, x[0])) return {text: x[0], by: name, mood: null, fam: 'everyday', reply: {name: pool[0].name, text: x[1]}, more: x.slice(2).map((t, i) => ({name: i % 2 ? pool[0].name : name, text: t}))}; }
   const c = moodExchange(ctx, [me, ...pool.slice(0, 3)], r, null, true); if (!c) return null;
   const [a, b] = c.lines; return {text: a.text, by: a.h.name, mood: c.mood, fam: c.fam, reply: b ? {name: b.h.name, text: b.text} : null};
 }

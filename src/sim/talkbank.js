@@ -572,7 +572,7 @@ export const TOPICS = [
   /* dungeons that fill again and rumours that are sometimes wrong (iq-m5-188) */
   {id: 'refill', feat: ['iq-m5-188'], where: 'hall,town,camp', w: 1.3,
     live: g => { const S = (g.realm && g.realm.sites) || {}; for (const id of Object.keys(S)){ const f = S[id] && S[id].fill; if (f && f.k === 'new' && liveSite(id)) return {site: siteName(id), coming: f.at != null && day(g) < f.at}; } return null; },
-    say: L('Something new has moved into {site}.', 'tense|We cleared {site}, and now it\'s full again.', 'wry|You\'d think they\'d leave {site} alone once we\'d been.',
+    say: L('Something new has moved into {site}.', 'tense|{site}\'s full again. Somebody\'s moved right in.', 'wry|You\'d think they\'d leave {site} alone once we\'d been.',
       'There\'s been word of things on the move towards {site}.', 'Different tenants in {site} now. Different tricks.'),
     ex: L(['Is {site} full again already?', 'A week or so of quiet, then something always moves back in.'],
       ['tense|What\'s moved into {site}?', 'Not the old lot. Something from the wild near by.']),

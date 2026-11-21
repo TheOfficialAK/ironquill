@@ -73,7 +73,7 @@ export const SETUP = {
     'gloomy|Late enough that the singing has turned sad.', 'lively|Who is buying? Somebody is buying.'),
   camp: S('weary|My back will never forgive this ground.', 'merry|Nothing beats a fire and a full pot.', 'tense|Somebody keep an ear on the dark.', 'awed|Out here the sky goes on forever.',
     'gloomy|Cold rations and a damp blanket. Lovely.', 'merry|Pass the bread. And tell the one about the goat.'),
-  hall: S('merry|Home. Our own roof and our own beds.', 'lively|The hall grows every time we come back.', 'weary|I am sleeping until noon. Nobody wake me.', 'awed|Remember when this was a ruin and a tent?',
+  hall: S('merry|Home. Our own roof and our own beds.', 'lively|The hall grows every time we come back.', 'weary|I am sleeping until noon. Nobody wake me.', 'awed|Roofs on everything. Look at the place now.',
     'wry|The Steward has found another ledger. He looks thrilled.'),
   road: S('weary|How many more miles?', 'lively|Open road and good company!', 'wry|Every milestone says the same thing: further.', 'tense|Quiet road. Too quiet for my liking.', 'awed|Look back. You can see how far we came.'),
   // the country and the kit this build added (iq-m5-209): the fen's peat and eel traps, the Reach's slag and old workings,

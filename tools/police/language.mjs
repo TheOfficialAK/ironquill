@@ -284,6 +284,8 @@ export async function wordsFit(){
   const flat = v => { const o = []; (function f(x, d){ if (d > 6 || x == null) return; if (typeof x === 'string') o.push(x); else if (Array.isArray(x)) x.forEach(y => f(y, d + 1)); else if (typeof x === 'object') Object.values(x).forEach(y => f(y, d + 1)); })(v, 0); return o; };
   sweep('chit-chat', flat(CC.CHITCHAT), speakers(CALL), {}); sweep('newcomers\' own words', flat([NT.NEW_EX, NT.NEW_SAY]), speakers(CALL), {});
   sweep('moods', flat([MD.SETUP, MD.REPLY]), speakers(CALL), {});
+  { const FR = await imp('src/sim/talklines/friends.js'), cut = L => L.flatMap(x => String(x).split(' / ').map(t => t.replace(/^[NF]: /, '').replace(/\{cap\}/g, 'Halvard')));      // friends' talk (iq-m5-326): every line to anyone of any calling
+    sweep('friends\' talk', cut(flat([FR.FRIENDS, FR.PAIRS.map(P => P.ex), FR.GROUP.map(G => G.lines), FR.NEWBIE, FR.SQUAD])), speakers(CALL), {}); }
   { const TR = await imp('src/sim/talkrun.js'); sweep('the dungeon\'s exchanges', flat(TR.RUN_BANK.map(E => E.ex)), speakers(CALL), {}, 'gated'); }
   { const PW = await imp('src/sim/powertalk.js'); sweep('legendary powers', flat([PW.POWER_TALK, PW.POWER_FIERCE]), speakers(CALL), {}, 'gated'); if (PW.FORGE_SAY) sweep('the forge\'s word', flat(PW.FORGE_SAY), speakers(CALL), {}); } if (TK.BATTLE) sweep('battle banter', flat(TK.BATTLE), speakers(CALL), {}, 'gated');
   // he and she: a conversation that calls someone he or she is the founders' alone (partFit locks every part)
