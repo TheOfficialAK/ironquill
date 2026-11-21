@@ -38,7 +38,7 @@ import { siteById } from './realm.js';
 import { BODY, bodyR, stepAround, friends, RANK } from './bodies.js';
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
-import { heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC, groundGoal, spotCtx, foeGround, passTarget, foeRole, weightRatio, skillOrder, skillGate, skillDone, masterCall, calledOf, guardOf, placeAdd, tacAudit, bigSkill, sharpOf } from './tactics.js';      // the fight plan for both sides (iq-m5-167, the battle AI's build 1)
+import { heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC, groundGoal, spotCtx, foeGround, passTarget, foeRole, weightRatio, skillOrder, skillGate, skillDone, masterCall, calledOf, guardOf, placeAdd, tacAudit, bigSkill, sharpOf, inLane as tacInLane } from './tactics.js';      // the fight plan for both sides (iq-m5-167, the battle AI's build 1)
 import { taleFoe, TALE } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
 import { SETS, SET_POWERS } from './setdata.js';      // item sets (iq-m5-217)
 import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight, awakeAtStart } from './dungeoncamp.js';
@@ -1961,6 +1961,13 @@ function shuffle(run, h, at, f){
 }
 /* holding off a foe that bites whoever hits it (a bulwark): out of its reach a pace and a half, circling a little, ready to
    go back in the moment it drops its guard (it stood the whole party still for six seconds: iq-m5-225) */
+/* a hero standing by in a friend's firing lane steps out of it (iq-m5-327: one waiting with no way on stood in the bow's
+   way); true when it stepped */
+function outOfLane(run, h){
+  for (const a of standing(run)){ if (a === h || !isRanged(a) || !a.target || !a.target.alive || a.target.team !== 1) continue; if (!tacInLane(a, a.target, [h])) continue;
+    const dx = a.target.x - a.x, dy = a.target.y - a.y, l = Math.hypot(dx, dy) || 1, sd = ((h.x - a.x)*dy - (h.y - a.y)*dx) >= 0 ? 1 : -1;
+    for (const k of [sd, -sd]){ const x = h.x + dy/l*.9*k, y = h.y - dx/l*.9*k; if (passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)){ moveToward(run, h, x, y, CLASSES[h.cls].speed, {near: .1}); return true; } } }
+  return false; }
 function holdOff(run, h, f){
   h.still = 'holding off'; h.stillT = run.t;      // (out of its reach, ready, until its guard drops: the stillness watchdog's reason, iq-m5-327)
   const c = CLASSES[h.cls], d0 = dist(h, f) || 1, want = BACKLINE.has(c.role) ? Math.max(d0, 3) : Math.max(2.3, (KF(f).range || 1.5) + 1);
@@ -2072,7 +2079,7 @@ function heroAct(run, h, foesNear){
   if (h.noWay && h.noWay.until > run.t && tgt && (tgt.id === h.noWay.id || (h.noWay.all && dist(h, tgt) > (c.range || 1) + .3)) && !cage){ const alt = h.noWay.all ? null : pool.filter(f => f !== tgt && f.kind !== 'cage' && f.alive).sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0];
     if (alt) tgt = alt; else { const fr = standing(run).filter(q => q !== h).sort((a, b) => dist(a, h) - dist(b, h) || a.id - b.id)[0];
       const FA = h.frA && Math.hypot(h.frA[0] - h.x, h.frA[1] - h.y) < .4 ? h.frA : (h.frA = [h.x, h.y, run.t]), go = fr && dist(fr, h) > 2.2 && run.t - FA[2] < 1;      /* (a friend it makes no way towards: it stands where it is) */
-      if (go) moveToward(run, h, fr.x, fr.y, c.speed, {near: 1.6}); else { shuffle(run, h, [h.x, h.y], tgt); h.still = 'no way to them'; h.stillT = run.t; } h.target = tgt; return true; } }      /* (beside the party, turned to the foe it cannot reach: iq-m5-327) */
+      if (go) moveToward(run, h, fr.x, fr.y, c.speed, {near: 1.6}); else if (!outOfLane(run, h)){ shuffle(run, h, [h.x, h.y], tgt); h.still = 'no way to them'; h.stillT = run.t; } h.target = tgt; return true; } }      /* (beside the party, turned to the foe it cannot reach: iq-m5-327) */
   h.target = tgt;
   if (h.holdWait){ h.holdWait = false; const P = run.tac && run.tac.plan;
     if (P && P.hold && !cage && dist(h, tgt) > c.range - .1){ if (Math.hypot(P.hold[0] - h.x, P.hold[1] - h.y) > .45) moveToward(run, h, P.hold[0], P.hold[1], c.speed, {near: .25}); else { shuffle(run, h, P.hold, tgt); h.still = 'holding a line'; h.stillT = run.t; } return true; } }
@@ -2425,7 +2432,11 @@ function foeAct(run, f){
   if (f.m && monsterAct(run, f, k, heroes, tgt)){ f.still = 'its role'; f.stillT = run.t; return; }      // (the reason it may stand, for the stillness watchdog: sim/watchdog.js, iq-m5-232)
   if (foeGround(run, f, k, tgt, heroes, (q, x, y) => moveToward(run, q, x, y, k.speed, {near: .2}))){ f.still = 'in formation'; f.stillT = run.t; return; }      // flight, a held passage's answer, formations (iq-m5-171)
   const fr = f.affixes && f.affixes.includes('frenzied') && f.hp < f.maxHp*.5, spd = k.speed*(fr ? 1.25 : 1);
-  const dd = dist(f, tgt), sees = los(run.d, f.x, f.y, tgt.x, tgt.y);
+  let dd = dist(f, tgt), sees = los(run.d, f.x, f.y, tgt.x, tgt.y);
+  // an archer whose mark is close round a corner (backing off from it and coming on again in turn, never loosing: iq-m5-327)
+  // takes another it can see, else covers the corner, bow up, until one shows
+  if (k.proj && !sees && dd < 3){ const o = heroes.filter(q => q !== tgt && los(run.d, f.x, f.y, q.x, q.y) && dist(f, q) < k.range*WX(run).range).sort((a, b) => dist(f, a) - dist(f, b) || a.id - b.id)[0];
+    if (o){ tgt = o; f.target = o; dd = dist(f, o); sees = true; } else { f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; f.still = 'covering the corner'; f.stillT = run.t; return; } }
   // an archer with a blade in its face steps back to shoot; backed into a corner where no step takes it further from the
   // blade, it shoots where it stands (it shuffled in a dead end beside the paladin with its bow down for ever, neither side
   // fighting the other: Sexton's Cellar, iq-m5-289)
@@ -4156,10 +4167,14 @@ function sceneFoe(run, f){
   const T0 = f.taunt > 0 && f.target && f.target.team === 0 && !f.target.downed && H.includes(f.target) ? f.target : null;
   const tgt = T0 || (D ? null : foeTarget(run, f, H, {los: (a, b) => los(run.d, a.x, a.y, b.x, b.y)})) || H.slice().sort((a, b) => dist(a, f) - dist(b, f))[0]; f.target = tgt;      // by role (iq-m5-167)
   if (f.great && beastAct(run, f, H, tgt, beApi(run))) return;      // a great beast's own moves (iq-m5-277, sim/beastfight.js)
-  if (!D && foeGround(run, f, k, tgt, H, (q, x, y) => moveToward(run, q, x, y, k.speed || 1.6, {near: .2}))) return;      // the road's archers behind their blades too (iq-m5-175: the full plan on the road)
+  if (!D && foeGround(run, f, k, tgt, H, (q, x, y) => moveToward(run, q, x, y, k.speed || 1.6, {near: .2}))){ f.still = 'in formation'; f.stillT = run.t; return; }      /* (the reason it may stand, as in a dungeon, iq-m5-327) */      // the road's archers behind their blades too (iq-m5-175: the full plan on the road)
   const dd = dist(f, tgt), sees = los(run.d, f.x, f.y, tgt.x, tgt.y);
   if (k.proj && dd < 2.2){ moveToward(run, f, f.x - (tgt.x - f.x), f.y - (tgt.y - f.y), k.speed); return; }
-  if (dd > (k.range || 1.1) - .05 || !sees){ moveToward(run, f, tgt.x, tgt.y, (k.speed || 1.6)*(D ? 1.35 : 1), {near: (k.range || 1.1)*.8}); return; }
+  if (dd > (k.range || 1.1) - .05 || !sees){ moveToward(run, f, tgt.x, tgt.y, (k.speed || 1.6)*(D ? 1.35 : 1), {near: (k.range || 1.1)*.8});
+    // (no way made at the Company for a few seconds, at a toll's chain or a wagon in the road: it holds its ground there,
+    // turned to them, as the Company holds its own line; the stillness watchdog's reason, iq-m5-327)
+    const A = f.scA; if (!A || Math.hypot(A[0] - f.x, A[1] - f.y) > .5 || dd < A[3] - .5) f.scA = [f.x, f.y, run.t, dd]; else if (run.t - A[2] > 3){ f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; f.still = 'holds its ground'; f.stillT = run.t; }
+    return; }
   f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1;
   if (f.cd <= 0){ f.cd = (k.rate || 1.3)*(.9 + run.r()*.25); const dmg = roll(run, k.dmg)*(f.scale || 1);
     if (k.proj) shoot(run, f, tgt, k.proj, dmg); else { f.anim.atk = .3; run.events.push({type: 'swing', id: f.id}); hurt(run, f, tgt, dmg, 'melee'); } }
