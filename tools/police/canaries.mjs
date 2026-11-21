@@ -21,6 +21,7 @@ import * as QL306 from './lights306.mjs';
 import * as RL306 from './rivallayout306.mjs';      /* BC7 */
 import * as MS307 from './masses307.mjs';      // the Quarter's lights (iq-m5-306)
 import * as TH307 from './talkhook.mjs';
+import * as FT327 from './fight327.mjs';      // fights start as fights do (iq-m5-327)
 import * as T326 from './talk326.mjs';      // memories rare and earned (iq-m5-326)
 import * as SW290 from './sweep290.mjs';      // the speed box wherever time runs (iq-m5-290)
 import * as MEM325 from './mem325.mjs';      // memory kept in bounds (iq-m5-325)
@@ -133,6 +134,7 @@ async function soundCanary(){ const R = await imp('src/sim/run.js');
   return play(7, false) !== play(7, true) ? [] : fail('sound', 'the sim check would not catch a cue read that nudged the run.', 'tools/police/sound283.mjs'); }
 
 export const CANARIES = [
+  {name: 'fights start realistically', guards: 'live:fights start realistically: the beat, ambushers, nobody still (iq-m5-327)', fn: async () => FT327.canary() ? [] : fail('fights start realistically', 'a record with no beat, a charger readying, a blow struck while readying, no hero readying or a foe still with no reason was not caught (or a clean one was).', 'tools/police/fight327.mjs')},
   {name: 'memories rare and earned', guards: 'sim:memories rare and earned, talk varied', fn: async () => (await T326.canary()) ? [] : fail('memories rare and earned', 'a span full of looking back, a memory said twice in a day or a hundred lines of one line was not caught.', 'tools/police/talk326.mjs')},
   {name: 'memory that keeps climbing', guards: 'live:a long watch holds its memory, then plays offline (iq-m5-325)', fn: async () => MEM325.canary() ? [] : fail('memory that keeps climbing', 'a watch whose heap and canvases kept climbing, with five towns kept, was not caught (or a watch that held was failed).', 'tools/police/mem325.mjs')},
   {name: 'rival compounds crossed', guards: 'data:rival compounds laid out their own way (iq-m5-306)', fn: async () => (await RL306.canary()) ? [] : fail('rival compounds crossed', 'a hall whose way in is walled off was not caught.', 'tools/police/rivallayout306.mjs')},

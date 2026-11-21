@@ -122,7 +122,8 @@ export const busySite = (g, id) => { const R = g.realm, T = R.trip;
 const busyPlace = (g, id) => { const R = g.realm, T = R.trip; return !!((T && (T.place === id || T.to === id || T.dest === id)) || R.next === id); };
 
 import { beastsDay } from './beasts.js';
-import { togetherDay, cultForced, cultHeld } from './together.js';      // guilds together (iq-m5-291, M6.3)
+import { togetherDay, cultForced, cultHeld } from './together.js';
+import { warnDay, squadHolds } from './cultwarn.js';      // a Cult raid on a town warned a day ahead (iq-m5-327)      // guilds together (iq-m5-291, M6.3)
 import { roomDay } from './waitroom.js';
 import { riftsDay } from './rifts.js';      // Hollow Rifts (M6.5)
 import { rivalDeed, rivalSays } from './rivals.js';
@@ -243,10 +244,11 @@ function cultRaids(g, D, r, day){
   // a raid an ally's scouts foretold (iq-m5-291, 14A: a town held together): it falls tonight on the town they named, on
   // a stream of its own, so the realm's other dice are as they were
   const FC = cultForced(g, day); if (FC) return heldTogether(g, D, FC, day);
-  if (cultThreat(g) < 60 || r() >= .15*(crusadeOn(g) ? CRUSADE.towns : 1)) return;      // the crusade's wardens make it rarer (sim/cult.js)
+  // decided the day before on a stream of its own and warned of (sim/cultwarn.js, iq-m5-327: fires seen in the hills); the
+  // crusade's wardens make it rarer (sim/cult.js)
+  const due = warnDay(g, day); if (!due) return;
   const T = g.realm.trip, here = T && T.phase === 'home' ? T.place : null;
-  const towns = PLACES.filter(p => p.kind !== 'camp' && p.kind !== 'fair');
-  const P = here && placeById(here) && r() < .35 ? placeById(here) : r.pick(towns); if (!P) return;
+  const P = placeById(due.place); if (!P) return;
   // the Treasury's works (sim/works.js): a place being rebuilt is never raided again until it is done, and a gatehouse or
   // a watchtower the guild built turns some raids away
   { const no = raidCheck(g, P.id, day); if (no){ if (no === 'guarded') feed(g, `The Ashen Cult came for ${P.name} in the night, found the watch the guild paid for on the walls, and melted back into the dark.`, {good: true}); return; } }
@@ -255,6 +257,12 @@ function cultRaids(g, D, r, day){
     feed(g, `The Ashen Cult came for ${P.name} in the night; the militia the guild drilled rang the watch bell, levelled its pikes on the green and drove them off. The stalls stand.`, {good: true}); return; }
   const L = fixLife(g), rec = L.places[P.id] || (L.places[P.id] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}), H = Math.floor((g.clock || 0)/HOUR);
   rec.raided = H + 24;
+  // a squad that rode out to hold it (sim/cultwarn.js): held, or beaten and the raid goes on
+  const SH = here === P.id ? null : squadHolds(g, due);
+  if (SH && SH.held){ addRegard(rec, 6); shiftThreat(g, -3, `${SH.q.name} held ${P.name} against the Cult`); D.raids.push({day, place: P.id, held: true, squad: SH.q.name});
+    feed(g, `The Ashen Cult fell on ${P.name} in the night, and ${SH.q.name} was waiting for it: the cultists were driven off.`, {good: true});
+    if (D.raids.length > 20) D.raids.splice(0, D.raids.length - 20); return; }
+  if (SH) feed(g, `${SH.q.name} could not hold ${P.name} against the Cult.`, {bad: true});
   if (here === P.id){
     const party = (T.party || []).filter(n => g.heroes[n]), hurt = r.pick(party);
     for (const n of party){ const h = g.heroes[n]; gainXp(h, n, Math.round(xpNeed(h.lv || 1)*.04)); }

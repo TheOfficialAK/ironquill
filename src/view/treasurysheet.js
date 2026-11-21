@@ -120,7 +120,7 @@ export function crusadeBlocks(h, g, x, w){
   const G = h.guild, Fd = fixFund(G), d = crusadeDays(G), on = crusadeOn(G), day = crusadeDaily(G), out = [];
   out.push(head(h, g, x, w, 'THE CRUSADE FUND', 'tre:crusade', on ? `${d} DAY${d === 1 ? '' : 'S'} LEFT` : 'NOT RUNNING', on ? GREEN : FAINT));
   out.push({h: 9, draw: by => bar(g, x + 10, by, w - 20, Math.min(1, d/28), '#d07a3a')});
-  out.push(h.tb(g, on ? `Soldiers on the roads, wardens at the temples, spies in the hills: the Cult rises two fifths slower, raids the roads and towns less, and the hunt for its leader, the Ash Preacher (the last chapter of the Cult's story), opens sooner. It spends ${n(day)} gold a day.` : `Paid in, it keeps soldiers on the roads and wardens at the temples against the Ashen Cult, at ${n(day)} gold a day. ${n(Fd.paid)} given so far.`, x + 10, w - 20, DIM, 4));
+  out.push(h.tb(g, on ? `Soldiers on the roads, wardens at the temples, spies in the hills: the Cult is pushed back a little every day, raids the roads and towns less, and the hunt for its leader, the Ash Preacher (the last chapter of the Cult's story), opens sooner. It spends ${n(day)} gold a day.` : `Paid in, it keeps soldiers on the roads and wardens at the temples against the Ashen Cult, at ${n(day)} gold a day. ${n(Fd.paid)} given so far.`, x + 10, w - 20, DIM, 4));
   out.push({h: 26, draw: by => { const bw = Math.floor((w - 28)/2);
     for (const [i, days] of [[0, 7], [1, 28]]){ const amt = days*day; btn(h, g, x + 10 + i*(bw + 8), by, bw, `GIVE ${n(amt)}`, () => { const why = giveCrusade(G, amt, 'you'); if (why) say(h, why); else { save(h); say(h, `${days} more days of the crusade.`); } }, G.gold >= amt ? GOLD : FAINT); } }});
   return out;

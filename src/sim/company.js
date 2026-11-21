@@ -23,6 +23,7 @@ import { baseFor, campWork } from './camps.js';
 import { chapterOpen } from './chapter.js';
 import { gamesSteer } from './games.js';
 import { rebuildSteer } from './works.js';
+import { cultSteer } from './cultwarn.js';      // a town the Cult means to fall on (iq-m5-327)
 import { trackedNext, questVisit } from './questlog.js';
 import { feastsAhead, feastAt, feastName, feastFor, FEASTS } from './places.js';
 import { heldByGear, smithDetour, wornEnough } from './wear.js';
@@ -288,7 +289,8 @@ export function stewardNext(g, place, peek){      // (peek: only looking, for th
   }
   // the quest the player tracks (sim/questlog.js, iq-m5-064): after the hall's needs and the wounded, before the Steward's own picks
   const TQ = trackedNext(g, place, peek); if (TQ) return TQ;
-  const RB = rebuildSteer(g, place); if (RB) return Object.assign({purpose: {k: 'rebuild'}}, RB);      // a town the guild is rebuilding sent word it needs hands (sim/works.js)
+  const RB = rebuildSteer(g, place); if (RB) return Object.assign({purpose: {k: 'rebuild'}}, RB);      
+  const CW = cultSteer(g, place); if (CW) return Object.assign({purpose: {k: 'cultwarn'}}, CW);      // Cult fires seen near a town within reach: stand with it (sim/cultwarn.js, the rebuilt town's reach)      // a town the guild is rebuilding sent word it needs hands (sim/works.js)
   // an escort travelling with the Company goes straight to its dungeon: no feast or detour first (iq-m5-060: the Company
   // fetched an escort, went to a feast, set out on another contract and sent them home, and fetched them again, for months)
   if (escortWaiting(g)) return {place: null, why: 'takes its escort into the quest\'s dungeon'};

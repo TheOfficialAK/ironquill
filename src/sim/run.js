@@ -2024,7 +2024,7 @@ function heroAct(run, h, foesNear){
   if (!foesNear.length) return false;
   h.act = null;
   if (h.readyT > run.t){ const nf = foesNear.filter(f => f.kind !== 'cage').sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0];      // readying a moment as the fight begins (iq-m5-327): the back line steps to its ground, the rest turn to the foe
-    if (nf){ h.facing = (nf.x - h.x - (nf.y - h.y)) > 0 ? 1 : -1; if (BACKLINE.has(c.role)) backline(run, h, c, nf, foesNear); } h.still = 'readying'; h.stillT = run.t; return true; }
+    if (nf){ h.facing = (nf.x - h.x - (nf.y - h.y)) > 0 ? 1 : -1; if (BACKLINE.has(c.role)) backline(run, h, c, nf, foesNear); else if (dist(h, nf) > c.range + 1.2) moveToward(run, h, nf.x, nf.y, c.speed, {near: c.range + 1}); }      /* (the blades close as they ready) */ h.still = 'readying'; h.stillT = run.t; return true; }
   classCore(run, h, foesNear, allies);      // the rogue's hiding, the warlock's fiend, the bard's verse (part B)
   // interrupts: the knight's shield bash up close, the ranger's pinning shot from range
   if (interruptStep(run, h, foesNear)) return true;
@@ -2341,12 +2341,14 @@ export const NOTICE = {past: .3, hear: 3.2, walk: 5};
 export function sightReach(run, f){ return Math.max((f && f.boss ? 7 : 5.2)*WX(run).sight, 5.5*lightOf(run) + NOTICE.past); }
 /* another party in reach of a foe: one fighting beside the Company, or one standing off from its fight (sim/meet.js standOff) */
 const fairGame = run => { const S = alliesOf(run); if (S.length) return S; const M = run.meet; return M && M.standT != null && M.standT >= run.tick - 1 ? (run.strangers || []).filter(s => s.alive && !s.downed) : []; };
+/* held up a moment behind one of its own as it closes: pressing in, a reason to stand (iq-m5-327, the stillness watchdog) */
+function pressed(run, f){ const B = f.bkBy; if (B && B.team === 1 && B.alive && f.bkTick >= run.tick - 2){ f.still = 'pressing in behind its own'; f.stillT = run.t; } }
 /* a foe that lost the party walks back to where it stood */
 function backToPost(run, f, k){ const P = f.post; f.backT = (f.backT || 0) + DT; if (!P || f.backT > 25 || Math.hypot(P[0] - f.x, P[1] - f.y) < .7){ f.back = false; f.backT = 0; return; } if (moveToward(run, f, P[0], P[1], (k.speed || 1.2)*.7, {near: .5})) f.back = false; }
 /* a foe that has just noticed the party: a beat to spot it, ready and come on (iq-m5-327, sim/opening.js); none for
    ambushers and chargers, nor in a road scene (its beats stage the meeting), a raid or a fight already on */
 function openBeat(run, f, caught){
-  if (run.scene || run.raid || f.kind === 'cage') return;
+  if (run.scene || run.raid || f.kind === 'cage' || !OPEN.on) return;
   f.openK = openKind(f); const b = foeBeat(f, {sharp: sharpOf(run, f), n: run.fightNo || 0, surprised: caught});
   f.openT = b > 0 ? run.t + b : 0; f.surprised = !!caught;
 }
@@ -2388,6 +2390,13 @@ function foeAct(run, f){
     if (s && run.meet && run.meet.O && run.meet.O.hp > TAC.allyHp && !(f.taunt > 0) && dist(s, f) < 3.4){ meetFoe(run, f, mApi(run)); return; }
     f.vsO = null; f.vsAlly = false; }
   if (!(f.taunt > 0) && run.tac && run.tac.plan && run.tac.plan.held){ const pt = passTarget(run, f, heroes); if (pt){ tgt = pt; f.target = pt; } }      // a held passage: a caster's blast into it (iq-m5-171, sim/tactics.js)
+  // closing in (iq-m5-327, the stillness watchdog: a servant stood two paces off its mark for ever, flanking and pressing
+  // in turn about at the edge between): a melee foe not a pace nearer its mark in two seconds goes for the nearest other
+  // hero a while; with none, held behind its own, it presses where it stands
+  if (!k.proj && !f.kit && !run.raid){ const dd0 = dist(f, tgt), A = f.closeA;
+    if (dd0 <= k.range + .1 || !A || A.id !== tgt.id || dd0 < A.d - .6) f.closeA = {id: tgt.id, d: dd0, t: run.t};
+    else if (run.t - A.t > 2){ f.alt = {not: tgt.id, until: run.t + 5}; f.closeA = null; }
+    if (f.alt && f.alt.until > run.t && tgt.id === f.alt.not && !(f.taunt > 0)){ const o = heroes.filter(q => q.id !== f.alt.not).sort((a, b) => dist(f, a) - dist(f, b) || a.id - b.id)[0]; if (o){ tgt = o; f.target = o; } } }
   if (f.openT > run.t){ f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; f.still = 'spotting them'; f.stillT = run.t; return; }      // spotting them, readying, then coming on (iq-m5-327, sim/opening.js)
   if (f.kit && bossAct(run, f, k, heroes, tgt)) return;
   if (f.m && monsterAct(run, f, k, heroes, tgt)){ f.still = 'its role'; f.stillT = run.t; return; }      // (the reason it may stand, for the stillness watchdog: sim/watchdog.js, iq-m5-232)
@@ -2405,8 +2414,9 @@ function foeAct(run, f){
   if (dd > kr - .05 || !sees){
     if (!k.proj && !f.kit){ const fp = tacFlank(run, f, tgt, heroes); if (fp && passable(run.d, Math.floor(fp[0]), Math.floor(fp[1]), run.gateOpen) && !solidAt(run, fp[0], fp[1])){ moveToward(run, f, fp[0], fp[1], spd, {near: .5}); return; } }      // from Grade III a pack goes round the tank's flank (sim/tactics.js)
     // close in on a free side of the target: a crowd surrounds rather than queues behind its own (and leaves gaps to move through)
-    if (!k.proj && sees && dd < 2.6 && !f.kit && (f.m || f.summoned) && !run.raid){ const [px, py] = flankPoint(run, f, tgt, Math.max(.7, k.range*.8)); moveToward(run, f, px, py, spd, {near: .12}); return; }
-    moveToward(run, f, tgt.x, tgt.y, spd, {near: kr*.8}); return; }
+    f.flanking = !k.proj && sees && dd < (f.flanking ? 3.2 : 2.6) && !f.kit && (f.m || f.summoned) && !run.raid;      // (an edge between flanking and coming straight on: once round, it keeps to it)
+    if (f.flanking){ const [px, py] = flankPoint(run, f, tgt, Math.max(.7, k.range*.8)); moveToward(run, f, px, py, spd, {near: .12}); pressed(run, f); return; }
+    moveToward(run, f, tgt.x, tgt.y, spd, {near: kr*.8}); pressed(run, f); return; }
   f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1;
   if (f.cd <= 0){ f.cd = k.rate*(fr ? .6 : 1)*(.9 + run.r()*.25);
     const dmg = roll(run, k.dmg)*f.scale*(f.kit ? enrageMul(f) * (f.shield > 0 ? 1.2 : 1) : 1);
@@ -2450,7 +2460,7 @@ function niche(run, f){
 function dormantStep(run, f, heroes){
   const near = heroes.find(h => dist(f, h) < 2.3);
   if (!near) return false;
-  f.dormant = false; f.aware = true; f.anim.cast = .6; if (run.talk) run.talk.woke = run.t; run.events.push({type: 'wake', x: f.x, y: f.y, id: f.id, el: f.k.trait === 'lurk' ? 'water' : 'frost'});
+  f.dormant = false; f.aware = true; f.woke = true; f.anim.cast = .6; if (run.talk) run.talk.woke = run.t; run.events.push({type: 'wake', x: f.x, y: f.y, id: f.id, el: f.k.trait === 'lurk' ? 'water' : 'frost'});
   if (!run.wokeLog || run.t - run.wokeLog > 6){ run.wokeLog = run.t; logLine(run, WAKE_WORDS[f.k.trait] ? WAKE_WORDS[f.k.trait](f.name.toLowerCase().replace(/^an? /, 'a ')) : f.k.trait === 'lurk' ? `The water stirs: ${f.name.toLowerCase().replace(/^an? /, '')} lunges up at ${near.name}!` : `Something stirs in a wall-niche: ${f.name.toLowerCase().replace(/^an? /, '')} wakes and climbs down.`, 'warn'); }
   return true;
 }
@@ -2736,9 +2746,9 @@ function bossAct(run, f, k, heroes, tgt){
     // (cornered, the step away going nowhere for a moment, it stands and shoots where it is: it stood with its staff down
     // against a wall while the party cut down its servants, iq-m5-327)
     const close = heroes.find(h => dist(f, h) < 3.2);
-    if (close){ const x0 = f.x, y0 = f.y; moveToward(run, f, f.x - (close.x - f.x), f.y - (close.y - f.y), k.speed);
-      f.corner = Math.hypot(f.x - x0, f.y - y0) > .01 ? 0 : (f.corner || 0) + DT; if (f.corner < .6) return true; }
-    else f.corner = 0;
+    if (close && !(f.cornerT > run.t)){ const A = f.cornerA && Math.hypot(f.x - f.cornerA[0], f.y - f.cornerA[1]) < .5 ? f.cornerA : (f.cornerA = [f.x, f.y, run.t]);
+      if (run.t - A[2] < .8){ moveToward(run, f, f.x - (close.x - f.x), f.y - (close.y - f.y), k.speed); return true; }
+      f.cornerT = run.t + 2.5; f.cornerA = null; }      // (half a pace in nearly a second: it is cornered, and fights where it stands a while)
     return false;
   }
   if (f.kit === 'sentinel'){
@@ -3363,7 +3373,7 @@ function onArrive(run, g){
 /* a fight begins (iq-m5-327, sim/opening.js): the heroes ready a moment, unless they saw the foes first and set up as
    they closed, or the last fight ended a moment ago; a word for it through the talk (cosmetic: the banter stream) */
 function openFight(run, heroes, near){
-  if (run.scene || run.raid) return;
+  if (run.scene || run.raid || !OPEN.on) return;
   const again = run.t - (run.fightEnd == null ? -99 : run.fightEnd) < OPEN.again;
   const first = near.some(f => f.surprised && f.openT > run.t), caught = near.some(f => f.openK === 'charge' || f.openK === 'ambush');
   if (!again && !first) for (const h of heroes) h.readyT = run.t + heroBeat(h, {caught});
@@ -4226,7 +4236,7 @@ function sceneCore(run){
     if (D) for (const u of [D.hero, D.foe]){ if (!u) continue; if (u._dhp != null && u.hp > u._dhp) u.hp = u._dhp + (u.hp - u._dhp)*DUEL_MEND; u._dhp = u.hp; }
     tacStep(run, H, D ? [] : live.filter(f => H.some(h => dist(f, h) < 14)));      // the fight plan (iq-m5-167); a duel is one against one
     for (const h of H){ const near = D ? (h === D.hero ? live : []) : live.filter(f => dist(f, h) < 14); if (heroAct(run, h, near)) continue;
-      if (D && h !== D.hero){ const [tx, ty] = around(sceneSpot(run, 'north'), h.slot); if (Math.hypot(tx - h.x, ty - h.y) > .5) moveToward(run, h, tx, ty, CLASSES[h.cls].speed*WALK, {near: .3}); } }
+      if (D && h !== D.hero){ const [tx, ty] = around(sceneSpot(run, 'north'), h.slot); if (Math.hypot(tx - h.x, ty - h.y) > .5) moveToward(run, h, tx, ty, CLASSES[h.cls].speed*WALK, {near: .3}); else { h.facing = (D.hero.x - h.x - (D.hero.y - h.y)) > 0 ? 1 : -1; h.still = 'watching the duel'; h.stillT = run.t; } } }      // (the others stand back and watch it, turned to it: iq-m5-327)
     for (const f of run.foes) if (f.alive) sceneFoe(run, f);
     if (run.bt) beastTick(run, H, beApi(run));      // the marked ground, the pack, the fall back (iq-m5-277)
     for (const h of run.heroes) if (h.downed) S.downed.add(h.name);

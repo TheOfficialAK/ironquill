@@ -31,7 +31,7 @@ export function play(site, seed, party = 'four', o = {}){
 }
 if (import.meta.url === 'file://' + process.argv[1]){
   const spec = process.argv[2] || 'grade:3', sd = (process.argv[3] || '5000-5001').split('-').map(Number), party = process.argv[4] || 'four', trace = process.argv[5] === '1';
-  const sites = spec.startsWith('grade:') ? SITES.filter(s => s.grade === +spec.slice(6) && !s.dyn) : spec.split(',').map(id => SITES.find(s => s.id === id)).filter(Boolean);
+  const sites = spec.startsWith('sample:') ? spec.slice(7).split('/')[1].split(',').map(Number).flatMap(gr => { const P = SITES.filter(s => s.grade === gr && !s.dyn), n = +spec.slice(7).split('/')[0]; return Array.from({length: Math.min(n, P.length)}, (_, i) => P[Math.floor(i*P.length/n)]); }) : spec.startsWith('grade:') ? SITES.filter(s => s.grade === +spec.slice(6) && !s.dyn) : spec.split(',').map(id => SITES.find(s => s.id === id)).filter(Boolean);
   const t0 = Date.now();
   for (const site of sites) for (let seed = sd[0]; seed <= (sd[1] || sd[0]); seed++){ const {run, W} = play(site, seed, party, {trace});
     console.log(`${site.id} seed ${seed} ${party}: ${run.result ? (run.result.won ? 'won' : 'lost') : 'NOT DONE'} at ${Math.round(run.t)} s, faults ${W.faults.length}`);

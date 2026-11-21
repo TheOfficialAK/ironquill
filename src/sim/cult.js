@@ -39,7 +39,9 @@ export function cultDay(g){
   const stirring = SITES.filter(s => s.grade >= 3 && R.sites[s.id] && R.sites[s.id].state === 'charted' && (R.sites[s.id].grown || 0) > 0).length;
   const rivalWork = R.rivals ? Math.min(.8, R.rivals.list.filter(q => q.alive && q.best >= 3).length * .06) : 0;      // other guilds fight it too
   // the guild's renown draws the Cult's eye: slow while the guild is small, faster as it rises
-  { const rise = 1.2 + .35*rankIndex(R.rank) + .5*stirring - rivalWork; shiftThreat(g, rise > 0 ? rise*(1 - relicPower(g, 'cult'))*(crusadeOn(g) ? CRUSADE.rise : 1)*(titleOn(g, 'morrandt') ? .9 : 1) : rise, 'day'); }      // (and the Shield of Morrandt's voice at the war council, Treasury II)      // and the crusade fund slows it (below)      // the Cinderfield Brand slows it
+  // the crusade fund pushes it back instead (iq-m5-327, the user: "the name itself means" it should): a fall each day while it holds gold
+  if (crusadeOn(g)) shiftThreat(g, -crusadeFall(g), 'crusade');
+  else { const rise = 1.2 + .35*rankIndex(R.rank) + .5*stirring - rivalWork; shiftThreat(g, rise > 0 ? rise*(1 - relicPower(g, 'cult'))*(titleOn(g, 'morrandt') ? .9 : 1) : rise, 'day'); }      // (and the Shield of Morrandt's voice at the war council, Treasury II)      // and the crusade fund slows it (below)      // the Cinderfield Brand slows it
   C.log.push({day, t: C.threat}); if (C.log.length > 30) C.log.shift();
   // at the top of the meter the assault is planned (it waits out any raid already coming and the guild's protection)
   const RD = R.raids; if (C.threat >= CULT_AT.assault && RD && !RD.plan && !RD.live && (g.clock || 0) >= (RD.protectUntil || 0)){
@@ -60,10 +62,12 @@ export function afterAssault(g, won){
   if (won){ C.held++; C.threat = 35; for (const k of Object.keys(HOUSES)) addRep(g, k, 30); feed(g, 'The Cult\'s assault is broken at the hall. The houses send their thanks; the Cult\'s threat falls to 35.', {good: true, col: CULT.cols[1]}); }
   else { C.threat = 60; feed(g, 'The Cult took what it came for and melted back into the hills. Its threat falls only to 60.', {bad: true, col: CULT.cols[1]}); }
 }
-/* a contract settled: Grade III+ clears and the cultists cut down push the meter back */
+export const CULT_WIN2 = 2;
+/* a contract settled: Grade II and higher clears and the cultists cut down push the meter back */
 export function cultAfterContract(g, site, R){
   if (!site) return; let d = 0;
   if (R.won && site.grade >= 3) d -= 1.5*site.grade;
+  else if (R.won && site.grade === 2) d -= CULT_WIN2;      // a Grade II win pushes it back a little too (iq-m5-327)
   const cultists = ((R.monsters && R.monsters.slain) || []).filter(s => s.fam === 'cultist').length + Math.round(((R.monsters && R.monsters.kills) || {}).cultist || 0);
   d -= Math.min(5, cultists*.02);
   if (d) shiftThreat(g, d, 'contract');
@@ -73,11 +77,14 @@ export function cultAfterContract(g, site, R){
 /* A realm-wide campaign against the Ashen Cult the guild pays into, any amount (the player from NOBLE HOUSES, its one home since
    iq-m5-176; the Steward under the Save Purse, out of what is left over). The fund pays soldiers on the roads,
    wardens at the temples and spies in the hills, and is spent a little each day (by the guild's price scale). While it
-   holds gold: the Cult's daily rise is slowed by two fifths, its road raids are fewer (half again instead of twice the
+   holds gold: the Cult's daily rise gives way to a fall (CRUSADE.fall a day at rank D, easing by CRUSADE.ease a rank above
+   it to CRUSADE.floor, never under 0; iq-m5-327, the user: a crusade pushes the Cult back), its road raids are fewer (half again instead of twice the
    ambushes), its raids on towns a third rarer (the wardens), and the spies bring on sooner the hunt for its leader, the
    last chapter of the Ashen Cult's story (the Ash Preacher's arc opens at a threat of 35 instead of 50, sim/arcs.js;
    iq-m5-136, the user's point 17: once worded as a "last tale", which said nothing). State: R.cult.fund = {pool, paid, days, last}. */
-export const CRUSADE = {daily: 300, rise: .6, road: 1.5, towns: .65, preacher: 35};
+export const CRUSADE = {daily: 300, fall: 1.5, ease: .15, floor: .9, road: 1.5, towns: .65, preacher: 35};
+/* how far the crusade pushes the meter back a day: 1.5 at rank D and below, a little less each rank above it */
+export const crusadeFall = g => Math.max(CRUSADE.floor, CRUSADE.fall - CRUSADE.ease*Math.max(0, rankIndex((g.realm && g.realm.rank) || 'F') - 2));
 export const fixFund = g => { const C = fixCult(g); if (!C.fund) C.fund = {pool: 0, paid: 0, days: 0, last: null}; return C.fund; };
 export const crusadeDaily = g => Math.max(10, Math.round(CRUSADE.daily * priceScale(g)));
 /* is the campaign running (the fund holds gold) */

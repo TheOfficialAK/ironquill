@@ -4,6 +4,11 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-327', date: '21 Nov', lines: [
+    'Fights start as fights do: a moment to spot each other and make ready before the first blow.',
+    'See them first and the party is ready before they are; packs and ambushers come on at once.',
+    'Nobody stands about in a fight: a cornered caller fights back, and those watching a duel watch it.',
+  ]},
   {v: 'iq-m5-326', date: '21 Nov', lines: [
     'The Company chats like friends: food, sleep, the weather, the road, teasing and running jokes.',
     'Old dungeons come up only now and then, when something brings them to mind.',

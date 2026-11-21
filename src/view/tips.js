@@ -198,7 +198,7 @@ export const TIPS = {
   protection: {title: 'Protection', what: 'Two days after a raid when no guild may raid the hall again.', forWhat: 'Time to mend, rebuild and take back what was stolen.'},
   stolen: {title: 'Stolen goods', what: 'What raiders carried off, held in their hall.', forWhat: 'There are three days to take it back with a revenge raid.'},
   // the realm's powers
-  cult: {title: 'The Ashen Cult', what: 'A cult gathering in the realm\'s shadows; its threat runs from 0 to 100.', forWhat: `At ${CULT_AT.roads} it raids the roads, at ${CULT_AT.prices} it drives up prices, at ${CULT_AT.assault} it assaults the hall. Clearing Grade III sites and answering urgent notices push it back.`},
+  cult: {title: 'The Ashen Cult', what: 'A cult gathering in the realm\'s shadows; its threat runs from 0 to 100.', forWhat: `At ${CULT_AT.roads} it raids the roads, at ${CULT_AT.prices} it drives up prices, at ${CULT_AT.assault} it assaults the hall. Clearing Grade II and higher sites and answering urgent notices push it back; its fires are seen near a town the day before it raids it; the crusade fund pushes it back every day.`},
   houses: {title: 'Noble houses', what: 'Three noble houses of the realm, each with its own band of grades.', forWhat: 'Clearing their sites wins their favour: patron contracts from Acquainted, and a lasting perk at Trusted.'},
   patron: {title: 'Patron contracts', what: 'A house asks the guild to clear one of its sites within a few days.', forWhat: 'Done in time: half again the gold, and more of the house\'s favour.'},
   ball: {title: 'The Guild Ball', what: 'A noble house\'s ball in Greywater\'s square, with rival guilds as guests.', forWhat: 'Heroes at home go along; there is news, favour and gossip to be had.'},
@@ -637,7 +637,7 @@ const HOW = {
   raidReplay: 'Tap WATCH REPLAY beside the raid\'s line in the realm feed, or on the treasure room\'s sheet (TREASURE ROOM on the HALL card). The last three raids are kept, and can be watched even while another raid is on; leaving the hall ends the replay.',
   protection: 'Comes by itself after every raid.',
   stolen: 'Taking it back means raiding the thieves\' hall, which is not open yet: after three days it is gone for good.',
-  cult: 'Clear Grade III and harder sites, stirring ones most of all, answer urgent notices, and keep the Cinderfield Brand on a podium.',
+  cult: 'Clear Grade II and harder sites, stirring ones most of all, answer urgent notices, and keep the Cinderfield Brand on a podium.',
   houses: 'Clear sites in their bands, answer their patron contracts and go to their balls. See NOBLE HOUSES on the Guild screen.',
   patron: 'Clear the named site before the time runs out: make it the Company\'s next stop.',
   ball: 'Heroes at home go by themselves whenever a house holds one, about every ten days.',

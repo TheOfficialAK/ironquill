@@ -9,9 +9,9 @@
 // (openBeat, f.openT, h.readyT) and says the moment through the talk systems; pure and seeded by ids, no random stream.
 import { hashSeed } from './rng.js';
 
-export const OPEN = {
+export const OPEN = {on: true,                            // (off: fights open at once, as before, for a before and after)
   foe: .75, foeVar: .5, sharp: .3,     // a foe's beat: .75 s, up to half a second more by its own hash, a little less the sharper the grade
-  hero: .4, heroAcu: .55,              // a hero's beat: .4 s, up to .55 s more for a green head (acumen 0)
+  hero: .3, heroAcu: .45,              // a hero's beat: .3 s, up to .45 s more for a green head (acumen 0)
   surprised: 1.6,                      // a foe caught by a party that saw it first readies this much slower
   see: 1.15, scout: .15,               // the party sees a little further than it is seen; a ranger or rogue a little further still
   first: .35,                          // seen this long before it noticed: the party set up first

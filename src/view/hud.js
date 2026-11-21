@@ -83,6 +83,7 @@ import { HOUSES, REP_TIERS, repTier, fixHouses, gathering, patronFor } from '../
 import { beyondNow, beyondList, BEYOND, WATCHABLE } from '../sim/beyond.js';
 import { packStrip } from './packstrip.js';      // beyond the dungeon, to watch (iq-m5-067)
 import { cultThreat, cultEffects, CULT_AT, fixCult } from '../sim/cult.js';
+import { cultWarned } from '../sim/cultwarn.js';      // the Cult's fires seen near a town (iq-m5-327)
 import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, reforgeable, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman, rollEntries, imprintable, imprintWhy, reforgePlan, pageFilled } from '../sim/forge.js';
 import { POWERS, pageOf } from '../sim/powers.js';
 import { fixSets, missingOf, sealWhy, sealPiece, wearersOf, stewardPick, wantsPiece, refitWhy, refitPiece, refitGold, renewWhy, renewPiece, renewFor, renewGold, cutFor } from '../sim/sets.js';
@@ -2247,11 +2248,13 @@ export class Hud {
     // its grade stamped, travellers' rumours pinned up; tap one to read it below
     const rum = SITES.filter(s2 => R.sites[s2.id] && R.sites[s2.id].state === 'rumour'), notes = [{id: 'steward', seal: 'gold', tip: 'steward'}];
     if (Tn.urgent){ const s2 = siteById(Tn.urgent.site); if (s2) notes.unshift({id: 'urgent', grade: s2.grade, seal: 'red', tip: 'urgent'}); }
+    const CW = cultWarned(G); if (CW && placeById(CW.place)) notes.unshift({id: 'cultwarn', seal: 'red', tip: 'cult'});      // the Cult's fires seen near a town (iq-m5-327, sim/cultwarn.js)
     for (const s2 of rum) notes.push({id: 'rum:' + s2.id, grade: s2.grade, mark: '?', tip: 'rumours'});
     const nsel = notes.some(q => q.id === m.sel) ? m.sel : notes[0].id;
     B.push({h: SCENE_H.board + 6, draw: by => boardScene(this, g, x + 8, by, w - 16, {notes, sel: nsel, page: m.bay || 0, onPick: q => { m.sel = q.id; }, onPage: pg => { m.bay = pg; }})});
     if (nsel === 'steward'){ hd('THE STEWARD'); const [line] = this.partyLine(); B.push(this.tb(g, line, x + 10, w - 20, CREAM, 2));
       B.push(this.tb(g, `${this.nextStopText().text} The Charter's temperament is ${G.charter.temperament}.`, x + 10, w - 20, DIM, 8)); }      // named with why (31 Oct)
+    else if (nsel === 'cultwarn' && CW){ hd('THE ASHEN CULT', '#ff8a6a'); const P = placeById(CW.place); B.push(this.tb(g, `Cult fires seen in the hills near ${P.name}. The Cult means to fall on it tomorrow night.${CW.squad != null ? ' A squad has ridden out to hold it.' : ''} The Steward takes the Company there when it is near enough.`, x + 10, w - 20, CREAM, 4)); }
     else if (nsel === 'urgent' && Tn.urgent){ hd('URGENT', '#ff8a6a'); const s2 = siteById(Tn.urgent.site), left = Math.max(0, (Tn.urgent.until - G.clock) / DAY), a = wrap(`${s2.name}  ·  Grade ${roman(s2.grade)}`, w - 30), b = wrap(`${Tn.urgent.why} Cleared within ${left.toFixed(1)} days: half again the gold and renown.`, w - 30);
       B.push({h: (a.length + b.length)*10 + 8, draw: by => { g.fillStyle = '#7a1e1a'; g.fillRect(x + 10, by, 3, (a.length + b.length)*10); a.forEach((l, i) => T(g, l, x + 18, by + i*10, CREAM)); b.forEach((l, i) => T(g, l, x + 18, by + (a.length + i)*10, DIM)); }});  B.push(this.mapBlock(g, x, w, s2.id)); }
     else { const s2 = rum.find(q => 'rum:' + q.id === nsel); hd('RUMOURS');
@@ -2271,7 +2274,7 @@ export class Hud {
       for (const v of [CULT_AT.roads, CULT_AT.prices, CULT_AT.gathers]){ g.fillStyle = '#e8e2f2'; g.fillRect(x + 10 + Math.round(bw*v/100), by - 1, 1, 7); } }});
     const ce = cultEffects(G);
     B.push(this.tb(g, ce.length ? `Now: ${ce.join('; ')}.` : 'Quiet for now.', x + 10, w - 20, ce.length ? '#ffb070' : DIM, 2));
-    B.push(this.tb(g, `It rises every day, faster as the guild's renown grows and while stirred sites go uncleared. Clearing Grade III and higher sites, answering urgent notices and cutting down cultists push it back. At 40 it raids the roads, at 70 it drives up Greywater's prices, at 100 it assaults the hall.${C.assaults ? ` Assaults so far: ${C.assaults}, ${C.held} held.` : ''}`, x + 10, w - 20, FAINT, 8));
+    B.push(this.tb(g, `It rises every day, faster as the guild's renown grows and while stirred sites go uncleared. Clearing Grade II and higher sites, answering urgent notices and cutting down cultists push it back; while the crusade fund holds gold it is pushed back every day instead of rising. At 40 it raids the roads, at 70 it drives up Greywater's prices, at 100 it assaults the hall.${C.assaults ? ` Assaults so far: ${C.assaults}, ${C.held} held.` : ''}`, x + 10, w - 20, FAINT, 8));
     B.push(...crusadeBlocks(this, g, x, w));      // the Treasury's crusade fund (view/treasurysheet.js)
     B.push(...patronBlocks(this, g, x, w, {sworn: true}));      // and patronage of a sworn house (Treasury II, view/treasury2sheet.js)
     for (const [k, hs] of Object.entries(HOUSES)){ const v = H.rep[k] || 0, t = repTier(v), next = REP_TIERS[t + 1], P = H.patron[k], left = P ? Math.max(0, (P.until - G.clock) / DAY) : 0;

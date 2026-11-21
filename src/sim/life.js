@@ -714,6 +714,7 @@ export const PURPOSE = {
   recruit: {one: true, say: 'to find recruits', acts: ['recruit', 'board', 'drink', 'listen']},
   sell: {one: true, say: 'to sell what the pack carries', acts: ['haggle', 'marketday', 'market']},
   rebuild: {say: 'to help rebuild the town', acts: ['rebuild', 'help']},
+  cultwarn: {say: 'to stand with the town against the Cult tonight', acts: ['watch', 'help']},      // Cult fires seen in the hills near it (sim/cultwarn.js, iq-m5-327)
   pick: {one: true, say: 'as you asked', acts: ['market', 'physic', 'whetstone']},
   defend: {one: true, say: 'on its way home to defend the hall', acts: ['market', 'physic']},
   smith: {say: 'to have its gear mended', acts: ['temper', 'fitting', 'masterwork', 'whetstone']}};      // the Steward's detour to a smith (sim/wear.js smithDetour, iq-m5-069)

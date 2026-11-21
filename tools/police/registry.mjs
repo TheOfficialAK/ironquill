@@ -164,6 +164,7 @@ import * as B206 from './build206.mjs';      // a room being raised in the Guild
 import * as LV200 from './leave200.mjs';      // leaving together: gathered by the way out, through it as one (iq-m5-194)
 import * as LP142 from './lairplace142.mjs';      // the lair at the end of the way, the walls built (iq-m5-142)
 import * as T147 from './talk147.mjs';      // a Company of five or six talks: newcomers, a cleric, groups, a fair cast (iq-m5-147)
+import * as FT327 from './fight327.mjs';      // fights start as fights do, and nobody still in one (iq-m5-327)
 import * as T326 from './talk326.mjs';      // memories rare and earned, and friends' talk (iq-m5-326)
 import * as P227 from './progress227.mjs';      // the progress watchdog's rungs played naturally: nothing skips ahead (iq-m5-257)
 import * as TAC from './tactics.mjs';      // the battle AI's fight plan, build 1 (iq-m5-167): every calling, several parties
@@ -262,6 +263,7 @@ export function registry(o = {}){
     ['data', 'building sites: stages, kit, poses', () => B206.data()], ['world', 'building sites: every stage drawn for every room and tier', () => B206.world()], ['live', 'building sites: the plot dressed, walls rising, builders at work', () => B206.live()],
     ['data', 'life in the Quarter: days, kinds, words', () => Q168.data()], ['live', 'life in the Quarter: a played day', () => Q168.live({hours: 24})], ['data', 'leaving together: words and paces', () => LV200.data()], ['live', 'leaving together: gathered, then out by the entrance', () => LV200.live()],
     ['data', 'packs on the road: every calling, front and back', () => PK209.data()], ['static', 'packs on the road only', () => PK209.staticCheck()], ['live', 'packs on the road: who wears them', () => PK209.live()],
+    ['data', 'fights start realistically (iq-m5-327)', () => FT327.data()], ['live', 'fights start realistically: the beat, ambushers, nobody still (iq-m5-327)', () => FT327.live()],
     ['data', 'friends\' talk whole', () => T326.data()], ['sim', 'memories rare and earned, talk varied', () => T326.live(quick ? {days: 14, every: 3} : {})],
     ['data', 'a Company of five or six talks', () => T147.data()], ['live', 'everyone in a Company of five or six speaks', () => T147.live(quick ? {companies: ['cleric'], hours: 16, secs: 900} : {})],
     ['data', 'grand dungeons: widths, art, words', () => G126.data()], ['world', 'grand floors as built', () => G126.world({quick})], ['live', 'grand contracts with four and six', () => G126.live({grades: quick ? [6] : [4, 6, 8]})],

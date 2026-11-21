@@ -32,7 +32,8 @@ import { along } from './realm.js';
 import { placePt, placeName } from './company.js';
 import { raidCall, raidCallHour } from './raidcall.js';      // the Steward calls just enough squads home for a raid (iq-m5-197)
 import { noteSquadRun, heroBefore, tagFeed } from './runcards.js';      // the run's summary card, written once it is settled (iq-m5-290)
-import { poss } from './warband.js';      // a name's possessive (iq-m5-276)
+import { poss } from './warband.js';
+import { fixTown } from './town.js';      // the urgent notice a squad may answer (iq-m5-327)      // a name's possessive (iq-m5-276)
 
 const KIND = ['Lance', 'Band', 'Blades', 'Watch', 'Spears', 'Lanterns', 'Wardens', 'Hounds', 'Shields', 'Ravens'];
 const PENNANT = [['#2a4a7a', '#e8d070'], ['#6a2a2a', '#f0e0c0'], ['#2a5a3a', '#e8e0b0'], ['#4a2a6a', '#e0c8f0'], ['#5a4a1a', '#f0d890'], ['#1a4a4a', '#c8f0e8']];
@@ -152,6 +153,17 @@ export function recall(g, q, why){
   feed(g, `${q.name} turns back for the hall${why ? `: ${why}` : ''}.`);
   return true;
 }
+/* an urgent notice a squad may answer (iq-m5-327, the user's sign-off of 21 Nov): one squad at most, a site within what
+   it may take (candidates: its grade, no Deathmark, nowhere another of the guild's parties is), there before the notice
+   comes down, and never a squad the Company needs (one of its stand-ins) */
+export const URGENT_SQ = {margin: 2};
+export function urgentFor(g, q){
+  const U = fixTown(g).urgent; if (!U || !(U.until > (g.clock || 0))) return null;
+  if (fixSquads(g).list.some(z => z !== q && z.trip && z.trip.urgent && z.trip.site === U.site)) return null;
+  const T = g.realm.trip, need = new Set([...Object.values((T && T.stand) || {}), ...withCompany(g)]); if (q.members.some(n => need.has(n))) return null;
+  const s = candidates(g, q).find(c => c.id === U.site); if (!s) return null;
+  const hours = legHours(g, withNights(pathBetween('hall', s.id, g), hourOfClock(g.clock || 0)));
+  return (g.clock || 0) + (hours + URGENT_SQ.margin)*HOUR < U.until ? s : null; }
 /* one in-game hour of the squads; returns true when a contract was settled (the caller saves the boss knowledge) */
 export function squadsHour(g, know){
   const R = g.realm, S = fixSquads(g), hr = Math.floor((g.clock || 0) / HOUR), r = rng(hashSeed('squads', hr, R.seed));
@@ -165,6 +177,7 @@ export function squadsHour(g, know){
   for (const q of S.list){
     const T = q.trip;
     if (T){
+      if (!T.recalled && !T.settled && (g.clock || 0) >= T.done && T.hold){ T.settled = true; }      // (a town held for the night, settled by sim/cultwarn.js squadHolds; no raid came: home again)
       if (!T.recalled && !T.settled && (g.clock || 0) >= T.done){ if (T.sq){ if (finishQuest(g, q, know)) settled = true; } else { settleSquad(g, q, know); settled = true; } }
       if ((g.clock || 0) >= T.end){ noteBack(g, {names: (T.party || q.members || []).filter(n => g.heroes[n]), from: 'squad', squad: q.name, since: T.start, won: q.lastWon});      // (home to the Quarter: for the talk, iq-m5-202)
         q.trip = null; q.readyAt = (g.clock || 0) + REST[(g.charter || {}).care || 'Balanced']*HOUR*(1 - relicPower(g, 'rest')) + (q.resting ? PURSE.rest*DAY : 0); }      // (a squad home from a loss with its purse near empty rests a while longer, on half a wage: sim/steward.js)
@@ -177,7 +190,8 @@ export function squadsHour(g, know){
     let mark = null; if (order === 'follow'){ mark = companyMark(g); if (!mark || (g.clock || 0) < mark.since + DAY) continue; }      // a day behind the Company, and never while it is at the hall
     const wc = withCompany(g), fit = q.members.filter(n => !injured(g, g.heroes[n]) && !wc.has(n));
     if (fit.length < 3 || r() > .6) continue; if (gearHold(g, fit)){ if (globalThis.__IQ_GEARSKIP) globalThis.__IQ_GEARSKIP.n++; continue; }      // worn gear mended before the next contract (sim/wear.js; the dice drawn first, so a squad's stream is as it was)
-    const site = mark ? pickNear(g, q, mark.at, r) : pickFor(g, q, r, order); if (!site) continue;
+    let site = mark ? pickNear(g, q, mark.at, r) : pickFor(g, q, r, order); if (!site) continue;
+    const urg = order === 'contracts' ? urgentFor(g, q) : null; if (urg) site = urg;      // an urgent notice taken up on purpose (iq-m5-327)
     // or work of their own from a town's notice board (iq-m5-071): on its own stream, so the contracts' dice are as they were;
     // working the roads takes only that work, escorts and bounties, and a contract only when the boards have none (iq-m5-173)
     if (order === 'contracts' || order === 'roads'){ const qr = rng(hashSeed('squadq', q.id, hr, R.seed));
@@ -189,7 +203,9 @@ export function squadsHour(g, know){
     const arrive = t0 + hours*HOUR, done = arrive + G.floors*.8*HOUR, back = withNights(reversePath(raw), hourOfClock(done)), bh = legHours(g, back);
     if (!riftInTime(site, done)) continue;      /* (a Rift that would close before they are out: they stay home, sim/rifts.js riftInTime) */
     q.trip = {site: site.id, ent: e.k, party: fit, seed: hashSeed('squad', q.id, t0 | 0, R.seed) >>> 0, start: t0, arrive, done, end: done + bh*HOUR, path, legs: path.legs || null, legsB: back.legs || null, order};
-    if (mark) Object.assign(q.trip, {behind: mark.since, near: mark.at});      // (following the Company: when it went and where, iq-m5-173)
+    if (mark) Object.assign(q.trip, {behind: mark.since, near: mark.at});
+    if (urg && arrive < fixTown(g).urgent.until){ q.trip.urgent = true; feed(g, `${q.name} takes up the urgent notice for ${urg.name}.`, {good: true}); }
+    else if (urg){ q.trip = null; continue; }      // (it could not be there in time after all: it waits for other work)      // (following the Company: when it went and where, iq-m5-173)
   }
   return settled;
 }
