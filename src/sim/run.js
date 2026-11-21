@@ -1358,7 +1358,7 @@ function bodyMove(run, e, dx, dy){
   // nose in a narrow passage slid a twentieth of a pace left and right against each other for ever, each shuffle read as
   // progress, so neither ever asked the other to give way or squeezed past: the leader turning back down a corridor
   // through his own file stood there, and the progress watchdog forced the floor (Miller's Barrow, the user, 13 Nov; iq-m5-289)
-  const calm = !(run.inFight || (run.scene && run.scene.phase === 'fight') || run.raid), shuffle = calm && hit && run.leaderRef === e && friends(e, hit) && fwd < want*.15;      /* (the one leading the way, against a friend, out of a fight only: the file's own jostling behind and a fighter's sidestep to a free side are left as they were) */
+  const calm = !(run.inFight || (run.scene && run.scene.phase === 'fight') || run.raid), shuffle = hit && friends(e, hit) && fwd < want*.15 && (calm ? run.leaderRef === e : e.team === 1);      /* (the one leading the way, against a friend, out of a fight; in a fight a foe sliding to and fro before one of its own, which held a servant before its master a whole fight, iq-m5-327: the file's own jostling behind and a hero's sidestep to a free side are left as they were) */
   if (hit && (got < want*.5 || shuffle)){
     e.bkT = (e.bkT || 0) + DT; e.bkBy = hit; e.bkTick = run.tick;
     giveWay(run, e, hit, dx/want, dy/want);
@@ -2064,7 +2064,7 @@ function heroAct(run, h, foesNear){
   if (!cage && !BACKLINE.has(c.role) && h.bkBy && h.bkBy.team === 1 && h.bkBy.alive && h.bkT > .5 && h.bkTick >= run.tick - 2 && pool.includes(h.bkBy)) tgt = h.bkBy;
   if (h.noWay && h.noWay.until > run.t && tgt && tgt.id === h.noWay.id && !cage){ const alt = pool.filter(f => f !== tgt && f.kind !== 'cage' && f.alive).sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0];
     if (alt) tgt = alt; else { const fr = standing(run).filter(q => q !== h).sort((a, b) => dist(a, h) - dist(b, h) || a.id - b.id)[0];
-      if (fr && dist(fr, h) > 2.2) moveToward(run, h, fr.x, fr.y, c.speed, {near: 1.6}); else shuffle(run, h, [h.x, h.y], tgt); h.target = tgt; return true; } }
+      if (fr && dist(fr, h) > 2.2) moveToward(run, h, fr.x, fr.y, c.speed, {near: 1.6}); else { shuffle(run, h, [h.x, h.y], tgt); h.still = 'no way to them'; h.stillT = run.t; } h.target = tgt; return true; } }      /* (beside the party, turned to the foe it cannot reach: iq-m5-327) */
   h.target = tgt;
   if (h.holdWait){ h.holdWait = false; const P = run.tac && run.tac.plan;
     if (P && P.hold && !cage && dist(h, tgt) > c.range - .1){ if (Math.hypot(P.hold[0] - h.x, P.hold[1] - h.y) > .45) moveToward(run, h, P.hold[0], P.hold[1], c.speed, {near: .25}); else shuffle(run, h, P.hold, tgt); return true; } }
@@ -2085,6 +2085,9 @@ function heroAct(run, h, foesNear){
     // no way to it (across a gap, behind bars: iq-m5-225, the user's point 15, a berserker stood a minute facing one): after
     // a moment it is let be for a while and another foe taken, or, with none, the hero falls back beside the party
     if (Math.hypot(h.x - x0, h.y - y0) < .01 && !h.path){ h.noWayT = (h.noWayT || 0) + DT; if (h.noWayT > 1.5){ h.noWayT = 0; h.noWay = {id: tgt.id, until: run.t + 6}; } } else h.noWayT = 0;
+    // (or no nearer for a while however it walks: a rogue at the back of six wavered a pace from a foe across the water for
+    // whole fights, its path ending at its feet; iq-m5-327, the stillness watchdog)
+    { const A = h.closeA; if (!A || A.id !== tgt.id || dd < A.d - .5) h.closeA = {id: tgt.id, d: dd, t: run.t}; else if (run.t - A.t > 2.5){ h.closeA = null; h.noWay = {id: tgt.id, until: run.t + 6}; } }
     return true; }
   if (dd > rg - .1 || !sees) return true;
   h.facing = (tgt.x - h.x - (tgt.y - h.y)) > 0 ? 1 : -1;
@@ -2342,7 +2345,7 @@ export function sightReach(run, f){ return Math.max((f && f.boss ? 7 : 5.2)*WX(r
 /* another party in reach of a foe: one fighting beside the Company, or one standing off from its fight (sim/meet.js standOff) */
 const fairGame = run => { const S = alliesOf(run); if (S.length) return S; const M = run.meet; return M && M.standT != null && M.standT >= run.tick - 1 ? (run.strangers || []).filter(s => s.alive && !s.downed) : []; };
 /* held up a moment behind one of its own as it closes: pressing in, a reason to stand (iq-m5-327, the stillness watchdog) */
-function pressed(run, f){ const B = f.bkBy; if (B && B.team === 1 && B.alive && f.bkTick >= run.tick - 2){ f.still = 'pressing in behind its own'; f.stillT = run.t; } }
+function pressed(run, f){ const B = f.bkBy; if (B && B.team === 1 && B.alive && f.bkTick >= run.tick - 2 && f.bkT < BODY.fightGhostT){      /* (until it squeezes by, sim/bodies.js fightGhostT; still with no reason if it cannot) */ f.still = 'pressing in behind its own'; f.stillT = run.t; } }
 /* a foe that lost the party walks back to where it stood */
 function backToPost(run, f, k){ const P = f.post; f.backT = (f.backT || 0) + DT; if (!P || f.backT > 25 || Math.hypot(P[0] - f.x, P[1] - f.y) < .7){ f.back = false; f.backT = 0; return; } if (moveToward(run, f, P[0], P[1], (k.speed || 1.2)*.7, {near: .5})) f.back = false; }
 /* a foe that has just noticed the party: a beat to spot it, ready and come on (iq-m5-327, sim/opening.js); none for

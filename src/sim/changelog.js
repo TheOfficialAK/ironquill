@@ -5,9 +5,9 @@
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
   {v: 'iq-m5-327', date: '21 Nov', lines: [
-    'Fights start as fights do: a moment to spot each other and make ready before the first blow.',
-    'See them first and the party is ready before they are; packs and ambushers come on at once.',
-    'Nobody stands about in a fight: a cornered caller fights back, and those watching a duel watch it.',
+    'Fights start with a moment to spot and ready; see them first and you are ready first.',
+    'Nobody stands about in a fight. Packs and ambushers come on at once.',
+    'The crusade and Grade II wins push the Cult back; its raids are warned a day ahead; squads answer urgent notices.',
   ]},
   {v: 'iq-m5-326', date: '21 Nov', lines: [
     'The Company chats like friends: food, sleep, the weather, the road, teasing and running jokes.',
