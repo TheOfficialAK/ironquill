@@ -28,9 +28,8 @@ export function memTrim(why, age, only){
    is stamped with the same time a trim at its end compares against, and a trim of age 0 keeps exactly what is on screen */
 export const memClock = now => { LRU_CLOCK.t = now; };
 let sweepAt = 0, win = [], winT = 0, winS = 0;
-/* once a frame: the clock the caches stamp with, the sweep, the scene's change and the safety valve.
-   mode: the scene on screen; now: seconds (performance.now()/1000); work: this frame's own cost in ms, or null when the
-   frame was skipped (view/framepace.js) */
+/* at the end of each drawn frame: the sweep, the scene's change and the safety valve. mode: the scene on screen; now:
+   seconds; work: this frame's own cost in ms (left out when there is none to tell) */
 export function memTick(mode, now, work){
   if (LRU_CLOCK.t < now - 1) LRU_CLOCK.t = now; if (!MEM.on) return null;      // (memClock set it as the frame began; a tool calling memTick alone moves it here)
   if (MEMS.mode !== mode){ const was = MEMS.mode; MEMS.mode = mode; win = []; winT = now; winS = 0; MEMS.slowSince = 0; if (was != null) return memTrim('scene', MEM.scene); }
