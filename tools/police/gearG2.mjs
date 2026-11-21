@@ -128,6 +128,6 @@ async function trainer(Run, I, Rg, cls, st, dd, secs = 90){
   f.k = Object.assign({}, f.k || {}, {armour: 0, block: 0, rate: 1e9, dmg: [0, 0], proj: null, speed: 0, fam: undefined, el: 'physical', trait: null});
   f.affixes = []; f.aura = null; f.hp = f.maxHp = 1e12; f.aware = true; f.elite = false; f.m = null; f.x = f.px = h.x + dd; f.y = f.py = h.y;
   const D = globalThis.__IQ_DEALT = {}; let t0 = null;
-  for (let i = 0; i < secs*20; i++){ h.burstCD = 1e9; h.leapCD = 1e9; h.hp = h.maxHp; Run.step(run); if (run.result) break; if (t0 == null && D[cls]){ t0 = run.t; for (const k in D) D[k] = 0; } }
+  for (let i = 0; i < secs*20; i++){ h.burstCD = 1e9; h.leapCD = 1e9; h.hp = h.maxHp; f.still = 'a training dummy'; f.stillT = run.t; Run.step(run);      /* (the check's own dummy, made never to move or strike: its stand is the case, not a freeze, iq-m5-327) */ if (run.result) break; if (t0 == null && D[cls]){ t0 = run.t; for (const k in D) D[k] = 0; } }
   globalThis.__IQ_DEALT = null; return t0 == null ? null : (D[cls] || 0)/(run.t - t0);
 }

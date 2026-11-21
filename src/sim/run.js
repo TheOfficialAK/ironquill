@@ -1959,6 +1959,7 @@ function shuffle(run, h, at, f){
 /* holding off a foe that bites whoever hits it (a bulwark): out of its reach a pace and a half, circling a little, ready to
    go back in the moment it drops its guard (it stood the whole party still for six seconds: iq-m5-225) */
 function holdOff(run, h, f){
+  h.still = 'holding off'; h.stillT = run.t;      // (out of its reach, ready, until its guard drops: the stillness watchdog's reason, iq-m5-327)
   const c = CLASSES[h.cls], d0 = dist(h, f) || 1, want = BACKLINE.has(c.role) ? Math.max(d0, 3) : Math.max(2.3, (KF(f).range || 1.5) + 1);
   if (d0 < want - .2){ moveToward(run, h, f.x + (h.x - f.x)/d0*want, f.y + (h.y - f.y)/d0*want, c.speed, {near: .2}); h.facing = (f.x - h.x - (f.y - h.y)) > 0 ? 1 : -1; return; }
   const open = (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y) && !barred(run.d, h.x, h.y, x, y);
@@ -2070,9 +2071,9 @@ function heroAct(run, h, foesNear){
       if (fr && dist(fr, h) > 2.2) moveToward(run, h, fr.x, fr.y, c.speed, {near: 1.6}); else { shuffle(run, h, [h.x, h.y], tgt); h.still = 'no way to them'; h.stillT = run.t; } h.target = tgt; return true; } }      /* (beside the party, turned to the foe it cannot reach: iq-m5-327) */
   h.target = tgt;
   if (h.holdWait){ h.holdWait = false; const P = run.tac && run.tac.plan;
-    if (P && P.hold && !cage && dist(h, tgt) > c.range - .1){ if (Math.hypot(P.hold[0] - h.x, P.hold[1] - h.y) > .45) moveToward(run, h, P.hold[0], P.hold[1], c.speed, {near: .25}); else shuffle(run, h, P.hold, tgt); return true; } }
+    if (P && P.hold && !cage && dist(h, tgt) > c.range - .1){ if (Math.hypot(P.hold[0] - h.x, P.hold[1] - h.y) > .45) moveToward(run, h, P.hold[0], P.hold[1], c.speed, {near: .25}); else { shuffle(run, h, P.hold, tgt); h.still = 'holding a line'; h.stillT = run.t; } return true; } }
   if (!cage && !BACKLINE.has(c.role) && c.role !== 'tank'){ const gg = groundGoal(run, h, foesNear);      // a passage held or a regroup: to their place behind the holder, and wait there for what comes through (iq-m5-171)
-    if (gg){ if (Math.hypot(gg[0] - h.x, gg[1] - h.y) > .45) moveToward(run, h, gg[0], gg[1], c.speed, {near: .25}); else shuffle(run, h, gg, tgt); return true; } }
+    if (gg){ if (Math.hypot(gg[0] - h.x, gg[1] - h.y) > .45) moveToward(run, h, gg[0], gg[1], c.speed, {near: .25}); else { shuffle(run, h, gg, tgt); h.still = 'holding a line'; h.stillT = run.t; } return true; } }      /* (in its place behind the holder, shifting, turned to the foe: the held line, iq-m5-327) */
   if (bombStep(run, h, foesNear)) return true;                  // a powder bomb into a tight pack
   if (h.skills && h.skills.length && skillStep(run, h, tgt, foesNear, allies)) return true;
   const dd = dist(h, tgt), sees = los(run.d, h.x, h.y, tgt.x, tgt.y);
@@ -2885,7 +2886,13 @@ function backline(run, h, c, tgt, foesNear){
   const ranged = isRanged(h), pressed = ranged && foesNear.some(f => f.alive && f.kind !== 'cage' && !KF(f).proj && dist(f, h) < KITE.near + .3);
   if (pressed && h.tacT > KITE.rethink) h.tacT = KITE.rethink;      // a melee foe at arm's length: think again at once (iq-m5-063)
   if (h.tacT <= 0 || !h.spot){ h.tacT = .3 + (1 - h.acumen)*.55; h.spot = pickSpot(run, h, c, tgt, foesNear); }
-  if (h.spot && Math.hypot(h.spot.x - h.x, h.spot.y - h.y) > .25){ moveToward(run, h, h.spot.x, h.spot.y, c.speed*1.05, {near: .2}); return true; }
+  // (a spot it makes no way to, against a wall or a crowd, is given up a few seconds and it fights from where it stands: a
+  // mage pressed against a wall towards its ground with a boar in reach and its staff down, iq-m5-327)
+  if (h.spotOff > run.t) return false;
+  if (h.spot && Math.hypot(h.spot.x - h.x, h.spot.y - h.y) > .25){ const A = h.spotA, dd = Math.hypot(h.spot.x - h.x, h.spot.y - h.y);
+    if (!A || dd < A.d - .4 || Math.hypot(A.sx - h.spot.x, A.sy - h.spot.y) > 1) h.spotA = {d: dd, t: run.t, sx: h.spot.x, sy: h.spot.y};
+    else if (run.t - A.t > 1.2){ h.spotA = null; h.spotOff = run.t + 3; return false; }
+    moveToward(run, h, h.spot.x, h.spot.y, c.speed*1.05, {near: .2}); return true; }
   return false;
 }
 function pickSpot(run, h, c, tgt, foesNear){
