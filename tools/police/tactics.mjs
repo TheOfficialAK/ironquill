@@ -257,12 +257,20 @@ export async function timing({grades = [3, 5, 7], secs = 1500, lineups = LINEUPS
 export async function freezes({grades = [2, 4, 6], n = 3, under = 6} = {}){
   const out = [], RO = await imp('tools/realopts.mjs'), T = await imp(AT), RN = await imp('src/sim/run.js'), at = AT;
   const A0 = globalThis.__IQ_TAC; const A = globalThis.__IQ_TAC = {};
-  const W = {fightT: 0, group: 0, single: 0, strag: 0, contracts: 0, under: 0, wonAt: 0, wonUnder: 0, groupWhy: {}, singleWhy: {}};
-  const one = async (site, seed, party, tag) => { const o = Object.assign(RO.realOpts(site, seed, 2), {seed, party}); const run = RN.newRun(o), st = new Map(); let sg = 0; const s0 = (A.stairs || []).length, r0 = (A.retreats || []).length;
+  const W = {fightT: 0, group: 0, single: 0, strag: 0, contracts: 0, under: 0, wonAt: 0, wonUnder: 0, groupWhy: {}, singleWhy: {}, blind: 0, blindWhy: {}};
+  const CL = (await imp('src/sim/classes.js')).CLASSES, PA = await imp('src/sim/path.js');
+  const one = async (site, seed, party, tag, guild) => { const o = Object.assign(RO.realOpts(site, seed, 2), {seed, party}, guild ? {guild} : {}); const run = RN.newRun(o), st = new Map(), bl = new Map(); let sg = 0; const s0 = (A.stairs || []).length, r0 = (A.retreats || []).length;
     while (!run.result && run.t < 12000){ RN.step(run);
       const H = run.heroes.filter(h => h.alive && !h.downed && !h.caged && !h.asleep), Lh = run.leaderRef;
       if (!run.inFight && !run.busy && Lh){ sg = H.some(h => Math.hypot(h.x - Lh.x, h.y - Lh.y) > 12) ? sg + .05 : 0; if (sg > 20 && sg < 20.06) W.strag++; }
-      if (!run.inFight || run.state !== 'run'){ st.clear(); continue; } W.fightT += .05;      /* (once the contract is won or lost the fight is over: the party stands through the closing beat while inFight is still set, which read as a freeze, main's ten too, 14 Nov) */
+      if (!run.inFight || run.state !== 'run'){ st.clear(); bl.clear(); continue; } W.fightT += .05;
+      // (iq-m5-324b, the user's screenshot: the mage stood in a passage out of sight while the others fought a master) a
+      // bow or a spell that can neither see nor reach any foe in the fight for more than a moment is sitting it out
+      for (const h of H){ if (((CL[h.cls] || {}).range || 1) <= 2.5){ bl.delete(h.id); continue; }
+        const F0 = run.foes.filter(f => f.alive && f.aware && f.kind !== 'cage' && !f.hidden && H.some(o => o !== h && Math.hypot(o.x - f.x, o.y - f.y) < 2.2) && Math.hypot(f.x - h.x, f.y - h.y) < 14);      // (the foes the others are at blows with, close by)
+        const sees = !F0.length || F0.some(f => PA.los(run.d, h.x, h.y, f.x, f.y)) || run.foes.some(f => f.alive && Math.hypot(f.x - h.x, f.y - h.y) < 1.6);
+        if (sees){ bl.delete(h.id); continue; } const t0 = bl.get(h.id) ?? run.t; bl.set(h.id, t0);
+        if (run.t - t0 > 8 && !bl.get('x' + h.id)){ bl.set('x' + h.id, 1); W.blind++; const k = h.cls + (run.tac && run.tac.plan && run.tac.plan.held ? ' held' : '') + (F0.some(f => f.kit || f.boss || f.lt) ? ' master' : ''); W.blindWhy[k] = (W.blindWhy[k] || 0) + 1; } }      /* (once the contract is won or lost the fight is over: the party stands through the closing beat while inFight is still set, which read as a freeze, main's ten too, 14 Nov) */
       const act = new Set(run.events.filter(e => ['swing', 'skill', 'heal', 'taunt', 'ward', 'interrupt', 'bash', 'fiend', 'song'].includes(e.type)).map(e => e.id ?? e.src));
       for (const h of H){ let r = st.get(h.id); if (!r){ r = {x: h.x, y: h.y, t: run.t, a: run.t}; st.set(h.id, r); }
         if (Math.hypot(h.x - r.x, h.y - r.y) > .04){ r.x = h.x; r.y = h.y; r.t = run.t; } if (h.anim.atk > 0 || h.anim.cast > 0 || act.has(h.id) || h.leap) r.a = run.t;
@@ -273,11 +281,15 @@ export async function freezes({grades = [2, 4, 6], n = 3, under = 6} = {}){
     W.contracts++; if (tag === 'under') W.under++; if (run.result && run.result.won) W[tag === 'under' ? 'wonUnder' : 'wonAt']++; };
   for (const gr of grades) for (let s = 1; s <= n; s++){ const pool = RO.gradeSites(gr), site = pool[s % pool.length];
     await one(site, s*7919 + gr*13 + 11, LINEUPS[0].map((cls, i) => ({name: NAMES[i], cls, lv: site.level})), 'at'); }
+  // the Charter's "Hold the doorways" (the user's screenshot): a doorway held never leaves a bow or a spell out of the fight
+  for (const gr of grades) for (let s = 1; s <= Math.max(1, n - 1); s++){ const pool = RO.gradeSites(gr), site = pool[(s + 1) % pool.length];
+    await one(site, s*6151 + gr*29 + 5, LINEUPS[0].map((cls, i) => ({name: NAMES[i], cls, lv: site.level})), 'doors', {charter: {edicts: ['doors'], temperament: 'Careful'}}); }
   for (let s = 1; s <= under; s++){ const gr = 2 + (s % 2), pool = RO.gradeSites(gr), site = pool[s % pool.length];
     await one(site, s*1543 + gr*17, ['paladin', 'ranger', 'berserker'].map((cls, i) => ({name: NAMES[i], cls, lv: Math.max(1, site.level - 4)})), 'under'); }
   const perMin = W.group/Math.max(1, W.fightT/60);
   if (W.group > 2 && perMin > .1) out.push(F('error', 'tactics', `Everyone but one hero stood frozen in a fight ${W.group} times (${perMin.toFixed(2)} a fight-minute; ${Object.entries(W.groupWhy).map(([k, v]) => k + ' ' + v).join('; ')}).`, at));
-  if (W.single > 6) out.push(F('error', 'tactics', `A hero stood still and idle over 6 s in a fight ${W.single} times (${Object.entries(W.singleWhy).map(([k, v]) => k + ' ' + v).join('; ')}).`, at));
+  if (W.single > 6*Math.max(1, W.contracts/15)) out.push(      /* (six in the fifteen contracts this was set for; iq-m5-324b added the Charter's doorways, so it is read as a rate) */F('error', 'tactics', `A hero stood still and idle over 6 s in a fight ${W.single} times (${Object.entries(W.singleWhy).map(([k, v]) => k + ' ' + v).join('; ')}).`, at));
+  if (W.blind > Math.max(3, W.contracts/5)) out.push(      /* (rare at most: about one contract in five; 21 to 24 in 21 contracts before iq-m5-324b, 3 to 4 since) */F('error', 'tactics', `A bow or a spell could neither see nor reach a foe in the fight for over 8 s ${W.blind} times (${Object.entries(W.blindWhy).map(([k, v]) => k + ' ' + v).join('; ')}).`, at));
   if (W.strag) out.push(F('error', 'tactics', `A hero was left more than 12 tiles behind the leader for over 20 s ${W.strag} times.`, at));
   const R = A.retreats || [];
   for (const r of R){ if (r.down < r.need || r.hp > RN.BACKOUT.hp + 1e-9 || r.w < (RN.BACKOUT.weight[r.temper] || 1.5) - 1e-9) out.push(F('error', 'tactics', `A retreat called without the danger being plain (${r.down} of ${r.n} down, the rest at ${(100*r.hp).toFixed(0)}%, the foes ${r.w.toFixed(2)} of the party's weight).`, at)); }

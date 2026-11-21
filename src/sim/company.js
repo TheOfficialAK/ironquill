@@ -5,6 +5,7 @@
    next stop, going home when the hall needs it, someone is hurt, or it has been out a while.
    A Company hero who is wounded stays behind to mend and the best fit hero of the guild (same class first) stands in
    until they are fit again; then the stand-in goes back to their squad. Seeded and deterministic like every trip. */
+import { sendOut } from './rejoin.js';      // a newcomer sets out for the Company at once (iq-m5-324b)
 import { commLean, leanWords } from './commissions.js';
 import { loanOf, loanWhere } from './loans.js';      // a hero lent to another guild (iq-m5-144)
 import { isFront, isHealer, lacking, fills, seatScore } from './classes.js';
@@ -138,6 +139,7 @@ export function promote(g, n, out){
   if (away && !withCoNow(g, n)){ const keep = [inherit, out, (T.stand || {})[out], ...extra].find(x => x && withCoNow(g, x) && !C.members.includes(x) && !Object.values(hand).includes(x)); if (keep) hand[n] = keep; }
   if (T && T.stand){ delete T.stand[out]; for (const k of Object.keys(T.stand)) if (T.stand[k] === n) delete T.stand[k]; }
   feed(g, `${n} joins the Company${out ? `, in ${out}'s place` : ''}.${said ? ` ${said[0].toUpperCase()}${said.slice(1)}` : ''}`, {good: true});
+  if (away) sendOut(g);      // (the newcomer sets out to find the Company at once, not at the next hour's round: iq-m5-324b, a seat filled while it was away left them at the hall a while)
   return true;
 }
 /* who of those with the Company now may stay with it though not of it: a stand-in for a member who is not there, or the
@@ -167,7 +169,7 @@ const isCampId = p => typeof p === 'string' && p.startsWith('camp:');
 export function campPt(placeId){ const P = placeById(placeId); if (!P) return [HALL.x, HALL.y]; const c = P.x != null ? [P.x, P.y] : NODES[P.node].slice(), dx = HALL.x - c[0], dy = HALL.y - c[1], d = Math.hypot(dx, dy) || 1;
   return [Math.round(c[0] + dx/d*30), Math.round(c[1] + dy/d*30)]; }
 export const placeName = p => p === 'hall' ? 'the hall' : p === 'town' ? TOWN.name : isCampId(p) ? `the forward camp outside ${placeName(p.slice(5))}` : (placeById(p) || siteById(p) || {}).name || p;
-const placeNode = p => isCampId(p) ? placeNode(p.slice(5)) : p === 'hall' || p === 'town' ? p : placeById(p) ? placeById(p).node : (siteById(p) || {node: 'hall'}).node;
+export const placeNode = p => isCampId(p) ? placeNode(p.slice(5)) : p === 'hall' || p === 'town' ? p : placeById(p) ? placeById(p).node : (siteById(p) || {node: 'hall'}).node;
 export const placePt = p => isCampId(p) ? campPt(p.slice(5)) : p === 'hall' ? [HALL.x, HALL.y] : p === 'town' ? [TOWN.x, TOWN.y] : placeById(p) ? (placeById(p).x != null ? [placeById(p).x, placeById(p).y] : NODES[placeNode(p)].slice()) : (s => s ? [s.x, s.y] : [HALL.x, HALL.y])(siteById(p));
 /* the way from one place to another, in map pixels. With the guild given, it is planned over the roads, coach lines,
    rivers and sea lanes (sim/travel.js) and carries .hours, .fare and .legs; without, it is the walking road */
@@ -285,7 +287,8 @@ export function stewardNext(g, place, peek){      // (peek: only looking, for th
     const MEND = {k: 'mend'}, REST0 = {k: 'rest'};
     if (hurt >= 2) return atBase ? {place, wait: true, why: `rests at ${isCampId(place) ? 'the forward camp' : 'the chapter house'} while the wounded mend`, purpose: MEND} : base ? {place: base, why: `two of the Company are hurt, and ${bw(base)} is nearer than the hall`, purpose: MEND} : {place: 'hall', why: 'two of the Company are hurt', purpose: MEND};
     if (mood < -.35) return {place: 'hall', why: 'the Company needs a proper rest', purpose: REST0};
-    if (C.since >= runLen) return base ? {place: base, why: `it has been out a while, and ${bw(base)} is nearer than the hall`, purpose: REST0} : {place: 'hall', why: 'it has been out a while', purpose: REST0};
+    if (C.since >= runLen && atBase){ if (!peek) C.since = 0; }      // (at the forward camp or a chapter house: it has rested here as at the hall, never sent home for being out a while, iq-m5-324b)
+    else if (C.since >= runLen) return base ? {place: base, why: `it has been out a while, and ${bw(base)} is nearer than the hall`, purpose: REST0} : {place: 'hall', why: 'it has been out a while', purpose: REST0};
   }
   // the quest the player tracks (sim/questlog.js, iq-m5-064): after the hall's needs and the wounded, before the Steward's own picks
   const TQ = trackedNext(g, place, peek); if (TQ) return TQ;

@@ -25,19 +25,19 @@ import { famsOf } from './settings.js';
 import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, pickContract, pickSalt, travelHours, tripPath, dayNo, weatherAt, chart, blocked, floorsOf, ROADS, NODES, pathLen } from './realm.js';
 import { chooseParty, ensureClasses, injured, guildLevel } from './hall.js';
 import { stewardEquip, startOf, addToStash } from './guild.js';
-import { stewardShop, takeDraughts } from './town.js';
+import { stewardShop, takeDraughts, priceScale } from './town.js';
 import { stayHours, placeById, PLACES, WALK_PX } from './world.js';
 import { questSites, purposeWords } from './life.js';
 import { questTitle } from './questlog.js';
 import { questOpts, lairBoss, qdDepart } from './questdungeons.js';
-import { legAt, modeName, withNights, hourOfClock, planAround } from './travel.js';
+import { legAt, modeName, withNights, hourOfClock, planAround, planTrip } from './travel.js';
 const hourOfDay = g => ((g.clock || 0) % DAY) / HOUR;
 import { directorRoster, championSpec, siteBosses, FAMILIES } from './monsters.js';
 import { tenantsOf } from './refill.js';
 import { taleFor } from './tales.js';
 import { offerMaster } from './forge.js';
 import { relicPower } from './relics.js';
-import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite } from './company.js';
+import { fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite, placeNode, setNext } from './company.js';
 import { spend } from './ledger.js';
 import { isCamp, campStands, campArrive, campWork } from './camps.js';
 import { releaseLeavers, rejoinOf, sendToMend } from './rejoin.js';
@@ -100,7 +100,7 @@ export function contractOpts(g, site, entK, noHeat){
   else if (!quest){ ten = tenantsOf(g, site); if (ten) ros2 = directorRoster(g, Object.assign({}, site, {family: ten}), seed); }      // new tenants walk its floors under its own master (sim/refill.js, iq-m5-188; a quest's own dungeon keeps its roster)
   const HT = isRift(site) && !quest ? riftHeat(site) : !noHeat && !quest && T && T.site === site.id && T.kind === 'contract' && T.heat && T.heat.n ? {n: T.heat.n, mods: T.heat.mods.slice()} : null;      // (a Hollow Rift carries its own conditions as its Heat, whoever goes in, and never the dial's on top: sim/rifts.js)      // the Company's Heat (sim/heat.js): never a squad's, never a quest's
   return {level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: NF, big: big || 0, grand: grandOf(site), finalBoss: bosses.final ? bosses.final.kind : G.final, quest, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
-    monsters: {list: ros2.list, champ: championSpec(g, ros2)}, weather: visitWeather(g, site, seed), bosses, daylight: (h => h >= 6 && h < 20)(hourOfClock(g.clock)),      /* (the forest spirits mend only in the sun, iq-m5-081) */
+    monsters: {list: ros2.list, champ: championSpec(g, ros2)}, weather: visitWeather(g, site, seed), bosses, daylight: (h => h >= 6 && h < 20)(hourOfClock(g.clock)), clock0: g.clock || 0,      /* (the realm's clock as it begins: its nights inside by the realm's, sim/dungeoncamp.js, iq-m5-324b) */      /* (the forest spirits mend only in the sun, iq-m5-081) */
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, ((g.realm.sites || {})[site.id] || {}).remember || 0),
     graid: GRO ? GRO.graid : null, heartK: GRO ? GRO.bossK : null,
     survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: GRO ? GRO.meet : T && T.site === site.id && !quest ? planMeet(g, site, seed, NF, Math.max(1, siteLevel(g, site) + E.off)) : null,
@@ -266,6 +266,46 @@ function reroute(g, T){
   g.realm.feed.push({day: dayNo(g), text: N.place === T.from ? `The Company turns back for ${placeName(N.place)}, as you asked.` : `The Company turns back towards ${placeName(T.from)} to go on to ${placeName(N.place)}, as you asked.`});
   return true;
 }
+/* CHANGE DESTINATION (iq-m5-324b, the user, 21 Nov): the Company on the road turns where it stands and heads for the new
+   place from that very point, never walking on to the old one first (CHANGE NEXT STOP is the stop after this). On a hired
+   coach, riverboat or ship it gets off at the vehicle's next stop and goes on from there. Inside a dungeon it cannot. The
+   Steward's own reasons still stand: home for a raid, to the healers with the wounded, the warband's ride, an epic */
+export function changeWhy(g, place){ const T = g.realm && g.realm.trip; if (!T) return null;
+  if (T.phase === 'delve') return 'The Company is inside the dungeon: it can change where it goes once it is out.';
+  if (T.phase === 'epic') return 'The Company is on an epic journey: it goes on by its own way until it comes back.';
+  if (T.raid != null) return 'The Company rides with the warband to the rival\'s hall.';
+  if (T.mend) return 'The Steward takes the wounded to the healers first.';
+  if (T.phase === 'back' || /defend/.test(T.why || '') || (g.realm.raids && g.realm.raids.live)) { const R = g.realm.raids; if ((R && R.live) || /defend/.test(T.why || '')) return 'The Steward brings the Company home to defend the hall.'; }
+  if (sceneNow(g)) return 'Something is happening on the road: it changes its way once that is over.';
+  if (place && (T.phase === 'out' || T.phase === 'back') && (T.phase === 'back' ? 'hall' : T.dest || T.site) === place) return 'It is on its way there already.';
+  return null; }
+export function changeDest(g, place){ const T = g.realm && g.realm.trip; if (!T || !place) return 'Nowhere to go.';
+  const why = changeWhy(g, place); if (why) return why;
+  if (T.phase === 'home'){ setNext(g, place); return 'next'; }      // (at rest, where it goes is its next stop)
+  const legs = T.legs || [], f = movedFrac(T, g.clock), L = legAt(legs, f);
+  if (L.mode && L.mode !== 'foot' && L.mode !== 'camp'){ const leg = legs.find(q => q.mode === L.mode && f >= q.t0 - 1e-9 && f <= q.t1 + 1e-9);
+    const at = leg ? T.start + leg.t1*(T.end - T.start) : g.clock; T.change = {place, at}; R_feed(g, `The Company will get off the ${modeName(L.mode)} at its next stop and make for ${placeName(place)}, as you asked.`); return 'later'; }
+  return turnFor(g, T, place) ? 'ok' : 'There is no way from here.'; }
+const R_feed = (g, text) => g.realm.feed.push({day: dayNo(g), text});
+/* the point on a path at a share l of its length */
+function pointOn(P, l){ const seg = []; let tot = 0; for (let i = 1; i < P.length; i++){ const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); seg.push(d); tot += d; }
+  let acc = 0; for (let i = 0; i < seg.length; i++){ if (acc + seg[i] >= l*tot){ const k = seg[i] ? (l*tot - acc)/seg[i] : 0; return [P[i][0] + (P[i + 1][0] - P[i][0])*k, P[i][1] + (P[i + 1][1] - P[i][1])*k]; } acc += seg[i]; }
+  return P[P.length - 1].slice(); }
+/* turn where it stands for the place: the road under its feet, from either end of the stretch, whichever is quicker */
+function turnFor(g, T, place){
+  const P = T.path; if (!P || P.length < 2) return false; const l = legAt(T.legs || [], movedFrac(T, g.clock)).l, here = pointOn(P, Math.max(0, Math.min(1, l)));
+  let best = null; for (const road of ROADS) for (let k = 0; k + 1 < road.length; k++){ const a = NODES[road[k]], b = NODES[road[k + 1]]; if (!a || !b) continue; const d = segDist(here, a, b); if (!best || d < best.d) best = {u: road[k], v: road[k + 1], d}; }
+  if (!best) return false; const to = placeNode(place), end = placePt(place), paid = ((g.charter || {}).purse || 'Arm') !== 'Save' && (g.gold || 0) >= 40;
+  let plan = null; for (const J of [best.u, best.v]){ const q = planTrip(g, J, to, paid, priceScale(g), here, end) || planTrip(g, J, to, false, 1, here, end); if (q && (!plan || q.hours < plan.hours)) plan = q; }
+  if (!plan || plan.pts.length < 2) return false;
+  const raw = Object.assign(plan.pts.map(q => q.slice()), {hours: Math.max(.3, plan.hours), legs: plan.legs, fare: plan.fare}), path = withNights(raw, hourOfDay(g)), hours = legHours(g, path), site = siteById(place);
+  const base = {phase: 'out', from: T.phase === 'back' ? 'hall' : T.dest || T.site || T.from, party: T.party, carry: T.carry || [], stand: T.stand || {}, start: g.clock, end: g.clock + hours*HOUR, events: [], mods: T.mods || {}, path, legs: path.legs || null, changed: true};
+  if (site && !isStop(place)){ const ent = pickEntrance(g, site);
+    g.realm.trip = Object.assign(base, {kind: 'contract', site: site.id, ent: ent.k, entName: ent.name, seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, why: 'your pick', picked: true}); }
+  else g.realm.trip = Object.assign(base, {kind: 'move', dest: place, why: 'your pick'});
+  payFare(g, path); if (nextStop(g) && nextStop(g).place === place) g.realm.next = null;
+  R_feed(g, `The Company turns where it stands and makes for ${placeName(place)}, as you asked${howGo(path)}.`);
+  return true; }
 /* the toll the Company would not pay, or the toll men who beat it (iq-m5-136, the user's point 12, 7 Nov: "it should
    realistically turn back or go round", never walk on past them): it turns back the way it came to the last crossroads
    and goes round by another road to where it was going, a real detour on the map with the hours it takes; where no
@@ -443,6 +483,7 @@ export function tripStep(g){
     return 'out';
   }
   if (T.phase === 'out' || T.phase === 'back'){
+    if (T.change && g.clock >= T.change.at){ const to = T.change.place; delete T.change; if (turnFor(g, T, to)) return null; }      // CHANGE DESTINATION, off the coach or boat at its stop (iq-m5-324b)
     if (reroute(g, T)) return null;
     const f = (g.clock - T.start) / Math.max(1, T.end - T.start);
     for (const e of T.events) if (!e.done && f >= e.at){ e.done = true; roadEvent(g, T, e); if (T.phase === 'out' && (e.turnBack || (e.res && e.res.branch === 'round')) && tollRound(g, T, e)) break; }      // a toll it will not pay: back and round by another way (iq-m5-136)

@@ -762,7 +762,7 @@ function frame(now){
   const still = speed === 0, vdt = still ? 0 : dt; if (!still) vclock += dt; const vt = vclock;
   SKY = skyNow(guild, vdt);      // the sky, eased once a frame for every view (view/wxmix.js)
   const L = live();
-  if (L && !(run.epic && !epicWatched) && !paused && !catchUp && !hud.deciding) acc += dt * speed * PACE * nightPace(run);      // (an epic's deep waits while the player looks elsewhere, iq-m5-187)      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
+  if (L && !(run.epic && !epicWatched) && !paused && !catchUp && !hud.deciding) acc += dt * speed * PACE * campPace();      /* (the one pace hallTime gives the realm's clock: asleep in the dungeon both run DCAMP.pace faster together, and while a scene is watched both keep the game's own pace; the dungeon had run four times faster alone then, iq-m5-324b) */      // (an epic's deep waits while the player looks elsewhere, iq-m5-187)      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
   let n = 0; const NCAP = Math.ceil(40*Math.max(1, dt*60));      // (the steps a frame may take grow with the time since the last drawn one: at 30 or 5 frames a second the sim keeps real time, iq-m5-281)
   if (L) while (acc >= DT && n < NCAP){ step(run); noteHeard(run); view.ingest(run); soundHear(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
   else acc = 0;

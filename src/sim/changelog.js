@@ -22,6 +22,15 @@ export const CHANGELOG = [
     'Cloud saves land on a slow connection, one at a time; a new seat\'s buttons answer again.',
     'HEROES says where each one is; captains wear a sash; the guild\'s mount travels with them.',
     'Six chronicle lines in a dungeon, and floating words never cover each other.',
+  {v: 'iq-m5-324b', date: '21 Nov', lines: [
+    'Gear goes to the founders first, then seats 5 and 6; a rider takes upgrades out. Saving, the Steward stops forge work.',
+    'Dungeon nights follow the realm\'s clock: in at nightfall, up at dawn.',
+    'CHANGE DESTINATION turns the Company where it stands; squads grow with rank, and you pick captains.',
+  ]},
+  {v: 'iq-m5-324', date: '18 Nov', lines: [
+    'Big towns have more people looking for a guild, and wider shops, jewellers and libraries.',
+    'Stables sell every mount faster than yours, each at its own price, and only what you pick.',
+    'Animals about the place graze and look about; the HEROES list always says where each hero is.',
   ]},
   {v: 'iq-m5-323c', date: '18 Nov', lines: [
     'HIRE and LET GO on the household sheet answer the tap again.',

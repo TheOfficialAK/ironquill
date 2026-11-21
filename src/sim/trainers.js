@@ -8,6 +8,7 @@
    no lessons; a hero's training XP in the yard is unchanged.
    State: g.realm.tre.trainer = {kind, from, until, hours: {hero: h}, taught: [hero], by, cost}; g.realm.tre.taught (the
    last few lessons, for the sheet). No dice. */
+import { servedTier, byServed, servedEntries } from './served.js';      // resources first: the founders, then seats 5 and 6, then the rest (iq-m5-324b)
 import { whole } from './numfmt.js';
 import { HOUR, dayNo } from './realm.js';
 import { SKILLS, MAX_RANK, known, loadout, fightSkills, skillOf } from './skills.js';
@@ -57,7 +58,7 @@ export function trainersHour(g){
   const T = ((g.realm || {}).tre || {}).trainer, H = nowHour(g); if (!T || H < T.from || H >= T.until + 1) return;
   if (H >= T.until){ if (!T.done){ T.done = true; treFeed(g, `${T.who} leaves the hall${T.taught.length ? ` after a week of lessons for ${T.taught.length > 1 ? T.taught.slice(0, -1).join(', ') + ' and ' + T.taught[T.taught.length - 1] : T.taught[0]}` : ', with nobody of the calling home to teach'}.`); } return; }
   const away = new Set(awayNames(g));
-  for (const [n, h] of Object.entries(g.heroes)){ if (h.cls !== T.kind || away.has(n) || T.taught.includes(n)) continue;
+  for (const [n, h] of servedEntries(g)){ if (h.cls !== T.kind || away.has(n) || T.taught.includes(n)) continue;      /* (resources first, iq-m5-324b) */
     T.hours[n] = (T.hours[n] || 0) + 1; if (T.hours[n] < TRAINER_TUNE.need) continue;
     const id = lessonFor(g, h); if (!id) continue; h.lessons = h.lessons || {}; h.lessons[id] = (h.lessons[id] || 0) + 1; T.taught.push(n);
     const S = skillOf(id); treFeed(g, `${n} takes ${T.who}'s lessons to heart: ${S.name} rises to rank ${known(h, g)[id]}.`, {good: true}); treNote(g, 'trainer', `${n}: a lesson in ${S.name}`); }

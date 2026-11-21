@@ -134,6 +134,7 @@ import * as MEM325 from './mem325.mjs';      // memory kept in bounds on a long 
 import * as A116 from './audit116.mjs';
 import * as C144 from './camp144.mjs';      // sleepers in every camp, the build queue, a lent hero there and back (iq-m5-144)
 import * as NC130 from './nightcamp130.mjs';
+import * as B324 from './b324.mjs';      /* iq-m5-324b: nights by the realm's clock, gear first, squads and captains, the forge's ceiling, CHANGE DESTINATION */
 import * as EPX from './epics.mjs';      // epic journeys, the engine and the pilot (iq-m5-187)      // camping inside a long dungeon, the grand guardians a tenth stronger (iq-m5-130)
 import * as S204 from './scenefix204.mjs';      // road scenes by the way the Company travels, business then a spread, "on the way" only on the way, words that fit the hand (iq-m5-196)
 import * as RH292 from './realmholes292.mjs';      // the realm map fills when zoomed out (15 Nov 2026)
@@ -259,6 +260,7 @@ export function registry(o = {}){
     ['data', 'road scenes by the way of travel, words that fit the hand', () => S204.data()], ['sim', 'road events on the leg they were staged for', () => S204.sim({days: quick ? 14 : 30, guilds: quick ? 1 : 2})], ['live', 'town life: business, then a spread', () => S204.live({secs: quick ? 70 : 120})],
     ['data', 'camps, the build queue, loans: rules and words', () => C144.data()], ['sim', 'the build queue and loans over weeks', () => C144.sim({days: quick ? 40 : 70, guilds: quick ? 1 : 2, ldays: quick ? 12 : 24})], ['live', 'sleepers in every camp', () => C144.live({secs: quick ? 30 : 60})],
     ['data', 'epic journeys: the epics, words, tips, the director', () => EPX.data()], ['static', 'epic journeys: the game waits, held, saved', () => EPX.stat()], ['live', 'epic journeys: the pilot played to its end', () => EPX.live({quick})],
+    ['live', 'dungeon nights by the realm\'s clock (iq-m5-324b)', () => B324.night()], ['sim', 'gear first, the stash and the rider (iq-m5-324b)', () => B324.gear()], ['sim', 'squads by rank, captains, the forge\'s ceiling, the way changed (iq-m5-324b)', () => B324.guild()], ['sim', 'resources first: founders, then seats 5 and 6, then the rest (iq-m5-324b)', () => B324.served()],
     ['data', 'camping inside a long dungeon: numbers, words, the model', () => NC130.data()], ['live', 'camping inside a long dungeon: every night played', () => NC130.live({grades: quick ? [6] : [4, 6, 7]})],
     ['data', 'furniture in use: every piece used or exempt', () => FU155.data()], ['world', 'furniture in use: a free side, never drawn over its user', () => FU155.world()], ['live', 'furniture in use: used naturally, coming and going', () => FU155.live({secs: quick ? 12 : 20})],
     ['data', 'building sites: stages, kit, poses', () => B206.data()], ['world', 'building sites: every stage drawn for every room and tier', () => B206.world()], ['live', 'building sites: the plot dressed, walls rising, builders at work', () => B206.live()],

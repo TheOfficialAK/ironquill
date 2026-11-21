@@ -322,7 +322,7 @@ function wheel(cx, cy, r, ax, m, out, turn){ /* turn: the spokes turned on by a 
     out.push(rod(at(hub*.7), at(r - 2), r >= 8 ? .7 : .55, 'wood', {noLine: true})); }                    // the spokes
   out.push(rod(A(1.6), B(1.6), hub, m || 'oak'), rod(A(2.3), B(2.3), hub*.55, 'iron')); }                    // the hub and its cap
 /* a horse standing along +x (head at +x), feet on the ground at x0..x0 + 1.5, centred on y; frame swings its legs;
-   p (iq-m5-324a, the user: "the animals don't move"), a pose at its ease: k the head lowered to the grass (0 to 1), look
+   p (iq-m5-324, the user: "the animals don't move"), a pose at its ease: k the head lowered to the grass (0 to 1), look
    the head turned to one side, tail swished to one side, cock a hind hoof rested on its toe, stamp a fore hoof lifted,
    ear the ears laid back; the feet that bear its weight never move */
 function horse(x0, y, coat, frame, out, p){ const H = 22, L = 1.35, mx = x0 + L/2, sw = frame ? 3 : -3; p = p || {};
@@ -3078,7 +3078,7 @@ export function art(type, v, cond, season, pose){ const g = artSteps(type, v, co
 /* the same, a slice at a time (artSteps yields while it paints; done, it returns the painting, cached as art's) */
 export function* artSteps(type, v, cond, season, pose){ v = v | 0; const season0 = season; pose = pose | 0; type = modelOf(type); const off = unlitOf(season); if (off) season = season.replace(UNLIT, '') || null;
   const c = cond === 'burned' || cond === 'ruined' ? cond : '', cin = season === 'cinder', se = !cin && season && SEASONAL.has(type) && season !== 'summer' ? season : '';
-  const k = artKey(type, v) + (c ? ':' + c : '') + (se ? '~' + se : '') + (cin ? '#c' : '') + (off ? '!u' : '') + (pose ? '%' + pose : ''); let A = ART.get(k);      /* (an animal's pose at its ease, iq-m5-324a) */      // one painting per look and turn, however the variant says it
+  const k = artKey(type, v) + (c ? ':' + c : '') + (se ? '~' + se : '') + (cin ? '#c' : '') + (off ? '!u' : '') + (pose ? '%' + pose : ''); let A = ART.get(k);      /* (an animal's pose at its ease, iq-m5-324) */      // one painting per look and turn, however the variant says it
   if (!A){ const lk = lookOf(v), md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c, pose); md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (se) md.solids = seasonal(md.solids, se, md.seed); if (cin) md.solids = cindered(md.solids, CLOTHED.has(type)); if (off) md.solids = unlit(md.solids, type);
     turnModel(md, rotOf(type, v)); A = yield* paintModelSteps(md); const B = ART.get(k); if (B) return B;      // (painted meanwhile by a frame that could not wait)
     A.type = type; A.gate = !!md.gate; A.cond = c; A.season = se; A.rot = rotOf(type, v); A.v = v; A.look = season0; A.pose = pose; ART.set(k, A); }

@@ -9,6 +9,7 @@
    (a count) and h.wishAt (the day the next may come). The wishes' own seeded stream; nothing else rolls dice.
    Round 6 (31 Oct): the Steward grants the small ones (smallWish) by any Purse, within that Purse's margin and the
    floor (stewardSmallWish, sim/treasury.js stewardMayAny); the larger ones still only by Arm, or by your hand. */
+import { servedTier, byServed, servedEntries } from './served.js';      // resources first: the founders, then seats 5 and 6, then the rest (iq-m5-324b)
 import { whole } from './numfmt.js';
 import { stressWish } from './stress.js';
 import { rng, hashSeed } from './rng.js';
@@ -74,11 +75,11 @@ export function grantWish(g, id, by){
 }
 /* the Steward by any other Purse (Build, Save): the oldest open small wish, within that Purse's margin and the floor */
 export function stewardSmallWish(g){
-  if (!treOpen(g, 'wish')) return false; const w = openWishes(g).filter(q => smallWish(q.kind)).sort((a, b) => a.day - b.day || (a.id < b.id ? -1 : 1))[0]; if (!w) return false;
+  if (!treOpen(g, 'wish')) return false; const w = openWishes(g).filter(q => smallWish(q.kind)).sort((a, b) => servedTier(g, a.hero) - servedTier(g, b.hero) || a.day - b.day || (a.id < b.id ? -1 : 1))[0]; if (!w) return false;
   if (!stewardMayAny(g, 'wish', w.cost)) return false; if (grantWish(g, w.id, 'steward')) return false; stewardActed(g); return true;
 }
 /* the Steward (Arm): the oldest open wish within the Purse's margin */
 export function stewardWishes(g){
-  if (!treOpen(g, 'wish')) return false; const w = openWishes(g).sort((a, b) => a.day - b.day || (a.id < b.id ? -1 : 1))[0]; if (!w) return false;
+  if (!treOpen(g, 'wish')) return false; const w = openWishes(g).sort((a, b) => servedTier(g, a.hero) - servedTier(g, b.hero) || a.day - b.day || (a.id < b.id ? -1 : 1))[0];      /* (resources first, iq-m5-324b) */ if (!w) return false;
   if (!stewardMay(g, 'wish', w.cost)) return false; if (grantWish(g, w.id, 'steward')) return false; stewardActed(g); return true;
 }

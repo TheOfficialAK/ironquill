@@ -48,7 +48,8 @@ import { ledgerFaults } from './ledger.js';
 import { chapterOpen } from './chapter.js';
 import { rejoinPt, arrivedLately } from './rejoin.js';
 import { loanAt } from './loans.js';
-import { packFaults, companyAway } from './pack.js';
+import { packFaults, companyAway, packUnfitted, packUnfitWho } from './pack.js';
+const gearPack = g => (((g.company || {}).pack || {}).items || []);
 import { members as householdOf, beds as householdBeds, errandsOut } from './household.js';
 import { pickWait, readyFor } from './trip.js';
 import { qdSnap, qdFaults } from './questdungeons.js';
@@ -82,7 +83,7 @@ export function whereAll(g){
 /* a snapshot to compare against next time */
 const awayCo = g => { const T = g.realm && g.realm.trip; return !!(T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')); };
 const withCo = W => new Set(Object.entries(W).filter(([, w]) => w.with === 'company').map(([n]) => n));
-export const snapshot = g => { const where = whereAll(g); return {clock: g.clock || 0, where, away: awayCo(g), co: withCo(where), heroes: new Set(Object.keys(g.heroes || {})), stash: new Set((g.stash || []).map(it => it.uid)), villages: new Set((((g.realm || {}).dyn || {}).places || []).filter(p => p.guild).map(p => p.id)),
+export const snapshot = g => { const where = whereAll(g); return {unfit: packUnfitWho(g), clock: g.clock || 0, where, away: awayCo(g), co: withCo(where), heroes: new Set(Object.keys(g.heroes || {})), stash: new Set((g.stash || []).map(it => it.uid)), villages: new Set((((g.realm || {}).dyn || {}).places || []).filter(p => p.guild).map(p => p.id)),
   next: g.realm && g.realm.next ? g.realm.next.place : null, tstart: g.realm && g.realm.trip ? g.realm.trip.start : null, tgo: g.realm && g.realm.trip && g.realm.trip.phase !== 'home' ? (g.realm.trip.site || g.realm.trip.dest || null) : null, qd: qdSnap(g), hold: holders(g), spots: spotsOf(g), glog: (g.gearLog || []).length}; };
 
 /* the breaks in the story between the snapshot before (or null) and now: [{k, who, text}] */
@@ -112,6 +113,10 @@ export function continuity(g, prev){
   if (C.members.length > seatsFor(g)) add('company', null, `the Company has ${C.members.length} members and ${seatsFor(g)} seats`);
   for (const f of FOUNDERS) if (g.heroes[f.name] && !C.members.includes(f.name)) add('company', f.name, `${f.name}, a founder, is not in the Company`);
   for (const n of C.members) if (!g.heroes[n]) add('company', n, `${n} is in the Company but is not a hero of the guild`);
+  // nobody of the Company left behind (iq-m5-324): while the Company is away a member travels or fights with it, is
+  // carried with it, mends at the healers or makes their way to it, or is out on a run by your hand; never just out
+  if (T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')){ const away = n => ((g.realm.rejoin || []).some(q => q.name === n)) || ((g.realm.loans || []).some(L => L.name === n)) || ((g.squads && g.squads.list) || []).some(s => s.trip && (s.trip.party || s.members).includes(n));
+    for (const n of C.members) if (g.heroes[n] && !(T.party || []).includes(n) && !(T.carry || []).includes(n) && !away(n) && !arrivedLately(g, n) && !((g.clock || 0) - (g.heroes[n].joined || -1e12) < 2*HOUR)) add('company', n, `${n} is of the Company but neither with it, on the way to it, mending nor out on a run`); }
   // a change in the Company (iq-m5-093): never more than four set out or fight, and nobody goes with it who is neither of
   // it nor keeping a seat for a member still on the way
   if (T && T.party && T.phase !== 'home'){ const fit = T.party.filter(n => g.heroes[n] && !injured(g, g.heroes[n])), keep = keptWith(g);
@@ -129,7 +134,8 @@ export function continuity(g, prev){
   for (const q of CL.list){
     if (q.kind === 'courier' && q.shopped != null && q.shopped < q.arrive - 1) add('courier', null, `a courier bought in ${q.place} before it got there`);
     if (q.state === 'done' && q.doneAt < q.end - 1) add('courier', null, `a ${q.kind} from ${q.place} delivered before it reached the hall`);
-    if (q.state !== 'done' && q.end != null && ((g.realm.lastHour || 0) - 1)*HOUR > q.end) add('courier', null, `a ${q.kind} from ${q.place} is overdue at the hall and never arrives`); }
+    if (q.kind === 'rider' && q.state === 'done' && (g.realm.trip || {}).phase === 'delve' && q.doneAt === g.clock) add('courier', null, `the Steward's rider handed pieces to the Company inside a dungeon`);      // (iq-m5-324b: never into a dungeon)
+    if (q.state !== 'done' && q.end != null && !(q.kind === 'rider' && q.state === 'ride') && ((g.realm.lastHour || 0) - 1)*HOUR > q.end) add('courier', null, `a ${q.kind} from ${q.place} is overdue at the hall and never arrives`); }
   // the forward camp: the Company rests in one only when it is there; never one where a chapter house stands
   if (T && T.phase === 'home' && isCamp(T.place) && !campStands(g, T.place) && (g.clock || 0) < (T.readyAt || 0)) add('camp', null, `the Company rests at ${T.place}, which is not standing`);
   { const C = theCamp(g); if (C && chapterAt(g, C.place)) add('camp', null, `a forward camp stands where the guild's chapter house is (${C.place})`); }
@@ -146,6 +152,10 @@ export function continuity(g, prev){
   const P = g.company && g.company.pack;
   if (P){ for (const it of P.items || []) mark(it, 'in the Company\'s pack');
     for (const f of packFaults(g)) add('pack', null, f);
+    // a piece in the pack that one of the Company could put on and gains by stays there past a stop out of a dungeon
+    // (iq-m5-324b, the user's point 7): the pack is tried on again every hour out of a dungeon (sim/pack.js refitPack)
+    // (unfitted at the last look too, and the pack tried on since: that refit should have put it on)
+    { const T1 = g.realm && g.realm.trip; const PK1 = (g.company || {}).pack || {}; if (prev && prev.unfit && T1 && T1.phase !== 'delve' && T1.phase !== 'epic' && PK1.refitAt != null && PK1.refitAt > (prev.clock || 0)) for (const [uid, who] of packUnfitWho(g)) if (prev.unfit.get && prev.unfit.get(uid) === who){ const it = gearPack(g).find(q => q.uid === uid); add('pack', null, `${it ? it.name : uid} sits in the pack though ${who}, with the Company, would wear it better`); } }
     if (!companyAway(g) && ((P.items || []).length || (P.gems || []).length || (P.relics || []).length)) add('pack', null, `the Company is home at the hall but its pack still holds ${(P.items || []).length} pieces`); }
   for (const it of g.stash || []){ if (it.got && it.home == null) add('pack', null, `${it.name}, got at ${it.got.where}, is in the hall's stash without having travelled home`);
     if (prev && prev.stash && !prev.stash.has(it.uid) && it.via === 'company' && !((P && P.homes) || []).includes(it.home)) add('pack', null, `${it.name} reached the hall's stash with the Company, but the Company did not come home then`); }

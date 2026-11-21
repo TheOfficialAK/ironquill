@@ -31,7 +31,7 @@ import { HOUR } from './realm.js';
 import { passable } from './path.js';
 
 export const DCAMP = {
-  wake: 16,            // hours awake inside before they make camp for the night (a day's waking hours)
+  wake: 15,            // hours awake before they make camp for the night (a day's waking hours, dawn to nightfall; without the realm's clock, counted from going in)
   worn: 10,            // the earliest a worn party makes camp
   night: [7, 8.5],     // hours of rest
   pace: 4,             // the clock while they sleep (the camp clock above ground, main.js CAMP_PACE)
@@ -43,8 +43,23 @@ export const DCAMP = {
   bread: .5,           // loaves a hero a night (rounded up)
   disturb: .42,        // the chance something happens in a night, before the place and the grade lean it
   second: .25,         // the chance of a second, later in the night
-  regroup: 1           // hours of night left worth going back to bed for after a fight
+  regroup: 1,          // hours of night left worth going back to bed for after a fight
+  /* by the realm's clock (iq-m5-324b, the user, 21 Nov: the realm said 18:10 while the dungeon said morning): the hours
+     counted from when the party last woke (06:00 of the day on the road, or the end of its last night inside), turning
+     in around the realm's nightfall (earlier only when worn), waking at the realm's dawn */
+  dawn: 6, dusk: 21,   // the realm's dawn and nightfall, in hours
+  least: 8,            // hours awake at the least before they turn in at nightfall
+  most: 22,            // hours awake at the most, whatever the hour
+  short: 4, long: 11   // a night by the realm's clock: from turning in to the realm's dawn, within these hours
 };
+/* the realm's clock now, by the contract's own (the realm and the dungeon run together, both DCAMP.pace faster while
+   they sleep: main.js campPace); null for a run that was not given the realm's clock (an old save's, a test run) */
+export const realmNow = run => typeof run.clock0 === 'number' ? run.clock0 + run.t : null;
+export const realmHour = run => { const c = realmNow(run); return c == null ? null : (c % (24*HOUR))/HOUR; };
+/* the hours since the party last woke as a contract begins: from 06:00 of the day on the road */
+export const awakeAtStart = clock0 => { if (typeof clock0 !== 'number') return 0; const h = (clock0 % (24*HOUR))/HOUR; return ((h - DCAMP.dawn + 24) % 24)*HOUR; };
+/* hours from now to the realm's next dawn */
+const toDawn = hr => (DCAMP.dawn - hr + 24) % 24;
 /* how each kind of place is camped in: a barricade at the doorway of a built hall, a lantern or a fire */
 export const CAMP_STYLE = {
   crypt: 'hall', abbey: 'hall', temple: 'hall', fort: 'hall', vault: 'hall', gate: 'hall', tower: 'hall', barrow: 'hall', sewer: 'wet', feyhall: 'hall', forge: 'hall',
@@ -76,7 +91,9 @@ export function worn(run, A){ const st = A.standing(); if (!st.length) return fa
 /* does the party want to make camp now (and can it) */
 export function nightWant(run, A){
   if (!campsHere(run) || run.busy || run.door || run.arena || run.fade > 0 || run.state !== 'run' || run.inFight) return false;
-  const h = awakeH(run), w = h >= DCAMP.worn && worn(run, A); if (h < DCAMP.wake && !w) return false;
+  const h = awakeH(run), w = h >= DCAMP.worn && worn(run, A), hr = realmHour(run);
+  if (hr == null){ if (h < DCAMP.wake && !w) return false; }
+  else if (!w && h < DCAMP.most && !((hr >= DCAMP.dusk || hr < DCAMP.dawn - 1) && h >= DCAMP.least)) return false;      // (by the realm's clock: at nightfall, or worn, or up far too long)
   if (run.lad && run.lad.rush) return false;
   if (run.meet && (run.meet.mode || run.meet.seenNow)) return false;
   if (run.foes.some(f => f.alive && f.aware)) return false;
@@ -171,7 +188,7 @@ function planNight(run, A, S, style){
   const pick = () => { const L = pool.map(q => ({q, w: q.D.w*(recent.includes(q.i) ? .25 : 1)*(q.D.k === 'foe' ? (style === 'hall' ? .7 : 1.1) : 1)})), tot = L.reduce((a, q) => a + q.w, 0); let x = r()*tot; for (const q of L){ x -= q.w; if (x <= 0) return q.q; } return L[L.length - 1].q; };
   const evs = []; if (pool.length && r() < chance){ evs.push({at: dur*(.2 + r()*.5), ...pick()}); if (r() < DCAMP.second){ const q = pick(); if (q.i !== evs[0].i) evs.push({at: dur*(.72 + r()*.18), ...q}); } }
   for (const e of evs){ e.line = e.D.lines[Math.floor(r()*e.D.lines.length)]; recent.push(e.i); } run.nightSeen = recent.slice(-6);
-  return {dur, order, evs}; }
+  return {dur, order, evs, jit: realmHour(run) == null ? 0 : (r() - .5)*.6}; }
 /* make camp: the spot, the plan, the walk there */
 export function nightBegin(run, A){
   run.cr = run.cr || rng(hashSeed(run.seed >>> 0, 'nightcamp')); run.nightNo = (run.nightNo || 0) + 1;
@@ -179,7 +196,7 @@ export function nightBegin(run, A){
   const S = campSpot(run, A, Math.min(10, n)); if (!S){ run.nightEnd = run.t; return false; }
   const style = styleOf(run), P = planNight(run, A, S, style), W = watchSpot(run, S);
   const N = {kind: 'night', phase: 'go', n: run.nightNo, x: S.x + .5, y: S.y + .5, room: S.room, beds: S.beds, mouths: S.mouths, style, bar: barricade(run, S, style), watch: W.at, face: W.face,
-    dur: P.dur, order: P.order, evs: P.evs, t: 0, pt: 0, go: 0, turn: 0, rate: {}, rough: false, fought: false, happen: 0, lit: false, barred: false, start: run.t};
+    dur: P.dur, jit: P.jit, order: P.order, evs: P.evs, t: 0, pt: 0, go: 0, turn: 0, rate: {}, rough: false, fought: false, happen: 0, lit: false, barred: false, start: run.t};
   bedsides(run, N);
   // each sleeper a bed: the standing first, the carried and the escort after (sim/questrun.js), by the order they stand in
   const who = [...st, ...run.heroes.filter(h => h.downed && !h.dead), ...(C ? [C] : [])]; N.bedOf = {};
@@ -221,7 +238,7 @@ export function nightStep(run, heroes, A){
     if (C && !C.downed && C.st !== 'work'){ const at = besideBed(N, bedOf(N, C)); if (Math.hypot(at[0] - C.x, at[1] - C.y) > .4) A.moveE(C, at[0], at[1], A.speed*.9, .35); }      // (the escort to its bed: questTick follows the party only while they walk)
     heroes.forEach((h, i) => { const b = bedOf(N, h), at = besideBed(N, b); if (Math.hypot(at[0] - h.x, at[1] - h.y) > .4){ A.move(h, at[0], at[1], .35, 1); return; } h.anim.work = i % 2 ? 'bandage' : 'light'; });
     if (N.pt > DCAMP.pitch*.35 && !N.lit){ N.lit = true; N.barred = N.bar.length > 0; supper(run, N, A, heroes); }
-    if (N.pt >= DCAMP.pitch){ N.phase = 'sleep'; N.t = 0; settle(run, N, A);
+    if (N.pt >= DCAMP.pitch){ N.phase = 'sleep'; N.t = 0; toTheDawn(run, N); settle(run, N, A);
       A.log(N.bar.length ? 'They pile what they can find across the doorway and lie down to sleep, one of them always on watch.' : 'They bank the light and lie down to sleep, one of them always on watch.');
       run.events.push({type: 'nightsleep'}); }
     return; }
@@ -237,6 +254,11 @@ function supper(run, N, A, heroes){ const S = A.supplies, want = Math.ceil(heroe
   if (S.bread >= want){ S.bread -= want; } else { N.hungry = true; S.bread = 0; }
   if (N.style !== 'wild' && S.torch > 1){ S.torch--; N.oil = true; }
   let used = 0; for (const h of heroes.slice().sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp)){ if (used >= 2 || S.bandage <= 0 || h.hp >= h.maxHp*.5) break; S.bandage--; used++; h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp*.1)); run.events.push({type: 'heal', x: h.x, y: h.y, n: Math.round(h.maxHp*.1), id: h.id}); } }
+/* by the realm's clock, the night lasts from lying down to the realm's dawn (DCAMP.short to DCAMP.long hours), what comes
+   in the dark kept at the same share of it */
+function toTheDawn(run, N){ const hr = realmHour(run); if (hr == null) return;
+  const dur = Math.max(DCAMP.short, Math.min(DCAMP.long, toDawn(hr) + (N.jit || 0)))*HOUR, k = dur/N.dur;
+  for (const e of N.evs) e.at *= k; N.dur = dur; N.dawn = true; }
 /* everyone to bed but the watch; the night's mending rate from what is missing now */
 function settle(run, N, A){ const rem = Math.max(1, N.dur - N.t), w = sentry(run, N);
   for (const h of run.heroes){ if (h.dead) continue; N.rate[h.id] = (h.maxHp - h.hp)*DCAMP.mend*(rem/N.dur)/rem; if (h === w && !h.downed) continue; lieDown(run, N, h); }
@@ -255,8 +277,13 @@ function nightTick(run, A, heroes){ const N = run.busy, dt = A.DT; N.t += dt;
   for (const h of heroes) if (h.asleep && h.bed){ const b = h.bed; if (Math.hypot(b.cx - h.x, b.cy - h.y) > .3) A.move(h, b.cx, b.cy, .15, .6); }      // (into the bed: the sleeper lies along it, view/world.js)
   // what comes in the dark
   for (const e of N.evs) if (!e.done && N.t >= e.at){ e.done = true; happen(run, N, A, e, w); }
-  if (N.t >= N.dur){ N.phase = 'strike'; N.pt = 0; for (const h of run.heroes){ if (h.asleep) getUp(h); h.toBed = false; } if (C) getUp(C); A.log('Morning, by the dungeon\'s reckoning. They eat, roll up the beds and go on.'); run.events.push({type: 'nightwake'}); }
+  if (N.t >= N.dur){ N.phase = 'strike'; N.pt = 0; for (const h of run.heroes){ if (h.asleep) getUp(h); h.toBed = false; } if (C) getUp(C); A.log(wakeWords(run)); run.events.push({type: 'nightwake'}); }
 }
+/* the words as they wake: morning only between the realm's dawn and noon */
+export function wakeWords(run){ const hr = realmHour(run);
+  if (hr != null && hr >= DCAMP.dawn - .5 && hr < 12) return 'Morning. They eat, roll up the beds and go on.';
+  if (hr != null && (hr >= DCAMP.dusk || hr < DCAMP.dawn - .5)) return 'They wake before dawn, eat, roll up the beds and go on.';
+  return 'They wake, eat, roll up the beds and go on.'; }
 function happen(run, N, A, e, w){ N.happen++; const D = e.D, fx = D.fx || {}; if (fx.restless) N.rough = true;
   if (fx.food) run.supplies.bread = Math.max(0, run.supplies.bread + fx.food);
   if (fx.mood) for (const h of run.heroes) if (!h.dead) h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + fx.mood));

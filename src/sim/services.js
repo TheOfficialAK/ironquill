@@ -53,8 +53,17 @@ const SVC_PRICE = {mining: {armoury: .85, forge: .9, smithy: .85, jeweller: .9},
 /* how long a window of stock or recruits lasts, in days, by the size of the place */
 const WINDOW = p => p.kind === 'village' ? 4 : p.size >= 3 ? 2 : 3;
 /* how much a place has: shelf sizes and how many people are looking for a guild */
-const SHELF = {village: 3, town: 4, stilt: 4, hold: 4, mining: 5, port: 5, capital: 6, fair: 4, camp: 3};
-const RECRUITS = {village: 1, town: 2, stilt: 2, hold: 2, mining: 2, port: 3, capital: 4, fair: 1, camp: 1};
+/* (iq-m5-324, the user, 18 Nov: "big towns should have more recruits not like 3-4", and the selections of every other
+   counter the same: a village a few, a town a fair choice, a port and the capital a wide one; the callings stay the dice's) */
+export const SHELF = {village: 3, town: 6, stilt: 5, hold: 5, mining: 7, port: 8, capital: 10, fair: 4, camp: 3};
+export const RECRUITS = {village: [1, 2], town: 4, stilt: 4, hold: 4, mining: 4, port: 6, capital: 8, fair: 1, camp: 1};
+/* the jeweller's tray, the library's books a week, the stables' mounts (the tiers above the guild's own); the trading
+   post's finds are sim/changes.js POST_N */
+export const GEMS_N = {village: 1, town: 3, stilt: 3, hold: 3, mining: 5, port: 4, capital: 5, fair: 2, camp: 1};
+export const BOOKS_N = {capital: 2, port: 2, mining: 2};
+export const MOUNTS_N = {village: 3, fair: 3, camp: 3, town: 3, stilt: 3, hold: 3, mining: 3, port: 3, capital: 3};      /* (every tier above the guild's own, skipping allowed, each at its own price: the user, 21 Nov, "actually allow skipping") */
+/* how many people look for a guild here this window: a village's one or two from its own window's stream */
+const recruitsN = (P, r) => { const v = RECRUITS[P.kind] || 1; return Array.isArray(v) ? (r() < .5 ? v[0] : v[1]) : v; };
 
 /* the services a place offers the guild, in the order they are listed: [{svc, what, label}] */
 export function servicesAt(placeId, g){
@@ -127,7 +136,7 @@ export function recruitsAt(g, placeId, svc){
   if (standing(g) < 2 && stepAt(g, placeId) < 1) return [];      // known in town: by renown, or by the town's own standing
   const friends = stepAt(g, placeId) >= 2;      // among Friends, better recruits come forward
   const win = windowOf(g, placeId), r = rng(hashSeed('townrecruits', g.realm.seed, placeId, svc, win)), lv0 = guildLevel(g), used = new Set(), k = priceK(g, placeId, svc);      // names drawn per list (stable whatever else happens; a clash is renamed on joining)
-  let n = RECRUITS[P.kind] || 1; if (U.small) n = Math.min(n, r() < .5 ? 1 : 0);
+  let n = recruitsN(P, r); if (U.small) n = Math.min(n, r() < .5 ? 1 : 0);
   const out = [];
   for (let i = 0; i < n; i++){
     const cls = anyCls(r), name = heroName(r, cls, used), a = r.pick(GOODT);
@@ -160,19 +169,29 @@ export function gemsAt(g, placeId){
   const P = placeById(placeId); if (!P || !P.services.includes('jeweller')) return [];
   const win = windowOf(g, placeId), r = rng(hashSeed('jeweller', g.realm.seed, placeId, win)), gr = Math.min(8, gradeOfLevel(guildLevel(g)) + (P.kind === 'mining' ? 2 : P.kind === 'capital' ? 1 : 0)), out = [], k = priceK(g, placeId, 'jeweller');
   const U = Math.max(2, Math.round(25*priceScale(g)));
-  for (let i = 0; i < (P.size >= 4 ? 3 : 2); i++){ const q = rollGem(r, gr), key = `j:${placeId}:${win}:${i}`; if (isTaken(g, key)) continue; out.push({key, gem: q, name: gemName(q), price: Math.round(U * [6, 16, 40][q.t] * k)}); }
+  for (let i = 0, nG = GEMS_N[P.kind] || (P.size >= 4 ? 3 : 2); i < nG; i++){ const q = rollGem(r, gr), key = `j:${placeId}:${win}:${i}`; if (isTaken(g, key)) continue; out.push({key, gem: q, name: gemName(q), price: Math.round(U * [6, 16, 40][q.t] * k)}); }
   return out;
 }
-/* the library's skill book this week, if it has one: {key, cls, price} */
-export function bookAt(g, placeId){
-  const P = placeById(placeId); if (!P || !P.services.includes('library')) return null;
-  const wk = Math.floor((g.clock || 0) / (7*DAY)), r = rng(hashSeed('library', g.realm.seed, placeId, wk)); if (r() > .7) return null;
-  const key = `b:${placeId}:${wk}`; if (isTaken(g, key)) return null;
-  const lv = Math.max(1, ...Object.values(g.heroes || {}).map(h => h.lv || 1)), cls = anyCls(r);
-  return {key, cls, price: Math.round(220 * (1 + lv/6) * priceK(g, placeId, 'library'))};
+/* the library's skill books this week: [{key, cls, price}] (a great city's library has room for two; each on its own
+   chance; the first keeps the old key, so an order already sent for it still finds it) */
+export function booksAt(g, placeId){
+  const P = placeById(placeId); if (!P || !P.services.includes('library')) return [];
+  const wk = Math.floor((g.clock || 0) / (7*DAY)), r = rng(hashSeed('library', g.realm.seed, placeId, wk)), out = [];
+  const lv = Math.max(1, ...Object.values(g.heroes || {}).map(h => h.lv || 1));
+  for (let i = 0, nB = BOOKS_N[P.kind] || 1; i < nB; i++){ if (r() > .7) continue; const key = i ? `b:${placeId}:${wk}:${i}` : `b:${placeId}:${wk}`, cls = anyCls(r);
+    if (!isTaken(g, key)) out.push({key, cls, price: Math.round(220 * (1 + lv/6) * priceK(g, placeId, 'library'))}); }
+  return out;
 }
-/* the next mount at a place's stables (the guild's own stable grows a step at a time, wherever it buys) */
-export function mountAt(g, placeId, tier){ const t = (g.realm.stable || 0) + 1, S = STABLE[t]; if (!S || (tier && tier !== t)) return null;      /* (tier: the one the player tapped; a later tap never buys the next one up, iq-m5-324a) */ return {tier: t, name: S.name, speed: S.speed, price: Math.round(S.cost * priceK(g, placeId, 'stables'))}; }
+/* one of them: by its key, else the first */
+export function bookAt(g, placeId, key){ const L = booksAt(g, placeId); return (key ? L.find(b => b.key === key) : L[0]) || null; }
+/* the mounts a place's stables can sell: the tiers above the guild's own stable, as many as a place of its size keeps
+   (a village the next one up; a great place up to the coach). The guild's stable is one slot: what it already has, or
+   anything below it, is never offered */
+export function mountsAt(g, placeId){ const P = placeById(placeId) || {kind: 'town'}, t0 = (g.realm.stable || 0), out = [];
+  for (let t = t0 + 1; t < STABLE.length && out.length < (MOUNTS_N[P.kind] || 1); t++){ const S = STABLE[t]; out.push({tier: t, name: S.name, speed: S.speed, price: Math.round(S.cost * priceK(g, placeId, 'stables'))}); }
+  return out; }
+/* the next mount at a place's stables, or the tier asked for (null when that is not on offer here) */
+export function mountAt(g, placeId, tier){ const L = mountsAt(g, placeId); return (tier ? L.find(m => m.tier === tier) : L[0]) || null; }
 
 /* ---------------------------------------------------------------- in person: what the Company can have done here */
 /* the Company's wounded who are here (fighters and the carried) */
@@ -216,11 +235,11 @@ export function buyHere(g, placeId, svc, o, intoStash, walkHome){
     spend(g, c, 'purchases'); h.injuredUntil = svc === 'shrine' ? g.clock + Math.max(0, h.injuredUntil - g.clock)/2 : g.clock; note(g, `${n} is ${svc === 'shrine' ? 'tended' : 'mended'} in ${P.name} for ${c} gold.`); return 'ok'; }
   if (U.what === 'hone'){ const q = honeable(g, placeId).find(z => z.hero === o.hero && z.slot === o.slot); if (!q) return 'gone'; const c = honeCost(g, placeId); if (g.gold < c) return 'cost';
     spend(g, c, 'purchases'); q.it.power = Math.min(powerCap(g.heroes[q.hero].lv || 1), Math.round(q.it.power*1.05)); q.it.temper = (q.it.temper || 0) + 1; note(g, `The smith in ${P.name} hones ${q.hero}'s ${q.it.name}: power ${q.it.power}.`); return 'ok'; }
-  if (U.what === 'mounts'){ const m = mountAt(g, placeId, o.tier); if (!m || !o.tier) return 'gone';      /* (only the mount the player tapped, iq-m5-324a) */ if (g.gold < m.price) return 'cost';
+  if (U.what === 'mounts'){ const m = mountAt(g, placeId, o.tier); if (!m || !o.tier) return 'gone';      /* (only the tier the player chose: a second tap on an old button never buys the next one too, iq-m5-324) */ if (g.gold < m.price) return 'cost';
     spend(g, m.price, 'purchases'); g.realm.stable = m.tier; feedLine(g, `The guild buys ${m.name.toLowerCase()} at the stables in ${P.name}: travel is ${Math.round((1 - m.speed)*100)}% faster.`, {good: true}); return 'ok'; }
   if (U.what === 'gems'){ const q = gemsAt(g, placeId).find(z => z.key === o.key); if (!q) return 'gone'; if (g.gold < q.price) return 'cost';
     spend(g, q.price, 'purchases'); S.taken[q.key] = g.clock || 0; gemsFound(g, [q.gem], `bought in ${P.name}`); note(g, `Bought a ${q.name} in ${P.name}; it goes in the Company's pack.`); return 'ok'; }
-  if (U.what === 'books'){ const b = bookAt(g, placeId); if (!b || b.key !== o.key) return 'gone'; if (g.gold < b.price) return 'cost';
+  if (U.what === 'books'){ const b = bookAt(g, placeId, o.key); if (!b || b.key !== o.key) return 'gone'; if (g.gold < b.price) return 'cost';
     spend(g, b.price, 'purchases'); S.taken[b.key] = g.clock || 0; gainBook(g, rng(hashSeed('librarybook', b.key, g.realm.seed)), `Bought for ${b.price} gold at the library in ${P.name}`, b.cls); return 'ok'; }
   return 'gone';
 }

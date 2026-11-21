@@ -119,6 +119,12 @@ export const busySite = (g, id) => { const R = g.realm, T = R.trip;
   if (((g.squads && g.squads.list) || []).some(q => q.trip && q.trip.site === id)) return true;
   if ((R.rivals ? R.rivals.list : []).some(q => q.trip && q.trip.site === id)) return true;
   return false; };
+/* someone bound for a site or inside it (the Company merely camped where a cleared one stood does not keep it) */
+const busyInside = (g, id) => { const R = g.realm, T = R.trip;
+  if (T && (T.site === id || T.place === id) && !(T.phase === 'home' && T.place === id)) return true;
+  if (((g.squads && g.squads.list) || []).some(q => q.trip && q.trip.site === id)) return true;
+  if ((R.rivals ? R.rivals.list : []).some(q => q.trip && q.trip.site === id)) return true;
+  return false; };
 const busyPlace = (g, id) => { const R = g.realm, T = R.trip; return !!((T && (T.place === id || T.to === id || T.dest === id)) || R.next === id); };
 
 import { beastsDay } from './beasts.js';
@@ -146,7 +152,7 @@ export function worldDay(g){
   // what has run its course goes (never while someone is on the way there or inside)
   for (const s of D.sites){ if (s.gone){ continue; } const st = R.sites[s.id];
     const done = (isTransient(s) || s.dyn === 'rift') && (s.quest ? qdClosed(g, s.id) : st && st.clears > 0), late = day >= s.until && (!s.quest || qdClosed(g, s.id) || day >= s.until + 2);      // a quest's own dungeon goes once its quest is done (sim/questdungeons.js)
-    if ((done || late) && !busySite(g, s.id)){ s.gone = day; changed = true;
+    if ((done || late) && !(done ? busyInside(g, s.id) : busySite(g, s.id))){ s.gone = day; changed = true;      /* (cleared: gone even with the Company camped where it stood, iq-m5-324b; a Rift still showed "Cleared 1 time" on the map while it rested there) */
       feed(g, s.dyn === 'rift' ? (done ? `${s.name} has closed behind the guild; where it stood is only grass and a faint smell of storms.` : `${s.name} has closed on its own, and whatever was inside went with it.`) : done ? `${s.name} lies empty now: the guild cleared it out, and it is gone from the map.` : s.dyn === 'lair' ? `The ${FAMILIES[s.family].plural} of ${s.name} have moved on; the lair is empty.` : s.dyn === 'cave' ? `${s.name} has fallen in; the way down is gone.` : s.dyn === 'crypt' ? `Other hands have emptied ${s.name}, and the local folk have sealed it again.` : `${s.name} is picked clean; the diggers move on.`); } }
   for (const p of D.places.slice()){ if (p.until == null || day < p.until || busyPlace(g, p.id)) continue;
     D.places.splice(D.places.indexOf(p), 1); { const i = PLACES.indexOf(p); if (i >= 0) PLACES.splice(i, 1); } /* gone from the live list at once, so nobody sets out for it (the policing engine's long run, iq-m5-041) */ changed = true; feed(g, p.dyn === 'fair' ? `${p.name} packs up its tents and moves on.` : p.dyn === 'war' ? `${p.name} breaks camp and marches.` : `${p.name} rolls on down the road.`); }
@@ -304,14 +310,16 @@ export const raidedNow = (g, placeId) => { const rec = g.life && g.life.places[p
 const POST_DAYS = 3;
 export const hasPost = placeId => { const P = placeById(placeId); return !!(P && P.services.includes('tradepost')); };
 const RAR_POST = [['rar', 6], ['epi', 3], ['leg', 1]];
-/* the post's goods this window: 4 rare-to-legendary finds, each sold by an adventurer of another guild */
+/* how many finds a post sets out, by the place (iq-m5-324: a village's few, the capital's wide choice; sim/services.js POST_N says the same) */
+const POST_N = {village: 3, fair: 3, camp: 3, town: 4, stilt: 4, hold: 4, mining: 5, port: 5, capital: 6};
+/* the post's goods this window: three to six rare-to-legendary finds by the place (POST_N), each sold by an adventurer of another guild */
 export function postStock(g, placeId){
   if (!hasPost(placeId)) return [];
   const D = fixDyn(g), win = Math.floor((g.clock || 0)/(POST_DAYS*DAY)); if (D.post.win !== win){ D.post = {win, stock: {}}; }
   if (D.post.stock[placeId]) return D.post.stock[placeId];
   const r = rng(hashSeed('post', g.realm.seed, win, placeId)), lv = Math.max(1, ...Object.values(g.heroes || {}).map(h => h.lv || 1)), out = [];
   const sellers = ((g.realm.rivals || {}).list || []).filter(q => q.alive && q.heroes && q.heroes.length);
-  for (let i = 0; i < 4; i++){
+  for (let i = 0, nP = POST_N[(placeById(placeId) || {}).kind] || 4; i < nP; i++){
     const it = makeItem(r, Math.max(1, lv + r.int(-2, 2)), 0, r.weighted(RAR_POST));
     const q = sellers.length ? r.pick(sellers) : null, who = q ? r.pick(q.heroes) : null;
     it.uid = `tp${win}_${placeId}_${i}`; it.price = Math.round(sellPrice(it) * 5 * (placePrice(g, placeId)));

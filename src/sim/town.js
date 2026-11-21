@@ -2,6 +2,7 @@
    Lantern (recruits), the merchant (draughts and gear at fixed prices), the temple (mends wounds for gold) and the stables
    (faster travel). Prices follow the guild's level the way loot does. The town's standing with the guild grows with
    renown and sets how good the merchant's stock is. Everything is seeded from the hall clock, so it replays exactly. */
+import { servedTier, byServed, servedEntries } from './served.js';      // resources first: the founders, then seats 5 and 6, then the rest (iq-m5-324b)
 import { whole } from './numfmt.js';
 import { anyCls } from './classes.js';
 import { gainBook } from './skills.js';
@@ -56,7 +57,7 @@ export function buyItem(g, uid, intoStash){
   note(g, `Bought ${the(it.name)} at the merchant for ${it.price} gold.`); return 'ok';
 }
 export function buyDraughts(g, n){ const T = fixTown(g), cost = draughtPrice(g) * n; if (g.gold < cost) return 'cost'; spend(g, cost, 'purchases'); T.draughts += n; return 'ok'; }
-export function buyStable(g, tier){ const R = g.realm, t = tier || (R.stable || 0) + 1, S = STABLE[t]; if (!S) return 'max'; if (t !== (R.stable || 0) + 1) return 'have';      /* (the tier the player tapped: a second tap never buys the next one too, iq-m5-324a) */ if (g.gold < S.cost) return 'cost'; spend(g, S.cost, 'purchases'); R.stable = t; note(g, `The guild buys ${S.name.toLowerCase()}: travel is ${Math.round((1 - S.speed)*100)}% faster.`); return 'ok'; }
+export function buyStable(g, tier){ const R = g.realm, t = tier || (R.stable || 0) + 1, S = STABLE[t]; if (!S) return 'max'; if (t <= (R.stable || 0)) return 'have';      /* (the tier the player chose: never the next one by a second tap, never one the guild has, iq-m5-324) */ if (g.gold < S.cost) return 'cost'; spend(g, S.cost, 'purchases'); R.stable = t; note(g, `The guild buys ${S.name.toLowerCase()}: travel is ${Math.round((1 - S.speed)*100)}% faster.`); return 'ok'; }
 export function mend(g, name){ const h = g.heroes[name]; if (!h || !injured(g, h)) return 'fine'; const c = mendCost(g, h); if (g.gold < c) return 'cost'; spend(g, c, 'purchases'); h.injuredUntil = g.clock; note(g, `The temple mends ${name} for ${c} gold.`); return 'ok'; }
 
 /* before a contract the Steward shops by the Charter's Purse: draughts for the road, and a clear upgrade off the shelf */
@@ -66,10 +67,10 @@ export function stewardShop(g, intoStash){
   if (T.draughts < want && g.gold > p * 12) buyDraughts(g, want - T.draughts);
   if (purse === 'Arm'){ restock(g);
     for (const it of T.stock.slice()){ if (g.gold < it.price * 3) continue;
-      for (const h of Object.values(g.heroes)){ if (!canUse(h.cls, it, h.lv)) continue; const cur = h.gear[slotFor({cls: h.cls, gear: h.gear}, it)];
+      for (const [, h] of servedEntries(g)){ if (!canUse(h.cls, it, h.lv)) continue; const cur = h.gear[slotFor({cls: h.cls, gear: h.gear}, it)];
         if (score(it, h.cls) > score(cur, h.cls) * 1.15){ buyItem(g, it.uid, intoStash); break; } } } }
   // the Protect dial pays the temple to get the wounded back on their feet
-  if ((g.charter || {}).care === 'Protect') for (const [n, h] of Object.entries(g.heroes)) if (injured(g, h) && g.gold > mendCost(g, h) * 4) mend(g, n);
+  if ((g.charter || {}).care === 'Protect') for (const [n, h] of servedEntries(g)) if (injured(g, h) && g.gold > mendCost(g, h) * 4) mend(g, n);      /* (the founders first, iq-m5-324b) */
 }
 /* the draughts the guild has bought go with the next party */
 export function takeDraughts(g){ const T = fixTown(g), n = T.draughts; T.draughts = 0; return n; }
@@ -145,7 +146,7 @@ export function scarHour(g){
 /* the Steward (Arm): a scarred hero at a place that can tend them, out of what is left over */
 export function stewardScar(g, may, acted){
   const cost = scarCareCost(g);
-  for (const name of Object.keys(g.heroes)){ const L = untended(g, name); if (!L.length) continue;
+  for (const name of byServed(g, Object.keys(g.heroes))){ const L = untended(g, name); if (!L.length) continue;      /* (resources first, iq-m5-324b) */
     const T = g.realm.trip, places = ['hall'].concat(T && T.phase === 'home' && T.place && T.place !== 'hall' ? [T.place] : []);
     for (const p of places){ if (!careHere(g, p) || !heroAt(g, name, p)) continue; if (!may(g, 'scar', cost)) return false;
       if (!beginScarCare(g, name, L[0], p, 'steward')){ acted(g); return true; } } }

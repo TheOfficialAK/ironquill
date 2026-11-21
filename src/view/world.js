@@ -301,7 +301,7 @@ export const bedOf = e => (e.downed || e.asleep) && e.bed && e.bed.cx != null &&
 export const satOn = e => { const s = e.seated; return s && s.sx != null && !e.glide && e.anim && SIT_WORK.has(e.anim.work) ? s : null; };
 /* a point a distance along a way of points (a hop, a drag: drawn along the sim's own way, never across a wall, 14 Nov) */
 function alongWay(pts, at){ for (let i = 1; i < pts.length; i++){ const [ax, ay] = pts[i - 1], [bx, by] = pts[i], l = Math.hypot(bx - ax, by - ay); if (at <= l || i === pts.length - 1){ const q = l ? Math.min(1, at/l) : 1; return [ax + (bx - ax)*q, ay + (by - ay)*q]; } at -= l; } return pts[pts.length - 1]; }
-/* a horse at its rail or a mule at its picket at its ease (iq-m5-324a, the user: "the animals don't move"): its pose by its
+/* a horse at its rail or a mule at its picket at its ease (iq-m5-324, the user: "the animals don't move"): its pose by its
    own clock (view/propart.js idlePose: grazing, a swish of the tail, a look about, a hoof cocked, a stamp), painted once
    a pose; still under reduce motion; a pose not painted yet shows the last one until it is */
 const EASE_RM = (() => { try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } })();

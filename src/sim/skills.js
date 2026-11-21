@@ -6,6 +6,7 @@
    Skill books are rare: a champion or named monster may carry one, a hidden cache may hold one, a hermit on the road may
    give one away, and now and then a trainer in Greywater sells one. Pure data and helpers here; the fighting is in
    sim/run.js (`skillStep`) and the summary model counts them in sim/away.js. */
+import { servedTier, byServed, servedEntries } from './served.js';      // resources first: the founders, then seats 5 and 6, then the rest (iq-m5-324b)
 import { rng, hashSeed } from './rng.js';
 import { dayNo, siteById, GRADES } from './realm.js';
 
@@ -366,7 +367,7 @@ function pickBook(r, cls){ const S = Object.entries(SKILLS[cls]); const only = S
 export function gainBook(g, r, from, cls){
   const heroes = Object.entries(g.heroes); cls = cls || r.pick(CALLINGS);
   const id = pickBook(r, cls), S = skillOf(id), C = (g.company && g.company.members) || [];
-  const cands = heroes.filter(([, h]) => h.cls === cls).sort((a, b) => (C.includes(b[0]) ? 100 : 0) + (b[1].lv || 1) - (C.includes(a[0]) ? 100 : 0) - (a[1].lv || 1));
+  const cands = heroes.filter(([, h]) => h.cls === cls).sort((a, b) => servedTier(g, a[0]) - servedTier(g, b[0]) || (b[1].lv || 1) - (a[1].lv || 1));      /* (the founders, then seats 5 and 6, then the rest; the strongest first within each, iq-m5-324b) */
   const who = cands.find(([, h]) => (known(h)[id] || 0) < MAX_RANK);
   const R = g.realm, feed = (text, o) => { if (R){ R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); } };
   if (!who){ feed(`A skill book, "${S.name}", came to the guild: nobody can learn more from it. It goes on the archive shelf.`); fixBooks(g).push({id, day: dayNo(g), from, who: null}); return null; }
@@ -413,7 +414,7 @@ export function rollTome(g, run, seed){
   const C = (g.company && g.company.members) || [];
   for (let i = shelf.length - 1; i >= 0; i--){ const t = shelf[i], S = skillOf(t.id); if (!S) { shelf.splice(i, 1); continue; }
     const who = Object.entries(g.heroes).filter(([, h]) => h.cls === S.cls && (h.lv || 1) >= S.lv && (((h.rare || {}).tomes || {})[t.id] || 0) < MAX_RANK)
-      .sort((a, b) => (C.includes(b[0]) ? 1000 : 0) + (b[1].lv || 1) - (C.includes(a[0]) ? 1000 : 0) - (a[1].lv || 1))[0];
+      .sort((a, b) => servedTier(g, a[0]) - servedTier(g, b[0]) || (b[1].lv || 1) - (a[1].lv || 1))[0];      /* (resources first, iq-m5-324b) */
     if (!who) continue; const [n, h] = who, T = ((h.rare = h.rare || {}).tomes = h.rare.tomes || {}), had = T[t.id] || 0; T[t.id] = had + 1; shelf.splice(i, 1);
     noteTome(g, t, n, T[t.id]);
     rareFeed(g, had ? `${n} studies the tome again: ${S.name} rises to rank ${T[t.id]}.` : `${n} reads the mastery tome and learns ${S.name}: ${S.desc}`); }

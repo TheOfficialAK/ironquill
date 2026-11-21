@@ -12,6 +12,7 @@
    The Company buys them in person in a town: field dressings where there is a market, an apothecary, a temple or a shrine;
    mending draughts only at an apothecary. The Steward keeps a few by the Purse (Save keeps fewest), never below the
    reserve; the player buys them on the service's sheet. Booked in the ledger as Purchases. Deterministic: no dice. */
+import { servedTier, byServed, servedEntries } from './served.js';      // resources first: the founders, then seats 5 and 6, then the rest (iq-m5-324b)
 import { isHealer } from './classes.js';
 import { DAY, HOUR } from './realm.js';
 import { injured } from './hall.js';
@@ -62,7 +63,7 @@ function tender(g, n){
    restocks by the Purse */
 export function careHour(g){
   if (!g || !g.realm || atHall(g)) return; const K = fixCare(g), now = g.clock || 0;
-  for (const n of withCo(g)){ const h = g.heroes[n]; if (!h) continue;
+  for (const n of byServed(g, withCo(g))){ const h = g.heroes[n]; if (!h) continue;      /* (the founders' wounds dressed first, iq-m5-324b) */
     if (!injured(g, h)){ if (h.care) delete h.care; continue; }
     if (h.graveUntil && h.graveUntil >= h.injuredUntil) continue;      // a grave wound wants the healers (sim/rejoin.js)
     const T = trip(g); if (T.phase === 'delve' && (T.party || []).includes(n)) continue;      // (inside the dungeon: tended when out)

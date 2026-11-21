@@ -82,7 +82,7 @@ export async function data(){
   { const ST = await imp('src/sim/steward.js'), FO = await imp('src/sim/forge.js'), g = crowd(G, H, 40, 30);
     if (!(ST.gearFund(g) > 0)) err('The Company\'s next piece is not kept back before a bed past the old barracks\' (gearFund).', 'src/sim/steward.js');
     if (!(ST.LODGE_UPKEEP > 0 && ST.LODGE_UPKEEP < 1)) err(`The lodgings' upkeep rate is ${ST.LODGE_UPKEEP}, not lowered.`, 'src/sim/steward.js');
-    g.rooms.forge = 3; g.charter.purse = 'Arm'; g.duties = g.duties || {}; for (const n of Object.keys(g.heroes).slice(4, 6)) g.heroes[n].duty = 'smith'; g.gold = 1e7; g.gems = []; g.materials = {scrap: 999, dust: 999, essence: 999, ember: 999};
+    g.rooms.forge = 3; g.charter.purse = 'Arm'; g.duties = g.duties || {}; for (const n of Object.keys(g.heroes).slice(4, 6)) g.heroes[n].duty = 'smith'; g.gold = 1e7; g.gems = []; g.materials = {scrap: 999, dust: 999, essence: 999, ember: 999}; (await imp('src/sim/ledger.js')).earn(g, 300000, 'contracts');      /* (a week's income: the forge's ceiling is a third of it, iq-m5-324b) */
     const IT = (k) => ({uid: 'x' + k, name: 'Test blade', slot: 'weapon', rar: 'rar', power: 60, lv: 30, affixes: [], sockets: []});
     let k = 0; for (const h of Object.values(g.heroes)) h.gear = {weapon: IT(k++)};
     FO.stewardForge(g); if (!((g.forge || {}).queue || []).length) err('The forge check set the Steward no work to judge.', 'tools/police/guild173.mjs');

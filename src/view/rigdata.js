@@ -280,7 +280,7 @@ export const GAIT = {
   // a beast waiting unstirred (iq-m5-281, view/waitfoes.js): nose down to the floor and up again; a lick at its flank
   sniff: [{hd: [1, 2]}, {hd: [1, 3]}, {hd: [2, 3]}, {hd: [1, 2]}, {hd: [0, 1]}, {}],
   groom: [{hd: [-1, 1]}, {hd: [-2, 2]}, {hd: [-2, 1]}, {hd: [-2, 2]}, {hd: [-1, 1], tl: 1}, {}],
-  // an animal standing at its ease (iq-m5-324a, the user: "the animals don't move"): head down to the grass, head up to
+  // an animal standing at its ease (iq-m5-324, the user: "the animals don't move"): head down to the grass, head up to
   // look about, a hind hoof cocked to rest, a stamp; the feet that bear its weight stay planted
   graze: [{hd: [1, 2]}, {hd: [1, 3]}, {hd: [2, 3]}, {hd: [1, 3]}],
   look: [{hd: [0, -1]}, {hd: [1, -1]}, {hd: [0, -1]}, {hd: [-1, -1]}],
