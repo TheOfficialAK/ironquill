@@ -81,7 +81,7 @@ import { HOUSES, REP_TIERS, repTier, fixHouses, gathering, patronFor } from '../
 import { beyondNow, beyondList, BEYOND, WATCHABLE } from '../sim/beyond.js';
 import { packStrip } from './packstrip.js';      // beyond the dungeon, to watch (iq-m5-067)
 import { cultThreat, cultEffects, CULT_AT, fixCult } from '../sim/cult.js';
-import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, reforgeable, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman, rollEntries, imprintable, imprintWhy, reforgePlan, pageFilled } from '../sim/forge.js';
+import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, reforgeable, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman, saveForgeOn, setSaveForge, forgeSaveLine, rollEntries, imprintable, imprintWhy, reforgePlan, pageFilled } from '../sim/forge.js';
 import { POWERS, pageOf } from '../sim/powers.js';
 import { fixSets, missingOf, sealWhy, sealPiece, wearersOf, stewardPick, wantsPiece, refitWhy, refitPiece, refitGold, renewWhy, renewPiece, renewFor, renewGold, cutFor } from '../sim/sets.js';
 import { SETS, SET_IDS } from '../sim/setdata.js';      // item sets (iq-m5-217)
@@ -2859,6 +2859,9 @@ export class Hud {
       for (const s2 of S) blocks.push({h: 10, draw: by => { T(g, fit(s2.name, w - 60), x + 10, by, s2.master ? GOLD : CREAM); T(g, `X${s2.speed.toFixed(1)}`, x + w - 10, by, DIM, 'right'); }});
       const jw = journeymanWage(G);
       blocks.push({h: 26, draw: by => { this.button(g, x + 10, by + 4, w - 20, F.journeyman ? `LET THE JOURNEYMAN GO  ·  ${jw} GOLD A DAY` : `HIRE A JOURNEYMAN  ·  ${jw} GOLD A DAY`, null); this.hits[this.hits.length - 1].fn = () => { setJourneyman(G, !F.journeyman); save(); }; this.withTip('journeyman'); }});
+      // the Charter saves (iq-m5-324b): the Steward orders no forge work and keeps the masters on; your switch lets him work within the week's ceiling
+      if ((G.charter || {}).purse === 'Save'){ blocks.push(this.tb(g, forgeSaveLine(G), x + 10, w - 20, '#ffb070', 4, 'saveForge'));
+        blocks.push({h: 26, draw: by => { const on = saveForgeOn(G); this.button(g, x + 10, by + 4, w - 20, on ? 'STEWARD\'S FORGE WORK: ON, WITHIN THE CEILING' : 'STEWARD\'S FORGE WORK: OFF WHILE SAVING', null, on ? GREEN : GOLD); this.hits[this.hits.length - 1].fn = () => { setSaveForge(G, !on); save(); say(!on ? 'The Steward works the forge again, within a third of the week\'s income.' : 'The Steward orders no forge work while the Charter saves. Your own orders still go ahead.'); }; this.withTip('saveForge'); }}); }
       blocks.push({h: 12, draw: by => T(g, `MASTER CRAFTSMEN  ·  ${masterWage(G)} GOLD A DAY EACH`, x + 10, by + 2, FAINT)});
       for (const M of masters(G)){ const L = wrap(`${M.craft}: ${M.what} Twice as fast as any smith.`, w - 20);
         blocks.push({h: 12 + L.length*10 + 26, draw: by => { this.tipT(g, M.name, x + 10, by, GOLD, 'left', 'master:' + M.id); L.forEach((l, i) => T(g, l, x + 10, by + 10 + i*10, DIM));

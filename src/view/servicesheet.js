@@ -19,6 +19,7 @@ import { servicesAt, SERVICE_USE, inPerson, knownPlaces, shelf, recruitsAt, drau
 import { courierPlan, whyNoCourier, sendCourier, couriersOut, courierLine, lineNow, walkHome, COURIER, fixCouriers } from '../sim/couriers.js';
 import { period, ledgerLine, IN_KINDS, OUT_KINDS, KIND_NOTE, SEASON_DAYS } from '../sim/ledger.js';
 import { theCamp } from '../sim/camps.js';
+import { forgeSpendLine } from '../sim/forge.js';      // the forge's week in words (iq-m5-324b)
 import { fixTown } from '../sim/town.js';
 import { addToStash } from '../sim/guild.js';
 import { goods } from '../sim/pack.js';
@@ -241,6 +242,7 @@ export function ledgerSheet(h, g, x, y, w, ht, closeBtn){
       B.push({h: 10, draw: by => { T(g, nm, x + 18, by, CREAM); h.tipHit && h.tipHit(x + 16, by - 1, w - 26, 10, side + k); T(g, `${v < 0 ? '-' : ''}${n(Math.abs(v))}`, x + w - 10, by, v < 0 ? '#ffb070' : DIM, 'right'); }}); }
     B.push({h: 6, draw: () => {}}); };
   rows('MONEY IN', IN_KINDS, P.i, GREEN, P.inT); rows('MONEY OUT', OUT_KINDS, P.o, '#ffb070', P.outT);
+  { const fl = forgeSpendLine(G); if (fl) B.push(h.tb(g, fl, x + 10, w - 20, DIM, 6, 'saveForge')); }      // what the forge's money went on, and why the Steward orders none while the Charter saves (iq-m5-324b)
   B.push({h: 12, draw: by => { T(g, P.net >= 0 ? 'UP' : 'DOWN', x + 10, by, P.net >= 0 ? GREEN : '#ffb070'); T(g, n(Math.abs(P.net)), x + w - 10, by, P.net >= 0 ? GREEN : '#ffb070', 'right'); }});
   B.push(h.tb(g, `Other money in: ${KIND_NOTE['i.other']}. Couriers and camps: ${KIND_NOTE.couriers}. Purchases: ${KIND_NOTE.purchases}. The Treasury: ${KIND_NOTE.treasury}. Other money out: ${KIND_NOTE['o.other']}.`, x + 10, w - 20, FAINT, 2));
   h.pagedBlocks(g, 'ledger_' + tab, B, x, y + 34, w, y + ht - 8);

@@ -163,11 +163,17 @@ export function forgeWeek(g){ const P = period(g, 'week') || {inT: 0, o: {}}, ca
   return {cap, spent, wages, left: Math.max(0, cap - spent)}; }
 /* may the Steward spend this on the forge now: under the week's ceiling and above the reserve */
 export const forgeMay = (g, gold) => { const W = forgeWeek(g); return gold <= W.left && g.gold - gold >= RESERVE(g); };
+/* the Charter's switch under Save (iq-m5-324b): off, the Steward orders no forge work; on, he works as under Arm, within
+   the week's ceiling. Your own orders at the forge go ahead either way, against the reserve as ever */
+export const saveForgeOn = g => !!((g.charter || {}).saveForge);
+export function setSaveForge(g, on){ (g.charter || (g.charter = {})).saveForge = !!on; return saveForgeOn(g); }
+export function forgeSaveLine(g){ if (((g.charter || {}).purse || 'Arm') !== 'Save') return null;
+  return saveForgeOn(g) ? 'The Charter saves, but you let the Steward work the forge within a third of the week\'s income. The masters stay on their wages.' : 'The Charter saves: the Steward orders no forge work. The masters stay on their wages, and what you order at the forge yourself still goes ahead.'; }
 /* the forge's money this week in words (the LEDGER sheet): wages, and the pieces worked on */
-export function forgeSpendLine(g){ const F = fixForge(g), day = dayNo(g), L = (F.spentLog || []).filter(q => day - q.day < 7); if (!L.length) return null;
+export function forgeSpendLine(g){ const F = fixForge(g), day = dayNo(g), L = (F.spentLog || []).filter(q => day - q.day < 7), sv = forgeSaveLine(g); if (!L.length) return sv;
   const wages = L.filter(q => q.k === 'wage').reduce((a, q) => a + q.gold, 0), work = L.filter(q => q.k !== 'wage');
   const top = work.slice().sort((a, b) => b.gold - a.gold).slice(0, 3).map(q => `${q.what} (${whole(q.gold)})`);
-  return `The forge this week: ${wages ? `${whole(wages)} gold in smiths' wages` : 'no wages'}${work.length ? `; ${whole(work.reduce((a, q) => a + q.gold, 0))} on work: ${top.join(', ')}${work.length > 3 ? ` and ${work.length - 3} more` : ''}` : ''}.`; }
+  return `The forge this week: ${wages ? `${whole(wages)} gold in smiths' wages` : 'no wages'}${work.length ? `; ${whole(work.reduce((a, q) => a + q.gold, 0))} on work: ${top.join(', ')}${work.length > 3 ? ` and ${work.length - 3} more` : ''}` : ''}.${sv ? ' ' + sv : ''}`; }
 export function whyNotNew(g, kind, opts){
   const F = fixForge(g), t = tierOf(g); if (t < RECIPES[kind].tier) return t ? `Needs a tier ${RECIPES[kind].tier} forge` : 'Build the forge first';
   if (F.queue.length >= 6) return 'The queue is full';
@@ -294,10 +300,9 @@ export function forgeTick(g, secs, away){
 /* once a day: wages, and a legendary craftsman passing through Greywater now and then */
 export function forgeDay(g){
   const F = fixForge(g), day = dayNo(g), r = rng(hashSeed('forgeday', day, g.realm ? g.realm.seed : 1));
-  // under Save the Steward lets the journeyman go and keeps a master only while the wage fits the week's ceiling (iq-m5-324b)
-  if (((g.charter || {}).purse || 'Arm') === 'Save'){ const W = forgeWeek(g);
-    if (F.journeyman){ F.journeyman = false; feed(g, 'The Steward lets the journeyman smith go: the Charter saves its gold.', true); }
-    while (F.masters.length && 7*F.masters.length*masterWage(g) > W.cap){ const id = F.masters[F.masters.length - 1]; F.masters.pop(); feed(g, `The Steward lets ${MASTERS[id].name} go: the forge's wages are more than a saving guild's week can carry.`, true); } }
+  // under Save the Steward lets the journeyman go; a master is hired for good and never let go by the Purse (the user, 21 Nov):
+  // instead he orders no forge work at all, unless the Charter lets it go on (saveForgeOn), iq-m5-324b
+  if (((g.charter || {}).purse || 'Arm') === 'Save' && F.journeyman){ F.journeyman = false; feed(g, 'The Steward lets the journeyman smith go: the Charter saves its gold. The masters stay on their wages.', true); }
   if (F.journeyman){ const w = journeymanWage(g); if (g.gold >= w){ spend(g, w, 'forge'); F.spent += w; spentOn(g, 'wage', w, 'wages'); } else { F.journeyman = false; feed(g, 'The journeyman smith leaves: the guild could not pay the day\'s wage.', true); } }
   for (const id of F.masters.slice()){ const w = masterWage(g); if (g.gold >= w){ spend(g, w, 'forge'); F.spent += w; spentOn(g, 'wage', w, 'wages'); } else { feed(g, `${MASTERS[id].name} will not work unpaid, and leaves the guild.`, true); F.masters.splice(F.masters.indexOf(id), 1); } }
   if (F.offer && F.offer.until <= g.clock) charterOnOffer(g);
@@ -324,7 +329,8 @@ export function setJourneyman(g, on){ const F = fixForge(g); if (on && tierOf(g)
 /* the Steward at the forge, by the Purse: Arm sets gems, tempers and sockets the party's best pieces; Build fuses gems;
    Save leaves it be. It keeps a reserve of gold for draughts and repairs. */
 export function stewardForge(g){
-  const F = fixForge(g), purse = (g.charter || {}).purse || 'Arm'; if (!tierOf(g)) return;
+  const F = fixForge(g), save = ((g.charter || {}).purse || 'Arm') === 'Save', purse = save && saveForgeOn(g) ? 'Arm' : (g.charter || {}).purse || 'Arm'; if (!tierOf(g)) return;
+  if (save && !saveForgeOn(g)) return;      // the Charter saves: no forge work by the Steward at all (iq-m5-324b); your own orders still go ahead
   const reserve = Math.max(200, masterWage(g)*(2 + 2*fixForge(g).masters.length), RESERVE(g));      /* (never below the guild's reserve, iq-m5-324b) */
   const may = gold => forgeMay(g, gold);      // and within the week's ceiling
   // gems first: fill free sockets on worn gear

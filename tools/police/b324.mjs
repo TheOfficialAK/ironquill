@@ -101,6 +101,17 @@ export async function guild(){
   // the forge's ceiling
   { const g = await guildWith({}); const W = FO.forgeWeek(g); if (FO.forgeMay(g, W.cap + 1)) err('The forge may spend past a third of the week\'s income.', 'src/sim/forge.js');
     if (Math.abs(FO.FORGE_CAP.share - 1/3) > .05) err(`The forge's ceiling is ${FO.FORGE_CAP.share} of the week's income (about a third).`, 'src/sim/forge.js'); }
+  // the forge while the Charter saves (the user, 21 Nov): never a master let go by the Purse, the journeyman may go, no
+  // Steward work unless the switch is on, your own order goes ahead
+  { const LG = await imp('src/sim/ledger.js'), mk = async () => { const g = await guildWith({lv: 30}); g.rooms.forge = 3; g.charter.purse = 'Save'; g.gold = 1e7; g.gems = []; g.materials = {scrap: 999, dust: 999, essence: 999, ember: 999};
+      for (const n of Object.keys(g.heroes).slice(4, 6)) g.heroes[n].duty = 'smith'; let k = 0; for (const h of Object.values(g.heroes)) h.gear = {weapon: {uid: 'fw' + k++, name: 'Test blade', slot: 'weapon', rar: 'rar', power: 60, lv: 30, affixes: [], sockets: []}};
+      const F = FO.fixForge(g); F.masters = Object.keys(FO.MASTERS).slice(0, 2); F.journeyman = true; return g; };
+    const g = await mk(); FO.forgeDay(g); const F = FO.fixForge(g);
+    if (F.masters.length !== 2) err(`Under Save a master was let go by the Purse (${F.masters.length} of 2 left).`, 'src/sim/forge.js');
+    if (F.queue.some(j => j.by === 'steward')) err('Under Save the Steward ordered forge work with the switch off.', 'src/sim/forge.js');
+    const g2 = await mk(); LG.earn(g2, 300000, 'contracts'); FO.setSaveForge(g2, true); FO.stewardForge(g2); if (!FO.fixForge(g2).queue.some(j => j.by === 'steward')) err('Under Save with the switch on the Steward ordered no forge work within the week\'s ceiling.', 'src/sim/forge.js');
+    const g3 = await mk(); const n0 = Object.keys(g3.heroes)[0], it = g3.heroes[n0].gear.weapon, r = FO.order(g3, 'temper', it, {who: n0, by: 'you'}); if (r) err(`Under Save your own order at the forge was refused: ${r}.`, 'src/sim/forge.js');
+    if (!FO.forgeSaveLine(g3) || !/no forge work/.test(FO.forgeSaveLine(g3))) err('The forge does not say why the Steward orders no work while the Charter saves.', 'src/sim/forge.js'); }
   // the forward camp keeps the Company: never home for being out a while
   { const g = await guildWith({}); g.realm.camp = {id: 'camp:saltmere', place: 'saltmere', at: 0}; CO.fixCompany(g).since = 9;
     const N = CO.stewardNext(g, 'camp:saltmere', true); if (N && N.place === 'hall' && /out a while/.test(N.why || '')) err('At the forward camp the Steward sends the Company home for being out a while.', 'src/sim/company.js'); }
@@ -114,8 +125,11 @@ export async function guild(){
     const gd = await guildWith({}); gd.realm.trip = {phase: 'delve', kind: 'contract', site: 'palewatch', party: gd.company.members.slice(), events: [], mods: {}}; if (TR.changeDest(gd, 'town') === 'ok') err('CHANGE DESTINATION turned the Company inside a dungeon.', 'src/sim/trip.js'); }
   // a cleared Rift gone at once; the lodge's beds
   { const s = src('src/sim/rifts.js'); if (!/s\.rift\.paid = true; s\.gone = /.test(s)) err('A cleared Rift is not gone at once.', 'src/sim/rifts.js'); }
-  { const g = await guildWith({}); g.rooms.great = 3; const hh = g.realm.household || (g.realm.household = {}); hh.list = Array.from({length: 8}, (_, i) => ({id: i, role: 'porter', name: 'P' + i}));
-    const d = HG.buildHall ? HG.buildHall(g) : null; if (d){ const L = d.rooms && d.rooms.lodge; if (L && L.state === 'built'){ const beds = (d.objs || d.props || []).filter(p => (p.type || p.kind) === 'f_bunk' && p.x >= L.x && p.x < L.x + L.w && p.y >= L.y && p.y < L.y + L.h).length; if (beds && beds < 8) err(`A household of eight has ${beds} beds in the lodge.`, 'src/sim/hallgrid.js'); } } }
+  for (const n of [4, 12]){ const g = await guildWith({}); g.rooms = {great: 3, barracks: 3, tavern: 3, forge: 2, infirmary: 2, archive: 2, vault: 2}; const hh = g.realm.household || (g.realm.household = {}); hh.list = Array.from({length: n}, (_, i) => ({id: i, role: 'porter', name: 'P' + i}));
+    const d = HG.buildHall(g), L = d.rooms && d.rooms.lodge, P = (d.d && d.d.props) || [];
+    if (!L || L.state !== 'built'){ out.push(setupFail(NAME, 'The household lodge is not raised in the test guild.', 'src/sim/hallgrid.js')); continue; }
+    const beds = P.filter(p => p.type === 'f_bunk' && p.x >= L.x && p.x < L.x + L.w && p.y >= L.y && p.y < L.y + L.h).length;
+    if (beds < Math.min(8, n)) err(`A household of ${n} has ${beds} beds in the lodge.`, 'src/sim/hallgrid.js'); }
   return out;
 }
 

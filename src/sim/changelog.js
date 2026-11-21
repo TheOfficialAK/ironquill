@@ -5,7 +5,7 @@
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
   {v: 'iq-m5-324b', date: '21 Nov', lines: [
-    'Gear goes to the founders first, then seats 5 and 6; a rider takes their upgrades out to them.',
+    'Gear goes to the founders first, then seats 5 and 6; a rider takes upgrades out. Saving, the Steward stops forge work.',
     'Dungeon nights follow the realm\'s clock: in at nightfall, up at dawn.',
     'CHANGE DESTINATION turns the Company where it stands; squads grow with rank, and you pick captains.',
   ]},
