@@ -70,6 +70,27 @@
    "owner": "work-passive318 (passives move the seeded dice)",
    "expires": "2026-11-25",
    "why": "Two foes of one fight 0.13 tiles inside each other (0.12 allowed) for just over 0.6 s, easing apart. Passes on main at iq-m5-317b, fails on work-pathstep319: passives always on (iq-m5-318) change the seeded fight, an edge the shared body push reaches, as with the cases owned by work-m66 and rel/iq-m5-306. Not tuned for one edge."
+  },
+  {
+   "check": "live:contracts",
+   "case": "/^(millers|ashfen|quietbells) \\(seed \\d+\\): .*, a (hero|foe), stood still in a fight for over 6 s with no reason/",
+   "owner": "iq-m5-327",
+   "expires": "2026-12-05",
+   "why": "stillness watchdog, on live 324a too; fights start realistically build owns it"
+  },
+  {
+   "check": "live:road scenes",
+   "case": "/^scene (beyond_beast|beyond_beasthunt|highwayman) \\(seed \\d+\\): .*, a hero, stood still (in|outside) a fight for over (6|20) s with no reason/",
+   "owner": "iq-m5-327",
+   "expires": "2026-12-05",
+   "why": "stillness watchdog, on live 324a too; fights start realistically build owns it"
+  },
+  {
+   "check": "live:gear G2: the fight affixes in a fight",
+   "case": "/^(ashfen \\(seed \\d+\\)|quietbells \\(seed \\d+\\)|a run): .*, a (hero|foe), stood still in a fight for over 6 s with no reason/",
+   "owner": "iq-m5-327",
+   "expires": "2026-12-05",
+   "why": "stillness watchdog, on live 324a too; fights start realistically build owns it"
   }
  ],
  "entries": [

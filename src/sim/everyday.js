@@ -12,8 +12,9 @@ import { hourOfClock } from './travel.js';
 import { seasonAt, today } from './calendar.js';
 import { raidedNow } from './changes.js';
 import { annList } from './talkhook.js';
+import { friendsSay, friendsEx, FRIENDS } from './talklines/friends.js';      /* friends' talk (iq-m5-326): drawn beside it, every caller hears it */
 
-export const EVERY = {chat: 1.6, ex: .3, folk: .5, keeper: .5, house: .45, guild: .5, run: .35};
+export const EVERY = {chat: 2.2, ex: .4, folk: .5, keeper: .5, house: .45, guild: .5, run: .45};      /* (iq-m5-326: friends' talk the most of what is said, chat 1.6 to 2.2, ex .3 to .4, run .35 to .45) */
 const LIGHT = new Set(['merry', 'lively', 'triumphant', 'wry']);
 const moodOf = s => { const m = /^(\{[a-z]+\})?([a-z]+)\|/.exec(s); return m ? m[2] : null; };
 export const bare = s => String(s).replace(/^(\{[a-z]+\})?([a-z]+\|)+/, '').replace(/^\{[a-z]+\}/, '');
@@ -37,9 +38,13 @@ const WHERE = {town: 'town', city: 'town', hall: 'hall', camp: 'camp', bivouac: 
 const placeOf = w => EVERYDAY[WHERE[w] || w];
 
 /* a hero's lines here, in their voice (the mood prefix kept for the caller to strip) */
-export function everydaySay(where, voice, grave, C){ const P = placeOf(where); return P ? keep((P.say || {})[voice], grave, C) : []; }
+export function everydaySay(where, voice, grave, C){ const P = placeOf(where); return [...(P ? keep((P.say || {})[voice], grave, C) : []), ...friendsSay(WHERE[where] || where, voice, grave, C)]; }
 /* an opener and its answer here, in the opener's voice */
-export function everydayEx(where, voice, r, grave, C){ const P = placeOf(where), L = P ? fitted((P.ex || {})[voice], C).filter(x => !(grave && LIGHT.has(moodOf(x[0]))) && !(!grave && tagOf(x[0]) === 'hurt')) : []; return L.length ? L[Math.floor(r()*L.length)].map(bare) : null; }
+/* (iq-m5-326) friends' exchanges beside, two to four lines: the opener's, then in turn the others'; by their share of the two */
+export function everydayEx(where, voice, r, grave, C){ const P = placeOf(where), L = P ? fitted((P.ex || {})[voice], C).filter(x => !(grave && LIGHT.has(moodOf(x[0]))) && !(!grave && tagOf(x[0]) === 'hurt')) : [];
+  const w = WHERE[where] || where, F = FRIENDS[w], nf = F ? F.any.ex.length + ((F[voice] || {}).ex || []).length : 0;
+  if (nf && r()*(nf + L.length) < nf){ const x = friendsEx(w, voice, r, grave, C); if (x) return x; }
+  return L.length ? L[Math.floor(r()*L.length)].map(bare) : null; }
 /* townsfolk by the kind of place: port, mining, fen, north, weald by the place's style, else city, town or village */
 const STYLE = {port: 'port', mining: 'mining', stilt: 'fen', fen: 'fen', hold: 'north', north: 'north', weald: 'weald', capital: 'city'};
 export function folkKind(P){ if (!P) return 'town'; return STYLE[P.style] || (P.kind === 'city' ? 'city' : P.kind === 'village' ? 'village' : 'town'); }

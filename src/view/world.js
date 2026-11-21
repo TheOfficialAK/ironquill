@@ -17,7 +17,7 @@ import { drawTorch, drawLantern, heldPoint, lightKind } from './heldlight.js';
 import { drawFloorItem, pickupFx, drawPickup, stooping, LOOT_RGB, FLOOR_RAR, drawBeam, drawLootPlate, CALL, callOf, CALL_T } from './floorloot.js';
 import { drawSwing, drawHit, drawShot, drawBurst, hitFx } from './gearfx.js';
 import { spr, blit, glow, sprTint, META, atlas, big } from '../gfx/draw.js';
-import { PixelLru } from '../gfx/lru.js';
+import { PixelLru, LRU_CLOCK } from '../gfx/lru.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { T as TILE } from '../sim/dungeon.js';
 import { los as losOf } from '../sim/path.js';
@@ -663,8 +663,13 @@ export class WorldView {
     s.seen = now; if (e.facing === s.f){ s.pend = null; return s.f; }
     if (s.pend !== e.facing){ s.pend = e.facing; s.t = now; } else if (now - s.t >= .2){ s.f = e.facing; s.pend = null; }
     return s.f; }
+  /* the lights' own images not stamped in the last `age` seconds let go (view/memtrim.js, iq-m5-325): the pixels freed */
+  trimArt(age){ const SPR = this.lightSprites, before = LRU_CLOCK.t - age; let px = 0;
+    if (SPR) for (const [k, sp] of SPR){ if ((sp._t ?? -1e9) >= before) break; SPR.delete(k); px += sp.cv.width*sp.cv.height; }
+    if ((this.drawnT ?? -1e9) < before && this.light.width){ px += this.light.width*this.light.height; this.light.width = 0; this.light.height = 0; }      // (a view not drawn for a while: its screen-sized light buffer too, sized again when it is next drawn)
+    return px; }
   draw(g, run, alpha, now){
-    this.labels = [];
+    this.labels = []; this.drawnT = LRU_CLOCK.t; if (this.w && this.light.width !== this.w){ this.light.width = this.w; this.light.height = this.h; }
     const FLK = run.town && globalThis.__IQ_FLICK; if (FLK){ FLK.cur = []; FLK.frames.push({t: now, u: FLK.cur}); if (FLK.frames.length > (FLK.max || 2400)) FLK.frames.shift(); }      // tools: who is drawn in what order, facing and pose, frame by frame (tools/flicker83.cjs)
     const d = run.d, W = this.w, H = this.h;
     const lerp = (e, k) => e['p' + k] + (e[k] - e['p' + k]) * alpha;
@@ -1197,13 +1202,13 @@ export class WorldView {
         const PD = globalThis.__IQ_LIGHT, td0 = PD ? performance.now() : 0, out = movingLight(LL, lightShapes(blocked, qx, qy, rBase/17, n, rad, key, Math.round((n > 3 ? 96 : 64)*QQ.rayK)), key, (px, py) => { const [u, v] = S(px, py); return [u - fx, v - fy - oy]; }, WALL, x, y, r, rBase, c, a, .1);
         if (PD) PD.dyn = (PD.dyn || 0) + performance.now() - td0; return out; }      /* (tools: the moving lights' time) */
       const k = (soft ? 's' : '') + d._lid + ':' + key; let sp = SPR.get(k);
-      if (sp){ SPR.delete(k); SPR.set(k, sp); }
+      if (sp){ SPR.delete(k); SPR.set(k, sp); sp._t = LRU_CLOCK.t; }
       else { if (soft && bakeMs > BAKE_MS) return softPool(LL, x, y, r, c, a*.8);
         const t0 = performance.now(), R = soft ? rBase : rBase*1.12, pad = soft ? 8 : 2, cw = Math.ceil(R*2 + pad*2), ch = Math.ceil(R*1.24 + WALL + pad*2 + 2), cxs = cw/2, cys = R*.62 + WALL + pad + 1, cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
         const q = cv.getContext('2d'); q.globalCompositeOperation = 'lighter'; const [ax, ay] = [x, y], Sx = (px, py) => { const [u, v] = S(px, py); return [u - ax + cxs, v - ay + cys]; };
         if (soft){ softShaped(q, lightShapes(blocked, tx, ty, rBase/17, 12, rad || .2, null), Sx, WALL, cxs, cys, R, c, 1, .1); blurLight(cv, 3, c); }
         else shaped(q, tx, ty, cxs, cys, R, rBase, c, 1, k, Sx);
-        sp = {cv, cxs, cys, R}; if (SPR.size > 400) SPR.delete(SPR.keys().next().value); SPR.set(k, sp); bakeMs += performance.now() - t0; }
+        sp = {cv, cxs, cys, R, _t: LRU_CLOCK.t}; if (SPR.size > 400) SPR.delete(SPR.keys().next().value); SPR.set(k, sp); bakeMs += performance.now() - t0; }
       const f = r/sp.R; LL.globalAlpha = Math.min(1, a);
       if (soft) LL.drawImage(sp.cv, x - sp.cxs*f, y - sp.cys*f, sp.cv.width*f, sp.cv.height*f); else LL.drawImage(sp.cv, Math.round(x - sp.cxs*f), Math.round(y - sp.cys*f), Math.round(sp.cv.width*f), Math.round(sp.cv.height*f));
       LL.globalAlpha = 1; };
