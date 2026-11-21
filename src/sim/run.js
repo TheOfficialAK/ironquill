@@ -2104,6 +2104,7 @@ function heroAct(run, h, foesNear){
       if (ap && dA > .35 && !(h.apOff > run.t)){ if (!B0 || Math.hypot(B0.x - h.x, B0.y - h.y) > .6) h.apA = {t: run.t, x: h.x, y: h.y}; else if (run.t - B0.t > 1.5){ h.apA = null; h.apOff = run.t + 4; }
         if (!(h.apOff > run.t)){ moveToward(run, h, ap[0], ap[1], c.speed, {near: .3}); return true; } } } }      /* (only to ground with a clear shot it can walk to; with none, its own ground as before) */
   const moved = (BACKLINE.has(c.role) || branded) && !cage ? backline(run, h, c, tgt, foesNear) : false;
+  if (!moved && BACKLINE.has(c.role) && !cage && h.cd > .25 && run.tick % 4 === h.id % 4 && outOfLane(run, h)) return true;      // (between its own shots, out of a friend's line of fire: iq-m5-327)
   if (!moved && sideStep(run, h, c, tgt)) return true;      // the berserker fights a great foe from its flank, out of what it swings at the front (iq-m5-066)
   const B = h.bt || {}, rg = c.range + (B.reach || 0) + (B.far || 0);      // a longsword's reach, a longbow's draw (iq-m5-158)
   if (!moved && B.throw && sees && dd > rg && dd < 6 && run.t - (h.throwT == null ? -999 : h.throwT) > BT.throwCD && tgt.kind !== 'cage'){ h.throwT = run.t; h.anim.atk = .3; run.events.push({type: 'swing', id: h.id}); hurt(run, h, tgt, (c.dmg[0] + c.dmg[1])/2*h.mult*BT.throw, 'melee'); }      // a throwing axe at a foe out of reach (iq-m5-158)
