@@ -240,8 +240,8 @@ export const CONVOS = [
   C('walk', "M: I have been promised a proper study when the hall is restored.", "C: By whom?", "M: By myself. In writing."),
 
   // ---------------------------------------------------------------- walking: old contracts
-  C('walk', "R: Remember Miller's Barrow? Our first one?", "K: I remember the miller charging us for the barrow.", "R: He charged us for leaving the cart in his yard."),
-  C('walk', "C: Do you remember the Sexton's Cellar?", "M: The scratching. Every night.", "C: It was a badger in the end.", "M: A very large and very angry badger."),
+  C('memory', "R: Remember Miller's Barrow? Our first one?", "K: I remember the miller charging us for the barrow.", "R: He charged us for leaving the cart in his yard."),
+  C('memory', "C: Do you remember the Sexton's Cellar?", "M: The scratching. Every night.", "C: It was a badger in the end.", "M: A very large and very angry badger."),
   C('walk', "K: The Hollow Oak Tomb was the first time I was scared.", "C: You hid it well.", "K: I hid behind a tree. That is hiding it well."),
   C('walk', "M: The Drowned Bell Crypt still rings in my ears.", "R: That might just be your ears now.", "M: Charming."),
   C('walk', "R: Thornfield Ossuary. Bones sorted by size.", "C: Somebody loved that place.", "R: Somebody needed a hobby."),

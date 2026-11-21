@@ -9,7 +9,8 @@
    4. Lines are built from pieces with slots (names, items, bosses, numbers), so the same moment rarely sounds the same.
    5. Turn-taking: two to four turns; a fight cuts a conversation off and it may pick back up afterwards.
    6. Memory: heroes bring up earlier contracts. How they talk to each other nudges their bonds when the contract ends. */
-import { EVERY, everydaySay, everydayEx, bare } from './everyday.js';      /* everyday small talk (TK, iq-m5-307) */
+import { EVERY, everydaySay, everydayEx, bare } from './everyday.js';
+import { pairEx, groupEx, FRIEND_TUNE } from './talklines/friends.js';      /* friends' talk (iq-m5-326) */      /* everyday small talk (TK, iq-m5-307) */
 import { runTopics } from './talkrun.js';
 import { linesFor, answersFor } from './talkhook.js';      // the dungeon's moments by their kind (TK3, iq-m5-307)
 import './talklines.js';      // the hook's banks, registered
@@ -956,13 +957,27 @@ function fromFacts(run, B, st){
   if (c && run.heard.has(c.id) && B() < .7) return null;     // heard this exact exchange before: usually let something else speak
   return c;
 }
+/* memories rare and earned (iq-m5-326; the user, 19 Nov: "how often the company references old dungeons in conversations
+   'do you remember,' etc, it gets really old and its not realistic"): a look back only at what mattered (a fall, a
+   master put down, a retreat, a friend lost or nearly), only when something calls for it (back in the place it
+   happened, a friend there wearing its scar, a newcomer to tell it to), at most once a contract, and each memory only in
+   one contract of RECALL.span, by its words and the contract's count, so it never comes round again inside that span
+   (deterministic: no state kept, a replay says the same). Cosmetic: the banter stream */
+export const RECALL = {span: 30, chance: .55, pick: .15, matters: /\b(went down on floor|the retreat from|when we lost|nearly died|put down)\b/};
+const hashT = t => { let x = 2166136261; for (let i = 0; i < t.length; i++){ x ^= t.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; };
+export function recallable(run, st){ const M = run.memory || []; if (!M.length || (run.talk && run.talk.recalled)) return [];
+  const cur = Math.max(0, ...M.map(m => m.n || 0)) + 1, here = String(run.name || '').replace(/^the /i, '').toLowerCase(), newcomer = (st || []).some(h => h.join);
+  const scarred = (st || []).filter(h => (h.scars || []).length).map(h => h.name);
+  return M.filter(m => { const t = String(m.text || ''); if (!RECALL.matters.test(t) || (hashT(t) + cur) % RECALL.span) return false;
+    return (here && t.toLowerCase().includes(here)) || newcomer || scarred.some(n => t.includes(n)); }); }
+function recall(run, B, st){ const L = recallable(run, st); if (!L.length || B() >= RECALL.chance) return null;
+  const c = build(run, B, 'memory', null, {mem: pick(B, L).text}, st); if (c){ run.talk.recalled = true; c.topic = 'memory'; } return c; }
 /* relationships, moods and memories fill the quieter moments */
 function fromPeople(run, B, st){
   if (st.length < 2) return null;
   const r = B();
   const shaken = st.find(h => (h.mood || 0) < -.45);
   if (shaken && r < .5) return build(run, B, 'shaken', shaken, {}, st);
-  if (r < .35 && run.memory && run.memory.length){ const m = pick(B, run.memory); return build(run, B, 'memory', null, {mem: m.text}, st); }
   if (r < .6){
     const pairs = []; for (let i = 0; i < st.length; i++) for (let j = i + 1; j < st.length; j++) pairs.push([st[i], st[j], bondOf(run, st[i], st[j])]);
     // a grumpy hero picks at people they are not yet close to
@@ -1056,6 +1071,8 @@ function fromLibrary(run, B, st){
   const tags = run.ctx.slice().sort((a, b) => b.pri - a.pri);
   for (const c of tags){ if (c.pri >= 2 || B() < .75){ const t = tryTag(c.tag, c.pri); if (t){ run.ctx = run.ctx.filter(q => q !== c); return t; } } }
   { const t = fromNewcomer(run, B, st); if (t) return t; }      // a newcomer's own story (iq-m5-147)
+  // the written look-backs (tagged memory, iq-m5-326): only told to a newcomer, at most once a contract, like any memory
+  if (!run.talk.recalled && st.some(h => h.join) && B() < .25){ const t = tryTag('memory', 0); if (t){ run.talk.recalled = true; return t; } }
   const roll = B();
   if (roll < .3){
     const free = THEMES.filter(t => !run.talk.themes.has(t.i));
@@ -1118,7 +1135,13 @@ function fromMood(run, B, st){
    says something about nothing much, now and then another answers */
 function fromEveryday(run, B, st){ const where = run.camp ? 'camp' : run.scene ? 'road' : 'dungeon', hs = (st || []).filter(h => !h.asleep), grave = friendDown(run); if (!hs.length) return null;
   const h = hs[Math.floor(B()*hs.length)], v = voiceOf(h), mates = hs.filter(x => x !== h), C = new Set(where === 'camp' ? ['night'] : where === 'road' ? ['day'] : []); if (grave) C.add('hurt');      /* fitted: the camp by night, the road by day, a friend hurt */
-  if (mates.length && B() < .4){ const x = everydayEx(where, v, B, grave, C); if (x) return {id: 'everyday', pri: 0, topic: 'everyday', mood: null, lines: [{h, text: x[0]}, {h: mates[Math.floor(B()*mates.length)], text: x[1]}]}; }
+  // friends' talk (iq-m5-326): two founders' running joke, a full Company drifting through small talk, else an exchange
+  // of two to four lines, the opener and one of the others in turn
+  { const said = t => saidLately(vmem(run), t), pj = hs.length >= 2 && B() < FRIEND_TUNE.pair ? pairEx(hs.map(q => q.name), B, grave, said) : null;
+    if (pj){ const a = hs.find(q => q.name === pj.a), b = hs.find(q => q.name === pj.b); if (a && b) return {id: 'everyday', pri: 0, topic: 'everyday', mood: null, lines: pj.lines.map((t, i) => ({h: i % 2 ? b : a, text: t}))}; }
+    const gx = hs.length >= 5 && B() < FRIEND_TUNE.group ? groupEx(where === 'dungeon' ? 'camp' : where, hs.length, B, grave, said) : null;
+    if (gx){ const who = [h, ...B.shuffle(mates.slice())]; return {id: 'everyday', pri: 0, topic: 'everyday', mood: null, lines: gx.map((t, i) => ({h: who[i % who.length], text: t}))}; } }
+  if (mates.length && B() < .4){ const x = everydayEx(where, v, B, grave, C); if (x){ const m = mates[Math.floor(B()*mates.length)]; return {id: 'everyday', pri: 0, topic: 'everyday', mood: null, lines: x.map((t, i) => ({h: i % 2 ? m : h, text: t}))}; } }
   const L = everydaySay(where, v, grave, C); if (!L.length) return null; return {id: 'everyday', pri: 0, topic: 'everyday', mood: null, lines: [{h, text: bare(L[Math.floor(B()*L.length)])}]}; }
 
 /* the moment decides what fits (iq-m5-114, the user: talk that fits the situation): with a friend down nobody cheers a
@@ -1135,7 +1158,7 @@ function fromBank(run, B, st){ if (st.length < 2) return null; const L = runTopi
   return {id: 'bank:' + x.E.id, pri: 1, topic: 'bank', mood: x.mood, lines: [{h: a, text: fl(x.open)}, {h: b, text: fl(x.reply)}]}; }
 export function chooseTalk(run, st){
   const B = run.br; run.ctx = run.ctx.filter(c => c.until > run.t);
-  const c = fromFacts(run, B, st) || (B() < BANK_RUN.chance ? fromBank(run, B, st) : null) || (B() < .35 ? fromPeople(run, B, st) : null) || (B() < .45 ? fromMood(run, B, st) : null) || (B() < EVERY.run && !st.some(h => h.join && JOIN_TUNE.dungeon[h.join]) ? fromEveryday(run, B, st) : null)      /* (a newcomer's first weeks keep their own story first) */ || fromLibrary(run, B, st) || fromPeople(run, B, st);
+  const c = fromFacts(run, B, st) || (!run.talk.recalled && B() < RECALL.pick ? recall(run, B, st) : null) || (B() < BANK_RUN.chance ? fromBank(run, B, st) : null) || (B() < .35 ? fromPeople(run, B, st) : null) || (B() < .45 ? fromMood(run, B, st) : null) || (B() < EVERY.run && !st.some(h => h.join && JOIN_TUNE.dungeon[h.join]) ? fromEveryday(run, B, st) : null)      /* (a newcomer's first weeks keep their own story first) */ || fromLibrary(run, B, st) || fromPeople(run, B, st);
   if (!c) return c;
   const down = friendDown(run), M = vmem(run);
   if (down && (CHEERY.has(c.topic) || (c.mood && ['merry', 'lively', 'wry', 'triumphant'].includes(c.mood)) || (!c.topic && !c.mood && c.pri === 0))) return null;
