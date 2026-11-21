@@ -2088,12 +2088,15 @@ function heroAct(run, h, foesNear){
       // out of sight through a master's fight, its mark the master behind its servants, iq-m5-327)
       if (!ap && h.blindT > BLIND_T + .5){ const alt = foesNear.filter(f => f !== tgt && f.alive && f.kind !== 'cage' && !f.hidden).sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id).slice(0, 4);
         for (const f of alt){ const q = shotSpot(run, h, f, rg0); if (q){ ap = q; h.target = f; break; } } }
-      if (ap && Math.hypot(ap[0] - h.x, ap[1] - h.y) > .35){ moveToward(run, h, ap[0], ap[1], c.speed, {near: .3}); return true; } } }      /* (only to ground with a clear shot it can walk to; with none, its own ground as before) */
+      // (ground it makes no way to, behind the others in a passage or a crowd, is let go a while: its own ground then, iq-m5-327)
+      const dA = ap && Math.hypot(ap[0] - h.x, ap[1] - h.y), B0 = h.apA;      /* (where it stood: half a pace and more in a second and a half is way made) */
+      if (ap && dA > .35 && !(h.apOff > run.t)){ if (!B0 || Math.hypot(B0.x - h.x, B0.y - h.y) > .6) h.apA = {t: run.t, x: h.x, y: h.y}; else if (run.t - B0.t > 1.5){ h.apA = null; h.apOff = run.t + 4; }
+        if (!(h.apOff > run.t)){ moveToward(run, h, ap[0], ap[1], c.speed, {near: .3}); return true; } } } }      /* (only to ground with a clear shot it can walk to; with none, its own ground as before) */
   const moved = (BACKLINE.has(c.role) || branded) && !cage ? backline(run, h, c, tgt, foesNear) : false;
   if (!moved && sideStep(run, h, c, tgt)) return true;      // the berserker fights a great foe from its flank, out of what it swings at the front (iq-m5-066)
   const B = h.bt || {}, rg = c.range + (B.reach || 0) + (B.far || 0);      // a longsword's reach, a longbow's draw (iq-m5-158)
   if (!moved && B.throw && sees && dd > rg && dd < 6 && run.t - (h.throwT == null ? -999 : h.throwT) > BT.throwCD && tgt.kind !== 'cage'){ h.throwT = run.t; h.anim.atk = .3; run.events.push({type: 'swing', id: h.id}); hurt(run, h, tgt, (c.dmg[0] + c.dmg[1])/2*h.mult*BT.throw, 'melee'); }      // a throwing axe at a foe out of reach (iq-m5-158)
-  if (!moved && c.proj && BACKLINE.has(c.role) && (dd > rg - .1 || !sees)){ const ap = shotSpot(run, h, tgt, rg); if (ap){ moveToward(run, h, ap[0], ap[1], c.speed, {near: .3}); return true; } }      /* (a shooter out of reach goes to ground in reach with a clear shot, not up to the foe: one in the water out of a blade's reach held a knight, a bard and a mage a whole floor, 14 Nov) */
+  if (!moved && c.proj && BACKLINE.has(c.role) && (dd > rg - .1 || !sees) && !(h.apOff > run.t)){ const ap = shotSpot(run, h, tgt, rg); if (ap){ moveToward(run, h, ap[0], ap[1], c.speed, {near: .3}); return true; } }      /* (a shooter out of reach goes to ground in reach with a clear shot, not up to the foe: one in the water out of a blade's reach held a knight, a bard and a mage a whole floor, 14 Nov) */
   if (!moved && (dd > rg - .1 || !sees)){ const x0 = h.x, y0 = h.y; moveToward(run, h, tgt.x, tgt.y, c.speed, {near: rg*.8});
     // no way to it (across a gap, behind bars: iq-m5-225, the user's point 15, a berserker stood a minute facing one): after
     // a moment it is let be for a while and another foe taken, or, with none, the hero falls back beside the party
