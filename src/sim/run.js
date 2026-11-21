@@ -2076,7 +2076,7 @@ function heroAct(run, h, foesNear){
   }
   // held up by a foe in the way (bodies, iq-m5-065b): a melee hero fights the one in front of them
   if (!cage && !BACKLINE.has(c.role) && h.bkBy && h.bkBy.team === 1 && h.bkBy.alive && h.bkT > .5 && h.bkTick >= run.tick - 2 && pool.includes(h.bkBy)) tgt = h.bkBy;
-  if (h.noWay && h.noWay.until > run.t && tgt && (tgt.id === h.noWay.id || (h.noWay.all && dist(h, tgt) > (c.range || 1) + .3)) && !cage){ const alt = h.noWay.all ? null : pool.filter(f => f !== tgt && f.kind !== 'cage' && f.alive).sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0];
+  if (h.noWay && h.noWay.until > run.t && tgt && (tgt.id === h.noWay.id || (h.noWay.all && dist(h, tgt) > (c.range || 1) + .3)) && !cage){ const alt = pool.filter(f => f !== tgt && f.kind !== 'cage' && f.alive && (!h.noWay.all || dist(h, f) <= (c.range || 1) + 1)).sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0];      /* (all: only one in reach now) */
     if (alt) tgt = alt; else { const fr = standing(run).filter(q => q !== h).sort((a, b) => dist(a, h) - dist(b, h) || a.id - b.id)[0];
       const FA = h.frA && Math.hypot(h.frA[0] - h.x, h.frA[1] - h.y) < .4 ? h.frA : (h.frA = [h.x, h.y, run.t]), go = fr && dist(fr, h) > 2.2 && run.t - FA[2] < 1;      /* (a friend it makes no way towards: it stands where it is) */
       if (go) moveToward(run, h, fr.x, fr.y, c.speed, {near: 1.6}); else if (!outOfLane(run, h)){ shuffle(run, h, [h.x, h.y], tgt); h.still = 'no way to them'; h.stillT = run.t; } h.target = tgt; return true; } }      /* (beside the party, turned to the foe it cannot reach: iq-m5-327) */
@@ -2115,7 +2115,7 @@ function heroAct(run, h, foesNear){
     if (Math.hypot(h.x - x0, h.y - y0) < .01 && !h.path){ h.noWayT = (h.noWayT || 0) + DT; if (h.noWayT > 1.5){ h.noWayT = 0; h.noWay = {id: tgt.id, until: run.t + 6}; } } else h.noWayT = 0;
     // (or no nearer for a while however it walks: a rogue at the back of six wavered a pace from a foe across the water for
     // whole fights, its path ending at its feet; iq-m5-327, the stillness watchdog)
-    { const A = h.closeA; if (!A || Math.hypot(h.x - A.x, h.y - A.y) > .6 || dd < A.d - .5) h.closeA = {x: h.x, y: h.y, d: dd, t: run.t}; else if (run.t - A.t > 2.5){ h.closeA = null; h.noWay = {id: tgt.id, until: run.t + 6, all: true}; } }      /* (all: whichever foe it turns to, it has made no way: it waits beside the party a while) */
+    { const A = h.closeA; if (!A || Math.hypot(h.x - A.x, h.y - A.y) > .6 || dd < A.d - .5) h.closeA = {x: h.x, y: h.y, d: dd, t: run.t}; else if (run.t - A.t > 2.5){ h.closeA = null; h.noWay = {id: tgt.id, until: run.t + 3.5, all: true}; } }      /* (all: whichever foe it turns to, it has made no way: it waits beside the party a while) */
     return true; }
   if (dd > rg - .1 || !sees) return true;
   h.facing = (tgt.x - h.x - (tgt.y - h.y)) > 0 ? 1 : -1;
@@ -3417,7 +3417,7 @@ function openFight(run, heroes, near){
   if (run.scene || run.raid || !OPEN.on) return;
   const again = run.t - (run.fightEnd == null ? -99 : run.fightEnd) < OPEN.again;
   const first = near.some(f => f.surprised && f.openT > run.t), caught = near.some(f => f.openK === 'charge' || f.openK === 'ambush');
-  if (!again && !first) for (const h of heroes) h.readyT = run.t + heroBeat(h, {caught});
+  if (!again && !first) for (const h of heroes) if (!isTank(h)) h.readyT = run.t + heroBeat(h, {caught});      // (the tank is ready at once: it leads them in)
   if (again) return;
   const by = first ? heroes.find(h => near.some(f => f.seenBy === h.id)) || heroes[0] : leader(run);
   if (first){ logLine(run, `${by ? by.name : 'The party'} sees them first. The party is ready before they are.`); }
