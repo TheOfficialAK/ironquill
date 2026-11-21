@@ -37,7 +37,7 @@ function upFor(g, n, it, lvAdd, keep){ const h = g.heroes[n]; if (!h || !canUse(
 /* the stash pieces held for the Company: uid -> the member, the best for each of their slots, in the order above */
 export function holdsOf(g, list){ const out = new Map(), S = list || g.stash || [];
   for (const n of members(g)){ const best = {};
-    for (const it of S){ if (out.has(it.uid)) continue; if (it.keepFor && g.heroes[it.keepFor] && it.keepFor !== n) continue;
+    for (const it of S){ if (out.has(it.uid) || (it.keepFor && g.heroes[it.keepFor])) continue;      /* (a piece you kept for a hero is yours to place: never held or sent by the Steward) */
       const q = upFor(g, n, it); if (q && (!best[q.sl] || q.gain > best[q.sl].gain)) best[q.sl] = {it, gain: q.gain}; }
     for (const k in best) out.set(best[k].it.uid, n); }
   return out; }

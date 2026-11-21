@@ -141,7 +141,8 @@ export function heroPlan(run, heroes, near){
   const holder0 = heroes.filter(isTank).sort(byId)[0] || heroes.filter(isFront).sort(byId)[0], no = run.fightNo || 0;
   // (a passage is planned once a fight and held at most TAC.doorHold: never planned afresh at every rethink, which kept
   // its stand-off from ever ending; iq-m5-270)
-  if (R.door && R.door.no === no) door = R.door.until > run.t && (!holder0 || R.door.by === holder0.id) && !pool.some(f => f.kit || f.boss || f.lt) ? R.door : null;      /* (a master or lieutenant come into the fight: the passage is given up, iq-m5-324b) */
+  if (R.door && R.door.no === no){ if (R.door.until > run.t && pool.some(f => f.kit || f.boss || f.lt)) R.door.until = run.t;      /* (a master or lieutenant come into the fight: the passage is given up, its stand-off with it, iq-m5-324b) */
+    door = R.door.until > run.t && (!holder0 || R.door.by === holder0.id) ? R.door : null; }
   else { R.door = doorPlan(run, holder0, heroes, pool, E, T0, no, cx, cy); door = R.door && R.door.until > run.t ? R.door : null; if (door) audit('door', run, door, heroes, pool); }
   // a friend caught alone far from the passage (a piece picked up, a foe that came round): the hold is given up and the
   // party goes to them (iq-m5-225: never a hero left on their own while the rest wait in a doorway)

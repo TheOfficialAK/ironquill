@@ -202,13 +202,16 @@ export function packLine(g){
    (the camp, the road, a town; sim/couriers.js couriersHour each hour), in the order gear goes, so a piece that has become
    the better one, by a level gained or a piece worn out of the way, goes on at once. Returns how many went on */
 export function refitPack(g){ const T = g.realm && g.realm.trip; if (!companyAway(g) || !T || T.phase === 'delve' || T.phase === 'epic') return 0;
-  const P = fixPack(g); let n = 0;
+  const P = fixPack(g); let n = 0; P.refitAt = g.clock || 0;      // (when it was last tried on: the continuity engine's look)
   for (const it of gearIn(P).slice().sort((a, b) => b.power - a.power)){ if (it.keepFor && g.heroes[it.keepFor] && !withCompany(g).includes(it.keepFor)) continue;
     const i = P.items.indexOf(it); if (i < 0) continue; P.items.splice(i, 1); const who = wearNow(g, it);
     if (who){ n++; logIt(g, `${who} puts on ${the(it.name)} from the pack at ${where(g)}.`); } else P.items.splice(i, 0, it); }
   return n; }
 /* a packed piece that one of the Company could put on now and gains by, by the Steward's own bar (the police) */
 export const packUnfitted = g => { if (!companyAway(g)) return []; return gearIn(fixPack(g)).filter(it => !(it.keepFor && g.heroes[it.keepFor] && !withCompany(g).includes(it.keepFor)) && withCompany(g).some(n => better(g, n, it))); };
+/* uid -> the first of those with the Company (in the order of service) who would put the piece on now */
+export const packUnfitWho = g => { const m = new Map(); if (!companyAway(g)) return m; const W = withCompany(g), co = [...gearOrder(g).filter(n => W.includes(n)), ...W.filter(n => !gearOrder(g).includes(n))];
+  for (const it of packUnfitted(g)){ const n = co.find(x => better(g, x, it)); if (n) m.set(it.uid, n); } return m; };
 /* who a packed piece is for, in plain words (the Company sheet's PACK): one of the Company first, then the rest */
 export function packWhy(g, it){
   if (it.keepFor && g.heroes[it.keepFor]) return `kept for ${it.keepFor}, by your choice`;

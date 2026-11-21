@@ -202,6 +202,7 @@ function arrive(g, c){
     : c.kind === 'messenger' ? `The forward camp's messenger brought ${(K.items || []).length === 1 ? 'a piece' : `${(K.items || []).length} pieces`} to the hall${c.what ? ` (${c.what})` : ''}.`
     : `The courier is back from ${nm}${what.length || joined.length ? ` with ${listOf([...what, ...joined.map(n => `${n}, who joins the guild`)])}` : ', empty-handed'}.`;
   if (c.kind !== 'messenger' || c.what) feed(g, c.text, {good: c.kind !== 'messenger' && (what.length > 0 || joined.length > 0)});      // the camp's daily rides go unremarked
+  if (['rider', 'carrier', 'messenger'].includes(c.kind)) c.cargo = Object.assign({}, K, {items: [], n: (K.items || []).length});      /* (the pieces are in the stash now, never in the saddlebags too: they keep their ids, so a piece was counted twice for a day; iq-m5-324b) */
 }
 
 /* where a traveller is on the map now: {x, y, dx, dy, mode, back} (map pixels) or null */
@@ -264,7 +265,8 @@ function riderHour(g){ const C = fixCouriers(g); if (fitMode(g) === 'none' || !c
 function riderAt(g, c){ const T = g.realm && g.realm.trip, now = g.clock || 0, at = c.place;
   if (T && T.phase === 'home' && T.place === at){ const K = c.cargo || {}, worn = [];
     for (const it of K.items || []){ const who = packGear(g, it, 'rider', 'brought out by the Steward\'s rider'); if (who) worn.push(`${who} puts on ${it.name}`); }
-    c.state = 'done'; c.doneAt = now; c.text = `The Steward's rider reached the Company at ${placeName(at)} with ${riderWhat(c)}${worn.length ? `: ${listOf(worn)}` : '; it goes in the pack'}.`; feed(g, c.text, {good: true}); return; }
+    c.state = 'done'; c.doneAt = now; c.text = `The Steward's rider reached the Company at ${placeName(at)} with ${riderWhat(c)}${worn.length ? `: ${listOf(worn)}` : '; it goes in the pack'}.`; feed(g, c.text, {good: true});
+    c.cargo = {items: [], n: (K.items || []).length}; return; }      // (handed over: nothing is carried twice, the pieces are the Company's now)
   if (T && ((T.phase === 'delve' && T.site === at) || ((T.phase === 'out') && (T.dest || T.site) === at))) return;      // (they come to it: it waits at the camp or the gate)
   const to = coStop(g), L = leg(g, at, to || 'hall', now, RIDER.pace);
   c.place = to || 'hall'; c.start = now; c.end = now + L.hours*HOUR; c.back = L; if (!to){ c.state = 'back'; c.place = at; } }

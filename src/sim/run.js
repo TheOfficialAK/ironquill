@@ -1967,7 +1967,7 @@ function holdOff(run, h, f){
   if (passable(run.d, Math.floor(h.hoAt[0]), Math.floor(h.hoAt[1]), run.gateOpen) && !solidAt(run, h.hoAt[0], h.hoAt[1]) && Math.hypot(h.hoAt[0] - h.x, h.hoAt[1] - h.y) > .1) moveToward(run, h, h.hoAt[0], h.hoAt[1], c.speed*.55, {near: .1});
   h.facing = (f.x - h.x - (f.y - h.y)) > 0 ? 1 : -1;
 }
-const BLIND_T = 1.5;      /* (seconds a bow or a spell goes without a sight of its foe before it moves to get one, iq-m5-324b) */
+const BLIND_T = 2;      /* (seconds a bow or a spell goes without a sight of its foe before it moves to get one, iq-m5-324b) */
 function heroAct(run, h, foesNear){
   const c = CLASSES[h.cls];
   { const ck = cmdK(run); for (const q of h.skills || []) q.cdT -= DT*ck; } h.skG = (h.skG || 0) - DT;      /* (Battle Command: the party's skills come round sooner while the Warmaster stands, iq-m5-319) */
@@ -2074,8 +2074,8 @@ function heroAct(run, h, foesNear){
   const branded = !BACKLINE.has(c.role) && run.zones.some(z => z.follow === h.id && noticed(run, h, z, 'brand'));      // a melee hero who knows a mark is on them steps away from friends (iq-m5-066: two in the front got caught together)
   // a bow or a spell that has not seen its foe for a moment goes to where it has a shot, before its own ground (iq-m5-324b, the
   // user's screenshot: the mage stood in a passage out of sight while the others fought; never sitting a fight out)
-  if (c.proj && BACKLINE.has(c.role) && !cage){ h.blindT = sees ? 0 : (h.blindT || 0) + DT;
-    if (h.blindT > BLIND_T){ const rg0 = c.range + ((h.bt || {}).far || 0), ap = shotSpot(run, h, tgt, rg0); if (ap) moveToward(run, h, ap[0], ap[1], c.speed, {near: .3}); else moveToward(run, h, tgt.x, tgt.y, c.speed, {near: rg0*.6}); return true; } }
+  if (c.proj && BACKLINE.has(c.role) && !cage){ const HP = run.tac && run.tac.plan && run.tac.plan.held; h.blindT = sees || (HP && run.t < HP.standoff + 2) ? 0 : (h.blindT || 0) + DT;      // (a passage held or a pull: the foes are coming through, so waiting unseen is the plan for its moment)
+    if (h.blindT > BLIND_T){ const ap = shotSpot(run, h, tgt, c.range + ((h.bt || {}).far || 0)); if (ap && Math.hypot(ap[0] - h.x, ap[1] - h.y) > .35){ moveToward(run, h, ap[0], ap[1], c.speed, {near: .3}); return true; } } }      /* (only to ground with a clear shot it can walk to; with none, its own ground as before) */
   const moved = (BACKLINE.has(c.role) || branded) && !cage ? backline(run, h, c, tgt, foesNear) : false;
   if (!moved && sideStep(run, h, c, tgt)) return true;      // the berserker fights a great foe from its flank, out of what it swings at the front (iq-m5-066)
   const B = h.bt || {}, rg = c.range + (B.reach || 0) + (B.far || 0);      // a longsword's reach, a longbow's draw (iq-m5-158)
