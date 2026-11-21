@@ -1355,6 +1355,9 @@ function bodyMove(run, e, dx, dy){
   if (mx || my) tryMove(run, e, mx, my);
   const got = Math.hypot(e.x - x0, e.y - y0), fwd = ((e.x - x0)*dx + (e.y - y0)*dy)/(want || 1);
   if (got > want*.15) e.mvT = run.tick;
+  // trying to walk and getting nowhere for a while, whatever the cause (a friend's body against a wall's corner slid it to
+  // and fro for a whole fight, iq-m5-327): the last resort through friends a moment, as when held up face to face
+  { const A = e.mvA; if (!A || Math.hypot(A[0] - e.x, A[1] - e.y) > .3 || run.tick - A[3] > 2) e.mvA = [e.x, e.y, run.t, run.tick]; else { A[3] = run.tick; if (run.t - A[2] > 2.5 && !(e.thruT > run.t)){ e.thruT = run.t + BODY.ghostDur; e.thruAll = false; e.mvA = null; run.stats.thru = (run.stats.thru || 0) + 1; } } }
   // held up: a step cut short, or one that makes next to no way on however far it slides to the side. Two friends nose to
   // nose in a narrow passage slid a twentieth of a pace left and right against each other for ever, each shuffle read as
   // progress, so neither ever asked the other to give way or squeezed past: the leader turning back down a corridor
@@ -2068,7 +2071,8 @@ function heroAct(run, h, foesNear){
   if (!cage && !BACKLINE.has(c.role) && h.bkBy && h.bkBy.team === 1 && h.bkBy.alive && h.bkT > .5 && h.bkTick >= run.tick - 2 && pool.includes(h.bkBy)) tgt = h.bkBy;
   if (h.noWay && h.noWay.until > run.t && tgt && (tgt.id === h.noWay.id || (h.noWay.all && dist(h, tgt) > (c.range || 1) + .3)) && !cage){ const alt = h.noWay.all ? null : pool.filter(f => f !== tgt && f.kind !== 'cage' && f.alive).sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0];
     if (alt) tgt = alt; else { const fr = standing(run).filter(q => q !== h).sort((a, b) => dist(a, h) - dist(b, h) || a.id - b.id)[0];
-      if (fr && dist(fr, h) > 2.2) moveToward(run, h, fr.x, fr.y, c.speed, {near: 1.6}); else { shuffle(run, h, [h.x, h.y], tgt); h.still = 'no way to them'; h.stillT = run.t; } h.target = tgt; return true; } }      /* (beside the party, turned to the foe it cannot reach: iq-m5-327) */
+      const FA = h.frA && Math.hypot(h.frA[0] - h.x, h.frA[1] - h.y) < .4 ? h.frA : (h.frA = [h.x, h.y, run.t]), go = fr && dist(fr, h) > 2.2 && run.t - FA[2] < 1;      /* (a friend it makes no way towards: it stands where it is) */
+      if (go) moveToward(run, h, fr.x, fr.y, c.speed, {near: 1.6}); else { shuffle(run, h, [h.x, h.y], tgt); h.still = 'no way to them'; h.stillT = run.t; } h.target = tgt; return true; } }      /* (beside the party, turned to the foe it cannot reach: iq-m5-327) */
   h.target = tgt;
   if (h.holdWait){ h.holdWait = false; const P = run.tac && run.tac.plan;
     if (P && P.hold && !cage && dist(h, tgt) > c.range - .1){ if (Math.hypot(P.hold[0] - h.x, P.hold[1] - h.y) > .45) moveToward(run, h, P.hold[0], P.hold[1], c.speed, {near: .25}); else { shuffle(run, h, P.hold, tgt); h.still = 'holding a line'; h.stillT = run.t; } return true; } }
