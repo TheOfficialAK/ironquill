@@ -44,6 +44,10 @@ import { Hud, coWhere } from './view/hud.js';
 import { SV, initSaver, touched, keepAwake, applySettings, saverTick, saverShift, saverUi, drawSaver, settingsOf } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
 import { lowRes } from './view/quality.js';      /* (the battery saver draws at 2x on a 3x screen, iq-m5-287) */
 import { drawNow, settle as settlePace, watchInput } from './view/framepace.js';      // easier on the phone: 30 frames a second, 60 under a finger, a few when nothing moves (iq-m5-281)
+import { MEM, MEMS, memTick, memTrim, onTrim, memClock } from './view/memtrim.js';      // memory kept in bounds on a long watch (iq-m5-325)
+import { trimPainted, paintedStats } from './view/buildart.js';
+import { trimGround } from './view/ground.js';
+import { cacheStats } from './gfx/lru.js';
 import { soundInit, soundFrame, soundHear, soundTap } from './audio/sound.js';      // sound and music, made in the browser (iq-m5-283)
 import { text as fontText, textWidth as fontWidth, wrap as fontWrap } from './gfx/font.js';
 import { clockText as hallClock } from './sim/hall.js';
@@ -138,7 +142,7 @@ const growWarm = () => { if (hud.arriving) return false; for (const P of PLACES)
    is on the screen or the map glides, so the map keeps its pace on a slow phone. View only: the
    sim is read (where the Company is, a town's works and season), never written. Kept: at most WARM.keep towns warmed and
    not yet opened (the paintings stay in their own LRU caches, view/buildart.js and view/ground.js) */
-const WARM = {on: true, delay: 3, frame: 12, min: 1.5, max: 8, slow: 6, share: .2, keep: 2};
+const WARM = {on: true, delay: 3, frame: 12, min: 1.5, max: 8, slow: 6, share: .2, keep: 1};      // (keep: one warmed town, iq-m5-325; the trim below keeps no more)
 const warmS = {idle: 0, id: null, warmed: [], ms: 0, t0: 0, done: {}, for: null, credit: 0};
 const isTown = id => !!id && id !== 'hall' && !!placeOf(id);
 function warmTarget(){ if (warmS.for) return warmS.for;
@@ -738,7 +742,7 @@ function frame(now){
   if (saverTick(now, !START.on && !catchUp && !warming)){ requestAnimationFrame(frame); return; }
   if (guild && !START.on && !catchUp && now - themeAt0 > 30000){ themeAt0 = now; const ms = serverNow(); if (ms != null) themesTick(guild, ms); }      // the themed season, from the server's clock, about twice a minute (sim/themes.js)      // the screensaver's few frames a second: the next frame's step carries the time between
   if (!START.on && !catchUp && !warming && !SV.on && !hud.arriving && !drawNow(now, settingsOf(guild).smooth)){ requestAnimationFrame(frame); return; }      // easier on the phone (view/framepace.js, iq-m5-281): a frame not drawn does nothing; the next drawn one's step carries the time between; never while time away or a town's first opening is under way
-  const dt = Math.min(.25, (now - last) / 1000); last = now;
+  const dt = Math.min(.25, (now - last) / 1000); last = now; memClock(now/1000);      // (the time what this frame draws is stamped with, view/memtrim.js)
   // the start page (iq-m5-088): on a cold launch, on coming back after a while, and until there is an account (it took
   // the old title card's place); time away is settled behind it, and the game waits for CONTINUE
   if (cloud.gate && !START.on) openStart('gate', startSummary(guild));
@@ -872,6 +876,7 @@ function frame(now){
   topFade(ctx, canvas.width, dev.us);      // a gentle fade under iOS's black status bar, the header below it (the user's point 14, iq-m5-136)
   startFadeIn(ctx, dev, dt);      // the game comes up out of the dark after the start page
   paceAfter(mode, alpha);
+  memFrame(mode, now);      // memory kept in bounds: art not drawn for a while let go, towns left behind dropped (view/memtrim.js, iq-m5-325)
   requestAnimationFrame(frame);
 }
 /* after a drawn frame (iq-m5-281, view/framepace.js settle): quiet only while nothing on screen can be seen to move: the
@@ -901,6 +906,31 @@ function startFrame(dt, now){
    few small steps a second, so coming back shows the time that has passed; and the last town looked at, likewise.
    Cosmetic only (the views' own walkers), and only once the scene has been built by a first visit */
 let bgAcc = 0, lastTown = null;
+/* memory kept in bounds (iq-m5-325, the user, 19 Nov: the game slowed after a long watch on the phone): `towns` had kept
+   every town the Company or the player ever opened for the whole session, each with its people, its layout and every
+   building's painting. Kept now: the town on the screen (or the last one shown, which lives on behind other screens,
+   bgLife), one being opened, and the one warmed for the next stop (townWarm); every other is let go and built again
+   from its seed when it is next opened (its scene is view only: the same streets, the same people at their day). The
+   half-built layouts of towns no longer wanted go too, and the realm map's grown quarters once they are known
+   (grownOf). Run on every trim (view/memtrim.js: a scene's change, the sweep, the safety valve) */
+function townsKept(){ const keep = new Set();
+  for (const [id, c] of towns) if (c === lastTown) keep.add(id);
+  if (hud.mode === 'town') keep.add(hud.townPlace || 'town'); if (hud.arriving) keep.add(hud.arriving); if (warmS.id) keep.add(warmS.id);
+  if (warmS.for) keep.add(warmS.for); return keep; }
+function trimTowns(){ const keep = townsKept(); let n = 0;
+  for (const id of [...towns.keys()]) if (!keep.has(id)){ towns.delete(id); n++; }
+  const growing = (id, b) => { const P = placeOf(id); return !!P && !P.dyn && grownOf(id, b.k) === undefined && worksOf(guild, id).some(w => WORK_KINDS[w.kind] && WORK_KINDS[w.kind].use); };      // (one growWarm is still laying out for the realm map is kept till done)
+  for (const [id, b] of [...building]) if (!keep.has(id) && !growing(id, b)) building.delete(id);
+  warmS.warmed = warmS.warmed.filter(id => towns.has(id)); for (const id of Object.keys(warmS.done)) if (!towns.has(id)) delete warmS.done[id];
+  MEMS.towns = (MEMS.towns || 0) + n; return n; }
+onTrim('towns', () => { trimTowns(); return 0; });
+onTrim('buildings', age => trimPainted(age));
+onTrim('ground', age => trimGround(age));
+onTrim('lights', age => [view, sceneWV, hallView, townView, campView, bivView].reduce((a, v) => a + v.trimArt(age), 0));
+onTrim('camp', () => { if (campMap && hud.mode !== 'camp' && !theCamp(guild)) campMap = null; return 0; });      // (a forward camp packed up: its scene goes with it)
+/* once a drawn frame: the scene (a town by its place, a dungeon by its contract), the frame's own cost */
+function memFrame(mode, now){ const key = mode === 'town' ? 'town:' + (hud.townPlace || 'town') : mode === 'run' ? 'run:' + (run ? run.seed : '') : mode;
+  memTick(key, now/1000, performance.now() - now); }
 function bgLife(mode, dt){
   if ((bgAcc += dt) < .25) return; const step = Math.min(1, bgAcc); bgAcc = 0;
   if (mode !== 'hall' && hall.L && !(guild.realm.raids && guild.realm.raids.live)){ hall.sync(guild, new Set(outNames())); for (let left = step; left > 1e-3; left -= .1) hall.tick(guild, Math.min(.1, left)); }
@@ -1188,7 +1218,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
       const info = Object.assign(startSummary(guild), o.info || {}); openStart(o.reason || 'cold', info); START.test = true; START.sc = null; START.pend = null; startInfo(info);
       for (const st of STEPS) START.p[st.id] = o.ready ? 1 : (o.p && o.p[st.id]) ?? (st.id === 'books' || st.id === 'art' ? 1 : .4);
       START.gate = o.gate ? Object.assign({on: true, mode: 'signedout', busy: false, error: '', signIn: () => {}, retry: () => {}}, o.gate) : null; if (o.t != null) START.t = o.t; START.bare = !!o.bare; if (o.still != null) START.still = !!o.still;
-      START.saves = o.saves === false ? null : Object.assign({cur: saveSummary(guild), other: null, go: async () => ({ok: false, why: 'Nothing was changed: a test.'})}, o.saves || {}); START.ask = o.ask ? Object.assign({held: 0, busy: false, err: null}, o.ask) : null; return START; }, get start(){ return START; }, hall, realm, get town(){ return curTown(); }, get hall(){ return hall; }, townOf, warmTo: (id, on) => { warmS.for = id || null; if (on != null) WARM.on = !!on; return warmS.for; }, warmState: () => { const id = warmS.id, c = id && towns.get(id); return {id, ready: !!(c && c.ready), laid: !!c, ms: Math.round(warmS.ms), wall: id ? Math.round(performance.now() - warmS.t0) : 0, done: Object.assign({}, warmS.done), warmed: warmS.warmed.slice(), long: (warmS.long || []).slice(-40), towns: [...towns.keys()], on: WARM.on}; }, WARM, arrivalOf: id => { const c = towns.get(id); return c ? {phase: !c.ready ? 'paint' : !c.prebaked ? 'prebake' : 'open'} : {phase: building.has(id) ? 'layout' : 'none'}; }, get worldCanvas(){ return world; }, get views(){ return {town: townView, hall: hallView, camp: campView, scene: sceneWV, run: view, bivouac: bivView}; }, get scale(){ return dev.s; }, startRun, know: () => know,
+      START.saves = o.saves === false ? null : Object.assign({cur: saveSummary(guild), other: null, go: async () => ({ok: false, why: 'Nothing was changed: a test.'})}, o.saves || {}); START.ask = o.ask ? Object.assign({held: 0, busy: false, err: null}, o.ask) : null; return START; }, get start(){ return START; }, hall, realm, get town(){ return curTown(); }, get hall(){ return hall; }, townOf, warmTo: (id, on) => { warmS.for = id || null; if (on != null) WARM.on = !!on; return warmS.for; }, memStats: () => ({towns: [...towns.keys()], building: [...building.keys()], kept: [...townsKept()], trims: MEMS.trims, why: Object.assign({}, MEMS.why), freed: MEMS.px, dropped: MEMS.towns || 0, valve: MEMS.valve, last: MEMS.last, base: Object.assign({}, MEMS.base), avg: MEMS.avg, painted: paintedStats(), lru: cacheStats(), camp: !!campMap}), memTrim: (why, age, only) => memTrim(why || 'test', age ?? 0, only), MEM, warmState: () => { const id = warmS.id, c = id && towns.get(id); return {id, ready: !!(c && c.ready), laid: !!c, ms: Math.round(warmS.ms), wall: id ? Math.round(performance.now() - warmS.t0) : 0, done: Object.assign({}, warmS.done), warmed: warmS.warmed.slice(), long: (warmS.long || []).slice(-40), towns: [...towns.keys()], on: WARM.on}; }, WARM, arrivalOf: id => { const c = towns.get(id); return c ? {phase: !c.ready ? 'paint' : !c.prebaked ? 'prebake' : 'open'} : {phase: building.has(id) ? 'layout' : 'none'}; }, get worldCanvas(){ return world; }, get views(){ return {town: townView, hall: hallView, camp: campView, scene: sceneWV, run: view, bivouac: bivView}; }, get scale(){ return dev.s; }, startRun, know: () => know,
     // the save's backup slot (iq-m5-131, src/net/backup.js): what it holds, and putting it back (the game starts again on it)
     get loadNote(){ return loadNote; }, backup: async (key) => { const B = await readBackup(key || 'prev'); return B && {build: B.build, by: B.by, at: new Date(B.at).toISOString(), why: B.why, problem: B.problem || null, kb: Math.round(((B.guild || '').length + (B.run || '').length)/1024)}; },
     restoreBackup: async (key) => { const B = await readBackup(key || 'prev'); if (!B || !B.guild) return 'There is no backup on this device.'; paused = true;      // (key: 'prev', 'last' or 'damaged', iq-m5-145)
