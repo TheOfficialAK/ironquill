@@ -247,12 +247,12 @@ export const riderFee = (g, to) => { const L = leg(g, 'hall', to, g.clock || 0, 
 export function heldForAway(g){ const H = holdsOf(g), withCo = new Set(withCompany(g)); return (g.stash || []).filter(it => withCo.has(H.get(it.uid)) || (it.keepFor && withCo.has(it.keepFor) && it.sendCo)); }
 /* why a rider cannot take this piece out now, or null */
 export function whyNoRider(g){ if (!companyAway(g)) return 'The Company is at the hall.'; const to = coStop(g); if (!to) return 'The Company is on its way home.';
-  const fee = riderFee(g, to); if (g.gold - fee < reserve(g)) return `Not enough gold to spare for the rider (${fee} gold).`; return null; }
+  const fee = riderFee(g, to); if (g.gold - fee < reserve(g) + 2*fee) return `Not enough gold to spare for the rider (${fee} gold).`; return null; }      /* (with room for the hour's other costs: the Steward's rider never leaves the coffers under the reserve, iq-m5-327) */
 /* send a rider with these pieces from the stash (by 'you' or 'steward'); returns the rider, or a reason */
 export function sendRider(g, uids, by){ const why = whyNoRider(g); if (why) return why; const to = coStop(g), C = fixCouriers(g), now = g.clock || 0;
   const items = uids.map(u => g.stash.find(it => it.uid === u)).filter(Boolean); if (!items.length) return 'Nothing to send.';
   g.stash = g.stash.filter(it => !items.includes(it)); const fee = riderFee(g, to); spend(g, fee, 'couriers');
-  const L = leg(g, 'hall', to, now, RIDER.pace), c = {id: C.n++, kind: 'rider', by: by || 'steward', place: to, from: 'hall', start: now, end: now + L.hours*HOUR, back: L, cargo: {items}, state: 'ride', fee};
+  const L = leg(g, 'hall', to, now, RIDER.pace), c = {id: C.n++, kind: 'rider', by: by || 'steward', place: to, from: 'hall', start: now, end: now + L.hours*HOUR, back: L, cargo: {items}, state: 'ride', fee, sent: now, left: g.gold, res: reserve(g)};      /* (sent: when it left the hall, kept as it rides on after the Company, iq-m5-327) */
   C.list.push(c); if (by === 'steward') C.lastRider = now;
   feed(g, `The Steward's rider sets out for ${placeName(to)} with ${riderWhat(c)} for the Company: about ${Math.max(1, Math.round(L.hours))} hours on the road.`);
   return c; }

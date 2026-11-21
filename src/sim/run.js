@@ -1355,9 +1355,9 @@ function bodyMove(run, e, dx, dy){
   if (mx || my) tryMove(run, e, mx, my);
   const got = Math.hypot(e.x - x0, e.y - y0), fwd = ((e.x - x0)*dx + (e.y - y0)*dy)/(want || 1);
   if (got > want*.15) e.mvT = run.tick;
-  // trying to walk and getting nowhere for a while, whatever the cause (a friend's body against a wall's corner slid it to
-  // and fro for a whole fight, iq-m5-327): the last resort through friends a moment, as when held up face to face
-  { const A = e.mvA; if (!A || Math.hypot(A[0] - e.x, A[1] - e.y) > .3 || run.tick - A[3] > 2) e.mvA = [e.x, e.y, run.t, run.tick]; else { A[3] = run.tick; if (run.t - A[2] > 2.5 && !(e.thruT > run.t)){ e.thruT = run.t + BODY.ghostDur; e.thruAll = false; e.squeeze = run.t + BODY.ghostDur; e.mvA = null; run.stats.thru = (run.stats.thru || 0) + 1; } } }
+  // trying to walk and getting nowhere for a while (a wall's corner it slid to and fro against for a whole fight, iq-m5-327):
+  // a moment's squeeze by the middle of its body past the snag (bodies keep their own rules: never through a friend here)
+  { const A = e.mvA; if (!A || Math.hypot(A[0] - e.x, A[1] - e.y) > .3 || run.tick - A[3] > 2) e.mvA = [e.x, e.y, run.t, run.tick]; else { A[3] = run.tick; if (run.t - A[2] > 2.5 && !(e.squeeze > run.t)){ e.squeeze = run.t + BODY.ghostDur; e.mvA = null; } } }
   // held up: a step cut short, or one that makes next to no way on however far it slides to the side. Two friends nose to
   // nose in a narrow passage slid a twentieth of a pace left and right against each other for ever, each shuffle read as
   // progress, so neither ever asked the other to give way or squeezed past: the leader turning back down a corridor
@@ -3243,6 +3243,9 @@ function walkStep(run, heroes){
   if (run.goal && run.goal.why === 'loot' && (run.goal.drop.taken)) run.goal = null;
   if (!run.goal || (run.goal.why === 'explore' && run.tick % 20 === 0 && run.drops.some(dr => run.visible[Math.floor(dr.y)*d.W + Math.floor(dr.x)]))) run.goal = pickGoal(run);
   else if (run.goal.why === 'push' && run.tick % 20 === 0 && !run.foes.some(f => f.alive && f.aware && f.team === 1 && Math.hypot(f.x - L.x, f.y - L.y) < 10)){ const lg = lootGoal(run, L); if (lg) run.goal = lg; }      /* (iq-m5-213: a piece a foe left in sight is picked up before the party presses on to the floor's end; the push walked past it, and a wipe further on left it lying) */
+  // no way on to be found (its goal gone, or the way on cut off with no path to it): the leader looks round for one, said
+  // so for the stillness watchdog while the progress watchdog climbs its rungs (iq-m5-327: the stairs walled in)
+  if (!run.goal || ((run.goal.why === 'push' || run.goal.why === 'stairs') && !L.path && !run.busy && Math.hypot(run.goal.x - L.x, run.goal.y - L.y) > (run.goal.near || 1) + .5 && !findPath(d, L.x, L.y, run.goal.x, run.goal.y, {gateOpen: run.gateOpen}))){ L.still = 'looking for a way on'; L.stillT = run.t; }
   // the leader slows for anyone lagging or busy, and waits for anyone far behind
   // (iq-m5-062, the user's point 17: the archer left behind): how far each is by the way they must walk, measured once a
   // second (a wall between them is no short way round); one with no way to the leader at all is waited for longer while
