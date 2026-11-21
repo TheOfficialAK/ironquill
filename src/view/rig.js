@@ -27,18 +27,20 @@ import { PROP, squatY, FAMILY, familyOf, GAITS, ATTACKS, WINDUP, CYCLES, WORK_PO
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
 const WEAP = /^(hw_|mw_)/, OFF = /^ho_/;
 /* ------------------------------------------------------------------ a look: composited once, cut into parts */
-const LOOKS = new PixelLru('rig looks', 2.2e6, L => L ? L.px : 1);
-const FRAMES = new PixelLru('rig frames', 5e6, f => f ? f.w*f.h : 1);
+const LOOKS = new PixelLru('rig looks', 16e6, L => L ? L.px : 1, (k, L) => { if (L && L.arrs){ for (const a of L.arrs) BYARR.delete(a); L.arrs = null; } });      // (a look let go goes from the layers' memo too: held there by a figure kept off the screen, it stayed in memory uncounted)      // (iq-m5-325: counted honestly now, its sheets and pages with it; 2.2 million as counted before held some fifty million)
 /* each look keeps its frames side by side on a sheet of its own for each view and facing (one image to draw a crowd's
    many poses from; grown, and its frames moved with it, when full). Frames packed into a few big shared pages were tried
    and were slower: a page written to while it is drawn from is sent to the screen whole again */
 function sheetFor(L, k, w){
   const S = L.sheets || (L.sheets = {}); let sh = S[k];
   if (!sh || sh.x + w + 1 > sh.c.width){ const W = Math.min(4096, Math.max(256, sh ? sh.c.width*2 : 256));
-    if (sh && sh.x + w + 1 <= W){ const c = cv(W, L.CH); c.getContext('2d').drawImage(sh.c, 0, 0); for (const f of sh.frames) f.c = c; sh.c = c; }
-    else { sh = S[k] = {c: cv(W, L.CH), x: 0, frames: []}; } }
+    if (sh && sh.x + w + 1 <= W){ const c = cv(W, L.CH); c.getContext('2d').drawImage(sh.c, 0, 0); for (const f of sh.frames) f.c = c; addPx(L, (W - sh.c.width)*L.CH); sh.c = c; }
+    else { sh = S[k] = {c: cv(W, L.CH), x: 0, frames: []}; addPx(L, W*L.CH); } }
   return sh;
 }
+/* a look's own canvases counted as they are made, in the looks' cache too (iq-m5-325: its sheets and pages had gone
+   uncounted, so the cache held some twenty times its budget) */
+const addPx = (L, n) => { L.px += n; LOOKS.grow(L.key, n); };
 const live = f => !!f;
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
 const rd = c => c.getContext('2d', {willReadFrequently: true});      // canvases whose pixels are read back (kept in memory, not on the GPU)
@@ -345,10 +347,10 @@ function lightData(L, D, flip){
   return new ImageData(flip ? mir(out) : out, W, H);
 }
 function frame(L, view, flip, pk, P, now){
-  const key = L.id + view + (flip ? 'f' : '') + pk; let c = FRAMES.get(key); if (live(c)) return c;
+  const FR = L.frs || (L.frs = new Map()), key = view + (flip ? 'f' : '') + pk; let c = FR.get(key); if (live(c)) return c;      // (kept with its look, iq-m5-325: in a cache of their own the frames of a look let go held its sheets alive, uncounted; and a frame let go was painted onto its sheet again, so the sheets grew)
   if (!setOf(L, view, flip, now) || !spend(now)) return null; const t0 = performance.now();
   const C = paint(L, view, flip, P);
-  const dt = performance.now() - t0; ANIM.built++; ANIM.buildMs += dt; FRAMES.set(key, C); RIG_BUDGET.left -= dt; return C;
+  const dt = performance.now() - t0; ANIM.built++; ANIM.buildMs += dt; FR.set(key, C); RIG_BUDGET.left -= dt; return C;
 }
 const TINTS = new PixelLru('rig tints', 6e5, c => c ? c.width*c.height : 1);
 function tinted(f, key, col, now){ const k = key + col; let t = TINTS.get(k); if (t) return t; if (!spend(now)) return null; t = cv(f.w, f.h); const q = t.getContext('2d'); q.drawImage(f.c, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, t.width, t.height); TINTS.set(k, t); return t; }
@@ -372,6 +374,12 @@ let LKN = 0; const legKey = l => l.k || (l.k = '#' + (++LKN));      // (a leg sp
 /* the two legs together (each as legOf below), laid once on the look's sheet of legs, so a striding figure costs one
    more drawImage than a standing one: {c, sx, sy, w, h, x, y} as drawn, or null (the budget spent, or out of reach) */
 const legCode = (dx, dy, st) => ((dx + 32)*64 + dy + 32)*8 + Math.min(7, st);
+/* a look's pages of leg pairs, at most LEG_PAGES (iq-m5-325: every pair of strides a figure ever took was kept, so a
+   look seen walking for a long while grew a page every few minutes): past it the oldest page goes with its pairs, painted
+   again if they are wanted again (a figure meanwhile keeps the pair it last drew, so nothing pops) */
+export const LEG_PAGES = 10;
+function legPages(L, sh){ const Q = L.pageQ || (L.pageQ = []); Q.push(sh);
+  while (Q.length > LEG_PAGES){ const old = Q.shift(); for (const k of old.keys) L.legC.delete(k); old.keys = []; if (L.pages[old.pk] === old) delete L.pages[old.pk]; addPx(L, -512*L.CH); } }
 function legPair(L, view, flip, a, b, st, now){
   const M = L.legC || (L.legC = new Map()), key = (((view === 'back' ? 2 : 0) + (flip ? 1 : 0))*262144 + legCode(a[0], a[1], st))*262144 + legCode(b[0], b[1], st);      // (a number: no string made a draw)
   let c = M.get(key); if (c !== undefined) return c;
@@ -379,10 +387,10 @@ function legPair(L, view, flip, a, b, st, now){
   const A = legOf(L, view, flip, a[2], a[0], a[1], st, now), B = A && legOf(L, view, flip, b[2], b[0], b[1], st, now); if (!A || !B){ ANIM.legMs = (ANIM.legMs || 0) + performance.now() - t0; return null; }
   const x0 = Math.min(A.x, B.x), y0 = Math.min(A.y, B.y), w = Math.max(A.x + A.w, B.x + B.w) - x0, h = Math.max(A.y + A.h, B.y + B.h) - y0;
   if (y0 < 0 || y0 + h > L.CH){ M.set(key, null); return null; }
-  const pk = 'P' + view + (flip ? 'f' : ''), PG = L.pages || (L.pages = {}); let sh = PG[pk]; if (!sh || sh.x + w + 1 > 512) sh = PG[pk] = {c: cv(512, L.CH), x: 0, frames: []};      // (pages of a fixed size, never grown: a new pair painted sends only its page to the screen again, not a long sheet)
+  const pk = 'P' + view + (flip ? 'f' : ''), PG = L.pages || (L.pages = {}); let sh = PG[pk]; if (!sh || sh.x + w + 1 > 512){ sh = PG[pk] = {c: cv(512, L.CH), x: 0, frames: [], keys: [], pk}; addPx(L, 512*L.CH); legPages(L, sh); }      // (pages of a fixed size, never grown: a new pair painted sends only its page to the screen again, not a long sheet)
   const sx = sh.x, q = sh.c.getContext('2d'); sh.x += w + 1;
   for (const l of [A, B]) q.drawImage(l.c, l.sx, l.sy, l.w, l.h, sx + l.x - x0, l.y, l.w, l.h);      // (the far leg first, as the figure is painted)
-  c = {c: sh.c, sx, sy: y0, w, h, x: x0, y: y0}; M.set(key, c); L.px += w*h; ANIM.pairs = (ANIM.pairs || 0) + 1; const dt = performance.now() - t0; ANIM.legMs = (ANIM.legMs || 0) + dt; RIG_BUDGET.left -= dt; return c;
+  c = {c: sh.c, sx, sy: y0, w, h, x: x0, y: y0}; M.set(key, c); sh.keys.push(key); ANIM.pairs = (ANIM.pairs || 0) + 1; const dt = performance.now() - t0; ANIM.legMs = (ANIM.legMs || 0) + dt; RIG_BUDGET.left -= dt; return c;
 }
 function legOf(L, view, flip, which, dx, dy, st, now){
   const M = L.legO || (L.legO = new Map()), key = ((((view === 'back' ? 2 : 0) + (flip ? 1 : 0))*2 + (which === 'la' ? 0 : 1)))*1e6 + legCode(dx, dy, st);
@@ -398,7 +406,7 @@ function legOf(L, view, flip, which, dx, dy, st, now){
   // (only ever drawn onto a pair's page, legPair, never to the screen: kept as a canvas of its own, mirrored when it faces left)
   const x = flip ? L.CW - X0 - w : X0; let out = o; if (flip){ out = cv(w, h); const r = out.getContext('2d'); r.translate(w, 0); r.scale(-1, 1); r.drawImage(o, 0, 0); }
   c = Y0 >= 0 && Y0 + h <= L.CH ? {c: out, sx: 0, sy: 0, w, h, x, y: Y0} : null;      // (never past the look's canvas: a foot that far is not drawn apart)
-  M.set(key, c); L.px += w*h; RIG_BUDGET.left -= performance.now() - t0; return c;      // (kept with its look, and counted in the look's size for the looks' cache)
+  M.set(key, c); addPx(L, w*h); RIG_BUDGET.left -= performance.now() - t0; return c;      // (kept with its look, and counted in the look's size for the looks' cache)
 }
 /* a figure's stride this frame (view/rigdata.js strideStep, strideLegs), by the ground its drawn place covers (o.wx, o.wy
    in tiles); null when it stands, is a swarm, or nothing says where it is drawn */
@@ -454,8 +462,9 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   if (!ANIM.on || !layers || !layers.length) return null;
   let L = BYARR.get(layers);      // (the same layers array as last time: its look without joining the names)
   if (L === undefined){ const key = keyOf(layers); if (!LOOKS.has(key) && !spend(now)) return null;
-    const t0 = performance.now(), had = LOOKS.has(key); L = lookOf(layers); if (!had) RIG_BUDGET.left -= performance.now() - t0; BYARR.set(layers, L); }
+    const t0 = performance.now(), had = LOOKS.has(key); L = lookOf(layers); if (!had) RIG_BUDGET.left -= performance.now() - t0; BYARR.set(layers, L); if (L){ const A = L.arrs || (L.arrs = []); if (A.length < 16) A.push(layers); } }
   if (!L) return null;
+  LOOKS.touch(L.key, L);      // (drawn from the array's own memo: kept fresh in the looks' cache, and counted in its budget again if it had been let go, iq-m5-325)
   o = o || {}; const s = stateOf(e, now), flip = fc < 0, A = e.anim || {}, moving = !!o.moving;
   // a crowd (townsfolk, the household, nurses: L.crowd) walks on four of the six steps and breathes on two, so a great
   // city's hundreds of people want a third as many frames painted (view/rig.js RIG_BUDGET); since iq-m5-195 it is seen
@@ -570,7 +579,7 @@ export function figureStill(layers){
   c = cv(W, H); const q = c.getContext('2d'); q.drawImage(comp(layers.filter(n => OFF.test(n)), sq ? Math.round(squatY(fy, fam) - fy) : 0), 0, 0); q.drawImage(body, 0, 0); q.drawImage(comp(layers.filter(n => WEAP.test(n)), sq ? Math.round(squatY(hy, fam) - hy) : 0), 0, 0);
   STILL.set(key, c); return c; }
 /* every look and frame made again (the shots' before and after of the proportions, tools/shots137.cjs) */
-export function rigReset(){ LOOKS.clear(); FRAMES.clear(); TINTS.clear(); STILL.clear(); BYARR = new WeakMap(); }
-export const rigStats = () => ({looks: LOOKS.size, frames: FRAMES.size, built: ANIM.built, drawn: ANIM.drawn});
+export function rigReset(){ LOOKS.clear(); TINTS.clear(); STILL.clear(); BYARR = new WeakMap(); }
+export const rigStats = () => ({looks: LOOKS.size, frames: [...LOOKS.map.values()].reduce((a, e) => a + (e.v && e.v.frs ? e.v.frs.size : 0), 0), built: ANIM.built, drawn: ANIM.drawn});
 /* the legs as the stride draws them (iq-m5-154), for the tools: where they turn and whether a skirt hides them */
 export function legInfo(layers){ const L = lookOf(layers); return L && L.F ? Object.assign({fam: L.fam, legs: L.F.legs, box: L.box}, legGeom(L)) : L ? {fam: L.fam, gait: true} : null; }

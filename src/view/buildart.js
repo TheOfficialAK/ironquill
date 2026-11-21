@@ -13,6 +13,7 @@ import { PLACE_STYLE as STYLE, styleOf } from '../world/rules.js';
 import { buildingLook, BOARDS } from '../world/identity.js';
 import { massesOf, massTop, townMassesOf } from '../world/masses.js';      // the mass grammar (BC2, iq-m5-307)      // each place's own forms and signs (iq-m5-269)
 import { SHADE, SUN, blurA, shadeCanvas, fillPoly, hull } from '../gfx/shade.js';
+import { LRU_CLOCK } from '../gfx/lru.js';
 
 export const SH = 30;                                        // a storey, in pixels (a townsman is about 30 tall)
 /* doors (30 Oct, the scale rules in src/world/rules.js SCALE): a man walks in under the lintel, a great door and a
@@ -1772,13 +1773,18 @@ export function nightLayer(B){
 const CACHE = new Map(); let PX = 0; const BUDGET = 6e6;
 export function painted(key, sp){
   let B = CACHE.get(key);
-  if (B){ CACHE.delete(key); CACHE.set(key, B); return B; }
-  B = paint(sp); CACHE.set(key, B); PX += B.px;
+  if (B){ CACHE.delete(key); CACHE.set(key, B); B._t = LRU_CLOCK.t; return B; }
+  B = paint(sp); B._t = LRU_CLOCK.t; CACHE.set(key, B); PX += B.px;
   for (const [k, v] of CACHE){ if (PX <= BUDGET) break; if (k === key) continue; CACHE.delete(k); PX -= v.px + (v.night ? v.px : 0) + (v.ember ? v.px : 0); }
   return B;
 }
 export function cachedNight(B){ if (!B.night){ B.night = nightLayer(B); PX += B.px; } return B.night; }
 export const isPainted = key => CACHE.has(key);
+/* buildings not drawn in the last `age` seconds let go (view/memtrim.js, iq-m5-325); the pixels freed */
+export function trimPainted(age){ const before = LRU_CLOCK.t - age; let px = 0;
+  for (const [k, v] of CACHE){ if ((v._t ?? -1e9) >= before) break; CACHE.delete(k); const n = v.px + (v.night ? v.px : 0) + (v.ember ? v.px : 0); PX -= n; px += n; }
+  return px; }
+export const paintedStats = () => ({n: CACHE.size, px: PX, budget: BUDGET});
 
 /* ------------------------------------------------------------------ the building's shadow on the ground */
 /* depth everywhere (30 Oct, the user: "very painted on and no sense of depth"): each building's own soft shadow, cast

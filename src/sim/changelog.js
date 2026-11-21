@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-325', date: '21 Nov', lines: [
+    'Long watches stay smooth: places left behind are let go and drawn again when you come back.',
+    'Nothing the game keeps for playing offline, and none of your saves, is touched.',
+  ]},
   {v: 'iq-m5-323b', date: '18 Nov', lines: [
     'The forward camp\'s scene stands in its own clearing, the country\'s woods all round it.',
     'Its pavilion, tents, fence and ground are sized true to the people in it.',

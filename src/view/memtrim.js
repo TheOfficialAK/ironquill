@@ -1,0 +1,47 @@
+/* Memory kept in bounds (iq-m5-325, the user, 19 Nov: "after a while of watching on the phone the game slows down"):
+   what the view paints once and keeps (buildings, props, figures' frames, lit sprites, lights, the towns' scenes) is let
+   go once it has not been drawn for a while, so a long watch never piles up art for places left behind. View only: the
+   sim is never read or written here, nothing on the screen now is dropped (what is drawn is asked for every frame, so
+   it is always fresh), and nothing the game keeps for offline play or the saves is touched (the service worker's
+   nothing here reads or writes them).
+   Three ways a trim runs (memTick, at the end of each drawn frame from main.js; memClock as it begins):
+     - a sweep every MEM.sweep seconds: art not drawn for MEM.idle seconds let go;
+     - every change of scene (town, hall, dungeon, realm, camp, a road scene): art not drawn for MEM.scene seconds;
+     - the safety valve: when the frames' own cost has stayed well above its best for this kind of scene for a while
+       (MEM.slow), a quiet trim of art not drawn for MEM.slow.age seconds, at most once every MEM.slow.gap seconds.
+   Each trim calls the caches' own hooks (onTrim), the PixelLru caches first (src/gfx/lru.js trimLru). */
+import { LRU_CLOCK, trimLru } from '../gfx/lru.js';
+
+export const MEM = {on: true, idle: 180, sweep: 30, scene: 60, slow: {k: 1.6, floor: 22, secs: 40, age: 60, gap: 300, win: 4}};
+export const MEMS = {trims: 0, why: {}, px: 0, last: null, slowSince: 0, slowAt: -1e9, mode: null, base: {}, avg: 0, valve: 0};
+const HOOKS = [];
+/* a cache's own trim: fn(age, why) returns what it let go (pixels, or a count) */
+export const onTrim = (name, fn) => { HOOKS.push({name, fn}); };
+
+/* let go of what has not been drawn in the last `age` seconds; returns {px, by} */
+export function memTrim(why, age, only){
+  const by = {lru: !only || only.includes('lru') ? trimLru(age) : 0}; let px = by.lru;      // (only: the hooks to run, for the tools)
+  for (const h of HOOKS){ if (only && !only.includes(h.name)) continue; try { const n = h.fn(age, why) || 0; by[h.name] = n; px += n; } catch (e) { by[h.name] = -1; } }
+  MEMS.trims++; MEMS.why[why] = (MEMS.why[why] || 0) + 1; MEMS.px += px; MEMS.last = {why, age, t: LRU_CLOCK.t, by}; return MEMS.last; }
+
+/* the clock the caches stamp what they hand out with, set as each drawn frame begins (seconds): so what this frame draws
+   is stamped with the same time a trim at its end compares against, and a trim of age 0 keeps exactly what is on screen */
+export const memClock = now => { LRU_CLOCK.t = now; };
+let sweepAt = 0, win = [], winT = 0, winS = 0;
+/* once a frame: the clock the caches stamp with, the sweep, the scene's change and the safety valve.
+   mode: the scene on screen; now: seconds (performance.now()/1000); work: this frame's own cost in ms, or null when the
+   frame was skipped (view/framepace.js) */
+export function memTick(mode, now, work){
+  if (LRU_CLOCK.t < now - 1) LRU_CLOCK.t = now; if (!MEM.on) return null;      // (memClock set it as the frame began; a tool calling memTick alone moves it here)
+  if (MEMS.mode !== mode){ const was = MEMS.mode; MEMS.mode = mode; win = []; winT = now; winS = 0; MEMS.slowSince = 0; if (was != null) return memTrim('scene', MEM.scene); }
+  if (now - sweepAt >= MEM.sweep){ sweepAt = now; memTrim('sweep', MEM.idle); }
+  if (work == null || !isFinite(work)) return null;
+  if (now - winT > 3*MEM.slow.win){ win = []; winS = 0; winT = now; MEMS.slowSince = 0; return null; }      // (a gap in the frames, the app put away: the windows start again)
+  // the frames' own cost, in windows of MEM.slow.win seconds; the best window seen for this kind of scene is its base
+  winS += work; win.push(work);
+  if (now - winT >= MEM.slow.win){ const n = win.length, a = n ? winS/n : 0; win = []; winS = 0; winT = now; MEMS.avg = a;
+    if (n >= 8){ const B = MEMS.base, b = B[mode]; if (b == null || a < b) B[mode] = a;
+      const S = MEM.slow, bad = a > Math.max(S.floor, (B[mode] || a)*S.k);
+      if (!bad) MEMS.slowSince = 0; else if (!MEMS.slowSince) MEMS.slowSince = now;
+      else if (now - MEMS.slowSince >= S.secs && now - MEMS.slowAt >= S.gap){ MEMS.slowAt = now; MEMS.slowSince = 0; MEMS.valve++; return memTrim('slow', S.age); } } }
+  return null; }

@@ -3145,7 +3145,7 @@ export class CityMap {
     // a building shown shut hides its inside (its walls, furniture and lights are not drawn); it opens as it fades
     for (const b of this.closed){ const shut = !!b.painted && isPainted(b._key || b.key) && b.openK <= 0 && nearS.has(b);      // (the key it was painted under: a season's or a burned look's own, iq-m5-127; under the plain key a faded building in front showed its inside)
       if (shut !== b.hidden){ b.hidden = shut; for (let y = b.y; y < b.y + b.h; y++) d.hide.fill(shut ? 1 : 0, y*d.W + b.x, y*d.W + b.x + b.w); }
-      if (!nearS.has(b)) b.painted = false; }
+      if (!nearS.has(b)){ b.painted = false; b._B = null; } }      // (off the screen its painting is the cache's to keep or let go: held here, every building once seen stayed in memory, iq-m5-325)
     // the things drawn in 3D: fountains, carts, crosses, hedges, graves, furniture (shown only while its building is open)
     const all3 = this.all3 || (this.all3 = (L.objs || []).concat(L.r3 || [])); const floats = floating(d);      // (kept: a great city has thousands)
     for (const o of all3){ if (o.low || o.in && o.in.hidden) continue; if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue;
