@@ -2062,7 +2062,7 @@ function heroAct(run, h, foesNear){
   }
   // held up by a foe in the way (bodies, iq-m5-065b): a melee hero fights the one in front of them
   if (!cage && !BACKLINE.has(c.role) && h.bkBy && h.bkBy.team === 1 && h.bkBy.alive && h.bkT > .5 && h.bkTick >= run.tick - 2 && pool.includes(h.bkBy)) tgt = h.bkBy;
-  if (h.noWay && h.noWay.until > run.t && tgt && tgt.id === h.noWay.id && !cage){ const alt = pool.filter(f => f !== tgt && f.kind !== 'cage' && f.alive).sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0];
+  if (h.noWay && h.noWay.until > run.t && tgt && (tgt.id === h.noWay.id || (h.noWay.all && dist(h, tgt) > (c.range || 1) + .3)) && !cage){ const alt = h.noWay.all ? null : pool.filter(f => f !== tgt && f.kind !== 'cage' && f.alive).sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0];
     if (alt) tgt = alt; else { const fr = standing(run).filter(q => q !== h).sort((a, b) => dist(a, h) - dist(b, h) || a.id - b.id)[0];
       if (fr && dist(fr, h) > 2.2) moveToward(run, h, fr.x, fr.y, c.speed, {near: 1.6}); else { shuffle(run, h, [h.x, h.y], tgt); h.still = 'no way to them'; h.stillT = run.t; } h.target = tgt; return true; } }      /* (beside the party, turned to the foe it cannot reach: iq-m5-327) */
   h.target = tgt;
@@ -2087,7 +2087,7 @@ function heroAct(run, h, foesNear){
     if (Math.hypot(h.x - x0, h.y - y0) < .01 && !h.path){ h.noWayT = (h.noWayT || 0) + DT; if (h.noWayT > 1.5){ h.noWayT = 0; h.noWay = {id: tgt.id, until: run.t + 6}; } } else h.noWayT = 0;
     // (or no nearer for a while however it walks: a rogue at the back of six wavered a pace from a foe across the water for
     // whole fights, its path ending at its feet; iq-m5-327, the stillness watchdog)
-    { const A = h.closeA; if (!A || A.id !== tgt.id || dd < A.d - .5) h.closeA = {id: tgt.id, d: dd, t: run.t}; else if (run.t - A.t > 2.5){ h.closeA = null; h.noWay = {id: tgt.id, until: run.t + 6}; } }
+    { const A = h.closeA; if (!A || Math.hypot(h.x - A.x, h.y - A.y) > .6 || dd < A.d - .5) h.closeA = {x: h.x, y: h.y, d: dd, t: run.t}; else if (run.t - A.t > 2.5){ h.closeA = null; h.noWay = {id: tgt.id, until: run.t + 6, all: true}; } }      /* (all: whichever foe it turns to, it has made no way: it waits beside the party a while) */
     return true; }
   if (dd > rg - .1 || !sees) return true;
   h.facing = (tgt.x - h.x - (tgt.y - h.y)) > 0 ? 1 : -1;
