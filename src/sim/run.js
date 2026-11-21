@@ -38,7 +38,7 @@ import { siteById } from './realm.js';
 import { BODY, bodyR, stepAround, friends, RANK } from './bodies.js';
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
-import { heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC, groundGoal, spotCtx, foeGround, passTarget, foeRole, weightRatio, skillOrder, skillGate, skillDone, masterCall, calledOf, guardOf, placeAdd, tacAudit, bigSkill } from './tactics.js';      // the fight plan for both sides (iq-m5-167, the battle AI's build 1)
+import { heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC, groundGoal, spotCtx, foeGround, passTarget, foeRole, weightRatio, skillOrder, skillGate, skillDone, masterCall, calledOf, guardOf, placeAdd, tacAudit, bigSkill, sharpOf } from './tactics.js';      // the fight plan for both sides (iq-m5-167, the battle AI's build 1)
 import { taleFoe, TALE } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
 import { SETS, SET_POWERS } from './setdata.js';      // item sets (iq-m5-217)
 import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight } from './dungeoncamp.js';
@@ -52,7 +52,8 @@ import { progressTick, studyStep, endOut } from './progress.js';
 import { fits as wordsFit } from './wordfit.js';      // words that fit the speaker: one gate for every bubble (iq-m5-232)      // the progress watchdog: something new every quarter hour, or the way forced (iq-m5-232)
 import { EPIC_TRAITS, EF, epicTrait, epicHurt, epicAfter, greatStep, WAKE_WORDS } from './epicfoes.js';      // the epic quests' foes and great beasts (E4)      // camping inside a long dungeon (iq-m5-130)      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
 import { dropPiece } from './sets.js';
-import { formStats, formAny, FORM_RAID, formChronicle } from './pathforms.js';      // the path's higher form at level 40 (iq-m5-319)
+import { formStats, formAny, FORM_RAID, formChronicle } from './pathforms.js';
+import { OPEN, openKind, foeBeat, heroBeat, partySees, OPEN_TALK } from './opening.js';      // fights start as fights do: a beat to spot, ready and close (iq-m5-327)      // the path's higher form at level 40 (iq-m5-319)
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
 export const DT = 0.05;
@@ -863,7 +864,7 @@ function reveal(run){
       run.arena = true; { const up = standing(run); if (up.length) run.arenaEntry = [up.reduce((a, h) => a + h.x, 0)/up.length, up.reduce((a, h) => a + h.y, 0)/up.length]; }
       if (run.deathmarkOn){ run.deathmark = true; logLine(run, 'Deathmark battle: the Steward commits the party. Anyone who falls here is gravely wounded.', 'warn'); run.events.push({type: 'deathmark'}); }
       else { logLine(run, `The party goes in after ${run.bossName.replace(/^The /, 'the ')}.`, 'warn'); run.events.push({type: 'arena'}); }
-      for (const f of run.foes) if (f.alive && f.room === rm) f.aware = true;
+      for (const f of run.foes) if (f.alive && f.room === rm && !f.aware){ f.aware = true; openBeat(run, f, false); }
     }
   }
   if (d.stairs && !run.stairsSeen && run.explored[Math.floor(d.stairs[1])*d.W + Math.floor(d.stairs[0])]){ run.stairsSeen = true; logLine(run, 'Stairs lead further down.'); decide(run, run.pushOn); }
@@ -1722,6 +1723,8 @@ function hurt(run, src, tgt, amount, kind){
     if (src.affixes && src.affixes.includes('vampiric') && src.alive){ const n = Math.round(dmg*.25); src.hp = Math.min(src.maxHp, src.hp + n); run.events.push({type: 'heal', x: src.x, y: src.y, n, id: src.id}); } }
   if (gate){ tgt.gates.shift(); bossGate(run, tgt); }
   if (tgt.kind === 'cage' && tgt.hp <= 0){ freeCage(run, tgt, true); return; }
+  if (tgt.openT > run.t) tgt.openT = run.t;      // struck: no more readying (iq-m5-327)
+  if (tgt.readyT > run.t) tgt.readyT = run.t;
   if (tgt.team === 1 && tgt.kind !== 'cage'){ tgt.aware = true; tgt.dormant = false; if (src) tgt.target = tgt.taunt > 0 ? tgt.target : src; }
   if (tgt.team === 0 && tgt.act){ tgt.act = null; }
   if (tgt.kit && tgt.hp > 0) bossHealthTriggers(run, tgt);
@@ -2020,6 +2023,8 @@ function heroAct(run, h, foesNear){
   }
   if (!foesNear.length) return false;
   h.act = null;
+  if (h.readyT > run.t){ const nf = foesNear.filter(f => f.kind !== 'cage').sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0];      // readying a moment as the fight begins (iq-m5-327): the back line steps to its ground, the rest turn to the foe
+    if (nf){ h.facing = (nf.x - h.x - (nf.y - h.y)) > 0 ? 1 : -1; if (BACKLINE.has(c.role)) backline(run, h, c, nf, foesNear); } h.still = 'readying'; h.stillT = run.t; return true; }
   classCore(run, h, foesNear, allies);      // the rogue's hiding, the warlock's fiend, the bard's verse (part B)
   // interrupts: the knight's shield bash up close, the ranger's pinning shot from range
   if (interruptStep(run, h, foesNear)) return true;
@@ -2338,6 +2343,13 @@ export function sightReach(run, f){ return Math.max((f && f.boss ? 7 : 5.2)*WX(r
 const fairGame = run => { const S = alliesOf(run); if (S.length) return S; const M = run.meet; return M && M.standT != null && M.standT >= run.tick - 1 ? (run.strangers || []).filter(s => s.alive && !s.downed) : []; };
 /* a foe that lost the party walks back to where it stood */
 function backToPost(run, f, k){ const P = f.post; f.backT = (f.backT || 0) + DT; if (!P || f.backT > 25 || Math.hypot(P[0] - f.x, P[1] - f.y) < .7){ f.back = false; f.backT = 0; return; } if (moveToward(run, f, P[0], P[1], (k.speed || 1.2)*.7, {near: .5})) f.back = false; }
+/* a foe that has just noticed the party: a beat to spot it, ready and come on (iq-m5-327, sim/opening.js); none for
+   ambushers and chargers, nor in a road scene (its beats stage the meeting), a raid or a fight already on */
+function openBeat(run, f, caught){
+  if (run.scene || run.raid || f.kind === 'cage') return;
+  f.openK = openKind(f); const b = foeBeat(f, {sharp: sharpOf(run, f), n: run.fightNo || 0, surprised: caught});
+  f.openT = b > 0 ? run.t + b : 0; f.surprised = !!caught;
+}
 function foeAct(run, f){
   if (f.kind === 'cage'){ cageStep(run, f); return; }
   if (f.rush && rushStep(run, f)) return;                                  /* a master's rush, run for real (14 Nov) */
@@ -2354,8 +2366,10 @@ function foeAct(run, f){
     // noticed: in sight as far as the party itself sees them, or heard close by round a corner (the user's point 1, iq-m5-200:
     // a party saw a room of cultists standing about and walked past them, the foes' notice shorter than the party's light)
     const seeR = sightReach(run, f);
+    if (f.seenAt == null){ const sr = partySees(seeR, run.scoutIn); for (const h of heroes){ const dd = dist(f, h); if (dd < sr && !(dd < seeR) && los(run.d, f.x, f.y, h.x, h.y)){ f.seenAt = run.t; f.seenBy = h.id; break; } } }      // the party sees a little further than it is seen (iq-m5-327)
     for (const h of heroes){ const dd = dist(f, h); if ((dd < seeR && los(run.d, f.x, f.y, h.x, h.y)) || (dd < NOTICE.hear && nearWalk(run.d, f.x, f.y, h.x, h.y, run.gateOpen, NOTICE.walk))){
-      f.aware = true; f.back = false; for (const o of run.foes) if (o.alive && o.room === f.room && f.room >= 0){ o.aware = true; o.back = false; } break; } }
+      const caught = f.seenAt != null && run.t - f.seenAt >= OPEN.first;
+      f.aware = true; f.back = false; openBeat(run, f, caught); for (const o of run.foes) if (o.alive && o.room === f.room && f.room >= 0 && !o.aware){ o.aware = true; o.back = false; openBeat(run, o, caught); } break; } }
     if (!f.aware){ if (f.vsO != null && run.meet) meetFoe(run, f, mApi(run)); else if (f.back) backToPost(run, f, k); return; }      // (a foe another party is fighting turns on them, sim/others.js)
   }
   let tgt = (f.taunt > 0 && f.target && f.target.alive && !f.target.downed) ? f.target : null;
@@ -2374,6 +2388,7 @@ function foeAct(run, f){
     if (s && run.meet && run.meet.O && run.meet.O.hp > TAC.allyHp && !(f.taunt > 0) && dist(s, f) < 3.4){ meetFoe(run, f, mApi(run)); return; }
     f.vsO = null; f.vsAlly = false; }
   if (!(f.taunt > 0) && run.tac && run.tac.plan && run.tac.plan.held){ const pt = passTarget(run, f, heroes); if (pt){ tgt = pt; f.target = pt; } }      // a held passage: a caster's blast into it (iq-m5-171, sim/tactics.js)
+  if (f.openT > run.t){ f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; f.still = 'spotting them'; f.stillT = run.t; return; }      // spotting them, readying, then coming on (iq-m5-327, sim/opening.js)
   if (f.kit && bossAct(run, f, k, heroes, tgt)) return;
   if (f.m && monsterAct(run, f, k, heroes, tgt)){ f.still = 'its role'; f.stillT = run.t; return; }      // (the reason it may stand, for the stillness watchdog: sim/watchdog.js, iq-m5-232)
   if (foeGround(run, f, k, tgt, heroes, (q, x, y) => moveToward(run, q, x, y, k.speed, {near: .2}))){ f.still = 'in formation'; f.stillT = run.t; return; }      // flight, a held passage's answer, formations (iq-m5-171)
@@ -2696,7 +2711,7 @@ function bossAct(run, f, k, heroes, tgt){
   if (f.mech && mechHold(run, f, heroes, bApi(run))) return true;      // its ways' own clocks; fallen while its twin stands (sim/bossmech.js)
   if (f.stagger > 0){ f.cd = Math.max(f.cd, .3); return true; }
   if (f.bspec && f.bspec.great && greatStep(run, f, heroes, tgt, enrageMul(f)*(f.mechK || 1), epicApi(run))) return true;      // a great beast's own moves (sim/epicfoes.js, E4)
-  if (f.immune){ f.shellT -= DT; const adds = run.foes.filter(q => q.alive && q.summoned === f.id);
+  if (f.immune){ f.shellT -= DT; f.still = 'in its shell'; f.stillT = run.t; const adds = run.foes.filter(q => q.alive && q.summoned === f.id);
     if (!adds.length || f.shellT <= 0){ f.immune = false; run.events.push({type: 'shell_end', id: f.id});
       if (adds.length){ f.hp = Math.min(f.maxHp, f.hp + Math.round(f.maxHp*.05*adds.length)); for (const a of adds){ a.alive = false; run.events.push({type: 'die', x: a.x, y: a.y, id: a.id}); } logLine(run, `${f.name} draws its servants back into itself.`, 'bad'); }
       else logLine(run, `The bone shell around ${f.name} cracks apart.`); }
@@ -2718,8 +2733,12 @@ function bossAct(run, f, k, heroes, tgt){
     if (T0('feast', 6) && adds.length >= 3){ f.tm.feast = 6; const a = adds.sort((p, q) => dist(f, p) - dist(f, q))[0]; a.alive = false; run.events.push({type: 'die', x: a.x, y: a.y, id: a.id});
       const n = Math.round(f.maxHp*.1); f.hp = Math.min(f.maxHp, f.hp + n); run.events.push({type: 'feast', id: f.id, n}); for (const o of heroes) teach(run, o, 'adds', .34); logLine(run, f.bspec ? `${f.name} feeds on its own servant (${mvName(f, 'feast', 'Feast')}).` : 'The Gravecaller feeds on its own servant.', 'bad'); return true; }
     // keeps its distance
+    // (cornered, the step away going nowhere for a moment, it stands and shoots where it is: it stood with its staff down
+    // against a wall while the party cut down its servants, iq-m5-327)
     const close = heroes.find(h => dist(f, h) < 3.2);
-    if (close){ moveToward(run, f, f.x - (close.x - f.x), f.y - (close.y - f.y), k.speed); return true; }
+    if (close){ const x0 = f.x, y0 = f.y; moveToward(run, f, f.x - (close.x - f.x), f.y - (close.y - f.y), k.speed);
+      f.corner = Math.hypot(f.x - x0, f.y - y0) > .01 ? 0 : (f.corner || 0) + DT; if (f.corner < .6) return true; }
+    else f.corner = 0;
     return false;
   }
   if (f.kit === 'sentinel'){
@@ -3054,6 +3073,7 @@ function stepCore(run){
   if (N) run.floorStart += DT; else run.awake = (run.awake || 0) + DT;
   if (N && N.phase === 'sleep' && !N.inFight && !run.foes.some(f => f.alive && f.aware)){ nightStep(run, standing(run), nApi(run)); if (run.meet && run.meet.O) run.meet.O.lastT = run.t; separate(run); if (run.tick % 4 === 0) reveal(run); return; }
   const d = run.d, heroes = standing(run);
+  run.scoutIn = heroes.some(isScout);      // (a ranger or a rogue sees foes that have not stirred a little further, iq-m5-327)
   const foesAware = run.foes.filter(f => f.alive && f.aware);
   const TP = run.tac && run.tac.plan && run.inFight && (run.tac.plan.held || run.tac.plan.regroup) ? run.tac.plan : null;      // (a passage held or a regroup: the foes they stepped back from are still the fight, seen or not, iq-m5-171)
   const near = foesAware.filter(f => heroes.some(h => dist(f, h) < REACH.fight && (los(d, h.x, h.y, f.x, f.y) || (dist(f, h) < 2.5 && !barred(d, h.x, h.y, f.x, f.y) && nearWalk(d, h.x, h.y, f.x, f.y, run.gateOpen)))) || (TP && TP.order.includes(f.id) && heroes.some(h => dist(f, h) < 12)));      // (close round a corner only with a short walk there, iq-m5-150)
@@ -3065,7 +3085,7 @@ function stepCore(run){
   else run.stallT = 0;
   if (fighting && run.state === 'run' && run.arena && run.deathmark && run.site){ fallBack(run); if (run.state !== 'run') return; }
   if (fighting && run.state === 'run' && run.site){ backOut(run, heroes, near); if (run.state !== 'run') return; }      // backing out when the danger is imminent and plain (iq-m5-225, the user's point 18)
-  if (fighting && !run.inFight){ run.inFight = true; run.fightNo = (run.fightNo || 0) + 1; run.fightT0 = run.t;
+  if (fighting && !run.inFight){ run.inFight = true; run.fightNo = (run.fightNo || 0) + 1; run.fightT0 = run.t; openFight(run, heroes, near);
     for (const h of heroes) if (h.pwK && h.pwK.unseen && h.alive && !h.downed){ h.hidden = Math.max(h.hidden || 0, run.t + h.pwK.unseen); pwFire(run, h, pwOfKind(h, 'unseen')); }      // Mistweave (iq-m5-219): unseen for the fight's first moments
     for (const h of heroes) if (h.pwK && h.pwK.fightWard && h.alive && !h.downed){ h.ward = Math.round((h.ward || 0) + h.maxHp*h.pwK.fightWard); h.wardT = 4; run.events.push({type: 'ward', id: h.id}); pwFire(run, h, pwOfKind(h, 'fightWard')); }      /* Morning Oath (iq-m5-199) */ const L = leader(run); if (L) say(run, L, 'fight'); for (const h of heroes){ h.patient = null; h.saveBash = null; h.addsCall = 0; if (h.act){ h.act.prop.claim = 0; h.act = null; h.anim.work = 0; } } }
   if (!fighting && run.inFight){ run.inFight = false; afterFight(run); if (N) nightAfterFight(run, nApi(run)); }
@@ -3340,7 +3360,26 @@ function onArrive(run, g){
   else if (g.why === 'quest'){ run.goal = null; questArrive(run, qApi(run)); }
   else if (g.why === 'pzkey'){ run.goal = null; const k = d.props[g.p.keyProp]; if (k && !k.searched && !k.claim) startSearch(run, L, k); }
 }
+/* a fight begins (iq-m5-327, sim/opening.js): the heroes ready a moment, unless they saw the foes first and set up as
+   they closed, or the last fight ended a moment ago; a word for it through the talk (cosmetic: the banter stream) */
+function openFight(run, heroes, near){
+  if (run.scene || run.raid) return;
+  const again = run.t - (run.fightEnd == null ? -99 : run.fightEnd) < OPEN.again;
+  const first = near.some(f => f.surprised && f.openT > run.t), caught = near.some(f => f.openK === 'charge' || f.openK === 'ambush');
+  if (!again && !first) for (const h of heroes) h.readyT = run.t + heroBeat(h, {caught});
+  if (again) return;
+  const by = first ? heroes.find(h => near.some(f => f.seenBy === h.id)) || heroes[0] : leader(run);
+  if (first){ logLine(run, `${by ? by.name : 'The party'} sees them first. The party is ready before they are.`); }
+  else if (caught && near.some(f => f.openK === 'ambush')) logLine(run, 'They come out of nowhere. The party is caught unready.', 'warn');
+  openSay(run, by, first ? 'openSeen' : caught ? 'openCaught' : null, first ? 'openReady' : caught ? 'openBraced' : null);
+}
+function openSay(run, h, kind, back){
+  if (!kind || !h || !run.br || h.asleep || run.bubbles.some(b => b.id === h.id) || run.br() > .55) return;
+  const t = freshBark(run, OPEN_TALK[kind][voiceOf(h)] || OPEN_TALK[kind].stoic); if (!t) return; bubble(run, h, voiceLine(run, h, t), 1.6);
+  const f = friendOf(run, h); if (f && back && run.br() < .45){ const t2 = freshBark(run, OPEN_TALK[back][voiceOf(f)] || OPEN_TALK[back].stoic); if (t2) (run.mq || (run.mq = [])).push({t: run.t + 1, id: f.id, text: t2}); }
+}
 function afterFight(run){
+  run.fightEnd = run.t;      // (a fight begun again soon after: still ready, iq-m5-327)
   learn(run, false);
   const cleric = standing(run).find(h => CLASSES[h.cls].role === 'healer') || standing(run).find(isHealer);      // a cleric, else a paladin
   for (const h of run.heroes) if (h.downed && !h.dead && !h.grave){
