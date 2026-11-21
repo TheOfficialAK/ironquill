@@ -1357,7 +1357,7 @@ function bodyMove(run, e, dx, dy){
   if (got > want*.15) e.mvT = run.tick;
   // trying to walk and getting nowhere for a while, whatever the cause (a friend's body against a wall's corner slid it to
   // and fro for a whole fight, iq-m5-327): the last resort through friends a moment, as when held up face to face
-  { const A = e.mvA; if (!A || Math.hypot(A[0] - e.x, A[1] - e.y) > .3 || run.tick - A[3] > 2) e.mvA = [e.x, e.y, run.t, run.tick]; else { A[3] = run.tick; if (run.t - A[2] > 2.5 && !(e.thruT > run.t)){ e.thruT = run.t + BODY.ghostDur; e.thruAll = false; e.mvA = null; run.stats.thru = (run.stats.thru || 0) + 1; } } }
+  { const A = e.mvA; if (!A || Math.hypot(A[0] - e.x, A[1] - e.y) > .3 || run.tick - A[3] > 2) e.mvA = [e.x, e.y, run.t, run.tick]; else { A[3] = run.tick; if (run.t - A[2] > 2.5 && !(e.thruT > run.t)){ e.thruT = run.t + BODY.ghostDur; e.thruAll = false; e.squeeze = run.t + BODY.ghostDur; e.mvA = null; run.stats.thru = (run.stats.thru || 0) + 1; } } }
   // held up: a step cut short, or one that makes next to no way on however far it slides to the side. Two friends nose to
   // nose in a narrow passage slid a twentieth of a pace left and right against each other for ever, each shuffle read as
   // progress, so neither ever asked the other to give way or squeezed past: the leader turning back down a corridor
@@ -1401,7 +1401,7 @@ function occupied(run, e, tx, ty){
 function tryMove(run, e, dx, dy){
   const d = run.d, ok = (x, y) => passable(d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y);
   const r = .28;
-  const free = (x, y) => ok(x - r, y - r) && ok(x + r, y - r) && ok(x - r, y + r) && ok(x + r, y + r);
+  const free = e.squeeze > run.t ? ok : (x, y) => ok(x - r, y - r) && ok(x + r, y - r) && ok(x - r, y + r) && ok(x + r, y + r);      /* (squeezing out of a snag a moment: the middle of its body only, iq-m5-327) */
   if (!ok(e.x, e.y)){ e.x += dx; e.y += dy; return; }            // standing inside something solid: walk out of it
   const c0 = Math.floor(e.x), r0 = Math.floor(e.y), c1 = Math.floor(e.x + dx), r1 = Math.floor(e.y + dy), side = c0 === c1 || r0 === r1 || passable(d, c1, r0, run.gateOpen) || passable(d, c0, r1, run.gateOpen);      // (never slipping corner to corner between two solid cells: a leader squeezed so into a pocket the others had no way to, iq-m5-081)
   if (!free(e.x, e.y) || free(e.x + dx, e.y + dy)){ if (side && passable(d, c1, r1, run.gateOpen)){ e.x += dx; e.y += dy; } return; }
