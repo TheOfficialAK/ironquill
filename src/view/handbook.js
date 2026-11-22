@@ -350,6 +350,7 @@ export const HANDBOOK = [
     "Each calling has ten skills, eight learned by level and two from skill books; a hero carries four into a fight.",
     [['carried', "On a hero's page tap a known skill to carry it or set it down; the Steward fills the four by use."],
      ['passiveSkills', "Passives are always on once learned and take no slot; instincts are always used, never chosen."],
+     ['skills', "Skills open at levels 1, 3, 6, 9, 12, 16, 20 and 25; Raise the Fallen (cleric, 18) and Lay on Hands (paladin, 25) lift a fallen ally."],
      ['skillRank', "Ranks rise to 5 with levels and books; a book goes to the hero who gains most."],
      ['rareSkills', "Rare skills come from tomes, deeds and the rite: see Rare skills, tomes and deeds."]],
     "A hero's page (HEROES, then the hero); TOMES AND DEEDS under COLLECTIONS.",
