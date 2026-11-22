@@ -21,58 +21,70 @@
 </head>
 <body>
 <main>
-<h1>Richer units: an art sample (fifth pass)</h1>
+<h1>Richer units: an art sample (sixth pass)</h1>
 <p>Every figure as the map draws it today, beside a new version. A mock-up for sign-off only: nothing in the game has changed. Made by
 <code>tools/art/sample330.py</code>.</p>
 
-<h2>The rule in this pass</h2>
+<h2>What this pass adds: glows you can see</h2>
+<p>The game's own rule is that "legendary and ancestral weapons glow in their colour" (<code>src/gfx/depth.js weaponGlow</code>,
+<code>src/view/gearart.js drawGearFx</code>). Today that is a one-pixel ring round the weapon in the rarity's colour, added on top and pulsing
+at 0.55 ± 0.25, with three (legendary) or four (ancestral) motes rising, and a glint now and then on epic. This pass matches it, a little
+stronger:</p>
 <ul>
-  <li><strong>Only Brynja stays chunky.</strong> Hulking under a wolf pelt, horned cap, an oversized axe, today's face. That suits a
-  barbarian.</li>
-  <li><strong>Brann, Wren and Odrin are back on today's bodies.</strong> They use the game's own body, face, hair and beard layers, through
-  the rig's row cut as today. They gain far richer gear in brighter colour, with a bold coloured outline on every layer and clear light and
-  shade:
-    <ul>
-      <li>Brann: a gilt-edged breastplate, pauldrons, faulds and greaves; a white surcoat with a blue stripe; a sword belt and pouch; an
-      open bascinet with a blue plume; a blue cape with the order's sun; a kite shield with a boss, a stone, rivets and the gold cross.</li>
-      <li>Wren: a deep green hood and ragged cloak; a riveted brigandine with a baldric; a belt with pouches and a knife; laced bracers;
-      tall boots; a quiver of fletched arrows.</li>
-      <li>Odrin: a violet robe with gold hems, a gold cord belt, a high-collared mantle with a gem clasp, a tall bent hat with a silver
-      star, a grimoire with a glowing rune.</li>
-    </ul></li>
-  <li><strong>Much more detail on weapons, with the game's rarity glows.</strong> Glows are never outlined and never more than a pixel or
-  two deep, so they read at 1x without blowing out.
-    <ul>
-      <li>Brann's longsword (epic): the lit edge, the fuller, the ricasso, a gold guard, a wrapped grip, a gem pommel, runes lit in the
-      fuller, a shimmer on the edge.</li>
-      <li>Wren's recurve (epic): layered limbs, horn nocks, a gold-bound grip, the string, an arrow nocked with its steel head and
-      fletching, a leaf rune glowing on each limb.</li>
-      <li>Odrin's staff (legendary): a spiral carving, silver bands, a cage of roots round a faceted crystal, a sparse ring of light, motes
-      rising.</li>
-      <li>Brynja's axe: a burning rune, a shimmer on the honed edge, embers rising.</li>
-    </ul></li>
-  <li><strong>The step-up by rarity:</strong> Brann's sword shown common, epic and legendary side by side, below.</li>
-  <li><strong>Unchanged from pass four:</strong> the townsfolk (trader, guard, smith) on today's bodies with richer detail, and the monsters
-  in today's exact shapes.</li>
+  <li><strong>Legendary</strong>, in the game's legendary orange (#f39a48): a soft halo two to three pixels round the piece, fading out by
+  distance and pulsing, with the lit runes and three motes rising.</li>
+  <li><strong>Ancestral</strong>, in the game's ancestral gold (#ffcf5a): the same in its own colour, a touch stronger, with four motes.</li>
+  <li><strong>Epic</strong>: a bright glint or an edge shimmer only, no halo.</li>
+  <li><strong>Rare and below</strong>: no glow.</li>
+  <li><strong>Armour</strong>: Brann's legendary breastplate has its sun's heart and trims lit, weaker than a weapon's glow.</li>
+  <li>The halo lies only on empty pixels round the piece, so it never washes over the figure. It carries no outline and uses soft alpha,
+  as the game's own drawing does.</li>
+</ul>
+<p><strong>The rarities in this sample:</strong></p>
+<ul>
+  <li>Brann's sword: legendary. In the game that glows orange, not gold; gold is ancestral's colour.</li>
+  <li>Odrin's staff: legendary.</li>
+  <li>Brynja's axe: ancestral.</li>
+  <li>Wren's bow: epic.</li>
+  <li>The rarity line-up: Brann's sword at common, epic, legendary and ancestral.</li>
+</ul>
+<p>Everything else is as in pass five:</p>
+<ul>
+  <li>Brann, Wren and Odrin on today's bodies with richer gear.</li>
+  <li>Brynja chunky.</li>
+  <li>The townsfolk and the monsters on today's shapes, with detail added.</li>
 </ul>
 
 <h2>Figures at 4x, as the map draws them</h2>
 <figure><img src="figures_4x.png" width="1212" alt="Today and new, front and back, at 4x">
 <figcaption>Rows: today, new, today from behind, new from behind. Today's figures, the new townsfolk and Brann, Wren and Odrin have the rig's row cut applied; Brynja, the one chunky figure, is shown at her final size. Beasts stay side-on in the game, so the wolf's second pair faces the other way.</figcaption></figure>
 
-<h2>A weapon at three rarities: common, epic, legendary</h2>
-<figure><img src="rarity_4x.png" alt="Brann with his sword at three rarities, at 4x"><figcaption>Brann as the map draws him, at 4x. At common
-the sword is plain steel and iron. At epic it gains a gold guard, a violet gem in the pommel, runes lit in the fuller and a shimmer on the
-edge. At legendary it gains curled quillons with a stone, a sun-stone pommel, golden runes, a full shimmer, a sparse aura and motes.</figcaption></figure>
-<figure><img src="rarity_blade_8x.png" alt="The three blades at 8x"><figcaption>The blade alone at 8x.</figcaption></figure>
-<figure><img src="rarity_1x.png" alt="The three at 1x"> <img src="rarity_1x_view3x.png" alt="The three at 1x, shown at 3x" style="margin-top:8px">
+<h2>A weapon at four rarities: common, epic, legendary, ancestral</h2>
+<figure><img src="rarity_4x.png" alt="Brann with his sword at four rarities, at 4x"><figcaption>Brann as the map draws him, at 4x.
+<ul>
+  <li>Common: plain steel and iron.</li>
+  <li>Epic: a gold guard, a violet gem, runes in the fuller and a glint at the tip.</li>
+  <li>Legendary: curled quillons with a stone, a sun-stone pommel, golden runes, a full shimmer, and the orange halo with motes.</li>
+  <li>Ancestral: a gold inlay, white-gold runes, and the golden halo, a little stronger.</li>
+</ul></figcaption></figure>
+<figure><img src="rarity_blade_8x.png" alt="The four blades at 8x, with their glows"><figcaption>The blade alone at 8x, with its glow.</figcaption></figure>
+<figure><img src="rarity_1x.png" alt="The four at 1x"> <img src="rarity_1x_view3x.png" alt="The four at 1x, shown at 3x" style="margin-top:8px">
 <figcaption>At 1x, the map's own size, then the same file at 3x.</figcaption></figure>
+
+<h2>The legendary sword's pulse</h2>
+<figure><img src="pulse_4x.png" alt="Six frames of the pulse at 4x"><figcaption>Six frames of one cycle at 4x: the halo swelling and fading, the motes
+rising.</figcaption></figure>
+
+<h2>In the dark</h2>
+<figure><img src="dark_1x.png" alt="The heroes and the rarity line-up on a dark dungeon floor at 1x"> <img src="dark_view3x.png" alt="The same at 3x" style="margin-top:8px">
+<figcaption>The four heroes, then Brann at common, epic, legendary and ancestral, on a dark dungeon floor where the glows matter most. At 1x,
+then the same file at 3x.</figcaption></figure>
 
 <h2>At 1x, the map's own size</h2>
 <figure><img src="figures_1x.png" alt="The figures at 1x"><figcaption>The true 1x file.</figcaption></figure>
 <figure><img src="figures_1x_view2x.png" alt="The same at 2x for the page"><figcaption>The same file shown at 2x, so it can be read on a large screen.</figcaption></figure>
 
-<h2>Standing on grass and flagstones at 1x</h2>
+<h2>Standing on grass, flagstones and a dungeon floor at 1x</h2>
 <figure><img src="on_ground_1x.png" alt="On the ground at 1x"><figcaption>Today on the left of each strip, new on the right, each with its contact shadow.</figcaption></figure>
 <figure><img src="on_ground_view3x.png" alt="On the ground, shown at 3x"><figcaption>The same file shown at 3x.</figcaption></figure>
 
@@ -98,14 +110,13 @@ edge. At legendary it gains curled quillons with a stone, a sun-stone pommel, go
 
 <h2>Quality gate</h2>
 <ul>
-  <li>The sample's own check: no pure black, no half-transparent pixels, no stray pixels in any figure or icon. Result: 0 problems.</li>
-  <li>The pixel-world-design skill's <code>lint.py</code>: 0 errors.
+  <li>The sample's own check, on every figure without its glow and on every icon: no pure black, no half-transparent pixels, no stray
+  pixels. Result: 0 problems. Glow pixels are exempt from the half-transparency rule, as asked.</li>
+  <li>The pixel-world-design skill's <code>lint.py</code>, on the same images: 0 errors.
     <ul>
-      <li>The nine new figures, front and back, give 13 warnings; today's same figures give 11. Most are colour counts a little over budget
-      on the townsfolk, the soldier and Wren. The rest are uneven stair-steps on Brann's shield point and Wren's hood, and short
-      outline-only strokes on the guard's cloak.</li>
-      <li>The other warnings: one each on the common and legendary Brann (the same shield point), and one on the sword icon, where
-      its glowing edge is meant to carry no outline.</li>
+      <li>The nine figures, front and back, give 13 warnings, the same as pass five; today's same figures give 11.</li>
+      <li>The other warnings: one each on Brann at the other rarities (his shield's point), and one on the sword icon, whose glowing
+      edge is meant to carry no outline.</li>
     </ul></li>
 </ul>
 

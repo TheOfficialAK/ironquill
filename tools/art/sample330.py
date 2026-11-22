@@ -19,6 +19,10 @@
 # with the game's rarity glows (sword by RAR, bow_epic, staff_leg, Brynja's axe), Brann's sword at three rarities
 # (sheet_rarity), and the six icons richer.
 #
+# Sixth pass (22 Nov, the user): the glows plainly visible, as the game's rule has it (GLOW, add_glow, Fig.glow): a halo
+# in the rarity's colour round legendary and ancestral pieces with motes, a glint on epic, a pulse strip (sheet_pulse),
+# the dark dungeon floor (sheet_dark, the ground sheet's third strip), the rarity line-up to ancestral (RARS).
+#
 # Run: python3 tools/art/sample330.py   (from the repo root; Pillow only)
 import json, math, os
 from PIL import Image, ImageDraw
@@ -219,14 +223,25 @@ class Fig:
         s.name, s.W, s.H, s.AX, s.AY, s.person = name, W, Hh, AX, AY, person
         s.body, s.weap, s.off, s.bbody, s.bweap, s.boff = [], [], [], [], [], []
         s.cut = True                                    # (today's tall figures go through the rig's row cut; the new ones are drawn at their final size)
+        s.glow = []                                      # (glows: [(rar, 'weap' | 'off' | a predicate on a whole drawn figure)])
+        s.t = .25                                        # (the pulse's phase drawn)
+        s.noglow = False
     def _img(s, layers):
         im = Image.new('RGBA', (s.W, s.H))
         for L in layers: put(im, L, s.AX, s.AY)
         return im
+    def _glow(s, im, parts):
+        if s.noglow: return im
+        for (rar, which) in s.glow:
+            M = glow_mask(parts[which]) if isinstance(which, str) else glow_mask(im, which)
+            im = add_glow(im, M, rar, s.t, seed=len(s.name))
+        return im
     def drawn(s, back=False):
         """as drawn on the canvas (no cut): body, then what is held over it; from behind what is held goes under"""
-        if not back: return Image.alpha_composite(Image.alpha_composite(s._img(s.off), s._img(s.body)), s._img(s.weap))
-        return Image.alpha_composite(Image.alpha_composite(s._img(s.bweap), s._img(s.boff)), s._img(s.bbody))
+        w, o = s._img(s.bweap if back else s.weap), s._img(s.boff if back else s.off)
+        if not back: im = Image.alpha_composite(Image.alpha_composite(o, s._img(s.body)), w)
+        else: im = Image.alpha_composite(Image.alpha_composite(w, o), s._img(s.bbody))
+        return s._glow(im, {'weap': w, 'off': o})
     def mapped(s, back=False):
         """as the map draws it: the body cut by the rig's rows, what is held moved down with the hand (3 rows)"""
         if not s.person or not s.cut: return s.drawn(back)
@@ -236,9 +251,54 @@ class Fig:
             body, w, o = squat(s._img(s.body), s.AY), s._img(s.weap), s._img(s.off)
         sh = lambda im: (lambda c: (c.paste(im, (0, 3)), c)[1])(Image.new('RGBA', im.size))
         w, o = sh(w), sh(o)
-        if back: return Image.alpha_composite(Image.alpha_composite(w, o), body)
-        return Image.alpha_composite(Image.alpha_composite(o, body), w)
+        if back: im = Image.alpha_composite(Image.alpha_composite(w, o), body)
+        else: im = Image.alpha_composite(Image.alpha_composite(o, body), w)
+        return s._glow(im, {'weap': w, 'off': o})
 def bk(name): return name + '_bk' if name + '_bk' in META else name
+
+# ------------------------------------------------------------------ the glows (sixth pass; the game's rule: src/gfx/depth.js weaponGlow,
+# src/view/gearart.js drawGearFx). Legendary and ancestral weapons glow in their colour: the game draws a one-pixel ring
+# round the weapon in RGL's colour, additively, at .55 +- .25 pulsing, and three (legendary) or four (ancestral) motes
+# rising with a faint 3x3 halo; an epic weapon only glints now and then (a white cross at its tip). The sample matches it
+# a little stronger: a halo two to three pixels deep, fading out, only on empty pixels so the figure is never washed out,
+# with the soft alpha the game's own drawing uses (half-transparent pixels, for glow only); the motes; the epic glint.
+GLOW = {'leg': ((243, 154, 72), 1.0, 3), 'anc': ((255, 207, 90), 1.15, 4)}      # RGL's colours; strength; motes (drawGearFx)
+RING = [0, .78, .44, .2]                                                         # the halo's alpha by distance from the piece
+def glow_mask(im, pred=None):
+    px = im.load(); return {(x, y) for y in range(im.height) for x in range(im.width) if px[x, y][3] > 40 and (pred is None or pred(x, y))}
+def add_glow(img, M, rar, t=.25, seed=0, k=1.0):
+    """lay the glow of a piece (its pixels M) on the figure img, at the pulse's phase t (0 to 1)"""
+    if not M or rar not in ('leg', 'anc', 'epi'): return img
+    out = img.copy(); px = out.load(); W, Hh = out.size
+    if rar == 'epi':                                                             # the glint: a white cross at the top of the piece
+        x0, y0 = min(M, key=lambda q: (q[1], q[0]))
+        a = max(0., math.sin(min(1., t/.35)*math.pi)) if t < .35 else 0.
+        for (dx, dy, f) in ((0, 0, 1), (1, 0, .75), (-1, 0, .75), (0, 1, .75), (0, -1, .75), (2, 0, .35), (-2, 0, .35), (0, -2, .35), (0, 2, .35)):
+            X, Y = x0 + dx, y0 + dy
+            if 0 <= X < W and 0 <= Y < Hh and a*f > .05:
+                r, g, b, al = px[X, Y]; A = a*f
+                if al: px[X, Y] = (int(r + (255 - r)*A), int(g + (240 - g)*A), int(b + (255 - b)*A), al)
+                else: px[X, Y] = (255, 240, 255, int(255*A))
+        return out
+    rgb, strength, nm = GLOW[rar]; pulse = .72 + .28*math.sin(t*2*math.pi)
+    xs = [q[0] for q in M]; ys = [q[1] for q in M]
+    for y in range(max(0, min(ys) - 3), min(Hh, max(ys) + 4)):                  # a soft falloff by the true distance to the piece
+        for x in range(max(0, min(xs) - 3), min(W, max(xs) + 4)):
+            if px[x, y][3]: continue
+            d = min(math.hypot(x - mx, y - my) for (mx, my) in M if abs(mx - x) <= 3 and abs(my - y) <= 3) if any(abs(mx - x) <= 3 and abs(my - y) <= 3 for (mx, my) in M) else 9
+            if d > 3.2: continue
+            a = min(1., .82*max(0., 1 - (d - .8)/2.6)**1.6*strength*pulse*k)
+            if a > .04: px[x, y] = rgb + (int(255*a),)
+    xs = [q[0] for q in M]; ys = [q[1] for q in M]; x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    light = tuple(int(c + (255 - c)*.55) for c in rgb)
+    for i in range(int(nm*k + .5)):                                              # motes rising off it, each with its faint halo
+        ph = (t + i/nm) % 1
+        mx = x0 - 1 + ((i*7 + seed*3) % max(1, x1 - x0 + 3)); my = int(y0 + (y1 - y0)*(.35 + ((i*5 + seed) % 7)/14) - ph*12)
+        a = math.sin(ph*math.pi)
+        for (dx, dy, f, col) in ((0, 0, .95, light), (1, 0, .28, rgb), (-1, 0, .28, rgb), (0, 1, .28, rgb), (0, -1, .28, rgb)):
+            X, Y = mx + dx, my + dy
+            if 0 <= X < W and 0 <= Y < Hh and px[X, Y][3] == 0 and a*f > .06: px[X, Y] = col + (int(255*a*f),)
+    return out
 
 # ================================================================== THE NEW FIGURES (second pass, 22 Nov: the user's answers)
 # Chunky and stylised: big heads (about 35 to 40% of the figure with the helm or hood), short bodies, oversized
@@ -642,10 +702,10 @@ def brynja(back=False):
     P = c.paint(bit, ST, cut=(.3, .65))
     for (x, y) in P:
         if (x + 1, y) not in set(bit): c.p(x, y, '#ffffff' if y < 11 else ST[0] if y < 15 else ST[1])
-    lit(c, 33, 11, '#ff7a3a'); lit(c, 33, 12, '#ffd060'); lit(c, 34, 12, '#ff7a3a'); lit(c, 33, 13, '#ff7a3a'); lit(c, 34, 10, '#ffd060')
+    lit(c, 33, 11, '#ffcf5a'); lit(c, 33, 12, '#fffbe0'); lit(c, 34, 12, '#ffcf5a'); lit(c, 33, 13, '#ffcf5a'); lit(c, 34, 10, '#fffbe0')
     for (x, y) in bit:
         if (x + 1, y) not in set(bit) and y % 2: lit(c, x, y, '#fff6dc')                         # the honed edge's shimmer
-    mote(c, 38, 4, '#ffd060', '#ff7a3a'); mote(c, 36, 16, '#ffd060', '#ff5a2a')                   # embers rising off it
+
     c.paint(P_([(28.4, 10.4), (25.4, 11.6), (28.4, 12.8)]), IR)
     c.p(29, 8, IR[0]); c.p(30, 8, IR[1])
     if not back:
@@ -758,7 +818,8 @@ WOOD, DWOOD, LINEN, BONE, RUST, GFUR = WD, DW, LN, BN, RU, FU
 RAR = {   # what each rarity adds to a weapon: the fittings' ramp, a rune's light and dark, an aura, the grip's wrap
     'com': {'fit': IR, 'rune': None, 'aura': None, 'wrap': (DL[0], DL[2]), 'gem': None, 'shimmer': None},
     'epi': {'fit': GD, 'rune': ('#d6b8ff', '#9a6aff'), 'aura': '#6a48d0', 'wrap': (CR[1], GD[1]), 'gem': ('#e8d8ff', '#a070ff'), 'shimmer': '#efe6ff'},
-    'leg': {'fit': GD, 'rune': ('#fff0a0', '#ff9a3a'), 'aura': '#e0a030', 'wrap': (CR[1], GD[0]), 'gem': ('#fff0b0', '#ff7a2a'), 'shimmer': '#fff6c8'}}
+    'leg': {'fit': GD, 'rune': ('#fff0a0', '#ff9a3a'), 'aura': '#e0a030', 'wrap': (CR[1], GD[0]), 'gem': ('#fff0b0', '#ff7a2a'), 'shimmer': '#fff6c8'},
+    'anc': {'fit': GD, 'rune': ('#fffbe0', '#ffcf5a'), 'aura': '#ffcf5a', 'wrap': ('#2a6a5a', GD[0]), 'gem': ('#ffffff', '#ffcf5a'), 'shimmer': '#fffbe0'}}
 def mote(c, x, y, a, b):
     """a mote of light: two pixels, never alone (a lone pixel reads as dirt)"""
     lit(c, x, y, a); lit(c, x, y + 1, b)
@@ -774,28 +835,25 @@ def sword(rar='epi'):
     F = R['fit']
     for x in range(17, 26): w.p(x, 18, F[1] if x < 21 else F[2] if x < 24 else F[3])            # the guard
     w.p(17, 18, F[0])
-    if rar == 'leg':
+    if rar in ('leg', 'anc'):
         w.p(17, 17, F[1]); w.p(25, 17, F[2]); w.p(16, 17, F[0]); w.p(26, 17, F[3])               # curled quillons
-        w.p(21, 18, GD[0]); lit(w, 21, 19, '#ff5a3a')                                            # a stone set in the cross
+        w.p(21, 18, GD[0]); lit(w, 21, 19, '#ff5a3a' if rar == 'leg' else '#7ef0e0')             # a stone set in the cross
+    if rar == 'anc':
+        w.p(16, 16, F[0]); w.p(26, 16, F[2])                                                     # the quillons curled higher
+        for y in range(6, 16, 2): w.p(22, y, GD[1])                                              # a gold inlay down the blade
     for y in (19, 20, 21, 22):
         w.p(21, y, R['wrap'][0] if y % 2 else R['wrap'][1]); w.p(22, y, DL[2] if y % 2 else DL[3])  # the wrapped grip
-    if rar == 'leg': w.p(21, 19, R['wrap'][0])
+    if rar in ('leg', 'anc'): w.p(21, 19, R['wrap'][0])
     if R['gem']:
         lit(w, 21, 23, R['gem'][0]); lit(w, 22, 23, R['gem'][1]); w.p(20, 23, F[2]); w.p(23, 23, F[3])   # the pommel's gem in its setting
     else:
         w.p(21, 23, F[1]); w.p(22, 23, F[2])
     if R['rune']:
-        for i, y in enumerate((8, 10, 12, 14) if rar == 'leg' else (9, 12, 15)):
+        for i, y in enumerate((8, 10, 12, 14) if rar in ('leg', 'anc') else (9, 12, 15)):
             lit(w, 21, y, R['rune'][i % 2])                                                      # runes down the fuller
     if R['shimmer']:
-        for y in range(5, 17, 1 if rar == 'leg' else 3):
-            if rar != 'leg' or y % 2: lit(w, 20, y, '#ffffff' if y % 4 == 1 else R['shimmer'])   # the edge's shimmer
-    if rar == 'epi':
-        for y in (8, 13): lit(w, 23, y, R['aura'])
-    if rar == 'leg':
-        for y in (6, 9, 12, 15): lit(w, 19, y, '#ffd060' if y % 2 else R['aura'])               # a sparse aura either side
-        for y in (7, 10, 13): lit(w, 23, y, R['aura'])
-        mote(w, 18, 4, '#fff6c0', '#ffc050'); mote(w, 24, 9, '#fff6c0', '#ffb040')
+        for y in range(5, 17, 1 if rar in ('leg', 'anc') else 3):
+            if rar not in ('leg', 'anc') or y % 2: lit(w, 20, y, '#ffffff' if y % 4 == 1 else R['shimmer'])   # the edge's shimmer
     return w
 def bow_epic():
     """Wren's recurve, an epic piece: layered limbs (the lit belly, the shaded back), horn nocks, a gold-bound grip, the
@@ -811,7 +869,7 @@ def bow_epic():
     for y in (19, 20, 21): w.p(21, y, DL[0] if y == 20 else DL[1]); w.p(22, y, DL[2])          # the grip
     w.p(21, 18, GD[1]); w.p(21, 22, GD[2])                                                       # gold bindings
     for y in range(9, 32): w.p(19, y, LN[1] if y % 4 == 0 else LN[2])                            # the string
-    lit(w, 24, 13, '#c8ff8a'); lit(w, 24, 14, '#6ad84a'); lit(w, 24, 26, '#c8ff8a'); lit(w, 24, 27, '#6ad84a')   # leaf runes on the limbs
+    w.p(24, 13, GR[1]); w.p(24, 14, GR[2]); w.p(24, 26, GR[1]); w.p(24, 27, GR[2])               # leaf runes carved in the limbs
     for x in range(18, 25): w.p(x, 20, DW[0] if x % 2 else DW[1])                                # the arrow's shaft across the hand
     w.p(25, 20, ST[0]); w.p(26, 20, ST[1]); w.p(25, 19, ST[2]); w.p(25, 21, ST[3])               # its steel head
     for (x, y, col) in ((16, 19, CR[1]), (17, 19, WH[0]), (16, 21, CR[2]), (17, 21, WH[1]), (17, 20, DW[1])): w.p(x, y, col)   # fletching
@@ -831,8 +889,6 @@ def staff_leg():
     for (x, y, cc) in ((21, 5, '#ffffff'), (22, 5, '#c8f6ff'), (21, 6, '#e8fcff'), (22, 6, '#7ee8ff'), (20, 7, '#9ef0ff'), (21, 7, '#5ad2ff'),
                        (22, 7, '#2ab0e8'), (23, 7, '#1868c0'), (21, 8, '#2ab0e8'), (22, 8, '#1868c0'), (21, 9, '#1464a8'), (22, 9, '#123c7a')):
         lit(w, x, y, cc)                                                                         # the faceted crystal
-    for (x, y) in ((19, 6), (24, 6), (20, 3), (23, 3)): lit(w, x, y, '#3a8ad8')                  # a sparse ring of light
-    mote(w, 18, 2, '#e8fcff', '#7ee8ff'); mote(w, 25, 3, '#e8fcff', '#7ee8ff')
     return w
 
 # ------------------------------------------------------------------ Brann, the paladin
@@ -880,6 +936,7 @@ def brann_r(back=False, rar='epi'):
         # the order's sun on the breast, gold
         for (x, y) in ((13, 15), (14, 15), (13, 16), (14, 16), (12, 16), (15, 16), (13, 14), (14, 18), (13, 18)): p.p(x, y, GOLD[1])
         p.p(13, 15, GOLD[0]); p.p(14, 16, GOLD[2])
+        lit(p, 13, 15, '#fff6c8'); lit(p, 13, 16, '#ffd060')                                     # legendary plate: the sun's heart lit
         # the sword belt: leather, a gold buckle, a pouch at the hip
         for x in range(10, 18):
             if p.get(x, 21) or x in (10, 17): p.p(x, 21, LEATH[2]); p.p(x, 22, LEATH[3])
@@ -1299,7 +1356,7 @@ def current(name):
 HEAD = {n: (None, 10 + HDY[n]) for n in HDY}                       # (the chin: today's row 10 moved down onto the body)
 DRAW = {'Brann': brann, 'Wren': wren, 'Odrin': odrin, 'Brynja': brynja, 'Skeleton': skeleton}
 HELD = {'Brynja': ('weap', lambda x, y: x >= 28)}     # (what is held, masked out of the chunky berserker's height)
-def new(name, rar='epi'):
+def new(name, rar='leg'):
     if name == 'Wolf':
         f = Fig(name, 36, 30, 17, 28, person=False); im = wolf().img(); f.body = [im]; f.bbody = [im.transpose(Image.FLIP_LEFT_RIGHT)]; f.cut = False
         return f
@@ -1314,19 +1371,23 @@ def new(name, rar='epi'):
         F, B = brann_r(False, rar), brann_r(True, rar); f = Fig(name)
         f.body = [F['cape'], 'hk_fair_mj', F['plate'], 'hr_spiky_golden_c', F['helm']]; f.off = [F['shield']]; f.weap = [F['weapon']]
         f.bbody = ['hk_fair_mj_bk', B['plate'], B['cape'], 'hr_spiky_golden_c_bk', B['helm']]; f.boff = [B['shield']]; f.bweap = [B['weapon']]
+        f.glow = [(rar, 'weap')] if rar in ('epi', 'leg', 'anc') else []
         return f
     if name == 'Wren':
         F, B = wren_r(), wren_r(True); f = Fig(name)
         f.body = [F['cloak'], F['quiver'], 'hk_fair_f', F['body'], 'hr_tied_brown_c', F['hood']]; f.weap = [F['bow']]
         f.bbody = ['hk_fair_f_bk', B['body'], B['cloak'], B['quiver'], 'hr_tied_brown_c_bk', B['hood']]; f.bweap = [B['bow']]
+        f.glow = [('epi', 'weap')]                       # an epic bow: a glint only
         return f
     if name == 'Odrin':
         F, B = odrin_r(), odrin_r(True); f = Fig(name)
         f.body = ['hk_fair_mo', F['robe'], 'hd_long_white', 'hr_long_white_c', F['hat']]; f.off = [F['tome']]; f.weap = [F['staff']]
         f.bbody = ['hk_fair_mo_bk', B['robe'], 'hr_long_white_c_bk', B['hat']]; f.boff = [B['tome']]; f.bweap = [B['staff']]
+        f.glow = [('leg', 'weap')]                       # a legendary staff
         return f
     f = Fig(name, FW, FH, FX, FY); f.cut = False         # Brynja: the chunky berserker (passes two to four)
     f.body = [DRAW[name]().img()]; f.bbody = [DRAW[name](True).img()]
+    if name == 'Brynja': f.glow = [('anc', lambda x, y: x >= 29)]   # an ancestral axe (its haft and bit, x 29 on)
     return f
 def longer(im, at=31, n=3):
     """the barrow soldier's long shins: everything above row `at` lifted n rows and the shin's row repeated under it"""
@@ -1368,6 +1429,7 @@ def head_share(f, today):
 
 GRASS = [(86, 128, 62), (78, 118, 56), (94, 136, 68), (70, 108, 52)]
 FLAG = [(126, 122, 118), (112, 108, 106), (138, 132, 126), (100, 96, 96)]
+DUN = [(34, 30, 40), (28, 25, 34), (40, 35, 46), (24, 22, 30)]          # a dark dungeon floor, as a lit room's edge reads
 def tile_bg(w, h, kind='grass'):
     """a plain ground at 1x: grass with tufts, or flagstones with their joints (seeded, no random)"""
     im = Image.new('RGBA', (w, h)); px = im.load()
@@ -1376,6 +1438,9 @@ def tile_bg(w, h, kind='grass'):
             hsh = (x*73856093 ^ y*19349663) & 0xffff
             if kind == 'grass':
                 c = GRASS[(hsh >> 3) % 4] if hsh % 7 == 0 else GRASS[0] if (x//5 + y//3) % 3 else GRASS[1]
+            elif kind == 'dungeon':
+                jx = (x + (y//7)*4) % 10 == 0; jy = y % 7 == 0
+                c = (14, 12, 18) if jx or jy else DUN[((x + (y//7)*4)//10 + y//7) % 4]
             else:
                 jx = (x + (y//8)*5) % 12 == 0; jy = y % 8 == 0
                 c = (84, 80, 82) if jx or jy else FLAG[((x + (y//8)*5)//12 + y//8) % 4]
@@ -1419,9 +1484,9 @@ def sheet_1x():
     img.resize((img.width*2, img.height*2), Image.NEAREST).save(os.path.join(OUT, 'figures_1x_view2x.png'))
 def sheet_ground():
     """the figures standing on grass and on flagstones at 1x, today's beside the new, with their contact shadows"""
-    W = 2*(len(NAMES)*36 + 20) + 10; Hh = 2*56 + 10
+    W = 2*(len(NAMES)*36 + 20) + 10; Hh = 3*56 + 10
     img = Image.new('RGBA', (W, Hh))
-    for gi, kind in enumerate(('grass', 'flag')):
+    for gi, kind in enumerate(('grass', 'flag', 'dungeon')):
         img.alpha_composite(tile_bg(W, 56, kind), (0, 5 + gi*56))
         for half, which in enumerate(('today', 'new')):
             for i, n in enumerate(NAMES):
@@ -1452,22 +1517,40 @@ def sheet_icons():
             small.alpha_composite(ic, (sx, sy))
     img.save(os.path.join(OUT, 'icons_4x.png')); small.save(os.path.join(OUT, 'icons_1x.png'))
     small.resize((small.width*3, small.height*3), Image.NEAREST).save(os.path.join(OUT, 'icons_1x_view3x.png'))
+RARS = (('com', 'common'), ('epi', 'epic'), ('leg', 'legendary'), ('anc', 'ancestral'))
 def sheet_rarity():
-    """Brann's sword at three rarities, common, epic and legendary, on the figure as the map draws it: 4x, 1x, the blade
-    alone at 8x"""
-    rs = (('com', 'common'), ('epi', 'epic'), ('leg', 'legendary'))
-    K = 4; img = Image.new('RGBA', (3*(32*K + 20) + 20, 40*K + 40), (44, 40, 52, 255))
-    small = Image.new('RGBA', (3*40 + 10, 46), (44, 40, 52, 255))
-    blades = Image.new('RGBA', (3*(12*8 + 20) + 20, 24*8 + 30), (44, 40, 52, 255))
-    for i, (r, word) in enumerate(rs):
+    """Brann's sword at four rarities, common, epic, legendary and ancestral, on the figure as the map draws it: 4x, 1x,
+    and the blade alone at 8x with its glow"""
+    n = len(RARS); K = 4; img = Image.new('RGBA', (n*(32*K + 20) + 20, 40*K + 40), (44, 40, 52, 255))
+    small = Image.new('RGBA', (n*40 + 10, 46), (44, 40, 52, 255))
+    blades = Image.new('RGBA', (n*(16*8 + 20) + 20, 26*8 + 30), (44, 40, 52, 255))
+    for i, (r, word) in enumerate(RARS):
         f = new('Brann', r); im = f.mapped(False)
         img.alpha_composite(im.resize((f.W*K, f.H*K), Image.NEAREST), (20 + i*(32*K + 20), 30)); label(img, 20 + i*(32*K + 20), 8, word)
         small.alpha_composite(im, (5 + i*40, 4))
-        b = sword(r).img().crop((14, 1, 26, 25)).resize((12*8, 24*8), Image.NEAREST)
-        blades.alpha_composite(b, (20 + i*(12*8 + 20), 24)); label(blades, 20 + i*(12*8 + 20), 6, word)
+        w = sword(r).img(); g = add_glow(w, glow_mask(w), r, .25, 13) if r != 'com' else w
+        b = g.crop((13, 0, 29, 26)).resize((16*8, 26*8), Image.NEAREST)
+        blades.alpha_composite(b, (20 + i*(16*8 + 20), 24)); label(blades, 20 + i*(16*8 + 20), 6, word)
     img.save(os.path.join(OUT, 'rarity_4x.png')); small.save(os.path.join(OUT, 'rarity_1x.png'))
     small.resize((small.width*3, small.height*3), Image.NEAREST).save(os.path.join(OUT, 'rarity_1x_view3x.png'))
     blades.save(os.path.join(OUT, 'rarity_blade_8x.png'))
+def sheet_pulse():
+    """the legendary sword's pulse: six frames of a cycle (the game's .55 +- .25, a little stronger), the motes rising, 4x"""
+    K = 4; frames = 6; img = Image.new('RGBA', (frames*(18*K + 8) + 20, 30*K + 40), (24, 22, 30, 255))
+    for i in range(frames):
+        f = new('Brann', 'leg'); f.t = i/frames; im = f.mapped(False).crop((12, 0, 30, 30))
+        img.alpha_composite(im.resize((18*K, 30*K), Image.NEAREST), (20 + i*(18*K + 8), 30)); label(img, 20 + i*(18*K + 8), 8, 'frame %d' % (i + 1))
+    img.save(os.path.join(OUT, 'pulse_4x.png'))
+def sheet_dark():
+    """the heroes and the rarity line-up on a dark dungeon floor, where the glows matter most: 1x, and the same at 3x"""
+    heroes = ['Brann', 'Wren', 'Odrin', 'Brynja']; W = (len(heroes) + len(RARS))*38 + 40; Hh = 56
+    img = tile_bg(W, Hh, 'dungeon')
+    x = 22
+    for n in heroes + ['r:' + r for r, _ in RARS]:
+        f = new('Brann', n[2:]) if n.startswith('r:') else new(n)
+        im = f.mapped(False); y0 = 48 - f.AY
+        shadow(img, x, y0 + f.AY, 6); img.alpha_composite(im, (x - f.AX, y0)); x += 38 + (10 if n == 'Brynja' else 0)
+    img.save(os.path.join(OUT, 'dark_1x.png')); img.resize((W*3, Hh*3), Image.NEAREST).save(os.path.join(OUT, 'dark_view3x.png'))
 def heights():
     rows = []
     for n in NAMES:
@@ -1493,12 +1576,12 @@ def lint():
                     probs.append('%s: stray pixel at %d,%d' % (tag, x, y))
     for n in NAMES:
         for back in (False, True):
-            f = new(n); chk('%s %s' % (n, 'back' if back else 'front'), f.drawn(back))
+            f = new(n); f.noglow = True; chk('%s %s' % (n, 'back' if back else 'front'), f.drawn(back))
     for key, _, fn in ICONS: chk('icon ' + key, fn().img())
     return probs
 
 if __name__ == '__main__':
-    sheet_detail(); sheet_1x(); sheet_ground(); sheet_icons(); sheet_rarity()
+    sheet_detail(); sheet_1x(); sheet_ground(); sheet_icons(); sheet_rarity(); sheet_pulse(); sheet_dark()
     hs = heights()
     for r in hs:
         g = lambda k: r[k]['height'] if r[k] else '-'
