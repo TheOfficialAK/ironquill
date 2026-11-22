@@ -84,13 +84,21 @@ async function syntaxCanary(ST){ ST = ST || await import('./static.mjs'); const 
     const got = await ST.parses([bad, good]), b = got.some(f => f.text.includes('bad.js')), g = got.some(f => f.text.includes('good.js'));
     return b && !g ? [] : fail('every file parses', !b ? 'a module that does not parse was not caught.' : 'a sound module was flagged.', 'tools/police/static.mjs'); }
   finally { fs.rmSync(dir, {recursive: true, force: true}); } }
-/* the handbook (tools/police/handbook.mjs data): a page missing one of its five parts, and a tip with no HOW, must be caught */
+/* the handbook (tools/police/handbook.mjs data): a page missing its WHERE, and a tip with no HOW, must be caught */
 async function handbookCanary(HB){ HB = HB || await import('./handbook.mjs'); const H = await imp('src/view/handbook.js'), T = await imp('src/view/tips.js'), K = 'zz_canary_nohow';
-  const page = {id: 'zz_canary', title: 'A canary page', what: 'A page for the canary.', you: 'Nothing.', guild: 'Nothing.', finish: 'It never ends.', where: ''};
+  const page = {id: 'zz_canary', title: 'A canary page', what: 'A page for the canary.', keys: [['gold', 'Nothing.']], where: ''};
   H.HANDBOOK.push(page); T.TIPS[K] = {title: 'A canary', what: 'A tip for the canary.', forWhat: 'Nothing at all.'};
-  try { const got = (await HB.data()).filter(f => f.sev === 'error'), p = got.some(f => f.text.includes('A canary page') && f.text.includes('WHERE TO LOOK')), t = got.some(f => f.text.includes(`"${K}"`) && /has no HOW/.test(f.text));
-    return p && t ? [] : fail('how and the handbook', `${p ? '' : 'a page with no WHERE TO LOOK was not caught'}${!p && !t ? '; ' : ''}${t ? '' : 'a tip with no HOW was not caught'}.`, 'tools/police/handbook.mjs'); }
+  try { const got = (await HB.data()).filter(f => f.sev === 'error'), p = got.some(f => f.text.includes('A canary page') && f.text.includes('WHERE')), t = got.some(f => f.text.includes(`"${K}"`) && /has no HOW/.test(f.text));
+    return p && t ? [] : fail('how and the handbook', `${p ? '' : 'a page with no WHERE was not caught'}${!p && !t ? '; ' : ''}${t ? '' : 'a tip with no HOW was not caught'}.`, 'tools/police/handbook.mjs'); }
   finally { const i = H.HANDBOOK.indexOf(page); if (i >= 0) H.HANDBOOK.splice(i, 1); delete T.TIPS[K]; } }
+/* the handbook's short form (iq-m5-329, tools/police/handbook.mjs pages): a page with five key points, a key point that
+   leads nowhere and a GO THERE to a sheet that does not exist must each be caught; the handbook as it stands, never */
+async function handbookFormCanary(HB){ HB = HB || await import('./handbook.mjs'); const H = await imp('src/view/handbook.js'), T = await imp('src/view/tips.js');
+  const pg = o => [H.HANDBOOK[0], Object.assign({id: 'zz_form', title: 'A canary form', what: 'A page for the canary.', keys: [['gold', 'Gold.']], where: 'Nowhere.', go: null}, o)];
+  const caught = async (o, re) => (await HB.pages(H, T, null, {pages: pg(o)})).some(f => f.sev === 'error' && f.text.includes('A canary form') && re.test(f.text));
+  const five = await caught({keys: [1, 2, 3, 4, 5].map(i => ['gold', `Point ${i}.`])}, /key points/), none = await caught({keys: [['zz_no_tip', 'Nowhere to go.']]}, /no tip or page/),
+    lost = await caught({go: 'zz_nosheet'}, /GO THERE/), clean = !(await HB.pages(H, T)).some(f => f.sev === 'error');
+  return five && none && lost && clean ? [] : fail('the handbook\'s short form', [five ? '' : 'a page with five key points was not caught', none ? '' : 'a key point with no tip was not caught', lost ? '' : 'GO THERE to a missing sheet was not caught', clean ? '' : 'the handbook as it stands is flagged'].filter(Boolean).join('; ') + '.', 'tools/police/handbook.mjs'); }
 /* determinism (tools/determinism.mjs): the same seed played twice agrees to the tick, by the same signature it reads;
    another seed, or one tick more, must not */
 const detSig = r => r.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4) + ',' + h.hp).join('|') + ' ' + r.slain + ' ' + r.gold + ' ' + r.floorIdx;
@@ -193,6 +201,7 @@ export const CANARIES = [
   {name: 'tooltips', guards: 'data:tooltips, static:tooltip keys', fn: () => tipsCanary()},
   {name: 'every file parses', guards: 'static:every file parses', fn: () => syntaxCanary()},
   {name: 'how and the handbook', guards: 'data:how and the handbook', fn: () => handbookCanary()},
+  {name: 'the handbook\'s short form', guards: 'data:how and the handbook', fn: () => handbookFormCanary()},
   {name: 'determinism', guards: 'tools/determinism.mjs', fn: () => determinismCanary()},
   {name: 'letting a hero go', guards: 'sim:letting a hero go: refused and allowed, gear, ledger, squads, nothing left dangling', fn: async () => (await import('./dismiss280.mjs')).canary()},
   {name: 'sights only on the way', guards: 'sim:sights: the Steward stops only on the way, never twice a month, capped (iq-m5-309)', fn: async () => (await (await import('./sights309.mjs')).canary()) ? [] : fail('sights only on the way', 'a Steward who stops on the way to your pick, forgets the month or stops for half a day')},
@@ -225,4 +234,4 @@ async function ghostCanary(G){ G = G || await import('./ghostfoes289.mjs'); cons
 /* nobody held nose to nose (tools/police/held289.mjs): a leader held where he stands must be caught */
 async function heldCanary(H){ H = H || await import('./held289.mjs'); const why = await H.canary(); return why ? fail('nobody held nose to nose', why + '.', 'tools/police/held289.mjs') : []; }
 /* the canaries' own bodies, each taking the module it tests (for proving a canary bites: hand it a broken copy) */
-export const BODIES = {straggleCanary, collideCanary, continuityCanary, tipsCanary, syntaxCanary, handbookCanary, determinismCanary, waitfoesCanary, campCanary, ghostCanary, heldCanary};
+export const BODIES = {straggleCanary, collideCanary, continuityCanary, tipsCanary, syntaxCanary, handbookCanary, handbookFormCanary, determinismCanary, waitfoesCanary, campCanary, ghostCanary, heldCanary};

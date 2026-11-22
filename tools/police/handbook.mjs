@@ -3,8 +3,8 @@
 //   how       every tip the player can meet says how to get it, use it or complete it (its HOW), unless it is of a kind
 //             that only describes (tips.js NO_HOW: the weather, elements, monster traits, ledger lines); every HOW
 //             is in the font's letters, ends its sentence, and keeps the text rules
-//   pages     every handbook page has its five parts (what it is, what you do, what the guild does, how to progress,
-//             where to look), each a sentence or three; "How Ironquill plays" comes first
+//   pages     every handbook page in its short form (iq-m5-329, pages below): what it is, one to four key points each
+//             leading to a tip or a page, where, and a GO THERE that opens a real screen; "How Ironquill plays" first
 //   features  every feature of the game (FEATURE_FILES below: each with the system that runs it) has a page, and every
 //             tab and button the pages send the player to is named on some page's WHERE TO LOOK
 //   wording   no "tap a building", no counts of quest steps or dungeon rooms (the road and the dungeons keep their
@@ -64,17 +64,10 @@ export async function data(){
   { const IT = await imp('src/sim/items.js'), RNG = await imp('src/sim/rng.js'), r = RNG.rng(11);
     for (const slot of IT.SLOTS){ const it = IT.makeItem(r, 40, 0, 'epi', {slot}), t = T.tipOf({item: it}); if (!t || !t.how) out.push(F('error', 'how', `The item ${it.name} has no HOW.`, at)); }
     if (!(T.tipOf({gem: {k: 'onyx', t: 2, fam: 'beast'}}) || {}).how) out.push(F('error', 'how', 'A gem\'s tip has no HOW.', at)); }
-  // the pages: five parts each, in order, "How Ironquill plays" first
-  const ids = new Set();
-  if (!H.HANDBOOK.length || H.HANDBOOK[0].id !== 'play') out.push(F('error', 'handbook', 'The handbook does not start with "How Ironquill plays".', hb));
-  for (const p of H.HANDBOOK){
-    if (ids.has(p.id)) out.push(F('error', 'handbook', `Two handbook pages share the id "${p.id}".`, hb)); ids.add(p.id);
-    if (!p.title) out.push(F('error', 'handbook', `The page "${p.id}" has no title.`, hb));
-    for (const [k, label] of H.PARTS){ const v = p[k];
-      if (!v || !String(v).trim()){ out.push(F('error', 'handbook', `The page "${p.title}" is missing its part ${label}.`, hb)); continue; }
-      if (String(v).length > 330) out.push(F('warn', 'handbook', `The page "${p.title}": ${label} is ${String(v).length} letters (at most 330: concise).`, hb));
-      if (!/[.!?"]$/.test(String(v).trim())) out.push(F('warn', 'handbook', `The page "${p.title}": ${label} does not end its sentence.`, hb));
-      words(hb, v, `The page "${p.title}" (${label})`); } }
+  // the pages, short (iq-m5-329): WHAT IT IS, one to four key points each leading to a tip or a page, WHERE, and a GO
+  // THERE that opens a screen that exists; "How Ironquill plays" first, Common questions near the start, every answer
+  // leading to a page; no line longer than the card holds well (LINE letters)
+  out.push(...(await pages(H, T, words)));
   // every feature has its page, and its system still exists
   for (const [f, file] of Object.entries(FEATURE_FILES)){
     const id = H.FEATURES[f]; if (!id || !H.pageById(id)) out.push(F('error', 'handbook', `The feature "${f}" has no handbook page.`, hb, 'Add a page to HANDBOOK and map it in FEATURES.'));
@@ -90,6 +83,36 @@ export async function data(){
   if (!out.some(f => f.sev === 'error')) out.push(F('info', 'how', `${withHow} tips say how to get, use or complete their thing (${keys.length - withHow - noHow.length} only describe); ${H.HANDBOOK.length} handbook pages, ${Object.keys(FEATURE_FILES).length} features each with a page; ${linked} tips lead to their page.`, at));
   return out;
 }
+
+/* the handbook's pages in their short form (iq-m5-329): the checks of data() on the pages alone, so a canary can hand it
+   a page of its own (o.pages) and read what it catches */
+export const LINE = 170;
+export async function pages(H, T, words, o){ o = o || {}; const out = [], hb = 'src/view/handbook.js', S = await imp('src/view/sheets.js'), list = o.pages || H.HANDBOOK, ids = new Set();
+  words = words || ((where, v, key) => { if (/\btap a building\b/i.test(v) || COUNTS.test(v) || /\.\.\.|…/.test(v)) out.push(F('error', 'how', `${key} breaks the handbook's wording rules.`, where)); });
+  if (!list.length || list[0].id !== 'play') out.push(F('error', 'handbook', 'The handbook does not start with "How Ironquill plays".', hb));
+  if (!o.pages && list.findIndex(p => p.qa) !== 1) out.push(F('error', 'handbook', 'Common questions is not the second page of the contents.', hb));
+  for (const g of H.GO_SHEETS) if (!S.SHEETS[g]) out.push(F('error', 'handbook', `GO THERE may open "${g}", which is not in the table of sheets.`, hb));
+  for (const g of H.GO_TABS) if (!S.TABS.includes(g)) out.push(F('error', 'handbook', `GO THERE may open the tab "${g}", which the tab bar lacks.`, hb));
+  const text = (label, p, v, end) => { const s = String(v || '').trim();
+    if (!s){ out.push(F('error', 'handbook', `The page "${p.title}" is missing its part ${label}.`, hb)); return; }
+    if (s.length > LINE) out.push(F('error', 'handbook', `The page "${p.title}": ${label} is ${s.length} letters (at most ${LINE}: short).`, hb));
+    if (end !== false && !/[.!?"]$/.test(s)) out.push(F('warn', 'handbook', `The page "${p.title}": ${label} does not end its sentence.`, hb));
+    words(hb, s, `The page "${p.title}" (${label})`); };
+  for (const p of list){
+    if (ids.has(p.id)) out.push(F('error', 'handbook', `Two handbook pages share the id "${p.id}".`, hb)); ids.add(p.id);
+    if (!p.title) out.push(F('error', 'handbook', `The page "${p.id}" has no title.`, hb));
+    text('WHAT IT IS', p, p.what); text('WHERE', p, p.where);
+    if (p.qa){ if (p.qa.length < 8) out.push(F('error', 'handbook', `"${p.title}" answers only ${p.qa.length} questions.`, hb));
+      for (const [q, a, id] of p.qa){ text('a question', p, q); text('an answer', p, a);
+        if (!H.pageById(id)) out.push(F('error', 'handbook', `"${p.title}": the question "${q}" leads to a page "${id}" that does not exist.`, hb)); }
+      continue; }
+    const K = Array.isArray(p.keys) ? p.keys : [];
+    if (!K.length || K.length > H.MAX_KEYS) out.push(F('error', 'handbook', `The page "${p.title}" has ${K.length} key points (one to ${H.MAX_KEYS}).`, hb));
+    for (const k of K){ const [key, line] = Array.isArray(k) ? k : [null, k]; text('a key point', p, line);
+      if (!key) out.push(F('error', 'handbook', `The page "${p.title}": the key point "${String(line).slice(0, 60)}" leads to no tip or page.`, hb));
+      else if (key[0] === '>' ? !H.pageById(key.slice(1)) : !T.tipOf(key)) out.push(F('error', 'handbook', `The page "${p.title}": the key point "${String(line).slice(0, 60)}" names "${key}", which is no tip or page.`, hb)); }
+    if (p.go){ const G = H.goOf(p); if (!G || (G.k && !S.SHEETS[G.k]) || (G.tab && !G.k && !S.TABS.includes(G.tab))) out.push(F('error', 'handbook', `The page "${p.title}": GO THERE opens "${p.go}", which is no sheet or tab it can open.`, hb)); } }
+  return out; }
 
 /* How a curio is found, on its page (the user, 17 Nov: "could not find how to get curios in the handbook"): every curio set
    named on the page "Curios and the cabinet", every file in the sim that finds a curio mapped to a way of finding one and

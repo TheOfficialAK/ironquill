@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-329', date: '22 Nov', lines: [
+    'The handbook is short: every page says what it is, a few key points and where to look, with GO THERE to take you.',
+    'Tap a key point for its tip; a new Common questions page answers what players ask most.',
+  ]},
   {v: 'iq-m5-328', date: '22 Nov', lines: [
     'While the story waits on the guild\'s rank, there is more of it to do in between, in each act\'s own country.',
     'A watch on Saltmere\'s quay, Blackhorn\'s ledger, Hask Ember\'s warm wind, the stilt-folk\'s cords and the skald\'s song.',
