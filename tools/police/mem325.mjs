@@ -52,7 +52,7 @@ export async function data(){
     C.clear();
     // the trims: a change of scene, the sweep, the valve
     let calls = []; onTrim('test325', (age, why) => { calls.push([why, age]); return 0; });
-    MEM.on = true; MEM.sweep = 30; MEMS.mode = null; MEMS.base = {}; MEMS.slowAt = -1e9; MEMS.slowSince = 0;
+    MEM.on = true; MEM.slow.on = true; MEM.sweep = 30; MEMS.mode = null; MEMS.base = {}; MEMS.slowAt = -1e9; MEMS.slowSince = 0;
     memTick('hall', 1000, 10); calls = []; memTick('hall', 1000.1, 10); memTick('town:saltmere', 1000.2, 10);
     if (!calls.some(c => c[0] === 'scene' && c[1] === MEM.scene)) out.push(F('error', 'memory', 'A change of scene ran no trim.', 'src/view/memtrim.js memTick'));
     calls = []; memTick('town:saltmere', 1000.3 + MEM.sweep, 10); if (!calls.some(c => c[0] === 'sweep' && c[1] === MEM.idle)) out.push(F('error', 'memory', 'The sweep did not run after its interval.', 'src/view/memtrim.js memTick'));

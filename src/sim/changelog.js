@@ -4,10 +4,13 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
-  {v: 'iq-m5-327', date: '21 Nov', lines: [
+  {v: 'iq-m5-327', date: '22 Nov', lines: [
     'Fights start with a moment to spot and ready; see them first and you are ready first.',
     'Nobody stands about in a fight; packs and ambushers come on at once; squads answer urgent notices.',
     'The crusade and Grade II wins push the Cult back; raids are warned a day ahead; a fortnight\'s crusade finds its leader.',
+  ]},
+  {v: 'iq-m5-326b', date: '22 Nov', lines: [
+    'The game no longer freezes on the map: a hiccup while drawing is caught and play carries on.',
   ]},
   {v: 'iq-m5-326', date: '21 Nov', lines: [
     'The Company chats like friends: food, sleep, the weather, the road, teasing and running jokes.',
