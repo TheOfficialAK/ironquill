@@ -735,7 +735,22 @@ function fitWorld(s){
 }
 
 let capsAt = 0;
+/* the frame never stops (iq-m5-326b, the user, 22 Nov: the game froze on the realm map twice after iq-m5-326 went
+   live): an error thrown while a frame is drawn used to end the loop, since the next frame was asked for only at the
+   frame's end, so the screen stood still for good. Now the next frame is asked for whatever happens, and the error is
+   kept (FRAME_ERR, localStorage 'ironquill.lasterr', a note on screen the first time) so it can be found and fixed at its cause */
+export const FRAME_ERR = {n: 0, last: null};
 function frame(now){
+  try { frameBody(now); }
+  catch (e){ FRAME_ERR.n++; const msg = String((e && e.message) || e).slice(0, 160), at = String((e && e.stack) || '').split('\n').slice(1, 4).map(l => l.trim()).join(' | ').slice(0, 300);
+    FRAME_ERR.last = {msg, at, ver: APP_VERSION_SEEN(), mode: hud && hud.mode, when: Date.now()};
+    try { localStorage.setItem('ironquill.lasterr', JSON.stringify(FRAME_ERR.last)); } catch (_) {}
+    try { console.error('frame error', e); } catch (_) {}
+    if (FRAME_ERR.n === 1 && hud) hud.note = {text: `Something went wrong drawing that frame; the game carried on. (${msg.slice(0, 60)})`, t: 0};
+    if (!warming) requestAnimationFrame(frame); }
+}
+const APP_VERSION_SEEN = () => globalThis.APP_VERSION || '';
+function frameBody(now){
   globalThis.__IQ_FRAMEN = (globalThis.__IQ_FRAMEN || 0) + 1;      /* (a frame drawn: the rig's paint budget is a frame's, view/rig.js spend, iq-m5-324a) */
   applySettings(guild);      // the player's SETTINGS (iq-m5-203)
   if (dev && guild && (dev.tk !== textK(guild) || dev.low !== lowRes())) layout();      // the text size changed (iq-m5-265): the UI laid out again at its new scale; the battery saver turned on or off (iq-m5-287)

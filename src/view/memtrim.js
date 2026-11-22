@@ -12,7 +12,7 @@
    Each trim calls the caches' own hooks (onTrim), the PixelLru caches first (src/gfx/lru.js trimLru). */
 import { LRU_CLOCK, trimLru } from '../gfx/lru.js';
 
-export const MEM = {on: true, idle: 180, sweep: 30, scene: 60, slow: {k: 1.6, floor: 22, secs: 40, age: 60, gap: 300, win: 4}};
+export const MEM = {on: true, idle: 180, sweep: 30, scene: 60, slow: {on: false, k: 1.6, floor: 22, secs: 40, age: 60, gap: 300, win: 4}};
 export const MEMS = {trims: 0, why: {}, px: 0, last: null, slowSince: 0, slowAt: -1e9, mode: null, base: {}, avg: 0, valve: 0};
 const HOOKS = [];
 /* a cache's own trim: fn(age, why) returns what it let go (pixels, or a count) */
@@ -34,7 +34,7 @@ export function memTick(mode, now, work){
   if (LRU_CLOCK.t < now - 1) LRU_CLOCK.t = now; if (!MEM.on) return null;      // (memClock set it as the frame began; a tool calling memTick alone moves it here)
   if (MEMS.mode !== mode){ const was = MEMS.mode; MEMS.mode = mode; win = []; winT = now; winS = 0; MEMS.slowSince = 0; if (was != null) return memTrim('scene', MEM.scene); }
   if (now - sweepAt >= MEM.sweep){ sweepAt = now; memTrim('sweep', MEM.idle); }
-  if (work == null || !isFinite(work)) return null;
+  if (work == null || !isFinite(work) || !MEM.slow.on) return null;      // (the safety valve held off, iq-m5-326b: under suspicion for the phone's freeze on the realm map; the sweep and a scene's change still trim)
   if (now - winT > 3*MEM.slow.win){ win = []; winS = 0; winT = now; MEMS.slowSince = 0; return null; }      // (a gap in the frames, the app put away: the windows start again)
   // the frames' own cost, in windows of MEM.slow.win seconds; the best window seen for this kind of scene is its base
   winS += work; win.push(work);
