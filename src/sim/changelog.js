@@ -4,6 +4,9 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-327b', date: '22 Nov', lines: [
+    'The forge\'s smiths tab opens under the Save Purse again.',
+  ]},
   {v: 'iq-m5-327', date: '22 Nov', lines: [
     'Fights start with a moment to spot and ready; see them first and you are ready first.',
     'Nobody stands about in a fight; packs and ambushers come on at once; squads answer urgent notices.',

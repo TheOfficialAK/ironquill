@@ -84,7 +84,7 @@ import { beyondNow, beyondList, BEYOND, WATCHABLE } from '../sim/beyond.js';
 import { packStrip } from './packstrip.js';      // beyond the dungeon, to watch (iq-m5-067)
 import { cultThreat, cultEffects, CULT_AT, fixCult } from '../sim/cult.js';
 import { cultWarned } from '../sim/cultwarn.js';      // the Cult's fires seen near a town (iq-m5-327)
-import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, reforgeable, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman, rollEntries, imprintable, imprintWhy, reforgePlan, pageFilled } from '../sim/forge.js';
+import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, reforgeable, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman, rollEntries, imprintable, imprintWhy, reforgePlan, pageFilled, forgeSaveLine, saveForgeOn, setSaveForge } from '../sim/forge.js';
 import { POWERS, pageOf } from '../sim/powers.js';
 import { fixSets, missingOf, sealWhy, sealPiece, wearersOf, stewardPick, wantsPiece, refitWhy, refitPiece, refitGold, renewWhy, renewPiece, renewFor, renewGold, cutFor } from '../sim/sets.js';
 import { SETS, SET_IDS } from '../sim/setdata.js';      // item sets (iq-m5-217)

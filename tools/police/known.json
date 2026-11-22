@@ -70,13 +70,6 @@
    "owner": "work-passive318 (passives move the seeded dice)",
    "expires": "2026-11-25",
    "why": "Two foes of one fight 0.13 tiles inside each other (0.12 allowed) for just over 0.6 s, easing apart. Passes on main at iq-m5-317b, fails on work-pathstep319: passives always on (iq-m5-318) change the seeded fight, an edge the shared body push reaches, as with the cases owned by work-m66 and rel/iq-m5-306. Not tuned for one edge."
-  },
-  {
-   "check": "static:code: no undefined names",
-   "case": "/src\\/view\\/hud\\.js:\\d+ reads `(forgeSaveLine|saveForgeOn|setSaveForge)`/",
-   "owner": "main session (iq-m5-330 or the next game build)",
-   "expires": "2026-11-27",
-   "why": "Found by the new lint on main at iq-m5-327: the forge sheet's Save-Purse lines (iq-m5-324b) call forgeSaveLine, saveForgeOn and setSaveForge, which src/sim/forge.js exports but src/view/hud.js never imports, so opening the FORGE's smiths tab under the Save Purse throws. A tools-only build may not fix game code: the fix is one import line in hud.js."
   }
  ],
  "entries": [
