@@ -170,9 +170,9 @@ export function urgentFor(g, q){
   const U = fixTown(g).urgent; if (!U || !(U.until > (g.clock || 0))) return null;
   if (fixSquads(g).list.some(z => z !== q && z.trip && z.trip.urgent && z.trip.site === U.site)) return null;
   const T = g.realm.trip, need = new Set([...Object.values((T && T.stand) || {}), ...withCompany(g)]); if (q.members.some(n => need.has(n))) return null;
-  const s = candidates(g, q).find(c => c.id === U.site); if (!s) return null;
+  const s = candidates(g, q).find(c => c.id === U.site); if (!s || siteLevel(g, s) > squadLv(g, q)) return null;      // (within the squad's own level: no harder than it would pick for itself)
   const hours = legHours(g, withNights(pathBetween('hall', s.id, g), hourOfClock(g.clock || 0)));
-  return (g.clock || 0) + (hours + URGENT_SQ.margin)*HOUR < U.until ? s : null; }
+  return (g.clock || 0) + (hours + GRADES[s.grade].floors*.8 + URGENT_SQ.margin)*HOUR < U.until ? s : null; }
 /* one in-game hour of the squads; returns true when a contract was settled (the caller saves the boss knowledge) */
 export function squadsHour(g, know){
   const R = g.realm, S = fixSquads(g), hr = Math.floor((g.clock || 0) / HOUR), r = rng(hashSeed('squads', hr, R.seed));
@@ -213,7 +213,7 @@ export function squadsHour(g, know){
     if (!riftInTime(site, done)) continue;      /* (a Rift that would close before they are out: they stay home, sim/rifts.js riftInTime) */
     q.trip = {site: site.id, ent: e.k, party: fit, seed: hashSeed('squad', q.id, t0 | 0, R.seed) >>> 0, start: t0, arrive, done, end: done + bh*HOUR, path, legs: path.legs || null, legsB: back.legs || null, order};
     if (mark) Object.assign(q.trip, {behind: mark.since, near: mark.at});
-    if (urg && arrive < fixTown(g).urgent.until){ q.trip.urgent = true; feed(g, `${q.name} takes up the urgent notice for ${urg.name}.`, {good: true}); }
+    if (urg && done < fixTown(g).urgent.until){      /* (out of the dungeon before the notice comes down: answered in time, iq-m5-327) */ q.trip.urgent = true; feed(g, `${q.name} takes up the urgent notice for ${urg.name}.`, {good: true}); }
     else if (urg){ q.trip = null; continue; }      // (it could not be there in time after all: it waits for other work)      // (following the Company: when it went and where, iq-m5-173)
   }
   return settled;

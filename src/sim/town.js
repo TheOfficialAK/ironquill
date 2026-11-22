@@ -80,7 +80,7 @@ export function takeDraughts(g){ const T = fixTown(g), n = T.draughts; T.draught
 export function townDay(g){
   const T = fixTown(g), day = dayNo(g), r = rng(hashSeed('urgent', day, g.realm.seed));
   if (T.urgent && T.urgent.until < g.clock){ g.realm.feed.push({day, text: `The urgent notice for ${siteById(T.urgent.site).name} came down unanswered.`}); T.urgent = null; }
-  if (!T.urgent && r() < .3){ const cands = SITES.filter(s => !blocked(g, s) && (!g.realm.trip || g.realm.trip.site !== s.id));
+  if (!T.urgent && r() < .3 && !(T.urgentNext > g.clock)){ const cands = SITES.filter(s => !blocked(g, s) && (!g.realm.trip || g.realm.trip.site !== s.id));
     if (cands.length){ const s = r.pick(cands); T.urgent = {site: s.id, until: g.clock + 2*DAY, why: r.pick(URGENT)}; g.realm.feed.push({day, text: `Urgent on the notice board: ${s.name}. ${T.urgent.why}`}); } }
   // now and then a trainer passes through with a skill book to sell; the Steward buys it when the coffers allow
   const tr = rng(hashSeed('trainer', day, g.realm.seed)), lv = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1)), price = Math.round(200 * (1 + lv/6));
@@ -90,10 +90,12 @@ export function townDay(g){
   restock(g);
 }
 const URGENT = ['A farmer\'s boy went in after a dare.', 'Lights were seen moving at night.', 'A merchant\'s cart vanished on the road past it.', 'The dead were heard singing.', 'A priest asks for it to be cleansed before the feast day.', 'Two hunters never came back.'];
+export const URGENT_SQ_CULT = 2;
 /* a cleared urgent contract pays its bonus */
-export function urgentBonus(g, siteId, won){
+export function urgentBonus(g, siteId, won, bySquad){
   const T = fixTown(g); if (!won || !T.urgent || T.urgent.site !== siteId || T.urgent.until < g.clock) return 1;
-  T.urgent = null; shiftThreat(g, -6, 'urgent'); return 1.5;
+  if (bySquad) T.urgentNext = T.urgent.until;      // (a squad's answer frees the board no sooner than the notice would have come down: the next is posted as often as before, iq-m5-327)
+  T.urgent = null; shiftThreat(g, bySquad ? -URGENT_SQ_CULT : -6, 'urgent'); return 1.5;      // (a squad's answer pushes the Cult back as a Grade II win does, the Company's the full six: iq-m5-327)
 }
 function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 export { siteLevel, HOUR };
