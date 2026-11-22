@@ -42,7 +42,7 @@ export async function data(){
 
 /* the dangling-reference walk: every place the save names the hero after they are let go, but the records */
 const RECORDS = [/^g\.realm\.feed/, /^g\.notes/, /^g\.realm\.raids\.(replays|log|last|ledger)/, /^g\.realm\.annals/, /^g\.fame/, /^g\.realm\.letGo/, /^g\.realm\.finder\.log/, /^g\.realm\.rivals\.list\[\]\.(hist|log)/,
-  /^g\.realm\.beyond/, /^g\.bookLog/, /^g\.monsters\.named\[\]\.downed/, /^g\.realm\.wall/, /^g\.realm\.steward\.(lastHire|log|books)/, /\.made\./, /^g\.realm\.loanLog/, /^g\.realm\.runs/, /^g\.realm\.tre\.(log|spent|notes)/, /^g\.realm\.treNote/, /^g\.realm\.games\.(log|past|results)/, /^g\.realm\.lists\.(log|past|crowned|champions)/, /^g\.realm\.ships/, /^g\.gearLog/, /^g\.realm\.backs/, /^g\.life\.log/, /^g\.realm\.wallSeen/, /^g\.realm\.(hallNews|news)/, /^g\.realm\.couriers\.log/, /^g\.realm\.loyal\.log/];      /* (the loyalty log: who asked and what was answered, history as the Steward's log is, M6.6) */
+  /^g\.realm\.beyond/, /^g\.bookLog/, /^g\.monsters\.named\[\]\.(downed|title|base)/, /^g\.trophies\[\]\.(site|name)/, /^g\.realm\.wall/, /^g\.realm\.steward\.(lastHire|log|books)/, /\.made\./, /^g\.realm\.loanLog/, /^g\.realm\.runs/, /^g\.realm\.tre\.(log|spent|notes)/, /^g\.realm\.treNote/, /^g\.realm\.games\.(log|past|results)/, /^g\.realm\.lists\.(log|past|crowned|champions)/, /^g\.realm\.ships/, /^g\.gearLog/, /^g\.realm\.backs/, /^g\.life\.log/, /^g\.realm\.wallSeen/, /^g\.realm\.(hallNews|news)/, /^g\.realm\.couriers\.log/, /^g\.realm\.loyal\.log/];      /* (the loyalty log: who asked and what was answered, history as the Steward's log is, M6.6) */
 export function dangling(g, n){ const out = new Set(), first = String(n);
   const walk = (o, p) => { if (o == null) return; if (typeof o === 'string'){ if (o === first || o.includes(first)) out.add(p); return; } if (typeof o !== 'object') return;
     for (const k of Object.keys(o)){ const q = Array.isArray(o) ? p + '[]' : p + '.' + k; if (!Array.isArray(o) && (k === first || k.includes(first))) out.add(q + ' (key)'); walk(o[k], q); } };
@@ -67,7 +67,7 @@ export async function sim(opts){
   if (others.length < 4) return [setupFail('dismiss', `seed ${seed} at day ${dayNo(g)} has only ${others.length} heroes who are not founders`, AT)];
   // a guild at rest at the hall: the Company home, no raid, nobody out
   const rest = () => { const c = clone(g); c.realm.trip = {phase: 'home', place: 'hall', party: c.company.members.slice(), carry: [], stand: {}, kind: 'move', readyAt: (c.clock || 0) + HOUR, restUntil: null}; c.realm.loans = []; c.realm.rejoin = []; c.realm.raids = Object.assign({}, c.realm.raids, {plan: null, live: null});
-    const P = Gr.storeOf(c, 'company'); P.splice(0, P.length);      /* (home: the pack empty, as it is once unpacked; what it held is no part of these cases) */
+    const P = Gr.storeOf(c, 'company'); P.splice(0, P.length); { const K = (c.company || {}).pack; if (K){ K.gems = []; K.relics = []; } }      /* (home: the pack empty, as it is once unpacked; what it held is no part of these cases) */
     for (const q of (c.squads || {}).list || []) q.trip = null; if (c.life) c.life.scene = null; return c; };
   const hero = c => Object.keys(c.heroes).find(n => !Co.isFounder(c, n) && !(c.company.members || []).includes(n));
   // refused, each with a plain why
