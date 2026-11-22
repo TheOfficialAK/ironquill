@@ -10,6 +10,10 @@
 # bold in place) and only gain detail. The new heroes are drawn whole at their final size on the map (40x40, feet at
 # 18,34); today's go through the rig's own row cut (view/rigdata.js PROP), so both are compared as the map draws them.
 #
+# Fourth pass (22 Nov, the user: the chunky townsfolk looked wrong): townsfolk and the household keep today's proportions,
+# body and face exactly, like the monsters (townsfolk, TOWN: today's sprite stamped exact, detail laid on, today's row cut);
+# the trader redrawn so, and a town guard and a smith added. The heroes stay as in the third pass.
+#
 # Run: python3 tools/art/sample330.py   (from the repo root; Pillow only)
 import json, math, os
 from PIL import Image, ImageDraw
@@ -644,42 +648,93 @@ def brynja(back=False):
     return c
 
 # ------------------------------------------------------------------ a market trader: stout, a straw hat, a basket of apples
-def trader(back=False):
-    c = C()
-    c.paint(P_([(14.8, 29), (17.8, 29), (17.6, 32.6), (15, 32.6)]), ['#9a9ac0', '#5e5e8a', '#40406a', '#2a2a46'], k=1)
-    c.paint(P_([(19, 29), (22, 29), (21.8, 32.6), (19.2, 32.6)]), ['#9a9ac0', '#5e5e8a', '#40406a', '#2a2a46'])
-    feet(c, DL, 14.2, 18.8, w=4)
-    # the round body in a madder tunic, a broad belt under the belly, the apron
-    c.paint(E_(18.4, 24.2, 6.6, 5.6), MAD, k=0 if not back else 1)
-    if not back:
-        c.paint(P_([(15, 21.4), (21.8, 21.4), (22.8, 29.6), (14.2, 29.6)]), LN)
-        for (x, y) in ((17, 24), (17, 27), (20, 26)): c.p(x, y, LN[2])
-        for (x, y) in L_(22.6, 19, 14.4, 26, .5): c.p(x, y, LE[1] if (x + y) % 2 else LE[0])     # the satchel's strap
-    for x in range(12, 25):
-        if c.get(x, 27): c.p(x, 27, DL[1])
-    c.p(18, 27, GD[1])
-    # short arms: the near one carries the basket
-    c.paint(L_(12.6, 21, 11.6, 25.4, 1.6), LN, k=1)
-    c.paint(E_(11.8, 26.4, 1.5, 1.4), SKIN, k=1)
-    c.paint(L_(24.2, 21, 25.8, 24.8, 1.6), LN)
-    # the satchel at the far hip
-    c.paint(P_([(9.4, 24.4), (13.2, 24.2), (13.4, 29), (9.6, 29.2)]), LE, k=1)
-    c.p(11, 25, GD[1])
-    # the basket of apples
-    c.paint(P_([(24, 24.6), (31, 24.6), (30.2, 29.4), (24.8, 29.4)]), WD)
-    for y in (26, 28):
-        for x in range(25, 31): c.p(x, y, WD[2] if (x + y) % 2 else WD[1])
-    for (x, y, col) in ((25, 23, CR[1]), (26, 23, CR[2]), (27, 23, '#a8f06a'), (28, 23, CR[1]), (29, 23, CR[2]), (26, 22, CR[0]), (28, 22, GD[1]), (30, 24, CR[2])): c.p(x, y, col)
-    for (x, y) in L_(24.4, 24, 26.4, 19.4, .4) + L_(30.6, 24, 28.6, 19.4, .4): c.p(x, y, WD[2])
-    c.paint(E_(25.6, 24.6, 1.4, 1.3), SKIN)
-    # the head: his own face and moustache from today, under a broad straw hat with a red band
-    today_head(c, 'Trader', back)
-    c.paint(P_([(10.4, 11.4), (27.4, 11.4), (26, 13.4), (11.8, 13.4)]), STRAW, k=0 if not back else 1)
-    c.paint(E_(18.6, 10.6, 4.4, 2.8, lambda x, y: y <= 11), STRAW, k=0 if not back else 1)
-    for x in range(14, 24):
-        if c.get(x, 11): c.p(x, 11, CR[1] if x < 19 else CR[2])
-    for x in range(12, 27, 2):
-        if c.get(x, 13): c.p(x, 13, STRAW[2])
+# ------------------------------------------------------------------ townsfolk (fourth pass, the user: today's proportions, body and face
+# exactly, like the monsters; only richer detail in the brighter colour, today's outline made bold in place). On today's
+# 26x40 canvas, feet at (13, 34); they go through the rig's row cut as today's do, so detail keeps off rows 17, 19, 27, 29, 31.
+TOWN = {'Trader': 'tf_man_a', 'Guard': 'tf_guard', 'Smith': 'tf_smith'}
+def townsfolk(who, back=False):
+    c = C(26, 40)
+    base = TOWN[who]
+    P = stamp_exact(c, bk(base) if back else base, 13, 34, 26, 40)
+    inner = {q for q in P if q not in c.edges}
+    def on(pts, col):
+        for (x, y) in pts:
+            if (x, y) in inner: c.p(x, y, col)
+    if who == 'Trader':
+        # a felt cap with a short brim, a linen collar, a canvas apron with its pocket and ties, the satchel's strap,
+        # a belt with a brass buckle and a purse, and a basket of apples on the arm
+        c.paint(E_(13.2, 4.4, 4.0, 1.8, lambda x, y: y <= 4), MAD, k=0 if not back else 1)
+        for x in range(9, 19):
+            if c.get(x, 5) or x in (16, 17, 18): c.p(x, 5, MAD[2] if x < 16 else MAD[3]) if not back or x < 17 else None
+        c.p(11, 3, MAD[0]); c.p(13, 4, GD[1]) if not back else None
+        on([(x, 11) for x in range(11, 16)], LN[1])
+        if not back:
+            on([(x, y) for x in range(11, 17) for y in range(14, 26)], LN[1])
+            for y in range(14, 26): on([(11, y)], LN[2]); on([(16, y)], LN[3])
+            on([(12, 23), (13, 23), (14, 23), (12, 24), (13, 24), (14, 24)], LN[2]); on([(13, 22)], LN[3])   # the apron's pocket
+            on([(x, y) for (x, y) in L_(17.4, 12, 10, 20.6, .5)], LE[1])
+            on([(17, 12), (16, 13)], LE[0])
+        else:
+            on([(x, y) for (x, y) in L_(9.6, 12, 17, 20.6, .5)], LE[2])
+            on([(12, 22), (14, 22), (13, 23)], LN[1])                                              # the apron's bow at the back
+        on([(x, 21) for x in range(8, 20)], DL[1]); on([(x, 22) for x in range(8, 20)], DL[2]) if False else None
+        if not back: on([(15, 21)], GD[0]); on([(16, 21)], GD[2])
+        c.paint(P_([(16.6, 22), (19, 22), (19.2, 24.6), (16.8, 24.6)]), LE, k=1 if back else 0)    # the purse
+        c.p(17, 22, GD[1])
+        # the basket of apples hanging from the near hand
+        c.paint(P_([(18.6, 23.2), (24.4, 23.2), (23.6, 26.6), (19.4, 26.6)]), WD)
+        for x in range(19, 24): c.p(x, 25, WD[2] if x % 2 else WD[1])
+        for (x, y, col) in ((19, 22, CR[1]), (20, 22, CR[2]), (21, 22, '#a8f06a'), (22, 22, CR[1]), (23, 22, CR[2]), (20, 21, CR[0])): c.p(x, y, col)
+        for (x, y) in ((19, 21), (24, 22), (23, 21)): c.p(x, y, WD[2])
+    elif who == 'Guard':
+        # the kettle hat riveted and rimmed, the town's arms on the tunic (a gold tower on blue), a belt and buckle, a
+        # sword at the hip, mail showing at the hem, leather bracers, the spear's steel bright and a pennant in the town's red
+        on([(x, 6) for x in range(4, 16)], ST[3])
+        on([(6, 5), (10, 4), (14, 5)], GD[1]); on([(8, 3), (9, 3)], '#ffffff')
+        if not back:
+            on([(x, y) for x in range(11, 15) for y in range(13, 17)], BL[1])
+            on([(11, 13), (11, 14), (11, 15)], BL[0]); on([(14, 14), (14, 15), (14, 16)], BL[2])
+            on([(12, 14), (13, 14), (12, 15), (13, 15), (12, 13), (13, 13)], GD[1]); on([(12, 13)], GD[0]); on([(13, 15)], GD[2])   # the tower
+            on([(x, 12) for x in range(10, 16)], GD[2])                                                 # the tunic's gilt collar
+        else:
+            c.paint(P_([(8.6, 11.6), (17.4, 11.6), (18.2, 24.6), (7.8, 24.6)]), CR, k=1)               # a short cloak down the back
+            for x in (10, 13, 16):
+                for y in range(14, 24): c.p(x, y, CR[3])
+            for x in range(9, 18): c.p(x, 12, GD[2])
+        on([(x, 21) for x in range(7, 19)], DL[1]); on([(x, 22) for x in range(7, 19)], DL[2]) if False else None
+        on([(13, 21), (14, 21)], GD[0] if not back else GD[2])
+        on([(x, 26) for x in range(7, 19) if x % 2], ST[2]); on([(x, 26) for x in range(7, 19) if not x % 2], ST[3])   # mail at the hem
+        on([(x, y) for (x, y) in ((7, 22), (8, 22), (17, 22), (18, 22))], DL[1])                       # bracers
+        c.paint(L_(5.4, 22, 4.2, 28.4, .8), DL, k=1)                                                    # the scabbard at the far hip
+        c.p(6, 21, GD[1]); c.p(5, 21, ST[2]); c.p(7, 21, ST[2]); c.p(4, 29, GD[2])
+        on([(x, y) for (x, y) in P if y <= 3 and x >= 18], ST[0])                                      # the spearhead's shine
+        for (x, y, col) in ((20, 4, CR[1]), (21, 4, CR[1]), (22, 5, CR[2]), (20, 5, CR[2]), (21, 5, CR[1]), (20, 6, CR[2]), (23, 5, CR[3])): c.p(x, y, col)
+    elif who == 'Smith':
+        # the leather apron studded and scorched, its straps over the shoulders, tongs in its pocket, leather bracers,
+        # a tool belt with a pouch, the hammer's head bright with a gleam and an ember still glowing on it
+        apron = [(x, y) for (x, y) in inner if 12 <= x <= 16 and 13 <= y <= 28] if not back else []
+        for (x, y) in apron:
+            c.p(x, y, LE[0] if x == 12 else LE[1] if x < 15 else LE[2] if x < 16 else LE[3])
+        for (x, y) in apron:
+            if y == 28: c.p(x, y, LE[3])
+        if not back:
+            on([(12, 13), (16, 13)], GD[1])                                                              # brass studs at the bib
+            on([(11, 12), (11, 13), (17, 12), (17, 13)], DL[1])                                          # the straps over the shoulders
+            on([(15, 22), (14, 23)], LE[3])                                                              # a scorch mark
+            on([(13, 24), (14, 24), (13, 25), (14, 25), (13, 26), (14, 26)], LE[2])                      # the pocket
+            on([(13, 23), (14, 22)], IR[1]); on([(14, 21)], IR[0])                                       # tongs in it
+        else:
+            on([(x, y) for (x, y) in L_(9.6, 12, 17, 21, .5) + L_(17, 12, 9.6, 21, .5)], DL[1])        # the straps crossed at the back
+            on([(13, 16), (13, 17)], GD[2])
+        on([(x, 21) for x in range(8, 19) if (x, 21) not in set(apron)], DL[2])
+        c.paint(P_([(6.6, 21.6), (9.4, 21.6), (9.6, 24.6), (6.8, 24.6)]), DL, k=1)                    # the pouch at the far hip
+        c.p(8, 22, GD[1])
+        hammer = [(x, y) for (x, y) in P if x >= 19 and 24 <= y <= 28]
+        for (x, y) in hammer:
+            if (x, y) in inner and y <= 26: c.p(x, y, ST[1] if y == 25 else ST[2])
+        on([(20, 25)], '#ffffff')
+        lit(c, 22, 25, '#ff9a3a') if (22, 25) in inner else None
+        on([(x, y) for (x, y) in ((7, 22), (8, 22), (18, 22), (19, 22))], DL[0])                       # bracers
     return c
 
 # ================================================================== the monsters (their own character, the same treatment)
@@ -858,8 +913,8 @@ def current(name):
         f.body = [n for n in ls if not n.startswith(('hw_', 'ho_'))]; f.weap = [n for n in ls if n.startswith('hw_')]; f.off = [n for n in ls if n.startswith('ho_')]
         f.bbody = [bk(n) for n in f.body]; f.bweap = [bk(n) for n in f.weap]; f.boff = [bk(n) for n in f.off]
         return f
-    if name == 'Trader':
-        f = Fig(name); f.body = ['tf_man_a']; f.bbody = [bk('tf_man_a')]; return f
+    if name in TOWN:
+        f = Fig(name); f.body = [TOWN[name]]; f.bbody = [bk(TOWN[name])]; return f
     if name == 'Skeleton':
         f = Fig(name, 30, 38, 14, 35, person=False); f.body = ['mb_undead_skel', 'mh_undead_helm', 'mw_maul']
         f.bbody = ['mw_maul', bk('mb_undead_skel'), bk('mh_undead_helm')]; return f
@@ -868,7 +923,7 @@ def current(name):
         im = Image.new('RGBA', (36, 30)); put(im, 'mq_beast_wolf', 17, 28); f.bbody = [im.transpose(Image.FLIP_LEFT_RIGHT)]; return f
 # each new figure drawn whole (its weapon held in the drawing); the head's rows (crown or helm to chin) for the head's share
 HEAD = {n: (None, 10 + HDY[n]) for n in HDY}                       # (the chin: today's row 10 moved down onto the body)
-DRAW = {'Brann': brann, 'Wren': wren, 'Odrin': odrin, 'Brynja': brynja, 'Trader': trader, 'Skeleton': skeleton}
+DRAW = {'Brann': brann, 'Wren': wren, 'Odrin': odrin, 'Brynja': brynja, 'Skeleton': skeleton}
 HELD = {'Brann': ('weap', lambda x, y: x >= 25), 'Wren': ('weap', lambda x, y: x >= 23), 'Odrin': ('weap', lambda x, y: x >= 26 or y <= 8 and x >= 24),
         'Brynja': ('weap', lambda x, y: x >= 28)}
 def new(name):
@@ -878,6 +933,9 @@ def new(name):
     if name == 'Skeleton':
         f = Fig(name, 30, 38, 14, 35, person=False); f.cut = False
         f.body = [skeleton().img()]; f.bbody = [skeleton(True).img()]
+        return f
+    if name in TOWN:                                     # today's figure, today's cut, richer detail
+        f = Fig(name); f.body = [townsfolk(name).img()]; f.bbody = [townsfolk(name, True).img()]
         return f
     f = Fig(name, FW, FH, FX, FY); f.cut = False
     f.body = [DRAW[name]().img()]; f.bbody = [DRAW[name](True).img()]
@@ -889,8 +947,8 @@ def longer(im, at=31, n=3):
         src = y + n if y <= at - n else at if y <= at else y
         out.paste(im.crop((0, src, im.width, src + 1)), (0, y))
     return out
-NAMES = ['Brann', 'Wren', 'Odrin', 'Brynja', 'Trader', 'Skeleton', 'Wolf']
-TITLE = {'Brann': 'Brann, paladin', 'Wren': 'Wren, ranger', 'Odrin': 'Odrin, mage', 'Brynja': 'Brynja, berserker', 'Trader': 'a market trader',
+NAMES = ['Brann', 'Wren', 'Odrin', 'Brynja', 'Trader', 'Guard', 'Smith', 'Skeleton', 'Wolf']
+TITLE = {'Brann': 'Brann, paladin', 'Wren': 'Wren, ranger', 'Odrin': 'Odrin, mage', 'Brynja': 'Brynja, berserker', 'Trader': 'a market trader', 'Guard': 'a town guard', 'Smith': 'a smith',
          'Skeleton': 'barrow soldier', 'Wolf': 'grave wolf (side-on)'}
 
 # ================================================================== measuring and the sheets
@@ -918,7 +976,7 @@ def head_share(f, today):
     """the head's share of the figure: from the top (helm, hood or hat) to the chin, over the whole height"""
     m = body_height(f)
     if not m: return None
-    if f.name in ('Skeleton', 'Wolf'): return None
+    if f.name in ('Skeleton', 'Wolf') or f.name in TOWN: return None
     chin = 10 if today else HEAD[f.name][1]
     if chin is None: return None
     return round((chin - m['top'] + 1)/m['height'], 2)

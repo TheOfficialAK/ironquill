@@ -21,39 +21,36 @@
 </head>
 <body>
 <main>
-<h1>Richer units: an art sample (third pass)</h1>
+<h1>Richer units: an art sample (fourth pass)</h1>
 <p>Every figure as the map draws it today, beside a new version. A mock-up for sign-off only: nothing in the game has changed. Made by
 <code>tools/art/sample330.py</code>.</p>
 
-<h2>What changed in this pass</h2>
+<h2>The rule in this pass</h2>
 <ul>
-  <li><strong>Faces stay as they are today.</strong> Each hero's head is the game's own face, skin, hair and beard layers from the atlas. They
-  are placed at 1x, unscaled and unchanged, and nothing about the face is redrawn. Today's head (about 10 px wide and 8 rows tall) already
-  fits the chunkier figure, so no scaling was needed. The trader wears today's townsfolk head (<code>tf_man_a</code>).</li>
-  <li><strong>Heroes and townsfolk keep pass two's look.</strong>
+  <li><strong>Heroes: chunky and stylised, with today's faces</strong> (as in pass three).
     <ul>
-      <li>A build per calling: the paladin broad behind a great kite shield, the ranger lean with a bow taller than she is, the mage slender
-      under a tall hat with a big crystal staff, the berserker hulking under a wolf pelt with an oversized axe, the trader stout.</li>
-      <li>Big readable gear.</li>
-      <li>Brighter colour.</li>
-      <li>A dark line between parts and a bold coloured outline (never black).</li>
-      <li>Glows that read at once.</li>
-    </ul>
-    The helms, hood and hats were refitted round today's heads.</li>
-  <li><strong>Monsters keep today's shapes exactly.</strong> The barrow soldier stands on today's own bones and skull, and the wolf is today's
-  own sprite, pixel for pixel in shape. They only gain detail, in brighter colour, with today's outline made bold in place:
-    <ul>
-      <li>the soldier: a dented nasal helm over a mail coif, a pauldron, a torn baldric, a fauld, a split shield, a notched sword, blue
-      eye-fire;</li>
-      <li>the wolf: a dark saddle, a ruff of tufts, a pale belly, an old scar, eye-fire, a bone talisman.</li>
+      <li>A build per calling: Brann broad behind a great kite shield, Wren lean with a bow taller than she is, Odrin slender under a tall
+      hat with a big crystal staff, Brynja hulking under a wolf pelt with an oversized axe.</li>
+      <li>Big readable gear, brighter colour, a dark line between parts, a bold coloured outline (never black) and glows.</li>
+      <li>Each hero's head is the game's own face, skin, hair and beard layers, at 1x and unscaled.</li>
     </ul></li>
-  <li><strong>Drawn at their final size.</strong> Today's heroes go through the rig's row cut (five rows taken out). The new heroes are drawn
-  at the size the map would show them, so in a build that cut would be off for them, and the rig's part rows set to the new proportions.</li>
+  <li><strong>Townsfolk and household: today's proportions, body and face exactly</strong>, like the monsters. Each is today's own sprite,
+  a touch brighter, with today's outline made bold in place. They only gain detail, and they go through the rig's row cut as they do today.
+    <ul>
+      <li>The trader: a felt cap, a linen collar, a canvas apron with its pocket and ties, a satchel's strap, a brass-buckled belt with a
+      purse, a basket of apples.</li>
+      <li>The town guard: a riveted kettle hat, the town's arms (a gold tower on blue) on the tunic, a gilt collar, mail at the hem, bracers,
+      a sword at the hip, a bright spearhead with a red pennant, and a short red cloak from behind.</li>
+      <li>The smith: a clean leather apron with brass studs, shoulder straps, a scorch mark, a pocket with tongs, bracers, a tool pouch, a
+      bright hammer head with an ember still glowing, and the straps crossed at the back.</li>
+    </ul></li>
+  <li><strong>Monsters: today's shapes exactly</strong> (as in pass three), with detail added: the barrow soldier's helm, mail, baldric,
+  shield, sword and eye-fire; the wolf's saddle, ruff, scar, eye-fire and talisman.</li>
 </ul>
 
 <h2>Figures at 4x, as the map draws them</h2>
 <figure><img src="figures_4x.png" width="1212" alt="Today and new, front and back, at 4x">
-<figcaption>Rows: today, new, today from behind, new from behind. Today's heroes have the rig's row cut applied; the new heroes are shown at their final size. Beasts stay side-on in the game, so the wolf's second pair faces the other way.</figcaption></figure>
+<figcaption>Rows: today, new, today from behind, new from behind. Today's figures and the new townsfolk have the rig's row cut applied; the new heroes are shown at their final size. Beasts stay side-on in the game, so the wolf's second pair faces the other way.</figcaption></figure>
 
 <h2>At 1x, the map's own size</h2>
 <figure><img src="figures_1x.png" alt="The figures at 1x"><figcaption>The true 1x file.</figcaption></figure>
@@ -70,28 +67,29 @@
 
 <h2>Heights, measured as the map draws them (pixels)</h2>
 <table>
-<tr><th>Figure</th><th>Today</th><th>New</th><th>Change</th><th>Head with its helm, hood or hat: today → new</th></tr>
-<tr><td>Brann, paladin</td><td>29</td><td>28</td><td>−1</td><td>14% → 36%</td></tr>
-<tr><td>Wren, ranger</td><td>30</td><td>30</td><td>0</td><td>17% → 40%</td></tr>
-<tr><td>Odrin, mage</td><td>31</td><td>32</td><td>+1</td><td>19% → 47% (the tall hat)</td></tr>
-<tr><td>Brynja, berserker</td><td>28</td><td>30</td><td>+2</td><td>11% → 40%</td></tr>
-<tr><td>A market trader</td><td>28</td><td>29</td><td>+1</td><td>11% → 38%</td></tr>
-<tr><td>Barrow soldier</td><td>35</td><td>35</td><td>0</td><td>today's shape</td></tr>
-<tr><td>Grave wolf</td><td>24</td><td>24</td><td>0</td><td>today's shape</td></tr>
+<tr><th>Figure</th><th>Today</th><th>New</th><th>Change</th><th>Notes</th></tr>
+<tr><td>Brann, paladin</td><td>29</td><td>28</td><td>−1</td><td style="text-align:left">chunky; head with helm 36% of the figure</td></tr>
+<tr><td>Wren, ranger</td><td>30</td><td>30</td><td>0</td><td style="text-align:left">chunky; head with hood 40%</td></tr>
+<tr><td>Odrin, mage</td><td>31</td><td>32</td><td>+1</td><td style="text-align:left">chunky; head with tall hat 47%</td></tr>
+<tr><td>Brynja, berserker</td><td>28</td><td>30</td><td>+2</td><td style="text-align:left">chunky; head with horned cap 40%</td></tr>
+<tr><td>A market trader</td><td>28</td><td>29</td><td>+1</td><td style="text-align:left">today's body; the cap adds 1</td></tr>
+<tr><td>A town guard</td><td>31</td><td>31</td><td>0</td><td style="text-align:left">today's body</td></tr>
+<tr><td>A smith</td><td>27</td><td>27</td><td>0</td><td style="text-align:left">today's body</td></tr>
+<tr><td>Barrow soldier</td><td>35</td><td>35</td><td>0</td><td style="text-align:left">today's shape</td></tr>
+<tr><td>Grave wolf</td><td>24</td><td>24</td><td>0</td><td style="text-align:left">today's shape</td></tr>
 </table>
-<p>Every figure stands on the same row as today. Weapons and staffs are left out of the heights. The heroes' heads are today's own, at the
-same size. Today the rig's cut leaves the body long, so the head is a small share of the figure. On the new short bodies, the head with its
-helm, hood or hat makes up 36 to 40% of the figure, or 47% under Odrin's tall hat.</p>
+<p>Every figure stands on the same row as today. Weapons, staffs and the guard's spear are left out of the heights.</p>
 
 <h2>Quality gate</h2>
 <ul>
   <li>The sample's own check: no pure black, no half-transparent pixels, no stray pixels in any figure or icon. Result: 0 problems.</li>
-  <li>The pixel-world-design skill's <code>lint.py</code> on every new figure (front and back) and icon: 0 errors and 9 warnings, the same
-  count as today's figures.
+  <li>The pixel-world-design skill's <code>lint.py</code> on every new figure (front and back) and icon: 0 errors and 12 warnings. Today's
+  same nine figures give 0 errors and 11 warnings.
     <ul>
-      <li>Uneven stair-steps on the shield's point, the trader's hat brim and the sword icon.</li>
-      <li>The colour count a little over budget on the soldier and the trader.</li>
-      <li>A short outline-only stroke under Odrin's hat brim from behind.</li>
+      <li>Most warnings are colour counts a little over budget on the townsfolk and the soldier, from the brightened colours plus the
+      added detail.</li>
+      <li>The rest are uneven stair-steps on Brann's shield point and the sword icon, and short outline-only strokes on the guard's cloak
+      and under Odrin's hat brim from behind.</li>
     </ul></li>
 </ul>
 

@@ -144,8 +144,8 @@
    "top": 7,
    "bottom": 35,
    "height": 29,
-   "left": 8,
-   "right": 31
+   "left": 6,
+   "right": 25
   },
   "today_back": {
    "top": 8,
@@ -158,11 +158,77 @@
    "top": 7,
    "bottom": 35,
    "height": 29,
-   "left": 8,
-   "right": 31
+   "left": 6,
+   "right": 25
   },
-  "head_share_today": 0.11,
-  "head_share_new": 0.38
+  "head_share_today": null,
+  "head_share_new": null
+ },
+ {
+  "name": "Guard",
+  "today": {
+   "top": 5,
+   "bottom": 35,
+   "height": 31,
+   "left": 6,
+   "right": 21
+  },
+  "new": {
+   "top": 5,
+   "bottom": 35,
+   "height": 31,
+   "left": 2,
+   "right": 24
+  },
+  "today_back": {
+   "top": 5,
+   "bottom": 35,
+   "height": 31,
+   "left": 6,
+   "right": 21
+  },
+  "new_back": {
+   "top": 5,
+   "bottom": 35,
+   "height": 31,
+   "left": 2,
+   "right": 24
+  },
+  "head_share_today": null,
+  "head_share_new": null
+ },
+ {
+  "name": "Smith",
+  "today": {
+   "top": 9,
+   "bottom": 35,
+   "height": 27,
+   "left": 7,
+   "right": 21
+  },
+  "new": {
+   "top": 9,
+   "bottom": 35,
+   "height": 27,
+   "left": 6,
+   "right": 21
+  },
+  "today_back": {
+   "top": 9,
+   "bottom": 35,
+   "height": 27,
+   "left": 7,
+   "right": 21
+  },
+  "new_back": {
+   "top": 9,
+   "bottom": 35,
+   "height": 27,
+   "left": 6,
+   "right": 21
+  },
+  "head_share_today": null,
+  "head_share_new": null
  },
  {
   "name": "Skeleton",
