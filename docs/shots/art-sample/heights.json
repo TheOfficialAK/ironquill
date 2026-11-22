@@ -9,9 +9,9 @@
    "right": 22
   },
   "new": {
-   "top": 6,
+   "top": 8,
    "bottom": 35,
-   "height": 30,
+   "height": 28,
    "left": 5,
    "right": 24
   },
@@ -23,14 +23,14 @@
    "right": 22
   },
   "new_back": {
-   "top": 6,
+   "top": 8,
    "bottom": 35,
-   "height": 30,
+   "height": 28,
    "left": 5,
    "right": 24
   },
-  "head_share_today": 0.21,
-  "head_share_new": 0.43
+  "head_share_today": 0.14,
+  "head_share_new": 0.36
  },
  {
   "name": "Wren",
@@ -42,9 +42,9 @@
    "right": 22
   },
   "new": {
-   "top": 7,
+   "top": 6,
    "bottom": 35,
-   "height": 29,
+   "height": 30,
    "left": 9,
    "right": 22
   },
@@ -56,14 +56,14 @@
    "right": 22
   },
   "new_back": {
-   "top": 7,
+   "top": 6,
    "bottom": 35,
-   "height": 29,
+   "height": 30,
    "left": 10,
    "right": 22
   },
-  "head_share_today": 0.23,
-  "head_share_new": 0.41
+  "head_share_today": 0.17,
+  "head_share_new": 0.4
  },
  {
   "name": "Odrin",
@@ -95,8 +95,8 @@
    "left": 10,
    "right": 25
   },
-  "head_share_today": 0.26,
-  "head_share_new": 0.5
+  "head_share_today": 0.19,
+  "head_share_new": 0.47
  },
  {
   "name": "Brynja",
@@ -128,8 +128,8 @@
    "left": 7,
    "right": 27
   },
-  "head_share_today": 0.18,
-  "head_share_new": 0.47
+  "head_share_today": 0.11,
+  "head_share_new": 0.4
  },
  {
   "name": "Trader",
@@ -161,8 +161,8 @@
    "left": 8,
    "right": 31
   },
-  "head_share_today": 0.18,
-  "head_share_new": 0.45
+  "head_share_today": 0.11,
+  "head_share_new": 0.38
  },
  {
   "name": "Skeleton",
@@ -177,8 +177,8 @@
    "top": 1,
    "bottom": 35,
    "height": 35,
-   "left": 5,
-   "right": 24
+   "left": 2,
+   "right": 25
   },
   "today_back": {
    "top": 1,
@@ -191,11 +191,11 @@
    "top": 1,
    "bottom": 35,
    "height": 35,
-   "left": 5,
-   "right": 24
+   "left": 2,
+   "right": 25
   },
-  "head_share_today": 0.4,
-  "head_share_new": 0.4
+  "head_share_today": null,
+  "head_share_new": null
  },
  {
   "name": "Wolf",
@@ -207,10 +207,10 @@
    "right": 35
   },
   "new": {
-   "top": 3,
+   "top": 5,
    "bottom": 28,
-   "height": 26,
-   "left": 1,
+   "height": 24,
+   "left": 2,
    "right": 35
   },
   "today_back": {
@@ -221,13 +221,13 @@
    "right": 33
   },
   "new_back": {
-   "top": 3,
+   "top": 5,
    "bottom": 28,
-   "height": 26,
+   "height": 24,
    "left": 0,
-   "right": 34
+   "right": 33
   },
-  "head_share_today": 0.33,
+  "head_share_today": null,
   "head_share_new": null
  }
 ]

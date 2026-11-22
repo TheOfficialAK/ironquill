@@ -21,36 +21,39 @@
 </head>
 <body>
 <main>
-<h1>Richer units: an art sample (second pass)</h1>
-<p>Every figure as the map draws it today, beside a new version in a chunky, stylised look. A mock-up for sign-off only: nothing in the
-game has changed. Made by <code>tools/art/sample330.py</code>.</p>
+<h1>Richer units: an art sample (third pass)</h1>
+<p>Every figure as the map draws it today, beside a new version. A mock-up for sign-off only: nothing in the game has changed. Made by
+<code>tools/art/sample330.py</code>.</p>
 
 <h2>What changed in this pass</h2>
 <ul>
-  <li><strong>Chunky proportions.</strong> Big heads, short bodies, and oversized shoulders, weapons and shields where they suit. Each figure's
-  whole height stays within 2 px of today's, so it still fits the buildings and furniture.</li>
-  <li><strong>A build per calling.</strong>
+  <li><strong>Faces stay as they are today.</strong> Each hero's head is the game's own face, skin, hair and beard layers from the atlas. They
+  are placed at 1x, unscaled and unchanged, and nothing about the face is redrawn. Today's head (about 10 px wide and 8 rows tall) already
+  fits the chunkier figure, so no scaling was needed. The trader wears today's townsfolk head (<code>tf_man_a</code>).</li>
+  <li><strong>Heroes and townsfolk keep pass two's look.</strong>
     <ul>
-      <li>Brann the paladin: broad and armoured, behind a great kite shield.</li>
-      <li>Wren the ranger: lean, hooded, with a bow taller than she is.</li>
-      <li>Odrin the mage: slender under a tall bent hat, with a big crystal staff.</li>
-      <li>Brynja the berserker: hulking under a wolf pelt, with horns and an oversized axe.</li>
-      <li>The trader: stout and round, with a straw hat.</li>
-      <li>The barrow soldier: a big skull on long shins, with an oversized sword.</li>
-      <li>The wolf: chunky, with a heavy ruff.</li>
+      <li>A build per calling: the paladin broad behind a great kite shield, the ranger lean with a bow taller than she is, the mage slender
+      under a tall hat with a big crystal staff, the berserker hulking under a wolf pelt with an oversized axe, the trader stout.</li>
+      <li>Big readable gear.</li>
+      <li>Brighter colour.</li>
+      <li>A dark line between parts and a bold coloured outline (never black).</li>
+      <li>Glows that read at once.</li>
+    </ul>
+    The helms, hood and hats were refitted round today's heads.</li>
+  <li><strong>Monsters keep today's shapes exactly.</strong> The barrow soldier stands on today's own bones and skull, and the wolf is today's
+  own sprite, pixel for pixel in shape. They only gain detail, in brighter colour, with today's outline made bold in place:
+    <ul>
+      <li>the soldier: a dented nasal helm over a mail coif, a pauldron, a torn baldric, a fauld, a split shield, a notched sword, blue
+      eye-fire;</li>
+      <li>the wolf: a dark saddle, a ruff of tufts, a pale belly, an old scar, eye-fire, a bone talisman.</li>
     </ul></li>
-  <li><strong>Big shapes first, then a few details.</strong> Details include a trim, a buckle, a gem, a rune or a scar.</li>
-  <li><strong>Colour and outline.</strong> Colours are brighter and more saturated, close to the game's own hues. Each part has clear lit and
-  shaded halves, and metal has bright highlights. A dark line separates the parts, and a bold coloured outline (never black) goes round the
-  whole figure. Glows (gems, runes, eyes) carry no outline, so they read at once.</li>
-  <li><strong>Drawn at their final size.</strong> Today's tall figures go through the rig's row cut (five rows taken out). The new ones are
-  drawn at the size the map would show them, so in a build that cut would be off for them, and the rig's part rows would be set to the new
-  proportions.</li>
+  <li><strong>Drawn at their final size.</strong> Today's heroes go through the rig's row cut (five rows taken out). The new heroes are drawn
+  at the size the map would show them, so in a build that cut would be off for them, and the rig's part rows set to the new proportions.</li>
 </ul>
 
 <h2>Figures at 4x, as the map draws them</h2>
 <figure><img src="figures_4x.png" width="1212" alt="Today and new, front and back, at 4x">
-<figcaption>Rows: today, new, today from behind, new from behind. Today's figures have the rig's row cut applied; the new ones are shown at their final size. Beasts stay side-on in the game, so the wolf's second pair faces the other way.</figcaption></figure>
+<figcaption>Rows: today, new, today from behind, new from behind. Today's heroes have the rig's row cut applied; the new heroes are shown at their final size. Beasts stay side-on in the game, so the wolf's second pair faces the other way.</figcaption></figure>
 
 <h2>At 1x, the map's own size</h2>
 <figure><img src="figures_1x.png" alt="The figures at 1x"><figcaption>The true 1x file.</figcaption></figure>
@@ -68,23 +71,28 @@ game has changed. Made by <code>tools/art/sample330.py</code>.</p>
 <h2>Heights, measured as the map draws them (pixels)</h2>
 <table>
 <tr><th>Figure</th><th>Today</th><th>New</th><th>Change</th><th>Head with its helm, hood or hat: today → new</th></tr>
-<tr><td>Brann, paladin</td><td>29</td><td>30</td><td>+1</td><td>21% → 43%</td></tr>
-<tr><td>Wren, ranger</td><td>30</td><td>29</td><td>−1</td><td>23% → 41%</td></tr>
-<tr><td>Odrin, mage</td><td>31</td><td>32</td><td>+1</td><td>26% → 50% (the tall hat)</td></tr>
-<tr><td>Brynja, berserker</td><td>28</td><td>30</td><td>+2</td><td>18% → 47% (the horns)</td></tr>
-<tr><td>A market trader</td><td>28</td><td>29</td><td>+1</td><td>18% → 45% (the hat)</td></tr>
-<tr><td>Barrow soldier</td><td>35</td><td>35</td><td>0</td><td>40% → 40%</td></tr>
-<tr><td>Grave wolf</td><td>24</td><td>26</td><td>+2</td><td>–</td></tr>
+<tr><td>Brann, paladin</td><td>29</td><td>28</td><td>−1</td><td>14% → 36%</td></tr>
+<tr><td>Wren, ranger</td><td>30</td><td>30</td><td>0</td><td>17% → 40%</td></tr>
+<tr><td>Odrin, mage</td><td>31</td><td>32</td><td>+1</td><td>19% → 47% (the tall hat)</td></tr>
+<tr><td>Brynja, berserker</td><td>28</td><td>30</td><td>+2</td><td>11% → 40%</td></tr>
+<tr><td>A market trader</td><td>28</td><td>29</td><td>+1</td><td>11% → 38%</td></tr>
+<tr><td>Barrow soldier</td><td>35</td><td>35</td><td>0</td><td>today's shape</td></tr>
+<tr><td>Grave wolf</td><td>24</td><td>24</td><td>0</td><td>today's shape</td></tr>
 </table>
-<p>Every figure still stands on the same row. Weapons and staffs are left out of the heights. The head alone, from crown to chin, is about a
-third of the figure. Counted with its helm, hood or hat it comes to 41 to 50%.</p>
+<p>Every figure stands on the same row as today. Weapons and staffs are left out of the heights. The heroes' heads are today's own, at the
+same size. Today the rig's cut leaves the body long, so the head is a small share of the figure. On the new short bodies, the head with its
+helm, hood or hat makes up 36 to 40% of the figure, or 47% under Odrin's tall hat.</p>
 
 <h2>Quality gate</h2>
 <ul>
   <li>The sample's own check: no pure black, no half-transparent pixels, no stray pixels in any figure or icon. Result: 0 problems.</li>
-  <li>The pixel-world-design skill's <code>lint.py</code> on every new figure (front and back) and icon: 0 errors and 6 warnings (today's
-  figures have 9). The warnings are uneven stair-steps on the shield's point and the trader's hat brim, and the trader's colour count a little
-  over budget.</li>
+  <li>The pixel-world-design skill's <code>lint.py</code> on every new figure (front and back) and icon: 0 errors and 9 warnings, the same
+  count as today's figures.
+    <ul>
+      <li>Uneven stair-steps on the shield's point, the trader's hat brim and the sword icon.</li>
+      <li>The colour count a little over budget on the soldier and the trader.</li>
+      <li>A short outline-only stroke under Odrin's hat brim from behind.</li>
+    </ul></li>
 </ul>
 
 <h2>Notes</h2>
