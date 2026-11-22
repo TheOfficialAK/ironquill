@@ -14,6 +14,11 @@
 # body and face exactly, like the monsters (townsfolk, TOWN: today's sprite stamped exact, detail laid on, today's row cut);
 # the trader redrawn so, and a town guard and a smith added. The heroes stay as in the third pass.
 #
+# Fifth pass (22 Nov, the user): only the berserker stays chunky; Brann, Wren and Odrin are back on today's bodies with the
+# first pass's layered gear in the brighter ramps and bold outline (brann_r, wren_r, odrin_r); the weapons far more detailed,
+# with the game's rarity glows (sword by RAR, bow_epic, staff_leg, Brynja's axe), Brann's sword at three rarities
+# (sheet_rarity), and the six icons richer.
+#
 # Run: python3 tools/art/sample330.py   (from the repo root; Pillow only)
 import json, math, os
 from PIL import Image, ImageDraw
@@ -637,7 +642,10 @@ def brynja(back=False):
     P = c.paint(bit, ST, cut=(.3, .65))
     for (x, y) in P:
         if (x + 1, y) not in set(bit): c.p(x, y, '#ffffff' if y < 11 else ST[0] if y < 15 else ST[1])
-    lit(c, 33, 11, '#ff7a3a'); lit(c, 33, 12, '#ffd060'); lit(c, 34, 12, '#ff7a3a')
+    lit(c, 33, 11, '#ff7a3a'); lit(c, 33, 12, '#ffd060'); lit(c, 34, 12, '#ff7a3a'); lit(c, 33, 13, '#ff7a3a'); lit(c, 34, 10, '#ffd060')
+    for (x, y) in bit:
+        if (x + 1, y) not in set(bit) and y % 2: lit(c, x, y, '#fff6dc')                         # the honed edge's shimmer
+    mote(c, 38, 4, '#ffd060', '#ff7a3a'); mote(c, 36, 16, '#ffd060', '#ff5a2a')                   # embers rising off it
     c.paint(P_([(28.4, 10.4), (25.4, 11.6), (28.4, 12.8)]), IR)
     c.p(29, 8, IR[0]); c.p(30, 8, IR[1])
     if not back:
@@ -737,6 +745,353 @@ def townsfolk(who, back=False):
         on([(x, y) for (x, y) in ((7, 22), (8, 22), (18, 22), (19, 22))], DL[0])                       # bracers
     return c
 
+# ================================================================== fifth pass (22 Nov, the user): only Brynja stays chunky
+# Brann, Wren and Odrin are back on today's bodies (the game's own skin, face, hair and beard layers; today's 26x40 figure
+# through the rig's row cut), the first pass's layered gear redrawn in the brighter ramps with a bold coloured outline on
+# every layer (C). The weapons get far more detail, and the glows the game gives rarer gear: a rune or gem lit, an edge's
+# shimmer, a soft aura of sparse dots beside a legendary piece, motes in pairs; glows are never outlined and never more
+# than a pixel or two deep, so a fight never whites out. Brann's sword is drawn at three rarities for the step-up sheet.
+# the first pass's ramp names, now the brighter ones
+STEEL, DSTEEL, GOLD, BRASS, ROYAL, WHITE, CRIM = ST, IR, GD, GD[:4], BL, WH, CR
+FOREST, MOSS, LEATH, DLEATH, ARCANE, NIGHT = GR, MS, LE, DL, VI, NV
+WOOD, DWOOD, LINEN, BONE, RUST, GFUR = WD, DW, LN, BN, RU, FU
+RAR = {   # what each rarity adds to a weapon: the fittings' ramp, a rune's light and dark, an aura, the grip's wrap
+    'com': {'fit': IR, 'rune': None, 'aura': None, 'wrap': (DL[0], DL[2]), 'gem': None, 'shimmer': None},
+    'epi': {'fit': GD, 'rune': ('#d6b8ff', '#9a6aff'), 'aura': '#6a48d0', 'wrap': (CR[1], GD[1]), 'gem': ('#e8d8ff', '#a070ff'), 'shimmer': '#efe6ff'},
+    'leg': {'fit': GD, 'rune': ('#fff0a0', '#ff9a3a'), 'aura': '#e0a030', 'wrap': (CR[1], GD[0]), 'gem': ('#fff0b0', '#ff7a2a'), 'shimmer': '#fff6c8'}}
+def mote(c, x, y, a, b):
+    """a mote of light: two pixels, never alone (a lone pixel reads as dirt)"""
+    lit(c, x, y, a); lit(c, x, y + 1, b)
+def sword(rar='epi'):
+    """a longsword held upright in the fist at (20.8, 21): a three-column blade (the lit edge, the fuller's groove, the shaded
+    edge) tapering to its point, a ricasso, a guard (iron, or gold with curled quillons at legendary), a wrapped grip, a
+    pommel; at epic runes lit in the fuller and a gem in the pommel, at legendary a shimmering edge, a sparse aura and motes"""
+    R = RAR[rar]; w = C(32, 40)
+    w.p(21, 3, ST[1]); w.p(20, 4, ST[0]); w.p(21, 4, ST[1]); w.p(22, 4, ST[2])                 # the point
+    for y in range(5, 18):
+        w.p(20, y, ST[0]); w.p(21, y, (ST[3] if 7 <= y <= 15 else ST[1])); w.p(22, y, ST[2] if y < 15 else ST[3])
+    for y in (16, 17): w.p(21, y, ST[1])                                                         # the ricasso
+    F = R['fit']
+    for x in range(17, 26): w.p(x, 18, F[1] if x < 21 else F[2] if x < 24 else F[3])            # the guard
+    w.p(17, 18, F[0])
+    if rar == 'leg':
+        w.p(17, 17, F[1]); w.p(25, 17, F[2]); w.p(16, 17, F[0]); w.p(26, 17, F[3])               # curled quillons
+        w.p(21, 18, GD[0]); lit(w, 21, 19, '#ff5a3a')                                            # a stone set in the cross
+    for y in (19, 20, 21, 22):
+        w.p(21, y, R['wrap'][0] if y % 2 else R['wrap'][1]); w.p(22, y, DL[2] if y % 2 else DL[3])  # the wrapped grip
+    if rar == 'leg': w.p(21, 19, R['wrap'][0])
+    if R['gem']:
+        lit(w, 21, 23, R['gem'][0]); lit(w, 22, 23, R['gem'][1]); w.p(20, 23, F[2]); w.p(23, 23, F[3])   # the pommel's gem in its setting
+    else:
+        w.p(21, 23, F[1]); w.p(22, 23, F[2])
+    if R['rune']:
+        for i, y in enumerate((8, 10, 12, 14) if rar == 'leg' else (9, 12, 15)):
+            lit(w, 21, y, R['rune'][i % 2])                                                      # runes down the fuller
+    if R['shimmer']:
+        for y in range(5, 17, 1 if rar == 'leg' else 3):
+            if rar != 'leg' or y % 2: lit(w, 20, y, '#ffffff' if y % 4 == 1 else R['shimmer'])   # the edge's shimmer
+    if rar == 'epi':
+        for y in (8, 13): lit(w, 23, y, R['aura'])
+    if rar == 'leg':
+        for y in (6, 9, 12, 15): lit(w, 19, y, '#ffd060' if y % 2 else R['aura'])               # a sparse aura either side
+        for y in (7, 10, 13): lit(w, 23, y, R['aura'])
+        mote(w, 18, 4, '#fff6c0', '#ffc050'); mote(w, 24, 9, '#fff6c0', '#ffb040')
+    return w
+def bow_epic():
+    """Wren's recurve, an epic piece: layered limbs (the lit belly, the shaded back), horn nocks, a gold-bound grip, the
+    string, an arrow nocked across the hand with its steel head and red and white fletching; a leaf rune glowing green on
+    each limb"""
+    w = C(32, 40)
+    stave = [(20, 9), (21, 10), (22, 11), (23, 12), (23, 13), (23, 14), (23, 15), (22, 16), (22, 17), (21, 18), (21, 19), (21, 20), (21, 21), (21, 22),
+             (22, 23), (22, 24), (23, 25), (23, 26), (23, 27), (23, 28), (22, 29), (21, 30), (20, 31)]
+    for i, (x, y) in enumerate(stave):
+        w.p(x, y, WD[0] if i in (3, 4, 15, 16) else WD[1]); w.p(x + 1, y, WD[2]) if 2 < i < 20 else None
+    for (x, y) in ((19, 8), (19, 32)): w.p(x, y, BN[0])                                          # horn nocks
+    w.p(20, 9, BN[1]); w.p(20, 31, BN[2]); w.p(20, 8, BN[2])
+    for y in (19, 20, 21): w.p(21, y, DL[0] if y == 20 else DL[1]); w.p(22, y, DL[2])          # the grip
+    w.p(21, 18, GD[1]); w.p(21, 22, GD[2])                                                       # gold bindings
+    for y in range(9, 32): w.p(19, y, LN[1] if y % 4 == 0 else LN[2])                            # the string
+    lit(w, 24, 13, '#c8ff8a'); lit(w, 24, 14, '#6ad84a'); lit(w, 24, 26, '#c8ff8a'); lit(w, 24, 27, '#6ad84a')   # leaf runes on the limbs
+    for x in range(18, 25): w.p(x, 20, DW[0] if x % 2 else DW[1])                                # the arrow's shaft across the hand
+    w.p(25, 20, ST[0]); w.p(26, 20, ST[1]); w.p(25, 19, ST[2]); w.p(25, 21, ST[3])               # its steel head
+    for (x, y, col) in ((16, 19, CR[1]), (17, 19, WH[0]), (16, 21, CR[2]), (17, 21, WH[1]), (17, 20, DW[1])): w.p(x, y, col)   # fletching
+    return w
+def staff_leg():
+    """Odrin's staff, a legendary piece: gnarled wood with a spiral carving, three silver bands, a cage of roots round a
+    faceted crystal that glows, a sparse ring of light round it and motes rising"""
+    w = C(32, 40)
+    for y in range(11, 36):
+        x = 21 + (1 if 15 <= y <= 18 else 0) - (1 if y >= 30 else 0)
+        w.p(x, y, DW[1] if y % 4 else DW[0]); w.p(x + 1, y, DW[2])
+        if y % 3 == 0: w.p(x + (y // 3) % 2, y, DW[3])                                          # the spiral carving
+    for y in (14, 22, 28):
+        x = 21 + (1 if 15 <= y <= 18 else 0) - (1 if y >= 30 else 0)
+        w.p(x, y, ST[0]); w.p(x + 1, y, ST[2])                                                   # silver bands
+    for (x, y) in ((19, 9), (24, 9), (19, 8), (24, 8), (20, 10), (23, 10), (20, 5), (23, 5)): w.p(x, y, DW[1] if x < 22 else DW[2])   # the roots' claws
+    for (x, y, cc) in ((21, 5, '#ffffff'), (22, 5, '#c8f6ff'), (21, 6, '#e8fcff'), (22, 6, '#7ee8ff'), (20, 7, '#9ef0ff'), (21, 7, '#5ad2ff'),
+                       (22, 7, '#2ab0e8'), (23, 7, '#1868c0'), (21, 8, '#2ab0e8'), (22, 8, '#1868c0'), (21, 9, '#1464a8'), (22, 9, '#123c7a')):
+        lit(w, x, y, cc)                                                                         # the faceted crystal
+    for (x, y) in ((19, 6), (24, 6), (20, 3), (23, 3)): lit(w, x, y, '#3a8ad8')                  # a sparse ring of light
+    mote(w, 18, 2, '#e8fcff', '#7ee8ff'); mote(w, 25, 3, '#e8fcff', '#7ee8ff')
+    return w
+
+# ------------------------------------------------------------------ Brann, the paladin
+def brann_r(back=False, rar='epi'):
+    L = {}
+    # the cape: royal blue lined in white, from the shoulders to the calves (behind him from the front, over him from behind)
+    c = C(32, 40)
+    if not back:
+        poly(c, [(9.2, 13.2), (17.8, 13.2), (19.4, 22), (19.8, 30.5), (17.4, 31.6), (13.4, 30.8), (8.8, 31.6), (6.8, 30.4), (7.6, 22)], ROYAL, 1)
+        for y in range(16, 31, 3): c.p(7 + (y % 2), y, ROYAL[0])                 # the folds' lit edges
+        for (x, y) in ((19, 27), (19, 28), (18, 29), (7, 29), (7, 28)): c.p(x, y, WHITE[1])  # the lining turned at the hem
+    else:
+        poly(c, [(9.2, 12.6), (17.6, 12.6), (19.2, 21), (19.6, 31), (17.2, 32.2), (13.4, 31.4), (9.2, 32.2), (7, 31), (7.6, 21)], ROYAL)
+        for x in (10, 13, 16):                                                  # deep folds down the back
+            for y in range(17, 31): c.p(x + (1 if y > 25 and x > 13 else 0), y, ROYAL[2] if y % 4 else ROYAL[3])
+        for x in (11, 14, 17):
+            for y in range(18, 30, 2): c.p(x, y, ROYAL[0])
+        for x in range(8, 19): c.p(x, 13, GOLD[1] if x % 3 else GOLD[0])          # the gold clasp-chain across the shoulders
+        # the sun of the order worked on the cape
+        for (x, y) in ell(13.5, 20.5, 2.2, 2.2): c.p(x, y, GOLD[2])
+        for (x, y) in ell(13.2, 20.2, 1.2, 1.2): c.p(x, y, GOLD[0])
+        for (x, y) in ((13, 17), (13, 24), (10, 20), (16, 21), (11, 18), (16, 18), (11, 23), (16, 23)): c.p(x, y, GOLD[1])
+    L['cape'] = c
+    # the plate: breastplate over a white surcoat, faulds, cuisses, greaves and sabatons
+    p = C(32, 40)
+    legs(p, STEEL, .25, 1)
+    for (x, y) in ((15, 28), (11, 28)): p.p(x, y, STEEL[0])                     # the poleyns' shine
+    for (x, y) in ((14, 30), (15, 30), (16, 30), (10, 30), (11, 30), (12, 30)): p.p(x, y, STEEL[3])  # the greaves' top edge
+    boots_shape(p, STEEL, 30.4, 1)
+    for x in (15, 16): p.p(x, 33, STEEL[0])
+    # the surcoat's skirt in white and blue below the faulds
+    sk = poly(p, [(9.6, 22.4), (17.4, 22.4), (18.2, 27.4), (13.4, 26.6), (8.8, 27.4)], WHITE)
+    for y in range(23, 28): p.a[y][13] = ROYAL[1] if p.get(13, y) else None; p.p(14, y, ROYAL[2]) if p.get(14, y) else None
+    for x in range(9, 19):
+        if p.get(x, 26): p.p(x, 26, GOLD[1] if x < 14 else GOLD[2])              # the hem's gold
+    if not back:
+        torso(p, STEEL, .5, 12.8, 22.6)
+        for (x, y) in seg(13.6, 13.4, 13.6, 21.4, .1): p.p(x, y, STEEL[1] if y < 17 else STEEL[2])  # the ridge
+        for (x, y) in ((12, 14), (12, 15), (11, 15), (13, 14)): p.p(x, y, STEEL[0])                   # the specular on the chest's curve
+        for x in range(10, 18):                                                                     # the gilt neck rim
+            if p.get(x, 13): p.p(x, 13, GOLD[1] if x < 14 else GOLD[2])
+        p.p(11, 13, GOLD[0])
+        for x in range(10, 18):                                                                     # the plackart's edge
+            if p.get(x, 20): p.p(x, 20, STEEL[3])
+        # the order's sun on the breast, gold
+        for (x, y) in ((13, 15), (14, 15), (13, 16), (14, 16), (12, 16), (15, 16), (13, 14), (14, 18), (13, 18)): p.p(x, y, GOLD[1])
+        p.p(13, 15, GOLD[0]); p.p(14, 16, GOLD[2])
+        # the sword belt: leather, a gold buckle, a pouch at the hip
+        for x in range(10, 18):
+            if p.get(x, 21) or x in (10, 17): p.p(x, 21, LEATH[2]); p.p(x, 22, LEATH[3])
+        p.p(13, 21, GOLD[0]); p.p(14, 21, GOLD[1]); p.p(13, 22, GOLD[2]); p.p(14, 22, GOLD[3])
+        band(p, [(16, 22), (17, 22), (16, 23), (17, 23), (16, 24), (17, 24)], LEATH); p.p(16, 22, LEATH[0]); p.p(17, 23, BRASS[1])
+        # the faulds: three lames under the belt
+        for y in (23, 25):
+            for x in range(10, 18):
+                if p.get(x, y): p.p(x, y, STEEL[3] if x > 13 else STEEL[2])
+    else:
+        torso(p, STEEL, .5, 12.8, 22.6, 1)
+        for x in range(10, 18): p.p(x, 21, LEATH[2]); p.p(x, 22, LEATH[3])
+    # pauldrons: big layered shoulders, gold edged, the near one lit
+    for (cx, kk, R2) in ((SH_F[0] - .2, 1, STEEL), (SH_N[0] + .4, 0, STEEL)):
+        P = blob(p, cx, 14.4, 2.5, 2.0, R2, kk, cond=lambda x, y: y <= 16)
+        for (x, y) in P:
+            if (x, y + 1) not in P: p.p(x, y, GOLD[2] if kk else GOLD[1])
+        p.p(int(cx) - 1, 13, STEEL[0])
+    # vambraces and rerebraces over the arms
+    near_arm(p, STEEL, .35); far_arm(p, STEEL, .3)
+    p.p(19, 18, STEEL[0]); p.p(18, 18, GOLD[2]); p.p(9, 18, GOLD[3])          # the couters' rims
+    gauntlets(p, STEEL, GOLD)
+    L['plate'] = p
+    # the helm: an open-faced bascinet with a gilt brow, cheek plates and a tall blue plume
+    h = C(32, 40)
+    if not back:
+        P = blob(h, 13.2, 6.6, 4.1, 3.2, STEEL, cond=lambda x, y: not (x >= 12 and y >= 7))
+        P |= band(h, [(9, 8), (9, 9), (9, 10), (10, 9), (10, 10), (10, 11), (11, 11), (11, 12)], STEEL, 1)             # the far cheek and aventail
+        for x in range(10, 18):
+            if h.get(x, 6): h.p(x, 6, GOLD[1] if x < 15 else GOLD[2])                                                  # the gilt brow
+        h.p(11, 6, GOLD[0]); h.p(11, 4, STEEL[0]); h.p(12, 4, STEEL[0]); h.p(10, 5, STEEL[0])
+        h.p(10, 9, GOLD[2])                                                                                            # a rivet
+    else:
+        P = blob(h, 13.2, 7.2, 4.1, 3.7, STEEL, 1)
+        for x in range(10, 18): h.p(x, 6, GOLD[2])
+        for x in range(10, 17): h.p(x, 11, STEEL[3]); h.p(x, 12, STEEL[2] if x % 2 else STEEL[3])                       # the mail aventail
+    # the plume: a sweep of blue feathers back over the crown
+    for (x, y, i) in ((13, 2, 0), (12, 2, 1), (11, 2, 1), (10, 3, 1), (14, 3, 1), (9, 3, 2), (8, 4, 2), (8, 5, 3), (13, 3, 1), (12, 3, 2), (11, 3, 2), (10, 4, 2), (9, 4, 3)):
+        h.p(x, y, ROYAL[i])
+    h.p(14, 2, WHITE[0]); h.p(13, 1, ROYAL[0])
+    for (x, y) in ((15, 3), (15, 4)): h.p(x, y, GOLD[1])                                                               # the plume's gold socket
+    L['helm'] = h
+    # the kite shield on the far arm: blue field, a gold sun, a steel rim with rivets
+    sh = C(32, 40)
+    P = polyp([(1.6, 15.6), (9.4, 15.6), (9.8, 20), (8.2, 25.4), (5.6, 28.4), (3.0, 25.4), (1.2, 20)])
+    band(sh, P, ROYAL, 0, cut=(.35, .75))
+    for (x, y) in P:
+        if any((x + dx, y + dy) not in P for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))): sh.p(x, y, STEEL[1] if x < 7 and y < 22 else STEEL[2] if y < 24 else STEEL[3])
+    for (x, y) in ((5, 17), (5, 18), (4, 19), (5, 19), (6, 19), (3, 19), (7, 19), (5, 20), (5, 21), (5, 22), (5, 23), (5, 24)):
+        sh.p(x, y, GOLD[1] if y < 21 else GOLD[2])                                                                     # the gold cross of the order
+    sh.p(5, 17, GOLD[0]); sh.p(3, 19, GOLD[0]); sh.p(7, 19, GOLD[2])
+    for (x, y) in ((2, 16), (8, 16)): sh.p(x, y, GOLD[0])                                                              # rivets
+    sh.p(2, 17, STEEL[0]); sh.p(3, 16, STEEL[0])
+    for (x, y) in ((4, 20), (5, 20), (6, 20), (4, 21), (5, 21), (6, 21)): sh.p(x, y, STEEL[1] if x < 5 else STEEL[2] if x < 6 else STEEL[3])   # the boss
+    sh.p(4, 20, '#ffffff'); lit(sh, 5, 21, '#7ef0ff')                                                                 # a blue stone set in it
+    for (x, y) in ((2, 24), (8, 24), (5, 27)): sh.p(x, y, GOLD[1])                                                    # more rivets round the rim
+    if back:
+        sh = C(32, 40)
+        band(sh, P, DWOOD, 0, cut=(.35, .75))
+        for (x, y) in P:
+            if any((x + dx, y + dy) not in P for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))): sh.p(x, y, STEEL[2] if y < 23 else STEEL[3])
+            elif x in (3, 6) and y < 25: sh.p(x, y, DWOOD[2])                                                          # the boards
+        for (x, y) in ((2, 18), (3, 18), (4, 18), (5, 18), (6, 18), (7, 18), (2, 22), (3, 22), (4, 22), (5, 22), (6, 22), (7, 22)): sh.p(x, y, LEATH[1] if x < 5 else LEATH[2])
+        for (x, y) in ((4, 18), (4, 22)): sh.p(x, y, BRASS[1])                                                         # the enarmes' rivets
+    L['shield'] = sh
+    w = sword(rar)                              # a longsword held upright, by its rarity (sword())
+    L['weapon'] = w
+    return L
+
+# ------------------------------------------------------------------ Wren, the ranger
+def wren_r(back=False):
+    L = {}
+    c = C(32, 40)                                     # the cloak: forest green, its hem ragged, the hood down her back from behind
+    if not back:
+        poly(c, [(9, 12.8), (17, 12.8), (18.6, 20), (18.4, 28.6), (16, 29.6), (12, 28.8), (9, 29.8), (7.2, 28), (7.8, 20)], FOREST, 1)
+        for (x, y) in ((8, 27), (9, 29), (17, 28), (8, 23), (7, 26)): c.p(x, y, FOREST[2])
+        for (x, y) in ((10, 30), (13, 29), (16, 30)): c.p(x, y, FOREST[2])              # the ragged hem
+    else:
+        poly(c, [(9, 12.2), (17.4, 12.2), (18.8, 20), (18.6, 29.2), (16.4, 30.4), (13, 29.6), (9.4, 30.4), (7.4, 28.6), (7.8, 20)], FOREST)
+        for x in (10, 14, 17):
+            for y in range(18, 29): c.p(x, y, FOREST[2] if y % 5 else FOREST[3])
+        for x in (11, 15):
+            for y in range(19, 28, 2): c.p(x, y, FOREST[0])
+        for (x, y) in ((10, 31), (12, 30), (15, 31), (17, 30)): c.p(x, y, FOREST[3])
+        band(c, ell(13.2, 13.4, 3.4, 1.9), FOREST, 1)                                    # the hood lying on her shoulders
+        for x in range(11, 16): c.p(x, 14, FOREST[3])
+    L['cloak'] = c
+    b = C(32, 40)                                     # leathers: a studded brigandine, bracers, breeches, tall boots
+    legs(b, MOSS, .2, 0)
+    for (x, y) in ((15, 25), (11, 25)): b.p(x, y, MOSS[0])
+    boots_shape(b, DLEATH, 28.2, 0, cuff=HIDE)
+    for (x, y) in ((15, 31), (11, 31)): b.p(x, y, DLEATH[0])                              # the boots' straps
+    for (x, y) in ((14, 30), (16, 30), (10, 30), (12, 30)): b.p(x, y, BRASS[2])
+    torso(b, LEATH, .35, 12.8, 24.6, 0)
+    if not back:
+        for y in (15, 18, 20):                                                           # the brigandine's rivets in rows
+            for x in range(11 + (y % 2), 17, 3):
+                if b.get(x, y): b.p(x, y, BRASS[1] if x < 13 else BRASS[2])
+        for y in range(13, 22): b.p(13, y, LEATH[3]) if b.get(13, y) else None          # the laced front
+        for y in range(14, 21, 2): b.p(13, y, LINEN[1])
+        # the baldric across the chest (the quiver's strap) and the belt with its pouches and a knife
+        for (x, y) in seg(10.4, 13.4, 17.2, 21.2, .5): b.p(x, y, DLEATH[1] if (x + y) % 2 else DLEATH[0])
+        b.p(14, 17, BRASS[0]); b.p(15, 18, BRASS[1])
+        for x in range(10, 18): b.p(x, 22, DLEATH[2]); b.p(x, 23, DLEATH[3]) if x != 13 else None
+        b.p(12, 22, BRASS[0]); b.p(13, 22, BRASS[1]); b.p(13, 23, BRASS[2])
+        band(b, [(15, 23), (16, 23), (15, 24), (16, 24), (15, 25), (16, 25)], LEATH); b.p(15, 23, LEATH[0]); b.p(16, 24, BRASS[1])
+        band(b, [(10, 23), (11, 23), (10, 24), (11, 24)], HIDE, 1)
+        for y in (24, 25, 26): b.p(17, y, DSTEEL[1] if y > 24 else DWOOD[1])            # the knife at her hip
+        b.p(17, 27, DSTEEL[0])
+    else:
+        for x in range(10, 18): b.p(x, 22, DLEATH[2]); b.p(x, 23, DLEATH[3])
+    near_arm(b, LEATH, .25); far_arm(b, LEATH, .25)
+    for (x, y) in seg(19, 19.2, 20.2, 20.2, 1.1): b.p(x, y, DLEATH[1])                    # the bracers, laced
+    b.p(19, 19, HIDE[0]); b.p(20, 19, DLEATH[0])
+    for (x, y) in seg(8.8, 19.4, 8.7, 21, 1.0): b.p(x, y, DLEATH[2])
+    blob(b, FI_N[0], FI_N[1], 1.2, 1.1, LEATH); blob(b, HA_F[0], HA_F[1], 1.15, 1.05, LEATH, 1)
+    for (x, y) in ((21, 20), (20, 21)): b.p(x, y, LEATH[0])
+    L['body'] = b
+    h = C(32, 40)                                     # the hood up, deep green, its point falling behind; a leaf-brooch at the throat
+    if not back:
+        P = blob(h, 13.0, 6.8, 4.4, 3.9, FOREST, cond=lambda x, y: not (x >= 12 and 6 <= y <= 11))
+        P |= band(h, [(x, y) for x in (9, 10, 11) for y in range(9, 13)], FOREST, 1)
+        for (x, y) in ((8, 8), (8, 9), (8, 10), (7, 10), (7, 11)): h.p(x, y, FOREST[2])
+        for x in range(12, 18): h.p(x, 5, FOREST[0] if x < 15 else FOREST[1])             # the hood's lit rim over the brow
+        h.p(16, 6, FOREST[1]); h.p(17, 7, FOREST[2])
+        for x in range(10, 17): h.p(x, 12, FOREST[2]); h.p(x, 13, FOREST[3] if x > 13 else FOREST[2])  # the mantle at the throat
+        lit(h, 14, 13, '#c8f070'); h.p(15, 13, GOLD[1]); h.p(13, 13, GOLD[2])               # the leaf-brooch
+    else:
+        P = blob(h, 13.2, 7.0, 4.4, 4.0, FOREST, 1)
+        for (x, y) in ((13, 10), (13, 11), (12, 12), (13, 12), (14, 12), (13, 13)): h.p(x, y, FOREST[2])
+        for y in range(5, 11): h.p(14, y, FOREST[3])                                       # the hood's seam
+    L['hood'] = h
+    q = C(32, 40)                                     # the quiver: on her back (seen over the far shoulder), fletchings out
+    if not back:
+        poly(q, [(7.2, 11.6), (9.4, 11), (11.2, 20.4), (9.2, 21)], DLEATH, 1)
+        for (x, y, cc) in ((7, 10, CRIM[1]), (8, 9, WHITE[0]), (8, 10, CRIM[2]), (9, 9, CRIM[1]), (9, 10, WHITE[1]), (6, 11, WHITE[1])):
+            q.p(x, y, cc)
+        for y in (13, 17): q.p(8 + (y - 11)//5, y, BRASS[1]); q.p(9 + (y - 11)//5, y, BRASS[2])
+    else:
+        poly(q, [(13.4, 13), (16, 12.4), (12.6, 23), (10.4, 22.2)], DLEATH)
+        for y in (15, 19): q.p(13 - (y - 15)//3, y, BRASS[1]); q.p(14 - (y - 15)//3, y, BRASS[2])
+        for (x, y, cc) in ((14, 11, CRIM[1]), (15, 10, WHITE[0]), (16, 11, CRIM[2]), (15, 11, WHITE[1]), (13, 10, CRIM[1]), (16, 9, WHITE[0])):
+            q.p(x, y, cc)
+        for (x, y) in seg(16.6, 12.6, 10.6, 21.6, .1): pass
+    L['quiver'] = q
+    w = bow_epic()
+    L['bow'] = w
+    return L
+
+# ------------------------------------------------------------------ Odrin, the mage
+def odrin_r(back=False):
+    L = {}
+    r = C(32, 40)                                     # the robe: deep violet, gold-embroidered hems, a sash, a mantle with a high collar
+    P = poly(r, [(9.4, 12.6), (17.2, 12.6), (18.2, 16), (17.4, 21.5), (18.8, 28.4), (19.4, 33.6), (7.4, 33.6), (8.2, 28.4), (9.6, 21.5), (8.8, 16)], ARCANE, 0 if not back else 1)
+    for x in range(7, 20):                                                              # the gold hem, worked in a key
+        if r.get(x, 33): r.p(x, 33, GOLD[1] if x % 2 else GOLD[2])
+        if r.get(x, 32): r.p(x, 32, GOLD[3] if x % 3 == 0 else r.get(x, 32))
+    if not back:
+        for y in range(22, 33): r.p(13, y, GOLD[2] if y % 2 else GOLD[1]); r.p(14, y, ARCANE[3])   # the robe's front, edged in gold
+        for (x, y) in ((11, 28), (12, 30), (16, 27), (17, 30), (10, 31)): r.p(x, y, ARCANE[2])     # folds
+        for (x, y) in ((9, 26), (10, 24)): r.p(x, y, ARCANE[0])
+        for x in range(9, 18):                                                         # the cord belt, gold, knotted with tassels
+            if r.get(x, 21): r.p(x, 21, GOLD[1] if x % 2 else GOLD[2])
+        for (x, y, c2) in ((15, 22, GOLD[1]), (15, 23, GOLD[2]), (16, 22, GOLD[2]), (16, 23, GOLD[3]), (15, 24, GOLD[1]), (16, 25, GOLD[2])): r.p(x, y, c2)
+        for (x, y) in ((11, 22), (10, 23)): r.p(x, y, DSTEEL[1])                       # the grimoire's chain
+        # the mantle: a high collar, gold-edged, a star clasp
+        band(r, polyp([(9.2, 11.6), (17.6, 11.6), (18.6, 15.4), (13.4, 17.2), (8.4, 15.4)]), NIGHT)
+        for (x, y) in seg(8.6, 15.2, 13.4, 17, .4) + seg(13.4, 17, 18.4, 15.2, .4): r.p(x, y, GOLD[1] if x < 13 else GOLD[2])
+        for (x, y) in ((9, 11), (9, 12), (10, 11), (17, 11), (17, 12)): r.p(x, y, NIGHT[0] if x < 13 else NIGHT[2])
+        lit(r, 13, 14, GEM_B[0]); lit(r, 14, 14, GEM_B[1]); lit(r, 13, 15, GEM_B[2])
+        r.p(12, 14, GOLD[1]); r.p(15, 14, GOLD[2])
+    else:
+        for x in (11, 14, 16):
+            for y in range(19, 32): r.p(x, y, ARCANE[2] if y % 4 else ARCANE[3])
+        for y in range(20, 31, 2): r.p(12, y, ARCANE[0])
+        for x in range(9, 18): r.p(x, 21, GOLD[2] if x % 2 else GOLD[3])
+        band(r, polyp([(8.8, 11.4), (18, 11.4), (18.8, 16.2), (13.4, 18.6), (8.2, 16.2)]), NIGHT)
+        for (x, y) in seg(8.6, 16, 13.4, 18.4, .4) + seg(13.4, 18.4, 18.4, 16, .4): r.p(x, y, GOLD[2])
+        for (x, y) in ((13, 13), (13, 14), (12, 15), (14, 15)): r.p(x, y, GOLD[2])            # a star worked on the mantle
+    # the sleeves: wide, belled at the wrist, gold cuffs
+    near_arm(r, ARCANE, .5); far_arm(r, ARCANE, .5)
+    blob(r, 20.2, 20.2, 1.6, 1.3, ARCANE); blob(r, 8.4, 21.6, 1.6, 1.4, ARCANE, 1)
+    for (x, y) in ((19, 20), (20, 21), (21, 21)): r.p(x, y, GOLD[1])
+    for (x, y) in ((7, 22), (8, 22), (9, 22)): r.p(x, y, GOLD[2])
+    L['robe'] = r
+    h = C(32, 40)                                     # the hat: a tall pointed hat bent at the tip, a band with a silver star, a wide brim
+    if not back:
+        band(h, polyp([(6.6, 6.4), (19.8, 6.4), (18.6, 8.2), (8, 8.2)]), NIGHT)
+        for x in range(8, 19): h.p(x, 6, NIGHT[0] if x < 13 else NIGHT[1])
+        band(h, polyp([(9.4, 6.4), (16.6, 6.4), (15.2, 2.6), (14.2, -1.6), (11.4, 1.0)]), ARCANE)
+        for (x, y) in ((11, 1), (10, 1), (9, 2)): h.p(x, y, ARCANE[2])                    # the tip bent back
+        h.p(8, 2, ARCANE[3])
+        for x in range(10, 17): h.p(x, 5, GOLD[2] if x > 13 else GOLD[1])                 # the band
+        lit(h, 12, 4, '#f0f8ff'); lit(h, 12, 5, '#c8e4ff'); lit(h, 11, 5, '#a8d0ff'); lit(h, 13, 5, '#a8d0ff')
+        h.p(12, 2, ARCANE[0]); h.p(13, 1, ARCANE[0])
+    else:
+        band(h, polyp([(6.6, 6.6), (19.8, 6.6), (18.6, 8.6), (8, 8.6)]), NIGHT, 1)
+        band(h, polyp([(9.4, 6.6), (16.6, 6.6), (15.2, 2.6), (14.2, -1.6), (11.4, 1.0)]), ARCANE, 1)
+        for x in range(10, 17): h.p(x, 5, GOLD[2])
+        for (x, y) in ((11, 1), (10, 1), (9, 2), (8, 2)): h.p(x, y, ARCANE[2])
+    L['hat'] = h
+    o = C(32, 40)                                     # the grimoire chained at the hip, a brass corner and a glowing rune
+    band(o, polyp([(5.4, 22.2), (9.6, 21.6), (10, 27.4), (5.8, 28)]), DLEATH, 0)
+    for y in range(22, 28): o.p(9, y, LINEN[1] if y % 2 else LINEN[2])                    # the page edges
+    for (x, y) in ((5, 22), (6, 22), (5, 23), (5, 27), (6, 27), (5, 26)): o.p(x, y, BRASS[1])
+    lit(o, 7, 24, '#9cf0ff'); lit(o, 7, 25, '#58c8ff'); lit(o, 8, 24, '#58c8ff')
+    L['tome'] = o
+    w = staff_leg()
+    L['staff'] = w
+    return L
+
+
 # ================================================================== the monsters (their own character, the same treatment)
 def skeleton(back=False):
     """a barrow soldier on today's exact bones and skull (mb_undead_skel, mh_undead_skull), a touch brighter, in rotted
@@ -826,13 +1181,22 @@ def wolf(back=False):
 
 # ================================================================== the item icons (16x16, stash and inventory): bolder, the same outline
 def icon_sword():
+    """a legendary longsword: a lit edge and a fuller with glowing runes, a curled gold guard with a stone, a wrapped grip,
+    a sun-stone pommel, a shimmer on the edge, a sparse aura and a mote"""
     s = C(16, 16)
-    s.paint(L_(4.8, 11.2, 13.2, 2.8, 1.7), ST, cut=(.45, .8))
-    for i in range(7): s.p(6 + i, 9 - i, ST[2])                                                  # the fuller
-    spec(s, [(13, 2), (12, 3), (8, 6), (9, 5)])
-    s.paint(L_(2.4, 9.4, 6.6, 13.6, .9), GD)
-    s.paint(L_(2.6, 13.4, 4, 12, .8), DL)
-    s.paint(E_(1.8, 14.2, 1.3, 1.3), GD); lit(s, 1, 14, '#ff4a4a')
+    for i in range(10):
+        x, y = 5 + i, 10 - i
+        s.p(x, y, ST[1]); s.p(x + 1, y, ST[3] if 1 < i < 8 else ST[2]); s.p(x, y - 1, ST[0]); s.p(x + 1, y + 1, ST[2])
+    s.p(15, 0, ST[0]); s.p(14, 0, ST[1])
+    for i in (2, 4, 6): lit(s, 6 + i, 10 - i, '#fff0a0' if i % 4 else '#ff9a3a')                 # runes down the fuller
+    for i in (1, 3, 5, 7): lit(s, 5 + i, 8 - i, '#ffffff')                                       # the edge's shimmer
+    s.paint(L_(2.6, 9.4, 6.6, 13.4, .9), GD)                                                     # the guard
+    s.p(2, 8, GD[0]); s.p(7, 14, GD[3]); lit(s, 4, 11, '#ff5a3a')
+    for (x, y) in ((3, 13), (2, 14)): s.p(x, y, CR[1]); 
+    s.p(4, 12, GD[0]); s.p(3, 12, CR[2])
+    lit(s, 1, 15, '#ffd060'); lit(s, 0, 15, '#ff7a2a'); lit(s, 1, 14, '#ff9a3a')                 # the sun-stone pommel
+    for (x, y) in ((10, 2), (13, 5)): lit(s, x, y, '#e0a030')                                     # a sparse aura
+    mote(s, 7, 1, '#fff6c0', '#ffc050')
     return s
 def icon_shield():
     s = C(16, 16)
@@ -844,16 +1208,22 @@ def icon_shield():
     for y in range(3, 13): s.p(7, y, GD[1]); s.p(8, y, GD[2])
     for x in range(4, 12): s.p(x, 5, GD[1] if x < 8 else GD[2])
     s.p(7, 3, GD[0]); s.p(4, 5, GD[0])
+    for (x, y) in ((6, 6), (7, 6), (8, 6), (9, 6), (6, 7), (9, 7), (6, 8), (7, 8), (8, 8), (9, 8)): s.p(x, y, ST[1] if x < 8 else ST[2])   # the boss
+    lit(s, 7, 7, '#e8fcff'); lit(s, 8, 7, '#5ad2ff')                                             # its stone
+    for (x, y) in ((3, 4), (12, 4), (3, 9), (12, 9), (8, 13)): s.p(x, y, GD[0])                  # rivets round the rim
     spec(s, [(3, 2), (4, 2), (3, 3)])
     return s
 def icon_staff():
     s = C(16, 16)
     s.paint(L_(2.4, 15, 11.4, 6, .8), DW)
-    for (x, y) in ((5, 12), (8, 9)): s.p(x, y, ST[1])
-    for (x, y) in ((10, 3), (11, 2), (14, 5), (15, 4), (13, 1), (15, 6), (12, 1)): s.p(x, y, DW[1] if x < 13 else DW[2])
-    for (x, y, cc) in ((12, 3, '#e8fcff'), (13, 3, '#9ef0ff'), (12, 4, '#5ad2ff'), (13, 4, '#2aa0e8'), (14, 3, '#2aa0e8'), (13, 2, '#9ef0ff'), (12, 5, '#1868c0'), (13, 5, '#1868c0')):
+    for i in range(0, 9, 3): s.p(3 + i, 14 - i, DW[3])                                          # the spiral carving
+    for (x, y) in ((5, 12), (8, 9)): s.p(x, y, ST[0]); s.p(x + 1, y, ST[2])                      # silver bands
+    for (x, y) in ((10, 3), (10, 2), (14, 6), (15, 6), (12, 1), (13, 0)): s.p(x, y, DW[1] if x < 13 else DW[2])   # the roots' claws
+    for (x, y, cc) in ((12, 2, '#ffffff'), (13, 2, '#c8f6ff'), (11, 3, '#9ef0ff'), (12, 3, '#5ad2ff'), (13, 3, '#2ab0e8'), (14, 3, '#1868c0'),
+                       (11, 4, '#5ad2ff'), (12, 4, '#2ab0e8'), (13, 4, '#1868c0'), (12, 5, '#1464a8'), (13, 5, '#123c7a')):
         lit(s, x, y, cc)
-    lit(s, 11, 1, '#e8fcff'); lit(s, 15, 2, '#9ef0ff'); lit(s, 10, 5, '#9ef0ff')
+    for (x, y) in ((10, 5), (14, 1)): lit(s, x, y, '#3a8ad8')
+    mote(s, 9, 0, '#e8fcff', '#7ee8ff')
     return s
 def icon_bow():
     s = C(16, 16)
@@ -870,6 +1240,7 @@ def icon_bow():
     for i in range(9): s.p(5 + i, 5 + i, DW[1] if i % 2 else DW[0])
     s.p(4, 4, ST[0]); s.p(3, 3, ST[1]); s.p(4, 3, ST[2]); s.p(3, 4, ST[2])
     for (x, y, c2) in ((13, 14, CR[1]), (14, 13, CR[2]), (14, 14, WH[1]), (15, 15, CR[2]), (12, 14, WH[0])): s.p(x, y, c2)
+    lit(s, 9, 1, '#c8ff8a'); lit(s, 10, 1, '#6ad84a'); lit(s, 1, 9, '#c8ff8a'); lit(s, 1, 10, '#6ad84a')   # leaf runes on the limbs
     return s
 def icon_helm():
     s = C(16, 16)
@@ -883,6 +1254,7 @@ def icon_helm():
     spec(s, [(5, 5), (6, 4), (6, 3)])
     for (x, y) in ((5, 10), (11, 6), (5, 6)): s.p(x, y, GD[0])
     for (x, y, i) in ((8, 1, 0), (9, 1, 1), (10, 0, 1), (11, 1, 2), (12, 1, 2), (13, 2, 3), (9, 0, 0)): s.p(x, y, BL[i])
+    lit(s, 8, 5, '#ff8a6a'); lit(s, 8, 6, '#e0303a')                                             # a stone on the brow
     return s
 def icon_chest():
     s = C(16, 16)
@@ -895,7 +1267,9 @@ def icon_chest():
     for (x, y) in ((2, 3), (3, 2), (13, 2), (14, 3), (1, 6), (14, 6)): s.p(x, y, GD[1])
     for x in range(6, 11): s.p(x, 3, GD[2] if x != 8 else GD[1])
     for (x, y) in ((8, 6), (7, 7), (8, 7), (9, 7), (8, 8)): s.p(x, y, GD[1])
+    lit(s, 8, 7, '#fff0a0')                                                                      # the sun's heart, lit
     for x in range(4, 13): s.p(x, 14, ST[3])
+    for (x, y) in ((4, 9), (12, 9), (4, 13), (12, 13)): s.p(x, y, GD[2])                          # rivets
     return s
 ICONS = [('sword', 'ic_sword_long_rar', icon_sword), ('shield', 'ic_shield_heater_rar', icon_shield), ('staff', 'ic_staff_staff_rar', icon_staff),
          ('bow', 'ic_bow_recurve_rar', icon_bow), ('helm', 'ic_helm_plate_rar', icon_helm), ('chest', 'ic_chest_plate_rar', icon_chest)]
@@ -924,9 +1298,8 @@ def current(name):
 # each new figure drawn whole (its weapon held in the drawing); the head's rows (crown or helm to chin) for the head's share
 HEAD = {n: (None, 10 + HDY[n]) for n in HDY}                       # (the chin: today's row 10 moved down onto the body)
 DRAW = {'Brann': brann, 'Wren': wren, 'Odrin': odrin, 'Brynja': brynja, 'Skeleton': skeleton}
-HELD = {'Brann': ('weap', lambda x, y: x >= 25), 'Wren': ('weap', lambda x, y: x >= 23), 'Odrin': ('weap', lambda x, y: x >= 26 or y <= 8 and x >= 24),
-        'Brynja': ('weap', lambda x, y: x >= 28)}
-def new(name):
+HELD = {'Brynja': ('weap', lambda x, y: x >= 28)}     # (what is held, masked out of the chunky berserker's height)
+def new(name, rar='epi'):
     if name == 'Wolf':
         f = Fig(name, 36, 30, 17, 28, person=False); im = wolf().img(); f.body = [im]; f.bbody = [im.transpose(Image.FLIP_LEFT_RIGHT)]; f.cut = False
         return f
@@ -937,7 +1310,22 @@ def new(name):
     if name in TOWN:                                     # today's figure, today's cut, richer detail
         f = Fig(name); f.body = [townsfolk(name).img()]; f.bbody = [townsfolk(name, True).img()]
         return f
-    f = Fig(name, FW, FH, FX, FY); f.cut = False
+    if name == 'Brann':                                  # today's body, today's cut, the gear anew (fifth pass)
+        F, B = brann_r(False, rar), brann_r(True, rar); f = Fig(name)
+        f.body = [F['cape'], 'hk_fair_mj', F['plate'], 'hr_spiky_golden_c', F['helm']]; f.off = [F['shield']]; f.weap = [F['weapon']]
+        f.bbody = ['hk_fair_mj_bk', B['plate'], B['cape'], 'hr_spiky_golden_c_bk', B['helm']]; f.boff = [B['shield']]; f.bweap = [B['weapon']]
+        return f
+    if name == 'Wren':
+        F, B = wren_r(), wren_r(True); f = Fig(name)
+        f.body = [F['cloak'], F['quiver'], 'hk_fair_f', F['body'], 'hr_tied_brown_c', F['hood']]; f.weap = [F['bow']]
+        f.bbody = ['hk_fair_f_bk', B['body'], B['cloak'], B['quiver'], 'hr_tied_brown_c_bk', B['hood']]; f.bweap = [B['bow']]
+        return f
+    if name == 'Odrin':
+        F, B = odrin_r(), odrin_r(True); f = Fig(name)
+        f.body = ['hk_fair_mo', F['robe'], 'hd_long_white', 'hr_long_white_c', F['hat']]; f.off = [F['tome']]; f.weap = [F['staff']]
+        f.bbody = ['hk_fair_mo_bk', B['robe'], 'hr_long_white_c_bk', B['hat']]; f.boff = [B['tome']]; f.bweap = [B['staff']]
+        return f
+    f = Fig(name, FW, FH, FX, FY); f.cut = False         # Brynja: the chunky berserker (passes two to four)
     f.body = [DRAW[name]().img()]; f.bbody = [DRAW[name](True).img()]
     return f
 def longer(im, at=31, n=3):
@@ -960,23 +1348,20 @@ def measure(im):
     return {'top': b[1], 'bottom': b[3] - 1, 'height': b[3] - b[1], 'left': b[0], 'right': b[2] - 1}
 def body_height(f, back=False):
     """the figure's whole height as the map draws it, without what is held (a weapon or staff can rise over the head)"""
-    im = f.mapped(back).copy()
-    if not isinstance(f.body[0], str) and f.name in HELD:
+    im = Image.new('RGBA', (f.W, f.H))
+    for L in (f.bbody if back else f.body): put(im, L, f.AX, f.AY)
+    if f.person and f.cut: im = squat(im, f.AY)
+    if f.name in HELD:
         px = im.load(); pred = HELD[f.name][1]
         for y in range(im.height):
             for x in range(im.width):
-                X = (im.width - 1 - x) if False else x
                 if pred(x, y): px[x, y] = (0, 0, 0, 0)
-    elif isinstance(f.body[0], str):
-        im = Image.new('RGBA', (f.W, f.H))
-        for L in (f.bbody if back else f.body): put(im, L, f.AX, f.AY)
-        if f.person and f.cut: im = squat(im, f.AY)
     return measure(im)
 def head_share(f, today):
     """the head's share of the figure: from the top (helm, hood or hat) to the chin, over the whole height"""
     m = body_height(f)
     if not m: return None
-    if f.name in ('Skeleton', 'Wolf') or f.name in TOWN: return None
+    if f.name != 'Brynja': return None                  # (only the chunky berserker's head is a new share)
     chin = 10 if today else HEAD[f.name][1]
     if chin is None: return None
     return round((chin - m['top'] + 1)/m['height'], 2)
@@ -1067,6 +1452,22 @@ def sheet_icons():
             small.alpha_composite(ic, (sx, sy))
     img.save(os.path.join(OUT, 'icons_4x.png')); small.save(os.path.join(OUT, 'icons_1x.png'))
     small.resize((small.width*3, small.height*3), Image.NEAREST).save(os.path.join(OUT, 'icons_1x_view3x.png'))
+def sheet_rarity():
+    """Brann's sword at three rarities, common, epic and legendary, on the figure as the map draws it: 4x, 1x, the blade
+    alone at 8x"""
+    rs = (('com', 'common'), ('epi', 'epic'), ('leg', 'legendary'))
+    K = 4; img = Image.new('RGBA', (3*(32*K + 20) + 20, 40*K + 40), (44, 40, 52, 255))
+    small = Image.new('RGBA', (3*40 + 10, 46), (44, 40, 52, 255))
+    blades = Image.new('RGBA', (3*(12*8 + 20) + 20, 24*8 + 30), (44, 40, 52, 255))
+    for i, (r, word) in enumerate(rs):
+        f = new('Brann', r); im = f.mapped(False)
+        img.alpha_composite(im.resize((f.W*K, f.H*K), Image.NEAREST), (20 + i*(32*K + 20), 30)); label(img, 20 + i*(32*K + 20), 8, word)
+        small.alpha_composite(im, (5 + i*40, 4))
+        b = sword(r).img().crop((14, 1, 26, 25)).resize((12*8, 24*8), Image.NEAREST)
+        blades.alpha_composite(b, (20 + i*(12*8 + 20), 24)); label(blades, 20 + i*(12*8 + 20), 6, word)
+    img.save(os.path.join(OUT, 'rarity_4x.png')); small.save(os.path.join(OUT, 'rarity_1x.png'))
+    small.resize((small.width*3, small.height*3), Image.NEAREST).save(os.path.join(OUT, 'rarity_1x_view3x.png'))
+    blades.save(os.path.join(OUT, 'rarity_blade_8x.png'))
 def heights():
     rows = []
     for n in NAMES:
@@ -1097,7 +1498,7 @@ def lint():
     return probs
 
 if __name__ == '__main__':
-    sheet_detail(); sheet_1x(); sheet_ground(); sheet_icons()
+    sheet_detail(); sheet_1x(); sheet_ground(); sheet_icons(); sheet_rarity()
     hs = heights()
     for r in hs:
         g = lambda k: r[k]['height'] if r[k] else '-'

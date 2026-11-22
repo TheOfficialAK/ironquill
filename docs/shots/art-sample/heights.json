@@ -9,11 +9,11 @@
    "right": 22
   },
   "new": {
-   "top": 8,
+   "top": 5,
    "bottom": 35,
-   "height": 28,
-   "left": 5,
-   "right": 24
+   "height": 31,
+   "left": 6,
+   "right": 22
   },
   "today_back": {
    "top": 7,
@@ -23,14 +23,14 @@
    "right": 22
   },
   "new_back": {
-   "top": 8,
+   "top": 5,
    "bottom": 35,
-   "height": 28,
-   "left": 5,
-   "right": 24
+   "height": 31,
+   "left": 6,
+   "right": 22
   },
-  "head_share_today": 0.14,
-  "head_share_new": 0.36
+  "head_share_today": null,
+  "head_share_new": null
  },
  {
   "name": "Wren",
@@ -42,10 +42,10 @@
    "right": 22
   },
   "new": {
-   "top": 6,
+   "top": 7,
    "bottom": 35,
-   "height": 30,
-   "left": 9,
+   "height": 29,
+   "left": 5,
    "right": 22
   },
   "today_back": {
@@ -56,14 +56,14 @@
    "right": 22
   },
   "new_back": {
-   "top": 6,
+   "top": 7,
    "bottom": 35,
-   "height": 30,
-   "left": 10,
+   "height": 29,
+   "left": 6,
    "right": 22
   },
-  "head_share_today": 0.17,
-  "head_share_new": 0.4
+  "head_share_today": null,
+  "head_share_new": null
  },
  {
   "name": "Odrin",
@@ -75,11 +75,11 @@
    "right": 22
   },
   "new": {
-   "top": 4,
+   "top": 5,
    "bottom": 35,
-   "height": 32,
-   "left": 9,
-   "right": 25
+   "height": 31,
+   "left": 6,
+   "right": 22
   },
   "today_back": {
    "top": 5,
@@ -89,14 +89,14 @@
    "right": 22
   },
   "new_back": {
-   "top": 4,
+   "top": 5,
    "bottom": 35,
-   "height": 32,
-   "left": 10,
-   "right": 25
+   "height": 31,
+   "left": 6,
+   "right": 22
   },
-  "head_share_today": 0.19,
-  "head_share_new": 0.47
+  "head_share_today": null,
+  "head_share_new": null
  },
  {
   "name": "Brynja",
