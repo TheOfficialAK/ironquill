@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Richer Units Plan</title>
+<style>
+  :root { --bg: #1e1b24; --card: #2a2632; --ink: #efe8da; --dim: #b4aa98; --line: #4a4256; --gold: #e0b048; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bg: #f4efe6; --card: #fffaf1; --ink: #2a2430; --dim: #6a6070; --line: #d8cfc0; --gold: #a0701c; } }
+  :root[data-theme="dark"] { --bg: #1e1b24; --card: #2a2632; --ink: #efe8da; --dim: #b4aa98; --line: #4a4256; --gold: #e0b048; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 30px 0 8px; color: var(--gold); } h3 { font-size: 15px; margin: 18px 0 6px; }
+  p, li { color: var(--dim); max-width: 80ch; } strong { color: var(--ink); } code { color: var(--ink); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 12px 0; overflow-x: auto; }
+  table { border-collapse: collapse; background: var(--card); font-size: 14px; width: 100%; }
+  th, td { border: 1px solid var(--line); padding: 5px 9px; text-align: left; vertical-align: top; color: var(--dim); }
+  th { color: var(--ink); } td.n { text-align: right; white-space: nowrap; color: var(--ink); }
+  .q { border-left: 3px solid var(--gold); padding-left: 10px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Richer units: the rollout plan</h1>
+<p>How the look approved in the art sample's sixth pass would be carried across the whole game. This is a plan for sign-off only: no art is
+made until you say so. The sample is on branch <code>art-sample-330</code> (<code>docs/shots/art-sample/index.html</code>). The counts
+below are taken from the atlas (<code>src/gfx/atlas-meta.js</code>: 6,182 sprites, 1,874 of them backs) and the art scripts in
+<code>tools/art/</code>.</p>
+
+<h2>1. The rule, as approved</h2>
+<ul>
+  <li><strong>Heroes</strong> keep today's bodies, proportions and faces. They wear far richer gear: armour plates, trims, rivets, straps,
+  belts, pouches, cloaks with folds, helms and hoods.</li>
+  <li><strong>Berserkers alone are chunky</strong>: hulking, short in the body, huge shoulders, an oversized weapon. Their faces are still
+  today's.</li>
+  <li><strong>Townsfolk, the household and monsters</strong> keep today's shapes exactly, pixel for pixel. They only gain detail.</li>
+  <li><strong>Colour</strong> is a little brighter and more saturated, with clear lit and shaded halves and bright metal highlights. A bold
+  outline in a dark tint of each part's own colour, never black, goes round every layer.</li>
+  <li><strong>Weapons</strong> are richly detailed: fullers, edges, guards, wrapped grips, pommels, flanges, limbs and strings, carving,
+  crystals, shield bosses and devices.</li>
+  <li><strong>Rarity glows</strong> in the game's own colours:
+    <ul>
+      <li>Epic: a glint only.</li>
+      <li>Legendary: an orange (#f39a48) halo 2 to 3 px deep, pulsing, with lit runes and three rising motes.</li>
+      <li>Ancestral: the same in gold (#ffcf5a), a touch stronger, with four motes.</li>
+      <li>Legendary and ancestral armour: lit trims and stones, weaker than a weapon.</li>
+      <li>Rare and below: none.</li>
+    </ul></li>
+</ul>
+
+<h2>2. Glows as light</h2>
+<div class="card">
+<p><strong>What the game does today.</strong> A legendary or ancestral weapon already gives off light. In a dungeon, or above ground at dusk
+and night, <code>src/view/world.js</code> lays a plain pool of light at the weapon's middle. The pool is 36 px across and of strength
+0.3 ± 0.06, in the rarity's colour, so it glows but casts no shadows. Torches, lanterns, a cast from a staff and the lamplighter's pole
+are cast the same way. Only the eight "shaped" moving lights in <code>src/view/lightcast.js</code> throw soft shadows (<code>dyn</code>: 8,
+in both quality settings). Additive effects share one screen budget (<code>src/view/fxbudget.js</code>, at most 30% of the screen's area
+at full strength), and the governor damps them in a heavy fight so the screen never washes out.</p>
+<p><strong>The proposal.</strong></p>
+<ul>
+  <li><strong>Legendary</strong>: a pool of 48 px at strength 0.4, pulsing ± 0.1 in step with the halo.</li>
+  <li><strong>Ancestral</strong>: 56 px at 0.48 ± 0.12.</li>
+  <li>The pools stay plain, never shaped, so they cost no more than today. The eight shaped lights stay for torches, lanterns and fires.</li>
+  <li>When more than four glowing weapons are on screen, the rest drop back to today's strength. Each pool also asks
+  <code>fxbudget</code> for its share, so a crowd of legendaries can never wash a room out.</li>
+  <li>The pools show in dungeons, and above ground from dusk to dawn, as today. There is no light by day.</li>
+  <li>Epic gives no light, only its glint. Armour gives no light: its lit trims are enough.</li>
+  <li>The halo, runes and motes are drawn by the existing <code>weaponGlow</code> and <code>drawGearFx</code> (<code>src/gfx/depth.js</code>,
+  <code>src/view/gearart.js</code>), made a little stronger as in the sample. They are drawn at run time, not stored in the atlas.</li>
+</ul>
+</div>
+
+<h2>3. What there is to redraw</h2>
+<p>The game's art is generated by scripts, not drawn sprite by sprite. Redrawing means rewriting the routines that paint each kind of piece,
+then rebuilding the atlas. The counts show how many sprites each routine produces, front views only. The backs are listed after.</p>
+<table>
+<tr><th>Group</th><th>What</th><th>Sprites</th><th>Treatment</th></tr>
+<tr><td>Callings and paths</td><td>9 callings, each with 2 paths (18). The paths' capes (<code>hc_</code>, 16), crests (<code>hp_</code>, 10)
+and higher forms at level 40 (<code>pf_</code>, 42)</td><td class="n">68</td><td>Richer gear on today's figure. The berserker's two paths
+also need the chunky cut.</td></tr>
+<tr><td>Body armour</td><td>What each calling wears by its chest piece's type (12 types: mail, scale, brigandine, plate, leather, studded,
+padded, gambeson, hide, robes, vest, mantled) and rarity (<code>hb_</code>, 248, of which 18 are named pieces)</td><td class="n">248</td><td>Plates, trims, rivets and straps by type. Legendary and ancestral trims lit.</td></tr>
+<tr><td>Armour bands</td><td>The pieces over the body at bands 2 and 3 (<code>ha_</code>)</td><td class="n">149</td><td>Pauldrons, faulds and gorgets. A better band reads as better kit.</td></tr>
+<tr><td>Helms</td><td>By calling, type, rarity and band (<code>hh_</code>, 457, of which 18 are named)</td><td class="n">457</td><td>Rims, rivets, plumes and crests. A lit stone at legendary and above.</td></tr>
+<tr><td>Gloves and boots</td><td>By type, rarity and band (<code>hgl_</code> 317, <code>hbt_</code> 317)</td><td class="n">634</td><td>Cuffs, straps and buckles.</td></tr>
+<tr><td>Weapons</td><td>16 bases (3 swords, 2 axes, 3 bows, 3 staves, mace and flail, 3 daggers) by rarity and band, and 24 named
+weapons (<code>hw_</code>)</td><td class="n">580</td><td>Full detail by base. Runes and gems by rarity.</td></tr>
+<tr><td>Off-hands</td><td>13 bases (3 shields, tome and grimoire, quiver, 2 hatchets, 3 daggers, lute and harp) and 16 named pieces
+(<code>ho_</code>)</td><td class="n">360</td><td>Shield bosses, rims and devices; quivers with fletchings; tome clasps.</td></tr>
+<tr><td>Item sets</td><td>Set pieces and the whole set's marks (<code>st_</code> 168, <code>sw_</code> 7). Six sets in the game today</td><td class="n">175</td><td>Each set keeps its own look, redrawn richer.</td></tr>
+<tr><td>Makers' pieces</td><td>Larkspire's six one-of-a-kind legendaries. They are drawn from the base art above, by the name of their base,
+plus their own enchantment's glow</td><td class="n">(in weapons)</td><td>A glow of their own, from their enchantment.</td></tr>
+<tr><td>Item icons</td><td>The stash's and cards' icons (<code>ic_</code>, 381, of which 38 are named and 24 are set pieces)</td><td class="n">381</td><td>As the sample's icons. The glows are drawn on the card at run time.</td></tr>
+<tr><td>Floor loot</td><td>Rare and finer pieces lying on the floor (<code>lf_</code>)</td><td class="n">258</td><td>The same detail at floor size; the beam stays as today.</td></tr>
+<tr><td>Townsfolk</td><td>33 roles and variants, a cart, and Jasmine and Jovane (<code>tf_</code>, 35)</td><td class="n">35</td><td>Today's shapes exactly, with detail added (as the sample's trader, guard and smith).</td></tr>
+<tr><td>Household and nurses</td><td>12 roles in two looks each (<code>hs_</code>, 24), nurses (<code>np_</code>, 5)</td><td class="n">29</td><td>Today's shapes, with detail added.</td></tr>
+<tr><td>Monsters</td><td>22 families: bodies (<code>mb_</code> 22), heads (<code>mh_</code> 56), weapons (<code>mw_</code> 8), crawlers (<code>mc_</code> 12),
+swarms (<code>ms_</code> 14), beasts on four legs (<code>mq_</code> 14), and the first monsters (skeletons, the gravecaller, the
+sentinel, the warden)</td><td class="n">about 135</td><td>Today's shapes exactly, with detail added and eye-fire (as the sample's barrow soldier and wolf).</td></tr>
+<tr><td>Great forms</td><td>Masters' great forms (<code>mg_</code> 27), the great beasts on gaits (<code>mgq_</code> 12, with the seven world
+bosses), great crawlers (<code>mgc_</code> 10), the champion's crown (<code>mx_</code>)</td><td class="n">50</td><td>Today's shapes, with the richest detail.</td></tr>
+<tr><td>Kept as they are</td><td>Faces and skin (<code>hk_</code> 48), hair (<code>hr_</code> 180), beards (<code>hd_</code> 54)</td><td class="n">282</td><td>Unchanged, as you asked.</td></tr>
+</table>
+<p><strong>Backs.</strong> The atlas holds 1,874 back views (<code>_bk</code>). They are made by the same scripts with the back pass switched
+on (<code>tools/art/backs191.py</code>, <code>backs238.py</code>, <code>monbacks209.py</code>), so they come with each group above at little
+extra work: cloaks over the back, quivers and shields seen from behind, no faces.</p>
+<p><strong>In all:</strong> about 2,670 gear layers, 640 icons and floor sprites, 64 townsfolk and household, and about 185 monsters and
+great forms, plus their backs. That is roughly 5,400 of the 6,182 sprites, all made by perhaps 20 rewritten routines.</p>
+
+<h2>4. How it stays wired</h2>
+<ul>
+  <li><strong>Layers split for the rig</strong>, as today: body, armour, helm, gloves, boots, weapon, off-hand, cape and crest, each its own
+  sprite with its own anchor. <code>view/gearart.js gearLayers</code> keeps choosing them, and the rig (<code>view/rig.js</code>) keeps
+  cutting rows, moving what is held with the hand and animating the parts. No layer names change, so nothing that picks art needs
+  editing.</li>
+  <li><strong>The berserker's own rig rows.</strong> The chunky figure needs its own figure family in <code>view/rigdata.js</code>
+  (<code>FAMILY.brute</code>: head, arms, legs and hands at the chunky body's rows), its own row cut (likely none), and its own build rules.
+  The face is today's, stamped onto the chunky body as in the sample.</li>
+  <li><strong>Scripts run last.</strong> The new routines go in <code>tools/art/</code> and are exec'd last by <code>sprites.py</code>, after
+  <code>heroes82.py</code>, <code>armour242.py</code>, <code>gear182.py</code>, the sets' and forms' scripts and the back passes. Every
+  existing name is drawn again where it stood, so the atlas keeps its order.</li>
+  <li><strong>The atlas.</strong> Today it is 512 × 5,889 pixels (1.25 MB as a file, about 12 MB in memory). Most sprites stay the same size,
+  so the atlas grows only for the berserker's chunky cut (about 300 extra sprites) and the slightly wider weapons: an estimated
+  512 × 6,600. If it would pass 8,192 pixels high, it splits into a second page.</li>
+  <li><strong>Performance on the iPhone 16 Pro.</strong> The sprites cost what they cost today. The halo, motes and glint are drawn at run time
+  from a cached ring per sprite and rarity, as <code>weaponGlow</code> does now. The light pools stay plain, never shaped. Each release is
+  timed with the game's own frame-time tools in a busy town at dusk and in a heavy dungeon fight; it must not be slower than today by more
+  than a frame in a hundred.</li>
+  <li><strong>View only.</strong> Nothing in the simulation, saves, fights, travel or economy changes. No save changes, no migration.
+  <code>determinism</code> and the save checks stay the same.</li>
+</ul>
+
+<h2>5. Build order</h2>
+<p>Small releases, each shown to you before it ships. By the rule for screen-only changes, each takes the smoke tier, the touched tier and
+the UI audit on every phone, plus the art checks named below. The hours are rough.</p>
+<table>
+<tr><th>Release</th><th>What</th><th>Its checks</th><th class="n">Hours</th></tr>
+<tr><td>U1 The look's base</td><td>The brighter ramps and the bold coloured outline in the shared drawing kit, behind a switch. The
+atlas rebuilt, nothing else changed. Contact sheets of every group before and after.</td><td><code>heroes82</code>, <code>flat216</code>,
+<code>unitlight</code>, <code>flicker215</code>; contact sheets (<code>herosheet82.py</code>, <code>monsheet.py</code>)</td><td class="n">6</td></tr>
+<tr><td>U2 Glows and light</td><td>The halo, pulse, motes and glint at run time; lit runes and stones in the rarity sprites; the
+stronger light pools.</td><td><code>washout116</code>, <code>calm287</code>, <code>gearG1</code>; frame times</td><td class="n">6</td></tr>
+<tr><td>U3 Weapons and off-hands</td><td>The 16 weapon bases and 13 off-hand bases by rarity and band, the 40 named pieces, their icons and
+floor sprites.</td><td><code>heroes82</code>, <code>gearG1</code>, <code>sets217</code>, the UI audit's item cards; contact sheets</td><td class="n">14</td></tr>
+<tr><td>U4 Armour</td><td>Bodies by type, bands, helms, gloves and boots; set pieces and marks; path capes, crests and forms; their icons and
+floor sprites.</td><td><code>armour242</code>, <code>sets217</code>, <code>pathstep319</code>, <code>heroes82</code>; <code>armoursheet242.py</code></td><td class="n">18</td></tr>
+<tr><td>U5 Backs</td><td>Every gear back from U3 and U4.</td><td><code>backs191</code>, <code>backs238</code>; <code>backsheet191.py</code></td><td class="n">10</td></tr>
+<tr><td>U6 The berserker</td><td>The chunky figure: its rig family, its body by skin tone with today's faces, its armour cut, and an
+oversized axe that sits right in the hand.</td><td><code>rig</code>, <code>stride154</code>, <code>heroes82</code>, <code>unitlight</code>; clips of the walk and the attacks</td><td class="n">12</td></tr>
+<tr><td>U7 Townsfolk and household</td><td>The 64 townsfolk, household and nurses, detail on today's shapes, and their backs.</td><td><code>flat216</code>, <code>unitlight</code>; town shots by day and night</td><td class="n">8</td></tr>
+<tr><td>U8 Monsters</td><td>The 22 families, the first monsters, the great forms and the great beasts: detail on today's shapes, eye-fire,
+and their backs.</td><td><code>bestiary81</code>, <code>beasts277</code>, <code>monbacks209</code>; <code>monsheet.py</code></td><td class="n">14</td></tr>
+<tr><td colspan="3"><strong>In all</strong></td><td class="n"><strong>about 88</strong></td></tr>
+</table>
+<p>U1 and U2 come first because every later release builds on them, and they show the change across the whole game at once. U3 to U8 can
+ship in any order after them.</p>
+
+<h2>6. Risks</h2>
+<ul>
+  <li><strong>The units against the world.</strong> Brighter units with bold outlines may stand out from towns and dungeons more than you
+  want. U1 ships behind a switch so both looks can be compared in the game before anything else is built.</li>
+  <li><strong>The berserker in motion.</strong> A new figure shape is the riskiest part for the rig: walking, sitting, sleeping, being carried,
+  and every attack must still line up. U6 is kept on its own so it can be judged in clips.</li>
+  <li><strong>Glows in a crowd.</strong> A guild raid or a great hunt with many legendaries could look busy. The four-pool cap and the
+  existing screen budget hold it, and <code>washout116</code> checks it.</li>
+  <li><strong>The atlas's size.</strong> If the berserker's cut and the wider weapons push the atlas past one page, a second page is needed.
+  That is a known, small change to the loader.</li>
+  <li><strong>Hours.</strong> 88 hours is a rough figure. The armour release is the largest, and the one most likely to run long.</li>
+</ul>
+
+<h2>7. What you still need to decide</h2>
+<div class="card q">
+<ol>
+  <li><strong>Who is chunky.</strong> Every berserker (the Company's, recruits, squads and other guilds'), or only Brynja? The plan assumes
+  every berserker.</li>
+  <li><strong>How the berserker is made.</strong>
+    <ul>
+      <li>A: its own cut of every armour piece. About 300 more sprites, the best look.</li>
+      <li>B: today's pieces stretched by the rig to the chunky shape. Cheaper, but rougher.</li>
+    </ul>
+    The plan assumes A.</li>
+  <li><strong>The light's strength.</strong> Legendary 48 px at 0.4, and ancestral 56 px at 0.48, as proposed? Should it also show by day,
+  or only in dungeons and at night as today?</li>
+  <li><strong>Armour glow.</strong> Lit trims and stones only, as proposed, or a faint halo round a legendary chest piece too?</li>
+  <li><strong>The switch.</strong> Should the switch from U1 stay for players (old look and new look on SETTINGS), or only for us while we
+  build?</li>
+  <li><strong>The order.</strong> U1 and U2 first, then weapons, armour, backs, the berserker, townsfolk and monsters, or a different
+  order?</li>
+</ol>
+</div>
+</main>
+</body>
+</html>
