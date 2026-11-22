@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-328', date: '22 Nov', lines: [
+    'While the story waits on the guild\'s rank, there is more of it to do in between, in each act\'s own country.',
+    'A watch on Saltmere\'s quay, Blackhorn\'s ledger, Hask Ember\'s warm wind, the stilt-folk\'s cords and the skald\'s song.',
+  ]},
   {v: 'iq-m5-327b', date: '22 Nov', lines: [
     'The forge\'s smiths tab opens under the Save Purse again.',
   ]},

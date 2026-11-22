@@ -25,6 +25,7 @@ import { HAMLET_PLACES as HAMLET_IDS } from './hamlets.js';      // the south's 
 import { lastSight } from './sights.js';      // sights by the roads (iq-m5-309; read only)
 import { identityOf } from '../world/identity.js';      // a place's own inn, tavern and market (iq-m5-269; read only, cosmetic)
 import { SITES, DAY, HOUR, siteById } from './realm.js';
+import { storyBeat } from './arcs.js';      // the story's work in between (iq-m5-328; read only)
 import { FAMILIES } from './monsters.js';
 import { statsOf } from './herostats.js';
 const STATS_K = ['str', 'dex', 'int', 'wil', 'vit'];
@@ -1014,6 +1015,45 @@ export const TOPICS = [
     house: L('The Steward had a new frame made for a portrait. The set\'s colours.', 'The washerwomen have learned the set\'s colours by now.')},
   /* the history audit's gaps (iq-m5-216): the bell rung as raiders passed, the bridge washed out and mended, the
      ferryman fetched by his bell, Gull Rock's evening tide home, a piece fitted by a local craft, a wake's mark */
+  // the story's work in between (iq-m5-328, sim/arcs.js storyBeat): while an act waits on its next dungeon, and a few days after each beat
+  {id: 'story_salt', feat: ['iq-m5-328'], where: 'town,hall,camp', w: 2,
+    live: g => { const B = storyBeat(g); return B && B.act === 'main2' ? {k: B.tag} : null; },
+    say: L('quay|Blackhorn\'s man comes in on the evening tide, they say. We\'ll see.', 'quay|tense|A cask that sloshes like that isn\'t wine.', 'quay|weary|Half a day on a wet quay. The glamour of the trade.',
+      'moonwater|grim|Moon-water, by the cask. Somebody\'s been busy.', 'moonwater|Poured into the sea. Let the fish have the dreams.', 'moonwater|tense|I can still smell it on my boots.',
+      'courier|A rider with a sealed letter, up the coast road every week.', 'courier|tense|Keep an eye on the dunes. He knows the ground better than we do.',
+      'ledger|Blackhorn kept accounts. Of course they did.', 'ledger|wry|Every cask and every coin. Somebody\'s going to be very unhappy.', 'ledger|tense|That ledger could sink a whole guild.'),
+    ex: L(['quay|What are we looking for, exactly?', 'A man with a cask and a worried face. Blackhorn\'s.'], ['moonwater|What do they do with moon-water anyway?', 'Nothing good. Better it\'s in the sea.'],
+      ['courier|Did we get the letter?', 'We know where he was going. That\'s near enough.'], ['ledger|What do we do with the ledger?', 'That\'s for the Steward. I\'d nail it to the wall myself.']),
+    folk: L('quay|The harbour-reeve\'s had folk watching the quay all week.', 'ledger|They say Blackhorn\'s been caught with the cult\'s money.', 'moonwater|Strange casks out at the Brine Caves, my brother says.'),
+    keeper: L('quay|Blackhorn\'s boats come in late and leave early. Make of that what you like.', 'ledger|tense|If that ledger names who I think it names, I never served them.')},
+  {id: 'story_cinder', feat: ['iq-m5-328'], where: 'town,hall,camp', w: 2,
+    live: g => { const B = storyBeat(g); return B && B.act === 'main3' ? {k: B.tag} : null; },
+    say: L('warmwind|Hask talks like the mountain\'s alive.', 'warmwind|tense|You can feel it on your face at the shaft-head. Warm.', 'clinker|A crack no wider than a hand, breathing.',
+      'clinker|tense|Hask\'s chalk mark, twenty years old. He knew.', 'assay|The assayer wouldn\'t keep the rock in his shop.', 'assay|grim|Warm in cold water. That\'s not right.',
+      'slagsmoke|Smoke over the Slag Kings\' hall. Nobody\'s lit a fire there in two hundred years.', 'slagsmoke|tense|Smoke where there\'s no one to light it. I don\'t like that.', 'shafts|weary|Timber and clay, three shafts. My back.', 'shafts|It won\'t hold the wind. It\'ll let them sleep, though.',
+      'slaggate|tense|Something behind that gate is hammering.', 'slaggate|grim|The iron was warm. Like the rock.'),
+    ex: L(['warmwind|Do you believe him? Hask?', 'I believe the wind. It\'s warm, and it shouldn\'t be.'], ['assay|What did the assayer say?', 'Nothing he\'d put his name to.'],
+      ['slagsmoke|Who\'s lighting fires in a dead hall?', 'Whoever it is, they\'re not dead.'], ['shafts|Will the clay hold?', 'A week, maybe. Long enough.']),
+    folk: L('warmwind|The wind\'s up from the deep shafts again. Warm as breath.', 'slagsmoke|Smoke over the old hall, they say. Ashby\'s talking of nothing else.', 'shafts|The masters are stopping the old shafts. About time.'),
+    keeper: L('warmwind|Old Hask\'s been saying it for twenty years. Nobody listened.', 'assay|tense|Don\'t bring that rock in here. I mean it.')},
+  {id: 'story_fen', feat: ['iq-m5-328'], where: 'town,hall,camp', w: 2,
+    live: g => { const B = storyBeat(g); return B && B.act === 'main4' ? {k: B.tag} : null; },
+    say: L('cords|A whole court\'s history in knots. Who keeps records like that?', 'cords|gloomy|One black knot. Oswin\'s.', 'priory|The clerks went in with their books and never came out.',
+      'priory|weary|Pulp, all of it. All but one roll.', 'causeway|awed|White stone under black water. It just goes on west.', 'causeway|tense|I don\'t like water I can\'t see the bottom of.',
+      'knot|What would you do with the black knot?', 'knot|gloomy|It\'s our founder\'s knot. That\'s the trouble.'),
+    ex: L(['cords|Can Teasel really read all that?', 'Slowly. And only once, she says.'], ['priory|What did the roll say?', 'Enough to find the causeway. Not enough to like it.'],
+      ['causeway|Where does it go?', 'West. To someone who knows the truth, if Teasel\'s right.'], ['knot|Should we have cut it?', 'Ask me again when we\'ve seen the court.']),
+    folk: L('cords|Old Teasel\'s unpicking the court\'s tally. First time in my life.', 'causeway|They\'re poling out to the drowned wood. Rather them than me.'),
+    keeper: L('cords|Teasel won\'t say what the cords told her. Not to me.', 'priory|gloomy|The Priory took my grandfather\'s brother. Mind how you go.')},
+  {id: 'story_frost', feat: ['iq-m5-328'], where: 'town,hall,camp', w: 2,
+    live: g => { const B = storyBeat(g); return B && B.act === 'main5' ? {k: B.tag} : null; },
+    say: L('skald|A southern lord with a black blade, the song said. That\'s Oswin.', 'skald|gloomy|He came down without it. The song didn\'t say why.', 'passway|weary|Snow again. We sit, we wait.',
+      'passway|Past Wolfsgate, along the ridge, to a door in the ice.', 'wolfsgate|tense|Whatever holds Wolfsgate holds the pass.', 'wolfsgate|Ash on the snow beyond the fort. Grey as old bone.',
+      'ridge|awed|Oswin\'s quill, cut in the stone. Two hundred years.', 'ridge|tense|Ash in a clear sky. The gate\'s breathing again.'),
+    ex: L(['skald|Did you understand the song?', 'Enough. He went up, and he came back different.'], ['passway|How long will the snow hold us?', 'As long as the wardens say. They\'ve buried folk who didn\'t listen.'],
+      ['wolfsgate|Is the pass ours now?', 'For now. Keep a fire lit up there.'], ['ridge|He meant someone to follow, didn\'t he?', 'He meant us, I think.']),
+    folk: L('skald|The skald sang the old Oswin song in the long hall last night.', 'passway|No one goes up past Wolfsgate in this weather. No one sane.'),
+    keeper: L('passway|Sit by the fire. The wardens will tell you when the pass is fit.', 'ridge|tense|Ash on the high snow again. My father saw that once.')},
   // the Cult's fires seen near a town, a day before its raid (iq-m5-327, sim/cultwarn.js)
   {id: 'cult_fires', feat: ['iq-m5-327'], where: 'town,hall,camp', w: 2,
     live: g => { const W = g.realm && g.realm.cult && g.realm.cult.warn; return W && W.day >= Math.floor((g.clock || 0)/DAY) + 1 ? {town: placeName(W.place) || 'the town'} : null; },
@@ -1333,6 +1373,7 @@ export const FEATURES = {
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
   'iq-m5-306': {what: 'the Guild Quarter lit at night: the founders\' lanterns, the lanterns by each door, lamps down the lanes and round the square, the gate\'s fire', topics: ['quarter_lit']},
+  'iq-m5-328': {what: 'the story\'s work in between: the quay watch, the moon-water, the courier and Blackhorn\'s ledger; the warm wind, Hask Ember, the Slag Kings\' smoke and gate; the stilt-folk\'s cords, the Sunken Priory, the causeway\'s start and the black knot; the skald\'s song, the pass-wardens, Wolfsgate and the ridge', topics: ['story_salt', 'story_cinder', 'story_fen', 'story_frost'], run: ['story']},
   'iq-m5-327': {what: 'a fight\'s opening: the party seeing the foes first and readying, and caught by an ambush or a charge; the Cult\'s fires seen near a town a day before its raid; a squad that took up an urgent notice', topics: ['cult_fires', 'squad_urgent'], battle: ['openSeen', 'openReady', 'openCaught', 'openBraced']},
   'iq-m5-308': {what: 'grander late skills and foes: a grand skill cast beside a friend, and the caster\'s answer', topics: [], battle: ['grandSeen', 'grandBack']},
   'iq-m5-301': {what: 'the turning year: winter, the thaw, harvest and summer in play; a themed season and its colours earned', topics: ['yearpart', 'themed']},
@@ -1364,6 +1405,8 @@ export const SAMPLES = {
   master_ways: ['servants', 'ground', 'rite', 'ward', 'twin', 'last'].map(k => ({k, site: 'the Frost Vault'})),
   armour_look: [{k: 'own', piece: 'brigandine'}, {k: 'mate', piece: 'sallet', mate: 'Wren'}],
   tier_up: [{room: 'the forge'}], hall_proud: [{}], lodging_up: [{room: 'the Bunkhouse'}], ward_muster: [{}], ward_after: [{who: 'Gareth'}], great_guilds: [{guild: 'The Gilded Horn'}],
+  story_salt: [{k: 'quay'}, {k: 'moonwater'}, {k: 'courier'}, {k: 'ledger'}], story_cinder: [{k: 'warmwind'}, {k: 'clinker'}, {k: 'assay'}, {k: 'slagsmoke'}, {k: 'shafts'}, {k: 'slaggate'}],
+  story_fen: [{k: 'cords'}, {k: 'priory'}, {k: 'causeway'}, {k: 'knot'}], story_frost: [{k: 'skald'}, {k: 'passway'}, {k: 'wolfsgate'}, {k: 'ridge'}],
   bell_rung: [{town: 'Greywater', by: 'The Gilded Horn'}], cult_fires: [{town: 'Fenwick'}], squad_urgent: [{squad: 'Hale\'s Lanterns', site: 'the Sunken Crypt'}], bridge_wash: [{near: 'Fenwick', k: 'mending'}, {near: 'Fenwick', k: 'mended'}], ferry_bell: [{ferry: 'Fenwick Ferry'}],
   gull_back: [{k: 'calm'}, {k: 'rough'}, {k: 'cave'}], fitted: [{place: 'Saltmere'}], wake_mark: [{place: 'Millbrook', saint: 'Saint Aldric'}],
   finder: [{k: 'leaving', guild: 'The Gilded Horn', ours: 'company'}, {k: 'away', guild: 'The Gilded Horn', ours: 'company'}, {k: 'away', guild: 'The Gilded Horn', ours: 'company', s: 'stand', stand: 'Halvard'}, {k: 'away', guild: 'The Gilded Horn', ours: 'company', s: 'standing'}, {k: 'soon', guild: 'The Gilded Horn', ours: 'hall'}, {k: 'queued'}],

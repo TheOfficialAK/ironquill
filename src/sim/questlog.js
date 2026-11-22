@@ -169,7 +169,7 @@ export function questLog(g){
     out.push({key, src: 'arc', kind: KIND_WORD[a.kind], tip: 'journal', main: a.kind === 'main', title: a.title, state, tracked: Q.track === key, need: e.now, now: e.now,
       where: e.where && !REGIONS[e.where] ? e.where : t && (t.place || t.site) ? placeName(t.place || t.site) : null,
       why: KIND_WHY[a.kind] + (rw.length ? ` Its end brings ${listOf(rw)}.` : ''), target: t, by: Q.acc[key] ? 'you' : 'the Steward', canDrop: a.kind !== 'main', story: null,
-      giver: null, say: null, needs: needsOf(g, s, t), terms: rw, due: {none: 'No set day: the story keeps its own time.'}, beats,
+      giver: s.giver ? {id: 'arc:' + e.id + ':' + s.giver.name, name: s.giver.name, role: s.giver.role, place: s.giver.place, placeName: placeName(s.giver.place), runs: null, feel: null, folk: {id: 'arc:' + s.giver.name, name: s.giver.name, role: s.giver.role}} : null, say: s.giver ? s.giver.say : null, needs: needsOf(g, s, t), terms: rw, due: {none: 'No set day: the story keeps its own time.'}, beats,
       ask: AA && AA.id === e.id ? {arc: true, text: AA.text, opts: AA.opts.map(o => ({id: o.key, label: o.label, means: o.text})), def: AA.def} : null, ahead: null}); }
   for (const q of L.quests){ if (q.kind === 'legend' && q.state !== 'open') continue; const K = QK[q.kind] || {}, key = 'life:' + q.id, s = q.steps[q.step], giver = personById(q.giver), place = (placeById(q.place) || {name: (L.places[q.place] || {}).name || 'a place now gone'}).name;
     const live = q.state === 'open' || q.state === 'offered', t = live ? farOf(g, q.endWait ? {wait: 'A choice waits for the guild\'s answer.', chip: 'A CHOICE', choice: true} : lifeTarget(g, q, s), key) : null;

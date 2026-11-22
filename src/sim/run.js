@@ -2,6 +2,7 @@
    The party runs itself. The leader commits to a direction and explores the frontier, deciding along the way when
    it has seen enough to go down. The others walk their own line behind, stop to look at things, break off to search
    what interests them, put on anything better they find, and talk. Nothing here waits for the player. */
+import { STORY_LOG } from './talkrun.js';
 import * as NF from './numfmt.js';
 import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk that knows it (iq-m5-144)
 import { loadout, fightSkills, passivesOf, skillOf, rankMul } from './skills.js';
@@ -247,7 +248,7 @@ export function newRun(opts){
   const run = {
     seed, epic: opts.epic || null, epicKit: (opts.epic && opts.epic.kit) || null, grade: opts.grade || 8, floors: opts.floors || 3, floorIdx: 0, t: 0, tick: 0, big: opts.big || 0, grand: opts.grand || 0,
     level: opts.level || 90, site: opts.site || null, finalBoss: opts.finalBoss || 'boss', lts: opts.lts || null, deathmarkOn: opts.deathmark !== false,
-    best: opts.best || null, arena: false, xpLog: [], remember: opts.remember || 0, doorPick: opts.door || null, tale: opts.tale || null, tenants: opts.tenants || null, setDrop: opts.setDrop || null, setNeed: opts.setNeed ? JSON.parse(JSON.stringify(opts.setNeed)) : null, setQuest: opts.setQuest || null, setGot: null,
+    best: opts.best || null, arena: false, xpLog: [], remember: opts.remember || 0, doorPick: opts.door || null, tale: opts.tale || null, tenants: opts.tenants || null, story: opts.story || null, setDrop: opts.setDrop || null, setNeed: opts.setNeed ? JSON.parse(JSON.stringify(opts.setNeed)) : null, setQuest: opts.setQuest || null, setGot: null,
     name: opts.name || 'Crypt of Ash', r: rng(hashSeed(seed, 'run')), br: rng(hashSeed(seed, 'banter')),
     heroes: [], foes: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: 10, pot_mp: 6, bandage: 8, bread: 12, torch: 4, scroll: 1, key: 0, bomb: 3},
@@ -318,6 +319,7 @@ export function newRun(opts){
   run.stance = run.charter.temperament;
   logLine(run, `${opts.squad ? 'The squad goes' : 'The Company goes'} into ${the(run.name)}${opts.entName ? ' by the ' + opts.entName.replace(/^The /, '').toLowerCase() : ''}. Stance: ${run.stance}.`);
   if (run.tale && run.tale.spot) logLine(run, `SPOTTED IT: ${run.tale.by} sees the tale of this place was off. ${run.tale.truth === 'worse' ? (run.tale.kind === 'hold' ? 'More of them than they said, and tougher.' : 'Someone has been here first.') : (run.tale.kind === 'hold' ? 'Fewer of them than they said.' : 'There is more here than they said.')}`, run.tale.truth === 'worse' ? 'warn' : '');      // (sim/tales.js, iq-m5-188)
+  if (run.story && STORY_LOG[run.story]) logLine(run, STORY_LOG[run.story], 'gold');      // (the story's work in between, iq-m5-328)
   if (run.quest) questIntro(run, qApi(run));
   for (const p of party) if (p.formNew){ const h = run.heroes.find(q => q.name === p.name); if (h && h.formId) logLine(run, formChronicle(h.name, h.formId), 'gold'); }      // the first contract in the form (iq-m5-319)
   if (run.rival) logLine(run, ({help: `${run.rival.name}'s party is working these halls too. They offer to take the boss on together, for a share.`, race: `${run.rival.name} came in by the same door. It's a race for the vault.`, rescue: `Cries from below: a ${run.rival.name} party is trapped somewhere down there.`})[run.rival.kind], 'warn');

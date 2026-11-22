@@ -29,10 +29,21 @@ const RD = (region, text, done, fx) => ({k: 'road', region, text, done, fx});
 const RK = (rank, text, done, fx) => ({k: 'rank', rank, text, done, fx});
 const AL = (n, text, done, fx) => ({k: 'allies', n, text, done, fx});
 const W = (days, text, done, fx) => ({k: 'wait', days, text, done, fx});
-const CH = (text, by) => ({k: 'choice', text, by});
+const CH = (text, by, key) => ({k: 'choice', text, by, key});      // key: where the answer is kept (the arc's id when none; a choice in between keeps its own, iq-m5-328)
 /* a story epic (iq-m5-219, the epic design's 7B: added on top of the named steps of Acts III to V, so the story runs
    longer): the step waits until the journey is done (sim/epic.js; begun only by the player's yes) */
 const EPS = (epic, text, done, fx) => ({k: 'epic', epic, text, done, fx});
+/* a step in between (iq-m5-328; the user, 22 Nov: "nothing that fastens the pace, just something in between to do"):
+   the story's own work while an act waits on the rank (or the level) its next dungeon wants. Kept to the story's pace
+   even when the Company has outgrown the act's grade (storyPaced), told in the quest book with its giver's words, its
+   talk keyed by tag (sim/talkbank.js, sim/talkrun.js); its reward only a little gold, standing, regard or mood, never
+   renown, XP or levels. done (and fx) may read the save: a function of (g, roll), roll seeded by the realm and the step */
+const MID = (step, tag, giver) => Object.assign(step, {mid: true, tag, giver});
+const KEPT = g => ((g.arcs || {}).choices || {})['main2:ledger'] === 'Careful';      // Blackhorn's ledger kept quiet (Act II's turning point in between)
+const REEVE = {name: 'Merrit Vane', role: 'House Ashcombe\'s harbour-reeve', place: 'saltmere'}, HASK = {name: 'Hask Ember', role: 'an old miner of Cinderhold', place: 'cinderhold'},
+  MARRA = {name: 'Marra Cole', role: 'Ashby\'s pit-reeve', place: 'ashby'}, TEASEL = {name: 'Old Teasel', role: 'the stilt-folk\'s cord-keeper', place: 'reedmarsh'},
+  SKALD = {name: 'Hallvard Rime-Tongue', role: 'a skald of Hrimgard', place: 'hrimgard'}, WARDEN = {name: 'Brand Ulfsson', role: 'a pass-warden of Coldwater', place: 'coldwater'};
+const SAYS = (who, say) => Object.assign({}, who, {say});
 
 export const ARCS = [
   // ---------------------------------------------------------------- the main story
@@ -50,6 +61,21 @@ export const ARCS = [
     V('gullhaven', 'Follow a rumour of drowned bells to Gullhaven on the coast.', 'In Gullhaven the fishermen say the drowned bells ring under the water at the full moon, and the men who listen do not come home.'),
     C('bell', 'Silence the Drowned Bell Crypt.', 'The Company silences the drowned bell. Beneath it, wrapped in oilcloth, lies the first of Oswin\'s missing pages.', {renown: 5}),
     V('saltmere', 'Bring word of the drowned cult to House Ashcombe in Saltmere.', 'House Ashcombe hears the Company out in Saltmere. The rival guild Blackhorn, they say, has been paid to look the other way.', {rep: ['ashcombe', 20]}),
+    MID(S('saltmere', 12, 'Watch the quay at Saltmere for Blackhorn\'s go-between, as House Ashcombe\'s harbour-reeve asks.', 'On the evening tide Blackhorn\'s go-between comes ashore with a cask that sloshes like no wine should. The drowned cult moves its moon-water by sea, and Blackhorn\'s boats carry it.'),
+      'quay', SAYS(REEVE, 'Blackhorn\'s man comes in on the evening tide. Sit on the quay a while, and see what he carries.')),
+    MID(C('brinecaves', 'Find the bell-ringers\' cache of moon-water in the Brine Caves and pour it out.', 'In the Brine Caves the bell-ringers\' cache stands in rows of tarred casks. The Company stoves them in, and the moon-water runs away into the sea.', {gold: 60}),
+      'moonwater', SAYS(REEVE, 'The casks go to the Brine Caves first. The cult keeps its stock there, out of the tide\'s reach.')),
+    MID(RD('heartland', 'Watch the coast road for the cult\'s courier and his sealed letter.', (g, roll) => roll < .5
+        ? 'On the coast road {hero} runs the cult\'s courier down and takes his sealed letter: the drowned cult pays Blackhorn\'s hired smugglers in the Smugglers\' Run.'
+        : 'On the coast road the cult\'s courier slips away into the dunes with his letter, but {hero} saw which way he rode: north, to the Smugglers\' Run.'),
+      'courier', SAYS(REEVE, 'A rider with a sealed letter goes up the coast road every week. Somebody ought to stop him.')),
+    MID(C('smugrun', 'Clear the Smugglers\' Run of Blackhorn\'s hired smugglers.', 'The hired smugglers give up the Smugglers\' Run, and in their strongbox lies Blackhorn\'s ledger: every cask and every coin, in a clerk\'s neat hand.', {gold: 80, rep: ['ashcombe', 5]}),
+      'ledger', SAYS(REEVE, 'Blackhorn hires smugglers out of a cave up the coast. Turn them out, and bring me whatever they write down.')),
+    MID(CH('Blackhorn\'s ledger is the guild\'s. Decide what to do with it.', {
+      Bold: {label: 'SHAME BLACKHORN ON THE WALL', text: 'The ledger\'s pages go up on the guilds\' wall for every guild to read. The other guilds think the better of the «G» for it.', fx: {guilds: 2}},
+      Steady: {label: 'HAND IT TO HOUSE ASHCOMBE', text: 'The ledger goes to House Ashcombe, who will deal with Blackhorn in their own way. Ashcombe is grateful, and Blackhorn will not forget who gave it to them.', fx: {rep: ['ashcombe', 8]}},
+      Careful: {label: 'KEEP IT QUIET', text: 'The guild locks the ledger in its strongroom and says nothing. A thing like that can be useful later.', fx: {mood: .02}}}, 'main2:ledger'),
+      'ledger', SAYS(REEVE, 'That ledger could sink Blackhorn. What the «G» does with it is the «G»\'s affair.')),
     C('blackwater', 'Break the drowned cult\'s shrine in the Blackwater Sepulchre, where Mother Silt keeps it.', 'Mother Silt is dead, the drowned cult\'s shrine in the Blackwater Sepulchre is broken, and its moon-water drains into the fen.', {cult: -5},
       {kind: 'lair', boss: {name: 'Mother Silt', fam: 'cultist', say: 'The moon-water rises for us, not for you.'}}),
     CH('The drowned cult\'s shrine lies broken. Decide what becomes of its stones.', {
@@ -59,8 +85,20 @@ export const ARCS = [
     reward: {gold: 600, renown: 25}, end: 'Salt and Silt: the drowned cult is scattered, and one page of four is home.'},
   {id: 'main3', kind: 'main', title: 'III · Under the Mountain', region: 'cinder', gr: 4, after: 'main2', steps: [
     V('cinderhold', 'Go to Cinderhold, where the miners speak of a warm wind rising from below.', 'In Cinderhold the miners will not go below the ninth level. The wind from the deep shafts is warm, they say, and it smells of rain on hot stone.'),
+    MID(S('cinderhold', 8, 'Sit with Hask Ember, the old miner, at the shaft-head while the warm wind blows, and hear what he has seen below.', 'Hask Ember talks till the lamps burn down. The warm wind first broke through in the Clinker Galleries, he says, the summer the old seam fell in.'),
+      'warmwind', SAYS(HASK, 'Sit with me at the shaft-head when the wind comes up. You\'ll feel it on your face. Then I\'ll tell you where it started.')),
+    MID(C('clinker', 'Go down the Clinker Galleries, where the warm wind first broke through, and find where it comes from.', 'Deep in the Clinker Galleries the Company finds a crack no wider than a hand, breathing warm air out of the rock. Hask\'s chalk mark is beside it, twenty years old.', {gold: 80}),
+      'clinker', SAYS(HASK, 'The Clinker Galleries. Mind the third crosscut: that\'s where it breathes.')),
+    MID(V('ashby', 'Take Hask\'s lump of warm rock to the assayer at Ashby.', 'The assayer at Ashby turns the rock in his tongs. It stays warm in cold water, and he will not keep it in his shop.'),
+      'assay', SAYS(HASK, 'Take this to the assayer in Ashby. It hasn\'t cooled since I brought it up, and that was a month ago.')),
     C('emberdeep', 'Go down the Emberdeep Mine.', 'Deep in Emberdeep the rock is warm as skin. One of the Company comes back up quieter than they went down.', {touch: 1}),
     RD('cinder', 'Cross the Cinder Reach with the warm wind at your backs.', 'On the road across the Cinder Reach, {hero} wakes the Company in the night, sure they heard the gate breathe.'),
+    MID(V('ashby', 'Answer Ashby\'s pit-reeve, who has seen smoke over the Hall of the Slag Kings.', 'Ashby\'s pit-reeve takes the Company up the spoil heap at dusk. Smoke rises from the Hall of the Slag Kings, where no fire has burned in two hundred years.'),
+      'slagsmoke', SAYS(MARRA, 'Come up the spoil heap at dusk and look east. Then tell me I\'m seeing things.')),
+    MID(S('cinderhold', 10, 'Help the mine-masters of Cinderhold stop the old shafts the warm wind rises through.', 'The Company and the mine-masters stop three old shafts with timber and clay. By morning the wind has found a fourth, but the town sleeps easier.', {regard: ['cinderhold', 4]}),
+      'shafts', SAYS(HASK, 'The masters want the old shafts stopped. It won\'t hold the wind for long, but it\'ll let folk sleep.')),
+    MID(RD('cinder', 'Take the old slag road across the Reach and look at the Slag Kings\' gate.', 'On the slag road {hero} lays a hand on the Slag Kings\' gate. The iron is warm, and somewhere behind it something is hammering.'),
+      'slaggate', SAYS(MARRA, 'The old slag road runs right to their gate. Nobody\'s walked it since my grandmother\'s day.')),
     C('slagkings', 'Clear the Hall of the Slag Kings for the second page.', 'In the Hall of the Slag Kings the second page waits on an anvil that has not cooled in two hundred years.', {renown: 10}),
     EPS('ninth', 'Go down past the ninth level with Hask Ember, the old miner, and see what is growing in the warm rock.', 'Below the ninth level the Company sees it with its own eyes: the Hollow, growing in rock as warm as skin.', {renown: 8}),
     CH('The second page is the guild\'s. Decide who keeps it while the Hollow grows.', {
@@ -71,6 +109,19 @@ export const ARCS = [
   {id: 'main4', kind: 'main', title: 'IV · The Withered Court', region: 'gloamfen', gr: 5, after: 'main3', steps: [
     V('reedmarsh', 'Go to Reedmarsh, where the stilt-folk keep the old court\'s records.', 'The stilt-folk of Reedmarsh keep a tally of the old court in knotted cords. One knot is for Oswin, and it is black.'),
     C('mirefane', 'Find the way to the court through the Mire Fane.', 'Beyond the Mire Fane a causeway of white stone runs west, overgrown and unbroken.'),
+    MID(S('reedmarsh', 8, 'Sit with Old Teasel, the stilt-folk\'s cord-keeper, while she unknots the old court\'s tally.', 'Knot by knot Old Teasel reads the tally aloud. The court\'s last clerks fled to the Sunken Priory with its books, the cords say, and never came out.'),
+      'cords', SAYS(TEASEL, 'Sit by me while I unpick it. A tally this old tells its story slowly, and only once.')),
+    MID(C('priory', 'Go down into the Sunken Priory and bring back what the court\'s clerks wrote.', 'In the Sunken Priory the clerks\' books have rotted to pulp, but one roll in a lead case is whole: the court\'s own account of the white causeway.', {gold: 100}),
+      'priory', SAYS(TEASEL, 'The clerks went into the Priory with their books and never came out. What they wrote may still be down there.')),
+    MID(RD('gloamfen', 'Pole a flat-boat to the edge of the drowned wood and find where the white causeway begins.', g => KEPT(g)
+        ? 'Fen smugglers who once ran casks for Blackhorn hear the «G» keeps his ledger, and pole the Company to the causeway\'s first white stone for nothing, very politely. {hero} finds it under a hand\'s depth of black water.'
+        : 'At the edge of the drowned wood {hero} finds the causeway\'s first white stone, under a hand\'s depth of black water.', g => KEPT(g) ? {gold: 40} : null),
+      'causeway', SAYS(TEASEL, 'The causeway starts where the alders stand in the water. Pole a flat-boat out there, and look down.')),
+    MID(CH('Old Teasel asks what the guild would have done with Oswin\'s black knot in the tally.', {
+      Bold: {label: 'CUT THE BLACK KNOT', text: 'The black knot is cut from the cords and burned on the landing. The stilt-folk say the court will remember that too.', fx: {cult: -3}},
+      Steady: {label: 'LEAVE THE CORDS AS THEY ARE', text: 'The cords are left as they are, the black knot with them. The stilt-folk think it right that the tally tells the truth.', fx: {regard: ['reedmarsh', 5]}},
+      Careful: {label: 'COPY THE TALLY FOR THE HALL', text: 'The guild\'s clerk copies the whole tally, knot by knot, for the hall\'s archive. The Company is the steadier for knowing it.', fx: {mood: .03}}}, 'main4:knot'),
+      'knot', SAYS(TEASEL, 'That black knot is your founder\'s. It is not mine to cut, nor to keep. Tell me.')),
     EPS('causeway', 'Walk the white causeway west to the one who knows the truth of the court.', 'At the end of the white causeway Sorrel, a Wealdkin exile, tells the truth: the Ashen Court was once a Wealdkin court, withered by Oswin\'s pact.', {renown: 10}),
     C('ashencourt', 'Read the third page in the Ashen Court.', 'In the Ashen Court the third page tells the truth: Oswin never sealed the gate. He made a pact with what lies beneath it.', {renown: 15}),
     CH('Decide what the guild does with Oswin\'s pact.', {
@@ -79,6 +130,14 @@ export const ARCS = [
       Careful: {label: 'RENEW THE PACT', text: 'The Steward decides for the guild: the pact will be renewed and the seal made fast. The houses are relieved; the Cult is not.', fx: {cult: -8, repAll: 8}}})],
     reward: {gold: 1600, renown: 60}, end: 'The Withered Court: the founder\'s secret is the guild\'s now.'},
   {id: 'main5', kind: 'main', title: 'V · Ashgate', region: 'frostspine', gr: 7, after: 'main4', steps: [
+    MID(V('hrimgard', 'Go to Hrimgard, where the skalds keep the oldest songs of the Frostspine, and ask which of them sings of Oswin.', 'In Hrimgard\'s long hall an old skald sings of a southern lord who climbed past Wolfsgate with a black blade, and came down without it.'),
+      'skald', SAYS(SKALD, 'There is a song of your Oswin. Few want to hear it. Come to the long hall and I will sing it.')),
+    MID(S('coldwater', 10, 'Wait out the snow in Coldwater with the pass-wardens and learn the old way up to Oswin\'s Tomb.', 'The pass-wardens of Coldwater draw the old way up in the hearth-ash: past Wolfsgate, along the ridge, to a door cut in the ice. Up there, they say, ash lies on the snow under a clear sky.', {regard: ['coldwater', 4]}),
+      'passway', SAYS(WARDEN, 'Nobody goes up in this. Sit by our fire till it clears, and I\'ll show you the way.')),
+    MID(C('wolfsgate', 'Clear Wolfsgate, the old toll-fort on the high pass, so the way to the tomb is open.', 'Wolfsgate is the guild\'s. From its broken tower the Company sees the ridge road, and a grey stain on the snow beyond it where the ash has fallen.', {gold: 150}),
+      'wolfsgate', SAYS(WARDEN, 'Whatever holds Wolfsgate holds the pass. Clear it, or you\'ll never see the ridge.')),
+    MID(RD('frostspine', 'Climb the ridge road towards Oswin\'s Tomb, through ash on the snow.', 'On the ridge road {hero} brushes the snow from a cairn and finds a quill cut in the stone, the «G»\'s own mark, two hundred years old.'),
+      'ridge', SAYS(SKALD, 'The song says he left his mark on the ridge, so that whoever came after would know the way. Go and find it.')),
     C('oswin', 'Open Oswin\'s Tomb and recover Kingsbane.', 'Oswin\'s Tomb gives up Kingsbane, the blade he carried to the gate, and the last line of his journal: forgive me.', {renown: 20}),
     C('frostvault', 'Take the fourth page from the Frost Vault.', 'The fourth page lies frozen into the floor of the Frost Vault. With it the journal is whole, and so is the way to the Ash King.', {renown: 20}),
     AL(3, 'Win three rival guilds round to stand with the «G» at the Ashgate.', 'Three rival guilds swear to stand with the «G» when it goes down to the Ashgate.'),
@@ -212,7 +271,7 @@ export const STORY_PACE = {first: 1, gap: 3, side: 2};
 export function storyPaced(g, id, here){ const a = ARC[id], st = fixArcs(g).on[id]; if (!a || !st) return false;
   if (g.qlog && g.qlog.track === 'arc:' + id) return true;      // (the pursued quest: sim/questlog.js keeps it as track)
   const s = a.steps[st.step]; if (s && here && s.place === here) return true;
-  if (coLevel(g) > GRADES[a.gr].lv[1]) return true;
+  if (coLevel(g) > GRADES[a.gr].lv[1] && !s.mid) return true;      // (a step in between keeps the story's pace however far the Company has outgrown the act: iq-m5-328)
   return dayNo(g) - st.since >= (st.step === 0 ? STORY_PACE.first : a.kind === 'main' ? STORY_PACE.gap : STORY_PACE.side); }
 /* when the Steward will next move a tale on (a day number), for the card's line */
 export function storyWhen(g, id){ const a = ARC[id], st = fixArcs(g).on[id]; if (!a || !st) return null; return st.since + (st.step === 0 ? STORY_PACE.first : a.kind === 'main' ? STORY_PACE.gap : STORY_PACE.side); }
@@ -251,7 +310,7 @@ const hourNow = g => (g.realm && g.realm.lastHour != null) ? g.realm.lastHour : 
    up, so that is only while the player is away). key: Bold, Steady or Careful (the three ways). Returns the words */
 export function answerArc(g, key, by){
   const A = fixArcs(g), Q = A.ask; if (!Q) return null; const a = ARC[Q.id], s = stepOf(g, Q.id); A.ask = null; if (!a || !s || s.k !== 'choice') return null;
-  const ch = s.by[key] || s.by[Q.def] || s.by.Steady; A.choices[a.id] = key in s.by ? key : Q.def;
+  const ch = s.by[key] || s.by[Q.def] || s.by.Steady; A.choices[s.key || a.id] = key in s.by ? key : Q.def;
   const text = by === 'steward' ? ch.text : ch.text.replace(/^The Steward decides for the guild: /, 'You decide for the guild: ');
   feed(g, text, {quest: a.id}); applyFx(g, ch.fx, a, A.on[a.id]); noteBeat(g, a.id, text); advance(g, a.id, true); return ch.label || key; }
 export function arcAskHour(g){ const A = fixArcs(g); if (A.ask && hourNow(g) >= A.ask.at + 4) answerArc(g, A.ask.def, 'steward'); }
@@ -270,6 +329,7 @@ function applyFx(g, fx, a, st, hero){
   if (fx.regard && g.life && g.life.places){ const rec = g.life.places[fx.regard[0]]; if (rec) addRegard(rec, fx.regard[1]); }
   if (fx.mood) for (const n of ((g.company || {}).members || [])) if (g.heroes[n]) g.heroes[n].mood = Math.min(1, (g.heroes[n].mood || 0) + fx.mood);
   if (fx.heroMood){ const n = (st && st.own) || A.touched; if (n && g.heroes[n]) g.heroes[n].mood = Math.min(1, (g.heroes[n].mood || 0) + fx.heroMood); }
+  if (fx.guilds) for (const q of ((R.rivals || {}).list || [])) if (q.alive && (q.stand || 0) > -30) touchRival(g, q, fx.guilds, 'story', 'Read Blackhorn\'s ledger on the wall.');      // (the other guilds a little warmer: Act II's ledger shown, iq-m5-328)
   if (fx.stand && st && st.rivalId){ const q = ((R.rivals || {}).list || []).find(x => x.id === st.rivalId); if (q) touchRival(g, q, fx.stand, 'story', 'Crossed the «G» in a feud.'); }
   if (fx.touch){ const M = ((g.company || {}).members || []).filter(n => g.heroes[n]); if (M.length && !A.touched){ const r = rng(hashSeed('touched', g.realm.seed)); A.touched = M[Math.floor(r()*M.length)]; } }
   if (fx.mainDone){ A.mainDone = dayNo(g); riteAt(g); }
@@ -284,8 +344,9 @@ function riteAt(g){
 /* move an arc on a step; told already when quiet */
 function advance(g, id, quiet, extra){
   const A = fixArcs(g), st = A.on[id], a = ARC[id]; if (!st || !a) return; const s = a.steps[st.step];
-  if (!quiet && s.done){ const t = words(g, a, st, s.done, extra); feed(g, t, {good: true, quest: id}); noteBeat(g, id, t); }
-  if (!quiet || s.k !== 'choice') applyFx(g, s.fx, a, st);
+  const roll = rng(hashSeed('arcstep', g.realm.seed, id, st.step))(), done = typeof s.done === 'function' ? s.done(g, roll) : s.done, sfx = typeof s.fx === 'function' ? s.fx(g, roll) : s.fx;      // (a step in between may read the save: iq-m5-328)
+  if (!quiet && done){ const t = words(g, a, st, done, extra); feed(g, t, {good: true, quest: id}); noteBeat(g, id, t); }
+  if (!quiet || s.k !== 'choice') applyFx(g, sfx, a, st);
   st.step++; st.since = dayNo(g); st.hours = 0; delete st.epic;
   if (st.step >= a.steps.length){ delete A.on[id]; A.done[id] = dayNo(g); applyFx(g, a.reward, a, st); feed(g, `Quest done: "${a.title}". ${words(g, a, st, a.end)}`, {good: true, quest: id}); return; }
   begin(g, a);
@@ -356,3 +417,32 @@ export function journal(g){
   return {open, done, choices: A.choices, mainDone: A.mainDone || null};
 }
 export const KIND_WORD = {main: 'THE STORY', region: 'REGION', house: 'NOBLE HOUSE', cult: 'THE CULT', rival: 'RIVALS', personal: 'THE COMPANY'};
+
+/* ---------------------------------------------------------------- old saves (iq-m5-328, save version 8)
+   The steps in between went in before each act's waiting step, so an act's step number moves on past them: an act
+   already past where they stand is never pulled back. An act standing on its waiting step goes back to the first step in
+   between only if that step was not begun (no contract under way or tried there, its quest dungeon untried, its epic not
+   under way); its unbegun quest dungeon is put away, opened again when the act comes back to it. INSERTS: [where in the
+   old steps, how many went in] */
+export const INSERTS_328 = {main2: [[3, 5]], main3: [[1, 3], [3, 3]], main4: [[2, 4]], main5: [[0, 4]]};
+const OLD_328 = {main2: ['blackwater'], main3: ['emberdeep', 'slagkings'], main4: ['causeway'], main5: ['oswin']};
+export function arcsBetween328(g){
+  const A = g && g.arcs, R = (g && g.realm) || {}; if (!A || !A.on) return;
+  for (const [id, ins] of Object.entries(INSERTS_328)){ const st = A.on[id]; if (!st || typeof st.step !== 'number') continue;
+    const old = st.step; let add = 0;
+    ins.forEach(([at, n], i) => { if (old > at) add += n; else if (old === at){ const what = OLD_328[id][i];
+      const T = R.trip || {}, E = R.epics || {}, q = (((R.qd || {}).list) || []).filter(x => x.src === 'arc:' + id && x.state === 'open').slice(-1)[0];
+      const begun = T.site === what || T.place === what || T.campAt === what || (q && q.tries > 0) || (E.on && E.on.id === what) || !!((E.done || {})[what]);
+      if (begun) add += n; else { if (q) R.qd.list.splice(R.qd.list.indexOf(q), 1); delete st.epic; } } });
+    st.step = old + add; }
+}
+/* the tag of a story step in between now open at this site (a contract there carries it for the dungeon's talk only,
+   sim/talkrun.js), else null */
+export function storyTagAt(g, siteId){ const A = g && g.arcs; if (!A || !A.on) return null;
+  for (const id of Object.keys(A.on)){ const s = stepOf(g, id); if (s && s.mid && s.k === 'clear' && s.site === siteId) return s.tag; } return null; }
+/* the story's beat in between going on now, or just done (within days): {tag, act}, for the talk bank */
+export function storyBeat(g, days){ const A = g && g.arcs; if (!A || !A.on) return null; const d = dayNo(g);
+  for (const id of Object.keys(A.on)){ const a = ARC[id], st = A.on[id]; if (!a || a.kind !== 'main') continue; const s = a.steps[st.step], p = a.steps[st.step - 1];
+    if (s && s.mid) return {tag: s.tag, act: id, now: true};
+    if (p && p.mid && d - st.since <= (days || 3)) return {tag: p.tag, act: id, now: false}; }
+  return null; }

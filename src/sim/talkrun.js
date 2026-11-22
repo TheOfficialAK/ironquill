@@ -45,8 +45,20 @@ export const RUN_BANK = [
       const V = (run.heroes || []).find(h => h.alive && !h.downed && h.virtue); return V ? {k: 'virtue', b: V.name, swap: true} : null; },
     ex: X(['shaken|You all right, {b}? Truly?', 'No. But I\'m still walking.'], ['shaken|Stay by me for a bit, {b}.', 'I will. Just till my hands stop.'],
       ['shaken|Take a breath. We\'ve got time.', 'Thank you. I needed that.'], ['virtue|Where did that come from, back there?', 'I don\'t know. I just stopped being afraid.'],
-      ['virtue|You stood when the rest of us wavered.', 'Somebody had to. It happened to be me.'])}
+      ['virtue|You stood when the rest of us wavered.', 'Somebody had to. It happened to be me.'])},
+  /* the story's work in between, inside its dungeon (iq-m5-328; trip.js contractOpts story, sim/arcs.js storyTagAt) */
+  {id: 'story', feat: ['iq-m5-328'], a: 'any', b: 'other',
+    live: run => run.story && !run.inFight ? {k: run.story} : null,
+    ex: X(['moonwater|Smell that? Brine and something sweeter.', 'Moon-water. The casks can\'t be far.'], ['moonwater|tense|Don\'t touch it with your bare hands.', 'I wasn\'t going to drink it, if that\'s what you mean.'],
+      ['ledger|Smugglers keep books, you know. Good ones.', 'Then let\'s find out what Blackhorn paid for.'], ['ledger|wry|Tidy cave, for smugglers.', 'Tidy people write things down. That\'s what we want.'],
+      ['clinker|Feel that? Warm air, from a dead seam.', 'Hask said the third crosscut. Keep counting.'], ['clinker|tense|The walls are sweating.', 'Rock shouldn\'t do that. Nor should my hands.'],
+      ['priory|Mind the water, the floor\'s gone soft.', 'If the clerks hid anything, they hid it high and dry.'], ['priory|gloomy|Nobody\'s prayed down here in a long while.', 'Long enough for the fen to take it back.'],
+      ['wolfsgate|Whoever built this fort meant to keep the pass.', 'Then we\'ll keep it for them.'], ['wolfsgate|weary|My breath\'s freezing on my collar.', 'Keep moving. It\'s warmer when you\'re fighting.'])}
 ];
+/* the chronicle's line as the Company goes in for the story's work in between (iq-m5-328) */
+export const STORY_LOG = {moonwater: 'The story\'s work: the drowned cult\'s moon-water is somewhere in these caves.', ledger: 'The story\'s work: Blackhorn\'s hired smugglers are holed up in here.',
+  clinker: 'The story\'s work: the warm wind first broke through somewhere on these galleries.', priory: 'The story\'s work: the old court\'s clerks came down here with their books.',
+  wolfsgate: 'The story\'s work: whoever holds Wolfsgate holds the high pass.'};
 const LIGHTM = new Set(['merry', 'lively', 'wry', 'triumphant']), MOODS = new Set(['lively', 'merry', 'wry', 'tense', 'weary', 'gloomy', 'awed', 'grieving', 'triumphant']);
 /* an opener's parts: its keys (the k it fits) and its mood, then the text */
 export function runLine(s){ const P = String(s).split('|'), text = P.pop(); let mood = null; const keys = []; for (const p of P) (MOODS.has(p) ? (mood = p) : keys.push(p)); return {text, mood, keys}; }

@@ -10,7 +10,7 @@ import { noteBack, noteHome, noteLeft } from './backs.js';
 import { epicStep, epicStarts, epicBegin, fixEpics, EPICS } from './epic.js';      // epic journeys (iq-m5-187)
 import { lacking, fills } from './classes.js';
 import { setOut, fareWithWrits } from './pastimes.js';
-import { arcSites } from './arcs.js';
+import { arcSites, storyTagAt } from './arcs.js';
 import { roadEvents, fireRoad, fitScenes, pinRides } from './events.js';
 import { gainBook } from './skills.js';
 import { rng, hashSeed } from './rng.js';
@@ -106,6 +106,7 @@ export function contractOpts(g, site, entK, noHeat){
     survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: GRO ? GRO.meet : T && T.site === site.id && !quest ? planMeet(g, site, seed, NF, Math.max(1, siteLevel(g, site) + E.off)) : null,
     where: placeWhere(site), pzAvoid: recentPuzzles(g).slice(-PZ.span),
     heat: HT, ladder: applyHeat(planLadder({grade: site.grade, floors: NF, seed, site: site.id, recent: ladderRecent(g), deep: !!site.deep}), HT, NF, seed),
+    story: storyTagAt(g, site.id),      /* (the talk's only: a story step in between at this site, sim/talkrun.js, iq-m5-328) */
     tenants: ten || null,      // (the talk's only: new tenants on its floors, sim/talkrun.js, iq-m5-202)
     setNeed: setNeedMap(g),      /* (what each set still wants: the chronicle's SET COMPLETE!, iq-m5-305) */
     setDrop: planSet(g, site, seed, !quest && (entK == null || (T && T.site === site.id && entK === T.ent))), setQuest: !quest && (entK == null || (T && T.site === site.id && entK === T.ent)) ? questSetAt(g, site.id) : null,      // a set piece beside the master's hoard, decided now from the visit's own stream; a set's quest run (sim/sets.js, iq-m5-217)

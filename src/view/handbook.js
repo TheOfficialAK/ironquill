@@ -467,7 +467,7 @@ export const HANDBOOK = [
   P('journal', 'The story and its tales',
     'The guild\'s tales: the main story in acts, the regions\' tales, the houses, the Cult, a rival\'s feud and the Company\'s own, with small town quests besides.',
     'Send the Company where a tale wants it: tap its mark on the map (a gold diamond for the story, silver for a tale) for its card, and PURSUE NOW. Answer each act\'s turning point on its card.',
-    'The Steward follows tales by the Charter\'s QUESTS switch (all of them unless it is set to I CHOOSE; the story always), at the story\'s own pace: a few days between its steps, sooner once the Company has outgrown it. A turning point you leave while away is answered by the Charter.',
+    'The Steward follows tales by the Charter\'s QUESTS switch (the story always), at the story\'s own pace: a few days between steps, sooner once the Company outgrows a tale, never in the story\'s work while an act waits on rank. A turning point left while you are away is answered by the Charter.',
     'A tale ends when its last step is done. The road to the end stays unknown, so the quest book never counts the steps.',
     'THE STORY in the quest book (QUESTS on the Guild screen or on the Company\'s card); quest marks on the realm map.'),
   P('questlog', 'The quest book',
