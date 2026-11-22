@@ -1,305 +1,233 @@
 [
  {
   "name": "Brann",
-  "person_today": {
-   "top": 9,
-   "bottom": 35,
-   "height": 27,
-   "left": 7,
-   "right": 22
-  },
-  "person_new": {
-   "top": 9,
-   "bottom": 35,
-   "height": 27,
-   "left": 7,
-   "right": 22
-  },
-  "figure_today": {
+  "today": {
    "top": 7,
    "bottom": 35,
    "height": 29,
    "left": 6,
    "right": 22
   },
-  "figure_new": {
-   "top": 5,
+  "new": {
+   "top": 6,
    "bottom": 35,
-   "height": 31,
-   "left": 6,
-   "right": 22
+   "height": 30,
+   "left": 5,
+   "right": 24
   },
-  "figure_today_back": {
+  "today_back": {
    "top": 7,
    "bottom": 35,
    "height": 29,
    "left": 6,
    "right": 22
   },
-  "figure_new_back": {
-   "top": 5,
+  "new_back": {
+   "top": 6,
    "bottom": 35,
-   "height": 31,
-   "left": 6,
-   "right": 22
-  }
+   "height": 30,
+   "left": 5,
+   "right": 24
+  },
+  "head_share_today": 0.21,
+  "head_share_new": 0.43
  },
  {
   "name": "Wren",
-  "person_today": {
-   "top": 9,
-   "bottom": 35,
-   "height": 27,
-   "left": 7,
-   "right": 22
-  },
-  "person_new": {
-   "top": 9,
-   "bottom": 35,
-   "height": 27,
-   "left": 7,
-   "right": 22
-  },
-  "figure_today": {
+  "today": {
    "top": 6,
    "bottom": 35,
    "height": 30,
    "left": 6,
    "right": 22
   },
-  "figure_new": {
+  "new": {
    "top": 7,
    "bottom": 35,
    "height": 29,
-   "left": 5,
+   "left": 9,
    "right": 22
   },
-  "figure_today_back": {
+  "today_back": {
    "top": 6,
    "bottom": 35,
    "height": 30,
    "left": 6,
    "right": 22
   },
-  "figure_new_back": {
+  "new_back": {
    "top": 7,
    "bottom": 35,
    "height": 29,
-   "left": 6,
+   "left": 10,
    "right": 22
-  }
+  },
+  "head_share_today": 0.23,
+  "head_share_new": 0.41
  },
  {
   "name": "Odrin",
-  "person_today": {
-   "top": 9,
-   "bottom": 35,
-   "height": 27,
-   "left": 7,
-   "right": 22
-  },
-  "person_new": {
-   "top": 9,
-   "bottom": 35,
-   "height": 27,
-   "left": 7,
-   "right": 22
-  },
-  "figure_today": {
+  "today": {
    "top": 5,
    "bottom": 35,
    "height": 31,
    "left": 6,
    "right": 22
   },
-  "figure_new": {
+  "new": {
+   "top": 4,
+   "bottom": 35,
+   "height": 32,
+   "left": 9,
+   "right": 25
+  },
+  "today_back": {
    "top": 5,
    "bottom": 35,
    "height": 31,
    "left": 6,
    "right": 22
   },
-  "figure_today_back": {
-   "top": 5,
+  "new_back": {
+   "top": 4,
    "bottom": 35,
-   "height": 31,
-   "left": 6,
-   "right": 22
+   "height": 32,
+   "left": 10,
+   "right": 25
   },
-  "figure_new_back": {
-   "top": 5,
-   "bottom": 35,
-   "height": 31,
-   "left": 6,
-   "right": 22
-  }
+  "head_share_today": 0.26,
+  "head_share_new": 0.5
  },
  {
   "name": "Brynja",
-  "person_today": {
-   "top": 9,
-   "bottom": 35,
-   "height": 27,
-   "left": 7,
-   "right": 22
-  },
-  "person_new": {
-   "top": 9,
-   "bottom": 35,
-   "height": 27,
-   "left": 7,
-   "right": 22
-  },
-  "figure_today": {
+  "today": {
    "top": 8,
    "bottom": 35,
    "height": 28,
    "left": 6,
    "right": 22
   },
-  "figure_new": {
-   "top": 5,
+  "new": {
+   "top": 6,
    "bottom": 35,
-   "height": 31,
-   "left": 5,
-   "right": 22
+   "height": 30,
+   "left": 4,
+   "right": 27
   },
-  "figure_today_back": {
+  "today_back": {
    "top": 8,
    "bottom": 35,
    "height": 28,
    "left": 6,
    "right": 22
   },
-  "figure_new_back": {
-   "top": 5,
+  "new_back": {
+   "top": 6,
    "bottom": 35,
-   "height": 31,
-   "left": 5,
-   "right": 22
-  }
+   "height": 30,
+   "left": 7,
+   "right": 27
+  },
+  "head_share_today": 0.18,
+  "head_share_new": 0.47
  },
  {
   "name": "Trader",
-  "person_today": {
+  "today": {
    "top": 8,
    "bottom": 35,
    "height": 28,
    "left": 6,
    "right": 20
   },
-  "person_new": {
-   "top": 9,
+  "new": {
+   "top": 7,
    "bottom": 35,
-   "height": 27,
-   "left": 7,
-   "right": 22
+   "height": 29,
+   "left": 8,
+   "right": 31
   },
-  "figure_today": {
+  "today_back": {
    "top": 8,
    "bottom": 35,
    "height": 28,
    "left": 6,
    "right": 20
   },
-  "figure_new": {
-   "top": 6,
+  "new_back": {
+   "top": 7,
    "bottom": 35,
-   "height": 30,
-   "left": 5,
-   "right": 25
+   "height": 29,
+   "left": 8,
+   "right": 31
   },
-  "figure_today_back": {
-   "top": 8,
-   "bottom": 35,
-   "height": 28,
-   "left": 6,
-   "right": 20
-  },
-  "figure_new_back": {
-   "top": 6,
-   "bottom": 35,
-   "height": 30,
-   "left": 5,
-   "right": 25
-  }
+  "head_share_today": 0.18,
+  "head_share_new": 0.45
  },
  {
   "name": "Skeleton",
-  "person_today": {
-   "top": 11,
-   "bottom": 35,
-   "height": 25,
-   "left": 7,
-   "right": 21
-  },
-  "person_new": {
-   "top": 11,
-   "bottom": 35,
-   "height": 25,
-   "left": 7,
-   "right": 21
-  },
-  "figure_today": {
+  "today": {
    "top": 1,
    "bottom": 35,
    "height": 35,
    "left": 7,
    "right": 27
   },
-  "figure_new": {
+  "new": {
    "top": 1,
    "bottom": 35,
    "height": 35,
-   "left": 2,
-   "right": 25
+   "left": 5,
+   "right": 24
   },
-  "figure_today_back": {
+  "today_back": {
    "top": 1,
    "bottom": 35,
    "height": 35,
    "left": 7,
    "right": 27
   },
-  "figure_new_back": {
+  "new_back": {
    "top": 1,
    "bottom": 35,
    "height": 35,
-   "left": 2,
-   "right": 25
-  }
+   "left": 5,
+   "right": 24
+  },
+  "head_share_today": 0.4,
+  "head_share_new": 0.4
  },
  {
   "name": "Wolf",
-  "person_today": null,
-  "person_new": null,
-  "figure_today": {
+  "today": {
    "top": 5,
    "bottom": 28,
    "height": 24,
    "left": 2,
    "right": 35
   },
-  "figure_new": {
-   "top": 5,
+  "new": {
+   "top": 3,
    "bottom": 28,
-   "height": 24,
+   "height": 26,
    "left": 1,
    "right": 35
   },
-  "figure_today_back": {
+  "today_back": {
    "top": 5,
    "bottom": 28,
    "height": 24,
    "left": 0,
    "right": 33
   },
-  "figure_new_back": {
-   "top": 5,
+  "new_back": {
+   "top": 3,
    "bottom": 28,
-   "height": 24,
+   "height": 26,
    "left": 0,
    "right": 34
-  }
+  },
+  "head_share_today": 0.33,
+  "head_share_new": null
  }
 ]

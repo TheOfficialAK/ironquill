@@ -21,23 +21,36 @@
 </head>
 <body>
 <main>
-<h1>Richer units: an art sample</h1>
-<p>Every figure as the map draws it today, beside a new version with far more detail in what is worn and carried. A mock-up for
-sign-off only: nothing in the game has changed. Made by <code>tools/art/sample330.py</code>.</p>
+<h1>Richer units: an art sample (second pass)</h1>
+<p>Every figure as the map draws it today, beside a new version in a chunky, stylised look. A mock-up for sign-off only: nothing in the
+game has changed. Made by <code>tools/art/sample330.py</code>.</p>
 
-<h2>How the proportions are kept</h2>
+<h2>What changed in this pass</h2>
 <ul>
-  <li><strong>The body under the gear is today's own.</strong> Skin, face, hair and beard are the game's own layers from the atlas, so every
-  person is pixel for pixel the same. Only the gear is new: armour, robes, helms, hoods, cloaks, belts, pouches, straps, weapons, shields,
-  staffs, quivers, packs.</li>
-  <li><strong>Every sheet goes through the rig's own row cut</strong> (the five rows the game takes out to make people sturdier, with what is
-  held moved down with the hand). So the 1x sheets show exactly what the map would draw.</li>
-  <li>The monsters keep their own grids. The bones and skull are the game's own; the wolf was redrawn at today's exact height and length.</li>
+  <li><strong>Chunky proportions.</strong> Big heads, short bodies, and oversized shoulders, weapons and shields where they suit. Each figure's
+  whole height stays within 2 px of today's, so it still fits the buildings and furniture.</li>
+  <li><strong>A build per calling.</strong>
+    <ul>
+      <li>Brann the paladin: broad and armoured, behind a great kite shield.</li>
+      <li>Wren the ranger: lean, hooded, with a bow taller than she is.</li>
+      <li>Odrin the mage: slender under a tall bent hat, with a big crystal staff.</li>
+      <li>Brynja the berserker: hulking under a wolf pelt, with horns and an oversized axe.</li>
+      <li>The trader: stout and round, with a straw hat.</li>
+      <li>The barrow soldier: a big skull on long shins, with an oversized sword.</li>
+      <li>The wolf: chunky, with a heavy ruff.</li>
+    </ul></li>
+  <li><strong>Big shapes first, then a few details.</strong> Details include a trim, a buckle, a gem, a rune or a scar.</li>
+  <li><strong>Colour and outline.</strong> Colours are brighter and more saturated, close to the game's own hues. Each part has clear lit and
+  shaded halves, and metal has bright highlights. A dark line separates the parts, and a bold coloured outline (never black) goes round the
+  whole figure. Glows (gems, runes, eyes) carry no outline, so they read at once.</li>
+  <li><strong>Drawn at their final size.</strong> Today's tall figures go through the rig's row cut (five rows taken out). The new ones are
+  drawn at the size the map would show them, so in a build that cut would be off for them, and the rig's part rows would be set to the new
+  proportions.</li>
 </ul>
 
 <h2>Figures at 4x, as the map draws them</h2>
 <figure><img src="figures_4x.png" width="1212" alt="Today and new, front and back, at 4x">
-<figcaption>Rows: today, new, today from behind, new from behind. Beasts stay side-on in the game, so the wolf's second pair faces the other way.</figcaption></figure>
+<figcaption>Rows: today, new, today from behind, new from behind. Today's figures have the rig's row cut applied; the new ones are shown at their final size. Beasts stay side-on in the game, so the wolf's second pair faces the other way.</figcaption></figure>
 
 <h2>At 1x, the map's own size</h2>
 <figure><img src="figures_1x.png" alt="The figures at 1x"><figcaption>The true 1x file.</figcaption></figure>
@@ -52,34 +65,34 @@ sign-off only: nothing in the game has changed. Made by <code>tools/art/sample33
 <figure><img src="icons_1x.png" alt="Icons at 1x"> <img src="icons_1x_view3x.png" alt="Icons at 1x shown at 3x" style="margin-top:8px">
 <figcaption>At 1x in a stash slot, then the same file at 3x.</figcaption></figure>
 
-<h2>Heights, measured on the figure as the map draws it (pixels)</h2>
+<h2>Heights, measured as the map draws them (pixels)</h2>
 <table>
-<tr><th>Figure</th><th>Person today</th><th>Person new</th><th>Whole figure today</th><th>Whole figure new</th><th>Why the figure differs</th></tr>
-<tr><td>Brann, paladin</td><td>27</td><td>27</td><td>29</td><td>31</td><td style="text-align:left">the helm's plume (+2)</td></tr>
-<tr><td>Wren, ranger</td><td>27</td><td>27</td><td>30</td><td>29</td><td style="text-align:left">the hood sits lower than today's pelt hood (−1)</td></tr>
-<tr><td>Odrin, mage</td><td>27</td><td>27</td><td>31</td><td>31</td><td style="text-align:left">same</td></tr>
-<tr><td>Brynja, berserker</td><td>27</td><td>27</td><td>28</td><td>31</td><td style="text-align:left">the helm's horns (+3)</td></tr>
-<tr><td>A market trader</td><td>28*</td><td>27</td><td>28</td><td>30</td><td style="text-align:left">the straw hat's crown (+2)</td></tr>
-<tr><td>Barrow soldier</td><td>25</td><td>25</td><td>35</td><td>35</td><td style="text-align:left">same</td></tr>
-<tr><td>Grave wolf</td><td>–</td><td>–</td><td>24</td><td>24</td><td style="text-align:left">same, and the same length</td></tr>
+<tr><th>Figure</th><th>Today</th><th>New</th><th>Change</th><th>Head with its helm, hood or hat: today → new</th></tr>
+<tr><td>Brann, paladin</td><td>29</td><td>30</td><td>+1</td><td>21% → 43%</td></tr>
+<tr><td>Wren, ranger</td><td>30</td><td>29</td><td>−1</td><td>23% → 41%</td></tr>
+<tr><td>Odrin, mage</td><td>31</td><td>32</td><td>+1</td><td>26% → 50% (the tall hat)</td></tr>
+<tr><td>Brynja, berserker</td><td>28</td><td>30</td><td>+2</td><td>18% → 47% (the horns)</td></tr>
+<tr><td>A market trader</td><td>28</td><td>29</td><td>+1</td><td>18% → 45% (the hat)</td></tr>
+<tr><td>Barrow soldier</td><td>35</td><td>35</td><td>0</td><td>40% → 40%</td></tr>
+<tr><td>Grave wolf</td><td>24</td><td>26</td><td>+2</td><td>–</td></tr>
 </table>
-<p>The person and the feet are unchanged everywhere: every figure stands on the same row and the body is the same height. Only headgear
-that rises above the head (plumes, horns, a hat's crown) adds height, as today's crests and pointed hats already do. Weapons are left out of
-the heights. *Today's trader is a single older sprite, not the hero body.</p>
+<p>Every figure still stands on the same row. Weapons and staffs are left out of the heights. The head alone, from crown to chin, is about a
+third of the figure. Counted with its helm, hood or hat it comes to 41 to 50%.</p>
 
 <h2>Quality gate</h2>
 <ul>
-  <li>The sample's own check: no pure black, no half-transparent pixels, no stray pixels in any new layer or icon. Result: 0 problems.</li>
-  <li>The pixel-world-design skill's <code>lint.py</code> on each whole figure, front and back: 0 errors today and 0 new. There are 14
-  warnings for the new figures against 9 today. Most are colour counts a little over the skill's budget, because of the extra trims. The
-  rest are uneven stair-steps on a shield's edge, a horn tip and the wolf's muzzle. These would be tidied in a full build.</li>
-  <li>Outlines use the game's own coloured outline rule on every new layer. Glows (gems, runes, eyes) are left without an outline.</li>
+  <li>The sample's own check: no pure black, no half-transparent pixels, no stray pixels in any figure or icon. Result: 0 problems.</li>
+  <li>The pixel-world-design skill's <code>lint.py</code> on every new figure (front and back) and icon: 0 errors and 6 warnings (today's
+  figures have 9). The warnings are uneven stair-steps on the shield's point and the trader's hat brim, and the trader's colour count a little
+  over budget.</li>
 </ul>
 
 <h2>Notes</h2>
 <ul>
-  <li>Brynja's great axe is wider than the old 26-pixel layer. The game's rig already draws layers wider than that, so it would fit.</li>
-  <li>Detail is placed so it survives the rig's row cut. Belts, buckles and badges sit on rows the cut keeps.</li>
+  <li>The new figures sit on a 40-pixel-wide canvas so the oversized axe, bow and staff fit. The game's rig already draws layers wider than
+  today's.</li>
+  <li>For the sample each figure is drawn whole. A real build would split it into the game's layers (body, armour, helm, weapon, off-hand)
+  so gear can still be swapped and animated.</li>
   <li>If approved, the next step is a plan for carrying this style across every calling, rarity, path and townsfolk role.</li>
 </ul>
 </main>
