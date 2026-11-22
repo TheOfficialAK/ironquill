@@ -2128,7 +2128,7 @@ function heroAct(run, h, foesNear){
   if (!moved && B.throw && sees && dd > rg && dd < 6 && run.t - (h.throwT == null ? -999 : h.throwT) > BT.throwCD && tgt.kind !== 'cage'){ h.throwT = run.t; h.anim.atk = .3; run.events.push({type: 'swing', id: h.id}); hurt(run, h, tgt, (c.dmg[0] + c.dmg[1])/2*h.mult*BT.throw, 'melee'); }      // a throwing axe at a foe out of reach (iq-m5-158)
   if (!moved && c.proj && BACKLINE.has(c.role) && (dd > rg - .1 || !sees) && !(h.apOff > run.t)){ const ap = shotSpot(run, h, tgt, rg); if (ap){ const B1 = h.apB; if (!B1 || Math.hypot(B1.x - h.x, B1.y - h.y) > .6) h.apB = {t: run.t, x: h.x, y: h.y}; else if (run.t - B1.t > 1.5){ h.apB = null; h.apOff = run.t + 4; }      /* (no way made to it in a second and a half, a mage behind the press at a caged foe's door: let go a while, iq-m5-327) */
     if (!(h.apOff > run.t)){ moveToward(run, h, ap[0], ap[1], c.speed, {near: .3}); return true; } } }      /* (a shooter out of reach goes to ground in reach with a clear shot, not up to the foe: one in the water out of a blade's reach held a knight, a bard and a mage a whole floor, 14 Nov) */
-  if (!moved && (dd > rg - .1 || !sees)){ const x0 = h.x, y0 = h.y, sp = h.closeA && run.t - h.closeA.t > 1 ? reachSpot(run, h, tgt, rg) : null;
+  if (!moved && (dd > rg - .1 || !sees)){ const x0 = h.x, y0 = h.y, sp = h.closeA && run.t - h.closeA.t > 1 ? (h.rsp && h.rsp.id === tgt.id && h.rsp.until > run.t ? h.rsp.p : (h.rsp = {id: tgt.id, until: run.t + 2.5, p: reachSpot(run, h, tgt, rg)}).p) : null;      /* (the spot held a while: chosen afresh each tick, two near alike, it turned back and forth between them and went nowhere, iq-m5-327) */
     if (sp) moveToward(run, h, sp[0], sp[1], c.speed, {near: .1}); else moveToward(run, h, tgt.x, tgt.y, c.speed, {near: rg*.8});      /* (no nearer by the straight way, a friend's body in it: round to free ground at its side, iq-m5-327) */
     // no way to it (across a gap, behind bars: iq-m5-225, the user's point 15, a berserker stood a minute facing one): after
     // a moment it is let be for a while and another foe taken, or, with none, the hero falls back beside the party
@@ -2136,6 +2136,7 @@ function heroAct(run, h, foesNear){
     if (Math.hypot(h.x - x0, h.y - y0) < .01 && !h.path){ h.noWayT = (h.noWayT || 0) + DT; if (h.noWayT > 1.5){ h.noWayT = 0; h.noWay = {id: tgt.id, until: run.t + 6}; } } else h.noWayT = 0;
     // (or no nearer for a while however it walks: a rogue at the back of six wavered a pace from a foe across the water for
     // whole fights, its path ending at its feet; iq-m5-327, the stillness watchdog)
+    if (tgt.kind === 'cage' && !sp && h.closeA && run.t - h.closeA.t > 1 && run.heroes.some(q => q !== h && q.alive && !q.downed && dist(q, tgt) < 1.6)){ h.still = 'waiting for room'; h.stillT = run.t; }      /* (a friend held in a cage, the others round it at work on it and no free ground beside it: it waits its turn, iq-m5-327) */
     { const A = h.closeA; if (!A || Math.hypot(h.x - A.x, h.y - A.y) > .6 || dd < A.d - .5) h.closeA = {x: h.x, y: h.y, d: dd, t: run.t}; else if (run.t - A.t > 2.5){ h.closeA = null; h.noWay = {id: tgt.id, until: run.t + 3.5, all: true}; } }      /* (all: whichever foe it turns to, it has made no way: it waits beside the party a while) */
     return true; }
   if (dd > rg - .1 || !sees) return true;
