@@ -87,7 +87,7 @@ export async function live(o){
   const out = [], R = await imp('src/sim/run.js'), RL = await imp('src/sim/realm.js'), QT = await imp('tools/questtest.mjs'), at = 'src/sim/questrun.js', n = (o && o.n) || 2;
   let runs = 0, met = 0;
   for (const gr of (o && o.grades) || [1, 3, 5, 8]){ const site = RL.SITES.filter(q => q.grade === gr && !q.dyn)[1];
-    for (const kind of ['lair', 'rescue', 'escort', 'relic']) for (let s = 1; s <= n; s++){
+    for (const kind of (o && o.kinds) || ['lair', 'rescue', 'escort', 'relic']) for (let s = 1; s <= n; s++){
       const run = QT.questRun(site, kind, 100 + s); let last = null, jumps = 0;
       while (!run.result && run.t < 9000){ R.step(run); const C = run.qnpc;
         if (C){ if (last && last.id === C.id && !C.downed && !last.downed && Math.hypot(C.x - last.x, C.y - last.y) > 1.2 && run.floorIdx === last.f) jumps++; last = {id: C.id, x: C.x, y: C.y, downed: C.downed, f: run.floorIdx}; }

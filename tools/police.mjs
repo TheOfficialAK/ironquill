@@ -94,7 +94,7 @@ const CHECKS = registry({quick, full, val});
 
 const t0 = Date.now(), all = [], ran = [];
 for (const {layer, name, id, fn} of CHECKS){
-  if (only && !only.split(',').includes(layer)) continue; if (layer === 'tools' && !full) continue; if (pick && !pick.has(id) && !pick.has(name)) continue;
+  if (only && !only.split(',').includes(layer)) continue; if (layer === 'tools' && !full) continue; if (layer === 'preflight' && !(only && only.split(',').includes('preflight'))) continue;      /* the preflight tier's short cases (iq-m5-330): only when asked */ if (pick && !pick.has(id) && !pick.has(name)) continue;
   const t = Date.now(); process.stdout.write(`${layer.padEnd(7)} ${name.padEnd(28)} `);
   let got; try { got = await withSeed(id, fn); } catch (e){ got = [F('error', 'police', `The check itself failed: ${e.message}`, String(e.stack).split('\n')[1] || '')]; }
   const secs = (Date.now() - t)/1000;

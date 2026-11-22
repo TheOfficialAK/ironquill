@@ -9,10 +9,13 @@
 //   touched   smoke, and the sim and live checks whose input files the branch changed (by file, from --since), and the
 //             pace guard when the guild, the Steward, the squads or the realm changed
 //   full      before each deploy: every layer at its release length, the advisor and the release tools
+//   preflight a helper's before it pushes (iq-m5-330): smoke, one short case of each live family (contracts, road scenes,
+//             quest dungeons, the fight plan, bodies, nobody left behind, camps; the watchdogs over each) and determinism
+//             on three cases, under ten minutes
 //   canary    before each deploy, after full: each major check against a known-bad case it must catch
 //             (tools/police/canaries.mjs). Both are fixed until clean before deploying (the user, 11 Nov: no scheduled tasks)
 //
-// Usage: node tools/checks.mjs --tier=smoke|touched|full|canary [--since=origin/main] [--workers=3] [--no-cache]
+// Usage: node tools/checks.mjs --tier=smoke|touched|preflight|full|canary [--since=origin/main] [--workers=3] [--no-cache]
 //        [--checks=a|b] [--report=docs/police-report.md] [--json=path] [--quick|--long] [--dry: list the tier's checks]
 import fs from 'fs';
 import os from 'os';
@@ -27,9 +30,9 @@ import { writeWhole } from './police/honest.mjs';
 import { PACE_FILES } from './police/pace.mjs';
 
 const argv = process.argv.slice(2), has = k => argv.includes('--' + k), val = (k, d) => { const i = argv.indexOf('--' + k); if (i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--')) return argv[i + 1]; const a = argv.find(x => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
-export const TIERS = {smoke: ['static', 'data', 'world'], touched: ['static', 'data', 'world'], full: ['static', 'data', 'world', 'sim', 'live', 'advise', 'tools'], canary: ['canary']};
+export const TIERS = {smoke: ['static', 'data', 'world'], touched: ['static', 'data', 'world'], full: ['static', 'data', 'world', 'sim', 'live', 'advise', 'tools'], canary: ['canary'], preflight: ['static', 'data', 'world', 'preflight']};
 const tier = val('tier', 'smoke'), since = val('since', tier === 'touched' ? 'origin/main' : null), workers = Math.max(1, +val('workers', 3)), noCache = has('no-cache');
-if (!TIERS[tier]){ console.error(`No tier called ${tier}: smoke, touched, full or canary.`); process.exit(2); }
+if (!TIERS[tier]){ console.error(`No tier called ${tier}: smoke, touched, preflight, full or canary.`); process.exit(2); }
 const fullMode = tier === 'full' ? !has('quick') : has('long'), mode = {quick: !fullMode, full: fullMode, val: {}};
 const modeName = fullMode ? 'full' : 'quick', pick = val('checks', null) ? new Set(val('checks').split('|')) : null;
 const CACHE = path.join(ROOT, '.cache/checks.json');
@@ -52,7 +55,11 @@ if (tier === 'canary'){ const { CANARIES } = await import('./police/canaries.mjs
 if (pick) todo = todo.filter(c => pick.has(c.id) || pick.has(c.name));
 console.log(`Tier ${tier}: ${todo.length} checks (${modeName})${since ? `, ${changed.size} files changed since ${since}` : ''}, ${workers} workers.`);
 if (tier === 'touched') console.log(`  touched: ${[...why].map(([id, f]) => `${id} (${f})`).join('; ') || 'no sim or live check reads a changed file'}`);
-if (has('dry')){ for (const c of todo) console.log(`  ${c.id}`); process.exit(0); }
+if (has('dry')){ for (const c of todo) console.log(`  ${c.id}`);
+  /* with --since: the checks whose counted inputs the branch changed, so their cache entries go stale and they run again (iq-m5-330) */
+  if (since){ const stale = todo.filter(c => c.layer !== 'tools' && c.layer !== 'canary' && countedInputs(c, ALIAS).some(f => changed.has(f)));
+    console.log(`Inputs changed for ${stale.length} of ${todo.length} checks (the rest come from the cache):`); for (const c of stale) console.log(`  runs again: ${c.id}`); }
+  process.exit(0); }
 
 /* the cache: a check whose inputs are as they were when it last ran gives what it gave then */
 let cache = {}; try { cache = JSON.parse(fs.readFileSync(CACHE, 'utf8')); } catch (e) {}

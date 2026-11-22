@@ -38,18 +38,18 @@ export async function live(o){
     for (const b of W.bad){ left++; out.push(F('error', 'straggle', `${what}: ${b.who} (${b.cls}) was left ${b.n === Infinity ? 'with no way to the others' : `${b.n} tiles behind`} for over ${LONG} seconds on floor ${b.floor}.`, at, `at ${b.at} s, ${b.x},${b.y}; the leader at ${b.lx},${b.ly}`)); } };
   // real contracts as the game builds them (the encounter director's monsters, the dungeon's weather, the site's puzzles)
   const GU = await imp('src/sim/guild.js'), TR = await imp('src/sim/trip.js'), now0 = Date.now; Date.now = () => 1.7e12; const g = GU.newGuild(); Date.now = now0;      // (iq-m5-116: the realm's seed fixed, so a failure plays again the same)
-  for (let gr = 1; gr <= 8; gr++){ const pool = RL.SITES.filter(s => s.grade === gr && !s.dyn);
+  for (const gr of (o && o.cgrades) || [1, 2, 3, 4, 5, 6, 7, 8]){ const pool = RL.SITES.filter(s => s.grade === gr && !s.dyn);      /* o.cgrades, o.grand, o.kinds: the preflight tier's short case (iq-m5-330) */
     for (let s = 0; s < n; s++){ const site = pool[s % pool.length], seed = 1000 + gr*61 + s*37, opts = TR.contractOpts(g, site);
       opts.seed = seed; opts.level = site.level; opts.party = [['Brann', 'knight'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'cleric']].map(([name, cls]) => ({name, cls, lv: site.level}));
       await judge(R.newRun(opts), `A grade ${gr} contract at ${site.name} (seed ${seed})`); } }
   // the grand dungeons (iq-m5-126): wide corridors, larger floors, set pieces and longer bridges, with four and with six
-  for (let gr = 4; gr <= 8; gr++){ const pool = RL.SITES.filter(s => s.grade === gr && !s.dyn && TR.grandOf(s));
+  for (let gr = 4; gr <= 8 && !(o && o.grand === false); gr++){ const pool = RL.SITES.filter(s => s.grade === gr && !s.dyn && TR.grandOf(s));
     for (let s = 0; s < Math.min(n, pool.length); s++){ const site = pool[s], seed = 2000 + gr*53 + s*41, opts = TR.contractOpts(g, site), six = s % 2 === 1;
       opts.seed = seed; opts.level = site.level; if (six) opts.big = TR.bigOf(site, 6), opts.floors += opts.big >= 2 ? 1 : 0;
       opts.party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker'], ...(six ? [['Ash', 'cleric'], ['Tam', 'rogue']] : [])].map(([name, cls]) => ({name, cls, lv: site.level}));
       await judge(R.newRun(opts), `A grade ${gr} grand contract at ${site.name} with ${six ? 'six' : 'four'} (seed ${seed})`); } }
   for (const gr of (o && o.grades) || [1, 3, 5, 8]){ const site = RL.SITES.filter(q => q.grade === gr && !q.dyn)[1];
-    for (const kind of ['lair', 'rescue', 'escort', 'relic']) await judge(QT.questRun(site, kind, 300 + gr), `A grade ${gr} ${kind} quest dungeon`); }
+    for (const kind of (o && o.kinds) || ['lair', 'rescue', 'escort', 'relic']) await judge(QT.questRun(site, kind, 300 + gr), `A grade ${gr} ${kind} quest dungeon`); }
   out.push(F('info', 'straggle', `Contracts watched: ${runs}; heroes left behind past ${LONG} s: ${left}; the longest anyone was over ${FAR} tiles behind: ${worst} s; regrouped by the last resort: ${regroup}.`, at));
   return out;
 }

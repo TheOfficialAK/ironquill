@@ -7,7 +7,8 @@ import path from 'path';
 import { execSync } from 'child_process';
 import { ROOT, F } from './lib.mjs';
 import * as CML from './commentlint.mjs';
-import * as LNT330 from './lint330.mjs';      /* code: no undefined names, no imports of what is not exported (iq-m5-330) */      /* code hidden by a line comment (iq-m5-213) */
+import * as LNT330 from './lint330.mjs';
+import * as PRE330 from './preflight330.mjs';      /* the preflight tier's determinism (iq-m5-330) */      /* code: no undefined names, no imports of what is not exported (iq-m5-330) */      /* code hidden by a line comment (iq-m5-213) */
 import * as PACE from './pace.mjs';      /* the pace guard (iq-m5-213) */
 import * as ST from './static.mjs';
 import * as DA from './data.mjs';
@@ -294,6 +295,13 @@ export function registry(o = {}){
     ['data', 'language: words that fit the speaker', () => LG.wordsFit()],
     ['data', 'five tiers for every room (iq-m5-218)', () => G218.g3()], ['world', 'the Garrison Ward and one bed a hero (iq-m5-218)', () => G218.g4()], ['sim', 'rivals of five to eighty, warbands and the Steward\'s defence party (iq-m5-218)', () => G218.g5({quick})],
     ['live', 'the watchdogs: summary', () => WG.summary()],
+    /* the preflight tier (iq-m5-330): one short case of each live family, each watched by the stillness and progress
+       watchdogs as every live check is, and determinism on three cases; only --tier=preflight runs this layer */
+    ['preflight', 'contracts, two grades, one party', () => LI.runs({grades: [1, 4], parties: 1})], ['preflight', 'road scenes, a sample', () => LI.scenes({parties: 1, every: 3})],
+    ['preflight', 'quest dungeons, a lair and a rescue', () => QDP.live({n: 1, grades: [1], kinds: ['lair', 'rescue']})], ['preflight', 'the fight plan, two line-ups', () => TAC.live({grades: [5], secs: 120, pre: 2})],
+    ['preflight', 'bodies take up space, one contract', () => COL.live({n: 1, grades: [1], qgrades: [], secs: 30})], ['preflight', 'nobody left behind, one contract', () => SG.live({n: 1, cgrades: [2], grand: false, grades: [1], kinds: ['escort']})],
+    ['preflight', 'sleepers in every camp, short', () => C144.live({secs: 20})], ['preflight', 'determinism, three cases', () => PRE330.determinism()],
+    ['preflight', 'the watchdogs: summary', () => WG.summary({grades: [2], scenes: 4})],
     ['tools', 'release checks', () => tools()]];
   function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 3600000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
     { const dt = sh('node tools/determinism.mjs'), det = (dt.match(/\bsame\b/g) || []).length; if (det < 16 || /DIFFERENT/.test(dt)) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times (16 expected, quest dungeons included): a replay differs from the run it replays.`, 'tools/determinism.mjs')); }
@@ -315,5 +323,5 @@ export function registry(o = {}){
   return CHECKS.filter(([layer, name]) => { const id = `${layer}:${name}`; if (seen.has(id)) return false; seen.add(id); return true; })
     .map(([layer, name, fn]) => watched(layer, name) ? {layer, name, id: `${layer}:${name}`, fn: watchFn(name, fn), src: fn.toString() + ' WG.collect'} : {layer, name, id: `${layer}:${name}`, fn, src: fn.toString()}); }
 /* the watchdogs (iq-m5-232) watch every live check: armed once a process, what they saw during the check added to its findings */
-const watched = (layer, name) => layer === 'live' && name !== 'the watchdogs: summary';
+const watched = (layer, name) => (layer === 'live' || (layer === 'preflight' && !/determinism/.test(name))) && name !== 'the watchdogs: summary';
 const watchFn = (name, fn) => async () => { await WG.arm(); const m = WG.mark(); const got = await fn(); return (got || []).concat(WG.collect(m, name)); };

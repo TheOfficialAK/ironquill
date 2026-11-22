@@ -24,7 +24,7 @@ export async function runs(opts){
   const out = [], R = await imp('src/sim/run.js'), Re = await imp('src/sim/realm.js'), seen = new Map();
   const add = (sev, area, text, where, fix) => { const k = sev + text.replace(/"[^"]*"/g, '').replace(/\d+/g, '#'); if (seen.has(k)){ seen.get(k).n++; return; } const f = F(sev, area, text, where, fix); f.n = 1; seen.set(k, f); out.push(f); };
   const grades = opts.grades || [1, 3, 5];
-  for (const [label, P] of Object.entries(PARTIES)) for (const gr of grades){
+  for (const [label, P] of Object.entries(PARTIES).slice(0, opts.parties || 9)) for (const gr of grades){
     const site = Re.SITES.filter(s => s.grade === gr)[0], G = Re.GRADES[gr];
     const party = P.map(([name, cls, traits]) => ({name, cls, lv: site.level, traits: traits || []}));
     const run = R.newRun({seed: 811 + gr*13 + label.length, level: site.level, grade: gr, floors: G.floors, finalBoss: G.final, deathmark: G.deathmark, party, site: site.id, name: site.name});
@@ -38,10 +38,10 @@ export async function runs(opts){
   for (const f of out) if (f.n > 1) f.text += ` (seen ${f.n} times)`;
   return out; }
 
-export async function scenes(){
+export async function scenes(opts = {}){      /* opts.parties, opts.every: a short case for the preflight tier (iq-m5-330) */
   const out = [], R = await imp('src/sim/run.js'), SC = await imp('src/sim/scene.js'), seen = new Map();
   const add = (sev, area, text, where, fix) => { const k = sev + text.replace(/"[^"]*"/g, '').replace(/\d+/g, '#'); if (seen.has(k)){ seen.get(k).n++; return; } const f = F(sev, area, text, where, fix); f.n = 1; seen.set(k, f); out.push(f); };
-  for (const [label, P] of Object.entries(PARTIES)) for (const [id, S] of Object.entries(SC.SCENES)){
+  for (const [label, P] of Object.entries(PARTIES).slice(0, opts.parties || 9)) for (const [id, S] of Object.entries(SC.SCENES).filter((e, i) => !opts.every || i % opts.every === 0)){
     const branches = S.branches ? S.branches.map(b => [1, b]) : S.beats.ok ? [[1, null], [-1, null]] : S.beats[0] ? [[1, 0], [1, 1]] : [[1, null]];
     for (const [luck, branch] of branches){ const c = {luck, branch, grade: 3};
       const party = P.map(([name, cls, traits]) => ({name, cls, lv: 20, traits: traits || []}));

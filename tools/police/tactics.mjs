@@ -69,18 +69,20 @@ async function play(o, secs, look){
   return {run, S};
 }
 const lane = async () => (await imp(AT)).inLane;
-export async function live({grades = [2, 5], secs = 420} = {}){
+export async function live({grades = [2, 5], secs = 420, pre = 0} = {}){      /* pre: the preflight tier's short case (iq-m5-330), the first pre line-ups, no statistics */
   const out = [], RL = await imp('src/sim/realm.js'), RO = await imp('tools/realopts.mjs'), SC = await imp('src/sim/subclasses.js'), at = AT;
   const A = globalThis.__IQ_TAC = {}; const paths = new Set(), callings = new Set(); let att = 0, onF = 0, plans = 0, swLive = 0, longest = 0;
   // the line-ups, at a low and a high grade, each hero on a path (alternating, so both paths of every calling are played)
   for (const gr of grades){ const site = RO.gradeSites(gr)[1] || RO.gradeSites(gr)[0];
     LINEUPS.forEach((L, li) => { L.forEach(c => callings.add(c)); });
-    for (let li = 0; li < LINEUPS.length; li++){ const L = LINEUPS[li], seed = 4100 + gr*31 + li*7, lv = Math.max(site.level, 12);
+    for (let li = 0; li < (pre || LINEUPS.length); li++){ const L = LINEUPS[li], seed = 4100 + gr*31 + li*7, lv = Math.max(site.level, 12);
       const party = L.map((cls, i) => { const sub = (SC.SUBS_OF[cls] || [])[(li + i + gr) % 2] || null; if (sub) paths.add(cls + ':' + sub); return {name: NAMES[i], cls, lv, sub}; });
       const o = Object.assign(RO.realOpts(site, seed, 1), {seed, party}); const {S} = await play(o, secs);
       att += S.att; onF += S.onFocus; plans += S.plans; swLive += S.swLive; longest = Math.max(longest, S.longest);
       if (!S.plans) out.push(F('error', 'tactics', `No fight plan was made for ${L.join(', ')} at Grade ${gr} in ${secs} s of play.`, at));
       if (S.longest > 240) out.push(F('warn', 'tactics', `A fight ran ${S.longest.toFixed(0)} s without end for ${L.join(', ')} at Grade ${gr}.`, at)); } }
+  if (pre){ for (const b of new Set(A.bad || [])) out.push(F('error', 'tactics', `The plan: ${b} (${(A.bad || []).filter(x => x === b).length} times).`, at));
+    out.push(F('info', 'tactics', `Preflight: ${pre} line-ups at Grades ${grades.join(', ')}, ${plans} plans.`, at)); return out; }
   for (const c of (await imp('src/sim/classes.js')).CALLINGS){ if (!callings.has(c)) out.push(F('error', 'tactics', `The calling ${c} is in no line-up the check plays.`, 'tools/police/tactics.mjs'));
     for (const sub of SC.SUBS_OF[c] || []) if (!paths.has(c + ':' + sub)) out.push(F('warn', 'tactics', `The path ${sub} (${c}) was not played.`, 'tools/police/tactics.mjs')); }
   const share = onF/Math.max(1, att), sw = swLive/Math.max(1, plans);
