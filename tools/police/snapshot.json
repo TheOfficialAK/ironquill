@@ -1,0 +1,120 @@
+{
+ "about": "The \"what changed\" baseline (tools/snapshot330.mjs --store). Informational: never fails a build.",
+ "from": "iq-m5-327 (2fa3e54)",
+ "at": "2026-11-22",
+ "values": {
+  "contracts": {
+   "grade 1": {
+    "site": "millers",
+    "won": 0,
+    "gold": 330,
+    "fallen": 0,
+    "wounded": 4,
+    "grave": 0,
+    "time": 597,
+    "xp": 129,
+    "done": 1
+   },
+   "grade 2": {
+    "site": "catacombs",
+    "won": 1,
+    "gold": 1024,
+    "fallen": 0,
+    "wounded": 0,
+    "grave": 0,
+    "time": 947,
+    "xp": 15616,
+    "done": 1
+   },
+   "grade 3": {
+    "site": "ashfen",
+    "won": 0,
+    "gold": 2258,
+    "fallen": 0,
+    "wounded": 4,
+    "grave": 4,
+    "time": 2244,
+    "xp": 63509,
+    "done": 1
+   },
+   "grade 4": {
+    "site": "lowkings",
+    "won": 1,
+    "gold": 2919,
+    "fallen": 0,
+    "wounded": 0,
+    "grave": 0,
+    "time": 2270,
+    "xp": 157920,
+    "done": 1
+   },
+   "grade 5": {
+    "site": "quietbells",
+    "won": 1,
+    "gold": 7793,
+    "fallen": 0,
+    "wounded": 0,
+    "grave": 0,
+    "time": 4139,
+    "xp": 552124,
+    "done": 1
+   },
+   "grade 6": {
+    "site": "hollowmere",
+    "won": 1,
+    "gold": 11773,
+    "fallen": 0,
+    "wounded": 1,
+    "grave": 1,
+    "time": 5562,
+    "xp": 1500875,
+    "done": 1
+   },
+   "grade 1 (second seed)": {
+    "site": "millers",
+    "won": 1,
+    "gold": 376,
+    "fallen": 0,
+    "wounded": 0,
+    "grave": 0,
+    "time": 579,
+    "xp": 196,
+    "done": 1
+   },
+   "grade 2 (second seed)": {
+    "site": "catacombs",
+    "won": 1,
+    "gold": 1249,
+    "fallen": 0,
+    "wounded": 0,
+    "grave": 0,
+    "time": 2313,
+    "xp": 18364,
+    "done": 1
+   },
+   "all": {
+    "won": 6,
+    "gold": 27722,
+    "fallen": 0,
+    "wounded": 9,
+    "grave": 5,
+    "time": 18651,
+    "xp": 2308733
+   }
+  },
+  "road": {
+   "gold": 2370,
+   "renown": 778,
+   "rank": "E",
+   "cult meter": 3,
+   "cult meter peak": 13,
+   "squads haul": 886,
+   "contracts": 56,
+   "heroes": 9,
+   "top founder level": 11,
+   "level 5 day": 12,
+   "rank E day": 12,
+   "level 10 day": 37
+  }
+ }
+}
