@@ -59,8 +59,9 @@ export function handbookSheet(h, g, x, y, w, ht, closeBtn){
       B.push({h: rh + 2, draw: by => { T(g, '·', x + 13, by + 1, GOLD);
         let done = false; L.forEach((l, j) => { const ly = by + 1 + j*10, tm = !done && termIn(key, l);
           if (!tm){ T(g, l, x + 20, ly, CREAM); return; }
-          done = true; const a = l.slice(0, tm[0]), b = l.slice(tm[0], tm[0] + tm[1]), c = l.slice(tm[0] + tm[1]);      // the line in three runs, the term tinted
-          T(g, a, x + 20, ly, CREAM); T(g, b, x + 20 + textWidth(a), ly, TERM); T(g, c, x + 20 + textWidth(a + b), ly, CREAM); });
+          done = true; const a = l.slice(0, tm[0]), b = l.slice(tm[0], tm[0] + tm[1]), c = l.slice(tm[0] + tm[1]);
+          const m = a.match(/^(.*\s)((?:a|an|the|of|to|in|on|at|by|and|or|for) )$/i), a1 = m ? m[1] : a;      /* a small word before the term is its own run, so the run never ends on it */
+          T(g, a1, x + 20, ly, CREAM); if (m) T(g, m[2], x + 20 + textWidth(a1), ly, CREAM); T(g, b, x + 20 + textWidth(a), ly, TERM); T(g, c, x + 20 + textWidth(a + b), ly, CREAM); });
         if (link) h.hits.push({x: x + 8, y: by - 1, w: w - 16, h: rh + 2, fn: () => go(link)});
         else h.hits.push({x: x + 8, y: by - 1, w: w - 16, h: rh + 2, tip: key}); }}); }
     B.push({h: 4, draw: () => {}}); }
