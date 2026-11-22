@@ -18,7 +18,7 @@ import { speak } from './voices.js';
 import { entrances, pickEntrance, entState } from './realm.js';
 import { planLadder, ladderRecent } from './ladder.js';
 import { heatFor, applyHeat } from './heat.js';      // the Heat dial (iq-m5-203)
-import { isRift, riftHeat } from './rifts.js';      // Hollow Rifts (M6.5)
+import { isRift, riftHeat, stewardRift } from './rifts.js';      // Hollow Rifts (M6.5)
 import { graidOpts } from './guildraid.js';      // guild raids of three parties (M6.5)
 import { adaptWord } from './adapt.js';      // enemies that adapt (M6.5)
 import { famsOf } from './settings.js';
@@ -128,6 +128,15 @@ export function visitWeather(g, site, seed){
   if (heavy && site.terrain !== 'ash') T.push(['flood', 30]);                // a downpour above fills the low rooms below
   const k = r.weighted(T); return {k, strength: k === 'clear' ? 0 : Math.round((.6 + r()*.4)*100)/100};
 }
+/* a Hollow Rift the Steward takes (iq-m5-327: under THE STEWARD'S the guild never cleared one in weeks, its quests always
+   first while a Rift stands three days): open, the Charter's RIFTS letting him, within the Company's level (four under to two
+   over), within RIFT_NEAR hours on the roads and there and through it before it closes; the nearest */
+export const RIFT_NEAR = 18;
+export function riftNear(g, lv, place){
+  let best = null; for (const s of SITES){ if (!isRift(s) || s.gone || blocked(g, s) || !stewardRift(g, s).ok) continue; const L = siteLevel(g, s); if (L < lv - 4 || L > lv + 2) continue;
+    const h = legHours(g, pathBetween(place || 'hall', s.id, g)); if (!(h <= RIFT_NEAR) || (g.clock || 0) + (h + (s.floors || 3)*.8)*HOUR > (s.until || 0)*DAY) continue;
+    if (!best || h < best.h) best = {s, h}; }
+  return best ? best.s : null; }
 /* the seed of the next visit to a site */
 export const visitSeed = (g, site, k) => hashSeed(site.id, k || 0, (g.realm.sites[site.id] || {}).visits || 0, g.realm.seed, (g.clock || 0) | 0) >>> 0;
 
@@ -448,10 +457,11 @@ export function tripStep(g){
     // a contract: the player's site, or the Steward's pick for the party's level
     const lv = Math.round(F.names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / F.names.length);
     // the Steward favours a dungeon an open quest needs cleared, when it is within reach of the party's level (sim/life.js)
-    const qsite = dest ? null : questSite(g, lv);      // (sim/company.js: a story's dungeon even when the Company has outgrown it, iq-m5-060)
-    const cw = dest || qsite ? null : campWork(g, lv), site = dest ? siteById(dest) : qsite || cw || pickContract(g, lv, null, placePt(place), pickSalt(T));      // working from a forward camp: work near it first (sim/camps.js)
+    const rsite = dest ? null : riftNear(g, lv, place);      // a Hollow Rift open near by, there and done before it closes: three days only, ahead of the quests that wait (iq-m5-327)
+    const qsite = dest || rsite ? null : questSite(g, lv);      // (sim/company.js: a story's dungeon even when the Company has outgrown it, iq-m5-060)
+    const cw = dest || qsite || rsite ? null : campWork(g, lv), site = dest ? siteById(dest) : rsite || qsite || cw || pickContract(g, lv, null, placePt(place), pickSalt(T));      // working from a forward camp: work near it first (sim/camps.js)
     // why the Steward chose it, said in the feed (the user's points 13 and 25, 31 Oct)
-    const sWhy = !site ? null : dest ? (pick ? null : why) : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : `a contract at level ${siteLevel(g, site)} to suit the Company's level (${lv}) near ${placeName(place)}` + ((c => c ? ', ' + leanWords(c) : '')(commLean(g, site).c)) + adaptWord(g, famsOf(site), f => (FAMILIES[f] || {}).plural || f);      // (a family there that has adapted, sim/adapt.js, M6.5)      // (a site the Steward named itself: the quest the player tracks, sim/questlog.js)
+    const sWhy = !site ? null : dest ? (pick ? null : why) : rsite ? `a Hollow Rift is open at ${site.name}, and the Company can be in and out before it closes` : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : `a contract at level ${siteLevel(g, site)} to suit the Company's level (${lv}) near ${placeName(place)}` + ((c => c ? ', ' + leanWords(c) : '')(commLean(g, site).c)) + adaptWord(g, famsOf(site), f => (FAMILIES[f] || {}).plural || f);      // (a family there that has adapted, sim/adapt.js, M6.5)      // (a site the Steward named itself: the quest the player tracks, sim/questlog.js)
     if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)
     // one of the Company out on a Party Finder run with nobody in their seat: never a suicide mission (sim/finder.js longOdds)
     { const gap = unfilled(g, F.stand); if (gap.length){ const lo = longOdds(g, site, F.names);

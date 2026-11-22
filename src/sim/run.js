@@ -2436,7 +2436,7 @@ function foeAct(run, f){
   let dd = dist(f, tgt), sees = los(run.d, f.x, f.y, tgt.x, tgt.y);
   // an archer whose mark is close round a corner (backing off from it and coming on again in turn, never loosing: iq-m5-327)
   // takes another it can see, else covers the corner, bow up, until one shows
-  if (k.proj && !sees && dd < 3){ const o = heroes.filter(q => q !== tgt && los(run.d, f.x, f.y, q.x, q.y) && dist(f, q) < k.range*WX(run).range).sort((a, b) => dist(f, a) - dist(f, b) || a.id - b.id)[0];
+  if (k.proj && !sees && dd < 3){ const o = heroes.filter(q => q !== tgt && los(run.d, f.x, f.y, q.x, q.y) && dist(f, q) < k.range*WX(run).range).sort((a, b) => (isFront(a) - isFront(b)) || dist(f, a) - dist(f, b) || a.id - b.id)[0];      /* (the soft ones first, as an archer picks: sim/tactics.js) */
     if (o){ tgt = o; f.target = o; dd = dist(f, o); sees = true; } else { f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; f.still = 'covering the corner'; f.stillT = run.t; return; } }
   // an archer with a blade in its face steps back to shoot; backed into a corner where no step takes it further from the
   // blade, it shoots where it stands (it shuffled in a dead end beside the paladin with its bow down for ever, neither side

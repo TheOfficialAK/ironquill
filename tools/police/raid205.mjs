@@ -57,7 +57,7 @@ export async function sim({quick} = {}){
   const out = [], err = (t, w) => out.push(F('error', NAME, t, w || 'src/sim/raidcall.js'));
   const { scenario } = await imp('tools/raidcall205.mjs'), Ct = await imp('src/sim/continuity.js'), RC = await imp('src/sim/raidcall.js');
   let calls = 0, notAll = 0, fair = 0;
-  const seeds = quick ? [4100, 8500] : [4100, 5200, 6300, 7400, 8500];      /* (iq-m5-216: the quick pair keeps a seed whose raid reads as lost; the crossings' road events moved 5200's) */
+  const seeds = quick ? [4100, 7400] : [4100, 5200, 6300, 7400, 8500];      /* (iq-m5-216: the quick pair keeps a seed whose raid reads as lost; the crossings' road events moved 5200's, and iq-m5-327's squads on urgent notices left one of 8500's at home, so its hall held: 7400's every squad is out) */
   for (const seed of seeds) for (const opt of [{at: 8}, {at: 8, yours: true}]){
     const S = await scenario(seed, 6, {at: opt.at, yours: opt.yours}), {g, P, advance, M} = S, I = P.read, where = `seed ${seed}${opt.yours ? ', your orders' : ''}`, HOUR = M.Re.HOUR;
     if (!I){ err(`No reading of the defence after a raid was scouted (${where}).`); continue; }
