@@ -121,7 +121,7 @@ export const WEATHER_IN = {
   marsh: [['fog', 45], ['mist', 25], ['drip', 10], ['clear', 20]], wood: [['drip', 30], ['mist', 15], ['draft', 10], ['clear', 45]],
   ash: [['ash', 50], ['draft', 15], ['clear', 35]], peaks: [['frost', 45], ['draft', 25], ['clear', 30]],
   hills: [['draft', 40], ['mist', 10], ['drip', 10], ['clear', 40]], farm: [['drip', 30], ['mist', 10], ['clear', 60]]};
-export const WEATHER_NAME = {clear: 'Still air', fog: 'Thick fog', mist: 'Marsh vapour', drip: 'Rain seeping in', flood: 'Flooded halls', ash: 'Sifting ash', frost: 'Frost', draft: 'Cold drafts'};
+export const WEATHER_NAME = {clear: 'Still air', fog: 'Thick fog', mist: 'Marsh vapour', drip: 'Dripping rain', flood: 'Flooded halls', ash: 'Sifting ash', frost: 'Frost', draft: 'Cold drafts'};
 export function visitWeather(g, site, seed){
   const r = rng(hashSeed(seed >>> 0, 'weather')), out = g && g.realm ? weatherAt(g) || {} : {}, wet = out.k === 'rain' || out.k === 'storm', heavy = wet && out.sev >= 3;
   const T = (WEATHER_IN[site.terrain] || WEATHER_IN.farm).map(([k, w]) => [k, k === 'drip' && wet ? w*2 + 15 : w]);

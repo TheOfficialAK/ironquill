@@ -1858,7 +1858,7 @@ function sideStep(run, h, c, tgt){
   if (!best || best[2] < .3){ h.sideP = null; return false; }
   // getting nowhere to the flank (iq-m5-225, the user's point 15: the berserker stood a minute against a nook's wall): the
   // flank is let be for a while and the foe fought from where they stand
-  const S = h.sideP; if (!S || Math.hypot(S.x - h.x, S.y - h.y) > .15){ h.sideP = {x: h.x, y: h.y, t: run.t}; } else if (run.t - S.t > 1.2){ h.sideP = null; h.sideNo = run.t + 6; return false; }
+  const S = h.sideP; if (!S || Math.hypot(S.x - h.x, S.y - h.y) > .5 || best[2] < S.d - .3){ h.sideP = {x: h.x, y: h.y, t: run.t, d: best[2]}; }      /* (half a pace, or nearer the flank: way made; a body jostled to and fro in a press makes none, iq-m5-327) */ else if (run.t - S.t > 1.2){ h.sideP = null; h.sideNo = run.t + 6; return false; }
   moveToward(run, h, best[0], best[1], c.speed*1.05, {near: .2}); return true;
 }
 /* part B's own moves, every tick in a fight: the rogue slips out of sight as a fight begins (her first blow from the dark
@@ -1963,6 +1963,21 @@ function shuffle(run, h, at, f){
    go back in the moment it drops its guard (it stood the whole party still for six seconds: iq-m5-225) */
 /* a hero standing by in a friend's firing lane steps out of it (iq-m5-327: one waiting with no way on stood in the bow's
    way); true when it stepped */
+/* free ground within blade's reach of a foe, off every body, in sight of it and walkable from where the hero stands */
+function reachSpot(run, h, tgt, rg){
+  const bodies = [...run.heroes, ...run.foes].filter(u => u !== h && u !== tgt && u.alive && !u.downed), hc = [Math.floor(h.x), Math.floor(h.y)];
+  let best = null, bd = 1e9;
+  for (const r of [bodyR(h) + bodyR(tgt) + .08, Math.max(bodyR(h) + bodyR(tgt) + .1, rg*.7)]) for (let k = 0; k < 16; k++){
+    const a = k*Math.PI/8, x = tgt.x + Math.cos(a)*r, y = tgt.y + Math.sin(a)*r, cx = Math.floor(x), cy = Math.floor(y);
+    if (!passable(run.d, cx, cy, run.gateOpen) || bodies.some(u => Math.hypot(u.x - x, u.y - y) < bodyR(u) + bodyR(h)) || !los(run.d, x, y, tgt.x, tgt.y)) continue;
+    const dh = Math.hypot(h.x - x, h.y - y); if (dh >= bd) continue;
+    if (Math.abs(cx - hc[0]) + Math.abs(cy - hc[1]) > 1 && !findPath(run.d, h.x, h.y, x, y, {gateOpen: run.gateOpen})) continue;
+    best = [x, y]; bd = dh; }
+  return best; }
+/* a foe its friends already stand round: two or more of the party at blade's reach of it, and this hero behind them */
+function ringed(run, h, tgt){
+  let n = 0; for (const q of run.heroes) if (q !== h && q.alive && !q.downed && dist(q, tgt) < 1.25 && dist(q, tgt) < dist(h, tgt)) n++;
+  return n >= 2; }
 function outOfLane(run, h){
   for (const a of standing(run)){ if (a === h || !isRanged(a) || !a.target || !a.target.alive || a.target.team !== 1) continue; if (!tacInLane(a, a.target, [h])) continue;
     const dx = a.target.x - a.x, dy = a.target.y - a.y, l = Math.hypot(dx, dy) || 1, sd = ((h.x - a.x)*dy - (h.y - a.y)*dx) >= 0 ? 1 : -1;
@@ -2079,7 +2094,7 @@ function heroAct(run, h, foesNear){
   if (h.noWay && h.noWay.until > run.t && tgt && (tgt.id === h.noWay.id || (h.noWay.all && dist(h, tgt) > (c.range || 1) + .3)) && !cage){ const alt = pool.filter(f => f !== tgt && f.kind !== 'cage' && f.alive && (!h.noWay.all || dist(h, f) <= (c.range || 1) + 1)).sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0];      /* (all: only one in reach now) */
     if (alt) tgt = alt; else { const fr = standing(run).filter(q => q !== h).sort((a, b) => dist(a, h) - dist(b, h) || a.id - b.id)[0];
       const FA = h.frA && Math.hypot(h.frA[0] - h.x, h.frA[1] - h.y) < .4 ? h.frA : (h.frA = [h.x, h.y, run.t]), go = fr && dist(fr, h) > 2.2 && run.t - FA[2] < 1;      /* (a friend it makes no way towards: it stands where it is) */
-      if (go) moveToward(run, h, fr.x, fr.y, c.speed, {near: 1.6}); else if (!outOfLane(run, h)){ shuffle(run, h, [h.x, h.y], tgt); h.still = 'no way to them'; h.stillT = run.t; } h.target = tgt; return true; } }      /* (beside the party, turned to the foe it cannot reach: iq-m5-327) */
+      if (go) moveToward(run, h, fr.x, fr.y, c.speed, {near: 1.6}); else { h.still = 'no way to them'; h.stillT = run.t; if (!outOfLane(run, h)) shuffle(run, h, [h.x, h.y], tgt); } h.target = tgt; return true; } }      /* (beside the party, turned to the foe it cannot reach: iq-m5-327) */
   h.target = tgt;
   if (h.holdWait){ h.holdWait = false; const P = run.tac && run.tac.plan;
     if (P && P.hold && !cage && dist(h, tgt) > c.range - .1){ if (Math.hypot(P.hold[0] - h.x, P.hold[1] - h.y) > .45) moveToward(run, h, P.hold[0], P.hold[1], c.speed, {near: .25}); else { shuffle(run, h, P.hold, tgt); h.still = 'holding a line'; h.stillT = run.t; } return true; } }
@@ -2109,9 +2124,11 @@ function heroAct(run, h, foesNear){
   const B = h.bt || {}, rg = c.range + (B.reach || 0) + (B.far || 0);      // a longsword's reach, a longbow's draw (iq-m5-158)
   if (!moved && B.throw && sees && dd > rg && dd < 6 && run.t - (h.throwT == null ? -999 : h.throwT) > BT.throwCD && tgt.kind !== 'cage'){ h.throwT = run.t; h.anim.atk = .3; run.events.push({type: 'swing', id: h.id}); hurt(run, h, tgt, (c.dmg[0] + c.dmg[1])/2*h.mult*BT.throw, 'melee'); }      // a throwing axe at a foe out of reach (iq-m5-158)
   if (!moved && c.proj && BACKLINE.has(c.role) && (dd > rg - .1 || !sees) && !(h.apOff > run.t)){ const ap = shotSpot(run, h, tgt, rg); if (ap){ moveToward(run, h, ap[0], ap[1], c.speed, {near: .3}); return true; } }      /* (a shooter out of reach goes to ground in reach with a clear shot, not up to the foe: one in the water out of a blade's reach held a knight, a bard and a mage a whole floor, 14 Nov) */
-  if (!moved && (dd > rg - .1 || !sees)){ const x0 = h.x, y0 = h.y; moveToward(run, h, tgt.x, tgt.y, c.speed, {near: rg*.8});
+  if (!moved && (dd > rg - .1 || !sees)){ const x0 = h.x, y0 = h.y, sp = h.closeA && run.t - h.closeA.t > 1 ? reachSpot(run, h, tgt, rg) : null;
+    if (sp) moveToward(run, h, sp[0], sp[1], c.speed, {near: .1}); else moveToward(run, h, tgt.x, tgt.y, c.speed, {near: rg*.8});      /* (no nearer by the straight way, a friend's body in it: round to free ground at its side, iq-m5-327) */
     // no way to it (across a gap, behind bars: iq-m5-225, the user's point 15, a berserker stood a minute facing one): after
     // a moment it is let be for a while and another foe taken, or, with none, the hero falls back beside the party
+    if (dd < rg + 1.6 && ringed(run, h, tgt)){ h.still = 'waiting for room'; h.stillT = run.t; }      /* (friends round it on every side it can be reached from: the third waits behind them, iq-m5-327) */
     if (Math.hypot(h.x - x0, h.y - y0) < .01 && !h.path){ h.noWayT = (h.noWayT || 0) + DT; if (h.noWayT > 1.5){ h.noWayT = 0; h.noWay = {id: tgt.id, until: run.t + 6}; } } else h.noWayT = 0;
     // (or no nearer for a while however it walks: a rogue at the back of six wavered a pace from a foe across the water for
     // whole fights, its path ending at its feet; iq-m5-327, the stillness watchdog)
@@ -2427,7 +2444,8 @@ function foeAct(run, f){
   if (!k.proj && !f.kit && !run.raid){ const dd0 = dist(f, tgt), A = f.closeA;
     if (dd0 <= k.range + .1 || !A || A.id !== tgt.id || dd0 < A.d - .6) f.closeA = {id: tgt.id, d: dd0, t: run.t};
     else if (run.t - A.t > 2){ f.alt = {not: tgt.id, until: run.t + 5}; f.closeA = null; }
-    if (f.alt && f.alt.until > run.t && tgt.id === f.alt.not && !(f.taunt > 0)){ const o = heroes.filter(q => q.id !== f.alt.not).sort((a, b) => dist(f, a) - dist(f, b) || a.id - b.id)[0]; if (o){ tgt = o; f.target = o; } } }
+    if (f.alt && f.alt.until > run.t && tgt.id === f.alt.not && !(f.taunt > 0)){ if (!f.alt.to){ const o = heroes.filter(q => q.id !== f.alt.not).sort((a, b) => dist(f, a) - dist(f, b) || a.id - b.id).find(q => dist(f, q) < 1.6 || findPath(run.d, f.x, f.y, q.x, q.y, {gateOpen: run.gateOpen})); f.alt.to = o ? o.id : -1; }      /* (one it can walk to: across a chasm or past a shut gate none is) */
+      const o = heroes.find(q => q.id === f.alt.to); if (o){ tgt = o; f.target = o; } else if (f.alt.to !== -1) f.alt.to = null; else { f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; f.still = 'no way to them'; f.stillT = run.t; return; } } }
   if (f.openT > run.t){ f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; f.still = 'spotting them'; f.stillT = run.t; return; }      // spotting them, readying, then coming on (iq-m5-327, sim/opening.js)
   if (f.kit && bossAct(run, f, k, heroes, tgt)) return;
   if (f.m && monsterAct(run, f, k, heroes, tgt)){ f.still = 'its role'; f.stillT = run.t; return; }      // (the reason it may stand, for the stillness watchdog: sim/watchdog.js, iq-m5-232)
