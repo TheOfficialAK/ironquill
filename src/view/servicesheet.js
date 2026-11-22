@@ -15,7 +15,7 @@ import { onDay } from '../sim/calendar.js';
 import { nine, blit, spr, META } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, splitLines } from '../gfx/font.js';
 import { placeById } from '../sim/world.js';
-import { servicesAt, SERVICE_USE, inPerson, knownPlaces, shelf, recruitsAt, draughtCost, DRAUGHT_CAP, woundedHere, mendHere, honeable, honeCost, mountAt, mountsAt, noticesAt, gemsAt, bookAt, booksAt, buyHere, bedsFree, upgradeFor, serviceName, companyIn } from '../sim/services.js';
+import { servicesAt, SERVICE_USE, inPerson, knownPlaces, courierPlaces, inPersonOnly, fromAfarLine, shelf, recruitsAt, draughtCost, DRAUGHT_CAP, woundedHere, mendHere, honeable, honeCost, mountAt, mountsAt, noticesAt, gemsAt, bookAt, booksAt, buyHere, bedsFree, upgradeFor, serviceName, companyIn } from '../sim/services.js';
 import { courierPlan, whyNoCourier, sendCourier, couriersOut, courierLine, lineNow, walkHome, COURIER, fixCouriers } from '../sim/couriers.js';
 import { period, ledgerLine, IN_KINDS, OUT_KINDS, KIND_NOTE, SEASON_DAYS } from '../sim/ledger.js';
 import { theCamp } from '../sim/camps.js';
@@ -66,18 +66,20 @@ const why = r => ({cost: 'Not enough gold.', gone: 'Someone else got there first
 /* ---------------------------------------------------------------- a town's services */
 export function svcsSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, P = placeById(m.place), person = m.via === 'person' && inPerson(G, m.place), B = [];
-  panel(g, x, y, w, ht, `${P.name.toUpperCase()}${person ? '' : '  ·  BY COURIER'}`); closeBtn();
-  if (m.via === 'person' && !person) B.push(h.tbGo(g, `The Company is not in ${P.name} any more. Its services are open to you by courier, slower and for a fee.`, x + 10, w - 44, FAINT, 6, 'ORDER BY COURIER', () => { m.via = 'courier'; }, 'svcs', 'couriers'));      // (there and then, iq-m5-184, F1)
+  const afar = !person && inPersonOnly(P);
+  panel(g, x, y, w, ht, `${P.name.toUpperCase()}${person || afar ? '' : '  ·  BY COURIER'}`); closeBtn();
+  if (afar) B.push(h.tb(g, fromAfarLine(P), x + 10, w - 44, FAINT, 6, 'inPerson'));      /* (no courier rides to a caravan, a fair or a war camp, iq-m5-327) */
+  else if (m.via === 'person' && !person) B.push(h.tbGo(g, fromAfarLine(P, true), x + 10, w - 44, FAINT, 6, 'ORDER BY COURIER', () => { m.via = 'courier'; }, 'svcs', 'couriers'));      // (there and then, iq-m5-184, F1)
   else if (person) B.push(h.tb(g, `The Company is here: buy, hire and have things done in person.`, x + 10, w - 44, DIM, 6, 'inPerson'));
   else { const C = courierPlan(G, m.place); B.push(h.tb(g, `A courier rides from the hall: about ${Math.round(C.out.hours)} h there and ${Math.round(C.back.hours)} h back, for a fee of ${n(C.fee)} gold. Goods are paid for in ${P.name} if they are still there, and travel back with the courier; recruits ride beside it.`, x + 10, w - 44, DIM, 6)); }
-  for (const S of servicesAt(m.place, G)){ if (!person && S.personal) continue;
+  if (!afar) for (const S of servicesAt(m.place, G)){ if (!person && S.personal) continue;
     const sub = wrap(S.label, w - 120);
     B.push({h: 10 + sub.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 8 + sub.length*10 + 4);
       T(g, serviceName(m.place, S.svc), x + 14, by + 1, CREAM); sub.forEach((l, i) => T(g, l, x + 14, by + 11 + i*10, FAINT)); T(g, 'OPEN', x + w - 14, by + 1, GOLD, 'right');
       h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: 8 + sub.length*10 + 4, fn: () => h.open({k: 'svc', place: m.place, svc: S.svc, via: person ? 'person' : 'courier', prev: m}), tip: 'svc:' + S.svc}); }}); }
   if (m.place === 'larkspire') B.push({h: 22, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, 18); T(g, 'THE MAKERS\' HALLS', x + 14, by + 3, CREAM); T(g, 'OPEN', x + w - 14, by + 3, GOLD, 'right');
     h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: 18, fn: () => h.open({k: 'makers', prev: m}), tip: 'makers'}); }});      // Larkspire's makers (iq-m5-219)
-  if (!person){ const K = basketOf(h, m.place), C = courierPlan(G, m.place);
+  if (!person && !afar){ const K = basketOf(h, m.place), C = courierPlan(G, m.place);
     B.push({h: 14, draw: by => { T(g, 'THE ORDER', x + 10, by + 2, GOLD); h.tipHit && h.tipHit(x + 7, by - 1, textWidth('THE ORDER') + 6, 13, 'couriers'); }});
     if (!K.lines.length) B.push(h.tb(g, 'Nothing yet. Open a service and add what the courier should buy or hire.', x + 10, w - 20, FAINT, 4));
     let est = 0; for (const o of K.lines){ const L = lineNow(G, m.place, o); est += L ? L.price : 0; B.push(h.tb(g, `${lineLabel(o)}${L ? `  ·  about ${n(L.price)} gold` : '  ·  gone already'}`, x + 10, w - 20, L ? CREAM : FAINT, 1)); }
@@ -220,7 +222,7 @@ export function couriersTab(h, g, x, y, w, ht){
   const last = (C.log || []).slice(-3).reverse(); for (const e of last) if (e.text) B.push(h.tb(g, e.text, x + 10, w - 20, FAINT, 2));
   B.push(h.tb(g, 'SEND A COURIER TO', x + 10, w - 20, FAINT, 2));
   const here = companyIn(G);
-  for (const pl of knownPlaces(G)){ const P = placeById(pl), plan = courierPlan(G, pl), L = wrap(`${P.name}  ·  about ${Math.round(plan.hours)} h there and back  ·  ${n(plan.fee)} gold${pl === here ? '  ·  the Company is there' : ''}`, w - 30);
+  for (const pl of courierPlaces(G)){ const P = placeById(pl), plan = courierPlan(G, pl), L = wrap(`${P.name}  ·  about ${Math.round(plan.hours)} h there and back  ·  ${n(plan.fee)} gold${pl === here ? '  ·  the Company is there' : ''}`, w - 30);
     B.push({h: L.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, L.length*10 + 4); splitLines(g, L, `${P.name}  ·  about ${Math.round(plan.hours)} h there and back  ·  ${n(plan.fee)} gold${pl === here ? '  ·  the Company is there' : ''}`, P.name.length, x + 14, by, 10, CREAM, DIM);      /* (the town's name bright, the rest dim, wherever it breaks, iq-m5-321) */
       h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: L.length*10 + 4, fn: () => h.open({k: 'svcs', place: pl, via: pl === here ? 'person' : 'courier', prev: h.modal}), tip: 'place:' + pl}); }}); }
   B.push(h.tb(g, `A courier buys, hires or orders at a town the guild knows and rides back with it. At most ${COURIER.max} are out at once.`, x + 10, w - 20, FAINT, 2, 'courierFee'));

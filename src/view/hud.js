@@ -128,7 +128,7 @@ const CO_STEP = 18;      /* (the Company card's chip rows: a 14-high chip and a 
 const coStep = (h, nR) => nR >= 3 ? Math.max(CO_STEP, h.thumb(0) + 1) : CO_STEP;
 import { theCamp, CAMP_TUNE } from '../sim/camps.js';
 import { campWatch, campLine } from '../sim/campnight.js';
-import { SERVICE_USE, MOUNTS_N } from '../sim/services.js';
+import { SERVICE_USE, MOUNTS_N, inPersonOnly, fromAfarLine } from '../sim/services.js';
 import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from './servicesheet.js';
 import { makersSheet } from './makerssheet.js';
 import { raidsSheet, raidAskCard } from './raidsheet.js';      // RAIDS: rival halls and the war chest (iq-m5-276)
@@ -1827,7 +1827,7 @@ export class Hud {
     const stTip = Object.assign({}, tipOf('pstanding:' + PS.step) || {title: lead, what: 'How this town thinks of the guild.'}, {title: lead,
       more: PS.next ? `Regard ${Math.round(PS.regard)} of the ${Math.round(PS.hi)} the town wants for ${PS.next}. A brawl, a lost bout or smuggling lowers it.` : `The highest step: the guild has the freedom of ${PL.name}.`});
     const FQ = (() => { const H = G.realm.lastHour != null ? G.realm.lastHour : 0, q = feastAt(G.realm.seed, place, H) || feastNext(G.realm.seed, place, H); return q && q.start < H + 12 ? q : null; })();
-    const status = wrap(here ? `The Company is staying here.` : `The Company is not here: its services are open to you by courier, slower and for a fee.`, w - 16);
+    const status = wrap(here ? `The Company is staying here.` : fromAfarLine(PL), w - 16);      /* (a caravan, a fair or a war camp: only in person, never a courier offered with no button for it, iq-m5-327) */
     const evl = (EV ? wrap(EV.kind === 'ball' ? `${HOUSES[EV.host].name}'s Guild Ball is on in the square tonight, with ${EV.guests.length} guilds.` : `The Harvest Fair fills the square today, with ${EV.guests.length} guilds.`, w - 16) : [])
       .concat(FQ ? wrap(`${FQ.name.replace(/^./, c => c.toUpperCase())} ${FQ.start <= (G.realm.lastHour || 0) ? 'is on now' : 'is on later today'}.`, w - 16) : []);
     const chips = []; if (here) chips.push(['SERVICES', () => this.open({k: 'svcs', place, via: 'person', back: 'town'})]);
@@ -1835,7 +1835,7 @@ export class Hud {
     // PEOPLE one tap, and the next stop
     if (here) chips.push(['QUESTS', () => this.open({k: 'quests', back: 'town'})],      /* (the whole quest book, as on every other card: iq-m5-289; THE COMPANY HERE's QUESTS keeps it to the town) */
       ['PEOPLE', () => this.open({k: 'life', place, tab: 'people', back: 'town'})], ['CHANGE NEXT STOP', () => this.open({k: 'company', tab: 'next', back: 'town'})]);
-    if (!here && !PL.dyn) chips.push(['ORDER BY COURIER', () => this.open({k: 'svcs', place, via: 'courier', back: 'town'})]);      // (a town the Company is not in: order from it there and then, iq-m5-184, F1)
+    if (!here && !inPersonOnly(PL)) chips.push(['ORDER BY COURIER', () => this.open({k: 'svcs', place, via: 'courier', back: 'town'})]);      // (a town the Company is not in: order from it there and then, iq-m5-184, F1)
     if (campHere) chips.push(['FORWARD CAMP', () => this.open({k: 'camp', back: 'town'})]);
     if (!PL.dyn && TOWNS[place]) chips.push(['WORKS', () => this.open({k: 'works', place, back: 'town'})]);      // the Treasury's town works (view/treasurysheet.js)
     if (place === AUCTION.place && rankIndex(G.realm.rank) >= AUCTION.rank) chips.push(['AUCTION', () => this.open({k: 'auction', back: 'town'})]);

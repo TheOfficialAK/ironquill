@@ -80,6 +80,14 @@ export const companyIn = g => { const T = g.realm && g.realm.trip; return T && T
 /* the player uses a place's services in person only while the Company is there */
 export const inPerson = (g, placeId) => companyIn(g) === placeId;
 /* the towns the guild knows: Greywater, and every place the Company has stayed in */
+/* places a courier never rides to (iq-m5-327, the user's screenshot of a caravan): a caravan, a fair or a war camp moves on
+   or is gone in days, so its services are open only while the Company is there; a new village stays, and is ordered from */
+export const IN_PERSON_ONLY = {caravan: 'A caravan on the move', fair: 'A fair here for a few days', war: 'A war camp, here while the house musters'};
+export const inPersonOnly = P => !!(P && IN_PERSON_ONLY[P.dyn]);
+/* the line a town's card and its services sheet say of using it from afar: by courier, or only in person */
+export function fromAfarLine(P, gone){ return inPersonOnly(P) ? `${IN_PERSON_ONLY[P.dyn]}: its services are open only while the Company is here.` : gone ? `The Company is not in ${P.name} any more. Its services are open to you by courier, slower and for a fee.` : 'The Company is not here: its services are open to you by courier, slower and for a fee.'; }
+/* the known places a courier can be sent to */
+export function courierPlaces(g){ return knownPlaces(g).filter(id => !inPersonOnly(placeById(id))); }
 export function knownPlaces(g){
   const L = g.life && g.life.places, out = ['town'];
   for (const [id, rec] of Object.entries(L || {})) if (id !== 'town' && rec && rec.visits > 0 && placeById(id) && servicesAt(id).some(s => !s.personal)) out.push(id);

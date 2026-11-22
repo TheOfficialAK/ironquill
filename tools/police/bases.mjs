@@ -32,7 +32,23 @@ export async function data(){
     const fit = CA.campFits(g, P.id); if (fit && (P.kind === 'village' || P.id === 'town')) out.push(F('error', 'camps', `A forward camp could be set up at ${P.name} (${P.kind}).`, at));
     if (!fit && CA.CAMP_KINDS.has(P.kind) && P.id !== 'town' && CA.hoursFromHall(g, P.id) >= CA.CAMP_TUNE.far) out.push(F('error', 'camps', `${P.name} is far and major, but no camp may be set up there.`, at));
     // a courier: a fee and a journey that make sense
-    const cp = CO.courierPlan(g, P.id); if (!(cp.fee > 0 && cp.hours > 0 && cp.hours < 200)) out.push(F('error', 'couriers', `A courier to ${P.name}: ${cp.fee} gold, ${cp.hours} hours.`, at)); }
+    const cp = S.inPersonOnly(P) ? {fee: 1, hours: 1} : CO.courierPlan(g, P.id); if (!(cp.fee > 0 && cp.hours > 0 && cp.hours < 200)) out.push(F('error', 'couriers', `A courier to ${P.name}: ${cp.fee} gold, ${cp.hours} hours.`, at)); }
+  // no courier offered where none rides (iq-m5-327, the user's screenshot of a caravan: the card said "by courier" and
+  // there was no button for it): a caravan, a fair and a war camp are in person only, said in their own words; every line
+  // offering a courier goes through services.js fromAfarLine, so a card cannot offer one where the button is hidden
+  { const FS = await import('fs');
+    for (const dyn of ['caravan', 'fair', 'war', 'village']){ const P = {id: 'dyn_test_' + dyn, name: 'The Test ' + dyn, dyn, kind: dyn === 'village' ? 'village' : dyn === 'fair' ? 'fair' : 'camp', services: ['market', 'board'], districts: ['camp'], pop: 12}, only = S.inPersonOnly(P), line = S.fromAfarLine(P), gone = S.fromAfarLine(P, true);
+      if (dyn !== 'village' && !only) out.push(F('error', 'couriers', `A ${dyn} moves on or is gone in days, yet a courier may be sent to it.`, 'src/sim/services.js IN_PERSON_ONLY'));
+      if (only && /courier/i.test(line + gone)) out.push(F('error', 'couriers', `A ${dyn} takes no courier, but its card says: "${line}"`, 'src/sim/services.js fromAfarLine'));
+      if (only && !/only while the Company is here/.test(line)) out.push(F('error', 'couriers', `A ${dyn}'s card does not say its services are open only while the Company is there: "${line}"`, 'src/sim/services.js fromAfarLine'));
+      if (!only && !/courier/.test(line)) out.push(F('error', 'couriers', `A ${dyn} takes a courier, but its card does not offer one: "${line}"`, 'src/sim/services.js fromAfarLine'));
+      if (only){ W.PLACES.push(P); try { if (CO.courierPlan(g, P.id)) out.push(F('error', 'couriers', `A courier could be planned to a ${dyn}.`, 'src/sim/couriers.js courierPlan'));
+        g.life = g.life || {}; g.life.places = Object.assign({}, g.life.places, {[P.id]: {visits: 1}}); if (!CO.whyNoCourier(g, P.id, [{k: 'draughts', n: 1}])) out.push(F('error', 'couriers', `A courier could be sent to a ${dyn}.`, 'src/sim/couriers.js whyNoCourier'));
+        if (S.courierPlaces(g).includes(P.id)) out.push(F('error', 'couriers', `A ${dyn} is listed among the places a courier rides to.`, 'src/sim/services.js courierPlaces')); delete g.life.places[P.id]; }
+        finally { W.PLACES.splice(W.PLACES.indexOf(P), 1); } } }
+    for (const f of ['src/view/hud.js', 'src/view/servicesheet.js']){ const src = FS.readFileSync(path.join(ROOT, f), 'utf8');
+      if (/services are open to you by courier/.test(src)) out.push(F('error', 'couriers', `${f} offers a courier in words of its own, not through fromAfarLine: a place with no courier button would be told to use one.`, f));
+      if (/ORDER BY COURIER/.test(src) && !/inPersonOnly\(/.test(src)) out.push(F('error', 'couriers', `${f} offers ORDER BY COURIER without asking inPersonOnly.`, f)); } }
   // the overlap rule (the user, 29 Oct: forward camps, chapter houses and the hall must not overlap)
   for (const [k, B] of Object.entries(CA.BASES)) for (const q of ['vault', 'forge', 'rooms', 'raids']) if (k !== 'hall' && B[q]) out.push(F('error', 'bases', `A ${k} would hold the ${q}: the hall is the one place for raids, the vault, the forge and building rooms.`, 'src/sim/camps.js BASES'));
   if (!(CA.CAMP_TUNE.far < CA.CAMP_TUNE.need)) out.push(F('error', 'camps', 'The Steward would set camps up without asking nearer than it asks the player.', 'src/sim/camps.js CAMP_TUNE'));

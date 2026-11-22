@@ -714,7 +714,11 @@ const STATES = [
         // answered; iq-m5-323c's HIRE had a row's own hit in front of it): a tap at each button's middle, through
         // view/tapslop.js tapHit as main.js tap takes it, must reach that button, not another hit and not nothing ("press:")
         const reach = []; if (!(q.start && q.start.on) && !q.hud.catchUp && !q.hud.arriving && !q.hud.cardOpen && !q.hud.tipOpen){      /* (an open tip or item card takes every tap under it on purpose) */ const TS = await import('/src/view/tapslop.js'), u = q.dev.us/q.dev.dpr, Wc = Math.ceil(q.dev.W/q.dev.us), Hc = Math.ceil(q.dev.H/q.dev.us), area = Wc*Hc, HH = q.hud.hits;
-          const nameOf = z => (T.find(t => t.x >= z.x - 2 && t.x + t.w <= z.x + z.w + 2 && t.y >= z.y - 2 && t.y + t.h <= z.y + z.h + 2) || {}).str || (typeof z.tip === 'string' ? 'tip ' + z.tip : z.act || '?');
+          // a hit's own words: those inside it that a tap at their middle does not give to another button (iq-m5-327: a map's
+          // mark under a decision card took that card's NOT NOW for its own, and a wait line's CHOOSE under the seat card the
+          // card's CHOOSE, and were called covered; a card's own catch-all is no button, so its buttons keep their words)
+          const ownT = new Map(), wordsOf = z => { if (ownT.has(z)) return ownT.get(z); const r = T.map((t, i) => [t, i]).filter(([t]) => t.x >= z.x - 2 && t.x + t.w <= z.x + z.w + 2 && t.y >= z.y - 2 && t.y + t.h <= z.y + z.h + 2).filter(([t]) => { const o = TS.tapHit(HH, t.x + t.w/2, t.y + t.h/2, Wc, Hc, u); return !o || o === z || TS.swallow(o) || o.bg || (o.fn && o.fn === z.fn); }); ownT.set(z, r); return r; };
+          const nameOf = z => ((wordsOf(z)[0] || [])[0] || {}).str || (typeof z.tip === 'string' ? 'tip ' + z.tip : z.act || '?');
           const seenR = new Set(); for (const h of HH){ if (!(h.fn || h.act) || h.bg || h.keep || TS.swallow(h) || h.w*h.h >= .3*area || h.w <= 0 || h.h <= 0) continue;
             if (h.x < 0 || h.y < 0 || h.x + h.w > Wc || h.y + h.h > Hc) continue;
             const same = z => z === h || (z && z.fn && z.fn === h.fn) || (z && h.act && z.act === h.act) || (z && Math.abs(z.x - h.x) < .5 && Math.abs(z.y - h.y) < .5 && Math.abs(z.w - h.w) < .5 && Math.abs(z.h - h.h) < .5 && String(z.fn) === String(h.fn));      /* (the same button pushed twice) */
@@ -725,7 +729,7 @@ const STATES = [
             if (gots.some(same)) continue; const got = gots[0]; if (got && (got.keep || /tipOpen = null|cardOpen = null/.test(String(got.fn)))) continue;      /* (an open tip's or card's own) */ if (got && nameOf(got) === nameOf(h) && nameOf(h) !== '?') continue;
             // drawn under what covers it (a map's or a sheet's target under a card over it) is no fault: only a button whose own words
             // were drawn after (over) what takes its tap, or that nothing takes, is one; a hit with no words of its own is left to the eye
-            const ti = z => T.findIndex(t => t.x >= z.x - 2 && t.x + t.w <= z.x + z.w + 2 && t.y >= z.y - 2 && t.y + t.h <= z.y + z.h + 2), hi = ti(h);
+            const ti = z => (wordsOf(z)[0] || [null, -1])[1], hi = ti(h);
             if (hi < 0) continue; if (got){ const gi = ti(got); if (gi >= 0 && gi > hi) continue; }
             const k = `${Math.round(h.x)},${Math.round(h.y)}`; if (seenR.has(k)) continue; seenR.add(k);
             reach.push(`"${String(nameOf(h)).slice(0, 30)}" at ${k} ${Math.round(h.w)}x${Math.round(h.h)} is covered: a tap on it reaches ${got ? `"${String(nameOf(got)).slice(0, 30)}" at ${Math.round(got.x)},${Math.round(got.y)} ${Math.round(got.w)}x${Math.round(got.h)} (${String(got.fn || got.act || got.tip || '').replace(/\s+/g, ' ').slice(0, 50)})` : 'nothing'}`); } }

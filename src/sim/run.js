@@ -1409,8 +1409,11 @@ function tryMove(run, e, dx, dy){
   if (free(e.x, e.y + dy)){ e.y += dy; return; }
   // snagged on a corner: ease toward the middle of the current cell so the next step clears it
   const cx = Math.floor(e.x) + .5, cy = Math.floor(e.y) + .5, k = Math.hypot(dx, dy);
-  if (Math.abs(dx) >= Math.abs(dy)) e.y += Math.sign(cy - e.y)*Math.min(Math.abs(cy - e.y), k);
-  else e.x += Math.sign(cx - e.x)*Math.min(Math.abs(cx - e.x), k);
+  let nx = e.x, ny = e.y; if (Math.abs(dx) >= Math.abs(dy)) ny += Math.sign(cy - e.y)*Math.min(Math.abs(cy - e.y), k); else nx += Math.sign(cx - e.x)*Math.min(Math.abs(cx - e.x), k);
+  // (never eased into someone: the step round bodies was checked, this sideways ease was not, and two holding off a foe in a
+  // corner eased a tenth of a pace into each other every tick; iq-m5-327, the bodies check)
+  if (BODY.on && !run.noBodies && e.alive !== false) for (const q of bodyList(run)) if (q !== e && !thru(run, e, q) && !(q.thruT > run.t && (q.thruAll || friends(e, q)))){ const m = bodyMin(run, e, q), d1 = Math.hypot(nx - q.x, ny - q.y); if (d1 < m && d1 < Math.hypot(e.x - q.x, e.y - q.y)) return; }
+  e.x = nx; e.y = ny;
 }
 /* the nearest free spot beside a target, out of eight around it, that no other body is standing on (a ring round it at
    reach, not a stack on one side) */
@@ -2123,7 +2126,8 @@ function heroAct(run, h, foesNear){
   if (!moved && sideStep(run, h, c, tgt)) return true;      // the berserker fights a great foe from its flank, out of what it swings at the front (iq-m5-066)
   const B = h.bt || {}, rg = c.range + (B.reach || 0) + (B.far || 0);      // a longsword's reach, a longbow's draw (iq-m5-158)
   if (!moved && B.throw && sees && dd > rg && dd < 6 && run.t - (h.throwT == null ? -999 : h.throwT) > BT.throwCD && tgt.kind !== 'cage'){ h.throwT = run.t; h.anim.atk = .3; run.events.push({type: 'swing', id: h.id}); hurt(run, h, tgt, (c.dmg[0] + c.dmg[1])/2*h.mult*BT.throw, 'melee'); }      // a throwing axe at a foe out of reach (iq-m5-158)
-  if (!moved && c.proj && BACKLINE.has(c.role) && (dd > rg - .1 || !sees) && !(h.apOff > run.t)){ const ap = shotSpot(run, h, tgt, rg); if (ap){ moveToward(run, h, ap[0], ap[1], c.speed, {near: .3}); return true; } }      /* (a shooter out of reach goes to ground in reach with a clear shot, not up to the foe: one in the water out of a blade's reach held a knight, a bard and a mage a whole floor, 14 Nov) */
+  if (!moved && c.proj && BACKLINE.has(c.role) && (dd > rg - .1 || !sees) && !(h.apOff > run.t)){ const ap = shotSpot(run, h, tgt, rg); if (ap){ const B1 = h.apB; if (!B1 || Math.hypot(B1.x - h.x, B1.y - h.y) > .6) h.apB = {t: run.t, x: h.x, y: h.y}; else if (run.t - B1.t > 1.5){ h.apB = null; h.apOff = run.t + 4; }      /* (no way made to it in a second and a half, a mage behind the press at a caged foe's door: let go a while, iq-m5-327) */
+    if (!(h.apOff > run.t)){ moveToward(run, h, ap[0], ap[1], c.speed, {near: .3}); return true; } } }      /* (a shooter out of reach goes to ground in reach with a clear shot, not up to the foe: one in the water out of a blade's reach held a knight, a bard and a mage a whole floor, 14 Nov) */
   if (!moved && (dd > rg - .1 || !sees)){ const x0 = h.x, y0 = h.y, sp = h.closeA && run.t - h.closeA.t > 1 ? reachSpot(run, h, tgt, rg) : null;
     if (sp) moveToward(run, h, sp[0], sp[1], c.speed, {near: .1}); else moveToward(run, h, tgt.x, tgt.y, c.speed, {near: rg*.8});      /* (no nearer by the straight way, a friend's body in it: round to free ground at its side, iq-m5-327) */
     // no way to it (across a gap, behind bars: iq-m5-225, the user's point 15, a berserker stood a minute facing one): after
@@ -4302,6 +4306,8 @@ function sceneCore(run){
     if (D) for (const u of [D.hero, D.foe]){ if (!u) continue; if (u._dhp != null && u.hp > u._dhp) u.hp = u._dhp + (u.hp - u._dhp)*DUEL_MEND; u._dhp = u.hp; }
     tacStep(run, H, D ? [] : live.filter(f => H.some(h => dist(f, h) < 14)));      // the fight plan (iq-m5-167); a duel is one against one
     for (const h of H){ const near = D ? (h === D.hero ? live : []) : live.filter(f => dist(f, h) < 14); if (heroAct(run, h, near)) continue;
+      if (!D && live.length){ const f = live.slice().sort((a, b) => dist(a, h) - dist(b, h) || a.id - b.id)[0], x0 = h.x, y0 = h.y;      /* (the fight gone off down the road after a friend it chased: after it, not stood where it was left; a great beast ran the mage 40 paces off and the ranger stood, iq-m5-327) */
+        moveToward(run, h, f.x, f.y, CLASSES[h.cls].speed, {near: 10}); if (Math.hypot(h.x - x0, h.y - y0) < .01){ h.facing = (f.x - h.x - (f.y - h.y)) > 0 ? 1 : -1; h.still = 'no way to them'; h.stillT = run.t; } continue; }
       if (D && h !== D.hero){ const [tx, ty] = around(sceneSpot(run, 'north'), h.slot); if (Math.hypot(tx - h.x, ty - h.y) > .5) moveToward(run, h, tx, ty, CLASSES[h.cls].speed*WALK, {near: .3}); else { h.facing = (D.hero.x - h.x - (D.hero.y - h.y)) > 0 ? 1 : -1; h.still = 'watching the duel'; h.stillT = run.t; } } }      // (the others stand back and watch it, turned to it: iq-m5-327)
     for (const f of run.foes) if (f.alive) sceneFoe(run, f);
     if (run.bt) beastTick(run, H, beApi(run));      // the marked ground, the pack, the fall back (iq-m5-277)

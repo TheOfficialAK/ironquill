@@ -26,7 +26,7 @@ import { reserve } from './steward.js';
 import { addGems } from './forge.js';
 import { gainBook } from './skills.js';
 import { rng, hashSeed } from './rng.js';
-import { shelf, recruitsAt, gemsAt, bookAt, mountAt, draughtCost, DRAUGHT_CAP, fixSvc, joinGuild, bedsFree, autoBedsFree, knownPlaces, servicesAt, SERVICE_USE } from './services.js';
+import { shelf, recruitsAt, gemsAt, bookAt, mountAt, draughtCost, DRAUGHT_CAP, fixSvc, joinGuild, bedsFree, autoBedsFree, knownPlaces, courierPlaces, inPersonOnly, servicesAt, SERVICE_USE } from './services.js';
 import { tidy } from './guild.js';
 import { STABLE } from './town.js';
 import { order as logOrder } from './camps.js';
@@ -52,6 +52,7 @@ function leg(g, a, b, at, pace){
 }
 /* what a courier to a place would cost and take now: {fee, out, back, hours} (hours there and back with the shopping) */
 export function courierPlan(g, place){
+  if (inPersonOnly(placeById(place))) return null;      // (a caravan, a fair or a war camp: in person only, iq-m5-327)
   // the household's own couriers ride for less and a little quicker (sim/household.js)
   const F = hhFx(g), pace = COURIER.pace*F.courierPace, now = g.clock || 0, out = leg(g, 'hall', place, now, pace), back = leg(g, place, 'hall', now + (out.hours + COURIER.shop)*HOUR, pace);
   const fee = Math.max(COURIER.min, Math.round((COURIER.base + COURIER.perHour*(out.hours + back.hours)) * priceScale(g) * F.courierFee));
@@ -76,6 +77,7 @@ function lineRaw(g, place, o){
 }
 /* why a courier cannot go now, or null */
 export function whyNoCourier(g, place, lines){
+  if (inPersonOnly(placeById(place))) return 'Only while the Company is there: no courier rides to a place that moves on.';
   if (!knownPlaces(g).includes(place)) return 'The guild does not know that town yet.';
   if (riders(g) >= COURIER.max) return `${COURIER.max} couriers are already on the road.`;
   if (!lines || !lines.length) return 'Choose something for the courier to buy, hire or order.';
@@ -278,7 +280,7 @@ export function stewardCourier(g, lackCls){
   const purse = (g.charter || {}).purse || 'Arm'; if (!lackCls || (purse === 'Save' && !isFront(lackCls) && !isHealer(lackCls))) return null;
   if (autoBedsFree(g) <= 0 || couriersOut(g).some(c => c.by === 'steward')) return null;
   let best = null;
-  for (const pl of knownPlaces(g)){ for (const s of servicesAt(pl).filter(q => SERVICE_USE[q.svc].what === 'recruits')){ for (const p of recruitsAt(g, pl, s.svc)){ if (p.cls !== lackCls) continue;
+  for (const pl of courierPlaces(g)){ for (const s of servicesAt(pl).filter(q => SERVICE_USE[q.svc].what === 'recruits')){ for (const p of recruitsAt(g, pl, s.svc)){ if (p.cls !== lackCls) continue;
     const P = courierPlan(g, pl), cost = P.fee + p.fee; if (g.gold < reserve(g) + cost * (purse === 'Save' ? 3 : 1.5)) continue;
     if (!best || P.hours < best.P.hours) best = {pl, svc: s.svc, p, P}; } } }
   if (!best) return null;

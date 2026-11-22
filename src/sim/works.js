@@ -129,7 +129,7 @@ export function whyNotWork(g, placeId, k){
 }
 /* the letter of credit's fee when the Company is not in the town (0 in person), and the hours before the work begins */
 export function letterOf(g, placeId){ const T = g.realm.trip, here = T && T.phase === 'home' && T.place === placeId;
-  if (here) return {fee: 0, hours: 0, person: true}; const C = courierPlan(g, placeId); return {fee: C.fee, hours: Math.round(C.out.hours), person: false}; }
+  if (here) return {fee: 0, hours: 0, person: true}; const C = courierPlan(g, placeId); if (!C) return {fee: 0, hours: 0, person: false, none: true}; return {fee: C.fee, hours: Math.round(C.out.hours), person: false}; }
 /* fund a work (or the rebuilding) at a place: 'you' or 'steward'. Returns null when done, else why not */
 export function fundWork(g, placeId, k, by){
   const why = whyNotWork(g, placeId, k); if (why) return why;
