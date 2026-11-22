@@ -20,7 +20,7 @@ import path from 'path';
 import { fork, execSync } from 'child_process';
 import { ROOT, SEV } from './police/lib.mjs';
 import { registry, ALIAS } from './police/registry.mjs';
-import { inputsOf, keyOf, modulesOf } from './police/deps.mjs';
+import { countedInputs, keyOf, modulesOf, realChange } from './police/deps.mjs';
 import { applyKnown } from './police/known.mjs';
 import { report, budgetOf } from './police/report.mjs';
 import { writeWhole } from './police/honest.mjs';
@@ -39,13 +39,14 @@ const t0 = Date.now();
 export function changedFiles(ref){ if (!ref) return [];
   const sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}); } catch (e){ return ''; } };
   const base = sh(`git merge-base ${ref} HEAD`).trim() || ref;
-  return [...new Set([...sh(`git diff --name-only ${base}`).split('\n'), ...sh('git ls-files --others --exclude-standard').split('\n')].filter(Boolean))]; }
+  return [...new Set([...sh(`git diff --name-only ${base}`).split('\n'), ...sh('git ls-files --others --exclude-standard').split('\n')].filter(Boolean))]
+    .filter(f => realChange(f, base)); }      /* index.html and sw.js only when more than the version token moved (iq-m5-330) */
 
 /* the checks of the tier */
 const table = registry(mode), changed = new Set(changedFiles(since)), why = new Map();
 let todo = table.filter(c => TIERS[tier].includes(c.layer));
 if (tier === 'touched'){ for (const c of table.filter(c => c.layer === 'sim' || c.layer === 'live')){
-    const hit = c.id === 'sim:the pace guard' ? PACE_FILES.find(f => changed.has(f)) : inputsOf(c, ALIAS).find(f => changed.has(f));
+    const hit = c.id === 'sim:the pace guard' ? PACE_FILES.find(f => changed.has(f)) : countedInputs(c, ALIAS).find(f => changed.has(f));
     if (hit){ todo.push(c); why.set(c.id, hit); } } }
 if (tier === 'canary'){ const { CANARIES } = await import('./police/canaries.mjs'); todo = CANARIES.map(k => ({layer: 'canary', name: k.name, id: `canary:${k.name}`, fn: k.fn, src: k.fn.toString(), guards: k.guards})); }
 if (pick) todo = todo.filter(c => pick.has(c.id) || pick.has(c.name));

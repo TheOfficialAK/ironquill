@@ -6,6 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { execSync } from 'child_process';
 import { ROOT } from './lib.mjs';
 
 const rel = p => path.relative(ROOT, p).split(path.sep).join('/');
@@ -41,8 +42,26 @@ export function inputsOf(check, ALIAS){ if (cache.has(check.id)) return cache.ge
   if (!mods.length || check.layer === 'tools') out = allInputs();
   else out = [...closure([...mods, ...BASE])].sort();
   cache.set(check.id, out); return out; }
+/* A version bump is not a change (iq-m5-330, the user's sign-off): every release edits APP_VERSION in index.html,
+   VERSION in sw.js and adds its entry to src/sim/changelog.js, which made nearly every check's inputs change. So the
+   version token's line is masked when index.html and sw.js are hashed and compared (SHELL and the rest still count),
+   and the changelog is an input only of the checks that read it (the changelog's own check and the language engine's).
+   The full tier keeps the raw contents and every input (keyOf with mode 'full'), so before a deploy all of it runs. */
+export const VERSION_MASK = {'index.html': /(APP_VERSION\s*=\s*)['"][^'"]*['"]/g, 'sw.js': /(\bconst\s+VERSION\s*=\s*)['"][^'"]*['"]/g};
+export const CHANGELOG = 'src/sim/changelog.js', CHANGELOG_READERS = ['tools/police/changelog315.mjs', 'tools/police/language.mjs'];
+export const masked = (f, text) => VERSION_MASK[f] ? text.replace(VERSION_MASK[f], "$1'«version»'") : text;
+/* does the check read the changelog? its own modules name the changelog's check or the language engine */
+export const readsChangelog = (check, ALIAS) => check.layer === 'tools' || !modulesOf(check, ALIAS).length || modulesOf(check, ALIAS).some(m => CHANGELOG_READERS.includes(m));
+/* the inputs that count for the touched tier and the quick cache: the changelog left out unless the check reads it */
+export function countedInputs(check, ALIAS){ const all = inputsOf(check, ALIAS); return readsChangelog(check, ALIAS) ? all : all.filter(f => f !== CHANGELOG); }
+/* a file the branch changed, as the touched tier reads it: index.html and sw.js only when more than the token moved */
+export function realChange(f, base){ if (!VERSION_MASK[f]) return true; let old = null;
+  try { old = execSync(`git show ${base}:${f}`, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}); } catch (e){ return true; }
+  let now = null; try { now = fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (e){ return true; }
+  return masked(f, old) !== masked(f, now); }
 const hashes = new Map();
-export function fileHash(f){ if (hashes.has(f)) return hashes.get(f); let h = 'missing'; try { h = crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, f))).digest('hex'); } catch (e) {} hashes.set(f, h); return h; }
-/* the cache key: the check, its mode, its fn as written and the content of every input */
-export function keyOf(check, mode, ALIAS){ const H = crypto.createHash('sha1'); H.update(check.id + '\n' + mode + '\n' + check.src + '\n');
-  for (const f of inputsOf(check, ALIAS)) H.update(f + ':' + fileHash(f) + '\n'); return H.digest('hex'); }
+export function fileHash(f, raw){ const k = (raw ? 'raw:' : '') + f; if (hashes.has(k)) return hashes.get(k); let h = 'missing';
+  try { const b = fs.readFileSync(path.join(ROOT, f)); h = crypto.createHash('sha1').update(!raw && VERSION_MASK[f] ? masked(f, b.toString('utf8')) : b).digest('hex'); } catch (e) {} hashes.set(k, h); return h; }
+/* the cache key: the check, its mode, its fn as written and the content of every input (the full tier: raw, all of them) */
+export function keyOf(check, mode, ALIAS){ const H = crypto.createHash('sha1'), full = mode === 'full'; H.update(check.id + '\n' + mode + '\n' + check.src + '\n');
+  for (const f of full ? inputsOf(check, ALIAS) : countedInputs(check, ALIAS)) H.update(f + ':' + fileHash(f, full) + '\n'); return H.digest('hex'); }

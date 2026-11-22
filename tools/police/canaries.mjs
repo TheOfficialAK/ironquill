@@ -5,6 +5,7 @@
 import { F, ROOT } from './lib.mjs';
 import { stream, withSeed, setupFail } from './honest.mjs';
 import * as CML from './commentlint.mjs';
+import * as LNT330 from './lint330.mjs';      /* code: no undefined names (iq-m5-330) */
 import * as SND283 from './sound283.mjs';      // sound and music (iq-m5-283)
 import * as CL289 from './cloud289.mjs';
 import * as H311 from './hall311.mjs';      // the trophy hall and the treasure room (iq-m5-311)
@@ -181,6 +182,7 @@ export const CANARIES = [
     const L = await import('./language.mjs'), bad = ['Welcome to the Godhand hall.', 'A natural 20 against DC 15!', 'On Day 4 they came.', '4 of 14 rooms seen.', 'The colour of the armor.'], good = 'Godhand rides out at dawn; LUCKY! SHRUGS IT OFF.';
     const missed = bad.filter(t => !L.wordFaults(t).length), wrong = L.wordFaults(good).map(r => r.id);
     return !missed.length && !wrong.length ? [] : fail('the language engine', `${missed.length ? `missed ${missed.map(t => `"${t}"`).join(', ')}` : ''}${wrong.length ? ` flagged a clean line (${wrong.join(', ')})` : ''}.`, 'tools/police/language.mjs'); }},
+  {name: 'code: no undefined names', guards: 'static:code: no undefined names', fn: () => { const why = LNT330.canary(); return why.length ? fail('code: no undefined names', why.join('; ') + '.', 'tools/police/lint330.mjs') : []; }},
   {name: 'the rules ledger', guards: 'static:the rules ledger', fn: async () => {
     const R = await import('./rules.mjs'), md = '## User rules (standing)\n- **A rule nobody wrote down (1 Jan):** something.\n- English only.\n\n## Code map\n';
     const lines = R.ruleLines(md), orphan = lines.filter(l => !R.RULES.some(e => l.startsWith(e.in)));
