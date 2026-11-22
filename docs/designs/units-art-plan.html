@@ -24,7 +24,8 @@
 <main>
 <h1>Richer units: the rollout plan</h1>
 <p>How the look approved in the art sample's sixth pass would be carried across the whole game. This is a plan for sign-off only: no art is
-made until you say so. The sample is on branch <code>art-sample-330</code> (<code>docs/shots/art-sample/index.html</code>). The counts
+made until you say so. <strong>Updated 22 Nov</strong> with your six decisions (section 8) and a new part, furniture that spans cells
+(section 6, release U9). The sample is on branch <code>art-sample-330</code> (<code>docs/shots/art-sample/index.html</code>). The counts
 below are taken from the atlas (<code>src/gfx/atlas-meta.js</code>: 6,182 sprites, 1,874 of them backs) and the art scripts in
 <code>tools/art/</code>.</p>
 
@@ -32,8 +33,18 @@ below are taken from the atlas (<code>src/gfx/atlas-meta.js</code>: 6,182 sprite
 <ul>
   <li><strong>Heroes</strong> keep today's bodies, proportions and faces. They wear far richer gear: armour plates, trims, rivets, straps,
   belts, pouches, cloaks with folds, helms and hoods.</li>
-  <li><strong>Berserkers alone are chunky</strong>: hulking, short in the body, huge shoulders, an oversized weapon. Their faces are still
-  today's.</li>
+  <li><strong>Some berserkers are chunky, decided by name</strong>: hulking, short in the body, huge shoulders, an oversized weapon, in
+  their own cut of every armour piece. Their faces are still today's. Brynja is always chunky. Of the other berserkers, about half are,
+  picked the way looks are picked today:
+    <ul>
+      <li>The test is a hash of the hero's name with a word of its own, <code>hashOf(name + '|brute') % 100 &lt; 50</code>, worked out in
+      <code>view/herolook.js lookOf</code> beside tone, face, hair and build. Its own hash keeps it apart from the build, so a chunky berserker
+      is not always the stocky or burly one.</li>
+      <li>Brynja is chunky through her fixed look (<code>FOUNDER_LOOK.Brynja.brute = true</code>).</li>
+      <li>The same name always gives the same answer: recruits, squads, stand-ins and other guilds' berserkers alike, every visit, on every
+      device. Nothing is stored in the save.</li>
+      <li>It only matters while the hero is a berserker. Every other calling stays on today's body.</li>
+    </ul></li>
   <li><strong>Townsfolk, the household and monsters</strong> keep today's shapes exactly, pixel for pixel. They only gain detail.</li>
   <li><strong>Colour</strong> is a little brighter and more saturated, with clear lit and shaded halves and bright metal highlights. A bold
   outline in a dark tint of each part's own colour, never black, goes round every layer.</li>
@@ -44,7 +55,7 @@ below are taken from the atlas (<code>src/gfx/atlas-meta.js</code>: 6,182 sprite
       <li>Epic: a glint only.</li>
       <li>Legendary: an orange (#f39a48) halo 2 to 3 px deep, pulsing, with lit runes and three rising motes.</li>
       <li>Ancestral: the same in gold (#ffcf5a), a touch stronger, with four motes.</li>
-      <li>Legendary and ancestral armour: lit trims and stones, weaker than a weapon.</li>
+      <li>Legendary and ancestral armour: lit trims and stones only, weaker than a weapon. No halo and no light.</li>
       <li>Rare and below: none.</li>
     </ul></li>
 </ul>
@@ -64,7 +75,7 @@ at full strength), and the governor damps them in a heavy fight so the screen ne
   <li>The pools stay plain, never shaped, so they cost no more than today. The eight shaped lights stay for torches, lanterns and fires.</li>
   <li>When more than four glowing weapons are on screen, the rest drop back to today's strength. Each pool also asks
   <code>fxbudget</code> for its share, so a crowd of legendaries can never wash a room out.</li>
-  <li>The pools show in dungeons, and above ground from dusk to dawn, as today. There is no light by day.</li>
+  <li>The pools show in dungeons, and above ground from dusk to dawn, as today. There is no light by day (decided).</li>
   <li>Epic gives no light, only its glint. Armour gives no light: its lit trims are enough.</li>
   <li>The halo, runes and motes are drawn by the existing <code>weaponGlow</code> and <code>drawGearFx</code> (<code>src/gfx/depth.js</code>,
   <code>src/view/gearart.js</code>), made a little stronger as in the sample. They are drawn at run time, not stored in the atlas.</li>
@@ -136,9 +147,10 @@ great forms, plus their backs. That is roughly 5,400 of the 6,182 sprites, all m
 the UI audit on every phone, plus the art checks named below. The hours are rough.</p>
 <table>
 <tr><th>Release</th><th>What</th><th>Its checks</th><th class="n">Hours</th></tr>
-<tr><td>U1 The look's base</td><td>The brighter ramps and the bold coloured outline in the shared drawing kit, behind a switch. The
-atlas rebuilt, nothing else changed. Contact sheets of every group before and after.</td><td><code>heroes82</code>, <code>flat216</code>,
-<code>unitlight</code>, <code>flicker215</code>; contact sheets (<code>herosheet82.py</code>, <code>monsheet.py</code>)</td><td class="n">6</td></tr>
+<tr><td>U1 The look's base</td><td>The brighter ramps and the bold coloured outline in the shared drawing kit. The atlas rebuilt,
+nothing else changed. No switch: the old and new looks are compared in contact sheets and screenshots of every group, and on a preview link,
+before it ships.</td><td><code>heroes82</code>, <code>flat216</code>,
+<code>unitlight</code>, <code>flicker215</code>; contact sheets (<code>herosheet82.py</code>, <code>monsheet.py</code>)</td><td class="n">5</td></tr>
 <tr><td>U2 Glows and light</td><td>The halo, pulse, motes and glint at run time; lit runes and stones in the rarity sprites; the
 stronger light pools.</td><td><code>washout116</code>, <code>calm287</code>, <code>gearG1</code>; frame times</td><td class="n">6</td></tr>
 <tr><td>U3 Weapons and off-hands</td><td>The 16 weapon bases and 13 off-hand bases by rarity and band, the 40 named pieces, their icons and
@@ -146,48 +158,154 @@ floor sprites.</td><td><code>heroes82</code>, <code>gearG1</code>, <code>sets217
 <tr><td>U4 Armour</td><td>Bodies by type, bands, helms, gloves and boots; set pieces and marks; path capes, crests and forms; their icons and
 floor sprites.</td><td><code>armour242</code>, <code>sets217</code>, <code>pathstep319</code>, <code>heroes82</code>; <code>armoursheet242.py</code></td><td class="n">18</td></tr>
 <tr><td>U5 Backs</td><td>Every gear back from U3 and U4.</td><td><code>backs191</code>, <code>backs238</code>; <code>backsheet191.py</code></td><td class="n">10</td></tr>
-<tr><td>U6 The berserker</td><td>The chunky figure: its rig family, its body by skin tone with today's faces, its armour cut, and an
-oversized axe that sits right in the hand.</td><td><code>rig</code>, <code>stride154</code>, <code>heroes82</code>, <code>unitlight</code>; clips of the walk and the attacks</td><td class="n">12</td></tr>
+<tr><td>U6 The berserker</td><td>The chunky figure: its rig family, its body by skin tone with today's faces, its own cut of every
+armour piece (A), and an oversized axe that sits right in the hand. The name test for which berserkers are chunky, Brynja always. The rest
+keep the standard cut from U4.</td><td><code>rig</code>, <code>stride154</code>, <code>heroes82</code>, <code>unitlight</code>; a check
+that about half of 1,000 made-up berserker names come out chunky, Brynja always, and the same name the same twice; clips of the walk and the attacks</td><td class="n">13</td></tr>
 <tr><td>U7 Townsfolk and household</td><td>The 64 townsfolk, household and nurses, detail on today's shapes, and their backs.</td><td><code>flat216</code>, <code>unitlight</code>; town shots by day and night</td><td class="n">8</td></tr>
 <tr><td>U8 Monsters</td><td>The 22 families, the first monsters, the great forms and the great beasts: detail on today's shapes, eye-fire,
 and their backs.</td><td><code>bestiary81</code>, <code>beasts277</code>, <code>monbacks209</code>; <code>monsheet.py</code></td><td class="n">14</td></tr>
-<tr><td colspan="3"><strong>In all</strong></td><td class="n"><strong>about 88</strong></td></tr>
+<tr><td>U9 Furniture that spans cells</td><td>New long pieces in lengths of 2, 3 and 4, in four facings; the World Builder laying the longest
+piece that fits each run; seats and work spots along the whole length; the new world check. Section 6.</td><td>the new
+<code>spans330</code> and its canary, <code>seats</code>, <code>furn155</code>, <code>towns268</code>, <code>hallrooms</code>,
+<code>dundress209</code>, <code>flat216</code>; shots of every surface before and after</td><td class="n">28</td></tr>
+<tr><td colspan="3"><strong>In all</strong></td><td class="n"><strong>about 116</strong></td></tr>
 </table>
-<p>U1 and U2 come first because every later release builds on them, and they show the change across the whole game at once. U3 to U8 can
-ship in any order after them.</p>
+<p>The order is as recommended. U1 and U2 come first because every later release builds on them, and they show the change across the whole
+game at once. U3 to U8 follow in the order listed. U9 uses U1's ramps and outlines, so it comes after U1. It touches other files from U3 to U8
+(the props and the World Builder, not the figures), so it can be built alongside them.</p>
+<p><strong>Comparing before each release.</strong> There is no switch for players and no line on SETTINGS. Each release is judged on contact
+sheets, before and after screenshots of the same moments, and a preview link of the build, before it ships.</p>
 
-<h2>6. Risks</h2>
+<h2>6. Furniture that spans cells</h2>
+<p>Your note: "if it's a seat it should be a bench, not 2 single chairs; if a counter should be continuous it should be, not multiple cubes
+of table". Today the World Builder often stands for one long thing with a line of one-cell pieces: a bar of five counter cubes, a chapel's
+bench three stools long, a long table of two table cubes. This part puts that right.</p>
+
+<h3>What the audit found</h3>
+<p>Every surface the World Builder furnishes was built headlessly and searched for straight lines, across or down, of two or more
+<strong>identical one-cell pieces side by side</strong>: the 23 lasting towns and cities, split by the building each piece stands in; the
+Guild Quarter in 18 states (ranks F, C and S, from ruins to fully restored); 130 road scenes and 30 camps (the forward camp, the camp by
+the road, the pitch for the night) across five countries; and 36 dungeon floors with their dressing. A "run" is one such line.</p>
+<table>
+<tr><th>Surface</th><th>Sampled</th><th class="n">Seat runs</th><th class="n">Table and counter runs</th><th class="n">Shelf runs</th><th class="n">Goods and bed runs</th><th>Named examples</th></tr>
+<tr><td>Inns and taverns</td><td>23 places</td><td class="n">180</td><td class="n">47</td><td class="n">0</td><td class="n">31</td><td>The bar
+of every inn and tavern is five <code>counter</code> cubes (the Grey Heron in Greywater; the Reed Lantern, the Thirsty Pike and the Cracked
+Tankard in Highmoor). Chairs set two side by side down one side of a table, 180 times.</td></tr>
+<tr><td>Shops and counters</td><td>23 places</td><td class="n">0</td><td class="n">53</td><td class="n">0</td><td class="n">0</td><td>The trading
+posts' counters and desks nine cubes long (Highmoor, Saltmere). Shop counters 207 cubes in all.</td></tr>
+<tr><td>Other buildings: temples, halls, homes</td><td>23 places</td><td class="n">35</td><td class="n">14</td><td class="n">2</td><td class="n">28</td><td>Saltmere's
+night fish market, a counter twelve cubes long; the counting houses of Highmoor and Saltmere (seven and six); the fitters' shop in
+Cinderhold (five); <code>f_bench</code> cubes in Highmoor's rolls room and Hrimgard's hunt lodge; chairs in a row in Hrimgard's longhouse;
+two anvils side by side in Cinderhold's Anvil Hall; racks in Reedmarsh's knot-cord house.</td></tr>
+<tr><td>Streets and yards</td><td>23 places</td><td class="n">16</td><td class="n">0</td><td class="n">0</td><td class="n">5</td><td>Stumps in pairs as
+seats in Cinderhold's streets; barrels and crate stacks in pairs.</td></tr>
+<tr><td>The Guild Quarter</td><td>18 states</td><td class="n">364</td><td class="n">167</td><td class="n">66</td><td class="n">28</td><td>About 35 runs in
+each state. When fully restored: the great hall's long tables made of two table cubes (6) with benches of two stool-benches (12); the mess
+hall the same (2 and 6); the chapel's benches three and two cubes long, where a pew exists; the archive's bookcases in pairs (4); the
+tavern's counter and stools; the quarters' bunks in pairs.</td></tr>
+<tr><td>Road scenes</td><td>130 maps</td><td class="n">12</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td>Logs and stumps in pairs as
+seats (the woods in the Gloamfen; the road in Vellmarch).</td></tr>
+<tr><td>Camps</td><td>30 maps</td><td class="n">24</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td>Logs in threes and pairs round
+the forward camp's fire in the Frostspine; stump seats in pairs at the camp by the road.</td></tr>
+<tr><td>Dungeon dressing</td><td>36 floors</td><td class="n">0</td><td class="n">0</td><td class="n">18</td><td class="n">4</td><td>Bookcases two to
+five long in library rooms (floors 162/1, 286/0, 69/2, 131/0); crates in pairs.</td></tr>
+<tr><th>In all</th><th></th><th class="n">631</th><th class="n">281</th><th class="n">86</th><th class="n">96</th><th>1,094 runs</th></tr>
+</table>
+<p><strong>Goods and beds are a different case.</strong> Barrels, kegs, sacks and crates side by side, and two bunks or bedrolls side by side,
+are real separate things, so they are counted but not changed. Two anvils in the Anvil Hall are two anvils. The fix and the check are for
+seats, tables and counters, and shelves.</p>
+
+<h3>Long pieces that exist already, and where they are not used</h3>
+<table>
+<tr><th>Piece</th><th>Size</th><th>Used today</th><th>Not used where it should be</th></tr>
+<tr><td><code>bench</code>, <code>stonebench</code></td><td>2 cells</td><td>Streets, squares and greens (about 375)</td><td>Never indoors: inns,
+the Guild Quarter's halls and the chapel use one-cell <code>f_bench</code> cubes or chairs in a row.</td></tr>
+<tr><td><code>pew</code></td><td>2 cells</td><td>Temples (64), the Guild Quarter's chapel at some stages (24)</td><td>The chapel at other stages,
+which lines up <code>f_bench</code> cubes three long.</td></tr>
+<tr><td><code>longtable</code></td><td>2 cells</td><td>Halls in towns (31), the Guild Quarter (12)</td><td>The great hall and the mess hall,
+which use pairs of <code>f_table</code> cubes.</td></tr>
+<tr><td><code>feasttable2</code> to <code>8</code>, <code>feastbench2</code> to <code>8</code>, <code>hightable2</code> to <code>8</code></td><td>2 to 8 cells</td><td>Inns'
+long tables (35 tables, 70 benches), the high table (iq-m5-320)</td><td>Inns' small tables still have chairs in a row. The Guild Quarter's
+great hall and mess hall still use cubes for their everyday tables.</td></tr>
+<tr><td><code>countingtable</code></td><td>2 cells</td><td>Rival guilds' halls</td><td>The towns' counting houses, which use counter cubes six
+and seven long.</td></tr>
+<tr><td><code>trestle</code>, <code>tradebooth</code>, <code>stall</code></td><td>2 cells</td><td>Markets (about 25)</td><td>Saltmere's night fish
+market, a counter twelve cubes long.</td></tr>
+<tr><td><code>logseat</code></td><td>2 cells</td><td>Camps (30), the Guild Quarter's grounds (154)</td><td>The camps' logs and stumps in pairs and threes.</td></tr>
+<tr><td><code>bed</code>, <code>cot</code>, <code>couch</code>, <code>kingbed</code>, <code>trough</code>, <code>hitchrail</code></td><td>2 cells, the
+king's bed 2 by 2</td><td>Where they are placed</td><td>Fine as they are.</td></tr>
+</table>
+<p>There is no long bar counter, shop counter, shelf, bookcase, rack or workbench at all: every one of those is a line of cubes today.</p>
+
+<h3>The fix</h3>
+<ol>
+  <li><strong>New long pieces</strong>, ray-cast solids in <code>view/propart.js</code> like every other model, each in lengths of 2, 3 and 4
+  cells and in four facings, so the placer can turn them to face the room. Each is one piece made whole, with its ends drawn as ends,
+  not a cube repeated:
+    <ul>
+      <li>Seats: benches (with a back and without), pews, settles, a camp's long log.</li>
+      <li>Tables: long tables and trestle tables of 3 and 4 cells, beside today's two-cell <code>longtable</code> and <code>trestle</code>, which stay.</li>
+      <li>Counters: bar counters with a flap at one end and a foot rail; shop counters with a panelled front; a fish market's slab.</li>
+      <li>Shelves: long shelves, bookcases, weapon and tool racks, a shop's goods shelf.</li>
+      <li>Work: workbenches, the cooling bench, a long trough.</li>
+    </ul>
+  Each is drawn in the same richer look as the units (U1's brighter ramps and coloured outlines, real wood grain, worn edges and
+  depth), with its catalogue entry, footprint and turn (<code>world/catalogue.js footOf</code>) and its height in people
+  (<code>world/rules.js SCALE</code>).</li>
+  <li><strong>The longest piece that fits.</strong> The World Builder's placer (<code>world/place.js</code>) gains one rule: where a room's
+  layout asks for a line of seats, tables, counters or shelves, it lays the longest piece that fits the run, then the next longest in what
+  is left, and only falls back to a one-cell piece for a single leftover cell. The callers that build runs today use it:
+  <code>view/citymap.js</code> (<code>enrich</code>, <code>KIT</code>, <code>commonRoom</code>'s bar, <code>DISPLAY</code>), the Guild
+  Quarter (<code>view/hallrooms.js FURNISH</code>), the dungeon's groups (<code>view/dundress.js GROUPS</code>) and the scenes and camps
+  (<code>sim/scene.js buildArea</code>, view only).</li>
+  <li><strong>Room for everyone along it.</strong> In <code>world/seats.js</code> each long seat has a place at every cell, each at its own
+  depth, as the feast benches already do (<code>per: 1</code>), so a bench for three seats three. In <code>world/uses.js</code> each counter,
+  shelf and workbench has a working spot at every cell on its working side, so two or three staff work along one bar at once without
+  walking through each other.</li>
+  <li><strong>What stays apart.</strong> Chairs facing each other across a table stay chairs; it is only chairs side by side down one side
+  that become a bench. Stools along a bar stay stools, as a bar has them. Barrels, crates, sacks, beds and anvils side by side stay
+  separate.</li>
+</ol>
+
+<h3>The new check</h3>
+<p>A world check, <code>world:furniture that spans cells</code> (<code>tools/police/spans330.mjs</code>), builds every surface as the audit did
+and fails any straight line of two or more identical one-cell seats, tables, counters or shelves where a long piece exists for that kind
+and length. Stools at a bar, chairs across a table, goods, beds and anvils are left out, each with its reason written beside it. A canary
+in <code>tools/police/canaries.mjs</code> lays a bar of three counter cubes and must be caught. It runs in the smoke tier with the other
+world checks.</p>
+<p><strong>Release U9</strong>, about 28 hours: the models about 10, the placer and its callers about 8, the seats and work spots about 3,
+the check and its canary about 3, shots of every surface and fixes about 4. View only: nothing in the simulation, saves or fights changes;
+the dungeon's own furniture is dressing drawn by the view, and the sim's cells are untouched.</p>
+
+<h2>7. Risks</h2>
 <ul>
   <li><strong>The units against the world.</strong> Brighter units with bold outlines may stand out from towns and dungeons more than you
-  want. U1 ships behind a switch so both looks can be compared in the game before anything else is built.</li>
+  want. U1 is shown to you in before and after screenshots and on a preview link before it ships, and before anything else is built on it.</li>
   <li><strong>The berserker in motion.</strong> A new figure shape is the riskiest part for the rig: walking, sitting, sleeping, being carried,
   and every attack must still line up. U6 is kept on its own so it can be judged in clips.</li>
   <li><strong>Glows in a crowd.</strong> A guild raid or a great hunt with many legendaries could look busy. The four-pool cap and the
   existing screen budget hold it, and <code>washout116</code> checks it.</li>
   <li><strong>The atlas's size.</strong> If the berserker's cut and the wider weapons push the atlas past one page, a second page is needed.
   That is a known, small change to the loader.</li>
-  <li><strong>Hours.</strong> 88 hours is a rough figure. The armour release is the largest, and the one most likely to run long.</li>
+  <li><strong>Long pieces and the people on them.</strong> A bench for four must seat four, each at their own depth, never drawn over a
+  sitter, and staff along a counter must not walk through each other. The seat and furniture checks (<code>seats</code>,
+  <code>furn155</code>) hold it, run on every surface.</li>
+  <li><strong>Hours.</strong> About 116 hours is a rough figure. The armour release and U9 are the largest, and the most likely to run long.</li>
 </ul>
 
-<h2>7. What you still need to decide</h2>
+<h2>8. Decisions taken (22 Nov)</h2>
 <div class="card q">
 <ol>
-  <li><strong>Who is chunky.</strong> Every berserker (the Company's, recruits, squads and other guilds'), or only Brynja? The plan assumes
-  every berserker.</li>
-  <li><strong>How the berserker is made.</strong>
-    <ul>
-      <li>A: its own cut of every armour piece. About 300 more sprites, the best look.</li>
-      <li>B: today's pieces stretched by the rig to the chunky shape. Cheaper, but rougher.</li>
-    </ul>
-    The plan assumes A.</li>
-  <li><strong>The light's strength.</strong> Legendary 48 px at 0.4, and ancestral 56 px at 0.48, as proposed? Should it also show by day,
-  or only in dungeons and at night as today?</li>
-  <li><strong>Armour glow.</strong> Lit trims and stones only, as proposed, or a faint halo round a legendary chest piece too?</li>
-  <li><strong>The switch.</strong> Should the switch from U1 stay for players (old look and new look on SETTINGS), or only for us while we
-  build?</li>
-  <li><strong>The order.</strong> U1 and U2 first, then weapons, armour, backs, the berserker, townsfolk and monsters, or a different
-  order?</li>
+  <li><strong>Who is chunky: a mix.</strong> About half of berserkers, picked by a hash of the name, and Brynja always (section 1).</li>
+  <li><strong>How the berserker is made: A.</strong> Its own cut of every armour piece.</li>
+  <li><strong>The light: as proposed.</strong> Legendary 48 px at 0.4, ancestral 56 px at 0.48, in dungeons and at night only.</li>
+  <li><strong>Armour glow:</strong> lit trims and stones only.</li>
+  <li><strong>The switch: dropped.</strong> Each release is compared in screenshots and on a preview link before it ships, so there is no
+  switch for players and no SETTINGS line.</li>
+  <li><strong>The order: as recommended</strong>, with U9 added after U1.</li>
 </ol>
+<p>One small thing left open in section 6: stools along a bar stay stools. Say if you would rather the bar had a long bench.</p>
 </div>
 </main>
 </body>
