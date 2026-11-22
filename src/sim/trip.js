@@ -495,6 +495,8 @@ export function tripStep(g){
   }
   if (T.phase === 'out' || T.phase === 'back'){
     if (T.change && g.clock >= T.change.at){ const to = T.change.place; delete T.change; if (turnFor(g, T, to)) return null; }      // CHANGE DESTINATION, off the coach or boat at its stop (iq-m5-324b)
+    if (T.phase === 'out' && T.kind === 'contract'){ const s0 = siteById(T.site); if (!s0 || s0.gone){ const to = T.from && isStop(T.from) && !siteById(T.from) ? T.from : 'hall', gone = s0 ? s0.name : 'the dungeon';      /* (the dungeon closed on the way: a Rift a squad cleared first; the Company turns for somewhere it can rest, iq-m5-328) */
+      if (turnFor(g, T, to)){ const F = g.realm.feed, L = F[F.length - 1]; if (L) L.text = `${gone} has closed before the Company got there; it turns for ${placeName(to)} instead.`; g.realm.trip.why = `${gone} closed`; return null; } } }
     if (reroute(g, T)) return null;
     const f = (g.clock - T.start) / Math.max(1, T.end - T.start);
     for (const e of T.events) if (!e.done && f >= e.at){ e.done = true; roadEvent(g, T, e); if (T.phase === 'out' && (e.turnBack || (e.res && e.res.branch === 'round')) && tollRound(g, T, e)) break; }      // a toll it will not pay: back and round by another way (iq-m5-136)
