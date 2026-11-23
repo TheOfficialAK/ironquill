@@ -113,7 +113,7 @@ export function stillWhy(run, u, kind, L){
   if (u.still && u.stillT != null && run.t - u.stillT < .3) return u.still;      // (a reason the sim gave it this moment)
   return kind === 'hero' ? heroWhy(run, u, L) : kind === 'foe' ? foeWhy(run, u) : kind === 'other' ? otherWhy(run, u) : npcWhy(run, u);
 }
-const topSpeed = (u, kind) => kind === 'hero' && CLASSES[u.cls] ? CLASSES[u.cls].speed : (u.k && u.k.speed) || u.speed || 2.2;      // (a foe at its own pace: a wolf runs faster than a man)
+const topSpeed = (u, kind) => kind === 'hero' && CLASSES[u.cls] ? CLASSES[u.cls].speed*(1 + ((u.st && u.st.move) || 0) + (u.uq && u.uq.has && u.uq.has('treads') ? .15 : 0)) : (u.k && u.k.speed) || u.speed || 2.2;      /* (a hero's own pace with what speeds it, as sim/run.js moveToward: gear's move and the treads; a ranger at +37% walked 2.75 a second and read as a sprint, iq-m5-331) */      // (a foe at its own pace: a wolf runs faster than a man)
 
 /* one tick watched (from the sim's step when WD.on) */
 export function watchTick(run){

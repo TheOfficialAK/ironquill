@@ -111,6 +111,8 @@ function awayLine(I){
   return away + (I.where || '');
 }
 function gateLines(w){ const G = START.gate; if (!G) return [];
+  if (G.hold === 'finding') return ['Finding your guild...'];      // (iq-m5-331: a fresh install waits for the cloud's guild, never a new one meanwhile)
+  if (G.hold === 'lost') return wrap('Can\'t reach your save. Connect to the internet to load your guild.', w);
   if (G.mode === 'error') return wrap('No connection. Connect to the internet to sign in.', w);
   if (G.busy) return [G.signingIn ? 'Signing in...' : 'Connecting...'];
   return wrap('Your guild is saved to your account and follows you to any device.', w); }
@@ -191,8 +193,9 @@ function card(g, C, W, ready, p){
   if (C.ask){ askCard(g, C, W, x, ly); verPlate(g, W, C); return; }
   for (const l of C.lines){ text(g, l, x, ly, DIM); ly += 10; }
   ly += 8;
-  if (C.gate){ const G = S.gate; for (const l of C.gl) { text(g, l, W/2, ly, G.mode === 'error' ? RED : DIM, 'center'); ly += 10; }
-    if (G.mode === 'error') button(g, W/2, ly + 2, 'TRY AGAIN', () => G.retry && G.retry());
+  if (C.gate){ const G = S.gate; for (const l of C.gl) { text(g, l, W/2, ly, G.mode === 'error' || G.hold === 'lost' ? RED : DIM, 'center'); ly += 10; }
+    if (G.hold === 'finding'){}
+    else if (G.mode === 'error' || G.hold === 'lost') button(g, W/2, ly + 2, 'TRY AGAIN', () => G.retry && G.retry());
     else if (!G.busy) button(g, W/2, ly + 2, 'SIGN IN WITH GOOGLE', () => G.signIn && G.signIn());
     C.el.forEach((l, i) => text(g, l, W/2, ly + 32 + i*10, RED, 'center')); }
   else if (ready){ button(g, W/2, ly, I.fresh ? 'BEGIN' : 'CONTINUE', () => startContinue(), true);

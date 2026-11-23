@@ -674,6 +674,7 @@ async function recoverLocal(){
 async function restore(){
   await recoverLocal();
   const s = load();
+  cloud.noLocal = LOAD.source === 'new';      // (iq-m5-331) a fresh install: the start page holds until the cloud's guild is read (net/cloud.js holding)
   // (iq-m5-131) a guild started new because the save could not be loaded has no base in the cloud: the cloud asks
   // which to keep (src/net/cloud.js settle) instead of taking this one as newer; nor does one picked up from a copy
   if (s && LOAD.source !== 'new'){ if (LOAD.source !== 'copy') base = {v: s.baseV || 0, seed: s.baseSeed ?? null}; if (s.ropts) await replaySlices(s); else run = null; }
@@ -912,7 +913,7 @@ function paceAfter(mode){
    the save as it stands; nothing of the game is drawn behind it, and the game's clock waits */
 function startFrame(dt, now){
   if (!START.test) START.saves = {cur: saveSummary(guild), other: guild.other || null, go: swapGuilds};      // (iq-m5-223) the two saves on the start page
-  if (!START.test) START.gate = cloud.gate ? {on: true, mode: cloud.mode, busy: cloud.mode === 'connecting' || !!cloud.signingIn, signingIn: !!cloud.signingIn, error: cloud.lastError || '', signIn: () => cloud.signIn(), retry: () => cloud.retry()} : null;
+  if (!START.test) START.gate = cloud.gate ? {on: true, hold: cloud.holdWord, mode: cloud.mode, busy: cloud.mode === 'connecting' || !!cloud.signingIn, signingIn: !!cloud.signingIn, error: cloud.lastError || '', signIn: () => cloud.signIn(), retry: () => cloud.retry()} : null;
   if (catchUp && !paused){ awayStep(); if (catchUp && !START.test) startStep('chronicle', 1 - catchUp.left/Math.max(1e-6, catchUp.total)); }
   if (!START.test){ if (!cloud.gate) startDone('cloud');
     if (!catchUp && (START.p.chronicle || 0) < 1){ startDone('chronicle'); startInfo(startSummary(guild)); }      // the save as it stands now: the backdrop follows it

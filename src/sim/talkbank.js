@@ -525,6 +525,19 @@ export const TOPICS = [
     keeper: L('beast|You walked out on your own feet, at least. Sit. Eat.', 'giant|Back from the dark, and all of you breathing. Drink up.'),
     house: L('beast|The infirmary\'s beds are made up. Nobody asked; it was done.', 'giant|The Steward had the bathhouse fires lit the day they came back.')},
 
+  {id: 'slot_open', feat: ['iq-m5-331'], where: 'town,hall,camp', w: .8,
+    live: (g, o) => { const O = g.realm && g.realm.slotOpen; if (!O || day(g) - O.day > 5 || !(g.heroes || {})[O.name]) return null; const k = O.n >= 6 ? 'six' : 'five', me = o && o.name;
+      return {k: me && me !== O.name ? k + 'm' : k, who: String(O.name).split(' ')[0]}; },      /* (said by the hero who gained the slot, or of them by a friend: 'fivem', 'sixm') */
+    say: L('five|proud|One more trick in the fight now. I can feel it in my hands.', 'five|eager|Five to carry. I know exactly which one goes in.', 'five|wry|More to remember in the thick of it. Wonderful.',
+      'six|awed|Six. I never thought I\'d carry six.', 'six|proud|Everything I have learned, all of it in the fight at once.', 'five|calm|The Steward can pick the new one. He watches closer than I do.',
+      'fivem|proud|{who} carries five into a fight now. Watch them go.', 'fivem|wry|{who} has one more trick than me. I\'ll catch up.', 'sixm|awed|Six, {who} carries now. Six!', 'sixm|proud|{who} has grown into something to see.'),
+    ex: L(['five|What goes in the new slot?', 'Whatever I\'d reach for most. The Steward will see to it if I don\'t.'], ['six|Six now? Show-off.', 'Ask me again when you get there.'],
+      ['five|eager|Does it change how we fight?', 'One more thing ready when it counts. That\'s all a fight is.'], ['six|Is there room for more?', 'Six is all a pair of hands can manage, I think.'],
+      ['fivem|Seen {who} lately? Five skills now.', 'I saw. Glad they\'re on our side.'], ['sixm|How does {who} keep six straight in a fight?', 'Practice. And no small talk while they work.']),
+    folk: L('five|One of the «G» has come into their own, they say. Fights like two now.', 'six|There is a hero of the «G» who carries six tricks into a fight.'),
+    keeper: L('five|You look like someone with a new trick up the sleeve.', 'six|Six tricks, I hear. Don\'t practise them in here.'),
+    house: L('five|The Steward has written a new line beside {who}\'s name in his book.', 'six|The training yard is booked for {who} all week.')},
+
   {id: 'fought_together', feat: ['iq-m5-330b'], where: 'town,hall,camp', w: .8,
     live: g => { const T = g.realm && g.realm.lastTogether; if (T && day(g) - T.day <= 6) return {k: T.raid ? (T.won ? 'raidwon' : 'raidlost') : T.won ? 'won' : 'lost', with: String(T.with || 'them').replace(/^The /, 'the ')};
       const W = (((g.realm || {}).together || {}).room || []).find(L => L.host === 'us' && L.k === 'joint'); return W ? {k: 'lobby', with: String(W.pname || 'them').replace(/^The /, 'the ')} : null; },
@@ -1408,6 +1421,7 @@ export const FEATURES = {
   'iq-m5-280': {what: 'a hero let go from the guild for good: friends downcast, the others, the Steward and the household; the walk out by the gate', topics: ['let_go'], leave: true},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
+  'iq-m5-331': {what: 'skill slots: a fifth skill carried from level 40 and a sixth from level 80, the new slot filled by the Steward unless you choose', topics: ['slot_open']},
   'iq-m5-330c': {what: 'a fight lost outside a dungeon: the beast or giant gone its way, the fallen come to and helped up, talked over afterwards', topics: ['beaten_down']},
   'iq-m5-330b': {what: 'parties together: a joint run or a guild raid fought on the same floors beside other guilds, talked over afterwards; a joint run waiting in the lobby', topics: ['fought_together'], run: ['together']},
   'iq-m5-330': {what: 'a hunt sent from a great beast\'s card: the Company riding after it, squads sent on their own, a waiting room of the guild\'s own gathering guilds', topics: ['beast_sent']},
@@ -1431,6 +1445,7 @@ export const FEATURES = {
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
+  slot_open: [{k: 'five', who: 'Wren'}, {k: 'six', who: 'Wren'}, {k: 'fivem', who: 'Wren'}, {k: 'sixm', who: 'Wren'}],
   beaten_down: [{k: 'beast', beast: 'Greymaw'}, {k: 'giant', beast: 'the giant'}],
   fought_together: [{k: 'won', with: 'the Gilded Horn'}, {k: 'lost', with: 'the Gilded Horn'}, {k: 'raidwon', with: 'the Gilded Horn'}, {k: 'raidlost', with: 'the Gilded Horn'}, {k: 'lobby', with: 'the Gilded Horn'}],
   beast_sent: [{k: 'company', beast: 'the Thornback'}, {k: 'squads', beast: 'the Thornback'}, {k: 'room', beast: 'the Thornback'}],

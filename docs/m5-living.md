@@ -6292,3 +6292,72 @@ stood around", and "the dog or wolf looking monsters look like shite".
   button; the time-away check passed on its own (`tools/awaycheck.cjs`, "away checks pass"); four faults that fail the same
   on main at 7523425 owned in `tools/police/known.json` by iq-m5-331 until 30 Nov (the lair's stair room walked back to;
   stillness in nobody left behind, others the whole way and the epic pilot's highwayman).
+
+## iq-m5-331 (23 Nov): skill slots, a fresh install waits for the cloud, four faults owned since iq-m5-330c (branch `work-331`, from main at 724f7a4)
+
+**Skill slots** (the user, 23 Nov; the rule "Skill slots"): a hero carries four active skills, a fifth from level 40 and a
+sixth from level 80; passives never take a slot.
+- `sim/skills.js`: `SLOT_LEVELS` [1, 1, 1, 1, 40, 80], `SLOT_MAX`, `slotsFor(h)`, `slotOpensAt(i)`, `lockedSlots(h)`;
+  `loadoutSlots` gives every open slot (a free one null, the old unmarked list padded the same way), reading a marked list's
+  slots apart from the skills set down that follow them, so an old save's four read as before and its new slots are the
+  Steward's by use, never a skill set down; `carrySkill`/`stewardSlot` refuse a slot not open (`locked`); `handSlots` keeps a
+  slot empty only for want of a skill the Steward's, never set down. No save migration: no field changes its meaning.
+- The fight takes them in as it always took the loadout (`run.js` `fightSkills`, `skillStep`, `tactics.js skillOrder`
+  unchanged). The time-away model does not read the loadout, so nothing there.
+- The foes' nudge `run.js SLOT_FOE` {hp .12, dmg .05} per extra slot carried on average (`slotX`). At-level wins, `MON=1
+  node tools/gradetest.mjs 12` grades V to VIII (`SLOTS=4` the old four): before 9, 9, 12, 11 of 12 (85%); with the slots
+  and no nudge 11, 12, 11, 12 (96%); nudged 8, 11, 11, 11 (85%). One quick check, as asked, not a tuning.
+- The hero page (`view/hud.js skillBlocks`, both the guild's and the dungeon's): "n of N slots filled", a locked slot drawn
+  with a padlock and LV 40 or LV 80 (plates: LOCKED, opens at level 40), a tap opens a popup saying when it opens and that the
+  Steward fills it (`lockedslot`); tips `lockedSlot`, `carried`, `skills`, `freeSlot` and the handbook's Skills page.
+- The feed says when a slot opens and the talk bank's `slot_open` (FEATURES `iq-m5-331`; said by the hero who gained it or of
+  them by a friend, folk, keepers, the household): 10 lines, 6 exchanges, 2 folk, 2 keeper, 2 household (`sim/guild.js`
+  `g.realm.slotOpen`). WHAT'S NEW has the entry.
+- Check `tools/police/slots331.mjs` (data: every calling and path at levels 1 to 100, old saves grown, tips, handbook, talk;
+  sim: a level 85 party takes six into a fight and casts more than four different ones; canary: a loadout held to four).
+
+**A fresh install waits for the cloud** (the user's live game, 23 Nov: the Home Screen app deleted and added again empties
+the device's storage; the new app started a day-0 guild while signing in, set it aside in `run_backup` and the real guild
+came back only after a reopen): `main.js restore` sets `cloud.noLocal` when no save loaded on the device; `net/cloud.js`
+`holding` keeps the start page's gate up until the first read of the run lane has settled (`firstDone`), with
+`holdWord` 'finding' ("Finding your guild...") while signed in and 'lost' offline with an account known ("Can't reach your
+save. Connect to the internet to load your guild.", TRY AGAIN, `retry` now also while the connection is slow); the cloud's
+guild is adopted before CONTINUE shows; only an empty cloud lets the new guild go on. A never-synced new guild
+(`freshLocal`) is never written to `run_backup` (`settle`, `keepAside`). Check `tools/cloudfresh132.mjs` cases 6 to 9 (the
+reinstall's own numbers: the cloud's guild at v2171 taken the first time, nothing in `run_backup`, the hold before the read,
+an empty cloud, offline with and without an account, main and the start page wired); it fails on main. UI audit states
+`start-finding`, `start-lost`. A real-browser test against Firebase was not possible here (no stub of the SDK in the browser).
+
+**The two Pro Max faults**: `hud+toast`: a loot toast and the floor's banner came at the same height under a short dungeon
+card, the banner's words over the toast's; the banner now keeps below the toast (`hud._toastB`). `svc-jeweller`: a counter
+with more than one bay drew its page arrows' taps 28 units wide side by side (29 CSS px on the Pro Max); now 36 each, as the
+shop's, the back arrow drawn where its tap is (`view/counterscene.js`).
+
+**The four faults owned by iq-m5-331**, all fixed and struck from `tools/police/known.json`:
+- the lair walked back to (quietbells seed 7355, floor 3): a secret room hung off the guardian's stair room (`d.secrets[].from
+  === d.exit`) was explored from its far side, the party walked into the stair room and away again; the end zone now holds a
+  secret room off the end (`run.js endZone`). Without the slots: 1 of 30 floors before, 0 after.
+- nobody left behind (ash seed 1488, a sprint): the watchdog's top speed left out what speeds a hero (gear's move, the
+  treads); a ranger at +37% walked 2.75 a second and read as a sprint (`sim/watchdog.js topSpeed`). giantsbarrow 2359 no
+  longer fails.
+- the epic pilot's highwayman: those watching a duel could not reach their place for a friend's body in the last step and
+  stood with no reason; near it, or no nearer in a second and a half, they watch from where they are (`run.js` the duel's
+  `watchA`).
+- others the whole way (ashencourt): no longer reproduced with this build; with the slots shut (`SLOTS=4`) it showed another
+  stall, a second treasure hunter held for good behind a sleeping foe in a two-wide way; anyone of theirs on the move and held
+  up 2.5 s now slips through as their first already did (`sim/others.js idleWatch`).
+
+**The save light said offline while saves landed** (the user's reinstalled iPhone, 23 Nov, 23:46 and 00:18 GMT+8: the red
+"Offline" line with wifi and signal full, the run lane updated to v2187 and the lease renewed meanwhile). The cause:
+`net/cloud.js` said OFFLINE whenever a save was slow or refused and `navigator.onLine` read false, which an installed app's
+often does with the connection full; and a listener's error set OFFLINE outright; nothing cleared it when the lease renewed,
+so after each slow upload (the 20 s wait running out) the line went red though the save then landed. Now `offWord()` says
+OFFLINE only when the browser says so and nothing has come back from the cloud for `HEARD_MS` (90 s); else a save still on
+its way is RETRYING (amber, "on its way"); `heard()` (a save landed, the lease renewed, a read from the server) clears the
+light at once; a listener's error never turns a light just confirmed red. Check: `tools/cloudtest.mjs` "the light offline
+only when it is" (navigator offline, a save landing, a refusal just after, a long silence, the lease landing; exits 1 on a
+fault). With it (the user's addition): an amber or red line says when the cloud last took a save, in the phone's own time,
+"Offline: saved on this device. Last cloud save 00:18 (12 min ago)." (`view/header.js lastCloud`, `landedAt`, set only when a
+write lands), the save light's tap the same with the date, "No cloud save yet this session." before one; UI audit states
+`save-offline-last`, `save-retry-last`, `save-none-yet` (the longest wording) on the 16 Pro and the 16 Pro Max.
+

@@ -20,7 +20,16 @@ export const STRIP_H = 13;
 export function clockLine(G, noYear){ const DAYS = 1800, s = (G.clock || 0) % DAYS, hr = s / DAYS * 24, hh = Math.floor(hr), mm = Math.floor((hr - hh)*6)*10;      // (noYear: the year left out on a narrow phone, iq-m5-203)
   return `${noYear ? dateWord(dayOf(G)).replace(/, Year \d+$/, '') : dateWord(dayOf(G))}  ·  ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}  ·  ${wxWord(weatherAt(G))}`; }
 /* the save: {col, problem, where} from the cloud (src/net/cloud.js) and the local save (main.js) */
-export function saveState(h, cloud){ const S = saveState0(h, cloud), n = clockNote(); if (n) S.where = `${S.where} ${n}`; return S; }      // (iq-m5-216: the clock time away was read by, when not the server's)
+export function saveState(h, cloud){ const S = saveState0(h, cloud), n = clockNote(); if (n) S.where = `${S.where} ${n}`;
+  if (cloud && cloud.mode !== 'off' && S.problem && S.col !== GREEN){ S.problem = `${S.problem.replace(/\.$/, '')}. ${lastCloud(cloud)}`; S.where = `${S.where} ${lastCloud(cloud, true)}`; }      // (iq-m5-331, the user: amber or red, the line says when the cloud last took a save)
+  return S; }
+/* when a save last landed in the cloud (net/cloud.js landedAt, set only when a write lands), in the phone's own time:
+   "Last cloud save 00:18 (12 min ago)"; full: with the date, for the save light's tap */
+export function lastCloud(cloud, full, now = Date.now()){ const t = cloud && cloud.landedAt; if (!t) return 'No cloud save yet this session.';
+  const d = new Date(t), hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, m = Math.max(0, Math.floor((now - t)/60000));
+  const ago = m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m/60)} h ${m % 60} min ago` : `${Math.floor(m/1440)} days ago`;
+  const date = full ? ` on ${d.getDate()} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()]} ${d.getFullYear()}` : '';
+  return `Last cloud save ${hm}${date} (${ago}).`; }      // (iq-m5-216: the clock time away was read by, when not the server's)
 function saveState0(h, cloud){
   const now = performance.now()/1000, saving = h.savedAt && now - h.savedAt < .6, err = h.saveErr;
   if (err) return {col: RED, problem: err, where: 'The guild could not be saved on this device. Free some space in the browser\'s storage, then it saves again.'};
@@ -31,7 +40,7 @@ function saveState0(h, cloud){
   if (mode === 'signedout') return {col: AMBER, problem: null, where: 'Saved on this device. Sign in to keep it in the cloud.'};
   if (mode === 'connecting') return {col: AMBER, where: 'Saved on this device; connecting to the cloud.'};
   if (mode === 'google'){ const who = (cloud.user && (cloud.user.displayName || cloud.user.email)) || 'your account';
-    if (st === 'OFFLINE') return {col: RED, problem: 'Offline: saved on this device until the connection is back.', where: `Saved on this device. The cloud copy for ${who} catches up when you are online.`};
+    if (st === 'OFFLINE') return {col: RED, problem: 'Offline: saved on this device.', where: `Saved on this device. The cloud copy for ${who} catches up when you are online.`};
     if (st === 'RETRYING' && cloud.inflight){ const why = cloud.errorLine;      /* (iq-m5-324a: a save still on its way on a slow connection is not a save refused) */
       return {col: AMBER, problem: 'The connection is slow: the last save is still on its way to the cloud.', where: `Saved on this device; the cloud copy for ${who} lands when the upload finishes.${why ? ` The cloud said: ${why}.` : ''}`}; }
     if (st === 'RETRYING' && cloud.lastErr && /resource-exhausted/.test(String(cloud.lastErr.code))){ const why = cloud.errorLine;      /* (the cloud's own daily allowance: said as it is) */
