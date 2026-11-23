@@ -649,7 +649,7 @@ const STATES = [
           for (let i = 0; i + 1 < R.length; i++){ const [ya, ra] = R[i], [yb, rb] = R[i + 1], ha = Math.max(...ra.map(b => b.h)), x0a = Math.min(...ra.map(b => b.x)), x0b = Math.min(...rb.map(b => b.x));
             const gap = yb - (ya + ha); if (Math.abs(x0a - x0b) > 2 || gap <= 0) continue;
             if (ra.length < 2 && rb.length < 2) continue;      /* (one card's group of chips, a row of two or more above or below: never a paged list's rows, each with its own button at the right) */
-            const between = T.some(t => t.y > ya + ha && t.y + t.h < yb && t.x < x0a + 200 && t.x + t.w > x0a);
+            const between = T.some(t => t.y > ya + ha && t.y + t.h < yb && t.x < x0a + 200 && t.x + t.w > x0a - W*.6);      /* (anything written between them on the card, the text to the buttons' left too: a list's rows each with their own buttons, the Company's seats, iq-m5-331) */
             if (!between && gap > Math.max(10, ha*1.5) && gap < ha*6) edge.push(`button rows ${Math.round(gap)} apart at ${x0a},${ya} (the buttons ${ha} high): lay them evenly, the gap between rows as between buttons`); } }
         // faint words written straight over the scene with nothing under them (iq-m5-062, the user: the hall's "8 at home
         // · 4 out" sat bare on the grass): on a map screen, a line in the faint colour must sit on a plate, panel or box

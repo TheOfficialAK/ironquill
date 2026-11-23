@@ -206,7 +206,7 @@ export function counterScene(h, g, x, y, w, o){ liveDraw(); const kind = COUNTER
   if (kind === 'stables'){ const used = new Set(here.map(s => Math.round((s.x - 62)/60))); for (let i = 0; i < stallCount(w); i++) if (!used.has(i) && hs(o.seed + 'stall' + i) % 3) h.hits.push({x: x + 58 + i*60 + 4, y: y + cy - 46, w: 52, h: 46, tip: 'stableOwn'}); }      /* (the ostler's own horses say so: a tap on one had fallen through to the scene, iq-m5-324) */
   for (const s of here){ const q = offers[s.i], hw = Math.max(s.w + 4, 36); h.hits.push({x: x + s.x + (s.w + 4 - hw)/2 - 2, w: hw, y: y + (kind === 'stables' ? s.y - 4 : s.y - 3), h: (kind === 'stables' ? s.h + 4 : s.h + 5) + 14, fn: () => o.onPick(q), tip: q.tip || kind + 'Scene'}); }
   h.hits.push({x: x + K.x, y: y + K.y, w: K.w, h: cy - K.y, fn: () => o.onKeeper && o.onKeeper(), tip: kind + 'Scene'});
-  if (pages > 1){ const AT = 20; h.hits.push({x: x + w - 40, y: y + H - AT, w: 36, h: AT, fn: () => o.onPage(Math.min(pages - 1, p + 1))}); h.hits.push({x: x + w - 80, y: y + H - AT, w: 36, h: AT, fn: () => o.onPage(Math.max(0, p - 1))});      /* (36 wide each, as the shop's: 28 tapped under 40 CSS px on the Pro Max, iq-m5-331) */ }
+  if (pages > 1){ const AT = 30; h.hits.push({x: x + w - 40, y: y + H - AT, w: 36, h: AT, fn: () => o.onPage(Math.min(pages - 1, p + 1))}); h.hits.push({x: x + w - 80, y: y + H - AT, w: 36, h: AT, fn: () => o.onPage(Math.max(0, p - 1))});      /* (36 wide and 30 tall each: 28 wide and then 20 tall tapped under 40 CSS px on the Pro Max, iq-m5-331) */ }
   h.hits.push({x, y, w, h: H, tip: kind + 'Scene'});
   return {H, pages, page: p}; }
 
