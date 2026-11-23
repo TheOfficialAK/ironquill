@@ -6286,3 +6286,9 @@ stood around", and "the dog or wolf looking monsters look like shite".
   bytes and never inside a character's two halves (`cloudform.js cutParts`); the red line names the cloud's own code
   ("... (permission-denied); trying again"), so the next screenshot says the rest. The save is never lost: it is kept on
   the device first. `tools/cloudlimits330c.mjs` runs with the cloud checks (`tools/police/cloud289.mjs`).
+- **From the full tier (23 Nov, part two):** a party already standing in the lair's room begins its card at once, never
+  walked back out to the doorway (`run.js pickGoal`; the gear G2 check's set-down parties); the UI audit's "button rows"
+  rule kept to a card's group of chips (a row of two or more above or below), never a paged list's rows each with its own
+  button; the time-away check passed on its own (`tools/awaycheck.cjs`, "away checks pass"); four faults that fail the same
+  on main at 7523425 owned in `tools/police/known.json` by iq-m5-331 until 30 Nov (the lair's stair room walked back to;
+  stillness in nobody left behind, others the whole way and the epic pilot's highwayman).

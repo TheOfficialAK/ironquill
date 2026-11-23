@@ -637,9 +637,10 @@ const STATES = [
         // plates one above the other in the same column, nothing between them, more than half again a button's height apart
         { const P = A.boxes.filter(bx => bx.n === 'plate' && bx.h >= 10 && bx.h <= 40 && bx.w < W*.7), rows = new Map();
           for (const bx of P){ const k = Math.round(bx.y); const r = rows.get(k) || []; r.push(bx); rows.set(k, r); }
-          const R = [...rows.entries()].filter(([, r]) => r.length >= 2 || r[0].w > 40).sort((a, b) => a[0] - b[0]);
+          const R = [...rows.entries()].sort((a, b) => a[0] - b[0]);
           for (let i = 0; i + 1 < R.length; i++){ const [ya, ra] = R[i], [yb, rb] = R[i + 1], ha = Math.max(...ra.map(b => b.h)), x0a = Math.min(...ra.map(b => b.x)), x0b = Math.min(...rb.map(b => b.x));
             const gap = yb - (ya + ha); if (Math.abs(x0a - x0b) > 2 || gap <= 0) continue;
+            if (ra.length < 2 && rb.length < 2) continue;      /* (one card's group of chips, a row of two or more above or below: never a paged list's rows, each with its own button at the right) */
             const between = T.some(t => t.y > ya + ha && t.y + t.h < yb && t.x < x0a + 200 && t.x + t.w > x0a);
             if (!between && gap > Math.max(10, ha*1.5) && gap < ha*6) edge.push(`button rows ${Math.round(gap)} apart at ${x0a},${ya} (the buttons ${ha} high): lay them evenly, the gap between rows as between buttons`); } }
         // faint words written straight over the scene with nothing under them (iq-m5-062, the user: the hall's "8 at home

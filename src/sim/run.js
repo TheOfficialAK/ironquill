@@ -1278,6 +1278,7 @@ function pickGoal(run){
   if ((run.descending || run.engaging || run.toDoor || run.pushOn) && d.puzzles && d.puzzles.some(p => p.state === 'shut' && (p.role === 'way' || p.role === 'bridge'))){
     const tgt = (run.descending || run.pushOn) && d.stairs ? [d.stairs[0] + .5, d.stairs[1]] : (() => { const rm = d.rooms.find(q => q.type === 'boss'); return rm ? [rm.cx, rm.cy] : null; })();
     if (tgt && !gridPath(run, [L.x, L.y], tgt)){ const pg = barredGoal(run, L); if (pg) return pg; } }
+  if (run.toDoor && d.roomOf[Math.floor(L.y)*d.W + Math.floor(L.x)] === d.rooms.findIndex(q => q.type === 'boss')){ run.toDoor = false; startDoor(run); return null; }      /* (already in the lair's room: its card at once, never walked back out to its doorway) */
   if (run.toDoor){ const g = doorGoal(run);      // to the lair's door, gathered there, then its card (iq-m5-330c)
     if (!g){ if (!run.d.rooms.some(q => q.type === 'boss') || run.t - (run.toDoorT || run.t) > DOOR_GATHER.lost){ run.toDoor = false; startDoor(run); return null; } }      /* (no way to its door yet: the barrier on the way is worked first, above, and the rest of the floor meanwhile; the card only at the door, or after a long while with no way there at all) */
     else { const up = standing(run), there = Math.hypot(L.x - g.x, L.y - g.y) <= g.near, all = up.every(h => Math.hypot(h.x - g.x, h.y - g.y) <= DOOR_GATHER.r);
