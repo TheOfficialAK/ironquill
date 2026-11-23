@@ -16,6 +16,7 @@ import * as EM321 from './alastair321.mjs';      // the Master Emeritus (iq-m5-3
 import * as WC321 from './wrapcol321.mjs';      // a wrapped line keeps its colour (iq-m5-321)
 import * as Q317B from './quests317b.mjs';      // quests in hand (iq-m5-317b)
 import * as SLOTS314 from './skillslots314.mjs';
+import * as SLOTS331 from './slots331.mjs';
 import * as PASSIVE318 from './passive318.mjs';      // passives always on (iq-m5-318)      // the four skill slots (iq-m5-314)
 import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS (iq-m5-292)      // the cloud's save decisions (iq-m5-289)
 import * as QL306 from './lights306.mjs';
@@ -169,6 +170,7 @@ export const CANARIES = [
   {name: 'Jovane never far from her mother', guards: 'world:the Master Emeritus\'s family in the Quarter: Jovane never far from her mother, their house their own (iq-m5-321)', fn: async () => (await EM321.canary()) ? [] : fail('Jovane never far from her mother', 'a Quarter with the toddler\'s leash cut (she wanders off alone) was not caught by the leash')},
   {name: 'quests in hand are all in the book', guards: 'sim:quests in hand: every open quest in the book, one count (iq-m5-317b)', fn: async () => (await Q317B.canary()) ? [] : fail('quests in hand are all in the book', 'a quest book that leaves out the legends the Company holds was not caught.', 'tools/police/quests317b.mjs')},
   {name: 'skill slots hold', guards: 'data:skill slots: set down stays free, carry fills, a chosen slot replaced (iq-m5-314)', fn: async () => (await SLOTS314.canary()) ? [] : fail('skill slots hold', 'a Steward that picks back a skill set down was not caught.', 'tools/police/skillslots314.mjs')},
+  {name: 'skill slots open at 40 and 80', guards: 'data:skill slots: a fifth at level 40, a sixth at 80, locked slots shown (iq-m5-331)', fn: async () => (await SLOTS331.canary()) ? [] : fail('skill slots open at 40 and 80', 'a loadout held to four at every level was not caught.', 'tools/police/slots331.mjs')},
   {name: 'passives always on', guards: 'data:passives always on: never in a slot, applied when not carried (iq-m5-318)', fn: async () => (await PASSIVE318.canary()) ? [] : fail('passives always on', 'a loadout that puts a passive in a slot was not caught.', 'tools/police/passive318.mjs')},
   {name: 'the guild\'s bonds read right', guards: 'sim:the guild\'s bonds read right against the save (iq-m5-292)', fn: async () => (await BONDS292.canary()) ? [] : fail('the guild\'s bonds read right', 'a reader that drops a bond, misreads a word or writes to the guild was not caught.', 'tools/police/bonds292.mjs')},
   {name: 'code hidden by a line comment', guards: 'static:code hidden by a line comment', fn: () => CML.canary()},

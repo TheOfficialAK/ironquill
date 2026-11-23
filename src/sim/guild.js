@@ -15,7 +15,7 @@ import { noteBeyond, snapParty } from './beyond.js';      // a rescue, to watch 
 import { arcAfterContract } from './arcs.js';
 import { syncDyn } from './changes.js';
 import { lifeAfterContract } from './life.js';
-import { rollBook, gainBook, rareFor, rareDeeds, rollTome } from './skills.js';
+import { rollBook, gainBook, rareFor, rareDeeds, rollTome, slotsFor } from './skills.js';
 import { relicPower, withRelics, rollRelic, gainRelic, riftRelic } from './relics.js';
 import { notePuzzles } from './puzzles.js';
 import { noteLadder, ladderNotes, topGradeOf, LAD } from './ladder.js';      // the unlock ladder (iq-m5-077)
@@ -191,6 +191,8 @@ export function settle(g, run){
   if (R.stats && g.realm){ const P = g.realm.puzzles || (g.realm.puzzles = {recent: [], met: 0, solved: 0}); P.solved += R.stats.solved || 0; P.secrets = (P.secrets || 0) + (R.stats.secrets || 0); }
   for (const h of run.heroes){ const was = g.heroes[h.name] || {};
     const gr = (R.grow || {})[h.name] || {lv: h.lv, xp: was.xp || 0, perks: was.perks || []};
+    if (g.heroes[h.name] && g.realm && slotsFor({lv: gr.lv}) > slotsFor({lv: was.lv || 1})){ const sn = slotsFor({lv: gr.lv});      // a skill slot opened (iq-m5-331: a fifth at level 40, a sixth at 80), for the feed and the talk
+      g.realm.slotOpen = {name: h.name, n: sn, day: dayNo(g)}; (g.realm.feed || (g.realm.feed = [])).push({day: dayNo(g), text: `${h.name} can carry a ${sn === 5 ? 'fifth' : 'sixth'} skill now.`, good: true}); }
     g.heroes[h.name] = Object.assign(was, {cls: h.cls, gear: clone(h.gear), mood: R.moods ? R.moods[h.name] : 0, traits: traitsOf(h), lv: gr.lv, xp: gr.xp, perks: gr.perks.slice(), acumen: was.acumen, duty: was.duty || 'party'});
     // the wounded stay home to mend; the infirmary shortens it
     if (h.downed && !h.dead) g.heroes[h.name].injuredUntil = (g.clock || 0) + MEND[(g.rooms || {}).infirmary || 0] * DAY * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')); }

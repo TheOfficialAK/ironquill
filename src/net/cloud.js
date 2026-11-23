@@ -24,6 +24,7 @@ import { pack, unpack, plainError, PART, PART_MIN } from './cloudform.js';      
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
 /* (iq-m5-279) how long the first read may wait for the listener before the server is asked itself (ms) */
+export const HEARD_MS = 90000;      /* (iq-m5-331: how long an answer from the cloud keeps the light off OFFLINE) */
 export const CONFIRM = {wait: 8000, write: 20000, slow: 20000, pack: 120000};      /* (pack: packing the save on the phone, never counted as the cloud's refusal) */
 /* (iq-m5-282) a promise that fails with the code 'deadline-exceeded' when it takes longer than ms */
 const inTime = (p, ms) => new Promise((ok, no) => { const t = setTimeout(() => no({code: 'deadline-exceeded', message: 'no answer in ' + Math.round(ms/1000) + ' s'}), ms); p.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); no(e); }); });
@@ -67,6 +68,13 @@ export class Cloud {
   /* (iq-m5-282) the status, with the moment it began SYNCING (the save light says how long it has waited) */
   get status(){ return this._status; }
   set status(v){ if (v === 'SYNCING' && this._status !== 'SYNCING') this.syncSince = Date.now(); this._status = v; }
+  /* (iq-m5-331, the user's iPhone, 23 Nov: the light said "Offline" for an hour while every save reached the cloud) offline is
+     said only when the browser says so AND nothing has come back from the cloud for HEARD_MS: an installed app's
+     navigator.onLine is often false with the connection full, and a listener's error is no refused save. Else a save that
+     has not landed yet is RETRYING (amber, "on its way") */
+  offWord(){ const heard = this.heardAt && Date.now() - this.heardAt < HEARD_MS; return !heard && typeof navigator !== 'undefined' && navigator.onLine === false ? 'OFFLINE' : 'RETRYING'; }
+  /* the cloud answered (a save landed, the lease renewed, a read from the server): the light clears the moment it does */
+  heard(){ this.heardAt = Date.now(); if (this._status === 'OFFLINE' || (this._status === 'RETRYING' && !this.inflight && !this.queued)) this.status = this.inflight || this.queued ? 'SYNCING' : 'SAVED'; }
   constructor(hooks){
     this.h = hooks; this.mode = firebaseConfig ? 'connecting' : 'off'; this.status = ''; this.overlay = null; this.user = null;
     this.confirmed = false; this.queued = false; this.timer = 0; this.backoff = 5000; this.remote = null; this.leaseHeld = false; this.unsubs = []; this.readSeq = 0;
@@ -122,6 +130,10 @@ export class Cloud {
   get canSignIn(){ return this.mode === 'signedout'; }
   /* the title screen stays up until there is an account; offline, a device that has signed in before may play on */
   get gate(){
+    // (iq-m5-331, a fresh install: iOS empties the device's storage when the Home Screen app is deleted and added again) with
+    // no save on this device the start page holds until the cloud's run lane has been read and its guild taken: a new guild
+    // only when the cloud truly holds none, never one started while signing in and set aside over the real one
+    if (this.holding) return true;
     if (this.mode === 'off' || this.mode === 'google') return false;
     // (iq-m5-330c) once signed in this session, a reconnect (the app back from the background, the connection waking) never
     // holds the game: it held the realm's clock still while a contract under way played on, so the header's time stood
@@ -130,6 +142,12 @@ export class Cloud {
     if (this.mode === 'error' || (this.mode === 'connecting' && this.slow)) return !this.knownAccount;
     return true;
   }
+  /* (iq-m5-331) no save on this device (set by main.js restore) and the cloud not read yet: the start page waits */
+  get holding(){ return !!this.noLocal && !this.firstDone && this.mode !== 'off'; }
+  /* what the start page says while it holds: 'finding' (signed in, reading the cloud), 'lost' (offline, an account known
+     before: never a silent new guild), else null (connecting or signing in, said as before) */
+  get holdWord(){ if (!this.holding) return null; if (this.mode === 'google') return 'finding';
+    if ((this.mode === 'error' || (this.mode === 'connecting' && this.slow)) && this.knownAccount) return 'lost'; return null; }
   get knownAccount(){ try { return !!localStorage.getItem('ironquill.account'); } catch (e) { return false; } }
 
   /* (13 Nov) the cloud could not start (its code not fetched, the connection still waking after the app came back): it
@@ -193,11 +211,12 @@ export class Cloud {
       if (!first && s.metadata.fromCache) return;                   // (iq-m5-279) later cache-only echoes change nothing
       // (the save unpacked first; a read that fails never counts as an empty cloud: read again in a few seconds)
       const seq = ++this.readSeq, data = s.exists() ? s.data() : null;
+      if (!s.metadata.fromCache) this.heard();      /* (a read from the server: the cloud is there, iq-m5-331) */
       const take = R => { if (seq !== this.readSeq) return; this.remote = R; if (first){ first = false; this.firstRead(); } };
       const retry = e => { if (seq !== this.readSeq) return; note('read', e && e.message); this.lastErr = {code: 'read: ' + (e && e.message), at: Date.now(), kind: 'read'};
         setTimeout(async () => { if (seq !== this.readSeq || !this.user) return; try { const s2 = await this.F.getDoc(this.runRef); take(await this.readSave(s2.exists() ? s2.data() : null)); } catch (e2){ retry(e2); } }, 3000); };
       this.readSave(data).then(take, retry);
-    }, e => { this.status = 'OFFLINE'; note('listen', e.code || e.message); this.listenDead = true; this.relisten(); }));      /* (13 Nov: a listener that errors is gone for good; listen again once back online) */
+    }, e => { if (this.status !== 'SAVED' || !this.heardAt || Date.now() - this.heardAt > HEARD_MS) this.status = this.offWord(); note('listen', e.code || e.message); this.listenDead = true; this.relisten(); }));      /* (13 Nov: a listener that errors is gone for good; listen again once back online) */
     // (iq-m5-279) a backup: no first read from the listener within CONFIRM.wait while online, ask the server itself
     // (never the cache), and again every CONFIRM.wait until a read lands; the listener's own answer still counts if it comes
     const backup = async () => {
@@ -224,14 +243,16 @@ export class Cloud {
     const R = this.remote, L = this.h.getLocal();
     // someone else holds the guild right now?
     let lease = null; try { const s = await this.F.getDoc(this.leaseRef); lease = s.exists() ? s.data() : null; } catch (e) {}
-    if (lease && lease.device !== DEVICE && lease.until > Date.now()){ this.overlay = {kind: 'elsewhere'}; this.h.pause(true); return; }
+    if (lease && lease.device !== DEVICE && lease.until > Date.now()){ this.firstDone = true; this.overlay = {kind: 'elsewhere'}; this.h.pause(true); return; }
     this.settle(R, L);
   }
   settle(R, L){
+    this.firstDone = true;      /* (iq-m5-331: the cloud has been read; a fresh device's start page may go on) */
     if (!R){ this.confirm(); return; }                               // empty cloud: ours is the only save
     // the guild was started over for the launch on another device: that one is the guild now; this device's is kept
     const rw = R.guild && R.guild.wipe, lw = L && L.guild && L.guild.wipe;
-    if (rw && rw !== lw){ if (L) this.keepAside('run_backup', L, 'device'); this.h.adopt(R); this.base(R.v, R.seed, R); this.confirm(); return; }
+    if (rw && rw !== lw){ if (L && !freshLocal(L)) this.keepAside('run_backup', L, 'device');      /* (a fresh device's new guild is never kept aside beside the real one, iq-m5-331) */
+      this.h.adopt(R); this.base(R.v, R.seed, R); this.confirm(); return; }
     // a device that has never synced and holds only a new guild (a second device, a cleared browser) takes the cloud's
     // guild: a fresh device never overwrites a good save (iq-m5-132: with no contract under way on
     // either side, both seeds were null, "the same contract", and the fresh guild was pushed over the real one)
@@ -242,7 +263,7 @@ export class Cloud {
     const why = this.whose(R, L);
     if (why === 'ours'){ this.confirm(); return; }                   // cloud unchanged since we last synced (or a stale read of it): ours is newer
     if (why === 'own'){ note('settle', `the cloud's v${R.v} is this device's own: kept ours`); this.base(R.v, R.seed, R); this.confirm(); return; }
-    if (why === 'theirs'){ note('settle', `this device sat idle while another played on to v${R.v}: took it`); this.keepAside('run_backup', L, 'device');
+    if (why === 'theirs'){ note('settle', `this device sat idle while another played on to v${R.v}: took it`); if (!freshLocal(L)) this.keepAside('run_backup', L, 'device');
       this.h.adopt(R); this.base(R.v, R.seed, R); this.confirm(); return; }
     this.overlay = {kind: 'conflict', local: L, remote: R}; this.h.pause(true);
   }
@@ -286,7 +307,7 @@ export class Cloud {
     if (!this.confirmed || !this.user) return;
     if (!this.leaseHeld && !force){ try { const s = await this.F.getDoc(this.leaseRef), L = s.exists() ? s.data() : null;      /* (a claim tried again after a failure: never over another device that took the guild meanwhile) */
       if (L && L.device !== DEVICE && L.until > Date.now()){ this.overlay = {kind: 'elsewhere'}; this.h.pause(true); return; } } catch (e) {} }
-    try { await this.F.setDoc(this.leaseRef, {device: DEVICE, until: Date.now() + LEASE_MS, at: this.F.serverTimestamp()}); this.leaseHeld = true; if (this.queued) this.flush(); }
+    try { await this.F.setDoc(this.leaseRef, {device: DEVICE, until: Date.now() + LEASE_MS, at: this.F.serverTimestamp()}); this.leaseHeld = true; this.heard(); if (this.queued) this.flush(); }
     catch (e){ note('lease', e.code || e.message); this.lastErr = {code: 'lease: ' + (e.code || e.message), at: Date.now(), kind: 'push'}; }
     // (13 Nov, the user: offline then online, the game never reconnected: a claim that failed offline left leaseHeld false,
     // and resume, the renewal and flush all waited on it for ever; a failed claim is tried again until it lands)
@@ -337,13 +358,13 @@ export class Cloud {
     try {
       const uid = this.user.uid, P = await inTime(pack(payload, null, {part: this.partCap}), CONFIRM.pack); w = this.writeSave('run', payload, true, P); this.sentAt = Date.now();      /* (packed first: handed to Firestore at once, so saves reach the cloud in the order they were made) */
       const I = this.inflight = {w, at: Date.now(), kicks: 0}, mine = () => this.inflight === I;
-      w.then(() => { if (this.user && this.user.uid === uid) this.landed(v, L.seed, payload);      /* (iq-m5-289) taken late, after the wait ran out: still ours, the base moves on */
+      w.then(() => { this.heard(); if (this.user && this.user.uid === uid) this.landed(v, L.seed, payload);      /* (iq-m5-289) taken late, after the wait ran out: still ours, the base moves on */
           this.landedAt = Date.now(); if (!mine()) return; this.inflight = null; clearTimeout(this.stallT); this.status = 'SAVED'; this.lastErr = null; this.backoff = 5000; if (this.queued) setTimeout(() => this.flush(), 0); },
         e => { if (!mine()) return; this.inflight = null; clearTimeout(this.stallT); this.failed(e); });
       await inTime(w, CONFIRM.write);      // (iq-m5-282) a save the cloud never answers in time is said; it stays on its way
     } catch (e){
       if (w && e && e.code === 'deadline-exceeded' && this.inflight && this.inflight.w === w){      /* (unanswered, not refused: said, the connection woken once, then again only after the long waits) */
-        this.status = typeof navigator !== 'undefined' && navigator.onLine === false ? 'OFFLINE' : 'RETRYING'; note('push', e.code); this.lastErr = {code: e.code, at: Date.now(), kind: 'push'};
+        this.status = this.offWord(); note('push', e.code); this.lastErr = {code: e.code, at: Date.now(), kind: 'push'};
         this.queued = true; const now = Date.now(); if (!this.landedAt || now - (this.resumedAt || 0) < 60000 || now - this.landedAt > STALL.again[0]) this.kick();      /* (woken at once only when nothing has landed for a while or the app has just come back, where an iPhone's stream hangs; a slow upload while saves land is let run) */
         this.stalled(this.inflight); }
       else if (!w && e && e.code === 'deadline-exceeded'){ this.queued = true; clearTimeout(this.retryT); this.retryT = setTimeout(() => this.flush(), this.backoff); }      /* (iq-m5-330c: packing slow on a busy phone is no refusal: tried again, the light amber, waiting) */
@@ -355,7 +376,7 @@ export class Cloud {
   /* a write refused or a pack that failed: said, and tried again after the backoff (doubling to two minutes) */
   failed(e){ const code = String((e && (e.code || e.message)) || '').replace(/^firestore\//, '');
     if (/invalid-argument|too large|exceeds|payload/i.test(code + ' ' + ((e && e.message) || ''))) this.partCap = Math.max(PART_MIN, Math.floor((this.partCap || PART)/2));      /* (iq-m5-330c: refused as written: the next try in smaller parts, so a save always finds a form the cloud takes) */
-    this.queued = true; this.status = typeof navigator !== 'undefined' && navigator.onLine === false ? 'OFFLINE' : 'RETRYING'; note('push', (e && (e.code || e.message)) || 'failed'); this.lastErr = {code: (e && (e.code || e.message)) || 'failed', at: Date.now(), kind: 'push'};
+    this.queued = true; this.status = this.offWord(); note('push', (e && (e.code || e.message)) || 'failed'); this.lastErr = {code: (e && (e.code || e.message)) || 'failed', at: Date.now(), kind: 'push'};
     clearTimeout(this.retryT); this.retryT = setTimeout(() => this.flush(), this.backoff); this.backoff = Math.min(120000, this.backoff*2); }      // (its own name: it once took the place of retry(), the error card's button)
   /* (iq-m5-324a) a save still on its way after the long waits: the connection restarted again (a stream that hung when the app
      came back), never sooner, so a slow upload is never begun again from its first byte every few seconds */
@@ -364,6 +385,7 @@ export class Cloud {
   /* a save kept aside in the cloud (never deleted): 'run_backup' (the save a choice did not keep) or 'run_prelaunch' */
   async keepAside(lane, save, from){
     if (!this.user || !this.F) return false;
+    if (lane === 'run_backup' && save && freshLocal(save)) return true;      /* (a new guild's first hour, never synced: nothing to keep, never written beside a real guild, iq-m5-331) */
     try { await this.writeSave(lane, wire({...save, keptAt: Date.now(), from: from || 'device'})); return true; }
     catch (e){ note('aside', e.code || e.message); return false; }
   }
@@ -377,5 +399,5 @@ export class Cloud {
       else await this.A.signInWithRedirect(this.auth, p, this.A.browserPopupRedirectResolver);
     } catch (e){ this.signingIn = false; this.lastError = 'Sign-in did not start. Try again.'; note('signin', e.code || e.message); }
   }
-  retry(){ if (this.mode === 'error'){ if (this.app) location.reload(); else this.start(); } }
+  retry(){ if (this.mode === 'error' || (this.mode === 'connecting' && this.slow)){ if (this.app) location.reload(); else this.start(); } }
 }

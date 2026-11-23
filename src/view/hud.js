@@ -116,7 +116,7 @@ const byCoach = t => t.replace(/\b(walks|walk|walked|walking) on\b/g, (m, w) => 
 import { journal, KIND_WORD, arcMarks } from '../sim/arcs.js';
 import { qdSheet, qdWithCompany } from '../sim/questdungeons.js';
 import { endMarks } from '../sim/endgame.js';
-import { known, loadout, loadoutSlots, carrySkill, setDownSkill, stewardSlot, skillOf, nextSkill, toggleSkill, rankHow, SKILLS, RARE, TIER_WORD, DEED_WORD, shownSkills } from '../sim/skills.js';
+import { known, loadout, loadoutSlots, lockedSlots, slotsFor, carrySkill, setDownSkill, stewardSlot, skillOf, nextSkill, toggleSkill, rankHow, SKILLS, RARE, TIER_WORD, DEED_WORD, shownSkills } from '../sim/skills.js';
 import { fixPack, companyAway as companyAwayNow } from '../sim/pack.js';      /* (the hero page's fit, 13 Nov) */
 import { sendRider, whyNoRider } from '../sim/couriers.js';      /* SEND TO THE COMPANY (iq-m5-324b) */
 import { keepLine } from '../sim/gearfirst.js';      /* why the stash keeps a piece (iq-m5-324b) */
@@ -357,6 +357,9 @@ function drawPin(g, x, y){ g.fillStyle = '#2a1a08'; g.fillRect(x - 1, y - 1, 7, 
 /* the realm feed's scroll (iq-m5-203): friction a second, the least fling that glides (UI units a second), the fastest, how
    far past an end a finger may pull before it stops */
 export const SCROLL = {fric: 4.5, min: 40, vmax: 2400, over: 0};
+/* a small padlock for a skill slot not open yet (iq-m5-331), centred on (cx, cy) */
+function lockIcon(g, cx, cy){ cx = Math.round(cx); cy = Math.round(cy); g.fillStyle = '#4a4458'; g.fillRect(cx - 3, cy - 5, 1, 4); g.fillRect(cx + 2, cy - 5, 1, 4); g.fillRect(cx - 2, cy - 6, 4, 1);
+  g.fillStyle = '#6a6478'; g.fillRect(cx - 4, cy - 1, 8, 6); g.fillStyle = '#2c2839'; g.fillRect(cx - 1, cy + 1, 2, 2); }
 export class Hud {
   constructor(){ this.toast = null; this.banner = null; this.hits = []; this.modal = null; this.note = null; this.seen = new Set(); this.anim = {sheet: 1, out: null, tab: 1, mode: 1}; }
   /* every change of sheet goes through here, so it can ease in (and the old one ease out) instead of snapping */
@@ -621,11 +624,12 @@ export class Hud {
     if (this.toast){ const dr = this.toast.drop, a = Math.min(1, (6 - this.toast.t) * 2);
       const nl = wrap(dr.name, cw - 35), dl = wrap(this.toast.up ? `${this.toast.who.toUpperCase()} EQUIPS  ·  +${this.toast.up < 9.95 ? this.toast.up : Math.round(this.toast.up)}%` : `${RNAME[dr.rar]}  ·  POWER ${dr.power}`, cw - 35);
       const ty = cy + ch;     // under the card
+      this._toastB = ty + 6 + (nl.length + dl.length)*10;      /* (the floor's banner keeps below it, iq-m5-331: both had come at the same height under a short card) */
       g.globalAlpha = a; panel(g, 4, ty, cw, 6 + (nl.length + dl.length)*10); blit(g, 'sslot', 8, ty + 4); if (dr.rar !== 'com') blit(g, 'sring_' + dr.rar, 8, ty + 4); blit(g, itemIcon(dr), 9, ty + 5);
       nl.forEach((l, i) => T(g, l, 31, ty + 5 + i*10, RCOL[dr.rar])); dl.forEach((l, i) => T(g, l, 31, ty + 5 + (nl.length + i)*10, this.toast.up ? GREEN : DIM)); g.globalAlpha = 1; }
     // banner
     if (this.banner){ const b = this.banner, a = Math.min(1, b.t * 3, (3.2 - b.t) * 2); g.globalAlpha = Math.max(0, a);
-      const w = Math.max(textWidth(b.sub), textWidth(b.text)*2) + 24, x = Math.round((W - w)/2), y = Math.max(Math.round(H*.30), (this.headerB || 0) + 6);      /* (below a tall dungeon card, iq-m5-330c) */
+      const w = Math.max(textWidth(b.sub), textWidth(b.text)*2) + 24, x = Math.round((W - w)/2), y = Math.max(Math.round(H*.30), (this.headerB || 0) + 6, this.toast && this._toastB ? this._toastB + 6 : 0);      /* (below a tall dungeon card, iq-m5-330c, and the loot toast, iq-m5-331) */
       panel(g, x, y, w, 30); bigPixel(g, b.text, W/2, y + 3, b.text.startsWith('DEATH') ? '#ff7a6a' : GOLD); T(g, b.sub, W/2, y + 19, DIM, 'center'); g.globalAlpha = 1; }
     // the lair door of a Deathmark battle (sim/run.js startDoor; iq-m5-330c, the user): the Steward's call said in words,
     // neither button lit; what each does under it; the bar's countdown said; left alone, the Steward's call goes ahead when it
@@ -1330,6 +1334,7 @@ export class Hud {
     const name = m.name || (live && hh.name), tgt = (G.heroes || {})[name] || hh, slots = loadoutSlots(hh, G), NOW = performance.now();
     const liveIds = live ? live.map(q => q.id) : null, running = live ? live.filter(q => !slots.some(z => z && z.id === q.id)) : [];
     const show = slots.map((z, i) => { const o = {i, z, use: null, next: false}; if (live){ const q = z && live.find(q => q.id === z.id); if (q) o.use = q; else { o.use = running.shift() || null; o.next = !!(z || o.use); } } return o; });
+    for (const L of lockedSlots(hh)) show.push({i: L.i, z: null, use: null, next: false, lock: L.lv});      /* (skill slots, iq-m5-331: a slot not open yet, with the level that opens it) */
     const Ld = slots.filter(Boolean).map(z => z.id);
     const all0 = shownSkills(hh, G), pas = all0.filter(S => S.kind === 'passive'), all = all0.filter(S => S.kind !== 'passive');      // skills from books, tomes and deeds stay unseen until learned: a surprise when they come (the user, 30 Oct; sim/skills.js, held by a check since iq-m5-192)
     const pick = id => { m.swapIn = null; m.skill = id; m.pop = {k: 'skill', id, live: !!live}; };
@@ -1337,9 +1342,10 @@ export class Hud {
       if (live) this.skillDue = {name, text: text.replace(/ \(from the next contract\)\.$/, '.')}; };
     const slotTap = o => { if (m.swapIn){ const id = m.swapIn, S = skillOf(id), r = carrySkill(tgt, id, G, o.i); m.swapIn = null;
         if (r.ok) said(`${name} carries ${S.name} in slot ${o.i + 1}${r.was ? ` in place of ${(skillOf(r.was) || {}).name}` : ''}${live ? ' (from the next contract)' : ''}.`, o.i); return; }
+      if (o.lock){ m.swapIn = null; m.skill = null; m.pop = {k: 'lockedslot', slot: o.i, lv: o.lock}; return; }
       if (!o.z && !o.use){ m.skill = null; m.pop = {k: 'freeslot', slot: o.i, live: !!live}; return; } pick((o.use && !o.z ? o.use : o.z || o.use).id); };
     this.skillSaid = said;
-    { const n4 = Ld.length, lab = m.swapIn ? `All four are full: tap the slot ${(skillOf(m.swapIn) || {}).name} should take` : `${n4} of 4 slots filled`;
+    { const n4 = Ld.length, nOpen = slotsFor(hh), lab = m.swapIn ? `All ${['', 'one', 'two', 'three', 'four', 'five', 'six'][nOpen] || nOpen} are full: tap the slot ${(skillOf(m.swapIn) || {}).name} should take` : `${n4} of ${nOpen} slots filled`;
       const LL = wrap(lab, w - 30 - textWidth('CARRIED'));
       B.push({h: 6 + LL.length*10 + 4, draw: by => { this.tipT(g, 'CARRIED', x + 10, by + 3, GOLD, 'left', 'skills'); LL.forEach((l, k) => this.tipT(g, l, x + 16 + textWidth('CARRIED'), by + 3 + k*10, m.swapIn ? AMBER_W : FAINT, 'left', 'carried')); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 3 + LL.length*10 + 1, w - 20, 1); }}); }
     if (!all.some(S => K[S.id])) B.push(this.tb(g, `No skill known yet: the first comes at level ${(nextSkill(hh) || {lv: 1}).lv}.`, x + 10, w - 20, FAINT, 4, 'skills'));
@@ -1351,12 +1357,14 @@ export class Hud {
     if (fit.carried){ const SQ = Math.max(34, this.thumb());
       B.push({h: 44, draw: by => show.forEach((o, j) => { const sx = x + 10 + j*(SQ + 6), z = o.use && o.next ? o.use : o.z, S = z && skillOf(z.id);
         if (S){ iconAt(S, sx + 2, by + 2); for (let r = 0; r < 5; r++){ g.fillStyle = r < (z.rank || 1) ? GOLD : '#2c2839'; g.fillRect(sx + 1 + r*6, by + 34, 4, 3); } }
+        else if (o.lock){ g.fillStyle = '#100e16'; g.fillRect(sx + 2, by + 2, 26, 26); g.strokeStyle = '#2c2839'; g.strokeRect(sx + 2.5, by + 2.5, 25, 25); lockIcon(g, sx + 15, by + 15); T(g, `LV ${o.lock}`, sx + 15, by + 31, FAINT, 'center'); }
         else { g.fillStyle = '#16131e'; g.fillRect(sx + 2, by + 2, 26, 26); g.strokeStyle = '#4a4458'; g.setLineDash && g.setLineDash([2, 2]); g.strokeRect(sx + 2.5, by + 2.5, 25, 25); g.setLineDash && g.setLineDash([]); T(g, 'free', sx + 15, by + 31, FAINT, 'center'); }
         T(g, String(j + 1), sx + 4, by + 3, S ? CREAM : FAINT); if (o.next && live) { g.fillStyle = AMBER_W; g.fillRect(sx + 24, by + 2, 4, 4); } else if (o.z && o.z.by === 'you'){ g.fillStyle = GOLD; g.beginPath(); g.moveTo(sx + 28, by + 2); g.lineTo(sx + 28, by + 8); g.lineTo(sx + 22, by + 2); g.fill(); }      /* (gold corner: chosen by you) */
         if (S && m.skill === S.id){ g.strokeStyle = CREAM; g.strokeRect(sx + .5, by + .5, 29, 29); } lit(sx, by, 30, 30); flashOn(sx, by, 30, 30, o.i);
-        this.hits.push({x: sx - 2, y: by - 2, w: SQ, h: 44, fn: () => slotTap(o), tip: S ? 'skill:' + S.id : 'freeSlot'}); })}); }
+        this.hits.push({x: sx - 2, y: by - 2, w: SQ, h: 44, fn: () => slotTap(o), tip: S ? 'skill:' + S.id : o.lock ? 'lockedSlot' : 'freeSlot'}); })}); }
     else { const cw = Math.floor((w - 24)/2);
       const plateOf = o => { const z = o.next && live ? o.use : o.z, S = z && skillOf(z.id), N = o.next && live ? o.z && skillOf(o.z.id) : null;
+        if (o.lock){ const ll = wrap(`opens at level ${o.lock}`, cw - 44); return {o, z: null, S: null, nl: ll, extra: [], lock: o.lock, top: 34, h: Math.max(38, 14 + ll.length*10 + 6)}; }
         const nl = S ? wrap(S.name, cw - 44) : ['free slot'], extra = [];
         if (o.z && o.z.by === 'you' && !(o.next && live)) extra.push(['CHOSEN BY YOU', GOLD]);
         if (o.next && live) for (const l of wrap(`${N ? '› ' + N.name : '› a free slot'}, from the next contract`, cw - 10)) extra.push([l, AMBER_W]);
@@ -1369,10 +1377,11 @@ export class Hud {
             const ry = by + 8 + p.nl.length*10; for (let r = 0; r < 5; r++){ g.fillStyle = r < (p.z.rank || 1) ? GOLD : '#2c2839'; g.fillRect(sx + 44 + r*6, ry, 4, 3); }
             if (live && p.z){ const left = Math.max(0, p.z.cdT || 0); T(g, left > 0 ? `${Math.ceil(left)}s` : 'READY', sx + cw - 6, ry - 2, left > 0 ? DIM : GREEN, 'right'); }
             p.extra.forEach(([l, col], k) => col === GOLD ? T(g, l, sx + 44, ry + 6, col) : T(g, l, sx + 6, by + p.top + k*10, col)); }
+          else if (p.lock){ g.strokeStyle = '#2c2839'; g.lineWidth = 1; g.strokeRect(sx + 14.5, by + 4.5, 25, 25); lockIcon(g, sx + 27, by + 17); T(g, 'LOCKED', sx + 44, by + 5, '#6a6478'); p.nl.forEach((l, k) => T(g, l, sx + 44, by + 15 + k*10, FAINT)); }
           else { g.strokeStyle = '#4a4458'; g.lineWidth = 1; g.setLineDash && g.setLineDash([2, 2]); g.strokeRect(sx + 14.5, by + 4.5, 25, 25); g.setLineDash && g.setLineDash([]); T(g, 'free slot', sx + 44, by + 9, FAINT);
             p.extra.forEach(([l, col], k) => T(g, l, sx + 6, by + 34 + k*10, col)); }
           lit(sx, by, cw, rh); flashOn(sx, by, cw, rh, p.o.i);
-          this.hits.push({x: sx, y: by, w: cw, h: rh, fn: () => slotTap(p.o), tip: S ? 'skill:' + S.id : 'freeSlot'}); })}); } }
+          this.hits.push({x: sx, y: by, w: cw, h: rh, fn: () => slotTap(p.o), tip: S ? 'skill:' + S.id : p.lock ? 'lockedSlot' : 'freeSlot'}); })}); } }
     if (m.said && NOW - m.said.t < 8000){ const L = wrap(m.said.text, w - 20); B.push({h: L.length*10 + 4, draw: by => L.forEach((l, k) => T(g, l, x + 10, by + 1 + k*10, GREEN))}); }
     // passives (iq-m5-318, the user, 18 Nov): always on once known, never in a slot; their own row, those to come with their level
     if (pas.length){ B.push({h: 14, draw: by => this.tipT(g, 'PASSIVE · ALWAYS ON', x + 10, by + 3, GOLD, 'left', 'passiveSkills')});
@@ -1413,7 +1422,9 @@ export class Hud {
     if (m.pop.k === 'sub') return this.subPop(g, m, hh, n, x, y, w, h);
     if (m.pop.k === 'dismiss') return dismissPop(this, g, m, hh, n, x, y, w, h);      // the hold that lets a hero go (iq-m5-280)
     const said = (t, i) => this.skillSaid ? this.skillSaid(t, i) : (this.note = {text: t, t: 0}), nx = m.pop.live ? ' (from the next contract)' : '';
-    if (m.pop.k === 'freeslot'){ const i = m.pop.slot;      /* a free slot (iq-m5-314): carry one from KNOWN, or give it back to the Steward */
+    if (m.pop.k === 'lockedslot'){ const i = m.pop.slot;      /* a slot not open yet (iq-m5-331) */
+      add(`Slot ${i + 1} opens at level ${m.pop.lv}.`, CREAM); add(`${n} is level ${hh.lv || 1}. When it opens the Steward fills it with the skill ${n} would use most, unless you choose one yourself. Passives never need a slot.`, DIM); }
+    else     if (m.pop.k === 'freeslot'){ const i = m.pop.slot;      /* a free slot (iq-m5-314): carry one from KNOWN, or give it back to the Steward */
       add(`Slot ${i + 1} is free.`, CREAM); add('Tap a skill under KNOWN, NOT CARRIED and CARRY IT to fill it, or let the Steward pick one for it.', DIM);
       btn = {label: "LET THE STEWARD CHOOSE", col: GOLD, fn: () => { const r = stewardSlot(hh, i, G); m.pop = null; said(r.id ? `The Steward puts ${(skillOf(r.id) || {}).name} in ${n}'s slot ${i + 1}${nx}.` : `Slot ${i + 1} is the Steward's to fill; nothing is free to put in it yet.`, i); }}; }
     else { const S = skillOf(m.pop.id); if (!S){ m.pop = null; return; } const K = known(hh, G), kn = K[S.id], SL = loadoutSlots(hh, G), at = SL.findIndex(z => z && z.id === S.id), on = at >= 0;

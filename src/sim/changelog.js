@@ -4,6 +4,11 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-331', date: '23 Nov', lines: [
+    'Heroes carry a fifth skill from level 40 and a sixth from level 80; the Steward fills a new slot unless you choose.',
+    'A slot not open yet shows on the hero page with the level that opens it. Foes are a touch tougher to match.',
+    'A fresh install waits for your guild in the cloud. The save light says when the cloud last took a save.',
+  ]},
   {v: 'iq-m5-330c', date: '23 Nov', lines: [
     'Losing to a great beast ends properly: it leaves the field, the fallen are helped up, and the party walks off together.',
     'Wolves and hounds drawn as real animals; the dungeon\'s card explains each line; camps stay this side of a crossing.',

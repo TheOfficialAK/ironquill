@@ -44,4 +44,14 @@ for (const [name, local, remote] of cases){
   // another device holding Alpha takes Beta (its new wipe id) without asking, Alpha kept aside
   const o = mk({seed: 1, ticks: 9, at: 1, baseV: 1, guild: {name: 'Alpha', wipe: 'w-a'}}); o.c.settle(R, o.c.h.getLocal()); await wait();
   console.log('previous lane: another device takes the swap'.padEnd(46), '|', o.log.join(', '), '| overlay', !!o.c.overlay); }
+// the save light never says offline while saves reach the cloud (iq-m5-331, the user's reinstalled iPhone: "Offline" for an
+// hour with every save landing): an installed app's navigator.onLine read false, a write that lands, the lease renewed
+{ const bad = []; navigator.onLine = false; const {c} = mk({seed: 1, ticks: 5, at: 1}); c.settle(null, c.h.getLocal()); await wait();
+  if (c.status === 'OFFLINE') bad.push('a save that landed left the light offline');
+  c.failed({code: 'unavailable'}); clearTimeout(c.retryT); if (c.status === 'OFFLINE') bad.push('a refused save said offline a moment after one landed');
+  c.heardAt = Date.now() - 200000; c.failed({code: 'unavailable'}); clearTimeout(c.retryT); if (c.status !== 'OFFLINE') bad.push('offline was not said when nothing came back for a long while');
+  c.heard(); if (c.status === 'OFFLINE') bad.push('the light stayed offline when the lease or a save landed');
+  c.status = 'SAVED'; c.heard(); c.heardAt = Date.now(); c.inflight = null; c.queued = false;
+  navigator.onLine = true; console.log('the light offline only when it is'.padEnd(46), '|', bad.length ? 'FAIL ' + bad.join('; ') : 'holds');
+  if (bad.length) process.exit(1); }
 process.exit(0);

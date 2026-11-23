@@ -155,6 +155,7 @@ import * as EM321 from './alastair321.mjs';      // Alastair, Master Emeritus (i
 import * as WC321 from './wrapcol321.mjs';      // a wrapped line keeps its colour (iq-m5-321)
 import * as Q317B from './quests317b.mjs';      // quests in hand: the book and the limit count the same (iq-m5-317b)
 import * as SLOTS314 from './skillslots314.mjs';
+import * as SLOTS331 from './slots331.mjs';
 import * as PASSIVE318 from './passive318.mjs';      // passives always on, never in a slot (iq-m5-318)      // the four skill slots in the player's hands (iq-m5-314)
 import * as SIGHTS309 from './sights309.mjs';      // sights by the roads and the south's hamlets (iq-m5-309)
 import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS, read only (iq-m5-292)      // the user's points of 14 Nov: the quest book found, the master read whole, watched scenes at the game's pace, no squad cutscene, carried out, INSTINCTS (iq-m5-289)
@@ -252,6 +253,7 @@ export function registry(o = {}){
     ['data', 'talk everywhere: every event kind has its row and its lines (iq-m5-307)', () => TH307.data()], ['data', 'everyday talk, fitted to the moment (iq-m5-307)', () => TH307.everydayData()], ['data', 'talk bank moods the engine knows (iq-m5-307)', () => TH307.bankMoodsData()],
     ['sim', 'the camp struck: nobody stands inside another (iq-m5-290)', () => SW290.strikeBodies()], ['data', 'the visual sweep\'s finds hold (iq-m5-290)', () => SW290.finds()],
     ['data', 'skill slots: set down stays free, carry fills, a chosen slot replaced (iq-m5-314)', () => SLOTS314.data()],
+    ['data', 'skill slots: a fifth at level 40, a sixth at 80, locked slots shown (iq-m5-331)', () => SLOTS331.data()], ['sim', 'skill slots: six skills taken into a fight at level 85 and used (iq-m5-331)', () => SLOTS331.sim()],
     ['data', 'passives always on: never in a slot, applied when not carried (iq-m5-318)', () => PASSIVE318.data()],
     ['static', 'a wrapped line keeps its colour (iq-m5-321)', () => WC321.staticCheck()],
     ['data', 'the Master Emeritus: the family, the house and the talk (iq-m5-321)', () => EM321.data()], ['world', 'the Master Emeritus at the high table: each seat kept for its own (iq-m5-321)', () => EM321.seats()], ['world', 'the Master Emeritus\'s family in the Quarter: Jovane never far from her mother, their house their own (iq-m5-321)', () => EM321.world()],

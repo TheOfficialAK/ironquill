@@ -91,34 +91,6 @@
    "owner": "iq-m5-330c",
    "expires": "2026-11-30",
    "why": "Fails identically on main; not this build's."
-  },
-  {
-   "check": "live:the lair never passed and walked back to",
-   "case": "/passed the floor's end and came back for it on 1 of 30 floors \\(0 lairs, 1 stair rooms\\)/",
-   "owner": "iq-m5-331",
-   "expires": "2026-11-30",
-   "why": "Fails the same on main at 7523425 (one guardian's stair room passed and walked back to, 98 paces, grades 2, 5, 8); not this build's; the next build owns it."
-  },
-  {
-   "check": "live:nobody left behind",
-   "case": "/ash \\(seed 1488\\): Wren \\(ranger\\), a hero, moved faster than a run/",
-   "owner": "iq-m5-331",
-   "expires": "2026-11-30",
-   "why": "The stillness watchdog in this check fails on main at 7523425 too (giantsbarrow seed 2359: a hero still in a fight); the dice differ by branch, so the case differs. A sprint on a Grade VIII master's floor (engaging, goal the arena); the next build owns the watchdog's faults in long contracts."
-  },
-  {
-   "check": "live:others the whole way",
-   "case": "/ashencourt \\(seed 74\\d\\d\\): \\w+ \\(\\w+\\), a hero, stood still in a fight for over 6 s/",
-   "owner": "iq-m5-331",
-   "expires": "2026-11-30",
-   "why": "Fails on main at 7523425 too, the same kind at the same dungeon (ashencourt seed 7411: Wren still in a fight on floor 2); not this build's."
-  },
-  {
-   "check": "live:epic journeys: the pilot played to its end",
-   "case": "/scene highwayman \\(seed 723087171\\): Wren \\(ranger\\), a hero, stood still in a fight for over 6 s/",
-   "owner": "iq-m5-331",
-   "expires": "2026-11-30",
-   "why": "Fails the same on main at 7523425 (and on iq-m5-330); not this build's."
   }
  ],
  "entries": [

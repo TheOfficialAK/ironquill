@@ -722,6 +722,7 @@ function spawnFoe(run, kind, x, y, room, o){
     if (o.boss && run.remember){ hp *= 1 + .06*run.remember; sc *= 1 + .04*run.remember; }      // it saw them off before, and is ready for them
   }
   if (run.useSkills){ const t = Math.max(0, Math.min(1, (SKILL_TUNE.fadeLv - (run.level || 1)) / 45)); hp *= 1 + SKILL_TUNE.foeHp*t; sc *= 1 + SKILL_TUNE.foeDmg*t; }
+  if (run.useSkills){ const x = slotX(run); if (x > 0){ hp *= 1 + SLOT_FOE.hp*x; sc *= 1 + SLOT_FOE.dmg*x; } }      // skill slots (iq-m5-331): a fifth from level 40 and a sixth from 80 carried, the foes a touch tougher to match
   if (run.tale && !k.kit && !o.boss){ const tf = taleFoe(run.tale); if (tf){ hp *= tf.hp; sc *= tf.dmg; } }      // a rumour of the garrison, true or not (sim/tales.js, iq-m5-188): its floors' foes, never its master
   if (run.pk !== 1){ const bs = k.kit || o.boss; hp *= bs ? run.pkB : run.pkH; sc *= bs ? run.pkBD : run.pkD; if (run.moreK && !bs && !o.lt){ hp *= run.moreK; sc *= run.moreK; } }      /* (part of the parties' growth is in heads: each of the floor's foes its share, iq-m5-330b) */      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
   if (run.heat && run.heat.fort > 1 && !run.scene && !run.raid){ hp *= run.heat.fort; sc *= run.heat.fort; }      // Heat: Fortified (sim/heat.js)
@@ -1023,7 +1024,8 @@ function mechQueue(run){ while (run.mq && run.mq.length && run.mq[0].t <= run.t)
 const NA = new WeakMap();
 function nApi(run){ let A = NA.get(run); if (A) return A;
   A = Object.create(lApi(run));
-  Object.assign(A, {isScout, flooded: () => floodedRooms(run), ctx: (tag, pri, secs) => ctx(run, tag, pri, secs),
+  Object.assign(A, {isScout, say: (h, text) => { const t = freshLine(run, h, text); if (!t) return; const up = run.heroes.filter(q => !q.asleep && !q.downed).map(q => q.name), zz = run.heroes.filter(q => q.asleep).map(q => q.name);      /* (a word in the night: a voice's opener that speaks to someone, "Listen.", never put on a line said with everyone else asleep, iq-m5-331) */
+      const ok = !talkFault(t, h.name, up, zz) ? t : !talkFault(text, h.name, up, zz) ? text : null; if (ok) bubble(run, h, ok); }, flooded: () => floodedRooms(run), ctx: (tag, pri, secs) => ctx(run, tag, pri, secs),
     spot: (h, dc, bonus, words) => { const ok = check(run, h, 'spot', null, dc, Math.round(bonus)); for (let i = run.events.length - 1; i >= 0; i--) if (run.events[i].type === 'roll'){ run.events[i].word = ok ? words[0] : words[1]; break; } return ok; }});
   NA.set(run, A); return A; }
 /* is there a way between two points on the floor as it stands now (a breadth-first search, no length limit) */
@@ -1223,6 +1225,7 @@ function endZone(run){
   if (run.ezFor !== d){ run.ezFor = d; const Z = new Uint8Array(d.W*d.H), X = d.rooms[d.exit];
     for (let y = X.y - 1; y <= X.y + X.h; y++) for (let x = X.x - 1; x <= X.x + X.w; x++) if (x >= 0 && y >= 0 && x < d.W && y < d.H) Z[y*d.W + x] = 1;
     for (const e of d.edges || []) if (e.a === d.exit || e.b === d.exit) for (const i of e.cells) Z[i] = 1;
+    for (const q of d.secrets || []) if (q.from === d.exit){ for (const i of q.cells || []) Z[i] = 1; if (q.door != null) Z[q.door] = 1; if (q.inner != null) Z[q.inner] = 1; }      // (a secret room off the end is the end's too: found from its far side, it led the party into the stair room early and away again, iq-m5-331)
     run.ez = Z; }
   return (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand) > END_FT ? null : run.ez;
 }
@@ -2231,6 +2234,11 @@ function heroAct(run, h, foesNear){
    foe low enough to finish). Numbers follow the hero's own blow or heal, so they grow with gear and level. */
 const buffV = (run, h, k) => { let v = 0; for (const b of h.buffs || []) if (b.k === k && b.until > run.t) v += b.v; return v; };
 /* skill strength against the at-level tuning: damage and healing scale, cooldowns stretch (fit with the grade test) */
+/* skill slots (iq-m5-331, the user, 23 Nov: "the foes nudged so at-level wins stay in their band"): each slot past the four
+   the party carries, on average a hero, makes the foes this much tougher (a quick check, never a long tuning) */
+export const SLOT_FOE = {hp: .12, dmg: .05};
+function slotX(run){ if (run._slotX != null) return run._slotX; const H = (run.heroes || []).filter(h => h.ally == null); if (!H.length) return 0;
+  return (run._slotX = H.reduce((a, h) => a + Math.max(0, (h.skills || []).filter(q => q.kind !== 'passive').length - 4), 0)/H.length); }
 export const SKILL_TUNE = {dmg: .6, heal: .6, cd: 1.3, foeHp: .2, foeDmg: .08, fadeLv: 60};
 function skillCtx(run, h, tgt, foesNear, allies){
   const c = CLASSES[h.cls], T = SKILL_TUNE;
@@ -4431,7 +4439,8 @@ function sceneCore(run){
     for (const h of H){ const near = D ? (h === D.hero ? live : []) : live.filter(f => dist(f, h) < 14); if (heroAct(run, h, near)) continue;
       if (!D && live.length){ const f = live.slice().sort((a, b) => dist(a, h) - dist(b, h) || a.id - b.id)[0], x0 = h.x, y0 = h.y;      /* (the fight gone off down the road after a friend it chased: after it, not stood where it was left; a great beast ran the mage 40 paces off and the ranger stood, iq-m5-327) */
         moveToward(run, h, f.x, f.y, CLASSES[h.cls].speed, {near: 10}); if (Math.hypot(h.x - x0, h.y - y0) < .01){ h.facing = (f.x - h.x - (f.y - h.y)) > 0 ? 1 : -1; h.still = 'no way to them'; h.stillT = run.t; } continue; }
-      if (D && h !== D.hero){ const [tx, ty] = around(sceneSpot(run, 'north'), h.slot); if (Math.hypot(tx - h.x, ty - h.y) > .5) moveToward(run, h, tx, ty, CLASSES[h.cls].speed*WALK, {near: .3}); else { h.facing = (D.hero.x - h.x - (D.hero.y - h.y)) > 0 ? 1 : -1; h.still = 'watching the duel'; h.stillT = run.t; } } }      // (the others stand back and watch it, turned to it: iq-m5-327)
+      if (D && h !== D.hero){ const [tx, ty] = around(sceneSpot(run, 'north'), h.slot); const dw = Math.hypot(tx - h.x, ty - h.y), A = h.watchA; if (!A || dw < A.d - .3) h.watchA = {d: dw, t: run.t}; const stuck = A && run.t - A.t > 1.5;
+        if (dw > .5 && !stuck) moveToward(run, h, tx, ty, CLASSES[h.cls].speed*WALK, {near: .3}); if (dw <= 1.8 || stuck){ if (stuck) h.facing = (D.hero.x - h.x - (D.hero.y - h.y)) > 0 ? 1 : -1; if (dw <= .5) h.facing = (D.hero.x - h.x - (D.hero.y - h.y)) > 0 ? 1 : -1; h.still = 'watching the duel'; h.stillT = run.t; } } }      /* (near its place and a friend's body in the last step of the way: watching from there, iq-m5-331) */      // (the others stand back and watch it, turned to it: iq-m5-327)
     for (const f of run.foes) if (f.alive) sceneFoe(run, f);
     if (run.bt) beastTick(run, H, beApi(run));      // the marked ground, the pack, the fall back (iq-m5-277)
     for (const h of run.heroes) if (h.downed) S.downed.add(h.name);
@@ -4440,7 +4449,7 @@ function sceneCore(run){
       if (hl || fl || run.t - S.fight.start > 80){ S.duelWon = fl && !hl; D.foe.hp = Math.max(D.foe.hp, 1); D.foe.alive = true; D.foe.aware = false;
         logLine(run, S.duelWon ? `${D.foe.name} yields to ${D.hero.name}.` : `${D.hero.name} yields. ${D.foe.name} laughs.`, S.duelWon ? 'gold' : 'bad');
         bubble(run, D.foe, S.duelWon ? 'Enough! Enough. You win.' : 'A good fight. Your purse, please.', 3);
-        D.foe.fleeing = true; D.foe.exit = exitFor(run, D.foe); S.duel = null; S.phase = 'beats'; sceneRally(run); } }
+        D.foe.fleeing = true; D.foe.exit = exitFor(run, D.foe); S.duel = null; for (const h of run.heroes) h.watchA = null; S.phase = 'beats'; sceneRally(run); } }
     else {
       const all = run.foes.filter(f => f.sceneKind), tot = all.reduce((a, f) => a + f.maxHp, 0), left = live.reduce((a, f) => a + f.hp, 0), down = all.filter(f => !f.alive && !f.fled).length;
       const flee = S.fight.flee != null ? S.fight.flee : .6;

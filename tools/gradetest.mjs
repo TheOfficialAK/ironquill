@@ -21,6 +21,8 @@ if (process.env.PARTYK){ const [a, b, c, d, e] = process.env.PARTYK.split(':').m
 if (process.env.TACOFF){ const T = await import('../src/sim/tactics.js'); for (const k of process.env.TACOFF.split(',')) T.TAC.use[k] = false; }
 // SUBS=1 gives each hero the first of their calling's paths (SUBS=alt the second, SUBS=mix by seat); FORMOFF=1 keeps the paths' higher forms at level 40 out (iq-m5-319), for a before and after
 import { SUBS_OF } from '../src/sim/subclasses.js'; import { FORM_TUNE } from '../src/sim/pathforms.js'; if (process.env.FORMOFF) FORM_TUNE.on = false;
+// SLOTS=4 keeps every hero to the old four skill slots (the fifth from level 40 and sixth from 80 shut, iq-m5-331), for a before and after
+if (process.env.SLOTS === '4'){ const SK = await import('../src/sim/skills.js'); SK.SLOT_LEVELS[4] = SK.SLOT_LEVELS[5] = 1e9; }
 const S0 = +(process.env.SEED0 || 0);
 // GEARK=k multiplies the starter kit's item power by k (a better or poorer kit than plain gear); GEARK=exp gives the kit a
 // master expects at the grade (sim/run.js BOSS_KIT.exp, the long road's own, iq-m5-170): the plain kit reads about .97

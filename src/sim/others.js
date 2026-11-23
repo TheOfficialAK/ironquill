@@ -256,7 +256,9 @@ export function othersFoe(run, f, A){
 export function idleWatch(run, M, dt){
   for (const s of run.strangers || []){ if (!s.alive || s.downed){ s.idleT = 0; continue; }
     const lead = !M.mode && s === (run.strangers || []).find(q => q.alive && !q.downed);
-    if (lead && M.O.stuckT > 2.5){ if (!(s.thruT > run.t) || !s.thruAll){ s.thruT = run.t + 1.5; s.thruAll = true; } }      // (the first, held up for good by a sleeping foe in a doorway or a crowd: through, as anyone is at the last)
+    { const H = s.hA; if (!H || Math.hypot(s.x - H.x, s.y - H.y) > .5 || s.doing !== 'walk') s.hA = {x: s.x, y: s.y, t: run.t}; }      /* (iq-m5-331: one behind the first, held up on the move by a sleeping foe in a narrow way, stood there for good) */
+    const held = s.doing === 'walk' && s.hA && run.t - s.hA.t > 2.5;
+    if ((lead && M.O.stuckT > 2.5) || held){ if (!(s.thruT > run.t) || !s.thruAll){ s.thruT = run.t + 1.5; s.thruAll = true; } }      // (the first, held up for good by a sleeping foe in a doorway or a crowd: through, as anyone is at the last)
     else if (!(s.thruAll && s.thruT > run.t) && s.doing === 'walk'){ s.thruT = run.t + .25; s.thruAll = false; }      // (only while on the move: at a fight or a chest they keep their own room, iq-m5-200)      // (they slip past each other and the Company in a narrow way, as friends do: sim/bodies.js; a file turning round in a corridor jammed itself, and one standing in a corridor held the Company up)
     const moved = Math.hypot(s.x - s.ox, s.y - s.oy); s.ox = s.x; s.oy = s.y;
     if (moved > .004 || ['fight', 'work', 'talk', 'wait', 'down'].includes(s.doing) || M.mode) s.idleT = 0; else s.idleT += dt;
