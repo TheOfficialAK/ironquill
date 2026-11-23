@@ -42,7 +42,7 @@ import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './m
 import { heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC, groundGoal, spotCtx, foeGround, passTarget, foeRole, weightRatio, skillOrder, skillGate, skillDone, masterCall, calledOf, guardOf, placeAdd, tacAudit, bigSkill, sharpOf, inLane as tacInLane } from './tactics.js';      // the fight plan for both sides (iq-m5-167, the battle AI's build 1)
 import { taleFoe, TALE } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
 import { SETS, SET_POWERS } from './setdata.js';      // item sets (iq-m5-217)
-import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight, awakeAtStart } from './dungeoncamp.js';
+import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight, awakeAtStart, mouthsOf } from './dungeoncamp.js';
 import { mechDress, mechHold, mechStep, mechTaken, mechFall, mechResult, MECH } from './bossmech.js';      // the new boss mechanics by grade (iq-m5-226)
 import { BEAST_FOES } from './beastdata.js';
 import { beastDress, beastAct, beastTick, beastOut, answerK } from './beastfight.js';
@@ -250,7 +250,7 @@ export function newRun(opts){
   const run = {
     seed, epic: opts.epic || null, epicKit: (opts.epic && opts.epic.kit) || null, grade: opts.grade || 8, floors: opts.floors || 3, floorIdx: 0, t: 0, tick: 0, big: opts.big || 0, grand: opts.grand || 0,
     level: opts.level || 90, site: opts.site || null, finalBoss: opts.finalBoss || 'boss', lts: opts.lts || null, deathmarkOn: opts.deathmark !== false,
-    best: opts.best || null, arena: false, xpLog: [], remember: opts.remember || 0, doorPick: opts.door || null, tale: opts.tale || null, tenants: opts.tenants || null, story: opts.story || null, setDrop: opts.setDrop || null, setNeed: opts.setNeed ? JSON.parse(JSON.stringify(opts.setNeed)) : null, setQuest: opts.setQuest || null, setGot: null,
+    best: opts.best || null, arena: false, xpLog: [], remember: opts.remember || 0, doorPick: opts.door || null, doorAt: opts.doorAt != null ? opts.doorAt : null, tale: opts.tale || null, tenants: opts.tenants || null, story: opts.story || null, setDrop: opts.setDrop || null, setNeed: opts.setNeed ? JSON.parse(JSON.stringify(opts.setNeed)) : null, setQuest: opts.setQuest || null, setGot: null,
     name: opts.name || 'Crypt of Ash', r: rng(hashSeed(seed, 'run')), br: rng(hashSeed(seed, 'banter')),
     heroes: [], foes: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: 10, pot_mp: 6, bandage: 8, bread: 12, torch: 4, scroll: 1, key: 0, bomb: 3},
@@ -587,7 +587,7 @@ function enterFloor(run, idx){
   if (idx === 0 && run.heat && run.heat.n && !run.scene && !run.raid){ const L = run.heat.rift ? HEAT_LOG.rift : HEAT_LOG.in, mods = run.heat.mods.map(k => ((heatInfo(k) || {name: k}).name || '').toLowerCase()).join(', ');      // going in under Heat: the chronicle says so, and the Company talks of it (cosmetic: the line by the seed, never a stream)
     logLine(run, L[hashSeed(run.seed >>> 0, 'heatlog') % L.length].replace('{n}', run.heat.n).replace('{mods}', mods), 'warn'); if (run.bb && !run.heat.rift) note(run, 'heat_on', {floor: 1}); }
   if (idx > 0) earn(run, XPW.floor);
-  run.badFront = null; run.descending = false; run.engaging = false; run.stairsSeen = false; run.arenaSeen = false; run.pushOn = false; run.heading = [1, 1]; run.zones = [];
+  run.badFront = null; run.descending = false; run.engaging = false; run.toDoor = false; run.stairsSeen = false; run.arenaSeen = false; run.pushOn = false; run.heading = [1, 1]; run.zones = [];
   run.partyPower = run.heroes.reduce((a, h) => a + kitValue(h), 0) / run.heroes.length;
   const scale = 1 + .28*run.dep;
   if (!run.roster) for (const f of d.foes) dressBoss(run, spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt}));
@@ -770,7 +770,7 @@ function ctx(run, tag, pri, secs){ run.ctx = run.ctx.filter(c => c.tag !== tag);
 /* what the weather felt underground does, as plain multipliers (all 1 in still air); saves from before iq-m5-016
    name the old kinds (rain, snow, wind), read as their underground forms */
 const WX_OLD = {rain: 'drip', snow: 'frost', wind: 'draft'};
-function wxMods(W){
+export function wxMods(W){
   const s = W ? (W.strength || 1) : 0, k = W && (WX_OLD[W.k] || W.k);
   return {sight: k === 'fog' ? 1 - .2*s : k === 'mist' ? 1 - .1*s : 1, range: k === 'fog' ? 1 - .12*s : 1, fire: k === 'drip' ? 1 - .05*s : k === 'flood' ? 1 - .1*s : k === 'ash' ? 1 + .1*s : 1,
     cult: k === 'ash' ? 1 + .05*s : 1, move: k === 'frost' ? 1 - .05*s : 1, shot: k === 'draft' ? 1 - .1*s : 1, wade: k === 'flood' ? 1 - .25*s : 1};
@@ -1079,7 +1079,7 @@ function puzzleGoal(run, L, any){
 
 /* ------------------------------------------------------------------ deciding when this floor is done */
 function decide(run, force){
-  if (run.descending || run.engaging || run.door || run.walkOut) return;
+  if (run.descending || run.engaging || run.door || run.toDoor || run.walkOut) return;
   const d = run.d, known = d.lastFloor ? run.arenaSeen : run.stairsSeen;
   if (!known && (!run.sprawl || run.pushOn)) return;      // (on a contract's floor the end is left till last: the party may decide before it has seen it, iq-m5-142)
   if (d.lastFloor && run.quest && questHold(run, qApi(run), force)) return;      // the lair waits until the quest's aim is met (or cannot be)
@@ -1093,7 +1093,7 @@ function decide(run, force){
   const L = leader(run);
   if (!known){ run.pushOn = true; run.goal = null;      // seen enough: on along the way to the floor's end, deeper in (pickGoal)
     logLine(run, d.lastFloor ? `${L ? L.name : 'The party'} has seen enough of these halls. They press on deeper, towards whatever keeps them.` : `${L ? L.name : 'The party'} has seen enough of this floor. They press on deeper, looking for the way down.`); return; }
-  if (d.lastFloor && run.deathmarkOn && run.site && !run.doorDone){ startDoor(run); return; }      // test runs without a site keep the M1 tuning
+  if (d.lastFloor && run.deathmarkOn && run.site && !run.doorDone){ run.toDoor = true; run.toDoorT = run.t; run.goal = null; logLine(run, `${L ? L.name : 'The party'} leads them to the lair's door.`); return; }      // test runs without a site keep the M1 tuning; the door's card only once the party is gathered at it (iq-m5-330c: it came up in the middle of a Rift's floor)
   if (d.lastFloor){ run.engaging = true; logLine(run, `The party makes ready to face ${run.bossName.replace(/^The /, 'the ')}.`, 'warn'); ctx(run, 'boss', 5, 12); }
   else { run.descending = true; logLine(run, `${L ? L.name : 'The party'} decides they have seen enough of this floor.`); ctx(run, 'descend', 5, 10); }
   run.goal = null;
@@ -1117,7 +1117,8 @@ function startDoor(run){
   run.events.push({type: 'door', word: call.word, back: call.back});
 }
 function doorStep(run){
-  const D = run.door; D.t -= DT; if (D.t > 0) return;
+  const D = run.door; D.t -= DT; if (run.doorAt != null && run.tick >= run.doorAt) D.t = 0;      /* (a choice confirmed acts at once, on the tick kept in the run's options, so a replay goes the same: iq-m5-330c) */
+  if (D.t > 0) return;
   run.door = null; run.doorDone = true; const back = run.graidShut || (run.doorPick ? run.doorPick === 'back' : D.call.back);
   if (back){ run.doorBack = true; run.state = 'lost'; run.endT = 3;
     // they watched it from the door: a little of every move learned
@@ -1274,11 +1275,17 @@ function pickGoal(run){
   if (chest && run.gateOpen && !run.vaultLeft && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [chest.x, chest.y], true))) return {x: chest.x, y: chest.y, why: 'chest', near: 1.35};
   { const pg = puzzleGoal(run, L); if (pg) return pg; }      // a puzzle in the way (iq-m5-057)
   // the way down (or to the lair) seen but barred: the barrier on the way is the party's next goal, seen or not
-  if ((run.descending || run.engaging || run.pushOn) && d.puzzles && d.puzzles.some(p => p.state === 'shut' && (p.role === 'way' || p.role === 'bridge'))){
+  if ((run.descending || run.engaging || run.toDoor || run.pushOn) && d.puzzles && d.puzzles.some(p => p.state === 'shut' && (p.role === 'way' || p.role === 'bridge'))){
     const tgt = (run.descending || run.pushOn) && d.stairs ? [d.stairs[0] + .5, d.stairs[1]] : (() => { const rm = d.rooms.find(q => q.type === 'boss'); return rm ? [rm.cx, rm.cy] : null; })();
     if (tgt && !gridPath(run, [L.x, L.y], tgt)){ const pg = barredGoal(run, L); if (pg) return pg; } }
+  if (run.toDoor){ const g = doorGoal(run);      // to the lair's door, gathered there, then its card (iq-m5-330c)
+    if (!g){ if (!run.d.rooms.some(q => q.type === 'boss') || run.t - (run.toDoorT || run.t) > DOOR_GATHER.lost){ run.toDoor = false; startDoor(run); return null; } }      /* (no way to its door yet: the barrier on the way is worked first, above, and the rest of the floor meanwhile; the card only at the door, or after a long while with no way there at all) */
+    else { const up = standing(run), there = Math.hypot(L.x - g.x, L.y - g.y) <= g.near, all = up.every(h => Math.hypot(h.x - g.x, h.y - g.y) <= DOOR_GATHER.r);
+      if (there && (all || run.t - (run.toDoorT || run.t) > DOOR_GATHER.most)){ run.toDoor = false; startDoor(run); return null; }
+      if (there){ L.facing = (g.fx - L.x - (g.fy - L.y)) > 0 ? 1 : -1; L.still = 'waits for the others at the door'; L.stillT = run.t; return null; }
+      return g; } }
   if (run.pushOn && !run.descending && !run.engaging){ const g = pushGoal(run);
-    if (g && !d.stairs && cellRoom(run, L.x, L.y) === d.exit && Math.hypot(L.x - g.x, L.y - g.y) <= g.near){ decide(run, true); if (run.door) return null; }      // (already there, its end already known: decide now, never stand at the lair for ever; iq-m5-170)
+    if (g && !d.stairs && cellRoom(run, L.x, L.y) === d.exit && Math.hypot(L.x - g.x, L.y - g.y) <= g.near){ decide(run, true); if (run.door || run.toDoor) return null; }      // (already there, its end already known: decide now, never stand at the lair for ever; iq-m5-170)
     else if (g) return g; }
   if (run.descending && d.stairs) return {x: d.stairs[0] + .5, y: d.stairs[1], why: 'stairs', near: .8};
   if (run.engaging) return arenaGoal(run);
@@ -1300,6 +1307,25 @@ function pushGoal(run){
   if (d.stairs) return {x: d.stairs[0] + .5, y: d.stairs[1], why: 'push', near: 4};
   return {x: X.cx, y: X.cy, why: 'push', near: Math.max(2.5, Math.min(X.w, X.h)/2 - .5)};
 }
+/* the lair's door: the doorway of the master's room the party reaches by the shortest walk, and a spot a pace and a half
+   outside it, facing in (iq-m5-330c) */
+export const DOOR_GATHER = {r: 6, most: 8, out: 1.6, lost: 240};
+function doorGoal(run){
+  const d = run.d, ri = d.rooms.findIndex(q => q.type === 'boss'); if (ri < 0) return null; const L = leader(run); if (!L) return null;
+  if (run.doorAt0 && run.doorAt0.f === run.floorIdx) return run.doorAt0.g;
+  if (run.doorMiss != null && run.t - run.doorMiss < 2) return null;      /* (no way there yet: looked for again every two seconds, not every tick) */
+  let best = null; const D = walkDist(run, L.x, L.y);      /* (the whole floor's walk, never a search that gives up on a large floor far from the lair) */
+  for (const m of mouthsOf(d, ri)){ const mx = m % d.W, my = (m / d.W) | 0; let ox = 0, oy = 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (d.roomOf[(my + dy)*d.W + mx + dx] === ri){ ox = -dx; oy = -dy; }
+    let gx = mx + .5 + ox*DOOR_GATHER.out, gy = my + .5 + oy*DOOR_GATHER.out; if (!passable(d, Math.floor(gx), Math.floor(gy), run.gateOpen)){ gx = mx + .5; gy = my + .5; }
+    const v = D[Math.floor(gy)*d.W + Math.floor(gx)], n = v >= 0 ? v : Infinity; if (!best || n < best.n) best = {n, g: {x: gx, y: gy, fx: mx + .5 - ox, fy: my + .5 - oy, why: 'door', near: 1.2}}; }
+  if (!best || best.n === Infinity){ run.doorMiss = run.t; return null; }
+  run.doorAt0 = {f: run.floorIdx, g: best.g}; return best.g; }
+/* the walk from a point to every cell of the floor (-1 where it cannot be reached), past open gates */
+function walkDist(run, x, y){ const d = run.d, W = d.W, out = new Int32Array(W*d.H).fill(-1), s = Math.floor(y)*W + Math.floor(x), q = [s]; out[s] = 0;
+  for (let qi = 0; qi < q.length; qi++){ const i = q[qi], cx = i % W, cy = (i / W) | 0, v = out[i];
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx = cx + dx, ny = cy + dy, j = ny*W + nx; if (nx >= 0 && ny >= 0 && nx < W && ny < d.H && out[j] < 0 && passable(d, nx, ny, run.gateOpen)){ out[j] = v + 1; q.push(j); } } }
+  return out; }
 /* the Deathmark: go to the boss wherever it stands now, not just to its room */
 function arenaGoal(run){
   const d = run.d, rm = d.rooms.find(q => q.type === 'boss'), b = run.foes.find(f => f.alive && f.boss);
@@ -3476,7 +3502,7 @@ function onArrive(run, g){
   else if (g.why === 'chest'){ const c = d.props.find(p => p.chest && !p.opened); if (c){ c.opened = true; logLine(run, 'The chest is opened.', 'gold'); const cg = Math.round((250 + run.floorIdx*100)*run.gs); run.gold += cg;
       run.events.push({type: 'gold', x: c.x, y: c.y, n: cg});
       obtain(run, L, newItem(run, lootRarity(run, [['leg', .2], ['epi', .65], ['rar', 1]]))); } run.goal = null; }
-  else if (g.why === 'explore' || g.why === 'loot' || g.why === 'push') run.goal = null;
+  else if (g.why === 'explore' || g.why === 'loot' || g.why === 'push' || g.why === 'door') run.goal = null;      /* (door: at the lair's door, pickGoal waits for the rest and then begins its card, iq-m5-330c) */
   else if (g.why === 'out'){ run.goal = null; endOut(run, gApi(run)); }      // back at the way in: the contract ends as a fall back
   else if (g.why === 'puzzle'){ run.goal = null; if (g.p.state === 'shut'){ if (run.lad) twistBegin(run, g.p, lApi(run)); if (run.quest) questChip(run, g.p, qApi(run)); puzzleBegin(run, g.p, pzApi(run)); } }
   else if (g.why === 'quest'){ run.goal = null; questArrive(run, qApi(run)); }
@@ -4075,7 +4101,7 @@ function sceneWalk(run, p, speed){ let there = true;
 function untangle(run){ const H = standing(run);
   for (const h of H){ const others = [...H.filter(o => o !== h).map(o => o.nudge || [o.x, o.y]), ...run.npcs.filter(w => w.alive).map(w => w.goal || [w.x, w.y]), ...run.foes.filter(f => f.alive && !f.hidden).map(f => [f.x, f.y])];
     if (others.some(q => Math.hypot(q[0] - h.x, q[1] - h.y) < 1)) h.nudge = standAt(run, [h.x, h.y], 1, others); } }
-function nudgeStep(run){ for (const h of run.heroes){ if (!h.nudge || h.downed) continue; if (Math.hypot(h.nudge[0] - h.x, h.nudge[1] - h.y) < .25 || run.scene.phase !== 'beats'){ h.nudge = null; continue; } moveToward(run, h, h.nudge[0], h.nudge[1], CLASSES[h.cls].speed*WALK, {near: .15}); } }
+function nudgeStep(run, after){ for (const h of run.heroes){ if (!h.nudge || h.downed || (after && h.helping)) continue; if (Math.hypot(h.nudge[0] - h.x, h.nudge[1] - h.y) < .25 || (run.scene.phase !== 'beats' && run.scene.phase !== 'after')){ h.nudge = null; continue; } moveToward(run, h, h.nudge[0], h.nudge[1], CLASSES[h.cls].speed*WALK, {near: .15}); } }
 function npcStep(run){ for (const w of run.npcs){ if (!w.goal || w.downed) continue; const [tx, ty] = w.goal;
   if (Math.hypot(tx - w.x, ty - w.y) > .35){ moveToward(run, w, tx, ty, (w.big ? 1.6 : 1.3)*carryK(w), {near: .3}); w.facing = tx - w.x - (ty - w.y) > 0 ? 1 : -1; }
   else { w.goal = null; if (w.leaving) w.alive = false; } }
@@ -4353,8 +4379,9 @@ function beginAfter(run){ const S = run.scene, cl = standing(run).find(isHealer)
 function upFrom(run, h, by){ const S = run.scene, A = S.after; h.downed = false; h.hp = A.hp[h.id]; h.limp = true; h.anim.work = 0; A.q = A.q.filter(id => id !== h.id);
   run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id});
   logLine(run, fillEnd(run.br.pick(by ? END_SAY.help : A.first ? END_SAY.self : END_SAY.come), {h: h.name, a: by ? by.name : ''})); A.first = true;
-  if (run.br() < .45) bubble(run, h, run.br.pick(END_SAY.upSay), 2.4); }
-function afterStep(run){ const S = run.scene, A = S.after; A.t += DT;
+  if (run.br() < .45) bubble(run, h, run.br.pick(END_SAY.upSay), 2.4);
+  const near = standing(run).filter(o => o !== h).map(o => o.nudge || [o.x, o.y]); if (near.some(q => Math.hypot(q[0] - h.x, q[1] - h.y) < 1)) h.nudge = standAt(run, [h.x, h.y], 1, near); }
+function afterStep(run){ const S = run.scene, A = S.after; A.t += DT; nudgeStep(run, true);      /* (one just helped up steps clear of whoever lifted them) */
   const fleeing = run.foes.filter(f => f.alive && f.fleeing && !f.yielded), H = standing(run);
   // first the foe goes: the Company waits, turned to it, till it is off the field (or a while at most)
   if (!A.gone){ if (S.lost && fleeing.length && A.t < ENDING.wait){ for (const h of H){ const f = fleeing[0]; h.facing = (f.x - h.x - (f.y - h.y)) > 0 ? 1 : -1; h.still = 'watches it go'; h.stillT = run.t; } return; }
@@ -4365,7 +4392,7 @@ function afterStep(run){ const S = run.scene, A = S.after; A.t += DT;
   if (!H.length){ if (A.t - A.at > ENDING.come){ const h = down.slice().sort((a, b) => (b.id === A.cl) - (a.id === A.cl) || a.id - b.id)[0]; upFrom(run, h, null); } return; }
   // the rest: the nearest friend on their feet walks over and lifts each
   for (const h of down){ let a = run.heroes.find(q => q.helping === h.id && !q.downed);
-    if (!a){ if (A.t < A.nextT) continue; a = H.filter(q => !q.helping).sort((p, q) => Math.hypot(p.x - h.x, p.y - h.y) - Math.hypot(q.x - h.x, q.y - h.y) || p.id - q.id)[0]; if (!a) continue; a.helping = h.id; A.nextT = A.t + ENDING.gap; if (run.br() < .5) bubble(run, a, run.br.pick(A.won ? END_SAY.winSay : END_SAY.helperSay), 2.2); }
+    if (!a){ if (A.t < A.nextT) continue; a = H.filter(q => !q.helping).sort((p, q) => Math.hypot(p.x - h.x, p.y - h.y) - Math.hypot(q.x - h.x, q.y - h.y) || p.id - q.id)[0]; if (!a) continue; a.helping = h.id; a.nudge = null; A.nextT = A.t + ENDING.gap; if (run.br() < .5) bubble(run, a, run.br.pick(A.won ? END_SAY.winSay : END_SAY.helperSay), 2.2); }
     if (Math.hypot(a.x - h.x, a.y - h.y) > 1){ moveToward(run, a, h.x, h.y, CLASSES[a.cls].speed*WALK, {near: .8}); continue; }
     a.facing = (h.x - a.x - (h.y - a.y)) > 0 ? 1 : -1; a.anim.work = 'lift'; A.lift[h.id] = (A.lift[h.id] || 0) + DT;
     if (A.lift[h.id] >= ENDING.lift){ upFrom(run, h, a); a.anim.work = 0; a.helping = null; } }

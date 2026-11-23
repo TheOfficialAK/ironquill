@@ -20,11 +20,11 @@
      on coming back: a cloud save it wrote itself, or one older than its base (a stale read), is its own past, and a
      device that only sat idle while another played on takes the other's silently */
 import { firebaseConfig, OWNER_EMAIL } from './firebase-config.js';
-import { pack, unpack, plainError } from './cloudform.js';      // the save as one string, never a nested map (iq-m5-131)
+import { pack, unpack, plainError, PART, PART_MIN } from './cloudform.js';      // the save as one string, never a nested map (iq-m5-131)
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
 /* (iq-m5-279) how long the first read may wait for the listener before the server is asked itself (ms) */
-export const CONFIRM = {wait: 8000, write: 20000, slow: 20000};
+export const CONFIRM = {wait: 8000, write: 20000, slow: 20000, pack: 120000};      /* (pack: packing the save on the phone, never counted as the cloud's refusal) */
 /* (iq-m5-282) a promise that fails with the code 'deadline-exceeded' when it takes longer than ms */
 const inTime = (p, ms) => new Promise((ok, no) => { const t = setTimeout(() => no({code: 'deadline-exceeded', message: 'no answer in ' + Math.round(ms/1000) + ' s'}), ms); p.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); no(e); }); });
 const LEASE_MS = 150000, RENEW_MS = 60000;
@@ -88,7 +88,7 @@ export class Cloud {
     this.base(v, seed, payload); if (!this.remote || (this.remote.v || 0) < v) this.remote = payload; }
   /* a save into a lane: the head and, for a long one, its parts, in one atomic batch */
   async writeSave(lane, save, stamp, packed){      /* (packed: the save already packed, so the write goes at once, in the order asked, iq-m5-289) */
-    const {head, parts} = packed || await pack(save); if (stamp) head.serverAt = this.F.serverTimestamp();
+    const {head, parts} = packed || await pack(save, null, {part: this.partCap}); if (stamp) head.serverAt = this.F.serverTimestamp();
     if (!parts.length){ await this.F.setDoc(lane === 'run' && this.runRef ? this.runRef : this.lane(lane), head); return head; }
     const B = this.F.writeBatch(this.db);
     parts.forEach((z, i) => B.set(this.lane(`${lane}_p${i + 1}`), {v: head.v, i: i + 1, n: parts.length, z}));
@@ -96,7 +96,7 @@ export class Cloud {
   }
   /* two saves, rolling (iq-m5-223, src/sim/twosaves.js): the guild swapped in and the guild put aside, the guild's own
      lane and 'run_previous', written in one batch, so the cloud holds both or neither; its version, else 0 */
-  async packInto(B, lane, save, stamp){ const {head, parts} = await pack(save); if (stamp) head.serverAt = this.F.serverTimestamp();
+  async packInto(B, lane, save, stamp){ const {head, parts} = await pack(save, null, {part: this.partCap}); if (stamp) head.serverAt = this.F.serverTimestamp();
     parts.forEach((z, i) => B.set(this.lane(`${lane}_p${i + 1}`), {v: head.v, i: i + 1, n: parts.length, z}));
     B.set(lane === 'run' && this.runRef ? this.runRef : this.lane(lane), head); return head; }
   async swapLanes(runSave, prevSave){
@@ -123,6 +123,10 @@ export class Cloud {
   /* the title screen stays up until there is an account; offline, a device that has signed in before may play on */
   get gate(){
     if (this.mode === 'off' || this.mode === 'google') return false;
+    // (iq-m5-330c) once signed in this session, a reconnect (the app back from the background, the connection waking) never
+    // holds the game: it held the realm's clock still while a contract under way played on, so the header's time stood
+    // while the dungeon's ran, and a night inside looked as if only one clock sped up
+    if (this.had && (this.mode === 'connecting' || this.mode === 'error')) return false;
     if (this.mode === 'error' || (this.mode === 'connecting' && this.slow)) return !this.knownAccount;
     return true;
   }
@@ -174,7 +178,7 @@ export class Cloud {
     let last = null; try { last = localStorage.getItem('ironquill.uid'); } catch (e) {}
     if (last && last !== u.uid){ this.h.setBase(0, null); writeSync({uid: u.uid}); }
     try { localStorage.setItem('ironquill.uid', u.uid); } catch (e) {}
-    this.user = u; this.mode = 'google'; this.status = 'SYNCING';
+    this.user = u; this.mode = 'google'; this.had = true; this.status = 'SYNCING';
     const {doc, onSnapshot} = this.F;
     this.runRef = doc(this.db, 'guilds', u.uid, 'lanes', 'run');
     this.leaseRef = doc(this.db, 'guilds', u.uid, 'lanes', 'lease');
@@ -331,7 +335,7 @@ export class Cloud {
     this.flushing = true;
     let w = null;
     try {
-      const uid = this.user.uid, P = await inTime(pack(payload), CONFIRM.write); w = this.writeSave('run', payload, true, P); this.sentAt = Date.now();      /* (packed first: handed to Firestore at once, so saves reach the cloud in the order they were made) */
+      const uid = this.user.uid, P = await inTime(pack(payload, null, {part: this.partCap}), CONFIRM.pack); w = this.writeSave('run', payload, true, P); this.sentAt = Date.now();      /* (packed first: handed to Firestore at once, so saves reach the cloud in the order they were made) */
       const I = this.inflight = {w, at: Date.now(), kicks: 0}, mine = () => this.inflight === I;
       w.then(() => { if (this.user && this.user.uid === uid) this.landed(v, L.seed, payload);      /* (iq-m5-289) taken late, after the wait ran out: still ours, the base moves on */
           this.landedAt = Date.now(); if (!mine()) return; this.inflight = null; clearTimeout(this.stallT); this.status = 'SAVED'; this.lastErr = null; this.backoff = 5000; if (this.queued) setTimeout(() => this.flush(), 0); },
@@ -342,13 +346,16 @@ export class Cloud {
         this.status = typeof navigator !== 'undefined' && navigator.onLine === false ? 'OFFLINE' : 'RETRYING'; note('push', e.code); this.lastErr = {code: e.code, at: Date.now(), kind: 'push'};
         this.queued = true; const now = Date.now(); if (!this.landedAt || now - (this.resumedAt || 0) < 60000 || now - this.landedAt > STALL.again[0]) this.kick();      /* (woken at once only when nothing has landed for a while or the app has just come back, where an iPhone's stream hangs; a slow upload while saves land is let run) */
         this.stalled(this.inflight); }
+      else if (!w && e && e.code === 'deadline-exceeded'){ this.queued = true; clearTimeout(this.retryT); this.retryT = setTimeout(() => this.flush(), this.backoff); }      /* (iq-m5-330c: packing slow on a busy phone is no refusal: tried again, the light amber, waiting) */
       else if (!w) this.failed(e);      /* (the pack failed: tried again after the backoff; a write refused is said by its own handler above) */
       this.flushing = false; return;
     }
     this.flushing = false; if (this.queued) setTimeout(() => this.flush(), 0);
   }
   /* a write refused or a pack that failed: said, and tried again after the backoff (doubling to two minutes) */
-  failed(e){ this.queued = true; this.status = typeof navigator !== 'undefined' && navigator.onLine === false ? 'OFFLINE' : 'RETRYING'; note('push', (e && (e.code || e.message)) || 'failed'); this.lastErr = {code: (e && (e.code || e.message)) || 'failed', at: Date.now(), kind: 'push'};
+  failed(e){ const code = String((e && (e.code || e.message)) || '').replace(/^firestore\//, '');
+    if (/invalid-argument|too large|exceeds|payload/i.test(code + ' ' + ((e && e.message) || ''))) this.partCap = Math.max(PART_MIN, Math.floor((this.partCap || PART)/2));      /* (iq-m5-330c: refused as written: the next try in smaller parts, so a save always finds a form the cloud takes) */
+    this.queued = true; this.status = typeof navigator !== 'undefined' && navigator.onLine === false ? 'OFFLINE' : 'RETRYING'; note('push', (e && (e.code || e.message)) || 'failed'); this.lastErr = {code: (e && (e.code || e.message)) || 'failed', at: Date.now(), kind: 'push'};
     clearTimeout(this.retryT); this.retryT = setTimeout(() => this.flush(), this.backoff); this.backoff = Math.min(120000, this.backoff*2); }      // (its own name: it once took the place of retry(), the error card's button)
   /* (iq-m5-324a) a save still on its way after the long waits: the connection restarted again (a stream that hung when the app
      came back), never sooner, so a slow upload is never begun again from its first byte every few seconds */

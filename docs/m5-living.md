@@ -6230,3 +6230,59 @@ stood around", and "the dog or wolf looking monsters look like shite".
   reports the corner and the one-tick rally.
 - Shots: `node tools/shots330c.cjs <dir> [port]`; committed under `docs/shots/end330c/`.
 - **From the full tier (23 Nov, the same build):** the changelog line no longer points at a screen without a button (dead-end rule); the jeweller's page arrows sit a thumb's tap apart with wider hits (`view/counterscene.js`: two 18-wide hits side by side tapped 29 CSS px on the Pro Max); a great beast's ask card draws once a frame (`view/beastcard.js`: a second copy lower down laid its buttons over the first's on the installed iPhone 17 Pro), and the UI audit's beast states leave no beast to come back after them. The charges over 3.2 paces a second and across a wall cell, and the road scene's still cultist mage, fail on main too (other numbers, the same faults): left to their owners.
+
+### iq-m5-330c, part two: the user's live game (23 Nov, a Grade III Rift, the Company at level 20)
+- **The dungeon's card** (`src/view/dungeoncard.js`, drawn by `view/hud.js`): "GRADE III · FLOOR 3 · 16:58 INSIDE"; the master
+  "waits deeper: a Deathmark fight" (or on this floor), else its level and name; a Rift's or Heat's modifiers by what they do
+  ("A Hollow Rift: its elites spread sickness that halves healing; the foes are hardier"), from `sim/heat.js MOD_SHORT`, which
+  every modifier the dial, the ladder and a Rift can lay must have; the weather below by cause and effect (`WX_CARD`: rain
+  seeping in, the flooded low rooms, fog, marsh vapour, ash, frost, drafts); a night's camp; "71 foes slain". Each line opens
+  its tip (four new tips with HOWs: the grade and floor, the master, the weather below, the slain); the card grows. Rule line
+  "The dungeon's card" and its ledger entry; the UI audit's state `run-card-worst` (a Rift of three, the flood, a night, a
+  Deathmark, four-figure slain).
+- **The night's camp on the party's side:** a camp spot is taken only where the party can walk from where its leader stands
+  without crossing a span, a chasm or a puzzle's cells (`sim/dungeoncamp.js crossCells`, `sideFrom`); none on this side, it
+  waits and looks again (as when no spot is found). Nights' places change, so contracts with nights play a little
+  differently; determinism holds.
+- **The two clocks:** measured in the real game (`tools/clocks330c.cjs`: a contract played to a night's sleep inside, then
+  the realm's clock and the contract's read over real seconds): both run 6 a second at speed 1, four times the game's pace,
+  together; the header's 10-minute steps then turn about every two seconds. The one gate that held one clock and not the
+  other was the cloud's (`net/cloud.js gate`, read by `hallTime` but not by the contract's accumulator); it is true only
+  while the cloud first connects, never mid-session, so it is unlikely to be what the user saw, but both clocks now wait on
+  it alike and it never holds the game once signed in (`had`). Held by the static check "both clocks, the same gates and
+  pace" and the browser check. If the header is seen standing again, a screenshot of the two will say which.
+- **The Company card's buttons** (`view/hud.js`, the realm's Company card): the chips flow into rows that fill the width
+  (two rows on the road: CHANGE DESTINATION and CHANGE NEXT STOP, then QUESTS, PACK, SQUADS), never a row of one under a row
+  that could spare one; with three rows or more each chip is drawn a thumb tall less the gap, so rows sit the same gap
+  apart as chips in a row (`CO_GAP`, `coChipH`; `header.js chip` takes a height). The UI audit fails two rows of plates in
+  one column with nothing between them more than half again a button's height apart ("button rows ... apart"); on the old
+  layout it flagged the road card, the hall's and the town's are clean.
+- **The lair door** (`view/hud.js`, `main.js onDoor`, `sim/run.js doorStep`): the Steward's call a line of its own
+  ("The Steward says: go in."), the two buttons drawn alike so neither looks chosen, under GO IN "Fight <master> now" and
+  under FALL BACK "Leave with part of the finds; come back later", the bar labelled "Goes ahead by itself in 9 s: the
+  Steward's call". The countdown runs (the card no longer stops the clock); left alone, the Steward's call goes ahead. A
+  press asks first ("Fall back now? You leave with part of the finds, and can come back later." CONFIRM / NOT YET), time
+  standing still while it asks; CONFIRM acts on the next tick, the choice and its tick kept in the run's options
+  (`ropts.door`, `ropts.doorAt`, `run.doorAt`) so a replay goes the same; NOT YET goes back to the card, the countdown where
+  it was. UI audit `lair-door`, `lair-door-ask`; `tools/cardpress113.cjs` presses each button and CONFIRM.
+- **The lair door only at the door:** the card came up on floor 4 in a room with a key on a pedestal: `decide` began the
+  door the moment the lair's room came into sight (`arenaSeen`), wherever the party stood. Now `decide` sets `run.toDoor`;
+  `pickGoal` walks the party to the doorway of the master's room it reaches by the shortest walk (`doorGoal`, a pace and a
+  half outside, facing in), the leader waits there for the rest (`DOOR_GATHER`: within 4 paces, 25 s at most), and only
+  then `startDoor`; a barred way is worked first (the rest of the floor meanwhile), and with no way there at all after
+  240 s the card comes where they are. Check `sim:the lair door's card only at the lair's door` (`tools/police/dcard330c.mjs
+  door`: the party's distance to the doorway as the card begins; the old way failed it, the Ashfen Barrows' floor 4 card 14
+  paces from the door), in the preflight tier too.
+- **The cloud save** (the red "The cloud did not take the last save; trying again" through a dungeon and onto the map): the
+  red line is shown only for a write the cloud refused or a pack that failed (a slow upload is amber since iq-m5-324a). A
+  fake Firestore with the real one's limits (`tools/cloudlimits330c.mjs`: a document's size by Firestore's own rules under
+  1 MiB, UTF-8 strings, no undefined field, no array inside an array, a batch of 500 writes and 10 MiB, the rules' 40
+  fields) takes a late guild's save inside a dungeon (the guild and its copy at the contract's start, about 117 KB the
+  document), a far larger one in parts and a plain-JSON one: no limit is reached by any save the game makes. So the refusal
+  was not the save's size or form; what remains is a refusal by code (the rules, the account) or packing that ran past the
+  20-second wait on a busy phone, which was counted as a refusal. Changes: packing slow is no longer a refusal (its own
+  two-minute wait, then tried again, amber); a write refused as written (invalid-argument or a size) is tried again in
+  smaller parts, halving down to 75,000 bytes, so it finds a form the cloud takes; plain JSON parts are cut by their UTF-8
+  bytes and never inside a character's two halves (`cloudform.js cutParts`); the red line names the cloud's own code
+  ("... (permission-denied); trying again"), so the next screenshot says the rest. The save is never lost: it is kept on
+  the device first. `tools/cloudlimits330c.mjs` runs with the cloud checks (`tools/police/cloud289.mjs`).

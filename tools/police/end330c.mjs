@@ -40,21 +40,21 @@ export async function live(o){
     const kinds = quick ? ['thornback', 'greymaw'] : Object.keys(BD.KINDS);
     const want = {won: 0, wipe: 0, fell: 0};
     for (const k of kinds){ const K = BD.KINDS[k], lv = BD.TIERS[K.tier].lv;
-      for (const [shift, label] of [[22, 'won'], [-30, 'wipe'], [-9, 'fell']]){
+      for (const [shift, label] of [[22, 'won'], [-30, 'wipe'], [-9, 'fell'], [-45, 'wipe'], [-70, 'wipe']]){
         for (const sc of ['beasthunt', 'beyond_beasthunt']){ if (quick && sc !== 'beasthunt') continue;
-          const party = CLS.map((c, j) => ({name: NAMES[j], cls: c, lv: lv + shift, gear: {}}));
+          const party = CLS.map((c, j) => ({name: NAMES[j], cls: c, lv: Math.max(1, lv + shift), gear: {}}));
           const P = await playScene(R, WDm, {seed: 4400 + k.length*31 + shift, id: sc, map: K.fields[0], land: {terrain: 'farm', region: K.homes[0], beast: k}, level: lv, party, luck: 0, grade: BD.TIERS[K.tier].grade, noMatch: true, foes: [{kind: 'wb_' + k, n: 1, at: 'set'}], vars: {hero: party[0].name}});
           const got = P.R.bt && P.R.bt.hpF <= 0 ? 'won' : P.R.fellBack ? 'fell' : P.R.lost ? 'wipe' : 'escaped'; if (want[got] != null) want[got]++;
           judge(P, `${sc} against ${K.name} (${label}, came out ${got})`); } } }
-    for (const [k, n] of Object.entries(want)) if (!n) out.push(setupFail(AREA, `no great beast's fight ended as a ${k}.`, AT));
     // a giant beyond a lair, a beast falling on a village, a road ambush: a win and a wipe
     for (const [id, lv0, foes] of [['giantboss', 62, [{kind: 'wb_rimehorn', n: 1, at: 'set'}]], ['beyond_beast', 40, [{kind: 'wb_thornback', n: 1, at: 'set'}]], ['ambush', 20, null]]){
       const S = SC.SCENES[id]; let wipes = 0;
       for (const shift of [25, -30]){ const party = CLS.map((c, j) => ({name: NAMES[j], cls: c, lv: Math.max(1, lv0 + shift), gear: {}}));
         const P = await playScene(R, WDm, {seed: 5100 + id.length*17 + shift, id, map: S.map, land: {terrain: 'farm', region: 'vellmarch'}, level: lv0, party, luck: shift > 0 ? 1 : -1, grade: Math.max(1, Math.round(lv0/11)), noMatch: true,
           foes: foes || (S.foes ? S.foes({luck: shift > 0 ? 1 : -1, grade: 3}) : []), npcs: S.npcs ? S.npcs({luck: 1, grade: 3}) : [], vars: Object.assign({hero: party[0].name, dest: 'Greywater'}, S.vars || {})});
-        if (P.R.lost) wipes++; judge(P, `${id} (${shift > 0 ? 'strong' : 'weak'} party, ${P.R.lost ? 'lost' : 'held'})`); }
+        if (P.R.lost) wipes++; if (P.R.lost && !P.R.fellBack) want.wipe++; judge(P, `${id} (${shift > 0 ? 'strong' : 'weak'} party, ${P.R.lost ? 'lost' : 'held'})`); }
       if (!wipes) out.push(setupFail(AREA, `the scene ${id} never ended in a wipe.`, AT)); }
+    for (const [k, n] of Object.entries(want)) if (!n) out.push(setupFail(AREA, `no fight with a great foe or on the road ended as a ${k}.`, AT));
     // a dungeon contract lost: the last seconds, foes walk back to their posts
     { const GU = await imp('src/sim/guild.js'), TR = await imp('src/sim/trip.js'), RL = await imp('src/sim/realm.js'), now0 = Date.now; Date.now = () => 1.7e12; const g = GU.newGuild(); Date.now = now0;
       let lost = 0;

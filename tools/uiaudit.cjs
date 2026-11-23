@@ -38,7 +38,8 @@ const STATES = [
   // the lair door's card (GO IN / FALL BACK), the rules ledger's gap held by eye till iq-m5-192: drawn over the dungeon with the Steward's call
   // a skill's name and the numbers of its blows on one foe at once (iq-m5-324a, the user: drawn over each other, neither readable)
   ['floats', `q.hud.modal = null; const r = q.run, V = q.view, f = (r.foes.find(z => z.alive) || r.heroes[0]); V.nums.push({id: f.id, foe: !!r.foes.includes(f), x: f.x, y: f.y, t: .2, n: 'GREAT CLEAVE', skill: true, dx: 0, dy: 12, follow: true, life: 9}, {id: f.id, foe: !!r.foes.includes(f), x: f.x, y: f.y, t: .2, n: 128, dmg: true, dx: 0, dy: 12, follow: true, life: 9, crit: true}, {id: f.id, foe: !!r.foes.includes(f), x: f.x, y: f.y, t: .2, n: 64, dmg: true, dx: 0, dy: 10, follow: true, life: 9}); await new Promise(z => setTimeout(z, 200));`],
-  ['lair-door', `q.hud.modal = null; q.hud.banner = null; q.hud.toast = null; const r = q.run; r.state = 'run'; r.bossName = r.bossName || 'The Bone Warden'; r.door = {t: 8, call: {word: 'grim', back: true}, odds: .41}; r.doorPick = null; await new Promise(z => setTimeout(z, 300));`],
+  ['lair-door', `q.hud.modal = null; q.hud.banner = null; q.hud.toast = null; const r = q.run; r.state = 'run'; r.bossName = r.bossName || 'The Bone Warden'; r.door = {t: 8, call: {word: 'grim', back: true}, odds: .41}; r.doorPick = null; r.doorAt = null; q.hud.doorAsk = null; await new Promise(z => setTimeout(z, 300));`],
+  ['lair-door-ask', `q.hud.modal = null; q.hud.banner = null; q.hud.toast = null; const r = q.run; r.state = 'run'; r.bossName = r.bossName || 'The Bone Warden'; r.door = {t: 8, call: {word: 'grim', back: true}, odds: .41}; r.doorPick = null; r.doorAt = null; q.hud.doorAsk = 'back'; await new Promise(z => setTimeout(z, 300));`],      // (the confirmation a press asks first, iq-m5-330c)
   ['guild', `if (q.run) q.run.door = null; q.hud.open({k: 'guild'}); q.guild.charter.edicts = ['servants', 'cleric', 'potions']; q.hud.edictInfo = 'Clear servants first: Kill a boss\\'s summoned servants before the boss.';`],
   ['roster', `q.hud.open({k: 'roster'});`],
   ['hall', `const G = q.guild; G.gold = 9000; G.materials = {scrap: 40, dust: 20, essence: 4, ember: 1}; G.rooms = {barracks: 1, tavern: 2, vault: 1}; if (!G.project){ const m = await import('/src/sim/hall.js'); m.startProject(G, 'infirmary', {materials: true}); G.project.objectives[0].accepted = true; } q.hud.open({k: 'build', back: 'hallmap'});`],
@@ -569,6 +570,7 @@ const STATES = [
   ['hallmap-emeritus-done', `const G = q.guild, W = JSON.parse(window.__emWas || 'null'); q.hud.npc = null; if (W){ G.rooms = W.rooms; G.realm.rank = W.rank; } window.__emWas = null; q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 600));`],
   // (last: it leaves a contract under way, so no later state is drawn over its result card)
   ['run-six', `const G = q.guild; q.hud.open(null); q.hud.modal = null; const T = G.realm.trip || (G.realm.trip = {}); T.party = G.company.members.filter(n => G.heroes[n]).slice(0, 6); T.phase = 'home'; T.place = 'hall'; q.testRun({seed: 4250, site: 'palewatch'}); q.step(30); q.hud.modal = null; q.hud.toast = null;`],
+  ['run-card-worst', `const G = q.guild; q.hud.open(null); q.hud.modal = null; const T = G.realm.trip || (G.realm.trip = {}); T.party = G.company.members.filter(n => G.heroes[n]).slice(0, 4); T.phase = 'home'; T.place = 'hall'; q.testRun({seed: 4251, site: 'palewatch'}); q.step(20); const put = () => { const r = q.run; if (!r) return; r.heat = {n: 3, rift: true, mods: ['aura:rot', 'fortified', 'hollow']}; r.weather = {k: 'flood', strength: 1}; r.deathmarkOn = true; r.slain = 1234; r.cardBusy = true; }; put(); const iv = setInterval(put, 30); setTimeout(() => clearInterval(iv), 8000); q.hud.modal = null; q.hud.toast = null;`],      // the dungeon's card at its fullest: a Rift, the weather, a night's words, a Deathmark (iq-m5-330c)
 ];
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
@@ -631,6 +633,15 @@ const STATES = [
           for (const b of A.fills || []) if (b.cv === t.cv && b.seq < t.seq && mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h && t.y >= b.y - 2 && t.y + t.h <= b.y + b.h + 2 && (!f || b.seq > f.seq)) f = b;
           if (f && (t.x < f.x - 1 || t.x + t.w > f.x + f.w + 1)) spill.push(`"${t.str}" runs out of its ${f.w}x${f.h} box at ${f.x},${f.y}`); }
         for (const s of spill) edge.push(s);
+        // rows of buttons on a card evenly laid (iq-m5-330c, the user: "big uneven gaps between its button rows"): two rows of
+        // plates one above the other in the same column, nothing between them, more than half again a button's height apart
+        { const P = A.boxes.filter(bx => bx.n === 'plate' && bx.h >= 10 && bx.h <= 40 && bx.w < W*.7), rows = new Map();
+          for (const bx of P){ const k = Math.round(bx.y); const r = rows.get(k) || []; r.push(bx); rows.set(k, r); }
+          const R = [...rows.entries()].filter(([, r]) => r.length >= 2 || r[0].w > 40).sort((a, b) => a[0] - b[0]);
+          for (let i = 0; i + 1 < R.length; i++){ const [ya, ra] = R[i], [yb, rb] = R[i + 1], ha = Math.max(...ra.map(b => b.h)), x0a = Math.min(...ra.map(b => b.x)), x0b = Math.min(...rb.map(b => b.x));
+            const gap = yb - (ya + ha); if (Math.abs(x0a - x0b) > 2 || gap <= 0) continue;
+            const between = T.some(t => t.y > ya + ha && t.y + t.h < yb && t.x < x0a + 200 && t.x + t.w > x0a);
+            if (!between && gap > Math.max(10, ha*1.5) && gap < ha*6) edge.push(`button rows ${Math.round(gap)} apart at ${x0a},${ya} (the buttons ${ha} high): lay them evenly, the gap between rows as between buttons`); } }
         // faint words written straight over the scene with nothing under them (iq-m5-062, the user: the hall's "8 at home
         // · 4 out" sat bare on the grass): on a map screen, a line in the faint colour must sit on a plate, panel or box
         if (!q.hud.modal || ['hallmap', 'realm', 'town', 'camp'].includes(q.hud.modal.k)) for (const t of T){ if (t.col !== '#6f6888' || !t.cv || t.alpha < .5) continue; const mx = t.x + t.w/2, my = t.y + 3;

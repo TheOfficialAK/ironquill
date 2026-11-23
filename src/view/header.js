@@ -37,7 +37,8 @@ function saveState0(h, cloud){
     if (st === 'RETRYING' && cloud.lastErr && /resource-exhausted/.test(String(cloud.lastErr.code))){ const why = cloud.errorLine;      /* (the cloud's own daily allowance: said as it is) */
       return {col: RED, problem: 'The cloud\'s allowance for today is used up: saved on this device.', where: `Saved on this device; the cloud copy for ${who} is tried again later.${why ? ` The cloud said: ${why}.` : ''}`}; }
     if (st === 'RETRYING'){ const why = cloud.errorLine;      // (iq-m5-131: the real error, in plain words, with its code and time)
-      return {col: RED, problem: 'The cloud did not take the last save; trying again.', where: `Saved on this device; the cloud copy for ${who} is being retried.${why ? ` The cloud said: ${why}.` : ''}`}; }
+      const code = cloud.lastErr ? String(cloud.lastErr.code || '').replace(/^firestore\//, '').slice(0, 24) : '';      /* (iq-m5-330c: the cloud's own word on the line itself, so a screenshot says why) */
+      return {col: RED, problem: `The cloud did not take the last save${code ? ` (${code})` : ''}; trying again.`, where: `Saved on this device; the cloud copy for ${who} is being retried.${why ? ` The cloud said: ${why}.` : ''}`}; }
     { const W = cloud.waitWords && cloud.waitWords(who); if (W) return {col: AMBER, problem: W.problem, where: W.where}; }      // (iq-m5-282) waiting long for the cloud: said, and why (net/cloud.js waitWords)
     if (st === 'SYNCING' || saving) return {col: AMBER, where: `Saving to the cloud for ${who}.`};
     return {col: GREEN, where: `Saved in the cloud for ${who}, and on this device.`}; }
@@ -92,7 +93,7 @@ export function speedBox(h, g, x, y, w){
   return y + 18;
 }
 /* a chip: a small plate with a label, tapped for fn; returns its width */
-export function chip(h, g, x, y, label, fn, col){ const w = textWidth(label) + 12; nine(g, 'plate', x, y, w, 14, 4); T(g, label, x + w/2, y + 4, col || GOLD, 'center'); if (fn) h.hits.push({x: x - 2, y: y - 4, w: w + 4, h: 22, fn}); return w; }      /* (iq-m5-275: 22 high, so a chip with no free space round it is still 40 CSS px on the 17 Pro) */
+export function chip(h, g, x, y, label, fn, col, ht){ const w = textWidth(label) + 12, H = ht || 14; nine(g, 'plate', x, y, w, H, 4); T(g, label, x + w/2, y + Math.round((H - 14)/2) + 4, col || GOLD, 'center'); if (fn) h.hits.push({x: x - 2, y: y - 4, w: w + 4, h: Math.max(22, H + 8), fn}); return w; }      /* (ht: a taller chip, its words in the middle: rows of chips laid evenly, iq-m5-330c) */      /* (iq-m5-275: 22 high, so a chip with no free space round it is still 40 CSS px on the 17 Pro) */
 /* a small bar: v from 0 to 1 */
 export function bar(g, x, y, w, v, col){ g.fillStyle = '#121018'; g.fillRect(x, y, w, 4); g.fillStyle = col || '#c9a24a'; g.fillRect(x + 1, y + 1, Math.round((w - 2)*Math.max(0, Math.min(1, v))), 2); }
 export { CREAM, DIM, FAINT, GOLD, RED, GREEN };

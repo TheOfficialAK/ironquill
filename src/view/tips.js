@@ -86,6 +86,7 @@ import { WEAR_TIPS } from '../sim/wear.js';
 import { READ_TIPS } from '../sim/itemread.js';
 import { CAMP_TIPS } from '../sim/campnight.js';
 import { DCAMP_TIPS } from '../sim/dungeoncamp.js';
+import { DCARD_TIPS } from './dungeoncard.js';      // the dungeon's card, line by line (iq-m5-330c)
 import { TOME_TIPS } from '../sim/tomebook.js';      // TOMES AND DEEDS (iq-m5-312)
 import { deedTips } from '../sim/deeds.js'; import { FAME_TIPS } from '../sim/fame.js'; import { COLL_TIPS } from '../sim/collections.js';      // collections (iq-m5-191)      // camping inside a long dungeon (iq-m5-130)
 import { TREASURY_TIPS } from '../sim/treasury.js';
@@ -700,7 +701,7 @@ const HOW = {
   contract: 'Pick a site as the Company\'s next stop, or let the Steward choose; squads take their own.',
   grade: 'Each grade opens with a rank and must be charted by the Map Room.',
   deathmark: 'Every Grade III or harder site ends in one. Win it to clear the site; a win also counts as a deed of legend.',
-  lairDoor: 'When you are watching, a card asks GO IN or FALL BACK; otherwise the Steward\'s call by the Charter stands.',
+  lairDoor: 'When you are watching, a card says the Steward\'s call and counts down: tap GO IN or FALL BACK, then CONFIRM, to choose yourself; left alone, his call goes ahead when the bar runs out.',
   lieutenant: 'The party fights it on its own; beat it to go down. Tap it in a fight to read its moves, its signature move last. Heroes learn to step out of a lash or a burst and to cut a mending rite short with a bash or a pinning shot.',
   boss: 'The party fights it on its own. The Archive passes what one party learned of a boss to the heroes at home.',
   floors: 'Set by the grade: one floor at Grade I, up to five at Grade VII and VIII.',
@@ -861,6 +862,7 @@ addTips(TYPE_TIPS);      // armour by type (iq-m5-242)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
 addTips(MECH_TIPS);      // a master's ways by grade (iq-m5-226)
 addTips(BEAST_TIPS);      // the great beasts, the hunt, giants beyond the lair (iq-m5-277)
+addTips(DCARD_TIPS);      // the dungeon's card's lines (iq-m5-330c)
 addTips(HUNT_TIPS);      // the beast's card, the HUNTS board, the fights to watch again (iq-m5-330)
 addTips(SIGHT_TIPS);      // sights by the roads (iq-m5-309)
 addTips(TOGETHER_TIPS); addTips(ROOM_TIPS);      // pacts, allies' calls, teamwork, the coalition, the waiting room (iq-m5-291)

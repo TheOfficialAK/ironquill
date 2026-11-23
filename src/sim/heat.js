@@ -111,6 +111,18 @@ export const goldK = n => 1 + HEAT_TUNE.gold*(n || 0);
 export const findK = n => 1 + HEAT_TUNE.find*(n || 0);
 /* "Heat 2: Cursed, Hunted" (the contract card, the dungeon's header) */
 export function heatWords(heat){ if (!heat || !heat.n) return ''; return `${heat.rift ? 'Rift' : 'Heat ' + heat.n}: ${heat.mods.map(k => (heatInfo(k) || {name: k}).name).join(', ')}`; }
+/* what each modifier does, in a few plain words, for the dungeon's card (iq-m5-330c, the user: "the header card is vague"):
+   every modifier the Heat dial, the unlock ladder or a Rift can lay has its words here (held by tools/police/dcard330c.mjs) */
+export const MOD_SHORT = {'mod:dark': 'less light, shorter sight', 'mod:cursed': 'healing a fifth weaker', 'mod:burning': 'fire flares underfoot',
+  'mod:flooded': 'slow wading in the low rooms', 'mod:collapsing': 'the roof falls once its guardian dies', 'mod:echoing': 'the slain may rise as shades',
+  'aura:fire': 'its elites burn those beside them', 'aura:frost': 'its elites slow those near them', 'aura:rot': 'its elites spread sickness that halves healing',
+  'aura:shadow': 'its elites drain those beside them', 'aura:thorns': 'its elites cut whoever strikes them', 'aura:storm': 'its elites throw lightning',
+  'aura:blood': 'its elites mend their kin', 'aura:hallow': 'its elites shield their kin from harm', 'aura:void': 'its elites drag heroes to them',
+  fortified: 'the foes are hardier', rations: 'the packs went in light', hunted: 'an elite stalks the party', tyrant: 'the master has one more trick',
+  riftborn: 'the foes are tougher', hollow: 'draughts and bandages do less'};
+export const modShort = k => MOD_SHORT[k] || ((heatInfo(k) || {}).name || k).toLowerCase();
+/* the card's line: "A Hollow Rift: its elites spread sickness that halves healing; the foes are hardier" */
+export function heatCardLine(heat){ if (!heat || !heat.n) return ''; return `${heat.rift ? 'A Hollow Rift' : 'Heat ' + heat.n}: ${heat.mods.map(modShort).join('; ')}`; }
 /* the step's words on the Charter's dial */
 export const STEP_WORDS = ['Off: contracts as they come', 'One modifier: a little more to it, a little more in the packs home', 'Two modifiers', 'Three modifiers: hard going', 'Four modifiers: for a strong Company', 'Five modifiers: a real test'];
 

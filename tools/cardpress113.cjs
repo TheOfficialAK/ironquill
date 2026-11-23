@@ -53,11 +53,13 @@ const PORT = process.argv[2] || process.env.PORT || '8765';
       await p2.touchscreen.tap(at.x, at.y); await p2.waitForTimeout(300);
       const ans = await p2.evaluate(() => { const A = window.__iq.guild.realm.seatAsk; return A ? A.answer || null : 'gone'; });
       if (!ans || ans === 'gone' && label !== 'TAKE') fails.push(`${phone} seat: ${label} tapped, the seat's question was not answered (${ans})`); }
-    const door = `if (!q.run || q.run.result) q.testRun({seed: 4242, site: 'ashfen', level: 2}); q.step(30); q.hud.modal = null; q.hud.toast = null; q.hud.banner = null; const r = q.run; r.state = 'run'; r.bossName = 'Dreera the Silk-Mother'; r.door = {t: 12, call: {word: 'good', back: false}, odds: .7}; r.doorPick = null;`;
+    const door = `if (!q.run || q.run.result) q.testRun({seed: 4242, site: 'ashfen', level: 2}); q.step(30); q.hud.modal = null; q.hud.toast = null; q.hud.banner = null; const r = q.run; r.state = 'run'; r.bossName = 'Dreera the Silk-Mother'; r.door = {t: 12, call: {word: 'good', back: false}, odds: .7}; r.doorPick = null; r.doorAt = null; q.hud.doorAsk = null;`;
     for (const [label, want] of [['GO IN', 'in'], ['FALL BACK', 'back']]){
       await p2.evaluate(async js => { const q = window.__iq; await (new Function('q', 'return (async () => {' + js + '})()'))(q); await new Promise(r => setTimeout(r, 600)); }, door);
       const at = await find2(label); if (!at){ fails.push(`${phone} lair door: ${label} not drawn`); continue; }
       await p2.touchscreen.tap(at.x, at.y); await p2.waitForTimeout(300);
+      { const early = await p2.evaluate(() => window.__iq.run && window.__iq.run.doorPick); if (early) fails.push(`${phone} lair door: ${label} acted before it was confirmed`);      /* (iq-m5-330c: a press asks first) */
+        const cf = await find2('CONFIRM'); if (!cf){ fails.push(`${phone} lair door: ${label} tapped, no CONFIRM asked`); continue; } await p2.touchscreen.tap(cf.x, cf.y); await p2.waitForTimeout(300); }
       const got = await p2.evaluate(() => window.__iq.run && window.__iq.run.doorPick); if (got !== want) fails.push(`${phone} lair door: ${label} tapped, the pick was ${got}`); }
     if (e2.length) fails.push(`${phone}: page errors: ` + [...new Set(e2)].slice(0, 3).join(' | '));
     await c2.close(); }

@@ -781,7 +781,7 @@ function frameBody(now){
   const still = speed === 0, vdt = still ? 0 : dt; if (!still) vclock += dt; const vt = vclock;
   SKY = skyNow(guild, vdt);      // the sky, eased once a frame for every view (view/wxmix.js)
   const L = live();
-  if (L && !(run.epic && !epicWatched) && !paused && !catchUp && !hud.deciding) acc += dt * speed * PACE * campPace();      /* (the one pace hallTime gives the realm's clock: asleep in the dungeon both run DCAMP.pace faster together, and while a scene is watched both keep the game's own pace; the dungeon had run four times faster alone then, iq-m5-324b) */      // (an epic's deep waits while the player looks elsewhere, iq-m5-187)      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
+  if (L && !(run.epic && !epicWatched) && !paused && !catchUp && !hud.deciding && !cloud.gate) acc += dt * speed * PACE * campPace();      /* (the one pace hallTime gives the realm's clock: asleep in the dungeon both run DCAMP.pace faster together, and while a scene is watched both keep the game's own pace; the dungeon had run four times faster alone then, iq-m5-324b) */      // (an epic's deep waits while the player looks elsewhere, iq-m5-187)      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
   let n = 0; const NCAP = Math.ceil(40*Math.max(1, dt*60));      // (the steps a frame may take grow with the time since the last drawn one: at 30 or 5 frames a second the sim keeps real time, iq-m5-281)
   if (L) while (acc >= DT && n < NCAP){ step(run); noteHeard(run); view.ingest(run); soundHear(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
   else acc = 0;
@@ -1148,7 +1148,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   // a street or town event playing in a town: go there (if need be) and follow it (view/townstage.js)
   hud.onCompanyTown = place => { pendingCo = {place, n: 0}; };
   hud.onWatchHappen = (key, place) => { const p = place || hud.townPlace || 'town'; if (!hud.inTown || (hud.townPlace || 'town') !== p) hud.open({k: 'town', place: p}); pendingWatch = {key, place: p, n: 0}; };
-  hud.onDoor = k => { if (run && run.door){ run.doorPick = k; if (run.ropts) run.ropts.door = k; save(); } };      // the lair door: your word, kept in the run's options so a replay goes the same way
+  hud.onDoor = k => { if (run && run.door){ run.doorPick = k; run.doorAt = run.tick; if (run.ropts){ run.ropts.door = k; run.ropts.doorAt = run.tick; } save(); } };      // the lair door: your word, confirmed, acting on the next tick; both kept in the run's options so a replay goes the same way (iq-m5-330c)
   hud.onWatch = () => { hud.open(null); hud.modal = null; };
   hud.onBelow = () => { if (raidRun){ const d = raidRun.d, r = raidRun.cam && raidRun.cam[0] >= d.raid.zoneX ? (hall.L && (hall.L.rooms.approach || hall.L.rooms.landing)) : hall.L && hall.L.rooms.vault; if (r){ raidCam.follow = null; raidCam.free = [r.x + r.w/2, r.y + r.h/2]; } return; } hall.toggleBelow(); };
   hud.onRaidFollow = id => { raidCam.follow = id; raidCam.free = null; };      // a tap on someone in the raid follows them

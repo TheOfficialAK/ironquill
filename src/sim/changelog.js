@@ -5,9 +5,9 @@
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
   {v: 'iq-m5-330c', date: '23 Nov', lines: [
-    'Losing to a great beast or a giant ends properly: it leaves the field, and the fallen come to one by one.',
-    'Each is helped up by a friend, then the party walks off the field together.',
-    'Wolves, hounds and the guild\'s dog are drawn again as real animals.',
+    'Losing to a great beast ends properly: it leaves the field, the fallen are helped up, and the party walks off together.',
+    'Wolves and hounds drawn as real animals; the dungeon\'s card explains each line; camps stay this side of a crossing.',
+    'The lair door\'s card waits for the party at the door, says what each choice does and asks you to confirm.',
   ]},
   {v: 'iq-m5-330b', date: '23 Nov', lines: [
     'Joint runs and guild raids are fought together: every party on the same floors, in dungeons laid larger for the crowd.',

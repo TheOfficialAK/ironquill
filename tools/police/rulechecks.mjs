@@ -69,7 +69,7 @@ export async function shut(o = {}){
 export async function clock(){
   const out = [], m = read('src/main.js'), at = 'src/main.js';
   if (!/function hallTime\(\)[\s\S]{0,300}if \([^)]*\bpaused\b[^)]*hud\.deciding\) return;/.test(m)) out.push(F('error', 'decisions', 'The hall\'s clock no longer waits while a decision card is up (hud.deciding).', at, 'Decisions and surprises (30 Oct): time stops while a decision card is waiting.'));
-  if (!/acc \+= [^;]*;/.test(m) || !/!paused && !catchUp && !hud\.deciding\)\s*acc \+=/.test(m)) out.push(F('error', 'decisions', 'A fight\'s ticks no longer wait for a decision card and the pause (the accumulator is not guarded by paused and hud.deciding).', at, 'The 24 points, 7: pausing pauses the whole game.'));
+  if (!/acc \+= [^;]*;/.test(m) || !/!paused && !catchUp && !hud\.deciding(?: && !cloud\.gate)?\)\s*acc \+=/.test(m)) out.push(F('error', 'decisions', 'A fight\'s ticks no longer wait for a decision card and the pause (the accumulator is not guarded by paused and hud.deciding).', at, 'The 24 points, 7: pausing pauses the whole game.'));
   if (!/\bvdt\b/.test(m)) out.push(F('warn', 'decisions', 'The scenes\' own clock (vdt) is gone: check a pause still stops every scene.', at));
   return out; }
 

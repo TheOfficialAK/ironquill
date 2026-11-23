@@ -104,7 +104,7 @@ export function nightWant(run, A){
   return true;
 }
 /* the cells round a room's doorways (the corridor mouths just outside it) */
-function mouthsOf(d, ri){ const r = d.rooms[ri], out = [];
+export function mouthsOf(d, ri){ const r = d.rooms[ri], out = [];
   for (let y = r.y - 1; y <= r.y + r.h; y++) for (let x = r.x - 1; x <= r.x + r.w; x++){
     if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) continue; if (x < 0 || y < 0 || x >= d.W || y >= d.H) continue;
     const i = y*d.W + x; if (d.tiles[i] !== 1 && d.tiles[i] !== 2 || d.roomOf[i] === ri) continue;
@@ -140,6 +140,18 @@ function walkFrom(run, x, y){ const d = run.d, W = d.W, out = new Int32Array(W*d
   for (let qi = 0; qi < q.length; qi++){ const i = q[qi], cx = i % W, cy = (i / W) | 0, v = out[i]; if (v >= DCAMP.reach*2) continue;
     for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx = cx + dx, ny = cy + dy, j = ny*W + nx; if (nx >= 0 && ny >= 0 && nx < W && ny < d.H && out[j] < 0 && passable(d, nx, ny, run.gateOpen)){ out[j] = v + 1; q.push(j); } } }
   return out; }
+/* the cells a party crosses only by a puzzle or a span (a bridge over a chasm, a fallen trunk, a puzzle's barrier or
+   ford): the night's camp is never on the far side of one from where the party stands (iq-m5-330c, the user: they crossed
+   a mossy trunk over a chasm, then came straight back over it to sleep) */
+export function crossCells(run){ const d = run.d, N = d.W*d.H, c = new Uint8Array(N);
+  for (let i = 0; i < N; i++) if ((d.bridge && d.bridge[i]) || (d.thin && d.thin[i]) || (d.chasm && d.chasm[i])) c[i] = 1;
+  for (const p of d.puzzles || []) for (const i of p.cells || []) if (typeof i === 'number') c[i] = 1;
+  return c; }
+/* where the party can walk without crossing one of them again (its own side) */
+export function sideFrom(run, x, y){ const d = run.d, W = d.W, X = crossCells(run), out = new Int32Array(W*d.H).fill(-1), s = Math.floor(y)*W + Math.floor(x), q = [s]; out[s] = 0;
+  for (let qi = 0; qi < q.length; qi++){ const i = q[qi], cx = i % W, cy = (i / W) | 0, v = out[i];
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx = cx + dx, ny = cy + dy, j = ny*W + nx; if (nx >= 0 && ny >= 0 && nx < W && ny < d.H && out[j] < 0 && !X[j] && passable(d, nx, ny, run.gateOpen)){ out[j] = v + 1; q.push(j); } } }
+  return out; }
 export function campSpot(run, A, n){
   const d = run.d, L = A.leader(); if (!L) return null; const bad = badCells(run), lx = Math.floor(L.x), ly = Math.floor(L.y);
   const foesIn = new Set(run.foes.filter(f => f.alive && !f.hidden && f.kind !== 'cage').map(f => d.roomOf[Math.floor(f.y)*d.W + Math.floor(f.x)]));
@@ -147,7 +159,7 @@ export function campSpot(run, A, n){
   d.rooms.forEach((r, i) => { if (!run.roomSeen || !run.roomSeen[i] || foesIn.has(i) || ['boss', 'vault', 'stairs', 'key'].includes(r.type) || (wet && wet.has(i)) || i === d.exit) return;
     const far = Math.hypot(r.cx - L.x, r.cy - L.y); if (far > DCAMP.reach) return;
     const links = (r.links || []).length, small = r.w*r.h <= 64; cand.push({i, r, s: far*.9 - (links <= 1 ? 14 : links === 2 ? 4 : 0) - (small ? 3 : 0)}); });
-  cand.sort((a, b) => a.s - b.s); let walk = null;
+  cand.sort((a, b) => a.s - b.s); let walk = null, side = null;
   for (const c of cand.slice(0, 6)){ const r = c.r, mouths = mouthsOf(d, c.i);
     // the middle: the floor cell with room round it, furthest from the doorways (a back wall to sleep against)
     let best = null;
@@ -158,6 +170,7 @@ export function campSpot(run, A, n){
     if (!best) continue; const bad2 = new Set(bad); for (const m of mouths) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) bad2.add(m + dy*d.W + dx);      // (a doorway and the cells by it kept clear: the barricade and the way out)
     const beds = bedsAt(run, best.x, best.y, n, bad2, c.i); if (!beds) continue;
     if (!A.reach([L.x, L.y], [best.x + .5, best.y + .5])) continue;
+    { const SD = side || (side = sideFrom(run, L.x, L.y)); if (SD[best.y*d.W + best.x] < 0) continue; }      /* (on the party's own side: never back over a span or a puzzle it just crossed) */
     { const WD = walk || (walk = walkFrom(run, L.x, L.y)), w = WD[best.y*d.W + best.x]; if (w < 0 || w > DCAMP.reach*1.5) continue; }      /* (near on the map but a long way round: one that walks faster lay down while the rest were still on the way, and ran back when the camp was given up; iq-m5-270) */
     return {room: c.i, x: best.x, y: best.y, beds, mouths}; }
   return null;

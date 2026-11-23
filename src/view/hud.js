@@ -27,6 +27,7 @@ import { isSettlement, placeById, PLACES, REGIONS, SERVICES } from '../sim/world
 import { spr, blit, nine, glow, big, tinted, META, atlas } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit, DRAWN, splitLines } from '../gfx/font.js';
 import { masterLines, nameLines } from './masterline.js';      // the dungeon card's master read whole (iq-m5-289)
+import { cardLines } from './dungeoncard.js';      // the dungeon's card in plain words (iq-m5-330c)
 import { T as TILE } from '../sim/dungeon.js';
 import { CLASSES, heroSheetStats } from '../sim/run.js';
 import { heroLayers } from './world.js';
@@ -126,7 +127,11 @@ import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHo
 import { the, The } from '../sim/words.js';
 import { statusStrip, speedBox, chip, bar as hbar, STRIP_H, clockLine } from './header.js';
 const CO_STEP = 18;      /* (the Company card's chip rows: a 14-high chip and a 4 gap, 13 Nov) */
+const CO_GAP = 6;      /* (the gap between chips, across a row and between rows alike, iq-m5-330c) */
 const coStep = (h, nR) => nR >= 3 ? Math.max(CO_STEP, h.thumb(0) + 1) : CO_STEP;
+/* a chip's own height in a card's rows: three rows or more, each chip a thumb tall less the gap, so the rows sit the same gap
+   apart as the chips in a row (the user, 23 Nov: "big uneven gaps between its button rows"); else the old 14 */
+const coChipH = (h, nR) => nR >= 3 ? coStep(h, nR) - CO_GAP : 14;
 import { theCamp, CAMP_TUNE } from '../sim/camps.js';
 import { campWatch, campLine } from '../sim/campnight.js';
 import { SERVICE_USE, MOUNTS_N, inPersonOnly, fromAfarLine } from '../sim/services.js';
@@ -594,16 +599,13 @@ export class Hud {
     else {
     // the dungeon card: the grade and floor, who waits below, the weather, the slain and the time (never how many rooms:
     // the dungeon keeps its mystery, 29 Oct)
-    const l2 = run.deathmarkOn ? wrap(run.d.lastFloor ? 'Deathmark on this floor' : 'Deathmark below', cw - 16) : masterLines(run.level, run.bossName, cw - 16);      // (the master's name read whole, iq-m5-289)
-    // the time keeps one place, at the right of the top line (the user, 31 Oct: it jumped between lines as it grew)
-    const NC = run.busy && run.busy.kind === 'night' ? run.busy : null, nl = NC ? (NC.phase === 'sleep' ? (NC.inFight ? 'Roused in the night' : 'Asleep, one on watch') : NC.phase === 'strike' ? 'Packing up to go on' : 'Making camp') : null;      // (camped inside the dungeon, iq-m5-130)
-    const l3 = packLine([nl, run.weather && run.weather.k !== 'clear' ? WEATHER_NAME[run.weather.k] : null, `${run.slain} slain`], cw - 16); const lh = run.heat ? wrap(heatWords(run.heat), cw - 16) : []; cardH = 19 + (lh.length ? 3 : 0) + (l2.length + lh.length + l3.length)*10;      /* (the last line clear of the card's foot, iq-m5-289) */      // the contract's Heat (sim/heat.js, iq-m5-203)
+    // every line says what it means and opens its tip (iq-m5-330c, view/dungeoncard.js); the card grows to hold them
+    const COL = {gold: GOLD, red: RED, dim: DIM, faint: FAINT}, rows = [];
+    for (const L of cardLines(run)){ const ls = L.master ? masterLines(run.level, run.bossName, cw - 16) : L.head && textWidth(L.text) > cw - 16 ? L.text.split(/\s+·\s+(?=\d\d:\d\d INSIDE)/) : wrap(L.text, cw - 16);      /* (the time inside on its own line when the head will not hold it, never a dot left hanging) */ rows.push({ls, col: COL[L.col] || DIM, tip: L.tip, head: L.head}); }
+    cardH = 9 + rows.reduce((a, R) => a + R.ls.length*10, 0) + 1;      /* (the last line clear of the card's foot, iq-m5-289) */
     panel(g, 4, y0 + 8, cw, cardH);
-    const tRoom = textWidth('00:00') + 8, gl = 'GRADE ' + roman(run.grade), fl = textWidth(gl) + textWidth(`  ·  FLOOR ${run.floorIdx + 1}`) <= cw - 16 - tRoom ? `·  FLOOR ${run.floorIdx + 1}` : `·  F${run.floorIdx + 1}`;      // the floor you are on, never of how many (the user, 3 Nov: dungeons keep their depth a mystery)
-    T(g, gl, 12, y0 + 14, GOLD); T(g, fl, 12 + textWidth(gl) + 6, y0 + 14, DIM); T(g, mmss(run.t), 4 + cw - 8, y0 + 14, FAINT, 'right');
-    l2.forEach((l, i) => T(g, l, 12, y0 + 24 + i*10, run.deathmarkOn ? RED : DIM)); const yh = y0 + 24 + l2.length*10; lh.forEach((l, i) => T(g, l, 12, yh + i*10, GOLD)); if (lh.length) this.tipHit(8, yh - 2, cw - 8, lh.length*10 + 2, 'heat'); const y3 = yh + lh.length*10;
-    l3.forEach((l, i) => T(g, l, 12, y3 + i*10, FAINT));
-    if (NC) this.tipHit(8, y3 - 2, cw - 8, 12, 'dungeonCamp');      // (what a camp inside the dungeon is: its tip, iq-m5-130)
+    let yy = y0 + 14;
+    for (const R of rows){ R.ls.forEach((l, i) => T(g, l, 12, yy + i*10, R.col)); this.tipHit(8, yy - 2, cw - 8, R.ls.length*10 + 1, R.tip); yy += R.ls.length*10; }
     }
     // speed, then the map, at the right
     speedBox(this, g, W - 107, y0 + 8, 103);
@@ -623,16 +625,30 @@ export class Hud {
       nl.forEach((l, i) => T(g, l, 31, ty + 5 + i*10, RCOL[dr.rar])); dl.forEach((l, i) => T(g, l, 31, ty + 5 + (nl.length + i)*10, this.toast.up ? GREEN : DIM)); g.globalAlpha = 1; }
     // banner
     if (this.banner){ const b = this.banner, a = Math.min(1, b.t * 3, (3.2 - b.t) * 2); g.globalAlpha = Math.max(0, a);
-      const w = Math.max(textWidth(b.sub), textWidth(b.text)*2) + 24, x = Math.round((W - w)/2), y = Math.round(H*.30);
+      const w = Math.max(textWidth(b.sub), textWidth(b.text)*2) + 24, x = Math.round((W - w)/2), y = Math.max(Math.round(H*.30), (this.headerB || 0) + 6);      /* (below a tall dungeon card, iq-m5-330c) */
       panel(g, x, y, w, 30); bigPixel(g, b.text, W/2, y + 3, b.text.startsWith('DEATH') ? '#ff7a6a' : GOLD); T(g, b.sub, W/2, y + 19, DIM, 'center'); g.globalAlpha = 1; }
-    // the lair door of a Deathmark battle: the Steward's call, yours to change while the party gathers (sim/run.js startDoor)
-    if (run.door && run.state === 'run'){ const D = run.door, w = Math.min(W - 24, 250), x = Math.round((W - w)/2), y = Math.round(H*.36), pick = run.doorPick; if (!pick) this.deciding = true;
-      const L = wrap(`${run.bossName} waits beyond the door. The odds look ${D.call.word}. The Steward says ${D.call.back ? 'fall back' : 'go in'}.`, w - 20), by = y + 16 + L.length*10, bw = Math.floor((w - 30)/2);
-      panel(g, x, y, w, L.length*10 + 46, 'THE LAIR DOOR'); L.forEach((l, i) => T(g, l, x + 10, y + 12 + i*10, CREAM));
-      [['in', 'GO IN'], ['back', 'FALL BACK']].forEach(([k, t], i) => { const bx = x + 10 + i*(bw + 10), on = pick ? pick === k : (D.call.back ? k === 'back' : k === 'in');
-        g.fillStyle = on ? '#4a4460' : '#2a2638'; g.fillRect(bx, by, bw, 16); T(g, t, bx + bw/2, by + 4, on ? GOLD : DIM, 'center');
-        this.hits.unshift({x: bx, y: by, w: bw, h: 16, fn: () => this.onDoor && this.onDoor(k)}); });
-      g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 21, w - 20, 2); g.fillStyle = GOLD; g.fillRect(x + 10, by + 21, Math.round((w - 20)*Math.max(0, D.t)/12), 2); }
+    // the lair door of a Deathmark battle (sim/run.js startDoor; iq-m5-330c, the user): the Steward's call said in words,
+    // neither button lit; what each does under it; the bar's countdown said; left alone, the Steward's call goes ahead when it
+    // runs out; a press asks first (CONFIRM / NOT YET), time standing still while it asks; CONFIRM acts at once (main.js onDoor)
+    if (run.door && run.state === 'run' && !run.doorPick){ const D = run.door, w = Math.min(W - 24, 250), x = Math.round((W - w)/2), y = Math.round(H*.36), ask = this.doorAsk;
+      if (ask){ this.deciding = true;
+        const Q = wrap(ask === 'in' ? `Go in now? The fight with ${run.bossName} begins at once.` : 'Fall back now? You leave with part of the finds, and can come back later.', w - 20), bw = Math.floor((w - 30)/2), by = y + 16 + Q.length*10;
+        panel(g, x, y, w, Q.length*10 + 40, 'THE LAIR DOOR'); Q.forEach((l, i) => T(g, l, x + 10, y + 12 + i*10, CREAM));
+        [['CONFIRM', () => { this.doorAsk = null; this.onDoor && this.onDoor(ask); }], ['NOT YET', () => { this.doorAsk = null; }]].forEach(([t, fn], i) => { const bx = x + 10 + i*(bw + 10);
+          g.fillStyle = '#2a2638'; g.fillRect(bx, by, bw, 16); T(g, t, bx + bw/2, by + 4, i ? DIM : GOLD, 'center'); this.hits.unshift({x: bx, y: by - 2, w: bw, h: 20, fn}); }); }
+      else {
+      const L = wrap(`${run.bossName} waits beyond the door. The odds look ${D.call.word}.`, w - 20), S = wrap(`The Steward says: ${D.call.back ? 'fall back' : 'go in'}.`, w - 20), bw = Math.floor((w - 30)/2);
+      const SUB = {in: wrap(`Fight ${run.bossName} now`, bw), back: wrap('Leave with part of the finds; come back later', bw)}, sn = Math.max(SUB.in.length, SUB.back.length);
+      const ll = wrap(`Goes ahead by itself in ${Math.max(0, Math.ceil(D.t))} s: the Steward's call`, w - 20);
+      const by = y + 14 + (L.length + S.length)*10, ch = (L.length + S.length)*10 + 14 + 18 + sn*10 + 4 + ll.length*10 + 10;
+      panel(g, x, y, w, ch, 'THE LAIR DOOR'); L.forEach((l, i) => T(g, l, x + 10, y + 12 + i*10, CREAM)); S.forEach((l, i) => T(g, l, x + 10, y + 12 + (L.length + i)*10, GOLD));
+      [['in', 'GO IN'], ['back', 'FALL BACK']].forEach(([k, t], i) => { const bx = x + 10 + i*(bw + 10);      /* (both drawn alike: nothing looks chosen before the player chooses) */
+        g.fillStyle = '#2a2638'; g.fillRect(bx, by, bw, 16); g.fillStyle = '#4a4460'; g.fillRect(bx, by, bw, 1); T(g, t, bx + bw/2, by + 4, CREAM, 'center');
+        SUB[k].forEach((l, j) => T(g, l, bx + bw/2, by + 20 + j*10, FAINT, 'center'));
+        this.hits.unshift({x: bx, y: by - 2, w: bw, h: 20 + sn*10, fn: () => { this.doorAsk = k; }}); });
+      const ly = by + 20 + sn*10 + 2; ll.forEach((l, i) => T(g, l, x + 10, ly + i*10, DIM));
+      const bay = ly + ll.length*10 + 1; g.fillStyle = '#3a3448'; g.fillRect(x + 10, bay, w - 20, 2); g.fillStyle = GOLD; g.fillRect(x + 10, bay, Math.round((w - 20)*Math.max(0, D.t)/12), 2); } }
+    else this.doorAsk = null;
 
     if (run.epic) epicCards(this, g, W, H);
     // bottom: ticker, party, supplies, nav
@@ -2451,9 +2467,10 @@ export class Hud {
     // (iq-m5-286, the user: "looks weird spaced"): the chips laid in as few rows as fit, shared evenly between them (five as three
     // and two, never four and one); their old size, rows CO_STEP apart with no band of empty card between them (the user, 13 Nov)
     const coRows = []; { const natW = c => textWidth(c[0]) + 12, fits = r => r.reduce((a, c) => a + natW(c), 0) + 6*(r.length - 1) <= iw;
-      let n = 0; { let cwd = 0, k = 0; for (const c of coCh){ const c0 = natW(c); if (k && cwd + c0 > iw){ n++; cwd = 0; k = 0; } cwd += c0 + 6; k++; } if (k) n++; }
-      for (let rows = Math.max(1, n); rows <= coCh.length && !coRows.length; rows++){ const per = Math.ceil(coCh.length/rows), split = []; for (let i = 0; i < coCh.length; i += per) split.push(coCh.slice(i, i + per)); if (split.every(fits)) coRows.push(...split); }
-      if (!coRows.length) coCh.forEach(c => coRows.push([c])); }
+      // flowed into rows that fill the width (iq-m5-330c, the user: "big uneven gaps between its button rows"; five as two and
+      // three when they fit so, never a row of one left under a full row that could spare a chip)
+      { let row = [], cwd = 0; for (const c of coCh){ const c0 = natW(c); if (row.length && cwd + c0 > iw){ coRows.push(row); row = []; cwd = 0; } row.push(c); cwd += c0 + CO_GAP; } if (row.length) coRows.push(row); }
+      for (let i = coRows.length - 1; i > 0; i--){ const A0 = coRows[i - 1], B0 = coRows[i]; while (A0.length > B0.length + 1 && fits([A0[A0.length - 1], ...B0])) B0.unshift(A0.pop()); } }
     const coSt = !CM ? '' : !TR || (TR.phase === 'home' && (TR.place || 'hall') === 'hall') ? 'AT THE HALL' : TR.phase === 'delve' ? 'IN A DUNGEON' : TR.phase !== 'home' ? (campWatch(G) ? 'CAMPED' : 'ON THE ROAD') : isSettlement(TR.place) ? 'IN TOWN' : 'AT CAMP';
     const fnL = CM ? this.finderCoLines(iw) : [];      // one of the Company out on a finder run: who, with whom, when back (iq-m5-211)
     const ph = wlH + (CM ? 6 + 11 + pl.length*10 + fnL.length*10 + (prog != null ? 6 : 0) + nx.length*10 + coRows.length*coStep(this, coRows.length) + 2 : 6 + 10 + (rkOne ? 0 : 10) + pl.length*10 + (prog != null ? 6 : 0) + gl.length*10 + nx.length*10 + 20 + 2), cardB = y0 + ph + 4;
@@ -2510,11 +2527,11 @@ export class Hud {
       // next-stop line, the bottom row's down past the card's foot, rows between meet halfway)
       const RP = Math.max(22, this.thumb(0) + 1), nR = coRows.length, own = [], CS = coStep(this, nR);      /* (three rows or more, a larger phone's: a thumb apart, so the middle one taps a thumb tall too) */
       coRows.forEach((row, ri) => { const py = ly + 2 + ri*CS; let cx = 12;
-        const top = ri > 0 ? py - (CS - 14)/2 : nR > 1 ? py + 14 + (CS - 14)/2 - RP : py + 7 - RP/2,
-          bot = ri < nR - 1 ? py + 14 + (CS - 14)/2 : nR > 1 ? py - (CS - 14)/2 + RP : py + 7 + RP/2;
-        for (const [t, fn, tip] of row){ const h0 = this.hits.length, c0 = chip(this, g, cx, py, t, fn); this.withTip(tip);
+        const CH = coChipH(this, nR), top = ri > 0 ? py - (CS - CH)/2 : nR > 1 ? py + CH + (CS - CH)/2 - RP : py + CH/2 - RP/2,
+          bot = ri < nR - 1 ? py + CH + (CS - CH)/2 : nR > 1 ? py - (CS - CH)/2 + RP : py + CH/2 + RP/2;
+        for (const [t, fn, tip] of row){ const h0 = this.hits.length, c0 = chip(this, g, cx, py, t, fn, null, CH); this.withTip(tip);
           const z = this.hits[h0]; if (z){ z.x = cx - 3; z.w = c0 + 6; z.y = top; z.h = bot - top; own.push(...this.hits.splice(h0)); }
-          this.dotIf(g, 'company', t, cx + c0, py); cx += c0 + 6; } });
+          this.dotIf(g, 'company', t, cx + c0, py); cx += c0 + CO_GAP; } });
       this.hits.splice(tipAt, 0, ...own); ly += nR*CS; }
     else {
     let ly = y0 + 6; const ri = rankIndex(R.rank), next = RANKS[ri + 1];
