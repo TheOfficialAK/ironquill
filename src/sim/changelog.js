@@ -16,7 +16,7 @@ export const CHANGELOG = [
   ]},
   {v: 'iq-m5-330', date: '23 Nov', lines: [
     'Tap a great beast on the map from anywhere: send the Company, pick squads, or open a waiting room for other guilds.',
-    'A new HUNTS board on the Guild screen lists every beast, Rift and giant, and the last ten boss fights to watch again.',
+    'A new HUNTS board (GUILD, then HUNTS) lists every beast, Rift and giant, and the last ten boss fights to watch again.',
     'Allies keep out of your archers\' and casters\' line of fire.',
   ]},
   {v: 'iq-m5-329', date: '22 Nov', lines: [

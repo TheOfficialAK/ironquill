@@ -24,7 +24,7 @@ export function beastAskGeom(h, W, y){ if (busy(h)) return null; const G = h.gui
   for (const r of rows) r.wl = r.why ? wrap(`(${r.why})`, w - 20) : [];      /* the reason wrapped: a long guild's name never runs past the card (iq-m5-290) */
   const ch = 18 + L.length*10 + 4 + rows.length*ROW + rows.reduce((n, r) => n + r.wl.length*10, 0) + 4;
   return {x, y, w, L, rows, ch, h: ch + 10, A, Gt, title: Q.title}; }
-export function beastAskCard(h, g, W, H, y){ const Q = beastAskGeom(h, W, y); if (!Q) return y; const {x, w, L, rows, ch} = Q, G = h.guild; h.deciding = true;
+export function beastAskCard(h, g, W, H, y){ if (h._beastCard === h.hits) return y; const Q = beastAskGeom(h, W, y); if (!Q) return y; h._beastCard = h.hits;      /* (drawn once a frame: a second copy lower down laid its buttons over the first's, iq-m5-330) */ const {x, w, L, rows, ch} = Q, G = h.guild; h.deciding = true;
   panel(g, x, y + 8, w, ch, Q.title); L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
   h.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}, tip: Q.A ? 'greatBeast' : 'giantBeyond'});
   let by = y + 18 + L.length*10 + 4;

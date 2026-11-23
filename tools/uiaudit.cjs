@@ -515,7 +515,7 @@ const STATES = [
   ['hunts-card', `const G = q.guild, B = await import('/src/sim/beasts.js'), b = B.liveBeasts(G)[0]; if (b) q.hud.open({k: 'group', unit: {k: 'beast', id: b.id}, back: 'realm'});`],
   // a great beast's fight's closing card with its ranking (iq-m5-289): the five who did most harm, the best healer
   ['beast-rank', `q.hud.open({k: 'realm'}); const t = await q.testBeast('thornback', null, null, 8); await new Promise(r => setTimeout(r, 800)); q.advance(t - .5); await new Promise(r => setTimeout(r, 800)); q.advance(.5); await new Promise(r => setTimeout(r, 2600));`],
-  ['beast-cards-cleared', `const S = q.guild.realm.beasts; if (S){ S.ask = null; S.giant = null; S.list = []; } q.hud.open({k: 'realm'});`],
+  ['beast-cards-cleared', `const S = q.guild.realm.beasts; if (S){ S.ask = null; S.giant = null; S.list = []; S.next = 1e9; S.hunt = null; } q.hud.open({k: 'realm'});`],
   // worst-case content (iq-m5-215, the history audit's recommendation 6): the longest guild, place and hero names, seven-digit
   // gold, the longest weather words, a Company of six, every chip at once; on the narrowest and the widest phones the game is for (WORST: the iPhone 16 Pro and the 17 Pro Max)
   ['worst-setup', `const G = q.guild, RE = await import('/src/sim/realm.js'), TW = await import('/src/sim/town.js'), WX = await import('/src/view/wxmix.js'); q.hud.modal = null; q.hud.showResult = null;
