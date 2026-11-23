@@ -1,14 +1,14 @@
 # The app icon: the Guild Shield on the hall's wall, the user's pick of 23 Nov (the left of the four options in
 # docs/art/icon/options_chatgpt.webp): a heater shield in deep blue with a gilt rim, a white quill with an iron nib (the
-# guild's mark) crossed over a sword with a gilt hilt, hung on a dark stone wall with a lit torch in a sconce either side.
+# guild's mark) crossed over a sword with a gilt hilt, hung on a dark stone wall
+# (the torches either side left out at the user's word of 23 Nov, so the shield stays the focus).
 # Pixel art after the pixel-world-design rules, every size drawn on its own native grid (never scaled down): every pixel
 # is worked out at its centre on that grid from the design's shapes (in design units on a 128 grid), then given a tone
 # from a named ramp. Named hue-shifted ramps (warm lights, cool darks, never black); one light from the upper left;
 # banded light from each part's planes (the rim's bevel, the field's two halves either side of its ridge, the blade's
-# two faces, the feather's two vanes), never a gradient; the torchlight on the wall in steps; coloured outlines in each
-# part's deepest tone, a step lighter on the lit side; a cast shadow down and right in the one shadow colour; flames
-# outside the ramps and unoutlined. Few large shapes: the small cuts (64, 60, 48, 32) widen every part and drop the
-# barbs and gloss; under 50 px the brickwork and the torches go and the shield fills the square.
+# two faces, the feather's two vanes), never a gradient; the wall lit evenly from the upper left in steps, kept dark; coloured outlines in each
+# part's deepest tone, a step lighter on the lit side; a cast shadow down and right in the one shadow colour. Few large shapes: the small cuts (64, 60, 48, 32) widen every part and drop the
+# barbs and gloss; under 50 px the brickwork goes and the shield fills the square.
 #   icons/icon-1024 (128 grid x8), icon-512 (128 x4), icon-192 (64 x3), apple-touch-icon 180 (60 x3), icon-maskable-512
 #   (128 x4, the shield inside the safe circle, the wall to the edges), favicon-48 (48), favicon-32 (32)
 # Square and full bleed: no rounded corners or border (iOS masks the icon itself).
@@ -28,14 +28,12 @@ RAMP = {      # lightest first; the last is the outline
   'quill': ['#ffffff', '#f2eadc', '#d8cbb0', '#ab9a7c', '#786850', '#4a3e30'],
   'leather': ['#b08254', '#8c603c', '#69442a', '#48301e', '#2c1a10'],
   'stone': ['#b88a66', '#8e6a56', '#674c48', '#48363e', '#30252f', '#1e1822', '#140f18'],      # warm lit stone to cool dark mortar
-  'flame': ['#fffbe0', '#ffe27a', '#ffb23c', '#f0701e', '#b83a18'],
 }
 SHADOW = hx('#0c0a16')
 def col(r, i): return np.array([hx(c) for c in RAMP[r]])[np.clip(i, 0, len(RAMP[r]) - 1)]
 
-def draw(N, scale=1.0):
-    """The icon on an N grid. scale shrinks the emblem (the shield, sword and quill) about the centre; the wall and the
-    torches stay put."""
+def draw(N, scale=1.05):
+    """The icon on an N grid. scale sizes the emblem (the shield, sword and quill) about the centre; the wall stays put."""
     s = N/128; e = scale
     Y, X = (np.mgrid[0:N, 0:N].astype(np.float32) + .5)/s      # every pixel's centre in design units
     XX, YY = (X - 64)/e + 64, (Y - 64)/e + 64      # the emblem's own units
@@ -63,17 +61,15 @@ def draw(N, scale=1.0):
         sh = np.roll(np.roll(mask, k, 0), k, 1) & ~mask; img[sh] = img[sh]*(1 - a) + SHADOW*a
     def put(mask, cols): img[mask] = cols[mask] if np.ndim(cols) == 3 else cols
 
-    # ---- the wall: coursed stone, each block its own tone, lit by the torches in steps
-    TX = (11, 117); TY = 60      # the torches' flames (wall units)
+    # ---- the wall: coursed stone, each block its own tone, lit from the upper left in steps
     if xs:      # the favicons: no brickwork (it turns to noise), plain dark stone
         img[:] = col('stone', 4)
     else:
-        dist = np.minimum(np.hypot(X - TX[0], (Y - TY)*1.15), np.hypot(X - TX[1], (Y - TY)*1.15))
-        glow = np.digitize(dist, [16, 30, 48])      # 0 nearest the flame
         ch = 12.8 if big else 16; bwid = 25.6 if big else 32      # courses: the small cuts get fewer, bigger blocks
         row = np.floor(Y/ch).astype(int); off = np.where(row % 2 == 1, bwid/2, 0)
         colm = np.floor((X + off)/bwid).astype(int)
         fy = Y - row*ch; fx = (X + off) - colm*bwid
+        glow = 1 + np.digitize((colm*bwid - off + bwid/2 + row*ch + ch/2)/2, [40, 88])      # lit evenly from the upper left, a step a block, kept dark
         mw = max(px, 1.2); mort = (fy < mw) | (fx < mw)
         h = (row*73856093 ^ colm*19349663) & 0xffff
         var = np.where(h % 5 == 0, 1, np.where(h % 5 == 1, -1, 0)) if big else 0      # a block a shade lighter or darker
@@ -85,25 +81,6 @@ def draw(N, scale=1.0):
             chip = ((h >> 4) % 7 == 0) & (fx > bwid*.55) & (fx < bwid*.55 + 3) & (fy > ch*.45) & (fy < ch*.45 + 2.2)
             idx = np.where(chip & ~mort, idx + 1, idx)
         img[:] = col('stone', np.clip(idx, 0, 6))
-        # ---- the torches: an iron sconce plate, a cup on a bracket, a wooden haft and its flame
-        for tx in TX:
-            haft = (np.abs(X - tx) < 2.2) & (Y > TY + 3) & (Y < TY + 17)
-            cup = poly([(tx - 5, TY + 2), (tx + 5, TY + 2), (tx + 3, TY + 8), (tx - 3, TY + 8)], X, Y) < 0
-            band = (np.abs(Y - (TY + 13)) < 1.6) & (np.abs(X - tx) < 3.4)
-            plate = (np.abs(X - tx) < 3.6) & (Y > TY + 17) & (Y < TY + 26)
-            sconce = haft | cup | band | plate
-            shadow(sconce, 2, .45)
-            put(haft, col('leather', np.where(X < tx - .3, 1, 2)))
-            put(cup | band | plate, col('iron', np.where(X < tx - .5, 1, np.where(X < tx + 1.5, 2, 3))))
-            if big: img[plate & (np.abs(Y - (TY + 21.5)) < .9) & (np.abs(X - tx) < .9)] = hx(RAMP['iron'][4])      # the plate's nail
-            outline(sconce, 'iron')
-            tear = poly([(tx - 5, TY + 1), (tx - 4.6, TY - 4), (tx - 2, TY - 9), (tx + .5, TY - 14), (tx + 2.5, TY - 9),
-                         (tx + 4.8, TY - 4), (tx + 5, TY + 1)], X, Y)
-            inner = poly([(tx - 2.6, TY + 1), (tx - 2, TY - 4), (tx + .3, TY - 8), (tx + 2.4, TY - 4), (tx + 2.6, TY + 1)], X, Y)
-            core = np.hypot((X - tx)/1.8, (Y - (TY - .5))/2.6) < 1
-            fm = tear < 0
-            put(fm, col('flame', np.where(core, 0, np.where(inner < 0, 1, np.where(tear < -1.6, 2, 3)))))
-            img[ring(fm)[0] & (Y < TY + 1)] = hx(RAMP['flame'][4])      # the flame's rim in its own deepest tone
 
     # ---- the shield, in emblem units: a heater with its top rising to a point, a ridge down the middle
     def heater():
