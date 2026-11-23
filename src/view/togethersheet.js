@@ -20,7 +20,7 @@ import { launchRaid } from '../sim/warband.js';
 import { askWords, giantWords } from '../sim/beasts.js';
 import { questAsk } from '../sim/questlog.js';
 import { onDay } from '../sim/calendar.js';
-import { siteById } from '../sim/realm.js';
+import { siteById, HOUR } from '../sim/realm.js';
 import { togetherOpen } from '../sim/together.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a', AMBER = '#ffb070';
@@ -95,16 +95,17 @@ export function waitroomSheet(h, g, x, y, w, ht, closeBtn){
 export const countWord = (mins, going) => going || mins <= 0 ? 'Setting out now' : mins < 60 ? `Sets out in ${mins} min` : mins >= 48*60 ? `Sets out in about ${Math.round(mins/1440)} days` : `Sets out in ${Math.floor(mins/60)} h${mins % 60 ? ` ${mins % 60} min` : ''}`;
 /* one party's row in a lobby: its name, size and level, READY or ON THE WAY, and its heroes by name */
 function lobbyRow(L, p, w){ const st = p.ready ? 'READY' : `ON THE WAY${p.hours ? ` (${p.hours} h)` : ''}`, room = w - 34 - textWidth(st) - 8;
-  return {top: wrap(`${p.who.charAt(0).toUpperCase() + p.who.slice(1)}: ${p.n}, about level ${p.lv}`, room), names: p.names.length ? wrap(p.names.join(', '), w - 34) : [], st}; }
+  const way = p.way ? wrap(`${p.way.charAt(0).toUpperCase() + p.way.slice(1)}${p.ready ? '; there now' : ''}.`, w - 34) : [];      /* (a squad's way from wherever it was, iq-m5-332) */
+  return {top: wrap(`${p.who.charAt(0).toUpperCase() + p.who.slice(1)}: ${p.n}, about level ${p.lv}`, room), names: (p.names.length ? wrap(p.names.join(', '), w - 34) : []).concat(way), st}; }
 function listBlocks(h, g, x, w, m){
   const G = h.guild, V = roomView(G), B = [];
   B.push(h.tb(g, 'Fights for several parties. Each party travels there by the roads and they go in together at the mouth, every party on the same floors; the haul is shared by heads, and a beast\'s head goes to the guild whose heroes did the most harm.', x + 10, w - 20, DIM, 6, 'waitingRoom'));
   if (!V.length) B.push(h.tb(g, 'Nothing listed now. Other guilds post hunts once a beast has roamed a while; allies post joint runs; host one on HOST A JOINT RUN.', x + 10, w - 20, FAINT, 4));
-  for (const L of V){ const lobby = L.lobby || L.parties.map(p => ({who: p.who, n: p.n, lv: p.lv, col: p.col, names: [], ready: true}));
+  for (const L of V){ const lobby = L.lobby || L.parties.map(p => ({who: p.who, n: p.n, lv: p.lv, col: p.col, names: [], way: p.way || null, ready: !p.arrive || p.arrive <= (G.clock || 0), hours: p.arrive ? Math.max(0, Math.round((p.arrive - (G.clock || 0))/HOUR)) : null}));
     const top = wrap(`${L.title} (Grade ${ROMAN[L.grade] || L.grade})${L.k === 'joint' ? '' : `, at ${L.place}`}. Hosted by ${L.hostName}${L.ours ? '' : L.ally ? ', an ally' : L.stand ? ` (${L.stand})` : ''}.`, w - 30);
     const cnt = L.hours == null ? 'Sets out when the Company is there' : countWord(L.mins != null ? L.mins : L.hours*60, L.going);
     const rows = lobby.map(p => lobbyRow(L, p, w)), rowsH = rows.reduce((a, r) => a + (r.top.length + r.names.length)*10 + 3, 0);
-    const roomL = wrap(`Room for ${L.room} more.`, w - 30), why = !L.ours && !L.company && L.companyWhy ? wrap(L.companyWhy, w - 30) : [];
+    const sq0 = !L.ours && L.squads.length ? L.squads[0] : null, roomL = wrap(`Room for ${L.room} more.${sq0 && sq0.way ? ` ${sq0.name} could ride ${sq0.way}, there in about ${Math.max(1, Math.round((sq0.arrive - (G.clock || 0))/HOUR))} h.` : ''}`, w - 30), why = !L.ours && !L.company && L.companyWhy ? wrap(L.companyWhy, w - 30) : [];
     const RS = Math.max(24, h.thumb ? h.thumb() : 24), acts = [];
     if (!L.ours && !L.company) acts.push(['JOIN WITH THE COMPANY', () => act(h, joinWithCompany(G, L.n), 'The Company will join it.'), L.companyWhy ? FAINT : GOLD]);
     if (!L.ours && L.squads.length){ const sq = L.squads[0]; acts.push([`SEND ${sq.name.toUpperCase()}`, () => act(h, sendSquad(G, L.n, sq.id), `${sq.name} ride out.`), GOLD, 'roomHunt', 'SEND A SQUAD']); }

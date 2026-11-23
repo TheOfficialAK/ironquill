@@ -2,7 +2,7 @@
    Company is, and one board of every hunt.
      - The card (view/huntsheet.js, tapped on the realm map from anywhere, or opened from the HUNTS board): SEND THE
        COMPANY (it makes for the beast's village once it has rested, sim/trip.js through sim/beasts.js huntDest), any of
-       the squads at home you pick (they ride there by the roads at once and wait, as many as the field holds,
+       the squads you pick, wherever they are (iq-m5-332, sim/squadway.js: they ride there by the roads from where they stand and wait, as many as the field holds,
        BEAST.field), SEND THE SQUADS on their own (no Company: they ride there and the hunt is settled by the odds below
        when the last is there), or OPEN A WAITING ROOM in the Party Finder, public or by invite only: the Company's hunt
        waits a day or so while other guilds' parties join (public: any guild but one that counts the «G» its Nemesis; by
@@ -35,6 +35,8 @@ import { BEAST, fixBeasts, beastById, beastName, liveBeasts, squadsFree, beastSh
 import { isAlly, allyParty } from './together.js';
 import { standWord } from './rivals.js';
 import { openRifts, condWords } from './rifts.js';
+import { huntBonds } from './bonds.js';
+import { waysTo, setWay, huntTripOf, homeFrom } from './squadway.js';      // squads from wherever they are (iq-m5-332)
 
 /* the knobs (rough on purpose) */
 export const HUNT = {cap: .9, k: .81, dim: .55, slope: 8,      /* the odds: at most nine in ten; one at-level party of four about half; each party more counts .55 of the last */
@@ -76,11 +78,13 @@ export function companyHuntWhy(g, b){ const w = huntWhy(g, b); if (w) return w;
   const B = fixBeasts(g); if (B.giant && !B.giant.answer) return 'The Company has a giant beyond a lair to answer first.';
   if (fitCo(g).length < 3) return 'The Company is short of fit hands just now.';
   return null; }
-/* the squads at home that could ride to it now: {id, name, n, lv, hours} */
-export function squadChoices(g, b){ const out = []; if (!b) return out;
-  for (const {q, fit} of squadsFree(g)){ const raw = pathBetween('hall', b.near, g); if (!raw) continue; const h = legHours(g, withNights(raw, hourOfClock(g.clock || 0)));
-    out.push({id: q.id, name: q.name, n: fit.length, lv: Math.round(avg(g, fit)), hours: Math.max(1, Math.round(h))}); }
-  return out; }
+/* where the Company is at rest or sets out from, and when it leaves (a squad near it travels with it, iq-m5-332) */
+export function coAt(g){ const T = R_(g).trip; if (!T) return {place: 'hall', at: g.clock || 0}; if (T.phase !== 'home') return null; return {place: T.place || 'hall', at: Math.max(g.clock || 0, T.readyAt || 0)}; }
+/* the squads that could ride to it now, from wherever they are (iq-m5-332: not only at home): {id, name, n, lv, hours,
+   way}; o.co: the Company goes too, so a squad near it travels with it */
+export function squadChoices(g, b, o){ const out = []; if (!b) return out;
+  for (const W of waysTo(g, b.near, {co: o && o.co ? coAt(g) : null})) out.push({id: W.q.id, name: W.q.name, n: W.fit.length, lv: Math.round(avg(g, W.fit)), hours: Math.max(1, Math.round((W.arrive - (g.clock || 0))/HOUR)), way: W.word, kind: W.kind, withCo: W.withCo});
+  return out.sort((a, c) => a.id - c.id); }
 /* the odds for a hunt as the card has it: the Company or not, the squads picked, the guests of a room */
 export function cardOdds(g, b, o){ o = o || {}; const parties = [];
   if (o.company){ const C = fitCo(g); parties.push({n: C.length, lv: avg(g, C)}); }
@@ -94,20 +98,19 @@ export function heldOdds(g){ const B = fixBeasts(g), H = B && B.hunt; if (!H) re
   for (const a of H.allies || []) parties.push({n: a.heroes.length, lv: a.heroes.reduce((x, h) => x + (h.lv || 1), 0)/Math.max(1, a.heroes.length)});
   return huntOdds(parties, huntWant(b)); }
 /* squads ride out now for the beast's village (their trip as sim/beasts.js callSquads lays it), to wait there */
-function dispatch(g, b, pick, room, until){
+function dispatch(g, b, pick, room, until, withCo){
   const out = [], t0 = g.clock || 0; let left = room;
-  for (const {q, fit} of squadsFree(g)){ if (!(pick || []).includes(q.id) || left < 3) continue;
-    const raw = pathBetween('hall', b.near, g); if (!raw) continue; const path = withNights(raw, hourOfClock(t0)), h = legHours(g, path), party = fit.slice(0, left); left -= party.length;
-    q.trip = {hunt: true, dest: b.near, party, seed: hashSeed('huntsquad', q.id, t0 | 0) >>> 0, start: t0, arrive: t0 + h*HOUR, done: Math.max(t0 + h*HOUR, until || 0) + HUNT.wait*DAY, end: 0, path, legs: path.legs || null, legsB: null, settled: true};
-    const back = withNights(reversePath(raw), hourOfClock(q.trip.done)); q.trip.legsB = back.legs || null; q.trip.end = q.trip.done + legHours(g, back)*HOUR;
-    out.push({id: q.id, name: q.name, names: party.slice()}); feed(g, `${q.name} ride out for ${placeName(b.near)} to hunt ${beastName(b)}.`, {squad: q.id, beast: b.id}); }
+  for (const W of waysTo(g, b.near, {co: withCo ? coAt(g) : null}).sort((a, c) => a.q.id - c.q.id)){ const q = W.q; if (!(pick || []).includes(q.id) || left < 3) continue;
+    const party = W.fit.slice(0, left); left -= party.length;
+    const T = setWay(g, W, b.near, party, hashSeed('huntsquad', q.id, t0 | 0) >>> 0, Math.max(W.arrive, until || 0) + HUNT.wait*DAY);
+    out.push({id: q.id, name: q.name, names: party.slice(), way: W.word, arrive: T.arrive}); feed(g, `${q.name} ride ${W.word} for ${placeName(b.near)} to hunt ${beastName(b)}.`, {squad: q.id, beast: b.id}); }
   return out; }
 /* a card left waiting for this beast is answered by what you did */
 function answered(g, b, call){ const B = fixBeasts(g); if (B.ask && B.ask.id === b.id){ B.lastAsk = Object.assign({}, B.ask, {answer: call, by: 'you'}); B.ask = null; } }
 /* SEND THE COMPANY (with any squads picked): null, or why not */
 export function sendCompany(g, id, pick){
   const b = beastById(g, id), why = companyHuntWhy(g, b); if (why) return why;
-  const B = fixBeasts(g), t = g.clock || 0, called = dispatch(g, b, pick, BEAST.field - fitCo(g).length);
+  const B = fixBeasts(g), t = g.clock || 0, called = dispatch(g, b, pick, BEAST.field - fitCo(g).length, 0, true);
   answered(g, b, called.length ? 'squads' : 'alone'); b.hunted = true; b.passed = false;
   B.hunt = {id: b.id, squads: called.length > 0, pick: called.length ? called.map(s => s.id) : null, pre: true, called, by: 'you', at: t, card: true, what: beastName(b)};
   feed(g, `The «G» will hunt ${beastName(b)}${called.length ? `, with ${called.map(s => s.name).join(' and ')} riding ahead` : ''}. The Company makes for ${placeName(b.near)} once it has rested.`, {beast: b.id, good: true});
@@ -117,7 +120,7 @@ export function sendSquads(g, id, pick){
   const b = beastById(g, id), why = huntWhy(g, b); if (why) return why;
   if (!(pick || []).length) return 'Pick at least one squad to send.';
   const called = dispatch(g, b, pick, 99); if (!called.length) return 'None of those squads can ride now.';
-  const B = fixBeasts(g), t = g.clock || 0, start = Math.max(...called.map(s => { const q = fixSquads(g).list.find(z => z.id === s.id); return q && q.trip ? q.trip.arrive : t; }));
+  const B = fixBeasts(g), t = g.clock || 0, start = Math.max(...called.map(s => { const T = huntTripOf(fixSquads(g).list.find(z => z.id === s.id)); return T ? T.arrive : t; }));
   answered(g, b, 'squads'); b.hunted = true; b.passed = false;
   B.hunt = {id: b.id, noCo: true, squads: true, pick: called.map(s => s.id), pre: true, called, by: 'you', at: t, start, card: true, what: beastName(b)};
   feed(g, `The «G» sends ${called.map(s => s.name).join(' and ')} after ${beastName(b)}, without the Company; they hunt it once the last of them reaches ${placeName(b.near)}.`, {beast: b.id, good: true});
@@ -128,7 +131,7 @@ export function openRoom(g, id, mode, pick){
   const r0 = sendCompany(g, id, pick); if (r0) return r0;
   const B = fixBeasts(g), H = B.hunt, t = g.clock || 0, r = rng(hashSeed('huntroomsets', R_(g).seed, b.id, t | 0));
   H.room = {mode: mode === 'invite' ? 'invite' : 'public', sets: t + r.int(HUNT.room.sets[0], HUNT.room.sets[1])*HOUR, made: t}; H.start0 = H.room.sets; H.allies = H.allies || [];
-  for (const s of H.called) { const q = fixSquads(g).list.find(z => z.id === s.id); if (q && q.trip) q.trip.done = Math.max(q.trip.done, H.room.sets + HUNT.wait*DAY); }
+  for (const s of H.called) { const T = huntTripOf(fixSquads(g).list.find(z => z.id === s.id)); if (T) homeFrom(g, fixSquads(g).list.find(z => z.id === s.id), Math.max(T.done, H.room.sets + HUNT.wait*DAY)); }
   feed(g, `The «G» opens a waiting room in the Party Finder for its hunt of ${beastName(b)}, ${H.room.mode === 'invite' ? 'by invite only: its allies and friends may join' : 'open to any guild that does not count it a Nemesis'}. It sets out in about ${Math.round((H.room.sets - t)/HOUR)} hours.`, {beast: b.id, good: true});
   return null; }
 /* who may join a room of ours */
@@ -158,6 +161,7 @@ function squadsHunt(g, H, b){
   if (!names.length){ release(g, H); return; }
   const p = huntOdds(called.map(s => ({n: s.names.length, lv: avg(g, s.names)})), huntWant(b)), r = rng(hashSeed('squadsbeast', R_(g).seed, b.id, (H.start || 0) | 0)), won = r() < p;
   for (const n of names){ const h = g.heroes[n]; if (r() < (won ? .25 : .55)) h.injuredUntil = Math.max(h.injuredUntil || 0, t + r.int(HUNT.wound[0], HUNT.wound[1])*HOUR); h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + (won ? .1 : -.04))); }
+  huntBonds(g, names, won);      // the squads who rode after it together (sim/bonds.js, iq-m5-332)
   noteBoss(g, {k: 'beast', won, names, beast: b.kind, tier: b.tier, squads: called.map(s => s.name), land: {terrain: 'farm', region: b.region, beast: b.kind}, where: (placeById(b.near) || {}).name || null});
   release(g, H);
   if (won){ beastShare(g, b, names, HUNT.heads, null, null); feed(g, `${called.map(s => s.name).join(' and ')} brought down ${K.name} without the Company.`, {beast: b.id, good: true}); return; }
@@ -165,8 +169,9 @@ function squadsHunt(g, H, b){
   feed(g, `${called.map(s => s.name).join(' and ')} went after ${beastName(b)} near ${placeName(b.near)} and were driven off, carrying their wounded home.`, {beast: b.id, bad: true}); }
 /* the squads of a hunt ride home now */
 function release(g, H){ const t = g.clock || 0;
-  for (const s of H.called || []){ const q = fixSquads(g).list.find(z => z.id === s.id); if (!q || !q.trip || !q.trip.hunt) continue;
-    q.trip.done = Math.min(q.trip.done, t + 2*HOUR); const raw = pathBetween('hall', q.trip.dest, g); if (!raw) continue; const back = withNights(reversePath(raw), hourOfClock(q.trip.done)); q.trip.legsB = back.legs || null; q.trip.end = q.trip.done + legHours(g, back)*HOUR; } }
+  for (const s of H.called || []){ const q = fixSquads(g).list.find(z => z.id === s.id); if (!q) continue;
+    if (q.huntNext && !(q.trip && q.trip.hunt)){ q.huntNext = null; continue; }      /* (still in its dungeon: it goes about its way home as it was) */
+    const T = huntTripOf(q); if (!T) continue; homeFrom(g, q, Math.min(T.done, t + 2*HOUR)); } }
 
 /* ------------------------------------------------------------------ the HUNTS board */
 /* every beast roaming, every Hollow Rift open and a giant waiting: {k, id, name, word, where, at (a place or site to show),
@@ -207,7 +212,8 @@ export function huntFaults(g){ const out = [], B = R_(g) && R_(g).beasts, F = (R
 export const HUNT_TIPS = {
   huntBoard: {title: 'The hunts board', what: 'Every great beast roaming the realm, every Hollow Rift open and a giant waiting beyond a lair, with where each is.', forWhat: 'One place to find the realm\'s biggest fights without hunting round the map.', how: 'GUILD, then HUNTS. SHOW ON MAP glides the map there; a beast\'s card has its buttons. Below them, the boss fights to watch again.', page: 'hunts'},
   sendCompany: {title: 'Send the Company', what: 'The Company takes up the hunt: once it has rested it travels to the village nearest the beast and fights it there.', forWhat: 'A beast can be hunted wherever the Company is; it need not wait for the beast to come near.', how: 'On the beast\'s card: pick any squads to ride ahead with it, then SEND THE COMPANY.', page: 'hunts'},
-  sendSquads: {title: 'Squads on a hunt', what: 'Squads at home with three fit heroes ride to the beast\'s village by the roads and fight beside the Company, or on their own.', forWhat: 'More hands against a beast: each party helps, less than the last.', how: 'Tap a squad on the beast\'s card to pick it (as many as the field holds), then SEND THE COMPANY, or SEND THE SQUADS to hunt it without the Company.', page: 'hunts'},
+  sendSquads: {title: 'Squads on a hunt', what: 'Squads with three fit heroes ride to the beast\'s village by the roads from wherever they are (at home, on the road, or once a dungeon is done) and fight beside the Company, or on their own.', forWhat: 'More hands against a beast: each party helps, less than the last.', how: 'Tap a squad on the beast\'s card to pick it (as many as the field holds), then SEND THE COMPANY, or SEND THE SQUADS to hunt it without the Company. Each squad\'s line says where it rides from and how long it takes.', page: 'hunts'},
+  squadWay: {title: 'A squad\'s way to a hunt', what: 'Where a squad rides from: the hall, the road it was on (turned back or pressing on, whichever is sooner), the dungeon it is in once its contract is done, or with the Company when it is within a few hours of it.', forWhat: 'Nobody appears anywhere without travelling: a squad out on its order still comes, by the roads, and arrives when the road says.', how: 'Read on the beast\'s card and in the waiting room. A squad recalled for a raid, with the warband, holding a town or on an urgent notice does not come.', page: 'hunts'},
   huntRoom: {title: 'A waiting room of the guild\'s own', what: 'The Company\'s hunt listed in the Party Finder\'s waiting room for a day or so while other guilds\' parties join, then it sets out with them.', forWhat: 'Other guilds\' heroes beside the Company; the head goes to the guild whose heroes do the most harm, but the great beast\'s is always the guild\'s.', how: 'On the beast\'s card: OPEN A WAITING ROOM, PUBLIC (any guild but a Nemesis) or BY INVITE (allies and friends). Watch who joins under HEROES, FINDER, THE WAITING ROOM.', page: 'hunts'},
   huntOdds: {title: 'The hunt\'s odds', what: 'How the hunt is likely to go, in words: a long shot, against them, about even, in their favour, likely.', forWhat: 'To judge how many to send: every party joining makes it likelier, each less than the one before, and never sure.', how: 'Pick squads on the beast\'s card and read the line change. The beast grows a little with every party in the fight.', page: 'hunts'},
   bossFights: {title: 'Boss fights to watch again', what: 'The last ten fights with a great beast or a giant the guild had a hand in, and the great ones (an elder beast, the dragon or a giant brought down) kept for good.', forWhat: 'To see a great fight again, as it happened.', how: 'GUILD, then HUNTS, then WATCH on a fight. It plays from its start and ends as it did; watching changes nothing.', page: 'hunts'}};

@@ -27,6 +27,7 @@ import { fameAfter, fameRift } from './fame.js';
 import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield, gainText } from './items.js';
 import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND, forgeFx } from './hall.js';
 import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
+import { mergeRun } from './bonds.js';      // bonds for every member (iq-m5-332)
 import { joinStage } from './newtalk.js';      // a newcomer's place in the Company, for their talk (iq-m5-147)
 import { entState, GRADES } from './realm.js';
 import { The, the } from './words.js';
@@ -201,7 +202,9 @@ export function settle(g, run){
   // fallen for good (nothing kills a hero any more; kept for old saves)
   for (const h of run.heroes) if (h.dead){ g.memory.push({text: `when we lost ${h.name}`, n: (g.contracts || 0) + 1}); delete g.heroes[h.name]; for (const k of Object.keys(g.bonds)) if (k.split('|').includes(h.name)) delete g.bonds[k]; }
   // time at the hall: bonds settle a little, moods ease halfway back to normal
-  if (R.bonds){ g.bonds = clone(R.bonds); for (const k in g.bonds) g.bonds[k] = Math.round(g.bonds[k]*.97*1000)/1000; }
+  // (iq-m5-332: only the pairs the run could touch, two of its own heroes, take its value; the Company's eased 3% as before.
+  // Until then the whole guild's bonds were replaced by the run's copy and every bond eased each settle, a squad's too)
+  mergeRun(g, run, R);
   if (!run.squadName) for (const h of run.heroes || []){ const G = g.heroes[h.name]; if (G && G.settling > 0) G.settling--; }      // a newcomer settles in over a few of the Company's contracts (sim/people.js SETTLE)
   for (const h of run.heroes) if (g.heroes[h.name]) g.heroes[h.name].mood = Math.round((g.heroes[h.name].mood || 0)*.5*100)/100;
   setSettle(g, run);      // set pieces found, a set's quest run counted (sim/sets.js, iq-m5-217)

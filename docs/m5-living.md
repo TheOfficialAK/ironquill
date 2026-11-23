@@ -6361,3 +6361,52 @@ fault). With it (the user's addition): an amber or red line says when the cloud 
 write lands), the save light's tap the same with the date, "No cloud save yet this session." before one; UI audit states
 `save-offline-last`, `save-retry-last`, `save-none-yet` (the longest wording) on the 16 Pro and the 16 Pro Max.
 
+
+## iq-m5-332 (24 Nov): bonds for every member; squads to a hunt from wherever they are (branch `work-332`, from main at a518582)
+
+**Bonds for every member** (the user's queue item 2): bonds form and change between all the guild's heroes by what they
+share, not only the Company's in its contracts (`src/sim/bonds.js`).
+- The bug: `sim/guild.js settle` ran `g.bonds = clone(R.bonds)` on every settled contract, a squad's too, so a squad's
+  settle put back the whole guild's bonds as they stood when it set out (or as `startOf` copied them) and then eased every
+  bond 3%; with a dozen squads at work the guild's bonds wore away for nothing. Now `mergeRun` takes the run's value only for
+  pairs of two of its own heroes (the only pairs a run can move); the Company's own contract still eases its party's pairs 3%
+  ("bonds settle a little", as before), a squad's does not.
+- What moves them: a squad's contract (`squadBonds`, from `sim/squads.js settleSquad`: every pair of those who went, a win
+  .008 and a loss .004, less the closer they are already, the captain's pairs half again, loyal faster and grumpy slower, a
+  grumpy pair now and then cooler from a loss, its own seeded stream); heroes at home together in the Quarter (`quarterDay`:
+  each meets one other at home a day on the day's own stream, .012 a meeting up to .45 and never Close from home alone, a
+  grumpy hero's quarrel now and then; at most forty heroes a day); a Party Finder run shared (`finderBonds`, from
+  `sim/finder.js payOut`: our heroes who went in with the same guild's party); a beast hunted by squads alone (`huntBonds`).
+  Everything already in place (contracts, talk, town, balls and fairs, camp nights) is unchanged.
+- Drift (`driftDay`, daily from `sim/changes.js worldDay` through `bondsDay`): a pair together today (both in the Company in
+  the field, both at home, both out with the same squad or on the same run; `whereKeys`) keeps its bond and is marked; a pair
+  apart past a fortnight (`BONDS.grace` 14 days) eases 1% a day of the way to a floor from its history (`g.bondLog` keeps the
+  day last together and the warmest or coldest it has been: 40% of the warmest, bad blood to 20% of the coldest).
+- Effects for all: what the fight reads of a bond (`sim/run.js`) already applied to any party; squads settle by the summary
+  model, so their bond moves the odds a floor at a time by the mean of its pairs, `BONDS.odds` .015 at most either way
+  (`squadBondK`, `gs.bondK` in `sim/away.js resolveContract`, before the captain's edge).
+- No save migration: no field changes its meaning; `g.bondLog` starts empty and fills as pairs are seen.
+- THE GUILD'S BONDS (`view/bondsheet.js`, row `bonds` from HEROES as before): EACH HERO'S TIES, every hero with a bond past
+  Neutral and their closest and coldest in words (`sim/bondread.js heroTies`), a hero's own line on their filtered page, and
+  the lines on how bonds grow and wear rewritten; tips `bondsSquads`, `bondsTies`, the handbook's Bonds page.
+- Talk: the talk bank's `bonds_grown` (FEATURES `iq-m5-332`; friends from a squad, ties grown at home, a Finder run, a cold
+  pair, said of the pair or by one of them; `g.realm.bondNote`, the last pair to cross into Friendly or Cool): 17 lines,
+  7 exchanges, 2 folk, 2 keeper, 3 household.
+
+**Squads to a hunt from wherever they are** (`src/sim/squadway.js`): `startOf` (where a squad can start: the hall; a squad on
+its road to a contract turns there, back to the hall or on to the mouth, whichever makes the hunt sooner, the contract left
+untaken; a squad in a dungeon or at a quest's work finishes it first, the trip waiting as `q.huntNext` until `squadsHour`
+has settled it; a squad on its road home turns there, on to the hall or back; never one recalled for a raid, with the
+warband, holding a town, on an urgent notice, on its way to a town's quest, or already on a hunt), `waysTo` (every squad's
+way to a place now, its arrival by the roads with nights camped), `compose` (the way's points from where the squad stands,
+with its legs: moving, camped, waiting), `setWay`, `huntTripOf`, `homeFrom`. A squad within `WAY.near` (4) hours of the
+Company rides to it, waits for it there and travels with it (the card's SEND THE COMPANY, the Steward's call as the Company
+sets out). Read by `sim/hunts.js` (`squadChoices`, `dispatch`, `sendSquads`, `openRoom`, `release`), `sim/beasts.js`
+(`callSquads`, `squadsWait`, `huntSetOut` with where the Company sets out from, the giant's call, `huntListing`) and
+`sim/waitroom.js` (`squadsFor`, `sendSquad`, `endOurs`, the lobby). The beast's card says each squad's way and hours; the
+waiting room each squad's way and whether it is there (`view/huntsheet.js`, `view/togethersheet.js`); tip `squadWay`.
+
+Check `tools/police/bonds332.mjs` (data: the sheet's row, the tips, the talk; a squad's settle through `settle` keeps a pair
+outside it and takes its own; the odds capped; the drift to its floor and never past it; sim: 70 days from rank D, pairs
+outside the Company moved, a squad sent from the field whose way starts where it stood, no continuity break); canary: the
+old copying settle.

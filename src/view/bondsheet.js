@@ -9,7 +9,7 @@ import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { chip, bar } from './header.js';
 import { titled } from './sheets.js';
-import { STEPS, STEP_DOES, companyPairs, friendships, strains, heroPairs, neutralCount, filterList, stepCounts, nameOf, isFounder } from '../sim/bondread.js';
+import { STEPS, STEP_DOES, companyPairs, friendships, strains, heroPairs, neutralCount, filterList, stepCounts, nameOf, isFounder, heroTies } from '../sim/bondread.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e';
 export const WORD_COL = {Close: '#f2c55e', Friendly: '#8fd46a', Neutral: '#a39cba', Cool: '#9ccbd8', 'At odds': '#ff8a7a'};
@@ -35,6 +35,9 @@ function chips(h, g, x, w, list){
   return {h: rows.length*24 + 2, draw: by => rows.forEach((R, i) => { let cx = x + 10; for (const [label, fn, tip, col] of R){ cx += chip(h, g, cx, by + 4 + i*24, label, fn, col) + 8; h.withTip(tip); } })};
 }
 
+/* a hero's ties in words: closest and coldest (own: said of the hero whose bonds these are) */
+function tieLine(G, t, own){ const c = t.close ? `closest to ${nameOf(G, t.close.other)} (${t.close.word})` : null, k = t.cold ? `coldest with ${nameOf(G, t.cold.other)} (${t.cold.word})` : null;
+  const s = [c, k].filter(Boolean).join(', '); return own ? `${s.charAt(0).toUpperCase()}${s.slice(1)}.` : `${nameOf(G, t.name)}: ${s}.`; }
 export function bondsSheet(h, g, x, y, w, ht){
   const G = h.guild, m = h.modal, B = [], tb = (s, col, tip, after) => B.push(h.tb(g, s, x + 10, w - 20, col, after == null ? 4 : after, tip));
   panel(g, x, y, w, ht, 'THE GUILD\'S BONDS');
@@ -53,6 +56,7 @@ export function bondsSheet(h, g, x, y, w, ht){
     // one hero's bonds
     const P = heroPairs(G, m.hero), others = neutralCount(G, m.hero), shown = P.filter(p => p.word !== 'Neutral');
     tb(`${nameOf(G, m.hero)}'s bonds, strongest first.`, CREAM, 'bondsFilter', 2);
+    { const t = heroTies(G).find(e => e.name === m.hero); if (t) tb(tieLine(G, t, true), DIM, 'bondsTies', 2); }
     B.push(chips(h, g, x, w, [['CHOOSE A HERO', pick, 'bondsFilter'], ['ALL HEROES', () => { m.hero = null; }, 'bondsSheet', DIM]]));
     for (const p of shown) B.push(pairRow(h, g, x, w, G, p, p.other));
     tb(shown.length ? `Neutral with ${others === 1 ? 'one other' : others ? `the ${others} others` : 'nobody else'} in the guild.` : `Neutral with everyone in the guild so far.`, FAINT, 'bond:Neutral', 6);
@@ -72,14 +76,19 @@ export function bondsSheet(h, g, x, y, w, ht){
     B.push(head(h, g, x, w, 'STRAINS', 'bondsStrains'));
     if (S.length) for (const p of S) B.push(pairRow(h, g, x, w, G, p)); else tb('None: no two heroes are Cool or At odds.', FAINT, 'bondsStrains');
     if (!any.length && !CP.some(p => p.word !== 'Neutral')) tb('Every bond is Neutral so far: they grow as heroes fight and live side by side.', FAINT, 'bondsGrow');
+    // each hero's closest and coldest ties across the whole guild, the squads and those at home too (iq-m5-332)
+    const TI = heroTies(G); B.push(head(h, g, x, w, 'EACH HERO\'S TIES', 'bondsTies'));
+    if (TI.length) for (const t of TI){ const L = wrap(tieLine(G, t), w - 30), rh = L.length*10 + 4; B.push({h: rh + 1, draw: by => { L.forEach((l, i) => T(g, l, x + 13, by + i*10, CREAM)); h.tipHit(x + 8, by - 1, w - 16, rh, 'bondsTies'); }}); }
+    else tb('Nobody has grown close or cold to anyone yet.', FAINT, 'bondsTies');
   }
   // what each step does in play, and how bonds grow and wear
   B.push(head(h, g, x, w, 'WHAT EACH STEP DOES', 'bondsSteps'));
   for (const s of STEPS){ const L = wrap(STEP_DOES[s], w - 34);
     B.push({h: 10 + L.length*10 + 4, draw: by => { h.tipT(g, s.toUpperCase(), x + 12, by, WORD_COL[s], 'left', 'bond:' + s); L.forEach((l, i) => T(g, l, x + 16, by + 10 + i*10, FAINT)); h.tipHit(x + 10, by + 8, w - 24, L.length*10 + 2, 'bond:' + s); }}); }
   B.push(head(h, g, x, w, 'HOW THEY GROW AND WEAR', 'bondsGrow'));
-  tb('They grow from fights, finds and rescues side by side, from talk on the road and from time together in town.', FAINT, 'bondsGrow');
-  tb('Each contract the guild settles eases every bond a little back towards Neutral; quarrels, gloating and grudges wear them down.', FAINT, 'bondsWear', 6);
+  tb('They grow between everyone in the guild: fights side by side in the Company or a squad, days at home in the Quarter, a Party Finder run or a hunt shared, talk on the road and evenings in town.', FAINT, 'bondsGrow');
+  tb('A close squad does a little better on its contracts and a cold one a little worse, never by much.', FAINT, 'bondsSquads');
+  tb('A pair kept apart for a fortnight or more eases slowly back towards Neutral, never all the way; quarrels, gloating and grudges wear bonds down.', FAINT, 'bondsWear', 6);
   h.pagedBlocks(g, m.hero ? 'bonds_hero' : 'bonds', B, x, y + 14, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }

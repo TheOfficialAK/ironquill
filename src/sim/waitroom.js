@@ -33,6 +33,7 @@ import { KINDS, TIERS } from './beastdata.js';
 import { resolveScene } from './run.js';
 import { partyOf, charterOf, woundOf } from './placescenes.js';
 import { fixSquads } from './squads.js';
+import { waysTo, setWay, huntTripOf, homeFrom } from './squadway.js';      // squads from wherever they are (iq-m5-332)
 import { injured } from './hall.js';
 import { noteBeyond } from './beyond.js';
 import { trek } from './rejoin.js';
@@ -127,16 +128,15 @@ export function joinWithCompany(g, n){
   L.ours.company = true; R_(g).next = {place: L.site, set: g.clock || 0, joint: L.n};
   feed(g, `The Company will work ${siteName(L.site)} beside ${q.name}: it makes for it once it has rested.`, {rival: q.id, col: col(q), good: true}); return null; }
 /* SEND A SQUAD (hunts): a squad at home with three fit rides out to be there when it sets out */
-export function squadsFor(g, L){ if (L.k !== 'hunt') return []; return squadsFree(g).filter(({q}) => { const raw = pathBetween('hall', L.at, g); if (!raw) return false; const h = legHours(g, withNights(raw, hourOfClock(g.clock || 0))); return (g.clock || 0) + h*HOUR <= L.sets; }); }
+/* (from wherever they are, iq-m5-332: at home, on the road, or out of a dungeon once its contract is done; each with its way) */
+export function squadsFor(g, L){ if (L.k !== 'hunt') return []; return waysTo(g, L.at, {by: L.sets}).sort((a, b) => a.q.id - b.q.id); }
 export function sendSquad(g, n, qid){
   const L = listOf(g).find(z => z.n === n); if (!L || L.k !== 'hunt') return 'That hunt has gone.';
   const room = BEAST.most - L.heroes.length - roomUsed(L); if (room < 3) return 'The hunt is full.';
   const e = squadsFor(g, L).find(x => x.q.id === qid); if (!e) return 'That squad could not be there in time.';
-  const t0 = g.clock || 0, raw = pathBetween('hall', L.at, g), path = withNights(raw, hourOfClock(t0)), h = legHours(g, path), party = e.fit.slice(0, room);
-  e.q.trip = {hunt: true, room: L.n, dest: L.at, party, seed: hashSeed('roomsquad', e.q.id, t0 | 0) >>> 0, start: t0, arrive: t0 + h*HOUR, done: L.sets + 4*HOUR, end: 0, path, legs: path.legs || null, legsB: null, settled: true};
-  const back = withNights(reversePath(raw), hourOfClock(e.q.trip.done)); e.q.trip.legsB = back.legs || null; e.q.trip.end = e.q.trip.done + legHours(g, back)*HOUR;
-  L.ours.squads.push({id: e.q.id, name: e.q.name, names: party.slice()});
-  feed(g, `${e.q.name} ride out to join ${poss(L.name)} hunt at ${placeName(L.at)}.`, {squad: e.q.id}); return null; }
+  const t0 = g.clock || 0, party = e.fit.slice(0, room), T = setWay(g, e, L.at, party, hashSeed('roomsquad', e.q.id, t0 | 0) >>> 0, L.sets + 4*HOUR, {room: L.n});
+  L.ours.squads.push({id: e.q.id, name: e.q.name, names: party.slice(), way: e.word, arrive: T.arrive});
+  feed(g, `${e.q.name} ride ${e.word} to join ${poss(L.name)} hunt at ${placeName(L.at)}.`, {squad: e.q.id}); return null; }
 const roomUsed = L => L.ours.squads.reduce((a, s) => a + s.names.length, 0) + L.ours.sent.length;
 /* who may be sent: free heroes at the hall (as a lent hero: not of the Company, no guard post, no squad on a trip) */
 export function sendable(g, L){ if (L.k === 'joint') return lendable(g).filter(n => !finderWhy(g, n, true)).slice(0, 6);
@@ -197,7 +197,9 @@ function settle(g, L, early){
   endOurs(g, L); }
 /* the squads and heroes sent go home */
 function endOurs(g, L){ const t = g.clock || 0;
-  for (const s of L.ours.squads){ const Q = fixSquads(g).list.find(z => z.id === s.id); if (Q && Q.trip && Q.trip.room === L.n){ Q.trip.done = Math.min(Q.trip.done, t + 2*HOUR); const back = withNights(reversePath(pathBetween('hall', L.at, g)), hourOfClock(Q.trip.done)); Q.trip.legsB = back.legs || null; Q.trip.end = Q.trip.done + legHours(g, back)*HOUR; } }
+  for (const s of L.ours.squads){ const Q = fixSquads(g).list.find(z => z.id === s.id); if (!Q) continue;
+    if (Q.huntNext && Q.huntNext.room === L.n && !(Q.trip && Q.trip.hunt)){ Q.huntNext = null; continue; }      /* (still in its dungeon: it goes home from there as it would have, iq-m5-332) */
+    const T = huntTripOf(Q); if (T && T.room === L.n) homeFrom(g, Q, Math.min(T.done, t + 2*HOUR)); }
   for (const Lo of fixLoans(g)) if (Lo.kind === 'together' && Lo.room === L.n && (Lo.phase === 'wait' || Lo.phase === 'out')) goHome(g, Lo); }
 
 /* ------------------------------------------------------------------ the joint run on its way (sim/trip.js, sim/meet.js) */
@@ -241,7 +243,7 @@ export function lobbyOf(g, L){ const out = [], co = fixCompany(g).members.filter
     for (const x of L.guests || []){ const z = rivalById(g, x.id); if (z) out.push(Object.assign({who: z.name, names: heroNames(x.heroes), n: x.heroes.length, lv: lvOfList(x.heroes), col: col(z), id: z.id, guest: true}, guildState(g, z, L))); } }
   else { const q = rivalById(g, L.host); out.push({who: L.name, names: heroNames(L.heroes), n: L.heroes.length, lv: lvOfList(L.heroes), col: L.col, id: L.host, ready: true});
     if (L.ours.company) out.push(coRow());
-    for (const sq of L.ours.squads){ const Q = fixSquads(g).list.find(z => z.id === sq.id), T = Q && Q.trip; out.push({who: sq.name, names: sq.names.slice(), n: sq.names.length, lv: Math.round(sq.names.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/Math.max(1, sq.names.length)), col: null, ours: true, ready: !!(T && T.arrive <= (g.clock || 0)), hours: T ? Math.max(0, Math.round((T.arrive - (g.clock || 0))/HOUR)) : null}); }
+    for (const sq of L.ours.squads){ const Q = fixSquads(g).list.find(z => z.id === sq.id), T = huntTripOf(Q); out.push({who: sq.name, names: sq.names.slice(), n: sq.names.length, lv: Math.round(sq.names.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/Math.max(1, sq.names.length)), col: null, ours: true, ready: !!(T && T.arrive <= (g.clock || 0)), hours: T ? Math.max(0, Math.round((T.arrive - (g.clock || 0))/HOUR)) : null, way: sq.way || (T && T.way) || null, arrive: T ? T.arrive : null}); }
     if (L.ours.sent.length){ const Ls = fixLoans(g).filter(Lo => (Lo.kind === 'together' && Lo.room === L.n) || (Lo.kind === 'finder' && L.k === 'joint' && L.ours.sent.includes(Lo.name)));
       out.push({who: L.ours.sent.join(' and '), names: L.ours.sent.slice(), n: L.ours.sent.length, lv: Math.round(L.ours.sent.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/L.ours.sent.length), col: null, ours: true, ready: Ls.length > 0 && Ls.every(Lo => Lo.phase === 'wait' || Lo.phase === 'job'), hours: Ls.length ? Math.max(0, Math.round((Math.max(...Ls.map(Lo => Lo.end || 0)) - (g.clock || 0))/HOUR)) : null}); } }
   return out; }
@@ -286,7 +288,7 @@ export function roomView(g){
       place: L.k === 'hunt' ? placeName(L.at) : siteName(L.site), at: L.at, sets: L.sets, hours: Math.max(0, Math.round((L.sets - t)/HOUR)), grade: L.grade, lv: L.lv, parties, room: Math.max(0, (L.k === 'hunt' ? BEAST.most : 16) - parties.reduce((a, p) => a + p.n, 0) - (L.guests || []).reduce((a, x) => a + x.heroes.length, 0)),
       lobby: lobbyOf(g, L), mins: Math.max(0, Math.round((L.sets - t)/HOUR*60)), invite: L.host === 'us' && L.k === 'joint' && (L.guests || []).length < LOBBY.guests ? inviteChoices(g, L.n) : [], leave: L.host === 'us' || L.ours.company || L.ours.squads.length > 0 || L.ours.sent.length > 0,
       setOut: L.host === 'us' && !L.go ? readyAll(g, L) : null, going: !!L.go,      /* (the lobby, iq-m5-330b) */
-      company: L.ours.company || L.host === 'us', companyWhy: L.host === 'us' ? null : companyWhy(g, L), squads: L.k === 'hunt' ? squadsFor(g, L).map(e => ({id: e.q.id, name: e.q.name})) : [], sendable: L.host === 'us' ? [] : sendable(g, L), ally: q ? isAlly(g, q.id) : false, stand: q ? standWord(q.stand || 0) : null}); }
+      company: L.ours.company || L.host === 'us', companyWhy: L.host === 'us' ? null : companyWhy(g, L), squads: L.k === 'hunt' ? squadsFor(g, L).map(e => ({id: e.q.id, name: e.q.name, way: e.word, arrive: e.arrive})) : [], sendable: L.host === 'us' ? [] : sendable(g, L), ally: q ? isAlly(g, q.id) : false, stand: q ? standWord(q.stand || 0) : null}); }
   return out; }
 export const ROOM_TIPS = {
   roomCount: {title: 'Setting out', what: 'How long a listing waits in the waiting room before every party in it sets out for the mouth.', forWhat: 'Time for more parties to join, and for those still on the road to get home.', how: 'It sets out at the countdown, or sooner when the host presses SET OUT with every party ready.', page: 'together'},
