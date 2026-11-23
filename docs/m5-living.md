@@ -6137,3 +6137,52 @@ Signed off by the user: every great beast's card a place to act from, wherever t
 - **Tips and the handbook:** `HUNT_TIPS` (huntBoard, sendCompany, sendSquads, huntRoom, huntOdds, bossFights), the page `hunts`; the beasts' page and `greatBeast` say the card works from anywhere.
 - **Faults that failed on main, fixed at their roots:** the raids on rival halls crashed in `settle` (a raid's items carried the rival's name as a bare string in `it.from`, which the provenance of iq-m5-324a writes into: now `{how: 'raided', who, day}`, and settle reads only an object); a new guild charted the last guild's short-lived sites (`freshRealm` read the module's `SITES` with the previous guild's dynamic sites still listed: NEW GAME in the live app too; the run cards' known failure, which was this, struck from `tools/police/known.json`); the Skills page's fifth key point folded into its fourth; allies in the Company's firing lanes (an ally a pace from a lane stepped a pace and a half one way only, into a wall, a body or the next lane, then stood: `sim/tactics.js laneStep` now tries both sides at four distances for a free spot clear of every lane; the regroup spot is moved off a lane where it can be; a shooter reads its own lane a little wider, .7 of a pace against the policing's half, `spotCtx` with `TAC.laneW`, so its spot stays clear as friends shift): the several-parties check's allies in the lanes 14% to 6.6% (12% at most), the ground's friend standing in a lane 10.4% to 8.8% (a tenth at most), pulls into a passage 2 (1 before). A wider change, charging a hero's spot for standing in another shooter's lane, brought the friends to 7% but changed which rooms were pulled to none, so it was left out.
 - **Checks:** `tools/police/hunts330.mjs` (data, sim, canary `the hunts`); the UI audit's states `hunts-board`, `hunts-card`.
+
+## iq-m5-330b (23 Nov): parties together (branch `work-330b`, on `work-330` at iq-m5-330)
+The user's five asks, signed off ("yes go ahead with 330b").
+- **Played together, never settled off the screen.** A joint run's partner (and any guest invited from the lobby) and a
+  guild raid's two parties go in at the Company's own mouth as real heroes of the contract (`opts.allies` from
+  `sim/waitroom.js jointAllies` and `sim/guildraid.js graidOpts`; `src/sim/parties.js`). They are built like the
+  Company's heroes (their own guild's names, callings and levels, plain kit at their level), walk in the one marching
+  order and fight to the one plan (`sim/tactics.js heroPlan` reads every hero), heal and are healed, are carried when down,
+  and fall back with the Company if it turns. The old ways (the partner working its own way and meeting where paths
+  crossed; the raid's other wings settled by odds as it set out, `GR.pWin`, `GR.heart`) are no longer used for these.
+- **A guild raid's wings: one shared route.** Three simultaneous wings cannot be played in one run (the engine plays one
+  floor at a time, and splitting the party three ways would leave each wing a party of four, the very "separate" the user
+  asked to end), so the wings are parts of one route the parties walk together (`parties.js wingAt`): the floors above the
+  heart split in three, the two outer wings first, each led by its own party (`run.js leader` follows `wingLead`), a lever
+  at each end hauled by one of that party (`wingFloor`, the chronicle and an event `lever`), then the Company's own wing
+  down to the heart, where every party meets the master. It reads best on screen: the wing's own guild in front, every
+  hero in every fight, the levers pulled in sight.
+- **The foes grow with every party, each a little less than the one before.** The Company's own size as before
+  (`PARTY_TUNE`), then each other party (n/4)*0.55^i (`allyWeight`; the hunts' rule, `HUNT.dim`), the master by the same
+  weight. Part of the growth is in heads: each floor slot may bring a second foe of its kind beside it (`moreOf`,
+  `run.js crowdFoes`, a stream of its own), each foe its share, so a crowded hall is a crowded fight.
+- **The floors laid for the crowd.** Seven to ten heroes a crowd of 1, eleven and more 2 (`crowdOf`): every way and side
+  passage wider (`sim/dungeon.js CROWD`, `widthsOf`: a Grade V grand crypt's way 4 to 6, side 3 to 4), the floor ten or
+  twenty cells larger with more and bigger rooms; the pathing, puzzles, chasms, rock and lighting read the same floor. No
+  crowd, the floor exactly as before (checked). The formation takes the order as they stand past seven heroes (it tried
+  every ordering, which for a dozen ran out of memory).
+- **The Company's result its own.** The result carries the Company's heroes only (`ours`: grow, moods, wounds, bonds);
+  `sim/guild.js settle` reads the Company alone; the gold found is shared by heads as it ends (`allyCut`, three quarters at
+  most); a find an ally picks up goes with their guild; the guilds remember it (`guildraid.js alliesSettle`: a joint run's
+  pact warmed through `jointDone`, standing otherwise); the summary model reads their help, each less than the last, never
+  past nine in ten (`sim/away.js PT_AWAY`), and the gold by heads.
+- **The masters drawn great.** The seven master forms that were their sprite made big (the crag's ram and drake, the
+  Lightless's two, the Blight's two, the Rimeborn's one) have great forms of their own (`tools/art/great330b.py`, appended
+  last: nothing in the atlas moved): the Pale Matron with her bone lamp and the Pale Hulk with a bound boulder, the Hollow
+  Elder with its antler crown and the Rot-King with its fungus crown and rot-lit staff, the Drift-Lord with its icicle crown
+  and ice blade, front and back; the Old Horn and the Ledge-Wyrm side-on as every beast on its gait. Check: every master
+  form in `GREAT` drawn as art of its own (`monsters.js masterForms`). Contact sheet `docs/shots/raids330b/masters.png`.
+- **The lobby.** Each listing shows every party by name with its heroes, size, level and READY (home and free to set out)
+  or ON THE WAY (still out, its hours), the countdown (`countWord`), and INVITE (a joint run the guild hosts: an ally,
+  else a guild Friendly by a good margin, two more at most, `LOBBY.guests`), SET OUT (the host, every party ready), LEAVE
+  (ours out of another guild's listing) or CALL IT OFF (ours). A joint run the guild hosts waits while the Company is bound
+  for it, two days at most. Two buttons to a row.
+- **Odds (one quick measurement, rough on purpose).** `node tools/raidodds330b.mjs 5 5 0|1|2` on Grade V's grand dungeons at level, plain kit: the Company alone won 5 of 5 (69.7 minutes a contract, none of the Company downed), with one party beside it 5 of 5 (114.9 minutes, 0.2 of the Company downed), with two 5 of 5 (154.5 minutes, 0.4 downed). Five runs a line cannot tell 80% from 100%; what it shows is that the crowd does not make the dungeon easier (the Company is downed a little more often, not less) and the larger floors take longer. No tuning; the hunts' nine-in-ten cap is the odds the summary model reads (`PT_AWAY.cap`).
+- Talk: `fought_together` (afterwards, and a joint run waiting) and the dungeon's `together` (FEATURES `iq-m5-330b`,
+  private). Tips `partiesTogether`, `roomLobby`, `roomCount`, `roomInvite`, `roomSetOut`, `roomLeave`; the handbook's
+  `together` and `guildraids` pages. Check `tools/police/raids330b.mjs` (data; live: a joint run and a guild raid's start
+  watched, every ally a real hero, the floors laid for the crowd, nobody pinned or left behind, the result the Company's;
+  a canary). Measure `node tools/raidodds330b.mjs [runs] [grade] [0,1,2]`; shots `node tools/shots330b.cjs <dir> [port]`,
+  `docs/shots/raids330b/`.

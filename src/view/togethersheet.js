@@ -15,7 +15,7 @@ import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
 import { togetherView, answerPact, endPact, offerWords, callWords, answerCall, TOG, WARM_WORD } from '../sim/together.js';
-import { roomView, hostJoint, jointSites, partnerFor, joinWithCompany, sendSquad, sendHeroes, roomOpen } from '../sim/waitroom.js';
+import { roomView, hostJoint, jointSites, partnerFor, joinWithCompany, sendSquad, sendHeroes, roomOpen, invite, leaveListing, setOut } from '../sim/waitroom.js';
 import { launchRaid } from '../sim/warband.js';
 import { askWords, giantWords } from '../sim/beasts.js';
 import { questAsk } from '../sim/questlog.js';
@@ -91,28 +91,43 @@ export function waitroomSheet(h, g, x, y, w, ht, closeBtn){
   const B = !roomOpen(G) ? [h.tb(g, 'The waiting room opens at rank D, with the great beasts: hunts for several parties, and from rank C joint runs for any dungeon.', x + 10, w - 20, DIM, 4, 'waitingRoom')] : tab === 'host' ? hostBlocks(h, g, x, w) : listBlocks(h, g, x, w, m);
   h.pagedBlocks(g, 'waitroom_' + tab, B, x, y1, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}}); }
+/* the countdown in plain words (iq-m5-330b) */
+export const countWord = (mins, going) => going || mins <= 0 ? 'Setting out now' : mins < 60 ? `Sets out in ${mins} min` : mins >= 48*60 ? `Sets out in about ${Math.round(mins/1440)} days` : `Sets out in ${Math.floor(mins/60)} h${mins % 60 ? ` ${mins % 60} min` : ''}`;
+/* one party's row in a lobby: its name, size and level, READY or ON THE WAY, and its heroes by name */
+function lobbyRow(L, p, w){ const st = p.ready ? 'READY' : `ON THE WAY${p.hours ? ` (${p.hours} h)` : ''}`, room = w - 34 - textWidth(st) - 8;
+  return {top: wrap(`${p.who.charAt(0).toUpperCase() + p.who.slice(1)}: ${p.n}, about level ${p.lv}`, room), names: p.names.length ? wrap(p.names.join(', '), w - 34) : [], st}; }
 function listBlocks(h, g, x, w, m){
   const G = h.guild, V = roomView(G), B = [];
-  B.push(h.tb(g, 'Fights for several parties. Each party travels there by the roads; the haul is shared by heads, and a beast\'s head goes to the guild whose heroes did the most harm.', x + 10, w - 20, DIM, 6, 'waitingRoom'));
+  B.push(h.tb(g, 'Fights for several parties. Each party travels there by the roads and they go in together at the mouth, every party on the same floors; the haul is shared by heads, and a beast\'s head goes to the guild whose heroes did the most harm.', x + 10, w - 20, DIM, 6, 'waitingRoom'));
   if (!V.length) B.push(h.tb(g, 'Nothing listed now. Other guilds post hunts once a beast has roamed a while; allies post joint runs; host one on HOST A JOINT RUN.', x + 10, w - 20, FAINT, 4));
-  for (const L of V){ const when = L.hours == null ? 'when the Company is there' : L.hours < 1 ? 'any hour now' : `in about ${L.hours} hour${L.hours === 1 ? '' : 's'}`;
-    const top = wrap(`${L.title} (Grade ${ROMAN[L.grade] || L.grade}), at ${L.place}. Hosted by ${L.hostName}${L.ally ? ', an ally' : L.stand ? ` (${L.stand})` : ''}; sets out ${when}.`, w - 30);
-    const who = wrap(`In it: ${L.parties.map(p => `${p.who}, ${p.n} of about level ${p.lv}`).join('; ')}. Room for ${L.room} more.`, w - 30);
-    const why = !L.ours && !L.company && L.companyWhy ? wrap(L.companyWhy, w - 30) : [];
-    const rows = L.ours ? 0 : (L.company ? 0 : 1) + (L.squads.length ? 1 : 0) + (L.sendable.length ? 1 : 0), RS = Math.max(24, h.thumb ? h.thumb() : 24), bh = (top.length + who.length + why.length)*10 + rows*RS + 6;      /* (a row a thumb's tap: the buttons stacked 24 apart tapped 35 CSS px, iq-m5-291) */
+  for (const L of V){ const lobby = L.lobby || L.parties.map(p => ({who: p.who, n: p.n, lv: p.lv, col: p.col, names: [], ready: true}));
+    const top = wrap(`${L.title} (Grade ${ROMAN[L.grade] || L.grade})${L.k === 'joint' ? '' : `, at ${L.place}`}. Hosted by ${L.hostName}${L.ours ? '' : L.ally ? ', an ally' : L.stand ? ` (${L.stand})` : ''}.`, w - 30);
+    const cnt = L.hours == null ? 'Sets out when the Company is there' : countWord(L.mins != null ? L.mins : L.hours*60, L.going);
+    const rows = lobby.map(p => lobbyRow(L, p, w)), rowsH = rows.reduce((a, r) => a + (r.top.length + r.names.length)*10 + 3, 0);
+    const roomL = wrap(`Room for ${L.room} more.`, w - 30), why = !L.ours && !L.company && L.companyWhy ? wrap(L.companyWhy, w - 30) : [];
+    const RS = Math.max(24, h.thumb ? h.thumb() : 24), acts = [];
+    if (!L.ours && !L.company) acts.push(['JOIN WITH THE COMPANY', () => act(h, joinWithCompany(G, L.n), 'The Company will join it.'), L.companyWhy ? FAINT : GOLD]);
+    if (!L.ours && L.squads.length){ const sq = L.squads[0]; acts.push([`SEND ${sq.name.toUpperCase()}`, () => act(h, sendSquad(G, L.n, sq.id), `${sq.name} ride out.`), GOLD, 'roomHunt', 'SEND A SQUAD']); }
+    if (!L.ours && L.sendable.length){ const go = L.k === 'joint' ? L.sendable.slice(0, 1) : L.sendable.slice(0, 2), lb = `SEND ${go.join(' AND ').toUpperCase()}`; acts.push([lb, () => act(h, sendHeroes(G, L.n, go), `${go.join(' and ')} set${go.length > 1 ? '' : 's'} out.`), GOLD, null, 'SEND HEROES']); }
+    if (L.invite && L.invite.length){ const c = L.invite[0]; acts.push([`INVITE ${c.name.toUpperCase()}`, () => act(h, invite(G, L.n, c.id), `${c.name} will come.`), GOLD, 'roomInvite', 'INVITE A GUILD']); }
+    if (L.setOut != null) acts.push(['SET OUT', () => act(h, setOut(G, L.n), 'Every party sets out for the mouth.'), L.setOut ? GOLD : FAINT, 'roomSetOut']);
+    if (L.leave && typeof L.n === 'number') acts.push([L.ours ? 'CALL IT OFF' : 'LEAVE', () => act(h, leaveListing(G, L.n), L.ours ? 'It is called off.' : 'The guild\'s are out of it.'), DIM, 'roomLeave']);
+    const two = w >= 300, rowsB = two ? Math.ceil(acts.length/2) : acts.length, bh = (top.length + 1 + roomL.length + why.length)*10 + rowsH + (rowsB ? (rowsB - 1)*RS + 22 : 0) + 8;      /* (two to a row where the sheet is wide enough) */
     B.push({h: bh + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh); g.fillStyle = L.col || GOLD; g.fillRect(x + 10, by + 1, 3, 6);
-      top.forEach((l, i) => T(g, l, x + 17, by + i*10, CREAM)); who.forEach((l, i) => T(g, l, x + 17, by + (top.length + i)*10, FAINT)); why.forEach((l, i) => T(g, l, x + 17, by + (top.length + who.length + i)*10, AMBER));
-      h.tipHit(x + 8, by - 2, w - 16, (top.length + who.length)*10, L.k === 'joint' ? 'jointRun' : 'roomHunt');
-      let yb = by + (top.length + who.length + why.length)*10 + 2; const bw = Math.min(w - 30, 200), bx = x + w - 14 - bw;
-      if (!L.ours && !L.company){ btn(h, g, bx, yb, bw, 'JOIN WITH THE COMPANY', () => act(h, joinWithCompany(G, L.n), 'The Company will join it.'), L.companyWhy ? FAINT : GOLD, L.k === 'joint' ? 'jointRun' : 'roomHunt'); h.tallLast(); yb += RS; }
-      if (!L.ours && L.squads.length){ const s = L.squads[0]; btn(h, g, bx, yb, bw, `SEND ${s.name.toUpperCase()}`, () => act(h, sendSquad(G, L.n, s.id), `${s.name} ride out.`), GOLD, 'roomHunt'); h.tallLast(); yb += RS; }
-      if (!L.ours && L.sendable.length){ const go = L.k === 'joint' ? L.sendable.slice(0, 1) : L.sendable.slice(0, 2), lb = `SEND ${go.join(' AND ').toUpperCase()}`;
-        btn(h, g, bx, yb, bw, textWidth(lb) + 12 <= bw ? lb : 'SEND HEROES', () => act(h, sendHeroes(G, L.n, go), `${go.join(' and ')} set${go.length > 1 ? '' : 's'} out.`), GOLD, L.k === 'joint' ? 'jointRun' : 'roomHunt'); h.tallLast(); } }}); }
+      top.forEach((l, i) => T(g, l, x + 17, by + i*10, CREAM)); let yy = by + top.length*10;
+      T(g, cnt, x + 17, yy, L.going ? GREEN : GOLD); h.tipHit(x + 8, by - 2, w - 16, (top.length + 1)*10, 'roomCount'); yy += 12;
+      lobby.forEach((p, i) => { const r = rows[i]; g.fillStyle = p.col || (p.ours ? GOLD : DIM); g.fillRect(x + 17, yy + 1, 2, 6);
+        r.top.forEach((l, k) => T(g, l, x + 23, yy + k*10, CREAM)); T(g, r.st, x + w - 14, yy, p.ready ? GREEN : AMBER, 'right');
+        r.names.forEach((l, k) => T(g, l, x + 23, yy + (r.top.length + k)*10, FAINT)); h.tipHit(x + 8, yy - 2, w - 16, (r.top.length + r.names.length)*10, 'roomLobby'); yy += (r.top.length + r.names.length)*10 + 3; });
+      roomL.forEach((l, i) => T(g, l, x + 17, yy + i*10, FAINT)); yy += roomL.length*10; why.forEach((l, i) => T(g, l, x + 17, yy + i*10, AMBER)); yy += why.length*10 + 2;
+      const bw = two ? Math.floor((w - 38)/2) : Math.min(w - 30, 200);
+      acts.forEach(([lb, fn, c, tip, short], i) => { const bx = two ? x + 14 + (i % 2)*(bw + 10) : x + w - 14 - bw, by2 = yy + (two ? Math.floor(i/2) : i)*RS;
+        btn(h, g, bx, by2, bw, textWidth(lb) + 12 <= bw || !short ? lb : short, fn, c, tip || (L.k === 'joint' ? 'jointRun' : 'roomHunt')); h.tallLast(); }); }}); }
   return B; }
 function hostBlocks(h, g, x, w){
   const G = h.guild, B = [];
   if (!togetherOpen(G, 'joint')){ B.push(h.tb(g, 'Joint runs open at rank C.', x + 10, w - 20, DIM, 4, 'jointRun')); return B; }
-  B.push(h.tb(g, 'A joint run: the Company and another guild\'s party work a dungeon side by side, each in by its own way, the haul shared by heads. An ally comes first, else a guild that counts the «G» Friendly by a good margin.', x + 10, w - 20, DIM, 6, 'jointRun'));
+  B.push(h.tb(g, 'A joint run: the Company and another guild\'s party work a dungeon together, every party in at the same mouth and on the same floors, the haul shared by heads. An ally comes first, else a guild that counts the «G» Friendly by a good margin.', x + 10, w - 20, DIM, 6, 'jointRun'));
   const S = jointSites(G, 5); if (!S.length) B.push(h.tb(g, 'No dungeon near the Company\'s level is known now.', x + 10, w - 20, FAINT, 4));
   for (const s of S){ const q = partnerFor(G, s), L = wrap(`${s.name} (Grade ${ROMAN[s.grade] || s.grade}, level ${s.level}): ${q ? `${q.name} would come` : 'no allied or friendly guild is free to come'}.`, w - 30);
     B.push({h: L.length*10 + 28, draw: by => { L.forEach((l, i) => T(g, l, x + 12, by + i*10, q ? CREAM : FAINT)); h.tipHit(x + 8, by - 2, w - 16, L.length*10, 'jointRun');

@@ -22,7 +22,7 @@ export function graidSheet(h, g, x, y, w, ht){
   if (!m.plan && !set) m.plan = proposeGraid(G, A, D.site);
   const P = set || m.plan, why = set ? null : graidWhy(G, A, D.site);
   tb(D.name, GOLD, 'guildRaid', 2);
-  tb('Three parties take the three wings at once. A lever at the end of each outer wing opens the heart, where the master waits for everyone who got through.', DIM, 'guildRaid', 6);
+  tb('Three parties go in together and walk one route: each outer wing led by its own party to the lever at its end, then the Company\'s wing down to the heart, where the master waits for them all.', DIM, 'guildRaid', 6);
   // the wings and who takes each; CHANGE cycles the parties the guild could ask
   P.wings.forEach((wn, i) => { const who = i === 0 ? 'The Company' : P.parties[i - 1] ? `${P.parties[i - 1].name}${P.parties[i - 1].ally ? ', an ally' : ''} (level ${P.parties[i - 1].lv})` : 'Nobody yet', L = wrap(`${wn.charAt(0).toUpperCase() + wn.slice(1)}: ${who}`, w - (set || i === 0 ? 24 : 96));
     B.push({h: Math.max(h.thumb(), L.length*10 + 8) + 3, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 1, w - 16, Math.max(h.thumb(), L.length*10 + 8));
@@ -37,7 +37,7 @@ export function graidSheet(h, g, x, y, w, ht){
     if (set){ h.button(g, bx, by + 3, bw, 'CALL IT OFF', null); h.hits[h.hits.length - 1].fn = () => { cancelGraid(G); m.plan = null; h.onGuild && h.onGuild(); }; }
     else if (!why && P.parties.length === 2){ h.button(g, bx, by + 3, bw, 'SEND THE RAID', null, GOLD); h.hits[h.hits.length - 1].fn = () => { const e = launchGraid(G, A, P); h.note = {text: e || 'The raid is set: the Company is bound for the Deep Wards.', t: 0}; if (!e){ m.plan = null; h.onGuild && h.onGuild(); } }; }
     h.withTip('guildRaid'); }});
-  tb(`Each raid dungeon once a week. If a party falls back, the Company goes round for its lever; if two fall back, the raid ends at the heart's door. The haul is shared by heads with those who reach the heart.`, FAINT, 'graidHeart', 6);
+  tb(`Each raid dungeon once a week. The floors are laid for the crowd, and the foes and the master grow with every party, each a little less than the one before. If the raid turns, every party falls back together. The haul is shared by heads.`, FAINT, 'graidHeart', 6);
   const past = GD.log.filter(r => r.site === D.site).slice(-4).reverse();
   if (past.length){ tb('LAST RAIDS HERE', GOLD, 'guildRaid', 2); for (const r of past) tb(`${r.won ? 'Won' : r.shut ? 'Ended at the heart\'s door' : 'Failed at the heart'}, with ${r.with.map(p => p.name).join(' and ')}.`, r.won ? GREEN : DIM, 'guildRaid'); }
   h.pagedBlocks(g, 'graid', B, x, y + 14, w, y + ht - 8);

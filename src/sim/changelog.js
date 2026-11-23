@@ -4,6 +4,11 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-330b', date: '23 Nov', lines: [
+    'Joint runs and guild raids are fought together: every party on the same floors, in dungeons laid larger for the crowd.',
+    'The waiting room shows each party ready or on the way, a countdown, and INVITE, LEAVE and SET OUT.',
+    'The masters of the crags, the lightless deep, the blight and the snows are drawn as great forms of their own.',
+  ]},
   {v: 'iq-m5-330', date: '23 Nov', lines: [
     'Tap a great beast on the map from anywhere: send the Company, pick squads, or open a waiting room for other guilds.',
     'A new HUNTS board on the Guild screen lists every beast, Rift and giant, and the last ten boss fights to watch again.',

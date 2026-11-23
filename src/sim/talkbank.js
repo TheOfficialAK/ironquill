@@ -514,6 +514,19 @@ export const TOPICS = [
     keeper: L('company|Hunting {beast}? Eat well first. My treat.', 'room|Half the guilds in town want in on that hunt of yours.'),
     house: L('company|The Steward packs the hunt\'s stores himself.', 'squads|The squads\' horses were saddled before dawn.', 'room|The waiting room\'s list is pinned in the great hall.')},
 
+  {id: 'fought_together', feat: ['iq-m5-330b'], where: 'town,hall,camp', w: .8,
+    live: g => { const T = g.realm && g.realm.lastTogether; if (T && day(g) - T.day <= 6) return {k: T.raid ? (T.won ? 'raidwon' : 'raidlost') : T.won ? 'won' : 'lost', with: String(T.with || 'them').replace(/^The /, 'the ')};
+      const W = (((g.realm || {}).together || {}).room || []).find(L => L.host === 'us' && L.k === 'joint'); return W ? {k: 'lobby', with: String(W.pname || 'them').replace(/^The /, 'the ')} : null; },
+    say: L('won|proud|Every floor beside {with}, and every one of us out again.', 'won|wry|Sharing the gold by heads hurts less when you\'re alive to count it.', 'won|merry|{with} fight well. I\'d go down with them again.',
+      'lost|weary|Even with {with} beside us, it turned. Nobody was left behind, at least.', 'lost|grim|A crowd falls back slower than a party. We learned that.',
+      'raidwon|awed|Three guilds on one stair, and the heart opened for us.', 'raidwon|proud|They\'ll talk about that raid in every tavern for a month.', 'raidlost|grim|The raid turned. We all came out together. That counts for something.',
+      'lobby|eager|{with} are in. Who else, I wonder?', 'lobby|tense|A joint run waiting. I want to know who stands next to me.', 'lobby|wry|Waiting rooms. Nobody ever waits well.'),
+    ex: L(['won|Would you go in with {with} again?', 'Tomorrow, if they asked.'], ['lost|Was it them, or us?', 'Neither. The dungeon was bigger than both of us.'], ['raidwon|How many of us were down there?', 'Enough to fill the hall. And we needed all of them.'],
+      ['lobby|Do we set out now?', 'Once everyone\'s ready. No sense in leaving half of us on the road.']),
+    folk: L('won|The «G» and {with} cleared a dungeon together, they say.', 'raidwon|Three guilds in the deep wards, and they won!', 'lobby|The «G» are gathering parties for a joint run.'),
+    keeper: L('won|Two guilds\' worth of mud on my floor. Worth it, I hear.', 'raidwon|Drinks for every guild that went down with you.'),
+    house: L('won|The Steward has written {with} into the record, a good word beside them.', 'lobby|The waiting room\'s list is pinned in the great hall again.')},
+
   {id: 'displays', feat: ['iq-m5-273'], where: 'town', w: .7,
     live: (g, o) => { const P = o && o.place && placeById(o.place); if (!P) return null; const ks = ['armoury', 'apothecary', 'smithy', 'jeweller', 'tailor', 'bakery', 'tradepost'].filter(k => (P.services || []).includes(k));
       return ks.length ? {k: ks[(day(g) + P.name.length) % ks.length], place: P.name} : null; },
@@ -1384,6 +1397,7 @@ export const FEATURES = {
   'iq-m5-280': {what: 'a hero let go from the guild for good: friends downcast, the others, the Steward and the household; the walk out by the gate', topics: ['let_go'], leave: true},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
+  'iq-m5-330b': {what: 'parties together: a joint run or a guild raid fought on the same floors beside other guilds, talked over afterwards; a joint run waiting in the lobby', topics: ['fought_together'], run: ['together']},
   'iq-m5-330': {what: 'a hunt sent from a great beast\'s card: the Company riding after it, squads sent on their own, a waiting room of the guild\'s own gathering guilds', topics: ['beast_sent']},
   'iq-m5-306': {what: 'the Guild Quarter lit at night: the founders\' lanterns, the lanterns by each door, lamps down the lanes and round the square, the gate\'s fire', topics: ['quarter_lit']},
   'iq-m5-328': {what: 'the story\'s work in between: the quay watch, the moon-water, the courier and Blackhorn\'s ledger; the warm wind, Hask Ember, the Slag Kings\' smoke and gate; the stilt-folk\'s cords, the Sunken Priory, the causeway\'s start and the black knot; the skald\'s song, the pass-wardens, Wolfsgate and the ridge', topics: ['story_salt', 'story_cinder', 'story_fen', 'story_frost'], run: ['story']},
@@ -1405,6 +1419,7 @@ export const FEATURES = {
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
+  fought_together: [{k: 'won', with: 'the Gilded Horn'}, {k: 'lost', with: 'the Gilded Horn'}, {k: 'raidwon', with: 'the Gilded Horn'}, {k: 'raidlost', with: 'the Gilded Horn'}, {k: 'lobby', with: 'the Gilded Horn'}],
   beast_sent: [{k: 'company', beast: 'the Thornback'}, {k: 'squads', beast: 'the Thornback'}, {k: 'room', beast: 'the Thornback'}],
   gear_rider: [{k: 'rider'}, {k: 'captain', who: 'Halvard'}, {k: 'grow'}],
   quarter_lit: [{k: 'ruin'}, {k: 'doors'}, {k: 'lanes'}, {k: 'grand'}],

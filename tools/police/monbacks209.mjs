@@ -20,6 +20,7 @@ const FACE = {mg_undead_lich: [19, 6, 23, 12], mg_undead_knight: [14, 5, 22, 9],
   gravecaller: [16, 5, 20, 11], sentinel: [13, 5, 21, 5], warden: [16, 7, 19, 11], mg_fungal_bloom: [14, 14, 21, 17], mg_construct_colossus: [16, 9, 21, 11],
   mg_barrow_thane: [19, 7, 23, 13], mg_sylvan_elder: [16, 8, 20, 11], mg_bound_great: [16, 8, 20, 9], mg_troll_old: [21, 7, 26, 12], mg_giant_jarl: [20, 7, 23, 11],
   mg_gloom_seer: [18, 8, 22, 12], mg_crone_mother: [17, 7, 22, 12], mg_wraith_queen: [19, 8, 21, 9], mg_blight_greyheart: [28, 9, 34, 13], mg_rime_hollowwind: [19, 11, 29, 27],
+  mg_lightless_matron: [18, 8, 22, 13], mg_lightless_hulk: [25, 9, 31, 16], mg_blight_elder: [18, 7, 22, 11], mg_blight_rotking: [18, 7, 22, 11], mg_rime_driftlord: [17, 7, 22, 12],      /* the epic families' masters drawn great (iq-m5-330b) */
   mg_gb_ossuary: [20, 6, 30, 16], mg_gb_ash: [20, 8, 30, 16], mg_gb_mountain: [20, 8, 30, 14], mg_gb_root: [20, 9, 30, 17], mg_gb_engine: [19, 7, 31, 13]};      /* (the giants beyond a lair, iq-m5-277) */
 const hueOf = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return [0, 0];
   const h = mx === r ? ((g - b)/d + 6) % 6 : mx === g ? (b - r)/d + 2 : (r - g)/d + 4; return [h*60, d/mx]; };

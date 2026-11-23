@@ -53,7 +53,9 @@ import { qdSettle } from './questdungeons.js';
 import { heatSettle } from './heat.js';
 import { riftSettle } from './rifts.js';      // Hollow Rifts (M6.5)
 import { loyalSettle } from './loyalty.js';      // loyalty (M6.6)
-import { graidSettle } from './guildraid.js';      // guild raids (M6.5)
+import { graidSettle, alliesSettle } from './guildraid.js';
+import { jointDone } from './waitroom.js';
+import { ours } from './parties.js';      // guild raids (M6.5)
 import { adaptSettle } from './adapt.js';      // enemies that adapt (M6.5)
 import { makeItem } from './items.js';
 import { capRarity, powerCap } from './realm.js';
@@ -181,6 +183,7 @@ export function settle(g, run){
   if (!run.result || g.applied === run.seed) return false;
   g.applied = run.seed;
   const R = run.result; FATES.clear();
+  const AL = run.allies && run.allies.length ? run.heroes.filter(h => h.ally != null) : null; if (AL) run = Object.assign({}, run, {heroes: ours(run.heroes)});      /* the parties beside the Company keep none of the guild's: their gold went by heads as the contract ended (sim/parties.js, iq-m5-330b) */
   for (const it of [...(run.items || []), ...(run.haul || []).map(q => q.it)]) if (it && it.from && typeof it.from === 'object' && it.from.day == null){ it.from.day = dayNo(g); it.from.where = run.site || null; if (run.squadName) it.from.squad = run.squadName; }      /* a legendary's provenance, for its card (iq-m5-324a) */
   for (const h of run.heroes || []) if (g.heroes[h.name] && g.heroes[h.name].formNew) delete g.heroes[h.name].formNew;      // the first contract in the higher form has been fought (iq-m5-319)
   if (R.puzzles && R.puzzles.length) notePuzzles(g, R.puzzles);
@@ -221,6 +224,7 @@ export function settle(g, run){
   if (run.squadName && run.poolK != null && run.poolK < 1){ run.items = run.items.filter((it, i) => poolKeeps((run.seed >>> 0) + 7919*(i + 1), run.poolK)); if (R.gems) R.gems = R.gems.filter((gm, i) => poolKeeps((run.seed >>> 0) + 104729*(i + 1), run.poolK)); }
   riftSettle(g, run, {siteById, makeItem, capRarity, powerCap, kindFor, fameRift, riftRelic, relicFound, gainRelic, riftCurio, findCurioId, markDeed});      // (the Rifts' relics, curios, deeds and record, CG2)
   graidSettle(g, run);      // a guild raid's record and the week's mark (sim/guildraid.js, M6.5)
+  if (AL && !run.squadName) alliesSettle(g, run, jointDone);      // a joint run shared, the guilds beside the Company remember it (iq-m5-330b)
   adaptSettle(g, run);      // the families the Company keeps beating the same way learn from it (sim/adapt.js, M6.5)
   loyalSettle(g, run);      // a contract counts as work for loyalty, a win a little more (sim/loyalty.js, M6.6)      // a Hollow Rift's sure piece and its shard (sim/rifts.js, M6.5)
   run.items.push(...forCo);

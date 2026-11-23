@@ -15,7 +15,7 @@
        the waiting room). A pact's warmth rises with every shared act and falls when a call is declined or lapses, and
        slowly when weeks pass with nothing shared; at nothing the pact sours and ends, the ally's standing falling back.
    14A Joint runs and teamwork events, from rank C:
-         - a dungeon cleared side by side with an ally, each party in by its own way, the haul shared by heads (the waiting
+         - a dungeon cleared together with an ally, every party in at the same mouth (iq-m5-330b), the haul shared by heads (the waiting
            room; played by sim/meet.js and sim/others.js with the ally's real party on its real trip);
          - a town held together against a Cult raid: an ally's scouts bring word a day ahead (a call card); the Company goes
            there and the ally's party rides in; the raid falls there that night and is fought side by side (sim/changes.js

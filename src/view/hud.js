@@ -647,9 +647,10 @@ export class Hud {
     // the boxes over the dungeon a speech bubble keeps clear of (the user's photo, 11 Nov: a bubble under the minimap):
     // the strip and the left card, the speed buttons and the map, and from the chronicle down (view/world.js avoid)
     this.runBoxes = [{x: 0, y: 0, w: W, h: y0 + 8}, {x: 0, y: y0 + 8, w: 4 + cw + 2, h: cardH + 2 + QH}, {x: W - 109, y: y0 + 6, w: 109, h: 110}, {x: 0, y: (tick.length ? partyY - (tick.length*10 + 4) - 4 : partyY) - 2, w: W, h: H}];
-    panel(g, 4, partyY, W - 8, 74, 'PARTY');
-    const cols = run.heroes.length > 4 ? 3 : 2, colw = Math.floor((W - 20) / cols), nm = h => cols > 2 ? h.name.split(' ')[0] : h.name;      // (a Company of five or six: three to a row, first names; it never splits, iq-m5-093)
-    run.heroes.forEach((h, i) => {
+    const PH = run.allies ? run.heroes.filter(h => h.ally == null) : run.heroes, nAl = run.heroes.length - PH.length;      /* (the parties beside the Company are on the floor, not in its panel: iq-m5-330b) */
+    panel(g, 4, partyY, W - 8, 74, nAl ? `PARTY (+${nAl} BESIDE)` : 'PARTY');
+    const cols = PH.length > 4 ? 3 : 2, colw = Math.floor((W - 20) / cols), nm = h => cols > 2 ? h.name.split(' ')[0] : h.name;      // (a Company of five or six: three to a row, first names; it never splits, iq-m5-093)
+    PH.forEach((h, i) => {
       const x = 10 + (i % cols)*colw, y = partyY + 8 + Math.floor(i / cols)*40, bw = colw - 34;
       blit(g, 'sslot', x, y); drawPortrait(g, heroLayers(h), x + 1, y + 1, 2);      // the head at twice its size (iq-m5-082)
       if (h.downed){ g.fillStyle = 'rgba(18,16,24,.65)'; g.fillRect(x + 1, y + 1, 16, 16); }
@@ -669,7 +670,7 @@ export class Hud {
     this.drawNav(g, W, H, navY);
 
     // tap targets: party portraits, the supply belt, the cards, the ticker and the map
-    run.heroes.forEach((h, i) => { const x = 10 + (i % cols)*colw, y = partyY + 8 + Math.floor(i / cols)*40; this.hits.push({x: x - 3, y: y - 4, w: colw - 2, h: 38, fn: () => this.open({k: 'hero', id: h.id})}); });
+    PH.forEach((h, i) => { const x = 10 + (i % cols)*colw, y = partyY + 8 + Math.floor(i / cols)*40; this.hits.push({x: x - 3, y: y - 4, w: colw - 2, h: 38, fn: () => this.open({k: 'hero', id: h.id})}); });
     belt.forEach((b, i) => { const x = 12 + i*step + Math.floor((step - 18)/2); this.hits.push({x: x - 3, y: beltY - 4, w: 24, h: 36, fn: () => this.open({k: 'supply', key: SUP_KEYS[i]}), tip: 'supply:' + SUP_KEYS[i]}); });
     if (this.toast) this.hits.push({x: 4, y: cy, w: cw, h: 26, fn: () => this.tip({item: this.toast.drop}), tip: {item: this.toast.drop}});
     this.hits.push({x: 4, y: y0 + 8, w: cw, h: cardH, fn: () => this.open(boss ? {k: 'boss', id: boss.id} : {k: 'contract'}), tip: boss ? (boss.lt ? 'lieutenant' : run.deathmarkOn ? 'deathmark' : 'boss') : 'grade:' + run.grade});
@@ -1631,7 +1632,7 @@ export class Hud {
     const closeBtn = () => {};
     const para = (text, px, py, pw, col) => { const lines = wrap(text, pw); lines.forEach((l, i) => T(g, l, px, py + i*10, col || DIM)); return py + lines.length*10; };
     if (m.k === 'hero'){
-      const heroes = run.heroes, idx = Math.max(0, heroes.findIndex(q => q.id === m.id)), hr = heroes[idx], c = CLASSES[hr.cls];
+      const heroes = run.allies ? run.heroes.filter(q => q.ally == null) : run.heroes, idx = Math.max(0, heroes.findIndex(q => q.id === m.id)), hr = heroes[idx], c = CLASSES[hr.cls];      /* (the Company's own pages only, iq-m5-330b) */
       panel(g, x, y, w, h, hr.name.toUpperCase());
       closeBtn();
       // previous / next hero

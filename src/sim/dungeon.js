@@ -52,7 +52,14 @@ export const GRAND = {
 };
 /* the corridors' widths for a floor: {way (the way on, entrance to the stairs or the lair), side, loop, stair (the stairs'
    breadth), grand} */
-export function widthsOf(o){
+/* a floor for a crowd (iq-m5-330b, the user: "dungeons built large enough to house the whole raid without crowding"): with
+   several parties in (sim/parties.js crowdOf, 1 for seven to ten heroes, 2 for eleven and more) every way and side passage
+   is widened by the crowd, even in the places built tight, and the floor is laid larger with more and bigger rooms
+   (CROWD); a floor without a crowd is exactly what it was */
+export const CROWD = {way: [0, 1, 2], side: [0, 1, 2], wayMax: 6, sideMax: 4, big: [0, 1, 2]};
+export function widthsOf(o){ const W = widthsOf0(o), c = (o && o.sprawl && o.crowd) || 0; if (!c) return W;
+  return Object.assign({}, W, {way: Math.min(CROWD.wayMax, W.way + CROWD.way[c]), side: Math.min(CROWD.sideMax, W.side + CROWD.side[c]), loop: Math.min(CROWD.sideMax, W.loop + CROWD.side[c]), stair: Math.min(CROWD.wayMax, W.stair + CROWD.way[c]), crowd: c}); }
+function widthsOf0(o){
   o = o || {}; const grand = o.sprawl ? (o.grand || 0) : 0, kind = (o.where && o.where.kind) || 'crypt', g = o.grade || 1;
   if (!o.sprawl) return {way: 2, side: 2, loop: 2, stair: 2, grand: 0};
   if (GRAND.tight.has(kind) && !grand) return {way: 2, side: 2, loop: 2, stair: 2, grand: 0};
@@ -124,7 +131,7 @@ function connected(d){
 function buildFloor(seed, floor, opts, attempt){
   const r = rng(hashSeed(seed, 'floor', floor, attempt));
   const WD = widthsOf(opts), GR = WD.grand;      // corridors that fit the place, and a grand floor (iq-m5-126)
-  const BG = opts.big || 0, W = 58 + floor*6 + BG*10 + GR*GRAND.map, H = 58 + floor*6 + BG*10 + GR*GRAND.map;      // (a Company of five or six in a great place: a larger floor, iq-m5-093)
+  const BG = (opts.big || 0) + (opts.sprawl && opts.crowd ? CROWD.big[opts.crowd] || 0 : 0), W = 58 + floor*6 + BG*10 + GR*GRAND.map, H = 58 + floor*6 + BG*10 + GR*GRAND.map;      // (a Company of five or six in a great place: a larger floor, iq-m5-093)
   const tiles = new Uint8Array(W*H), roomOf = new Int16Array(W*H).fill(-1);
   const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.VOID : tiles[y*W + x];
   const set = (x, y, v) => { if (x > 0 && y > 0 && x < W - 1 && y < H - 1) tiles[y*W + x] = v; };

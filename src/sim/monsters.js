@@ -454,14 +454,19 @@ Object.assign(GREAT, {
   lurker: [{look: 'lurker', great: 'mgc_lurker_maw', gsize: 1.0, size: 1.9, frames: ['bulwark', 'warden']}],
   // the epic quests' four (E4): a lieutenant on an epic's floors is its kind grown big (their masters are the great
   // beasts, greatBeastSpec, drawn at their own size)
+  // (iq-m5-330b: each drawn at its own size, never its regular sprite made big: tools/art/great330b.py)
   crag: [{look: 'ram', size: 1.7, frames: ['bulwark', 'warden']}, {look: 'drake', size: 1.75, frames: ['caller', 'warden']}],
-  lightless: [{look: 'pale', head: 2, weapon: 'mw_staff', size: 1.6, frames: ['caller', 'warden']}, {look: 'pale', head: 0, weapon: 'mw_maul', size: 1.65, frames: ['bulwark', 'warden']}],
-  blight: [{look: 'husk', head: 0, weapon: 'mw_maul', size: 1.55, frames: ['bulwark', 'warden']}, {look: 'husk', head: 1, weapon: 'mw_staff', size: 1.5, frames: ['caller', 'warden']}],
-  rimeborn: [{look: 'rime', head: 1, weapon: 'mw_rime_shard', size: 1.6, frames: ['caller', 'bulwark', 'warden']}]});
+  lightless: [{look: 'pale', head: 2, weapon: 'mw_staff', great: 'mg_lightless_matron', gsize: 1.0, size: 1.6, frames: ['caller', 'warden']}, {look: 'pale', head: 0, weapon: 'mw_maul', great: 'mg_lightless_hulk', gsize: 1.05, size: 1.65, frames: ['bulwark', 'warden']}],
+  blight: [{look: 'husk', head: 0, weapon: 'mw_maul', great: 'mg_blight_elder', gsize: 1.05, size: 1.55, frames: ['bulwark', 'warden']}, {look: 'husk', head: 1, weapon: 'mw_staff', great: 'mg_blight_rotking', gsize: 1.0, size: 1.5, frames: ['caller', 'warden']}],
+  rimeborn: [{look: 'rime', head: 1, weapon: 'mw_rime_shard', great: 'mg_rime_driftlord', gsize: 1.08, size: 1.6, frames: ['caller', 'bulwark', 'warden']}]});
 /* the beasts' and crawlers' masters drawn at their own size (iq-m5-081; iq-m5-080 left them their regular sprite drawn
    big): the great form and the size it is drawn at (a great beast is 1.72 times its kind's shapes, a crawler 1.9) */
 export const GREAT_BEAST = {boar: 'mgq_beast_boar', bear: 'mgq_beast_bear', wolf: 'mgq_beast_wolf', hellhound: 'mgq_demon_hound', stag: 'mgq_fey_stag',
-  centipede: 'mgc_beast_centipede', beetle: 'mgc_beast_beetle', cog: 'mgc_construct_cog', slug: 'mgc_fungal_slug', crab: 'mgc_drowned_crab'};
+  centipede: 'mgc_beast_centipede', beetle: 'mgc_beast_beetle', cog: 'mgc_construct_cog', slug: 'mgc_fungal_slug', crab: 'mgc_drowned_crab',
+  ram: 'mgq_crag_oldhorn', drake: 'mgq_crag_ledgewyrm'};      /* (the crag's two, iq-m5-330b) */
+/* every master form and the layers it is drawn with (the policing's "every master form drawn" reads it, iq-m5-330b) */
+export function masterForms(){ const out = []; for (const [fam, L] of Object.entries(GREAT)) for (const b of L){ const gb = !b.great && GREAT_BEAST[b.look], b0 = B[b.look] || {};
+  out.push({fam, look: b.look, layers: b.great ? [b.great] : gb ? [gb] : LOOK_LAYERS[b.look] || (b0.sprite ? [b0.sprite] : [b0.base, b0.hp + (b0.heads || [''])[(b.head || 0) % Math.max(1, (b0.heads || []).length)], b.weapon])}); } return out; }
 const greatK = n => /^mgq_/.test(n) ? 1.72 : /^mgc_/.test(n) ? 1.9 : 1;
 /* the new families' own words for their masters' moves (else their kin's), and their lieutenants' */
 const FAM_WORDS = {

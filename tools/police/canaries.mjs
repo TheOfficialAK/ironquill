@@ -205,6 +205,7 @@ export const CANARIES = [
   {name: 'determinism', guards: 'tools/determinism.mjs', fn: () => determinismCanary()},
   {name: 'letting a hero go', guards: 'sim:letting a hero go: refused and allowed, gear, ledger, squads, nothing left dangling', fn: async () => (await import('./dismiss280.mjs')).canary()},
   {name: 'sights only on the way', guards: 'sim:sights: the Steward stops only on the way, never twice a month, capped (iq-m5-309)', fn: async () => (await (await import('./sights309.mjs')).canary()) ? [] : fail('sights only on the way', 'a Steward who stops on the way to your pick, forgets the month or stops for half a day')},
+  {name: 'parties together', guards: 'data:parties together: every master drawn, the growth, the crowd\'s floors, the words (iq-m5-330b)', fn: async () => (await import('./raids330b.mjs')).canary()},
   {name: 'the hunts', guards: 'sim:the beasts made usable: the card from anywhere, squads, a waiting room, the fights kept (iq-m5-330)', fn: async () => (await import('./hunts330.mjs')).canary()},
   {name: 'the great beasts', guards: 'sim:the great beasts over months: roaming, the card, rivals, the dragon (iq-m5-277)', fn: async () => (await import('./beasts277.mjs')).canary()},
   {name: 'the turning year', guards: 'data:the turning year: seasons, the feast calendar, themed seasons (M6.4)', fn: async () => (await import('./year301.mjs')).canary()},

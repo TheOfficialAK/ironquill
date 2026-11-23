@@ -53,7 +53,14 @@ export const RUN_BANK = [
       ['ledger|Smugglers keep books, you know. Good ones.', 'Then let\'s find out what Blackhorn paid for.'], ['ledger|wry|Tidy cave, for smugglers.', 'Tidy people write things down. That\'s what we want.'],
       ['clinker|Feel that? Warm air, from a dead seam.', 'Hask said the third crosscut. Keep counting.'], ['clinker|tense|The walls are sweating.', 'Rock shouldn\'t do that. Nor should my hands.'],
       ['priory|Mind the water, the floor\'s gone soft.', 'If the clerks hid anything, they hid it high and dry.'], ['priory|gloomy|Nobody\'s prayed down here in a long while.', 'Long enough for the fen to take it back.'],
-      ['wolfsgate|Whoever built this fort meant to keep the pass.', 'Then we\'ll keep it for them.'], ['wolfsgate|weary|My breath\'s freezing on my collar.', 'Keep moving. It\'s warmer when you\'re fighting.'])}
+      ['wolfsgate|Whoever built this fort meant to keep the pass.', 'Then we\'ll keep it for them.'], ['wolfsgate|weary|My breath\'s freezing on my collar.', 'Keep moving. It\'s warmer when you\'re fighting.'])},
+  {id: 'together', feat: ['iq-m5-330b'], a: 'any', b: 'other',
+    live: run => run.allies && run.allies.length && !run.inFight ? {k: run.graid ? 'raid' : 'joint', with: run.allies[0].name.replace(/^The /, 'the ')} : null,
+    ex: X(['joint|Strange, having another lot behind us.', 'I\'ll take more blades over fewer.'], ['joint|wry|They walk louder than we do.', 'And fight harder than they look. Leave them be.'],
+      ['joint|tense|Keep an eye on their healer. If she drops, we carry them too.', 'Then we don\'t let her drop.'], ['joint|Their captain asked me the way down.', 'Did you know it?'],
+      ['joint|merry|Good to share the dark for once.', 'Good to share the bill for bandages.'], ['raid|awed|Twelve of us on one stair. I never thought I\'d see it.', 'Wait till the heart. It\'ll need every one.'],
+      ['raid|tense|Their wing, their lead. We follow for once.', 'Suits me. My feet are tired of being first.'], ['raid|grim|Two locks left on the heart.', 'Then two more levers, and no more talking.'],
+      ['raid|eager|One more wing and we\'re at the master.', 'Stay close. A crowd is only strong if it holds.'], ['raid|wry|Too many cooks in this kitchen.', 'Too many cooks, and every one with an axe.'])}
 ];
 /* the chronicle's line as the Company goes in for the story's work in between (iq-m5-328) */
 export const STORY_LOG = {moonwater: 'The story\'s work: the drowned cult\'s moon-water is somewhere in these caves.', ledger: 'The story\'s work: Blackhorn\'s hired smugglers are holed up in here.',
