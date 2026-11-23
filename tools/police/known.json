@@ -63,6 +63,34 @@
    "owner": "work-passive318 (passives move the seeded dice)",
    "expires": "2026-11-25",
    "why": "Two foes of one fight 0.13 tiles inside each other (0.12 allowed) for just over 0.6 s, easing apart. Passes on main at iq-m5-317b, fails on work-pathstep319: passives always on (iq-m5-318) change the seeded fight, an edge the shared body push reaches, as with the cases owned by work-m66 and rel/iq-m5-306. Not tuned for one edge."
+  },
+  {
+   "check": "live:the fight plan: every calling, several parties",
+   "case": "/A friend stands still in a ranged hero's firing lane .* of the time \\(a tenth at most\\)/",
+   "owner": "iq-m5-330c",
+   "expires": "2026-11-30",
+   "why": "Fails on main too (10.4%), on and off. Every fix on the heroes' side moves where heroes stand, so every seeded fight and the pace with it; the user chose (23 Nov) to own it rather than move the pace now."
+  },
+  {
+   "check": "live:the fight plan: every calling, several parties",
+   "case": "/A bow or a spell could neither see nor reach a foe in the fight for over 8 s \\d+ times/",
+   "owner": "iq-m5-330c",
+   "expires": "2026-11-30",
+   "why": "Fails the same on main (5 times, ranger and mage masters); the heroes' spots are main's in this build."
+  },
+  {
+   "check": "live:the ranged keep their distance, dashes keep to the floor (iq-m5-289a)",
+   "case": "/(ran a charge at [\\d.]+ paces a second, past the top|charge crossed a wall cell)/",
+   "owner": "iq-m5-330c",
+   "expires": "2026-11-30",
+   "why": "Fails on main too, with other numbers (Brann 4.0 and 3.6 paces a second); not this build's."
+  },
+  {
+   "check": "live:road scenes",
+   "case": "/scene beyond_cultraid \\(seed 561\\): Cultist \\(mage\\), a foe, stood still in a fight/",
+   "owner": "iq-m5-330c",
+   "expires": "2026-11-30",
+   "why": "Fails identically on main; not this build's."
   }
  ],
  "entries": [
