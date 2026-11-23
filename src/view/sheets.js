@@ -97,9 +97,10 @@ export const SHEETS = {
   // the realm (a sheet opened from the map is the map's; from the Company's view, the Company's)
   site: {name: null, tab: null, from: ['realm', 'place', 'feed']},
   place: {name: null, tab: null, from: ['realm', 'feed']},
-  group: {name: null, tab: null, from: ['realm']},
+  group: {name: null, tab: null, from: ['realm', 'hunts']},
   feed: {name: 'THE REALM FEED', tab: null, from: ['realm']},
-  beyond: {name: 'WATCH AGAIN', tab: null, from: ['feed']},      // the older happenings beyond the dungeon (iq-m5-192)
+  beyond: {name: 'WATCH AGAIN', tab: null, from: ['feed']},
+  hunts: {name: 'THE HUNTS', tab: 'guild', from: ['guild']},      // every beast, Hollow Rift and giant, and the boss fights to watch again (iq-m5-330, view/huntsheet.js)      // the older happenings beyond the dungeon (iq-m5-192)
   request: {name: 'THE REQUEST', tab: null, from: ['realm', 'guild', 'feed', 'roster', 'finder']},
   away: {name: 'SINCE YOU LEFT', tab: null, from: ['realm']},
   quests: {name: 'QUESTS', tab: null, from: ['realm', 'town', 'life', 'guild', 'feed', 'run', 'camp', 'bivouac', 'roster'], often: true},      // the one quest book (iq-m5-176, C1): QUESTS, THE STORY, LEGENDS, THE END GAME; one tap from the Company's card wherever it is (the map, its town, its camp, the dungeon), the Guild screen's QUESTS tile and HEROES (iq-m5-289, the user, 14 Nov)
@@ -144,6 +145,7 @@ export const GUILD_TILES = [
   ['wall', 'THE WALL', 'What the guilds say', 'wall'],
   ['houses', 'NOBLE HOUSES', 'Favour and the crusade', 'houses'],
   ['raids', 'RAIDS', 'Rival halls and the war chest', 'warRaids'],      // (iq-m5-276)
+  ['hunts', 'HUNTS', 'Beasts, rifts, giants', 'huntBoard'],      // (iq-m5-330)
   ['allies', 'ALLIES', 'Pacts and the coalition', 'pact'],      // (iq-m5-291)
   ['ranks', 'OTHER GUILDS', 'Rankings and rivals', 'rivals'],
   ['collections', 'COLLECTIONS', 'Bestiary, cabinet, deeds, fame', 'collections'],

@@ -20,6 +20,7 @@ import { avgLv, standWord, STYLE_WORD, STAND_WORD_LINE, rivalNow, ambushWhyNot, 
 import { squadLine } from '../sim/squads.js';
 import { beastById, beastName, beastLines } from '../sim/beasts.js';      // a great beast's card (iq-m5-277)
 import { TIERS } from '../sim/beastdata.js';
+import { beastBlocks } from './huntsheet.js';      // the beast's card's actions (iq-m5-330)
 import { sightById, sightLines } from '../sim/sights.js';      // a sight by the road (iq-m5-309)
 import { raidersAt, raidCountdown } from '../sim/vault.js';
 import { callLine, raidParty } from '../sim/raidcall.js';
@@ -98,7 +99,8 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
     else { B.push(h.tb(g, beastName(b).replace(/^./, c => c.toUpperCase()), x + 10, w - 20, GOLD, 3, 'greatBeast'));
       for (const l of beastLines(G, b)) B.push(h.tb(g, l, x + 10, w - 20, CREAM, 3));
       const A = (R.beasts || {}).ask; if (A && A.id === b.id) B.push(h.tb(g, 'Its card is waiting: answer it to hunt it or let it go.', x + 10, w - 20, GOLD, 3, 'beastHunt'));
-      B.push(h.tb(g, 'When it comes within a few days\' travel of the Company, a card offers the hunt. It is fought on a battlefield of its own country; the Company can call squads to it.', x + 10, w - 20, FAINT, 2, 'beastHunt')); } }
+      beastBlocks(h, g, x, w, b, B, m);      // its actions, wherever the Company is (iq-m5-330, view/huntsheet.js)
+      B.push(h.tb(g, 'It is fought on a battlefield of its own country. When it comes within a few days\' travel of the Company, a card offers the hunt too.', x + 10, w - 20, FAINT, 2, 'beastHunt')); } }
   else if (U.k === 'sight'){ const S = sightById(U.id); title = 'A SIGHT BY THE ROAD';      // a sight (iq-m5-309, sim/sights.js)
     if (!S) B.push(h.tb(g, 'There is nothing to see here now.', x + 10, w - 20, FAINT));
     else { B.push(h.tb(g, S.name, x + 10, w - 20, GOLD, 3, 'sight:' + S.id));

@@ -38,6 +38,7 @@ import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene 
 import { floorLook } from './view/settinglook.js';
 import { propsOf } from './view/dundress.js';      // (a dungeon's view-only dressing, for its pieces in 3D under the open sky, iq-m5-216)
 import { beyondScene } from './view/beyondscene.js';
+import { bossScene } from './view/bossreplay.js';      // a boss fight watched again (iq-m5-330)
 import { watchable } from './sim/beyond.js';      // which happenings beyond the dungeon are offered to watch (iq-m5-289: never a squad's contract)      // what happened beyond the dungeon, staged to watch (iq-m5-067)
 import { WorldView, giantOf } from './view/world.js';
 import { Hud, coWhere } from './view/hud.js';
@@ -440,6 +441,9 @@ function sceneView(){
 /* watch a happening beyond the dungeon (sim/beyond.js): its scene built from its note, played from the start */
 function watchBeyond(e){ if (!e || !watchable(e)) return false; let sc = null; try { sc = beyondScene(e); } catch (err) { sc = null; } if (!sc) return false;
   forcedScene = {e: {scene: {o: sc.o, time: sc.time}}, start: guild.clock, place: null, beyond: true}; sceneSeen = null; (hud.beyondSeen || (hud.beyondSeen = new Set())).add(e.id); hud.sceneBack = {k: 'realm'}; hud.modal = null; hud.watchScene = true; return true; }
+/* a boss fight watched again (iq-m5-330, sim/hunts.js, view/bossreplay.js): its scene built from its note, played from the start */
+function watchBoss(e){ let sc = null; try { sc = bossScene(e); } catch (err) { sc = null; } if (!sc) return false;
+  forcedScene = {e: {scene: {o: sc.o, time: sc.time}}, start: guild.clock, place: null, beyond: true}; sceneSeen = null; hud.sceneBack = {k: 'realm'}; hud.modal = null; hud.watchScene = true; return true; }
 /* the sky as every view sees it (iq-m5-094, view/wxmix.js): the eased picture of the day's weather, the minute's hour (the
    light eases by the minute, not the hour), and what falls and how much morning mist lies in a place */
 let SKY = null;
@@ -1119,6 +1123,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     const I = hall.personInfo(id, guild), w = hall.walkers.get(id); if (!I || !w) return; hud.follow = null; hud.followInfo = null;
     if (I.worth){ hud.npc = {id}; if (next) hall.cam = [w.x, w.y]; } else { hud.npc = null; w.nameUntil = now + 3.5; } };
   hud.onWatchBeyond = e => watchBeyond(e);
+  hud.onWatchBoss = e => watchBoss(e);      // a boss fight watched again from the HUNTS board (iq-m5-330)
   hud.onWatchRaid = at => watchRaid(at);
   // the version as a button (iq-m5-241, view/update.js): a newer build saved into, then reloaded; never while time away
   // is settling or the two saves are being swapped

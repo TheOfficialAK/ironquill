@@ -510,6 +510,9 @@ const STATES = [
   ['beast-card-town', `q.hud.open({k: 'town', place: 'highmoor'}); await new Promise(r => setTimeout(r, 400));`],
   ['giant-card', `const G = q.guild, B = await import('/src/sim/beasts.js'), RE = await import('/src/sim/realm.js'), S = B.fixBeasts(G), site = RE.SITES.find(s => s.grade >= 5) || RE.SITES[0]; S.ask = null;
     S.giant = {site: site.id, at: G.clock, until: G.clock + 1e9, fam: 'undead', name: 'The Ossuary Colossus', lv: 50, def: 'squads', friend: null, answer: null}; q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 500));`],
+  // the beasts made usable (iq-m5-330): the HUNTS board with a fight to watch again, and a beast's card with its actions
+  ['hunts-board', `const G = q.guild, B = await import('/src/sim/beasts.js'), H = await import('/src/sim/hunts.js'), S = B.fixBeasts(G); S.giant = null; S.ask = null; const b = B.liveBeasts(G)[0]; if (b) H.noteBoss(G, {k: 'beast', won: true, names: G.company.members.slice(), beast: b.kind, tier: 'elder', where: 'Thornby'}); q.hud.open({k: 'hunts'});`],
+  ['hunts-card', `const G = q.guild, B = await import('/src/sim/beasts.js'), b = B.liveBeasts(G)[0]; if (b) q.hud.open({k: 'group', unit: {k: 'beast', id: b.id}, back: 'realm'});`],
   // a great beast's fight's closing card with its ranking (iq-m5-289): the five who did most harm, the best healer
   ['beast-rank', `q.hud.open({k: 'realm'}); const t = await q.testBeast('thornback', null, null, 8); await new Promise(r => setTimeout(r, 800)); q.advance(t - .5); await new Promise(r => setTimeout(r, 800)); q.advance(.5); await new Promise(r => setTimeout(r, 2600));`],
   ['beast-cards-cleared', `const S = q.guild.realm.beasts; if (S){ S.ask = null; S.giant = null; S.list = []; } q.hud.open({k: 'realm'});`],

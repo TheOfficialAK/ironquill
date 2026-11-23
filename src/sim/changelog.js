@@ -4,6 +4,11 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-330', date: '23 Nov', lines: [
+    'Tap a great beast on the map from anywhere: send the Company, pick squads, or open a waiting room for other guilds.',
+    'A new HUNTS board on the Guild screen lists every beast, Rift and giant, and the last ten boss fights to watch again.',
+    'Allies keep out of your archers\' and casters\' line of fire.',
+  ]},
   {v: 'iq-m5-329', date: '22 Nov', lines: [
     'The handbook is short: every page says what it is, a few key points and where to look, with GO THERE to take you.',
     'Tap a key point for its tip; a new Common questions page answers what players ask most.',

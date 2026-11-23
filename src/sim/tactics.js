@@ -50,7 +50,7 @@ export const TAC = {
   standoff: 5,               // seconds the foes hang back from a held passage before they come on (no stand-off without end; 7 in build 2)
   regroup: {secs: 3.5, gap: 14, max: 2, hurt: .35, chased: 1.5, back: 2.2, far: 5},      // stepping back to regroup (3A): how long, how often, the line broken (two badly hurt, the healer chased so long, a second pack), how far
   pocket: 2.3,               // paces behind the tank, away from the foes, the healer keeps to (her safe pocket)
-  lane: 3, cover: 1.3, spread: 1, kite: .7,      // the ranged: a friend in the firing lane, cover from foe archers (a wall or the tank), room from a friend while a foe caster is about, kiting towards the tank
+  lane: 3, laneW: .7, cover: 1.3, spread: 1, kite: .7,      // the ranged: a friend in the firing lane, cover from foe archers (a wall or the tank), room from a friend while a foe caster is about, kiting towards the tank
   leash: 4.6,                // the tank keeps within this of his back line while the foes come on (the line in front of the back line, build 1's measured step, now with cover and the regroup)
   screen: 1.4,               // paces behind its own brute a foe archer or caster keeps (4A's formations, from Grade III)
   flee: {hp: .22, secs: 3.5, p: .35},      // a badly hurt beast of a hunting family may break off and circle back (from Grade III; about one in three, by the beast)
@@ -296,7 +296,7 @@ export function spotCtx(run, h, tgt, foes){
   const pressed = melee.some(f => D(f, h) < 2.6), aim = tgt && tgt.alive && tgt.team !== 0 && !healer ? tgt : null, lanes = aim ? bodies.filter(o => D(o, aim) > 1.3) : [];      // (a friend at blows with the foe is past the line, not in it)
   return (x, y) => {
     let s = 0; const a = {x, y};
-    if (aim && inLane(a, aim, lanes)) s -= TAC.lane;
+    if (aim && lanes.some(o => laneOff(a, aim, o.x, o.y) < TAC.laneW)) s -= TAC.lane;      // (a lane a little wider than the policing's half pace, so the shooter's spot stays clear as friends shift, iq-m5-330)
     if (archers.length){ let c = 0; for (const f of archers) if (!los(d, f.x, f.y, x, y) || (tank && screened(f, a, tank))) c++; s += TAC.cover*c/archers.length; }
     if (casting) for (const o of others) if (Math.hypot(o.x - x, o.y - y) < 1.5) s -= TAC.spread;
     if (pocket) s -= .7*Math.hypot(pocket[0] - x, pocket[1] - y);
@@ -311,7 +311,9 @@ export function spotCtx(run, h, tgt, foes){
    or by the regroup (null: as before) */
 export function allySpot(run, s, i){
   const P = run.tac && run.tac.plan; if (!P || !TAC.use.ground) return null;
-  if (P.regroup){ const a = P.regroup.at; return [a[0] - .8 + (i % 3)*.8, a[1] + .9]; }
+  if (P.regroup){ const a = P.regroup.at, x0 = a[0] - .8 + (i % 3)*.8, y0 = a[1] + .9;      /* (clear of the Company's lanes where a spot near it is, iq-m5-330) */
+    for (const [ox, oy] of [[0, 0], [0, .9], [-.9, 0], [.9, 0], [0, 1.8], [-1.8, .9], [1.8, .9]]){ const x = x0 + ox, y = y0 + oy; if ((ox || oy) && !open(run, x, y)) continue; if (laneClear(run, x, y)) return [x, y]; }
+    return [x0, y0]; }
   const H = P.held; if (!H || !H.dir) return null;
   const k = Object.keys(H.slot || {}).length + 1 + i, x = H.at[0] + H.dir[0]*(1.05 + .95*k), y = H.at[1] + H.dir[1]*(1.05 + .95*k);
   return open(run, x, y) ? [x, y] : null;
@@ -376,14 +378,21 @@ export function allyTarget(run, s, foes){
   for (const id of P.order){ const f = foes.find(q => q.id === id); if (f && (inc.get(f.id) || 0) < f.hp && D(s, f) < 8) return f; }
   return near[0];
 }
-/* a spot out of the Company's firing lanes for an ally of theirs: the lane from each ranged hero to its target, and the
-   ally standing within half a pace of it steps a pace to the side (null: nothing in the way) */
-export function laneStep(run, s){
-  for (const h of run.heroes){ if (!h.alive || h.downed || !isRanged(h) || !h.target || !h.target.alive) continue;
-    const t = h.target, dx = t.x - h.x, dy = t.y - h.y, l = Math.hypot(dx, dy); if (l < 1) continue;
-    const u = ((s.x - h.x)*dx + (s.y - h.y)*dy)/(l*l); if (u <= .08 || u >= .92) continue;
-    const px = h.x + dx*u, py = h.y + dy*u, off = Math.hypot(s.x - px, s.y - py); if (off >= .8) continue;
-    const side = ((s.x - px)*(-dy) + (s.y - py)*dx) >= 0 ? 1 : -1; return [s.x - dy/l*side*1.5, s.y + dx/l*side*1.5]; }
+/* a spot out of the Company's firing lanes for an ally of theirs: the lane from each ranged hero to its target; an ally
+   within a pace of one steps to the side, to the nearest free spot clear of every lane (iq-m5-330: it had stepped a
+   pace and a half one way only, into a wall, a body or the next lane, and then stood where it was; null: nothing in the
+   way, or nowhere clear) */
+const laneOff = (h, t, x, y) => { const dx = t.x - h.x, dy = t.y - h.y, l = Math.hypot(dx, dy); if (l < 1) return Infinity; const u = ((x - h.x)*dx + (y - h.y)*dy)/(l*l);
+  if (u <= .05 || u >= .95) return Infinity; return Math.hypot(x - (h.x + dx*u), y - (h.y + dy*u)); };
+const laneClear = (run, x, y) => run.heroes.every(h => !h.alive || h.downed || !isRanged(h) || !h.target || !h.target.alive || laneOff(h, h.target, x, y) >= LANE_STEP.clear);
+export const LANE_STEP = {near: .8, clear: .9, steps: [1, 1.5, 2.1, 2.8]};
+export function laneStep(run, s, free){
+  const lanes = run.heroes.filter(h => h.alive && !h.downed && isRanged(h) && h.target && h.target.alive).map(h => [h, h.target]);
+  const hit = lanes.find(([h, t]) => laneOff(h, t, s.x, s.y) < LANE_STEP.near); if (!hit) return null;
+  const [h, t] = hit, dx = t.x - h.x, dy = t.y - h.y, l = Math.hypot(dx, dy) || 1, px = -dy/l, py = dx/l;
+  const base = ((s.x - h.x)*px + (s.y - h.y)*py) >= 0 ? 1 : -1;
+  for (const d of LANE_STEP.steps) for (const side of [base, -base]){ const x = s.x + px*side*d, y = s.y + py*side*d;
+    if (free && !free(x, y)) continue; if (lanes.every(([a, b]) => laneOff(a, b, x, y) >= LANE_STEP.clear)) return [x, y]; }
   return null;
 }
 /* where an ally of theirs closes on its foe from (14 Nov): with the Company's shots reaching half as far again, an ally

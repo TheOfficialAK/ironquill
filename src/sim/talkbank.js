@@ -502,6 +502,18 @@ export const TOPICS = [
     keeper: L('top|The one who hurt {beast} most? Your drink is on me.', 'top|{healer} kept them all standing, they say. Worth a fortune, that.', 'theirs|{by} were in here boasting about {hero} and {beast}.'),
     house: L('top|proud|The prize is in the stash, kept for {hero}. Hands off.', 'top|The healer\'s prize is in the stash too, kept for {healer}.')}
 ,
+  {id: 'beast_sent', feat: ['iq-m5-330'], where: 'town,hall,camp', w: .9,
+    live: g => { const B = g.realm && g.realm.beasts, H = B && B.hunt; if (!H || !H.card) return null; const b = (B.list || []).find(x => x.id === H.id); if (!b || b.gone) return null;
+      return {k: H.noCo ? 'squads' : H.room ? 'room' : 'company', beast: String(H.what || 'the beast').replace(/^The /, 'the ')}; },
+    say: L('company|eager|We go after it ourselves. About time.', 'company|tense|Hunting {beast}. I want my best boots for this.', 'company|grim|No waiting for it to come to us this time.',
+      'squads|tense|The squads ride without us. I hope they come back whole.', 'squads|wry|Somebody else gets bitten first, for once.', 'squads|proud|Our squads after {beast}. They are ready.',
+      'room|merry|A waiting room of our own. Let\'s see who turns up.', 'room|wry|More guilds, more hands. A bigger beast too, mind.', 'room|tense|Every party that joins makes it surer. Never sure.'),
+    ex: L(['company|Do we take the squads?', 'As many as the field holds. Every one helps a little less.'], ['squads|Should we be with them?', 'Next time. Let them earn it.'],
+      ['room|Who has joined us?', 'Look in the waiting room. More by the hour, I hope.'], ['company|eager|How long to reach it?', 'Once we have rested, a few days by road.']),
+    folk: L('company|The «G» are riding out after {beast}, they say.', 'squads|The «G» sent its squads after {beast}. Brave lot.', 'room|The «G» are gathering guilds for {beast}.'),
+    keeper: L('company|Hunting {beast}? Eat well first. My treat.', 'room|Half the guilds in town want in on that hunt of yours.'),
+    house: L('company|The Steward packs the hunt\'s stores himself.', 'squads|The squads\' horses were saddled before dawn.', 'room|The waiting room\'s list is pinned in the great hall.')},
+
   {id: 'displays', feat: ['iq-m5-273'], where: 'town', w: .7,
     live: (g, o) => { const P = o && o.place && placeById(o.place); if (!P) return null; const ks = ['armoury', 'apothecary', 'smithy', 'jeweller', 'tailor', 'bakery', 'tradepost'].filter(k => (P.services || []).includes(k));
       return ks.length ? {k: ks[(day(g) + P.name.length) % ks.length], place: P.name} : null; },
@@ -1372,6 +1384,7 @@ export const FEATURES = {
   'iq-m5-280': {what: 'a hero let go from the guild for good: friends downcast, the others, the Steward and the household; the walk out by the gate', topics: ['let_go'], leave: true},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
+  'iq-m5-330': {what: 'a hunt sent from a great beast\'s card: the Company riding after it, squads sent on their own, a waiting room of the guild\'s own gathering guilds', topics: ['beast_sent']},
   'iq-m5-306': {what: 'the Guild Quarter lit at night: the founders\' lanterns, the lanterns by each door, lamps down the lanes and round the square, the gate\'s fire', topics: ['quarter_lit']},
   'iq-m5-328': {what: 'the story\'s work in between: the quay watch, the moon-water, the courier and Blackhorn\'s ledger; the warm wind, Hask Ember, the Slag Kings\' smoke and gate; the stilt-folk\'s cords, the Sunken Priory, the causeway\'s start and the black knot; the skald\'s song, the pass-wardens, Wolfsgate and the ridge', topics: ['story_salt', 'story_cinder', 'story_fen', 'story_frost'], run: ['story']},
   'iq-m5-327': {what: 'a fight\'s opening: the party seeing the foes first and readying, and caught by an ambush or a charge; the Cult\'s fires seen near a town a day before its raid; a squad that took up an urgent notice', topics: ['cult_fires', 'squad_urgent'], battle: ['openSeen', 'openReady', 'openCaught', 'openBraced']},
@@ -1392,6 +1405,7 @@ export const FEATURES = {
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
+  beast_sent: [{k: 'company', beast: 'the Thornback'}, {k: 'squads', beast: 'the Thornback'}, {k: 'room', beast: 'the Thornback'}],
   gear_rider: [{k: 'rider'}, {k: 'captain', who: 'Halvard'}, {k: 'grow'}],
   quarter_lit: [{k: 'ruin'}, {k: 'doors'}, {k: 'lanes'}, {k: 'grand'}],
   war_ride: [{k: 'ride', rival: 'The Gilded Horn'}, {k: 'inside', rival: 'The Gilded Horn'}], war_after: [{k: 'won', won: true, rival: 'The Gilded Horn'}, {k: 'lost', won: false, rival: 'The Gilded Horn'}], war_truce: [{rival: 'The Gilded Horn'}],

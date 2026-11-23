@@ -35,7 +35,12 @@ export const FALLBACK = {standing: 1/3, beastAbove: .35, after: 20};
 /* more hunters, a harder beast (the user, 13 Nov: "soften slightly": four alone about half, eight very likely but never
    certain): past four in the fight a beast's health and blows grow a little with each hunter more, so the squads called
    in help a great deal without making it a sure thing; giants beyond a dungeon keep their own strength */
-export const MANY = {from: 4, lesser: {hp: 1.2, dmg: .25}, elder: {hp: .3, dmg: .05}, great: {hp: .1, dmg: 0}};      /* by tier: a lesser beast is far behind eight hunters, the dragon close to them */
+/* every party joining, a harder beast still (iq-m5-330, the user: "the challenge scales up behind the scenes with every party
+   joining"): past the first party in the fight (the Company, a squad, another guild's party) its health and blows grow a
+   little more with each, a few parties at most; with MANY above, more hands keep helping, each less than the last, and it
+   is never a sure thing (sim/hunts.js huntOdds says the odds in words) */
+export const PARTIES = {hp: .06, dmg: .03, most: 6};
+export const MANY = {from: 4, past: .35, lesser: {hp: 1.2, dmg: .25}, elder: {hp: .3, dmg: .05}, great: {hp: .1, dmg: 0}};      /* by tier: a lesser beast is far behind eight hunters, the dragon close to them */
 
 /* a beast's fight state, set up as the scene begins (sim/run.js newScene, for a foe of a beast's kind) */
 export function beastDress(run, f, kind, o){
@@ -46,7 +51,9 @@ export function beastDress(run, f, kind, o){
   const L = o.learned || 0, M = o.remember || 0;
   const hk = (1 + .08*Math.min(3, L))*(1 + .06*Math.min(4, M)), dk = (1 + .04*Math.min(3, L))*(1 + .04*Math.min(4, M));
   const more = K ? Math.max(0, (run.heroes || []).length - MANY.from)/MANY.from : 0, MT = (K && MANY[K.tier]) || {hp: 0, dmg: 0};      /* (hunters past four, in fours) */
-  f.maxHp = f.hp = Math.round(f.maxHp*hk*(1 + MT.hp*more)); f.scale = (f.scale || 1)*dk*(1 + MT.dmg*more);
+  const pp = K ? Math.min(PARTIES.most, Math.max(0, (o.parties || 1) - 1)) : 0;      /* (parties past the first) */
+  const m1 = Math.min(1, more), m2 = Math.max(0, more - 1)*MANY.past;      /* (past eight each four more counts less, so a full field of sixteen still helps: iq-m5-330; up to eight as before) */
+  f.maxHp = f.hp = Math.round(f.maxHp*hk*(1 + MT.hp*(m1 + m2))*(1 + PARTIES.hp*pp)); f.scale = (f.scale || 1)*dk*(1 + MT.dmg*(m1 + m2))*(1 + PARTIES.dmg*pp);
   if (o.hpLeft != null && o.hpLeft < 1) f.hp = Math.max(1, Math.round(f.maxHp*o.hpLeft));      // (never: a beast heals between hunts; kept for a test)
   f.mvName = o.names || null;
   run.bt = {id: f.id, kind, fell: false, hpF: f.hp/f.maxHp, start: null};

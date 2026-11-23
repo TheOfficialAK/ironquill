@@ -1,0 +1,213 @@
+/* The beasts made usable (iq-m5-330, signed off by the user): every great beast's card a place to act from, wherever the
+   Company is, and one board of every hunt.
+     - The card (view/huntsheet.js, tapped on the realm map from anywhere, or opened from the HUNTS board): SEND THE
+       COMPANY (it makes for the beast's village once it has rested, sim/trip.js through sim/beasts.js huntDest), any of
+       the squads at home you pick (they ride there by the roads at once and wait, as many as the field holds,
+       BEAST.field), SEND THE SQUADS on their own (no Company: they ride there and the hunt is settled by the odds below
+       when the last is there), or OPEN A WAITING ROOM in the Party Finder, public or by invite only: the Company's hunt
+       waits a day or so while other guilds' parties join (public: any guild but one that counts the «G» its Nemesis; by
+       invite: allies and guilds Friendly by a good margin), then sets out with them. The rules of 8b and 8c hold: the
+       guild's first chance stands (the card never needs the beast within reach), rivals hunt one only after about two
+       weeks or once you let it go (sim/beasts.js rivalsMay; a beast the guild hunts is never theirs meanwhile), and the
+       great beast never falls to a rival (its head is always the guild's, sim/beasts.js beastEnd).
+     - The odds (huntOdds): each party's strength by its heads and its level against the beast's (with what the beast has
+       learned and remembers), the parties summed strongest first, each counting less than the one before, up to a cap:
+       more hands always help, less and less, never a sure win. A played fight scales the beast with every party joining
+       behind the scenes (sim/beastfight.js PARTIES, MANY); the odds say in words what to expect (oddsWord, never a
+       number on screen); squads sent alone are settled by them, from the hunt's own stream.
+     - The HUNTS board (huntTargets): every beast roaming, every Hollow Rift open (sim/rifts.js) and a giant waiting beyond a
+       lair, each with SHOW ON MAP; and the fights to watch again.
+     - The last ten boss fights kept to watch again (noteBoss: the guild's beast hunts, the hunts of several guilds it had a
+       hand in, squads' hunts, giants beyond a lair), and the great ones (an elder beast, the dragon or a giant brought
+       down) kept for good; each replayed from its note, its foe stepped until it ends as it did (view/bossreplay.js), so
+       watching changes nothing.
+   Saves: g.realm.beasts.hunt gains noCo, pick, pre, called and room; g.realm.bossFights {n, list, great} starts empty.
+   Deterministic: every draw on its own seeded stream; nothing here reads the view. */
+import { rng, hashSeed } from './rng.js';
+import { DAY, HOUR, dayNo, rankIndex, SITES, siteById } from './realm.js';
+import { placeById } from './world.js';
+import { pathBetween, legHours, placeName, fixCompany } from './company.js';
+import { withNights, reversePath, hourOfClock } from './travel.js';
+import { fixSquads } from './squads.js';
+import { injured } from './hall.js';
+import { KINDS, TIERS } from './beastdata.js';
+import { BEAST, fixBeasts, beastById, beastName, liveBeasts, squadsFree, beastShare, beastPt } from './beasts.js';
+import { isAlly, allyParty } from './together.js';
+import { standWord } from './rivals.js';
+import { openRifts, condWords } from './rifts.js';
+
+/* the knobs (rough on purpose) */
+export const HUNT = {cap: .9, k: .81, dim: .55, slope: 8,      /* the odds: at most nine in ten; one at-level party of four about half; each party more counts .55 of the last */
+  room: {sets: [18, 30], join: .22, friend: 20, guests: 4, lv: 8},     /* a waiting room: hours before it sets out, a guest's chance an hour, the standing an invited non-ally needs, guilds at most, how far under the beast's level a guest's best may be */
+  wait: 4,                                                     /* days squads sent ahead wait at the village for the Company at most */
+  keep: 10, wound: [2, 8], heads: .5};                         /* fights kept to watch again; a squads' hunt's wounds in hours; its share of a kill's renown and gold */
+
+const R_ = g => g && g.realm;
+const feed = (g, text, o) => { const F = R_(g).feed; F.push(Object.assign({day: dayNo(g), text}, o || {})); if (F.length > 80) F.splice(0, F.length - 80); };
+const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+const rivals = g => ((R_(g).rivals || {}).list || []);
+const avg = (g, names) => names.length ? names.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/names.length : 1;
+const topLv = (g, q) => { const H = allyParty(g, q, 4); return H.length ? H.reduce((a, h) => a + (h.lv || 1), 0)/H.length : 1; };
+const fitCo = g => fixCompany(g).members.filter(n => g.heroes[n] && !injured(g, g.heroes[n]));
+
+/* ------------------------------------------------------------------ the odds */
+/* the level a beast is to be met at: its tier's, more for what it learned of the last of its kind and remembers of the Company */
+export const huntWant = b => TIERS[b.tier].lv + 4*Math.min(3, b.learned || 0) + 3*Math.min(4, b.remember || 0);
+/* parties: [{n, lv}]; the chance a hunt of them brings the beast down (never past HUNT.cap) */
+export function huntOdds(parties, want){
+  const pw = (parties || []).filter(p => p && p.n > 0).map(p => (p.n/4)*Math.pow(2, ((p.lv || 1) - want)/HUNT.slope)).sort((a, b) => b - a);
+  let eff = 0; pw.forEach((v, i) => { eff += v*Math.pow(HUNT.dim, i); });
+  return HUNT.cap*(1 - Math.exp(-HUNT.k*eff)); }
+export const ODDS_WORDS = [[.2, 'a long shot'], [.4, 'against them'], [.55, 'about even'], [.7, 'in their favour'], [1.01, 'likely, though never sure']];
+export const oddsWord = p => ODDS_WORDS.find(([t]) => p < t)[1];
+/* how many parties a hunt has (the beast's growth with each, sim/beastfight.js PARTIES): the Company, each squad, each guild */
+export const partiesOf = H => !H ? 1 : (H.noCo ? 0 : 1) + (H.called || []).length + (H.allies || []).length;
+
+/* ------------------------------------------------------------------ the card */
+/* why the guild cannot take up a hunt for this beast now (null: it can) */
+export function huntWhy(g, b){
+  if (!b || b.gone) return 'It is gone.';
+  const B = fixBeasts(g); if (b.hunted || (B.hunt && B.hunt.id === b.id)) return 'The guild is hunting it already.';
+  if (b.claim) return 'Another guild has posted a hunt for it: join theirs in the Party Finder\'s waiting room.';
+  if (B.hunt) return 'The guild has another hunt in hand.';
+  const RR = R_(g).raids || {}; if (RR.plan || RR.live) return 'Raiders are coming for the hall: nobody rides out until it is over.';
+  return null; }
+export function companyHuntWhy(g, b){ const w = huntWhy(g, b); if (w) return w;
+  const B = fixBeasts(g); if (B.giant && !B.giant.answer) return 'The Company has a giant beyond a lair to answer first.';
+  if (fitCo(g).length < 3) return 'The Company is short of fit hands just now.';
+  return null; }
+/* the squads at home that could ride to it now: {id, name, n, lv, hours} */
+export function squadChoices(g, b){ const out = []; if (!b) return out;
+  for (const {q, fit} of squadsFree(g)){ const raw = pathBetween('hall', b.near, g); if (!raw) continue; const h = legHours(g, withNights(raw, hourOfClock(g.clock || 0)));
+    out.push({id: q.id, name: q.name, n: fit.length, lv: Math.round(avg(g, fit)), hours: Math.max(1, Math.round(h))}); }
+  return out; }
+/* the odds for a hunt as the card has it: the Company or not, the squads picked, the guests of a room */
+export function cardOdds(g, b, o){ o = o || {}; const parties = [];
+  if (o.company){ const C = fitCo(g); parties.push({n: C.length, lv: avg(g, C)}); }
+  for (const s of squadChoices(g, b)) if ((o.pick || []).includes(s.id)) parties.push({n: s.n, lv: s.lv});
+  for (const a of o.allies || []) parties.push({n: a.heroes.length, lv: a.heroes.reduce((x, h) => x + (h.lv || 1), 0)/Math.max(1, a.heroes.length)});
+  return huntOdds(parties, huntWant(b)); }
+/* the odds of the hunt in hand (for its card and the board) */
+export function heldOdds(g){ const B = fixBeasts(g), H = B && B.hunt; if (!H) return null; const b = beastById(g, H.id); if (!b) return null;
+  const parties = H.noCo ? [] : [{n: fitCo(g).length, lv: avg(g, fitCo(g))}];
+  for (const s of H.called || []) parties.push({n: s.names.length, lv: avg(g, s.names)});
+  for (const a of H.allies || []) parties.push({n: a.heroes.length, lv: a.heroes.reduce((x, h) => x + (h.lv || 1), 0)/Math.max(1, a.heroes.length)});
+  return huntOdds(parties, huntWant(b)); }
+/* squads ride out now for the beast's village (their trip as sim/beasts.js callSquads lays it), to wait there */
+function dispatch(g, b, pick, room, until){
+  const out = [], t0 = g.clock || 0; let left = room;
+  for (const {q, fit} of squadsFree(g)){ if (!(pick || []).includes(q.id) || left < 3) continue;
+    const raw = pathBetween('hall', b.near, g); if (!raw) continue; const path = withNights(raw, hourOfClock(t0)), h = legHours(g, path), party = fit.slice(0, left); left -= party.length;
+    q.trip = {hunt: true, dest: b.near, party, seed: hashSeed('huntsquad', q.id, t0 | 0) >>> 0, start: t0, arrive: t0 + h*HOUR, done: Math.max(t0 + h*HOUR, until || 0) + HUNT.wait*DAY, end: 0, path, legs: path.legs || null, legsB: null, settled: true};
+    const back = withNights(reversePath(raw), hourOfClock(q.trip.done)); q.trip.legsB = back.legs || null; q.trip.end = q.trip.done + legHours(g, back)*HOUR;
+    out.push({id: q.id, name: q.name, names: party.slice()}); feed(g, `${q.name} ride out for ${placeName(b.near)} to hunt ${beastName(b)}.`, {squad: q.id, beast: b.id}); }
+  return out; }
+/* a card left waiting for this beast is answered by what you did */
+function answered(g, b, call){ const B = fixBeasts(g); if (B.ask && B.ask.id === b.id){ B.lastAsk = Object.assign({}, B.ask, {answer: call, by: 'you'}); B.ask = null; } }
+/* SEND THE COMPANY (with any squads picked): null, or why not */
+export function sendCompany(g, id, pick){
+  const b = beastById(g, id), why = companyHuntWhy(g, b); if (why) return why;
+  const B = fixBeasts(g), t = g.clock || 0, called = dispatch(g, b, pick, BEAST.field - fitCo(g).length);
+  answered(g, b, called.length ? 'squads' : 'alone'); b.hunted = true; b.passed = false;
+  B.hunt = {id: b.id, squads: called.length > 0, pick: called.length ? called.map(s => s.id) : null, pre: true, called, by: 'you', at: t, card: true, what: beastName(b)};
+  feed(g, `The «G» will hunt ${beastName(b)}${called.length ? `, with ${called.map(s => s.name).join(' and ')} riding ahead` : ''}. The Company makes for ${placeName(b.near)} once it has rested.`, {beast: b.id, good: true});
+  return null; }
+/* SEND THE SQUADS (no Company): null, or why not */
+export function sendSquads(g, id, pick){
+  const b = beastById(g, id), why = huntWhy(g, b); if (why) return why;
+  if (!(pick || []).length) return 'Pick at least one squad to send.';
+  const called = dispatch(g, b, pick, 99); if (!called.length) return 'None of those squads can ride now.';
+  const B = fixBeasts(g), t = g.clock || 0, start = Math.max(...called.map(s => { const q = fixSquads(g).list.find(z => z.id === s.id); return q && q.trip ? q.trip.arrive : t; }));
+  answered(g, b, 'squads'); b.hunted = true; b.passed = false;
+  B.hunt = {id: b.id, noCo: true, squads: true, pick: called.map(s => s.id), pre: true, called, by: 'you', at: t, start, card: true, what: beastName(b)};
+  feed(g, `The «G» sends ${called.map(s => s.name).join(' and ')} after ${beastName(b)}, without the Company; they hunt it once the last of them reaches ${placeName(b.near)}.`, {beast: b.id, good: true});
+  return null; }
+/* OPEN A WAITING ROOM (mode 'public' or 'invite'): the Company's hunt, waiting a day or so for other guilds to join */
+export function openRoom(g, id, mode, pick){
+  const b = beastById(g, id), why = companyHuntWhy(g, b); if (why) return why;
+  const r0 = sendCompany(g, id, pick); if (r0) return r0;
+  const B = fixBeasts(g), H = B.hunt, t = g.clock || 0, r = rng(hashSeed('huntroomsets', R_(g).seed, b.id, t | 0));
+  H.room = {mode: mode === 'invite' ? 'invite' : 'public', sets: t + r.int(HUNT.room.sets[0], HUNT.room.sets[1])*HOUR, made: t}; H.start0 = H.room.sets; H.allies = H.allies || [];
+  for (const s of H.called) { const q = fixSquads(g).list.find(z => z.id === s.id); if (q && q.trip) q.trip.done = Math.max(q.trip.done, H.room.sets + HUNT.wait*DAY); }
+  feed(g, `The «G» opens a waiting room in the Party Finder for its hunt of ${beastName(b)}, ${H.room.mode === 'invite' ? 'by invite only: its allies and friends may join' : 'open to any guild that does not count it a Nemesis'}. It sets out in about ${Math.round((H.room.sets - t)/HOUR)} hours.`, {beast: b.id, good: true});
+  return null; }
+/* who may join a room of ours */
+export function mayJoin(g, q, mode){ if (!q || !q.alive || q.cult || (q.heroes || []).length < 3) return false;
+  if (standWord(q.stand || 0) === 'Nemesis') return false;
+  return mode === 'invite' ? isAlly(g, q.id) || (q.stand || 0) >= HUNT.room.friend : true; }
+
+/* ------------------------------------------------------------------ once an hour (sim/beasts.js beastsHour) */
+export function huntsHour(g){
+  const B = R_(g) && R_(g).beasts, H = B && B.hunt; if (!H) return; const t = g.clock || 0, b = beastById(g, H.id);
+  if (!b || b.gone){ if (H.noCo){ release(g, H); B.hunt = null; } return; }
+  if (H.room && t < H.room.sets) guests(g, H, b, t);
+  if (H.noCo && t >= (H.start || 0)) squadsHunt(g, H, b); }
+/* a guest guild joins the room now and then: the room left, the rank near the beast's, never twice */
+function guests(g, H, b, t){
+  const r = rng(hashSeed('huntroom', R_(g).seed, b.id, Math.floor(t/HOUR))); if (r() >= HUNT.room.join || (H.allies || []).length >= HUNT.room.guests) return;
+  const used = fitCo(g).length + (H.called || []).reduce((a, s) => a + s.names.length, 0) + (H.allies || []).reduce((a, x) => a + x.heroes.length, 0), room = BEAST.field - used; if (room < 2) return;
+  const C = rivals(g).filter(q => mayJoin(g, q, H.room.mode) && !(H.allies || []).some(x => x.id === q.id) && rankIndex(q.rank || 'F') >= rankIndex(TIERS[b.tier].rank) - 1 && topLv(g, q) >= TIERS[b.tier].lv - HUNT.room.lv).sort((a, c) => (c.stand || 0) - (a.stand || 0) || a.id - c.id);
+  if (!C.length) return; const q = C[r.int(0, Math.min(2, C.length - 1))];
+  H.allies = (H.allies || []).concat([{id: q.id, name: q.name, heroes: allyParty(g, q, Math.min(4, room)).map(h => Object.assign(h, {gear: {}})), room: true}]);
+  feed(g, `${q.name} join the «G»'s hunt for ${beastName(b)} in the waiting room: ${Math.min(4, room)} of theirs will ride to ${placeName(b.near)}.`, {rival: q.id, beast: b.id, col: ((q.banner && q.banner.cols) || ['#8a8a8a'])[0]}); }
+/* squads sent alone, the last of them there: the hunt settled by the odds, from its own stream; they ride home */
+function squadsHunt(g, H, b){
+  const B = fixBeasts(g), day = dayNo(g), t = g.clock || 0, K = KINDS[b.kind];
+  const called = (H.called || []).map(s => Object.assign({}, s, {names: s.names.filter(n => g.heroes[n])})).filter(s => s.names.length), names = called.flatMap(s => s.names);
+  B.hunt = null; b.hunted = false;
+  if (!names.length){ release(g, H); return; }
+  const p = huntOdds(called.map(s => ({n: s.names.length, lv: avg(g, s.names)})), huntWant(b)), r = rng(hashSeed('squadsbeast', R_(g).seed, b.id, (H.start || 0) | 0)), won = r() < p;
+  for (const n of names){ const h = g.heroes[n]; if (r() < (won ? .25 : .55)) h.injuredUntil = Math.max(h.injuredUntil || 0, t + r.int(HUNT.wound[0], HUNT.wound[1])*HOUR); h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + (won ? .1 : -.04))); }
+  noteBoss(g, {k: 'beast', won, names, beast: b.kind, tier: b.tier, squads: called.map(s => s.name), land: {terrain: 'farm', region: b.region, beast: b.kind}, where: (placeById(b.near) || {}).name || null});
+  release(g, H);
+  if (won){ beastShare(g, b, names, HUNT.heads, null, null); feed(g, `${called.map(s => s.name).join(' and ')} brought down ${K.name} without the Company.`, {beast: b.id, good: true}); return; }
+  b.offered = day;
+  feed(g, `${called.map(s => s.name).join(' and ')} went after ${beastName(b)} near ${placeName(b.near)} and were driven off, carrying their wounded home.`, {beast: b.id, bad: true}); }
+/* the squads of a hunt ride home now */
+function release(g, H){ const t = g.clock || 0;
+  for (const s of H.called || []){ const q = fixSquads(g).list.find(z => z.id === s.id); if (!q || !q.trip || !q.trip.hunt) continue;
+    q.trip.done = Math.min(q.trip.done, t + 2*HOUR); const raw = pathBetween('hall', q.trip.dest, g); if (!raw) continue; const back = withNights(reversePath(raw), hourOfClock(q.trip.done)); q.trip.legsB = back.legs || null; q.trip.end = q.trip.done + legHours(g, back)*HOUR; } }
+
+/* ------------------------------------------------------------------ the HUNTS board */
+/* every beast roaming, every Hollow Rift open and a giant waiting: {k, id, name, word, where, at (a place or site to show),
+   pt (a map point for a beast), state, odds} */
+export function huntTargets(g){ const out = [], B = R_(g).beasts || {}, day = dayNo(g);
+  for (const b of liveBeasts(g)){ const H = B.hunt && B.hunt.id === b.id ? B.hunt : null;
+    const state = H ? (H.noCo ? 'Squads sent after it.' : H.room && (g.clock || 0) < H.room.sets ? `The guild's waiting room is open (${H.room.mode === 'invite' ? 'by invite' : 'public'}).` : 'The Company is hunting it.') : b.claim ? 'Another guild has posted a hunt for it.' : b.hunted ? 'Being hunted.' : (B.ask && B.ask.id === b.id) ? 'Its card is waiting for your answer.' : 'Roaming.';
+    out.push({k: 'beast', id: b.id, name: cap1(beastName(b)), word: TIERS[b.tier].word, where: `Near ${placeName(b.near)}`, at: b.near, pt: beastPt(g, b), state}); }
+  const G = B.giant; if (G && !G.answer){ const s = siteById(G.site); out.push({k: 'giant', id: G.site, name: G.name, word: 'A GIANT BEYOND THE LAIR', where: s ? `Beyond the lair of ${s.name}` : 'Beyond a lair', at: G.site, state: 'Its card is waiting for your answer.'}); }
+  for (const s of openRifts(g, SITES)){ const left = Math.max(0, (s.until || 0) - day); out.push({k: 'rift', id: s.id, name: s.name, word: 'A HOLLOW RIFT', where: `Grade ${s.grade}; ${condWords(s) || 'its conditions unknown'}`, at: s.id, state: left > 1 ? `Open about ${left} more days.` : 'Closing soon.'}); }
+  return out; }
+
+/* ------------------------------------------------------------------ the fights to watch again */
+const fixFights = g => { const R = R_(g); return R.bossFights || (R.bossFights = {n: 0, list: [], great: []}); };
+/* a boss fight noted where it is settled: what fought what, where, how it ended (a note, never the whole fight; the
+   party as names, callings and levels) */
+export function noteBoss(g, e){ if (!R_(g)) return null; const F = fixFights(g), o = e.o || {};
+  const party = (o.party || (e.names || []).map(n => g.heroes[n] ? {name: n, cls: g.heroes[n].cls, lv: g.heroes[n].lv || 1} : null).filter(Boolean)).slice(0, BEAST.field).map(p => ({name: p.name, cls: p.cls, lv: p.lv || 1, sub: p.sub || null, ally: p.ally != null ? p.ally : undefined}));
+  const great = !!e.won && (e.tier === 'elder' || e.tier === 'great' || e.k === 'giant');
+  const foe = (o.foes || [])[0] || null, giant = e.k === 'giant' && foe ? {spec: foe.spec, bo: foe.bo} : null;
+  const n = {id: ++F.n, k: e.k, beast: e.beast || null, giant, day: dayNo(g), won: !!e.won, great, map: o.map || null, land: o.land || e.land || null, lv: o.level || (e.beast ? TIERS[KINDS[e.beast].tier].lv : 40), grade: o.grade || (e.beast ? TIERS[KINDS[e.beast].tier].grade : 6),
+    title: o.title || (e.k === 'giant' ? 'A GIANT BEYOND THE LAIR' : 'A GREAT BEAST AT BAY'), sub: o.sub || (e.beast ? `${cap1(KINDS[e.beast].name)}${e.where ? `, near ${e.where}` : ''}` : null), party, squads: e.squads || null, host: e.host || null, seed: (o.seed || hashSeed('bossnote', F.n)) >>> 0};
+  F.list.push(n); if (F.list.length > HUNT.keep) F.list.splice(0, F.list.length - HUNT.keep);
+  if (great) F.great.push(n);
+  return n; }
+/* the list to watch: the last ten newest first, then the great ones no longer among them */
+export function bossFights(g){ const F = (R_(g) || {}).bossFights || {list: [], great: []}, last = F.list.slice().reverse(), ids = new Set(last.map(e => e.id));
+  return {last, great: F.great.filter(e => !ids.has(e.id)).reverse()}; }
+export const bossLine = e => `${e.sub || e.title}${e.squads ? ` (${e.squads.join(', ')})` : e.host ? ` (with ${e.host})` : ''}.`;
+
+/* the policing's reads */
+export function huntFaults(g){ const out = [], B = R_(g) && R_(g).beasts, F = (R_(g) || {}).bossFights;
+  if (B && B.hunt){ const b = beastById(g, B.hunt.id); if (b && !b.gone && !b.hunted && !B.hunt.noCo && !B.hunt.dest) out.push(`a hunt in hand for beast ${b.id} that is not marked hunted`);
+    if (B.hunt.noCo && !(B.hunt.called || []).length) out.push('squads sent alone with no squad'); }
+  if (F){ if (F.list.length > HUNT.keep) out.push('more boss fights kept than ten'); for (const e of F.list.concat(F.great)) if (!e.party || !e.party.length) out.push(`boss fight ${e.id} with nobody in it`); }
+  return out; }
+
+export const HUNT_TIPS = {
+  huntBoard: {title: 'The hunts board', what: 'Every great beast roaming the realm, every Hollow Rift open and a giant waiting beyond a lair, with where each is.', forWhat: 'One place to find the realm\'s biggest fights without hunting round the map.', how: 'GUILD, then HUNTS. SHOW ON MAP glides the map there; a beast\'s card has its buttons. Below them, the boss fights to watch again.', page: 'hunts'},
+  sendCompany: {title: 'Send the Company', what: 'The Company takes up the hunt: once it has rested it travels to the village nearest the beast and fights it there.', forWhat: 'A beast can be hunted wherever the Company is; it need not wait for the beast to come near.', how: 'On the beast\'s card: pick any squads to ride ahead with it, then SEND THE COMPANY.', page: 'hunts'},
+  sendSquads: {title: 'Squads on a hunt', what: 'Squads at home with three fit heroes ride to the beast\'s village by the roads and fight beside the Company, or on their own.', forWhat: 'More hands against a beast: each party helps, less than the last.', how: 'Tap a squad on the beast\'s card to pick it (as many as the field holds), then SEND THE COMPANY, or SEND THE SQUADS to hunt it without the Company.', page: 'hunts'},
+  huntRoom: {title: 'A waiting room of the guild\'s own', what: 'The Company\'s hunt listed in the Party Finder\'s waiting room for a day or so while other guilds\' parties join, then it sets out with them.', forWhat: 'Other guilds\' heroes beside the Company; the head goes to the guild whose heroes do the most harm, but the great beast\'s is always the guild\'s.', how: 'On the beast\'s card: OPEN A WAITING ROOM, PUBLIC (any guild but a Nemesis) or BY INVITE (allies and friends). Watch who joins under HEROES, FINDER, THE WAITING ROOM.', page: 'hunts'},
+  huntOdds: {title: 'The hunt\'s odds', what: 'How the hunt is likely to go, in words: a long shot, against them, about even, in their favour, likely.', forWhat: 'To judge how many to send: every party joining makes it likelier, each less than the one before, and never sure.', how: 'Pick squads on the beast\'s card and read the line change. The beast grows a little with every party in the fight.', page: 'hunts'},
+  bossFights: {title: 'Boss fights to watch again', what: 'The last ten fights with a great beast or a giant the guild had a hand in, and the great ones (an elder beast, the dragon or a giant brought down) kept for good.', forWhat: 'To see a great fight again, as it happened.', how: 'GUILD, then HUNTS, then WATCH on a fight. It plays from its start and ends as it did; watching changes nothing.', page: 'hunts'}};

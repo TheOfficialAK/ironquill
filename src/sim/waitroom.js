@@ -41,6 +41,7 @@ import { startRun, finderWhy } from './finder.js';
 import { earn } from './ledger.js';
 import { priceScale } from './town.js';
 import { whole } from './numfmt.js';
+import { noteBoss } from './hunts.js';      // the boss fights kept to watch again (iq-m5-330)
 
 export const ROOM = {
   sets: [24, 40],            // hours a rival's hunt waits in the room before it sets out
@@ -179,11 +180,12 @@ function settle(g, L, early){
   // a hunt of several parties, played: the host's party and ours on the beast's battlefield
   const K = KINDS[b.kind], seed = hashSeed('roomhuntscene', g.realm.seed, b.id, L.n) >>> 0, rs = rng(seed), P = placeById(b.near);
   const o = {seed, id: 'beasthunt', map: rs.pick(K.fields), land: {terrain: (P && P.kind === 'mining') ? 'ash' : 'farm', region: b.region, wx: weatherAt(g).k, beast: b.kind}, level: TIERS[b.tier].lv, party: partyOf(g, ours).concat(L.heroes.map(h => Object.assign({}, h, {ally: q.id}))).slice(0, BEAST.most),
-    luck: 0, grade: TIERS[b.tier].grade, night: false, charter: charterOf(g), noMatch: true, foes: [{kind: 'wb_' + b.kind, n: 1, at: 'set', bo: {learned: b.learned, answer: b.answer, remember: b.remember}}], vars: {hero: ours[0], dest: P ? P.name : 'the wilds', beast: K.name},
+    luck: 0, grade: TIERS[b.tier].grade, night: false, charter: charterOf(g), noMatch: true, foes: [{kind: 'wb_' + b.kind, n: 1, at: 'set', bo: {learned: b.learned, answer: b.answer, remember: b.remember, parties: 1 + L.ours.squads.length + (L.ours.sent.length ? 1 : 0)}}], vars: {hero: ours[0], dest: P ? P.name : 'the wilds', beast: K.name},
     title: 'A HUNT OF SEVERAL GUILDS', sub: `${L.name} and the «G» hunt ${K.name}`, place: b.near, logTitle: `${poss(L.name)} hunt for ${beastName(b)}.`};
   const res = resolveScene(o).result, won = !!(res.bt && res.bt.hpF <= 0);
   noteBeyond(g, {kind: 'roomhunt', seed, beast: b.kind, rival: L.name, party: o.party.map(p => ({name: p.name, cls: p.cls, lv: p.lv})), scene: o, lv: TIERS[b.tier].lv, grade: TIERS[b.tier].grade, won, land: o.land, where: P ? P.name : 'the wilds', sub: o.sub,
     line: won ? `${L.name} and the «G» brought down ${K.name}.` : `${L.name} and the «G» went after ${K.name} and were driven off.`});
+  noteBoss(g, {k: 'beast', o, won, names: ours, beast: b.kind, tier: b.tier, host: L.name});      /* (kept to watch again, iq-m5-330) */
   for (const n of ours){ const h = g.heroes[n]; const w = woundOf(res, n); if (w) h.injuredUntil = Math.max(h.injuredUntil || 0, (g.clock || 0) + w*HOUR); if (won) gainXp(h, n, ROOM.xp*xpNeed(h.lv || 1)/perLevel(h.lv || 1)); }
   const heads = ours.length/Math.max(1, ours.length + L.heroes.length);
   if (won){ const dealt = ((res.bt.rank || {}).dealt || []), mine = dealt.filter(([n]) => g.heroes[n]).reduce((a, x) => a + x[1], 0), theirs = dealt.filter(([n]) => !g.heroes[n]).reduce((a, x) => a + x[1], 0);

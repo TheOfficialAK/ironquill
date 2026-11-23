@@ -294,7 +294,7 @@ export function weatherAt(g, day){
 /* ---------------------------------------------------------------- the realm's state in the guild save */
 export function freshRealm(seed){
   const R = {v: 1, seed: seed >>> 0, rank: 'F', renown: 0, sites: {}, trip: null, feed: [], stable: 0, report: null, nextPick: 0};
-  for (const s of SITES) if (s.grade === 1) R.sites[s.id] = {state: 'charted', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0};
+  for (const s of SITES) if (s.grade === 1 && !s.dyn) R.sites[s.id] = {state: 'charted', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0};      /* (never a short-lived site still listed from the guild before: NEW GAME, and a second guild in one process, iq-m5-330) */
   return R;
 }
 /* how far the guild can see on the map: the Map Room charts every site of the grades its tier allows */

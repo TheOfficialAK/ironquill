@@ -293,7 +293,7 @@ export function settleWar(g){
     out.gold = Math.min(q.gold || 0, Math.round(rivalExposed(q)*(RAID6.take.lo + (RAID6.take.hi - RAID6.take.lo)*k))); q.gold -= out.gold; out.gold = ridersDone(g, B, out.gold, true); if (out.gold) earn(g, out.gold, 'raids');      // (allies who rode take their share by heads, iq-m5-291)
     const n = RAID6.take.items[0] + Math.round((RAID6.take.items[1] - RAID6.take.items[0])*k), lv = Math.max(1, Math.round(avgLv(q)));
     const got = []; for (let i = 0; i < n; i++) got.push(makeItem(r, lv, 0, capRarity(gradeOfLevel(lv), r.weighted([['unc', 3], ['rar', 3], ['epi', 1.2], ['leg', lv >= 30 ? .3 : 0]]))));
-    got.sort((a, b) => (b.power || 0) - (a.power || 0)); for (const it of got){ it.from = q.name; addToStash(g, it); } out.items = got.map(it => it.name);
+    got.sort((a, b) => (b.power || 0) - (a.power || 0)); for (const it of got){ it.from = {how: 'raided', who: q.name, day: dayNo(g)}; addToStash(g, it); }      /* (provenance an object as everywhere else: a bare name broke settle's, iq-m5-330) */ out.items = got.map(it => it.name);
     // a trophy off their walls: a great beast's head they brought down hangs there first (D6A, CG1: the best of them, the
     // highest grade and then the newest), else the head of a beast of a kind they hunt
     const heads = (q.trophies || []).slice().sort((a, c) => (c.grade || 1) - (a.grade || 1) || (c.day || 0) - (a.day || 0)), H0 = heads[0];
