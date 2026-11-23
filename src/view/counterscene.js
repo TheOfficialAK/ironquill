@@ -200,13 +200,13 @@ export function counterScene(h, g, x, y, w, o){ liveDraw(); const kind = COUNTER
     if (kind !== 'stables'){ const ix = s.x + Math.round((s.w - 18)/2); offerIcon(g, q.ic || {}, ix, s.y, t); if (o.sel === q.key){ g.strokeStyle = '#f2c55e'; g.lineWidth = 1; g.strokeRect(OX + ix - 2.5, OY + s.y - 2.5, 23, 23); } }
     if (q.label){ const lw = textWidth(q.label), lx = s.x + Math.round(s.w/2); if (lw + 4 <= s.w){ rect(g, '#120e18', lx - Math.ceil(lw/2) - 3, cy + 7, lw + 6, 12); rect(g, '#2a2236', lx - Math.ceil(lw/2) - 2, cy + 8, lw + 4, 10); T(g, q.label, lx + OX, cy + 9 + OY, o.sel === q.key ? '#f2c55e' : '#e8e2f2', 'center'); } } }
   if (!offers.length && o.empty){ const lw = textWidth(o.empty), mx = Math.round((L.x0 + L.x1)/2); if (lw + 8 <= L.x1 - L.x0){ rect(g, '#120e18', mx - Math.ceil(lw/2) - 5, cy + 7, lw + 10, 12); rect(g, '#2a2236', mx - Math.ceil(lw/2) - 4, cy + 8, lw + 8, 10); T(g, o.empty, mx + OX, cy + 9 + OY, '#a39cba', 'center'); } }
-  if (pages > 1){ for (const [ax, dir] of [[w - 22, 1], [w - 40, -1]]){ const on = dir > 0 ? p < pages - 1 : p > 0; rect(g, on ? '#3a2c1e' : '#2a2018', ax, H - 12, 14, 10); g.fillStyle = on ? '#f2c55e' : '#6a5a3a';
+  if (pages > 1){ for (const [ax, dir] of [[w - 22, 1], [w - 56, -1]]){      /* (the arrows a thumb's tap apart, iq-m5-330) */ const on = dir > 0 ? p < pages - 1 : p > 0; rect(g, on ? '#3a2c1e' : '#2a2018', ax, H - 12, 14, 10); g.fillStyle = on ? '#f2c55e' : '#6a5a3a';
       for (let i = 0; i < 3; i++) g.fillRect(OX + ax + (dir > 0 ? 5 + i : 8 - i), OY + H - 10 + i, 1, 6 - i*2); } }
   g.restore(); OX = 0; OY = 0;
   if (kind === 'stables'){ const used = new Set(here.map(s => Math.round((s.x - 62)/60))); for (let i = 0; i < stallCount(w); i++) if (!used.has(i) && hs(o.seed + 'stall' + i) % 3) h.hits.push({x: x + 58 + i*60 + 4, y: y + cy - 46, w: 52, h: 46, tip: 'stableOwn'}); }      /* (the ostler's own horses say so: a tap on one had fallen through to the scene, iq-m5-324) */
   for (const s of here){ const q = offers[s.i], hw = Math.max(s.w + 4, 36); h.hits.push({x: x + s.x + (s.w + 4 - hw)/2 - 2, w: hw, y: y + (kind === 'stables' ? s.y - 4 : s.y - 3), h: (kind === 'stables' ? s.h + 4 : s.h + 5) + 14, fn: () => o.onPick(q), tip: q.tip || kind + 'Scene'}); }
   h.hits.push({x: x + K.x, y: y + K.y, w: K.w, h: cy - K.y, fn: () => o.onKeeper && o.onKeeper(), tip: kind + 'Scene'});
-  if (pages > 1){ h.hits.push({x: x + w - 24, y: y + H - 14, w: 18, h: 14, fn: () => o.onPage(Math.min(pages - 1, p + 1))}); h.hits.push({x: x + w - 42, y: y + H - 14, w: 18, h: 14, fn: () => o.onPage(Math.max(0, p - 1))}); }
+  if (pages > 1){ h.hits.push({x: x + w - 29, y: y + H - 16, w: 28, h: 16, fn: () => o.onPage(Math.min(pages - 1, p + 1))}); h.hits.push({x: x + w - 63, y: y + H - 16, w: 28, h: 16, fn: () => o.onPage(Math.max(0, p - 1))}); }
   h.hits.push({x, y, w, h: H, tip: kind + 'Scene'});
   return {H, pages, page: p}; }
 

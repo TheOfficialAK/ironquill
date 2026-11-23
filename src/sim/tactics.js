@@ -50,7 +50,7 @@ export const TAC = {
   standoff: 5,               // seconds the foes hang back from a held passage before they come on (no stand-off without end; 7 in build 2)
   regroup: {secs: 3.5, gap: 14, max: 2, hurt: .35, chased: 1.5, back: 2.2, far: 5},      // stepping back to regroup (3A): how long, how often, the line broken (two badly hurt, the healer chased so long, a second pack), how far
   pocket: 2.3,               // paces behind the tank, away from the foes, the healer keeps to (her safe pocket)
-  lane: 3, laneW: .7, cover: 1.3, spread: 1, kite: .7,      // the ranged: a friend in the firing lane, cover from foe archers (a wall or the tank), room from a friend while a foe caster is about, kiting towards the tank
+  lane: 3, cover: 1.3, spread: 1, kite: .7,      // the ranged: a friend in the firing lane, cover from foe archers (a wall or the tank), room from a friend while a foe caster is about, kiting towards the tank
   leash: 4.6,                // the tank keeps within this of his back line while the foes come on (the line in front of the back line, build 1's measured step, now with cover and the regroup)
   screen: 1.4,               // paces behind its own brute a foe archer or caster keeps (4A's formations, from Grade III)
   flee: {hp: .22, secs: 3.5, p: .35},      // a badly hurt beast of a hunting family may break off and circle back (from Grade III; about one in three, by the beast)
@@ -296,7 +296,7 @@ export function spotCtx(run, h, tgt, foes){
   const pressed = melee.some(f => D(f, h) < 2.6), aim = tgt && tgt.alive && tgt.team !== 0 && !healer ? tgt : null, lanes = aim ? bodies.filter(o => D(o, aim) > 1.3) : [];      // (a friend at blows with the foe is past the line, not in it)
   return (x, y) => {
     let s = 0; const a = {x, y};
-    if (aim && lanes.some(o => laneOff(a, aim, o.x, o.y) < TAC.laneW)) s -= TAC.lane;      // (a lane a little wider than the policing's half pace, so the shooter's spot stays clear as friends shift, iq-m5-330)
+    if (aim && inLane(a, aim, lanes)) s -= TAC.lane;
     if (archers.length){ let c = 0; for (const f of archers) if (!los(d, f.x, f.y, x, y) || (tank && screened(f, a, tank))) c++; s += TAC.cover*c/archers.length; }
     if (casting) for (const o of others) if (Math.hypot(o.x - x, o.y - y) < 1.5) s -= TAC.spread;
     if (pocket) s -= .7*Math.hypot(pocket[0] - x, pocket[1] - y);
