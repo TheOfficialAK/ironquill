@@ -72,6 +72,7 @@ import * as HT199 from './heat199.mjs';
 import * as BM226 from './bossmech226.mjs';      // new boss mechanics by grade (iq-m5-226)
 import * as BE277 from './beasts277.mjs';      // the great beasts (iq-m5-277, M6.2)
 import * as HU330 from './hunts330.mjs';      // the beasts made usable (iq-m5-330)
+import * as END330C from './end330c.mjs';      // fight endings outside a dungeon floor (iq-m5-330c)
 import * as PT330B from './raids330b.mjs';      // parties together: joint runs and guild raids on the same floors, the crowd's floors, the masters drawn great, the lobby (iq-m5-330b)
 import * as TG291 from './together291.mjs';      // guilds together (iq-m5-291, M6.3)
 import * as RF298 from './rifts298.mjs';      // Hollow Rifts (M6.5)
@@ -289,6 +290,7 @@ export function registry(o = {}){
     ['data', 'the fight plan: callings, families, calls, edicts', () => TAC.data()], ['live', 'the fight plan: every calling, several parties', () => TAC.live(quick ? {grades: [5], secs: 240} : {})],
     ['live', 'the watchdog never skips ahead (iq-m5-257)', () => P227.live(quick ? {grades: [4]} : {})],
     ['live', 'parties together: a joint run and a guild raid on the same floors, nobody pinned (iq-m5-330b)', () => PT330B.live(quick ? {secs: 150} : {})],
+    ['live', 'fight endings: the foe leaves, the fallen helped up, nobody left idle (iq-m5-330c)', () => END330C.live({quick})],
     ['data', 'follow-ups: the elk, the Howe, watch again, keepers', () => F194.data()], ['world', 'a giant\'s furniture in the Howe', () => F194.world()],
     ['sim', 'squads\' quests never move standing', () => F194.sim()], ['static', 'the ground\'s stand-in while it bakes', () => F194.stat()],
     ['sim', 'the crossings remembered: the bridge mended, the map\'s ferry (iq-m5-216)', () => X146.sim({quick})],
@@ -304,7 +306,7 @@ export function registry(o = {}){
     ['preflight', 'contracts, two grades, one party', () => LI.runs({grades: [1, 4], parties: 1})], ['preflight', 'road scenes, a sample', () => LI.scenes({parties: 1, every: 3})],
     ['preflight', 'quest dungeons, a lair and a rescue', () => QDP.live({n: 1, grades: [1], kinds: ['lair', 'rescue']})], ['preflight', 'the fight plan, two line-ups', () => TAC.live({grades: [5], secs: 120, pre: 2})],
     ['preflight', 'bodies take up space, one contract', () => COL.live({n: 1, grades: [1], qgrades: [], secs: 30})], ['preflight', 'nobody left behind, one contract', () => SG.live({n: 1, cgrades: [2], grand: false, grades: [1], kinds: ['escort']})],
-    ['preflight', 'sleepers in every camp, short', () => C144.live({secs: 20})], ['preflight', 'determinism, three cases', () => PRE330.determinism()],
+    ['preflight', 'fight endings, a beast and a road scene (iq-m5-330c)', () => END330C.live({quick: true})], ['preflight', 'sleepers in every camp, short', () => C144.live({secs: 20})], ['preflight', 'determinism, three cases', () => PRE330.determinism()],
     ['preflight', 'the watchdogs: summary', () => WG.summary({grades: [2], scenes: 4})],
     ['tools', 'release checks', () => tools()]];
   function tools(){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 3600000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };

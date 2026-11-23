@@ -15,7 +15,7 @@
 import { CLASSES } from './classes.js';
 import { findPath, los } from './path.js';
 
-export const WD = {on: false, fight: 6, calm: 20, sprint: 3, runK: 1.35, fastMin: 2.6, unseen: 4, stall: 20, budget: 40, moved: .35};
+export const WD = {on: false, endIdle: 8, endDown: 45, fight: 6, calm: 20, sprint: 3, runK: 1.35, fastMin: 2.6, unseen: 4, stall: 20, budget: 40, moved: .35};
 
 const STATE = new WeakMap();
 const ALL = {runs: 0, units: 0, ticks: 0, still: 0, sprint: 0, unseen: 0, idleParty: 0, stalled: 0, forced: 0, faults: [], forcedList: []};
@@ -126,6 +126,7 @@ export function watchTick(run){
     if (hp !== W.hp){ W.hp = hp; W.calmT = 0; W.stallSaid = false; } else if ((W.calmT = (W.calmT || 0) + dt) > WD.stall && !W.stallSaid){ W.stallSaid = true; const L0 = standing(run)[0];
       if (L0) fault(run, W, 'stalled fight', L0, 'hero', {why: null}, `was in a fight in which nobody was hurt or healed for over ${WD.stall} s`); } }
   else W.calmT = 0;
+  if (run.scene && run.scene.fightEnd != null) endWatch(run, W);
   const list = [];
   for (const h of run.heroes) list.push([h, 'hero']);
   for (const f of run.foes) if (f.alive && f.kind !== 'cage') list.push([f, 'foe']);
@@ -155,6 +156,18 @@ export function watchTick(run){
       if (S.unseen > WD.unseen && !S.unseenSaid){ S.unseenSaid = true; fault(run, W, 'unnoticed', u, kind, S, `never noticed a hero passing in its sight for over ${WD.unseen} s`); } }
   }
 }
+/* a fight's ending (iq-m5-330c, the user: "the boss just stood at a corner while everyone revived then stood around"): once a
+   scene's fight is over, whatever the beat, a foe that is leaving (or a great foe or master still on the field) must get
+   on with it, and nobody lies where they fell for long; the beats' blanket reason does not cover them */
+function endWatch(run, W){
+  const E = W.end || (W.end = new Map()), S = run.scene, dt = .05;
+  for (const f of run.foes){ if (!f.alive || f.kind === 'cage' || f.yielded || f.bound || !(f.fleeing || f.great || f.boss)) continue;
+    let e = E.get(f.id); if (!e){ e = {x: f.x, y: f.y, t: 0}; E.set(f.id, e); }
+    const why = f.still && f.stillT != null && run.t - f.stillT < .3 ? f.still : null;
+    if (Math.hypot(f.x - e.x, f.y - e.y) > WD.moved || why){ e.x = f.x; e.y = f.y; e.t = 0; continue; }
+    e.t += dt; if (e.t > WD.endIdle && !e.said){ e.said = true; ALL.endIdle = (ALL.endIdle || 0) + 1; fault(run, W, 'idle at the end', f, 'foe', {why: null}, `stood idle in place for over ${WD.endIdle} s after the fight was over, never leaving the field`); } }
+  for (const h of run.heroes){ if (!h.downed || h.dead || h.carried) continue; const k = 'down:' + h.id;
+    if (run.t - S.fightEnd > WD.endDown && !E.get(k)){ E.set(k, 1); fault(run, W, 'left lying', h, 'hero', {why: 'down'}, `still lay where they fell ${WD.endDown} s after the fight was over`); } } }
 function fault(run, W, what, u, kind, S, words){
   ALL[what === 'sprint' ? 'sprint' : what === 'unnoticed' ? 'unseen' : what === 'idle party' ? 'idleParty' : what === 'stalled fight' ? 'stalled' : 'still']++;
   if (W.faults.length >= WD.budget) return;

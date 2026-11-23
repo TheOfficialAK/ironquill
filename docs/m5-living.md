@@ -6186,3 +6186,46 @@ The user's five asks, signed off ("yes go ahead with 330b").
   watched, every ally a real hero, the floors laid for the crowd, nobody pinned or left behind, the result the Company's;
   a canary). Measure `node tools/raidodds330b.mjs [runs] [grade] [0,1,2]`; shots `node tools/shots330b.cjs <dir> [port]`,
   `docs/shots/raids330b/`.
+
+
+## iq-m5-330c (23 Nov): fight endings and the canines (branch `work-330c`, on `work-330b` at iq-m5-330b)
+The user's report of 23 Nov: losing to a beast on the map, "the boss just stood at a corner while everyone revived then
+stood around", and "the dog or wolf looking monsters look like shite".
+
+- Found: a beast that won (or let the Company go) was sent to the map's edge on a straight line from where it stood; on a
+  battlefield with ravines and cliffs that edge was often out of reach, so it walked into a wall and stood there. The
+  fallen were all set on their feet in one tick (`sceneRally`) and the closing beats went on round them.
+- Scenes (`src/sim/run.js`): `exitFor` takes the border cell the foe can reach that is farthest from the party; a fleeing
+  foe that makes no headway for `ENDING.stuck` s takes another way, and after two tries or `ENDING.giveUp` s goes into the
+  cover at the field's edge. A great foe or master that beats the party down stands over them for `ENDING.linger` s with
+  its line in the chronicle first. Then the new phase `after`: on a loss the Company waits (at most `ENDING.wait` s) till
+  it is gone, turned to it; the fallen come to one by one, the first on their own when nobody stands, the rest each lifted
+  by the nearest friend on their feet, who walks to them (`ENDING.lift`); then the closing beats and the walk off together,
+  those helped up limping (`carryK`). Carry-outs keep their own rally.
+- Results unchanged: each fallen hero gets up with the same health the old rally gave (a healer standing as the fight
+  ended), so hp, downed, lost, the beast's health, the slain and the fall back read as before; only the scene's time grows
+  by the ending's seconds (about 10 to 40 s on a loss).
+- Dungeon contracts: in a lost contract's last three seconds a foe still standing walks back to its post on its own path
+  (`endDrift`, no dice; the party and the finds unmoved, so `finish` reads the same); after a win the standing take it in.
+- Raids end only with every raider down, sealed in or gone; checked, nothing changed.
+- The closing card for a beast that beat the party down says so (`view/hud.js sceneLines`); the 'fell' closings' "all lift"
+  removed (they are already up).
+- The stillness watchdog's ending watch (`sim/watchdog.js endWatch`, `WD.endIdle` 8, `WD.endDown` 45): after a scene's
+  fight, a leaving foe (or a great foe or master on the field) idle in place, or a hero still lying, is a fault whatever the
+  beat.
+- Talk: the situation `beaten_down` (heroes, exchanges, townsfolk, keepers, the household; 6 lines, 4 exchanges, 2, 2, 2);
+  the ending's own words in `src/sim/endings.js` (`END_SAY`: 9 moments, 37 lines). Private.
+- The canines (`tools/art/canines330c.py`): each built from tubes of varying girth as a real dog is (deep chest, tucked
+  waist, level back, a neck rising forward, a wedge of a head and a muzzle, pricked ears, a brush of a tail low; the fore
+  leg straight to the wrist, the hind with stifle forward and hock back), lit by one sun in four bands from each tube's own
+  normal, the far legs a band darker, a pale underside, a darker saddle, fur as single steps along the ramp, a coloured
+  outline, emissive eyes and embers; drawn in each sprite's own box and anchor so nothing moves and the rig's quad cut (legs
+  in the bottom third, fore pair right of the middle) still holds. The bone hound's ribs and spine, the hell hound's horns,
+  burning mane and cracks, the briar hound's thorns and sores, scars on the great wolves, rime on Greymaw, the guild's dog
+  with drop ears, its tail up and a collar. Before and after: `docs/shots/end330c/canines_before_after_x4.png`.
+- Check `tools/police/end330c.mjs` (live; a quick case in preflight): every beast kind to a win, a wipe and a fall back in
+  the hunt and another guild's hunt, a giant, a beast on a village and a road ambush won and lost, a lost contract's last
+  seconds, the hall's and a rival's raid; fails a foe left on the field, a hero left lying, the fallen up in one tick, the
+  ending watch's faults. Canary: a beast stuck in a corner and a hero left lying must be caught. On the old engine it
+  reports the corner and the one-tick rally.
+- Shots: `node tools/shots330c.cjs <dir> [port]`; committed under `docs/shots/end330c/`.

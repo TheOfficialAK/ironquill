@@ -56,7 +56,7 @@ export function beastDress(run, f, kind, o){
   f.maxHp = f.hp = Math.round(f.maxHp*hk*(1 + MT.hp*(m1 + m2))*(1 + PARTIES.hp*pp)); f.scale = (f.scale || 1)*dk*(1 + MT.dmg*(m1 + m2))*(1 + PARTIES.dmg*pp);
   if (o.hpLeft != null && o.hpLeft < 1) f.hp = Math.max(1, Math.round(f.maxHp*o.hpLeft));      // (never: a beast heals between hunts; kept for a test)
   f.mvName = o.names || null;
-  run.bt = {id: f.id, kind, fell: false, hpF: f.hp/f.maxHp, start: null};
+  run.bt = {id: f.id, kind, name: f.name, fell: false, hpF: f.hp/f.maxHp, start: null};      /* (its name kept for the closing card once it has left the field, iq-m5-330c) */
 }
 const nameOf = f => f.name;
 const fill = (s, f, h) => s.replace('{b}', nameOf(f)).replace('{h}', h ? h.name : 'them');

@@ -761,6 +761,7 @@ exec(open('/home/claude/ironquill/tools/art/sets305.py').read())    # sets look 
 exec(open('/home/claude/ironquill/tools/art/forms319.py').read())   # the paths' higher forms: crests, mantles, masks, cowls and the rest, front and back (iq-m5-319), last so nothing moves
 exec(open('/home/claude/ironquill/tools/art/family321.py').read())  # the Master Emeritus's family: Jasmine and Jovane, pale, front and back (iq-m5-321), last so nothing moves
 exec(open('/home/claude/ironquill/tools/art/great330b.py').read())  # the epic families' masters at their own size, front and back (iq-m5-330b), last so nothing moves
+exec(open('/home/claude/ironquill/tools/art/canines330c.py').read())  # the dogs and wolves redrawn as real canines in their own boxes (iq-m5-330c), replaced in place so nothing moves
 # ------------------------------------------------------------------ pack the atlas
 names = list(SPR.keys())
 pad = 1; x = y = rowh = 0; W = 512; meta = {}

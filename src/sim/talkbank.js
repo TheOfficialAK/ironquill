@@ -514,6 +514,17 @@ export const TOPICS = [
     keeper: L('company|Hunting {beast}? Eat well first. My treat.', 'room|Half the guilds in town want in on that hunt of yours.'),
     house: L('company|The Steward packs the hunt\'s stores himself.', 'squads|The squads\' horses were saddled before dawn.', 'room|The waiting room\'s list is pinned in the great hall.')},
 
+  {id: 'beaten_down', feat: ['iq-m5-330c'], where: 'town,hall,camp', w: .8,
+    live: g => { const F = g.realm && g.realm.bossFights, n = F && F.list && F.list[F.list.length - 1]; if (!n || n.won || day(g) - n.day > 6) return null;
+      return {k: n.k === 'giant' ? 'giant' : 'beast', beast: String(n.sub || (n.k === 'giant' ? 'the giant' : 'the beast')).split(',')[0].replace(/^The /, 'the ')}; },
+    say: L('beast|grim|It stood over us a while, then just walked off. Like we were nothing.', 'beast|weary|I woke to someone hauling me up by the belt. Best feeling in the world.', 'beast|wry|Last thing I saw was its tail going into the trees.',
+      'giant|grim|It went back into the dark as if we had never been there.', 'giant|weary|Lying on that stone, I heard it walk away. Slow. Every step.', 'beast|tense|Next time I stay on my feet. Next time.'),
+    ex: L(['beast|Who got up first?', 'Not me. Somebody pulled me up, and I was glad of it.'], ['beast|weary|Did it come back for us?', 'No. It had what it wanted. We walked out together.'],
+      ['giant|grim|Why did it not finish us?', 'Who knows what a giant thinks. Be glad it did not.'], ['beast|wry|You were snoring down there.', 'I was not. I was planning.']),
+    folk: L('beast|They say {beast} beat the «G» down and just walked away.', 'giant|The «G» came back from that giant limping, every one of them.'),
+    keeper: L('beast|You walked out on your own feet, at least. Sit. Eat.', 'giant|Back from the dark, and all of you breathing. Drink up.'),
+    house: L('beast|The infirmary\'s beds are made up. Nobody asked; it was done.', 'giant|The Steward had the bathhouse fires lit the day they came back.')},
+
   {id: 'fought_together', feat: ['iq-m5-330b'], where: 'town,hall,camp', w: .8,
     live: g => { const T = g.realm && g.realm.lastTogether; if (T && day(g) - T.day <= 6) return {k: T.raid ? (T.won ? 'raidwon' : 'raidlost') : T.won ? 'won' : 'lost', with: String(T.with || 'them').replace(/^The /, 'the ')};
       const W = (((g.realm || {}).together || {}).room || []).find(L => L.host === 'us' && L.k === 'joint'); return W ? {k: 'lobby', with: String(W.pname || 'them').replace(/^The /, 'the ')} : null; },
@@ -1397,6 +1408,7 @@ export const FEATURES = {
   'iq-m5-280': {what: 'a hero let go from the guild for good: friends downcast, the others, the Steward and the household; the walk out by the gate', topics: ['let_go'], leave: true},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
+  'iq-m5-330c': {what: 'a fight lost outside a dungeon: the beast or giant gone its way, the fallen come to and helped up, talked over afterwards', topics: ['beaten_down']},
   'iq-m5-330b': {what: 'parties together: a joint run or a guild raid fought on the same floors beside other guilds, talked over afterwards; a joint run waiting in the lobby', topics: ['fought_together'], run: ['together']},
   'iq-m5-330': {what: 'a hunt sent from a great beast\'s card: the Company riding after it, squads sent on their own, a waiting room of the guild\'s own gathering guilds', topics: ['beast_sent']},
   'iq-m5-306': {what: 'the Guild Quarter lit at night: the founders\' lanterns, the lanterns by each door, lamps down the lanes and round the square, the gate\'s fire', topics: ['quarter_lit']},
@@ -1419,6 +1431,7 @@ export const FEATURES = {
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
+  beaten_down: [{k: 'beast', beast: 'Greymaw'}, {k: 'giant', beast: 'the giant'}],
   fought_together: [{k: 'won', with: 'the Gilded Horn'}, {k: 'lost', with: 'the Gilded Horn'}, {k: 'raidwon', with: 'the Gilded Horn'}, {k: 'raidlost', with: 'the Gilded Horn'}, {k: 'lobby', with: 'the Gilded Horn'}],
   beast_sent: [{k: 'company', beast: 'the Thornback'}, {k: 'squads', beast: 'the Thornback'}, {k: 'room', beast: 'the Thornback'}],
   gear_rider: [{k: 'rider'}, {k: 'captain', who: 'Halvard'}, {k: 'grow'}],

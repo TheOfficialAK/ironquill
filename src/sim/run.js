@@ -45,7 +45,8 @@ import { SETS, SET_POWERS } from './setdata.js';      // item sets (iq-m5-217)
 import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight, awakeAtStart } from './dungeoncamp.js';
 import { mechDress, mechHold, mechStep, mechTaken, mechFall, mechResult, MECH } from './bossmech.js';      // the new boss mechanics by grade (iq-m5-226)
 import { BEAST_FOES } from './beastdata.js';
-import { beastDress, beastAct, beastTick, beastOut, answerK } from './beastfight.js';      // the great beasts in a fight (iq-m5-277, M6.2)
+import { beastDress, beastAct, beastTick, beastOut, answerK } from './beastfight.js';
+import { ENDING, END_SAY, fillEnd } from './endings.js';      // how a fight outside a dungeon ends (iq-m5-330c)      // the great beasts in a fight (iq-m5-277, M6.2)
 import { mechLine, mechKind, MECH_REPLY, MECH_TALK_GAP } from './mechtalk.js';
 import { isGrand, isForm, grandLine, GRAND as GRAND_SAY } from './grandtalk.js';      /* a grand skill remarked on (iq-m5-308) */
 import { WD, watchTick } from './watchdog.js';      // the stillness watchdog: only reads, only while a check has it on (iq-m5-232)
@@ -3157,6 +3158,21 @@ function gApi(run){ let A = GA.get(run); if (A) return A;
     unbusy: () => { if (run.busy && run.busy.kind === 'quest') questBreak(run); for (const h of run.heroes) h.anim.work = 0; run.busy = null; run.events.push({type: 'camp_end'}); },
     };
   GA.set(run, A); return A; }
+/* the last seconds of a contract (iq-m5-330c, the user: "the boss just stood at a corner"): after a loss, a foe still on its
+   feet turns from the party and walks back to its post (a master to its lair), on a path of its own with no dice; after
+   a win, those standing take it in. Nothing the result reads moves: the party where it stands, the finds where they lie */
+function endDrift(run){
+  if (run.state === 'lost'){ for (const f of run.foes){ if (!f.alive || f.kind === 'cage' || !f.post || !f.aware) continue; const P = f.post;
+    if (Math.hypot(P[0] - f.x, P[1] - f.y) < .6){ f.still = 'back at its post'; f.stillT = run.t; continue; }
+    if (!f.endPath){ f.endPath = findPath(run.d, f.x, f.y, P[0], P[1], {gateOpen: run.gateOpen}) || [[P[0], P[1]]]; f.target = null; f.anim.atk = 0; }
+    const n = f.endPath[0]; if (!n) continue; const dx = n[0] - f.x, dy = n[1] - f.y, l = Math.hypot(dx, dy), st = ((f.k && f.k.speed) || 1.4)*.6*DT;
+    const BL = bodyList(run), clear = (x, y) => passable(run.d, Math.floor(x), Math.floor(y)) && !BL.some(q => q !== f && q.alive !== false && Math.hypot(q.x - x, q.y - y) < bodyR(f) + bodyR(q) + .05 && Math.hypot(q.x - x, q.y - y) < Math.hypot(q.x - f.x, q.y - f.y));
+    let nx = l <= st ? n[0] : f.x + dx/l*st, ny = l <= st ? n[1] : f.y + dy/l*st, ok = clear(nx, ny), side = false;
+    if (!ok && l > 1e-6) for (const a of [1, -1, 1.8, -1.8]){ const c = Math.cos(a), sn = Math.sin(a), ux = (dx*c - dy*sn)/l, uy = (dx*sn + dy*c)/l; if (clear(f.x + ux*st, f.y + uy*st)){ nx = f.x + ux*st; ny = f.y + uy*st; ok = true; side = true; break; } }      /* (round someone in the way, never through them) */
+    if (!ok){ f.still = 'waits for the way to clear'; f.stillT = run.t; continue; }
+    f.px = f.x; f.py = f.y; f.x = nx; f.y = ny; if (l <= st && !side) f.endPath.shift();
+    if (Math.abs(dx) + Math.abs(dy) > .01) f.facing = (dx - dy) > 0 ? 1 : -1; f.anim.walk = (f.anim.walk || 0) + st; f.still = 'goes back to its post'; f.stillT = run.t; } }
+  else for (const h of run.heroes) if (h.alive && !h.downed){ h.target = null; if (!h.anim.work) h.anim.work = 'cheer'; h.still = 'takes it in'; h.stillT = run.t; } }
 function stepCore(run){
   run.tick++; run.t += DT; run.events.length = 0;
   if (run.ropts && run.ropts.joins && run.ropts.joins.length) for (const J of run.ropts.joins) if (J.tick === run.tick) joinRun(run, J);      // (one of the Company back from a run, iq-m5-211)
@@ -3167,7 +3183,7 @@ function stepCore(run){
   for (const b of run.bubbles) b.t -= DT; run.bubbles = run.bubbles.filter(b => b.t > 0);
   if (run.tq && run.tq.length) tacQueue(run);      // a friend's answer to a call, a moment later (cosmetic)
   if (run.mq && run.mq.length) mechQueue(run);      // a friend's word on a master's way (cosmetic, sim/mechtalk.js)
-  if (run.state === 'won' || run.state === 'lost'){ run.endT -= DT; if (run.endT <= 0 && !run.result) finish(run); return; }
+  if (run.state === 'won' || run.state === 'lost'){ endDrift(run); run.endT -= DT; if (run.endT <= 0 && !run.result) finish(run); return; }
   if (run.fade > 0){ run.fade -= DT; if (run.fade <= 0){ if (run.drops.some(dr => !dr.taken)) gatherDrops(run); enterFloor(run, run.floorIdx + 1); } return; }      // (a piece that fell the moment they went down, an arrow or a burn landing that tick, is carried down with them: iq-m5-158)
   if (run.door && !run.inFight){ doorStep(run); return; }      // (a fight under way when the lair's door is reached, a leap that came in sight of it: the party fights it out first and gathers after, iq-m5-156; it froze the fight and kept a berserker standing in a foe)
   // asleep in a camp inside the dungeon, nothing awake on the floor (iq-m5-130): the night alone (the others down here rest too)
@@ -4118,7 +4134,7 @@ function beatStep(run){
     else run.events.push({type: a1 === 'fire' ? 'burst' : 'dust', x, y});
     S.wait = 1.2; return; }
   if ((k === 'fight' || k === 'duel') && !run.foes.length){ S.bi++; return; }      // nobody to fight (a test or a scene with no foes this time)
-  if (k === 'fight' || k === 'duel'){ S.fight = Object.assign({start: run.t}, a1 || {}); S.phase = k === 'duel' ? 'duel' : 'fight';
+  if (k === 'fight' || k === 'duel'){ S.fight = Object.assign({start: run.t}, a1 || {}); S.fightEnd = null; S.phase = k === 'duel' ? 'duel' : 'fight';
     const L = leader(run);
     for (const f of run.foes){ f.hidden = false; f.aware = true; f.asleep = false; }
     for (const h of run.heroes) if (h.sleep){ h.sleep = false; h.inTent = false; h.rest = null; }      // (the camp roused: sim/campnight.js)
@@ -4218,7 +4234,13 @@ function sceneFoe(run, f){
   const k = KF(f); f.cd -= DT; f.cd2 -= DT; f.taunt -= DT;
   if (f.thornsDue >= 1){ const n = f.thornsDue; f.thornsDue = 0; hurt(run, null, f, n, 'mech'); if (!f.alive) return; }
   if (f.hidden || f.asleep || f.yielded) return;
-  if (f.fleeing){ const [tx, ty] = f.exit; moveToward(run, f, tx, ty, (k.speed || 1.6)*1.1, {near: .4}); if (Math.hypot(tx - f.x, ty - f.y) < 1.1){ f.alive = false; f.fled = true; run.scene.fled = (run.scene.fled || 0) + 1; } return; }
+  if (f.fleeing){ if (f.linger > 0){ f.linger -= DT; f.still = 'stands over the fallen'; f.stillT = run.t; return; }      /* (its moment over the field, iq-m5-330c) */
+    const [tx, ty] = f.exit; moveToward(run, f, tx, ty, (k.speed || 1.6)*1.1, {near: .4}); if (Math.hypot(tx - f.x, ty - f.y) < 1.1){ f.alive = false; f.fled = true; run.scene.fled = (run.scene.fled || 0) + 1; return; }
+    // never left standing in a corner (iq-m5-330c): no headway for a while, another way off the field; long stuck, it goes into the cover there
+    if (run.scene.phase === 'fight') return;
+    const G = f.goG; if (!G || Math.hypot(G[0] - f.x, G[1] - f.y) > .4){ f.goG = [f.x, f.y, run.t]; f.goStart = f.goStart || run.t; }
+    else if (run.t - G[2] > ENDING.stuck){ f.goG = [f.x, f.y, run.t]; f.exit = exitFor(run, f, true); f.stuckN = (f.stuckN || 0) + 1; if (f.stuckN >= 2 || run.t - (f.goStart || run.t) > ENDING.giveUp){ f.alive = false; f.fled = true; run.scene.fled = (run.scene.fled || 0) + 1; } }
+    return; }
   if (k.heal && f.cd2 <= 0){ const mate = run.foes.filter(q => q !== f && q.alive && !q.fleeing && q.hp < q.maxHp*.6 && dist(q, f) < 6)[0];
     if (mate){ const n = Math.round(roll(run, k.heal)); mate.hp = Math.min(mate.maxHp, mate.hp + n); f.cd2 = k.healRate || 2.4; f.anim.cast = .5; run.events.push({type: 'heal', x: mate.x, y: mate.y, n, id: mate.id}); } }
   const D = run.scene.duel, H = D ? [D.hero].filter(h => !h.downed) : standing(run); if (!H.length) return;
@@ -4238,10 +4260,21 @@ function sceneFoe(run, f){
     if (k.proj) shoot(run, f, tgt, k.proj, dmg); else { f.anim.atk = .3; run.events.push({type: 'swing', id: f.id}); hurt(run, f, tgt, dmg, 'melee'); } }
 }
 /* the far side of the map from the Company: where a beaten foe runs */
-function exitFor(run, f){ const V = run.d.vessel;
+function exitFor(run, f, reach){ const V = run.d.vessel;
   if (V){ const [x0, y0, x1, y1] = V.deck, x = Math.max(x0 + .5, Math.min(x1 - .5, f.x));      // on a deck (iq-m5-256): over the nearer side, into the water and away
     return Math.abs(f.y - y0) < Math.abs(y1 - f.y) ? [x, y0 + .35] : [x, y1 - .35]; }
-  const c = standing(run), cx = c.reduce((a, h) => a + h.x, 0)/Math.max(1, c.length), cy = c.reduce((a, h) => a + h.y, 0)/Math.max(1, c.length);
+  const c0 = standing(run), c = c0.length ? c0 : run.heroes, cx = c.reduce((a, h) => a + h.x, 0)/Math.max(1, c.length), cy = c.reduce((a, h) => a + h.y, 0)/Math.max(1, c.length);
+  // the edge it can really walk to (iq-m5-330c, the user: "the boss just stood at a corner"): the map's border cells it
+  // can reach from where it stands, the one farthest from the Company; a straight line to an edge it cannot reach left a
+  // great beast standing against a ravine's wall
+  if (!reach){ const edges = [[f.x, .5], [f.x, run.d.H - .5], [.5, f.y], [run.d.W - .5, f.y]].filter(([x, y]) => passable(run.d, Math.floor(x), Math.floor(y)));      /* (in the fight itself as it always was, so what the fight settles is unchanged) */
+    return (edges.length ? edges : [[run.d.W - .5, f.y]]).sort((a, b) => Math.hypot(b[0] - cx, b[1] - cy) - Math.hypot(a[0] - cx, a[1] - cy))[0]; }
+  const d = run.d, W = d.W, H = d.H, seen = new Uint8Array(W*H), q = [], sx = Math.floor(f.x), sy = Math.floor(f.y); let best = null, bd = -1;
+  if (passable(d, sx, sy)){ seen[sy*W + sx] = 1; q.push(sx, sy); }
+  for (let i = 0; i < q.length; i += 2){ const x = q[i], y = q[i + 1];
+    if (x <= 0 || y <= 0 || x >= W - 1 || y >= H - 1){ const dd = Math.hypot(x + .5 - cx, y + .5 - cy); if (dd > bd){ bd = dd; best = [x + .5, y + .5]; } }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen[ny*W + nx] || !passable(d, nx, ny)) continue; seen[ny*W + nx] = 1; q.push(nx, ny); } }
+  if (best) return best;
   const edges = [[f.x, .5], [f.x, run.d.H - .5], [.5, f.y], [run.d.W - .5, f.y]].filter(([x, y]) => passable(run.d, Math.floor(x), Math.floor(y)));
   return (edges.length ? edges : [[run.d.W - .5, f.y]]).sort((a, b) => Math.hypot(b[0] - cx, b[1] - cy) - Math.hypot(a[0] - cx, a[1] - cy))[0]; }
 /* a carry-out (iq-m5-289, the user, 14 Nov: "the instance scene of being dragged out of dungeon after failing should depict
@@ -4307,6 +4340,36 @@ function carryLeave(run, S){ const p = sceneSpot(run, S.back || (S.lost && S.bac
 function sceneRally(run){ if (run.scene.carry && (run.scene.lost || run.scene.carryLoss)) return rallyCarry(run); const cl = standing(run).find(isHealer);
   for (const h of run.heroes) if (h.downed && !h.carried){ h.downed = false; h.hp = Math.round(h.maxHp*(cl ? .3 : .2)); run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id});
     logLine(run, cl && cl !== h ? `${cl.name} gets ${h.name} back on their feet.` : `${h.name} gets back up, slowly.`); } }
+/* a fight's ending outside a dungeon (iq-m5-330c, sim/endings.js): the foe that won leaves the field, the fallen come to one
+   by one and are helped up, then the scene's closing beats. Each fallen hero gets up with exactly the health sceneRally
+   gave (the healer standing when the fight ended), so the scene's result is as it was; only its last seconds are shown */
+function beginAfter(run){ const S = run.scene, cl = standing(run).find(isHealer), q = run.heroes.filter(h => h.downed && !h.carried && h.alive !== false);
+  const hp = {}; for (const h of q) hp[h.id] = Math.round(h.maxHp*(cl ? .3 : .2));
+  for (const f of run.foes) if (f.alive && f.fleeing && !f.yielded && !run.d.vessel) f.exit = exitFor(run, f, true);      /* (now the fight is over: off by a way it can really walk) */
+  const big = run.foes.find(f => f.alive && f.fleeing && (f.great || f.boss));
+  if (big && S.lost){ big.linger = ENDING.linger; big.cast = null; big.dash = null; run.zones.length = 0; }      /* (its moment over the field, then away) */
+  S.after = {t: 0, q: q.map(h => h.id), hp, cl: cl ? cl.id : null, lift: {}, help: {}, nextT: 0, gone: false, won: !S.lost, big: big ? big.name : null}; S.phase = 'after'; S.fightEnd = run.t;
+  for (const h of run.heroes) if (!h.downed){ h.anim.atk = 0; h.target = null; } }
+function upFrom(run, h, by){ const S = run.scene, A = S.after; h.downed = false; h.hp = A.hp[h.id]; h.limp = true; h.anim.work = 0; A.q = A.q.filter(id => id !== h.id);
+  run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id});
+  logLine(run, fillEnd(run.br.pick(by ? END_SAY.help : A.first ? END_SAY.self : END_SAY.come), {h: h.name, a: by ? by.name : ''})); A.first = true;
+  if (run.br() < .45) bubble(run, h, run.br.pick(END_SAY.upSay), 2.4); }
+function afterStep(run){ const S = run.scene, A = S.after; A.t += DT;
+  const fleeing = run.foes.filter(f => f.alive && f.fleeing && !f.yielded), H = standing(run);
+  // first the foe goes: the Company waits, turned to it, till it is off the field (or a while at most)
+  if (!A.gone){ if (S.lost && fleeing.length && A.t < ENDING.wait){ for (const h of H){ const f = fleeing[0]; h.facing = (f.x - h.x - (f.y - h.y)) > 0 ? 1 : -1; h.still = 'watches it go'; h.stillT = run.t; } return; }
+    A.gone = true; A.at = A.t; if (A.big && S.lost && !run.foes.some(f => f.alive && f.name === A.big)) logLine(run, fillEnd(run.br.pick(END_SAY.gone), {f: A.big})); }
+  const down = A.q.map(id => run.heroes.find(h => h.id === id)).filter(h => h && h.downed);
+  if (!down.length || A.t - A.at > ENDING.most){ for (const h of down) upFrom(run, h, null); for (const h of run.heroes) if (h.anim.work === 'lift') h.anim.work = 0; for (const h of run.heroes) h.helping = null; S.phase = 'beats'; untangle(run); return; }
+  // nobody on their feet: the first comes round on their own
+  if (!H.length){ if (A.t - A.at > ENDING.come){ const h = down.slice().sort((a, b) => (b.id === A.cl) - (a.id === A.cl) || a.id - b.id)[0]; upFrom(run, h, null); } return; }
+  // the rest: the nearest friend on their feet walks over and lifts each
+  for (const h of down){ let a = run.heroes.find(q => q.helping === h.id && !q.downed);
+    if (!a){ if (A.t < A.nextT) continue; a = H.filter(q => !q.helping).sort((p, q) => Math.hypot(p.x - h.x, p.y - h.y) - Math.hypot(q.x - h.x, q.y - h.y) || p.id - q.id)[0]; if (!a) continue; a.helping = h.id; A.nextT = A.t + ENDING.gap; if (run.br() < .5) bubble(run, a, run.br.pick(A.won ? END_SAY.winSay : END_SAY.helperSay), 2.2); }
+    if (Math.hypot(a.x - h.x, a.y - h.y) > 1){ moveToward(run, a, h.x, h.y, CLASSES[a.cls].speed*WALK, {near: .8}); continue; }
+    a.facing = (h.x - a.x - (h.y - a.y)) > 0 ? 1 : -1; a.anim.work = 'lift'; A.lift[h.id] = (A.lift[h.id] || 0) + DT;
+    if (A.lift[h.id] >= ENDING.lift){ upFrom(run, h, a); a.anim.work = 0; a.helping = null; } }
+  for (const h of H) if (!h.helping){ h.still = 'waits for the fallen'; h.stillT = run.t; } }
 /* a great beast's fight's api (sim/beastfight.js, iq-m5-277) */
 function beApi(run){ return run.beA || (run.beA = {zone: z => addZone(run, z), cast: (f, name, dur, inter, done) => startCast(run, f, name, dur, inter, done), log: (t, k) => logLine(run, t, k),
   spawn: (kind, x, y) => sceneSpawn(run, kind, x, y), move: (e, x, y, spd) => moveToward(run, e, x, y, spd, {near: .2}), dist, r: () => run.r(), t: () => run.t, ev: e => run.events.push(e), exit: f => exitFor(run, f), zoneStep: () => zoneStep(run)}); }
@@ -4358,8 +4421,10 @@ function sceneCore(run){
         const yl = S.yields && !run.foes.some(f => f.yielded) ? live.slice().sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp).slice(0, S.yields) : [];
         for (const f of yl){ f.yielded = true; f.anim.work = 'kneel'; f.target = null; logLine(run, `${f.name} throws down their weapon and kneels.`, 'gold'); }
         const run2 = live.filter(f => !f.yielded); for (const f of run2){ f.fleeing = true; f.exit = exitFor(run, f); } if (run2.length) logLine(run, run.d.vessel ? (run2.length > 1 ? 'The rest go back over the side!' : `${run2[0].name} goes back over the side!`) : run2.length > 1 ? 'The rest break and run!' : `${run2[0].name} breaks and runs!`, 'gold'); }      // (on a deck, into the water: iq-m5-256)
-      if (!H.length && !S.lost){ S.lost = true; for (const f of run.foes.filter(z => z.alive && z.yielded)){ z_up(f); } for (const f of live){ f.fleeing = true; f.exit = exitFor(run, f); } logLine(run, 'The Company is beaten down; their attackers take what they can and go.', 'bad'); }
-      if (!run.foes.some(f => f.alive && !f.fleeing && !f.yielded) && !run.shots.length){ run.inFight = false; sceneRally(run); S.phase = 'beats'; } }
+      if (!H.length && !S.lost){ S.lost = true; for (const f of run.foes.filter(z => z.alive && z.yielded)){ z_up(f); } for (const f of live){ f.fleeing = true; f.exit = exitFor(run, f); }
+        const big = live.find(f => f.great || f.boss); if (big){ logLine(run, fillEnd(run.br.pick(S.id === 'giantboss' ? END_SAY.overGiant : END_SAY.over), {f: big.name}), 'bad'); }      /* (its moment over the field, then away: iq-m5-330c) */
+        else logLine(run, 'The Company is beaten down; their attackers take what they can and go.', 'bad'); }
+      if (!run.foes.some(f => f.alive && !f.fleeing && !f.yielded) && !run.shots.length){ run.inFight = false; if (S.carry && (S.lost || S.carryLoss)){ sceneRally(run); S.phase = 'beats'; } else beginAfter(run); } }
     separate(run);
     for (const s of run.shots){ const tgt = [...run.heroes, ...run.foes].find(e => e.id === s.target); if (tgt && tgt.alive && !tgt.downed){ s.tx = tgt.x; s.ty = tgt.y; }
       const dx = s.tx - s.x, dy = s.ty - s.y, l = Math.hypot(dx, dy), stp = s.speed*DT; s.px = s.x; s.py = s.y; s.life -= DT;
@@ -4369,6 +4434,7 @@ function sceneCore(run){
     run.shots = run.shots.filter(s => !s.done);
     skillFx(run);
   }
+  else if (S.phase === 'after') afterStep(run);      // the fight's ending: the foe gone, the fallen helped up (iq-m5-330c)
   else if (S.phase === 'leave'){ S.leaveT = (S.leaveT || 0) + DT; if (S.carrying) carryLeave(run, S); if (S.line && !(S.back || (S.lost && S.backLost))) S.line = null; if (sceneWalk(run, sceneSpot(run, S.back || (S.lost && S.backLost) ? 'start' : 'end')) || S.leaveT > (S.carrying ? 32 : 16)){ S.endT = 1; } }      // a Company that will not or cannot pass (a toll it will not pay, or the toll men's beating) turns back the way it came (iq-m5-136, the user's point 12)
   for (const f of run.foes) if (f.fleeing && f.alive && S.phase !== 'fight') sceneFoe(run, f);
   run.foes = run.foes.filter(f => f.alive || !f.fled);

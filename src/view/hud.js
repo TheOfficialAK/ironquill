@@ -2596,8 +2596,8 @@ export class Hud {
      faded away by itself): the feed's line, what was gained or lost, who was hurt, what it means */
   sceneLines(C){
     const run = C.run, e = C.e || {}, K = e.card, R = run.result || {}, lines = [], S = run.scene;
-    if (R.bt){ const f = run.foes.find(q => q.id === (run.bt || {}).id), nm = f ? f.name : 'The beast', mine = S.id === 'beasthunt' || S.id === 'giantboss';      // a great beast's or a giant's fight (iq-m5-277): its own closing, never the road's
-      lines.push([R.bt.hpF <= 0 ? `${nm} is brought down.` : R.fellBack || R.lost ? `${mine ? 'The Company falls' : 'They fall'} back, carrying the fallen; ${nm} lets them go.` : `${nm} breaks away, bleeding.`, CREAM]);
+    if (R.bt){ const f = run.foes.find(q => q.id === (run.bt || {}).id), nm = f ? f.name : (run.bt && run.bt.name) || 'The beast', mine = S.id === 'beasthunt' || S.id === 'giantboss';      // a great beast's or a giant's fight (iq-m5-277): its own closing, never the road's
+      lines.push([R.bt.hpF <= 0 ? `${nm} is brought down.` : R.fellBack ? `${mine ? 'The Company falls' : 'They fall'} back, carrying the fallen; ${nm} lets them go.` : R.lost ? `${nm} beats ${mine ? 'the Company' : 'them'} down and goes its way; they come to, help each other up and leave the field together.` : `${nm} breaks away, bleeding.`, CREAM]);
       if (mine) lines.push([R.bt.hpF <= 0 ? (S.id === 'giantboss' ? 'Its head goes to the hall; the place is the guild\'s.' : 'Its head goes to the hall as a great mount, and its prize to the guild.') : 'It heals, and it will remember them.', R.bt.hpF <= 0 ? GREEN : '#ffb070']);
       const hurt = Object.entries(R.hp || {}).filter(([, v]) => v < .75).map(([n]) => n); if (hurt.length && mine) lines.push([`Hurt: ${hurt.length > 1 ? hurt.slice(0, -1).join(', ') + ' and ' + hurt[hurt.length - 1] : hurt[0]}; they mend at the camp.`, '#ffb070']);
       for (const l of rankLines(R.bt.rank, this.guild, mine)) lines.push(l);      // the fight's ranking (iq-m5-289): the most harm and the best healer, with their prizes
