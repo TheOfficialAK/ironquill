@@ -138,6 +138,7 @@ export function dismissHero(g, n){
   const sad = [];
   for (const k of Object.keys(g.bonds || {})){ const P = k.split('|'); if (!P.includes(n)) continue; const m = P.find(x => x !== n), v = g.bonds[k], o = g.heroes[m];
     if (o && v > DISMISS.bond){ o.mood = Math.max(-1, (o.mood || 0) - Math.min(DISMISS.cap, DISMISS.dip*v)); sad.push(m); } delete g.bonds[k]; }
+  for (const k of Object.keys(g.bondLog || {})) if (k.split('|').includes(n)) delete g.bondLog[k]; { const N = g.realm && g.realm.bondNote; if (N && (N.a === n || N.b === n)) delete g.realm.bondNote; }      /* (the pair's history goes with the bond, iq-m5-332) */
   // the records: the feed, the Annals' month, the last few let go (for the walk out and the talk)
   const Lg = R.letGo || (R.letGo = []); Lg.push({name: n, cls: h.cls, lv: h.lv || 1, day, at: g.clock || 0, place: at, gift, pieces: pieces.length, sad: sad.slice(0, 6), squire: h.squire ? h.squire.name : null}); if (Lg.length > DISMISS.keep) Lg.splice(0, Lg.length - DISMISS.keep);
   { const A = R.annals && R.annals.cur; if (A){ (A.letGo || (A.letGo = [])).push(n); } }

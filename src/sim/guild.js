@@ -200,7 +200,7 @@ export function settle(g, run){
   // gravely wounded in a Deathmark battle (round 3: never killed): home for about a week, and a scar for good
   for (const h of run.heroes) if (h.grave && !h.dead && g.heroes[h.name]) graveWound(g, g.heroes[h.name], h.name, run);
   // fallen for good (nothing kills a hero any more; kept for old saves)
-  for (const h of run.heroes) if (h.dead){ g.memory.push({text: `when we lost ${h.name}`, n: (g.contracts || 0) + 1}); delete g.heroes[h.name]; for (const k of Object.keys(g.bonds)) if (k.split('|').includes(h.name)) delete g.bonds[k]; }
+  for (const h of run.heroes) if (h.dead){ g.memory.push({text: `when we lost ${h.name}`, n: (g.contracts || 0) + 1}); delete g.heroes[h.name]; for (const k of Object.keys(g.bonds)) if (k.split('|').includes(h.name)) delete g.bonds[k]; for (const k of Object.keys(g.bondLog || {})) if (k.split('|').includes(h.name)) delete g.bondLog[k]; }
   // time at the hall: bonds settle a little, moods ease halfway back to normal
   // (iq-m5-332: only the pairs the run could touch, two of its own heroes, take its value; the Company's eased 3% as before.
   // Until then the whole guild's bonds were replaced by the run's copy and every bond eased each settle, a squad's too)
