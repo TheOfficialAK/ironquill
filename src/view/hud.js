@@ -223,6 +223,7 @@ const SUPPLY = {
   key: ['Vault key', 'Opens the gated vault on this floor. The party uses it as soon as it finds the vault.'],
   bomb: ['Powder bombs', 'The ranger or the knight lobs one into a tight pack of three or more foes a few paces away, hurting every foe in the blast. One a fight.']
 };
+const FEED_LINES = 5;      // the realm feed's lines at the map's foot (iq-m5-333)
 const SUP_KEYS = ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch', 'scroll', 'key', 'bomb'];
 const BOSSINFO = {
   gravecaller: [['Call the Dead', 'Raises servants. While two stand, it takes half damage.'], ['Death Bolt', 'A long cast that hits one hero for 70% of their health. Interrupt it.'], ['Feast', 'Eats one of its servants to heal 10%.'], ['Grasping Dead', 'Below half health: marks the ground under every hero. Move.']],
@@ -2495,7 +2496,12 @@ export class Hud {
     const fnL = CM ? this.finderCoLines(iw) : [];      // one of the Company out on a finder run: who, with whom, when back (iq-m5-211)
     const ph = wlH + (CM ? 6 + 11 + pl.length*10 + fnL.length*10 + (prog != null ? 6 : 0) + nx.length*10 + coRows.length*coStep(this, coRows.length) + 2 : 6 + 10 + (rkOne ? 0 : 10) + pl.length*10 + (prog != null ? 6 : 0) + gl.length*10 + nx.length*10 + 20 + 2), cardB = y0 + ph + 4;
     this.headerB = cardB;
-    const fLast = R.feed[R.feed.length - 1], fl = fLast ? wrap(`${onDay(fLast.day, G)}  ·  ${fLast.text}`, W - 16) : [], fh = fl.length ? Math.max(fl.length*10 + 8, this.thumb(0, 28) - 2) : 0;      // (the feed's line a thumb's row, iq-m5-215)
+    // the realm feed at the map's foot: the latest entries in full, newest at the foot, up to FEED_LINES lines, the older
+    // a little fainter (iq-m5-333, the user: like the dungeon chronicle; one line before)
+    const fLast = R.feed[R.feed.length - 1], fl = []; for (let i = R.feed.length - 1; i >= 0 && fl.length < FEED_LINES; i--){ const e = R.feed[i], ls = wrap(`${onDay(e.day, G)}  ·  ${e.text}`, W - 16), col = e.bad ? '#ff9a8a' : e.good ? GREEN : '#cfc6e4';
+      if (fl.length && fl.length + ls.length > FEED_LINES) break; const older = fl.length > 0; for (let j = ls.length - 1; j >= 0; j--) fl.unshift([ls[j], col, older ? .62 : 1]); if (!older && ls.length >= FEED_LINES) break; }
+    const fh = fl.length ? Math.max(fl.length*10 + 8, this.thumb(0, 28) - 2) : 0;      // (the feed's lines a thumb's row at the least, iq-m5-215)
+    this.feedInfo = {n: fl.length, max: FEED_LINES, lines: fl.map(q => q[0]), room: W - 16};      /* (the UI audit's line check, iq-m5-333) */
     const PP = this.thumb(0), CHS = PP*((R.request ? 1 : 0) + (this.threat() ? 1 : 0) + (gathering(G) ? 1 : 0));      // the chips over the feed, a thumb apart (iq-m5-215)
     const sqB = navY - fh - 4 - CHS, sqC = this.catchUp ? null : this.squadCardGeom(W, sqB);      // a followed squad's card (iq-m5-071)
     const fb = null, fc = null;      // (FIND THE COMPANY's button and card gave way to the COMPANY tab, iq-m5-172)
@@ -2581,7 +2587,7 @@ export class Hud {
     if (!toastUp){ this.threatChip(g, W, slot(R.request ? 1 : 0), 'realm'); if (!sqC) this.eventChip(g, W, slot((R.request ? 1 : 0) + (this.threat() ? 1 : 0))); }      // (a followed squad's card has its own WATCH)
     // the feed: the latest line; tap for the rest
     const EQ = this.catchUp ? null : epicAskGeom(this, W, cardB + 4), fUnder = !!(EQ && EQ.y + EQ.h > navY - fh - 2);      /* (an epic's card reaching the feed: the feed's line waits under it, iq-m5-289) */
-    if (fLast && !fUnder && !toastUp){ const col = fLast.bad ? '#ff9a8a' : fLast.good ? GREEN : '#cfc6e4'; g.fillStyle = 'rgba(12,10,18,.75)'; g.fillRect(0, navY - fh - 2, W, fh); fl.forEach((l, i) => T(g, l, 8, navY - fh + 3 + Math.round((fh - fl.length*10 - 8)/2) + i*10, col)); this.hits.push({x: 0, y: navY - fh - 4, w: W, h: fh + 2, fn: () => this.open({k: 'feed', back: 'realm'}), tip: 'feed'}); }
+    if (fLast && !fUnder && !toastUp){ g.fillStyle = 'rgba(12,10,18,.75)'; g.fillRect(0, navY - fh - 2, W, fh); fl.forEach(([l, col, al], i) => { g.globalAlpha = al; T(g, l, 8, navY - fh + 3 + Math.round((fh - fl.length*10 - 8)/2) + i*10, col); }); g.globalAlpha = 1; this.hits.push({x: 0, y: navY - fh - 4, w: W, h: fh + 2, fn: () => this.open({k: 'feed', back: 'realm'}), tip: 'feed'}); }
     const chipsTop = this.hits.slice(h0).reduce((m, h) => h.y + h.h < navY - fh - 2 ? Math.min(m, h.y) : m, 1e9);
     if (sqC) this.squadCard(g, W, sqB);
     if (!this.catchUp){ epicAskCard(this, g, W, H, cardB + 4); beastAskCard(this, g, W, H, cardB + 4); this.campAskCard(g, W, H, cardB + 4); this.ladderNoteCard(g, W, H, cardB + 4); this.welcomeCard(g, W, H, cardB + 4); if (!this.deciding) raidAskCard(this, g, W, H, cardB + 4); if (!this.deciding) togetherCard(this, g, W, H, cardB + 4); }
