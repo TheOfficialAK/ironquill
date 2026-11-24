@@ -56,6 +56,7 @@ import { EPIC_TRAITS, EF, epicTrait, epicHurt, epicAfter, greatStep, WAKE_WORDS 
 import { dropPiece } from './sets.js';
 import { PT, ours, crowdOf, allyWeight, moreOf, allyCut, tagColOf, wingAt, wingLead } from './parties.js';      /* parties together in one dungeon (iq-m5-330b) */
 import { formStats, formAny, FORM_RAID, formChronicle } from './pathforms.js';
+import { packFor, noteUse, BREAD } from './itemuse.js';      /* items made to matter: the packs by the dungeon's length, each use kept and seen (iq-m5-333) */
 import { OPEN, openKind, foeBeat, heroBeat, partySees, OPEN_TALK } from './opening.js';      // fights start as fights do: a beat to spot, ready and close (iq-m5-327)      // the path's higher form at level 40 (iq-m5-319)
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
@@ -264,7 +265,9 @@ export function newRun(opts){
     stats: {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0}
   };
   // a longer dungeon is packed for: draughts, bandages and bread for every floor past the third
-  if (run.floors > 3){ const k = run.floors / 3; for (const key of ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch']) run.supplies[key] = Math.round(run.supplies[key]*k); }
+  // (on a real contract, iq-m5-333: a few of each and more for every floor, sim/itemuse.js packFor, so a long dungeon can run a party low; test runs keep the old packs)
+  if (opts.level && !opts.oldPacks) Object.assign(run.supplies, packFor(run.floors));
+  else if (run.floors > 3){ const k = run.floors / 3; for (const key of ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch']) run.supplies[key] = Math.round(run.supplies[key]*k); }
   run.gs = powerAt(run.level) / 720 * (opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].gold || 1 : 1);      // gold found grows with the dungeon's level (and by grade, iq-m5-060, as time away pays)
   run.ns = numScale(run.level);                                       // the size of the numbers on screen
   // boss strength by grade (tuned so a party that knows the bosses wins about 4 in 5); test runs without a site keep the M1 tuning
@@ -810,7 +813,7 @@ function torchStep(run, heroes){
   const why = darkWhy(run); if (!why) return;
   const h = heroes.find(isScout) || leader(run); if (!h) return;
   run.supplies.torch--; tally(run, 'torch'); run.torchT = run.t + TORCH_T; run.torchOut = false;
-  run.events.push({type: 'use', k: 'torch', id: h.id, x: h.x, y: h.y});
+  noteUse(run, 'torch', h, {why});
   logLine(run, run.torchLog === run.floorIdx ? `${h.name} lights a fresh torch.` : `${h.name} lights a torch ${why}.`); run.torchLog = run.floorIdx;
 }
 /* an old scroll, once a floor: when the party has wandered a while without finding the way on (or the floor is a big
@@ -832,7 +835,7 @@ function scrollStep(run, heroes){
   const key = !run.keyHeld && d.props.find(p => p.key && !p.taken);
   if (key){ mark(Math.floor(key.x), Math.floor(key.y), 0); run.keyKnown = run.floorIdx; marks.push('the vault key'); }
   if (!run.gateOpen && d.gates.length){ for (const [x, y] of d.gates) mark(x, y, 0); if (!key) marks.push('the vault gate'); }
-  run.events.push({type: 'use', k: 'scroll', id: h.id, x: h.x, y: h.y});
+  noteUse(run, 'scroll', h);
   logLine(run, `${h.name} reads an old scroll. It is a plan of this floor, showing ${marks.length > 1 ? marks.slice(0, -1).join(', ') + ' and ' + marks[marks.length - 1] : marks[0] || 'little of use'}.`);
   if (d.lastFloor) decide(run);
 }
@@ -847,7 +850,7 @@ function bombStep(run, h, foesNear){
     if (run.heroes.some(a => a.alive && !a.downed && dist(a, f) < 1.1) || !los(run.d, h.x, h.y, f.x, f.y)) continue;
     if (!best || hit.length > best.n) best = {f, n: hit.length}; }
   if (!best) return false;
-  run.supplies.bomb--; tally(run, 'bomb'); run.bombFight = run.fightNo;
+  run.supplies.bomb--; tally(run, 'bomb'); run.bombFight = run.fightNo; noteUse(run, 'bomb', h, {hit: best.n});
   const dmg = roll(run, CLASSES.ranger.dmg) * h.mult * 1.5;
   shoot(run, h, best.f, 'bomb', dmg, 1.8); const s = run.shots[run.shots.length - 1]; s.speed = 8; s.bomb = true; s.d0 = dist(h, best.f);
   h.cd = CLASSES[h.cls].rate; h.anim.atk = .3; h.facing = (best.f.x - h.x - (best.f.y - h.y)) > 0 ? 1 : -1;
@@ -865,7 +868,7 @@ function manaStep(run, h, foesNear){
   const q = h.skills.filter(s => !['passive', 'intercept', 'miracle', 'form'].includes(s.kind) && s.cd >= 8 && s.cdT > 4 && (!HEALK.has(s.kind) || low)).sort((a, b) => b.cd - a.cd)[0];
   if (!q) return;
   run.supplies.pot_mp--; tally(run, 'pot_mp'); h.mpFight = run.fightNo; q.cdT = 0; h.skG = Math.min(h.skG || 0, 0);
-  run.events.push({type: 'use', k: 'pot_mp', id: h.id, x: h.x, y: h.y}); run.events.push({type: 'cleanse', id: h.id});
+  noteUse(run, 'pot_mp', h, {ready: q.name}); run.events.push({type: 'cleanse', id: h.id});
   logLine(run, `${h.name} drinks a mana draught: ${q.name} is ready again.`);
 }
 function reveal(run){
@@ -2077,7 +2080,7 @@ function heroAct(run, h, foesNear){
   // a hero who knows what a marked cast does drinks before it lands, not after
   const doom = run.foes.find(f => f.alive && f.cast && f.cast.target === h.id && f.cast.t < 1 && noticed(run, h, f.cast, castM(f.cast)) && lesson(run, h, castM(f.cast)) >= 1);
   const potAt = ({Push: .25, Balanced: .3, Protect: .38})[run.charter.care] + (hasTrait(h, 'cautious') ? .1 : 0) - (hasTrait(h, 'brave') ? .08 : 0) + (run.charter.edicts.includes('potions') ? .12 : 0) + (run.tac && run.tac.plan && run.tac.plan.regroup ? .12 : 0);      // (regrouping: the hurt drink, iq-m5-171)
-  if ((h.hp < h.maxHp*potAt || (doom && h.hp < h.maxHp*.8)) && run.supplies.pot_hp > 0 && h.cd3 <= 0){ run.supplies.pot_hp--; const n = Math.round(h.maxHp*.45*(1 + stat(h, 'potion') + stat(h, 'mend'))); h.hp = Math.min(h.maxHp, h.hp + n); h.cd3 = 6; run.events.push({type: 'heal', x: h.x, y: h.y, n, id: h.id, potion: true}); say(run, h, 'low'); if (run.supplies.pot_hp <= 3) note(run, 'low_potions', {n: run.supplies.pot_hp}); }
+  if ((h.hp < h.maxHp*potAt || (doom && h.hp < h.maxHp*.8)) && run.supplies.pot_hp > 0 && h.cd3 <= 0){ run.supplies.pot_hp--; const n = Math.round(h.maxHp*.45*(1 + stat(h, 'potion') + stat(h, 'mend'))); h.hp = Math.min(h.maxHp, h.hp + n); h.cd3 = 6; run.events.push({type: 'heal', x: h.x, y: h.y, n, id: h.id, potion: true}); noteUse(run, 'pot_hp', h, {healed: n, who: String(h.name).split(' ')[0]}); say(run, h, 'low'); if (run.supplies.pot_hp <= 3) note(run, 'low_potions', {n: run.supplies.pot_hp}); }
   if (dodgeStep(run, h)) return true;                         // getting out of a marked area beats everything else
   if (foesNear.length) manaStep(run, h, foesNear);              // a mana draught when the fight calls for a skill again
   if (isTank(h) && braceStep(run, h, foesNear)) return true;
@@ -3507,7 +3510,7 @@ function trailWalk(run, h, f, L){
 function onArrive(run, g){
   const d = run.d, L = leader(run);
   if (g.why === 'key'){ const k = d.props.find(p => p.key && !p.taken); if (k){ k.taken = true; run.keyHeld = true; run.supplies.key++; logLine(run, `${L.name} takes the vault key.`, 'gold'); say(run, L, 'key'); ctx(run, 'key', 2, 8); } run.goal = null; }
-  else if (g.why === 'gate'){ run.gateOpen = true; run.supplies.key--; for (const [x, y] of d.gates) d.tiles[y*d.W + x] = T.FLOOR; logLine(run, 'The vault gate grinds open.'); run.events.push({type: 'gate'}); run.goal = null; ctx(run, 'vault', 2, 8); }
+  else if (g.why === 'gate'){ run.gateOpen = true; run.supplies.key--; noteUse(run, 'key', L); for (const [x, y] of d.gates) d.tiles[y*d.W + x] = T.FLOOR; logLine(run, 'The vault gate grinds open.'); run.events.push({type: 'gate'}); run.goal = null; ctx(run, 'vault', 2, 8); }
   else if (g.why === 'chest'){ const c = d.props.find(p => p.chest && !p.opened); if (c){ c.opened = true; logLine(run, 'The chest is opened.', 'gold'); const cg = Math.round((250 + run.floorIdx*100)*run.gs); run.gold += cg;
       run.events.push({type: 'gold', x: c.x, y: c.y, n: cg});
       obtain(run, L, newItem(run, lootRarity(run, [['leg', .2], ['epi', .65], ['rar', 1]]))); } run.goal = null; }
@@ -3541,11 +3544,11 @@ function afterFight(run){
   const cleric = standing(run).find(h => CLASSES[h.cls].role === 'healer') || standing(run).find(isHealer);      // a cleric, else a paladin
   for (const h of run.heroes) if (h.downed && !h.dead && !h.grave){
     if (cleric){ h.downed = false; h.hp = Math.round(h.maxHp*.3); logLine(run, `${cleric.name} lifts ${h.name} back to their feet.`); bondEvent(run, cleric, h, .03); run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id}); }
-    else if (run.supplies.bandage >= 2 && standing(run).length){ run.supplies.bandage -= 2; h.downed = false; h.hp = Math.round(h.maxHp*.2); const by = standing(run)[0]; logLine(run, `${by.name} binds ${h.name}'s wounds and hauls them up.`); run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id}); }
+    else if (run.supplies.bandage >= 2 && standing(run).length){ run.supplies.bandage -= 2; h.downed = false; h.hp = Math.round(h.maxHp*.2); const by = standing(run)[0]; noteUse(run, 'bandage', by, {healed: h.hp, raised: 1}); (run.ilog.bandage.n++); logLine(run, `${by.name} binds ${h.name}'s wounds and hauls them up.`); run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id}); }
   }
   // too few left on their feet to go on: the Steward's standing order is to come home
   if (standing(run).length <= (run.charter.care === 'Push' ? 1 : 2) && run.heroes.some(h => h.downed && !h.dead) && run.state === 'run'){ run.state = 'lost'; run.endT = 3; logLine(run, 'Too many are down. The party carries the wounded out.', 'bad'); return; }
-  for (const h of standing(run)) if (h.hp < h.maxHp*.45 && run.supplies.bandage > 0){ run.supplies.bandage--; const n = Math.round(h.maxHp*.2); h.hp = Math.min(h.maxHp, h.hp + n); run.events.push({type: 'heal', x: h.x, y: h.y, n, id: h.id}); }
+  for (const h of standing(run)) if (h.hp < h.maxHp*.45 && run.supplies.bandage > 0){ run.supplies.bandage--; const n = Math.round(h.maxHp*.2); h.hp = Math.min(h.maxHp, h.hp + n); run.events.push({type: 'heal', x: h.x, y: h.y, n, id: h.id}); noteUse(run, 'bandage', h, {healed: n}); }
   const hp = avgHp(run);
   ctx(run, hp < .55 ? 'hurt' : 'afterfight', hp < .55 ? 3 : 2, 9);
   if (hp < ({Push: .35, Balanced: .5, Protect: .62})[run.charter.care] && run.t - run.lastCamp > 120 && !run.arena && !(run.lad && run.lad.rush) && !(run.busy && run.busy.kind === 'night')) makeCamp(run, 'Bruised, the party stops for a short breather.');      // (never while the roof comes down, iq-m5-077)
@@ -3562,7 +3565,11 @@ function makeCamp(run, why){
     const sc = open*2 - Math.hypot(dx, dy); if (sc > best){ best = sc; x = cx + .5; y = cy + .5; } }
   run.busy = {kind: 'camp', t: 9 + run.r()*5, x, y};
   run.lastCamp = run.t;
-  if (run.supplies.bread > 0) run.supplies.bread--;
+  // bread eaten at the breather (iq-m5-333): half a loaf a hero standing, rounded up; short of it they mend slower and grumble
+  if (run.ilog || run.kitMatch){ const want = Math.max(1, Math.ceil(standing(run).length*BREAD.per)), got = Math.min(want, run.supplies.bread || 0); run.supplies.bread -= got;
+    if (got) noteUse(run, 'bread', L, {}); if (got > 1) run.ilog.bread.n += got - 1;
+    if (got < want){ run.busy.hungry = true; (run.ilog || (run.ilog = {})).bread = Object.assign(run.ilog.bread || {n: 0}, {hungry: ((run.ilog.bread || {}).hungry || 0) + 1}); for (const h of standing(run)) h.mood = Math.max(-1, (h.mood || 0) - BREAD.mood); run.events.push({type: 'hungry', x, y}); } }
+  else if (run.supplies.bread > 0) run.supplies.bread--;
   logLine(run, why); run.events.push({type: 'camp', x, y}); ctx(run, 'camp', 3, 12); note(run, 'camp'); moodEvent(run, 'camp'); stressCamp(run);      // the shaken steady (sim/stress.js)
   for (const h of standing(run)) if (h.act){ h.act.prop.claim = 0; h.act = null; h.anim.work = 0; }
 }
@@ -3571,7 +3578,7 @@ function campStep(run, heroes){
   heroes.forEach((h, i) => { const a = i / heroes.length * Math.PI*2, tx = b.x + Math.cos(a)*1.6, ty = b.y + Math.sin(a)*1.6;
     if (Math.hypot(tx - h.x, ty - h.y) > .3) moveToward(run, h, tx, ty, CLASSES[h.cls].speed*.8, {near: .25});
     else h.facing = ((b.x - h.x) - (b.y - h.y)) > 0 ? 1 : -1;
-    h.hp = Math.min(h.maxHp, h.hp + h.maxHp*.045*DT); });
+    h.hp = Math.min(h.maxHp, h.hp + h.maxHp*.045*DT*(b.hungry ? BREAD.hungry : 1)); });
   if (b.t <= 0){ run.busy = null; run.events.push({type: 'camp_end'}); }
 }
 function finish(run){

@@ -25,6 +25,7 @@
 
    Seeded on its own stream (run.cr), so a contract that never camps is drawn exactly as before; deterministic. The
    summary model reads the same nights (sim/away.js NIGHT_AWAY), so time away and a watched contract agree. */
+import { noteUse } from './itemuse.js';      // each loaf and bandage kept in the contract's record (iq-m5-333)
 import { stressCamp } from './stress.js';
 import { rng, hashSeed } from './rng.js';
 import { HOUR } from './realm.js';
@@ -264,9 +265,9 @@ export function nightStep(run, heroes, A){
 }
 /* a supper, the beds laid out, the wounds dressed (what the packs hold: bread, a torch's oil, bandages) */
 function supper(run, N, A, heroes){ const S = A.supplies, want = Math.ceil(heroes.length*DCAMP.bread);
-  if (S.bread >= want){ S.bread -= want; } else { N.hungry = true; S.bread = 0; }
+  { const L0 = heroes[0]; if (S.bread >= want){ S.bread -= want; if (want){ noteUse(run, 'bread', L0); run.ilog.bread.n += want - 1; } } else { N.hungry = true; const had = S.bread; S.bread = 0; const e = had ? noteUse(run, 'bread', L0) : ((run.ilog || (run.ilog = {})).bread || (run.ilog.bread = {n: 0})); e.n += Math.max(0, had - 1); e.hungry = (e.hungry || 0) + 1; } }      /* (each loaf kept in the contract's record, iq-m5-333) */
   if (N.style !== 'wild' && S.torch > 1){ S.torch--; N.oil = true; }
-  let used = 0; for (const h of heroes.slice().sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp)){ if (used >= 2 || S.bandage <= 0 || h.hp >= h.maxHp*.5) break; S.bandage--; used++; h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp*.1)); run.events.push({type: 'heal', x: h.x, y: h.y, n: Math.round(h.maxHp*.1), id: h.id}); } }
+  let used = 0; for (const h of heroes.slice().sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp)){ if (used >= 2 || S.bandage <= 0 || h.hp >= h.maxHp*.5) break; S.bandage--; used++; h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp*.1)); run.events.push({type: 'heal', x: h.x, y: h.y, n: Math.round(h.maxHp*.1), id: h.id}); noteUse(run, 'bandage', h, {healed: Math.round(h.maxHp*.1)}); } }
 /* by the realm's clock, the night lasts from lying down to the realm's dawn (DCAMP.short to DCAMP.long hours), what comes
    in the dark kept at the same share of it */
 function toTheDawn(run, N){ const hr = realmHour(run); if (hr == null) return;

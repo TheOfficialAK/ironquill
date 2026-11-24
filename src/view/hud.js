@@ -61,7 +61,8 @@ import { runById, runsOfHero, runsSince } from '../sim/runcards.js';      // the
 import { bondsSheet } from './bondsheet.js';
 import { graidSheet, GRAID_API } from './graidsheet.js';
 import { calendarSheet } from './calendarsheet.js';      /* the calendar (M6.4) */      /* guild raids (M6.5) */
-import { raidOf, graidOpen } from '../sim/guildraid.js';      /* THE GUILD'S BONDS (iq-m5-292) */
+import { raidOf, graidOpen } from '../sim/guildraid.js';
+import { useLines, LOW } from '../sim/itemuse.js';      // items made to matter (iq-m5-333)      /* THE GUILD'S BONDS (iq-m5-292) */
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine, rejoinPt } from '../sim/rejoin.js';
 import { loanOf, loanAt, loanLine } from '../sim/loans.js';
@@ -215,7 +216,7 @@ const SUPPLY = {
   pot_hp: ['Healing draught', 'Restores 45% of a hero\'s health. A hero drinks one on their own when they drop below 30%.'],
   pot_mp: ['Mana draught', 'In a boss fight or against a big pack, the mage or cleric drinks one so their strongest skill is ready again at once. Each caster drinks at most one a fight.'],
   bandage: ['Bandages', 'After a fight, heroes below 45% health bind their wounds. If the cleric is down, two bandages haul a fallen hero back up.'],
-  bread: ['Bread', 'Eaten when the party stops to rest.'],
+  bread: ['Bread', 'Eaten when the party stops to rest: half a loaf each at a breather, a supper at a night\'s camp. Short of bread, they mend more slowly and grumble.'],
   torch: ['Torches', 'Lit in fog, mist, flooded halls and on the deeper floors. A torch burns for a few minutes: fog and mist hide less, and the party spots traps and hidden caches more easily.'],
   scroll: ['Old scrolls', 'Found in libraries and on desks. When the party has wandered a while without finding the way on, a hero reads one: it is a plan of the floor showing the stairs or the lair, the vault key and the vault gate. One a floor.'],
   key: ['Vault key', 'Opens the gated vault on this floor. The party uses it as soon as it finds the vault.'],
@@ -686,7 +687,7 @@ export class Hud {
     panel(g, 4, beltY, W - 8, 28);
     const S = run.supplies, belt = [['c_pot_hp', S.pot_hp], ['c_pot_mp', S.pot_mp], ['c_bandage', S.bandage], ['c_bread', S.bread], ['c_torch', S.torch], ['c_scroll', S.scroll], ['c_key', S.key], ['c_bomb', S.bomb]];
     const step = Math.floor((W - 24) / belt.length);
-    belt.forEach(([ic, n], i) => slot(g, 12 + i*step + Math.floor((step - 18)/2), beltY + 5, ic, n));
+    belt.forEach(([ic, n], i) => { const sx = 12 + i*step + Math.floor((step - 18)/2); slot(g, sx, beltY + 5, ic, n); const k = SUP_KEYS[i]; if (LOW[k] != null && (run.ilog || {})[k] && n <= LOW[k]){ g.fillStyle = n ? '#e8a040' : '#c8483a'; g.fillRect(sx, beltY + 23, 18, 1); } });      /* (running low: an amber line under it, red when none are left, iq-m5-333) */
     this.drawNav(g, W, H, navY);
 
     // tap targets: party portraits, the supply belt, the cards, the ticker and the map
@@ -1762,7 +1763,7 @@ export class Hud {
       this.stash(g, run, x, y, w, h, closeBtn);
     } else if (m.k === 'supply' || m.k === 'contract'){
       let title, lines = [], col = CREAM, head = '';
-      if (m.k === 'supply'){ const [nm, desc] = SUPPLY[m.key]; title = 'SUPPLIES'; head = `${nm}  ·  ${run.supplies[m.key]}`; lines = [desc]; }
+      if (m.k === 'supply'){ const [nm, desc] = SUPPLY[m.key]; title = 'SUPPLIES'; head = `${nm}  ·  ${run.supplies[m.key]}`; lines = [desc, ...useLines(run, m.key)]; }      /* (what it did this contract, iq-m5-333: sim/itemuse.js) */
       else { title = 'CONTRACT'; head = run.name; lines = [`Grade ${roman(run.grade)}, level ${run.level}.${run.floors > 1 ? ' A lieutenant holds each way down, and how deep it goes is found by going down.' : ''}`, run.deathmarkOn ? `The last floor is a Deathmark battle against ${run.bossName.replace(/^The /, 'the ')}: any hero who falls there is gravely wounded, carried home and out for a week, with a scar to show for it.` : `${run.bossName} waits on the last floor. Heroes who fall here are hurt, not lost.`, `Gold so far: ${whole(run.gold)}. Items for the guild: ${run.items.length}.`]; if (run.heat) lines.splice(2, 0, `${heatWords(run.heat)}. About ${Math.round(HEAT_TUNE.gold*100*run.heat.n)}% more gold and materials at the end, and finer finds.`); }
       const ph = 46 + lines.reduce((a, l) => a + wrap(l, w - 20).length*10 + 4, 0), py = y;      // the sheet sits at the bottom, sized to this panel
       panel(g, x, py, w, ph, title); closeBtn.call(this);

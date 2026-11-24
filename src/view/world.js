@@ -1,4 +1,5 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
+import { USE_POSE } from '../sim/itemuse.js';      // the pose of a thing used (iq-m5-333)
 import { drawMarks, shakeNow } from './stature.js';      // grander casts: the floor's dimming and scars, the small shake (GR, iq-m5-308)
 import { squiresFor } from './squireview.js';
 import { drawKit } from './epickit.js';
@@ -58,7 +59,20 @@ import { drawCampPieces, drawCampGlow, campLight } from './dungeoncamp.js';     
 import { drawAuraGround, drawAuraFront, drawShrine as drawLadShrine, drawStrongbox, drawScout, drawLadderFx } from './auraart.js';      // auras and the ladder's things (iq-m5-077)      // the Guild Quarter's wall pieces (iq-m5-073)
 import { boatBob } from './waterlap.js';
 import { waitFrame, waitAlpha, waiting, waitPose, waitFacing, WAIT } from './waitfoes.js';      // waiting monsters: drawn by the party's own sight, idle at their posts (iq-m5-281)      // a town's boats afloat ride the water (iq-m5-209)
-export const DUN_NAME = {fight: 1/3, ease: 6};      // the Company's names over their heads in a dungeon: a third in a fight, eased (iq-m5-333)
+export const DUN_NAME = {fight: 1/3, ease: 6};
+export const USE_FX = {life: .9, pose: 1.1};      // a thing used: the effect's life and the pose held (seconds, iq-m5-333)
+/* the small effect of each thing used (iq-m5-333): a draught's colour rising from the lips, a bandage's white turns, a
+   loaf's crumbs, a torch's sparks catching, a scroll's pale glow, the key's glint, a bomb's fuse smoke */
+const USE_COL = {pot_hp: ['#ff6a5a', '#ffb0a0'], pot_mp: ['#6aa8f0', '#bcd8ff'], bandage: ['#f4f0e4', '#cfc6b0'], bread: ['#c89048', '#e8c080'], torch: ['#ffb040', '#ffe2a0'], scroll: ['#f2e6c0', '#fff6dc'], key: ['#f2c55e', '#fff0b0'], bomb: ['#8a8478', '#c8c0b0']};
+function drawUseFx(g, f, x, y, k, fc){ const C = USE_COL[f.kind] || USE_COL.scroll, a = Math.max(0, 1 - k);
+  g.save(); g.globalAlpha = a;
+  if (f.kind === 'bandage'){ for (let i = 0; i < 3; i++){ const t = k*6.28 + i*2.1; g.fillStyle = C[i % 2]; g.fillRect(Math.round(x + Math.cos(t)*6), Math.round(y - 12 + Math.sin(t)*2), 3, 1); } }
+  else if (f.kind === 'bread'){ for (let i = 0; i < 5; i++){ g.fillStyle = C[i % 2]; g.fillRect(Math.round(x + fc*5 + (i - 2)*2 + Math.sin(f.seed + i)*2), Math.round(y - 18 + k*14 + (i % 2)*2), 1, 1); } }
+  else if (f.kind === 'torch'){ for (let i = 0; i < 6; i++){ const t = f.seed + i*1.3; g.fillStyle = C[i % 2]; g.fillRect(Math.round(x + fc*6 + Math.cos(t)*3*k), Math.round(y - 22 - k*10 - Math.abs(Math.sin(t))*4), 1, 1); } }
+  else if (f.kind === 'scroll' || f.kind === 'key'){ g.globalCompositeOperation = 'lighter'; g.fillStyle = C[0]; g.globalAlpha = a*.35; g.beginPath(); g.ellipse(x + fc*5, y - 16, 5 + k*4, 3 + k*2, 0, 0, 7); g.fill(); g.globalAlpha = a; g.fillStyle = C[1]; g.fillRect(Math.round(x + fc*5), Math.round(y - 22 - k*6), 1, 1); }
+  else if (f.kind === 'bomb'){ for (let i = 0; i < 4; i++){ g.fillStyle = C[i % 2]; g.globalAlpha = a*.6; g.fillRect(Math.round(x + fc*4 + Math.sin(f.seed + i)*2), Math.round(y - 24 - k*12 - i*2), 2, 2); } }
+  else { for (let i = 0; i < 5; i++){ const t = f.seed + i*1.25; g.fillStyle = C[i % 2]; g.fillRect(Math.round(x + fc*3 + Math.cos(t)*4), Math.round(y - 20 - k*16 - (i % 3)*3), 1, 1); } }      // a draught: its colour rising
+  g.restore(); }      // the Company's names over their heads in a dungeon: a third in a fight, eased (iq-m5-333)
 /* the floor's puzzles by cell (iq-m5-057): which puzzle a barrier cell belongs to, kept on the floor */
 const pzAt = d => { if (!d.puzzles) return null; if (!d._pzAt){ d._pzAt = new Map(); for (const p of d.puzzles) for (const i of p.cells) d._pzAt.set(i, p); } return d._pzAt; };
 const zOf = type => { const L = lightSpec(type); return L ? L.z : 20; };      // how high a thing's flame burns (src/world/catalogue.js)
@@ -426,7 +440,9 @@ export class WorldView {
       else if (e.type === 'dust' || e.type === 'rise'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: e.type, x: e.x, y: e.y, t: 0, life: e.type === 'rise' ? .9 : .8, parts}); }
       else if (e.type === 'equip'){ const pf = pickupFx(e, run, this.seenDrops); if (pf) this.fx.push(pf); else this.fx.push({k: 'equip', id: e.id, t: 0, life: 1.4, ic: e.drop ? itemIcon(e.drop) : 'ic_' + e.ic, rar: e.rar}); if (e.n >= .05) this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: '+' + (e.n < 9.95 ? e.n : Math.round(e.n)) + '%', gold: true, dx: 0, dy: 10, follow: true}); }      // (the gain in the card's own number, iq-m5-170)      // a rare or finer piece is seen lying and picked up (view/floorloot.js, iq-m5-082)
       else if (e.type === 'loot'){ const pf = pickupFx(e, run, this.seenDrops); if (pf) this.fx.push(pf); }
-      else if (e.type === 'supply' || e.type === 'use'){ if (e.k === 'torch') this.torchBy = e.id; this.fx.push({k: 'pop', x: e.x, y: e.y, t: 0, life: 1.1, ic: 'c_' + e.k}); }
+      else if (e.type === 'supply' || e.type === 'use'){ if (e.k === 'torch') this.torchBy = e.id; this.fx.push({k: 'pop', x: e.x, y: e.y, t: 0, life: 1.1, ic: 'c_' + e.k});
+        if (e.type === 'use' && e.id != null){ (this.usesBy || (this.usesBy = new Map())).set(e.id, {k: e.k, t: run.t}); this.fx.push({k: 'usefx', id: e.id, kind: e.k, t: 0, life: USE_FX.life, seed: Math.random()*6}); } }      /* every use seen: the hero's pose a moment and a small effect by the thing used (iq-m5-333) */
+      else if (e.type === 'hungry') this.fx.push({k: 'pop', x: e.x, y: e.y, t: 0, life: 1.4, ic: 'c_bread', faint: true});
       else if (e.type === 'pray') this.fx.push({k: 'pray', id: e.id, t: 0, life: 2.2});
       else if (e.type === 'coins'){ const parts = []; for (let i = 0; i < 9; i++) parts.push([(Math.random() - .5)*1.6, Math.random()*.6 + .5, Math.random()]); this.fx.push({k: 'coins', x: e.x, y: e.y, t: 0, life: 1.4, parts}); }      // a purse counted out (iq-m5-064)
       else if (e.type === 'give') this.fx.push({k: 'give', id: e.id, x: e.x, y: e.y, t: 0, life: 1.2});
@@ -1067,7 +1083,8 @@ export class WorldView {
           const stoop = !foe && stooping(this.fx, e.id);      // stooping for a piece on the floor (view/floorloot.js)
           { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.u.push([e.id, fc ? 1 : 0, [x - 7*su, y - 28*su - up + 6, x + 7*su, y + 2].map(Math.round), Math.round(key*1000)/1000]); }      /* (the anti-flicker probe: facing and draw order, iq-m5-215) */
           const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit) packUnder(g, e, bx, by, fc, sc);      // (from the front, the pack behind the body)
-          const RG = rigDraw(g, e, layers, bx, by, fc, sc, now, {moving: moving && !stoop, work: stoop ? 'rummage' : WP && WP.work || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
+          const UZ = !foe && !moving && this.usesBy && this.usesBy.get(e.id), UP = UZ && run.t - UZ.t >= 0 && run.t - UZ.t < USE_FX.pose ? USE_POSE[UZ.k] : null;      /* (the pose of a thing just used, iq-m5-333) */
+          const RG = rigDraw(g, e, layers, bx, by, fc, sc, now, {moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
           if (RG && !foe && isCaptain(e)) captainOver(g, e, RG, fc, sc);      // a squad's captain: the sash and the plume (iq-m5-324a)
           if (onSeat && onSeat.back && !onSeat.rest) this.seatCover(g, run, onSeat, S);      // (sat with their back to the eye on a seat with no back: its near side over their legs, iq-m5-285)
@@ -1359,7 +1376,7 @@ export class WorldView {
       else if (f.k === 'zonehit'){ const [x, y] = S(f.x, f.y); g.globalAlpha = 1 - k; g.fillStyle = 'rgba(255,200,150,.5)'; g.beginPath(); g.ellipse(x, y, 30 + k*20, 15 + k*10, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
       else if (f.k === 'bolt'){ const a = run.foes.find(q => q.id === f.from), b = run.heroes.find(q => q.id === f.id); if (a && b){ const [x1, y1] = S(a.x, a.y), [x2, y2] = S(b.x, b.y);
         g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1 - k; g.strokeStyle = '#c58aff'; g.lineWidth = 3; g.beginPath(); g.moveTo(x1, y1 - 22); g.lineTo(x2, y2 - 14); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.stroke(); g.restore(); } }
-      else if (f.k === 'pop'){ const [x, y] = S(f.x, f.y); g.globalAlpha = Math.min(1, (1 - k)*2); blit(g, f.ic, x - 8, y - 20 - k*12); g.globalAlpha = 1; }
+      else if (f.k === 'pop'){ const [x, y] = S(f.x, f.y); g.globalAlpha = Math.min(1, (1 - k)*2)*(f.faint ? .5 : 1); blit(g, f.ic, x - 8, y - 20 - k*12); g.globalAlpha = 1; }
       else if (f.k === 'trap'){ const [x, y] = S(f.x, f.y); glow(g, x, y, 12, '255,80,60', .6*(1 - k)); }
       else if (f.k === 'coins'){ const [x, y] = S(f.x, f.y); for (const [vx, vy, c] of f.parts){ const tt = Math.min(f.t, .9), px = x + vx*tt*18, py = y - 6 - (vy*tt*30 - 30*tt*tt*.9); g.globalAlpha = Math.min(1, (1 - k)*2); g.fillStyle = c < .5 ? '#f2c55e' : '#fff0a8'; g.fillRect(Math.round(px), Math.round(py), 2, 1 + (c > .8 ? 1 : 0)); } g.globalAlpha = 1; }
       else if (f.k === 'skillfx') drawSkillFx(g, f, S, run, now, LPOS);
@@ -1373,6 +1390,7 @@ export class WorldView {
       else if (f.k === 'slam'){ const [x, y] = S(f.x, f.y); g.strokeStyle = `rgba(255,200,140,${1 - k})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 10 + k*60, (10 + k*60)*.5, 0, 0, 7); g.stroke(); }
       else { const e = run.heroes.find(h => h.id === f.id) || run.foes.find(o => o.id === f.id) || (run.npcs || []).find(o => o.id === f.id); if (!e) continue; const [x, y] = S(lerp(e, 'x'), lerp(e, 'y'));
         if (f.k === 'heal'){ g.globalAlpha = 1 - k; spr(g, 'heal_ring', x, y); spr(g, 'mote', x - 7, y - 12 - k*14); spr(g, 'mote', x + 6, y - 20 - k*12); g.globalAlpha = 1; }
+        else if (f.k === 'usefx') drawUseFx(g, f, x, y, k, e.facing || 1);      // a thing used: its small effect (iq-m5-333)
         else if (f.k === 'slash') drawSwing(g, f, e, x, y, now);      // a trail by the weapon swung (view/gearfx.js)
         else if (f.k === 'equip'){ const c = RG[f.rar] || '255,220,140'; g.globalAlpha = Math.min(1, (1 - k)*1.6);
           for (let i = 0; i < 6; i++){ const a = i/6*6.28 + k*5, rr = 8 + k*4; g.fillStyle = `rgb(${c})`; g.fillRect(Math.round(x + Math.cos(a)*rr), Math.round(y - 14 + Math.sin(a)*rr*.5 - k*10), 1, 1); }
