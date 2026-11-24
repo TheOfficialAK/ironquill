@@ -60,7 +60,23 @@ export const RUN_BANK = [
       ['joint|tense|Keep an eye on their healer. If she drops, we carry them too.', 'Then we don\'t let her drop.'], ['joint|Their captain asked me the way down.', 'Did you know it?'],
       ['joint|merry|Good to share the dark for once.', 'Good to share the bill for bandages.'], ['raid|awed|Twelve of us on one stair. I never thought I\'d see it.', 'Wait till the heart. It\'ll need every one.'],
       ['raid|tense|Their wing, their lead. We follow for once.', 'Suits me. My feet are tired of being first.'], ['raid|grim|Two locks left on the heart.', 'Then two more levers, and no more talking.'],
-      ['raid|eager|One more wing and we\'re at the master.', 'Stay close. A crowd is only strong if it holds.'], ['raid|wry|Too many cooks in this kitchen.', 'Too many cooks, and every one with an axe.'])}
+      ['raid|eager|One more wing and we\'re at the master.', 'Stay close. A crowd is only strong if it holds.'], ['raid|wry|Too many cooks in this kitchen.', 'Too many cooks, and every one with an axe.'])},
+  {id: 'items', feat: ['iq-m5-333'], a: 'any', b: 'other',      /* items made to matter (iq-m5-333): the packs running low, a rest without bread, a draught or a bandage just used */
+    live: run => { if (run.inFight) return null; const L = run.ilog || {}, S = run.supplies || {}, at = k => L[k] && L[k].n;
+      if (at('pot_hp') && (S.pot_hp || 0) <= 2) return {k: S.pot_hp ? 'low' : 'none'}; if (L.bread && L.bread.hungry) return {k: 'hungry'};
+      if (at('bread') && (S.bread || 0) <= 2) return {k: 'lowbread'}; if (at('bandage') && (S.bandage || 0) <= 1) return {k: 'lowband'};
+      if (at('torch') && (S.torch || 0) <= 1) return {k: 'lowtorch'};
+      const recent = ['pot_hp', 'bandage', 'bread', 'scroll', 'bomb'].find(k => L[k] && L[k].last != null && run.t - L[k].last < 40); return recent ? {k: {pot_hp: 'drank', bandage: 'bound', bread: 'ate', scroll: 'read', bomb: 'bomb'}[recent]} : null; },
+    ex: X(['low|tense|How many draughts left?', 'Two. Drink slower, fight smarter.'], ['low|Count the draughts again.', 'I have. Twice. It\'s not getting any better.'],
+      ['none|gloomy|That was the last draught.', 'Then nobody gets hurt. Simple.'], ['none|tense|No more draughts. None.', 'We go careful, then. Very careful.'],
+      ['hungry|wry|Is that the last of the bread?', 'Crumbs. I\'m counting the crumbs.'], ['hungry|gloomy|My stomach is louder than the dead.', 'Tighten your belt. We\'re not done here.'],
+      ['lowbread|Go easy on the loaves.', 'One more rest and they\'re gone.'], ['lowbread|wry|Who packed so little bread?', 'Someone who thought we\'d be quicker.'],
+      ['lowband|We\'re nearly out of bandages.', 'Then try not to bleed.'], ['lowband|tense|One bandage left.', 'Save it for whoever needs it most.'],
+      ['lowtorch|Last torch, then the dark.', 'Make it count.'], ['lowtorch|wry|Do we have another torch?', 'We have this one. Walk faster.'],
+      ['drank|Better?', 'Better. Tastes like a ditch, but better.'], ['drank|wry|That draught went down fast.', 'So did I, nearly. Worth every drop.'],
+      ['bound|Hold still while I tie it.', 'I\'m holding still. You are pulling.'], ['bound|That will hold for now.', 'Thank you. It throbs less already.'],
+      ['ate|That loaf was the best thing all day.', 'It was stale. You were hungry.'], ['ate|Bread and quiet. Good.', 'Enjoy it. The quiet won\'t last.'],
+      ['read|What did the scroll show?', 'The way on. Follow me.'], ['bomb|wry|Was that bomb meant to be so loud?', 'They\'re always that loud. Ears ringing?'])},
 ];
 /* the chronicle's line as the Company goes in for the story's work in between (iq-m5-328) */
 export const STORY_LOG = {moonwater: 'The story\'s work: the drowned cult\'s moon-water is somewhere in these caves.', ledger: 'The story\'s work: Blackhorn\'s hired smugglers are holed up in here.',

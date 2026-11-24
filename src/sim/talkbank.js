@@ -538,6 +538,21 @@ export const TOPICS = [
     keeper: L('five|You look like someone with a new trick up the sleeve.', 'six|Six tricks, I hear. Don\'t practise them in here.'),
     house: L('five|The Steward has written a new line beside {who}\'s name in his book.', 'six|The training yard is booked for {who} all week.')},
 
+  {id: 'packs', feat: ['iq-m5-333'], where: 'town,hall,camp', w: .7,      /* items made to matter (iq-m5-333): the last contract's packs ran low, or a rest went without bread */
+    live: (g, o) => { const N = g.realm && g.realm.packNote; if (!N || day(g) - (N.day || 0) > 3) return null;
+      return N.hungry ? {k: 'hungry'} : N.low === 'pot_hp' ? {k: 'draughts'} : N.low ? {k: 'low'} : N.drank >= 3 ? {k: 'drank'} : null; },
+    say: L('hungry|wry|Next time, more bread. I mean it.', 'hungry|weary|I have never been so glad of a hot meal.', 'hungry|We went hungry down there. Never again.',
+      'draughts|tense|We came out with hardly a draught left.', 'draughts|We need more draughts in the packs. Far more.', 'draughts|wry|I drank my weight in draughts down there.',
+      'low|The packs were nearly empty by the end.', 'low|wry|Whoever packs for the next one, pack double.', 'low|tense|One more floor and we would have been in trouble.',
+      'drank|Those draughts kept us standing.', 'drank|merry|I owe the apothecary a drink. A real one.'),
+    ex: L(['hungry|Did you eat at all down there?', 'Crumbs. I dreamt of bread.'], ['hungry|wry|Still hungry?', 'Always, after that contract.'],
+      ['draughts|How close was it, with the draughts?', 'Two left at the end. Close enough.'], ['draughts|tense|Who drank the last draught?', 'Nobody. We came out with two. Barely.'],
+      ['low|What ran short?', 'Everything, nearly. The packs were light by the end.'], ['low|Will the Steward pack more next time?', 'He packs for the dungeon. That one was longer than it looked.'],
+      ['drank|merry|How many draughts did you get through?', 'Enough to keep us all standing. That is what they are for.']),
+    folk: L('hungry|They came out of that dungeon hungry, the «G». You could see it on them.', 'low|The «G» were in buying draughts and bandages first thing.'),
+    keeper: L('hungry|You look like you could eat. Sit, I will bring something.', 'draughts|Draughts, is it? I have a few left.'),
+    house: L('low|The Steward has written longer lists for the packs this week.', 'hungry|The cooks have been told to bake extra loaves for the next contract.')},
+
   {id: 'bonds_grown', feat: ['iq-m5-332'], where: 'town,hall,camp', w: .7,
     live: (g, o) => { const N = g.realm && g.realm.bondNote; if (!N || day(g) - (N.day || 0) > 6 || !(g.heroes || {})[N.a] || !(g.heroes || {})[N.b]) return null;
       const k0 = N.k === 'cold' ? 'cold' : N.k === 'home' ? 'home' : N.k === 'finder' ? 'run' : 'squad', me = o && o.name, f = n => String(n).split(' ')[0];
@@ -1441,6 +1456,7 @@ export const FEATURES = {
   'iq-m5-280': {what: 'a hero let go from the guild for good: friends downcast, the others, the Steward and the household; the walk out by the gate', topics: ['let_go'], leave: true},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
+  'iq-m5-333': {what: 'items made to matter: every draught, bandage, loaf, torch, scroll and bomb used and seen, bread at camp, the packs scaled to the dungeon so running low is real', topics: ['packs'], run: ['items']},
   'iq-m5-332': {what: 'bonds for every member: friends made in a squad, ties grown at home in the Quarter or on a Party Finder run, a pair gone cold', topics: ['bonds_grown']},
   'iq-m5-331': {what: 'skill slots: a fifth skill carried from level 40 and a sixth from level 80, the new slot filled by the Steward unless you choose', topics: ['slot_open']},
   'iq-m5-330c': {what: 'a fight lost outside a dungeon: the beast or giant gone its way, the fallen come to and helped up, talked over afterwards', topics: ['beaten_down']},
@@ -1467,6 +1483,7 @@ export const FEATURES = {
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
   bonds_grown: ['squad', 'home', 'run', 'cold'].map(k => ({k, a: 'Wren', b: 'Odrin'})).concat(['squadm', 'homem', 'runm', 'coldm'].map(k => ({k, who: 'Odrin'}))),
+  packs: ['hungry', 'draughts', 'low', 'drank'].map(k => ({k})),
   slot_open: [{k: 'five', who: 'Wren'}, {k: 'six', who: 'Wren'}, {k: 'fivem', who: 'Wren'}, {k: 'sixm', who: 'Wren'}],
   beaten_down: [{k: 'beast', beast: 'Greymaw'}, {k: 'giant', beast: 'the giant'}],
   fought_together: [{k: 'won', with: 'the Gilded Horn'}, {k: 'lost', with: 'the Gilded Horn'}, {k: 'raidwon', with: 'the Gilded Horn'}, {k: 'raidlost', with: 'the Gilded Horn'}, {k: 'lobby', with: 'the Gilded Horn'}],
