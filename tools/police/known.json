@@ -94,10 +94,10 @@
   },
   {
    "check": "live:epic journeys: the pilot played to its end",
-   "case": "/a Company of 6/",
+   "case": "/a Company of 6|a party without founders/",
    "owner": "iq-m5-333",
    "expires": "2026-12-01",
-   "why": "On main too (the live build): a Company of six is beaten in Karrowdeep's first deep and carried back to its haven for ever, never giving up; first seen in iq-m5-332's full tier. iq-m5-333 gives up after a few beatings (the Company walks back out to the trailhead, TAKE IT ON again later) and looks at why six lose where four and five win."
+   "why": "On main too (the live build): a Company of six (and the policing's party without founders) is beaten in Karrowdeep's first deep and carried back to its haven for ever, never giving up; first seen in iq-m5-332's full tier. iq-m5-333 gives up after a few beatings (the Company walks back out to the trailhead, TAKE IT ON again later) and looks at why six lose where four and five win."
   }
  ],
  "entries": [
