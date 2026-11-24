@@ -41,6 +41,7 @@ import { theCamp } from '../sim/camps.js';
 import { couriersOut, courierAt } from '../sim/couriers.js';
 import { errandsOut, errandAt, ROLES as HROLES } from '../sim/household.js';
 import { roadSegs, routeLine, lineAt, laidOnRoad } from '../sim/roadline.js';
+import { fileOf } from './companyfile.js';      // the Company's file on the road, shared with its card (iq-m5-333)
 import { mapCrossings, mapLandings, deckZ, placeStreets, siteSpot, roadNear, waterAt } from '../world/crossings.js';      // where the roads and streets cross water: bridges, ferries, causeways (iq-m5-067b)
 import { SITE_SET, SETTINGS } from '../sim/settings.js';      // the newer dungeons' pictures by their setting (iq-m5-067)      // the roads' own lines (iq-m5-067)
 import { routeNodes } from '../sim/realm.js';
@@ -948,6 +949,10 @@ function putSprite(c, sp, x, y, fl, sw){ const s = fl ? A.flip(sp) : sp; if (sw)
 /* a group on the roads, tappable for a card with who they are (the user's point 11, iq-m5-054): in front of the places,
    about the size of the group */
 function unitHit(M, x, y, unit){ M.hits.unshift({id: 'unit:' + unit.k, x: x - 12, y: y - 26, w: 24, h: 30, unit}); }
+/* every figure in a group's file a tap of its own (iq-m5-333, the user: tap any figure for their name): the group's card
+   opened with that one named first; the wagon's riders under the wagon */
+function figHits(M, out, unit){ if (!out) return; for (const o of out){ const nm = o.it.name ? [o.it.name] : o.it.names || []; if (!nm.length) continue;
+  M.hits.unshift({id: 'unit:' + unit.k, x: Math.round(o.x - 6), y: Math.round(o.y - 18), w: 12, h: 20, unit: Object.assign({}, unit, {who: nm[0], all: nm.length > 1 ? nm : null})}); } }
 function occlude(c, chunks, ox, oy, units, skip){
   if (!units.length) return; const over = [];
   const inSkip = it => skip && skip.some(([x0, y0, x1, y1]) => { const wx = it.iy + it.ix/2, wy = it.iy - it.ix/2; return wx > x0 && wx < x1 && wy > y0 && wy < y1; });      /* (a tree standing where the forward camp is pitched is under it, never drawn over its people: iq-m5-323) */
@@ -991,9 +996,10 @@ function drawFile(c, S, pts, f, L, items, t, ph, lamps, gap, sgn = 1){
   const [, , ux0, uy0] = along(pts, Math.max(0, Math.min(1, f))), ul = Math.hypot(ux0, uy0) || 1, ux = ux0/ul, uy = uy0/ul, k = Math.hypot(ux - uy, (ux + uy)/2) || 1, mg = gap/k;
   const out = []; let back = 0;
   for (let i = 0; i < items.length; i++){ const it = items[i];
-    if (i) back += it.k === 'm' || it.k === 'h' ? mg*1.7 : it.k === 'cart' ? mg*1.3 : it.k === 'wagon' || (items[i - 1] && items[i - 1].k === 'wagon') ? mg*2.4 : mg;
+    if (it.beside != null){ /* walking beside the wagon (iq-m5-333): level with it, a little ahead or behind, either side */ }
+    else if (i) back += it.k === 'm' || it.k === 'h' ? mg*1.7 : it.k === 'cart' ? mg*1.3 : it.k === 'wagon' || (items[i - 1] && items[i - 1].k === 'wagon') ? mg*2.4 : mg;
     // people walk loosely, a little to either side of the one in front; beasts and carts keep to the middle of the way
-    const [wx, wy, dx0, dy0] = along(pts, Math.max(0, Math.min(1, f - sgn*back/Math.max(1, L)))), lat = it.k === 'p' && i ? (i & 1 ? 1.8 : -1.4) : 0, [x, y] = S(wx - uy*lat, wy + ux*lat);
+    const bk = it.beside != null ? back + (it.beside >> 1)*mg*.9 - mg*.3 : back, [wx, wy, dx0, dy0] = along(pts, Math.max(0, Math.min(1, f - sgn*bk/Math.max(1, L)))), lat = it.beside != null ? (it.beside & 1 ? 4.2 : -4.2) : it.k === 'p' && i ? (i & 1 ? 1.8 : -1.4) : 0, [x, y] = S(wx - uy*lat, wy + ux*lat);
     out.push({it, i, x, y, dx: dx0*sgn, dy: dy0*sgn, sy: y});
     // a handcart turns its handles towards whoever pulls it
     if (it.k === 'cart' && out.length > 1){ const pu = out[out.length - 2]; out[out.length - 1].flc = pu.x < x || (pu.x === x && pu.dx - pu.dy < 0); } }
@@ -1521,7 +1527,7 @@ export class RealmMap {
       // three to six of its heroes in file in the guild's colours, the first of its knights carrying its banner
       const cols = q.banner.cols, hs = q.heroes.slice(0, 6).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
       if (at.mode === 'camp'){ const [, , cdx, cdy] = along(rp, at.f); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.7, lit ? lamps : null, 0, sleepy); continue; }      // camped by the road for the night
-      drawFile(c, S, rp, at.f, plen(rp), hs.map((h, i) => ({k: 'p', look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : i === 1 && lit ? {hold: 'torch'} : null})), t, q.id*1.7, lit ? lamps : null, 7); }
+      figHits(this, drawFile(c, S, rp, at.f, plen(rp), hs.map((h, i) => ({k: 'p', name: h.name, look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : i === 1 && lit ? {hold: 'torch'} : null})), t, q.id*1.7, lit ? lamps : null, 7), {k: 'rival', id: q.id}); }
     // the guild's squads, under their own pennants, on the road to their contracts or home again
     for (const q of (g.squads && g.squads.list) || []){ const at = squadAt(g, q); if (!at || at.phase === 'delve' || !q.trip.path) continue;
       const p = q.trip.path, pb = q.trip.pathB || p.slice().reverse(), [wx, wy, ddx0] = q.trip.recalled ? along(p, (at.f0 || 0)*(1 - at.f)) : along(at.back ? pb : p, at.f), ddx = q.trip.recalled ? -ddx0 : ddx0, [x, y] = S(wx, wy);      // (a quest's road home starts where its work ended, iq-m5-071)
@@ -1531,7 +1537,7 @@ export class RealmMap {
       const mem = (q.trip.party || q.members).filter(n => g.heroes[n]).slice(0, 4).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0));
       const sp2 = q.trip.recalled ? p : at.back ? pb : p, sf = q.trip.recalled ? (at.f0 || 0)*(1 - at.f) : at.f;
       if (at.mode === 'camp'){ const [, , cdx, cdy] = along(sp2, sf); roadCamp(c, S, wx, wy, cdx, cdy, mem.map(n => heroLook(g.heroes[n].cls, n)), t, q.id*2.3, lit ? lamps : null, 0, sleepy); continue; }      // camped by the road for the night
-      drawFile(c, S, sp2, sf, plen(sp2), mem.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: !i ? {flag: [q.cols[0], q.cols[1], 'p', heraldryKey(g), A.GUILD[0], A.GUILD[1]]} : i === 1 && lit ? {hold: 'lantern'} : null})), t, q.id*2.3, lit ? lamps : null, 7, q.trip.recalled ? -1 : 1); void ddx; }
+      figHits(this, drawFile(c, S, sp2, sf, plen(sp2), mem.map((n, i) => ({k: 'p', name: n, look: heroLook(g.heroes[n].cls, n), opt: !i ? {flag: [q.cols[0], q.cols[1], 'p', heraldryKey(g), A.GUILD[0], A.GUILD[1]]} : i === 1 && lit ? {hold: 'lantern'} : null})), t, q.id*2.3, lit ? lamps : null, 7, q.trip.recalled ? -1 : 1), {k: 'squad', id: q.id}); void ddx; }
     // raid scouts: two riders in the raiders' colours watching the hall from the rise before a raid; before the Cult's
     // assault, its zealots on the ridge above the hall with their torches
     { const plan = R.raids && R.raids.plan; if (plan && (g.clock || 0) < plan.at){
@@ -1587,18 +1593,18 @@ export class RealmMap {
         if (lit && !wet) lamps.push([x + sp.lamp[0], y + sp.lamp[1], 0]);
         this.partyPos = [x, y]; }
       else { dusty();
-        const pth = pa.back ? pa.p.slice().reverse() : pa.p, fighters = ((T && T.party) || []).filter(n => g.heroes[n]).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0)), hurt = ((T && T.carry) || []).filter(n => g.heroes[n]);
-        const items = fighters.map((n, i) => ({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: Object.assign({kit: kitOf(g.heroes[n].cls)}, setCloak(g.heroes[n]), !i ? {flag: decorOn(g, 'standard') ? [A.GUILD[0], A.GUILD[1], 's', heraldryKey(g)] : [A.GUILD[0], A.GUILD[1], '', heraldryKey(g)]} : i === 1 && lit ? {hold: 'lantern'} : null)}));      // (each with a pack and bedroll on the road, view/travelkit.js, iq-m5-209)      // (the Company's own standard, sim/livery.js)
+        const pth = pa.back ? pa.p.slice().reverse() : pa.p, FL = fileOf(g), fighters = FL.fighters, hurt = FL.bed;      /* (one reading of the file, shared with the card: view/companyfile.js, iq-m5-333) */
+        const items = fighters.map((n, i) => ({k: 'p', name: n, look: heroLook(g.heroes[n].cls, n), opt: Object.assign({kit: kitOf(g.heroes[n].cls)}, setCloak(g.heroes[n]), !i ? {flag: decorOn(g, 'standard') ? [A.GUILD[0], A.GUILD[1], 's', heraldryKey(g)] : [A.GUILD[0], A.GUILD[1], '', heraldryKey(g)]} : i === 1 && lit ? {hold: 'lantern'} : null)}));      // (each with a pack and bedroll on the road, view/travelkit.js, iq-m5-209)      // (the Company's own standard, sim/livery.js)
         // a colt gentled at Thornby (sim/pastimes.js h.colt) is ridden by its hero (round 7, r7_colt: "Draw the hero riding
         // it on the map"): the rider in the saddle in their own look, the standard in hand if they lead; it keeps its
         // place in the file, so it trots in step with the Company at the Company's pace
-        for (let i = 0; i < items.length; i++){ const cl = g.heroes[fighters[i]] && g.heroes[fighters[i]].colt; if (cl) items[i] = {k: 'h', v: COLT_COAT[cl.coat] || 0, look: items[i].look, flag: items[i].opt && items[i].opt.flag ? [items[i].opt.flag[0], items[i].opt.flag[1], '', items[i].opt.flag[3]] : null}; }
+        for (let i = 0; i < items.length; i++){ const cl = g.heroes[fighters[i]] && g.heroes[fighters[i]].colt; if (cl) items[i] = {k: 'h', name: fighters[i], v: COLT_COAT[cl.coat] || 0, look: items[i].look, flag: items[i].opt && items[i].opt.flag ? [items[i].opt.flag[0], items[i].opt.flag[1], '', items[i].opt.flag[3]] : null}; }
         const tier = (g.realm && g.realm.stable) || 0;      // the guild's own mount (sim/town.js STABLE; sim/travel.js reads it on the stretches walked), seen (iq-m5-324a)
-        if (tier === 2){ const lead = items.slice(0, 1), rest = items.slice(3).map(q => q.k === 'p' ? Object.assign({}, q, {opt: Object.assign({}, q.opt, {kit: null})}) : q);      /* the wagon: two on its bench (its carter's seat), the packs and the wounded in its bed, the others walking alongside, light */
-          items.length = 0; items.push(...lead.map(q => q.k === 'p' ? Object.assign({}, q, {opt: Object.assign({}, q.opt, {kit: null})}) : q), {k: 'wagon', v: 0}, ...rest); }
+        if (tier === 2){ const lead = items.slice(0, 1), rest = items.slice(3).map((q, j) => q.k === 'p' ? Object.assign({}, q, {beside: j, opt: Object.assign({}, q.opt, {kit: null})}) : Object.assign({}, q, {beside: j}));      /* (the rest walk beside it, iq-m5-333) */      /* the wagon: two on its bench (its carter's seat), the packs and the wounded in its bed, the others walking alongside, light */
+          items.length = 0; items.push(...lead.map(q => q.k === 'p' ? Object.assign({}, q, {opt: Object.assign({}, q.opt, {kit: null})}) : q), {k: 'wagon', v: 0, names: items.slice(1, 3).map(q => q.name).concat(hurt)}, ...rest); }
         else { if (tier === 1 && items.length){ for (const q of items) if (q.k === 'p' && q.opt) q.opt = Object.assign({}, q.opt, {kit: null}); items.splice(1, 0, {k: 'm', v: 1}); }      /* the mule string: the packs on the mule led by the one in front, the rest walking light */
-          if (hurt.length && items.length) items.push({k: 'cart', look: heroLook(g.heroes[hurt[0]].cls, hurt[0])}); else for (const n of hurt) items.push({k: 'p', look: heroLook(g.heroes[n].cls, n), opt: {kit: tier ? null : kitOf(g.heroes[n].cls)}}); }
-        drawFile(c, S, pth, pa.f, plen(pth), items, t, 0, lit ? lamps : null, 8);
+          if (hurt.length && items.length) items.push({k: 'cart', name: hurt[0], look: heroLook(g.heroes[hurt[0]].cls, hurt[0])}); else for (const n of hurt) items.push({k: 'p', name: n, look: heroLook(g.heroes[n].cls, n), opt: {kit: tier ? null : kitOf(g.heroes[n].cls)}}); }
+        figHits(this, drawFile(c, S, pth, pa.f, plen(pth), items, t, 0, lit ? lamps : null, 8), {k: 'company', mode: party.mode});      /* (each figure tapped: who it is, iq-m5-333) */
         this.partyPos = [x, y]; } } else this.partyPos = null;
     // cloud shadows on the ground
     occlude(c, got, ox, oy, TRACK, this._campPlot ? [this._campPlot] : null); TRACK = null; this._campPlot = null;

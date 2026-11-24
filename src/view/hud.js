@@ -62,7 +62,8 @@ import { bondsSheet } from './bondsheet.js';
 import { graidSheet, GRAID_API } from './graidsheet.js';
 import { calendarSheet } from './calendarsheet.js';      /* the calendar (M6.4) */      /* guild raids (M6.5) */
 import { raidOf, graidOpen } from '../sim/guildraid.js';
-import { useLines, LOW } from '../sim/itemuse.js';      // items made to matter (iq-m5-333)      /* THE GUILD'S BONDS (iq-m5-292) */
+import { useLines, LOW } from '../sim/itemuse.js';
+import { rideWords } from './companyfile.js';      // items made to matter (iq-m5-333)      /* THE GUILD'S BONDS (iq-m5-292) */
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine, rejoinPt } from '../sim/rejoin.js';
 import { loanOf, loanAt, loanLine } from '../sim/loans.js';
@@ -335,7 +336,8 @@ function heroActivity(G, n, hh, out, shift){
    foot legs only), and about what it saves (iq-m5-324a) */
 const MOUNT_SAVE = ['', 'about a seventh quicker', 'about a quarter quicker', 'about two fifths quicker'];
 function mountWords(G){ const t = (G.realm && G.realm.stable) || 0, P = t && partyAt(G); if (!t || !P || P.mode !== 'foot') return '';
-  return `  ·  with ${['', 'the guild\'s pack mule', 'the guild\'s wagon', 'the guild\'s own coach'][t]} (${MOUNT_SAVE[t]} on the roads)`; }
+  const rw = t === 2 ? rideWords(G) : '';      /* who rides and who walks (iq-m5-333, view/companyfile.js: the map's own file) */
+  return `  ·  with ${['', 'the guild\'s pack mule', 'the guild\'s wagon', 'the guild\'s own coach'][t]} (${MOUNT_SAVE[t]} on the roads)${rw ? ': ' + rw : ''}`; }
 /* a squad's captain says so on the HEROES list (iq-m5-324a) */
 const captainOfSquad = (G, n) => { const q = squadOf(G, n); return q && q.leader === n && canCaptain(G.heroes[n]) ? q : null; };
 const capWords = (G, n, act) => { const q = captainOfSquad(G, n); return q && !/^Captain of /.test(act) ? `Captain of ${q.name}. ${act}` : act; };

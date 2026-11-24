@@ -7,6 +7,8 @@
      fastest clear; where its party is now; its deeds; what has passed between it and the guild, and where that leaves
      its standing; the same ambush button.
    Drawn in the HUD's style by the UI engine's rules (one page when it fits, else pages with arrows; every line in full). */
+import { fileOf, placeIn } from './companyfile.js';
+import { fullName } from '../sim/people.js';      // a figure tapped in the Company's file (iq-m5-333)
 import { raidingOpen, whyNot, stolenBy, seatName } from '../sim/warband.js';      // raiding their hall (iq-m5-276)
 import { whole } from '../sim/numfmt.js';
 import { bust, rivalSpec } from './portrait.js';      // a rival leader's bust (iq-m5-185)
@@ -71,6 +73,10 @@ function nameBlock(h, g, x, w, q, B){ const nl = wrap(q.name, w - 36);
 export function groupSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, U = m.unit || {}, R = G.realm, B = [];
   let title = 'ON THE ROAD';
+  // a figure tapped in the file (iq-m5-333): who it is first, and where they are in it
+  if (U.who){ const hh = G.heroes[U.who], rq = U.k === 'rival' && ((R.rivals || {}).list || []).find(z => z.id === U.id), rh = rq && (rq.heroes || []).find(z => z.name === U.who), who = hh ? fullName(U.who, hh) : U.who, cls = hh ? hh.cls : rh ? rh.cls : null, lv = hh ? hh.lv || 1 : rh ? rh.lv : null;
+    const where = U.k === 'company' ? placeIn(fileOf(G), U.who) : U.k === 'squad' ? 'walking with their squad' : 'walking with their guild', also = U.all && U.all.length > 1 ? ` With them: ${listOf(U.all.filter(n => n !== U.who).map(n => String(n).split(' ')[0]))}.` : '';
+    B.push(h.tb(g, `${who}${cls ? `, ${cls}${lv ? ' of level ' + lv : ''}` : ''}: ${where}.${also}`, x + 10, w - 20, GOLD, 4, 'figure')); }
   if (U.k === 'rival'){ const q = ((R.rivals || {}).list || []).find(z => z.id === U.id);
     title = 'A GUILD\'S PARTY';
     if (!q || !q.alive){ B.push(h.tb(g, 'They have gone on their way.', x + 10, w - 20, FAINT)); }
