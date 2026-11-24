@@ -4,6 +4,9 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-333c', date: '24 Nov', lines: [
+    'In dungeons, the Company\'s names sit over their health bars, not under them.',
+  ]},
   {v: 'iq-m5-333', date: '24 Nov', lines: [
     'Every draught, bandage, loaf, torch, scroll and bomb is seen in use; rests eat bread; packs grow with the dungeon.',
     'Tap a thing on the belt for what it did. Portraits show the gear worn: helm, armour, cape, weapon, set and path.',
