@@ -79,6 +79,12 @@ const fresh = async () => { const w = fork(path.join(ROOT, 'tools/police/worker.
   await new Promise((res, rej) => { w.once('message', m => m.type === 'ready' ? res() : rej()); w.once('exit', () => rej(new Error('a worker stopped before it was ready'))); }); return w; };
 const runOne = (w, job) => new Promise(res => { const onMsg = m => { if (m.type === 'done' && m.id === job.c.id){ w.off('exit', onExit); w.off('message', onMsg); res(m); } };
   const onExit = code => { w.off('message', onMsg); res({id: job.c.id, secs: 0, findings: [{sev: 'error', area: 'police', text: `The worker running this check stopped (exit ${code}): out of memory, or a crash.`, where: 'tools/police/worker.mjs'}], died: true}); };
+  /* (24 Nov, the user: "stop that from happening") a hard stop: a check past twice its budget, or twice its own last time,
+     is stuck or far too slow; its worker is killed and the check fails at once instead of holding the run for hours */
+  const cap = Math.max(2*budgetOf({check: job.c.id, layer: job.c.layer}, fullMode), 2*((cache[job.ck] && cache[job.ck].secs) || 0)), t0 = Date.now();
+  const timer = setTimeout(() => { w.off('exit', onExit); w.off('message', onMsg); try { w.kill('SIGKILL'); } catch (e) {}
+    res({id: job.c.id, secs: (Date.now() - t0)/1000, findings: [{sev: 'error', area: 'police', text: `The check was stopped after ${Math.round(cap/60)} minutes (twice its budget): stuck in a loop or far too slow. The worker running this check stopped (timeout).`, where: 'tools/checks.mjs'}], died: true}); }, cap*1000);
+  w.on('message', m => { if (m.type === 'done' && m.id === job.c.id) clearTimeout(timer); }); w.once('exit', () => clearTimeout(timer));
   w.on('message', onMsg); w.once('exit', onExit); w.send({type: 'run', id: job.c.id, mode: tier === 'canary' ? null : mode}); });
 async function lane(){ if (!queue.length) return; let w = await fresh();
   while (queue.length){ const job = queue.shift(); let r;

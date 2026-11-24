@@ -66,6 +66,8 @@ export async function play(o = {}){
     for (const f of EP.epicFaults(g)) rec.faults.push(f);
     if (process.env.SEGS && O.cur && O.cur !== rec._c){ rec._c = O.cur; console.log(`${Math.round((g.clock - rec.clock0))}s si ${O.si} ${O.cur.k} ${O.cur.kind || O.cur.card || ''} ${O.cur.time ? Math.round(O.cur.time) + 's' : ''} ${O.cur.until ? Math.round(O.cur.until - g.clock) + 's' : ''}`); }
     advance(STEP);
+    // beaten again and again: the game has no end to it yet (iq-m5-333 gives up after a few), so the tool stops here
+    if (rec.wipes >= 4){ rec.faults.push(`beaten ${rec.wipes} times at stage ${E.on ? E.on.si : '?'} and carried back each time, never getting through`); break; }
     if (rec.left && !E.on && !rec.back){ rec.back = true; log.push('  left for now at ' + (E.left[id] || {}).havenAt); EP.answerEpic(g, true, id); for (let h = 0; h < 96 && !E.on; h++) advance(RE.HOUR/2); log.push('  back in: ' + !!E.on); }
   }
   if (E.on) rec.faults.push(`the epic never ended (stuck at stage ${E.on.si}, ${E.on.cur && E.on.cur.k})`);
