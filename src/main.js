@@ -723,9 +723,11 @@ function layout(){
 const UI_SCALE = .8, ZOOM = {scene: [.8, 3, 1], run: [.6, 3, .64], hall: [.45, 3, .8], town: [.8, 3, .8], realm: [.5, 4, 1.6], camp: [.8, 3, 1.8], bivouac: [.8, 3, 2]};      // the scenes rest at 0.8 of their old size by default; a dungeon pulls back further (0.64, iq-m5-057: the sprawl's halls, wings and chasms seen around the party)
 const zoomT = {}, zoomC = {}; for (const k in ZOOM) zoomT[k] = zoomC[k] = ZOOM[k][2];
 const clampZ = (mode, z) => Math.max(ZOOM[mode][0], Math.min(ZOOM[mode][1], z));
-// rest on a whole number of screen pixels per world pixel, or on the scene's default when that is nearer
-const crispZ = (mode, z) => { if (mode === 'hall' && z < ZOOM.hall[2] - .01) return clampZ(mode, z);      // (the Guild Quarter pulled back to admire, iq-m5-055: under a screen pixel a world pixel, any zoom rests as it is)
-  const c = clampZ(mode, Math.max(1, Math.round(dev.ws * z)) / dev.ws), d0 = ZOOM[mode][2]; return Math.abs(z - d0) < Math.abs(z - c) ? d0 : c; };
+/* zoom in quarter steps (iq-m5-333, the user): let go of a pinch and the zoom eases to the nearest quarter (0.5,
+   0.75, 1, 1.25 ...) inside the scene's limits, or to the scene's own default when that is nearer; every view alike */
+const ZSTEP = .25;
+const quarterZ = (mode, z) => clampZ(mode, Math.max(ZSTEP, Math.round(z / ZSTEP) * ZSTEP));
+const crispZ = (mode, z) => { const c = quarterZ(mode, z), d0 = ZOOM[mode][2]; return Math.abs(z - d0) < Math.abs(z - c) ? d0 : c; };
 function sceneScale(mode, dt){
   if (!pinch || pinch.mode !== mode) zoomT[mode] = crispZ(mode, zoomT[mode]);
   const d = zoomT[mode] - zoomC[mode];
@@ -1059,7 +1061,7 @@ function tap(ev){
     hud.scrollFling(); if (flung){ drag = null; ev.preventDefault(); return; } }      // a scroll is never a tap
   const dragged = drag && drag.moved > 6 && draggable(); drag = null; if (dragged) return;
   // a double tap on a map goes between its usual view and twice as close
-  if (draggable()){ const nowT = performance.now(), md = hud.mode; if (nowT - lastTap < 300 && ZOOM[md]){ const d0 = ZOOM[md][2]; zoomT[md] = Math.abs(zoomT[md] - d0) > .05 ? d0 : clampZ(md, d0*2); focus[md] = [ev.clientX * dev.dpr, ev.clientY * dev.dpr]; lastTap = 0; return; } lastTap = nowT; }
+  if (draggable()){ const nowT = performance.now(), md = hud.mode; if (nowT - lastTap < 300 && ZOOM[md]){ const d0 = ZOOM[md][2]; zoomT[md] = Math.abs(zoomT[md] - d0) > .05 ? d0 : quarterZ(md, d0*2); focus[md] = [ev.clientX * dev.dpr, ev.clientY * dev.dpr]; lastTap = 0; return; } lastTap = nowT; }
   const t = ev.changedTouches ? ev.changedTouches[0] : ev;
   const x = t.clientX * dev.dpr / dev.us, y = t.clientY * dev.dpr / dev.us;
   { const h = tapHit(hud.hits, x, y, ui.width, ui.height, dev.us / dev.dpr); if (h){      // (a button's tap area grown to a thumb's size, view/tapslop.js, iq-m5-215)
