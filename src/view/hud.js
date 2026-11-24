@@ -656,7 +656,7 @@ export class Hud {
 
     if (run.epic) epicCards(this, g, W, H);
     // bottom: ticker, party, supplies, nav
-    const navY = H - 40 - (this.bottom || 0), beltY = navY - 34, partyY = beltY - 88;      // (the party's rows 40 apart, a thumb's tap each: iq-m5-215)
+    const navY = H - 40 - (this.bottom || 0), beltY = navY - 34, partyY = beltY - 74;      // (the party's rows 40 apart, a thumb's tap each: iq-m5-215; the belt tight under the party panel, iq-m5-333)
     // the chronicle ticker: the latest entries in full, newest at the bottom, up to six lines (the user, 19 Nov; three before)
     const TICK = 6, tick = []; for (let i = run.log.length - 1; i >= 0 && tick.length < TICK; i--){ const l = run.log[i]; if (l.kind === 'talk') continue;
       const col = l.kind === 'bad' ? '#ff9a8a' : l.kind === 'gold' ? GOLD : l.kind === 'power' ? '#f3a85a' : l.kind === 'warn' ? '#ffb070' : '#cfc6e4', ls = wrap(l.text, W - 16);
@@ -690,8 +690,8 @@ export class Hud {
     this.drawNav(g, W, H, navY);
 
     // tap targets: party portraits, the supply belt, the cards, the ticker and the map
-    PH.forEach((h, i) => { const x = 10 + (i % cols)*colw, y = partyY + 8 + Math.floor(i / cols)*40; this.hits.push({x: x - 3, y: y - 4, w: colw - 2, h: 38, fn: () => this.open({k: 'hero', id: h.id})}); });
-    belt.forEach((b, i) => { const x = 12 + i*step + Math.floor((step - 18)/2); this.hits.push({x: x - 3, y: beltY - 4, w: 24, h: 36, fn: () => this.open({k: 'supply', key: SUP_KEYS[i]}), tip: 'supply:' + SUP_KEYS[i]}); });
+    PH.forEach((h, i) => { const x = 10 + (i % cols)*colw, ty = beltY - 84 + Math.floor(i / cols)*40; this.hits.push({x: x - 3, y: ty, w: colw - 2, h: 40, fn: () => this.open({k: 'hero', id: h.id})}); });      /* (a row's tap 40 tall whatever the panel's own height: the two rows and the belt share the space above the tabs, iq-m5-333) */
+    belt.forEach((b, i) => { const x = 12 + i*step + Math.floor((step - 18)/2); this.hits.push({x: x - 3, y: beltY - 4, w: 24, h: 38, fn: () => this.open({k: 'supply', key: SUP_KEYS[i]}), tip: 'supply:' + SUP_KEYS[i]}); });
     if (this.toast) this.hits.push({x: 4, y: cy, w: cw, h: 26, fn: () => this.tip({item: this.toast.drop}), tip: {item: this.toast.drop}});
     this.hits.push({x: 4, y: y0 + 8, w: cw, h: cardH, fn: () => this.open(boss ? {k: 'boss', id: boss.id} : {k: 'contract'}), tip: boss ? (boss.lt ? 'lieutenant' : run.deathmarkOn ? 'deathmark' : 'boss') : 'grade:' + run.grade});
     this.hits.push({x: W - 107, y: y0 + 30, w: 103, h: 86, fn: () => this.open({k: 'map'}), tip: 'floors'});
