@@ -4,6 +4,11 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-332', date: '24 Nov', lines: [
+    'Bonds grow between everyone in the guild: squadmates, heroes at home together, those on a Party Finder run.',
+    'A pair long apart drifts back towards Neutral; a close squad does better. The bonds sheet shows each hero\'s ties.',
+    'Squads join a beast hunt from wherever they are, not only the hall; a squad near the Company rides with it.',
+  ]},
   {v: 'iq-m5-331', date: '23 Nov', lines: [
     'Heroes carry a fifth skill from level 40 and a sixth from level 80; the Steward fills a new slot unless you choose.',
     'A slot not open yet shows on the hero page with the level that opens it. Foes are a touch tougher to match.',

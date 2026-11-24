@@ -32,6 +32,7 @@
    State g.realm.finder = {queue: [{name, you, at}], asks: [...], offer: {...} | null, n, log: [...], stand: {id: [season,
    gained]}, last: {name: clock}}. Deterministic: every draw on its own seeded stream; the sim never reads the view. */
 import { DAY, HOUR, dayNo, siteById, GRADES, powerAt, xpNeed, perLevel, renownFor, rankIndex, gradeTop, gainXp, SITES, capRarity } from './realm.js';
+import { finderBonds } from './bonds.js';      // (iq-m5-332)
 import { rng, hashSeed } from './rng.js';
 import { earn } from './ledger.js';
 import { isHealer, isTank, isFront, isRanged, className } from './classes.js';
@@ -296,6 +297,9 @@ function payOut(g, L, q){ const res = L.res || {}, h = g.heroes[L.name], F = fix
   if (q && !res.fell){ if (res.short) touchFinder(g, q, FINDER.stand.short, `${q.name} shorted the «G»'s share.`); else touchFinder(g, q, res.won ? FINDER.stand.won : FINDER.stand.lost, `${L.name} of the «G» ran ${siteName(L.site)} with them${res.won ? '' : ', and it went badly'}.`);
     const on = rivalsOf(g).filter(z => z.alive && z.banner); wallThread(g, q, res.short ? 'pf_short' : res.won ? 'pf_thanks' : 'pf_grumble', {site: siteName(L.site), name: L.name, cls: (h && h.cls) || 'hero', town: 'Greywater'}, on); }
   if (h){ h.finderRuns = (h.finderRuns || 0) + 1; if (res.won) h.finderWon = (h.finderWon || 0) + 1; }
+  if (h && !res.fell){ const mates = [...new Set(((g.realm && g.realm.loans) || []).filter(o => o !== L && o.kind === 'finder' && o.from === L.from && o.site === L.site && o.name !== L.name).map(o => o.name)
+    .concat((F.log || []).filter(e => e.guild === L.guild && e.site === L.site && e.name !== L.name && (g.clock || 0) - (e.at || 0) < 2*DAY).map(e => e.name)))];
+    finderBonds(g, L.name, mates, !!res.won); }      // heroes of ours who went in with the same party (sim/bonds.js, iq-m5-332)
   noteBack(g, {names: [L.name], from: 'loan', guild: L.guild, won: !!res.won, since: L.start});      // (the reunion talk reads it, sim/talkbank.js)
   const where = L.comp ? 'back with the Company' : 'home';
   feed(g, res.fell ? `${L.name} is ${where} from a run that fell through: +${whole(res.fee || 0)} gold for the trouble.` : `${L.name} is ${where} from the run with ${L.guild}: +${whole(gold)} gold${res.short ? ' (they shorted the share)' : ''}${piece ? `, and ${piece} for the stash` : ''}.`, {col: L.col, good: !!res.won});

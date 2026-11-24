@@ -538,6 +538,26 @@ export const TOPICS = [
     keeper: L('five|You look like someone with a new trick up the sleeve.', 'six|Six tricks, I hear. Don\'t practise them in here.'),
     house: L('five|The Steward has written a new line beside {who}\'s name in his book.', 'six|The training yard is booked for {who} all week.')},
 
+  {id: 'bonds_grown', feat: ['iq-m5-332'], where: 'town,hall,camp', w: .7,
+    live: (g, o) => { const N = g.realm && g.realm.bondNote; if (!N || day(g) - (N.day || 0) > 6 || !(g.heroes || {})[N.a] || !(g.heroes || {})[N.b]) return null;
+      const k0 = N.k === 'cold' ? 'cold' : N.k === 'home' ? 'home' : N.k === 'finder' ? 'run' : 'squad', me = o && o.name, f = n => String(n).split(' ')[0];
+      if (me && (me === N.a || me === N.b)) return {k: k0 + 'm', who: f(me === N.a ? N.b : N.a)};
+      return {k: k0, a: f(N.a), b: f(N.b)}; },      /* (the last pair to grow close or cold, said of them, or by one of them: 'squadm', 'homem', 'runm', 'coldm') */
+    say: L('squad|lively|{a} and {b} came back from that contract thick as thieves.', 'squad|wry|{a} and {b} finish each other\'s sentences now. A squad will do that.', 'squad|proud|That squad is a squad now. {a} and {b} would walk into fire for each other.',
+      'squadm|lively|{who} pulled me out of it twice last contract. I owe them.', 'squadm|proud|I\'d take {who} into any dungeon. Any of them.', 'squadm|wry|{who} snores. I\'ve stopped minding.',
+      'home|calm|{a} and {b} have been at the same table every evening this week.', 'home|wry|{a} taught {b} to cheat at cards. Now they cheat together.', 'home|merry|{a} and {b} by the pond again. Neither caught a thing.',
+      'homem|calm|{who} and I have the same watch on the wall. We talk the whole way round.', 'homem|lively|Good company, {who}. The Quarter is less quiet with them.',
+      'run|proud|{a} and {b} went in with another guild and came out friends.', 'runm|lively|{who} and I ran that dungeon for strangers. We came back as friends.',
+      'cold|tense|{a} and {b} won\'t sit at the same table any more.', 'cold|grim|Keep {a} and {b} apart for a while. Trust me.', 'cold|wry|{a} and {b} are being very polite to each other. Bad sign.',
+      'coldm|grim|I\'ve had enough of {who} for one season.', 'coldm|tense|Don\'t put me next to {who}. Not this week.'),
+    ex: L(['squad|Have you seen {a} and {b} lately?', 'Inseparable. That squad is the better for it.'], ['squadm|You and {who} seem close.', 'You fight beside someone long enough, you get close.'],
+      ['home|{a} and {b} again?', 'Days at home will do that. The Quarter makes friends.'], ['homem|You and {who} were up late.', 'We had a lot to talk about. Still do.'],
+      ['run|How did {a} and {b} get so close?', 'A run with strangers. Nothing binds like that.'], ['cold|What is wrong with {a} and {b}?', 'Give it time apart. These things cool, then they mend.'],
+      ['coldm|Still at odds with {who}?', 'A while apart will help. I hope.']),
+    folk: L('squad|Two of the «G» came through here arm in arm, singing.', 'cold|Two of the «G» had words in the square, they say.'),
+    keeper: L('squad|Those two of yours drank to each other all night.', 'cold|Keep those two of yours at different tables, if you would.'),
+    house: L('home|The cook says {a} and {b} help with the dishes together now.', 'cold|The Steward has given {a} and {b} different watches.', 'squad|The Steward wrote {a} and {b} into the same squad again. On purpose.')},
+
   {id: 'fought_together', feat: ['iq-m5-330b'], where: 'town,hall,camp', w: .8,
     live: g => { const T = g.realm && g.realm.lastTogether; if (T && day(g) - T.day <= 6) return {k: T.raid ? (T.won ? 'raidwon' : 'raidlost') : T.won ? 'won' : 'lost', with: String(T.with || 'them').replace(/^The /, 'the ')};
       const W = (((g.realm || {}).together || {}).room || []).find(L => L.host === 'us' && L.k === 'joint'); return W ? {k: 'lobby', with: String(W.pname || 'them').replace(/^The /, 'the ')} : null; },
@@ -1421,6 +1441,7 @@ export const FEATURES = {
   'iq-m5-280': {what: 'a hero let go from the guild for good: friends downcast, the others, the Steward and the household; the walk out by the gate', topics: ['let_go'], leave: true},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
+  'iq-m5-332': {what: 'bonds for every member: friends made in a squad, ties grown at home in the Quarter or on a Party Finder run, a pair gone cold', topics: ['bonds_grown']},
   'iq-m5-331': {what: 'skill slots: a fifth skill carried from level 40 and a sixth from level 80, the new slot filled by the Steward unless you choose', topics: ['slot_open']},
   'iq-m5-330c': {what: 'a fight lost outside a dungeon: the beast or giant gone its way, the fallen come to and helped up, talked over afterwards', topics: ['beaten_down']},
   'iq-m5-330b': {what: 'parties together: a joint run or a guild raid fought on the same floors beside other guilds, talked over afterwards; a joint run waiting in the lobby', topics: ['fought_together'], run: ['together']},
@@ -1445,6 +1466,7 @@ export const FEATURES = {
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
+  bonds_grown: ['squad', 'home', 'run', 'cold'].map(k => ({k, a: 'Wren', b: 'Odrin'})).concat(['squadm', 'homem', 'runm', 'coldm'].map(k => ({k, who: 'Odrin'}))),
   slot_open: [{k: 'five', who: 'Wren'}, {k: 'six', who: 'Wren'}, {k: 'fivem', who: 'Wren'}, {k: 'sixm', who: 'Wren'}],
   beaten_down: [{k: 'beast', beast: 'Greymaw'}, {k: 'giant', beast: 'the giant'}],
   fought_together: [{k: 'won', with: 'the Gilded Horn'}, {k: 'lost', with: 'the Gilded Horn'}, {k: 'raidwon', with: 'the Gilded Horn'}, {k: 'raidlost', with: 'the Gilded Horn'}, {k: 'lobby', with: 'the Gilded Horn'}],

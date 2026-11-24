@@ -1,6 +1,6 @@
 /* The beasts made usable (iq-m5-330; the sim is sim/hunts.js):
    - beastBlocks: the actions on a great beast's card (view/groupsheet.js, the realm map's tap, from anywhere, and the
-     HUNTS board): the odds in words, the squads at home to pick (a tap each), SEND THE COMPANY, SEND THE SQUADS, OPEN A
+     HUNTS board): the odds in words, the squads to pick from wherever they are (a tap each, with where each rides from), SEND THE COMPANY, SEND THE SQUADS, OPEN A
      WAITING ROOM: PUBLIC or BY INVITE; greyed with why when it cannot be done;
    - huntsSheet: the HUNTS board (GUILD, then HUNTS): every beast, Hollow Rift and giant with SHOW ON MAP (a beast's card
      too), then the boss fights to watch again, each with WATCH.
@@ -30,16 +30,16 @@ export function beastBlocks(h, g, x, w, b, B, m){
     return; }
   const why = huntWhy(G, b), cwhy = companyHuntWhy(G, b);
   if (why && /already|another guild/i.test(why)){ B.push(h.tb(g, why, x + 10, w - 20, FAINT, 4)); if (b.claim) B.push({h: 24, draw: by => btn(h, g, x + 10, by, w - 20, 'THE WAITING ROOM', null, () => { h.open({k: 'waitroom', prev: m}); return null; }, 'waitingRoom')}); return; }
-  m.pick = (m.pick || []).filter(id => squadChoices(G, b).some(s => s.id === id));
-  const S = squadChoices(G, b), pick = m.pick;
+  m.pick = (m.pick || []).filter(id => squadChoices(G, b, {co: !cwhy}).some(s => s.id === id));
+  const S = squadChoices(G, b, {co: !cwhy}), pick = m.pick;
   B.push({h: 12, draw: by => h.tipT(g, 'TAKE UP THE HUNT', x + 10, by + 2, FAINT, 'left', 'sendCompany')});
   B.push(h.tb(g, `With the Company${pick.length ? ' and the squads picked' : ''}, it is likely to go: ${oddsWord(cardOdds(G, b, {company: !cwhy, pick}))}.${pick.length ? ` The squads alone: ${oddsWord(cardOdds(G, b, {pick}))}.` : ''} Every party more helps, each less than the last; the beast grows with them.`, x + 10, w - 20, CREAM, 4, 'huntOdds'));
-  if (S.length){ B.push(h.tb(g, 'Tap a squad at home to pick it; it rides to the beast by the roads.', x + 10, w - 20, DIM, 3, 'sendSquads'));
-    for (const s of S){ const on = pick.includes(s.id), L = wrap(`${on ? 'PICKED: ' : ''}${s.name}, ${s.n} fit, about level ${s.lv}, ${s.hours} hours away`, w - 34), rh = Math.max(20, L.length*10 + 6);
+  if (S.length){ B.push(h.tb(g, 'Tap a squad to pick it; it rides to the beast by the roads from where it is.', x + 10, w - 20, DIM, 3, 'sendSquads'));
+    for (const s of S){ const on = pick.includes(s.id), L = wrap(`${on ? 'PICKED: ' : ''}${s.name}, ${s.n} fit, about level ${s.lv}: ${s.way}, about ${s.hours} hours`, w - 34), rh = Math.max(20, L.length*10 + 6);
       B.push({h: rh + 3, draw: by => { nine(g, 'plate', x + 10, by, w - 20, rh, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + 10.5, by + .5, w - 21, rh - 1); }
         L.forEach((l, i) => T(g, l, x + 17, by + 4 + i*10, on ? GOLD : CREAM));
         h.hits.push({x: x + 10, y: by, w: w - 20, h: rh, fn: () => { m.pick = on ? pick.filter(z => z !== s.id) : pick.concat([s.id]); }, tip: 'sendSquads'}); }}); } }
-  else B.push(h.tb(g, 'No squad is at home with three fit heroes to send.', x + 10, w - 20, FAINT, 3, 'sendSquads'));
+  else B.push(h.tb(g, 'No squad with three fit heroes can ride to it now.', x + 10, w - 20, FAINT, 3, 'sendSquads'));
   const bw = Math.floor((w - 24)/2);
   B.push({h: 24, draw: by => { btn(h, g, x + 10, by, bw, 'SEND THE COMPANY', cwhy, () => sendCompany(G, b.id, pick), 'sendCompany', `The Company will hunt ${beastName(b)}.`);
     btn(h, g, x + 14 + bw, by, bw, 'SEND THE SQUADS', why || (pick.length ? null : 'Pick at least one squad to send.'), () => sendSquads(G, b.id, pick), 'sendSquads', 'The squads ride out.'); }});

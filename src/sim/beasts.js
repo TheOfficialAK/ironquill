@@ -28,6 +28,7 @@ import { rng, hashSeed } from './rng.js';
 import { whole } from './numfmt.js';
 import { DAY, HOUR, dayNo, rankIndex, renownFor, rankUp, siteById, gainXp, xpNeed, perLevel, weatherAt, capRarity, powerCap } from './realm.js';
 import { kindFor } from './forge.js';
+import { waysTo, setWay, huntTripOf, homeFrom } from './squadway.js';      // squads from wherever they are (iq-m5-332)
 import { REGIONS, PLACES, placeById, nearRegion } from './world.js';
 import { priceScale } from './town.js';
 import { KINDS, TIERS, NEIGHBOURS, NORTH, kindsOf, CLS_ANSWER, PRIZES } from './beastdata.js';
@@ -226,24 +227,24 @@ export function answerBeast(g, call, by){
 export function huntDest(g){ const B = fixBeasts(g), H = B && B.hunt; if (!H || H.noCo) return null; const b = beastById(g, H.id);      /* (squads sent alone ride without the Company, sim/hunts.js) */
   if (!b || b.gone){ B.hunt = null; return null; } return {dest: b.near, b}; }
 /* the squads called: those at home who can be there before the Company (arrive: the Company's arrival on the clock) */
-export function callSquads(g, dest, arrive, room){
+export function callSquads(g, dest, arrive, room, co){
   const out = [], t0 = g.clock || 0; let left = room;
-  for (const {q, fit} of squadsFree(g)){ if (out.length >= BEAST.squads || left < 3) break;
-    const raw = pathBetween('hall', dest, g); if (!raw) continue; const path = withNights(raw, hourOfClock(t0)), h = legHours(g, path); if (t0 + h*HOUR > arrive) continue;
-    const party = fit.slice(0, left); left -= party.length;
-    q.trip = {hunt: true, dest, party, seed: hashSeed('squadhunt', q.id, t0 | 0) >>> 0, start: t0, arrive: t0 + h*HOUR, done: arrive + 3*HOUR, end: 0, path, legs: path.legs || null, legsB: null, settled: true};
-    const back = withNights(reversePath(raw), hourOfClock(q.trip.done)); q.trip.legsB = back.legs || null; q.trip.end = q.trip.done + legHours(g, back)*HOUR;
-    out.push({id: q.id, name: q.name, names: party.slice()}); feed(g, `${q.name} ride out to join the hunt at ${(placeById(dest) || {}).name || 'the beast'}.`, {squad: q.id}); }
+  // from wherever they are (iq-m5-332): at home first as before, then those out in the field, the nearest first; a squad
+  // near the Company travels with it
+  const W0 = waysTo(g, dest, {by: arrive, co}), ways = W0.filter(W => W.kind === 'hall').sort((a, b) => a.q.id - b.q.id).concat(W0.filter(W => W.kind !== 'hall'));
+  for (const W of ways){ const q = W.q; if (out.length >= BEAST.squads || left < 3) break;
+    const party = W.fit.slice(0, left); left -= party.length;
+    const T = setWay(g, W, dest, party, hashSeed('squadhunt', q.id, t0 | 0) >>> 0, arrive + 3*HOUR);
+    out.push({id: q.id, name: q.name, names: party.slice(), way: W.word, arrive: T.arrive}); feed(g, `${q.name} ride ${W.word} to join the hunt at ${(placeById(dest) || siteById(dest) || {}).name || 'the beast'}.`, {squad: q.id}); }
   return out; }
 /* the squads called stay at the beast's village until the fight is done, then ride home (their trip's done and end) */
-export function squadsWait(g, called, dest, until){ for (const s of called || []){ const q = fixSquads(g).list.find(z => z.id === s.id); if (!q || !q.trip) continue;
-    q.trip.done = until + 3*HOUR; const back = withNights(reversePath(pathBetween('hall', dest, g)), hourOfClock(q.trip.done)); q.trip.legsB = back.legs || null; q.trip.end = q.trip.done + legHours(g, back)*HOUR; } }
+export function squadsWait(g, called, dest, until){ for (const s of called || []){ const q = fixSquads(g).list.find(z => z.id === s.id); if (!huntTripOf(q)) continue; homeFrom(g, q, until + 3*HOUR); } }
 /* the hunt set going (sim/trip.js, the Company at rest and ready, place: where it is; at: when it will be at the beast's
    village): the squads called, and when the fight can begin (the last of them there) */
-export function huntSetOut(g, dest, at, room){ const B = fixBeasts(g), H = B.hunt; if (!H) return null;
+export function huntSetOut(g, dest, at, room, from){ const B = fixBeasts(g), H = B.hunt; if (!H) return null;
   if (H.pick) room += BEAST.field - BEAST.most;      /* (you picked the squads: the field holds more, iq-m5-330) */
-  H.called = H.pre ? (H.called || []).filter(s => { const q = fixSquads(g).list.find(z => z.id === s.id); return q && q.trip && q.trip.hunt && q.trip.dest === dest; }) : H.squads ? callSquads(g, dest, at + 12*HOUR, room) : []; H.dest = dest;
-  H.start = Math.max(at, H.start0 || 0, ...H.called.map(s => { const q = fixSquads(g).list.find(z => z.id === s.id); return q && q.trip ? q.trip.arrive : at; }));
+  H.called = H.pre ? (H.called || []).filter(s => { const q = fixSquads(g).list.find(z => z.id === s.id); const T = huntTripOf(q); return T && T.dest === dest; }) : H.squads ? callSquads(g, dest, at + 12*HOUR, room, from ? {place: from, at: g.clock || 0} : null) : []; H.dest = dest;
+  H.start = Math.max(at, H.start0 || 0, ...H.called.map(s => { const T = huntTripOf(fixSquads(g).list.find(z => z.id === s.id)); return T ? T.arrive : at; }));
   // allies (iq-m5-291, 13A): each ally that can be at the village in time sends its best; a hunt joined from the waiting
   // room has its host's party already
   { const left = room - H.called.reduce((a, s) => a + s.names.length, 0) - (H.allies || []).reduce((a, x) => a + x.heroes.length, 0);
@@ -388,7 +389,7 @@ export function answerGiant(g, call, by){
   G.answer = call; G.by = by || 'you';
   if (!T || T.phase !== 'home' || T.place !== G.site){ B.giant = null; return null; }      // (the Company has gone on: the thing beyond is left)
   const site = siteById(G.site), t = g.clock || 0; let start = t, called = [], allies = null;
-  if (call === 'squads'){ called = callSquads(g, G.site, t + 2*DAY, BEAST.most - fieldNames(g, T).length); for (const s of called){ const q = fixSquads(g).list.find(z => z.id === s.id); if (q) start = Math.max(start, q.trip.arrive); } }
+  if (call === 'squads'){ called = callSquads(g, G.site, t + 2*DAY, BEAST.most - fieldNames(g, T).length); for (const s of called){ const T = huntTripOf(fixSquads(g).list.find(z => z.id === s.id)); if (T) start = Math.max(start, T.arrive); } }
   if (call === 'guild'){ const q = ((R.rivals || {}).list || []).find(z => z.id === G.friend); if (q){ const home = q.home && placeById(q.home) ? q.home : 'town', h = legHours(g, pathBetween(home, G.site, g) || []); start = Math.max(start, t + Math.min(48, h)*HOUR);
       allies = {id: q.id, name: q.name, heroes: (q.heroes || []).slice().sort((a, c) => (c.lv || 1) - (a.lv || 1)).slice(0, 3).map((h, i) => ({name: `${['Ser', 'Mistress', 'Brother'][i]} ${(q.leader || 'Hale').split(' ').pop()} of ${q.name.replace(/^The /, '')}`.slice(0, 40), cls: h.cls, lv: h.lv || 1, gear: {}}))}; } }
   squadsWait(g, called, G.site, start + HOUR);
@@ -448,7 +449,7 @@ export function huntListing(g){ const B = g.realm && g.realm.beasts; if (!B) ret
   const out = [], T = g.realm.trip, co = (T && T.party ? T.party : (g.company || {}).members || []).length;
   if (B.hunt){ const b = beastById(g, B.hunt.id); if (b && !b.gone){ const called = (B.hunt.called || []).reduce((a, s) => a + s.names.length, 0);
     const Hh = B.hunt, al = (Hh.allies || []).reduce((a, x) => a + x.heroes.length, 0), c0 = Hh.noCo ? 0 : co;      /* (a hunt sent from the card: squads alone, a waiting room's guests, iq-m5-330) */
-    out.push({k: 'beast', id: b.id, kind: b.kind, name: beastName(b), tier: b.tier, grade: TIERS[b.tier].grade, at: b.near, sets: (Hh.room && Hh.room.sets) || Hh.start || null, host: 'us', mode: Hh.room ? Hh.room.mode : null, parties: [...(Hh.noCo ? [] : [{who: 'the Company', n: co}]), ...(Hh.called || []).map(s => ({who: s.name, n: s.names.length})), ...(Hh.allies || []).map(x => ({who: x.name, n: x.heroes.length}))], room: Math.max(0, (Hh.pick ? BEAST.field : BEAST.most) - c0 - called - al)}); } }
+    out.push({k: 'beast', id: b.id, kind: b.kind, name: beastName(b), tier: b.tier, grade: TIERS[b.tier].grade, at: b.near, sets: (Hh.room && Hh.room.sets) || Hh.start || null, host: 'us', mode: Hh.room ? Hh.room.mode : null, parties: [...(Hh.noCo ? [] : [{who: 'the Company', n: co, lv: Math.round(avgLv(g, (T && T.party ? T.party : (g.company || {}).members || []).filter(n => g.heroes[n])))}]), ...(Hh.called || []).map(s => { const Q = huntTripOf(fixSquads(g).list.find(z => z.id === s.id)); return {who: s.name, n: s.names.length, lv: Math.round(avgLv(g, s.names.filter(n => g.heroes[n]))), way: s.way || (Q && Q.way) || null, arrive: Q ? Q.arrive : null, squad: s.id}; }), ...(Hh.allies || []).map(x => ({who: x.name, n: x.heroes.length, lv: Math.round(x.heroes.reduce((q, h) => q + (h.lv || 1), 0)/Math.max(1, x.heroes.length))}))], room: Math.max(0, (Hh.pick ? BEAST.field : BEAST.most) - c0 - called - al)}); } }
   if (B.giant && B.giant.answer && B.giant.answer !== 'pass'){ const G = B.giant, called = (G.called || []).reduce((a, s) => a + s.names.length, 0);
     out.push({k: 'giant', id: G.site, name: G.name, grade: Math.min(8, ((siteById(G.site) || {}).grade || 5) + 1), at: G.site, sets: G.start || null, host: 'us', parties: [{who: 'the Company', n: co}, ...(G.called || []).map(s => ({who: s.name, n: s.names.length})), ...(G.allies ? [{who: G.allies.name, n: G.allies.heroes.length}] : [])], room: Math.max(0, BEAST.most - co - called - (G.allies ? G.allies.heroes.length : 0))}); }
   return out; }

@@ -435,8 +435,8 @@ export function tripStep(g){
     // a great beast to hunt (sim/beasts.js, iq-m5-277; the card's answer, yours or the Steward's): to the village nearest it,
     // the squads called riding out from the hall to be there in time; never while the hall is threatened
     { const HD = huntDest(g), Bh = HD && R.beasts.hunt; if (HD && !Bh.dest && !((R.raids || {}).plan || (R.raids || {}).live)){
-        if (HD.dest === place){ huntSetOut(g, place, g.clock, BEAST.most - F.names.length); T.readyAt = Math.max(T.readyAt || 0, R.beasts.hunt.start); return null; }
-        moveTo(g, place, HD.dest, F.names, carry, F.stand, `to hunt ${beastName(HD.b)}`, true); huntSetOut(g, HD.dest, R.trip.end, BEAST.most - F.names.length); return 'out'; } }
+        if (HD.dest === place){ huntSetOut(g, place, g.clock, BEAST.most - F.names.length, place); T.readyAt = Math.max(T.readyAt || 0, R.beasts.hunt.start); return null; }
+        moveTo(g, place, HD.dest, F.names, carry, F.stand, `to hunt ${beastName(HD.b)}`, true); huntSetOut(g, HD.dest, R.trip.end, BEAST.most - F.names.length, place); return 'out'; } }
     // the next stop: the player's pick, else the Steward's
     let pick = nextStop(g), dest = pick ? pick.place : null, why = null, sn0 = null;
     if (dest && !isStop(dest) && blocked(g, siteById(dest))){ const s0 = siteById(dest), b0 = s0 && blocked(g, s0); R.feed.push({day: dayNo(g), text: `${s0 ? s0.name : 'The place you picked'} cannot be taken now${typeof b0 === 'string' ? ` (${b0.toLowerCase()})` : ''}; the Steward chooses the Company's next stop instead.`}); R.next = null; dest = null; pick = null; }      // (not called "your pick" after this)
