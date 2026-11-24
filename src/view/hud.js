@@ -1173,7 +1173,7 @@ export class Hud {
           else T(g, 'READY', px + PW/2, ry + 10, GREEN, 'center');
           if (globalThis.__IQ_AUDIT && globalThis.__IQ_AUDIT.on) globalThis.__IQ_AUDIT.boxes.push({n: 'chip', x: px, y: ry + 1, w: PW, h: 24});      // its words stay inside it (the UI audit)
           if (!hurt) this.hits.push({x: px - 2, y: ry - 1, w: PW + 4, h: rh, fn: () => this.open({k: 'company', tab: 'next', prev: m}), tip: wl ? 'worn' : 'ready'}); else this.tipHit(px - 2, ry - 1, PW + 4, 28, 'wounded'); }      // (the row's height: a thumb's tap, iq-m5-215)      // the Company's next stop, from its READY chip (the user, 30 Oct)
-        else { nine(g, 'plate', px, ry + 1, PW, 24, 4); T(g, JOB_WORD[hh.duty || 'party'], px + PW/2, ry + 5, GOLD, 'center'); T(g, 'change job', px + PW/2, ry + 15, DIM, 'center');
+        else { nine(g, 'plate', px, ry + 1, PW, 24, 4); T(g, JOB_WORD[hh.duty || 'party'], px + PW/2, ry + 5, GOLD, 'center'); T(g, fit('CHANGE JOB', PW - 4), px + PW/2, ry + 15, DIM, 'center');
           this.hits.push({x: px - 2, y: ry - 1, w: PW + 4, h: 28, fn: () => { m.duty = n; }, tip: 'job:' + (hh.duty || 'party')}); }
         this.hits.push({x: x + 4, y: ry - 1, w: 28, h: rh, fn: () => this.showHero(n), tip: 'heroWhere'});
         this.hits.push({x: x + 4, y: ry, w: px - x - 8, h: rh - 2, fn: () => this.open({k: 'ghero', name: n, prev: m})}); }}); };
@@ -1196,12 +1196,18 @@ export class Hud {
       const txt = have < seats ? `The ${ORD[have]} seat is open: fill it with any hero.` : seats < 6 ? `A ${ORD[seats]} seat opens at rank ${SEAT_RANKS[seats]}.` : '', L = txt ? wrap(txt, w - 34 - (have < seats ? aw : 0)) : [];
       if (L.length) blocks.push({h: Math.max(18, L.length*10 + 6), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, have < seats ? CREAM : FAINT)); this.tipHit(x + 8, by, w - 30 - aw, L.length*10 + 2, 'seats');
         if (have < seats){ chip(this, g, x + w - 10 - aw, by + 1, 'ADD', () => this.open({k: 'company', back: 'roster', swap: '+', prev: m})); this.withTip('seats'); } }}); }
-    head('SQUADS', sq.length ? `${sq.length} of ${squadCap(G)}` : 'none yet');
+    /* the SQUADS heading with MUSTER and BONDS as small buttons on its line, each squad's own line under its name, and
+       its heroes' rows under that (iq-m5-333, the user: the list tidied, the two big buttons gone) */
+    { const sub = sq.length ? `${sq.length} of ${squadCap(G)}` : 'none yet', mw = textWidth('MUSTER') + 12, bw0 = textWidth('BONDS') + 12;
+      blocks.push({h: 22, draw: by => {
+        this.tipT(g, 'SQUADS', x + 10, by + 6, GOLD, 'left', 'squads'); if (textWidth('SQUADS') + 6 + textWidth(sub) <= w - 20 - mw - bw0 - 12) T(g, sub, x + 16 + textWidth('SQUADS'), by + 6, FAINT);
+        const bx = x + w - 10 - bw0, mx = bx - 6 - mw;
+        chip(this, g, mx, by + 2, 'MUSTER', () => this.open({k: 'muster', prev: this.modal})); this.withTip('muster'); this.tallLast();
+        chip(this, g, bx, by + 2, 'BONDS', () => this.open({k: 'bonds', prev: this.modal})); this.withTip('bondsSheet'); this.tallLast();      // every bond in the guild (iq-m5-292, view/bondsheet.js)
+        g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 19, w - 20, 1); }}); }
     if (!sq.length) blocks.push(this.tb(g, 'Heroes beyond the Company form squads of 3 or 4 and take their own contracts.', x + 10, w - 20, FAINT, 4));
-    blocks.push({h: 28, draw: by => { const bw = Math.min(w - 20, 170), bx = Math.round(x + w/2 - bw/2); this.button(g, bx, by + 3, bw, 'THE MUSTER BOARD', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'muster', prev: this.modal}); this.withTip('muster'); this.tallLast(); }});      /* (a thumb's tap beside THE GUILD'S BONDS under it, iq-m5-290: 39 CSS px) */
-    blocks.push({h: 28, draw: by => { const bw = Math.min(w - 20, 170), bx = Math.round(x + w/2 - bw/2); this.button(g, bx, by + 3, bw, 'THE GUILD\'S BONDS', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'bonds', prev: this.modal}); this.withTip('bondsSheet'); this.tallLast(); }});      /* (a thumb's tap, iq-m5-290: the UI audit's 37 CSS px) */      // every bond in the guild (iq-m5-292, view/bondsheet.js)      // every squad, its captain and its orders (iq-m5-173)
-    for (const q of sq){ const fw = textWidth('FOLLOW') + 12, L = wrap(`${q.name}: ${squadLine(G, q)}`, w - 30 - fw);      // tap: the realm map follows the squad (iq-m5-071)
-      blocks.push({h: Math.max(22, L.length*10 + 8), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, DIM)); this.hits.push({x: x + 8, y: by, w: w - 26 - fw, h: L.length*10 + 4,      /* (a little more room round FOLLOW: a thumb's tap at SMALL on the Pro Max, iq-m5-268) */ fn: () => this.followSquadOn(q.id), tip: 'followSquad'});
+    for (const q of sq){ const fw = textWidth('FOLLOW') + 12, L = wrap(`${q.name}: ${squadLine(G, q)}`, w - 30 - fw);      // tap: the realm map follows the squad (iq-m5-071); its line straight under the heading (iq-m5-333)
+      blocks.push({h: Math.max(22, L.length*10 + 8), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, i ? DIM : CREAM)); this.hits.push({x: x + 8, y: by, w: w - 26 - fw, h: L.length*10 + 4, fn: () => this.followSquadOn(q.id), tip: 'followSquad'});
         chip(this, g, x + w - 10 - fw, by + 1, 'FOLLOW', () => this.followSquadOn(q.id)); this.withTip('followSquad'); }});
       for (const n of q.members) if (G.heroes[n] && !co.includes(n)) row(n, 'job'); }
     head('AT THE HALL', hall.length ? 'each at a job' : 'nobody yet');
