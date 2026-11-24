@@ -4,6 +4,11 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-333', date: '24 Nov', lines: [
+    'Every draught, bandage, loaf, torch, scroll and bomb is seen being used; a rest eats bread, and packs scale with the dungeon.',
+    'Tap a thing on the belt for what it did this contract. Portraits show the gear worn: helm, armour, cape, weapon, set and path.',
+    'Zoom rests in quarter steps; names over the Company in dungeons; the map\'s route keeps to its road; the feed shows five lines.',
+  ]},
   {v: 'iq-m5-332', date: '24 Nov', lines: [
     'Bonds grow between everyone in the guild: squadmates, heroes at home together, those on a Party Finder run.',
     'A pair long apart drifts back towards Neutral; a close squad does better. The bonds sheet shows each hero\'s ties.',

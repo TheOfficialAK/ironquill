@@ -12,6 +12,7 @@
    - addTips({key: tip}): the hook for new parts of the game (curios, the household, the pack) to add their own.
    - tipKeys(): every key the glossary answers (the policing checks each one).
    Pure data: nothing here draws, and nothing here touches the guild (cosmetic only). */
+import { ITEM_TIPS } from '../sim/itemuse.js';      // items made to matter (iq-m5-333)
 import { WAR_TIPS } from '../sim/warband.js';      // raiding rival halls (iq-m5-276)
 import { whole } from '../sim/numfmt.js';
 import { STRESS_TIPS } from '../sim/stress.js';
@@ -861,6 +862,7 @@ addTips({'use:g_emeritus': EM_TIPS.emHouse});      /* (the house as the Quarter'
 addTips(TOME_TIPS);      // TOMES AND DEEDS under COLLECTIONS (iq-m5-312)
 addTips(BOND_TIPS); addTips(FINDER_TIPS); addTips(RUN_TIPS); addTips(DISMISS_TIPS); addTips(PRESET_TIPS); addTips(ANNALS_TIPS);      // the Party Finder (iq-m5-211)
 addTips(TYPE_TIPS);      // armour by type (iq-m5-242)
+addTips(ITEM_TIPS);      // items made to matter, someone in a group (iq-m5-333)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
 addTips(MECH_TIPS);      // a master's ways by grade (iq-m5-226)
 addTips(BEAST_TIPS);      // the great beasts, the hunt, giants beyond the lair (iq-m5-277)
