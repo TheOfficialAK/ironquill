@@ -499,7 +499,7 @@ export function epicAfterDeep(g, run){
   // beaten: carried back to the last haven by those who would be there; the master heals and remembers them
   O.remember[O.si] = (O.remember[O.si] || 0) + 1; O.try++; O.cur = null;
   const who = O.haven >= 0 ? (P.stages[O.haven].keeper ? P.stages[O.haven].keeper.name : P.rescuers || 'the people of the haven') : P.rescuers || 'treasure hunters on the stair';
-  const many = /^\S+s\b|^\S+ \S+s\b|^the |\band\b/i.test(who);
+  const many = /\bpeople\b|^(the )?\S+s\b|^(the )?\S+ \S+s\b|\band\b/i.test(who);
   feed(g, `${P.name}: the Company is beaten in ${S.name}. ${who.replace(/^./, c => c.toUpperCase())} ${O.haven >= 0 ? `carr${many ? 'y' : 'ies'} them back to ${O.havenAt}` : `carr${many ? 'y' : 'ies'} them back out to the way in`}, part of what they found left behind. It costs them a day.`, {bad: true});
   for (const n of O.party){ const h = g.heroes[n]; if (h && h.graveUntil) T.carry = [...new Set([...(T.carry || []), n])]; }
   // beaten again and again at the same place: no use throwing themselves at it; they walk back out for now (TAKE IT ON again later)
