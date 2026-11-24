@@ -6410,3 +6410,68 @@ Check `tools/police/bonds332.mjs` (data: the sheet's row, the tips, the talk; a 
 outside it and takes its own; the odds capped; the drift to its floor and never past it; sim: 70 days from rank D, pairs
 outside the Company moved, a squad sent from the field whose way starts where it stood, no continuity break); canary: the
 old copying settle.
+
+## iq-m5-333 (24 Nov): zoom in quarters, items made to matter, portraits from the gear, the route on its road (branch `work-333`, on `work-332` at c2e9e4a)
+
+The user's queue item 3, nine parts.
+
+- **Zoom in quarter steps** (`src/main.js`): let go of a pinch and every view (dungeon, town, the Quarter, the realm map,
+  road scenes, camps) eases to the nearest quarter (0.5, 0.75, 1, 1.25 ...) inside its limits, or to its own default when
+  that is nearer (`ZSTEP`, `quarterZ`, `crispZ`); a double tap toggles the default and twice it, rounded to a quarter. The
+  old rest on a whole number of screen pixels a world pixel is gone; the Quarter's pull-back to admire rests in quarters too.
+- **The belt tight under the party panel** (`view/hud.js`): the panel (74 tall) now ends where the belt begins
+  (`partyY = beltY - 74`); the two rows' taps and the belt's share the space above the tabs evenly (40, 40 and 38), so
+  every tap keeps a thumb's size with no gap drawn.
+- **The Company's first names over their heads in a dungeon** (`view/world.js unitTop0`, `DUN_NAME`): a name tag for each
+  of the Company's own (never the parties beside it, which keep their guild's tag), eased to a third while a fight is on
+  and back after it (`dunNameA`); a tap on it follows the hero as any name tag does; kept out of the HUD's boxes.
+- **Items made to matter** (`src/sim/itemuse.js`):
+  - Packs by the dungeon's length on real contracts (`packFor`: draughts 2 + 1.2 a floor, mana draughts 1 + .7, bandages
+    2 + 1.2, bread 2 + 2, torches 1 + .7; then the Company's size, Short rations and the porters as before). Before, ten
+    draughts went into every dungeon of three floors or fewer and the party came out with about seven; now a two-floor
+    dungeon packs four and a seven-floor one ten, so a long or hard contract can run low. Test runs keep the old packs.
+  - Every use kept in the contract's record (`noteUse`, `run.ilog`, carried out as `run.result.used`) and told to the
+    view as a `use` event: a healing or mana draught, a bandage (after a fight, a fallen hero hauled up, at a night's camp),
+    bread, a torch, a scroll, the vault key, a powder bomb. Nothing random is drawn, so no outcome moves.
+  - Bread at a breather (`sim/run.js makeCamp`, `BREAD`): half a loaf a hero standing, rounded up; short of it the rest
+    mends at .65 and each loses a hundredth of mood (`hungry`), the night's supper as before with each loaf kept.
+  - Seen (`view/world.js`): the hero's pose a moment (`USE_POSE`: sipping a draught, eating, binding, reading, holding the
+    torch up, prying the gate) and a small effect by the thing (`drawUseFx`: a draught's colour rising, a bandage's turns,
+    crumbs, sparks catching, a scroll's glow, the key's glint, a fuse's smoke), over the old icon popping up.
+  - The belt: an amber line under a thing running low, red when none is left (`LOW`); a tap opens its sheet with what it
+    did this contract (`useLines`: drunk three times, 1,240 health back, by Brann and Wren; rests without enough bread).
+  - Talk: the dungeon's exchange `items` (`sim/talkrun.js`, FEATURES `iq-m5-333` run; draughts low or gone, a hungry
+    rest, bread, bandages or torches low, a draught or bandage just used, a scroll read, a bomb), 20 exchanges; the talk
+    bank's `packs` at home after a contract that ran low (`g.realm.packNote` from `sim/guild.js settle`): 11 lines,
+    7 exchanges, 2 folk, 2 keeper, 2 household.
+- **Portraits drawn from the worn gear** (`view/portrait.js heroSpec`, `gearLook`; `view/bustrig.js`): the helm by its type
+  (`sim/armourtype.js`: great helm and sallet closed, kettle hat with its brim, nasal, coif, hood, cap, a pelt, a circlet,
+  a hat), the chest piece's type for the cut of the shoulders (plate, mail, scale, brigandine, leather, studded, gambeson,
+  hide, robes, a vest) and its rarity for the collar's trim, pauldrons on plate from rare up (gilt on a legendary), the cape
+  worn (the path's colour), the weapon in hand standing over the far shoulder by its kind and rarity (sword hilt, axe,
+  mace, bow, staff with its stone, spear, dagger, lute), a glow round the bust for a legendary or ancestral piece, a set's
+  colour at the collar and down the front, and the path's brooch. Shots of the four founders in three kits, before and
+  after: `node tools/portraits333.mjs <out.png>`, `docs/shots/portraits333/before.png`, `after.png`.
+- **The HEROES list tidied** (`view/hud.js rosterSheet`): MUSTER and BONDS as small buttons on the SQUADS line (the two big
+  buttons gone), each squad's line straight under its heading, the job plate reads CHANGE JOB.
+- **The route on its road** (`sim/roadline.js laidOnRoad`, `routeLoops`; `sim/travel.js` plan's `line`, `travelLines`;
+  `view/realmmap.js`): the line drawn for the Company's way and a pursued quest's is the plan's own line with every join
+  kept (a road's bank to its landing's waypoint, which the planner's points skipped, so the line cut straight across from
+  a bank to the next bend of the river) and every out-and-back cut (a town's waypoint walked into and out of again).
+  Before, 782 of 1,428 sampled journeys looped and 118 ran off every road, river and sea lane; now none. The sim's own path
+  and hours are untouched (the line is a property no save keeps).
+- **The wagon's file** (`view/companyfile.js fileOf`, `placeIn`, `rideWords`): with the guild's wagon the leader walks
+  ahead with the standard, two ride the bench, the wounded lie in its bed, and the rest now walk beside it, level with it
+  either side (`drawFile` `beside`), not in a file behind; the Company's line on the map's card says who rides and who
+  walks. Every figure in a group on the realm map (the Company, a squad, a rival party, the wagon itself) is a tap of its
+  own (`figHits`): the group's card opens with that one named first and where they are in the file (tip `figure`).
+- **The realm feed's five lines** (`view/hud.js FEED_LINES`): the strip above the tab bar shows the latest entries in full,
+  newest at the foot, up to five lines, the older a little fainter, as the dungeon's chronicle does; the map's labels and
+  plates keep clear of it (the HUD's boxes grow with it).
+- Tips `packs`, `runningLow`, `breadRest`, `figure`; the handbook's Contracts page a row on the packs; WHAT'S NEW.
+- Checks `tools/police/ui333.mjs` (data: the zoom's quarters, the belt, the names at a third, the HEROES list, five feed
+  lines, portraits changing with the gear, the wagon's file, the packs by length; sim: real contracts at Grades II and V,
+  every use drawn kept and said on the belt's sheet), `tools/police/route333.mjs` (data: 675 journeys over every kind,
+  on foot, by coach, riverboat and ship and mixed: no loop, nothing off a road, river or sea lane); canary: a line with a
+  town's spur in it. UI audit states `supply-used`, `supply-bread`, `group-figure`, `group-figure-wagon`, `realm-feed5`.
+  `SUP=1` in `tools/gradetest.mjs` prints what the packs held and what was left.
