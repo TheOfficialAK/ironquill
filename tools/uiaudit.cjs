@@ -32,6 +32,9 @@ const STATES = [
   ['hero-sheet-path-back', `const G = q.guild, P = await import('/src/sim/pack.js'), W = window.__pathWas; if (W){ P.fixPack(G).items = W.pack; for (const [n, lv, sb, glv, gsb] of W.h){ const r = q.run.heroes.find(z => z.name === n), gg = G.heroes[n]; if (r){ r.lv = lv; r.sub = sb; } if (gg){ gg.lv = glv; if (gsb) gg.sub = gsb; else delete gg.sub; } } } window.__pathWas = null; q.hud.open({k: 'hero', id: q.run.heroes[1].id});`],
   ['item', `const it = q.run.heroes[0].gear.weapon; q.hud.open({k: 'item', it});`],
   ['supply', `q.hud.open({k: 'supply', key: 'bandage'});`],
+  ['supply-used', `const r = q.run; window.__ilog0 = [r.ilog, r.supplies.pot_hp]; r.ilog = Object.assign({}, r.ilog || {}, {pot_hp: {n: 3, healed: 1240, who: ['Brann', 'Wren']}}); r.supplies.pot_hp = 1; q.hud.open({k: 'supply', key: 'pot_hp'});`],      // what a thing did this contract, running low (iq-m5-333)
+  ['supply-bread', `const r = q.run; r.ilog = Object.assign({}, r.ilog || {}, {bread: {n: 6, hungry: 2}}); q.hud.open({k: 'supply', key: 'bread'});`],
+  ['supply-back', `const r = q.run; if (window.__ilog0){ r.ilog = window.__ilog0[0]; r.supplies.pot_hp = window.__ilog0[1]; } window.__ilog0 = null; q.hud.modal = null;`],
   ['contract', `q.hud.open({k: 'contract'});`],
   ['log', `q.hud.open({k: 'log'});`],
   ['map', `q.hud.open({k: 'map'});`],
@@ -180,6 +183,10 @@ const STATES = [
   ['group-raiders', `const P = q.raidSoon(20); q.advance(Math.max(1, P.road.leave - q.guild.clock + (P.at - P.road.leave)/2)); q.hud.open({k: 'group', unit: {k: 'raiders'}, back: 'realm'}); q.hud.note = null;`],      // (the raiders on their road, iq-m5-197)
   ['group-travellers', `q.hud.open({k: 'group', unit: {k: 'travellers', kind: 'pilgrims', n: 4, to: [1200, 1400], from: [900, 900]}, back: 'realm'});`],
   ['group-company', `q.hud.open({k: 'group', unit: {k: 'company', mode: 'camp'}, back: 'realm'});`],
+  ['group-figure', `const G = q.guild, N = Object.keys(G.heroes); window.__stab0 = G.realm.stable || 0; G.realm.stable = 2; q.hud.open({k: 'group', unit: {k: 'company', mode: 'foot', who: N[1] || N[0]}, back: 'realm'});`],      // a figure tapped in the wagon's file (iq-m5-333)
+  ['group-figure-wagon', `const G = q.guild, N = Object.keys(G.heroes); q.hud.open({k: 'group', unit: {k: 'company', mode: 'foot', who: N[1] || N[0], all: N.slice(1, 3)}, back: 'realm'}); G.realm.stable = window.__stab0 || 0;`],
+  ['realm-feed5', `const R = q.guild.realm, d = Math.floor(q.guild.clock/1800) + 1; window.__feed0 = R.feed.length; R.feed.push({day: d, text: 'Ironbark Company cleared the Sunken Cloister at Grade IV and came home with a hoard.'}, {day: d, text: 'The Ashen Cult was seen on the road north of Greywater, three wagons and a dozen hooded riders.', bad: true}, {day: d, text: 'Brann reached level 41.', good: true}, {day: d, text: 'A new lair opened in the Gloamfen: rumours of a great serpent in the reeds below Fenwick.'}); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 300));`],      // the feed's five lines at the map's foot (iq-m5-333)
+  ['realm-feed-back', `const R = q.guild.realm; if (window.__feed0 != null) R.feed.length = window.__feed0; window.__feed0 = null; q.hud.open({k: 'realm'});`],
   ['realm-rivals', `q.hud.open({k: 'realm'}); q.realm.setZoom(1); q.realm.cam = [320, 700]; q.realm.follow = false; await new Promise(r => setTimeout(r, 700));`],
   ['wall', `q.hud.open({k: 'wall', prev: {k: 'guild'}});`],
   ['request', `q.guild.realm.request = {from: 1, name: 'Sable Lantern', col: '#7a1e1a', kind: 'lend', until: q.guild.clock + 400, site: 'sexton', gold: 400, text: 'Sable Lantern asks to borrow a hero for a day for a run at Sexton Cellar. They offer 400 gold and owe the guild a favour.'}; q.hud.open({k: 'request', back: 'realm'});`],
