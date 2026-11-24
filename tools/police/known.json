@@ -95,9 +95,9 @@
   {
    "check": "live:epic journeys: the pilot played to its end",
    "case": "/a Company of 6|a party without founders/",
-   "owner": "iq-m5-333",
-   "expires": "2026-12-01",
-   "why": "On main too (the live build): a Company of six (and the policing's party without founders) is beaten in Karrowdeep's first deep and carried back to its haven for ever, never giving up; first seen in iq-m5-332's full tier. iq-m5-333 gives up after a few beatings (the Company walks back out to the trailhead, TAKE IT ON again later) and looks at why six lose where four and five win."
+   "owner": "iq-m5-334",
+   "expires": "2026-12-05",
+   "why": "A Company of six (and the policing's party without founders) loses Karrowdeep's first deep, the Lamp Road, every time where four and five win: balance, rough on purpose but six should get through. iq-m5-333 ended the endless loop (beaten three times at one stage, the Company walks back out to the trailhead, EPIC_TUNE.giveUp); iq-m5-334 looks at why six lose (the deep built bigger for six, big: 2, with the party's scaling)."
   }
  ],
  "entries": [

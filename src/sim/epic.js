@@ -52,6 +52,7 @@ export const EPIC_TUNE = {
   dull: 180,           // the longest stretch of a trek's leg, in seconds at normal speed, with nothing in it (the director keeps under it; the policing checks)
   low: .22,            // a budget this low is "running low": the Company turns back to a haven, or presses on under a Bold Charter
   wipeRest: DAY,       // the time lost when the whole party is carried back to a haven (a day)
+  giveUp: 3,           // beaten this many times at one stage, the Company walks back out to the trailhead for now (iq-m5-333: it tried for ever)
   havenRest: 6*HOUR,   // a haven's rest
   lose: 1/3,           // the share of a stage's finds left behind when they are carried out
   card: 25,            // seconds a card waits for the player before the Charter's call is taken (real time, main.js)
@@ -498,9 +499,13 @@ export function epicAfterDeep(g, run){
   // beaten: carried back to the last haven by those who would be there; the master heals and remembers them
   O.remember[O.si] = (O.remember[O.si] || 0) + 1; O.try++; O.cur = null;
   const who = O.haven >= 0 ? (P.stages[O.haven].keeper ? P.stages[O.haven].keeper.name : P.rescuers || 'the people of the haven') : P.rescuers || 'treasure hunters on the stair';
-  const many = /s$|^the |\band\b/.test(who);
+  const many = /^\S+s\b|^\S+ \S+s\b|^the |\band\b/i.test(who);
   feed(g, `${P.name}: the Company is beaten in ${S.name}. ${who.replace(/^./, c => c.toUpperCase())} ${O.haven >= 0 ? `carr${many ? 'y' : 'ies'} them back to ${O.havenAt}` : `carr${many ? 'y' : 'ies'} them back out to the way in`}, part of what they found left behind. It costs them a day.`, {bad: true});
   for (const n of O.party){ const h = g.heroes[n]; if (h && h.graveUntil) T.carry = [...new Set([...(T.carry || []), n])]; }
+  // beaten again and again at the same place: no use throwing themselves at it; they walk back out for now (TAKE IT ON again later)
+  if (O.remember[O.si] >= EPIC_TUNE.giveUp){ for (const b of BUDGETS) O.bud[b] = Math.max(O.bud[b], .5);
+    feed(g, `${P.name}: beaten ${O.remember[O.si]} times in ${S.name}, the Company will not throw itself at it again for now. It walks back out to ${trailheadName(P.from)}; the way so far is known, and TAKE IT ON in the quest book goes back in when it is stronger.`, {bad: true});
+    O.gaveUp = (O.gaveUp || 0) + 1; epicLeft(g, true); return; }
   if (O.haven >= 0){ O.si = O.haven; O.queue = [{k: 'scene', kind: 'carried'}, {k: 'rest', h: EPIC_TUNE.wipeRest, why: 'wipe'}]; O.afterWipe = O.si; }
   else { O.queue = [{k: 'scene', kind: 'carried'}, {k: 'rest', h: EPIC_TUNE.wipeRest, why: 'wipe'}]; O.si = Math.max(0, O.si - 1); O.afterWipe = O.si; }
   for (const b of BUDGETS) O.bud[b] = Math.max(O.bud[b], .5);
@@ -515,11 +520,11 @@ function payOwed(g, O, force){ const r = rates(O) || (force ? EPIC_RATE : null);
   O.paid.sXp = (O.paid.sXp || 0) + per*O.party.length; O.paid.sGold = (O.paid.sGold || 0) + gold; O.paid.sRenown = (O.paid.sRenown || 0) + rn; }
 
 /* ------------------------------------------------------------------ leaving for now, and the end */
-function epicLeft(g){ const E = fixEpics(g), O = E.on, P = EPICS[O.id]; payOwed(g, O, true);
+function epicLeft(g, quiet){ const E = fixEpics(g), O = E.on, P = EPICS[O.id]; payOwed(g, O, true);
   E.left[O.id] = {stage: O.haven >= 0 ? O.haven : 0, haven: O.haven, havenAt: O.havenAt, way: O.way.slice(), remember: Object.assign({}, O.remember), day: dayNo(g)};
   E.on = null; const T = g.realm.trip;
   g.realm.trip = {phase: 'home', place: P.from, party: T.party, carry: T.carry || [], arrived: g.clock || 0, restUntil: (g.clock || 0) + 2*HOUR, readyAt: (g.clock || 0) + 3*HOUR, why: `rests in ${trailheadName(P.from)}, back from ${P.name} for now`};
-  feed(g, `The Company walks back out of ${P.name} to ${trailheadName(P.from)}. The way to ${O.havenAt || 'the furthest haven'} is known: TAKE IT ON again in the quest book to go back in.`); }
+  if (!quiet) feed(g, `The Company walks back out of ${P.name} to ${trailheadName(P.from)}. The way to ${O.havenAt || 'the furthest haven'} is known: TAKE IT ON again in the quest book to go back in.`); }
 function epicEnd(g){ const E = fixEpics(g), O = E.on, P = EPICS[O.id], Rw = P.rewards || {}; payOwed(g, O, true);
   noteBack(g, {names: (O.party || []).filter(n => g.heroes[n]), from: 'epic', since: O.t0});      // (for the talk, iq-m5-202)
   E.done[O.id] = dayNo(g); E.walked[O.id] = true; E.on = null; E.lit[O.id] = (O.lit || 0);
