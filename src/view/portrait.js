@@ -9,6 +9,11 @@ import { paintBust, specOf, specKey, frameAt, BUST_W, BUST_H } from './bustrig.j
 import { folkLook } from './folklook.js';
 import { lookOf, coverOf } from './herolook.js';
 import { sexOf } from '../sim/life.js';
+import { typeOf, POOL } from '../sim/armourtype.js';      // the gear read for the portrait (iq-m5-333)
+import { baseOf } from '../sim/bases.js';
+import { setsWorn } from '../sim/items.js';
+import { SETS } from '../sim/setdata.js';
+import { heroSub, SUBS_OF } from '../sim/subclasses.js';
 
 const CACHE = new Map(), CAP = 400;
 const mk = (w, h) => { const c = (typeof OffscreenCanvas !== 'undefined' && typeof document === 'undefined') ? new OffscreenCanvas(w, h) : document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -26,10 +31,31 @@ export function folkSpec(p){ const n = folkLook(p), L = Object.assign({}, lookOf
   if (old){ L.face = /^f/.test(L.face) ? 'fo' : 'mo'; L.col = (p.id || '').length % 2 ? 'grey' : 'white'; }
   if (child){ L.face = 'y'; L.beard = null; L.col = L.col === 'grey' || L.col === 'white' ? 'brown' : L.col; }
   return specOf(L, n, {child}); }
-/* a hero: their look, their calling's garb, a helm by how much of the head it covers */
-export function heroSpec(h, layers){ const L = lookOf(h.name || h.cls, h.cls), hl = (layers || []).find(l => /^hh_/.test(l)), cov = hl ? coverOf(hl) : 'none';
-  const helm = cov === 'full' ? 'full' : cov === 'coif' ? 'coif' : cov === 'cap' ? 'cap' : null;
-  return specOf(L, h.cls, {helm, hat: helm ? null : undefined, mark: h.cls === 'mage' && (h.lv || 0) >= 40 ? 'circlet' : null}); }
+/* a hero: their look, their calling's garb, and since iq-m5-333 (the user: portraits drawn from the worn gear) what they
+   wear: the helm by its type (else by how much of the head the drawn helm covers), the chest piece's type for the cut
+   of the shoulders and its rarity for the trim, pauldrons on plate from rare up, the cape they wear, the weapon in hand
+   showing over the far shoulder, a legendary or ancestral glow, a set's colour at the collar and the path's brooch */
+const HELM_OF = {coif: {helm: 'coif'}, kettle: {helm: 'open', brim: 1}, nasal: {helm: 'open'}, sallet: {helm: 'full'}, great: {helm: 'full'},
+  hood: {hat: 'hood'}, cap: {hat: 'cap'}, pelt: {hat: 'pelt'}, cowl: {hat: 'hood'}, circlet: {mark: 'circlet'}, hat: {hat: 'hat'}};
+const GARB_OF = {plate: 'plate', mail: 'mail', scale: 'scale', brig: 'brig', leather: 'leather', studded: 'studded', padded: 'gambeson', gambeson: 'gambeson', hide: 'fur', robes: 'robe', vest: 'coat', mantled: 'robe'};
+const CAPE_DARK = ['#6a2a2a', '#2a3a6a', '#3e5a32', '#5a2a1e', '#4a2a5a', '#2a4a4a', '#6a4a1e', '#3a3448', '#5a1e3a'];
+const RANK = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
+const PATH_PIN = ['#e8b04a', '#6aa8f0', '#d0503a', '#7fd06a', '#b88aff', '#e896c8', '#9ae8ff', '#f2e6c0', '#c8483a'];
+export function gearLook(h){ const G = (h && h.gear) || {}, o = {}, rk = it => it ? RANK[it.rar] || 0 : -1;
+  if (G.helm){ const t = typeOf(G.helm), M = HELM_OF[t]; if (M) Object.assign(o, M); }
+  if (G.chest){ const t = typeOf(G.chest); if (GARB_OF[t]) o.garb = GARB_OF[t]; o.rar = G.chest.rar || 'com'; if (POOL.plate.includes(t) && rk(G.chest) >= 2) o.paul = 1; }
+  const w = G.weapon && baseOf(G.weapon); if (G.weapon) { o.wpn = (w && w.kind) || G.weapon.kind || 'sword'; o.wrar = G.weapon.rar || 'com'; }
+  const top = Math.max(rk(G.weapon), rk(G.chest), rk(G.helm)); if (top >= 4) o.glow = top >= 5 ? 'anc' : 'leg';
+  const st = twoSet(h); if (st && SETS[st]) o.setc = SETS[st].col;
+  const sb = heroSub(h); if (sb){ const L = SUBS_OF[h.cls] || []; o.pin = PATH_PIN[(Object.keys(SUBS_OF).indexOf(h.cls)*2 + L.indexOf(sb) + 9) % PATH_PIN.length]; }
+  return o; }
+const twoSet = h => { const W = setsWorn(h.gear || {}); return Object.keys(W).find(id => SETS[id] && W[id].length >= 2) || null; };
+export function heroSpec(h, layers){ const L = lookOf(h.name || h.cls, h.cls), hl = (layers || []).find(l => /^hh_/.test(l)), cov = hl ? coverOf(hl) : 'none', gl = gearLook(h);
+  const helm0 = cov === 'full' ? 'full' : cov === 'coif' ? 'coif' : cov === 'cap' ? 'cap' : null, helm = gl.helm || (gl.hat || gl.mark ? null : helm0);
+  const cape = (layers || []).find(l => /^hc_/.test(l));
+  return specOf(L, h.cls, {helm, hat: gl.hat || (helm ? null : undefined), mark: gl.mark || (h.cls === 'mage' && (h.lv || 0) >= 40 ? 'circlet' : null), garb: gl.garb ? {garb: gl.garb} : undefined,
+    gear: {brim: gl.brim || 0, rar: gl.rar || null, paul: gl.paul || 0, wpn: gl.wpn || null, wrar: gl.wrar || null, glow: gl.glow || null, setc: gl.setc || null, pin: gl.pin || null, cape: cape ? capeCol(h, cape) : null}}); }
+const capeCol = (h, name) => { const sb = heroSub(h); return sb ? CAPE_DARK[(Object.keys(SUBS_OF).indexOf(h.cls)*2 + (SUBS_OF[h.cls] || []).indexOf(sb)) % CAPE_DARK.length] : ({paladin: '#8a2a2a', knight: '#2a3a6a', ranger: '#3e5a32', berserker: '#5a2a1e', mage: '#2a3a7a', cleric: '#c8c0a8', rogue: '#2a2834', warlock: '#3a1e48', bard: '#7a2a3a'})[h.cls] || '#5a3a3a'; };
 /* a rival guild's member: their look and the guild's colour on a tabard over mail */
 export function rivalSpec(name, colour){ return specOf(lookOf(name), 'rival', {garb: {col: colour || '#6a6a6a'}}); }
 

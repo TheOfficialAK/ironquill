@@ -65,8 +65,8 @@ const FACE = {m: {rx: 6.4, ry: 8, jaw: 2.2}, mj: {rx: 6.8, ry: 8, jaw: 2.8}, ml:
 /* a spec from a look (view/herolook.js) and a garb: {tone, face, hair, col, beard, garb, col2 (clothes), trim, hat, helm, child} */
 export function specOf(look, garb, o = {}){ const G = Object.assign({}, GARB[garb] || GARB[o.fallback] || GARB.tf_man_a, o.garb || {});
   return {tone: SKIN[look.tone] ? look.tone : 'fair', face: FACE[look.face] ? look.face : 'm', hair: look.hair || null, col: HAIR[look.col] ? look.col : 'brown', beard: look.beard || null,
-    garb: G.garb, cloth: G.col, trim: G.trim || null, hat: o.hat !== undefined ? o.hat : (G.hat || null), helm: o.helm || null, child: !!o.child, mark: o.mark || null}; }
-export const specKey = s => [s.tone, s.face, s.hair, s.col, s.beard, s.garb, s.cloth, s.trim, s.hat, s.helm, s.child ? 1 : 0, s.mark].join('.');
+    garb: G.garb, cloth: G.col, trim: G.trim || null, hat: o.hat !== undefined ? o.hat : (G.hat || null), helm: o.helm || null, child: !!o.child, mark: o.mark || null, gear: o.gear || null}; }
+export const specKey = s => [s.tone, s.face, s.hair, s.col, s.beard, s.garb, s.cloth, s.trim, s.hat, s.helm, s.child ? 1 : 0, s.mark, s.gear ? Object.values(s.gear).join(',') : ''].join('.');
 
 /* ------------------------------------------------------------------ the bust */
 /* paint a bust: s the spec, f the frame {expr, blink, breath, open, dir} (dir 1 faces right, -1 left); returns the buffer */
@@ -80,6 +80,9 @@ export function paintBust(s, f = {}){
   else if (back && !(hat === 'helmfull')){ const reach = s.hair === 'long' ? 29 : s.hair === 'tied' ? 22 : 20;
     solid(B, dir, put, (x, y) => { if (y < hcy - 2 || y > reach) return null; const w = rx + (s.hair === 'curly' ? 2 : 1.2) - Math.max(0, y - 20)*.15; const u = (x - cx + .6)/w; return Math.abs(u) <= 1 ? {nx: u*.8, ny: .1, dk: 1} : null; }, hr, 7);
     if (s.hair === 'tied') solid(B, dir, put, ell(cx - rx - .2, hcy + 7, 1.6, 4), hr, 7); }
+  // 1b. the weapon in hand, over the far shoulder (iq-m5-333): its kind's shape, its rarity's metal, drawn before the shoulders hide its foot
+  const GR = s.gear || {};
+  if (GR.wpn) weaponBehind(put, GR.wpn, GR.wrar, 24 - (f.breath ? 1 : 0) + (s.child ? 2 : 0));
   // 2. the shoulders and the clothes
   const top = 24 - br + kid, cxT = cx - .2;
   const hw = y => { const t = Math.min(1, Math.max(0, (y - top)/5)); return (kid ? 5 : 6.2) + Math.sqrt(t)*(kid ? 6 : 8.4); };
@@ -105,7 +108,20 @@ export function paintBust(s, f = {}){
       case 'shawl': if (y < top + 5 && au > .2) put(lx, y, ramp('#8a7a6a')[tone(u*dir, -.2, .7)], 2); break;
       case 'rags': if (((lx*7 + y*3) % 11) === 0) put(lx, y, cl[3], 2); if (au < .5 && ((lx*5 + y*13) % 17) === 0) put(lx, y, ramp('#7a6a4a')[1], 2); break;
       case 'tabard': if (au < .44 && y > top + 2) put(lx, y, cl[tone(u*.5*dir, .1, .8)], 2); else if ((lx + y) % 2 === 0) put(lx, y, MAIL[2], 2); break;
+      case 'scale': if (au < .36 && y > top + 3) put(lx, y, cl[tone(u*.6*dir, .1, .8)], 2); else { const row = (y - top) % 3, off = Math.floor((y - top)/3) % 2; put(lx, y, MAIL[Math.min(3, tone(u*dir, 0, .7) + (row === 2 ? 1 : 0) + ((lx + off) % 2 === 0 && row === 0 ? -1 : 0) + 0)], 2); } break;
+      case 'brig': if (au < .82){ put(lx, y, cl[Math.min(3, tone(u*.7*dir, .1, .75))], 2); if ((lx + (y - top)*2) % 4 === 0 && y > top + 1) put(lx, y, METAL[1], 2); } else put(lx, y, METAL[Math.min(3, tone(u*dir, .1, .7))], 2); break;
+      case 'studded': put(lx, y, LEATHER[Math.min(3, tone(u*dir, .1, .7))], 2); if ((lx % 4 === 1) && ((y - top) % 4 === 2) && y > top + 1) put(lx, y, METAL[2], 2); break;
+      case 'gambeson': put(lx, y, cl[Math.min(3, tone(u*dir, .1, .7) + ((y - top) % 3 === 0 ? 1 : 0))], 2); if (Math.abs(mid) < .6 && y > top + 1) put(lx, y, cl[3], 2); break;
       default: if (Math.abs(mid) < 1.6 - (y - top)*.4 && y < top + 4) put(lx, y, sk[2], 3); break; } }
+  // 2b. what the worn gear adds over the clothes (iq-m5-333): the cape falling from the shoulders, pauldrons, the collar's
+  // trim by the chest piece's rarity or a set's colour, the path's brooch
+  if (GR.cape){ const cp = ramp(GR.cape); for (let y = top + 2; y < BUST_H; y++) for (let lx = 0; lx < BUST_W; lx++){ if (at(B, dir, lx, y) !== 2) continue; const {u} = tw(lx, y); if (Math.abs(u) > .86) put(lx, y, cp[Math.min(3, tone(u*dir, .3, .6) + 1)], 2); } put(cxT - 4, top + 2, GILT[0], 2); put(cxT + 4, top + 2, GILT[1], 2); }
+  if (GR.paul){ const pm = GR.rar === 'leg' || GR.rar === 'anc' ? GILT : GR.rar === 'epi' ? ramp('#9a7ad0') : METAL;
+    for (const sd of [-1, 1]) solid(B, dir, put, (x, y) => { const px = cxT + sd*(hw(top + 3) - 2.4), u = (x - px)/3.6, v = (y - top - 2.2)/2.6; return u*u + v*v <= 1 ? {nx: u*.8, ny: v*.8 - .2} : null; }, pm, 2, 0, BUST_W, top - 1, top + 6); }
+  { const trim = GR.setc ? ramp(GR.setc) : GR.rar === 'anc' ? GILT : GR.rar === 'leg' ? GILT : GR.rar === 'epi' ? ramp('#a07ae0') : GR.rar === 'rar' ? ramp('#7aa8e8') : null;
+    if (trim) for (let lx = 0; lx < BUST_W; lx++){ const y = top + 1 + (s.garb === 'robe' ? 0 : 0); if (at(B, dir, lx, y) !== 2) continue; const {u} = tw(lx, y); if (Math.abs(u) < .55) put(lx, y, trim[Math.abs(u) < .3 ? 1 : 2], 2); }
+    if (GR.setc){ const sc = ramp(GR.setc); for (let y = top + 3; y < BUST_H; y++){ const lx = Math.round(cxT - 3.6); if (at(B, dir, lx, y) === 2) put(lx, y, sc[(y % 2) + 1], 2); } } }
+  if (GR.pin){ const pc = ramp(GR.pin), bx = Math.round(cxT + 3), by = top + 4; if (at(B, dir, bx, by) === 2){ put(bx, by, pc[0], 11); put(bx + 1, by, pc[1], 11); put(bx, by + 1, pc[2], 11); put(bx + 1, by + 1, pc[3], 11); } }
   // 3. the neck (with the jaw's shadow under the chin)
   solid(B, dir, put, (x, y) => { const nw = kid ? 2.4 : 3; if (y < hcy + ry - 3 || y >= top + 2 || Math.abs(x - cx + .3) > nw) return null; const u = (x - cx + .3)/nw; return {nx: u*.7, ny: 0, dk: y < hcy + ry ? 1 : 0}; }, sk, 3);
   // 4. the head: a lit solid, the jaw a little squarer for some faces; the ear on the side away from the face
@@ -155,7 +171,7 @@ export function paintBust(s, f = {}){
       if (on){ const u = (x - cx)/rx; put(lx, y, hr[Math.min(3, tone(u*dir, .3, .8) + dk)], 8); } } }
   if (mouthFn) mouthFn();      // the mouth over the beard, so a smile shows through a moustache
   // 7. the hair over the head (by its style; cut by a hat or helm)
-  const capped = hat === 'helm' || hat === 'helmfull' || hat === 'hat' || hat === 'straw' || hat === 'cap' || hat === 'feather' || hat === 'kerchief' || hoodish || hat === 'coif';
+  const capped = hat === 'helm' || hat === 'helmfull' || hat === 'hat' || hat === 'straw' || hat === 'cap' || hat === 'pelt' || hat === 'feather' || hat === 'kerchief' || hoodish || hat === 'coif';
   if (s.hair && s.hair !== 'bald' && hat !== 'helmfull' && !hoodish && hat !== 'coif'){
     const hl = (x) => { const side = (x - fx)/rx; return hcy - ry*.42 + Math.max(0, -side)*3.4 + (s.hair === 'wavy' || s.hair === 'long' ? .6 : 0); };
     const extra = s.hair === 'curly' ? 1.4 : s.hair === 'crop' || s.hair === 'mohawk' ? .3 : .8;
@@ -178,9 +194,10 @@ export function paintBust(s, f = {}){
     solid(B, dir, put, (x, y) => { const o = ell(cx, hcy, rx + 1, ry + 1)(x, y); if (!o || y > low) return null; return hat === 'coif' && (Math.round(x) + y) % 2 ? {nx: o.nx, ny: o.ny, dk: 1} : o; }, mt, 10);
     if (hat === 'coif') solid(B, dir, put, (x, y) => { if (y < hcy || y > hcy + ry + 2) return null; const u = (x - cx)/(rx + 1); if (Math.abs(u) > 1 || Math.abs(u) < .64 && y < hcy + ry - 1) return null; return {nx: u, ny: .2, dk: (Math.round(x) + y) % 2}; }, MAIL, 10);
     if (hat === 'helmfull'){ for (let lx = Math.round(fx - 4); lx <= Math.round(fx + 3); lx++){ put(lx, ey, EYE, 10); put(lx, ey + 1, METAL[3], 10); } put(fx + 3, ey - 1, METAL[0], 10); for (let y = ey + 3; y < hcy + ry - 1; y += 2) put(fx + .5, y, METAL[3], 10); }
-    else if (hat === 'helm'){ for (let y = hcy - 3; y < ey + 4; y++) put(fx + .2, y, METAL[y < hcy - 1 ? 1 : 2], 10); for (let lx = Math.round(cx - rx); lx <= Math.round(cx + rx); lx++) put(lx, hcy - 2, METAL[3], 10); } }
-  else if (hat === 'hat' || hat === 'straw' || hat === 'feather' || hat === 'cap' || hat === 'kerchief'){ const hc = hat === 'straw' ? ramp('#d8b860') : hat === 'kerchief' ? ramp(s.cloth === '#8a6a3a' ? '#c86a4a' : '#d8c8a0') : hat === 'cap' ? ramp('#5a4a3a') : ramp(s.cloth);
-    const crownY = hat === 'kerchief' || hat === 'cap' ? hcy - 3 : hcy - 4;
+    else if (hat === 'helm'){ for (let y = hcy - 3; y < ey + 4; y++) put(fx + .2, y, METAL[y < hcy - 1 ? 1 : 2], 10); for (let lx = Math.round(cx - rx); lx <= Math.round(cx + rx); lx++) put(lx, hcy - 2, METAL[3], 10);
+      if (GR.brim) for (let lx = Math.round(cx - rx - 2); lx <= Math.round(cx + rx + 2); lx++){ put(lx, hcy - 2, METAL[lx < cx ? 1 : 2], 10); put(lx, hcy - 1, METAL[3], 10); } } }
+  else if (hat === 'hat' || hat === 'straw' || hat === 'feather' || hat === 'cap' || hat === 'kerchief' || hat === 'pelt'){ const hc = hat === 'pelt' ? FUR : hat === 'straw' ? ramp('#d8b860') : hat === 'kerchief' ? ramp(s.cloth === '#8a6a3a' ? '#c86a4a' : '#d8c8a0') : hat === 'cap' ? ramp('#5a4a3a') : ramp(s.cloth);
+    const crownY = hat === 'kerchief' || hat === 'cap' || hat === 'pelt' ? hcy - 3 : hcy - 4;
     solid(B, dir, put, (x, y) => { const o = ell(cx - .2, hcy - 1, rx + .9, ry)(x, y); return o && y <= crownY ? o : null; }, hc, 10);
     if (hat === 'hat' || hat === 'straw' || hat === 'feather'){ const by = crownY + 1; for (let lx = Math.round(cx - rx - 2.5); lx <= Math.round(cx + rx + 2.5); lx++){ put(lx, by, hc[lx < cx ? 1 : 2], 10); put(lx, by + 1, hc[3], 10); }
       for (let lx = Math.round(cx - rx + 1); lx <= Math.round(cx + rx - 1); lx++) put(lx, crownY - 4, hc[0], 10);
@@ -194,8 +211,30 @@ export function paintBust(s, f = {}){
   for (let y = 0; y < B.h; y++) for (let x = 0; x < W; x++){ const i = (y*W + x)*4; if (D[i + 3]) continue; let best = -1, bi = 0;
     for (const [dx, dy, pr] of [[0, 1, 3], [0, -1, 1], [1, 0, 2], [-1, 0, 2]]){ const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= B.h) continue; const j = (Y*W + X)*4; if (D[j + 3] && pr > best){ best = pr; bi = j; } }
     if (best < 0) continue; const k = best === 3 ? .5 : best === 1 ? .38 : .44; out[i] = D[bi]*k + 6; out[i + 1] = D[bi + 1]*k + 4; out[i + 2] = D[bi + 2]*k + 12; out[i + 3] = 255; }
+  // 10. a legendary's or an ancestral's glow round the whole bust (iq-m5-333): a soft halo on the bare wall beside it
+  if (GR.glow){ const gc = hx(GR.glow === 'anc' ? '#ffcf5a' : '#f39a48'), O2 = new Uint8ClampedArray(out);
+    for (let y = 0; y < B.h; y++) for (let x = 0; x < W; x++){ const i = (y*W + x)*4; if (out[i + 3]) continue; let d = 9;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++){ const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= B.h) continue; if (out[(Y*W + X)*4 + 3]) d = Math.min(d, Math.max(Math.abs(dx), Math.abs(dy))); }
+      if (d <= 2){ O2[i] = gc[0]; O2[i + 1] = gc[1]; O2[i + 2] = gc[2]; O2[i + 3] = d === 1 ? 80 : 30; } }
+    B.d = O2; return B; }
   B.d = out; return B;
 }
+/* the weapon in hand, standing up behind the far shoulder (iq-m5-333): by its kind, in its rarity's metal; top is the
+   shoulders' line (what is below it the shoulders cover) */
+const WMET = {com: R4('#d8dce4', '#a8aebc', '#767c8e', '#4a5062'), unc: R4('#e4ecf4', '#b8c4d4', '#8090a8', '#4c5870'), rar: R4('#dceaff', '#9ec0f0', '#5a80c0', '#2e4880'), epi: R4('#f0dcff', '#c8a0f0', '#8a5ac8', '#523080'), leg: R4('#ffe4b8', '#f3a85a', '#c0702a', '#7a4218'), anc: R4('#fff6c8', '#ffcf5a', '#c8962a', '#7a5418')};
+const WOOD = R4('#c89a62', '#9a6e40', '#6e4a28', '#462e18');
+function weaponBehind(put, kind, rar, top){ const M = WMET[rar] || WMET.com, P = 12;
+  const line = (x0, y0, x1, y1, c) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) put(x0 + (x1 - x0)*i/n, y0 + (y1 - y0)*i/n, c, P); };
+  if (kind === 'bow'){ for (let y = 4; y < top + 6; y++){ const t = (y - 4)/(top + 2), x = 3.5 + Math.sin(t*Math.PI)*-2.2 + 3; put(x, y, WOOD[y < 10 ? 0 : 1], P); put(x + 1, y, WOOD[2], P); } for (let y = 5; y < top + 4; y++) put(7.5 + (y - 5)*.02, y, hx('#e8e0c8'), P); return; }
+  if (kind === 'staff' || kind === 'wand'){ line(5, 4, 5, top + 6, WOOD[1]); line(6, 5, 6, top + 6, WOOD[2]); put(4, 3, M[0], P); put(5, 2, M[0], P); put(6, 3, M[1], P); put(5, 3, hx(rar === 'leg' || rar === 'anc' ? '#ffcf5a' : '#9ae8ff'), P); put(5, 4, M[2], P); return; }
+  if (kind === 'lute' || kind === 'harp'){ line(5, 8, 7, top + 4, WOOD[1]); put(4, 6, WOOD[0], P); put(5, 6, WOOD[2], P); put(4, 7, M[1], P); put(6, 7, M[1], P); return; }
+  if (kind === 'axe'){ line(8, 6, 6, top + 6, WOOD[1]); for (let y = 5; y < 11; y++) for (let x = 3; x < 8; x++) if (x - 3 > Math.abs(y - 8) - 1) put(x, y, M[x < 5 ? 0 : x < 7 ? 1 : 2], P); return; }
+  if (kind === 'mace' || kind === 'hammer' || kind === 'maul'){ line(7, 8, 6, top + 6, WOOD[1]); for (let y = 4; y < 9; y++) for (let x = 5; x < 10; x++) put(x, y, M[(x + y) % 3 === 0 ? 0 : x < 7 ? 1 : 2], P); if (kind === 'mace') put(9, 6, M[0], P); return; }
+  if (kind === 'spear' || kind === 'polearm' || kind === 'halberd'){ line(6, 6, 6, top + 6, WOOD[1]); put(6, 2, M[0], P); put(6, 3, M[0], P); put(5, 4, M[1], P); put(7, 4, M[2], P); put(6, 4, M[1], P); put(6, 5, M[2], P); return; }
+  if (kind === 'dagger'){ line(5, top - 4, 6, top + 2, M[1]); put(5, top - 5, M[0], P); line(4, top + 1, 7, top + 1, M[2]); line(6, top + 2, 6, top + 4, LEATHER[1]); return; }
+  // a sword (and anything else with a blade): the hilt over the shoulder, its guard and pommel
+  line(7, top - 3, 6, top + 6, LEATHER[1]); line(4, top - 3, 10, top - 3, M[1]); put(7, top - 6, M[0], P); put(7, top - 5, LEATHER[2], P); put(7, top - 4, LEATHER[1], P);
+  if (rar === 'leg' || rar === 'anc') put(7, top - 6, hx('#ffcf5a'), P); }
 
 /* ------------------------------------------------------------------ the rhythm of a face (blink, breath, speech) */
 const hs = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
