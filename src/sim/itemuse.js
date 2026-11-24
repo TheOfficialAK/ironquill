@@ -5,6 +5,7 @@
    contract's record (run.ilog) and told to the view as a 'use' event (the hero's pose and a small effect, view/world.js
    useFx), never a random number drawn, so nothing it adds changes what happens.
    useLines: the record in words, for the belt's sheet ("what it did this contract"). */
+import { whole } from './numfmt.js';
 export const PACK = {base: {pot_hp: 2, pot_mp: 1, bandage: 2, bread: 2, torch: 1}, per: {pot_hp: 1.2, pot_mp: .7, bandage: 1.2, bread: 2, torch: .7}};
 export const LOW = {pot_hp: 2, bandage: 1, bread: 2, torch: 1};      // the count at or under which the party is running low (the belt's colour, the talk)
 export const BREAD = {per: .5, hungry: .65, mood: .01};      // a breather's loaves a hero standing (rounded up); without, mending at this share and a little mood lost
@@ -16,7 +17,7 @@ export function noteUse(run, k, h, o = {}){
   if (h && run.events) run.events.push({type: 'use', k, id: h.id, x: h.x, y: h.y, n: o.healed || 0});
   if (run.floorIdx != null) e.last = run.t;
   return e; }
-const n0 = v => Math.round(v || 0).toLocaleString('en-GB');
+const n0 = v => whole(v || 0);
 const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`;
 export function useLines(run, k){ const e = (run.ilog || {})[k], left = (run.supplies || {})[k] || 0, low = LOW[k] != null && left <= LOW[k];
   const out = [];

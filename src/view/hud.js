@@ -1211,7 +1211,7 @@ export class Hud {
         g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 19, w - 20, 1); }}); }
     if (!sq.length) blocks.push(this.tb(g, 'Heroes beyond the Company form squads of 3 or 4 and take their own contracts.', x + 10, w - 20, FAINT, 4));
     for (const q of sq){ const fw = textWidth('FOLLOW') + 12, L = wrap(`${q.name}: ${squadLine(G, q)}`, w - 30 - fw);      // tap: the realm map follows the squad (iq-m5-071); its line straight under the heading (iq-m5-333)
-      blocks.push({h: Math.max(22, L.length*10 + 8), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, i ? DIM : CREAM)); this.hits.push({x: x + 8, y: by, w: w - 26 - fw, h: L.length*10 + 4, fn: () => this.followSquadOn(q.id), tip: 'followSquad'});
+      blocks.push({h: Math.max(22, L.length*10 + 8), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, DIM)); this.hits.push({x: x + 8, y: by, w: w - 26 - fw, h: L.length*10 + 4, fn: () => this.followSquadOn(q.id), tip: 'followSquad'});
         chip(this, g, x + w - 10 - fw, by + 1, 'FOLLOW', () => this.followSquadOn(q.id)); this.withTip('followSquad'); }});
       for (const n of q.members) if (G.heroes[n] && !co.includes(n)) row(n, 'job'); }
     head('AT THE HALL', hall.length ? 'each at a job' : 'nobody yet');

@@ -6468,7 +6468,7 @@ The user's queue item 3, nine parts.
 - **The realm feed's five lines** (`view/hud.js FEED_LINES`): the strip above the tab bar shows the latest entries in full,
   newest at the foot, up to five lines, the older a little fainter, as the dungeon's chronicle does; the map's labels and
   plates keep clear of it (the HUD's boxes grow with it).
-- Tips `packs`, `runningLow`, `breadRest`, `figure`; the handbook's Contracts page a row on the packs; WHAT'S NEW.
+- Tips `packs`, `runningLow`, `breadRest`, `figure`; the handbook's Contracts page names the belt; WHAT'S NEW; the sound engine keeps `hungry` silent.
 - Checks `tools/police/ui333.mjs` (data: the zoom's quarters, the belt, the names at a third, the HEROES list, five feed
   lines, portraits changing with the gear, the wagon's file, the packs by length; sim: real contracts at Grades II and V,
   every use drawn kept and said on the belt's sheet), `tools/police/route333.mjs` (data: 675 journeys over every kind,
