@@ -106,7 +106,7 @@ export const HANDBOOK = [
     [['contract', "Make the site the next stop, or leave it to the Steward; watch it under COMPANY."],
      ['lairDoor', "At a lair door, while you watch, a card asks GO IN or FALL BACK."],
      ['carriedOut', "A party that all goes down is carried out by others for a share of the haul."],
-     ['tenants', "The first clear pays most renown and a trophy; a cleared dungeon fills again after about a week, sometimes with new tenants."]]],
+     ['tenants', "The first clear pays most renown and a trophy; a cleared dungeon fills again after about a week, sometimes with new tenants."]],
     "COMPANY while a contract is under way (the belt: what each thing in the packs did); a site's sheet on the realm map.",
     'tab:company'),
   P('tactics', 'How the party fights',

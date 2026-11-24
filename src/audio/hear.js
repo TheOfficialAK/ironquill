@@ -13,7 +13,7 @@ export const EVENT_SOUND = {
   dmg: e => (e.crit || e.blocked || e.immune) && !e.immune ? {k: 'hit', o: {crit: !!e.crit, blocked: !!e.blocked}} : null,      /* (an ordinary hit is the blow already heard) */
   skill: e => ({k: 'spell', o: {el: (SPELLS[e.sid] || [])[0] || 'arcane'}}), heal: e => ({k: 'heal'}), auramend: e => ({k: 'heal'}),
   levelup: e => ({k: 'levelup'}), equip: e => e.rar && /rar|epi|leg|anc/.test(e.rar) ? {k: 'loot', o: {rar: e.rar}} : {k: 'page'}, loot: e => e.drop && /rar|epi|leg|anc/.test(e.drop.rar) ? {k: 'loot', o: {rar: e.drop.rar}} : null,
-  coins: e => ({k: 'coins'}), gold: e => ({k: 'coins'}), vaultopen: e => ({k: 'coins'}), give: e => ({k: 'page'}), supply: e => ({k: 'page'}), use: e => ({k: 'page'}), hungry: null /* (a rest short of bread: its loaf icon only, iq-m5-333) */,
+  coins: e => ({k: 'coins'}), gold: e => ({k: 'coins'}), vaultopen: e => ({k: 'coins'}), give: e => ({k: 'page'}), supply: e => ({k: 'page'}), use: e => ({k: 'page'}), hungry: () => null /* (a rest short of bread: its loaf icon only, iq-m5-333) */,
   die: e => ({k: 'thud'}), trap: e => ({k: 'trap'}), slam: e => ({k: 'spell', o: {el: 'earth'}}), smash: e => ({k: 'spell', o: {el: 'earth'}}), land: e => ({k: 'spell', o: {el: 'earth'}}),
   burst: e => ({k: 'spell', o: {el: 'fire'}}), emberlance: e => ({k: 'spell', o: {el: 'fire'}}), bolt: e => ({k: 'spell', o: {el: 'storm'}}), chain: e => ({k: 'spell', o: {el: 'storm'}}),
   pull: e => ({k: 'spell', o: {el: 'void'}}), leap: e => ({k: 'spell', o: {el: 'wind'}}), stealth: e => ({k: 'spell', o: {el: 'shadow'}}), fiend: e => ({k: 'spell', o: {el: 'shadow'}}),
