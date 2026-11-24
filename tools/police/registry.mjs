@@ -156,7 +156,9 @@ import * as WC321 from './wrapcol321.mjs';      // a wrapped line keeps its colo
 import * as Q317B from './quests317b.mjs';      // quests in hand: the book and the limit count the same (iq-m5-317b)
 import * as SLOTS314 from './skillslots314.mjs';
 import * as SLOTS331 from './slots331.mjs';
-import * as BONDS332 from './bonds332.mjs';      // bonds for every member, squads to a hunt from the field (iq-m5-332)
+import * as BONDS332 from './bonds332.mjs';
+import * as ROUTE333 from './route333.mjs';      // the realm map's route line laid on its road (iq-m5-333)
+import * as UI333 from './ui333.mjs';      // iq-m5-333's view and items checks      // bonds for every member, squads to a hunt from the field (iq-m5-332)
 import * as PASSIVE318 from './passive318.mjs';      // passives always on, never in a slot (iq-m5-318)      // the four skill slots in the player's hands (iq-m5-314)
 import * as SIGHTS309 from './sights309.mjs';      // sights by the roads and the south's hamlets (iq-m5-309)
 import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS, read only (iq-m5-292)      // the user's points of 14 Nov: the quest book found, the master read whole, watched scenes at the game's pace, no squad cutscene, carried out, INSTINCTS (iq-m5-289)
@@ -256,6 +258,7 @@ export function registry(o = {}){
     ['data', 'skill slots: set down stays free, carry fills, a chosen slot replaced (iq-m5-314)', () => SLOTS314.data()],
     ['data', 'skill slots: a fifth at level 40, a sixth at 80, locked slots shown (iq-m5-331)', () => SLOTS331.data()], ['sim', 'skill slots: six skills taken into a fight at level 85 and used (iq-m5-331)', () => SLOTS331.sim()],
     ['data', 'bonds for every member: the settle merges its own pairs, the squads\' odds capped, the drift, the sheet (iq-m5-332)', () => BONDS332.data()], ['sim', 'bonds for every member: pairs outside the Company, a squad sent to a hunt from the field by the roads (iq-m5-332)', () => BONDS332.sim()],
+    ['data', 'the route line laid on its road: no loops, no shortcut, every kind of journey (iq-m5-333)', () => ROUTE333.data()], ['data', 'iq-m5-333: zoom in quarters, the belt, the names over heads, the HEROES list, the wagon\'s file, the feed\'s five lines, portraits from the gear (iq-m5-333)', () => UI333.data()], ['sim', 'items made to matter: every use seen, bread at camp, packs by the dungeon\'s length, each item\'s record (iq-m5-333)', () => UI333.sim()],
     ['data', 'passives always on: never in a slot, applied when not carried (iq-m5-318)', () => PASSIVE318.data()],
     ['static', 'a wrapped line keeps its colour (iq-m5-321)', () => WC321.staticCheck()],
     ['data', 'the Master Emeritus: the family, the house and the talk (iq-m5-321)', () => EM321.data()], ['world', 'the Master Emeritus at the high table: each seat kept for its own (iq-m5-321)', () => EM321.seats()], ['world', 'the Master Emeritus\'s family in the Quarter: Jovane never far from her mother, their house their own (iq-m5-321)', () => EM321.world()],

@@ -37,6 +37,8 @@ function edges(){
   for (const S of SEA_LANES) for (let i = 0; i + 1 < S.ports.length; i++){ const a = S.ports[i], b = S.ports[i + 1]; add(a, b, 'ship', stretch(S.pts, a, b)); }
   return EDGES;
 }
+/* every line a journey can be laid along, with its mode (the policing: tools/police/route333.mjs, iq-m5-333) */
+export const travelLines = () => edges().map(e => ({a: e[0], b: e[1], mode: e[2], pts: e[3], under: e[7] === 'underway'}));
 function nearest(pts, p){ let best = 0, bd = Infinity; pts.forEach((q, i) => { const d = dist(q, p); if (d < bd){ bd = d; best = i; } }); return best; }
 
 /* the going by the ground a road crosses (the user's note, 28 Oct): fen tracks and mountain passes are slow, ash
@@ -90,15 +92,16 @@ function plan0(g, a, b, paid, priceK, startPt, endPt, avoid){
   // the short walk from where they are to the first node, and from the last node to where they are going
   if (startPt && dist(startPt, NODES[a]) > .5) steps.unshift([null, a, 'foot', [startPt, NODES[a]], 0, dist(startPt, NODES[a]), goingOf([startPt, NODES[a]])]);
   if (endPt && dist(endPt, NODES[b]) > .5) steps.push([b, null, 'foot', [NODES[b], endPt], 0, dist(NODES[b], endPt), goingOf([NODES[b], endPt])]);
-  const pts = [steps.length ? steps[0][3][0] : NODES[a]], legs = []; let hours = 0, fare = 0, len = 0;
+  const pts = [steps.length ? steps[0][3][0] : NODES[a]], line = [pts[0]], legs = []; let hours = 0, fare = 0, len = 0;      /* (line: the same with every join kept, a road's bank to its landing's waypoint, for the map's drawing only, iq-m5-333) */
   for (const e of steps){ const [ea, eb, mode, epts, dir, hl, go] = e, el = pathLen(epts), eh = edgeHours(g, mode, hl, dir, go)*roadK(g, ea, eb, mode)*(mode === 'foot' || mode === 'coach' ? roadTrue(g, ea, eb) : 1) + (legs.length && legs[legs.length - 1].mode !== mode && mode !== 'foot' ? TRAVEL[mode].board : !legs.length && mode !== 'foot' ? TRAVEL[mode].board : 0);
     for (let i = 1; i < epts.length; i++) pts.push(epts[i]);
+    { const L0 = line[line.length - 1]; if (epts.length && dist(L0, epts[0]) > .5) line.push(epts[0]); for (let i = 1; i < epts.length; i++) line.push(epts[i]); }
     const last = legs[legs.length - 1];
     if (last && last.mode === mode){ last.h += eh; last.l += el; } else legs.push({mode, h: eh, l: el});
     hours += eh; len += el; fare += mode === 'foot' ? 0 : eh*TRAVEL[mode].fare*(priceK || 1); }
   // each leg's share of the time and of the distance, so the map can place the Company and show how it travels
   let th = 0, tl = 0; for (const L of legs){ L.t0 = hours ? th/hours : 0; L.l0 = len ? tl/len : 0; th += L.h; tl += L.l; L.t1 = hours ? th/hours : 1; L.l1 = len ? tl/len : 1; L.h = Math.round(L.h*10)/10; delete L.l; }
-  return {pts, legs, hours: Math.round(hours*10)/10, fare: Math.round(fare)};
+  return {pts, line, legs, hours: Math.round(hours*10)/10, fare: Math.round(fare)};
 }
 /* where along the path (a share of its length) the Company is at a share f of the trip's time, and how it travels */
 export function legAt(legs, f){

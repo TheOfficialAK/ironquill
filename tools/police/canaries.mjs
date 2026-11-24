@@ -18,6 +18,7 @@ import * as Q317B from './quests317b.mjs';      // quests in hand (iq-m5-317b)
 import * as SLOTS314 from './skillslots314.mjs';
 import * as SLOTS331 from './slots331.mjs';
 import * as BONDS332 from './bonds332.mjs';
+import * as ROUTE333 from './route333.mjs';      // the route line laid on its road (iq-m5-333)
 import * as PASSIVE318 from './passive318.mjs';      // passives always on (iq-m5-318)      // the four skill slots (iq-m5-314)
 import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS (iq-m5-292)      // the cloud's save decisions (iq-m5-289)
 import * as QL306 from './lights306.mjs';
@@ -172,6 +173,7 @@ export const CANARIES = [
   {name: 'quests in hand are all in the book', guards: 'sim:quests in hand: every open quest in the book, one count (iq-m5-317b)', fn: async () => (await Q317B.canary()) ? [] : fail('quests in hand are all in the book', 'a quest book that leaves out the legends the Company holds was not caught.', 'tools/police/quests317b.mjs')},
   {name: 'skill slots hold', guards: 'data:skill slots: set down stays free, carry fills, a chosen slot replaced (iq-m5-314)', fn: async () => (await SLOTS314.canary()) ? [] : fail('skill slots hold', 'a Steward that picks back a skill set down was not caught.', 'tools/police/skillslots314.mjs')},
   {name: 'skill slots open at 40 and 80', guards: 'data:skill slots: a fifth at level 40, a sixth at 80, locked slots shown (iq-m5-331)', fn: async () => (await SLOTS331.canary()) ? [] : fail('skill slots open at 40 and 80', 'a loadout held to four at every level was not caught.', 'tools/police/slots331.mjs')},
+  {name: 'a route that loops into a town and back', guards: 'data:the route line laid on its road: no loops, no shortcut, every kind of journey (iq-m5-333)', fn: async () => (await ROUTE333.canary()) ? [] : fail('a route that loops into a town and back', 'a line with a town\'s spur in it was not caught, or the same line laid still looped.', 'tools/police/route333.mjs')},
   {name: 'a squad\'s settle keeps other bonds', guards: 'data:bonds for every member: the settle merges its own pairs, the squads\' odds capped, the drift, the sheet (iq-m5-332)', fn: async () => (await BONDS332.canary()) ? [] : fail('a squad\'s settle keeps other bonds', 'a settle copying the run\'s bonds over the guild\'s was not caught.', 'tools/police/bonds332.mjs')},
   {name: 'passives always on', guards: 'data:passives always on: never in a slot, applied when not carried (iq-m5-318)', fn: async () => (await PASSIVE318.canary()) ? [] : fail('passives always on', 'a loadout that puts a passive in a slot was not caught.', 'tools/police/passive318.mjs')},
   {name: 'the guild\'s bonds read right', guards: 'sim:the guild\'s bonds read right against the save (iq-m5-292)', fn: async () => (await BONDS292.canary()) ? [] : fail('the guild\'s bonds read right', 'a reader that drops a bond, misreads a word or writes to the guild was not caught.', 'tools/police/bonds292.mjs')},

@@ -228,3 +228,22 @@ export function roadFaults(){ const out = [], seen = new Set(); let curved = 0, 
   for (const rd of ROADS) for (let i = 0; i + 1 < rd.length; i++){ const a = rd[i], b = rd[i + 1], k = keyOf(a, b); if (seen.has(k)) continue; seen.add(k); n++;
     const p = roadLine(a, b); if (p.length > 2) curved++; if (p.length > 2 && !sound(a < b ? a : b, a < b ? b : a, a < b ? p : p.slice().reverse(), false, true)) out.push(`the road ${a} to ${b} breaks the land's rules`); }
   return {faults: out, curved, n}; }
+/* a journey's line laid on its road for the map (iq-m5-333, the user: the route line looped into a town's waypoint and
+   back, and ran across country): every out-and-back along the way cut (a stretch that comes back within ROUTE_LAY.near
+   of where it was after more than ROUTE_LAY.span along the line: a town's spur, a waypoint passed through and walked
+   back), the points kept as the planner laid them along the roads, rivers and sea lanes, so nothing is drawn off them.
+   Pure, never the sim's own path: the hours, legs and fare are carried over as they were */
+export const ROUTE_LAY = {near: 2, span: 4};
+export function laidOnRoad(pts){
+  if (!pts || pts.length < 3) return pts; const P = pts.map(p => [p[0], p[1]]);
+  for (let pass = 0; pass < 8; pass++){ let cut = false;
+    for (let a = 0; a < P.length - 2 && !cut; a++){ let along = 0;
+      for (let b = a + 1; b < P.length; b++){ along += dist(P[b], P[b - 1]); if (along > ROUTE_LAY.span && dist(P[a], P[b]) < ROUTE_LAY.near){ let far = b; for (let c = b + 1, al = along; c < P.length; c++){ al += dist(P[c], P[c - 1]); if (dist(P[a], P[c]) < ROUTE_LAY.near) far = c; else if (dist(P[a], P[c]) > 40) break; } P.splice(a + 1, far - a); cut = true; break; } } }
+    if (!cut) break; }
+  for (const k of ['hours', 'legs', 'fare', 'door']) if (pts[k] !== undefined) P[k] = pts[k];
+  return P; }
+/* the loops left in a drawn line (the policing, tools/police/route333.mjs, and its canary): each a stretch that comes back
+   within ROUTE_LAY.near of where it was after more than ROUTE_LAY.span along the line */
+export function routeLoops(P){ const out = []; if (!P) return out;
+  for (let a = 0; a < P.length - 2; a++){ let along = 0; for (let b = a + 1; b < P.length; b++){ along += dist(P[b], P[b - 1]); if (along > ROUTE_LAY.span && dist(P[a], P[b]) < ROUTE_LAY.near){ out.push({at: P[a], along}); a = b; break; } } }
+  return out; }

@@ -40,7 +40,7 @@ import { hallStage } from '../sim/hallgrid.js';
 import { theCamp } from '../sim/camps.js';
 import { couriersOut, courierAt } from '../sim/couriers.js';
 import { errandsOut, errandAt, ROLES as HROLES } from '../sim/household.js';
-import { roadSegs, routeLine, lineAt } from '../sim/roadline.js';
+import { roadSegs, routeLine, lineAt, laidOnRoad } from '../sim/roadline.js';
 import { mapCrossings, mapLandings, deckZ, placeStreets, siteSpot, roadNear, waterAt } from '../world/crossings.js';      // where the roads and streets cross water: bridges, ferries, causeways (iq-m5-067b)
 import { SITE_SET, SETTINGS } from '../sim/settings.js';      // the newer dungeons' pictures by their setting (iq-m5-067)      // the roads' own lines (iq-m5-067)
 import { routeNodes } from '../sim/realm.js';
@@ -1626,8 +1626,9 @@ export class RealmMap {
         const key = from + '>' + ((nextStop(g) || {}).place || '') + '>' + Math.floor((g.clock || 0)/ROUTE.every);
         if (this._rtKey !== key){ this._rtKey = key; let to = (nextStop(g) || {}).place; if (!to){ try { const sp = stewardPreview(g); to = sp && !sp.stay ? sp.place : null; } catch (e) { to = null; } }
           this._rtTo = to; this._rtPts = to && to !== from ? (() => { try { return pathBetween(from, to, g); } catch (e) { return null; } })() : null;
-          { const C0 = theCamp(g); if (this._rtPts && this._rtPts.length && C0 && from === C0.id && this.world){ const p0 = this._rtPts; this._rtPts = Object.assign(p0.map(z => z.slice()), {hours: p0.hours, legs: p0.legs, fare: p0.fare}); this._rtPts[0] = this.campSpot(C0).slice(); } } }      /* (from the forward camp where it is drawn, iq-m5-323) */
-        if (this._rtPts && this._rtPts.length > 1){ ways.push({pts: this._rtPts, col: ROUTE.co}); if (this._rtHrs == null || this._rtHk !== key){ this._rtHk = key; this._rtHrs = (() => { try { return legHours(g, this._rtPts); } catch (e) { return 0; } })(); } this.coWay = {pts: this._rtPts, to: this._rtTo, hrs: this._rtHrs}; } }
+          { const C0 = theCamp(g); if (this._rtPts && this._rtPts.length && C0 && from === C0.id && this.world){ const p0 = this._rtPts; this._rtPts = Object.assign(p0.map(z => z.slice()), {hours: p0.hours, legs: p0.legs, fare: p0.fare}); this._rtPts[0] = this.campSpot(C0).slice(); } }
+          { const R0 = this._rtPts; this._rtLay = R0 && R0.length > 1 ? laidOnRoad(R0.line && R0.line.length > 1 ? (() => { const L1 = R0.line.map(z => z.slice()); L1[0] = R0[0].slice(); L1[L1.length - 1] = R0[R0.length - 1].slice(); return Object.assign(L1, {hours: R0.hours, legs: R0.legs, fare: R0.fare}); })() : R0) : null; } }      /* (from the forward camp where it is drawn, iq-m5-323; laid on its road with no loops, iq-m5-333: sim/roadline.js laidOnRoad) */
+        if (this._rtPts && this._rtPts.length > 1){ ways.push({pts: this._rtLay || this._rtPts, col: ROUTE.co}); if (this._rtHrs == null || this._rtHk !== key){ this._rtHk = key; this._rtHrs = (() => { try { return legHours(g, this._rtPts); } catch (e) { return 0; } })(); } this.coWay = {pts: this._rtLay || this._rtPts, to: this._rtTo, hrs: this._rtHrs}; } }
       if (this.followSq){ const q = ((g.squads || {}).list || []).find(z => z.id === this.followSq), A = q && squadAt(g, q);
         if (A && A.phase !== 'delve'){ const Tq = q.trip;
           if (Tq.recalled) ways.push({pts: wayAhead(reversePath(Tq.path), 1 - (A.f0 || 0)*(1 - A.f)), col: ROUTE.sq});      /* called home: back the way it came (squadPt's own reckoning) */
@@ -1644,7 +1645,7 @@ export class RealmMap {
       if (PB && PB.to){ const CW = this.coWay, pl = id => typeof id === 'string' && id.startsWith('camp:') ? id.slice(5) : id, same = CW && pl(CW.to) === pl(PB.to), here = !CW && pl(PB.from) === pl(PB.to);      /* (the forward camp outside a place is that place, for the line's sake) */
         let pts = null, hrs = 0;
         if (same){ pts = CW.pts; hrs = CW.hrs; }
-        else if (!here){ const on = pathBetween(PB.from, PB.to, g) || [];
+        else if (!here){ const on0 = pathBetween(PB.from, PB.to, g) || [], on = on0.length > 1 ? laidOnRoad(on0.line && on0.line.length > 1 ? Object.assign(on0.line.slice(), {hours: on0.hours}) : on0) : on0;      /* (laid on its road, iq-m5-333) */
           pts = CW && CW.pts && CW.pts.length ? CW.pts.concat(on.slice(1)) : on; hrs = (CW ? CW.hrs : 0) + legHours(g, on);
           if (pts.length > 1){ c.save(); c.strokeStyle = 'rgba(242,197,94,.85)'; c.lineWidth = 2; c.setLineDash([4, 4]); c.lineDashOffset = -Math.floor(t*8) % 8; c.beginPath();
             pts.forEach(([x0, y0], i) => { const [X, Y] = S(x0, y0); if (i) c.lineTo(X, Y - 4); else c.moveTo(X, Y - 4); }); c.stroke(); c.restore(); } }
