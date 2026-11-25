@@ -4,6 +4,9 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-335e', date: '25 Nov', lines: [
+    'Coaches, carts, walkers, boats and ships on the realm map go at the same pace as the Company would, on the game\'s clock.',
+  ]},
   {v: 'iq-m5-335c', date: '25 Nov', lines: [
     'If the game ever freezes, SETTINGS shows LAST PROBLEM the next time it opens: a screenshot of it says where.',
   ]},
