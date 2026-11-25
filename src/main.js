@@ -1186,6 +1186,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     epicSkip: async (stage) => { const EP = await import('./sim/epic.js'), O = EP.epicOn(guild); if (!O) return null; const P = EP.EPICS[O.id], i = P.stages.findIndex(q => q.id === stage); if (i < 0) return null;
       run = null; guild.realm.trip.phase = 'epic'; delete guild.realm.trip.epicDeep; O.si = i - 1; O.queue = []; O.cur = null; return i; },
     get epic(){ return (guild.realm.epics || {}).on || null; },
+    testBeyond: e => { let sc = null; try { sc = beyondScene(e); } catch (err) { return String(err); } if (!sc) return false; forcedScene = {e: {scene: {o: sc.o, time: sc.time}}, start: guild.clock, place: null, beyond: true}; sceneSeen = null; hud.sceneBack = {k: 'realm'}; hud.modal = null; hud.watchScene = true; return true; },      // (a happening beyond the dungeon watched from its note, for the tools, iq-m5-334f)
     testScene: async (id, luck, branch, card, land, ride) => { const {SCENES} = await import('./sim/scene.js'), S = SCENES[id]; if (!S) return null;
       const names = trip() && trip().party && trip().party.length ? trip().party : Object.keys(guild.heroes).slice(0, 4);
       const party = names.map(n => { const h = guild.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(h.gear || {})), traits: h.traits || [], loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), mood: h.mood}; });

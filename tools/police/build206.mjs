@@ -61,6 +61,14 @@ export async function data(){
       for (const t of B.any.concat(...Object.values(B.v))){ n++; if (t.length > 40) say(out, 'error', `A line about the building work's "${k}" runs ${t.length} letters, too long for a bubble.`); } }
     say(out, 'info', `The Quarter's talk about the building work: ${n} lines in 8 situations and every voice (kept private).`); }
   for (const L of Object.values(S.SITE_SAY)) for (const t of L) if (/\bday \d|\d+ (rooms?|floors?|steps?)\b/i.test(t)) say(out, 'error', `A builder's line counts what is left: "${t}".`);
+  // (iq-m5-334a, the user, 24 Nov: lodgings not yet begun stood as finished buildings when the Quarter was zoomed out) the
+  // buildings drawn whole when zoomed out are only those built or being raised: every state the hall's grid gives, at ranks
+  // F, D and B, tried against view/hallmap.js closeUp's own filter
+  { const fs = await import('fs'), src = fs.readFileSync(path.join(ROOT, 'src/view/hallmap.js'), 'utf8'), m = src.match(/this\.closed = \(L\.bld \|\| \[\]\)\.filter\((b => [^)]*)\)\.map/);
+    if (!m) say(out, 'error', 'The Quarter\'s buildings drawn whole when zoomed out (view/hallmap.js closeUp) could not be found to check.', 'src/view/hallmap.js');
+    else { const keep = eval(m[1]), HG = await imp('src/sim/hallgrid.js'), GU = await imp('src/sim/guild.js'), g = GU.newGuild(), seen = new Set();
+      for (const r of ['F', 'D', 'B']){ g.realm.rank = r; for (const b of HG.buildHall(g).bld || []){ seen.add(b.state); if (b.state !== 'built' && b.state !== 'raising' && keep(b)) say(out, 'error', `${b.name || b.id} (${b.state}, rank ${r}) would be drawn as a whole finished building when the Quarter is zoomed out.`, 'src/view/hallmap.js'); } }
+      if (!seen.has('plot')) say(out, 'error', 'No lodging plot at ranks D or B to try the zoomed-out rule on (setup).', 'src/sim/hallgrid.js'); } }
   return out; }
 
 export async function world(){

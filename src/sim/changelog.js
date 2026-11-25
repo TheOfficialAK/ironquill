@@ -4,9 +4,30 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
-  {v: 'iq-m5-334h', date: '24 Nov', lines: [
+  {v: 'iq-m5-334h', date: '25 Nov', lines: [
     'Portraits redrawn at twice the detail: real faces with eyes, brows, noses and lips, and hair in locks.',
     'A hero\'s page tidied: a bigger portrait, one line for where they are, ready and mood, stats in a neat grid.',
+  ]},
+  {v: 'iq-m5-334f', date: '25 Nov', lines: [
+    'Another guild\'s hunt shows that guild\'s name on its party panel, and its hunters have names of their own.',
+    'In road and hunt scenes, first names sit over the health bars instead of whole names heaped together.',
+  ]},
+  {v: 'iq-m5-334e', date: '25 Nov', lines: [
+    'When the cloud refuses this device\'s hold on the guild, the light says so in amber, in the cloud\'s own words.',
+  ]},
+  {v: 'iq-m5-334d', date: '25 Nov', lines: [
+    'Every great beast and giant redrawn far larger and finer: real limbs, hair, scales and faces, and seen from behind too.',
+    'Each beast strikes in its own way: the boar gores, the mammoth rears, the gryphon rakes, the dragon lunges.',
+  ]},
+  {v: 'iq-m5-334c', date: '25 Nov', lines: [
+    'Under the Save Purse the Company takes a coach or boat when the fare is small and it saves real time.',
+    'A dungeon\'s road line says how the Company will go and why.',
+  ]},
+  {v: 'iq-m5-334b', date: '25 Nov', lines: [
+    'The save light no longer says a save failed when only a read of the cloud\'s copy did: amber, and it clears itself.',
+  ]},
+  {v: 'iq-m5-334a', date: '25 Nov', lines: [
+    'Lodgings not yet begun show as staked plots when the Quarter is zoomed out, not as finished buildings.',
   ]},
   {v: 'iq-m5-333c', date: '24 Nov', lines: [
     'In dungeons, the Company\'s names sit over their health bars, not under them.',
