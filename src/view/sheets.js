@@ -87,6 +87,7 @@ export const SHEETS = {
   ghero: {name: null, tab: 'heroes', from: ['roster', 'feed'], often: true},
   runcard: {name: 'THE RUN', tab: null, from: ['feed', 'muster', 'ghero', 'away']},      // a squad's contract, a lent day or a Party Finder run on one card (iq-m5-290, view/runcardsheet.js)
   muster: {name: 'THE MUSTER BOARD', tab: 'heroes', from: ['roster', 'guildgroup', 'charter', 'lodgings']},      // every squad, its captain and its orders (iq-m5-173)
+  squad: {name: null, tab: 'heroes', from: ['roster', 'muster']},      // one squad's card: its captain, order, purse and heroes, each MOVE (iq-m5-334r, view/mustersheet.js squadSheet)
   calendar: {name: 'THE CALENDAR', tab: 'guild', from: ['guildgroup']},      // the turning year (M6.4, view/calendarsheet.js)
   graid: {name: 'A GUILD RAID', tab: null, from: ['site']},      // a guild raid of three parties (M6.5, view/graidsheet.js)
   bonds: {name: 'THE GUILD\'S BONDS', tab: 'heroes', from: ['roster', 'guildgroup', 'ghero'], often: true},      // every bond in the guild, read only (iq-m5-292, view/bondsheet.js)

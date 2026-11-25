@@ -61,6 +61,10 @@ const STATES = [
   ['bonds-pick', `q.hud.open({k: 'bonds', pop: 'pick', prev: {k: 'roster'}});`],
   ['bonds-none', `const G = q.guild; G.bonds = {}; q.hud.open({k: 'bonds', prev: {k: 'roster'}});`],
   ['bonds-back', `const G = q.guild; if (window.__bonds0) G.bonds = JSON.parse(window.__bonds0); window.__bonds0 = null; q.hud.open({k: 'roster'});`],
+  ['muster-squad', `const L = q.guild.squads.list; q.hud.open({k: 'squad', id: L.length ? L[0].id : -1, prev: {k: 'muster', prev: {k: 'roster'}}});`],      // a squad's card (iq-m5-334r)
+  ['muster-move', `const L = q.guild.squads.list; q.hud.open({k: 'squad', id: L.length ? L[0].id : -1, mv: L.length ? L[0].members[0] : null, prev: {k: 'muster', prev: {k: 'roster'}}});`],
+  ['roster-ready', `q.hud.open({k: 'roster', rf: 'ready'});`],      // HEROES' chips (iq-m5-334r)
+  ['roster-hurt', `q.hud.open({k: 'roster', rf: 'hurt'});`],
   ['muster-pick', `const L = q.guild.squads.list; q.hud.open({k: 'muster', prev: {k: 'roster'}, pop: L.length ? L[0].id : null});`],
   ['charter-squads', `q.hud.open({k: 'charter'});`],
   ['lodgings-back', `const G = q.guild, W = JSON.parse(window.__lodgeWas || 'null'); for (const n of Object.keys(G.heroes)) if (n.startsWith('Lodger ')) delete G.heroes[n]; if (window.__musterWas) G.squads = JSON.parse(window.__musterWas); if (W){ G.realm.rank = W.rank; G.rooms = W.rooms; G.perks = W.perks; } q.hud.open({k: 'guild', tab: 'hall'});`],

@@ -4,6 +4,11 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-334r', date: '25 Nov', lines: [
+    'HEROES made clear: what needs you first, then the Company, a line a squad, the hall by job and who is away.',
+    'Chips show only the ready or the hurt; each hero keeps their face, gear and one plain state on the right.',
+    'The Muster board groups squads by order; a tap opens a squad: its heroes, MOVE, CALL HOME and FOLLOW.',
+  ]},
   {v: 'iq-m5-334q', date: '25 Nov', lines: [
     'NEXT STOP made clear: tabs for dungeons, towns, quests and hunts, the Steward\'s choice and why on top.',
     'One-off, quest and grand dungeons come first; a region chip; what cannot be taken yet says why.',

@@ -2,73 +2,197 @@
    "one sheet: every squad on a line with its captain, where it is, its record and its standing order"). The sim is
    sim/muster.js (captains, the orders, the renown pool, the purses) and sim/squads.js (the squads and the Steward's
    orders). Reached from HEROES, from the Guild screen's MUSTER tile, the Charter and the lodgings (view/sheets.js row 'muster').
-   - each squad: its pennant and name, its captain (or the hand that leads one of the first squads), its standing order
-     (yours or the Steward's), where it is, its record and its purse; CHANGE ORDER opens the orders for that squad in the
-     same sheet (the bar at the foot goes back to the board first);
-   - above them: how many squads the beds and the captains allow, how the squads pay their way, and the renown pool.
-   Drawn by the UI engine's rules: one page when it fits, else pages with arrows; every line in full. View only but for the
-   order the player sets (sim/muster.js setOrder). */
+   iq-m5-334r, the menus' design signed off 25 Nov (M3 A, M4 A; the second sheet of the sweep, after NEXT STOP): the board
+   in the shared pattern of every list sheet (view/nextstop.js the reference):
+   - the head line: a gold box with how many squads, how many a captain leads, and who sets the orders; the long words
+     that stood on top are in its tip (a tap) and the handbook;
+   - groups by standing order (TAKE CONTRACTS · WORK THE ROADS · HUNT FOR THE BESTIARY · GUARD THE HALL · TRAIN · FOLLOW
+     THE COMPANY), then HEROES IN NO SQUAD with each one's job and whose choice keeps them out;
+   - a squad's row: its pennant, name and size, its order on the right (gold yours, grey the Steward's), a second line of
+     who leads it, what it is doing and its purse; a tap opens THE SQUAD (squadSheet below): its members (each MOVE, the
+     sim's moveToSquad), CAPTAIN, CHANGE ORDER, CALL HOME, FOLLOW and LAST RUNS.
+   The orders and the captain for one squad are chosen in the same sheet (m.pop, m.cap; a member's squad m.mv: the bar at
+   the foot puts them away first), on the board or the squad's card. View only but for what the player sets through the
+   sim's own calls (sim/muster.js setOrder, setCaptain; sim/squads.js moveToSquad, recall). */
 import { whole } from '../sim/numfmt.js';
 import { callLine } from '../sim/raidcall.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { chip } from './header.js';
-import { fixSquads, squadLine, squadCap, oldCap } from '../sim/squads.js';
-import { setCaptain, captainWhy, captainByYou } from '../sim/muster.js';      // the captain you choose (iq-m5-324b)
-import { ORDERS, ORDER_KEYS, orderOf, orderByYou, setOrder, canCaptain, captainsOf, poolK, poolSeason, earners, POOL, CAPTAIN, leadLine, orderLine, purseLine } from '../sim/muster.js';
+import { fixSquads, squadLine, squadCap, squadSize, squadOf, sqPinOf, moveToSquad, recall } from '../sim/squads.js';
+import { setCaptain, captainWhy } from '../sim/muster.js';      // the captain you choose (iq-m5-324b)
+import { ORDERS, orderOf, orderByYou, setOrder, canCaptain, captainsOf, poolSeason, leadLine, orderLine, purseLine } from '../sim/muster.js';
 import { titled } from './sheets.js';
 import { runsOfSquad } from '../sim/runcards.js';
 import { lastRunLine } from './runcardwords.js';      // a squad's last runs, each on its card (iq-m5-290)
+import { fixCompany } from '../sim/company.js';
+import { loanOf } from '../sim/loans.js';
+import { rejoinOf } from '../sim/rejoin.js';
+import { injured } from '../sim/hall.js';
+import { fullName } from '../sim/people.js';
+import { callingLine } from './calling.js';
+import { drawPortrait } from './gearart.js';
+import { heroLayers } from './world.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070';
+const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', RED = '#ff9a8a';
 const money = n => whole(n || 0);
+/* the board's groups, in the design's order, and each order's short word for a row's right */
+export const ORDER_GROUPS = ['contracts', 'roads', 'bestiary', 'guard', 'train', 'follow'];
+export const ORDER_SHORT = {contracts: 'CONTRACTS', roads: 'ROADS', bestiary: 'BESTIARY', guard: 'GUARD', train: 'TRAIN', follow: 'FOLLOW'};
+export const JOB_WORD = {party: 'SQUADS', train: 'TRAIN', build: 'BUILD', smith: 'SMITH', rest: 'REST', guard: 'GUARD'};
+const ORDER_JOBS = ['party', 'train', 'build', 'smith', 'guard', 'rest'];
+const first = n => String(n).split(' ')[0];
+const upFirst = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
   if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
+/* the head line (the shared pattern's first rule): a gold box, its title and one plain line; a tap on it opens the tip
+   with the rest (its HOW and the handbook page), the ? at its corner says so. Returns its height */
+export function headBox(h, g, x, y, w, title, body, tip, measure){
+  const qw = tip ? textWidth('?') + 10 : 0, tl = wrap(title, w - 32 - qw), bl = body ? wrap(body, w - 32) : [], bh = (tl.length + bl.length)*10 + 10;
+  if (measure) return bh;
+  g.fillStyle = '#231d12'; g.fillRect(x + 8, y, w - 16, bh); g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + 8.5, y + .5, w - 17, bh - 1);
+  tl.forEach((l, i) => T(g, l, x + 15, y + 5 + i*10, GOLD)); bl.forEach((l, i) => T(g, l, x + 15, y + 7 + (tl.length + i)*10, CREAM));
+  if (tip){ T(g, '?', x + w - 16, y + 5, GOLD, 'right'); h.tipHit(x + 8, y, w - 16, bh, tip); }
+  return bh; }
+/* a squad's second line: who leads it, what it is doing now and its purse */
+export function squadSub(G, q){ const cp = canCaptain(G.heroes[q.leader]), now = squadLine(G, q) + (q.trip && q.trip.callHome ? ', then home' : '');
+  return `${cp ? 'Captain' : 'Led by'} ${first(q.leader)}  ·  ${now.charAt(0).toLowerCase() + now.slice(1)}  ·  purse ${money(q.purse)} g${q.resting && !q.trip ? ', resting after a loss' : ''}`; }
+/* the board's groups (pure: the policing reads them): [order, title, tip, squads], in the design's order */
+export function musterGroups(G){ const L = fixSquads(G).list.slice().sort((a, b) => a.id - b.id), out = [];
+  for (const k of ORDER_GROUPS){ const qs = L.filter(q => orderOf(q) === k); if (qs.length) out.push([k, ORDERS[k].word, 'order:' + k, qs]); }
+  return out; }
+/* the heroes in no squad (outside the Company), by job, then level */
+export function noSquadHeroes(G){ const co = new Set(fixCompany(G).members), inSq = new Set(fixSquads(G).list.flatMap(q => q.members));
+  return Object.keys(G.heroes).filter(n => !co.has(n) && !inSq.has(n)).sort((a, b) => ORDER_JOBS.indexOf(G.heroes[a].duty || 'party') - ORDER_JOBS.indexOf(G.heroes[b].duty || 'party') || (G.heroes[b].lv || 1) - (G.heroes[a].lv || 1) || a.localeCompare(b)); }
+/* whose choice keeps a hero out of the squads, in words */
+export function whyNoSquad(G, n){ const hh = G.heroes[n] || {}, pin = sqPinOf(hh), d = hh.duty || 'party';
+  { const L = loanOf(G, n); if (L) return L.kind === 'finder' ? `out on a Party Finder run with ${L.guild || 'another guild'}, back on their own` : `lent to ${L.guild || 'another guild'}, back on their own`; }
+  { const rq = rejoinOf(G, n); if (rq) return rq.phase === 'mend' || rq.phase === 'healers' ? 'mending with the healers away from the hall' : 'on the road back'; }
+  if (pin === 'none') return 'kept out of the squads by you';
+  if (pin !== 'auto') return 'joins the squad you chose when it is back';
+  if (d !== 'party') return `your pick of job keeps them at the hall`;
+  return 'waits for a squad with room: the Steward places them'; }
+
+/* one squad's row on the board and on HEROES (view/hud.js): pennant, name and size, its order on the right, the second
+   line; o.chip a button at the right (HEROES' FOLLOW) */
+export function squadRow(h, g, x, w, q, onTap, o = {}){
+  const G = h.guild, k = orderOf(q), rt = ORDER_SHORT[k], yours = orderByYou(q), rc = q.raidCall ? RED : yours ? GOLD : DIM;
+  const cw = o.chip ? textWidth(o.chip) + 12 : 0, rw = textWidth(rt) + 8, NL = wrap(`${q.name}  ·  ${q.members.length}`, w - 40 - Math.max(rw, cw + 6)), SL = wrap(squadSub(G, q), w - 40 - (cw ? cw + 6 : 0));
+  const bh = Math.max((NL.length + SL.length)*10 + 6, h.thumb(0) + 2, cw ? 34 : 0);
+  return {h: bh + 3, row: true, draw: by => {
+    g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh); g.fillStyle = q.raidCall ? RED : yours ? GOLD : '#4a4458'; g.fillRect(x + 8, by - 2, 3, bh);
+    g.fillStyle = '#2a2418'; g.fillRect(x + 14, by + 1, 1, 13); g.fillStyle = q.cols[0]; g.fillRect(x + 15, by + 1, 5, 9); g.fillStyle = q.cols[1]; g.fillRect(x + 16, by + 4, 3, 3);
+    NL.forEach((l, i) => T(g, l, x + 25, by + 1 + i*10, CREAM)); T(g, rt, x + w - 14, by + 1, rc, 'right');
+    SL.forEach((l, i) => T(g, l, x + 25, by + 1 + (NL.length + i)*10, q.resting && !q.trip ? AMBER : q.trip ? GREEN : DIM));
+    h.hits.push({x: x + 8, y: by - 2, w: w - 16 - (cw ? cw + 8 : 0), h: bh, fn: onTap, tip: 'squadCard'});
+    if (o.chip){ chip(h, g, x + w - 12 - cw, by + bh - 17, o.chip, o.fn); h.withTip(o.tip); h.tallLast(); } }}; }
+
+/* the orders for one squad (m.pop) and its captain (m.cap), on the board or on the squad's card */
+function orderPicker(h, g, x, y, w, ht, q, m, key){ const G = h.guild, save = () => { h.onGuild && h.onGuild(); }, B = [];
+  B.push(h.tb(g, `Orders for ${q.name}. A standing order holds until you change it; the Steward's choice follows the Charter day by day.`, x + 10, w - 20, DIM, 6, 'orders'));
+  const opts = [...ORDER_GROUPS.map(k => [k, ORDERS[k].word, ORDERS[k].line]), [null, 'LEAVE IT TO THE STEWARD', 'He sets it each morning by the Charter: guarding while raiders threaten, hunting, the roads, following the Company.']];
+  for (const [k, word, line] of opts){ const on = k ? q.order === k : !orderByYou(q), DL = wrap(line, w - 34), bh = 14 + DL.length*10 + 4;
+    B.push({h: bh + 4, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
+      h.tipT(g, word, x + 14, by + 1, on ? GOLD : CREAM, 'left', k ? 'order:' + k : 'orders'); DL.forEach((l, j) => T(g, l, x + 14, by + 13 + j*10, on ? CREAM : DIM));
+      h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { setOrder(G, q.id, k); save(); h.note = {text: k ? `${q.name} will ${ORDERS[k].say}.` : `The Steward will set ${q.name}'s orders.`, t: 0}; m.pop = null; }, tip: k ? 'order:' + k : 'orders'}); }}); }
+  h.pagedBlocks(g, key + '_pick', B, x, y + 14, w, y + ht - 8); }
+function captainPicker(h, g, x, y, w, ht, q, m, key){ const G = h.guild, save = () => { h.onGuild && h.onGuild(); }, B = [];
+  B.push(h.tb(g, `The captain of ${q.name}. The Steward picks the best lead among those with the knack; one you choose leads until they leave the squad, are gravely wounded or join the Company.`, x + 10, w - 20, DIM, 6, 'captain'));
+  const rows = [...q.members.map(n => [n, captainWhy(G, q, n)]), [null, null]];
+  for (const [n, why] of rows){ const hh = n ? G.heroes[n] || {} : null, on = n ? q.capt === n : !q.capt, line = n ? (why || `${hh.cls} ${hh.lv || 1}${q.leader === n ? ', leading now' : ''}`) : 'He picks the best lead among those with the knack, each time the squad is at home.', DL = wrap(line, w - 34), bh = 14 + DL.length*10 + 4;
+    B.push({h: bh + 4, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
+      T(g, n ? n.toUpperCase() : 'LEAVE IT TO THE STEWARD', x + 14, by + 1, why ? FAINT : on ? GOLD : CREAM); DL.forEach((l, j) => T(g, l, x + 14, by + 13 + j*10, why ? FAINT : on ? CREAM : DIM));
+      h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { if (why){ h.note = {text: `${n}: ${why}`, t: 0}; return; } const r = setCaptain(G, q.id, n); if (r){ h.note = {text: r, t: 0}; return; } save(); h.note = {text: n ? `${n} captains ${q.name}.` : `The Steward will pick ${q.name}'s captain.`, t: 0}; m.cap = null; }, tip: 'captain'}); }}); }
+  h.pagedBlocks(g, key + '_cap', B, x, y + 14, w, y + ht - 8); }
+/* MOVE TO SQUAD for one member (m.mv), on the squad's card: the squads, no squad, or the Steward's to place */
+function movePicker(h, g, x, y, w, ht, n, m){ const G = h.guild, hh = G.heroes[n], S = fixSquads(G), now = squadOf(G, n), pin = sqPinOf(hh), SZ = squadSize(G), save = () => { h.onGuild && h.onGuild(); }, B = [];
+  B.push(h.tb(g, `Where should ${first(n)} serve? Your choice is kept until you change it; the Steward never moves them.`, x + 10, w - 20, DIM, 6, 'moveSquad'));
+  const opts = S.list.map(q => [q.id, q.name, `${q.members.length} of ${SZ}${q.trip ? ', out on a contract: joins when it is back' : ''}${q === now ? ' · serving here now' : ''}`, q.members.length >= SZ && !q.members.includes(n)])
+    .concat([['none', 'NO SQUAD', 'Kept at the hall for its work: training, building, the forge or rest, by their job.', false], ['auto', 'THE STEWARD DECIDES', 'He places them in a squad with room, healers first where one is short.', false]]);
+  for (const [id, nm, sub, full] of opts){ const L = wrap(full ? `${sub}. Full.` : sub, w - 34), on = pin === id, bh = 14 + L.length*10 + 4;
+    B.push({h: bh + 4, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
+      T(g, nm.toUpperCase(), x + 14, by + 1, full ? FAINT : on ? GOLD : CREAM); L.forEach((l, j) => T(g, l, x + 14, by + 13 + j*10, full ? FAINT : on ? CREAM : DIM));
+      h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { const said = moveToSquad(G, n, id); m.mv = null; h.note = {text: said, t: 0}; save(); }, tip: 'moveSquad'}); }}); }
+  h.pagedBlocks(g, 'squad_mv', B, x, y + 14, w, y + ht - 8); }
+/* a group's title never ends a page alone: it is kept with what follows it, up to its first row (pageSplit's keep) */
+export function stickTitles(B){ let n = 0;
+  for (let i = 0; i < B.length; i++){ if (!B[i].title || B[i].keep) continue; const k = 'title' + (n++); let j = i;
+    while (j < B.length && !B[j].keep && B[j].title){ B[j].keep = k; j++; }
+    if (j < B.length && !B[j].keep) B[j].keep = k; i = j; }
+  return B; }
+export const groupTitle = (h, g, x, title, tip, sub, col) => ({h: 15, title: true, draw: by => { const tw = h.tipT(g, title, x + 10, by + 3, col || FAINT, 'left', tip); if (sub) T(g, sub, x + 16 + tw, by + 3, FAINT); }});
+
 export function musterSheet(h, g, x, y, w, ht){
-  const G = h.guild, m = h.modal, S = fixSquads(G), L = S.list.slice().sort((a, b) => a.id - b.id), save = () => { h.onGuild && h.onGuild(); }, B = [];
+  const G = h.guild, m = h.modal, L = fixSquads(G).list.slice().sort((a, b) => a.id - b.id), B = [];
   panel(g, x, y, w, ht, 'THE MUSTER BOARD');
   const pick = m.pop != null ? L.find(q => q.id === m.pop) : null; if (m.pop != null && !pick) m.pop = null;
   const cpick = m.cap != null ? L.find(q => q.id === m.cap) : null; if (m.cap != null && !cpick) m.cap = null;
-  if (cpick){
-    // the captain for one squad (iq-m5-324b): tap one who can lead to choose them, or leave it to the Steward; those who
-    // cannot are greyed with why
-    B.push(h.tb(g, `The captain of ${cpick.name}. The Steward picks the best lead among those with the knack; one you choose leads until they leave the squad, are gravely wounded or join the Company.`, x + 10, w - 20, DIM, 6, 'captain'));
-    const rows = [...cpick.members.map(n => [n, captainWhy(G, cpick, n)]), [null, null]];
-    for (const [n, why] of rows){ const hh = n ? G.heroes[n] || {} : null, on = n ? cpick.capt === n : !cpick.capt, line = n ? (why || `${hh.cls} ${hh.lv || 1}${cpick.leader === n ? ', leading now' : ''}`) : 'He picks the best lead among those with the knack, each time the squad is at home.', DL = wrap(line, w - 34), bh = 14 + DL.length*10 + 4;
-      B.push({h: bh + 4, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
-        T(g, n ? n.toUpperCase() : 'LEAVE IT TO THE STEWARD', x + 14, by + 1, why ? FAINT : on ? GOLD : CREAM); DL.forEach((l, j) => T(g, l, x + 14, by + 13 + j*10, why ? FAINT : on ? CREAM : DIM));
-        h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { if (why){ h.note = {text: `${n}: ${why}`, t: 0}; return; } const r = setCaptain(G, cpick.id, n); if (r){ h.note = {text: r, t: 0}; return; } save(); h.note = {text: n ? `${n} captains ${cpick.name}.` : `The Steward will pick ${cpick.name}'s captain.`, t: 0}; m.cap = null; }, tip: 'captain'}); }}); }
-    h.pagedBlocks(g, 'muster_cap', B, x, y + 14, w, y + ht - 8);
-    h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
-  if (pick){
-    // the orders for one squad: tap one to give it, or leave it to the Steward
-    B.push(h.tb(g, `Orders for ${pick.name}. A standing order holds until you change it; the Steward's choice follows the Charter day by day.`, x + 10, w - 20, DIM, 6, 'orders'));
-    const opts = [...ORDER_KEYS.map(k => [k, ORDERS[k].word, ORDERS[k].line]), [null, 'LEAVE IT TO THE STEWARD', 'He sets it each morning by the Charter: guarding while raiders threaten, hunting, the roads, following the Company.']];
-    for (const [k, word, line] of opts){ const on = k ? pick.order === k : !orderByYou(pick), DL = wrap(line, w - 34), bh = 14 + DL.length*10 + 4;
-      B.push({h: bh + 4, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
-        h.tipT(g, word, x + 14, by + 1, on ? GOLD : CREAM, 'left', k ? 'order:' + k : 'orders'); DL.forEach((l, j) => T(g, l, x + 14, by + 13 + j*10, on ? CREAM : DIM));
-        h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { setOrder(G, pick.id, k); save(); h.note = {text: k ? `${pick.name} will ${ORDERS[k].say}.` : `The Steward will set ${pick.name}'s orders.`, t: 0}; m.pop = null; }, tip: k ? 'order:' + k : 'orders'}); }}); }
-    h.pagedBlocks(g, 'muster_pick', B, x, y + 14, w, y + ht - 8);
-    h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
-  const cap = squadCap(G), caps = captainsOf(G).length, e = earners(G), k = poolK(G);
-  B.push(h.tb(g, L.length ? `${L.length} squad${L.length === 1 ? '' : 's'}, of the ${cap} the beds and the captains allow now; ${caps ? `${caps} led by a captain` : 'none led by a captain yet'}. The first ${oldCap(G)} may form under their own best hand; every squad past those needs a captain, a hero of level ${CAPTAIN.lv} or more with the knack for leading.`
-    : `No squads yet: three heroes outside the Company on the Squads job form one, as many as the beds and the captains allow (${cap} now).`, x + 10, w - 20, DIM, 6, 'muster'));
-  B.push(h.tb(g, 'Each squad pays its heroes from its own purse, its takings; the guild keeps its tenth of what they bring home, and pays only what a purse cannot.', x + 10, w - 20, FAINT, 5, 'squadPurse'));
-  B.push(h.tb(g, `The renown pool: what the squads bring in renown is one share, so many squads bring about what ${POOL.squads === 1 ? 'one' : POOL.squads} did. ${e > POOL.squads ? `With ${e} out earning, each brings ${Math.round(k*100)}% of a squad's share.` : 'Each squad brings its full share now.'} This season: ${money(poolSeason(G))} renown.`, x + 10, w - 20, FAINT, 6, 'renownPool'));
+  if (cpick){ captainPicker(h, g, x, y, w, ht, cpick, m, 'muster'); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
+  if (pick){ orderPicker(h, g, x, y, w, ht, pick, m, 'muster'); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
+  // the head line: how many squads, how many a captain leads, who sets the orders (the rest in its tip)
+  const cap = squadCap(G), caps = captainsOf(G).length, mine = L.filter(orderByYou).length;
+  const title = L.length ? `${L.length} SQUAD${L.length === 1 ? '' : 'S'} OF ${cap}  ·  ${caps} WITH A CAPTAIN` : `NO SQUADS YET  ·  ROOM FOR ${cap}`;
+  const body = L.length ? (mine ? `Your orders hold for ${mine === L.length ? 'every squad' : `${mine} of them`}; the Steward sets the rest each morning.` : 'The Steward sets their orders each morning by the Charter. Tap a squad to see its heroes.')
+    : 'Three heroes outside the Company on the Squads job form one.';
+  let ly = y + 12; ly += headBox(h, g, x, ly, w, title, body, 'muster') + 4;
   { const cl = callLine(G); if (cl) B.push(h.tb(g, cl, x + 10, w - 20, GOLD, 6, 'raidCall')); }      // the Steward's call for a raid (iq-m5-197)
-  for (const q of L){ const ow = textWidth('CHANGE ORDER') + 12, LL = wrap(leadLine(G, q), w - 30), OL = wrap(orderLine(q), w - 30), WL = wrap(squadLine(G, q) + (q.trip && q.trip.callHome ? ', then home' : '') + '.', w - 30);
-    const QQ = q.quests || {done: 0, gold: 0}, RL = wrap(`${q.record.won} cleared  ·  ${q.record.lost} fell back  ·  ${QQ.done} quest${QQ.done === 1 ? '' : 's'} of their own  ·  ${money(q.record.gold + QQ.gold)} gold`, w - 30), PL = wrap(purseLine(G, q), w - 30);
-    const rw = textWidth('LAST RUNS') + 12, RR = runsOfSquad(G, q.id), past = RR.length || (q.record.won + q.record.lost) > 0, XL = past ? wrap(`Last run: ${lastRunLine(G, RR[0])}.`, w - 34 - rw) : [];      /* (iq-m5-290) */
-    const cw = textWidth('CAPTAIN') + 12, NL = wrap(q.name.toUpperCase(), w - 44 - ow - cw), nx = (NL.length - 1)*10;      /* (CAPTAIN beside CHANGE ORDER, iq-m5-324b) */      /* (a long name wraps clear of CHANGE ORDER, iq-m5-290) */
-    const bh = nx + 16 + (LL.length + OL.length + WL.length + RL.length + PL.length)*10 + (past ? Math.max(22, XL.length*10 + 6) : 0) + 4;
-    B.push({h: bh + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
-      g.fillStyle = q.cols[0]; g.fillRect(x + 12, by + 1, 4, 9); g.fillStyle = q.cols[1]; g.fillRect(x + 13, by + 4, 2, 3);
-      NL.forEach((l, j) => T(g, l, x + 22, by + 2 + j*10, CREAM)); chip(h, g, x + w - 12 - ow, by - 1, 'CHANGE ORDER', () => { m.pop = q.id; }); h.withTip('orders');
-      chip(h, g, x + w - 16 - ow - cw, by - 1, 'CAPTAIN', () => { m.cap = q.id; }); h.withTip('captain');
-      let yy = by + 16 + nx; const put = (A, col, tip) => { A.forEach((l, j) => T(g, l, x + 14, yy + j*10, col)); if (tip) h.tipHit(x + 12, yy - 2, w - 28, A.length*10 + 2, tip); yy += A.length*10; };
-      put(LL, canCaptain(G.heroes[q.leader]) ? GOLD : DIM, canCaptain(G.heroes[q.leader]) ? 'captain' : 'squads');      /* (a captain's line in gold: iq-m5-324a) */ put(OL, q.raidCall ? '#ff9a8a' : orderByYou(q) ? GOLD : CREAM, q.raidCall ? 'raidCall' : 'order:' + orderOf(q)); put(WL, q.trip ? GREEN : FAINT, 'followSquad'); put(RL, FAINT, 'squadQuests'); put(PL, q.resting && !q.trip ? AMBER : FAINT, 'squadPurse');
-      if (past){ XL.forEach((l, j) => T(g, l, x + 14, yy + 6 + j*10, RR.length ? DIM : FAINT)); h.tipHit(x + 12, yy + 4, w - 34 - rw, XL.length*10 + 2, 'runCard');
-        chip(h, g, x + w - 12 - rw, yy + 4, 'LAST RUNS', () => h.open({k: 'runcard', squad: q.id, prev: m})); h.hits[h.hits.length - 1].go = 'runcard'; h.withTip('runCard'); } }}); }
-  h.pagedBlocks(g, 'muster', B, x, y + 14, w, y + ht - 8);
+  for (const [, word, tip, qs] of musterGroups(G)){ B.push(groupTitle(h, g, x, word, tip));
+    for (const q of qs) B.push(squadRow(h, g, x, w, q, () => h.open({k: 'squad', id: q.id, prev: m}))); }
+  // the heroes in no squad, each with their job and whose choice keeps them out
+  const NS = noSquadHeroes(G);
+  if (NS.length){ B.push(groupTitle(h, g, x, 'HEROES IN NO SQUAD', 'noSquad'));
+    for (const n of NS){ const d = G.heroes[n].duty || 'party'; B.push(heroRow(h, g, x, w, n, {right: JOB_WORD[d], rcol: GOLD, sub: upFirst(whyNoSquad(G, n)), rtip: 'job:' + d, open: () => h.open({k: 'ghero', name: n, prev: m})})); } }
+  B.push(h.tb(g, `The renown pool this season: ${money(poolSeason(G))} renown, from every squad together.`, x + 10, w - 20, FAINT, 2, 'renownPool'));
+  h.pagedBlocks(g, 'muster', stickTitles(B), x, ly, w, y + ht - 8);
+  h.hits.push({x, y, w, h: ht, fn: () => {}});
+}
+
+/* a hero's row on the squad's card and the board's HEROES IN NO SQUAD: the face icon (their gear on it, as on HEROES),
+   name, level and calling, one state on the right, a second line; o.chip a button at the right instead of the state */
+export function heroRow(h, g, x, w, n, o){
+  const G = h.guild, hh = G.heroes[n], lv = hh.lv || 1, chipW = o.chip ? textWidth(o.chip) + 12 : 0, rw = o.right ? textWidth(o.right) + 8 : 0, room = w - 52 - Math.max(chipW ? chipW + 6 : 0, rw);
+  const NL = wrap(fullName(n, hh), room), CL = wrap(`LV ${lv} ${callingLine(hh)}`, room), SL = o.sub ? wrap(o.sub, w - 52 - (chipW ? chipW + 6 : 0)) : [], bh = Math.max(26, (NL.length + CL.length + SL.length)*10 + 6, h.thumb(0) + 2);
+  return {h: bh + 3, row: true, draw: by => {
+    g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
+    g.fillStyle = '#16131e'; g.fillRect(x + 10, by, 22, 24); drawPortrait(g, heroLayers({cls: hh.cls, gear: hh.gear || {}, name: n}), x + 13, by + 4, 2);
+    NL.forEach((l, i) => T(g, l, x + 38, by + 1 + i*10, CREAM)); CL.forEach((l, i) => T(g, l, x + 38, by + 1 + (NL.length + i)*10, FAINT));
+    if (o.right) T(g, o.right, x + w - 14, by + 1, o.rcol || DIM, 'right');
+    SL.forEach((l, i) => T(g, l, x + 38, by + 1 + (NL.length + CL.length + i)*10, o.scol || DIM));
+    h.hits.push({x: x + 8, y: by - 2, w: w - 16 - (chipW ? chipW + 8 : 0), h: bh, fn: o.open, tip: o.rtip || null});
+    if (o.chip){ chip(h, g, x + w - 12 - chipW, by + Math.round(bh/2) - 8, o.chip, o.chipFn); h.withTip(o.chipTip); h.tallLast(); } }}; }
+
+/* THE SQUAD (iq-m5-334r): one squad's card from the board or HEROES: who leads it, its order, its purse, its record and
+   last runs, CAPTAIN, CHANGE ORDER, CALL HOME and FOLLOW; then its heroes, each MOVE (to another squad), a tap their page */
+export function squadSheet(h, g, x, y, w, ht){
+  const G = h.guild, m = h.modal, q = fixSquads(G).list.find(z => z.id === m.id);
+  if (!q){ panel(g, x, y, w, ht, 'THE SQUAD'); h.pagedBlocks(g, 'squad', [h.tb(g, 'This squad has disbanded: its heroes wait at the hall for a new one.', x + 10, w - 20, FAINT, 4, 'squads')], x, y + 14, w, y + ht - 8); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
+  panel(g, x, y, w, ht, q.name.toUpperCase());
+  if (m.mv && !G.heroes[m.mv]) m.mv = null;
+  if (m.cap != null){ captainPicker(h, g, x, y, w, ht, q, m, 'squad'); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
+  if (m.pop != null){ orderPicker(h, g, x, y, w, ht, q, m, 'squad'); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
+  if (m.mv){ movePicker(h, g, x, y, w, ht, m.mv, m); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
+  const save = () => { h.onGuild && h.onGuild(); }, B = [], k = orderOf(q), SZ = squadSize(G);
+  let ly = y + 12; ly += headBox(h, g, x, ly, w, `${q.members.length} OF ${SZ} HEROES  ·  ${ORDERS[k].word}`, upFirst(squadLine(G, q) + (q.trip && q.trip.callHome ? ', then home' : '')) + '.', 'squadCard') + 4;
+  const line = (text, col, tip, btn, fn, btip, go) => { const bw = btn ? textWidth(btn) + 12 : 0, L = wrap(text, w - 30 - bw), bh = Math.max(L.length*10 + 4, btn ? h.thumb(0) + 2 : 0);
+    B.push({h: bh + 2, draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + Math.round((bh - L.length*10)/2) + 1 + i*10, col)); h.tipHit(x + 8, by, w - 24 - bw, bh, tip);
+      if (btn){ chip(h, g, x + w - 10 - bw, by + Math.round(bh/2) - 7, btn, fn); if (go) h.hits[h.hits.length - 1].go = go; h.withTip(btip); h.tallLast(); } }}); };
+  line(leadLine(G, q), canCaptain(G.heroes[q.leader]) ? GOLD : DIM, canCaptain(G.heroes[q.leader]) ? 'captain' : 'squads', 'CAPTAIN', () => { m.cap = q.id; }, 'captain');
+  line(orderLine(q), q.raidCall ? RED : orderByYou(q) ? GOLD : CREAM, q.raidCall ? 'raidCall' : 'order:' + k, 'CHANGE ORDER', () => { m.pop = q.id; }, 'orders');
+  line(purseLine(G, q), q.resting && !q.trip ? AMBER : FAINT, 'squadPurse');
+  { const QQ = q.quests || {done: 0, gold: 0}; line(`${q.record.won} cleared  ·  ${q.record.lost} fell back  ·  ${QQ.done} quest${QQ.done === 1 ? '' : 's'} of their own  ·  ${money(q.record.gold + QQ.gold)} gold`, FAINT, 'squadQuests'); }
+  { const RR = runsOfSquad(G, q.id), past = RR.length || (q.record.won + q.record.lost) > 0;      /* (iq-m5-290) */
+    if (past) line(`Last run: ${lastRunLine(G, RR[0])}.`, RR.length ? DIM : FAINT, 'runCard', 'LAST RUNS', () => h.open({k: 'runcard', squad: q.id, prev: m}), 'runCard', 'runcard'); }
+  // CALL HOME and FOLLOW, side by side
+  { const canCall = !!(q.trip && !q.trip.recalled && q.trip.raid == null && !q.trip.callHome);
+    B.push({h: 26, draw: by => { const bw = Math.floor((w - 26)/2);
+      h.button(g, x + 10, by + 2, bw, canCall ? 'CALL HOME' : q.trip ? 'COMING HOME' : 'AT THE HALL', null, canCall ? GOLD : FAINT); { const z = h.tallLast(); z.tip = 'callHome';
+        z.fn = () => { if (!canCall){ h.note = {text: q.trip ? `${q.name} comes home once this contract is done.` : `${q.name} is at the hall.`, t: 0}; return; } const back = recall(G, q, 'called home'); save(); h.note = {text: back ? `${q.name} turns back for the hall.` : `${q.name} comes home once this contract is done.`, t: 0}; }; }
+      h.button(g, x + 16 + bw, by + 2, bw, 'FOLLOW', null, GOLD); { const z = h.tallLast(); z.tip = 'followSquad'; z.fn = () => h.followSquadOn(q.id); } }}); }
+  // its heroes: a tap their page, MOVE at the right
+  B.push(groupTitle(h, g, x, 'ITS HEROES', 'moveSquad'));
+  for (const n of q.members){ const hh = G.heroes[n]; if (!hh) continue; const hurt = injured(G, hh), lead = q.leader === n;
+    const state = hurt ? 'Wounded' : lead ? (canCaptain(hh) ? 'The captain' : 'Leads it') : 'Fit';
+    B.push(heroRow(h, g, x, w, n, {sub: `${state}${sqPinOf(hh) === q.id ? ', placed here by you' : ''}`, scol: hurt ? AMBER : lead ? GOLD : DIM, chip: 'MOVE', chipTip: 'moveSquad', chipFn: () => { m.mv = n; }, open: () => h.open({k: 'ghero', name: n, prev: m})})); }
+  h.pagedBlocks(g, 'squad', stickTitles(B), x, ly, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
