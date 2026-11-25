@@ -34,6 +34,12 @@ const STATES = [
   ['supply', `q.hud.open({k: 'supply', key: 'bandage'});`],
   ['supply-used', `const r = q.run; window.__ilog0 = [r.ilog, r.supplies.pot_hp]; r.ilog = Object.assign({}, r.ilog || {}, {pot_hp: {n: 3, healed: 1240, who: ['Brann', 'Wren']}}); r.supplies.pot_hp = 1; q.hud.open({k: 'supply', key: 'pot_hp'});`],      // what a thing did this contract, running low (iq-m5-333)
   ['supply-bread', `const r = q.run; r.ilog = Object.assign({}, r.ilog || {}, {bread: {n: 6, hungry: 2}}); q.hud.open({k: 'supply', key: 'bread'});`],
+  // the kit refreshed (iq-m5-334t): the belt with a key held on its floor, rope and antidotes, and their cards
+  ['belt-kit', `const r = q.run; window.__kit0 = [r.ilog, Object.assign({}, r.supplies), r.keyHeld]; r.supplies.rope = 1; r.supplies.antidote = 3; r.supplies.key = 1; r.keyHeld = true; r.ilog = Object.assign({}, r.ilog || {}, {rope: {n: 1, slips: 1}, antidote: {n: 2, who: ['Wren', 'Brynja']}, key: {n: 1, left: 1}}); q.hud.modal = null;`],
+  ['supply-rope', `q.hud.open({k: 'supply', key: 'rope'});`],
+  ['supply-antidote', `q.hud.open({k: 'supply', key: 'antidote'});`],
+  ['supply-key', `q.hud.open({k: 'supply', key: 'key'});`],
+  ['belt-kit-back', `const r = q.run, W = window.__kit0; if (W){ r.ilog = W[0]; Object.assign(r.supplies, W[1]); r.keyHeld = W[2]; } window.__kit0 = null; q.hud.modal = null;`],
   ['supply-back', `const r = q.run; if (window.__ilog0){ r.ilog = window.__ilog0[0]; r.supplies.pot_hp = window.__ilog0[1]; } window.__ilog0 = null; q.hud.modal = null;`],
   ['contract', `q.hud.open({k: 'contract'});`],
   ['log', `q.hud.open({k: 'log'});`],

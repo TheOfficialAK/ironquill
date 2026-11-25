@@ -107,7 +107,7 @@ export const HANDBOOK = [
      ['lairDoor', "At a lair door, while you watch, a card asks GO IN or FALL BACK."],
      ['carriedOut', "A party that all goes down is carried out by others for a share of the haul."],
      ['tenants', "The first clear pays most renown and a trophy; a cleared dungeon fills again after about a week, sometimes with new tenants."]],
-    "COMPANY while a contract is under way (the belt: what each thing in the packs did); a site's sheet on the realm map.",
+    "COMPANY while a contract is under way (the belt: what each thing in the packs did; a floor's key opens only its own vault); a site's sheet on the map.",
     'tab:company'),
   P('tactics', 'How the party fights',
     "Both sides fight to a plan: the leader calls the foe to bring down first, marked in gold.",

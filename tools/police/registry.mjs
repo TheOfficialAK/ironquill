@@ -159,6 +159,7 @@ import * as SLOTS314 from './skillslots314.mjs';
 import * as SLOTS331 from './slots331.mjs';
 import * as BONDS332 from './bonds332.mjs';
 import * as ROUTE333 from './route333.mjs';      // the realm map's route line laid on its road (iq-m5-333)
+import * as KIT334T from './kit334t.mjs';      // the kit refreshed: rope, antidotes, a key to its own floor (iq-m5-334t)
 import * as UI333 from './ui333.mjs';      // iq-m5-333's view and items checks      // bonds for every member, squads to a hunt from the field (iq-m5-332)
 import * as PASSIVE318 from './passive318.mjs';      // passives always on, never in a slot (iq-m5-318)      // the four skill slots in the player's hands (iq-m5-314)
 import * as SIGHTS309 from './sights309.mjs';      // sights by the roads and the south's hamlets (iq-m5-309)
@@ -259,6 +260,7 @@ export function registry(o = {}){
     ['data', 'skill slots: set down stays free, carry fills, a chosen slot replaced (iq-m5-314)', () => SLOTS314.data()],
     ['data', 'skill slots: a fifth at level 40, a sixth at 80, locked slots shown (iq-m5-331)', () => SLOTS331.data()], ['sim', 'skill slots: six skills taken into a fight at level 85 and used (iq-m5-331)', () => SLOTS331.sim()],
     ['data', 'bonds for every member: the settle merges its own pairs, the squads\' odds capped, the drift, the sheet (iq-m5-332)', () => BONDS332.data()], ['sim', 'bonds for every member: pairs outside the Company, a squad sent to a hunt from the field by the roads (iq-m5-332)', () => BONDS332.sim()],
+    ['data', 'the kit refreshed: rope, antidotes, nine slots, the key only while held (iq-m5-334t)', () => KIT334T.data()], ['sim', 'the kit refreshed: never two keys, rope and antidotes used where they belong (iq-m5-334t)', () => KIT334T.sim()],
     ['data', 'the route line laid on its road: no loops, no shortcut, every kind of journey (iq-m5-333)', () => ROUTE333.data()], ['data', 'iq-m5-333: zoom in quarters, the belt, the names over heads, the HEROES list, the wagon\'s file, the feed\'s five lines, portraits from the gear (iq-m5-333)', () => UI333.data()], ['sim', 'items made to matter: every use seen, bread at camp, packs by the dungeon\'s length, each item\'s record (iq-m5-333)', () => UI333.sim()],
     ['data', 'passives always on: never in a slot, applied when not carried (iq-m5-318)', () => PASSIVE318.data()],
     ['static', 'a wrapped line keeps its colour (iq-m5-321)', () => WC321.staticCheck()],

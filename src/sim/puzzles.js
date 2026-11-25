@@ -14,6 +14,7 @@
 import { like, isFront, isScout, isTank, KIN, CALLINGS } from './classes.js';
 import { SITE_SET, SETTINGS } from './settings.js';      // the newer dungeons' settings (iq-m5-067)
 import { rng, hashSeed } from './rng.js';
+import { ROPE_ANTI } from './itemuse.js';      // the rope's handline (iq-m5-334t)
 import { hookNote } from './talknote.js';      // the puzzle told to the talk hook (TK3, iq-m5-307; talk only)
 import { checkBonus, strengthK } from './herostats.js';      // hero stats (M6.6)
 
@@ -412,7 +413,8 @@ function crossStep(run, heroes, A){
   if (b.ph === 'test'){ const t = heroes.find(isFront) || heroes[0]; b.cur = t.id;
     if (!b.there){ heroes.filter(h => h !== t).forEach((h, i, L) => { const [x, y] = waitSpot(p, i, L.length); A.move(h, x, y, .3, .8); }); if (A.move(t, near[0], near[1], .35, 1) || b.t > 6){ b.there = true; b.t = 0; A.log(fill(V.test, {who: t.name})); t.anim.work = 'pry'; } return; }
     if (b.t < 2.6) return; t.anim.work = 0; b.sound = A.check(t, p.dc, (isFront(t) ? 4 : 0) + knack(P, t)*.5, ['SOUND ENOUGH', 'ROTTEN']);
-    A.say(t, b.sound ? A.br.pick(['It will hold. One at a time.', 'Sound enough. Slowly.']) : A.br.pick(['Rotten. One at a time, and quick.', 'It will not take two of us.']));
+    if (A.supplies && A.supplies.rope > 0 && A.use){ A.supplies.rope--; b.roped = true; A.use('rope', t); A.log(`${t.name} ties a rope across as a handline.`); }      /* a rope from the packs (iq-m5-334t, sim/itemuse.js ROPE_ANTI): each crossing surer, a slip hurts half as much */
+    A.say(t, b.roped ? A.br.pick(['Rope across. Hold on to it.', 'Tied off. One at a time.', 'Handline is up. Keep a hand on it.']) : b.sound ? A.br.pick(['It will hold. One at a time.', 'Sound enough. Slowly.']) : A.br.pick(['Rotten. One at a time, and quick.', 'It will not take two of us.']));
     A.open(p, 'crossing'); b.ph = 'cross'; b.t = 0; b.q = heroes.map(h => h.id).sort((x, y) => (x === t.id) - (y === t.id)); b.i = 0; b.mid = false; return; }
   if (b.ph === 'cross'){
     const waiting = heroes.filter(h => !b.crossed.includes(h.id) && h.id !== b.q[b.i]), over = heroes.filter(h => b.crossed.includes(h.id));
@@ -422,8 +424,8 @@ function crossStep(run, heroes, A){
     if (!h){ if (b.i >= b.q.length){ crossDone(run, heroes, A); return; } b.i++; return; }
     const mx = (near[0] + far[0])/2, my = (near[1] + far[1])/2;
     if (!b.mid){ if (A.move(h, mx, my, .3, .55) || b.t > 9){ b.mid = true; b.t = 0;
-        const ok = A.check(h, p.dc - 2, (b.sound ? 4 : -1) + (isScout(h) ? 4 : isTank(h) ? -2 : 0) + (P.traits.some(t => (h.traits || []).includes(t)) ? 2 : 0), P.words);
-        if (!ok){ A.log(fill(V.lose, {who: h.name}), 'bad'); A.hurtPct(h, PZ.hurt[p.kind] || PZ.hurt.bridge); b.cracks = (b.cracks || 0) + 1; A.say(h, A.br.pick(['Whoa!', 'Hold the rope!', 'Not looking down. Not looking down.'])); } }
+        const ok = A.check(h, p.dc - 2, (b.sound ? 4 : -1) + (isScout(h) ? 4 : isTank(h) ? -2 : 0) + (P.traits.some(t => (h.traits || []).includes(t)) ? 2 : 0) + (b.roped ? ROPE_ANTI.rope : 0), P.words);
+        if (!ok){ A.log(fill(V.lose, {who: h.name}), 'bad'); A.hurtPct(h, (PZ.hurt[p.kind] || PZ.hurt.bridge)*(b.roped ? ROPE_ANTI.slip : 1)); if (b.roped && run.ilog && run.ilog.rope) run.ilog.rope.slips = (run.ilog.rope.slips || 0) + 1; b.cracks = (b.cracks || 0) + 1; A.say(h, A.br.pick(['Whoa!', 'Hold the rope!', 'Not looking down. Not looking down.'])); } }
       return; }
     if (A.move(h, far[0], far[1], .4, .7) || b.t > 9){ b.crossed.push(h.id); b.i++; b.mid = false; b.t = 0; if (b.i >= b.q.length) crossDone(run, heroes, A); }
     return; }

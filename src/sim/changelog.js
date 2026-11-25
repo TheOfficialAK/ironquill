@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-334t', date: '25 Nov', lines: [
+    'The packs carry a rope and antidotes: a rope tied across a bad bridge, an antidote drunk when poison bites.',
+    'A floor\'s vault key opens only its own vault and stays behind if unused: never two keys on the belt.',
+  ]},
   {v: 'iq-m5-334r', date: '25 Nov', lines: [
     'HEROES made clear: what needs you first, then the Company, a line a squad, the hall by job and who is away.',
     'Chips show only the ready or the hurt; each hero keeps their face, gear and one plain state on the right.',

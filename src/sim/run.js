@@ -56,7 +56,7 @@ import { EPIC_TRAITS, EF, epicTrait, epicHurt, epicAfter, greatStep, WAKE_WORDS 
 import { dropPiece } from './sets.js';
 import { PT, ours, crowdOf, allyWeight, moreOf, allyCut, tagColOf, wingAt, wingLead } from './parties.js';      /* parties together in one dungeon (iq-m5-330b) */
 import { formStats, formAny, FORM_RAID, formChronicle } from './pathforms.js';
-import { packFor, noteUse, BREAD } from './itemuse.js';      /* items made to matter: the packs by the dungeon's length, each use kept and seen (iq-m5-333) */
+import { packFor, noteUse, BREAD, ROPE_ANTI } from './itemuse.js';      /* items made to matter: the packs by the dungeon's length, each use kept and seen (iq-m5-333) */
 import { OPEN, openKind, foeBeat, heroBeat, partySees, OPEN_TALK } from './opening.js';      // fights start as fights do: a beat to spot, ready and close (iq-m5-327)      // the path's higher form at level 40 (iq-m5-319)
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
@@ -189,6 +189,9 @@ const BARK = {
     rise: ['Again? Good!', 'Get up, then! I will knock you down!', 'Back for more?'], loot: ['Mine!', 'Ooh. Heavy.', 'Shiny axe?'],
     dodge: ['Ha! Missed!', 'Out!', 'Too slow!'], cage: ['I break bars!', 'Out of my way, cage!', 'Smashing it!'], caged: ['LET ME OUT!', 'I will tear these bars!', 'Someone! Now!']}
 };
+/* the kit's words, any calling (iq-m5-334t; said through each hero's own voice like every bark) */
+const KIT_BARK = {antidote: ['Bitter. Better.', 'That was burning in me.', 'Foul stuff. It works.', 'The sting is going.', 'Ugh. Thank you.'],
+  rope: ['Rope across. Hold on to it.', 'Tied off. One at a time.', 'Handline is up.', 'Keep a hand on the rope.', 'It will hold if the planks will not.']};
 /* what each hero likes to poke at, and how strongly */
 const CURIOUS = {
   knight: {rack: 1, stand: 1, tomb: .3, coffin: .25, dead: .5, crate: .25, barrel: .25, gold: .6},
@@ -254,7 +257,7 @@ export function newRun(opts){
     best: opts.best || null, arena: false, xpLog: [], remember: opts.remember || 0, doorPick: opts.door || null, doorAt: opts.doorAt != null ? opts.doorAt : null, tale: opts.tale || null, tenants: opts.tenants || null, story: opts.story || null, setDrop: opts.setDrop || null, setNeed: opts.setNeed ? JSON.parse(JSON.stringify(opts.setNeed)) : null, setQuest: opts.setQuest || null, setGot: null,
     name: opts.name || 'Crypt of Ash', r: rng(hashSeed(seed, 'run')), br: rng(hashSeed(seed, 'banter')),
     heroes: [], foes: [], shots: [], drops: [], events: [], log: [], bubbles: [],
-    supplies: {pot_hp: 10, pot_mp: 6, bandage: 8, bread: 12, torch: 4, scroll: 1, key: 0, bomb: 3},
+    supplies: {pot_hp: 10, pot_mp: 6, bandage: 8, bread: 12, torch: 4, scroll: 1, key: 0, bomb: 3, rope: 0, antidote: 0},      /* (rope and antidotes on real contracts only, sim/itemuse.js packFor, iq-m5-334t: test runs keep the M1 packs) */
     clock0: typeof opts.clock0 === 'number' ? opts.clock0 : null, awake: awakeAtStart(opts.clock0),      /* (the realm's clock as the contract began, and the hours since the party last woke: its nights by the realm's clock, sim/dungeoncamp.js, iq-m5-324b) */
     gold: 0, slain: 0, items: [], haul: [], upgrades: 0, state: 'run', busy: null, lastCamp: -999, fade: 0, nextId: 1, keyHeld: false, gateOpen: false,
     stance: opts.stance || 'Steady', deathmark: false, result: null,
@@ -305,7 +308,7 @@ export function newRun(opts){
   run.graid = opts.graid || null; run.crowd = opts.crowd != null ? opts.crowd : run.allies ? crowdOf(run.heroes.length) : 0;      /* (the floors laid for the head count, sim/dungeon.js, iq-m5-330b) */
   run.formOn = run.heroes.some(h => h.fk);      // a higher form in the party (iq-m5-319): its always-on skills read in every blow
   run.heat = heatRun(opts.heat, opts.grade);      // the Heat dial (sim/heat.js, iq-m5-203): Fortified foes, Short rations, finer finds
-  if (run.heat && run.heat.rations < 1) for (const k of ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch', 'bomb']) run.supplies[k] = Math.floor(run.supplies[k]*run.heat.rations);
+  if (run.heat && run.heat.rations < 1) for (const k of ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch', 'bomb', 'antidote']) run.supplies[k] = Math.floor(run.supplies[k]*run.heat.rations);
   stressInit(run, opts, (t, c) => logLine(run, t, c));      // stress carried in from the guild, the check of nerve's own stream (sim/stress.js, iq-m5-190)
   partySize(run, !!(opts.site || opts.where));      // a Company of five or six: the foes grow with it, and the packs carry more (iq-m5-093); a Company of three on a contract, a little less (iq-m5-211)
   // the road: an ambush leaves the party bruised, a pedlar sells them draughts
@@ -584,6 +587,7 @@ function enterFloor(run, idx){
   if (run.fortune === 'trap' && d.traps && d.traps.length) d.traps[0].seen = true;
   if (run.survey && d.traps) for (const tp of d.traps.slice(0, 2)) tp.seen = true;      // (the same traps a fortune marks are not marked twice)
   run.roomSeen = new Uint8Array(d.rooms.length);
+  if (run.supplies.key > 0){ run.supplies.key = 0; const e = (run.ilog || (run.ilog = {})).key || (run.ilog.key = {n: 0}); e.left = (e.left || 0) + 1; logLine(run, 'The vault key above stays behind: it opens only its own floor\'s vault, and that vault was left shut.'); }      /* a floor's key belongs to its own vault (iq-m5-334t: it rode down and a second key made two on the belt) */
   run.keyHeld = false; run.gateOpen = false; run.gateApproach = null; run.goal = null;
   run.foes = []; run.shots = []; run.drops = []; run.busy = null; run.floorStart = run.t; run.trail = [];
   if (idx > 0 && run.bb) note(run, 'new_floor', {floor: idx + 1});
@@ -746,10 +750,16 @@ const standing = run => run.heroes.filter(h => h.alive && !h.downed && !h.safe);
 function logLine(run, text, kind){ run.log.push({t: run.t, text, kind: kind || ''}); if (run.log.length > 80) run.log.shift(); run.events.push({type: 'log', text, kind}); }
 function bubble(run, h, text, t){ if (h && h.team === 0 && !wordsFit(text, h)) return; run.bubbles = run.bubbles.filter(b => b.id !== h.id); run.bubbles.push({id: h.id, text, t: t || Math.min(5.5, Math.max(2.2, 1.6 + text.length*.055))}); }
 /* barks draw from the cosmetic stream so talk never shifts the simulation's own dice */
-function say(run, h, key){ const set = BARK[h.cls] && BARK[h.cls][key]; if (!set) return; if (run.bubbles.some(b => b.id === h.id) || h.asleep || h.sleep) return;      // (asleep: not a word, iq-m5-144)
+function say(run, h, key){ const set = (BARK[h.cls] && BARK[h.cls][key]) || KIT_BARK[key]; if (!set) return; if (run.bubbles.some(b => b.id === h.id) || h.asleep || h.sleep) return;      // (asleep: not a word, iq-m5-144)
   // (iq-m5-114: not the same shout twice running for a hero, nor one of three words or more said lately by anyone)
   const last = run.lastBark || (run.lastBark = {}), mine = last[h.id] || [], t = freshBark(run, set.length > 2 ? set.filter(x => !mine.includes(x)) : set); if (!t) return;
   last[h.id] = [...mine, t].slice(-2); bubble(run, h, voiceLine(run, h, t), 2.2); }
+/* an antidote (iq-m5-334t): a hero with poison working in them and hurt drinks one, the poison gone at once; at most once
+   in ROPE_ANTI.gap seconds a hero. No die drawn. */
+function antidoteStep(run, h){ const P = h.poison, A = ROPE_ANTI;
+  if (!(run.supplies.antidote > 0) || !h.alive || h.downed || h.asleep || run.raid || run.scene || h.hp >= h.maxHp*A.at || P.dps < h.maxHp*A.dps || (h.antiT || -99) > run.t - A.gap) return;
+  run.supplies.antidote--; h.antiT = run.t; h.poison = null; tally(run, 'antidote');
+  noteUse(run, 'antidote', h, {who: String(h.name).split(' ')[0]}); logLine(run, `${h.name} drinks an antidote; the poison is gone.`); say(run, h, 'antidote'); }
 function roll(run, [a, b]){ return Math.round(a + run.r() * (b - a)); }
 function leader(run){ const st = standing(run); if (run.wingLead != null){ const W = leadOf(st.filter(h => h.ally === run.wingLead)); if (W) return W; } return leadOf(st); }      /* (a guild raid's outer wing: its own party leads the way, iq-m5-330b) */
 /* the floor's foes grown in heads for the parties beside the Company (iq-m5-330b, sim/parties.js moreOf): a slot's second
@@ -800,7 +810,7 @@ const TORCH_T = 240;                                                   // a torc
 const torchLit = run => (run.torchT || 0) > run.t;
 /* how far the party sees and spots things: the weather's sight, given back by a burning torch */
 const lightOf = run => Math.min(1, WX(run).sight + (torchLit(run) ? .25 : 0));      // never past a clear floor's reach: the party still walks the rooms
-const tally = (run, k) => { run.used = run.used || {torch: 0, scroll: 0, bomb: 0, pot_mp: 0}; run.used[k]++; };
+const tally = (run, k) => { run.used = run.used || {torch: 0, scroll: 0, bomb: 0, pot_mp: 0}; run.used[k] = (run.used[k] || 0) + 1; };
 /* poor light: fog or mist, a flooded floor, or the deeper half of the dungeon */
 function darkWhy(run){
   const k = run.weather && (WX_OLD[run.weather.k] || run.weather.k);
@@ -936,7 +946,7 @@ const PZA = new WeakMap();
 function pzApi(run){ let A = PZA.get(run); if (A) return A;
   const d0 = () => run.d, cellsOpen = (p, v) => { const d = d0(); for (const i of p.cells) d.tiles[i] = v; };
   A = {DT, standing: () => standing(run), leader: () => leader(run), dist, grade: run.grade,
-    get r(){ return run.r; }, get br(){ return run.br; }, get supplies(){ return run.supplies; }, get stats(){ return run.stats; },
+    get r(){ return run.r; }, get br(){ return run.br; }, get supplies(){ return run.supplies; }, get stats(){ return run.stats; }, use: (k, h, o) => noteUse(run, k, h, o),
     move: (h, x, y, near, k) => moveToward(run, h, x, y, CLASSES[h.cls].speed*WALK*k, {near}),
     check: (h, dc, bonus, words) => { const ok = check(run, h, 'puzzle', null, dc, Math.round(bonus)); for (let i = run.events.length - 1; i >= 0; i--) if (run.events[i].type === 'roll'){ run.events[i].word = ok ? words[0] : words[1]; break; } return ok; },
     hurtPct: (h, pct) => { if (pct > 0) hurt(run, null, h, h.maxHp*pct, 'mech'); },
@@ -3261,6 +3271,7 @@ function stepCore(run){
   if (run.lad && !N) ladderTick(run, heroes, fighting, lApi(run));      // auras, a floor's fires and collapse, a happening (iq-m5-077)      // and what passes when they meet      // the captive or escort with the party, kept behind it and guarded
   // what a monster's element left behind: burning, plague (both tick every half second) and frost's slow
   if (run.roster) for (const h of heroes){ if (h.chill > 0) h.chill -= DT;
+    if (h.poison) antidoteStep(run, h);
     for (const key of ['burn', 'poison']){ const q = h[key]; if (!q) continue; q.t -= DT; q.acc = (q.acc || 0) + q.dps*DT;
       if (q.acc >= 1 && run.tick % 10 === 0){ const n = q.acc; q.acc = 0; hurt(run, null, h, n, 'mech'); }
       if (q.t <= 0) h[key] = null; } }
@@ -3509,7 +3520,7 @@ function trailWalk(run, h, f, L){
 }
 function onArrive(run, g){
   const d = run.d, L = leader(run);
-  if (g.why === 'key'){ const k = d.props.find(p => p.key && !p.taken); if (k){ k.taken = true; run.keyHeld = true; run.supplies.key++; logLine(run, `${L.name} takes the vault key.`, 'gold'); say(run, L, 'key'); ctx(run, 'key', 2, 8); } run.goal = null; }
+  if (g.why === 'key'){ const k = d.props.find(p => p.key && !p.taken); if (k){ k.taken = true; run.keyHeld = true; run.supplies.key = 1; logLine(run, `${L.name} takes the vault key.`, 'gold'); say(run, L, 'key'); ctx(run, 'key', 2, 8); } run.goal = null; }
   else if (g.why === 'gate'){ run.gateOpen = true; run.supplies.key--; noteUse(run, 'key', L); for (const [x, y] of d.gates) d.tiles[y*d.W + x] = T.FLOOR; logLine(run, 'The vault gate grinds open.'); run.events.push({type: 'gate'}); run.goal = null; ctx(run, 'vault', 2, 8); }
   else if (g.why === 'chest'){ const c = d.props.find(p => p.chest && !p.opened); if (c){ c.opened = true; logLine(run, 'The chest is opened.', 'gold'); const cg = Math.round((250 + run.floorIdx*100)*run.gs); run.gold += cg;
       run.events.push({type: 'gold', x: c.x, y: c.y, n: cg});

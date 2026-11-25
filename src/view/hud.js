@@ -221,11 +221,15 @@ const SUPPLY = {
   bread: ['Bread', 'Eaten when the party stops to rest: half a loaf each at a breather, a supper at a night\'s camp. Short of bread, they mend more slowly and grumble.'],
   torch: ['Torches', 'Lit in fog, mist, flooded halls and on the deeper floors. A torch burns for a few minutes: fog and mist hide less, and the party spots traps and hidden caches more easily.'],
   scroll: ['Old scrolls', 'Found in libraries and on desks. When the party has wandered a while without finding the way on, a hero reads one: it is a plan of the floor showing the stairs or the lair, the vault key and the vault gate. One a floor.'],
-  key: ['Vault key', 'Opens the gated vault on this floor. The party uses it as soon as it finds the vault.'],
+  key: ['Vault key', 'Opens the gated vault on this floor, and only that one. The party uses it as soon as it finds the vault; going down with it unused, the key stays behind.'],
+  rope: ['Rope', 'At a rotten bridge or a snow bridge, whoever tests it ties a rope across as a handline: each hero crosses surer, and a slip hurts half as much. Once tied, it stays there.'],
+  antidote: ['Antidotes', 'A hero with poison working in them and under 70% health drinks one on their own: the poison is gone at once.'],
   bomb: ['Powder bombs', 'The ranger or the knight lobs one into a tight pack of three or more foes a few paces away, hurting every foe in the blast. One a fight.']
 };
 const FEED_LINES = 5;      // the realm feed's lines at the map's foot (iq-m5-333)
-const SUP_KEYS = ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch', 'scroll', 'key', 'bomb'];
+const SUP_KEYS = ['pot_hp', 'pot_mp', 'bandage', 'bread', 'torch', 'rope', 'antidote', 'bomb', 'scroll'];
+/* the belt's nine slots (iq-m5-334t): the last is the vault key while one is held on its floor, else the old scrolls */
+const beltKeys = S => S.key > 0 ? SUP_KEYS.slice(0, 8).concat('key') : SUP_KEYS;
 const BOSSINFO = {
   gravecaller: [['Call the Dead', 'Raises servants. While two stand, it takes half damage.'], ['Death Bolt', 'A long cast that hits one hero for 70% of their health. Interrupt it.'], ['Feast', 'Eats one of its servants to heal 10%.'], ['Grasping Dead', 'Below half health: marks the ground under every hero. Move.']],
   sentinel: [['Ash Sweep', 'A quick line toward its target for 55% of health. Step aside.'], ['Ash Charge', 'Charges the farthest hero for 45%. Step out of the line.'], ['Ember Brand', 'Marks a hero; when it bursts, everyone near them takes 65%. Spread out.'], ['Bulwark', 'Each fifth of its health lost: spikes for 6 seconds. Hits reflect 6% back. Hold fire.'], ['Ember Stomp', 'Below half health: a circle for 70% that leaves burning ash.']],
@@ -692,14 +696,14 @@ export class Hud {
       g.fillStyle = '#121018'; g.fillRect(x + 22, y + 15, bw, 3); g.fillStyle = '#1c2034'; g.fillRect(x + 23, y + 16, bw - 2, 1); g.fillStyle = rc; g.fillRect(x + 23, y + 16, Math.round((bw - 2)*rv), 1);
     });
     panel(g, 4, beltY, W - 8, 28);
-    const S = run.supplies, belt = [['c_pot_hp', S.pot_hp], ['c_pot_mp', S.pot_mp], ['c_bandage', S.bandage], ['c_bread', S.bread], ['c_torch', S.torch], ['c_scroll', S.scroll], ['c_key', S.key], ['c_bomb', S.bomb]];
+    const S = run.supplies, BK = beltKeys(S), belt = BK.map(k => ['c_' + k, S[k] || 0]);
     const step = Math.floor((W - 24) / belt.length);
-    belt.forEach(([ic, n], i) => { const sx = 12 + i*step + Math.floor((step - 18)/2); slot(g, sx, beltY + 5, ic, n); const k = SUP_KEYS[i]; if (LOW[k] != null && (run.ilog || {})[k] && n <= LOW[k]){ g.fillStyle = n ? '#e8a040' : '#c8483a'; g.fillRect(sx, beltY + 23, 18, 1); } });      /* (running low: an amber line under it, red when none are left, iq-m5-333) */
+    belt.forEach(([ic, n], i) => { const sx = 12 + i*step + Math.floor((step - 18)/2); slot(g, sx, beltY + 5, ic, n); const k = BK[i]; if (LOW[k] != null && (run.ilog || {})[k] && n <= LOW[k]){ g.fillStyle = n ? '#e8a040' : '#c8483a'; g.fillRect(sx, beltY + 23, 18, 1); } });      /* (running low: an amber line under it, red when none are left, iq-m5-333) */
     this.drawNav(g, W, H, navY);
 
     // tap targets: party portraits, the supply belt, the cards, the ticker and the map
     PH.forEach((h, i) => { const x = 10 + (i % cols)*colw, ty = beltY - 84 + Math.floor(i / cols)*40; this.hits.push({x: x - 3, y: ty, w: colw - 2, h: 40, fn: () => this.open({k: 'hero', id: h.id})}); });      /* (a row's tap 40 tall whatever the panel's own height: the two rows and the belt share the space above the tabs, iq-m5-333) */
-    belt.forEach((b, i) => { const x = 12 + i*step + Math.floor((step - 18)/2); this.hits.push({x: x - 3, y: beltY - 4, w: 24, h: 38, fn: () => this.open({k: 'supply', key: SUP_KEYS[i]}), tip: 'supply:' + SUP_KEYS[i]}); });
+    belt.forEach((b, i) => { const x = 12 + i*step + Math.floor((step - 18)/2); this.hits.push({x: x - 3, y: beltY - 4, w: 24, h: 38, fn: () => this.open({k: 'supply', key: BK[i]}), tip: 'supply:' + BK[i]}); });
     if (this.toast) this.hits.push({x: 4, y: cy, w: cw, h: 26, fn: () => this.tip({item: this.toast.drop}), tip: {item: this.toast.drop}});
     this.hits.push({x: 4, y: y0 + 8, w: cw, h: cardH, fn: () => this.open(boss ? {k: 'boss', id: boss.id} : {k: 'contract'}), tip: boss ? (boss.lt ? 'lieutenant' : run.deathmarkOn ? 'deathmark' : 'boss') : 'grade:' + run.grade});
     this.hits.push({x: W - 107, y: y0 + 30, w: 103, h: 86, fn: () => this.open({k: 'map'}), tip: 'floors'});
@@ -1865,7 +1869,7 @@ export class Hud {
       this.stash(g, run, x, y, w, h, closeBtn);
     } else if (m.k === 'supply' || m.k === 'contract'){
       let title, lines = [], col = CREAM, head = '';
-      if (m.k === 'supply'){ const [nm, desc] = SUPPLY[m.key]; title = 'SUPPLIES'; head = `${nm}  ·  ${run.supplies[m.key]}`; lines = [desc, ...useLines(run, m.key)]; }      /* (what it did this contract, iq-m5-333: sim/itemuse.js) */
+      if (m.k === 'supply'){ const [nm, desc] = SUPPLY[m.key]; title = 'SUPPLIES'; head = `${nm}  ·  ${run.supplies[m.key] || 0}`; lines = [desc, ...useLines(run, m.key)]; }      /* (what it did this contract, iq-m5-333: sim/itemuse.js) */
       else { title = 'CONTRACT'; head = run.name; lines = [`Grade ${roman(run.grade)}, level ${run.level}.${run.floors > 1 ? ' A lieutenant holds each way down, and how deep it goes is found by going down.' : ''}`, run.deathmarkOn ? `The last floor is a Deathmark battle against ${run.bossName.replace(/^The /, 'the ')}: any hero who falls there is gravely wounded, carried home and out for a week, with a scar to show for it.` : `${run.bossName} waits on the last floor. Heroes who fall here are hurt, not lost.`, `Gold so far: ${whole(run.gold)}. Items for the guild: ${run.items.length}.`]; if (run.heat) lines.splice(2, 0, `${heatWords(run.heat)}. About ${Math.round(HEAT_TUNE.gold*100*run.heat.n)}% more gold and materials at the end, and finer finds.`); }
       const ph = 46 + lines.reduce((a, l) => a + wrap(l, w - 20).length*10 + 4, 0), py = y;      // the sheet sits at the bottom, sized to this panel
       panel(g, x, py, w, ph, title); closeBtn.call(this);

@@ -376,7 +376,9 @@ export const SUPPLY_TIPS = {
   bread: ['Bread', 'The party\'s rations.', 'Eaten when the party stops to rest.'],
   torch: ['Torches', 'Pitch torches that burn for a few minutes.', 'Lit in fog, mist, flooded halls and on deeper floors: they see further and spot traps and caches more easily.'],
   scroll: ['Old scrolls', 'A plan of the floor, found in libraries and on desks.', 'Read when the party is lost: it shows the stairs or the lair, the vault key and the vault gate. One a floor.'],
-  key: ['Vault key', 'The key to the gated vault on this floor.', 'The party opens the vault as soon as it finds it.'],
+  key: ['Vault key', 'The key to the gated vault on this floor, and only that one.', 'The party opens the vault as soon as it finds it; going down with it unused, the key stays behind and that vault stays shut.'],
+  rope: ['Rope', 'A coil of good hemp rope.', 'At a rotten bridge or a snow bridge, whoever tests it ties it across as a handline: each crossing surer, a slip half as bad.'],
+  antidote: ['Antidotes', 'Small flasks of bitter remedy against venom and poison.', 'A hero with poison working in them and under 70% health drinks one: the poison is gone at once.'],
   bomb: ['Powder bombs', 'A clay pot of black powder.', 'A ranger or one of the front lobs one into a tight pack of three or more foes, hurting every foe in the blast. One a fight.']
 };
 for (const [k, [title, what, forWhat]] of Object.entries(SUPPLY_TIPS)) TIPS['supply:' + k] = {title, what, forWhat};
@@ -794,7 +796,7 @@ const HOW = {
   'ggroup:help': 'Tap HELP on the Guild screen, then HANDBOOK, SETTINGS or WHAT\'S NEW.'};
 /* the helpers: [what brings them] (sim/household.js ROLES.arrive) */
 const HELPER_KEY = {novice: 'novice', porter: 'porter', cook: 'cook', clerk: 'clerk', courier: 'courier', scout: 'scout', healer: 'aide', apprentice: 'apprentice', groom: 'groom', gardener: 'gardener', steward: 'chapter'};
-const SUPPLY_HOW = {pot_hp: 'Bought at an apothecary or the Greywater merchant; the Steward stocks up before each contract.', key: 'Found on the floor: one for each gated vault.', scroll: 'Found in libraries and on desks in the dungeon.'};
+const SUPPLY_HOW = {pot_hp: 'Bought at an apothecary or the Greywater merchant; the Steward stocks up before each contract.', key: 'Found on the floor: one for each gated vault, opening only that vault. An old scroll can show where it lies.', rope: 'Packed by itself before every contract, more for a deeper dungeon; tied across a bad crossing on its own.', antidote: 'Packed by themselves before every contract, a few and more for every floor; drunk on their own when poison bites.', scroll: 'Found in libraries and on desks in the dungeon.'};
 const END_HOW = {rank: 'Earn the renown and the proving clears, rank by rank; the Guild screen shows what the next rank asks.',
   ash: 'The Crypt of Ash is a Grade VIII site: reach rank S, raise the Map Room to tier 3, and make it the Company\'s next stop.',
   top: 'Outdo every rival in renown and stay ahead for seven days; open OTHER GUILDS on the Guild screen to see the list.',

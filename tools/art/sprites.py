@@ -763,6 +763,7 @@ exec(open('/home/claude/ironquill/tools/art/family321.py').read())  # the Master
 exec(open('/home/claude/ironquill/tools/art/great330b.py').read())  # the epic families' masters at their own size, front and back (iq-m5-330b), last so nothing moves
 exec(open('/home/claude/ironquill/tools/art/canines330c.py').read())  # the dogs and wolves redrawn as real canines in their own boxes (iq-m5-330c), replaced in place so nothing moves
 exec(open('/home/claude/ironquill/tools/art/beasts333b.py').read())  # the great beasts and the giants beyond the lair redrawn in three dimensions, front and back (iq-m5-333b): fronts replaced in place, the beasts' backs appended, last so nothing moves
+exec(open('/home/claude/ironquill/tools/art/kit334t.py').read())  # the kit's rope and antidote icons (iq-m5-334t), last so nothing moves
 # ------------------------------------------------------------------ pack the atlas
 names = list(SPR.keys())
 pad = 1; x = y = rowh = 0; W = 512; meta = {}

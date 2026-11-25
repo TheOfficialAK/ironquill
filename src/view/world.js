@@ -63,13 +63,14 @@ export const DUN_NAME = {fight: 1/3, ease: 6};
 export const USE_FX = {life: .9, pose: 1.1};      // a thing used: the effect's life and the pose held (seconds, iq-m5-333)
 /* the small effect of each thing used (iq-m5-333): a draught's colour rising from the lips, a bandage's white turns, a
    loaf's crumbs, a torch's sparks catching, a scroll's pale glow, the key's glint, a bomb's fuse smoke */
-const USE_COL = {pot_hp: ['#ff6a5a', '#ffb0a0'], pot_mp: ['#6aa8f0', '#bcd8ff'], bandage: ['#f4f0e4', '#cfc6b0'], bread: ['#c89048', '#e8c080'], torch: ['#ffb040', '#ffe2a0'], scroll: ['#f2e6c0', '#fff6dc'], key: ['#f2c55e', '#fff0b0'], bomb: ['#8a8478', '#c8c0b0']};
+const USE_COL = {pot_hp: ['#ff6a5a', '#ffb0a0'], pot_mp: ['#6aa8f0', '#bcd8ff'], bandage: ['#f4f0e4', '#cfc6b0'], bread: ['#c89048', '#e8c080'], torch: ['#ffb040', '#ffe2a0'], scroll: ['#f2e6c0', '#fff6dc'], key: ['#f2c55e', '#fff0b0'], bomb: ['#8a8478', '#c8c0b0'], rope: ['#c89a58', '#ecc890'], antidote: ['#5cb85a', '#c4f2a8']};
 function drawUseFx(g, f, x, y, k, fc){ const C = USE_COL[f.kind] || USE_COL.scroll, a = Math.max(0, 1 - k);
   g.save(); g.globalAlpha = a;
   if (f.kind === 'bandage'){ for (let i = 0; i < 3; i++){ const t = k*6.28 + i*2.1; g.fillStyle = C[i % 2]; g.fillRect(Math.round(x + Math.cos(t)*6), Math.round(y - 12 + Math.sin(t)*2), 3, 1); } }
   else if (f.kind === 'bread'){ for (let i = 0; i < 5; i++){ g.fillStyle = C[i % 2]; g.fillRect(Math.round(x + fc*5 + (i - 2)*2 + Math.sin(f.seed + i)*2), Math.round(y - 18 + k*14 + (i % 2)*2), 1, 1); } }
   else if (f.kind === 'torch'){ for (let i = 0; i < 6; i++){ const t = f.seed + i*1.3; g.fillStyle = C[i % 2]; g.fillRect(Math.round(x + fc*6 + Math.cos(t)*3*k), Math.round(y - 22 - k*10 - Math.abs(Math.sin(t))*4), 1, 1); } }
   else if (f.kind === 'scroll' || f.kind === 'key'){ g.globalCompositeOperation = 'lighter'; g.fillStyle = C[0]; g.globalAlpha = a*.35; g.beginPath(); g.ellipse(x + fc*5, y - 16, 5 + k*4, 3 + k*2, 0, 0, 7); g.fill(); g.globalAlpha = a; g.fillStyle = C[1]; g.fillRect(Math.round(x + fc*5), Math.round(y - 22 - k*6), 1, 1); }
+  else if (f.kind === 'rope'){ for (let i = 0; i < 9; i++){ const u = i/8; g.fillStyle = C[i % 2]; g.fillRect(Math.round(x + fc*(3 + u*14*Math.min(1, k*2.5))), Math.round(y - 14 + Math.sin(u*3.14)*3), 1, 1); } }      // a rope paid out ahead, sagging (iq-m5-334t)
   else if (f.kind === 'bomb'){ for (let i = 0; i < 4; i++){ g.fillStyle = C[i % 2]; g.globalAlpha = a*.6; g.fillRect(Math.round(x + fc*4 + Math.sin(f.seed + i)*2), Math.round(y - 24 - k*12 - i*2), 2, 2); } }
   else { for (let i = 0; i < 5; i++){ const t = f.seed + i*1.25; g.fillStyle = C[i % 2]; g.fillRect(Math.round(x + fc*3 + Math.cos(t)*4), Math.round(y - 20 - k*16 - (i % 3)*3), 1, 1); } }      // a draught: its colour rising
   g.restore(); }      // the Company's names over their heads in a dungeon: a third in a fight, eased (iq-m5-333)
