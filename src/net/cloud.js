@@ -212,7 +212,7 @@ export class Cloud {
       // (the save unpacked first; a read that fails never counts as an empty cloud: read again in a few seconds)
       const seq = ++this.readSeq, data = s.exists() ? s.data() : null;
       if (!s.metadata.fromCache) this.heard();      /* (a read from the server: the cloud is there, iq-m5-331) */
-      const take = R => { if (seq !== this.readSeq) return; this.remote = R; if (first){ first = false; this.firstRead(); } };
+      const take = R => { if (seq !== this.readSeq) return; this.remote = R; if (this.lastErr && this.lastErr.kind === 'read') this.lastErr = null; if (first){ first = false; this.firstRead(); } };
       const retry = e => { if (seq !== this.readSeq) return; note('read', e && e.message); this.lastErr = {code: 'read: ' + (e && e.message), at: Date.now(), kind: 'read'};
         setTimeout(async () => { if (seq !== this.readSeq || !this.user) return; try { const s2 = await this.F.getDoc(this.runRef); take(await this.readSave(s2.exists() ? s2.data() : null)); } catch (e2){ retry(e2); } }, 3000); };
       this.readSave(data).then(take, retry);
@@ -227,7 +227,7 @@ export class Cloud {
         if (!first || this.user !== u) return;
         const R = await this.readSave(s.exists() ? s.data() : null);
         if (!first || this.user !== u) return;
-        ++this.readSeq; this.remote = R; first = false; this.firstRead();
+        ++this.readSeq; this.remote = R; if (this.lastErr && this.lastErr.kind === 'read') this.lastErr = null; this.heard(); first = false; this.firstRead();
       } catch (e){ note('read', e.code || e.message); this.lastErr = {code: 'read: ' + (e.code || e.message), at: Date.now(), kind: 'read'}; setTimeout(backup, CONFIRM.wait); }
     };
     setTimeout(backup, CONFIRM.wait);
