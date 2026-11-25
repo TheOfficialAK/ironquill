@@ -1232,7 +1232,7 @@ export class Hud {
     /* the head of the page (iq-m5-334h, the user: "the hero page still looks messy"): the portrait at the rig's full
        size on the left; beside it the calling and path with the level, the bar to the next, one plain line of where they
        are, whether they are ready and their mood, and the stress; each part its own tip */
-    { const PW = 64, PH = 72, bx = x + 10 + PW + 10, cw = x + w - 10 - bx, CP = callingParts(hh), lvT = `LV ${lv}`, sep = ' · ';
+    { const PW = 32, PH = 36, bx = x + 10 + PW + 10, cw = x + w - 10 - bx, CP = callingParts(hh), lvT = `LV ${lv}`, sep = ' · ';
       const pct = lv < 100 ? `${Math.round(100*(hh.xp || 0)/xpNeed(lv))}% of the way to level ${lv + 1}` : 'At the top level';
       const subBeside = CP.sub && textWidth(CP.cls + sep + CP.sub) + 8 + textWidth(lvT) <= cw;
       const hrs = Math.max(1, Math.round(((hh.injuredUntil || 0) - G.clock)/HOUR)), up = t => t.charAt(0).toUpperCase() + t.slice(1);
@@ -1248,7 +1248,7 @@ export class Hud {
       const formL = CP.form ? [fit(formLine(hh), cw)] : [];
       const H0 = 12 + (CP.sub && !subBeside ? 11 : 0) + formL.length*11 + 8 + 11 + SL.length*11 + 12 + hint.length*10;
       B.push({h: Math.max(PH, H0) + 6, draw: by => {
-        heroPortrait(g, Object.assign({name: n}, hh), heroLayers(Object.assign({name: n}, hh)), x + 10, by, 2, {expr: hurt ? 'worried' : exprOfMood(hh.mood)});
+        heroPortrait(g, Object.assign({name: n}, hh), heroLayers(Object.assign({name: n}, hh)), x + 10, by, 1,      /* (the old size, the new drawing: the user, 25 Nov, "the size was ok, just the drawing was poor") */ {expr: hurt ? 'worried' : exprOfMood(hh.mood)});
         { const ws = wholeSetOf(hh); if (ws && SETS[ws]){ g.strokeStyle = SETS[ws].col; g.lineWidth = 1; g.strokeRect(x + 8.5, by - 1.5, PW + 3, PH + 3); this.tipHit(x + 8, by - 2, PW + 4, PH + 4, 'setMark'); } }      /* (the portrait in its whole set's frame, iq-m5-305) */
         this.tipHit(x + 8, by - 2, PW + 4, PH + 4, 'portraits');
         let yy = by + 1, lx = bx + this.tipT(g, CP.cls, bx, yy, CREAM, 'left', 'class:' + hh.cls);      // the calling's word opens its tip (iq-m5-066)

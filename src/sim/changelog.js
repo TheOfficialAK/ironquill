@@ -8,6 +8,9 @@ export const CHANGELOG = [
     'Other guilds rise and fall with good and bad seasons; fame comes slower to the already famous, so others catch up.',
     'The guild rankings\' rows are evenly spaced.',
   ]},
+  {v: 'iq-m5-334i', date: '25 Nov', lines: [
+    'The hero page\'s portrait back to its old size, keeping the new drawing.',
+  ]},
   {v: 'iq-m5-334h', date: '25 Nov', lines: [
     'Portraits redrawn at twice the detail: real faces with eyes, brows, noses and lips, and hair in locks.',
     'A hero\'s page tidied: a bigger portrait, one line for where they are, ready and mood, stats in a neat grid.',
