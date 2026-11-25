@@ -117,6 +117,9 @@ function buildLook(layers, key, build){
   const backN = !GAITS.includes(fam) && (fam === 'hero' || fam === 'person' || fam === 'child' || fam === 'mon' || fam === 'upright') ? backLayers(bodyN) : null, offB = backN && offN.length ? backLayers(offN) : null;
   let top = CH, bot = 0, x0 = CW, x1 = 0; for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (D.data[(y*CW + x)*4 + 3] > 40){ if (y < top) top = y; if (y > bot) bot = y; if (x < x0) x0 = x; if (x > x1) x1 = x; }
   L.box = [x0 - AX, top - AY, x1 - AX, bot - AY]; L.darkRow = Math.floor((top - AY)*.36);      // the lower third a little darker (as gfx/depth.js lights a figure)
+  // a great beast (iq-m5-333b, tools/art/beasts333b.py) moves by its own size: its gait's and its blow's steps, written in
+  // pixels for a hound, grow with its height (gk); a serpent glides on its belly, its coils never combed apart (serp)
+  if (GAITS.includes(fam) && /^(mgq_wb_|mgc_wb_|mgc_gb_)/.test(layers[0])){ L.gk = Math.max(1, Math.min(3, (bot - top)/30)); L.serp = /^mgc_wb_/.test(layers[0]); }
   L.D = D; L.sets = {};      // the lit parts for each view and facing, cut when first wanted (setOf)
   if (!L.gait){
     let F = FAMILY[fam];
@@ -311,7 +314,8 @@ function paint(L, view, flip, P, mode){
     const f = R(P.la), b = R(P.lb);
     if (L.fam === 'swarm'){ put(S.lb, b[0], b[1]); put(S.la, f[0], f[1]); return cut(); }
     if (!P.nolegs) for (let k = Math.min(0, g[1]); k <= 0; k++){ put(S.lb, b[0] + g[0], b[1] + k); put(S.la, f[0] + g[0], f[1] + k); }
-    put(S.torso, g[0], g[1]); put(S.head, g[0] + hd[0], g[1] + hd[1]);
+    put(S.torso, g[0], g[1]); if (L.gk) for (let k = Math.min(0, hd[1]) + 1; k < Math.max(0, hd[1]); k++) put(S.head, g[0] + hd[0], g[1] + (hd[1] < 0 ? k : k));      // (a great beast's head raised or lowered: the neck drawn along to it, never a slit, iq-m5-333b)
+    put(S.head, g[0] + hd[0], g[1] + hd[1]);
     return cut();
   }
   if (view === 'back') arm();
@@ -499,6 +503,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     else if (e.animal && L.fam !== 'swarm'){ const A2 = easeAt(now, s.ph); P = cyc(A2[0], 4, A2[1]); }      // an animal at its ease: grazing, looking about, a hoof cocked, a stamp; each on its own clock (iq-m5-324a)
     else P = cyc('idle', 4, (now*.35 + s.ph) % 1);
     if (L.fam === 'horse' && (P.la || P.lb)){ P = Object.assign({}, P, {la: (P.la || [0, 0]).map(v => v*2), lb: (P.lb || [0, 0]).map(v => v*2), g: null}); }      // (a horse's long legs carry the stride; its body keeps level)
+    if (L.gk && P){ const k = L.gk, sc = v => v && v.map(a => a*k), lg = v => v && [Math.max(-1, Math.min(1, v[0])), v[1]*k];      /* (a leg lifted at the beast's size, stepping a pixel at most, so the cut between the pairs never opens) */ const g0 = sc(P.g) || [0, 0], h0 = sc(P.hd) || [0, 0]; P = Object.assign({}, P, {g: [g0[0] + h0[0], g0[1]], hd: [0, h0[1]], la: L.serp ? null : lg(P.la), lb: L.serp ? null : lg(P.lb)}); }      // (a great beast's steps at its own size, iq-m5-333b; its head thrust with the whole body, so the cut between them never opens)
     if (L.fam === 'swarm'){ const j = Math.floor((now*8 + s.ph) % 4); P = {la: [j % 2, j < 2 ? -1 : 0], lb: [-(j % 2), j < 2 ? 0 : -1]}; pk = 'sw' + j; }
   } else {
     const style = o.style || styleFor(e, L), cstyle = o.castStyle || castFor(e, L);

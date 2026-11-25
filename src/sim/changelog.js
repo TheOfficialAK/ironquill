@@ -5,7 +5,7 @@
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
   {v: 'iq-m5-333d', date: '25 Nov', lines: [
-    'Every great beast and giant redrawn as a large, weighty creature with real light and shade, seen from behind too.',
+    'Every great beast and giant redrawn far larger and finer: real limbs, hair, scales and faces, and seen from behind too.',
     'Each beast strikes in its own way: the boar gores, the mammoth rears, the gryphon rakes, the dragon lunges.',
   ]},
   {v: 'iq-m5-333c', date: '24 Nov', lines: [

@@ -24,7 +24,7 @@ def hsh(x, y, s=0):
     v = (int(x)*374761393 + int(y)*668265263 + int(s)*2147483647) & 0xffffffff; v = (v ^ (v >> 13))*1274126177 & 0xffffffff; return (v ^ (v >> 16)) & 0xffff
 
 class Model:
-    def __init__(m): m.parts = []; m.glows = []; m.marks = []
+    def __init__(m): m.parts = []; m.glows = []; m.marks = []; m.eyes = []
     def tube(m, pts, ramp, **kw):
         """pts [(x, y, z, r), ...] in the model's space: x forward, y up, z towards the near side"""
         P = dict(kind='tube', pts=pts, ramp=ramp); P.update(kw); P['id'] = len(m.parts); m.parts.append(P); return P
@@ -33,6 +33,10 @@ class Model:
         """a flat polygon [(x, y, z), ...] (a wing's membrane, an ear, a fin, a scute)"""
         P = dict(kind='plate', pts=pts, ramp=ramp); P.update(kw); P['id'] = len(m.parts); m.parts.append(P); return P
     def glow(m, x, y, z, col, on=None): m.glows.append((x, y, z, col, on))
+    def eye(m, x, y, z, iris, brow='#1c1418', look=1):
+        """an eye stamped where it shows on the surface: a heavy brow above, a dark socket behind, the iris lit (two
+        pixels, the nearer a highlight), a shadow under it; look: 1 forward (screen right), -1 back"""
+        m.eyes.append((x, y, z, iris, brow, look))
     def mark(m, pts, col, part=None, glow=False, w=0):
         """a line drawn on a part's visible surface (a scar, a crack, a stripe); glow: an emissive (fire in a crack)"""
         m.marks.append((pts, col, part, glow, w))
@@ -117,16 +121,20 @@ def _band(nx, ny, nz):
 def _tex(Q, x, y, t, s, b, nx, ny):
     k = Q.get('tex'); sd = Q.get('seed', Q['id']*7 + 3); L = Q.get('len', 20)
     if not k: return 0
-    if k == 'fur':                                                  # short strokes laid along the body, a step darker, a lighter tuft on the light
-        u = int(t*L/2.2); w = int((s + 1)*3.2 + (u % 2)*.5)
-        h = hsh(u, w, sd) % 7
-        return 1 if h == 0 and b < 3 else -1 if h == 1 and b in (1, 2) and ny < 0 else 0
-    if k == 'shag':                                                 # long hair hanging straight down in locks
-        col = int(x/1.6); h = hsh(col, 0, sd) % 5; ph = (y + hsh(col, 1, sd) % 7) % 7
-        return 1 if h == 0 and b < 3 else -1 if h == 1 and b in (1, 2) and ph < 4 else 0
-    if k == 'bristle':                                              # a boar's bristles: coarse, slanting back
-        u = int(t*L/1.8); w = int((s + 1)*3.6); h = hsh(u, w, sd) % 9; ph = (int(x) + int(y)) % 2
-        return 1 if h == 0 and b < 3 else -1 if h == 2 and b in (1, 2) and ny < .2 else 0
+    if k in ('fur', 'bristle', 'shag'):                             # hair in locks and tufts: a lock's pointed tip a step darker under it,
+        # its root lit; fur short, bristle raked back, shag long locks hanging
+        cw, ch, sl = {'fur': (4.0, 3.4, .55), 'bristle': (3.4, 3.8, .9), 'shag': (3.2, 8.0, .1)}[k]
+        X = x + y*sl; col = int(X // cw); off = (hsh(col, 7, sd) % 100)/100.*ch
+        Y = y + off; row = int(Y // ch); fx = (X % cw)/cw; fy = (Y % ch)/ch
+        tipx = .5 + ((hsh(col, row, sd) % 5) - 2)*.1; on = hsh(col, row, sd + 5) % 3
+        if k == 'shag':                                             # a lock: the dark parting down its lower half, a lit strand down its upper
+            if abs(fx - tipx) < .2 and fy > .42 and b < 3: return 1
+            if abs(fx - (tipx + .5) % 1) < .18 and fy < .5 and b in (1, 2) and ny < .45: return -1
+            return 0
+        if on == 0: return 0
+        if fy > .66 + .5*abs(fx - tipx) and abs(fx - tipx) < .3 and b < 3: return 1
+        if fy < .28 and abs(fx - .5) < .2 and b in (1, 2) and ny < .45: return -1
+        return 0
     if k == 'scale':                                                # overlapping scales in staggered rows: each row's lower edge a step darker
         u = t*L/2.6; row = int((s + 1)*Q.get('rows', 4)); u2 = u + (row % 2)*.5
         fu = u2 - int(u2); fs = (s + 1)*Q.get('rows', 4) - row
@@ -211,6 +219,15 @@ def render(m, V, W, H, ax, ay, centre=True, bottom=None, fit=False):
         else: c = rgb(ramp[b])
         col[(x, y)] = c
         if P.get('emit'): glow.add((x, y))
+    # a membrane lit through at its free edge (a wing against the light): the edge's own warm tones, two pixels deep
+    for (x, y), P in pid.items():
+        e = P.get('edge')
+        if not e: continue
+        d = 9
+        for dx in (-2, -1, 0, 1, 2):
+            for dy in (-2, -1, 0, 1, 2):
+                if (x + dx, y + dy) not in pid and abs(dx) + abs(dy) <= 2: d = min(d, abs(dx) + abs(dy))
+        if d <= 2 and y < P.get('edgebelow', 1e9): col[(x, y)] = rgb(e[0] if d == 1 else e[1])
     # marks on the surface
     for (pts, mc, part, gl, w) in m.marks:
         sp = [V.p(*p) for p in pts]; sp = [(a[0] + ox, a[1] + oy, a[2]) for a in sp]
@@ -224,6 +241,13 @@ def render(m, V, W, H, ax, ay, centre=True, bottom=None, fit=False):
                     if part is None and zb[(X2, Y2)] > Z + 2.5: continue
                     col[(X2, Y2)] = rgb(mc)
                     if gl: glow.add((X2, Y2))
+    for (x3, y3, z3, iris, brow, look) in m.eyes:
+        X, Y, Z = V.p(x3, y3, z3); X, Y = int(round(X + ox)), int(round(Y + oy))
+        if (X, Y) not in pid or zb[(X, Y)] > Z + 2.5: continue
+        def put(px, py, c, g=False):
+            if (px, py) in pid: col[(px, py)] = rgb(c); (glow.add((px, py)) if g else glow.discard((px, py)))
+        for dx in (-1, 0, 1, 2): put(X + dx*look - (1 if look < 0 else 0)*0, Y - 1, brow)
+        put(X - look, Y, brow); put(X, Y, iris, True); put(X + look, Y, '#fff6e0', True); put(X, Y + 1, brow); put(X + look, Y + 1, brow)
     for (x3, y3, z3, gc, on) in m.glows:
         X, Y, Z = V.p(x3, y3, z3); X, Y = int(X + ox), int(Y + oy)
         if (X, Y) in pid and (on is None or pid[(X, Y)]['id'] == on['id']) and zb[(X, Y)] <= Z + 2.5:

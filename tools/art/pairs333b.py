@@ -5,7 +5,7 @@ import os, sys
 from PIL import Image, ImageDraw
 d, out = sys.argv[1], sys.argv[2]
 names = ['beast_' + k for k in ('thornback', 'greymaw', 'mirecoil', 'rimehorn', 'gryphon', 'wealdfather', 'behemoth', 'dragon')] + ['giant_' + k for k in ('undead', 'cultist', 'giant', 'sylvan', 'construct', 'brood')]
-box = (130, 380, 674, 1060); cw, ch = (box[2] - box[0])//2, (box[3] - box[1])//2
+box = (20, 160, 784, 1240); cw, ch = (box[2] - box[0])//2, (box[3] - box[1])//2
 S = Image.new('RGB', (cw*3 + 8, (ch + 4)*len(names)), (20, 18, 24)); g = ImageDraw.Draw(S)
 for r, n in enumerate(names):
     for c, f in enumerate(('before_' + n, 'after_' + n, 'after_' + n + '_back')):

@@ -79,28 +79,58 @@ def stretch(m, dy, at):
         else: P['pts'] = [(x, f(y), z) for (x, y, z) in P['pts']]
     m.glows = [(x, f(y), z, c, o) for (x, y, z, c, o) in m.glows]; m.marks = [([(x, f(y), z) for (x, y, z) in pts], c, P, g, w) for (pts, c, P, g, w) in m.marks]
 
-def legs4(m, ramp, front, hind, foot=None, hoof=None, dark=None, **kw):
-    """four legs: front [(x, y, r), ...] from shoulder to foot, hind the same, mirrored across z (zn near, the far a band darker)"""
-    for (pts, zz) in ((front, kw.get('zf', 6)), (hind, kw.get('zh', 6))):
+def leg(m, ramp, pts, z, dk, foot='hoof', footramp=None, tex=None, claw=None):
+    """a leg built as a leg is: pts [(x, y, r) hip or shoulder, knee or stifle, hock or wrist, foot on the ground]; a thigh
+    swelling with muscle, the knee a knuckle of bone, the shin tapering to the joint, the pastern, and the foot by kind:
+    a cloven hoof, a pillar's broad pad with its nails, a paw of toes, talons, a dragon's clawed foot"""
+    (hx, hy, r0), (kx, ky, r1), (ax, ay, r2), (fx, fy, r3) = pts
+    m.tube([(hx, hy, z, r0), (hx*.55 + kx*.45, hy*.55 + ky*.45, z, r0*.92), (kx, ky, z, r1)], ramp, dark=dk, tex=tex, seam=1.2)
+    if foot != 'pillar': m.ball(kx + r1*.15, ky, z + .2*(1 if z > 0 else -1), r1*.95, ramp, dark=dk, tex=tex)
+    m.tube([(kx, ky, z, r1*.84), (ax, ay, z, r2)], ramp, dark=dk, tex=tex, seam=1.2)
+    if foot != 'pillar': m.ball(ax, ay, z, r2*.98, ramp, dark=dk)
+    fr = footramp or ramp
+    if foot == 'hoof':
+        m.tube([(ax, ay, z, r2*.9), (fx, fy + r3*.9, z, r3*.8)], ramp, dark=dk)
+        for dz in (-.42, .42):
+            m.tube([(fx - r3*.35, r3*.95, z + dz*r3, r3*.62), (fx + r3*.75, r3*.55, z + dz*r3*1.1, r3*.5)], fr, dark=dk, norim=1, hi=fr[0])
+    elif foot == 'pillar':
+        m.tube([(ax, ay, z, r2), (fx, r3*1.2, z, r3*1.05)], ramp, dark=dk, tex=tex)
+        m.tube([(fx - r3*.2, r3*.8, z, r3*1.05), (fx + r3*.3, r3*.75, z, r3*1.0)], fr, dark=dk, norim=1)
+        for dz in (-.55, 0, .55): m.glow(fx + r3*1.15, r3*.5, z + dz*r3, claw or '#e8dcc4')
+    elif foot == 'paw':
+        m.tube([(ax, ay, z, r2*.9), (fx, r3*1.1, z, r3)], ramp, dark=dk, tex=tex)
+        m.tube([(fx - r3*.6, r3*.75, z, r3*.95), (fx + r3*1.1, r3*.65, z, r3*.85)], ramp, dark=dk)
+        for dz in (-.5, -.15, .2, .55): m.ball(fx + r3*1.45, r3*.55, z + dz*r3*1.2, r3*.42, fr, dark=dk, norim=1)
+        for dz in (-.3, .3): m.glow(fx + r3*2.0, r3*.35, z + dz*r3, claw or '#e6dccc')
+    elif foot in ('talon', 'claw'):
+        m.tube([(ax, ay, z, r2*.9), (fx, r3*1.1, z, r3)], ramp, dark=dk)
+        for k in (-1, 0, 1):
+            m.tube([(fx, r3*.9, z + k*r3*.7, r3*.62), (fx + r3*2.2, r3*.55, z + k*r3*1.05, r3*.45)], fr, dark=dk)
+            m.tube([(fx + r3*2.2, r3*.55, z + k*r3*1.05, r3*.36), (fx + r3*3.1, r3*.95, z + k*r3*1.1, r3*.14)], CLAW, dark=dk, norim=1, hi='#fffaf0')
+        m.tube([(fx - r3*.4, r3*.9, z, r3*.4), (fx - r3*1.4, r3*.4, z, r3*.18)], CLAW, dark=dk, norim=1)
+
+def legs4(m, ramp, front, hind, foot='hoof', footramp=None, zf=6, zh=6, tex=None, stag=0, claw=None):
+    """four legs, each [hip, knee, hock, foot] (x, y, r); mirrored across the body, the far pair a band darker and a step
+    out of time with the near (a walk caught mid-stride)"""
+    for (pts, zz) in ((front, zf), (hind, zh)):
         for side in (-1, 1):
-            z = zz*side; dk = 1 if side < 0 else 0
-            sh = kw.get('stag', 0)*(-side)                  # (the far legs a step out of time with the near: a walk caught mid-stride)
-            q = [(x + (sh if i > 0 else 0)*(i/len(pts)), y, z, r) for i, (x, y, r) in enumerate(pts)]
-            m.tube(q, ramp, dark=dk, tex=kw.get('tex'), seam=1.2)
-            if hoof:
-                fx, fy, fr = q[-1][0], q[-1][1], q[-1][3]
-                m.tube([(fx - fr*.2, max(fr*.75, fy - .4), z, fr*.8), (fx + fr*.5, max(fr*.7, fy - .8), z, fr*.75)], hoof, dark=dk, norim=1)
+            sh = stag*(-side)
+            q = [(x + sh*(i/3.), y, r) for i, (x, y, r) in enumerate(pts)]
+            leg(m, ramp, q, zz*side, 1 if side < 0 else 0, foot, footramp, tex, claw)
 
 # ------------------------------------------------------------------ the Thornback: a quilled boar the size of a hay wain
 def thornback():
     m = Model()
     # the body: a lower rump, the deep ribs, the great hump of the shoulder (a boar carries its weight forward)
     body = m.tube([(-22, 22.5, 0, 8.8), (-13, 24, 0, 10.6), (-2, 25.5, 0, 11.6), (8, 27.5, 0, 12.2), (15, 25, 0, 10.4)], BOAR, tex='bristle')
-    legs4(m, BOARD, [(11, 18, 4.8), (12.3, 9, 3.0), (12.8, 2, 2.3)], [(-17, 19, 6.0), (-13.8, 10, 3.2), (-16, 2, 2.3)], hoof=HOOF, zf=6, zh=5.6, tex='bristle', stag=2.5)
+    legs4(m, BOARD, [(11, 20, 5.4), (12.4, 11, 3.1), (12.6, 4.6, 2.0), (13.4, 0, 2.1)], [(-17, 21, 6.6), (-12.8, 13, 3.4), (-16.6, 6.4, 2.0), (-15.8, 0, 2.1)], 'hoof', HOOF, zf=6.2, zh=5.8, tex='bristle', stag=2.5)
     # the head held low: the heavy skull sloping to the long snout, the disc of the nose, the cheek and the jaw beneath
     m.tube([(19, 23, 0, 8.4), (25, 18.5, 0, 6.6), (30.5, 13.5, 0, 4.4), (34.5, 10.6, 0, 3.2)], BOAR, tex='bristle')
     m.ball(22, 16.5, 1.2, 5.6, BOARD)
-    m.tube([(34.3, 10.7, 0, 3.1), (36.2, 10.1, 0, 2.8)], SNOUT)
+    m.tube([(34.3, 10.7, 0, 3.0), (35.6, 10.3, 0, 2.8)], SNOUT)
+    m.plate([(36.3, 13.4, -2.6), (36.3, 13.4, 2.6), (36.6, 7.2, 2.6), (36.6, 7.2, -2.6)], SNOUT, lift=.3)              # the flat disc of the snout
+    for z in (-1.1, 1.1): m.glow(36.7, 10.6, z, '#1a1216')                                                            # its nostrils
+    m.tube([(17, 33, 0, 2.6), (6, 37.4, 0, 2.8), (-6, 35, 0, 2.6), (-18, 30.5, 0, 2.0)], BOARD, tex='bristle', seam=2)  # the crest of black bristles along the spine
     m.tube([(25, 13.5, 0, 3.8), (31, 10, 0, 2.4)], BOARD)
     # the ears: leathery, cocked forward
     for side in (1, -1):
@@ -123,7 +153,8 @@ def thornback():
     m.tube([(-29.5, 23, 0, 1.2), (-32.5, 19, 0, 1.0), (-33, 14.5, 0, .8)], BOARD)
     m.tube([(-33, 15, 0, 1.4), (-32.8, 12, 0, 1.1)], QTIP)
     # the eye: small, deep and furious, under a heavy brow
-    m.glow(25.4, 20.4, 5.4, '#ff8a4a'); m.glow(24.5, 20.4, 5.6, '#1c1418'); m.glow(25.4, 20.4, -5.4, '#ff8a4a')
+    m.eye(25.4, 20.6, 5.2, '#ff8a4a'); m.eye(25.4, 20.6, -5.2, '#ff8a4a')
+    m.mark([(26.5, 13.2, 3.6), (32, 9.6, 2.6)], '#2a1c1e')                                                            # the mouth's line under the tusks
     # old scars on the flank
     m.mark([(-7, 30, 11.4), (-2, 23, 11.6)], '#a86a5a', body); m.mark([(3, 32, 11.8), (7, 25, 12.0)], '#a86a5a', body)
     return m
@@ -134,12 +165,7 @@ def greymaw():
     m = Model()
     body = m.tube([(-20, 27, 0, 7.6), (-12, 27.5, 0, 8.4), (-3, 27, 0, 7.6), (6, 28.5, 0, 9.6), (13, 30, 0, 10.2)], WOLF, tex='fur', under=(WOLFU, .55), top=(WOLFD, -.62))
     # long legs: the fore straight from elbow to wrist, the hind with its stifle forward and its hock back
-    for side in (1, -1):
-        z = 5.2*side; dk = 0 if side > 0 else 1; st = 2.2*side
-        m.tube([(11 + st*.2, 24, z, 4.4), (12 + st*.4, 14, z, 2.6), (12.4 + st, 4.5, z, 1.9), (13.6 + st, 1.4, z, 1.8)], WOLF, dark=dk, tex='fur', seam=1.2)
-        m.tube([(13.4 + st, 1.4, z, 1.8), (15.6 + st, 1.0, z, 1.5)], WOLFD, dark=dk)
-        m.tube([(-17 - st*.2, 25, z*.9, 6.0), (-12.5 - st*.4, 15, z, 3.4), (-18 - st, 8, z, 2.0), (-17 - st, 1.4, z, 1.8)], WOLF, dark=dk, tex='fur', seam=1.2)
-        m.tube([(-17.2 - st, 1.4, z, 1.8), (-14.8 - st, 1.0, z, 1.5)], WOLFD, dark=dk)
+    legs4(m, WOLF, [(11, 25, 4.8), (12, 15, 2.7), (12.4, 4.6, 1.8), (13.2, 0, 1.7)], [(-16.5, 26, 6.4), (-12, 16, 3.4), (-17.6, 8, 2.0), (-16.8, 0, 1.7)], 'paw', WOLFD, zf=5.2, zh=5.0, tex='fur', stag=2.2)
     # the tail: a heavy brush hanging low
     m.tube([(-25, 28, 0, 3.0), (-30, 23, 0, 3.6), (-32, 16, 0, 3.0), (-31.5, 11, 0, 1.6)], WOLF, tex='fur', top=(WOLFD, -.4), tip=lambda X, Y, t, s: t > .82, tipramp=WOLFD)
     # the neck rising forward under its ruff, the skull, the long muzzle, the jaw
@@ -152,7 +178,8 @@ def greymaw():
         z = 3.2*side
         m.plate([(21.2, 41.6, z), (22.4, 48.5, z*1.05), (25.2, 42, z*1.1)], WOLFD, dark=0 if side > 0 else 1)
     # the eye, cold and pale, and the teeth along the lip
-    for z in (4.0, -4.0): m.glow(26.4, 38.2, z, '#9ae8ff'); m.glow(25.6, 38.2, z*1.02, '#1c1620')
+    for z in (3.8, -3.8): m.eye(26.2, 38.4, z, '#9ae8ff')
+    for z in (.7, -.7): m.glow(35.4, 34.4, z, '#120e14')
     m.mark([(27, 33.6, 2.6), (33, 33.6, 1.8)], '#3a3442'); m.glow(30, 33.0, 2.4, '#ece4cc'); m.glow(27.6, 33.0, 2.8, '#ece4cc')
     m.mark([(-4, 31, 7.4), (1, 25, 7.8)], '#9a6a72', body); m.mark([(2, 33, 9.0), (5, 27, 9.6)], '#9a6a72', body)
     for (x, y) in ((-10, 34.6), (0, 34.2), (8, 37.4), (16, 39.6)): m.glow(x, y, 1.0, '#f4f8fc')
@@ -170,7 +197,7 @@ def mirecoil():
     body = m.tube(pts, MIRE, tex='scale', rows=3, under=(MBEL, .5))
     # the head raised over the water: a broad flat skull, the jaw, the crest of fins down its neck
     hx, hy = pts[-1][0], pts[-1][1]
-    m.tube([(hx - 1, hy + 1, 0, 5.2), (hx + 4.5, hy + 1.8, 0, 4.4), (hx + 9, hy + .6, 0, 2.8)], MIRE, tex='scale', rows=2, under=(MBEL, .35))
+    m.tube([(hx - 1, hy + 1, 0, 4.6), (hx + 4.5, hy + 1.6, 0, 3.8), (hx + 9, hy + .4, 0, 2.2)], MIRE, tex='scale', rows=2, under=(MBEL, .35))
     m.tube([(hx, hy - 2.4, 0, 2.6), (hx + 7, hy - 1.6, 0, 1.6)], MBEL)
     for i in range(14):
         u = .32 + i*.05; j = min(18, int(u*18)); x, y, z, r = pts[j]
@@ -186,7 +213,7 @@ def rimehorn():
     m = Model()
     body = m.tube([(-20, 30, 0, 12.5), (-8, 33, 0, 15), (4, 37, 0, 16), (12, 37, 0, 14)], MAM, tex='shag', top=(RIME, -.72))
     # pillars of legs, shaggy to the hoof
-    legs4(m, MAMD, [(9, 24, 6.4), (10, 12, 5.4), (10.4, 3.4, 4.8)], [(-15, 24, 7), (-14, 12, 5.6), (-14.6, 3.4, 4.8)], hoof=['#8a7a70', '#625450', '#443a3c', '#2c2630'], zf=7.5, zh=7, tex='shag', stag=2.5)
+    legs4(m, MAMD, [(9, 26, 7.2), (10, 14, 5.4), (10.2, 6, 4.6), (10.4, 0, 4.8)], [(-15, 26, 7.8), (-13.6, 14, 5.6), (-14.4, 6, 4.6), (-14.4, 0, 4.8)], 'pillar', MAMD, zf=7.5, zh=7, tex='shag', stag=2.5, claw='#ece2cc')
     # the skirt of long hair hanging from the flanks and belly
     for i in range(22):
         x = -24 + i*2.05; yb = 33 - 15*math.sin(min(1, (x + 26)/42)*math.pi*.9)
@@ -194,15 +221,16 @@ def rimehorn():
             z = (10.5 + 2*math.sin(i*1.7))*side; ln = 8 + (i*7 % 4)
             m.tube([(x, yb + 4, z, 2.4), (x - .8, yb - ln*.5, z*1.08, 1.8), (x - .3, yb - ln, z*1.1, .9)], MAMD if i % 3 else MAM, dark=0 if side > 0 else 1, tex='shag', seam=1)
     # the great domed head, the trunk curling down and in, the small ears
-    m.ball(19, 42, 0, 9.5, MAM, tex='shag', top=(RIME, -.7))
-    m.ball(21, 35, 0, 7.4, MAM, tex='shag')
-    m.tube([(25, 32, 0, 4.4), (27.5, 24, 0, 3.4), (28, 15, 0, 2.6), (26.6, 9, 0, 2.0), (23.6, 7.6, 0, 1.6)], MAMD, tex='plates', step=2.2)
-    for side in (1, -1): m.plate([(15, 41, 7.4*side), (13.4, 34, 8.4*side), (17.4, 35, 8*side)], MAMD, dark=0 if side > 0 else 1)
+    m.tube([(14, 38, 0, 11), (21, 40, 0, 9.6)], MAM, tex='shag')
+    m.ball(23, 44, 0, 9.4, MAM, tex='shag', top=(RIME, -.7))
+    m.ball(26, 36, 0, 7.2, MAM, tex='shag')
+    m.tube([(30, 32, 0, 4.6), (32.5, 24, 0, 3.6), (33, 15, 0, 2.8), (31.6, 9, 0, 2.2), (28.6, 7.6, 0, 1.7)], MAMD, tex='plates', step=2.2)
+    for side in (1, -1): m.plate([(19, 43, 7.4*side), (17.4, 35, 8.4*side), (21.4, 36, 8*side)], MAMD, dark=0 if side > 0 else 1)
     # the tusks: sweeping down, out and curling up and back, rimed at their tips
     for side in (1, -1):
         z = 4.6*side
-        m.tube([(25, 28, z, 2.6), (30, 20, z*1.4, 2.2), (35, 15, z*1.9, 1.8), (40, 17, z*2.1, 1.4), (41.4, 23, z*2.0, 1.0), (39.4, 27.5, z*1.8, .6)], IVORY, dark=0 if side > 0 else 1, hi='#fffdf6', tip=lambda X, Y, t, s: t > .8, tipramp=RIME, norim=1)
-    for z in (6.4, -6.4): m.glow(24, 39.6, z, '#cfe8ff'); m.glow(23.2, 39.6, z*1.02, '#201a22')
+        m.tube([(29, 29, z, 2.6), (34, 21, z*1.4, 2.2), (39, 16, z*1.9, 1.8), (44, 18, z*2.1, 1.4), (45.4, 24, z*2.0, 1.0), (43.4, 28.5, z*1.8, .6)], IVORY, dark=0 if side > 0 else 1, hi='#fffdf6', tip=lambda X, Y, t, s: t > .8, tipramp=RIME, norim=1)
+    for z in (6.4, -6.4): m.eye(28.4, 42, z, '#cfe8ff')
     for (x, y, z) in ((-10, 47.6, 2), (0, 51.6, -1), (10, 51.2, 3), (16, 50, 0), (-18, 41, 4)): m.glow(x, y, z, '#ffffff')
     m.tube([(-31, 30, 0, 1.4), (-33, 24, 0, 1.0), (-33, 20, 0, 1.6)], MAMD)
     stretch(m, 8, 26)
@@ -215,29 +243,31 @@ def gryphon():
     # the hind legs a lion's, the fore an eagle's with scaled shanks and hooked talons
     for side in (1, -1):
         z = 5.2*side; dk = 0 if side > 0 else 1; st = 2.5*side
-        m.tube([(-17 - st*.2, 22, z*.9, 6.2), (-12 - st*.4, 13, z, 3.6), (-17.5 - st, 7, z, 2.2), (-16.5 - st, 1.6, z, 2.0)], LION, dark=dk, tex='fur')
-        m.tube([(-16.5 - st, 1.6, z, 2.0), (-14 - st, 1.2, z, 1.7)], LIONU, dark=dk)
-        m.tube([(9 + st*.2, 25, z, 5.4), (11 + st*.4, 15, z, 3.2)], EAGLE, dark=dk, tex='feather')
-        m.tube([(11 + st*.4, 15, z, 2.0), (12 + st, 4, z, 1.5)], BEAK, dark=dk, tex='plates', step=1.6)
-        for k in (-1, 0, 1): m.tube([(12 + st, 3, z + k*1.2, 1.1), (14.5 + st + k*.3, 1.2, z + k*1.6, .8), (15.6 + st, 2.2, z + k*1.7, .45)], CLAW, dark=dk, norim=1)
+        leg(m, LION, [(-17 - st*.2, 23, 6.6), (-12 - st*.4, 14, 3.6), (-17.6 - st, 7, 2.0), (-16.6 - st, 0, 1.8)], z, dk, 'paw', LIONU, 'fur')
+        m.tube([(9 + st*.2, 26, z, 5.6), (11 + st*.4, 16, z, 3.2)], EAGLE, dark=dk, tex='feather')
+        leg(m, BEAK, [(11 + st*.4, 16, 2.2), (11.6 + st*.6, 10, 1.7), (12 + st, 4, 1.4), (12.6 + st, 0, 1.4)], z, dk, 'talon', BEAK)
     # the eagle's breast and neck, the head with its hooked beak and the crest
     m.tube([(9, 29, 0, 9.4), (15, 34, 0, 7.0), (18, 38, 0, 5.8)], EAGLE, tex='feather')
     m.ball(20, 40, 0, 5.4, EAGLE, tex='feather')
     m.tube([(23.5, 40.5, 0, 2.6), (27, 39.4, 0, 1.8), (28.4, 37.2, 0, 1.2), (27.4, 35.6, 0, .7)], BEAK, hi='#fff2a0')
     m.tube([(23, 38.2, 0, 1.8), (26, 37.6, 0, 1.1)], ['#d8a83e', '#9a7030', '#6a4c26', '#3e2c1e'])
     for k in range(3): m.tube([(17 - k*1.6, 43 - k*.6, 0, 1.6), (13 - k*2, 45 - k, 0, .9)], EAGLE, tex='feather')
-    for z in (4.0, -4.0): m.glow(22.4, 41.4, z, '#ffd23a'); m.glow(21.6, 41.4, z*1.02, '#201810')
-    # the wings: raised half open, the arm and the fan of flight feathers, the far one behind and in shade
+    for z in (3.8, -3.8): m.eye(22.4, 41.6, z, '#ffd23a')
+    # the wings: raised high and half spread, the arm up to the wrist, the long primaries fanned from it with gaps at
+    # their tips, the secondaries along the forearm, the coverts over their roots; the far wing behind and in shade
     for side in (1, -1):
-        z = 7*side; dk = 0 if side > 0 else 1; lift = 0 if side > 0 else 3
-        sh, el, wr = (2, 31, z), (-6, 42 + lift, z*1.6), (-14, 52 + lift, z*1.4)
-        m.tube([(sh[0], sh[1], sh[2], 4.6), (el[0], el[1], el[2], 3.4), (wr[0], wr[1], wr[2], 2.4)], PINL, dark=dk, tex='feather')
-        m.plate([(sh[0], sh[1] + 2, z), (el[0], el[1] + 1, el[2]), (wr[0], wr[1], wr[2]), (wr[0] - 10, wr[1] - 8, wr[2]), (-16, 34, z*1.2), (-6, 31, z)], PINL, dark=dk, tex='feather', curve=.25, lift=-.5)
-        for f in range(7):
-            a = f/6.; bx, by = wr[0] + (sh[0] - 4 - wr[0])*a, wr[1] + (sh[1] + 3 - wr[1])*a
-            ln = 15 - f*1.1; ang = 2.5 + a*.55
-            ex, ey = bx + math.cos(ang)*ln, by - math.sin(ang)*ln*.75 - 2
-            m.plate([(bx + 1.2, by, z*1.3), (bx - 1.2, by + .6, z*1.3), (ex, ey, z*1.35), (ex + 1.6, ey + 1.4, z*1.35)], PINION, dark=dk, lift=-.1*f, curve=.15)
+        z = 7*side; dk = 0 if side > 0 else 1; up = 0 if side > 0 else 3; bk = 0 if side > 0 else -4
+        sh, el, wr = (3, 32, z), (-5 + bk, 43 + up, z*1.5), (-1 + bk, 55 + up, z*1.5)
+        m.tube([(sh[0], sh[1], sh[2], 3.8), (el[0], el[1], el[2], 2.8), (wr[0], wr[1], wr[2], 2.0)], PINL, dark=dk, tex='fur')
+        for f in range(6):                                        # primaries from the wrist, up and back
+            ang = 1.75 + f*.24; ln = 17 - f*.8
+            ex, ey = wr[0] + math.cos(ang)*ln, wr[1] + math.sin(ang)*ln*.9
+            m.tube([(wr[0] - f*.6, wr[1] - f*.8, z*1.52, 2.0), (wr[0]*.45 + ex*.55, wr[1]*.45 + ey*.55, z*1.55, 1.7), (ex, ey, z*1.58, .7)], PINION if f % 2 else PINL, dark=dk, seam=.8)
+        for f in range(6):                                        # secondaries along the forearm, hanging back
+            a2 = f/5.; bx, by = wr[0] + (el[0] - wr[0])*a2 - 2*a2, wr[1] + (el[1] - wr[1])*a2 - 3*a2
+            ex, ey = bx - 12 + f*.6, by - 7 - f*.4
+            m.tube([(bx, by, z*1.48, 1.9), ((bx + ex)/2, (by + ey)/2, z*1.5, 1.6), (ex, ey, z*1.52, .8)], PINION if f % 2 else PINL, dark=dk, seam=.8)
+        m.plate([(sh[0], sh[1] + 1, z*1.1), (el[0], el[1], el[2]*1.02), (wr[0], wr[1], wr[2]*1.03), (wr[0] - 5, wr[1] - 5, wr[2]*1.03), (el[0] - 7, el[1] - 4, z*1.4), (-4, 32, z*1.2)], EAGLE if False else PINL, dark=dk, tex='scale', rows=3, lift=2.5)
     # the lion's tail with its tuft
     m.tube([(-26, 25, 0, 1.6), (-31, 21, 0, 1.4), (-34, 15, 0, 1.2), (-33, 10, 0, 1.0)], LION)
     m.ball(-33, 9, 0, 2.2, PINION)
@@ -247,12 +277,8 @@ def gryphon():
 def wealdfather():
     m = Model()
     bark = lambda X, Y, t, s: math.sin(X*.42 + Y*.18) + math.sin(Y*.55 - X*.12 + 1.3) > .7 or t < .22
-    body = m.tube([(-18, 27, 0, 8.4), (-8, 27.5, 0, 9.4), (2, 28, 0, 9.4), (10, 30, 0, 10.2)], STAG, tex='fur', under=(STAGU, .55), tip=bark, tipramp=BARK)
-    for side in (1, -1):
-        z = 5.4*side; dk = 0 if side > 0 else 1; st = 2.4*side
-        m.tube([(10 + st*.2, 25, z, 4.6), (11 + st*.4, 14, z, 2.4), (11.6 + st, 4, z, 1.7), (12.2 + st, 1.4, z, 1.6)], STAG, dark=dk, tex='fur')
-        m.tube([(-15 - st*.2, 25, z*.9, 6.2), (-11 - st*.4, 15, z, 3.2), (-16 - st, 7, z, 1.8), (-15.4 - st, 1.4, z, 1.6)], STAG, dark=dk, tex='fur')
-        for fx in (12.2 + st + .6, -15.4 - st + .6): m.tube([(fx, 1.2, z, 1.5), (fx + 1.6, 1.0, z, 1.2)], ['#5a4a46', '#3c3036', '#2a2228', '#1c161c'], dark=dk)
+    body = m.tube([(-18, 27.5, 0, 7.2), (-8, 28, 0, 8.0), (2, 28.5, 0, 8.0), (10, 30, 0, 9.0)], STAG, tex='fur', under=(STAGU, .55), tip=bark, tipramp=BARK)
+    legs4(m, STAG, [(10, 26, 5.0), (11, 15, 2.5), (11.6, 5, 1.6), (12.2, 0, 1.6)], [(-15, 26, 6.6), (-11, 16, 3.2), (-16, 7, 1.7), (-15.4, 0, 1.6)], 'hoof', ['#5a4a46', '#3c3036', '#2a2228', '#1c161c'], zf=5.4, zh=5.2, tex='fur', stag=2.4)
         # roots hanging from its belly where the oak has taken it
     for (x0, y0) in ((-12, 33), (-3, 35), (5, 36)):                 # roots grown over its flanks like ivy
         m.mark([(x0, y0, 8.6), (x0 - 1, y0 - 5, 9.2), (x0 + 1, y0 - 10, 9.4)], BARK[2], body)
@@ -265,7 +291,7 @@ def wealdfather():
     m.tube([(19.5, 43, 0, 4.4), (24, 41, 0, 3.2), (28, 39, 0, 2.2)], STAG, under=(STAGU, .3))
     m.ball(28.6, 39, 0, 1.4, NOSE)
     for side in (1, -1): m.plate([(18, 45, 3.4*side), (14, 47.6, 5*side), (17, 43.4, 4*side)], STAG, dark=0 if side > 0 else 1)
-    for z in (3.4, -3.4): m.glow(22.4, 43.6, z, '#e8f0a0'); m.glow(21.6, 43.6, z*1.02, '#1c1a14')
+    for z in (3.3, -3.3): m.eye(22.4, 43.8, z, '#e8f0a0', '#2a2018')
     for side in (1, -1):
         z = 2.4*side; dk = 0 if side > 0 else 1
         m.tube([(19, 46, z, 1.4), (17, 52, z*1.6, 1.2), (14, 58, z*2.2, 1.0), (10, 62, z*2.6, .7)], BARK, dark=dk, tex='bark')
@@ -279,7 +305,7 @@ def wealdfather():
 def behemoth():
     m = Model()
     body = m.tube([(-21, 25, 0, 11.5), (-10, 28, 0, 14), (2, 29, 0, 14.5), (12, 27, 0, 12.5)], ASH, tex='crust', top=(['#9a8a84', '#6c5e5e', '#4a3e44', '#2e262c'], -.7))
-    legs4(m, ASHD, [(10, 18, 6.4), (11, 9, 5.2), (11.4, 2.4, 5.0)], [(-16, 18, 7.2), (-15, 9, 5.4), (-15.5, 2.4, 5.0)], hoof=['#6a5c58', '#4a3e40', '#322a30', '#221c24'], zf=7.6, zh=7.4, tex='crust', stag=2)
+    legs4(m, ASHD, [(10, 20, 6.4), (11, 11, 4.8), (11.2, 5, 4.0), (11.4, 0, 4.2)], [(-16, 20, 7.0), (-14.6, 11, 5.0), (-15.4, 5, 4.0), (-15.4, 0, 4.2)], 'pillar', ASHD, zf=7.6, zh=7.4, tex='crust', stag=2, claw='#c8b4a0')
     # the head low and armoured: a bony frill, a beak of a nose, the great horns
     m.ball(18, 25, 0, 8.6, ASH, tex='crust')
     m.tube([(20, 22, 0, 7.4), (26, 18, 0, 5.4), (30, 15, 0, 3.6)], ASH, tex='crust')
@@ -293,9 +319,10 @@ def behemoth():
     for (pts) in (((-14, 35, 10), (-11, 30, 12), (-12, 25, 13)), ((-4, 40, 10), (-2, 33, 13.4), (-4, 26, 14.4)), ((6, 39, 9), (7, 32, 13), (5, 24, 14.2)), ((-20, 26, 10.4), (-17, 20, 10))):
         m.mark(list(pts), EMB[2], body, glow=True)
     for (x, y, z) in ((-11, 30.6, 12.2), (-2, 33.4, 13.6), (7, 32.4, 13.2)): m.glow(x, y, z, EMB[1])
-    for z in (6.2, -6.2): m.glow(22.6, 25, z, '#ffb040'); m.glow(21.8, 25, z*1.02, '#1a1218')
+    for z in (6.0, -6.0): m.eye(22.6, 25.4, z, '#ffb040', '#140e12')
     m.glow(30.6, 14.4, 2.4, EMB[1]); m.glow(31.2, 14.2, 2.2, EMB[0])
     m.tube([(-31, 25, 0, 2.6), (-35, 20, 0, 1.8), (-36, 15, 0, 1.0)], ASH, tex='crust')
+    stretch(m, 6, 20)
     return m
 
 # ------------------------------------------------------------------ Ashgrave the Old Flame: the last of the old dragons
@@ -308,10 +335,8 @@ def dragon():
     # legs: a great hind thigh, the fore with its elbow back, each foot with claws
     for side in (1, -1):
         z = 7.4*side; dk = 0 if side > 0 else 1; st = 2.4*side
-        m.tube([(-11 - st*.2, 28, z, 8.2), (-6 - st*.4, 17, z*1.05, 4.6), (-12 - st, 9, z, 3.0), (-10 - st, 2.2, z, 2.6)], DRG, dark=dk, tex='scale', rows=3)
-        m.tube([(11 + st*.2, 30, z, 5.6), (8 + st*.4, 19, z, 3.8), (12 + st, 9, z, 2.8), (13 + st, 2.2, z, 2.4)], DRG, dark=dk, tex='scale', rows=3)
-        for fx in (-10 - st, 13 + st):
-            for k in (-1, 0, 1): m.tube([(fx + 1, 1.8, z + k*1.4, 1.3), (fx + 3.6, 1.0, z + k*1.9, .9), (fx + 4.8, 1.6, z + k*2, .45)], CLAW, dark=dk, norim=1)
+        leg(m, DRG, [(-11 - st*.2, 29, 8.4), (-5 - st*.4, 17, 4.6), (-11.6 - st, 8, 3.0), (-10 - st, 0, 2.6)], z, dk, 'claw', DRGD, 'scale')
+        leg(m, DRG, [(11 + st*.2, 31, 5.8), (8 + st*.4, 19, 3.8), (12 + st, 9, 2.8), (13 + st, 0, 2.4)], z, dk, 'claw', DRGD, 'scale')
     # the neck in an S, the long head, the jaw a little open on its fire, the horns swept back
     m.tube([(13, 36, 0, 9.4), (20, 43, 0, 7.0), (24, 50, 0, 5.6), (27, 55, 0, 5.0), (32, 57, 0, 4.6)], DRG, tex='scale', rows=3, under=(DRGB, .38))
     m.tube([(32, 58, 0, 5.2), (38, 57, 0, 4.0), (43, 55, 0, 2.8)], DRG, tex='scale', rows=2)
@@ -320,7 +345,8 @@ def dragon():
         z = 3.2*side; dk = 0 if side > 0 else 1
         m.tube([(31, 61, z, 2.0), (27, 65, z*1.3, 1.5), (22, 66.5, z*1.5, 1.0), (19, 65.5, z*1.6, .5)], HORN if False else ['#e6dcc8', '#b4a48c', '#7e6e60', '#4c4248'], dark=dk, hi='#fff8ec', norim=1)
         m.tube([(33.6, 61, z*.8, 1.2), (32, 64, z, .5)], ['#e6dcc8', '#b4a48c', '#7e6e60', '#4c4248'], dark=dk, norim=1)
-    for z in (4.2, -4.2): m.glow(36.4, 59, z, '#ffd040'); m.glow(35.6, 59, z*1.02, '#1c1014')
+    for z in (4.0, -4.0): m.eye(36.4, 59.2, z, '#ffd040', '#200c14')
+    for z in (1.4, -1.4): m.glow(43.2, 56, z, '#200c14')
     m.mark([(34, 54.8, 3.4), (42, 53.6, 2.2)], '#2a1018')
     for (x, y) in ((36, 54.2), (39, 53.8), (41, 53.4)): m.glow(x, y, 3, EMB[1] if x != 39 else EMB[0])
     m.glow(37.6, 55.2, 3.2, '#ece4cc'); m.glow(40.4, 55, 2.8, '#ece4cc')
@@ -335,7 +361,7 @@ def dragon():
     for side in (1, -1):
         z = 8*side; dk = 0 if side > 0 else 1; up = 0 if side > 0 else 5; bk = 0 if side > 0 else -5
         sh = (5, 41, z); el = (-6 + bk, 52 + up, z*1.4); wr = (2 + bk, 61 + up, z*1.3)
-        m.tube([(sh[0], sh[1], sh[2], 3.6), (el[0], el[1], el[2], 2.6), (wr[0], wr[1], wr[2], 1.9)], DRGD, dark=dk)
+        m.tube([(sh[0], sh[1], sh[2], 2.8), (el[0], el[1], el[2], 1.9), (wr[0], wr[1], wr[2], 1.4)], DRG, dark=dk, tex='scale', rows=2)
         m.tube([(wr[0], wr[1], wr[2], 1.2), (wr[0] + 2.5, wr[1] + 3, wr[2], .5)], CLAW, dark=dk, norim=1)
         tips = [(-10 + bk, 67 + up), (-25 + bk, 63 + up), (-38 + bk, 54 + up), (-46 + bk, 42 + up)]
         root = [(sh[0] - 3, sh[1] - 2), (-8 + bk, 38), (-20 + bk, 35)]
@@ -345,11 +371,20 @@ def dragon():
         for i in range(len(tips) - 1):
             a1, a2 = tips[i], tips[i + 1]; edge.append(((a1[0] + a2[0])/2 + 4.5, (a1[1] + a2[1])/2 - 3.5)); edge.append(a2)
         edge += [(-30 + bk, 36), (-12, 37), (sh[0] - 3, sh[1] - 2), (el[0], el[1])]
-        m.plate([(wr[0], wr[1], wr[2] - side*.4)] + [(x, y, z*1.45 - side*.4) for (x, y) in edge], MEMB, dark=dk, curve=.18, lift=-1.5, noseam=1)
+        m.plate([(wr[0], wr[1], wr[2] - side*.4)] + [(x, y, z*1.45 - side*.4) for (x, y) in edge], MEMB, dark=dk, curve=.18, lift=-1.5, noseam=1, edge=('#f4a070', '#c86450'))
     m.mark([(-6, 36, 12.0), (2, 30, 12.4)], '#e0a07a', body); m.mark([(-14, 33, 10.4), (-9, 27, 11)], '#e0a07a', body)
     return m
 
 # ------------------------------------------------------------------ the giants beyond the lair (face on; x right, y up, z towards the eye)
+def hand(m, x, y, z, side, ramp, r=1.0, tex=None, nail=None):
+    """a hand hanging at the side: the palm, four fingers curled under and a thumb forward, each finger a short tube"""
+    m.tube([(x, y + 1.6*r, z, 2.4*r), (x + side*.4*r, y - .4*r, z + .6*r, 2.2*r)], ramp, tex=tex)
+    for k in range(4):
+        fz = z - 1.6*r + k*1.1*r
+        m.tube([(x + side*(.6 + .2*k)*r, y - 1.2*r, fz, .8*r), (x + side*(.9 + .2*k)*r, y - 3.6*r, fz + .5*r, .7*r), (x + side*.3*r, y - 4.8*r, fz + 1.2*r, .55*r)], ramp)
+        if nail: m.glow(x + side*.3*r, y - 5.2*r, fz + 1.4*r, nail)
+    m.tube([(x - side*.8*r, y, z + 1.6*r, .9*r), (x - side*1.0*r, y - 2.6*r, z + 2.8*r, .7*r)], ramp)
+
 def limbs(m, ramp, pts, dark=0, **kw):
     return m.tube(pts, ramp, dark=dark, **kw)
 
@@ -382,13 +417,15 @@ def ossuary():
         for k in range(3): m.ball(x + side*k*1.2, 58 + k*.6, -1 + k, 1.6, B)
         m.tube([(x + side*1.5, 52, 0, 2.6), (x + side*3, 41, 2, 2.0)], B, tex='bone'); m.ball(x + side*3, 41, 2, 2.6, B)
         m.tube([(x + side*3, 40, 2, 1.9), (x + side*3.4, 29, 5, 1.6)], B, tex='bone')
-        m.ball(x + side*3.4, 27.6, 5.4, 2.4, B)
+        hand(m, x + side*3.4, 27.6, 5.4, side, B, .9, 'bone')
     m.tube([(-15.4, 28, 6, 1.6), (-18, 9, 8, 2.6), (-18.4, 5, 8, 3.6)], B, tex='bone')
     m.ball(-18.4, 4.6, 8, 3.8, B, tex='bone'); m.ball(-17, 7.4, 9.6, 2.0, B)
     # the great skull, horned, its jaw hanging, the soul-fire in its eyes
-    m.ball(0, 64, 1, 6.6, B, tex='bone'); m.tube([(-3.6, 58.6, 3.6, 2.6), (3.6, 58.6, 3.6, 2.6)], B, tex='bone')
+    m.ball(0, 64, 1, 7.4, B, tex='bone'); m.tube([(-3.6, 58.6, 3.6, 2.6), (3.6, 58.6, 3.6, 2.6)], B, tex='bone')
     for side in (1, -1): m.tube([(side*5, 67, 0, 1.8), (side*9, 70, -1, 1.3), (side*11, 74, -2, .8)], ['#d8c8a8', '#a89878', '#706450', '#463e3c'])
-    for side in (1, -1): m.ball(side*2.6, 64.4, 6, 1.7, ['#3a2e48', '#2a2238', '#1e182a', '#141020'], norim=1); m.glow(side*2.6, 64.4, 7.8, '#d8c0ff')
+    for side in (1, -1): m.ball(side*2.6, 64.4, 5.6, 2.0, ['#3a2e48', '#2a2238', '#1e182a', '#141020'], norim=1); m.glow(side*2.6, 64.4, 7.8, '#d8c0ff'); m.glow(side*2.2, 64.0, 7.8, '#ffffff')
+    m.glow(0, 61.6, 7.2, '#1e182a'); m.glow(-.6, 61.2, 7.0, '#1e182a')
+    for k in range(-3, 4): m.glow(k*.9, 58.4, 6.4, '#f4ecd8' if k % 2 else '#4a4050')
     m.mark([(-2, 59.2, 6.4), (2, 59.2, 6.4)], '#3a3040')
     return m
 
@@ -407,16 +444,16 @@ def ashcolossus():
         x = 13*side
         m.ball(x, 52, 0, 6.6, A, tex='crust')
         arm = m.tube([(x + side*2, 49, 0, 4.6), (x + side*4, 38, 2, 3.8), (x + side*4.6, 28, 4, 3.6)], A, tex='crust')
-        m.ball(x + side*4.8, 25.4, 4.6, 4.2, ASHD, tex='crust')
+        hand(m, x + side*4.8, 26.4, 4.6, side, ASHD, 1.5, 'crust', EMB[1])
         m.mark([(x + side*3.6, 46, 4.4), (x + side*4.6, 40, 5.4), (x + side*4.4, 33, 7)], EMB[2], arm, glow=True)
     # a chain from its fist
     for i in range(9): m.ball(18.6 + (i % 2)*.4, 22 - i*2.2, 6, 1.1 if i % 2 else 1.3, IRON)
     m.ball(18.8, 2.6, 6, 2.6, IRON)
     # the head sunk between its shoulders, horned, its eyes and mouth a forge
-    m.ball(0, 62, 1, 6.0, A, tex='crust')
+    m.ball(0, 62, 1, 7.0, A, tex='crust'); m.tube([(-4.4, 64.4, 5.4, 1.6), (4.4, 64.4, 5.4, 1.6)], ASHD)
     for side in (1, -1): m.tube([(side*4.6, 65, 0, 2.0), (side*8, 70, -1, 1.4), (side*8.6, 74, -2, .7)], HORN, hi='#f0e4d0')
-    for side in (1, -1): m.glow(side*2.4, 63, 6.4, EMB[1]); m.glow(side*1.6, 63, 6.5, EMB[0])
-    m.mark([(-2.4, 59.4, 5.8), (2.4, 59.4, 5.8)], EMB[2], glow=True)
+    for side in (1, -1): m.eye(side*2.6, 62.6, 6.6, EMB[1], '#140e12', side)
+    m.mark([(-3, 59, 6.2), (3, 59, 6.2)], EMB[2], glow=True); m.mark([(-2.4, 58.2, 6.2), (2.4, 58.2, 6.2)], EMB[1], glow=True)
     for (x, y) in ((-3, 73), (1, 74.6), (4, 72.6)): m.glow(x, y, 0, EMB[1])
     return m
 
@@ -432,13 +469,14 @@ def mountainjarl():
         x = 14*side
         m.ball(x, 53, 0, 7.0, G, tex='stone')
         m.tube([(x + side*2, 49, 0, 5.0), (x + side*4, 37, 2, 4.2), (x + side*4.4, 27, 4, 4.0)], G, tex='stone')
-        m.ball(x + side*4.6, 24, 4.4, 4.6, G, tex='stone')
+        hand(m, x + side*4.6, 25, 4.4, side, G, 1.6, 'stone')
     # a boulder club on a pine trunk
     m.tube([(19, 23, 6, 1.8), (21, 10, 8, 2.0)], BARK, tex='bark'); m.ball(21.4, 7, 8, 6.0, ['#9aa2a8', '#6e767e', '#4e525e', '#34363f'], tex='stone')
-    m.ball(0, 61, 2, 6.2, G, tex='stone')
+    m.ball(0, 61, 2, 7.0, G, tex='stone'); m.tube([(-4.6, 63.4, 6.6, 1.8), (4.6, 63.4, 6.6, 1.8)], G, tex='stone'); m.ball(0, 60.4, 8, 1.6, G)
     m.tube([(-4, 58, 6.4, 2.4), (4, 58, 6.4, 2.4)], G, tex='stone')
     m.tube([(-3.4, 63.4, 6.8, 1.2), (3.4, 63.4, 6.8, 1.2)], ['#7e868e', '#5a5e6a', '#3c3e4a', '#2a2a36'])
-    for side in (1, -1): m.glow(side*2.2, 62.2, 7.6, '#9ad8ff')
+    for side in (1, -1): m.eye(side*2.6, 61.8, 7.6, '#9ad8ff', '#2a2a36', side)
+    m.mark([(-3, 57.2, 7.4), (3, 57.2, 7.4)], '#2a2a36')
     for (x, y, z, r) in ((-2, 67, 0, 2.2), (2, 66.6, 1, 2.0), (0, 68.6, -1, 1.8)): m.ball(x, y, z, r, MOSS, tex='fur')
     m.tube([(-3, 57, 7, 2.4), (0, 52, 8.6, 2.0), (2, 47, 9.6, 1.4)], MOSS, tex='shag')
     return m
@@ -459,8 +497,9 @@ def rootking():
         m.tube([(x, 52, 0, 4.6), (x + side*5, 44, 2, 3.4), (x + side*7, 34, 4, 2.6), (x + side*7.4, 25, 5, 2.0)], B, tex='bark')
         for k in (-1, 0, 1): m.tube([(x + side*7.4, 25, 5, 1.6), (x + side*(7.8 + k*1.2), 20, 5 + k*1.5, 1.0), (x + side*(8 + k*2), 16, 5 + k*2, .5)], B)
     # the head: a knot of the trunk, eyes of amber, a beard of roots, the crown in leaf
-    m.ball(0, 61, 1, 6.4, B, tex='bark')
-    for side in (1, -1): m.glow(side*2.4, 62, 7.2, '#ffd060'); m.glow(side*2.4 - side*.8, 62, 7.3, '#a07020')
+    m.ball(0, 61, 1, 7.2, B, tex='bark'); m.tube([(-4.4, 63.6, 6.2, 1.5), (4.4, 63.6, 6.2, 1.5)], B)
+    for side in (1, -1): m.eye(side*2.6, 62, 7.4, '#ffd060', '#22180e', side)
+    m.mark([(-2.6, 57.6, 7.0), (-1, 57, 7.2), (1, 57.2, 7.2), (2.6, 57.8, 7)], '#22180e')
     for k in range(5): m.tube([(-4 + k*2, 57, 5, 1.0), (-4.4 + k*2.2, 52, 6.4, .5)], B)
     for (x, y, z, r) in ((-9, 70, 0, 4.2), (0, 72, -1, 4.6), (9, 70, 1, 4.0), (-5, 74.6, 2, 3.2), (5, 74, 3, 3.4), (-12, 66, 2, 3.0), (12, 66, 2, 3.0)):
         m.tube([(x*.4, 64, 0, 1.2), (x, y - 2, z, .8)], B); m.ball(x, y, z, r, LEAF, tex='fur')
@@ -483,7 +522,7 @@ def engine():
         m.ball(x, 53, 0, 5.6, Bz, tex='metal', hi='#fff0c0')
         m.tube([(x + side*1.5, 49, 0, 3.0), (x + side*3, 38, 2, 2.6)], IRON, tex='metal'); m.ball(x + side*3, 38, 2.4, 3.0, Bz)
         m.tube([(x + side*3, 37, 2, 3.4), (x + side*3.6, 27, 4, 3.8)], Bz, tex='metal')
-        m.ball(x + side*3.8, 24, 4.4, 4.2, IRON, tex='metal')
+        hand(m, x + side*3.8, 25, 4.4, side, IRON, 1.5, 'metal')
     # the head: a helm of bronze with a slit of light, a stack venting
     m.tube([(0, 58, 0, 5.0), (0, 64, 0, 5.4)], Bz, tex='metal', hi='#fff0c0')
     m.mark([(-3.4, 62, 5.6), (3.4, 62, 5.6)], '#5ae0ff', glow=True)
@@ -507,21 +546,21 @@ def broodqueen():
             m.tube([(bx, 13, side*3.5, 2.0), (kx, ky, side*(8 + i*.6), 1.6), (fx, 1.0, side*(13 + abs(i - 1.5)*1.5), .8)], CHIT, dark=dk, tex='chitin', step=3)
     return m
 
-BEASTS = {
-    'mgq_wb_thornback': (thornback, 64, 50, 31, 48, .9),
-    'mgq_wb_greymaw': (greymaw, 64, 50, 31, 48, .92),
-    'mgc_wb_mirecoil': (mirecoil, 72, 34, 36, 32, .94),
-    'mgq_wb_rimehorn': (rimehorn, 80, 60, 39, 58, .92),
-    'mgq_wb_gryphon': (gryphon, 80, 60, 39, 58, .92),
-    'mgq_wb_wealdfather': (wealdfather, 80, 60, 39, 58, .92),
-    'mgq_wb_behemoth': (behemoth, 80, 60, 39, 58, .98),
-    'mgq_wb_dragon': (dragon, 104, 72, 51, 69, .92),
-    'mg_gb_ossuary': (ossuary, 50, 70, 25, 68, .9),
-    'mg_gb_ash': (ashcolossus, 50, 70, 25, 68, .9),
-    'mg_gb_mountain': (mountainjarl, 50, 70, 25, 68, .9),
-    'mg_gb_root': (rootking, 50, 70, 25, 68, .88),
-    'mg_gb_engine': (engine, 50, 70, 25, 68, .9),
-    'mgc_gb_brood': (broodqueen, 96, 46, 48, 44, 1.2),
+BEASTS = {                                  # (name: model, canvas w, h, feet x, y, a first scale; each drawn as large as its canvas holds)
+    'mgq_wb_thornback': (thornback, 112, 74, 56, 72, 1.5),
+    'mgq_wb_greymaw': (greymaw, 120, 82, 60, 80, 1.5),
+    'mgc_wb_mirecoil': (mirecoil, 128, 58, 64, 56, 1.6),
+    'mgq_wb_rimehorn': (rimehorn, 140, 98, 70, 96, 1.5),
+    'mgq_wb_gryphon': (gryphon, 140, 98, 70, 96, 1.5),
+    'mgq_wb_wealdfather': (wealdfather, 128, 100, 64, 98, 1.5),
+    'mgq_wb_behemoth': (behemoth, 150, 96, 75, 94, 1.6),
+    'mgq_wb_dragon': (dragon, 176, 110, 88, 107, 1.5),
+    'mg_gb_ossuary': (ossuary, 80, 100, 40, 98, 1.5),
+    'mg_gb_ash': (ashcolossus, 80, 100, 40, 98, 1.5),
+    'mg_gb_mountain': (mountainjarl, 80, 100, 40, 98, 1.5),
+    'mg_gb_root': (rootking, 80, 100, 40, 98, 1.5),
+    'mg_gb_engine': (engine, 80, 100, 40, 98, 1.5),
+    'mgc_gb_brood': (broodqueen, 150, 74, 75, 72, 2.0),
 }
 
 def draw(name, back=False):
@@ -529,16 +568,21 @@ def draw(name, back=False):
     V = (BACK if back else FRONT) if not name.startswith('mg_') else (BEHIND if back else FACE)
     if back and name.startswith('mgc_'): V = V0(.62, .42)
     for i in range(40):                                  # as large as its canvas holds (each view on its own), never past it
-        im = render(m, View(V.yaw, V.pitch, k*1.5*(1 - .025*i)), W, H, ax, ay, fit=i < 39)
+        im = render(m, View(V.yaw, V.pitch, k*1.5*(1 - .02*i)), W, H, ax, ay, fit=i < 39)
         if im is not None: return im, ax, ay
 
 if 'SPR' in globals() and 'reg' in globals():                   # exec'd by sprites.py: each front (and a giant's back) replaced in place, the beasts' backs appended
+    BK = {}
     for n in BEASTS:
-        im, ax, ay = draw(n); assert n in SPR and SPR[n][0].size == im.size, n; SPR[n] = (im, ax, ay)
-        bk = draw(n, True)
-        if n + '_bk' in SPR: assert SPR[n + '_bk'][0].size == bk[0].size, n; SPR[n + '_bk'] = bk
+        im, ax, ay = draw(n); assert n in SPR, n; SPR[n] = (im, ax, ay)
+        bk = draw(n, True); fb, bb = im.getbbox(), bk[0].getbbox()
+        if fb and bb and fb[3] != bb[3]:                          # (the back stands on the front's feet, to the pixel)
+            from PIL import Image as _I
+            sh = _I.new('RGBA', bk[0].size, (0, 0, 0, 0)); sh.paste(bk[0], (0, fb[3] - bb[3]), bk[0]); bk = (sh, bk[1], bk[2])
+        BK[n] = bk
+        if n + '_bk' in SPR: SPR[n + '_bk'] = bk
     for n in BEASTS:
-        if n + '_bk' not in SPR: SPR[n + '_bk'] = draw(n, True)
+        if n + '_bk' not in SPR: SPR[n + '_bk'] = BK[n]
 elif __name__ == '__main__':
     out = sys.argv[1]; names = sys.argv[2].split(',') if len(sys.argv) > 2 else list(BEASTS)
     from PIL import Image
