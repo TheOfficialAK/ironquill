@@ -104,6 +104,8 @@ export function finderHeroBlocks(h, g, x, w, n){
     B.push({h: RL.length*10 + 6, draw: by => { RL.forEach((l, i) => T(g, l, x + 10, by + i*10, GREEN)); h.tipHit(x + 8, by - 2, w - 16, RL.length*10 + 2, 'finderRun'); }}); return B; }
   const on = onQueue(G, n), why = on ? null : finderWhy(G, n, true), ok = on || !why || why === 'mending', off = !on && finderMode(G) === 'off';
   const line = on ? `ON THE FINDER (put on by ${queuedByYou(G, n) ? 'you' : 'the Steward'}): free for another guild's run.` : off ? 'The Party Finder is switched off on the Charter; you may still put a hero on its queue.' : why && why !== 'mending' ? `Cannot go on the Party Finder now: ${why}.` : isCo(G, n) ? `Of the Company: goes only by your hand. ${carryWithout(G, n) ? 'The rest carry on while they are out.' : 'The Company would wait where it stays until they are back.'}` : 'Free for other guilds\' runs on the Party Finder.';
+  if (!on && !ok){ const DL = wrap(`Party Finder: not now, ${why}.`, w - 20);      /* (cannot go: one dim line saying why, no greyed button; iq-m5-334h) */
+    B.push({h: DL.length*10 + 4, draw: by => { DL.forEach((l, i) => T(g, l, x + 10, by + i*10, FAINT)); h.tipHit(x + 8, by - 2, w - 16, DL.length*10 + 2, isCo(G, n) ? 'finderCompany' : 'finderQueue'); }}); return B; }
   const LL = wrap(line, w - 20);
   B.push({h: LL.length*10 + 30, draw: by => { LL.forEach((l, i) => T(g, l, x + 10, by + i*10, on ? GOLD : ok ? FAINT : AMBER)); h.tipHit(x + 8, by - 2, w - 16, LL.length*10 + 2, isCo(G, n) && !on ? 'finderCompany' : 'finderQueue');
     const bw = Math.min(w - 20, 190), bx = Math.round(x + w/2 - bw/2), yy = by + LL.length*10 + 4;
