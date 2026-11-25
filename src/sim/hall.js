@@ -84,8 +84,8 @@ export const LODGINGS = ['bunkhouse', 'captains', 'longbarracks', 'keep'];
 export const ROSTER_MAX = 100;
 /* the beds the rooms give (the barracks and the lodgings), before the perks */
 export const roomBeds = g => { const R = (g && g.rooms) || {}; let n = 0; for (const id in BEDS) n += BEDS[id][Math.min(R[id] || 0, BEDS[id].length - 1)]; return n; };
-/* every bed in the hall: the rooms', and one for each barracks perk, never past a hundred */
-export const guildBeds = g => Math.min(ROSTER_MAX, roomBeds(g) + (((g && g.perks) || {}).barracks || 0));
+/* every bed in the hall: the rooms', and one for each barracks or lodging perk, never past a hundred */
+export const guildBeds = g => { const P = (g && g.perks) || {}; let n = P.barracks || 0; for (const id of ['bunkhouse', 'captains', 'longbarracks', 'keep']) n += P[id] || 0; return Math.min(ROSTER_MAX, roomBeds(g) + n); };
 /* the beds the hall had before iq-m5-163 (the old barracks, three tiers of 6, 8 and 10, and its perks): until the guild
    growth's G2 (captains, standing orders, the squads' own wages and their renown in one capped pool) the squads draw on as
    many heroes as these beds held and the raids are fought by as many, so a bigger roster rests at home on the retainer
@@ -158,7 +158,8 @@ export const OBJECTIVES = {
 };
 /* each room's perk for completing a perk objective */
 export const PERKS = {barracks: 'One extra bed (+1 hero)', tavern: 'Recruits arrive a little sharper (+0.04 acumen)', infirmary: 'Wounds mend 20% faster',
-  yard: 'Training is 25% faster', maproom: 'Travel is 10% faster', archive: 'Home heroes learn 10% more', forge: '+10% salvage', armoury: 'Repairs 5% cheaper still', chapel: 'Moods steady 20% faster', vault: '+10 hidden slots', trophy: 'Trophies count double for morale'};
+  yard: 'Training is 25% faster', maproom: 'Travel is 10% faster', archive: 'Home heroes learn 10% more', forge: '+10% salvage', armoury: 'Repairs 5% cheaper still', chapel: 'Moods steady 20% faster', vault: '+10 hidden slots', trophy: 'Trophies count double for morale',
+  bunkhouse: 'One extra bed (+1 hero)', captains: 'One extra bed (+1 hero)', longbarracks: 'One extra bed (+1 hero)', keep: 'One extra bed (+1 hero)'};      /* the lodgings' own (iq-m5-335i: their build offers read "undefined" before) */
 function offerObjectives(g, room, tier){
   const r = rng(hashSeed(g.clock | 0, room + tier)), keys = Object.keys(OBJECTIVES).filter(k => !(k === 'warden' && tier < 2));
   const a = r.pick(keys), b = r.pick(keys.filter(k => k !== a));
