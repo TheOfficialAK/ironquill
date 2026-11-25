@@ -263,7 +263,7 @@ export class HallMap {
      doorway or the spot someone works at, and never where they would cut anyone's way */
   /* the back walls hung again (the honours board's rows changed): the hall's own pieces taken down and hung afresh */
   rehang(){ const L = this.L, d = L && L.d; if (!d || !d.back) return; const W = d.W; d.deco = d.deco.filter(q => !(q.hall && d.back[q.r*W + q.c]));
-    for (const B of L.bld || []) if (B.state !== 'ruin') hangWalls(d, B, Math.max(1, B.tier || 1)); }
+    for (const B of L.bld || []) if (B.state !== 'ruin' && B.state !== 'plot') hangWalls(d, B, Math.max(1, B.tier || 1)); }
   dress(){
     const L = this.L, d = L.d, W = d.W, R = L.rooms, c = L.cond || 0, rk = L.rank || 0, keep = L.keep || new Set(), zx = d.raid.zoneX, objs = this.objs;
     // a raid's damage (iq-m5-276, addition 31): ash and splinters at the forced gate, scorch at the doors nearest it, until mended
@@ -337,7 +337,7 @@ export class HallMap {
     // every raised room furnished by its use and tier, rugs and straw on its floor, and its two back walls hung with the
     // room's pieces (iq-m5-073, view/hallrooms.js; the sim's old dressing on those walls taken down, so each is drawn one way)
     furnishRooms(L, put, d.decals); layRugs(L, d);      /* (the rooms whose carpets are whole pieces, the Master Emeritus's house, iq-m5-321) */
-    if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state !== 'ruin') hangWalls(d, B, Math.max(1, B.tier || 1)); }
+    if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state !== 'ruin' && B.state !== 'plot') hangWalls(d, B, Math.max(1, B.tier || 1)); }
     // the Quarter lit at night from its first stage (BC1, iq-m5-306, view/quarterlights.js): lanterns at the doors, lamp posts
     // by rank, braziers where a guard stands, each through the placer and each a real light
     lightQuarter(this, {L, R, c, rk, put, decorLamps: !!(this.g && decorOn(this.g, 'lamps'))});
@@ -800,10 +800,11 @@ export class HallMap {
      low with a capstone, view/world.js cutWall: d.cut marks their cells), its rooms, furniture and people seen; zoomed
      out past WHOLE_Z they stand whole, roof and all, in grey stone and slate (view/buildart.js, the guild's own style),
      easing in and out. The guild's own houses are always open (29 Oct); a room's sheet keeps its own building cut away
-     even when zoomed out. The great hall's ruin and the old foundations have no roof to lift */
+     even when zoomed out. The great hall's ruin and the old foundations have no roof to lift, nor a lodging's plot not yet begun (iq-m5-334: an
+     unbuilt plot stood as a finished building when zoomed out) */
   closeUp(){ const L = this.L, d = L.d, P = {id: 'hall', kind: 'guild', banner: this.g ? guildCols(this.g) : null, arms: this.g ? heraldryOf(this.g) : null};      // (and its banner's design, iq-m5-066e)      // (the guild's colours on its banners, sim/livery.js)
     const SITES = this.sites = this.g ? sitesOf(this.g, L.rooms) : [], SITE = this.site = SITES.find(s => !s.wing && !s.memorial) || null, siteFor = id => SITES.find(s => s.room === id);      // the rooms, wings and the memorial being worked on and their stages (iq-m5-198, view/buildsite.js)
-    this.closed = (L.bld || []).filter(b => b.state !== 'ruin').map(b => { const sb = {svc: b.svc, x: b.x, y: b.y, w: b.w, h: b.h, doors: b.doors, tier: Math.max(1, b.tier || 1)}; if (b.state === 'raising'){ sb.raising = .5; sb.stage = (siteFor(b.id) || {stage: 2}).stage; } else if (SITE && SITE.retier && SITE.room === b.id) sb.retier = SITE.stage; if (b.cond) sb.cond = b.cond;
+    this.closed = (L.bld || []).filter(b => b.state === 'built' || b.state === 'raising').map(b => { const sb = {svc: b.svc, x: b.x, y: b.y, w: b.w, h: b.h, doors: b.doors, tier: Math.max(1, b.tier || 1)}; if (b.state === 'raising'){ sb.raising = .5; sb.stage = (siteFor(b.id) || {stage: 2}).stage; } else if (SITE && SITE.retier && SITE.room === b.id) sb.retier = SITE.stage; if (b.cond) sb.cond = b.cond;
       return {id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, spec: makeSpec(sb, P), key: guildKey(sb, P), openK: 0, hidden: false, room: b.room}; });
     this.owner = new Int16Array(d.W*d.H).fill(-1); d.hide = new Uint8Array(d.W*d.H); d.cut = new Uint8Array(d.W*d.H);
     this.closed.forEach((b, i) => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++){ this.owner[y*d.W + x] = i; d.cut[y*d.W + x] = 1; } });

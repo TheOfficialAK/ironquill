@@ -4,6 +4,9 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-334a', date: '25 Nov', lines: [
+    'Lodgings not yet begun show as staked plots when the Quarter is zoomed out, not as finished buildings.',
+  ]},
   {v: 'iq-m5-333c', date: '24 Nov', lines: [
     'In dungeons, the Company\'s names sit over their health bars, not under them.',
   ]},
