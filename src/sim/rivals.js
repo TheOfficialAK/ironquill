@@ -243,14 +243,14 @@ export function answerRequest(g, yes, intoStash, makeChest){
   const R = g.realm, Q = R.request; if (!Q) return; R.request = null;
   const q = R.rivals.list.find(z => z.id === Q.from), say = t => R.feed.push({day: dayNo(g), text: t, col: Q.col});
   if (Q.kind === 'finder'){ const t = answerFinder(g, Q, yes); if (t) say(t); return; }
-  if (!yes){ if (q) touchRival(g, q, -(Q.kind === 'truce' ? 10 : 3), 'request', `The «G» turned down their ${({lend: 'request for a hero', trade: 'offer of a chest', tip: 'tip', truce: 'truce'})[Q.kind]}.`); say(`The guild turned down ${Q.name}.`); return; }
+  if (!yes){ if (q) touchRival(g, q, 0, 'request',      /* (turning them down costs nothing: the user, 25 Nov, "in real life it doesnt matter") */ `The «G» turned down their ${({lend: 'request for a hero', trade: 'offer of a chest', tip: 'tip', truce: 'truce'})[Q.kind]}.`); say(`The guild turned down ${Q.name}.`); return; }
   if (Q.kind === 'lend'){      // the hero really goes: by the roads, a day's work, home; paid at the end (iq-m5-144, sim/loans.js)
     const L = startLoan(g, {kind: 'rival', from: Q.from, guild: Q.name, col: Q.col, site: Q.site, gold: Q.gold});
     if (!L){ say(`No hero was free to lend ${Q.name}.`); return; }
-    if (q) touchRival(g, q, LOAN_TUNE.favour.asked, 'request', `The «G» said yes to their request for a hero.`); }
-  else if (Q.kind === 'trade'){ if (g.gold < Q.gold){ say(`The guild couldn't afford ${Q.name}'s chest.`); return; } spend(g, Q.gold, 'purchases'); const it = makeChest(Q); if (it) intoStash(it); if (q) touchRival(g, q, 5, 'request', 'The «G» bought a chest from them.'); say(`Bought ${Q.name}'s chest${it ? `: ${it.name}` : ''}.`); }      // (the headless tools give no chest)
-  else if (Q.kind === 'tip'){ const s = siteById(Q.site), st = R.sites[s.id]; if (st){ st.grown = Math.max(st.grown || 0, 1); } if (q) touchRival(g, q, 8, 'request', 'The «G» took their tip.'); say(`${Q.name}'s tip: ${s.name} is richer than it looks.`); }
-  else if (Q.kind === 'truce'){ if (q) touchRival(g, q, Math.max(0, 25 - (q.stand || 0)), 'request', 'A truce with the «G».'); say(`A truce with ${Q.name}.`); }
+    if (q) touchRival(g, q, 0, 'request', `The «G» said yes to their request for a hero.`); }      /* (nothing for saying yes: the run's outcome moves it, sim/loans.js) */
+  else if (Q.kind === 'trade'){ if (g.gold < Q.gold){ say(`The guild couldn't afford ${Q.name}'s chest.`); return; } spend(g, Q.gold, 'purchases'); const it = makeChest(Q); if (it) intoStash(it); if (q) touchRival(g, q, 0, 'request', 'The «G» bought a chest from them.'); say(`Bought ${Q.name}'s chest${it ? `: ${it.name}` : ''}.`); }      // (the headless tools give no chest)
+  else if (Q.kind === 'tip'){ const s = siteById(Q.site), st = R.sites[s.id]; if (st){ st.grown = Math.max(st.grown || 0, 1); } if (q) touchRival(g, q, 0, 'request', 'The «G» took their tip.'); say(`${Q.name}'s tip: ${s.name} is richer than it looks.`); }
+  else if (Q.kind === 'truce'){ if (q) touchRival(g, q, Math.max(0, 0 - (q.stand || 0)), 'request', 'A truce with the «G».');      /* (a truce brings them to Neutral at most, iq-m5-334m) */ say(`A truce with ${Q.name}.`); }
 }
 /* the Charter's answer: Bold says yes to work and deals, Careful says no, Save never buys */
 export function charterAnswer(g){ const Q = g.realm.request, C = g.charter || {}; if (!Q) return false;

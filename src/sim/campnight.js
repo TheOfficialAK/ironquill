@@ -214,7 +214,7 @@ function settle(g, rec, s){
     if (F.legend) s.legend = hearAtCamp(g, rec);
     if (F.regard){ const p = nearestPlace(rec.pt); if (p && g.life && g.life.places){ const pr = g.life.places[p.id]; const d = Math.min(F.regard, CAMP_CAP.regard - rec.fx.regard); if (pr && d > 0){ addRegard(pr, d); rec.fx.regard += d; s.regard = p.id; } } }
     if (F.stand && rec.ctx.rivalId){ const rv = ((g.realm.rivals && g.realm.rivals.list) || []).find(z => z.id === rec.ctx.rivalId), d0 = rv && (rv.stand || 0) < -20 ? -1 : 1, d = d0*Math.min(F.stand, CAMP_CAP.stand - rec.fx.stand);
-      if (rv && d){ touchRival(g, rv, d, 'road', d > 0 ? 'Shared a road\'s night with the Company.' : 'Camped across the road from the Company, sour.'); rec.fx.stand += Math.abs(d); s.stand = d; } } }
+      if (rv && d){ touchRival(g, rv, 0, 'road',      /* (a night shared by the road is a courtesy: no regard, iq-m5-334m) */ d > 0 ? 'Shared a road\'s night with the Company.' : 'Camped across the road from the Company, sour.'); rec.fx.stand += Math.abs(d); s.stand = d; } } }
   rec.done.push(s.id);
   const kindWord = {visitors: 1, beasts: 1, strange: 1, fights: 1, weather: 1}[q.kind];
   if (kindWord){ const where = rec.kind === 'site' ? `At the camp at ${(siteById(rec.site) || {}).name || 'the dungeon'}` : 'At the camp by the road';
