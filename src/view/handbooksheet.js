@@ -2,15 +2,19 @@
    explained so we know how to actually play or complete"; short since iq-m5-329). Opened from the HANDBOOK tile on the
    Guild screen, or from the handbook line of any tip. Two views, both under the UI engine's rules (sized to their words,
    paged with arrows, never a scroll bar, never cut short):
-   - the contents: How Ironquill plays first, then Common questions, then a row for each feature (a tap opens it);
-   - a page: CONTENTS, PREVIOUS and NEXT chips, the title, WHAT IT IS, its key points (a tap on one opens the tip of its
+   - the contents (iq-m5-334p, the user, 25 Nov: "theres like 5 pages and 19 rows each at least, crazy stuff"): Common
+     questions on top, then a row for each group by what the player needs (HB_GROUPS), each opening its short list of
+     pages; any page two taps from the contents;
+   - a group: its pages, a row each (CONTENTS goes back);
+   - a page: CONTENTS (back to its group), PREVIOUS and NEXT chips round its group, the group's name over the title,
+     WHAT IT IS, its key points (a tap on one opens the tip of its
      term, tinted in the line, or the page it names), WHERE, and GO THERE when one screen holds it. Common questions
      shows each question with its answer; a tap opens its page.
    The words are view/handbook.js. Draws only; nothing here changes the guild (GO THERE opens a sheet or a tab). */
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { chip } from './header.js';
-import { HANDBOOK, pageById, goOf } from './handbook.js';
+import { HANDBOOK, pageById, goOf, HB_GROUPS, hbGroup, groupOfPage } from './handbook.js';
 import { tipOf } from './tips.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 
@@ -32,20 +36,38 @@ export function goThere(h, P){ const G = goOf(P), m = h.modal; if (!G) return fa
 export function handbookSheet(h, g, x, y, w, ht, closeBtn){
   const m = h.modal, P = m.page && pageById(m.page), B = [];
   panel(g, x, y, w, ht, 'THE GUILD\'S HANDBOOK'); closeBtn();
-  const go = id => { m.page = id; m.pg = {}; };
-  if (!P){
-    B.push(h.tb(g, 'How the guild works, a short page for each part: what it is, its key points and where to look. Tap a key point for its tip.', x + 10, w - 44, FAINT, 6));
-    HANDBOOK.forEach((p, i) => { const tl = wrap(p.title, w - 44), rh = Math.max(16, tl.length*10 + 6);
-      B.push({h: rh + 3, draw: by => { nine(g, 'plate', x + 8, by, w - 16, rh, 4);
-        T(g, String(i + 1), x + 22, by + Math.round((rh - tl.length*10)/2) + 1, FAINT, 'right');
-        tl.forEach((l, j) => T(g, l, x + 30, by + Math.round((rh - tl.length*10)/2) + 1 + j*10, i < 2 ? GOLD : CREAM));
-        h.hits.push({x: x + 8, y: by, w: w - 16, h: rh, fn: () => go(p.id)}); }}); });
+  const go = id => { m.page = id; m.pg = {}; if (id){ const G0 = groupOfPage(id); m.grp = G0 ? G0.id : null; } };
+  const toGroup = id => { m.page = null; m.grp = id; m.pg = {}; };
+  const row = (title, line, col, fn, dot) => { const tl = wrap(title, w - 44), ll = line ? wrap(line, w - 44) : [], rh = Math.max(h.thumb(2), (tl.length + ll.length)*10 + 8);
+    return {h: rh + 3, draw: by => { nine(g, 'plate', x + 8, by, w - 16, rh, 4);
+      const ty = by + Math.round((rh - (tl.length + ll.length)*10)/2) + 1;
+      tl.forEach((l, j) => T(g, l, x + 16, ty + j*10, col)); ll.forEach((l, j) => T(g, l, x + 16, ty + (tl.length + j)*10, DIM));
+      T(g, '›', x + w - 16, by + Math.round(rh/2) - 4, FAINT, 'right');
+      h.hits.push({x: x + 8, y: by, w: w - 16, h: rh, fn}); }}; };
+  if (!P && !hbGroup(m.grp)){
+    // the contents: Common questions, then the groups by what the player needs
+    B.push(h.tb(g, 'A short page for each part of the guild, by what you need.', x + 10, w - 44, FAINT, 6));
+    const Qp = HANDBOOK.find(p => p.qa);
+    if (Qp) B.push(row(Qp.title.toUpperCase(), 'What players ask most', GOLD, () => go(Qp.id)));
+    B.push({h: 4, draw: () => {}});
+    for (const Gp of HB_GROUPS) B.push(row(Gp.name, Gp.line, CREAM, () => toGroup(Gp.id)));
     h.pagedBlocks(g, 'hb_contents', B, x, y + 20, w, y + ht - 8);      // below the close button, so no row's plate meets it on a later page
     h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
-  const i = HANDBOOK.indexOf(P), prev = HANDBOOK[(i + HANDBOOK.length - 1) % HANDBOOK.length], next = HANDBOOK[(i + 1) % HANDBOOK.length];
-  B.push({h: 22, draw: by => { chip(h, g, x + 10, by + 2, 'CONTENTS', () => go(null));
-    const nw = textWidth('NEXT') + 12, pw = textWidth('PREVIOUS') + 12;
-    chip(h, g, x + w - 30 - nw, by + 2, 'NEXT', () => go(next.id)); chip(h, g, x + w - 36 - nw - pw, by + 2, 'PREVIOUS', () => go(prev.id)); }});
+  if (!P){
+    // a group: its pages, a row each
+    const Gp = hbGroup(m.grp);
+    B.push({h: 22, draw: by => { chip(h, g, x + 10, by + 2, 'CONTENTS', () => toGroup(null)); }});
+    const gl = wrap(Gp.name, w - 20);
+    B.push({h: gl.length*10 + 6, draw: by => { gl.forEach((l, j) => T(g, l, x + 10, by + j*10, GOLD)); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + gl.length*10 + 1, w - 20, 1); }});
+    for (const id of Gp.pages){ const p = pageById(id); if (p) B.push(row(p.title, null, CREAM, () => go(id))); }
+    h.pagedBlocks(g, 'hb_grp_' + Gp.id, B, x, y + 12, w, y + ht - 8);
+    h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
+  const Gp = groupOfPage(P.id), ring = Gp ? Gp.pages.map(pageById).filter(Boolean) : HANDBOOK.filter(p => p.qa);
+  const i = Math.max(0, ring.indexOf(P)), prev = ring[(i + ring.length - 1) % ring.length], next = ring[(i + 1) % ring.length];
+  B.push({h: 22, draw: by => { chip(h, g, x + 10, by + 2, 'CONTENTS', () => toGroup(Gp ? Gp.id : null));
+    if (ring.length > 1){ const nw = textWidth('NEXT') + 12, pw = textWidth('PREVIOUS') + 12;
+      chip(h, g, x + w - 30 - nw, by + 2, 'NEXT', () => go(next.id)); chip(h, g, x + w - 36 - nw - pw, by + 2, 'PREVIOUS', () => go(prev.id)); } }});
+  if (Gp){ const gl = wrap(Gp.name, w - 20); B.push({h: gl.length*10 + 1, draw: by => gl.forEach((l, j) => T(g, l, x + 10, by + j*10, FAINT))}); }
   const tl = wrap(P.title.toUpperCase(), w - 20);
   B.push({h: tl.length*10 + 6, draw: by => { tl.forEach((l, j) => T(g, l, x + 10, by + j*10, GOLD)); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + tl.length*10 + 1, w - 20, 1); }});
   const part = (label, text, col) => { const L = wrap(text, w - 20); B.push({h: 12 + L.length*10 + 5, draw: by => { T(g, label, x + 10, by, FAINT); L.forEach((l, j) => T(g, l, x + 10, by + 11 + j*10, col)); }}); };

@@ -4,10 +4,23 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
-  {v: 'iq-m5-334n', date: '25 Nov', lines: [
+  {v: 'iq-m5-334q', date: '25 Nov', lines: [
     'NEXT STOP made clear: tabs for dungeons, towns, quests and hunts, the Steward\'s choice and why on top.',
     'One-off, quest and grand dungeons come first; a region chip; what cannot be taken yet says why.',
     'PICK ON THE MAP: tap any place on the realm map to send the Company there.',
+  ]},
+  {v: 'iq-m5-334p', date: '25 Nov', lines: [
+    'The Guild screen tidied: the Charter, the Treasury and Notices on top, the rest in a few groups a tap away.',
+    'THE GUILD\'S HANDBOOK by what you need: Common questions, then groups such as Getting started, each a short list.',
+  ]},
+  {v: 'iq-m5-334o', date: '25 Nov', lines: [
+    'Other guilds\' regard moves only by real deeds; a tip, a chest, a refusal or a fire shared changes nothing.',
+    'A guild\'s page shows BETWEEN US: each real happening and whether it left them warmer or colder.',
+  ]},
+  {v: 'iq-m5-334m', date: '25 Nov', lines: [
+    'The Barracks and lodgings are real soldiers\' quarters that grow with each tier: bunks in rows, a locker between each.',
+    'Two-tier bunk beds with a ladder and a footlocker at the foot, and heroes asleep in the top bunk as well as below.',
+    'Captains\' Row gives each captain a room: a bed, a chest, a desk and chair, a wardrobe, a rug and a lamp.',
   ]},
   {v: 'iq-m5-334l', date: '25 Nov', lines: [
     'MOVE TO SQUAD on a hero\'s page: pick their squad, no squad, or leave it to the Steward; your choice is kept.',

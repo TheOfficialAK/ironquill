@@ -270,7 +270,7 @@ set('bier', {foot: [2, 1], turn: 4}); set('hullribs', {foot: [2, 1], turn: 4}); 
 // what a person lies on, in 3D at a person's scale (iq-m5-055, the user: "the beds' sizes are not proportionate to the
 // size of the persons"): two cells long, laid along the wall the sprite backs onto (inside3d); an anvil on its stump.
 // The sim's floor plan is unchanged: the bed's second cell is kept clear by the view that draws it
-M('furniture', 'bed cot bedroll couch'); for (const id of ['bed', 'cot', 'bedroll', 'couch']) set(id, {foot: [2, 1]});
+M('furniture', 'bed cot bedroll couch bunkbed locker'); for (const id of ['bed', 'cot', 'bedroll', 'couch', 'bunkbed']) set(id, {foot: [2, 1]}); set('bunkbed', {aff: ['barracks', 'lodging']}); set('locker', {aff: ['barracks', 'lodging']});      // (the soldiers' two-tier bunk, iq-m5-334g)
 set('bedroll', {b: 'soft'});
 // seats anyone may sit on, and a home's things (iq-m5-068, the user's Round 12 notes): a chair at a table, a chapel pew, a
 // log and a stump by a camp's fire (src/world/seats.js says where on each a person sits and which way they face); a
@@ -410,7 +410,7 @@ const FRONT = {
   // and a wheel are round enough to stand any way; a loom, a wash stand and a dresser put their backs to a wall
   ...Object.fromEntries(FEAST_IDS.map(id => [id, [0, id.startsWith('high') ? 'wall' : 'free']])),
   masterchair: [2, 'free'], highchair: [2, 'free'], famchair: [2, 'free'], famtable: [0, 'free'], kingbed: [0, 'free'], childbed: [0, 'free'], wardrobe: [0, 'wall'], toychest: [0, 'wall'], rockinghorse: [0, 'free'], swordstand: [0, 'wall'],      // (iq-m5-321)
-  innstair: [0, 'wall'], loftladder: [0, 'wall'], chair: [2, 'free'], pew: [2, 'free'], logseat: [0, 'free'], stumpseat: [0, 'free'], cookpot: [0, 'free'], spinwheel: [0, 'free'], loom: [0, 'wall'], washstand: [0, 'wall'], dresser: [0, 'wall'],
+  innstair: [0, 'wall'], loftladder: [0, 'wall'], locker: [0, 'wall'], chair: [2, 'free'], pew: [2, 'free'], logseat: [0, 'free'], stumpseat: [0, 'free'], cookpot: [0, 'free'], spinwheel: [0, 'free'], loom: [0, 'wall'], washstand: [0, 'wall'], dresser: [0, 'wall'],
   hedge: [0, 'free'], hedgetall: [0, 'free'], wall_lo: [0, 'free'], wall_hi: [0, 'free'], wartable: [0, 'free'], palisade: [0, 'free'], drystone: [0, 'free'], flintwall: [0, 'free'], basaltwall: [0, 'free'], turfbank: [0, 'free'], ashlarwall: [0, 'free'], spoilpole: [0, 'free'], chevaux: [0, 'free'], tradescales: [0, 'free'], tradebales: [0, 'wall'], gatewreck: [0, 'free'], bankerstone: [0, 'free'], stele: [0, 'free'], longhearth: [0, 'free'], countingtable: [0, 'free'], hallmodel: [0, 'free'], gloryseat: [0, 'wall'], fence: [0, 'free'], paling: [0, 'free'], ringrope: [0, 'free'], lychgate: [0, 'free'], longtable: [0, 'free'], washline: [0, 'free'],
   orecart: [0, 'free'], slagheap: [0, 'free'], peatstack: [0, 'free'], peatbank: [0, 'free'], withyfence: [0, 'free'], spoilheap: [0, 'free'], oldadit: [0, 'lane'], fallenframe: [0, 'free'], chainwinch: [0, 'centre'], counter: [0, 'free'], fishslab: [0, 'centre'], eeltrap: [0, 'wall'], curio_cabinet: [0, 'wall'], weir: [0, 'free'], grave: [0, 'free'], crane: [1, 'free'], windmill: [0, 'free'], lighthouse: [0, 'free'], anvil: [1, 'free'], grindstone: [0, 'free'], monument: [0, 'free'], statue_small: [0, 'free'],
   // the sprites drawn as a 3D model outdoors take their model's (as3d); mirrored sprites back onto a wall
@@ -529,6 +529,13 @@ export function inside3d(props, isFloor, o){ o = o || {}; const out = [], busy =
     const dir = p.m3dir && free(x + p.m3dir[0], y + p.m3dir[1]) ? p.m3dir : along.concat(out2).find(([dx, dy]) => free(x + dx, y + dy)); if (!dir) continue;      /* (p.m3dir: a way it must run, the four-poster's two halves side by side) */
     const [dx, dy] = dir, ex = x + dx, ey = y + dy, rot = dx > 0 ? 0 : dx < 0 ? 2 : dy > 0 ? 3 : 1;
     used.add(ex + ',' + ey); if (o.block) o.block(ex, ey); p.r3 = true;
+    /* (a two-tier bunk, iq-m5-334g: two beds, the lower and the upper, its sleepers drawn between its three parts so
+       nothing of it stands over them and nothing of them through it: the part behind the lower sleeper, the upper bed,
+       the open side's posts, rails and ladder; view/bedlay.js BUNK) */
+    if (m === 'bunkbed'){ const B0 = {cx: (x + ex)/2 + .5, cy: (y + ey)/2 + .5, dx, dy, look, blanket: [-.22, .58]};
+      p.bed = Object.assign({type: 'bunkbed', after: .492}, B0); p.bedTop = Object.assign({}, B0, {type: 'bunktop', look: 3 - look, after: .4945, top: true});
+      for (const [part, dk] of [[1, 0], [2, .004], [3, .0062]]) out.push({type: m, v: faced(look | part << 2 | rot << 4, rot), x: Math.min(x, ex), y: Math.min(y, ey), w: dx ? 2 : 1, h: dy ? 2 : 1, from: p, dk, part});
+      continue; }
     p.bed = {cx: (x + ex)/2 + .5, cy: (y + ey)/2 + .5, dx, dy, look, type: m};
     out.push({type: m, v: faced(look, rot), x: Math.min(x, ex), y: Math.min(y, ey), w: dx ? 2 : 1, h: dy ? 2 : 1, from: p}); }
   return out; }

@@ -6,7 +6,7 @@
    there can be: none at the ruin, up to 6 once the hall is restored, 18 with the grounds, 40 at the seat of the guild.
    Each kind of helper comes with the building they work in (cooks with the tavern, clerks with the archive...). The
    Steward hires them within the Purse while the Charter's BUILDING AND HIRING switch is the Steward's; otherwise the
-   player hires and lets go from the HOUSEHOLD (a tile of the Guild screen). Nobody appears without travelling: a new helper walks
+   player hires and lets go from the HOUSEHOLD (under RUNNING THE GUILD on the Guild screen). Nobody appears without travelling: a new helper walks
    in from Greywater, and every errand is a real journey along the roads (on the realm map like the couriers), so a helper
    out on one is not in the Quarter. Wages are paid daily and booked in the ledger as Household.
    Each kind's effect is small and holds in full when the kind is fully staffed for the size of the seat (the WANT table);

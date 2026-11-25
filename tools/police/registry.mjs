@@ -61,6 +61,7 @@ import * as FL216 from './flat216.mjs';      // no flat sprite on any surface; e
 import * as NM231 from './names231.mjs';      // a hero's first and family name never the same word (iq-m5-233)
 import * as GP216 from './gaps216.mjs';      // the history audit's partial pieces (iq-m5-216)
 import * as PFD from './finder.mjs';
+import * as B334G from './barracks334g.mjs';      // soldiers' quarters: rows, the aisle, two-tier bunks (iq-m5-334g)
 import * as G218 from './guild218.mjs';      // the guild growth's G3 to G5 (iq-m5-218)      // the Party Finder (iq-m5-211)
 import * as W229 from './water229.mjs';      // events on water journeys: their scenes on a deck or a quay, where they fall (iq-m5-256)
 import * as X146 from './crossings146.mjs';      // a road scene's crossings and its water: no plank pasted on a river, nothing in the water that does not belong (iq-m5-146)
@@ -308,7 +309,7 @@ export function registry(o = {}){
     ['data', 'the Party Finder: rules and words', () => PFD.data()], ['sim', 'the Party Finder: runs over weeks', () => PFD.sim({days: quick ? 30 : 60, guilds: quick ? 1 : 2})], ['sim', 'the Party Finder: the Company carries on or waits', () => PFD.rule()],
     ['world', 'no flat sprite on any surface (iq-m5-216)', () => FL216.check({quick})], ['advise', 'what would want a 3D model next (iq-m5-216)', () => FL216.advise({quick})],
     ['data', 'language: words that fit the speaker', () => LG.wordsFit()],
-    ['data', 'five tiers for every room (iq-m5-218)', () => G218.g3()], ['world', 'the Garrison Ward and one bed a hero (iq-m5-218)', () => G218.g4()], ['sim', 'several rival guilds grow, not one (iq-m5-334j)', () => G218.field()], ['sim', 'rivals of five to eighty, warbands and the Steward\'s defence party (iq-m5-218)', () => G218.g5({quick})],
+    ['data', 'five tiers for every room (iq-m5-218)', () => G218.g3()], ['world', 'the Garrison Ward and one bed a hero (iq-m5-218)', () => G218.g4()], ['world', 'soldiers\' quarters: rows, the aisle, two-tier bunks (iq-m5-334g)', () => B334G.check()], ['sim', 'several rival guilds grow, not one (iq-m5-334j)', () => G218.field()], ['sim', 'rivals of five to eighty, warbands and the Steward\'s defence party (iq-m5-218)', () => G218.g5({quick})],
     ['live', 'the watchdogs: summary', () => WG.summary()],
     /* the preflight tier (iq-m5-330): one short case of each live family, each watched by the stillness and progress
        watchdogs as every live check is, and determinism on three cases; only --tier=preflight runs this layer */

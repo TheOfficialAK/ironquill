@@ -166,10 +166,14 @@ export function rivalSheet(h, g, x, y, w, ht, closeBtn){
   B.push({h: 22, draw: by => { h.tipT(g, `STANDING: ${sw.toUpperCase()}`, x + 10, by, (q.stand || 0) <= -20 ? RED : (q.stand || 0) >= 20 ? GREEN : CREAM, 'left', 'rivalStanding');
     g.fillStyle = '#121018'; g.fillRect(x + 10, by + 11, w - 20, 4); g.fillStyle = (q.stand || 0) <= -20 ? '#a84a3a' : (q.stand || 0) >= 20 ? '#4a7a3a' : '#6f6888'; g.fillRect(x + 10, by + 11, Math.round((w - 20)*v), 4); }});
   B.push(h.tb(g, STAND_WORD_LINE[sw] + (q.grudge ? ` They hold a grudge for ${q.grudge > 1 ? 'the ambushes' : 'the ambush'} on the road.` : ''), x + 10, w - 20, DIM, 4));
-  const hist = (q.hist || []).slice().reverse();
-  B.push({h: 12, draw: by => h.tipT(g, 'BETWEEN THE GUILDS', x + 10, by + 2, FAINT, 'left', 'rivalry')});
-  if (!hist.length) B.push(h.tb(g, 'Nothing yet. Meetings on the road, in a dungeon or a town, requests, raids and ambushes are remembered here, and move how they feel about the guild.', x + 10, w - 20, FAINT, 4));
-  for (const e of hist.slice(0, 6)) B.push(h.tb(g, `${onDay(e.day, G)}: ${e.text}${e.d ? ` (${e.d > 0 ? 'warmer' : 'colder'})` : ''}`, x + 10, w - 20, e.d < 0 ? RED : e.d > 0 ? GREEN : DIM, 2));
+  // BETWEEN US (iq-m5-334m, signed off R2 A): each real happening, newest first, with its effect in words; what moved
+  // nothing (a courtesy, a refusal) folded into one line, since only real deeds move how they feel (the user, 25 Nov)
+  const hist = (q.hist || []).slice().reverse(), real = hist.filter(e => e.d), small = hist.filter(e => !e.d);
+  const eff = d => d >= 15 ? 'much warmer' : d > 0 ? 'warmer' : d <= -15 ? 'much colder' : 'colder';
+  B.push({h: 12, draw: by => h.tipT(g, 'BETWEEN US', x + 10, by + 2, FAINT, 'left', 'rivalry')});
+  if (!hist.length) B.push(h.tb(g, 'Nothing yet. Fighting beside or against them, a rescue, a race for a chest, a raid or an ambush, a hunt or a run together, and a hero lent are remembered here and move how they feel.', x + 10, w - 20, FAINT, 4));
+  for (const e of real.slice(0, 6)) B.push(h.tb(g, `${onDay(e.day, G)}: ${e.text} (${eff(e.d)})`, x + 10, w - 20, e.d < 0 ? RED : GREEN, 2));
+  if (small.length) B.push(h.tb(g, `Small courtesies and refusals: ${plural(small.length, 'time')}. They change nothing.`, x + 10, w - 20, DIM, 4));
   const deeds = (q.deeds || []).slice().reverse();
   B.push({h: 12, draw: by => T(g, 'THEIR DEEDS', x + 10, by + 4, FAINT)});
   if (!deeds.length) B.push(h.tb(g, 'Nothing the realm has heard of yet.', x + 10, w - 20, FAINT, 4));

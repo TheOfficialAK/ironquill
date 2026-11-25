@@ -82,7 +82,6 @@ export const FURNISH = {
     ['chair', 18, 7, 0, {face: [19, 8]}], ['chair', 18, 9, 1, {face: [19, 8]}], ['settle', 17, 8, 1, {face: [19, 8]}], ['f_candelabra', 2, 2, 0], ['f_candelabra', 17, 2, 0], ['armourstand', 0, 2, 0, null, 2],
     ['weaponrack', 19, 2, 2, null, 2], ['gearchest', 0, -1, 0], ['crate', 1, -1, 1], ['gearchest', 19, -1, 1], ['f_bench', 2, 5, 0], ['f_bench', 2, 11, 0], ['f_bench', 17, 5, 0], ['f_bench', 17, 11, 0],
     ['pot', 0, 6, 0, null, 3], ['pot', 19, 10, 1, null, 3]],
-  barracks: [['gearchest', 1, 0, 0], ['shieldrack', 0, -2, 1], ['gearchest', 0, 1, 1], ['f_table', 2, 5, 0], ['f_stool', 1, 5, 0], ['f_stool', 3, 5, 0], ['washstand', 0, 6, 0, null, 2]],
   tavern: [['counter', 8, 0, 0], ['counter', 9, 0, 1], ['counter', 10, 0, 0], ['barrelstack', 11, 0, 2], ['dresser', 6, 0, 1], ['f_kegs', 12, 0, 0], ['settle', 1, 3, 0, {face: [0, 4]}], ['settle', 1, 5, 1, {face: [0, 4]}],
     ['f_table', 8, 4, 0], ['chair', 7, 4, 0, {face: [8, 4]}], ['chair', 9, 4, 1, {face: [8, 4]}], ['chair', 8, 5, 0, {face: [8, 4]}], ['longtable', 3, 6, 1], ['cookpot', 1, 6, 0], ['crate', 12, 6, 0], ['f_stool', 10, 2, 0], ['f_kegs', 13, 2, 1, null, 4], ['longtable', 3, 3, 0, null, 4], ['barrelstack', 0, 0, 1, null, 5], ['f_lamp', 12, 6, 0, null, 5]],
   infirmary: [['washstand', 11, 3, 0], ['f_desk', 9, 3, 0], ['chair', 9, 4, 0, {face: [9, 3]}], ['chair', 6, 2, 1, {face: [6, 0]}], ['chair', 6, 5, 0, {face: [6, 7]}], ['gearchest', 11, 5, 0], ['f_fern', 11, 1, 0, null, 4], ['f_fern', 8, 5, 1, null, 4], ['f_screen', 5, 3, 0, null, 5], ['f_candelabra', 10, 1, 0, null, 5]],
@@ -96,8 +95,8 @@ export const FURNISH = {
   chapel: [['pew', 1, 6, 0, {face: [5, 0]}], ['pew', 7, 6, 1, {face: [5, 0]}], ['f_lectern', 2, 1, 0], ['candles', 8, 1, 0], ['f_urn', 0, 3, 0], ['f_urn', 9, 3, 0], ['candles', 2, 0, 1, null, 4], ['f_urn', 5, 2, 0, null, 4], ['pew', 1, 4, 1, {face: [5, 0]}, 5], ['pew', 7, 4, 0, {face: [5, 0]}, 5]],
   trophy: [['f_candelabra', 0, -1, 0], ['f_candelabra', 12, -2, 0], ['f_urn', 1, 3, 0], ['f_urn', 11, 3, 1], ['shieldrack', 12, 1, 0], ['armourstand', 12, 5, 0, null, 2], ['f_bench', 9, 5, 0], ['f_bench', 3, 5, 0], ['f_urn', 6, 1, 0, null, 4], ['shieldrack', 0, 3, 1, null, 4], ['armourstand', 6, 5, 1, null, 5], ['f_candelabra', 6, -1, 0, null, 5]],
   maproom: [['chair', 3, 2, 0, {face: [2, 2]}], ['candles', 3, 4, 0]],
-  longbarracks: [['gearchest', 1, 4, 0], ['f_stool', 2, 6, 0], ['washstand', 3, 9, 0], ['gearchest', 1, 11, 1], ['f_stool', 3, 12, 0], ['crate', 2, 2, 0]],      // (iq-m5-218: the Long Barracks' chests, stools and wash stand between its bunks)
-  bunkhouse: [['gearchest', 5, 2, 0], ['washstand', 8, 2, 0]], keep: [['gearchest', 3, 4, 0], ['armourstand', 5, 2, 0]], captains: [['chair', 3, 2, 0, {face: [3, 3]}], ['chair', 7, 2, 1, {face: [7, 3]}]],
+  /* (the Barracks and the lodgings: soldiers' quarters laid with their bunks, a footlocker at each one's foot, and Captains' Row a room
+     each, sim/hallgrid.js layQuarters and layCaptains, iq-m5-334g: nothing more in their sleeping rooms) */
   lodge: [['loftladder', 8, 0, 0], ['cookpot', 1, 3, 0], ['f_stool', 2, 2, 0], ['f_stool', 5, 2, 0], ['gearchest', 9, 4, 0]],
   guest: [['chair', 2, 3, 0, {face: [1, 3]}], ['washstand', 3, 4, 0]],
   gatelodge: [['weaponrack', 0, 0, 0], ['gearchest', 0, 2, 0], ['f_candelabra', 3, 2, 0]],
@@ -117,7 +116,7 @@ export const FURNISH = {
    round the forge; [decal, x, y, w, h] in the room's cells, each cell its own decal (laid under what stands there) */
 export const FLOOR = {
   great: [['d_straw', 2, 13, 2, 1], ['d_straw', 16, 13, 2, 1]],      /* (its runners, its hearths' rugs and the high table's carpet: view/feasthall.js, iq-m5-320) */
-  barracks: [['d_straw', 2, 2, 2, 2], ['d_rug', 2, 5, 3, 2]], tavern: [['d_rug', 1, 3, 2, 2], ['d_straw', 4, 2, 3, 1], ['d_straw', 9, 6, 2, 1]],
+  tavern: [['d_rug', 1, 3, 2, 2], ['d_straw', 4, 2, 3, 1], ['d_straw', 9, 6, 2, 1]],
   forge: [['d_ash', 4, 2, 2, 2], ['d_ash', 8, 1, 1, 3]], armoury: [['d_rug', 2, 3, 2, 2], ['d_straw', 4, 4, 1, 1]], archive: [['d_rug', 6, 3, 3, 2], ['d_papers', 3, 2, 1, 1]],
   chapel: [['d_runner', 4, 1, 2, 6]], maproom: [['d_papers', 3, 3, 1, 1]], vault: [['d_coins', 3, 5, 1, 1]], lodge: [['d_straw', 3, 3, 3, 1]], guest: [['d_rug', 1, 2, 2, 2]],
   stables: [['d_straw', 1, 2, 4, 2]], library: [['d_rug', 1, 3, 3, 2]], heroes: [['d_rug', 2, 2, 4, 1]],

@@ -45,13 +45,14 @@ export const SHEETS = {
   // the guild as a whole (the GUILD tab: the Guild screen and its tiles, iq-m5-176, D1; each tile one tap)
   guild: {name: 'THE GUILD', tab: 'guild', from: ['tab:guild', 'realm'], often: true},
   charter: {name: 'THE CHARTER', tab: 'guild', from: ['guild', 'finder'], often: true},
+  guildgroup: {name: null, tab: 'guild', from: ['guild']},      // a group of the Guild screen's tiles (iq-m5-334p): RUNNING THE GUILD, THE WORLD, OTHER GUILDS, THE GUILD'S LOOK, HELP
   epic: {name: 'THE WAY SO FAR', tab: 'company', from: ['run', 'quest']},      // an epic journey's route as walked (iq-m5-187, view/epicview.js)
-  ledger: {name: 'THE LEDGER', tab: 'guild', from: ['guild', 'hallmap', 'realm', 'town', 'run'], often: true},      // (the gold in the strip opens it on every screen, iq-m5-184)
-  treasury: {name: 'THE TREASURY', tab: 'guild', from: ['guild', 'banner'], often: true},
-  household: {name: 'THE HOUSEHOLD', tab: 'guild', from: ['guild', 'hallmap'], often: true},      // (the lodge on the hall map, iq-m5-184)
-  couriers: {name: 'COURIERS', tab: 'guild', from: ['guild'], often: true},
+  ledger: {name: 'THE LEDGER', tab: 'guild', from: ['guildgroup', 'hallmap', 'realm', 'town', 'run'], often: true},      // (the gold in the strip opens it on every screen, iq-m5-184)
+  treasury: {name: 'THE TREASURY', tab: 'guild', from: ['guild', 'banner', 'guildgroup'], often: true},
+  household: {name: 'THE HOUSEHOLD', tab: 'guild', from: ['guildgroup', 'hallmap'], often: true},      // (the lodge on the hall map, iq-m5-184)
+  couriers: {name: 'COURIERS', tab: 'guild', from: ['guildgroup']},      // (in RUNNING THE GUILD since iq-m5-334p: three taps)
   notices: {name: 'NOTICES', tab: 'guild', from: ['guild', 'town', 'feed'], often: true},
-  wall: {name: 'THE WALL', tab: 'guild', from: ['guild'], often: true},
+  wall: {name: 'THE WALL', tab: 'guild', from: ['guildgroup']},
   bestiary: {name: 'THE BESTIARY', tab: 'guild', from: ['collections']},      // (a book of COLLECTIONS since iq-m5-191, 7A)
   collections: {name: 'COLLECTIONS', tab: 'guild', from: ['guild'], often: true},      // the five books (iq-m5-191)
   deeds: {name: 'THE BOOK OF DEEDS', tab: 'guild', from: ['collections']},
@@ -59,15 +60,15 @@ export const SHEETS = {
   annals: {name: 'THE ANNALS', tab: 'guild', from: ['collections']},
   tomes: {name: 'TOMES AND DEEDS', tab: 'guild', from: ['collections']},      // the rare skills as the guild has come by them (iq-m5-312, view/collectsheet.js tomesSheet)
   warrecord: {name: 'THE WAR RECORD', tab: 'guild', from: ['collections']},      // the War Record (iq-m5-276, the M6 design's addition 29)      // the Guild's Annals, a page a month (iq-m5-266)
-  houses: {name: 'NOBLE HOUSES', tab: 'guild', from: ['guild', 'treasury>power'], often: true},
-  raids: {name: 'RAIDS', tab: 'guild', from: ['guild', 'rival', 'feed', 'hallmap', 'allies']},      // rival halls, the warband and the war chest (iq-m5-276, view/raidsheet.js)
-  allies: {name: 'ALLIES', tab: 'guild', from: ['guild', 'feed'], often: true},      // pacts, allies' calls and the coalition (iq-m5-291, view/togethersheet.js)
+  houses: {name: 'NOBLE HOUSES', tab: 'guild', from: ['guildgroup', 'treasury>power']},
+  raids: {name: 'RAIDS', tab: 'guild', from: ['guildgroup', 'rival', 'feed', 'hallmap', 'allies']},      // rival halls, the warband and the war chest (iq-m5-276, view/raidsheet.js)
+  allies: {name: 'ALLIES', tab: 'guild', from: ['guildgroup', 'feed']},      // pacts, allies' calls and the coalition (iq-m5-291, view/togethersheet.js)
   waitroom: {name: 'THE WAITING ROOM', tab: 'heroes', from: ['finder', 'allies', 'feed']},      // the Party Finder's waiting room: hunts, giants and joint runs for several parties (iq-m5-291, 8c)
-  handbook: {name: 'THE HANDBOOK', tab: 'guild', from: ['guild'], often: true},
-  settings: {name: 'SETTINGS', tab: 'guild', from: ['guild']},      // the screen and the screensaver (iq-m5-203)
-  changelog: {name: 'WHAT\'S NEW', tab: 'guild', from: ['settings']},      // the newest updates, short (iq-m5-315, sim/changelog.js)
-  banner: {name: 'THE BANNER', tab: 'guild', from: ['guild']},
-  ranks: {name: 'OTHER GUILDS', tab: 'guild', from: ['guild']},
+  handbook: {name: 'THE HANDBOOK', tab: 'guild', from: ['guildgroup']},      // (in HELP since iq-m5-334p; a tip's handbook line opens its page from anywhere)
+  settings: {name: 'SETTINGS', tab: 'guild', from: ['guildgroup']},      // the screen and the screensaver (iq-m5-203)
+  changelog: {name: 'WHAT\'S NEW', tab: 'guild', from: ['settings', 'guildgroup']},      // the newest updates, short (iq-m5-315, sim/changelog.js)
+  banner: {name: 'THE BANNER', tab: 'guild', from: ['guildgroup']},
+  ranks: {name: 'OTHER GUILDS', tab: 'guild', from: ['guildgroup']},
   rival: {name: null, tab: null, from: ['ranks', 'group', 'feed']},
   works: {name: 'THE WORKS', tab: null, from: ['treasury>world', 'town']},
   auction: {name: 'THE AUCTION', tab: null, from: ['treasury', 'town']},
@@ -76,7 +77,7 @@ export const SHEETS = {
   // the hall (the HALL tab's card: BUILD, FORGE, TREASURE ROOM, TROPHIES)
   build: {name: 'BUILD', tab: 'hall', from: ['hallmap', 'buildq'], often: true},
   room: {name: null, tab: 'hall', from: ['build', 'hallmap', 'lodgings']},
-  buildq: {name: 'YOUR BUILD QUEUE', tab: 'hall', from: ['build', 'room']},
+  buildq: {name: 'YOUR BUILD QUEUE', tab: 'hall', from: ['build', 'room', 'guildgroup']},
   lodgings: {name: 'LODGINGS', tab: 'hall', from: ['build']},      // the beds and the lodgings (iq-m5-163)
   vault: {name: 'THE TREASURE ROOM', tab: 'hall', from: ['hallmap', 'build'], often: true},
   forge: {name: 'THE FORGE', tab: 'hall', from: ['hallmap', 'room'], often: true},
@@ -85,10 +86,10 @@ export const SHEETS = {
   roster: {name: 'HEROES', tab: 'heroes', from: ['tab:heroes', 'vault', 'room', 'forge', 'finder'], often: true},      // (SET DUTIES on a room and the forge, iq-m5-184)
   ghero: {name: null, tab: 'heroes', from: ['roster', 'feed'], often: true},
   runcard: {name: 'THE RUN', tab: null, from: ['feed', 'muster', 'ghero', 'away']},      // a squad's contract, a lent day or a Party Finder run on one card (iq-m5-290, view/runcardsheet.js)
-  muster: {name: 'THE MUSTER BOARD', tab: 'heroes', from: ['roster', 'guild', 'charter', 'lodgings']},      // every squad, its captain and its orders (iq-m5-173)
-  calendar: {name: 'THE CALENDAR', tab: 'guild', from: ['guild']},      // the turning year (M6.4, view/calendarsheet.js)
+  muster: {name: 'THE MUSTER BOARD', tab: 'heroes', from: ['roster', 'guildgroup', 'charter', 'lodgings']},      // every squad, its captain and its orders (iq-m5-173)
+  calendar: {name: 'THE CALENDAR', tab: 'guild', from: ['guildgroup']},      // the turning year (M6.4, view/calendarsheet.js)
   graid: {name: 'A GUILD RAID', tab: null, from: ['site']},      // a guild raid of three parties (M6.5, view/graidsheet.js)
-  bonds: {name: 'THE GUILD\'S BONDS', tab: 'heroes', from: ['roster', 'guild', 'ghero'], often: true},      // every bond in the guild, read only (iq-m5-292, view/bondsheet.js)
+  bonds: {name: 'THE GUILD\'S BONDS', tab: 'heroes', from: ['roster', 'guildgroup', 'ghero'], often: true},      // every bond in the guild, read only (iq-m5-292, view/bondsheet.js)
   recruits: {name: 'THE TAVERN', tab: 'heroes', from: ['roster']},
   stash: {name: 'THE STASH', tab: 'heroes', from: ['roster'], often: true},
   relics: {name: 'RELICS', tab: 'heroes', from: ['roster', 'room']},
@@ -100,10 +101,10 @@ export const SHEETS = {
   group: {name: null, tab: null, from: ['realm', 'hunts', 'company']},
   feed: {name: 'THE REALM FEED', tab: null, from: ['realm']},
   beyond: {name: 'WATCH AGAIN', tab: null, from: ['feed']},
-  hunts: {name: 'THE HUNTS', tab: 'guild', from: ['guild', 'company']},      // every beast, Hollow Rift and giant, and the boss fights to watch again (iq-m5-330, view/huntsheet.js)      // the older happenings beyond the dungeon (iq-m5-192)
+  hunts: {name: 'THE HUNTS', tab: 'guild', from: ['guildgroup', 'company']},      // every beast, Hollow Rift and giant, and the boss fights to watch again (iq-m5-330, view/huntsheet.js)      // the older happenings beyond the dungeon (iq-m5-192)
   request: {name: 'THE REQUEST', tab: null, from: ['realm', 'guild', 'feed', 'roster', 'finder']},
   away: {name: 'SINCE YOU LEFT', tab: null, from: ['realm']},
-  quests: {name: 'QUESTS', tab: null, from: ['realm', 'town', 'life', 'guild', 'feed', 'run', 'camp', 'bivouac', 'roster'], often: true},      // the one quest book (iq-m5-176, C1): QUESTS, THE STORY, LEGENDS, THE END GAME; one tap from the Company's card wherever it is (the map, its town, its camp, the dungeon), the Guild screen's QUESTS tile and HEROES (iq-m5-289, the user, 14 Nov)
+  quests: {name: 'QUESTS', tab: null, from: ['realm', 'town', 'life', 'guildgroup', 'feed', 'run', 'camp', 'bivouac', 'roster'], often: true},      // the one quest book (iq-m5-176, C1): QUESTS, THE STORY, LEGENDS, THE END GAME; one tap from the Company's card wherever it is (the map, its town, its camp, the dungeon), the Guild screen's QUESTS tile and HEROES (iq-m5-289, the user, 14 Nov)
   quest: {name: 'THE QUEST', tab: null, from: ['quests', 'talk', 'realm', 'company'], often: true},
   // a town and a camp (the Company's town is the COMPANY tab's, any other the map's)
   life: {name: 'THE COMPANY HERE', tab: 'company', from: ['town'], often: true},
@@ -128,31 +129,53 @@ export const SHEETS = {
   log: {name: 'THE CHRONICLE', tab: 'company', from: ['run']},
 };
 
-/* the Guild screen's tiles, in order (iq-m5-176, the UI redesign's D1: the Guild screen as one-tap tiles; the user, 7 Nov,
-   "all as proposed"): [the sheet it opens, its name, a line under it, its tip, what else the sheet is opened with]. The
-   HUD draws them (hud.js guildScreen), the UI audit presses each, the reach check reads them */
+/* the Guild screen's tiles (iq-m5-176, the UI redesign's D1; grouped down in iq-m5-334p, the user, 25 Nov: "the guild tab
+   has a million buttons as well"): [the sheet it opens, its name, a line under it, its tip, what else the sheet is opened
+   with]. Every tile the guild has, wherever it stands: the most used three on the Guild screen itself (GUILD_TOP), the
+   rest on the small sheet of the group they belong to (GUILD_GROUPS, the sheet 'guildgroup'). The HUD draws them
+   (hud.js guildScreen, guildGroupSheet), the UI audit presses each where it stands, the reach check reads them */
 export const GUILD_TILES = [
-  ['charter', 'CHARTER', 'How the Steward works', 'charter'],
-  ['treasury', 'TREASURY', 'Spend for the long road', 'treasury'],
+  ['charter', 'CHARTER', 'Standing orders', 'charter'],
+  ['treasury', 'TREASURY', 'Spending gold', 'treasury'],
+  ['notices', 'NOTICES', 'Work and news', 'notices'],
   ['ledger', 'LEDGER', 'Money in and out', 'ledger'],
   ['household', 'HOUSEHOLD', 'Helpers of the Quarter', 'household'],
   ['couriers', 'COURIERS', 'Order from far towns', 'couriers'],
   ['muster', 'MUSTER', 'Squads, captains, orders', 'muster'],      // the Muster board (iq-m5-173)
-  ['calendar', 'CALENDAR', 'The year ahead, feasts, seasons', 'calendarPage'],      // the turning year (M6.4)
   ['bonds', 'BONDS', 'Who is close to whom', 'bondsSheet'],      // THE GUILD'S BONDS (iq-m5-292)
-  ['quests', 'QUESTS', 'Quests, the story, legends', 'quests'],      // (iq-m5-289, the user, 14 Nov: "quests tab should be more easily seen and found"; was THE STORY, on the book's STORY tab)
-  ['notices', 'NOTICES', 'Work and news', 'notices'],
+  ['buildq', 'BUILD QUEUE', 'Rooms in your own order', 'buildQueue'],      // (iq-m5-334p: one tap from RUNNING THE GUILD too)
+  ['quests', 'QUESTS', 'Quests, the story, legends', 'quests'],      // (iq-m5-289, the user, 14 Nov: "quests tab should be more easily seen and found")
+  ['calendar', 'CALENDAR', 'The year ahead, feasts, seasons', 'calendarPage'],      // the turning year (M6.4)
   ['wall', 'THE WALL', 'What the guilds say', 'wall'],
   ['houses', 'NOBLE HOUSES', 'Favour and the crusade', 'houses'],
-  ['raids', 'RAIDS', 'Rival halls and the war chest', 'warRaids'],      // (iq-m5-276)
   ['hunts', 'HUNTS', 'Beasts, rifts, giants', 'huntBoard'],      // (iq-m5-330)
-  ['allies', 'ALLIES', 'Pacts and the coalition', 'pact'],      // (iq-m5-291)
   ['ranks', 'OTHER GUILDS', 'Rankings and rivals', 'rivals'],
+  ['allies', 'ALLIES', 'Pacts and the coalition', 'pact'],      // (iq-m5-291)
+  ['raids', 'RAIDS', 'Rival halls and the war chest', 'warRaids'],      // (iq-m5-276)
   ['collections', 'COLLECTIONS', 'Bestiary, cabinet, deeds, fame', 'collections'],
   ['banner', 'BANNER', 'The name and the design', 'banner'],
+  ['treasury', 'LIVERY', 'Colours and decor, bought', 'tre:livery', {tab: 'holdings'}],      // (the Treasury's HOLDINGS tab)
   ['handbook', 'HANDBOOK', 'How to play', 'handbook'],
   ['settings', 'SETTINGS', 'The screen and the screensaver', 'settings'],
+  ['changelog', 'WHAT\'S NEW', 'What each update brought', 'changelog'],
 ];
+/* the three one tap from the Guild tab (the user: Charter and Notices the most used; the Treasury too, so its own books
+   stay within three taps of the tab bar) */
+export const GUILD_TOP = ['CHARTER', 'TREASURY', 'NOTICES'];
+/* the groups, in the order they stand under the top tiles: each a row on the Guild screen opening its own small sheet of
+   tiles (by the tiles' names), or with open: one sheet that is itself a group (COLLECTIONS, the guild's books) */
+export const GUILD_GROUPS = [
+  {id: 'run', name: 'RUNNING THE GUILD', line: 'Ledger, household, couriers, squads and more', tiles: ['LEDGER', 'HOUSEHOLD', 'COURIERS', 'MUSTER', 'BONDS', 'BUILD QUEUE']},
+  {id: 'world', name: 'THE WORLD', line: 'Quests, the calendar, the wall, noble houses, hunts', tiles: ['QUESTS', 'CALENDAR', 'THE WALL', 'NOBLE HOUSES', 'HUNTS']},
+  {id: 'guilds', name: 'OTHER GUILDS', line: 'Rankings, allies and raids', tiles: ['OTHER GUILDS', 'ALLIES', 'RAIDS']},
+  {id: 'books', name: 'COLLECTIONS', line: 'Bestiary, cabinet, deeds, fame, annals', open: 'COLLECTIONS'},
+  {id: 'look', name: 'THE GUILD\'S LOOK', line: 'The name, the banner and the livery', tiles: ['BANNER', 'LIVERY']},
+  {id: 'help', name: 'HELP', line: 'The handbook, settings and what\'s new', tiles: ['HANDBOOK', 'SETTINGS', 'WHAT\'S NEW']},
+];
+export const guildTile = name => GUILD_TILES.find(t => t[1] === name) || null;
+export const guildGroup = id => GUILD_GROUPS.find(G => G.id === id) || null;
+/* the group a tile stands in ('top' for the three on the Guild screen) */
+export const groupOfTile = name => GUILD_TOP.includes(name) ? 'top' : ((GUILD_GROUPS.find(G => (G.tiles || []).includes(name) || G.open === name) || {}).id || null);
 
 export const isScene = k => !!SCENES[k];
 export const isSheetKind = k => !!SHEETS[k];

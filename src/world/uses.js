@@ -80,6 +80,7 @@ export const USES = {
   shipgoods: U('rummage', .35, 'ropes and stores sorted under the awning', {by: 'chandler|sailor|trader|docker', folk: true}),
   ichest: U('rummage', .3, 'opened and gone through', {by: SHOP + '|guild|quartermaster|priest|acolyte|armourer|arms|noble|steward', hall: ['qm', 'clerk', 'porter']}),
   gearchest: U('rummage', .3, 'opened, kit put in and taken out', {hall: ['qm', 'porter', 'hero', 'healer', 'nurse', 'smith']}),
+  locker: U('hang', .55, 'opened, a soldier\'s kit hung up and taken down (iq-m5-334g)', {hall: ['hero']}),
   strongbox: U('rummage', .3, 'unlocked and counted into', {by: 'moneychanger|counting|clerk|guild|quartermaster|baker|apothecary|trader|tailor|librarian|scholar', hall: ['qm', 'clerk']}),
   f_gold: U('rummage', .25, 'coin counted out', {by: 'moneychanger|jeweller|gem|factor|counting', hall: ['qm'], search: true}),
   // learning and business
@@ -158,7 +159,7 @@ export const USES = {
   // the Master Emeritus's house (iq-m5-321): the family's man at the wardrobe, Jovane at her toys
   wardrobe: U('sort', .75, 'clothes folded away and taken out', {side: 'front', hall: ['butler']}), toychest: U('rummage', .3, 'toys taken out and put back', {side: 'front', hall: ['child']})};
 /* beds: a sleeper lies in it (view/world.js sleeper; the hall's barracks, lodge and infirmary, a camp's bedrolls) */
-export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'lain in by the sick and the hurt', f_bedroll: 'slept in round the fire, or by the poor', bed: 'slept in (the 3D bunk)',
+export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'lain in by the sick and the hurt', f_bedroll: 'slept in round the fire, or by the poor', bed: 'slept in (the 3D bunk)', bunkbed: 'slept in, two to it, below and up its ladder (iq-m5-334g)',
   kingbed: 'slept in by Alastair and Jasmine (iq-m5-321)', childbed: 'slept in by Jovane',   cot: 'lain in (the 3D cot)', bedroll: 'slept in (the 3D bedroll)', couch: 'lain on for a massage', f_massage: 'lain on for a massage', litter: 'the wounded carried and laid on it', leanto: 'slept under, two bedrolls beneath it'};
 /* drawn things only to look at (nobody would use them; the reasons said) */
 export const EXEMPT = {
