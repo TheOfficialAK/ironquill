@@ -57,6 +57,8 @@ const STATES = [
   ['room', `q.hud.open({k: 'room', id: 'archive'});`],
   ['hall-queued', `const G = q.guild, S = await import('/src/sim/steward.js'); G.hallQueue = []; for (const r of ['chapel', 'forge', 'chapel', 'yard', 'archive', 'trophy']) S.queueRoom(G, r); q.hud.open({k: 'build', back: 'hallmap'});`],      // (the player's build queue, iq-m5-144; the HALL tab's BUILD since iq-m5-176)
   ['buildq', `q.hud.open({k: 'buildq'});`],
+  ['build-idle', `const G = q.guild; G.project = null; G.gold = 26000; G.realm.rank = 'C'; G.rooms = Object.assign({}, G.rooms, {barracks: 5, forge: 5, tavern: 2, maproom: 1, bunkhouse: 1}); q.hud.buildTopOpen = true; q.hud.open({k: 'build', back: 'hallmap'});`],      // BUILD in the shared pattern, rooms at their top shown (iq-m5-334w)
+  ['buildq-empty', `q.guild.hallQueue = []; q.hud.open({k: 'buildq', prev: {k: 'build', back: 'hallmap'}});`],
   ['lodgings', `q.hud.open({k: 'lodgings'});`],      // the beds and the lodgings (iq-m5-163)
   ['room-lodging', `q.hud.open({k: 'room', id: 'bunkhouse'});`],
   ['lodgings-built', `const G = q.guild; window.__lodgeWas = JSON.stringify({rank: G.realm.rank, rooms: G.rooms, perks: G.perks}); G.realm.rank = 'A'; Object.assign(G.rooms, {barracks: 5, bunkhouse: 3, captains: 2, longbarracks: 1, keep: 2}); G.perks.barracks = 2; for (let k = 0; k < 30; k++) G.heroes['Lodger ' + k] = {cls: 'knight', lv: 20, traits: ['brave', 'strong'], acumen: .6, xp: 0, perks: [], gear: {}, mood: 0, duty: k % 3 ? 'party' : 'train'}; q.hud.open({k: 'lodgings'});`],

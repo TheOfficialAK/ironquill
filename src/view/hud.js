@@ -48,7 +48,8 @@ import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, g
 import { callLine } from '../sim/raidcall.js';      // the Steward's call for a raid (iq-m5-197)
 import { bellLine } from '../sim/militiabell.js';      // the bells rung on the raiders' road (iq-m5-216)
 import { fixSteward, stewardPlan, weekBooks, onRetainer, MAT_PRICE, matPrice, buyMat, queueRoom, queueTier, fixQueue, QUEUE_MAX, heroWage, reserve } from '../sim/steward.js';
-import { buildQueueSheet, queuePlate } from './buildqsheet.js';      // the player's build queue (iq-m5-144, point 15)
+import { buildQueueSheet, queuePlate } from './buildqsheet.js';
+import { buildGroups, buildHead } from './buildlists.js';      // BUILD made clear (iq-m5-334w)      // the player's build queue (iq-m5-144, point 15)
 import { beyondSheet, feedWatchRow } from './beyondsheet.js';
 import { nextStopTab } from './nextstop.js';      // NEXT STOP in the list sheets' shared pattern (iq-m5-334n)
 import { huntsSheet } from './huntsheet.js';      // the HUNTS board and the fights to watch again (iq-m5-330)      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
@@ -1019,56 +1020,69 @@ export class Hud {
   }
 
   /* ---------------------------------------------------------------- the hall: the project on the go and the rooms */
+  /* iq-m5-334w (the menus' design signed off 25 Nov, the shared pattern M3 A, the sweep M7): BUILD in the pattern of every
+     list sheet (view/nextstop.js the reference): the head line (what is going up and how far, the site's stage, else what
+     can be started now), its objectives, the queue as a compact block with the Steward's next, the week's books in a line
+     with the LEDGER, then the rooms as short rows in groups (view/buildlists.js: READY TO RAISE, NEXT TIER, WAITING ON RANK
+     OR GOLD, AT THEIR TOP folded away), the lodgings and the materials; a tap on a row opens the room's sheet */
   hallTab(g, run, x, y, w, h, para, save){
-    const G = this.guild, P = G.project; let ly = y;
-    if (P){ const R = ROOMS[P.room], sp = buildSpeed(G), left = Math.max(0, (P.days - P.done) / sp);
-      this.tipT(g, `BUILDING  ${R.name.toUpperCase()}${P.tier > 1 ? '  ·  TIER ' + P.tier : ''}`, x + 10, ly, GOLD, 'left', 'building'); T(g, `${left.toFixed(1)} DAYS LEFT`, x + w - 10, ly, DIM, 'right'); ly += 11;
-      const bw = w - 20; g.fillStyle = '#121018'; g.fillRect(x + 10, ly, bw, 5); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, ly + 1, Math.round((bw - 2)*Math.min(1, P.done / P.days)), 3); ly += 9;
-      const workers = Object.values(G.heroes).filter(hh => hh.duty === 'build' && !injured(G, hh)).length;
-      T(g, fit(`Speed ${sp.toFixed(1)}x  ·  ${workers} hero${workers === 1 ? '' : 'es'} working${P.craftsmen ? '  ·  craftsmen hired' : ''}`, w - 20), x + 10, ly, FAINT); ly += 11;
-      { const st = siteLine({stage: stageOf(P), retier: (G.rooms[P.room] || 0) > 0}); if (st) ly = para(`On the site now: ${st.charAt(0).toLowerCase() + st.slice(1)}.`, x + 10, ly, w - 20, DIM); ly += 2; }      // the stage it is at (iq-m5-198, view/buildsite.js)
-      for (const o of P.objectives){ const O = OBJECTIVES[o.id], rw = o.reward === 'rush' ? 'Reward: 40% of the build done at once' : `Reward: ${PERKS[P.room]}`;
-        const st = o.done ? 'DONE' : o.accepted ? 'ACCEPTED' : null;
-        this.tipHit(x + 8, ly - 2, w - 82, wrap(O.text, w - 80).length*10 + wrap(rw, w - 80).length*10 + 2, 'objectives'); ly = para(O.text, x + 10, ly, w - 80, o.done ? GREEN : CREAM) ; ly = para(rw, x + 10, ly, w - 80, FAINT);
-        if (st) T(g, st, x + w - 10, ly - 18, o.done ? GREEN : GOLD, 'right');
-        else { const bx = x + w - 62; this.button(g, bx, ly - 22, 52, 'ACCEPT', null); this.hits[this.hits.length - 1].fn = () => { o.accepted = true; save(); this.note = {text: 'The Steward will work towards it.', t: 0}; }; this.withTip('objectives'); }
-        ly += 4; }
-      ly += 2;
-    } else { ly = para('Nothing is being built. Tap a room to start work on it.', x + 10, ly, w - 20, FAINT) + 6; }
-    ly = this.stewardLines(g, x, ly, w, para);
-    { const qb = queuePlate(this, g, x, w); qb.draw(ly); ly += qb.h + 2; }      // the player's build queue (iq-m5-144)
-    // the rooms, three to a row
-    const cols = 3, cw = Math.floor((w - 20 - (cols - 1)*4) / cols), two = ROOM_ORDER.some(id => wrap(ROOMS[id].name, cw - 10).length > 1), ch = Math.max(two ? 38 : 30, this.thumb(4));      // (a thumb's tap on this phone, iq-m5-215)     // names wrap rather than shorten
-    { const i = ROOM_ORDER.length, bx = x + 10 + (i % cols)*(cw + 4), by = ly + Math.floor(i / cols)*(ch + 4);      // the lodgings, in the twelfth place (iq-m5-163)
-      lodgeCell(this, g, bx, by, cw, ch); }
-    ROOM_ORDER.forEach((id, i) => { const R = ROOMS[id], t = G.rooms[id] || 0, bx = x + 10 + (i % cols)*(cw + 4), by = ly + Math.floor(i / cols)*(ch + 4), busy = P && P.room === id, nl = wrap(R.name, cw - 10);
-      nine(g, 'slate', bx, by, cw, ch); nl.forEach((l, j) => T(g, l, bx + 5, by + 5 + j*9, t ? CREAM : FAINT));
-      for (let k = 0; k < maxTier(id); k++){ g.fillStyle = k < t ? GOLD : '#3a3448'; g.fillRect(bx + 6 + k*7, by + ch - 11, 5, 4); }
-      if (busy) T(g, 'BUILDING', bx + cw - 5, by + ch - 12, GOLD, 'right');
-      this.hits.push({x: bx, y: by, w: cw, h: ch, fn: () => this.open({k: id === 'vault' ? 'vault' : 'room', id, prev: this.modal}), tip: 'room:' + id}); });
-    ly += Math.ceil((ROOM_ORDER.length + 1) / cols)*(ch + 4) + 4;
-    if (ly < y + h - 14){ this.tipHit(x + 8, ly - 2, w - 16, 12, 'materials'); ly = para(`Scrap ${G.materials.scrap}  ·  dust ${G.materials.dust}  ·  essence ${G.materials.essence}  ·  shards ${G.materials.ember}`, x + 10, ly, w - 20, FAINT) + 2; }      // (on the smallest phones the materials line gives way to the rooms: they show on each room's sheet, iq-m5-144)
-    const last = (G.notes || []).slice(-1)[0]; if (last && ly < y + h - 24) para(last.text, x + 10, ly, w - 20, DIM);
+    const G = this.guild, P = G.project, m = this.modal, B = [], RH = Math.max(this.thumb(0, 28), 20);
+    const HD = buildHead(G);
+    { const bh = headBox(this, g, x, 0, w, HD.title, HD.body, P ? 'building' : 'buildReady', true) + (HD.frac != null ? 8 : 0);
+      B.push({h: bh + 5, draw: by => { const hb = headBox(this, g, x, by, w, HD.title, HD.body, P ? 'building' : 'buildReady');
+        if (HD.frac != null){ const bw = w - 20; g.fillStyle = '#121018'; g.fillRect(x + 10, by + hb + 2, bw, 5); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, by + hb + 3, Math.round((bw - 2)*HD.frac), 3); } }}); }
+    // the work's optional objectives, one short row each with ACCEPT
+    if (P) for (const o of P.objectives){ const O = OBJECTIVES[o.id], rw = o.reward === 'rush' ? 'Reward: 40% of the build done at once' : `Reward: ${PERKS[P.room]}`, st = o.done ? 'DONE' : o.accepted ? 'ACCEPTED' : null;
+      const bw0 = textWidth(st || 'ACCEPT') + 12, OL = wrap(O.text, w - 34 - bw0), RL = wrap(rw, w - 34 - bw0), oh = Math.max(RH - 2, (OL.length + RL.length)*10 + 6);
+      B.push({h: oh + 3, row: true, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, oh); g.fillStyle = o.done ? GREEN : o.accepted ? GOLD : '#3a3448'; g.fillRect(x + 8, by, 3, oh);
+        OL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, o.done ? GREEN : CREAM)); RL.forEach((l, i) => T(g, l, x + 15, by + 3 + (OL.length + i)*10, FAINT)); this.tipHit(x + 8, by, w - 24 - bw0, oh, 'objectives');
+        if (st) T(g, st, x + w - 14, by + 3, o.done ? GREEN : GOLD, 'right');
+        else { chip(this, g, x + w - 12 - bw0, by + Math.round((oh - 14)/2), 'ACCEPT', () => { o.accepted = true; save(); this.note = {text: 'The Steward will work towards it.', t: 0}; }); this.withTip('objectives'); this.tallLast(); } }}); }
+    // the queue, compact, and what the Steward builds next
+    B.push({h: 18, draw: by => queuePlate(this, g, x, w).draw(by)});
+    { const nx = this.stewardNext(); if (nx) B.push(this.tb(g, nx.text, x + 10, w - 20, nx.col, 4, nx.tip)); }
+    // the week's books in a line, the LEDGER beside it
+    { const bk = this.booksLine(); if (bk){ const lw = textWidth('LEDGER') + 12, lab = 'THIS WEEK ', one = textWidth(lab + bk.net + ': ' + bk.rest) <= w - 30 - lw, bh = Math.max(RH - 4, (one ? 1 : 2)*10 + 4);
+      B.push({h: bh + 3, draw: by0 => { const by = by0 + Math.round((bh - (one ? 1 : 2)*10)/2) - 1, nx = x + 10 + textWidth(lab); this.tipT(g, 'THIS WEEK', x + 10, by, FAINT, 'left', 'thisWeek');
+        T(g, bk.net + (one ? ':' : ''), nx, by, bk.col); if (one) T(g, bk.rest, nx + textWidth(bk.net + ': '), by, DIM); else T(g, bk.rest, x + 10, by + 10, DIM);
+        chip(this, g, x + w - 10 - lw, by0 + Math.round((bh - 14)/2), 'LEDGER', () => this.openLedger()); this.withTip('ledger'); this.tallLast(); }}); } }
+    // the rooms in groups
+    const SILVER = '#c8d0e0', rowBlock = r => { const COL = {ok: GREEN, gold: '#ffb070', rank: SILVER, top: FAINT}, rw = textWidth(r.right) + 10, nw = textWidth(r.name), tw = textWidth(' · ' + r.tierText), one = 15 + nw + tw <= w - 30 - rw;
+      const SL = r.sub ? wrap(r.sub, w - 30) : [], lines = (one ? 1 : 2) + SL.length, bh = Math.max(RH - 2, lines*10 + 5);
+      return {h: bh + 3, row: true, draw: by => { g.fillStyle = r.k === 'top' ? '#17151d' : '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = COL[r.col]; g.fillRect(x + 8, by, 3, bh);
+        T(g, r.name, x + 15, by + 3, r.k === 'top' ? DIM : CREAM); if (one) T(g, ' · ' + r.tierText, x + 15 + nw, by + 3, FAINT); else T(g, r.tierText, x + 15, by + 13, FAINT);
+        T(g, r.right, x + w - 14, by + 3, r.col === 'gold' ? '#ffb070' : r.col === 'rank' ? SILVER : r.k === 'top' ? FAINT : GOLD, 'right');
+        SL.forEach((l, i) => T(g, l, x + 15, by + 3 + ((one ? 1 : 2) + i)*10, r.col === 'gold' ? '#c08a5a' : FAINT));
+        this.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: r.go || (() => this.open({k: r.id === 'vault' ? 'vault' : 'room', id: r.id, prev: m})), tip: r.tip || 'room:' + r.id}); }}; };
+    const head = (t, tip) => B.push({h: 16, title: true, draw: by => { this.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+    for (const [k, title, tip, L] of buildGroups(G)){
+      if (k === 'top'){ const open = !!this.buildTopOpen, SH = Math.max(18, this.thumb() + 2);      // folded away until asked for, as the quest book's DONE AND GONE (a thumb's tap)
+        B.push({h: SH, title: open, draw: by => { const ty = by + Math.round((SH - 16)/2); this.tipT(g, title, x + 10, ty + 3, GOLD, 'left', tip); T(g, open ? 'HIDE' : 'SHOW', x + w - 12, ty + 3, CREAM, 'right'); g.fillStyle = '#3a3448'; g.fillRect(x + 10, ty + 13, w - 20, 1);
+          this.hits.push({x: x + w/2, y: by, w: w/2 - 8, h: SH, fn: () => { this.buildTopOpen = !open; }}); }});
+        if (open) for (const r of L) B.push(rowBlock(r)); continue; }
+      head(title, tip); for (const r of L) B.push(rowBlock(r)); }
+    // the beds and the lodgings
+    head('BEDS', 'beds');
+    { const n = Object.keys(G.heroes || {}).length, beds = guildBeds(G); B.push(rowBlock({id: null, name: 'Lodgings', tierText: `${n} of ${beds} beds taken`, right: 'OPEN', sub: '', k: 'beds', col: n >= beds ? 'gold' : 'ok', go: () => this.open({k: 'lodgings', prev: m}), tip: 'lodgings'})); }
+    B.push(this.tb(g, `Scrap ${G.materials.scrap}  ·  dust ${G.materials.dust}  ·  essence ${G.materials.essence}  ·  shards ${G.materials.ember}`, x + 10, w - 20, FAINT, 2, 'materials'));
+    this.pagedBlocks(g, 'build', stickTitles(B), x, y, w, y + h - 8);
   }
-  /* the week's books and the Steward's building (round 3, 28 Oct): income against wages, upkeep and repairs, what the
-     Steward did last and what it builds next by the Purse */
-  stewardLines(g, x, ly, w, para){
-    const G = this.guild, S = fixSteward(G), W = weekBooks(G); if (!S || !W) return ly;
-    const n = v => whole(v), out = W.wages + W.guards + W.upkeep + W.repairs, net = W.inc - out;
-    this.tipT(g, 'THIS WEEK', x + 10, ly, FAINT, 'left', 'thisWeek'); T(g, `${net >= 0 ? '+' : '-'}${n(Math.abs(net))} AFTER COSTS`, x + w - 10, ly, net >= 0 ? GREEN : '#ffb070', 'right'); ly += 11;
-    const onR = onRetainer(G).length;
-    ly = para(`In: ${n(W.inc)} from contracts. Out: wages ${n(W.wages + W.guards)}${onR ? ` (${onR} at home on half a wage)` : ''}, upkeep ${n(W.upkeep)}, repairs ${n(W.repairs)}.${W.build + W.hire ? ` Building and hiring: ${n(W.build + W.hire)}.` : ''}${W.tre ? ` The Treasury: ${n(W.tre)}.` : ''}`, x + 10, ly, w - 20, DIM) + 4;
-    const queued = fixQueue(G).length;
-    if (G.charter.stewardBuilds === false && !queued) return para('The Charter keeps building in your hands: the Steward builds only what you queue, and hires nobody.', x + 10, ly, w - 20, FAINT) + 6;
-    const day = dayOf(G), recent = [S.last, S.lastHire].filter(e => e && day - e.day < 7).sort((a, b) => b.day - a.day)[0];
-    if (recent) ly = para(`${onDay(recent.day, G)}: ${recent.text}`, x + 10, ly, w - 20, DIM);
+  /* the week's books in a line (round 3, 28 Oct): what is left after wages, upkeep and repairs, and the two sums */
+  booksLine(){
+    const G = this.guild, S = fixSteward(G), W = weekBooks(G); if (!S || !W) return null;
+    const n = v => whole(v), net = W.inc - (W.wages + W.guards + W.upkeep + W.repairs);
+    return {net: `${net >= 0 ? '+' : '-'}${n(Math.abs(net))} after costs`, rest: `in ${n(W.inc)}, out ${n(W.wages + W.guards + W.upkeep + W.repairs)}.`, col: net >= 0 ? GREEN : '#ffb070'}; }
+  /* what the Steward builds next (round 3, 28 Oct; the player's queue first, iq-m5-144), and what he did last this week */
+  stewardNext(){
+    const G = this.guild, S = fixSteward(G); if (!S) return null; const n = v => whole(v), queued = fixQueue(G).length;
+    if (G.charter.stewardBuilds === false && !queued) return {text: 'The Charter keeps building in your hands: the Steward builds only what you queue, and hires nobody.', col: FAINT, tip: 'steward'};
+    const day = dayOf(G), recent = [S.last, S.lastHire].filter(e => e && day - e.day < 7).sort((a, b) => b.day - a.day)[0], rc = recent ? ` ${onDay(recent.day, G)}: ${recent.text}` : '';
     const p = stewardPlan(G), nm = p && `${the(ROOMS[p.room].name)}${p.room === 'vault' ? ' (level ' + p.tier + ')' : p.tier > 1 ? ' (tier ' + p.tier + ')' : ''}`;
     if (p && p.queued){ const qx = G.project ? `once this work is done, the Steward builds ${nm}${p.wait === 'gold' || p.wait === 'reserve' ? `, if the coffers hold ${n(p.want)} gold` : ''}.` : p.ok ? `the Steward starts ${nm} tomorrow.` : `the Steward builds ${nm} when the coffers hold ${n(p.want)} gold.`;
-      this.tipHit(x + 8, ly - 2, w - 16, 12, 'buildQueue'); return para(`From your queue, ${qx}`, x + 10, ly, w - 20, FAINT) + 6; }
+      return {text: `From your queue, ${qx}${rc}`, col: FAINT, tip: 'buildQueue'}; }
     const nx = !p ? 'every room the Steward wants is built.' : G.project ? `the Steward builds ${nm} once this work is done${p.ok ? '' : `, if the coffers hold ${n(p.want)} gold`}.`
       : p.ok ? `the Steward starts ${nm} tomorrow.` : `the Steward builds ${nm} next, when the coffers hold ${n(p.want)} gold.`;
-    this.tipHit(x + 8, ly - 2, w - 16, 12, 'steward'); return para(`By the Purse (${G.charter.purse}), ${nx}`, x + 10, ly, w - 20, FAINT) + 6;
-  }
+    return {text: `By the Purse (${G.charter.purse}), ${nx}${rc}`, col: FAINT, tip: 'steward'}; }
   /* one room: what it does now, what the next tier brings, and how to pay for it */
   roomSheet(g, run, x, y, w, h, closeBtn, para){
     const G = this.guild, m = this.modal, R = ROOMS[m.id], t = G.rooms[m.id] || 0, save = () => { this.onGuild && this.onGuild(); };

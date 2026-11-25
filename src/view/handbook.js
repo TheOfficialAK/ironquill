@@ -435,7 +435,7 @@ export const HANDBOOK = [
     'forge'),
   P('hall', 'The hall: the Guild Quarter',
     "The guild's old estate in ruins at first; eleven rooms rise on their old foundations, each to tier 5.",
-    [['building', "Tap a room's plate on the hall map, or BUILD on the HALL card: gold, salvage paying up to 40%."],
+    [['building', "BUILD on the HALL card: what is going up, then every room by what it waits on; salvage pays up to 40%."],
      ['buildQueue', "ADD TO YOUR QUEUE lines rooms up; YOUR BUILD QUEUE: UP, DOWN, REMOVE; the Steward builds it first."],
      ['hallStage', "Every room raised mends the great hall; each rank restores more of the grounds."],
      ['room:armoury', "The Armoury beside the forge mends gear at home quicker and cuts the repairs bill."]],

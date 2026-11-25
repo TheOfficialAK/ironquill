@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-334w', date: '25 Nov', lines: [
+    'BUILD: what is going up and how far first, then each room in a short row by what it waits on.',
+    'Your build queue as short rows: the first and what it waits on on top, UP, DOWN and REMOVE beside each.',
+  ]},
   {v: 'iq-m5-334v', date: '25 Nov', lines: [
     'The packs carry a rope and antidotes: a rope tied across a bad bridge, an antidote drunk when poison bites.',
     'A floor\'s vault key opens only its own vault and stays behind if unused: never two keys on the belt.',
