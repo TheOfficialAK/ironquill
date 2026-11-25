@@ -158,7 +158,8 @@ import { slotChoices, keepPiece, gearSpot, SPOT_WORD, FIT_WORD, fitMode } from '
 import { cabinetSheet } from './cabinetsheet.js';
 import { shownLog } from '../sim/changelog.js';      // WHAT'S NEW (iq-m5-315)
 import { collectionsSheet, deedsSheet, fameSheet, annalsSheet, warRecordSheet, tomesSheet } from './collectsheet.js';
-import { PRESETS, presetOf, applyPreset } from '../sim/presets.js';      // Charter presets (iq-m5-266)      // collections (iq-m5-191)
+import { PRESETS, presetOf, applyPreset } from '../sim/presets.js';
+import { CHARTER_TABS, charterTabOf, CHARTER_DIALS, EDICTS, PRESET_SHORT } from './charterparts.js';      /* the Charter's tabs (iq-m5-334u) */      // Charter presets (iq-m5-266)      // collections (iq-m5-191)
 import { handbookSheet } from './handbooksheet.js';
 import { bannerSheet } from './bannersheet.js';      // the guild's banner designer (iq-m5-066e)
 import { flagAt } from './bannerart.js';
@@ -170,7 +171,7 @@ import { heardLegends, legendLine } from '../sim/legends.js';
 import { drawTipCard } from './tipcard.js';
 import { drawCardOpen, cardRows, RAMP, drawFrame } from './itemcard.js';
 import { readFor, MAIN_WORD, pctWord, swornOf, bestForAll, levelFor } from '../sim/itemread.js';
-import { SLOT_CHIPS, chipOf, chipCounts, stashGroups, upgradesWaiting, upgradeFor, first, forgeGroups, forgeList, pieceKey, anvilWords, jobName } from './gearlists.js';      /* THE STASH and THE FORGE made clear (iq-m5-334s) */
+import { SLOT_CHIPS, chipOf, chipCounts, stashGroups, upgradesWaiting, upgradeFor, first, forgeGroups, forgeList, pieceKey, anvilWords, jobName, WHO_CHIPS, whoOf, whoCounts } from './gearlists.js';      /* THE STASH and THE FORGE made clear (iq-m5-334s) */
 import { findLive, FATE_WORD } from '../sim/haul.js';
 import { epithetsOf, withEpithet } from '../sim/epithets.js';
 import { friendsOf, friendName } from '../sim/friends.js';
@@ -931,140 +932,85 @@ export class Hud {
     this.pagedBlocks(g, 'ggroup_' + Gp.id, B, x, y + 12, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
-  /* the Charter (iq-m5-176: a tile of the Guild screen, was its CHARTER tab): the temperament, the Purse and Care, who
-     builds and hires, gear, feasts, quests and the edicts. The guild's name and banner are on BANNER */
+  /* the Charter (iq-m5-176: a tile of the Guild screen, was its CHARTER tab), made clear in iq-m5-334u (the menus' design
+     signed off 25 Nov, M6 A): the presets on top, then three tabs, HOW WE FIGHT (temperament, care, the edicts, Heat),
+     MONEY (the Purse, building and hiring, gear) and WORK (quests, feasts, epics, the Party Finder, squads in a raid,
+     raids, the Rifts and the squads' orders), each fitting one screen; every switch its name, its choices as buttons and
+     one line saying what the chosen one does (CHARTER_TABS in view/charterparts.js). The guild's name and banner are on BANNER */
   charterSheet(g, x, y, w, h){
-    const G = this.guild, C = G.charter, save = () => { this.onGuild && this.onGuild(); };
-    panel(g, x, y, w, h, 'THE CHARTER');
-    const B = [];
+    const G = this.guild, C = G.charter, m = this.modal, save = () => { this.onGuild && this.onGuild(); }, tab = charterTabOf(m);
+    panel(g, x, y, w, h, 'THE CHARTER'); let ly = y + 8;
     // presets (iq-m5-266, the user, 11 Nov): one tap sets the whole Charter; every switch stays editable; YOUR OWN once one is changed by hand
-    { const cur = presetOf(G), own = !cur;
-      B.push({h: 12, draw: by => { this.tipT(g, 'PRESETS', x + 10, by, DIM, 'left', 'presets'); if (own) this.tipT(g, 'YOUR OWN', x + w - 10, by, GOLD, 'right', 'presetOwn'); }});
-      for (const P of PRESETS){ const on = cur === P.id, ll = wrap(P.line, w - 32), ph = 17 + ll.length*10;
-        B.push({h: ph + 3, draw: by => { nine(g, 'plate', x + 10, by, w - 20, ph, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + 10.5, by + .5, w - 21, ph - 1); }
-          T(g, P.name, x + 16, by + 4, on ? GOLD : CREAM); ll.forEach((l, i) => T(g, l, x + 16, by + 14 + i*10, DIM));
-          this.hits.push({x: x + 10, y: by, w: w - 20, h: ph, fn: () => { applyPreset(G, P.id); save(); this.note = {text: `The Charter is set: ${P.name.charAt(0) + P.name.slice(1).toLowerCase()}. Change any switch below as you like.`, t: 0}; }, tip: 'preset:' + P.id}); }}); }
-      B.push(this.tb(g, 'A preset never touches the GEAR switch, the pieces you chose, seats 5 and 6, your build queue, a quest you pursue or the Heat dial.', x + 10, w - 20, FAINT, 6, 'presets')); }
-    const DIALS = [
-      ['temperament', 'TEMPERAMENT', [['Bold', 'Presses on to the stairs and the boss sooner; rests less.'], ['Steady', 'Explores most of a floor, then moves on.'], ['Careful', 'Clears more of each floor and patches up before big fights.']]],
-      ['purse', 'PURSE', [['Arm', 'Gear first. A full stash is salvaged from the bottom up.'], ['Build', 'Materials first: a full stash is salvaged deeper, for the hall.'], ['Save', 'Gold first: a full stash is sold rather than salvaged.']]],
-      ['care', 'CARE', [['Push', 'Rests late, drinks late, and only pulls out when one hero is left standing.'], ['Balanced', 'Rests when bruised and pulls out when two are down.'], ['Protect', 'Rests early and drinks early; safety before speed.']]]];
-    for (const [key, label, opts] of DIALS){ const dl = wrap(opts.find(o => o[0] === C[key])[1], w - 20);
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, label, x + 10, by, DIM, 'left', key); const yy = by + 10, bw = Math.floor((w - 28) / 3);
-        opts.forEach(([nm], i) => { const bx = x + 10 + i*(bw + 4), on = C[key] === nm;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-          T(g, fit(nm.toUpperCase(), bw - 6), bx + bw/2, yy + 6, on ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C[key] = nm; save(); }, tip: `${key}:${nm}`}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // the squads' standing orders (iq-m5-173): the Steward's by the Charter, or the player's on the Muster board
-    { const dl = wrap('The Steward sets each squad\'s standing orders by the Charter every morning, unless you have given one yourself. Captains, orders, purses and the renown pool are on the Muster board.', w - 20);      // (iq-m5-173, the guild growth's G2)
-      B.push({h: 10 + dl.length*10 + 28, draw: by => { this.tipT(g, 'SQUADS', x + 10, by, DIM, 'left', 'orders'); dl.forEach((l, i) => T(g, l, x + 10, by + 10 + i*10, FAINT));
-        const bw = Math.min(w - 20, 170), bx = Math.round(x + w/2 - bw/2); this.button(g, bx, by + 12 + dl.length*10, bw, 'THE MUSTER BOARD', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'muster', prev: this.modal}); this.withTip('muster'); }}); }
-    // squads in a raid (iq-m5-197, the user's point 7): may the Steward call home squads on your own orders when a raid is coming
-    { const on = C.callSquads !== false, dl = wrap(on ? 'When raiders come, the Steward may call home any squad the hall needs, yours too; your order comes back after the raid.' : 'When raiders come, the Steward calls home only squads on his own orders; yours stay as you set them.', w - 20);
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'SQUADS IN A RAID', x + 10, by, DIM, 'left', 'raidCall'); const yy = by + 10, bw = Math.floor((w - 24) / 2);
-        [['ANY SQUAD', true], ['ONLY HIS OWN', false]].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = on === v;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
+    { const cur = presetOf(G), n = PRESETS.length, PH = 18, need = PRESETS.map(P => textWidth(PRESET_SHORT[P.id] || P.name) + 10), sp = Math.max(0, w - 20 - (n - 1)*4 - need.reduce((a, q) => a + q, 0))/n, BW = need.map(q => Math.floor(q + sp));
+      PRESETS.forEach((P, i) => { const bw = BW[i], bx = x + 10 + BW.slice(0, i).reduce((a, q) => a + q + 4, 0), on = cur === P.id; nine(g, 'plate', bx, ly, bw, PH, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, ly + .5, bw - 1, PH - 1); }
+        T(g, fit(PRESET_SHORT[P.id] || P.name, bw - 6), bx + bw/2, ly + 6, on ? GOLD : FAINT, 'center');
+        this.hits.push({x: bx, y: ly, w: bw, h: PH, fn: () => { applyPreset(G, P.id); save(); this.note = {text: `The Charter is set: ${P.name.charAt(0) + P.name.slice(1).toLowerCase()}. Change any switch below as you like.`, t: 0}; }, tip: 'preset:' + P.id}); this.tallLast(); });
+      ly += PH + 4; const P0 = cur && PRESETS.find(P => P.id === cur), pl = wrap(P0 ? `${P0.name.charAt(0) + P0.name.slice(1).toLowerCase()}: ${P0.line}` : 'Your own: the switches as you set them. A preset sets them all at once.', w - 20);
+      pl.forEach((l, i) => T(g, l, x + 10, ly + i*10, P0 ? DIM : GOLD)); this.tipHit(x + 8, ly - 2, w - 16, pl.length*10 + 2, P0 ? 'preset:' + P0.id : 'presetOwn'); ly += pl.length*10 + 4; }
+    this.tabs(g, x + 10, ly, w - 20, CHARTER_TABS.map(t => [t[0], t[1], t[2]]), tab, k => { m.ct = k; m.tab = k; }); ly += 22;
+    const B = [];
+    /* a switch: its name, its choices as buttons (each as wide as its words where they differ), one line for the chosen one */
+    const sw = (label, tip, opts, cur, set, line, right) => { const dl = wrap(line, w - 20), n = opts.length, need = opts.map(([nm]) => textWidth(nm) + 10), room = w - 20 - 4*(n - 1), even = Math.floor(room/n);
+      const BW = need.every(q => q <= even) ? opts.map(() => even) : (sp => need.map(q => Math.floor(q + sp)))(Math.max(0, room - need.reduce((a, q) => a + q, 0))/n);
+      B.push({h: 31 + dl.length*10 + 5, draw: by => { this.tipT(g, label, x + 10, by, DIM, 'left', tip); if (right) T(g, right[0], x + w - 10, by, right[1], 'right'); const yy = by + 10; let bx = x + 10;
+        opts.forEach(([nm, v, tp], i) => { const bw = BW[i], sel = cur === v; nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
           T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.callSquads = v; save(); }, tip: v ? 'raidCall:on' : 'raidCall:off'}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // raids on rival halls (iq-m5-276, the M6 design's 5A): ASK ME, THE STEWARD'S, NEVER
-    { const M0 = raidsMode(G), dl = wrap(({ask: 'The Steward asks on a card before the warband rides (when a guild that took from us can be raided back, or a scouted hall is thinly held); you can always ride from RAIDS.', steward: 'The Steward sends the warband himself, only against guilds that count us Rival or Nemesis, never while the hall is threatened, and sends scouts first.', never: 'No raids on rival halls: the warband never rides.'})[M0] + (raidingOpen(G) ? '' : ' (Raiding opens at rank C.)'), w - 20);
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'RAIDS', x + 10, by, DIM, 'left', 'raidsCharter'); const yy = by + 10, bw = Math.floor((w - 28) / 3);
-        RAIDS_MODES.forEach((v, i) => { const bx = x + 10 + i*(bw + 4), sel = M0 === v;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-          T(g, fit(RAIDS_WORD[v], bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { setRaidsMode(G, v); save(); }, tip: 'raids:' + v}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // Hollow Rifts (M6.5): THE STEWARD'S, ASK ME, NEVER
-    { const M0 = riftsMode(G), dl = wrap(({steward: 'The Steward takes a Hollow Rift when one is open near the Company\'s level and nothing more pressing waits; squads may take one too from rank C.', ask: 'The Steward leaves the Rifts to you: the Company goes into one only when you send it there. Squads may still take one from rank C.', never: 'Nobody from the guild goes into the Rifts, squads included.'})[M0] + (riftsOpen(G) ? '' : ' (Rifts open at rank D.)'), w - 20);
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'RIFTS', x + 10, by, DIM, 'left', 'riftsMode'); const yy = by + 10, bw = Math.floor((w - 28) / 3);
-        RIFTS_MODES.forEach((v, i) => { const bx = x + 10 + i*(bw + 4), sel = M0 === v;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-          T(g, fit(RIFTS_WORDS[v], bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { setRiftsMode(G, v); save(); }, tip: 'riftsMode'}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // who builds and hires (round 3, 28 Oct): the Steward by the Purse, or the player alone
-    { const on = C.stewardBuilds !== false, dl = wrap(on ? 'The Steward builds rooms (your queue first) and hires recruits by the Purse, keeping a week of wages and upkeep in hand.' : 'Only you start building work and hire recruits; the Steward builds only what you queue. Wages, upkeep and repairs are still paid.', w - 20);
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'BUILDING AND HIRING', x + 10, by, DIM, 'left', 'buildHire'); const yy = by + 10, bw = Math.floor((w - 24) / 2);
-        [['THE STEWARD', true], ['IN YOUR HANDS', false]].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = on === v;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-          T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.stewardBuilds = v; save(); }, tip: v ? 'steward:on' : 'steward:off'}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // gear (iq-m5-063, sim/gear.js): the Steward fits upgrades, only fills empty slots, or leaves gear to the player
-    { const M = fitMode(G), dl = wrap(({all: 'Before each contract the Steward fits clear upgrades from the stash or the pack, never over a piece you chose.', empty: 'The Steward only fills a slot left empty; everything else stays as you set it.', none: 'The Steward fits nothing: upgrades wait in the stash or the pack for you.'})[M], w - 20);
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'GEAR', x + 10, by, DIM, 'left', 'fitGear'); const yy = by + 10, bw = Math.floor((w - 28) / 3);
-        [['UPGRADES', 'all'], ['EMPTY SLOTS', 'empty'], ['IN YOUR HANDS', 'none']].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = M === v;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-          T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.fitGear = v; save(); }, tip: 'fitGear:' + v}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // feasts and festivals (iq-m5-042; the user, 30 Oct: the Steward may steer the Company to a feast, by the Charter)
-    { const on = C.feasts !== false, dl = wrap(on ? 'Now and then the Steward takes the Company to a feast in reach (the Eel Run, a Harvest Home, the tale night) and says what it is for.' : 'The Steward never steers the Company to a feast; pick one yourself as the next stop.', w - 20);
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'FEASTS AND FESTIVALS', x + 10, by, DIM, 'left', 'feasts'); const yy = by + 10, bw = Math.floor((w - 24) / 2);
-        [['THE STEWARD MAY GO', true], ['ONLY IF I PICK', false]].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = on === v;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-          T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.feasts = v; save(); }, tip: v ? 'feasts:on' : 'feasts:off'}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // quests (iq-m5-111, the quest rework; the user, 3 Nov: the Steward takes control of accepting and prioritising quests):
-    // all work that suits the Company, only paid work, or none (the player answers every offer)
-    { const M = questsMode(G), dl = wrap(({all: 'The Steward takes up the work that suits the Company while there is room, puts it in order, and keeps the story to its own pace. Far errands stay yours.', paid: 'The Steward takes up only work that pays in gold; the rest waits for your answer.', none: 'The Steward takes up nothing: every offer waits for your answer. What you take up he still fits in when it suits.'})[M], w - 20);
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'QUESTS', x + 10, by, DIM, 'left', 'questsCharter'); const yy = by + 10, bw = Math.floor((w - 28) / 3);
-        [['ALL THAT SUITS', 'all'], ['PAID WORK', 'paid'], ['I CHOOSE', 'none']].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = M === v;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-          T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.quests = v; save(); }, tip: 'questsCharter:' + v}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // the Party Finder (iq-m5-211, A1): who puts heroes on its queue: nobody, only you, or the Steward (the default)
-    { const M = finderMode(G), dl = wrap(FINDER_LINE[M] + ' The Company\'s own go only by your hand.', w - 20);
-      const OPT = [['OFF', 'off'], ['YOUR CHOICE ONLY', 'you'], ['THE STEWARD\'S', 'steward']], need = OPT.map(([nm]) => textWidth(nm) + 8), spare = Math.max(0, (w - 28) - need.reduce((a, b) => a + b, 0))/3, BW = need.map(n => Math.floor(n + spare)), BX = BW.map((_, i) => x + 10 + BW.slice(0, i).reduce((a, b) => a + b + 4, 0));      // (each as wide as its words: YOUR CHOICE ONLY is the longest)
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'PARTY FINDER', x + 10, by, DIM, 'left', 'finderMode'); const yy = by + 10;
-        OPT.forEach(([nm, v], i) => { const bx = BX[i], bw = BW[i], sel = M === v;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-          T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { setFinderMode(G, v); save(); this.note = {text: {off: 'The Party Finder is off.', you: 'Only the heroes you choose go out on the Party Finder.', steward: 'The Steward keeps the Party Finder\'s queue.'}[v], t: 0}; }, tip: 'finderMode'}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // the Heat dial (iq-m5-203, sim/heat.js; the design's 10A and 11A): 0 to 5 steps, each a modifier the grade allows; bar any
-    { fixHeat(G); const open = heatOpen(G), n = C.heat | 0, tg = topGradeOf(G.realm.rank, GRADES, rankIndex), cap = stepsAt(tg);
-      const dl = wrap(!open ? `The Heat dial opens at rank ${HEAT_TUNE.rank}: harder contracts for more gold, materials and finer finds, never XP or renown.` : `${STEP_WORDS[n]}.${n ? ` Each step about ${Math.round(HEAT_TUNE.gold*100)}% more gold and materials. The Steward sets it aside for quests, story steps and first clears, and drops a step after a loss.` : ''}${n > cap ? ` The deepest grade the guild may take allows ${cap === 1 ? 'one step' : cap + ' steps'}.` : ''}`, w - 20);
-      const pool = ALL_MODS.filter(k => { const I = heatInfo(k); return I && I.grade <= Math.max(2, tg); }), cw3 = Math.floor((w - 24) / 2), rows = Math.ceil(pool.length / 2), DH = Math.max(18, this.thumb(0)), MP = Math.max(16, this.thumb(0));      /* (a thumb's tap, iq-m5-230) */
-      B.push({h: 13 + DH + dl.length*10 + 6 + (open ? 12 + rows*MP : 0), draw: by => { this.tipT(g, 'HEAT', x + 10, by, DIM, 'left', 'heat'); if (open) T(g, `HEAT ${n}`, x + w - 10, by, n ? GOLD : DIM, 'right'); const yy = by + 10, bw = Math.floor((w - 20 - 5*3) / 6);
-        for (let i = 0; i <= HEAT_MAX; i++){ const bx = x + 10 + i*(bw + 3), sel = n === i;
-          const dy = yy + Math.round((DH - 18)/2); nine(g, 'plate', bx, dy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, dy + .5, bw - 1, 17); }
-          T(g, String(i), bx + bw/2, dy + 6, !open ? FAINT : sel ? GOLD : i > cap ? FAINT : DIM, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: DH, fn: () => { if (!open){ this.note = {text: `The Heat dial opens at rank ${HEAT_TUNE.rank}.`, t: 0}; return; } setHeat(G, i); save(); }, tip: 'heat'}); }
-        dl.forEach((l, i) => T(g, l, x + 10, yy + DH + 3 + i*10, FAINT));
-        if (!open) return; const ly = yy + DH + 3 + dl.length*10 + 4; this.tipT(g, 'MODIFIERS (TAP TO BAR)', x + 10, ly, FAINT, 'left', 'heatBar');
-        pool.forEach((k, i) => { const I = heatInfo(k), bx = x + 10 + (i % 2)*(cw3 + 4), by2 = ly + 11 + Math.floor(i / 2)*MP, barred = C.heatBar.includes(k), wait = I.hook && !HEAT_HOOKS[I.hook];
-          const py2 = by2 + Math.round((MP - 16)/2); nine(g, 'plate', bx, py2, cw3, 14, 3); T(g, fit((barred ? 'BARRED: ' : '') + I.name.toUpperCase(), cw3 - 6), bx + cw3/2, py2 + 4, barred ? RED : wait ? FAINT : DIM, 'center');
-          this.hits.push({x: bx, y: by2, w: cw3, h: MP - 2, fn: () => { barMod(G, k, !barred); save(); }, tip: 'heat:' + k}); }); }}); }
-    // epic journeys (iq-m5-187): Osric suggests one when the Company is ready (ASK ME), or never; only your yes begins one
-    { const on = (C.epics || 'ask') !== 'never', dl = wrap(on ? 'When the Company is ready for an epic journey, Osric asks you on a card: TAKE IT ON or NOT YET. Only your yes begins one, and you watch it.' : 'Osric never suggests an epic journey. They wait in the quest book: TAKE IT ON there when you want one.', w - 20);
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'EPIC JOURNEYS', x + 10, by, DIM, 'left', 'epicsCharter'); const yy = by + 10, bw = Math.floor((w - 24) / 2);
-        [['ASK ME', 'ask'], ['NEVER SUGGEST', 'never']].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = (on ? 'ask' : 'never') === v;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-          T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.epics = v; save(); }, tip: 'epicsCharter:' + v}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    const ED = [['servants', 'Clear servants first', 'Kill a boss\'s summoned servants before the boss.', 'leader'], ['leader', 'Go for the leader', 'Ignore servants and strike the boss.', 'servants'],
-      ['cleric', 'Guard the healer', 'The back line never strays far from the cleric or paladin.'], ['interrupts', 'Save interrupts', 'Shield Bash is kept for boss casts, always.'],
-      ['search', 'Search everything', 'Stop for every chest, shelf and coffin.', 'nosearch'], ['nosearch', 'No detours', 'Only search what is on the way.', 'search'], ['potions', 'Drink early', 'Heroes drink draughts sooner.'],
-      ['doors', 'Hold the doorways', 'Foes a little stronger than the party, or archers out of reach: the front steps back into a clear passage and the foes come through the doorway.'], ['casters', 'Casters first', 'The leader calls healers, casters, summoners and archers first, before the rest.']];      // (iq-m5-167, the battle AI's 6A)
-    const cw2 = Math.floor((w - 24) / 2), eh = Math.max(ED.some(([, nm]) => wrap(nm.toUpperCase(), cw2 - 8).length > 1) ? 26 : 18, this.thumb(0) - 3);      /* (a thumb's tap, iq-m5-230) */      // names that need two lines get taller buttons
-    B.push({h: 13 + Math.ceil(ED.length / 2)*(eh + 3) + 2, draw: by => { this.tipT(g, 'EDICTS', x + 10, by + 2, FAINT, 'left', 'edicts'); T(g, `${C.edicts.length} OF 3`, x + w - 10, by + 2, C.edicts.length >= 3 ? GOLD : DIM, 'right'); const yy = by + 13;
-      ED.forEach(([id, nm, desc, clash], i) => { const bx = x + 10 + (i % 2)*(cw2 + 4), by2 = yy + Math.floor(i / 2)*(eh + 3), on = C.edicts.includes(id), nl2 = wrap(nm.toUpperCase(), cw2 - 8);
-        nine(g, 'plate', bx, by2, cw2, eh, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, by2 + .5, cw2 - 1, eh - 1); }
-        nl2.forEach((l, j) => T(g, l, bx + cw2/2, by2 + Math.round((eh - nl2.length*9)/2) + 1 + j*9, on ? GOLD : FAINT, 'center'));
-        this.hits.push({x: bx, y: by2, w: cw2, h: eh, fn: () => {
-          if (on) C.edicts = C.edicts.filter(e => e !== id);
-          else { C.edicts = C.edicts.filter(e => e !== clash); if (C.edicts.length >= 3){ this.note = {text: 'Three edicts at most. Drop one first.', t: 0}; return; } C.edicts.push(id); }
-          this.edictInfo = `${nm}: ${desc}`; save(); }, tip: 'edict:' + id}); }); }});
-    B.push(this.tb(g, this.edictInfo || 'Tap an edict to give it as a standing order. The Steward weighs it in every fight.', x + 10, w - 20, FAINT, 6));
-    B.push(this.tb(g, 'Changes take effect from the next contract.', x + 10, w - 20, DIM, 4));
-    for (const n of G.notes.slice(-2).reverse()) B.push(this.tb(g, n.text, x + 10, w - 20, FAINT, 2));
-    this.pagedBlocks(g, 'charter', B, x, y + 12, w, y + h - 8);
+          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { set(v); save(); }, tip: tp}); bx += bw + 4; });
+        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); };
+    const dial = (key, label, tip) => { const opts = CHARTER_DIALS[key]; sw(label, tip, opts.map(([nm]) => [nm.toUpperCase(), nm, `${key}:${nm}`]), C[key], v => { C[key] = v; }, (opts.find(o => o[0] === C[key]) || opts[0])[1]); };
+    if (tab === 'fight'){
+      dial('temperament', 'TEMPERAMENT', 'temperament'); dial('care', 'CARE', 'care');
+      // the edicts: up to three standing orders the Steward weighs in every fight
+      const ED = EDICTS, EC = 3, cw2 = Math.floor((w - 20 - (EC - 1)*4) / EC), eh = Math.max(ED.some(([, nm]) => wrap(nm.toUpperCase(), cw2 - 8).length > 1) ? 26 : 18, this.thumb(0) - 3);      /* (three to a row, each a thumb's tap) */
+      B.push({h: 13 + Math.ceil(ED.length / EC)*(eh + 3) + 2, draw: by => { this.tipT(g, 'EDICTS', x + 10, by + 2, DIM, 'left', 'edicts'); T(g, `${C.edicts.length} OF 3`, x + w - 10, by + 2, C.edicts.length >= 3 ? GOLD : DIM, 'right'); const yy = by + 13;
+        ED.forEach(([id, nm, desc, clash], i) => { const bx = x + 10 + (i % EC)*(cw2 + 4), by2 = yy + Math.floor(i / EC)*(eh + 3), on = C.edicts.includes(id), nl2 = wrap(nm.toUpperCase(), cw2 - 8);
+          nine(g, 'plate', bx, by2, cw2, eh, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, by2 + .5, cw2 - 1, eh - 1); }
+          nl2.forEach((l, j) => T(g, l, bx + cw2/2, by2 + Math.round((eh - nl2.length*9)/2) + 1 + j*9, on ? GOLD : FAINT, 'center'));
+          this.hits.push({x: bx, y: by2, w: cw2, h: eh, fn: () => {
+            if (on) C.edicts = C.edicts.filter(e => e !== id);
+            else { C.edicts = C.edicts.filter(e => e !== clash); if (C.edicts.length >= 3){ this.note = {text: 'Three edicts at most. Drop one first.', t: 0}; return; } C.edicts.push(id); }
+            this.edictInfo = `${nm}: ${desc}`; save(); }, tip: 'edict:' + id}); }); }});
+      B.push(this.tb(g, this.edictInfo || 'Up to three standing orders; the Steward weighs them in every fight.', x + 10, w - 20, FAINT, 5, 'edicts'));
+      // the Heat dial (iq-m5-203, sim/heat.js; the design's 10A and 11A): 0 to 5 steps, each a modifier the grade allows; bar any
+      { fixHeat(G); const open = heatOpen(G), n = C.heat | 0, tg = topGradeOf(G.realm.rank, GRADES, rankIndex), cap = stepsAt(tg);
+        const dl = wrap(!open ? `Opens at rank ${HEAT_TUNE.rank}: harder contracts for more gold, materials and finer finds, never XP or renown.` : `${STEP_WORDS[n]}.${n ? ` About ${Math.round(HEAT_TUNE.gold*100)}% more gold and materials a step; set aside for quests, story steps and first clears, a step dropped after a loss.` : ''}${n > cap ? ` The deepest grade the guild may take allows ${cap === 1 ? 'one step' : cap + ' steps'}.` : ''}`, w - 20);
+        const pool = ALL_MODS.filter(k => { const I = heatInfo(k); return I && I.grade <= Math.max(2, tg); }), cw3 = Math.floor((w - 24) / 2), rows = Math.ceil(pool.length / 2), MP = 17;
+        B.push({h: 31 + dl.length*10 + 4 + (open ? 12 + rows*MP : 0), draw: by => { this.tipT(g, 'HEAT', x + 10, by, DIM, 'left', 'heat'); if (open) T(g, `HEAT ${n}`, x + w - 10, by, n ? GOLD : DIM, 'right'); const yy = by + 10, bw = Math.floor((w - 20 - 5*3) / 6);
+          for (let i = 0; i <= HEAT_MAX; i++){ const bx = x + 10 + i*(bw + 3), sel = n === i;
+            nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
+            T(g, String(i), bx + bw/2, yy + 6, !open ? FAINT : sel ? GOLD : i > cap ? FAINT : DIM, 'center');
+            this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { if (!open){ this.note = {text: `The Heat dial opens at rank ${HEAT_TUNE.rank}.`, t: 0}; return; } setHeat(G, i); save(); }, tip: 'heat'}); }
+          dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT));
+          if (!open) return; const ly2 = yy + 21 + dl.length*10 + 2; this.tipT(g, 'MODIFIERS (TAP TO BAR)', x + 10, ly2, FAINT, 'left', 'heatBar');
+          pool.forEach((k, i) => { const I = heatInfo(k), bx = x + 10 + (i % 2)*(cw3 + 4), by2 = ly2 + 11 + Math.floor(i / 2)*MP, barred = C.heatBar.includes(k), wait = I.hook && !HEAT_HOOKS[I.hook];
+            nine(g, 'plate', bx, by2, cw3, 15, 3); T(g, fit((barred ? 'BARRED: ' : '') + I.name.toUpperCase(), cw3 - 6), bx + cw3/2, by2 + 4, barred ? RED : wait ? FAINT : DIM, 'center');
+            this.hits.push({x: bx, y: by2, w: cw3, h: 15, fn: () => { barMod(G, k, !barred); save(); }, tip: 'heat:' + k}); }); }}); }
+    } else if (tab === 'money'){
+      dial('purse', 'PURSE', 'purse');
+      { const on = C.stewardBuilds !== false; sw('BUILDING AND HIRING', 'buildHire', [['THE STEWARD', true, 'steward:on'], ['IN YOUR HANDS', false, 'steward:off']], on, v => { C.stewardBuilds = v; },
+        on ? 'The Steward builds (your queue first) and hires by the Purse, keeping a week\'s wages in hand.' : 'Only you build and hire; the Steward builds only what you queue.'); }
+      { const M = fitMode(G); sw('GEAR', 'fitGear', [['UPGRADES', 'all', 'fitGear:all'], ['EMPTY SLOTS', 'empty', 'fitGear:empty'], ['IN YOUR HANDS', 'none', 'fitGear:none']], M, v => { C.fitGear = v; },
+        ({all: 'Before each contract he fits clear upgrades, never over a piece you chose.', empty: 'He only fills a slot left empty; the rest stays as you set it.', none: 'He fits nothing: upgrades wait in the stash or the pack for you.'})[M]); }
+    } else {
+      { const M = questsMode(G); sw('QUESTS', 'questsCharter', [['ALL THAT SUITS', 'all', 'questsCharter:all'], ['PAID WORK', 'paid', 'questsCharter:paid'], ['I CHOOSE', 'none', 'questsCharter:none']], M, v => { C.quests = v; },
+        ({all: 'The Steward takes up work that suits the Company; the story at its own pace.', paid: 'The Steward takes up only work that pays in gold; the rest waits for you.', none: 'The Steward takes up nothing: every offer waits for your answer.'})[M]); }
+      { const on = C.feasts !== false; sw('FEASTS AND FESTIVALS', 'feasts', [['THE STEWARD MAY GO', true, 'feasts:on'], ['ONLY IF I PICK', false, 'feasts:off']], on, v => { C.feasts = v; },
+        on ? 'Now and then he takes the Company to a feast in reach, and says why.' : 'He never steers the Company to a feast; pick one as the next stop.'); }
+      { const v0 = (C.epics || 'ask') !== 'never' ? 'ask' : 'never'; sw('EPIC JOURNEYS', 'epicsCharter', [['ASK ME', 'ask', 'epicsCharter:ask'], ['NEVER SUGGEST', 'never', 'epicsCharter:never']], v0, v => { C.epics = v; },
+        v0 === 'ask' ? 'Osric asks on a card when the Company is ready; your yes begins one.' : 'Osric never suggests one; TAKE IT ON in the quest book instead.'); }
+      { const M = finderMode(G); sw('PARTY FINDER', 'finderMode', [['OFF', 'off', 'finderMode'], ['YOUR CHOICE ONLY', 'you', 'finderMode'], ['THE STEWARD\'S', 'steward', 'finderMode']], M, v => { setFinderMode(G, v); this.note = {text: {off: 'The Party Finder is off.', you: 'Only the heroes you choose go out on the Party Finder.', steward: 'The Steward keeps the Party Finder\'s queue.'}[v], t: 0}; },
+        ({off: 'No offers go up and nobody is queued but the heroes you put on.', you: 'Only the heroes you put on the queue go out on other guilds\' runs.', steward: 'He keeps a few heroes from outside the Company on it; add your own.'})[M]); }
+      { const on = C.callSquads !== false; sw('SQUADS IN A RAID', 'raidCall', [['ANY SQUAD', true, 'raidCall:on'], ['ONLY HIS OWN', false, 'raidCall:off']], on, v => { C.callSquads = v; },
+        on ? 'When raiders come he may call home any squad, yours too.' : 'When raiders come he calls home only squads on his own orders.'); }
+      { const M0 = raidsMode(G); sw('RAIDS', 'raidsCharter', RAIDS_MODES.map(v => [RAIDS_WORD[v], v, 'raids:' + v]), M0, v => { setRaidsMode(G, v); },
+        ({ask: 'He asks on a card before the warband rides on a rival hall.', steward: 'He sends the warband himself, only on Rivals and Nemeses, scouts first.', never: 'The warband never rides on a rival hall.'})[M0] + (raidingOpen(G) ? '' : ' Opens at rank C.')); }
+      { const M0 = riftsMode(G); sw('RIFTS', 'riftsMode', RIFTS_MODES.map(v => [RIFTS_WORDS[v], v, 'riftsMode']), M0, v => { setRiftsMode(G, v); },
+        ({steward: 'He takes a Hollow Rift near the Company\'s level when nothing presses.', ask: 'The Company goes into a Rift only when you send it; squads still may.', never: 'Nobody from the guild goes into the Rifts, squads included.'})[M0] + (riftsOpen(G) ? '' : ' Opens at rank D.')); }
+      // the squads' standing orders (iq-m5-173): the Steward's by the Charter, or the player's on the Muster board
+      B.push(this.tbGo(g, 'He sets each squad\'s orders every morning, unless you do.', x + 10, w - 20, FAINT, 6, 'THE MUSTER BOARD', () => this.open({k: 'muster', prev: this.modal}), 'muster', 'muster'));
+    }
+    B.push(this.tb(g, 'Changes take effect from the next contract.', x + 10, w - 20, DIM, 2));
+    this.pagedBlocks(g, 'charter_' + tab, B, x, ly, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
 
@@ -2419,7 +2365,7 @@ export class Hud {
     else { const s2 = rum.find(q => 'rum:' + q.id === nsel); hd('RUMOURS');
       if (s2) B.push(this.tb(g, `Travellers talk of a Grade ${roman(s2.grade)} site out past ${s2.terrain === 'marsh' ? 'the fen' : s2.terrain === 'wood' ? 'the woods' : s2.terrain === 'hills' ? 'the hills' : s2.terrain === 'ash' ? 'the ash fields' : s2.terrain === 'peaks' ? 'the peaks' : 'the farms'}. The guild needs rank ${GRADES[s2.grade].rank} to be offered it.`, x + 10, w - 20, DIM, 3)); if (s2) B.push(this.mapBlock(g, x, w, s2.id)); }
     if (!Tn.urgent) B.push(this.tb(g, 'Nothing urgent pinned up today. Notices go up every few days.', x + 10, w - 20, FAINT, 4));
-    for (const b of commBlocks(this, g, x, w, () => { this.onGuild && this.onGuild(); })) B.push(b);      // the board's commissions, pinned notes (iq-m5-203)
+    for (const b of commBlocks(this, g, x, w, () => { this.onGuild && this.onGuild(); }, {board: true})) B.push(b);      // the board's commissions, pinned notes (iq-m5-203)
     B.push({h: 4, draw: () => {}}); hd('NEWS');
     for (const f of R.feed.slice(-12).reverse()) B.push(this.tb(g, `${onDay(f.day, G)}: ${f.text}`, x + 10, w - 20, f.bad ? '#ff9a8a' : f.good ? GREEN : FAINT, 1));
     this.pagedBlocks(g, 'board', B, x, ly, w, y + h - 8);
@@ -2997,10 +2943,10 @@ export class Hud {
     ly += 22;
     const B = [], RH = Math.max(this.thumb(0, TAP.row), 24);
     /* a row of the pattern: an icon in its ring (a piece), the name, a second line, the key fact on the right; dim with why */
-    const frow = o => { const iw = o.it ? 30 : 0, rw = o.right ? textWidth(o.right) + 8 : 0, nl = wrap(o.name, w - 34 - iw - rw), sl = o.sub ? wrap(o.sub, w - 34 - iw) : [], bh = Math.max(RH - 2, (nl.length + sl.length)*10 + 6, o.it ? 28 : 0);
+    const frow = o => { const iw = o.it ? 30 : 0, rw = o.right ? textWidth(o.right) + 8 : 0, nl = wrap(o.name, w - 34 - iw - rw), sl = o.sub ? wrap(o.sub, w - 34 - iw) : [], bh = Math.max(RH - 2, (nl.length + sl.length)*10 + 6, o.it ? (o.compact ? 26 : 28) : 0);
       return {h: bh + 3, row: true, draw: by => { g.fillStyle = o.on ? '#2e2a1a' : o.dim ? '#17151d' : '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); if (o.mark){ g.fillStyle = o.mark; g.fillRect(x + 8, by, 3, bh); }
         if (o.it){ blit(g, 'sslot', x + 14, by + Math.round(bh/2) - 12); if (o.it.rar !== 'com') blit(g, 'sring_' + o.it.rar, x + 14, by + Math.round(bh/2) - 12); blit(g, itemIcon(o.it), x + 15, by + Math.round(bh/2) - 11); }
-        nl.forEach((l, i) => T(g, l, x + 16 + iw, by + 3 + i*10, o.dim ? DIM : o.col || CREAM)); if (o.right) T(g, o.right, x + w - 14, by + 3, o.dim ? FAINT : o.rcol || DIM, 'right');
+        const ty = o.compact ? by + Math.round((bh - nl.length*10)/2) + 1 : by + 3; nl.forEach((l, i) => T(g, l, x + 16 + iw, ty + i*10, o.dim ? DIM : o.col || CREAM)); if (o.right) T(g, o.right, x + w - 14, o.compact ? by + Math.round(bh/2) - 4 : by + 3, o.dim ? FAINT : o.rcol || DIM, 'right');
         sl.forEach((l, i) => T(g, l, x + 16 + iw, by + 3 + (nl.length + i)*10, o.dim && i === sl.length - 1 && o.why ? '#ffb070' : o.scol || FAINT));
         if (o.fn || o.tip) this.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: o.fn || null, tip: o.tip}); }}; };
     const title = (t0, tip, sub) => B.push(groupTitle(this, g, x + 2, t0, tip, sub));
@@ -3010,13 +2956,20 @@ export class Hud {
       const all = forgeList(G, 'all'), e = this.sel ? all.find(q => pieceKey(q) === this.sel) : null; if (this.sel && !e){ this.sel = null; m.fj = null; }
       if (!e){
         // the chips by slot, then the pieces in groups: worn by the Company, worn at the hall, the stash's, those away
-        const cur = chipOf(m.ff); { let cx = x + 10; for (const [k, lb] of SLOT_CHIPS){ const on = cur === k, cw0 = textWidth(lb) + 12; if (cx + cw0 > x + w - 8) break;
+        // whose pieces first (iq-m5-334u: the Company's by default, so the common case fits a page or two), then the slot
+        const cur = chipOf(m.ff), who = whoOf(m.fw), WC = whoCounts(G, cur);
+        { const lab = (lb, k) => `${lb} ${WC[k]}`, wide = WHO_CHIPS.reduce((a, [k, lb]) => a + textWidth(lab(lb, k)) + 16, 0) <= w - 16; let cx = x + 10;
+          for (const [k, lb0] of WHO_CHIPS){ const lb = wide ? lab(lb0, k) : lb0, on = who === k, cw0 = textWidth(lb) + 12; if (cx + cw0 > x + w - 8) break;
+            chip(this, g, cx, ly, lb, () => { m.fw = k; }, on ? GOLD : FAINT); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx + .5, ly + .5, cw0 - 1, 13); } this.withTip('forgeWho'); this.tallLast(); cx += cw0 + 4; } }
+        ly += 20;
+        { let cx = x + 10; for (const [k, lb] of SLOT_CHIPS){ const on = cur === k, cw0 = textWidth(lb) + 12; if (cx + cw0 > x + w - 8) break;
             chip(this, g, cx, ly, lb, () => { m.ff = k; }, on ? GOLD : FAINT); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx + .5, ly + .5, cw0 - 1, 13); } this.withTip('stashFilter'); this.tallLast(); cx += cw0 + 4; } }
         ly += 20;
-        for (const [k, t0, tip, L] of forgeGroups(G, cur)){ title(t0, tip, `· ${L.length}`);
+        for (const [k, t0, tip, L] of forgeGroups(G, cur, who)){ title(t0, tip, `· ${L.length}`);
           for (const q of L){ const it = q.it, qd = F.queue.some(j => j.fid && j.fid === it.fid), out = q.who && away.has(q.who);
-            B.push(frow({it, name: it.name, col: RCOL[it.rar], sub: `${q.who ? first(q.who) : 'in the stash'}  ·  ${RNAME[it.rar].toLowerCase()}  ·  power ${it.power}`,
-              right: qd ? 'AT THE FORGE' : out ? 'AWAY' : '›', rcol: qd ? GOLD : FAINT, dim: false, tip: {item: it}, fn: () => { this.sel = pieceKey(q); m.fj = null; this.rfA = null; }})); } }
+            B.push(frow({it, name: it.name, col: RCOL[it.rar], compact: true,      /* (one line a piece, iq-m5-334u: the wearer and power on the right, the rarity in the ring and the name's colour) */
+              right: qd ? 'AT THE FORGE' : `${q.who ? first(q.who) + (out ? ' · away' : '') + ' · ' : ''}power ${it.power}`, rcol: qd ? GOLD : FAINT, dim: false, tip: {item: it}, fn: () => { this.sel = pieceKey(q); m.fj = null; this.rfA = null; }})); } }
+        if (!B.length && all.length && who !== 'all') B.push(this.tb(g, who === 'co' ? 'Nothing the Company wears to work on here: AT THE HALL, THE STASH or ALL show the rest.' : 'Nothing of this kind here: ALL shows the rest.', x + 10, w - 20, FAINT, 4, 'forgeWho'));
         if (!B.length) B.push(this.tb(g, all.length ? 'Nothing of this kind to work on: ALL shows the rest.' : 'Nothing to work on yet: the forge takes uncommon gear and better that heroes wear, and rare pieces or better from the stash.', x + 10, w - 20, FAINT, 4, 'forge'));
       } else {
         const it = e.it, wh = e.who && G.heroes[e.who], out = e.who && away.has(e.who);
@@ -3152,7 +3105,7 @@ export class Hud {
         else { B.push(this.tb(g, `${C.length === 1 ? 'One epic piece takes' : C.length + ' epic pieces take'} a learned power: IMPRINT on WORK, with the piece chosen.`, x + 10, w - 20, DIM, 2, 'imprint'));
           B.push(btn('IMPRINT A POWER', GOLD, () => { m.tab = 'work'; this.sel = pieceKey(C[0]); m.fj = 'imprint'; m.ipp = 0; }, 'imprint')); } }
     }
-    this.pagedBlocks(g, 'forge_' + tab + (tab === 'work' ? (this.sel ? '_pc' : '_' + chipOf(m.ff)) : ''), stickTitles(B), x, ly, w, y + h - 8 - FOOT);
+    this.pagedBlocks(g, 'forge_' + tab + (tab === 'work' ? (this.sel ? '_pc' : '_' + chipOf(m.ff) + '_' + whoOf(m.fw)) : ''), stickTitles(B), x, ly, w, y + h - 8 - FOOT);
     foot();
     this.hits.push({x, y, w, h, fn: () => {}});
   }

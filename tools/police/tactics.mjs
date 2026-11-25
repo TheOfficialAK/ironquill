@@ -34,7 +34,7 @@ export async function data(){
   for (const [k, c] of Object.entries(T.CALLS)){ for (const part of ['say', 'log']) if (c[part]) { if (!c[part].length) out.push(F('error', 'tactics', `The call ${k} has no ${part} words.`, AT));
     for (const line of c[part]) if (/\.\.\.|…/.test(line)) out.push(F('warn', 'tactics', `The call "${line}" is cut short.`, AT)); } }
   const sh = g => T.sharpOf({grade: g}, null); if (!(sh(1) < sh(3) && sh(3) < sh(5) && sh(2) === sh(1))) out.push(F('error', 'tactics', 'The foes are not sharper by grade (I and II simple, III and IV sharper, V and up the sharpest: the user\'s 4A).', AT));
-  const hud = fs.readFileSync(new URL('../../src/view/hud.js', import.meta.url), 'utf8');
+  const hud = fs.readFileSync(new URL('../../src/view/hud.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../../src/view/charterparts.js', import.meta.url), 'utf8');      /* (the Charter's edicts in view/charterparts.js since iq-m5-334u) */
   for (const [id, nm] of [['doors', 'Hold the doorways'], ['casters', 'Casters first']]){
     if (!hud.includes(`['${id}', '${nm}'`)) out.push(F('error', 'tactics', `The edict "${nm}" is not on the Charter's EDICTS.`, 'src/view/hud.js'));
     const t = TI.tipOf('edict:' + id); if (!t || !t.how || !t.what) out.push(F('error', 'tactics', `The edict "${nm}" has no tip with a HOW.`, 'src/view/tips.js')); }

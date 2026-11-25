@@ -51,14 +51,21 @@ export const upgradesWaiting = G => { const plan = planNow(G); return (G.stash |
 export const pieceKey = e => e.it.uid || e.it.fid || (e.who || '') + e.it.slot + e.it.name;
 /* the pieces the forge can work on, in groups worn first: [key, title, tip, [{it, who, cls}]] (uncommon and better worn,
    rare and better in the stash, as before) */
-export function forgeGroups(G, chip){
+/* the forge's WHO chip (iq-m5-334u: the WORK list ran to six pages on a big guild, and a tab never runs past two): whose
+   pieces the list shows, the Company's worn pieces first by default */
+export const WHO_CHIPS = [['co', 'THE COMPANY'], ['hall', 'AT THE HALL'], ['stash', 'THE STASH'], ['all', 'ALL']];
+export const whoOf = k => WHO_CHIPS.some(c => c[0] === k) ? k : 'co';
+/* how many pieces each WHO chip shows under a slot chip */
+export function whoCounts(G, chip){ const c = {co: 0, hall: 0, stash: 0, all: 0}; for (const [k, , , L] of forgeGroups(G, chip, 'all')){ c.all += L.length; if (c[k] != null) c[k] += L.length; } return c; }
+export function forgeGroups(G, chip, who){
   const k = chipOf(chip), away = new Set(awayNames(G)), co = new Set(fixCompany(G).members), g0 = {co: [], hall: [], away: [], stash: []};
   const keep = it => it && it.rar !== 'com' && (k === 'all' || slotGroup(it) === k);
   for (const [n, hh] of Object.entries(G.heroes)) for (const s of ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket']){ const it = (hh.gear || {})[s]; if (!keep(it)) continue;
     (away.has(n) ? g0.away : co.has(n) ? g0.co : g0.hall).push({it, who: n, cls: hh.cls}); }
   for (const it of G.stash || []) if (keep(it) && it.rar !== 'unc') g0.stash.push({it, who: null});
   for (const L of Object.values(g0)) L.sort((a, b) => byWorth(a.it, b.it));
-  return [['co', 'WORN BY THE COMPANY', 'company', g0.co], ['hall', 'WORN AT THE HALL', 'forge', g0.hall], ['stash', 'IN THE STASH', 'stash', g0.stash], ['away', 'WORN BY HEROES AWAY · WAITS FOR THEM', 'forgeAway', g0.away]].filter(q => q[3].length); }
+  const W = who == null ? 'all' : whoOf(who);
+  return [['co', 'WORN BY THE COMPANY', 'company', g0.co], ['hall', 'WORN AT THE HALL', 'forge', g0.hall], ['stash', 'IN THE STASH', 'stash', g0.stash], ['away', 'WORN BY HEROES AWAY · WAITS FOR THEM', 'forgeAway', g0.away]].filter(q => q[3].length && (W === 'all' || q[0] === W)); }
 export const forgeList = (G, chip) => forgeGroups(G, chip).flatMap(q => q[3]);
 
 const VERB = {temper: 'TEMPERING', reforge: 'REFORGING', socket: 'CUTTING A SOCKET IN', fuse: 'FUSING', forge: 'FORGING', imprint: 'IMPRINTING'};

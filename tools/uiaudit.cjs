@@ -243,6 +243,7 @@ const STATES = [
     q.hud.open({k: 'forge', back: 'hallmap'}); q.hud.sel = it.uid || it.fid || n[0] + it.slot + it.name;`],
   ['forge-long', `const G = q.guild, n = Object.keys(G.heroes), it = Object.values(G.heroes[n[0]].gear).find(z => z && z.rar !== 'com') || G.heroes[n[0]].gear.weapon; window.__fa = it.affixes; it.affixes = [{st: 'sear', v: .065}, {st: 'bleed', v: .077, greater: true}].concat(it.affixes || []).slice(0, 4); q.hud.open({k: 'forge', back: 'hallmap'}); q.hud.sel = it.uid || it.fid || n[0] + it.slot + it.name;`],      // (the longest fight affixes, wrapped on a narrow phone, iq-m5-184)
   ['forge-long-back', `const G = q.guild, n = Object.keys(G.heroes), it = Object.values(G.heroes[n[0]].gear).find(z => z && z.rar !== 'com') || G.heroes[n[0]].gear.weapon; it.affixes = window.__fa; q.hud.open({k: 'forge', back: 'hallmap'});`],
+  ['forge-who-all', `q.hud.open({k: 'forge', back: 'hallmap', tab: 'work', fw: 'all'});`],      // the forge's WHO chip (iq-m5-334u)
   ['forge-gems', `q.hud.open({k: 'forge', back: 'hallmap', tab: 'gems'});`],
   ['forge-new', `q.hud.open({k: 'forge', back: 'hallmap', tab: 'new'});`],
   ['forge-smiths', `const m = await import('/src/sim/forge.js'); const G = q.guild; G.forge.offer = null; G.forge.master = null; m.offerMaster(G, 'road', 'The Pale Watch'); m.setJourneyman(G, true); const it = G.stash.find(z => z.rar !== 'com') || G.stash[0]; if (it) m.order(G, 'temper', it); m.order(G, 'forge', null, {slot: 'chest', cls: 'cleric'}); q.hud.open({k: 'forge', back: 'hallmap', tab: 'smiths'}); q.hud.note = null;`],
@@ -253,6 +254,8 @@ const STATES = [
   ['forge-choose', `const m = await import('/src/sim/forge.js'), I = await import('/src/sim/items.js'), R = await import('/src/sim/rng.js'), G = q.guild; G.rooms.forge = Math.max(G.rooms.forge || 0, 3); G.gold = Math.max(G.gold, 90000); G.materials = Object.assign(G.materials || {}, {scrap: 90, dust: 60, essence: 20, ember: 4}); const e = I.makeItem(R.rng(183), 30, 2, 'epi', {slot: 'weapon', kind: 'sword'}); e.uid = 'i' + (G.nextItem++); G.stash.push(e); const A = m.reforgeable(e), st = m.stewardAffix(e, null); q.hud.open({k: 'forge', back: 'hallmap', tab: 'items'}); q.hud.sel = e.uid; q.hud.rfA = {key: e.uid, ai: A.find(j => j !== st)}; q.hud.note = null;`],      // the reforge's CHOOSE AFFIX (iq-m5-199, the spec's 5A)
   ['roster-smith', `q.hud.open({k: 'roster'});`],
   ['charter', `q.guild.name = 'The Lantern Wardens of Highmoor Vale'; q.hud.open({k: 'charter', prev: {k: 'guild'}});`],
+  ['charter-money', `q.hud.open({k: 'charter', prev: {k: 'guild'}, ct: 'money'});`],      // THE CHARTER's tabs (iq-m5-334u)
+  ['charter-work', `q.hud.open({k: 'charter', prev: {k: 'guild'}, ct: 'work'});`],
   ['houses', `const G = q.guild, H = G.realm.houses, C = G.realm.cult; C.threat = 74; C.assaults = 2; C.held = 1; H.rep = {varrow: 640, ashcombe: 180, morrandt: 20}; H.patron = {ashcombe: {site: 'thornfield', until: G.clock + 4000, posted: 3}}; H.nextBall = 25; H.nextFair = 31; q.hud.open({k: 'houses', prev: {k: 'guild'}});`],
   ['town-ball', `const G = q.guild, H = G.realm.houses, t = G.clock; H.ball = {host: 'morrandt', day: 9, from: t - 100, to: t + 4000, guests: G.realm.rivals.list.filter(z => z.alive).slice(0, 6).map(z => z.id)}; q.hud.open({k: 'town'}); await new Promise(r => setTimeout(r, 2500));`],
   ['realm-cult', `const G = q.guild; G.realm.raids.live = null; G.realm.raids.plan = {by: 'cult', name: 'The Ashen Cult', cols: ['#3a0e0e', '#ff7a3a'], at: G.clock + 600, seen: G.clock, tries: 0, cult: true}; q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 400));`],
@@ -300,6 +303,7 @@ const STATES = [
   ['quest-card', `q.hud.open({k: 'quest', key: 'life:991', prev: {k: 'quests', back: 'realm'}});`],
   ['quest-card-offered', `q.hud.open({k: 'quest', key: 'life:992', prev: {k: 'quests', back: 'realm'}});`],
   ['quest-card-story', `q.hud.open({k: 'quest', key: 'arc:v_millers', prev: {k: 'quests', back: 'realm'}});`],
+  ['book-comm', `q.hud.open({k: 'quests', tab: 'comm', prev: {k: 'guild'}});`],      // the quest book's COMMISSIONS (iq-m5-334u)
   ['book-legends', `q.hud.open({k: 'quests', page: 'legends', prev: {k: 'guild'}});`],      // the one quest book's tabs (iq-m5-176)
   ['book-endgame', `q.hud.open({k: 'quests', page: 'endgame', prev: {k: 'guild'}});`],
   ['book-town', `q.hud.open({k: 'quests', place: 'town', back: 'town'});`],

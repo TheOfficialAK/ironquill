@@ -36,7 +36,7 @@ export const KINDS = {
   tavern:  {size: 'd', need: 1, words: () => 'An evening at a tavern', what: 'A hero of the Company spends an evening at a town\'s tavern: a drink, the dice, a dance on a table.'},
   squad:   {size: 'd', need: 1, squads: true, words: () => 'A squad\'s contract', what: 'One of the guild\'s squads clears a dungeon.'},
   heat:    {size: 'd', need: 1, heat: true, words: () => 'A contract won under Heat', what: 'The Company wins a contract with the Heat dial up.'},
-  master:  {size: 'w', need: 1, fam: true, words: c => `A master of the ${famName(c.fam)} slain, nobody down`, what: 'The Company slays a dungeon\'s master of this kind with nobody in the party knocked down.'},
+  master:  {size: 'w', need: 1, fam: true, words: c => `A master of ${(n => /^the /.test(n) ? n : 'the ' + n)(famName(c.fam))} slain, nobody down`, what: 'The Company slays a dungeon\'s master of this kind with nobody in the party knocked down.'},
   standing:{size: 'w', need: 1, words: () => 'A town\'s standing raised', what: 'The Company raises its standing in any town by a step.'},
   clears:  {size: 'w', need: 4, words: () => 'Four dungeons cleared', what: 'The Company clears four dungeons.'},
   top:     {size: 'w', need: 1, words: () => 'The deepest work', what: 'The Company clears a dungeon of the highest grade the guild may take.'},
