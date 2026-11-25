@@ -7,6 +7,7 @@ export const CHANGELOG = [
   {v: 'iq-m5-334v', date: '25 Nov', lines: [
     'The packs carry a rope and antidotes: a rope tied across a bad bridge, an antidote drunk when poison bites.',
     'A floor\'s vault key opens only its own vault and stays behind if unused: never two keys on the belt.',
+    'The paladin\'s Holy Light reaches his friend in one smooth arc of gold, no longer a line bent at an angle.',
   ]},
   {v: 'iq-m5-334u', date: '25 Nov', lines: [
     'The quest book: what you pursue, then what needs your answer; each row its by-when, giver, place and hours.',

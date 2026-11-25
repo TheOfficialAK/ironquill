@@ -121,7 +121,7 @@ export function drawClassFx(g, f, S, run, now){
     g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++){ const q = clamp(k*1.3 - i*.2); if (q <= 0 || q >= 1) continue; g.strokeStyle = rgba(C, (1 - q)*.6); g.lineWidth = 1.5; g.setLineDash([3, 3]); g.beginPath(); g.ellipse(x, y, 10 + ease(q)*90, (10 + ease(q)*90)*.5, 0, 0, TAU); g.stroke(); g.setLineDash([]); }
       for (let i = 0; i < 7; i++){ const ph = (k*1.1 + i/7) % 1, px = x + Math.cos(i*2.4)*(8 + ph*26), py = y - 20 - ph*30; g.fillStyle = rgba(i % 2 ? C : '255,240,200', (1 - ph)); g.fillRect(Math.round(px), Math.round(py), 2, 2); g.fillRect(Math.round(px) + 1, Math.round(py) - 4, 1, 4); } } }
   else if (f.type === 'holylight'){ const a = run.heroes.find(h => h.id === f.id), b = run.heroes.find(h => h.id === f.to); if (a && b){ const [x0, y0] = S(a.x, a.y), [x1, y1] = S(b.x, b.y);
-    g.globalCompositeOperation = 'lighter'; stroke(g, [[x0 + 4, y0 - 20], [(x0 + x1)/2, Math.min(y0, y1) - 34], [x1, y1 - 16]], '255,226,140', '255,252,230', live*.8*bell(k*1.2));
+    g.globalCompositeOperation = 'lighter'; stroke(g, arcPts(x0 + 4, y0 - 20, (x0 + x1)/2, Math.min(y0, y1) - 34, x1, y1 - 16, clamp(k*3.2)), '255,226,140', '255,252,230', live*.8*bell(k*1.2));      /* one smooth curve of light, reaching from his hand to the friend (iq-m5-334v; the user: a heal drawn as a line bent at an angle) */
     glowAt(g, x1, y1 - 14, 14, '255,236,170', .5*live); motesUp(g, x1, y1, 8, '255,240,190', k, live, R, 7); glowAt(g, x0 + 4, y0 - 20, 7, '255,236,170', .45*live); friendAt(g, x1, y1, clamp((k - .2)/.6), live*clamp(k*4), 'plus', a.team != null && a.team !== 0, now, '170,240,150'); } }      // the friend's sign on the one he heals (iq-m5-098)
   g.restore();
 }
@@ -355,7 +355,11 @@ export function subCape(g, h, x, y, fc){
   g.fillStyle = L.cape; g.beginPath(); g.moveTo(X - 5*fc, Y - 22); g.lineTo(X + 3*fc, Y - 22); g.lineTo(X + 4*fc - sw, Y - 4); g.lineTo(X - 7*fc - sw, Y - 5); g.closePath(); g.fill();
   g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.moveTo(X - 5*fc, Y - 22); g.lineTo(X - 2*fc, Y - 22); g.lineTo(X - 4*fc - sw, Y - 5); g.lineTo(X - 7*fc - sw, Y - 5); g.closePath(); g.fill();
 }
-function stroke(g, pts, c1, c2, a){ for (const [w, c, al] of [[6, c1, .18], [3, c1, .5], [1.2, c2, 1]]){ g.strokeStyle = rgba(c, al*a); g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); } }
+/* a smooth arc from (ax, ay) through the height of (mx, my) to (bx, by), as many short steps, drawn as far as q of the way
+   (iq-m5-334v: Holy Light was three points joined by straight lines, a line bent at an angle over the head) */
+function arcPts(ax, ay, mx, my, bx, by, q){ const cx = 2*mx - (ax + bx)/2, cy = 2*my - (ay + by)/2, n = 16, out = [];
+  for (let i = 0; i <= n; i++){ const t = i/n*q, s = 1 - t; out.push([s*s*ax + 2*s*t*cx + t*t*bx, s*s*ay + 2*s*t*cy + t*t*by]); } return out; }
+function stroke(g, pts, c1, c2, a){ g.lineJoin = 'round'; for (const [w, c, al] of [[6, c1, .18], [3, c1, .5], [1.2, c2, 1]]){ g.strokeStyle = rgba(c, al*a); g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); } }
 
 /* a lieutenant's signature move (iq-m5-056, sim/monsters.js LT_MOVES), drawn since iq-m5-098 by the foes' moves
    (view/foefx.js) in the foes' language: the lash a whip of its element along its line and the burst the ground

@@ -302,7 +302,7 @@ LAYERS.beam = (C, o) => { const {g, R, now, dir} = C, k = o.k; C.I = Math.max(C.
       add(g); g.strokeStyle = rgba(R[1], .8*live); g.lineWidth = 1; g.stroke(); }
     for (let i = 0; i < 6; i++){ const t = 1 - ((now*1.2 + i/6) % 1); part(g, 'mote', x0 + (C.tx - x0)*t, y0 + (C.ty - 14 - y0)*t - Math.sin(t*Math.PI)*8, 1, R, live*q, 0); } return; }
   if (k === 'holylight' || k === 'martyr'){ const mx = (x0 + C.tx)/2, my = Math.min(y0, C.ty) - 30; add(g);      // an arc of light from the hand to the friend
-    for (const [lw, c, al] of [[w*2.6, R[3], .2], [w*1.4, R[2], .45], [Math.max(1, w*.5), R[0], .9]]){ g.strokeStyle = rgba(c, al*live); g.lineWidth = lw; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, x0 + (C.tx - x0)*q, y0 + (C.ty - 16 - y0)*q - (1 - q)*0); g.stroke(); }
+    for (const [lw, c, al] of [[w*2.6, R[3], .2], [w*1.4, R[2], .45], [Math.max(1, w*.5), R[0], .9]]){ g.strokeStyle = rgba(c, al*live); g.lineWidth = lw; g.beginPath(); for (let i = 0; i <= 16; i++){ const t = i/16*q, s = 1 - t, bx = s*s*x0 + 2*s*t*mx + t*t*C.tx, by = s*s*y0 + 2*s*t*my + t*t*(C.ty - 16); i ? g.lineTo(bx, by) : g.moveTo(bx, by); } g.stroke(); }      /* the arc itself drawn as far as it has reached (iq-m5-334v: a curve to a point on the straight line kinked while it grew) */
     for (let i = 0; i < 7; i++){ const t = (now*1.4 + i/7) % 1, bx = (1 - t)*(1 - t)*x0 + 2*(1 - t)*t*mx + t*t*C.tx, by = (1 - t)*(1 - t)*y0 + 2*(1 - t)*t*my + t*t*(C.ty - 16); part(g, k === 'martyr' && i % 2 ? 'drop' : 'mote', bx, by, 1, R, live*q, 0); }
     glow(g, C.tx, C.ty - 16, 14, R[1], .45*live); return; }
   add(g); for (const [lw, c, al] of [[w*3, R[3], .18], [w*1.7, R[2], .42], [w, R[1], .8], [Math.max(1, w*.35), R[0], .95]]) line(g, x0, y0, ex, ey, c, al*live, lw);
