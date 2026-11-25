@@ -21,6 +21,8 @@ import { STAGES, hallStage } from '../sim/hallgrid.js';
 import { itemIcon } from './gearart.js';
 import { placeName } from '../sim/company.js';
 import { tipOf, HOW_COL } from './tips.js';
+import { householdHead, householdGroups } from './guildlists.js';      // the household in the shared menu pattern (iq-m5-335h)
+import { headBox, stickTitles } from './mustersheet.js';
 
 const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a';
@@ -53,11 +55,12 @@ export function householdTab(h, g, x, y, w, ht){
         h.button(g, x + 20 + bw, by, bw, 'KEEP THEM', null, GOLD); h.hits[h.hits.length - 1].fn = () => { m.letGo = null; }; }});
       h.pagedBlocks(g, 'householdgo', CB, x, y, w, y + ht - 8); return; } }
   const tipRow = (key, text, col, after) => { const tl = wrap(text, w - 20); return {h: tl.length*10 + (after || 0), draw: by => { tl.forEach((l, i) => T(g, l, x + 10, by + i*10, col)); h.hits.push({x: x + 6, y: by - 2, w: w - 12, h: tl.length*10 + 2, fn: () => { m.tip = key; }}); }}; };
-  B.push(tipRow('household', householdLine(G), CREAM, 4));
+  { const HD = householdHead(G), bh = headBox(h, g, x, 0, w, HD.title, HD.body, HD.tip, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, HD.tip)}); }      /* (who and the wages first, iq-m5-335h) */
+  B.push(tipRow('household', householdLine(G), DIM, 4));
   B.push(tipRow('lodge', lodgeUp(G) ? `The household lodge, ${STAGES[st].toLowerCase()}: ${beds(G)} beds (more as the seat grows: 6, 18, then 40).` : 'The household lodge is a roofless foundation in the west of the Quarter. It is raised once the hall is restored.', FAINT, 4));
   B.push(tipRow('wages', mine ? 'Hiring is in your hands (the Charter\'s BUILDING AND HIRING). Hire and let go below.' : `The Steward hires by the Purse (${G.charter.purse}), keeping the reserve in hand. Set the Charter to hiring in your hands to choose yourself.`, FAINT, 6));
-  for (const role of ROLE_ORDER){ const R = ROLES[role], open = roleOpen(G, role), have = countOf(G, role), want = wantOf(G, role);
-    if (!open && !have && role === 'chapter') continue;
+  for (const [, gt, gtip, roles] of householdGroups(G)){ B.push({h: 16, title: true, draw: by => { h.tipT(g, gt, x + 10, by + 3, GOLD, 'left', gtip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});      /* EMPLOYED, NONE HIRED YET, LATER (iq-m5-335h) */
+  for (const role of roles){ const R = ROLES[role], open = roleOpen(G, role), have = countOf(G, role), want = wantOf(G, role);
     const head = `${R.name}  ·  ${have}${want ? ` of ${mine ? want : stewardWant(G, role)}` : ''}`, wage = R.board ? 'Wage: their board, half a gold a day' : `Wage: ${R.wage} gold a day each`;
     const sub = wrap(open ? `${R.fx} ${wage}.${want ? ` ${Math.round(staffed(G, role)*100)}% of the effect now.` : ''}` : `They come with ${R.arrive}.`, w - (mine && open ? 96 : 30));
     const bh = 12 + sub.length*10 + 4;
@@ -68,7 +71,7 @@ export function householdTab(h, g, x, y, w, ht){
         h.button(g, bx, by, 64, 'HIRE', null, whyNoHire(G, role) ? FAINT : GOLD); h.hits[h.hits.length - 1].fn = () => { const why = whyNoHire(G, role); if (why){ say(h, why); return; } const q = hireHelper(G, role, 'you'); save(); say(h, q ? `${q.name} walks over from Greywater to join the household.` : 'Nobody could be taken on.'); };
         if (have && bh >= 46){ h.button(g, bx, by + 22, 64, 'LET GO', null, DIM); h.hits[h.hits.length - 1].fn = () => { m.letGo = role; }; } }
       h.hits.push(rowHit); }});
-    if (mine && open && have && bh < 46) B.push({h: 24, draw: by => { h.button(g, x + w - 78, by, 64, 'LET GO', null, DIM); h.hits[h.hits.length - 1].fn = () => { m.letGo = role; }; }}); }      /* (asked first on its card, iq-m5-324a) */
+    if (mine && open && have && bh < 46) B.push({h: 24, draw: by => { h.button(g, x + w - 78, by, 64, 'LET GO', null, DIM); h.hits[h.hits.length - 1].fn = () => { m.letGo = role; }; }}); } }      /* (asked first on its card, iq-m5-324a) */
   // who is out now
   const out = L.filter(q => stateOf(G, q) !== 'home');
   if (out.length){ B.push({h: 12, draw: by => T(g, 'ON THE ROAD', x + 10, by + 2, FAINT)});
@@ -76,7 +79,7 @@ export function householdTab(h, g, x, y, w, ht){
   { const P = period(G, 'week'), wk = P ? (P.o.household || 0) : 0; B.push(h.tb(g, `Household wages this week: ${whole(wk)} gold (in the ledger as Household). A day's wages now: ${n1(householdWages(G))} gold.`, x + 10, w - 20, FAINT, 4)); }
   const log = (((G.realm || {}).household || {}).log || []).slice(-2).reverse(); for (const e of log) B.push(h.tb(g, `${onDay(e.day, G)}: ${e.text}`, x + 10, w - 20, FAINT, 2));
   B.push(h.tb(g, 'They never fight: when raiders come they bar themselves in the chapel. Every errand is a journey, so a helper out on one is on the road, not in the Quarter.', x + 10, w - 20, FAINT, 2));
-  h.pagedBlocks(g, 'household', B, x, y, w, y + ht - 8);
+  h.pagedBlocks(g, 'household', stickTitles(B), x, y, w, y + ht - 8);
 }
 /* the popups are blocks on the page now (tipBlock); a tap anywhere else on the sheet closes one */
 export function householdPop(h, g, x, y, w, ht){ const m = h.modal; if (m.tip) h.hits.push({x, y, w, h: ht, fn: () => { m.tip = null; }}); }

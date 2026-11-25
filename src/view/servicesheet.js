@@ -42,6 +42,7 @@ import { GEMS } from '../sim/forge.js';
 import { CLASS_INFO } from '../sim/classes.js';
 import { svcGroups, svcHead } from './svclists.js';      // the services in the shared menu pattern (iq-m5-334x)
 import { headBox, stickTitles } from './mustersheet.js';
+import { ledgerHead, ledgerGroups, couriersHead, courierPlacesList } from './guildlists.js';      // the Guild screen's running sheets in the shared menu pattern (iq-m5-335h)
 /* the services drawn as a counter scene, by what they offer; and the coats of the mounts in their stall */
 const COUNTER = {draughts: 'apothecary', mend: 'temple', hone: 'smithy', mounts: 'stables', gems: 'jeweller', books: 'library'};
 const MOUNT_COAT = [['#a8784a', '#8a5a32', '#6a4222', '#3a2414'], ['#8a8078', '#6a6058', '#4a423c', '#2a2420'], ['#8a4a2a', '#6a3218', '#4a200e', '#2a1408'], ['#3a3236', '#2a2428', '#1c181c', '#100c10']];
@@ -228,40 +229,50 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
 }
 
 /* ---------------------------------------------------------------- the couriers (the Guild screen's COURIERS tile) */
+/* iq-m5-335h (the menu sweep M7): the head says who is on the road and the soonest home; ON THE ROAD next, each its own
+   row, the last few back after it; then SEND A COURIER TO, the town the Company is in first, then the nearest, even rows
+   with the hours and the fee on the right (view/guildlists.js) */
 export function couriersTab(h, g, x, y, w, ht){
-  const G = h.guild, B = [], out = couriersOut(G), C = fixCouriers(G);
-  B.push(h.tb(g, 'ON THE ROAD', x + 10, w - 20, FAINT, 2, 'couriers'));
-  if (!out.length) B.push(h.tb(g, 'No courier is out.', x + 10, w - 20, DIM, 4));
-  for (const c of out) B.push(h.tb(g, courierLine(G, c), x + 10, w - 20, CREAM, 3));
-  const last = (C.log || []).slice(-3).reverse(); for (const e of last) if (e.text) B.push(h.tb(g, e.text, x + 10, w - 20, FAINT, 2));
-  B.push(h.tb(g, 'SEND A COURIER TO', x + 10, w - 20, FAINT, 2));
-  const here = companyIn(G);
-  for (const pl of courierPlaces(G)){ const P = placeById(pl), plan = courierPlan(G, pl), L = wrap(`${P.name}  ·  about ${Math.round(plan.hours)} h there and back  ·  ${n(plan.fee)} gold${pl === here ? '  ·  the Company is there' : ''}`, w - 30);
-    B.push({h: L.length*10 + 6, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, L.length*10 + 4); splitLines(g, L, `${P.name}  ·  about ${Math.round(plan.hours)} h there and back  ·  ${n(plan.fee)} gold${pl === here ? '  ·  the Company is there' : ''}`, P.name.length, x + 14, by, 10, CREAM, DIM);      /* (the town's name bright, the rest dim, wherever it breaks, iq-m5-321) */
-      h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: L.length*10 + 4, fn: () => h.open({k: 'svcs', place: pl, via: pl === here ? 'person' : 'courier', prev: h.modal}), tip: 'place:' + pl}); }}); }
-  B.push(h.tb(g, `A courier buys, hires or orders at a town the guild knows and rides back with it. At most ${COURIER.max} are out at once.`, x + 10, w - 20, FAINT, 2, 'courierFee'));
-  h.pagedBlocks(g, 'couriers', B, x, y, w, y + ht - 8);
+  const G = h.guild, B = [], out = couriersOut(G), C = fixCouriers(G), HD = couriersHead(G), RH = Math.max(h.thumb(0, 28), 20);
+  { const bh = headBox(h, g, x, 0, w, HD.title, HD.body, HD.tip, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, HD.tip)}); }
+  const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+  if (out.length){ head('ON THE ROAD', 'couriers');
+    for (const c of out){ const NL = wrap(courierLine(G, c), w - 30), bh = Math.max(RH - 6, NL.length*10 + 5);
+      B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = GOLD; g.fillRect(x + 8, by, 3, bh);
+        NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, CREAM)); h.tipHit && h.tipHit(x + 8, by, w - 16, bh, 'couriers'); }}); }
+    const last = (C.log || []).slice(-3).reverse(); for (const e of last) if (e.text) B.push(h.tb(g, e.text, x + 10, w - 20, FAINT, 2)); }
+  head('SEND A COURIER TO', 'courierFee');
+  for (const r of courierPlacesList(G)){ const right = `${Math.round(r.hours)} H  ·  ${n(r.fee)} G`, rw = textWidth(right) + 10, NL = wrap(r.name, w - 34 - rw), SL = r.here ? ['The Company is there: use the services in person.'] : [], bh = Math.max(RH - 6, (NL.length + SL.length)*10 + 5);
+    B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = r.here ? GREEN : '#3a3448'; g.fillRect(x + 8, by, 3, bh);
+      NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, CREAM)); T(g, right, x + w - 14, by + 3, DIM, 'right'); SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, GREEN));
+      h.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: () => h.open({k: 'svcs', place: r.place, via: r.here ? 'person' : 'courier', prev: h.modal}), tip: 'place:' + r.place}); }}); }
+  B.push(h.tb(g, `A courier buys, hires or orders at a town the guild knows and rides back with it, there and back in the hours shown. At most ${COURIER.max} are out at once.`, x + 10, w - 20, FAINT, 2, 'courierFee'));
+  h.pagedBlocks(g, 'couriers', stickTitles(B), x, y, w, y + ht - 8);
 }
 
 /* ---------------------------------------------------------------- the ledger */
+/* iq-m5-335h (the menu sweep M7): the head says the period's net and the balance, what brought most in and cost most; then
+   MONEY IN and MONEY OUT as even rows, each kind largest first (view/guildlists.js) */
 export function ledgerSheet(h, g, x, y, w, ht, closeBtn){
-  const G = h.guild, m = h.modal, tab = m.tab || 'week', B = [];
+  const G = h.guild, m = h.modal, tab = m.tab || 'week', B = [], RH = Math.max(h.thumb(0, 28), 20), AMBER = '#ffb070';
   panel(g, x, y, w, ht, 'THE LEDGER'); closeBtn();
   h.tabs(g, x + 10, y + 10, w - 54, [['today', 'TODAY', 'ledger'], ['week', 'THIS WEEK', 'ledger'], ['season', 'THIS MONTH', 'ledger']], tab, k => { m.tab = k; });
-  const P = period(G, tab), label = {today: 'today', week: 'this week', season: 'this month'}[tab];
-  if (!P){ B.push(h.tb(g, 'The books are not open yet.', x + 10, w - 20, FAINT)); h.pagedBlocks(g, 'ledger', B, x, y + 34, w, y + ht - 8); return; }
+  const P = period(G, tab), HD = ledgerHead(G, tab);
+  if (!P || !HD){ B.push(h.tb(g, 'The books are not open yet.', x + 10, w - 20, FAINT)); h.pagedBlocks(g, 'ledger', B, x, y + 34, w, y + ht - 8); return; }
   const span = tab === 'season' ? `${onDay(P.from || 1, G)} to ${onDay(P.to || SEASON_DAYS, G)}` : tab === 'week' ? 'The last seven days' : 'Since dawn';
-  B.push({h: 24, draw: by => { T(g, span.toUpperCase(), x + 10, by, FAINT); T(g, 'BALANCE', x + 10, by + 11, DIM); h.tipHit && h.tipHit(x + 8, by + 8, w - 16, 13, 'ledger'); T(g, `${n(P.open)}  to  ${n(P.close)}`, x + w - 10, by + 11, GOLD, 'right'); }});
-  B.push(h.tb(g, ledgerLine(P, label), x + 10, w - 20, CREAM, 6));
-  const rows = (title, kinds, vals, col, total) => { const side = kinds === IN_KINDS ? 'in:' : 'out:'; B.push({h: 12, draw: by => { T(g, title, x + 10, by, GOLD); T(g, n(total), x + w - 10, by, col, 'right'); h.tipHit && h.tipHit(x + 8, by - 2, w - 16, 12, 'ledger'); }});
-    for (const [k, nm] of Object.entries(kinds)){ const v = vals[k] || 0; if (!Math.round(v)) continue;
-      B.push({h: 10, draw: by => { T(g, nm, x + 18, by, CREAM); h.tipHit && h.tipHit(x + 16, by - 1, w - 26, 10, side + k); T(g, `${v < 0 ? '-' : ''}${n(Math.abs(v))}`, x + w - 10, by, v < 0 ? '#ffb070' : DIM, 'right'); }}); }
-    B.push({h: 6, draw: () => {}}); };
-  rows('MONEY IN', IN_KINDS, P.i, GREEN, P.inT); rows('MONEY OUT', OUT_KINDS, P.o, '#ffb070', P.outT);
+  { const bh = headBox(h, g, x, 0, w, HD.title, HD.body, HD.tip, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, HD.tip)}); }
+  B.push({h: 12, draw: by => { T(g, span.toUpperCase(), x + 10, by, FAINT); h.tipHit && h.tipHit(x + 8, by - 2, w - 16, 12, 'ledger'); }});
+  for (const [k, title, tip, total, L] of ledgerGroups(G, tab)){ const col = k === 'in' ? GREEN : AMBER;
+    B.push({h: 16, title: true, draw: by => { h.tipT(g, title, x + 10, by + 3, GOLD, 'left', tip); T(g, n(total), x + w - 10, by + 3, col, 'right'); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+    if (!L.length) B.push(h.tb(g, k === 'in' ? 'Nothing came in.' : 'Nothing went out.', x + 10, w - 20, FAINT, 4));
+    for (const r of L){ const right = `${r.v < 0 ? '-' : ''}${n(Math.abs(r.v))}`, rw = textWidth(right) + 10, NL = wrap(r.name, w - 34 - rw), bh = Math.max(RH - 6, NL.length*10 + 5);
+      B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = col; g.fillRect(x + 8, by, 3, bh);
+        NL.forEach((l, i) => T(g, l, x + 15, by + Math.floor((bh - NL.length*10)/2) + 1 + i*10, CREAM)); T(g, right, x + w - 14, by + Math.floor((bh - 10)/2) + 1, r.v < 0 ? AMBER : DIM, 'right');
+        h.tipHit && h.tipHit(x + 8, by, w - 16, bh, r.tip); }}); }
+    B.push({h: 4, draw: () => {}}); }
   { const fl = forgeSpendLine(G); if (fl) B.push(h.tb(g, fl, x + 10, w - 20, DIM, 6, 'saveForge')); }      // what the forge's money went on, and why the Steward orders none while the Charter saves (iq-m5-324b)
-  B.push({h: 12, draw: by => { T(g, P.net >= 0 ? 'UP' : 'DOWN', x + 10, by, P.net >= 0 ? GREEN : '#ffb070'); T(g, n(Math.abs(P.net)), x + w - 10, by, P.net >= 0 ? GREEN : '#ffb070', 'right'); }});
   B.push(h.tb(g, `Other money in: ${KIND_NOTE['i.other']}. Couriers and camps: ${KIND_NOTE.couriers}. Purchases: ${KIND_NOTE.purchases}. The Treasury: ${KIND_NOTE.treasury}. Other money out: ${KIND_NOTE['o.other']}.`, x + 10, w - 20, FAINT, 2));
-  h.pagedBlocks(g, 'ledger_' + tab, B, x, y + 34, w, y + ht - 8);
+  h.pagedBlocks(g, 'ledger_' + tab, stickTitles(B), x, y + 34, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
 
