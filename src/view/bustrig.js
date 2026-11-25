@@ -1,18 +1,23 @@
-/* The portrait rig (iq-m5-185, places as scenes, with portraits; agreed 25 Oct): a person's bust drawn large, head and
-   shoulders, from their real look (view/herolook.js lookOf: skin, face, hair and its colour, beard; view/folklook.js for
-   the townsfolk's trade), built in parts the way a person is built: the hair behind, the shoulders and the clothes of
-   their calling or trade, the neck, the head lit as a solid, the face, the beard, the hair, the headgear. Expressions
-   (neutral, smile, laugh, frown, angry, surprised, worried, wary), a blink, a breath (the shoulders rise a pixel) and a
-   mouth that opens while they speak are separate inputs, so a face changes only where it moves. One light, from the
-   upper left, whichever way the bust is turned (a bust on the right of a talk card faces left and is lit the same way).
-   Pure: it paints into a plain RGBA buffer (no canvas), so the policing checks it in Node; view/portrait.js turns the
-   buffers into canvases and caches them. View only: it reads names and looks, never the sim's state. */
-export const BUST_W = 32, BUST_H = 36;
+/* The portrait rig (iq-m5-185, places as scenes, with portraits; agreed 25 Oct; redrawn at twice the resolution in
+   iq-m5-334h, the user: "the hero portrait looks ridiculous"): a person's bust, head and shoulders, from their real look
+   (view/herolook.js lookOf: skin, face, hair and its colour, beard; view/folklook.js for the townsfolk's trade), built in
+   parts the way a person is built: the hair behind, the shoulders and the clothes of their calling or trade, the neck,
+   the head lit as a solid in five tones, the ear, the face (brows, eyes with their whites, iris, pupil and catchlight,
+   the nose's ridge and its shadow, the lips, the cheeks), the beard, the hair in locks with a sheen, the headgear.
+   Expressions (neutral, smile, laugh, frown, angry, surprised, worried, wary), a blink, a breath (the shoulders rise a
+   pixel) and a mouth that opens while they speak are separate inputs, so a face changes only where it moves. One light,
+   from the upper left, whichever way the bust is turned (a bust on the right of a talk card faces left and is lit the
+   same way). Pure: it paints into a plain RGBA buffer (no canvas), so the policing checks it in Node; view/portrait.js
+   turns the buffers into canvases and caches them. View only: it reads names and looks, never the sim's state. */
+export const BUST_W = 64, BUST_H = 72;
 export const EXPRS = ['neutral', 'smile', 'laugh', 'frown', 'angry', 'surprised', 'worried', 'wary'];
 
-/* ------------------------------------------------------------------ ramps: four tones, lightest first, hue-shifted */
+/* ------------------------------------------------------------------ ramps: lightest first, hue-shifted */
 const hx = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
 const R4 = (...c) => c.map(hx);
+const mix = (a, b, t) => [Math.round(a[0] + (b[0] - a[0])*t), Math.round(a[1] + (b[1] - a[1])*t), Math.round(a[2] + (b[2] - a[2])*t)];
+/* four tones made five: a step between the light and the mid, so a face turns in planes, not in one flat block */
+const R5 = r => r.length >= 5 ? r : [r[0], mix(r[0], r[1], .5), r[1], r[2], r[3]];
 function rgb2hsl([r, g, b]){ r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn)/2; let h = 0, s = 0;
   if (mx !== mn){ const d = mx - mn; s = l > .5 ? d/(2 - mx - mn) : d/(mx + mn); h = mx === r ? (g - b)/d + (g < b ? 6 : 0) : mx === g ? (b - r)/d + 2 : (r - g)/d + 4; h /= 6; } return [h, s, l]; }
 function hsl2rgb([h, s, l]){ const f = (p, q, t) => { t = (t + 1) % 1; return t < 1/6 ? p + (q - p)*6*t : t < .5 ? q : t < 2/3 ? p + (q - p)*(2/3 - t)*6 : p; };
@@ -27,7 +32,11 @@ export const HAIR = {black: R4('#4c4560', '#342a42', '#251d30', '#18111f'), dark
   flaxen: R4('#fff6c8', '#f2d878', '#d4a63e', '#967020'), grey: R4('#d2cedb', '#a9a3b6', '#7f798e', '#575166'), white: R4('#faf8fb', '#dedae6', '#b6b0c4', '#827c92')};
 const METAL = R4('#eef2f8', '#b8c0d0', '#7c8498', '#4a5064'), GILT = R4('#fff2b0', '#f2c55e', '#c08a2c', '#7a5218'), MAIL = R4('#c8ccd8', '#a4aaba', '#848a9e', '#585e72');
 const LINEN = R4('#fbf8f0', '#e6e0d4', '#bdb5a8', '#857d74'), LEATHER = R4('#c08a5a', '#946238', '#6a4426', '#432a18'), FUR = R4('#e6d8c2', '#bca684', '#8c7458', '#5a4834');
-const EYE = hx('#2a160e'), WHITE = hx('#f6f0e6'), LIP = hx('#9a4a3c'), MOUTH = hx('#4a1a1e'), TEETH = hx('#f4ece0'), BLUSH = hx('#e88c7c');
+const WHITE = hx('#f2ece4'), WHITE_D = hx('#c8bfbc'), LIP = hx('#a2504a'), LIP_F = hx('#b85460'), MOUTH = hx('#4a1a24'), TEETH = hx('#f2eade'), BLUSH = hx('#e88c7c');
+/* the iris by the hair: dark hair brown eyes, fair hair blue, red hair green, grey hair a grey-blue */
+const IRIS = {black: R4('#7a5236', '#4c3020', '#2e1c14', '#1c1010'), dark: R4('#8a5a34', '#5a3a22', '#38241a', '#20140e'), brown: R4('#8c6a3a', '#5e4424', '#3c2a18', '#22160e'),
+  auburn: R4('#7a9a5a', '#4c6a3a', '#2e4426', '#1a2a18'), ginger: R4('#6a9a6a', '#3e6a44', '#26442c', '#16281a'), golden: R4('#8ab8e8', '#4a7ab8', '#2c4a80', '#1a2a4e'),
+  flaxen: R4('#9ac8f0', '#5a8ac8', '#34588e', '#1e3258'), grey: R4('#a8b8c8', '#6a7c92', '#46546a', '#2a3242'), white: R4('#a8b8cc', '#6a7e98', '#46566e', '#2a3446')};
 
 /* ------------------------------------------------------------------ the garb of a calling or a trade */
 /* garb: how the shoulders are dressed; col: its main colour; trim, hat (hood, hat, cap, coif, wimple, helm), extra marks */
@@ -48,16 +57,23 @@ export const GARB = {
 
 /* ------------------------------------------------------------------ the buffer and its drawing */
 const LX = -.56, LY = -.62, LZ = .55, LN = Math.hypot(LX, LY, LZ);
-function tone(nx, ny, nz){ const d = (nx*LX + ny*LY + nz*LZ)/LN; return d > .66 ? 0 : d > .3 ? 1 : d > -.08 ? 2 : 3; }
+const lum = (nx, ny, nz) => (nx*LX + ny*LY + nz*LZ)/LN;
+/* four bands (clothes, metal) and five (skin, hair) */
+function tone(nx, ny, nz){ const d = lum(nx, ny, nz); return d > .66 ? 0 : d > .3 ? 1 : d > -.08 ? 2 : 3; }
+function tone5(nx, ny, nz){ const d = lum(nx, ny, nz); return d > .72 ? 0 : d > .5 ? 1 : d > .24 ? 2 : d > -.06 ? 3 : 4; }
 function buf(){ return {w: BUST_W, h: BUST_H, d: new Uint8ClampedArray(BUST_W*BUST_H*4), z: new Int8Array(BUST_W*BUST_H)}; }
-/* a pixel at local x (turned by dir) and y; part: a small id so the outline can tell parts apart */
+/* a pixel at local x (turned by dir) and y; part: a small id so the outline and later layers can tell parts apart */
 function mkPut(B, dir){ return (lx, y, c, part) => { lx = Math.round(lx); y = Math.round(y); const x = dir > 0 ? lx : B.w - 1 - lx; if (x < 0 || y < 0 || x >= B.w || y >= B.h || !c) return;
   const i = (y*B.w + x)*4; B.d[i] = c[0]; B.d[i + 1] = c[1]; B.d[i + 2] = c[2]; B.d[i + 3] = 255; B.z[y*B.w + x] = part || 1; }; }
-const at = (B, dir, lx, y) => { const x = dir > 0 ? lx : B.w - 1 - lx; return x < 0 || y < 0 || x >= B.w || y >= B.h ? 0 : B.z[y*B.w + x]; };
-/* fill an ellipse-ish solid: f(lx, y) gives {nx, ny} in local terms or null; the light is fixed in the world */
-function solid(B, dir, put, f, rmp, part, x0 = 0, x1 = BUST_W, y0 = 0, y1 = BUST_H){ for (let y = y0; y < y1; y++) for (let lx = x0; lx < x1; lx++){ const n = f(lx + .5, y + .5); if (!n) continue;
-  const nx = n.nx*dir, ny = n.ny, nz = Math.sqrt(Math.max(0, 1 - n.nx*n.nx - ny*ny)); put(lx, y, rmp[Math.max(0, Math.min(3, tone(nx, ny, nz) + (n.dk || 0)))], part); } }
+const at = (B, dir, lx, y) => { lx = Math.round(lx); y = Math.round(y); const x = dir > 0 ? lx : B.w - 1 - lx; return x < 0 || y < 0 || x >= B.w || y >= B.h ? 0 : B.z[y*B.w + x]; };
+const colAt = (B, dir, lx, y) => { lx = Math.round(lx); y = Math.round(y); const x = dir > 0 ? lx : B.w - 1 - lx; if (x < 0 || y < 0 || x >= B.w || y >= B.h) return null; const i = (y*B.w + x)*4; return B.d[i + 3] ? [B.d[i], B.d[i + 1], B.d[i + 2]] : null; };
+/* fill a solid: f(lx, y) gives {nx, ny, dk} in local terms or null; the light is fixed in the world; rmp of 4 or 5 tones */
+function solid(B, dir, put, f, rmp, part, x0 = 0, x1 = BUST_W, y0 = 0, y1 = BUST_H){ const five = rmp.length >= 5, top = rmp.length - 1;
+  for (let y = y0; y < y1; y++) for (let lx = x0; lx < x1; lx++){ const n = f(lx + .5, y + .5); if (!n) continue;
+    const nx = n.nx*dir, ny = n.ny, nz = Math.sqrt(Math.max(0, 1 - n.nx*n.nx - ny*ny)), t = (five ? tone5 : tone)(nx, ny, nz);
+    put(lx, y, rmp[Math.max(0, Math.min(top, t + (n.dk || 0)))], part); } }
 const ell = (cx, cy, rx, ry, p = 2) => (x, y) => { const u = (x - cx)/rx, v = (y - cy)/ry, q = Math.pow(Math.abs(u), p) + Math.pow(Math.abs(v), p); return q <= 1 ? {nx: u*.92, ny: v*.92} : null; };
+const hs = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
 
 /* ------------------------------------------------------------------ the spec: what a bust shows */
 const FACE = {m: {rx: 6.4, ry: 8, jaw: 2.2}, mj: {rx: 6.8, ry: 8, jaw: 2.8}, ml: {rx: 6, ry: 8.2, jaw: 2.2}, y: {rx: 6.2, ry: 7.6, jaw: 2, soft: 1}, mo: {rx: 6.4, ry: 8, jaw: 2.2, old: 1},
@@ -69,143 +85,219 @@ export function specOf(look, garb, o = {}){ const G = Object.assign({}, GARB[gar
 export const specKey = s => [s.tone, s.face, s.hair, s.col, s.beard, s.garb, s.cloth, s.trim, s.hat, s.helm, s.child ? 1 : 0, s.mark, s.gear ? Object.values(s.gear).join(',') : ''].join('.');
 
 /* ------------------------------------------------------------------ the bust */
+/* part ids: 1 misc, 2 clothes, 3 neck, 4 head, 5 face marks, 6 hood behind, 7 hair behind, 8 beard, 9 hair, 10 headgear,
+   11 trinkets, 12 the weapon */
 /* paint a bust: s the spec, f the frame {expr, blink, breath, open, dir} (dir 1 faces right, -1 left); returns the buffer */
 export function paintBust(s, f = {}){
-  const B = buf(), dir = f.dir < 0 ? -1 : 1, put = mkPut(B, dir), F = FACE[s.face] || FACE.m, sk = SKIN[s.tone] || SKIN.fair, hr = HAIR[s.col] || HAIR.brown;
-  const cl = ramp(s.cloth || '#6a4a3a'), kid = s.child ? 2 : 0, cx = 15.5, hcy = 13 + kid, rx = F.rx - (kid ? .6 : 0), ry = F.ry - (kid ? .8 : 0), br = f.breath ? 1 : 0;
-  const fx = cx + 1.4, ex = f.expr || 'neutral', hat = s.helm === 'full' ? 'helmfull' : s.helm === 'coif' ? 'coif' : s.helm === 'cap' || s.helm === 'open' ? 'helm' : s.hat;
-  const back = {long: 1, braids: 0, tied: 1, wavy: 1, curly: 1}[s.hair], hoodish = hat === 'hood' || hat === 'wimple';
+  const B = buf(), dir = f.dir < 0 ? -1 : 1, put = mkPut(B, dir), F = FACE[s.face] || FACE.m, sk = R5(SKIN[s.tone] || SKIN.fair), hr = R5(HAIR[s.col] || HAIR.brown);
+  const ls = dir > 0 ? -1 : 1;      /* the local side the light comes from */
+  const cl = ramp(s.cloth || '#6a4a3a'), kid = s.child ? 4 : 0, cx = 31, hcy = 27 + kid, rx = F.rx*2.06 - (kid ? 1.4 : 0), ry = F.ry*2.06 - (kid ? 2 : 0), br = f.breath ? 1 : 0;
+  const fx = cx + 2.6, ex = f.expr || 'neutral', hat = s.helm === 'full' ? 'helmfull' : s.helm === 'coif' ? 'coif' : s.helm === 'cap' || s.helm === 'open' ? 'helm' : s.hat;
+  const back = {long: 1, braids: 0, tied: 1, wavy: 1, curly: 1}[s.hair], hoodish = hat === 'hood' || hat === 'wimple', GR = s.gear || {}, seed = hs(specKey(s));
+  const chin = hcy + ry;
   // 1. what hangs behind: long hair, a hood's back, the wimple's veil
-  if (hoodish){ const hc = hat === 'wimple' ? R4('#4a4656', '#34303e', '#26222e', '#1a1722') : cl; solid(B, dir, put, ell(cx - .5, hcy + 2, rx + 2.6, ry + 3.4), hc, 6, 0, 32, 2, 30); }
-  else if (back && !(hat === 'helmfull')){ const reach = s.hair === 'long' ? 29 : s.hair === 'tied' ? 22 : 20;
-    solid(B, dir, put, (x, y) => { if (y < hcy - 2 || y > reach) return null; const w = rx + (s.hair === 'curly' ? 2 : 1.2) - Math.max(0, y - 20)*.15; const u = (x - cx + .6)/w; return Math.abs(u) <= 1 ? {nx: u*.8, ny: .1, dk: 1} : null; }, hr, 7);
-    if (s.hair === 'tied') solid(B, dir, put, ell(cx - rx - .2, hcy + 7, 1.6, 4), hr, 7); }
+  if (hoodish){ const hc = hat === 'wimple' ? R4('#4a4656', '#34303e', '#26222e', '#1a1722') : cl; solid(B, dir, put, ell(cx - 1, hcy + 4, rx + 5.4, ry + 7), hc, 6, 0, BUST_W, 4, 62); }
+  else if (back && hat !== 'helmfull'){ const reach = s.hair === 'long' ? 62 : s.hair === 'tied' ? 46 : s.hair === 'curly' ? 46 : 44;
+    solid(B, dir, put, (x, y) => { if (y < hcy - 4 || y > reach) return null; const w = rx + (s.hair === 'curly' ? 4.2 : 2.4) - Math.max(0, y - 40)*.18, u = (x - cx + 1.2)/w;
+      if (s.hair === 'tied' && y > hcy + 8) return null;
+      if (Math.abs(u) > 1) return null; const edge = reach - y < 3 && ((Math.round(x)*5) % 3 === 0); if (edge) return null; return {nx: u*.8, ny: .1, dk: 1 + lockK(x, y, 0)}; }, hr, 7);
+    if (s.hair === 'tied'){ /* the tail, tied at the nape and hanging down the back on the far side */
+      for (let y = hcy + 2; y < hcy + 24; y++){ const t = (y - hcy - 2)/22, w = 3.2 - t*1.6, c0 = cx - rx - 1.2 + Math.sin(t*2.4)*1.4;
+        for (let lx = Math.floor(c0 - w); lx <= Math.ceil(c0 + w); lx++){ const u = (lx + .5 - c0)/w; if (Math.abs(u) > 1) continue; put(lx, y, hr[Math.min(4, 2 + (u*ls > .3 ? -1 : u*ls < -.4 ? 1 : 0) + lockK(lx, y, 1))], 7); } }
+      for (let lx = Math.round(cx - rx - 4); lx <= Math.round(cx - rx + 1); lx++){ put(lx, hcy + 3, LEATHER[2], 7); put(lx, hcy + 4, LEATHER[3], 7); } } }
   // 1b. the weapon in hand, over the far shoulder (iq-m5-333): its kind's shape, its rarity's metal, drawn before the shoulders hide its foot
-  const GR = s.gear || {};
-  if (GR.wpn) weaponBehind(put, GR.wpn, GR.wrar, 24 - (f.breath ? 1 : 0) + (s.child ? 2 : 0));
+  if (GR.wpn) weaponBehind(put, GR.wpn, GR.wrar, 48 - br*2 + kid, ls);
   // 2. the shoulders and the clothes
-  const top = 24 - br + kid, cxT = cx - .2;
-  const hw = y => { const t = Math.min(1, Math.max(0, (y - top)/5)); return (kid ? 5 : 6.2) + Math.sqrt(t)*(kid ? 6 : 8.4); };
-  const torso = (x, y) => { if (y < top) return null; const w = hw(y), u = (x - cxT)/w; if (Math.abs(u) > 1) return null; const v = Math.max(-1, 1 - (y - top)/4); return {nx: u*.86, ny: -.45*Math.max(0, v) + .05}; };
+  const top = 48 - br + kid, cxT = cx - .4;
+  const hw = y => { const t = Math.min(1, Math.max(0, (y - top)/13)); return (kid ? 6.4 : 7.6) + (1 - Math.pow(1 - t, 2.4))*(kid ? 15 : 21.6) + Math.max(0, y - top - 13)*.12; };      /* the neck's root, the slope of the shoulders, the round of the arm */
+  const torso = (x, y) => { if (y < top) return null; const w = hw(y), u = (x - cxT)/w; if (Math.abs(u) > 1) return null; const v = Math.max(-1, 1 - (y - top)/9); return {nx: u*.86, ny: -.5*Math.max(0, v)*Math.min(1, Math.abs(u)*1.6) + .05}; };
   const cmat = {plate: METAL, mail: MAIL, stripes: LINEN, fur: LEATHER}[s.garb] || cl;
   solid(B, dir, put, torso, cmat, 2);
-  const T = (lx, y, c) => { if (at(B, dir, lx, y) === 2) put(lx, y, c, 2); };
-  const tw = (lx, y) => { const w = hw(y), u = (lx + .5 - cxT)/w; return {u, w}; };
-  for (let y = top; y < BUST_H; y++) for (let lx = 0; lx < BUST_W; lx++){ if (at(B, dir, lx, y) !== 2) continue; const {u} = tw(lx, y), au = Math.abs(u), mid = lx + .5 - cxT;
+  const tw = (lx, y) => ({u: (lx + .5 - cxT)/hw(y)});
+  const L = (u) => u*dir;      /* a local u to the world's, for the light */
+  for (let y = top; y < BUST_H; y++) for (let lx = 0; lx < BUST_W; lx++){ if (at(B, dir, lx, y) !== 2) continue; const {u} = tw(lx, y), au = Math.abs(u), mid = lx + .5 - cxT, dy = y - top;
     switch (s.garb){
-      case 'plate': if (au > .5){ const pu = (au - .78)/.3, pv = (y - top - 3)/3.6; if (pu*pu + pv*pv <= 1){ put(lx, y, METAL[Math.min(3, tone(Math.sign(u)*Math.max(.1, pu)*.8*dir, pv*.7, .55))], 2); if (pu*pu + pv*pv > .72 && pv > 0) put(lx, y, METAL[3], 2); } else if (y > top + 5) put(lx, y, METAL[Math.min(3, tone(u*dir, .2, .7) + 1)], 2); }
-        else if (y > top + 3 && au < .42){ put(lx, y, (s.trim ? cl : ramp(s.cloth))[tone(u*.6*dir, .1, .8)], 2); if (s.trim && Math.abs(mid) < 1 && y > top + 6) put(lx, y, GILT[1], 2); } break;
-      case 'mail': if (au < .4 && y > top + 3) put(lx, y, cl[tone(u*.6*dir, .1, .8)], 2); else if ((lx + y) % 2 === 0) put(lx, y, MAIL[Math.min(3, tone(u*dir, 0, .7) + 1)], 2); break;
-      case 'apron': if (au < .5 && y > top + 2){ put(lx, y, LEATHER[tone(u*.5*dir, .2, .8)], 2); if (au > .42) put(lx, y, LEATHER[3], 2); } break;
-      case 'stripes': if ((y - top) % 3 === 2) put(lx, y, cl[Math.min(3, tone(u*dir, 0, .7))], 2); break;
-      case 'fur': if (y < top + 4 + (lx % 3 === 0 ? 1 : 0)) put(lx, y, FUR[tone(u*dir, -.4, .6)], 2); else if (au < .4) put(lx, y, cl[tone(u*.6*dir, .1, .8)], 2); break;
-      case 'robe': if (Math.abs(mid) < 3 - (y - top)*.25 && y < top + 6) put(lx, y, cl[Math.min(3, tone(u*dir, 0, .8) + 1)], 2); if (s.trim && Math.abs(Math.abs(mid) - 2.5) < .6 && y > top + 2) put(lx, y, GILT[1], 2); break;
-      case 'cloak': if (au > .35) put(lx, y, cl[tone(u*dir, -.1, .7)], 2); else put(lx, y, LEATHER[tone(u*.5*dir, .2, .8)], 2); if (y === top + 3 && Math.abs(mid + 3) < 1) put(lx, y, GILT[0], 2); break;
-      case 'leather': put(lx, y, LEATHER[Math.min(3, tone(u*dir, .1, .7) + (s.cloth === '#3a3448' ? 1 : 0))], 2); if (Math.abs(mid - u*2 - 2) < .6 && y > top + 1) put(lx, y, LEATHER[3], 2); break;
-      case 'coat': if (Math.abs(mid) < 2 && y > top + 1) put(lx, y, LINEN[tone(0, .2, .8)], 2); else if (Math.abs(Math.abs(mid) - 2.4) < .7 && y > top + 1) put(lx, y, cl[3], 2); if (Math.abs(mid + 3.4) < .5 && (y - top) % 3 === 1 && y > top + 3) put(lx, y, GILT[1], 2); break;
-      case 'bodice': if (y < top + 3 && au < .6) put(lx, y, LINEN[tone(u*dir, -.2, .7)], 2); else if (au < .38 && Math.abs(mid) < 1 && (y - top) % 2 === 0) put(lx, y, LINEN[2], 2); break;
-      case 'noble': if (y < top + 3 && au < .7) put(lx, y, GILT[tone(u*dir, -.3, .6)], 2); else if (Math.abs(u) < .55 && Math.abs((y - top - 5) - Math.pow(u*2.4, 2)) < .6) put(lx, y, GILT[(lx % 2) + 1], 2); break;
-      case 'shawl': if (y < top + 5 && au > .2) put(lx, y, ramp('#8a7a6a')[tone(u*dir, -.2, .7)], 2); break;
-      case 'rags': if (((lx*7 + y*3) % 11) === 0) put(lx, y, cl[3], 2); if (au < .5 && ((lx*5 + y*13) % 17) === 0) put(lx, y, ramp('#7a6a4a')[1], 2); break;
-      case 'tabard': if (au < .44 && y > top + 2) put(lx, y, cl[tone(u*.5*dir, .1, .8)], 2); else if ((lx + y) % 2 === 0) put(lx, y, MAIL[2], 2); break;
-      case 'scale': if (au < .36 && y > top + 3) put(lx, y, cl[tone(u*.6*dir, .1, .8)], 2); else { const row = (y - top) % 3, off = Math.floor((y - top)/3) % 2; put(lx, y, MAIL[Math.min(3, tone(u*dir, 0, .7) + (row === 2 ? 1 : 0) + ((lx + off) % 2 === 0 && row === 0 ? -1 : 0) + 0)], 2); } break;
-      case 'brig': if (au < .82){ put(lx, y, cl[Math.min(3, tone(u*.7*dir, .1, .75))], 2); if ((lx + (y - top)*2) % 4 === 0 && y > top + 1) put(lx, y, METAL[1], 2); } else put(lx, y, METAL[Math.min(3, tone(u*dir, .1, .7))], 2); break;
-      case 'studded': put(lx, y, LEATHER[Math.min(3, tone(u*dir, .1, .7))], 2); if ((lx % 4 === 1) && ((y - top) % 4 === 2) && y > top + 1) put(lx, y, METAL[2], 2); break;
-      case 'gambeson': put(lx, y, cl[Math.min(3, tone(u*dir, .1, .7) + ((y - top) % 3 === 0 ? 1 : 0))], 2); if (Math.abs(mid) < .6 && y > top + 1) put(lx, y, cl[3], 2); break;
-      default: if (Math.abs(mid) < 1.6 - (y - top)*.4 && y < top + 4) put(lx, y, sk[2], 3); break; } }
+      case 'plate': { const pu = (au - .78)/.3, pv = (dy - 6)/7.2;
+        if (au > .5 && pu*pu + pv*pv <= 1){ put(lx, y, METAL[Math.min(3, tone(Math.sign(L(u))*Math.max(.1, pu)*.8, pv*.7, .55))], 2); if (pu*pu + pv*pv > .8 && pv > 0) put(lx, y, METAL[3], 2); else if (Math.abs(pu*pu + pv*pv - .45) < .06 && pv < 0) put(lx, y, METAL[0], 2); }
+        else if (au > .5){ if (dy > 10) put(lx, y, METAL[Math.min(3, tone(L(u), .2, .7) + 1)], 2); if (dy > 10 && (dy - 10) % 6 === 0) put(lx, y, METAL[3], 2); }
+        else if (dy > 6 && au < .42){ put(lx, y, (s.trim ? cl : ramp(s.cloth))[tone(L(u)*.6, .1, .8)], 2); if (s.trim && Math.abs(mid) < 1.2 && dy > 12) put(lx, y, GILT[Math.abs(mid) < .6 ? 0 : 1], 2); if (Math.abs(au - .42) < .03) put(lx, y, METAL[2], 2); }
+        else if (au <= .5 && dy <= 6) put(lx, y, METAL[Math.min(3, tone(L(u)*.7, -.2, .7) + (dy > 4 ? 1 : 0))], 2);
+        break; }
+      case 'mail': if (au < .4 && dy > 6) put(lx, y, cl[tone(L(u)*.6, .1, .8)], 2); else { const ring = ((lx + (y % 4 < 2 ? 0 : 1)) % 2 === 0) && (y % 2 === 0); put(lx, y, MAIL[Math.min(3, tone(L(u), 0, .7) + (ring ? 1 : 0))], 2); } break;
+      case 'apron': if (au < .5 && dy > 4){ put(lx, y, LEATHER[tone(L(u)*.5, .2, .8)], 2); if (au > .44) put(lx, y, LEATHER[3], 2); if (dy === 5) put(lx, y, LEATHER[0], 2); } else if (Math.abs(au - .3) < .05 && dy < 5) put(lx, y, LEATHER[2], 2); break;
+      case 'stripes': if (dy % 6 >= 4) put(lx, y, cl[Math.min(3, tone(L(u), 0, .7))], 2); break;
+      case 'fur': if (dy < 8 + (lx % 3 === 0 ? 2 : lx % 3 === 1 ? 1 : 0)){ const tuft = ((lx*7 + y*3) % 5 === 0) ? 1 : 0; put(lx, y, FUR[Math.min(3, tone(L(u), -.4, .6) + tuft)], 2); } else if (au < .4) put(lx, y, cl[tone(L(u)*.6, .1, .8)], 2); else if ((lx + y*2) % 7 === 0) put(lx, y, LEATHER[3], 2); break;
+      case 'robe': if (Math.abs(mid) < 6 - dy*.25 && dy < 12) put(lx, y, cl[Math.min(3, tone(L(u), 0, .8) + 1)], 2); if (Math.abs(Math.abs(mid) - 5) < .8 && dy > 3) put(lx, y, s.trim ? GILT[mid*ls < 0 ? 1 : 2] : cl[3], 2); if (au > .3 && dy > 10 && (lx*7) % 11 === 0) put(lx, y, cl[Math.min(3, tone(L(u), .1, .7) + 1)], 2); break;
+      case 'cloak': if (au > .35) put(lx, y, cl[Math.min(3, tone(L(u), -.1, .7) + ((lx + Math.floor(dy/1)) % 11 === 0 ? 1 : 0))], 2); else put(lx, y, LEATHER[tone(L(u)*.5, .2, .8)], 2); if (Math.abs(au - .35) < .03) put(lx, y, cl[3], 2);
+        if (dy >= 5 && dy <= 7 && Math.abs(mid + 6) < 1.6) put(lx, y, GILT[dy === 5 ? 0 : 1], 2); break;
+      case 'leather': put(lx, y, LEATHER[Math.min(3, tone(L(u), .1, .7) + (s.cloth === '#3a3448' ? 1 : 0))], 2); if (Math.abs(mid - u*4 - 4) < .7 && dy > 2) put(lx, y, LEATHER[3], 2); if (au < .7 && dy % 8 === 4 && Math.abs(mid - u*4 - 6) < 1) put(lx, y, METAL[1], 2); break;
+      case 'coat': if (Math.abs(mid) < 3.6 && dy > 2) put(lx, y, LINEN[tone(0, .2, .8) + (Math.abs(mid) > 2.6 ? 1 : 0)], 2); else if (Math.abs(Math.abs(mid) - 4.6) < 1.1 && dy > 2) put(lx, y, cl[3], 2); if (Math.abs(mid + 6.6) < .8 && dy % 6 === 2 && dy > 5) put(lx, y, GILT[1], 2); break;
+      case 'bodice': if (dy < 6 && au < .6) put(lx, y, LINEN[Math.min(3, tone(L(u), -.2, .7) + (dy === 5 ? 1 : 0))], 2); else if (au < .38 && Math.abs(mid) < 1.6 && dy % 4 === 1) put(lx, y, LINEN[2], 2); else if (au < .4 && Math.abs(Math.abs(mid) - 2.5) < .6 && dy > 6) put(lx, y, cl[3], 2); break;
+      case 'noble': if (dy < 6 && au < .7) put(lx, y, GILT[Math.min(3, tone(L(u), -.3, .6) + (dy === 5 ? 1 : 0))], 2); else if (Math.abs(u) < .55 && Math.abs((dy - 10) - Math.pow(u*4.8, 2)) < .8) put(lx, y, GILT[(lx % 2) + 1], 2); break;
+      case 'shawl': if (dy < 10 && au > .2) put(lx, y, ramp('#8a7a6a')[Math.min(3, tone(L(u), -.2, .7) + ((lx + y) % 4 === 0 ? 1 : 0))], 2); break;
+      case 'rags': if (((lx*7 + y*3) % 13) === 0) put(lx, y, cl[3], 2); if (au < .5 && ((lx*5 + y*13) % 19) === 0) put(lx, y, ramp('#7a6a4a')[1], 2); break;
+      case 'tabard': if (au < .44 && dy > 4){ put(lx, y, cl[tone(L(u)*.5, .1, .8)], 2); if (Math.abs(au - .43) < .03) put(lx, y, cl[3], 2); } else if ((lx + (y % 4 < 2 ? 0 : 1)) % 2 === 0 && y % 2 === 0) put(lx, y, MAIL[3], 2); break;
+      case 'scale': if (au < .36 && dy > 6) put(lx, y, cl[tone(L(u)*.6, .1, .8)], 2); else { const row = dy % 4, off = Math.floor(dy/4) % 2, k = (lx + off*2) % 4; put(lx, y, MAIL[Math.min(3, tone(L(u), 0, .7) + (row === 3 ? 1 : 0) + (k === 0 && row === 0 ? -1 : 0))], 2); } break;
+      case 'brig': if (au < .82){ put(lx, y, cl[Math.min(3, tone(L(u)*.7, .1, .75))], 2); if ((lx + dy*2) % 8 === 0 && dy > 2 && dy % 4 === 0) put(lx, y, METAL[0], 2); } else put(lx, y, METAL[Math.min(3, tone(L(u), .1, .7))], 2); break;
+      case 'studded': put(lx, y, LEATHER[Math.min(3, tone(L(u), .1, .7))], 2); if (((lx + (Math.floor(dy/6) % 2)*3) % 6 === 2) && (dy % 6 === 3) && dy > 2){ put(lx, y, METAL[1], 2); put(lx + 1, y, METAL[3], 2); } break;
+      case 'gambeson': put(lx, y, cl[Math.min(3, tone(L(u), .1, .7) + ((lx + dy) % 7 === 0 || (lx - dy + 70) % 7 === 0 ? 1 : 0))], 2); if (Math.abs(mid) < .7 && dy > 2) put(lx, y, cl[3], 2); break;
+      default: if (Math.abs(mid) < 3.4 - dy*.45 && dy < 8) put(lx, y, sk[3], 3); else if (Math.abs(Math.abs(mid) - (3.4 - dy*.45)) < .7 && dy < 8) put(lx, y, cl[3], 2); break; } }
   // 2b. what the worn gear adds over the clothes (iq-m5-333): the cape falling from the shoulders, pauldrons, the collar's
   // trim by the chest piece's rarity or a set's colour, the path's brooch
-  if (GR.cape){ const cp = ramp(GR.cape); for (let y = top + 2; y < BUST_H; y++) for (let lx = 0; lx < BUST_W; lx++){ if (at(B, dir, lx, y) !== 2) continue; const {u} = tw(lx, y); if (Math.abs(u) > .86) put(lx, y, cp[Math.min(3, tone(u*dir, .3, .6) + 1)], 2); } put(cxT - 4, top + 2, GILT[0], 2); put(cxT + 4, top + 2, GILT[1], 2); }
+  if (GR.cape){ const cp = ramp(GR.cape); for (let y = top + 4; y < BUST_H; y++) for (let lx = 0; lx < BUST_W; lx++){ if (at(B, dir, lx, y) !== 2) continue; const {u} = tw(lx, y); if (Math.abs(u) > .86) put(lx, y, cp[Math.min(3, tone(L(u), .3, .6) + 1 + ((lx + y) % 9 === 0 ? 1 : 0))], 2); }
+    for (const sd of [-1, 1]){ const bx = cxT + sd*8; put(bx, top + 4, GILT[0], 11); put(bx + 1, top + 4, GILT[1], 11); put(bx, top + 5, GILT[2], 11); put(bx + 1, top + 5, GILT[3], 11); } }
   if (GR.paul){ const pm = GR.rar === 'leg' || GR.rar === 'anc' ? GILT : GR.rar === 'epi' ? ramp('#9a7ad0') : METAL;
-    for (const sd of [-1, 1]) solid(B, dir, put, (x, y) => { const px = cxT + sd*(hw(top + 3) - 2.4), u = (x - px)/3.6, v = (y - top - 2.2)/2.6; return u*u + v*v <= 1 ? {nx: u*.8, ny: v*.8 - .2} : null; }, pm, 2, 0, BUST_W, top - 1, top + 6); }
-  { const trim = GR.setc ? ramp(GR.setc) : GR.rar === 'anc' ? GILT : GR.rar === 'leg' ? GILT : GR.rar === 'epi' ? ramp('#a07ae0') : GR.rar === 'rar' ? ramp('#7aa8e8') : null;
-    if (trim) for (let lx = 0; lx < BUST_W; lx++){ const y = top + 1 + (s.garb === 'robe' ? 0 : 0); if (at(B, dir, lx, y) !== 2) continue; const {u} = tw(lx, y); if (Math.abs(u) < .55) put(lx, y, trim[Math.abs(u) < .3 ? 1 : 2], 2); }
-    if (GR.setc){ const sc = ramp(GR.setc); for (let y = top + 3; y < BUST_H; y++){ const lx = Math.round(cxT - 3.6); if (at(B, dir, lx, y) === 2) put(lx, y, sc[(y % 2) + 1], 2); } } }
-  if (GR.pin){ const pc = ramp(GR.pin), bx = Math.round(cxT + 3), by = top + 4; if (at(B, dir, bx, by) === 2){ put(bx, by, pc[0], 11); put(bx + 1, by, pc[1], 11); put(bx, by + 1, pc[2], 11); put(bx + 1, by + 1, pc[3], 11); } }
-  // 3. the neck (with the jaw's shadow under the chin)
-  solid(B, dir, put, (x, y) => { const nw = kid ? 2.4 : 3; if (y < hcy + ry - 3 || y >= top + 2 || Math.abs(x - cx + .3) > nw) return null; const u = (x - cx + .3)/nw; return {nx: u*.7, ny: 0, dk: y < hcy + ry ? 1 : 0}; }, sk, 3);
-  // 4. the head: a lit solid, the jaw a little squarer for some faces; the ear on the side away from the face
-  const head = (x, y) => { const u = (x - cx)/rx, v = (y - hcy)/ry, p = v > 0 ? F.jaw : 2; return Math.pow(Math.abs(u), p) + Math.pow(Math.abs(v), p) <= 1 ? {nx: u*.95, ny: v*.8} : null; };
-  solid(B, dir, put, head, sk, 4);
-  solid(B, dir, put, ell(cx - rx + .3, hcy + 1, 1.3, 2), sk, 4);
-  if (at(B, dir, Math.round(cx - rx + .3), hcy + 1)) put(cx - rx + .5, hcy + 1, sk[3], 4);
-  // 5. the face, turned three-quarters towards dir: brows, eyes, nose, mouth, cheeks, age
-  const ey = hcy - 1 + (F.soft ? 1 : 0), eL = Math.round(fx - 3.4), eR = Math.round(fx + 1.6), bc = s.col === 'golden' || s.col === 'flaxen' ? hr[2] : hr[1];
-  const brow = (x0, inner, outer) => { put(x0, outer, bc, 5); put(x0 + 1, (inner + outer)/2 | 0, bc, 5); put(x0 + 2, inner, bc, 5); };
-  const bY = ey - 2, BR = {neutral: [bY, bY], smile: [bY, bY], laugh: [bY - 1, bY - 1], frown: [bY - 1, bY], angry: [bY + 1, bY - 1], surprised: [bY - 1, bY - 1], worried: [bY - 1, bY], wary: [bY, bY - 1]}[ex] || [bY, bY];
-  // left eye's brow: inner end at its right; right eye's brow: inner end at its left
-  { const [inn, out] = BR; put(eL - 1, out, bc, 5); put(eL, (inn + out)/2 | 0, bc, 5); put(eL + 1, inn, bc, 5); put(eR, inn, bc, 5); put(eR + 1, (inn + out)/2 | 0, bc, 5); if (eR + 2 < cx + rx - .5) put(eR + 2, out, bc, 5); }
-  const eye = x0 => { if (f.blink){ put(x0, ey + 1, sk[3], 5); put(x0 + 1, ey + 1, EYE, 5); return; }
-    if (ex === 'laugh' || ex === 'smile'){ put(x0, ey, EYE, 5); put(x0 + 1, ey, EYE, 5); put(x0, ey + 1, ex === 'laugh' ? sk[2] : WHITE, 5); put(x0 + 1, ey + 1, ex === 'laugh' ? sk[2] : EYE, 5); return; }
-    if (ex === 'surprised'){ put(x0, ey - 1, EYE, 5); put(x0 + 1, ey - 1, EYE, 5); put(x0, ey, WHITE, 5); put(x0 + 1, ey, EYE, 5); put(x0, ey + 1, WHITE, 5); put(x0 + 1, ey + 1, EYE, 5); return; }
-    if (ex === 'angry' || ex === 'wary'){ put(x0, ey, sk[3], 5); put(x0 + 1, ey, EYE, 5); put(x0, ey + 1, WHITE, 5); put(x0 + 1, ey + 1, EYE, 5); return; }
-    put(x0, ey, EYE, 5); put(x0 + 1, ey, EYE, 5); put(x0, ey + 1, WHITE, 5); put(x0 + 1, ey + 1, EYE, 5); };
+    for (const sd of [-1, 1]) solid(B, dir, put, (x, y) => { const px = cxT + sd*(hw(top + 6) - 4.8), u = (x - px)/7.2, v = (y - top - 4.4)/5.2; if (u*u + v*v > 1) return null; return {nx: u*.8, ny: v*.8 - .2, dk: (Math.abs(v - .3) < .1) ? 1 : 0}; }, pm, 2, 0, BUST_W, top - 2, top + 12); }
+  { const trim = GR.setc ? ramp(GR.setc) : GR.rar === 'anc' || GR.rar === 'leg' ? GILT : GR.rar === 'epi' ? ramp('#a07ae0') : GR.rar === 'rar' ? ramp('#7aa8e8') : null;
+    if (trim) for (let k = 0; k < 2; k++) for (let lx = 0; lx < BUST_W; lx++){ const y = top + 2 + k; if (at(B, dir, lx, y) !== 2) continue; const {u} = tw(lx, y); if (Math.abs(u) < .55) put(lx, y, trim[k + (Math.abs(u) < .3 ? 0 : 1)], 2); }
+    if (GR.setc){ const sc = ramp(GR.setc); for (let y = top + 6; y < BUST_H; y++){ const lx = Math.round(cxT - 7.2); for (const d of [0, 1]) if (at(B, dir, lx + d, y) === 2) put(lx + d, y, sc[((y >> 1) % 2) + d + 1 > 3 ? 3 : ((y >> 1) % 2) + d + 1], 2); } } }
+  if (GR.pin){ const pc = ramp(GR.pin), bx = Math.round(cxT + 6), by = top + 8; if (at(B, dir, bx, by) === 2){ put(bx + 1, by, pc[0], 11); put(bx, by + 1, pc[0], 11); put(bx + 1, by + 1, pc[1], 11); put(bx + 2, by + 1, pc[2], 11); put(bx + 1, by + 2, pc[3], 11); put(bx, by, GILT[2], 11); put(bx + 2, by + 2, GILT[3], 11); } }
+  // 3. the neck, with the jaw's shadow under the chin and the cords of the neck turned to the face
+  { const nw = kid ? 4.8 : 5.8, ncx = cx + .8;
+    solid(B, dir, put, (x, y) => { if (y < chin - 7 || y >= top + 4 || Math.abs(x - ncx) > nw + Math.max(0, y - top + 2)*.6) return null; const u = (x - ncx)/(nw + 1); return {nx: u*.7, ny: 0, dk: y < chin + 3 ? 3 : 2}; }, sk, 3); }
+  // 4. the head: a lit solid, the jaw a little squarer for some faces, the far side of the face turned from the light
+  const head = (x, y) => { const u = (x - cx)/rx, v = (y - hcy)/ry, p = v > 0 ? F.jaw : 2; return Math.pow(Math.abs(u), p) + Math.pow(Math.abs(v), p) <= 1 ? {u, v} : null; };
+  solid(B, dir, put, (x, y) => { const h = head(x, y); if (!h) return null; const {u, v} = h;
+    /* the face's plane is a little flatter than a ball, and its cheekbone catches the light; under it, a soft hollow */
+    const uf = (x - fx)/rx, wf = Math.max(0, 1 - Math.pow(Math.abs(uf)/.75, 2))*Math.max(0, 1 - Math.pow(Math.max(0, Math.abs(v - .1) - .45)/.4, 2));
+    let nx = u*.95*(1 - wf) + uf*.6*wf, ny = v*.78 - .06, dk = 0;
+    if (!F.fem && !F.soft && v > .45 && (x - fx)*ls < -2 && v < .95) dk = 1;      /* the jaw's shadow on the dark side */
+    if (v > .9) dk = Math.max(dk, 1);
+    return {nx, ny, dk}; }, sk, 4);
+  // the ear, on the far side, with its rim lit and its bowl in shade
+  { const ex0 = cx - rx + 1.6, ey0 = hcy + 3;
+    solid(B, dir, put, (x, y) => { const u = (x - ex0)/2.6, v = (y - ey0)/4.6; if (u*u + v*v > 1) return null; return {nx: u*.6 - .2, ny: v*.6, dk: (u > -.1 && u < .6 && v > -.5 && v < .6) ? 1 : 0}; }, sk, 4);
+    put(ex0 + .4, ey0 - 1, sk[4], 4); put(ex0 + .4, ey0, sk[4], 4); put(ex0 + .4, ey0 + 1, sk[3], 4); }
+  // 5. the face, turned three-quarters towards dir
+  const ey = hcy + 1 + (F.soft ? 1 : 0) + (kid ? 1 : 0), nearX = Math.round(fx + 3), farX = Math.round(fx - 7), nearW = kid ? 6 : 5, farW = kid ? 5 : 4;
+  const bc = s.col === 'golden' || s.col === 'flaxen' || s.col === 'white' || s.col === 'grey' ? hr[3] : hr[2], bc2 = hr[Math.min(4, (s.col === 'golden' || s.col === 'flaxen' || s.col === 'white' || s.col === 'grey' ? 3 : 2) + 1)];
+  const iris = R5(IRIS[s.col] || IRIS.brown), lash = mix(hr[4], hx('#1c1018'), .6);
+  const sock = (x0, w) => { if (F.old && at(B, dir, x0 + (ls < 0 ? w - 1 : 0), ey - 2) === 4) put(x0 + (ls < 0 ? w - 1 : 0), ey - 2, sk[3], 4); if (!F.fem && !kid) for (let k = 0; k < w; k++) if (at(B, dir, x0 + k, ey + 2) === 4) put(x0 + k, ey + 2, sk[3], 4); };
+  /* brows: inner and outer heights by the expression; two rows thick at the inner end, tapering */
+  const BRW = {neutral: [0, 0], smile: [0, 0], laugh: [-1, -1], frown: [-1, 0], angry: [1, -1], surprised: [-2, -2], worried: [-2, 0], wary: [0, -1]}[ex] || [0, 0];
+  const brow = (x0, w, innerRight) => { const by = ey - 4 - (kid ? 0 : 0);
+    for (let k = -1; k <= w; k++){ const t = innerRight ? (k + 1)/(w + 1) : 1 - (k + 1)/(w + 1), yy = Math.round(by + BRW[1] + (BRW[0] - BRW[1])*t - (k === Math.floor(w/2) && ex !== 'angry' ? 1 : 0) + (F.fem ? 0 : 0));
+      put(x0 + k, yy, bc, 5); if (t > .45 && !F.fem) put(x0 + k, yy + 1, bc2, 5); else if (t > .7) put(x0 + k, yy + 1, bc2, 5); } };
+  const eye = (x0, w, near) => {
+    if (f.blink || ex === 'laugh'){ for (let k = 0; k < w; k++){ put(x0 + k, ey - 1, sk[2], 5); put(x0 + k, ey, sk[2], 5); put(x0 + k, ey + 1, k === 0 || k === w - 1 ? sk[3] : lash, 5); } if (ex === 'laugh' && !f.blink){ put(x0, ey + 1, sk[2], 5); put(x0 + w - 1, ey + 1, sk[2], 5); for (let k = 1; k < w - 1; k++) put(x0 + k, ey, lash, 5); } return; }
+    const wide = ex === 'surprised', narrow = ex === 'angry' || ex === 'wary', ic = x0 + Math.round((w - 2)/2) + (near ? 1 : 0);      /* the iris turned the way the face looks */
+    // the whites
+    for (let k = 0; k < w; k++){ put(x0 + k, ey, k === 0 || k === w - 1 ? WHITE_D : WHITE, 5); put(x0 + k, ey + 1, k === 0 || k === w - 1 ? WHITE_D : WHITE, 5); if (wide) put(x0 + k, ey - 1, WHITE, 5); }
+    // the iris and the pupil, a catchlight towards the light
+    const iy = wide ? ey - 1 : ey; for (let dy2 = 0; dy2 < (wide ? 3 : 2); dy2++) for (let dx2 = 0; dx2 < 2; dx2++) put(ic + dx2, iy + dy2, iris[dy2 === 0 ? 2 : dy2 === 1 ? 1 : 0], 5);
+    put(ic + (ls > 0 ? 1 : 0), iy + (wide ? 1 : 0), iris[4], 5); put(ic + (ls < 0 ? 0 : 1), iy, WHITE, 5);
+    // the upper lid and its lashes, heavier at the outer corner (on a woman, a flick); the lower lid
+    const lidY = narrow ? ey : wide ? ey - 2 : ey - 1;
+    for (let k = -1; k <= w; k++){ if ((k === -1 && near) || (k === w && !near)) continue; put(x0 + k, lidY, lash, 5); if (narrow && k >= 0 && k < w) put(x0 + k, ey - 1, sk[3], 5); }
+    if (F.fem){ const ox = near ? x0 + w : x0 - 1; put(ox, lidY - 1, lash, 5); }
+    if (ex === 'smile'){ for (let k = 0; k < w; k++) if (k < ic - x0 || k > ic - x0 + 1) put(x0 + k, ey + 1, sk[2], 5); }      /* the cheeks raised under a smiling eye */
+    if (ex === 'angry') for (let k = 0; k < w; k++) if (k < ic - x0 || k > ic - x0 + 1) put(x0 + k, ey + 1, WHITE_D, 5);
+    if (!kid) for (let k = 1; k < w - 1; k++) if (at(B, dir, x0 + k, ey + 2) === 4) put(x0 + k, ey + 2, sk[2], 5); };
   let mouthFn = null;
-  if (hat !== 'helmfull'){ eye(eL); eye(eR);
-    // the nose: a lit ridge and its shadow on the far side, pointing the way the face is turned
-    const nx0 = Math.round(fx + .2); put(nx0, ey + 2, sk[1], 4); put(nx0, ey + 3, sk[1], 4); put(nx0 + 1, ey + 3, sk[2], 4); put(nx0, ey + 4, sk[2], 4); put(nx0 + 1, ey + 4, sk[3], 4);
+  if (hat !== 'helmfull'){
+    sock(farX, farW); sock(nearX, nearW);
+    brow(farX, farW, true); brow(nearX, nearW, false);
+    eye(farX, farW, false); eye(nearX, nearW, true);
+    // the nose: its ridge lit on the light's side, its far side in shade, the tip and the nostril, its shadow cast down
+    const nb = Math.round(fx), nl = kid ? 4 : F.fem ? 5 : 6;
+    for (let k = 0; k < nl; k++){ const y = ey + k; put(nb + ls, y, sk[k < 2 ? 2 : 1], 4); put(nb - ls, y, sk[k < 2 ? 3 : 3], 4); if (k > 2) put(nb, y, sk[1], 4); }
+    put(nb, ey + nl, sk[0], 4); put(nb + 1, ey + nl, sk[1], 4); put(nb - 1, ey + nl, sk[2], 4); put(nb + 2, ey + nl, sk[3], 4);
+    put(nb - 1, ey + nl + 1, sk[3], 4); put(nb, ey + nl + 1, sk[4], 4); put(nb + 1, ey + nl + 1, sk[4], 4); put(nb + 2, ey + nl + 1, sk[3], 4); if (ls < 0) put(nb + 3, ey + nl + 1, sk[3], 4); else put(nb - 2, ey + nl + 1, sk[3], 4);
     // the mouth by the expression; open while they speak
-    const my = ey + 6, mx = Math.round(fx - 1), lip = F.fem ? hx('#b0545a') : LIP;
-    mouthFn = () => { if (f.open){ put(mx, my, lip, 5); put(mx + 1, my, MOUTH, 5); put(mx + 2, my, lip, 5); put(mx + 1, my + 1, ex === 'laugh' || ex === 'smile' ? TEETH : MOUTH, 5); put(mx, my + 1, MOUTH, 5); put(mx + 2, my + 1, MOUTH, 5); }
-    else switch (ex){
-      case 'smile': put(mx - 1, my - 1, lip, 5); put(mx, my, lip, 5); put(mx + 1, my, lip, 5); put(mx + 2, my, lip, 5); put(mx + 3, my - 1, lip, 5); break;
-      case 'laugh': put(mx - 1, my - 1, lip, 5); put(mx, my, MOUTH, 5); put(mx + 1, my, TEETH, 5); put(mx + 2, my, MOUTH, 5); put(mx + 3, my - 1, lip, 5); put(mx + 1, my + 1, lip, 5); break;
-      case 'frown': put(mx - 1, my + 1, lip, 5); put(mx, my, lip, 5); put(mx + 1, my, lip, 5); put(mx + 2, my, lip, 5); put(mx + 3, my + 1, lip, 5); break;
-      case 'angry': put(mx, my, MOUTH, 5); put(mx + 1, my, MOUTH, 5); put(mx + 2, my, MOUTH, 5); put(mx - 1, my + 1, lip, 5); put(mx + 3, my + 1, lip, 5); break;
-      case 'surprised': put(mx + 1, my, MOUTH, 5); put(mx + 1, my + 1, MOUTH, 5); put(mx, my, lip, 5); put(mx + 2, my, lip, 5); break;
-      case 'worried': put(mx, my, lip, 5); put(mx + 1, my + 1, lip, 5); put(mx + 2, my, lip, 5); break;
-      case 'wary': put(mx + 1, my, lip, 5); put(mx + 2, my, lip, 5); break;
-      default: put(mx, my, lip, 5); put(mx + 1, my, lip, 5); put(mx + 2, my, lip, 5); } };
-    if (F.fem || F.soft) { put(eL, ey + 3, BLUSH, 5); put(eR + 1, ey + 3, BLUSH, 5); }
-    if (F.old){ put(eL - 1, ey + 1, sk[3], 5); put(eR + 2, ey + 1, sk[2], 5); put(mx - 1, my - 2, sk[2], 5); put(mx + 3, my - 2, sk[2], 5); put(fx - 2, hcy - 5, sk[2], 4); put(fx, hcy - 5, sk[2], 4); } }
-  // 6. the beard (never on a closed helm or a coif)
-  if (s.beard && hat !== 'helmfull' && hat !== 'coif' && s.helm !== 'coif'){ const my = ey + 6;
-    for (let y = ey + 3; y < BUST_H; y++) for (let lx = 0; lx < BUST_W; lx++){ const x = lx + .5, inHead = head(x, y + .5);
-      const mouthHole = Math.abs(y - my) < 1 && x > fx - 2 && x < fx + 2.5 && s.beard !== 'moustache';
-      let on = false, dk = 0;
-      if (s.beard === 'stubble'){ if (inHead && y > my - 2 && !mouthHole){ const c = sk[2], q = hr[2]; put(lx, y, [(c[0] + q[0])/2, (c[1] + q[1])/2, (c[2] + q[2])/2], 8); } continue; }
-      else if (s.beard === 'moustache') on = y === my - 1 && x > fx - 2.5 && x < fx + 3.2;
-      else { const reach = {short: hcy + ry + 1, full: hcy + ry + 3, braided: hcy + ry + 3, long: hcy + ry + 7}[s.beard] || hcy + ry + 2, wd = rx - .6 - Math.max(0, y - hcy - ry)*(s.beard === 'long' ? .5 : .9);
-        on = !mouthHole && y >= my - 1 && y <= reach && Math.abs(x - cx - .4) < wd && (inHead || y >= hcy + ry - 1) && !(y === my - 1 && Math.abs(x - fx - .3) > 3.4 && inHead); }
-      if (s.beard === 'braided' && y > hcy + ry + 2 && y < hcy + ry + 8 && Math.abs(x - fx) < 1.2) on = true, dk = (y % 2);
-      if (on){ const u = (x - cx)/rx; put(lx, y, hr[Math.min(3, tone(u*dir, .3, .8) + dk)], 8); } } }
+    const my = ey + nl + 4 - (kid ? 1 : 0), mw = kid ? 5 : F.fem ? 6 : 7, mx = Math.round(fx - mw/2 + .5), lip0 = F.fem ? LIP_F : LIP, lip = mix(lip0, sk[2], F.fem ? .3 : .5), lipD = mix(lip0, MOUTH, .45), lipL = mix(lip0, sk[0], F.fem ? .4 : .55);
+    put(Math.round(fx), my - 2, sk[3], 4);      /* the philtrum */
+    mouthFn = () => {
+      const line = (dyL, dyR, dyM) => { for (let k = 0; k < mw; k++){ const t = k/(mw - 1), yy = my + Math.round(t < .5 ? dyL + (dyM - dyL)*t*2 : dyM + (dyR - dyM)*(t - .5)*2); put(mx + k, yy, k === 0 || k === mw - 1 ? mix(lipD, sk[3], .5) : lipD, 5);
+        if (k > 0 && k < mw - 1){ put(mx + k, yy - 1, lip, 5); if (F.fem || k > 1 && k < mw - 2) put(mx + k, yy + 1, k === 2 ? lipL : mix(lip, sk[1], .25), 5); } } for (let k = 2; k < mw - 2; k++) put(mx + k, my + 2 + Math.max(dyL, dyR, dyM, 0), sk[3], 4); };
+      if (f.open || ex === 'laugh'){ const h2 = ex === 'laugh' || ex === 'surprised' ? 3 : 2, x0 = ex === 'surprised' ? mx + 2 : mx + 1, x1 = ex === 'surprised' ? mx + mw - 3 : mx + mw - 2;
+        for (let k = x0 - 1; k <= x1 + 1; k++) put(k, my - 1, k === x0 - 1 || k === x1 + 1 ? lipD : lip, 5);
+        for (let yy = my; yy < my + h2; yy++) for (let k = x0 - (yy === my ? 1 : 0); k <= x1 + (yy === my ? 1 : 0); k++) put(k, yy, yy === my && k > x0 && k < x1 && ex !== 'surprised' ? TEETH : MOUTH, 5);
+        for (let k = x0; k <= x1; k++) put(k, my + h2, k === x0 + 1 ? lipL : lip, 5); for (let k = x0 + 1; k < x1; k++) put(k, my + h2 + 1, sk[3], 4);
+        if (ex === 'laugh'){ put(mx - 1, my - 1, sk[3], 4); put(mx + mw, my - 1, sk[3], 4); } return; }
+      switch (ex){
+        case 'smile': line(-1, -1, 0); put(mx - 1, my - 2, sk[3], 4); put(mx + mw, my - 2, sk[3], 4); break;
+        case 'frown': line(1, 1, 0); break;
+        case 'angry': line(1, 1, 0); for (let k = 1; k < mw - 1; k++) put(mx + k, my + 1, lipD, 5); break;
+        case 'surprised': for (let k = 2; k < mw - 2; k++){ put(mx + k, my - 1, lip, 5); put(mx + k, my, MOUTH, 5); put(mx + k, my + 1, MOUTH, 5); put(mx + k, my + 2, lip, 5); } break;
+        case 'worried': line(1, 0, 0); break;
+        case 'wary': line(0, -1, 0); break;
+        default: line(0, 0, 0); } };
+    if (F.fem || F.soft || kid){ for (const [bx, by] of [[farX + 1, ey + 5], [nearX + 2, ey + 5], [nearX + 3, ey + 5]]) if (at(B, dir, bx, by) === 4){ const c = colAt(B, dir, bx, by); put(bx, by, mix(c, BLUSH, .4), 4); } }
+    if (F.old){ /* lines: the crow's feet, the fold from the nose to the mouth, the brow's furrows */
+      put(nearX + nearW + 1, ey, sk[3], 5); put(nearX + nearW + 1, ey + 2, sk[3], 5); put(farX - 2, ey + 1, sk[3], 5);
+      for (let k = 0; k < 4; k++) put(nb + 3 + (k > 1 ? 1 : 0), ey + nl - 1 + k, sk[3], 5);
+      for (let k = -3; k <= 3; k++) put(fx + k, ey - 8, sk[3], 4); }
+    else if (!F.fem && !kid) put(nb + 3, ey + nl + 2, sk[3], 5); }
+  // 6. the beard (never on a closed helm or a coif): locks down from the jaw, the mouth kept clear
+  if (s.beard && hat !== 'helmfull' && hat !== 'coif' && s.helm !== 'coif'){ const nl = kid ? 4 : F.fem ? 5 : 6, my = ey + nl + 4 - (kid ? 1 : 0);
+    for (let y = ey + 4; y < BUST_H; y++) for (let lx = 0; lx < BUST_W; lx++){ const x = lx + .5, inHead = head(x, y + .5);
+      const mouthHole = Math.abs(y - my) < 1.6 && x > fx - 4 && x < fx + 5 && s.beard !== 'moustache';
+      if (s.beard === 'stubble'){ if (inHead && y > my - 4 && !mouthHole && ((lx*3 + y*5) % 3 !== 0)){ const c = colAt(B, dir, lx, y) || sk[3], q = hr[3]; put(lx, y, mix(c, q, .35), 8); } continue; }
+      let on = false;
+      if (s.beard === 'moustache') on = (y === my - 2 || y === my - 1) && x > fx - 5 && x < fx + 6 && !(y === my - 2 && (x < fx - 3.5 || x > fx + 4.5)) || (y === my && (Math.abs(x - fx + 4.6) < .6 || Math.abs(x - fx - 5.6) < .6));
+      else { const reach = {short: chin + 2, full: chin + 6, braided: chin + 6, long: chin + 14}[s.beard] || chin + 4, wd = rx - 1.2 - Math.max(0, y - chin)*(s.beard === 'long' ? .5 : .9);
+        on = !mouthHole && y >= my - 2 && y <= reach && Math.abs(x - cx - .8) < wd && (inHead || y >= chin - 2) && !(y < my && Math.abs(x - fx - .5) > 6.4 && inHead) && !(y === my - 2 && Math.abs(x - fx - .5) < 1);
+        if (on && y > reach - 3 && ((lx*7) % 3 === 0)) on = false; }
+      if (s.beard === 'braided' && y > chin + 4 && y < chin + 16 && Math.abs(x - fx) < 2.2) on = true;
+      if (on){ const u = (x - cx)/rx, v = (y - hcy)/ry; let t = tone5(u*dir*.8, .2 + v*.3, .7) + lockK(x, y, 2); if (s.beard === 'braided' && y > chin + 4 && Math.abs(x - fx) < 2.2) t = 2 + ((y + Math.round(x)) % 3 === 0 ? 1 : 0); put(lx, y, hr[Math.max(0, Math.min(4, t))], 8); } }
+    if (s.beard === 'braided'){ put(fx, chin + 16, ramp('#a83a2a')[1], 8); put(fx + 1, chin + 16, ramp('#a83a2a')[2], 8); } }
   if (mouthFn) mouthFn();      // the mouth over the beard, so a smile shows through a moustache
-  // 7. the hair over the head (by its style; cut by a hat or helm)
+  // 7. the hair over the head (by its style; cut by a hat or helm), in locks with a sheen
   const capped = hat === 'helm' || hat === 'helmfull' || hat === 'hat' || hat === 'straw' || hat === 'cap' || hat === 'pelt' || hat === 'feather' || hat === 'kerchief' || hoodish || hat === 'coif';
   if (s.hair && s.hair !== 'bald' && hat !== 'helmfull' && !hoodish && hat !== 'coif'){
-    const hl = (x) => { const side = (x - fx)/rx; return hcy - ry*.42 + Math.max(0, -side)*3.4 + (s.hair === 'wavy' || s.hair === 'long' ? .6 : 0); };
-    const extra = s.hair === 'curly' ? 1.4 : s.hair === 'crop' || s.hair === 'mohawk' ? .3 : .8;
-    solid(B, dir, put, (x, y) => { const u = (x - cx + .3)/(rx + extra), v = (y - hcy + .6)/(ry + extra); if (u*u + v*v > 1) return null; if (y > hl(x) && !(x < cx - rx*.55 && y < hcy + 4 && s.hair !== 'crop')) return null; const longish = /long|wavy|curly|tied|braids|bun/.test(s.hair); if (!head(x, y) && y > hcy - (longish ? -3 : 2)) return null;
-      if (s.hair === 'mohawk' && Math.abs(x - cx + .2) > 1.6) return y < hl(x) - 1 && (Math.round(x) + Math.round(y)) % 2 === 0 ? {nx: u, ny: v, dk: 2} : null;
-      if (s.hair === 'curly' && u*u + v*v > .8 && ((Math.round(x)*3 + Math.round(y)*5) % 4 === 0)) return null; return {nx: u*.9, ny: v*.9}; }, hr, 9, 0, 32, 0, 24);
-    if (s.hair === 'spiky' && !capped) for (const [sx, sy] of [[-4, 1], [-1, -1], [2, 0], [5, 2]]){ for (let k = 0; k < 3; k++) put(cx + sx + (k ? 0 : 0), hcy - ry + 1 + sy + k - 2, hr[k ? 1 : 0], 9); }
-    if (s.hair === 'mohawk' && !capped) for (let y = hcy - ry - 2; y < hcy - ry + 3; y++) for (let lx = Math.round(cx - 1); lx <= Math.round(cx + 1); lx++) put(lx, y, hr[lx < cx ? 0 : 1], 9);
-    if (s.hair === 'bun' && !capped) solid(B, dir, put, ell(cx - 2.6, hcy - ry + .4, 2.6, 2.2), hr, 9);
-    if (s.hair === 'braids') for (const sd of [-1, 1]){ const bx = cx + sd*(rx - .3) + (sd > 0 ? 1 : 0); for (let y = hcy + 2; y < hcy + 15; y++){ put(bx, y, hr[(y % 2) + (sd < 0 ? 1 : 0)], 9); put(bx + 1, y, hr[(y % 2) + 1 + (sd < 0 ? 1 : 0)], 9); } put(bx, hcy + 15, ramp('#a83a2a')[1], 9); }
-    // a fringe on the side the face turns from, so the brow line is not a straight cut
-    if (s.hair === 'wavy' || s.hair === 'long' || s.hair === 'curly') for (let k = 0; k < 3; k++) put(fx - 3 + k, hl(fx - 3 + k) + 1, hr[1], 9); }
-  else if (s.hair === 'bald' && F.old && !capped){ for (let y = hcy - 1; y < hcy + 3; y++) put(cx - rx + 1, y, hr[2], 9); }
+    const crown = [cx - 3, hcy - ry + 2];
+    /* the hairline: low on the brow by the face, sweeping back and down over the far side to the ear */
+    const part = (seed >>> 3) % 3, wave = s.hair === 'wavy' || s.hair === 'curly' || s.hair === 'long';
+    const hl = x => { const side = (x - fx)/rx; let y0 = ey - 7 - (s.hair === 'crop' ? 1 : 0) + (wave ? 1 : 0) + (F.fem ? 1 : 0);
+      if (side < -.3) y0 += (-.3 - side)*14; if (side > .55) y0 += (side - .55)*10;
+      return y0 + (wave || s.hair === 'tied' ? Math.round(Math.sin(x*.9 + part)*.8) : 0); };
+    const extra = s.hair === 'curly' ? 3 : s.hair === 'crop' || s.hair === 'mohawk' ? .6 : s.hair === 'spiky' ? 1 : 1.6;
+    const longish = /long|wavy|curly|tied|braids|bun/.test(s.hair);
+    const earX = cx - rx + 1.6, earY = hcy + 3;
+    solid(B, dir, put, (x, y) => { const u = (x - cx + .6)/(rx + extra), v = (y - hcy + 1.2)/(ry + extra); if (u*u + v*v > 1) return null;
+      if (y > hl(x) && !(longish && x < cx - rx*.5 && y < hcy + 9)) return null;
+      if (!longish && y > hcy - 3 && Math.abs(x - earX) < 3.4 && y < earY + 5) return null;      /* short hair leaves the ear */
+      if (!head(x, y) && y > hcy - (longish ? -6 : 4)) return null;
+      if (s.hair === 'mohawk' && Math.abs(x - cx + .4) > 3.2) return ((Math.round(x) + Math.round(y)) % 3 === 0) && y < hl(x) - 1 ? {nx: u, ny: v, dk: 3} : null;
+      if (s.hair === 'curly' && u*u + v*v > .82 && ((Math.round(x)*3 + Math.round(y)*5) % 5 < 2)) return null;
+      const r2 = Math.hypot(x - crown[0], y - crown[1])/(rx + extra), sheen = r2 > .42 && r2 < .6 && (x - cx)*ls > -2 && y < hcy - 2;
+      return {nx: u*.9, ny: v*.9, dk: sheen ? -1 : lockK(x, y, s.hair === 'curly' ? 3 : 0)}; }, hr, 9, 0, BUST_W, 0, 50);
+    if (s.hair === 'spiky' && !capped) for (const [sx, sy, sl] of [[-9, 3, -1], [-4, -1, -1], [1, -2, 0], [6, 0, 1], [10, 4, 1]]){ for (let k = 0; k < 6; k++){ const px = cx + sx + sl*k*.5, py = hcy - ry + 2 + sy - k; put(px, py, hr[k < 2 ? 2 : 1], 9); if (k < 4) put(px + 1, py, hr[k < 2 ? 3 : 2], 9); } }
+    if (s.hair === 'mohawk' && !capped) for (let y = hcy - ry - 4; y < hcy - ry + 6; y++) for (let lx = Math.round(cx - 2.4); lx <= Math.round(cx + 2.4); lx++) put(lx, y, hr[Math.min(4, (lx - cx)*ls > .5 ? 1 : 2) + lockK(lx, y, 1)], 9);
+    if (s.hair === 'bun' && !capped) solid(B, dir, put, (x, y) => { const o = ell(cx - 5, hcy - ry + 1, 5, 4.4)(x, y); return o ? {nx: o.nx, ny: o.ny, dk: lockK(x, y, 3)} : null; }, hr, 9);
+    if (s.hair === 'tied'){ /* the hair drawn back: a few combed lines towards the tie */
+      for (let k = 0; k < 4; k++) for (let t = 0; t < 1; t += .08){ const px = fx - 4 - t*(fx - 4 - (cx - rx)) , py = hl(fx - 4) - 1 + k*2.4 + t*(hcy + 3 - hl(fx - 4) - k*2.4)*.7; if (at(B, dir, px, py) === 9) put(px, py, hr[3], 9); } }
+    if (s.hair === 'braids') for (const sd of [-1, 1]){ const bx = cx + sd*(rx - .6) + (sd > 0 ? 1.4 : 0);
+      for (let y = hcy + 3; y < hcy + 30; y++){ const ph = (y + (sd > 0 ? 1 : 0)) % 4; for (let d = -1; d <= 1; d++){ const tt = ph < 2 ? (d === -1 ? 1 : d === 1 ? 3 : 2) : (d === 1 ? 1 : d === -1 ? 3 : 2); put(bx + d, y, hr[Math.min(4, tt + (sd*ls > 0 ? -1 : 0) + (ph === 3 ? 1 : 0))], 9); } }
+      for (let d = -1; d <= 1; d++){ put(bx + d, hcy + 30, ramp('#a83a2a')[1 + (d > 0 ? 1 : 0)], 9); } put(bx, hcy + 31, hr[2], 9); put(bx, hcy + 32, hr[3], 9); }
+    // a fringe on the brow, so the brow line is never a straight cut
+    if (s.hair === 'wavy' || s.hair === 'long' || s.hair === 'curly' || s.hair === 'crop') for (let k = -4; k < 5; k++){ const x = fx + k, y = hl(x); if ((k + part) % 3 === 0) put(x, y + 1, hr[2], 9); else if ((k + part) % 3 === 1) put(x, y + 1, hr[3], 9); } }
+  else if (s.hair === 'bald' && F.old && !capped){ for (let y = hcy - 1; y < hcy + 6; y++){ put(cx - rx + 2, y, hr[2], 9); put(cx - rx + 3, y, hr[3], 9); } }
+  else if (s.hair === 'bald' && !capped){ put(cx - 4, hcy - ry + 4, sk[0], 4); put(cx - 3, hcy - ry + 4, sk[0], 4); put(cx - 5, hcy - ry + 5, sk[0], 4); }      /* the scalp's shine */
   // 8. headgear
-  if (hat === 'hood' || hat === 'wimple'){ const hc = hat === 'wimple' ? LINEN : cl, fr = hat === 'wimple' ? 4.6 : 5.2;
-    solid(B, dir, put, (x, y) => { const o = ell(cx - .4, hcy + 1, rx + 2.4, ry + 2.6)(x, y); if (!o) return null; const u = (x - fx + .3)/fr, v = (y - hcy - 1.4)/(ry - .4); if (u*u + v*v < 1 && y > hcy - ry + 2.5) return null; return o; }, hc, 10, 0, 32, 0, 27);
-    for (let y = hcy - ry + 2; y < hcy + ry + 1; y++) for (let lx = 0; lx < BUST_W; lx++){ if (at(B, dir, lx, y) !== 10) continue; let edge = false; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1]]){ const z = at(B, dir, lx + dx, y + dy); if (z === 4 || z === 5 || z === 9 || z === 8) edge = true; } if (edge) put(lx, y, hc[3], 10); }
-    if (hat === 'hood') for (let k = 0; k < 3; k++) for (let j = -k; j <= 0; j++) put(cx - 2 + j - k, hcy - ry - 2 + k, hc[k ? 1 : 0], 10); }
-  else if (hat === 'helm' || hat === 'helmfull' || hat === 'coif'){ const mt = hat === 'coif' ? MAIL : METAL, low = hat === 'helmfull' ? hcy + ry - 1 : hcy - 2;
-    solid(B, dir, put, (x, y) => { const o = ell(cx, hcy, rx + 1, ry + 1)(x, y); if (!o || y > low) return null; return hat === 'coif' && (Math.round(x) + y) % 2 ? {nx: o.nx, ny: o.ny, dk: 1} : o; }, mt, 10);
-    if (hat === 'coif') solid(B, dir, put, (x, y) => { if (y < hcy || y > hcy + ry + 2) return null; const u = (x - cx)/(rx + 1); if (Math.abs(u) > 1 || Math.abs(u) < .64 && y < hcy + ry - 1) return null; return {nx: u, ny: .2, dk: (Math.round(x) + y) % 2}; }, MAIL, 10);
-    if (hat === 'helmfull'){ for (let lx = Math.round(fx - 4); lx <= Math.round(fx + 3); lx++){ put(lx, ey, EYE, 10); put(lx, ey + 1, METAL[3], 10); } put(fx + 3, ey - 1, METAL[0], 10); for (let y = ey + 3; y < hcy + ry - 1; y += 2) put(fx + .5, y, METAL[3], 10); }
-    else if (hat === 'helm'){ for (let y = hcy - 3; y < ey + 4; y++) put(fx + .2, y, METAL[y < hcy - 1 ? 1 : 2], 10); for (let lx = Math.round(cx - rx); lx <= Math.round(cx + rx); lx++) put(lx, hcy - 2, METAL[3], 10);
-      if (GR.brim) for (let lx = Math.round(cx - rx - 2); lx <= Math.round(cx + rx + 2); lx++){ put(lx, hcy - 2, METAL[lx < cx ? 1 : 2], 10); put(lx, hcy - 1, METAL[3], 10); } } }
+  if (hat === 'hood' || hat === 'wimple'){ const hc = hat === 'wimple' ? LINEN : cl, fr = hat === 'wimple' ? 9.4 : 10.6;
+    solid(B, dir, put, (x, y) => { const o = ell(cx - .8, hcy + 2, rx + 4.6, ry + 5.2)(x, y); if (!o) return null; const u = (x - fx + .6)/fr, v = (y - hcy - 3)/(ry - .6); if (u*u + v*v < 1 && y > hcy - ry + 5) return null; return {nx: o.nx, ny: o.ny, dk: ((Math.round(x)*2 + Math.round(y)) % 13 === 0) ? 1 : 0}; }, hc, 10, 0, BUST_W, 0, 54);
+    for (let y = hcy - ry + 4; y < chin + 3; y++) for (let lx = 0; lx < BUST_W; lx++){ if (at(B, dir, lx, y) !== 10) continue; let edge = false; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1]]){ const z = at(B, dir, lx + dx, y + dy); if (z === 4 || z === 5 || z === 9 || z === 8) edge = true; } if (edge){ put(lx, y, hc[3], 10); } }
+    if (hat === 'hood') for (let k = 0; k < 6; k++) for (let j = -Math.floor(k/1.4); j <= 0; j++) put(cx - 4 + j - k, hcy - ry - 3 + k, hc[k < 2 ? 0 : 1], 10); }
+  else if (hat === 'helm' || hat === 'helmfull' || hat === 'coif'){ const mt = hat === 'coif' ? MAIL : METAL, low = hat === 'helmfull' ? chin - 2 : hcy - 4;
+    solid(B, dir, put, (x, y) => { const o = ell(cx, hcy, rx + 2, ry + 2)(x, y); if (!o || y > low) return null; return hat === 'coif' && ((Math.round(x) + (y % 4 < 2 ? 0 : 1)) % 2 === 0) && y % 2 === 0 ? {nx: o.nx, ny: o.ny, dk: 1} : o; }, mt, 10);
+    if (hat === 'coif') solid(B, dir, put, (x, y) => { if (y < hcy || y > chin + 5) return null; const u = (x - cx)/(rx + 2); if (Math.abs(u) > 1 || Math.abs(u) < .64 && y < chin - 2) return null; return {nx: u, ny: .2, dk: ((Math.round(x) + (y % 4 < 2 ? 0 : 1)) % 2 === 0) && y % 2 === 0 ? 1 : 0}; }, MAIL, 10);
+    if (hat === 'helmfull'){ for (let lx = Math.round(fx - 8); lx <= Math.round(fx + 7); lx++){ put(lx, ey, hx('#140e18'), 10); put(lx, ey + 1, hx('#22182a'), 10); put(lx, ey + 2, METAL[3], 10); put(lx, ey - 1, METAL[0], 10); }
+      put(fx + 6, ey - 2, METAL[0], 10); for (let y = ey + 5; y < chin - 2; y += 3) for (const k of [-2, 0, 2]) put(fx + .5 + k, y, METAL[3], 10); for (let y = hcy - ry; y < ey - 1; y++) put(fx + .5, y, METAL[y < hcy - 6 ? 0 : 1], 10); }
+    else if (hat === 'helm'){ for (let y = hcy - 6; y < ey + 8; y++){ put(fx + .2, y, METAL[y < hcy - 2 ? 1 : 2], 10); put(fx + 1.2, y, METAL[3], 10); }
+      for (let lx = Math.round(cx - rx - 1); lx <= Math.round(cx + rx + 1); lx++){ if (at(B, dir, lx, hcy - 4) === 10){ put(lx, hcy - 4, METAL[3], 10); put(lx, hcy - 5, METAL[2], 10); } if ((lx - Math.round(cx)) % 5 === 0 && at(B, dir, lx, hcy - 5) === 10) put(lx, hcy - 5, METAL[0], 10); }
+      if (GR.brim) for (let lx = Math.round(cx - rx - 4); lx <= Math.round(cx + rx + 4); lx++){ put(lx, hcy - 4, METAL[(lx - cx)*ls > 0 ? 1 : 2], 10); put(lx, hcy - 3, METAL[3], 10); } } }
   else if (hat === 'hat' || hat === 'straw' || hat === 'feather' || hat === 'cap' || hat === 'kerchief' || hat === 'pelt'){ const hc = hat === 'pelt' ? FUR : hat === 'straw' ? ramp('#d8b860') : hat === 'kerchief' ? ramp(s.cloth === '#8a6a3a' ? '#c86a4a' : '#d8c8a0') : hat === 'cap' ? ramp('#5a4a3a') : ramp(s.cloth);
-    const crownY = hat === 'kerchief' || hat === 'cap' || hat === 'pelt' ? hcy - 3 : hcy - 4;
-    solid(B, dir, put, (x, y) => { const o = ell(cx - .2, hcy - 1, rx + .9, ry)(x, y); return o && y <= crownY ? o : null; }, hc, 10);
-    if (hat === 'hat' || hat === 'straw' || hat === 'feather'){ const by = crownY + 1; for (let lx = Math.round(cx - rx - 2.5); lx <= Math.round(cx + rx + 2.5); lx++){ put(lx, by, hc[lx < cx ? 1 : 2], 10); put(lx, by + 1, hc[3], 10); }
-      for (let lx = Math.round(cx - rx + 1); lx <= Math.round(cx + rx - 1); lx++) put(lx, crownY - 4, hc[0], 10);
-      for (let y = crownY - 4; y <= crownY; y++) for (let lx = Math.round(cx - rx + 1); lx <= Math.round(cx + rx - 1); lx++) if (!at(B, dir, lx, y) || at(B, dir, lx, y) !== 10) put(lx, y, hc[lx < cx - 2 ? 1 : lx > cx + 2 ? 2 : 1], 10);
-      if (hat === 'hat') for (let lx = Math.round(cx - rx + 1); lx <= Math.round(cx + rx - 1); lx++) put(lx, crownY - 1, ramp('#2a2018')[1], 10);
-      if (hat === 'feather') for (let k = 0; k < 6; k++){ put(cx - rx - k*.6, crownY - 2 - k, ramp('#e8e0c8')[k < 2 ? 1 : 0], 11); } }
-    if (hat === 'kerchief') put(cx - rx - 1, hcy - 1, hc[2], 10); }
-  if (s.mark === 'circlet' && hat !== 'helmfull' && !hoodish) for (let lx = Math.round(cx - rx + 1); lx <= Math.round(cx + rx - 1); lx++) put(lx, hcy - 4, lx === Math.round(fx) ? hx('#9ae8ff') : GILT[(lx % 2)], 11);
+    const crownY = hat === 'kerchief' || hat === 'cap' || hat === 'pelt' ? hcy - 6 : hcy - 8;
+    solid(B, dir, put, (x, y) => { const o = ell(cx - .4, hcy - 2, rx + 1.8, ry)(x, y); if (!o || y > crownY) return null; return {nx: o.nx, ny: o.ny, dk: hat === 'straw' && (Math.round(x) + y*2) % 4 === 0 ? 1 : hat === 'pelt' && (Math.round(x)*3 + y) % 5 === 0 ? 1 : 0}; }, hc, 10);
+    if (hat === 'hat' || hat === 'straw' || hat === 'feather'){ const by = crownY + 1; for (let lx = Math.round(cx - rx - 5); lx <= Math.round(cx + rx + 5); lx++){ put(lx, by, hc[(lx - cx)*ls > 0 ? 1 : 2], 10); put(lx, by + 1, hc[3], 10); }
+      for (let y = crownY - 8; y <= crownY; y++) for (let lx = Math.round(cx - rx + 2); lx <= Math.round(cx + rx - 2); lx++) if (at(B, dir, lx, y) !== 10) put(lx, y, hc[(lx - cx)*ls > 3 ? 1 : (lx - cx)*ls < -3 ? 2 : 1], 10);
+      for (let lx = Math.round(cx - rx + 2); lx <= Math.round(cx + rx - 2); lx++) put(lx, crownY - 8, hc[0], 10);
+      if (hat === 'hat') for (let k = 0; k < 2; k++) for (let lx = Math.round(cx - rx + 2); lx <= Math.round(cx + rx - 2); lx++) put(lx, crownY - 2 + k, ramp('#2a2018')[1 + k], 10);
+      if (hat === 'feather') for (let k = 0; k < 12; k++){ put(cx - rx - k*.6, crownY - 4 - k, ramp('#e8e0c8')[k < 3 ? 1 : 0], 11); if (k % 2) put(cx - rx - k*.6 - 1, crownY - 4 - k, ramp('#e8e0c8')[2], 11); } }
+    if (hat === 'kerchief'){ put(cx - rx - 2, hcy - 2, hc[2], 10); put(cx - rx - 3, hcy - 1, hc[3], 10); put(cx - rx - 2, hcy - 1, hc[2], 10); }
+    if (hat === 'cap') for (let lx = Math.round(fx - 2); lx <= Math.round(fx + 9); lx++){ put(lx, crownY + 1, hc[2], 10); put(lx, crownY + 2, hc[3], 10); } }
+  if (s.mark === 'circlet' && hat !== 'helmfull' && !hoodish) for (let lx = Math.round(cx - rx + 2); lx <= Math.round(cx + rx - 2); lx++){ const y = ey - 8 + (Math.abs(lx - fx) < 1 ? -1 : 0); put(lx, y, Math.abs(lx - fx) < 1 ? hx('#9ae8ff') : GILT[(lx % 2)], 11); put(lx, y + 1, Math.abs(lx - fx) < 1 ? hx('#4aa8d8') : GILT[2], 11); }
   // 9. a coloured outline: each edge pixel a deep shade of what it wraps, lighter above, darker below; none along the foot
   const D = B.d, out = new Uint8ClampedArray(D), W = B.w;
   for (let y = 0; y < B.h; y++) for (let x = 0; x < W; x++){ const i = (y*W + x)*4; if (D[i + 3]) continue; let best = -1, bi = 0;
@@ -214,30 +306,34 @@ export function paintBust(s, f = {}){
   // 10. a legendary's or an ancestral's glow round the whole bust (iq-m5-333): a soft halo on the bare wall beside it
   if (GR.glow){ const gc = hx(GR.glow === 'anc' ? '#ffcf5a' : '#f39a48'), O2 = new Uint8ClampedArray(out);
     for (let y = 0; y < B.h; y++) for (let x = 0; x < W; x++){ const i = (y*W + x)*4; if (out[i + 3]) continue; let d = 9;
-      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++){ const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= B.h) continue; if (out[(Y*W + X)*4 + 3]) d = Math.min(d, Math.max(Math.abs(dx), Math.abs(dy))); }
-      if (d <= 2){ O2[i] = gc[0]; O2[i + 1] = gc[1]; O2[i + 2] = gc[2]; O2[i + 3] = d === 1 ? 80 : 30; } }
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++){ const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= B.h) continue; if (out[(Y*W + X)*4 + 3]) d = Math.min(d, Math.max(Math.abs(dx), Math.abs(dy))); }
+      if (d <= 3){ O2[i] = gc[0]; O2[i + 1] = gc[1]; O2[i + 2] = gc[2]; O2[i + 3] = d === 1 ? 96 : d === 2 ? 52 : 22; } }
     B.d = O2; return B; }
   B.d = out; return B;
 }
+/* a lock's step along the hair's ramp: strands as bands that curve with the head, a lighter edge and a darker gap */
+function lockK(x, y, kind){ const ph = kind === 3 ? (Math.sin(x*.9) + Math.sin(y*.9))*.8 : kind === 2 ? x*.3 + Math.sin(y*.45)*.5 : kind === 1 ? x*.5 + y*.15 : x*.24 + Math.sin(y*.22 + x*.06)*1.2 + y*.07;
+  const fr = ph - Math.floor(ph); return fr < .16 ? -1 : fr > .8 ? 1 : 0; }
 /* the weapon in hand, standing up behind the far shoulder (iq-m5-333): by its kind, in its rarity's metal; top is the
-   shoulders' line (what is below it the shoulders cover) */
+   shoulders' line (what is below it the shoulders cover). Drawn at the old size, each pixel two, lit on its light side */
 const WMET = {com: R4('#d8dce4', '#a8aebc', '#767c8e', '#4a5062'), unc: R4('#e4ecf4', '#b8c4d4', '#8090a8', '#4c5870'), rar: R4('#dceaff', '#9ec0f0', '#5a80c0', '#2e4880'), epi: R4('#f0dcff', '#c8a0f0', '#8a5ac8', '#523080'), leg: R4('#ffe4b8', '#f3a85a', '#c0702a', '#7a4218'), anc: R4('#fff6c8', '#ffcf5a', '#c8962a', '#7a5418')};
 const WOOD = R4('#c89a62', '#9a6e40', '#6e4a28', '#462e18');
-function weaponBehind(put, kind, rar, top){ const M = WMET[rar] || WMET.com, P = 12;
-  const line = (x0, y0, x1, y1, c) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) put(x0 + (x1 - x0)*i/n, y0 + (y1 - y0)*i/n, c, P); };
-  if (kind === 'bow'){ for (let y = 4; y < top + 6; y++){ const t = (y - 4)/(top + 2), x = 3.5 + Math.sin(t*Math.PI)*-2.2 + 3; put(x, y, WOOD[y < 10 ? 0 : 1], P); put(x + 1, y, WOOD[2], P); } for (let y = 5; y < top + 4; y++) put(7.5 + (y - 5)*.02, y, hx('#e8e0c8'), P); return; }
-  if (kind === 'staff' || kind === 'wand'){ line(5, 4, 5, top + 6, WOOD[1]); line(6, 5, 6, top + 6, WOOD[2]); put(4, 3, M[0], P); put(5, 2, M[0], P); put(6, 3, M[1], P); put(5, 3, hx(rar === 'leg' || rar === 'anc' ? '#ffcf5a' : '#9ae8ff'), P); put(5, 4, M[2], P); return; }
-  if (kind === 'lute' || kind === 'harp'){ line(5, 8, 7, top + 4, WOOD[1]); put(4, 6, WOOD[0], P); put(5, 6, WOOD[2], P); put(4, 7, M[1], P); put(6, 7, M[1], P); return; }
-  if (kind === 'axe'){ line(8, 6, 6, top + 6, WOOD[1]); for (let y = 5; y < 11; y++) for (let x = 3; x < 8; x++) if (x - 3 > Math.abs(y - 8) - 1) put(x, y, M[x < 5 ? 0 : x < 7 ? 1 : 2], P); return; }
-  if (kind === 'mace' || kind === 'hammer' || kind === 'maul'){ line(7, 8, 6, top + 6, WOOD[1]); for (let y = 4; y < 9; y++) for (let x = 5; x < 10; x++) put(x, y, M[(x + y) % 3 === 0 ? 0 : x < 7 ? 1 : 2], P); if (kind === 'mace') put(9, 6, M[0], P); return; }
-  if (kind === 'spear' || kind === 'polearm' || kind === 'halberd'){ line(6, 6, 6, top + 6, WOOD[1]); put(6, 2, M[0], P); put(6, 3, M[0], P); put(5, 4, M[1], P); put(7, 4, M[2], P); put(6, 4, M[1], P); put(6, 5, M[2], P); return; }
-  if (kind === 'dagger'){ line(5, top - 4, 6, top + 2, M[1]); put(5, top - 5, M[0], P); line(4, top + 1, 7, top + 1, M[2]); line(6, top + 2, 6, top + 4, LEATHER[1]); return; }
+function weaponBehind(put0, kind, rar, top2, ls){ const M = WMET[rar] || WMET.com, P = 12, top = Math.round(top2/2);
+  const shade = c => [Math.max(6, c[0]*.8), Math.max(4, c[1]*.8), Math.max(10, c[2]*.82)];
+  const put = (x, y, c) => { if (!c) return; x = Math.round(x); y = Math.round(y); const a = ls < 0 ? c : shade(c), b = ls < 0 ? shade(c) : c; put0(x*2, y*2, a, P); put0(x*2, y*2 + 1, a, P); put0(x*2 + 1, y*2, b, P); put0(x*2 + 1, y*2 + 1, b, P); };
+  const line = (x0, y0, x1, y1, c) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) put(x0 + (x1 - x0)*i/n, y0 + (y1 - y0)*i/n, c); };
+  if (kind === 'bow'){ for (let y = 4; y < top + 6; y++){ const t = (y - 4)/(top + 2), x = 3.5 + Math.sin(t*Math.PI)*-2.2 + 3; put(x, y, WOOD[y < 10 ? 0 : 1]); put(x + 1, y, WOOD[2]); } for (let y = 5; y < top + 4; y++) put0(15 + (y - 5)*.04, y*2, hx('#e8e0c8'), P), put0(15 + (y - 5)*.04, y*2 + 1, hx('#d8d0b8'), P); return; }
+  if (kind === 'staff' || kind === 'wand'){ line(5, 4, 5, top + 6, WOOD[1]); line(6, 5, 6, top + 6, WOOD[2]); put(4, 3, M[0]); put(5, 2, M[0]); put(6, 3, M[1]); put(5, 3, hx(rar === 'leg' || rar === 'anc' ? '#ffcf5a' : '#9ae8ff')); put(5, 4, M[2]); return; }
+  if (kind === 'lute' || kind === 'harp'){ line(5, 8, 7, top + 4, WOOD[1]); put(4, 6, WOOD[0]); put(5, 6, WOOD[2]); put(4, 7, M[1]); put(6, 7, M[1]); return; }
+  if (kind === 'axe'){ line(8, 6, 6, top + 6, WOOD[1]); for (let y = 5; y < 11; y++) for (let x = 3; x < 8; x++) if (x - 3 > Math.abs(y - 8) - 1) put(x, y, M[x < 5 ? 0 : x < 7 ? 1 : 2]); return; }
+  if (kind === 'mace' || kind === 'hammer' || kind === 'maul'){ line(7, 8, 6, top + 6, WOOD[1]); for (let y = 4; y < 9; y++) for (let x = 5; x < 10; x++) put(x, y, M[(x + y) % 3 === 0 ? 0 : x < 7 ? 1 : 2]); if (kind === 'mace') put(9, 6, M[0]); return; }
+  if (kind === 'spear' || kind === 'polearm' || kind === 'halberd'){ line(6, 6, 6, top + 6, WOOD[1]); put(6, 2, M[0]); put(6, 3, M[0]); put(5, 4, M[1]); put(7, 4, M[2]); put(6, 4, M[1]); put(6, 5, M[2]); return; }
+  if (kind === 'dagger'){ line(5, top - 4, 6, top + 2, M[1]); put(5, top - 5, M[0]); line(4, top + 1, 7, top + 1, M[2]); line(6, top + 2, 6, top + 4, LEATHER[1]); return; }
   // a sword (and anything else with a blade): the hilt over the shoulder, its guard and pommel
-  line(7, top - 3, 6, top + 6, LEATHER[1]); line(4, top - 3, 10, top - 3, M[1]); put(7, top - 6, M[0], P); put(7, top - 5, LEATHER[2], P); put(7, top - 4, LEATHER[1], P);
-  if (rar === 'leg' || rar === 'anc') put(7, top - 6, hx('#ffcf5a'), P); }
+  line(7, top - 3, 6, top + 6, LEATHER[1]); line(4, top - 3, 10, top - 3, M[1]); put(7, top - 6, M[0]); put(7, top - 5, LEATHER[2]); put(7, top - 4, LEATHER[1]);
+  if (rar === 'leg' || rar === 'anc') put(7, top - 6, hx('#ffcf5a')); }
 
 /* ------------------------------------------------------------------ the rhythm of a face (blink, breath, speech) */
-const hs = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
 /* the frame of a bust at time t (seconds): its own blink every 3 to 5.5 s, a breath every 3.4 s or so, the mouth flapping
    while speaking (o.talk true) */
 export function frameAt(who, t, o = {}){ const h = hs(who), per = 3 + (h % 250)/100, ph = ((h >>> 8) % 1000)/1000*per, bt = (t + ph) % per;

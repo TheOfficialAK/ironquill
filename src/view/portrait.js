@@ -5,7 +5,7 @@
    expression (a keeper's by how the town and they feel about the Company, a hero's by mood). Framed on a little lit
    wall. Each frame is painted once into a small canvas and kept (a few hundred at most). View only. */
 import { liveDraw } from './framepace.js';      // something alive drawn: no quiet frame next (iq-m5-281)
-import { paintBust, specOf, specKey, frameAt, BUST_W, BUST_H } from './bustrig.js';
+import { paintBust, specOf, specKey, frameAt, BUST_W, BUST_H } from './bustrig.js';      /* (the rig paints at 64 x 72, iq-m5-334h) */
 import { folkLook } from './folklook.js';
 import { lookOf, coverOf } from './herolook.js';
 import { sexOf } from '../sim/life.js';
@@ -17,10 +17,20 @@ import { heroSub, SUBS_OF } from '../sim/subclasses.js';
 
 const CACHE = new Map(), CAP = 400;
 const mk = (w, h) => { const c = (typeof OffscreenCanvas !== 'undefined' && typeof document === 'undefined') ? new OffscreenCanvas(w, h) : document.createElement('canvas'); c.width = w; c.height = h; return c; };
-function canvasOf(spec, fr){ const key = specKey(spec) + '|' + fr.expr + fr.blink + fr.breath + fr.open + fr.dir; let c = CACHE.get(key);
+/* a bust's frame as a canvas: at the rig's own size (64 x 72), or for the small places (a list's row, a counter, a face
+   among several) at half, each pixel the average of four (iq-m5-334h), so a small face keeps its features */
+function canvasOf(spec, fr, half){ const key = specKey(spec) + '|' + fr.expr + fr.blink + fr.breath + fr.open + fr.dir + (half ? 'h' : ''); let c = CACHE.get(key);
   if (c){ CACHE.delete(key); CACHE.set(key, c); return c; }
-  const B = paintBust(spec, fr); c = mk(BUST_W, BUST_H); const q = c.getContext('2d'), im = q.createImageData(BUST_W, BUST_H); im.data.set(B.d); q.putImageData(im, 0, 0);
+  const B = paintBust(spec, fr); let d = B.d, w = BUST_W, h = BUST_H;
+  if (half){ w = BUST_W >> 1; h = BUST_H >> 1; const o = new Uint8ClampedArray(w*h*4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ let r = 0, gg = 0, b = 0, a = 0;
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]){ const i = ((y*2 + dy)*BUST_W + x*2 + dx)*4, al = d[i + 3]; r += d[i]*al; gg += d[i + 1]*al; b += d[i + 2]*al; a += al; }
+      const j = (y*w + x)*4; if (a >= 255*2){ o[j] = r/a; o[j + 1] = gg/a; o[j + 2] = b/a; o[j + 3] = 255; } }
+    d = o; }
+  c = mk(w, h); const q = c.getContext('2d'), im = q.createImageData(w, h); im.data.set(d); q.putImageData(im, 0, 0);
   CACHE.set(key, c); if (CACHE.size > CAP) CACHE.delete(CACHE.keys().next().value); return c; }
+/* the size a portrait takes in the interface at z 1 (the old bust's): z 2 shows the rig's every pixel */
+export const PORTRAIT_W = 32, PORTRAIT_H = 36;
 
 /* ------------------------------------------------------------------ specs */
 const FEM_HAIR = ['long', 'tied', 'bun', 'braids', 'wavy', 'curly'];
@@ -66,12 +76,11 @@ function backdrop(g, x, y, W, H, tint){ g.fillStyle = '#0c0a12'; g.fillRect(x - 
   g.fillStyle = 'rgba(8,6,14,.28)'; g.fillRect(x + Math.round(W*.72), y, W - Math.round(W*.72), H); g.fillStyle = 'rgba(8,6,14,.22)'; g.fillRect(x, y + H - Math.round(H*.16), W, Math.round(H*.16)); }
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())/1000;
 /* a bust at (x, y), z times its size; o: {expr, talk, dir, frame (false: no wall), tint, t}. Returns its width. */
-export function bust(g, spec, who, x, y, z, o = {}){ z = z || 1; if (o.t == null) liveDraw(); const W = BUST_W*z, H = BUST_H*z, fr = frameAt(who || specKey(spec), o.t != null ? o.t : now(), o);
+export function bust(g, spec, who, x, y, z, o = {}){ z = z || 1; if (o.t == null) liveDraw(); const W = PORTRAIT_W*z, H = PORTRAIT_H*z, fr = frameAt(who || specKey(spec), o.t != null ? o.t : now(), o);
   if (o.frame !== false) backdrop(g, x, y, W, H, o.tint);
-  const c = canvasOf(spec, fr); g.save(); g.beginPath(); g.rect(x, y, W, H); g.clip(); g.imageSmoothingEnabled = false; g.drawImage(c, x, y, W, H); g.restore();
+  const c = canvasOf(spec, fr, z < 2); g.save(); g.beginPath(); g.rect(x, y, W, H); g.clip(); g.imageSmoothingEnabled = false; g.drawImage(c, x, y, W, H); g.restore();
   if (o.frame !== false){ g.strokeStyle = o.ring || '#6a5a3a'; g.lineWidth = 1; g.strokeRect(x - .5, y - .5, W + 1, H + 1); } return W; }
-/* one of the townsfolk's portraits (the old call: s 2 is the usual card size, a bust at 1x) */
-export function portrait(g, p, x, y, s, look, o = {}){ const z = Math.max(1, Math.round((s || 2)/2)); if (!p) return BUST_W*z; return bust(g, folkSpec(p), p.id || p.name, x, y, z, o); }
+/* one of the townsfolk's portraits (the old call: s 2 is the usual card size, a bust at 1x; s 4 the rig's full size) */
+export function portrait(g, p, x, y, s, look, o = {}){ const z = Math.max(1, Math.round((s || 2)/2)); if (!p) return PORTRAIT_W*z; return bust(g, folkSpec(p), p.id || p.name, x, y, z, o); }
 /* a hero's portrait (layers: view/gearart.js heroLayers, for the helm) */
 export function heroPortrait(g, h, layers, x, y, z, o = {}){ return bust(g, heroSpec(h, layers), h.name, x, y, z, o); }
-export const PORTRAIT_W = BUST_W, PORTRAIT_H = BUST_H;

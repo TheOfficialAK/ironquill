@@ -106,10 +106,11 @@ export function questCard(h, g, x, y, w, ht, closeBtn){
   B.push({h: 12, draw: by => { h.tipT(g, e.kind, x + 10, by, e.main ? GOLD : FAINT, 'left', e.tip); h.tipT(g, word, x + w - 30, by, GROUP_COL[e.group] || DIM, 'right', e.group === 'waiting' || waitsIn(e) ? 'questWait' : 'questGroup:' + e.group); }});
   B.push(h.tb(g, e.title, x + 10, w - 20, GOLD, 4));
   // the giver: a portrait, who they are, and their own words
-  if (e.giver){ const p = personById(e.giver.id) || e.giver.folk, sub = wrap([`${e.giver.role} of ${e.giver.placeName}${e.giver.runs ? `, keeps the ${e.giver.runs}` : ''}`, e.giver.feel].filter(Boolean).join(' · '), w - 64), say = e.say ? wrap(`"${e.say}"`, w - 64) : [];
-    const ph = Math.max(38, 12 + sub.length*10 + say.length*10 + 2), gx = e.state === 'done' ? 'smile' : e.state === 'lapsed' || e.state === 'failed' ? 'frown' : live ? 'worried' : 'neutral';      // the giver's face by how the quest stands (iq-m5-185)
-    B.push({h: ph + 4, draw: by => { portrait(g, p, x + 10, by, 2, null, {expr: gx}); h.tipHit(x + 8, by - 2, 36, 40, 'questGiver'); T(g, e.giver.name, x + 52, by, CREAM); sub.forEach((l, i) => T(g, l, x + 52, by + 10 + i*10, FAINT));
-      say.forEach((l, i) => T(g, l, x + 52, by + 12 + sub.length*10 + i*10, DIM)); }}); }
+  if (e.giver){ const z = w >= 260 ? 2 : 1, PW = 32*z, PH = 36*z, tx = x + 10 + PW + 10;      /* (the giver at the portrait's full size where the card is wide, iq-m5-334h) */
+    const p = personById(e.giver.id) || e.giver.folk, sub = wrap([`${e.giver.role} of ${e.giver.placeName}${e.giver.runs ? `, keeps the ${e.giver.runs}` : ''}`, e.giver.feel].filter(Boolean).join(' · '), x + w - 10 - tx), say = e.say ? wrap(`"${e.say}"`, x + w - 10 - tx) : [];
+    const ph = Math.max(PH + 2, 12 + sub.length*10 + say.length*10 + 2), gx = e.state === 'done' ? 'smile' : e.state === 'lapsed' || e.state === 'failed' ? 'frown' : live ? 'worried' : 'neutral';      // the giver's face by how the quest stands (iq-m5-185)
+    B.push({h: ph + 4, draw: by => { portrait(g, p, x + 10, by, 2*z, null, {expr: gx}); h.tipHit(x + 8, by - 2, PW + 4, PH + 4, 'questGiver'); T(g, e.giver.name, tx, by, CREAM); sub.forEach((l, i) => T(g, l, tx, by + 10 + i*10, FAINT));
+      say.forEach((l, i) => T(g, l, tx, by + 12 + sub.length*10 + i*10, DIM)); }}); }
   else B.push(h.tb(g, e.why || '', x + 10, w - 20, DIM, 4, e.tip));
   // a choice waiting now
   if (live && e.ask){ sect(h, g, x, B, 'A CHOICE TO MAKE', 'questChoice'); B.push(h.tb(g, e.ask.text, x + 10, w - 20, CREAM, 4)); choiceBlocks(h, g, x, w, B, e.key, e.ask); }

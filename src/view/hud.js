@@ -1229,47 +1229,64 @@ export class Hud {
     { const fp = formOf(hh); if (fp && hh.formSeen === fp) markSeen(['form:' + n + ':' + fp]); }      // their higher form's moment, seen on their page (the HEROES dot clears, iq-m5-319)
     const out = new Set(awayNames(G)), lv = hh.lv || 1, hurt = injured(G, hh), q = squadOf(G, n), inCo = fixCompany(G).members.includes(n);
     panel(g, x, y, w, h, fullName(n, hh).toUpperCase()); closeBtn(); const B = [];      // the founders' full names (iq-m5-137)
-    // class, level and the bar to the next
-    // their portrait (iq-m5-185): the bust, blinking and breathing, its face by their mood; then the calling and level
-    B.push({h: 40, draw: by => { const bx = x + 50, cl = hh.cls[0].toUpperCase() + hh.cls.slice(1); heroPortrait(g, Object.assign({name: n}, hh), heroLayers(Object.assign({name: n}, hh)), x + 10, by, 1, {expr: hurt ? 'worried' : exprOfMood(hh.mood)}); { const ws = wholeSetOf(hh); if (ws && SETS[ws]){ g.strokeStyle = SETS[ws].col; g.lineWidth = 1; g.strokeRect(x + 9.5, by - .5, 33, 37); this.tipHit(x + 8, by - 2, 36, 40, 'setMark'); } }      /* (the portrait in its whole set's frame, iq-m5-305) */ this.tipHit(x + 8, by - 2, 36, 40, 'portraits');
-      // the calling, its path beside it in the path's colour (a tap: what the path is) and the level (iq-m5-315); with no room beside the next level's share, the path goes under the bar
-      const CP = callingParts(hh), pct = lv < 100 ? `${Math.round(100*(hh.xp || 0)/xpNeed(lv))}% TO LV ${lv + 1}` : '', sep = ' · ', low = CP.sub && bx + textWidth(cl + sep + CP.sub) + 6 + textWidth(`LV ${lv}`) + 8 > x + w - 26 - textWidth(pct);
-      let lx = bx + this.tipT(g, cl, bx, by + 4, CREAM, 'left', 'class:' + hh.cls);      // the calling's word opens its tip (iq-m5-066)
-      if (CP.sub && !low){ lx += T(g, sep, lx, by + 4, FAINT); lx += this.tipT(g, CP.sub, lx, by + 4, PATH_COL, 'left', CP.tip); }
-      this.tipT(g, `LV ${lv}`, lx + 6, by + 4, GOLD, 'left', 'level');
-      if (CP.sub && low) this.tipT(g, CP.sub, bx, by + 24, PATH_COL, 'left', CP.tip);
-      else if (CP.form) this.tipT(g, fit(formLine(hh), x + w - 10 - bx), bx, by + 24, FAINT, 'left', 'sub:' + CP.id);      /* (a higher form: the path's own name under the bar, iq-m5-319) */
-      if (pct) this.tipT(g, pct, x + w - 26, by + 4, DIM, 'right', 'xp');
-      g.fillStyle = '#121018'; g.fillRect(bx, by + 15, x + w - 10 - bx, 4); g.fillStyle = '#8fd46a'; g.fillRect(bx + 1, by + 16, Math.round((x + w - 12 - bx)*(lv >= 100 ? 1 : Math.min(1, (hh.xp || 0)/xpNeed(lv)))), 2); }});
+    /* the head of the page (iq-m5-334h, the user: "the hero page still looks messy"): the portrait at the rig's full
+       size on the left; beside it the calling and path with the level, the bar to the next, one plain line of where they
+       are, whether they are ready and their mood, and the stress; each part its own tip */
+    { const PW = 32, PH = 36, bx = x + 10 + PW + 10, cw = x + w - 10 - bx, CP = callingParts(hh), lvT = `LV ${lv}`, sep = ' · ';
+      const pct = lv < 100 ? `${Math.round(100*(hh.xp || 0)/xpNeed(lv))}% of the way to level ${lv + 1}` : 'At the top level';
+      const subBeside = CP.sub && textWidth(CP.cls + sep + CP.sub) + 8 + textWidth(lvT) <= cw;
+      const hrs = Math.max(1, Math.round(((hh.injuredUntil || 0) - G.clock)/HOUR)), up = t => t.charAt(0).toUpperCase() + t.slice(1);
+      const segs = [[inCo ? 'In the Company' : q ? `In ${q.name}` : 'At the hall', '#a8b8e8', inCo ? 'company' : q ? 'followSquad' : 'jobs', !inCo && q ? () => this.followSquadOn(q.id) : null],
+        hurt ? [`Wounded, heals in ${hrs} h`, '#ffb070', 'wounded'] : heldByGear(G, n) ? [up(wornLine(G, n)), '#e8c890', 'worn'] : wornLine(G, n) ? ['Ready, light wear', GREEN, 'mending'] : ['Ready', GREEN, 'ready']];
+      { const cl0 = hurt && careLine(G, hh); if (cl0) segs.push([up(cl0), '#a8d8c8', 'bandaged']); }      // dressed or dosed on the road (sim/care.js)
+      segs.push([`Mood: ${moodWord(hh.mood || 0).toLowerCase()}`, DIM, 'mood']);
+      // the line laid out part by part, wrapping between parts (a part too long for a line wraps on its own)
+      const SL = []; { let cur = [], cx0 = 0; for (const sg of segs){ const pieces = textWidth(sg[0]) > cw ? wrap(sg[0], cw) : [sg[0]];
+        for (const pc of pieces){ const pw = textWidth(pc), need = (cur.length ? textWidth(sep) : 0) + pw; if (cur.length && cx0 + need > cw){ SL.push(cur); cur = []; cx0 = 0; }
+          const gap = cur.length && cur[cur.length - 1][2] !== sg ? textWidth(sep) : cur.length ? textWidth(' ') : 0; cur.push([pc, cx0 + gap, sg]); cx0 += gap + pw; } } if (cur.length) SL.push(cur); }
+      const two = SUBS_OF[hh.cls] || [], hint = !heroSub(hh) && !subReady(hh) && two.length ? wrap(`A path at level 10: ${two.map(sb => SUBS[sb][0]).join(' or ')}`, cw) : [];
+      const formL = CP.form ? [fit(formLine(hh), cw)] : [];
+      const H0 = 12 + (CP.sub && !subBeside ? 11 : 0) + formL.length*11 + 8 + 11 + SL.length*11 + 12 + hint.length*10;
+      B.push({h: Math.max(PH, H0) + 6, draw: by => {
+        heroPortrait(g, Object.assign({name: n}, hh), heroLayers(Object.assign({name: n}, hh)), x + 10, by, 1,      /* (the old size, the new drawing: the user, 25 Nov, "the size was ok, just the drawing was poor") */ {expr: hurt ? 'worried' : exprOfMood(hh.mood)});
+        { const ws = wholeSetOf(hh); if (ws && SETS[ws]){ g.strokeStyle = SETS[ws].col; g.lineWidth = 1; g.strokeRect(x + 8.5, by - 1.5, PW + 3, PH + 3); this.tipHit(x + 8, by - 2, PW + 4, PH + 4, 'setMark'); } }      /* (the portrait in its whole set's frame, iq-m5-305) */
+        this.tipHit(x + 8, by - 2, PW + 4, PH + 4, 'portraits');
+        let yy = by + 1, lx = bx + this.tipT(g, CP.cls, bx, yy, CREAM, 'left', 'class:' + hh.cls);      // the calling's word opens its tip (iq-m5-066)
+        if (CP.sub && subBeside){ lx += T(g, sep, lx, yy, FAINT); this.tipT(g, CP.sub, lx, yy, PATH_COL, 'left', CP.tip); }
+        this.tipT(g, lvT, x + w - 10, yy, GOLD, 'right', 'level'); yy += 12;
+        if (CP.sub && !subBeside){ this.tipT(g, fit(CP.sub, cw), bx, yy - 1, PATH_COL, 'left', CP.tip); yy += 11; }
+        for (const l of formL){ this.tipT(g, l, bx, yy - 1, FAINT, 'left', 'sub:' + CP.id); yy += 11; }      /* (a higher form: the path's own name, iq-m5-319) */
+        g.fillStyle = '#121018'; g.fillRect(bx, yy, cw, 4); g.fillStyle = '#8fd46a'; g.fillRect(bx + 1, yy + 1, Math.round((cw - 2)*(lv >= 100 ? 1 : Math.min(1, (hh.xp || 0)/xpNeed(lv)))), 2); yy += 7;
+        this.tipT(g, pct, bx, yy, FAINT, 'left', 'xp'); yy += 12;
+        for (const line of SL){ line.forEach(([pc, ox, sg], j) => { const px = bx + ox; if (j && line[j - 1][2] !== sg) T(g, sep, px - textWidth(sep), yy, FAINT); T(g, pc, px, yy, sg[1]);
+            if (sg[3]) this.hits.push({x: px - 2, y: yy - 3, w: textWidth(pc) + 4, h: 14, fn: sg[3], tip: sg[2]}); else this.tipHit(px - 2, yy - 2, textWidth(pc) + 4, 12, sg[2]); }); yy += 11; }
+        stressBar(this, g, bx, yy + 1, cw, hh.stress || 0); yy += 12;      // stress beside the mood (sim/stress.js, iq-m5-190)
+        hint.forEach((l, i) => this.tipT(g, l, bx, yy + i*10, FAINT, 'left', 'subclass')); }}); }
     { const cq = captainOfSquad(G, n); if (cq) B.push(this.tb(g, `Captain of ${cq.name}: they lead its heroes on its standing orders.`, x + 10, w - 20, GOLD, 2, 'captain')); }      // a squad's captain (iq-m5-324a)
-    // the hero's path (iq-m5-066, part B): the subclass taken, or the choice once at level 10
-    { const sb = heroSub(hh), two = SUBS_OF[hh.cls] || [];
-      if (sb){}      /* (the path taken is named beside the calling on the top line, iq-m5-315) */
-      else if (subReady(hh)) B.push({h: 24, draw: by => { const bw = w - 20, t = `CHOOSE A PATH: ${two.map(s => SUBS[s][0].toUpperCase()).join(' OR ')}`;
-        nine(g, 'plate', x + 10, by, bw, 20, 4); T(g, fit(t, bw - 8), x + 10 + bw/2, by + 7, GOLD, 'center'); this.hits.push({x: x + 10, y: by, w: bw, h: 20, fn: () => { m.pop = {k: 'sub'}; }}); }});
-      else if (two.length) B.push({h: 14, draw: by => this.tipT(g, `A PATH AT LEVEL 10: ${two.map(s => SUBS[s][0].toUpperCase()).join(' OR ')}`, x + 10, by, DIM, 'left', 'subclass')}); }
-    // chips: where, ready or wounded, mood, traits (tap a trait for what it means); a squad's chip follows it on the map (iq-m5-071)
-    { const hrs = Math.max(1, Math.round(((hh.injuredUntil || 0) - G.clock)/HOUR));
-      const chips = [[inCo ? 'IN THE COMPANY' : q ? `IN ${q.name.toUpperCase()}` : 'AT THE HALL', '#a8b8e8', '#1e2238', !inCo && q ? () => this.followSquadOn(q.id) : null, inCo ? 'company' : q ? 'followSquad' : 'jobs'], hurt ? [`WOUNDED · HEALS IN ${hrs} H`, '#ffb070', '#2e2016', null, 'wounded'] : heldByGear(G, n) ? [wornLine(G, n).toUpperCase(), '#e8c890', '#2a2418', null, 'worn'] : wornLine(G, n) ? ['READY · LIGHT WEAR', GREEN, '#1e2a1a', null, 'mending'] : ['READY', GREEN, '#1e2a1a', null, 'ready'], [`MOOD: ${moodWord(hh.mood || 0).toUpperCase()}`, DIM, '#16131e', null, 'mood']];
-      { const cl = hurt && careLine(G, hh); if (cl) chips.push([cl.toUpperCase(), '#a8d8c8', '#16262a', null, 'bandaged']); }      // dressed or dosed on the road (sim/care.js)
-      for (const t of traitsOf(Object.assign({name: n}, hh))) if (TRAITS[t]) chips.push([TRAITS[t][0].toUpperCase() + (SCARS[t] && (hh.scarCare || {})[t] ? ' · TENDED' : ''), '#e8c890', '#2a2418', null, (SCARS[t] ? 'scar:' : 'trait:') + t]);
-      for (const [k, nm] of earnedOf(hh)) chips.push([nm.toUpperCase(), k.startsWith('fear:') ? '#ffb070' : '#d8e8a0', k.startsWith('fear:') ? '#2e2016' : '#1e2618', null, k]);      // honours, a kept virtue, a fear (sim/stress.js, iq-m5-190)
-      if (hh.drilled) chips.push([hh.drilled >= DRILL.cap ? 'DRILLED IN FULL' : `DRILLED ${hh.drilled} OF ${DRILL.cap}`, '#b8d8a8', '#1a241a', null, 'drill']);      // the towns' training yards (sim/people.js DRILL)
-      if (hh.scrip && hh.scrip.stamps && hh.scrip.stamps.length) chips.push([hh.scrip.badge ? 'PILGRIM\'S BADGE' : 'PILGRIM\'S SCRIP', '#d8c8f0', '#22192e', null, 'pilgrimsway']);      // the Pilgrims' Way (sim/pilgrims.js, iq-m5-116)
-      const rows = []; let cur = [], cw = 0; for (const c of chips){ const tw = textWidth(c[0]) + 8; if (cw + tw > w - 20 && cur.length){ rows.push(cur); cur = []; cw = 0; } cur.push(c); cw += tw + 4; } if (cur.length) rows.push(cur);
-      B.push({h: rows.length*14 + 4, draw: by => rows.forEach((r, ri) => { let cx = x + 10; for (const c of r){ const tw = textWidth(c[0]) + 8; g.fillStyle = c[2]; g.fillRect(cx, by + ri*14, tw, 12); T(g, c[0], cx + 4, by + ri*14 + 3, c[1]);
-        if (c[3]) this.hits.push({x: cx, y: by + ri*14 - 1, w: tw, h: 14, fn: c[3], tip: c[4]}); else this.tipHit(cx, by + ri*14 - 1, tw, 14, c[4]); cx += tw + 4; } })});
-      B.push({h: 14, draw: by => stressBar(this, g, x + 10, by, w - 20, hh.stress || 0)});      // stress beside the mood (sim/stress.js, iq-m5-190)
-      // the hero's stats in words (sim/herostats.js, M6.6): Strength, Dexterity, Intellect, Will, Vitality
-      { const S = statsOf(Object.assign({}, hh)), items = HSTATS.map(k => [`${STAT_NAME[k].toUpperCase()} ${statWord(S[k]).toUpperCase()}`, k]), rows2 = []; let cur2 = [], cw2 = 0;
-        for (const it of items){ const tw = textWidth(it[0]) + 10; if (cw2 + tw > w - 20 && cur2.length){ rows2.push(cur2); cur2 = []; cw2 = 0; } cur2.push(it); cw2 += tw; } if (cur2.length) rows2.push(cur2);
-        B.push({h: rows2.length*11 + 3, draw: by => rows2.forEach((r, ri) => { let cx = x + 10; for (const [s, k] of r){ this.tipT(g, s, cx, by + ri*11, DIM, 'left', 'stat:' + k); cx += textWidth(s) + 10; } })}); }
+    // the hero's path (iq-m5-066, part B): the choice once at level 10 (the path taken is named beside the calling)
+    { const two = SUBS_OF[hh.cls] || [];
+      if (!heroSub(hh) && subReady(hh)) B.push({h: 24, draw: by => { const bw = w - 20, t = `CHOOSE A PATH: ${two.map(s => SUBS[s][0].toUpperCase()).join(' OR ')}`;
+        nine(g, 'plate', x + 10, by, bw, 20, 4); T(g, fit(t, bw - 8), x + 10 + bw/2, by + 7, GOLD, 'center'); this.hits.push({x: x + 10, y: by, w: bw, h: 20, fn: () => { m.pop = {k: 'sub'}; }}); }}); }
+    // traits and honours only, as small chips that wrap (tap one for what it means)
+    { const chips = [];
+      for (const t of traitsOf(Object.assign({name: n}, hh))) if (TRAITS[t]) chips.push([TRAITS[t][0] + (SCARS[t] && (hh.scarCare || {})[t] ? ', tended' : ''), '#e8c890', '#2a2418', (SCARS[t] ? 'scar:' : 'trait:') + t]);
+      for (const [k, nm] of earnedOf(hh)) chips.push([nm, k.startsWith('fear:') ? '#ffb070' : '#d8e8a0', k.startsWith('fear:') ? '#2e2016' : '#1e2618', k]);      // honours, a kept virtue, a fear (sim/stress.js, iq-m5-190)
+      if (hh.drilled) chips.push([hh.drilled >= DRILL.cap ? 'Drilled in full' : `Drilled ${hh.drilled} of ${DRILL.cap}`, '#b8d8a8', '#1a241a', 'drill']);      // the towns' training yards (sim/people.js DRILL)
+      if (hh.scrip && hh.scrip.stamps && hh.scrip.stamps.length) chips.push([hh.scrip.badge ? 'Pilgrim\'s badge' : 'Pilgrim\'s scrip', '#d8c8f0', '#22192e', 'pilgrimsway']);      // the Pilgrims' Way (sim/pilgrims.js, iq-m5-116)
+      const rows = []; let cur = [], cw = 0; for (const c of chips){ const tw = Math.min(w - 20, textWidth(c[0]) + 6); if (cw + tw > w - 20 && cur.length){ rows.push(cur); cur = []; cw = 0; } cur.push(c); cw += tw + 3; } if (cur.length) rows.push(cur);
+      if (rows.length) B.push({h: rows.length*14 + 2, draw: by => rows.forEach((r, ri) => { let cx = x + 10; for (const c of r){ const tw = Math.min(w - 20, textWidth(c[0]) + 6); g.fillStyle = c[2]; g.fillRect(cx, by + ri*14, tw, 12); T(g, fit(c[0], tw - 6), cx + 3, by + ri*14 + 3, c[1]);
+        this.tipHit(cx, by + ri*14 - 1, tw, 14, c[3]); cx += tw + 3; } })}); }
+    // the hero's stats (sim/herostats.js, M6.6): a grid of columns, each its name over its word; never a word on its own line
+    { const S = statsOf(Object.assign({}, hh)), items = HSTATS.map(k => [STAT_NAME[k].toUpperCase(), statWord(S[k]), k]), CW0 = (w - 20)/5;
+      const per = items.every(([a, b]) => Math.max(textWidth(a), textWidth(b)) <= CW0 - 4) ? 5 : 3, CWn = (w - 20)/per, rws = Math.ceil(items.length/per);
+      B.push({h: rws*22 + 2, draw: by => items.forEach(([a, b, k], i) => { const cx = x + 10 + (i % per)*CWn, cy = by + Math.floor(i/per)*22; g.fillStyle = '#16131e'; g.fillRect(cx, cy - 1, CWn - 3, 20);
+        T(g, a, cx + 3, cy + 1, FAINT); T(g, b, cx + 3, cy + 10, CREAM); this.tipHit(cx, cy - 2, CWn - 3, 22, 'stat:' + k); })}); }
       // loyalty (sim/loyalty.js, M6.6): never the founders or seats 5 and 6; a hero near its floor asks for a word or a raise
       if (hasLoyalty(G, n)){ const lv0 = loyaltyOf(G, n), ask = G.realm.loyal && G.realm.loyal.ask && G.realm.loyal.ask.hero === n;
         B.push({h: 12, draw: by => { const lw = this.tipT(g, 'LOYALTY', x + 10, by, FAINT, 'left', 'loyalty'); this.tipT(g, loyalWord(lv0).toUpperCase(), x + 16 + lw, by, lv0 >= 60 ? GREEN : lv0 >= 40 ? DIM : '#ffb070', 'left', 'loyalty'); }});
         if (ask){ const api = {spend, wage: heroWage, reserve};
           B.push(this.tb(g, `${n} would like a word with you, or better pay.`, x + 10, w - 20, '#ffd890', 2, 'loyalAsk'));
-          B.push({h: 26, draw: by => { let cx = x + 10; for (const [lab, c] of [['A WORD', 'word'], ['A RAISE', 'raise'], ['NOT NOW', 'no']]){ cx += chip(this, g, cx, by + 4, lab, () => { const e = answerLoyal(G, c, api, 'you'); if (e) this.note = {text: e + '.', t: 0}; }) + 8; this.withTip('loyalAsk'); } }}); } } }
+          B.push({h: 26, draw: by => { let cx = x + 10; for (const [lab, c] of [['A WORD', 'word'], ['A RAISE', 'raise'], ['NOT NOW', 'no']]){ cx += chip(this, g, cx, by + 4, lab, () => { const e = answerLoyal(G, c, api, 'you'); if (e) this.note = {text: e + '.', t: 0}; }) + 8; this.withTip('loyalAsk'); } }}); } }
     // the paper doll: the hero in the middle, the ten pieces round them; a slot marked with an arrow has a better piece in the stash
     const LEFT = ['helm', 'chest', 'gloves', 'boots', 'trinket'], RIGHT = ['weapon', 'offhand', 'amulet', 'ring', 'ring2'], gear = hh.gear || {};
     const better = sl => { const cur = gear[sl], c = slotChoices(G, n, sl).find(q => (q.from === 'stash' || q.from === 'pack') && q.up > score(cur, hh.cls)*.02); return c ? c.it : null; };      // a better piece in the stash or the pack (sim/gear.js)
@@ -1277,14 +1294,14 @@ export class Hud {
     const SR = Math.max(30, this.thumb());      // (the slots a thumb's tap apart, iq-m5-215)
     // (13 Nov, the user: "close up this sheet so everything will always fit on 1 page ... the equipment section since there
     // are gaps"): the five pieces each side in two columns, three rows a thumb apart, instead of one column of five
-    const GR = 3, GC = 52, at = i => [i & 1, i >> 1];
+    const GR = 3, GC = 34, at = i => i < 3 ? [0, i] : [1, i - 2.5];      /* (balanced either side, iq-m5-334h: three at the edge, two between them and the hero, set halfway between the rows) */
     B.push({h: GR*SR + 12, draw: by => { g.fillStyle = '#16131e'; g.fillRect(x + 8, by, w - 16, GR*SR + 8);
-      const slot = (sl, sx, sy, inR) => { const it = gear[sl]; blit(g, 'bslot', sx, sy); if (it){ if (frameFor(it)) blit(g, 'bring_' + frameFor(it), sx, sy); blit(g, itemIcon(it), sx + 5, sy + 5); if (inR) T(g, String(it.power), sx - 3, sy + 17, CREAM, 'right'); else T(g, String(it.power), sx + 29, sy + 17, CREAM); }
+      const slot = (sl, sx, sy, inR) => { const it = gear[sl]; blit(g, 'bslot', sx, sy); if (it){ if (frameFor(it)) blit(g, 'bring_' + frameFor(it), sx, sy); blit(g, itemIcon(it), sx + 5, sy + 5); }      /* (no number by each piece, iq-m5-334h: its card on a tap says it) */
         else { const ek = META['ic_' + EMPTY_IC[sl]]; if (ek){ g.save(); g.globalAlpha = .22; g.drawImage(atlas, ek[0], ek[1], 16, 16, sx + 5, sy + 5, 16, 16); g.restore(); } }
         if (better(sl)){ g.fillStyle = GREEN; g.fillRect(sx + 2, sy + 4, 3, 1); g.fillRect(sx + 1, sy + 5, 5, 1); g.fillRect(sx + 3, sy + 2, 1, 2); }
         if (m.slot === sl){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(sx - .5, sy - .5, 27, 27); }
         this.hits.push({x: sx - 2, y: sy - 2, w: 30, h: 30, fn: () => { m.slot = sl; m.pop = {k: 'slot', id: sl}; }, tip: it ? {item: it} : null}); };
-      LEFT.forEach((sl, i) => { const [c, r] = at(i); slot(sl, x + 14 + c*GC, by + 4 + r*SR); }); RIGHT.forEach((sl, i) => { const [c, r] = at(i); slot(sl, x + w - 14 - 26 - c*GC, by + 4 + r*SR, true); });
+      LEFT.forEach((sl, i) => { const [c, r] = at(i); slot(sl, x + 14 + c*GC, Math.round(by + 4 + r*SR)); }); RIGHT.forEach((sl, i) => { const [c, r] = at(i); slot(sl, x + w - 14 - 26 - c*GC, Math.round(by + 4 + r*SR), true); });
       // the hero, twice the size, on a patch of floor
       const fx = Math.round(x + w/2 - 26), fy = by + Math.max(4, Math.round((GR*SR - 96)/2)); g.fillStyle = '#2a2418'; g.fillRect(fx + 6, fy + 70, 40, 6);
       g.save(); g.imageSmoothingEnabled = false; if (hurt) g.globalAlpha = .75;
@@ -1292,17 +1309,17 @@ export class Hud {
         else for (const L of LY){ const mm = META[L]; if (mm) g.drawImage(atlas, mm[0], mm[1], mm[2], mm[3], fx + (13 - mm[4])*2, fy + (34 - mm[5])*2, mm[2]*2, mm[3]*2); } } g.restore();      // by each layer's anchor (gloves and boots are cropped)
       this.tipT(g, `GEAR ${gearPower(hh)}`, x + w/2, fy + 82, DIM, 'center', 'gearPower'); }});
     // the hero's numbers at their own level: health, damage per blow, armour, and a healer's prayer
-    { const S0 = heroSheetStats(Object.assign({}, hh, {gear})), parts = [`HEALTH ${S0.hp}`, `DAMAGE ${S0.dmg} A BLOW`, `ARMOUR ${S0.armour}%`].concat(S0.heal ? [`HEALS ${S0.heal} A PRAYER`] : []);
-      const L = wrap(parts.join('  ·  '), w - 20), PK = {HEALTH: 'health', DAMAGE: 'damage', ARMOUR: 'armour', HEALS: 'heals'};
-      B.push({h: L.length*10 + 6, draw: by => L.forEach((l, i) => { const lw = T(g, l, x + w/2, by + 2 + i*10, CREAM, 'center'); let px = x + w/2 - lw/2;      // each part of the line has its own tip
-        for (const part of l.split('  ·  ')){ const pw = textWidth(part); this.tipHit(px - 2, by + i*10 - 1, pw + 4, 12, PK[part.split(' ')[0]]); px += pw + textWidth('  ·  '); } })}); }
+    { const S0 = heroSheetStats(Object.assign({}, hh, {gear})), cells = [['HEALTH', String(S0.hp), 'health'], ['DAMAGE', `${S0.dmg} a blow`, 'damage'], ['ARMOUR', `${S0.armour}%`, 'armour']].concat(S0.heal ? [['HEALS', `${S0.heal} a prayer`, 'heals']] : []);
+      const per = cells.length, CWn = (w - 20)/per;      /* (the numbers in the same grid as the stats, never a word wrapped on its own, iq-m5-334h) */
+      B.push({h: 24, draw: by => cells.forEach(([a, v, k], i) => { const cx = x + 10 + i*CWn; g.fillStyle = '#16131e'; g.fillRect(cx, by, CWn - 3, 20);
+        T(g, a, cx + 3, by + 2, FAINT); T(g, fit(v, CWn - 8), cx + 3, by + 11, CREAM); this.tipHit(cx, by - 1, CWn - 3, 22, k); })}); }
     B.push(...finderHeroBlocks(this, g, x, w, n));      // ON THE FINDER, OUT ON A RUN, or PUT ON THE FINDER (iq-m5-211, view/findersheet.js)
     { const RR = runsOfHero(G, n), past = RR.length || (hh.finderRuns || 0) > 0 || ((G.realm && G.realm.loanLog) || []).some(z => z.name === n) || ((G.squads || {}).list || []).some(q => q.members.includes(n) && (q.record.won + q.record.lost) > 0);      /* their last run with a squad, a loan or the Party Finder (iq-m5-290) */
       if (past){ const lb = 'LAST RUN', cw = textWidth(lb) + 12, LL = wrap(`LAST RUN: ${lastRunLine(G, RR[0])}.`, w - 30 - cw);
         B.push({h: Math.max(LL.length*10 + 6, 22), draw: by => { LL.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, RR.length ? DIM : FAINT)); this.tipHit(x + 8, by, w - 24 - cw, LL.length*10 + 2, 'runCard');
           chip(this, g, x + w - 10 - cw, by, lb, () => this.open({k: 'runcard', hero: n, prev: m})); this.hits[this.hits.length - 1].go = 'runcard'; this.withTip('runCard'); }}); } }
     const FL = m._fit || 0, fitO = {rest: FL >= 2 && !m.allSkills, carried: FL >= 3};      /* (13 Nov: held to one page, the pack, then the skills still to come, then the carried skills drawn smaller) */
-    if (inCo) packStrip(this, g, x, w, B, FL >= 1 ? 1 : 0);      // what the Company carries, tap one for what it is (iq-m5-067, view/packstrip.js)
+    if (inCo) packStrip(this, g, x, w, B, FL >= 1 ? 1 : 0, {brief: true});      // what the Company carries, tap one for what it is (iq-m5-067, view/packstrip.js)
     // skills: the four carried first, each with its icon, name and rank; then the rest as tiles (iq-m5-071)
     B.push(...this.skillBlocks(g, hh, x, w, m, null, fitO));
     { const bonds = Object.entries(G.bonds || {}).filter(([k]) => k.split('|').includes(n) && G.heroes[k.split('|').find(z => z !== n)]).sort((a, b) => b[1] - a[1]).slice(0, 4), sw = textWidth('SEE ALL') + 12;      // a tap: THE GUILD'S BONDS filtered to this hero (iq-m5-292)
@@ -1720,7 +1737,7 @@ export class Hud {
       const B = [], gh = (this.guild && this.guild.heroes || {})[hr.name], sh = gh ? Object.assign({name: hr.name}, gh) : hr;
       // the Company's pack, to look at only (iq-m5-315: tiles give their tips; nothing changes hands inside a dungeon, sim/gear.js gearSpot)
       const G0 = this.guild, inCo = !!(G0 && gh && fixCompany(G0).members.includes(hr.name)), FL = m._fit || 0, fitO = {rest: FL >= 2 && !m.allSkills, carried: FL >= 3};      /* (held to one page as the guild's hero page is, 13 Nov: the pack to one row, then the skills to come, then the carried ones smaller) */
-      if (inCo){ packStrip(this, g, x, w, B, FL >= 1 ? 1 : 0); B.push({h: 4, draw: () => {}}); }
+      if (inCo){ packStrip(this, g, x, w, B, FL >= 1 ? 1 : 0, {brief: true}); B.push({h: 4, draw: () => {}}); }
       B.push({h: 10, draw: by => this.tipT(g, 'INSTINCTS', x + 10, by, FAINT, 'left', 'instincts')});      // (what they are and how they differ from skills, iq-m5-289)
       for (const [name, key, cd, desc] of INSTINCTS[hr.cls] || []){ const left = Math.max(0, hr[key] || 0), L = wrap(desc, w - 20);
         B.push({h: 13 + L.length*10, draw: by => { T(g, name, x + 10, by, CREAM); T(g, left > 0 ? `${Math.ceil(left)}s` : 'READY', x + w - 10, by, left > 0 ? DIM : GREEN, 'right'); L.forEach((l, i) => T(g, l, x + 10, by + 10 + i*10, FAINT)); }}); }
@@ -2261,12 +2278,12 @@ export class Hud {
     this.tipT(g, 'GUILD', x + 22, ly, FAINT, 'left', 'rivals'); COLS.forEach(([t, tip], i) => this.tipT(g, t, cx[i], ly, FAINT, 'right', tip)); ly += 11;
     if (m.pg.ranks == null) m.pg.ranks = -1;             // first open: the page with the guild on it
     if (!rows.length){ para('No guild has a clear to measure yet.', x + 10, ly, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
-    const blocks = rows.map((r, i) => { const nl = wrap(r.name, nameW); return {h: nl.length*10 + 1, draw: by => {
-      if (r.you){ g.fillStyle = '#2c2839'; g.fillRect(x + 6, by - 2, w - 12, nl.length*10 + 1); }
+    const blocks = rows.map((r, i) => { const nl = wrap(r.name, nameW), RH = Math.max(nl.length*10 + 1, this.thumb(0, 28)), oy = Math.floor((RH - nl.length*10)/2); return {h: RH, draw: by0 => { const by = by0 + oy;      /* (every row one height, its words in the middle: the guild's own row, with nothing to tap, sat short and drew its neighbours close; iq-m5-334j) */
+      if (r.you){ g.fillStyle = '#2c2839'; g.fillRect(x + 6, by0 + 1, w - 12, RH - 2); }
       T(g, String(i + 1), x + 18, by, FAINT, 'right'); if (r.you) flagAt(g, x + 21, by - 1, heraldryOf(this.guild), guildCols(this.guild), 4, 6); else if (r.banner) flagAt(g, x + 21, by - 1, {div: 'plain', em: r.banner.charge || 'quill'}, r.banner.cols, 4, 6);      // each guild's banner (the guild's own design, iq-m5-066e)
       nl.forEach((l, j) => T(g, l, x + 30, by + j*10, r.you ? GOLD : r.stand <= -20 ? '#ff9a8a' : r.stand >= 20 ? GREEN : CREAM));
       COLS.forEach(([, , f], c) => T(g, f(r), cx[c], by, DIM, 'right'));
-      if (!r.you) this.hits.push({x: x + 6, y: by - 2, w: w - 12, h: nl.length*10 + 1, fn: () => this.open({k: 'rival', id: r.id, prev: m}), tip: 'rivals'}); }}; });
+      if (!r.you) this.hits.push({x: x + 6, y: by0, w: w - 12, h: RH, fn: () => this.open({k: 'rival', id: r.id, prev: m}), tip: 'rivals'}); }}; });
     if (m.pg.ranks < 0){ const room = y + h - 22 - ly - 26; let hh = 0, pg = 0; rows.forEach((r, i) => { if (hh + blocks[i].h > room && hh){ pg++; hh = 0; } hh += blocks[i].h; if (i === Math.max(0, me)) m.pg.ranks = pg; }); if (m.pg.ranks < 0) m.pg.ranks = 0; }
     this.pagedBlocks(g, 'ranks', blocks, x, ly, w, y + h - 22);
     para('Green: friendly. Red: hostile. Tap a guild for its page.', x + 10, y + h - 16, w - 20, FAINT);

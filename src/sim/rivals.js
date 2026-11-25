@@ -146,7 +146,7 @@ function finishTrip(g, q, T, r){
   for (const h of q.heroes){ let k = 1; const over = h.lv - s.level - 2; if (over > 0) k = Math.max(.1, 1 - .12*over); h.xp = (h.xp || 0) + xp*k;
     while (h.lv < 100 && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; } }
   const gs = powerAt(s.level) / 720;
-  if (won){ q.gold += Math.round(1300 * G.floors * gs * (.8 + r()*.4)); const rn = renownFor(s, {won: true, floors: G.floors, stats: {lts: G.floors - 1}}, false); q.renown += Math.round(rn*.6); q.kills++; q.best = Math.max(q.best, s.grade); q.lastWin = dayNo(g);
+  if (won){ q.gold += Math.round(1300 * G.floors * gs * (.8 + r()*.4)); const rn = renownFor(s, {won: true, floors: G.floors, stats: {lts: G.floors - 1}}, false); q.renown += Math.round(rn*RIVAL_FORM.earn*(1 + (q.form || 0))*RIVAL_FORM.fame/(RIVAL_FORM.fame + (q.renown || 0))); q.kills++;      /* (a guild's season: its form, RIVAL_FORM, iq-m5-334h) */ q.best = Math.max(q.best, s.grade); q.lastWin = dayNo(g);
     const es = entState(g, s, T.ent); if (es){ es.by = q.name; es.byUntil = g.clock + 2*DAY; }
     // its record (iq-m5-054): clears, the fastest clear at its deepest grade (a jitter from the clock, not the stream), its deeds
     fixQ(q); q.clears = (q.clears || 0) + 1; { const jit = (hashSeed(q.id, g.clock | 0) % 1000)/1000, min = Math.round(G.floors*(3.4 + 2.2*jit)*(1.15 - .3*Math.min(1, q.know))*10)/10;
@@ -160,6 +160,10 @@ function finishTrip(g, q, T, r){
   // rank up the same way the guild does, but without a proving clear (their history is off the books)
   let ri = rankIndex(q.rank); while (ri < RANKS.length - 1 && q.renown >= RANKS[ri + 1][1] && q.best >= ri + 1){ ri++; q.rank = RANKS[ri][0]; rivalDeed(g, q, `Rose to rank ${q.rank}.`, ri >= 3); }
 }
+/* a rival guild's season (iq-m5-334h): its form drifts (keep of yesterday's, a step of the dice), at most max either way,
+   lifting or lowering what its wins are worth; a guild of sturdy hands or more, or a great one, weathers a long run of
+   failures (bad: the share of renown it loses) instead of folding */
+export const RIVAL_FORM = {keep: .97, step: .08, max: .3, sturdy: 99, bad: .02, earn: .6, fame: 250000};      /* (fame: a win's renown shrinks as a guild's fame grows, at fame/(fame + renown): one more clear means little to the best-known guild in the land and much to one still making its name; the same rule for every guild, iq-m5-334j) */
 function rivalsDay(g, r){
   const R = g.realm, L = R.rivals.list, day = dayNo(g);
   { const top = new Set(L.filter(q => q.alive).sort((a, b) => b.renown - a.renown || a.id - b.id).slice(0, MEMBERS.great).map(q => q.id)); for (const q of L) q.great = top.has(q.id); }      // (iq-m5-218: the top of the rankings grows into great guilds)
@@ -171,7 +175,12 @@ function rivalsDay(g, r){
     for (let k = 0, most = 1 + Math.floor(want/30); k < most && q.heroes.length < want && q.gold > fee * 3; k++){ q.gold -= fee; q.heroes.push({cls: CLS[r.int(0, CLS.length - 1)], lv: Math.max(1, Math.round(lv) - r.int(1, 4))}); }
     // collapse: too few heroes for too long, or deep in debt
     q.weak = q.heroes.length < 3 ? (q.weak || 0) + 1 : 0;
-    const stale = day - (q.lastWin ?? q.founded ?? 0) > 12 && r() < .12;          // a guild that keeps failing loses heart
+    // its season (iq-m5-334h, the user: "other (a few) guilds should organically grow as well"): a form that drifts day by
+    // day, good runs and bad, so the order shifts over the months and no one guild runs away for good
+    q.form = Math.max(-RIVAL_FORM.max, Math.min(RIVAL_FORM.max, (q.form || 0)*RIVAL_FORM.keep + (r() - .5)*RIVAL_FORM.step));
+    let stale = day - (q.lastWin ?? q.founded ?? 0) > 12 && r() < .12;          // a guild that keeps failing loses heart
+    // a guild of standing weathers a bad patch (iq-m5-334h): it loses some renown and a few hands, and carries on
+    if (stale && (q.great || q.heroes.length >= RIVAL_FORM.sturdy)){ stale = false; q.lastWin = day - 6; q.renown = Math.round(q.renown*(1 - RIVAL_FORM.bad)); for (let k = 0; k < 2 && q.heroes.length > RIVAL_FORM.sturdy; k++) q.heroes.pop(); q.form = Math.min(q.form, 0); if (r() < .3) feed(g, `${q.name} has a bad season: a run of failures, and a few of its hands gone.`, q, true); }
     if (q.weak >= 3 || q.gold < -wage*6 || stale){ q.alive = false; R.rivals.gone++; rivalDeed(g, q, `Disbanded on ${dateWord(day)}.`); feed(g, `${q.name} has disbanded${q.weak >= 3 ? ', too few left to carry on' : stale ? ' after a long run of failures' : ', its coffers empty'}.`, q, true); continue; }
   }
   // a weak guild may fold into a stronger friend

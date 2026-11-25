@@ -309,7 +309,7 @@ export function registry(o = {}){
     ['data', 'the Party Finder: rules and words', () => PFD.data()], ['sim', 'the Party Finder: runs over weeks', () => PFD.sim({days: quick ? 30 : 60, guilds: quick ? 1 : 2})], ['sim', 'the Party Finder: the Company carries on or waits', () => PFD.rule()],
     ['world', 'no flat sprite on any surface (iq-m5-216)', () => FL216.check({quick})], ['advise', 'what would want a 3D model next (iq-m5-216)', () => FL216.advise({quick})],
     ['data', 'language: words that fit the speaker', () => LG.wordsFit()],
-    ['data', 'five tiers for every room (iq-m5-218)', () => G218.g3()], ['world', 'the Garrison Ward and one bed a hero (iq-m5-218)', () => G218.g4()], ['world', 'soldiers\' quarters: rows, the aisle, two-tier bunks (iq-m5-334g)', () => B334G.check()], ['sim', 'rivals of five to eighty, warbands and the Steward\'s defence party (iq-m5-218)', () => G218.g5({quick})],
+    ['data', 'five tiers for every room (iq-m5-218)', () => G218.g3()], ['world', 'the Garrison Ward and one bed a hero (iq-m5-218)', () => G218.g4()], ['world', 'soldiers\' quarters: rows, the aisle, two-tier bunks (iq-m5-334g)', () => B334G.check()], ['sim', 'several rival guilds grow, not one (iq-m5-334j)', () => G218.field()], ['sim', 'rivals of five to eighty, warbands and the Steward\'s defence party (iq-m5-218)', () => G218.g5({quick})],
     ['live', 'the watchdogs: summary', () => WG.summary()],
     /* the preflight tier (iq-m5-330): one short case of each live family, each watched by the stillness and progress
        watchdogs as every live check is, and determinism on three cases; only --tier=preflight runs this layer */

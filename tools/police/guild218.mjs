@@ -112,3 +112,15 @@ export async function g5(o){
     for (const k of ['raidCall', 'raidCall:on']){ const T = RC.CALL_TIPS[k] || {}; if (!/before the raiders arrive/.test((T.what || '') + (T.how || ''))) err(`The tip ${k} does not say a squad is called only if it can be home before the raiders arrive.`, 'src/sim/raidcall.js'); } }
   return out;
 }
+
+/* (iq-m5-334j, the user, 24 Nov: "other (a few) guilds should organically grow as well, currently there's a top guild but
+   only one") the field on the long road: a guild played 300 days with no input; at least three other guilds stand at rank
+   B or above (sim/rivals.js RIVAL_FORM: a great guild weathers a bad run) */
+export async function field(o = {}){
+  const out = [], SIM = await imp('tools/police/sim.mjs'), {g, advance, M} = await SIM.player(o.seed || 4100), Re = M.Re;
+  const ranks = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
+  while (Re.dayNo(g) < (o.days || 300)) advance(Re.HOUR);
+  const L = g.realm.rivals.list.filter(q => q.alive && !q.cult), up = L.filter(q => ranks.indexOf(q.rank) >= 4);
+  if (up.length < 3) out.push(F('error', NAME, `On day ${o.days || 300} only ${up.length} other guild${up.length === 1 ? '' : 's'} stand at rank B or above (at least three wanted).`, 'src/sim/rivals.js'));
+  out.push(F('info', NAME, `Day ${o.days || 300}: ${up.length} other guilds at rank B or above; the top ${L.sort((a, b) => b.renown - a.renown).slice(0, 4).map(q => `${q.name} ${q.rank} ${q.renown}`).join(', ')}.`, 'src/sim/rivals.js'));
+  return out; }

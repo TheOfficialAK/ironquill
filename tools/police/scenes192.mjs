@@ -19,6 +19,7 @@ const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h 
 
 export async function data(){
   const out = [], R = await imp('src/view/bustrig.js'), HL = await imp('src/view/herolook.js'), FL = await imp('src/view/folklook.js'), T = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js');
+  // (the rig at 64 x 72 since iq-m5-334h: the rows and colours below are its own)
   // the specs as the views make them (view/portrait.js draws; its spec builders are mirrored here without the canvas)
   const CLS = ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard'], NAMES = ['Brann', 'Wren', 'Odrin', 'Brynja', 'Hesta Marl', 'Tobin Ashe', 'Kestrel Vane', 'Garrick Hode', 'Linnet Fay', 'Ulf Brask', 'Agnes Wold', 'Piet Crane', 'Edda Rusk', 'Hal Dunn', 'Ida Pell', 'Mott Brindle', 'Sela Wick', 'Rowan Tey'];
   const specs = []; NAMES.forEach((n, i) => specs.push([n + ' ' + CLS[i % CLS.length], R.specOf(HL.lookOf(n, CLS[i % CLS.length]), CLS[i % CLS.length])]));
@@ -29,11 +30,11 @@ export async function data(){
   for (const [nm, s] of specs){ const base = R.paintBust(s, {expr: 'neutral'}).d;
     for (const ex of R.EXPRS){ const d = R.paintBust(s, {expr: ex}).d; busts++; let filled = 0, black = 0, half = 0; const cols = new Set();
       for (let i = 0; i < d.length; i += 4){ if (d[i + 3] === 255){ filled++; cols.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); if (!d[i] && !d[i + 1] && !d[i + 2]) black++; } else if (d[i + 3]) half++; }
-      if (filled < W*H*.42) bad.push(`${nm} ${ex}: only ${filled} pixels filled`); if (black) bad.push(`${nm} ${ex}: ${black} pure black pixels`); if (half) bad.push(`${nm} ${ex}: ${half} half-transparent pixels`); if (cols.size > 60) bad.push(`${nm} ${ex}: ${cols.size} colours`);
-      if (ex !== 'neutral'){ const D = diffBox(base, d, W, H); if (!D.n && !/helm full/.test(nm)) bad.push(`${nm}: ${ex} looks the same as neutral`); if (D.n && D.y1 > 30) bad.push(`${nm}: ${ex} changes pixels below the face (row ${D.y1})`); } }
-    const bl = diffBox(base, R.paintBust(s, {blink: 1}).d, W, H); if (!/helm full/.test(nm) && (!bl.n || bl.y1 - bl.y0 > 4)) bad.push(`${nm}: a blink changes ${bl.n} pixels over rows ${bl.y0}-${bl.y1}`);
-    const op = diffBox(base, R.paintBust(s, {open: 1}).d, W, H); if (!/helm full/.test(nm) && (!op.n || op.y0 < 14 || op.y1 > 24 + (s.child ? 2 : 0))) bad.push(`${nm}: speaking changes rows ${op.y0}-${op.y1}`);
-    const br = diffBox(base, R.paintBust(s, {breath: 1}).d, W, H); if (!br.n || br.y0 < 18) bad.push(`${nm}: a breath changes rows ${br.y0}-${br.y1}`);
+      if (filled < W*H*.42) bad.push(`${nm} ${ex}: only ${filled} pixels filled`); if (black) bad.push(`${nm} ${ex}: ${black} pure black pixels`); if (half) bad.push(`${nm} ${ex}: ${half} half-transparent pixels`); if (cols.size > 160) bad.push(`${nm} ${ex}: ${cols.size} colours`);
+      if (ex !== 'neutral'){ const D = diffBox(base, d, W, H); if (!D.n && !/helm full/.test(nm)) bad.push(`${nm}: ${ex} looks the same as neutral`); if (D.n && D.y1 > 60) bad.push(`${nm}: ${ex} changes pixels below the face (row ${D.y1})`); } }
+    const bl = diffBox(base, R.paintBust(s, {blink: 1}).d, W, H); if (!/helm full/.test(nm) && (!bl.n || bl.y1 - bl.y0 > 8)) bad.push(`${nm}: a blink changes ${bl.n} pixels over rows ${bl.y0}-${bl.y1}`);
+    const op = diffBox(base, R.paintBust(s, {open: 1}).d, W, H); if (!/helm full/.test(nm) && (!op.n || op.y0 < 28 || op.y1 > 50 + (s.child ? 4 : 0))) bad.push(`${nm}: speaking changes rows ${op.y0}-${op.y1}`);
+    const br = diffBox(base, R.paintBust(s, {breath: 1}).d, W, H); if (!br.n || br.y0 < 36) bad.push(`${nm}: a breath changes rows ${br.y0}-${br.y1}`);
     // turned the other way: lit again from the upper left, so never the lit picture mirrored
     const L = R.paintBust(s, {dir: -1}).d; let same = 0, n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = (y*W + x)*4, j = (y*W + (W - 1 - x))*4; if (!base[i + 3]) continue; n++; if (base[i] === L[j] && base[i + 1] === L[j + 1] && base[i + 2] === L[j + 2]) same++; }
     if (same/n > .97) bad.push(`${nm}: turned to the left it is the same picture mirrored (the light would come from the right)`);
