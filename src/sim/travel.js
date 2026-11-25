@@ -69,6 +69,24 @@ export function planTrip(g, a, b, paid, priceK, startPt, endPt){
   if (PLANS.has(ck)) return PLANS.get(ck);
   const out = plan0(g, a, b, paid, priceK, startPt, endPt); if (PLANS.size > 500) PLANS.clear(); PLANS.set(ck, out); return out;
 }
+/* the journey the guild takes (iq-m5-334, the user's shot of 24 Nov: the Company walked 60 hours from Saltmere to the hall
+   under the Save Purse to spare a 10 gold fare): the quickest way the coffers can easily afford, under any Purse. Arm and
+   Build pay the quickest way as before; under Save a fare is paid when it buys real time (FARE.save hours or more) and
+   is a trifle against the gold (at most FARE.thrift of the coffers, never under FARE.floor gold); with less than
+   FARE.min gold in hand, on foot. The plan
+   carries why it goes as it does (plan.why: 'quick' paid for the time, 'cheap' on foot, the fare too dear, 'foot' no
+   quicker way) */
+export const FARE = {min: 40, save: 2, thrift: .02, floor: 25};
+export function journeyPlan(g, a, b, priceK, startPt, endPt){
+  const foot = planTrip(g, a, b, false, 1, startPt, endPt), gold = g.gold || 0;
+  if (gold < FARE.min) return foot && Object.assign(Object.create(foot), {why: 'poor'});
+  const P = planTrip(g, a, b, true, priceK, startPt, endPt);
+  if (!P || !P.fare || !foot) return P || foot;
+  if (((g.charter || {}).purse || 'Arm') !== 'Save') return Object.assign(Object.create(P), {why: 'quick'});      /* (Arm and Build pay the quickest way as they always have) */
+  const cap = Math.max(FARE.floor, gold*FARE.thrift);
+  if (foot.hours - P.hours < FARE.save) return Object.assign(Object.create(foot), {why: 'foot'});
+  return P.fare <= cap ? Object.assign(Object.create(P), {why: 'quick'}) : Object.assign(Object.create(foot), {why: 'cheap'});
+}
 /* a road tale in the Steward's reckoning (his weighing of the claim) and in the road's own hours (what is true) */
 const rtK = (g, a, b, mode) => mode === 'foot' || mode === 'coach' ? roadWeigh(g, a, b)*roadTrue(g, a, b) : 1;
 const ADJ = () => { if (ADJ.m) return ADJ.m; const m = new Map(); for (const e of edges()){ if (!m.has(e[0])) m.set(e[0], []); m.get(e[0]).push(e); } return (ADJ.m = m); };

@@ -18,7 +18,7 @@ import { qdReadyWithCompany as qdWithCompanyReady } from './questdungeons.js';
 import { questSites } from './life.js';
 import { hasPerk } from './houses.js';
 import { placeById, WALK_PX, cityWay } from './world.js';
-import { planTrip, legAt } from './travel.js';
+import { legAt, journeyPlan } from './travel.js';
 import { priceScale } from './town.js';
 import { baseFor, campWork } from './camps.js';
 import { chapterOpen } from './chapter.js';
@@ -178,9 +178,8 @@ export function pathBetween(a, b, g, o){
   // from a city into its own dungeon by the way in inside it (SF1, D5A; sim/world.js CITY_WAYS): a walk through the
   // streets, the Company in the city while inside (door: the city), so no road and no fare
   { const w = !(o && o.roads) && cityWay(b); if (w && w.place === a){      /* (o.roads: a walker bound for the camp at its mouth, not inside, takes the roads; iq-m5-316) */ const out = [s.slice(), s.slice()]; out.hours = w.h; out.fare = 0; out.legs = null; out.door = a; return out; } }
-  if (g){ const purse = (g.charter || {}).purse || 'Arm', paid = purse !== 'Save' && (g.gold || 0) >= 40;
-    const P = planTrip(g, placeNode(a), placeNode(b), paid, priceScale(g), s, e) || planTrip(g, placeNode(a), placeNode(b), false, 1, s, e);
-    if (P){ const out = P.pts.map(q => q.slice()); out.hours = Math.max(.5, P.hours); out.fare = P.fare; out.legs = P.legs; if (P.line) Object.defineProperty(out, 'line', {value: P.line, enumerable: false, configurable: true, writable: true}); return out; } }      /* (line: the drawn way with its joins, the map's only, never saved, iq-m5-333) */
+  if (g){ const P = journeyPlan(g, placeNode(a), placeNode(b), priceScale(g), s, e);      /* (the quickest way the coffers easily afford, under any Purse: sim/travel.js journeyPlan, iq-m5-334) */
+    if (P){ const out = P.pts.map(q => q.slice()); out.hours = Math.max(.5, P.hours); out.fare = P.fare; out.legs = P.legs; out.why = P.why || null; if (P.line) Object.defineProperty(out, 'line', {value: P.line, enumerable: false, configurable: true, writable: true}); return out; } }      /* (line: the drawn way with its joins, the map's only, never saved, iq-m5-333) */
   const p = route(placeNode(a), placeNode(b));
   if (!p.length || p[0][0] !== s[0] || p[0][1] !== s[1]) p.unshift(s);
   const l = p[p.length - 1]; if (l[0] !== e[0] || l[1] !== e[1]) p.push(e);

@@ -51,7 +51,7 @@ export function dressEstate(x, o){
   const outside = (B, salt, type, v) => { if (!B) return null; const cand = [];
     for (let xx = B.x; xx < B.x + B.w; xx++) cand.push([xx, B.y - 1], [xx, B.y + B.h]); for (let yy = B.y; yy < B.y + B.h; yy++) cand.push([B.x - 1, yy], [B.x + B.w, yy]);
     const k0 = Math.floor(hv(B.x, B.y, salt)*cand.length); for (let k = 0; k < cand.length; k++){ const [xx, yy] = cand[(k0 + k) % cand.length]; if (!free(xx, yy)) continue; const got = tryPut(type, xx, yy, v); if (got) return got; } return null; };
-  const bOf = id => (L.bld || []).find(b => b.id === id && b.state !== 'ruin');
+  const bOf = id => (L.bld || []).find(b => b.id === id && b.state !== 'ruin' && b.state !== 'plot');
   if (rk >= 1){ outside(bOf('forge'), 81, 'woodstack', 0); outside(bOf('tavern'), 82, 'woodstack', 1); outside(bOf('great'), 83, 'firewood', 0); }
   if (c >= 2) for (const [id, s] of [['great', 84], ['lodge', 85], ['barracks', 86], ['stables', 87], ['infirmary', 88]]) outside(bOf(id), s, 'rainbarrel', 0);
   // ---- the green: a well once the hall is kept; a seat under a tree; a dovecote with its birds by the garden at rank C
