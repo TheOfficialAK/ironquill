@@ -5,7 +5,7 @@
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
   {v: 'iq-m5-334k', date: '25 Nov', lines: [
-    'The Barracks and the lodgings are laid out as real soldiers\' quarters: rows of beds along the walls, the aisle clear.',
+    'The Barracks and lodgings are real soldiers\' quarters that grow with each tier: bunks in rows, a locker between each.',
     'Two-tier bunk beds with a ladder and a footlocker at the foot, and heroes asleep in the top bunk as well as below.',
     'Captains\' Row gives each captain a room: a bed, a chest, a desk and chair, a wardrobe, a rug and a lamp.',
   ]},

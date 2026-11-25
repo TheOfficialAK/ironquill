@@ -80,6 +80,7 @@ export const USES = {
   shipgoods: U('rummage', .35, 'ropes and stores sorted under the awning', {by: 'chandler|sailor|trader|docker', folk: true}),
   ichest: U('rummage', .3, 'opened and gone through', {by: SHOP + '|guild|quartermaster|priest|acolyte|armourer|arms|noble|steward', hall: ['qm', 'clerk', 'porter']}),
   gearchest: U('rummage', .3, 'opened, kit put in and taken out', {hall: ['qm', 'porter', 'hero', 'healer', 'nurse', 'smith']}),
+  locker: U('hang', .55, 'opened, a soldier\'s kit hung up and taken down (iq-m5-334g)', {hall: ['hero']}),
   strongbox: U('rummage', .3, 'unlocked and counted into', {by: 'moneychanger|counting|clerk|guild|quartermaster|baker|apothecary|trader|tailor|librarian|scholar', hall: ['qm', 'clerk']}),
   f_gold: U('rummage', .25, 'coin counted out', {by: 'moneychanger|jeweller|gem|factor|counting', hall: ['qm'], search: true}),
   // learning and business

@@ -408,7 +408,7 @@ export const SCALE = {
   drift: {h: [.1, .45]}, windcrust: {h: [.02, .15]}, serac: {h: [.9, 2], across: [2, 2]}, crevasse: {h: [.01, .15], across: [2, 2]}, cornice: {h: [.25, .7], across: [2, 2]}, icefall: {h: [1.6, 2.8], across: [2, 2]},
   fern: {h: [.3, .65]}, foxglove: {h: [.35, .7]}, buttress: {h: [.2, .75], across: [2, 2]}, nurselog: {h: [.2, .9], across: [3, 3]}, waterfall: {h: [2, 3.6], across: [3, 3]},
   /* (bunkbed: the two-tier bunk, iq-m5-334g: its posts over a man's head, the lower bed at the knee, the upper at the chest) */
-  bed: {h: [.55, .95], across: [2, 2], long: LIE, lie: [.3, .5]}, bunkbed: {h: [.95, 1.25], across: [2, 2], long: LIE, lie: [.25, .45], top: [.85, 1.1]}, cot: {h: [.45, .8], across: [2, 2], long: LIE, lie: [.3, .5]},
+  bed: {h: [.55, .95], across: [2, 2], long: LIE, lie: [.3, .5]}, bunkbed: {h: [.95, 1.25], across: [2, 2], long: LIE, lie: [.25, .45], top: [.85, 1.1]}, locker: {h: [.85, 1.1]}, cot: {h: [.45, .8], across: [2, 2], long: LIE, lie: [.3, .5]},
   bedroll: {h: [.05, .25], across: [2, 2], long: LIE, lie: [.05, .2]}, couch: {h: [.45, .75], across: [2, 2], long: LIE, lie: [.45, .65]}};
 /* the hall's and the towns' furniture still drawn as sprites (iq-m5-055), measured in people from the atlas (its height
    over the cell's back edge, gfx/atlas-meta.js): a table and a desk at the waist, a stool and a bench at the knee, a

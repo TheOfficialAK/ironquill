@@ -51,7 +51,7 @@ export const CONDITION_HINT = ['The founders camp in the great hall\'s one stand
 const MX = x => x + (x >= 20 ? 2 : 0) + (x >= 46 ? 2 : 0) + (x >= 62 ? 7 : 0), MY = y => y + (y >= 14 ? 2 : 0) + (y >= 33 ? 1 : 0) + (y >= 46 ? 2 : 0);
 /* (iq-m5-218, the guild growth's G4: the ground reaches further east and south for the Garrison Ward, laid out beyond the
    paddock to the south-east, outside the old wall, with a wall and a gate of its own, in a margin of meadow: QW 87 to 109, QH 91 to 120) */
-export const OX = 6, OY = 6, QW = MX(64) + 2*OX + 22, QH = MY(68) + OY + 12 + 29;
+export const OX = 6, OY = 6, QW = MX(64) + 2*OX + 27, QH = MY(68) + OY + 12 + 34;      // (iq-m5-334g: five more each way for the Garrison Ward grown east and south, its meadow round it)
 const o = q => Object.assign(q, {x: MX(q.x) + OX, y: MY(q.y) + OY});
 const oS = ([x, y, w, h]) => [MX(x) + OX, MY(y) + OY, MX(x + w) - MX(x), MY(y + h) - MY(y)];      // stretched with the ground it crosses
 export const PLAN = {
@@ -63,7 +63,7 @@ export const PLAN = {
   maproom:   o({x: 47, y: 14, w: 7,  h: 7,  door: 'S', svc: 'g_maproom'}),
   infirmary: o({x: 47, y: 23, w: 14, h: 10, door: 'W', svc: 'g_infirmary'}),
   vault:     o({x: 20, y: 33, w: 8,  h: 9,  door: 'E', svc: 'g_vault'}),
-  barracks:  o({x: 36, y: 33, w: 8,  h: 11, door: 'W', svc: 'g_barracks'}),     // the guard beside the treasure house, across the square
+  barracks:  {x: 69, y: 57, w: 8, h: 9, door: 'W', svc: 'g_barracks'},     // (iq-m5-334g: moved from beside the square, where it could never grow, to its own plot east of the paddock, growing south tier by tier: growFoot; its tier I foot here)
   forge:     o({x: 47, y: 35, w: 12, h: 8,  door: 'W', svc: 'g_forge'}),
   armoury:   o({x: 60, y: 35, w: 8,  h: 8,  door: 'S', svc: 'g_armoury'})      // beside the forge (iq-m5-073), its door onto the lane
 };
@@ -94,21 +94,22 @@ export const WINGS_B = {
    LODGINGS): the Bunkhouse and the Keep by the gate's lane, Captains' Row facing the muster field, the Long Barracks down
    the ward's east side. Final cells, not the old plan's (it never had this ground) */
 export const WARD_RANK = 2;
-export const WARD = {x: 62, y: 80, w: 34, h: 27}, WARD_GATE = {y: 92, h: 4};
+export const WARD = {x: 62, y: 80, w: 45, h: 38}, WARD_GATE = {y: 92, h: 4};      // (iq-m5-334g: carried east and south for the lodgings' plots to grow on)
 export const WARD_B = {
   mess:         {x: 63, y: 81, w: 11, h: 7,  door: 'S', svc: 'g_mess', name: 'Mess hall'},
-  captains:     {x: 75, y: 81, w: 20, h: 6,  door: 'S', svc: 'g_captains'},      // (a room each off a front passage, iq-m5-334g: widened east to the ward's wall)
-  bunkhouse:    {x: 75, y: 99, w: 13, h: 7,  door: 'W', svc: 'g_bunkhouse'},
-  longbarracks: {x: 89, y: 89, w: 7,  h: 17, door: 'W', svc: 'g_longbarracks'},
-  keep:         {x: 62, y: 97, w: 9,  h: 9,  door: 'E', svc: 'g_keep'}};
-const MUSTER = {x: 72, y: 89, w: 16, h: 9}, DRILL = {x: 63, y: 88, w: 8, h: 3};
+  /* (the lodgings' plots, iq-m5-334g: each grows on its plot tier by tier, growFoot and QPLOTS; these the largest) */
+  captains:     {x: 75, y: 81, w: 28, h: 9,  door: 'S', svc: 'g_captains'},
+  bunkhouse:    {x: 73, y: 103, w: 21, h: 8, door: 'W', svc: 'g_bunkhouse'},
+  longbarracks: {x: 97, y: 91, w: 8, h: 27,  door: 'W', svc: 'g_longbarracks'},
+  keep:         {x: 62, y: 99, w: 8, h: 19,  door: 'E', svc: 'g_keep'}};
+export const MUSTER = {x: 72, y: 91, w: 16, h: 9}, DRILL = {x: 63, y: 88, w: 8, h: 3};
 export const wardOn = g => rankOf(g) >= WARD_RANK || ['bunkhouse', 'captains', 'longbarracks', 'keep'].some(id => ((g && g.rooms) || {})[id] > 0);
 /* the open ground: lanes (kept clear), the square, the training field, the range, the orchard, the kitchen garden, the
    pond and the paddock */
 export const LANES = [[3, 12, 59, 2], [18, 12, 2, 34], [44, 12, 2, 34], [3, 44, 59, 2], [30, 44, 4, 0], [20, 32, 24, 1]].map(oS).map(q => q[3] ? q : [q[0], q[1], q[2], QH - q[1]]);      // (the road out of the gate runs to the foot of the view)
 const SQUARE = o({x: 28, y: 33, w: 8, h: 11}), YARD = o({x: 3, y: 47, w: 13, h: 14}), RANGE = o({x: 17, y: 47, w: 11, h: 10}),
   ORCHARD = o({x: 35, y: 47, w: 10, h: 7}), GARDEN = o({x: 35, y: 55, w: 10, h: 7}), POND = o({x: 4, y: 37, w: 7, h: 6}), PADDOCK = o({x: 47, y: 53, w: 10, h: 9});
-const WALL_RING = (([x, y, w, h]) => ({x, y, w, h}))(oS([1, 1, 62, 63])), GATE = {x: MX(30) + OX, w: 4};
+export const WALL_RING = (([x, y, w, h]) => ({x, y, w, h}))(oS([1, 1, 62, 63])), GATE = {x: MX(30) + OX, w: 4};
 /* smooth value noise over the cells (0 to 1), seeded by k: drifts and patches, not cell by cell */
 const smoothN = (x, y, sc, k) => { const X = Math.floor(x/sc), Y = Math.floor(y/sc), fx = x/sc - X, fy = y/sc - Y, u = fx*fx*(3 - 2*fx), v = fy*fy*(3 - 2*fy), a = hsh(X, Y, k + 40), b = hsh(X + 1, Y, k + 40), c = hsh(X, Y + 1, k + 40), d = hsh(X + 1, Y + 1, k + 40); return a + (b - a)*u + (c - a)*v + (a - b - c + d)*u*v; };
 const hsh = (x, y, k) => { let h = Math.imul(x + 31, 374761393) ^ Math.imul(y + 17, 668265263) ^ Math.imul((k | 0) + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -191,10 +192,12 @@ export function buildHall(g, opts){
     if (state === 'raising'){ put('f_scaffold', b.x + 1, b.y); put('f_woodpile', b.x + b.w - 2, b.y + b.h - 1); put('f_bucket', b.x + 1, b.y + b.h - 1); put('icrate', b.x + b.w - 1, b.y); put('f_rubble', b.x + Math.floor(b.w/2), b.y + 1); }
     return B; };
   // the rooms, each on its foundation (the great hall last: its ruin is its own)
-  for (const [id, f] of Object.entries(PLN)){
+  for (const [id, f0] of Object.entries(PLN)){
     if (id === 'great') continue;
+    const f = f0 === PLAN.barracks ? Object.assign({svc: f0.svc}, growFoot('barracks', R[id] || 0)) : f0;      // (the Barracks grows on its plot, iq-m5-334g)
     const tier = R[id] || 0, busy = !!(g && g.project && g.project.room === id), state = tier > 0 ? 'built' : busy ? 'raising' : 'ruin';
     const B = raise(id, f, state, ROOMS[id].name, tier), b = inner(f);
+    if (f0 === PLAN.barracks && !LK){ const dy = f.y + Math.floor(f.h/2) - 1; for (let y = f.y - 1; y <= dy + 1; y++){ fk[at(f.x - 1, y)] = r >= 3 ? FK.cobble : FK.sand; K(f.x - 1, y); } }      // (its path from the lane to its door, iq-m5-334g)
     rooms[id] = {id, name: ROOMS[id].name, x: b.x, y: b.y, w: b.w, h: b.h, tier, busy, max: maxTier(id), door: f.door, state, foot: {x: f.x, y: f.y, w: f.w, h: f.h}};
     // the treasure house's stairs down to the vault level (the old cellar steps, there even in the ruin), kept clear
     if (id === 'vault'){ const su = [b.x + b.w - 2, b.y + 1]; tiles[at(su[0], su[1])] = T.STAIRS; K(su[0], su[1]); K(su[0] - 1, su[1]); K(su[0], su[1] + 1); }
@@ -289,8 +292,8 @@ export function buildHall(g, opts){
     rooms.muster = {id: 'muster', name: 'Muster field', x: MUSTER.x, y: MUSTER.y, w: MUSTER.w, h: MUSTER.h, tier: 1, grounds: true};
     put('f_standard', MUSTER.x + Math.floor(MUSTER.w/2), MUSTER.y);      // the muster post: the guild's standard squads form up by
     put('f_well', MUSTER.x - 1, MUSTER.y + MUSTER.h + 1); put('f_bucket', MUSTER.x, MUSTER.y + MUSTER.h + 1);
-    for (const [id, f] of Object.entries(WARD_B)){
-      const lod = id !== 'mess', t = lod ? (R[id] || 0) : 1, busy = lod && !!(g && g.project && g.project.room === id), name = lod ? ROOMS[id].name : f.name, b = inner(f);
+    for (const [id, f0] of Object.entries(WARD_B)){
+      const lod = id !== 'mess', f = lod ? Object.assign({svc: f0.svc}, growFoot(id, R[id] || 0)) : f0, t = lod ? (R[id] || 0) : 1, busy = lod && !!(g && g.project && g.project.room === id), name = lod ? ROOMS[id].name : f.name, b = inner(f);
       const state = t > 0 ? 'built' : busy ? 'raising' : 'plot', max = lod ? maxTier(id) : 1;
       if (state === 'plot'){
         // a plot laid out: levelled earth, the footings marked by a stake at each corner (the lodging not raised yet)
@@ -421,15 +424,19 @@ export function buildHall(g, opts){
     keep};      // the cells kept clear (doorways, the lanes): the hall view dresses round them (view/hallmap.js)
 }
 /* ---------------- soldiers' quarters (iq-m5-334g; the user, 24 Nov: "the barracks design is crazy, not realistic": beds
-   at odd angles, a bed in the middle of the room, a table and rug in the sleeping room; two-tier bunk beds wanted): the
-   Barracks and the lodgings laid out as real barrack rooms. Two rows of two-tier bunks (view/propart.js bunkbed, a
-   footlocker at each one's foot), head to the long walls and square to them, an aisle down the middle kept clear from end
-   to end; the hearth and the weapon rack against the walls at the back end of the rows, a wash stand at the front end;
-   no table, rug or bench in a sleeping room (the mess hall feeds them). Each bunk is two beds (sim/hall.js BEDS: the
-   sim's numbers unchanged); a lodging whose walls cannot take them all has its upper floor up a ladder (the keep's
-   tower). Pure: the same room and beds give the same layout, read back by the policing (tools/police/barracks334g.mjs) */
+   at odd angles, a bed in the middle of the room, a table and rug in the sleeping room; two-tier bunk beds wanted; and
+   then, "is it normal to have bunks literally side by side. i thought we were increase the land space of each of the
+   respective rooms as the tier increase"): the Barracks and the lodgings laid out as real barrack rooms. Two rows of
+   two-tier bunks (view/propart.js bunkbed, a footlocker at each one's foot), head to the long walls and square to them,
+   never two side by side: a tall locker (view/propart.js locker) in the cell between each bunk and the next, so a row
+   reads bunk, locker, bunk, locker; an aisle two abreast down the middle kept clear from end to end; the hearth (a cell
+   clear beside it), the weapon rack and the wash stand against the walls at the rows' ends; no table, rug or bench in a
+   sleeping room (the mess hall feeds them). Each bunk is two beds (sim/hall.js BEDS: the sim's numbers unchanged), an
+   odd count one plain bed. The building grows on its own plot tier by tier (growFoot): longer as each tier's beds want
+   it, then wider; a floor above, up a ladder, only once the plot is used up. Pure: the same room and beds give the same
+   layout, read back by the policing (tools/police/barracks334g.mjs) */
 const BEDS_OF = (id, t) => (BEDS[id] || [])[Math.min(t, (BEDS[id] || [0]).length - 1)] || 0;
-export const BARRACK_FIX = ['f_hearth', 'weaponrack', 'washstand', 'loftladder'];
+export const BARRACK_FIX = ['f_hearth', 'weaponrack', 'washstand', 'loftladder', 'locker'];
 /* the rows of a room: beds along x (rows on the west and east walls) when the room is narrow enough east to west for an
    aisle between two beds' lengths, else along y (rows on the north and south walls). Each row's slots run along the long
    axis; a slot is the head cell against its wall and the foot cell next to it (m3dir the way from head to foot) */
@@ -439,52 +446,84 @@ export function quarterRows(b){
     : [{wall: 'N', dir: [0, 1], slots: Array.from({length: w}, (_, k) => [x + k, y])}, {wall: 'S', dir: [0, -1], slots: Array.from({length: w}, (_, k) => [x + k, Y])}];
   const aisle = alongX ? {x: x + 2, y, w: w - 4, h} : {x, y: y + 2, w, h: h - 4};
   return {alongX, rows, aisle}; }
-/* lay a room's beds (two a bunk; an odd one a plain bed by the hearth's row) and its fixtures; free(x, y): a cell the
-   placer may take. Returns what was laid */
-export function layQuarters(b, beds, put, free, o){ o = o || {}; const n = Math.ceil(beds/2), single = beds % 2;
-  const {rows, aisle, alongX} = quarterRows(b), cell2 = (s, d) => [[s[0], s[1]], [s[0] + d[0], s[1] + d[1]]];
-  const ok = (s, d) => cell2(s, d).every(([cx, cy]) => free(cx, cy));
-  // the fixtures: the hearth at the back end of the first row, the rack at the back end of the second, the wash stand
-  // (or the ladder to the floor above) at the front end of the first; each against its wall (the head cell), the cell
-  // beside it left clear
-  const avail = rows.map(r => r.slots.filter(s => ok(s, r.dir)));
-  const out = {bunks: [], fixtures: [], aisle, alongX, rows: rows.length};
-  const fix = (ri, end, type) => { const L = avail[ri]; if (!L.length) return; const s = end ? L.pop() : L.shift(); if (put(type, s[0], s[1], {face: [s[0] + .5 + rows[ri].dir[0]*2, s[1] + .5 + rows[ri].dir[1]*2]})) out.fixtures.push({type, x: s[0], y: s[1]}); };
-  fix(0, false, 'f_hearth'); fix(1, false, 'weaponrack');
-  const cap = avail[0].length + avail[1].length - 1, loft = n > cap;
-  fix(0, true, loft ? 'loftladder' : 'washstand');
-  if (avail[0].length + avail[1].length - 1 >= n && avail[0].length) avail[0].shift();      // (a slot's clearance left by the hearth when the room allows it: no bed against the fire)
-  // the bunks shared between the rows by what each row holds, then down each row from the back end: every other slot
-  // where the row has room for gaps, else side by side, never across the aisle
-  const want = Math.min(n, avail[0].length + avail[1].length), share = [Math.round(want*avail[0].length/Math.max(1, avail[0].length + avail[1].length))]; share.push(want - share[0]);
-  for (let ri = 0; ri < 2; ri++){ while (share[ri] > avail[ri].length){ share[ri]--; share[1 - ri]++; } }
-  const bunk = (s, d) => { const one = single && !out.bunks.length; if (!put('f_bunk', s[0], s[1], {extra: one ? {m3dir: d.slice()} : {m3: 'bunkbed', m3dir: d.slice()}})) return false; out.bunks.push({x: s[0], y: s[1], dir: d.slice(), beds: one ? 1 : 2}); return true; };
-  rows.forEach((r, ri) => { const L = avail[ri], k = share[ri], step = k*2 - 1 <= L.length ? 2 : 1; let placed = 0;
-    for (let i = 0; i < L.length && placed < k; i += step) if (bunk(L[i], r.dir)) placed++;
-    if (placed < k && step === 2) for (let i = 1; i < L.length && placed < k; i += 2) if (bunk(L[i], r.dir)) placed++; });
+/* lay a room's beds (two a bunk; an odd one a plain bed) and its fixtures; free(x, y): a cell the placer may take; put
+   null: a dry run (how many bunks the room would hold). Returns what was laid */
+export function layQuarters(b, beds, put, free){ const dry = !put, n = Math.ceil(beds/2), single = beds % 2; put = put || (() => true);
+  const {rows, aisle, alongX} = quarterRows(b), cells2 = (s, d) => [[s[0], s[1]], [s[0] + d[0], s[1] + d[1]]];
+  const ok = (s, d) => cells2(s, d).every(([cx, cy]) => free(cx, cy));
+  // each row's slots in order from the back end, a door's landing breaking it into runs
+  const runs = rows.map(r => { const out = [[]]; for (const s of r.slots){ if (ok(s, r.dir)) out[out.length - 1].push(s); else if (out[out.length - 1].length) out.push([]); } return out.filter(q => q.length); });
+  const out = {bunks: [], fixtures: [], lockers: [], aisle, alongX, rows: rows.length};
+  const face = (ri, s) => [s[0] + .5 + rows[ri].dir[0]*2, s[1] + .5 + rows[ri].dir[1]*2];
+  const fix = (ri, end, type, clear) => { const R0 = runs[ri]; if (!R0.length) return; const run = end ? R0[R0.length - 1] : R0[0]; if (!run.length) return; const s = end ? run.pop() : run.shift();
+    if (clear && run.length) end ? run.pop() : run.shift();      /* (a cell clear beside the hearth: no bed against the fire) */
+    if (put(type, s[0], s[1], {face: face(ri, s)})) out.fixtures.push({type, x: s[0], y: s[1]}); };
+  // a run holds a bunk every other slot (bunk, locker, bunk ...): the bunks' places, the back end first
+  const places = () => runs.map(R0 => R0.flatMap(run => run.filter((_, i) => i % 2 === 0)));
+  fix(0, false, 'f_hearth', true); fix(1, false, 'weaponrack', false);
+  // the front end of the first row: the wash stand, or the ladder to the floor above when the rows cannot take every bunk
+  { const R0 = runs[0], run = R0.length ? R0[R0.length - 1] : null, s = run && run.length ? run.pop() : null;
+    if (s){ const P0 = places(), type = P0[0].length + P0[1].length < n ? 'loftladder' : 'washstand'; if (put(type, s[0], s[1], {face: face(0, s)})) out.fixtures.push({type, x: s[0], y: s[1]}); } }
+  const P = places(), cap = P[0].length + P[1].length; if (dry) return {cap};
+  // the bunks shared between the rows by what each holds, each row's taken from its back end
+  const want = Math.min(n, cap), share = [Math.round(want*P[0].length/Math.max(1, cap))]; share.push(want - share[0]);
+  for (let ri = 0; ri < 2; ri++) while (share[ri] > P[ri].length){ share[ri]--; share[1 - ri]++; }
+  rows.forEach((r, ri) => { for (const s of P[ri].slice(0, share[ri])){ const one = single && !out.bunks.length;
+    if (put('f_bunk', s[0], s[1], {extra: one ? {m3dir: r.dir.slice()} : {m3: 'bunkbed', m3dir: r.dir.slice()}})) out.bunks.push({x: s[0], y: s[1], dir: r.dir.slice(), beds: one ? 1 : 2}); } });
+  // a locker in the cell after each bunk in its run (the gap that keeps the bunks apart)
+  runs.forEach((R0, ri) => { for (const run of R0) run.forEach((s, i) => { if (i % 2 || !out.bunks.some(q => q.x === s[0] && q.y === s[1])) return; const nx = run[i + 1]; if (!nx) return;
+    if (put('locker', nx[0], nx[1], {face: face(ri, nx)})) out.lockers.push({x: nx[0], y: nx[1]}); }); });
   out.drawn = out.bunks.reduce((a, q) => a + q.beds, 0); out.loft = out.drawn < beds; out.above = Math.max(0, beds - out.drawn);
   return out; }
-/* Captains' Row (iq-m5-334g, the user: "finer, a room each"): a passage along the front from the door, a room off it
-   for each captain behind a partition wall: a proper bed along the back wall with a chest at its foot, a desk and chair,
-   a wardrobe, a rug and a lamp; the rooms past the ground floor's four up the stair by the door (rank by rank, the floors
-   above: sim/hall.js BEDS captains 4, 8, 12). Returns the rooms laid and the stair */
+/* the plots the Barracks and the lodgings grow on (the largest each may take: never overlapping another building, a lane,
+   a door's way or each other; tools/police/barracks334g.mjs), the tier I foot at the plot's corner and the way it grows:
+   'y' longer to the south, 'x' longer to the east. Captains' Row its own steps (CAPTAIN_FEET) */
+export const QPLOTS = {
+  barracks:     {x: 69, y: 57, w: 8, h: 17, door: 'W', grow: 'y', min: 8},
+  bunkhouse:    {x: 73, y: 103, w: 21, h: 8, door: 'W', grow: 'x', min: 9},
+  longbarracks: {x: 97, y: 91, w: 8, h: 27, door: 'W', grow: 'y', min: 9},
+  keep:         {x: 62, y: 99, w: 8, h: 19, door: 'E', grow: 'y', min: 9},
+  captains:     {x: 75, y: 81, w: 28, h: 9, door: 'S'}};
+const CAPTAIN_FEET = [[20, 6], [20, 6], [20, 9], [28, 9]];      // (tier I a row of rooms; II a second row behind a passage; III longer)
+/* the room's doorway cells kept clear inside it (as raise keeps them) */
+function doorKeep(f){ const b = inner(f), s = new Set(); for (const [x, y, sx, sy] of doorCells(f, false)){ s.add((x - sx) + ',' + (y - sy)); s.add((x - 2*sx) + ',' + (y - 2*sy)); } return {b, s}; }
+const footMemo = new Map();
+/* the foot a lodging stands on at tier t: the plot's corner, as long (then as wide) as its beds want with proper spacing */
+export function growFoot(id, t){ const P = QPLOTS[id]; if (!P) return null; t = Math.max(1, t | 0); const k = id + ':' + t; if (footMemo.has(k)) return footMemo.get(k);
+  let f;
+  if (id === 'captains'){ const [w, h] = CAPTAIN_FEET[Math.min(t, 3)]; f = {x: P.x, y: P.y, w, h, door: P.door}; }
+  else { const prev = t > 1 ? growFoot(id, t - 1) : null, beds = BEDS_OF(id, t), along = P.grow === 'y' ? 'h' : 'w', max = P[along];
+    let len = Math.max(P.min, prev ? prev[along] : 0);
+    for (; len < max; len++){ const f0 = {x: P.x, y: P.y, w: along === 'w' ? len : P.w, h: along === 'h' ? len : P.h, door: P.door}, {b, s} = doorKeep(f0);
+      if (layQuarters(b, beds, null, (x, y) => x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h && !s.has(x + ',' + y)).cap >= Math.ceil(beds/2)) break; }
+    f = {x: P.x, y: P.y, w: along === 'w' ? len : P.w, h: along === 'h' ? len : P.h, door: P.door}; }
+  footMemo.set(k, f); return f; }
+/* Captains' Row (iq-m5-334g, the user: "finer, a room each"): a room for each captain behind a partition wall, off a
+   passage from the door: a proper bed along its back wall with a chest at its foot, a desk and chair, a wardrobe, a rug
+   and a lamp. Tier I a row of rooms along the back wall; II a second row behind the passage; III the terrace longer. The
+   stair hall by the door runs back from it; a ladder there to a floor above only past what the plot takes */
 export const CAPTAIN_ROOM = 3;
 export function layCaptains(b, beds, put, wall, decals){
-  const {x, y, w, h} = b, Y = y + h - 1, door = x + Math.floor(w/2) - 1, out = {rooms: [], stair: null, walls: []};
-  // the stair hall by the door (two cells), the rooms either side of it, a partition between each
+  const {x, y, w, h} = b, Y = y + h - 1, door = x + Math.floor(w/2) - 1, out = {rooms: [], stair: null, walls: []}, two = h >= 7;
+  const bands = two ? [{y0: y, back: y, dir: 1}, {y0: Y - 2, back: Y, dir: -1}] : [{y0: y, back: y, dir: 1}];
+  const passageY = two ? y + 3 : Y;
   const left = [], right = []; for (let k = door - 2; k - CAPTAIN_ROOM + 1 >= x; k -= CAPTAIN_ROOM + 1) left.push(k - CAPTAIN_ROOM + 1);
   for (let k = door + 3; k + CAPTAIN_ROOM - 1 <= x + w - 1; k += CAPTAIN_ROOM + 1) right.push(k);
-  const wallCol = c => { for (let yy = y; yy < Y; yy++){ wall(c, yy); out.walls.push([c, yy]); } };
-  wallCol(door - 1); wallCol(door + 2); for (const x0 of left) if (x0 - 1 >= x) wallCol(x0 - 1); for (const x0 of right) if (x0 + CAPTAIN_ROOM <= x + w - 1) wallCol(x0 + CAPTAIN_ROOM);
-  const rooms = [...left.map(x0 => ({x0, flip: false})), ...right.map(x0 => ({x0, flip: true}))].sort((a, b) => Math.abs(a.x0 - door) - Math.abs(b.x0 - door));
+  const wallCol = (c, y0, y1) => { for (let yy = y0; yy <= y1; yy++){ wall(c, yy); out.walls.push([c, yy]); } };
+  for (const B of bands){ const y0 = B.y0, y1 = B.y0 + 2;
+    // the stair hall's sides run the band's depth (in the second row, from the door up to the passage)
+    wallCol(door - 1, y0, y1); wallCol(door + 2, y0, y1);
+    for (const x0 of left) if (x0 - 1 >= x) wallCol(x0 - 1, y0, y1); for (const x0 of right) if (x0 + CAPTAIN_ROOM <= x + w - 1) wallCol(x0 + CAPTAIN_ROOM, y0, y1); }
+  const rooms = []; for (const B of bands) for (const r of [...left.map(x0 => ({x0, flip: false})), ...right.map(x0 => ({x0, flip: true}))]) rooms.push(Object.assign({B}, r));
+  rooms.sort((a, c) => (a.B.dir - c.B.dir)*-100 + Math.abs(a.x0 - door) - Math.abs(c.x0 - door));
   const here = Math.min(rooms.length, beds), lx = (r, k) => r.flip ? r.x0 + CAPTAIN_ROOM - 1 - k : r.x0 + k;
-  rooms.slice(0, here).forEach(r => {
-    const mid = [r.x0 + CAPTAIN_ROOM/2, y + 1.5];
-    put('f_bunk', lx(r, 0), y, {extra: {m3dir: [r.flip ? -1 : 1, 0]}}); put('gearchest', lx(r, 2), y, {face: mid}); put('f_desk', lx(r, 0), y + 1); put('wardrobe', lx(r, 2), y + 1, {face: mid});
-    put('chair', lx(r, 1), y + 1, {face: [lx(r, 0) + .5, y + 1.5]}); put('f_candelabra', lx(r, 0), y + 2); decals.push({c: lx(r, 1), r: y + 2, type: 'd_rug', pal: 'royal'});      /* (the way in from the passage kept open to the bed's side: the policing's reach) */
-    out.rooms.push({x: r.x0, y, w: CAPTAIN_ROOM, h: h - 1, flip: r.flip}); });
-  if (beds > here){ if (put('loftladder', door, y, {face: [door + .5, Y + .5]})) out.stair = {x: door, y}; }
-  out.drawn = here; out.above = Math.max(0, beds - here); out.passage = {x, y: Y, w, h: 1};
+  rooms.slice(0, here).forEach(r => { const B = r.B, ry = k => B.back + B.dir*k, mid = [r.x0 + CAPTAIN_ROOM/2, ry(1) + .5];
+    put('f_bunk', lx(r, 0), ry(0), {extra: {m3dir: [r.flip ? -1 : 1, 0]}}); put('gearchest', lx(r, 2), ry(0), {face: mid});
+    put('f_desk', lx(r, 0), ry(1)); put('wardrobe', lx(r, 2), ry(1), {face: mid});
+    put('chair', lx(r, 0), ry(2), {face: [lx(r, 0) + .5, ry(1) + .5]}); put('f_candelabra', lx(r, 2), ry(2)); decals.push({c: lx(r, 1), r: ry(1), type: 'd_rug', pal: 'royal'});      /* (the way in from the passage kept open to the bed's side: the policing's reach) */
+    out.rooms.push({x: r.x0, y: Math.min(B.y0, B.y0 + 2), w: CAPTAIN_ROOM, h: 3, flip: r.flip, back: B.back}); });
+  if (beds > here){ if (put('loftladder', door, y, {face: [door + .5, passageY + .5]})) out.stair = {x: door, y}; }
+  out.drawn = here; out.above = Math.max(0, beds - here); out.passage = {x, y: passageY, w, h: 1};
   return out; }
 /* ---------------- the ward's buildings furnished: the mess hall's long tables and hearth; each lodging's bunks in two
    rows (layQuarters); Captains' Row a room each (layCaptains) */

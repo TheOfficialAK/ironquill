@@ -9,6 +9,11 @@
 //            sim's (sim/hall.js BEDS), the floor above only where the walls cannot take them and then with its ladder
 //   bunks    every bunk a two-tier bunk (view/propart.js bunkbed) in three parts with its two sleepers between them in the
 //            order, its upper bed at a chest's height, the model in scale and catalogued, a sleeper's bed in USES
+//   apart    never two bunks side by side in a row: a gap of a cell, a locker in it (the user, 25 Nov: "is it normal to have
+//            bunks literally side by side"); the aisle two abreast
+//   grow     each building's foot larger tier by tier (the user: "i thought we were increase the land space of each of the
+//            respective rooms as the tier increase"), always within its plot, its plot inside the estate's wall or the
+//            Garrison Ward's, never over a lane, the muster field, the drill ground, a door's way or another building
 //   captains Captains' Row a room each: a bed against its back wall, a chest at its foot, a desk and chair, a wardrobe, a
 //            lamp and a rug; partition walls between the rooms; the passage along the front clear; the rest up its stair
 import { F } from './lib.mjs';
@@ -42,9 +47,9 @@ export async function check(){
       for (const r of rooms){ const In = (x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h, has = type => props.some(p => p.type === type && In(Math.floor(p.x), Math.floor(p.y))) || objs.some(o => o.type === type && In(o.x, o.y));
         for (const type of ['f_bunk', 'gearchest', 'f_desk', 'chair', 'wardrobe', 'f_candelabra']) if (!has(type)) err(`A captain's room in ${name} has no ${type}.`);
         if (!(d.decals || []).some(q => q.type === 'd_rug' && In(q.c, q.r))) err(`A captain's room in ${name} has no rug.`);
-        const b = props.find(p => p.type === 'f_bunk' && In(Math.floor(p.x), Math.floor(p.y))); if (b && (Math.floor(b.y) !== rm.y || !b.m3dir || b.m3dir[1] !== 0)) err(`A captain's bed in ${name} is not along its back wall.`);
+        const b = props.find(p => p.type === 'f_bunk' && In(Math.floor(p.x), Math.floor(p.y))); if (b && (Math.floor(b.y) !== r.back || !b.m3dir || b.m3dir[1] !== 0)) err(`A captain's bed in ${name} is not along its back wall.`);
         for (const c of [r.x - 1, r.x + r.w]) if (c > rm.x && c < X && d.tiles[r.y*d.W + c] !== 0) err(`A captain's room in ${name} has no partition at x ${c}.`); }
-      for (let x = rm.x; x <= X; x++) if (props.some(p => Math.floor(p.x) === x && Math.floor(p.y) === Y) || objs.some(o => x >= o.x && x < o.x + (o.w || 1) && Y >= o.y && Y < o.y + (o.h || 1))) err(`${name}'s passage is blocked at x ${x}.`);
+      { const PY = Q.passage.y; for (let x = rm.x; x <= X; x++) if (d.tiles[PY*d.W + x] !== 1 || props.some(p => Math.floor(p.x) === x && Math.floor(p.y) === PY) || objs.some(o => x >= o.x && x < o.x + (o.w || 1) && PY >= o.y && PY < o.y + (o.h || 1))) err(`${name}'s passage is blocked at x ${x}.`); }
       continue; }
     // the rows: every bed's head on a row wall, square to it
     const {alongX, aisle} = HG.quarterRows(rm);
@@ -57,6 +62,13 @@ export async function check(){
     for (let y = aisle.y; y < aisle.y + aisle.h; y++) for (let x = aisle.x; x < aisle.x + aisle.w; x++){
       if (props.some(p => Math.floor(p.x) === x && Math.floor(p.y) === y) || objs.some(o => x >= o.x && x < o.x + (o.w || 1) && y >= o.y && y < o.y + (o.h || 1))) err(`${name}'s aisle is blocked at (${x - rm.x}, ${y - rm.y}).`);
       if (d.tiles[y*d.W + x] !== 1) err(`${name}'s aisle is walled at (${x - rm.x}, ${y - rm.y}).`); }
+    // never two bunks side by side: a cell between each in its row, a locker in it
+    for (const p of beds) for (const q of beds){ if (p === q) continue; const dx = Math.floor(q.x) - Math.floor(p.x), dy = Math.floor(q.y) - Math.floor(p.y);
+      if (Math.abs(dx) + Math.abs(dy) === 1 && (p.m3dir || [0, 0])[0] === (q.m3dir || [0, 0])[0] && (p.m3dir || [0, 0])[1] === (q.m3dir || [0, 0])[1]) err(`Two bunks in ${name} stand side by side at (${Math.floor(p.x) - rm.x}, ${Math.floor(p.y) - rm.y}) with no gap between them.`); }
+    for (const p of beds){ const [dx, dy] = p.m3dir || [0, 0], x = Math.floor(p.x), y = Math.floor(p.y), side = dx ? [[x, y - 1], [x, y + 1]] : [[x - 1, y], [x + 1, y]];
+      if (!side.some(([sx, sy]) => objs.some(o => o.type === 'locker' && o.x === sx && o.y === sy) || props.some(q => q.type === 'f_hearth' && Math.floor(q.x) === sx && Math.floor(q.y) === sy) || objs.some(o => /^(weaponrack|washstand|loftladder)$/.test(o.type) && o.x === sx && o.y === sy)) && beds.length > 1 && !side.some(([sx, sy]) => beds.some(q => Math.floor(q.x) === sx && Math.floor(q.y) === sy)))
+        { const alone = side.every(([sx, sy]) => !beds.some(q => Math.abs(Math.floor(q.x) - sx) + Math.abs(Math.floor(q.y) - sy) <= 1 && q !== p)); if (!alone) err(`A bunk in ${name} at (${x - rm.x}, ${y - rm.y}) has no locker beside it.`); } }
+    if (Math.min(aisle.w, aisle.h) < 2) err(`${name}'s aisle is ${Math.min(aisle.w, aisle.h)} wide: too narrow to walk two abreast.`);
     // the fixtures against a wall
     for (const type of ['f_hearth', 'weaponrack']) if (!props.some(p => p.type === type) && !objs.some(o => o.type === type)) err(`${name} has no ${type}.`);
     // the beds the view lays: two cells each, a bunk two sleepers between its three parts
@@ -64,6 +76,28 @@ export async function check(){
     if (r3.filter(o => o.type === 'bunkbed').length !== 3*beds.filter(p => p.m3 === 'bunkbed').length) err(`${name}'s bunks are not each laid in their three parts.`, 'src/world/catalogue.js');
   }
   if (seen < 10) err('Too few quarters could be laid to test.');
+  // each grows tier by tier on its plot, and the plots clear of everything else
+  { const area = f => f.w*f.h, inside = (f, P) => f.x >= P.x && f.y >= P.y && f.x + f.w <= P.x + P.w && f.y + f.h <= P.y + P.h;
+    for (const id of Object.keys(HG.QPLOTS)){ const P = HG.QPLOTS[id], top = H.BEDS[id].length - 1; let prev = null;
+      for (let t = 1; t <= top; t++){ const f = HG.growFoot(id, t); if (!inside(f, P)) err(`${H.ROOMS[id].name} at tier ${t} stands outside its plot.`);
+        if (prev && !(area(f) > area(prev))) err(`${H.ROOMS[id].name} is no larger at tier ${t} (${f.w}x${f.h}) than at tier ${t - 1} (${prev.w}x${prev.h}).`); prev = f; } }
+    const g = G.newGuild(); g.realm.rank = 'S'; g.rank = 'S'; for (const id of H.ROOM_ORDER) g.rooms[id] = H.maxTier(id); for (const id of H.LODGINGS) g.rooms[id] = 3;
+    const L = HG.buildHall(g), d = L.d, own = new Map(); (L.bld || []).forEach(b => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) own.set(y*d.W + x, b.id); });
+    const lane = new Set(); for (const [x0, y0, w, h] of HG.LANES) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) lane.add(y*d.W + x);
+    const rects = {muster: HG.MUSTER, drill: HG.DRILL}, inR = (R, x, y) => x >= R.x && x < R.x + R.w && y >= R.y && y < R.y + R.h;
+    const Q = Object.entries(HG.QPLOTS);
+    for (const [id, P] of Q){ const ring = id === 'barracks' ? HG.WALL_RING : HG.WARD; let bad = 0;
+      for (let y = P.y; y < P.y + P.h; y++) for (let x = P.x; x < P.x + P.w; x++){ const i = y*d.W + x, o = own.get(i);
+        if (!(x > ring.x - (id === 'barracks' ? 0 : 1) && y > ring.y - (id === 'barracks' ? 0 : 1) && x < ring.x + ring.w - (id === 'barracks' ? 1 : 0) && y < ring.y + ring.h - (id === 'barracks' ? 1 : 0))){ if (bad++ < 1) err(`${H.ROOMS[id].name}'s plot reaches past its wall at (${x}, ${y}).`); }
+        if (o && o !== id){ if (bad++ < 1) err(`${H.ROOMS[id].name}'s plot overlaps the ${o} at (${x}, ${y}).`); }
+        if (lane.has(i)){ if (bad++ < 1) err(`${H.ROOMS[id].name}'s plot lies over a lane at (${x}, ${y}).`); }
+        for (const [k, R] of Object.entries(rects)) if (inR(R, x, y) && bad++ < 1) err(`${H.ROOMS[id].name}'s plot lies over the ${k} at (${x}, ${y}).`);
+        for (const [id2, P2] of Q) if (id2 !== id && inR(P2, x, y) && bad++ < 1) err(`${H.ROOMS[id].name}'s plot overlaps ${H.ROOMS[id2].name}'s.`);
+        if (L.keep.has(i) && !inR(HG.growFoot(id, H.BEDS[id].length - 1), x, y) && bad++ < 1) err(`${H.ROOMS[id].name}'s plot lies in a way kept clear at (${x}, ${y}).`); } }
+    // every lodging's door reachable from the ward's gate, the Barracks' from the estate's lanes (walking, the way the hall's people do)
+    const free = i => d.tiles[i] === 1 && !d.block[i], seen2 = new Uint8Array(d.W*d.H), st = [HG.LANES[0][1]*d.W + HG.LANES[0][0]]; seen2[st[0]] = 1;
+    while (st.length){ const i = st.pop(), x = i % d.W, y = (i / d.W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const j = (y + dy)*d.W + x + dx; if (x + dx < 0 || y + dy < 0 || x + dx >= d.W || y + dy >= d.H || seen2[j] || !free(j)) continue; seen2[j] = 1; st.push(j); } }
+    for (const b of L.bld || []) if (HG.QPLOTS[b.id] && b.state === 'built') if (!(b.doors || []).some(([x, y]) => seen2[y*d.W + x])) err(`${H.ROOMS[b.id].name}'s door cannot be walked to from the estate's lanes.`); }
   // the bunk itself: catalogued, in scale, its sleepers between its parts in the order and at their heights
   if (!C.CATALOGUE.bunkbed) err('The two-tier bunk is not in the catalogue.', 'src/world/catalogue.js');
   if (!R.SCALE.bunkbed) err('The two-tier bunk has no scale rule.', 'src/world/rules.js');

@@ -2272,6 +2272,14 @@ export const MODELS = {
     for (const [x, y] of [[F - .04, .02], [F - .04, 1.86], [.16, .02], [.16, 1.86]]) s.push(box(x, y, 6, x + .12, y + .12, 33, 'crimson', {noLine: true}), box(x - .01, y - .01, 19, x + .13, y + .13, 20.2, 'gold', {noLine: true}));      // the hangings gathered at the posts, tied with gold
     s.push(box(F + .08, .3, 1.6, R + .06, 1.7, 9, 'oak'), box(F + .07, .28, 9, R + .07, 1.72, 10.4, 'oak'), box(F + .08, .3, 4, R + .06, 1.7, 4.8, 'gold', {noLine: true}), cyl(R + .07, 1, .06, 5.6, 7.2, 'gold', {noLine: true}));      // the chest at its foot, banded, its lock
     void R; return {w: 2, h: 2, solids: s, dims: {long: (F - .16)*K, lie: 14.4}}; },
+  /* a soldier's locker (iq-m5-334g; the user: "is it normal to have bunks literally side by side"): a tall narrow press
+     of oak between one bunk and the next, two plank doors with iron hinges and a hasp, a cornice and a plinth; its back
+     to the wall, its doors to +y */
+  locker: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [box(.2, .24, 0, .8, .72, 2, m), box(.22, .26, 2, .78, .7, 27, m), box(.18, .22, 27, .82, .74, 29, m)];
+    s.push(box(.49, .7, 3, .51, .72, 26, 'wood', {noLine: true}));      // the doors' meeting stile
+    for (const z of [6, 22]) for (const x of [.25, .75]) s.push(box(x - .03, .7, z, x + .03, .73, z + 1, 'iron', {noLine: true}));      // the hinges
+    s.push(box(.47, .71, 14, .53, .74, 16, 'iron', {noLine: true}));      // the hasp
+    return {w: 1, h: 1, solids: s}; },
   /* a two-tier bunk (iq-m5-334g; the user, 24 Nov: "two-tier bunk beds"): four oak posts, a lower bed a little off the
      floor and an upper one at a man's chest, each a straw mattress, a pillow and a blanket on slats in a rail; a guard
      rail along the upper bed, a ladder up its open side by the foot, an iron-bound footlocker at the foot. Built along x
