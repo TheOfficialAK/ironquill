@@ -326,7 +326,7 @@ export class HallMap {
       if (G0 && decorOn(G0, 'cases') && R.trophy && R.trophy.tier >= 1) for (let k = 0; k < 3; k++) byWall('trophy', 'counter', k % 2, 20 + k); }
     // the rooms
     const t = id => (R[id] && R[id].tier) || 0;
-    if (t('barracks') >= 2) byWall('barracks', 'weaponrack', 4, 1); if (t('barracks') >= 3) byWall('barracks', 'armourstand', 1, 2);
+    /* (the barracks' rack, hearth and wash stand are its own, laid with its bunks: sim/hallgrid.js layQuarters, iq-m5-334g) */
     if (t('forge') >= 2) byWall('forge', 'grindstone', 0, 3); if (t('forge') >= 3) byWall('forge', 'firewood', 1, 4);
     if (t('tavern') >= 1) byWall('tavern', 'pot', 1, 5); if (t('tavern') >= 3) byWall('tavern', 'barrelstack', 2, 6);
     if (t('chapel') >= 2){ byWall('chapel', 'pot', 0, 7); byWall('chapel', 'pot', 0, 8); }
@@ -485,7 +485,7 @@ export class HallMap {
     for (const p of d.props){
       const k = {f_dummy: 'dummy', f_butt: 'butt', ianvil: 'anvil', f_hearth: 'hearth', f_altar: 'altar', f_desk: 'desk', f_lectern: 'desk', f_bunk: 'bunk', f_cot: 'bunk', f_table: 'table', f_bench: 'bench',
         f_bedroll: 'bunk', f_apothecary: 'ward', f_basin: 'ward', f_bandages: 'ward', f_massage: 'spa', f_stove: 'spa', f_tub: 'spa', f_towels: 'spa', f_sauna_bench: 'spa'}[p.type]; if (!k) continue; if (k !== 'bunk' && this.inRoom([p.x + .5, p.y + .5], 'quarters')) continue;      /* (the family's house is theirs: its hearth, desk and table never anyone else's work, iq-m5-321) */
-      if (k === 'bunk' || k === 'bench'){ S[k].push({at: p.bed ? [p.bed.cx, p.bed.cy] : [p.x, p.y], face: p}); continue; }
+      if (k === 'bunk' || k === 'bench'){ S[k].push({at: p.bed ? [p.bed.cx, p.bed.cy] : [p.x, p.y], face: p}); if (k === 'bunk' && p.bedTop) S.bunk.push({at: [p.bedTop.cx, p.bedTop.cy], face: p, bed: p.bedTop}); continue; }      // (a two-tier bunk two beds: its upper one up the ladder, iq-m5-334g)
       if (p.type === 'f_massage' && p.bed) S.couch.push({at: [p.bed.cx, p.bed.cy], face: p});      // (and lain on for a massage, iq-m5-155)      // (a bed two cells long: its sleeper lies along its middle)
       if (k === 'butt'){ for (const dx of [-6, -5, -4]){ const x = Math.floor(p.x) + dx, y = Math.floor(p.y); if (free(x, y)){ S.butt.push({at: [x + .5, y + .5], face: p}); break; } } continue; }
       const at = beside(p, [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1]]); if (at) S[k].push({at, face: p});
@@ -978,7 +978,7 @@ export class HallMap {
       if (J.spot && J.spot.face && J.act !== 'sleep') face(J.spot.face);
       if (J.act === 'sleep' && J.spot) w.lying = true;      // (held still by the crowd: lying down and asleep, never pushed off the bed)
       if (J.act === 'sleep' && J.spot && !w.downed){ const dx = J.spot.at[0] - w.x, dy = J.spot.at[1] - w.y, dist = Math.hypot(dx, dy), sp = 1.2*dt; J.gl = (J.gl || 0) + dt; if (dist > sp && J.gl < .9 && dist < 3){ w.x += dx/dist*sp; w.y += dy/dist*sp; turnTo(w, dx, dy); w.anim.walk += dt*.6; continue; } }      // (into the bed from beside it, never a jump: iq-m5-168)
-      if (J.act === 'sleep' && J.spot){ w.x = w.px = J.spot.at[0]; w.y = w.py = J.spot.at[1]; w.downed = true; w.bed = (J.spot.face && J.spot.face.bed) || (J.ground ? {type: 'bedroll', cx: J.spot.at[0], cy: J.spot.at[1], dx: 1, dy: 0, look: hsh(J.spot.at[0] | 0, J.spot.at[1] | 0) % 4} : null); continue; }      // (rolled in a blanket on the ground where there is no bed: the old seat in ruins, iq-m5-168)
+      if (J.act === 'sleep' && J.spot){ w.x = w.px = J.spot.at[0]; w.y = w.py = J.spot.at[1]; w.downed = true; w.bed = J.spot.bed || (J.spot.face && J.spot.face.bed) || (J.ground ? {type: 'bedroll', cx: J.spot.at[0], cy: J.spot.at[1], dx: 1, dy: 0, look: hsh(J.spot.at[0] | 0, J.spot.at[1] | 0) % 4} : null); continue; }      // (rolled in a blanket on the ground where there is no bed: the old seat in ruins, iq-m5-168)
       if (J.act === 'build') w.anim.work = J.pose || 'pry';      // (the site's work by its stage: mallet, hoist, saw, iq-m5-198)
       else if (J.act === 'read' || J.act === 'count' || J.act === 'tend'){ w.anim.work = J.pose || (Math.random() < .02 ? null : 'browse');
         if (J.patient && (J.cd = (J.cd || 0) - dt) <= 0){ J.cd = 4 + Math.random()*4; this.events.push({type: 'pray', id: J.patient}); } }
@@ -1347,7 +1347,7 @@ export class HallMap {
     const liftOf = id => { const b = (this.closed || []).find(q => q.id === id); return b && b.painted && b.openK < .5 ? Math.round(b.spec.hz*.9 + 14) : 0; };
     const tags = Object.values(L.rooms).filter(r => r.max).map(r => ({id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, x: r.x + r.w/2, y: r.y, lift: liftOf(r.id)}));
     const buildings = shown.concat((this.objs || []).concat(this.r3 || []).filter(o => !d.hide[Math.floor(o.y)*d.W + Math.floor(o.x)]).map(o =>      // (a building stood whole hides its beds and anvils)
-      ({x: o.x, y: o.y, B: o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v, null, o.unlit ? 'unlit' : null), a: 1, birds: 0, baked: !o.from, dk: o.dk || 0})));      // (the Quarter's banner poles fly the guild's banner, iq-m5-066e)
+      ({x: o.x, y: o.y, B: o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v, null, o.unlit ? 'unlit' : null), a: 1, birds: 0, baked: !o.from, dk: o.dk || 0, nofade: (o.part || 0) >= 2})));      // (the Quarter's banner poles fly the guild's banner, iq-m5-066e)
     return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, events: this.events, stage: this.emStage(), ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots()};
   }
   /* go down to the vault level, or back up to the hall */

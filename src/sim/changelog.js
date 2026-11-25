@@ -4,6 +4,11 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-334g', date: '25 Nov', lines: [
+    'The Barracks and the lodgings are laid out as real soldiers\' quarters: rows of beds along the walls, the aisle clear.',
+    'Two-tier bunk beds with a ladder and a footlocker at the foot, and heroes asleep in the top bunk as well as below.',
+    'Captains\' Row gives each captain a room: a bed, a chest, a desk and chair, a wardrobe, a rug and a lamp.',
+  ]},
   {v: 'iq-m5-334f', date: '25 Nov', lines: [
     'Another guild\'s hunt shows that guild\'s name on its party panel, and its hunters have names of their own.',
     'In road and hunt scenes, first names sit over the health bars instead of whole names heaped together.',

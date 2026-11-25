@@ -236,7 +236,7 @@ export function* paintModelSteps(md){
   const OX = Math.floor(X0) - 2, OY = Math.floor(Y0) - 2, CW = Math.ceil(X1) - OX + 3, CH = Math.ceil(Y1) - OY + 3;
   const N = CW*CH, T = new Float32Array(N).fill(-1e9), id = new Int16Array(N).fill(-1), NX = new Float32Array(N), NY = new Float32Array(N), NZ = new Float32Array(N);
   const D = [K/2, K/2, 8];
-  for (let si = 0; si < S.length; si++){ const s = S[si];
+  for (let si = 0; si < S.length; si++){ const s = S[si]; if (s.ghost){ yield; continue; }      /* (a part kept only for the shadow it casts: a bunk's upper bed over its lower, iq-m5-334g) */
     for (let py = Math.max(0, Math.floor(s.sb[1] - OY)); py <= Math.min(CH - 1, Math.ceil(s.sb[3] - OY)); py++)
       for (let px = Math.max(0, Math.floor(s.sb[0] - OX)); px <= Math.min(CW - 1, Math.ceil(s.sb[2] - OX)); px++){
         const sx = px + .5 + OX, sy = py + .5 + OY, O = [K*sx/32, -K*sx/32, -sy], r = seen(s, O, D); if (!r) continue;
@@ -2272,6 +2272,44 @@ export const MODELS = {
     for (const [x, y] of [[F - .04, .02], [F - .04, 1.86], [.16, .02], [.16, 1.86]]) s.push(box(x, y, 6, x + .12, y + .12, 33, 'crimson', {noLine: true}), box(x - .01, y - .01, 19, x + .13, y + .13, 20.2, 'gold', {noLine: true}));      // the hangings gathered at the posts, tied with gold
     s.push(box(F + .08, .3, 1.6, R + .06, 1.7, 9, 'oak'), box(F + .07, .28, 9, R + .07, 1.72, 10.4, 'oak'), box(F + .08, .3, 4, R + .06, 1.7, 4.8, 'gold', {noLine: true}), cyl(R + .07, 1, .06, 5.6, 7.2, 'gold', {noLine: true}));      // the chest at its foot, banded, its lock
     void R; return {w: 2, h: 2, solids: s, dims: {long: (F - .16)*K, lie: 14.4}}; },
+  /* a two-tier bunk (iq-m5-334g; the user, 24 Nov: "two-tier bunk beds"): four oak posts, a lower bed a little off the
+     floor and an upper one at a man's chest, each a straw mattress, a pillow and a blanket on slats in a rail; a guard
+     rail along the upper bed, a ladder up its open side by the foot, an iron-bound footlocker at the foot. Built along x
+     with the heads at x = 0, across y; two cells long like any bed (src/world/rules.js SCALE bunkbed). v: the blankets
+     (bits 0-1), the part (bits 2-3: 0 the whole; 1 what lies behind the lower sleeper, the rest kept only for its shadow;
+     2 the upper bed, drawn after the lower sleeper; 3 the open side's posts, rails and ladder, drawn after the upper
+     sleeper: src/world/catalogue.js inside3d lays the three, view/bedlay.js the sleepers between) and the turn it is laid
+     at (bits 4-5), so each part knows its near side and end. Never drawn over its sleepers, never under them */
+  bunkbed: (v) => { const c = v & 3, part = (v >> 2) & 3, rot = (v >> 4) & 3, hi = rot < 2, nearFoot = rot === 0 || rot === 3;
+    const B = ['blue', 'red', 'green', 'ochre'][c], B2 = ['ochre', 'green', 'red', 'blue'][c], s = [], tag = (q, t) => { q.tag = t; s.push(q); };
+    const yN = hi ? .86 : .06, yF = hi ? .06 : .86, xH = .06, xF = 1.58, T = 30, L0 = 5, L1 = 8.5, U0 = 18.5, U1 = 21.5, U2 = 24.5;
+    const near = y => (hi ? y > .5 : y < .5), endTag = (atHead, lowT) => (atHead ? !nearFoot : nearFoot) ? 'f' : lowT;
+    // the posts, taller at the head
+    for (const x of [xH, xF]) for (const y of [yF, yN]) tag(box(x, y, 0, x + .08, y + .08, x === xH ? T + 2 : T, 'oak'), near(y) ? 'f' : 'b');
+    // the lower bed: its rails, slats, the straw mattress, a pillow and its blanket
+    for (const y of [yF, yN]) tag(box(xH + .08, y + .01, L0 - 2, xF, y + .07, L0 + 1, 'oak'), near(y) ? 'f' : 'b');
+    tag(box(xH + .08, .14, L0 - 1, xF, .86, L0, 'wood', {noLine: true}), 'b');
+    tag(box(.15, .15, L0, xF - .01, .85, L1, 'straw'), 'b'); tag(ell(.36, .5, L1 + .9, .14, .24, 1.9, 'cloth'), 'b');
+    tag(box(.66, .14, L1 - .3, xF - .01, .86, L1 + 1.1, B), 'b'); tag(box(.62, .14, L1 - .2, .72, .86, L1 + 1.4, 'cream'), 'b');
+    // the end boards, low and high: the head's and the foot's, in front of the sleepers at the near end
+    tag(box(xH + .01, .14, 2, xH + .06, .86, L1 + 2.5, 'oak'), endTag(true, 'b')); tag(box(xF + .02, .14, 2, xF + .07, .86, L0 + 3, 'oak'), endTag(false, 'b'));
+    tag(box(xH + .01, .14, U1, xH + .06, .86, T, 'oak'), endTag(true, 'm')); tag(box(xF + .02, .14, U1, xF + .07, .86, T - 2.5, 'oak'), endTag(false, 'm'));
+    // the upper bed: its rails, slats, mattress, pillow and blanket
+    for (const y of [yF, yN]) tag(box(xH + .08, y + .01, U0, xF, y + .07, U1 + .5, 'oak'), near(y) ? 'f' : 'm');
+    tag(box(xH + .08, .14, U0 + 1, xF, .86, U1, 'wood', {noLine: true}), 'm');
+    tag(box(.15, .15, U1, xF - .01, .85, U2, 'straw'), 'm'); tag(ell(.36, .5, U2 + .9, .14, .24, 1.9, 'cloth'), 'm');
+    tag(box(.66, .14, U2 - .3, xF - .01, .86, U2 + 1.1, B2), 'm'); tag(box(.62, .14, U2 - .2, .72, .86, U2 + 1.4, 'cream'), 'm');
+    // the guard rails above the upper bed: the wall side whole, the open side from the head to the ladder
+    tag(box(xH + .08, yF + .02, T - 3.2, xF, yF + .06, T - 1.8, 'oak'), 'm');
+    tag(box(xH + .08, yN + .02, T - 3.2, 1.06, yN + .06, T - 1.8, 'oak'), 'f'); tag(box(.6, yN + .02, U1 + .5, .64, yN + .06, T - 3.2, 'oak'), 'f');
+    // the ladder on the open side by the foot: two stiles and its rungs
+    const yl = hi ? .95 : .01; for (const x of [1.12, 1.46]) tag(box(x, yl, 0, x + .05, yl + .04, T - 1, 'oak'), 'f');
+    for (let z = 4; z < T - 2; z += 4.6) tag(box(1.13, yl + .005, z, 1.5, yl + .035, z + .9, 'wood'), 'f');
+    // the footlocker at its foot: iron-bound, the lid shut
+    const fk = nearFoot ? 'f' : 'b'; tag(box(1.68, .2, 0, 1.96, .8, 6.5, 'oak'), fk); tag(box(1.67, .19, 5.2, 1.97, .81, 6.1, 'iron', {noLine: true}), fk); tag(box(1.67, .44, 1, 1.97, .56, 6.1, 'iron', {noLine: true}), fk);
+    const show = {0: 'bmf', 1: 'b', 2: 'm', 3: 'f'}[part];
+    for (const q of s) if (!show.includes(q.tag)){ if (part === 1) q.ghost = true; else q.drop = true; }
+    return {w: 2, h: 1, solids: s.filter(q => !q.drop), noShadow: part >= 2, rides: part >= 2, dims: {long: (xF + .08 - xH)*K, lie: L1, top: U2}}; },
   /* Jovane's own bed: low and carved, spindle rails both sides so she cannot roll out, a patchwork quilt and her rag doll */
   childbed: (v) => { const Q = ['crimson', 'ochre', 'teal', 'blue'][v % 4], s = [];
     for (const x of [.3, 1.6]) for (const y of [.2, .8]) s.push(box(x, y - .04, 0, x + .07, y + .04, x < 1 ? 15 : 11, 'wood'));
