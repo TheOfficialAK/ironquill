@@ -156,7 +156,7 @@ export const GUILD_TILES = [
   ['raids', 'RAIDS', 'Rival halls and the war chest', 'warRaids'],      // (iq-m5-276)
   ['collections', 'COLLECTIONS', 'Bestiary, cabinet, deeds, fame', 'collections'],
   ['banner', 'BANNER', 'The name and the design', 'banner'],
-  ['treasury', 'LIVERY', 'Colours and decor, bought', 'tre:livery', {tab: 'holdings'}],      // (the Treasury's HOLDINGS tab)
+  ['treasury', 'LIVERY', 'Colours and decor, bought', 'tre:livery', {tab: 'holdings', pop: 'livery'}],      // (the Treasury's HOLDINGS tab)
   ['handbook', 'HANDBOOK', 'How to play', 'handbook'],
   ['settings', 'SETTINGS', 'The screen and the screensaver', 'settings'],
   ['changelog', 'WHAT\'S NEW', 'What each update brought', 'changelog'],

@@ -482,6 +482,9 @@ const STATES = [
     q.advance(75); q.hud.open({k: 'treasury', back: 'hallmap'}); q.hud.note = null;`],
   ...['world', 'company', 'holdings', 'power'].flatMap(t => [0, 1, 2].map(p => [`treasury-${t}-${p + 1}`, `q.hud.open({k: 'treasury', tab: '${t}', back: 'hallmap', pg: {treasury_${t}: ${p}}});`])),
   ['treasury-books', `q.hud.open({k: 'treasury', tab: 'books', back: 'hallmap'});`],
+  // iq-m5-335a: the Treasury in the shared menu pattern: each item's page (its cards and buttons) from its row
+  ...Object.entries({world: ['works', 'rebuild', 'village', 'roads', 'monument'], company: ['scar', 'wish', 'trainer', 'squire'], holdings: ['chapter', 'wings', 'estates', 'livery'], power: ['patron', 'scholars', 'ventures']})
+    .flatMap(([t, L]) => L.map(k => [`treasury-item-${k}`, `q.hud.open({k: 'treasury', tab: '${t}', back: 'hallmap', pop: '${k}'});`])),
   ['works-saltmere-statue', `q.hud.open({k: 'works', place: 'saltmere', back: 'hallmap'});`],
   ['guild-treasury', `q.hud.open({k: 'guild'});`],
   ['works-town', `q.hud.open({k: 'works', place: 'town', back: 'hallmap'});`],

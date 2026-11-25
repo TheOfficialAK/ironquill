@@ -29,6 +29,9 @@ import { SCARS } from '../sim/people.js';
 import { rankIndex } from '../sim/realm.js';
 
 import { CREAM, DIM, FAINT, GOLD, GREEN, ORANGE, n, cap, say, save, panel, btn, head, keep, soon, bar, card, hourNow, daysLeft, dayWord } from './trecards.js';
+const bar0 = bar;
+import { treHead, treGroups, treItem, TRE_TAB_ITEMS, TRE_OPENS } from './trelists.js';
+import { headBox, stickTitles } from './mustersheet.js';
 import { villageBlocks, roadBlocks, monumentBlocks, wishBlocks, trainerBlocks, squireBlocks, wingBlocks, estateBlocks, liveryBlocks, patronBlocks, scholarBlocks, ventureBlocks, statueCard } from './treasury2sheet.js';
 const known = G => Object.entries((G.life && G.life.places) || {}).filter(([id, rec]) => placeById(id) && !placeById(id).dyn && (rec.visits || 0) > 0).map(([id]) => id).concat(['town']).filter((v, i, a) => a.indexOf(v) === i);
 
@@ -37,15 +40,47 @@ const known = G => Object.entries((G.life && G.life.places) || {}).filter(([id, 
    villages, roads, statues), COMPANY (commissions, scar care, wishes, trainers, squires), HOLDINGS (chapter houses, wings,
    estates, livery), POWER (patronage, scholars, ventures, the auction, the Games, the crusade fund) */
 export const TRE_TABS = [['books', 'BOOKS', 'treasury'], ['world', 'WORLD', 'tre:works'], ['company', 'COMPANY', 'tre:commission'], ['holdings', 'HOLDINGS', 'tre:chapter'], ['power', 'POWER', 'tre:crusade']];
+/* iq-m5-335a (the menus' sweep, M7): each tab in the shared menu pattern (view/trelists.js): the head box (the gold the
+   Treasury may spend, what the Steward funds there by the Purse, what is under way), then short rows in groups by state;
+   a tap on a row opens the item's page (m.pop: its cards and buttons as before, the bar's first tap puts it away), or
+   the sheet it has of its own (commissions, the auction, the Games, the crusade on NOBLE HOUSES, a town's works) */
+const ROW_COL = {now: GREEN, ok: GOLD, short: ORANGE, rank: FAINT, none: FAINT}, ROW_BAR = {now: GREEN, ok: GOLD, short: ORANGE, rank: '#3a3448', none: '#3a3448'};
 export function treasuryTab(h, g, x, y, w, ht){
   const G = h.guild, m = h.modal, tab = m.tab && TRE_TABS.some(t => t[0] === m.tab) ? m.tab : 'books';
-  h.tabs(g, x + 10, y, w - 54, TRE_TABS, tab, k => { m.tab = k; m.tip = null; }); y += 22; ht -= 22;      // (clear of the sheet's close mark, as every sheet's tabs)
-  const B = tab === 'books' ? booksBlocks(h, g, x, w) : tab === 'world' ? worldBlocks(h, g, x, w) : tab === 'company' ? companyBlocks(h, g, x, w) : tab === 'holdings' ? holdingsBlocks(h, g, x, w) : powerBlocks(h, g, x, w);
-  h.pagedBlocks(g, 'treasury_' + tab, keep(B), x, y, w, y + ht - 8);
+  if (m.pop && !(TRE_TAB_ITEMS[tab] || []).includes(m.pop)) m.pop = null;
+  h.tabs(g, x + 10, y, w - 54, TRE_TABS, tab, k => { m.tab = k; m.tip = null; m.pop = null; }); y += 22; ht -= 22;      // (clear of the sheet's close mark, as every sheet's tabs)
+  if (m.pop){ h.pagedBlocks(g, 'treasury_pop_' + m.pop, keep(itemPage(h, g, x, w, m.pop)), x, y, w, y + ht - 8); return; }
+  const B = [], HD = treHead(G, tab);
+  { const bh = headBox(h, g, x, 0, w, HD.title, HD.body, 'treFloor', true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, 'treFloor')}); }
+  if (tab === 'books') B.push(...booksBlocks(h, g, x, w));
+  else for (const [k, title, tip, L] of treGroups(G, tab)){ B.push({h: 16, title: true, draw: by => { h.tipT(g, title, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+    for (const r of L) B.push(treRow(h, g, x, w, r)); }
+  h.pagedBlocks(g, 'treasury_' + tab, stickTitles(B), x, y, w, y + ht - 8);
 }
+/* one row: the item or the work, its fact at the right, a faint line when it says something; a tap opens it */
+function treRow(h, g, x, w, r){
+  const m = h.modal, RH = Math.max(h.thumb(0, 28), 20), rw = textWidth(r.right) + 10, NL = wrap(r.name, w - 34 - rw), SL = r.sub ? wrap(r.sub, w - 30) : [], bar = r.bar != null ? 6 : 0;
+  const bh = Math.max(RH - 2, (NL.length + SL.length)*10 + 5 + bar);
+  const go = r.open ? () => h.open(Object.assign({}, r.open, {prev: m})) : TRE_OPENS[r.key] ? () => h.open({k: TRE_OPENS[r.key], prev: m}) : () => { m.pop = r.key; };
+  return {h: bh + 3, row: true, draw: by => { g.fillStyle = r.col === 'none' || r.col === 'rank' ? '#17151d' : '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = ROW_BAR[r.col]; g.fillRect(x + 8, by, 3, bh);
+    h.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: go, tip: r.tip}); h.tallLast(28);
+    NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, r.col === 'none' || r.col === 'rank' ? DIM : CREAM)); T(g, r.right, x + w - 14, by + 3, ROW_COL[r.col], 'right');
+    SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, FAINT));
+    if (bar) bar0(g, x + 15, by + 3 + (NL.length + SL.length)*10 + 1, w - 32, r.bar, r.col === 'now' ? GREEN : null); }}; }
+/* an item's page: the head box (its name, and its state in a line), then its cards and buttons as they were */
+function itemPage(h, g, x, w, k){
+  const G = h.guild, it = treItem(G, k), B = [], title = it.name.toUpperCase();
+  const body = it.rank ? `Opens at rank ${it.rank}.` : [it.now.length ? `${it.now.length} under way.` : '', it.fund ? it.fund.sub : it.why].filter(Boolean).join(' ');
+  { const bh = headBox(h, g, x, 0, w, title, body, 'tre:' + k, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, title, body, 'tre:' + k)}); }
+  const P = ITEM_BLOCKS[k] ? ITEM_BLOCKS[k](h, g, x, w) : [];
+  B.push(...(P.length && P[0].head ? P.slice(1) : P));
+  return B; }
+const ITEM_BLOCKS = {works: (h, g, x, w) => worksPart(h, g, x, w, false), rebuild: (h, g, x, w) => worksPart(h, g, x, w, true),
+  village: villageBlocks, roads: roadBlocks, monument: monumentBlocks, wish: wishBlocks, trainer: trainerBlocks, squire: squireBlocks,
+  wings: wingBlocks, estates: estateBlocks, livery: liveryBlocks, patron: patronBlocks, scholars: scholarBlocks, ventures: ventureBlocks,
+  chapter: (h, g, x, w) => chapterPart(h, g, x, w), scar: (h, g, x, w) => scarPart(h, g, x, w)};
 function booksBlocks(h, g, x, w){
   const G = h.guild, B = [], books = treBooks(G), total = books.reduce((a, [, v]) => a + v, 0), room = renownRoom(G);
-  B.push(h.tb(g, purseLine(G), x + 10, w - 20, DIM, 4, 'treasury'));
   // straight to what is bought or bid on in person at the hall (iq-m5-176: three taps at most from the tab bar)
   { const L = [rankIndex(G.realm.rank) >= AUCTION.rank ? ['AUCTION', 'auction', 'tre:auction'] : null, ['GAMES', 'games', 'tre:games'], fixForge(G).masters.length ? ['COMMISSIONS', 'commission', 'tre:commission'] : null].filter(Boolean), bw = Math.floor((w - 20 - (L.length - 1)*6)/L.length);
     B.push({h: 26, draw: by => L.forEach(([label, k, tip], i) => { btn(h, g, x + 10 + i*(bw + 6), by, bw, label, () => h.open({k, prev: h.modal})); h.hits[h.hits.length - 1].tip = tip; })}); }
@@ -58,61 +93,42 @@ function booksBlocks(h, g, x, w){
   for (const e of log) B.push(h.tb(g, `${onDay(e.day, G)}: ${e.text}${e.gold ? ` (${n(e.gold)} gold)` : ''}.`, x + 10, w - 20, FAINT, 2));
   return B;
 }
-function worldBlocks(h, g, x, w){
-  const G = h.guild, B = [];
-  // town works and rebuilding
-  const works = []; for (const [pl, L] of Object.entries(G.realm.works || {})) for (const wk of L) if (wk.done == null && wk.kind !== 'chapterhouse' && wk.kind !== 'monument') works.push([pl, wk]);      // (statues: MONUMENTS below)
-  B.push(head(h, g, x, w, 'TOWN WORKS', 'tre:works'));
+/* an item's page for town works or the rebuilding: the works under way, then the towns with works to be had (each opens
+   its WORKS), or the burned towns */
+function worksPart(h, g, x, w, rebuildOnly){
+  const G = h.guild, B = [head(h, g, x, w, rebuildOnly ? 'REBUILDING' : 'TOWN WORKS', rebuildOnly ? 'tre:rebuild' : 'tre:works')];
+  const works = []; for (const [pl, L] of Object.entries(G.realm.works || {})) for (const wk of L) if (wk.done == null && wk.kind !== 'chapterhouse' && wk.kind !== 'monument' && (wk.kind === 'rebuild') === rebuildOnly) works.push([pl, wk]);      // (statues: MONUMENTS)
   for (const [pl, wk] of works){ const P = placeById(pl), began = hourNow(G) >= (wk.begin || 0), f = began ? (hourNow(G) - wk.begin)/Math.max(1, wk.until - wk.begin) : 0;
     B.push(card(h, g, x, w, [[`${workName(wk.kind)} in ${P ? P.name : pl}`, CREAM], [began ? `${dayWord(daysLeft(G, wk.late ? wk.until : wk.due || wk.until))} to go${wk.late ? ', running late' : ''}` : 'The letter of credit is on its way', DIM]], {bar: f, tap: () => h.open({k: 'works', place: pl, prev: h.modal}), tip: 'tre:' + (wk.kind === 'rebuild' ? 'rebuild' : 'works')})); }
-  for (const s of scorchedPlaces(G).filter(q => !q.rebuilding)){ const P = placeById(s.place);
-    B.push(card(h, g, x, w, [[`${P.name} is burned`, ORANGE], [`The town will have it rebuilt by ${onDay(s.selfDay, G)}; the guild could do it in about ${workDays(s.place, 'rebuild')} days.`, DIM]], {tap: () => h.open({k: 'works', place: s.place, prev: h.modal}), tip: 'tre:rebuild'})); }
-  { const towns = known(G).filter(pl => offers(G, pl).length || scorched(G, pl)); const L = wrap(towns.length ? `Works to be had in ${towns.map(pl => placeById(pl).name).join(', ')}. Each town's card lists its works.` : 'The towns the Company has stayed in have nothing more to build.', w - 20);
-    B.push({h: L.length*10 + 4, draw: by => L.forEach((l, i) => T(g, l, x + 10, by + i*10, FAINT))});
-    for (const pl of towns) B.push(card(h, g, x, w, [[placeById(pl).name, CREAM], [`${offers(G, pl).length} work${offers(G, pl).length === 1 ? '' : 's'} offered${underWay(G, pl) ? '  ·  one under way' : ''}${scorched(G, pl) ? '  ·  burned' : ''}`, DIM]], {tap: () => h.open({k: 'works', place: pl, prev: h.modal}), tip: 'place:' + pl})); }
-  B.push(...villageBlocks(h, g, x, w), ...roadBlocks(h, g, x, w), ...monumentBlocks(h, g, x, w));
+  if (rebuildOnly){ const S = scorchedPlaces(G).filter(q => !q.rebuilding);
+    if (!S.length && !works.length) B.push(h.tb(g, 'No town the guild knows is burned.', x + 10, w - 20, FAINT, 4));
+    for (const s of S){ const P = placeById(s.place);
+      B.push(card(h, g, x, w, [[`${P.name} is burned`, ORANGE], [`The town will have it rebuilt by ${onDay(s.selfDay, G)}; the guild could do it in about ${workDays(s.place, 'rebuild')} days.`, DIM]], {tap: () => h.open({k: 'works', place: s.place, prev: h.modal}), tip: 'tre:rebuild'})); }
+    return B; }
+  const towns = known(G).filter(pl => offers(G, pl).length || scorched(G, pl));
+  B.push(h.tb(g, towns.length ? 'Each town\'s works are on its own card: tap one to fund them.' : 'The towns the Company has stayed in have nothing more to build.', x + 10, w - 20, FAINT, 4));
+  for (const pl of towns) B.push(card(h, g, x, w, [[placeById(pl).name, CREAM], [`${offers(G, pl).length} work${offers(G, pl).length === 1 ? '' : 's'} offered${underWay(G, pl) ? '  ·  one under way' : ''}${scorched(G, pl) ? '  ·  burned' : ''}`, DIM]], {tap: () => h.open({k: 'works', place: pl, prev: h.modal}), tip: 'place:' + pl}));
   return B;
 }
-function holdingsBlocks(h, g, x, w){
-  const G = h.guild, B = [];
-  // chapter houses
-  B.push(head(h, g, x, w, 'CHAPTER HOUSES', 'tre:chapter'));
-  const ch = Object.keys(G.realm.chapters || {});
-  if (!ch.length) B.push(h.tb(g, 'None yet. Buy one from a city\'s works: Highmoor, Saltmere, Cinderhold or Hrimgard.', x + 10, w - 20, FAINT, 4));
+/* an item's page for chapter houses: those the guild holds, then the cities where one can be bought (each opens its WORKS) */
+function chapterPart(h, g, x, w){
+  const G = h.guild, B = [head(h, g, x, w, 'CHAPTER HOUSES', 'tre:chapter')], ch = Object.keys(G.realm.chapters || {});
   for (const pl of ch){ const C = chapterRec(G, pl), P = placeById(pl), st = C.shut ? 'shut up until its keep is paid' : C.opened ? 'open' : `being fitted out, ${dayWord(daysLeft(G, C.ready))} to go`;
     B.push(card(h, g, x, w, [[`${P.name}: ${st}`, C.shut ? ORANGE : CREAM], [`${n(chapterDaily(G, pl))} gold a day to keep.`, DIM]], {tap: () => h.open({k: 'works', place: pl, prev: h.modal}), tip: 'tre:chapter'})); }
-  B.push(...wingBlocks(h, g, x, w), ...estateBlocks(h, g, x, w), ...liveryBlocks(h, g, x, w));
+  const can = known(G).filter(pl => !chapterRec(G, pl) && chapterFits(G, pl));
+  for (const pl of can) B.push(card(h, g, x, w, [[`A guildhouse in ${placeById(pl).name}`, CREAM], [`${n(chapterCost(G, pl) + letterOf(G, pl).fee)} gold, then ${n(chapterDaily(G, pl))} a day. Bought on the town's works.`, DIM]], {tap: () => h.open({k: 'works', place: pl, prev: h.modal}), tip: 'tre:chapter'}));
+  if (!ch.length && !can.length) B.push(h.tb(g, 'None yet. Buy one from a city\'s works once the Company has stayed there: Highmoor, Saltmere, Cinderhold or Hrimgard.', x + 10, w - 20, FAINT, 4));
   return B;
 }
-function companyBlocks(h, g, x, w){
-  const G = h.guild, B = [];
-  // commissions
-  const F = fixForge(G), CO = commissionsOut(G);
-  B.push(head(h, g, x, w, 'COMMISSIONS', 'tre:commission'));
-  for (const c of CO){ const M = MASTERS[c.master]; B.push(card(h, g, x, w, [[`${M.name}: ${slotWord(c.slot)} for ${c.hero}`, CREAM], [`${dayWord(Math.max(0, (c.until - (G.clock || 0))/1800))} to go`, DIM]], {bar: ((G.clock || 0) - c.start)/Math.max(1, c.until - c.start), tip: 'tre:commission'})); }
-  B.push(card(h, g, x, w, [[F.masters.length ? `${F.masters.length} master${F.masters.length === 1 ? '' : 's'} at the forge${CO.length ? `, ${CO.length} at work on a commission` : ''}.` : 'No master works the forge yet: a commission needs one.', F.masters.length ? DIM : FAINT]], F.masters.length ? {btn: 'ORDER', bw: 64, fn: () => h.open({k: 'commission', prev: h.modal})} : {}));
-  // scar care
-  B.push(head(h, g, x, w, 'SCAR CARE', 'tre:scar'));
+/* an item's page for scar care: what is being tended, then each untended scar (TEND at the hall's chapel when the hero is home) */
+function scarPart(h, g, x, w){
+  const G = h.guild, B = [head(h, g, x, w, 'SCAR CARE', 'tre:scar')];
   for (const q of fixScarCare(G)){ const S = SCARS[q.sc] || ['a scar']; B.push(card(h, g, x, w, [[`${q.hero}: ${S[0]}, at ${q.place === 'hall' ? 'the hall\'s chapel' : (placeById(q.place) || {name: 'a temple'}).name}`, CREAM], [heroAt(G, q.hero, q.place) ? 'Being tended now.' : `Waits for ${q.hero} to be there.`, DIM]], {bar: q.got/q.need, tip: 'tre:scar'})); }
   const scarred = Object.keys(G.heroes).filter(nm => untended(G, nm).length);
   if (!scarred.length && !fixScarCare(G).length) B.push(h.tb(g, 'Nobody carries an untended scar.', x + 10, w - 20, FAINT, 4));
   for (const nm of scarred){ const sc = untended(G, nm)[0], S = SCARS[sc], here = careHere(G, 'hall') && heroAt(G, nm, 'hall');
     B.push(card(h, g, x, w, [[`${nm}: ${S[0]}`, CREAM], [here ? `Tended at the hall's chapel for ${n(scarCareCost(G))} gold.` : careHere(G, 'hall') ? 'Tended at the hall\'s chapel once home, or at a temple where the Company stays.' : 'Tended at a temple where the Company stays, or at the hall once its chapel is built.', DIM]],
       here ? {btn: 'TEND', bw: 56, fn: () => { const why = beginScarCare(G, nm, sc, 'hall', 'you'); if (why) say(h, why); else { save(h); say(h, `${nm} is tended in the chapel.`); } }, tip: 'scar:' + sc} : {tip: 'scar:' + sc})); }
-  B.push(...wishBlocks(h, g, x, w), ...trainerBlocks(h, g, x, w), ...squireBlocks(h, g, x, w));
-  return B;
-}
-function powerBlocks(h, g, x, w){
-  const G = h.guild, B = [];
-  B.push(...patronBlocks(h, g, x, w), ...scholarBlocks(h, g, x, w), ...ventureBlocks(h, g, x, w));
-  // the auction, the Games, the crusade
-  B.push(head(h, g, x, w, 'THE AUCTION', 'tre:auction'));
-  B.push(card(h, g, x, w, [[rankIndex(G.realm.rank) < AUCTION.rank ? 'The Highmoor auctioneers deal with guilds of rank C and up.' : `The next sale in Highmoor is ${soon(hoursToSale(G))}; ${lotsFor(G).length} lots.`, DIM]], rankIndex(G.realm.rank) < AUCTION.rank ? {} : {btn: 'OPEN', bw: 56, fn: () => h.open({k: 'auction', prev: h.modal})}));
-  B.push(head(h, g, x, w, 'THE «G» GAMES', 'tre:games'));
-  { const GM = fixGames(G), N = GM.next, last = lastGames(G); B.push(card(h, g, x, w, [[N ? `Called in ${placeById(N.place).name}: ${hourNow(G) < N.start ? `they open in about ${Math.ceil((N.start - hourNow(G))/24)} day${Math.ceil((N.start - hourNow(G))/24) === 1 ? '' : 's'}` : 'on now'}.` : last ? `Last held in ${(placeById(last.place) || {name: 'a city'}).name} on ${onDay(last.day, G)}: ${last.wins} laurel${last.wins === 1 ? '' : 's'} for the guild.` : 'Never held yet. Once a season the guild may host them in a city.', DIM]], {btn: 'GAMES', bw: 64, fn: () => h.open({k: 'games', prev: h.modal})})); }
-  // the crusade fund's one home is NOBLE HOUSES, beside the Cult it fights (iq-m5-176); a way there from here
-  B.push(head(h, g, x, w, 'THE CRUSADE FUND', 'tre:crusade'));
-  B.push(card(h, g, x, w, [[crusadeOn(G) ? `Running: ${crusadeDays(G)} day${crusadeDays(G) === 1 ? '' : 's'} left. Given and followed on NOBLE HOUSES, beside the Cult it fights.` : 'Given and followed on NOBLE HOUSES, beside the Cult it fights.', DIM]], {btn: 'OPEN', bw: 56, fn: () => h.open({k: 'houses', prev: h.modal}), tip: 'tre:crusade'}));
   return B;
 }
 /* the crusade fund: the meter (a season of campaign), what it does, and the gifts */

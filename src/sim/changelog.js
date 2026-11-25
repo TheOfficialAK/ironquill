@@ -4,6 +4,11 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-335a', date: '25 Nov', lines: [
+    'THE TREASURY: each tab leads with the gold you can spend, what the Steward funds by the Purse and what is under way.',
+    'Items as short rows: under way, what you can fund now, what opens at a higher rank; tap one for its page.',
+    'The Charter\'s Heat buttons are a thumb\'s size, and no tip is cut short on the widest phones.',
+  ]},
   {v: 'iq-m5-334z', date: '25 Nov', lines: [
     'GUILD › RECENT keeps every card and note: what it was, when, and what you or the Steward answered.',
     'Said no, or the Steward did while you were away? TAKE IT UP NOW while the beast, quest, epic or guild still waits.',
