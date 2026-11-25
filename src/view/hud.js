@@ -53,7 +53,7 @@ import { buildQueueSheet, queuePlate } from './buildqsheet.js';
 import { buildGroups, buildHead } from './buildlists.js';      // BUILD made clear (iq-m5-334w)      // the player's build queue (iq-m5-144, point 15)
 import { beyondSheet, feedWatchRow } from './beyondsheet.js';
 import { nextStopTab } from './nextstop.js';      // NEXT STOP in the list sheets' shared pattern (iq-m5-334n)
-import { huntsSheet } from './huntsheet.js';      // the HUNTS board and the fights to watch again (iq-m5-330)      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
+import { huntsSheet, huntsChip } from './huntsheet.js';      // the HUNTS board and the fights to watch again (iq-m5-330)      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
 import { beastAskCard, beastAskGeom } from './beastcard.js';      // the great beasts' cards: the hunt, a giant beyond the lair (iq-m5-277)
 import { alliesSheet, waitroomSheet, togetherCard, togetherGeom } from './togethersheet.js';      // guilds together: ALLIES, THE WAITING ROOM, a pact offered and an ally's call (iq-m5-291)
 import { lodgingsSheet, lodgeCell } from './lodgesheet.js';      // the beds and the lodgings (iq-m5-163, the guild growth's G1)
@@ -2591,13 +2591,14 @@ export class Hud {
     // COMPANY (iq-m5-172, A1): the map follows the Company and the card is the Company's: what it is doing, where it is
     // bound next, and CHANGE NEXT STOP, QUESTS, PACK and SQUADS (the hall, its town or its camp one chip more when it is
     // there); MAP: the realm's card as before, the Company's line taking you to COMPANY
-    const CM = !!(this.modal && this.modal.co), coCh = [];
+    const CM = !!(this.modal && this.modal.co), coCh = [], HC = huntsChip(G);      // HUNTS when a beast roams, a giant waits or a hunt is posted; a dot when one is within reach or open to join (iq-m5-335g)
     if (CM){ const GO = !watch && TR && TR.phase === 'home' ? this.findWhere() : null, P0 = TR && TR.phase === 'home' ? (TR.place || 'hall') : null;
       if (watch) coCh.push(['WATCH', () => { this.modal = null; this.showResult = null; }, 'contract']);
       else if (GO) coCh.push([P0 === 'hall' ? 'THE HALL' : String(P0).startsWith('camp:') ? 'THE CAMP' : String(placeName(P0)).toUpperCase(), GO.fn, P0 === 'hall' ? 'hall' : String(P0).startsWith('camp:') ? 'forwardCamp' : 'place:' + P0]);
       if (TR && (TR.phase === 'out' || TR.phase === 'back')) coCh.push(['CHANGE DESTINATION', () => this.open({k: 'company', tab: 'next', dest: true, back: 'realm'}), 'changeDest']);      // (iq-m5-324b: turn where it stands; CHANGE NEXT STOP is the stop after)
       coCh.push(['CHANGE NEXT STOP', () => this.open({k: 'company', tab: 'next', back: 'realm'}), 'nextStop'], ['QUESTS', () => this.open({k: 'quests', back: 'realm'}), 'quests'],
-        ['PACK', () => this.open({k: 'company', tab: 'pack', back: 'realm'}), 'pack'], ['SQUADS', () => this.open({k: 'company', tab: 'squads', back: 'realm'}), 'squads']); }
+        ['PACK', () => this.open({k: 'company', tab: 'pack', back: 'realm'}), 'pack'], ['SQUADS', () => this.open({k: 'company', tab: 'squads', back: 'realm'}), 'squads']);
+      if (HC.show) coCh.push(['HUNTS', () => this.open({k: 'hunts', back: 'realm'}), 'huntsChip']); }      // (iq-m5-335g: the hunts from the Company's card too)
     // (iq-m5-286, the user: "looks weird spaced"): the chips laid in as few rows as fit, shared evenly between them (five as three
     // and two, never four and one); their old size, rows CO_STEP apart with no band of empty card between them (the user, 13 Nov)
     const coRows = []; { const natW = c => textWidth(c[0]) + 12, fits = r => r.reduce((a, c) => a + natW(c), 0) + 6*(r.length - 1) <= iw;
@@ -2673,7 +2674,7 @@ export class Hud {
           bot = ri < nR - 1 ? py + CH + (CS - CH)/2 : nR > 1 ? py - (CS - CH)/2 + RP : py + CH/2 + RP/2;
         for (const [t, fn, tip] of row){ const h0 = this.hits.length, c0 = chip(this, g, cx, py, t, fn, null, CH); this.withTip(tip);
           const z = this.hits[h0]; if (z){ z.x = cx - 3; z.w = c0 + 6; z.y = top; z.h = bot - top; own.push(...this.hits.splice(h0)); }
-          this.dotIf(g, 'company', t, cx + c0, py); cx += c0 + CO_GAP; } });
+          if (t === 'HUNTS' ? HC.dot : false) drawDot(g, cx + c0 - 1, py + 1); else this.dotIf(g, 'company', t, cx + c0, py); cx += c0 + CO_GAP; } });
       this.hits.splice(tipAt, 0, ...own); ly += nR*CS; }
     else {
     let ly = y0 + 6; const ri = rankIndex(R.rank), next = RANKS[ri + 1];
@@ -2688,7 +2689,8 @@ export class Hud {
     this.tipHit(8, ly - 2, cw - 8, gl.length*10 + 2, 'cult'); gl.forEach(([l, c]) => { T(g, l, 12, ly, c); ly += 10; });
     this.destHit(8, ly - 2, cw - 8, nx.length*10 + 2, NS.tip || 'nextStop'); nx.forEach(l => { T(g, l, 12, ly, N0 ? GOLD : DIM); ly += 10; });
     let cx = 12; if (watch) cx += chip(this, g, cx, ly + 2, 'WATCH', () => { this.modal = null; this.showResult = null; }) + 6;
-    { const c0 = chip(this, g, cx, ly + 2, 'QUESTS', () => this.open({k: 'quests', back: 'realm'})); this.withTip('quests'); this.dotIf(g, '*', 'QUESTS', cx + c0, ly + 2); }      // the quest log, one tap away (iq-m5-064)
+    { const c0 = chip(this, g, cx, ly + 2, 'QUESTS', () => this.open({k: 'quests', back: 'realm'})); this.withTip('quests'); this.dotIf(g, '*', 'QUESTS', cx + c0, ly + 2); cx += c0 + 6; }      // the quest log, one tap away (iq-m5-064)
+    if (HC.show){ const c0 = chip(this, g, cx, ly + 2, 'HUNTS', () => this.open({k: 'hunts', back: 'realm'})); this.withTip('huntsChip'); if (HC.dot) drawDot(g, cx + c0 - 1, ly + 3); }      // the hunts, one tap from the map (iq-m5-335g, the user: "more accessible from the main realm screen")
     }
     }
     // the arrival banner: tap to watch the dungeon

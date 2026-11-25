@@ -4,6 +4,11 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-335g', date: '25 Nov', lines: [
+    'Boats look as fast as they go: a bow wave and a widening wake, strong downstream, slight upstream, longest at sea.',
+    'Riverboats sail and row downstream, and pole upstream with the sail furled; pennants stream from the mastheads.',
+    'HUNTS on the realm card: the beasts nearest the Company, the hunts posted to join, and the fights to watch again.',
+  ]},
   {v: 'iq-m5-335f', date: '25 Nov', lines: [
     'Summoned beasts move as real animals: the hound and wolves run and bite, the hawk beats its wings, glides and stoops.',
     'The red wolf, shadow twins, imps, demons and the greater fiend walk, lunge and strike too, from the cast onwards.',

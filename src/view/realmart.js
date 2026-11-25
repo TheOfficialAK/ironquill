@@ -1479,8 +1479,8 @@ export const headOf = (dx, dy) => ((Math.round(Math.atan2(dy, dx)/(Math.PI/8)) %
 const VESSEL = {rowboat: {fb: 1.2, house: null, masts: [], sail: 0}, raft: {fb: 1.4, house: null, masts: [], sail: 0, flat: true},      // (raft: the ferry boat, the road scenes' own, iq-m5-216)
   riverboat: {fb: 1.6, house: [-.5, -.22, 2.6], masts: [.05], sail: .75}, cog: {fb: 2.4, house: [-.5, -.28, 3.2], masts: [.02], sail: .8, fore: [.3, .5, 1.6]},
   carrack: {fb: 3, house: [-.5, -.24, 4.2], masts: [.16, -.14], sail: .82, fore: [.28, .5, 2.4], sprit: true}};
-export function vessel(kind, v, head){
-  return memo(`ves${kind}|${v % 6}|${head}`, () => {
+export function vessel(kind, v, head, furl){      /* furl: the sails brailed up to their yards (a riverboat poled upstream, view/wakeart.js, iq-m5-335g) */
+  return memo(`ves${kind}|${v % 6}|${head}${furl ? '|f' : ''}`, () => {
     const D = REALM_SCALE[kind], K = VESSEL[kind], L = D.len, B = D.beam, mast = D.mast || 0, a = head*Math.PI/8, ca = Math.cos(a), sa = Math.sin(a);
     const ext = Math.ceil(L/2 + B/2 + 2), w = ext*2*2 + 6, h = ext*2 + mast + 14, c = cv(w, h), g = c.getContext('2d'), ox = Math.round(w/2), oy = Math.round(ext + mast + 8);
     const Q = (u, s, z) => { const x = u*ca - s*sa, y = u*sa + s*ca; return [ox + x - y, oy + (x + y)/2 - z]; };
@@ -1520,6 +1520,7 @@ export function vessel(kind, v, head){
       g.fillStyle = '#2a1a10'; g.fillRect(Math.round(m1), Math.round(n2), 1, Math.round(n1 - n2));
       const sw = B*K.sail*.9, z1 = top - 1.5, z2 = K.fb + mast*.28 + 1, belly = .8, pts = [Q(u, -sw, z1), Q(u, sw, z1), Q(u + belly, sw*.9, z2), Q(u + belly, -sw*.9, z2)];
       const [ya, yb] = Q(u, -sw - .4, z1 + .4), [yc, yd] = Q(u, sw + .4, z1 + .4); g.fillStyle = '#3a2416'; const N = Math.max(1, Math.round(Math.hypot(yc - ya, yd - yb))); for (let k = 0; k <= N; k++) g.fillRect(Math.round(ya + (yc - ya)*k/N), Math.round(yb + (yd - yb)*k/N), 1, 1);
+      if (furl){ g.fillStyle = SAIL[1]; for (let k = 0; k <= N; k++){ const fx = Math.round(ya + (yc - ya)*k/N), fy = Math.round(yb + (yd - yb)*k/N); g.fillRect(fx, fy + 1, 1, 1); if (k % 3) g.fillRect(fx, fy + 2, 1, 1); } g.fillStyle = ['#a03a2a', '#2a5a9a', '#e8b04a'][v % 3]; g.fillRect(Math.round(m2), Math.round(n2) - 2, 3, 2); continue; }      // brailed up: a roll of canvas along the yard
       poly(g, pts, facing ? SAIL[0] : SAIL[1]); const [s1, t1] = Q(u + belly*.5, 0, (z1 + z2)/2); g.fillStyle = facing ? SAIL[1] : mix(SAIL[1], '#000000', .15); g.fillRect(Math.round(s1), Math.round(t1) - 2, 1, 4);
       if (kind === 'carrack' && v % 3 === 0 && mu === K.masts[0]){ g.fillStyle = '#a03a2a'; g.fillRect(Math.round(s1) - 1, Math.round(t1) - 1, 3, 2); }
       g.fillStyle = ['#a03a2a', '#2a5a9a', '#e8b04a'][v % 3]; g.fillRect(Math.round(m2), Math.round(n2) - 2, 3, 2); }

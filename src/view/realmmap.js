@@ -62,7 +62,8 @@ const REALM_WOODS = realmWoods();
 import * as A from './realmart.js';
 import { SIGHTS, sightPos, sightNow } from '../sim/sights.js';      // sights by the roads (iq-m5-309)
 import { dress209, hedgeOdds } from './realmdress209.js';      // the fen's and the Cinder Reach's working country, the Heartland's hedges lighter (iq-m5-209)
-import { RLAP, drawRealmLap, drawLandingBoats } from './realmlap.js';      // the water lapping at the banks, the moored boats bobbing (iq-m5-209)
+import { RLAP, drawRealmLap, drawLandingBoats } from './realmlap.js';
+import { drawWake, drawCrew, paceK, legPace, isDown, WAKE_K } from './wakeart.js';      // boats as fast as they go (iq-m5-335g)      // the water lapping at the banks, the moored boats bobbing (iq-m5-209)
 import { STEP_C } from './rigdata.js';      // feet that never slide on the map too (iq-m5-154)
 
 const P = {
@@ -1079,7 +1080,7 @@ export class RealmMap {
       pole(x + 2, y - 2, 16); }
     // the guild's ventures on the move
     for (const vt of venturesOut(g)){ const at = ventureAt(g, vt); if (!at) continue; const [x, y] = S(at.mode === 'ship' ? seaward(at.x, at.y)[0] : at.x, at.mode === 'ship' ? seaward(at.x, at.y)[1] : at.y); if (off(x, y, 40)) continue;
-      if (at.mode === 'ship' || at.mode === 'boat'){ const sp = A.vessel(at.mode === 'ship' ? 'cog' : 'riverboat', 4, A.headOf(at.dx, at.dy)); c.drawImage(sp.c, x - sp.ax, y - sp.ay + Math.round(Math.sin(t*1.6))); }
+      if (at.mode === 'ship' || at.mode === 'boat'){ const vk = at.mode === 'ship' ? 'cog' : 'riverboat', [wx0, wy0] = at.mode === 'ship' ? seaward(at.x, at.y) : [at.x, at.y], kk = at.mode === 'ship' ? WAKE_K.ship : WAKE_K.down, sp = A.vessel(vk, 4, A.headOf(at.dx, at.dy)), bob = Math.round(Math.sin(t*1.6)); drawWake(c, S, wx0, wy0, at.dx, at.dy, vk, kk, t, 4); c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); drawCrew(c, S, wx0, wy0, at.dx, at.dy, vk, kk, t, 4, vk === 'riverboat' ? 'sweep' : null, bob); }
       else if (at.mode === 'camp'){ putSprite(c, A.wagon(4, 0, 0, lit), x, y, false, 18); }
       else { const sp = A.wagon(4, A.wagonDir(at.dx, at.dy), stepFr('v' + vt.id, x, y, t, STEP_C.wagon), lit); putSprite(c, A.shadow(20), x, y + 2, false, 0); c.drawImage(sp.c, x - sp.ax, y - sp.ay); if (lit) lamps.push([x + sp.lamp[0], y + sp.lamp[1], 0]); }
       this.labels.push({unit: true, own: true, x, y: y - 22, text: `${(g.name || DEFAULT_NAME).toUpperCase()} · VENTURE`, col: A.GUILD[1]}); }
@@ -1193,7 +1194,7 @@ export class RealmMap {
     // riverboats between the landings (quicker downstream), resting a while at each; ships along the sea lanes; both ride out a storm at anchor
     const Wd = this.world;
     if (Wd && Wd.boatPaths.length && this.boats.length < (night ? 4 : 12) && Math.random() < dt*(this.boats.length < 6 ? 3 : .5)){ const bp = Wd.boatPaths[Math.floor(Math.random()*Wd.boatPaths.length)], down = Math.random() < .5, L = Math.max(60, plen(bp.pts));
-      this.boats.push({pts: down ? bp.pts : bp.pts.slice().reverse(), f: this.t < 3 ? Math.random()*.8 : 0, sp: WALK_PX*(down ? TRAVEL.boat.speed : TRAVEL.boat.up)/L, side: (down ? 1 : -1)*bp.w*.35, v: Math.floor(Math.random()*6), wait: .5 + Math.random()}); }
+      this.boats.push({pts: down ? bp.pts : bp.pts.slice().reverse(), f: this.t < 3 ? Math.random()*.8 : 0, sp: WALK_PX*(down ? TRAVEL.boat.speed : TRAVEL.boat.up)/L, side: (down ? 1 : -1)*bp.w*.35, v: Math.floor(Math.random()*6), wait: .5 + Math.random(), down}); }
     for (const b of this.boats){ if (b.wait > 0){ b.wait -= dt; continue; } b.f += b.sp*gh*(W0.shelter ? .15 : 1); } this.boats = this.boats.filter(b => b.f < 1);
     if (this.sail.length < SEA_LANES.length*2 && Math.random() < dt){ const ln = SEA_LANES[this.sail.length % SEA_LANES.length], fw = Math.random() < .5;
       const named = ((g.realm && g.realm.ships) || []).find(s => !this.sail.some(q => q.name === s.ship));      // a ship the guild named at Saltmere's launch day sails the lanes for good (sim/pastimes.js)
@@ -1478,10 +1479,11 @@ export class RealmMap {
       else if (k === 'cult'){ for (let i = 0; i < cv.n; i++) items.push({k: 'p', look: `cultist|||${(v + i) % 6}`, opt: !i ? {flag: ['#3a0e0e', '#ff7a3a']} : (i % 2 || lit) ? {hold: 'torch'} : null}); }
       drawFile(c, S, cv.pts, cv.f, cv.L, items, t, cv.ph, lit ? lamps : null, 7); }
     // riverboats and their wakes, the ferries on their ropes, ships under sail along the coast
+    const shelterNow = !!weatherAt(g).shelter;      /* (riding out a storm: barely under way, as the boats' own clocks have it) */
     for (const b of this.boats){ const [wx, wy, ddx, ddy] = along(b.pts, b.f), L = Math.hypot(ddx, ddy) || 1, px2 = wx - ddy/L*b.side, py2 = wy + ddx/L*b.side, [x, y] = S(px2, py2); if (x < -20 || x > vw + 20 || y < -30 || y > vh + 10) continue;
-      const sp = A.vessel('riverboat', b.v, A.headOf(ddx, ddy)), bob = Math.round(Math.sin(t*2 + b.v)*.6);
-      if (b.wait <= 0){ c.fillStyle = 'rgba(220,235,245,.5)'; const [wx2, wy2] = S(px2 - ddx/L*10, py2 - ddy/L*10); c.fillRect(wx2 - 2, wy2, 4, 1); c.fillRect(wx2 - 4, wy2 + 1, 2, 1); c.fillRect(wx2 + 2, wy2 + 1, 2, 1); }
-      c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); }
+      const up = b.down === false, k = b.wait > 0 ? 0 : (shelterNow ? .15 : 1)*(up ? WAKE_K.up : WAKE_K.down), sp = A.vessel('riverboat', b.v, A.headOf(ddx, ddy), up && k > 0), bob = Math.round(Math.sin(t*2 + b.v)*.6);      // (as fast as it goes: the wake and the crew by its own speed, view/wakeart.js, iq-m5-335g)
+      drawWake(c, S, px2, py2, ddx, ddy, 'riverboat', k, t, b.v);
+      c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); drawCrew(c, S, px2, py2, ddx, ddy, 'riverboat', k, t, b.v, k > 0 ? (up ? 'pole' : 'sweep') : null, bob); }
     for (const fe of this.world.ferries){ if (fe.over) continue;      // (the guild's stone bridge carries the road here now, sim/roads.js)
       // its rope from a post at the head of each slipway, the raft hauled to and fro along it between the slipways' feet
       const [ax0, ay0] = S(fe.a[0] + fe.ux*1.5, fe.a[1] + fe.uy*1.5), [bx0, by0] = S(fe.b[0] - fe.ux*1.5, fe.b[1] - fe.uy*1.5); if (Math.max(ax0, bx0) < -20 || Math.min(ax0, bx0) > vw + 20 || Math.max(ay0, by0) < -20 || Math.min(ay0, by0) > vh + 20) continue;
@@ -1501,7 +1503,7 @@ export class RealmMap {
       { const N = ferryName(fe); unitHit(this, rx, ry, {k: 'ferry', name: N.name, river: N.river}); } }
     for (const sh of this.sail){ const [lx, ly, ddx, ddy] = along(sh.pts, sh.f), [wx, wy] = seaward(lx, ly), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -50 || y > vh + 10) continue;
       if (Wd.kindAt(wx, wy) !== 'sea' && !Wd.onRiver(wx, wy, 2)) continue;      // a lane's stretch over land (until the lanes keep to the water) shows no ship
-      const sp = A.vessel(sh.big ? 'carrack' : 'cog', sh.v, A.headOf(ddx, ddy)), bob = Math.round(Math.sin(t*1.4 + sh.v)); { const L0 = Math.hypot(ddx, ddy) || 1, [wx2, wy2] = S(wx - ddx/L0*18, wy - ddy/L0*18); c.fillStyle = 'rgba(220,235,245,.45)'; c.fillRect(wx2 - 4, wy2, 8, 1); c.fillRect(wx2 - 7, wy2 + 1, 3, 1); c.fillRect(wx2 + 4, wy2 + 1, 3, 1); } c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob);
+      const kd = sh.big ? 'carrack' : 'cog', ks = shelterNow ? WAKE_K.ship*.2 : WAKE_K.ship, sp = A.vessel(kd, sh.v, A.headOf(ddx, ddy)), bob = Math.round(Math.sin(t*1.4 + sh.v)); drawWake(c, S, wx, wy, ddx, ddy, kd, ks, t, sh.v); c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); drawCrew(c, S, wx, wy, ddx, ddy, kd, ks, t, sh.v, null, bob);
       if (sh.name){ this.labels.push({unit: true, x, y: y - sp.ay - 6, text: sh.name.toUpperCase(), col: '#e8e2f2'}); unitHit(this, x, y, {k: 'ship', name: sh.name, big: !!sh.big}); } }
     // the other guilds' parties, on their way to a site or home again, under their own banners
     this._rivShown = 0;
@@ -1585,9 +1587,12 @@ export class RealmMap {
       if (party.mode === 'camp'){ campScene(x + 18, y - 14, x, y, false); this.partyPos = [x, y]; }      // halted for the night by the road (sim/travel.js withNights)
       else if (party.mode !== 'foot' || ((g.realm && g.realm.stable) || 0) >= 3){ // riding: the coach, riverboat or ship they took passage on, with the guild's banner flown from it; on a stretch they walk, the guild's own coach once it has one (iq-m5-324a)
         const pm = this.pOdo || (this.pOdo = {x: party.x, y: party.y, d: 0, dir: null}); pm.d += Math.min(20, Math.hypot(party.x - pm.x, party.y - pm.y)); pm.x = party.x; pm.y = party.y; pm.dir = turnTo(pm.dir, party.dx, party.dy);      // its stride by the ground it covers
-        const own = party.mode === 'foot', sp = party.mode === 'coach' || own ? A.coach(own ? liveryCoach(A.GUILD[0]) : 0, Math.floor(pm.d/2.4) & 3, true, pm.dir) : A.vessel(party.mode === 'ship' ? 'carrack' : 'riverboat', 1, A.headOf(party.dx, party.dy)), wet = party.mode !== 'coach', bob = wet ? Math.round(Math.sin(t*1.8)) : 0;      // (a coach's body rides its springs in its sprite; its wheels stay on the road)
-        if (wet){ const L0 = Math.hypot(party.dx, party.dy) || 1, [wx2, wy2] = S(party.x - party.dx/L0*(party.mode === 'ship' ? 18 : 8), party.y - party.dy/L0*(party.mode === 'ship' ? 18 : 8)); c.fillStyle = 'rgba(220,235,245,.5)'; c.fillRect(wx2 - 4, wy2, 8, 1); } else dusty();
-        c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); TRACK.push({x: x - sp.ax, y: y - sp.ay + bob, w: sp.c.width, h: sp.c.height, fy: y});
+        const own = party.mode === 'foot', wet = party.mode === 'boat' || party.mode === 'ship', vk = party.mode === 'ship' ? 'carrack' : 'riverboat';
+        // afloat, it reads as fast as it truly goes (iq-m5-335g): its own leg's speed, strong downstream, slight upstream
+        const pace = wet ? legPace(g.realm.trip, g.clock || 0, plen(pa.p)) : 0, pk = paceK(pace), upB = wet && vk === 'riverboat' && pace > 0 && !isDown(pace);
+        const sp = party.mode === 'coach' || own ? A.coach(own ? liveryCoach(A.GUILD[0]) : 0, Math.floor(pm.d/2.4) & 3, true, pm.dir) : A.vessel(vk, 1, A.headOf(party.dx, party.dy), upB), bob = wet ? Math.round(Math.sin(t*1.8)) : 0;      // (a coach's body rides its springs in its sprite; its wheels stay on the road)
+        if (wet) drawWake(c, S, party.x, party.y, party.dx, party.dy, vk, pk, t, 1); else dusty();
+        c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); if (wet) drawCrew(c, S, party.x, party.y, party.dx, party.dy, vk, pk, t, 1, vk === 'riverboat' && pk > 0 ? (upB ? 'pole' : 'sweep') : null, bob); this.coPace = wet ? {pace, k: pk, up: upB} : null; TRACK.push({x: x - sp.ax, y: y - sp.ay + bob, w: sp.c.width, h: sp.c.height, fy: y});
         // the guild's banner: from the stern of a boat, from the roof of a coach
         const [bfx, bfy] = sp.stern ? [x + sp.stern[0], y + sp.stern[1] - sp.deck - 1 + bob] : [x + sp.lamp[0], y + sp.lamp[1] - 2 + bob], top = bfy, bx = bfx;
         c.fillStyle = P.out; c.fillRect(bx, top - 9, 1, 10); gflag(c, g, bx + 1, top - 9, 6, 5);

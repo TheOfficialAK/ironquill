@@ -2,19 +2,24 @@
    - beastBlocks: the actions on a great beast's card (view/groupsheet.js, the realm map's tap, from anywhere, and the
      HUNTS board): the odds in words, the squads to pick from wherever they are (a tap each, with where each rides from), SEND THE COMPANY, SEND THE SQUADS, OPEN A
      WAITING ROOM: PUBLIC or BY INVITE; greyed with why when it cannot be done;
-   - huntsSheet: the HUNTS board (GUILD, then HUNTS): every beast, Hollow Rift and giant with SHOW ON MAP (a beast's card
-     too), then the boss fights to watch again, each with WATCH.
+   - huntsSheet: THE HUNTS (the realm card's HUNTS chip, or GUILD, then HUNTS), since iq-m5-335g in the shared menu
+     pattern: the head, ROAMING NEAR, HUNTS POSTED, RIFTS AND GIANTS and PAST (the boss fights to watch again).
    Drawn in the HUD's style by the UI engine's rules (one page when it fits, else pages with arrows; every line in full;
    each button a thumb's tap). View only: every press goes through the sim's own functions. */
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { onDay } from '../sim/calendar.js';
-import { fixBeasts, beastName } from '../sim/beasts.js';
+import { fixBeasts, beastName, liveBeasts, beastPt, BEAST } from '../sim/beasts.js';
+import { TIERS } from '../sim/beastdata.js';
+import { roomView } from '../sim/waitroom.js';
+import { huntGroups, fromOf } from './nextstop.js';
+import { headBox, stickTitles } from './mustersheet.js';
+import { chip } from './header.js';
 import { DAY } from '../sim/realm.js';
 import { huntWhy, companyHuntWhy, squadChoices, cardOdds, heldOdds, oddsWord, sendCompany, sendSquads, openRoom, huntTargets, bossFights, bossLine } from '../sim/hunts.js';
 import { titled } from './sheets.js';
 
-const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a';
+const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a', AMBER = '#ffb070';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
   if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
 /* a button that says why it cannot be pressed when it cannot (a tap says so) */
@@ -50,26 +55,83 @@ export function beastBlocks(h, g, x, w, b, B, m){
   else if (why) B.push(h.tb(g, why, x + 10, w - 20, FAINT, 3));
 }
 
-/* the HUNTS board */
+/* ------------------------------------------------------------------ THE HUNTS in the shared menu pattern (iq-m5-335g)
+   The user (25 Nov): "i think hunts should be more accessible from the main realm screen". A HUNTS chip on the realm
+   card (hud.js realmHud) whenever a beast roams, a giant waits or a hunt is posted, a dot on it when one is within the
+   Company's reach or a hunt is open to join; it opens this sheet (and GUILD, then HUNTS, still does). The head says what
+   you can do now; then ROAMING NEAR (each beast nearest first: its tier, where it is, the hours for the Company, how it
+   fares and who hunts it), HUNTS POSTED (the waiting room's hunts and giants: who hosts, when it sets out, who has
+   joined), RIFTS AND GIANTS, and PAST, folded to the newest fight to watch again. Each row taps to the beast's card (its
+   buttons: sim/hunts.js sendCompany, sendSquads, openRoom), the waiting room (sim/waitroom.js joinWithCompany,
+   sendSquad) or the giant's card on the map. Reads only: no new rule of the sim. */
+const NEAR_H = BEAST.offer;      /* within the Company's reach: as near as the sim's own card comes (sim/beasts.js beastsHour) */
+const hrsW = v => v == null ? 'no road' : v <= 0 ? 'here' : v < 24 ? `${Math.max(1, Math.round(v))} h` : `${Math.round(v/24*10)/10} days`;
+const hostOf = L => L.hostName === '«G»' ? 'Ours' : `Posted by ${L.hostName}`;
+function posted(G){ try { return roomView(G).filter(L => L.k === 'hunt' || L.k === 'beast' || L.k === 'giant'); } catch (e) { return []; } }
+/* everything the sheet, the chip and its dot read, worked out once a game hour or when the beasts change */
+const MEMO = {key: null, v: null};
+export function huntsView(G){
+  const B = fixBeasts(G) || {}, key = [Math.floor((G.clock || 0)/75), (B.list || []).map(b => `${b.id}${b.gone ? 'g' : ''}${b.hunted ? 'h' : ''}${b.claim || ''}${b.near}`).join(','), B.hunt ? B.hunt.id + (B.hunt.room ? 'r' : '') : '', B.ask ? B.ask.id : '', B.giant ? B.giant.site + (B.giant.answer || '') : '', ((G.realm.together || {}).room || []).length, (((G.realm || {}).bossFights || {}).list || []).length].join('|');
+  if (MEMO.key === key && MEMO.g === G) return MEMO.v;
+  const from = fromOf(G), HG = huntGroups(G), roam = [], T = huntTargets(G), F = bossFights(G);
+  for (const [k, , , rows] of HG) if (k === 'beasts' || k === 'others') for (const r of rows){ const b = liveBeasts(G).find(z => z.id === r.id); if (!b) continue;
+    const why = huntWhy(G, b), mine = B.hunt && B.hunt.id === b.id, odds = mine ? heldOdds(G) : companyHuntWhy(G, b) ? null : (() => { try { return cardOdds(G, b, {company: true}); } catch (e) { return null; } })();
+    roam.push({id: b.id, name: r.name, hours: r.hours, tier: (TIERS[b.tier] || {}).word || '', near: r.hours != null && r.hours <= NEAR_H, open: !why, mine, claim: !!b.claim, ask: !!(B.ask && B.ask.id === b.id), pt: beastPt(G, b), sub: r.sub.filter(Boolean), odds}); }
+  roam.sort((a, b) => (a.hours == null ? 1e9 : a.hours) - (b.hours == null ? 1e9 : b.hours));
+  const P = posted(G), others = T.filter(e => e.k !== 'beast');
+  const joinable = P.filter(L => !L.ours && !L.going);
+  const v = {from, roam, posted: P, others, fights: F.last.map(e => [e, false]).concat(F.great.map(e => [e, true])), joinable,
+    show: roam.length > 0 || P.length > 0 || others.some(e => e.k === 'giant'), dot: roam.some(r => r.ask || (r.near && r.open)) || joinable.length > 0};
+  MEMO.key = key; MEMO.g = G; MEMO.v = v; return v; }
+/* the realm card's chip: {show, dot} */
+export const huntsChip = G => { try { const v = huntsView(G); return {show: v.show, dot: v.dot}; } catch (e) { return {show: false, dot: false}; } };
+/* the head: what you can do now */
+export function huntsHead(G){ const v = huntsView(G), B = fixBeasts(G) || {};
+  const ask = v.roam.find(r => r.ask); if (ask) return {title: `${ask.name.toUpperCase()} IS ${hrsW(ask.hours).toUpperCase()} AWAY: HUNT IT FIRST?`, body: 'Its card waits on the map: HUNT IT, HUNT WITH SQUADS or LET IT GO. Or open the beast below to pick the squads yourself.', tip: 'beastHunt'};
+  const mine = v.roam.find(r => r.mine); if (mine){ const H = B.hunt || {}; return {title: `THE HUNT FOR ${mine.name.toUpperCase()} IS UNDER WAY`, body: `${H.noCo ? 'Squads ride to it without the Company.' : H.room ? 'The guild\'s waiting room for it is open; other guilds\' parties may join before it sets out.' : 'The Company makes for it once it has rested.'}${mine.odds != null ? ` How it is likely to go: ${oddsWord(mine.odds)}.` : ''}`, tip: 'sendCompany'}; }
+  const near = v.roam.find(r => r.near && r.open); if (near) return {title: `${near.name.toUpperCase()} ROAMS ${hrsW(near.hours).toUpperCase()} FROM THE COMPANY`, body: `The guild may hunt it: open it below to SEND THE COMPANY, send squads or open a waiting room.${near.odds != null ? ` With the Company it is likely to go: ${oddsWord(near.odds)}.` : ''}`, tip: 'greatBeast'};
+  const J = v.joinable[0]; if (J) return {title: `${J.hostName.toUpperCase()} HAS POSTED ${J.k === 'giant' ? 'A GIANT' : 'A HUNT'}`, body: `${J.title}, at ${J.place}, sets out in about ${hrsW(J.hours)}. Join it in the waiting room with the Company or a squad.`, tip: 'waitingRoom'};
+  const far = v.roam[0]; if (far) return {title: `${far.name.toUpperCase()} ROAMS ${hrsW(far.hours).toUpperCase()} AWAY`, body: far.open ? 'Far for now, but its card works from anywhere: open it below to send the Company or squads.' : `${huntWhy(G, liveBeasts(G).find(b => b.id === far.id)) || 'It cannot be hunted just now.'}`, tip: 'greatBeast'};
+  if (v.others.length) return {title: 'NO BEAST ROAMS NOW', body: 'A Hollow Rift or a giant waits below. Great beasts come from rank D, one at a time.', tip: 'huntBoard'};
+  return {title: 'NOTHING ROAMS THE REALM JUST NOW', body: 'Great beasts come from rank D, Hollow Rifts open from rank D, giants wait beyond some lairs from rank B.', tip: 'greatBeast'}; }
+
 export function huntsSheet(h, g, x, y, w, ht, closeBtn){
-  const G = h.guild, m = h.modal, L = huntTargets(G), F = bossFights(G); panel(g, x, y, w, ht, 'THE HUNTS'); closeBtn();
-  const B = [h.tb(g, 'The realm\'s great fights: the beasts roaming it, the Hollow Rifts open and a giant waiting beyond a lair. Below, the boss fights to watch again.', x + 10, w - 20, DIM, 6, 'huntBoard')];
-  if (!L.length) B.push(h.tb(g, 'Nothing roams the realm just now. Great beasts come from rank D, Hollow Rifts open from rank D, giants wait beyond some lairs from rank B.', x + 10, w - 20, FAINT, 4, 'greatBeast'));
-  for (const e of L){ const nl = wrap(e.name, w - 30), wl = wrap(`${e.word}. ${e.where}. ${e.state}`, w - 30), bh = 6 + (nl.length + wl.length)*10 + 24;
-    B.push({h: bh + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh); g.fillStyle = e.k === 'rift' ? '#9a7ae0' : e.k === 'giant' ? RED : GOLD; g.fillRect(x + 8, by - 2, 3, bh);
-      nl.forEach((l, i) => T(g, l, x + 16, by + 1 + i*10, GOLD)); wl.forEach((l, i) => T(g, l, x + 16, by + 1 + (nl.length + i)*10, DIM));
-      const yy = by + 2 + (nl.length + wl.length)*10, bw = Math.floor((w - 36)/2);
-      h.button(g, x + 16, yy, e.k === 'beast' ? bw : w - 32, 'SHOW ON MAP', null, GOLD); const z = h.hits[h.hits.length - 1]; z.tip = e.k === 'rift' ? 'rift' : 'huntBoard';
-      z.fn = () => { if (e.k === 'beast'){ h.follow = null; h.followSquad = null; h.open({k: 'realm'}); if (h.onRealmPoint) h.onRealmPoint(e.pt); h.open({k: 'group', unit: {k: 'beast', id: e.id}, back: 'realm'}); } else h.showPlace(e.at); };
-      if (e.k === 'beast'){ h.button(g, x + 20 + bw, yy, bw, 'ITS CARD', null, GOLD); const z2 = h.hits[h.hits.length - 1]; z2.tip = 'greatBeast'; z2.fn = () => h.open({k: 'group', unit: {k: 'beast', id: e.id}, prev: m}); } }}); }
-  B.push({h: 14, draw: by => h.tipT(g, 'BOSS FIGHTS TO WATCH AGAIN', x + 10, by + 3, FAINT, 'left', 'bossFights')});
-  const rows = F.last.map(e => [e, false]).concat(F.great.map(e => [e, true]));
-  if (!rows.length) B.push(h.tb(g, 'None yet: a fight with a great beast or a giant the guild has a hand in is kept here, the last ten, and the great ones for good.', x + 10, w - 20, FAINT, 4, 'bossFights'));
-  for (const [e, kept] of rows){ const tl = wrap(`${e.title}${kept ? ', kept for good' : ''}`, w - 30), wl = wrap(`${bossLine(e)} ${onDay(e.day, G)}. ${e.won ? 'Brought down.' : 'It got away.'}`, w - 30), bh = 6 + (tl.length + wl.length)*10 + 24;
-    B.push({h: bh + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh); g.fillStyle = e.won ? GREEN : RED; g.fillRect(x + 8, by - 2, 3, bh);
-      tl.forEach((l, i) => T(g, l, x + 16, by + 1 + i*10, CREAM)); wl.forEach((l, i) => T(g, l, x + 16, by + 1 + (tl.length + i)*10, DIM));
-      const yy = by + 2 + (tl.length + wl.length)*10; h.button(g, x + 16, yy, Math.min(120, w - 32), 'WATCH', null, GOLD); const z = h.hits[h.hits.length - 1]; z.tip = 'bossFights';
-      z.fn = () => { if (!(h.onWatchBoss && h.onWatchBoss(e))) h.note = {text: 'That fight can no longer be shown.', t: 0}; }; }}); }
-  h.pagedBlocks(g, 'hunts', B, x, y + 12, w, y + ht - 8);
+  const G = h.guild, m = h.modal, v = huntsView(G), HD = huntsHead(G), RH = Math.max(h.thumb(0, 28), 20), B = [];
+  panel(g, x, y, w, ht, 'THE HUNTS'); if (closeBtn) closeBtn();
+  const COL = {ok: GOLD, none: FAINT, warn: AMBER}, BAR = {ok: GREEN, none: '#3a3448', warn: AMBER};
+  { const bh = headBox(h, g, x, 0, w, HD.title, HD.body, HD.tip, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, HD.tip)}); }
+  const head = (t, tip, sub) => B.push({h: 16, title: true, draw: by => { const tw = h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); if (sub) T(g, sub, x + 16 + tw, by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+  /* a row: r {name, right, sub, why, col, bar, tip}; go a tap on it; act [label, fn, col, tip] a button on its right */
+  const row = (r, go, act) => { const aw = act ? Math.max(textWidth(act[0]) + 12, h.thumb()) : 0, rw = textWidth(r.right) + 10, NL = wrap(r.name, w - 34 - rw - (aw ? aw + 6 : 0)), SL = r.sub ? wrap(r.sub, w - 30 - (aw ? aw + 6 : 0)) : [], WL = r.why ? wrap(r.why, w - 30 - (aw ? aw + 6 : 0)) : [];
+    const bh = Math.max(act ? RH + 8 : RH - 2, (NL.length + SL.length + WL.length)*10 + 5);
+    B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = r.col === 'none' ? '#17151d' : '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = r.bar || BAR[r.col]; g.fillRect(x + 8, by, 3, bh);
+      if (go) h.hits.push({x: x + 8, y: by, w: w - 16 - (aw ? aw + 8 : 0), h: bh, fn: go, tip: r.tip}); else h.tipHit(x + 8, by, w - 16 - (aw ? aw + 8 : 0), bh, r.tip);
+      NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, r.col === 'none' ? DIM : CREAM)); T(g, r.right, x + w - 14 - (aw ? aw + 6 : 0), by + 3, COL[r.col], 'right');
+      SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, FAINT)); WL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + SL.length + i)*10, r.col === 'warn' ? '#c08a5a' : DIM));
+      if (act){ const cy = by + Math.round((bh - 14)/2); chip(h, g, x + w - 12 - aw, cy, act[0], act[1], act[2] || GOLD, 14); const hit = h.hits[h.hits.length - 1]; hit.x = x + w - 14 - aw; hit.w = aw + 4; if (act[3]) hit.tip = act[3]; h.tallLast(); } }}); };
+  const toMap = (pt, unit) => { h.follow = null; h.followSquad = null; h.open({k: 'realm'}); if (h.onRealmPoint && pt) h.onRealmPoint(pt); if (unit) h.open({k: 'group', unit, back: 'realm'}); };
+  // ROAMING NEAR: the beasts, nearest the Company first
+  head('ROAMING NEAR', 'huntRoaming', v.roam.length ? null : 'nothing roams now');
+  if (!v.roam.length) B.push(h.tb(g, 'Great beasts come from rank D, one at a time, and haunt a region about two weeks.', x + 10, w - 20, FAINT, 4, 'greatBeast'));
+  for (const r of v.roam){ const fare = r.odds != null ? `${r.mine ? 'The hunt' : 'With the Company'}: ${oddsWord(r.odds)}.` : null;
+    row({name: r.name, right: hrsW(r.hours).toUpperCase(), sub: `${r.tier.toLowerCase().replace(/^./, c => c.toUpperCase())}. ${r.sub.slice(0, 1).concat(r.sub.slice(2)).join('; ')}.`, why: r.ask ? 'Its card waits for your answer on the map.' : fare, col: r.mine || r.ask || (r.near && r.open) ? 'ok' : r.open ? 'ok' : 'none', bar: r.mine ? GOLD : r.ask ? AMBER : null, tip: 'greatBeast'},
+      () => h.open({k: 'group', unit: {k: 'beast', id: r.id}, prev: m}), ['MAP', () => toMap(r.pt, {k: 'beast', id: r.id}), GOLD, 'huntBoard']); }
+  // HUNTS POSTED: the waiting room's hunts and giants, ours and other guilds'
+  head('HUNTS POSTED', 'huntPosted', v.posted.length ? null : 'none just now');
+  if (!v.posted.length) B.push(h.tb(g, 'A hunt the guild opens a waiting room for, or one another guild posts, is listed here to join.', x + 10, w - 20, FAINT, 4, 'waitingRoom'));
+  for (const L of v.posted){ const who = (L.parties || []).map(p => `${p.who} (${p.n}${p.lv ? `, about level ${p.lv}` : ''})`).join(', ');
+    row({name: L.title, right: L.going ? 'SET OUT' : L.hours != null ? `IN ${hrsW(L.hours).toUpperCase()}` : 'OPEN', sub: `${hostOf(L)}, at ${L.place}.`, why: who ? `Joined: ${who}.${L.room ? ` Room for ${L.room} more.` : ''}` : null, col: L.ours || L.going ? 'ok' : 'warn', tip: 'waitingRoom'},
+      () => h.open({k: 'waitroom', prev: m})); }
+  // RIFTS AND GIANTS: what else the board kept (iq-m5-330)
+  if (v.others.length){ head('RIFTS AND GIANTS', 'huntBoard');
+    for (const e of v.others) row({name: e.name, right: e.k === 'rift' ? 'RIFT' : 'GIANT', sub: `${e.where}.`, why: e.state, col: e.k === 'giant' ? 'warn' : 'ok', bar: e.k === 'rift' ? '#9a7ae0' : RED, tip: e.k === 'rift' ? 'rift' : 'giantBeyond'}, () => h.showPlace(e.at)); }
+  // PAST: the boss fights to watch again, folded to the newest
+  head('PAST', 'bossFights', v.fights.length ? null : 'no fights yet');
+  if (!v.fights.length) B.push(h.tb(g, 'A fight with a great beast or a giant the guild has a hand in is kept here, the last ten, and the great ones for good.', x + 10, w - 20, FAINT, 4, 'bossFights'));
+  { const open = !!m.hpast;
+    for (const [e, kept] of open ? v.fights : v.fights.slice(0, 1)) row({name: `${e.title}${kept ? ', kept for good' : ''}`, right: e.won ? 'DOWN' : 'GOT AWAY', sub: `${bossLine(e)} ${onDay(e.day, G)}.`, col: e.won ? 'ok' : 'none', bar: e.won ? GREEN : RED, tip: 'bossFights'}, null,
+      ['WATCH', () => { if (!(h.onWatchBoss && h.onWatchBoss(e))) h.note = {text: 'That fight can no longer be shown.', t: 0}; }, GOLD, 'bossFights']);
+    if (v.fights.length > 1) row({name: open ? 'Fold them away' : `${v.fights.length - 1} more`, right: open ? 'FOLD' : 'SHOW', sub: '', col: 'none', tip: 'bossFights'}, () => { m.hpast = !open; }); }
+  h.pagedBlocks(g, 'hunts', stickTitles(B), x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
