@@ -49,7 +49,7 @@ export const LOOK_TIPS = {
   nameLook: {title: 'The name is the look', what: 'A piece looks like its name: rusted, dented or cracked commons; plain, sturdy or militia uncommons; rare pieces in their named metal, etched; an epic piece with its house\'s device.', forWhat: 'To read a piece at a glance, on the hero, in the stash and on the floor.',
     how: 'Nothing to do: the word in a piece\'s name is drawn on it. A better piece looks better: rarer finds come from harder floors and grades.', page: 'marks'},
   makerMark: {title: 'A maker\'s mark', what: 'A small device stamped on a piece made at a forge, commissioned from a master or bought in a town; one forged at the hall wears the guild\'s colours.', forWhat: 'To see where a piece came from.',
-    how: 'Forge a piece at the hall (the forge\'s NEW tab), commission one from a master, or buy one in a town\'s shop while the Company is there.', page: 'marks'},
+    how: 'Forge a piece at the hall (the forge\'s MAKE tab), commission one from a master, or buy one in a town\'s shop while the Company is there.', page: 'marks'},
   itemFrom: {title: 'Where it came from', what: 'A legendary or ancestral piece remembers who found it, in which dungeon and on what day.', forWhat: 'Its story, told on its card: look only.',
     how: 'Nothing to do: every legendary or ancestral piece the Company or a squad finds from now on keeps its finding. Pieces found before it was kept say nothing.', page: 'marks'},
   shieldDevice: {title: 'The guild\'s device on shields', what: 'The Company\'s shields can bear the guild\'s colours on their faces.', forWhat: 'Look only: the Company\'s kit says whose it is.',

@@ -4,6 +4,11 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-334s', date: '25 Nov', lines: [
+    'The stash grouped: upgrades with whose they are, pieces kept for a hero, set pieces, then the rest; chips by slot.',
+    'A piece opens with GIVE TO the hero it betters first; a hero\'s slot lists the best first, the weaker greyed.',
+    'The forge in three tabs: WORK starts from the piece, MAKE new pieces, sets and gems, THE FORGE its smiths and queue.',
+  ]},
   {v: 'iq-m5-334r', date: '25 Nov', lines: [
     'HEROES made clear: what needs you first, then the Company, a line a squad, the hall by job and who is away.',
     'Chips show only the ready or the hurt; each hero keeps their face, gear and one plain state on the right.',

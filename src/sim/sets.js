@@ -11,7 +11,7 @@
      (SETQ.sure). The book and the card never say how many runs that takes, nor how many pieces are left to find.
    - Seals: a set piece salvaged while another of the same piece is held gives its set's seal (the Steward salvages a
      second copy, never the only one); at a forge, four seals and a little ember make a missing piece (sealPiece; the
-     Steward does it as soon as he can, or the player on the forge's SETS tab).
+     Steward does it as soon as he can, or the player on the forge's MAKE tab, under SET PIECES).
    State g.sets = {got: {id: [piece indexes found]}, q: {id: {open, runs, last, done}}, seals: {id: n}, made: {id: day}}.
    Deterministic: every roll from a named stream of the visit's seed. */
 import { SETS, SET_IDS, SET_POWERS, SET_READS, setPowerV } from './setdata.js';
@@ -231,15 +231,15 @@ export const setTips = () => Object.assign({
   itemSet: {title: 'Item sets', what: 'Six sets of four pieces in the legendary band, drawn in sea-green, each with its own trim and colour on the hero.', forWhat: 'Two pieces of a set worn together give its stats; all four give its power, for the callings it is made for.',
     how: 'Masters of Grade V and harder dungeons in a set\'s home drop its pieces now and then; each set\'s quest dungeon always gives one in the end. The Steward fits pieces by the card\'s numbers.'},
   setSeal: {title: 'Set seals', what: 'What a second copy of a set piece is worth: salvaged, it gives its set\'s seal.', forWhat: 'Four seals and an ember shard make a piece of the set the guild is missing.',
-    how: `The Steward keeps a copy of each piece for every Company hero of the set's type and salvages the rest. At the forge, ${SETQ.seals} seals and an ember shard make a missing piece (CHOOSE PIECE on the SETS tab); one seal refits or renews a piece.`},
+    how: `The Steward keeps a copy of each piece for every Company hero of the set's type and salvages the rest. At the forge, ${SETQ.seals} seals and an ember shard make a missing piece (CHOOSE PIECE on the forge's MAKE tab); one seal refits or renews a piece.`},
   setCopies: {title: 'A copy for each hero', what: 'A set is chased once for every hero of the Company of its type: each of them can wear it whole.', forWhat: 'A second knight, or a newcomer in seat five, has a chase of their own.',
     how: 'The set\'s quest stays open until every Company hero of its type has a copy of every piece, and opens again when one joins. The Steward keeps that many copies of each piece; past that, a copy salvages into a seal.', page: 'sets'},
   setRefit: {title: 'Fitted armour', what: 'A set\'s armour drops cut in the weight of the hero it dropped for: plate, leather or cloth.', forWhat: 'So every calling of a set\'s type can wear its armour, whatever they wear.',
-    how: `REFIT on the forge's GEAR tab cuts a stash piece to another weight for one of the set's seals and a little gold. The Steward refits a piece for the Company hero who lacks it.`, page: 'sets'},
+    how: `On the forge's WORK tab, with the stash piece chosen, Refit cuts it to another weight for one of the set's seals and a little gold. The Steward refits a piece for the Company hero who lacks it.`, page: 'sets'},
   setRenew: {title: 'Renewing a set piece', what: 'A set piece is made at the level it was found and stays there.', forWhat: 'Renewed, it is what a fresh find at its wearer\'s level would be, never past what they can wear.',
-    how: `RENEW on the forge's GEAR tab: one of the set's seals (two for an ancestral piece) and gold. The Steward renews a Company hero's piece once it falls about ${FORGE_SET.behind} levels behind them, above twice the reserve.`, page: 'sets'},
+    how: `Renew on the forge's WORK tab, with the piece chosen: one of the set's seals (two for an ancestral piece) and gold. The Steward renews a Company hero's piece once it falls about ${FORGE_SET.behind} levels behind them, above twice the reserve.`, page: 'sets'},
   setPick: {title: 'The forge\'s piece', what: 'Four seals make a piece of the set the guild still wants: you choose which.', forWhat: 'The no-luck road to a whole set, steered by you.',
-    how: 'CHOOSE PIECE on the forge\'s SETS tab picks it, and the armour is cut for the hero who lacks it. Left alone, the Steward picks the piece for the hero it helps most.', page: 'sets'},
+    how: 'CHOOSE PIECE under SET PIECES on the forge\'s MAKE tab picks it, and the armour is cut for the hero who lacks it. Left alone, the Steward picks the piece for the hero it helps most.', page: 'sets'},
   setPlan: {title: 'The Steward\'s set plan', what: 'The Steward weighs a whole set the guild could put on a hero against the best single pieces they wear.', forWhat: 'A lone set piece does little; whole, the set does something no single piece does.',
     how: 'He fits the whole set when it does more by the card\'s numbers, never over a piece you chose, and says so on the card. Choose the pieces yourself on the hero\'s page to keep it in your hands.', page: 'sets'},
   setMark: {title: 'A whole set\'s look', what: 'A hero in a whole set wears its own mark over their armour (a tabard and crest, a ragged hide, a fur ruff, a mossy shawl, a stole, a travelling cloak), a ring on the ground and its idle air; the portrait takes its frame and the map their cloak its colour.', forWhat: 'To see at a glance who wears a set whole. Two pieces show a slow mote in its colour.',
