@@ -260,6 +260,11 @@ const STATES = [
     K.log = [{day: 12, text: 'Sold 3 pieces nobody can use in Highmoor for 214 gold: the pack was full.'}, {day: 13, text: 'Wren wears the Ashwood Longbow at once (bought at Highmoor).'}]; q.hud.open({k: 'company', back: 'realm', tab: 'pack'});`],
   ['company-pack-tip', `q.hud.open({k: 'company', back: 'realm', tab: 'pack'}); q.hud.modal.tip = 'packLoad';`],
   ['company-next', `q.hud.open({k: 'company', back: 'realm', tab: 'next'}); const co = await import('/src/sim/company.js'); co.setNext(q.guild, 'sexton');`],
+  ...['towns', 'quests', 'hunts'].map(t => ['company-next-' + t, `q.hud.open({k: 'company', back: 'realm', tab: 'next', nt: '${t}'});`]),      // NEXT STOP's tabs (iq-m5-334n)
+  ['company-next-grade', `q.hud.open({k: 'company', back: 'realm', tab: 'next', nt: 'dungeons', nsort: 'grade'});`],
+  ['company-next-dest', `q.hud.open({k: 'company', back: 'realm', tab: 'next', dest: true});`],
+  ['company-next-map', `q.hud.open({k: 'company', back: 'realm', tab: 'next'}); q.hud.pickOnMap(q.hud.modal); await new Promise(r => setTimeout(r, 600));`],
+  ['company-next-map-end', `q.hud.choosing = null; q.hud.open({k: 'realm'});`],
   ['company-squads', `q.hud.open({k: 'company', back: 'realm', tab: 'squads'});`],
   ['company-swap', `q.hud.open({k: 'company', back: 'realm', swap: q.guild.company.members[2]});`],
   // a Company of six (iq-m5-093): the founders fixed, the extra seats open, locked or filled; the Steward's card for a new seat;

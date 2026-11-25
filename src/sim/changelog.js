@@ -4,6 +4,11 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-334n', date: '25 Nov', lines: [
+    'NEXT STOP made clear: tabs for dungeons, towns, quests and hunts, the Steward\'s choice and why on top.',
+    'One-off, quest and grand dungeons come first; a region chip; what cannot be taken yet says why.',
+    'PICK ON THE MAP: tap any place on the realm map to send the Company there.',
+  ]},
   {v: 'iq-m5-334l', date: '25 Nov', lines: [
     'MOVE TO SQUAD on a hero\'s page: pick their squad, no squad, or leave it to the Steward; your choice is kept.',
   ]},

@@ -50,6 +50,7 @@ import { bellLine } from '../sim/militiabell.js';      // the bells rung on the 
 import { fixSteward, stewardPlan, weekBooks, onRetainer, MAT_PRICE, matPrice, buyMat, queueRoom, queueTier, fixQueue, QUEUE_MAX, heroWage, reserve } from '../sim/steward.js';
 import { buildQueueSheet, queuePlate } from './buildqsheet.js';      // the player's build queue (iq-m5-144, point 15)
 import { beyondSheet, feedWatchRow } from './beyondsheet.js';
+import { nextStopTab } from './nextstop.js';      // NEXT STOP in the list sheets' shared pattern (iq-m5-334n)
 import { huntsSheet } from './huntsheet.js';      // the HUNTS board and the fights to watch again (iq-m5-330)      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
 import { beastAskCard, beastAskGeom } from './beastcard.js';      // the great beasts' cards: the hunt, a giant beyond the lair (iq-m5-277)
 import { alliesSheet, waitroomSheet, togetherCard, togetherGeom } from './togethersheet.js';      // guilds together: ALLIES, THE WAITING ROOM, a pact offered and an ally's call (iq-m5-291)
@@ -262,6 +263,8 @@ function bigPixel(g, str, cx, y, col){
 const packLine = (parts, w) => { const out = []; let cur = ''; for (const p of parts.filter(Boolean)){ const t = cur ? cur + '  ·  ' + p : p; if (!cur || textWidth(t) <= w) cur = t; else { out.push(cur); cur = p; } } if (cur) out.push(cur); return out.flatMap(l => wrap(l, w)); };
 const ease = p => 1 - Math.pow(1 - Math.max(0, Math.min(1, p)), 3);
 /* what pressing GO HERE says: the pick, and why it must wait when it must (sim/trip.js pickWait; the user's points 5 and 6) */
+/* a decision card up over the realm map (a seat, a beast, a giant, a pact): PICK ON THE MAP waits under it (iq-m5-334n) */
+const seatUp0 = h => { const R = h.guild && h.guild.realm; return !!R && (!!(R.seatAsk && !R.seatAsk.answer) || !!(R.beasts && (R.beasts.ask || (R.beasts.giant && !R.beasts.giant.answer))) || !!(R.together && (R.together.offer || (R.together.calls || []).some(c => !c.answer)))); }, CHOOSE_H = 46;
 const goLine = (G, name) => { const w = pickWait(G); return `The Company goes to ${name} next${w ? `; it ${w}` : ', setting out as soon as it is ready'}.`; };
 
 /* hero jobs at the hall: the list, what each does, and why one may not count yet */
@@ -569,6 +572,7 @@ export class Hud {
   drawScreen(g, run, W, H, top, speed, cloud){
     if (globalThis.__IQ_AUDIT){ globalThis.__IQ_AUDIT.texts.length = 0; globalThis.__IQ_AUDIT.boxes.length = 0; if (globalThis.__IQ_AUDIT.fills) globalThis.__IQ_AUDIT.fills.length = 0; globalThis.__IQ_AUDIT.whole = []; }   // what was drawn underneath is covered
     this.hits = []; this.navLit = null; this.scrollZone = null; this._navOn = false; this.headerB = null; this.footerT = null; this.resBox = null;      // (headerB, footerT: set again by the scene's own card this frame)      // (set again by drawNav when the tab bar is drawn this frame; the scroll window by scrollBlocks)
+    if (this.choosing && this.modal && this.modal.k !== 'realm') this.choosing = null;      // (PICK ON THE MAP ends when anything else opens, iq-m5-334n)
     this._run = run;      // (the contract whose result card may wait: view/waits.js 'haul')
     CO.place = this.guild ? companyPlace(this.guild) : null;      // (a town or forward camp the Company stays in lights COMPANY, view/sheets.js)
     if (this.mode === 'scene' && this.sceneRun){ this.sceneHud(g, this.sceneRun, W, H, top); this.sceneFadeOver(g, W, H, this.sceneRun); return; }
@@ -588,7 +592,7 @@ export class Hud {
       return sheetOver(this.campTitle());
     }
     if (this.mode === 'realm'){
-      if (!this.modal || this.modal.k === 'realm'){ if (!this.modal) this.modal = {k: 'realm'}; return this.realmHud(g, W, H, top, cloud); }
+      if (!this.modal || this.modal.k === 'realm'){ if (!this.modal) this.modal = {k: 'realm'}; const r = this.realmHud(g, W, H, top, cloud); if (this.choosing && !seatUp0(this)) this.chooseOver(g, W, H); return r; }
       return sheetOver((REGIONS[this.realmPlace || 'vellmarch'] || REGIONS.vellmarch).name.replace(/^The /, ''));
     }
     if (this.mode === 'hall'){
@@ -2473,6 +2477,29 @@ export class Hud {
   /* ---------------------------------------------------------------- the realm: the map fills the screen, a card on top, the feed below */
   /* the Company's next stop in plain words (the user, 31 Oct): the player's pick, else what the Steward will choose and
      why, in a few words; {text, mine} */
+  /* PICK ON THE MAP (iq-m5-334n, the menus' design M2 A): the realm map in a choosing mode: a gold border, the line "Tap
+     any place to send the Company there" over the card, CANCEL; one tap on a place or a dungeon sets the next stop by the
+     same rules as GO HERE NEXT (sim/company.js setNext; CHANGE DESTINATION's turn, sim/trip.js changeDest) and brings the
+     NEXT STOP tab back with a note. Nothing else on the map is tapped while choosing; a tab of the bar ends it */
+  pickOnMap(m){ this.choosing = {m, dest: !!m.dest}; this.follow = null; this.followSquad = null; this.open({k: 'realm'}); }
+  choosePick(id){ const G = this.guild, C = this.choosing; if (!C || !id) return; const nm = placeName(id), save = () => this.onGuild && this.onGuild();
+    if (C.dest){ const r = changeDest(G, id); save(); if (!['ok', 'later', 'next'].includes(r)){ this.note = {text: typeof r === 'string' ? r : 'The Company can\'t turn for there.', t: 0}; return; }
+      this.note = {text: r === 'ok' ? `The Company turns where it stands for ${nm}.` : r === 'later' ? `The Company gets off at the next stop and makes for ${nm}.` : goLine(G, nm), t: 0}; C.m.dest = false; }
+    else { const s = !isStop(id) && siteById(id), why = s ? blocked(G, s) : null; if (why || !setNext(G, id)){ this.note = {text: `The Company can't go to ${nm} yet${why ? `: ${why.charAt(0).toLowerCase() + why.slice(1)}` : ''}.`, t: 0}; return; }
+      save(); this.note = {text: goLine(G, nm), t: 0}; }
+    this.choosing = null; C.m.tab = 'next'; this.open(C.m); }
+  chooseOver(g, W, H){
+    const C = this.choosing, navY = H - 40 - (this.bottom || 0), nav = new Set(this.navHits || []), top = this._chooseTop || 60, bot = top + CHOOSE_H, bw = this._chooseW || W - 96;
+    // only the map's places, the speed box and the tab bar stay tapped (a tab ends the choosing)
+    const keep = this.hits.filter(z => z.pid || nav.has(z) || (z.y < bot && z.x >= bw + 4 && !z.fig));
+    this.hits = keep.map(z => z.pid ? Object.assign({}, z, {fn: () => this.choosePick(z.pid)}) : nav.has(z) ? Object.assign({}, z, {fn: () => { this.choosing = null; z.fn && z.fn(); }}) : z);
+    g.strokeStyle = GOLD; g.lineWidth = 2; g.strokeRect(3, top - 2, W - 6, navY - top); g.lineWidth = 1;
+    nine(g, 'slate', 4, top, bw, bot - top); g.fillStyle = '#231d12'; g.fillRect(8, top + 4, bw - 8, bot - top - 8); g.strokeStyle = GOLD; g.strokeRect(8.5, top + 4.5, bw - 9, bot - top - 9);
+    const cw = textWidth('CANCEL') + 12, L2 = wrap(C.dest ? 'Tap a place to turn the Company there now.' : 'Tap any place to send the Company there.', bw - 20).slice(0, 2);
+    T(g, C.dest ? 'TURN THE COMPANY' : 'CHOOSE THE NEXT STOP', 14, top + 10, GOLD); L2.forEach((l, i) => T(g, l, 14, top + 22 + i*10, CREAM));
+    this.tipHit(8, top + 4, bw - cw - 12, bot - top - 8, 'pickOnMap');
+    const h0 = this.hits.length; chip(this, g, bw - 4 - cw, top + 7, 'CANCEL', () => { this.choosing = null; C.m.tab = 'next'; this.open(C.m); }); this.withTip('pickOnMap'); this.tallLast();
+    const z = this.hits.splice(h0); this.hits.unshift(...z, {x: 4, y: top, w: bw, h: bot - top, fn: () => {}, bg: true}); }
   nextStopText(){
     const G = this.guild, N = nextStop(G); if (N){ const w = pickWhen(G), qt = questTitle(G, N.quest); return {text: `Next stop: ${placeName(N.place)}${qt ? ` for "${qt}"` : ''} (your pick)${w ? `, ${w}` : ''}.${easyRun(G, N.place) ? ' An easy run for them: little to learn there.' : ''}`, mine: true, tip: qt ? 'quests' : null}; }      // when it goes, said where the player looks (iq-m5-062); the quest it goes for (iq-m5-064)
     const P = stewardPreview(G); if (!P) return {text: 'Next stop: the Steward will choose once a contract fits.', mine: false};
@@ -2529,8 +2556,8 @@ export class Hud {
       for (let i = coRows.length - 1; i > 0; i--){ const A0 = coRows[i - 1], B0 = coRows[i]; while (A0.length > B0.length + 1 && fits([A0[A0.length - 1], ...B0])) B0.unshift(A0.pop()); } }
     const coSt = !CM ? '' : !TR || (TR.phase === 'home' && (TR.place || 'hall') === 'hall') ? 'AT THE HALL' : TR.phase === 'delve' ? 'IN A DUNGEON' : TR.phase !== 'home' ? (campWatch(G) ? 'CAMPED' : 'ON THE ROAD') : isSettlement(TR.place) ? 'IN TOWN' : 'AT CAMP';
     const fnL = CM ? this.finderCoLines(iw) : [];      // one of the Company out on a finder run: who, with whom, when back (iq-m5-211)
-    const ph = wlH + (CM ? 6 + 11 + pl.length*10 + fnL.length*10 + (prog != null ? 6 : 0) + nx.length*10 + coRows.length*coStep(this, coRows.length) + 2 : 6 + 10 + (rkOne ? 0 : 10) + pl.length*10 + (prog != null ? 6 : 0) + gl.length*10 + nx.length*10 + 20 + 2), cardB = y0 + ph + 4;
-    this.headerB = cardB;
+    const ph = wlH + (CM ? 6 + 11 + pl.length*10 + fnL.length*10 + (prog != null ? 6 : 0) + nx.length*10 + coRows.length*coStep(this, coRows.length) + 2 : 6 + 10 + (rkOne ? 0 : 10) + pl.length*10 + (prog != null ? 6 : 0) + gl.length*10 + nx.length*10 + 20 + 2), cardB = this.choosing && !seatUp0(this) ? y0 + CHOOSE_H + 4 : y0 + ph + 4;      /* (PICK ON THE MAP: its own short card in the card's place, iq-m5-334n) */
+    this.headerB = cardB; this._chooseTop = y0; this._chooseW = cw;      /* (the card's top: PICK ON THE MAP's line covers the card, iq-m5-334n) */
     // the realm feed at the map's foot: the latest entries in full, newest at the foot, up to FEED_LINES lines, the older
     // a little fainter (iq-m5-333, the user: like the dungeon chronicle; one line before)
     const fLast = R.feed[R.feed.length - 1], fl = []; for (let i = R.feed.length - 1; i >= 0 && fl.length < FEED_LINES; i--){ const e = R.feed[i], ls = wrap(`${onDay(e.day, G)}  ·  ${e.text}`, W - 16), col = e.bad ? '#ff9a8a' : e.good ? GREEN : '#cfc6e4';
@@ -2574,8 +2601,11 @@ export class Hud {
         if (by > cardB && free({x: bx, y: by, w: bw, h: bh})){ rec('bubble', {x: bx, y: by, w: bw, h: bh + 4}, b.text); speechBubble(g, bx, by, bw, bh, b.x*k); lines.forEach((l, i) => T(g, l, bx + 5, by + 3 + i*10, '#2c2839', 'left', false)); } }      // a speech bubble with its tail, never a plate (31 Oct)
       { const FLs = globalThis.__IQ_STEADY; if (FLs && FLs.on) FLs.hud = true; }
       for (const h of M.hits){ const hx = h.x*k, hy = h.y*k, hw = h.w*k, hh = h.h*k; if (hy < cardB || hy + hh > (sqC ? sqC.y : navY - fh)) continue;
-        this.hits.push({x: hx, y: hy, w: hw, h: hh + 12, fig: true, tip: String(h.id).startsWith('unit:sight:') ? 'sight:' + h.unit.id : String(h.id).startsWith('unit:') ? 'group' : String(h.id).startsWith('qk:') ? 'questMark:' + (h.mark || 'town') : String(h.id).startsWith('quest:') ? 'journal' : h.id === 'hall' ? 'hall' : String(h.id).startsWith('camp:') ? 'forwardCamp' : isSettlement(h.id) ? 'place:' + h.id : 'site:' + h.id, fn: () => { if (String(h.id).startsWith('unit:') && h.unit && h.unit.k === 'company' && h.unit.mode === 'camp' && campWatch(this.guild)) this.open({k: 'bivouac'}); else if (String(h.id).startsWith('unit:')) this.open({k: 'group', unit: h.unit, back: 'realm'}); else if (String(h.id).startsWith('qk:')) this.open({k: 'quest', key: h.id.slice(3), back: 'realm'}); else if (String(h.id).startsWith('quest:')) this.open({k: 'place', id: h.place, arc: h.id.slice(6), back: 'realm'}); else if (h.id === 'hall') this.open({k: 'hallmap'}); else if (String(h.id).startsWith('camp:')) this.open({k: 'camp', back: 'realm'}); else if (isSettlement(h.id)) this.open({k: 'place', id: h.id, back: 'realm'}); else this.open({k: 'site', id: h.id, back: 'realm'}); }}); } }
-    // the card
+        const pid = String(h.id).startsWith('unit:') || String(h.id).startsWith('qk:') || String(h.id).startsWith('camp:') ? null : String(h.id).startsWith('quest:') ? h.place : h.id;      /* (a place to choose in PICK ON THE MAP, iq-m5-334n) */
+        this.hits.push({x: hx, y: hy, w: hw, h: hh + 12, fig: true, pid, tip: String(h.id).startsWith('unit:sight:') ? 'sight:' + h.unit.id : String(h.id).startsWith('unit:') ? 'group' : String(h.id).startsWith('qk:') ? 'questMark:' + (h.mark || 'town') : String(h.id).startsWith('quest:') ? 'journal' : h.id === 'hall' ? 'hall' : String(h.id).startsWith('camp:') ? 'forwardCamp' : isSettlement(h.id) ? 'place:' + h.id : 'site:' + h.id, fn: () => { if (String(h.id).startsWith('unit:') && h.unit && h.unit.k === 'company' && h.unit.mode === 'camp' && campWatch(this.guild)) this.open({k: 'bivouac'}); else if (String(h.id).startsWith('unit:')) this.open({k: 'group', unit: h.unit, back: 'realm'}); else if (String(h.id).startsWith('qk:')) this.open({k: 'quest', key: h.id.slice(3), back: 'realm'}); else if (String(h.id).startsWith('quest:')) this.open({k: 'place', id: h.place, arc: h.id.slice(6), back: 'realm'}); else if (h.id === 'hall') this.open({k: 'hallmap'}); else if (String(h.id).startsWith('camp:')) this.open({k: 'camp', back: 'realm'}); else if (isSettlement(h.id)) this.open({k: 'place', id: h.id, back: 'realm'}); else this.open({k: 'site', id: h.id, back: 'realm'}); }}); } }
+    // the card (none while choosing on the map: chooseOver draws its own, iq-m5-334n)
+    if (this.choosing && !seatUp0(this)) speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);      /* (time can still be paused while choosing) */
+    if (!(this.choosing && !seatUp0(this))){
     panel(g, 4, y0, cw, ph); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     if (CM){ let ly = y0 + 6; this.tipT(g, 'THE COMPANY', 12, ly, GOLD, 'left', 'company'); T(g, coSt, 4 + cw - 8, ly, coSt === 'IN A DUNGEON' ? GOLD : GREEN, 'right'); ly += 11;
       if (WL){ this.waitLine(g, 8, ly - 2, cw - 8, WL); ly += wlH; }
@@ -2608,6 +2638,7 @@ export class Hud {
     this.destHit(8, ly - 2, cw - 8, nx.length*10 + 2, NS.tip || 'nextStop'); nx.forEach(l => { T(g, l, 12, ly, N0 ? GOLD : DIM); ly += 10; });
     let cx = 12; if (watch) cx += chip(this, g, cx, ly + 2, 'WATCH', () => { this.modal = null; this.showResult = null; }) + 6;
     { const c0 = chip(this, g, cx, ly + 2, 'QUESTS', () => this.open({k: 'quests', back: 'realm'})); this.withTip('quests'); this.dotIf(g, '*', 'QUESTS', cx + c0, ly + 2); }      // the quest log, one tap away (iq-m5-064)
+    }
     }
     // the arrival banner: tap to watch the dungeon
     if (this.arrived && this.live && !this.catchUp && !seatUp){ const a = this.arrived; a.t += 1/60; if (a.t < 7){ const al = wrap(`THE COMPANY REACHES ${a.name.toUpperCase()}`, W - 40), bw = Math.max(200, ...al.map(l => textWidth(l) + 24)), bx2 = Math.round(W/2 - bw/2), by = Math.max(Math.round(H*.36), cardB + 8), bh = 30 + al.length*10;      // (below the card, however tall its leading line makes it, iq-m5-184)
@@ -3131,29 +3162,10 @@ export class Hud {
       for (const p of qdWithCompany(G)) B.push(this.tb(g, `With them: ${p.name}, ${p.role}, ${p.why}${p.hurt ? ' (hurt)' : ''}.`, x + 10, w - 20, '#ffd890', 4, p.why === 'going home' ? 'captive' : 'escort'));
     } else if (tab === 'pack'){ packBlocks(this, g, x, w, B);      // what the Company carries home (sim/pack.js)
     } else if (tab === 'next'){
-      const N = nextStop(G), here = companyPlace(G);
       // CHANGE DESTINATION (iq-m5-324b): the same list, but the pick turns the Company where it stands (sim/trip.js changeDest)
       const goTo = (pl, nm, on) => { if (m.dest && pl && !on){ const r = changeDest(G, pl); save(); say(r === 'ok' ? `The Company turns where it stands for ${nm}.` : r === 'later' ? `The Company gets off at the next stop and makes for ${nm}.` : r === 'next' ? goLine(G, nm) : r); if (['ok', 'later', 'next'].includes(r)) m.dest = false; return; }
         setNext(G, on ? null : pl); save(); say(on || !pl ? 'The Steward chooses the Company\'s next stop.' : goLine(G, nm)); };
-      if (m.dest) B.push(this.tb(g, changeWhy(G) || 'CHANGE DESTINATION: pick where the Company goes now. It turns where it stands; on a coach or a boat it gets off at the next stop. CHANGE NEXT STOP picks the stop after this one.', x + 10, w - 20, changeWhy(G) ? AMBER_W : GOLD, 4, 'changeDest'));
-      B.push(this.tb(g, N ? `Next stop: ${placeName(N.place)}, your pick.${(w => w ? ` The Company ${w}.` : ' The Company sets out as soon as it is ready.')(pickWait(G))}` : `${this.nextStopText().text} Pick another below; STEWARD hands it back.`, x + 10, w - 20, N ? GOLD : DIM, 4));
-      B.push(this.tb(g, here ? `Now at ${placeName(here)}.` : '', x + 10, w - 20, FAINT, 4));
-      // (the Steward's feast, iq-m5-042, is named with what it is for in the line above: stewardPreview)
-      B.push({h: 26, draw: by => { const bw = Math.floor((w - 28) / 3);
-        [['STEWARD', null], ['THE HALL', 'hall'], ['GREYWATER', 'town']].forEach(([lb, pl], i) => { const on = pl ? N && N.place === pl : !N; this.button(g, x + 10 + i*(bw + 4), by, bw, lb, null, on ? GREEN : GOLD);
-          this.hits[this.hits.length - 1].fn = () => goTo(pl, pl ? placeName(pl) : '', false); }); }});
-      // the cities, towns and villages of the continent, nearest first, with the hours on the road
-      { const from = here || 'hall', cities = PLACES.filter(q => q.id !== 'town').map(q => [q, legHours(G, pathBetween(from, q.id, G))]).sort((a, b) => a[1] - b[1]);
-        B.push({h: 12, draw: by => T(g, 'OR A CITY, TOWN OR VILLAGE', x + 10, by, FAINT)});
-        for (const [q, hrs] of cities){ const on = N && N.place === q.id, sub = `${REGIONS[q.region].name}  ·  ${hrs < 24 ? Math.round(hrs) + ' h' : (hrs/24).toFixed(1) + ' days'}`, nl = wrap(q.name, w - 36 - textWidth(sub));
-          B.push({h: nl.length*10 + 8, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, nl.length*10 + 5); nl.forEach((l, j) => T(g, l, x + 14, by + 1 + j*10, on ? GOLD : CREAM));
-            T(g, sub, x + w - 14, by + 1, DIM, 'right');
-            this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: nl.length*10 + 5, fn: () => goTo(q.id, q.name, on), tip: 'place:' + q.id}); }}); } }
-      B.push({h: 12, draw: by => T(g, 'OR A CONTRACT', x + 10, by, FAINT)});
-      for (const sv of SITES.filter(q => !blocked(G, q)).sort((a, b) => siteLevel(G, a) - siteLevel(G, b))){ const on = N && N.place === sv.id, st = G.realm.sites[sv.id] || {}, nl = wrap(sv.name, w - 120);
-        B.push({h: nl.length*10 + 8, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, nl.length*10 + 5); nl.forEach((l, j) => T(g, l, x + 14, by + 1 + j*10, on ? GOLD : CREAM));
-          T(g, `${roman(sv.grade)} · ${siteLevel(G, sv)}${st.grown ? ' +' : ''}${GRADES[sv.grade].deathmark ? '  DM' : ''}`, x + w - 14, by + 1, st.grown ? '#ff8a6a' : DIM, 'right');
-          this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: nl.length*10 + 5, fn: () => goTo(sv.id, sv.name, on), tip: 'site:' + sv.id}); }}); }
+      nextStopTab(this, g, x, ly, w, y + h - 8, m, goTo); this.hits.push({x, y, w, h, fn: () => {}}); return;      // the tab in the shared pattern of the list sheets (iq-m5-334n, view/nextstop.js)
     } else {
       B.push(this.tb(g, `Heroes on the Squads job outside the Company form squads of three to ${squadSize(G)} (up to ${squadCap(G)} now: the first few under their best hand, every one past them under a captain). On their standing orders (THE MUSTER BOARD) they choose their own contracts, a touch under their level and never a Deathmark battle, and now and then work of their own from the towns' notice boards; both pay into the guild, and none of it moves the Company's quests. Their kills count half towards the Bestiary. Seen raiders send them home. FOLLOW shows a squad on the map.`, x + 10, w - 20, FAINT, 6, 'squads'));
       if (!SQ.list.length) B.push(this.tb(g, 'No squads yet: a squad needs three free heroes on the Squads job. Recruit more at the hall.', x + 10, w - 20, DIM));

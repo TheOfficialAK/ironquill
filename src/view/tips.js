@@ -21,7 +21,8 @@ import { BEAST_TIPS } from '../sim/beasts.js';      // the great beasts (iq-m5-2
 import { SIGHT_TIPS } from '../sim/sights.js';      // sights by the roads (iq-m5-309)
 import { TOGETHER_TIPS } from '../sim/together.js';      // guilds together (iq-m5-291)
 import { ROOM_TIPS } from '../sim/waitroom.js';      // the waiting room (iq-m5-291)
-import { HUNT_TIPS } from '../sim/hunts.js';      // the beasts made usable (iq-m5-330)
+import { HUNT_TIPS } from '../sim/hunts.js';
+import { NEXT_TIPS } from './nexttips.js';      // NEXT STOP made clear (iq-m5-334n)      // the beasts made usable (iq-m5-330)
 import { setTips } from '../sim/sets.js';
 import { TYPE_TIPS as HERO_TYPE_TIPS } from '../sim/types.js';
 import { NAMING_TIPS, LOOK_TIPS } from '../sim/naming.js';
@@ -686,7 +687,7 @@ const HOW = {
   followSquad: 'Tap FOLLOW by a squad on the HEROES list or the Company sheet\'s SQUADS tab, or a squad\'s pennant on the realm map. A drag or STOP FOLLOWING lets go.',
   squadQuests: 'Nothing to set: squads choose their own from the boards of towns the guild knows. More squads (Barracks tiers) and more known towns mean more of it.',
   showOnMap: 'On a quest\'s card or a notice that names a place: SHOW ON MAP, then COMPANY: GO HERE NEXT on its sheet. A tap on the next stop line on the Company\'s card glides to where it is bound.',
-  nextStop: 'CHANGE beside it on the Heroes page, the Company sheet\'s NEXT STOP tab, or GO HERE NEXT on a place\'s sheet; STEWARD hands it back.',
+  nextStop: 'The Company sheet\'s NEXT STOP (tabs DUNGEONS, TOWNS, QUESTS and HUNTS, or PICK ON THE MAP at its foot), CHANGE beside it on the Heroes page, or GO HERE NEXT on a place\'s sheet; STEWARD hands it back.',
   campPace: 'Comes by itself whenever the Company makes camp, by the road at night or at a dungeon after a contract.',
   trainingYard: 'Every town has one. Let the Company stay in a town: a hero with nothing else wanted goes there by themselves.',
   drill: 'Drill at a town\'s training yard: stay in towns with the Company, and its heroes go when they have nothing better to do.',
@@ -851,6 +852,7 @@ export function tipOf(s){
   return null;
 }
 addTips(SCENE_TIPS);
+addTips(NEXT_TIPS);
 addTips(UPDATE_TIPS);
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS);

@@ -26,12 +26,17 @@ const OUT = process.argv[2] || null, PORT = process.env.PORT || 8765;
   const until = () => p.evaluate(() => { const q = window.__iq, G = q.guild; for (let i = 0; i < 400; i++){ const T = G.realm.trip; if (T && T.phase !== 'home') break; q.advance(75); } const T = G.realm.trip; return {phase: T.phase, to: T.site || T.dest, next: G.realm.next}; });
   const site = await p.evaluate(async () => { const R = await import('/src/sim/realm.js'), G = window.__iq.guild; return R.SITES.filter(s => !R.blocked(G, s)).map(s => s.id); });
   const fails = [], cases = [];
-  for (const [where, sheet] of [['hall', 'site'], ['town', 'site'], [site[0], 'site'], ['hall', 'place'], ['millbrook', 'place'], ['hall', 'next']]){
+  for (const [where, sheet] of [['hall', 'site'], ['town', 'site'], [site[0], 'site'], ['hall', 'place'], ['millbrook', 'place'], ['hall', 'next'], ['hall', 'map']]){
     await restAt(where, 3);
     const want = sheet === 'place' ? (where === 'millbrook' ? 'town' : 'millbrook') : site.find(s => s !== where);
     await p.evaluate(([sheet, want]) => { const q = window.__iq; q.hud.open({k: 'realm'}); if (sheet === 'site') q.hud.open({k: 'site', id: want, back: 'realm'}); else if (sheet === 'place') q.hud.open({k: 'place', id: want, back: 'realm'}); else { q.hud.open({k: 'company'}); q.hud.modal.tab = 'next'; } }, [sheet, want]);
     let ok;
-    if (sheet === 'next'){ const nm = await p.evaluate(async want => (await import('/src/sim/realm.js')).siteById(want).name, want); ok = await press(nm); }
+    if (sheet === 'next'){ const nm = await p.evaluate(async want => (await import('/src/sim/realm.js')).siteById(want).name, want); ok = await press(nm) && await press('COMPANY: GO HERE NEXT'); }      // (iq-m5-334n: a row opens its card)
+    else if (sheet === 'map'){ ok = await press('PICK ON THE MAP');      // PICK ON THE MAP (iq-m5-334n): the map in its choosing mode, a tap on the place
+      if (ok){ await p.evaluate(async want => { const q = window.__iq, co = await import('/src/sim/company.js'); if (q.hud.onRealmPoint) q.hud.onRealmPoint(co.placePt(want)); }, want); await p.waitForTimeout(1800);
+        const k = await p.evaluate(async () => { globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()}; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const A = globalThis.__IQ_AUDIT; A.on = false; globalThis.__IQ_AUDIT = null; const t = A.texts.find(z => z.str.trim() === 'CHOOSE THE NEXT STOP'); return t ? innerWidth / t.c : null; });
+        const at = await p.evaluate(want => { const z = window.__iq.hud.hits.find(h => h.pid === want); return z ? {x: z.x + z.w/2, y: z.y + z.h/2 - 6} : null; }, want);
+        if (!at || !k) ok = false; else { await p.mouse.click(at.x*k, at.y*k); await p.waitForTimeout(400); } } }
     else ok = await press('COMPANY: GO HERE NEXT');
     if (OUT) await p.screenshot({path: `${OUT}/gohere-${sheet}-${where}.png`});
     const N = await p.evaluate(() => window.__iq.guild.realm.next);

@@ -95,16 +95,16 @@ export const SHEETS = {
   finder: {name: 'FINDER', tab: 'heroes', from: ['roster', 'wall'], often: true},      // the Party Finder (iq-m5-211, view/findersheet.js): HEROES › FINDER, and › OPEN IN THE FINDER on the wall
   company: {name: 'THE COMPANY', tab: null, from: ['realm', 'roster', 'town', 'group'], often: true},
   // the realm (a sheet opened from the map is the map's; from the Company's view, the Company's)
-  site: {name: null, tab: null, from: ['realm', 'place', 'feed']},
-  place: {name: null, tab: null, from: ['realm', 'feed']},
-  group: {name: null, tab: null, from: ['realm', 'hunts']},
+  site: {name: null, tab: null, from: ['realm', 'place', 'feed', 'company']},      // (NEXT STOP's rows, iq-m5-334n)
+  place: {name: null, tab: null, from: ['realm', 'feed', 'company']},
+  group: {name: null, tab: null, from: ['realm', 'hunts', 'company']},
   feed: {name: 'THE REALM FEED', tab: null, from: ['realm']},
   beyond: {name: 'WATCH AGAIN', tab: null, from: ['feed']},
-  hunts: {name: 'THE HUNTS', tab: 'guild', from: ['guild']},      // every beast, Hollow Rift and giant, and the boss fights to watch again (iq-m5-330, view/huntsheet.js)      // the older happenings beyond the dungeon (iq-m5-192)
+  hunts: {name: 'THE HUNTS', tab: 'guild', from: ['guild', 'company']},      // every beast, Hollow Rift and giant, and the boss fights to watch again (iq-m5-330, view/huntsheet.js)      // the older happenings beyond the dungeon (iq-m5-192)
   request: {name: 'THE REQUEST', tab: null, from: ['realm', 'guild', 'feed', 'roster', 'finder']},
   away: {name: 'SINCE YOU LEFT', tab: null, from: ['realm']},
   quests: {name: 'QUESTS', tab: null, from: ['realm', 'town', 'life', 'guild', 'feed', 'run', 'camp', 'bivouac', 'roster'], often: true},      // the one quest book (iq-m5-176, C1): QUESTS, THE STORY, LEGENDS, THE END GAME; one tap from the Company's card wherever it is (the map, its town, its camp, the dungeon), the Guild screen's QUESTS tile and HEROES (iq-m5-289, the user, 14 Nov)
-  quest: {name: 'THE QUEST', tab: null, from: ['quests', 'talk', 'realm'], often: true},
+  quest: {name: 'THE QUEST', tab: null, from: ['quests', 'talk', 'realm', 'company'], often: true},
   // a town and a camp (the Company's town is the COMPANY tab's, any other the map's)
   life: {name: 'THE COMPANY HERE', tab: 'company', from: ['town'], often: true},
   building: {name: null, tab: null, from: ['town']},
