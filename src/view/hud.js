@@ -1203,9 +1203,9 @@ export class Hud {
           if (have < seats){ chip(this, g, x + w - 10 - aw, by + 1, 'ADD', () => this.open({k: 'company', back: 'roster', swap: '+', prev: m})); this.withTip('seats'); this.tallLast(); } }}); } }      /* (a thumb's tap, iq-m5-333) */
     /* SQUADS: the heading with MUSTER and BONDS on its line (iq-m5-333), then one line a squad (a tap its card, FOLLOW at
        its right); under READY or HURT the squads' heroes who match are listed under their squad's line */
-    { const sub = sq.length ? `${sq.length} of ${squadCap(G)}` : 'none yet', mw = textWidth('MUSTER') + 12, bw0 = textWidth('BONDS') + 12;
+    { const sub = sq.length ? `${sq.length}, room for ${squadCap(G)}` : `none yet, room for ${squadCap(G)}`, mw = textWidth('MUSTER') + 12, bw0 = textWidth('BONDS') + 12;
       blocks.push({h: 22, title: true, draw: by => {
-        this.tipT(g, 'SQUADS', x + 10, by + 6, GOLD, 'left', 'squads'); if (textWidth('SQUADS') + 6 + textWidth(sub) <= w - 20 - mw - bw0 - 12) T(g, sub, x + 16 + textWidth('SQUADS'), by + 6, FAINT);
+        this.tipT(g, 'SQUADS', x + 10, by + 6, GOLD, 'left', 'squads'); if (textWidth('SQUADS') + 6 + textWidth(sub) <= w - 20 - mw - bw0 - 12){ T(g, sub, x + 16 + textWidth('SQUADS'), by + 6, FAINT); this.tipHit(x + 14 + textWidth('SQUADS'), by + 2, textWidth(sub) + 4, 14, 'squadRoom'); }      /* how many squads, and the room the barracks and captains give (iq-m5-334u) */
         const bx = x + w - 10 - bw0, mx = bx - 6 - mw;
         chip(this, g, mx, by + 2, 'MUSTER', () => this.open({k: 'muster', prev: this.modal})); this.withTip('muster'); this.tallLast();
         chip(this, g, bx, by + 2, 'BONDS', () => this.open({k: 'bonds', prev: this.modal})); this.withTip('bondsSheet'); this.tallLast();      // every bond in the guild (iq-m5-292, view/bondsheet.js)
