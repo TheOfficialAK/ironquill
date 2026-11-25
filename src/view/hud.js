@@ -123,7 +123,7 @@ import { fixPack, companyAway as companyAwayNow } from '../sim/pack.js';      /*
 import { sendRider, whyNoRider } from '../sim/couriers.js';      /* SEND TO THE COMPANY (iq-m5-324b) */
 import { keepLine } from '../sim/gearfirst.js';      /* why the stash keeps a piece (iq-m5-324b) */
 import { companyParty, fixCompany, promote, dismiss, swapWhy, swapWhat, seatsFor, isFounder, BASE_SEATS, SEAT_RANKS, answerSeat, setNext, nextStop, stewardNext, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
-import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf, squadState, squadSize } from '../sim/squads.js';
+import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf, squadState, squadSize, moveToSquad, sqPinOf } from '../sim/squads.js';
 import { SQQ_KINDS } from '../sim/squadquests.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
 import { the, The } from '../sim/words.js';
@@ -1226,7 +1226,19 @@ export class Hud {
   /* a hero of the guild: level, job and where they are, traits and what they mean, mood, bonds and gear */
   gheroSheet(g, x, y, w, h, closeBtn, para){
     const G = this.guild, m = this.modal, n = m.name, hh = G.heroes[n]; if (!hh){ this.modal = m.prev || null; return; }
-    { const fp = formOf(hh); if (fp && hh.formSeen === fp) markSeen(['form:' + n + ':' + fp]); }      // their higher form's moment, seen on their page (the HEROES dot clears, iq-m5-319)
+    { const fp = formOf(hh); if (fp && hh.formSeen === fp) markSeen(['form:' + n + ':' + fp]); }
+    // MOVE TO SQUAD (iq-m5-334l, the user, 24 Nov): which squad this hero serves in, out of the squads, or the Steward's to place
+    if (m.sqpick){ const S = fixSquads(G), now = squadOf(G, n), pin = sqPinOf(hh), SZ = squadSize(G), save = () => { this.onGuild && this.onGuild(); };
+      panel(g, x, y, w, h, n.toUpperCase()); closeBtn(); let ly = y + 12;
+      ly = para(`Where should ${n.split(' ')[0]} serve? Your choice is kept until you change it; the Steward never moves them.`, x + 10, ly, w - 20, DIM) + 6;
+      const opts = S.list.map(q => [q.id, q.name, `${q.members.length} of ${SZ}${q.trip ? ', out on a contract: joins when it is back' : ''}${q === now ? ' · serving here now' : ''}`, q.members.length >= SZ && !q.members.includes(n)])
+        .concat([['none', 'NO SQUAD', 'Kept at the hall for its work: training, building, the forge or rest, by their job.', false], ['auto', 'THE STEWARD DECIDES', 'He places them in a squad with room, healers first where one is short.', false]]);
+      const B = opts.map(([id, nm, sub, full]) => { const L = wrap(full ? `${sub}. Full.` : sub, w - 40), on = pin === id;
+        return {h: 14 + L.length*10 + 6, draw: by => { nine(g, 'plate', x + 8, by, w - 16, 12 + L.length*10 + 2, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + 8.5, by + .5, w - 17, 11 + L.length*10 + 2); }
+          T(g, nm, x + 16, by + 3, full ? FAINT : on ? GOLD : CREAM); L.forEach((l, i) => T(g, l, x + 16, by + 13 + i*10, full ? FAINT : DIM));
+          this.hits.push({x: x + 8, y: by, w: w - 16, h: 12 + L.length*10 + 2, fn: () => { const said = moveToSquad(G, n, id); m.sqpick = null; this.note = {text: said, t: 0}; save(); }, tip: 'moveSquad'}); }}; });
+      this.pagedBlocks(g, 'sqpick', B, x, ly, w, y + h - 8);
+      this.hits.push({x, y, w, h, fn: () => {}}); return; }      // their higher form's moment, seen on their page (the HEROES dot clears, iq-m5-319)
     const out = new Set(awayNames(G)), lv = hh.lv || 1, hurt = injured(G, hh), q = squadOf(G, n), inCo = fixCompany(G).members.includes(n);
     panel(g, x, y, w, h, fullName(n, hh).toUpperCase()); closeBtn(); const B = [];      // the founders' full names (iq-m5-137)
     /* the head of the page (iq-m5-334h, the user: "the hero page still looks messy"): the portrait at the rig's full
@@ -1313,6 +1325,12 @@ export class Hud {
       const per = cells.length, CWn = (w - 20)/per;      /* (the numbers in the same grid as the stats, never a word wrapped on its own, iq-m5-334h) */
       B.push({h: 24, draw: by => cells.forEach(([a, v, k], i) => { const cx = x + 10 + i*CWn; g.fillStyle = '#16131e'; g.fillRect(cx, by, CWn - 3, 20);
         T(g, a, cx + 3, by + 2, FAINT); T(g, fit(v, CWn - 8), cx + 3, by + 11, CREAM); this.tipHit(cx, by - 1, CWn - 3, 22, k); })}); }
+    // the squad, and MOVE TO SQUAD (iq-m5-334l): a hero outside the Company, its squad or none and whose choice that is
+    if (!inCo){ const pin = sqPinOf(hh), pq = pin !== 'auto' && pin !== 'none' ? fixSquads(G).list.find(z => z.id === pin) : null, bw = textWidth('MOVE TO SQUAD') + 12;
+      const say = q ? `Squad: ${q.name}${pq && pq !== q ? ` (moving to ${pq.name} when back)` : ''}` : pin === 'none' ? 'Squad: none, kept for the hall\'s work' : pq ? `Squad: ${pq.name} when it is back` : 'Squad: none yet', who = pin === 'auto' ? 'the Steward places them' : 'your choice';
+      const L = wrap(`${say} · ${who}`, w - 30 - bw);
+      B.push({h: Math.max(L.length*10 + 6, this.thumb(0) + 2), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 3 + i*10, DIM)); this.tipHit(x + 8, by, w - 26 - bw, L.length*10 + 4, 'moveSquad');
+        chip(this, g, x + w - 10 - bw, by + 1, 'MOVE TO SQUAD', () => { m.sqpick = true; }); this.withTip('moveSquad'); this.tallLast(); }}); }
     B.push(...finderHeroBlocks(this, g, x, w, n));      // ON THE FINDER, OUT ON A RUN, or PUT ON THE FINDER (iq-m5-211, view/findersheet.js)
     { const RR = runsOfHero(G, n), past = RR.length || (hh.finderRuns || 0) > 0 || ((G.realm && G.realm.loanLog) || []).some(z => z.name === n) || ((G.squads || {}).list || []).some(q => q.members.includes(n) && (q.record.won + q.record.lost) > 0);      /* their last run with a squad, a loan or the Party Finder (iq-m5-290) */
       if (past){ const lb = 'LAST RUN', cw = textWidth(lb) + 12, LL = wrap(`LAST RUN: ${lastRunLine(G, RR[0])}.`, w - 30 - cw);
@@ -1669,7 +1687,7 @@ export class Hud {
      ("BACK TO THE TREASURY", or CLOSE back to the scene), within reach of a thumb */
   sheetFoot(g, W, fy, m){
     nine(g, 'slate', 8, fy, W - 16, SHEET_FOOT - 2);
-    const inner = m.duty ? () => { m.duty = null; } : m.swap ? () => { m.swap = null; } : m.pop ? () => { m.pop = null; } : m.cap != null ? () => { m.cap = null; } : null;      /* (the Muster board's captain choice, iq-m5-324b) */
+    const inner = m.sqpick ? () => { m.sqpick = null; } : m.duty ? () => { m.duty = null; } : m.swap ? () => { m.swap = null; } : m.pop ? () => { m.pop = null; } : m.cap != null ? () => { m.cap = null; } : null;      /* (the Muster board's captain choice, iq-m5-324b) */
     const dest = m.prev ? m.prev : m.back ? this.backOf(m) : null, close = () => { this.modal = dest; };
     const B = barOf(m, dest, inner), label = B.label;
     const bw = Math.min(W - 24, Math.max(96, textWidth(label) + 24)), bx = Math.round(W/2 - bw/2); nine(g, 'plate', bx, fy + 2, bw, SHEET_FOOT - 6, 4); T(g, label, W/2, fy + 2 + Math.round((SHEET_FOOT - 6)/2) - 3, GOLD, 'center');

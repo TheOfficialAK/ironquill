@@ -4,10 +4,13 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
-  {v: 'iq-m5-334k', date: '25 Nov', lines: [
+  {v: 'iq-m5-334m', date: '25 Nov', lines: [
     'The Barracks and lodgings are real soldiers\' quarters that grow with each tier: bunks in rows, a locker between each.',
     'Two-tier bunk beds with a ladder and a footlocker at the foot, and heroes asleep in the top bunk as well as below.',
     'Captains\' Row gives each captain a room: a bed, a chest, a desk and chair, a wardrobe, a rug and a lamp.',
+  ]},
+  {v: 'iq-m5-334l', date: '25 Nov', lines: [
+    'MOVE TO SQUAD on a hero\'s page: pick their squad, no squad, or leave it to the Steward; your choice is kept.',
   ]},
   {v: 'iq-m5-334j', date: '25 Nov', lines: [
     'Other guilds rise and fall with good and bad seasons; fame comes slower to the already famous, so others catch up.',
