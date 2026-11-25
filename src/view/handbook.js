@@ -505,7 +505,7 @@ export const HANDBOOK = [
     'muster'),
   P('finder', 'The Party Finder',
     "A queue of the guild's free heroes for other guilds' dungeon runs, asked for and offered on the wall.",
-    [['finderQueue', "HEROES, FINDER: PUT ON or TAKE OFF a hero; a request comes to choose who goes, ACCEPT or DECLINE."],
+    [['finderQueue', "HEROES, FINDER: what waits on you first; tap the ask to answer it; PUT ON or TAKE OFF a hero."],
      ['finderMode', "PARTY FINDER on the Charter sets who fills the queue; under THE STEWARD'S he keeps one to three on it."],
      ['finderShare', "A run brings a share of the haul by heads, a fee, XP, now and then a piece, and goodwill."],
      ['finderCompany', "One of the Company goes only by your hand; the rest carry on with three, a healer and a tank."]],

@@ -219,6 +219,7 @@ const STATES = [
     F.log.push({id: 9002, name: co[1], guild: r.name, site: s.id, won: true, gold: 640, xp: 1200, renown: 1.2, piece: 'Ashwood Longbow of the Long Watch', short: true, at: G.clock - 100}, {id: 9004, name: co[0], guild: r.name, site: s.id, won: false, fell: true, gold: 120, xp: 0, renown: 0, at: G.clock - 50});
     (G.realm.loans = G.realm.loans || []).push({id: 9003, name: co[co.length - 1], kind: 'finder', from: r.id, guild: r.name, col: r.banner.cols[0], site: s.id, comp: true, phase: 'job', start: G.clock, end: G.clock + 900, jobEnd: G.clock + 600, inAt: G.clock, outAt: G.clock + 600, path: null});
     q.hud.open({k: 'finder'});`],
+  ['finder-folds', `q.hud.open({k: 'finder', flog: true, fwho: 'fit'});`],      // THE PARTY FINDER in the shared pattern: the last runs unfolded (iq-m5-334y)
   ['finder-hero', `const G = q.guild, n = Object.keys(G.heroes).find(n => !G.company.members.includes(n)); q.hud.open({k: 'ghero', name: n, prev: {k: 'finder'}});`],
   ['finder-hero-out', `const G = q.guild, co = G.company.members.filter(n => G.heroes[n]); q.hud.open({k: 'ghero', name: co[co.length - 1], prev: {k: 'roster'}});`],
   ['finder-roster', `q.hud.open({k: 'roster'});`],

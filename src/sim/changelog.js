@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-334y', date: '25 Nov', lines: [
+    'THE PARTY FINDER: what waits on you first (an ask to answer and its hours left, or who is out and when back).',
+    'Asks, runs out, the queue and who could go as short rows, with TAKE OFF and PUT ON beside each; last runs folded.',
+  ]},
   {v: 'iq-m5-334x', date: '25 Nov', lines: [
     'A town\'s SERVICES: how you can use them now first (in person, or by courier with its fee and hours), then the order.',
     'Each service in a short row by kind (gear and goods, care and mending, people and work) with what it has now.',
