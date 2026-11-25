@@ -689,7 +689,7 @@ function applyFx(g, c, res, o){
   if (F.renown) R.renown = (R.renown || 0) + F.renown*Math.max(1, o.grade);
   if (F.regard && o.rec) addRegard(o.rec, F.regard);
   if (F.rep) addRep(g, c.houseKey, F.rep, 'event');
-  if (F.stand && c.rival) touchRival(g, c.rival, F.stand, c.at === 'road' ? 'road' : 'town', RIVAL_MEET[res.evId] || (c.at === 'road' ? 'Met the Company on the road.' : 'Met the Company in town.'));      // remembered (sim/rivals.js)
+  if (F.stand && c.rival) touchRival(g, c.rival, (res.evId === 'rivalcamp' || res.evId === 'rivals') ? 0 : F.stand,      /* (a fire shared or a nod in passing is a courtesy: no regard, iq-m5-334m) */ c.at === 'road' ? 'road' : 'town', RIVAL_MEET[res.evId] || (c.at === 'road' ? 'Met the Company on the road.' : 'Met the Company in town.'));      // remembered (sim/rivals.js)
   if (F.cult) shiftThreat(g, F.cult, 'event');
   if (o.T){ const T = o.T; T.mods = T.mods || {};
     if (F.hp) T.mods.hp = Math.min(T.mods.hp || 1, F.hp);

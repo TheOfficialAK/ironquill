@@ -316,7 +316,7 @@ export function meetSettle(g, R, siteName, touchRival, feedPush){
   const M = R.meet; if (!M || !M.met) return;
   hookNow(g, 'meet:' + (FROM_KIND[M.kind] || 'neutral'));
   const q = M.id != null ? (((g.realm || {}).rivals || {}).list || []).find(z => z.id === M.id) : null, k = M.kind, raced = M.raced;      // raced: true they won, false the Company won, null no race
-  const D = ({help: 8 + (M.joined ? 4 : 0), trade: 5, ask: M.helped ? 14 : 0, nod: 1, race: raced == null ? 0 : M.contested ? -7 : 2, turn: M.beaten ? -16 : -10})[k] + (M.carried ? 12 : 0);
+  const D = ({help: 10 + (M.joined ? 5 : 0), trade: 0, ask: M.helped ? 14 : 0, nod: 0,      /* (regard by real deeds only, iq-m5-334m, the user: a trade or a nod in passing moves nothing) */ race: raced == null ? 0 : M.contested ? -7 : 2, turn: M.beaten ? -16 : -10})[k] + (M.carried ? 12 : 0);
   const text = M.carried ? `Were found beaten in ${siteName} and carried out by the «G».` : ({help: M.joined ? `Fought the master of ${siteName} beside the «G».` : `Cleared a level of ${siteName} beside the «G».`, trade: `Traded with the «G» in ${siteName}.`, ask: `Were helped by the «G» when hurt in ${siteName}.`,
     nod: `Passed the «G» in ${siteName}.`, race: raced === true ? `Beat the «G» to a chest in ${siteName}.` : raced === false ? `Raced the «G» for a chest in ${siteName}, and lost.` : `Met the «G» in ${siteName}.`,
     turn: M.beaten ? `Turned on the «G» in ${siteName}, and were beaten and robbed.` : M.robbed ? `Turned on the «G» in ${siteName}, and robbed them.` : `Turned on the «G» in ${siteName}.`})[k];

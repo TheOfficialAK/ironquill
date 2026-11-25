@@ -100,7 +100,7 @@ function offerDay(g, day){ const T = fixTogether(g); if (T.offer || T.pacts.leng
 /* your answer (the card, or the ALLIES sheet): yes swears it, no lets it go for a fortnight. Returns null or why not */
 export function answerPact(g, yes){ const T = fixTogether(g), O = T.offer; if (!O) return 'No pact is offered.'; const q = rivalById(g, O.id); T.offer = null;
   if (!q || !q.alive) return 'That guild is no more.';
-  if (!yes){ T.decl[q.id] = dayNo(g); touchRival(g, q, -2, 'help', 'Their offer of a pact was turned down.'); feed(g, `The «G» thanks ${q.name} and declines the pact for now.`, {rival: q.id, col: col(q)}); return null; }
+  if (!yes){ T.decl[q.id] = dayNo(g); touchRival(g, q, 0, 'help', 'Their offer of a pact was turned down.');      /* (a refusal costs nothing, iq-m5-334m) */ feed(g, `The «G» thanks ${q.name} and declines the pact for now.`, {rival: q.id, col: col(q)}); return null; }
   if (T.pacts.length >= TOG.max) return `The guild holds ${TOG.max} pacts already: end one first.`;
   return swear(g, q); }
 function swear(g, q){ const T = fixTogether(g), day = dayNo(g);
@@ -129,7 +129,7 @@ export function shareWith(g, id, what, o){ const P = pactOf(g, id), q = rivalByI
 /* a call of theirs declined (by you) or lapsed (unanswered) */
 export function declined(g, id, what, lapse, by){ const P = pactOf(g, id), q = rivalById(g, id); if (!q) return;
   if (P){ P.warm -= by != null ? by : lapse ? TOG.warm.lapse : TOG.warm.decline; P.cool = P.warm < TOG.warm.cool; }
-  touchRival(g, q, lapse ? -1 : -2, 'help', what);
+  touchRival(g, q, 0, 'help', what);      /* (a call declined or let lapse costs no regard; the pact's warmth still cools, iq-m5-334m) */
   note(g, {k: lapse ? 'lapsed' : 'declined', id, name: q.name, what}); }
 /* once a day: the pacts' floor and warmth, souring, the offer, an ally's call, the coalition */
 export function togetherDay(g){
