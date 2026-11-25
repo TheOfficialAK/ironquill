@@ -178,6 +178,8 @@ const STATES = [
   ['waits-done', `const G = q.guild, [n, lv, sub] = window.__wh || []; if (n){ G.heroes[n].lv = lv; if (sub) G.heroes[n].sub = sub; } q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 300));`],
   ['town-away', `q.hud.open({k: 'town', place: 'saltmere'}); await new Promise(r => { const t0 = Date.now(), f = () => (q.town && q.town.ready) || Date.now() - t0 > 20000 ? r() : setTimeout(f, 200); f(); }); await new Promise(r => setTimeout(r, 600));`],
   ['svcs-courier', `q.hud.open({k: 'svcs', place: 'saltmere', via: 'courier', back: 'town'});`],
+  ['svcs-left', `q.hud.basket = null; q.hud.open({k: 'svcs', place: 'saltmere', via: 'person', back: 'town'});`],      // a town's SERVICES in the shared pattern: the Company gone from it (iq-m5-334x)
+  ['svc-market-courier', `q.hud.open({k: 'svc', place: 'saltmere', svc: 'market', via: 'courier', back: 'town'});`],
   ['ledger-strip', `q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 300)); q.hud.openLedger();`],
   ['ranks', `for (let h = 0; h < 24*20; h++) q.advance(75); q.hud.open({k: 'ranks', back: 'realm'}); q.hud.note = null;`],
   // the other guilds and the groups on the roads (iq-m5-054)

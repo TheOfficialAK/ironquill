@@ -528,7 +528,7 @@ export const HANDBOOK = [
     'company:squads'),
   P('towns', 'Towns, services and standing',
     "Every place has its own people, services by its size and kind, and its standing with the guild from Strangers to Heroes of the town.",
-    [['inPerson', "While the Company is in town open SERVICES; from the hall send a courier instead."],
+    [['inPerson', "SERVICES says first how you can use them now, then each by kind with what it has; else by courier."],
      ['askBuy', "A shop's best pieces stand by its door: ASK one of the Company to buy one."],
      ['pstanding', "Visits and good deeds raise standing and lower prices; brawls and smuggling lower it."],
      ['trainingYard', "A hero with nothing else to do drills at the training yard, slowly, up to 24 sessions."]],

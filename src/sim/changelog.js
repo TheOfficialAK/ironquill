@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-334x', date: '25 Nov', lines: [
+    'A town\'s SERVICES: how you can use them now first (in person, or by courier with its fee and hours), then the order.',
+    'Each service in a short row by kind (gear and goods, care and mending, people and work) with what it has now.',
+  ]},
   {v: 'iq-m5-334w', date: '25 Nov', lines: [
     'BUILD: what is going up and how far first, then each room in a short row by what it waits on.',
     'Your build queue as short rows: the first and what it waits on on top, UP, DOWN and REMOVE beside each.',
