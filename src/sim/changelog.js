@@ -9,7 +9,8 @@ export const CHANGELOG = [
     'Each beast strikes in its own way: the boar gores, the mammoth rears, the gryphon rakes, the dragon lunges.',
   ]},
   {v: 'iq-m5-334c', date: '25 Nov', lines: [
-    'Under the Save Purse the Company takes the coach or boat when the fare is a trifle and it saves real time; a dungeon\'s road line says how it goes and why.',
+    'Under the Save Purse the Company takes a coach or boat when the fare is small and it saves real time.',
+    'A dungeon\'s road line says how the Company will go and why.',
   ]},
   {v: 'iq-m5-334b', date: '25 Nov', lines: [
     'The save light no longer says a save failed when only a read of the cloud\'s copy did: amber, and it clears itself.',
