@@ -43,7 +43,7 @@ import { affixText, UNIQUE, score, sellPrice, salvageYield, MATERIALS, canUse, p
 import { sell, salvage, toggleLock, equip as equipFrom, bestFor } from '../sim/guild.js';
 import { figureStill } from './rig.js';      // (the hero page's figure as the world draws it, iq-m5-137)
 import { TRAITS, SCARS, DRILL, traitsOf, moodWord, bondWord, pairKey, fullName } from '../sim/people.js';
-import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, guildBeds, LODGINGS, BEDS, tierOpen, tierRank, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF } from '../sim/hall.js';
+import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, guildBeds, LODGINGS, BEDS, tierOpen, tierRank, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF, forgeFx } from '../sim/hall.js';
 import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage, raidCountdown, raidReplays, raidReplay } from '../sim/vault.js';
 import { callLine } from '../sim/raidcall.js';      // the Steward's call for a raid (iq-m5-197)
 import { bellLine } from '../sim/militiabell.js';      // the bells rung on the raiders' road (iq-m5-216)
@@ -158,7 +158,8 @@ import { slotChoices, keepPiece, gearSpot, SPOT_WORD, FIT_WORD, fitMode } from '
 import { cabinetSheet } from './cabinetsheet.js';
 import { shownLog } from '../sim/changelog.js';      // WHAT'S NEW (iq-m5-315)
 import { collectionsSheet, deedsSheet, fameSheet, annalsSheet, warRecordSheet, tomesSheet } from './collectsheet.js';
-import { PRESETS, presetOf, applyPreset } from '../sim/presets.js';      // Charter presets (iq-m5-266)      // collections (iq-m5-191)
+import { PRESETS, presetOf, applyPreset } from '../sim/presets.js';
+import { CHARTER_TABS, charterTabOf, CHARTER_DIALS, EDICTS, PRESET_SHORT } from './charterparts.js';      /* the Charter's tabs (iq-m5-334u) */      // Charter presets (iq-m5-266)      // collections (iq-m5-191)
 import { handbookSheet } from './handbooksheet.js';
 import { bannerSheet } from './bannersheet.js';      // the guild's banner designer (iq-m5-066e)
 import { flagAt } from './bannerart.js';
@@ -169,7 +170,8 @@ import { wornLine, gearHold, readyWord, heldByGear } from '../sim/wear.js';     
 import { heardLegends, legendLine } from '../sim/legends.js';
 import { drawTipCard } from './tipcard.js';
 import { drawCardOpen, cardRows, RAMP, drawFrame } from './itemcard.js';
-import { readFor, MAIN_WORD, pctWord, swornOf } from '../sim/itemread.js';
+import { readFor, MAIN_WORD, pctWord, swornOf, bestForAll, levelFor } from '../sim/itemread.js';
+import { SLOT_CHIPS, chipOf, chipCounts, stashGroups, upgradesWaiting, upgradeFor, first, forgeGroups, forgeList, pieceKey, anvilWords, jobName, WHO_CHIPS, whoOf, whoCounts } from './gearlists.js';      /* THE STASH and THE FORGE made clear (iq-m5-334s) */
 import { findLive, FATE_WORD } from '../sim/haul.js';
 import { epithetsOf, withEpithet } from '../sim/epithets.js';
 import { friendsOf, friendName } from '../sim/friends.js';
@@ -213,6 +215,9 @@ function itemLines(g, it, x, y, w, cmp, H){
   return y + 2;
 }
 function frameFor(it){ return it.rar === 'com' ? null : it.rar; }
+/* the forge's three tabs (iq-m5-334s, M5 A): an older tab's name lands on the tab that holds it now */
+const FORGE_TAB = {work: 'work', items: 'work', make: 'make', new: 'make', sets: 'make', gems: 'make', forge: 'forge', smiths: 'forge', queue: 'forge', roll: 'forge'};
+function forgeTabOf(m){ return FORGE_TAB[m && m.tab] || 'work'; }
 function slot(g, x, y, ic, count){ blit(g, 'sslot', x, y); if (ic) blit(g, ic, x + 1, y + 1); if (count != null) T(g, String(count), x + 17, y + 11, count ? CREAM : RED, 'right'); }
 const SUPPLY = {
   pot_hp: ['Healing draught', 'Restores 45% of a hero\'s health. A hero drinks one on their own when they drop below 30%.'],
@@ -931,140 +936,85 @@ export class Hud {
     this.pagedBlocks(g, 'ggroup_' + Gp.id, B, x, y + 12, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
-  /* the Charter (iq-m5-176: a tile of the Guild screen, was its CHARTER tab): the temperament, the Purse and Care, who
-     builds and hires, gear, feasts, quests and the edicts. The guild's name and banner are on BANNER */
+  /* the Charter (iq-m5-176: a tile of the Guild screen, was its CHARTER tab), made clear in iq-m5-334u (the menus' design
+     signed off 25 Nov, M6 A): the presets on top, then three tabs, HOW WE FIGHT (temperament, care, the edicts, Heat),
+     MONEY (the Purse, building and hiring, gear) and WORK (quests, feasts, epics, the Party Finder, squads in a raid,
+     raids, the Rifts and the squads' orders), each fitting one screen; every switch its name, its choices as buttons and
+     one line saying what the chosen one does (CHARTER_TABS in view/charterparts.js). The guild's name and banner are on BANNER */
   charterSheet(g, x, y, w, h){
-    const G = this.guild, C = G.charter, save = () => { this.onGuild && this.onGuild(); };
-    panel(g, x, y, w, h, 'THE CHARTER');
-    const B = [];
+    const G = this.guild, C = G.charter, m = this.modal, save = () => { this.onGuild && this.onGuild(); }, tab = charterTabOf(m);
+    panel(g, x, y, w, h, 'THE CHARTER'); let ly = y + 8;
     // presets (iq-m5-266, the user, 11 Nov): one tap sets the whole Charter; every switch stays editable; YOUR OWN once one is changed by hand
-    { const cur = presetOf(G), own = !cur;
-      B.push({h: 12, draw: by => { this.tipT(g, 'PRESETS', x + 10, by, DIM, 'left', 'presets'); if (own) this.tipT(g, 'YOUR OWN', x + w - 10, by, GOLD, 'right', 'presetOwn'); }});
-      for (const P of PRESETS){ const on = cur === P.id, ll = wrap(P.line, w - 32), ph = 17 + ll.length*10;
-        B.push({h: ph + 3, draw: by => { nine(g, 'plate', x + 10, by, w - 20, ph, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + 10.5, by + .5, w - 21, ph - 1); }
-          T(g, P.name, x + 16, by + 4, on ? GOLD : CREAM); ll.forEach((l, i) => T(g, l, x + 16, by + 14 + i*10, DIM));
-          this.hits.push({x: x + 10, y: by, w: w - 20, h: ph, fn: () => { applyPreset(G, P.id); save(); this.note = {text: `The Charter is set: ${P.name.charAt(0) + P.name.slice(1).toLowerCase()}. Change any switch below as you like.`, t: 0}; }, tip: 'preset:' + P.id}); }}); }
-      B.push(this.tb(g, 'A preset never touches the GEAR switch, the pieces you chose, seats 5 and 6, your build queue, a quest you pursue or the Heat dial.', x + 10, w - 20, FAINT, 6, 'presets')); }
-    const DIALS = [
-      ['temperament', 'TEMPERAMENT', [['Bold', 'Presses on to the stairs and the boss sooner; rests less.'], ['Steady', 'Explores most of a floor, then moves on.'], ['Careful', 'Clears more of each floor and patches up before big fights.']]],
-      ['purse', 'PURSE', [['Arm', 'Gear first. A full stash is salvaged from the bottom up.'], ['Build', 'Materials first: a full stash is salvaged deeper, for the hall.'], ['Save', 'Gold first: a full stash is sold rather than salvaged.']]],
-      ['care', 'CARE', [['Push', 'Rests late, drinks late, and only pulls out when one hero is left standing.'], ['Balanced', 'Rests when bruised and pulls out when two are down.'], ['Protect', 'Rests early and drinks early; safety before speed.']]]];
-    for (const [key, label, opts] of DIALS){ const dl = wrap(opts.find(o => o[0] === C[key])[1], w - 20);
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, label, x + 10, by, DIM, 'left', key); const yy = by + 10, bw = Math.floor((w - 28) / 3);
-        opts.forEach(([nm], i) => { const bx = x + 10 + i*(bw + 4), on = C[key] === nm;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-          T(g, fit(nm.toUpperCase(), bw - 6), bx + bw/2, yy + 6, on ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C[key] = nm; save(); }, tip: `${key}:${nm}`}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // the squads' standing orders (iq-m5-173): the Steward's by the Charter, or the player's on the Muster board
-    { const dl = wrap('The Steward sets each squad\'s standing orders by the Charter every morning, unless you have given one yourself. Captains, orders, purses and the renown pool are on the Muster board.', w - 20);      // (iq-m5-173, the guild growth's G2)
-      B.push({h: 10 + dl.length*10 + 28, draw: by => { this.tipT(g, 'SQUADS', x + 10, by, DIM, 'left', 'orders'); dl.forEach((l, i) => T(g, l, x + 10, by + 10 + i*10, FAINT));
-        const bw = Math.min(w - 20, 170), bx = Math.round(x + w/2 - bw/2); this.button(g, bx, by + 12 + dl.length*10, bw, 'THE MUSTER BOARD', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'muster', prev: this.modal}); this.withTip('muster'); }}); }
-    // squads in a raid (iq-m5-197, the user's point 7): may the Steward call home squads on your own orders when a raid is coming
-    { const on = C.callSquads !== false, dl = wrap(on ? 'When raiders come, the Steward may call home any squad the hall needs, yours too; your order comes back after the raid.' : 'When raiders come, the Steward calls home only squads on his own orders; yours stay as you set them.', w - 20);
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'SQUADS IN A RAID', x + 10, by, DIM, 'left', 'raidCall'); const yy = by + 10, bw = Math.floor((w - 24) / 2);
-        [['ANY SQUAD', true], ['ONLY HIS OWN', false]].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = on === v;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
+    { const cur = presetOf(G), n = PRESETS.length, PH = 18, need = PRESETS.map(P => textWidth(PRESET_SHORT[P.id] || P.name) + 10), sp = Math.max(0, w - 20 - (n - 1)*4 - need.reduce((a, q) => a + q, 0))/n, BW = need.map(q => Math.floor(q + sp));
+      PRESETS.forEach((P, i) => { const bw = BW[i], bx = x + 10 + BW.slice(0, i).reduce((a, q) => a + q + 4, 0), on = cur === P.id; nine(g, 'plate', bx, ly, bw, PH, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, ly + .5, bw - 1, PH - 1); }
+        T(g, fit(PRESET_SHORT[P.id] || P.name, bw - 6), bx + bw/2, ly + 6, on ? GOLD : FAINT, 'center');
+        this.hits.push({x: bx, y: ly, w: bw, h: PH, fn: () => { applyPreset(G, P.id); save(); this.note = {text: `The Charter is set: ${P.name.charAt(0) + P.name.slice(1).toLowerCase()}. Change any switch below as you like.`, t: 0}; }, tip: 'preset:' + P.id}); this.tallLast(); });
+      ly += PH + 4; const P0 = cur && PRESETS.find(P => P.id === cur), pl = wrap(P0 ? `${P0.name.charAt(0) + P0.name.slice(1).toLowerCase()}: ${P0.line}` : 'Your own: the switches as you set them. A preset sets them all at once.', w - 20);
+      pl.forEach((l, i) => T(g, l, x + 10, ly + i*10, P0 ? DIM : GOLD)); this.tipHit(x + 8, ly - 2, w - 16, pl.length*10 + 2, P0 ? 'preset:' + P0.id : 'presetOwn'); ly += pl.length*10 + 4; }
+    this.tabs(g, x + 10, ly, w - 20, CHARTER_TABS.map(t => [t[0], t[1], t[2]]), tab, k => { m.ct = k; m.tab = k; }); ly += 22;
+    const B = [];
+    /* a switch: its name, its choices as buttons (each as wide as its words where they differ), one line for the chosen one */
+    const sw = (label, tip, opts, cur, set, line, right) => { const dl = wrap(line, w - 20), n = opts.length, need = opts.map(([nm]) => textWidth(nm) + 10), room = w - 20 - 4*(n - 1), even = Math.floor(room/n);
+      const BW = need.every(q => q <= even) ? opts.map(() => even) : (sp => need.map(q => Math.floor(q + sp)))(Math.max(0, room - need.reduce((a, q) => a + q, 0))/n);
+      B.push({h: 31 + dl.length*10 + 5, draw: by => { this.tipT(g, label, x + 10, by, DIM, 'left', tip); if (right) T(g, right[0], x + w - 10, by, right[1], 'right'); const yy = by + 10; let bx = x + 10;
+        opts.forEach(([nm, v, tp], i) => { const bw = BW[i], sel = cur === v; nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
           T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.callSquads = v; save(); }, tip: v ? 'raidCall:on' : 'raidCall:off'}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // raids on rival halls (iq-m5-276, the M6 design's 5A): ASK ME, THE STEWARD'S, NEVER
-    { const M0 = raidsMode(G), dl = wrap(({ask: 'The Steward asks on a card before the warband rides (when a guild that took from us can be raided back, or a scouted hall is thinly held); you can always ride from RAIDS.', steward: 'The Steward sends the warband himself, only against guilds that count us Rival or Nemesis, never while the hall is threatened, and sends scouts first.', never: 'No raids on rival halls: the warband never rides.'})[M0] + (raidingOpen(G) ? '' : ' (Raiding opens at rank C.)'), w - 20);
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'RAIDS', x + 10, by, DIM, 'left', 'raidsCharter'); const yy = by + 10, bw = Math.floor((w - 28) / 3);
-        RAIDS_MODES.forEach((v, i) => { const bx = x + 10 + i*(bw + 4), sel = M0 === v;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-          T(g, fit(RAIDS_WORD[v], bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { setRaidsMode(G, v); save(); }, tip: 'raids:' + v}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // Hollow Rifts (M6.5): THE STEWARD'S, ASK ME, NEVER
-    { const M0 = riftsMode(G), dl = wrap(({steward: 'The Steward takes a Hollow Rift when one is open near the Company\'s level and nothing more pressing waits; squads may take one too from rank C.', ask: 'The Steward leaves the Rifts to you: the Company goes into one only when you send it there. Squads may still take one from rank C.', never: 'Nobody from the guild goes into the Rifts, squads included.'})[M0] + (riftsOpen(G) ? '' : ' (Rifts open at rank D.)'), w - 20);
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'RIFTS', x + 10, by, DIM, 'left', 'riftsMode'); const yy = by + 10, bw = Math.floor((w - 28) / 3);
-        RIFTS_MODES.forEach((v, i) => { const bx = x + 10 + i*(bw + 4), sel = M0 === v;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-          T(g, fit(RIFTS_WORDS[v], bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { setRiftsMode(G, v); save(); }, tip: 'riftsMode'}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // who builds and hires (round 3, 28 Oct): the Steward by the Purse, or the player alone
-    { const on = C.stewardBuilds !== false, dl = wrap(on ? 'The Steward builds rooms (your queue first) and hires recruits by the Purse, keeping a week of wages and upkeep in hand.' : 'Only you start building work and hire recruits; the Steward builds only what you queue. Wages, upkeep and repairs are still paid.', w - 20);
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'BUILDING AND HIRING', x + 10, by, DIM, 'left', 'buildHire'); const yy = by + 10, bw = Math.floor((w - 24) / 2);
-        [['THE STEWARD', true], ['IN YOUR HANDS', false]].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = on === v;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-          T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.stewardBuilds = v; save(); }, tip: v ? 'steward:on' : 'steward:off'}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // gear (iq-m5-063, sim/gear.js): the Steward fits upgrades, only fills empty slots, or leaves gear to the player
-    { const M = fitMode(G), dl = wrap(({all: 'Before each contract the Steward fits clear upgrades from the stash or the pack, never over a piece you chose.', empty: 'The Steward only fills a slot left empty; everything else stays as you set it.', none: 'The Steward fits nothing: upgrades wait in the stash or the pack for you.'})[M], w - 20);
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'GEAR', x + 10, by, DIM, 'left', 'fitGear'); const yy = by + 10, bw = Math.floor((w - 28) / 3);
-        [['UPGRADES', 'all'], ['EMPTY SLOTS', 'empty'], ['IN YOUR HANDS', 'none']].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = M === v;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-          T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.fitGear = v; save(); }, tip: 'fitGear:' + v}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // feasts and festivals (iq-m5-042; the user, 30 Oct: the Steward may steer the Company to a feast, by the Charter)
-    { const on = C.feasts !== false, dl = wrap(on ? 'Now and then the Steward takes the Company to a feast in reach (the Eel Run, a Harvest Home, the tale night) and says what it is for.' : 'The Steward never steers the Company to a feast; pick one yourself as the next stop.', w - 20);
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'FEASTS AND FESTIVALS', x + 10, by, DIM, 'left', 'feasts'); const yy = by + 10, bw = Math.floor((w - 24) / 2);
-        [['THE STEWARD MAY GO', true], ['ONLY IF I PICK', false]].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = on === v;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-          T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.feasts = v; save(); }, tip: v ? 'feasts:on' : 'feasts:off'}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // quests (iq-m5-111, the quest rework; the user, 3 Nov: the Steward takes control of accepting and prioritising quests):
-    // all work that suits the Company, only paid work, or none (the player answers every offer)
-    { const M = questsMode(G), dl = wrap(({all: 'The Steward takes up the work that suits the Company while there is room, puts it in order, and keeps the story to its own pace. Far errands stay yours.', paid: 'The Steward takes up only work that pays in gold; the rest waits for your answer.', none: 'The Steward takes up nothing: every offer waits for your answer. What you take up he still fits in when it suits.'})[M], w - 20);
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'QUESTS', x + 10, by, DIM, 'left', 'questsCharter'); const yy = by + 10, bw = Math.floor((w - 28) / 3);
-        [['ALL THAT SUITS', 'all'], ['PAID WORK', 'paid'], ['I CHOOSE', 'none']].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = M === v;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-          T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.quests = v; save(); }, tip: 'questsCharter:' + v}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // the Party Finder (iq-m5-211, A1): who puts heroes on its queue: nobody, only you, or the Steward (the default)
-    { const M = finderMode(G), dl = wrap(FINDER_LINE[M] + ' The Company\'s own go only by your hand.', w - 20);
-      const OPT = [['OFF', 'off'], ['YOUR CHOICE ONLY', 'you'], ['THE STEWARD\'S', 'steward']], need = OPT.map(([nm]) => textWidth(nm) + 8), spare = Math.max(0, (w - 28) - need.reduce((a, b) => a + b, 0))/3, BW = need.map(n => Math.floor(n + spare)), BX = BW.map((_, i) => x + 10 + BW.slice(0, i).reduce((a, b) => a + b + 4, 0));      // (each as wide as its words: YOUR CHOICE ONLY is the longest)
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'PARTY FINDER', x + 10, by, DIM, 'left', 'finderMode'); const yy = by + 10;
-        OPT.forEach(([nm, v], i) => { const bx = BX[i], bw = BW[i], sel = M === v;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-          T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { setFinderMode(G, v); save(); this.note = {text: {off: 'The Party Finder is off.', you: 'Only the heroes you choose go out on the Party Finder.', steward: 'The Steward keeps the Party Finder\'s queue.'}[v], t: 0}; }, tip: 'finderMode'}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    // the Heat dial (iq-m5-203, sim/heat.js; the design's 10A and 11A): 0 to 5 steps, each a modifier the grade allows; bar any
-    { fixHeat(G); const open = heatOpen(G), n = C.heat | 0, tg = topGradeOf(G.realm.rank, GRADES, rankIndex), cap = stepsAt(tg);
-      const dl = wrap(!open ? `The Heat dial opens at rank ${HEAT_TUNE.rank}: harder contracts for more gold, materials and finer finds, never XP or renown.` : `${STEP_WORDS[n]}.${n ? ` Each step about ${Math.round(HEAT_TUNE.gold*100)}% more gold and materials. The Steward sets it aside for quests, story steps and first clears, and drops a step after a loss.` : ''}${n > cap ? ` The deepest grade the guild may take allows ${cap === 1 ? 'one step' : cap + ' steps'}.` : ''}`, w - 20);
-      const pool = ALL_MODS.filter(k => { const I = heatInfo(k); return I && I.grade <= Math.max(2, tg); }), cw3 = Math.floor((w - 24) / 2), rows = Math.ceil(pool.length / 2), DH = Math.max(18, this.thumb(0)), MP = Math.max(16, this.thumb(0));      /* (a thumb's tap, iq-m5-230) */
-      B.push({h: 13 + DH + dl.length*10 + 6 + (open ? 12 + rows*MP : 0), draw: by => { this.tipT(g, 'HEAT', x + 10, by, DIM, 'left', 'heat'); if (open) T(g, `HEAT ${n}`, x + w - 10, by, n ? GOLD : DIM, 'right'); const yy = by + 10, bw = Math.floor((w - 20 - 5*3) / 6);
-        for (let i = 0; i <= HEAT_MAX; i++){ const bx = x + 10 + i*(bw + 3), sel = n === i;
-          const dy = yy + Math.round((DH - 18)/2); nine(g, 'plate', bx, dy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, dy + .5, bw - 1, 17); }
-          T(g, String(i), bx + bw/2, dy + 6, !open ? FAINT : sel ? GOLD : i > cap ? FAINT : DIM, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: DH, fn: () => { if (!open){ this.note = {text: `The Heat dial opens at rank ${HEAT_TUNE.rank}.`, t: 0}; return; } setHeat(G, i); save(); }, tip: 'heat'}); }
-        dl.forEach((l, i) => T(g, l, x + 10, yy + DH + 3 + i*10, FAINT));
-        if (!open) return; const ly = yy + DH + 3 + dl.length*10 + 4; this.tipT(g, 'MODIFIERS (TAP TO BAR)', x + 10, ly, FAINT, 'left', 'heatBar');
-        pool.forEach((k, i) => { const I = heatInfo(k), bx = x + 10 + (i % 2)*(cw3 + 4), by2 = ly + 11 + Math.floor(i / 2)*MP, barred = C.heatBar.includes(k), wait = I.hook && !HEAT_HOOKS[I.hook];
-          const py2 = by2 + Math.round((MP - 16)/2); nine(g, 'plate', bx, py2, cw3, 14, 3); T(g, fit((barred ? 'BARRED: ' : '') + I.name.toUpperCase(), cw3 - 6), bx + cw3/2, py2 + 4, barred ? RED : wait ? FAINT : DIM, 'center');
-          this.hits.push({x: bx, y: by2, w: cw3, h: MP - 2, fn: () => { barMod(G, k, !barred); save(); }, tip: 'heat:' + k}); }); }}); }
-    // epic journeys (iq-m5-187): Osric suggests one when the Company is ready (ASK ME), or never; only your yes begins one
-    { const on = (C.epics || 'ask') !== 'never', dl = wrap(on ? 'When the Company is ready for an epic journey, Osric asks you on a card: TAKE IT ON or NOT YET. Only your yes begins one, and you watch it.' : 'Osric never suggests an epic journey. They wait in the quest book: TAKE IT ON there when you want one.', w - 20);
-      B.push({h: 31 + dl.length*10 + 6, draw: by => { this.tipT(g, 'EPIC JOURNEYS', x + 10, by, DIM, 'left', 'epicsCharter'); const yy = by + 10, bw = Math.floor((w - 24) / 2);
-        [['ASK ME', 'ask'], ['NEVER SUGGEST', 'never']].forEach(([nm, v], i) => { const bx = x + 10 + i*(bw + 4), sel = (on ? 'ask' : 'never') === v;
-          nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-          T(g, fit(nm, bw - 6), bx + bw/2, yy + 6, sel ? GOLD : FAINT, 'center');
-          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { C.epics = v; save(); }, tip: 'epicsCharter:' + v}); });
-        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); }
-    const ED = [['servants', 'Clear servants first', 'Kill a boss\'s summoned servants before the boss.', 'leader'], ['leader', 'Go for the leader', 'Ignore servants and strike the boss.', 'servants'],
-      ['cleric', 'Guard the healer', 'The back line never strays far from the cleric or paladin.'], ['interrupts', 'Save interrupts', 'Shield Bash is kept for boss casts, always.'],
-      ['search', 'Search everything', 'Stop for every chest, shelf and coffin.', 'nosearch'], ['nosearch', 'No detours', 'Only search what is on the way.', 'search'], ['potions', 'Drink early', 'Heroes drink draughts sooner.'],
-      ['doors', 'Hold the doorways', 'Foes a little stronger than the party, or archers out of reach: the front steps back into a clear passage and the foes come through the doorway.'], ['casters', 'Casters first', 'The leader calls healers, casters, summoners and archers first, before the rest.']];      // (iq-m5-167, the battle AI's 6A)
-    const cw2 = Math.floor((w - 24) / 2), eh = Math.max(ED.some(([, nm]) => wrap(nm.toUpperCase(), cw2 - 8).length > 1) ? 26 : 18, this.thumb(0) - 3);      /* (a thumb's tap, iq-m5-230) */      // names that need two lines get taller buttons
-    B.push({h: 13 + Math.ceil(ED.length / 2)*(eh + 3) + 2, draw: by => { this.tipT(g, 'EDICTS', x + 10, by + 2, FAINT, 'left', 'edicts'); T(g, `${C.edicts.length} OF 3`, x + w - 10, by + 2, C.edicts.length >= 3 ? GOLD : DIM, 'right'); const yy = by + 13;
-      ED.forEach(([id, nm, desc, clash], i) => { const bx = x + 10 + (i % 2)*(cw2 + 4), by2 = yy + Math.floor(i / 2)*(eh + 3), on = C.edicts.includes(id), nl2 = wrap(nm.toUpperCase(), cw2 - 8);
-        nine(g, 'plate', bx, by2, cw2, eh, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, by2 + .5, cw2 - 1, eh - 1); }
-        nl2.forEach((l, j) => T(g, l, bx + cw2/2, by2 + Math.round((eh - nl2.length*9)/2) + 1 + j*9, on ? GOLD : FAINT, 'center'));
-        this.hits.push({x: bx, y: by2, w: cw2, h: eh, fn: () => {
-          if (on) C.edicts = C.edicts.filter(e => e !== id);
-          else { C.edicts = C.edicts.filter(e => e !== clash); if (C.edicts.length >= 3){ this.note = {text: 'Three edicts at most. Drop one first.', t: 0}; return; } C.edicts.push(id); }
-          this.edictInfo = `${nm}: ${desc}`; save(); }, tip: 'edict:' + id}); }); }});
-    B.push(this.tb(g, this.edictInfo || 'Tap an edict to give it as a standing order. The Steward weighs it in every fight.', x + 10, w - 20, FAINT, 6));
-    B.push(this.tb(g, 'Changes take effect from the next contract.', x + 10, w - 20, DIM, 4));
-    for (const n of G.notes.slice(-2).reverse()) B.push(this.tb(g, n.text, x + 10, w - 20, FAINT, 2));
-    this.pagedBlocks(g, 'charter', B, x, y + 12, w, y + h - 8);
+          this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { set(v); save(); }, tip: tp}); bx += bw + 4; });
+        dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT)); }}); };
+    const dial = (key, label, tip) => { const opts = CHARTER_DIALS[key]; sw(label, tip, opts.map(([nm]) => [nm.toUpperCase(), nm, `${key}:${nm}`]), C[key], v => { C[key] = v; }, (opts.find(o => o[0] === C[key]) || opts[0])[1]); };
+    if (tab === 'fight'){
+      dial('temperament', 'TEMPERAMENT', 'temperament'); dial('care', 'CARE', 'care');
+      // the edicts: up to three standing orders the Steward weighs in every fight
+      const ED = EDICTS, EC = 3, cw2 = Math.floor((w - 20 - (EC - 1)*4) / EC), eh = Math.max(ED.some(([, nm]) => wrap(nm.toUpperCase(), cw2 - 8).length > 1) ? 26 : 18, this.thumb(0) - 3);      /* (three to a row, each a thumb's tap) */
+      B.push({h: 13 + Math.ceil(ED.length / EC)*(eh + 3) + 2, draw: by => { this.tipT(g, 'EDICTS', x + 10, by + 2, DIM, 'left', 'edicts'); T(g, `${C.edicts.length} OF 3`, x + w - 10, by + 2, C.edicts.length >= 3 ? GOLD : DIM, 'right'); const yy = by + 13;
+        ED.forEach(([id, nm, desc, clash], i) => { const bx = x + 10 + (i % EC)*(cw2 + 4), by2 = yy + Math.floor(i / EC)*(eh + 3), on = C.edicts.includes(id), nl2 = wrap(nm.toUpperCase(), cw2 - 8);
+          nine(g, 'plate', bx, by2, cw2, eh, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, by2 + .5, cw2 - 1, eh - 1); }
+          nl2.forEach((l, j) => T(g, l, bx + cw2/2, by2 + Math.round((eh - nl2.length*9)/2) + 1 + j*9, on ? GOLD : FAINT, 'center'));
+          this.hits.push({x: bx, y: by2, w: cw2, h: eh, fn: () => {
+            if (on) C.edicts = C.edicts.filter(e => e !== id);
+            else { C.edicts = C.edicts.filter(e => e !== clash); if (C.edicts.length >= 3){ this.note = {text: 'Three edicts at most. Drop one first.', t: 0}; return; } C.edicts.push(id); }
+            this.edictInfo = `${nm}: ${desc}`; save(); }, tip: 'edict:' + id}); }); }});
+      B.push(this.tb(g, this.edictInfo || 'Up to three standing orders; the Steward weighs them in every fight.', x + 10, w - 20, FAINT, 5, 'edicts'));
+      // the Heat dial (iq-m5-203, sim/heat.js; the design's 10A and 11A): 0 to 5 steps, each a modifier the grade allows; bar any
+      { fixHeat(G); const open = heatOpen(G), n = C.heat | 0, tg = topGradeOf(G.realm.rank, GRADES, rankIndex), cap = stepsAt(tg);
+        const dl = wrap(!open ? `Opens at rank ${HEAT_TUNE.rank}: harder contracts for more gold, materials and finer finds, never XP or renown.` : `${STEP_WORDS[n]}.${n ? ` About ${Math.round(HEAT_TUNE.gold*100)}% more gold and materials a step; set aside for quests, story steps and first clears, a step dropped after a loss.` : ''}${n > cap ? ` The deepest grade the guild may take allows ${cap === 1 ? 'one step' : cap + ' steps'}.` : ''}`, w - 20);
+        const pool = ALL_MODS.filter(k => { const I = heatInfo(k); return I && I.grade <= Math.max(2, tg); }), cw3 = Math.floor((w - 24) / 2), rows = Math.ceil(pool.length / 2), MP = 17;
+        B.push({h: 31 + dl.length*10 + 4 + (open ? 12 + rows*MP : 0), draw: by => { this.tipT(g, 'HEAT', x + 10, by, DIM, 'left', 'heat'); if (open) T(g, `HEAT ${n}`, x + w - 10, by, n ? GOLD : DIM, 'right'); const yy = by + 10, bw = Math.floor((w - 20 - 5*3) / 6);
+          for (let i = 0; i <= HEAT_MAX; i++){ const bx = x + 10 + i*(bw + 3), sel = n === i;
+            nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
+            T(g, String(i), bx + bw/2, yy + 6, !open ? FAINT : sel ? GOLD : i > cap ? FAINT : DIM, 'center');
+            this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { if (!open){ this.note = {text: `The Heat dial opens at rank ${HEAT_TUNE.rank}.`, t: 0}; return; } setHeat(G, i); save(); }, tip: 'heat'}); }
+          dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT));
+          if (!open) return; const ly2 = yy + 21 + dl.length*10 + 2; this.tipT(g, 'MODIFIERS (TAP TO BAR)', x + 10, ly2, FAINT, 'left', 'heatBar');
+          pool.forEach((k, i) => { const I = heatInfo(k), bx = x + 10 + (i % 2)*(cw3 + 4), by2 = ly2 + 11 + Math.floor(i / 2)*MP, barred = C.heatBar.includes(k), wait = I.hook && !HEAT_HOOKS[I.hook];
+            nine(g, 'plate', bx, by2, cw3, 15, 3); T(g, fit((barred ? 'BARRED: ' : '') + I.name.toUpperCase(), cw3 - 6), bx + cw3/2, by2 + 4, barred ? RED : wait ? FAINT : DIM, 'center');
+            this.hits.push({x: bx, y: by2, w: cw3, h: 15, fn: () => { barMod(G, k, !barred); save(); }, tip: 'heat:' + k}); }); }}); }
+    } else if (tab === 'money'){
+      dial('purse', 'PURSE', 'purse');
+      { const on = C.stewardBuilds !== false; sw('BUILDING AND HIRING', 'buildHire', [['THE STEWARD', true, 'steward:on'], ['IN YOUR HANDS', false, 'steward:off']], on, v => { C.stewardBuilds = v; },
+        on ? 'The Steward builds (your queue first) and hires by the Purse, keeping a week\'s wages in hand.' : 'Only you build and hire; the Steward builds only what you queue.'); }
+      { const M = fitMode(G); sw('GEAR', 'fitGear', [['UPGRADES', 'all', 'fitGear:all'], ['EMPTY SLOTS', 'empty', 'fitGear:empty'], ['IN YOUR HANDS', 'none', 'fitGear:none']], M, v => { C.fitGear = v; },
+        ({all: 'Before each contract he fits clear upgrades, never over a piece you chose.', empty: 'He only fills a slot left empty; the rest stays as you set it.', none: 'He fits nothing: upgrades wait in the stash or the pack for you.'})[M]); }
+    } else {
+      { const M = questsMode(G); sw('QUESTS', 'questsCharter', [['ALL THAT SUITS', 'all', 'questsCharter:all'], ['PAID WORK', 'paid', 'questsCharter:paid'], ['I CHOOSE', 'none', 'questsCharter:none']], M, v => { C.quests = v; },
+        ({all: 'The Steward takes up work that suits the Company; the story at its own pace.', paid: 'The Steward takes up only work that pays in gold; the rest waits for you.', none: 'The Steward takes up nothing: every offer waits for your answer.'})[M]); }
+      { const on = C.feasts !== false; sw('FEASTS AND FESTIVALS', 'feasts', [['THE STEWARD MAY GO', true, 'feasts:on'], ['ONLY IF I PICK', false, 'feasts:off']], on, v => { C.feasts = v; },
+        on ? 'Now and then he takes the Company to a feast in reach, and says why.' : 'He never steers the Company to a feast; pick one as the next stop.'); }
+      { const v0 = (C.epics || 'ask') !== 'never' ? 'ask' : 'never'; sw('EPIC JOURNEYS', 'epicsCharter', [['ASK ME', 'ask', 'epicsCharter:ask'], ['NEVER SUGGEST', 'never', 'epicsCharter:never']], v0, v => { C.epics = v; },
+        v0 === 'ask' ? 'Osric asks on a card when the Company is ready; your yes begins one.' : 'Osric never suggests one; TAKE IT ON in the quest book instead.'); }
+      { const M = finderMode(G); sw('PARTY FINDER', 'finderMode', [['OFF', 'off', 'finderMode'], ['YOUR CHOICE ONLY', 'you', 'finderMode'], ['THE STEWARD\'S', 'steward', 'finderMode']], M, v => { setFinderMode(G, v); this.note = {text: {off: 'The Party Finder is off.', you: 'Only the heroes you choose go out on the Party Finder.', steward: 'The Steward keeps the Party Finder\'s queue.'}[v], t: 0}; },
+        ({off: 'No offers go up and nobody is queued but the heroes you put on.', you: 'Only the heroes you put on the queue go out on other guilds\' runs.', steward: 'He keeps a few heroes from outside the Company on it; add your own.'})[M]); }
+      { const on = C.callSquads !== false; sw('SQUADS IN A RAID', 'raidCall', [['ANY SQUAD', true, 'raidCall:on'], ['ONLY HIS OWN', false, 'raidCall:off']], on, v => { C.callSquads = v; },
+        on ? 'When raiders come he may call home any squad, yours too.' : 'When raiders come he calls home only squads on his own orders.'); }
+      { const M0 = raidsMode(G); sw('RAIDS', 'raidsCharter', RAIDS_MODES.map(v => [RAIDS_WORD[v], v, 'raids:' + v]), M0, v => { setRaidsMode(G, v); },
+        ({ask: 'He asks on a card before the warband rides on a rival hall.', steward: 'He sends the warband himself, only on Rivals and Nemeses, scouts first.', never: 'The warband never rides on a rival hall.'})[M0] + (raidingOpen(G) ? '' : ' Opens at rank C.')); }
+      { const M0 = riftsMode(G); sw('RIFTS', 'riftsMode', RIFTS_MODES.map(v => [RIFTS_WORDS[v], v, 'riftsMode']), M0, v => { setRiftsMode(G, v); },
+        ({steward: 'He takes a Hollow Rift near the Company\'s level when nothing presses.', ask: 'The Company goes into a Rift only when you send it; squads still may.', never: 'Nobody from the guild goes into the Rifts, squads included.'})[M0] + (riftsOpen(G) ? '' : ' Opens at rank D.')); }
+      // the squads' standing orders (iq-m5-173): the Steward's by the Charter, or the player's on the Muster board
+      B.push(this.tbGo(g, 'He sets each squad\'s orders every morning, unless you do.', x + 10, w - 20, FAINT, 6, 'THE MUSTER BOARD', () => this.open({k: 'muster', prev: this.modal}), 'muster', 'muster'));
+    }
+    B.push(this.tb(g, 'Changes take effect from the next contract.', x + 10, w - 20, DIM, 2));
+    this.pagedBlocks(g, 'charter_' + tab, B, x, ly, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
 
@@ -1257,9 +1207,9 @@ export class Hud {
           if (have < seats){ chip(this, g, x + w - 10 - aw, by + 1, 'ADD', () => this.open({k: 'company', back: 'roster', swap: '+', prev: m})); this.withTip('seats'); this.tallLast(); } }}); } }      /* (a thumb's tap, iq-m5-333) */
     /* SQUADS: the heading with MUSTER and BONDS on its line (iq-m5-333), then one line a squad (a tap its card, FOLLOW at
        its right); under READY or HURT the squads' heroes who match are listed under their squad's line */
-    { const sub = sq.length ? `${sq.length} of ${squadCap(G)}` : 'none yet', mw = textWidth('MUSTER') + 12, bw0 = textWidth('BONDS') + 12;
+    { const sub = sq.length ? `${sq.length}, room for ${squadCap(G)}` : `none yet, room for ${squadCap(G)}`, mw = textWidth('MUSTER') + 12, bw0 = textWidth('BONDS') + 12;
       blocks.push({h: 22, title: true, draw: by => {
-        this.tipT(g, 'SQUADS', x + 10, by + 6, GOLD, 'left', 'squads'); if (textWidth('SQUADS') + 6 + textWidth(sub) <= w - 20 - mw - bw0 - 12) T(g, sub, x + 16 + textWidth('SQUADS'), by + 6, FAINT);
+        this.tipT(g, 'SQUADS', x + 10, by + 6, GOLD, 'left', 'squads'); if (textWidth('SQUADS') + 6 + textWidth(sub) <= w - 20 - mw - bw0 - 12){ T(g, sub, x + 16 + textWidth('SQUADS'), by + 6, FAINT); this.tipHit(x + 14 + textWidth('SQUADS'), by + 2, textWidth(sub) + 4, 14, 'squadRoom'); }      /* how many squads, and the room the barracks and captains give (iq-m5-334u) */
         const bx = x + w - 10 - bw0, mx = bx - 6 - mw;
         chip(this, g, mx, by + 2, 'MUSTER', () => this.open({k: 'muster', prev: this.modal})); this.withTip('muster'); this.tallLast();
         chip(this, g, bx, by + 2, 'BONDS', () => this.open({k: 'bonds', prev: this.modal})); this.withTip('bondsSheet'); this.tallLast();      // every bond in the guild (iq-m5-292, view/bondsheet.js)
@@ -1610,92 +1560,99 @@ export class Hud {
     this.hits.push({x, y, w, h, fn: () => {}});
   }
 
-  /* ---------------------------------------------------------------- the stash: everything fits on one screen, 30 items a page */
+  /* ---------------------------------------------------------------- THE STASH (iq-m5-334s; the menus' design signed off 25
+     Nov, M3 A, M4 A): the shared pattern of every list sheet (view/nextstop.js, rosterScreen): the head line (how many
+     upgrades wait and what the Steward does with them), the chips by slot ALL · WEAPONS · ARMOUR · TRINKETS, then the
+     groups UPGRADES FOR SOMEONE (the hero's first name in green under the tile) · KEPT FOR A HERO (framed violet) · SET
+     PIECES · THE REST; a tap opens the piece: its card with GIVE TO the hero it betters first (stashPiece). The materials
+     and the room at the foot. The groups are view/gearlists.js stashGroups (pure) */
   stash(g, run, x, y, w, h, closeBtn){
-    const GR = Math.max(30, this.thumb()), WP = Math.max(24, this.thumb());      // (the grid's rows a thumb's tap apart, iq-m5-215)
-    const G = this.guild, m = this.modal, act = fn => () => { fn(); this.onGuild && this.onGuild(); };
-    const para = (text, px, py, pw, col) => { const lines = wrap(text, pw); lines.forEach((l, i) => T(g, l, px, py + i*10, col || DIM)); return py + lines.length*10; };
+    const G = this.guild, m = this.modal;
     panel(g, x, y, w, h, 'STASH'); closeBtn();
-    { const th = this.heroTabs(g, x, y, w, 'stash'); y += th; h -= th; }      // HEROES · STASH · TAVERN · RELICS (iq-m5-172: RELICS was a plate here)
-    { const a = `${G.stash.length} / ${stashCap(G) + 10*((G.perks || {}).vault || 0)}`, b = `LOCKS ${lockedCount(G)}/${lockSlots(G)}`, sep = '  ·  ', rx = x + w - 30, bw2 = textWidth(b), aw = textWidth(a + sep);
-      T(g, a + sep + b, rx, y + 12, DIM, 'right'); this.tipHit(rx - bw2 - aw - 3, y + 9, textWidth(a) + 6, 13, 'stash'); this.tipHit(rx - bw2 - 3, y + 9, bw2 + 6, 13, 'lockSlots'); }
-    { let mx = x + 10; Object.entries(MATERIALS).forEach(([k, nm], i) => { const t0 = `${nm.split(' ')[1]} ${G.materials[k] || 0}`, tw = T(g, t0, mx, y + 24, FAINT); this.tipHit(mx - 2, y + 21, tw + 4, 13, 'mat:' + k);      // each material its own tip
-      mx += tw; if (i < 3) mx += T(g, '  ·  ', mx, y + 24, FAINT); }); }
-    const RANK = {anc: 5, leg: 4, epi: 3, rar: 2, unc: 1, com: 0}, cols6 = 6;
-    const items = G.stash.slice().sort((a, b) => (RANK[b.rar] - RANK[a.rar]) || (b.power - a.power));
-    const cw = Math.floor((w - 20) / cols6), gy = y + 38;
-    // the grid gives up rows when a chosen piece's card and buttons would run into the bar at the sheet's foot (iq-m5-162:
-    // the stash has the bar now, so its room is shorter): the card's lines, KEEP FOR, the heroes who can wear it, the
-    // buttons and a line under them, worked out as they are drawn below
-    let rows = 5; { const it0 = G.stash.find(q => q.uid === this.sel);
-      if (it0){ const ww = w - 20, wr = t => wrap(t, ww).length*10, nWho = Object.values(G.heroes).filter(hh => canUse(hh.cls, it0)).length;
-        let per0 = Math.min(nWho, 4); const bwOf = n => Math.floor((ww - (n - 1)*4) / n); while (per0 > 1 && Object.entries(G.heroes).filter(([, hh]) => canUse(hh.cls, it0)).some(([nm]) => textWidth(nm.toUpperCase()) > bwOf(per0) - 6)) per0--;
-        const card = 4 + 22 + (it0.affixes || []).length*10 + (powerLine(it0) ? wr((powerLine(it0).own ? '' : powerLine(it0).name + ': ') + powerLine(it0).text) : 0) + (it0.made ? wr(it0.made.line) : 0) + 24 + 4;
-        const lower = card + 24 + (nWho ? WP*Math.min(3, Math.ceil(nWho / Math.max(1, per0))) : 0) + 24 + 22;      // (a long roster pages its heroes, below: three rows reckoned at most)
-        for (rows = 5; rows > 1; rows--){ const pg = Math.ceil(items.length / (cols6*rows)) > 1 ? 24 : 0; if (gy + rows*GR + 2 + pg + lower <= y + h - 4) break; } } }
-    const cols = cols6, per = cols*rows, pages = Math.max(1, Math.ceil(items.length / per)), page = Math.min(m.page || 0, pages - 1);
-    for (let i = 0; i < per; i++){
-      const it = items[page*per + i], cx = x + 10 + (i % cols)*cw + Math.floor((cw - 26)/2), cy = gy + Math.floor(i / cols)*GR;
-      blit(g, 'bslot', cx, cy); if (!it) continue;
-      if (frameFor(it)) blit(g, 'bring_' + frameFor(it), cx, cy); blit(g, itemIcon(it), cx + 5, cy + 5);
-      if (it.locked){ g.fillStyle = GOLD; g.fillRect(cx + 21, cy + 2, 3, 3); }
-      if (this.sel === it.uid){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx - .5, cy - .5, 27, 27); }
-      this.hits.push({x: Math.min(cx - 2, cx + 13 - Math.max(30, Math.min(cw, GR) - 1)/2), y: cy + 13 - (GR - 1)/2, w: Math.max(30, Math.min(cw, GR) - 1), h: GR - 1, fn: () => { this.sel = this.sel === it.uid ? null : it.uid; }, tip: {item: it}});      // (the cell's whole height, a thumb's tap: iq-m5-215)
-    }
-    let ly = gy + rows*GR + 2;
-    if (pages > 1){ this.pager(g, x, ly + 2, w, page, pages, v => { m.page = v; this.sel = null; }); ly += 24; }
-    if (!items.length){ ly = para('The stash is empty. Whatever the Company and the squads carry home that nobody wears ends up here.', x + 10, ly + 4, w - 20, FAINT); }
-    const it = G.stash.find(q => q.uid === this.sel);
-    if (it){
-      const best = bestFor(G, it);
-      const cmp = !Object.keys(G.heroes).length ? {text: 'Heroes can be kitted out once they are back from their first contract.', col: FAINT}
-        : keepLine(G, it) ? {text: keepLine(G, it), col: GREEN}      /* (why the stash keeps it, iq-m5-324b: who it is held for, at what level, or a spare) */
-        : best && best.up > 0 ? {text: `Best on ${best.name}: +${Math.round(best.up)} power over their ${SLOTNAME[best.sl].toLowerCase()}.`, col: GREEN} : {text: 'Nobody would wear it better than what they have.', col: FAINT};
-      ly = itemLines(g, it, x + 10, ly + 4, w - 20, cmp, this);
-      // KEEP FOR (iq-m5-063, sim/gear.js): set it aside for one hero; the Steward never sells, salvages or fits it elsewhere
-      { const kf = it.keepFor && G.heroes[it.keepFor], lab = kf ? `KEPT FOR ${it.keepFor.toUpperCase()}  ·  CLEAR` : this.keepMode === it.uid ? 'KEEP FOR: TAP A HERO BELOW' : 'KEEP FOR A HERO';
-        const bw0 = Math.min(w - 20, textWidth(lab) + 16); this.button(g, x + 10, ly, bw0, lab, null, kf || this.keepMode === it.uid ? GOLD : DIM);
-        this.hits[this.hits.length - 1].fn = act(() => { if (kf){ keepPiece(G, it.uid, null); this.keepMode = null; this.note = {text: `${The(it.name)} is no longer kept for anyone.`, t: 0}; } else this.keepMode = this.keepMode === it.uid ? null : it.uid; }); this.withTip('keepFor');
-        { const sl = 'SEND TO THE COMPANY', sw = textWidth(sl) + 16;      /* (the Steward's rider takes it out to the Company's next stop, by your hand: iq-m5-324b, sim/couriers.js) */
-          if (companyAwayNow(G) && x + 14 + bw0 + sw <= x + w - 10){ const why = whyNoRider(G); this.button(g, x + 14 + bw0, ly, sw, sl, null, why ? FAINT : DIM);
-            this.hits[this.hits.length - 1].fn = act(() => { const r = why || sendRider(G, [it.uid], 'you'); if (typeof r === 'string'){ this.note = {text: r, t: 0}; return; } this.sel = null; this.note = {text: `The Steward's rider takes ${the(it.name)} out to the Company.`, t: 0}; });
-            this.withTip('riderSend'); } }
-        ly += WP; }
-      // who can wear it, with what it would change; tap a name to put it on them for the next contract (only heroes at the hall, where the stash is)
-      const keeping = this.keepMode === it.uid; let who = Object.entries(G.heroes).filter(([, hh]) => canUse(hh.cls, it));
-      if (who.length){ let per = Math.min(who.length, 4); const bwOf = n => Math.floor((w - 20 - (n - 1)*4) / n);
-        while (per > 1 && who.some(([name]) => textWidth(name.toUpperCase()) > bwOf(per) - 6)) per--;      // fewer to a row rather than shortened names
-        const bw = bwOf(per);   // four to a row, so names stay readable on a big roster
-        // a long roster pages: as many rows as the room above the buttons holds, the last a MORE HEROES plate (iq-m5-172:
-        // the HEROES tabs above the stash took a row's room on the small phones)
-        const fitRows = Math.max(2, Math.floor((y + h - 4 - 24 - 22 - ly) / WP)), allRows = Math.ceil(who.length / per), pages = allRows > fitRows ? Math.ceil(who.length / ((fitRows - 1)*per)) : 1;
-        const wp = pages > 1 ? ((this.whoPg && this.whoPg.uid === it.uid ? this.whoPg.p : 0) % pages) : 0, all = who; let shownRows = allRows;
-        if (pages > 1){ const n = (fitRows - 1)*per; who = all.slice(wp*n, wp*n + n); shownRows = fitRows;
-          const my = ly + (fitRows - 1)*WP; nine(g, 'plate', x + 10, my, w - 20, 20, 4); T(g, `MORE HEROES  ·  ${wp + 1} OF ${pages}`, x + w/2, my + 7, GOLD, 'center');
-          this.hits.push({x: x + 10, y: my, w: w - 20, h: 20, fn: () => { this.whoPg = {uid: it.uid, p: wp + 1}; }}); }
-        who.forEach(([name, hh], i) => { const sl = it.slot === 'ring' ? (score(hh.gear.ring, hh.cls) <= score(hh.gear.ring2, hh.cls) ? 'ring' : 'ring2') : it.slot;
-          const up = score(it, hh.cls) - score(hh.gear[sl], hh.cls), bx = x + 10 + (i % per)*(bw + 4), ly2 = ly + Math.floor(i / per)*WP;
-          const home = gearSpot(G, name) === 'hall', ok = keeping || home;
-          nine(g, 'plate', bx, ly2, bw, 20, 4); T(g, fit(name.toUpperCase(), bw - 6), bx + bw/2, ly2 + 3, ok ? CREAM : FAINT, 'center'); T(g, keeping ? 'KEEP' : home ? (up >= 0 ? '+' : '') + up : 'AWAY', bx + bw/2, ly2 + 11, keeping ? GOLD : !home ? FAINT : up > 0 ? GREEN : RED, 'center');
-          this.hits.push({x: bx, y: ly2, w: bw, h: 20, fn: act(() => { if (keeping){ keepPiece(G, it.uid, name); this.keepMode = null; this.note = {text: `${The(it.name)} is kept for ${name}: the Steward will not sell it or give it to anyone else.`, t: 0}; return; }
-            if (!home){ this.note = {text: `${name} is ${SPOT_WORD[gearSpot(G, name)]}: the stash is at the hall.`, t: 0}; return; }
-            equipFrom(G, it.uid, name); this.sel = null; this.note = {text: `${name} will wear it from the next contract.`, t: 0}; }), tip: keeping ? 'keepFor' : null}); });
-        ly += WP*shownRows; }
-      const bw = Math.floor((w - 28) / 3), y2 = ly;
+    { const th = this.heroTabs(g, x, y, w, 'stash'); y += th; h -= th; }      // HEROES · STASH · TAVERN · RELICS · FINDER (iq-m5-172)
+    { const it = this.sel && G.stash.find(q => q.uid === this.sel); if (it){ this.stashPiece(g, it, x, y, w, h); return; } if (this.sel) this.sel = null; this.keepMode = null; }
+    let ly = y + 8; const nUp = upgradesWaiting(G), FM = fitMode(G);
+    { const title = nUp ? `${nUp === 1 ? 'ONE UPGRADE' : nUp + ' UPGRADES'} WAITING` : G.stash.length ? 'NO UPGRADE WAITS' : 'THE STASH IS EMPTY';
+      const body = nUp ? ({all: 'The Steward gives them out before the next contract, never over a piece you chose. A tap on one gives it now.', empty: 'The Steward only fills empty slots: a tap on one gives it.', none: 'The Steward leaves gear to you: a tap on one gives it.'})[FM]
+        : G.stash.length ? 'Nothing here betters what a hero wears. A tap on a piece keeps it for a hero, sells or salvages it.' : 'Whatever the Company and the squads bring home that nobody wears ends up here.';
+      ly += headBox(this, g, x, ly, w, title, body, 'stash') + 5; }
+    // the chips by slot, each with its count
+    const cur = chipOf(m.sf), CC = chipCounts(G);
+    { let cx = x + 10; for (const [k, lb0] of SLOT_CHIPS){ const lb = `${lb0} ${CC[k]}`, on = cur === k, cw0 = textWidth(lb) + 12; if (cx + cw0 > x + w - 8) break;
+        chip(this, g, cx, ly, lb, () => { m.sf = k; this.sel = null; }, on ? GOLD : CC[k] ? FAINT : '#4a445a'); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx + .5, ly + .5, cw0 - 1, 13); } this.withTip('stashFilter'); this.tallLast(); cx += cw0 + 4; } }
+    ly += 20;
+    // the groups: a title, then rows of tiles six to a row, each with a word under it
+    const B = [], cols = 6, cw = Math.floor((w - 20)/cols), TH = Math.max(40, this.thumb());
+    for (const [k, title, tip, L] of stashGroups(G, cur)){
+      B.push(groupTitle(this, g, x + 2, title, tip, `· ${L.length}`));
+      for (let r = 0; r < L.length; r += cols){ const rowL = L.slice(r, r + cols);
+        B.push({h: TH, row: true, draw: by => rowL.forEach((e, i) => { const it = e.it, cx = x + 10 + i*cw + Math.floor((cw - 26)/2);
+          blit(g, 'bslot', cx, by); if (frameFor(it)) blit(g, 'bring_' + frameFor(it), cx, by); blit(g, itemIcon(it), cx + 5, by + 5);
+          if (it.set){ g.strokeStyle = SETS[it.set.id] ? SETS[it.set.id].col : '#4fd0b0'; g.lineWidth = 1; g.strokeRect(cx - .5, by - .5, 27, 27); }
+          if (k === 'kept'){ g.strokeStyle = '#b48ae0'; g.lineWidth = 2; g.strokeRect(cx - 1, by - 1, 28, 28); }      // kept for a hero: framed violet
+          if (it.locked){ g.fillStyle = GOLD; g.fillRect(cx + 21, by + 2, 3, 3); }
+          if (e.who){ const nm = fit(first(e.who), cw - 2); T(g, nm, cx + 13, by + 28, k === 'kept' ? '#c8a8f0' : e.soon ? FAINT : GREEN, 'center'); }      /* (faint: kept for them at a level to come) */
+          this.hits.push({x: x + 10 + i*cw, y: by - 2, w: cw, h: TH, fn: () => { this.sel = it.uid; this.keepMode = null; this.whoPg = null; }, tip: {item: it}}); })}); } }
+    if (!B.length) B.push(this.tb(g, G.stash.length ? 'Nothing of this kind in the stash: ALL shows the rest.' : 'The stash is empty. Whatever the Company and the squads carry home that nobody wears ends up here.', x + 10, w - 20, FAINT, 4, 'stash'));
+    const FOOT = 24; this.pagedBlocks(g, 'stash_' + cur, stickTitles(B), x, ly, w, y + h - 8 - FOOT);
+    // the foot: the materials, the room and the locks, each its own tip
+    { const fy = y + h - 8 - FOOT + 6; let mx = x + 10; Object.entries(MATERIALS).forEach(([k, nm], i) => { const t0 = `${nm.split(' ')[1]} ${G.materials[k] || 0}`, tw = T(g, t0, mx, fy, FAINT); this.tipHit(mx - 2, fy - 3, tw + 4, 13, 'mat:' + k); mx += tw; if (i < 3) mx += T(g, '  ·  ', mx, fy, FAINT); });
+      const a = `${G.stash.length} OF ${stashCap(G) + 10*((G.perks || {}).vault || 0)}`, b = `LOCKS ${lockedCount(G)} OF ${lockSlots(G)}`, rx = x + w - 10, row2 = fy + 11;
+      const bw2 = T(g, b, rx, row2, DIM, 'right'); this.tipHit(rx - bw2 - 3, row2 - 3, bw2 + 6, 13, 'lockSlots'); const aw = T(g, a + '  ·  ', rx - bw2, row2, DIM, 'right'); this.tipHit(rx - bw2 - aw - 3, row2 - 3, aw + 6, 13, 'stash'); }
+    this.hits.push({x, y, w, h, fn: () => {}});
+  }
+  /* a stash piece opened: the head line (the hero it betters and by how much), GIVE TO that hero first, then KEEP FOR,
+     SEND TO THE COMPANY, SELL, SALVAGE and LOCK, everyone who can wear it with the gain for each, then its card. The bar's
+     BACK TO THE STASH puts it away (sheetFoot) */
+  stashPiece(g, it, x, y, w, h){
+    const G = this.guild, act = fn => () => { fn(); this.onGuild && this.onGuild(); }, B = [], say = t => { this.note = {text: t, t: 0}; };
+    const BF = (this._bfa && this._bfa.uid === it.uid && this._bfa.at === Math.floor((G.clock || 0)/20) && this._bfa.n === G.stash.length) ? this._bfa.list
+      : (this._bfa = {uid: it.uid, at: Math.floor((G.clock || 0)/20), n: G.stash.length, list: bestForAll(G, it)}).list;      // (a hero's numbers with and without it, worked out once a moment)
+    const up = upgradeFor(G, it), kf = it.keepFor && G.heroes[it.keepFor] ? it.keepFor : null, target = kf || (up && up.name), TB = BF.find(b => b.name === target);
+    const gainOf = b => b && b.R && Math.abs(b.d) >= .0005 ? `${pctWord(b.d)} ${MAIN_WORD[b.main]}` : '';
+    // the head line
+    { const title = kf ? `KEPT FOR ${first(kf).toUpperCase()}` : up ? `AN UPGRADE FOR ${first(up.name).toUpperCase()}` : 'NOBODY WEARS IT BETTER', gw = gainOf(TB);
+      const body = (target && gw ? `${gw} for ${first(target)}${TB.R && TB.R.cur ? ` over ${the(TB.R.cur.name)}` : ''}. ` : '') + (keepLine(G, it) || (target ? '' : 'Keep it for a hero, sell it or salvage it.'));
+      const bh = headBox(this, g, x, 0, w, title, body.trim(), 'stashUpgrades', true); B.push({h: bh + 5, draw: by => headBox(this, g, x, by, w, title, body.trim(), 'stashUpgrades')}); }
+    // GIVE TO the hero it betters (or is kept for), first and whole-width
+    if (target){ const home = gearSpot(G, target) === 'hall', ok = home && canUse(G.heroes[target].cls, it, G.heroes[target].lv || 1), away = companyAwayNow(G) && !home && fixCompany(G).members.includes(target), TH = Math.max(24, this.thumb());
+      B.push({h: TH + 4, draw: by => { const lab = ok ? `GIVE TO ${target.toUpperCase()}` : away ? 'SEND TO THE COMPANY' : `${first(target).toUpperCase()} IS ${home ? 'NOT YET LEVEL' : 'AWAY'}`, oy = by + 2;
+        nine(g, 'plate', x + 10, oy, w - 20, TH - 2, 4); T(g, fit(lab, w - 26), x + w/2, oy + Math.round((TH - 2)/2) - 3, ok ? GREEN : away ? GOLD : FAINT, 'center');
+        this.hits.push({x: x + 10, y: by, w: w - 20, h: TH, tip: ok ? 'giveTo' : away ? 'riderSend' : 'stash', fn: act(() => {
+          if (ok){ equipFrom(G, it.uid, target); this.sel = null; say(`${target} wears ${the(it.name)} from the next contract.`); return; }
+          if (away){ const r = whyNoRider(G) || sendRider(G, [it.uid], 'you'); if (typeof r === 'string'){ say(r); return; } this.sel = null; say(`The Steward's rider takes ${the(it.name)} out to the Company.`); return; }
+          say(home ? `${target} can wear it from level ${levelFor(it.power)}: it waits in the stash.` : `${target} is ${SPOT_WORD[gearSpot(G, target)]}: the stash is at the hall.`); })}); }}); }
+    // the other things to do with it, a row of buttons that wraps
+    { const L = [], kfl = kf ? 'CLEAR THE KEEP' : this.keepMode === it.uid ? 'KEEP FOR: TAP A HERO' : 'KEEP FOR A HERO';
+      L.push([kfl, kf || this.keepMode === it.uid ? GOLD : CREAM, 'keepFor', act(() => { if (kf){ keepPiece(G, it.uid, null); this.keepMode = null; say(`${The(it.name)} is no longer kept for anyone.`); } else this.keepMode = this.keepMode === it.uid ? null : it.uid; })]);
+      if (companyAwayNow(G) && !(target && !(gearSpot(G, target) === 'hall') && fixCompany(G).members.includes(target))) L.push(['SEND TO THE COMPANY', CREAM, 'riderSend', act(() => { const r = whyNoRider(G) || sendRider(G, [it.uid], 'you'); if (typeof r === 'string'){ say(r); return; } this.sel = null; say(`The Steward's rider takes ${the(it.name)} out to the Company.`); })]);
       const sp = sellPrice(it), sy = Object.entries(salvageYield(it)).map(([k, n]) => `${n} ${MATERIALS[k].split(' ')[1].toLowerCase()}`).join(', ');
-      if (!it.locked){
-        this.button(g, x + 10, y2, bw, 'SELL', null); this.hits[this.hits.length - 1].fn = act(() => { sell(G, it.uid); this.sel = null; this.note = {text: `Sold for ${sp} gold.`, t: 0}; }); this.withTip('sell');
-        this.button(g, x + 14 + bw, y2, bw, 'SALVAGE', null); this.hits[this.hits.length - 1].fn = act(() => { salvage(G, it.uid); this.sel = null; this.note = {text: `Salvaged: ${sy}.`, t: 0}; }); this.withTip('salvage');
-      }
-      this.button(g, x + 18 + bw*2, y2, bw, it.locked ? 'UNLOCK' : 'LOCK', null); this.hits[this.hits.length - 1].fn = act(() => { if (toggleLock(G, it.uid) === 'full') this.note = {text: `All ${lockSlots(G)} lock slots are taken. Each treasure room level adds two.`, t: 0}; }); this.withTip('locked');
-      ly = y2 + 24;
-      if (!it.locked) para(`Sells for ${sp} gold. Salvaging gives ${sy}.`, x + 10, ly, w - 20, FAINT);
-      else para('Locked: raiders never take it, and it is never sold or salvaged.', x + 10, ly, w - 20, FAINT);
-    } else if (items.length){
-      ly = para(`Tap an item to read it, give it to a hero at the hall, keep it for one, sell it or salvage it. ${({all: 'The Steward fits clear upgrades before each contract (never over a piece you chose)', empty: 'The Steward only fills empty slots', none: 'The Steward leaves gear to you'})[fitMode(G)]} and clears out what nobody can use.`, x + 10, ly + 4, w - 20, FAINT);
-    }
-    { const last = G.notes[G.notes.length - 1], NL = last ? wrap(last.text, w - 20) : [], ny = y + h - 8 - NL.length*10;      // the latest note, placed by its own height (iq-m5-203: a long one ran past the sheet's foot)
-      if (NL.length && ly < ny - 4) NL.forEach((l, i) => T(g, l, x + 10, ny + i*10, DIM)); }
+      if (!it.locked){ L.push([`SELL · ${whole(sp)} G`, CREAM, 'sell', act(() => { sell(G, it.uid); this.sel = null; say(`Sold for ${whole(sp)} gold.`); })]);
+        L.push(['SALVAGE', CREAM, 'salvage', act(() => { salvage(G, it.uid); this.sel = null; say(`Salvaged: ${sy}.`); })]); }
+      L.push([it.locked ? 'UNLOCK' : 'LOCK', it.locked ? GOLD : CREAM, 'locked', act(() => { if (toggleLock(G, it.uid) === 'full') say(`All ${lockSlots(G)} lock slots are taken. Each treasure room level adds two.`); })]);
+      const W0 = L.map(b => textWidth(b[0]) + 14), R = [[]]; let cw = 0, iw = w - 20; L.forEach((b, i) => { if (cw + W0[i] > iw && R[R.length - 1].length){ R.push([]); cw = 0; } R[R.length - 1].push([b, W0[i]]); cw += W0[i] + 4; });
+      const BH = Math.max(24, this.thumb());
+      for (const r of R){ const spare = (iw - r.reduce((a, [, bw]) => a + bw + 4, -4))/r.length;
+        B.push({h: BH, draw: by => { let bx = x + 10; for (const [[lab, col, tip, fn], bw0] of r){ const bw = Math.floor(bw0 + spare), oy = by + 1; nine(g, 'plate', bx, oy, bw, BH - 4, 4); T(g, fit(lab, bw - 6), bx + bw/2, oy + Math.round((BH - 4)/2) - 3, col, 'center'); this.hits.push({x: bx, y: by, w: bw, h: BH - 1, fn, tip}); bx += bw + 4; } }}); }
+      B.push(this.tb(g, it.locked ? 'Locked: raiders never take it, and it is never sold or salvaged.' : `Sells for ${whole(sp)} gold. Salvaging gives ${sy}.`, x + 10, w - 20, FAINT, 4, it.locked ? 'locked' : 'salvage')); }
+    // everyone who can wear it, the gain for each, those it betters first; a tap gives it (or keeps it, in KEEP FOR)
+    { const keeping = this.keepMode === it.uid, who = BF.filter(b => !b.worn);
+      if (who.length) B.push(groupTitle(this, g, x + 2, keeping ? 'KEEP IT FOR' : 'WHO CAN WEAR IT', keeping ? 'keepFor' : 'bestFor', `· ${who.length}`));
+      for (const b of who){ const hh = G.heroes[b.name], home = gearSpot(G, b.name) === 'hall', gw = gainOf(b), sub = !b.lvOk ? `from level ${b.from}` : home ? (gw ? 'at the hall' : 'at the hall, no change') : SPOT_WORD[gearSpot(G, b.name)] || 'away';
+        const lab = keeping ? 'KEEP' : home && b.lvOk ? 'GIVE' : '', RH = Math.max(this.thumb(0, TAP.row), 26), cw = 62, gww = gw ? textWidth(gw) : 0;
+        B.push({h: RH + 2, row: true, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, RH - 2);
+          T(g, fit(`${b.name}  ·  ${className(hh.cls)} ${hh.lv || 1}`, w - 32 - cw), x + 14, by + 3, CREAM); T(g, fit(sub, w - 40 - cw - gww), x + 14, by + 13, FAINT);
+          if (gw) T(g, gw, x + w - 20 - cw, by + 13, b.d > 0 ? GREEN : RED, 'right');
+          { const py = by + Math.round((RH - 2)/2) - 10; if (lab){ nine(g, 'plate', x + w - 12 - cw + 4, py, cw - 4, 20, 4); T(g, lab, x + w - 12 - cw/2 + 2, py + 7, keeping ? GOLD : GREEN, 'center'); } else T(g, b.lvOk ? 'AWAY' : 'LATER', x + w - 12 - cw/2 + 2, py + 7, FAINT, 'center'); }
+          this.hits.push({x: x + 8, y: by, w: w - 16, h: RH - 2, tip: keeping ? 'keepFor' : 'giveTo', fn: act(() => {
+            if (keeping){ keepPiece(G, it.uid, b.name); this.keepMode = null; say(`${The(it.name)} is kept for ${b.name}: the Steward will not sell it or give it to anyone else.`); return; }
+            if (!b.lvOk){ say(`${b.name} can wear it from level ${b.from}.`); return; }
+            if (!home){ say(`${b.name} is ${SPOT_WORD[gearSpot(G, b.name)]}: the stash is at the hall.`); return; }
+            equipFrom(G, it.uid, b.name); this.sel = null; say(`${b.name} wears ${the(it.name)} from the next contract.`); })}); }}); } }
+    // its card
+    B.push(groupTitle(this, g, x + 2, 'THE CARD', 'itemCard'));
+    for (const r of cardRows(this, g, G, it, {where: 'stash', who: target || null}, x, w)) B.push(r);
+    this.pagedBlocks(g, 'stash_pc', stickTitles(B), x, y + 8, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
 
@@ -1753,7 +1710,9 @@ export class Hud {
      ("BACK TO THE TREASURY", or CLOSE back to the scene), within reach of a thumb */
   sheetFoot(g, W, fy, m){
     nine(g, 'slate', 8, fy, W - 16, SHEET_FOOT - 2);
-    const inner = m.sqpick ? () => { m.sqpick = null; } : m.mv ? () => { m.mv = null; } : m.duty ? () => { m.duty = null; } : m.swap ? () => { m.swap = null; } : m.pop ? () => { m.pop = null; } : m.cap != null ? () => { m.cap = null; } : null;      /* (the Muster board's captain choice, iq-m5-324b) */
+    const inner = m.k === 'stash' && this.sel && (this.guild.stash || []).some(q => q.uid === this.sel) ? () => { this.sel = null; this.keepMode = null; }      /* (a stash piece opened, and the forge's chosen piece or job: iq-m5-334s) */
+      : m.k === 'forge' && (m.fj || (this.sel && forgeTabOf(m) === 'work')) ? () => { if (m.fj) m.fj = null; else this.sel = null; }
+      : m.sqpick ? () => { m.sqpick = null; } : m.mv ? () => { m.mv = null; } : m.duty ? () => { m.duty = null; } : m.swap ? () => { m.swap = null; } : m.pop ? () => { m.pop = null; } : m.cap != null ? () => { m.cap = null; } : null;      /* (the Muster board's captain choice, iq-m5-324b) */
     const dest = m.prev ? m.prev : m.back ? this.backOf(m) : null, close = () => { this.modal = dest; };
     const B = barOf(m, dest, inner), label = B.label;
     const bw = Math.min(W - 24, Math.max(96, textWidth(label) + 24)), bx = Math.round(W/2 - bw/2); nine(g, 'plate', bx, fy + 2, bw, SHEET_FOOT - 6, 4); T(g, label, W/2, fy + 2 + Math.round((SHEET_FOOT - 6)/2) - 3, GOLD, 'center');
@@ -2410,7 +2369,7 @@ export class Hud {
     else { const s2 = rum.find(q => 'rum:' + q.id === nsel); hd('RUMOURS');
       if (s2) B.push(this.tb(g, `Travellers talk of a Grade ${roman(s2.grade)} site out past ${s2.terrain === 'marsh' ? 'the fen' : s2.terrain === 'wood' ? 'the woods' : s2.terrain === 'hills' ? 'the hills' : s2.terrain === 'ash' ? 'the ash fields' : s2.terrain === 'peaks' ? 'the peaks' : 'the farms'}. The guild needs rank ${GRADES[s2.grade].rank} to be offered it.`, x + 10, w - 20, DIM, 3)); if (s2) B.push(this.mapBlock(g, x, w, s2.id)); }
     if (!Tn.urgent) B.push(this.tb(g, 'Nothing urgent pinned up today. Notices go up every few days.', x + 10, w - 20, FAINT, 4));
-    for (const b of commBlocks(this, g, x, w, () => { this.onGuild && this.onGuild(); })) B.push(b);      // the board's commissions, pinned notes (iq-m5-203)
+    for (const b of commBlocks(this, g, x, w, () => { this.onGuild && this.onGuild(); }, {board: true})) B.push(b);      // the board's commissions, pinned notes (iq-m5-203)
     B.push({h: 4, draw: () => {}}); hd('NEWS');
     for (const f of R.feed.slice(-12).reverse()) B.push(this.tb(g, `${onDay(f.day, G)}: ${f.text}`, x + 10, w - 20, f.bad ? '#ff9a8a' : f.good ? GREEN : FAINT, 1));
     this.pagedBlocks(g, 'board', B, x, ly, w, y + h - 8);
@@ -2965,166 +2924,193 @@ export class Hud {
     if (!this._measuring && !this._ghost){ this.pagerTop = this.pagerTop == null ? y : Math.min(this.pagerTop, y); this.pagerBox = {x, y, w}; }      /* (where a sheet's pager sits: a note keeps clear of it, iq-m5-319) */
   }
   /* the forge: work on gear, the gem pouch, new pieces, and who is at the anvil (smiths, a hired journeyman, a master) */
+  /* THE FORGE (iq-m5-334s; the menus' design signed off 25 Nov, M5 A: "you start from the piece, not the job"): the head
+     line (what is on the anvil and when it is done, view/gearlists.js anvilWords), then three tabs where there were seven:
+     WORK (choose a piece, worn first; then everything the forge can do to it, each with what it changes, its time and
+     price; a tap opens the job's card with the full cost and ORDER IT), MAKE (a new piece, set pieces from their seals,
+     gems), THE FORGE (the queue, the smiths and masters, the Armourer's Roll). Every recipe as before; sim/forge.js
+     unchanged. The gold and materials at the foot */
   forgeSheet(g, x, y, w, h, closeBtn, para){
-    const G = this.guild, F = fixForge(G), m = this.modal, tab = m.tab || 'items', save = () => this.onGuild && this.onGuild(), t = forgeTier(G);
+    const G = this.guild, F = fixForge(G), m = this.modal, tab = forgeTabOf(m), save = () => this.onGuild && this.onGuild(), t = forgeTier(G);
     const say = why => { this.note = {text: why, t: 0}; };
-    panel(g, x, y, w, h, 'FORGE'); closeBtn(); let ly = y + 10;
-    this.tabs(g, x + 10, ly, w - 54, [['items', 'GEAR', 'forge'], ['gems', 'GEMS', 'gems'], ['new', 'NEW', 'recipe:forge'], ['smiths', 'SMITHS', 'smiths'], ['queue', 'QUEUE', 'forgeQueue'], ['roll', 'ROLL', 'roll'], ['sets', 'SETS', 'itemSet']], tab, k => { m.tab = k; this.sel = null; });
+    panel(g, x, y, w, h, 'FORGE'); closeBtn(); let ly = y + 8;
+    { const AW = anvilWords(G); ly += headBox(this, g, x, ly, w, AW.title, AW.body, F.queue.length ? 'forgeQueue' : 'forge') + 5; }
+    const away = new Set(awayNames(G)), sp = smithSpeed(G, [...away]), fast = forgeFx(t).fast || 1, FOOT = 24;
+    const costTxt = c => [c.gold ? `${whole(c.gold)} gold` : '', ...Object.entries(c.mats).filter(([, v]) => v).map(([k, v]) => `${v} ${k === 'ember' ? (v === 1 ? 'shard' : 'shards') : k}`)].filter(Boolean).join(', ');
+    const hrsTxt = hr => sp ? (q => q < 1 ? 'under an hour' : q >= 20 ? `about ${Math.round(q/24*10)/10 === 1 ? 'a day' : `${Math.round(q/24*10)/10} days`}` : `${Math.round(q)} h`)(hr/(sp*fast)) : 'waits for a smith';
+    // the foot: the gold and the materials, each its tip (every tab)
+    const foot = () => { const fy = y + h - 8 - FOOT + 8; let mx = x + 10; mx += this.tipT(g, `GOLD ${whole(G.gold)}`, mx, fy, GOLD, 'left', 'gold'); mx += T(g, '  ·  ', mx, fy, FAINT);
+      Object.entries(MATERIALS).forEach(([k, nm], i) => { const t0 = `${nm.split(' ')[1]} ${G.materials[k] || 0}`; if (mx + textWidth(t0) > x + w - 8) return; const tw = T(g, t0, mx, fy, FAINT); this.tipHit(mx - 2, fy - 3, tw + 4, 13, 'mat:' + k); mx += tw; if (i < 3) mx += T(g, '  ·  ', mx, fy, FAINT); }); };
+    if (!t){ ly = para('Build the forge in the hall first (HALL, BUILD). Tier 1 tempers gear and fuses gems; tier 2 reforges and cuts sockets; tier 3 forges new pieces and imprints; tiers 4 and 5 work two orders at once.', x + 10, ly, w - 20, FAINT) + 6;
+      this.button(g, x + 10, ly, w - 20, 'RAISE THE FORGE', null, GOLD); this.hits[this.hits.length - 1].fn = () => this.open({k: 'room', id: 'forge', prev: m}); this.hits.push({x, y, w, h, fn: () => {}}); return; }
+    this.tabs(g, x + 10, ly, w - 20, [['work', 'WORK', 'forgeWork'], ['make', 'MAKE', 'forgeMake'], ['forge', F.queue.length ? `THE FORGE ${F.queue.length}` : 'THE FORGE', 'forgeHouse']], tab, k => { if (k === tab) return; m.tab = k; this.sel = null; m.fj = null; });
     ly += 22;
-    const away = new Set(awayNames(G)), sp = smithSpeed(G, [...away]);
-    T(g, fit(`TIER ${t}  ·  QUEUE ${F.queue.length}/6  ·  ${sp ? `SMITHS X${sp.toFixed(1)}` : 'NO SMITH'}`, w - 20), x + 10, ly, t ? DIM : FAINT); ly += 10;
-    this.tipHit(x + 8, ly - 12, w - 16, 12, 'forge'); this.tipT(g, `GOLD ${whole(G.gold)}`, x + 10, ly, GOLD, 'left', 'gold'); ly += 10;
-    T(g, fit(`scrap ${G.materials.scrap || 0}  ·  dust ${G.materials.dust || 0}  ·  essence ${G.materials.essence || 0}  ·  shards ${G.materials.ember || 0}`, w - 20), x + 10, ly, FAINT); this.tipHit(x + 8, ly - 3, w - 16, 13, 'materials'); ly += 14;
-    const costTxt = c => [c.gold ? `${whole(c.gold)}g` : '', ...Object.entries(c.mats).filter(([, v]) => v).map(([k, v]) => `${v} ${k === 'ember' ? 'shard' : k}`)].filter(Boolean).join(', ');
-    if (!t){ para('Build the forge in the hall first (Guild, Hall). Tier 1 tempers gear and fuses gems; tier 2 reforges and cuts sockets; tier 3 forges new pieces; tiers 4 and 5 work two orders at once.', x + 10, ly, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
-    if (tab === 'items'){
-      // the heroes' worn gear (those at home first) and the stash's finer pieces
-      const list = [];
-      for (const [n, hh] of Object.entries(G.heroes)) for (const s of ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket']){ const it = hh.gear[s]; if (it && it.rar !== 'com') list.push({it, who: n, cls: hh.cls}); }
-      list.sort((a, b) => (away.has(a.who) - away.has(b.who)) || (b.it.power - a.it.power));
-      for (const it of G.stash) if (it.rar !== 'com' && it.rar !== 'unc') list.push({it, who: null});
-      const cols = 6, rows = 2, per = cols*rows, pages = Math.max(1, Math.ceil(list.length / per)), page = Math.min(m.page || 0, pages - 1), cw = Math.floor((w - 20) / cols);
-      for (let i = 0; i < per; i++){ const e = list[page*per + i], cx = x + 10 + (i % cols)*cw + Math.floor((cw - 26)/2), cy = ly + Math.floor(i / cols)*30;
-        blit(g, 'bslot', cx, cy); if (!e) continue; if (frameFor(e.it)) blit(g, 'bring_' + frameFor(e.it), cx, cy); blit(g, itemIcon(e.it), cx + 5, cy + 5);
-        if (e.who){ g.fillStyle = away.has(e.who) ? '#6a6478' : CREAM; g.fillRect(cx + 2, cy + 2, 3, 3); }
-        if ((e.it.sockets || []).length){ g.fillStyle = '#9a8ab0'; g.fillRect(cx + 21, cy + 21, 3, 3); }
-        const key = e.it.uid || e.it.fid || e.who + e.it.slot + e.it.name; if (this.sel === key){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx - .5, cy - .5, 27, 27); }
-        this.hits.push({x: cx - 2, y: cy - 2, w: 30, h: 30, fn: () => { this.sel = this.sel === key ? null : key; }, tip: {item: e.it}}); }
-      ly += rows*30 + 2;
-      if (pages > 1){ this.pager(g, x, ly + 2, w, page, pages, v => { m.page = v; this.sel = null; }); ly += 24; }
-      if (!list.length){ para('Nothing to work on yet: the forge takes uncommon gear and better that heroes wear, and rare pieces or better from the stash.', x + 10, ly + 2, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
-      const e = list.find(q => (q.it.uid || q.it.fid || q.who + q.it.slot + q.it.name) === this.sel);
-      if (!e){ para('Tap a piece. A light dot marks gear a hero wears (dim while they are away); a violet one, a socket.', x + 10, ly + 2, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
-      const it = e.it; ly = itemLines(g, it, x + 10, ly + 2, w - 20, null, this);
-      const rfA = this.rfA && this.rfA.key === this.sel ? this.rfA.ai : null;      /* the affix chosen for a reforge, kept while this piece stays picked */
-      T(g, fit(`${e.who ? e.who : 'Stash'}  ·  temper ${it.temper || 0}/${maxTempers(G, it)}  ·  sockets ${(it.sockets || []).length}/${maxSockets(G, it)}`, w - 20), x + 10, ly, DIM); ly += 11;
-      (it.sockets || []).forEach((q, i) => { const sx = x + 10, sy = ly; g.fillStyle = q ? GEMS[q.k].col : '#2c2839'; g.fillRect(sx, sy + 1, 5, 5);
-        const canOut = q && !(e.who && away.has(e.who)); T(g, fit(q ? `${gemName(q)}  ${gemShort(q)}` : 'Empty socket', canOut ? w - 90 : w - 30), sx + 9, sy, q ? CREAM : FAINT); this.tipHit(sx - 2, sy - 3, (canOut ? w - 90 : w - 30) + 12, 13, q ? {gem: q} : 'socket');
-        if (q && !(e.who && away.has(e.who))){ T(g, 'TAKE OUT', x + w - 10, sy, FAINT, 'right'); this.hits.push({x: x + w - 70, y: sy - 4, w: 64, h: 14, fn: () => { unsetGem(G, it, i); save(); }}); }
-        ly += 11; });
-      ly += 4; const bw = Math.floor((w - 20 - 3*4) / 4);
-      [['temper', 'TEMPER'], ['reforge', 'REFORGE'], ['socket', 'SOCKET'], ['gem', 'SET GEM']].forEach(([k, nm], i) => {
-        const why = k === 'gem' ? (!(it.sockets || []).includes(null) ? 'No free socket' : !G.gems.length ? 'No gems in the pouch' : e.who && away.has(e.who) ? `${e.who} is away` : null) : whyNot(G, k, it, e.who);
-        this.button(g, x + 10 + i*(bw + 4), ly, bw, nm, null, why ? FAINT : GOLD); this.withTip(k === 'gem' ? 'socket' : 'recipe:' + k);
-        this.hits[this.hits.length - 1].fn = () => { if (why){ say(why); return; }
-          if (k === 'gem'){ const q = bestGemFor(G, e.cls || 'knight'); setGem(G, it, q); say(`${gemName(q)} set in ${the(it.name)}.`); }
-          else { order(G, k, it, k === 'reforge' ? {who: e.who, ai: rfA} : {who: e.who}); say(`${RECIPES[k].name}: ${the(it.name)} goes on the queue.`); } save(); }; });
-      ly += 24;
-      if (it.set){      // a set piece: refitted to another weight, renewed to its wearer's level (iq-m5-303, the Armoury Plan's G7)
-        const arm = ['helm', 'chest', 'gloves', 'boots'].includes(it.slot), WTS = ['plate', 'leather', 'cloth'].filter(q => q !== it.kind), wn = !e.who && wantsPiece(G, it.set.id, it.set.p), wh = wn && G.heroes[wn];
-        const wt = this.refitTo && this.refitTo.key === this.sel && WTS.includes(this.refitTo.wt) ? this.refitTo.wt : wh && cutFor(wh) !== it.kind ? cutFor(wh) : WTS[0];
-        const rWhy = arm ? refitWhy(G, it, wt) : 'Only armour is cut to a weight.', nn = renewFor(G, it), nWhy = renewWhy(G, it, nn), bw2 = Math.floor((w - 28)/2);
-        this.button(g, x + 10, ly, bw2, arm ? `REFIT: ${wt.toUpperCase()}` : 'REFIT', null, rWhy ? FAINT : GOLD); this.withTip('setRefit');
-        this.hits[this.hits.length - 1].fn = () => { if (rWhy){ const i2 = WTS.indexOf(wt); this.refitTo = {key: this.sel, wt: WTS[(i2 + 1) % WTS.length]}; say(rWhy); return; } say(refitPiece(G, it, wt, 'you')); save(); };
-        this.button(g, x + 18 + bw2, ly, bw2, 'RENEW', null, nWhy ? FAINT : GOLD); this.withTip('setRenew');
-        this.hits[this.hits.length - 1].fn = () => { if (nWhy){ say(nWhy); return; } say(renewPiece(G, it, nn, 'you')); save(); };
-        ly += 24; ly = para(`Refit: a seal and ${whole(refitGold(it))}g · Renew${nn ? ` for ${nn}` : ''}: ${it.rar === 'anc' ? 'two seals' : 'a seal'}${nn && G.heroes[nn] ? ` and ${whole(renewGold(it, G.heroes[nn].lv || 1))}g` : ''}`, x + 10, ly, w - 20, FAINT); }
-      for (const k of ['temper', 'reforge', 'socket']) ly = para(`${RECIPES[k].name}: ${costTxt(costOf(G, k, it))}`, x + 10, ly, w - 20, FAINT);
-      { const RP = t >= 2 ? reforgePlan(G, it, e.who ? G.heroes[e.who] : null, rfA) : null; if (RP){ const ly0 = ly; ly = para(RP.text, x + 10, ly + 2, w - 20, DIM); this.tipHit(x + 8, ly0, w - 16, ly - ly0, 'reforgePlan');
-        const opts = reforgeable(it); if (opts.length > 1){ ly += 2; this.button(g, x + 10, ly, w - 20, 'CHOOSE AFFIX', null, GOLD); this.withTip('reforgeChoose');      /* the player's own pick (the spec's 5A, signed off 7 Nov): each tap the next affix, then the Steward's again */
-          this.hits[this.hits.length - 1].fn = () => { const L = opts.filter(i => i !== RP.steward), at = rfA == null ? -1 : L.indexOf(rfA); this.rfA = {key: this.sel, ai: at + 1 < L.length ? L[at + 1] : null}; }; ly += 24; } } }      // what a reforge would roll, before you pay (iq-m5-199)
+    const B = [], RH = Math.max(this.thumb(0, TAP.row), 24);
+    /* a row of the pattern: an icon in its ring (a piece), the name, a second line, the key fact on the right; dim with why */
+    const frow = o => { const iw = o.it ? 30 : 0, rw = o.right ? textWidth(o.right) + 8 : 0, nl = wrap(o.name, w - 34 - iw - rw), sl = o.sub ? wrap(o.sub, w - 34 - iw) : [], bh = Math.max(RH - 2, (nl.length + sl.length)*10 + 6, o.it ? (o.compact ? 26 : 28) : 0);
+      return {h: bh + 3, row: true, draw: by => { g.fillStyle = o.on ? '#2e2a1a' : o.dim ? '#17151d' : '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); if (o.mark){ g.fillStyle = o.mark; g.fillRect(x + 8, by, 3, bh); }
+        if (o.it){ blit(g, 'sslot', x + 14, by + Math.round(bh/2) - 12); if (o.it.rar !== 'com') blit(g, 'sring_' + o.it.rar, x + 14, by + Math.round(bh/2) - 12); blit(g, itemIcon(o.it), x + 15, by + Math.round(bh/2) - 11); }
+        const ty = o.compact ? by + Math.round((bh - nl.length*10)/2) + 1 : by + 3; nl.forEach((l, i) => T(g, l, x + 16 + iw, ty + i*10, o.dim ? DIM : o.col || CREAM)); if (o.right) T(g, o.right, x + w - 14, o.compact ? by + Math.round(bh/2) - 4 : by + 3, o.dim ? FAINT : o.rcol || DIM, 'right');
+        sl.forEach((l, i) => T(g, l, x + 16 + iw, by + 3 + (nl.length + i)*10, o.dim && i === sl.length - 1 && o.why ? '#ffb070' : o.scol || FAINT));
+        if (o.fn || o.tip) this.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: o.fn || null, tip: o.tip}); }}; };
+    const title = (t0, tip, sub) => B.push(groupTitle(this, g, x + 2, t0, tip, sub));
+    const btn = (lab, col, fn, tip, bw0) => ({h: 26, draw: by => { const bw = bw0 || w - 20; this.button(g, x + 10, by + 3, bw, lab, null, col || GOLD); this.hits[this.hits.length - 1].fn = fn; this.withTip(tip); this.tallLast(); }});
+    const btn2 = (a, b) => ({h: 26, draw: by => { const bw = Math.floor((w - 24)/2); for (const [i, [lab, col, fn, tip]] of [a, b].entries()){ this.button(g, x + 10 + i*(bw + 4), by + 3, bw, lab, null, col || GOLD); this.hits[this.hits.length - 1].fn = fn; this.withTip(tip); this.tallLast(); } }});
+    if (tab === 'work'){
+      const all = forgeList(G, 'all'), e = this.sel ? all.find(q => pieceKey(q) === this.sel) : null; if (this.sel && !e){ this.sel = null; m.fj = null; }
+      if (!e){
+        // the chips by slot, then the pieces in groups: worn by the Company, worn at the hall, the stash's, those away
+        // whose pieces first (iq-m5-334u: the Company's by default, so the common case fits a page or two), then the slot
+        const cur = chipOf(m.ff), who = whoOf(m.fw), WC = whoCounts(G, cur);
+        { const lab = (lb, k) => `${lb} ${WC[k]}`, wide = WHO_CHIPS.reduce((a, [k, lb]) => a + textWidth(lab(lb, k)) + 16, 0) <= w - 16; let cx = x + 10;
+          for (const [k, lb0] of WHO_CHIPS){ const lb = wide ? lab(lb0, k) : lb0, on = who === k, cw0 = textWidth(lb) + 12; if (cx + cw0 > x + w - 8) break;
+            chip(this, g, cx, ly, lb, () => { m.fw = k; }, on ? GOLD : FAINT); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx + .5, ly + .5, cw0 - 1, 13); } this.withTip('forgeWho'); this.tallLast(); cx += cw0 + 4; } }
+        ly += 20;
+        { let cx = x + 10; for (const [k, lb] of SLOT_CHIPS){ const on = cur === k, cw0 = textWidth(lb) + 12; if (cx + cw0 > x + w - 8) break;
+            chip(this, g, cx, ly, lb, () => { m.ff = k; }, on ? GOLD : FAINT); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx + .5, ly + .5, cw0 - 1, 13); } this.withTip('stashFilter'); this.tallLast(); cx += cw0 + 4; } }
+        ly += 20;
+        for (const [k, t0, tip, L] of forgeGroups(G, cur, who)){ title(t0, tip, `· ${L.length}`);
+          for (const q of L){ const it = q.it, qd = F.queue.some(j => j.fid && j.fid === it.fid), out = q.who && away.has(q.who);
+            B.push(frow({it, name: it.name, col: RCOL[it.rar], compact: true,      /* (one line a piece, iq-m5-334u: the wearer and power on the right, the rarity in the ring and the name's colour) */
+              right: qd ? 'AT THE FORGE' : `${q.who ? first(q.who) + (out ? ' · away' : '') + ' · ' : ''}power ${it.power}`, rcol: qd ? GOLD : FAINT, dim: false, tip: {item: it}, fn: () => { this.sel = pieceKey(q); m.fj = null; this.rfA = null; }})); } }
+        if (!B.length && all.length && who !== 'all') B.push(this.tb(g, who === 'co' ? 'Nothing the Company wears to work on here: AT THE HALL, THE STASH or ALL show the rest.' : 'Nothing of this kind here: ALL shows the rest.', x + 10, w - 20, FAINT, 4, 'forgeWho'));
+        if (!B.length) B.push(this.tb(g, all.length ? 'Nothing of this kind to work on: ALL shows the rest.' : 'Nothing to work on yet: the forge takes uncommon gear and better that heroes wear, and rare pieces or better from the stash.', x + 10, w - 20, FAINT, 4, 'forge'));
+      } else {
+        const it = e.it, wh = e.who && G.heroes[e.who], out = e.who && away.has(e.who);
+        if (this.rfA && this.rfA.key === this.sel && !m.fj) m.fj = 'reforge';      // (an affix chosen: the reforge's card stays open)
+        const rfA = this.rfA && this.rfA.key === this.sel ? this.rfA.ai : null;
+        // the chosen piece, with CHANGE to choose another
+        { const cw = textWidth('CHANGE') + 12, sub = `${e.who ? (out ? `${e.who}, away: the work waits for them` : `worn by ${e.who}`) : 'in the stash'}  ·  power ${it.power}  ·  tempered ${it.temper || 0} of ${maxTempers(G, it)}${maxSockets(G, it) ? `  ·  sockets ${(it.sockets || []).length} of ${maxSockets(G, it)}` : ''}`, nl = wrap(it.name, w - 60 - cw), sl = wrap(sub, w - 72 - cw), bh = Math.max(30, (nl.length + sl.length)*10 + 8);
+          B.push({h: bh + 4, draw: by => { g.fillStyle = '#2e2a1a'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = GOLD; g.fillRect(x + 8, by, 3, bh);
+            blit(g, 'sslot', x + 14, by + Math.round(bh/2) - 12); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 14, by + Math.round(bh/2) - 12); blit(g, itemIcon(it), x + 15, by + Math.round(bh/2) - 11);
+            nl.forEach((l, i) => T(g, l, x + 46, by + 4 + i*10, RCOL[it.rar])); sl.forEach((l, i) => T(g, l, x + 46, by + 4 + (nl.length + i)*10, DIM)); this.tipHit(x + 8, by, w - 24 - cw, bh, {item: it});
+            chip(this, g, x + w - 14 - cw, by + Math.round(bh/2) - 7, 'CHANGE', () => { this.sel = null; m.fj = null; this.rfA = null; }); this.withTip('forgeWork'); this.tallLast(); }}); }
+        // its sockets, each gem taken out with a tap
+        (it.sockets || []).forEach((q, i) => { const canOut = q && !out; B.push({h: canOut ? Math.max(16, this.thumb(4)) : 12, draw: by => { g.fillStyle = q ? GEMS[q.k].col : '#2c2839'; g.fillRect(x + 12, by + 2, 5, 5);
+          T(g, fit(q ? `${gemName(q)}  ${gemShort(q)}` : 'An empty socket', canOut ? w - 100 : w - 30), x + 21, by + 1, q ? CREAM : FAINT); this.tipHit(x + 8, by - 2, (canOut ? w - 100 : w - 30) + 12, 13, q ? {gem: q} : 'socket');
+          if (canOut){ T(g, 'TAKE OUT', x + w - 12, by + 1, DIM, 'right'); this.hits.push({x: x + w - 76, y: by - 6, w: 70, h: Math.max(16, this.thumb(4)), fn: () => { unsetGem(G, it, i); save(); say(`${gemName(q)} taken out: back in the pouch.`); }, tip: 'socket'}); } }}); });
+        // what the forge can do to it: each job with what it changes, its time and price; dim with why it cannot
+        title('WHAT THE FORGE CAN DO TO IT', 'forgeWork');
+        const slotOf = () => { if (!wh) return null; for (const s of ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket']) if ((wh.gear || {})[s] === it) return s; return null; };
+        const gainOn = it2 => { if (!wh) return ''; try { const R = readFor(wh, it2, slotOf()), d = R.ch[R.main]; return Math.abs(d) >= .0005 ? `${pctWord(d)} ${MAIN_WORD[R.main]} for ${first(e.who)}` : ''; } catch (er) { return ''; } };
+        const IC = imprintable(G).find(c => c.it === it), CANDS = IC ? IC.pids : [], pi = CANDS.length ? Math.min(m.ipp || 0, CANDS.length - 1) : 0, pid = CANDS[pi];
+        const gem = bestGemFor(G, e.cls || (wh && wh.cls) || 'knight');
+        const JOBS = [
+          ['temper', 'Temper', `+5% item power (${it.temper || 0} of ${maxTempers(G, it)} done)${(q => q ? ': ' + q : '')(gainOn(Object.assign({}, it, {power: Math.round(it.power*1.05)})))}`, whyNot(G, 'temper', it, e.who), 'recipe:temper'],
+          ['gem', 'Set a gem', gem ? `${gemName(gem)} in a free socket: ${gemShort(gem)}` : 'a gem from the pouch in a free socket', !(it.sockets || []).includes(null) ? (maxSockets(G, it) ? 'no free socket: cut one first' : 'only rare pieces and better take sockets') : !G.gems.length ? 'no gems in the pouch' : out ? `${e.who} is away` : null, 'socket'],
+          ['reforge', 'Reforge an affix', (it.affixes || []).length ? 'rolls one affix again: choose which' : 'no affixes to roll again', whyNot(G, 'reforge', it, e.who, {ai: rfA}), 'recipe:reforge'],
+          ['socket', 'Cut a socket', `a gem slot (${(it.sockets || []).length} of ${maxSockets(G, it)})`, whyNot(G, 'socket', it, e.who), 'recipe:socket'],
+          ['imprint', 'Imprint a power', pid ? `${POWERS[pid][0]} from the Roll: the piece becomes legendary` : 'a power from the Armourer\'s Roll on an epic piece', t < 3 ? 'needs a tier III forge' : it.rar !== 'epi' || it.unique || it.pw ? 'only an epic piece without a power' : !pid ? 'the Roll knows no power for it yet' : whyNot(G, 'imprint', it, e.who, {pid}), 'imprint']];
+        if (it.set){ const arm = ['helm', 'chest', 'gloves', 'boots'].includes(it.slot), WTS = ['plate', 'leather', 'cloth'].filter(q => q !== it.kind), wn = !e.who && wantsPiece(G, it.set.id, it.set.p), wh2 = wn && G.heroes[wn];
+          const wt = this.refitTo && this.refitTo.key === this.sel && WTS.includes(this.refitTo.wt) ? this.refitTo.wt : wh2 && cutFor(wh2) !== it.kind ? cutFor(wh2) : WTS[0], nn = renewFor(G, it);
+          JOBS.push(['refit', 'Refit to another weight', arm ? `cut as ${wt}: a seal and ${whole(refitGold(it))} gold` : 'only armour is cut to a weight', arm ? refitWhy(G, it, wt) : 'only armour is cut to a weight', 'setRefit', {wt, WTS}]);
+          JOBS.push(['renew', 'Renew', `${nn ? `to ${first(nn)}'s level: ` : ''}${it.rar === 'anc' ? 'two seals' : 'a seal'}${nn && G.heroes[nn] ? ` and ${whole(renewGold(it, G.heroes[nn].lv || 1))} gold` : ''}`, renewWhy(G, it, nn), 'setRenew', {nn}]); }
+        const low = q => !q || Object.keys(G.heroes).some(n => q.startsWith(n.split(' ')[0])) ? q : q.charAt(0).toLowerCase() + q.slice(1);      // (a reason mid-line reads on, a hero's name kept)
+        for (const [k, nm, what, why0, tip, xo] of JOBS){ const why = low(why0); const R0 = RECIPES[k], c = R0 ? costOf(G, k, it) : null, on = m.fj === k;
+          const right = why ? '' : k === 'gem' ? 'NOW' : c ? `${whole(c.gold)} G` : '', sub = why ? `${what}  ·  ${why}` : `${what}${R0 ? `  ·  ${hrsTxt(R0.hours)}` : ''}`;
+          B.push(frow({name: nm, sub, right, rcol: GOLD, dim: !!why, why: !!why, on, mark: on ? GOLD : null, tip, fn: () => { if (why){ say(why.charAt(0).toUpperCase() + why.slice(1) + '.'); return; } m.fj = on ? null : k; }}));
+          if (!on || why) continue;
+          // the job's card: the full cost and the time, what it changes, then ORDER IT (and the job's own choice)
+          const card = [];
+          if (c) card.push(`Costs ${costTxt(c)}. ${sp ? `Done in ${hrsTxt(R0.hours)} at the forge's pace` : 'It waits for a smith at the anvil'}${F.queue.length ? `, after the ${F.queue.length === 1 ? 'job' : F.queue.length + ' jobs'} on the queue` : ''}.`);
+          if (k === 'reforge'){ const RP = t >= 2 ? reforgePlan(G, it, wh || null, rfA) : null; if (RP) card.push(RP.text); }
+          if (k === 'gem' && gem) card.push(`The finest gem in the pouch for ${wh ? first(e.who) : 'it'}. Taken out again at no cost.`);
+          if (k === 'imprint' && pid) card.push(`${POWERS[pid][0]}: ${(rollEntries(G).find(q => q.id === pid) || {}).text || ''}`);
+          for (const ln of card) B.push(this.tb(g, ln, x + 16, w - 32, DIM, 3, tip));
+          const go = () => { if (k === 'gem'){ setGem(G, it, gem); say(`${gemName(gem)} set in ${the(it.name)}.`); }
+            else if (k === 'imprint'){ order(G, 'imprint', it, {who: e.who, pid}); say(`The forge takes the order: ${POWERS[pid][0]} on ${the(it.name)}.`); m.ipp = 0; }
+            else if (k === 'refit') say(refitPiece(G, it, xo.wt, 'you'));
+            else if (k === 'renew') say(renewPiece(G, it, xo.nn, 'you'));
+            else { order(G, k, it, k === 'reforge' ? {who: e.who, ai: rfA} : {who: e.who}); say(`${RECIPES[k].name}: ${the(it.name)} goes on the queue.`); }
+            m.fj = null; this.rfA = null; save(); };
+          const ordLab = k === 'gem' ? 'SET IT' : k === 'refit' ? 'REFIT IT' : k === 'renew' ? 'RENEW IT' : 'ORDER IT';
+          if (k === 'reforge' && reforgeable(it).length > 1) B.push(btn2(['CHOOSE AFFIX', GOLD, () => { const RP = reforgePlan(G, it, wh || null, rfA), L = reforgeable(it).filter(i => i !== RP.steward), at = rfA == null ? -1 : L.indexOf(rfA); this.rfA = {key: this.sel, ai: at + 1 < L.length ? L[at + 1] : null}; }, 'reforgeChoose'], [ordLab, GREEN, go, 'recipe:reforge']));
+          else if (k === 'imprint' && CANDS.length > 1) B.push(btn2(['OTHER POWER', GOLD, () => { m.ipp = (pi + 1) % CANDS.length; }, 'roll'], ['IMPRINT IT', GREEN, go, 'imprint']));
+          else if (k === 'refit' && xo.WTS.length > 1) B.push(btn2(['OTHER WEIGHT', GOLD, () => { const i2 = xo.WTS.indexOf(xo.wt); this.refitTo = {key: this.sel, wt: xo.WTS[(i2 + 1) % xo.WTS.length]}; }, 'setRefit'], [ordLab, GREEN, go, 'setRefit']));
+          else B.push(btn(ordLab, GREEN, go, tip)); }
+        B.push(groupTitle(this, g, x + 2, 'THE CARD', 'itemCard'));
+        for (const r of cardRows(this, g, G, it, {where: e.who ? 'worn' : 'stash', who: e.who || null}, x, w)) B.push(r);
+      }
     }
-    if (tab === 'sets'){      // the item sets the guild knows of, its seals, and a missing piece made from four of them (iq-m5-217, sim/sets.js)
-      const S = fixSets(G), blocks = [], known = SET_IDS.filter(id => (S.got[id] || []).length || (S.q[id] && S.q[id].open != null) || S.seals[id]);
-      const para2 = (t, col, tip) => { const L = wrap(t, w - 20); blocks.push({h: L.length*10 + 2, draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + i*10, col)); if (tip) this.tipHit(x + 8, by - 2, w - 16, L.length*10 + 2, tip); }}); };
-      blocks.push({h: 12, draw: by => this.tipT(g, 'ITEM SETS', x + 10, by, FAINT, 'left', 'itemSet')});
-      if (!known.length) para2('No set piece found yet. Masters of Grade V and harder dungeons drop them now and then, and a set\'s quest goes into the quest book once a piece turns up or the Company nears its dungeon.', FAINT, 'itemSet');
-      for (const id of known){ const T0 = SETS[id], got = (S.got[id] || []).map(p => T0.pieces[p][1]), n = S.seals[id] || 0, miss = missingOf(G, id).length, why = sealWhy(G, id);
-        blocks.push({h: 13, draw: by => this.tipT(g, T0.name.toUpperCase(), x + 10, by + 3, '#4fd0b0', 'left', 'iset:' + id)});
-        para2(got.length ? `Found: ${got.join(', ')}.` : 'Heard of: no piece found yet.', got.length ? CREAM : DIM, 'iset:' + id);
-        { const W = wearersOf(G, id); if (W.length) para2(`For ${W.join(', ')}: a copy each.`, DIM, 'setCopies'); }      // (iq-m5-303: a copy for each Company hero of the set's type)
-        if (miss) para2(`Wanted: ${missingOf(G, id).map(p => T0.pieces[p][1]).join(', ')}.`, DIM, 'setCopies');
-        para2(!miss ? 'Whole: every hero it is for has every piece.' : n ? `Seals: ${n}.` : 'No seals yet: a copy past what the Company wants salvages into one.', !miss ? '#a8f0dc' : DIM, 'setSeal');
-        if (miss && n){ const M = missingOf(G, id), own = this.setPick && this.setPick.id === id && M.includes(this.setPick.p) ? this.setPick.p : null, pk = own != null ? {p: own, for: wantsPiece(G, id, own)} : stewardPick(G, id);
-          para2(`The forge would make ${T0.pieces[pk.p][1]}${pk.for ? ` for ${pk.for}` : ''}${own == null ? ' (the Steward\'s pick)' : ''}.`, CREAM, 'setPick');
-          blocks.push({h: 24, draw: by => { const fb = Math.floor((w - 28)/2); this.button(g, x + 10, by + 1, fb, 'CHOOSE PIECE', null, M.length > 1 ? GOLD : FAINT); this.withTip('setPick');
-            this.hits[this.hits.length - 1].fn = () => { const at = own == null ? -1 : M.indexOf(own); this.setPick = at + 1 < M.length ? {id, p: M[at + 1]} : null; };
-            this.button(g, x + 18 + fb, by + 1, fb, why ? 'CAN\'T MAKE ONE' : 'MAKE A PIECE', null, why ? FAINT : GOLD); this.withTip('setSeal');
-            this.hits[this.hits.length - 1].fn = () => { const r = why || sealPiece(G, id, 'you', pk.p, pk.for); if (!why){ this.setPick = null; save(); } say(r); }; }}); } }
-      this.pagedBlocks(g, 'sets', blocks, x, ly, w, y + h - 8);
+    if (tab === 'make'){
+      // A NEW PIECE: the slot, who it is for, the cost and the odds, FORGE IT
+      title('A NEW PIECE', 'recipe:forge');
+      { const heroes = Object.entries(G.heroes), SL = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'trinket'];
+        m.slot = m.slot || 'weapon'; m.who = m.who && G.heroes[m.who] ? m.who : heroes.length ? heroes[0][0] : null;
+        const c = costOf(G, 'forge'), why = whyNotNew(G, 'forge', {}), M = masterFor(G, m.slot);
+        B.push(this.tb(g, `A new piece at the guild's level for the slot and hero chosen: rare or better${M ? `, finer from ${M.name}` : ', and a master of that craft makes it finer'}.`, x + 10, w - 20, FAINT, 4, 'recipe:forge'));
+        B.push(btn2([`SLOT: ${SLOTNAME[m.slot]}`, CREAM, () => { m.slot = SL[(SL.indexOf(m.slot) + 1) % SL.length]; }, 'recipe:forge'], [`FOR: ${(m.who ? first(m.who) : '-').toUpperCase()}`, CREAM, () => { const i = heroes.findIndex(([n]) => n === m.who); m.who = heroes[(i + 1) % heroes.length][0]; }, 'recipe:forge']));
+        B.push(this.tb(g, `Costs ${costTxt(c)}. ${sp ? `Done in ${hrsTxt(RECIPES.forge.hours)}` : 'It waits for a smith'}. ${M ? `With ${M.name}: epic 73%, legendary 24%, ancestral 3%.` : 'Rare 63%, epic 32%, legendary 5%.'}`, x + 10, w - 20, M ? GOLD : DIM, 4, 'recipe:forge'));
+        B.push(btn(why ? `CAN'T FORGE: ${why.toUpperCase()}` : 'FORGE IT', why ? FAINT : GREEN, () => { if (why){ say(why + '.'); return; } order(G, 'forge', null, {slot: m.slot, cls: G.heroes[m.who].cls}); save(); say(`The forge takes the order: a new ${SLOTNAME[m.slot].toLowerCase()} for ${m.who}.`); }, 'recipe:forge')); }
+      // SET PIECES: the item sets the guild knows of, its seals, and a missing piece made from them (iq-m5-217, sim/sets.js)
+      { const S = fixSets(G), known = SET_IDS.filter(id => (S.got[id] || []).length || (S.q[id] && S.q[id].open != null) || S.seals[id]);
+        title('SET PIECES', 'itemSet', known.length ? `· ${known.length}` : null);
+        const para2 = (t0, col, tip) => B.push(this.tb(g, t0, x + 10, w - 20, col, 2, tip));
+        if (!known.length) para2('No set piece found yet. Masters of Grade V and harder dungeons drop them now and then, and a set\'s quest goes into the quest book once a piece turns up or the Company nears its dungeon.', FAINT, 'itemSet');
+        for (const id of known){ const T0 = SETS[id], got = (S.got[id] || []).map(p => T0.pieces[p][1]), n = S.seals[id] || 0, miss = missingOf(G, id).length, why = sealWhy(G, id);
+          B.push({h: 13, draw: by => this.tipT(g, T0.name.toUpperCase(), x + 10, by + 3, '#4fd0b0', 'left', 'iset:' + id)});
+          para2(got.length ? `Found: ${got.join(', ')}.` : 'Heard of: no piece found yet.', got.length ? CREAM : DIM, 'iset:' + id);
+          { const W = wearersOf(G, id); if (W.length) para2(`For ${W.join(', ')}: a copy each.`, DIM, 'setCopies'); }
+          if (miss) para2(`Wanted: ${missingOf(G, id).map(p => T0.pieces[p][1]).join(', ')}.`, DIM, 'setCopies');
+          para2(!miss ? 'Whole: every hero it is for has every piece.' : n ? `Seals: ${n}.` : 'No seals yet: a copy past what the Company wants salvages into one.', !miss ? '#a8f0dc' : DIM, 'setSeal');
+          if (miss && n){ const M2 = missingOf(G, id), own = this.setPick && this.setPick.id === id && M2.includes(this.setPick.p) ? this.setPick.p : null, pk = own != null ? {p: own, for: wantsPiece(G, id, own)} : stewardPick(G, id);
+            para2(`The forge would make ${T0.pieces[pk.p][1]}${pk.for ? ` for ${pk.for}` : ''}${own == null ? ' (the Steward\'s pick)' : ''}.`, CREAM, 'setPick');
+            B.push(btn2(['CHOOSE PIECE', M2.length > 1 ? GOLD : FAINT, () => { const at = own == null ? -1 : M2.indexOf(own); this.setPick = at + 1 < M2.length ? {id, p: M2[at + 1]} : null; }, 'setPick'],
+              [why ? 'CAN\'T MAKE ONE' : 'MAKE A PIECE', why ? FAINT : GREEN, () => { const r = why || sealPiece(G, id, 'you', pk.p, pk.for); if (!why){ this.setPick = null; save(); } say(r); }, 'setSeal'])); } } }
+      // GEMS: the pouch by kind and grade, FUSE three (two with a gemcutter) into the next grade
+      { const stacks = []; for (const q of G.gems){ const s = stacks.find(z => z.k === q.k && z.t === q.t && z.fam === q.fam); if (s) s.n++; else stacks.push({k: q.k, t: q.t, fam: q.fam, n: 1, q}); }
+        stacks.sort((a, b) => (b.t - a.t) || a.k.localeCompare(b.k));
+        title('GEMS', 'gems', stacks.length ? `· ${G.gems.length}` : null);
+        B.push(this.tb(g, `Gems drop from Grade III. Set one in a socket from WORK; fuse ${masters(G).some(M => M.craft === 'gemcutter') ? 'two' : 'three'} of a kind into one of the next grade.`, x + 10, w - 20, FAINT, 4, 'gems'));
+        if (!stacks.length) B.push(this.tb(g, 'The pouch is empty.', x + 10, w - 20, FAINT, 4, 'gems'));
+        for (const s2 of stacks){ const why = whyNotNew(G, 'fuse', {gem: s2.q}), can = s2.t < 2;
+          B.push(frow({name: `${gemName(s2)}  x${s2.n}`, sub: gemShort(s2) + (can && why ? `  ·  ${why.toLowerCase()}` : ''), right: can ? (why ? '' : `FUSE · ${whole(costOf(G, 'fuse', s2.q).gold)} G`) : '', rcol: GOLD, mark: GEMS[s2.k].col, dim: can && !!why, tip: {gem: s2.q},
+            fn: can ? () => { if (why){ say(why + '.'); return; } order(G, 'fuse', null, {gem: s2.q}); save(); say(`Fusing: ${gemName(s2)}.`); } : null})); } }
     }
-    if (tab === 'roll'){      // the Armourer's Roll: the powers learned, by calling, and imprinting one on an epic piece (iq-m5-199)
-      const E = rollEntries(G), blocks = [], C = imprintable(G);
-      blocks.push({h: 11, draw: by => this.tipT(g, 'THE ARMOURER\'S ROLL', x + 10, by, FAINT, 'left', 'roll')});
-      if (!E.length){ const L = wrap('No powers learned yet. Salvage a legendary or ancestral piece and the forge learns its power; the Steward salvages one nobody wants rather than selling it. The named uniques keep their powers to themselves.', w - 20); blocks.push({h: L.length*10 + 4, draw: by => L.forEach((l, i) => T(g, l, x + 10, by + i*10, FAINT))}); }
-      let cls0 = null;
-      for (const q of E){ if (q.cls !== cls0){ cls0 = q.cls; const head = q.cls === 'any' ? 'FOR ANY CALLING' : `${q.cls.toUpperCase()}${pageFilled(G, q.cls) ? '  ·  PAGE FILLED' : ''}`; blocks.push({h: 13, draw: by => T(g, head, x + 10, by + 3, pageFilled(G, q.cls) ? GOLD : DIM)}); }
-        const L = wrap(q.text, w - 20); blocks.push({h: 10 + L.length*10 + 2, draw: by => { this.tipT(g, q.name.toUpperCase(), x + 10, by, '#f3a85a', 'left', 'power:' + q.id); L.forEach((l, i) => T(g, l, x + 10, by + 10 + i*10, CREAM)); }}); }
-      blocks.push({h: 13, draw: by => this.tipT(g, 'IMPRINT', x + 10, by + 3, FAINT, 'left', 'imprint')});
-      if (t < 3){ const L = wrap('A tier 3 forge imprints a learned power on an epic piece, making it legendary.', w - 20); blocks.push({h: L.length*10 + 2, draw: by => L.forEach((l, i) => T(g, l, x + 10, by + i*10, FAINT))}); }
-      else if (!C.length){ const L = wrap(E.length ? 'No epic piece at home that a learned power suits: one in the stash or worn by a hero at the hall.' : 'Learn a power first.', w - 20); blocks.push({h: L.length*10 + 2, draw: by => L.forEach((l, i) => T(g, l, x + 10, by + i*10, FAINT))}); }
-      else { const ci = Math.min(m.ipc || 0, C.length - 1), cand = C[ci], pi = Math.min(m.ipp || 0, cand.pids.length - 1), pid = cand.pids[pi], bw = Math.floor((w - 24)/2);
-        { const L1 = wrap(`Piece: ${cand.it.name}`, w - 20), L2 = wrap(`Power: ${POWERS[pid][0]}`, w - 20);      // (the names in full, never cut short; the buttons below turn them)
-          blocks.push({h: L1.length*10, draw: by => { L1.forEach((l, i) => T(g, l, x + 10, by + i*10, '#d08af0')); this.tipHit(x + 8, by - 2, w - 16, L1.length*10 + 2, {item: cand.it}); }});
-          blocks.push({h: L2.length*10 + 2, draw: by => { L2.forEach((l, i) => T(g, l, x + 10, by + i*10, '#f3a85a')); this.tipHit(x + 8, by - 2, w - 16, L2.length*10 + 2, 'power:' + pid); }}); }
-        if (C.length > 1 || cand.pids.length > 1) blocks.push({h: 24, draw: by => { this.button(g, x + 10, by, bw, 'OTHER PIECE', null, C.length > 1 ? GOLD : FAINT); this.hits[this.hits.length - 1].fn = () => { m.ipc = (ci + 1) % C.length; m.ipp = 0; }; this.withTip('imprint');
-          this.button(g, x + 14 + bw, by, bw, 'OTHER POWER', null, cand.pids.length > 1 ? GOLD : FAINT); this.hits[this.hits.length - 1].fn = () => { m.ipp = (pi + 1) % cand.pids.length; }; this.withTip('roll'); }});
-        const L = wrap(`${cand.who ? cand.who + ' wears it' : 'In the stash'}. Cost: ${costTxt(costOf(G, 'imprint', cand.it))}. Takes a day.`, w - 20);
-        blocks.push({h: L.length*10 + 2, draw: by => L.forEach((l, i) => T(g, l, x + 10, by + i*10, DIM))});
-        const why = whyNot(G, 'imprint', cand.it, cand.who, {pid});
-        blocks.push({h: 26, draw: by => { const fb = 150, fx = Math.round(x + w/2 - fb/2); this.button(g, fx, by + 2, fb, why ? 'CAN\'T IMPRINT' : 'IMPRINT', null, why ? FAINT : GOLD); this.withTip('imprint');
-          this.hits[this.hits.length - 1].fn = () => { if (why){ say(why); return; } order(G, 'imprint', cand.it, {who: cand.who, pid}); save(); say(`The forge takes the order: ${POWERS[pid][0]} on ${the(cand.it.name)}.`); m.ipc = 0; m.ipp = 0; }; }}); }
-      this.pagedBlocks(g, 'roll', blocks, x, ly, w, y + h - 8);
+    if (tab === 'forge'){
+      // THE QUEUE: each job, whose piece, how far on
+      title('THE QUEUE', 'forgeQueue', `· ${F.queue.length} of 6`);
+      if (!F.queue.length) B.push(this.tb(g, 'Empty. Choose a piece on WORK, or make one on MAKE; the Steward also fills the queue by the Purse (Arm: sets gems, then sockets and tempers the Company\'s best gear).', x + 10, w - 20, FAINT, 4, 'forgeQueue'));
+      { const lanes = forgeFx(t).lanes || 1, work = F.queue.filter(j => !(j.fid && (at => at && away.has(at.where))(findItem(G, j.fid)))).slice(0, lanes);
+        for (const j of F.queue){ const at = j.fid && findItem(G, j.fid), wait = at && away.has(at.where), pc = Math.round((1 - j.left/j.total)*100), now = work.includes(j), when = sp ? readyWord(G, (G.clock || 0) + j.left/(sp*fast)) : null;
+          B.push(frow({name: `${RECIPES[j.kind].name}: ${jobName(G, j)}`, sub: `${j.by === 'steward' ? 'the Steward\'s order' : 'your order'}  ·  ${wait ? `waits for ${first(at.where)} to come home` : !sp ? 'waits for a smith' : now ? `on the anvil, done ${when.startsWith('tomorrow') ? when : 'at ' + when}` : `next in line: ${hrsTxt(j.total/(DAY/24))} once it starts`}`, right: wait ? 'AWAY' : now ? `${pc}%` : 'QUEUED', rcol: now ? GOLD : DIM, mark: now ? GOLD : null, tip: 'forgeQueue'})); } }
+      // SMITHS: who works the anvil, the journeyman, the Charter's saving, the masters and an offer
+      { const S = smiths(G, [...away]), jw = journeymanWage(G);
+        title('SMITHS', 'smiths', sp ? `· X${sp.toFixed(1)} IN ALL` : '· NONE');
+        if (!S.length) B.push(this.tbGo(g, 'Nobody at the anvil. Put a hero on Smith duty, hire a journeyman, or employ a master.', x + 10, w - 20, '#ffb070', 2, 'SET DUTIES', () => this.open({k: 'roster', prev: this.modal}), 'roster'));
+        for (const s2 of S) B.push({h: 12, draw: by => { T(g, fit(s2.name, w - 60), x + 10, by + 1, s2.master ? GOLD : CREAM); T(g, `X${s2.speed.toFixed(1)}`, x + w - 10, by + 1, DIM, 'right'); }});
+        B.push(btn(F.journeyman ? `LET THE JOURNEYMAN GO  ·  ${jw} GOLD A DAY` : `HIRE A JOURNEYMAN  ·  ${jw} GOLD A DAY`, CREAM, () => { setJourneyman(G, !F.journeyman); save(); }, 'journeyman'));
+        if ((G.charter || {}).purse === 'Save'){ B.push(this.tb(g, forgeSaveLine(G), x + 10, w - 20, '#ffb070', 4, 'saveForge'));
+          { const on = saveForgeOn(G); B.push(btn(on ? 'STEWARD\'S FORGE WORK: ON, WITHIN THE CEILING' : 'STEWARD\'S FORGE WORK: OFF WHILE SAVING', on ? GREEN : GOLD, () => { setSaveForge(G, !on); save(); say(!on ? 'The Steward works the forge again, within a third of the week\'s income.' : 'The Steward orders no forge work while the Charter saves. Your own orders still go ahead.'); }, 'saveForge')); } }
+        B.push({h: 13, draw: by => this.tipT(g, `MASTER CRAFTSMEN  ·  ${masterWage(G)} GOLD A DAY EACH`, x + 10, by + 2, FAINT, 'left', 'smiths')});
+        for (const M of masters(G)){ const L = wrap(`${M.craft}: ${M.what} Twice as fast as any smith.`, w - 20);
+          B.push({h: 12 + L.length*10 + 26, draw: by => { this.tipT(g, M.name, x + 10, by, GOLD, 'left', 'master:' + M.id); L.forEach((l, i) => T(g, l, x + 10, by + 10 + i*10, DIM));
+            const bb = by + 12 + L.length*10, fm = this.modal;      /* (asked first, then UNDO a few seconds: iq-m5-324a) */
+            if (fm.letMaster !== M.id){ this.button(g, x + 10, bb, w - 20, 'LET GO', null, DIM); this.hits[this.hits.length - 1].fn = () => { fm.letMaster = M.id; }; }
+            else { const bw = Math.floor((w - 30)/2); this.button(g, x + 10, bb, bw, `LET ${M.name.split(' ')[0].toUpperCase()} GO`, null, '#ff9a8a'); this.hits[this.hits.length - 1].fn = () => { fm.letMaster = null; this.withUndo(`${M.name} has left the guild.`, () => (dismissMaster(G, M.id), true)); save(); };
+              this.button(g, x + 20 + bw, bb, bw, 'KEEP THEM', null, GOLD); this.hits[this.hits.length - 1].fn = () => { fm.letMaster = null; }; } }}); }
+        const O = F.offer;
+        if (O){ const OM = MASTERS[O.id], L = wrap(`A legendary ${OM.craft}, met ${O.where === 'road' ? 'on the road' : 'in Greywater'}: ${OM.what} Twice as fast as any smith. Employed by the guild for good, for ${masterWage(G)} gold a day, until let go. The offer stands ${Math.max(0, (O.until - G.clock)/DAY).toFixed(1)} more days, then the Purse decides.`, w - 20);
+          B.push({h: 12 + L.length*10 + 26, draw: by => { this.tipT(g, OM.name, x + 10, by, GOLD, 'left', 'master:' + O.id); L.forEach((l, i) => T(g, l, x + 10, by + 10 + i*10, CREAM));
+            const bb = by + 12 + L.length*10, bw = Math.floor((w - 24) / 2);
+            this.button(g, x + 10, bb, bw, 'EMPLOY', null); this.hits[this.hits.length - 1].fn = () => { const r = hireMaster(G); save(); say(r || `${OM.name} joins the guild.`); };
+            this.button(g, x + 14 + bw, bb, bw, 'DECLINE', null, DIM); this.hits[this.hits.length - 1].fn = () => { declineMaster(G); save(); }; }}); }
+        else if (masters(G).length < 4) B.push(this.tb(g, 'Now and then a legendary weaponsmith, armourer, gemcutter or runesmith passes through Greywater, or shares a fire with the Company on the road. Each can be employed for good.', x + 10, w - 20, FAINT, 4, 'smiths'));
+        if (t < 3) B.push(btn('UPGRADE THE FORGE', DIM, () => this.open({k: 'room', id: 'forge', prev: m}), 'room:forge')); }
+      // THE ARMOURER'S ROLL: the powers learned, by calling; IMPRINT one on an epic piece from WORK
+      { const E = rollEntries(G), C = imprintable(G);
+        title('THE ARMOURER\'S ROLL', 'roll', E.length ? `· ${E.length}` : null);
+        if (!E.length) B.push(this.tb(g, 'No powers learned yet. Salvage a legendary or ancestral piece and the forge learns its power; the Steward salvages one nobody wants rather than selling it. The named uniques keep their powers to themselves.', x + 10, w - 20, FAINT, 4, 'roll'));
+        let cls0 = null;
+        for (const q of E){ if (q.cls !== cls0){ cls0 = q.cls; const head = q.cls === 'any' ? 'FOR ANY CALLING' : `${q.cls.toUpperCase()}${pageFilled(G, q.cls) ? '  ·  PAGE FILLED' : ''}`; B.push({h: 13, draw: by => T(g, head, x + 10, by + 3, pageFilled(G, q.cls) ? GOLD : DIM)}); }
+          const L = wrap(q.text, w - 20); B.push({h: 10 + L.length*10 + 2, draw: by => { this.tipT(g, q.name.toUpperCase(), x + 10, by, '#f3a85a', 'left', 'power:' + q.id); L.forEach((l, i) => T(g, l, x + 10, by + 10 + i*10, CREAM)); }}); }
+        if (t < 3) B.push(this.tb(g, 'A tier 3 forge imprints a learned power on an epic piece, making it legendary.', x + 10, w - 20, FAINT, 4, 'imprint'));
+        else if (!C.length) B.push(this.tb(g, E.length ? 'No epic piece at home that a learned power suits: one in the stash or worn by a hero at the hall.' : 'Learn a power first, then imprint it on an epic piece.', x + 10, w - 20, FAINT, 4, 'imprint'));
+        else { B.push(this.tb(g, `${C.length === 1 ? 'One epic piece takes' : C.length + ' epic pieces take'} a learned power: IMPRINT on WORK, with the piece chosen.`, x + 10, w - 20, DIM, 2, 'imprint'));
+          B.push(btn('IMPRINT A POWER', GOLD, () => { m.tab = 'work'; this.sel = pieceKey(C[0]); m.fj = 'imprint'; m.ipp = 0; }, 'imprint')); } }
     }
-    if (tab === 'gems'){
-      const stacks = []; for (const q of G.gems){ const s = stacks.find(z => z.k === q.k && z.t === q.t && z.fam === q.fam); if (s) s.n++; else stacks.push({k: q.k, t: q.t, fam: q.fam, n: 1, q}); }
-      stacks.sort((a, b) => (b.t - a.t) || a.k.localeCompare(b.k));
-      ly = para(`Gems drop from Grade III. Set them in socketed gear; fuse ${masters(G).some(M => M.craft === 'gemcutter') ? 'two' : 'three'} of a kind into one of the next grade.`, x + 10, ly, w - 20, FAINT) + 4;
-      if (!stacks.length) para('The pouch is empty.', x + 10, ly, w - 20, FAINT);
-      this.pagedBlocks(g, 'gems', stacks.map(s2 => { const nl = wrap(`${gemName(s2)}  x${s2.n}`, w - 100), dl = wrap(gemShort(s2), w - 100), why = whyNotNew(G, 'fuse', {gem: s2.q});
-        return {h: Math.max(24, (nl.length + dl.length)*10 + 4), draw: by => { g.fillStyle = GEMS[s2.k].col; g.fillRect(x + 10, by + 2, 6, 6); this.tipHit(x + 8, by - 2, w - 100, (nl.length + dl.length)*10 + 2, {gem: s2.q});
-          nl.forEach((l, i) => T(g, l, x + 20, by + i*10, CREAM)); dl.forEach((l, i) => T(g, l, x + 20, by + (nl.length + i)*10, DIM));
-          if (s2.t < 2){ this.button(g, x + w - 78, by, 68, 'FUSE', null, why ? FAINT : GOLD); this.withTip('recipe:fuse'); this.hits[this.hits.length - 1].fn = () => { if (why){ say(why); return; } order(G, 'fuse', null, {gem: s2.q}); save(); say(`Fusing: ${gemName(s2)}.`); }; } }}; }), x, ly, w, y + h - 8);
-    }
-    if (tab === 'new'){
-      ly = para('Forge a new piece at the guild\'s level for a chosen slot and hero: rare or better, and a master of that craft makes it finer.', x + 10, ly, w - 20, FAINT) + 6;
-      const heroes = Object.entries(G.heroes), SL = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'trinket'];
-      m.slot = m.slot || 'weapon'; m.who = m.who && G.heroes[m.who] ? m.who : heroes.length ? heroes[0][0] : null; const bw = Math.floor((w - 24) / 2);
-      this.button(g, x + 10, ly, bw, `SLOT: ${SLOTNAME[m.slot]}`, null); this.hits[this.hits.length - 1].fn = () => { m.slot = SL[(SL.indexOf(m.slot) + 1) % SL.length]; };
-      this.button(g, x + 14 + bw, ly, bw, fit(`FOR: ${(m.who || '-').toUpperCase()}`, bw - 8), null); this.hits[this.hits.length - 1].fn = () => { const i = heroes.findIndex(([n]) => n === m.who); m.who = heroes[(i + 1) % heroes.length][0]; };
-      ly += 26; const c = costOf(G, 'forge'), why = whyNotNew(G, 'forge', {}), M = masterFor(G, m.slot), up = !!M;
-      ly = para(`Cost: ${costTxt(c)}. Takes 8 hours.`, x + 10, ly, w - 20, DIM) + 1;
-      T(g, fit(up ? `With ${M.name}: epic 73%, legendary 24%, ancestral 3%` : 'Rare 63%, epic 32%, legendary 5%', w - 20), x + 10, ly, up ? GOLD : FAINT); ly += 14;
-      const fb = 150, fx = Math.round(x + w/2 - fb/2); this.button(g, fx, ly, fb, why ? 'CAN\'T FORGE' : 'FORGE IT', null, why ? FAINT : GOLD);
-      this.hits[this.hits.length - 1].fn = () => { if (why){ say(why); return; } order(G, 'forge', null, {slot: m.slot, cls: G.heroes[m.who].cls}); save(); say(`The forge takes the order: a new ${SLOTNAME[m.slot].toLowerCase()} for ${m.who}.`); };
-      if (why) para(why + '.', x + 10, ly + 24, w - 20, FAINT);
-    }
-    if (tab === 'smiths'){
-      const S = smiths(G, [...away]), blocks = [];
-      blocks.push({h: 11, draw: by => this.tipT(g, 'AT THE ANVIL', x + 10, by, FAINT, 'left', 'smiths')});
-      if (!S.length) blocks.push(this.tbGo(g, 'Nobody. Put a hero on Smith duty, hire a journeyman, or employ a master.', x + 10, w - 20, '#ffb070', 2, 'SET DUTIES', () => this.open({k: 'roster', prev: this.modal}), 'roster'));
-      for (const s2 of S) blocks.push({h: 10, draw: by => { T(g, fit(s2.name, w - 60), x + 10, by, s2.master ? GOLD : CREAM); T(g, `X${s2.speed.toFixed(1)}`, x + w - 10, by, DIM, 'right'); }});
-      const jw = journeymanWage(G);
-      blocks.push({h: 26, draw: by => { this.button(g, x + 10, by + 4, w - 20, F.journeyman ? `LET THE JOURNEYMAN GO  ·  ${jw} GOLD A DAY` : `HIRE A JOURNEYMAN  ·  ${jw} GOLD A DAY`, null); this.hits[this.hits.length - 1].fn = () => { setJourneyman(G, !F.journeyman); save(); }; this.withTip('journeyman'); }});
-      // the Charter saves (iq-m5-324b): the Steward orders no forge work and keeps the masters on; your switch lets him work within the week's ceiling
-      if ((G.charter || {}).purse === 'Save'){ blocks.push(this.tb(g, forgeSaveLine(G), x + 10, w - 20, '#ffb070', 4, 'saveForge'));
-        blocks.push({h: 26, draw: by => { const on = saveForgeOn(G); this.button(g, x + 10, by + 4, w - 20, on ? 'STEWARD\'S FORGE WORK: ON, WITHIN THE CEILING' : 'STEWARD\'S FORGE WORK: OFF WHILE SAVING', null, on ? GREEN : GOLD); this.hits[this.hits.length - 1].fn = () => { setSaveForge(G, !on); save(); say(!on ? 'The Steward works the forge again, within a third of the week\'s income.' : 'The Steward orders no forge work while the Charter saves. Your own orders still go ahead.'); }; this.withTip('saveForge'); }}); }
-      blocks.push({h: 12, draw: by => T(g, `MASTER CRAFTSMEN  ·  ${masterWage(G)} GOLD A DAY EACH`, x + 10, by + 2, FAINT)});
-      for (const M of masters(G)){ const L = wrap(`${M.craft}: ${M.what} Twice as fast as any smith.`, w - 20);
-        blocks.push({h: 12 + L.length*10 + 26, draw: by => { this.tipT(g, M.name, x + 10, by, GOLD, 'left', 'master:' + M.id); L.forEach((l, i) => T(g, l, x + 10, by + 10 + i*10, DIM));
-          const bb = by + 12 + L.length*10, fm = this.modal;      /* (asked first, then UNDO a few seconds: iq-m5-324a) */
-          if (fm.letMaster !== M.id){ this.button(g, x + 10, bb, w - 20, 'LET GO', null, DIM); this.hits[this.hits.length - 1].fn = () => { fm.letMaster = M.id; }; }
-          else { const bw = Math.floor((w - 30)/2); this.button(g, x + 10, bb, bw, `LET ${M.name.split(' ')[0].toUpperCase()} GO`, null, '#ff9a8a'); this.hits[this.hits.length - 1].fn = () => { fm.letMaster = null; this.withUndo(`${M.name} has left the guild.`, () => (dismissMaster(G, M.id), true)); save(); };
-            this.button(g, x + 20 + bw, bb, bw, 'KEEP THEM', null, GOLD); this.hits[this.hits.length - 1].fn = () => { fm.letMaster = null; }; } }}); }
-      const O = F.offer;
-      if (O){ const OM = MASTERS[O.id], L = wrap(`A legendary ${OM.craft}, met ${O.where === 'road' ? 'on the road' : 'in Greywater'}: ${OM.what} Twice as fast as any smith. Employed by the guild for good, for ${masterWage(G)} gold a day, until let go. The offer stands ${Math.max(0, (O.until - G.clock)/DAY).toFixed(1)} more days, then the Purse decides.`, w - 20);
-        blocks.push({h: 12 + L.length*10 + 26, draw: by => { this.tipT(g, OM.name, x + 10, by, GOLD, 'left', 'master:' + O.id); L.forEach((l, i) => T(g, l, x + 10, by + 10 + i*10, CREAM));
-          const bb = by + 12 + L.length*10, bw = Math.floor((w - 24) / 2);
-          this.button(g, x + 10, bb, bw, 'EMPLOY', null); this.hits[this.hits.length - 1].fn = () => { const r = hireMaster(G); save(); say(r || `${OM.name} joins the guild.`); };
-          this.button(g, x + 14 + bw, bb, bw, 'DECLINE', null, DIM); this.hits[this.hits.length - 1].fn = () => { declineMaster(G); save(); }; }}); }
-      else if (masters(G).length < 4){ const L = wrap('Now and then a legendary weaponsmith, armourer, gemcutter or runesmith passes through Greywater, or shares a fire with the Company on the road. Each can be employed for good.', w - 20);
-        blocks.push({h: L.length*10 + 4, draw: by => L.forEach((l, i) => T(g, l, x + 10, by + i*10, FAINT))}); }
-      if (t < 3) blocks.push({h: 26, draw: by => { this.button(g, x + 10, by + 4, w - 20, 'UPGRADE THE FORGE', null, DIM); this.hits[this.hits.length - 1].fn = () => this.open({k: 'room', id: 'forge', prev: m}); }});
-      this.pagedBlocks(g, 'smiths', blocks, x, ly, w, y + h - 8);
-    }
-    if (tab === 'queue'){
-      const blocks = [];
-      if (!F.queue.length){ const L = wrap('Empty. Order work in the other tabs; the Steward also fills the queue by the Purse (Arm: sets gems, then sockets and tempers the Company\'s best gear).', w - 20); blocks.push({h: L.length*10, draw: by => L.forEach((l, i) => T(g, l, x + 10, by + i*10, FAINT))}); }
-      for (const j of F.queue){ const at = j.fid && findItem(G, j.fid), wait = at && away.has(at.where), L = wrap(`${RECIPES[j.kind].name}: ${j.name}${j.by === 'steward' ? ' (the Steward)' : ''}`, w - 60);
-        blocks.push({h: L.length*10 + 8, draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + i*10, CREAM)); T(g, wait ? 'AWAY' : `${Math.round((1 - j.left/j.total)*100)}%`, x + w - 10, by, wait ? FAINT : DIM, 'right');
-          const bb = by + L.length*10; g.fillStyle = '#121018'; g.fillRect(x + 10, bb, w - 20, 2); g.fillStyle = '#c9a24a'; g.fillRect(x + 10, bb, Math.round((w - 20)*(1 - j.left/j.total)), 2); }}); }
-      this.pagedBlocks(g, 'queue', blocks, x, ly, w, y + h - 8);
-    }
+    this.pagedBlocks(g, 'forge_' + tab + (tab === 'work' ? (this.sel ? '_pc' : '_' + chipOf(m.ff) + '_' + whoOf(m.fw)) : ''), stickTitles(B), x, ly, w, y + h - 8 - FOOT);
+    foot();
     this.hits.push({x, y, w, h, fn: () => {}});
   }
   vaultSheet(g, x, y, w, h, closeBtn, para){

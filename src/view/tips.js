@@ -22,7 +22,7 @@ import { SIGHT_TIPS } from '../sim/sights.js';      // sights by the roads (iq-m
 import { TOGETHER_TIPS } from '../sim/together.js';      // guilds together (iq-m5-291)
 import { ROOM_TIPS } from '../sim/waitroom.js';      // the waiting room (iq-m5-291)
 import { HUNT_TIPS } from '../sim/hunts.js';
-import { NEXT_TIPS } from './nexttips.js';      // NEXT STOP made clear (iq-m5-334n)      // the beasts made usable (iq-m5-330)
+import { NEXT_TIPS, GEAR_LIST_TIPS } from './nexttips.js'; import { CHARTER_TIPS } from './charterparts.js';      // NEXT STOP made clear (iq-m5-334n)      // the beasts made usable (iq-m5-330)
 import { setTips } from '../sim/sets.js';
 import { TYPE_TIPS as HERO_TYPE_TIPS } from '../sim/types.js';
 import { NAMING_TIPS, LOOK_TIPS } from '../sim/naming.js';
@@ -231,6 +231,7 @@ export const TIPS = {
   seats: {title: 'The Company\'s seats', what: 'Room in the Company beside the four founders: a fifth seat at rank C, a sixth at rank A.', forWhat: 'One more hero in every fight, every conversation and every stay; the dungeons grow to match, and some grow larger and deeper.'},
   founder: {title: 'A founder', what: 'One of the four who founded the guild. They ride with the Company for good and cannot be swapped out.', forWhat: 'The Company\'s heart: their voices, their tales, their bonds.'},
   standIn: {title: 'Stand-ins', what: 'A hero who fills an empty seat in the Company.', forWhat: 'Only fills empty seats: the Company waits for its own wounded rather than replace them.'},
+  squadRoom: {title: 'Room for squads', what: 'How many squads the guild has, and how many it has room for. The Company is not one of them: it stands apart.', forWhat: 'The room comes from the Barracks (one squad, and one more for each of its first three tiers) and one more for each captain past those. A squad forms when three free heroes on the Squads job are at home.'},
   squads: {title: 'Squads', what: 'Parties of three or four heroes outside the Company, on the Squads job, each under a captain once the guild has a few.', forWhat: 'They work on their standing orders: contracts a touch under their level (never a Deathmark), quests of their own, the hall\'s watch, training. They pay their own wages and hand the guild a share.'},
   settings: {title: 'SETTINGS', what: 'How the screen behaves while the game is open: when the screensaver comes on, and whether the phone may lock itself.', forWhat: 'The screen is kept lit while you watch; these choose when it rests.'},
   textSize: {title: 'TEXT SIZE', what: 'How large the game draws its words, buttons and cards.', forWhat: 'Smaller fits more on a page where the screen has room (a Pro Max); larger is easier to read. Nothing is cut short, and buttons keep a thumb\'s tap.'},
@@ -336,7 +337,7 @@ export const TIPS = {
   craftsmen: {title: 'Town craftsmen', what: 'Hired builders from Greywater.', forWhat: 'Half again the gold; the work goes 70% faster.'},
   roomPerk: {title: 'Room perks', what: 'A lasting bonus a room earns from a met objective.', forWhat: 'Kept for good, on top of the room\'s tier.'},
   // forge
-  forge: {title: 'The forge', what: 'The hall\'s smithy: tempering, gems, reforging, sockets and new pieces by tier.', forWhat: 'Makes good gear better. Needs a smith: a hero on the Smith job, a journeyman or a master.'},
+  forge: {title: 'The forge', what: 'The hall\'s smithy: tempering, gems, reforging, sockets and new pieces by tier, in three tabs: WORK on a piece, MAKE something new, and THE FORGE itself.', forWhat: 'Makes good gear better. Needs a smith: a hero on the Smith job, a journeyman or a master.'},
   forgeQueue: {title: 'The forge\'s queue', what: 'Work waiting at the anvil, six jobs at most.', forWhat: 'Smiths work through it in order. Gear on a hero who is away waits for them.'},
   journeyman: {title: 'A journeyman', what: 'A hired smith who works the forge for a daily wage.', forWhat: 'Keeps the forge busy when no hero is on the Smith job.'},
   smiths: {title: 'Smiths', what: 'Whoever works the guild\'s forge.', forWhat: 'More and better smiths finish forge work faster; a master works twice as fast.'},
@@ -447,7 +448,7 @@ export function gemTip(q){
   if (!q || !GEMS[q.k]) return null; const G0 = GEMS[q.k], v = G0.v[q.t || 0], fam = q.k === 'onyx' ? (FAMILIES[q.fam] || FAMILIES.beast).plural : null;
   const what = q.k === 'onyx' ? `+${pc(v)} damage to ${fam}` : {dmg: `+${pc(v)} damage`, armour: `+${Math.round(v*1000)/10}% armour`, hp: `+${pc(v)} health`, crit: `+${Math.round(v*1000)/10}% critical chance`}[G0.st];
   return {title: `${GEM_TIER[q.t || 0]} ${G0.name}`, what: `A gem for a socket: ${what}.`, forWhat: (q.t || 0) < 2 ? `Set it in socketed gear, or fuse three of a kind into a ${GEM_TIER[(q.t || 0) + 1].toLowerCase()} one.` : 'The finest grade. Set it in socketed gear.',
-    how: `Dropped in Grade III and harder dungeons, found in towns, quests and the deep seam, or bought at a jeweller${(q.t || 0) ? `; or fused from three ${GEM_TIER[(q.t || 0) - 1].toLowerCase()} ones` : ''}. Set it on the forge's GEMS tab, or let the Steward.`, page: 'forge'};
+    how: `Dropped in Grade III and harder dungeons, found in towns, quests and the deep seam, or bought at a jeweller${(q.t || 0) ? `; or fused from three ${GEM_TIER[(q.t || 0) - 1].toLowerCase()} ones` : ''}. Set it from the forge's WORK tab with the piece chosen, fuse it on MAKE, or let the Steward.`, page: 'forge'};
 }
 for (const k of Object.keys(GEMS)) for (let t = 0; t < 3; t++) TIPS[`gem:${k}:${t}`] = gemTip({k, t, fam: 'undead'});
 for (const k of Object.keys(GEMS)) TIPS['gem:' + k] = Object.assign({}, gemTip({k, t: 0, fam: 'undead'}), {title: cap(GEMS[k].name)});
@@ -593,7 +594,7 @@ const HOW = {
   heals: 'It grows with the cleric\'s level and with Healing power on their gear.',
   kills: 'Counted by itself in every fight.',
   power: 'Deeper floors and harder grades drop stronger pieces; tempering at the forge adds 5% a time.',
-  stash: 'It fills by itself with upgrades from contracts, shops and couriers. Open STASH to lock, sell or salvage; raise the treasure room to hold more.',
+  stash: 'It fills by itself with upgrades from contracts, shops and couriers. Open STASH: an upgrade shows whose it is; tap a piece to give, keep, lock, sell or salvage it; raise the treasure room to hold more.',
   rarity: 'Rarer pieces come from harder grades and deeper floors, from better shops as standing grows, and from the forge (forged pieces are rare or better).',
   affix: 'Rolled when a piece is made. A reforge at the forge (tier 2) rerolls one: the one its wearer wants least, or the one you choose.',
   locked: 'Choose a piece in the STASH and tap LOCK. Each treasure room level adds two lock slots.',
@@ -668,6 +669,7 @@ const HOW = {
   seats: 'Raise the guild\'s rank: C opens the fifth seat, A the sixth. The Steward suggests who should fill a new seat; ADD, CHANGE or EMPTY it on the Company sheet. An empty seat stays empty.',
   founder: 'Nothing to do: they stay. While one mends, the fittest free hero stands in for them.',
   standIn: 'Comes by itself when a seat is empty: the fittest free hero, of the same calling first.',
+  squadRoom: 'Raise the Barracks a tier for more room, and keep heroes of level 20 with the knack for leading: each becomes a captain and brings room for one more squad. Fill it by putting free heroes on the Squads job on the HEROES list.',
   squads: 'Put heroes on the Squads job on the HEROES list. One squad and one more for each of the Barracks\' first three tiers; past those, one for each captain, as the beds allow. THE MUSTER BOARD shows them all.',
   settings: 'SETTINGS is under HELP on the Guild screen (GUILD at the bottom). Your choices are kept with the guild.',
   textSize: 'On SETTINGS (under HELP on the Guild screen) pick SMALL, STANDARD or LARGE. It is kept with the guild and takes effect at once.',
@@ -761,8 +763,8 @@ const HOW = {
   craftsmen: 'Choose HIRE TOWN CRAFTSMEN when you start the building work.',
   roomPerk: 'Accept the room\'s perk objective while it is being built, and meet it on a contract.',
   forge: 'Raise the Forge from BUILD on the HALL card, then open it from FORGE there or the hall map.',
-  forgeQueue: 'Order work on the forge\'s tabs; six jobs at most.',
-  journeyman: 'Hire one on the forge\'s SMITHS tab, for a daily wage.',
+  forgeQueue: 'Order work on the forge\'s WORK and MAKE tabs; six jobs at most, listed on its tab THE FORGE.',
+  journeyman: 'Hire one on the forge\'s tab THE FORGE, under SMITHS, for a daily wage.',
   smiths: 'Put a hero on the Smith job, hire a journeyman, or employ a master when one offers.',
   socket: 'Order SOCKET at the forge (tier 2).',
   temper: 'Order TEMPER at the forge (tier 1).',
@@ -876,6 +878,8 @@ export function tipOf(s){
 }
 addTips(SCENE_TIPS);
 addTips(NEXT_TIPS);
+addTips(GEAR_LIST_TIPS);      // THE STASH and THE FORGE made clear (iq-m5-334s)
+addTips(CHARTER_TIPS);      // THE CHARTER's tabs (iq-m5-334u)
 addTips(UPDATE_TIPS);
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS);

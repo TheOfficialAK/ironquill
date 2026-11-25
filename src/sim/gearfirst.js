@@ -69,7 +69,7 @@ export function stashPlan(g){ const ctx = stashCtx(g), out = new Map(), spares =
   return out; }
 /* the item card's line for why a piece is kept (view/hud.js stash) */
 const PLANS = new WeakMap();      /* (the stash's plan read for the card, once a change of the clock or the stash: never worked out every frame) */
-const planNow = g => { const S = g.stash || [], key = `${Math.floor((g.clock || 0)/75)}|${S.length}|${S.map(q => q.uid).join(',')}`, c = PLANS.get(g); if (c && c.key === key) return c.plan; const plan = stashPlan(g); PLANS.set(g, {key, plan}); return plan; };
+export const planNow = g => { const S = g.stash || [], key = `${Math.floor((g.clock || 0)/75)}|${S.length}|${S.map(q => q.uid).join(',')}`, c = PLANS.get(g); if (c && c.key === key) return c.plan; const plan = stashPlan(g); PLANS.set(g, {key, plan}); return plan; };
 export function keepLine(g, it, plan){ const W = (plan || planNow(g)).get(it.uid); if (!W) return null; const fst = W.who ? W.who.split(' ')[0] : '';
   const T = g.realm && g.realm.trip, away = !!(T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')) && inCompany(g, W.who || '');
   if (W.k === 'kept') return `Kept for ${fst}, by your choice.`;

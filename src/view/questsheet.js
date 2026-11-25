@@ -16,46 +16,60 @@ import { personById } from '../sim/life.js';
 import { portrait } from './portrait.js';
 import { commBlocks } from './commsheet.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
+import { hoursTo, fromOf } from './nextstop.js';
+import { placeName } from '../sim/company.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', SILVER = '#c8d0e0';
 const GROUP_COL = {pursuing: GOLD, inhand: GREEN, waiting: AMBER, offered: SILVER, past: FAINT};
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); title = titled(title, w, textWidth);
   if (title){ const tw = textWidth(title) + 16, tx = Math.round(x + (w - tw)/2); nine(g, 'plate', tx, y - 8, tw, 13, 4); T(g, title, tx + tw/2, y - 5, CREAM, 'center'); } }
-/* a small chip at the right: the reason a quest waits, or the day to answer by */
-function chipR(g, x, y, label, col){ const w = textWidth(label) + 8; g.fillStyle = '#121018'; g.fillRect(x - w, y - 2, w, 11); g.fillStyle = col; g.fillRect(x - w, y - 2, 2, 11); T(g, label, x - 4, y, col, 'right'); return w; }
-
 /* one entry of the log, tappable */
-function entryLine(e){
-  if (e.group === 'offered') return [e.terms && e.terms.length ? e.terms.slice(0, 2).join(', ') : null, e.due && e.due.date ? `answer by ${e.due.date}` : null].filter(Boolean).join(' · ') || e.now || '';
-  if (e.group === 'waiting' || (e.group === 'inhand' && e.state !== 'inhand' && e.target && (e.target.wait || e.target.far))) return (e.target && (e.target.wait || e.target.far)) || e.now || '';      // (a town quest held but waiting is in hand, saying why: iq-m5-317b)
-  if (e.group === 'past') return e.need || '';
-  return [e.now, e.due && e.due.date ? `before ${e.due.date}` : null].filter(Boolean).join(' · '); }
 const waitsIn = e => e.group === 'inhand' && e.state !== 'inhand' && e.target && (e.target.wait || e.target.far);
 const chipOf = e => e.group === 'waiting' || waitsIn(e) ? e.chip || 'WAITING' : e.group === 'pursuing' ? 'PURSUING' : e.group === 'offered' ? (e.due && e.due.word ? e.due.word.toUpperCase() : 'OFFERED') : e.group === 'past' ? (e.state === 'done' ? 'DONE' : e.state === 'dropped' ? 'GIVEN UP' : 'LAPSED') : e.state === 'inhand' ? 'ON IT NOW' : 'WHEN IT SUITS';
+
+/* the book's groups (iq-m5-334u; the menus' design signed off 25 Nov, the shared pattern M3 A): PURSUING, NEEDS YOUR
+   ANSWER (offered, or a choice waiting on its card), IN HAND, WAITING, then DONE AND GONE folded away. Read from the
+   log's own groups (sim/questlog.js); never a count of what is left */
+export const BOOK_GROUPS = [['pursuing', 'PURSUING', 'questGroup:pursuing'], ['answer', 'NEEDS YOUR ANSWER', 'questGroup:answer'], ['inhand', 'IN HAND', 'questGroup:inhand'], ['waiting', 'WAITING', 'questGroup:waiting'], ['past', 'DONE AND GONE', 'questGroup:past']];
+export const bookGroup = e => e.group === 'past' ? 'past' : e.group === 'pursuing' ? 'pursuing' : e.group === 'offered' || e.ask ? 'answer' : e.group === 'waiting' || waitsIn(e) ? 'waiting' : 'inhand';
+const KIND_SAY = {'THE STORY': 'The story', REGION: 'A tale of the region', 'NOBLE HOUSE': 'A noble house', 'THE CULT': 'The Cult', RIVALS: 'A rival guild', 'THE COMPANY': 'The Company\'s own'};      /* (a tale with no giver: what kind of tale) */
+const GROUP_BAR = {pursuing: GOLD, answer: SILVER, inhand: GREEN, waiting: AMBER, past: FAINT};
+/* the place a quest needs (or its giver's) and the hours there by the roads */
+function whereOf(G, e){ const t = e.target || {}, id = t.place || t.site || (e.giver && e.giver.place) || null; let name = e.where || (e.giver && e.giver.placeName) || null;
+  if (!name && id){ try { name = placeName(id); } catch (er) { name = null; } }
+  let hrs = null; if (id && e.group !== 'past'){ try { hrs = hoursTo(G, fromOf(G), id); } catch (er) { hrs = null; } }
+  return {name, hrs: hrs == null ? '' : hrs === 0 ? 'here' : hrs < 24 ? `${Math.max(1, Math.round(hrs))} h` : `${(hrs/24).toFixed(1)} days`}; }
+/* a row's three parts: the title, by-when on the right, the giver and the place with its hours below, and a third line
+   only with a reason it matters now */
+export function rowParts(G, e){
+  const k = bookGroup(e), W = whereOf(G, e);
+  const right = k === 'past' ? chipOf(e) : e.ask ? 'CHOOSE' : e.due && e.due.date ? `by ${e.due.date}` : k === 'answer' ? 'ACCEPT?' : e.due && e.due.none ? 'no limit' : '';
+  const who = e.giver ? e.giver.name : e.kind ? KIND_SAY[e.kind] || e.kind.charAt(0) + e.kind.slice(1).toLowerCase() : null;
+  const sub = [who, W.name, W.hrs].filter(Boolean).join(' · ');
+  const why = k === 'past' ? e.need || '' : e.ask ? 'A choice waits on its card.' : k === 'waiting' ? (e.target && (e.target.wait || e.target.far)) || '' : k === 'answer' ? (e.terms && e.terms.length ? `Offered: ${e.terms.slice(0, 2).join(', ')}.` : 'Offered: take it up or let it lapse.')
+    : e.state === 'inhand' ? 'The Company is on it now.' : e.due && e.due.late ? 'Late already.' : '';
+  return {k, right, sub, why}; }
 function entryBlock(h, g, x, w, e, back){
-  const head = [e.kind, e.giver ? e.giver.name : null].filter(Boolean).join(' · '), chip = chipOf(e);
-  const cw = textWidth(chip) + 14, hl = wrap(head, w - 30 - cw), tl = wrap(e.title, w - 28), nl = wrap(entryLine(e), w - 28), live = e.group !== 'past';
-  const ht = 4 + hl.length*10 + tl.length*10 + nl.length*10 + 4;
-  return {h: ht + 3, draw: by => {
-    g.fillStyle = e.group === 'pursuing' ? '#2a2418' : e.main && live ? '#241f17' : '#1c1924'; g.fillRect(x + 8, by, w - 16, ht);
-    g.fillStyle = GROUP_COL[e.group]; g.fillRect(x + 8, by, 2, ht);
-    hl.forEach((l, i) => h.tipT(g, l, x + 14, by + 3 + i*10, e.main ? GOLD : FAINT, 'left', i ? null : e.tip));
-    chipR(g, x + w - 12, by + 3, chip, GROUP_COL[e.group]); h.tipHit(x + w - 12 - cw, by, cw, 12, e.group === 'waiting' || waitsIn(e) ? 'questWait' : 'questGroup:' + e.group);
-    const y1 = by + 3 + hl.length*10; tl.forEach((l, i) => T(g, l, x + 14, y1 + i*10, e.main || e.group === 'pursuing' ? GOLD : live ? CREAM : DIM));
-    const y2 = y1 + tl.length*10; nl.forEach((l, i) => T(g, l, x + 14, y2 + i*10, live ? DIM : FAINT));
-    h.hits.push({x: x + 8, y: by + 12, w: w - 16, h: ht - 12, fn: () => h.open({k: 'quest', key: e.key, prev: back})}); }};
+  const G = h.guild, P = rowParts(G, e), live = e.group !== 'past', rw = P.right ? textWidth(P.right) + 10 : 0, RH = h.thumb ? Math.max(h.thumb(0, 28), 20) : 20;
+  const tl = wrap(e.title, w - 30 - rw), sl = P.sub ? wrap(P.sub, w - 30) : [], wl = P.why ? wrap(P.why, w - 30) : [];
+  const ht = Math.max(RH - 2, 4 + (tl.length + sl.length + wl.length)*10 + 3), col = P.k === 'answer' && e.ask ? GOLD : GROUP_BAR[P.k];
+  return {h: ht + 3, row: true, draw: by => {
+    g.fillStyle = P.k === 'pursuing' ? '#2a2418' : e.main && live ? '#241f17' : live ? '#1c1924' : '#17151d'; g.fillRect(x + 8, by, w - 16, ht);
+    g.fillStyle = col; g.fillRect(x + 8, by, 3, ht);
+    tl.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, e.main || P.k === 'pursuing' ? GOLD : live ? CREAM : DIM));
+    if (P.right) T(g, P.right, x + w - 14, by + 3, P.k === 'answer' ? GOLD : e.due && e.due.late ? AMBER : live ? DIM : FAINT, 'right');
+    const y1 = by + 3 + tl.length*10; sl.forEach((l, i) => T(g, l, x + 15, y1 + i*10, live ? DIM : FAINT));
+    const y2 = y1 + sl.length*10; wl.forEach((l, i) => T(g, l, x + 15, y2 + i*10, P.k === 'waiting' ? AMBER : P.k === 'answer' ? SILVER : FAINT));
+    h.hits.push({x: x + 8, y: by, w: w - 16, h: ht, fn: () => h.open({k: 'quest', key: e.key, prev: back}), tip: e.tip}); }};
 }
 /* the log as blocks, in its groups */
 export function questBlocks(h, g, x, w, back, place){
   const G = h.guild, here = e => !place || (e.giver && e.giver.place === place) || (e.target && e.target.place === place), log = questLog(G).filter(here), B = [];
-  const head = (t, sub, tip) => B.push({h: 16, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); if (sub) T(g, sub, x + 16 + textWidth(t), by + 3, FAINT); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+  const head = (t, tip) => B.push({h: 16, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
   const live = log.filter(e => e.group !== 'past');
-  if (!live.length){ head('QUESTS', '', 'quests'); B.push(h.tb(g, place ? 'Nothing in hand here. People ask the guild for help when the Company stays in their town.' : 'Nothing yet. People ask the guild for help when the Company stays in their towns, and the story comes with the guild\'s first days.', x + 10, w - 20, FAINT, 4, 'quests')); }
-  for (const [k, word] of GROUPS){ if (k === 'past') continue; const L = log.filter(e => e.group === k); if (!L.length) continue;
-    const sub = {inhand: 'the Steward fits these in', waiting: 'nothing to do yet', offered: 'answer, or let them lapse'}[k] || '';
-    head(word, textWidth(word) + textWidth(sub) + 26 <= w ? sub : '', 'questGroup:' + k);
-    for (const e of L) B.push(entryBlock(h, g, x, w, e, back)); }
-  if (!place) for (const b of commBlocks(h, g, x, w, () => { h.onGuild && h.onGuild(); }, {max: 3})) B.push(b);      // COMMISSIONS, the board's small work, after the quests (iq-m5-203)
+  if (!live.length){ head('QUESTS', 'quests'); B.push(h.tb(g, place ? 'Nothing in hand here. People ask the guild for help when the Company stays in their town.' : 'Nothing yet. People ask the guild for help when the Company stays in their towns, and the story comes with the guild\'s first days.', x + 10, w - 20, FAINT, 4, 'quests')); }
+  for (const [k, word, tip] of BOOK_GROUPS){ if (k === 'past') continue; const L = live.filter(e => bookGroup(e) === k); if (!L.length) continue;
+    head(word, tip); for (const e of L) B.push(entryBlock(h, g, x, w, e, back)); }
   const past = log.filter(e => e.group === 'past');
   if (past.length){      // done and lapsed quests folded away until asked for (the user, 1 Nov: they took up too much room); never a count
     const open = !!h.questPastOpen;
@@ -66,17 +80,23 @@ export function questBlocks(h, g, x, w, back, place){
   return B;
 }
 /* the one quest book (iq-m5-176, the UI redesign's C1; the user, 7 Nov, "all as proposed"): QUESTS, THE STORY, LEGENDS and
-   THE END GAME as tabs of one sheet (the journal's pages before). Opened by QUESTS on the Company's card, the pursued
-   banner, a keeper's card, THE STORY on the Guild screen (on its STORY tab) and a town's QUESTS HERE, where it is kept to
-   that town (m.place: its quests and legends; EVERY QUEST shows the whole book) */
-export const BOOK_TABS = [['quests', 'QUESTS', 'quests'], ['story', 'THE STORY', 'journal'], ['legends', 'LEGENDS', 'legends'], ['endgame', 'THE END GAME', 'endGame']];
+   THE END GAME as tabs of one sheet (the journal's pages before), and COMMISSIONS on a tab of their own (iq-m5-334u: they
+   took half the quests' page). Opened by QUESTS on the Company's card, the pursued banner, a keeper's card, THE STORY on
+   the Guild screen (on its STORY tab) and a town's QUESTS HERE, where it is kept to that town (m.place: its quests and
+   legends; EVERY QUEST shows the whole book) */
+export const BOOK_TABS = [['quests', 'QUESTS', 'quests'], ['comm', 'COMMISSIONS', 'commissions'], ['story', 'THE STORY', 'journal'], ['legends', 'LEGENDS', 'legends'], ['endgame', 'THE END GAME', 'endGame']];
+const SHORT_TAB = {story: 'STORY', endgame: 'END GAME', comm: 'COMMISS.'};
+/* the tabs as wide as the sheet allows: the full words, else the short ones */
+export function bookTabs(w, place){ const L = place ? BOOK_TABS.filter(t => t[0] !== 'comm') : BOOK_TABS, need = L0 => L0.reduce((a, t) => a + textWidth(t[1]) + 10, 0) + 4*(L0.length - 1);
+  if (need(L) <= w) return L; const S = L.map(t => [t[0], t[0] === 'comm' ? 'COMMISSIONS' : SHORT_TAB[t[0]] || t[1], t[2]]); if (need(S) <= w) return S; return L.map(t => [t[0], SHORT_TAB[t[0]] || t[1], t[2]]); }
 export function questsSheet(h, g, x, y, w, ht, closeBtn){
-  const m = h.modal, want = m.tab || m.page, pg = BOOK_TABS.some(t => t[0] === want) ? want : 'quests', place = m.place || null;      // (m.tab: the sheet's height eases between the tabs, as every sheet's)
+  const m = h.modal, place = m.place || null, TABS = bookTabs(w - 20, place), want = m.tab || m.page, pg = TABS.some(t => t[0] === want) ? want : 'quests';      // (m.tab: the sheet's height eases between the tabs, as every sheet's)
   panel(g, x, y, w, ht, place ? 'QUESTS HERE' : 'QUESTS'); closeBtn();
-  h.tabs(g, x + 10, y + 10, w - 20, BOOK_TABS, pg, k => { m.tab = k; m.page = null; }); const y1 = y + 32, h1 = ht - 32;
+  h.tabs(g, x + 10, y + 10, w - 20, TABS, pg, k => { m.tab = k; m.page = null; }); const y1 = y + 32, h1 = ht - 32;
   if (pg === 'story') h.storyPage(g, x, y1, w, h1);
   else if (pg === 'legends') h.legendsPage(g, x, y1, w, h1, place);
   else if (pg === 'endgame') h.endGamePage(g, x, y1, w, h1);
+  else if (pg === 'comm'){ const B = commBlocks(h, g, x, w, () => { h.onGuild && h.onGuild(); }); h.pagedBlocks(g, 'bookcomm', B, x, y1, w, y + ht - 8); }
   else { const B = questBlocks(h, g, x, w, m, place);
     if (place) B.push({h: 26, draw: by => { h.button(g, x + 10, by + 2, w - 20, 'EVERY QUEST', null); h.hits[h.hits.length - 1].fn = () => { m.place = null; }; h.hits[h.hits.length - 1].tip = 'quests'; }});
     h.pagedBlocks(g, 'quests', B, x, y1, w, y + ht - 8); }
