@@ -45,6 +45,9 @@ function saveState0(h, cloud){
       return {col: AMBER, problem: 'The connection is slow: the last save is still on its way to the cloud.', where: `Saved on this device; the cloud copy for ${who} lands when the upload finishes.${why ? ` The cloud said: ${why}.` : ''}`}; }
     if (st === 'RETRYING' && cloud.lastErr && /resource-exhausted/.test(String(cloud.lastErr.code))){ const why = cloud.errorLine;      /* (the cloud's own daily allowance: said as it is) */
       return {col: RED, problem: 'The cloud\'s allowance for today is used up: saved on this device.', where: `Saved on this device; the cloud copy for ${who} is tried again later.${why ? ` The cloud said: ${why}.` : ''}`}; }
+    if (st === 'RETRYING' && cloud.lastErr && cloud.lastErr.kind === 'lease'){      /* (iq-m5-334d: the device's hold on the guild refused, said as that, with the cloud's own words) */
+      const code = String(cloud.lastErr.code || '').replace(/^lease: /, '').replace(/^firestore\//, '').slice(0, 24), msg = cloud.lastErr.msg;
+      return {col: AMBER, problem: `This device's hold on the guild was refused${code ? ` (${code})` : ''}; asking again.`, where: `Saved on this device. Saves go to the cloud for ${who} once this device holds the guild again.${msg ? ` The cloud said: ${msg}.` : ''}`}; }
     if (st === 'RETRYING' && cloud.lastErr && cloud.lastErr.kind === 'read' && cloud.landedAt && Date.now() - cloud.landedAt < 600000){      /* (iq-m5-334a, the user's screenshot of 24 Nov: a read of the cloud's copy that failed was said as a save refused, red, while saves were landing: it is a read, said as one, amber) */
       const code = String(cloud.lastErr.code || '').replace(/^read: /, '').replace(/^firestore\//, '').slice(0, 24);
       return {col: AMBER, problem: `Reading the cloud's copy again${code ? ` (${code})` : ''}; your saves still reach the cloud.`, where: `Saved on this device and in the cloud for ${who}; the cloud's copy is being read again.`}; }

@@ -4,6 +4,9 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-334e', date: '25 Nov', lines: [
+    'When the cloud refuses this device\'s hold on the guild, the light says so in amber, in the cloud\'s own words.',
+  ]},
   {v: 'iq-m5-334d', date: '25 Nov', lines: [
     'Every great beast and giant redrawn far larger and finer: real limbs, hair, scales and faces, and seen from behind too.',
     'Each beast strikes in its own way: the boar gores, the mammoth rears, the gryphon rakes, the dragon lunges.',

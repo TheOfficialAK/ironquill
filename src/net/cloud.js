@@ -307,8 +307,12 @@ export class Cloud {
     if (!this.confirmed || !this.user) return;
     if (!this.leaseHeld && !force){ try { const s = await this.F.getDoc(this.leaseRef), L = s.exists() ? s.data() : null;      /* (a claim tried again after a failure: never over another device that took the guild meanwhile) */
       if (L && L.device !== DEVICE && L.until > Date.now()){ this.overlay = {kind: 'elsewhere'}; this.h.pause(true); return; } } catch (e) {} }
-    try { await this.F.setDoc(this.leaseRef, {device: DEVICE, until: Date.now() + LEASE_MS, at: this.F.serverTimestamp()}); this.leaseHeld = true; this.heard(); if (this.queued) this.flush(); }
-    catch (e){ note('lease', e.code || e.message); this.lastErr = {code: 'lease: ' + (e.code || e.message), at: Date.now(), kind: 'push'}; }
+    /* (iq-m5-334d, the user's light "(lease: invalid-argument)": a claim refused as invalid is tried once more with the
+       device's own clock in place of the server's stamp, and the cloud's own words are kept, said as a hold, not a save) */
+    const put = at => this.F.setDoc(this.leaseRef, {device: DEVICE, until: Date.now() + LEASE_MS, at});
+    try { try { await put(this.F.serverTimestamp()); } catch (e0){ if (!/invalid-argument/.test(String(e0 && (e0.code || e0.message)))) throw e0; note('lease', 'invalid-argument: ' + String(e0.message || '').slice(0, 200)); await put(Date.now()); }
+      this.leaseHeld = true; this.heard(); if (this.queued) this.flush(); if (this.lastErr && this.lastErr.kind === 'lease') this.lastErr = null; }
+    catch (e){ note('lease', (e.code || '') + ' ' + (e.message || '')); this.lastErr = {code: 'lease: ' + (e.code || e.message), msg: String(e.message || '').slice(0, 160), at: Date.now(), kind: 'lease'}; }
     // (13 Nov, the user: offline then online, the game never reconnected: a claim that failed offline left leaseHeld false,
     // and resume, the renewal and flush all waited on it for ever; a failed claim is tried again until it lands)
     clearTimeout(this.leaseTimer); this.leaseTimer = setTimeout(() => { if (!document.hidden && !this.overlay) this.claim(!this.leaseHeld && force); }, this.leaseHeld ? RENEW_MS : 10000);
