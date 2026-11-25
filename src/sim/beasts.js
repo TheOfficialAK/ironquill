@@ -25,6 +25,7 @@
    Hard but fair: nobody is lost; a hunt lost costs wounds of hours, mood and time. Seeded: each day's and hour's own stream,
    so the same guild gives the same beasts. Saves: g.realm.beasts starts empty and fills in as the guild reaches rank D. */
 import { rng, hashSeed } from './rng.js';
+import { heroName } from './names.js';
 import { whole } from './numfmt.js';
 import { DAY, HOUR, dayNo, rankIndex, renownFor, rankUp, siteById, gainXp, xpNeed, perLevel, weatherAt, capRarity, powerCap } from './realm.js';
 import { kindFor } from './forge.js';
@@ -163,7 +164,7 @@ function rivalDay(g, b, day, r){
 export function rivalKill(g, b, q, won, day, r, o){
   o = o || {}; const heroes = (q.heroes || []).slice().sort((a, c) => (c.lv || 1) - (a.lv || 1)).slice(0, 4);
   const lead = heroes[0] || {cls: 'knight'}, nm = beastName(b);
-  if (!o.helped) noteBeyond(g, {kind: 'beasthunt', seed: hashSeed('beasthunt', b.id, day) >>> 0, beast: b.kind, rival: q.name, party: heroes.map((h, i) => ({name: h.name || `${q.name.replace(/^The /, '')} ${['captain', 'blade', 'archer', 'sister'][i]}`, cls: h.cls, lv: h.lv || 1})),
+  if (!o.helped) noteBeyond(g, {kind: 'beasthunt', seed: hashSeed('beasthunt', b.id, day) >>> 0, beast: b.kind, rival: q.name, party: heroes.map((h, i) => ({name: h.name || heroName(rng(hashSeed('rivalhunter', q.name, b.id, i)), h.cls || 'knight', new Set()), cls: h.cls, lv: h.lv || 1})),      /* (their own names, not "Iron Wolves archer": iq-m5-334f; a stream of their own, cosmetic) */
     lv: TIERS[b.tier].lv, grade: TIERS[b.tier].grade, won, land: {terrain: 'farm', region: b.region}, where: (placeById(b.near) || {}).name || rgn(b.region), sub: `${q.name} hunt ${KINDS[b.kind].name}`,
     line: won ? `${q.name} brought down ${KINDS[b.kind].name}.` : `${q.name} went after ${KINDS[b.kind].name} and were driven off.`});
   if (!won){ const t = `${q.name} went after ${KINDS[b.kind].name} near ${(placeById(b.near) || {}).name || 'the roads'} and were driven off, carrying their wounded.`; rivalDeed(g, q, t, false); feed(g, t, {beast: b.id}); logB(g, t); return; }

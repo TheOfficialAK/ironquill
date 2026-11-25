@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-334f', date: '25 Nov', lines: [
+    'Another guild\'s hunt shows that guild\'s name on its party panel, and its hunters have names of their own.',
+    'In road and hunt scenes, first names sit over the health bars instead of whole names heaped together.',
+  ]},
   {v: 'iq-m5-334e', date: '25 Nov', lines: [
     'When the cloud refuses this device\'s hold on the guild, the light says so in amber, in the cloud\'s own words.',
   ]},
