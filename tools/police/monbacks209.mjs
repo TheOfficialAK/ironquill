@@ -4,7 +4,8 @@
 //          shows no face (none of the colours the front shows only in its face: eyes, sockets, a mouth, a mask, a hollow),
 //          a body's back changes what the front shows on its chest, stands on the front's feet and keeps within a few pixels
 //          of its outline from the anchor; every beast, crawler and swarm on its gait (and the Storm Roc) is said to read the
-//          same whichever way it goes (HERO_ART.backs.side) and has no back; every look the monster builder makes, every great
+//          same whichever way it goes (HERO_ART.backs.side) and has no back (but the great beasts and the brood-queen, which
+//          have their own, iq-m5-333b, and which the rig turns to); every look the monster builder makes, every great
 //          form and the M1 crypt's old looks resolve from behind (view/backs.js backLayers), and the rig takes the back for
 //          the monsters (view/rig.js buildLook: 'mon' and 'upright'); the knight's band 2 (and 3) differs in hue from band 1,
 //          front and back (a coloured brigandine under the steel, tools/art/heroes82.py ha)
@@ -62,7 +63,10 @@ export async function data(){
   const gaits = Object.keys(META).filter(n => /^(mq_|mc_|ms_|mgq_|mgc_)/.test(n) && !/_bk$/.test(n)).concat(['mg_crag_stormroc']);
   for (const n of gaits){
     if (!SIDE.test(n)) out.push(F('error', 'monbacks', `"${n}" is drawn side-on but HERO_ART.backs.side does not say it reads the same either way.`, 'tools/art/backs191.py'));
-    if (META[n + '_bk']) out.push(F('error', 'monbacks', `"${n}" is side-on yet has a back drawn: the rig never turns it.`, ART));
+    // (iq-m5-333b: the great beasts and the brood-queen are drawn from behind too, tools/art/beasts333b.py, and the rig
+    // turns them to it walking away up the screen, view/rig.js; every other beast keeps side-on with no back)
+    if (META[n + '_bk'] && !/^(mgq_wb_|mgc_wb_|mgc_gb_)/.test(n)) out.push(F('error', 'monbacks', `"${n}" is side-on yet has a back drawn: the rig never turns it.`, ART));
+    if (!META[n + '_bk'] && /^(mgq_wb_|mgc_wb_|mgc_gb_)/.test(n)) out.push(F('error', 'monbacks', `The great beast "${n}" has no back drawn (tools/art/beasts333b.py).`, 'tools/art/beasts333b.py'));
     if (!/^mg_/.test(n) && !RD.GAITS.includes(RD.familyOf([n]))) out.push(F('error', 'monbacks', `"${n}" is not on a gait (view/rigdata.js familyOf) though it has no back.`, 'src/view/rigdata.js'));
   }
   // every look the monster builder makes resolves from behind
@@ -77,6 +81,7 @@ export async function data(){
   if (looks.length < 60) out.push(F('error', 'monbacks', `Only ${looks.length} monster looks found in src/sim/monsters.js: the check no longer reads them.`, 'tools/police/monbacks209.mjs'));
   const rig = read('src/view/rig.js');
   if (!/fam === 'mon' \|\| fam === 'upright'\) \? backLayers\(bodyN\)/.test(rig)) out.push(F('error', 'monbacks', 'The rig no longer takes the monsters\' drawn backs (buildLook: backLayers for \'mon\' and \'upright\').', 'src/view/rig.js'));
+  if (!/L\.gait && META\[layers\[0\] \+ '_bk'\] && viewOf\(/.test(rig)) out.push(F('error', 'monbacks', 'The rig no longer turns a great beast to its own back walking away (rigDraw0: a gait look with a \'_bk\', iq-m5-333b).', 'src/view/rig.js'));
   // the knight's band 2 against band 1, front and back: a hue of its own over the chest
   const RARS = ['unc', 'rar', 'epi', 'leg', 'anc'];
   const chest = (names) => { const hs = []; let n = 0;

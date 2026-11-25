@@ -59,6 +59,9 @@ export function familyOf(layers){
 /* a child (iq-m5-082): a shorter figure about 21 px tall with a head of six rows; the person's regions lower */
 FAMILY.child = {head: -16, arm: [4, -14, -7], pivot: [3.5, -13.5], back: [-4, -14, -7], legs: -6, split: -1, sitDrop: 2, kneel: 3, hand: [6, -8], far: [-3.5, -6], near: [4, -6]};
 export const GAITS = ['quad', 'horse', 'bird', 'crawl', 'swarm'];
+/* which blow each great beast and the brood-queen strike with (iq-m5-333b; its back '_bk' the same), else the bite */
+export const BEAST_ATK = {mgq_wb_thornback: 'gore', mgq_wb_wealdfather: 'gore', mgq_wb_rimehorn: 'rear', mgq_wb_behemoth: 'charge', mgq_wb_gryphon: 'rake', mgq_wb_greymaw: 'bite',
+  mgc_wb_mirecoil: 'lunge', mgq_wb_dragon: 'lunge', mgc_gb_brood: 'lunge'};
 
 /* how each calling swings what it holds (KIT in sim/items.js): the attack's style by the weapon's kind; the paired
    weapons of the berserker and the rogue alternate hands; a bard's songs are strummed on the lute; ranged callings
@@ -110,7 +113,15 @@ export const ATTACKS = {
   // a beast's roar or a berserker's war cry: head back, arms out
   roar: {dur: .5, keys: [K(0, {hd: [-1, -1], ar: [-1.4, 0, -1], bk: [-1, -2], g: [0, -1]}), K(.6, {hd: [-1, -1], ar: [-1.4, 0, -1], bk: [-1, -2]}), K(1, {})]},
   // a beast's lunge and bite
-  bite: {dur: .4, keys: [K(0, {g: [-1, 0]}), K(.25, {g: [4, 0], hd: [1, 1]}), K(.5, {g: [3, 0], hd: [1, 1]}), K(1, {})]}
+  bite: {dur: .4, keys: [K(0, {g: [-1, 0]}), K(.25, {g: [4, 0], hd: [1, 1]}), K(.5, {g: [3, 0], hd: [1, 1]}), K(1, {})]},
+  // the great beasts' own blows (iq-m5-333b, view only; BEAST_ATK picks one by the beast's art): a boar's or a stag's
+  // gore, head down and driven up through the foe; a mammoth rearing and coming down on its forefeet; a charge with the
+  // whole weight behind it; a gryphon's leap and rake; a serpent's or a dragon's neck drawn back and struck
+  gore: {dur: .5, keys: [K(0, {g: [-1, 0], hd: [1, 2]}), K(.3, {g: [-2, 0], hd: [1, 3]}), K(.5, {g: [4, 0], hd: [3, -2], la: [1, 0]}), K(.7, {g: [3, 0], hd: [2, -3]}), K(1, {})]},
+  rear: {dur: .6, keys: [K(0, {g: [-1, -1], hd: [0, -1]}), K(.3, {g: [-2, -3], hd: [-1, -4], la: [0, -5]}), K(.55, {g: [2, 1], hd: [2, 1], la: [2, 0]}), K(.7, {g: [2, 1], hd: [1, 1], la: [1, 0]}), K(1, {})]},
+  charge: {dur: .55, keys: [K(0, {g: [-2, 0], hd: [0, 1]}), K(.35, {g: [5, 0], hd: [2, 1], la: [2, 0], lb: [3, 0]}), K(.6, {g: [4, 0], hd: [2, 0], la: [1, 0], lb: [2, 0]}), K(1, {})]},
+  rake: {dur: .5, keys: [K(0, {g: [-1, 1], hd: [0, 1]}), K(.3, {g: [4, -3], hd: [2, -2], la: [3, -4]}), K(.55, {g: [4, 0], hd: [2, 1], la: [3, 0]}), K(1, {})]},
+  lunge: {dur: .45, keys: [K(0, {g: [-1, 0], hd: [-3, -1]}), K(.3, {g: [-1, 0], hd: [-4, -2]}), K(.5, {g: [2, 0], hd: [5, 2]}), K(.7, {g: [1, 0], hd: [4, 2]}), K(1, {})]}
 };
 /* a fight drawn less frantic (14 Nov, the user: "can fight animations be slowed by 15%?"): every attack and cast above,
    the wind-up's window before a blow (view/rig.js), and the fight's effects (swings, hits, casts, the foes' moves,

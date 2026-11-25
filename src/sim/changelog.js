@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-333d', date: '25 Nov', lines: [
+    'Every great beast and giant redrawn as a large, weighty creature with real light and shade, seen from behind too.',
+    'Each beast strikes in its own way: the boar gores, the mammoth rears, the gryphon rakes, the dragon lunges.',
+  ]},
   {v: 'iq-m5-333c', date: '24 Nov', lines: [
     'In dungeons, the Company\'s names sit over their health bars, not under them.',
   ]},

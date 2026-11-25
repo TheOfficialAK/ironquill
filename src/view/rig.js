@@ -22,7 +22,7 @@ import { backLayers } from './backs.js';
 import { DEPTH, lit } from '../gfx/depth.js';
 import { PixelLru } from '../gfx/lru.js';
 import { BUILDS } from './herolook.js';
-import { PROP, squatY, FAMILY, familyOf, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE } from './rigdata.js';
+import { PROP, squatY, FAMILY, familyOf, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK } from './rigdata.js';
 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
 const WEAP = /^(hw_|mw_)/, OFF = /^ho_/;
@@ -53,6 +53,7 @@ export const RIG_BUDGET = {ms: 2, left: 2, at: -1};
 const spend = () => { if (globalThis.__IQ_RIG_NOBUDGET) return true; const f = globalThis.__IQ_FRAMEN != null ? globalThis.__IQ_FRAMEN : Math.floor(performance.now()/16); if (f !== RIG_BUDGET.at){ RIG_BUDGET.at = f; RIG_BUDGET.left = RIG_BUDGET.ms; } return RIG_BUDGET.left > 0; };      /* (main.js counts the frames drawn) */
 const lum = (d, i) => .3*d[i] + .59*d[i + 1] + .11*d[i + 2];
 const keyOf = layers => layers.join('|') + (layers.build && layers.build !== 'normal' ? '~' + layers.build : '') + (layers.fit && layers.fit.length ? '^' + layers.fit.join(',') : '');      // (a hero's fittings, iq-m5-189)
+const GBK = new Map();      // a great beast's back as its own layers (iq-m5-333b)
 function lookOf(layers){
   const key = keyOf(layers); let L = LOOKS.get(key); if (L !== undefined) return L;
   L = null; try { L = buildLook(layers, key, layers.build); } catch (e) { L = null; if (globalThis.__IQ_RIGERR) globalThis.__IQ_RIGERR.push(String(e && e.stack || e)); }      // (a tool may ask what failed)
@@ -475,6 +476,9 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   if (!L) return null;
   LOOKS.touch(L.key, L);      // (drawn from the array's own memo: kept fresh in the looks' cache, and counted in its budget again if it had been let go, iq-m5-325)
   o = o || {}; const s = stateOf(e, now), flip = fc < 0, A = e.anim || {}, moving = !!o.moving;
+  // a great beast seen from behind (iq-m5-333b): walking away up the screen it is drawn from its own back ('<name>_bk',
+  // tools/art/beasts333b.py), cut on its gait as its front is; every other beast keeps side-on
+  if (L.gait && META[layers[0] + '_bk'] && viewOf(s, e, o.dx || 0, o.dy || 0, now, moving) === 'back'){ let B = GBK.get(layers[0]); if (!B){ B = [layers[0] + '_bk']; GBK.set(layers[0], B); } const LB = LOOKS.has(keyOf(B)) || spend(now) ? lookOf(B) : null; if (LB) L = LB; }
   // a crowd (townsfolk, the household, nurses: L.crowd) walks on four of the six steps and breathes on two, so a great
   // city's hundreds of people want a third as many frames painted (view/rig.js RIG_BUDGET); since iq-m5-195 it is seen
   // from behind too, from its true back, walking up the screen (a look with only the old covered face keeps to the front)
@@ -485,8 +489,8 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     if (crowd && (name === 'walk' || name === 'run')) i = [0, 0, 2, 3, 3, 5][i]; else if (crowd && name === 'idle') i = i < 2 ? 0 : 1; pk += name + i; return C[i]; };
   const walkPh = ((A.walk || 0)*5.5/(2*Math.PI)) % 1, SD = strideNow(s, e, L, o, sc, moving, now);      // (the stride by the ground covered, iq-m5-154; walkPh only where nothing says where the figure is drawn)
   if (L.gait){
-    const ak = (now - s.atk)/ATTACKS.bite.dur;
-    if (ak >= 0 && ak < 1 && !e.downed){ const i = Math.min(ATK_FRAMES - 1, Math.floor(ak*ATK_FRAMES)); P = atPose(ATTACKS.bite, (i + .5)/ATK_FRAMES); pk = 'bite' + i; }
+    const blow = ATTACKS[BEAST_ATK[layers[0].replace(/_bk$/, '')] || 'bite'], bn = BEAST_ATK[layers[0].replace(/_bk$/, '')] || 'bite', ak = (now - s.atk)/blow.dur;      // (a great beast's own blow, iq-m5-333b)
+    if (ak >= 0 && ak < 1 && !e.downed){ const i = Math.min(ATK_FRAMES - 1, Math.floor(ak*ATK_FRAMES)); P = atPose(blow, (i + .5)/ATK_FRAMES); pk = bn + i; }
     else if (SD){ const b = L.fam === 'horse' ? 0 : SD.at.bob; P = {g: [0, -b], nolegs: 1}; pk = 'gS' + b; }      // striding: the legs drawn apart (iq-m5-154)
     else if (moving) P = cyc(speed > 3.2 ? 'run' : 'walk', 4, L.fam === 'horse' ? walkPh*1.4 : walkPh*2);      // (the tables are read, never written: no copies a draw)
     else if (L.fam === 'bird' && (A.work === 'browse' || Math.sin(now*.9 + s.ph) > .82)) P = cyc('peck', 4, (now*1.6 + s.ph) % 1);
