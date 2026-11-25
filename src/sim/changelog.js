@@ -4,10 +4,13 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
-  {v: 'iq-m5-335h', date: '25 Nov', lines: [
+  {v: 'iq-m5-335j', date: '25 Nov', lines: [
     'The ledger, household, couriers, other guilds and noble houses lead with what matters now, then plain groups.',
     'Other guilds grouped by how they stand with yours, your guild first; each house says what its next favour gives.',
     'HUNTS opened from the map now lights the tab it came from.',
+  ]},
+  {v: 'iq-m5-335i', date: '25 Nov', lines: [
+    'A lodging\'s build offer now says its reward: one extra bed in the hall.',
   ]},
   {v: 'iq-m5-335g', date: '25 Nov', lines: [
     'Boats look as fast as they go: a bow wave and a widening wake, strong downstream, slight upstream, longest at sea.',
