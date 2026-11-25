@@ -30,7 +30,7 @@ import { stayHours, placeById, PLACES, WALK_PX } from './world.js';
 import { questSites, purposeWords } from './life.js';
 import { questTitle } from './questlog.js';
 import { questOpts, lairBoss, qdDepart } from './questdungeons.js';
-import { legAt, modeName, withNights, hourOfClock, planAround, planTrip } from './travel.js';
+import { legAt, modeName, withNights, hourOfClock, planAround, journeyPlan } from './travel.js';
 const hourOfDay = g => ((g.clock || 0) % DAY) / HOUR;
 import { directorRoster, championSpec, siteBosses, FAMILIES } from './monsters.js';
 import { tenantsOf } from './refill.js';
@@ -309,8 +309,8 @@ function pointOn(P, l){ const seg = []; let tot = 0; for (let i = 1; i < P.lengt
 function turnFor(g, T, place){
   const P = T.path; if (!P || P.length < 2) return false; const l = legAt(T.legs || [], movedFrac(T, g.clock)).l, here = pointOn(P, Math.max(0, Math.min(1, l)));
   let best = null; for (const road of ROADS) for (let k = 0; k + 1 < road.length; k++){ const a = NODES[road[k]], b = NODES[road[k + 1]]; if (!a || !b) continue; const d = segDist(here, a, b); if (!best || d < best.d) best = {u: road[k], v: road[k + 1], d}; }
-  if (!best) return false; const to = placeNode(place), end = placePt(place), paid = ((g.charter || {}).purse || 'Arm') !== 'Save' && (g.gold || 0) >= 40;
-  let plan = null; for (const J of [best.u, best.v]){ const q = planTrip(g, J, to, paid, priceScale(g), here, end) || planTrip(g, J, to, false, 1, here, end); if (q && (!plan || q.hours < plan.hours)) plan = q; }
+  if (!best) return false; const to = placeNode(place), end = placePt(place);
+  let plan = null; for (const J of [best.u, best.v]){ const q = journeyPlan(g, J, to, priceScale(g), here, end); if (q && (!plan || q.hours < plan.hours)) plan = q; }
   if (!plan || plan.pts.length < 2) return false;
   const raw = Object.assign(plan.pts.map(q => q.slice()), {hours: Math.max(.3, plan.hours), legs: plan.legs, fare: plan.fare}), path = withNights(raw, hourOfDay(g)), hours = legHours(g, path), site = siteById(place);
   const base = {phase: 'out', from: T.phase === 'back' ? 'hall' : T.dest || T.site || T.from, party: T.party, carry: T.carry || [], stand: T.stand || {}, start: g.clock, end: g.clock + hours*HOUR, events: [], mods: T.mods || {}, path, legs: path.legs || null, changed: true};

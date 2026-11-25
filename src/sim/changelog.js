@@ -4,6 +4,9 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-334c', date: '25 Nov', lines: [
+    'Under the Save Purse the Company takes the coach or boat when the fare is a trifle and it saves real time; a dungeon\'s road line says how it goes and why.',
+  ]},
   {v: 'iq-m5-334b', date: '25 Nov', lines: [
     'The save light no longer says a save failed when only a read of the cloud\'s copy did: amber, and it clears itself.',
   ]},
