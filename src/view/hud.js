@@ -2278,12 +2278,12 @@ export class Hud {
     this.tipT(g, 'GUILD', x + 22, ly, FAINT, 'left', 'rivals'); COLS.forEach(([t, tip], i) => this.tipT(g, t, cx[i], ly, FAINT, 'right', tip)); ly += 11;
     if (m.pg.ranks == null) m.pg.ranks = -1;             // first open: the page with the guild on it
     if (!rows.length){ para('No guild has a clear to measure yet.', x + 10, ly, w - 20, FAINT); this.hits.push({x, y, w, h, fn: () => {}}); return; }
-    const blocks = rows.map((r, i) => { const nl = wrap(r.name, nameW); return {h: nl.length*10 + 1, draw: by => {
-      if (r.you){ g.fillStyle = '#2c2839'; g.fillRect(x + 6, by - 2, w - 12, nl.length*10 + 1); }
+    const blocks = rows.map((r, i) => { const nl = wrap(r.name, nameW), RH = Math.max(nl.length*10 + 1, this.thumb(0, 28)), oy = Math.floor((RH - nl.length*10)/2); return {h: RH, draw: by0 => { const by = by0 + oy;      /* (every row one height, its words in the middle: the guild's own row, with nothing to tap, sat short and drew its neighbours close; iq-m5-334j) */
+      if (r.you){ g.fillStyle = '#2c2839'; g.fillRect(x + 6, by0 + 1, w - 12, RH - 2); }
       T(g, String(i + 1), x + 18, by, FAINT, 'right'); if (r.you) flagAt(g, x + 21, by - 1, heraldryOf(this.guild), guildCols(this.guild), 4, 6); else if (r.banner) flagAt(g, x + 21, by - 1, {div: 'plain', em: r.banner.charge || 'quill'}, r.banner.cols, 4, 6);      // each guild's banner (the guild's own design, iq-m5-066e)
       nl.forEach((l, j) => T(g, l, x + 30, by + j*10, r.you ? GOLD : r.stand <= -20 ? '#ff9a8a' : r.stand >= 20 ? GREEN : CREAM));
       COLS.forEach(([, , f], c) => T(g, f(r), cx[c], by, DIM, 'right'));
-      if (!r.you) this.hits.push({x: x + 6, y: by - 2, w: w - 12, h: nl.length*10 + 1, fn: () => this.open({k: 'rival', id: r.id, prev: m}), tip: 'rivals'}); }}; });
+      if (!r.you) this.hits.push({x: x + 6, y: by0, w: w - 12, h: RH, fn: () => this.open({k: 'rival', id: r.id, prev: m}), tip: 'rivals'}); }}; });
     if (m.pg.ranks < 0){ const room = y + h - 22 - ly - 26; let hh = 0, pg = 0; rows.forEach((r, i) => { if (hh + blocks[i].h > room && hh){ pg++; hh = 0; } hh += blocks[i].h; if (i === Math.max(0, me)) m.pg.ranks = pg; }); if (m.pg.ranks < 0) m.pg.ranks = 0; }
     this.pagedBlocks(g, 'ranks', blocks, x, ly, w, y + h - 22);
     para('Green: friendly. Red: hostile. Tap a guild for its page.', x + 10, y + h - 16, w - 20, FAINT);
