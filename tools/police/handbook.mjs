@@ -91,6 +91,13 @@ export async function pages(H, T, words, o){ o = o || {}; const out = [], hb = '
   words = words || ((where, v, key) => { if (/\btap a building\b/i.test(v) || COUNTS.test(v) || /\.\.\.|…/.test(v)) out.push(F('error', 'how', `${key} breaks the handbook's wording rules.`, where)); });
   if (!list.length || list[0].id !== 'play') out.push(F('error', 'handbook', 'The handbook does not start with "How Ironquill plays".', hb));
   if (!o.pages && list.findIndex(p => p.qa) !== 1) out.push(F('error', 'handbook', 'Common questions is not the second page of the contents.', hb));
+  // the contents by need (iq-m5-334p): every page but Common questions in exactly one group, every group short and naming
+  // only real pages, so any page is two taps from the contents
+  if (!o.pages && H.HB_GROUPS){ const seen = new Map();
+    for (const G of H.HB_GROUPS){ if (!G.pages.length || G.pages.length > 16) out.push(F('error', 'handbook', `The handbook's group ${G.name} holds ${G.pages.length} pages (one to sixteen: short).`, hb));
+      for (const id of G.pages){ if (!H.pageById(id)) out.push(F('error', 'handbook', `The handbook's group ${G.name} names a page "${id}" that does not exist.`, hb));
+        if (seen.has(id)) out.push(F('error', 'handbook', `The page "${id}" stands in two of the handbook's groups (${seen.get(id)}, ${G.name}).`, hb)); seen.set(id, G.name); } }
+    for (const p of list) if (!p.qa && !seen.has(p.id)) out.push(F('error', 'handbook', `The page "${p.title}" stands in none of the handbook's groups: the contents cannot reach it.`, hb, 'Add its id to a group in HB_GROUPS (src/view/handbook.js).')); }
   for (const g of H.GO_SHEETS) if (!S.SHEETS[g]) out.push(F('error', 'handbook', `GO THERE may open "${g}", which is not in the table of sheets.`, hb));
   for (const g of H.GO_TABS) if (!S.TABS.includes(g)) out.push(F('error', 'handbook', `GO THERE may open the tab "${g}", which the tab bar lacks.`, hb));
   const text = (label, p, v, end) => { const s = String(v || '').trim();

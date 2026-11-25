@@ -43,8 +43,14 @@ export async function stat(){
     if (d > 3) out.push(F('error', 'sheets', `'${k}' is ${d} taps from the tab bar: three at most for anything.`, at, 'Give it a way in from a sheet nearer the tab bar (and its row a from that says so).'));
     else if (S.SHEETS[k].often && d > 2) out.push(F('error', 'sheets', `'${k}' is used often but ${d} taps from the tab bar: two at most.`, at)); }
   // the Guild screen's tiles: each opens a sheet with a row reached from the Guild screen
-  for (const t of S.GUILD_TILES || []){ const R = S.SHEETS[t[0]]; if (!R) out.push(F('error', 'sheets', `The Guild screen's ${t[1]} tile opens '${t[0]}', which has no row.`, at));
-    else if (!(R.from || []).includes('guild')) out.push(F('error', 'sheets', `The Guild screen's ${t[1]} tile opens '${t[0]}', whose row does not say the Guild screen opens it.`, at)); }
+  // (iq-m5-334p, the tiles grouped down: a tile on the Guild screen itself, GUILD_TOP or a group that opens one sheet, is
+  // opened from 'guild'; a tile on a group's own sheet from 'guildgroup'; every tile stands in exactly one place)
+  for (const t of S.GUILD_TILES || []){ const R = S.SHEETS[t[0]], where = S.groupOfTile ? S.groupOfTile(t[1]) : 'top', G = S.guildGroup && S.guildGroup(where), opener = where === 'top' || (G && G.open) ? 'guild' : 'guildgroup';
+    if (!where) out.push(F('error', 'sheets', `The Guild screen's ${t[1]} tile stands in no group and not on the screen itself.`, at));
+    if (!R) out.push(F('error', 'sheets', `The Guild screen's ${t[1]} tile opens '${t[0]}', which has no row.`, at));
+    else if (!(R.from || []).includes(opener)) out.push(F('error', 'sheets', `The Guild screen's ${t[1]} tile opens '${t[0]}', whose row does not say ${opener === 'guild' ? 'the Guild screen' : 'a group of the Guild screen'} opens it.`, at)); }
+  for (const G of S.GUILD_GROUPS || []) for (const n of (G.tiles || []).concat(G.open ? [G.open] : [])) if (!S.guildTile(n)) out.push(F('error', 'sheets', `The Guild screen's group ${G.name} names a tile ${n} that is not in GUILD_TILES.`, at));
+  if (S.GUILD_GROUPS){ const seen = new Map(); for (const n of (S.GUILD_TOP || []).concat(...S.GUILD_GROUPS.map(G => (G.tiles || []).concat(G.open ? [G.open] : [])))){ if (seen.has(n)) out.push(F('error', 'sheets', `The Guild screen's ${n} tile stands in two places.`, at)); seen.set(n, 1); } }
   const deep = rows.filter(([, d]) => d != null).sort((a, b) => b[1] - a[1]), by = {};
   for (const [k, d] of deep) (by[d] = by[d] || []).push(k);
   out.push(F('info', 'sheets', `${rows.length} sheets and ${Object.keys(S.SCENES).length} scenes in the table. Taps from the tab bar today: ${Object.keys(by).sort((a, b) => b - a).map(d => `${d}: ${by[d].join(', ')}`).join('; ')}.`, at, `Within the budgets: ${rows.filter(([k]) => S.SHEETS[k].often).length} sheets used often at two taps or fewer, every sheet at three or fewer.`));

@@ -47,7 +47,7 @@ export const UPDATE_TIPS = {
   version: {title: 'The version', what: 'The build of the game this device is running. Tap it to look for a newer one.', forWhat: 'Getting a new build without removing the app from the Home Screen.',
     how: 'Tap the version (at the foot of the start page, or on SETTINGS). UP TO DATE: you have the newest. Otherwise the guild is saved, here and to the cloud, and the game reloads into the new build. Not while time away is being settled.', page: 'time'},
   changelog: {title: 'What\'s new', what: 'A short list of the newest updates: when each came and what it brought, newest first.', forWhat: 'Keeping track of what changed in the game, and when.',
-    how: 'Tap WHAT\'S NEW beside the version on SETTINGS (a Guild screen tile). The newest five updates are kept; each new one goes at the top.', page: 'time'}};      /* (iq-m5-315) */
+    how: 'Tap WHAT\'S NEW beside the version on SETTINGS (under HELP on the Guild screen). The newest five updates are kept; each new one goes at the top.', page: 'time'}};      /* (iq-m5-315) */
 /* the plate: the version (or what a tap is doing) in plain letters on a thin frame, its tap a thumb's height (th, ui units)
    centred on it; hits: where the caller keeps its taps */
 export function versionPlate(g, cx, y, th, hits, fn, text, textWidth){ const s = versionWords(), tw = textWidth(s), w = Math.max(64, tw + 16), h = 14, x = Math.round(cx - w/2); y = Math.round(y);

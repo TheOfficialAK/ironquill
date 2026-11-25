@@ -44,6 +44,8 @@ const STATES = [
   ['lair-door', `q.hud.modal = null; q.hud.banner = null; q.hud.toast = null; const r = q.run; r.state = 'run'; r.bossName = r.bossName || 'The Bone Warden'; r.door = {t: 8, call: {word: 'grim', back: true}, odds: .41}; r.doorPick = null; r.doorAt = null; q.hud.doorAsk = null; await new Promise(z => setTimeout(z, 300));`],
   ['lair-door-ask', `q.hud.modal = null; q.hud.banner = null; q.hud.toast = null; const r = q.run; r.state = 'run'; r.bossName = r.bossName || 'The Bone Warden'; r.door = {t: 8, call: {word: 'grim', back: true}, odds: .41}; r.doorPick = null; r.doorAt = null; q.hud.doorAsk = 'back'; await new Promise(z => setTimeout(z, 300));`],      // (the confirmation a press asks first, iq-m5-330c)
   ['guild', `if (q.run) q.run.door = null; q.hud.open({k: 'guild'}); q.guild.charter.edicts = ['servants', 'cleric', 'potions']; q.hud.edictInfo = 'Clear servants first: Kill a boss\\'s summoned servants before the boss.';`],
+  ['guild-group', `q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'guildgroup', grp: 'run', prev: q.hud.modal});`],      // a group of the Guild screen's tiles (iq-m5-334p)
+  ['guild-group-help', `q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'guildgroup', grp: 'help', prev: q.hud.modal});`],
   ['roster', `q.hud.open({k: 'roster'});`],
   ['hall', `const G = q.guild; G.gold = 9000; G.materials = {scrap: 40, dust: 20, essence: 4, ember: 1}; G.rooms = {barracks: 1, tavern: 2, vault: 1}; if (!G.project){ const m = await import('/src/sim/hall.js'); m.startProject(G, 'infirmary', {materials: true}); G.project.objectives[0].accepted = true; } q.hud.open({k: 'build', back: 'hallmap'});`],
   ['room', `q.hud.open({k: 'room', id: 'archive'});`],
@@ -379,6 +381,8 @@ const STATES = [
   ['handbook', `q.hud.open({k: 'handbook', back: 'hallmap'});`],
   ['handbook-p2', `q.hud.open({k: 'handbook', back: 'hallmap'}); q.hud.modal.pg = {hb_contents: 1};`],
   ['handbook-play', `q.hud.open({k: 'handbook', page: 'play', back: 'hallmap'});`],
+  ['handbook-group', `q.hud.open({k: 'handbook', grp: 'world', back: 'hallmap'});`],      // a group of the contents (iq-m5-334p)
+  ['handbook-group-guild', `q.hud.open({k: 'handbook', grp: 'guild', back: 'hallmap'});`],
   ['handbook-skills', `q.hud.open({k: 'handbook', page: 'skills', back: 'realm'});`],
   ['handbook-vault', `q.hud.open({k: 'handbook', page: 'vault', back: 'hallmap'});`],
   ['handbook-endgame', `q.hud.open({k: 'handbook', page: 'endgame', back: 'hallmap'});`],
@@ -692,7 +696,10 @@ const STATES = [
               else if (now && SH.isSheetKind(now.k)){ const want = 'BACK TO ' + SH.nameOf(now); if (F.label !== want) nav.push(`the bar on '${M.k}' says ${F.label} but goes to '${now.k}' (${want})`); }
               else if (F.label !== 'CLOSE') nav.push(`the bar on '${M.k}' says ${F.label} but goes to ${now ? 'the scene ' + now.k : 'the screen behind'}`); } }
           // the Guild screen's tiles (iq-m5-176, D1): each drawn, and pressed, opens the sheet it names
-          if (SH && shown && M.k === 'guild' && SH.GUILD_TILES) for (const t of SH.GUILD_TILES){ let hit = q.hud.hits.find(z => z.tip === t[3] && z.fn && z.w > 60);
+          // (iq-m5-334p, grouped down: on the Guild screen the top tiles and the group rows, on a group's sheet its own tiles)
+          const tilesHere = !SH || !shown ? [] : M.k === 'guild' && SH.GUILD_GROUPS ? SH.GUILD_TOP.map(SH.guildTile).concat(SH.GUILD_GROUPS.map(G => { const o = G.open && SH.guildTile(G.open); return o ? [o[0], G.name, G.line, o[3]] : ['guildgroup', G.name, G.line, 'ggroup:' + G.id]; }))
+            : M.k === 'guildgroup' && SH.guildGroup ? (SH.guildGroup(M.grp) || {tiles: []}).tiles.map(SH.guildTile) : M.k === 'guild' && SH.GUILD_TILES ? SH.GUILD_TILES : [];
+          if (tilesHere.length) for (const t of tilesHere){ let hit = q.hud.hits.find(z => z.tip === t[3] && z.fn && z.w > 60);
             if (!hit && T.some(t2 => /^PAGE \d+ OF \d+$/.test(t2.str))){ const pg0 = Object.assign({}, M.pg || {}); for (let pn = 1; pn < 4 && !hit; pn++){ M.pg = Object.assign({}, pg0, {guildtiles: pn}); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); hit = q.hud.hits.find(z => z.tip === t[3] && z.fn && z.w > 60); if (hit) T.push({str: t[1]}); } M.pg = pg0; }      /* (the tiles on a later page: the Text rule's pages, iq-m5-215) */
             if (!hit){ nav.push(`the Guild screen has no ${t[1]} tile`); continue; } if (!T.some(t2 => t2.str === t[1])) nav.push(`the Guild screen's ${t[1]} tile is not drawn in full`);
             const ghost = q.hud._ghost; q.hud._ghost = true; let now; try { hit.fn(); now = q.hud.modal; } finally { q.hud._ghost = ghost; q.hud._modal = M; q.hud.modal = M; }

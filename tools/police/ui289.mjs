@@ -20,7 +20,7 @@ const imp = p => import(new URL('../../' + p, import.meta.url));
 export async function quests(){
   const out = [], SH = await imp('src/view/sheets.js'), hud = read('src/view/hud.js'), TP = await imp('src/view/tips.js'), R = SH.reach();
   const Q = SH.SHEETS.quests; if (!Q || !Q.often) out.push(F('error', 'ui', 'The quest book is not marked as used often.', 'src/view/sheets.js'));
-  for (const f of ['realm', 'town', 'run', 'camp', 'bivouac', 'roster', 'guild']) if (!Q || !Q.from.includes(f)) out.push(F('error', 'ui', `The quest book is not opened from ${f}.`, 'src/view/sheets.js SHEETS.quests'));
+  for (const f of ['realm', 'town', 'run', 'camp', 'bivouac', 'roster', 'guild']) if (!Q || !(Q.from.includes(f) || (f === 'guild' && Q.from.includes('guildgroup')))) out.push(F('error', 'ui', `The quest book is not opened from ${f}.`, 'src/view/sheets.js SHEETS.quests'));
   if (R.quests == null || R.quests > 2) out.push(F('error', 'ui', `The quest book is ${R.quests} taps from the tab bar (two at most).`, 'src/view/sheets.js'));
   const tile = SH.GUILD_TILES.find(t => t[0] === 'quests'); if (!tile || tile[1] !== 'QUESTS') out.push(F('error', 'ui', 'The Guild screen has no QUESTS tile.', 'src/view/sheets.js GUILD_TILES'));
   const ways = [[/chip\(this, g, 4, qy, 'QUESTS', \(\) => this\.open\(\{k: 'quests'\}\)\)/, 'under the dungeon\'s card'], [/questsPlate\(g, navY, 'bivouac'\)/, 'at the Company\'s camp by the road'], [/questsPlate\(g, navY, 'camp'\)/, 'at the forward camp'],

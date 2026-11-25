@@ -29,7 +29,7 @@ export async function data(){
   if (typeof C.shownLog !== 'function' || C.shownLog().length !== Math.min(5, L.length)) out.push(F('error', A, 'the sheet does not show the newest five', 'src/sim/changelog.js', 'shownLog() is CHANGELOG.slice(0, 5).'));
   // the sheet: its row, its tip, its door on SETTINGS
   const sh = read('src/view/sheets.js'), hud = read('src/view/hud.js'), up = read('src/view/update.js');
-  if (!/changelog: \{name: 'WHAT\\'S NEW', tab: 'guild', from: \['settings'\]\}/.test(sh)) out.push(F('error', A, 'WHAT\'S NEW has no row in the table of sheets, opened from SETTINGS', 'src/view/sheets.js'));
+  if (!/changelog: \{name: 'WHAT\\'S NEW', tab: 'guild', from: \['settings'(, 'guildgroup')?\]\}/.test(sh)) out.push(F('error', A, 'WHAT\'S NEW has no row in the table of sheets, opened from SETTINGS', 'src/view/sheets.js'));
   if (!/k: 'changelog', prev: this\.modal/.test(hud) || !/changelogSheet\(g, x, y, w, h\)\{/.test(hud)) out.push(F('error', A, 'SETTINGS has no WHAT\'S NEW button, or the sheet is not drawn', 'src/view/hud.js'));
   if (!/changelog: \{title: 'What\\'s new'/.test(up)) out.push(F('error', A, 'WHAT\'S NEW has no tip', 'src/view/update.js'));
   return out; }

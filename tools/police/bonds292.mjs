@@ -14,7 +14,7 @@ const imp = p => import(new URL('../../' + p, import.meta.url));
 export async function data(){
   const out = [], SH = await imp('src/view/sheets.js'), TP = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js'), BR = await imp('src/sim/bondread.js'), hud = read('src/view/hud.js'), R = SH.reach();
   const row = SH.SHEETS.bonds; if (!row) return [F('error', 'ui', 'THE GUILD\'S BONDS has no row in the table of sheets.', 'src/view/sheets.js')];
-  for (const f of ['roster', 'guild', 'ghero']) if (!row.from.includes(f)) out.push(F('error', 'ui', `THE GUILD'S BONDS is not opened from ${f}.`, 'src/view/sheets.js SHEETS.bonds'));
+  for (const f of ['roster', 'guild', 'ghero']) if (!(row.from.includes(f) || (f === 'guild' && row.from.includes('guildgroup')))) out.push(F('error', 'ui', `THE GUILD'S BONDS is not opened from ${f}.`, 'src/view/sheets.js SHEETS.bonds'));
   if (R.bonds == null || R.bonds > 2) out.push(F('error', 'ui', `THE GUILD'S BONDS is ${R.bonds} taps from the tab bar (two at most).`, 'src/view/sheets.js'));
   if (!SH.GUILD_TILES.some(t => t[0] === 'bonds')) out.push(F('error', 'ui', 'The Guild screen has no BONDS tile.', 'src/view/sheets.js GUILD_TILES'));
   if (!/this\.open\(\{k: 'bonds', prev: this\.modal\}\)/.test(hud)) out.push(F('error', 'ui', 'The HEROES list has no way to THE GUILD\'S BONDS.', 'src/view/hud.js'));

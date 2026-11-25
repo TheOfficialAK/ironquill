@@ -173,7 +173,7 @@ import { findLive, FATE_WORD } from '../sim/haul.js';
 import { epithetsOf, withEpithet } from '../sim/epithets.js';
 import { friendsOf, friendName } from '../sim/friends.js';
 import { COATS } from '../sim/pastimes.js';
-import { TABS, TAB_WORD, CO, tabOf, barOf, titled, PATH, GUILD_TILES } from './sheets.js';
+import { TABS, TAB_WORD, CO, tabOf, barOf, titled, PATH, GUILD_TILES, GUILD_TOP, GUILD_GROUPS, guildTile, guildGroup } from './sheets.js';
 import { hookNow } from '../sim/talkhook.js';      /* a path chosen, told to the talk hook (TK6) */
 import { waitsOf, tabsWaiting, firstOn, chipWaits, drawDot, markSeen, isSeen, KINDS as WAIT_KINDS } from './waits.js';
 import { formOf, formOnOf, FORMS } from '../sim/pathforms.js';      // the path's higher form (iq-m5-319)      // what waits for you: the dots and the leading lines (iq-m5-184, B1)      // every sheet, its tab and what opens it (iq-m5-162; the tab bar A1, iq-m5-172)
@@ -873,7 +873,10 @@ export class Hud {
      the guild's standing on top (rank, gold and renown; the gold opens the ledger), anything waiting next, then a tile for
      each part of the guild, one tap each (GUILD_TILES in view/sheets.js). Its old tabs went: the hall's rooms are on the
      HALL tab's BUILD (iq-m5-172), the Charter, the household and the couriers are sheets of their own, the journal is the
-     quest book's THE STORY, and the four parts of the old board are tiles */
+     quest book's THE STORY, and the four parts of the old board are tiles. Grouped down in iq-m5-334p (the user, 25 Nov:
+     "the guild tab has a million buttons as well"): the Charter, the Treasury and Notices one tap each (GUILD_TOP), the
+     rest a row for each group (GUILD_GROUPS) opening its own small sheet (guildGroupSheet); a dot on a tile shows on its
+     group's row */
   guildScreen(g, run, x, y, w, h, closeBtn){
     const G = this.guild, m = this.modal;
     panel(g, x, y, w, h, 'GUILD'); closeBtn();
@@ -891,13 +894,33 @@ export class Hud {
     req.forEach((l, i) => T(g, l, x + 10, y + 44 + i*10, FAINT)); let ly = y + 46 + req.length*10;
     // anything waiting for the guild (view/waits.js, iq-m5-184: a rival's request to answer, an urgent notice): one line, with its button
     { const WG = firstOn(this.waits(), 'guild'); if (WG) ly += this.waitLine(g, x + 8, ly, w - 16, WG); }
-    // the tiles, two to a row
-    const cw = Math.floor((w - 24)/2), B = [];
-    for (let i = 0; i < GUILD_TILES.length; i += 2){ const row = GUILD_TILES.slice(i, i + 2).map(t => [t, wrap(t[1], cw - 12), wrap(t[2], cw - 12)]), th = Math.max(this.thumb(4), Math.max(...row.map(([, a, b]) => a.length + b.length))*10 + 8);      // (a thumb's tap on this phone at least, iq-m5-215)
-      B.push({h: th + 4, draw: by => row.forEach(([t, nl, sl], j) => { const bx = x + 10 + j*(cw + 4); nine(g, 'plate', bx, by, cw, th, 4); this.dotIf(g, t[0] === 'quests' ? '*' : 'guild', t[1], bx + cw - 2, by + 1);      /* (a quest offered dots the QUESTS tile too, iq-m5-289) */
-        nl.forEach((l, k) => T(g, l, bx + 6, by + 4 + k*10, GOLD)); sl.forEach((l, k) => T(g, l, bx + 6, by + 4 + (nl.length + k)*10, DIM));
+    // the three used most, one tap each, then a row for each group of the rest (iq-m5-334p, the user, 25 Nov: "the guild
+    // tab has a million buttons as well"; the shared pattern M3 A: a row says its name and one line, a tap opens it)
+    const B = [], W0 = this.waits(), dotted = t => chipWaits(W0, t[0] === 'quests' ? '*' : 'guild', t[1]);
+    { const cw = Math.floor((w - 20 - 2*4)/3), row = GUILD_TOP.map(n => guildTile(n)).filter(Boolean).map(t => [t, wrap(t[1], cw - 10), wrap(t[2], cw - 10)]), th = Math.max(this.thumb(4), Math.max(...row.map(([, a, b2]) => a.length + b2.length))*10 + 8);
+      B.push({h: th + 6, draw: by => row.forEach(([t, nl, sl], j) => { const bx = x + 10 + j*(cw + 4); nine(g, 'plate', bx, by, cw, th, 4); if (dotted(t)) drawDot(g, bx + cw - 3, by + 2);
+        nl.forEach((l, k) => T(g, l, bx + 5, by + 4 + k*10, GOLD)); sl.forEach((l, k) => T(g, l, bx + 5, by + 4 + (nl.length + k)*10, DIM));
         this.hits.push({x: bx, y: by, w: cw, h: th, fn: () => this.open(Object.assign({k: t[0], prev: m}, t[4] || {})), tip: t[3]}); })}); }
+    for (const Gp of GUILD_GROUPS){ const nl = wrap(Gp.name, w - 44), ll = wrap(Gp.line, w - 44), rh = Math.max(this.thumb(2), (nl.length + ll.length)*10 + 8),
+        one = Gp.open && guildTile(Gp.open), dot = (one ? [one] : (Gp.tiles || []).map(guildTile).filter(Boolean)).some(dotted);
+      B.push({h: rh + 3, draw: by => { nine(g, 'plate', x + 10, by, w - 20, rh, 4); if (dot) drawDot(g, x + w - 14, by + 3);
+        nl.forEach((l, k) => T(g, l, x + 16, by + 4 + k*10, CREAM)); ll.forEach((l, k) => T(g, l, x + 16, by + 4 + (nl.length + k)*10, DIM));
+        T(g, '›', x + w - 18, by + Math.round(rh/2) - 4, FAINT, 'right');
+        this.hits.push({x: x + 10, y: by, w: w - 20, h: rh, fn: () => this.open(one ? Object.assign({k: one[0], prev: m}, one[4] || {}) : {k: 'guildgroup', grp: Gp.id, prev: m}), tip: one ? one[3] : 'ggroup:' + Gp.id}); }}); }
     this.pagedBlocks(g, 'guildtiles', B, x, ly, w, y + h - 8);
+    this.hits.push({x, y, w, h, fn: () => {}});
+  }
+  /* a group of the Guild screen's tiles (iq-m5-334p): its own small sheet, a row for each tile with its line; a tap opens
+     the tile's sheet over it, so its bar comes back here */
+  guildGroupSheet(g, x, y, w, h){
+    const m = this.modal, Gp = guildGroup(m.grp) || GUILD_GROUPS[0], W0 = this.waits(), B = [];
+    panel(g, x, y, w, h, Gp.name);
+    for (const t of (Gp.tiles || []).map(guildTile).filter(Boolean)){ const nl = wrap(t[1], w - 44), ll = wrap(t[2], w - 44), rh = Math.max(this.thumb(2), (nl.length + ll.length)*10 + 8), dot = chipWaits(W0, t[0] === 'quests' ? '*' : 'guild', t[1]);
+      B.push({h: rh + 3, draw: by => { nine(g, 'plate', x + 10, by, w - 20, rh, 4); if (dot) drawDot(g, x + w - 14, by + 3);
+        nl.forEach((l, k) => T(g, l, x + 16, by + 4 + k*10, GOLD)); ll.forEach((l, k) => T(g, l, x + 16, by + 4 + (nl.length + k)*10, DIM));
+        T(g, '›', x + w - 18, by + Math.round(rh/2) - 4, FAINT, 'right');
+        this.hits.push({x: x + 10, y: by, w: w - 20, h: rh, fn: () => this.open(Object.assign({k: t[0], prev: m}, t[4] || {})), tip: t[3]}); }}); }
+    this.pagedBlocks(g, 'ggroup_' + Gp.id, B, x, y + 12, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
   /* the Charter (iq-m5-176: a tile of the Guild screen, was its CHARTER tab): the temperament, the Purse and Care, who
@@ -1778,6 +1801,7 @@ export class Hud {
       this.hits.push({x, y: py, w, h: ph, fn: () => {}});
     } else if (m.k === 'guild'){
       this.guildScreen(g, run, x, y, w, h, closeBtn);
+    } else if (m.k === 'guildgroup'){ this.guildGroupSheet(g, x, y, w, h); closeBtn();
     } else if (m.k === 'roster'){
       this.rosterScreen(g, run, x, y, w, h, closeBtn, para);
     } else if (m.k === 'room'){

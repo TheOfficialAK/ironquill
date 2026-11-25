@@ -124,7 +124,7 @@ export const DEEDS = [
   D('champion', 'battles', 'A champion of the Lists', 'A hero of the guild was crowned in the King\'s Lists at Highmoor.', 'Stay in Highmoor in a festival month; knights and fighters ride in the Lists, and the best three are crowned.', 'The King\'s Lists have yet to crown a hero of the guild.',
     g => heroDeed(g, 'champion')),
   /* the War chapter (CG1, M6.1 raiding rival halls, sim/warband.js) */
-  D('war_raid', 'war', 'A rival hall raided', 'The warband rode on a rival guild\'s hall and got away with its takings.', 'From rank C, scout a rival hall on RAIDS (Guild screen) and ride on it, or let the Steward by the Charter\'s RAIDS.', 'Another guild\'s hall stands unraided by the «G».',
+  D('war_raid', 'war', 'A rival hall raided', 'The warband rode on a rival guild\'s hall and got away with its takings.', 'From rank C, scout a rival hall on RAIDS under OTHER GUILDS on the Guild screen and ride on it, or let the Steward by the Charter\'s RAIDS.', 'Another guild\'s hall stands unraided by the «G».',
     g => recs(g, 'raid').some(e => e.won) || warLog(g).some(l => l.won)),
   D('war_clean', 'war', 'A raid with nobody down', 'The warband raided a rival hall and came home without a single raider knocked down.', 'Ride on a hall the scouts read as thinly held, with a strong warband; the War Room\'s scouts are rarely wrong.', 'A raid could be ridden cleaner.',
     g => noted(g, 'war_clean') || warLog(g).some(l => l.won && !(l.fell || []).length)),
@@ -138,7 +138,7 @@ export const DEEDS = [
     g => { const R = record(g); return R.some((e, i) => e.kind === 'onus' && e.held && R.slice(0, i).some(x => x.kind === 'raid' && x.id === e.id)); }),
   D('war_truce', 'war', 'A truce made', 'After raids both ways, the «G» and a rival guild made a truce.', 'Two raids each way with one guild bring a truce to the table; take it on its card.', 'A feud could end in a truce.',
     g => recs(g, 'truce').length > 0),
-  D('war_walls', 'war', 'The hall\'s walls raised', 'The Guild Quarter has walls, a gatehouse or towers raised against raiders.', 'From rank C, raise the hall\'s walls from the WAR CHEST on RAIDS (Guild screen), or let the Steward by the Purse.', 'The hall\'s old wall could stand higher.',
+  D('war_walls', 'war', 'The hall\'s walls raised', 'The Guild Quarter has walls, a gatehouse or towers raised against raiders.', 'From rank C, raise the hall\'s walls from the WAR CHEST on RAIDS under OTHER GUILDS on the Guild screen, or let the Steward by the Purse.', 'The hall\'s old wall could stand higher.',
     g => (war(g).fort || 0) > 0),
   /* the Together chapter (CG1, M6.3 guilds together, sim/together.js, sim/waitroom.js) */
   D('tog_pact', 'together', 'A pact sworn', 'The «G» swore a pact with another guild.', 'From rank D a guild that counts the «G» Friendly may offer a pact; SWEAR THE PACT on its card or on ALLIES.', 'A friendly guild may yet offer a pact.',
