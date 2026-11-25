@@ -12,6 +12,7 @@
    Steps: visit (the Company reaches a place), stay (hours spent in a place), clear (a contract won at a site), road
    (something on the road in a region, told by the event director), rank (the guild's rank), allies (rival guilds won
    round), wait (days), choice (the Steward chooses by the Charter). State: g.arcs. Seeded and deterministic. */
+import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { touchRival } from './rivals.js';
 import { rng, hashSeed } from './rng.js';
 import { dayNo, siteById, rankIndex, GRADES, SITES } from './realm.js';
@@ -312,6 +313,7 @@ export function answerArc(g, key, by){
   const A = fixArcs(g), Q = A.ask; if (!Q) return null; const a = ARC[Q.id], s = stepOf(g, Q.id); A.ask = null; if (!a || !s || s.k !== 'choice') return null;
   const ch = s.by[key] || s.by[Q.def] || s.by.Steady; A.choices[s.key || a.id] = key in s.by ? key : Q.def;
   const text = by === 'steward' ? ch.text : ch.text.replace(/^The Steward decides for the guild: /, 'You decide for the guild: ');
+  noteRecent(g, {k: 'fork', key: 'fork:arc:' + a.id + ':' + (s.key || ''), title: a.title, text: words(g, a, A.on[a.id], s.text), ans: (ch.label || key).toUpperCase(), by: by === 'steward' ? 'steward' : 'you', no: false, ref: {arc: a.id}});      /* RECENT (iq-m5-334z): a choice made is kept to read; it cannot be made again */
   feed(g, text, {quest: a.id}); applyFx(g, ch.fx, a, A.on[a.id]); noteBeat(g, a.id, text); advance(g, a.id, true); return ch.label || key; }
 export function arcAskHour(g){ const A = fixArcs(g); if (A.ask && hourNow(g) >= A.ask.at + 4) answerArc(g, A.ask.def, 'steward'); }
 export const arcAsk = g => { const A = fixArcs(g), Q = A.ask; if (!Q || !ARC[Q.id]) return null; const s = stepOf(g, Q.id); if (!s || s.k !== 'choice') return null;

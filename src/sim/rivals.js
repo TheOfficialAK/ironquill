@@ -3,6 +3,7 @@
    summary model's. They keep online hours, walk the roads, rise and collapse, merge, and remember the guild.
    The population is not fixed: new guilds form when work goes unclaimed or the Cult is strong, and fail when they lose
    their heroes or their gold. Everything is seeded from the hall clock, so it replays exactly. */
+import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { riftInTime } from './rifts.js';      // Hollow Rifts (M6.5): nobody sets out for one that closes first
 import { whole } from './numfmt.js';
 import { DEFAULT_NAME } from './guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
@@ -240,6 +241,15 @@ export function wallHour(g){
 }
 /* answer the open request (or let the Charter answer it when the timer runs out) */
 export function answerRequest(g, yes, intoStash, makeChest){
+  const R = g.realm, Q = R.request; if (!Q) return;
+  /* RECENT (iq-m5-334z): the request as it was, what was answered and by whom (the Charter when its time ran out); a no may
+     be taken up again while they still ask (sim/recentstate.js). Written after the answer, read by nothing in the sim */
+  const q = R.rivals && R.rivals.list.find(z => z.id === Q.from), by = (g.clock || 0) > (Q.until || 0) ? 'charter' : 'you', st0 = q ? (q.stand || 0) : 0, pf0 = q ? q.pfAsk || 0 : 0, hl0 = q && q.hist ? q.hist.length : 0;
+  const Q0 = Object.assign({}, Q, {picks: (Q.picks || []).slice()});
+  answerRequest0(g, yes, intoStash, makeChest);
+  noteRecent(g, {k: Q.kind === 'finder' ? 'finder' : 'request', key: 'request:' + Q.from + ':' + Q.kind + ':' + Math.round(Q.until || 0), title: `${Q.kind === 'finder' ? 'An ask from' : 'A request from'} ${Q.name}`, text: Q.text || '',
+    ans: yes ? 'ACCEPT' : 'DECLINE', by, no: !yes, ref: {Q: Q0, stand: q ? (q.stand || 0) - st0 : 0, pfAsk: pf0, hist: q && q.hist ? q.hist.length - hl0 : 0}}); }
+function answerRequest0(g, yes, intoStash, makeChest){
   const R = g.realm, Q = R.request; if (!Q) return; R.request = null;
   const q = R.rivals.list.find(z => z.id === Q.from), say = t => R.feed.push({day: dayNo(g), text: t, col: Q.col});
   if (Q.kind === 'finder'){ const t = answerFinder(g, Q, yes); if (t) say(t); return; }

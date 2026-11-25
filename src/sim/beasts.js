@@ -24,6 +24,7 @@
    fit it, after whoever was called has travelled there.
    Hard but fair: nobody is lost; a hunt lost costs wounds of hours, mood and time. Seeded: each day's and hour's own stream,
    so the same guild gives the same beasts. Saves: g.realm.beasts starts empty and fills in as the guild reaches rank D. */
+import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { rng, hashSeed } from './rng.js';
 import { heroName } from './names.js';
 import { whole } from './numfmt.js';
@@ -218,6 +219,8 @@ export function beastsHour(g){
 export function answerBeast(g, call, by){
   const B = fixBeasts(g), A = B.ask; if (!A) return null; const b = beastById(g, A.id); B.ask = null; B.lastAsk = Object.assign({}, A, {answer: call, by: by || 'you'});
   if (!b || b.gone) return null;
+  noteRecent(g, {k: 'beast', key: 'beast:' + b.id, title: cap(beastName(b)), text: `Word came of ${beastName(b)} near ${(placeById(b.near) || {}).name || 'the roads'}, about ${Math.max(1, A.hours || 0)} hours away; the guild could hunt it first. The Steward would ${A.def === 'pass' ? 'let it go' : A.def === 'squads' ? 'hunt it with squads' : 'hunt it with the Company'}: ${A.why}.`,
+    ans: call === 'pass' ? 'LET IT GO' : call === 'squads' ? 'HUNT WITH SQUADS' : 'HUNT IT', by: by || 'you', no: call === 'pass', ref: {id: b.id, tries: b.tries || 0, ask: A}});      /* RECENT (iq-m5-334z): written after the answer is made, read by nothing in the sim */
   if (call === 'pass'){ b.passed = true; feed(g, b.tier === 'great' ? `The «G» is not ready for ${beastName(b)} yet${by === 'steward' ? ', as the Steward judged' : ''}. No other guild can take it; it will wait.` : `The «G» lets ${beastName(b)} go${by === 'steward' ? ', as the Steward judged' : ''}. Other guilds will go after it now.`, {beast: b.id}); return 'pass'; }
   b.hunted = true; B.hunt = {id: b.id, squads: call === 'squads', by: by || 'you', at: g.clock || 0};
   feed(g, `The «G» will hunt ${beastName(b)}${call === 'squads' ? ', with squads called in' : ''}. The Company makes for ${(placeById(b.near) || {}).name || 'its haunt'} once it has rested.`, {beast: b.id, good: true});
@@ -388,6 +391,8 @@ export function answerGiant(g, call, by){
   const B = fixBeasts(g), G = B.giant; if (!G || G.answer) return null; const R = g.realm, T = R.trip;
   if (call === 'guild' && !G.friend) call = G.def === 'guild' ? 'alone' : G.def;
   G.answer = call; G.by = by || 'you';
+  noteRecent(g, {k: 'giant', key: 'giant:' + G.site + ':' + Math.round(G.at || 0), title: G.name, text: `Beyond the lair of ${sn((siteById(G.site) || {name: 'the dungeon'}).name)} something far greater stirred: ${G.name.replace(/^The /, 'the ')}.`,
+    ans: call === 'squads' ? 'CALL SQUADS' : call === 'guild' ? 'ENLIST A GUILD' : 'COMPANY ALONE', by: by || 'you', no: false, ref: {site: G.site}});      /* RECENT (iq-m5-334z): every answer goes back in; nothing to take up again */
   if (!T || T.phase !== 'home' || T.place !== G.site){ B.giant = null; return null; }      // (the Company has gone on: the thing beyond is left)
   const site = siteById(G.site), t = g.clock || 0; let start = t, called = [], allies = null;
   if (call === 'squads'){ called = callSquads(g, G.site, t + 2*DAY, BEAST.most - fieldNames(g, T).length); for (const s of called){ const T = huntTripOf(fixSquads(g).list.find(z => z.id === s.id)); if (T) start = Math.max(start, T.arrive); } }

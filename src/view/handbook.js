@@ -22,7 +22,7 @@ const Q = (id, title, what, qa) => page({id, title, what, keys: [], qa, where: '
 /* what GO THERE may open with nothing more said (a sheet that needs a room, a hero, a town or a site is never a target) */
 export const GO_SHEETS = ['guild', 'hunts', 'charter', 'ledger', 'treasury', 'household', 'couriers', 'notices', 'wall', 'collections', 'bestiary', 'deeds', 'fame', 'annals', 'tomes', 'warrecord',
   'houses', 'raids', 'allies', 'settings', 'changelog', 'banner', 'ranks', 'build', 'buildq', 'lodgings', 'vault', 'forge', 'curios', 'roster', 'muster', 'calendar', 'bonds', 'recruits',
-  'stash', 'relics', 'finder', 'quests', 'company', 'feed', 'room'];
+  'stash', 'relics', 'finder', 'quests', 'company', 'feed', 'room', 'recent'];
 export const GO_TABS = ['company', 'heroes', 'map', 'hall', 'guild'];
 /* a page's GO THERE as the sheet opens it: {tab} for a scene of the tab bar, else {k, tab?, id?}; null when it has none */
 export function goOf(p){ const g = p && p.go; if (!g) return null;
@@ -33,7 +33,7 @@ export function goOf(p){ const g = p && p.go; if (!g) return null;
 export const HANDBOOK = [
   P('play', 'How Ironquill plays',
     "A guild that runs itself: the Company travels and fights on its own, and you guide where it goes and how the guild is run.",
-    [['nextStop', "Pick the Company's next stop, set the Charter, raise rooms, give heroes their jobs and answer the cards; time stands still while a card waits."],
+    [['nextStop', "Pick the Company's next stop, set the Charter, raise rooms, give jobs and answer the cards (time stands still while one waits; GUILD's RECENT keeps them)."],
      ['steward', "The Steward picks contracts, builds, hires, shops and pays wages by the Charter; squads take contracts of their own."],
      ['curio', "On the way heroes find curios for the cabinet (see Curios and the cabinet)."],
      ['rank', "Raise the guild from rank F to rank S and meet the end game's marks: a casual player gets there in about three months."]],

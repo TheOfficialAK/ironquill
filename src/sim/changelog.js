@@ -4,6 +4,11 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-334z', date: '25 Nov', lines: [
+    'GUILD › RECENT keeps every card and note: what it was, when, and what you or the Steward answered.',
+    'Said no, or the Steward did while you were away? TAKE IT UP NOW while the beast, quest, epic or guild still waits.',
+    'Passed ones say why (another guild took it, the giver gave up waiting); RECENT is also at the top of the realm feed.',
+  ]},
   {v: 'iq-m5-334y', date: '25 Nov', lines: [
     'THE PARTY FINDER: what waits on you first (an ask to answer and its hours left, or who is out and when back).',
     'Asks, runs out, the queue and who could go as short rows, with TAKE OFF and PUT ON beside each; last runs folded.',

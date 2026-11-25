@@ -12,6 +12,7 @@
    and read by the hourly step, so the hour plays the same however the answer came. Nothing here rolls dice.
    The overlap rule (no overlap with the hall or the Treasury's chapter houses) is the BASES table below: the hall alone
    holds the vault, the forge, the rooms and the raids; a camp is never set where a chapter house stands. */
+import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { whole } from './numfmt.js';
 import { stressHour } from './stress.js';
 import { epicHour } from './epic.js';
@@ -118,6 +119,8 @@ export function order(g, o){ const R = g.realm, L = R.orders || (R.orders = []);
 export function answerCamp(g, yes){
   const A = g.realm.campAsk; if (!A || A.answer) return false;
   A.answer = yes ? 'yes' : 'no'; order(g, {k: 'camp', place: A.place, yes: !!yes});
+  { const P = placeById(A.place), c = A.cost || {setup: 0, daily: 0}; noteRecent(g, {k: 'camp', key: 'camp:' + A.place + ':' + Math.round(A.stay || 0), title: `A forward camp at ${P ? P.name : 'the town'}?`,
+    text: `The Company was staying in ${P ? P.name : 'a town'}, ${A.hours} hours' walk from the hall. A camp outside the gate would cost ${whole(c.setup)} gold to set up and ${whole(c.daily)} a day.`, ans: yes ? 'SET UP CAMP' : 'NOT NOW', by: 'you', no: !yes, ref: {place: A.place, stay: A.stay}}); }      /* RECENT (iq-m5-334z) */
   return true;
 }
 /* set a camp up at a place (the player's yes, or the Steward's call) */

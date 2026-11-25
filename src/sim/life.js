@@ -23,6 +23,7 @@
    for the guild, and quests: chains of steps across people, places and dungeons (QUESTS, 12 kinds), a few with rare
    rewards, never certain. Once a day, the people of every place the guild knows get on with their own lives (trade,
    gossip, quarrels, courtship, weddings, thefts, festivals, illness), which moves prices, regard and rumours. */
+import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { commAct } from './commissions.js';
 import { collBoon } from './collections.js';      // the books' standing boon (iq-m5-191)
 import { stressLife } from './stress.js';
@@ -1220,6 +1221,7 @@ export function answerFork(g, q, id, by){
   if (o.check){ const names = companyNames(g), kn = knackFor(g, names, o.check), rr = rng(hashSeed('qfork', g.realm.seed, q.id, o.id)), roll = rr.int(1, 20), st = stepOf(placeRec(L, q.place).regard || 0);
     ok = roll + kn.k + st*FORK_TUNE.standing >= o.check.dc; said = ok ? o.check.ok : o.check.no; if (kn.who) said = `${kn.who.toUpperCase()}: ${said}`; }
   q.fork = {id: o.id, ok, by: by || 'you', h: H}; q.ask = null;
+  { const gv0 = personById(q.giver); noteRecent(g, {k: 'fork', key: 'fork:life:' + q.id, title: q.name, text: `${gv0 ? gv0.name + ': ' : ''}${K.fork.say}`, ans: String(o.label || o.id).toUpperCase(), by: by === 'steward' ? 'steward' : 'you', no: false, ref: {q: q.id}}); }      /* RECENT (iq-m5-334z) */
   const fx = ok ? o.fx : (o.bad || {}), gv = personById(q.giver), ot = q.other ? personById(q.other) : null, C = companyNames(g);
   const rel = (pid, d) => { if (!pid || !d) return; const N0 = npcRec(L, pid); for (const n of C) N0.rel[n] = clamp((N0.rel[n] || 0) + d, -1, 1); const M = memOf(L, pid); if (d < 0) M.against = Math.min(9, (M.against || 0) + 1); };
   rel(q.giver, fx.rel); rel(q.other, fx.relOther);

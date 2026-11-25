@@ -55,6 +55,7 @@ export const SHEETS = {
   wall: {name: 'THE WALL', tab: 'guild', from: ['guildgroup']},
   bestiary: {name: 'THE BESTIARY', tab: 'guild', from: ['collections']},      // (a book of COLLECTIONS since iq-m5-191, 7A)
   collections: {name: 'COLLECTIONS', tab: 'guild', from: ['guild'], often: true},      // the five books (iq-m5-191)
+  recent: {name: 'RECENT', tab: 'guild', from: ['guild', 'feed'], often: true},      // every card and note again, a no taken up again (iq-m5-334z, view/recentsheet.js)
   deeds: {name: 'THE BOOK OF DEEDS', tab: 'guild', from: ['collections']},
   fame: {name: 'THE HALL OF FAME', tab: 'guild', from: ['collections', 'room']},
   annals: {name: 'THE ANNALS', tab: 'guild', from: ['collections']},
@@ -159,6 +160,7 @@ export const GUILD_TILES = [
   ['handbook', 'HANDBOOK', 'How to play', 'handbook'],
   ['settings', 'SETTINGS', 'The screen and the screensaver', 'settings'],
   ['changelog', 'WHAT\'S NEW', 'What each update brought', 'changelog'],
+  ['recent', 'RECENT', 'Cards and notes, to take up again', 'recent'],      // (iq-m5-334z)
 ];
 /* the three one tap from the Guild tab (the user: Charter and Notices the most used; the Treasury too, so its own books
    stay within three taps of the tab bar) */
@@ -166,6 +168,7 @@ export const GUILD_TOP = ['CHARTER', 'TREASURY', 'NOTICES'];
 /* the groups, in the order they stand under the top tiles: each a row on the Guild screen opening its own small sheet of
    tiles (by the tiles' names), or with open: one sheet that is itself a group (COLLECTIONS, the guild's books) */
 export const GUILD_GROUPS = [
+  {id: 'recent', name: 'RECENT', line: 'Every card and note again: a no you gave can be taken up while the thing is still around', open: 'RECENT'},      // (iq-m5-334z)
   {id: 'run', name: 'RUNNING THE GUILD', line: 'Ledger, household, couriers, squads and more', tiles: ['LEDGER', 'HOUSEHOLD', 'COURIERS', 'MUSTER', 'BONDS', 'BUILD QUEUE']},
   {id: 'world', name: 'THE WORLD', line: 'Quests, the calendar, the wall, noble houses, hunts', tiles: ['QUESTS', 'CALENDAR', 'THE WALL', 'NOBLE HOUSES', 'HUNTS']},
   {id: 'guilds', name: 'OTHER GUILDS', line: 'Rankings, allies and raids', tiles: ['OTHER GUILDS', 'ALLIES', 'RAIDS']},

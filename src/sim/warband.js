@@ -27,6 +27,7 @@
    - Captured banners (27) hang in the great hall; a rival who raids us and wins takes theirs back down.
    Deterministic: every die on a stream of its own (warhour, warraid, warscout), so contracts and the life engine replay as
    before; nothing here runs unless the guild has reached rank C. State g.realm.war, empty on an older save. */
+import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { rng, hashSeed } from './rng.js';
 import { allyRiders, ridersDone, mayCoalition, coalitionDone, TOG } from './together.js';      // allies and the coalition in the warband (iq-m5-291)
 import { DAY, HOUR, dayNo, powerAt, rankIndex, gradeOfLevel, renownFor, capRarity, siteById, SITES, gainXp, xpNeed, perLevel } from './realm.js';
@@ -351,7 +352,13 @@ function truceCheck(g, q){ const W = fixWar(g), C = W.count[q.id]; if (!C || C.o
   W.ask = {kind: 'truce', id: q.id, name: q.name, at: g.clock || 0, until: (g.clock || 0) + RAID6.ask.hours*HOUR, def: charterTruce(g)}; }
 const charterTruce = g => ((g.charter || {}).temperament || 'Steady') !== 'Bold';
 /* the answer to a card: a truce, or a raid the Steward asks about; quiet when the Charter answered (time ran out) */
-export function answerAsk(g, yes, byCharter){
+export function answerAsk(g, yes, byCharter){ const W0 = fixWar(g), A0 = W0.ask, cnt0 = A0 && W0.count[A0.id] ? Object.assign({}, W0.count[A0.id]) : null, rl0 = W0.record ? W0.record.length : 0;
+  const r = answerAsk0(g, yes, byCharter);      /* RECENT (iq-m5-334z): a NOT NOW or FIGHT ON may be taken up again while the question stands */
+  if (A0 && r) noteRecent(g, {k: A0.kind === 'truce' ? 'truce' : 'raid', key: 'war:' + A0.kind + ':' + A0.id + ':' + Math.round(A0.at || 0), title: A0.kind === 'truce' ? `A truce offered by ${A0.name}` : `Ride on ${poss(A0.name)} hall?`,
+    text: A0.kind === 'truce' ? `${A0.name} sent a rider under a white flag: after two raids each way, they offered a truce. No raids either way for six weeks, and the grudge set aside.` : A0.revenge ? `Osric: "${A0.name} still hold what they took from our hall. The warband could ride now and win it back: ${A0.odds}, I reckon."` : `Osric: "${poss(A0.name)} hall is thinly held, by the scouts' word. The warband could ride now: ${A0.odds}, I reckon."`,
+    ans: A0.kind === 'truce' ? (r === 'truce' ? 'A TRUCE' : 'FIGHT ON') : (r === 'ride' ? 'RIDE' : yes ? 'RIDE (the warband could not ride)' : 'NOT NOW'), by: byCharter ? 'charter' : 'you', no: r === 'no' || r === 'feud', ref: {A: Object.assign({}, A0), count: cnt0, rec: (W0.record || []).length - rl0}});
+  return r; }
+function answerAsk0(g, yes, byCharter){
   const W = fixWar(g), A = W.ask; if (!A) return null; W.ask = null; const q = rivalById(g, A.id); if (!q) return null;
   if (A.kind === 'truce'){
     if (yes){ W.truce[q.id] = (g.clock || 0) + RAID6.truce.days*DAY; W.count[q.id] = {ours: 0, theirs: 0}; q.grudge = 0; delete W.revenge[q.id]; q.stand = Math.max(q.stand || 0, -10);

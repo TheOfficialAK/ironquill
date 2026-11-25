@@ -22,7 +22,7 @@ import { SIGHT_TIPS } from '../sim/sights.js';      // sights by the roads (iq-m
 import { TOGETHER_TIPS } from '../sim/together.js';      // guilds together (iq-m5-291)
 import { ROOM_TIPS } from '../sim/waitroom.js';      // the waiting room (iq-m5-291)
 import { HUNT_TIPS } from '../sim/hunts.js';
-import { NEXT_TIPS, GEAR_LIST_TIPS, BUILD_LIST_TIPS, SVC_LIST_TIPS, FINDER_LIST_TIPS } from './nexttips.js'; import { CHARTER_TIPS } from './charterparts.js';      // NEXT STOP made clear (iq-m5-334n)      // the beasts made usable (iq-m5-330)
+import { NEXT_TIPS, GEAR_LIST_TIPS, BUILD_LIST_TIPS, SVC_LIST_TIPS, FINDER_LIST_TIPS, RECENT_TIPS } from './nexttips.js'; import { CHARTER_TIPS } from './charterparts.js';      // NEXT STOP made clear (iq-m5-334n)      // the beasts made usable (iq-m5-330)
 import { setTips } from '../sim/sets.js';
 import { TYPE_TIPS as HERO_TYPE_TIPS } from '../sim/types.js';
 import { NAMING_TIPS, LOOK_TIPS } from '../sim/naming.js';
@@ -877,7 +877,7 @@ export function tipOf(s){
   return null;
 }
 addTips(SCENE_TIPS);
-addTips(NEXT_TIPS);
+addTips(NEXT_TIPS); addTips(RECENT_TIPS);      // RECENT (iq-m5-334z)
 addTips(GEAR_LIST_TIPS);      // THE STASH and THE FORGE made clear (iq-m5-334s)
 addTips(BUILD_LIST_TIPS);      // BUILD and YOUR BUILD QUEUE made clear (iq-m5-334w)
 addTips(SVC_LIST_TIPS);      // a town's SERVICES made clear (iq-m5-334x)

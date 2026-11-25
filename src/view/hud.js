@@ -141,7 +141,9 @@ import { campWatch, campLine } from '../sim/campnight.js';
 import { SERVICE_USE, MOUNTS_N, inPersonOnly, fromAfarLine } from '../sim/services.js';
 import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from './servicesheet.js';
 import { makersSheet } from './makerssheet.js';
-import { raidsSheet, raidAskCard } from './raidsheet.js';      // RAIDS: rival halls and the war chest (iq-m5-276)
+import { raidsSheet, raidAskCard } from './raidsheet.js';
+import { recentSheet, feedRecentRow } from './recentsheet.js';      // RECENT: every card and note again (iq-m5-334z)
+import { notePassing } from '../sim/recent.js';      // RAIDS: rival halls and the war chest (iq-m5-276)
 import { statsOf, statWord, STAT_NAME, STATS as HSTATS } from '../sim/herostats.js';      // hero stats (M6.6)
 import { hasLoyalty, loyaltyOf, loyalWord, answerLoyal } from '../sim/loyalty.js';      // loyalty (M6.6)
 import { adaptLine } from '../sim/adapt.js';      // enemies that adapt (M6.5)
@@ -1897,6 +1899,7 @@ export class Hud {
     } else if (m.k === 'charter'){ this.charterSheet(g, x, y, w, h);      // the Guild screen's tiles (iq-m5-176): the Charter, the household, the couriers
     } else if (m.k === 'household'){ panel(g, x, y, w, h, 'THE HOUSEHOLD'); householdTab(this, g, x, y + 12, w, h - 12); householdPop(this, g, x, y, w, h); this.hits.push({x, y, w, h, fn: () => {}});
     } else if (m.k === 'settings'){ panel(g, x, y, w, h, 'SETTINGS'); this.settingsSheet(g, x, y + 12, w, h - 12); this.hits.push({x, y, w, h, fn: () => {}});
+    } else if (m.k === 'recent'){ recentSheet(this, g, x, y, w, h);      // GUILD › RECENT (iq-m5-334z)
     } else if (m.k === 'changelog'){ panel(g, x, y, w, h, 'WHAT\'S NEW'); this.changelogSheet(g, x, y + 12, w, h - 12); this.hits.push({x, y, w, h, fn: () => {}});      // (iq-m5-315)
     } else if (m.k === 'couriers'){ panel(g, x, y, w, h, 'COURIERS'); couriersTab(this, g, x, y + 12, w, h - 12); this.hits.push({x, y, w, h, fn: () => {}});
     } else if (m.k === 'merchant'){ this.merchantSheet(g, x, y, w, h, closeBtn, para);
@@ -2161,6 +2164,7 @@ export class Hud {
     const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), rows = [];
     for (const l of wrap(`Grade ${roman(N.grade)} dungeons are open to the guild. Here is what they can hold:`, w - 20)) rows.push([l, CREAM]);
     for (const it of N.items){ rows.push([null]); for (const l of wrap(it.name.toUpperCase(), w - 20)) rows.push([l, GOLD]); for (const l of wrap(it.what, w - 20)) rows.push([l, DIM]); }
+    notePassing(G, 'ladder', 'ladder:' + N.grade, `Deeper dungeons: Grade ${roman(N.grade)}`, `Grade ${roman(N.grade)} dungeons are open to the guild. ${N.items.map(it => `${it.name}: ${it.what}`).join(' ')}`);      /* RECENT keeps it (iq-m5-334z) */
     const TB = this.thumb(0), ch = 18 + rows.reduce((a, r) => a + (r[0] == null ? 4 : 10), 0) + Math.max(26, TB + 6); panel(g, x, y + 8, w, ch, 'DEEPER DUNGEONS');
     let ly = y + 18; for (const [l, c] of rows){ if (l == null){ ly += 4; continue; } T(g, l, x + 10, ly, c); ly += 10; }
     const by = y + 8 + ch - 4 - TB/2 - 8, bw = Math.floor((w - 30)/2);
@@ -2190,6 +2194,7 @@ export class Hud {
     const WL = this.welcomeLay(W); if (!WL) return y; const {x, w, rows, ch} = WL, G = this.guild, R = G.realm;
     { const A = globalThis.__IQ_AUDIT; if (A && A.on){ const hit = q => q.x < x + w && x < q.x + q.w && q.y < y + 8 + ch && y + 8 < q.y + q.h;      // (the UI audit: what the card covers is hidden under it, as the result card does)
       A.texts = A.texts.filter(t => !hit(t)); A.boxes = A.boxes.filter(b => !hit(b)); } }
+    notePassing(G, 'welcome', 'welcome', 'Welcome to the guild', '«G» starts from nothing: four founders camped in a ruined hall, no gold, rank F. The Company fights and travels on its own, and the Steward runs the guild by the Charter while you are away. What is yours: where the Company goes next, the rooms raised at the HALL, who wears what, and the cards that ask you to decide. Tap any word, stat or chip to learn what it is and how to get it.');      /* RECENT keeps it (iq-m5-334z) */
     panel(g, x, y + 8, w, ch, 'WELCOME TO THE GUILD');
     let ly = y + 18; for (const [l, c] of rows){ if (l == null){ ly += 4; continue; } T(g, l, x + 10, ly, c); ly += 10; }
     const by = y + 8 + ch - 22, bw = Math.floor((w - 30)/2);
@@ -2768,6 +2773,7 @@ export class Hud {
      SCENE_TOAST.ms; it takes only the taps on itself */
   sceneToastDraw(g, W, H){
     const C = this.sceneToast, age = performance.now() - C.t0; if (age > SCENE_TOAST.ms || !C.run){ this.sceneToast = null; return; }
+    if (!C.noted && this.guild){ C.noted = true; try { notePassing(this.guild, 'scene', 'scene:' + Math.round(this.guild.clock || 0) + ':' + C.run.scene.title, `How it ended: ${C.run.scene.title}`, this.sceneLines(C).map(([t]) => t).join(' ')); } catch (e) {} }      /* RECENT keeps it to read again (iq-m5-334z) */
     const w = W - 16, S = C.run.scene, L = this.sceneLines(C).map(([t, c]) => [wrap(t, w - 16), c]), ch = 14 + L.reduce((a, [l]) => a + l.length*10 + 2, 0) + 4;
     const y = H - 40 - (this.bottom || 0) - ch - 8, a = Math.min(1, age/220, (SCENE_TOAST.ms - age)/400), lift = Math.round((1 - Math.min(1, age/220))*8);
     this.toastTop = y - 10;      /* (a note keeps above the card, drawNote: the frame after it first shows) */
@@ -3330,7 +3336,8 @@ export class Hud {
     // the realm's calendar (31 Oct): each day's lines under its date, "3 Thawmoot", instead of a Day N column
     let last = null; for (let i = 0; i < F.length; i++){ const f = F[i],      /* oldest at the top, the newest at the foot (the user, 11 Nov) */ col = f.bad ? '#ff9a8a' : f.good ? GREEN : '#cfc6e4', rep = f.replay != null && (raidReplay(this.guild, f.replay) || ((this.guild.realm.raids || {}).live || {}).start === f.replay) ? f.replay : f.war != null && (warReplay(this.guild, f.war) || (warLive(this.guild) || {}).at === f.war) ? 'w' + f.war : null,      /* (our warband's raid on a rival's hall, iq-m5-276) */ sj = !rep && FEED_LIVE(this.guild, feedSubject(this.guild, f)) ? feedSubject(this.guild, f) : null; const ln = wrap(f.text, w - 36 - (rep ? textWidth('WATCH REPLAY') + 18 : sj ? 12 : 0));      // a raid kept to be watched again: WATCH REPLAY beside its line (iq-m5-136)
       if (f.day !== last){ last = f.day; rows.push([onDay(f.day, this.guild).toUpperCase(), null, FAINT, null]); } rows.push([null, ln, col, f.col, rep, sj]); }
-    const fm = this.modal, WA = feedWatchRow(this, g, x, w); if (WA){ WA.draw(ly); ly += WA.h; }      // WATCH AGAIN on top, kept still above the list (iq-m5-192)
+    const fm = this.modal, WA = feedWatchRow(this, g, x, w); if (WA){ WA.draw(ly); ly += WA.h; }
+    { const RC = feedRecentRow(this, g, x, w); if (RC){ RC.draw(ly); ly += RC.h; } }      // RECENT beside WATCH AGAIN (iq-m5-334z)      // WATCH AGAIN on top, kept still above the list (iq-m5-192)
     this.scrollBlocks(g, 'feed', rows.map(([d, ln, col, dot, rep, sj]) => d ? {h: 12, draw: by => { T(g, d, x + 10, by + 1, GOLD); g.fillStyle = '#3a3448'; g.fillRect(x + 14 + textWidth(d), by + 4, Math.max(0, w - 24 - textWidth(d) - 4), 1); }} : (rep ? {h: Math.max(ln.length*10 + 3, 18), draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col)); const war = typeof rep === 'string', live = war ? (warLive(this.guild) || {}).at === +rep.slice(1) : ((this.guild.realm.raids || {}).live || {}).start === rep, lb = live ? 'WATCH' : 'WATCH REPLAY', cw0 = textWidth(lb) + 12; chip(this, g, x + w - 10 - cw0, by - 2, lb, () => { if (war) return this.onWatchWar && this.onWatchWar(+rep.slice(1), live); if (live) this.onWatchLive ? this.onWatchLive() : this.open({k: 'hallmap'}); else this.onWatchRaid && this.onWatchRaid(rep); }); this.withTip(live ? 'raids' : 'raidReplay'); }} : {h: ln.length*10 + 3, draw: by => { if (dot){ g.fillStyle = dot; g.fillRect(x + 12, by + 1, 3, 5); } ln.forEach((l, i) => T(g, l, x + 20, by + i*10, col));
         if (sj){ T(g, '›', x + w - 14, by, GOLD, 'right'); this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: ln.length*10 + 3, fn: () => this.open(Object.assign({}, sj, {tip: undefined, prev: fm})), tip: sj.tip || undefined, go: sj.k}); } }})), x, ly, w, y + h - 8, {bottom: true});      // (a line opens what it is about, iq-m5-184; scrolled, newest at the foot, iq-m5-203)
     if (!rows.length && !WA) para('Nothing has happened yet.', x + 10, ly, w - 20, FAINT);

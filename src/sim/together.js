@@ -32,6 +32,7 @@
    Saves: g.realm.together starts empty and fills in from rank D.
    State g.realm.together = {pacts: [{id, since, warm, last, shared, cool}], offer, calls: [...], room: [...], n, log: [...],
    decl: {id: day}, coal: {id, wins, since} | null, cult: {place, day, id, by} | null, caravan: {...} | null, next}. */
+import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { rng, hashSeed } from './rng.js';
 import { DAY, HOUR, dayNo, rankIndex, siteById, renownFor, rankUp } from './realm.js';
 import { placeById, PLACES } from './world.js';
@@ -98,7 +99,11 @@ function offerDay(g, day){ const T = fixTogether(g); if (T.offer || T.pacts.leng
   feed(g, `${q.name} send word: they would swear a pact with the «G», to answer each other's calls. Their offer stands two days.`, {rival: q.id, col: col(q), pact: true});
   rivalSays(g, q, 'pact_offer', {}, r); }
 /* your answer (the card, or the ALLIES sheet): yes swears it, no lets it go for a fortnight. Returns null or why not */
-export function answerPact(g, yes){ const T = fixTogether(g), O = T.offer; if (!O) return 'No pact is offered.'; const q = rivalById(g, O.id); T.offer = null;
+export function answerPact(g, yes){ const T0 = fixTogether(g), O0 = T0.offer, d0 = O0 ? T0.decl[O0.id] : undefined; const why = answerPact0(g, yes);      /* RECENT (iq-m5-334z): a NOT NOW may be taken up again while their offer stands */
+  if (O0) noteRecent(g, {k: 'pact', key: 'pact:' + O0.id + ':' + Math.round(O0.at || 0), title: `A pact offered by ${O0.name}`, text: `${O0.name} sent word: they would swear a pact with the «G», to answer each other's calls. Their offer stood two days.`,
+    ans: yes ? (why ? 'SWEAR THE PACT (it could not be sworn)' : 'SWEAR THE PACT') : 'NOT NOW', by: 'you', no: !yes || !!why, ref: {O: Object.assign({}, O0), decl: d0 === undefined ? null : d0}});
+  return why; }
+function answerPact0(g, yes){ const T = fixTogether(g), O = T.offer; if (!O) return 'No pact is offered.'; const q = rivalById(g, O.id); T.offer = null;
   if (!q || !q.alive) return 'That guild is no more.';
   if (!yes){ T.decl[q.id] = dayNo(g); touchRival(g, q, 0, 'help', 'Their offer of a pact was turned down.');      /* (a refusal costs nothing, iq-m5-334m) */ feed(g, `The «G» thanks ${q.name} and declines the pact for now.`, {rival: q.id, col: col(q)}); return null; }
   if (T.pacts.length >= TOG.max) return `The guild holds ${TOG.max} pacts already: end one first.`;
@@ -112,6 +117,7 @@ function swear(g, q){ const T = fixTogether(g), day = dayNo(g);
   return null; }
 /* the offer lapses unanswered after two days (you were away, or let it be): it may come again in a fortnight */
 function offerHour(g){ const T = fixTogether(g), O = T.offer; if (!O || (g.clock || 0) < O.until) return; T.offer = null; T.decl[O.id] = dayNo(g);
+  noteRecent(g, {k: 'pact', key: 'pact:' + O.id + ':' + Math.round(O.at || 0), title: `A pact offered by ${O.name}`, text: `${O.name} sent word: they would swear a pact with the «G», to answer each other's calls. Their offer stood two days.`, ans: 'NO ANSWER: IT LAPSED', by: null, no: true, ref: {O: Object.assign({}, O)}});      /* RECENT (iq-m5-334z) */
   const q = rivalById(g, O.id); if (q) feed(g, `${poss(q.name)} offer of a pact lapses unanswered. They may ask again in time.`, {rival: q.id, col: col(q)}); }
 /* ending a pact: by your hand (a little standing lost), or soured (warmth spent) */
 export function endPact(g, id, why){ const T = fixTogether(g), i = T.pacts.findIndex(p => p.id === id); if (i < 0) return 'There is no pact with that guild.';
@@ -148,6 +154,7 @@ export function togetherHour(g){
   const R = R_(g); if (!R || !R.together) return; const T = fixTogether(g), t = g.clock || 0;
   offerHour(g);
   for (const C of T.calls.slice()){ if (C.answer || t < C.until) continue; C.answer = 'lapsed'; T.calls.splice(T.calls.indexOf(C), 1);
+    noteRecent(g, {k: 'call', key: 'call:' + C.n, title: `A call from ${C.name}`, text: `${C.name} called on the «G»: ${CALL_WORD[C.k]}.`, ans: 'NO ANSWER: IT LAPSED', by: null, no: true, ref: {C: Object.assign({}, C)}});      /* RECENT (iq-m5-334z) */
     declined(g, C.id, `Their call (${CALL_WORD[C.k]}) went unanswered.`, true);
     const q = rivalById(g, C.id); feed(g, `${poss(C.name)} call goes unanswered: ${CALL_WORD[C.k]}.`, {rival: C.id, col: col(q)});
     if (C.k === 'hold') T.cult = {place: C.place, day: C.day, id: C.id, by: 'ally'}; }      // they hold it alone
@@ -175,7 +182,12 @@ function callDay(g, day){
   T.next = day + TOG.call.gap; }
 export const openCall = g => ((T_(g) || {}).calls || []).find(C => !C.answer) || null;
 /* your answer to a call (the card): yes goes, no declines. Returns null or why not */
-export function answerCall(g, n, yes){
+export function answerCall(g, n, yes){ const T0 = fixTogether(g), C0 = T0.calls.find(c => c.n === n && !c.answer), P0 = C0 && pactOf(g, C0.id), w0 = P0 ? P0.warm : null, cool0 = P0 ? P0.cool : undefined, cult0 = T0.cult ? Object.assign({}, T0.cult) : null, words0 = C0 ? callWords(g) : null;
+  const why = answerCall0(g, n, yes);      /* RECENT (iq-m5-334z): a NOT THIS TIME may be taken up again while the call stands */
+  if (C0) noteRecent(g, {k: 'call', key: 'call:' + C0.n, title: words0 && words0.C === C0 ? words0.title : `A call from ${C0.name}`, text: words0 && words0.C === C0 ? words0.text : `${C0.name} called on the «G»: ${CALL_WORD[C0.k]}.`,
+    ans: yes ? 'ANSWER THE CALL' : 'NOT THIS TIME', by: 'you', no: !yes, ref: {C: Object.assign({}, C0, {answer: null}), warm: P0 ? P0.warm - w0 : 0, cool: cool0 === undefined ? null : cool0, cult: cult0, cultSet: !yes && C0.k === 'hold'}});
+  return why; }
+function answerCall0(g, n, yes){
   const T = fixTogether(g), C = T.calls.find(c => c.n === n && !c.answer); if (!C) return 'That call has passed.';
   const q = rivalById(g, C.id); C.answer = yes ? 'yes' : 'no'; T.calls.splice(T.calls.indexOf(C), 1);
   if (!yes){ declined(g, C.id, `The «G» would not answer their call (${CALL_WORD[C.k]}).`, false); feed(g, `The «G» sends ${C.name} its regrets: it cannot answer this call.`, {rival: C.id, col: col(q)});

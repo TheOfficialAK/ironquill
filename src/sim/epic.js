@@ -31,6 +31,7 @@
 
    Never a count: nothing says how many stages, legs or deeps are left; THE WAY SO FAR lists only what was walked.
    State: g.realm.epics = {on, done, walked, reached, left, ask, said, go, lit, kit}. Deterministic and seeded. */
+import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { noteBack } from './backs.js';
 import { rng, hashSeed } from './rng.js';
 import { dayNo, GRADES, renownFor, gainXp, NODES, rankIndex, SITES } from './realm.js';
@@ -341,7 +342,11 @@ export function epicHour(g){
     if (said && said.no && (g.clock || 0) < said.no + EPIC_TUNE.asked) continue;
     if (!epicReady(g, id).length && !E.ask){ E.ask = {id, at: g.clock || 0}; return; } } }
 /* the player's answer on Osric's card, or TAKE IT ON in the quest book (PURSUE NOW) */
-export function answerEpic(g, yes, id){ const E = fixEpics(g); id = id || (E.ask && E.ask.id); const P = EPICS[id]; if (!P) return 'That journey is gone.';
+export function answerEpic(g, yes, id){ const E = fixEpics(g); id = id || (E.ask && E.ask.id); const said0 = E.said[id] ? Object.assign({}, E.said[id]) : null, said = answerEpic0(g, yes, id), P = EPICS[id];
+  if (P){ const took = !!(E.go && E.go.id === id);      /* RECENT (iq-m5-334z): a NOT YET (or a yes that could not begin yet) may be taken up again while it is offered */
+    noteRecent(g, {k: 'epic', key: 'epic:' + id, title: P.name, text: `${P.giver.name}, ${P.giver.role}, asked the guild: "${P.say}"`, ans: took ? 'TAKE IT ON' : yes ? 'TAKE IT ON (not yet ready)' : 'NOT YET', by: 'you', no: !took, ref: {id, said: said0}}); }
+  return said; }
+function answerEpic0(g, yes, id){ const E = fixEpics(g); const P = EPICS[id]; if (!P) return 'That journey is gone.';
   if (E.ask && E.ask.id === id) E.ask.answer = yes ? 'yes' : 'no';
   if (!yes){ E.said[id] = Object.assign({}, E.said[id], {no: g.clock || 0}); E.ask = null; return `Not yet. Osric will ask again when the Company is ready and a little time has passed.`; }
   const why = epicReady(g, id); if (why.length){ E.ask = null; return `Not yet: ${why[0]}.`; }

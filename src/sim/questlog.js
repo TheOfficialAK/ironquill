@@ -21,6 +21,7 @@
    rest by worth against the journey), and questVisit and the contracts (sim/company.js) follow that order.
    Never a count of steps or of quests. State: g.qlog = {acc, drop, track, seen, work, visitDay}; keys 'arc:<id>' and
    'life:<id>'. Deterministic: nothing here draws from a random stream (haggling and choices roll in sim/life.js). */
+import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { epicEntries, answerEpic } from './epic.js';
 import { fixArcs, arcById, journal, KIND_WORD, arcTaken, storyPaced, storyWhen, arcBeats, arcAsk, answerArc, arcAskHour, ownAway, ownWaitWords } from './arcs.js';
 import { fixLife, QUESTS, stepText, personById, takeUpLife, QL_TUNE, questsFull, heldQuests, questsMode, stewardTakes, questWorth, haggleQuest, answerFork, relWord, termsGold, beat } from './life.js';
@@ -134,7 +135,7 @@ export function stewardOrder(g, log){
     else { const q = lifeQ(g, e.key); if (!q || e.target.far) continue; const left = q.until != null ? q.until - H : 1e9; sc = questWorth(g, q) + (left < 48 ? 80 : 0); }
     const to = e.target.place || e.target.site, hrs = to && to !== from ? legHours(g, pathBetween(from, to, g)) : 0; out.push({key: e.key, title: e.title, score: sc - hrs*1.5}); }
   return out.sort((a, b) => b.score - a.score); }
-const lifeQ = (g, key) => key && key.startsWith('life:') ? ((g.life || {}).quests || []).find(x => 'life:' + x.id === key) : null;
+export const lifeQ = (g, key) => key && key.startsWith('life:') ? ((g.life || {}).quests || []).find(x => 'life:' + x.id === key) : null;
 
 /* the Steward's line on a card: what he will do and when, or why not and what would let him (in his voice) */
 function osricLine(g, e, order){
@@ -219,6 +220,7 @@ export function acceptQuest(g, key){
 export function declineQuest(g, key){
   if (key.startsWith('epic:')) return answerEpic(g, false, key.slice(5));
   const Q = fixQlog(g), e = questEntry(g, key); if (!e || e.state !== 'offered') return 'That quest is no longer offered.';
+  noteRecent(g, {k: 'quest', key: 'quest:' + key, title: e.title, text: `${e.giver ? `${e.giver.name}, ${e.giver.role}${e.giver.placeName ? ' in ' + e.giver.placeName : ''}, asked: ` : ''}${e.say ? `"${e.say}"` : e.need || e.why || ''}`.trim(), ans: 'NOT FOR US', by: 'you', no: true, ref: {key}});      /* RECENT (iq-m5-334z) */
   if (e.src === 'arc'){ Q.drop[key] = true; delete Q.acc[key]; feedLine(g, `You leave "${e.title}" for now. It stays in the quest book.`); return `"${e.title}" is left for now.`; }
   const q = lifeQ(g, key); if (q){ q.state = 'dropped'; q.end = hourOf(g); q.why = 'you turned it down'; beat(q, hourOf(g), 'The guild turns it down, politely.'); }
   feedLine(g, `You turn down "${e.title}".`); return `"${e.title}" is turned down.`; }

@@ -5,6 +5,7 @@
    next stop, going home when the hall needs it, someone is hurt, or it has been out a while.
    A Company hero who is wounded stays behind to mend and the best fit hero of the guild (same class first) stands in
    until they are fit again; then the stand-in goes back to their squad. Seeded and deterministic like every trip. */
+import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { sendOut } from './rejoin.js';      // a newcomer sets out for the Company at once (iq-m5-324b)
 import { commLean, leanWords } from './commissions.js';
 import { loanOf, loanWhere } from './loans.js';      // a hero lent to another guild (iq-m5-144)
@@ -83,7 +84,9 @@ export function stewardSeat(g){
   return {n, why};
 }
 /* the player's answer to the Steward's suggestion */
-export function answerSeat(g, take){ const Q = g.realm && g.realm.seatAsk; if (!Q || Q.answer) return false; Q.answer = take ? 'yes' : 'later'; if (take && Q.n) return promote(g, Q.n, null); return true; }
+export function answerSeat(g, take){ const Q = g.realm && g.realm.seatAsk; if (!Q || Q.answer) return false; Q.answer = take ? 'yes' : 'later';
+  noteRecent(g, {k: 'seat', key: 'seat:' + Q.seat, title: `A ${Q.seat === 5 ? 'fifth' : 'sixth'} seat in the Company`, text: `The guild's rank opened a ${Q.seat === 5 ? 'fifth' : 'sixth'} seat in the Company.${Q.n ? ` The Steward suggested ${Q.n}: ${Q.why}.` : ''}`,
+    ans: take ? `TAKE ${String(Q.n || '').split(' ')[0].toUpperCase()}` : 'LATER', by: 'you', no: !take, ref: {seat: Q.seat}});      /* RECENT (iq-m5-334z) */ if (take && Q.n) return promote(g, Q.n, null); return true; }
 export const isCompany = (g, n) => fixCompany(g).members.includes(n);
 /* changing who is in the Company (iq-m5-093, the user, 3 Nov: "does the game account for if i wish to change heroes
    out from the company?"). Who is in it changes at once; where everyone is follows the roads. At the hall the one
