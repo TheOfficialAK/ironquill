@@ -122,7 +122,8 @@ const CLASS_LEAN = {knight: ['ironhide', 'thick', 'thirst', 'stubborn'], ranger:
 export function pickPerk(h, lv){
   let a = 2166136261; for (const ch of h.name + ':' + lv){ a ^= ch.charCodeAt(0); a = Math.imul(a, 16777619); }
   const keys = Object.keys(PERKS), offer = [];
-  while (offer.length < 3){ a = Math.imul(a ^ (a >>> 15), 2246822519) >>> 0; const k = keys[a % keys.length]; if (!offer.includes(k)) offer.push(k); }
+  for (let t = 0; offer.length < 3 && t < 64; t++){ a = Math.imul(a ^ (a >>> 15), 2246822519) >>> 0; const k = keys[a % keys.length]; if (!offer.includes(k)) offer.push(k); }      /* (bounded, iq-m5-335c: a hash that fell into a short cycle would never have found three) */
+  for (const k of keys){ if (offer.length >= 3) break; if (!offer.includes(k)) offer.push(k); }
   const score = k => (CLASS_LEAN[h.cls] || []).includes(k)*2 + traitsOf(h).reduce((s, t) => s + ((LEAN[t] || []).includes(k) ? 1.5 : 0), 0) - (h.perks || []).filter(p => p === k).length*.8;
   return offer.sort((x, y) => score(y) - score(x))[0];
 }
