@@ -210,8 +210,8 @@ export function cardRows(hud, g, G, it, o, x, w){
   // BEST FOR: every hero who could wear it, with their own change; a tap makes the card theirs
   { const BF = bestForAll(G, it, W && W.name).slice(0, 8); if (BF.length){ rule(); rows.push({h: 10, draw: by => { const a = T(g, 'BEST FOR', X, by, FAINT); tip(X - 2, by - 2, a + 4, 12, 'bestFor'); }});
       for (const b of BF){ const t = b.worn ? `${b.name}: wears it` : !b.lvOk ? `${b.name}: from level ${b.from}` : `${b.name}: ${pctWord(b.d)} ${MAIN_WORD[b.main]}`, col = b.worn ? GOLD : !b.lvOk ? FAINT : b.d > .0005 ? GREEN : b.d < -.0005 ? RED : DIM;
-        const RH = hud && o.pick && hud.thumb ? Math.max(11, hud.thumb(0, 28)) : 11, ry = Math.floor((RH - 11)/2);      /* (a row a thumb can tap: 28 CSS px, the user's decision of 11 Nov) */
-        rows.push({h: RH, draw: by => { const mine = b.name === who; if (mine){ g.fillStyle = 'rgba(242,197,94,.12)'; g.fillRect(X - 2, by - 2, iw + 4, RH); } T(g, fit(t, iw - 6), X + 4, by + ry, col);
+        const TL = wrap(t, iw - 6), RH = Math.max(TL.length*10 + 1, hud && o.pick && hud.thumb ? Math.max(11, hud.thumb(0, 28)) : 11), ry = Math.floor((RH - TL.length*10 - 1)/2);      /* (a row a thumb can tap: 28 CSS px, the user's decision of 11 Nov; a long name wraps whole, never squeezed, iq-m5-335a) */
+        rows.push({h: RH, draw: by => { const mine = b.name === who; if (mine){ g.fillStyle = 'rgba(242,197,94,.12)'; g.fillRect(X - 2, by - 2, iw + 4, RH); } TL.forEach((l, i) => T(g, l, X + 4, by + ry + i*10, col));
           if (hud && o.pick) hud.hits.push({x: X - 2, y: by - 2, w: iw + 4, h: RH, fn: () => o.pick(b.name), tip: 'bestFor'}); }}); } } }
   // the Steward's line
   { const S = stewardWord(G, it, o.where); rule(); line(S.text, '#cfc6e4', S.tip); }

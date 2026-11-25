@@ -51,7 +51,27 @@ export async function data(){
   // the overlap rules
   if (CA.BASES.chapter.vault || CA.BASES.chapter.forge || CA.BASES.chapter.rooms || CA.BASES.chapter.raids) out.push(F('error', 'treasury', 'A chapter house would hold the vault, the forge, rooms or raids: the hall is the one place for them.', 'src/sim/camps.js BASES'));
   { const g = G.newGuild(); g.realm.seed = 3; g.realm.chapters = {saltmere: {place: 'saltmere', opened: 1}}; if (CA.campFits(g, 'saltmere')) out.push(F('error', 'treasury', 'A forward camp may be set up where a chapter house stands.', 'src/sim/camps.js campFits')); }
-  out.push(...await data2());
+  out.push(...await data2(), ...await lists335a());
+  return out; }
+
+/* the Treasury's tabs in the shared menu pattern (iq-m5-335a, view/trelists.js): every Treasury I and II item on a tab;
+   at ranks F, C and A every row has a name, a fact at the right and a tip with its HOW; every head says the gold to spend;
+   no row reads "..." or a raw number word */
+async function lists335a(){
+  const out = [], TL = await imp('src/view/trelists.js'), TR = await imp('src/sim/treasury.js'), T = await imp('src/view/tips.js'), G = await imp('src/sim/guild.js'), RE = await imp('src/sim/realm.js'), at = 'src/view/trelists.js';
+  const listed = Object.values(TL.TRE_TAB_ITEMS).flat(), war = new Set(['fort', 'insure', 'ransom', 'chest', 'raids']);
+  for (const k of Object.keys(TR.TRE_ITEMS)) if (!war.has(k) && !listed.includes(k)) out.push(F('error', 'treasury', `The Treasury item ${k} is on no tab of the Treasury.`, at + ' TRE_TAB_ITEMS'));
+  for (const [, , tip] of TL.TRE_GROUPS){ const t = T.tipOf(tip); if (!t || !t.how) out.push(F('error', 'treasury', `The Treasury's group tip ${tip} is missing or has no HOW.`, 'src/view/nexttips.js')); }
+  for (const rank of ['F', 'C', 'A']){ const g = G.newGuild(); g.realm.seed = 9; g.realm.rank = rank; g.gold = 500000; RE.chart && RE.chart(g);
+    for (const tab of ['books', ...Object.keys(TL.TRE_TAB_ITEMS)]){ const H = TL.treHead(g, tab);
+      if (!/GOLD TO SPEND/.test(H.title) || !H.body) out.push(F('error', 'treasury', `Rank ${rank}, ${tab}: the head does not say the gold to spend.`, at + ' treHead'));
+      if (tab === 'books') continue;
+      const rows = TL.treGroups(g, tab).flatMap(q => q[3]);
+      if (!rows.length) out.push(F('error', 'treasury', `Rank ${rank}, ${tab}: the tab lists nothing.`, at + ' treGroups'));
+      for (const r of rows){ const words = [r.name, r.right, r.sub].join(' ');
+        if (!r.name || !r.right) out.push(F('error', 'treasury', `Rank ${rank}, ${tab}: a row without its name or its fact (${r.key}).`, at));
+        if (/\.\.\.|…|undefined|NaN|null|\[object/.test(words)) out.push(F('error', 'treasury', `Rank ${rank}, ${tab}: a row reads "${words}".`, at));
+        if (!T.tipOf(r.tip)) out.push(F('error', 'treasury', `Rank ${rank}, ${tab}: the row ${r.name} has no tip (${r.tip}).`, at)); } } }
   return out; }
 
 /* Treasury II (iq-m5-046): every item's data and its overlap rules */

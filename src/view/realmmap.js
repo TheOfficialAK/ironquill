@@ -26,7 +26,7 @@ import { SITES, NODES, MAP_ROADS, MAP_W, MAP_H, TOWN, HALL, siteLevel, blocked, 
 import { partyAt } from '../sim/trip.js';
 import { rivalAt } from '../sim/rivals.js';
 import { rng } from '../sim/rng.js';
-import { LAKES, REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD_RIVERS, SEA_LANES, COACH_LINES, regionsAt, NORTH_EDGE, KARROW, TRAILS, NORTH_MARKS, larkspireReached, karrowWalked, LARKSPIRE } from '../sim/world.js';
+import { LAKES, REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD_RIVERS, SEA_LANES, COACH_LINES, regionsAt, NORTH_EDGE, KARROW, TRAILS, NORTH_MARKS, larkspireReached, karrowWalked, LARKSPIRE, WALK_PX, TRAVEL } from '../sim/world.js';
 import { MAP_TOP } from '../sim/realm.js';      // the northern band's top (iq-m5-187)
 import { roadLine } from '../sim/roadline.js';
 import { HOUSES } from '../sim/houses.js';
@@ -1182,22 +1182,23 @@ export class RealmMap {
       const road = coach ? COACH_LINES[Math.floor(Math.random()*COACH_LINES.length)] : MAP_ROADS[Math.floor(Math.random()*MAP_ROADS.length)], pts = routeLine(road), r = Math.random(), ri = n => Math.floor(Math.random()*n);
       const kind = coach ? 'coach' : cult ? 'cult' : r < .26 ? 'cart' : r < .38 ? 'mules' : r < .5 ? 'merchant' : r < .66 ? 'pilgrims' : r < .82 ? 'patrol' : r < .9 ? 'rider' : 'drover';
       const n = kind === 'pilgrims' ? 2 + ri(3) : kind === 'patrol' ? 3 + ri(2) : kind === 'cult' ? 4 + ri(3) : kind === 'mules' ? 2 + ri(2) : kind === 'merchant' ? 1 + ri(2) : 1, L = plen(pts);
-      const SP = {coach: 4.8, cart: 2.2, mules: 2.4, rider: 7, cult: 3.2};      // (a coach at a trot, about half as fast again as people walking: the user's point 17)
-      this.carts.push({pts: Math.random() < .5 ? pts : pts.slice().reverse(), f: this.t < 2 || night ? Math.random()*.9 : 0, sp: (SP[kind] || 3)/Math.max(60, L), L, kind, n, v: ri(12), ph: Math.random()*4, col: [['#7a1e1a', '#e8b04a'], ['#2a4a6a', '#e8e0d0'], ['#3a5a2a', '#e8d070'], ['#5a3a1a', '#f0c890']][ri(4)]}); }
+      const SP = {coach: TRAVEL.coach.speed, cart: .9, mules: 1, rider: 2.5, cult: 1, drover: .8};      /* (iq-m5-335e, the user: "the other coaches blast by while we crawl ... or make them equally slow": every traveller on the roads at the pace the Company would go, in map pixels a game hour, WALK_PX on foot; they ran eight to eleven times faster) */
+      this.carts.push({pts: Math.random() < .5 ? pts : pts.slice().reverse(), f: this.t < 2 || night ? Math.random()*.9 : 0, sp: WALK_PX*(SP[kind] || 1)/Math.max(60, L), L, kind, n, v: ri(12), ph: Math.random()*4, col: [['#7a1e1a', '#e8b04a'], ['#2a4a6a', '#e8e0d0'], ['#3a5a2a', '#e8d070'], ['#5a3a1a', '#f0c890']][ri(4)]}); }
     // in a downpour or a storm the roads all but stop: carts pull over, pilgrims shelter under the trees; in rain they slow
     const W0 = weatherAt(g), pace = W0.shelter ? .3 : W0.k === 'rain' ? .8 : 1;
     // by night the roads' travellers camp by the way, like the Company (only the road patrols and the Cult's bands walk on)
     const dark = hour < 6 || hour >= 21;
-    for (const c of this.carts){ c.camp = dark && c.kind !== 'patrol' && c.kind !== 'cult'; if (c.camp) continue; const df = c.sp*dt*6*(c.kind === 'coach' ? Math.max(.6, pace) : pace); c.f += df; c.odo = (c.odo || 0) + df*c.L; } this.carts = this.carts.filter(c => c.f < 1);      // odo: how far it has come (its stride and its wheels turn by it)
+    const gck = g.clock || 0, gh = this._ck == null ? 0 : Math.max(0, Math.min(2, (gck - this._ck)/HOUR)); this._ck = gck;      /* game hours since the last tick: the roads' travellers move with the game's own clock, standing still when it is paused (iq-m5-335e) */
+    for (const c of this.carts){ c.camp = dark && c.kind !== 'patrol' && c.kind !== 'cult'; if (c.camp) continue; const df = c.sp*gh*(c.kind === 'coach' ? Math.max(.6, pace) : pace); c.f += df; c.odo = (c.odo || 0) + df*c.L; } this.carts = this.carts.filter(c => c.f < 1);      // odo: how far it has come (its stride and its wheels turn by it)
     // riverboats between the landings (quicker downstream), resting a while at each; ships along the sea lanes; both ride out a storm at anchor
     const Wd = this.world;
     if (Wd && Wd.boatPaths.length && this.boats.length < (night ? 4 : 12) && Math.random() < dt*(this.boats.length < 6 ? 3 : .5)){ const bp = Wd.boatPaths[Math.floor(Math.random()*Wd.boatPaths.length)], down = Math.random() < .5, L = Math.max(60, plen(bp.pts));
-      this.boats.push({pts: down ? bp.pts : bp.pts.slice().reverse(), f: this.t < 3 ? Math.random()*.8 : 0, sp: (down ? 6 : 3.5)/L, side: (down ? 1 : -1)*bp.w*.35, v: Math.floor(Math.random()*6), wait: .5 + Math.random()}); }
-    for (const b of this.boats){ if (b.wait > 0){ b.wait -= dt; continue; } b.f += b.sp*dt*6*(W0.shelter ? .15 : 1); } this.boats = this.boats.filter(b => b.f < 1);
+      this.boats.push({pts: down ? bp.pts : bp.pts.slice().reverse(), f: this.t < 3 ? Math.random()*.8 : 0, sp: WALK_PX*(down ? TRAVEL.boat.speed : TRAVEL.boat.up)/L, side: (down ? 1 : -1)*bp.w*.35, v: Math.floor(Math.random()*6), wait: .5 + Math.random()}); }
+    for (const b of this.boats){ if (b.wait > 0){ b.wait -= dt; continue; } b.f += b.sp*gh*(W0.shelter ? .15 : 1); } this.boats = this.boats.filter(b => b.f < 1);
     if (this.sail.length < SEA_LANES.length*2 && Math.random() < dt){ const ln = SEA_LANES[this.sail.length % SEA_LANES.length], fw = Math.random() < .5;
       const named = ((g.realm && g.realm.ships) || []).find(s => !this.sail.some(q => q.name === s.ship));      // a ship the guild named at Saltmere's launch day sails the lanes for good (sim/pastimes.js)
-      this.sail.push({pts: fw ? ln.pts : ln.pts.slice().reverse(), f: this.t < 3 ? Math.random() : 0, sp: 8/Math.max(60, plen(ln.pts)), v: Math.floor(Math.random()*6), big: named ? false : Math.random() < .5, name: named ? named.ship : null}); }
-    for (const sh of this.sail) sh.f += sh.sp*dt*6*(W0.shelter ? .2 : 1); this.sail = this.sail.filter(sh => sh.f < 1);
+      this.sail.push({pts: fw ? ln.pts : ln.pts.slice().reverse(), f: this.t < 3 ? Math.random() : 0, sp: WALK_PX*TRAVEL.ship.speed/Math.max(60, plen(ln.pts)), v: Math.floor(Math.random()*6), big: named ? false : Math.random() < .5, name: named ? named.ship : null}); }
+    for (const sh of this.sail) sh.f += sh.sp*gh*(W0.shelter ? .2 : 1); this.sail = this.sail.filter(sh => sh.f < 1);
     // clouds drift east with the wind, near the camera; more of them in bad weather (iq-m5-094: by the eased sky, so a
     // change of weather turns the sky over gradually: a cloud of the wrong kind thins away and one of the new kind thickens
     // in, never popping in or out of view; the old count changed and the old clouds lingered all day)

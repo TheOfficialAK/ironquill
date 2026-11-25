@@ -4,9 +4,20 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
-  {v: 'iq-m5-335b', date: '25 Nov', lines: [
+  {v: 'iq-m5-335f', date: '25 Nov', lines: [
     'Summoned beasts move as real animals: the hound and wolves run and bite, the hawk beats its wings, glides and stoops.',
     'The red wolf, shadow twins, imps, demons and the greater fiend walk, lunge and strike too, from the cast onwards.',
+  ]},
+  {v: 'iq-m5-335e', date: '25 Nov', lines: [
+    'Coaches, carts, walkers, boats and ships on the realm map go at the same pace as the Company would, on the game\'s clock.',
+  ]},
+  {v: 'iq-m5-335d', date: '25 Nov', lines: [
+    'THE TREASURY: each tab leads with the gold you can spend, what the Steward funds by the Purse and what is under way.',
+    'Items as short rows: under way, what you can fund now, what opens at a higher rank; tap one for its page.',
+    'The Charter\'s Heat buttons are a thumb\'s size, and no tip is cut short on the widest phones.',
+  ]},
+  {v: 'iq-m5-335c', date: '25 Nov', lines: [
+    'If the game ever freezes, SETTINGS shows LAST PROBLEM the next time it opens: a screenshot of it says where.',
   ]},
   {v: 'iq-m5-334z', date: '25 Nov', lines: [
     'GUILD › RECENT keeps every card and note: what it was, when, and what you or the Steward answered.',

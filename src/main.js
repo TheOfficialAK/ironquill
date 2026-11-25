@@ -2,6 +2,8 @@
    The guild lives on the hall clock: parties walk out to a site, run it, walk home and rest, and the Steward picks the
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
+import { crumbBoot, crumbEnd } from './view/crumb.js';      // where a frame stopped, kept for SETTINGS (iq-m5-335c)
+crumbBoot();
 import { captainsOf } from './sim/muster.js';      // the captains marked (iq-m5-324a)
 import { SETFX, wholeSetOf } from './view/setfx.js';
 import { SET_IDS as SET_IDS_MAIN } from './sim/setdata.js';
@@ -748,7 +750,7 @@ let capsAt = 0;
    kept (FRAME_ERR, localStorage 'ironquill.lasterr', a note on screen the first time) so it can be found and fixed at its cause */
 export const FRAME_ERR = {n: 0, last: null};
 function frame(now){
-  try { frameBody(now); }
+  try { frameBody(now); crumbEnd(); }
   catch (e){ FRAME_ERR.n++; const msg = String((e && e.message) || e).slice(0, 160), at = String((e && e.stack) || '').split('\n').slice(1, 4).map(l => l.trim()).join(' | ').slice(0, 300);
     FRAME_ERR.last = {msg, at, ver: APP_VERSION_SEEN(), mode: hud && hud.mode, when: Date.now()};
     try { localStorage.setItem('ironquill.lasterr', JSON.stringify(FRAME_ERR.last)); } catch (_) {}

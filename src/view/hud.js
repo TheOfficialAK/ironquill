@@ -1,4 +1,5 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
+import { crumbBegin, crumb, lastProblem } from './crumb.js';      // where HEROES stopped, if it ever does (iq-m5-335c)
 import { wholeSetOf } from './setfx.js';
 import { sightNow } from '../sim/sights.js';      // a sight on the way (iq-m5-309)
 import { TAP, swallow } from './tapslop.js';
@@ -981,17 +982,17 @@ export class Hud {
       // the Heat dial (iq-m5-203, sim/heat.js; the design's 10A and 11A): 0 to 5 steps, each a modifier the grade allows; bar any
       { fixHeat(G); const open = heatOpen(G), n = C.heat | 0, tg = topGradeOf(G.realm.rank, GRADES, rankIndex), cap = stepsAt(tg);
         const dl = wrap(!open ? `Opens at rank ${HEAT_TUNE.rank}: harder contracts for more gold, materials and finer finds, never XP or renown.` : `${STEP_WORDS[n]}.${n ? ` About ${Math.round(HEAT_TUNE.gold*100)}% more gold and materials a step; set aside for quests, story steps and first clears, a step dropped after a loss.` : ''}${n > cap ? ` The deepest grade the guild may take allows ${cap === 1 ? 'one step' : cap + ' steps'}.` : ''}`, w - 20);
-        const pool = ALL_MODS.filter(k => { const I = heatInfo(k); return I && I.grade <= Math.max(2, tg); }), cw3 = Math.floor((w - 24) / 2), rows = Math.ceil(pool.length / 2), MP = 17;
-        B.push({h: 31 + dl.length*10 + 4 + (open ? 12 + rows*MP : 0), draw: by => { this.tipT(g, 'HEAT', x + 10, by, DIM, 'left', 'heat'); if (open) T(g, `HEAT ${n}`, x + w - 10, by, n ? GOLD : DIM, 'right'); const yy = by + 10, bw = Math.floor((w - 20 - 5*3) / 6);
+        const pool = ALL_MODS.filter(k => { const I = heatInfo(k); return I && I.grade <= Math.max(2, tg); }), cw3 = Math.floor((w - 24) / 2), TB = Math.max(18, this.thumb(0)), MP = Math.max(17, this.thumb(0) + 3);      /* (the dial's steps and the modifiers a thumb's tap, iq-m5-335a) */
+        B.push({h: 13 + TB + dl.length*10 + 6, draw: by => { this.tipT(g, 'HEAT', x + 10, by, DIM, 'left', 'heat'); if (open) T(g, `HEAT ${n}`, x + w - 10, by, n ? GOLD : DIM, 'right'); const yy = by + 10, bw = Math.floor((w - 20 - 5*3) / 6);
           for (let i = 0; i <= HEAT_MAX; i++){ const bx = x + 10 + i*(bw + 3), sel = n === i;
-            nine(g, 'plate', bx, yy, bw, 18, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, 17); }
-            T(g, String(i), bx + bw/2, yy + 6, !open ? FAINT : sel ? GOLD : i > cap ? FAINT : DIM, 'center');
-            this.hits.push({x: bx, y: yy, w: bw, h: 18, fn: () => { if (!open){ this.note = {text: `The Heat dial opens at rank ${HEAT_TUNE.rank}.`, t: 0}; return; } setHeat(G, i); save(); }, tip: 'heat'}); }
-          dl.forEach((l, i) => T(g, l, x + 10, yy + 21 + i*10, FAINT));
-          if (!open) return; const ly2 = yy + 21 + dl.length*10 + 2; this.tipT(g, 'MODIFIERS (TAP TO BAR)', x + 10, ly2, FAINT, 'left', 'heatBar');
-          pool.forEach((k, i) => { const I = heatInfo(k), bx = x + 10 + (i % 2)*(cw3 + 4), by2 = ly2 + 11 + Math.floor(i / 2)*MP, barred = C.heatBar.includes(k), wait = I.hook && !HEAT_HOOKS[I.hook];
-            nine(g, 'plate', bx, by2, cw3, 15, 3); T(g, fit((barred ? 'BARRED: ' : '') + I.name.toUpperCase(), cw3 - 6), bx + cw3/2, by2 + 4, barred ? RED : wait ? FAINT : DIM, 'center');
-            this.hits.push({x: bx, y: by2, w: cw3, h: 15, fn: () => { barMod(G, k, !barred); save(); }, tip: 'heat:' + k}); }); }}); }
+            nine(g, 'plate', bx, yy, bw, TB, 4); if (sel){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(bx + .5, yy + .5, bw - 1, TB - 1); }
+            T(g, String(i), bx + bw/2, yy + Math.round(TB/2) - 3, !open ? FAINT : sel ? GOLD : i > cap ? FAINT : DIM, 'center');
+            this.hits.push({x: bx, y: yy, w: bw, h: TB, fn: () => { if (!open){ this.note = {text: `The Heat dial opens at rank ${HEAT_TUNE.rank}.`, t: 0}; return; } setHeat(G, i); save(); }, tip: 'heat'}); }
+          dl.forEach((l, i) => T(g, l, x + 10, yy + TB + 3 + i*10, FAINT)); }});
+        if (open){ B.push({h: 12, draw: by => this.tipT(g, 'MODIFIERS (TAP TO BAR)', x + 10, by, FAINT, 'left', 'heatBar')});
+          for (let r = 0; r < Math.ceil(pool.length / 2); r++) B.push({h: MP, draw: by => { pool.slice(r*2, r*2 + 2).forEach((k, j) => { const I = heatInfo(k), bx = x + 10 + j*(cw3 + 4), barred = C.heatBar.includes(k), wait = I.hook && !HEAT_HOOKS[I.hook];
+            nine(g, 'plate', bx, by, cw3, MP - 2, 3); T(g, fit((barred ? 'BARRED: ' : '') + I.name.toUpperCase(), cw3 - 6), bx + cw3/2, by + Math.round((MP - 2)/2) - 3, barred ? RED : wait ? FAINT : DIM, 'center');
+            this.hits.push({x: bx, y: by, w: cw3, h: MP - 2, fn: () => { barMod(G, k, !barred); save(); }, tip: 'heat:' + k}); }); }}); } }
     } else if (tab === 'money'){
       dial('purse', 'PURSE', 'purse');
       { const on = C.stewardBuilds !== false; sw('BUILDING AND HIRING', 'buildHire', [['THE STEWARD', true, 'steward:on'], ['IN YOUR HANDS', false, 'steward:off']], on, v => { C.stewardBuilds = v; },
@@ -1141,6 +1142,7 @@ export class Hud {
   /* the roster: everyone in the guild, their duty at home, and the tavern */
   rosterScreen(g, run, x, y, w, h, closeBtn, para){
     const G = this.guild, m = this.modal, save = () => { this.onGuild && this.onGuild(); };
+    if (m && !m._crumbed && !this._measuring){ m._crumbed = true; crumbBegin('HEROES'); }      /* (where it stops, if it ever does: view/crumb.js, iq-m5-335c) */
     const out = new Set(awayNames(G)), names = Object.keys(G.heroes);
     const shift = guardShift(G, Math.floor(((G.clock || 0) % DAY) / (DAY/24)), [...out]);
     // choosing a job: a list to pick from, each with what it does
@@ -1179,7 +1181,7 @@ export class Hud {
     const box = (ry, a, b, fg, bg, edge) => { g.fillStyle = edge; g.fillRect(px, ry + 1, PW, 24); g.fillStyle = bg; g.fillRect(px + 1, ry + 2, PW - 2, 22);
       if (b){ T(g, fit(a, PW - 4), px + PW/2, ry + 5, fg, 'center'); T(g, fit(b, PW - 4), px + PW/2, ry + 15, fg === GREEN ? '#6a9a50' : '#c08a5a', 'center'); } else T(g, fit(a, PW - 4), px + PW/2, ry + 10, fg, 'center');
       if (globalThis.__IQ_AUDIT && globalThis.__IQ_AUDIT.on) globalThis.__IQ_AUDIT.boxes.push({n: 'chip', x: px, y: ry + 1, w: PW, h: 24}); };      // its words stay inside it (the UI audit)
-    const row = (n, right) => { const hh = G.heroes[n], lv = hh.lv || 1, xf = lv >= 100 ? 1 : Math.max(0, Math.min(1, (hh.xp || 0) / xpNeed(lv))), gp = gearPower(hh), hurt = injured(G, hh);
+    const row = (n, right) => { crumb(`the row of ${n} (${right})`); const hh = G.heroes[n], lv = hh.lv || 1, xf = lv >= 100 ? 1 : Math.max(0, Math.min(1, (hh.xp || 0) / xpNeed(lv))), gp = gearPower(hh), hurt = injured(G, hh);
       const wl = !hurt && wornLine(G, n), wh = wl && heldByGear(G, n), aw = px - 6 - (x + 36), act = capWords(G, n, heroActivity(G, n, hh, out, shift).replace(right === 'status' ? / \(heals in \d+ h\)$/ : /$^/, '')) + (wl ? `; ${wl}` : ''), al = wrap(act, aw), fn = fullName(n, hh), cw0 = callingLine(hh), cl = CLALL, rh = Math.max(this.thumb(), 24 + cl + al.length*10 + 2);      // worn gear (sim/wear.js); cl: a long name leaves no room for the calling beside it, so it goes on a line of its own under the bar (the UI audit, iq-m5-084)
       blocks.push({h: rh, row: true, draw: ry => {
         g.fillStyle = '#16131e'; g.fillRect(x + 8, ry, 22, 26); drawPortrait(g, heroLayers({cls: hh.cls, gear: hh.gear || {}, name: n}), x + 11, ry + 5, 2); if (subReady(hh) || (formOf(hh) && hh.formSeen === formOf(hh) && !isSeen('form:' + n + ':' + formOf(hh)))) drawDot(g, x + 29, ry + 2);      // the face icon with their gear on it, as before (the user, 25 Nov); a path to choose waits on their page, or a higher form to see (iq-m5-319)
@@ -1198,8 +1200,10 @@ export class Hud {
           this.hits.push({x: px - 2, y: ry - 1, w: PW + 4, h: 28, fn: () => { m.duty = n; }, tip: 'job:' + (hh.duty || 'party')}); }
         this.hits.push({x: x + 4, y: ry - 1, w: 28, h: rh, fn: () => this.showHero(n), tip: 'heroWhere'});
         this.hits.push({x: x + 4, y: ry, w: px - x - 8, h: rh - 2, fn: () => this.open({k: 'ghero', name: n, prev: m})}); }}); };
+    crumb('NEEDS YOU');
     // NEEDS YOU: what waits on HEROES (a path to choose, a higher form, a Party Finder request), each with its button
     if (HWS.length){ head('NEEDS YOU', null, 'waits'); for (const HW of HWS) blocks.push({h: this.waitLine(g, 0, 0, w - 20, HW, true), draw: by => this.waitLine(g, x + 10, by, w - 20, HW)}); }      // (iq-m5-184)
+    crumb('THE COMPANY');
     // THE COMPANY: where it is (QUESTS), a member out on a finder run, the next stop (CHANGE), its rows, an open seat (ADD)
     const coRows = co.filter(keepN);
     if (flt === 'all' || coRows.length){
@@ -1221,6 +1225,7 @@ export class Hud {
         const txt = have < seats ? `The ${ORD[have]} seat is open: fill it with any hero.` : seats < 6 ? `A ${ORD[seats]} seat opens at rank ${SEAT_RANKS[seats]}.` : '', L = txt ? wrap(txt, w - 34 - (have < seats ? aw : 0)) : [];
         if (L.length) blocks.push({h: Math.max(18, L.length*10 + 6, have < seats ? this.thumb(0) + 2 : 0), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, have < seats ? CREAM : FAINT)); this.tipHit(x + 8, by, w - 30 - aw, L.length*10 + 2, 'seats');
           if (have < seats){ chip(this, g, x + w - 10 - aw, by + 1, 'ADD', () => this.open({k: 'company', back: 'roster', swap: '+', prev: m})); this.withTip('seats'); this.tallLast(); } }}); } }      /* (a thumb's tap, iq-m5-333) */
+    crumb('SQUADS');
     /* SQUADS: the heading with MUSTER and BONDS on its line (iq-m5-333), then one line a squad (a tap its card, FOLLOW at
        its right); under READY or HURT the squads' heroes who match are listed under their squad's line */
     { const sub = sq.length ? `${sq.length}, room for ${squadCap(G)}` : `none yet, room for ${squadCap(G)}`, mw = textWidth('MUSTER') + 12, bw0 = textWidth('BONDS') + 12;
@@ -1232,8 +1237,10 @@ export class Hud {
         g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 19, w - 20, 1); }}); }
     if (!sq.length) blocks.push(this.tb(g, 'Heroes beyond the Company form squads of 3 or 4 and take their own contracts.', x + 10, w - 20, FAINT, 4));
     for (const q of sq){ const mm = q.members.filter(n => G.heroes[n] && !co.includes(n) && keepN(n)); if (flt !== 'all' && !mm.length) continue;
+      crumb(`the squad ${q.name}`);
       blocks.push(squadRow(this, g, x, w, q, () => this.open({k: 'squad', id: q.id, prev: m}), {chip: 'FOLLOW', fn: () => this.followSquadOn(q.id), tip: 'followSquad'}));      // tap: its card; FOLLOW: the realm map follows the squad (iq-m5-071)
       if (flt !== 'all') for (const n of mm) row(n, 'job'); }
+    crumb('AT THE HALL');
     // AT THE HALL: by job, each with its job and CHANGE JOB
     { const hl = hall.filter(keepN);
       if (flt === 'all' || hl.length){ head('AT THE HALL', hall.length ? 'by job' : 'nobody yet', 'jobs');
@@ -1241,13 +1248,14 @@ export class Hud {
         for (const [d] of DUTY_LIST){ const L = hl.filter(n => (G.heroes[n].duty || 'party') === d); if (!L.length) continue;
           blocks.push(groupTitle(this, g, x + 2, JOB_UP[d], 'job:' + d, `· ${L.length}`));
           for (const n of L.sort((a, b) => (G.heroes[b].lv || 1) - (G.heroes[a].lv || 1) || a.localeCompare(b))) row(n, 'job'); } } }
+    crumb('AWAY');
     // AWAY: lent, on a run, mending or travelling on their own, standing in for the Company
     { const al = away.filter(keepN); if (al.length){ head('AWAY', 'back on their own', 'heroesAway'); for (const n of al) row(n, 'away'); } }
     if (flt !== 'all' && !blocks.some(b => b.row)) blocks.push(this.tb(g, flt === 'hurt' ? 'Nobody is hurt.' : 'Nobody is fit to go just now.', x + 10, w - 20, FAINT, 4, 'heroFilter'));
     const t = G.rooms.tavern || 0;
     if (m.prev && flt === 'all') blocks.push({h: 26, draw: by => { const bw = 170, bx = Math.round(x + w/2 - bw/2); this.button(g, bx, by + 4, bw, t ? `TAVERN  ·  ${(G.recruits || []).length} RECRUITS` : 'TAVERN  ·  BUILD ONE FIRST', null, t ? GOLD : FAINT);
       this.hits[this.hits.length - 1].fn = () => { if (!t){ this.note = {text: 'Build a Tavern in the hall to find recruits.', t: 0}; return; } this.open({k: 'recruits', prev: this.modal}); }; }});
-    { const key = 'roster_' + flt; this.pagedBlocks(g, key, stickTitles(blocks), x, ly, w, y + h - 8); }
+    { const key = 'roster_' + flt; crumb('laying out the pages'); const SB = stickTitles(blocks); crumb('drawing the page'); this.pagedBlocks(g, key, SB, x, ly, w, y + h - 8); crumb('done'); }
     this.hits.push({x, y, w, h, fn: () => {}});
   }
   /* a hero of the guild: level, job and where they are, traits and what they mean, mood, bonds and gear */
@@ -1598,8 +1606,9 @@ export class Hud {
         chip(this, g, cx, ly, lb, () => { m.sf = k; this.sel = null; }, on ? GOLD : CC[k] ? FAINT : '#4a445a'); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx + .5, ly + .5, cw0 - 1, 13); } this.withTip('stashFilter'); this.tallLast(); cx += cw0 + 4; } }
     ly += 20;
     // the groups: a title, then rows of tiles six to a row, each with a word under it
-    const B = [], cols = 6, cw = Math.floor((w - 20)/cols), TH = Math.max(40, this.thumb());
-    for (const [k, title, tip, L] of stashGroups(G, cur)){
+    const SG = stashGroups(G, cur), nw = Math.max(0, ...SG.flatMap(q => q[3]).filter(e => e.who).map(e => textWidth(first(e.who))));      /* (the words under the tiles in full: fewer to a row when a name is long, iq-m5-335a) */
+    const B = [], cols = [6, 5, 4, 3].find(c => Math.floor((w - 20)/c) - 2 >= nw) || 3, cw = Math.floor((w - 20)/cols), TH = Math.max(40, this.thumb());
+    for (const [k, title, tip, L] of SG){
       B.push(groupTitle(this, g, x + 2, title, tip, `· ${L.length}`));
       for (let r = 0; r < L.length; r += cols){ const rowL = L.slice(r, r + cols);
         B.push({h: TH, row: true, draw: by => rowL.forEach((e, i) => { const it = e.it, cx = x + 10 + i*cw + Math.floor((cw - 26)/2);
@@ -2896,6 +2905,8 @@ export class Hud {
     { const TB = this.thumb(0), lbl = 'WHAT\'S NEW', cw = textWidth(lbl) + 12, vy = ly + Math.round((TB - 14)/2);      /* the version and WHAT'S NEW side by side (iq-m5-315) */
       versionPlate(g, x + 10 + Math.floor((w - 28 - cw)/2), vy, TB, this.hits, () => this.onVersion && this.onVersion(), T, textWidth);
       chip(this, g, x + w - 10 - cw, vy, lbl, () => this.open({k: 'changelog', prev: this.modal})); const H = this.hits[this.hits.length - 1]; H.tip = 'changelog'; H.go = 'changelog'; ly += TB + 2; }
+    { const LP = lastProblem(); if (LP && LP.msg){ const d = new Date(LP.when || 0), when = isNaN(d) ? '' : `${d.getDate()}/${d.getMonth() + 1} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;      /* the last problem the game recorded, to screenshot (view/crumb.js, iq-m5-335c) */
+        const L = wrap(`LAST PROBLEM ${when}${LP.ver ? ', ' + LP.ver : ''}: ${LP.msg}`, w - 20).slice(0, 4); L.forEach((l, i) => T(g, l, x + 10, ly + 2 + i*10, '#e8907a')); this.tipHit(x + 8, ly, w - 16, L.length*10 + 4, 'lastProblem'); ly += L.length*10 + 6; } }
     if (ly > y + h - 4 && !M._settingsTight) M._settingsTight = true;
     return ly; }      /* (13 Nov: with the sound's switches SETTINGS ran past the bar on a Pro Max; what the version does is in its tip, VERSION) */
   /* WHAT'S NEW (iq-m5-315; the user, 17 Nov): the newest five updates, each its version and date, then a line or three;
