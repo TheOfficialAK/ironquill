@@ -67,8 +67,28 @@ function eligible(g){
   const C = fixCompany(g);
   const lent = new Set(((g.realm && g.realm.loans) || []).map(L => L.name));      // (away, lent to another guild: sim/loans.js)
   const past = pastOldBeds(g);      // (iq-m5-163: until G2, the heroes past the old barracks' beds rest at home on the retainer, sim/hall.js)
-  return Object.entries(g.heroes).filter(([n, h]) => !C.members.includes(n) && h.duty === 'party' && !postBound(h) && !lent.has(n) && !past.has(n)).map(([n]) => n);
+  return Object.entries(g.heroes).filter(([n, h]) => !C.members.includes(n) && h.duty === 'party' && !postBound(h) && !lent.has(n) && !past.has(n) && h.sqPin !== 'none').map(([n]) => n);
 }
+/* MOVE TO SQUAD (iq-m5-334k, the user, 24 Nov): your hand on who serves where. h.sqPin is the squad's id you put the hero in
+   (kept there, never traded away for a healer, never taken by another squad), 'none' (kept out of the squads, left to the
+   hall's jobs), or absent (the Steward places them). A move takes effect at once for a squad at home; a hero in a squad
+   that is out moves when it is back. Returns the words said, or why not */
+export function moveToSquad(g, name, to){
+  const h = g.heroes[name]; if (!h) return 'No such hero.';
+  if (fixCompany(g).members.includes(name)) return `${name.split(' ')[0]} rides with the Company; seats are changed on the Company's card.`;
+  const S = fixSquads(g), now = squadOf(g, name), q = to == null || to === 'none' || to === 'auto' ? null : S.list.find(z => z.id === to), first = name.split(' ')[0];
+  if (to !== 'none' && to !== 'auto' && to != null && !q) return 'That squad has disbanded.';
+  if (q && q.members.length >= squadSize(g) && !q.members.includes(name)) return `${q.name} is full (${squadSize(g)} heads). Move someone out first.`;
+  if (to !== 'auto' && now && now !== q && now.members.length <= 3) return `${now.name} would fall below three and break up. Add someone to it first.`;
+  if (to === 'auto') delete h.sqPin; else h.sqPin = q ? q.id : 'none';
+  if (q) h.duty = 'party';
+  if (to !== 'auto' && now && now !== q && !now.trip){ now.members = now.members.filter(n => n !== name); if (now.leader === name) now.leader = now.members.slice().sort((a, b) => lead(g.heroes[b]) - lead(g.heroes[a]))[0]; }
+  if (q && !q.trip && !(now && now !== q && now.trip) && !q.members.includes(name)) q.members.push(name);
+  if (to === 'auto') return `${first} is the Steward's to place.`;
+  if (!q) return now && now.trip ? `${first} leaves ${now.name} when it is back, kept for the hall's work.` : `${first} is out of the squads, kept for the hall's work.`;
+  return now && now !== q && now.trip ? `${first} joins ${q.name} when ${now.name} is back.` : q.trip && !q.members.includes(name) ? `${first} joins ${q.name} when it is back.` : `${first} serves in ${q.name}.`;
+}
+export const sqPinOf = h => !h || h.sqPin == null ? 'auto' : h.sqPin;
 /* heroes out with the Company as stand-ins: still in their squad, but not free to go with it */
 const withCompany = g => new Set([...((g.realm.trip && g.realm.trip.party) || []), ...((g.realm.trip && g.realm.trip.carry) || []),
   ...((g.realm.rejoin || []).filter(q => !(q.to === 'hall' && (q.phase === 'mend' || q.phase === 'wait'))).map(q => q.name))]);      // (and the Company's wounded, and anyone on a journey of their own: not free until home, iq-m5-093)
@@ -81,7 +101,10 @@ export const SQUAD_SIZE = [[0, 4], [3, 5], [5, 6]];      // [rank index from, he
 export const squadSize = g => { const ri = rankIndex((g.realm || {}).rank || 'F'); let n = 4; for (const [r, k] of SQUAD_SIZE) if (ri >= r) n = k; return n; };
 function form(g, r){
   const S = fixSquads(g), ok = new Set(eligible(g)), SZ = squadSize(g);
-  for (const q of S.list) if (!q.trip) q.members = q.members.filter(n => ok.has(n));
+  // your hand (iq-m5-334k, MOVE TO SQUAD): a pin to a squad gone is dropped; a hero pinned elsewhere leaves when home
+  const ids = new Set(S.list.map(q => q.id)); for (const n of ok){ const p = g.heroes[n].sqPin; if (p != null && p !== 'none' && !ids.has(p)) delete g.heroes[n].sqPin; }
+  const pinTo = n => { const p = g.heroes[n] && g.heroes[n].sqPin; return p == null || p === 'none' ? null : p; }, pinned = n => pinTo(n) != null;
+  for (const q of S.list) if (!q.trip) q.members = q.members.filter(n => ok.has(n) && (pinTo(n) == null || pinTo(n) === q.id));
   for (const q of S.list.filter(q => !q.trip && q.members.length < 3)){ S.list.splice(S.list.indexOf(q), 1); if (q.members.length || q.record.won) feed(g, `${q.name} disbands; its heroes wait for a new squad.`); }
   for (const q of S.list) if (!q.trip && !q.members.includes(q.leader)) q.leader = q.members.slice().sort((a, b) => lead(g.heroes[b]) - lead(g.heroes[a]))[0];
   for (const q of S.list){ keepCaptain(g, q); if (!q.trip && q.capt) q.leader = q.capt; }      // a captain you chose leads while they can (iq-m5-324b)
@@ -91,6 +114,8 @@ function form(g, r){
     for (const [i, q] of L0.entries()) if (!q.trip && i >= old && !canCaptain(g.heroes[q.leader])){ const c = q.members.filter(n => canCaptain(g.heroes[n])).sort((a, b) => lead(g.heroes[b]) - lead(g.heroes[a]))[0];
       if (c) q.leader = c; else { S.list.splice(S.list.indexOf(q), 1); feed(g, `${q.name} disbands: it has nobody to captain it.`); } } }
   const taken = new Set(S.list.flatMap(q => q.members)), wc = withCompany(g);
+  for (const q of S.list) if (!q.trip) for (const n of ok) if (pinTo(n) === q.id && !taken.has(n) && !wc.has(n) && q.members.length < squadSize(g)){ q.members.push(n); taken.add(n); }      /* (your pins first) */
+  for (const n of ok) if (pinned(n)) taken.add(n);      /* (a hero pinned to a squad out is held for it, never taken by another) */
   // a squad prefers someone who heals (iq-m5-127, the user, 4 Nov: "squads prefer a healer seat", the way the Company does;
   // prefer, never require): a home squad with room takes in a free healer first when it has none, else whoever leads
   // best, keeping the healers free for a squad without one; a full home squad with nobody who heals trades its weakest
@@ -98,10 +123,10 @@ function form(g, r){
   const heals = n => fills(g.heroes[n].cls, 'healer'), hasHeal = q => q.members.some(heals), byLead = (a, b) => lead(g.heroes[b]) - lead(g.heroes[a]) || (a < b ? -1 : 1);
   const freeNow = () => [...ok].filter(n => !taken.has(n) && !wc.has(n)).sort(byLead);
   for (const q of S.list) if (!q.trip && q.members.length < SZ){ const F0 = freeNow(), h0 = hasHeal(q), n = (!h0 && F0.find(heals)) || F0.find(n => !(h0 && heals(n))) || F0[0]; if (n){ q.members.push(n); taken.add(n); } }
-  for (const q of S.list) if (!q.trip && !hasHeal(q)){ const hn = freeNow().find(heals); if (!hn) continue; const out = q.members.filter(n => n !== q.leader).sort(byLead).pop(); if (!out) continue;
+  for (const q of S.list) if (!q.trip && !hasHeal(q)){ const hn = freeNow().find(heals); if (!hn) continue; const out = q.members.filter(n => n !== q.leader && !pinned(n)).sort(byLead).pop(); if (!out) continue;
     q.members[q.members.indexOf(out)] = hn; taken.add(hn); taken.delete(out); }
   for (const q of S.list) if (!q.trip && !hasHeal(q)){ const o = S.list.find(o => o !== q && !o.trip && o.members.filter(heals).length >= 2); if (!o) continue;
-    const hn = o.members.filter(n => heals(n) && n !== o.leader).sort(byLead)[0], out = q.members.filter(n => n !== q.leader && !heals(n)).sort(byLead).pop(); if (!hn || !out) continue;
+    const hn = o.members.filter(n => heals(n) && n !== o.leader && !pinned(n)).sort(byLead)[0], out = q.members.filter(n => n !== q.leader && !heals(n) && !pinned(n)).sort(byLead).pop(); if (!hn || !out) continue;
     o.members[o.members.indexOf(hn)] = out; q.members[q.members.indexOf(out)] = hn; }
   let free = [...ok].filter(n => !taken.has(n) && !wc.has(n)).sort((a, b) => lead(g.heroes[b]) - lead(g.heroes[a]) || (a < b ? -1 : 1));
   const cap = squadCap(g), old = oldCap(g);

@@ -4,6 +4,9 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-334l', date: '25 Nov', lines: [
+    'MOVE TO SQUAD on a hero\'s page: pick their squad, no squad, or leave it to the Steward; your choice is kept.',
+  ]},
   {v: 'iq-m5-334j', date: '25 Nov', lines: [
     'Other guilds rise and fall with good and bad seasons; fame comes slower to the already famous, so others catch up.',
     'The guild rankings\' rows are evenly spaced.',
