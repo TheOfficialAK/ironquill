@@ -623,7 +623,8 @@ LAYERS.spirits = (C, o) => { const {g, R, hx, hy, now, tx, ty} = C, q = u(C, C.W
   const RR = o.k === 'redwolf' ? ELEM.blood.ramp : R;
   for (let i = 0; i < Math.min(n, kinds.length); i++){ const side = i % 2 ? -1 : 1, sx = hx + side*14, sy = hy + 4 + i*3, t = ease(clamp((q - .3)/.7)), x = sx + (tx - sx)*t*.7, y = sy + (ty - sy)*t*.7;
     paint(g); for (let j = 0; j < 5; j++){ const an = j/5*TAU + now; part(g, 'smoke', sx + Math.cos(an)*6, sy - 4 + Math.sin(an)*3, 2, RR.concat([RR[3]]), .35*live*(1 - t), 0); }
-    add(g); glow(g, x, y - 8, 12, RR[1], .35*live*clamp(q*3)); beast(g, kinds[i], x, y, tx >= x ? 1 : -1, RR, live*clamp(q*2.5 - .3), now, o.big);
+    add(g); glow(g, x, y - 8, 12, RR[1], .35*live*clamp(q*3)); const ba = live*clamp(q*2.5 - .3);
+    if (!(ba > .02 && ART.summonAt && ART.summonAt(g, o.k, C.f, i, x, y, tx >= x ? 1 : -1, RR, ba, now, o.big, C.caster))) beast(g, kinds[i], x, y, tx >= x ? 1 : -1, RR, ba, now, o.big); add(g);      /* (a body through the rig, view/summonfx.js castSummon, iq-m5-335b; else the old glyph) */
     for (let j = 0; j < 4; j++) part(g, 'wisp', x - (tx - sx)*.04*j - 4, y - 6 + j, 0, RR, live*(1 - j*.25)*t, 0); } };
 /* quake: the ground broken all round (the earth, a fall from the sky, a mirthquake, boulders, a world-breaker's lava) */
 LAYERS.quake = (C, o) => { const {g, R, hx, hy, now} = C, q = u(C, 0, .5), live = 1 - u(C, .55, 1); C.I = Math.max(C.I, .08); if (live <= 0) return; const L0 = (o.big ? 64 : 46)*Math.min(1.25, .85 + .15*C.grand);

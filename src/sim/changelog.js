@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-335b', date: '25 Nov', lines: [
+    'Summoned beasts move as real animals: the hound and wolves run and bite, the hawk beats its wings, glides and stoops.',
+    'The red wolf, shadow twins, imps, demons and the greater fiend walk, lunge and strike too, from the cast onwards.',
+  ]},
   {v: 'iq-m5-334z', date: '25 Nov', lines: [
     'GUILD › RECENT keeps every card and note: what it was, when, and what you or the Steward answered.',
     'Said no, or the Steward did while you were away? TAKE IT UP NOW while the beast, quest, epic or guild still waits.',
