@@ -287,7 +287,7 @@ export class HallMap {
      doorway or the spot someone works at, and never where they would cut anyone's way */
   /* the back walls hung again (the honours board's rows changed): the hall's own pieces taken down and hung afresh */
   rehang(){ const L = this.L, d = L && L.d; if (!d || !d.back) return; const W = d.W; d.deco = d.deco.filter(q => !(q.hall && d.back[q.r*W + q.c]));
-    for (const B of L.bld || []) if (B.state !== 'ruin' && B.state !== 'plot') hangWalls(d, B, Math.max(1, B.tier || 1)); }
+    for (const B of L.bld || []) if (B.state === 'built') hangWalls(d, B, Math.max(1, B.tier || 1)); }
   dress(){
     const L = this.L, d = L.d, W = d.W, R = L.rooms, c = L.cond || 0, rk = L.rank || 0, keep = L.keep || new Set(), zx = d.raid.zoneX, objs = this.objs;
     // a raid's damage (iq-m5-276, addition 31): ash and splinters at the forced gate, scorch at the doors nearest it, until mended
@@ -361,7 +361,7 @@ export class HallMap {
     // every raised room furnished by its use and tier, rugs and straw on its floor, and its two back walls hung with the
     // room's pieces (iq-m5-073, view/hallrooms.js; the sim's old dressing on those walls taken down, so each is drawn one way)
     furnishRooms(L, put, d.decals); layRugs(L, d); lodgingExtras(L, put);      /* (the ward's lodgings lived in from outside, iq-m5-336b) */      /* (the rooms whose carpets are whole pieces, the Master Emeritus's house, iq-m5-321) */
-    if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state !== 'ruin' && B.state !== 'plot') hangWalls(d, B, Math.max(1, B.tier || 1)); }
+    if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state === 'built') hangWalls(d, B, Math.max(1, B.tier || 1)); }
     // the Quarter lit at night from its first stage (BC1, iq-m5-306, view/quarterlights.js): lanterns at the doors, lamp posts
     // by rank, braziers where a guard stands, each through the placer and each a real light
     lightQuarter(this, {L, R, c, rk, put, decorLamps: !!(this.g && decorOn(this.g, 'lamps'))});
