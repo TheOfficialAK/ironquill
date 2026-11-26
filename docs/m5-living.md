@@ -6598,3 +6598,8 @@ The user's P1 to P4, all A. Built:
   joint raids' sanity only (against a matched defence the raiders neither always nor never win; weaker raiders win no
   more often, stronger no less; the band on the whole warband), canaries for each; the UI audit's `waitroom-calls`,
   `waitroom-callcard`, `waitroom-callcard-hunt`; shots `node tools/shots337a.cjs <dir> <port> [phones]`.
+- Checks run (26 Nov): smoke tier clean after its fixes but for two checks stopped by time under load (the realm map's open
+  country, the route line: not this build's files); calls337 and its canaries pass; determinism same, raiddet same,
+  raidtest PASS, continuity 20 30 no breaks, the pace guard within 15% of main. Left: the preflight tier's result (started
+  detached, not yet read when quota ran low) and the UI audit on every phone for the three CALLS states (run on the 16 Pro:
+  no overlaps or clipped text).
