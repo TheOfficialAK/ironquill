@@ -4,6 +4,9 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-335n', date: '26 Nov', lines: [
+    'Master craftsmen take a quarter of their wage on days the forge has no work, and full pay when it has.',
+  ]},
   {v: 'iq-m5-335m', date: '26 Nov', lines: [
     'Quiet weeks only cool a pact: it sours and ends only when an ally\'s calls are turned down or left unanswered.',
     'ALLIES says how to warm a pact, with SHARE A RUN to the waiting room.',

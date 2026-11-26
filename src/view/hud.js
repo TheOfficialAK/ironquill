@@ -96,7 +96,7 @@ import { beyondNow, beyondList, BEYOND, WATCHABLE } from '../sim/beyond.js';
 import { packStrip } from './packstrip.js';      // beyond the dungeon, to watch (iq-m5-067)
 import { cultThreat, cultEffects, CULT_AT, fixCult } from '../sim/cult.js';
 import { cultWarned } from '../sim/cultwarn.js';      // the Cult's fires seen near a town (iq-m5-327)
-import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, reforgeable, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman, rollEntries, imprintable, imprintWhy, reforgePlan, pageFilled, forgeSaveLine, saveForgeOn, setSaveForge } from '../sim/forge.js';
+import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, RETAINER_K, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, reforgeable, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman, rollEntries, imprintable, imprintWhy, reforgePlan, pageFilled, forgeSaveLine, saveForgeOn, setSaveForge } from '../sim/forge.js';
 import { POWERS, pageOf } from '../sim/powers.js';
 import { fixSets, missingOf, sealWhy, sealPiece, wearersOf, stewardPick, wantsPiece, refitWhy, refitPiece, refitGold, renewWhy, renewPiece, renewFor, renewGold, cutFor } from '../sim/sets.js';
 import { SETS, SET_IDS } from '../sim/setdata.js';      // item sets (iq-m5-217)
@@ -3145,7 +3145,7 @@ export class Hud {
         B.push(btn(F.journeyman ? `LET THE JOURNEYMAN GO  ·  ${jw} GOLD A DAY` : `HIRE A JOURNEYMAN  ·  ${jw} GOLD A DAY`, CREAM, () => { setJourneyman(G, !F.journeyman); save(); }, 'journeyman'));
         if ((G.charter || {}).purse === 'Save'){ B.push(this.tb(g, forgeSaveLine(G), x + 10, w - 20, '#ffb070', 4, 'saveForge'));
           { const on = saveForgeOn(G); B.push(btn(on ? 'STEWARD\'S FORGE WORK: ON, WITHIN THE CEILING' : 'STEWARD\'S FORGE WORK: OFF WHILE SAVING', on ? GREEN : GOLD, () => { setSaveForge(G, !on); save(); say(!on ? 'The Steward works the forge again, within a third of the week\'s income.' : 'The Steward orders no forge work while the Charter saves. Your own orders still go ahead.'); }, 'saveForge')); } }
-        B.push({h: 13, draw: by => this.tipT(g, `MASTER CRAFTSMEN  ·  ${masterWage(G)} GOLD A DAY EACH`, x + 10, by + 2, FAINT, 'left', 'smiths')});
+        B.push({h: 13, draw: by => this.tipT(g, `MASTER CRAFTSMEN  ·  ${masterWage(G)} GOLD A DAY, ${Math.round(masterWage(G)*RETAINER_K)} WHILE IDLE`, x + 10, by + 2, FAINT, 'left', 'smiths')});
         for (const M of masters(G)){ const L = wrap(`${M.craft}: ${M.what} Twice as fast as any smith.`, w - 20);
           B.push({h: 12 + L.length*10 + 26, draw: by => { this.tipT(g, M.name, x + 10, by, GOLD, 'left', 'master:' + M.id); L.forEach((l, i) => T(g, l, x + 10, by + 10 + i*10, DIM));
             const bb = by + 12 + L.length*10, fm = this.modal;      /* (asked first, then UNDO a few seconds: iq-m5-324a) */
@@ -3153,7 +3153,7 @@ export class Hud {
             else { const bw = Math.floor((w - 30)/2); this.button(g, x + 10, bb, bw, `LET ${M.name.split(' ')[0].toUpperCase()} GO`, null, '#ff9a8a'); this.hits[this.hits.length - 1].fn = () => { fm.letMaster = null; this.withUndo(`${M.name} has left the guild.`, () => (dismissMaster(G, M.id), true)); save(); };
               this.button(g, x + 20 + bw, bb, bw, 'KEEP THEM', null, GOLD); this.hits[this.hits.length - 1].fn = () => { fm.letMaster = null; }; } }}); }
         const O = F.offer;
-        if (O){ const OM = MASTERS[O.id], L = wrap(`A legendary ${OM.craft}, met ${O.where === 'road' ? 'on the road' : 'in Greywater'}: ${OM.what} Twice as fast as any smith. Employed by the guild for good, for ${masterWage(G)} gold a day, until let go. The offer stands ${Math.max(0, (O.until - G.clock)/DAY).toFixed(1)} more days, then the Purse decides.`, w - 20);
+        if (O){ const OM = MASTERS[O.id], L = wrap(`A legendary ${OM.craft}, met ${O.where === 'road' ? 'on the road' : 'in Greywater'}: ${OM.what} Twice as fast as any smith. Employed by the guild for good, for ${masterWage(G)} gold a day (a quarter of it while the anvil is cold), until let go. The offer stands ${Math.max(0, (O.until - G.clock)/DAY).toFixed(1)} more days, then the Purse decides.`, w - 20);
           B.push({h: 12 + L.length*10 + 26, draw: by => { this.tipT(g, OM.name, x + 10, by, GOLD, 'left', 'master:' + O.id); L.forEach((l, i) => T(g, l, x + 10, by + 10 + i*10, CREAM));
             const bb = by + 12 + L.length*10, bw = Math.floor((w - 24) / 2);
             this.button(g, x + 10, bb, bw, 'EMPLOY', null); this.hits[this.hits.length - 1].fn = () => { const r = hireMaster(G); save(); say(r || `${OM.name} joins the guild.`); };
