@@ -4,6 +4,9 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-336n', date: '26 Nov', lines: [
+    'In a dungeon the Company finishes the room it is in, or one right by it, before turning for the stairs.',
+  ]},
   {v: 'iq-m5-336m', date: '26 Nov', lines: [
     'Every building now stands inside the Quarter\'s wall, which reaches further east for the lodge and wings.',
     'The Master Emeritus\'s house gets a walled garden; its plot is marked out first, then raised by masons from rank D.',
