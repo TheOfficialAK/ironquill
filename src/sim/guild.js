@@ -84,7 +84,7 @@ export function fixGuild(g){
   const n = Object.assign(blank(), g || {});
   const d = blank(); n.materials = Object.assign(d.materials, n.materials || {}); n.charter = Object.assign(d.charter, n.charter || {});
   if (!Array.isArray(n.charter.edicts)) n.charter.edicts = [];
-  brynja66c(n); brave66d(n);
+  brynja66c(n); brave66d(n); brann336e(n);
   n.rooms = n.rooms || {}; n.perks = n.perks || {}; if (!Array.isArray(n.hallQueue)) n.hallQueue = [];      // the player's build queue (iq-m5-144, point 15: sim/steward.js); an old save starts with an empty one
   n.recruits = n.recruits || []; n.clock = n.clock || 0;
   // a new guild starts from nothing: the four founders at level 1, in whatever rags the first contract hands them
@@ -148,6 +148,12 @@ function brave66d(n){
   if (n.brave66d) return; n.brave66d = true;
   const h = n.heroes && n.heroes.Brynja; if (!h || !Array.isArray(h.traits) || !h.traits.includes('pious')) return;
   h.traits = h.traits.includes('brave') ? h.traits.filter(t => t !== 'pious') : h.traits.map(t => t === 'pious' ? 'brave' : t);
+}
+/* iq-m5-336e (the user, 26 Nov): Brann is Brave, no longer Grumpy, and carries the Guild Master's own Rallying Voice; once */
+function brann336e(n){
+  if (n.brann336e) return; n.brann336e = true;
+  const h = n.heroes && n.heroes.Brann; if (!h || !Array.isArray(h.traits)) return;
+  const t = h.traits.filter(x => x !== 'grumpy'); for (const x of ['brave', 'rallying']) if (!t.includes(x)) t.push(x); h.traits = t;
 }
 /* round 11 (iq-m5-066): Brann becomes a paladin and Sefa a berserker. A save from before keeps everything else of theirs
    (level, XP, perks, mood, bonds, traits, scars, rare deeds, the gear that still fits); what the new calling cannot wear
