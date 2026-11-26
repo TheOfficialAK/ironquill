@@ -6527,15 +6527,22 @@ fireplace and a grand round dining table". View only.
   the 90% bar kept; anyone who wanders off or stays out still fails it.
 - Shots `node tools/shots336m.cjs <dir> <before|after> <port>`, pairs under `docs/shots/house336m/`.
 
-## iq-m5-337a (work in progress, branch work-337a, 26 Nov)
-Other guilds' calls in one place and hostile guilds raiding together (the user's P1 to P4, all A).
-Done so far (sim, P4): `sim/vault.js` `JOINT_RAID`, `jointRaidHour` (rare, rank C, two or three Rival or Nemesis guilds,
-a day's warning at least, its own stream after the single guilds' dice, never two at once, a 28-day gap), `jointRoads`
-and `raidersAll` (each warband from its own home, at the gate together), `jointRaiders`, the takings shared by heads
-(`jointShares`), every guild's standing, revenge and the stolen record; `sim/raidcall.js readDefence` reads every warband;
-`sim/together.js allyDefence` skips a joint raid's guilds; measure `tools/jointraid337.mjs [seeds] [level]` (raiders'
-win share; tuning to about three in ten still to do).
-Left: P1 the one board of calls (`sim/callboard.js`, the waiting room's CALLS tab in the shared menu pattern, a Guild tile
-in OTHER GUILDS, the feed's line), P2 the Charter switch CALLS (ASK ME · THE STEWARD'S CALL, default ASK ME so the long
-road is unchanged), P3 calls posted by Neutral or better guilds, the realm map drawing every warband, talk
-(FEATURES['iq-m5-337a']), tips and handbook, the check `tools/police/calls337.mjs` with its canary, then the preflight tier.
+## iq-m5-337a (branch work-337a, 26 Nov): other guilds' calls in one place; hostile guilds raiding together
+The user's P1 to P4, all A. Built:
+- P4 joint raids on the hall (`sim/vault.js` `JOINT_RAID` {rank C, p .0016 an hour, a 28-day gap, two or three guilds,
+  each warband 5 to 7, 16 in all}, `jointRaidHour` on a stream of its own after every single guild's dice, `jointRoads`
+  each warband from its own home at the gate together, `raidersAll`, `jointRaiders`, `jointShares` the takings by heads,
+  each guild's standing, revenge record and stolen share); `sim/raidcall.js readDefence` reads every warband; allies'
+  defence skips a joint raid's guilds; the realm map draws every warband within the crowd budget; the raiders' card names
+  the joint raid. Measure `node tools/jointraid337.mjs [seeds] [level]`: the raiders won 2 to 3 of 12 to 24 at level 34
+  (13 to 17%), the Company out and two guards on post: under the three-in-ten band, a nudge wanted (the user's word).
+- P2 the Charter's CALLS (ASK ME default, THE STEWARD'S CALL), `src/sim/callboard.js` (`stewardWould`, `stewardCallsHour`
+  from `together.js togetherHour`, `T.said`), the ally's call card not shown under the Steward's call, the switch on the
+  WORK tab, presets (BOLD, CAREFUL, RICH, RANK the Steward's; IN YOUR HANDS ask; an older Charter never set still reads
+  as its preset).
+- P1 in part: the waiting room reached from a Guild tile CALLS (OTHER GUILDS) and from any feed line about a call.
+- Talk `FEATURES['iq-m5-337a']` (three situations, lines private); tips `callsMode`, `jointRaid`; check
+  `tools/police/calls337.mjs` (data and sim, registered) and its canary.
+Left: the waiting room's own CALLS tab in the shared menu pattern (groups needs you now, useful now, the rest, cannot yet,
+with the Steward's choice on top), every call kind listed there (ally calls, Rifts, a guild raid's wing), P3 calls posted
+by Neutral or better guilds, a few a week; the handbook pages' words.

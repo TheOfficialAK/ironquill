@@ -94,6 +94,7 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
       const where = RD.live ? 'At the hall: the raid is under way.' : P.cult ? `Zealots gathered on the ridge above ${dest}. Their assault comes ${CD && CD.hours >= 1 ? `in about ${CD.hours} hour${CD.hours === 1 ? '' : 's'}` : 'any moment'}.`
         : !A || A.phase === 'home' ? `Mustering at their home${q.home === 'town' ? ' in Greywater' : ''}, ready to ride for ${dest}.` : A.mode === 'camp' ? `Camped by the road for the night, on their way to ${dest}.` : `On the road to ${dest}.`;
       B.push(h.tb(g, where, x + 10, w - 20, '#ff9a8a', 3, 'raiders'));
+      if (P.joint && P.joint.length) B.push(h.tb(g, `A joint raid: ${P.joint.map(x => x.name).join(' and ')} ride with them, each warband from its own home, to reach the gate together. What they take is shared among them by heads.`, x + 10, w - 20, CREAM, 3, 'jointRaid'));      /* (iq-m5-337a) */
       if (!RD.live) B.push(h.tb(g, `Up to ${n} raiders${P.cult ? '' : `, led by ${q.leader}`}. They reach the gate ${CD && CD.hours >= 1 ? `in about ${CD.hours} hour${CD.hours === 1 ? '' : 's'}` : 'any moment'}.`, x + 10, w - 20, CREAM, 3));
       if (!P.cult) B.push(h.tb(g, heroesLine(q), x + 10, w - 20, DIM, 3));
       { const bl = bellLine(G); if (bl) B.push(h.tb(g, bl, x + 10, w - 20, DIM, 3, 'militiaBell')); }      // the towns that rang their bells as they passed (iq-m5-216)
