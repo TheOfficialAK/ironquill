@@ -129,11 +129,17 @@ export const FURNISH = {
   menagerie: [['sacks', 0, 4, 0], ['haystack', 0, 2, 0], ['trough', 3, 4, 0], ['woodstack', 0, 1, 1]],
   bathhouse: [['f_bench', 2, 2, 0], ['washstand', 5, 2, 0]],
   // the Master Emeritus's house (iq-m5-321): the wardrobe, Truehold's stand and his armour on its stand (gilt), the writing
-  // desk by the window, their own round breakfast table and its carved chairs, the settle and a chair at the hearth, Jovane's corner with her toy chest and
-  // rocking horse beside her bed; the door's way kept clear
+  // desk by the window, Jovane's corner with her toy chest and rocking horse beside her bed; the door's way kept clear.
+  // Since iq-m5-336m (the user, 26 Nov: "chairs look wrong, and there should be a nice sofa facing the fireplace and a grand
+  // round dining table"): the hearth corner, a velvet sofa turned to the fire across its rug, a tea table before it and a
+  // candlestick table at its end, a wing chair either side of the hearth turned to it; the grand round table in the
+  // room's east half on its own rug, its carved chairs round it each turned to its middle, Jovane's raised chair kept at
+  // it beside her mother's (own: hers alone)
   quarters: [['wardrobe', 3, 0, 1], ['swordstand', 4, 0, 0], ['armourstand', 9, 0, 2], ['f_desk', 11, 0, 0], ['chair', 11, 1, 0, {face: [11, 0]}], ['f_candelabra', 12, 0, 0],
-    ['toychest', 7, 0, 0], ['rockinghorse', 8, 2, 0], ['famtable', 9, 5, 0], ['famchair', 8, 5, 0, {face: [9, 5]}], ['famchair', 10, 5, 1, {face: [9, 5]}], ['famchair', 9, 6, 0, {face: [9, 5]}], ['settle', 2, 6, 0, {face: [0, 6]}], ['chair', 1, 8, 1, {face: [0, 6]}],
-    ['dresser', 12, 4, 0], ['washstand', 12, 2, 0], ['pot', 12, 8, 0], ['f_fern', 0, 9, 0], ['f_candelabra', 0, 4, 0], ['f_candles', 10, 0, 0], ['f_stool', 6, 2, 0], ['f_urn', 12, 6, 0], ['f_bench', 9, 9, 0]]};
+    ['toychest', 7, 0, 0], ['rockinghorse', 8, 2, 0],
+    ['sofa', 3, 5, 0, {face: [0, 5]}], ['teatable', 2, 6, 0], ['teatable', 3, 7, 1], ['hearthchair', 1, 4, 2, {face: [0, 6]}], ['hearthchair', 1, 8, 2, {face: [0, 6]}],
+    ['famtable', 8, 4, 0], ...[[8, 3], [9, 3], [7, 4], [7, 5], [10, 4], [10, 5], [8, 6]].map(([x, y]) => ['famchair', x, y, (x + y) & 1, {face: [8.5, 4.5]}]), ['highchair', 9, 6, 0, {face: [8.5, 4.5], own: 'f_jovane'}],
+    ['dresser', 12, 4, 0], ['washstand', 12, 2, 0], ['pot', 12, 8, 0], ['f_fern', 0, 9, 0], ['f_candelabra', 0, 4, 0], ['f_candles', 10, 0, 0], ['f_urn', 12, 6, 0]]};
 /* the floor's own: rugs before the hearths and down the reading room, rushes and straw where people sleep and eat, ash
    round the forge; [decal, x, y, w, h] in the room's cells, each cell its own decal (laid under what stands there) */
 export const FLOOR = {
@@ -147,10 +153,10 @@ export const FLOOR = {
    the room's cells (fractional), under what stands on them. The Master Emeritus's house (iq-m5-321; the user, 18 Nov: "a
    proper rectangular rug ... laid neatly"): a great rug in the middle of the room before the bed, and one under their
    round table, apart, each with its border and fringe */
-export const RUGS = {lodge: [[1.1, 5.7, 3.1, 3.4, 'lattice']], quarters: [[2.5, 1.4, 4.2, 3.4, 'medallion'], [7.6, 3.7, 3.8, 3.6, 'lattice']]};
+export const RUGS = {lodge: [[1.1, 5.7, 3.1, 3.4, 'lattice']], quarters: [[2.5, 1.2, 4.0, 2.6, 'medallion'], [.8, 4.3, 3.1, 4.4, 'medallion', 'crimson'], [6.5, 2.6, 5, 5, 'lattice']]};
 export function layRugs(L, d){ let n = 0;
   for (const B of L.bld || []){ if (B.state !== 'built' || !RUGS[B.id]) continue; const b = {x: B.ix, y: B.iy, w: B.iw, h: B.ih};
-    RUGS[B.id].forEach(([x, y, w, h, pat], k) => { (d.carpets || (d.carpets = [])).push({rects: [[b.x + x, b.y + y, w, h]], kind: 'rug', pal: ROOM_PAL[B.id] || 'royal', pat, worn: 0, id: 3210 + k, hall: B.id}); n++; }); }
+    RUGS[B.id].forEach(([x, y, w, h, pat, pal], k) => { (d.carpets || (d.carpets = [])).push({rects: [[b.x + x, b.y + y, w, h]], kind: 'rug', pal: pal || ROOM_PAL[B.id] || 'royal', pat, worn: 0, id: 3210 + k, hall: B.id}); n++; }); }
   return n; }
 /* each room's carpets in its own colours (iq-m5-320, view/carpet.js CARPET_PALS): woven pieces painted into the floor */
 export const ROOM_PAL = {lodge: 'ochre', quarters: 'royal', barracks: 'madder', tavern: 'ochre', armoury: 'forest', archive: 'royal', chapel: 'crimson', guest: 'plum', library: 'royal', heroes: 'crimson'};
@@ -162,7 +168,7 @@ export function furnishRooms(L, put, decals, taken){
   for (const B of L.bld || []){ if (B.state !== 'built') continue; const b = {x: B.ix, y: B.iy, w: B.iw, h: B.ih}, t = Math.max(1, B.tier || 1);
     for (const [type, x, y, v, o, tier] of FURNISH[B.id] || []){ if ((tier || 0) > t) continue; const [X, Y] = at(b, x, y);
       if (X < b.x || Y < b.y || X >= b.x + b.w || Y >= b.y + b.h) continue;
-      const oo = o && o.face ? {face: at(b, o.face[0], o.face[1]).map(q => q + .5)} : o || null; if (put(type, X, Y, v, oo)) n++; }
+      const oo = o && o.face ? {face: at(b, o.face[0], o.face[1]).map(q => q + .5)} : o || null, P = put(type, X, Y, v, oo); if (P){ n++; if (o && o.own) P.own = o.own; } }      /* (a seat kept for its own: Jovane's raised chair, iq-m5-336m) */
     for (const [type, x, y, w, h] of FLOOR[B.id] || []) for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++){ const [X, Y] = at(b, x + xx, y + yy);
       if (X < b.x || Y < b.y || X >= b.x + b.w || Y >= b.y + b.h || (taken && taken(X, Y))) continue; decals.push(ROOM_PAL[B.id] && /^d_ru/.test(type) ? {c: X, r: Y, type, pal: ROOM_PAL[B.id]} : {c: X, r: Y, type}); } }
   return n; }

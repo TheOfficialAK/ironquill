@@ -2282,19 +2282,24 @@ export const MODELS = {
     s.push(box(.22, .02, top, .78, .08, top + 31, 'oak'), box(.22, .07, top + 8, .78, .09, top + 9.2, 'iron', {noLine: true}), box(.22, .07, top + 22, .78, .09, top + 23.2, 'iron', {noLine: true}), cyl(.66, .1, .03, top + 14, top + 16, 'iron', {noLine: true}));
     return {w: 1, h: 3, solids: s}; },
   // a dresser against the wall: a cupboard below, two shelves of plates and jugs above under a cornice
-  /* the family's own breakfast table in their house (iq-m5-321; the user, 18 Nov: "a special table just for their room"): a
-     round carved oak top on a turned pedestal with three lion's-paw feet, a white cloth with a gold-worked hem hanging
-     over its edge, a three-branched gilt candelabra in its middle, a plate and cup at each of its three places */
-  famtable: (v) => { const T = 10.4, s = [];
-    for (let k = 0; k < 3; k++){ const a = k*2.094 + .5, fx = .5 + Math.cos(a)*.3, fy = .5 + Math.sin(a)*.3;
-      s.push(rod([.5, .5, 1.6], [fx, fy, .6], .55, 'oak'), sph(fx, fy, .7, .9, 'oak')); }      // the three paws on their legs
-    s.push(cyl(.5, .5, .12, 1, 3, 'oak'), cyl(.5, .5, .07, 3, T - 2.6, 'oak'), cyl(.5, .5, .11, 5, 6, 'gold', {noLine: true}), cyl(.5, .5, .16, T - 2.6, T - 1.4, 'oak'));      // the turned pedestal, its gilt ring
-    s.push(cyl(.5, .5, .44, T - 1.4, T - .9, 'oak'), cone(.5, .5, .47, .45, T - 3.2, T - .9, 'cream'), cyl(.5, .5, .47, T - 3.2, T - 2.7, 'gold', {noLine: true}), cyl(.5, .5, .45, T - .9, T, 'cream'));      // the top, its cloth hanging over and the gold hem
-    for (let k = 0; k < 3; k++){ const a = k*2.094 + .5 + Math.PI, px = .5 + Math.cos(a)*.27, py = .5 + Math.sin(a)*.27;
-      s.push(cyl(px, py, .09, T, T + .4, 'steel', {noLine: true}), cyl(px + Math.sin(a)*.12, py - Math.cos(a)*.12, .03, T, T + 1.6, 'steel', {noLine: true})); }      // a plate and a cup at each place
-    s.push(cyl(.5, .5, .06, T, T + .6, 'gold'), cyl(.5, .5, .018, T + .6, T + 5, 'gold', {noLine: true}), box(.36, .49, T + 4.4, .64, .51, T + 5, 'gold', {noLine: true}));      // the candelabra's foot, stem and arm
-    for (const x of [.36, .5, .64]) s.push(cyl(x, .5, .025, T + 5, T + 7.4, 'cream', {noLine: true}), ell(x, .5, T + 8, .012, .012, .6, 'fire', {noLine: true}));      // three candles, lit
-    return {w: 1, h: 1, solids: s, dims: {top: T}}; },
+  /* the family's grand round dining table in their house (iq-m5-336m; the user, 26 Nov: "a grand round dining table"; it
+     takes the place of iq-m5-321's small breakfast table): two cells across, a thick polished oak top with a gilt band
+     round its edge over a deep apron, carried on one great turned pedestal with a gilt collar, a swelling urn and four
+     carved lion's-paw feet reaching out to the corners; a round lace cloth in its middle, a place laid at each of eight
+     (a pewter plate and a gilt goblet), a bowl of fruit, and a five-branched gilt candelabrum with its candles lit */
+  famtable: (v) => { const T = 10.4, C = 1, R = .94, s = [];
+    for (let k = 0; k < 4; k++){ const a = k*Math.PI/2 + Math.PI/4, fx = C + Math.cos(a)*.62, fy = C + Math.sin(a)*.62, mx = C + Math.cos(a)*.34, my = C + Math.sin(a)*.34;
+      s.push(rod([C + Math.cos(a)*.14, C + Math.sin(a)*.14, 3.2], [mx, my, 2.6], 1.5, 'oak'), rod([mx, my, 2.6], [fx, fy, .9], 1.3, 'oak'), sph(fx, fy, .9, 1.2, 'oak'), sph(fx + Math.cos(a)*.05, fy + Math.sin(a)*.05, .6, .7, 'oak')); }      // the four carved paws on their sweeping legs
+    s.push(cyl(C, C, .2, 1.2, 3.4, 'oak'), cyl(C, C, .22, 3.4, 3.9, 'gold', {noLine: true}), ell(C, C, 5.2, .2, .2, 1.6, 'oak'), cyl(C, C, .1, 5, T - 2.6, 'oak'));      // the plinth, its gilt collar, the urn and the column
+    s.push(cyl(C, C, .14, T - 3.6, T - 2.9, 'gold', {noLine: true}), cyl(C, C, .24, T - 2.9, T - 2.2, 'oak'));      // the capital
+    s.push(cyl(C, C, R - .08, T - 2.4, T - 1.1, 'oak'), cyl(C, C, R - .07, T - 1.9, T - 1.6, 'gold', {noLine: true}), cyl(C, C, R, T - 1.1, T - .3, 'oak'), cyl(C, C, R + .01, T - .5, T - .2, 'gold', {noLine: true}), cyl(C, C, R - .02, T - .3, T, 'oak'));      // the apron, the top and its gilt band
+    s.push(cyl(C, C, .5, T, T + .12, 'cream', {noLine: true}));      // the lace cloth in the middle
+    for (let k = 0; k < 8; k++){ const a = k*Math.PI/4 + Math.PI/8, px = C + Math.cos(a)*.72, py = C + Math.sin(a)*.72;
+      s.push(cyl(px, py, .1, T, T + .35, 'steel', {noLine: true}), cyl(px + Math.cos(a + 1.3)*.13, py + Math.sin(a + 1.3)*.13, .028, T, T + 1.9, 'gold', {noLine: true})); }      // a plate and a goblet at each place
+    s.push(cyl(C + .3, C - .14, .13, T + .1, T + 1, 'gold', {noLine: true}), sph(C + .27, C - .16, T + 1.4, 1, 'red', {noLine: true}), sph(C + .34, C - .1, T + 1.4, .9, 'bread', {noLine: true}));      // a gilt bowl of fruit
+    s.push(cyl(C, C, .1, T + .1, T + .7, 'gold'), cyl(C, C, .025, T + .7, T + 6.4, 'gold', {noLine: true}), box(C - .24, C - .015, T + 5.8, C + .24, C + .015, T + 6.3, 'gold', {noLine: true}), box(C - .015, C - .24, T + 5.8, C + .015, C + .24, T + 6.3, 'gold', {noLine: true}));      // the candelabrum's foot, stem and arms
+    for (const [x, y, h] of [[C, C, 7.6], [C - .24, C, 6.3], [C + .24, C, 6.3], [C, C - .24, 6.3], [C, C + .24, 6.3]]) s.push(cyl(x, y, .03, T + h, T + h + 2.2, 'cream', {noLine: true}), ell(x, y, T + h + 2.8, .014, .014, .6, 'fire', {noLine: true}));      // five candles, lit
+    return {w: 2, h: 2, solids: s, dims: {top: T}}; },
   /* a chair to match the family's table: carved oak, a high curved back with a crest rail, a cushion in the guild's blue */
   famchair: (v) => { const s = [];
     for (const x of [.22, .72]) for (const y of [.28, .66]) s.push(box(x, y, 0, x + .06, y + .06, 6.2, 'oak'));
@@ -2303,6 +2308,32 @@ export const MODELS = {
     s.push(box(.34, .66, 11, .66, .7, 13.6, 'navy', {noLine: true}), box(.2, .62, 16.6, .8, .74, 18, 'oak'), ell(.5, .68, 18.6, .14, .04, 1, 'oak'), sph(.5, .68, 19.4, .5, 'gold'));      // a blue inlay, the crest rail and its gilt boss
     s.push(box(.24, .3, 2.2, .76, .34, 2.8, 'oak', {noLine: true}));
     return {w: 1, h: 1, solids: s, dims: {seat: 7.8}}; },
+  /* the hearth corner of the Master Emeritus's house (iq-m5-336m; the user, 26 Nov: "a nice sofa facing the fireplace"):
+     - sofa: two cells long, built with its back to +y and its front to -y like the chair (the placer turns it to the
+       hearth): a carved oak frame on four turned legs with bun feet and a gilt-moulded apron, the seat stuffed and covered
+       in royal blue velvet with two loose cushions, a deep buttoned back under a carved oak crest rail with a gilt boss,
+       rolled arms with carved scrolls at their fronts, and crimson cushions thrown in its corners
+     - teatable: a low oval table on four cabriole legs, its top banded in gilt; v even a silver tray with a teapot and two
+       cups and a plate of cakes on it (before the sofa), v odd a gilt candlestick lit and a book laid by it (at the sofa's end) */
+  sofa: (v) => { const F = 'oak', U = 'velvetb', s = [];
+    for (const x of [.14, 1.86]) for (const y of [.3, .7]) s.push(cyl(x, y, .045, 1, 3, F), sph(x, y, .8, .9, F));      // the turned legs on their bun feet
+    s.push(box(.08, .24, 2.6, 1.92, .78, 4.4, F), box(.1, .22, 3, 1.9, .24, 3.6, 'gold', {noLine: true}));      // the apron and its gilt moulding
+    s.push(box(.14, .26, 4.4, 1.86, .74, 6.2, U));      // the stuffed seat
+    for (const [x0, x1] of [[.18, .99], [1.01, 1.82]]) s.push(box(x0, .27, 6.2, x1, .68, 7.6, U));      // its two loose cushions
+    s.push(box(.12, .66, 6.2, 1.88, .8, 16.6, U), box(.08, .68, 16.4, 1.92, .82, 17.8, F), ell(1, .76, 18.6, .3, .05, 1.8, F), sph(1, .74, 19, .8, 'gold'));      // the buttoned back, its carved crest rail and gilt boss
+    for (const x of [.4, .7, 1, 1.3, 1.6]) for (const z of [10, 13.4]) s.push(sph(x + (z > 12 ? .15 : 0), .655, z, .3, 'gold', {noLine: true, noShadow: true}));      // the buttons
+    for (const x of [.04, 1.8]){ s.push(box(x, .24, 4.4, x + .16, .8, 9.6, U), rod([x + .08, .24, 10], [x + .08, .8, 10], 1.6, U)); s.push(ell(x + .08, .23, 8.6, .07, .02, 2.2, F, {noLine: true})); }      // the rolled arms, their carved scrolls
+    s.push(ell(.36, .6, 9.6, .14, .06, 2.6, 'velvet'), ell(1.64, .6, 9.6, .14, .06, 2.6, 'velvet'), ell(.52, .58, 9, .1, .05, 2, 'ochre'));      // crimson cushions in its corners, a gold one by them
+    return {w: 2, h: 1, solids: s, dims: {seat: 7.6}}; },
+  teatable: (v) => { const T = 6.4, s = [];
+    for (const [x, y] of [[.26, .3], [.74, .3], [.26, .7], [.74, .7]]){ const ox = x < .5 ? -.06 : .06, oy = y < .5 ? -.04 : .04; s.push(rod([x, y, T - 1.4], [x + ox, y + oy, .6], .9, 'oak'), sph(x + ox, y + oy, .5, .7, 'oak')); }      // the cabriole legs and their feet
+    s.push(box(.2, .26, T - 1.6, .8, .74, T - .6, 'oak'), ell(.5, .5, T - .3, .36, .3, .3, 'oak'), ell(.5, .5, T - .45, .37, .31, .15, 'gold', {noLine: true}));      // the apron, the oval top, its gilt band
+    if (v % 2 === 0){ s.push(box(.3, .34, T, .7, .66, T + .3, 'steel', {noLine: true}), cyl(.44, .5, .08, T + .3, T + 1.9, 'pale'), ell(.44, .5, T + 2.1, .05, .05, .3, 'pale', {noLine: true}), rod([.5, .5, T + 1.1], [.58, .5, T + 1.8], .4, 'pale', {noLine: true}));      // a silver tray, the teapot and its spout
+      for (const [x, y] of [[.6, .4], [.62, .6]]) s.push(cyl(x, y, .04, T + .3, T + .9, 'pale', {noLine: true}));      // two cups
+      s.push(cyl(.32, .62, .07, T + .3, T + .45, 'pale', {noLine: true}), sph(.32, .62, T + .8, .4, 'bread', {noLine: true})); }      // a plate of cakes
+    else { s.push(cyl(.4, .46, .06, T, T + .4, 'gold'), cyl(.4, .46, .02, T + .4, T + 2.4, 'gold', {noLine: true}), cyl(.4, .46, .028, T + 2.4, T + 4.4, 'cream', {noLine: true}), ell(.4, .46, T + 5, .012, .012, .6, 'fire', {noLine: true}));      // a gilt candlestick, lit
+      s.push(box(.48, .44, T, .72, .66, T + .5, 'velvet'), box(.49, .45, T + .1, .71, .65, T + .4, 'cream', {noLine: true})); }      // a book laid by it
+    return {w: 1, h: 1, solids: s, dims: {top: T}}; },
   /* the Master Emeritus's house (iq-m5-321, sim/alastair.js): their own furniture, none of it anyone else's. The king-sized
      four-poster (the user, 18 Nov: "an actual king-size bed and grander"): one piece two cells across and two long, raised
      on a low oak dais with a step, four carved posts with gilt finials to a full canopy, its gilded valance all round and

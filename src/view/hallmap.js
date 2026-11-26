@@ -55,6 +55,7 @@ import { members as householdOf, stateOf, ROLES as HROLES, hhFx, shelterOf } fro
 import { dayPlan, phaseAt, dayKind, pickFree, freeWords, mealWords, roomName, useWords, QDAY, lodgePlan, bedWords } from './quarterday.js';      // life in the Guild Quarter: everyone's day (iq-m5-168)
 import { lineFits, grindWords } from './kitwords.js';
 import { FAMILY, familyHome, emeritusLevel, kitSeed, EM_KIT, SWORD, DOOR_POST } from '../sim/alastair.js';      // the Master Emeritus and his family (iq-m5-321)
+const FAM_HURRY = 1.8;      // the family's pace hurrying home at a raid's alarm (iq-m5-336m)
 import { roleOf, famSay, famExchange, hideLines } from '../sim/alastairtalk.js';
 import { makeItem, starterKit } from '../sim/items.js';
 import { rng, hashSeed } from '../sim/rng.js';
@@ -311,7 +312,7 @@ export class HallMap {
     const used = new Uint8Array(W*d.H); for (const i of held) used[i] = 1; for (const o of objs) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) used[y*W + x] = 1;
     const PL = placer({W, H: d.H, tiles: d.tiles, used, block: d.block, keep, objs, props: d.props, decals: d.decals, view: 'hall', open: i => i % W < zx && d.tiles[i] === 1 && !d.block[i]});
     const crown = (x, y, w, h) => { for (let yy = y - 1; yy <= y + h; yy++) for (let xx = x - 1; xx <= x + w; xx++){ if (inB(xx, yy) || d.props.some(p => Math.floor(p.x) === xx && Math.floor(p.y) === yy && p.solid) || objs.some(o => o.type !== 'wall_lo' && xx >= o.x && xx < o.x + o.w && yy >= o.y && yy < o.y + o.h)) return 'crown'; } return null; };
-    const put = (type, x, y, v) => { const o = PL.put(type, x, y, v, isTree(type) ? {test: crown} : null); if (!o) return null;
+    const put = (type, x, y, v, oo) => { const o = PL.put(type, x, y, v, isTree(type) ? {test: crown} : oo || null); if (!o) return null;      /* (oo: a point to face, so a chair is turned to its table and a seat to its hearth: hallrooms.js FURNISH; dropped until iq-m5-336m) */
       const n = reach(); if (n < base - o.w*o.h){ PL.undo(o); return null; } base = n; for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) held.add(yy*W + xx); return o; };
     this.PL = PL;
     // a raid's aftermath (iq-m5-276, addition 31): the gate's leaf torn down and thrown aside by the gateway, until mended
@@ -1257,7 +1258,7 @@ export class HallMap {
     const home = familyHome(g), hide = home && raidOn(g);
     if (!home){ for (const F of Object.values(FAMILY)) this.walkers.delete(F.id); this.sword = null; this.famHide = false; return; }
     if (!this.sword) this.sword = {where: 'stand'};
-    if (hide !== !!this.famHide){ this.famHide = hide; for (const F of Object.values(FAMILY)){ const w = this.walkers.get(F.id); if (!w) continue; if (w.seated && !w.glide) unseat(w, this.seats); w.job = null; w.path = null; w.t = 0; }      /* (the alarm, or the all clear: whatever they were at, they leave it) */
+    if (hide !== !!this.famHide){ this.famHide = hide; for (const F of Object.values(FAMILY)){ const w = this.walkers.get(F.id); if (!w) continue; if (w.seated && !w.glide) unseat(w, this.seats); w.job = null; w.path = null; w.t = 0; w.speed = F.id === FAMILY.jovane.id ? 1.2 : 1; }      /* (the alarm, or the all clear: whatever they were at, they leave it) */
       this.famHideSay = hide ? 'in' : 'out'; }
     const lv = emeritusLevel(g, guildLevel(g)), houseAt = () => { const Q = this.L.rooms.quarters; return Q ? [Q.x + Q.w/2, Q.y + Q.h - 1.5] : this.spot('court'); };
     for (const [role, F] of Object.entries(FAMILY)){ let w = this.walkers.get(F.id); if (w) continue;
@@ -1277,7 +1278,7 @@ export class HallMap {
   swordAt(){ const s = this.sword; return !s ? null : s.where === 'chair' ? s.at : s.where === 'stand' ? this.swordStand() : null; }
   famSeat(w, at, r, room, o){ const SB = this.seats; if (!SIT.on || !SB || !SB.size || !at) return null; const R = this.L.rooms[room]; if (!R || !this.built(room)) return null;
     const inR = s => s.cell[0] >= R.x && s.cell[0] < R.x + R.w && s.cell[1] >= R.y && s.cell[1] < R.y + R.h && (!o.not || !o.not(s)) && (!o.mine || s.own === w.id);
-    const s = SB.near(at[0], at[1], r, inR, w.id); if (!s || !bookSeat(w, s, SB)) return null; w.sitWork = o.pose || 'sit';
+    const s = SB.near(at[0], at[1], r, q => inR(q) && q.own === w.id, w.id) || SB.near(at[0], at[1], r, inR, w.id); if (!s || !bookSeat(w, s, SB)) return null;      /* (one's own seat first: Jovane's raised chair, iq-m5-336m) */ w.sitWork = o.pose || 'sit';
     return Object.assign({spot: {at: s.ap.slice()}, act: 'sit', seat: s, pose: o.pose || 'sit', room, dur: o.dur || 60}, o.job || {}); }
   famNear(w, at, r){ const d = this.L.d; for (let k = 0; k < 14; k++){ const an = k*2.39996, rr = r*(.45 + .55*((k*37) % 11)/10), x = at[0] + Math.cos(an)*rr, y = at[1] + Math.sin(an)*rr, i = Math.floor(y)*d.W + Math.floor(x);
       if (i >= 0 && i < d.W*d.H && d.tiles[i] === 1 && !d.block[i] && this.roomAt(x, y) !== 'quarters' === (this.roomAt(at[0], at[1]) !== 'quarters')) return [Math.floor(x) + .5, Math.floor(y) + .5]; }
@@ -1365,7 +1366,7 @@ export class HallMap {
       return out({spot: {at: this.spot('quarters')}, act: 'sweep', pose: 'sweep', dur: 10 + Math.random()*8, room: 'quarters', phase: 'work', words: 'Sweeping the house\'s floors.'}); }
     return out({spot: {at: this.spot('court')}, act: 'stand', pose: 'look', dur: 10}); }
   /* each tick: the sword put down where he settles with it, a toddler never far from her mother, the guard close by */
-  famTable(){ const R = this.L && this.L.rooms && this.L.rooms.quarters; return R ? [R.x + 9.5, R.y + 5.5] : this.spot('quarters'); }      /* (their own table in the house) */
+  famTable(){ const R = this.L && this.L.rooms && this.L.rooms.quarters; return R ? [R.x + 9, R.y + 5] : this.spot('quarters'); }      /* (the middle of their grand round table in the house, iq-m5-336m) */
   famTick(g, dt){ const A = this.walkers.get(FAMILY.alastair.id), s = this.sword;
     if (this.famHideSay){ const L = hideLines(this.famHideSay, Math.random), jas0 = this.walkers.get(FAMILY.jasmine.id), jov0 = this.walkers.get(FAMILY.jovane.id), wd0 = this.walkers.get(FAMILY.ward.id); this.famHideSay = null;      /* (into the house at the alarm, out at the all clear: a word from each) */
       if (L){ if (jas0) this.bubbles.push({id: jas0.id, text: L.jasmine, t: 0}); if (jov0) this.bubbles.push({id: jov0.id, text: L.jovane, t: -2.2}); if (wd0) this.bubbles.push({id: wd0.id, text: L.guard, t: -1.2}); } }
@@ -1384,6 +1385,11 @@ export class HallMap {
     if (!this.famHide && jas && jov && jov.job && jov.job.act === 'sleep' && !jov.downed && jas.job && jas.job.kind !== 'bed' && jas.job.act !== 'sleep' && !jas.glide){ if (jas.seated) rise(jas); else jas.job.dur = 0; }      // (bedtime: her mother takes her)
     if (!this.famHide && jas && jov && jas.job && jas.job.act !== 'sleep' && !jas.seated && !jas.glide && jas.path && jas.path.length > 2 && jov.job && !jov.job.follow && !(jov.job.act === 'sleep' || jov.job.meal) && !jov.glide){ if (jov.seated) rise(jov); else { jov.job.dur = 0; jov.path = null; } }      // (her mother walking on: she follows)
     if (jas && jov){ const awake = !(jov.job && jov.job.act === 'sleep') && !jov.downed && !jov.glide, d = Math.hypot(jas.x - jov.x, jas.y - jov.y); jas.speed = !this.famHide && awake && jas.path && jas.path.length && d > 2.6 ? (d > 4.5 ? .35 : .7) : 1; }      /* (a mother walking with a toddler: she slows for her to catch up) */
+    /* at the alarm the family and their guards hurry home (iq-m5-336m): since iq-m5-336j the house stands in its walled garden
+       with its one gate on the east lane, so from the west grounds the way home is long; nobody strolls it with raiders coming */
+    if (this.famHide) for (const F of Object.values(FAMILY)){ const w = this.walkers.get(F.id); if (!w || w.animal) continue;
+      const base = F.id === FAMILY.jovane.id ? 1.2 : 1, home = w.path && w.path.length && !this.inRoom([w.x, w.y], 'quarters');
+      w.speed = home ? base*FAM_HURRY : base; }
     if (!this.famHide && jas && wd && wd.job && wd.job.act !== 'sleep' && Math.hypot(jas.x - wd.x, jas.y - wd.y) > 5 && !(wd.path && wd.path.length) && !this.inRoom([jas.x, jas.y], 'quarters')){ wd.job.dur = 0; }
     if (!this.famHide && wd && wd.path && wd.path.length && this.inRoom([wd.path[wd.path.length - 1][0], wd.path[wd.path.length - 1][1]], 'quarters')){ wd.job = null; wd.path = null; wd.t = 0; } }      // (never into the house)
   /* Truehold where it rests, drawn among the Quarter's things (view/world.js run.stage) */
