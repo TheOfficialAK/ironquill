@@ -11,6 +11,7 @@
    same way every time. */
 
 /* the wall pieces two cells long (view/walldeco.js pieceSpan says the same; the policing holds them together) */
+import { FAMILY } from '../sim/alastair.js';      // Jovane's raised chair kept for her (iq-m5-336m)
 export const SPAN = {wd_tapestry: 2, wd_rack: 2, wd_map: 2, wd_honours: 2, wd_plans: 2};
 /* what hangs on each building's back walls, by room: L the north wall's inside, R the west wall's; gap the cells left
    between pieces (the wall's dressing never twice running, src/world/place.js). itorch: a wall torch (it gives light),
@@ -138,7 +139,7 @@ export const FURNISH = {
   quarters: [['wardrobe', 3, 0, 1], ['swordstand', 4, 0, 0], ['armourstand', 9, 0, 2], ['f_desk', 11, 0, 0], ['chair', 11, 1, 0, {face: [11, 0]}], ['f_candelabra', 12, 0, 0],
     ['toychest', 7, 0, 0], ['rockinghorse', 8, 2, 0],
     ['sofa', 3, 5, 0, {face: [0, 5]}], ['teatable', 2, 6, 0], ['teatable', 3, 7, 1], ['hearthchair', 1, 4, 2, {face: [0, 6]}], ['hearthchair', 1, 8, 2, {face: [0, 6]}],
-    ['famtable', 8, 4, 0], ...[[8, 3], [9, 3], [7, 4], [7, 5], [10, 4], [10, 5], [8, 6]].map(([x, y]) => ['famchair', x, y, (x + y) & 1, {face: [8.5, 4.5]}]), ['highchair', 9, 6, 0, {face: [8.5, 4.5], own: 'f_jovane'}],
+    ['famtable', 8, 4, 0], ...[[8, 3], [9, 3], [7, 4], [7, 5], [10, 4], [10, 5], [8, 6]].map(([x, y]) => ['famchair', x, y, (x + y) & 1, {face: [8.5, 4.5]}]), ['highchair', 9, 6, 0, {face: [8.5, 4.5], own: FAMILY.jovane.id}],
     ['dresser', 12, 4, 0], ['washstand', 12, 2, 0], ['pot', 12, 8, 0], ['f_fern', 0, 9, 0], ['f_candelabra', 0, 4, 0], ['f_candles', 10, 0, 0], ['f_urn', 12, 6, 0]]};
 /* the floor's own: rugs before the hearths and down the reading room, rushes and straw where people sleep and eat, ash
    round the forge; [decal, x, y, w, h] in the room's cells, each cell its own decal (laid under what stands there) */
