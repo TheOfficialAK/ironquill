@@ -1630,6 +1630,7 @@ TOPICS.push(
     say: L('Osric put our name down for another guild\'s run.', 'wry|Apparently we\'re hunting with strangers now. The Steward said so.', 'calm|He reckoned the odds were fair. I\'ll trust his sums.', 'Somebody else\'s hunt, our blades. Fine by me.'),
     ex: L(['Who signed us up for that?', 'The Steward. It\'s on the Charter, his call.'], ['Do we know these people?', 'We will by the end of it.'])},
   {id: 'joint_raid_after', feat: ['iq-m5-337a'], where: 'hall', w: 1.6, live: g => jointAfter(g),
-    say: L('held|Three guilds at the gate, and they still went home empty.', 'held|They came together and they ran together.', 'lost|Too many of them. There was no holding that.', 'lost|grim|They brought more blades than we had. Simple as that.', 'lost|We\'ll get it back. One guild at a time.'),
-    ex: L(['held|Did you see them argue as they ran?', 'All the way down the road.'], ['lost|Could we have held?', 'Not with that many. Next time we\'re ready.'])});
+    say: L('held|Three guilds at the gate, and they still went home empty.', 'held|They came together and they ran together.', 'held|calm|Held the gate against the lot of them. Not bad.', 'lost|Too many of them. There was no holding that.', 'lost|grim|They brought more blades than we had. Simple as that.', 'lost|We\'ll get it back. One guild at a time.'),
+    ex: L(['held|Did you see them argue as they ran?', 'All the way down the road.'], ['lost|Could we have held?', 'Not with that many. Next time we\'re ready.'],
+      ['held|How many banners did you count?', 'Three. Three, and none of them got in.'], ['lost|What did they take?', 'Enough. And they\'ll fight over it on the road home.'])});
 

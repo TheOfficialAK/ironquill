@@ -6554,8 +6554,13 @@ The user's P1 to P4, all A. Built:
   each warband from its own home at the gate together, `raidersAll`, `jointRaiders`, `jointShares` the takings by heads,
   each guild's standing, revenge record and stolen share); `sim/raidcall.js readDefence` reads every warband; allies'
   defence skips a joint raid's guilds; the realm map draws every warband within the crowd budget; the raiders' card names
-  the joint raid. Measure `node tools/jointraid337.mjs [seeds] [level]`: the raiders won 2 to 3 of 12 to 24 at level 34
-  (13 to 17%), the Company out and two guards on post: under the three-in-ten band, a nudge wanted (the user's word).
+  the joint raid. The user's decisions of 26 Nov: no target win rate, the outcome is the fight of the real heroes and
+  parties alone ("if a higher rank guild sends 4 parties and i have one we should lose"), nothing tuned towards a number;
+  the no-farming rule read on the joint warband's combined strength, not each guild alone (`jointStrength`, `jointBand`,
+  `jointInBand`: the warband's power summed by each raider's level, at least two warbands at the bottom of a single raid's
+  band, at most as many warbands as guilds at its top; a guild's own level no longer checked). Measure
+  `node tools/jointraid337.mjs [seeds] [level] [off]` (12 seeds, level 34, the Company out and two guards on post): the
+  raiders won 0 of 12 at 8 levels under, 2 of 12 matched, 4 of 12 at 8 over; at 12 under the band keeps them home.
 - P2 the Charter's CALLS (ASK ME default, THE STEWARD'S CALL), `src/sim/callboard.js` (`stewardWould`, `stewardCallsHour`
   from `together.js togetherHour`, `T.said`), the ally's call card not shown under the Steward's call, the switch on the
   WORK tab, presets (BOLD, CAREFUL, RICH, RANK the Steward's; IN YOUR HANDS ask; an older Charter never set still reads
@@ -6563,6 +6568,33 @@ The user's P1 to P4, all A. Built:
 - P1 in part: the waiting room reached from a Guild tile CALLS (OTHER GUILDS) and from any feed line about a call.
 - Talk `FEATURES['iq-m5-337a']` (three situations, lines private); tips `callsMode`, `jointRaid`; check
   `tools/police/calls337.mjs` (data and sim, registered) and its canary.
-Left: the waiting room's own CALLS tab in the shared menu pattern (groups needs you now, useful now, the rest, cannot yet,
-with the Steward's choice on top), every call kind listed there (ally calls, Rifts, a guild raid's wing), P3 calls posted
-by Neutral or better guilds, a few a week; the handbook pages' words.
+- P1: THE WAITING ROOM opens on its own CALLS tab in the shared menu pattern (`src/view/calllists.js` `callItems`,
+  `callGroups`, `callHead`, pure; drawn by `view/togethersheet.js callsBlocks`): the head the Steward's choice and why (under
+  THE STEWARD'S CALL what he last answered), the Charter's word with CHARTER beside it, then NEEDS YOU NOW, USEFUL NOW, THE
+  REST and CANNOT YET; a row a name, one fact on the right, a second line and a reason only when they say something; a tap
+  opens the call's card (`callCard`, `m.pop`): a guild's call with ANSWER THE CALL / NOT THIS TIME, a hunt, giant or joint
+  run with its lobby and buttons (`listingBlock`, shared with LISTINGS), a Hollow Rift with GO HERE NEXT and SHOW ON MAP, a
+  guild raid with PLAN THE RAID (or SHOW ON MAP and CALL IT OFF once set), allies riding to hold the hall while a raid is
+  scouted. LISTINGS and HOST A JOINT RUN kept as tabs beside it.
+- P3 calls from guilds Neutral or better: joint runs on the living board (`waitroom.js BOARD`) and now towns to hold and
+  caravans to escort (`together.js openCallDay`, `mayCall`, `TOG.open` {p .5, gap 1, stand -20}; `makeCall` shared with an
+  ally's call, `C.open`), one call open at a time, listed in CALLS (no card: only an ally's call stops time; `callWords(g,
+  {ally: true})` for the card), answered or lapsed as an ally's but for the pact's warmth. Measured
+  `node tools/calls337week.mjs [days] [seeds]` (rank C, one ally, the realm's guilds Neutral or better and not, the Company
+  resting in a town half the days, the Cult high half the weeks): calls a week hold .08 to .13, caravan 1.9 (an ally's .3
+  to .4, a Neutral guild's 1.6 to 1.7); joint runs posted .5 by allies and 2.6 to 3.1 on the board.
+- P2 widened: under THE STEWARD'S CALL he answers a Neutral guild's call too, and joins the waiting room's hunts and joint
+  runs (`waitroom.js roomStewardWould`, `stewardRoomHour` from `sim/camps.js` after `roomHour`): never over your pick of the
+  next stop, a quest you pursue, the hall's defence or the wounded, only as far as the temperament goes (`CALL_REACH`), a
+  hunt by its odds beside the host's party (`callboard.js HUNT_BAR` Bold .4, Steady .55, Careful never; Care Protect wants
+  a tenth more), a joint run by the Company's level (Careful not above it by more than two; under Save always); a no kept
+  once a listing with its reason, a yes joined at once with a feed line; the card and ALLIES say what he chose and why.
+- Handbook pages `together` (CALLS, Neutral guilds), `raiding` (joint raids by their whole strength), `finder`; tips
+  `callsList`, `callsNow`, `callsUseful`, `callsRest`, `callsCannot`, `openCall`, `allyDefend` with a HOW.
+- Talk: three more situations (a Neutral guild's call, the Steward signing the Company up, a joint raid held or lost),
+  six in all for the build, lines private.
+- Checks: `tools/police/calls337.mjs` adds the CALLS tab and its tips, Neutral guilds' calls (never a Rival, a Nemesis or
+  the Cult, each listed under NEEDS YOU NOW), the Steward in the waiting room (never under ASK ME, always with a reason),
+  joint raids' sanity only (against a matched defence the raiders neither always nor never win; weaker raiders win no
+  more often, stronger no less; the band on the whole warband), canaries for each; the UI audit's `waitroom-calls`,
+  `waitroom-callcard`, `waitroom-callcard-hunt`; shots `node tools/shots337a.cjs <dir> <port> [phones]`.
