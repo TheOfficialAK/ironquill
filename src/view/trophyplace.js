@@ -87,7 +87,7 @@ export function spotsOf(L, objs, tier, o){ o = o || {}; const out = [], d = L.d,
     const west = []; for (let r = T.y + gh; r < T.y + T.h; r++) if (r !== torchL) west.push(r);
     wallRun(out, west, r => [T.x + .04, r + .5], {where: 'hall', wall: 'L', low: r => !!before(T.x, r), tall: r => before(T.x, r) === 'tall'});
     // the gallery's own: a tiered stand on its boards between its posts, back from its rail
-    if (Gl) for (let c = Gl.x + 2; c < Gl.x + Gl.w - 1; c += 3) out.push({where: 'hall', kind: 'stand', x: c + .5, y: Gl.y + .5, lift: lz, hold: HOLDS.stand[Math.min(5, tier)], cells: [c, Gl.y], gallery: true});
+    if (Gl) for (let c = Gl.x + 2; c < Gl.x + Gl.w - 1; c += 3) if (!dc.some(q => q[0] === c)) out.push({where: 'hall', kind: 'stand', x: c + .5, y: Gl.y + .5, lift: lz, hold: HOLDS.stand[Math.min(5, tier)], cells: [c, Gl.y], gallery: true});
     // down the middle: two lines either side of the aisle, cases on alternate rows with tiered stands, the shard case the
     // first on the east line once the guild has a shard
     const lc = [Math.min(...dc.map(q => q[0]).concat([mid])) - 2, mid + 2], order = [2, 3, 4, 1, 5], kindOf = k => k % 2 ? 'stand' : 'case', n = MIDDLE[Math.min(5, tier)], free = o.free || (() => true); let m = 0, sh = !!o.shards;

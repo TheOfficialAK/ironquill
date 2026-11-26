@@ -402,7 +402,7 @@ export const USE_TIPS = {
   g_foundry: ['The foundry', 'The forge\'s foundry wing, raised with its fifth tier, a crane in the yard.', 'Where the big castings are poured beside the smithy.'],
   g_armstore: ['The barred store', 'The armoury\'s barred store, raised with its fourth tier.', 'Spare arms and armour locked away behind iron.'],
   g_beasthall: ['The beast hall', 'A tall hall joined to the trophy hall\'s west wall, raised with its third tier.', 'Room on its walls for the largest heads: great beasts and giants.'],
-  g_muniment: ['The muniment room', 'A barred strongroom joined to the archive\'s east wall, raised with its second tier.', 'Where the guild\'s charters, deeds and old letters are kept under lock.'],
+  g_muniment: ['The muniment room', 'A barred strongroom joined to the archive\'s west wall, raised with its second tier.', 'Where the guild\'s charters, deeds and old letters are kept under lock.'],
   g_guardroom: ['The guardroom', 'A low room joined to the treasure house\'s south wall, raised with its third tier.', 'Where the treasure room\'s guards keep their arms and take their turn off watch.'],
   g_yardshed: ['The kit shed', 'A timber shed by the training yard, raised with its second tier.', 'Practice blades, poles and padding kept out of the rain.'],
   g_great: ['The great hall', 'The heart of the old estate, where the guild eats, meets and holds court.', 'Mends as rooms are raised round it, from the founders\' camp in its one standing corner to the pride of the guild.'],

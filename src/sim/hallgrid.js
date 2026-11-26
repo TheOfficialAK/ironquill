@@ -644,15 +644,13 @@ export const ROOM_GROW = {
     {t: 4, id: 'armoury_store', k: 'wing', x: 87, y: 50, w: 6, h: 6, svc: 'g_armstore', name: 'Barred store', join: [[87, 52], [87, 53]]}]},
   /* (iq-m5-336b, part 2: the rooms not reworked in part 1, each on its widened plot) */
   // the trophy hall: II deeper to the north, III the beast hall joined to its west wall for the largest heads, IV the
-  // gallery along its far wall (inside, layLoft) under a raised roof (the view's), V a walled court of honour to the east
+  // gallery along its far wall (inside, layLoft) under a raised roof, V its lantern and banner (the view's)
   trophy: {feet: {2: {x: 15, y: 10, w: 15, h: 11}}, adds: [
-    {t: 3, id: 'trophy_beasts', k: 'wing', x: 8, y: 12, w: 8, h: 9, svc: 'g_beasthall', name: 'Beast hall', join: [[15, 15], [15, 16]]},
-    {t: 5, id: 'trophy_court', k: 'yard', x: 30, y: 10, w: 8, h: 11, name: 'Court of honour', gate: [[33, 20], [34, 20]], fk: 'flag', fence: 'wall_lo',
-      dress: [['plinth', 33, 13, 1], ['f_bench', 31, 17, 0], ['f_bench', 36, 17, 0], ['f_urn', 31, 11, 0], ['f_urn', 36, 11, 1], ['flowerbed', 35, 14, 0]]}]},
-  // the archive: II a muniment room joined to its east wall for the charters and deeds, III deeper to the north, IV a
+    {t: 3, id: 'trophy_beasts', k: 'wing', x: 8, y: 12, w: 8, h: 9, svc: 'g_beasthall', name: 'Beast hall', join: [[15, 15], [15, 16]]}]},
+  // the archive: II a muniment room joined to its west wall for the charters and deeds, III deeper to the north, IV a
   // scriptorium's tall lights and V a lantern over the map table (the view's)
   archive: {feet: {3: {x: 38, y: 10, w: 14, h: 11}}, adds: [
-    {t: 2, id: 'archive_muniment', k: 'wing', x: 51, y: 13, w: 4, h: 8, svc: 'g_muniment', name: 'Muniment room', join: [[51, 16], [51, 17]]}]},
+    {t: 2, id: 'archive_muniment', k: 'wing', x: 33, y: 13, w: 6, h: 8, svc: 'g_muniment', name: 'Muniment room', join: [[38, 16], [38, 17]]}]},
   // the chapel: II a longer nave to the north, III its churchyard walled to the east, IV a bell tower and V
   // the rose window (the view's)
   chapel: {feet: {2: {x: 67, y: 9, w: 12, h: 12}}, adds: [
@@ -661,9 +659,10 @@ export const ROOM_GROW = {
   // the treasure room: II a deeper strongroom, III a guardroom joined to its south wall, IV and V barred and banded (the view's)
   vault: {feet: {2: {x: 34, y: 47, w: 8, h: 10}}, adds: [
     {t: 3, id: 'vault_guard', k: 'wing', x: 34, y: 56, w: 8, h: 4, svc: 'g_guardroom', name: 'Guardroom', join: [[37, 56], [38, 56]]}]},
-  // the Map Room: II a chart room to the east, III a flag mast by its door, IV the War Room (the view's)
-  maproom: {feet: {2: {x: 67, y: 25, w: 9, h: 7}}, adds: [
-    {t: 3, k: 'prop', type: 'bannerpole', x: 66, y: 29, v: 2}]},
+  // the Map Room: II a flag mast by its door, III a surveyor's cairn, its benchmark, IV the War Room (the view's)
+  maproom: {adds: [
+    {t: 2, k: 'prop', type: 'bannerpole', x: 66, y: 29, v: 2},
+    {t: 3, k: 'prop', type: 'cairn', x: 66, y: 27, v: 1}]},
   // the training yard (its ring the field, buildHall): II a kit shed by its west side, III a roped sparring ring, IV a rack of
   // polearms, V the guild's standard over it all
   yard: {adds: [
@@ -695,7 +694,7 @@ const ANNEX_FURN = {
   // (iq-m5-336b) the beast hall: its floor left to the great heads on the walls and a plinth or two; the muniment room's
   // chests of charters; the treasure house's guardroom; the training yard's kit shed
   g_beasthall: [['f_candelabra', 0, 0], ['plinth', 1, 3, 1], ['plinth', 4, 3, 0], ['statue', 5, 4], ['f_bench', 2, 5, 0], ['f_bench', 3, 5, 1], ['f_skulls', 0, 6], ['f_urn', 5, 6], ['f_candelabra', 5, 0]],
-  g_muniment: [['ichest', 0, 0], ['f_candelabra', 1, 0], ['f_desk', 1, 2], ['gearchest', 0, 4, 1]],
+  g_muniment: [['ichest', 0, 0], ['f_candelabra', 1, 0], ['f_bookcase_l', 2, 0], ['f_bookcase_r', 3, 0], ['f_desk', 1, 2], ['gearchest', 0, 4, 1]],
   g_guardroom: [['weaponrack', 0, 0, 1], ['f_table', 2, 1], ['f_stool', 3, 1], ['f_bench', 4, 0, 0], ['f_bucket', 5, 1]],
   g_yardshed: [['weaponrack', 0, 0, 2], ['polerack', 2, 0, 0], ['f_hay', 3, 2], ['gearchest', 0, 2, 0]]};
 function furnishAnnex(a, b, put, putV, deco, decals){ for (const [type, x, y, v] of ANNEX_FURN[a.svc] || []){ const X = b.x + x, Y = b.y + y; if (X >= b.x + b.w || Y >= b.y + b.h) continue; if (v != null) putV(type, X, Y, v, {}); else put(type, X, Y); }

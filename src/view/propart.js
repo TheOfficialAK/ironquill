@@ -677,7 +677,8 @@ function loftBase(s, o){ const Z = LOFT_Z, n0 = s.length;
   else if (k === 1){ s.push(box(.06, .1, 0, .4, .9, 22, m)); for (const z of [7, 14.5, 22]) s.push(box(.06, .1, z - 1, .46, .9, z, m)); for (const [y, z] of [[.24, 7], [.5, 7], [.74, 14.5], [.32, 14.5], [.6, 22]]) s.push(cyl(.26, y, .08, z, z + 4.2, (y*10 | 0) % 2 ? 'clay' : 'pale')); }      // shelves of crocks
   else if (k === 2){ for (const y of [.28, .72]) s.push(cyl(.34, y, .2, 0, 11, 'oak'), cyl(.34, y, .21, 2.4, 3.4, 'iron', {noLine: true}), cyl(.34, y, .21, 8, 9, 'iron', {noLine: true})); }      // barrels
   else if (k === 3){ s.push(box(.1, .14, 0, .66, .6, 6, 'wood'), box(.14, .2, 6, .58, .54, 10.4, 'oak'), box(.1, .62, 0, .7, .9, 5, 'wood')); s.push(cyl(1.1, .5, .16, 0, 2.6, 'rope', {cut: [cyl(1.1, .5, .07, -1, 4, 'rope')]})); }      // boxes and a coil of rope
-  else if (k !== 6 && !o.post) s.push(o.stag ? ell(.4, .3 + o.rail*.1, 2.4, .2, .16, 2.4, 'straw') : cyl(.36, .62, .12, 0, 5, 'clay'));      // (between posts something stored on the floor under it, never a span hung on nothing: a sack or a crock)
+  else if (k === 6 && !o.post) s.push(box(1.8, .04, 0, 1.96, .96, 1.6, 'stone'));      // (a gallery's: the stone sill under its beam, its line on the floor)
+  else if (!o.post) s.push(o.stag ? ell(.4, .3 + o.rail*.1, 2.4, .2, .16, 2.4, 'straw') : cyl(.36, .62, .12, 0, 5, 'clay'));      // (between posts something stored on the floor under it, never a span hung on nothing: a sack or a crock)
   if (o.flip) for (let i = n0; i < s.length; i++) s[i] = flipX2(s[i]);      // (a pallet laid head to the front: the deck's front at its head)
 }
 /* a loft cell's place in the run from its look (layLoft): bits 0 stagger, 1-3 under the deck, 4 an inner row, 5 a post,
@@ -2333,10 +2334,10 @@ export const MODELS = {
     s.push(box(.49, .7, 3, .51, .72, 26, 'wood', {noLine: true}));      // the doors' meeting stile
     for (const z of [6, 22]) for (const x of [.25, .75]) s.push(box(x - .03, .7, z, x + .03, .73, z + 1, 'iron', {noLine: true}));      // the hinges
     s.push(box(.47, .71, 14, .53, .74, 16, 'iron', {noLine: true}));      // the hasp
-    /* what its owner leaves on top (iq-m5-336b: each locker its own, never one copied down the row): v 2-3 a helmet, 4-5 a
-       folded cloak and a pair of boots at its foot, 0-1 nothing */
-    const top = (v >> 1) % 3; if (top === 1) s.push(sph(.5, .48, 31.5, 2.6, 'iron'), box(.36, .34, 29, .64, .62, 30, 'iron', {noLine: true}));
-    else if (top === 2) s.push(box(.28, .3, 29, .72, .66, 31, v % 2 ? 'cblue' : 'cred'), box(.3, .76, 0, .42, .9, 3, 'leather', {noLine: true}), box(.56, .76, 0, .68, .9, 3, 'leather', {noLine: true}));
+    /* what its owner leaves by it (iq-m5-336b: each locker its own, never one copied down the row): v 2-3 boots at its foot
+       and a belt on the hasp, 4-5 a cloak folded on top, 0-1 nothing */
+    const top = (v >> 1) % 3; if (top === 1) s.push(box(.3, .76, 0, .42, .9, 3, 'leather', {noLine: true}), box(.56, .76, 0, .68, .9, 3, 'leather', {noLine: true}), box(.4, .72, 10, .6, .75, 18, 'leather', {noLine: true}));      // boots at its foot, a belt hung on the hasp
+    else if (top === 2) s.push(box(.3, .32, 29, .7, .64, 30.2, v % 2 ? 'cblue' : 'cred'));      // a cloak folded on top
     return {w: 1, h: 1, solids: s}; },
   /* a two-tier bunk (iq-m5-334g; the user, 24 Nov: "two-tier bunk beds"): four oak posts, a lower bed a little off the
      floor and an upper one at a man's chest, each a straw mattress, a pillow and a blanket on slats in a rail; a guard
