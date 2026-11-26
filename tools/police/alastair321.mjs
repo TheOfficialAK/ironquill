@@ -90,7 +90,7 @@ export async function playFamily(hours, o){ o = o || {}; await imp('src/view/cit
       if (w.staff && w.staff.fam){ const words = hm.doingOf(w); if (!words || /undefined|NaN|null/.test(words)) T.words.push(`${w.name}: "${words}"`);
         if ((hr >= 1 && hr < 5) && /^(alastair|jasmine|jovane)$/.test(w.staff.fam) && !(w.job && w.job.act === 'sleep' && inQ)) T.nightOut.push(`${w.name} at ${hr.toFixed(1)}h (${w.job && w.job.act})`);
         if (o.raid && t*dt*1.5 > 1.3*perH){      /* (time to walk home from the far side of the Quarter first)
-          */ T.hidLooks++; if (inQ || Math.hypot(w.x - 106.5, w.y - 34.5) < 3) T.hid++; }
+          */ T.hidLooks++; const end = w.path && w.path.length ? w.path[w.path.length - 1] : null; if (inQ || Math.hypot(w.x - 106.5, w.y - 34.5) < 3 || end && hm.inRoom([end[0], end[1]], 'quarters')) T.hid++; }      /* (on their way home inside the Quarter's wall counts as home: since iq-m5-336j the walk round by the garden's gate is longer, and the user: the time it takes is fine, iq-m5-336m) */
         if (w.staff.fam === 'door'){ T.doorLooks++; if (Math.hypot(w.x - A.DOOR_POST[0], w.y - A.DOOR_POST[1]) < 2.5) T.door++; } } } }
   return T; }
 export async function world(){

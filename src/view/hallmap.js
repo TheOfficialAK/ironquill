@@ -55,7 +55,6 @@ import { members as householdOf, stateOf, ROLES as HROLES, hhFx, shelterOf } fro
 import { dayPlan, phaseAt, dayKind, pickFree, freeWords, mealWords, roomName, useWords, QDAY, lodgePlan, bedWords } from './quarterday.js';      // life in the Guild Quarter: everyone's day (iq-m5-168)
 import { lineFits, grindWords } from './kitwords.js';
 import { FAMILY, familyHome, emeritusLevel, kitSeed, EM_KIT, SWORD, DOOR_POST } from '../sim/alastair.js';      // the Master Emeritus and his family (iq-m5-321)
-const FAM_HURRY = 1.8;      // the family's pace hurrying home at a raid's alarm (iq-m5-336m)
 import { roleOf, famSay, famExchange, hideLines } from '../sim/alastairtalk.js';
 import { makeItem, starterKit } from '../sim/items.js';
 import { rng, hashSeed } from '../sim/rng.js';
@@ -1258,7 +1257,7 @@ export class HallMap {
     const home = familyHome(g), hide = home && raidOn(g);
     if (!home){ for (const F of Object.values(FAMILY)) this.walkers.delete(F.id); this.sword = null; this.famHide = false; return; }
     if (!this.sword) this.sword = {where: 'stand'};
-    if (hide !== !!this.famHide){ this.famHide = hide; for (const F of Object.values(FAMILY)){ const w = this.walkers.get(F.id); if (!w) continue; if (w.seated && !w.glide) unseat(w, this.seats); w.job = null; w.path = null; w.t = 0; w.speed = F.id === FAMILY.jovane.id ? 1.2 : 1; }      /* (the alarm, or the all clear: whatever they were at, they leave it) */
+    if (hide !== !!this.famHide){ this.famHide = hide; for (const F of Object.values(FAMILY)){ const w = this.walkers.get(F.id); if (!w) continue; if (w.seated && !w.glide) unseat(w, this.seats); w.job = null; w.path = null; w.t = 0; }      /* (the alarm, or the all clear: whatever they were at, they leave it) */
       this.famHideSay = hide ? 'in' : 'out'; }
     const lv = emeritusLevel(g, guildLevel(g)), houseAt = () => { const Q = this.L.rooms.quarters; return Q ? [Q.x + Q.w/2, Q.y + Q.h - 1.5] : this.spot('court'); };
     for (const [role, F] of Object.entries(FAMILY)){ let w = this.walkers.get(F.id); if (w) continue;
@@ -1385,11 +1384,6 @@ export class HallMap {
     if (!this.famHide && jas && jov && jov.job && jov.job.act === 'sleep' && !jov.downed && jas.job && jas.job.kind !== 'bed' && jas.job.act !== 'sleep' && !jas.glide){ if (jas.seated) rise(jas); else jas.job.dur = 0; }      // (bedtime: her mother takes her)
     if (!this.famHide && jas && jov && jas.job && jas.job.act !== 'sleep' && !jas.seated && !jas.glide && jas.path && jas.path.length > 2 && jov.job && !jov.job.follow && !(jov.job.act === 'sleep' || jov.job.meal) && !jov.glide){ if (jov.seated) rise(jov); else { jov.job.dur = 0; jov.path = null; } }      // (her mother walking on: she follows)
     if (jas && jov){ const awake = !(jov.job && jov.job.act === 'sleep') && !jov.downed && !jov.glide, d = Math.hypot(jas.x - jov.x, jas.y - jov.y); jas.speed = !this.famHide && awake && jas.path && jas.path.length && d > 2.6 ? (d > 4.5 ? .35 : .7) : 1; }      /* (a mother walking with a toddler: she slows for her to catch up) */
-    /* at the alarm the family and their guards hurry home (iq-m5-336m): since iq-m5-336j the house stands in its walled garden
-       with its one gate on the east lane, so from the west grounds the way home is long; nobody strolls it with raiders coming */
-    if (this.famHide) for (const F of Object.values(FAMILY)){ const w = this.walkers.get(F.id); if (!w || w.animal) continue;
-      const base = F.id === FAMILY.jovane.id ? 1.2 : 1, home = w.path && w.path.length && !this.inRoom([w.x, w.y], 'quarters');
-      w.speed = home ? base*FAM_HURRY : base; }
     if (!this.famHide && jas && wd && wd.job && wd.job.act !== 'sleep' && Math.hypot(jas.x - wd.x, jas.y - wd.y) > 5 && !(wd.path && wd.path.length) && !this.inRoom([jas.x, jas.y], 'quarters')){ wd.job.dur = 0; }
     if (!this.famHide && wd && wd.path && wd.path.length && this.inRoom([wd.path[wd.path.length - 1][0], wd.path[wd.path.length - 1][1]], 'quarters')){ wd.job = null; wd.path = null; wd.t = 0; } }      // (never into the house)
   /* Truehold where it rests, drawn among the Quarter's things (view/world.js run.stage) */

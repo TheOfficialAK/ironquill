@@ -6503,3 +6503,26 @@ unchanged.
   seat's stages 0 to 3, the ward's buildings inside the ward's wall, sixteen rival halls; the house's plot never empty
   and never finished before the family is home) and its canary; shots `node tools/shots336j.cjs`, before and after under
   `docs/shots/inside336j/`.
+
+## iq-m5-336m: the Master Emeritus's hearth and dining table (26 Nov, branch `work-336m`, on `work-336j`)
+The user, with a shot of the house in its walled garden: "chairs look wrong, and there should be a nice sofa facing the
+fireplace and a grand round dining table". View only.
+- The chairs: the Quarter's dress (`view/hallmap.js` `put`) dropped the fifth argument, so no room's furniture ever got its
+  face point from `view/hallrooms.js FURNISH` (chairs stood as built, settles turned by the catalogue's default, often away
+  from their hearth). The face point now reaches the placer, so every chair in every room is turned to its table or hearth.
+- The hearth corner: `sofa` (new model, `view/propart.js`: two cells long, royal blue velvet on a carved oak frame, buttoned
+  back, rolled arms, cushions; a seat for two, `world/seats.js`) turned to the fire across a crimson medallion rug, a
+  `teatable` before it (a tray, teapot, cups and cakes) and one at its end (a lit candlestick and a book), a wing chair
+  either side of the hearth turned to it; the old settle, stool and bench gone.
+- The grand round table: `famtable` redrawn two cells across (polished oak top with a gilt band on a great carved pedestal
+  with four lion's-paw feet, a lace cloth, eight places laid, a fruit bowl and a five-branched candelabrum lit), seven carved
+  chairs and Jovane's raised chair round it, each turned to its middle; the raised chair kept for her (`own`, read by
+  `world/seats.js`; `hallmap.js famSeat` looks for one's own seat first). `famTable` is its middle; breakfast as before.
+- Rugs may name their own palette (`hallrooms.js RUGS` sixth field).
+- The raid check (the coordinator's report: on `work-336j` the family were in their house only 89% of the looks): since
+  iq-m5-336j the house's one gate is on the garden's east side, so from the west grounds the walk home is about 116 cells and
+  can outlast the check's 1.3 hour grace. The behaviour is kept as it was (the family to the house, the guards inside its
+  door facing out); the user: the time it takes to get in is fine, they are behind the Quarter's wall. So the check
+  (`tools/police/alastair321.mjs` world) now counts a family member on their way home (their path ending in the house) as home,
+  the 90% bar kept; anyone who wanders off or stays out still fails it.
+- Shots `node tools/shots336m.cjs <dir> <before|after> <port>`, pairs under `docs/shots/house336m/`.
