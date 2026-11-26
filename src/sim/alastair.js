@@ -27,6 +27,13 @@ export const FAMILY = {
   door: {id: 'f_door', name: 'Sergeant Aldous', full: 'Sergeant Aldous, of the household guard'},
   ward: {id: 'f_ward', name: 'Hesta', full: 'Hesta, of the household guard'},
   butler: {id: 'f_butler', name: 'Fennimore', full: 'Fennimore, the family\'s man'}};
+/* Alastair's own traits (iq-m5-336e, the user's picks), hidden: he is never a hero the player controls. Battle Counsel
+   works now (sim/tactics.js COUNSEL, through sim/trip.js); Old Lion and Blademaster wait for his fights (work-alastair-battle) */
+export const EM_TRAITS = {
+  counsel: ['Battle Counsel', 'A contract the Company sets out on from the hall while he is home is planned a little better.'],
+  oldlion: ['Old Lion', 'When he fights, friends near him hit a little harder and foes facing him falter.'],
+  blademaster: ['Blademaster', 'When he fights, Truehold\'s sweeping blows strike every foe before him and his parries turn blows from friends beside him.'],
+};
 export const FAMILY_IDS = new Set(Object.values(FAMILY).map(f => f.id));
 /* the house's plot (sim/hallgrid.js): inside the Quarter's wall (iq-m5-336j; the user: the house "should be inside the
    grounds too", no longer beyond the east wall through a postern), in the east grounds in a walled garden of its own

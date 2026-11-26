@@ -14,7 +14,7 @@ import { makeItem, kingsbane, starterKit, canUse, gearScore, kitValue, gearStats
 import { EQUIP } from './banter.js';
 import { CLASSES, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR, RANGE_K } from './classes.js';
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
-import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS } from './stress.js';
+import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS, rallyTick } from './stress.js';
 import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk, fightWay, friendLine } from './talk.js';
 import { hookNote } from './talknote.js';      // the dungeon's moments told to the talk hook (TK3, iq-m5-307; talk only)
 import { FRIEND_SAY } from './friendtalk.js';
@@ -331,7 +331,7 @@ export function newRun(opts){
   if (opts.meet) meetInit(run, opts);
   ladderInit(run, opts);      // the ladder's plan for this contract: auras, mythics, conditions, a happening, a twist (sim/delve.js, iq-m5-077)      // another party on these floors (sim/meet.js, iq-m5-067)      // a quest's own dungeon (iq-m5-058, sim/questrun.js): its escort comes in with the party
   enterFloor(run, 0);
-  run.stance = run.charter.temperament;
+  run.stance = run.charter.temperament; run.counsel = !!opts.counsel;      /* Alastair's Battle Counsel: the Company set out from the hall with his word (iq-m5-336e) */
   logLine(run, `${opts.squad ? 'The squad goes' : 'The Company goes'} into ${the(run.name)}${opts.entName ? ' by the ' + opts.entName.replace(/^The /, '').toLowerCase() : ''}. Stance: ${run.stance}.`);
   if (run.tale && run.tale.spot) logLine(run, `SPOTTED IT: ${run.tale.by} sees the tale of this place was off. ${run.tale.truth === 'worse' ? (run.tale.kind === 'hold' ? 'More of them than they said, and tougher.' : 'Someone has been here first.') : (run.tale.kind === 'hold' ? 'Fewer of them than they said.' : 'There is more here than they said.')}`, run.tale.truth === 'worse' ? 'warn' : '');      // (sim/tales.js, iq-m5-188)
   if (run.story && STORY_LOG[run.story]) logLine(run, STORY_LOG[run.story], 'gold');      // (the story's work in between, iq-m5-328)
@@ -594,7 +594,7 @@ function enterFloor(run, idx){
   if (idx === 0 && run.heat && run.heat.n && !run.scene && !run.raid){ const L = run.heat.rift ? HEAT_LOG.rift : HEAT_LOG.in, mods = run.heat.mods.map(k => ((heatInfo(k) || {name: k}).name || '').toLowerCase()).join(', ');      // going in under Heat: the chronicle says so, and the Company talks of it (cosmetic: the line by the seed, never a stream)
     logLine(run, L[hashSeed(run.seed >>> 0, 'heatlog') % L.length].replace('{n}', run.heat.n).replace('{mods}', mods), 'warn'); if (run.bb && !run.heat.rift) note(run, 'heat_on', {floor: 1}); }
   if (idx > 0) earn(run, XPW.floor);
-  run.badFront = null; run.descending = false; run.engaging = false; run.toDoor = false; run.stairsSeen = false; run.arenaSeen = false; run.pushOn = false; run.heading = [1, 1]; run.zones = [];
+  run.badFront = null; run.descending = false; run.engaging = false; run.toDoor = false; run.stairsSeen = false; run.arenaSeen = false; run.pushOn = false; run.through = null; run.heading = [1, 1]; run.zones = [];
   run.partyPower = run.heroes.reduce((a, h) => a + kitValue(h), 0) / run.heroes.length;
   const scale = 1 + .28*run.dep;
   if (!run.roster) for (const f of d.foes) dressBoss(run, spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt}));
@@ -957,7 +957,7 @@ function pzApi(run){ let A = PZA.get(run); if (A) return A;
         const f = run.roster ? spawnMonster(run, 'front', x, y, -1, 1 + .28*run.dep) : spawnFoe(run, 'skel', x, y, -1, {aware: true}); f.aware = true; run.events.push({type: 'rise', x: f.x, y: f.y}); }
       moodEvent(run, 'rise'); ctx(run, 'rise', 4, 10); },
     open: (p, how) => { cellsOpen(p, T.FLOOR); const d = d0(); for (const i of p.devs || []){ const q = d.props[i]; if (!q) continue; if (q.type === 'statue') q.flip = !q.flip; else q.pulled = 1; }      // (the levers down, the statues turned to face the door)
-      if (how !== 'crossing') for (const i of p.cells) run.events.push({type: 'dust', x: (i % d.W) + .5, y: ((i / d.W) | 0) + .5}); p.state = how === 'crossing' ? 'crossing' : 'open'; p.how = how; run.goal = null; for (const q of run.heroes) q.path = null; run.events.push({type: 'pzopen', id: p.id, how}); },
+      if (how !== 'crossing') for (const i of p.cells) run.events.push({type: 'dust', x: (i % d.W) + .5, y: ((i / d.W) | 0) + .5}); p.state = how === 'crossing' ? 'crossing' : 'open'; p.how = how; run.goal = null; for (const q of run.heroes) q.path = null; run.events.push({type: 'pzopen', id: p.id, how}); if (how !== 'crossing') throughSet(run, p); },
     blast: p => { const d = d0(); for (const i of p.cells){ run.events.push({type: 'burst', x: (i % d.W) + .5, y: ((i / d.W) | 0) + .5}); d.decals.push({c: i % d.W, r: (i / d.W) | 0, type: 'd_rubble'}); } },
     reachable: p => gridPath(run, p.at, p.far),
     collapse: p => { const d = d0(), keep = p.cells.map(i => d.tiles[i]); cellsOpen(p, T.VOID); if (!gridPath(run, p.far, p.at)){ p.cells.forEach((i, k) => d.tiles[i] = keep[k]); return false; }
@@ -1277,6 +1277,7 @@ function pickGoal(run){
   if (run.walkOut) return {x: d.start[0], y: d.start[1], why: 'out', near: 1.2};      // turned back on foot by the progress watchdog: out the way they came in (sim/progress.js, iq-m5-227)
   { const lg = lootGoal(run, L); if (lg) return lg; }      /* loot lying where we can see it */
   if (run.quest){ const qg = questGoal(run, L, qApi(run)); if (qg) return qg; }      // the quest's aim on the last floor (sim/questrun.js)
+  { const tg = throughGoal(run, L); if (tg) return tg; }      /* through the door it has just opened, and into what lies behind it, before anything else (iq-m5-336h) */
   const keyProp = d.props.find(p => p.key && !p.taken);
   if (keyProp && !run.vaultLeft && (run.roomSeen[d.roomOf[Math.floor(keyProp.y)*d.W + Math.floor(keyProp.x)]] || run.keyKnown === run.floorIdx) && !run.descending && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [keyProp.x, keyProp.y], true))) return {x: keyProp.x, y: keyProp.y, why: 'key', near: 1.35};      // (not while a puzzle bars the way to it)
   if (run.keyHeld && !run.gateOpen && !run.vaultLeft && d.gates.some(([x, y]) => run.explored[y*d.W + x])){
@@ -1317,6 +1318,36 @@ function pickGoal(run){
   return null;
 }
 
+/* through the door it opened (iq-m5-336h; the user, watching a contract: "It's just odd to complete a door challenge
+   then without entering turn around and head for the stairs"). A room behind a door is often seen from outside (the
+   heroes' sight reaches through walls, reveal), so the frontier never led inside and the party walked off. Now a puzzle
+   that opens a way, a shortcut or a sealed side room sends the party through it: into the room behind it (the leader
+   stands in it), its stash taken if it has one, before the next goal; the Charter's temperament governs the rest of the
+   floor as before. Never into the lair, nor the floor's end while it is still left till last (iq-m5-142); dropped after
+   THROUGH.most seconds or once there is no way in. Deterministic: read from the floor and the run alone */
+export const THROUGH = {roles: ['way', 'shortcut', 'room'], most: 45, near: 1.2};
+function throughSet(run, p){
+  const d = run.d; if (!run.sprawl || !THROUGH.roles.includes(p.role) || !p.far) return;
+  const rm = p.role === 'room' && p.room != null ? p.room : d.roomOf[Math.floor(p.far[1])*d.W + Math.floor(p.far[0])];
+  if (rm >= 0 && d.rooms[rm] && d.rooms[rm].type === 'boss') return;      // (the lair is the floor's last: never walked into early)
+  if (rm >= 0 && rm === d.exit){ const EZ = endZone(run); if (EZ && !run.descending) return; }      // (the end left till last)
+  run.through = {p: p.id, room: rm, far: p.far.slice(), away: (p.away || [0, 0]).slice(), t0: run.t, said: false}; }
+function throughGoal(run, L){
+  const T = run.through; if (!T) return null; const d = run.d;
+  if (run.engaging || run.toDoor || run.t - T.t0 > THROUGH.most){ run.through = null; return null; }
+  if (!T.said){ T.said = true; const t = puzzleLine(run, L, 'through'); if (t) bubble(run, L, t); }      // (the talk's own stream: cosmetic)
+  const inRoom = T.room >= 0 ? cellRoom(run, L.x, L.y) === T.room : Math.hypot(L.x - T.far[0], L.y - T.far[1]) <= THROUGH.near;
+  if (inRoom){
+    if (T.room >= 0 && !T.stash){ const sp = d.props.find(q => q.search === 'stash' && !q.searched && !q.claim && !q.hidden && d.roomOf[Math.floor(q.y)*d.W + Math.floor(q.x)] === T.room);
+      if (sp){ const at = standBy(run, L, sp); if (at && gridPath(run, [L.x, L.y], [at.x, at.y])) return {x: at.x, y: at.y, why: 'thstash', prop: sp, near: .6}; } }
+    run.through = null; return null; }
+  let tx = T.far[0], ty = T.far[1];
+  if (T.room >= 0){ const R = d.rooms[T.room]; let best = null;      /* the room's open cell nearest its middle */
+    for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++){ if (d.roomOf[y*d.W + x] !== T.room || !passable(d, x, y, run.gateOpen)) continue; const dd = Math.hypot(x + .5 - R.cx, y + .5 - R.cy); if (!best || dd < best.d) best = {x: x + .5, y: y + .5, d: dd}; }
+    if (best){ tx = best.x; ty = best.y; } }
+  if (!gridPath(run, [L.x, L.y], [tx, ty])){ run.through = null; return null; }
+  return {x: tx, y: ty, why: 'through', near: T.room >= 0 ? 1.5 : THROUGH.near};
+}
 /* pressing on to the floor's end once the party has seen enough (iq-m5-142): along the way to the end's room, stopping
    at its doorway (the lair sleeps until the party comes for it; the guardian's stairs are seen from the door) */
 function pushGoal(run){
@@ -3195,7 +3226,7 @@ function speak(run){
 }
 
 /* ------------------------------------------------------------------ the tick */
-export function step(run){ stepCore(run); progressTick(run, gApi(run)); if (WD.on) watchTick(run); }
+export function step(run){ stepCore(run); rallyTick(run, DT); progressTick(run, gApi(run)); if (WD.on) watchTick(run); }
 /* what the progress watchdog may do (sim/progress.js) */
 const GA = new WeakMap();
 function gApi(run){ let A = GA.get(run); if (A) return A;
@@ -3525,6 +3556,8 @@ function onArrive(run, g){
   else if (g.why === 'chest'){ const c = d.props.find(p => p.chest && !p.opened); if (c){ c.opened = true; logLine(run, 'The chest is opened.', 'gold'); const cg = Math.round((250 + run.floorIdx*100)*run.gs); run.gold += cg;
       run.events.push({type: 'gold', x: c.x, y: c.y, n: cg});
       obtain(run, L, newItem(run, lootRarity(run, [['leg', .2], ['epi', .65], ['rar', 1]]))); } run.goal = null; }
+  else if (g.why === 'through') run.goal = null;
+  else if (g.why === 'thstash'){ run.goal = null; const p = g.prop; if (p && !p.searched && !p.claim && !L.act) startSearch(run, L, p); if (run.through) run.through.stash = true; }
   else if (g.why === 'explore' || g.why === 'loot' || g.why === 'push' || g.why === 'door') run.goal = null;      /* (door: at the lair's door, pickGoal waits for the rest and then begins its card, iq-m5-330c) */
   else if (g.why === 'out'){ run.goal = null; endOut(run, gApi(run)); }      // back at the way in: the contract ends as a fall back
   else if (g.why === 'puzzle'){ run.goal = null; if (g.p.state === 'shut'){ if (run.lad) twistBegin(run, g.p, lApi(run)); if (run.quest) questChip(run, g.p, qApi(run)); puzzleBegin(run, g.p, pzApi(run)); } }

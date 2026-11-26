@@ -19,8 +19,11 @@ export const TRAITS = {
   glory:     ['Glory hound', '+5% damage to bosses; wants the big fights.'],
   superstitious: ['Superstitious', 'Hates crypts and omens; bad dice rattle them.']
 };
+/* iq-m5-336e (the user, 26 Nov): the Guild Master's own trait, Brann's alone; not enumerable, so no recruit rolls it */
+Object.defineProperty(TRAITS, 'rallying', {value: ['Rallying Voice', 'The Guild Master\'s own: while he stands, friends hold firmer at a check of nerve and a shaken friend near him steadies sooner.'], enumerable: false});
+export const LEADER_TRAIT = 'rallying';
 export const PERSONA = {
-  Brann: {traits: ['loyal', 'grumpy'], voice: 'K'},
+  Brann: {traits: ['loyal', 'brave', 'rallying'], voice: 'K'},
   Wren:  {traits: ['curious', 'vigilant'], voice: 'R'},
   Odrin: {traits: ['bookish', 'lazy'], voice: 'M'},
   Brynja: {traits: ['brave', 'cheerful'], voice: 'B'}      // once Sefa (renamed iq-m5-066c, the user's pick); Brave for Pious (iq-m5-066d, the user)
