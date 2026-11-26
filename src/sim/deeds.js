@@ -113,7 +113,7 @@ export const DEEDS = [
   /* the phoenix (iq-m5-337e, P10 A): brought down once, the Undying Flame brought down, and the phoenix in each of its forms */
   D('beast_phoenix', 'beasts', 'The phoenix brought down', 'The guild brought down the phoenix, the fire bird that does not stay dead.', 'From rank B the phoenix roams the Cinder Reach and its neighbours. Hunt it when it comes near the Company and win the fight.', 'Something burning crosses the sky over the Cinder Reach.',
     g => noted(g, 'beast_phoenix') || slainByUs(g).some(s => s.kind === 'phoenix' || s.kind === 'flame')),
-  D('beast_flame', 'beasts', 'The Undying Flame brought down', 'The guild brought down the Undying Flame, the phoenix grown old in its fire.', 'At rank S leave a grown phoenix alone about two weeks and it becomes the Undying Flame; hunt it with every hand you can call.', 'A phoenix left alone long enough becomes something greater.',
+  D('beast_flame', 'beasts', 'The Undying Flame brought down', 'The guild brought down the Undying Flame, the phoenix grown old in its fire.', 'At rank S leave a grown phoenix alone about two weeks and it becomes the Undying Flame; hunt it with every hand you can call.', 'A phoenix nobody hunts may become something greater.',
     g => noted(g, 'beast_flame') || slainByUs(g).some(s => s.kind === 'flame')),
   D('beast_phoenixes', 'beasts', 'The phoenix in each of its forms', 'The guild has brought down the phoenix as the grown bird and as the Undying Flame, each at least once.', 'Hunt the grown phoenix, and at rank S let one grow into the Undying Flame and hunt that too.', 'The phoenix has more than one form.',
     g => ['phoenix', 'flame'].every(k => slainByUs(g).some(s => s.kind === k))),
