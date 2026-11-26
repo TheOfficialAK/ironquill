@@ -24,16 +24,17 @@ import { T as TILE } from '../sim/dungeon.js';
 import { los as losOf } from '../sim/path.js';
 import { cachedNight, cachedEmber, shadeOf } from './buildart.js';
 import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../gfx/shade.js';
-import { drawMount, drawStanding, drawGreatMount, drawShelf, drawPlaque, drawMountMd, drawPlaqueTrophy, drawRail, drawCase, drawTierStand, drawGateArch, drawJaw, CASE_SLOTS, STAND_SLOTS } from './trophyart.js';
+import { drawMount, drawStanding, drawGreatMount, drawShelf, drawPlaque, drawMountMd, drawPlaqueTrophy, drawRail, drawCase, drawTierStand, drawGateArch, drawJaw, CASE_SLOTS, STAND_SLOTS, drawShardCase, SHARD_SLOTS } from './trophyart.js';
 import { foeIngest, drawFoeFx, drawDanger, dangerRim, foeShield, foeOnHero } from './foefx.js';
 import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';
 import { emLayers, drawJasmine, drawJovane } from './emeritusart.js';      // Alastair, Master Emeritus, and his family (iq-m5-321)
 import { powerIngest, drawPowerFx } from './powerfx.js';      // legendary powers, seen (iq-m5-199)      // the fight affixes, seen (iq-m5-170)
 import { SKILL_ANIM, drawSkillFx, drawLasting, drawLtSig, drawClassFx, CLASS_FX, subCape, leechIngest, spellIngest, spellLights, setLive } from './skillfx.js';
 import { groundArt, art, artReady, idlePose, AT_EASE_MODELS } from './propart.js';
-import { GROUND, groundChunk, groundReady, diamond, CANVAS } from './ground.js';
+import { GROUND, groundChunk, groundReady, diamond, CANVAS, setGroundSnow, groundSnowKey } from './ground.js';
+import { snowNow } from './snowlie.js';
 import { spriteOf, stopsLight, lightSpec, flameOf } from '../world/catalogue.js';
-import { SEASON, seasonTree, GIANT_SCALE } from '../world/rules.js';
+import { SEASON, SEASONS, seasonTree, GIANT_SCALE } from '../world/rules.js';
 import { drawCliff } from './cliffart.js';
 import { marginOf, marginSprite } from './margin.js';
 import { fxFrame, fxGovern, takeGlow } from './fxbudget.js';
@@ -330,6 +331,8 @@ function easeOf(b, now, may){ const B = b.B; if (EASE_RM || !B || !B.obj || B.po
   if (artReady(B.type, B.v, B.cond || null, B.look, p) || may()){ b.easeB = art(B.type, B.v, B.cond || null, B.look, p); }
   return b.easeB || B; }
 
+/* the ground's things a lying snow covers (iq-m5-336k) */
+const SNOWED = /^(d_(leaves|moss|dirt|mud|puddle|grass|weeds|flowers|stain|straw|crack)|g_(veg|crop))/;
 export class WorldView {
   constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.floorKey = -1; this.dead = new Map(); }
   resize(w, h){ this.w = w; this.h = h; this.light.width = w; this.light.height = h; }
@@ -786,7 +789,7 @@ export class WorldView {
       // a city's things on the ground: every outdoor thing's shadow, and the low ones themselves (fences, hedges, low
       // walls, graves, flower beds with no street behind them; view/citymap.js), which no one passes behind
       const lowThings = (q, Sx, c0, r0) => { if (!homeB || !d.low) return;
-        const L2 = d.low.filter(o => o.x >= c0 && o.x < c0 + CH && o.y >= r0 && o.y < r0 + CH && ex(o.y*d.W + o.x)).sort((p1, p2) => p1.x + p1.y - p2.x - p2.y), arts = L2.map(o => art(o.type, o.v, null, d.cinder ? 'cinder' : null));
+        const L2 = d.low.filter(o => o.x >= c0 && o.x < c0 + CH && o.y >= r0 && o.y < r0 + CH && ex(o.y*d.W + o.x)).sort((p1, p2) => p1.x + p1.y - p2.x - p2.y), arts = L2.map(o => art(o.type, o.v, null, d.cinder ? 'cinder' : SEASON.now || null));      /* (in the month's season: a hedge bare or snowed on, a low wall's coping under snow, iq-m5-336k) */
         L2.forEach((o, i) => { const B = arts[i], [sx, sy] = Sx(o.x, o.y); if (B.sh && (o.low || bakedShade(o, B))) q.drawImage(B.sh.cv, sx + B.sh.ox, sy + B.sh.oy); });
         L2.forEach((o, i) => { if (!o.low) return; const B = arts[i], [sx, sy] = Sx(o.x, o.y); q.drawImage(B.cv, sx + B.ox, sy + B.oy); }); };
       /* outdoors, the walls' own shadows along the sun and a contact shadow at their foot, baked with the ground: a low
@@ -804,6 +807,11 @@ export class WorldView {
         q.save(); q.imageSmoothingEnabled = true; q.drawImage(sc, 0, 0, fw*k, fh*k); q.restore(); };
       // (behind a city's arrival cover, run.warming: its chunks baked a few at a time, this.pending till all are; main.js)
       const bakeBy = run.warming ? performance.now() + run.warming : Infinity; this.pending = false;
+      // the snow lying on the ground now (iq-m5-336k, view/snowlie.js): by the month, the country and the weather, in steps;
+      // a chunk painted with other snow is painted again, the old one shown till the new is done (never a flash)
+      if (GROUND.on) setGroundSnow(d, snowNow(d, run.sky, (homeB || d.kind === 'scene') && !run.raid && !d.under && d.map !== 'bivouac'));
+      const snk = GROUND.on ? groundSnowKey(d)*8 + SEASONS.indexOf(SEASON.now) + 1 : 0;      // (the season too: the low things baked with the ground are drawn in it)
+      const underSnow = GROUND.on && groundSnowKey(d) > 0 ? dc => SNOWED.test(dc.type) && (!d.sky || d.sky[dc.r*d.W + dc.c]) : null;      // (what lies on the ground is under the snow: leaves, moss, mud, a garden's rows)
       for (let r0 = 0; r0 < d.H; r0 += CH) for (let c0 = 0; c0 < d.W; c0 += CH){
         const u0 = (c0 - (r0 + CH - 1))*TW - 24, u1 = ((c0 + CH - 1) - r0)*TW + 24, v0 = (c0 + r0)*TH - 48, v1 = (c0 + CH - 1 + r0 + CH - 1)*TH + 40;
         if (u1 + ox < 0 || u0 + ox > W || v1 + oy < 0 || v0 + oy > H) continue;
@@ -811,16 +819,18 @@ export class WorldView {
         if (!seen) continue;
         const key = c0 + ',' + r0; let ck = cache.get(key);
         if (ck && ck.cv.width === 0) ck = null;                              // let go to save memory (view/ground.js CANVAS)
-        if (!ck || ck.seen !== seen || ck.sig !== sig){ if (performance.now() > bakeBy){ this.pending = true; continue; }
+        if (!ck || ck.seen !== seen || ck.sig !== sig || ck.sk !== snk){ const was = ck && ck.cv.width && ck.seen === seen && ck.sig === sig ? ck : null;      // (only the snow has changed: the old ground stays up meanwhile)
+          if (performance.now() > bakeBy){ if (was){ g.drawImage(was.cv, u0 + ox, v0 + oy); continue; } this.pending = true; continue; }
           const Sx = (c, r) => [(c - r)*TW - u0, (c + r)*TH - v0], list = [];
           for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++) if (ex(r*d.W + c)){ const [x, y] = Sx(c, r); list.push([c, r, x, y]); }
-          const allDc = decalsOf(d, run), decals = allDc.filter(dc => dc.c >= c0 && dc.c < c0 + CH && dc.r >= r0 && dc.r < r0 + CH && ex(dc.r*d.W + dc.c) && !isCarpetDecal(dc.type));
+          const allDc = decalsOf(d, run), decals = allDc.filter(dc => dc.c >= c0 && dc.c < c0 + CH && dc.r >= r0 && dc.r < r0 + CH && ex(dc.r*d.W + dc.c) && !isCarpetDecal(dc.type) && !(underSnow && underSnow(dc)));
           // the carpets: woven pieces painted into the floor as it is, any length either way, joined where they meet (view/carpet.js, iq-m5-320)
           const carpets = CARPET.on ? carpetsOf(d, allDc) : null, under = carpets && carpets.length ? (q0) => paintCarpets(q0, d, carpets, c0, r0, CH, u0, v0, cex ? ex : null) : null;
           // the ground is painted a few milliseconds a frame (more the first time a place is seen): till this chunk's is
           // done each cell is a plain tone of its floor (iq-m5-192: the old tiles cell by cell flashed a checkerboard in the
           // Guild Quarter under a heavy load; plainFloor)
           const cw = u1 - u0, chh = v1 - v0, G = GROUND.on && (groundReady(d, c0, r0, sig) || performance.now() < deadline) ? groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline) : null;
+          if (GROUND.on && !G && was){ g.drawImage(was.cv, u0 + ox, v0 + oy); continue; }
           if (GROUND.on && !G){ plainFloor(g, list.map(([c, r, x, y]) => [c, r, x + u0 + ox, y + v0 + oy])); lowThings(g, (c, r) => { const [x, y] = Sx(c, r); return [x + u0 + ox, y + v0 + oy]; }, c0, r0); continue; }
           const cv = (ck && ck.cv) || document.createElement('canvas'); cv.width = cw; cv.height = chh; const q = cv.getContext('2d'); q.imageSmoothingEnabled = false;
           let painted = false;
@@ -831,7 +841,7 @@ export class WorldView {
           wallShade(q, Sx, c0, r0, cw, chh);
           lowThings(q, Sx, c0, r0);
           // the same entry when its canvas is reused: a new entry made the cache let go of the old one, blanking this very canvas
-          if (ck){ ck.seen = seen; ck.sig = sig; } else ck = {cv, seen, sig}; cache.set(key, ck); if (GROUND.on) CANVAS.set(cache.id + key, ck, cw*chh, e => { e.cv.width = 0; e.cv.height = 0; }); }
+          if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = snk; } else ck = {cv, seen, sig, sk: snk}; cache.set(key, ck); if (GROUND.on) CANVAS.set(cache.id + key, ck, cw*chh, e => { e.cv.width = 0; e.cv.height = 0; }); }
         else if (GROUND.on) CANVAS.get(cache.id + key);
         g.drawImage(ck.cv, u0 + ox, v0 + oy); }
     } else paintFloor(g, cells, S, decalsOf(d, run).filter(dc => { if (!exp[dc.r*d.W + dc.c]) return false; const [x, y] = S(dc.c, dc.r); return !(x < -40 || x > W + 40 || y < -30 || y > H + 30); }));
@@ -981,22 +991,23 @@ export class WorldView {
       // (iq-m5-311) a Rift's shard or a mythic master lit by its own glow, on the one budget of added light; every trophy a tap
       // target for its story (view/trophycard.js), behind anyone standing before it; a case's or a stand's every find its own
       { const ty = wall ? y - t.lift : t.k === 'gate' ? y - 56 : y - 24, gx = x + (t.dx || 0);
-        const slots = t.k === 'case' ? CASE_SLOTS.map(([sx, sy]) => [x + sx, y + sy]) : t.k === 'stand' ? STAND_SLOTS.map(([sx, sy]) => [x + sx, y + sy]) : [[gx, ty]];
+        const up = t.k === 'stand' ? (t.lift || 0) : 0, slots = t.k === 'case' ? CASE_SLOTS.map(([sx, sy]) => [x + sx, y + sy]) : t.k === 'shards' ? SHARD_SLOTS.map(([sx, sy]) => [x + sx, y + sy]) : t.k === 'stand' ? STAND_SLOTS.map(([sx, sy]) => [x + sx, y - up + sy]) : [[gx, ty]];      /* (a stand on the trophy hall's gallery at its height, the shard case's rows, iq-m5-336b) */
         const keys = t.keys || [t.key], glows = t.glows || [t.glow];
-        keys.forEach((key, i) => { const [hx, hy] = slots[i] || slots[0], G = glows[i];
+        keys.forEach((key, i) => { if (t.k === 'shards' && i >= slots.length) return; const [hx, hy] = slots[i] || slots[0], G = t.k === 'shards' ? (i === 0 && glows[0] ? Object.assign({}, glows[0], {r: glows[0].r*.7, a: glows[0].a*.45}) : null) : glows[i];      /* (the shard case one soft glow, never a white-out; the shards heaped past the case's rows: no glow nor tap of their own) */
           if (G) add(t.x + t.y + .31, () => { const a = takeGlow(G.r, G.a*(.82 + .18*Math.sin(now*G.beat + t.x*1.7 + i))); if (a > .004) glow(g, hx, hy, G.r, G.col, a); });
           if (key) this.labels.push({kind: 'hit', x: hx, y: hy + (t.keys ? 4 : 14), trophy: key}); }); }
-      const board = (t.k === 'mount' || t.k === 'board') && t.dx == null && d.cut && d.cut[Math.floor(t.y)*d.W + Math.floor(t.x)] && !(d.back && d.back[Math.floor(t.y)*d.W + Math.floor(t.x) - (t.side === 'L' ? 1 : t.side === 'T' ? d.W : t.y % 1 < .1 ? d.W : 1)]);      // (iq-m5-073: a back wall that stands takes them on its own stone)      // walls down (iq-m5-055): the trophies' wall is cut low, so they hang on a timber board stood before it
+      const G = t.side === 'G' ? 1.05 : 0, board = (t.k === 'mount' || t.k === 'board') && t.dx == null && !G && d.cut && d.cut[Math.floor(t.y)*d.W + Math.floor(t.x)] && !(d.back && d.back[Math.floor(t.y)*d.W + Math.floor(t.x) - (t.side === 'L' ? 1 : t.side === 'T' ? d.W : t.y % 1 < .1 ? d.W : 1)]);      // (iq-m5-073: a back wall that stands takes them on its own stone)      // walls down (iq-m5-055): the trophies' wall is cut low, so they hang on a timber board stood before it
       if (board) add(t.x + t.y - .46, () => { const X = Math.round(x), Y = Math.round(y), top = Y - t.lift - 13; g.fillStyle = 'rgba(20,16,34,.3)'; g.fillRect(X - 9, Y - 1, 19, 3);
         g.fillStyle = '#3a2614'; g.fillRect(X - 9, top, 2, Y - top); g.fillRect(X + 7, top, 2, Y - top); g.fillStyle = '#5a3a22'; g.fillRect(X - 8, top + 1, 16, Math.min(28, Y - top - 6)); g.fillStyle = '#7a5232'; g.fillRect(X - 9, top, 18, 1); g.fillRect(X - 8, top + 1, 1, Math.min(28, Y - top - 6)); });
       const takenTag = (lx, ly) => { if (t.taken) this.labels.push({kind: 'text', x: lx, y: ly, text: `TAKEN BY ${String(t.by || 'RAIDERS').toUpperCase()}`, col: '#ff9a8a', alpha: .9}); };
-      if (t.k === 'mount' || (t.k === 'board' && t.size === 'lg')) add(t.x + t.y - .45 + (t.dx != null ? .5 : 0), () => { drawMount(g, t.look, x + (t.dx || 0), y - t.lift, t.taken); takenTag(x + (t.dx || 0), y - t.lift - 12); });
-      else if (t.k === 'board') add(t.x + t.y - .45, () => { drawMountMd(g, t.look, x, y - t.lift, t.taken); takenTag(x, y - t.lift - 10); });
+      if (t.k === 'mount' || (t.k === 'board' && t.size === 'lg')) add(t.x + t.y - .45 + G + (t.dx != null ? .5 : 0), () => { drawMount(g, t.look, x + (t.dx || 0), y - t.lift, t.taken); takenTag(x + (t.dx || 0), y - t.lift - 12); });
+      else if (t.k === 'board') add(t.x + t.y - .45 + G, () => { drawMountMd(g, t.look, x, y - t.lift, t.taken); takenTag(x, y - t.lift - 10); });
       else if (t.k === 'plaque'){ if (t.rail) add(t.x + t.y + .4, () => { drawRail(g, x, y - t.lift + 7, t.side); drawPlaqueTrophy(g, t.look, x, y - t.lift, t.taken); });      // a front wall's rail: in front of the room, on the low wall's top
-        else add(t.x + t.y - .45, () => { drawPlaqueTrophy(g, t.look, x, y - t.lift, t.taken); takenTag(x, y - t.lift - 9); }); }
-      else if (t.k === 'great') add(t.x + t.y + .3, () => drawGreatMount(g, t.look, x, y - t.lift, t.tier));      // a great beast's head, the trophy hall's grand piece (iq-m5-277)
+        else add(t.x + t.y - .45 + G, () => { drawPlaqueTrophy(g, t.look, x, y - t.lift, t.taken); takenTag(x, y - t.lift - 9); }); }
+      else if (t.k === 'great') add(t.x + t.y + .3 + G, () => drawGreatMount(g, t.look, x, y - t.lift, t.tier));      // a great beast's head, the trophy hall's grand piece (iq-m5-277)
       else if (t.k === 'case') add(t.x + t.y, () => drawCase(g, t.looks, x, y));
-      else if (t.k === 'stand') add(t.x + t.y, () => drawTierStand(g, t.looks, x, y));
+      else if (t.k === 'stand') add(t.x + t.y + (t.lift ? 2.05 : 0), () => drawTierStand(g, t.looks, x, y - (t.lift || 0)));      // (on the gallery: after its boards, iq-m5-336b)
+      else if (t.k === 'shards') add(t.x + t.y, () => drawShardCase(g, t.looks.length, x, y));      // every Rift's shard in its one case (iq-m5-336b)
       else if (t.k === 'gate') add(t.x + t.y + .6, () => drawGateArch(g, t.look, x, y, t.gw || 4, t.tier));
       else if (t.k === 'jaw') add(t.x + t.y, () => drawJaw(g, t.look, x, y));
       else if (t.k === 'shelf') add(t.x + t.y - .45, () => drawShelf(g, t.looks, x, y - t.lift));      // the shelf of smaller finds (iq-m5-311)

@@ -170,7 +170,8 @@ export const EXEMPT = {
   hallsteps: 'the great hall\'s steps: walked up and down to its great door', cloisterbay: 'a bay of the cloister walk: walked through under its arch',
   workshelter: 'the forge\'s work shelter: a roof over the yard\'s bench (worked at as the forge\'s own furniture), stood under out of the rain',
   armsawning: 'the armoury\'s awning: a roof over its racks, the arms taken down from the armoury\'s own racks inside',
-  famtable: 'the family\'s own breakfast table, eaten at (its chairs are sat on), laid by their man',
+  famtable: 'the family\'s grand round dining table, eaten at (its chairs are sat on), laid by their man',
+  teatable: 'a low table before the family\'s sofa and at its end: cups and a book set on it by those sat there (the sofa is sat on)',
   rockinghorse: 'a toddler\'s rocking horse, ridden only in play (Jovane\'s; iq-m5-321)', swordstand: 'Truehold\'s stand: the greatsword laid on it at night, taken up again in the morning',
   // other guilds' halls (iq-m5-276): walls, a yard's dressing and a great hall's head that are looked at, never worked
   spoilpole: 'a raider guild\'s taken shields on their post, looked at', chevaux: 'stakes set against a rush at the gate', gatewreck: 'a gate leaf torn down in a raid, worked at only as the masons mend the gate', tradebales: 'goods baled for the road, stacked under their tarp',

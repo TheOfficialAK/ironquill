@@ -4,6 +4,20 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-336m', date: '26 Nov', lines: [
+    'Every building now stands inside the Quarter\'s wall, which reaches further east for the lodge and wings.',
+    'The Master Emeritus\'s house gets a walled garden; its plot is marked out first, then raised by masons from rank D.',
+    'His house gains a sofa by the fire and a grand round dining table; chairs everywhere now face their tables.',
+  ]},
+  {v: 'iq-m5-336k', date: '26 Nov', lines: [
+    'Real winter snow in the Quarter, towns and cities: drifts by walls and hedges, trodden paths, snow on roofs and hedges.',
+    'Rain and drizzle turn it to slush; trees go bare in winter and blossom only in spring.',
+  ]},
+  {v: 'iq-m5-336i', date: '26 Nov', lines: [
+    'The trophy hall grows a beast hall and a gallery; every Rift shard now sits together in one case.',
+    'The archive, chapel, treasure room, Map Room, training yard and mess hall each grow tier by tier.',
+    'Rugs lie square, loft beds read clearly, and fences, shelves and pews no longer repeat one piece in a row.',
+  ]},
   {v: 'iq-m5-336h', date: '26 Nov', lines: [
     'Open a sealed door in a dungeon and the Company now goes through it, takes what is inside, then moves on.',
     'A harmless clash while reading the cloud\'s copy no longer turns the save light amber.',

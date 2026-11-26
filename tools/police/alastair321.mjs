@@ -52,10 +52,11 @@ export async function data(){
   if (HG.hallStage(g) < A.EM.stage) err('The rank B guild of the check has not the great hall restored.', 'tools/police/alastair321.mjs');
   const L = HG.buildHall(g), Q = L.bld.find(b => b.id === 'quarters'); if (!Q){ err('No house for the family once the great hall is restored.', 'src/sim/hallgrid.js'); return out; }
   for (const b of L.bld) if (b !== Q && b.x < Q.x + Q.w + 2 && b.x + b.w + 2 > Q.x && b.y < Q.y + Q.h + 2 && b.y + b.h + 2 > Q.y) err(`The house stands within two cells of ${b.id}.`, 'src/sim/hallgrid.js');
-  const d = L.d; for (let y = A.POSTERN.y; y < A.POSTERN.y + A.POSTERN.h; y++){ const i = y*d.W + A.POSTERN.x; if (d.block[i]) err('The postern in the wall is blocked.', 'src/sim/hallgrid.js'); }
+  const d = L.d; for (let y = A.EM_GATE.y; y < A.EM_GATE.y + A.EM_GATE.h; y++){ const i = y*d.W + A.EM_GATE.x; if (d.block[i] || d.tiles[i] !== 1) err('The garden\'s gate is blocked.', 'src/sim/hallgrid.js'); }      /* (the house in its walled garden inside the Quarter, iq-m5-336j) */
+  { const Gd = A.EM_GARDEN; if (!(Q.x > Gd.x && Q.y > Gd.y && Q.x + Q.w < Gd.x + Gd.w - 1 && Q.y + Q.h < Gd.y + Gd.h - 1)) err('The house stands outside its walled garden.', 'src/sim/hallgrid.js'); }
   const door = Q.doors[0]; if (!door || !HG.buildHall(g).d) err('The house has no door.');
   { const P = await imp('src/sim/path.js'), D = A.DOOR_POST; const p = P.findPath(d, D[0], D[1], d.raid.hallDoor[0], d.raid.hallDoor[1]); if (!p) err('No way from the house\'s door to the great hall.', 'src/sim/hallgrid.js'); }
-  const g1 = await quarterGuild('E', 1, {}); if (HG.buildHall(g1).bld.some(b => b.id === 'quarters')) err('The house stands before the great hall is restored.', 'src/sim/hallgrid.js');
+  const g1 = await quarterGuild('E', 1, {}); if (HG.buildHall(g1).bld.some(b => b.id === 'quarters' && b.state === 'built')) err('The house stands finished before the great hall is restored.', 'src/sim/hallgrid.js');      /* (its plot marked out, then raised, before: iq-m5-336j) */
   return out; }
 
 /* the high table at a rank B guild's Quarter: who each of its seats is kept for, and that nobody else is given one */
@@ -77,7 +78,7 @@ export async function seats(){
 /* the Quarter played: samples of the toddler's distance from her mother while both are up (the leash) */
 export function leashFaults(samples){ const up = samples.filter(s => s.up); if (!up.length) return ['No looks at Jovane and Jasmine both up.'];
   const ok = up.filter(s => s.d <= BANDS.leash).length/up.length; return ok < BANDS.leashShare ? [`Jovane was within ${BANDS.leash} cells of her mother in only ${Math.round(ok*100)}% of the looks while both were up.`] : []; }
-export async function playFamily(hours, o){ o = o || {}; await imp('src/view/citymap.js'); const { quarterGuild } = await imp('tools/police/quarter168.mjs'), HM = await imp('src/view/hallmap.js'), H = await imp('src/sim/hall.js');
+export async function playFamily(hours, o){ o = o || {}; await imp('src/view/citymap.js'); const { quarterGuild } = await imp('tools/police/quarter168.mjs'), A = await imp('src/sim/alastair.js'), HM = await imp('src/view/hallmap.js'), H = await imp('src/sim/hall.js');
   const g = await quarterGuild(o.rank || 'B', o.tier || 4, {heroes: 4}), hm = new HM.HallMap(), perH = H.DAY/24, dt = .1; g.clock = 30*H.DAY + (o.from || 6)*perH; hm.sync(g, new Set());
   if (o.blind) hm.famTick = () => {};      // (the canary: the toddler's leash cut)
   if (o.raid) g.realm.raids = Object.assign(g.realm.raids || {}, {live: {start: g.clock, end: g.clock + hours*perH, test: true, name: 'The Test Raiders', cols: ['#a00', '#fff'], by: -1}});
@@ -89,8 +90,8 @@ export async function playFamily(hours, o){ o = o || {}; await imp('src/view/cit
       if (w.staff && w.staff.fam){ const words = hm.doingOf(w); if (!words || /undefined|NaN|null/.test(words)) T.words.push(`${w.name}: "${words}"`);
         if ((hr >= 1 && hr < 5) && /^(alastair|jasmine|jovane)$/.test(w.staff.fam) && !(w.job && w.job.act === 'sleep' && inQ)) T.nightOut.push(`${w.name} at ${hr.toFixed(1)}h (${w.job && w.job.act})`);
         if (o.raid && t*dt*1.5 > 1.3*perH){      /* (time to walk home from the far side of the Quarter first)
-          */ T.hidLooks++; if (inQ || Math.hypot(w.x - 106.5, w.y - 34.5) < 3) T.hid++; }
-        if (w.staff.fam === 'door'){ T.doorLooks++; if (Math.hypot(w.x - 107.5, w.y - 35.5) < 2.5) T.door++; } } } }
+          */ T.hidLooks++; const end = w.path && w.path.length ? w.path[w.path.length - 1] : null; if (inQ || Math.hypot(w.x - 106.5, w.y - 34.5) < 3 || end && hm.inRoom([end[0], end[1]], 'quarters')) T.hid++; }      /* (on their way home inside the Quarter's wall counts as home: since iq-m5-336j the walk round by the garden's gate is longer, and the user: the time it takes is fine, iq-m5-336m) */
+        if (w.staff.fam === 'door'){ T.doorLooks++; if (Math.hypot(w.x - A.DOOR_POST[0], w.y - A.DOOR_POST[1]) < 2.5) T.door++; } } } }
   return T; }
 export async function world(){
   const out = [], err = (t, f) => out.push(F('error', 'the Master Emeritus', t, f || 'view/hallmap.js'));

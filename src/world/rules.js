@@ -245,7 +245,7 @@ export function placeState(g, placeId, raidedNow){
    trees, hedges and flower beds (view/propart.js), the buildings' roofs (view/buildart.js) and the catalogue's season
    entries take their look from it. __iq.season(name) previews one. */
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
-export const SEASON = {now: null, month: null};      // (month: the calendar's, for the view's sprite trees, iq-m5-116)
+export const SEASON = {now: null, month: null, region: null};      // (month: the calendar's, for the view's sprite trees, iq-m5-116; region: the view's, for its snow, iq-m5-336k)
 export const seasonOf = () => SEASON.now;
 /* the realm map by the calendar's month (iq-m5-087; the user, 3 Nov: "seasons follow the calendar's month from now on"),
    Thawmoot first: the grass (a palette in view/realmmap.js), the broadleaf woods (bud: first leaves and some still bare,
@@ -329,7 +329,7 @@ export const SCALE = {
   // iq-m5-068: seats and a home's things, at a person's scale (the chair's and the pew's seat at the hip, their backs to the
   // shoulder blades; a loom and a dresser near a man's shoulder; a wash stand's basin at the belt)
   chair: {h: [.42, .62], seat: SEAT}, pew: {h: [.45, .68], across: [2, 2], seat: SEAT}, logseat: {h: [.18, .32], across: [2, 2], seat: SEAT}, stumpseat: {h: [.18, .3], seat: SEAT},
-  masterchair: {h: [.6, .9], seat: [.2, .34]}, famchair: {h: [.6, .9], seat: [.2, .34]}, famtable: {h: [.6, .95], top: TABLE_TOP}, highchair: {h: [.5, .75], seat: [.32, .46]}, kingbed: {h: [1.2, 1.6], across: [2, 2], long: LIE, lie: [.4, .6]}, childbed: {h: [.45, .7], across: [2, 2], long: [.7, 1.4], lie: [.3, .45]}, wardrobe: {h: [1.05, 1.45]}, toychest: {h: [.5, .8]}, rockinghorse: {h: [.45, .75]}, swordstand: {h: [1, 1.35]},      // the Master Emeritus's house (iq-m5-321): a four-poster's canopy over a tall man's head, a toddler's bed
+  masterchair: {h: [.6, .9], seat: [.2, .34]}, famchair: {h: [.6, .9], seat: [.2, .34]}, famtable: {h: [.6, .95], top: TABLE_TOP}, sofa: {h: [.6, .9], seat: [.2, .34]}, teatable: {h: [.2, .45]}, highchair: {h: [.5, .75], seat: [.32, .46]}, kingbed: {h: [1.2, 1.6], across: [2, 2], long: LIE, lie: [.4, .6]}, childbed: {h: [.45, .7], across: [2, 2], long: [.7, 1.4], lie: [.3, .45]}, wardrobe: {h: [1.05, 1.45]}, toychest: {h: [.5, .8]}, rockinghorse: {h: [.45, .75]}, swordstand: {h: [1, 1.35]},      // the Master Emeritus's house (iq-m5-321): a four-poster's canopy over a tall man's head, a toddler's bed
   hisettle: {h: [.75, 1.1], across: [2, 2], seat: SEAT}, armchair: {h: [.7, .92], seat: SEAT}, firebench: {h: [.25, .4], across: [2, 2], seat: SEAT}, hearthchair: {h: [.68, .9], seat: SEAT}, trestleboard: {h: [.3, .48], across: [2, 2]}, trestlebench: {h: [.2, .32], across: [2, 2], seat: SEAT},      // the living rooms' (iq-m5-336a)
   loftdeck: {h: [1.1, 1.7], across: [2, 2]}, loftbed: {h: [1.1, 1.7], across: [2, 2], long: LIE}, deckladder: {h: [1.2, 1.6]}, hallsteps: {h: [.2, .4], across: [4, 4]}, workshelter: {h: [1.1, 1.5], across: [3, 3]}, armsawning: {h: [1, 1.4], across: [2, 2]}, cloisterbay: {h: [1, 1.4]},      // the raised floor and the buildings grown (iq-m5-336a)
   innstair: {h: [1.9, 2.6]}, loftladder: {h: [1.8, 2.6]}, loom: {h: [.65, .95]}, spinwheel: {h: [.45, .75]}, washstand: {h: [.4, .62]}, cookpot: {h: [.4, .7]}, dresser: {h: [.8, 1.1]},

@@ -315,6 +315,26 @@ function caseArt(looks){ const key = 'cs' + looks.join('|'); let cv = cache.get(
     for (let z = CASE_PH + 3; z <= CASE_TOP - 3; z++){ const u = U0 + .12 + (z - CASE_PH)*.025, [x, y] = P(u, U1, z); put(x, y, 'rgba(255,255,255,.5)'); } });
   cache.set(key, cv); return cv; }
 export function drawCase(g, looks, x, y){ g.drawImage(caseArt(looks.slice(0, 6)), Math.round(x) - 20, Math.round(y) - 8 - 32); }      // (x, y the cell's middle: the art's origin is its top corner, 8 above)
+/* the shard case (iq-m5-336b; view/trophyplace.js SHARDS): a glass case like the others, its tray lined in midnight velvet,
+   every Hollow Rift's shard the guild holds set upright on it in rows of four, the back row first; past twelve the rest laid
+   heaped in the tray's front, a glint of each. Slots: each shown shard's middle from the cell's middle (x, y) on screen */
+const SHARD_VELVET = ['#3c4a8c', '#2c3670', '#1e2652', '#141a38'];
+export const SHARD_SLOTS = Array.from({length: 12}, (_, i) => { const a = (i % 4)/3, b = Math.floor(i / 4)/2, [x, y] = isoPt(CASE_UV[0] + .07 + a*.54, CASE_UV[0] + .07 + b*.54, CASE_PH); return [Math.round(x), Math.round(y - 8 - 4)]; });
+function shardArt(n){ const key = 'sh' + Math.min(n, 40); let cv = cache.get(key); if (cv) return cv;
+  const W = 40, H = 54, OX = 20, OY = 32, [U0, U1] = CASE_UV, P = isoPt, show = Math.min(12, n);
+  cv = pixCanvas(W, H, OX, OY, (put, g) => { g.fillStyle = 'rgba(20,16,34,.32)'; g.beginPath(); g.ellipse(OX + 2, OY + 9, 13, 5.5, 0, 0, 7); g.fill();
+    isoBox(put, [U0, U1, U0, U1, 0, CASE_PH], [OAK[1], OAK[1], OAK[2], OAK[3]]);
+    isoBox(put, [U0 + .05, U1 - .05, U0 + .05, U1 - .05, CASE_PH, .01], SHARD_VELVET);
+    const px = tinyPixels('rift:shard', .3, 8, 8), order = SHARD_SLOTS.slice(0, show).map((q, i) => [q, i]).sort((a, b) => a[0][1] - b[0][1]);
+    for (const [[sx, sy]] of order) blit(put, px, 8, sx - 4, sy + 8 - 5);
+    for (let k = 0; k < Math.min(10, n - show); k++){ const [hx, hy] = P(U0 + .14 + (k % 5)*.11, U1 - .1 - (k % 2)*.05, CASE_PH + 1); put(hx, hy, ['#c8b4ff', '#8a6ce0', '#6a4cb0'][k % 3]); put(hx + 1, hy, '#3a2a6a'); }      // the rest heaped in the tray's front
+    const gl = 'rgba(196,226,240,.15)';
+    for (let z = CASE_PH; z <= CASE_TOP; z++) for (let k = 0; k <= 40; k++){ const t = k/40; for (const [u, v] of [[U0 + (U1 - U0)*t, U1], [U1, U0 + (U1 - U0)*t]]){ const [x, y] = P(u, v, z); g.fillStyle = gl; g.fillRect(Math.round(OX + x), Math.round(OY + y), 1, 1); } }
+    for (const [u, v] of [[U0, U1], [U1, U1], [U1, U0]]) for (let z = CASE_PH; z <= CASE_TOP; z++){ const [x, y] = P(u, v, z); put(x, y, OAK[u === U1 && v === U1 ? 1 : 2]); }
+    for (let k = 0; k <= 48; k++){ const t = k/48; for (const [u, v] of [[U0 + (U1 - U0)*t, U0], [U0 + (U1 - U0)*t, U1], [U0, U0 + (U1 - U0)*t], [U1, U0 + (U1 - U0)*t]]){ const [x, y] = P(u, v, CASE_TOP); put(x, y, v === U0 || u === U0 ? OAK[1] : OAK[0]); } }
+    for (let z = CASE_PH + 3; z <= CASE_TOP - 3; z++){ const u = U0 + .12 + (z - CASE_PH)*.025, [x, y] = P(u, U1, z); put(x, y, 'rgba(255,255,255,.5)'); } });
+  cache.set(key, cv); return cv; }
+export function drawShardCase(g, n, x, y){ g.drawImage(shardArt(n), Math.round(x) - 20, Math.round(y) - 8 - 32); }
 /* a tiered stand (one cell): three oak steps rising to the back, a head on each, the highest at the back; its shadow */
 const STEPS = [[.14, .86, .14, .4, 15], [.14, .86, .4, .63, 10], [.14, .86, .63, .86, 5]];
 export const STAND_SLOTS = STEPS.map(([u0, u1, v0, v1, h]) => { const [x, y] = isoPt((u0 + u1)/2, (v0 + v1)/2, h); return [Math.round(x), Math.round(y - 8 - 6)]; });

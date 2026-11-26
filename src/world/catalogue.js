@@ -242,7 +242,7 @@ for (const [id, m, v, n] of [['f_well', 'well', 1], ['f_bench', 'settle', 0], ['
   // no flat sprite on any surface (iq-m5-216): the training field's dummies, butts, racks and armour stands, the standards
   // on their poles, a raised room's scaffold and the wood's ferns stand in 3D under the sky too (the Guild Quarter's
   // field, a town's yards, a road scene, an open-air dungeon); the sim's pieces and their uses are unchanged
-  ['ipillar', 'column', 1], ['f_dummy', 'dummy', 0, 3], ['f_butt', 'target', 0], ['f_rack', 'weaponrack', 0], ['istand', 'armourstand', 0, 3], ['f_standard', 'bannerpole', 0, 4], ['f_scaffold', 'scaffold', 0], ['f_fern', 'fern', 0, 4]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
+  ['ipillar', 'column', 1], ['f_dummy', 'dummy', 0, 3], ['f_butt', 'target', 0, 3], ['f_rack', 'weaponrack', 0], ['istand', 'armourstand', 0, 3], ['f_standard', 'bannerpole', 0, 4], ['f_scaffold', 'scaffold', 0], ['f_fern', 'fern', 0, 4]]) set(id, {as3d: n ? [m, v, n] : [m, v]});
 // depth everywhere (30 Oct, the user: "this should be done for all assets across all surfaces"): a town's and the hall's
 // trees drawn as flat sprites stand as the 3D trees of their kind (src/world/rules.js SPECIES: the oak for the broad
 // tree, the birch for the light one, the fir for the pines, snowy where the sprite was), a few variants from cell to
@@ -314,8 +314,8 @@ M('furniture', 'coinheap reservecoffer chestpile lockcage treasurestand raidspoi
 for (const id of ['coinheap', 'reservecoffer', 'chestpile', 'lockcage', 'treasurestand', 'raidspoils']) set(id, {aff: ['vault', 'treasure']});
 // the Master Emeritus's house (iq-m5-321, sim/alastair.js): the king-sized four-poster in two halves, Jovane's bed, the
 // wardrobe, her toy chest and rocking horse, Truehold's stand; the family's own, found nowhere else
-M('furniture', 'kingbed childbed wardrobe toychest rockinghorse swordstand masterchair highchair famtable famchair');
-set('kingbed', {foot: [2, 2], aff: ['emeritus']}); set('famtable', {aff: ['emeritus']}); set('famchair', {aff: ['emeritus']}); set('childbed', {foot: [2, 1], aff: ['emeritus']}); for (const id of ['wardrobe', 'toychest', 'rockinghorse', 'swordstand']) set(id, {aff: ['emeritus']}); set('masterchair', {aff: ['hall']}); set('highchair', {aff: ['emeritus', 'hall']});
+M('furniture', 'kingbed childbed wardrobe toychest rockinghorse swordstand masterchair highchair famtable famchair sofa teatable');
+set('kingbed', {foot: [2, 2], aff: ['emeritus']}); set('famtable', {foot: [2, 2], aff: ['emeritus']}); set('sofa', {foot: [2, 1], aff: ['emeritus']}); set('teatable', {aff: ['emeritus']});      /* (the grand round table two cells across, the sofa two long: iq-m5-336m) */ set('famchair', {aff: ['emeritus']}); set('childbed', {foot: [2, 1], aff: ['emeritus']}); for (const id of ['wardrobe', 'toychest', 'rockinghorse', 'swordstand']) set(id, {aff: ['emeritus']}); set('masterchair', {aff: ['hall']}); set('highchair', {aff: ['emeritus', 'hall']});
 set('f_bunk', {in3d: ['bed', 2]}); set('f_cot', {in3d: ['cot', 2]}); set('f_bedroll', {in3d: ['bedroll', 2]}); set('f_massage', {in3d: ['couch', 2]}); set('ianvil', {in3d: ['anvil', 1]});
 for (const id of ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage']) set(id, {flat: (C[id].flat || []).concat(['cramped'])});      // (no free second cell for it: REASONS.cramped, iq-m5-216)
 // made, and kept back on purpose
@@ -418,7 +418,7 @@ const FRONT = {
   // iq-m5-068: a chair is turned to its table and a pew to its altar by the caller (a point to face); a log, a stump, a pot
   // and a wheel are round enough to stand any way; a loom, a wash stand and a dresser put their backs to a wall
   ...Object.fromEntries(FEAST_IDS.map(id => [id, [0, id.startsWith('high') ? 'wall' : 'free']])),
-  masterchair: [2, 'free'], highchair: [2, 'free'], famchair: [2, 'free'], famtable: [0, 'free'], kingbed: [0, 'free'], childbed: [0, 'free'], wardrobe: [0, 'wall'], toychest: [0, 'wall'], rockinghorse: [0, 'free'], swordstand: [0, 'wall'],      // (iq-m5-321)
+  masterchair: [2, 'free'], highchair: [2, 'free'], famchair: [2, 'free'], famtable: [0, 'free'], sofa: [2, 'free'], teatable: [0, 'free'], kingbed: [0, 'free'], childbed: [0, 'free'], wardrobe: [0, 'wall'], toychest: [0, 'wall'], rockinghorse: [0, 'free'], swordstand: [0, 'wall'],      // (iq-m5-321)
   hisettle: [2, 'free'], armchair: [2, 'free'], firebench: [2, 'free'], hearthchair: [2, 'free'], trestleboard: [0, 'free'], trestlebench: [2, 'free'], loftdeck: [0, 'free'], loftbed: [0, 'free'], deckladder: [2, 'free'], cloisterbay: [0, 'free'], armsawning: [0, 'free'],      // (iq-m5-336a)
   innstair: [0, 'wall'], loftladder: [0, 'wall'], locker: [0, 'wall'], chair: [2, 'free'], pew: [2, 'free'], logseat: [0, 'free'], stumpseat: [0, 'free'], cookpot: [0, 'free'], spinwheel: [0, 'free'], loom: [0, 'wall'], washstand: [0, 'wall'], dresser: [0, 'wall'],
   hedge: [0, 'free'], hedgetall: [0, 'free'], wall_lo: [0, 'free'], wall_hi: [0, 'free'], wartable: [0, 'free'], palisade: [0, 'free'], drystone: [0, 'free'], flintwall: [0, 'free'], basaltwall: [0, 'free'], turfbank: [0, 'free'], ashlarwall: [0, 'free'], spoilpole: [0, 'free'], chevaux: [0, 'free'], tradescales: [0, 'free'], tradebales: [0, 'wall'], gatewreck: [0, 'free'], bankerstone: [0, 'free'], stele: [0, 'free'], longhearth: [0, 'free'], countingtable: [0, 'free'], hallmodel: [0, 'free'], gloryseat: [0, 'wall'], fence: [0, 'free'], paling: [0, 'free'], ringrope: [0, 'free'], lychgate: [0, 'free'], longtable: [0, 'free'], washline: [0, 'free'],
@@ -554,7 +554,7 @@ export function inside3d(props, isFloor, o){ o = o || {}; const out = [], busy =
       for (const [part, dk] of [[1, 0], [2, .004], [3, .0062]]) out.push({type: m, v: faced(look | part << 2 | rot << 4, rot), x: Math.min(x, ex), y: Math.min(y, ey), w: dx ? 2 : 1, h: dy ? 2 : 1, from: p, dk: dk + sh, part});
       continue; }
     p.bed = {cx: (x + ex)/2 + .5, cy: (y + ey)/2 + .5, dx, dy, look, type: m}; if (sh){ p.bed.dk = sh; p.bed.after = .52 + sh*2; }
-    if (m === 'loftbed') p.bed.blanket = [.1, .86];      /* (up on the loft the blanket from the waist: the sleeper's shoulders and arms seen from below, iq-m5-336a) */
+    if (m === 'loftbed') p.bed.blanket = [.04, .62];      /* (up on the loft the blanket from the waist to the mattress's foot, short of the rail: the sleeper's head, shoulders and arms seen from below, iq-m5-336a, iq-m5-336b) */
     out.push({type: m, v: faced(look, rot), x: Math.min(x, ex), y: Math.min(y, ey), w: dx ? 2 : 1, h: dy ? 2 : 1, from: p, ...(sh ? {dk: sh} : {})}); }
   return out; }
 /* a dungeon floor's things drawn in 3D (d3): marks each (p.r3) and returns the models to draw, with their condition */

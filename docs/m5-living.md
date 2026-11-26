@@ -6058,7 +6058,7 @@ The user, 18 Nov: the guild's former Guild Master, who taught Brann the work, li
 - **Who (`src/sim/alastair.js`).** Alastair, Jasmine, Jovane, their guard Hesta, their man Fennimore and Sergeant Aldous at their door (`FAMILY`). They come once the great hall is restored (`familyHome`: the seat's stage 2; before that he is away, and the feed says so once when they arrive, `familyDay` from `sim/vault.js vaultDay`). Never on HEROES, never sent, hired, paid, levelled or ranked; tapped for a person's card like the Quarter's named people (`view/hallmap.js personInfo`). His look at home: gleaming plate in the ancestral band a few levels above the guild's (`emKit`, look only), his cape, his helm off.
 - **Their day (`view/quarterday.js` days `family`, `child`; `view/hallmap.js famJob`, `famTick`).** Breakfast at their own table in their house; by day Alastair sits about the great hall talking with Osric, Truehold propped by his chair; Jasmine about the grounds (the square, the kitchen garden, the orchard, the pond; the great hall or the house in the rain), Jovane at her heels or exploring close by: chattering to the workers, chasing the dog, the toy chest; a nap after dinner and bed at dusk, her mother putting her down; her mother slows her step when Jovane falls behind; Hesta near them, waiting at the house's door while they are in; Fennimore at the house's work.
 - **The high table (`view/feasthall.js`, `world/seats.js`).** At dinner and supper Alastair has the high seat (the throne) at the head of the high table; Brann beside him in a plainer high-backed chair, still above the rest (`masterchair`, new 3D model); Jasmine and Jovane at a small side table joined to the high table, a chair for her and a raised child's chair for Jovane (`highchair`, new 3D model). Each of the four is kept for its own (`own` on a seat spot: `SeatBook.near`, `all` and `claim` offer it to nobody else); the high seat stays empty when he is away or before the great hall is restored, and the side table is laid only once the family is home. The seated are drawn behind the board (the chairs' `dk`).
-- **Their house** beyond the east wall through a postern, on a flagged path (`hallgrid.js`, `QUARTERS`, `POSTERN`, `PATH`; `g_emeritus` in `view/buildart.js`): a king-sized four-poster, Jovane's own little bed, a wardrobe, the toy chest, a rocking horse, Truehold's stand, his armour stand, a writing desk, a table, a settle, a dresser and washstand, candelabra, carpets and hangings (`view/hallrooms.js` `quarters`); six new 3D models (`view/propart.js` `kingbed`, `childbed`, `wardrobe`, `toychest`, `rockinghorse`, `swordstand`, each in the catalogue, `SCALE` and `world/uses.js`). Only the family and Fennimore go in; Sergeant Aldous at its door.
+- **Their house** (since iq-m5-336j inside the wall, in its own walled garden in the east grounds, its gate onto the east lane; `EM_GARDEN`, `EM_GATE`, the postern gone) on a flagged path (`hallgrid.js`, `QUARTERS`, `PATH`; `g_emeritus` in `view/buildart.js`): a king-sized four-poster, Jovane's own little bed, a wardrobe, the toy chest, a rocking horse, Truehold's stand, his armour stand, a writing desk, a table, a settle, a dresser and washstand, candelabra, carpets and hangings (`view/hallrooms.js` `quarters`); six new 3D models (`view/propart.js` `kingbed`, `childbed`, `wardrobe`, `toychest`, `rockinghorse`, `swordstand`, each in the catalogue, `SCALE` and `world/uses.js`). Only the family and Fennimore go in; Sergeant Aldous at its door.
 - **The user's notes on the shots (18 Nov)**, all view only:
   - *Fair skin.* Jasmine and Jovane drawn as their own people, pale-skinned, front and back (`tf_jasmine`, `tf_jovane`, `_bk`; `tools/art/family321.py`, appended last so nothing in the atlas moves: every other sprite the same pixels); Alastair a fixed look, fair with cropped white hair and a short white beard (`view/herolook.js FOUNDER_LOOK`, kept as a founder's is).
   - *The king-sized bed* one piece two cells across (`propart.js kingbed`, 2 x 2): a low oak dais with a step, four carved posts with gilt finials to a full canopy and valance, crimson hangings tied at each post, a tall carved headboard with a crest, a thick mattress, two pillows a side and a bolster, a blue coverlet with a gold border and the sheet turned down, a banded chest at its foot; laid by its first half, the second only keeping its cells and its sleeper's place (`world/catalogue.js inside3d`).
@@ -6475,3 +6475,54 @@ The user's queue item 3, nine parts.
   on foot, by coach, riverboat and ship and mixed: no loop, nothing off a road, river or sea lane); canary: a line with a
   town's spur in it. UI audit states `supply-used`, `supply-bread`, `group-figure`, `group-figure-wagon`, `realm-feed5`.
   `SUP=1` in `tools/gradetest.mjs` prints what the packs held and what was left.
+
+## iq-m5-336j: every building inside the Quarter's wall (26 Nov, branch `work-336j`)
+The user, with screenshots of the household lodge out in the meadow: "why is the building outside the grounds now? weird
+right", and the Master Emeritus's house "should be inside the grounds too". View and layout only; the sim's results
+unchanged.
+- **The wall carried east.** `sim/hallgrid.js WALL_RING` from x 7 to 93 to x 7 to 124 (y 7 to 81 as before, the gate and
+  the south wall where they were, so the road in and a raid's way to the hall are unchanged); the grid seventeen cells
+  wider (`QW` 128 to 145) so meadow still lies beyond it. The old east wall's line is open ground; the north and south
+  lanes run on east and a lane down the east side joins them (`EAST_LANES`, appended to `LANES` after the old six).
+- **Moved inside, on the new ground:** the household lodge (`GROUNDS_B.lodge`, `LODGE_FEET`: its east wall and door on
+  the east lane, growing west and south with the seat: 107..118, 105..118, 95..118 by 46 to 55, 57, 59); the bathhouse,
+  hall of heroes and menagerie (`WINGS_B`, final cells, round a little court south of the lane); the Master Emeritus's
+  house (`sim/alastair.js QUARTERS` 99..113 by 27..38) in a walled garden of its own (`EM_GARDEN` 95..119 by 25..44, low
+  wall with posts, fruit and blossom trees, flower beds, topiary, a bench, lamps), its gate in the garden's east wall
+  onto the east lane (`EM_GATE`), the flagged path from the door to the gate (`PATH`), the sergeant at the door
+  (`DOOR_POST` 107.5, 39.5); the postern gone. The Garrison Ward and its own wall unchanged.
+- **The house before the family is home** (the user's addition): `sim/alastair.js houseSite`: before rank D its plot
+  marked out (the footings' line trodden, a string line at each corner, footing stones, a stack of stone, a small board
+  by the lane, tip `emPlot`); from rank D raised by the masons by the building stages (`view/buildsite.js sitesOf`, a
+  site like a wing's), its stage by the renown between ranks D and C and the great hall's state (never whole before the
+  family is home; whole the day they come). Read from the save, nothing stored; no gold, no sim effect.
+- **The guards' rounds** (`view/hallmap.js rounds`): round 0 goes round by the east lane; round 2 the road and the ward
+  outside, then in again by the east grounds and the lodge's door.
+- **Rivals' halls** share the code: their wall is carried east the same and their lodge stands inside it too.
+- Check `tools/police/inside336j.mjs` (every building, wing, lodging and the house inside the wall at every rank and the
+  seat's stages 0 to 3, the ward's buildings inside the ward's wall, sixteen rival halls; the house's plot never empty
+  and never finished before the family is home) and its canary; shots `node tools/shots336j.cjs`, before and after under
+  `docs/shots/inside336j/`.
+
+## iq-m5-336m: the Master Emeritus's hearth and dining table (26 Nov, branch `work-336m`, on `work-336j`)
+The user, with a shot of the house in its walled garden: "chairs look wrong, and there should be a nice sofa facing the
+fireplace and a grand round dining table". View only.
+- The chairs: the Quarter's dress (`view/hallmap.js` `put`) dropped the fifth argument, so no room's furniture ever got its
+  face point from `view/hallrooms.js FURNISH` (chairs stood as built, settles turned by the catalogue's default, often away
+  from their hearth). The face point now reaches the placer, so every chair in every room is turned to its table or hearth.
+- The hearth corner: `sofa` (new model, `view/propart.js`: two cells long, royal blue velvet on a carved oak frame, buttoned
+  back, rolled arms, cushions; a seat for two, `world/seats.js`) turned to the fire across a crimson medallion rug, a
+  `teatable` before it (a tray, teapot, cups and cakes) and one at its end (a lit candlestick and a book), a wing chair
+  either side of the hearth turned to it; the old settle, stool and bench gone.
+- The grand round table: `famtable` redrawn two cells across (polished oak top with a gilt band on a great carved pedestal
+  with four lion's-paw feet, a lace cloth, eight places laid, a fruit bowl and a five-branched candelabrum lit), seven carved
+  chairs and Jovane's raised chair round it, each turned to its middle; the raised chair kept for her (`own`, read by
+  `world/seats.js`; `hallmap.js famSeat` looks for one's own seat first). `famTable` is its middle; breakfast as before.
+- Rugs may name their own palette (`hallrooms.js RUGS` sixth field).
+- The raid check (the coordinator's report: on `work-336j` the family were in their house only 89% of the looks): since
+  iq-m5-336j the house's one gate is on the garden's east side, so from the west grounds the walk home is about 116 cells and
+  can outlast the check's 1.3 hour grace. The behaviour is kept as it was (the family to the house, the guards inside its
+  door facing out); the user: the time it takes to get in is fine, they are behind the Quarter's wall. So the check
+  (`tools/police/alastair321.mjs` world) now counts a family member on their way home (their path ending in the house) as home,
+  the 90% bar kept; anyone who wanders off or stays out still fails it.
+- Shots `node tools/shots336m.cjs <dir> <before|after> <port>`, pairs under `docs/shots/house336m/`.

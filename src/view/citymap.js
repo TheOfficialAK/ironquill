@@ -42,7 +42,8 @@ import { placer, keepLedger } from '../world/place.js';
 import { townFlora, scorchedAt, placeState, seasonOf, NEW_FOR } from '../world/rules.js';
 import { placeWork, planWorks, worksKey, WORK_KINDS } from '../world/works.js';
 import { GROW, SIDES, coreOf, growSides, noteGrowth } from '../world/grow.js';
-import { warmGround, bankLine } from './ground.js';
+import { warmGround, bankLine, setGroundSnow } from './ground.js';
+import { snowNow } from './snowlie.js';
 import { TownStage } from './townstage.js';
 import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
@@ -790,6 +791,12 @@ export function* buildCitySteps(placeId, works){
     // walls, view/ground.js); the unpaved streets and tracks trodden to slush
     for (let i = 0; i < W*H; i++){ if (!sky[i] || tiles[i] !== T.FLOOR){ sn[i] = 0; continue; } if (paved(i)) sn[i] = 3; else if (street[i] && fk[i] !== FK.plank) sn[i] = 2; else sn[i] = 1; }
     decals.length = j; d.snow = sn; }
+  /* the rest of the year's snow (iq-m5-336k, view/snowlie.js): where it would lie in a winter month, the same way (open
+     ground lying, the paving dusted and banked, the unpaved streets trodden), painted only when the month and the
+     weather lay it (view/ground.js snowOver). View only */
+  else if (!ashy){ const sn = new Uint8Array(W*H), paved = i => fk[i] === FK.stone || fk[i] === FK.flag || fk[i] === FK.cobble || fk[i] === FK.ring || fk[i] === FK.plank;
+    for (let i = 0; i < W*H; i++){ if (!sky[i] || tiles[i] !== T.FLOOR) continue; sn[i] = paved(i) ? 3 : street[i] ? 2 : 1; }
+    d.snowLay = sn; }
   // the 3D things that give light (lamps and lamp posts, a wayside shrine's candles, a baker's oven), lit like the lamps (iq-m5-034)
   d.olights = []; for (const o of objs){ const ls = lightSpec(o.type); if (!ls) continue; const q = {type: o.type, x: o.x + o.w/2, y: o.y + o.h/2, light: lightOf(o.type) || ls.k, z: ls.z, sched: ls.sched, o};
     if (ls.street && !o.in) q.street = true; d.olights.push(q); o.lq = q; }      // (o.lq: its light, put out by day, iq-m5-086)
@@ -3108,6 +3115,7 @@ export class CityMap {
       if (typeof t === 'function'){ const q = t(); if (q && typeof q.next === 'function') this.warmList[this.warmI] = q; else this.warmI++; }
       else if (t.next().done) this.warmI++; }
     // then the ground round the camera (view/ground.js), so the city opens on it
+    if (this.warmI >= this.warmList.length){ setGroundSnow(this.L.d, snowNow(this.L.d, null, true)); }      // (its snow as it will be drawn, view/snowlie.js)
     if (this.warmI >= this.warmList.length && warmGround(this.L.d, this.cam[0], this.cam[1], t0 + ms)){ this.ready = true; this.warmList = null; } return !!this.ready; }
   /* the look a building is painted in now (its key in the painting's cache, view/buildart.js painted): burned or new, the
      season's, the guild's colours on its chapter house; one place for view() and warmStep(), so what is warmed is what

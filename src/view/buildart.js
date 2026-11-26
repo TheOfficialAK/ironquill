@@ -295,6 +295,12 @@ const GUILD = {
   g_coalstore: {st: [1, 1], tall: .9, roof: 'hip', steep: .8, rough: 1, soot: 1, wide: 1, lamps: 1},
   g_foundry: {st: [1, 1], tall: 1.3, rough: 1, big: 1, soot: 1, chim: 1, wide: 1, lamps: 1},
   g_armstore: {st: [1, 1], tall: 1.1, imp: 1, roof: 'hip', steep: .8, heavy: 1, quoins: 1, barred: 1, ironDoor: 1, win: [.24, 8, 18], lamps: 1},
+  // (iq-m5-336b) the trophy hall's beast hall (tall, lancet lights, buttressed), the archive's muniment room (a narrow
+  // stone strongroom, barred), the treasure house's guardroom (low and heavy), the training yard's kit shed (timber)
+  g_beasthall: {st: [1, 1], tall: 1.45, imp: 1, roof: 'hip', lancet: 1, arched: 1, quoins: 1, buttress: 1, lamps: 1, ivy: 1},
+  g_muniment: {st: [1, 1], tall: 1.15, imp: 1, roof: 'hip', steep: .9, heavy: 1, quoins: 1, barred: 1, win: [.22, 8, 16], lamps: 1},
+  g_guardroom: {st: [1, 1], tall: .95, imp: 1, roof: 'hip', steep: .7, heavy: 1, quoins: 1, barred: 1, lamps: 1},
+  g_yardshed: {st: [1, 1], tall: .85, roof: 'hip', steep: .8, rough: 1, wide: 1, lamps: 1},
   g_keep: {st: [3, 3], tall: 1.1, imp: 1, roof: 'pyramid', steep: 1.6, flag: 1, heavy: 1, quoins: 1, barred: 1, banner: 3, cupola: 3, win: [.24, 10, 0], lamps: 1, buttress: 1}};
 /* tiers IV and V outside (iq-m5-218, G4; the design: "tiers IV and V change the outside (a storey, a wing, a tower, finer
    windows and banners), so the Quarter at rank S no longer looks like the Quarter at rank C"): what each use gains at
@@ -304,7 +310,10 @@ const UP = {
   g_barracks: {3: {st: 3}, 4: {dormers: 1}, 5: {banner: 1, cupola: 1}},              // III an upper storey (iq-m5-336a: the design's table); IV dormers over its drill yard; V its banner and lantern (the wash-house range, sim/hallgrid.js ROOM_GROW)
   g_tavern: {3: {st: 3}, 4: {gallery: 1}, 5: {banner: 1, cupola: 1}},                             // III a storey with rooms (iq-m5-336a); IV a gallery upstairs; V the brewhouse's louvre
   g_infirmary: {4: {buttress: 1, tall: 1.08}, 5: {cupola: 1, banner: 1}},                    // IV a herb cloister; V a second ward
-  g_yard: {}, g_archive: {4: {lancet: 1, tall: 1.1}, 5: {cupola: 1, banner: 1}},             // IV a scriptorium's tall lights; V a lantern over the map table
+  g_yard: {},
+  g_archive: {4: {lancet: 1, tall: 1.1}, 5: {cupola: 1, banner: 1}},             // IV a scriptorium's tall lights; V a lantern over the map table
+  g_vault: {4: {tall: 1.42}, 5: {banner: 1, cupola: 1}},                        // IV a strongroom's raised roof (iq-m5-336b); V the guild's banner over its door
+  g_maproom: {4: {banner: 1, cupola: 1}},                                       // IV the War Room's lantern and its banner (iq-m5-336b)
   g_forge: {4: {bigChim: 1, chim: 2}, 5: {vent: 1, banner: 1}},                              // IV a second hearth; V the trip hammer's steam
   g_armoury: {3: {st: 2, tall: 1.05}, 4: {tall: 1.1}, 5: {gallery: 1, cupola: 1}},      // III a stone storey (iq-m5-336a); V the gallery of arms over its door (src/world/masses.js)
   g_chapel: {4: {cupola: 1, tall: 1.75}, 5: {rose: 1, banner: 1}},                           // IV a bell tower; V the rose window's stained glass

@@ -1,0 +1,92 @@
+{
+ "quarter-day": {
+  "mean": 151.6,
+  "sd": 54.2,
+  "white": 4.9
+ },
+ "quarter-dusk": {
+  "mean": 141.3,
+  "sd": 53.7,
+  "white": 8.4
+ },
+ "quarter-drizzle": {
+  "mean": 114,
+  "sd": 46.3,
+  "white": 0
+ },
+ "greywater-day": {
+  "mean": 142.3,
+  "sd": 54,
+  "white": 0
+ },
+ "greywater-dusk": {
+  "mean": 115.3,
+  "sd": 43.5,
+  "white": 0
+ },
+ "greywater-drizzle": {
+  "mean": 115.8,
+  "sd": 50.5,
+  "white": 0
+ },
+ "highmoor-day": {
+  "mean": 140.7,
+  "sd": 47.7,
+  "white": 0
+ },
+ "highmoor-dusk": {
+  "mean": 114.8,
+  "sd": 38.3,
+  "white": 0
+ },
+ "highmoor-drizzle": {
+  "mean": 130.4,
+  "sd": 42.7,
+  "white": 0.1
+ },
+ "hrimgard-day": {
+  "mean": 148.2,
+  "sd": 55.9,
+  "white": 3.6
+ },
+ "hrimgard-dusk": {
+  "mean": 121.7,
+  "sd": 45.2,
+  "white": 0
+ },
+ "hrimgard-drizzle": {
+  "mean": 136.3,
+  "sd": 50.3,
+  "white": 0.1
+ },
+ "coldwater-day": {
+  "mean": 141.1,
+  "sd": 54.5,
+  "white": 16.2
+ },
+ "coldwater-dusk": {
+  "mean": 115.4,
+  "sd": 44,
+  "white": 0.2
+ },
+ "coldwater-drizzle": {
+  "mean": 128.7,
+  "sd": 48.5,
+  "white": 0.2
+ },
+ "scene-day": {
+  "mean": 154.3,
+  "sd": 55.3,
+  "white": 10.8
+ },
+ "scene-drizzle": {
+  "mean": 107.8,
+  "sd": 58.7,
+  "white": 13.8
+ },
+ "quarter-summer": {
+  "mean": 98.8,
+  "sd": 33.3,
+  "white": 0.1
+ }
+}

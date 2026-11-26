@@ -150,7 +150,10 @@ export function carpetsOf(d, decals){
 /* one run of decal cells as a carpet: its rows merged into rects (a rectangle stays one), a little in from the cells' edges */
 function gather(comp){ const bath = comp[0].type === 'd_spatile', runner = !bath && comp[0].type !== 'd_rug', by = new Map(); for (const q of comp){ let L = by.get(q.r); if (!L) by.set(q.r, L = []); L.push(q.c); }
   const rows = []; for (const [r, L] of [...by].sort((a, b) => a[0] - b[0])){ L.sort((a, b) => a - b); let s = L[0], p = L[0]; for (const c of L.slice(1).concat([null])){ if (c === p + 1){ p = c; continue; } rows.push([s, r, p - s + 1]); s = p = c; } }
-  const rects = []; for (const [c, r, w] of rows){ const R0 = rects.find(q => q[0] === c && q[2] === w && q[1] + q[3] === r); if (R0) R0[3]++; else rects.push([c, r, w, 1]); }
+  let rects = []; for (const [c, r, w] of rows){ const R0 = rects.find(q => q[0] === c && q[2] === w && q[1] + q[3] === r); if (R0) R0[3]++; else rects.push([c, r, w, 1]); }
+  /* a rug is woven a rectangle (iq-m5-336b, the user: "carpets should not be such odd shapes like a spill"): a run of rug
+     cells broken by what stands on it is laid as the one rectangle round them, under the furniture, never a ragged outline */
+  if (!runner && !bath && rects.length > 1){ const x0 = Math.min(...rects.map(q => q[0])), y0 = Math.min(...rects.map(q => q[1])), x1 = Math.max(...rects.map(q => q[0] + q[2])), y1 = Math.max(...rects.map(q => q[1] + q[3])); rects = [[x0, y0, x1 - x0, y1 - y0]]; }
   const inset = bath ? .06 : runner ? .1 : .14, mn = Math.min(...comp.map(q => q.c)), mr = Math.min(...comp.map(q => q.r));
   const R = rects.map(([x, y, w, h]) => { const touch = (dx, dy) => rects.some(o => o !== null && (dx ? (dx < 0 ? o[0] + o[2] === x : o[0] === x + w) && o[1] < y + h && o[1] + o[3] > y : (dy < 0 ? o[1] + o[3] === y : o[1] === y + h) && o[0] < x + w && o[0] + o[2] > x));
     const l = touch(-1, 0) ? 0 : inset, rr = touch(1, 0) ? 0 : inset, t = touch(0, -1) ? 0 : inset, b = touch(0, 1) ? 0 : inset; return [x + l, y + t, w - l - rr, h - t - b]; });
