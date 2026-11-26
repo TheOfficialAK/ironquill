@@ -59,15 +59,20 @@ export function setTakenWall(n){ TAKEN_N = Math.min(4, n | 0); }
 const fameEntry = q => { if (q[3] === 'fame') return FAME.rows ? [q[0], FAME.rows, q[2]] : null;
   if (/^taken\d$/.test(q[3] || '')){ const i = +q[3].slice(5); return i < TAKEN_N ? [q[0], i, q[2]] : null; }
   if (/^face\d$/.test(q[3] || '')){ const f = FAME.faces[+q[3].slice(4)]; return [q[0], f != null ? f : q[1], q[2]]; } return q; };
+const QUARTERS = new Set(['barracks', 'bunkhouse', 'longbarracks', 'keep']), TALL_AT_WALL = new Set(['f_bunk', 'locker', 'f_hearth', 'loftladder']);
 export function hangWalls(d, B, t){
   const H = HANG[B.id]; if (!H || !d.back) return 0; const W = d.W, gap = H.gap || 1;
   const wall = (c, r) => c >= 0 && r >= 0 && c < W && r < d.H && d.back[r*W + c] && d.tiles[r*W + c] === 0;
   const runs = {L: [], R: []}; for (let c = B.ix; c < B.ix + B.iw; c++) runs.L.push([c, B.y]); for (let r = B.iy; r < B.iy + B.ih; r++) runs.R.push([B.x, r]);
+  /* (in a sleeping room nothing hung behind what stands tall against the wall, iq-m5-335p: a bunk's head, a locker, the
+     hearth's breast, the ladder; the piece rose half hidden above the bunk and read as drawn through it) */
+  const tall = new Set(); if (QUARTERS.has(B.id)) for (const p of (d.props || []).concat(d.objs || [])) if (TALL_AT_WALL.has(p.type)) tall.add(Math.floor(p.x) + ',' + Math.floor(p.y));
+  const before = (face, c, r) => face === 'L' ? tall.has(c + ',' + (r + 1)) : tall.has((c + 1) + ',' + r);
   let n = 0;
   for (const face of ['L', 'R']){ const list = (H[face] || []).map(fameEntry).filter(q => q && (q[2] || 0) <= t), cells = runs[face]; if (!list.length) continue;
     let i = face === 'L' ? 1 : 0, k = 0, last = null, tries = 0;
     while (i < cells.length && tries++ < 64){ let q = list[k % list.length]; if (q[0] === last && list.length > 1){ k++; q = list[k % list.length]; }
-      const span = SPAN[q[0]] || 1, ok = cells.slice(i, i + span).length === span && cells.slice(i, i + span).every(([c, r]) => wall(c, r));
+      const span = SPAN[q[0]] || 1, ok = cells.slice(i, i + span).length === span && cells.slice(i, i + span).every(([c, r]) => wall(c, r) && !before(face, c, r));
       if (!ok){ i++; continue; }
       const [c, r] = cells[i]; d.deco.push(q[0] === 'itorch' ? {c, r, face, type: 'itorch', hall: true} : {c, r, face, type: q[0], k: 'wd', v: q[1] || 0, span, hall: true});
       last = q[0]; k++; n++; i += span + gap + ((c*7 + r*3) % 5 === 0 ? 1 : 0); } }      // (a cell more now and then: a hand's rhythm, not a ruler's)

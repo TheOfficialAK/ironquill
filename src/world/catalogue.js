@@ -507,6 +507,8 @@ export function as3d(props, outdoor, trees){ const out = []; for (const p of pro
    is not square keeps its footprint's run (it is drawn on the sprite's own cell) */
 function faceAs(m, v, dir){ const e = C[m]; if (!e || e.front == null) return v; const [w, h] = (e.foot || [1, 1]), base = rotOf(m, v), rots = w === h ? [0, 1, 2, 3] : [base, base + 2 & 3];
   const f0 = typeof e.front === 'function' ? e.front(lookOf(v)) : e.front, r = rots.find(q => ((f0 + q) & 3) === dir); return faced(lookOf(v), r != null ? r : rotToward(m, v, DIRS[dir][0], DIRS[dir][1], rots)); }
+/* a bed laid head to its wall, drawn a hair earlier than what shares its front cell's row (iq-m5-335p) */
+export const BED_DK = -.02;
 /* the things a person lies on (and an anvil) drawn as their 3D models at a person's scale (iq-m5-055): each sprite with
    in3d becomes its model. A bed takes its own cell and the next along the wall it backs onto (else the next out from
    it), its head at its own cell; the second cell is reported (block) so a view can keep its walkers off it; where no
@@ -532,12 +534,17 @@ export function inside3d(props, isFloor, o){ o = o || {}; const out = [], busy =
     /* (a two-tier bunk, iq-m5-334g: two beds, the lower and the upper, its sleepers drawn between its three parts so
        nothing of it stands over them and nothing of them through it: the part behind the lower sleeper, the upper bed,
        the open side's posts, rails and ladder; view/bedlay.js BUNK) */
+    /* (a bed laid on purpose, head to its wall (p.m3dir: the Barracks, the lodgings, Captains' Row), drawn a hair before
+       what shares its front cell's row, iq-m5-335p: the one-cell thing beside its head (a locker, a desk) stands in front
+       of the head's side and was drawn under the bed's upper parts, the bunks seeming to stand over their neighbours;
+       BED_DK, its sleepers moved with it so they stay between the bed's parts) */
+    const sh = p.m3dir ? BED_DK : 0;
     if (m === 'bunkbed'){ const B0 = {cx: (x + ex)/2 + .5, cy: (y + ey)/2 + .5, dx, dy, look, blanket: [-.22, .58]};
-      p.bed = Object.assign({type: 'bunkbed', after: .492}, B0); p.bedTop = Object.assign({}, B0, {type: 'bunktop', look: 3 - look, after: .4945, top: true});
-      for (const [part, dk] of [[1, 0], [2, .004], [3, .0062]]) out.push({type: m, v: faced(look | part << 2 | rot << 4, rot), x: Math.min(x, ex), y: Math.min(y, ey), w: dx ? 2 : 1, h: dy ? 2 : 1, from: p, dk, part});
+      p.bed = Object.assign({type: 'bunkbed', after: .492 + sh, dk: sh}, B0); p.bedTop = Object.assign({}, B0, {type: 'bunktop', look: 3 - look, after: .4945 + sh, dk: sh, top: true});
+      for (const [part, dk] of [[1, 0], [2, .004], [3, .0062]]) out.push({type: m, v: faced(look | part << 2 | rot << 4, rot), x: Math.min(x, ex), y: Math.min(y, ey), w: dx ? 2 : 1, h: dy ? 2 : 1, from: p, dk: dk + sh, part});
       continue; }
-    p.bed = {cx: (x + ex)/2 + .5, cy: (y + ey)/2 + .5, dx, dy, look, type: m};
-    out.push({type: m, v: faced(look, rot), x: Math.min(x, ex), y: Math.min(y, ey), w: dx ? 2 : 1, h: dy ? 2 : 1, from: p}); }
+    p.bed = {cx: (x + ex)/2 + .5, cy: (y + ey)/2 + .5, dx, dy, look, type: m}; if (sh){ p.bed.dk = sh; p.bed.after = .52 + sh*2; }
+    out.push({type: m, v: faced(look, rot), x: Math.min(x, ex), y: Math.min(y, ey), w: dx ? 2 : 1, h: dy ? 2 : 1, from: p, ...(sh ? {dk: sh} : {})}); }
   return out; }
 /* a dungeon floor's things drawn in 3D (d3): marks each (p.r3) and returns the models to draw, with their condition */
 export function dungeon3d(props){ const out = []; for (const p of props){ const e = C[p.type]; if (!e || !e.d3) continue; p.r3 = true;

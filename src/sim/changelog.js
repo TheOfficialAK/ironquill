@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-335p', date: '26 Nov', lines: [
+    'Bunks drawn in their places: lockers stand in front of the bunk beside them, nothing hangs behind a bunk\'s head.',
+    'Heroes at home sleep in every lodging: the Company in the Barracks, captains on their row, each squad together.',
+  ]},
   {v: 'iq-m5-335n', date: '26 Nov', lines: [
     'Master craftsmen take a quarter of their wage on days the forge has no work, and full pay when it has.',
   ]},

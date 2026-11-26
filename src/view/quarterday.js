@@ -139,3 +139,32 @@ const TYPE_WORDS = {f_well: 'Drawing water at the well.', well: 'Drawing water a
   hitchrail: 'At the hitching rail.', f_bucket: 'Fetching water in a bucket.', f_basin: 'Wringing out cloths at the basin.', f_bandages: 'Rolling bandages.', f_apothecary: 'Mixing a draught.', f_towels: 'Folding warm towels.',
   f_tub: 'Pouring hot water into the tub.', f_stove: 'Feeding the stove.', f_kegs: 'Drawing ale at the kegs.', iforge: 'Working the bellows.', quench: 'Quenching hot iron.', f_quench: 'Quenching hot iron.', ianvil: 'At the anvil.'};
 export const useWords = (type, pose) => TYPE_WORDS[type] || POSE_WORDS[pose] || 'About their work.';
+/* ---------------- who sleeps where (iq-m5-335p; the user, 26 Nov: "do heroes actually use the beds or it's just for
+   show"): the soldiers' lodgings shared out among the heroes at home for the night. The Company's own in the Barracks,
+   each captain on Captains' Row once it stands, each squad's members together in one lodging (the largest squads first,
+   to the lodging furthest under its share), the rest one by one to whichever lodging is furthest under its share of the
+   beds; a lodging never asked for more than its beds. home: the names at home; bedsOf(room): the beds drawn there (0 not
+   built). Pure: the same guild and names give the same plan. Returns {name: room} */
+export const LODGINGS = ['barracks', 'bunkhouse', 'longbarracks', 'keep'];
+export function lodgePlan(g, home, bedsOf){ const out = {}, beds = {}, got = {}; let total = 0;
+  for (const r of LODGINGS){ beds[r] = bedsOf(r) | 0; got[r] = 0; total += beds[r]; }
+  const at = new Set(home), left = new Set(home), give = (n, r) => { out[n] = r; got[r]++; left.delete(n); };
+  const room = r => beds[r] - got[r];
+  // the Company's own: the Barracks (the founders' first home), as many as its beds hold
+  for (const n of ((g.company && g.company.members) || [])) if (left.has(n) && room('barracks') > 0) give(n, 'barracks');
+  // the captains: their own rooms on Captains' Row
+  const capBeds = bedsOf('captains') | 0; let caps = 0;
+  const squads = ((g.squads && g.squads.list) || []).slice().sort((a, b) => (a.id || 0) - (b.id || 0));
+  if (capBeds) for (const q of squads) if (q.leader && left.has(q.leader) && caps < capBeds){ out[q.leader] = 'captains'; left.delete(q.leader); caps++; }
+  if (!total) return out;
+  const need = r => (beds[r] ? (got[r] + 1)/beds[r] : Infinity);      // (how full it would be with one more: the emptiest by share first)
+  const best = size => LODGINGS.filter(r => room(r) >= size).sort((a, b) => (got[a]/Math.max(1, beds[a])) - (got[b]/Math.max(1, beds[b])) || beds[b] - beds[a])[0];
+  // each squad together, the largest first
+  const groups = squads.map(q => (q.members || []).filter(n => left.has(n) && at.has(n))).filter(m => m.length).sort((a, b) => b.length - a.length || (a[0] < b[0] ? -1 : 1));
+  for (const m of groups){ const r = best(m.length); if (r) for (const n of m) give(n, r); }
+  // everyone else, one by one to the lodging furthest under its share
+  for (const n of [...left].sort()){ const r = LODGINGS.filter(q => room(q) > 0).sort((a, b) => need(a) - need(b) || beds[b] - beds[a])[0]; if (!r) break; give(n, r); }
+  return out; }
+/* the card's words for a hero asleep in a bed: which lodging, and which of a bunk's two beds */
+export function bedWords(room, spot){ const b = spot && (spot.bed || (spot.face && spot.face.bed)), tier = b && b.type === 'bunktop' ? ', top bunk' : b && b.type === 'bunkbed' ? ', lower bunk' : '';
+  return `Asleep in ${roomName(room)}${tier}.`; }

@@ -51,7 +51,7 @@ const SITE_TALK_HEARD = (text, k) => { const B = SITE_TALK[k]; return !!B && (B.
 import { placer, keepLedger } from '../world/place.js';
 import { USES, USE_TUNE, hallKinds, useSpots, noteUse, leanOf } from '../world/uses.js';      // the furniture in use (iq-m5-155)
 import { members as householdOf, stateOf, ROLES as HROLES, hhFx, shelterOf } from '../sim/household.js';
-import { dayPlan, phaseAt, dayKind, pickFree, freeWords, mealWords, roomName, useWords, QDAY } from './quarterday.js';      // life in the Guild Quarter: everyone's day (iq-m5-168)
+import { dayPlan, phaseAt, dayKind, pickFree, freeWords, mealWords, roomName, useWords, QDAY, lodgePlan, bedWords } from './quarterday.js';      // life in the Guild Quarter: everyone's day (iq-m5-168)
 import { lineFits, grindWords } from './kitwords.js';
 import { FAMILY, familyHome, emeritusLevel, kitSeed, EM_KIT, SWORD, DOOR_POST } from '../sim/alastair.js';      // the Master Emeritus and his family (iq-m5-321)
 import { roleOf, famSay, famExchange, hideLines } from '../sim/alastairtalk.js';
@@ -473,6 +473,14 @@ export class HallMap {
     const at = WORK_AT[pose]; if (at && pose !== 'haul'){ const sp = near(at); if (sp) return {spot: sp, act: 'build', pose, site: S.room, dur: dur(), words: workWords(pose, S, name)}; }
     const b = wallSpot(); if (b) return {spot: b, act: 'build', pose: 'mallet', site: S.room, dur: dur(), words: workWords('mallet', S, name)};
     return null; }
+  /* who sleeps where tonight (iq-m5-335p; the user, 26 Nov: "do heroes actually use the beds or it's just for show"):
+     the Company's own in the Barracks, the captains on Captains' Row, each squad together in one lodging, the rest spread
+     so every lodging built has sleepers in proportion to its beds, never one full while another stands empty. Worked out
+     once a night from who is at home (the walkers), view only; a lodging full sends the rest on down the old order */
+  lodgeOf(g, name){ const day = Math.floor((g.clock || 0)/DAY), home = [...this.walkers.values()].filter(o => !o.staff && o.name && (g.heroes || {})[o.name]).map(o => o.name).sort();
+    const key = day + ':' + home.join('|') + ':' + (this.key || '');
+    if (!this.lodging || this.lodging.key !== key) this.lodging = {key, plan: lodgePlan(g, home, id => this.built(id) ? this.S.bunk.filter(q => this.inRoom(q.at, id)).length : 0)};
+    return this.lodging.plan[name] || null; }
   /* a bed nobody is asleep in (two in one bed only when every bed is taken) */
   bedTaken(q){ for (const o of this.walkers.values()) if (o.job && o.job.act === 'sleep' && o.job.spot === q) return true; return false; }
   freeBed(list){ const taken = new Set(); for (const o of this.walkers.values()) if (o.job && o.job.act === 'sleep' && o.job.spot) taken.add(o.job.spot);
@@ -584,8 +592,9 @@ export class HallMap {
   /* asleep: in a free bed of their own kind's houses (the heroes the barracks, the staff and the household the lodge, then
      the guest house), else up the lodge's stair to its loft, else (the old seat in ruins) rolled in a blanket by the fire */
   sleepJob(g, w, h){ const S = this.S, Q = this.QS || {};
-    const rooms = !w.staff ? ['barracks', 'bunkhouse', 'longbarracks', 'captains', 'keep', 'guest', 'great'] : ['lodge', 'guest'];      // (iq-m5-218: the Garrison Ward's lodgings, one bed a hero)
-    for (const room of rooms){ if (!this.built(room)) continue; const b = S.bunk.filter(q => this.inRoom(q.at, room) && !this.bedTaken(q)); if (b.length) return {spot: pick(b), act: 'sleep', dur: 1e4, words: `Asleep in ${roomName(room)}.`}; }
+    const own = !w.staff && h ? this.lodgeOf(g, w.name) : null;      // (each hero's own lodging for the night, iq-m5-335p: lodgePlan)
+    const rooms = !w.staff ? [...(own ? [own] : []), 'barracks', 'bunkhouse', 'longbarracks', 'keep', 'guest', 'great'] : ['lodge', 'guest'];      // (iq-m5-218: the Garrison Ward's lodgings, one bed a hero; Captains' Row the captains' alone, never a fallback for anyone else, the user, 26 Nov)
+    for (const room of rooms){ if (!this.built(room)) continue; const b = S.bunk.filter(q => this.inRoom(q.at, room) && !this.bedTaken(q)); if (b.length){ const spot = pick(b); return {spot, act: 'sleep', dur: 1e4, words: bedWords(room, spot)}; } }
     if (Q.loft) return {spot: {at: Q.loft.foot.slice()}, act: 'loft', dur: 1e4, words: 'Going up to bed in the lodge\'s loft.'};
     const fire = Q.camp || (S.hearth.find(q => this.inRoom(q.at, 'great')) || {}).at, R0 = this.ringOf(fire, 1.4, 3.6, this.spotsTaken(w));
     if (R0.length){ const at = this.nearOf(R0, w); return {spot: {at}, act: 'sleep', ground: true, dur: 1e4, words: Q.camp ? 'Asleep by the campfire, rolled in a blanket.' : 'Asleep by the hearth, rolled in a blanket.'}; }
