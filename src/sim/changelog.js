@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-336h', date: '26 Nov', lines: [
+    'Open a sealed door in a dungeon and the Company now goes through it, takes what is inside, then moves on.',
+    'A harmless clash while reading the cloud\'s copy no longer turns the save light amber.',
+  ]},
   {v: 'iq-m5-336g', date: '26 Nov', lines: [
     'Heroes leaving the Guild Quarter no longer stand waiting at the gate: they set out once those who can come are there.',
     'The treasure house door is no longer walled in by braziers: two stand by it now.',

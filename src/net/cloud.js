@@ -228,7 +228,12 @@ export class Cloud {
         const R = await this.readSave(s.exists() ? s.data() : null);
         if (!first || this.user !== u) return;
         ++this.readSeq; this.remote = R; if (this.lastErr && this.lastErr.kind === 'read') this.lastErr = null; this.heard(); first = false; this.firstRead();
-      } catch (e){ note('read', e.code || e.message); this.lastErr = {code: 'read: ' + (e.code || e.message), at: Date.now(), kind: 'read'}; setTimeout(backup, CONFIRM.wait); }
+      } catch (e){ note('read', e.code || e.message);
+        /* (iq-m5-336h, the user's screenshot: Firestore refuses a read from the server while its own listener holds the same
+           document, "already-exists", Target ID already exists; not a fault of the save: read it the plain way, said nowhere) */
+        if (/already-exists/.test(String(e.code || e.message))){ try { const s2 = await this.F.getDoc(this.runRef); if (!first || this.user !== u) return;
+          const R2 = await this.readSave(s2.exists() ? s2.data() : null); if (!first || this.user !== u) return; ++this.readSeq; this.remote = R2; this.heard(); first = false; this.firstRead(); return; } catch (e3){ note('read', e3.code || e3.message); } setTimeout(backup, CONFIRM.wait); return; }
+        this.lastErr = {code: 'read: ' + (e.code || e.message), at: Date.now(), kind: 'read'}; setTimeout(backup, CONFIRM.wait); }
     };
     setTimeout(backup, CONFIRM.wait);
     this.unsubs.push(onSnapshot(this.leaseRef, s => {
