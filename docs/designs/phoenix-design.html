@@ -1,0 +1,254 @@
+<title>The Phoenix</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column of decision cards, grouped by part, with a rank ladder up top. Iron and ember. */
+:root{
+  --bg:#f3f2ef; --panel:#ffffff; --ink:#1d2126; --muted:#5b636c; --line:#d9d6cf;
+  --iron:#3a4450; --ember:#b8521f; --emberSoft:#f6e3d8; --rec:#1f6b4f; --recSoft:#dcefe6;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15181c; --panel:#1d2127; --ink:#e7e4de; --muted:#a1a8b0; --line:#323840;
+  --iron:#b7c1cc; --ember:#e48a55; --emberSoft:#3a2519; --rec:#6fcfa4; --recSoft:#16302a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15181c; --panel:#1d2127; --ink:#e7e4de; --muted:#a1a8b0; --line:#323840;
+  --iron:#b7c1cc; --ember:#e48a55; --emberSoft:#3a2519; --rec:#6fcfa4; --recSoft:#16302a; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:760px;margin:0 auto;display:grid;gap:28px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+h1{font-size:2.6rem;font-weight:700;letter-spacing:.01em}
+h2{font-size:1.7rem;font-weight:600;color:var(--iron);border-bottom:2px solid var(--line);padding-bottom:6px}
+h3{font-size:1.25rem;font-weight:600}
+p{margin:0}
+.lede{display:grid;gap:10px;color:var(--muted)}
+.lede strong{color:var(--ink)}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ember)}
+.how{background:var(--emberSoft);border-radius:8px;padding:14px 16px;display:grid;gap:6px}
+section{display:grid;gap:14px}
+.defs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.def{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:6px;min-width:0}
+.def .now{font-size:.9rem;color:var(--muted)}
+.tag{display:inline-block;font-family:var(--mono);font-size:.72rem;padding:2px 7px;border-radius:99px;background:var(--line);color:var(--ink)}
+.tag.no{background:var(--emberSoft);color:var(--ember)}
+.ladder{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:.92rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--display);font-size:1.05rem;font-weight:600;color:var(--iron)}
+td.rk{font-family:var(--display);font-size:1.1rem;font-weight:700;color:var(--ember);white-space:nowrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:10px;min-width:0}
+.card header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.id{font-family:var(--mono);font-size:.85rem;color:var(--ember)}
+.q{color:var(--muted);font-size:.95rem}
+ol.opts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ol.opts li{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:8px 10px;border-radius:6px;border:1px solid var(--line)}
+ol.opts li.r{background:var(--recSoft);border-color:transparent}
+ol.opts b.k{font-family:var(--mono);color:var(--iron)}
+ol.opts li.r b.k{color:var(--rec)}
+.pick{font-family:var(--mono);font-size:.7rem;color:var(--rec);letter-spacing:.06em;text-transform:uppercase;margin-left:6px}
+.why{font-size:.9rem;color:var(--muted)}
+ul.plain{margin:0;padding-left:20px;display:grid;gap:6px}
+.order{counter-reset:b;list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.order li{counter-increment:b;display:grid;grid-template-columns:44px 1fr;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.order li::before{content:"P" counter(b);font-family:var(--mono);color:var(--ember);font-size:.85rem;padding-top:2px}
+@media (prefers-reduced-motion: no-preference){.card{transition:border-color .15s}.card:hover{border-color:var(--iron)}}
+</style>
+
+<div class="wrap">
+  <header class="lede">
+    <span class="eyebrow">Ironquill · design for sign-off · 26 Nov 2026</span>
+    <h1>The phoenix: a fire beast</h1>
+    <p>You asked for the phoenix from the north reference sheet (<code>docs/art/north/x_phoenix.png</code>) as a fire beast: <strong>a young bird, a grown one, and a great form that roams as a great beast</strong>. This page proposes its country, its forms, how it fights, what it leaves behind, and the build it comes with.</p>
+    <p>Its signature is the one thing no other beast has: <strong>it does not stay dead</strong>. Every death leaves an ash nest, and in time a young bird rises from it and grows again. The rest of the great beasts' rules hold: one beast roams at a time, the Company gets the first chance, nobody is lost for good, renown is capped.</p>
+    <div class="how">
+      <p><strong>How to answer:</strong> reply "all as recommended", or name the choices you want changed (for example "P3B, P7C").</p>
+      <p>Each recommended choice is in green. Nothing is built until you sign it off.</p>
+    </div>
+  </header>
+
+  <section>
+    <h2>What is in the game today</h2>
+    <div class="defs">
+      <div class="def"><h3>Great beasts</h3><p>Eight kinds in three tiers: lesser from rank D (about Grade IV), elder from rank B (Grade VI), and the dragon Ashgrave at rank S (Grade VIII, the end game's mark).</p><p class="now">Fire is already taken twice: the Cinder Behemoth (elder, the Cinder Reach) and Ashgrave. Neither flies the way a bird does, and none comes back.</p></div>
+      <div class="def"><h3>The reference</h3><p>Three stages side by side: a small long-tailed chick, a standing bird with half-raised wings, and a great form rising with wings spread and its tail in flame.</p><p class="now">Gold-cream body, red and orange flight feathers, flame trails on the tail and crest.</p></div>
+      <div class="def"><h3>Fire dungeons</h3><p>The Ashen forge setting (Emberforge, Brimstone, the Slag Kings, the Black Pyre, the assay vaults) and the Cinder Reach's mines.</p><p class="now">They breed demons, engines, the Cult and bound spirits. No bird lives in any of them.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>The life of a phoenix, at a glance</h2>
+    <div class="ladder"><table>
+      <thead><tr><th>Stage</th><th>Where you meet it</th><th>When</th></tr></thead>
+      <tbody>
+        <tr><td class="rk">Ash nest</td><td>Left on the realm map where a phoenix fell. Warm for weeks; a sight, a rumour, a talking point.</td><td>After every death</td></tr>
+        <tr><td class="rk">Young</td><td>Emberlings: small long-tailed birds in fire dungeons near the nest, a monster of the dungeon, never a roaming beast.</td><td>Grade III up, while a nest is warm</td></tr>
+        <tr><td class="rk">Grown</td><td>The Phoenix roams the realm map as an elder beast, with its card, its hunt and its battlefield.</td><td>Rank B, Grade VI</td></tr>
+        <tr><td class="rk">Great</td><td>The Undying Flame: a grown phoenix left alive long enough becomes a great beast.</td><td>Rank S, Grade VIII</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Where it lives</h2>
+
+    <article class="card"><header><span class="id">P1</span><h3>Its country</h3></header>
+      <p class="q">Where does the phoenix nest and roam?</p>
+      <ol class="opts">
+        <li><b class="k">A</b><span>The Shatter only: the glassed craters where skyiron fell, falling stars on clear nights. A perfect fit, but it waits for the north to be built (M6.7 on).</span></li>
+        <li><b class="k">B</b><span>The Cinder Reach only. Ready now, but it would be the third fire beast in the same country as the Behemoth and Ashgrave.</span></li>
+        <li class="r"><b class="k">C</b><span>Its home is the Shatter; until the Shatter exists it nests on the Cinder Reach's high crags and roams the Reach and its neighbours. Once the Shatter is built, its nest moves there and it roams the Shatter, the Reach and the Fells.<span class="pick">Recommended</span></span></li>
+      </ol>
+      <p class="why">C lets it come with its own build now, and still gives the Shatter a beast of its own later (a bird of fallen fire suits a land of fallen stars) without crowding the Reach for good.</p>
+    </article>
+  </section>
+
+  <section>
+    <h2>The three forms</h2>
+
+    <article class="card"><header><span class="id">P2</span><h3>The young bird</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>Emberlings: a small monster of its own (in the beasts' chapter of the Bestiary), met in fire dungeons from Grade III while an ash nest is warm, in twos and threes, quick and darting. One small trick: struck down, it flares and may rise once at a quarter of its health unless hit within two seconds.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>An elite of the fire families (a demon or bound spirit "kindled" by phoenix fire), no bird of its own.</span></li>
+        <li><b class="k">C</b><span>Only on the realm map, as the first stage of the roaming beast (a lesser beast at rank D).</span></li>
+      </ol>
+      <p class="why">A gives the phoenix a presence long before rank B, ties the dungeons to the nest on the map, and shows the rebirth in small before the big fight.</p>
+    </article>
+
+    <article class="card"><header><span class="id">P3</span><h3>The grown bird</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>An elder beast: rank B, about Grade VI, the same tier as the Rimehorn and the Gryphon. Wings as wide as a barn, about the Gryphon's size but its own shape.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>A lesser beast: rank D, about Grade IV. Sooner, but small for a phoenix.</span></li>
+        <li><b class="k">C</b><span>Lesser at rank D, rising as an elder once the guild reaches rank B.</span></li>
+      </ol>
+      <p class="why">The young birds already bring it in early (P2A). A grown phoenix that is a pushover at Grade IV would undersell the legend.</p>
+    </article>
+
+    <article class="card"><header><span class="id">P4</span><h3>The great form</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>The Undying Flame, a second great beast at rank S (Grade VIII) beside Ashgrave. The dragon stays the end game's mark; the phoenix is a great hunt of its own. A grown phoenix becomes it after one region (about two weeks) unhunted, once the guild is rank S.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>An elder at its peak: rank A, about Grade VII, no new tier.</span></li>
+        <li><b class="k">C</b><span>A mythic beast of Grade IX, only after the Crypt of Ash.</span></li>
+      </ol>
+      <p class="why">A is what you asked ("a great form as a roaming great beast"), gives rank S a second great hunt, and leaves the end game's mark untouched.</p>
+    </article>
+  </section>
+
+  <section>
+    <h2>Rebirth, its signature</h2>
+
+    <article class="card"><header><span class="id">P5</span><h3>After it dies</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>It leaves a warm ash nest on the realm map. For three to five weeks Emberlings stir in fire dungeons near it. Then a grown phoenix rises from the nest and roams again (from rank B), growing into the great form if left (P4). It takes its turn among the beasts: one roams at a time, as now. Never gone for good.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>It comes back the same as it fell, after the usual wait, with no nest and no young.</span></li>
+        <li><b class="k">C</b><span>Rebirth only from the great form: slain young or grown, it is gone until a new one hatches by chance.</span></li>
+      </ol>
+      <p class="why">A makes the cycle something you watch and choose with: hunt the grown bird now for a smaller prize, or let it rise into the Undying Flame for the great one.</p>
+    </article>
+
+    <article class="card"><header><span class="id">P6</span><h3>Rivals and what it learns</h3></header>
+      <p class="q">Today a beast a rival kills comes back later having learned (a thicker hide against blades, keeping to cover, or shrugging off spells).</p>
+      <ol class="opts">
+        <li><b class="k">A</b><span>As every beast: it learns only when a rival kills it.</span></li>
+        <li class="r"><b class="k">B</b><span>It remembers every death in the fire, ours too: each rebirth carries one answer to the way it last fell (never more than one, the newest replacing the old). Rivals hunt it after two weeks, about one time in four, as with the rest; the great form never falls to a rival.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">C</b><span>It never learns; the rebirth is its whole trick.</span></li>
+      </ol>
+      <p class="why">"It remembers" is the phoenix's own story, and one answer at most keeps it hard but fair: change how you fight it and the answer is wasted.</p>
+    </article>
+  </section>
+
+  <section>
+    <h2>The fight</h2>
+
+    <article class="card"><header><span class="id">P7</span><h3>Its moves</h3></header>
+      <p class="q">Each its own, each with a warning that fills in red and orange as now, held to the one budget of added light so a fight never whites out.</p>
+      <ul class="plain">
+        <li><strong>Ash Wings</strong> (all forms): a beat of the wings round it; a ring of ash that hurts and dims sight for a moment where it lands.</li>
+        <li><strong>Ember Dive</strong> (all forms): it climbs, its shadow marks the spot, it drops on a hero in a burst of embers.</li>
+        <li><strong>Heat Haze</strong> (grown and great): the air shimmers in a marked circle round it; shots and spells from inside it go wide until the party steps out.</li>
+        <li><strong>Firestorm</strong> (great form): it hangs in the air and feathers of fire fall in waves on marked circles, the ground burning briefly where they land.</li>
+        <li><strong>Rebirth from flame</strong> (grown and great, once a fight): at a fifth of its health it falls into a pyre of its own fire for four seconds. The more harm the party does to the pyre, the less it rises with (a quarter to a half of its health). The Emberlings' small version teaches it.</li>
+      </ul>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>All five as above, the grown bird with four, the great form with all five.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>Rebirth on the great form only.</span></li>
+        <li><b class="k">C</b><span>No rebirth in the fight; rebirth only on the map.</span></li>
+      </ol>
+      <p class="why">Rebirth in the fight is the moment people will remember, and the pyre gives the party something to do about it. Rain or snow on the day damps its fire moves by about a tenth.</p>
+    </article>
+
+    <article class="card"><header><span class="id">P8</span><h3>Its battlefield</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>Its own field, the Eyrie, laid afresh each fight by the World Builder from its country: on the Reach a burnt crag-top with the nest of charred trunks on the high ground, ash drifts, split rock for cover; in the Shatter a glassed crater with red rock plates, steaming crater pools and ringing shards. Several ways in, high ground, its own spoor (molted burning feathers, scorched perches, the nest).<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>The ash vents field the Behemoth uses, dressed with a nest.</span></li>
+      </ol>
+      <p class="why">The Unique and detailed rule: every beast's field is its own, never a reused layout.</p>
+    </article>
+  </section>
+
+  <section>
+    <h2>What it leaves</h2>
+
+    <article class="card"><header><span class="id">P9</span><h3>Prizes</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>One prize a form, each its own look and power: from the grown bird <strong>the Phoenix Pinion</strong> (a staff tipped with a burning flight feather; fire spells kindle a little longer); from the great form <strong>the Ember Heart</strong> (an amulet holding a coal that never cools; once a contract its wearer, struck down, rises at a fifth of their health). Emberlings drop phoenix down now and then, a material for the forge.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>One prize for both forms, finer from the great form.</span></li>
+        <li><b class="k">C</b><span>Only materials, made into a piece at the forge.</span></li>
+      </ol>
+      <p class="why">A follows every other beast (its own named piece) and gives the great hunt its own reward. The Ember Heart's rise is once a contract only, never a safety net.</p>
+    </article>
+
+    <article class="card"><header><span class="id">P10</span><h3>Trophy, deeds and the Hall of Fame</h3></header>
+      <ul class="plain">
+        <li><strong>Trophies:</strong> the grown bird's spread wings mounted on the trophy room's wall; the Undying Flame as a great mount on the back wall, with a brazier holding its ember that never goes out and lights the room.</li>
+        <li><strong>Deeds:</strong> the elder and great beast deeds as now, and one of its own: the phoenix brought down in each of its forms.</li>
+        <li><strong>Hall of Fame:</strong> "The phoenix fell to «G» three times. Each time it rose." The count grows with every kill.</li>
+      </ul>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>As above.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>A trophy from the great form only.</span></li>
+      </ol>
+    </article>
+  </section>
+
+  <section>
+    <h2>Look and talk</h2>
+
+    <article class="card"><header><span class="id">P11</span><h3>The art</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><span>Drawn by hand from your reference at the game's size: the Emberling and the grown bird side-on on the birds' gait (walk, hop, take off, fly, land, strike); the great form at its own size with a front and a back, wings spread. Lit as solids with banded shading, real light from its flames on the ground, its shadow under it in flight, the flame plumage flickering. Its own map art, the ash nest on the map, its spoor, the prizes' icons and floor sprites.<span class="pick">Recommended</span></span></li>
+        <li><b class="k">B</b><span>All three side-on.</span></li>
+        <li><b class="k">C</b><span>All three front and back.</span></li>
+      </ol>
+      <p class="why">A is what you asked, matches the beasts already in (side-on on gaits) and the great forms (front and back).</p>
+    </article>
+
+    <article class="card"><header><span class="id">P12</span><h3>Talk</h3></header>
+      <p>Talk for every new part, as the standing rule says: the heroes' words on sighting it, at the ash nest, in the hunt and at each move (above all the rebirth), in every voice and mood with replies; townsfolk and keepers' rumours of a burning bird; the wall's posts when it rises or falls; the chronicle's lines. The lines stay private; only counts and kinds are reported.</p>
+    </article>
+  </section>
+
+  <section>
+    <h2>The build it comes with</h2>
+    <p>One release on its own branch, after M6.2's beast system (already built):</p>
+    <ol class="order">
+      <li><span><strong>Sim.</strong> The phoenix's forms in the beasts' tables; the nest and the cycle on the map; the five moves and the pyre; the Eyrie field; the Emberlings in fire dungeons; prizes, trophies, deeds, the Hall of Fame line; tips and a handbook page; a check of its own with a canary. One helper, about half a day.</span></li>
+      <li><span><strong>Art.</strong> Opus designs the bird once and reviews; Sonnet draws the bulk (the three forms' frames, the backs, the map art, the nest, the spoor, icons) in a sub-session, as the art rule says. About half a day.</span></li>
+      <li><span><strong>Talk and checks.</strong> The talk bank's new situations, then the touched tier and the UI audit; the full tier and canaries with the next release that goes live.</span></li>
+    </ol>
+    <p class="why">In all: two helpers in turn, about a day. I will say how many and how long again before starting, and wait for your go.</p>
+  </section>
+
+  <section>
+    <h2>Rules it keeps</h2>
+    <ul class="plain">
+      <li>One great beast on the map at a time; the phoenix takes its turn.</li>
+      <li>Hard but fair: a lost hunt costs time, gold, wounds and pride, never a hero.</li>
+      <li>Renown capped like a strong contract's; the pace guard holds.</li>
+      <li>Your live save is safe: the phoenix starts unhatched and arrives in its turn.</li>
+    </ul>
+  </section>
+</div>
