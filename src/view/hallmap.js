@@ -998,7 +998,12 @@ export class HallMap {
   /* the Quarter to view/leave.js (iq-m5-194): the gate's outer end, who is still home, how they break off */
   leaveA(){ const d = this.L.d; if (this._la && this._la.d === d) return this._la; const r = this.L.rooms.gate || this.L.rooms.great;
     const c = this.L.rooms.court || this.L.rooms.great; return (this._la = {d, gate: [r.x + r.w/2, r.y + r.h - .5], inward: c ? [c.x + c.w/2, c.y + c.h/2] : null, key: 'hall', has: w => this.walkers.get(w.name) === w, remove: w => { if (this.walkers.get(w.name) === w){ unseat(w, this.seats); this.walkers.delete(w.name); } },
-      prep: w => this.leavePrep(w), say: (w, t) => { if (!this.bubbles.some(b => b.id === w.id)) this.bubbles.push({id: w.id, text: w.name ? speak({name: w.name, cls: w.cls, traits: []}, t) : t, t: 0}); }}); }      // (a word as they go, iq-m5-202)
+      prep: w => this.leavePrep(w), inView: (x, y) => this.onScreen(x, y), say: (w, t) => { if (!this.bubbles.some(b => b.id === w.id)) this.bubbles.push({id: w.id, text: w.name ? speak({name: w.name, cls: w.cls, traits: []}, t) : t, t: 0}); }}); }      // (a word as they go, iq-m5-202)
+  /* on the screen (iq-m5-336g, for view/leave.js): off it a hero setting out is simply where they are going, as in the towns,
+     never walked the whole way across the Quarter while those gathered by the gate stand waiting; true with no camera or
+     screen known (the tools), and a margin so nobody is thought gone while the eased view still shows them */
+  onScreen(x, y){ const c = this.cam; if (!c || !this.vw || !this.vh) return true; const z = Math.min(1, this.zoom || 1), px = ((x - y) - (c[0] - c[1]))*16*z, py = ((x + y) - (c[0] + c[1]))*8*z;
+    return Math.abs(px) <= this.vw/2 + 48 && py >= -this.vh*.47 - 48 && py <= this.vh*.53 + 64; }
   /* breaking off: down from the loft, up out of bed or off a seat, up from the vault level by its stairs, the job let go */
   leavePrep(w){ const Q = this.QS || {}, P = this.L.d.raid;
     if (w.upstairs){ w.upstairs = false; const at = w.upAt || (Q.loft && Q.loft.foot); w.upAt = null; if (at){ w.x = w.px = at[0]; w.y = w.py = at[1]; } }

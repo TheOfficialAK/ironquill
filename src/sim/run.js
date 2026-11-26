@@ -14,7 +14,7 @@ import { makeItem, kingsbane, starterKit, canUse, gearScore, kitValue, gearStats
 import { EQUIP } from './banter.js';
 import { CLASSES, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR, RANGE_K } from './classes.js';
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
-import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS } from './stress.js';
+import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS, rallyTick } from './stress.js';
 import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk, fightWay, friendLine } from './talk.js';
 import { hookNote } from './talknote.js';      // the dungeon's moments told to the talk hook (TK3, iq-m5-307; talk only)
 import { FRIEND_SAY } from './friendtalk.js';
@@ -331,7 +331,7 @@ export function newRun(opts){
   if (opts.meet) meetInit(run, opts);
   ladderInit(run, opts);      // the ladder's plan for this contract: auras, mythics, conditions, a happening, a twist (sim/delve.js, iq-m5-077)      // another party on these floors (sim/meet.js, iq-m5-067)      // a quest's own dungeon (iq-m5-058, sim/questrun.js): its escort comes in with the party
   enterFloor(run, 0);
-  run.stance = run.charter.temperament;
+  run.stance = run.charter.temperament; run.counsel = !!opts.counsel;      /* Alastair's Battle Counsel: the Company set out from the hall with his word (iq-m5-336e) */
   logLine(run, `${opts.squad ? 'The squad goes' : 'The Company goes'} into ${the(run.name)}${opts.entName ? ' by the ' + opts.entName.replace(/^The /, '').toLowerCase() : ''}. Stance: ${run.stance}.`);
   if (run.tale && run.tale.spot) logLine(run, `SPOTTED IT: ${run.tale.by} sees the tale of this place was off. ${run.tale.truth === 'worse' ? (run.tale.kind === 'hold' ? 'More of them than they said, and tougher.' : 'Someone has been here first.') : (run.tale.kind === 'hold' ? 'Fewer of them than they said.' : 'There is more here than they said.')}`, run.tale.truth === 'worse' ? 'warn' : '');      // (sim/tales.js, iq-m5-188)
   if (run.story && STORY_LOG[run.story]) logLine(run, STORY_LOG[run.story], 'gold');      // (the story's work in between, iq-m5-328)
@@ -3226,7 +3226,7 @@ function speak(run){
 }
 
 /* ------------------------------------------------------------------ the tick */
-export function step(run){ stepCore(run); progressTick(run, gApi(run)); if (WD.on) watchTick(run); }
+export function step(run){ stepCore(run); rallyTick(run, DT); progressTick(run, gApi(run)); if (WD.on) watchTick(run); }
 /* what the progress watchdog may do (sim/progress.js) */
 const GA = new WeakMap();
 function gApi(run){ let A = GA.get(run); if (A) return A;

@@ -50,7 +50,11 @@ export function lightQuarter(map, {L, R, c, rk, put, decorLamps}){
   // the gate's brazier from the first night (the sim's pair stands there from rank E, sim/hallgrid.js)
   const Gt = R.gate; if (Gt && rk < 1){ for (const [x, y] of [[Gt.x - 1, Gt.y - 1], [Gt.x + Gt.w, Gt.y - 1], [Gt.x - 1, Gt.y - 2]]) if (put('brazier', x, y, 0)){ placed.brazier++; break; } }
   // braziers at the treasure house's door, where its guard stands
-  const V = (L.bld || []).find(b => b.id === 'vault' && b.state === 'built'); if (V) for (const [x, y] of doorSpots(V).slice(2)) if (put('brazier', x, y, 0)) placed.brazier++;
+  /* (two at most, and never across the walk in front of the doorway: every spot of doorSpots once took one, the walk out
+     of the door was walled with braziers and whoever stood guard inside could never come out, iq-m5-336g) */
+  const V = (L.bld || []).find(b => b.id === 'vault' && b.state === 'built');
+  if (V && V.doors && V.doors.length){ const D = V.doors, [, , dx, dy] = D[0], xs = D.map(q => q[0]), ys = D.map(q => q[1]), lo = dy ? Math.min(...xs) : Math.min(...ys), hi = dy ? Math.max(...xs) : Math.max(...ys);
+    let nb = 0; for (const [x, y] of doorSpots(V).slice(2)){ if (nb >= 2) break; const along = dy ? x : y; if (along >= lo && along <= hi) continue; if (put('brazier', x, y, 0)){ nb++; placed.brazier++; } } }
   // lamp posts down the lanes once they are cleared (rank E), but not where the Treasury's own lamps stand
   const along = (lane, step, off, side) => { const [x0, y0, w, h] = lane, horiz = w >= h, len = horiz ? w : h; let n = 0;
     for (let k = off; k < len; k += step){ const x = horiz ? x0 + k : side ? x0 + w : x0 - 1, y = horiz ? (side ? y0 + h : y0 - 1) : y0 + k; if (put('lamppost', x, y, 1)) n++; } return n; };

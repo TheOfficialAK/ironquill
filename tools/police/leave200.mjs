@@ -100,4 +100,48 @@ export async function live(){
   out.push(F('info', 'leaving together', rows.join('; ') + '.', AT));
   return out; }
 
-if (import.meta.url === `file://${process.argv[1]}`){ const r = [...await data(), ...await live()]; for (const f of r) console.log(f.sev.padEnd(5), f.text); console.log(r.filter(f => f.sev === 'error').length ? 'FAIL' : 'leaving together holds'); }
+/* the Guild Quarter at every stage with a crowd setting out (iq-m5-336g; the user, on iq-m5-336a: a group of heroes
+   stood at the Quarter's gate "for ages" while leaving): about two dozen heroes at home, then all of them set out at
+   once (the Company and the guild's other heroes, two groups by the one gate). Fails on:
+     reach     a hero at home with no way to the gate (a doorway walled in by the dressing: the treasure house's door was
+               ringed with braziers by its every spot, so its guard could never come out and the group waited for him);
+     stand     a group standing gathered by the gate more than STAND s before it sets out (LEAVE.waitMax and the hold:
+               the gathered never wait long for the rest, the stragglers follow on);
+     stranded  a hero taken off the map in sight with no way to the gate;
+     cap       anyone still about past LEAVE.cap.
+   o.block(hm) may wall someone in first (the canary) */
+export const STAND = 18, QUARTER_CASES = [['F', 0], ['E', 1], ['D', 2], ['C', 3], ['B', 4], ['A', 5], ['S', 5]];
+export async function quarter(o){
+  o = o || {}; stubCanvas(); const out = [], LV = await imp(AT), HM = await imp('src/view/hallmap.js'), HG = await imp('src/sim/hallgrid.js'), H = await imp('src/sim/hall.js'), P = await imp('src/sim/path.js'), { quarterGuild } = await imp('tools/police/quarter168.mjs');
+  const R0 = Math.random, rows = [], err = t => out.push(F('error', 'leaving the Quarter', t, 'src/view/leave.js')), stages = new Set(); Math.random = seeded(336);
+  const NAMES = ['Aldric', 'Bess', 'Corin', 'Dena', 'Edric', 'Faye', 'Gil', 'Hesta', 'Ivo', 'Jessa', 'Kell', 'Lark', 'Maren', 'Nils', 'Orla', 'Piers', 'Quill', 'Rhosyn', 'Stig', 'Tilda', 'Ulric'];
+  try { for (const [rank, tier] of o.cases || QUARTER_CASES){
+    const g = await quarterGuild(rank, tier, {heroes: 0}), f = Object.values(g.heroes)[0];
+    NAMES.forEach((n, k) => { g.heroes[n] = Object.assign(JSON.parse(JSON.stringify(f)), {name: n, duty: ['train', 'rest', 'guard', 'smith', 'party'][k % 5], traits: [], mood: 0}); });
+    g.clock = 30*H.DAY + 10*H.DAY/24; const names = Object.keys(g.heroes), st = HG.hallStage(g); stages.add(st);
+    g.realm.trip = {phase: 'home', place: 'hall', party: names.slice(0, 4), carry: []}; let away = new Set(); const hm = new HM.HallMap(), dt = 1/30;
+    const look = () => { hm.seenT = performance.now() + 60000; }, step = () => { look(); hm.sync(g, away); hm.tick(g, dt); g.clock += dt; }, heroes = () => [...hm.walkers.values()].filter(w => !w.staff && !w.animal);
+    for (let i = 0; i < 12/dt; i++) step();
+    if (o.block) o.block(hm);
+    const A = hm.leaveA(), d = A.d, gate = A.gate, here = heroes();
+    for (const w of here){ if (w.upstairs || w.onLoft || w.loftMove) continue; const P0 = d.raid; if (P0 && P0.zoneX != null && w.x >= P0.zoneX) continue;
+      if (!P.findPath(d, w.x, w.y, gate[0], gate[1])) err(`Rank ${rank} (stage ${st}): ${w.name} at (${w.x.toFixed(1)}, ${w.y.toFixed(1)}) has no way to the gate (walled in by what stands about).`); }
+    LV.LEAVE_LOG.on = true; LV.LEAVE_LOG.gone.length = 0; LV.LEAVE_LOG.groups.length = 0;
+    away = new Set(names); g.realm.trip.phase = 'out'; let t = 0;
+    for (; t < LV.LEAVE.cap + 10; t += dt){ step(); if (!heroes().length) break; }
+    for (const q of LV.LEAVE_LOG.gone) if (q.how === 'stranded') err(`Rank ${rank} (stage ${st}): ${q.id} was taken off the map in sight at (${q.x.toFixed(1)}, ${q.y.toFixed(1)}) with no way to the gate.`);
+    for (const R of LV.LEAVE_LOG.groups){ if (R.outAt == null) err(`Rank ${rank} (stage ${st}): the group ${R.who} of ${R.n} never set out.`);
+      else if (R.stand > STAND) err(`Rank ${rank} (stage ${st}): the group ${R.who} stood gathered by the gate ${R.stand.toFixed(0)} s before it set out (at most ${STAND}).`); }
+    if (heroes().length) err(`Rank ${rank} (stage ${st}): ${heroes().length} heroes still about ${t.toFixed(0)} s after they set out (past LEAVE.cap).`);
+    LV.LEAVE_LOG.on = false;
+    rows.push(`stage ${st} (rank ${rank}): ${here.length} out by ${t.toFixed(0)} s, ` + LV.LEAVE_LOG.groups.map(R => `${R.who} ${R.n} stood ${R.stand != null ? R.stand.toFixed(0) : '?'} s, ${R.following || 0} following`).join(', ')); }
+  } finally { Math.random = R0; }
+  if (!o.cases) for (const s0 of [0, 1, 2, 3]) if (!stages.has(s0)) err(`No case reached the Quarter's stage ${s0}.`);
+  out.push(F('info', 'leaving the Quarter', rows.join('; ') + '.', 'src/view/leave.js'));
+  return out; }
+/* the canary: a hero at home walled in where they stand must be caught */
+export async function canary(){ const r = await quarter({cases: [['C', 3]], block: hm => { const d = hm.L.d, w = [...hm.walkers.values()].find(q => !q.staff && !q.animal && !q.upstairs && !q.onLoft && !(d.raid && d.raid.zoneX != null && q.x >= d.raid.zoneX)); if (!w) return;
+  const x0 = Math.floor(w.x), y0 = Math.floor(w.y); for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 2){ const i = (y0 + dy)*d.W + x0 + dx; if (i >= 0 && i < d.block.length) d.block[i] = 1; } }});
+  return r.some(f => f.sev === 'error'); }
+
+if (import.meta.url === `file://${process.argv[1]}`){ const r = [...await data(), ...await live(), ...await quarter()]; for (const f of r) console.log(f.sev.padEnd(5), f.text); console.log(r.filter(f => f.sev === 'error').length ? 'FAIL' : 'leaving together holds'); }

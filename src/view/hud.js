@@ -1587,11 +1587,16 @@ export class Hud {
     ly += S.H + 6; const i = R.findIndex(p => key(p) === sel), p = R[i];
     if (p){ const tl = wrap(p.traits.map(tr => (TRAITS[tr] || [tr])[0]).join(' · '), w - 150), il = wrap(`${p.cls.toUpperCase()}  ·  LV ${p.lv}  ·  ACUMEN ${p.acumen.toFixed(2)}`, w - 142), ex = (il.length - 1)*9, bh = Math.max(42, 30 + tl.length*9 + ex);
       nine(g, 'slate', x + 8, ly, w - 16, bh); bust(g, heroSpec({name: p.name, cls: p.cls}, []), p.name, x + 12, ly + 3, 1, {expr: 'smile', frame: false});
-      T(g, p.name, x + 50, ly + 6, CREAM); il.forEach((l, j) => T(g, l, x + 50, ly + 16 + j*9, DIM)); tl.forEach((l, j) => T(g, l, x + 50, ly + 27 + ex + j*9, GOLD));
+      T(g, p.name, x + 50, ly + 6, CREAM); il.forEach((l, j) => T(g, l, x + 50, ly + 16 + j*9, DIM)); this.traitWords(g, p.traits, x + 50, ly + 27 + ex, w - 150);
       this.button(g, x + w - 84, ly + 8, 70, `HIRE ${whole(p.fee)}G`, null); this.withTip('recruits'); this.hits[this.hits.length - 1].fn = () => { const r = hire(G, i); save(); if (r === 'ok') m.sel = null;
         this.note = {text: r === 'ok' ? `${p.name} joins the guild.` : r === 'full' ? 'No free beds. Build up the Barracks.' : r === 'cost' ? 'Not enough gold.' : 'They are no longer looking for work.', t: 0}; };
       ly += bh + 6; }
     para('Recruits start in plain gear and know nothing of the bosses. Acumen is how well they read a fight; it grows with training and experience.', x + 10, ly, w - 20, FAINT); }
+  traitWords(g, traits, x, y, w){ let tx = x, ty = y;
+    (traits || []).forEach((t, j) => { const nm = (TRAITS[t] || [t])[0] + (j < traits.length - 1 ? ' · ' : ''), tw = textWidth(nm);
+      if (tx > x && tx + tw > x + w){ tx = x; ty += 9; }
+      this.tipT(g, nm, tx, ty, GOLD, 'left', 'trait:' + t); tx += tw + textWidth(' '); });
+    return ty + 9; }
   recruitSheet(g, run, x, y, w, h, closeBtn, para){
     const G = this.guild, save = () => { this.onGuild && this.onGuild(); };
     panel(g, x, y, w, h, 'TAVERN'); closeBtn();
