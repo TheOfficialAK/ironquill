@@ -5,6 +5,7 @@
 import * as Q336A from './quarter336a.mjs';      // (iq-m5-336a)
 import * as R336B from './runs336b.mjs';      // (iq-m5-336b)
 import * as G336A from './guards336a.mjs';      // (iq-m5-336a)
+import * as LV336G from './leave200.mjs';      // (iq-m5-336g)
 import { F, ROOT } from './lib.mjs';
 import { stream, withSeed, setupFail } from './honest.mjs';
 import * as CML from './commentlint.mjs';
@@ -152,6 +153,7 @@ async function soundCanary(){ const R = await imp('src/sim/run.js');
   return play(7, false) !== play(7, true) ? [] : fail('sound', 'the sim check would not catch a cue read that nudged the run.', 'tools/police/sound283.mjs'); }
 
 export const CANARIES = [
+  {name: 'a hero walled in at the Quarter', guards: 'live:leaving the Quarter: never stuck at the gate, every stage (iq-m5-336g)', fn: async () => (await LV336G.canary()) ? [] : fail('a hero walled in at the Quarter', 'a hero at home with no way to the gate was not caught.', 'tools/police/leave200.mjs')},
   {name: 'a guard standing idle', guards: 'live:the guild\'s guards on their rounds (iq-m5-336a)', fn: async () => (await G336A.canary()) ? [] : fail('a guard standing idle', 'a guard left standing with no job was not caught.', 'tools/police/guards336a.mjs')},
   {name: 'pieces copied along a row', guards: 'world:the Quarter rework, part 2: runs, rugs, trophies (iq-m5-336b)', fn: async () => (await R336B.canary()) ? [] : fail('pieces copied along a row', 'five identical fence pieces in a row, a rug of two pieces or a trophy on a front wall was not caught.', 'tools/police/runs336b.mjs')},
   {name: 'the Quarter grown on its own ground', guards: 'world:the Guild Quarter grown tier by tier, the lodge\'s loft (iq-m5-336a)', fn: async () => (await Q336A.canary()) ? [] : fail('the Quarter grown on its own ground', 'a wing laid over a lane or a bed on the lodge\'s living floor was not caught.', 'tools/police/quarter336a.mjs')},
@@ -210,6 +212,7 @@ export const CANARIES = [
     const lines = R.ruleLines(md), orphan = lines.filter(l => !R.RULES.some(e => l.startsWith(e.in)));
     return orphan.length === 1 && /nobody wrote/.test(orphan[0]) ? [] : fail('the rules ledger', `a CLAUDE.md rule with no entry was ${orphan.length ? 'read wrong' : 'not caught'} (${lines.length} lines read).`, 'tools/police/rules.mjs'); }},
   {name: 'nobody left behind', guards: 'live:nobody left behind', fn: () => straggleCanary()},
+  {name: 'through the door it opened', guards: 'live:through the door it opened (iq-m5-336h)', fn: async () => { const why = await (await import('./through336h.mjs')).canary(); return why.length ? fail('through the door it opened', why.join('; ') + '.', 'tools/police/through336h.mjs') : []; }},
   {name: 'bodies take up space', guards: 'live:bodies take up space', fn: () => collideCanary()},
   {name: 'the continuity engine', guards: 'the continuity engine (src/sim/continuity.js; tools/continuity.mjs, the sim layer)', fn: () => continuityCanary()},
   {name: 'tooltips', guards: 'data:tooltips, static:tooltip keys', fn: () => tipsCanary()},

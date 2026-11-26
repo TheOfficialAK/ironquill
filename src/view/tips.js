@@ -525,7 +525,8 @@ for (const id of Object.keys(ROOMS)){ const R = ROOMS[id], top = maxTier(id);
   TIPS['use:g_' + id] = TIPS['room:' + id]; }
 for (const [k, [nm, d0]] of Object.entries(TRAITS)){ const desc = d0.replace(/−/g, '-');      // the font has no minus sign
   TIPS[(SCARS[k] ? 'scar:' : 'trait:') + k] = {title: nm, what: SCARS[k] ? dot(desc) : `A trait. ${dot(desc)}`, forWhat: SCARS[k] ? 'A scar is for good: it has an upside and a downside.' : 'Part of who they are: it changes how they fight, rest and work.'};
-  if (SCARS[k]) TIPS['trait:' + k] = TIPS['scar:' + k]; }      // (a scar named among a recruit's traits asks for it as a trait: iq-m5-215, the press check)
+  if (SCARS[k]) TIPS['trait:' + k] = TIPS['scar:' + k]; }
+TIPS['trait:rallying'] = {title: 'Rallying Voice', what: `The Guild Master's own trait. ${TRAITS.rallying[1].replace(/^The Guild Master's own: /, '').replace(/^./, c => c.toUpperCase())}`, forWhat: 'Keeps the Company steady in a hard fight: fewer heroes shaken, and a shaken friend near Brann recovers before the next camp.', how: 'Brann carries it from the start; nobody else can have it.'};      // (a scar named among a recruit's traits asks for it as a trait: iq-m5-215, the press check)
 for (const [k, S] of Object.entries(STATS)) TIPS['stat:' + k] = {title: S[0], what: `An affix: ${S[2](S[1]).replace(/^./, c => c.toLowerCase())} at the lowest tier.`, forWhat: 'Higher tiers roll on stronger items; it adds to the hero who wears it.'};
 for (const [k, U] of Object.entries(UNIQUE)) TIPS['unique:' + k] = {title: U[0], what: `A unique power of a legendary or ancestral ${KIND_WORD[U[1]] || U[1]}.`, forWhat: dot(U[2])};
 for (const [k, R] of Object.entries(RECIPES)) TIPS['recipe:' + k] = {title: R.name, what: dot(R.what), forWhat: `Forge work from tier ${R.tier}, about ${R.hours} hours at the anvil.`};

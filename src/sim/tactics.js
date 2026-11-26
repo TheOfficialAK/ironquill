@@ -101,6 +101,9 @@ const ranged = (run, f) => !!kf(run, f).proj;
 /* the back line: the heroes who shoot, cast and heal from behind (and a bard) */
 const backOf = h => isRanged(h) || h.cls === 'cleric';
 /* the leader (1A): the tank standing, else the sharpest hero standing (ties by id) */
+/* Alastair's Battle Counsel (iq-m5-336e, the user's pick): a contract the Company set out on from the hall while he is home
+   is planned a little better, as if the leader were a touch sharper; small and capped */
+export const COUNSEL = {q: .1};
 export function leaderOf(list){ const T = list.filter(isTank).sort(byId)[0]; if (T) return T; return list.slice().sort((a, b) => (b.acumen || 0) - (a.acumen || 0) || byId(a, b))[0] || null; }
 /* how well the leader plans: his acumen, a little less in a black mood */
 const qOf = L => Math.max(0, Math.min(1, ((L.acumen || .6) - ((L.mood || 0) < -.55 ? .05 : 0) - .4)/.5));
@@ -128,7 +131,7 @@ export function heroPlan(run, heroes, near){
   if (!heroes.length || !pool.length){ R.plan = null; R.mark = null; return null; }
   const old = R.plan, due = !old || run.tick - old.tick >= TAC.every || !pool.some(f => f.id === old.focus) || (old.held && old.held.until <= run.t) || (old.regroup && old.regroup.until <= run.t);      // (a passage held or a regroup ends on its second, not at the next rethink)
   if (!due) return old;
-  const L = leaderOf(heroes), q = qOf(L), E = (run.charter && run.charter.edicts) || [], T0 = (run.charter && run.charter.temperament) || run.stance || 'Steady';
+  const L = leaderOf(heroes), q = Math.min(1, qOf(L) + (run.counsel ? COUNSEL.q : 0)), E = (run.charter && run.charter.edicts) || [], T0 = (run.charter && run.charter.temperament) || run.stance || 'Steady';
   const B = heroes.filter(backOf), from = L || heroes[0];
   const sc = new Map(pool.map(f => [f.id, threat(run, f, pool, from, E, q, T0)]));
   const order = pool.slice().sort((a, b) => sc.get(b.id) - sc.get(a.id) || byId(a, b)).map(f => f.id);
