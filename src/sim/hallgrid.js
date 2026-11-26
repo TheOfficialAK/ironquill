@@ -215,7 +215,7 @@ export function buildHall(g, opts){
         rooms[a.id] = {id: a.id, name: a.name, x: a.x + 1, y: a.y + 1, w: a.w - 2, h: a.h - 2, tier: 1, state: 'built', grounds: true, annex: id, yard: true};
         for (const [type, x, y, v] of a.dress || []) putV(type, x, y, v || 0, {}); }
       else if (a.k === 'prop') putV(a.type, a.x, a.y, a.v || 0, {why: 'structure'});
-      else if (a.k === 'row') for (let k = 0; k < a.n; k++) putV(a.type, a.x + k*(a.dx || 0), a.y + k*(a.dy || 0), a.v || 0, {why: 'structure'}); } }
+      else if (a.k === 'row') for (let k = 0; k < a.n; k++) putV(a.type, a.x + k*(a.dx || 0), a.y + k*(a.dy || 0), a.run ? faced((k === a.n - 1 ? 2 : 0) | ((a.run[k % a.run.length] & 3) << 2), 0) : a.v || 0, {why: 'structure'}); } }      /* (a.run: a row laid as one run, each piece told its place and what stands in it, iq-m5-336a) */
   // the rooms, each on its foundation (the great hall last: its ruin is its own)
   for (const [id, f0] of Object.entries(PLN)){
     if (id === 'great') continue;
@@ -300,7 +300,7 @@ export function buildHall(g, opts){
       // spinning wheel, a mending basket and their shelf), at the seat of the guild a kitchen behind a partition. The staff
       // of the Quarter sleep in their own rooms over their work (view/hallmap.js sleepJob)
       const st0 = Math.min(3, stage), hhN = (((g.realm || {}).household || {}).list || []).length;
-      rooms[id].loft = layLoft(b, Math.min(LODGE_BEDS[st0], LODGE_SEEN) + 2, {put, putV, K, side: 'N', keepEast: 2, rows: LODGE_ROWS[st0], doorRows: (B.doors || []).map(q => q[1])});
+      rooms[id].loft = layLoft(b, Math.min(LODGE_BEDS[st0], LODGE_SEEN) + (st0 >= 2 ? 0 : 2), {put, putV, K, side: 'N', keepEast: 2, rows: LODGE_ROWS[st0], doorRows: (B.doors || []).map(q => q[1])});
       const ly = b.y + rooms[id].loft.h, X1 = b.x + b.w - 1, Y1 = b.y + b.h - 1, big = st0 >= 3, CX = big ? b.x + 13 : X1;      // (CX: the common room's east edge)
       for (let x = b.x + 2; x < b.x + b.w - 1; x++) K(x, ly); K(b.x + 1, ly + 1); K(b.x + 2, ly + 1); K(b.x + 1, ly + 2);      // (the walk under the loft's edge and the ladder's foot)
       const rug = (x0, y0, w0, h0) => { for (let y = y0; y < y0 + h0; y++) for (let x = x0; x < x0 + w0; x++) decals.push({c: x, r: y, type: 'd_rug'}); };
@@ -312,9 +312,17 @@ export function buildHall(g, opts){
         putV('armchair', tx + 2*n, ty, faced(1, 1), {}); if (big) putV('armchair', tx - 1, ty, faced(2, 3), {}); }
       // the dresser, the wash corner, their own corner
       putV('dresser', b.x, Y1 - (big ? 3 : 0), faced(0, 3), {}); putV('washstand', b.x + (big ? 1 : 2), Y1, faced(0, 0), {}); put('f_bucket', b.x + (big ? 2 : 3), Y1);
-      { const ox = big ? CX - 3 : b.x + 7, oy = big ? ly + 1 : Y1 - 1; putV('spinwheel', ox, oy, 0, {}); putV('baskets', ox + 1, oy + 1, 0, {}); putV('goodsshelf', big ? CX : X1, oy, faced(0, 1), {}); putV('gearchest', ox + 2, big ? oy + 2 : Y1, faced(0, 0), {}); rug(ox, oy, 2, 2); }
+      { const ox = big ? CX - 3 : b.x + 7, oy = big ? ly + 1 : Y1 - 1; putV('spinwheel', ox, oy, 0, {}); putV('baskets', ox + 1, oy + 1, 0, {}); putV('dresser', big ? CX : X1, oy, faced(0, 1), {}); putV('gearchest', ox + 2, big ? oy + 2 : Y1, faced(0, 0), {}); rug(ox, oy, 2, 2); }
       put('f_barrels', big ? b.x + 4 : b.x + 5, Y1);
       if (big){ putV('loom', b.x + 7, ly + 2, faced(0, 0), {}); putV('armchair', b.x + 9, ly + 3, faced(3, 1), {}); putV('baskets', b.x + 8, ly + 3, 1, {}); rug(b.x + 6, ly + 5, 6, 3); }      // (a loom and its chair by the window, the long rug under the table)
+      if (big){
+        // the second fireside by the partition: a settle and two chairs round a rug, the brazier's warmth between them;
+        // the household's chests along the front wall, a mending basket and a footstool by them (no great bare floor)
+        putV('hisettle', CX - 1, ly + 8, faced(3, 2), {}); putV('armchair', CX - 3, ly + 7, faced(1, 1), {}); putV('hearthchair', CX - 3, ly + 9, faced(0, 3), {}); rug(CX - 2, ly + 7, 2, 3);
+        put('f_brazier_stone', CX - 2, ly + 8, {light: 'hearth'}); putV('baskets', CX, ly + 7, 2, {});
+        for (const x of [b.x + 6, b.x + 8]) putV('gearchest', x, Y1, faced(0, 0), {}); put('f_stool', b.x + 7, Y1);
+        put('f_table', CX - 2, ly + 4); putV('chair', CX - 1, ly + 4, faced(2, 1), {}); putV('chair', CX - 2, ly + 3, faced(0, 0), {}); putV('pot', CX, ly + 3, 2, {}); rug(CX - 3, ly + 3, 3, 3);      // (a small table for cards and mending by the partition)
+        putV('washline', CX + 3, Y1 - 1, 0, {}); }      // (the household's washing hung by the kitchen's warmth)
       if (big){
         // the kitchen behind a partition with a doorway: its range on the east wall, the pot, the bread table, kegs, a stool
         // and its own table, sacks and the woodstack (the lodge's back door opens into it)
@@ -549,13 +557,25 @@ export const LODGE_BEDS = [0, 6, 18, 40];
 export const LODGE_SEEN = 16;
 export const lodgeFoot = stage => Object.assign({}, GROUNDS_B.lodge, LODGE_FEET[Math.max(1, Math.min(3, stage | 0))]);
 export function layLoft(b, n, o){ const rows = Math.max(1, o.rows || 1), D = LOFT.deep*rows, w = b.w - (o.keepEast || 0), lx = o.ladder != null ? o.ladder : b.x + 1, out = {x: b.x, y: b.y, w, h: D, rows, beds: [], decks: [], ladder: null, drawn: 0};
-  // (rows: pallets two cells long laid head to foot from the back wall, the boards one deck; posts under every row's front, the
-  // rail along the front row's edge only: look bit 3 an inner row, view/propart.js loftBase)
-  for (let k = 0; k < rows; k++){ const y = b.y + LOFT.deep*k, inner = k < rows - 1 ? 8 : 0;
-    const wk = o.doorRows && !o.doorRows.some(r => r >= y && r < y + LOFT.deep) ? b.w : w;      // (a row clear of the door's way runs on to the east wall)
-    for (let x = b.x; x < b.x + wk; x++){ const look = ((x*7 + y*3) >>> 0) % 4;
-      if (!(x === lx && k === rows - 1) && out.beds.length < n && o.put('f_bunk', x, y + 1, {m3: 'loftbed', m3dir: [0, -1], m3v: look | inner | 16})){ out.beds.push({x, y}); continue; }      /* (head to the loft's front edge, the sleeper's face to the room, iq-m5-336a: look bit 4) */
-      if (o.putV('loftdeck', x, y, faced((((x*5) % 4) << 1 | (x & 1)) | inner, 3), {why: 'structure'})) out.decks.push({x, y}); } }
+  // laid as one piece of joinery (the user, 26 Nov: no single cell copied along): every cell told its place in the run (view/
+  // propart.js loftRun): a post every third cell and at the ends, the rail plain with balusters by the ladder and a gap where it
+  // lands; the beds in twos and threes with a chest, a basket under the pegs or a curtain between the groups while the
+  // cells allow, each bed its own cover, make and things by it
+  const hs = (x, y, k) => ((x*73856093) ^ (y*19349663) ^ (k*83492791)) >>> 0, GROUPS = [3, 2, 3, 3, 2], ITEMS = [3, 1, 2, 3, 1, 2];
+  let need = n, g = 0, gi = 0, si = 0;
+  const cellsLeft = []; for (let k = 0; k < rows; k++){ const y = b.y + LOFT.deep*k; cellsLeft.push(o.doorRows && !o.doorRows.some(r => r >= y && r < y + LOFT.deep) ? b.w : w); }
+  let left = cellsLeft.reduce((a, c) => a + c, 0) - 1;      // (the ladder's cell never holds a bed)
+  for (let k = 0; k < rows; k++){ const y = b.y + LOFT.deep*k, inner = k < rows - 1, wk = cellsLeft[k], x1 = b.x + wk - 1;
+    for (let x = b.x; x <= x1; x++){ const i = x - b.x, front = !inner, ladder = x === lx && front;
+      const post = i % 3 === 0 || x === x1, rail = inner ? 3 : ladder ? 2 : Math.abs(x - lx) === 1 ? 1 : 0, kit = hs(x, y, 1) % 7;
+      const run = (x & 1) | ((kit < 4 ? kit : 7) << 1) | (inner ? 16 : 0) | (post ? 32 : 0) | (rail << 6);
+      if (!ladder) left--;
+      const sep = g >= GROUPS[gi % GROUPS.length] && need > 0 && left >= need;      // (room to spare: a gap between two groups)
+      if (!ladder && !sep && need > 0){ const h = hs(x, y, 2), nb = out.beds.length, look = (kit < 3 ? kit : 3) | (inner ? 4 : 0) | (post ? 8 : 0) | (rail << 4) | ((h & 3) << 6) | ([1, 3, 0, 2, 3, 1, 2, 0][(nb + (y & 3)) % 8] << 8);
+        if (o.put('f_bunk', x, y + 1, {m3: 'loftbed', m3dir: [0, -1], m3v: look})){ out.beds.push({x, y}); need--; g++; continue; } }
+      if (sep){ g = 0; gi++; }
+      const it = sep ? ITEMS[si++ % ITEMS.length] : 0;
+      if (o.putV('loftdeck', x, y, faced(run | (it << 8), 3), {why: 'structure'})) out.decks.push({x, y}); } }
   const y = b.y;
   if (o.putV('deckladder', lx, y + D, 0, {why: 'structure'})){ out.ladder = {x: lx, y: y + D}; out.foot = [lx + .5, y + D + 1.2]; out.top = [lx + .5, y + D - .5]; o.K(lx, y + D + 1); }
   out.drawn = out.beds.length; out.above = Math.max(0, n - out.drawn); return out; }
@@ -604,7 +624,7 @@ export const ROOM_GROW = {
     {t: 2, id: 'infirmary_herbs', k: 'yard', x: 82, y: 25, w: 10, h: 8, name: 'Herb garden', gate: [[82, 31], [83, 32]], fk: 'sand', rows: true, fence: 'f_fence_u',
       dress: [['herbtable', 90, 26, 0], ['f_bench', 86, 26, 0], ['f_well', 90, 30, 0]]},
     {t: 3, id: 'infirmary_ward', k: 'wing', x: 80, y: 34, w: 8, h: 10, svc: 'g_ward', name: 'Ward wing', join: [[80, 41], [80, 42]]},
-    {t: 4, k: 'row', type: 'cloisterbay', x: 81, y: 33, n: 7, dx: 1},
+    {t: 4, k: 'row', type: 'cloisterbay', x: 81, y: 33, n: 7, dx: 1, run: [0, 1, 0, 3, 2, 1, 0]},
     {t: 5, id: 'infirmary_bath', k: 'wing', x: 82, y: 43, w: 6, h: 5, svc: 'g_bathwing', name: 'Bath house', join: [[84, 43], [85, 43]]}]},
   // the forge: II a second hearth outside, III a covered work yard, IV a charcoal store (and its bigger chimney, the view's),
   // V a foundry wing with a crane
@@ -618,7 +638,7 @@ export const ROOM_GROW = {
   // the armoury: II racks under an awning by its door, III a stone storey (the view's), IV a barred store, V a gallery of arms
   // over the door (the view's)
   armoury: {adds: [
-    {t: 2, k: 'prop', type: 'armsawning', x: 80, y: 58}, {t: 2, k: 'prop', type: 'armsawning', x: 86, y: 58},
+    {t: 2, k: 'prop', type: 'armsawning', x: 80, y: 58}, {t: 2, k: 'prop', type: 'armsawning', x: 86, y: 58, v: 1},
     {t: 4, id: 'armoury_store', k: 'wing', x: 87, y: 50, w: 6, h: 6, svc: 'g_armstore', name: 'Barred store', join: [[87, 52], [87, 53]]}]}};
 /* a room's own footprint at tier t (null: its PLAN foot) */
 export function growOf(id, t){ const G0 = ROOM_GROW[id]; if (!G0 || !G0.feet || !PLAN[id]) return null; let f = null;

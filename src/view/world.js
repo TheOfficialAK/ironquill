@@ -43,7 +43,7 @@ const TREEY = new Set(['f_oak', 'f_tree', 'f_tree2', 'f_birch', 'f_poplar', 'f_s
 import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
 import { rigDraw, ANIM, figureStill, viewFor } from './rig.js';
 import { gaitOf, depthOf, posOf, leanOf, useKey } from './steady.js';
-import { LIE, BED_LAY } from './bedlay.js';      // how a sleeper lies in a bed (iq-m5-285)      // steady figures in towns, the hall and camp (iq-m5-083)
+import { LIE, BED_LAY, loftCover } from './bedlay.js';      // how a sleeper lies in a bed (iq-m5-285)      // steady figures in towns, the hall and camp (iq-m5-083)
 import { GREAT_LOOK, GREAT_K, OLD_LOOK, CROWN_AT, headDrop, PROP, familyOf, GAITS, SIT_WORK, FIGHT_SLOW, FIGHT_FX } from './rigdata.js';      // the monsters' great forms and the old looks redrawn (iq-m5-080)
 import { drawRock, rockLook, ROCK } from './rockart.js';
 import { UNITLIGHT, beginUnitLight, sampleFeet, notePerson, noteCover, covers as coversOne, finishUnitLight } from './unitlight.js';      // a person lit as a whole by the light where they stand (iq-m5-113)
@@ -384,7 +384,7 @@ export class WorldView {
     const still = PROP.on ? figureStill(layers) : null, tall = 31 - ((PROP.on && PROP.cuts[familyOf(layers)]) || []).length, d0 = Math.hypot(fx0 - hx, fy0 - hy) || 1, k = Math.min(1, tall/d0), fx = hx + (fx0 - hx)*k, fy = hy + (fy0 - hy)*k;      // (the sturdier figure, iq-m5-137: its head on the pillow, its feet where they reach, never past the foot)
     if (still){ const L = lyingOf(still, ang); g.drawImage(L.cv, Math.round(fx) - L.o, Math.round(fy) - L.o); } else { g.save(); g.translate(Math.round(fx), Math.round(fy)); g.rotate(ang); g.scale(.62, 1); for (const n of layers) spr(g, n, 0, 0, false); g.restore(); }      /* (seen from above, lying: narrower across the shoulders) */
     if (b.type === 'couch') return;      // on the masseur's couch: a towel, no blanket
-    const c = BL[b.look % BL.length], px = -b.dy*BED_LAY.half, py = b.dx*BED_LAY.half, q = (u, w, z) => { const [x, y] = S(b.cx + b.dx*u + px*w, b.cy + b.dy*u + py*w); return [x, y - z]; };
+    const c = b.type === 'loftbed' ? loftCover(b.look)[1] : BL[b.look % BL.length], px = -b.dy*BED_LAY.half, py = b.dx*BED_LAY.half, q = (u, w, z) => { const [x, y] = S(b.cx + b.dx*u + px*w, b.cy + b.dy*u + py*w); return [x, y - z]; };
     const [u0, u1] = b.blanket || BED_LAY.blanket, top = lie + 3, P = [q(u0, -1, top), q(u0, 1, top), q(u1, 1, top - 1), q(u1, -1, top - 1)];      /* (the blanket after the body: over them from the chest down, view/bedlay.js) */
     g.fillStyle = c; crispFill(g, P);
     g.fillStyle = shadeHex(c, [20, 16, 34], .22); crispFill(g, [P[1], P[2], q(u1, 1, top - 4), q(u0, 1, top - 3)]);      /* its fold down the far side, the blanket's own side in shade */

@@ -17,3 +17,8 @@ export const sleeperKey = b => b.cx + b.cy + (b.after != null ? b.after : BED_LA
 /* where the sleeper lies, in cells: the head on the pillow, the feet towards the foot, the blanket's four corners */
 export function lieLine(b){ const at = u => [b.cx + b.dx*u, b.cy + b.dy*u], px = -b.dy*BED_LAY.half, py = b.dx*BED_LAY.half, q = (u, w) => [b.cx + b.dx*u + px*w, b.cy + b.dy*u + py*w], [u0, u1] = b.blanket || BED_LAY.blanket;
   return {head: at(BED_LAY.head), foot: at(BED_LAY.foot), blanket: [q(u0, -1), q(u0, 1), q(u1, 1), q(u1, -1)], z: (LIE[b.type] || 12)}; }
+/* the loft's pallets each their own cover (iq-m5-336a): by the bed's make (look bits 6-7) and its colour (8-9), the model's
+   material (view/propart.js loftbed) and the blanket laid over its sleeper (view/world.js sleeper) the same */
+export const LOFT_COVER = [[['cred', '#844034'], ['ochre', '#d8ae54'], ['green', '#6eaa56'], ['navy', '#3e5288']], [['russet', '#a05c3a'], ['teal', '#46928c'], ['cpurple', '#644e70'], ['blue', '#5e8ccc']],
+  [['olive', '#86844a'], ['crimson', '#bc3c4c'], ['cblue', '#4a5870'], ['saffron', '#f4c050']], [['ccream', '#9a9284'], ['cochre', '#8e6838'], ['cgreen', '#4c6240'], ['cred', '#844034']]];
+export const loftCover = look => LOFT_COVER[(look >> 6) & 3][(look >> 8) & 3];

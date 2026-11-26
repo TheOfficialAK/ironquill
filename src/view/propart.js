@@ -652,18 +652,40 @@ function hullOf(near, o){ const s = [], {L, B, bow, stern, side} = o, x1 = stern
    boards (a grown man walks under it), its front beam and posts at x 1.82, the rail along its front on balusters; under its
    back the storage by v (bits 1-2) */
 export const LOFT_Z = 34;
-function loftBase(s, v, bed){ const Z = LOFT_Z, m = v % 2 ? 'wood' : 'oak', k = (v >> 1) & 3, inner = (v & 8) !== 0, n0 = s.length;      /* (inner: a row behind the front one, no rail, iq-m5-336a) */
-  s.push(box(0, 0, Z - 2.4, 1.96, 1, Z, 'wood'), box(0, .02, Z - 5, 1.96, .1, Z - 2.4, m, {noLine: true}), box(0, .9, Z - 5, 1.96, .98, Z - 2.4, m, {noLine: true}));      // the boards on their joists
-  s.push(box(1.82, 0, Z - 6, 1.96, 1, Z - 2.4, m));      // the beam across the front
-  for (const y of [.02, .86]) s.push(box(1.82, y, 0, 1.96, y + .12, Z - 6, m), box(1.78, y, Z - 9, 1.82, y + .12, Z - 6, m, {noLine: true}));      // the posts and their brackets
-  if (!inner){ s.push(box(1.86, 0, Z + 8.6, 1.98, 1, Z + 9.8, m), box(1.86, 0, Z, 1.98, 1, Z + .8, m, {noLine: true}));      // the rail and its foot
-    for (const y of [.1, .34, .58, .82]) s.push(cyl(1.92, y + .04, .035, Z + .8, Z + 8.6, m, {noLine: true})); }      // the balusters
+import { LOFT_COVER } from './bedlay.js';
+/* the loft as one piece of joinery (iq-m5-336a, the user, 26 Nov: "too many single cell designs simply copied across"):
+   each cell knows its place in the run (layLoft, sim/hallgrid.js), so the posts stand where a joiner would set them (every
+   third cell and at the ends, set back under the beam, braced up to it on a pad stone), the beam runs the front unbroken,
+   the boards run lengthways with their butt joints staggered and a few worn, the rail a plain one with a newel over each
+   post, balusters only by the ladder and a gap where it lands. o: {stag, k (under the deck: 0-3 a kit, else bare), inner,
+   post, rail (0 plain, 1 balusters, 2 the ladder's gap, 3 none), flip (a pallet's frame, head to the front)} */
+const LOFT_SCUFF = ['oak', 'wood', 'oak', 'newwood', 'wood'];
+function loftBase(s, o){ const Z = LOFT_Z, n0 = s.length;
+  for (let i = 0; i < 5; i++){ const x0 = .02 + i*.39, x1 = x0 + .37, m = ((i + o.stag) % 2) ? 'wood' : ((i*3 + o.stag + o.k) % 7 === 0 ? 'newwood' : 'oak');      // the boards, lengthways
+    if ((i + o.stag) % 3 === 0){ const jy = .3 + ((i*7 + o.stag*3) % 5)*.1; s.push(box(x0, 0, Z - 2.4, x1, jy - .01, Z, m), box(x0, jy + .01, Z - 2.4, x1, 1, Z, LOFT_SCUFF[(i + o.k + 1) % 5])); }
+    else s.push(box(x0, 0, Z - 2.4, x1, 1, Z, m)); }
+  s.push(box(0, .44, Z - 5.4, 1.96, .56, Z - 2.4, 'oak', {noLine: true}));      // a joist across under them
+  s.push(box(1.66, 0, Z - 8, 1.96, 1, Z - 2.4, 'oak'));      // the beam along the front, unbroken from cell to cell
+  if (o.post){ s.push(box(1.66, .4, 1, 1.88, .6, Z - 8, 'oak'), box(1.62, .36, 0, 1.92, .64, 1.2, 'stone'));      // a stout post on its pad stone
+    s.push(rod([1.77, .46, Z - 18], [1.77, .06, Z - 8.5], .7, 'oak'), rod([1.77, .54, Z - 18], [1.77, .94, Z - 8.5], .7, 'oak')); }      // braced up to the beam both ways
+  if (!o.inner && o.rail !== 3){
+    if (o.rail !== 2) s.push(box(1.82, 0, Z + 8.2, 1.98, 1, Z + 10.2, 'oak'), box(1.86, 0, Z + 4, 1.96, 1, Z + 5.2, 'oak'));      // the top rail and its middle rail
+    if (o.post || o.rail === 2) for (const y of o.rail === 2 ? [.04, .96] : [.5]) s.push(box(1.84, y - .07, Z, 1.98, y + .07, Z + 11, 'oak'), box(1.83, y - .09, Z + 11, 1.99, y + .09, Z + 12, 'oak'));      // a newel over the post, two by the ladder's gap
+    if (o.rail === 1) for (const y of [.25, .5, .75]) s.push(cyl(1.92, y, .035, Z + .8, Z + 8.6, 'oak', {noLine: true})); }      // turned balusters by the ladder only
+  const k = o.k, m = 'oak';
   if (k === 0){ s.push(box(.1, .14, 0, .78, .86, 8, 'oak'), box(.09, .13, 6.6, .79, .87, 7.4, 'iron', {noLine: true}), ell(1.12, .32, 4, .22, .18, 4.2, 'rope'), ell(1.12, .7, 3.6, .2, .18, 3.8, 'straw')); }      // a chest and sacks
   else if (k === 1){ s.push(box(.06, .1, 0, .4, .9, 22, m)); for (const z of [7, 14.5, 22]) s.push(box(.06, .1, z - 1, .46, .9, z, m)); for (const [y, z] of [[.24, 7], [.5, 7], [.74, 14.5], [.32, 14.5], [.6, 22]]) s.push(cyl(.26, y, .08, z, z + 4.2, (y*10 | 0) % 2 ? 'clay' : 'pale')); }      // shelves of crocks
   else if (k === 2){ for (const y of [.28, .72]) s.push(cyl(.34, y, .2, 0, 11, 'oak'), cyl(.34, y, .21, 2.4, 3.4, 'iron', {noLine: true}), cyl(.34, y, .21, 8, 9, 'iron', {noLine: true})); }      // barrels
-  else { s.push(box(.1, .14, 0, .66, .6, 6, 'wood'), box(.14, .2, 6, .58, .54, 10.4, 'oak'), box(.1, .62, 0, .7, .9, 5, 'wood')); s.push(cyl(1.1, .5, .16, 0, 2.6, 'rope', {cut: [cyl(1.1, .5, .07, -1, 4, 'rope')]})); }      // boxes and a coil of rope
-  if (bed === 2) for (let i = n0; i < s.length; i++) s[i] = flipX2(s[i]);      // (a pallet laid head to the front: the deck's front at its head)
+  else if (k === 3){ s.push(box(.1, .14, 0, .66, .6, 6, 'wood'), box(.14, .2, 6, .58, .54, 10.4, 'oak'), box(.1, .62, 0, .7, .9, 5, 'wood')); s.push(cyl(1.1, .5, .16, 0, 2.6, 'rope', {cut: [cyl(1.1, .5, .07, -1, 4, 'rope')]})); }      // boxes and a coil of rope
+  else if (!o.post) s.push(o.stag ? ell(.4, .3 + o.rail*.1, 2.4, .2, .16, 2.4, 'straw') : cyl(.36, .62, .12, 0, 5, 'clay'));      // (between posts something stored on the floor under it, never a span hung on nothing: a sack or a crock)
+  if (o.flip) for (let i = n0; i < s.length; i++) s[i] = flipX2(s[i]);      // (a pallet laid head to the front: the deck's front at its head)
 }
+/* a loft cell's place in the run from its look (layLoft): bits 0 stagger, 1-3 under the deck, 4 an inner row, 5 a post,
+   6-7 the rail */
+const loftRun = v => ({stag: v & 1, k: (v >> 1) & 7, inner: (v & 16) !== 0, post: (v & 32) !== 0, rail: (v >> 6) & 3});
+/* a pallet's place in ten bits (it is drawn turned, so its look keeps ten): 0-1 under the deck (3 bare), 2 an inner row, 3 a post,
+   4-5 the rail, 6-7 the bed's make, 8-9 its cover's colour (view/bedlay.js loftCover) */
+const bedRun = v => ({stag: (v >> 8) & 1, k: (v & 3) === 3 ? 7 : v & 3, inner: (v & 4) !== 0, post: (v & 8) !== 0, rail: (v >> 4) & 3});
 /* a solid mirrored end to end along x over a two-cell piece (the loft's frame turned for a pallet laid head to the front) */
 function flipX2(q){ return mirror(q, 0, 2); }
 export const MODELS = {
@@ -2433,10 +2455,32 @@ export const MODELS = {
      boxes with a coil of rope. loftbed: the same with a low pallet bed on its boards (its mattress at LIE.loftbed, view/bedlay.js),
      head to the wall. deckladder: a ladder from the floor a pace out up to the loft's front edge (its top at -y). A person on it is
      drawn at its height (view/hallmap.js loftStep; view/world.js e.lift) */
-  loftdeck: (v) => { const s = []; loftBase(s, v, 0); return {w: 2, h: 1, solids: s, dims: {deck: LOFT_Z}}; },
-  loftbed: (v) => { const s = [], Z = LOFT_Z, B = ['blue', 'red', 'green', 'ochre'][v & 3]; loftBase(s, (v & 8) | ((v & 3) << 1), v & 16 ? 2 : 1);
-    s.push(box(.14, .12, Z, 1.76, .88, Z + 2.2, 'oak'), box(.16, .14, Z + 2.2, 1.74, .86, Z + 4.6, 'straw'), ell(.36, .5, Z + 5.4, .14, .24, 1.8, 'cloth'));      // the pallet, its mattress and pillow
-    s.push(box(.66, .13, Z + 4.1, 1.74, .87, Z + 5.6, B), box(.62, .13, Z + 4.2, .72, .87, Z + 5.9, 'cream'), box(1.74, .13, Z + 1.6, 1.76, .87, Z + 5.6, B, {noLine: true}));      // the blanket over its foot
+  loftdeck: (v) => { const s = [], Z = LOFT_Z, o = loftRun(v), it = (v >> 8) & 3; loftBase(s, o);
+    // what stands on the boards between the household's beds (bits 8-9): a chest at the wall, a basket under clothes on pegs, a screen
+    if (it === 1) s.push(box(.12, .18, Z, .7, .82, Z + 6.4, 'oak'), box(.11, .17, Z + 5, .71, .83, Z + 5.8, 'iron', {noLine: true}), box(.11, .46, Z + 3, .13, .54, Z + 4.4, 'iron', {noLine: true}), ell(1.1, .5, Z + 1.6, .2, .16, 1.6, 'cream'));
+    else if (it === 2){ s.push(cyl(.5, .5, .2, Z, Z + 5, 'osier'), ell(.5, .5, Z + 5.4, .16, .16, 1.4, 'cblue'), box(.02, .08, Z + 18, .08, .92, Z + 19.4, 'oak'));
+      for (const [y, c, h] of [[.24, 'cred', 9], [.52, 'cream', 7], [.78, 'olive', 10]]) s.push(cyl(.06, y, .03, Z + 18, Z + 19, 'oak', {noLine: true}), box(.03, y - .09, Z + 18 - h, .11, y + .09, Z + 18.2, c)); }
+    else if (it === 3){ for (const x of [.1, 1.7]) s.push(cyl(x, .5, .04, Z, Z + 15, 'oak')); s.push(box(.1, .47, Z + 14.2, 1.7, .53, Z + 15.2, 'oak', {noLine: true}));
+      const cs = ((v >> 1) & 1) ? 'cochre' : 'ccream', cd = ((v >> 1) & 1) ? 'russet' : 'canvas'; for (let q = 0; q < 6; q++){ const x0 = .14 + q*.26, dy = (q % 2) ? .04 : 0; s.push(box(x0, .46 + dy, Z + 1.6, x0 + .26, .52 + dy, Z + 14.2, q % 2 ? cd : cs, {noLine: q > 0})); } }      // a curtain on its pole between two groups of beds
+    return {w: 2, h: 1, solids: s, dims: {deck: Z}}; },
+  /* a pallet on the loft, each its own (its look, bedRun: its place in the run, the bed's make and its cover; the makes:
+     a pallet frame with the blanket folded back, a straw tick on the boards under a patched quilt, a pallet with the quilt
+     pulled up and a spare folded at its foot, a pallet under a plain sheet and a rug; what is by it from the three: nothing, a
+     stool with a candle stub, clothes folded on its foot, a bundle and shoes). Its mattress at LIE.loftbed, head to the front */
+  loftbed: (v) => { const s = [], Z = LOFT_Z, o = bedRun(v); o.flip = true; loftBase(s, o);
+    const lc = LOFT_COVER[(v >> 6) & 3], B = lc[(v >> 8) & 3][0], B2 = lc[((v >> 8) + 2) & 3][0], st = (v >> 6) & 3, ex = ((v >> 6) + (v >> 8) + (v & 3)) & 3;
+    const w = [.3, .34, .32, .3][st], y0 = .5 - w + (st === 1 ? .04 : 0), y1 = .5 + w - (st === 3 ? .02 : 0);      // (a little gap on either side: the boards seen between the beds)
+    if (st === 1) s.push(box(.14, y0, Z, 1.76, y1, Z + 4.6, 'straw'), box(.14, y0 + .02, Z + 4.6, 1.76, y0 + .06, Z + 4.7, 'cream', {noLine: true}));      // a straw tick laid on the boards
+    else s.push(box(.14, y0, Z, 1.76, y1, Z + 2.2, (v >> 8) & 1 ? 'oak' : 'wood'), box(.16, y0 + .02, Z + 2.2, 1.74, y1 - .02, Z + 4.6, 'straw'));      // the pallet and its mattress
+    s.push(ell(.36, .5, Z + 5.4, .14, w*.72, 1.8, st === 3 ? 'ccream' : 'cloth'));      // the pillow
+    if (st === 0) s.push(box(.66, y0, Z + 4.1, 1.74, y1, Z + 5.6, B), box(.6, y0, Z + 4.2, .76, y1, Z + 6.6, B), box(.62, y0 + .02, Z + 6.6, .74, y1 - .02, Z + 7, 'cream', {noLine: true}));      // the blanket thrown back in a roll
+    else if (st === 1) for (let q = 0; q < 4; q++){ const xa = .66 + q*.27; s.push(box(xa, y0, Z + 4.1, xa + .27, .5, Z + 5.6, q % 2 ? B : B2, {noLine: true}), box(xa, .5, Z + 4.1, xa + .27, y1, Z + 5.6, q % 2 ? B2 : B, {noLine: true})); }      // a quilt of patches
+    else if (st === 2) s.push(box(.66, y0, Z + 4.1, 1.74, y1, Z + 5.6, B), box(1.46, y0 + .04, Z + 5.6, 1.72, y1 - .04, Z + 7.4, B2), box(.62, y0, Z + 4.2, .72, y1, Z + 5.9, 'cream'));      // the quilt pulled up, a spare folded at its foot
+    else s.push(box(.66, y0, Z + 4.1, 1.74, y1, Z + 5.6, 'ccream'), box(1.2, y0 - .02, Z + 4.4, 1.74, y1 + .02, Z + 5.8, B));      // a plain sheet and a rug over the legs
+    const side = y0 > .2 ? y0 - .16 : y1 + .02;
+    if (ex === 1) s.push(cyl(.5, side + .07, .07, Z, Z + 5, 'wood'), cyl(.5, side + .07, .025, Z + 5, Z + 6.6, 'pale', {noLine: true}));      // a stool with a candle stub
+    else if (ex === 2) s.push(box(1.5, y0 + .06, Z + 5.6, 1.72, y1 - .06, Z + 6.8, lc[((v >> 8) + 1) & 3][0]));      // clothes folded on its foot
+    else if (ex === 3) s.push(ell(1.62, side + .07, Z + 1.6, .12, .08, 1.6, 'canvas'), box(1.3, side, Z, 1.42, side + .12, Z + 1.2, 'leather', {noLine: true}));      // a bundle and shoes
     return {w: 2, h: 1, solids: s, dims: {deck: Z, lie: Z + 5.6, long: (1.76 - .14)*K}}; },
   deckladder: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [], top = LOFT_Z + 7, foot = .9, head = -.02;
     for (const x of [.26, .74]) s.push(rod([x, foot, 0], [x, head, top], .9, m));
@@ -2467,13 +2511,17 @@ export const MODELS = {
     for (const x of [.08, 1.8]) s.push(box(x, .74, 0, x + .12, .86, Z, 'oak'), box(x, .06, 0, x + .12, .18, Z + 6, 'oak'));
     s.push(pent(-.06, -.06, 2.06, 1.06, Z + 8, Z - 1, 'y', 'slate'), box(0, .06, Z + 4, 2, .18, Z + 6, 'oak'));
     s.push(box(.2, .2, 0, 1.8, .4, 2, 'oak'), box(.2, .22, 17, 1.8, .34, 18.4, 'oak'), box(.2, .22, 7, 1.8, .34, 8.4, 'oak', {noLine: true}));      // the rack's foot and rails
-    for (let k = 0; k < 6; k++){ const x = .32 + k*.26; s.push(rod([x, .3, 1.6], [x + .02, .3, 27 + (k % 2)*2], .6, 'oak', {noLine: true}), cone(x + .02, .3, .05, 0, 27 + (k % 2)*2, 31 + (k % 2)*2, 'steel', {noLine: true})); }      // the polearms and their heads
+    if ((v & 1023) % 2 === 0) for (let k = 0; k < 6; k++){ const x = .32 + k*.26; s.push(rod([x, .3, 1.6], [x + .02, .3, 27 + (k % 2)*2], .6, 'oak', {noLine: true}), cone(x + .02, .3, .05, 0, 27 + (k % 2)*2, 31 + (k % 2)*2, 'steel', {noLine: true})); }
+    else { for (let k = 0; k < 4; k++){ const x = .36 + k*.36; s.push(rod([x, .3, 1.6], [x, .3, 15], .8, 'oak', {noLine: true}), box(x - .04, .27, 15, x + .04, .33, 21, 'steel', {noLine: true})); } s.push(box(.3, .5, 0, 1.7, .84, 7, 'oak'), box(.4, .56, 7, .9, .8, 8.4, 'iron')); }      /* (the second awning its own: swords on the rack and a mending bench, iq-m5-336a) */      // the polearms and their heads
     for (const x of [.5, 1.1, 1.6]) s.push(cyl(x, .16, .17, 19, 20.2, ['red', 'blue', 'ochre'][(x*10 | 0) % 3], {noLine: true}));      // shields on the back rail (seen as discs)
     return {w: 2, h: 1, solids: s}; },
-  cloisterbay: (v) => { const s = [], Z = 26;
-    for (const x of [.08, .82]) s.push(cyl(x + .05, .8, .07, 0, Z - 6, 'stone'), box(x - .02, .72, Z - 6, x + .14, .88, Z - 4, 'pale'));      // the columns and their capitals
-    s.push(box(.08, .72, Z - 4, .96, .88, Z + 1, 'stone', {cut: [cyl(.52, .8, .3, -1, Z - 4, 'stone')]}));      // the arch over them
+  cloisterbay: (v) => { const s = [], Z = 26, lv = v & 1023, end = (lv & 2) !== 0, k = (lv >> 2) & 3;      /* (a run, iq-m5-336a: a column at each bay's west, one more at the last; bits 2-3 what stands under it) */
+    for (const x of end ? [.08, .92] : [.08]) s.push(cyl(x + .02, .8, .07, 0, Z - 6, 'stone'), box(x - .06, .72, Z - 6, x + .1, .88, Z - 4, 'pale'));      // the columns and their capitals
+    s.push(box(0, .72, Z - 4, 1, .88, Z + 1, 'stone', {cut: [cyl(.5, .8, .34, -1, Z - 4, 'stone')]}));      // the arch over the bay, joined to the next
     s.push(box(0, .06, 0, 1, .14, Z + 8, 'stone', {noShadow: true}), pent(-.02, 0, 1.02, 1, Z + 9, Z, 'y', 'slate'));      // its back wall's coping and the slates
+    if (k === 1) s.push(box(.2, .2, 0, .8, .4, 4.6, 'stone'));      // a stone seat at the back wall
+    else if (k === 2) s.push(cyl(.5, .3, .14, 0, 5, 'clay'), sph(.5, .3, 8, 4, 'leaf'));      // a tub of bay
+    else if (k === 3) s.push(cyl(.5, .4, .02, Z - 8, Z - 2, 'iron', {noLine: true}), box(.45, .35, Z - 12, .55, .45, Z - 8, 'lampglass'));      // a lantern hung in the arch
     return {w: 1, h: 1, solids: s}; },
   /* the third batch's buildings (iq-m5-189), dressed with the things of their trades, each built as the real thing is:
      - a gem-cutter's bench: the bench on its legs, the flat lap turning on its spindle, the treadle below and its drive
