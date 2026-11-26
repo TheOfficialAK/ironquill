@@ -256,6 +256,7 @@ export function* paintModelSteps(md){
     const x = P[0]/K, y = P[1]/K, z = P[2];
     if (m.tex === 'flowers' && n[2] > .6 && hh(Math.floor(x*16), Math.floor(y*16), 11) < .42){ const c = FLOWERS[Math.floor(hh(Math.floor(x*16/2), Math.floor(y*16/2), 5)*FLOWERS.length)]; buf[i] = pack(c[0]*(li < 2 ? 1 : .82), c[1]*(li < 2 ? 1 : .82), c[2]*(li < 2 ? 1 : .82)); lvl[i] = li; continue; }
     if (s.dots && hh(Math.floor(x*16/1.5), Math.floor(y*16/1.5) + Math.floor(z/1.5)*7, 13) < s.dots[1]){ const c = MAT[s.dots[0]].r[li < 2 ? 1 : 2]; buf[i] = pack(...c); lvl[i] = li; continue; }
+    if (md.snowcap && n[2] > .62 && !s.noSnow && s.m !== 'water' && hh(Math.floor(x*16/4), Math.floor(y*16/4) + Math.floor(z/3)*5, 17) < .94){ const c = MAT.snow.r[li < 2 ? 1 : li < 3 ? 2 : 3]; buf[i] = pack(...c); lvl[i] = li; continue; }      // snow lying on it (iq-m5-336k)
     li = Math.max(0, Math.min(4, texIdx(m, x, y, z, n, li, sd))); lvl[i] = li; buf[i] = pack(...m.r[li]); }
   // the outline: the edge of the silhouette darkest, a nearer part's edge over a farther one a step darker
   const out = new Uint32Array(buf);
@@ -3290,8 +3291,9 @@ export function art(type, v, cond, season, pose){ const g = artSteps(type, v, co
 /* the same, a slice at a time (artSteps yields while it paints; done, it returns the painting, cached as art's) */
 export function* artSteps(type, v, cond, season, pose){ v = v | 0; const season0 = season; pose = pose | 0; type = modelOf(type); const off = unlitOf(season); if (off) season = season.replace(UNLIT, '') || null;
   const c = cond === 'burned' || cond === 'ruined' ? cond : '', cin = season === 'cinder', se = !cin && season && SEASONAL.has(type) && season !== 'summer' ? season : '';
-  const k = artKey(type, v) + (c ? ':' + c : '') + (se ? '~' + se : '') + (cin ? '#c' : '') + (off ? '!u' : '') + (pose ? '%' + pose : ''); let A = ART.get(k);      /* (an animal's pose at its ease, iq-m5-324) */      // one painting per look and turn, however the variant says it
-  if (!A){ const lk = lookOf(v), md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c, pose); md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (se) md.solids = seasonal(md.solids, se, md.seed); if (cin) md.solids = cindered(md.solids, CLOTHED.has(type)); if (off) md.solids = unlit(md.solids, type);
+  const nb = noBloom(type, v, season), cap = snowCapped(type, season, c);
+  const k = artKey(type, v) + (c ? ':' + c : '') + (se ? '~' + se : '') + (cin ? '#c' : '') + (off ? '!u' : '') + (pose ? '%' + pose : '') + (nb ? '^g' : '') + (cap ? '*s' : ''); let A = ART.get(k);      /* (an animal's pose at its ease, iq-m5-324) */      // one painting per look and turn, however the variant says it
+  if (!A){ const lk = lookOf(v), md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), c, pose); md.seed = hashSeed(type, lk); if (c) md.solids = aged(md.solids, c, md.seed, md.w, md.h); if (nb) md.solids = unbloomed(md.solids); if (se) md.solids = seasonal(md.solids, se, md.seed); if (cin) md.solids = cindered(md.solids, CLOTHED.has(type)); if (off) md.solids = unlit(md.solids, type); if (cap) md.snowcap = true;
     turnModel(md, rotOf(type, v)); A = yield* paintModelSteps(md); const B = ART.get(k); if (B) return B;      // (painted meanwhile by a frame that could not wait)
     A.type = type; A.gate = !!md.gate; A.cond = c; A.season = se; A.rot = rotOf(type, v); A.v = v; A.look = season0; A.pose = pose; ART.set(k, A); }
   return A; }
@@ -3316,7 +3318,7 @@ const LEAVES = new Set(['leaf', 'oakleaf', 'birchleaf', 'willow', 'hedge', 'yew'
 function seasonal(S, se, sd){ const out = [];
   S.forEach((q, i) => { const t = Object.assign({}, q), r = hh(i, sd, 51);
     if (LEAVES.has(q.m)){ if (se === 'autumn') t.m = r < .4 ? 'autumn' : r < .7 ? 'rust' : 'goldleaf';
-      else if (se === 'winter'){ if (q.m === 'yew' || q.m === 'hedge' && r < .6) t.dots = ['snow', .5]; else { if (r < .7) return; t.m = 'bark'; t.dots = ['snow', .6]; } }
+      else if (se === 'winter'){ if (q.m === 'yew' || q.m === 'hedge'){ /* evergreen: green under the snow that lies on its top (snowCapped, iq-m5-336k) */ } else { if (r < .7) return; t.m = 'bark'; t.dots = ['snow', .18]; } }      // (bare boughs; the hedges and yews keep their green, iq-m5-336k: half-bare hedges read as spotted white blocks)
       else if (se === 'spring' && r < .35) t.dots = ['wblossom', .3]; }
     out.push(t); });
   return out; }
@@ -3390,7 +3392,21 @@ export function groundArt(type, v){ const k = type + ':' + (v | 0); let C = GD.g
   q.putImageData(im, 0, 0); GD.set(k, cv); return cv; }
 const artKey = (type, v) => { const r = rotOf(type, v); return type + ':' + lookOf(v) + (r ? '@' + r : ''); };
 export const artReady = (type, v, cond, season, pose) => { const off = unlitOf(season); if (off) season = season.replace(UNLIT, '') || null;
-  return ART.has(artKey(modelOf(type), v) + (cond === 'burned' || cond === 'ruined' ? ':' + cond : '') + (season && season !== 'cinder' && SEASONAL.has(modelOf(type)) && season !== 'summer' ? '~' + season : '') + (season === 'cinder' ? '#c' : '') + (off ? '!u' : '') + (pose ? '%' + pose : '')); };
+  const t = modelOf(type), c = cond === 'burned' || cond === 'ruined' ? cond : '';
+  return ART.has(artKey(t, v) + (c ? ':' + c : '') + (season && season !== 'cinder' && SEASONAL.has(t) && season !== 'summer' ? '~' + season : '') + (season === 'cinder' ? '#c' : '') + (off ? '!u' : '') + (pose ? '%' + pose : '') + (noBloom(t, v | 0, season) ? '^g' : '') + (snowCapped(t, season, c) ? '*s' : '')); };
+/* a model's solids as art() would paint them in a season, unpainted (the policing: tools/police/snow336k.mjs) */
+export function seasonSolids(type, v, season){ type = modelOf(type); v = v | 0; const se = season && season !== 'cinder' && SEASONAL.has(type) && season !== 'summer' ? season : '', lk = lookOf(v), md = MODELS[type](type === 'fir' && se === 'winter' ? lk | 1 : lk, hashSeed('prop', type, lk), '', 0);
+  let S = md.solids; if (noBloom(type, v, season)) S = unbloomed(S); if (se) S = seasonal(S, se, hashSeed(type, lk)); return {solids: S, cap: snowCapped(type, season, '')}; }
+/* blossom only in spring (iq-m5-336k, the user: blossom trees flowered pink in Deepwinter): a blossom tree, and a fruit
+   tree drawn in flower, out of spring in green leaf (autumn and winter then turn it as they turn the rest) */
+const BLOOMS = new Set(['blossom', 'wblossom', 'petal']);
+function noBloom(type, v, season){ if (season === 'spring') return false; return type === 'blossomtree' || (type === 'fruittree' && (v | 0) % 4 === 3); }
+function unbloomed(S){ return S.map(q => { if (!BLOOMS.has(q.m) && !(q.dots && BLOOMS.has(q.dots[0]))) return q; const t = Object.assign({}, q); if (BLOOMS.has(q.m)) t.m = 'leaf'; if (q.dots && BLOOMS.has(q.dots[0])) t.dots = ['leaf', q.dots[1]]; return t; }); }
+/* snow on what stands out of doors in winter (iq-m5-336k): every surface that faces up (a wall's coping, a lamp's cap, a
+   cart's bed, a well's roof, a bench, a hedge's top, a bare bough) white, broken a little; never on what is alight, nor
+   on what is burned */
+const NO_CAP = new Set(['fire', 'firepit', 'campfire', 'brazier', 'bonfire', 'forge', 'furnace', 'oven', 'pond', 'fountain', 'well_water']);
+function snowCapped(type, season, c){ return !!season && /(^|\s)winter(\s|$)/.test(season) && !c && !NO_CAP.has(type); }
 /* a lamp put out (iq-m5-086, the audit: "street lamps lit at noon"): the look 'unlit' (or 'cinder unlit'), its flame's
    glowing glass as cold glass by day, an oven's fire mouth dark; the same model otherwise (a material swap) */
 const UNLIT = /\s?unlit$/;

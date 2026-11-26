@@ -12,7 +12,6 @@
 import { waitAlpha, WAIT } from './waitfoes.js';      // a waiting foe the party does not see leaves no ripple (iq-m5-281)
 import { floodedRooms } from '../sim/run.js';
 import { asMix, easeMix, flashAt, drawFlash } from './wxmix.js';
-import { SEASON } from '../world/rules.js';      // (winter's snow lying in a town, iq-m5-116)
 
 const FOG_COL = {fog: [184, 194, 186], mist: [170, 184, 196]};
 const OLD = {rain: 'drip', snow: 'frost', wind: 'draft'};            // saves from before iq-m5-016
@@ -193,21 +192,12 @@ function lightOf(run, dim){ const m = run && run.ambient ? String(run.ambient).m
 /* the wet ground, drawn on the floor under everyone and lit with it (world.js, before the people, the buildings and the
    light): puddles on open ground filling as the rain goes on and shrinking as the ground dries, each puddle by its own
    cell so they come one by one; the sky caught in each; rings where the rain falls on them. W0: the eased picture */
-/* snow settling while it falls (iq-m5-116; proposed in iq-m5-094): out of doors, a white skin over the ground thickening
-   the longer a fall goes on and thinning slowly after (SETTLE: its rate an hour of the view's time, its most, its thaw),
-   in drifts by a smooth noise so the ground shows through in patches; never indoors, never where a place's own snow lies
-   already (d.snow). View only; the settle is kept per map */
-export const SETTLE = {rate: .5, max: .78, thaw: .06, lies: .55};
-const SNOWSK = new WeakMap();
-function settleSnow(g, run, M, cells, open, now){ const d = run.d; if (!d || d.snow) return; let st = SNOWSK.get(d); if (!st){ st = {v: 0, t: now}; SNOWSK.set(d, st); }
-  const dt = Math.min(.25, Math.max(0, now - st.t)); st.t = now; const P = M.precip === 2 ? (M.rain || 0) : 0;
-  const lies = SEASON.now === 'winter' ? SETTLE.lies : 0;      // (a winter month with snow lying: the roofs are white, so is the ground; view/main.js viewSeason)
-  st.v = P > .02 ? Math.min(SETTLE.max, Math.max(lies, st.v) + dt*SETTLE.rate*P/60) : Math.max(lies, st.v - dt*SETTLE.thaw/60); if (st.v < .02) return;
-  const a = Math.min(.86, st.v*1.25); g.fillStyle = `rgba(234,239,246,${a.toFixed(3)})`; g.beginPath();      // one path, one fill: no seams where the cells meet (a patchwork read as tiles, not snow)
-  for (const [c, r, x, y] of cells){ if (!open(c, r)) continue; g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x - 16, y + 8); g.closePath(); }
-  g.fill(); if (a > .35){ g.fillStyle = `rgba(196,208,226,${(a*.45).toFixed(3)})`; for (const [c, r, x, y] of cells){ if (!open(c, r) || hash(r, c, 33) > .22) continue; g.fillRect(Math.round(x - 6 + hash(c, r, 34)*10), Math.round(y + 7 + hash(c, r, 35)*3), 4, 1); } } }      // (a drift's shadow here and there)
+/* snow settling while it falls (iq-m5-116) was a white wash laid over the open ground each frame; since iq-m5-336k the
+   snow that lies, settles and thaws is painted into the ground itself (view/snowlie.js, view/ground.js snowOver), so
+   nothing is laid over it here. SETTLE kept for older tools that read it */
+export const SETTLE = {rate: .5, max: .78, thaw: .06, lies: 0};
 export function drawWetGround(g, run, W0, cells, open, S, now, openSnow){
-  const M = asMix(W0), wet = M.wet || 0; settleSnow(g, run, M, cells, openSnow || open, now); if (!(wet > .03) || M.precip === 2) return;      // (snow falls on snow: no puddles)
+  const M = asMix(W0), wet = M.wet || 0; if (!(wet > .03) || M.precip === 2) return;      // (snow falls on snow: no puddles; the snow that lies is the ground's own, view/snowlie.js)
   for (const [c, r, x, y] of cells){ const h0 = hash(c, r, 11); if (h0 > .16) continue; const a = Math.max(0, Math.min(1, (wet - .12 - h0/.16*.55)/.22)); if (a <= 0 || !open(c, r)) continue;
     const s = .5 + .5*a, rx = (6 + hash(r, c, 12)*5)*s, ry = rx*.42, px = x + (hash(c, r, 13) - .5)*8, py = y + 8 + (hash(r, c, 14) - .5)*3;
     // a dark wet rim, the grey sky caught in the water inside it, and a brighter streak of it along the far side

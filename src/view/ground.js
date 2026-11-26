@@ -30,6 +30,7 @@ import { T as TILE } from '../sim/dungeon.js';
 import { isTree, isBush } from '../world/catalogue.js';
 import { flatK } from '../world/streams.js';
 import { LRU_CLOCK } from '../gfx/lru.js';
+import { snowLay } from './snowlie.js';
 
 /* on: painted ground (off: the old tiles); budget: milliseconds a frame for painting ground, first: the first frame a
    place is seen; bufPx, cvPx: the pixels kept painted (ground) and stamped (world.js chunks) before the oldest go */
@@ -160,12 +161,7 @@ function info(d){
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y*W + x; if (!cob(i)) continue;
       let l = 0, r = 0, u = 0, dn = 0; while (l < 9 && x - l - 1 >= 0 && cob(i - l - 1)) l++; while (r < 9 && x + r + 1 < W && cob(i + r + 1)) r++; while (u < 9 && y - u - 1 >= 0 && cob(i - (u + 1)*W)) u++; while (dn < 9 && y + dn + 1 < H && cob(i + (dn + 1)*W)) dn++;
       const wx = l + r + 1, wy = u + dn + 1; if (wx >= 14 && wy >= 3 && wy <= 12){ axis[i] = 1; mid[i] = y + .5 + (dn - u)/2; half[i] = wy/2; } else if (wy >= 14 && wx >= 3 && wx <= 12){ axis[i] = 2; mid[i] = x + .5 + (r - l)/2; half[i] = wx/2; } } }
-  // the snow (view/citymap.js d.snow: 1 lying, 2 trodden, 3 dusting the paving), spread soft over its neighbours like the ash
-  let snowF = null, trodF = null;
-  const SNW = d.snow || (LK && LK.snow) || null;      // (a town's, or an epic dungeon's look, E4)
-  if (SNW){ snowF = new Float32Array(N); trodF = new Float32Array(N); for (let i = 0; i < N; i++){ snowF[i] = SNW[i] === 3 ? .52 : SNW[i] ? 1 : 0; trodF[i] = SNW[i] === 2 ? 1 : 0; }      // (3: paving, only dusted)
-    const tmp = new Float32Array(N); for (const F of [snowF, trodF]) for (let pass = 0; pass < 2; pass++){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ let a = 0, n = 0; for (let dx = -1; dx <= 1; dx++){ const xx = x + dx; if (xx < 0 || xx >= W) continue; a += F[y*W + xx]; n++; } tmp[y*W + x] = a/n; }
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ let a = 0, n = 0; for (let dy = -1; dy <= 1; dy++){ const yy = y + dy; if (yy < 0 || yy >= H) continue; a += tmp[yy*W + x]; n++; } F[y*W + x] = a/n; } } }
+  // the snow (view/citymap.js d.snow, or a winter's lay, view/snowlie.js): its fields made when first painted (snowFields)
   // a road scene's pools and shores (a fen's pools, a camp's lake or sea; not a river, which has its own course): a signed
   // distance from the water's edge at each cell, so their banks get the same relief as a river's (iq-m5-146)
   let wdist = null;
@@ -187,7 +183,7 @@ function info(d){
       wdist = new Float32Array(N); softN = new Uint8Array(N);
       for (let i = 0; i < N; i++){ wdist[i] = wet(i) ? -(Math.min(4, dw[i]) - .5) : dl[i] < 99 && soft(i) ? Math.min(4, dl[i]) - .5 : 9;
         if (wet(i)){ const x = i % W, y = (i / W) | 0; for (let k = 0; k < 8 && !softN[i]; k++){ const xx = x + [-1, 1, 0, 0, -1, 1, -1, 1][k], yy = y + [0, 0, -1, 1, -1, -1, 1, 1][k]; if (xx >= 0 && yy >= 0 && xx < W && yy < H && soft(yy*W + xx)) softN[i] = fkk[yy*W + xx] + 1; } } } } }
-  I = {ws, softN, wdist, d, W, H, tiles, fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, ashF, snowF, trodF, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, plaza: d.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
+  I = {ws, softN, wdist, d, W, H, tiles, fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, ashF, snowOwn: d.snow || (LK && LK.snow) || null, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, plaza: d.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
   INFO.set(d, I); return I;
 }
 /* the material of cell i (-1: no floor) */
@@ -448,17 +444,60 @@ function ashOver(I, col, wc, wr, X, Y){
   if (a < .6) return col; if (a < .7) return mix(col, ASH[1], .35);
   return ASH[a > .92 ? 3 : a > .8 ? 2 : h2(X, Y, I.seed + 133) < .5 ? 0 : 1];
 }
-/* snow over the ground (iq-m5-086): its cover from the layout, broken at its edges by noise so the ground shows through
-   in patches; soft drifts quantised to a few tones with the ordered dither, bluer in the hollows and in the lee of the
-   walls, a glint here and there; trodden to slush where the feet and wheels go */
-function snowOver(I, col, wc, wr, X, Y){
-  const s = I.seed, a = field(I, I.snowF, wc, wr), n = vn(wc*1.1, wr*1.1, s + 141), n2 = vn(wc*3.3, wr*3.3, s + 142), B = B4[(Y & 3)*4 + (X & 3)];
-  const near = Math.max(0, (2 - field(I, I.wd, wc, wr))/2);
-  const cover = a*1.05 + (n - .5)*.3 + (n2 - .5)*.1 + near*.35 + B*.05; if (cover < .5) return col;      // (banked deeper against the walls)
-  const tr = field(I, I.trodF, wc, wr); if (tr - near*.5 + (n - .5)*.25 > .55){ const k = Math.max(0, Math.min(3, Math.floor((.45 + (n - .5)*1.1 + (n2 - .5)*.35 + B*.4)*4))); return cover < .6 ? mix(col, SLUSH[k], .55) : mix(SNOW[2], SLUSH[k], .75); }      // trodden down the middle of the way
+/* snow over the ground (iq-m5-086; redrawn as real snow in iq-m5-336k, the user: "why is the ground white"): S, the
+   snow this chunk is painted with (snowFields, curSnow): its fields from the lay (F lying, T trodden, P paving, K banked
+   against what stands: walls, hedges, fences, buildings) and how much lies (lv) and how wet it is (slush). Banked deep
+   against what stands, thinner out on the open and under the trees, broken by a smooth noise so grass and earth show
+   through in patches (more as it thins), a few tones by the ordered dither, bluer in the hollows and the lee, a glint
+   here and there; the setts' joints filled and their tops dusted; the ways trodden to slush and printed with feet beside
+   them; in rain the snow greys, the patches open and the paving and the trodden ways go dark and wet */
+const WETSETT = P('#3c4656'), SHEEN = P('#9aa8bc');
+function snowOver(I, S, col, wc, wr, X, Y, i){
+  if (!S.A[i]) return col;      // (no snow within a cell of here: nothing to work out)
+  const f = field(I, S.F, wc, wr), p = field(I, S.P, wc, wr), t = field(I, S.T, wc, wr); if (f + p + t < .02) return col;
+  const s = I.seed, lv = S.lv, sl = S.slush, n = vn(wc*1.1, wr*1.1, s + 141), n2 = vn(wc*3.3, wr*3.3, s + 142), B = B4[(Y & 3)*4 + (X & 3)];
+  const near = field(I, S.N, wc, wr), shd = field(I, I.sh, wc, wr);
+  const cover = (f + t)*(.4 + .64*lv) + p*(.16 + .3*lv) + (n - .5)*(.3 + .45*(1 - lv)) + (n2 - .5)*.14 + near*(.3 + .25*lv) - shd*.22 + B*.05 - sl*.22;
+  const lum = ((col & 255) + ((col >>> 8) & 255) + ((col >>> 16) & 255))/3;
+  // trodden down the middle of the way: slush, greyer and darker with the wet; wheel and foot marks in it
+  const tr = t*1.1 - near*.5 + (n - .5)*.25;
+  if (tr > .55){ const k = Math.max(0, Math.min(3, Math.floor((.45 + (n - .5)*1.1 + (n2 - .5)*.35 + B*.4 + sl*.3)*4)));
+    if (sl > .4 && h2(X, Y, s + 152) < .03) return SHEEN;      // (a wet sheen)
+    return cover < .62 ? mix(sl > .2 ? scale(col, .8) : col, SLUSH[k], .5 - sl*.15) : mix(SNOW[2], SLUSH[k], .7 + sl*.2); }
+  // the paving: snow in the setts' joints and banked at its walls, the tops only dusted; wet and dark in the rain
+  if (p > f + t){ const jt = lum < 108;
+    if (cover > .64 + sl*.12) return mix(SNOW[Math.max(0, Math.min(4, Math.floor((1 - n)*2 + near*1.4 + B*.7 + .8)))], SLUSH[0], sl*.4);      // banked at its walls
+    if (sl > .15){ if (jt && cover > .3) return mix(col, mix(SNOW[3], SLUSH[1], sl*.6), .5); if (h2(X, Y, s + 153) < .02*sl) return SHEEN; return mix(col, WETSETT, .22 + .2*sl); }      // wet setts, the joints holding it longest
+    if (cover > .42) return jt ? mix(col, SNOW[3], .62) : mix(col, SNOW[2], .55);      // thin snow over the setts, their pattern faint through it
+    return jt ? mix(col, SNOW[3], .45) : mix(col, SNOW[3], .16); }
+  // footprints off the trodden way, where people step aside
+  if (t > .1 && cover > .5 && h2(Math.floor(wc*5), Math.floor(wr*5), s + 151) < t*.32) return mix(SNOW[4], SLUSH[1], .3 + sl*.3);
+  if (cover < .5){ return sl > .15 ? scale(col, 1 - .12*sl) : col; }      // the ground showing through, wet in the thaw
   if (cover < .57) return mix(col, SNOW[3], .55);      // its thin edge, the ground just showing
-  if (h2(X, Y, s + 143) < .005) return SNOW[0];
-  return SNOW[Math.max(0, Math.min(4, Math.floor((1 - n)*2.4 + near*1.6 + B*.7 + .6)))]; }
+  if (lv < .95 && cover < .62 + .2*(1 - lv) && vn(wc*9, wr*9, s + 144) > .74) return mix(col, SNOW[4], .3);      // grass tufts through it
+  if (!sl && h2(X, Y, s + 143) < .005) return SNOW[0];
+  const c = SNOW[Math.max(0, Math.min(4, Math.floor((1 - n)*2.4 + near*1.6 + B*.7 + .6)))]; return sl ? mix(c, SLUSH[0], .35*sl) : c; }
+/* the snow's fields of a map, made once (soft over their neighbours like the ash): from its own (d.snow, an epic
+   dungeon's look) or its winter lay (view/snowlie.js snowLay) */
+function snowFields(I){ if (I.snowFs) return I.snowFs; const d = I.d, W = I.W, H = I.H, N = W*H, SNW = I.snowOwn || snowLay(d);
+  const F = new Float32Array(N), T = new Float32Array(N), Pv = new Float32Array(N), K = new Float32Array(N);
+  for (let i = 0; i < N; i++){ const v = SNW[i]; F[i] = v === 1 ? 1 : 0; T[i] = v === 2 ? 1 : 0; Pv[i] = v === 3 ? 1 : 0; }
+  // what stands on the ground (hedges, fences, walls, buildings' feet: d.block) banks the snow against it
+  if (d.block) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y*W + x; if (!SNW[i]) continue; let b = 0;
+    for (let dy = -1; dy <= 1 && !b; dy++) for (let dx = -1; dx <= 1; dx++){ const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H && d.block[yy*W + xx]){ b = dx || dy ? .75 : 1; break; } } K[i] = b; }
+  const tmp = new Float32Array(N); for (const Fq of [F, T, Pv, K]) for (let pass = 0; pass < 2; pass++){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ let a = 0, n = 0; for (let dx = -1; dx <= 1; dx++){ const xx = x + dx; if (xx < 0 || xx >= W) continue; a += Fq[y*W + xx]; n++; } tmp[y*W + x] = a/n; }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ let a = 0, n = 0; for (let dy = -1; dy <= 1; dy++){ const yy = y + dy; if (yy < 0 || yy >= H) continue; a += tmp[yy*W + x]; n++; } Fq[y*W + x] = a/n; } }
+  // how near what stands (a wall, a hedge, a building's foot): the snow banks there; and where there is any snow at all
+  const Nr = new Float32Array(N), A = new Uint8Array(N); for (let i = 0; i < N; i++) Nr[i] = Math.max(Math.max(0, (2 - I.wd[i])/2), K[i]);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ let a = 0; for (let dy = -1; dy <= 1 && !a; dy++) for (let dx = -1; dx <= 1; dx++){ const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H && SNW[yy*W + xx]){ a = 1; break; } } A[y*W + x] = a; }
+  return I.snowFs = {F, T, P: Pv, K, N: Nr, A}; }
+/* the snow a map's ground is painted with now (view/snowlie.js snowNow, set by view/world.js): {lv, slush, key} or null;
+   a place's own snow lies whatever is set (lv 1) */
+const SNOWST = new WeakMap(), OWN_KEY = 41;
+export function setGroundSnow(d, st){ if (!d) return; if (st) SNOWST.set(d, st); else SNOWST.delete(d); }
+const ownSnow = d => !!(d.snow || (LOOKS.get(d) || {}).snow);
+export function groundSnowKey(d){ const st = SNOWST.get(d); return st ? st.key : ownSnow(d) ? OWN_KEY : 0; }
+function curSnow(I){ const st = SNOWST.get(I.d) || (I.snowOwn ? {lv: 1, slush: 0, key: OWN_KEY} : null); if (!st) return null; const Fs = snowFields(I); return {lv: st.lv, slush: st.slush, key: st.key, F: Fs.F, T: Fs.T, P: Fs.P, N: Fs.N, A: Fs.A}; }
 function water(I, wc, wr, X, Y, shallow){
   const s = I.seed, B = B4[(Y & 3)*4 + (X & 3)];
   if (shallow){ vor(wc*1.6, wr*1.6, s + 91);
@@ -775,7 +814,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
     if (bank && col) col = bankAt(I, col, bank, bankS, bankE, wc, wr, X, Y);
     if (m === M_FORD && nearStream && Ln){ const t = (Math.abs(ROADS) - (ROADHW - .4))/.55; if (t > 0 && t + B4[(Y & 3)*4 + (X & 3)]*.9 > .45) col = water(I, wc, wr, X, Y, false); }      // the ford's shallows run off into the deep at its sides, never a hard edge
     if (I.cinder && m === M_PLANK && col && (!I.d.sky || I.d.sky[i])) col = mix(scale(col, .7), TAR, .28);      // the Cinder Reach's bridge decks, weathered dark and tarred (iq-m5-085)
-    if (I.snowF && col && m !== M_WATER && m !== M_FORD && (!I.d.sky || I.d.sky[i])) col = snowOver(I, col, wc, wr, X, Y);      // (never snow indoors, iq-m5-086)
+    if (I.cur && col && m !== M_WATER && m !== M_FORD && (!I.d.sky || I.d.sky[i])) col = snowOver(I, I.cur, col, wc, wr, X, Y, i);      // (never snow indoors, iq-m5-086; never on water)
     if (RELIEF.on && (m === M_GRASS || m === M_SAND) && col) col = scale(col, 1 + L(F_RL));
     if (I.tint && col && m !== M_GRASS) col = mix(col, I.tintC, I.tint);      // the setting's own stone (iq-m5-067)
     buf[y*w + x] = col; }
@@ -785,10 +824,11 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
    cells at a time until performance.now() passes the deadline, then carried on next time: null until it is done.
    Cached, least recently used let go first. */
 export function groundChunk(d, c0, r0, CH, u0, v0, w, h, sig, deadline){
-  const key = idOf(d) + ':' + c0 + ',' + r0; let e = BUF.get(key);
-  if (e && e.sig === sig && e.w === w && e.h === h && e.done) return e.cv || e.px;
-  if (!e || e.sig !== sig || e.w !== w || e.h !== h){ e = {px: new Uint32Array(w*h), cv: null, sig, w, h, row: r0, done: false, ms: 0}; BUF.set(key, e, w*h, dropGround); }
+  const key = idOf(d) + ':' + c0 + ',' + r0, sk = groundSnowKey(d); let e = BUF.get(key);
+  if (e && e.sig === sig && e.sk === sk && e.w === w && e.h === h && e.done) return e.cv || e.px;
+  if (!e || e.sig !== sig || e.sk !== sk || e.w !== w || e.h !== h){ e = {px: new Uint32Array(w*h), cv: null, sig, sk, w, h, row: r0, done: false, ms: 0}; BUF.set(key, e, w*h, dropGround); }
   const t0 = performance.now(), I = info(d), buf = e.px, rEnd = Math.min(I.H, r0 + CH), cEnd = Math.min(I.W, c0 + CH);
+  I.cur = sk ? curSnow(I) : null;      // (the snow this chunk is painted with: view/snowlie.js, set by view/world.js)
   while (e.row < rEnd){ const r = e.row++;
     for (let c = c0; c < cEnd; c++){ const X0 = (c - r)*16 - 16, Y0 = (c + r)*8; paintCell(I, c, r, buf, w, h, X0 - u0, Y0 - v0, X0, Y0); }
     if (deadline != null && performance.now() > deadline) break; }
@@ -814,7 +854,7 @@ export function warmGround(d, cx, cy, deadline, CH = 24, hw = 300, hh = 520){
   return true;
 }
 /* is this chunk's ground already painted (nothing to compute)? */
-export function groundReady(d, c0, r0, sig){ const e = BUF.map.get(idOf(d) + ':' + c0 + ',' + r0); return !!e && e.sig === sig && e.done; }
+export function groundReady(d, c0, r0, sig){ const e = BUF.map.get(idOf(d) + ':' + c0 + ',' + r0); return !!e && e.sig === sig && e.sk === groundSnowKey(d) && e.done; }
 /* a cell's diamond, exactly the pixels it paints, in white: a mask to stamp the explored cells of a chunk */
 let DIAMOND = null;
 export function diamond(){ if (DIAMOND) return DIAMOND; const c = document.createElement('canvas'); c.width = 32; c.height = 16; const q = c.getContext('2d'), im = q.createImageData(32, 16);

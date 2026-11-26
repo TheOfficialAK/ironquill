@@ -245,7 +245,7 @@ export function placeState(g, placeId, raidedNow){
    trees, hedges and flower beds (view/propart.js), the buildings' roofs (view/buildart.js) and the catalogue's season
    entries take their look from it. __iq.season(name) previews one. */
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
-export const SEASON = {now: null, month: null};      // (month: the calendar's, for the view's sprite trees, iq-m5-116)
+export const SEASON = {now: null, month: null, region: null};      // (month: the calendar's, for the view's sprite trees, iq-m5-116; region: the view's, for its snow, iq-m5-336k)
 export const seasonOf = () => SEASON.now;
 /* the realm map by the calendar's month (iq-m5-087; the user, 3 Nov: "seasons follow the calendar's month from now on"),
    Thawmoot first: the grass (a palette in view/realmmap.js), the broadleaf woods (bud: first leaves and some still bare,

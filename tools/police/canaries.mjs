@@ -3,6 +3,7 @@
 // returns an error means its check has gone blind. Run before each deploy, after the full tier: node tools/checks.mjs --tier=canary.
 // An entry: {name, guards (the check it keeps honest), fn () => findings}.
 import * as Q336A from './quarter336a.mjs';      // (iq-m5-336a)
+import * as SN336K from './snow336k.mjs';      // (iq-m5-336k)
 import * as G336A from './guards336a.mjs';      // (iq-m5-336a)
 import * as LV336G from './leave200.mjs';      // (iq-m5-336g)
 import { F, ROOT } from './lib.mjs';
@@ -152,6 +153,7 @@ async function soundCanary(){ const R = await imp('src/sim/run.js');
   return play(7, false) !== play(7, true) ? [] : fail('sound', 'the sim check would not catch a cue read that nudged the run.', 'tools/police/sound283.mjs'); }
 
 export const CANARIES = [
+  {name: 'the old flat wash of snow', guards: 'world:real winter snow, trees by the month (iq-m5-336k)', fn: async () => (await SN336K.canary()) ? [] : fail('the old flat wash of snow', 'the old flat white wash over the lawn, or a blossom tree in flower out of spring, was not caught.', 'tools/police/snow336k.mjs')},
   {name: 'a hero walled in at the Quarter', guards: 'live:leaving the Quarter: never stuck at the gate, every stage (iq-m5-336g)', fn: async () => (await LV336G.canary()) ? [] : fail('a hero walled in at the Quarter', 'a hero at home with no way to the gate was not caught.', 'tools/police/leave200.mjs')},
   {name: 'a guard standing idle', guards: 'live:the guild\'s guards on their rounds (iq-m5-336a)', fn: async () => (await G336A.canary()) ? [] : fail('a guard standing idle', 'a guard left standing with no job was not caught.', 'tools/police/guards336a.mjs')},
   {name: 'the Quarter grown on its own ground', guards: 'world:the Guild Quarter grown tier by tier, the lodge\'s loft (iq-m5-336a)', fn: async () => (await Q336A.canary()) ? [] : fail('the Quarter grown on its own ground', 'a wing laid over a lane or a bed on the lodge\'s living floor was not caught.', 'tools/police/quarter336a.mjs')},
