@@ -102,7 +102,7 @@ const B = {
   elk:     {body: 'quad', look: 'elk', sprite: 'mq_beast_elk'},      // the Long Hunt's frost elk (iq-m5-192), never in a dungeon's roster
   beetle:  {body: 'crawl', look: 'beetle', sprite: 'mc_beast_beetle'}, centipede: {body: 'crawl', look: 'centipede', sprite: 'mc_beast_centipede'},
   rats:    {body: 'swarm', look: 'rats', sprite: 'ms_beast_rats'}, bats: {body: 'swarm', look: 'bats', sprite: 'ms_beast_bats'},
-  ember:   {body: 'swarm', look: 'ember', sprite: 'ms_beast_bats', want: 'ms_beast_ember', el: 'fire'},      // the phoenix's young (iq-m5-337e): a stand-in sprite until the art build draws its own
+  ember:   {body: 'swarm', look: 'ember', sprite: 'ms_beast_bats', el: 'fire'},      // the phoenix's young (iq-m5-337e): a stand-in sprite until the art build draws its own (docs/m5-living.md)
   // iq-m5-067 (tools/art/world67.py)
   golem:   {body: 'biped', look: 'golem', heads: ['stone', 'iron', 'rune'], base: 'mb_construct_golem', hp: 'mh_construct_'},
   cog:     {body: 'crawl', look: 'cog', sprite: 'mc_construct_cog'}, shards: {body: 'swarm', look: 'shards', sprite: 'ms_construct_shards'},
