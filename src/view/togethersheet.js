@@ -65,6 +65,7 @@ function pactBlocks(h, g, x, w, m, V){
       btn(h, g, x + 20 + bw, by, bw, 'NOT THIS TIME', () => act(h, answerCall(G, V.call.n, false), 'The call is declined.'), DIM, 'allyCall'); }}); }
   if (V.candidates.length && V.pacts.length < TOG.max){ B.push(head(h, g, x, w, 'WHO MIGHT OFFER', 'pactOffer'));
     B.push(h.tb(g, `${V.candidates.map(c => `${c.name} (${c.stand})`).join(', ')}. A friendly guild offers a pact in its own time; standing with them grows with runs shared, help given and fires shared on the road.`, x + 10, w - 20, FAINT, 4, 'pactOffer')); }
+  if (V.pacts.length) B.push(h.tbGo(g, 'To warm a pact: answer its calls when they come, or share a run with it (a joint run, a hunt or a giant in the waiting room, with INVITE). Quiet weeks only cool a pact; calls turned down or left unanswered sour it.', x + 10, w - 20, DIM, 4, 'SHARE A RUN', () => h.open({k: 'waitroom', prev: m}), 'waitroom', 'warmth'));
   B.push(h.tbGo(g, 'Hunts, giants and joint runs for several parties are listed in the Party Finder\'s waiting room.', x + 10, w - 20, FAINT, 4, 'THE WAITING ROOM', () => h.open({k: 'waitroom', prev: m}), 'waitroom', 'waitingRoom'));
   return B; }
 function coalBlocks(h, g, x, w, V){
