@@ -97,6 +97,17 @@ export async function sim(){
   if (PX.emberRoster(q0, crypt, list)[2].look === 'ember') err(`Emberlings in a dungeon that is not a fire dungeon (${crypt.name}).`);
   QB.phx.nest = null; if (PX.emberRoster(q0, site, list)[2].look === 'ember') err('Emberlings with no nest warm.');
   const f = B.beastFaults(g).concat(B.beastFaults(s)); if (f.length) err('continuity: ' + f.join('; '));
+  // 6. a squad called to a hunt from its road with room for only some of it: the rest ride with it, never home at once (the
+  //    continuity break the phoenix's beast mix brought out, on main too: sim/squadway.js setWay)
+  { const GU = await imp('src/sim/guild.js'), SQ = await imp('src/sim/squads.js'), SW = await imp('src/sim/squadway.js'), CO = await imp('src/sim/continuity.js'), TR = await imp('src/sim/travel.js'), C = await imp('src/sim/company.js');
+    const h = GU.newGuild(); h.realm.rank = 'B'; h.clock = 100*DAY; const SS = SQ.fixSquads(h), nm = [];
+    for (let i = 0; i < 5; i++){ const n = 'Squaddie ' + i; h.heroes[n] = Object.assign(JSON.parse(JSON.stringify(Object.values(h.heroes)[0])), {name: n, lv: 30}); nm.push(n); }
+    const raw = C.pathBetween('hall', 'thornfield', h), path = TR.withNights(raw, 10), hrs = C.legHours(h, path), t0 = h.clock - (hrs + 2.5)*R.HOUR, back = TR.withNights(TR.reversePath(raw), 10), done = t0 + hrs*R.HOUR + 2*R.HOUR;
+    const q = {id: 9, name: 'Test Watch', members: nm.slice(), lead: nm[0]}; SS.list.push(q);
+    q.trip = {site: 'thornfield', ent: 'main', party: nm.slice(), seed: 1, start: t0, arrive: t0 + hrs*R.HOUR, done, end: done + C.legHours(h, back)*R.HOUR, path, legs: path.legs || null, legsB: back.legs || null, settled: true};
+    const W = SW.waysTo(h, 'cinderhold', {}).find(w => w.q === q);
+    if (!W) err('the test squad on its road home has no way to a hunt.');
+    else { SW.setWay(h, W, 'cinderhold', W.fit.slice(0, 3), 7, W.arrive + 3*R.HOUR); const A = CO.whereAll(h), home = nm.filter(n => A[n].k === 'hall'); if (home.length) err(`a squad called to a hunt from its road left ${home.join(', ')} at the hall at once.`); } }
   if (!out.length) out.push(F('info', AREA, `the cycle holds: nest where it fell, risen on day ${rose ? rose.day - N.day : '?'} after with ${rose ? rose.between : '?'} beast${rose && rose.between === 1 ? '' : 's'} between, one answer, the Flame at rank S burning down unhunted, a rival's kill, Emberlings only where they belong`));
   return out; }
 

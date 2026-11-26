@@ -91,7 +91,11 @@ function way(g, S, dest, co){
    by the roads from dest after done; returns the trip */
 export function setWay(g, W, dest, party, seed, done, extra){
   const q = W.q, home = pathBetween('hall', dest, g), back = home ? withNights(reversePath(home), hourOfClock(done)) : null;
-  const trip = Object.assign({hunt: true, dest, party, seed, start: W.start, arrive: W.arrive, done: Math.max(done, W.arrive), end: 0, path: W.path, legs: W.legs, pathB: home ? reversePath(home).map(z => z.slice(0, 2)) : null, legsB: back ? back.legs || null : null, settled: true, way: W.word, wayKind: W.withCo ? 'co' : W.kind}, extra || {});
+  // those out with the squad and not called to the fight (no room, or hurt) ride with it all the same: they are on the road
+  // or in the dungeon with it, never home by magic (the continuity engine caught them at the hall within the hour, iq-m5-337e);
+  // the fight's own names are the caller's, `party` here only where everyone travels
+  const along = W.kind !== 'hall' && q.trip ? (q.trip.party || q.members).filter(n => q.members.includes(n) && !party.includes(n)) : [];
+  const trip = Object.assign({hunt: true, dest, party: party.concat(along), fight: party.slice(), seed, start: W.start, arrive: W.arrive, done: Math.max(done, W.arrive), end: 0, path: W.path, legs: W.legs, pathB: home ? reversePath(home).map(z => z.slice(0, 2)) : null, legsB: back ? back.legs || null : null, settled: true, way: W.word, wayKind: W.withCo ? 'co' : W.kind}, extra || {});
   trip.end = trip.done + (back ? legHours(g, back) : 0)*HOUR;
   if (W.kind === 'after' && q.trip){ q.huntNext = trip; } else { q.trip = trip; q.huntNext = null; }
   return trip; }
