@@ -179,13 +179,22 @@ export function jointRaidHour(g, hr, gl, want){
   const R = g.realm.raids, RL = g.realm; if (R.plan || R.live || rankIndex(RL.rank || 'F') < rankIndex(JOINT_RAID.rank)) return false;
   const day = dayNo(g); if (day - (R.jointLast != null ? R.jointLast : -1e9) < JOINT_RAID.gap) return false;
   const truce = (RL.war && RL.war.truce) || {}, pacts = new Set((((RL.together || {}).pacts) || []).map(x => x.id));
-  const C = RL.rivals.list.filter(q => q.alive && !q.cult && !q.trip && q.heroes.length >= 3 && hostile(q) && !pacts.has(q.id) && inBand(avgLv(q), gl) && !((truce[q.id] || 0) > g.clock))
+  const C = RL.rivals.list.filter(q => q.alive && !q.cult && !q.trip && q.heroes.length >= 3 && hostile(q) && !pacts.has(q.id) && !((truce[q.id] || 0) > g.clock))      /* (no guild's own band: the whole warband's, below, the user 26 Nov) */
     .sort((a, b) => (a.stand || 0) - (b.stand || 0) || a.id - b.id);
   if (C.length < 2) return false;
   const r = rng(hashSeed('jointraid', hr, RL.seed)); if (r() >= JOINT_RAID.p*Math.max(.5, want || 1)) return false;
   const n = C.length >= 3 && r() < .4 ? 3 : 2, band = C.slice(0, Math.min(C.length, n + 1)), lead = band[0], rest = band.slice(1);
   while (rest.length > n - 1) rest.splice(r.int(0, rest.length - 1), 1);
+  if (!jointInBand(jointStrength(g, {by: lead.id, name: lead.name, joint: rest.map(z => ({id: z.id, name: z.name}))}), gl, 1 + rest.length)) return false;
   scout(g, lead, r, false, rest); return true; }
+/* the no-farming rule read on the joint warband as a whole (iq-m5-337a, the user's decision of 26 Nov: no target win rate,
+   the outcome the fight of the real heroes alone; "if a higher rank guild sends 4 parties and i have one we should lose"):
+   the warband's combined strength (each raider's power at their level, every guild's warband as it would ride) is never
+   less than two warbands at the bottom of a single raid's band, nor more than as many warbands as there are guilds at its
+   top; inside that, nothing is tuned towards any share of wins */
+export function jointStrength(g, P){ return jointRaiders(g, P, {int: () => 0}).reduce((a, h) => a + powerAt(Math.max(1, h.lv || 1)), 0); }
+export function jointBand(gl, n){ return [2*JOINT_RAID.each[0]*powerAt(Math.max(1, gl*.75 - 2)), n*JOINT_RAID.each[1]*powerAt(gl*1.35 + 3)]; }
+export const jointInBand = (S, gl, n) => { const [lo, hi] = jointBand(gl, n); return S >= lo && S <= hi; };
 /* the guilds of a raid (the lead first) and its name in words: "the Red Hand, Ashmark and the Gullwings" */
 export const raidGuilds = P => P ? [{id: P.by, name: P.name, cols: P.cols}].concat(P.joint || []) : [];
 export const raidNames = P => { const N = raidGuilds(P).map(x => x.name); return N.length > 1 ? N.slice(0, -1).join(', ') + ' and ' + N[N.length - 1] : N[0] || ''; };

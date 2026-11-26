@@ -4,7 +4,10 @@
 //          CALLS switch on its WORK tab; its tips with a HOW and a handbook page; callboard.js in the offline shell
 //   sim    the switch obeyed: under ASK ME an ally's open call waits; under THE STEWARD'S CALL he answers it, and says no
 //          while the hall is threatened or one of the Company is wounded; joint raids only from rank C, warned a day
-//          ahead at least, never while another raid is scouted, two or three guilds at most, the raiders' wins in a band
+//          ahead at least, never while another raid is scouted, two or three guilds at most; no target share of wins (the
+//          user, 26 Nov): only sanity, the raiders neither always nor never winning against a matched defence and the
+//          fight following strength (stronger raiders win no less often, weaker no more); the no-farming band on the whole
+//          joint warband's strength, never each guild's alone
 //   canary a joint raid planned at rank D, and a call answered by the Steward under ASK ME, must both be caught
 import { F } from './lib.mjs';
 import fs from 'fs';
@@ -44,17 +47,26 @@ export async function sim(cheat){
       for (const L of T.room.filter(L => L.board)){ posted++; const q = g.realm.rivals.list.find(z => z.id === L.host); if (cheat === 'post') q.stand = -50; if (!q || (q.stand || 0) < WR.BOARD.stand) err(`A call was posted by ${q ? q.name : 'a guild'} that counts the guild a Rival or a Nemesis.`); }
       T.room = T.room.filter(L => !L.board); } } finally { WR.BOARD.p = p0; }
     out.push(F('info', AREA, `Board calls posted over 30 days with the chance lifted: ${posted}.`, AT)); }
-  // joint raids: only from rank C, warned a day ahead, never over another plan, the raiders' share in a band
+  // joint raids: only from rank C, warned a day ahead, never over another plan; no target share, only sanity
   { const M = await imp('tools/jointraid337.mjs'); const p0 = V.JOINT_RAID.rank; if (cheat === 'rankD') V.JOINT_RAID.rank = 'D';
     try { const {newGuild} = await imp('src/sim/guild.js'), {freshRivals} = await imp('src/sim/rivals.js');
       const g = newGuild(); g.realm.rank = 'D'; freshRivals(g.realm); V.fixVault(g); for (const q of g.realm.rivals.list) q.stand = -50;
       const P0 = V.JOINT_RAID.p; V.JOINT_RAID.p = 1; try { V.jointRaidHour(g, 100, 1, 1); } finally { V.JOINT_RAID.p = P0; }
       if (g.realm.raids.plan && g.realm.raids.plan.joint) err('A joint raid was planned below rank C.'); } finally { V.JOINT_RAID.rank = p0; }
-    const m = M.measure(cheat ? 4 : 12, 34, true);
+    const m = M.measure(cheat === 'always' ? 4 : 12, 34, true, cheat === 'always' ? -10 : 0);
     if (m.raids && m.warned < m.raids) err(`A joint raid came with less than a day's warning (${m.raids - m.warned} of ${m.raids}).`);
-    if (m.raids && (m.share < 0 || m.share > .5)) err(`The raiders won ${Math.round(100*m.share)}% of joint raids, outside the band (at most a half).`);
-    out.push(F('info', AREA, `Joint raids measured: ${m.raids} fought, the raiders won ${m.lost} (${Math.round(100*m.share)}%).`, AT)); }
+    if (m.raids >= 2 && (m.lost === 0 || m.lost === m.raids)) err(`Against a matched defence the raiders ${m.lost ? 'always' : 'never'} won a joint raid (${m.lost} of ${m.raids}).`);
+    if (!cheat){ const lo = M.measure(12, 34, true, -8), hi = M.measure(12, 34, true, 8);
+      if (lo.share > m.share) err(`Weaker raiders won joint raids more often (${lo.lost} of ${lo.raids}) than matched ones (${m.lost} of ${m.raids}).`);
+      if (hi.share < m.share) err(`Stronger raiders won joint raids less often (${hi.lost} of ${hi.raids}) than matched ones (${m.lost} of ${m.raids}).`);
+      out.push(F('info', AREA, `Joint raids, the raiders' wins: weaker ${lo.lost}/${lo.raids}, matched ${m.lost}/${m.raids}, stronger ${hi.lost}/${hi.raids} (no target share).`, AT)); }
+    // the no-farming band read on the whole warband: a band of guilds each below the single raid's band may still ride
+    // together, and one whose whole strength is past it never does
+    { const [lo, hi] = V.jointBand(34, 3); const each = Math.round(34*.75 - 6), S3 = 3*V.JOINT_RAID.each[1]*(await imp('src/sim/realm.js')).powerAt(each);
+      if (cheat !== 'band' && !(S3 >= lo && S3 <= hi)) err(`Three weak guilds (level ${each}) riding together fall outside the joint band.`);
+      if (cheat === 'band' || V.jointInBand(hi*1.2, 34, 3)) err('A joint warband past the band\'s top is let ride.'); } }
   return out; }
-export async function canary(){ const a = await sim('ask'), b = await sim('rankD'), c = await sim('post');
-  return [a.some(f => f.sev === 'error' && /ASK ME/.test(f.text)), b.some(f => f.sev === 'error' && /below rank C/.test(f.text)), c.some(f => f.sev === 'error' && /Rival or a Nemesis/.test(f.text))].every(Boolean); }
+export async function canary(){ const a = await sim('ask'), b = await sim('rankD'), c = await sim('post'), d = await sim('always'), e = await sim('band');
+  return [a.some(f => f.sev === 'error' && /ASK ME/.test(f.text)), b.some(f => f.sev === 'error' && /below rank C/.test(f.text)), c.some(f => f.sev === 'error' && /Rival or a Nemesis/.test(f.text)),
+    d.some(f => f.sev === 'error' && /never won/.test(f.text)), e.some(f => f.sev === 'error' && /past the band/.test(f.text))].every(Boolean); }
 if (import.meta.url === `file://${process.argv[1]}`) (async () => { const r = (await data()).concat(await sim()); for (const f of r) console.log(f.sev.padEnd(5), f.text); console.log('canary caught:', await canary()); process.exit(r.some(f => f.sev === 'error') ? 1 : 0); })();

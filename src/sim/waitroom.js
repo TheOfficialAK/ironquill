@@ -42,7 +42,8 @@ import { startRun, finderWhy } from './finder.js';
 import { earn } from './ledger.js';
 import { priceScale } from './town.js';
 import { whole } from './numfmt.js';
-import { noteBoss } from './hunts.js';      // the boss fights kept to watch again (iq-m5-330)
+import { noteBoss, huntOdds, huntWant, oddsWord } from './hunts.js';      // the boss fights kept to watch again (iq-m5-330); the odds the Steward reads (iq-m5-337a)
+import { callsMode, stewardWould, noteSaid } from './callboard.js';      // the Steward's answer in the waiting room (iq-m5-337a)
 
 export const ROOM = {
   sets: [24, 40],            // hours a rival's hunt waits in the room before it sets out
@@ -179,6 +180,25 @@ export function roomLoanHour(g, Lo){
 function goHome(g, Lo){ const {path, h} = trek(g, Lo.site, 'hall'); Object.assign(Lo, {phase: 'back', start: g.clock || 0, end: (g.clock || 0) + h*HOUR, path}); }
 export const roomLoanLine = (g, Lo) => { const hrs = Math.max(1, Math.round((Lo.end - (g.clock || 0))/HOUR));
   return Lo.phase === 'out' ? `On the way to ${placeName(Lo.site)} to hunt beside ${Lo.guild} (${hrs} h)` : Lo.phase === 'wait' ? `At ${placeName(Lo.site)} with ${Lo.guild}, waiting for the hunt` : `On the way home from ${poss(Lo.guild)} hunt (${hrs} h)`; };
+
+/* ------------------------------------------------------------------ the Steward's call (iq-m5-337a, the user's P2) */
+/* what the Steward would say to a listing of another guild's: {yes, why, hours, odds} (pure). The same rules as a call
+   (sim/callboard.js stewardWould): never over your pick, a quest you pursue, the hall's defence or the wounded, and only
+   as far as the temperament goes; a hunt by its odds beside the host's party, a joint run by the Company's level */
+export function roomStewardWould(g, L){
+  if (L.host === 'us' || L.ours.company) return null; const why = companyWhy(g, L); if (why) return {yes: false, why: why.replace(/\.$/, '').replace(/^./, c => c.toLowerCase())};
+  const at = resting(g), h = at ? legHours(g, pathBetween(at, L.at, g) || []) : 99, o = {k: L.k, hours: h, room: true, lv: L.lv, coLv: coLv(g)};
+  if (L.k === 'hunt'){ const b = beastById(g, L.beast); if (!b) return {yes: false, why: 'the beast is gone'};
+    const co = fixCompany(g).members.filter(n => g.heroes[n]); o.odds = huntOdds([{n: co.length, lv: coLv(g)}, {n: L.heroes.length, lv: lvOfList(L.heroes)}], huntWant(b)); o.oddsWord = oddsWord(o.odds); }
+  return Object.assign(stewardWould(g, o), {hours: Math.round(h), odds: o.odds}); }
+/* once an hour (sim/camps.js, after roomHour): under THE STEWARD'S CALL he joins the first listing he would, and keeps a
+   no once a listing with its reason; deterministic, no dice */
+export function stewardRoomHour(g){ if (callsMode(g) !== 'steward') return null; const T = R_(g).together; if (!T || !T.room.length) return null;
+  for (const L of T.room.slice().sort((a, b) => a.sets - b.sets || a.n - b.n)){ const S = roomStewardWould(g, L); if (!S) continue;
+    if (S.yes){ const why = joinWithCompany(g, L.n); const said = noteSaid(g, T, {n: L.n, k: L.k, name: L.name, yes: !why, why: why ? why.replace(/\.$/, '').toLowerCase() : S.why, day: dayNo(g), at: g.clock || 0, room: true});
+      feed(g, `The Steward answers for you: the Company ${said.yes ? 'joins' : 'cannot join'} ${poss(L.name)} ${L.k === 'hunt' ? 'hunt' : 'joint run'}, as ${said.why}.`, {rival: L.host, col: L.col, room: L.n, call: true, good: said.yes}); return said; }
+    if (!L.saidNo){ L.saidNo = true; noteSaid(g, T, {n: L.n, k: L.k, name: L.name, yes: false, why: S.why, day: dayNo(g), at: g.clock || 0, room: true}); } }
+  return null; }
 
 /* ------------------------------------------------------------------ setting out (once an hour) */
 export function roomHour(g){ const T = R_(g).together; if (!T) return; const t = g.clock || 0;
