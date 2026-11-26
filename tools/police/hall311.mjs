@@ -74,11 +74,12 @@ export async function data(){ await imp('src/sim/guild.js'); const out = [], T =
     {site: 'laurel:9', name: 'The Champion\'s Laurel, won by Wren', grade: 4, day: day++, look: 'laurel'});
   const hm = await dressed(g), S = hm.trophySpots(), keys = S.flatMap(t => t.keys || (t.key ? [t.key] : []));
   const dup = keys.find((k, i) => keys.indexOf(k) !== i); if (dup) out.push(F('error', 'the trophy hall', `A trophy is shown twice (${dup}).`, AT));
-  if (!S.some(t => t.best)) out.push(F('error', 'the trophy hall', 'The great hall shows none of the best few.', AT));
-  if (!S.some(t => t.k === 'shelf')) out.push(F('error', 'the trophy hall', 'No shelf of smaller finds with the chest full.', AT));
-  if (!S.some(t => t.k === 'great')) out.push(F('error', 'the trophy hall', 'The great beast\'s head is not in the great places.', AT));
-  for (const t of S){ const rec = t.key && T.trophyByKey(g, t.key); if (t.glow && rec && !(/^rift:/.test(String(rec.look)) || (rec.grade || 0) >= 9)) out.push(F('error', 'the trophy hall', `A trophy glows that is neither a Rift's nor a mythic master's (${t.name}).`, TR)); }
-  if (!S.some(t => t.glow)) out.push(F('error', 'the trophy hall', 'The Rift\'s shard shown has no glow of its own.', TR));
+  // (iq-m5-335l: the trophy hall shows everything it can hold, the finest nearest its door; the great hall takes only the
+  // overflow, the smaller finds go in cases: view/trophyplace.js, held by tools/police/trophy335l.mjs)
+  if (!S.some(t => t.k === 'case')) out.push(F('error', 'the trophy hall', 'No case of smaller finds.', AT));
+  if (!S.some(t => t.k === 'great')) out.push(F('error', 'the trophy hall', 'The great beast\'s head is not the trophy hall\'s grand piece.', AT));
+  for (const t of S) (t.keys || [t.key]).forEach((k, i) => { const rec = k && T.trophyByKey(g, k), gl = t.glows ? t.glows[i] : t.glow; if (gl && rec && !(/^rift:/.test(String(rec.look)) || (rec.grade || 0) >= 9)) out.push(F('error', 'the trophy hall', `A trophy glows that is neither a Rift's nor a mythic master's (${rec.name}).`, TR)); });
+  if (!S.some(t => t.glow || (t.glows || []).some(Boolean))) out.push(F('error', 'the trophy hall', 'The Rift\'s shard shown has no glow of its own.', TR));
   for (const t of g.trophies){ const L = T.storyLines(g, t); if (!L.some(l => /^On /.test(l.text))) out.push(F('error', 'the trophy hall', `The story of ${t.name} never says when.`, TR));
     const S2 = T.trophyStory(g, t); if (S2.missing.length && !L.some(l => /never wrote down/.test(l.text))) out.push(F('error', 'the trophy hall', `The story of ${t.name} hides what the books never kept.`, TR)); }
   if (!/Wren/.test(T.storyLines(g, g.trophies[g.trophies.length - 1]).map(l => l.text).join(' '))) out.push(F('error', 'the trophy hall', 'A laurel\'s story does not name who won it.', TR));
@@ -91,7 +92,7 @@ export async function data(){ await imp('src/sim/guild.js'); const out = [], T =
     const g0 = await vaultGuild(0, 2); if (VF.fillWord(g0) !== 'thin') out.push(F('error', 'the treasure room', `An empty vault reads ${VF.fillWord(g0)}, not thin.`, 'src/sim/vaultfill.js'));
     const g1 = await vaultGuild(5e7, 2); if (VF.fillWord(g1) !== 'full') out.push(F('error', 'the treasure room', `A hoard reads ${VF.fillWord(g1)}, not full.`, 'src/sim/vaultfill.js')); }
   { const t = TI.tipOf('trophyCard'); if (!t || !t.how) out.push(F('error', 'the trophy hall', 'A trophy\'s card has no tip with a HOW.', 'src/view/tips.js')); }
-  if (!out.length) out.push(F('info', 'the trophy hall', `Trophies shown once each (${keys.length}), the best few in the great hall, a shelf, the great places, each story told; the vault's talk in every voice.`, AT));
+  if (!out.length) out.push(F('info', 'the trophy hall', `Trophies shown once each (${keys.length}), the cases of smaller finds, the grand piece, each story told; the vault's talk in every voice.`, AT));
   return out; }
 
 /* the canary: a barren dressing whatever the gold (the user's complaint), and a piece set on the loot's own cell, must be caught */

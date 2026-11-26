@@ -74,6 +74,7 @@ import { BANNER_TIPS } from './bannerart.js';
 import { CARE_TIPS } from '../sim/care.js';
 import { DISPLAY_TIPS } from '../sim/displaytips.js';
 import { TROPHY_TIPS } from './trophyread.js';      // a trophy's story (iq-m5-311)
+import { TROPHY_PLACE_TIPS } from './trophyplace.js';      // every trophy and where it hangs (iq-m5-335l)
 import { PILGRIM_TIPS } from '../sim/pilgrims.js';
 import { KEEPER_TIPS } from '../sim/keepertalk.js';
 import { CALL_TIPS } from '../sim/raidcall.js';
@@ -606,7 +607,7 @@ const HOW = {
   supplies: 'The party packs them by itself; household porters add one more of each it ran short of. Draughts are bought at an apothecary or the Greywater merchant.',
   relics: 'Never a sure drop: a Grade II or harder boss, a champion or a named monster may carry one; quests, true legends and now and then the Highmoor auction may bring one. What rivals and the Cult lose goes back into the realm. Podiums: RELICS.',
   podium: 'Raise the Trophy hall: two more podiums each tier. Choose what stands on them on the RELICS sheet.',
-  trophies: 'Clear a site for the first time and its boss\'s head is hung in the hall; named monsters slain, the Long Hunt and the King\'s Lists add more. Raise the Trophy hall to make them count.',
+  trophies: 'Clear a site for the first time and its boss\'s head is hung in the hall; named monsters slain, the Long Hunt and the King\'s Lists add more. Raise the Trophy hall to make them count; TROPHIES on the HALL card says where each hangs.',
   bestiary: 'Fight: every kill counts, the squads\' at half. Read each chapter in THE BESTIARY (COLLECTIONS on the Guild screen).',
   champion: 'They come by themselves, about one contract in four from Grade II. Slaying three of a family is part of its chapter.',
   named: 'It always comes back, a while later and stronger: slay it with the Company when it does. A slain named monster may carry a relic and counts as a deed of legend.',
@@ -893,7 +894,7 @@ addTips(EPIC_TIPS);
 addTips(MAKER_TIPS);      // Larkspire's makers (iq-m5-219)
 addTips(WAR_TIPS);      // raids on rival halls and the war chest (iq-m5-276)
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
-addTips(EM_TIPS); addTips(TROPHY_TIPS); addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS);      // the Company's camp (iq-m5-100)
+addTips(EM_TIPS); addTips(TROPHY_TIPS); addTips(TROPHY_PLACE_TIPS); addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS);      // the Company's camp (iq-m5-100)
 addTips({'use:g_emeritus': EM_TIPS.emHouse});      /* (the house as the Quarter's building, iq-m5-321) */
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(TOME_TIPS);      // TOMES AND DEEDS under COLLECTIONS (iq-m5-312)

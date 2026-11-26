@@ -4,6 +4,11 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-335l', date: '25 Nov', lines: [
+    'The trophy hall shows its trophies: heads along both back walls, plaques between, cases and stands down the middle.',
+    'The finest hang nearest the door; the overflow fills the great hall, the hall of heroes and the gate before the chest.',
+    'EVERY TROPHY on the trophy hall\'s page lists where each one hangs; tap one to see it there.',
+  ]},
   {v: 'iq-m5-335k', date: '25 Nov', lines: [
     'A room going up shows its work on its own page: days left, the bar, its objectives and what it brings.',
     'Each accepted bonus shows how close it came: the best contract so far against what it needs.',

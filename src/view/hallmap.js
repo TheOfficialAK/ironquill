@@ -29,8 +29,9 @@ import { wingsKey } from '../sim/wings.js';
 import { memorialState } from '../sim/monuments.js';
 import { trainerNow, TRAINERS } from '../sim/trainers.js';
 import { weatherAt } from '../sim/realm.js';
-import { guardShift, trophyDisplay, trophyLook, trophyTier } from '../sim/vault.js';
-import { glowOf, trophyKey, hallBestN } from './trophyread.js';      // the trophy hall's glow, taps and the great hall's best few (iq-m5-311)
+import { guardShift, trophyLook, trophyTier } from '../sim/vault.js';
+import { spotsOf, placeTrophies, trophyClass } from './trophyplace.js';      // where every trophy hangs (iq-m5-335l)
+import { glowOf, trophyKey } from './trophyread.js';      // the trophy hall's glow, taps and the great hall's best few (iq-m5-311)
 export { buildHall };
 import { moodWord } from '../sim/people.js';
 import { voiceFor, speak, freshPick, saidLately } from '../sim/voices.js';
@@ -1050,7 +1051,7 @@ export class HallMap {
     if (o && o.key === key && o.lk === this.key) return o.out; const d = this.L.d;
     if (o && o.lk === this.key) for (const i of o.cells) d.block[i] = 0;
     const out = make(), cells = [];
-    for (const q of out) if (q.k !== 'mount' && q.k !== 'shelf'){ const i = Math.floor(q.y)*d.W + Math.floor(q.x); if (d.tiles[i] === 1 && !d.block[i]){ d.block[i] = 1; cells.push(i); } if (q.k === 'chest' && q.x % 1 === .5){ /* the chest beside a rack */ } }
+    for (const q of out) if (q.k !== 'mount' && !q.wall && q.k !== 'gate'){ const i = Math.floor(q.y)*d.W + Math.floor(q.x); if (d.tiles[i] === 1 && !d.block[i]){ d.block[i] = 1; cells.push(i); } if (q.k === 'chest' && q.x % 1 === .5){ /* the chest beside a rack */ } }
     S[kind] = {key, lk: this.key, out, cells}; return out; }
   freeFloor(){ const L = this.L, d = L.d, keep = L.keep || new Set(), objAt = new Set();
     for (const o of this.objs || []) for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) objAt.add(y*d.W + x);
@@ -1062,72 +1063,60 @@ export class HallMap {
   podiumsNow(){
     const L = this.L, g = this.g;
     const d = L.d, taken = new Set(d.props.map(p => Math.floor(p.y)*d.W + Math.floor(p.x))), room = (g.rooms || {}).trophy && L.rooms.trophy ? L.rooms.trophy : L.rooms.great, out = [], ok = this.freeFloor();
-    const free = (c, r) => c > room.x && c < room.x + room.w - 1 && r > room.y && r < room.y + room.h - 1 && !taken.has(r*d.W + c) && ok(r*d.W + c);
+    // in the trophy hall never in its aisle nor on the two lines of cases and stands either side of it (iq-m5-335l)
+    const dc = room === L.rooms.trophy ? (((L.bld || []).find(b => b.id === 'trophy') || {}).doors || []).map(q => q[0]) : [], lines = dc.length ? new Set(dc.concat([Math.min(...dc) - 2, Math.max(...dc) + 2])) : new Set();
+    const free = (c, r) => c > room.x && c < room.x + room.w - 1 && r > room.y && r < room.y + room.h - 1 && !lines.has(c) && !taken.has(r*d.W + c) && ok(r*d.W + c);
+    if (dc.length){ for (let r = room.y + 1; r < room.y + room.h - 1 && out.length < g.relics.shown.length; r++) for (let c = room.x + 1; c < room.x + room.w - 1 && out.length < g.relics.shown.length; c++) if (free(c, r) && !out.some(q => Math.abs(q.x - c - .5) + Math.abs(q.y - r - .5) < 1.5)) out.push({id: g.relics.shown[out.length], x: c + .5, y: r + .5}); return out; }
     for (let r = room.y + 1; r < room.y + room.h - 1 && out.length < g.relics.shown.length; r += 2)
       for (let c = room.x + 1; c < room.x + room.w - 1 && out.length < g.relics.shown.length; c += 2) if (free(c, r)) out.push({id: g.relics.shown[out.length], x: c + .5, y: r + .5});
     return out;
   }
-  /* the trophies as trophyDisplay (sim/vault.js) chooses them, placed: wall slots in a fixed grid (two across and two
-     high on each wall cell, the lower row filled first) along the left wall from the door inward and then the back
-     wall; pedestals along the row by the door; the centrepiece in the middle; the trophy chest by the door. Without a
-     Trophy hall, a short rack on the great hall's back wall. */
+  /* the trophies placed (iq-m5-335l, view/trophyplace.js; signed off 25 Nov, T1 A, T2 A, T3 A): every wall of the trophy hall
+     first (boards two high along both back walls with plaques between them, the grand piece in the middle of the far wall, a
+     low rail on the front walls), cases and tiered stands down its middle either side of the aisle, then the great hall's
+     back walls, the hall of heroes', the gate and the well; the chest by the door only for what nothing can hold. Without
+     a trophy hall, a short rack by the great hall's hearth and the great hall's walls. Worked out when what is held changes */
+  trophyPlacement(){ const L = this.L, g = this.g; if (!g || !L) return null;
+    const RR = (g.realm && g.realm.raids) || {}, taken = (RR.stolen || []).filter(s => s.trophy).map(s => Object.assign({}, s.trophy, {taken: true, by: s.name})), list = (g.trophies || []).concat(taken);
+    const tier = Math.min(5, (g.rooms || {}).trophy || 0), key = JSON.stringify([list.map(t => trophyKey(t) + (t.taken ? '!' : '') + (t.look || '')), tier, L.cond || 0, this.key, (g.relics || {}).shown || []]);
+    if (this._tp && this._tp.key === key) return this._tp; const d = L.d, W = d.W, ok = this.freeFloor(), podium = new Set(this.podiumSpots().map(p => Math.floor(p.y)*W + Math.floor(p.x)));
+    const propAt = new Set(d.props.map(p => Math.floor(p.y)*W + Math.floor(p.x))), free = i => ok(i) && !podium.has(i) && !propAt.has(i);
+    let rack = null; if (!tier && L.rooms.great){ const room = L.rooms.great, hearth = d.props.find(p => (p.light === 'hearth' || /hearth|fireplace|campfire/.test(p.type)) && p.x >= room.x - 2 && p.x < room.x + room.w + 2 && p.y >= room.y - 2 && p.y < room.y + room.h + 2) || {x: room.x + room.w/2, y: room.y + 2}, spots = [];
+      for (let r = Math.floor(hearth.y) - 3; r <= hearth.y + 3; r++) for (let c = Math.floor(hearth.x) - 3; c <= hearth.x + 3; c++){ const i = r*W + c; if (r < 1 || c < 1 || r >= d.H - 1 || c >= W - 1) continue;
+        if (free(i) && free(i + 1) && Math.hypot(c + .5 - hearth.x, r + .5 - hearth.y) >= 1.6) spots.push([c, r]); }
+      spots.sort((a, b) => Math.hypot(a[0] + .5 - hearth.x, a[1] + .5 - hearth.y) - Math.hypot(b[0] + .5 - hearth.x, b[1] + .5 - hearth.y) || a[1] - b[1] || a[0] - b[0]);
+      if (spots[0]) rack = {x: spots[0][0] + .5, y: spots[0][1] + .5, cells: spots[0]}; }
+    // the well (or the fountain) in the square: the cell beside it the giant's jaw stands on
+    let well = null; { const C = L.rooms.court, keep = L.keep || new Set(), pieces = (d.props || []).map(p => ({x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, type: p.type})).concat(this.objs || []);
+      const P = C && pieces.find(p => /^(f_well|well|fountain)$/.test(p.type) && p.x >= C.x - 1 && p.x < C.x + C.w + 1 && p.y >= C.y - 1 && p.y < C.y + C.h + 1);
+      if (P) for (const [c, r] of [[P.x + (P.w || 1), P.y + Math.floor((P.h || 1)/2)], [P.x - 1, P.y + Math.floor((P.h || 1)/2)], [P.x + Math.floor((P.w || 1)/2), P.y + (P.h || 1)], [P.x + Math.floor((P.w || 1)/2), P.y - 1]]){ const i = r*W + c; if (!keep.has(i) && free(i)){ well = {x: c + .5, y: r + .5, cells: [c, r]}; break; } } }
+    const spots = spotsOf(L, this.objs, tier, {cond: L.cond || 0, free, rack, gate: (L.rank || 0) >= 1, well});
+    const P = placeTrophies(list, spots); P.key = key; P.list = list; P.spots = spots; P.tier = tier; this._tp = P; return P; }
   trophySpots(){
-    const L = this.L, g = this.g; if (!g || !L) return [];
-    const D = trophyDisplay(g, {best: hallBestN(L.cond || 0)}); if (!D.mounts.length && !D.peds.length && !D.centre && !D.chest && !(D.greats || []).length && !(D.best || []).length && !(D.shelf || []).length) return [];
-    return this.standing('trophy', JSON.stringify(D) + JSON.stringify((g.relics || {}).shown || []), () => this.trophiesNow(D)); }
-  trophiesNow(D){
-    const L = this.L, g = this.g, ok = this.freeFloor();
-    const d = L.d, room = D.tier && L.rooms.trophy ? L.rooms.trophy : L.rooms.great; if (!room) return [];
-    const decoAt = new Set(d.deco.map(q => q.c + ',' + q.r)), cells = [], out = [], greatAt = new Set();
-    // great mounts first (the M6 design's addition 27, iq-m5-277): a great beast's or a giant's head on the back wall, two
-    // wall cells to each, from the middle of the wall outward
-    if ((D.greats || []).length){ const mid = room.x + Math.floor(room.w/2), order = []; for (let k = 0; k < room.w; k++){ const c = mid - 1 + (k % 2 ? 1 : -1)*Math.ceil(k/2)*2; if (c > room.x && c + 1 < room.x + room.w - 1) order.push(c); }
-      for (const t of D.greats){ const c = order.find(c => !greatAt.has(c) && !greatAt.has(c + 1) && !decoAt.has(c + ',' + (room.y - 1)) && !decoAt.has((c + 1) + ',' + (room.y - 1))); if (c == null){ D.chest++; continue; }
-        greatAt.add(c); greatAt.add(c + 1); out.push({k: 'great', x: c + 1, y: room.y + .04, lift: 28, look: trophyLook(t), name: t.name, tier: trophyTier(t), key: trophyKey(t), glow: glowOf(t)}); } }      /* (its board by the beast's tier, CG1) */
-    if (D.rack){ // a rough wooden rack standing by the hearth: up to three plaques side by side, the chest beside it
-      const hearth = d.props.find(p => (p.light === 'hearth' || /hearth|fireplace|campfire/.test(p.type)) && p.x >= room.x - 2 && p.x < room.x + room.w + 2 && p.y >= room.y - 2 && p.y < room.y + room.h + 2) || {x: room.x + room.w/2, y: room.y + 2};
-      const busy = new Set(d.props.map(p => Math.floor(p.y)*d.W + Math.floor(p.x))), spots = [];
-      for (let r = Math.floor(hearth.y) - 3; r <= hearth.y + 3; r++) for (let c = Math.floor(hearth.x) - 3; c <= hearth.x + 3; c++){ const i = r*d.W + c; if (r < 1 || c < 1 || r >= d.H - 1 || c >= d.W - 1) continue;
-        if (ok(i) && !busy.has(i) && ok(i + 1) && !busy.has(i + 1) && Math.hypot(c + .5 - hearth.x, r + .5 - hearth.y) >= 1.6) spots.push([c, r]); }
-      spots.sort((a, b) => Math.hypot(a[0] + .5 - hearth.x, a[1] + .5 - hearth.y) - Math.hypot(b[0] + .5 - hearth.x, b[1] + .5 - hearth.y));
-      const at = spots[0]; if (!at) return [];
-      out.push({k: 'rack', x: at[0] + .5, y: at[1] + .5});
-      let over = 0; D.mounts.forEach((t, i) => { if (i > 2){ if (!t.taken) over++; return; } out.push({k: 'mount', x: at[0] + .5, y: at[1] + .5, lift: 24, dx: (i - 1)*13, look: trophyLook(t), taken: !!t.taken, by: t.by, name: t.name, key: trophyKey(t), glow: glowOf(t)}); });
-      const n = D.chest + over; if (n > 0) out.push({k: 'chest', x: at[0] + 1.5, y: at[1] + .5, n});
-      return out; }
-    // the wall mounts in proper rows (iq-m5-311): along the back wall from the great ones in its middle outward, then down
-    // the west wall from the back towards the door, the lower row the whole way first and then the upper; the best nearest the
-    // middle. The shelf of smaller finds takes the back wall's east end (a shelf a cell, four finds to a shelf)
-    const order = D.mounts.slice().reverse(); let over = 0;
-    { const top = []; for (let c = room.x + 1; c < room.x + room.w - 1; c++) if (!decoAt.has(c + ',' + (room.y - 1)) && !greatAt.has(c)) top.push(c);
-      const west = []; for (let r = room.y; r <= room.y + room.h - 2; r++) if (!decoAt.has((room.x - 1) + ',' + r)) west.push(r);
-      // the shelf takes the smaller finds, and the wall's overflow of the least of the mounts while it has room (four to a shelf)
-      let nShelf = 0; for (let k = 0; k < 3; k++){ const room2 = 2*(top.length - nShelf + west.length), spill = Math.max(0, order.filter(t => !t.taken).length - room2), n2 = Math.min(2, top.length, Math.ceil(((D.shelf || []).length + spill)/4)); if (n2 === nShelf) break; nShelf = n2; }
-      const shelfC = nShelf ? top.slice(-nShelf).reverse() : [], rest = top.filter(c => !shelfC.includes(c)), mid = room.x + room.w/2 - .5, before = new Set(d.props.filter(p => Math.floor(p.y) === room.y && !p.r3 && p.solid).map(p => Math.floor(p.x)).concat((this.objs || []).filter(o => o.y === room.y).map(o => o.x)));      /* (a cell with a stand before it last: its mounts would be hidden) */ rest.sort((a, b) => (before.has(a) ? 1 : 0) - (before.has(b) ? 1 : 0) || Math.abs(a - mid) - Math.abs(b - mid) || a - b);
-      for (const c of rest) cells.push({wall: 'T', c, r: room.y}); for (const r of west) cells.push({wall: 'L', c: room.x, r});
-      const room2 = 2*cells.length, hung = [], spill = []; order.forEach(t => (hung.length < room2 ? hung : spill).push(t)); order.length = 0; order.push(...hung);
-      const onShelf = (D.shelf || []).concat(spill.filter(t => !t.taken)); onShelf.forEach((t, i) => { const c = shelfC[Math.floor(i/4)]; if (c == null){ over++; return; } let sp = out.find(q => q.k === 'shelf' && q.c === c); if (!sp) out.push(sp = {k: 'shelf', c, x: c + .5, y: room.y + .04, lift: 22, looks: [], keys: [], glows: []}); sp.looks.push(trophyLook(t)); sp.keys.push(trophyKey(t)); sp.glows.push(glowOf(t)); }); }
-    const slots = []; for (const row of [0, 1]) for (const cl of cells) slots.push({cl, col: 0, row});
-    const wallPt = s => s.cl.wall === 'T' ? [s.cl.c + .5, s.cl.r + .04] : [s.cl.c + .04, s.cl.r + .5];
-    order.forEach((t, i) => { const s = slots[i]; if (!s){ if (!t.taken) over++; return; } const [x, y] = wallPt(s); out.push({k: 'mount', x, y, lift: 20 + s.row*14, look: trophyLook(t), taken: !!t.taken, by: t.by, name: t.name, key: trophyKey(t), glow: glowOf(t)}); });
-    D.chest += over;      // a wall too short for its mounts: the rest wait in the chest, never crammed
-    const used = new Set(d.props.map(p => Math.floor(p.y)*d.W + Math.floor(p.x))); for (const p of this.podiumSpots()) used.add(Math.floor(p.y)*d.W + Math.floor(p.x));
-    const free = (c, r) => c > room.x && c < room.x + room.w - 1 && r > room.y && r < room.y + room.h - 1 && !used.has(r*d.W + c) && ok(r*d.W + c);
-    const take = (c, r) => { used.add(r*d.W + c); return [c + .5, r + .5]; };
-    if (D.centre){ const cx = room.x + Math.floor(room.w/2), cy = room.y + Math.floor(room.h/2); let at = null;
-      for (let rr = 0; rr < 3 && !at; rr++) for (let dy = -rr; dy <= rr && !at; dy++) for (let dx = -rr; dx <= rr && !at; dx++) if (free(cx + dx, cy + dy)) at = take(cx + dx, cy + dy);
-      if (at) out.push({k: 'centre', x: at[0], y: at[1], look: trophyLook(D.centre), name: D.centre.name, key: trophyKey(D.centre), glow: glowOf(D.centre)}); }
-    const pr = room.y + room.h - 2; let k = 0;
-    for (const t of D.peds){ let at = null; for (let c = room.x + 2 + k; c < room.x + room.w - 1 && !at; c++) if (free(c, pr)) { at = take(c, pr); k = c - room.x; } if (at) out.push({k: 'ped', x: at[0], y: at[1], look: trophyLook(t), name: t.name, key: trophyKey(t), glow: glowOf(t)}); }
-    if (D.chest > 0){ let at = null; for (let r = room.y + room.h - 2; r > room.y && !at; r--) if (free(room.x + 1, r)) at = take(room.x + 1, r); if (at) out.push({k: 'chest', x: at[0], y: at[1], n: D.chest}); }
-    // the great hall's best few (iq-m5-311): hung high on its back wall over the high seat, from the middle outward; a wall
-    // piece where one hangs is taken down (never a window, a torch, the honours board or a taken banner)
-    const G = L.rooms.great; if ((D.best || []).length && G && G !== room){ const row = G.y - 1, occ = new Map(), KEEP = /^(itorch|wd_window|wd_honours|wd_taken|wd_gallery)$/;
-      for (const q of d.deco) if (q.r === row && q.face === 'L') for (let k = 0; k < (q.span || 1); k++) occ.set(q.c + k, q);
-      const mid = G.x + Math.floor(G.w/2), order = []; for (let k = 0; k < G.w; k++){ const c = mid + (k % 2 ? 1 : -1)*Math.ceil(k/2); if (c > G.x && c < G.x + G.w - 1 && !order.includes(c)) order.push(c); }
-      const used0 = new Set(); for (const t of D.best){ const c = order.find(c => !used0.has(c) && !used0.has(c - 1) && !used0.has(c + 1) && !(occ.get(c) && KEEP.test(occ.get(c).type))); if (c == null) continue;
-        const q = occ.get(c); if (q){ d.deco = d.deco.filter(z => z !== q); for (const [k, v] of [...occ]) if (v === q) occ.delete(k); }
-        used0.add(c); out.push({k: 'mount', x: c + .5, y: G.y + .04, lift: 30, look: trophyLook(t), name: t.name, key: trophyKey(t), glow: glowOf(t), best: true}); } }
+    const L = this.L, g = this.g; if (!g || !L) return []; const P = this.trophyPlacement(); if (!P || !P.list.length) return [];
+    return this.standing('trophy', P.key, () => this.trophiesNow(P)); }
+  trophiesNow(P){
+    const L = this.L, d = L.d, out = [], gone = new Set();
+    const one = t => ({look: trophyLook(t), name: t.name, key: trophyKey(t), glow: glowOf(t), taken: !!t.taken, by: t.by, cls: trophyClass(t)});
+    for (const s of P.spots){ const T = P.items.get(s.id) || []; if (!T.length) continue; for (const k of s.deco || []) gone.add(k);
+      const base = {x: s.x, y: s.y, lift: s.lift, where: s.where, spot: s.id, wall: !!s.wall, side: s.wall || null};
+      if (s.kind === 'grand') out.push(Object.assign(base, one(T[0]), {k: 'great', tier: trophyTier(T[0]) || (trophyClass(T[0]) === 'grand' ? 'lesser' : null)}));
+      else if (s.kind === 'board') out.push(Object.assign(base, one(T[0]), {k: 'board', size: /^(grand|large)$/.test(trophyClass(T[0])) ? 'lg' : 'md'}));
+      else if (s.kind === 'plaque' || s.kind === 'rail') out.push(Object.assign(base, one(T[0]), {k: 'plaque', rail: s.kind === 'rail', side: s.wall}));
+      else if (s.kind === 'gate') out.push(Object.assign(base, one(T[0]), {k: 'gate', tier: trophyTier(T[0]), gw: (L.rooms.gate || {}).w || 4}));
+      else if (s.kind === 'well') out.push(Object.assign(base, one(T[0]), {k: 'jaw'}));
+      else if (s.kind === 'rack'){ out.push({k: 'rack', x: s.x, y: s.y, where: s.where}); T.forEach((t, i) => out.push(Object.assign({}, one(t), {k: 'mount', x: s.x, y: s.y, lift: 24, dx: (i - 1)*13, where: s.where}))); }
+      else out.push(Object.assign(base, {k: s.kind, hold: s.hold, looks: T.map(trophyLook), keys: T.map(trophyKey), glows: T.map(glowOf), names: T.map(t => t.name)})); }
+    // a wall piece of the great hall or the hall of heroes where a trophy now hangs is taken down
+    if (gone.size){ const cellsOf = q => Array.from({length: q.span || 1}, (_, k) => q.face === 'R' ? q.c + ',' + (q.r + k) : (q.c + k) + ',' + q.r); d.deco = d.deco.filter(q => !cellsOf(q).some(k => gone.has(k))); }
+    if (P.chest.length){ const T = L.rooms.trophy, room = P.tier && T ? T : L.rooms.great, ok = this.freeFloor(), W = d.W, used = new Set(d.props.map(p => Math.floor(p.y)*W + Math.floor(p.x)).concat(P.spots.filter(s => s.floor).map(s => Math.floor(s.y)*W + Math.floor(s.x))));
+      for (const p of this.podiumSpots()) used.add(Math.floor(p.y)*W + Math.floor(p.x));
+      let at = null; const dc = ((L.bld || []).find(b => b.id === (room === T ? 'trophy' : 'great')) || {}).doors || [];      // by the door, inside it, beside the aisle
+      const cand = []; for (let r = room.y + room.h - 1; r >= room.y; r--) for (let c = room.x; c < room.x + room.w; c++) cand.push([c, r]);
+      const dx = dc.length ? dc.reduce((a, q) => a + q[0] + .5, 0)/dc.length : room.x + room.w/2, dy = room.y + room.h;
+      cand.sort((a, b) => Math.hypot(a[0] + .5 - dx, a[1] + .5 - dy) - Math.hypot(b[0] + .5 - dx, b[1] + .5 - dy) || a[0] - b[0]);
+      for (const [c, r] of cand){ const i = r*W + c; if (dc.some(q => q[0] === c) || used.has(i) || !ok(i)) continue; at = [c + .5, r + .5]; break; }
+      if (at) out.push({k: 'chest', x: at[0], y: at[1], n: P.chest.length, where: 'chest'}); }
     return out;
   }
   /* the hall's 3D dressing (racks, stands, banner poles, the garden's trees) stays during a raid's replay (iq-m5-034):
@@ -1345,7 +1334,8 @@ export class HallMap {
     for (const b of this.closed || []){ const shut = !!b.painted && b.openK <= 0;
       if (shut !== b.hidden){ b.hidden = shut; for (let y = b.y; y < b.y + b.h; y++) d.hide.fill(shut ? 1 : 0, y*d.W + b.x, y*d.W + b.x + b.w); } }
     const liftOf = id => { const b = (this.closed || []).find(q => q.id === id); return b && b.painted && b.openK < .5 ? Math.round(b.spec.hz*.9 + 14) : 0; };
-    const tags = Object.values(L.rooms).filter(r => r.max).map(r => ({id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, x: r.x + r.w/2, y: r.y, lift: liftOf(r.id)}));
+    const tags = Object.values(L.rooms).filter(r => r.max).map(r => { const lift = liftOf(r.id), down = r.id === 'trophy' && !lift && (this.g && (this.g.trophies || []).length);      /* (the trophy hall's plate over its front corner while its walls are down, so the grand piece on its far wall is seen, iq-m5-335l) */
+      return {id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, x: down ? r.x + r.w - 1 : r.x + r.w/2, y: down ? r.y + r.h - 1 : r.y, lift}; });
     const buildings = shown.concat((this.objs || []).concat(this.r3 || []).filter(o => !d.hide[Math.floor(o.y)*d.W + Math.floor(o.x)]).map(o =>      // (a building stood whole hides its beds and anvils)
       ({x: o.x, y: o.y, B: o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v, null, o.unlit ? 'unlit' : null), a: 1, birds: 0, baked: !o.from, dk: o.dk || 0, nofade: (o.part || 0) >= 2})));      // (the Quarter's banner poles fly the guild's banner, iq-m5-066e)
     return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, events: this.events, stage: this.emStage(), ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots()};

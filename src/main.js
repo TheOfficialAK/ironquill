@@ -1121,6 +1121,11 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   hud.onErrand = (n, place, svc, what) => { const tw = hud.mode === 'town' ? curTown() : null; if (tw && tw.place === place) tw.errand(n, svc, what); };      // a hero sent to buy a piece on show walks to it (iq-m5-143)
   // someone of the Guild Quarter tapped (iq-m5-143): a card when they are doing something worth seeing, else their name over
   // them for a moment; NEXT PERSON goes on to the next named person who is
+  /* TROPHIES (iq-m5-335l): where every trophy hangs, from the hall view's own placing; a row tapped shows the piece where it
+     hangs with its story card */
+  hud.trophyPlacement = () => { if (!hall.L || hall.g !== guild) hall.sync(guild, new Set(outNames())); return hall.trophyPlacement(); };
+  hud.onShowTrophy = key => { hud.modal = null; hud.open({k: 'hallmap'}); const S = hall.trophySpots(), t = S.find(q => q.key === key || (q.keys || []).includes(key));
+    if (t){ hall.cam = [t.x, t.y]; } hud.trophy = key; };
   hud.npcInfo = id => hud.mode === 'camp' && campMap ? campMap.personInfo(id, guild) : hall.personInfo(id, guild);      /* (the forward camp's guards too, iq-m5-323) */
   hud.onNpc = (id, next) => { const now = performance.now()/1000;
     if (hud.mode === 'camp' && campMap){ const L = campMap.namedPeople(); if (next){ const i = L.findIndex(w => w.id === id), n = L[(i + 1) % Math.max(1, L.length)]; if (!n) return; id = n.id; } if (!campMap.personInfo(id)) return; hud.follow = null; hud.followInfo = null; hud.npc = {id}; return; }
