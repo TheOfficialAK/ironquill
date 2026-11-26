@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-337b', date: '26 Nov', lines: [
+    'Trophies are now modelled in the room: mounts lie on the wall, heads and cases stand in true depth.',
+    'Overflow trophies heap in a chest you can tap; rooms still being built stand bare until finished.',
+  ]},
   {v: 'iq-m5-336n', date: '26 Nov', lines: [
     'In a dungeon the Company finishes the room it is in, or one right by it, before turning for the stairs.',
   ]},

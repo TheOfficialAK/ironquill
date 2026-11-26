@@ -28,6 +28,19 @@ const solid = d => { let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) 
 const hasCol = (d, hex) => { const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16); for (let i = 0; i < d.length; i += 4) if (d[i + 3] && Math.abs(d[i] - r) < 10 && Math.abs(d[i + 1] - g) < 10 && Math.abs(d[i + 2] - b) < 10) return true; return false; };
 const same = (a, b) => { let n = 0, m = 0; const L = Math.min(a.length, b.length); for (let i = 0; i < L; i += 4){ if (!a[i + 3] && !b[i + 3]) continue; m++; if (a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2] && a[i + 3] === b[i + 3]) n++; } return m ? n/m : 1; };
 
+
+/* (iq-m5-337c) a building still being raised has nothing hung on its walls and no room's furniture, rugs or straw inside
+   it: only the bare walls, the scaffold and the materials (the sim's site sprites and view/buildsite.js SITE_KIT). h: a
+   laid-out HallMap; id: the building's id. Returns the things wrongly there, by kind */
+const SITE_OK = /^(f_scaffold|f_woodpile|f_bucket|icrate|f_rubble|blockpile|timberstack|setline|scaffold|mortarboard|ginpole|limetub|sawhorse|slatestack|framestack)$/;
+export function bareFaults(h, id){ const d = h.L.d, B = (h.L.bld || []).find(b => b.id === id); if (!B || B.state !== 'raising') return null;
+  const inB = (x, y) => x >= B.x && x < B.x + B.w && y >= B.y && y < B.y + B.h, out = [];
+  for (const q of d.deco || []) if (inB(q.c, q.r)) out.push('wall ' + q.type);
+  for (const p of (d.props || []).concat(h.objs || [])) if (!p.r3 && inB(Math.floor(p.x), Math.floor(p.y)) && !SITE_OK.test(p.type)) out.push('piece ' + p.type);
+  for (const q of d.decals || []) if (inB(q.c, q.r) && /^d_(ru|straw)/.test(q.type)) out.push('floor ' + q.type);
+  for (const c of d.carpets || []) if (c.hall === id) out.push('carpet');
+  return out; }
+
 export async function data(){
   await imp('src/sim/guild.js');      // (the sim's modules load in the game's own order)
   const out = [], S = await imp('src/view/buildsite.js'), PA = await imp('src/view/propart.js'), C = await imp('src/world/catalogue.js'), RD = await imp('src/view/rigdata.js');
@@ -114,6 +127,9 @@ export async function live(){
         if (st <= 2){ if (!v) { say(out, 'error', `${where}: a wall cell (${x}, ${y}) stands at full height at the usual zoom.`, 'src/view/hallmap.js closeUp'); continue; } if (fr) front = Math.max(front, v); else back = Math.max(back, v); }
         else if (v) say(out, 'error', `${where}: a wall cell still stands low though the walls are up.`, 'src/view/hallmap.js closeUp'); }
       if (st <= 2){ heights[room] = heights[room] || {}; heights[room][st] = back; if (front > 14) say(out, 'error', `${where}: its front walls stand ${front} px, higher than the cut (14).`, 'src/view/hallmap.js closeUp'); if (back >= 44) say(out, 'error', `${where}: its back walls are already up.`, 'src/view/hallmap.js closeUp'); } }
+    if (!re){ const bad = bareFaults(h, room); if (!bad) say(out, 'error', `${where}: the room is not laid out as being raised (setup).`, 'src/view/hallmap.js');
+      else if (bad.length) say(out, 'error', `${where}: drawn furnished before it is finished (${[...new Set(bad)].slice(0, 6).join(', ')}).`, 'src/view/hallrooms.js hangWalls'); }
+    else if (!(h.L.d.deco || []).some(q => q.c >= B.x && q.c < B.x + B.w && q.r >= B.y && q.r < B.y + B.h)) say(out, 'error', `${where}: a new tier on the standing building took down what hung on its walls.`, 'src/view/hallrooms.js hangWalls');
     for (let n = 0; n < 24; n++){ const w = {id: 'x' + n, x: R.x + 1.5, y: R.y + 1.5}; const j = h.siteJob(w); if (!j) continue; jobs++; poses.add(j.then ? 'haul' : j.pose);
       if (j.act !== 'build') say(out, 'error', `${where}: a builder's job is "${j.act}", not building.`, 'src/view/hallmap.js siteJob');
       if (!S.SITE_WORK[re ? 're' : st].some(([p]) => p === (j.then ? 'haul' : j.pose)) && j.pose !== 'mallet') say(out, 'warn', `${where}: a builder works in "${j.pose}", not one of the stage's poses.`, 'src/view/hallmap.js siteJob'); } }
@@ -126,6 +142,7 @@ export async function live(){
       for (const k of ['library', 'memorial']){ const S = (h.sites || []).find(s => s.room === k); if (!S || S.stage !== st){ say(out, 'error', `The ${k} is read at stage ${S && S.stage}, not ${st}.`, 'src/view/buildsite.js sitesOf'); continue; }
         const objs = (h.siteObjs || []).filter(o => o.siteId === k); if (!objs.length) say(out, 'error', `The ${k} at stage ${st} has nothing on its plot.`, 'src/view/hallmap.js siteDress');
         seen[k === 'library' ? 'wing' : 'memorial'].add(objs.map(o => o.type).sort().join()); }
+      { const bad = bareFaults(h, 'library'); if (!bad) say(out, 'error', `The library wing at stage ${st} is not laid out as being raised (setup).`, 'src/view/hallmap.js'); else if (bad.length) say(out, 'error', `The library wing at stage ${st} is drawn furnished before it is finished (${[...new Set(bad)].slice(0, 6).join(', ')}).`, 'src/view/hallrooms.js hangWalls'); }
       const wb = (h.closed || []).find(b => b.id === 'library'); if (!wb || wb.spec.stage !== st) say(out, 'error', `The library wing is painted at stage ${wb && wb.spec.stage}, not ${st}.`, 'src/view/hallmap.js closeUp');
       const M = HG.memorialPlot(); if ((h.L.d.props || []).some(p => !p.r3 && /^f_scaffold$/.test(p.type) && Math.floor(p.x) >= M.x && Math.floor(p.x) < M.x + 2 && Math.floor(p.y) >= M.y && Math.floor(p.y) < M.y + 3)) say(out, 'error', `The memorial's old flat scaffold sprite still shows at stage ${st}.`, 'src/view/hallmap.js siteDress');
       let n = 0; for (let k = 0; k < 20; k++){ const j = h.siteJob({id: 'm' + k, x: 40, y: 40}); if (j && (j.site === 'library' || j.site === 'memorial')) n++; } if (!n) say(out, 'error', `No mason finds work at the wing or the memorial at stage ${st}.`, 'src/view/hallmap.js siteJob'); }
@@ -136,5 +153,15 @@ export async function live(){
   Date.now = now0;
   say(out, 'info', `Sites laid out: 16; builders' jobs ${jobs}, poses ${[...poses].join(', ')}.`, 'src/view/hallmap.js');
   return out; }
+
+/* the canary (iq-m5-337c): the forge at stage 4 with its walls hung as the old code hung them (as if built) must be caught */
+export async function canary(){ const HM = await imp('src/view/hallmap.js'), GU = await imp('src/sim/guild.js'), HR = await imp('src/view/hallrooms.js');
+  const now0 = Date.now; Date.now = () => 1.7e12;
+  try { const g = GU.newGuild(); g.rooms = Object.assign({}, g.rooms, {barracks: 1, tavern: 1, forge: 0}); g.realm.rank = 'C';
+    g.project = {room: 'forge', tier: 1, days: 8, done: 7, craftsmen: true, startDay: 0, objectives: []};
+    const h = new HM.HallMap(); h.sync(g, new Set()); const B = h.L.bld.find(b => b.id === 'forge'), clean = bareFaults(h, 'forge');
+    if (!clean || clean.length) return false;
+    HR.hangWalls(h.L.d, Object.assign({}, B, {state: 'built'}), 1); const bad = bareFaults(h, 'forge');
+    return !!(bad && bad.length); } finally { Date.now = now0; } }
 
 if (import.meta.url === 'file://' + process.argv[1]){ const r = [...await data(), ...await world(), ...await live()]; for (const f of r) console.log(f.sev, f.text); }

@@ -6527,6 +6527,26 @@ fireplace and a grand round dining table". View only.
   the 90% bar kept; anyone who wanders off or stays out still fails it.
 - Shots `node tools/shots336m.cjs <dir> <before|after> <port>`, pairs under `docs/shots/house336m/`.
 
+## iq-m5-337b, trophies modelled in the room's own angle (branch work-337b)
+The user, looking at the tier IV trophy hall: "is it funny that its isometric but its 2D trophy?". View only. The heads'
+solids (view/trophyart.js LOOKS) are now handed to the props' own ray-caster (view/propart.js paintModel) in the game's
+iso camera (src/view/trophy3d.js): `headSolids` turns each ellipsoid and chain into propart ell, sph and rod solids in the
+trophies' own ramps (propart MAT `tr_*`, eyes lit from within by `trophyGlow`); `wallSolids` lays the shield board, the
+roundel, the plaque and the great escutcheon (rim, studs, laurel and plate by tier) as slabs on the wall's plane, front +y
+on the far wall and the gallery's front, a quarter turned on the west wall, the head in relief (its depth .6 of its width),
+a soft shadow down the wall (none on the floor); `standSolids` builds the glass case (the glass a faint pane laid over), the
+tiered stand, the shard case (twelve upright, the rest heaped in the tray), the well's plinth, the great hall's rack and
+the chest whole with their trophies on them; floor pieces face the aisle from its west line and the door from its east
+(never a back to the eye: `face` in view/hallmap.js trophiesNow). Painted once per looks and turn (PixelLru 2.5 M px),
+5 ms of painting a frame at most, the old face-on art standing in meanwhile. The "N MORE" over the room is gone: the chest
+is heaped with trophies, its tap opens TROPHIES and its tip (`trophyChest`, `trophyChestTip`) says how many it holds.
+Ten models catalogued (trophyboard, trophyroundel, trophyplaque, trophygreat `hung`; trophycase, trophystand, shardcase,
+trophyplinth, trophyrack, trophychest), SCALE rules and uses.js exemptions. The TROPHIES sheet and the trophy card keep the
+face-on art. Shots `node tools/shots337b.cjs <dir> [before|after] [port]`, `docs/shots/trophy337b/`; frame times
+`TROPHIES=120 node tools/hallperf168.cjs <port>` (trophy hall still, pan, 2.4x).
+## iq-m5-337c (work in progress, 26 Nov)
+- Done: rooms bare till built (view only): `view/hallrooms.js hangWalls` hangs nothing on a building not yet 'built' (a room, wing or the Master Emeritus's house being raised: its wall pieces showed at stages 3 and 4, when its back walls stand at the usual zoom); `view/hallmap.js` calls it for built buildings only; a new tier on a standing building keeps what it had. Held by `tools/police/build206.mjs` live (`bareFaults`: no wall piece, room furniture, rugs or straw inside a raising room or wing; a new tier keeps its wall pieces) and its canary `rooms bare till built` in `tools/police/canaries.mjs` (live check passes; on main's code it catches the forge, chapel, archive and library wing at stages 3 and 4).
+- Left: the fight plan check's two faults. (b) the doorway pull: under Careful with Hold the doorways at Grades III to VI every chokepoint plan that passes the weight bar comes as a 'hold' (the holder already standing in a passage when the fight is planned), never a pull from inside a room (17 holds, 2 nopassage, 1 close, 264 too small, 23 masters); the cause is still to find among 336h (through the door it opened), 336l and the 327 start beat, by bisecting with a probe like the one in the report. (a) the guard-between known entry past its expiry (work-m66, iq-m5-300) still to look at. Then determinism, the watchdog and the preflight tier.
 ## iq-m5-337a (branch work-337a, 26 Nov): other guilds' calls in one place; hostile guilds raiding together
 The user's P1 to P4, all A. Built:
 - P4 joint raids on the hall (`sim/vault.js` `JOINT_RAID` {rank C, p .0016 an hour, a 28-day gap, two or three guilds,

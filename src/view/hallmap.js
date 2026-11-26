@@ -287,7 +287,7 @@ export class HallMap {
      doorway or the spot someone works at, and never where they would cut anyone's way */
   /* the back walls hung again (the honours board's rows changed): the hall's own pieces taken down and hung afresh */
   rehang(){ const L = this.L, d = L && L.d; if (!d || !d.back) return; const W = d.W; d.deco = d.deco.filter(q => !(q.hall && d.back[q.r*W + q.c]));
-    for (const B of L.bld || []) if (B.state !== 'ruin' && B.state !== 'plot') hangWalls(d, B, Math.max(1, B.tier || 1)); }
+    for (const B of L.bld || []) if (B.state === 'built') hangWalls(d, B, Math.max(1, B.tier || 1)); }
   dress(){
     const L = this.L, d = L.d, W = d.W, R = L.rooms, c = L.cond || 0, rk = L.rank || 0, keep = L.keep || new Set(), zx = d.raid.zoneX, objs = this.objs;
     // a raid's damage (iq-m5-276, addition 31): ash and splinters at the forced gate, scorch at the doors nearest it, until mended
@@ -361,7 +361,7 @@ export class HallMap {
     // every raised room furnished by its use and tier, rugs and straw on its floor, and its two back walls hung with the
     // room's pieces (iq-m5-073, view/hallrooms.js; the sim's old dressing on those walls taken down, so each is drawn one way)
     furnishRooms(L, put, d.decals); layRugs(L, d); lodgingExtras(L, put);      /* (the ward's lodgings lived in from outside, iq-m5-336b) */      /* (the rooms whose carpets are whole pieces, the Master Emeritus's house, iq-m5-321) */
-    if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state !== 'ruin' && B.state !== 'plot') hangWalls(d, B, Math.max(1, B.tier || 1)); }
+    if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state === 'built') hangWalls(d, B, Math.max(1, B.tier || 1)); }
     // the Quarter lit at night from its first stage (BC1, iq-m5-306, view/quarterlights.js): lanterns at the doors, lamp posts
     // by rank, braziers where a guard stands, each through the placer and each a real light
     lightQuarter(this, {L, R, c, rk, put, decorLamps: !!(this.g && decorOn(this.g, 'lamps'))});
@@ -1186,14 +1186,15 @@ export class HallMap {
   trophiesNow(P){
     const L = this.L, d = L.d, out = [], gone = new Set();
     const one = t => ({look: trophyLook(t), name: t.name, key: trophyKey(t), glow: glowOf(t), taken: !!t.taken, by: t.by, cls: trophyClass(t)});
+    const tdc = ((L.bld || []).find(b => b.id === 'trophy') || {}).doors || [], aisleX = tdc.length ? Math.min(...tdc.map(q => q[0])) : null;      /* (the floor's pieces face the aisle from its west line, the door from its east, iq-m5-337b) */
     for (const s of P.spots){ const T = P.items.get(s.id) || []; if (!T.length) continue; for (const k of s.deco || []) gone.add(k);
-      const base = {x: s.x, y: s.y, lift: s.lift, where: s.where, spot: s.id, wall: !!s.wall, side: s.wall || null};
+      const base = {x: s.x, y: s.y, lift: s.lift, where: s.where, spot: s.id, wall: !!s.wall, side: s.wall || null, face: s.floor && s.where === 'hall' && aisleX != null && s.x < aisleX ? 1 : 0};
       if (s.kind === 'grand') out.push(Object.assign(base, one(T[0]), {k: 'great', tier: trophyTier(T[0]) || (trophyClass(T[0]) === 'grand' ? 'lesser' : null)}));
       else if (s.kind === 'board') out.push(Object.assign(base, one(T[0]), {k: 'board', size: /^(grand|large)$/.test(trophyClass(T[0])) ? 'lg' : 'md'}));
       else if (s.kind === 'plaque' || s.kind === 'rail') out.push(Object.assign(base, one(T[0]), {k: 'plaque', rail: s.kind === 'rail', side: s.wall}));
       else if (s.kind === 'gate') out.push(Object.assign(base, one(T[0]), {k: 'gate', tier: trophyTier(T[0]), gw: (L.rooms.gate || {}).w || 4}));
       else if (s.kind === 'well') out.push(Object.assign(base, one(T[0]), {k: 'jaw'}));
-      else if (s.kind === 'rack'){ out.push({k: 'rack', x: s.x, y: s.y, where: s.where}); T.forEach((t, i) => out.push(Object.assign({}, one(t), {k: 'mount', x: s.x, y: s.y, lift: 24, dx: (i - 1)*13, where: s.where}))); }
+      else if (s.kind === 'rack') out.push({k: 'rack', x: s.x, y: s.y, where: s.where, looks: T.map(trophyLook), keys: T.map(trophyKey), glows: T.map(glowOf), names: T.map(t => t.name)});      /* (its heads hung on its bar as one model, iq-m5-337b) */
       else out.push(Object.assign(base, {k: s.kind, hold: s.hold, looks: T.map(trophyLook), keys: T.map(trophyKey), glows: T.map(glowOf), names: T.map(t => t.name)})); }
     // a wall piece of the great hall or the hall of heroes where a trophy now hangs is taken down
     if (gone.size){ const cellsOf = q => Array.from({length: q.span || 1}, (_, k) => q.face === 'R' ? q.c + ',' + (q.r + k) : (q.c + k) + ',' + q.r); d.deco = d.deco.filter(q => !cellsOf(q).some(k => gone.has(k))); }

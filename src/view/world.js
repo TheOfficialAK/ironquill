@@ -24,6 +24,7 @@ import { T as TILE } from '../sim/dungeon.js';
 import { los as losOf } from '../sim/path.js';
 import { cachedNight, cachedEmber, shadeOf } from './buildart.js';
 import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../gfx/shade.js';
+import { wallArt, standArt, drawArt, standSlots, trophyFrame } from './trophy3d.js';      // trophies modelled in the room's own angle (iq-m5-337b)
 import { drawMount, drawStanding, drawGreatMount, drawShelf, drawPlaque, drawMountMd, drawPlaqueTrophy, drawRail, drawCase, drawTierStand, drawGateArch, drawJaw, CASE_SLOTS, STAND_SLOTS, drawShardCase, SHARD_SLOTS } from './trophyart.js';
 import { foeIngest, drawFoeFx, drawDanger, dangerRim, foeShield, foeOnHero } from './foefx.js';
 import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';
@@ -533,7 +534,7 @@ export class WorldView {
       g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(mx - 3, my + 11, 7, 1);
       this.tagHits.push({id: 'npc:' + l.pid, x: mx - 9, y: my - 4, w: 19, h: 20}); }
     // the heroes themselves, as tap targets (a little larger than the sprite, for a thumb)
-    for (const l of this.labels.filter(q => q.kind === 'hit').sort((a, b) => (a.trophy ? 1 : 0) - (b.trophy ? 1 : 0))){ const w = Math.max(18, 16*k), h = Math.max(26, 32*k); this.tagHits.push({id: l.unit != null ? 'unit:' + l.unit : l.keeper ? 'keeper:' + l.keeper : l.npc ? 'hallnpc:' + l.npc : l.trophy ? 'trophy:' + l.trophy : 'hero:' + l.who, info: l.info, x: Math.round(l.x*k - w/2), y: Math.round(l.y*k - h + 2*k), w, h, sprite: true}); }
+    for (const l of this.labels.filter(q => q.kind === 'hit').sort((a, b) => (a.trophy ? 1 : 0) - (b.trophy ? 1 : 0))){ const w = Math.max(18, 16*k), h = Math.max(26, 32*k); this.tagHits.push({id: l.unit != null ? 'unit:' + l.unit : l.keeper ? 'keeper:' + l.keeper : l.npc ? 'hallnpc:' + l.npc : l.trophyChest ? 'trophychest:' + l.trophyChest : l.trophy ? 'trophy:' + l.trophy : 'hero:' + l.who, info: l.info, x: Math.round(l.x*k - w/2), y: Math.round(l.y*k - h + 2*k), w, h, sprite: true}); }
     // dice: a small dark tag with a d20 and the result, stacked so rolls from heroes standing together stay readable
     const tags = [];
     // loot on the floor (iq-m5-158): an epic or finer piece's name plate at its foot, a tap on any lying piece (its card),
@@ -987,11 +988,13 @@ export class WorldView {
     // the trophies (view/hallmap.js trophySpots, iq-m5-335l): boards and plaques on the back walls, the grand piece on the far
     // wall, a rail of plaques on the front walls, cases and tiered stands down the middle, the overflow on the great hall's
     // and the hall of heroes' walls, a skull over the gate, a jaw by the well, the chest by the door
+    trophyFrame(now);
+    const slotsOf = t => { const k = t.k === 'shards' ? 'shards' : t.k, key = k + '|' + (t.looks || []).join(',') + '|' + (t.face | 0); const M = this._tslots || (this._tslots = new Map()); let s0 = M.get(key); if (!s0){ s0 = standSlots(k, t.looks || [], t.face | 0, {n: (t.looks || []).length}); M.set(key, s0); if (M.size > 400) M.clear(); } return s0; };      /* (iq-m5-337b: where each piece's trophies land, from its model) */
     for (const t of run.trophies || []){ const [x, y] = S(t.x, t.y), wall = t.k === 'mount' || t.k === 'great' || t.k === 'board' || t.k === 'plaque';
       // (iq-m5-311) a Rift's shard or a mythic master lit by its own glow, on the one budget of added light; every trophy a tap
       // target for its story (view/trophycard.js), behind anyone standing before it; a case's or a stand's every find its own
       { const ty = wall ? y - t.lift : t.k === 'gate' ? y - 56 : y - 24, gx = x + (t.dx || 0);
-        const up = t.k === 'stand' ? (t.lift || 0) : 0, slots = t.k === 'case' ? CASE_SLOTS.map(([sx, sy]) => [x + sx, y + sy]) : t.k === 'shards' ? SHARD_SLOTS.map(([sx, sy]) => [x + sx, y + sy]) : t.k === 'stand' ? STAND_SLOTS.map(([sx, sy]) => [x + sx, y - up + sy]) : [[gx, ty]];      /* (a stand on the trophy hall's gallery at its height, the shard case's rows, iq-m5-336b) */
+        const up = t.k === 'stand' ? (t.lift || 0) : 0, slots = t.k === 'case' || t.k === 'shards' || t.k === 'stand' || t.k === 'rack' ? slotsOf(t).map(([sx, sy]) => [x + sx, y - up + sy]) : [[gx, ty]];      /* (a stand on the trophy hall's gallery at its height, the shard case's rows, iq-m5-336b) */
         const keys = t.keys || [t.key], glows = t.glows || [t.glow];
         keys.forEach((key, i) => { if (t.k === 'shards' && i >= slots.length) return; const [hx, hy] = slots[i] || slots[0], G = t.k === 'shards' ? (i === 0 && glows[0] ? Object.assign({}, glows[0], {r: glows[0].r*.7, a: glows[0].a*.45}) : null) : glows[i];      /* (the shard case one soft glow, never a white-out; the shards heaped past the case's rows: no glow nor tap of their own) */
           if (G) add(t.x + t.y + .31, () => { const a = takeGlow(G.r, G.a*(.82 + .18*Math.sin(now*G.beat + t.x*1.7 + i))); if (a > .004) glow(g, hx, hy, G.r, G.col, a); });
@@ -1000,23 +1003,22 @@ export class WorldView {
       if (board) add(t.x + t.y - .46, () => { const X = Math.round(x), Y = Math.round(y), top = Y - t.lift - 13; g.fillStyle = 'rgba(20,16,34,.3)'; g.fillRect(X - 9, Y - 1, 19, 3);
         g.fillStyle = '#3a2614'; g.fillRect(X - 9, top, 2, Y - top); g.fillRect(X + 7, top, 2, Y - top); g.fillStyle = '#5a3a22'; g.fillRect(X - 8, top + 1, 16, Math.min(28, Y - top - 6)); g.fillStyle = '#7a5232'; g.fillRect(X - 9, top, 18, 1); g.fillRect(X - 8, top + 1, 1, Math.min(28, Y - top - 6)); });
       const takenTag = (lx, ly) => { if (t.taken) this.labels.push({kind: 'text', x: lx, y: ly, text: `TAKEN BY ${String(t.by || 'RAIDERS').toUpperCase()}`, col: '#ff9a8a', alpha: .9}); };
-      if (t.k === 'mount' || (t.k === 'board' && t.size === 'lg')) add(t.x + t.y - .45 + G + (t.dx != null ? .5 : 0), () => { drawMount(g, t.look, x + (t.dx || 0), y - t.lift, t.taken); takenTag(x + (t.dx || 0), y - t.lift - 12); });
-      else if (t.k === 'board') add(t.x + t.y - .45 + G, () => { drawMountMd(g, t.look, x, y - t.lift, t.taken); takenTag(x, y - t.lift - 10); });
+      const wa = (kind, look, o) => wallArt(kind, look, t.side === 'L' ? 'L' : 'T', o);      /* (a wall piece on the wall's own plane: the far wall and the gallery's front, or the west wall turned a quarter, iq-m5-337b) */
+      if (t.k === 'mount' || (t.k === 'board' && t.size === 'lg')) add(t.x + t.y - .45 + G + (t.dx != null ? .5 : 0), () => { const A = wa(t.taken ? 'board' : 'board', t.look, {taken: t.taken}); if (A) drawArt(g, A, x + (t.dx || 0), y - t.lift); else drawMount(g, t.look, x + (t.dx || 0), y - t.lift, t.taken); takenTag(x + (t.dx || 0), y - t.lift - 12); });
+      else if (t.k === 'board') add(t.x + t.y - .45 + G, () => { const A = wa('roundel', t.look, {taken: t.taken}); if (A) drawArt(g, A, x, y - t.lift); else drawMountMd(g, t.look, x, y - t.lift, t.taken); takenTag(x, y - t.lift - 10); });
       else if (t.k === 'plaque'){ if (t.rail) add(t.x + t.y + .4, () => { drawRail(g, x, y - t.lift + 7, t.side); drawPlaqueTrophy(g, t.look, x, y - t.lift, t.taken); });      // a front wall's rail: in front of the room, on the low wall's top
-        else add(t.x + t.y - .45 + G, () => { drawPlaqueTrophy(g, t.look, x, y - t.lift, t.taken); takenTag(x, y - t.lift - 9); }); }
-      else if (t.k === 'great') add(t.x + t.y + .3 + G, () => drawGreatMount(g, t.look, x, y - t.lift, t.tier));      // a great beast's head, the trophy hall's grand piece (iq-m5-277)
-      else if (t.k === 'case') add(t.x + t.y, () => drawCase(g, t.looks, x, y));
-      else if (t.k === 'stand') add(t.x + t.y + (t.lift ? 2.05 : 0), () => drawTierStand(g, t.looks, x, y - (t.lift || 0)));      // (on the gallery: after its boards, iq-m5-336b)
-      else if (t.k === 'shards') add(t.x + t.y, () => drawShardCase(g, t.looks.length, x, y));      // every Rift's shard in its one case (iq-m5-336b)
-      else if (t.k === 'gate') add(t.x + t.y + .6, () => drawGateArch(g, t.look, x, y, t.gw || 4, t.tier));
-      else if (t.k === 'jaw') add(t.x + t.y, () => drawJaw(g, t.look, x, y));
+        else add(t.x + t.y - .45 + G, () => { const A = wa('plaque', t.look, {taken: t.taken}); if (A) drawArt(g, A, x, y - t.lift); else drawPlaqueTrophy(g, t.look, x, y - t.lift, t.taken); takenTag(x, y - t.lift - 9); }); }
+      else if (t.k === 'great') add(t.x + t.y + .3 + G, () => { const A = wa('great', t.look, {tier: t.tier}); if (A) drawArt(g, A, x, y - t.lift); else drawGreatMount(g, t.look, x, y - t.lift, t.tier); });      // a great beast's head, the trophy hall's grand piece (iq-m5-277)
+      else if (t.k === 'case' || t.k === 'shards' || t.k === 'stand'){ const up = t.k === 'stand' ? (t.lift || 0) : 0;
+        add(t.x + t.y + (t.k === 'stand' && t.lift ? 2.05 : 0), () => { const A = standArt(t.k, t.looks, t.face | 0, {n: t.looks.length}); if (A) drawArt(g, A, x, y - up);      /* (on the gallery: after its boards, iq-m5-336b) */
+          else if (t.k === 'case') drawCase(g, t.looks, x, y); else if (t.k === 'shards') drawShardCase(g, t.looks.length, x, y); else drawTierStand(g, t.looks, x, y - up); }); }
+      else if (t.k === 'gate') add(t.x + t.y + .6, () => { const A = wallArt('great', t.look, 'T', {tier: t.tier}); if (A){ drawGateArch(g, null, x, y, t.gw || 4, t.tier); drawArt(g, A, x, y - 56); } else drawGateArch(g, t.look, x, y, t.gw || 4, t.tier); });
+      else if (t.k === 'jaw') add(t.x + t.y, () => { const A = standArt('plinth', [t.look], 0); if (A) drawArt(g, A, x, y); else drawJaw(g, t.look, x, y); });
       else if (t.k === 'shelf') add(t.x + t.y - .45, () => drawShelf(g, t.looks, x, y - t.lift));      // the shelf of smaller finds (iq-m5-311)
-      else if (t.k === 'rack') add(t.x + t.y + .4, () => { const X = Math.round(x), Y = Math.round(y);      // two rough posts and a crossbar
-        g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(X, Y, 22, 6, 0, 0, 7); g.fill(); g.fillStyle = '#3a2614'; g.fillRect(X - 21, Y - 34, 3, 34); g.fillRect(X + 18, Y - 34, 3, 34);
-        g.fillStyle = '#5a3a22'; g.fillRect(X - 22, Y - 33, 44, 3); g.fillStyle = '#7a5232'; g.fillRect(X - 22, Y - 33, 44, 1); g.fillRect(X - 21, Y - 34, 1, 34); });
+      else if (t.k === 'rack') add(t.x + t.y + .4, () => { const A = standArt('rack', t.looks || [], 0); if (A) drawArt(g, A, x, y); });      // the great hall's rack by the hearth, its heads hung on its bar (iq-m5-337b)
       else if (t.k === 'ped' || t.k === 'centre') add(t.x + t.y, () => { const big = t.k === 'centre'; spr(g, 'pedestal_e', x, y + 6); if (big){ spr(g, 'pedestal_e', x, y + 2); glow(g, x, y - 30, 26, '255,210,140', .35 + .1*Math.sin(now*2)); }
         drawStanding(g, t.look, x, y - (big ? 14 : 12), big); drawPlaque(g, x, y + (big ? 1 : 3), big ? 11 : 7); });      // (each with its brass plaque, iq-m5-311)
-      else if (t.k === 'chest') add(t.x + t.y, () => { spr(g, 'ichest', x, y); this.labels.push({kind: 'text', x, y: y - 22, text: `${t.n} MORE`, col: '#e8d8a8', alpha: .85}); }); }
+      else if (t.k === 'chest') add(t.x + t.y, () => { const A = standArt('chest', [], 0); if (A) drawArt(g, A, x, y); else spr(g, 'ichest', x, y); this.labels.push({kind: 'hit', x, y: y + 6, trophyChest: t.n}); }); }      // the chest heaped with what has no place yet: a tap says how many and opens TROPHIES (iq-m5-337b; the floating "N MORE" gone)
     // the city's buildings, cut into upright strips a tile-column wide: each strip sorts at the depth of the front-most
     // tile under it, so people in front of, beside and behind a building are drawn right; a building opening up (a hero
     // inside or walking past) fades out over its furnished inside. Smoke from its chimneys and birds on its ridge sort

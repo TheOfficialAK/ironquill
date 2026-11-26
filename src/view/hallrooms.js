@@ -77,6 +77,10 @@ const fameEntry = q => { if (q[3] === 'fame') return FAME.rows ? [q[0], FAME.row
   if (/^face\d$/.test(q[3] || '')){ const f = FAME.faces[+q[3].slice(4)]; return [q[0], f != null ? f : q[1], q[2]]; } return q; };
 const QUARTERS = new Set(['barracks', 'bunkhouse', 'longbarracks', 'keep', 'lodge']), TALL_AT_WALL = new Set(['f_bunk', 'locker', 'f_hearth', 'loftladder', 'loftdeck', 'loftbed']);      // (the lodge's loft against its back wall, iq-m5-336a)
 export function hangWalls(d, B, t){
+  /* (a building still being raised has nothing hung on its walls until it is finished, iq-m5-337c: at stage 3 and 4 its back
+     walls stand at the usual zoom bare, with the scaffold and the materials; a new tier on a standing building is 'built' and
+     keeps what it had) */
+  if (!B || B.state !== 'built') return 0;
   const H = HANG[B.id]; if (!H || !d.back) return 0; const W = d.W, gap = H.gap || 1;
   const wall = (c, r) => c >= 0 && r >= 0 && c < W && r < d.H && d.back[r*W + c] && d.tiles[r*W + c] === 0;
   const runs = {L: [], R: []}; for (let c = B.ix; c < B.ix + B.iw; c++) runs.L.push([c, B.y]); for (let r = B.iy; r < B.iy + B.ih; r++) runs.R.push([B.x, r]);

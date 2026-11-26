@@ -140,6 +140,11 @@ export const TROPHY_PLACE_TIPS = {
   shardCase: {title: 'The shard case', what: 'A shard kept from each Hollow Rift the guild cleared, all in one glass case in the trophy hall.',
     forWhat: 'A record of every Rift the guild has closed: a Rift\'s heart-shard, from the hardest kind, hangs on a board of its own.',
     how: 'Clear a Hollow Rift to add its shard. Raise the trophy hall to have the case at all; tap a shard in it for its story.'},
+  trophyChest: {title: 'The chest of trophies', what: 'A chest by the trophy hall\'s door, heaped with the trophies no wall, case or stand has room for yet.',
+    forWhat: 'Nothing is lost: each waits here until a place frees up, and TROPHIES lists every one of them with where it is.',
+    how: 'Tap the chest to open TROPHIES. Raise the trophy hall for more cases and stands, or build the hall of heroes, and the chest empties onto them.'},
   trophyList: {title: 'Every trophy', what: 'Every trophy the guild holds and where it hangs: the trophy hall, the great hall, the hall of heroes, the gate or the chest.',
     forWhat: 'The finest go nearest the trophy hall\'s door; a great beast\'s or a giant\'s head is its grand piece on the far wall. Only what no wall, case or stand can hold waits in the chest.',
     how: 'Open it from TROPHIES on the HALL card. Tap a trophy for its story. Raise the trophy hall for more cases and stands down its middle; the great hall and the hall of heroes take the overflow.'}};
+/* the chest's tip with how many it holds (iq-m5-337b: the floating "N MORE" over the room replaced by the chest itself) */
+export const trophyChestTip = n => Object.assign({}, TROPHY_PLACE_TIPS.trophyChest, {what: `A chest by the trophy hall's door, heaped with ${n} ${n === 1 ? 'trophy' : 'trophies'} no wall, case or stand has room for yet.`});

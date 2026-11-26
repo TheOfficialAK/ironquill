@@ -351,7 +351,7 @@ function gateArt(w){ const key = 'ga' + w; let cv = cache.get(key); if (cv) retu
     const post = s => { const u = s*pc; isoBox(put, [u - hw - .06, u + hw + .06, -hw - .06, hw + .06, 0, 7], STONE); isoBox(put, [u - hw, u + hw, -hw, hw, 7, Z - 7], OAK); };
     post(-1); isoBox(put, [-pc - .3, pc + .3, -hw, hw, Z, 7], OAK); post(1); });
   cv.oy = OY; cache.set(key, cv); return cv; }
-export function drawGateArch(g, look, x, y, w, tier){ const cv = gateArt(w); g.drawImage(cv, Math.round(x - cv.width/2), Math.round(y) - cv.oy); drawGreatMount(g, look, x, y - 56, tier); }
+export function drawGateArch(g, look, x, y, w, tier){ const cv = gateArt(w); g.drawImage(cv, Math.round(x - cv.width/2), Math.round(y) - cv.oy); if (look) drawGreatMount(g, look, x, y - 56, tier); }      /* (no look: the head is drawn as its model, view/trophy3d.js) */
 /* a giant's jaw by the well: the head stood on a squat dressed-stone plinth, its plate in brass */
 function plinthArt(){ let cv = cache.get('plinth'); if (cv) return cv; cv = pixCanvas(40, 36, 20, 16, (put, g) => { g.fillStyle = 'rgba(20,16,34,.3)'; g.beginPath(); g.ellipse(22, 25, 14, 6, 0, 0, 7); g.fill(); isoBox(put, [.16, .84, .16, .84, 0, 8], STONE); }); cache.set('plinth', cv); return cv; }
 export function drawJaw(g, look, x, y){ g.drawImage(plinthArt(), Math.round(x) - 20, Math.round(y) - 8 - 16); drawStanding(g, look, x, y - 10, true); drawPlaque(g, x - 5, y + 2, 9); }
