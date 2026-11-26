@@ -5,6 +5,7 @@
 import * as Q336A from './quarter336a.mjs';      // (iq-m5-336a)
 import * as I336J from './inside336j.mjs';      // (iq-m5-336j)
 import * as R336B from './runs336b.mjs';      // (iq-m5-336b)
+import * as SN336K from './snow336k.mjs';      // (iq-m5-336k)
 import * as G336A from './guards336a.mjs';      // (iq-m5-336a)
 import * as LV336G from './leave200.mjs';      // (iq-m5-336g)
 import { F, ROOT } from './lib.mjs';
@@ -154,6 +155,7 @@ async function soundCanary(){ const R = await imp('src/sim/run.js');
   return play(7, false) !== play(7, true) ? [] : fail('sound', 'the sim check would not catch a cue read that nudged the run.', 'tools/police/sound283.mjs'); }
 
 export const CANARIES = [
+  {name: 'the old flat wash of snow', guards: 'world:real winter snow, trees by the month (iq-m5-336k)', fn: async () => (await SN336K.canary()) ? [] : fail('the old flat wash of snow', 'the old flat white wash over the lawn, or a blossom tree in flower out of spring, was not caught.', 'tools/police/snow336k.mjs')},
   {name: 'a hero walled in at the Quarter', guards: 'live:leaving the Quarter: never stuck at the gate, every stage (iq-m5-336g)', fn: async () => (await LV336G.canary()) ? [] : fail('a hero walled in at the Quarter', 'a hero at home with no way to the gate was not caught.', 'tools/police/leave200.mjs')},
   {name: 'a guard standing idle', guards: 'live:the guild\'s guards on their rounds (iq-m5-336a)', fn: async () => (await G336A.canary()) ? [] : fail('a guard standing idle', 'a guard left standing with no job was not caught.', 'tools/police/guards336a.mjs')},
   {name: 'pieces copied along a row', guards: 'world:the Quarter rework, part 2: runs, rugs, trophies (iq-m5-336b)', fn: async () => (await R336B.canary()) ? [] : fail('pieces copied along a row', 'five identical fence pieces in a row, a rug of two pieces or a trophy on a front wall was not caught.', 'tools/police/runs336b.mjs')},

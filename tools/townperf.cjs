@@ -10,6 +10,7 @@ const PORT = process.argv[2] || '8793', PLACES = (process.argv[3] || 'town,saltm
   const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}); const p = await c.newPage();
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
   await p.evaluate(() => { const q = window.__iq; q.setSpeed(1); q.hud.modal = null; });
+  if (process.env.DAY) await p.evaluate(D => { const g = window.__iq.guild; g.clock = (D - 1)*1800 + Math.round(11*75); g.realm.lastHour = Math.floor(g.clock/75); g.realm.lastDay = Math.floor(g.clock/1800); }, +process.env.DAY);      // a day of the year (DAY=291: Deepwinter, its snow, iq-m5-336k)
   if (process.env.RIG === '0') await p.evaluate(async () => { (await import('/src/view/rig.js')).ANIM.on = false; });      // the old drawing, for comparison (iq-m5-065)
   if (process.env.PUB === '0') await p.evaluate(async () => { (await import('/src/view/citymap.js')).PUB.on = false; });      // the common rooms' people left out (iq-m5-076), to tell their cost from the bigger buildings'
   if (process.env.PEEK === '0') await p.evaluate(async () => { (await import('/src/view/citymap.js')).PEEK.on = false; });      // no peeking in by panning (iq-m5-115), to tell its cost from the bigger buildings'

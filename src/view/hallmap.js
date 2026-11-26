@@ -44,7 +44,7 @@ import { furnishRooms, layRugs, hangWalls, setFameWall, setTakenWall, greatHall,
 import { feastHall } from './feasthall.js';
 import { dressVault, vaultKey } from './vaultdress.js';      // the treasure room filled by what it truly holds (iq-m5-311)      // every room furnished, its back walls hung (iq-m5-073)
 import { wallOf, fameKey } from '../sim/fame.js';      // the Hall of Fame's honours on the walls (iq-m5-191)
-import { NATURE, SEASON } from '../world/rules.js';
+import { NATURE, SEASON, seasonOf } from '../world/rules.js';
 import { dressEstate } from './estate.js';
 import { lightQuarter, lightsTick } from './quarterlights.js';      // the Quarter lit at night (BC1, iq-m5-306)      // the grounds made full (iq-m5-195)
 import { sitesOf, siteWalls, siteDress, siteWork, WORK_AT, workWords, siteSay, siteLine, siteRemark, SITE_MOOD, SITE_TALK, talkKey } from './buildsite.js';
@@ -1416,8 +1416,11 @@ export class HallMap {
     // the closed buildings: painted once each (a few milliseconds a frame until all are ready), drawn with their roofs as
     // they fade open; a building shown shut hides its inside (walls, furniture, lights) as the towns do
     const t0 = performance.now(), shown = [], below = this.below;
-    for (const b of this.closed || []){ if (below){ b.painted = false; continue; } if (!isPainted(b.key) && performance.now() - t0 > (this.warm ? 6 : 400)) { b.painted = false; continue; }
-      const B = painted(b.key, b.spec); b.painted = true; if (b.openK < 1) shown.push({x: b.x, y: b.y, B, a: 1 - b.openK, birds: (b.x*7 + b.y*13) % 5 === 0 ? 2 : 0, dark: !!b.dark}); }
+    // in the month's season (iq-m5-336k: the Quarter was always drawn in summer, its hedges green and its blossom out in
+    // Deepwinter): snow on the roofs in winter, the trees and hedges by the month outdoors (view/propart.js seasonal)
+    const sea = seasonOf(), outdoor = o => !d.sky || !!d.sky[Math.floor(o.y)*d.W + Math.floor(o.x)], lookOf = o => [outdoor(o) ? sea : null, o.unlit ? 'unlit' : null].filter(Boolean).join(' ') || null;
+    for (const b of this.closed || []){ const bk = sea ? b.key + ':' + sea : b.key; if (below){ b.painted = false; continue; } if (!isPainted(bk) && performance.now() - t0 > (this.warm ? 6 : 400)) { b.painted = false; continue; }
+      const B = painted(bk, sea ? Object.assign({}, b.spec, {season: sea}) : b.spec); b.painted = true; if (b.openK < 1) shown.push({x: b.x, y: b.y, B, a: 1 - b.openK, birds: (b.x*7 + b.y*13) % 5 === 0 ? 2 : 0, dark: !!b.dark}); }
     this.warm = true;
     for (const b of this.closed || []){ const shut = !!b.painted && b.openK <= 0;
       if (shut !== b.hidden){ b.hidden = shut; for (let y = b.y; y < b.y + b.h; y++) d.hide.fill(shut ? 1 : 0, y*d.W + b.x, y*d.W + b.x + b.w); } }
@@ -1425,7 +1428,7 @@ export class HallMap {
     const tags = Object.values(L.rooms).filter(r => r.max).map(r => { const lift = liftOf(r.id), down = r.id === 'trophy' && !lift && (this.g && (this.g.trophies || []).length);      /* (the trophy hall's plate over its front corner while its walls are down, so the grand piece on its far wall is seen, iq-m5-335l) */
       return {id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, x: down ? r.x + r.w - 1 : r.x + r.w/2, y: down ? r.y + r.h - 1 : r.y, lift}; });
     const buildings = shown.concat((this.objs || []).concat(this.r3 || []).filter(o => !d.hide[Math.floor(o.y)*d.W + Math.floor(o.x)]).map(o =>      // (a building stood whole hides its beds and anvils)
-      ({x: o.x, y: o.y, B: o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v, null, o.unlit ? 'unlit' : null), a: 1, birds: 0, baked: !o.from, dk: o.dk || 0, nofade: (o.part || 0) >= 2})));      // (the Quarter's banner poles fly the guild's banner, iq-m5-066e)
+      ({x: o.x, y: o.y, B: o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v, null, lookOf(o)), a: 1, birds: 0, baked: !o.from, dk: o.dk || 0, nofade: (o.part || 0) >= 2})));      // (the Quarter's banner poles fly the guild's banner, iq-m5-066e)
     return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, events: this.events, stage: this.emStage(), ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots()};
   }
   /* go down to the vault level, or back up to the hall */

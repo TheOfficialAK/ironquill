@@ -170,8 +170,8 @@ function townWarm(mode, dt, frameT0){
     if (b.B.step(ms)){ c = b.B.finish(); c._stage = st; building.delete(id); towns.set(id, c);
       warmS.warmed = warmS.warmed.filter(q => q !== id); warmS.warmed.push(id);
       while (warmS.warmed.length > WARM.keep){ const old = warmS.warmed.shift(), oc = towns.get(old); if (oc && oc !== lastTown) towns.delete(old); } } }
-  else { const P = placeOf(id), was = SEASON.now; SEASON.now = viewSeason(SEASON.month, P.region);      // painted in the town's season, as it will be drawn
-    try { c.warmStep(ms, guild); } finally { SEASON.now = was; } }
+  else { const P = placeOf(id), was = SEASON.now, wasR = SEASON.region; SEASON.now = viewSeason(SEASON.month, P.region); SEASON.region = P.region;      // painted in the town's season, as it will be drawn (its snow too, view/snowlie.js)
+    try { c.warmStep(ms, guild); } finally { SEASON.now = was; SEASON.region = wasR; } }
   const took = performance.now() - t1; warmS.ms += took; warmS.credit -= took; if (took > ms + 12) (warmS.long = warmS.long || []).push([c && c.L && c.worksKey === k ? (c.warmList ? 'paint' + c.warmI : 'ground') : 'layout', Math.round(took)]); }
 /* a city not seen before is built one frame after its cover shows, then painted about 20 ms a frame until ready */
 /* (a great city's layout takes a quarter of a second and more: it is built about 12 ms a frame, view/citymap.js
@@ -491,7 +491,7 @@ function sceneFrame(sr){
   const cam = sceneCamAt(sr, d, all);
   for (const h of sr.heroes) h.nameTag = true;
   if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055) the scene's hay, fences and benches in 3D like its carts and haystacks (src/world/catalogue.js)
-  const pp = realm.partyPt ? realm.partyPt(guild) : null, sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null), buildings = d.objs.filter(o => !o.low && !o.live).concat(d._r3, d.vobjs || [])      /* (live: drawn by its own view, a ferry's bell rung, view/crossart.js) */.map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from}));
+  const pp = realm.partyPt ? realm.partyPt(guild) : null, sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null), buildings = d.objs.filter(o => !o.low && !o.live).concat(d._r3, d.vobjs || [])      /* (live: drawn by its own view, a ferry's bell rung, view/crossart.js) */.map(o => ({x: o.x, y: o.y, B: art(o.type, o.v, null, d.sky && !d.sky[Math.floor(o.y)*d.W + Math.floor(o.x)] ? null : SEASON.now), a: 1, birds: 0, baked: !o.from}));      /* (in the month's season out of doors: snow on what stands in winter, iq-m5-336k) */
   // underground (the deep seam's gallery): no sky, a dark ambient and the lamps on the props, the party's own light
   if (d.under) return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: false, bars: true, cam, buildings, sky: {k: 'clear', sev: 0}, ambient: 'rgb(70,62,82)'});
   const XS = crossStage(sr, sky, vclock) || {};      // a river's ferry, its rope and the ferryman's pole (view/crossart.js, iq-m5-146)
@@ -818,7 +818,7 @@ function frameBody(now){
   hud.mode = mode; realm.zoom = 1; let grew = false;
   // the season the town, the hall or a scene is drawn in, by the calendar's month and the country (iq-m5-116; cosmetic)
   { const m = seasonAt(todayOf(guild)).month, P = mode === 'town' ? placeOf(hud.townPlace || 'town') : null, reg = mode === 'scene' && sv && sv.d ? sv.d.region : P ? P.region : 'vellmarch';
-    SEASON.month = m; SEASON.now = mode === 'run' || mode === 'realm' || sv && sv.d && sv.d.map === 'bivouac' ? null : viewSeason(m, reg); }
+    SEASON.month = m; SEASON.region = reg; SEASON.now = mode === 'run' || mode === 'realm' || sv && sv.d && sv.d.map === 'bivouac' ? null : viewSeason(m, reg); }
   const s = sceneScale(mode, dt), k = s / dev.us; fitWorld(s); dev.s = s;
   if (mode !== 'hall' && raidAgain){ raidAgain = null; raidRun = null; hud.raidAgain = null; }      // a replay ends when the hall is left (iq-m5-136)
   if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
