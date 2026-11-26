@@ -9,6 +9,14 @@
    replays exactly. Every placement goes in a ledger the policing reads (tools/police/world.mjs). No DOM. */
 import { entry, blockOf, footOf, lightOf, isLow, DIRS, faced, lookOf, rotOf, rotsToward, mirrorOf, frontOf } from './catalogue.js';
 import { REASONS } from './rules.js';
+/* a ring's pieces by their place in the run (P.ring, iq-m5-336b): 'fence' a look of its own (view/propart.js fence, from 128:
+   bit 2 along y, 3 a post at its start, 4 a post at its end, 5-6 the rails' wood and wear); 'wall_lo' an unbroken low wall's
+   course (0 to 7) turning with the stone, never the same twice running, its turn by side */
+const rh = (x, y, k) => { let h = Math.imul(x + 41, 374761393) ^ Math.imul(y + 23, 668265263) ^ Math.imul(k + 5, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
+export const RUN_RING = {
+  fence: (x, y, vert, i, prev, next) => 128 | (vert ? 4 : 0) | (!prev || i % 3 === 0 ? 8 : 0) | (!next ? 16 : 0) | ((rh(x, y, 1) % 4) << 5),
+  wall_lo: (x, y, vert, i) => 4096 | (vert ? 1 << 10 : 0) | ((i*3 + rh(x, y, 2) % 2) % 8)};
+
 
 const FLOOR = 1;
 /* G: {W, H, tiles, used, block, props, objs, decals, deco, keep, road, res, open(i), soil(i), view}; soil(i): the ground grows
@@ -139,9 +147,16 @@ export function placer(G){
      kind than the catalogue's spacing: lamps and avenue trees */
   P.avenue = (cells, make, gap, o) => { let last = null, n = 0; for (const [x, y] of cells){ if (last && Math.hypot(x - last[0], y - last[1]) < gap) continue; const t = make(x, y); if (!t) continue; if (P.put(t[0], x, y, t[1] || 0, Object.assign({}, o, t[2]))){ last = [x, y]; n++; } } return n; };
   /* round a rectangle (a hedge, a low wall, a fence), gaps left open; variant by side */
-  P.ring = (R, id, gaps, v0, o) => { const gap = (x, y) => gaps.some(([gx, gy]) => gx === x && gy === y);
-    const seg = (x, y, vert) => { if (!gap(x, y)) P.put(id, x, y, (vert ? 4 : 0) + (v0 || 0), o); };
-    for (let x = R.x; x < R.x + R.w; x++){ seg(x, R.y, false); seg(x, R.y + R.h - 1, false); } for (let y = R.y + 1; y < R.y + R.h - 1; y++){ seg(R.x, y, true); seg(R.x + R.w - 1, y, true); } };
+  /* (iq-m5-336b, the user: "no single-cell piece copied along a row"): a fence or a low wall is laid as a run, each piece
+     told its place in it (RUN_RING: a fence's posts where a carpenter sets them, every third cell, at each end and either
+     side of a gap, its rails on through the cells between, each length its own wood and wear; a low wall's courses
+     varied stone by stone), never the one cell stamped round */
+  P.ring = (R, id, gaps, v0, o) => { const gap = (x, y) => gaps.some(([gx, gy]) => gx === x && gy === y), run = RUN_RING[id];
+    const side = cells => { cells.forEach(([x, y, vert], i) => { if (gap(x, y)) return; const prev = i > 0 && !gap(cells[i - 1][0], cells[i - 1][1]), next = i < cells.length - 1 && !gap(cells[i + 1][0], cells[i + 1][1]);
+      P.put(id, x, y, run ? run(x, y, vert, i, prev, next) : (vert ? 4 : 0) + (v0 || 0), o); }); };
+    const top = [], bot = [], lf = [], rt = []; for (let x = R.x; x < R.x + R.w; x++){ top.push([x, R.y, false]); bot.push([x, R.y + R.h - 1, false]); }
+    for (let y = R.y + 1; y < R.y + R.h - 1; y++){ lf.push([R.x, y, true]); rt.push([R.x + R.w - 1, y, true]); }
+    side(top); side(bot); side(lf); side(rt); };
   /* a stand of one kind of tree about a centre: the trees want their crowns clear of each other */
   P.grove = (cx, cy, r, pick, roll, o) => { let n = 0; for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++){ if (Math.hypot(x - cx, y - cy) > r || roll() > .45) continue; const t = pick(x, y); if (t && P.put(t[0], x, y, t[1] || 0, Object.assign({space: 1.5}, o))) n++; } return n; };
   /* wall dressing along a back wall (slots: the wall cells in order, face 'L' or 'R'): torches spread out (one every five

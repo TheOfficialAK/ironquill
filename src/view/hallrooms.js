@@ -44,6 +44,21 @@ export const HANG = {
   heroes:    {L: [['wd_arms', 0], ['wd_banner', 0], ['itorch'], ['wd_portrait', 8, 0, 'face0'], ['wd_honours', 0, 0, 'fame'], ['wd_portrait', 9, 0, 'face1'], ['wd_banner', 1]], R: [['wd_portrait', 9, 0, 'face2'], ['itorch'], ['wd_portrait', 10, 0, 'face3']]},
   menagerie: {L: [['wd_tools', 0], ['itorch'], ['wd_pegs', 1]], R: [['itorch'], ['wd_herbs', 1]]},
   bathhouse: {L: [['wd_shelf', 3], ['itorch'], ['wd_window', 0], ['wd_pegs', 2]], R: [['wd_herbs', 0], ['itorch']]},
+  // the rooms' wings (iq-m5-336a, iq-m5-336b): each its own back walls hung by its use
+  tavern_store:     {L: [['itorch'], ['wd_shelf', 2]], R: [['wd_pegs', 1], ['itorch']]},
+  tavern_stable:    {L: [['wd_pegs', 2]], R: [['itorch'], ['wd_tools', 0]]},
+  great_aislew:     {L: [['itorch']], R: [['wd_banner', 1], ['itorch'], ['wd_window', 0], ['wd_banner', 2], ['itorch']]},
+  great_aislee:     {L: [['itorch']], R: [['wd_window', 0], ['itorch'], ['wd_banner', 0]]},
+  barracks_wash:    {L: [['wd_pegs', 2], ['itorch'], ['wd_shelf', 3]], R: [['itorch'], ['wd_pegs', 0]]},
+  infirmary_ward:   {L: [['wd_herbs', 2], ['itorch'], ['wd_sconce', 0]], R: [['wd_window', 0], ['itorch'], ['wd_shelf', 0], ['wd_herbs', 1]]},
+  infirmary_bath:   {L: [['wd_shelf', 3], ['itorch']], R: [['wd_herbs', 0]]},
+  forge_coal:       {L: [['wd_tools', 1], ['itorch']], R: [['itorch']]},
+  forge_foundry:    {L: [['wd_tools', 0], ['itorch'], ['wd_tools', 1]], R: [['itorch']]},
+  armoury_store:    {L: [['wd_rack', 1], ['itorch']], R: [['wd_shield', 0], ['itorch']]},
+  trophy_beasts:    {L: [['itorch'], ['wd_banner', 1], ['itorch']], R: [['wd_window', 4], ['itorch'], ['wd_window', 4]]},
+  archive_muniment: {L: [['itorch']], R: [['wd_shelf', 1], ['itorch'], ['wd_map', 0], ['wd_shelf', 1]]},
+  vault_guard:      {L: [['wd_shield', 0], ['itorch'], ['wd_board', 0], ['wd_pegs', 0]], R: [['itorch']]},
+  yard_shed:        {L: [['wd_rack', 0], ['itorch']], R: [['wd_pegs', 1], ['itorch']]},
   quarters:  {L: [['wd_window', 0], ['wd_portrait', 2], ['itorch'], ['wd_arms', 0], ['wd_shelf', 1], ['wd_banner', 0]], R: [['itorch'], ['wd_window', 0], ['wd_laurels', 0]], gap: 1}};      // the Master Emeritus's house (iq-m5-321)
 
 /* the wall pieces hung on a building's two back walls: the sim's old dressing on those walls (its torches and banners,
@@ -95,12 +110,13 @@ export const FURNISH = {
     ['f_table', 6, 3, 0], ['f_stool', 6, 4, 0], ['crate', 5, 5, 1], ['woodstack', 0, 0, 0, null, 2], ['anvil', 4, 0, 1, null, 4], ['quench', 5, 1, 1, null, 4], ['grindstone', 8, 2, 0, null, 5], ['weaponrack', 8, 0, 1, null, 5]],
   armoury: [['weaponrack', 2, 0, 0], ['weaponrack', 4, 0, 1, null, 2], ['armourstand', 0, 1, 0], ['armourstand', 0, 3, 1, null, 2], ['armourstand', 3, 0, 2, null, 3], ['shieldrack', 5, 1, 0], ['gearchest', 5, 3, 0],
     ['gearchest', 1, 5, 1, null, 2], ['f_table', 2, 2, 0], ['f_stool', 3, 2, 0], ['grindstone', 5, 5, 0, null, 3], ['shieldrack', 0, 5, 1, null, 3], ['armourstand', 1, 0, 1, null, 4], ['weaponrack', 3, 5, 0, null, 4], ['armourstand', 4, 3, 2, null, 5], ['armourstand', 1, 3, 1, null, 5]],
-  vault: [['gearchest', 0, 1, 0], ['gearchest', 0, 5, 1], ['strongbox', 1, 6, 0], ['strongbox', 2, 0, 0], ['f_desk', 2, 3, 0], ['chair', 2, 4, 0, {face: [2, 3]}], ['crate', 5, 5, 0], ['f_candelabra', 1, 3, 0]],
+  vault: [['gearchest', 0, 1, 0], ['gearchest', 0, 5, 1], ['strongbox', 1, 6, 0], ['strongbox', 2, 0, 0], ['f_desk', 2, 3, 0], ['chair', 2, 4, 0, {face: [2, 3]}], ['crate', 5, 5, 0], ['f_candelabra', 1, 3, 0], ['strongbox', 4, -1, 1, null, 2], ['gearchest', -1, -2, 0, null, 3], ['crate', 1, -3, 1, null, 3], ['f_candelabra', 3, -2, 1, null, 3]],      // (iq-m5-336b: the deeper strongroom's chests and its second light)
   archive: [['chair', 2, 3, 0, {face: [1, 3]}], ['chair', 9, 5, 0, {face: [10, 5]}], ['f_table', 7, 2, 0], ['f_table', 8, 2, 0], ['chair', 7, 3, 0, {face: [7, 2]}], ['chair', 8, 3, 1, {face: [8, 2]}],
-    ['f_globe', 9, 1, 0, null, 2], ['f_bookcase_r', 0, 1, 0, null, 2], ['f_candles', 4, 4, 0], ['f_lectern', 4, 1, 0, null, 4], ['f_lectern', 6, 1, 1, null, 4], ['f_maptable', 5, 4, 0, null, 5], ['f_candelabra', 10, 0, 0, null, 5]],
-  chapel: [['pew', 1, 6, 0, {face: [5, 0]}], ['pew', 7, 6, 1, {face: [5, 0]}], ['f_lectern', 2, 1, 0], ['candles', 8, 1, 0], ['f_urn', 0, 3, 0], ['f_urn', 9, 3, 0], ['candles', 2, 0, 1, null, 4], ['f_urn', 5, 2, 0, null, 4], ['pew', 1, 4, 1, {face: [5, 0]}, 5], ['pew', 7, 4, 0, {face: [5, 0]}, 5]],
-  trophy: [['f_candelabra', 12, -2, 0], ['f_urn', 1, -1, 0], ['f_bench', 1, 2, 0], ['f_bench', 10, 4, 1], ['shieldrack', 12, 1, 0], ['f_urn', 11, 1, 1], ['armourstand', 12, 4, 0, null, 2], ['f_urn', 12, -1, 0], ['f_urn', 11, -1, 1, null, 3]],      // (iq-m5-335l: benches to sit and look, the rest by the east wall; its middle kept for the cases and stands either side of the aisle, its back walls for the trophies)
-  maproom: [['chair', 3, 2, 0, {face: [2, 2]}], ['candles', 3, 4, 0]],
+    ['f_globe', 9, 1, 0, null, 2], ['f_bookcase_r', 0, 1, 0, null, 2], ['f_candles', 4, 4, 0], ['f_lectern', 4, 1, 0, null, 4], ['f_lectern', 6, 1, 1, null, 4], ['f_maptable', 5, 4, 0, null, 5], ['f_candelabra', 10, 0, 0, null, 5],
+    ['f_table', 2, -3, 1, null, 3], ['f_table', 3, -3, 0, null, 3], ['chair', 2, -2, 0, {face: [2, -3]}, 3], ['chair', 4, -3, 1, {face: [3, -3]}, 3], ['f_desk', 8, -3, 0, null, 3], ['chair', 8, -2, 1, {face: [8, -3]}, 3], ['crate', -1, -2, 0, null, 3], ['f_candles', 6, -3, 0, null, 4], ['f_bookcase_r', 0, -4, 1, null, 4]],      // (iq-m5-336b: from tier III its reading tables and a clerk's desk before the free-standing cases, a crate of new books by the door)
+  chapel: [['f_lectern', 2, 1, 0], ['candles', 8, 1, 0], ['f_urn', 0, 3, 0], ['f_urn', 9, 3, 1], ['candles', 2, 0, 1, null, 4], ['f_urn', 5, 2, 0, null, 4], ['f_candelabra', 0, -3, 0, null, 2], ['f_candelabra', 9, -3, 1, null, 2], ['washstand', 9, -2, 0, null, 3], ['f_bench', 0, -2, 0, null, 3], ['f_urn', 4, -1, 1, null, 3], ['f_fern', 1, 2, 0, null, 3]],      // (iq-m5-336b: its pews the sim's, two blocks either side of the aisle)
+  trophy: [['f_candelabra', 3, 0, 0], ['f_candelabra', 9, 0, 1], ['f_candelabra', 4, -1, 0], ['f_candelabra', 7, -1, 1], ['f_bench', 1, -3, 0], ['f_bench', 11, -3, 1], ['armourstand', 12, 2, 0], ['shieldrack', 12, 4, 0], ['armourstand', 12, 6, 1, null, 2], ['shieldrack', 12, 0, 1, null, 2], ['f_urn', 1, -1, 0, null, 2]],      // (iq-m5-336b, composed: candles flanking the grand piece and the way in, benches to sit and look, arms on stands down the east side; its middle for the cases and stands either side of the aisle, its back walls for the trophies)
+  maproom: [['chair', 3, 2, 0, {face: [2, 2]}], ['candles', 3, 4, 0], ['f_globe', -2, 1, 0, null, 2], ['chair', -2, 3, 1, {face: [-2, 1]}, 2], ['f_candelabra', -1, 0, 0, null, 2], ['crate', -1, -2, 1, null, 3]],      // (iq-m5-336b: the chart room to the east, its globe and a chair at it)
   /* (the Barracks and the lodgings: soldiers' quarters laid with their bunks, a footlocker at each one's foot, and Captains' Row a room
      each, sim/hallgrid.js layQuarters and layCaptains, iq-m5-334g: nothing more in their sleeping rooms) */
   lodge: [['cookpot', 0, 8, 0], ['woodstack', 0, 6, 0], ['pot', 4, 9, 1], ['f_fern', -2, 4, 0], ['crate', 3, -1, 0], ['sacks', 4, -1, 1], ['pot', -3, -1, 0]],      /* (iq-m5-336a: its living room and its loft laid by sim/hallgrid.js layLoft; the stools and the ladder to nothing gone) */
@@ -151,6 +167,21 @@ export function furnishRooms(L, put, decals, taken){
       if (X < b.x || Y < b.y || X >= b.x + b.w || Y >= b.y + b.h || (taken && taken(X, Y))) continue; decals.push(ROOM_PAL[B.id] && /^d_ru/.test(type) ? {c: X, r: Y, type, pal: ROOM_PAL[B.id]} : {c: X, r: Y, type}); } }
   return n; }
 
+/* the Garrison Ward's lodgings lived in from outside (iq-m5-336b, the lodgings' extras): by each one's tier what its
+   soldiers leave about its walls on the ward's ground: I a settle by its door, II a woodstack for its hearth against a side
+   wall and a trough, III a washing line and a grindstone for their blades; each placed by the World Builder's placer on
+   the first free cell along the building's outside (never a doorway's way, a lane or the muster field), each lodging's
+   own pieces turned its own way */
+export const LODGING_EXTRAS = {1: [['settle', 0]], 2: [['woodstack', 1], ['trough', 0]], 3: [['washline', 1], ['grindstone', 0]]};
+export function lodgingExtras(L, put){ let n = 0;
+  for (const B of L.bld || []){ if (B.state !== 'built' || !['bunkhouse', 'captains', 'longbarracks', 'keep'].includes(B.id)) continue; const t = Math.min(3, B.tier || 1);
+    const [dx0, dy0, sx, sy] = (B.doors || [])[0] || [B.x, B.y + B.h, 0, 1], ring = [];
+    for (let x = B.x - 1; x <= B.x + B.w; x++) ring.push([x, B.y - 1], [x, B.y + B.h]); for (let y = B.y; y < B.y + B.h; y++) ring.push([B.x - 1, y], [B.x + B.w, y]);
+    ring.sort((a, b) => Math.hypot(a[0] - dx0 - sx, a[1] - dy0 - sy) - Math.hypot(b[0] - dx0 - sx, b[1] - dy0 - sy) || a[1] - b[1] || a[0] - b[0]);
+    const k0 = (B.x*7 + B.y*3) % 5;
+    for (let tt = 1; tt <= t; tt++) for (const [type, v] of LODGING_EXTRAS[tt]){ const start = tt === 1 ? 2 : 6 + k0 + tt*3;
+      for (let i = 0; i < ring.length; i++){ const [x, y] = ring[(start + i) % ring.length]; if (Math.abs(x - dx0) + Math.abs(y - dy0) < 2) continue; if (put(type, x, y, (v + B.x) % 2)){ n++; break; } } } }
+  return n; }
 /* the great hall grand inside by its condition (BC4, iq-m5-308; the buildings design, the great hall's inside): III its
    arcade's columns in 3D (clustered piers where the sim's pillars stand, so the raid's grid is the same) and a
    minstrels' gallery on its west wall; IV chandeliers hung over the walk on their chains, the carved great hearth, the
@@ -159,7 +190,7 @@ export function furnishRooms(L, put, decals, taken){
 export function greatHall(L, PL, c, rank){ const G = L.rooms && L.rooms.great, d = L.d, out = []; if (!G || G.state !== 'built' || c < 3) return out;
   const inG = (x, y) => x >= G.x && x < G.x + G.w && y >= G.y && y < G.y + G.h;
   for (const p of d.props){ const x = Math.floor(p.x), y = Math.floor(p.y); if (!inG(x, y) || p.r3) continue;
-    if (p.type === 'ipillar'){ p.r3 = true; out.push({type: 'hallcolumn', v: c >= 4 ? 1 : 0, x, y, w: 1, h: 1, from: p}); }
+    if (p.type === 'ipillar'){ p.r3 = true; out.push({type: 'hallcolumn', v: (c >= 4 ? 1 : 0) | (((y >> 1) & 1) << 1), x, y, w: 1, h: 1, from: p}); }      /* (clustered and drum piers in turn, iq-m5-336b) */
     else if (p.type === 'f_hearth' && c >= 4){ p.r3 = true; out.push({type: 'greathearth', v: 0, x, y, w: 1, h: 1, from: p}); } }
   if (c >= 4 && PL){ const xs = []; for (let x = G.x; x < G.x + G.w; x++) if (L.keep && L.keep.has((G.y + 4)*d.W + x)) xs.push(x); const mx = xs.length ? xs[0] : G.x + Math.floor(G.w/2) - 1;
     const n = c >= 5 ? 3 : 2, step = Math.floor((G.h - 4)/(n + 1)); for (let k = 1; k <= n; k++){ const o = PL.put('chandelier', mx, G.y + 2 + k*step, 0, {why: 'hung'}); if (o) o.hung = true; } }

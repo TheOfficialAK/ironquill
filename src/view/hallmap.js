@@ -40,7 +40,7 @@ import { makeSpec, painted, isPainted, guildKey } from './buildart.js';
 import { guildPole } from './bannerart.js';      // the guild's banner on its poles (iq-m5-066e)
 import { footOf, isTree, as3d, inside3d, isSolid, lightSpec, lightOf, faced } from '../world/catalogue.js';
 import { setArms, setNight, setTaken } from './walldeco.js';      // the guild's arms on its shields and tapestries (iq-m5-073)
-import { furnishRooms, layRugs, hangWalls, setFameWall, setTakenWall, greatHall } from './hallrooms.js';
+import { furnishRooms, layRugs, hangWalls, setFameWall, setTakenWall, greatHall, lodgingExtras } from './hallrooms.js';
 import { feastHall } from './feasthall.js';
 import { dressVault, vaultKey } from './vaultdress.js';      // the treasure room filled by what it truly holds (iq-m5-311)      // every room furnished, its back walls hung (iq-m5-073)
 import { wallOf, fameKey } from '../sim/fame.js';      // the Hall of Fame's honours on the walls (iq-m5-191)
@@ -360,7 +360,7 @@ export class HallMap {
     for (const [id, v] of [['archive', 3], ['maproom', 1], ['infirmary', 0]]) if (t(id) >= 2) byWall(id, 'pot', v, 9);
     // every raised room furnished by its use and tier, rugs and straw on its floor, and its two back walls hung with the
     // room's pieces (iq-m5-073, view/hallrooms.js; the sim's old dressing on those walls taken down, so each is drawn one way)
-    furnishRooms(L, put, d.decals); layRugs(L, d);      /* (the rooms whose carpets are whole pieces, the Master Emeritus's house, iq-m5-321) */
+    furnishRooms(L, put, d.decals); layRugs(L, d); lodgingExtras(L, put);      /* (the ward's lodgings lived in from outside, iq-m5-336b) */      /* (the rooms whose carpets are whole pieces, the Master Emeritus's house, iq-m5-321) */
     if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state !== 'ruin' && B.state !== 'plot') hangWalls(d, B, Math.max(1, B.tier || 1)); }
     // the Quarter lit at night from its first stage (BC1, iq-m5-306, view/quarterlights.js): lanterns at the doors, lamp posts
     // by rank, braziers where a guard stands, each through the placer and each a real light
@@ -1177,7 +1177,7 @@ export class HallMap {
     let well = null; { const C = L.rooms.court, keep = L.keep || new Set(), pieces = (d.props || []).map(p => ({x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, type: p.type})).concat(this.objs || []);
       const P = C && pieces.find(p => /^(f_well|well|fountain)$/.test(p.type) && p.x >= C.x - 1 && p.x < C.x + C.w + 1 && p.y >= C.y - 1 && p.y < C.y + C.h + 1);
       if (P) for (const [c, r] of [[P.x + (P.w || 1), P.y + Math.floor((P.h || 1)/2)], [P.x - 1, P.y + Math.floor((P.h || 1)/2)], [P.x + Math.floor((P.w || 1)/2), P.y + (P.h || 1)], [P.x + Math.floor((P.w || 1)/2), P.y - 1]]){ const i = r*W + c; if (!keep.has(i) && free(i)){ well = {x: c + .5, y: r + .5, cells: [c, r]}; break; } } }
-    const spots = spotsOf(L, this.objs, tier, {cond: L.cond || 0, free, rack, gate: (L.rank || 0) >= 1, well});
+    const spots = spotsOf(L, this.objs, tier, {cond: L.cond || 0, free, rack, gate: (L.rank || 0) >= 1, well, shards: list.some(t => !t.taken && trophyClass(t) === 'shard'), loftZ: LOFT_Z});
     const P = placeTrophies(list, spots); P.key = key; P.list = list; P.spots = spots; P.tier = tier; this._tp = P; return P; }
   trophySpots(){
     const L = this.L, g = this.g; if (!g || !L) return []; const P = this.trophyPlacement(); if (!P || !P.list.length) return [];

@@ -2068,14 +2068,14 @@ export class Hud {
      books kept it (view/trophyread.js); NEXT TROPHY goes on through the guild's trophies */
   trophyCard(g, W, bottom){
     const key = this.trophy, G = this.guild; if (!key || !G) return bottom; const t = trophyByKey(G, key); if (!t){ this.trophy = null; return bottom; }
-    const w = W - 16, title = wrap(String(t.name || 'A trophy'), w - 16), lines = storyLines(G, t).map(l => ({l, ws: wrap(l.text, w - 16)})), TB = this.thumb();
+    const shard = String(t.look || '') === 'rift:shard', w = W - 16, title = wrap(String(t.name || 'A trophy'), w - 16), lines = (shard ? [{text: 'In the shard case: a shard kept from each Hollow Rift the guild cleared.', dim: true}] : []).concat(storyLines(G, t)).map(l => ({l, ws: wrap(l.text, w - 16)})), TB = this.thumb();      /* (iq-m5-336b) */
     const ch = 16 + (title.length - 1)*10 + lines.reduce((a, q) => a + q.ws.length*10, 0) + 4 + Math.max(26, TB + 6), y = bottom - ch;
     panel(g, 8, y, w, ch); title.forEach((l, i) => T(g, l, 16, y + 5 + i*10, GOLD)); let ly = y + 16 + (title.length - 1)*10 + 2;
     for (const {l, ws} of lines) for (const s0 of ws){ T(g, s0, 16, ly, l.warn ? AMBER_W : l.faint ? FAINT : l.dim ? DIM : CREAM); ly += 10; }
     const by = y + ch - 4 - TB/2 - 8, bw = Math.floor((w - 28)/2), all = (G.trophies || []).map(trophyKey);
     [['CLOSE', () => { this.trophy = null; }], ['NEXT TROPHY', () => { const i = all.indexOf(key); this.trophy = all.length ? all[(i + 1) % all.length] : null; }]].forEach(([tx, fn], i) => { const bx = 16 + i*(bw + 12);
       nine(g, 'plate', bx, by, bw, 16, 4); T(g, tx, bx + bw/2, by + 5, GOLD, 'center'); this.hits.push({x: bx - 2, y: by + 8 - TB/2, w: bw + 4, h: TB, fn}); });
-    this.hits.push({x: 8, y, w, h: ch, fn: () => {}, tip: 'trophyCard', keep: true});
+    this.hits.push({x: 8, y, w, h: ch, fn: () => {}, tip: shard ? 'shardCase' : 'trophyCard', keep: true});
     return y - 2; }
   followCard(g, W, bottom){
     const F = this.follow, I = this.followInfo; if (!F) return bottom;
