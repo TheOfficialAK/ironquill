@@ -114,6 +114,7 @@ M('street', 'netrack creels'); M('vehicle', 'punt'); M('building', 'boatshed'); 
 // the trophy hall's pieces modelled in the room's own angle (iq-m5-337b, view/trophy3d.js): hung on a wall or stood in its
 // middle by the hall view's trophy placing (view/trophyplace.js), never by the placer at large
 M('furniture', 'trophyboard trophyroundel trophyplaque trophygreat trophycase trophystand shardcase trophyplinth trophyrack trophychest', {aff: ['trophy']});
+for (const id of ['trophyboard', 'trophyroundel', 'trophyplaque', 'trophygreat']) set(id, {hung: true});      /* (hung on a wall: its shadow cast down the wall by view/trophy3d.js, never on a floor) */
 set('netrack', {aff: ['docks', 'water', 'weirs'], foot: [2, 1]}); set('creels', {aff: ['docks', 'water', 'weirs'], wet: true}); set('punt', {aff: ['water', 'weirs', 'docks'], foot: [2, 1], wet: true});
 M('street', 'mooring'); set('mooring', {aff: ['docks', 'water', 'river']});      // (a post or a stone at the water's edge, a boat's line made fast to it, iq-m5-195)
 set('skiff', {wet: true}); set('eeltrap', {wet: true});      // (a boat afloat or drawn up, a trap or a creel sunk at the stilts or stacked on the shore)
