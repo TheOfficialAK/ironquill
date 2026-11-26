@@ -6526,3 +6526,17 @@ fireplace and a grand round dining table". View only.
   (`tools/police/alastair321.mjs` world) now counts a family member on their way home (their path ending in the house) as home,
   the 90% bar kept; anyone who wanders off or stays out still fails it.
 - Shots `node tools/shots336m.cjs <dir> <before|after> <port>`, pairs under `docs/shots/house336m/`.
+
+## iq-m5-337b, trophies modelled in the room's own angle (work in progress, branch work-337b)
+Where it stands: the plan worked out, no code yet. The trophy heads are already solids (view/trophyart.js LOOKS, ray-cast
+face-on by castPixels); the plan is to turn those solids into view/propart.js solids (ell, rod, poly; trophy materials
+added to propart's MAT, glow materials per eye colour) and paint them with paintModel in the game's own iso camera:
+wall pieces (board, roundel, plaque, the great escutcheon) built as thin slabs on the wall's plane, front +y for the far
+wall and the gallery ('T', 'G'), turned a quarter (turnModel) for the west wall ('L'), no ground shadow, a soft shadow on
+the wall from the silhouette; standing pieces (case, tiered stand, shard case, the well's plinth, the great hall's rack)
+as whole models with their heads inside, turned to face the aisle (west line +x) or the door (east line, gallery, well:
++y), the glass laid over as a translucent pane; the "+N MORE" text replaced by a heaped chest model whose tap opens
+TROPHIES and whose tip gives the count. New file planned: src/view/trophy3d.js (builders, a paint cache with a frame
+budget, the old art as a stand-in while painting), catalogue entries and SCALE rules for the new models, uses.js exempt.
+Left: all of it, then the checks (trophy335l, runs336b, hallrooms, flat216, world scale and catalogue), shots
+docs/shots/trophy337b/, tools/hallperf168.cjs before and after, the preflight tier.
