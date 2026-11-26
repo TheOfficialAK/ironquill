@@ -4,6 +4,11 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-337g', date: '26 Nov', lines: [
+    'Every call from another guild now waits in one CALLS list in the Waiting Room, grouped by what needs you.',
+    'Friendly and neutral guilds call for help too; the Charter can let the Steward answer calls, hunts and joint runs.',
+    'Rival guilds may now raid the hall together, rarely and with a day\'s warning; the fight alone decides it.',
+  ]},
   {v: 'iq-m5-337b', date: '26 Nov', lines: [
     'Trophies are now modelled in the room: mounts lie on the wall, heads and cases stand in true depth.',
     'Overflow trophies heap in a chest you can tap; rooms still being built stand bare until finished.',
