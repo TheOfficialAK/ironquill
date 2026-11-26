@@ -586,7 +586,7 @@ function enterFloor(run, idx){
   run.explored = new Uint8Array(d.W*d.H); run.visible = new Uint8Array(d.W*d.H);
   if (run.fortune === 'trap' && d.traps && d.traps.length) d.traps[0].seen = true;
   if (run.survey && d.traps) for (const tp of d.traps.slice(0, 2)) tp.seen = true;      // (the same traps a fortune marks are not marked twice)
-  run.roomSeen = new Uint8Array(d.rooms.length);
+  run.roomSeen = new Uint8Array(d.rooms.length); run.sighted = new Uint8Array(d.W*d.H); run.handDone = new Uint8Array(d.rooms.length); run.handT = new Float32Array(d.rooms.length); run.handRm = -1;
   if (run.supplies.key > 0){ run.supplies.key = 0; const e = (run.ilog || (run.ilog = {})).key || (run.ilog.key = {n: 0}); e.left = (e.left || 0) + 1; logLine(run, 'The vault key above stays behind: it opens only its own floor\'s vault, and that vault was left shut.'); }      /* a floor's key belongs to its own vault (iq-m5-334t: it rode down and a second key made two on the belt) */
   run.keyHeld = false; run.gateOpen = false; run.gateApproach = null; run.goal = null;
   run.foes = []; run.shots = []; run.drops = []; run.busy = null; run.floorStart = run.t; run.trail = [];
@@ -761,7 +761,7 @@ function antidoteStep(run, h){ const P = h.poison, A = ROPE_ANTI;
   run.supplies.antidote--; h.antiT = run.t; h.poison = null; tally(run, 'antidote');
   noteUse(run, 'antidote', h, {who: String(h.name).split(' ')[0]}); logLine(run, `${h.name} drinks an antidote; the poison is gone.`); say(run, h, 'antidote'); }
 function roll(run, [a, b]){ return Math.round(a + run.r() * (b - a)); }
-function leader(run){ const st = standing(run); if (run.wingLead != null){ const W = leadOf(st.filter(h => h.ally === run.wingLead)); if (W) return W; } return leadOf(st); }      /* (a guild raid's outer wing: its own party leads the way, iq-m5-330b) */
+export function leader(run){ const st = standing(run); if (run.wingLead != null){ const W = leadOf(st.filter(h => h.ally === run.wingLead)); if (W) return W; } return leadOf(st); }      /* (a guild raid's outer wing: its own party leads the way, iq-m5-330b) */
 /* the floor's foes grown in heads for the parties beside the Company (iq-m5-330b, sim/parties.js moreOf): a slot's second
    foe of the same kind beside it, on a stream of its own, so a contract with none is exactly what it was */
 function crowdFoes(run, d, idx, scale){ const cr = rng(hashSeed(run.seed, 'crowdfoes', idx)), base = run.foes.slice();
@@ -890,6 +890,7 @@ function reveal(run){
       if (Math.hypot(x + .5 - h.x, y + .5 - h.y) > R) continue;
       const i = y*d.W + x; if (d.hidden && d.hidden[i]) continue;      // a secret room and its door stay unseen till found
       run.visible[i] = 1; run.explored[i] = 1;
+      if (!run.sighted[i] && los(d, h.x, h.y, x + .5, y + .5)) run.sighted[i] = 1;      /* (seen for real, by a line of sight: explored reaches through walls, iq-m5-336l) */
     }
     const rm = cellRoom(run, h.x, h.y);
     if (rm >= 0 && !run.roomSeen[rm]){
@@ -1278,6 +1279,7 @@ function pickGoal(run){
   { const lg = lootGoal(run, L); if (lg) return lg; }      /* loot lying where we can see it */
   if (run.quest){ const qg = questGoal(run, L, qApi(run)); if (qg) return qg; }      // the quest's aim on the last floor (sim/questrun.js)
   { const tg = throughGoal(run, L); if (tg) return tg; }      /* through the door it has just opened, and into what lies behind it, before anything else (iq-m5-336h) */
+  { const hg = handGoal(run, L); if (hg) return hg; }      /* a room at hand finished before moving on (iq-m5-336l) */
   const keyProp = d.props.find(p => p.key && !p.taken);
   if (keyProp && !run.vaultLeft && (run.roomSeen[d.roomOf[Math.floor(keyProp.y)*d.W + Math.floor(keyProp.x)]] || run.keyKnown === run.floorIdx) && !run.descending && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [keyProp.x, keyProp.y], true))) return {x: keyProp.x, y: keyProp.y, why: 'key', near: 1.35};      // (not while a puzzle bars the way to it)
   if (run.keyHeld && !run.gateOpen && !run.vaultLeft && d.gates.some(([x, y]) => run.explored[y*d.W + x])){
@@ -1348,6 +1350,52 @@ function throughGoal(run, L){
   if (!gridPath(run, [L.x, L.y], [tx, ty])){ run.through = null; return null; }
   return {x: tx, y: ty, why: 'through', near: T.room >= 0 ? 1.5 : THROUGH.near};
 }
+/* a room at hand finished before moving on (iq-m5-336l; the user: "no need to go out of their way, but if they are
+   already near a room, clear it to the end instead of randomly turning around"). The party's sight reaches through
+   walls (reveal's explored), so a room beside the way counts as known though never entered, and the floor's decision
+   (decide) is taken the moment a hero steps over a room's threshold: the party turned round in doorways and mid-room for
+   the stairs or the next frontier. Now the room the leader stands in, or one whose doorway is within HAND.steps paces
+   of it, is finished first: walked into, every open cell of it seen by a real line of sight (run.sighted), its loose loot
+   picked up and its chest, cache or stash searched. The Charter's temperament still decides how much of the floor is
+   explored (decide is untouched) and the party never walks further than that for a room. Never the lair, nor the floor's
+   end while it is left till last (iq-m5-142); on the way to the stairs or the lair's door alike; a room given up after HAND.most seconds of it or with no way in.
+   Contracts only (run.sprawl); deterministic: read from the floor and the run alone */
+export const HAND = {on: true, steps: 3, most: 40, kinds: ['cache', 'stash', 'gold'], over: ['push', 'stairs', 'explore', 'puzzle', 'pzkey', 'door', 'key', 'gate', 'chest']};      /* (over: the goals a room at hand comes before, looked at again on the way) */
+function handRoom(run, L){
+  const d = run.d, W = d.W, s = Math.floor(L.y)*W + Math.floor(L.x), own = d.roomOf[s], EZ = endZone(run);
+  const ok = rm => { if (rm < 0 || run.handDone[rm]) return false; const R = d.rooms[rm];
+    if (!R || R.type === 'boss' || (R.type === 'vault' && !run.gateOpen) || (R.wing != null && run.skipWing.has(R.wing))) return false;
+    if (rm === d.exit && EZ && !run.descending && !run.pushOn) return false;      // (the end left till last)
+    if ((d.puzzles || []).some(p => p.role === 'room' && p.room === rm && p.state !== 'open')) return false;
+    return true; };
+  const out = ok(own) ? [own] : [];
+  const dist = new Map([[s, 0]]), q = [s];      /* a doorway within a few paces, nearest first */
+  for (let qi = 0; qi < q.length; qi++){ const i = q[qi], v = dist.get(i); const rm = d.roomOf[i]; if (rm >= 0 && !out.includes(rm) && ok(rm)) out.push(rm); if (v >= HAND.steps) continue;
+    const x = i % W, y = (i / W) | 0;
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx = x + dx, ny = y + dy, j = ny*W + nx; if (nx >= 0 && ny >= 0 && nx < W && ny < d.H && !dist.has(j) && passable(d, nx, ny, run.gateOpen) && !(d.hidden && d.hidden[j])){ dist.set(j, v + 1); q.push(j); } } }
+  return out; }
+/* what is left to do in a room: loot lying in it, a chest to search, a corner not yet seen; null once it is finished */
+function handTask(run, L, rm){
+  const d = run.d, W = d.W, R = d.rooms[rm], inR = (x, y) => d.roomOf[Math.floor(y)*W + Math.floor(x)] === rm;
+  for (const dr of run.drops) if (!dr.taken && !dr.claim && inR(dr.x, dr.y)) return {x: dr.x, y: dr.y, why: 'loot', drop: dr, near: .6, hand: rm};
+  for (const p of d.props) if (p.search && HAND.kinds.includes(p.search) && !p.searched && !p.claim && !p.hidden && inR(p.x, p.y) && !(p.gaveUp && run.t - Math.max(...Object.values(p.gaveUp)) < 30)){      /* (one a friend is already at is theirs) */
+    const at = standBy(run, L, p); if (at && gridPath(run, [L.x, L.y], [at.x, at.y])) return {x: at.x, y: at.y, why: 'hsearch', prop: p, near: .6, hand: rm}; }
+  let best = null;
+  for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++){ const i = y*W + x;
+    if (d.roomOf[i] !== rm || run.sighted[i] || !passable(d, x, y, run.gateOpen) || (d.hidden && d.hidden[i])) continue;
+    const dd = Math.hypot(x + .5 - L.x, y + .5 - L.y); if (!best || dd < best.d) best = {x: x + .5, y: y + .5, d: dd, i}; }
+  if (best){ if (!gridPath(run, [L.x, L.y], [best.x, best.y])){ run.sighted[best.i] = 1; return handTask(run, L, rm); }      // (no way to that corner: let it be)
+    return {x: best.x, y: best.y, why: 'hand', near: 1.4, hand: rm, cell: best.i}; }
+  if (!run.roomSeen[rm] && d.roomOf[Math.floor(L.y)*W + Math.floor(L.x)] !== rm){ let mid = null;      /* seen whole from the door: still walked into */
+    for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++){ if (d.roomOf[y*W + x] !== rm || !passable(d, x, y, run.gateOpen)) continue; const dd = Math.hypot(x + .5 - R.cx, y + .5 - R.cy); if (!mid || dd < mid.d) mid = {x: x + .5, y: y + .5, d: dd}; }
+    if (mid && gridPath(run, [L.x, L.y], [mid.x, mid.y])) return {x: mid.x, y: mid.y, why: 'hand', near: 1.5, hand: rm}; }
+  return null; }
+function handGoal(run, L){
+  if (!HAND.on || !run.sprawl || !run.handDone || run.engaging || run.door || run.walkOut || run.through) return null;      /* (on the way to the lair's door too, as to the stairs) */
+  for (const rm of handRoom(run, L)){      /* (a room finished is looked at again: a hidden cache found in it later is still searched) */
+    if (run.handT[rm] > HAND.most){ run.handDone[rm] = 1; continue; }      // (given up for this floor)
+    const g = handTask(run, L, rm); if (g){ run.handRm = rm; return g; } }
+  return null; }
 /* pressing on to the floor's end once the party has seen enough (iq-m5-142): along the way to the end's room, stopping
    at its doorway (the lair sleeps until the party comes for it; the guardian's stairs are seen from the door) */
 function pushGoal(run){
@@ -3388,6 +3436,7 @@ function walkStep(run, heroes){
   // the leader's next goal: keep it until it is reached or no longer makes sense
   if (run.goal && run.goal.why === 'explore' && run.tick % 4 === 0 && !stillFrontier(run, run.goal.cell)) run.goal = null;
   if (run.goal && run.goal.why === 'loot' && (run.goal.drop.taken)) run.goal = null;
+  if (run.goal && run.sprawl && HAND.on && run.tick % 20 === 10 && HAND.over.includes(run.goal.why) && !run.foes.some(f => f.alive && f.aware && f.team === 1 && Math.hypot(f.x - L.x, f.y - L.y) < 10)){ const hg = handGoal(run, L); if (hg) run.goal = hg; }      /* (a room come to on the way: finished before going on, iq-m5-336l) */
   if (!run.goal || (run.goal.why === 'explore' && run.tick % 20 === 0 && run.drops.some(dr => run.visible[Math.floor(dr.y)*d.W + Math.floor(dr.x)]))) run.goal = pickGoal(run);
   else if (run.goal.why === 'push' && run.tick % 20 === 0 && !run.foes.some(f => f.alive && f.aware && f.team === 1 && Math.hypot(f.x - L.x, f.y - L.y) < 10)){ const lg = lootGoal(run, L); if (lg) run.goal = lg; }      /* (iq-m5-213: a piece a foe left in sight is picked up before the party presses on to the floor's end; the push walked past it, and a wipe further on left it lying) */
   // no way on to be found (its goal gone, or the way on cut off with no path to it): the leader looks round for one, said
@@ -3403,6 +3452,7 @@ function walkStep(run, heroes){
   let pace = lag > 8 ? 0 : lag > 5.5 ? .35 : lag > 4 ? .7 : 1;
   run.waitT = pace === 0 ? (run.waitT || 0) + DT : 0;
   if (run.waitT > (lost ? 30 : 10)) pace = .35;                     // nobody waits forever
+  if (run.goal && run.goal.hand != null) run.handT[run.goal.hand] += DT;
   if (L.act) actStep(run, L);
   else if (run.goal && (pace > 0 || walker(run, L).v > .05)){
     if (pace === 0) walker(run, L).v = Math.max(0, walker(run, L).v - walker(run, L).acc*1.6*DT);
@@ -3420,7 +3470,7 @@ function walkStep(run, heroes){
           if (hl > .05 && mates.some(h => !h.act && dist(h, L) < 1.6 && ((h.x - L.x)*hx + (h.y - L.y)*hy)/hl > .2)){ const ux = hx/hl, uy = hy/hl, back = [];
             for (let k = 4; k >= .5; k -= .5){ const x = L.x - ux*k, y = L.y - uy*k; if (passable(d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)) back.push({x, y}); else back.length = 0; }
             if (back.length >= 2){ run.trail = back; run.heading = [ux, uy]; } } }
-        if (run.goal.why === 'loot') run.goal.drop.stuck = (run.goal.drop.stuck || 0) + 1; if (run.goal.why === 'explore'){ const B = run.badFront || (run.badFront = new Map()); B.set(run.goal.cell, (B.get(run.goal.cell) || 0) + 1); } run.goal = null; L.path = null; } run.stuck = {x: L.x, y: L.y}; }      // (iq-m5-082: a corner the leader cannot reach, three times over, is given up)
+        if (run.goal.why === 'loot') run.goal.drop.stuck = (run.goal.drop.stuck || 0) + 1; if (run.goal.why === 'explore'){ const B = run.badFront || (run.badFront = new Map()); B.set(run.goal.cell, (B.get(run.goal.cell) || 0) + 1); } if (run.goal.hand != null){ run.handT[run.goal.hand] += 6; if (run.goal.cell != null) run.sighted[run.goal.cell] = 1; }      /* (a room at hand the leader is held up in: given up sooner) */ run.goal = null; L.path = null; } run.stuck = {x: L.x, y: L.y}; }      // (iq-m5-082: a corner the leader cannot reach, three times over, is given up)
   }
   // breadcrumbs for the others
   const last = run.trail[run.trail.length - 1];
@@ -3557,6 +3607,8 @@ function onArrive(run, g){
       run.events.push({type: 'gold', x: c.x, y: c.y, n: cg});
       obtain(run, L, newItem(run, lootRarity(run, [['leg', .2], ['epi', .65], ['rar', 1]]))); } run.goal = null; }
   else if (g.why === 'through') run.goal = null;
+  else if (g.why === 'hand'){ run.goal = null; if (g.cell != null) run.sighted[g.cell] = 1; }      /* (a room at hand: that corner seen, iq-m5-336l) */
+  else if (g.why === 'hsearch'){ run.goal = null; const p = g.prop; if (p && !p.searched && !p.claim && !L.act) startSearch(run, L, p); }
   else if (g.why === 'thstash'){ run.goal = null; const p = g.prop; if (p && !p.searched && !p.claim && !L.act) startSearch(run, L, p); if (run.through) run.through.stash = true; }
   else if (g.why === 'explore' || g.why === 'loot' || g.why === 'push' || g.why === 'door') run.goal = null;      /* (door: at the lair's door, pickGoal waits for the rest and then begins its card, iq-m5-330c) */
   else if (g.why === 'out'){ run.goal = null; endOut(run, gApi(run)); }      // back at the way in: the contract ends as a fall back

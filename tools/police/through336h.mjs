@@ -49,7 +49,7 @@ export async function live(o){
 export async function canary(){
   const R = await imp('src/sim/run.js'), RO = await imp('tools/realopts.mjs'), site = RO.gradeSites(7)[0], seed = 3857;
   const mk = () => { const opts = RO.realOpts(site, seed, 1); opts.seed = seed; opts.temperament = 'Steady'; opts.party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'cleric']].map(([name, cls]) => ({name, cls, lv: site.level})); return R.newRun(opts); };
-  const keep = R.THROUGH.roles; R.THROUGH.roles = []; let off; try { off = await watch(mk(), 2000, 1); } finally { R.THROUGH.roles = keep; }
+  const keep = R.THROUGH.roles, hand = R.HAND.on; R.THROUGH.roles = []; R.HAND.on = false; let off; try { off = await watch(mk(), 2000, 1); } finally { R.THROUGH.roles = keep; R.HAND.on = hand; }      /* (a room at hand, iq-m5-336l, would walk them in too: off for the canary) */
   const on = await watch(mk(), 2000, 1), why = [];
   if (!off.missed.length) why.push(`with the party never going through, the sealed room it opened at ${site.name} (seed ${seed}) was not reported`);
   if (on.missed.length) why.push(`with it on, ${on.missed.length} opening(s) were reported unentered`);
