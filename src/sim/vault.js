@@ -173,7 +173,7 @@ export function raidHour(g, hr, away){
    reads every warband), allies answer the call (sim/together.js allyDefence), and the takings are shared among the
    raiders by heads. Never two at once (there is one plan), never while another raid is scouted or under protection. On a
    stream of its own, so the single guilds' raids before it roll as they did */
-export const JOINT_RAID = {rank: 'C', p: .0016, gap: 28, most: 3, each: [3, 5], total: 12, cut: .62};
+export const JOINT_RAID = {rank: 'C', p: .0016, gap: 28, most: 3, each: [5, 7], total: 16, cut: .62};
 const hostile = q => (q.stand || 0) < -20;
 export function jointRaidHour(g, hr, gl, want){
   const R = g.realm.raids, RL = g.realm; if (R.plan || R.live || rankIndex(RL.rank || 'F') < rankIndex(JOINT_RAID.rank)) return false;
