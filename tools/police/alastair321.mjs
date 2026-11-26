@@ -56,7 +56,7 @@ export async function data(){
   { const Gd = A.EM_GARDEN; if (!(Q.x > Gd.x && Q.y > Gd.y && Q.x + Q.w < Gd.x + Gd.w - 1 && Q.y + Q.h < Gd.y + Gd.h - 1)) err('The house stands outside its walled garden.', 'src/sim/hallgrid.js'); }
   const door = Q.doors[0]; if (!door || !HG.buildHall(g).d) err('The house has no door.');
   { const P = await imp('src/sim/path.js'), D = A.DOOR_POST; const p = P.findPath(d, D[0], D[1], d.raid.hallDoor[0], d.raid.hallDoor[1]); if (!p) err('No way from the house\'s door to the great hall.', 'src/sim/hallgrid.js'); }
-  const g1 = await quarterGuild('E', 1, {}); if (HG.buildHall(g1).bld.some(b => b.id === 'quarters')) err('The house stands before the great hall is restored.', 'src/sim/hallgrid.js');
+  const g1 = await quarterGuild('E', 1, {}); if (HG.buildHall(g1).bld.some(b => b.id === 'quarters' && b.state === 'built')) err('The house stands finished before the great hall is restored.', 'src/sim/hallgrid.js');      /* (its plot marked out, then raised, before: iq-m5-336j) */
   return out; }
 
 /* the high table at a rank B guild's Quarter: who each of its seats is kept for, and that nobody else is given one */

@@ -8,19 +8,21 @@ const OUT = process.argv[2] || 'docs/shots/inside336j', PRE = process.argv[3] ||
 const ROOMS = ['barracks', 'infirmary', 'tavern', 'forge', 'armoury', 'maproom', 'vault', 'archive', 'chapel', 'trophy', 'yard'];
 /* the stage's guild: rooms at a tier and the rank that goes with it (so the seat's stage follows), the wings at the top;
    the Quarter opened and the camera on a room (or a point) at a zoom */
-const SET = {1: ['E', 1, false], 2: ['C', 3, false], 3: ['S', 5, true]};
-const at = (st, room, z, cam) => `const g = q.guild, HA = await import('/src/sim/hall.js'), HS = await import('/src/sim/hallstage.js'), [rk, t, wings] = ${JSON.stringify(SET[st])};
+const SET = {1: ['E', 1, false], 2: ['C', 3, false], 3: ['S', 5, true], E: ['E', 1, false, .5], Dearly: ['D', 2, false, .1], Dlate: ['D', 2, false, .85], C: ['C', 2, false, .2]};
+const at = (st, room, z, cam) => `const g = q.guild, HA = await import('/src/sim/hall.js'), HS = await import('/src/sim/hallstage.js'), RK = await import('/src/sim/ranks.js'), [rk, t, wings, share] = ${JSON.stringify(SET[st])};
   for (const id of ${JSON.stringify(ROOMS)}) if (HA.ROOMS[id]) g.rooms[id] = Math.min(HA.maxTier(id), t); g.project = null; g.realm.rank = rk; g.rank = rk;
+  if (share != null){ const i = RK.rankIndex(rk); g.realm.renown = Math.round(RK.RANKS[i][1] + (RK.RANKS[i + 1][1] - RK.RANKS[i][1])*share); }
   g.realm.tre = g.realm.tre || {}; g.realm.tre.wings = {}; if (wings) for (const id of ['library', 'observatory', 'bathhouse', 'heroes', 'menagerie']) g.realm.tre.wings[id] = {start: 0, done: 0};
   const D = 1800; g.clock = (Math.floor(g.clock / D) + 1)*D + 11*D/24; q.advance(1);
   if (q.hall && q.hall.walkers){ q.hall.walkers.clear(); q.hall.settled = false; }
   { const LD = await import('/src/sim/ladder.js'); for (let k = 0; k < 20 && LD.nextNote(g); k++) LD.dropNote(g); }
   q.hud.modal = null; q.hud.open({k: 'hallmap'}); await wait(900); const R = q.hall.L.rooms, r = R['${room}'] || R.great;
-  window.__shotWords = ['stage ' + HS.hallStage(g)];
+  const AL = await import('/src/sim/alastair.js'); window.__shotWords = ['stage ' + HS.hallStage(g), 'house ' + JSON.stringify(AL.houseSite(g))];
   q.hall.cam = ${cam ? JSON.stringify(cam) : '[r.x + r.w/2 + .5, r.y + r.h/2 + .5]'}; q.zoom(${z}, 'hall'); q.setSpeed(1); await wait(3000); q.setSpeed(0); await wait(400);`;
 const SHOTS = [];
 for (const st of [1, 2, 3]){ SHOTS.push([`quarter-s${st}-whole`, at(st, 'great', .3, [62, 62])], [`quarter-s${st}-west`, at(st, 'great', .42, [36, 62])], [`quarter-s${st}-east`, at(st, 'great', .42, [96, 52])],
   [`lodge-s${st}`, at(st, 'lodge', 1, null)]); }
+for (const k of ['E', 'Dearly', 'Dlate', 'C']) SHOTS.push([`house-${k}`, at(k, 'quarters', .8, [106, 34])]);
 SHOTS.push(['house-s2', at(2, 'quarters', 1, null)], ['house-s3', at(3, 'quarters', 1, null)], ['wings-s3', at(3, 'heroes', .8, null)], ['menagerie-s3', at(3, 'menagerie', .8, null)]);
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});

@@ -56,7 +56,7 @@ export const CONDITION_HINT = ['The founders camp in the great hall\'s one stand
 const MX = x => x + (x >= 2 ? 6 : 0) + (x >= 20 ? 2 : 0) + (x >= 21 ? 2 : 0) + (x >= 43 ? 2 : 0) + (x >= 46 ? 2 : 0) + (x >= 62 ? 11 : 0), MY = y => y + (y >= 2 ? 3 : 0) + (y >= 14 ? 2 : 0) + (y >= 26 ? 2 : 0) + (y >= 33 ? 1 : 0) + (y >= 43 ? 2 : 0) + (y >= 46 ? 2 : 0);
 /* (iq-m5-218, the guild growth's G4: the ground reaches further east and south for the Garrison Ward, laid out beyond the
    paddock to the south-east, outside the old wall, with a wall and a gate of its own, in a margin of meadow: QW 87 to 109, QH 91 to 120) */
-export const OX = 6, OY = 6, QW = MX(64) + 2*OX + 31, QH = MY(68) + OY + 12 + 34;      // (iq-m5-334g: five more each way for the Garrison Ward grown east and south, its meadow round it; iq-m5-336j: four more east, the wall carried east and the meadow kept beyond it)
+export const OX = 6, OY = 6, QW = MX(64) + 2*OX + 44, QH = MY(68) + OY + 12 + 34;      // (iq-m5-334g: five more each way for the Garrison Ward grown east and south, its meadow round it; iq-m5-336j: seventeen more east, the wall carried east and the meadow kept beyond it)
 const o = q => Object.assign(q, {x: MX(q.x) + OX, y: MY(q.y) + OY});
 const oS = ([x, y, w, h]) => [MX(x) + OX, MY(y) + OY, MX(x + w) - MX(x), MY(y + h) - MY(y)];      // stretched with the ground it crosses
 export const PLAN = {
