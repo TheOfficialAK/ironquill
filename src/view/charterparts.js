@@ -5,7 +5,7 @@
    changes the guild. */
 export const CHARTER_TABS = [['fight', 'HOW WE FIGHT', 'charterFight', ['temperament', 'care', 'edicts', 'heat']],
   ['money', 'MONEY', 'charterMoney', ['purse', 'stewardBuilds', 'fitGear']],
-  ['work', 'WORK', 'charterWork', ['quests', 'feasts', 'epics', 'finder', 'callSquads', 'raids', 'rifts', 'orders']]];
+  ['work', 'WORK', 'charterWork', ['quests', 'feasts', 'epics', 'finder', 'callSquads', 'raids', 'rifts', 'calls', 'orders']]];
 export const charterTabOf = m => { const k = m && (m.ct || m.tab); return CHARTER_TABS.some(t => t[0] === k) ? k : 'fight'; };
 /* where a switch lives: its tab */
 export const tabOfSwitch = k => (CHARTER_TABS.find(t => t[3].includes(k)) || CHARTER_TABS[0])[0];

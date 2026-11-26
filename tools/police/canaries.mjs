@@ -235,6 +235,7 @@ export const CANARIES = [
   {name: 'the turning year', guards: 'data:the turning year: seasons, the feast calendar, themed seasons (M6.4)', fn: async () => (await import('./year301.mjs')).canary()},
   {name: 'hero stats', guards: 'data:hero stats: calling, level, gear, drilling; the checks only (M6.6)', fn: async () => (await import('./stats299.mjs')).canary()},
   {name: 'Hollow Rifts', guards: 'sim:Hollow Rifts over weeks at ranks D to A (M6.5)', fn: async () => (await import('./rifts298.mjs')).canary()},
+  {name: 'other guilds\' calls', guards: 'sim:other guilds\' calls: the Steward\'s switch and joint raids (iq-m5-337a)', fn: async () => (await import('./calls337.mjs')).canary()},
   {name: 'guilds together', guards: 'sim:guilds together: every flow, and weeks of pacts (iq-m5-291)', fn: async () => (await import('./together291.mjs')).canary()},
   {name: 'waiting monsters', guards: 'live:waiting monsters', fn: () => waitfoesCanary()},
   {name: 'dashes keep to the floor', guards: 'live:the ranged keep their distance, dashes keep to the floor (iq-m5-289a)', fn: () => dashCanary()},

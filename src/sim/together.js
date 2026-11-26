@@ -42,6 +42,7 @@ import { starterKit } from './items.js';
 import { noteRecord } from './warband.js';
 import { cultThreat } from './cult.js';
 import { whole } from './numfmt.js';
+import { stewardCallsHour } from './callboard.js';      // the Steward answering calls under the Charter's CALLS (iq-m5-337a)
 
 export const TOG = {
   rank: {pact: 'D', joint: 'C', team: 'C', coal: 'A'},
@@ -164,6 +165,7 @@ export function togetherHour(g){
     const q = rivalById(g, C.id); feed(g, `${poss(C.name)} call goes unanswered: ${CALL_WORD[C.k]}.`, {rival: C.id, col: col(q)});
     if (C.k === 'hold') T.cult = {place: C.place, day: C.day, id: C.id, by: 'ally'}; }      // they hold it alone
   if (T.caravan && t > T.caravan.until && !T.caravan.set){ T.caravan = null; }
+  stewardCallsHour(g, T, answerCall, CALL_WORD);
 }
 
 /* ------------------------------------------------------------------ an ally's calls */
@@ -187,10 +189,10 @@ function callDay(g, day){
   T.next = day + TOG.call.gap; }
 export const openCall = g => ((T_(g) || {}).calls || []).find(C => !C.answer) || null;
 /* your answer to a call (the card): yes goes, no declines. Returns null or why not */
-export function answerCall(g, n, yes){ const T0 = fixTogether(g), C0 = T0.calls.find(c => c.n === n && !c.answer), P0 = C0 && pactOf(g, C0.id), w0 = P0 ? P0.warm : null, cool0 = P0 ? P0.cool : undefined, cult0 = T0.cult ? Object.assign({}, T0.cult) : null, words0 = C0 ? callWords(g) : null;
+export function answerCall(g, n, yes, by){ const T0 = fixTogether(g), C0 = T0.calls.find(c => c.n === n && !c.answer), P0 = C0 && pactOf(g, C0.id), w0 = P0 ? P0.warm : null, cool0 = P0 ? P0.cool : undefined, cult0 = T0.cult ? Object.assign({}, T0.cult) : null, words0 = C0 ? callWords(g) : null;
   const why = answerCall0(g, n, yes);      /* RECENT (iq-m5-334z): a NOT THIS TIME may be taken up again while the call stands */
   if (C0) noteRecent(g, {k: 'call', key: 'call:' + C0.n, title: words0 && words0.C === C0 ? words0.title : `A call from ${C0.name}`, text: words0 && words0.C === C0 ? words0.text : `${C0.name} called on the «G»: ${CALL_WORD[C0.k]}.`,
-    ans: yes ? 'ANSWER THE CALL' : 'NOT THIS TIME', by: 'you', no: !yes, ref: {C: Object.assign({}, C0, {answer: null}), warm: P0 ? P0.warm - w0 : 0, cool: cool0 === undefined ? null : cool0, cult: cult0, cultSet: !yes && C0.k === 'hold'}});
+    ans: yes ? 'ANSWER THE CALL' : 'NOT THIS TIME', by: by || 'you', no: !yes, ref: {C: Object.assign({}, C0, {answer: null}), warm: P0 ? P0.warm - w0 : 0, cool: cool0 === undefined ? null : cool0, cult: cult0, cultSet: !yes && C0.k === 'hold'}});
   return why; }
 function answerCall0(g, n, yes){
   const T = fixTogether(g), C = T.calls.find(c => c.n === n && !c.answer); if (!C) return 'That call has passed.';

@@ -65,7 +65,7 @@ export const SHEETS = {
   houses: {name: 'NOBLE HOUSES', tab: 'guild', from: ['guildgroup', 'treasury>power']},
   raids: {name: 'RAIDS', tab: 'guild', from: ['guildgroup', 'rival', 'feed', 'hallmap', 'allies']},      // rival halls, the warband and the war chest (iq-m5-276, view/raidsheet.js)
   allies: {name: 'ALLIES', tab: 'guild', from: ['guildgroup', 'feed']},      // pacts, allies' calls and the coalition (iq-m5-291, view/togethersheet.js)
-  waitroom: {name: 'THE WAITING ROOM', tab: 'heroes', from: ['finder', 'allies', 'feed']},      // the Party Finder's waiting room: hunts, giants and joint runs for several parties (iq-m5-291, 8c)
+  waitroom: {name: 'THE WAITING ROOM', tab: 'heroes', from: ['finder', 'allies', 'feed', 'guildgroup']},      /* (a Guild tile, CALLS, iq-m5-337a) */      // the Party Finder's waiting room: hunts, giants and joint runs for several parties (iq-m5-291, 8c)
   handbook: {name: 'THE HANDBOOK', tab: 'guild', from: ['guildgroup']},      // (in HELP since iq-m5-334p; a tip's handbook line opens its page from anywhere)
   settings: {name: 'SETTINGS', tab: 'guild', from: ['guildgroup']},      // the screen and the screensaver (iq-m5-203)
   changelog: {name: 'WHAT\'S NEW', tab: 'guild', from: ['settings', 'guildgroup']},      // the newest updates, short (iq-m5-315, sim/changelog.js)
@@ -154,6 +154,7 @@ export const GUILD_TILES = [
   ['hunts', 'HUNTS', 'Beasts, rifts, giants', 'huntBoard'],      // (iq-m5-330)
   ['ranks', 'OTHER GUILDS', 'Rankings and rivals', 'rivals'],
   ['allies', 'ALLIES', 'Pacts and the coalition', 'pact'],      // (iq-m5-291)
+  ['waitroom', 'CALLS', 'Other guilds\' calls, the waiting room', 'waitingRoom'],      // (iq-m5-337a)
   ['raids', 'RAIDS', 'Rival halls and the war chest', 'warRaids'],      // (iq-m5-276)
   ['collections', 'COLLECTIONS', 'Bestiary, cabinet, deeds, fame', 'collections'],
   ['banner', 'BANNER', 'The name and the design', 'banner'],
@@ -172,7 +173,7 @@ export const GUILD_GROUPS = [
   {id: 'recent', name: 'RECENT', line: 'Every card and note again: a no you gave can be taken up while the thing is still around', open: 'RECENT'},      // (iq-m5-334z)
   {id: 'run', name: 'RUNNING THE GUILD', line: 'Ledger, household, couriers, squads and more', tiles: ['LEDGER', 'HOUSEHOLD', 'COURIERS', 'MUSTER', 'BONDS', 'BUILD QUEUE']},
   {id: 'world', name: 'THE WORLD', line: 'Quests, the calendar, the wall, noble houses, hunts', tiles: ['QUESTS', 'CALENDAR', 'THE WALL', 'NOBLE HOUSES', 'HUNTS']},
-  {id: 'guilds', name: 'OTHER GUILDS', line: 'Rankings, allies and raids', tiles: ['OTHER GUILDS', 'ALLIES', 'RAIDS']},
+  {id: 'guilds', name: 'OTHER GUILDS', line: 'Rankings, allies, calls and raids', tiles: ['OTHER GUILDS', 'ALLIES', 'CALLS', 'RAIDS']},
   {id: 'books', name: 'COLLECTIONS', line: 'Bestiary, cabinet, deeds, fame, annals', open: 'COLLECTIONS'},
   {id: 'look', name: 'THE GUILD\'S LOOK', line: 'The name, the banner and the livery', tiles: ['BANNER', 'LIVERY']},
   {id: 'help', name: 'HELP', line: 'The handbook, settings and what\'s new', tiles: ['HANDBOOK', 'SETTINGS', 'WHAT\'S NEW']},

@@ -1,0 +1,44 @@
+/* Other guilds' calls answered (iq-m5-337a, the user's P2, A): one Charter switch, CALLS, ASK ME or THE STEWARD'S CALL.
+   Under ASK ME every call waits for your answer as before (an ally's call on its card, the waiting room's listings).
+   Under THE STEWARD'S CALL he answers an ally's call himself within the hour, yes or no by the Charter's temperament, Care
+   and Purse, and never sends the Company over your own pick of its next stop, a quest you pursue (the story), the hall's
+   defence or its wounded; what he chose and why is kept and said (the feed, the ALLIES sheet, the waiting room).
+   Deterministic: no dice, only the state of the save. Default ASK ME, so a guild that never sets it plays as before. */
+import { DAY, HOUR, dayNo } from './realm.js';
+import { fixCompany } from './company.js';
+import { injured } from './hall.js';
+
+export const CALL_MODES = ['ask', 'steward'];
+export const CALL_WORDS = {ask: 'ASK ME', steward: 'THE STEWARD\'S CALL'};
+export const callsMode = g => ((g && g.charter) || {}).calls === 'steward' ? 'steward' : 'ask';
+export const setCallsMode = (g, m) => { if (CALL_MODES.includes(m)){ g.charter = g.charter || {}; g.charter.calls = m; } };
+/* how far (hours on the road) the Steward will send the Company for a call, by temperament; Care Protect a little less */
+export const CALL_REACH = {Bold: 24, Steady: 14, Careful: 8};
+const feed = (g, text, o) => { const F = g.realm.feed; F.push(Object.assign({day: dayNo(g), text}, o || {})); if (F.length > 80) F.splice(0, F.length - 80); };
+/* the Steward's answer to a call: {yes, why} (pure) */
+export function stewardWould(g, C){
+  const R = g.realm, RR = R.raids || {}, Ch = g.charter || {}, members = fixCompany(g).members.filter(n => g.heroes[n]);
+  if (RR.plan || RR.live) return {yes: false, why: 'raiders are coming for the hall, and the hall comes first'};
+  if (members.some(n => injured(g, g.heroes[n]))) return {yes: false, why: 'one of the Company is wounded'};
+  if (R.next && R.next.place && !R.next.hold && !R.next.caravan && !R.next.joint) return {yes: false, why: 'you have picked the Company\'s next stop'};
+  if (R.qlog && R.qlog.track) return {yes: false, why: 'the Company is pursuing a quest of yours'};
+  const reach = (CALL_REACH[Ch.temperament] || CALL_REACH.Steady)*(Ch.care === 'Protect' ? .75 : 1);
+  if ((C.hours || 0) > reach) return {yes: false, why: `it is about ${Math.round(C.hours)} hours away, too far for a ${String(Ch.temperament || 'Steady').toLowerCase()} Charter`};
+  if (C.k === 'caravan' && Ch.purse === 'Save') return {yes: true, why: 'the merchant pays well, and the Purse is set to save'};
+  return {yes: true, why: C.k === 'hold' ? 'the town is near enough to hold, and an ally asks' : 'it is near enough, and an ally asks'};
+}
+/* once an hour (sim/together.js togetherHour): under THE STEWARD'S CALL an ally's open call is answered */
+export function stewardCallsHour(g, T, answerCall, callWord){
+  if (callsMode(g) !== 'steward') return null; const C = (T.calls || []).find(c => !c.answer); if (!C) return null;
+  const S = stewardWould(g, C), why = answerCall(g, C.n, S.yes, 'steward');
+  const said = {n: C.n, k: C.k, name: C.name, yes: S.yes && !why, why: why || S.why, day: dayNo(g), at: g.clock || 0};
+  T.said = (T.said || []).concat([said]).slice(-8);
+  feed(g, `The Steward answers ${C.name}'s call (${callWord[C.k]}) for you: ${said.yes ? 'yes' : 'no'}, as ${said.why}.`, {rival: C.id, call: true, good: said.yes});
+  return said; }
+/* the last few answers he gave, for the sheets */
+export const stewardSaid = g => (((g.realm || {}).together || {}).said || []).slice().reverse();
+export const CALLS_TIPS = {
+  callsMode: {title: 'Other guilds\' calls', what: 'Who answers when another guild calls on the «G»: a town to hold against the Cult, a caravan to ride with.', forWhat: 'ASK ME: every call waits for your answer. THE STEWARD\'S CALL: he answers within the hour and says what he chose and why.',
+    how: 'GUILD, THE CHARTER, WORK, CALLS. He never sends the Company over your own pick of its next stop, a quest you pursue, the hall\'s defence or its wounded, and he goes only as far as the temperament allows.', page: 'together'},
+  jointRaid: {title: 'A joint raid on the hall', what: 'Two or three guilds that count the «G» a Rival or a Nemesis riding on the hall together, each warband from its own home.', forWhat: 'A rare, hard raid from rank C: what they take is shared among them by heads.',
+    how: 'You are warned a day ahead at least. Keep guards on post and the vault locked; the Steward calls squads home and allies ride in to hold the hall, as for any raid.', page: 'raiding'}};

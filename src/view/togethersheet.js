@@ -22,6 +22,7 @@ import { questAsk } from '../sim/questlog.js';
 import { onDay } from '../sim/calendar.js';
 import { siteById, HOUR } from '../sim/realm.js';
 import { togetherOpen } from '../sim/together.js';
+import { callsMode, stewardSaid } from '../sim/callboard.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a', AMBER = '#ffb070';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
@@ -60,6 +61,7 @@ function pactBlocks(h, g, x, w, m, V){
       const yb = by + (L1.length + L2.length)*10 + 2, bar = Math.round((w - 40)*Math.max(0, Math.min(1, P.warm/TOG.warm.max)));
       g.fillStyle = '#2a2536'; g.fillRect(x + 17, yb, w - 40, 4); g.fillStyle = P.warm >= 50 ? GREEN : P.warm >= TOG.warm.cool ? GOLD : RED; g.fillRect(x + 17, yb, bar, 4);
       btn(h, g, x + w - 12 - bw, yb + 8, bw, lb, () => { if (!ending){ m.ending = P.id; say(h, `Tap again to end the pact with ${P.name}; they will think less of the «G».`); return; } m.ending = null; act(h, endPact(G, P.id, 'you'), `The pact with ${P.name} is ended.`); }, ending ? RED : DIM, 'pact'); }}); }
+  { const S = stewardSaid(G)[0]; if (S) B.push(h.tb(g, `The Steward's last answer: ${S.yes ? 'yes' : 'no'} to ${S.name}, as ${S.why}.`, x + 10, w - 20, FAINT, 4, 'callsMode')); }
   if (V.call){ B.push(head(h, g, x, w, 'A CALL WAITING', 'allyCall')); const CW = callWords(G); if (CW) B.push(h.tb(g, CW.text, x + 10, w - 20, CREAM, 2, 'allyCall'));
     B.push({h: 26, draw: by => { const bw = Math.floor((w - 30)/2); btn(h, g, x + 10, by, bw, 'ANSWER THE CALL', () => act(h, answerCall(G, V.call.n, true), 'The Company will go.'), GOLD, 'allyCall');
       btn(h, g, x + 20 + bw, by, bw, 'NOT THIS TIME', () => act(h, answerCall(G, V.call.n, false), 'The call is declined.'), DIM, 'allyCall'); }}); }
@@ -139,7 +141,7 @@ function hostBlocks(h, g, x, w){
 /* ------------------------------------------------------------------ the card */
 const busy = h => { const G = h.guild, R = G && G.realm; if (!R || h.catchUp || h.deciding) return true;
   return !!((R.campAsk && !R.campAsk.answer) || (R.seatAsk && !R.seatAsk.answer) || (R.epics && R.epics.ask && !R.epics.ask.answer) || questAsk(G) || askWords(G) || giantWords(G) || (R.war && R.war.ask)); };
-export function togetherGeom(h, W, y){ if (busy(h)) return null; const G = h.guild, O = offerWords(G), C = O ? null : callWords(G); if (!O && !C) return null;
+export function togetherGeom(h, W, y){ if (busy(h)) return null; const G = h.guild, O = offerWords(G), C = O || callsMode(G) === 'steward' ? null : callWords(G);      /* (under THE STEWARD'S CALL he answers it himself within the hour, iq-m5-337a) */ if (!O && !C) return null;
   const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), L = wrap(O ? O.text + (O.full ? ` The guild holds ${TOG.max} pacts: end one on ALLIES first.` : '') : C.text, w - 20);
   const rows = O ? [['SWEAR THE PACT', true, !O.full], ['NOT NOW', false, true]] : [['ANSWER THE CALL', true, true], ['NOT THIS TIME', false, true]];
   const ch = 18 + L.length*10 + 4 + rows.length*26 + 4; return {x, y, w, L, rows, ch, h: ch + 10, O, C, title: O ? O.title : C.title}; }
