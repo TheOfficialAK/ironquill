@@ -19,7 +19,7 @@
 import { DAY, HOUR, dayNo } from './realm.js';
 import { hashSeed } from './rng.js';
 import { resolveRaid } from './run.js';
-import { raidDefenders, homeAdvantage, hallTre, vaultTier, wardensAt, warbandSize, RAID_TUNE } from './vault.js';
+import { raidDefenders, homeAdvantage, hallTre, vaultTier, wardensAt, warbandSize, RAID_TUNE, jointRaiders } from './vault.js';
 import { guildLevel, injured, oldBeds } from './hall.js';
 import { cultParty } from './cult.js';
 import { ORDERS, orderOf, orderByYou } from './muster.js';
@@ -53,9 +53,10 @@ export function readDefence(g, P, home, guard){
     rival: {id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr)};
   const top = q.heroes.slice().sort((a, b) => b.lv - a.lv).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));
   let held = 0;
-  const most = warbandSize(g, q, {int: () => 0});      // (iq-m5-218, G5: the warband as many as they may bring, and one fewer)
-  for (let k = 0; k < READ.seeds; k++){ const n = Math.max(Math.min(q.heroes.length, RAID_TUNE.min), most - (k % 2));
-    const run = resolveRaid(clone(Object.assign({}, base, {seed: hashSeed('raidread', q.id, P.at | 0, k) >>> 0, raiders: top.slice(0, n)})));
+  const J = P.joint ? jointRaiders(g, P, {int: () => 0}) : null;      // a joint raid: every warband as many as they may bring, and one fewer (iq-m5-337a)
+  const most = J ? J.length : warbandSize(g, q, {int: () => 0});      // (iq-m5-218, G5: the warband as many as they may bring, and one fewer)
+  for (let k = 0; k < READ.seeds; k++){ const n = J ? Math.max(RAID_TUNE.min, most - (k % 2)) : Math.max(Math.min(q.heroes.length, RAID_TUNE.min), most - (k % 2));
+    const run = resolveRaid(clone(Object.assign({}, base, {seed: hashSeed('raidread', q.id, P.at | 0, k) >>> 0, raiders: (J || top).slice(0, n)})));
     if (run.result.won) held++; }
   return {p: held / READ.seeds, held, n: READ.seeds, defenders};
 }

@@ -165,7 +165,37 @@ export function raidHour(g, hr, away){
     const p = ((q.stand < -60 ? RAID_P.nemesis : 0) + (q.style === 'raider' ? RAID_P.raider : 0) + .5*RAID_P.nemesis*Math.min(2, q.grudge || 0)) * want;      // a grudge from an ambush on the road (sim/rivals.js) brings raids
     if (p && r() < p){ scout(g, q, r); return; }
   }
+  jointRaidHour(g, hr, gl, want);      // several hostile guilds raiding the hall together (iq-m5-337a, P4), on a stream of its own after every single guild's dice
 }
+/* several hostile guilds raiding the hall together (iq-m5-337a, the user's P4, A): rare, from rank C, warned a day ahead at
+   least; two or three guilds that count the guild Rival or Nemesis, each riding from its own home with its warband, joined
+   as one raid at the gate. The Steward reads the defence and calls squads home as for any raid (sim/raidcall.js readDefence
+   reads every warband), allies answer the call (sim/together.js allyDefence), and the takings are shared among the
+   raiders by heads. Never two at once (there is one plan), never while another raid is scouted or under protection. On a
+   stream of its own, so the single guilds' raids before it roll as they did */
+export const JOINT_RAID = {rank: 'C', p: .0016, gap: 28, most: 3, each: [3, 5], total: 12, cut: .62};
+const hostile = q => (q.stand || 0) < -20;
+export function jointRaidHour(g, hr, gl, want){
+  const R = g.realm.raids, RL = g.realm; if (R.plan || R.live || rankIndex(RL.rank || 'F') < rankIndex(JOINT_RAID.rank)) return false;
+  const day = dayNo(g); if (day - (R.jointLast != null ? R.jointLast : -1e9) < JOINT_RAID.gap) return false;
+  const truce = (RL.war && RL.war.truce) || {}, pacts = new Set((((RL.together || {}).pacts) || []).map(x => x.id));
+  const C = RL.rivals.list.filter(q => q.alive && !q.cult && !q.trip && q.heroes.length >= 3 && hostile(q) && !pacts.has(q.id) && inBand(avgLv(q), gl) && !((truce[q.id] || 0) > g.clock))
+    .sort((a, b) => (a.stand || 0) - (b.stand || 0) || a.id - b.id);
+  if (C.length < 2) return false;
+  const r = rng(hashSeed('jointraid', hr, RL.seed)); if (r() >= JOINT_RAID.p*Math.max(.5, want || 1)) return false;
+  const n = C.length >= 3 && r() < .4 ? 3 : 2, band = C.slice(0, Math.min(C.length, n + 1)), lead = band[0], rest = band.slice(1);
+  while (rest.length > n - 1) rest.splice(r.int(0, rest.length - 1), 1);
+  scout(g, lead, r, false, rest); return true; }
+/* the guilds of a raid (the lead first) and its name in words: "the Red Hand, Ashmark and the Gullwings" */
+export const raidGuilds = P => P ? [{id: P.by, name: P.name, cols: P.cols}].concat(P.joint || []) : [];
+export const raidNames = P => { const N = raidGuilds(P).map(x => x.name); return N.length > 1 ? N.slice(0, -1).join(', ') + ' and ' + N[N.length - 1] : N[0] || ''; };
+/* the raiders a joint raid brings: each guild's best by its share, JOINT_RAID.total in all; r for each guild's count
+   ({int: () => 0} for the Steward's reading: as many as they may bring) */
+export function jointRaiders(g, P, r){ const L = (g.realm.rivals || {}).list || [], out = [];
+  for (const x of raidGuilds(P)){ const q = L.find(z => z.id === x.id); if (!q || !q.alive || q.heroes.length < 3) continue;
+    const k = Math.min(q.heroes.length, Math.max(JOINT_RAID.each[0], Math.min(JOINT_RAID.each[1], warbandSize(g, q, r) - 1)));
+    for (const h of q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, k)) out.push({cls: h.cls, lv: h.lv, name: h.name, guild: q.id}); }
+  return out.slice(0, JOINT_RAID.total); }
 /* the raids kept to be watched again, newest last, and one of them by its start (iq-m5-136) */
 export const RAID_REPLAYS = 3;
 export const raidReplays = g => ((g.realm && g.realm.raids && g.realm.raids.replays) || []);
@@ -179,17 +209,21 @@ export function raidCountdown(g){ const R = g.realm && g.realm.raids, P = R && R
 export const RAID_P = {raider: .0012, nemesis: .004};
 /* a raided guild's chance an hour to ride back for revenge while its window is open (iq-m5-276): about two in three do */
 export const REVENGE_P = .012;
-function scout(g, q, r, revenge){
+function scout(g, q, r, revenge, joint){
   const R = g.realm.raids;
   // the household's own scouts see them sooner: the raid is spotted two days ahead instead of one (sim/household.js)
   // (iq-m5-189: the Beggar King of Highmoor's children watching the roads see them a day sooner, never past two days;
   // the raid's odds never change, only how early the guild hears, sim/puhooks.js beggarWarn)
   const hh = raidWarnDays(g), ahead = Math.min(2, hh + beggarWarn(g)), beg = ahead > hh;
   R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: (g.clock || 0) + Math.round(DAY*ahead) + r.int(-3, 3)*HOUR, seen: g.clock || 0, tries: 0, ahead};
-  raidRoad(g, q, R.plan);      // the raiders set out from their own home in time to arrive when the raid comes (iq-m5-197)
+  if (joint && joint.length){ const P = R.plan; P.at = Math.max(P.at, (g.clock || 0) + DAY + 2*HOUR);      /* (a joint raid is warned a day ahead at least, iq-m5-337a) */
+    P.joint = joint.map(z => ({id: z.id, name: z.name, cols: z.banner.cols})); R.jointLast = dayNo(g); jointRoads(g, P, q, joint); }
+  else raidRoad(g, q, R.plan);      // the raiders set out from their own home in time to arrive when the raid comes (iq-m5-197)
   { const A = allyDefence(g, R.plan); if (A.length) R.plan.allies = A; }      // allies who can be at the hall in time ride to hold it with the guild (iq-m5-291, 13A)
-  touchRival(g, q, -5, 'raid', 'Their scouts were seen watching «G»\'s hall.');
+  touchRival(g, q, -5, 'raid', 'Their scouts were seen watching «G»\'s hall.'); for (const z of joint || []) touchRival(g, z, -5, 'raid', 'Their scouts were seen watching «G»\'s hall beside other raiders.');
   if (revenge) feed(g, `${q.name} have not forgotten the warband at their gate: they ride for revenge.`, {bad: true, col: q.banner.cols[0], rival: q.id});
+  if (joint && joint.length){ feed(g, `Scouts in ${raidNames(R.plan)} colours were seen watching the hall together. They mean to raid it as one, ${raidWhen(g, R.plan.at)}: each warband rides from its own home.`, {bad: true, col: q.banner.cols[0], rival: q.id, jraid: true});
+    for (const z of [q].concat(joint)) if (r() < .6) rivalChat(g, z, 'scout', r); return; }
   feed(g, ahead >= 1.5 ? `${beg ? 'The Beggar King\'s children in Highmoor' : 'The household\'s scouts'} saw riders in ${q.name} colours watching the hall from the woods. A raid may come within two days.` : `Scouts in ${q.name} colours were seen watching the hall. A raid may come within a day.`, {bad: true, col: q.banner.cols[0], rival: q.id});
   if (r() < .5) rivalChat(g, q, 'scout', r);
 }
@@ -208,6 +242,17 @@ export function raidRoad(g, q, P){
   P.at = leave + L.hours*HOUR;      // (within a quarter hour of the plan's, or later when the road is longer than the warning)
   P.road = {from, leave, oh: L.hours, lo: L.legs}; return P.road;
 }
+/* a joint raid's roads (iq-m5-337a): each warband from its own home, all at the gate together at the hour of the slowest */
+export function jointRoads(g, P, q, joint){ const all = [q].concat(joint);
+  let at = P.at; for (let pass = 0; pass < 2; pass++){ let latest = at;
+    for (let i = 0; i < all.length; i++){ const Q = {at}; raidRoad(g, all[i], Q); latest = Math.max(latest, Q.at); if (pass){ if (!i) P.road = Q.road; else P.joint[i - 1].road = Q.road; } }
+    at = latest; }
+  P.at = at; return P; }
+/* where every warband of a raid is (the lead's first): [{id, name, cols, at: raidersAt's word}] */
+export function raidersAll(g){ const P = g.realm && g.realm.raids && g.realm.raids.plan; if (!P || !P.road) return [];
+  const t = g.clock || 0, at = D => { if (!D) return null; if (t < D.leave) return {phase: 'home', f: 0, mode: 'foot'}; if (t >= P.at) return {phase: 'gate', f: 1, mode: 'foot'};
+    const a = legAt(D.lo, (t - D.leave) / Math.max(1, P.at - D.leave)); return {phase: 'road', f: a.l, mode: a.mode}; };
+  return [{id: P.by, name: P.name, cols: P.cols, road: P.road, at: at(P.road)}].concat((P.joint || []).map(x => ({id: x.id, name: x.name, cols: x.cols, road: x.road, at: at(x.road)}))); }
 /* where the raiders are: 'home' (mustering before they set out), 'road' with the share of the road covered and its mode
    ('camp' at night), 'gate' once they are there; null with no plan or no road (the Cult on the ridge) */
 export function raidersAt(g){ const P = g.realm && g.realm.raids && g.realm.raids.plan, D = P && P.road; if (!D) return null;
@@ -266,14 +311,15 @@ function startRaid(g, hr, away){
   // went from "any moment" back to "in 2 h", over and over)
   if (q.trip && q.trip.end > g.clock && !P.held){ P.held = true; P.at = q.trip.end + HOUR; feed(g, `${The(P.name)} raiders are waiting for their party to come home: the raid now comes ${raidWhen(g, P.at)}.`, {bad: true, col: P.cols[0], rival: q.id}); return; }
   R.plan = null;
-  const r = rng(hashSeed('raidstart', hr, q.id, g.realm.seed)), n = warbandSize(g, q, r);
-  const raiders = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));
+  const r = rng(hashSeed('raidstart', hr, q.id, g.realm.seed)), n = P.joint ? 0 : warbandSize(g, q, r);
+  const raiders = P.joint ? jointRaiders(g, P, r) : q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));      /* (every warband of a joint raid, iq-m5-337a) */
   const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away).concat((P.allies || []).flatMap(A => A.heroes)), wardens: [], raiders,
-    rival: {id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
+    rival: Object.assign({id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, P.joint ? {joint: P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols}))} : {}), scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
   inputs.wardens = globalThis.__IQ_NOWARD ? [] : wardensAt(g, hr % 24, !inputs.defenders.length);      /* (every raid comes from a scouted plan: met at the gate, sim/run.js turnOut, 14 Nov) */
   const run = resolveRaid(inputs);
-  R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null, bells: P.bells || null, seen: P.seen != null ? P.seen : null, allies: P.allies || null};
-  feed(g, q.cult ? `The Ashen Cult assaults the hall: ${raiders.length} zealots at the gate!` : `${q.name} raid the hall: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id, replay: g.clock});      // (replay: the line offers WATCH while the raid is on and WATCH REPLAY after, iq-m5-197)
+  R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null, bells: P.bells || null, seen: P.seen != null ? P.seen : null, allies: P.allies || null, joint: P.joint ? P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols, n: raiders.filter(z => z.guild === x.id).length})) : null, leadN: P.joint ? raiders.filter(z => z.guild === q.id).length : null};
+  if (P.joint){ feed(g, `${raidNames(P)} raid the hall together: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id, replay: g.clock, jraid: true}); }
+  else feed(g, q.cult ? `The Ashen Cult assaults the hall: ${raiders.length} zealots at the gate!` : `${q.name} raid the hall: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id, replay: g.clock});      // (replay: the line offers WATCH while the raid is on and WATCH REPLAY after, iq-m5-197)
   // the household never fights: they bar themselves in and are never hurt (sim/household.js)
   { const hh = householdOf(g).filter(m => stateOf(g, m) === 'home'); if (hh.length) feed(g, `The household, ${hh.length} strong, bars itself in the ${shelterOf(g) === 'chapel' ? 'chapel' : 'household lodge'} until it is over.`); }
 }
@@ -294,6 +340,10 @@ export function homeAdvantage(g, q, hour){
   const pct = parts.reduce((a, [, v]) => a + v, 0);
   return {mult: Math.max(1, Math.min(1.4, 1 + pct/100)), pct: Math.max(0, Math.min(40, pct)), parts: parts.filter(([, v]) => v)};
 }
+/* a joint raid's other guilds as they are now, and the gold shared by heads (the lead's warband and each of theirs) */
+const jointOf = (g, L) => ((L && L.joint) || []).map(x => ((g.realm.rivals || {}).list || []).find(z => z.id === x.id)).filter(z => z && z.alive);
+export function jointShares(L, gold){ const J = (L && L.joint) || [], lead = L && L.leadN != null ? L.leadN : 1, heads = lead + J.reduce((a, x) => a + (x.n || 1), 0);
+  const each = J.map(x => Math.floor(gold*(x.n || 1)/Math.max(1, heads))); return {lead: gold - each.reduce((a, b) => a + b, 0), each}; }
 /* XP between two (level, xp) points on the curve */
 function xpBetween(a, b){ let s = 0; for (let L = a.lv; L < b.lv; L++) s += xpNeed(L); return s - (a.xp || 0) + (b.xp || 0); }
 /* the raid is over: the plan's loss rules for a failed defence, renown and the raiders' gear for a won one */
@@ -312,6 +362,8 @@ export function settleRaid(g){
     // what the beaten raiders left behind
     for (const f of [...res.fallen, ...res.sealed]){ const it = makeItem(r, Math.max(1, f.lv), 0, capRarity(gradeOfLevel(f.lv), r.weighted([['unc', 3], ['rar', 3], ['epi', 1], ['leg', f.lv >= 30 ? .25 : 0]]))); addToStash(g, it); out.gear.push(it.name); }
     if (q){ touchRival(g, q, -15, 'raid', 'Their raid on «G»\'s hall was beaten off.'); q.renown = Math.max(0, q.renown - out.fallen*2); if (r() < .6) rivalChat(g, q, 'raid_lost', r); }
+    for (const z of jointOf(g, L)) touchRival(g, z, -15, 'raid', 'Their joint raid on «G»\'s hall was beaten off.');
+    if (L.joint) feed(g, `The hall held against them all! The joint raid of ${raidNames({name: L.name, joint: L.joint})} is beaten off.`, {good: true, col: L.cols[0], rival: L.by, jraid: true});
     feed(g, `The hall held! ${L.name}'s raid is beaten off${out.fallen ? `, ${out.fallen} of them left on the flagstones` : ''}: +${out.renown} renown${out.gear.length ? `, and ${out.gear.length} piece${out.gear.length > 1 ? 's' : ''} of their gear` : ''}.`, {good: true, col: L.cols[0], rival: L.by, replay: L.start});
     tidy(g);
   } else {
@@ -326,7 +378,12 @@ export function settleRaid(g){
     // a relic on a podium may go with them (half the time): it joins their guild's hoard, to be taken back
     const rl = stealRelic(g, r, q && !q.cult ? q : null); if (rl){ out.relic = rl; if (q && q.cult) (fixCultRelics(g)).push(rl); }
     R.stolen.push({by: L.by, name: L.name, col: L.cols[0], gold: out.gold, items: take, trophy: out.trophy, relic: rl || null, until: g.clock + 3*DAY});
-    if (q){ q.gold += out.gold; q.renown += Math.round(out.renown/2); touchRival(g, q, -5, 'raid', 'They raided «G»\'s hall and got away with it.'); if (r() < .7) rivalChat(g, q, 'raid_won', r); }
+    { const J = jointOf(g, L), shares = jointShares(L, out.gold), leadRec = R.stolen[R.stolen.length - 1];      /* a joint raid's takings shared among the raiders by heads (iq-m5-337a) */
+      if (q){ q.gold += shares.lead; q.renown += Math.round(out.renown/2/(1 + J.length)); touchRival(g, q, -5, 'raid', 'They raided «G»\'s hall and got away with it.'); if (r() < .7) rivalChat(g, q, 'raid_won', r); }
+      J.forEach((z, i) => { const cut = shares.each[i] || 0; z.gold = (z.gold || 0) + cut; z.renown = (z.renown || 0) + Math.round(out.renown/2/(1 + J.length)); touchRival(g, z, -5, 'raid', 'They raided «G»\'s hall beside other guilds and got away with it.');
+        if (cut) R.stolen.push({by: z.id, name: z.name, col: (z.banner.cols || ['#888'])[0], gold: cut, items: [], trophy: null, relic: null, until: g.clock + 3*DAY}); });
+      if (J.length){ leadRec.gold = shares.lead; out.shares = [{name: L.name, gold: shares.lead}].concat(J.map((z, i) => ({name: z.name, gold: shares.each[i] || 0})));
+        feed(g, `The joint raid's takings are shared among ${raidNames({name: L.name, joint: L.joint})} by heads: ${out.shares.map(x => `${x.name} ${whole(x.gold)}`).join(', ')} gold.`, {bad: true, col: L.cols[0], rival: L.by, jraid: true}); } }
     const lost = [out.gold ? `${whole(out.gold)} gold` : '', take.length ? `${take.length} item${take.length === 1 ? '' : 's'}` : '', out.trophy ? `the trophy of ${out.trophy.name.replace(/^The /, 'the ')}` : '', out.relic ? RELICS[out.relic][0].replace(/^The /, 'the ') : ''].filter(Boolean);
     const list = lost.length > 1 ? lost.slice(0, -1).join(', ') + ' and ' + lost[lost.length - 1] : lost[0] || 'next to nothing';
     feed(g, `${L.name} raided the hall and got away with ${list}${out.renown ? `; −${out.renown} renown` : ''}.${lost.length ? ' Three days to take it back.' : ''}`, {bad: true, col: L.cols[0], rival: L.by, replay: L.start});
@@ -338,6 +395,8 @@ export function settleRaid(g){
   // household sweeping up, mended over a day or two with the masons at work (view/hallmap.js afterDress); view only
   R.after = {at: g.clock, until: g.clock + (res.won ? 1 : 2)*DAY, lost: !res.won, door: !!res.door, by: L.name};
   if (q && !q.cult) noteRaidOnUs(g, q, res.won);
+  for (const z of jointOf(g, L)) noteRaidOnUs(g, z, res.won);
+  if (L.joint) out.joint = L.joint.map(x => x.name);
   R.protectUntil = g.clock + 2*DAY; R.last = out; R.log.push(out); if (R.log.length > 12) R.log.shift();
   // kept to be watched again (iq-m5-136, the user's point 18: a raid missed can be watched afterwards): a raid replays
   // from its inputs and seed exactly as it was fought (sim/run.js newRaid), so the last few are kept with their inputs;

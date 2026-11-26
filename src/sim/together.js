@@ -239,7 +239,7 @@ const heroesOf = (g, q, n, why) => allyParty(g, q, n).map((h, i) => Object.assig
 export function allyDefence(g, plan){
   if (!plan) return [];
   const out = [], t = g.clock || 0;
-  for (const q of allies(g)){ if (q.id === plan.by || q.trip || (q.helping && t < q.helping) || (q.heroes || []).length < 3) continue;
+  for (const q of allies(g)){ if (q.id === plan.by || (plan.joint || []).some(x => x.id === q.id) || q.trip || (q.helping && t < q.helping) || (q.heroes || []).length < 3) continue;
     const home = q.home === 'town' ? 'town' : q.home, h = legHours(g, pathBetween(placeById(home) ? home : 'town', 'hall', g) || []) || 12;
     if (t + h*HOUR > (plan.at || 0)) continue;
     const r = rng(hashSeed('allydefend', q.id, plan.at | 0)); if (r() >= TOG.defend.p) continue;

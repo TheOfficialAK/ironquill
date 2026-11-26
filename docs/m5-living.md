@@ -6526,3 +6526,16 @@ fireplace and a grand round dining table". View only.
   (`tools/police/alastair321.mjs` world) now counts a family member on their way home (their path ending in the house) as home,
   the 90% bar kept; anyone who wanders off or stays out still fails it.
 - Shots `node tools/shots336m.cjs <dir> <before|after> <port>`, pairs under `docs/shots/house336m/`.
+
+## iq-m5-337a (work in progress, branch work-337a, 26 Nov)
+Other guilds' calls in one place and hostile guilds raiding together (the user's P1 to P4, all A).
+Done so far (sim, P4): `sim/vault.js` `JOINT_RAID`, `jointRaidHour` (rare, rank C, two or three Rival or Nemesis guilds,
+a day's warning at least, its own stream after the single guilds' dice, never two at once, a 28-day gap), `jointRoads`
+and `raidersAll` (each warband from its own home, at the gate together), `jointRaiders`, the takings shared by heads
+(`jointShares`), every guild's standing, revenge and the stolen record; `sim/raidcall.js readDefence` reads every warband;
+`sim/together.js allyDefence` skips a joint raid's guilds; measure `tools/jointraid337.mjs [seeds] [level]` (raiders'
+win share; tuning to about three in ten still to do).
+Left: P1 the one board of calls (`sim/callboard.js`, the waiting room's CALLS tab in the shared menu pattern, a Guild tile
+in OTHER GUILDS, the feed's line), P2 the Charter switch CALLS (ASK ME · THE STEWARD'S CALL, default ASK ME so the long
+road is unchanged), P3 calls posted by Neutral or better guilds, the realm map drawing every warband, talk
+(FEATURES['iq-m5-337a']), tips and handbook, the check `tools/police/calls337.mjs` with its canary, then the preflight tier.
