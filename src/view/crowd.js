@@ -26,7 +26,8 @@ export const crowdStats = {frames: 0, bodies: 0, moved: 0, thru: 0, gave: 0, ms:
 const bid = w => w._bid || (w._bid = (hashSeed('body', String(w.id)) & 0x7fffffff) || 1);
 /* held to its spot: at work at furniture, seated, at an anvil or stall, or held by a set piece */
 /* (w.lying: lying down and asleep in the Guild Quarter, never pushed off the bed, iq-m5-168) */
-export const fixedOf = w => !!(w.glide || w.task || w.hold || w.lying || w.seated || (w.anim && (SIT_WORK.has(w.anim.work) || w.anim.work === 'pray')) || (w.anim && w.anim.work === 'pry' && !w.path)
+export const fixedOf = w => !!(w.glide || w.task || w.hold || w.lying || w.climbing || w.seated ||      /* (w.climbing: up or down the loft's ladder, iq-m5-336a) */
+   (w.anim && (SIT_WORK.has(w.anim.work) || w.anim.work === 'pray')) || (w.anim && w.anim.work === 'pry' && !w.path)
   || !(w.path && w.path.length) && ((w.job && w.job.spot && w.job.lean) || w.useLean));      // (the Guild Quarter's people and the camp's at their furniture too, iq-m5-161)
 /* bound for a piece of furniture or a seat (iq-m5-161): a walker nearly there is never stopped short of it, nor stepped
    off the way to it by the pinned stage; it slips through instead, so whoever uses a piece stands at it */

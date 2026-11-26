@@ -21,10 +21,16 @@ export const MASS_RULES = {
      at its east front corner, tall windows with tracery; IV the tower to its belfry, the wing's rose window; V the clock
      and bell tower under its spire, the gatehouse porch over the great door with the guild's arms carved over its arch,
      pinnacles on its battlements */
-  g_great: s => { if (s.tier < 3) return {masses: []}; const ww = lim(s.w*.26, 4, 6.5), ts = lim(s.w*.17, 3, 4), out = [];
+  /* (iq-m5-336a, the design's table: II a porch over the great door, its steps the sim's; III the clerestory down the nave;
+     IV the tower with the guild's banner; V the gatehouse porch and the side aisles, sim/hallgrid.js ROOM_GROW) */
+  g_great: s => { const dm0 = (s.doors || []).find(d => d.side === 'A'), cx0 = dm0 ? dm0.at : s.w/2;
+    if (s.tier < 3) return {masses: s.tier >= 2 ? [{k: 'wing', x0: cx0 - 2.2, y0: s.h - 1.8, x1: cx0 + 2.2, y1: s.h, z: s.hz - 8, roof: 'gy'}] : []};
+    const ww = lim(s.w*.26, 4, 6.5), ts = lim(s.w*.17, 3, 4), out = [];
     out.push({k: 'wing', x0: 0, y0: 0, x1: ww, y1: s.h, z: s.hz + 26, roof: 'gy', rose: s.tier >= 4});
+    out.push({k: 'clerestory', x0: ww + .4, y0: 1, x1: s.w - ts - .4, y1: s.h - ts - .4, z: s.hz + 12, roof: 'gx'});
+    if (s.tier < 5) out.push({k: 'wing', x0: Math.max(ww + .1, cx0 - 2.2), y0: s.h - 1.8, x1: Math.min(s.w - ts - .1, cx0 + 2.2), y1: s.h, z: s.hz - 6, roof: 'gy'});      // the porch kept till the gatehouse takes its place
     out.push(s.tier === 3 ? {k: 'tower', x0: s.w - ts, y0: s.h - ts, x1: s.w, y1: s.h, z: s.hz + 30, roof: 'crenel'}
-      : s.tier === 4 ? {k: 'tower', x0: s.w - ts, y0: s.h - ts, x1: s.w, y1: s.h, z: s.zr + 26, roof: 'pyr', bell: true, vane: 'ball'}
+      : s.tier === 4 ? {k: 'tower', x0: s.w - ts, y0: s.h - ts, x1: s.w, y1: s.h, z: s.zr + 26, roof: 'pyr', bell: true, flag: true}
       : {k: 'tower', x0: s.w - ts, y0: s.h - ts, x1: s.w, y1: s.h, z: s.zr + 58, roof: 'spire', roofMat: 'copper', bell: true, clock: true, vane: 'vane'});
     if (s.tier >= 5){ const dm = (s.doors || []).find(d => d.side === 'A'), cx = dm ? dm.at : s.w/2, pw = 2.6; out.push({k: 'porch', x0: Math.max(ww + .1, cx - pw), y0: s.h - 2.2, x1: Math.min(s.w - ts - .1, cx + pw), y1: s.h, z: s.hz + 24, roof: 'crenel', arms: true, pinnacles: true, flag: true}); }
     return {masses: out, over: {lancet: true, arched: true}}; },
@@ -39,7 +45,9 @@ export const MASS_RULES = {
   // the great square chimney rising beside the ridge, a second stack at IV
   g_forge: s => ({masses: [{k: 'stack', x0: s.w - 2.6, y0: .8, x1: s.w - 1.2, y1: 2.2, z: s.zr + 14, roof: 'stack'}].concat(s.tier >= 4 ? [{k: 'stack', x0: 1.2, y0: .8, x1: 2.3, y1: 1.9, z: s.zr + 6, roof: 'stack'}] : []), over: {bigChim: false, chim: 0}}),
   // a stout store with a round turret at its south-east corner from tier III
-  g_armoury: s => ({masses: s.tier >= 3 ? [{k: 'turret', round: true, x0: s.w - 2.2, y0: s.h - 2.2, x1: s.w, y1: s.h, z: s.zr - 6, cap: 20, vane: 'ball'}] : []}),
+  g_armoury: s => { const dm = (s.doors || []).find(d => d.side === 'A'), cx = dm ? dm.at : s.w/2, out = s.tier >= 3 ? [{k: 'turret', round: true, x0: s.w - 2.2, y0: s.h - 2.2, x1: s.w, y1: s.h, z: s.zr - 6, cap: 20, vane: 'ball'}] : [];
+    if (s.tier >= 5) out.push({k: 'porch', x0: Math.max(.2, cx - 1.6), y0: s.h - 1.6, x1: Math.min(s.w - 2.4, cx + 1.6), y1: s.h, z: s.hz + 10, roof: 'crenel', arms: true, flag: true});      // V the gallery of arms over its door (iq-m5-336a)
+    return {masses: out}; },
   // the nave with its bell tower at the front corner (begun at II, a spire from IV), the rose window in the gable
   g_chapel: s => ({masses: s.tier >= 2 ? [{k: 'tower', x0: s.w - 3, y0: s.h - 3, x1: s.w, y1: s.h, z: s.zr - 12 + s.tier*6, roof: s.tier >= 4 ? 'spire' : 'pyr', bell: true, vane: 'cross'}] : [], over: s.tier >= 2 ? {cote: false, cupola: false} : {}}),
   // squat and thick-walled under a flat roof behind battlements

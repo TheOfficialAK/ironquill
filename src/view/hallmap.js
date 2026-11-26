@@ -35,7 +35,7 @@ import { glowOf, trophyKey } from './trophyread.js';      // the trophy hall's g
 export { buildHall };
 import { moodWord } from '../sim/people.js';
 import { voiceFor, speak, freshPick, saidLately } from '../sim/voices.js';
-import { art } from './propart.js';
+import { art, LOFT_Z } from './propart.js';
 import { makeSpec, painted, isPainted, guildKey } from './buildart.js';
 import { guildPole } from './bannerart.js';      // the guild's banner on its poles (iq-m5-066e)
 import { footOf, isTree, as3d, inside3d, isSolid, lightSpec, lightOf, faced } from '../world/catalogue.js';
@@ -253,6 +253,17 @@ export function daylight(hr, wx){ const h = ((hr % 24) + 24) % 24, k = h >= 7 &&
   const dim = !wx ? 1 : typeof wx.dim === 'number' ? wx.dim : wx.k === 'storm' || wx.shelter ? .74 : wx.k === 'rain' ? .86 : wx.k === 'cloud' || wx.k === 'fog' ? .93 : 1, cool = 8*easeK((.86 - dim)/.1);
   const mix = (a, b) => (a + (b - a)*k)*(1 - (1 - dim)*k); return `rgb(${Math.round(mix(78, 196) - cool)},${Math.round(mix(72, 184))},${Math.round(Math.min(255, mix(102, 164) + cool))})`; }
 const ROUTE = {cap: 16000};
+/* the lodge's loft (iq-m5-336a): a sleeping job's pallet up on the loft's boards (sim/hallgrid.js layLoft), and the walk up or
+   down its ladder and along its boards: w.loftMove {pts: [[x, y, z]...], i} at a climber's pace, the lift (px) by the way,
+   drawn at that height (view/world.js e.lift), a hair later in the order while above the floor so the boards are under them */
+const LOFT_PACE = {walk: 1.4, climb: .9};
+const onLoftBed = J => !!(J && J.act === 'sleep' && J.spot && J.spot.face && J.spot.face.bed && J.spot.face.bed.type === 'loftbed');
+function loftStep(w, dt){ const M = w.loftMove, P = M.pts; if (M.i >= P.length - 1){ const z = P[P.length - 1][2]; w.loftMove = null; w.climbing = false; w.lift = z; w.dk = z > 0 ? 2 : 0; if (M.hide){ w.upstairs = true; w.lift = 0; w.dk = 0; return true; } if (z > 0) w.onLoft = true; return false; }      /* (hide: on past the loft into the roof's space over the room, the beds the loft cannot hold) */
+  const a = P[M.i], b = P[M.i + 1], up = Math.abs(b[2] - a[2]) > 1, d = Math.hypot(b[0] - w.x, b[1] - w.y) + Math.abs(b[2] - (w.lift || 0))/30, sp = (up ? LOFT_PACE.climb : LOFT_PACE.walk)*dt;
+  w.climbing = true; if (d <= sp){ w.x = b[0]; w.y = b[1]; w.lift = b[2]; M.i++; }
+  else { const k = sp/d; w.x += (b[0] - w.x)*k; w.y += (b[1] - w.y)*k; w.lift = (w.lift || 0) + (b[2] - (w.lift || 0))*k; }
+  w.dk = (w.lift || 0) > 4 ? 2 : 0; w.downed = false; w.bed = null; w.anim.walk += dt*(up ? .5 : 1); w.anim.work = up ? 'lift' : null; if (!up) turnTo(w, b[0] - a[0], b[1] - a[1]); return true; }
+
 export class HallMap {
   constructor(){ this.key = null; this.L = null; this.walkers = new Map(); this.bubbles = []; this.cam = null; this.chat = 4; this.events = []; this.shots = []; this.clock = 0; this.below = false; }
   /* the Guild Quarter's things drawn in 3D (view/propart.js), by the rank, the great hall's condition and the rooms'
@@ -574,7 +585,7 @@ export class HallMap {
     if (R.paddock && R.paddock.tier > 0){ const P = R.paddock, c = {x: P.x + P.w/2, y: P.y + P.h/2}; for (let x = P.x; x < P.x + P.w; x += 2) for (const y of [P.y - 1, P.y + P.h]) if (free(x, y)) Q.rail.push({at: [x + .5, y + .5], face: c}); for (let y = P.y; y < P.y + P.h; y += 2) for (const x of [P.x - 1, P.x + P.w]) if (free(x, y)) Q.rail.push({at: [x + .5, y + .5], face: c}); }
     if (R.yard && R.yard.tier > 0){ const P = R.yard, c = {x: P.x + P.w/2, y: P.y + P.h/2}; for (let x = P.x; x < P.x + P.w; x += 2) for (const y of [P.y, P.y + P.h - 1]) if (free(x, y)) Q.field.push({at: [x + .5, y + .5], face: c}); }
     const cf = (d.props || []).concat(this.objs || []).find(p => p.type === 'campfire'); if (cf) Q.camp = [Math.floor(cf.x) + .5, Math.floor(cf.y) + .5];
-    const st = (this.objs || []).find(o => o.type === 'loftladder' && this.inRoom([o.x + .5, o.y + .5], 'lodge')); if (st) Q.loft = {foot: [st.x + .5, st.y + 1.5], top: [st.x + .5, st.y + .5]};
+    const st = (this.objs || []).concat(this.L.d.props || []).find(o => (o.type === 'deckladder' || o.type === 'loftladder') && this.inRoom([Math.floor(o.x) + .5, Math.floor(o.y) + .5], 'lodge')); if (st){ const x = Math.floor(st.x), y = Math.floor(st.y); Q.loft = st.type === 'deckladder' ? {foot: [x + .5, y + 1.3], top: [x + .5, y - .45], z: LOFT_Z, deck: true} : {foot: [x + .5, y + 1.5], top: [x + .5, y + .5]}; }      // (the loft's own ladder up to its edge, iq-m5-336a)
     return Q; }
   /* the free cells round a fire (the ruin's campfire, a hearth): to eat at, warm their hands at, or sleep beside */
   ringOf(at, r0, r1, taken){ const d = this.L.d, out = []; if (!at) return out; const [cx, cy] = at;
@@ -676,7 +687,7 @@ export class HallMap {
   spotNear(room, w){ for (let k = 0; k < 6; k++){ const [x, y] = this.spot(room); if (Math.hypot(x - w.x, y - w.y) < 9 || !this.inRoom([w.x, w.y], room)) return [x, y]; } return this.spot(room); }
   roomAt(x, y){ const R = this.L.rooms; for (const id in R){ const r = R[id]; if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return id; } return null; }
   /* what someone of the Quarter is doing, as the cards say it: from their job, and on the way there, where they are going */
-  doingOf(w){ if (w.upstairs) return 'Asleep upstairs in the lodge\'s loft.'; const J = w.job; if (!J) return 'About the Quarter.';
+  doingOf(w){ if (w.upstairs) return 'Asleep upstairs in the lodge\'s roof space.'; if (w.loftMove) return w.loftMove.up ? 'Climbing up to bed in the lodge\'s loft.' : 'Climbing down from the lodge\'s loft.'; if (w.onLoft && w.job && w.job.act === 'sleep') return 'Asleep in the lodge\'s loft.'; const J = w.job; if (!J) return 'About the Quarter.';
     const mates = J.act === 'chat' ? ((J.host && J.host.job && J.host.job.group) || J.group || []).filter(q => q !== w && q.job && q.job.act === 'chat' && !(q.path && q.path.length)).map(q => (q.name || '').split(/[ ,]/)[0]) : null;
     const words = J.act === 'chat' && !J.lingered ? (J.words && !(w.path && w.path.length) && !mates.length ? J.words : freeWords('chat', J.room, mates)) : J.words || (J.act === 'use' ? (this.g && this.g.heroes[w.name] && (J.pose === 'grind' || (J.spot && J.spot.type) === 'grindstone') ? grindWords(this.g.heroes[w.name]) : useWords(J.spot && J.spot.type, J.pose)) : ACT_WORDS[J.act]) || 'About the Quarter.';
     // (on the way only while going somewhere else: within the room they are bound for, they are there, iq-m5-196, the user's point 9)
@@ -923,7 +934,7 @@ export class HallMap {
     // the first look at the Quarter (iq-m5-168): everyone found where their day has them now, asleep in their beds or up in
     // the loft at night, never all walking there at once; later arrivals walk in
     if (!this.settled){ this.settled = true; for (const [k, w] of this.walkers){ if (w.animal || w.job) continue; const h = w.staff ? null : g.heroes[k]; if (!w.staff && !h) continue;
-      const J = this.jobFor(g, w, h); if (J.act === 'sleep' && J.spot){ w.x = w.px = J.spot.at[0]; w.y = w.py = J.spot.at[1]; w.job = J; w.t = 0; }
+      const J = this.jobFor(g, w, h); if (J.act === 'sleep' && J.spot){ w.x = w.px = J.spot.at[0]; w.y = w.py = J.spot.at[1]; w.job = J; w.t = 0; if (onLoftBed(J)) w.onLoft = true; }
       else if (J.act === 'loft' && this.QS && this.QS.loft){ w.job = J; w.upstairs = true; w.x = w.px = this.QS.loft.top[0]; w.y = w.py = this.QS.loft.top[1]; w.t = 0; }
       /* everyone else found already at what their day has them doing, never all walking in from the gate as the Quarter
          first opens (iq-m5-297, the user); a seat's sitter set beside it, sitting down from there */
@@ -937,6 +948,7 @@ export class HallMap {
   /* breaking off: down from the loft, up out of bed or off a seat, up from the vault level by its stairs, the job let go */
   leavePrep(w){ const Q = this.QS || {}, P = this.L.d.raid;
     if (w.upstairs){ w.upstairs = false; if (Q.loft){ w.x = w.px = Q.loft.foot[0]; w.y = w.py = Q.loft.foot[1]; } }
+    if (w.onLoft || w.loftMove){ w.onLoft = false; w.loftMove = null; w.climbing = false; w.lift = 0; w.dk = 0; if (Q.loft){ w.x = w.px = Q.loft.foot[0]; w.y = w.py = Q.loft.foot[1]; } }
     if (w.lying || w.bed){ w.lying = false; w.bed = null; w.downed = false; w.hold = null; }
     if (P && P.zoneX != null && w.x >= P.zoneX){ const [ox, oy] = P.stairsUp; w.x = w.px = ox + .5; w.y = w.py = oy + 1.5; }      // (up the treasure room's stairs, as route() takes them)
     w.job = null; w.t = 0; if (w.anim) w.anim.work = null;
@@ -950,6 +962,7 @@ export class HallMap {
       w.px = w.x; w.py = w.y; for (const a of ['atk', 'hit', 'cast']) w.anim[a] = Math.max(0, w.anim[a] - dt);
       if (w.glide){ seatStep(w, dt, this.seats); continue; }      // settling onto a seat or getting up (view/seating.js, iq-m5-068)
       if (w.leave) continue;      // setting out together, or just come in (view/leave.js moves them)
+      if (w.loftMove && loftStep(w, dt)) continue;      // on the loft's ladder or along its boards (iq-m5-336a)
       // a downpour come on while they are at their own time out of doors: they leave it for a roof (iq-m5-297; the first
       // look at the Quarter now finds people already at what they do, so a dry morning's pastime can meet the rain)
       if (w.job && (w.job.kind || w.job.spare) && !w.job.wetOk && (w.wetT = (w.wetT || 0) - dt) <= 0){ w.wetT = 1 + Math.random(); if (this.wet() >= 2){ const r = this.roomAt(w.x, w.y); if (r && /^(court|garden|orchard|pond|paddock|yard|range|approach|gate)$/.test(r)){ w.job.dur = Math.min(w.job.dur || 0, w.t); w.job.wetOk = true; if (w.seated && !w.glide && !rise(w)) unseat(w, this.seats); } } }
@@ -973,22 +986,26 @@ export class HallMap {
         if (!J.lean && J.spot.face && /^(hammer|read|count|tend|pray|use)$/.test(J.act)) J.lean = leanOf(J.spot.at, J.spot.face); }
       if (w.seated && J && w.t + dt > J.dur){ w.t += dt; rise(w); continue; }      // up from the seat first
       if (!J || (w.t += dt) > J.dur){ if (w.seatGo) unseat(w, this.seats);
+        if (w.onLoft && this.QS && this.QS.loft){ const Q = this.QS.loft; w.downed = false; w.bed = null; w.lying = false; w.onLoft = false; w.loftMove = {pts: [[w.x, w.y, Q.z], [Q.top[0], Q.top[1], Q.z], [Q.foot[0], Q.foot[1], 0]], i: 0}; noteUse('deckladder', w.staff ? (w.staff.hh ? 'household' : 'staff') : 'hero'); continue; }      // down the loft's ladder in the morning (iq-m5-336a)
         // the next thing to do, and the walk there
         w.t = 0; w.downed = false; w.bed = null; w.lying = false; w.anim.work = null; if (J && J.mate) J.mate = null;
         const nj = J && J.then && J.dur > 0 ? Object.assign(J.then, {phase: J.phase}) : J && J.chain && J.chain.length && J.dur > 0 ? Object.assign({}, J, {spot: {at: J.chain.shift()}, chain: J.chain, noted: false, cd: 0, there: false, leg: true}) : this.jobFor(g, w, h); w.job = nj;      // (a walk's or a sweep's next stop, a delivery's second leg)
-        const [tx, ty] = nj.spot ? nj.spot.at : this.spot(nj.room); nj.go = [tx, ty];
+        let [tx, ty] = nj.spot ? nj.spot.at : this.spot(nj.room); nj.go = [tx, ty];
+        if (onLoftBed(nj) && this.QS && this.QS.loft && this.QS.loft.deck && !w.onLoft){ nj.climb = true; [tx, ty] = this.QS.loft.foot; }      // a pallet on the loft: to the ladder's foot first, then up it (iq-m5-336a)
         w.path = this.route(w, tx, ty); continue; }
       // at work
       if (!J.there && !w.seated){ J.there = true; const at = J.spot && J.spot.at; if (at && J.act !== 'sleep' && Math.hypot(at[0] - w.x, at[1] - w.y) > 1.3){ if (w.seatGo) unseat(w, this.seats); J.dur = 0; J.then = null; J.chain = null; w.t = 0; w.job = null; continue; } }      // (no way there: something else, never worked at from across a wall, iq-m5-168)
       if (J.seat && w.seatGo === J.seat){ land(w, this.seats); continue; }      // at the seat: sat down on it
+      if (J.climb && !w.onLoft && this.QS && this.QS.loft){ const Q = this.QS.loft; J.climb = false; w.loftMove = {pts: [[w.x, w.y, 0], [Q.foot[0], Q.foot[1], 0], [Q.top[0], Q.top[1], Q.z], [J.spot.at[0], J.spot.at[1], Q.z]], i: 0, up: true}; noteUse('deckladder', w.staff ? (w.staff.hh ? 'household' : 'staff') : 'hero'); continue; }      // up the ladder to the loft, then along its boards to the pallet (iq-m5-336a)
       const face = p => { if (p) w.facing = (p.x - w.x - (p.y - w.y)) > 0 ? 1 : -1; };
+      if (J.act === 'loft' && this.QS && this.QS.loft && this.QS.loft.deck && !J.upDone){ const Q = this.QS.loft; J.upDone = true; w.loftMove = {pts: [[w.x, w.y, 0], [Q.foot[0], Q.foot[1], 0], [Q.top[0], Q.top[1], Q.z], [Q.top[0], Q.top[1] - 1, Q.z]], i: 0, up: true, hide: true}; noteUse('deckladder', w.staff ? (w.staff.hh ? 'household' : 'staff') : 'hero'); continue; }      // up the loft's ladder and on into the roof's space (iq-m5-336a)
       if (J.act === 'loft'){ const Q = this.QS || {}; w.upstairs = true; noteUse('loftladder', w.staff ? (w.staff.hh ? 'household' : 'staff') : 'hero'); if (Q.loft){ w.x = w.px = Q.loft.top[0]; w.y = w.py = Q.loft.top[1]; } w.anim.work = null; continue; }      // up the stair to the loft's beds (iq-m5-168)
       if (J.meal && w.seated){ if ((J.mt = (J.mt || 0) - dt) <= 0){ J.mt = 5 + Math.random()*7; const r = Math.random(); w.anim.work = r < .55 ? 'eatsit' : r < .8 ? 'talksit' : 'sipsit'; } continue; }      // at the meal: eating, a word across the table, a drink (iq-m5-168)
       if (J.kind && w.seated){ if (/^(pipesit)$/.test(w.anim.work) && (J.cd = (J.cd || 0) - dt) <= 0){ J.cd = 3 + Math.random()*3; this.events.push({type: 'puff', x: w.x, y: w.y, z: 17, dx: w.facing*3}); } continue; }      // sat at their own time (a pipe's smoke now and then)
       if (J.spot && J.spot.face && J.act !== 'sleep') face(J.spot.face);
       if (J.act === 'sleep' && J.spot) w.lying = true;      // (held still by the crowd: lying down and asleep, never pushed off the bed)
-      if (J.act === 'sleep' && J.spot && !w.downed){ const dx = J.spot.at[0] - w.x, dy = J.spot.at[1] - w.y, dist = Math.hypot(dx, dy), sp = 1.2*dt; J.gl = (J.gl || 0) + dt; if (dist > sp && J.gl < .9 && dist < 3){ w.x += dx/dist*sp; w.y += dy/dist*sp; turnTo(w, dx, dy); w.anim.walk += dt*.6; continue; } }      // (into the bed from beside it, never a jump: iq-m5-168)
-      if (J.act === 'sleep' && J.spot){ w.x = w.px = J.spot.at[0]; w.y = w.py = J.spot.at[1]; w.downed = true; w.bed = J.spot.bed || (J.spot.face && J.spot.face.bed) || (J.ground ? {type: 'bedroll', cx: J.spot.at[0], cy: J.spot.at[1], dx: 1, dy: 0, look: hsh(J.spot.at[0] | 0, J.spot.at[1] | 0) % 4} : null); continue; }      // (rolled in a blanket on the ground where there is no bed: the old seat in ruins, iq-m5-168)
+      if (J.act === 'sleep' && J.spot && !w.downed && !w.onLoft){ const dx = J.spot.at[0] - w.x, dy = J.spot.at[1] - w.y, dist = Math.hypot(dx, dy), sp = 1.2*dt; J.gl = (J.gl || 0) + dt; if (dist > sp && J.gl < .9 && dist < 3){ w.x += dx/dist*sp; w.y += dy/dist*sp; turnTo(w, dx, dy); w.anim.walk += dt*.6; continue; } }      // (into the bed from beside it, never a jump: iq-m5-168)
+      if (J.act === 'sleep' && J.spot){ if (onLoftBed(J)){ w.lift = 0; w.dk = 0; } w.x = w.px = J.spot.at[0]; w.y = w.py = J.spot.at[1]; w.downed = true; w.bed = J.spot.bed || (J.spot.face && J.spot.face.bed) || (J.ground ? {type: 'bedroll', cx: J.spot.at[0], cy: J.spot.at[1], dx: 1, dy: 0, look: hsh(J.spot.at[0] | 0, J.spot.at[1] | 0) % 4} : null); continue; }      // (rolled in a blanket on the ground where there is no bed: the old seat in ruins, iq-m5-168)
       if (J.act === 'build') w.anim.work = J.pose || 'pry';      // (the site's work by its stage: mallet, hoist, saw, iq-m5-198)
       else if (J.act === 'read' || J.act === 'count' || J.act === 'tend'){ w.anim.work = J.pose || (Math.random() < .02 ? null : 'browse');
         if (J.patient && (J.cd = (J.cd || 0) - dt) <= 0){ J.cd = 4 + Math.random()*4; this.events.push({type: 'pray', id: J.patient}); } }

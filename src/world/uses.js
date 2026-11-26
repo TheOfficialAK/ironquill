@@ -51,6 +51,7 @@ export const USES = {
   counter: U('wipe', .38, 'wiped down, goods and coin laid on it', {side: 'front', by: 'barkeep|innkeeper|serving|cellar|' + SHOP, hall: ['cook'], folk: true}),
   f_table: U('wipe', .38, 'wiped and laid, cleared after the meal', {by: 'serving|pot-boy|chambermaid|innkeeper|barkeep|cook|footman|guild|clerk|quartermaster|noble|watch', hall: ['cook', 'novice', 'clerk']}),
   longtable: U('wipe', .38, 'laid for the meal and cleared', {by: 'farmer|priest|serving|steward', hall: ['cook', 'novice']}),
+  trestleboard: U('wipe', .38, 'laid for the household\'s meal and wiped down after it (iq-m5-336a)', {hall: ['cook', 'novice', 'porter']}),
   /* the feast's long tables and the high table (iq-m5-320): laid down their length and cleared, by whoever serves in the room */
   ...Object.fromEntries([2, 3, 4, 5, 6, 7, 8].flatMap(n => [['feasttable' + n, U('wipe', .38, 'laid down its length for the meal and cleared', {by: 'serving|pot-boy|chambermaid|innkeeper|barkeep|cook|footman|steward', hall: ['cook', 'novice']})]].concat(n >= 2 ? [['hightable' + n, U('wipe', .4, 'its linen laid and its silver set out', {side: 'front', by: 'serving|footman|steward|chambermaid', hall: ['cook', 'novice', 'clerk']})]] : []))),
   itable0: U('rummage', .38, 'searched in a dungeon', {search: true}), itable1: U('rummage', .38, 'searched in a dungeon', {search: true}),
@@ -147,6 +148,7 @@ export const USES = {
   f_lamp: U('lift', .9, 'lit at dusk by the lamplighter\'s pole', {lighter: true, hall: ['novice']}), lamp: U('lift', .9, 'lit at dusk by the lamplighter\'s pole', {lighter: true, hall: ['novice']}), lamppost: U('lift', .95, 'lit at dusk by the lamplighter\'s pole', {lighter: true}), doorlantern: U('lift', .95, 'lit at dusk by the household, a novice with a taper', {lighter: true, hall: ['novice']}),
   // the stair (climbed: view/citymap.js goUp)
   innstair: U('look', 1, 'climbed to the rooms upstairs and down again', {climb: true}), loftladder: U('look', 1, 'climbed to the loft\'s beds at night and down again in the morning', {climb: true}),
+  deckladder: U('look', 1, 'climbed to the loft\'s beds at bedtime and down again in the morning (iq-m5-336a)', {climb: true}),
   // the dungeon's searched things (sim/run.js searches them; the party is drawn rummaging)
   f_sarc: U('rummage', .35, 'searched in a dungeon', {search: true}), f_coffin: U('rummage', .25, 'searched in a dungeon', {search: true}), f_urn: U('browse', .3, 'searched in a dungeon; in the chapel and the trophy room its flowers changed', {search: true, hall: ['priest', 'novice']}),
   f_urn_s: U('rummage', .25, 'searched in a dungeon', {search: true}), f_dead: U('rummage', .1, 'searched in a dungeon', {search: true}),
@@ -160,9 +162,14 @@ export const USES = {
   wardrobe: U('sort', .75, 'clothes folded away and taken out', {side: 'front', hall: ['butler']}), toychest: U('rummage', .3, 'toys taken out and put back', {side: 'front', hall: ['child']})};
 /* beds: a sleeper lies in it (view/world.js sleeper; the hall's barracks, lodge and infirmary, a camp's bedrolls) */
 export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'lain in by the sick and the hurt', f_bedroll: 'slept in round the fire, or by the poor', bed: 'slept in (the 3D bunk)', bunkbed: 'slept in, two to it, below and up its ladder (iq-m5-334g)',
-  kingbed: 'slept in by Alastair and Jasmine (iq-m5-321)', childbed: 'slept in by Jovane',   cot: 'lain in (the 3D cot)', bedroll: 'slept in (the 3D bedroll)', couch: 'lain on for a massage', f_massage: 'lain on for a massage', litter: 'the wounded carried and laid on it', leanto: 'slept under, two bedrolls beneath it'};
+  loftbed: 'slept in up on the loft, its sleeper climbing the ladder at bedtime (iq-m5-336a)',   kingbed: 'slept in by Alastair and Jasmine (iq-m5-321)', childbed: 'slept in by Jovane',   cot: 'lain in (the 3D cot)', bedroll: 'slept in (the 3D bedroll)', couch: 'lain on for a massage', f_massage: 'lain on for a massage', litter: 'the wounded carried and laid on it', leanto: 'slept under, two bedrolls beneath it'};
 /* drawn things only to look at (nobody would use them; the reasons said) */
 export const EXEMPT = {
+  // the raised floor and the buildings grown (iq-m5-336a): walked on and under, through and up, never worked at
+  loftdeck: 'the loft\'s boards on their posts: walked along to the pallets, its storage under it taken from now and then',
+  hallsteps: 'the great hall\'s steps: walked up and down to its great door', cloisterbay: 'a bay of the cloister walk: walked through under its arch',
+  workshelter: 'the forge\'s work shelter: a roof over the yard\'s bench (worked at as the forge\'s own furniture), stood under out of the rain',
+  armsawning: 'the armoury\'s awning: a roof over its racks, the arms taken down from the armoury\'s own racks inside',
   famtable: 'the family\'s own breakfast table, eaten at (its chairs are sat on), laid by their man',
   rockinghorse: 'a toddler\'s rocking horse, ridden only in play (Jovane\'s; iq-m5-321)', swordstand: 'Truehold\'s stand: the greatsword laid on it at night, taken up again in the morning',
   // other guilds' halls (iq-m5-276): walls, a yard's dressing and a great hall's head that are looked at, never worked

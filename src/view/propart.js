@@ -648,6 +648,21 @@ function hullOf(near, o){ const s = [], {L, B, bow, stern, side} = o, x1 = stern
     if (o.ship) s.push(rod([w - .14, mid, top + 6], [w - .02, mid, top + 13], 1.2, 'oak'));      // the bowsprit, rising
     else for (const x of [stern + 3, stern + 7, stern + 10]) s.push(ell(x, B + .06, side - 3.5, .16, .07, 1.6, 'rope', {noLine: true})); }      // rope fenders on the near side
   return {w, h: B, solids: s}; }
+/* the raised floor's frame (iq-m5-336a, the loft and its storage; MODELS loftdeck and loftbed): its height a storey's to the
+   boards (a grown man walks under it), its front beam and posts at x 1.82, the rail along its front on balusters; under its
+   back the storage by v (bits 1-2) */
+export const LOFT_Z = 34;
+function loftBase(s, v, bed){ const Z = LOFT_Z, m = v % 2 ? 'wood' : 'oak', k = (v >> 1) & 3;
+  s.push(box(0, 0, Z - 2.4, 1.96, 1, Z, 'wood'), box(0, .02, Z - 5, 1.96, .1, Z - 2.4, m, {noLine: true}), box(0, .9, Z - 5, 1.96, .98, Z - 2.4, m, {noLine: true}));      // the boards on their joists
+  s.push(box(1.82, 0, Z - 6, 1.96, 1, Z - 2.4, m));      // the beam across the front
+  for (const y of [.02, .86]) s.push(box(1.82, y, 0, 1.96, y + .12, Z - 6, m), box(1.78, y, Z - 9, 1.82, y + .12, Z - 6, m, {noLine: true}));      // the posts and their brackets
+  s.push(box(1.86, 0, Z + 8.6, 1.98, 1, Z + 9.8, m), box(1.86, 0, Z, 1.98, 1, Z + .8, m, {noLine: true}));      // the rail and its foot
+  for (const y of [.1, .34, .58, .82]) s.push(cyl(1.92, y + .04, .035, Z + .8, Z + 8.6, m, {noLine: true}));      // the balusters
+  if (k === 0){ s.push(box(.1, .14, 0, .78, .86, 8, 'oak'), box(.09, .13, 6.6, .79, .87, 7.4, 'iron', {noLine: true}), ell(1.12, .32, 4, .22, .18, 4.2, 'rope'), ell(1.12, .7, 3.6, .2, .18, 3.8, 'straw')); }      // a chest and sacks
+  else if (k === 1){ s.push(box(.06, .1, 0, .4, .9, 22, m)); for (const z of [7, 14.5, 22]) s.push(box(.06, .1, z - 1, .46, .9, z, m)); for (const [y, z] of [[.24, 7], [.5, 7], [.74, 14.5], [.32, 14.5], [.6, 22]]) s.push(cyl(.26, y, .08, z, z + 4.2, (y*10 | 0) % 2 ? 'clay' : 'pale')); }      // shelves of crocks
+  else if (k === 2){ for (const y of [.28, .72]) s.push(cyl(.34, y, .2, 0, 11, 'oak'), cyl(.34, y, .21, 2.4, 3.4, 'iron', {noLine: true}), cyl(.34, y, .21, 8, 9, 'iron', {noLine: true})); }      // barrels
+  else { s.push(box(.1, .14, 0, .66, .6, 6, 'wood'), box(.14, .2, 6, .58, .54, 10.4, 'oak'), box(.1, .62, 0, .7, .9, 5, 'wood')); s.push(cyl(1.1, .5, .16, 0, 2.6, 'rope', {cut: [cyl(1.1, .5, .07, -1, 4, 'rope')]})); }      // boxes and a coil of rope
+}
 export const MODELS = {
   // the grand fountain of a capital's square (6x6, 30 Oct: grander, "a realistic sense of grandeur"): a wide octagonal
   // basin on a step, a raised inner basin with four bronze spouts, a three-tiered centrepiece on a pedestal well over a
@@ -2356,6 +2371,106 @@ export const MODELS = {
     box(.1, .2, 15, .9, .44, 15.8, m), box(.1, .2, 21, .9, .44, 21.8, m), box(.06, .18, 26, .94, .5, 27.4, m), box(.48, .56, 2, .52, .58, 7, m, {noLine: true})];
     for (const [x, z] of [[.3, 15.8], [.5, 15.8], [.7, 15.8], [.38, 21.8], [.62, 21.8]]) s.push(ell(x, .3, z + 2.6, .08, .02, 2.5, (x*10 | 0) % 2 ? 'cream' : 'blue', {noLine: true}));
     s.push(cyl(.24, .38, .05, 9, 12.4, 'clay'), cyl(.76, .38, .05, 9, 11.6, 'pale'));
+    return {w: 1, h: 1, solids: s}; },
+  /* the living rooms' furniture (iq-m5-336a; the user, 26 Nov: "those single chairs and stuff for the living area look
+     kinda lame"): built as a joiner builds them, each with its back to +y and its front to -y like the chair, turned by the
+     placer to its table or its hearth:
+     - hisettle: the high-backed settle, two cells long: a boarded box seat (the household's linen kept in it), a long cushion,
+       a panelled back to over a sitter's head with its top rail, and wings at both ends against the draught with their arms
+     - armchair: a high-backed chair with arms, its back panelled, turned finials, a cushion
+     - firebench: a fireside bench, low and broad on splayed legs, a fleece thrown over one end
+     - hearthchair: a wing chair for the hearth, its sides and seat stuffed and covered in cloth, studded, on short legs
+     - trestleboard: a long trestle table, a thick board of two planks on two trestles braced by a stretcher pegged through
+       them, a jug and two bowls on it now and then (v)
+     - trestlebench: its bench, a plank seat on trestle ends and a stretcher, at the sitter's hip */
+  hisettle: (v) => { const m = v % 2 ? 'wood' : 'oak', c = ['crimson', 'green', 'navy', 'ochre'][v & 3], s = [];
+    s.push(box(.06, .3, 0, 1.94, .66, 5.4, m), box(.1, .29, .8, 1.9, .31, 4.6, m, {noLine: true}));      // the box seat, its front boarded and moulded
+    for (const x of [.66, 1.34]) s.push(box(x - .02, .28, .8, x + .02, .3, 4.6, m, {noLine: true}));
+    s.push(box(.08, .28, 5.4, 1.92, .66, 6.2, m), box(.14, .32, 6.2, 1.86, .62, 7.2, c));      // the seat board and its cushion
+    s.push(box(.06, .62, 6.6, 1.94, .7, 23, m));      // the high back, over a sitter's head
+    for (const x of [.5, 1, 1.5]) s.push(box(x - .03, .6, 9, x + .03, .62, 21.4, m, {noLine: true}));      // the muntins between its panels
+    s.push(box(.06, .6, 15, 1.94, .62, 16, m, {noLine: true}), box(.03, .58, 22.6, 1.97, .73, 24.2, m));      // a rail across the panels, the top rail
+    for (const x of [.04, 1.89]) s.push(box(x, .26, 5.4, x + .07, .7, 19, m), box(x - .01, .25, 12.4, x + .08, .36, 13.6, m));      // the wings and their arms
+    return {w: 2, h: 1, solids: s, dims: {seat: 7.2}}; },
+  armchair: (v) => { const m = v % 2 ? 'wood' : 'oak', c = ['crimson', 'green', 'navy', 'ochre'][v & 3], s = [];
+    for (const x of [.2, .72]) for (const y of [.26, .64]) s.push(box(x, y, 0, x + .08, y + .08, 5.6, m));
+    s.push(box(.17, .24, 5.6, .83, .74, 6.4, m), box(.21, .27, 6.4, .79, .68, 7.2, c));      // the seat and its cushion
+    s.push(box(.2, .66, 7.1, .28, .74, 22, m), box(.72, .66, 7.1, .8, .74, 22, m), box(.28, .68, 9, .72, .72, 20.6, m, {noLine: true}), box(.32, .665, 11, .68, .685, 18.6, c, {noLine: true}));      // the panelled back
+    s.push(box(.18, .64, 21.4, .82, .76, 22.6, m), sph(.24, .7, 23.4, .7, m), sph(.76, .7, 23.4, .7, m));      // the top rail and its finials
+    for (const x of [.17, .75]) s.push(box(x, .24, 11.4, x + .08, .72, 12.4, m), box(x + .01, .26, 7.1, x + .07, .32, 11.4, m));      // the arms on their posts
+    s.push(box(.24, .3, 2.2, .76, .34, 2.8, m, {noLine: true}));      // a stretcher
+    return {w: 1, h: 1, solids: s, dims: {seat: 7.2}}; },
+  firebench: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [];
+    for (const x of [.22, 1.78]) for (const y of [.34, .66]) s.push(rod([x, y, 0], [x + (x < 1 ? .06 : -.06), y + (y < .5 ? .04 : -.04), 5.6], .9, m));      // splayed legs
+    s.push(box(.08, .3, 5.6, 1.92, .7, 7.2, m), box(.1, .32, 3.4, 1.9, .36, 4.2, m, {noLine: true}));      // the broad plank, a rail under it
+    s.push(box(1.2, .28, 7.2, 1.86, .72, 8.4, 'cream'), ell(1.52, .72, 6.4, .3, .04, 2.2, 'cream', {noLine: true}));      // a fleece thrown over one end
+    return {w: 2, h: 1, solids: s, dims: {seat: 7.2}}; },
+  hearthchair: (v) => { const c = ['crimson', 'green', 'navy', 'russet'][v & 3], s = [];
+    for (const x of [.18, .74]) for (const y of [.22, .68]) s.push(box(x, y, 0, x + .08, y + .08, 3, 'oak'));
+    s.push(box(.14, .2, 3, .86, .76, 6.2, c), box(.2, .24, 6.2, .8, .66, 7.2, c));      // the stuffed seat and its cushion
+    s.push(box(.14, .62, 6.6, .86, .78, 21, c), ell(.5, .7, 21, .36, .08, 2.4, c));      // the back, rounded over its top
+    for (const x of [.12, .78]) s.push(box(x, .2, 6.6, x + .1, .78, 13.6, c), box(x - .01, .2, 13, x + .11, .44, 18, c), ell(x + .05, .28, 13.4, .06, .08, 1.6, c));      // the arms and the wings
+    for (const x of [.2, .35, .5, .65, .8]) s.push(sph(x, .19, 5.2, .35, 'gold', {noLine: true}));      // brass studs along the front
+    return {w: 1, h: 1, solids: s, dims: {seat: 7.2}}; },
+  trestleboard: (v) => { const T = 10, m = v % 2 ? 'wood' : 'oak', s = [];
+    s.push(box(.04, .26, T - 2, 1.96, .5, T, m), box(.04, .5, T - 2, 1.96, .74, T, m));      // two planks side by side
+    for (const x of [.34, 1.66]){ s.push(rod([x, .3, 0], [x, .5, T - 2.4], 1.1, m), rod([x, .7, 0], [x, .5, T - 2.4], 1.1, m), box(x - .08, .3, T - 3.2, x + .08, .7, T - 2, m)); }      // the trestles, splayed, and their heads
+    s.push(rod([.3, .5, 3.4], [1.7, .5, 3.4], 1.2, m), box(.2, .47, 2.6, .26, .53, 4.2, 'oak', {noLine: true}), box(1.74, .47, 2.6, 1.8, .53, 4.2, 'oak', {noLine: true}));      // the stretcher pegged through them
+    if (v & 2){ s.push(cyl(.6, .44, .07, T, T + 4.2, 'clay'), cyl(1.2, .56, .1, T, T + 1.4, 'pale'), cyl(1.48, .42, .09, T, T + 1.2, 'wood')); }
+    return {w: 2, h: 1, solids: s, dims: {top: T}}; },
+  trestlebench: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [];
+    for (const x of [.24, 1.76]) s.push(box(x - .05, .34, 0, x + .05, .66, 5.8, m), box(x - .08, .3, 0, x + .08, .7, .8, m));      // the trestle ends on their feet
+    s.push(box(.06, .32, 5.8, 1.94, .68, 7.2, m), rod([.24, .5, 2.6], [1.76, .5, 2.6], .9, m, {noLine: true}));      // the seat plank, the stretcher
+    return {w: 2, h: 1, solids: s, dims: {seat: 7.2}}; },
+  /* the raised floor (iq-m5-336a; the user, 26 Nov: the lodge's staff "climb a ladder into nothing"): a loft on posts,
+     reusable wherever a room wants a floor above (the household lodge's sleeping loft; the trophy hall's gallery to come).
+     Two cells long like a bed, built along x with its back at x = 0 (against the wall, on a ledger) and its open front at
+     x = 2: its boards at LOFT_Z on joists, a beam across the front on two posts, a rail along the front edge on turned
+     balusters; under it (v bits 1-2) the household's storage: a chest and sacks, shelves of crocks, barrels, a pile of
+     boxes with a coil of rope. loftbed: the same with a low pallet bed on its boards (its mattress at LIE.loftbed, view/bedlay.js),
+     head to the wall. deckladder: a ladder from the floor a pace out up to the loft's front edge (its top at -y). A person on it is
+     drawn at its height (view/hallmap.js loftStep; view/world.js e.lift) */
+  loftdeck: (v) => { const s = []; loftBase(s, v, 0); return {w: 2, h: 1, solids: s, dims: {deck: LOFT_Z}}; },
+  loftbed: (v) => { const s = [], Z = LOFT_Z, B = ['blue', 'red', 'green', 'ochre'][v & 3]; loftBase(s, v, 1);
+    s.push(box(.14, .12, Z, 1.76, .88, Z + 2.2, 'oak'), box(.16, .14, Z + 2.2, 1.74, .86, Z + 4.6, 'straw'), ell(.36, .5, Z + 5.4, .14, .24, 1.8, 'cloth'));      // the pallet, its mattress and pillow
+    s.push(box(.66, .13, Z + 4.1, 1.74, .87, Z + 5.6, B), box(.62, .13, Z + 4.2, .72, .87, Z + 5.9, 'cream'), box(1.74, .13, Z + 1.6, 1.76, .87, Z + 5.6, B, {noLine: true}));      // the blanket over its foot
+    return {w: 2, h: 1, solids: s, dims: {deck: Z, lie: Z + 5.6, long: (1.76 - .14)*K}}; },
+  deckladder: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [], top = LOFT_Z + 7, foot = .9, head = -.02;
+    for (const x of [.26, .74]) s.push(rod([x, foot, 0], [x, head, top], .9, m));
+    for (let z = 5.5; z < top - 4; z += 5.6){ const y = foot + (head - foot)*z/top; s.push(rod([.26, y, z], [.74, y, z], .55, 'wood', {noLine: true})); }
+    return {w: 1, h: 1, solids: s}; },
+  /* the Quarter's buildings grown (iq-m5-336a, the user's Q1 A of 25 Nov: each tier something seen from outside):
+     - hallsteps: the great hall's broad steps, four cells across: three treads of dressed stone, worn hollow in the middle,
+       with a stone cheek at each end (walked up, never in the way)
+     - workshelter: the forge's covered work yard: a slate lean-to on oak posts over a workbench with its vice and tools, a
+       cooling trough and a bar on the bench, three cells by two, open on its front
+     - armsawning: the armoury's racks under an awning: a slated lean-to on two posts over a rack of polearms and a row of
+       shields hung on its back rail
+     - cloisterbay: a bay of the infirmary's cloister walk: two columns and their round arch in the Quarter's stone under a
+       slated lean-to, walked through */
+  hallsteps: (v) => { const s = []; for (let k = 0; k < 3; k++){ const y0 = .1 + k*.28, z = (3 - k)*1.6;
+      s.push(box(.3, y0, 0, 3.7, y0 + .3, z, k % 2 ? 'pale' : 'stone'), box(1.5, y0 + .02, z - .2, 2.5, y0 + .28, z + .01, 'dark', {noLine: true, noShadow: true})); }
+    s.push(box(0, 0, 0, .3, .96, 7.2, 'stone'), box(3.7, 0, 0, 4, .96, 7.2, 'stone'), box(-.02, -.02, 7.2, .32, .98, 8.4, 'pale'), box(3.68, -.02, 7.2, 4.02, .98, 8.4, 'pale'));
+    return {w: 4, h: 1, solids: s}; },
+  workshelter: (v) => { const s = [], Z = 30;
+    for (const [x, y] of [[.1, .1], [2.8, .1], [.1, 1.8], [2.8, 1.8]]) s.push(box(x, y, 0, x + .12, y + .12, x < 1 && y < 1 || x > 2 && y < 1 ? Z + 6 : Z, 'oak'));
+    s.push(box(0, .08, Z + 4, 3, .2, Z + 6, 'oak'), box(0, 1.78, Z - 2, 3, 1.9, Z, 'oak'), pent(-.08, -.08, 3.08, 2.06, Z + 8, Z - 1, 'y', 'slate'));      // the plates and the lean-to's slates
+    s.push(box(.3, .2, 0, 2.2, .7, 9.4, 'oak'), box(.3, .2, 9.4, 2.2, .72, 10.6, 'wood'), box(1.7, .3, 10.6, 1.9, .5, 13, 'iron'), rod([1.68, .46, 12.4], [1.92, .46, 12.4], .7, 'iron', {noLine: true}));      // the workbench and its vice
+    s.push(rod([.5, .4, 10.8], [1.2, .5, 10.8], .8, 'ember', {noLine: true}), box(.4, .21, 13, 1.4, .26, 24, 'oak', {noLine: true}));      // a bar cooling on the bench, the tool board behind it
+    for (const x of [.55, .8, 1.05, 1.3]) s.push(rod([x, .25, 22], [x, .26, 15.5], .6, 'iron', {noLine: true}));
+    s.push(box(2.3, .3, 0, 2.8, .9, 7, 'oak', {cut: [box(2.36, .36, 2, 2.74, .84, 9, 'oak')]}), box(2.36, .36, 0, 2.74, .84, 5.8, 'dwater', {noShadow: true, noLine: true}));      // the trough
+    return {w: 3, h: 2, solids: s}; },
+  armsawning: (v) => { const s = [], Z = 26;
+    for (const x of [.08, 1.8]) s.push(box(x, .74, 0, x + .12, .86, Z, 'oak'), box(x, .06, 0, x + .12, .18, Z + 6, 'oak'));
+    s.push(pent(-.06, -.06, 2.06, 1.06, Z + 8, Z - 1, 'y', 'slate'), box(0, .06, Z + 4, 2, .18, Z + 6, 'oak'));
+    s.push(box(.2, .2, 0, 1.8, .4, 2, 'oak'), box(.2, .22, 17, 1.8, .34, 18.4, 'oak'), box(.2, .22, 7, 1.8, .34, 8.4, 'oak', {noLine: true}));      // the rack's foot and rails
+    for (let k = 0; k < 6; k++){ const x = .32 + k*.26; s.push(rod([x, .3, 1.6], [x + .02, .3, 27 + (k % 2)*2], .6, 'oak', {noLine: true}), cone(x + .02, .3, .05, 0, 27 + (k % 2)*2, 31 + (k % 2)*2, 'steel', {noLine: true})); }      // the polearms and their heads
+    for (const x of [.5, 1.1, 1.6]) s.push(cyl(x, .16, .17, 19, 20.2, ['red', 'blue', 'ochre'][(x*10 | 0) % 3], {noLine: true}));      // shields on the back rail (seen as discs)
+    return {w: 2, h: 1, solids: s}; },
+  cloisterbay: (v) => { const s = [], Z = 26;
+    for (const x of [.08, .82]) s.push(cyl(x + .05, .8, .07, 0, Z - 6, 'stone'), box(x - .02, .72, Z - 6, x + .14, .88, Z - 4, 'pale'));      // the columns and their capitals
+    s.push(box(.08, .72, Z - 4, .96, .88, Z + 1, 'stone', {cut: [cyl(.52, .8, .3, -1, Z - 4, 'stone')]}));      // the arch over them
+    s.push(box(0, .06, 0, 1, .14, Z + 8, 'stone', {noShadow: true}), pent(-.02, 0, 1.02, 1, Z + 9, Z, 'y', 'slate'));      // its back wall's coping and the slates
     return {w: 1, h: 1, solids: s}; },
   /* the third batch's buildings (iq-m5-189), dressed with the things of their trades, each built as the real thing is:
      - a gem-cutter's bench: the bench on its legs, the flat lap turning on its spindle, the treadle below and its drive

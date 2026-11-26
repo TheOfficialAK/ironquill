@@ -30,9 +30,9 @@ export const FAMILY_IDS = new Set(Object.values(FAMILY).map(f => f.id));
 /* the house's plot (sim/hallgrid.js): in the east meadow beyond the low wall, across from the great hall, its door to the
    south and its own garden path round to a postern in the wall; final cells (the old plan never built here). POSTERN: the
    wall's cells left open; PATH: the garden path's runs [x, y, w, h]; DOOR_POST: where the sergeant keeps the door */
-export const POSTERN = {x: 79, y: 25, h: 2};
-export const PATH = [[80, 25, 4, 2], [82, 27, 2, 7], [84, 32, 9, 2]], DOOR_POST = [93.5, 32.5];
-export const QUARTERS = {x: 85, y: 20, w: 15, h: 12, door: 'S', svc: 'g_emeritus', name: 'Master Emeritus\'s house'};
+export const POSTERN = {x: 93, y: 28, h: 2};      // (iq-m5-336a: fourteen east and three south with the widened plots)
+export const PATH = [[94, 28, 4, 2], [96, 30, 2, 7], [98, 35, 9, 2]], DOOR_POST = [107.5, 35.5];
+export const QUARTERS = {x: 99, y: 23, w: 15, h: 12, door: 'S', svc: 'g_emeritus', name: 'Master Emeritus\'s house'};
 export const EM = {
   stage: 2,                 // the seat's stage they come home at (the grounds: the great hall restored)
   lvUp: 6};                 // his kit's level (the look of it only, view/hallmap.js emKit): a few above the guild's, never past 100

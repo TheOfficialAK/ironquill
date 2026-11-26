@@ -291,6 +291,15 @@ M('furniture', 'snugscreen cellartrap'); set('snugscreen', {aff: ['inn', 'tavern
 M('furniture', 'innstair'); set('innstair', {foot: [1, 3], aff: ['inn', 'tavern']});
 // the lodge's ladder to its loft (iq-m5-168): one cell against the back wall, up to a hatch
 M('furniture', 'loftladder'); set('loftladder', {aff: ['lodge', 'home', 'barn']});
+// the Guild Quarter's living rooms and the raised floor (iq-m5-336a): a high-backed settle, an armchair, a fireside bench, a
+// wing chair, a trestle board and its benches; the loft on its posts (its boards, a pallet bed on them, the ladder up to it);
+// the buildings grown (the great hall's steps, the forge's work shelter, the armoury's awning, a bay of the cloister walk)
+M('furniture', 'hisettle armchair firebench hearthchair trestleboard trestlebench loftdeck loftbed deckladder');
+for (const id of ['hisettle', 'firebench', 'trestleboard', 'trestlebench']) set(id, {foot: [2, 1], turn: 4, aff: ['lodge', 'inn', 'tavern', 'hall', 'home']});
+for (const id of ['armchair', 'hearthchair']) set(id, {turn: 4, aff: ['lodge', 'inn', 'tavern', 'hall', 'home', 'noble']});
+set('loftdeck', {foot: [2, 1], turn: 4, aff: ['lodge', 'barn', 'hall']}); set('loftbed', {foot: [2, 1], aff: ['lodge', 'barn', 'hall']}); set('deckladder', {turn: 4, aff: ['lodge', 'barn', 'hall']});
+M('set', 'hallsteps cloisterbay', {b: 'walk'}); set('hallsteps', {foot: [4, 1], aff: ['hall']}); set('cloisterbay', {turn: 4, aff: ['hall', 'temple']});
+M('furniture', 'workshelter armsawning'); set('workshelter', {foot: [3, 2], aff: ['forge', 'smithy']}); set('armsawning', {foot: [2, 1], turn: 4, aff: ['armoury', 'arms']});
 set('quench', {aff: ['forge', 'smithy']}); set('shieldrack', {aff: ['armoury', 'barracks', 'yard']}); set('gearchest', {aff: ['armoury', 'barracks', 'vault', 'home']});
 // the trades' goods on show (iq-m5-273, view/propart.js, placed by view/citymap.js enrich DISPLAY): the armourer's harness,
 // table, helm shelves, polearms and barrel of swords; the smith's rack of work and cooling bench; the apothecary's
@@ -410,6 +419,7 @@ const FRONT = {
   // and a wheel are round enough to stand any way; a loom, a wash stand and a dresser put their backs to a wall
   ...Object.fromEntries(FEAST_IDS.map(id => [id, [0, id.startsWith('high') ? 'wall' : 'free']])),
   masterchair: [2, 'free'], highchair: [2, 'free'], famchair: [2, 'free'], famtable: [0, 'free'], kingbed: [0, 'free'], childbed: [0, 'free'], wardrobe: [0, 'wall'], toychest: [0, 'wall'], rockinghorse: [0, 'free'], swordstand: [0, 'wall'],      // (iq-m5-321)
+  hisettle: [2, 'free'], armchair: [2, 'free'], firebench: [2, 'free'], hearthchair: [2, 'free'], trestleboard: [0, 'free'], trestlebench: [2, 'free'], loftdeck: [0, 'free'], loftbed: [0, 'free'], deckladder: [2, 'free'], cloisterbay: [0, 'free'], armsawning: [0, 'free'],      // (iq-m5-336a)
   innstair: [0, 'wall'], loftladder: [0, 'wall'], locker: [0, 'wall'], chair: [2, 'free'], pew: [2, 'free'], logseat: [0, 'free'], stumpseat: [0, 'free'], cookpot: [0, 'free'], spinwheel: [0, 'free'], loom: [0, 'wall'], washstand: [0, 'wall'], dresser: [0, 'wall'],
   hedge: [0, 'free'], hedgetall: [0, 'free'], wall_lo: [0, 'free'], wall_hi: [0, 'free'], wartable: [0, 'free'], palisade: [0, 'free'], drystone: [0, 'free'], flintwall: [0, 'free'], basaltwall: [0, 'free'], turfbank: [0, 'free'], ashlarwall: [0, 'free'], spoilpole: [0, 'free'], chevaux: [0, 'free'], tradescales: [0, 'free'], tradebales: [0, 'wall'], gatewreck: [0, 'free'], bankerstone: [0, 'free'], stele: [0, 'free'], longhearth: [0, 'free'], countingtable: [0, 'free'], hallmodel: [0, 'free'], gloryseat: [0, 'wall'], fence: [0, 'free'], paling: [0, 'free'], ringrope: [0, 'free'], lychgate: [0, 'free'], longtable: [0, 'free'], washline: [0, 'free'],
   orecart: [0, 'free'], slagheap: [0, 'free'], peatstack: [0, 'free'], peatbank: [0, 'free'], withyfence: [0, 'free'], spoilheap: [0, 'free'], oldadit: [0, 'lane'], fallenframe: [0, 'free'], chainwinch: [0, 'centre'], counter: [0, 'free'], fishslab: [0, 'centre'], eeltrap: [0, 'wall'], curio_cabinet: [0, 'wall'], weir: [0, 'free'], grave: [0, 'free'], crane: [1, 'free'], windmill: [0, 'free'], lighthouse: [0, 'free'], anvil: [1, 'free'], grindstone: [0, 'free'], monument: [0, 'free'], statue_small: [0, 'free'],

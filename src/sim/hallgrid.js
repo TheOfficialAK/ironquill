@@ -48,7 +48,12 @@ export const CONDITION_HINT = ['The founders camp in the great hall\'s one stand
 /* the armoury (iq-m5-073) stands on its own old foundation beside the forge, to the east: the estate's east side reaches
    seven cells further for it (the wall moved out with the ground east of column 62), so it has a cell's way past the
    forge and another to the wall */
-const MX = x => x + (x >= 20 ? 2 : 0) + (x >= 46 ? 2 : 0) + (x >= 62 ? 7 : 0), MY = y => y + (y >= 14 ? 2 : 0) + (y >= 33 ? 1 : 0) + (y >= 46 ? 2 : 0);
+/* (iq-m5-336a, the user's Q2 A of 25 Nov: "the Quarter's plots widened once so every tier V fits": six cells more inside
+   the west wall, three more either side of the great hall, three inside the north, two between the tavern and the lodge (and before the great hall's door), two
+   between the south range and the lane, four more east of the infirmary and the armoury, so each building grows tier by
+   tier on ground of its own (ROOM_GROW); the lanes moved with them. Nothing is stored per cell, so old saves keep every
+   room and tier) */
+const MX = x => x + (x >= 2 ? 6 : 0) + (x >= 20 ? 2 : 0) + (x >= 21 ? 2 : 0) + (x >= 43 ? 2 : 0) + (x >= 46 ? 2 : 0) + (x >= 62 ? 11 : 0), MY = y => y + (y >= 2 ? 3 : 0) + (y >= 14 ? 2 : 0) + (y >= 26 ? 2 : 0) + (y >= 33 ? 1 : 0) + (y >= 43 ? 2 : 0) + (y >= 46 ? 2 : 0);
 /* (iq-m5-218, the guild growth's G4: the ground reaches further east and south for the Garrison Ward, laid out beyond the
    paddock to the south-east, outside the old wall, with a wall and a gate of its own, in a margin of meadow: QW 87 to 109, QH 91 to 120) */
 export const OX = 6, OY = 6, QW = MX(64) + 2*OX + 27, QH = MY(68) + OY + 12 + 34;      // (iq-m5-334g: five more each way for the Garrison Ward grown east and south, its meadow round it)
@@ -63,7 +68,7 @@ export const PLAN = {
   maproom:   o({x: 47, y: 14, w: 7,  h: 7,  door: 'S', svc: 'g_maproom'}),
   infirmary: o({x: 47, y: 23, w: 14, h: 10, door: 'W', svc: 'g_infirmary'}),
   vault:     o({x: 20, y: 33, w: 8,  h: 9,  door: 'E', svc: 'g_vault'}),
-  barracks:  {x: 69, y: 57, w: 8, h: 9, door: 'W', svc: 'g_barracks'},     // (iq-m5-334g: moved from beside the square, where it could never grow, to its own plot east of the paddock, growing south tier by tier: growFoot; its tier I foot here)
+  barracks:  {x: 79, y: 64, w: 8, h: 9, door: 'W', svc: 'g_barracks'},     // (iq-m5-334g: moved from beside the square, where it could never grow, to its own plot east of the paddock, growing south tier by tier: growFoot; its tier I foot here)
   forge:     o({x: 47, y: 35, w: 12, h: 8,  door: 'W', svc: 'g_forge'}),
   armoury:   o({x: 60, y: 35, w: 8,  h: 8,  door: 'S', svc: 'g_armoury'})      // beside the forge (iq-m5-073), its door onto the lane
 };
@@ -94,15 +99,15 @@ export const WINGS_B = {
    LODGINGS): the Bunkhouse and the Keep by the gate's lane, Captains' Row facing the muster field, the Long Barracks down
    the ward's east side. Final cells, not the old plan's (it never had this ground) */
 export const WARD_RANK = 2;
-export const WARD = {x: 62, y: 80, w: 45, h: 38}, WARD_GATE = {y: 92, h: 4};      // (iq-m5-334g: carried east and south for the lodgings' plots to grow on)
+export const WARD = {x: 72, y: 87, w: 45, h: 38}, WARD_GATE = {y: 99, h: 4};      // (iq-m5-336a: the whole ward ten east and seven south with the widened plots)      // (iq-m5-334g: carried east and south for the lodgings' plots to grow on)
 export const WARD_B = {
-  mess:         {x: 63, y: 81, w: 11, h: 7,  door: 'S', svc: 'g_mess', name: 'Mess hall'},
+  mess:         {x: 73, y: 88, w: 11, h: 7,  door: 'S', svc: 'g_mess', name: 'Mess hall'},
   /* (the lodgings' plots, iq-m5-334g: each grows on its plot tier by tier, growFoot and QPLOTS; these the largest) */
-  captains:     {x: 75, y: 81, w: 28, h: 9,  door: 'S', svc: 'g_captains'},
-  bunkhouse:    {x: 73, y: 103, w: 21, h: 8, door: 'W', svc: 'g_bunkhouse'},
-  longbarracks: {x: 97, y: 91, w: 8, h: 27,  door: 'W', svc: 'g_longbarracks'},
-  keep:         {x: 62, y: 99, w: 8, h: 19,  door: 'E', svc: 'g_keep'}};
-export const MUSTER = {x: 72, y: 91, w: 16, h: 9}, DRILL = {x: 63, y: 88, w: 8, h: 3};
+  captains:     {x: 85, y: 88, w: 28, h: 9,  door: 'S', svc: 'g_captains'},
+  bunkhouse:    {x: 83, y: 110, w: 21, h: 8, door: 'W', svc: 'g_bunkhouse'},
+  longbarracks: {x: 107, y: 98, w: 8, h: 27,  door: 'W', svc: 'g_longbarracks'},
+  keep:         {x: 72, y: 106, w: 8, h: 19,  door: 'E', svc: 'g_keep'}};
+export const MUSTER = {x: 82, y: 98, w: 16, h: 9}, DRILL = {x: 73, y: 95, w: 8, h: 3};
 export const wardOn = g => rankOf(g) >= WARD_RANK || ['bunkhouse', 'captains', 'longbarracks', 'keep'].some(id => ((g && g.rooms) || {})[id] > 0);
 /* the open ground: lanes (kept clear), the square, the training field, the range, the orchard, the kitchen garden, the
    pond and the paddock */
@@ -145,7 +150,7 @@ export function buildHall(g, opts){
   const place = (type, x, y, extra) => PL.put(type, x, y, 0, {why: 'structure', extra});
   const put = (type, x, y, extra) => PL.put(type, x, y, 0, {extra});
   const putV = (type, x, y, v, o) => PL.put(type, x, y, v, o);
-  const PQ = (type, x, y, o) => PL.put(type, x, y, 0, o || {}), freeQ = (x, y) => { const i = at(x, y); return i >= 0 && tiles[i] === T.FLOOR && !keep.has(i) && !USED[i] && !block[i]; };      // (soldiers' quarters, iq-m5-334g)
+  const PQ = (type, x, y, o) => PL.put(type, x, y, (o && o.v) || 0, o || {}), freeQ = (x, y) => { const i = at(x, y); return i >= 0 && tiles[i] === T.FLOOR && !keep.has(i) && !USED[i] && !block[i]; };      // (soldiers' quarters, iq-m5-334g)
   // the low walls' looks (cosmetic, the polish sweep, 30 Oct; view/propart.js lowWall): a broken wall's height at each
   // end comes from the cell boundary it shares with the next (two courses or three), so a run rises and falls as one
   // wall; a dip in the middle of some. The estate's wall is patched at rank E (some lengths mended, some still broken)
@@ -167,7 +172,7 @@ export function buildHall(g, opts){
   for (let y = SQUARE.y; y < SQUARE.y + SQUARE.h; y++) for (let x = GATE.x; x < GATE.x + GATE.w; x++) if (!inCP(x, y)) K(x, y);
   // ---------------- the buildings: raised, being raised, or an old foundation
   const raise = (id, f, state, name, tier) => {
-    const b = inner(f), wide = id === 'great', dc = doorCells(f, wide);
+    const b = inner(f), wide = id === 'great', dc = f.door ? doorCells(f, wide) : [];      // (a wing joined to its room through their shared wall has no door of its own, iq-m5-336a)
     const B = {id, svc: f.svc, x: f.x, y: f.y, w: f.w, h: f.h, ix: b.x, iy: b.y, iw: b.w, ih: b.h, state, tier: tier || 0, doors: dc.map(q => q.slice()), name};
     bld.push(B);
     const floor = PLANKED.has(id) ? FK.plank : id === 'forge' || id === 'gatelodge' || id === 'stables' ? FK.sand : FK.flag;
@@ -191,12 +196,33 @@ export function buildHall(g, opts){
     for (const [x, y, sx, sy] of dc){ open(x, y, floor); K(x - sx, y - sy); K(x - 2*sx, y - 2*sy); K(x + sx, y + sy); K(x + 2*sx, y + 2*sy); }
     if (state === 'raising'){ put('f_scaffold', b.x + 1, b.y); put('f_woodpile', b.x + b.w - 2, b.y + b.h - 1); put('f_bucket', b.x + 1, b.y + b.h - 1); put('icrate', b.x + b.w - 1, b.y); put('f_rubble', b.x + Math.floor(b.w/2), b.y + 1); }
     return B; };
+  /* what a room's tiers add outside it (iq-m5-336a, ROOM_GROW): its wings raised (in scaffolding while the tier they come
+     with is being built) and joined to it through their shared wall, its yards fenced and dressed, its porch, steps and
+     signs; its second door. Laid before its own furniture, so its doorways through the wall are kept clear */
+  const growAdds = (...q) => growAddsF(...q);
+  const annexes = [];
+  function growAddsF(id, t, next, floor, B0, f0){ const G0 = ROOM_GROW[id]; if (!G0) return;
+    if (G0.door2 && t >= G0.door2.t){ const s2 = G0.door2.side, bb = inner(f0); if (s2 === 'N'){ const dx = bb.x + Math.floor(bb.w/2) - 1; for (let k = 0; k < 2; k++){ const x = dx + k; open(x, f0.y, floor); B0.doors.push([x, f0.y, 0, -1]); K(x, f0.y - 1); K(x, f0.y - 2); K(x, f0.y + 1); K(x, f0.y + 2); } } }
+    for (const a of G0.adds || []){ const up = a.t <= t, coming = !up && next === a.t; if (!up && !(coming && a.k === 'wing')) continue;
+      if (a.k === 'wing'){ const fw = {x: a.x, y: a.y, w: a.w, h: a.h, door: a.door || null, svc: a.svc}, st = up ? 'built' : 'raising', BW = raise(a.id, fw, st, a.name, 1), bw = inner(fw);
+        BW.annexOf = id; rooms[a.id] = {id: a.id, name: a.name, x: bw.x, y: bw.y, w: bw.w, h: bw.h, tier: 1, state: st, grounds: true, annex: id, door: a.door || null, foot: {x: a.x, y: a.y, w: a.w, h: a.h}}; BW.room = rooms[a.id];
+        if (st === 'built') for (const [jx, jy] of a.join || []){ open(jx, jy, floor); for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const i = at(jx + ox, jy + oy); if (i >= 0 && tiles[i] === T.FLOOR) K(jx + ox, jy + oy); } BW.doors.push([jx, jy, 0, 0]); }
+        if (st === 'built') annexes.push([a, bw]); }
+      else if (a.k === 'yard'){ for (let y = a.y; y < a.y + a.h; y++) for (let x = a.x; x < a.x + a.w; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR) fk[i] = a.fk === 'grass' ? FK.grass : a.fk === 'flag' ? FK.flag : a.fk === 'cobble' ? FK.cobble : FK.sand; }
+        if (a.rows) for (let y = a.y + 1; y < a.y + a.h - 1; y += 2) for (let x = a.x + 1; x < a.x + a.w - 1; x++){ const i = at(x, y); if (i >= 0) fk[i] = FK.grass; }      // (an herb garden's beds between its sand walks)
+        for (const [gx, gy] of a.gate || []) K(gx, gy);
+        if (a.fence !== false) PL.ring({x: a.x, y: a.y, w: a.w, h: a.h}, a.fence || 'fence', a.gate || []);
+        rooms[a.id] = {id: a.id, name: a.name, x: a.x + 1, y: a.y + 1, w: a.w - 2, h: a.h - 2, tier: 1, state: 'built', grounds: true, annex: id, yard: true};
+        for (const [type, x, y, v] of a.dress || []) putV(type, x, y, v || 0, {}); }
+      else if (a.k === 'prop') putV(a.type, a.x, a.y, a.v || 0, {why: 'structure'});
+      else if (a.k === 'row') for (let k = 0; k < a.n; k++) putV(a.type, a.x + k*(a.dx || 0), a.y + k*(a.dy || 0), a.v || 0, {why: 'structure'}); } }
   // the rooms, each on its foundation (the great hall last: its ruin is its own)
   for (const [id, f0] of Object.entries(PLN)){
     if (id === 'great') continue;
-    const f = f0 === PLAN.barracks ? Object.assign({svc: f0.svc}, growFoot('barracks', R[id] || 0)) : f0;      // (the Barracks grows on its plot, iq-m5-334g)
+    const f = f0 === PLAN.barracks ? Object.assign({svc: f0.svc}, growFoot('barracks', R[id] || 0)) : (!LK && growOf(id, R[id] || 0)) || f0;      // (the Barracks grows on its plot, iq-m5-334g; every room on its own, iq-m5-336a)
     const tier = R[id] || 0, busy = !!(g && g.project && g.project.room === id), state = tier > 0 ? 'built' : busy ? 'raising' : 'ruin';
     const B = raise(id, f, state, ROOMS[id].name, tier), b = inner(f);
+    if (!LK && tier > 0){ const fl = PLANKED.has(id) ? FK.plank : id === 'forge' ? FK.sand : FK.flag; growAdds(id, tier, busy ? (g.project.tier || tier + 1) : 0, fl, B, f); }      // what each tier adds outside: a wing, a yard, a porch (iq-m5-336a)
     if (f0 === PLAN.barracks && !LK){ const dy = f.y + Math.floor(f.h/2) - 1; for (let y = f.y - 1; y <= dy + 1; y++){ fk[at(f.x - 1, y)] = r >= 3 ? FK.cobble : FK.sand; K(f.x - 1, y); } }      // (its path from the lane to its door, iq-m5-334g)
     rooms[id] = {id, name: ROOMS[id].name, x: b.x, y: b.y, w: b.w, h: b.h, tier, busy, max: maxTier(id), door: f.door, state, foot: {x: f.x, y: f.y, w: f.w, h: f.h}};
     // the treasure house's stairs down to the vault level (the old cellar steps, there even in the ruin), kept clear
@@ -232,6 +258,7 @@ export function buildHall(g, opts){
       bld.push({id: 'great', svc: f.svc, x: f.x, y: f.y, w: f.w, h: f.h, state: 'ruin', tier: 0, doors: [], name: 'Great hall', room: rooms.great});
     } else {
       const B = raise('great', f, 'built', 'Great hall', c); B.room = rooms.great; if (c <= 2) B.cond = 'worn';
+      if (!LK) growAddsF('great', c, 0, FK.flag, B, f);      // its steps, and its aisles at V (iq-m5-336a)
       for (let y = SY + 1; y < HB - 1; y += 2) for (const x of [LAx + GAL, RAx - 1]) place('ipillar', x, y);
       for (let y = SY; y < HB; y++){ if (c >= 2) decals.push({c: mid, r: y, type: 'd_runner'}, {c: mid + 1, r: y, type: 'd_runner'}); K(mid, y); K(mid + 1, y); }
       if (LK){ const hd0 = LK.head, at0 = hd0 === 'longhearth' ? [mid - 1, TrY + 2] : hd0 === 'gloryseat' ? [mid, TrY] : [mid, TrY + 1]; if (!PL.put(hd0, at0[0], at0[1], 0, {why: 'structure'})) place('f_table', mid, TrY + 1); }      // the head of their hall by what they value (iq-m5-276)
@@ -252,6 +279,8 @@ export function buildHall(g, opts){
       for (let x = b.x + 1, k = 0; x < b.x + b.w - 1; x += 3, k++) deco.push({c: x, r: f.y, face: 'L', type: c === 1 ? (k % 3 ? 'itorch' : 'web_l') : k % 2 ? (c >= 3 ? 'itapestry_l' : 'ibanner_l') : 'itorch'});
       for (let y = b.y + 1, k = 0; y < b.y + b.h - 1; y += 3, k++) deco.push({c: f.x, r: y, face: 'R', type: k % 2 ? 'itorch' : c >= 3 ? 'itapestry_r' : 'ibanner_r'});
     } }
+  // the wings' own furniture, laid once their rooms' are (iq-m5-336a)
+  for (const [a, bw] of annexes) furnishAnnex(a, bw, put, putV, deco, decals);
   // ---------------- the estate's other buildings, raised with rank (the household lodge with the hall's restoration)
   const stage = hallStage(g);
   const famOn = !LK && familyHome(g);      // the Master Emeritus and his family at home (iq-m5-321, sim/alastair.js)
@@ -262,14 +291,20 @@ export function buildHall(g, opts){
     if (id === 'gatelodge'){ put('f_table', b.x + 1, b.y + 1); put('f_stool', b.x + 2, b.y + 1); put('f_rack', b.x + b.w - 1, b.y); deco.push({c: b.x + 1, r: f.y, face: 'L', type: 'itorch'}); }
     if (id === 'stables'){ for (let x = b.x; x < b.x + b.w; x += 2) put('f_hay', x, b.y); put('f_bucket', b.x + b.w - 1, b.y + b.h - 1); deco.push({c: b.x + 2, r: f.y, face: 'L', type: 'itorch'}); }
     if (id === 'lodge'){
-      // the household's long room: bunks down the back wall (more as the seat grows), a long table, a hearth, pegs by the door
-      // (iq-m5-324b: the beds and the common room follow the household's size: a bed for each down both long walls, four
-      // a wall at most, the rest up the stair to the loft (view/hallrooms.js); a second table when it is more than a dozen)
-      const hhN = (((g.realm || {}).household || {}).list || []).length, was = Math.min(4, 1 + stage) + (stage >= 2 ? Math.min(3, stage) : 0), nb = Math.min(2*Math.min(4, Math.floor((b.w - 2)/2)), Math.max(was, hhN));
-      for (let i = 0; i < nb; i++) put('f_bunk', b.x + 2*Math.floor(i/2), i % 2 ? b.y + b.h - 1 : b.y);
-      put('f_table', b.x + 3, b.y + 2); put('f_table', b.x + 4, b.y + 2); put('f_bench', b.x + 3, b.y + 3); put('f_bench', b.x + 4, b.y + 3);
-      if (hhN > 12 && b.w >= 9){ put('f_table', b.x + 6, b.y + 2); put('f_table', b.x + 7, b.y + 2); put('f_bench', b.x + 6, b.y + 3); put('f_bench', b.x + 7, b.y + 3); }
-      put('f_hearth', b.x, b.y + 2); put('f_barrels', b.x + b.w - 2, b.y + 1);
+      // the household's lodge (iq-m5-336a; the user, 26 Nov: its staff "climb a ladder into nothing" and "there are beds in
+      // the living area"): the ground floor a living room, no bed on it (the hearth on the west wall, a high-backed settle
+      // and a wing chair facing it, the trestle board and its benches, the dresser of crockery), and the sleeping loft on
+      // its posts along the back of the room, its pallets on its boards and the household's chests and crocks under it,
+      // the ladder from the floor up to its edge (layLoft). Those past what the loft holds sleep up in the roof's space
+      // over the living room, by the same ladder (the lodge's second floor)
+      const hhN = (((g.realm || {}).household || {}).list || []).length;
+      rooms[id].loft = layLoft(b, b.w, {put, putV, K, side: 'N', keepEast: 2});      // (a pallet on every board the ladder leaves free: the staff and the household sleep here)
+      const fy = b.y + LOFT.deep;      // the living floor's first row, in front of the loft
+      // (the row under the loft's front edge kept as the way from the door to the ladder's foot, iq-m5-336a)
+      put('f_hearth', b.x, fy + 1, {light: 'hearth'}); putV('hearthchair', b.x + 1, fy + 2, faced(1, 1), {}); putV('hisettle', b.x + 2, fy + 2, faced(0, 0), {});      // the wing chair and the high-backed settle by the fire
+      putV('trestleboard', b.x + 5, fy + 1, faced(0, 0), {}); putV('trestlebench', b.x + 5, fy + 2, faced(0, 0), {}); putV('armchair', b.x + 7, fy + 1, faced(1, 1), {});      // the board, its bench and the chair at its head
+      putV('dresser', b.x, fy, faced(0, 3), {}); put('f_barrels', b.x + b.w - 1, b.y + b.h - 1); put('f_barrels', b.x + b.w - 2, b.y + b.h - 1);      // the dresser against the west wall beside the ladder
+      void hhN;
       deco.push({c: b.x + 2, r: f.y, face: 'L', type: 'itorch'}, {c: b.x + 6, r: f.y, face: 'L', type: 'ibanner_l'}); }
     if (id === 'guest'){ put('f_bunk', b.x, b.y); put('f_bunk', b.x + 2, b.y); put('f_table', b.x + 1, b.y + b.h - 2); put('f_stool', b.x + 2, b.y + b.h - 2); deco.push({c: b.x + 1, r: f.y, face: 'L', type: 'itorch'}); }
   }
@@ -475,15 +510,105 @@ export function layQuarters(b, beds, put, free){ const dry = !put, n = Math.ceil
     if (put('locker', nx[0], nx[1], {face: face(ri, nx)})) out.lockers.push({x: nx[0], y: nx[1]}); }); });
   out.drawn = out.bunks.reduce((a, q) => a + q.beds, 0); out.loft = out.drawn < beds; out.above = Math.max(0, beds - out.drawn);
   return out; }
+/* the raised floor (iq-m5-336a; reusable: the household lodge's sleeping loft, the trophy hall's gallery to come): a loft
+   along a room's back wall (side 'N': the north wall, its boards two cells deep, a bed's length) on posts, the rail along
+   its front edge, its beds on its boards head to the wall (sim prop f_bunk m3 'loftbed', drawn by view/propart.js loftbed
+   at LOFT_Z with its sleeper on it), its cells without a bed boarded (loftdeck, the storage under it by its look), and the
+   ladder up to its front edge from the floor (deckladder, one cell out from the loft, its foot kept clear). b: the room's
+   inner cells; n: the beds wanted; o.put, o.putV, o.K the placer's; o.keepEast: cells left clear at its east end (a door's
+   way); o.ladder: the ladder's column (else the second from the west). Returns {x, y, w, h: the loft's cells, z, beds:
+   [{x, y}], ladder: {x, y}, foot: [x, y], top: [x, y], drawn, above} (above: the beds wanted past what it holds) */
+export const LOFT = {deep: 2};
+export function layLoft(b, n, o){ const w = b.w - (o.keepEast || 0), y = b.y, lx = o.ladder != null ? o.ladder : b.x + 1, out = {x: b.x, y, w, h: LOFT.deep, beds: [], decks: [], ladder: null, drawn: 0};
+  for (let x = b.x; x < b.x + w; x++){ const look = ((x*7 + y*3) >>> 0) % 4;
+    if (x !== lx && out.beds.length < n && o.put('f_bunk', x, y, {m3: 'loftbed', m3dir: [0, 1], m3v: look})){ out.beds.push({x, y}); continue; }
+    if (o.putV('loftdeck', x, y, faced(((x*5) % 4) << 1 | (x & 1), 3), {why: 'structure'})) out.decks.push({x, y}); }
+  if (o.putV('deckladder', lx, y + LOFT.deep, 0, {why: 'structure'})){ out.ladder = {x: lx, y: y + LOFT.deep}; out.foot = [lx + .5, y + LOFT.deep + 1.2]; out.top = [lx + .5, y + LOFT.deep - .5]; o.K(lx, y + LOFT.deep + 1); }
+  out.drawn = out.beds.length; out.above = Math.max(0, n - out.drawn); return out; }
 /* the plots the Barracks and the lodgings grow on (the largest each may take: never overlapping another building, a lane,
    a door's way or each other; tools/police/barracks334g.mjs), the tier I foot at the plot's corner and the way it grows:
    'y' longer to the south, 'x' longer to the east. Captains' Row its own steps (CAPTAIN_FEET) */
 export const QPLOTS = {
-  barracks:     {x: 69, y: 57, w: 8, h: 17, door: 'W', grow: 'y', min: 8},
-  bunkhouse:    {x: 73, y: 103, w: 21, h: 8, door: 'W', grow: 'x', min: 9},
-  longbarracks: {x: 97, y: 91, w: 8, h: 27, door: 'W', grow: 'y', min: 9},
-  keep:         {x: 62, y: 99, w: 8, h: 19, door: 'E', grow: 'y', min: 9},
-  captains:     {x: 75, y: 81, w: 28, h: 9, door: 'S'}};
+  barracks:     {x: 79, y: 64, w: 8, h: 17, door: 'W', grow: 'y', min: 8},
+  bunkhouse:    {x: 83, y: 110, w: 21, h: 8, door: 'W', grow: 'x', min: 9},
+  longbarracks: {x: 107, y: 98, w: 8, h: 27, door: 'W', grow: 'y', min: 9},
+  keep:         {x: 72, y: 106, w: 8, h: 19, door: 'E', grow: 'y', min: 9},
+  captains:     {x: 85, y: 88, w: 28, h: 9, door: 'S'}};
+/* ---------------- every building grows tier by tier (iq-m5-336a; the user's Q1 A of 25 Nov: "each tier adds something seen
+   from outside: a bigger footprint, a storey, a wing, a yard or a porch, never only a new colour"; Q2 A: the plots widened
+   once so every tier V fits, MX and MY above). Final cells. feet: the room's own footprint from a tier (else its PLAN foot);
+   door2: a second door from a tier; adds: from tier t, each one of
+     wing  a small building of its own joined to the room (join: the cells of their shared wall opened between them) or
+           with a door of its own (door), raised in scaffolding while the tier it comes with is built (view/buildsite.js)
+     yard  ground of its own fenced round (gate: the gaps), its floor (fk) and its dressing [type, x, y, v]
+     prop  one thing outside (a porch's steps, a sign on a post, a crane), row: a run of them
+   The storeys and roofs that come with each tier are the view's (view/buildart.js UP, src/world/masses.js). Held by
+   tools/police/quarter336a.mjs: never over a lane, another building, a plot or the wall at any tier */
+export const ROOM_GROW = {
+  // the tavern room: II a lean-to for barrels, III a storey with rooms (and a longer taproom), IV a yard with benches, V a
+  // sign on its post and a stable for guests
+  tavern: {feet: {3: {x: 15, y: 26, w: 15, h: 12}}, adds: [
+    {t: 2, id: 'tavern_store', k: 'wing', x: 11, y: 30, w: 5, h: 6, svc: 'g_store', name: 'Barrel store', join: [[15, 33], [15, 34]]},
+    {t: 4, id: 'tavern_yard', k: 'yard', x: 8, y: 25, w: 7, h: 5, name: 'Tavern yard', gate: [[14, 26], [14, 27]], fk: 'sand',
+      dress: [['trestleboard', 10, 26, 0], ['trestlebench', 10, 27, 0], ['firebench', 10, 28, 0], ['f_kegs', 9, 26, 0], ['trestleboard', 12, 28, 2]]},
+    {t: 5, id: 'tavern_stable', k: 'wing', x: 8, y: 30, w: 4, h: 8, svc: 'g_gueststable', name: 'Guests\' stable', door: 'S'},
+    {t: 5, k: 'prop', type: 'signpost', x: 15, y: 25}]},
+  // the great hall by its condition: II its steps before the great door (the porch over it the view's mass), III its
+  // clerestory, IV its tower with the banner (masses), V its side aisles either side of the nave and the gatehouse to the square
+  great: {adds: [
+    {t: 2, k: 'prop', type: 'hallsteps', x: 46, y: 43},
+    {t: 5, id: 'great_aislew', k: 'wing', x: 34, y: 27, w: 4, h: 15, svc: 'g_aisle', name: 'West aisle', join: [[37, 32], [37, 33], [37, 37], [37, 38]]},
+    {t: 5, id: 'great_aislee', k: 'wing', x: 58, y: 27, w: 4, h: 15, svc: 'g_aisle', name: 'East aisle', join: [[58, 32], [58, 33], [58, 37], [58, 38]]}]},
+  // the Barracks (its range longer by its beds, growFoot): II a door at each end, III an upper storey, IV a drill yard with
+  // kit racks, V the wash-house range
+  barracks: {door2: {t: 2, side: 'N'}, adds: [
+    {t: 4, id: 'barracks_drill', k: 'yard', x: 88, y: 64, w: 5, h: 9, name: 'Drill yard', gate: [[89, 64], [90, 64]], fk: 'sand',
+      dress: [['f_dummy', 89, 66, 0], ['f_dummy', 91, 68, 0], ['weaponrack', 89, 71, 0], ['polerack', 91, 71, 1], ['armourstand', 91, 65, 1]]},
+    {t: 5, id: 'barracks_wash', k: 'wing', x: 87, y: 73, w: 6, h: 6, svc: 'g_washhouse', name: 'Wash-house', door: 'S'}]},
+  // the infirmary: II a herb garden, III a ward wing, IV the cloister walk between them, V a bath house joined to the ward
+  infirmary: {adds: [
+    {t: 2, id: 'infirmary_herbs', k: 'yard', x: 82, y: 25, w: 10, h: 8, name: 'Herb garden', gate: [[82, 31], [83, 32]], fk: 'sand', rows: true, fence: 'f_fence_u',
+      dress: [['herbtable', 90, 26, 0], ['f_bench', 86, 26, 0], ['f_well', 90, 30, 0]]},
+    {t: 3, id: 'infirmary_ward', k: 'wing', x: 80, y: 34, w: 8, h: 10, svc: 'g_ward', name: 'Ward wing', join: [[80, 41], [80, 42]]},
+    {t: 4, k: 'row', type: 'cloisterbay', x: 81, y: 33, n: 7, dx: 1},
+    {t: 5, id: 'infirmary_bath', k: 'wing', x: 82, y: 43, w: 6, h: 5, svc: 'g_bathwing', name: 'Bath house', join: [[84, 43], [85, 43]]}]},
+  // the forge: II a second hearth outside, III a covered work yard, IV a charcoal store (and its bigger chimney, the view's),
+  // V a foundry wing with a crane
+  forge: {adds: [
+    {t: 2, k: 'prop', type: 'fieldforge', x: 69, y: 47},
+    {t: 3, id: 'forge_yard', k: 'yard', x: 67, y: 44, w: 12, h: 5, name: 'Work yard', gate: [[67, 45], [67, 46]], fk: 'sand', fence: false,
+      dress: [['workshelter', 72, 44, 0], ['quench', 71, 47, 1], ['woodstack', 77, 47, 0], ['toolrack', 68, 44, 0]]},
+    {t: 4, id: 'forge_coal', k: 'wing', x: 72, y: 56, w: 7, h: 4, svc: 'g_coalstore', name: 'Charcoal store', join: [[75, 56], [76, 56]]},
+    {t: 5, id: 'forge_foundry', k: 'wing', x: 67, y: 56, w: 6, h: 4, svc: 'g_foundry', name: 'Foundry', join: [[69, 56], [70, 56]]},
+    {t: 5, k: 'prop', type: 'crane', x: 76, y: 45}]},
+  // the armoury: II racks under an awning by its door, III a stone storey (the view's), IV a barred store, V a gallery of arms
+  // over the door (the view's)
+  armoury: {adds: [
+    {t: 2, k: 'prop', type: 'armsawning', x: 80, y: 58}, {t: 2, k: 'prop', type: 'armsawning', x: 86, y: 58},
+    {t: 4, id: 'armoury_store', k: 'wing', x: 87, y: 50, w: 6, h: 6, svc: 'g_armstore', name: 'Barred store', join: [[87, 52], [87, 53]]}]}};
+/* a room's own footprint at tier t (null: its PLAN foot) */
+export function growOf(id, t){ const G0 = ROOM_GROW[id]; if (!G0 || !G0.feet || !PLAN[id]) return null; let f = null;
+  for (const k of Object.keys(G0.feet).map(Number).sort((a, b) => a - b)) if (t >= k) f = G0.feet[k];
+  return f ? Object.assign({}, PLAN[id], f) : null; }
+/* everything a room stands on at tier t, its own footprint and what its tiers have added (tools/police/quarter336a.mjs) */
+export function grownAt(id, t){ const P = id === 'barracks' ? Object.assign({}, PLAN.barracks, growFoot('barracks', t)) : growOf(id, t) || PLAN[id], out = [{k: 'foot', id, x: P.x, y: P.y, w: P.w, h: P.h}];
+  for (const a of (ROOM_GROW[id] || {}).adds || []) if (a.t <= t){ const fp = a.k === 'prop' ? footOf(a.type, a.v || 0) : a.k === 'row' ? [a.dx ? a.n : 1, a.dy ? a.n : 1] : [a.w, a.h];
+    out.push({k: a.k, id: a.id || a.type, x: a.x, y: a.y, w: fp[0], h: fp[1], join: a.join || null}); }
+  return out; }
+/* a wing's own furniture by its use (iq-m5-336a), [type, x, y, v] in its inner cells */
+const ANNEX_FURN = {
+  g_store: [['f_barrels', 0, 0], ['barrelstack', 0, 2, 1], ['f_kegs', 2, 0], ['sacks', 2, 3]],
+  g_gueststable: [['f_hay', 0, 0], ['trough', 0, 2, 0], ['f_bucket', 1, 4], ['f_rack', 1, 0]],
+  g_aisle: [['pew', 0, 1, 0], ['pew', 0, 4, 0], ['candles', 1, 7, 0], ['pew', 0, 9, 0], ['f_urn', 1, 12, 0]],
+  g_washhouse: [['washstand', 0, 0, 0], ['washstand', 2, 0, 0], ['washstand', 4, 0, 0], ['f_tub', 0, 3], ['f_bucket', 4, 3], ['f_towels', 2, 4]],
+  g_ward: [['f_cot', 0, 0], ['f_cot', 0, 3], ['f_cot', 0, 6], ['f_cot', 4, 0], ['f_cot', 4, 3], ['f_screen', 3, 6], ['f_basin', 5, 7], ['f_bandages', 2, 7]],
+  g_bathwing: [['spapool', 1, 0, 0], ['f_sauna_bench', 0, 2], ['f_towels', 3, 2]],
+  g_coalstore: [['sacks', 0, 0, 0], ['sacks', 1, 1, 1], ['woodstack', 3, 0, 0], ['sacks', 4, 1, 0]],
+  g_foundry: [['iforge', 0, 0], ['ianvil', 2, 1], ['quench', 3, 0, 0], ['icrate', 3, 1]],
+  g_armstore: [['ichest', 0, 0], ['gearchest', 2, 0, 1], ['weaponrack', 3, 0, 0], ['ichest', 0, 3], ['shieldrack', 3, 3, 0]]};
+function furnishAnnex(a, b, put, putV, deco, decals){ for (const [type, x, y, v] of ANNEX_FURN[a.svc] || []){ const X = b.x + x, Y = b.y + y; if (X >= b.x + b.w || Y >= b.y + b.h) continue; if (v != null) putV(type, X, Y, v, {}); else put(type, X, Y); }
+  deco.push({c: b.x + Math.min(1, b.w - 1), r: b.y - 1, face: 'L', type: 'itorch'});
+  if (a.svc === 'g_coalstore' || a.svc === 'g_foundry') for (let k = 0; k < Math.min(3, b.w); k++) decals.push({c: b.x + k, r: b.y + b.h - 1, type: 'd_ash'}); }
 const CAPTAIN_FEET = [[20, 6], [20, 6], [20, 9], [28, 9]];      // (tier I a row of rooms; II a second row behind a passage; III longer)
 /* the room's doorway cells kept clear inside it (as raise keeps them) */
 function doorKeep(f){ const b = inner(f), s = new Set(); for (const [x, y, sx, sy] of doorCells(f, false)){ s.add((x - sx) + ',' + (y - sy)); s.add((x - 2*sx) + ',' + (y - 2*sy)); } return {b, s}; }
@@ -529,7 +654,7 @@ export function layCaptains(b, beds, put, wall, decals){
    rows (layQuarters); Captains' Row a room each (layCaptains) */
 function furnishWard(id, b, t, P, deco, beds, free, wall, decals){
   const {x, y, w, h} = b, X = x + w - 1, cy = y + Math.floor(h/2);
-  if (id === 'mess'){ const put = (type, x, y) => P(type, x, y);  put('f_hearth', x, cy); for (const tx of [x + 3, x + 6]){ put('f_table', tx, y + 1); put('f_table', tx, y + 2); put('f_bench', tx - 1, y + 1); put('f_bench', tx + 1, y + 1); put('f_bench', tx - 1, y + 2); put('f_bench', tx + 1, y + 2); }
+  if (id === 'mess'){ const put = (type, x, y) => P(type, x, y);  put('f_hearth', x, cy); for (const tx of [x + 3, x + 6]){ if (P('trestleboard', tx, y + 1, {v: faced(0, 1)})){ P('trestlebench', tx - 1, y + 1, {v: faced(0, 3)}); P('trestlebench', tx + 1, y + 1, {v: faced(1, 1)}); continue; } put('f_table', tx, y + 1); put('f_table', tx, y + 2); put('f_bench', tx - 1, y + 1); put('f_bench', tx + 1, y + 1); put('f_bench', tx - 1, y + 2); put('f_bench', tx + 1, y + 2); }
     put('f_barrels', X, y); put('f_kegs', X, y + 2); put('cookpot', x + 1, y); return; }      // (its wall pieces: view/hallrooms.js HANG)
   if (id === 'captains') return layCaptains(b, beds, P, wall, decals);
   return layQuarters(b, beds, P, free);
@@ -619,7 +744,8 @@ function furnish(id, b, t, put, deco, decals, K, Q){
     return out;
   } else if (id === 'tavern'){
     put('f_hearth', back, cy); put('f_barrels', x, y); put('f_barrels', x + 1, y); if (t >= 2) put('f_barrels', x, Y);
-    for (let k = 0; k < Math.min(4, t + 1); k++){ const tx = x + 2 + (k % 2)*3, ty = y + 1 + Math.floor(k / 2)*2; put('f_table', tx, ty); put('f_stool', tx - 1, ty); put('f_stool', tx + 1, ty); }
+    // (iq-m5-336a: trestle boards and their benches in place of the loose stools, more of them as the taproom grows)
+    for (let k = 0; k < Math.min(t >= 3 ? 6 : 4, t + 1); k++){ const tx = x + 2 + (k % 2)*5, ty = y + 2 + Math.floor(k / 2)*3; if (ty + 1 >= Y) break; if (Q && Q.P){ Q.P('trestleboard', tx, ty, {v: faced(k & 2, 0)}); Q.P('trestlebench', tx, ty - 1, {v: faced(1, 2)}); Q.P('trestlebench', tx, ty + 1, {v: faced(0, 0)}); } else { put('f_table', tx, ty); put('f_stool', tx - 1, ty); put('f_stool', tx + 1, ty); } }
     put('f_sacks', X, Y); top('itorch', 1); top('ibanner', 4); left('itorch', 3); for (let k = 0; k < 4; k++) decals.push({c: x + 2 + k, r: Y, type: 'd_straw'});
   } else if (id === 'infirmary'){
     // the ward: white-sheeted cots, the apothecary's shelf, a wash stand and bandages, a red cross on the wall. From tier 2,

@@ -281,18 +281,32 @@ const GUILD = {
   // a hipped roof with dormers and two great stacks, mullioned windows with shutters, a porch over the door, the family's
   // banner and a lantern cupola, roses and ivy on its walls: the grandest home in the Quarter, and nobody's but theirs
   g_emeritus: {st: [2, 2], tall: 1.18, imp: 1, roof: 'hip', steep: 1.1, chim: 2, bigChim: 1, hearth: 1, dormers: 1, banner: 1, cupola: 1, quoins: 1, lamps: 1, buttress: 1, porch: 1, ws: 'mull', shutters: 1, flowers: 1, ivy: 1, roses: 1},
+  // what the rooms' tiers add outside (iq-m5-336a, sim/hallgrid.js ROOM_GROW), each its own build in the Quarter's stone: the
+  // tavern's barrel store a low lean-to and its guests' stable with stall doors; the great hall's side aisles low under hips
+  // with tall arched lights and buttresses; the Barracks' wash-house with its copper's chimney and steam; the infirmary's ward
+  // wing two storeys with round-headed lights, its bath house steaming; the forge's charcoal store of rubble, sooted, and its
+  // foundry tall with a great stack; the armoury's barred store of heavy blocks, its door iron
+  g_store: {st: [1, 1], tall: .85, roof: 'hip', steep: .8, wide: 1, rough: 1, lamps: 1, ivy: 1},
+  g_gueststable: {st: [1, 1], tall: .95, wide: 1, stalls: 1, lamps: 1, ivy: 1},
+  g_aisle: {st: [1, 1], tall: 1.05, imp: 1, roof: 'hip', steep: .75, lancet: 1, arched: 1, quoins: 1, buttress: 1, lamps: 1},
+  g_washhouse: {st: [1, 1], tall: 1, roof: 'hip', chim: 1, vent: 1, hearth: 1, ws: 'round', shutters: 1, lamps: 1, ivy: 1},
+  g_ward: {st: [2, 2], roof: 'hip', chim: 1, ws: 'round', shutters: 1, flowers: 1, lamps: 1, porch: 0, ivy: 1, roses: 1},
+  g_bathwing: {st: [1, 1], tall: 1.1, roof: 'hip', vent: 1, chim: 1, hearth: 1, ws: 'round', lamps: 1, roses: 1},
+  g_coalstore: {st: [1, 1], tall: .9, roof: 'hip', steep: .8, rough: 1, soot: 1, wide: 1, lamps: 1},
+  g_foundry: {st: [1, 1], tall: 1.3, rough: 1, big: 1, soot: 1, chim: 1, wide: 1, lamps: 1},
+  g_armstore: {st: [1, 1], tall: 1.1, imp: 1, roof: 'hip', steep: .8, heavy: 1, quoins: 1, barred: 1, ironDoor: 1, win: [.24, 8, 18], lamps: 1},
   g_keep: {st: [3, 3], tall: 1.1, imp: 1, roof: 'pyramid', steep: 1.6, flag: 1, heavy: 1, quoins: 1, barred: 1, banner: 3, cupola: 3, win: [.24, 10, 0], lamps: 1, buttress: 1}};
 /* tiers IV and V outside (iq-m5-218, G4; the design: "tiers IV and V change the outside (a storey, a wing, a tower, finer
    windows and banners), so the Quarter at rank S no longer looks like the Quarter at rank C"): what each use gains at
    tier 4 and at 5, laid over its own spec (st a storey more, tall a raised roof, the rest the fields above). A lodging's
    tiers are 1 to 3: its 'up' is read by its own tier (the Bunkhouse's second floor at 3) */
 const UP = {
-  g_barracks: {4: {tall: 1.18, dormers: 1}, 5: {st: 3, banner: 1, cupola: 1}},              // IV a bunk loft under a raised roof; V a second range: a storey more
-  g_tavern: {4: {st: 3, gallery: 1}, 5: {banner: 1, cupola: 1}},                             // IV a gallery upstairs; V the brewhouse's louvre
+  g_barracks: {3: {st: 3}, 4: {dormers: 1}, 5: {banner: 1, cupola: 1}},              // III an upper storey (iq-m5-336a: the design's table); IV dormers over its drill yard; V its banner and lantern (the wash-house range, sim/hallgrid.js ROOM_GROW)
+  g_tavern: {3: {st: 3}, 4: {gallery: 1}, 5: {banner: 1, cupola: 1}},                             // III a storey with rooms (iq-m5-336a); IV a gallery upstairs; V the brewhouse's louvre
   g_infirmary: {4: {buttress: 1, tall: 1.08}, 5: {cupola: 1, banner: 1}},                    // IV a herb cloister; V a second ward
   g_yard: {}, g_archive: {4: {lancet: 1, tall: 1.1}, 5: {cupola: 1, banner: 1}},             // IV a scriptorium's tall lights; V a lantern over the map table
   g_forge: {4: {bigChim: 1, chim: 2}, 5: {vent: 1, banner: 1}},                              // IV a second hearth; V the trip hammer's steam
-  g_armoury: {4: {tall: 1.45, gallery: 1}, 5: {cupola: 1}},
+  g_armoury: {3: {st: 2, tall: 1.05}, 4: {tall: 1.1}, 5: {gallery: 1, cupola: 1}},      // III a stone storey (iq-m5-336a); V the gallery of arms over its door (src/world/masses.js)
   g_chapel: {4: {cupola: 1, tall: 1.75}, 5: {rose: 1, banner: 1}},                           // IV a bell tower; V the rose window's stained glass
   g_trophy: {4: {tall: 1.75}, 5: {cupola: 1, banner: 1}},                                    // IV a gallery; V a great hall for the largest beasts
   g_bunkhouse: {3: {st: 2}},

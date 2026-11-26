@@ -59,7 +59,7 @@ export function setTakenWall(n){ TAKEN_N = Math.min(4, n | 0); }
 const fameEntry = q => { if (q[3] === 'fame') return FAME.rows ? [q[0], FAME.rows, q[2]] : null;
   if (/^taken\d$/.test(q[3] || '')){ const i = +q[3].slice(5); return i < TAKEN_N ? [q[0], i, q[2]] : null; }
   if (/^face\d$/.test(q[3] || '')){ const f = FAME.faces[+q[3].slice(4)]; return [q[0], f != null ? f : q[1], q[2]]; } return q; };
-const QUARTERS = new Set(['barracks', 'bunkhouse', 'longbarracks', 'keep']), TALL_AT_WALL = new Set(['f_bunk', 'locker', 'f_hearth', 'loftladder']);
+const QUARTERS = new Set(['barracks', 'bunkhouse', 'longbarracks', 'keep', 'lodge']), TALL_AT_WALL = new Set(['f_bunk', 'locker', 'f_hearth', 'loftladder', 'loftdeck', 'loftbed']);      // (the lodge's loft against its back wall, iq-m5-336a)
 export function hangWalls(d, B, t){
   const H = HANG[B.id]; if (!H || !d.back) return 0; const W = d.W, gap = H.gap || 1;
   const wall = (c, r) => c >= 0 && r >= 0 && c < W && r < d.H && d.back[r*W + c] && d.tiles[r*W + c] === 0;
@@ -103,7 +103,7 @@ export const FURNISH = {
   maproom: [['chair', 3, 2, 0, {face: [2, 2]}], ['candles', 3, 4, 0]],
   /* (the Barracks and the lodgings: soldiers' quarters laid with their bunks, a footlocker at each one's foot, and Captains' Row a room
      each, sim/hallgrid.js layQuarters and layCaptains, iq-m5-334g: nothing more in their sleeping rooms) */
-  lodge: [['loftladder', 8, 0, 0], ['cookpot', 1, 3, 0], ['f_stool', 2, 2, 0], ['f_stool', 5, 2, 0], ['gearchest', 9, 4, 0]],
+  lodge: [['cookpot', 0, 4, 0]],      /* (iq-m5-336a: its living room and its loft laid by sim/hallgrid.js layLoft; the stools and the ladder to nothing gone) */
   guest: [['chair', 2, 3, 0, {face: [1, 3]}], ['washstand', 3, 4, 0]],
   gatelodge: [['weaponrack', 0, 0, 0], ['gearchest', 0, 2, 0], ['f_candelabra', 3, 2, 0]],
   stables: [['trough', 5, 2, 0], ['sacks', 0, 3, 0], ['f_rack', 7, 2, 0], ['f_bucket', 0, 1, 0]],
@@ -124,7 +124,7 @@ export const FLOOR = {
   great: [['d_straw', 2, 13, 2, 1], ['d_straw', 16, 13, 2, 1]],      /* (its runners, its hearths' rugs and the high table's carpet: view/feasthall.js, iq-m5-320) */
   tavern: [['d_rug', 1, 3, 2, 2], ['d_straw', 4, 2, 3, 1], ['d_straw', 9, 6, 2, 1]],
   forge: [['d_ash', 4, 2, 2, 2], ['d_ash', 8, 1, 1, 3]], armoury: [['d_rug', 2, 3, 2, 2], ['d_straw', 4, 4, 1, 1]], archive: [['d_rug', 6, 3, 3, 2], ['d_papers', 3, 2, 1, 1]],
-  chapel: [['d_runner', 4, 1, 2, 6]], maproom: [['d_papers', 3, 3, 1, 1]], vault: [['d_coins', 3, 5, 1, 1]], lodge: [['d_straw', 3, 3, 3, 1]], guest: [['d_rug', 1, 2, 2, 2]],
+  chapel: [['d_runner', 4, 1, 2, 6]], maproom: [['d_papers', 3, 3, 1, 1]], vault: [['d_coins', 3, 5, 1, 1]], lodge: [['d_rug', 1, 3, 2, 1]], guest: [['d_rug', 1, 2, 2, 2]],
   stables: [['d_straw', 1, 2, 4, 2]], library: [['d_rug', 1, 3, 3, 2]], heroes: [['d_rug', 2, 2, 4, 1]],
 };
 /* rooms whose carpets are laid as whole woven pieces (view/carpet.js, iq-m5-320), not cell by cell: [x, y, w, h, pattern] in

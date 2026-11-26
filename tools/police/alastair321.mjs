@@ -77,7 +77,7 @@ export async function seats(){
 /* the Quarter played: samples of the toddler's distance from her mother while both are up (the leash) */
 export function leashFaults(samples){ const up = samples.filter(s => s.up); if (!up.length) return ['No looks at Jovane and Jasmine both up.'];
   const ok = up.filter(s => s.d <= BANDS.leash).length/up.length; return ok < BANDS.leashShare ? [`Jovane was within ${BANDS.leash} cells of her mother in only ${Math.round(ok*100)}% of the looks while both were up.`] : []; }
-async function playFamily(hours, o){ o = o || {}; await imp('src/view/citymap.js'); const { quarterGuild } = await imp('tools/police/quarter168.mjs'), HM = await imp('src/view/hallmap.js'), H = await imp('src/sim/hall.js');
+export async function playFamily(hours, o){ o = o || {}; await imp('src/view/citymap.js'); const { quarterGuild } = await imp('tools/police/quarter168.mjs'), HM = await imp('src/view/hallmap.js'), H = await imp('src/sim/hall.js');
   const g = await quarterGuild(o.rank || 'B', o.tier || 4, {heroes: 4}), hm = new HM.HallMap(), perH = H.DAY/24, dt = .1; g.clock = 30*H.DAY + (o.from || 6)*perH; hm.sync(g, new Set());
   if (o.blind) hm.famTick = () => {};      // (the canary: the toddler's leash cut)
   if (o.raid) g.realm.raids = Object.assign(g.realm.raids || {}, {live: {start: g.clock, end: g.clock + hours*perH, test: true, name: 'The Test Raiders', cols: ['#a00', '#fff'], by: -1}});
@@ -89,8 +89,8 @@ async function playFamily(hours, o){ o = o || {}; await imp('src/view/citymap.js
       if (w.staff && w.staff.fam){ const words = hm.doingOf(w); if (!words || /undefined|NaN|null/.test(words)) T.words.push(`${w.name}: "${words}"`);
         if ((hr >= 1 && hr < 5) && /^(alastair|jasmine|jovane)$/.test(w.staff.fam) && !(w.job && w.job.act === 'sleep' && inQ)) T.nightOut.push(`${w.name} at ${hr.toFixed(1)}h (${w.job && w.job.act})`);
         if (o.raid && t*dt*1.5 > 1.3*perH){      /* (time to walk home from the far side of the Quarter first)
-          */ T.hidLooks++; if (inQ || Math.hypot(w.x - 92.5, w.y - 31.5) < 3) T.hid++; }
-        if (w.staff.fam === 'door'){ T.doorLooks++; if (Math.hypot(w.x - 93.5, w.y - 32.5) < 2.5) T.door++; } } } }
+          */ T.hidLooks++; if (inQ || Math.hypot(w.x - 106.5, w.y - 34.5) < 3) T.hid++; }
+        if (w.staff.fam === 'door'){ T.doorLooks++; if (Math.hypot(w.x - 107.5, w.y - 35.5) < 2.5) T.door++; } } } }
   return T; }
 export async function world(){
   const out = [], err = (t, f) => out.push(F('error', 'the Master Emeritus', t, f || 'view/hallmap.js'));

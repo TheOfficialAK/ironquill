@@ -1079,7 +1079,7 @@ function tap(ev){
   } }
   // a building on the hall map, tapped on its walls or floor (iq-m5-184, F1: "a building on the hall map opens its
   // sheet"): the cell under the finger, between the card and the foot of the screen
-  if (hud.mode === 'hall' && hud.modal && hud.modal.k === 'hallmap' && !raidRun && !hud.follow && y > (hud.headerB || 0) && y < (hud.footerT || 1e9)){ const B = hallBuildingAt(x, y); if (B && hud.openBuilding(B.id)){ ev.preventDefault(); return; } }
+  if (hud.mode === 'hall' && hud.modal && hud.modal.k === 'hallmap' && !raidRun && !hud.follow && y > (hud.headerB || 0) && y < (hud.footerT || 1e9)){ const B = hallBuildingAt(x, y); if (B && hud.openBuilding(B.annexOf || B.id)){ ev.preventDefault(); return; }      /* (a wing opens its room's sheet, iq-m5-336a) */ }
 }
 /* the hall's building under a point on the screen (UI units): the world pixel, then the cell (view/world.js iso: a cell's
    corner at ((x - y)*16, (x + y)*8) from the view's origin), tried a little down the screen too, for a tap on a wall */
