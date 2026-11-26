@@ -16,6 +16,8 @@ import { footOf, modelOf, rotOf, lookOf } from '../world/catalogue.js';
 import { PixelLru } from '../gfx/lru.js';
 import { stallDecode } from '../world/identity.js';      // a place's own stalls: cloth, shape, goods (iq-m5-269)
 import { SHADE, blurA, shadeCanvas } from '../gfx/shade.js';
+import { TROPHY_MAT } from './trophyart.js';
+import { TROPHY_MODELS } from './trophy3d.js';      // the trophies as models (iq-m5-337b), looked up when built      // the trophies' own ramps, for their models (iq-m5-337b)
 
 const TW = 16, TH = 8, K = 19.6;                  // K: a tile's length in z pixels, so round things stay round
 const hexRGB = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
@@ -96,12 +98,21 @@ const MAT = {
   // knapped flint of the downs (iq-m5-276): blue-black cores, grey-white cortex at the edges
   flint: {r: R5('#dcdcdc', '#9a9aa8', '#6c6c7c', '#46465a', '#2c2c3a'), tex: 'rough'},
   gnarl: {r: R5('#8a7262', '#6e5a4a', '#584638', '#42342a', '#2a201a'), tex: 'grain'}};
+/* the trophies' ramps (view/trophyart.js MAT, four tones) as five (iq-m5-337b: the heads modelled in the room's own angle,
+   view/trophy3d.js), named tr_<ramp>; an eye lit from within a material of its own by its colour (trophyGlow) */
+{ const mix = (a, b) => a.map((v, i) => Math.round((v + b[i])/2));
+  for (const [k, r] of Object.entries(TROPHY_MAT)){ const R = r.map(hexRGB); MAT['tr_' + k] = {r: [R[0], mix(R[0], R[1]), R[1], R[2], R[3]], tex: /^(fur|furgrey|furdark|boar|elk|beard|hair|bark|wood)$/.test(k) ? 'grain' : undefined}; }
+  MAT.tr_walnut = {r: R5('#a87048', '#8e5c38', '#664026', '#482c1a', '#2c1a10'), tex: 'grain'}; MAT.tr_bogoak = {r: R5('#6e5c56', '#5c4c48', '#403432', '#2c2222', '#1a1414'), tex: 'grain'};
+  MAT.tr_bare = {r: R5('#7a5a3c', '#664a30', '#523a26', '#3e2c1c', '#281c12'), tex: 'grain'}; MAT.tr_velvet = {r: R5('#b04a58', '#9a3a48', '#7a2a38', '#561c2a', '#36121c')};
+  MAT.tr_midnight = {r: R5('#4c5ca0', '#3c4a8c', '#2c3670', '#1e2652', '#141a38')}; MAT.tr_laurel = {r: R5('#c4e48c', '#a8d474', '#6e9a42', '#46682a', '#2c4418')};
+  MAT.tr_ruby = {r: R5('#ff9a7a', '#ff6a44', '#c83a24', '#8a1a10', '#5a0e08')}; }
+export function trophyGlow(rgb){ const k = 'tg_' + String(rgb).replace(/\D+/g, '_'); if (!MAT[k]){ const c = String(rgb).split(',').map(Number); MAT[k] = {r: [c, c, c.map(v => Math.min(255, v + 30)), c, c], glow: 1}; } return k; }
 const FLOWERS = ['#f25a6a', '#f2d266', '#ffffff', '#e86aa8', '#9a6ae8', '#f29a4a', '#6ab0f2'].map(hexRGB);
 
 /* ------------------------------------------------------------------ the solids (x, y in tiles, z in pixels) */
 const V = (x, y, z) => [x*K, y*K, z];
 /* a convex solid from planes n.p <= d (metric), with its bounding box (tiles, px) */
-function polyOf(planes, bb, m, o){ return Object.assign({k: 'poly', pl: planes, bb, m}, o || {}); }
+export function polyOf(planes, bb, m, o){ return Object.assign({k: 'poly', pl: planes, bb, m}, o || {}); }
 export function box(x0, y0, z0, x1, y1, z1, m, o){ return polyOf([[1, 0, 0, x1*K], [-1, 0, 0, -x0*K], [0, 1, 0, y1*K], [0, -1, 0, -y0*K], [0, 0, 1, z1], [0, 0, -1, -z0]], [x0, y0, z0, x1, y1, z1], m, o); }
 /* a gable roof (or any ridged prism): eaves at z0 along the long sides, the ridge at z1 along axis ax */
 function gable(x0, y0, x1, y1, z0, z1, ax, m, o){
@@ -132,7 +143,7 @@ export function ell(cx, cy, cz, rx, ry, rz, m, o){ return Object.assign({k: 'ell
 /* a rod from p to q (tiles, tiles, px) of radius r (px) */
 export function rod(p, q, r, m, o){ const P = V(...p), Q = V(...q), a = [Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]], L = Math.hypot(...a), rt = r/K;
   return Object.assign({k: 'rod', p: P, a: a.map(v => v/L), L, r, bb: [Math.min(p[0], q[0]) - rt, Math.min(p[1], q[1]) - rt, Math.min(p[2], q[2]) - r, Math.max(p[0], q[0]) + rt, Math.max(p[1], q[1]) + rt, Math.max(p[2], q[2]) + r], m}, o || {}); }
-const sph = (x, y, z, r, m, o) => ell(x, y, z, r/K, r/K, r, m, o);
+export const sph = (x, y, z, r, m, o) => ell(x, y, z, r/K, r/K, r, m, o);
 /* a wedge of an upright n-gon prism between angles a0 and a1 (a round tent's wall in stripes, iq-m5-323), and its roof's
    gore: the pyramid's face between the same angles from radius r at z0 up to the apex at z1 */
 function wedge(cx, cy, r, a0, a1, z0, z1, m, o){ const C = [cx*K, cy*K], am = (a0 + a1)/2, rr = r*K*Math.cos((a1 - a0)/2), n0 = [Math.sin(a0), -Math.cos(a0)], n1 = [-Math.sin(a1), Math.cos(a1)], no = [Math.cos(am), Math.sin(am)];
@@ -691,6 +702,9 @@ const bedRun = v => ({stag: (v >> 8) & 1, k: (v & 3) === 3 ? 7 : v & 3, inner: (
 /* a solid mirrored end to end along x over a two-cell piece (the loft's frame turned for a pallet laid head to the front) */
 function flipX2(q){ return mirror(q, 0, 2); }
 export const MODELS = {
+  // the trophies modelled in the room's own angle (iq-m5-337b, view/trophy3d.js)
+  trophyboard: v => TROPHY_MODELS.trophyboard(v), trophyroundel: v => TROPHY_MODELS.trophyroundel(v), trophyplaque: v => TROPHY_MODELS.trophyplaque(v), trophygreat: v => TROPHY_MODELS.trophygreat(v), trophycase: v => TROPHY_MODELS.trophycase(v), trophystand: v => TROPHY_MODELS.trophystand(v), shardcase: v => TROPHY_MODELS.shardcase(v), trophyplinth: v => TROPHY_MODELS.trophyplinth(v), trophyrack: v => TROPHY_MODELS.trophyrack(v), trophychest: v => TROPHY_MODELS.trophychest(v),
+
   // the grand fountain of a capital's square (6x6, 30 Oct: grander, "a realistic sense of grandeur"): a wide octagonal
   // basin on a step, a raised inner basin with four bronze spouts, a three-tiered centrepiece on a pedestal well over a
   // man's height, a bronze figure (v even) or a gilt finial (v odd) at the top, jets
@@ -3351,6 +3365,7 @@ export function* artSteps(type, v, cond, season, pose){ v = v | 0; const season0
    one quarter takes +y to +x, +x to -y and so on round (a true turn, not a mirror), its footprint swapped; its water jets,
    smoke and perches turn with it. The light, the shade, the outline and the shadow are all painted after the turn, so
    every facing is lit from the same sun as everything else (depth everywhere) */
+export { K as PROP_K };
 export function turnModel(md, rot){ rot &= 3; if (!rot) return md; const W = md.w, H = md.h;
   const P = rot === 1 ? (x, y) => [y, W - x] : rot === 2 ? (x, y) => [W - x, H - y] : (x, y) => [H - y, x];
   md.solids = md.solids.map(s => rot === 1 ? mirror(swapXY(s), 1, W) : rot === 2 ? mirror(mirror(s, 0, W), 1, H) : mirror(swapXY(s), 0, H));

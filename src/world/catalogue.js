@@ -111,6 +111,9 @@ M('wall', 'bridgewall'); set('bridgewall', {aff: ['bridge', 'river']});
 // the waterside (iq-m5-143, the user's point 20): a fisher's net drying on its rack, wicker creels stacked, an open boathouse
 // over a slip with its boat, a fen punt; the pick of a shop's goods on show (point 8): a plinth, a stand, a glazed case
 M('street', 'netrack creels'); M('vehicle', 'punt'); M('building', 'boatshed'); M('furniture', 'plinth showstand showcase');
+// the trophy hall's pieces modelled in the room's own angle (iq-m5-337b, view/trophy3d.js): hung on a wall or stood in its
+// middle by the hall view's trophy placing (view/trophyplace.js), never by the placer at large
+M('furniture', 'trophyboard trophyroundel trophyplaque trophygreat trophycase trophystand shardcase trophyplinth trophyrack trophychest', {aff: ['trophy']});
 set('netrack', {aff: ['docks', 'water', 'weirs'], foot: [2, 1]}); set('creels', {aff: ['docks', 'water', 'weirs'], wet: true}); set('punt', {aff: ['water', 'weirs', 'docks'], foot: [2, 1], wet: true});
 M('street', 'mooring'); set('mooring', {aff: ['docks', 'water', 'river']});      // (a post or a stone at the water's edge, a boat's line made fast to it, iq-m5-195)
 set('skiff', {wet: true}); set('eeltrap', {wet: true});      // (a boat afloat or drawn up, a trap or a creel sunk at the stilts or stacked on the shore)
@@ -449,6 +452,7 @@ const FRONT = {
   meadow: [0, 'free'], scree: [0, 'free'], drift: [0, 'free'], windcrust: [0, 'free'], serac: [0, 'free'], crevasse: [0, 'free'], cornice: [0, 'free'], icefall: [0, 'free'], fern: [0, 'free'], foxglove: [0, 'free'], buttress: [0, 'free'], nurselog: [0, 'free'],
   suitstand: [0, 'wall'], armstable: [0, 'free'], helmshelf: [0, 'wall'], polerack: [0, 'wall'], swordbarrel: [0, 'free'], toolrack: [0, 'wall'], cooltable: [0, 'free'], potionshelf: [0, 'wall'], alembic: [0, 'free'],
   herbtable: [0, 'free'], jewelcase: [0, 'wall'], boltrack: [0, 'wall'], garmentrail: [0, 'wall'], breadtable: [0, 'free'], goodsshelf: [0, 'wall'],      // the trades' goods on show (iq-m5-273)
+  trophyboard: [0, 'wall'], trophyroundel: [0, 'wall'], trophyplaque: [0, 'wall'], trophygreat: [0, 'wall'], trophycase: [0, 'free'], trophystand: [0, 'free'], shardcase: [0, 'free'], trophyplinth: [0, 'free'], trophyrack: [0, 'wall'], trophychest: [0, 'wall'],      // (iq-m5-337b: turned to the aisle or the door by the trophy placing)
   netrack: [0, 'free'], creels: [0, 'free'], mooring: [0, 'free'], punt: [0, 'free'], boatshed: [0, 'free'], plinth: [0, 'free'], showstand: [0, 'wall'], showcase: [0, 'wall'],
   // the third batch (iq-m5-189): a cutter's bench backs onto its wall, the cage's barred side and the stage face the fair's clearing, a
   // smack its bow to the water like a skiff (set by the caller), a channel runs its way (set by the caller)

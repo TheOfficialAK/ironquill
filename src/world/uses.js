@@ -165,6 +165,10 @@ export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'la
   loftbed: 'slept in up on the loft, its sleeper climbing the ladder at bedtime (iq-m5-336a)',   kingbed: 'slept in by Alastair and Jasmine (iq-m5-321)', childbed: 'slept in by Jovane',   cot: 'lain in (the 3D cot)', bedroll: 'slept in (the 3D bedroll)', couch: 'lain on for a massage', f_massage: 'lain on for a massage', litter: 'the wounded carried and laid on it', leanto: 'slept under, two bedrolls beneath it'};
 /* drawn things only to look at (nobody would use them; the reasons said) */
 export const EXEMPT = {
+  // the trophy hall's pieces (iq-m5-337b): looked at, never worked at (the trophy hall's sweeping and dusting is the room's own)
+  trophyboard: 'a mounted head on its board: looked at, high on the wall', trophyroundel: 'a lesser head on its roundel: looked at, on the wall', trophyplaque: 'a named monster\'s plaque: read on the wall',
+  trophygreat: 'a great beast\'s head on its escutcheon: looked up at', trophycase: 'a glass case of small finds: looked into, never opened but by the keeper', trophystand: 'a tiered stand of heads: looked at down the aisle',
+  shardcase: 'the Rift shards\' glass case: looked into', trophyplinth: 'a giant\'s jaw on its plinth by the well: looked at in passing', trophyrack: 'the great hall\'s rack of heads: looked at by the hearth', trophychest: 'the chest of trophies with no place yet: looked into, its heads waiting for a wall',
   // the raised floor and the buildings grown (iq-m5-336a): walked on and under, through and up, never worked at
   loftdeck: 'the loft\'s boards on their posts: walked along to the pallets, its storage under it taken from now and then',
   hallsteps: 'the great hall\'s steps: walked up and down to its great door', cloisterbay: 'a bay of the cloister walk: walked through under its arch',
