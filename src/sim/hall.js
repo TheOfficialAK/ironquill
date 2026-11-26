@@ -149,12 +149,12 @@ export const stashCap = g => STASH[g.rooms.vault || 0];
 
 /* ---------------------------------------------------------------- objectives: optional, opt-in, never expire */
 export const OBJECTIVES = {
-  caches:   {text: 'Find 3 hidden caches in one contract', test: s => s.caches >= 3},
-  search:   {text: 'Search 25 things in one contract (salvageable timber and iron)', test: s => s.searches >= 25},
-  flawless: {text: 'Beat a lieutenant with nobody falling', test: s => s.flawless >= 1},
-  warden:   {text: 'Defeat the Bone Warden', test: s => s.warden},
-  slay:     {text: 'Slay 150 foes in one contract', test: s => s.slain >= 150},
-  saints:   {text: 'Have three perfect strokes of luck in one contract', test: s => s.nat20 >= 3}
+  caches:   {text: 'Find 3 hidden caches in one contract', test: s => s.caches >= 3, val: s => s.caches || 0, need: 3},
+  search:   {text: 'Search 25 things in one contract (salvageable timber and iron)', test: s => s.searches >= 25, val: s => s.searches || 0, need: 25},
+  flawless: {text: 'Beat a lieutenant with nobody falling', test: s => s.flawless >= 1, val: s => s.flawless || 0, need: 1},
+  warden:   {text: 'Defeat the Bone Warden', test: s => s.warden, val: s => s.warden ? 1 : 0, need: 1},
+  slay:     {text: 'Slay 150 foes in one contract', test: s => s.slain >= 150, val: s => s.slain || 0, need: 150},
+  saints:   {text: 'Have three perfect strokes of luck in one contract', test: s => s.nat20 >= 3, val: s => s.nat20 || 0, need: 3}
 };
 /* each room's perk for completing a perk objective */
 export const PERKS = {barracks: 'One extra bed (+1 hero)', tavern: 'Recruits arrive a little sharper (+0.04 acumen)', infirmary: 'Wounds mend 20% faster',
@@ -204,12 +204,19 @@ function finishProject(g){
 /* a finished contract may complete accepted objectives */
 export function checkObjectives(g, stats){
   const p = g.project; if (!p) return;
-  for (const o of p.objectives){ if (!o.accepted || o.done || !OBJECTIVES[o.id].test(stats)) continue;
+  for (const o of p.objectives){ if (!o.accepted || o.done) continue;
+    { const v = OBJECTIVES[o.id].val(stats || {}); o.tries = (o.tries || 0) + 1; o.last = v; o.best = Math.max(o.best || 0, v); }      /* how close it came, for the sheets (iq-m5-335k) */
+    if (!OBJECTIVES[o.id].test(stats)) continue;
     o.done = true;
     if (o.reward === 'rush'){ p.done = Math.min(p.days, p.done + p.days*.4); note(g, `Objective done: ${OBJECTIVES[o.id].text}. ${The(ROOMS[p.room].name)} jumps ahead.`); }
     else note(g, `Objective done: ${OBJECTIVES[o.id].text}. ${The(ROOMS[p.room].name)} will get: ${PERKS[p.room]}.`); }
   if (p.done >= p.days) finishProject(g);
 }
+/* how an objective stands, in words: never tried since accepted, or its best and last contract against what it needs */
+export function objectiveProgress(o){ const O = OBJECTIVES[o.id]; if (!o.accepted || o.done || !O) return null;
+  if (!o.tries) return {frac: 0, text: 'Not tried yet: it counts from the next contract.'};
+  const n = Math.min(o.best || 0, O.need), one = O.need === 1;
+  return {frac: n/O.need, text: one ? `Not yet: ${o.tries === 1 ? 'one contract' : o.tries + ' contracts'} tried since it was accepted.` : `Best so far ${n} of ${O.need} in one contract; the last had ${o.last || 0}.`}; }
 /* what the accepted objectives ask of the party: the Steward has the heroes search more when it would help */
 export function focusOf(g){ const p = g.project; if (!p) return {}; const f = {}; for (const o of p.objectives) if (o.accepted && !o.done) f[o.id] = true; return f; }
 

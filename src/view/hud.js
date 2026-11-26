@@ -36,6 +36,10 @@ import { itemIcon, drawPortrait } from './gearart.js';
 import { heroPortrait, heroSpec, bust } from './portrait.js';      // busts (iq-m5-185)
 import { boardScene, shopScene, stallSpec, tavernScene, SCENE_H } from './placescene.js';
 import { counterScene, counterKeeperSpec } from './counterscene.js';      // Greywater's temple and stables as places (iq-m5-208)
+/* an accepted objective's progress under its reward: a thin bar, then its line (iq-m5-335k, the user: "it should show
+   progress of the bonus quest") */
+function objBar(g, PG, PL, x, y, w){ if (!PG) return; g.fillStyle = '#121018'; g.fillRect(x, y + 1, w, 3); g.fillStyle = '#c9a24a'; g.fillRect(x, y + 1, Math.round(w*PG.frac), 3);
+  PL.forEach((l, i) => T(g, l, x, y + 5 + i*10, DIM)); }
 const GW_COAT = [['#a8784a', '#8a5a32', '#6a4222', '#3a2414'], ['#8a8078', '#6a6058', '#4a423c', '#2a2420'], ['#8a4a2a', '#6a3218', '#4a200e', '#2a1408'], ['#3a3236', '#2a2428', '#1c181c', '#100c10']];
 import { folkSpec } from './portrait.js';
 import { keeperOf } from '../sim/keepers.js';
@@ -44,7 +48,7 @@ import { affixText, UNIQUE, score, sellPrice, salvageYield, MATERIALS, canUse, p
 import { sell, salvage, toggleLock, equip as equipFrom, bestFor } from '../sim/guild.js';
 import { figureStill } from './rig.js';      // (the hero page's figure as the world draws it, iq-m5-137)
 import { TRAITS, SCARS, DRILL, traitsOf, moodWord, bondWord, pairKey, fullName } from '../sim/people.js';
-import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, guildBeds, LODGINGS, BEDS, tierOpen, tierRank, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF, forgeFx } from '../sim/hall.js';
+import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, objectiveProgress, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, guildBeds, LODGINGS, BEDS, tierOpen, tierRank, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF, forgeFx } from '../sim/hall.js';
 import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage, raidCountdown, raidReplays, raidReplay } from '../sim/vault.js';
 import { callLine } from '../sim/raidcall.js';      // the Steward's call for a raid (iq-m5-197)
 import { bellLine } from '../sim/militiabell.js';      // the bells rung on the raiders' road (iq-m5-216)
@@ -1036,10 +1040,10 @@ export class Hud {
       B.push({h: bh + 5, draw: by => { const hb = headBox(this, g, x, by, w, HD.title, HD.body, P ? 'building' : 'buildReady');
         if (HD.frac != null){ const bw = w - 20; g.fillStyle = '#121018'; g.fillRect(x + 10, by + hb + 2, bw, 5); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, by + hb + 3, Math.round((bw - 2)*HD.frac), 3); } }}); }
     // the work's optional objectives, one short row each with ACCEPT
-    if (P) for (const o of P.objectives){ const O = OBJECTIVES[o.id], rw = o.reward === 'rush' ? 'Reward: 40% of the build done at once' : `Reward: ${PERKS[P.room]}`, st = o.done ? 'DONE' : o.accepted ? 'ACCEPTED' : null;
-      const bw0 = textWidth(st || 'ACCEPT') + 12, OL = wrap(O.text, w - 34 - bw0), RL = wrap(rw, w - 34 - bw0), oh = Math.max(RH - 2, (OL.length + RL.length)*10 + 6);
+    if (P) for (const o of P.objectives){ const O = OBJECTIVES[o.id], rw = o.reward === 'rush' ? 'Reward: 40% of the build done at once' : `Reward: ${PERKS[P.room] || 'a lasting boon for the room'}`, st = o.done ? 'DONE' : o.accepted ? 'ACCEPTED' : null;
+      const bw0 = textWidth(st || 'ACCEPT') + 12, OL = wrap(O.text, w - 34 - bw0), RL = wrap(rw, w - 34 - bw0), PG = objectiveProgress(o), PL = PG ? wrap(PG.text, w - 34 - bw0) : [], oh = Math.max(RH - 2, (OL.length + RL.length + PL.length)*10 + 6 + (PG ? 5 : 0));
       B.push({h: oh + 3, row: true, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by, w - 16, oh); g.fillStyle = o.done ? GREEN : o.accepted ? GOLD : '#3a3448'; g.fillRect(x + 8, by, 3, oh);
-        OL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, o.done ? GREEN : CREAM)); RL.forEach((l, i) => T(g, l, x + 15, by + 3 + (OL.length + i)*10, FAINT)); this.tipHit(x + 8, by, w - 24 - bw0, oh, 'objectives');
+        OL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, o.done ? GREEN : CREAM)); RL.forEach((l, i) => T(g, l, x + 15, by + 3 + (OL.length + i)*10, FAINT)); objBar(g, PG, PL, x + 15, by + 3 + (OL.length + RL.length)*10, w - 34 - bw0); this.tipHit(x + 8, by, w - 24 - bw0, oh, 'objectives');
         if (st) T(g, st, x + w - 14, by + 3, o.done ? GREEN : GOLD, 'right');
         else { chip(this, g, x + w - 12 - bw0, by + Math.round((oh - 14)/2), 'ACCEPT', () => { o.accepted = true; save(); this.note = {text: 'The Steward will work towards it.', t: 0}; }); this.withTip('objectives'); this.tallLast(); } }}); }
     // the queue, compact, and what the Steward builds next
@@ -1095,6 +1099,25 @@ export class Hud {
     // next tier on a tab of the same sheet
     if (m.id === 'tavern' && t){ this.tabs(g, x + 10, y + 8, w - 20, [['recruits', 'RECRUITS', 'recruits'], ['room', 'THE ROOM', 'room:tavern']], m.tab || 'recruits', k => { m.tab = k; });
       if ((m.tab || 'recruits') === 'recruits'){ this.hallTavern(g, x, y + 28, w, h - 28, para); this.hits.push({x, y, w, h, fn: () => {}}); return; } y += 24; h -= 24; }
+    // a room going up shows the work on its own sheet (iq-m5-335k, the user: "it should show progress on the place itself
+    // too"): the site's head box and bar as BUILD has it, its objectives, and the way to the build sheet
+    if (G.project && G.project.room === m.id){ const P = G.project, HD = buildHead(G); let ly = y + 12;
+      T(g, t ? `${m.id === 'vault' ? 'LEVEL' : 'TIER'} ${t} OF ${maxTier(m.id)}` : 'BEING RAISED', x + w - 30, ly, GOLD, 'right'); ly = para(R.what, x + 10, ly, w - 50 - textWidth('BEING RAISED'), DIM) + 6;
+      ly += headBox(this, g, x, ly, w, HD.title, HD.body, 'building') + 2;
+      { const bw = w - 20; g.fillStyle = '#121018'; g.fillRect(x + 10, ly, bw, 5); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, ly + 1, Math.round((bw - 2)*HD.frac), 3); ly += 12; }
+      this.tipT(g, 'NOW', x + 10, ly, FAINT, 'left', 'room:' + m.id); ly = para(R.eff(t), x + 46, ly, w - 56, CREAM) + 4;
+      T(g, 'ONCE BUILT', x + 10, ly, FAINT); ly = para(R.eff(t + 1), x + 70, ly, w - 80, GREEN) + 6;
+      for (const o of P.objectives){ const O = OBJECTIVES[o.id], rw = o.reward === 'rush' ? 'Reward: 40% of the build done at once' : `Reward: ${PERKS[P.room] || 'a lasting boon for the room'}`, st = o.done ? 'DONE' : o.accepted ? 'ACCEPTED' : 'ACCEPT';
+        const sw = textWidth(st) + 12, OL = wrap(O.text, w - 34 - sw), RL = wrap(rw, w - 34 - sw), PG = objectiveProgress(o), PL = PG ? wrap(PG.text, w - 34 - sw) : [], oh = (OL.length + RL.length + PL.length)*10 + 6 + (PG ? 5 : 0);
+        g.fillStyle = '#1c1924'; g.fillRect(x + 8, ly, w - 16, oh); g.fillStyle = o.done ? GREEN : o.accepted ? GOLD : '#3a3448'; g.fillRect(x + 8, ly, 3, oh);
+        OL.forEach((l, i) => T(g, l, x + 15, ly + 3 + i*10, o.done ? GREEN : CREAM)); RL.forEach((l, i) => T(g, l, x + 15, ly + 3 + (OL.length + i)*10, FAINT)); objBar(g, PG, PL, x + 15, ly + 3 + (OL.length + RL.length)*10, w - 34 - sw); this.tipHit(x + 8, ly, w - 24 - sw, oh, 'objectives');
+        if (o.done || o.accepted) T(g, st, x + w - 14, ly + 3, o.done ? GREEN : GOLD, 'right');
+        else { chip(this, g, x + w - 12 - sw, ly + Math.round((oh - 14)/2), 'ACCEPT', () => { o.accepted = true; save(); this.note = {text: 'The Steward will work towards it.', t: 0}; }); this.withTip('objectives'); }
+        ly += oh + 3; }
+      const workers = Object.values(G.heroes).filter(hh => hh.duty === 'build').length;
+      ly = this.goPara(g, `Hero labour: ${workers} on building duty (+30% speed each; Strong more, Lazy less).`, x + 10, ly + 4, w - 20, FAINT, 'SET DUTIES', () => this.open({k: 'roster', prev: m}), 'roster') + 4;
+      this.button(g, x + 10, ly, w - 20, 'ALL BUILDING', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'build', prev: m, back: m.back}); this.hits[this.hits.length - 1].tip = 'building';
+      return; }
     let ly = y + 12; const tl = t ? `${m.id === 'vault' ? 'LEVEL' : 'TIER'} ${t} OF ${maxTier(m.id)}` : 'NOT BUILT'; T(g, tl, x + w - 30, ly, t ? GOLD : FAINT, 'right'); ly = para(R.what, x + 10, ly, w - 50 - textWidth(tl), DIM) + 4;
     if (!t && !(G.project && G.project.room === m.id)) ly = para(R.lodging ? (tierOpen(G, m.id, 1) ? 'Not raised yet: new ground for the guild\'s growing roster.' : `Opens at rank ${tierRank(m.id, 1)}: new ground for the guild's growing roster.`) : 'Its old foundation stands in the grounds, roofless and overgrown, ready to be raised again.', x + 10, ly, w - 20, FAINT) + 4;
     this.tipT(g, 'NOW', x + 10, ly, FAINT, 'left', 'room:' + m.id); ly = para(R.eff(t), x + 46, ly, w - 56, CREAM) + 4;

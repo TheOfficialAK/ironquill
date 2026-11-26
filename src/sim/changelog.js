@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-335k', date: '25 Nov', lines: [
+    'A room going up shows its work on its own page: days left, the bar, its objectives and what it brings.',
+    'Each accepted bonus shows how close it came: the best contract so far against what it needs.',
+  ]},
   {v: 'iq-m5-335j', date: '25 Nov', lines: [
     'The ledger, household, couriers, other guilds and noble houses lead with what matters now, then plain groups.',
     'Other guilds grouped by how they stand with yours, your guild first; each house says what its next favour gives.',
