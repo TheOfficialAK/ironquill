@@ -7,6 +7,7 @@
      fastest clear; where its party is now; its deeds; what has passed between it and the guild, and where that leaves
      its standing; the same ambush button.
    Drawn in the HUD's style by the UI engine's rules (one page when it fits, else pages with arrows; every line in full). */
+import { NEST_WORDS } from '../sim/phoenix.js';      // the phoenix's ash nest (iq-m5-337e)
 import { fileOf, placeIn } from './companyfile.js';
 import { fullName } from '../sim/people.js';      // a figure tapped in the Company's file (iq-m5-333)
 import { raidingOpen, whyNot, stolenBy, seatName } from '../sim/warband.js';      // raiding their hall (iq-m5-276)
@@ -107,6 +108,11 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
       const A = (R.beasts || {}).ask; if (A && A.id === b.id) B.push(h.tb(g, 'Its card is waiting: answer it to hunt it or let it go.', x + 10, w - 20, GOLD, 3, 'beastHunt'));
       beastBlocks(h, g, x, w, b, B, m);      // its actions, wherever the Company is (iq-m5-330, view/huntsheet.js)
       B.push(h.tb(g, 'It is fought on a battlefield of its own country. When it comes within a few days\' travel of the Company, a card offers the hunt too.', x + 10, w - 20, FAINT, 2, 'beastHunt')); } }
+  else if (U.k === 'ashnest'){ title = 'AN ASH NEST';      // the phoenix's ash nest (iq-m5-337e, sim/phoenix.js)
+    const N = (((R.beasts || {}).phx) || {}).nest;
+    if (!N) B.push(h.tb(g, 'Only cold ash now: the bird has risen.', x + 10, w - 20, FAINT));
+    else { B.push(h.tb(g, NEST_WORDS.what, x + 10, w - 20, GOLD, 3, 'ashNest')); B.push(h.tb(g, NEST_WORDS.warm, x + 10, w - 20, CREAM, 3, 'emberling'));
+      B.push(h.tb(g, 'In its turn among the great beasts a grown phoenix rises from it, remembering how the last one fell.', x + 10, w - 20, FAINT, 2, 'phoenix')); } }
   else if (U.k === 'sight'){ const S = sightById(U.id); title = 'A SIGHT BY THE ROAD';      // a sight (iq-m5-309, sim/sights.js)
     if (!S) B.push(h.tb(g, 'There is nothing to see here now.', x + 10, w - 20, FAINT));
     else { B.push(h.tb(g, S.name, x + 10, w - 20, GOLD, 3, 'sight:' + S.id));

@@ -45,7 +45,8 @@ import { SETS, SET_POWERS } from './setdata.js';      // item sets (iq-m5-217)
 import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight, awakeAtStart, mouthsOf } from './dungeoncamp.js';
 import { mechDress, mechHold, mechStep, mechTaken, mechFall, mechResult, MECH } from './bossmech.js';      // the new boss mechanics by grade (iq-m5-226)
 import { BEAST_FOES } from './beastdata.js';
-import { beastDress, beastAct, beastTick, beastOut, answerK } from './beastfight.js';
+import { beastDress, beastAct, beastTick, beastOut, answerK, pyreTake, goesWide } from './beastfight.js';
+import { EMBERLING, EMBER_HEART, PINION } from './phoenix.js';      // the phoenix's young, its prizes (iq-m5-337e)
 import { ENDING, END_SAY, fillEnd } from './endings.js';      // how a fight outside a dungeon ends (iq-m5-330c)      // the great beasts in a fight (iq-m5-277, M6.2)
 import { mechLine, mechKind, MECH_REPLY, MECH_TALK_GAP } from './mechtalk.js';
 import { isGrand, isForm, grandLine, GRAND as GRAND_SAY } from './grandtalk.js';      /* a grand skill remarked on (iq-m5-308) */
@@ -680,6 +681,7 @@ function spawnMonster(run, slot, x, y, room, scale, base){
   f.m = m; f.rank = rank; f.affixes = (m.affixes || []).slice(); f.layers = layersFor(m); f.tint = ELEMENT[m.el].tint; f.glow = ELEMENT[m.el].glow; f.role = m.role;
   f.name = rank === 'champion' ? champName(m) : (f.affixes.length ? AFFIX[f.affixes[0]] + ' ' + st.name.charAt(0).toLowerCase() + st.name.slice(1) : st.name);
   f.small = st.body === 'swarm' || st.body === 'crawl'; f.crown = rank === 'champion'; f.baseName = st.name;
+  if (m.look === 'ember') f.ember = true;      // an Emberling: struck down it flares and may rise once (iq-m5-337e)
   if (rank === 'elite' && run.lad) eliteAura(run, f, lApi(run));      // an aura in place of its affix (iq-m5-077)
   f.roleCD = 3 + mr.range(0, 4); f.blinkCD = 5 + mr.range(0, 3); f.lastHit = 0;
   if (st.big) f.big = st.big;      // (a giant stands half again a man's height, a troll a head over one: iq-m5-081; drawn only)
@@ -1771,6 +1773,7 @@ function rushStep(run, u){
 }
 function hurt(run, src, tgt, amount, kind){
   if (!tgt.alive || tgt.downed || tgt.safe) return;      // (a warden fallen back to the hall is out of it, iq-m5-218)
+  if (tgt.ashT > run.t && !(src && src.target === tgt)) return;      // an Emberling in its ash: only a blow meant for it puts it out (iq-m5-337e)
   const k = tgt.team === 0 ? CLASSES[tgt.cls] : KF(tgt);
   // mechanics, rot and thorns land as a share of health: armour and gear do not soften them, only a ward does
   const raw = kind === 'mech' || kind === 'rot' || kind === 'thorns';
@@ -1778,6 +1781,7 @@ function hurt(run, src, tgt, amount, kind){
   const hero = src && src.team === 0 ? src : null;
   if (tgt.mech && hero) amount *= mechTaken(run, hero, tgt, kind);      // its shield-bearer, its shifted element (sim/bossmech.js)
   if (tgt.answer && hero) amount *= answerK(tgt, hero, kind);      // a great beast that learned how the last of its kind fell (iq-m5-277)
+  if (hero && run.bt && tgt.team === 1 && (hero.dimT > run.t || run.foes.some(f => f.haze)) && goesWide(run, hero, kind)){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: tgt.team, kind}); return; }      // the phoenix's Heat Haze, its Ash Wings' dimmed sight (iq-m5-337e)
   if (run.epic){ const ek = epicHurt(run, src, tgt, kind, epicApi(run)); if (!ek){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, immune: true, team: tgt.team, kind}); return; } amount *= ek; }      // the epics' foes: light, blessings, rime; a great beast under the rock (E4)
   if (run.lad) amount *= hitK(run, src, tgt);      // a shrine's blessing or chill, false-hallowed light (iq-m5-077)
   // rare skills: Mirror Images take the blow, the Last Rampart shares it, Moonshadow's shot from the dark
@@ -1858,7 +1862,8 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.spare && dmg >= tgt.hp) dmg = Math.max(0, tgt.hp - 1);      // (others who turn on the party yield, they are never killed: sim/meet.js, iq-m5-110)
   if (globalThis.__IQ_DEALT && hero && tgt.team === 1 && dmg > 0){ const D = globalThis.__IQ_DEALT; D[hero.cls] = (D[hero.cls] || 0) + Math.min(dmg, Math.max(0, tgt.hp)); }      // (a tool's tally of who deals the damage, tools/gradetest.mjs DEALT=1, iq-m5-137; never read by the game)
   if (tgt.warden){ const floor = Math.ceil(tgt.maxHp*WARD_FLOOR); dmg = Math.min(dmg, Math.max(0, tgt.hp - floor)); }      // the Steward and the wardens are never downed: they fall back first (iq-m5-218)
-  if (run.bt && hero && tgt.id === run.bt.id && dmg > 0){ const D = run.bt.dealt || (run.bt.dealt = {}); D[hero.id] = (D[hero.id] || 0) + Math.min(dmg, Math.max(0, tgt.hp)); }      // who hurt a great beast most (the fight's ranking, iq-m5-289)
+  let pyred = 0; if (tgt.pyreOK && dmg > 0){ const land = pyreTake(run, tgt, dmg, (t, k) => logLine(run, t, k)); pyred = dmg - land; dmg = land; }      // the phoenix's pyre: under a fifth it burns and cannot fall, the harm the pyre's (iq-m5-337e)
+  if (run.bt && hero && tgt.id === run.bt.id && dmg + pyred > 0){ const D = run.bt.dealt || (run.bt.dealt = {}); D[hero.id] = (D[hero.id] || 0) + Math.min(dmg, Math.max(0, tgt.hp)) + pyred; }      // who hurt a great beast most (the fight's ranking, iq-m5-289; a blow on the pyre counts, iq-m5-337e)
   tgt.hp -= dmg; tgt.anim.hit = .25;
   if (tgt.aura === 'thorns' && run.lad && kind !== 'thorns') thornsBack(run, src, tgt, dmg, lApi(run));
   if (tgt.team === 0 && tgt.cls === 'berserker' && dmg > 0 && !raw){ tgt.rage = Math.min(CLASS_TUNE.rage.max, (tgt.rage || 0) + 1); tgt.rageT = run.t; }
@@ -1887,10 +1892,12 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.team === 0 && tgt.act){ tgt.act = null; }
   if (tgt.kit && tgt.hp > 0) bossHealthTriggers(run, tgt);
   if (tgt.hp <= 0 && tgt.team === 1 && (tgt.mech || tgt.twinOf != null) && mechFall(run, tgt, src, bApi(run))) return;      // two bodies: the master held up while its twin stands (sim/bossmech.js)
+  if (tgt.hp <= 0 && tgt.ember && !tgt.rose){ tgt.rose = true; tgt.hp = 1; tgt.ashT = run.t + EMBERLING.secs; tgt.cast = null; tgt.path = null; run.events.push({type: 'ltsig', key: 'emberash', fx: ['shell'], id: tgt.id, x: tgt.x, y: tgt.y, el: 'fire'}); if (!run.emberSaid){ run.emberSaid = true; logLine(run, `${tgt.name} falls in a flare of sparks, and the ash stirs. Strike it again before it rises!`, 'warn'); } return; }      // an Emberling's one trick (iq-m5-337e)
   if (tgt.hp <= 0){
     tgt.hp = 0;
     if (tgt.team === 1){ tgt.alive = false; run.slain++; if (src) src.kills = (src.kills || 0) + 1; run.events.push({type: 'die', x: tgt.x, y: tgt.y, id: tgt.id}); if (hero && hero.pwK) pwKill(run, hero);
       if (tgt.elite) run.stats.elites++; if (tgt.lt) run.stats.lts++; if (tgt.boss) run.stats.boss++;
+      if (tgt.ember && tgt.id % EMBERLING.downEvery === 0) run.stats.down = (run.stats.down || 0) + 1;      // phoenix down off an Emberling now and then (iq-m5-337e)
       earn(run, tgt.boss ? XPW.boss : tgt.lt ? XPW.lt : tgt.elite ? XPW.elite : XPW.kill);
       dropLoot(run, tgt);
       if (tgt.k && tgt.k.fam) monsterDown(run, tgt);
@@ -1898,6 +1905,8 @@ function hurt(run, src, tgt, amount, kind){
       if (run.lad){ ladderDown(run, tgt, lApi(run)); if (tgt.lt) ladderLtDown(run, tgt, lApi(run)); }
       if (tgt.boss){ logLine(run, `${tgt.name} falls. ${The(run.name)} goes quiet.`, 'gold'); run.state = 'won'; run.endT = 3; }
     } else if (tgt.team === 0 && saveFall(run, tgt, dmg, src)){
+    } else if (has(tgt, 'emberheart') && !tgt.emberRose){      // the Ember Heart (iq-m5-337e): once a contract its wearer rises at a fifth
+      tgt.emberRose = true; tgt.hp = Math.max(1, Math.round(tgt.maxHp*EMBER_HEART)); run.events.push({type: 'heal', x: tgt.x, y: tgt.y, n: tgt.hp, id: tgt.id}); run.events.push({type: 'ltsig', key: 'rise', fx: ['elburst'], id: tgt.id, x: tgt.x, y: tgt.y, el: 'fire'}); logLine(run, `The Ember Heart flares and ${tgt.name} rises out of the fire.`, 'gold'); moodEvent(run, 'near_death', tgt); note(run, 'hurt', {who: tgt});
     } else if (has(tgt, 'hollowmere') && !tgt.spared){
       tgt.spared = true; tgt.hp = Math.round(tgt.maxHp*.3); run.events.push({type: 'heal', x: tgt.x, y: tgt.y, n: tgt.hp, id: tgt.id}); logLine(run, `The Heart of Hollowmere keeps ${tgt.name} on their feet.`, 'gold'); moodEvent(run, 'near_death', tgt); note(run, 'hurt', {who: tgt});
     } else {
@@ -2213,6 +2222,7 @@ function heroAct(run, h, foesNear){
   if (interruptStep(run, h, foesNear)) return true;
   let pool = foesNear.filter(f => !f.immune);
   if (!pool.length) pool = foesNear;
+  { const up = pool.filter(f => !(f.ashT > run.t) || (h.target === f && dist(h, f) < 1.8)); if (up.length) pool = up; }      // an Emberling lying in its ash is easy to miss: only the one already on it, close by, strikes it again (iq-m5-337e)
   // bone cages first, for anyone who has noticed one
   const cage = pool.find(f => f.kind === 'cage' && noticed(run, h, f, 'prison'));
   // a bulwarked boss bites whoever hits it: those who read it hold off
@@ -2449,7 +2459,7 @@ function rareCast(run, h, q, X, P, inReach){
       const dx = tgt.x - h.x, dy = tgt.y - h.y, L = Math.hypot(dx, dy) || 1, ux = dx/L, uy = dy/L;
       const hit = near.filter(f => { const px = f.x - h.x, py = f.y - h.y, al = px*ux + py*uy; return al > 0 && al <= (q.len || 5) && Math.abs(px*uy - py*ux) < .8; });
       if (hit.length < (great(tgt) ? 1 : 2)) return false; const dm = blow()*P;
-      for (const f of hit){ const arm = q.pierce ? Math.min(.6, KF(f).armour || 0) : 0; hurt(run, h, f, dm/(1 - arm), q.burn ? 'fire' : kindOf); if (q.stun && f.alive){ f.stunT = t + (great(f) ? q.stun*.3 : q.stun); bitterMark(run, h, f, f.stunT); } if (q.burn && f.alive){ f.dots = f.dots || []; f.dots.push({dps: dm*.3/q.burn, until: t + q.burn, src: h.id}); } } return true; }      /* (Daybreak burns on, iq-m5-319) */
+      for (const f of hit){ const arm = q.pierce ? Math.min(.6, KF(f).armour || 0) : 0; hurt(run, h, f, dm/(1 - arm), q.burn ? 'fire' : kindOf); if (q.stun && f.alive){ f.stunT = t + (great(f) ? q.stun*.3 : q.stun); bitterMark(run, h, f, f.stunT); } if (q.burn && f.alive){ f.dots = f.dots || []; f.dots.push({dps: dm*.3/q.burn, until: t + q.burn*(has(h, 'pinion') ? PINION.dots : 1), src: h.id}); } } return true; }      /* (Daybreak burns on, iq-m5-319) */
     case 'judge': {      // the paladin's Hammer of Judgement (iq-m5-137): the mightiest foe in sight (a master, a lieutenant, a champion, else the strongest), struck and laid open to everyone's blows
       const might = f => (f.kit ? 4 : 0) + (f.boss || f.lt ? 3 : 0) + (f.elite || f.rank === 'champion' ? 2 : 0) + f.hp/Math.max(1, f.maxHp);
       const J = near.filter(f => seen(f, q.reach || 6)).sort((a, b) => might(b) - might(a) || b.hp - a.hp)[0];
@@ -2476,7 +2486,7 @@ function rareCast(run, h, q, X, P, inReach){
       const holy = !!q.holy, cx = holy ? h.x : tgt && tgt.x, cy = holy ? h.y : tgt && tgt.y;
       if (holy ? !(hurtAllies.length >= 2 || crowd(h.x, h.y, q.r || 2).length >= 3) : !(inReach && (crowd(tgt.x, tgt.y, q.r || 2).length >= 2 || great(tgt)))) return false;
       { const fl = !holy && kindOf === 'fire' && h.fk && h.fk.flame ? h.fk.flame : 0;      /* (Lingering Flame: her fires burn longer and hotter, iq-m5-319) */
-        (run.hzones = run.hzones || []).push({x: cx, y: cy, r: q.r || 2, until: t + (q.dur || 5) + (fl ? 1 : 0), next: t, dm: (holy ? blow()*T.dmg*q.rm*(q.burnK || .4) : blow()*P)*(1 + fl), hp: holy ? heal()*P : 0, src: h.id, kind: holy ? 'fire' : kindOf, sid: q.id}); } return true; }
+        (run.hzones = run.hzones || []).push({x: cx, y: cy, r: q.r || 2, until: t + (q.dur || 5) + (fl ? 1 : 0) + (!holy && kindOf === 'fire' && has(h, 'pinion') ? PINION.longer : 0), next: t, dm: (holy ? blow()*T.dmg*q.rm*(q.burnK || .4) : blow()*P)*(1 + fl), hp: holy ? heal()*P : 0, src: h.id, kind: holy ? 'fire' : kindOf, sid: q.id}); } return true; }
     case 'spirits': { if (near.length < 2 && !near.some(great)) return false; const W = h.fk && h.fk.wild && !q.images ? h.fk.wild : 0; h.spirits = {until: t + (q.dur || 10) + (W ? 2 : 0), next: t + .4, dm: blow()*P*(1 + W), sid: q.id, images: !!q.images};      /* (Bond of the Wild, iq-m5-319) */
       if (q.draw) for (const f of near) if (f.target === h && dist(f, h) < 5 && !great(f)){ f.target = null; f.taunt = 0; f.stunT = Math.max(f.stunT || 0, t + .5); }      /* (False Faces: the foes on her turn to the images, iq-m5-319) */
       return true; }
@@ -2565,6 +2575,7 @@ function foeAct(run, f){
   if (f.kind === 'cage'){ cageStep(run, f); return; }
   if (f.rush && rushStep(run, f)) return;                                  /* a master's rush, run for real (14 Nov) */
   if (f.stunT && f.stunT > run.t) return;                                  // snared or staggered by a skill
+  if (f.ashT){ if (run.t < f.ashT){ f.still = 'an Emberling in its ash, rising'; f.stillT = run.t; return; } f.ashT = 0; f.hp = Math.max(1, Math.round(f.maxHp*EMBERLING.rise)); run.events.push({type: 'heal', x: f.x, y: f.y, n: f.hp, id: f.id}); run.events.push({type: 'ltsig', key: 'rise', fx: ['elburst'], id: f.id, x: f.x, y: f.y, el: 'fire'}); }      // an Emberling rising from its ash (iq-m5-337e)
   const k = KF(f); f.cd -= DT; f.cd2 -= DT; f.taunt -= DT;
   if (f.thornsDue >= 1){ const n = f.thornsDue; f.thornsDue = 0; hurt(run, null, f, n, 'thorns'); if (!f.alive) return; }
   let heroes = standing(run); if (!heroes.length) return;
@@ -3049,6 +3060,7 @@ function zoneStep(run){
       if (z.t <= 0){ if (z.follow){ const v = heroes.find(q => q.id === z.follow); if (v) hurt(run, null, v, v.maxHp*z.selfPct, 'mech'); }
         for (const h of heroes) if (inZone(z, h) && h.id !== z.follow){ run.events.push({type: 'mechhit', kind: z.kind, id: h.id, noticed: noticed(run, h, z, zm(z))}); h.mistakes = (h.mistakes || 0) + 1; teach(run, h, zm(z), 1); hurt(run, null, h, h.maxHp*z.pct*save(run, h, zm(z), z.big ? 17 : 15), 'mech'); }
         for (const h of heroes) if (dist(h, z) < 8) teach(run, h, zm(z), z.follow === h.id ? 1 : .34);
+        if (z.dim) for (const h of heroes) if (inZone(z, h)) h.dimT = run.t + z.dim;      // the phoenix's Ash Wings dim the sight of those it caught (iq-m5-337e)
         run.events.push({type: 'zone_hit', id: z.id, x: z.x, y: z.y, kind: z.kind, fx: z.fx});
         if (z.ash){ z.ashT = z.ash; z.ash = true; z.pct = 0; } else z.done = true; } }
     else if (z.ash === true){ z.ashT -= DT; if (z.ashT <= 0) z.done = true;

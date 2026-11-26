@@ -33,7 +33,8 @@ import { kindFor } from './forge.js';
 import { waysTo, setWay, huntTripOf, homeFrom } from './squadway.js';      // squads from wherever they are (iq-m5-332)
 import { REGIONS, PLACES, placeById, nearRegion } from './world.js';
 import { priceScale } from './town.js';
-import { KINDS, TIERS, NEIGHBOURS, NORTH, kindsOf, CLS_ANSWER, PRIZES } from './beastdata.js';
+import { KINDS, TIERS, NEIGHBOURS, NORTH, kindsOf, spawnKinds, CLS_ANSWER, PRIZES } from './beastdata.js';
+import { PHOENIX, fixPhx, phxFell, nestOf, riseDue, firstMay, isPhx, homesOf, NEST_WORDS } from './phoenix.js';      // the phoenix, a fire beast that does not stay dead (iq-m5-337e)
 import { MOVES } from './beastfight.js';
 import { resolveScene } from './run.js';
 import { partyOf, charterOf, woundOf } from './placescenes.js';
@@ -94,7 +95,7 @@ const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day
 const logB = (g, text) => { const B = fixBeasts(g); B.log.push({day: dayNo(g), text}); if (B.log.length > 24) B.log.splice(0, B.log.length - 24); };
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1), sn = n => String(n).replace(/^The /, 'the '), rgn = k => (REGIONS[k] ? REGIONS[k].name : 'the wilds').replace(/^The /, 'the ');
 const tierOpen = (g, tier) => rankIndex(g.realm.rank || 'F') >= rankIndex(TIERS[tier].rank);
-export const beastName = b => KINDS[b.kind].name + (b.learned ? (b.learned > 1 ? ', thrice-come' : ', come again') : '');
+export const beastName = b => isPhx(b.kind) ? (b.rise && b.kind === 'phoenix' ? KINDS[b.kind].name.replace(/^the /, 'the risen ') : KINDS[b.kind].name) : KINDS[b.kind].name + (b.learned ? (b.learned > 1 ? ', thrice-come' : ', come again') : '');
 
 /* ------------------------------------------------------------------ where it is */
 /* the places of a region (the lasting ones), and a haunt: the country a little way out from one of them */
@@ -123,9 +124,13 @@ export function beastsDay(g){
 }
 function pickTier(g, r){ const E = fixEnd(g); if (tierOpen(g, 'great') && !(E && E.bossSlain)) return 'great'; return tierOpen(g, 'elder') && r() < .65 ? 'elder' : 'lesser'; }
 function spawn(g, day, r){
-  const B = fixBeasts(g), tier = pickTier(g, r), P = B.pending && KINDS[B.pending] && KINDS[B.pending].tier !== 'great' && tierOpen(g, KINDS[B.pending].tier) ? B.pending : null;
-  const kind = P || (kinds => kinds.filter(k => k !== B.lastKind)[0] ? r.pick(kinds.filter(k => k !== B.lastKind)) : kinds[0])(kindsOf(tier)), K = KINDS[kind], kn = B.kinds[kind] || {};
-  const region = P ? r.pick(K.homes) : K.homes[0], H0 = haunt(region, r), t = g.clock || 0;
+  const B = fixBeasts(g), E0 = fixEnd(g), dragonDue = tierOpen(g, 'great') && !(E0 && E0.bossSlain);
+  if (!dragonDue && riseDue(B, day)) return phxRise(g, B, day, r);      // the phoenix's turn: it rises from its ash nest (iq-m5-337e)
+  const tier = pickTier(g, r), P = B.pending && KINDS[B.pending] && KINDS[B.pending].tier !== 'great' && !isPhx(B.pending) && tierOpen(g, KINDS[B.pending].tier) ? B.pending : null;
+  const pool = spawnKinds(tier).concat(tier === 'elder' && firstMay(B) && !nestOf(B) ? ['phoenix'] : []);      /* (the first phoenix comes once, in an elder's turn; after that only from its nest) */
+  const kind = P || (kinds => kinds.filter(k => k !== B.lastKind)[0] ? r.pick(kinds.filter(k => k !== B.lastKind)) : kinds[0])(pool), K = KINDS[kind], kn = B.kinds[kind] || {};
+  if (isPhx(kind)) fixPhx(B).seen++; else if (B.phx) B.phx.between++;      // (another beast's turn between two phoenixes)
+  const region = P ? r.pick(K.homes) : homesOf(K)[0], H0 = haunt(region, r), t = g.clock || 0;
   const b = {id: ++B.n, kind, tier: K.tier, born: day, region, since: day, stay: r.int(BEAST.stay[0], BEAST.stay[1]), next: day + r.int(BEAST.hop[0], BEAST.hop[1]), phase: 'roam', near: H0.near,
     from: H0.pt.slice(), to: H0.pt.slice(), t0: t, t1: t, trail: [H0.pt.slice()], burned: [], learned: P ? kn.learned || 1 : 0, answer: P ? kn.answer || null : null, remember: 0, tries: 0, passed: false, offered: 0};
   B.list.push(b); B.pending = null; B.lastKind = kind;
@@ -135,6 +140,7 @@ function spawn(g, day, r){
 function roamDay(g, b, day, r){
   const t = g.clock || 0;
   if (b.hunted || b.claim) return;      // brought to bay: it waits for the hunters (choice 10; a rival's hunt in the waiting room too, iq-m5-291)
+  if (isPhx(b.kind) && phxDay(g, b, day, r)) return;      // the phoenix grows into the Undying Flame, or the Flame burns down (iq-m5-337e)
   if (b.phase === 'journey'){ if (t < b.t1) return; b.phase = 'roam'; b.region = b.dest; b.since = day; b.stay = r.int(BEAST.stay[0], BEAST.stay[1]); b.next = day + r.int(BEAST.hop[0], BEAST.hop[1]); b.offered = 0;
     feed(g, `${cap(beastName(b))} has come into ${rgn(b.region)}, near ${(placeById(b.near) || {}).name || 'the roads'}.`, {beast: b.id, bad: true}); return; }
   // its haunt: a farmstead burned, now and then a village fallen on (watched from the realm card)
@@ -172,11 +178,13 @@ export function rivalKill(g, b, q, won, day, r, o){
   // a rival's kill: gone, and its kind will be back wiser (the next of it learns how this one fell); a kill the guild had a
   // hand in (the waiting room's hunt, o.helped) teaches its kind nothing it did not already know
   const B = fixBeasts(g), ans = CLS_ANSWER[lead.cls] || 'melee', kn = B.kinds[b.kind] || (B.kinds[b.kind] = {});
-  if (!o.helped){ kn.learned = Math.min(3, (kn.learned || 0) + 1); kn.answer = ans; kn.lost = (kn.lost || 0) + 1; }
-  b.gone = {day, by: q.name, rival: q.id}; B.pending = o.helped ? null : b.kind; B.next = day + r.int(BEAST.every[0], BEAST.every[1]); B.slain.push({day, kind: b.kind, name: KINDS[b.kind].name, by: q.name});
+  const phx = isPhx(b.kind);      // (the phoenix learns from every death in its own way, its nest: sim/phoenix.js, iq-m5-337e)
+  if (!o.helped && !phx){ kn.learned = Math.min(3, (kn.learned || 0) + 1); kn.answer = ans; kn.lost = (kn.lost || 0) + 1; }
+  const pt0 = beastPt(g, b); b.gone = {day, by: q.name, rival: q.id}; B.pending = o.helped || phx ? null : b.kind; B.next = day + r.int(BEAST.every[0], BEAST.every[1]); B.slain.push({day, kind: b.kind, name: KINDS[b.kind].name, by: q.name});
+  if (phx) phxFell(B, b, {day, pt: pt0, way: ans, by: q.name, warm: Math.max(PHOENIX.warm[0], B.next - day)});
   rivalHead(g, q, b, day);      // its head hangs in their hall, where a raid can take it (D6A, CG1)
   q.renown = (q.renown || 0) + Math.round(renownFor({grade: TIERS[b.tier].grade, floors: 1}, {won: true, floors: 1, stats: {}}, false)*BEAST.renown);
-  const t = `${q.name} have brought down ${nm} near ${(placeById(b.near) || {}).name || 'the roads'}.${o.helped ? '' : ' Its kind will not forget how it fell.'}`; rivalDeed(g, q, t, false); feed(g, t, {beast: b.id, bad: true}); logB(g, t); }
+  const t = `${q.name} have brought down ${nm} near ${(placeById(b.near) || {}).name || 'the roads'}.${phx ? ' Where it fell an ash nest smoulders, still warm.' : o.helped ? '' : ' Its kind will not forget how it fell.'}`; rivalDeed(g, q, t, false); feed(g, t, {beast: b.id, bad: true}); logB(g, t); }
 
 /* D6A (the collections design, signed off 17 Nov): a great beast a rival brings down leaves its head on that guild's hall's
    wall (q.trophies, a few at most), seen there when the warband raids it and carried home with the raid's takings
@@ -346,17 +354,20 @@ export function beastShare(g, b, names, heads, res, q){
   const PZ = PRIZES[b.kind], r = rng(hashSeed('beastprize', R.seed, b.id)), it = makeItem(r, Math.max(1, TIERS[b.tier].lv - 2), 4, 'leg', PZ ? {slot: PZ.slot, kind: PZ.kind} : null);
   it.name = PZ ? PZ.name : `${K.prize}'s ${it.base || it.name.split(' of ')[0]}`; it.beast = b.kind; if (g.nextItem != null) it.uid = 'i' + (g.nextItem++);
   goods(g, it, 'the hunt', x => addToStash(g, x));
-  fixVault(g); g.trophies.push({site: 'beast:' + b.id, name: `The head of ${K.name}, brought down near ${P ? P.name : 'its haunt'}`, grade: gr, day, look: K.look, beast: b.kind});
+  fixVault(g); g.trophies.push({site: 'beast:' + b.id, name: isPhx(b.kind) ? `The spread wings of ${K.name}, brought down near ${P ? P.name : 'its haunt'}` : `The head of ${K.name}, brought down near ${P ? P.name : 'its haunt'}`, grade: gr, day, look: K.look, beast: b.kind});
   for (const Pl of placesIn(b.region)){ const rec = g.life && g.life.places && g.life.places[Pl.id]; if (rec) addRegard(rec, b.tier === 'lesser' ? 6 : 10); }
-  b.gone = {day, by: 'you'}; B.slain.push(Object.assign({day, kind: b.kind, name: K.name, by: 'you', near: P ? P.name : null, names: names.slice(), with: q ? q.name : null}, b.learned ? {learned: b.learned} : {})); B.next = day + rng(hashSeed('beastnext', R.seed, day)).int(BEAST.every[0], BEAST.every[1]);
-  markDeed(g, 'beast_' + b.tier); if (b.learned) markDeed(g, 'beast_learned'); if (b.tier === 'elder'){ const C0 = fixCompany(g).members; rareDeed(g, names.filter(n => C0.includes(n)), ['elder']); }      /* (the deed of an elder beast felled, CG2) */ const F = fixFame(g); (F.beasts || (F.beasts = [])).push({day, name: K.name, near: P ? P.name : null, by: names.slice(0, 6)});
+  const pt0 = beastPt(g, b); b.gone = {day, by: 'you'}; B.slain.push(Object.assign({day, kind: b.kind, name: K.name, by: 'you', near: P ? P.name : null, names: names.slice(), with: q ? q.name : null}, b.learned ? {learned: b.learned} : {})); B.next = day + rng(hashSeed('beastnext', R.seed, day)).int(BEAST.every[0], BEAST.every[1]);
+  if (isPhx(b.kind)){ const top = (((res || {}).bt || {}).rank || {}).dealt || [], h0 = top.length ? g.heroes[top[0][0]] : null;      // the phoenix's ash nest, and its answer to the way it fell (iq-m5-337e)
+    phxFell(B, b, {day, pt: pt0, ours: true, way: h0 ? CLS_ANSWER[h0.cls] || 'melee' : null, by: 'you', warm: Math.max(PHOENIX.warm[0], B.next - day)}); markDeed(g, 'beast_phoenix'); if (b.kind === 'flame') markDeed(g, 'beast_flame'); }
+  if (b.kind !== 'flame') markDeed(g, 'beast_' + b.tier); if (b.learned && !isPhx(b.kind)) markDeed(g, 'beast_learned');      /* (the Undying Flame has its own deed; the great beast's stays the dragon's) */ if (b.tier === 'elder'){ const C0 = fixCompany(g).members; rareDeed(g, names.filter(n => C0.includes(n)), ['elder']); }      /* (the deed of an elder beast felled, CG2) */ const F = fixFame(g); (F.beasts || (F.beasts = [])).push({day, name: K.name, near: P ? P.name : null, by: names.slice(0, 6)});
   // the finds on its battlefield (CG1), only when the Company was in the fight (it carries them home in its pack): the
   // kind's curio once, and from an elder beast now and then a relic of the beasts' own (never sure), each from its own stream
   const co = names.some(n => fixCompany(g).members.includes(n)), finds = {};
   if (co){ const C = beastCurio(b.kind); if (C && findCurioId(g, C.id, b.near, names[0], `Taken on the battlefield where ${K.name} fell`)) finds.curio = C.name;
     if (b.tier === 'elder'){ const id = beastRelic(g, b.kind, rng(hashSeed('beastrelic', R.seed, b.id))); if (id){ relicFound(g, id, `Taken from ${K.name}`); finds.relic = id; } } }
   if (b.kind === 'dragon'){ const E = fixEnd(g); if (E) E.bossSlain = day; }
-  const t = `${cap(nm)} is dead, brought down near ${P ? P.name : 'its haunt'}! Its head goes to the hall, ${it.name} to the guild, and every town of ${rgn(b.region)} drinks to the «G».`;
+  const t = isPhx(b.kind) ? `${cap(nm)} falls in fire near ${P ? P.name : 'its haunt'}! Its wings go to the hall, ${it.name} to the guild, and every town of ${rgn(b.region)} drinks to the «G». Where it fell an ash nest smoulders, still warm.`
+    : `${cap(nm)} is dead, brought down near ${P ? P.name : 'its haunt'}! Its head goes to the hall, ${it.name} to the guild, and every town of ${rgn(b.region)} drinks to the «G».`;
   feed(g, t, {beast: b.id, good: true}); logB(g, t); if (finds.curio || finds.relic) B.finds = Object.assign({day, kind: b.kind}, finds); return {won: true, text: t, item: it, renown: rn, gold, finds}; }
 
 /* ------------------------------------------------------------------ giant bosses beyond a cleared dungeon (choice 12) */
@@ -437,13 +448,16 @@ export function giantWords(g){ const B = g.realm && g.realm.beasts, G = B && B.g
   const q = G.friend ? ((g.realm.rivals || {}).list || []).find(z => z.id === G.friend) : null;
   return {G, title: 'A GIANT BEYOND THE LAIR', text: `Past the lair of ${site ? sn(site.name) : 'the dungeon'}, in a hall the Company had not found, waits ${G.name.replace(/^The /, 'the ')}: far greater than the master it just slew. Who goes back in?`, def: G.def, squads: squadsFree(g).length, friend: q ? q.name : null}; }
 /* the beasts as the map draws them: where, its trail, its burned farms, the roads it shuts */
+/* the phoenix's ash nest on the realm map (view/beastmap.js; iq-m5-337e) */
+export function nestsOnMap(g){ const N = nestOf(g.realm && g.realm.beasts); if (!N) return []; return [{pt: N.pt, near: N.near, region: N.region, day: N.day, from: N.from, warm: true, name: NEST_WORDS.name}]; }
 export function beastsOnMap(g){ return liveBeasts(g).map(b => ({id: b.id, kind: b.kind, tier: b.tier, pt: beastPt(g, b), moving: onJourney(g, b) || (g.clock || 0) < b.t1, trail: b.trail.slice(), burned: b.burned.slice(), near: b.near, shut: shutNear(b), hunted: !!b.hunted, name: beastName(b)})); }
 /* a beast's card (the realm map's tap, view/beastsheet.js) */
 export function beastLines(g, b){ const K = KINDS[b.kind], P = placeById(b.near), day = dayNo(g), out = [];
   out.push(`${cap(K.what)}.`);
   out.push(onJourney(g, b) ? `On the move from ${rgn(b.region)} towards ${rgn(b.dest)}.` : `Haunting the country round ${P ? P.name : 'the roads'}, in ${rgn(b.region)}; the roads near it are shut.`);
   out.push(b.hunted ? 'The Company is hunting it.' : rivalsMay(g, b) ? 'Other guilds are hunting it too.' : `The guild has the first chance at it for about ${Math.max(1, BEAST.rivalAfter - (day - b.born))} more days.`);
-  if (b.learned) out.push('It has learned from the last of its kind to fall.'); if (b.remember) out.push('It remembers the Company.');
+  if (isPhx(b.kind)){ if (b.kind === 'phoenix' && tierOpen(g, 'great')) out.push('Left alone it will grow into the Undying Flame.'); if (b.kind === 'flame') out.push('No other guild can take it. Left alone long enough, it burns down into its nest.'); if (b.answer) out.push('It remembers how the last of it fell, and answers it.'); }
+  else if (b.learned) out.push('It has learned from the last of its kind to fall.'); if (b.remember) out.push('It remembers the Company.');
   return out; }
 /* the Party Finder's waiting room (8c, built with M6.3, sim/finder.js): the hook. A hunt the guild has taken up and a giant
    waiting beyond a lair, as the Finder will list them: what, where, when it sets out, who is coming (the Company, the
@@ -465,6 +479,9 @@ export function beastFaults(g){ const out = [], B = g.realm && g.realm.beasts; i
   for (const b of B.list){ if (b.gone){ if (!b.gone.by) out.push(`beast ${b.id} gone with nobody to have killed it`); continue; }
     if (!REGIONS[b.region]) out.push(`beast ${b.id} in no region`); if (!placeById(b.near)) out.push(`beast ${b.id} near no place`); const p = beastPt(g, b); if (!p || !isFinite(p[0]) || !isFinite(p[1])) out.push(`beast ${b.id} has no point`); }
   if (liveBeasts(g).length > 1) out.push('more than one beast roams at once');
+  if (B.list.filter(b => !b.gone && isPhx(b.kind)).length > 1) out.push('two phoenixes at once');      // (iq-m5-337e)
+  const N = nestOf(B); if (N){ if (!REGIONS[N.region]) out.push('the ash nest in no region'); if (!N.pt || !isFinite(N.pt[0]) || !isFinite(N.pt[1])) out.push('the ash nest has no point'); if (B.list.some(b => !b.gone && isPhx(b.kind))) out.push('a phoenix roams while its nest still waits'); }
+  for (const s of B.slain) if (s.kind === 'flame' && s.by !== 'you') out.push('the Undying Flame fell to a rival');
   return out; }
 export const BEAST_TIPS = {
   greatBeast: {title: 'Great beasts', forWhat: 'The realm\'s greatest hunts: a kill brings a great trophy, a piece in the legendary band, a deed and the towns\' thanks.', what: 'A world boss that roams the realm map from rank D: it haunts a region for about two weeks, shutting roads and burning farms, then travels to the next. It roams until someone kills it.',
@@ -485,3 +502,28 @@ export const BEAST_TIPS = {
     how: 'Nothing to do: the World Builder lays it out from where the beast is. Rangers and casters use the cover, the front holds the beast.', page: 'beasts'}};
 /* the moves' names, for the policing's words */
 export const MOVE_NAMES = Object.values(MOVES).map(m => m.name);
+
+/* ------------------------------------------------------------------ the phoenix's own days (iq-m5-337e, sim/phoenix.js) */
+/* it rises from its nest in its turn (spawn above): where it fell, remembering the way the last of it fell */
+function phxRise(g, B, day, r){
+  const P = fixPhx(B), N = P.nest, K = KINDS.phoenix, t = g.clock || 0, pt = N.pt.slice(), near = placeById(N.near) ? N.near : (nearestPlace(pt) || {id: 'town'}).id;
+  const b = {id: ++B.n, kind: 'phoenix', tier: K.tier, born: day, region: REGIONS[N.region] ? N.region : homesOf(K)[0], since: day, stay: r.int(BEAST.stay[0], BEAST.stay[1]), next: day + r.int(BEAST.hop[0], BEAST.hop[1]), phase: 'roam', near,
+    from: pt.slice(), to: pt.slice(), t0: t, t1: t, trail: [pt.slice()], burned: [], learned: P.answer ? 1 : 0, answer: P.answer || null, remember: 0, tries: 0, passed: false, offered: 0, rise: P.rises + 1};
+  B.list.push(b); P.nest = null; P.rises++; P.seen++; B.lastKind = 'phoenix';
+  const where = placeById(near), text = `Fire leaps out of the ash nest near ${where ? where.name : 'the roads'}: the phoenix has risen, a great bird of living fire${b.answer ? ', and it remembers how the last of it fell' : ''}. Roads close round it as it takes to the sky over ${rgn(b.region)}.`;
+  feed(g, text, {beast: b.id, bad: true}); logB(g, text); return b; }
+/* each day it roams: at rank S, left alone about two weeks, the grown bird becomes the Undying Flame; left alone about four
+   weeks more, the Flame burns down into its nest of its own accord (never a kill: no prize, no deed). True when it is gone */
+function phxDay(g, b, day, r){
+  const B = fixBeasts(g);
+  if (b.kind === 'phoenix' && tierOpen(g, 'great')){ if (b.sAt == null) b.sAt = day;
+    if (day - b.sAt >= PHOENIX.great){ b.kind = 'flame'; b.tier = 'great'; b.flameAt = day; b.offered = 0; b.passed = false;
+      const P = placeById(b.near), t = `Left alone in its fire, the phoenix near ${P ? P.name : 'the roads'} has grown into the Undying Flame: its wings as wide as a hall, its tail a river of flame. No other guild will dare it.`;
+      feed(g, t, {beast: b.id, bad: true}); logB(g, t); }
+    return false; }
+  if (b.kind === 'flame' && day - (b.flameAt == null ? day : b.flameAt) >= PHOENIX.burn){
+    const pt0 = beastPt(g, b); b.gone = {day, by: 'its own fire'}; B.next = day + r.int(BEAST.every[0], BEAST.every[1]);
+    phxFell(B, b, {day, pt: pt0, by: 'fire', warm: Math.max(PHOENIX.warm[0], B.next - day)});
+    const P = placeById(b.near), t = `The Undying Flame near ${P ? P.name : 'the roads'} burns down into itself at last, and only an ash nest is left, still warm.`;
+    feed(g, t, {beast: b.id}); logB(g, t); return true; }
+  return false; }

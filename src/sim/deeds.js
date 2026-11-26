@@ -40,7 +40,7 @@ const record = g => (war(g).record || []).filter(Boolean);
 const recs = (g, k) => record(g).filter(e => e.kind === k);
 const warLog = g => (war(g).log || []).filter(l => l && l.ours);
 const slainByUs = g => (((g.realm && g.realm.beasts) || {}).slain || []).filter(s => s && s.by === 'you');
-const killedAll = (g, tier) => { const K = BEAST_KINDS, mine = new Set(slainByUs(g).map(s => s.kind)); return Object.keys(K).filter(k => K[k].tier === tier).every(k => mine.has(k)); };
+const killedAll = (g, tier) => { const K = BEAST_KINDS, mine = new Set(slainByUs(g).map(s => s.kind)); return Object.keys(K).filter(k => K[k].tier === tier && !K[k].phoenix).every(k => mine.has(k)); };      /* (the phoenix has deeds of its own, iq-m5-337e) */
 const tog = g => (g.realm && g.realm.together) || {};
 const shared = (g, k) => recs(g, k).concat(((tog(g).log) || []).filter(e => e && e.record && e.record.kind === k).map(e => e.record));
 const ranks = g => ((g.fame && g.fame.ranks) || []).filter(Boolean);
@@ -110,6 +110,13 @@ export const DEEDS = [
     g => noted(g, 'beast_great')),
   D('beast_giant', 'beasts', 'A giant beyond the lair', 'The guild slew something far greater than a dungeon\'s master, in a hall beyond its lair.', 'From Grade V at rank B, a cleared dungeon sometimes hides a giant beyond its lair; a card asks who goes back in.', 'Some dungeons go deeper than their masters.',
     g => noted(g, 'beast_giant')),
+  /* the phoenix (iq-m5-337e, P10 A): brought down once, the Undying Flame brought down, and the phoenix in each of its forms */
+  D('beast_phoenix', 'beasts', 'The phoenix brought down', 'The guild brought down the phoenix, the fire bird that does not stay dead.', 'From rank B the phoenix roams the Cinder Reach and its neighbours. Hunt it when it comes near the Company and win the fight.', 'Something burning crosses the sky over the Cinder Reach.',
+    g => noted(g, 'beast_phoenix') || slainByUs(g).some(s => s.kind === 'phoenix' || s.kind === 'flame')),
+  D('beast_flame', 'beasts', 'The Undying Flame brought down', 'The guild brought down the Undying Flame, the phoenix grown old in its fire.', 'At rank S leave a grown phoenix alone about two weeks and it becomes the Undying Flame; hunt it with every hand you can call.', 'A phoenix left alone long enough becomes something greater.',
+    g => noted(g, 'beast_flame') || slainByUs(g).some(s => s.kind === 'flame')),
+  D('beast_phoenixes', 'beasts', 'The phoenix in each of its forms', 'The guild has brought down the phoenix as the grown bird and as the Undying Flame, each at least once.', 'Hunt the grown phoenix, and at rank S let one grow into the Undying Flame and hunt that too.', 'The phoenix has more than one form.',
+    g => ['phoenix', 'flame'].every(k => slainByUs(g).some(s => s.kind === k))),
   /* the Beasts chapter (CG1): every kind of a tier, one come again wiser, the Company's places in a great fight */
   D('beast_lessers', 'beasts', 'Every lesser beast brought down', 'The guild has brought down the Thornback, Greymaw and the Mirecoil, each at least once.', 'Hunt each of the lesser beasts when it roams near (from rank D): the Thornback, Greymaw and the Mirecoil.', 'Other lesser beasts roam the older lands.',
     g => killedAll(g, 'lesser')),

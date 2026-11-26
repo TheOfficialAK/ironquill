@@ -6547,3 +6547,68 @@ face-on art. Shots `node tools/shots337b.cjs <dir> [before|after] [port]`, `docs
 ## iq-m5-337c (work in progress, 26 Nov)
 - Done: rooms bare till built (view only): `view/hallrooms.js hangWalls` hangs nothing on a building not yet 'built' (a room, wing or the Master Emeritus's house being raised: its wall pieces showed at stages 3 and 4, when its back walls stand at the usual zoom); `view/hallmap.js` calls it for built buildings only; a new tier on a standing building keeps what it had. Held by `tools/police/build206.mjs` live (`bareFaults`: no wall piece, room furniture, rugs or straw inside a raising room or wing; a new tier keeps its wall pieces) and its canary `rooms bare till built` in `tools/police/canaries.mjs` (live check passes; on main's code it catches the forge, chapel, archive and library wing at stages 3 and 4).
 - Left: the fight plan check's two faults. (b) the doorway pull: under Careful with Hold the doorways at Grades III to VI every chokepoint plan that passes the weight bar comes as a 'hold' (the holder already standing in a passage when the fight is planned), never a pull from inside a room (17 holds, 2 nopassage, 1 close, 264 too small, 23 masters); the cause is still to find among 336h (through the door it opened), 336l and the 327 start beat, by bisecting with a probe like the one in the report. (a) the guard-between known entry past its expiry (work-m66, iq-m5-300) still to look at. Then determinism, the watchdog and the preflight tier.
+## iq-m5-337e: the phoenix, a fire beast, the sim (26 Nov, branch `work-337e`)
+The phoenix design signed off 26 Nov "as recommended" (`docs/designs/phoenix-design.html`: P1 C, P2 A, P3 A, P4 A, P5 A, P6 B,
+P7 A, P8 A, P9 A, P10 A, P12). Built into the great beasts; the art is stand-ins until the art build (list below).
+- The forms (`sim/beastdata.js KINDS.phoenix`, `KINDS.flame`): the grown Phoenix an elder beast (rank B, about Grade VI, hp 330,
+  dmg 22), the Undying Flame a great beast (rank S, Grade VIII, hp 470, dmg 24.5); both fire, winged, fought on the Eyrie.
+  `spawnKinds` keeps both out of the usual turn: the dragon stays the only great beast that spawns and the end game's mark.
+- The cycle (`src/sim/phoenix.js`, read by `sim/beasts.js`): the first phoenix comes once, in an elder's turn (it joins the
+  elder pool until it has been seen, so a live save meets it in its turn); every death (the guild's kill, a rival's, the
+  Flame burning down) leaves an ash nest where it fell (`B.phx.nest`, `phxFell`), on the realm map (`nestsOnMap`,
+  `view/beastmap.js drawNest`, a card `view/groupsheet.js` 'ashnest'); it rises (`phxRise`) at the first new beast's day
+  at least the nest's days on (three to five weeks, the beasts' own `B.next`) with `PHOENIX.between` 2 other beasts roamed
+  since (its turn among them: about one beast in three; the design said "then a grown phoenix rises", and with one between
+  the Steward's hunts made it every other beast), never before the dragon at rank S. It remembers every death (P6 B): one
+  answer to the way it last fell (the top hand's calling by `CLS_ANSWER`), the newest replacing the old (`b.answer`,
+  `b.learned` 1 at most). A rival's kill leaves a nest and no other kind waiting (`B.pending` untouched).
+- The Undying Flame (`phxDay`): a grown phoenix left unhunted `PHOENIX.great` 14 days at rank S becomes it (P4 A); never to a
+  rival (`rivalsMay` false for the great tier); left alone `PHOENIX.burn` 28 days more it burns down into its nest of its
+  own accord (no kill, no prize, no deed), so it never keeps the dragon waiting for good. The user to confirm the burn-down
+  (the design does not say what an unhunted great form does).
+- The fight (`sim/beastfight.js` MOVES `ashwings` (ring, dims sight `dim` 2.2 s), `emberdive` (spot, a dash, burning ground),
+  `haze` (Heat Haze, 3.6 paces, 7 s), `firestorm` (three waves on up to four heroes), `rebirth`; `PHX_FIGHT`): Rebirth from
+  flame once a fight at a fifth (`pyreTake` in `sim/run.js hurt`: the blow stopped at a fifth, four seconds in which blows
+  are the pyre's, counted, the rising a half less as the pyre is struck down to a quarter, `soak` .18 of its health); a
+  shot or spell from inside the haze goes wide half the time, a dimmed hero's three in ten (`goesWide`); rain, storm, snow or
+  sleet damp its fire moves by a tenth. The moves' drawings are the foes' book's stand-ins (stomp, gslam, elburst, rockfall,
+  shell).
+- Measured (`tools/beastfight277.mjs`, at level, the Eyrie, 12 runs, a wet day in three): the Phoenix 4 heroes 2/12, 6 10/12,
+  8 12/12, 12 12/12 (the gryphon 0/8, 7/8, 8/8); the Undying Flame 4 2/12, 6 5/12, 8 9/12, 12 12/12 (the dragon 0/8, 2/8,
+  7/8). The pyre came once in every fight that reached a fifth; it rose with .42 to .48 of its health.
+- Emberlings (P2 A; `sim/monsters.js B.ember`, `EMBER_SPEC`, `sim/trip.js contractOpts` through `emberRoster`): while a nest
+  is warm, in the fire dungeons (`fireSite`: the Ashen forge setting and the Cinder Reach's mines: Emberdeep, Coldiron,
+  Clinker, Sulphur, Emberforge, Brimstone, the Assay Vaults, the Slag Kings, the Black Pyre) from Grade III, the roster's
+  third slot; struck down one flares and lies in its ash two seconds (`f.ashT`), rising at a quarter unless struck again by
+  a hero meant for it (only the one already on it, close by: `run.js` heroAct's pool, `hurt`); about one in ten rose in a
+  roster of nothing but them. Phoenix down off one in three put out for good (`run.stats.down`, kept as
+  `g.materials.down`, outside `MATERIALS`: the forge's use of it is open, to propose).
+- Prizes (P9 A): the Phoenix Pinion (staff, `uq` 'pinion': fire zones 1.5 s longer, burns a third longer) and the Ember Heart
+  (amulet, 'emberheart': once a contract its wearer, struck down, rises at a fifth), through `items.js gearStats`.
+- Trophies, curios, deeds, fame (P10 A): `beast:phoenix` (its spread wings) and `beast:flame` modelled in
+  `view/trophyart.js`; curios `bc_phoenix`, `bc_flame` in the beasts' set; deeds `beast_phoenix`, `beast_flame`,
+  `beast_phoenixes` (each form), the elder tier deeds' "every elder beast" left to the four; the Undying Flame never marks
+  the dragon's `beast_great`; the Hall of Fame's line (`phoenix.js fameLine`, `fame6().phoenix`).
+- Tips `PHOENIX_TIPS` (phoenix, ashNest, emberling, undyingFlame, phoenixRebirth, phoenixDown), the handbook page `phoenix`;
+  talk: the talk bank's situation `phoenix` (FEATURES `iq-m5-337e`; five states, lines private), the moves' chronicle lines.
+- The Shatter hook (P1 C): `phoenix.js SHATTER`, `homesOf`: once a region `shatter` is on the map the bird's homes become the
+  Shatter, the Reach and the Fells.
+- Check `tools/police/phoenix337.mjs` (data, sim, live) and its canary.
+### The phoenix, art to draw (for the art build)
+Each name the code already asks for; set `art` to `want` in `sim/beastdata.js` (and `sprite` to `want` in `sim/monsters.js`)
+once drawn; `tools/police/phoenix337.mjs data` warns until then.
+- `ms_beast_ember`: the Emberling, a small long-tailed fire bird on the swarm's frame (stand-in `ms_beast_bats`), side-on, its
+  idle hop, flit, strike, the flare as it falls and its heap of ash.
+- `mgq_wb_phoenix`: the grown bird side-on on the birds' gait (stand-in `mgq_wb_gryphon`): stand, walk, hop, take off, fly,
+  land, strike; gold-cream body, red and orange flight feathers, flame on tail and crest flickering; its back `_bk`.
+- `mgq_wb_flame`: the Undying Flame at its own size, front and back (`_bk`), wings spread, the tail a river of flame (stand-in
+  `mgq_wb_dragon`).
+- `ic_wb_phoenix`, `ic_wb_flame`: the prizes' icons; `lf_` floor sprites for the Pinion (a staff tipped with a burning
+  feather) and the Ember Heart (an amulet with a coal); the curios' icons if the shared `pinion` and `cinder` shapes do not do.
+- The realm map: the bird in flight and at rest at the map's scale, and the ash nest `rm_ashnest` (stand-in drawn by
+  `view/beastmap.js drawNest`).
+- Spoor models for the Eyrie (stand-ins `eyrie`, `charbones`, `ashvent`): `pyrenest` (the nest of charred trunks),
+  `scorchperch`, `burnfeather`.
+- The moves' own drawings in `view/foefx.js FOE_FX`: Ash Wings' ring of ash, the Ember Dive's shadow and burst, the Heat Haze's
+  shimmer, the Firestorm's falling feathers, the pyre and the rising; the Emberling's flare and rise.
+- The trophy room: the Undying Flame's brazier with its ember that lights the room (P10 A).

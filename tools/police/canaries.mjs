@@ -232,6 +232,7 @@ export const CANARIES = [
   {name: 'fight endings', guards: 'live:fight endings: the foe leaves, the fallen helped up, nobody left idle (iq-m5-330c)', fn: async () => (await import('./end330c.mjs')).canary()},
   {name: 'the hunts', guards: 'sim:the beasts made usable: the card from anywhere, squads, a waiting room, the fights kept (iq-m5-330)', fn: async () => (await import('./hunts330.mjs')).canary()},
   {name: 'the great beasts', guards: 'sim:the great beasts over months: roaming, the card, rivals, the dragon (iq-m5-277)', fn: async () => (await import('./beasts277.mjs')).canary()},
+  {name: 'the phoenix', guards: 'sim:the phoenix: the nest, the rising, the Undying Flame, rivals, Emberlings (iq-m5-337e)', fn: async () => (await import('./phoenix337.mjs')).canary()},
   {name: 'the turning year', guards: 'data:the turning year: seasons, the feast calendar, themed seasons (M6.4)', fn: async () => (await import('./year301.mjs')).canary()},
   {name: 'hero stats', guards: 'data:hero stats: calling, level, gear, drilling; the checks only (M6.6)', fn: async () => (await import('./stats299.mjs')).canary()},
   {name: 'Hollow Rifts', guards: 'sim:Hollow Rifts over weeks at ranks D to A (M6.5)', fn: async () => (await import('./rifts298.mjs')).canary()},
