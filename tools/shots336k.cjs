@@ -21,16 +21,18 @@ const OUT = process.argv[2] || '/tmp/snow336k', PORT = process.argv[3] || '8765'
   const SET = {
     town: place => `q.hud.watchScene = false; g.realm.trip = Object.assign(g.realm.trip || {}, {phase: 'home', place: '${place}', party: Object.keys(g.heroes).slice(0, 4), carry: [], arrived: g.clock, readyAt: g.clock + 20*DAY});
       q.hud.open({k: 'town', place: '${place}'}); for (let i = 0; i < 240 && !(q.town && q.town.ready && q.town.place === '${place}' && q.hud.arriving == null); i++) await wait(250); q.town.cam = q.town.L.square.slice(); q.town.cam[1] += 3; await wait(600);`,
+    scene: () => `q.hud.modal = null; await q.testScene('pedlar', 1); q.hud.watchScene = true; await wait(1500);`,
     hall: () => `q.hud.watchScene = false; q.hud.modal = null; { const V = await import('/src/sim/vault.js'), R = V.fixVault(g); R.live = null; R.plan = null; R.protectUntil = 1e12; if (g.realm.cult) g.realm.cult.threat = 0; } q.hud.open({k: 'hallmap'}); await wait(800); const H = q.hall; for (let i = 0; i < 60 && !(H.L && H.closed); i++) await wait(150); const B = H.L.rooms.court || H.L.rooms.great; H.cam = [B.x + B.w/2, B.y + B.h/2 + 4]; await wait(600);`};
   const CASES = [];
   for (const [nm, surf, arg] of [['quarter', 'hall', null], ['greywater', 'town', 'town'], ['highmoor', 'town', 'highmoor'], ['hrimgard', 'town', 'hrimgard'], ['coldwater', 'town', 'coldwater']]){
-    CASES.push({name: `${nm}-day`, surf, arg, day: days.clear, hour: 11}, {name: `${nm}-dusk`, surf, arg, day: days.clear, hour: 17.7}, {name: `${nm}-drizzle`, surf, arg, day: days.drizzle, hour: 13}); }
+    CASES.push({name: `${nm}-day`, surf, arg, day: days.clear, hour: 11}, {name: `${nm}-dusk`, surf, arg, day: days.clear, hour: 19.4}, {name: `${nm}-drizzle`, surf, arg, day: days.drizzle, hour: 13}); }
+  CASES.push({name: 'scene-day', surf: 'scene', arg: null, day: days.clear, hour: 11}, {name: 'scene-drizzle', surf: 'scene', arg: null, day: days.drizzle, hour: 13});
   CASES.push({name: 'quarter-summer', surf: 'hall', arg: null, day: days.summer, hour: 11});
   const out = {};
   for (const C of CASES){ if (ONLY && !ONLY.some(o => C.name.startsWith(o))) continue;
-    const setup = C.surf === 'town' ? SET.town(C.arg) : SET.hall();
+    const setup = C.surf === 'town' ? SET.town(C.arg) : C.surf === 'scene' ? SET.scene() : SET.hall();
     try {
-      await p.evaluate(new Function(`return (async () => { const q = window.__iq, g = q.guild, DAY = 1800; ${wait} q.setSpeed(1); ${at(C.day, C.hour)} ${setup} ${at(C.day, C.hour)} q.zoom(1, '${C.surf === 'hall' ? 'hall' : 'town'}'); await wait(${+(process.env.WAITMS || 2600)}); })()`));
+      await p.evaluate(new Function(`return (async () => { const q = window.__iq, g = q.guild, DAY = 1800; ${wait} q.setSpeed(1); ${at(C.day, C.hour)} ${setup} ${at(C.day, C.hour)} q.zoom(1, '${C.surf}'); await wait(${+(process.env.WAITMS || 2600)}); })()`));
       const r = await p.evaluate(() => { const cv = window.__iq.worldCanvas, W = cv.width, H = cv.height, im = cv.getContext('2d').getImageData(Math.floor(W*.15), Math.floor(H*.3), Math.floor(W*.7), Math.floor(H*.4)).data;
         let s = 0, s2 = 0, n = 0, wh = 0; for (let i = 0; i < im.length; i += 4){ const v = im[i]*.299 + im[i + 1]*.587 + im[i + 2]*.114; s += v; s2 += v*v; n++; if (im[i] > 200 && im[i + 1] > 200 && im[i + 2] > 205) wh++; }
         const m = s/n; return {mean: +m.toFixed(1), sd: +Math.sqrt(s2/n - m*m).toFixed(1), white: +(wh/n*100).toFixed(1)}; });
