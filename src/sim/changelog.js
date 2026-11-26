@@ -4,10 +4,17 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
-  {v: 'iq-m5-335l', date: '25 Nov', lines: [
+  {v: 'iq-m5-335o', date: '26 Nov', lines: [
     'The trophy hall shows its trophies: heads along both back walls, plaques between, cases and stands down the middle.',
     'The finest hang nearest the door; the overflow fills the great hall, the hall of heroes and the gate before the chest.',
     'EVERY TROPHY on the trophy hall\'s page lists where each one hangs; tap one to see it there.',
+  ]},
+  {v: 'iq-m5-335n', date: '26 Nov', lines: [
+    'Master craftsmen take a quarter of their wage on days the forge has no work, and full pay when it has.',
+  ]},
+  {v: 'iq-m5-335m', date: '26 Nov', lines: [
+    'Quiet weeks only cool a pact: it sours and ends only when an ally\'s calls are turned down or left unanswered.',
+    'ALLIES says how to warm a pact, with SHARE A RUN to the waiting room.',
   ]},
   {v: 'iq-m5-335k', date: '25 Nov', lines: [
     'A room going up shows its work on its own page: days left, the bar, its objectives and what it brings.',
