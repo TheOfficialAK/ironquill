@@ -20,10 +20,10 @@ const proj = (x, y, z) => [(x - y)*16, (x + y)*8 - (z || 0)];
 /* ---------------------------------------------------------------- a head as the props' solids */
 /* the look's solids at scale s (trophy units: x right, y down, z out of its face), front +y, its middle at (ax, ay, az)
    (tiles, tiles, px). Returns the lowest z it reaches */
-export function headSolids(look, s, ax, ay, az, out){ let lo = 1e9;
+export function headSolids(look, s, ax, ay, az, out, dk){ let lo = 1e9; const sz = s*(dk || 1);      /* (dk: its depth out of its face, less than its width for a head mounted in relief on a wall) */
   for (const p of trophyParts(look)){ const m = p.glow ? trophyGlow(p.glow) : 'tr_' + (p.m || 'fur'), o = p.glow ? {noLine: true, noShadow: true} : null;
-    if (p.t === 'e'){ const [x, y, z] = p.c, [rx, ry, rz] = p.r; out.push(ell(ax + x*s/K, ay + z*s/K, az - y*s, rx*s/K, rz*s/K, ry*s, m, o)); lo = Math.min(lo, az - (y + ry)*s); continue; }
-    const P = p.pts.map(([x, y, z, r]) => [ax + x*s/K, ay + z*s/K, az - y*s, r*s]);
+    if (p.t === 'e'){ const [x, y, z] = p.c, [rx, ry, rz] = p.r; out.push(ell(ax + x*s/K, ay + z*sz/K, az - y*s, rx*s/K, rz*sz/K, ry*s, m, o)); lo = Math.min(lo, az - (y + ry)*s); continue; }
+    const P = p.pts.map(([x, y, z, r]) => [ax + x*s/K, ay + z*sz/K, az - y*s, r*s]);
     P.forEach((q, i) => { out.push(sph(q[0], q[1], q[2], Math.max(.3, q[3]), m, o)); lo = Math.min(lo, q[2] - q[3]); if (i) out.push(rod(P[i - 1].slice(0, 3), q.slice(0, 3), Math.max(.3, (P[i - 1][3] + q[3])/2), m, o)); }); }
   return lo; }
 /* the lowest point of a look at scale s (to seat it on a step or a tray) */
@@ -54,7 +54,7 @@ export function wallSolids(kind, look, o){ o = o || {}; const W = WALL[kind], S 
   if (!taken) S.push(box(.5 - pw/K, D*1.3, pb, .5 + pw/K, D*1.3 + .6/K, pb + ph, 'tr_brass', {noLine: true}));
   const hz = W.head, hy = D*1.4;
   if (taken) S.push(rod([.5, hy, hz + 1], [.5, hy + 2/K, hz + 1], .5, 'tr_iron'), rod([.5, hy + 2/K, hz + 1], [.5, hy + 2/K, hz - 1], .45, 'tr_iron'));
-  else headSolids(look, W.s, .5, hy + 1.2*W.s/K, hz, S);
+  else headSolids(look, W.s, .5, hy, hz, S, .6);
   return {solids: S, head: [.5, hy, hz], top: kind === 'roundel' ? 2*W.rz : W.H}; }
 /* ---------------------------------------------------------------- the standing pieces (front +y; one cell, 0 to 1) */
 const CASE = {ph: 9, top: 25, u: [.16, .84]};
@@ -63,17 +63,17 @@ const SHARD_AT = Array.from({length: 12}, (_, i) => [.27 + (i % 4)*.153, .3 + Ma
 const STEPS = [[.14, .86, .14, .4, 15], [.14, .86, .4, .63, 10], [.14, .86, .63, .86, 5]];
 function caseBody(S, velvet){ const [a, b] = CASE.u, p = CASE.ph, t = CASE.top, w = .035;
   S.push(box(a - .02, a - .02, 0, b + .02, b + .02, 1.6, 'oak'), box(a, a, 1.6, b, b, p, 'oak'), box(a - .015, a - .015, p - 1, b + .015, b + .015, p, 'oak', {noLine: true}), box(a + .04, a + .04, p, b - .04, b - .04, p + .6, velvet, {noLine: true}));
-  for (const [x, y] of [[a, a], [b - w, a], [a, b - w], [b - w, b - w]]) S.push(box(x, y, p, x + w, y + w, t, 'oak'));
-  S.push(box(a, a, t - 1.4, b, a + w, t, 'oak'), box(a, b - w, t - 1.4, b, b, t, 'oak'), box(a, a, t - 1.4, a + w, b, t, 'oak'), box(b - w, a, t - 1.4, b, b, t, 'oak')); }
+  for (const [x, y] of [[a, a], [b - w, a], [a, b - w], [b - w, b - w]]) S.push(box(x, y, p, x + w, y + w, t, 'oak', {noShadow: true}));
+  const nf = {noShadow: true}; S.push(box(a, a, t - 1.4, b, a + w, t, 'oak', nf), box(a, b - w, t - 1.4, b, b, t, 'oak', nf), box(a, a, t - 1.4, a + w, b, t, 'oak', nf), box(b - w, a, t - 1.4, b, b, t, 'oak', nf)); }
 /* a standing piece's solids: kind case, shards, stand, plinth, rack, chest; looks what it holds; its heads' middles */
 export function standSolids(kind, looks, o){ o = o || {}; const S = [], heads = [];
   const seat = (look, s, x, y, z) => { const lo = lowOf(look, s), hz = z - lo + .2; headSolids(look, s, x, y, hz, S); heads.push([x, y, hz]); };
-  if (kind === 'case'){ caseBody(S, 'tr_velvet'); looks.slice(0, 6).forEach((lk, i) => seat(lk, .44, CASE_HEADS[i][0], CASE_HEADS[i][1], CASE.ph + .6)); }
+  if (kind === 'case'){ caseBody(S, 'tr_velvet'); looks.slice(0, 6).forEach((lk, i) => seat(lk, .5, CASE_HEADS[i][0], CASE_HEADS[i][1], CASE.ph + .6)); }
   else if (kind === 'shards'){ caseBody(S, 'tr_midnight'); const n = o.n || looks.length; for (let i = 0; i < Math.min(12, n); i++) seat('rift:shard', .3, SHARD_AT[i][0], SHARD_AT[i][1], CASE.ph + .6);
     for (let k = 0; k < Math.min(10, n - 12); k++) S.push(sph(.27 + (k % 5)*.11, .76 - (k % 2)*.04, CASE.ph + 1, .9, ['tr_riftglass', 'tr_riftdark'][k % 2], {noShadow: true})); }      // the rest heaped in the tray's front
-  else if (kind === 'stand'){ STEPS.forEach(([u0, u1, v0, v1, h], i) => { S.push(box(u0, v0, 0, u1, v1, h, 'oak'), box(u0 - .012, v1 - .02, h - 1, u1 + .012, v1 + .01, h, 'oak', {noLine: true})); if (looks[i]) seat(looks[i], .78, (u0 + u1)/2, (v0 + v1)/2 + .02, h); }); }
+  else if (kind === 'stand'){ STEPS.forEach(([u0, u1, v0, v1, h], i) => { S.push(box(u0, v0, 0, u1, v1, h, 'oak'), box(u0 - .012, v1 - .02, h - 1, u1 + .012, v1 + .01, h, 'oak', {noLine: true})); if (looks[i]) seat(looks[i], .9, (u0 + u1)/2, (v0 + v1)/2 + .02, h); }); }
   else if (kind === 'plinth'){ S.push(box(.14, .14, 0, .86, .86, 2.2, 'stone'), box(.2, .2, 2.2, .8, .8, 8, 'stone'), box(.16, .16, 8, .84, .84, 9.8, 'stone'), box(.38, .8, 4, .62, .82, 6.2, 'tr_brass', {noLine: true}));
-    if (looks[0]) seat(looks[0], 1.5, .5, .5, 9.8); }
+    if (looks[0]) seat(looks[0], 1.2, .5, .5, 9.8); }
   else if (kind === 'rack'){ S.push(box(-.5, .44, 0, -.38, .56, 36, 'oak'), box(1.38, .44, 0, 1.5, .56, 36, 'oak'), box(-.56, .4, 0, -.32, .6, 2, 'oak'), box(1.32, .4, 0, 1.56, .6, 2, 'oak'), box(-.52, .42, 32, 1.52, .58, 35, 'oak'));
     looks.slice(0, 3).forEach((lk, i) => { const x = .5 + (i - 1)*.7, W0 = wallSolids('board', lk, {taken: o.taken && o.taken[i]}); for (const q of W0.solids) S.push(shiftSol(q, x - .5, .56, 15)); heads.push([x, .56 + W0.head[1], 15 + W0.head[2]]); }); }
   else if (kind === 'chest'){ S.push(box(.2, .3, 0, .8, .74, 8, 'oak'), box(.19, .29, 1.5, .81, .75, 2.4, 'iron', {noLine: true}), box(.19, .29, 6, .81, .75, 7, 'iron', {noLine: true}), box(.2, .24, 8, .8, .3, 17, 'oak'), box(.46, .72, 4, .54, .76, 6, 'tr_brass', {noLine: true}));      // the chest, its lid thrown back
