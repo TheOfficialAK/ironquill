@@ -6527,16 +6527,20 @@ fireplace and a grand round dining table". View only.
   the 90% bar kept; anyone who wanders off or stays out still fails it.
 - Shots `node tools/shots336m.cjs <dir> <before|after> <port>`, pairs under `docs/shots/house336m/`.
 
-## iq-m5-337b, trophies modelled in the room's own angle (work in progress, branch work-337b)
-Where it stands: the plan worked out, no code yet. The trophy heads are already solids (view/trophyart.js LOOKS, ray-cast
-face-on by castPixels); the plan is to turn those solids into view/propart.js solids (ell, rod, poly; trophy materials
-added to propart's MAT, glow materials per eye colour) and paint them with paintModel in the game's own iso camera:
-wall pieces (board, roundel, plaque, the great escutcheon) built as thin slabs on the wall's plane, front +y for the far
-wall and the gallery ('T', 'G'), turned a quarter (turnModel) for the west wall ('L'), no ground shadow, a soft shadow on
-the wall from the silhouette; standing pieces (case, tiered stand, shard case, the well's plinth, the great hall's rack)
-as whole models with their heads inside, turned to face the aisle (west line +x) or the door (east line, gallery, well:
-+y), the glass laid over as a translucent pane; the "+N MORE" text replaced by a heaped chest model whose tap opens
-TROPHIES and whose tip gives the count. New file planned: src/view/trophy3d.js (builders, a paint cache with a frame
-budget, the old art as a stand-in while painting), catalogue entries and SCALE rules for the new models, uses.js exempt.
-Left: all of it, then the checks (trophy335l, runs336b, hallrooms, flat216, world scale and catalogue), shots
-docs/shots/trophy337b/, tools/hallperf168.cjs before and after, the preflight tier.
+## iq-m5-337b, trophies modelled in the room's own angle (branch work-337b)
+The user, looking at the tier IV trophy hall: "is it funny that its isometric but its 2D trophy?". View only. The heads'
+solids (view/trophyart.js LOOKS) are now handed to the props' own ray-caster (view/propart.js paintModel) in the game's
+iso camera (src/view/trophy3d.js): `headSolids` turns each ellipsoid and chain into propart ell, sph and rod solids in the
+trophies' own ramps (propart MAT `tr_*`, eyes lit from within by `trophyGlow`); `wallSolids` lays the shield board, the
+roundel, the plaque and the great escutcheon (rim, studs, laurel and plate by tier) as slabs on the wall's plane, front +y
+on the far wall and the gallery's front, a quarter turned on the west wall, the head in relief (its depth .6 of its width),
+a soft shadow down the wall (none on the floor); `standSolids` builds the glass case (the glass a faint pane laid over), the
+tiered stand, the shard case (twelve upright, the rest heaped in the tray), the well's plinth, the great hall's rack and
+the chest whole with their trophies on them; floor pieces face the aisle from its west line and the door from its east
+(never a back to the eye: `face` in view/hallmap.js trophiesNow). Painted once per looks and turn (PixelLru 2.5 M px),
+5 ms of painting a frame at most, the old face-on art standing in meanwhile. The "N MORE" over the room is gone: the chest
+is heaped with trophies, its tap opens TROPHIES and its tip (`trophyChest`, `trophyChestTip`) says how many it holds.
+Ten models catalogued (trophyboard, trophyroundel, trophyplaque, trophygreat `hung`; trophycase, trophystand, shardcase,
+trophyplinth, trophyrack, trophychest), SCALE rules and uses.js exemptions. The TROPHIES sheet and the trophy card keep the
+face-on art. Shots `node tools/shots337b.cjs <dir> [before|after] [port]`, `docs/shots/trophy337b/`; frame times
+`TROPHIES=120 node tools/hallperf168.cjs <port>` (trophy hall still, pan, 2.4x).
