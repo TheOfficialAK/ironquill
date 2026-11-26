@@ -98,12 +98,28 @@ export function hostJoint(g, siteId){
   return null; }
 /* once a day: an ally (or a friendly guild) posts a joint run of its own, from rank C */
 export function roomDay(g){
-  if (!togetherOpen(g, 'joint')) return; const T = fixTogether(g); if (T.room.some(L => L.k === 'joint' && L.host !== 'us')) return;
+  if (!togetherOpen(g, 'joint')) return; const T = fixTogether(g); boardDay(g, T); if (T.room.some(L => L.k === 'joint' && L.host !== 'us' && !L.board)) return;      /* (the board's calls, below, never stop an ally's own, iq-m5-337a) */
   const r = rng(hashSeed('jointpost', g.realm.seed, dayNo(g))); if (r() >= ROOM.joint.p) return;
   const sites = jointSites(g, 6); if (!sites.length) return; const s = sites[r.int(0, sites.length - 1)], q = partnerFor(g, s); if (!q) return;
   const t = g.clock || 0, L = {n: ++T.n, k: 'joint', host: q.id, name: q.name, col: col(q), site: s.id, at: s.id, sets: t + r.int(ROOM.joint.sets[0], ROOM.joint.sets[1])*HOUR, grade: s.grade, lv: s.level, heroes: allyParty(g, q, 4), ours: {company: false, squads: [], sent: []}, made: t};
   T.room.push(L); trim(g);
   feed(g, `${q.name} post a joint run at ${s.name} in the Party Finder's waiting room: they set out in about ${Math.round((L.sets - t)/HOUR)} hours and would welcome the «G» beside them.`, {rival: q.id, col: col(q), room: L.n}); }
+
+/* the living board (iq-m5-337a, the user's P3, A): any guild that counts the guild Neutral or better (never a Rival or a
+   Nemesis, never the Cult) may post a joint run of its own, a few a week across the realm, on a stream of its own. Kept
+   few (BOARD.most) and never pushing a hunt out of the room; nothing on the realm map (the crowd budget holds); unjoined,
+   it simply sets out without the guild */
+export const BOARD = {p: .4, most: 3, stand: -20, sets: [18, 40], lv: 8};
+export const mayPost = q => !!q && q.alive && !q.cult && (q.stand || 0) >= BOARD.stand && (q.heroes || []).length >= 3;
+function boardDay(g, T){
+  if (T.room.filter(L => L.board).length >= BOARD.most || T.room.length > ROOM.keep - 3) return;
+  const r = rng(hashSeed('callboard', g.realm.seed, dayNo(g))); if (r() >= BOARD.p) return;
+  const sites = jointSites(g, 8); if (!sites.length) return; const s = sites[r.int(0, sites.length - 1)], t = g.clock || 0;
+  const C = rivals(g).filter(q => mayPost(q) && !isAlly(g, q.id) && (!q.trip || q.trip.end < t + 6*HOUR) && Math.abs(avgLv(q) - (s.level || 1)) <= BOARD.lv && !T.room.some(L => L.host === q.id)).sort((a, b) => a.id - b.id);
+  if (!C.length) return; const q = C[r.int(0, C.length - 1)];
+  const L = {n: 1e6 + (T.bn = (T.bn || 0) + 1), k: 'joint', host: q.id, name: q.name, col: col(q), site: s.id, at: s.id, sets: t + r.int(BOARD.sets[0], BOARD.sets[1])*HOUR, grade: s.grade, lv: s.level, heroes: allyParty(g, q, 4), ours: {company: false, squads: [], sent: []}, made: t, board: true};
+  T.room.push(L);      /* (its own numbers, so the room's other listings keep theirs and their dice) */
+  feed(g, `${q.name} post a call in the Party Finder's waiting room: a joint run at ${s.name}, setting out in about ${Math.round((L.sets - t)/HOUR)} hours, any guild welcome.`, {rival: q.id, col: col(q), room: L.n, call: true}); }
 
 /* ------------------------------------------------------------------ joining */
 /* why the Company cannot join a listing now (null when it can) */

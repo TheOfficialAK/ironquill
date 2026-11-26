@@ -36,6 +36,14 @@ export async function sim(cheat){
   { const {T} = await withCall('ask'); if (cheat !== 'ask' && (T.said || []).length) err('Under ASK ME the Steward answered a call.'); if (cheat === 'ask' && !(T.said || []).length) err('Under ASK ME the Steward answered a call.'); }
   { const {T} = await withCall('steward'); const s = (T.said || [])[0]; if (!s) err('Under THE STEWARD\'S CALL an ally\'s call was not answered.'); else if (!s.why) err('The Steward\'s answer gives no reason.'); }
   { const {T} = await withCall('steward', {hurt: true}); const s = (T.said || [])[0]; if (s && s.yes) err('The Steward sent the Company on a call with one of it wounded.'); }
+  // P3: calls posted only by guilds Neutral or better
+  { const WR = await imp('src/sim/waitroom.js'), TG = await imp('src/sim/together.js'), {newGuild} = await imp('src/sim/guild.js'), {freshRivals} = await imp('src/sim/rivals.js');
+    const g = newGuild(); g.realm.rank = 'C'; freshRivals(g.realm); g.realm.rivals.list.forEach((q, i) => { q.stand = [-70, -40, 0, 30][i % 4]; q.trip = null; for (const h of q.heroes) h.lv = 1; });
+    const p0 = WR.BOARD.p; WR.BOARD.p = cheat === 'post' ? 1 : 1; let posted = 0;
+    try { for (let d = 0; d < 30; d++){ g.clock += 1800; WR.roomDay(g); const T = TG.fixTogether(g);
+      for (const L of T.room.filter(L => L.board)){ posted++; const q = g.realm.rivals.list.find(z => z.id === L.host); if (cheat === 'post') q.stand = -50; if (!q || (q.stand || 0) < WR.BOARD.stand) err(`A call was posted by ${q ? q.name : 'a guild'} that counts the guild a Rival or a Nemesis.`); }
+      T.room = T.room.filter(L => !L.board); } } finally { WR.BOARD.p = p0; }
+    out.push(F('info', AREA, `Board calls posted over 30 days with the chance lifted: ${posted}.`, AT)); }
   // joint raids: only from rank C, warned a day ahead, never over another plan, the raiders' share in a band
   { const M = await imp('tools/jointraid337.mjs'); const p0 = V.JOINT_RAID.rank; if (cheat === 'rankD') V.JOINT_RAID.rank = 'D';
     try { const {newGuild} = await imp('src/sim/guild.js'), {freshRivals} = await imp('src/sim/rivals.js');
@@ -47,6 +55,6 @@ export async function sim(cheat){
     if (m.raids && (m.share < 0 || m.share > .5)) err(`The raiders won ${Math.round(100*m.share)}% of joint raids, outside the band (at most a half).`);
     out.push(F('info', AREA, `Joint raids measured: ${m.raids} fought, the raiders won ${m.lost} (${Math.round(100*m.share)}%).`, AT)); }
   return out; }
-export async function canary(){ const a = await sim('ask'), b = await sim('rankD');
-  return [a.some(f => f.sev === 'error' && /ASK ME/.test(f.text)), b.some(f => f.sev === 'error' && /below rank C/.test(f.text))].every(Boolean); }
+export async function canary(){ const a = await sim('ask'), b = await sim('rankD'), c = await sim('post');
+  return [a.some(f => f.sev === 'error' && /ASK ME/.test(f.text)), b.some(f => f.sev === 'error' && /below rank C/.test(f.text)), c.some(f => f.sev === 'error' && /Rival or a Nemesis/.test(f.text))].every(Boolean); }
 if (import.meta.url === `file://${process.argv[1]}`) (async () => { const r = (await data()).concat(await sim()); for (const f of r) console.log(f.sev.padEnd(5), f.text); console.log('canary caught:', await canary()); process.exit(r.some(f => f.sev === 'error') ? 1 : 0); })();
