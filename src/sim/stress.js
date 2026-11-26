@@ -132,12 +132,22 @@ export function stressEvent(run, kind, who){
 }
 /* the check of nerve: HOLDS FIRM, SHAKEN or FINDS COURAGE (a virtue). At most STRESS.nerve.per a hero a contract;
    past that the stress sits at the top until it is let out */
+/* iq-m5-336e: Brann's Rallying Voice. While he stands, friends hold firmer at a check of nerve, and a shaken friend
+   within his reach steadies after a while beside him */
+export const RALLY = {shaken: .06, courage: .02, reach: 6, steady: 25};
+const rallier = run => run.heroes.find(q => !q.dead && !q.downed && hasTrait(q, 'rallying'));
+const rallied = (run, h) => { const L = rallier(run); return !!L && L !== h; };
+export function rallyTick(run, dt){ if (!run.stressOn) return; const L = rallier(run); if (!L) return;
+  for (const h of run.heroes){ if (!h.shaken || h.dead || h.downed || h === L) continue; if (Math.hypot(h.x - L.x, h.y - L.y) > RALLY.reach){ h.rallyT = 0; continue; }
+    h.rallyT = (h.rallyT || 0) + dt; if (h.rallyT < RALLY.steady) continue; h.shaken = false; h.rallyT = 0; run.events.push({type: 'nerve_end', id: h.id});
+    run.slog && run.slog(`${L.name}'s voice steadies ${h.name}.`, 'gold'); } }
 function nerveCheck(run, h){
   if (h.checks >= STRESS.nerve.per || run.calmTick === run.tick) return; h.checks++;
   const N = STRESS.nerve, r = run.nr();
   let c = N.courage + (hasTrait(h, 'brave') ? .05 : 0) + (hasTrait(h, 'pious') ? .03 : 0) - (hasTrait(h, 'superstitious') ? .05 : 0) + (honour(h, 'deathmark') ? .03 : 0);
   let s = N.shaken - (hasTrait(h, 'brave') ? .08 : 0) + (hasTrait(h, 'superstitious') ? .08 : 0) - (h.kept === 'steadfast' ? .1 : 0) + (h.fear && fearHere(run, h.fear) ? .08 : 0);
   { const wm = checkBonus(h, 'nerve'); s -= .04*wm; c += .02*wm; }
+  if (rallied(run, h)){ s -= RALLY.shaken; c += RALLY.courage; }
   if (h.loyal != null && !h.founder) s -= h.loyal >= 75 ? .03 : h.loyal <= 25 ? -.03 : 0;      // loyalty (sim/loyalty.js, M6.6): the devoted hold a little firmer      // a steady Will holds firmer (sim/herostats.js, M6.6 h1 A)
   c = Math.max(.1, Math.min(.4, c)); s = Math.max(.2, Math.min(.6, s));
   const out = r < c ? 'courage' : r < c + s ? 'shaken' : 'holds';
