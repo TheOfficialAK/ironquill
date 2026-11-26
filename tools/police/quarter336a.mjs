@@ -49,8 +49,9 @@ export async function check(){ const out = [], G = await imp('src/sim/guild.js')
   out.push(...await plotFaults(HG.ROOM_GROW));
   // each tier adds something seen from outside (ROOM_GROW, or the view's UP or the mass grammar for that tier)
   const BS = await import('fs').then(fs => fs.readFileSync(new URL('../../src/view/buildart.js', import.meta.url), 'utf8')), MS = await import('fs').then(fs => fs.readFileSync(new URL('../../src/world/masses.js', import.meta.url), 'utf8'));
-  for (const [id, G0] of Object.entries(HG.ROOM_GROW)){ const svc = id === 'great' ? 'g_great' : HG.PLAN[id].svc, up = [...BS.matchAll(new RegExp(`  ${svc}: \\{([^\\n]*)`, 'g'))].map(m => m[1]).join(' ');
-    for (let t = 2; t <= 5; t++){ const added = (G0.adds || []).some(a => a.t === t) || (G0.feet && G0.feet[t]) || (G0.door2 && G0.door2.t === t) || new RegExp(`\\b${t}: \\{`).test(up) || (id === 'great' && /g_great/.test(MS)) || (id === 'barracks' && t <= 5);
+  for (const [id, G0] of Object.entries(HG.ROOM_GROW)){ const svc = id === 'great' ? 'g_great' : (HG.PLAN[id] || {svc: 'g_' + id}).svc, up = [...BS.matchAll(new RegExp(`  ${svc}: \\{([^\\n]*)`, 'g'))].map(m => m[1]).join(' ');
+    const topT = id === 'great' || id === 'barracks' ? 5 : Math.min(5, H.maxTier(id));      /* (a room of fewer tiers, the Map Room's four: only its own, iq-m5-336b) */
+    for (let t = 2; t <= topT; t++){ const added = (G0.adds || []).some(a => a.t === t) || (G0.feet && G0.feet[t]) || (G0.door2 && G0.door2.t === t) || new RegExp(`\\b${t}: \\{`).test(up) || (id === 'great' && /g_great/.test(MS)) || (id === 'barracks' && t <= 5);
       if (!added) out.push(F('error', NAME, `${id}: tier ${t} adds nothing seen from outside.`, AT)); } }
   // the Quarter laid at sampled mixes of tiers: no two buildings on the same ground, every door walked to from the gate
   let seed = 336; const rnd = () => (seed = (seed*16807) % 2147483647)/2147483647;

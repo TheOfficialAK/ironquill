@@ -19,6 +19,7 @@ import { isGreat } from '../sim/vault.js';
    small: the finds a case keeps (laurels, the Games' prizes, a Rift's shard) */
 export function trophyClass(t){ const s = String((t && t.site) || ''), look = String((t && t.look) || '');
   if (isGreat(t)) return 'grand';
+  if (look === 'rift:shard') return 'shard';      // (iq-m5-336b: every Hollow Rift's shard in the one case kept for them)
   if (/^(laurel|games):/.test(s) || look === 'laurel' || /^rift:/.test(look)) return 'small';
   if (/^named:/.test(s) || (t.named && !/^legend:/.test(s))) return 'plaque';
   if (/^(hunt|legend):/.test(s) || (t.grade || 1) <= 2) return 'medium';
@@ -30,7 +31,8 @@ export const PREF = {
   large: ['board', 'stand', 'plaque', 'rail', 'case', 'grand'],
   medium: ['board', 'stand', 'plaque', 'rail', 'case', 'grand'],
   plaque: ['plaque', 'rail', 'stand', 'case', 'board', 'grand'],
-  small: ['case', 'plaque', 'rail', 'stand', 'board', 'grand']};
+  small: ['case', 'plaque', 'rail', 'stand', 'board', 'grand'],
+  shard: ['shards', 'case', 'plaque', 'stand', 'board', 'grand']};
 /* a stolen trophy leaves an empty hook: only on a board or a plaque of the trophy hall */
 const TAKEN_KINDS = new Set(['board', 'plaque', 'rail']);
 /* the rooms in the order they fill, and their names in the TROPHIES list */
@@ -39,6 +41,9 @@ export const PLACE_NAME = {hall: 'TROPHY HALL', great: 'THE GREAT HALL', heroes:
 /* the pieces down the middle of the trophy hall by its tier (two lines either side of the aisle), and what each holds */
 export const MIDDLE = [0, 4, 6, 8, 10, 10];
 export const HOLDS = {case: [0, 4, 4, 4, 4, 6], stand: [0, 3, 3, 3, 3, 3]};
+/* the shard case (iq-m5-336b; the user asked what the shards are): one glass case for every Hollow Rift's shard the guild
+   has, however many, in the trophy hall's middle line (SHARDS.show drawn in it in rows, the rest heaped in its tray) */
+export const SHARDS = {show: 12};
 /* the lifts (pixels above the floor at the wall) of a back wall's rows: boards two high, plaques three high */
 export const LIFT = {board: [16, 32], plaque: [10, 22, 34], great: 30, heroes: [20, 34], rail: 16, grand: 28};
 /* wall pieces of the great hall and the hall of heroes a trophy never takes the place of */
@@ -66,26 +71,30 @@ export function spotsOf(L, objs, tier, o){ o = o || {}; const out = [], d = L.d,
     return [ds.reduce((a, q) => a + q[0] + .5, 0)/ds.length, ds.reduce((a, q) => a + q[1] + .5, 0)/ds.length]; };
   const decoAt = new Map(); for (const q of d.deco || []) for (let k = 0; k < (q.span || 1); k++) decoAt.set((q.face === 'R' ? q.c : q.c + k) + ',' + (q.face === 'R' ? q.r + k : q.r), q);
   const T = R.trophy;
-  if (tier > 0 && T){ const door = doorOf('trophy'), dc = ((L.bld || []).find(b => b.id === 'trophy') || {}).doors || [], doorC = new Set(dc.map(q => q[0])), mid = dc.length ? Math.max(...dc.map(q => q[0])) : T.x + Math.floor(T.w/2);
-    const before = (c, r) => solidAt.get(r*W + c);
-    // the grand piece: the far (top) wall's middle, over the aisle
-    out.push({where: 'hall', kind: 'grand', x: mid, y: T.y + .04, lift: LIFT.grand, wall: 'T', cells: [mid - 2, mid - 1, mid, mid + 1]});
-    // the top wall either side of it (the far corner keeps its torch), the west wall from the back to the front (its front
-    // cell keeps its torch)
-    const torchT = T.x + T.w - 1, torchL = T.y + T.h - 1, topOk = c => c !== torchT && !(c >= mid - 2 && c <= mid + 1);
-    const left = [], right = []; for (let c = mid - 3; c >= T.x; c--) if (topOk(c)) left.push(c); for (let c = mid + 2; c < T.x + T.w; c++) if (topOk(c)) right.push(c);
-    const topO = {where: 'hall', wall: 'T', low: c => !!before(c, T.y), tall: c => before(c, T.y) === 'tall'};
-    for (const run of [left, right]) wallRun(out, run, c => [c + .5, T.y + .04], topO);
-    const west = []; for (let r = T.y; r < T.y + T.h; r++) if (r !== torchL) west.push(r);
+  if (tier > 0 && T){ const door = doorOf('trophy'), dc = ((L.bld || []).find(b => b.id === 'trophy') || {}).doors || [], mid = dc.length ? Math.max(...dc.map(q => q[0])) : T.x + Math.floor(T.w/2);
+    const before = (c, r) => solidAt.get(r*W + c), Gl = (T.quarters && T.quarters.gallery) || null, gh = Gl ? Gl.h : 0, lz = o.loftZ || 34;
+    /* nothing on the two front walls (iq-m5-336b, the user, 26 Nov: the south and east walls are cut down, out of the line of
+       sight): every trophy hangs on the two back walls, stands on the floor or, from tier IV, on the gallery */
+    // the top (far) wall: the grand piece over the aisle, boards either side (the far corner keeps its torch). From tier IV
+    // the gallery stands before it, and the grand piece and the boards hang on the gallery's front instead, over the
+    // room, as heads are hung on a minstrels' gallery (the wall behind it in its shadow)
+    const torchT = T.x + T.w - 1, torchL = T.y + T.h - 1, gy = Gl ? Gl.y + Gl.h - .04 : T.y + .04, gl = Gl ? lz - 3 : 0, gx = c => c !== (Gl && Gl.ladder ? Gl.ladder.x : -1);
+    out.push({where: 'hall', kind: 'grand', x: mid, y: gy, lift: Gl ? lz - 2 : LIFT.grand, wall: Gl ? 'G' : 'T', cells: [mid - 2, mid - 1, mid, mid + 1]});
+    { const topOk = c => c !== torchT && !(c >= mid - 2 && c <= mid + 1) && gx(c), left = [], right = []; for (let c = mid - 3; c >= T.x; c--) if (topOk(c)) left.push(c); for (let c = mid + 2; c < T.x + T.w; c++) if (topOk(c)) right.push(c);
+      const topO = Gl ? {where: 'hall', wall: 'G', boards: [gl], plaqueLifts: [gl + 2], low: () => false, tall: () => false} : {where: 'hall', wall: 'T', low: c => !!before(c, T.y), tall: c => before(c, T.y) === 'tall'};
+      for (const run of [left, right]) wallRun(out, run, c => [c + .5, gy], topO); }
+    // the west wall from the back to the front (its front cell keeps its torch; below the gallery from tier IV)
+    const west = []; for (let r = T.y + gh; r < T.y + T.h; r++) if (r !== torchL) west.push(r);
     wallRun(out, west, r => [T.x + .04, r + .5], {where: 'hall', wall: 'L', low: r => !!before(T.x, r), tall: r => before(T.x, r) === 'tall'});
-    // the low rail along the front walls (the south wall either side of the door, the east wall)
-    for (let c = T.x; c < T.x + T.w; c++) if (!doorC.has(c)) out.push({where: 'hall', kind: 'rail', x: c + .5, y: T.y + T.h + .04, lift: LIFT.rail, wall: 'S', cells: [c]});
-    for (let r = T.y; r < T.y + T.h; r++) out.push({where: 'hall', kind: 'rail', x: T.x + T.w + .04, y: r + .5, lift: LIFT.rail, wall: 'E', cells: [r]});
-    // down the middle: two lines either side of the aisle, cases on alternate rows with tiered stands
-    const lc = [Math.min(...dc.map(q => q[0]).concat([mid])) - 2, mid + 2], order = [2, 3, 4, 1, 5], kindOf = k => k % 2 ? 'stand' : 'case', n = MIDDLE[Math.min(5, tier)], free = o.free || (() => true); let m = 0;
-    for (const k of order) for (const c of lc){ if (m >= n) break; const r = T.y + k; if (r >= T.y + T.h - 1 || c <= T.x || c >= T.x + T.w - 1 || solidAt.has(r*W + c) || !free(r*W + c)) continue;
-      const kind = kindOf(k); out.push({where: 'hall', kind, x: c + .5, y: r + .5, lift: 0, hold: HOLDS[kind][Math.min(5, tier)], cells: [c, r], floor: true}); m++; }
-    for (const s of out) if (s.where === 'hall') s.near = Math.hypot(s.x - door[0], s.y - door[1]); }
+    // the gallery's own: a tiered stand on its boards between its posts, back from its rail
+    if (Gl) for (let c = Gl.x + 2; c < Gl.x + Gl.w - 1; c += 3) out.push({where: 'hall', kind: 'stand', x: c + .5, y: Gl.y + .5, lift: lz, hold: HOLDS.stand[Math.min(5, tier)], cells: [c, Gl.y], gallery: true});
+    // down the middle: two lines either side of the aisle, cases on alternate rows with tiered stands, the shard case the
+    // first on the east line once the guild has a shard
+    const lc = [Math.min(...dc.map(q => q[0]).concat([mid])) - 2, mid + 2], order = [2, 3, 4, 1, 5], kindOf = k => k % 2 ? 'stand' : 'case', n = MIDDLE[Math.min(5, tier)], free = o.free || (() => true); let m = 0, sh = !!o.shards;
+    for (const k of order) for (const c of lc){ if (m >= n) break; const r = T.y + gh + k; if (r >= T.y + T.h - 1 || c <= T.x || c >= T.x + T.w - 1 || solidAt.has(r*W + c) || !free(r*W + c)) continue;
+      const kind = sh && c === lc[1] && kindOf(k) === 'case' ? 'shards' : kindOf(k); if (kind === 'shards') sh = false;
+      out.push({where: 'hall', kind, x: c + .5, y: r + .5, lift: 0, hold: kind === 'shards' ? 1e6 : HOLDS[kind][Math.min(5, tier)], cells: [c, r], floor: true}); m++; }
+    for (const s of out) if (s.where === 'hall') s.near = Math.hypot(s.x - door[0], s.y - (s.gallery ? door[1] + 3 : door[1])); }
   else if (o.rack) out.push(Object.assign({where: 'great', kind: 'rack', hold: 3, near: 0, floor: true}, o.rack));
   // the great hall's back walls (once it is no ruin), the hall of heroes' (once built), one board row high over the tables
   for (const [id, where, boards, pl] of [['great', 'great', [LIFT.great], [LIFT.great]], ['heroes', 'heroes', LIFT.heroes, [14, 26, 38]]]){ const G = R[id]; if (!G || G.state !== 'built' || (id === 'great' && cond < 1)) continue;
@@ -128,6 +137,9 @@ export function placeName(P, t){ if (t.taken) return P.at.has(trophyKey(t)) ? 'T
 /* how many each place holds now, for the list's head line */
 export function placeCounts(P){ const n = {}; for (const [, a] of P.at) n[a.spot.where] = (n[a.spot.where] || 0) + 1; n.chest = P.chest.length; return n; }
 export const TROPHY_PLACE_TIPS = {
+  shardCase: {title: 'The shard case', what: 'A shard kept from each Hollow Rift the guild cleared, all in one glass case in the trophy hall.',
+    forWhat: 'A record of every Rift the guild has closed: a Rift\'s heart-shard, from the hardest kind, hangs on a board of its own.',
+    how: 'Clear a Hollow Rift to add its shard. Raise the trophy hall to have the case at all; tap a shard in it for its story.'},
   trophyList: {title: 'Every trophy', what: 'Every trophy the guild holds and where it hangs: the trophy hall, the great hall, the hall of heroes, the gate or the chest.',
     forWhat: 'The finest go nearest the trophy hall\'s door; a great beast\'s or a giant\'s head is its grand piece on the far wall. Only what no wall, case or stand can hold waits in the chest.',
     how: 'Open it from TROPHIES on the HALL card. Tap a trophy for its story. Raise the trophy hall for more cases and stands down its middle; the great hall and the hall of heroes take the overflow.'}};

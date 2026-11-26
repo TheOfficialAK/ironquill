@@ -59,18 +59,23 @@ export async function data(){
 function judge(name, h, H, out, tally){
   const L = h.L, d = L.d, W = d.W, solid = new Set(), anything = new Set();
   for (const p of d.props){ const i = Math.floor(p.y)*W + Math.floor(p.x); anything.add(i); if (p.solid) solid.add(i); }
-  for (const o of [...(h.objs || []), ...(h.r3 || [])]) for (let y = o.y; y < o.y + (o.h || 1); y++) for (let x = o.x; x < o.x + (o.w || 1); x++){ anything.add(y*W + x); if (o.type !== 'flowerbed' && o.type !== 'wall_lo') solid.add(y*W + x); }
+  const raised = new Set();      // (a raised floor's cells, the loft or the gallery, iq-m5-336b: a floor of their own, never counted as the room crowded)
+  for (const o of [...(h.objs || []), ...(h.r3 || [])]) for (let y = o.y; y < o.y + (o.h || 1); y++) for (let x = o.x; x < o.x + (o.w || 1); x++){ anything.add(y*W + x); if (o.type === 'loftdeck' || o.type === 'loftbed') raised.add(y*W + x); if (o.type !== 'flowerbed' && o.type !== 'wall_lo') solid.add(y*W + x); }
+  for (const p of d.props) if (p.type === 'loftdeck' || p.m3 === 'loftbed') for (const [dx, dy] of [[0, 0], [0, 1], [0, -1]]) if ((p.type === 'loftdeck' && dy !== -1) || (p.m3 === 'loftbed' && dy !== -1)) raised.add((Math.floor(p.y) + dy)*W + Math.floor(p.x));
   for (const i of solid) if (d.block[i] !== 1) d.block[i] = d.block[i];      // (the view's grid already holds them)
   const say = (sev, text) => { out.push(F(sev, 'hall rooms', `${name}: ${text}`, at)); if (sev === 'error') tally.bad++; };
+  // a wall two buildings share (a wing joined to its room, iq-m5-336a) stands as the other's back wall: never a fault on this one's front
+  const backOf = new Set(); for (const o of L.bld) if (o.state === 'built'){ for (let x = o.x; x < o.x + o.w; x++) backOf.add(o.y*W + x); for (let y = o.y; y < o.y + o.h; y++) backOf.add(y*W + o.x); }
   for (const B of L.bld){ if (B.state !== 'built') continue; tally.rooms++;
+    const shared = i => backOf.has(i) && !(Math.floor(i / W) === B.y || i % W === B.x);
     const inner = []; for (let y = B.iy; y < B.iy + B.ih; y++) for (let x = B.ix; x < B.ix + B.iw; x++) inner.push(y*W + x);
-    const filled = inner.filter(i => anything.has(i)).length/inner.length, top = (B.tier || 1) >= 3, side = B.room && (B.room.grounds || B.room.wing), lo = B.id === 'trophy' ? .1 : B.id === 'great' || side ? .2 : top ? .3 : .12;      // (the trophy hall's floor is kept for the podiums, pedestals and centrepiece the guild earns)
+    const floor0 = inner.filter(i => !raised.has(i)), filled = floor0.filter(i => anything.has(i)).length/Math.max(1, floor0.length), top = (B.tier || 1) >= 3, side = B.room && (B.room.grounds || B.room.wing), lo = B.id === 'trophy' ? .1 : B.id === 'great' || side ? .2 : top ? .3 : .12;      // (the trophy hall's floor is kept for the podiums, pedestals and centrepiece the guild earns)
     if (filled < lo - 1e-9) say('error', `the ${B.name} is ${Math.round(filled*100)}% furnished (wants ${Math.round(lo*100)}% or more).`);
     if (filled > .55) say('error', `the ${B.name} is ${Math.round(filled*100)}% full: too crowded to walk (a half at most).`);
     tally.fill.push(filled);
     // its back walls stand, its front walls are lowered
-    let back = 0, front = 0; for (let x = B.x; x < B.x + B.w; x++){ const iN = B.y*W + x, iS = (B.y + B.h - 1)*W + x; if (d.tiles[iN] === 0){ back++; if (!d.back[iN]) say('error', `the ${B.name}'s north wall at ${x},${B.y} does not stand.`); } if (d.tiles[iS] === 0 && d.back[iS] && x !== B.x) say('error', `the ${B.name}'s south wall at ${x},${B.y + B.h - 1} stands: the front walls are lowered.`); }
-    for (let y = B.y; y < B.y + B.h; y++){ const iW = y*W + B.x, iE = y*W + B.x + B.w - 1; if (d.tiles[iW] === 0 && !d.back[iW]) say('error', `the ${B.name}'s west wall at ${B.x},${y} does not stand.`); if (d.tiles[iE] === 0 && d.back[iE] && y !== B.y) say('error', `the ${B.name}'s east wall at ${B.x + B.w - 1},${y} stands: the front walls are lowered.`); }
+    let back = 0, front = 0; for (let x = B.x; x < B.x + B.w; x++){ const iN = B.y*W + x, iS = (B.y + B.h - 1)*W + x; if (d.tiles[iN] === 0){ back++; if (!d.back[iN]) say('error', `the ${B.name}'s north wall at ${x},${B.y} does not stand.`); } if (d.tiles[iS] === 0 && d.back[iS] && x !== B.x && !shared(iS)) say('error', `the ${B.name}'s south wall at ${x},${B.y + B.h - 1} stands: the front walls are lowered.`); }
+    for (let y = B.y; y < B.y + B.h; y++){ const iW = y*W + B.x, iE = y*W + B.x + B.w - 1; if (d.tiles[iW] === 0 && !d.back[iW]) say('error', `the ${B.name}'s west wall at ${B.x},${y} does not stand.`); if (d.tiles[iE] === 0 && d.back[iE] && y !== B.y && !shared(iE)) say('error', `the ${B.name}'s east wall at ${B.x + B.w - 1},${y} stands: the front walls are lowered.`); }
     // its wall pieces: on its back walls, never in a doorway, never the same twice running
     const mine = d.deco.filter(q => q.hall && ((q.r === B.y && q.c >= B.ix && q.c < B.ix + B.iw) || (q.c === B.x && q.r >= B.iy && q.r < B.iy + B.ih)));
     if (mine.length < 2) say('error', `the ${B.name} has ${mine.length} wall pieces on its back walls (wants two or more).`);

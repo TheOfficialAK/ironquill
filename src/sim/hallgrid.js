@@ -157,7 +157,7 @@ export function buildHall(g, opts){
   // and mended from rank D. (A wall along y is the model turned a quarter: its start is the cell's far end.)
   const endHi = (x, y, vert) => hsh(x, y, vert ? 18 : 17) < .5;
   const lowV = (x, y, vert, broken) => faced(broken ? 8 + (endHi(x, vert ? y + 1 : y, vert) ? 1 : 0) + (endHi(vert ? x : x + 1, y, vert) ? 2 : 0) + (hsh(x, y, 15) < .3 ? 4 : 0)
-    : Math.floor(hsh(x, y, 15)*4), vert ? 1 : 0);
+    : ((vert ? y : x) + (vert ? 0 : 2)) % 4, vert ? 1 : 0);      /* (an unbroken wall's courses turn with the stone along it, never one piece copied on: iq-m5-336b) */
   // ---------------- the ground: meadow round the estate, grass inside, the lanes, the square
   rect(0, 0, QW, QH, FK.grass);
   const laneKind = LK ? LANE_FK[LK.lane] ?? FK.sand : r >= 3 ? FK.cobble : FK.sand;
@@ -206,7 +206,7 @@ export function buildHall(g, opts){
     for (const a of G0.adds || []){ const up = a.t <= t, coming = !up && next === a.t; if (!up && !(coming && a.k === 'wing')) continue;
       if (a.k === 'wing'){ const fw = {x: a.x, y: a.y, w: a.w, h: a.h, door: a.door || null, svc: a.svc}, st = up ? 'built' : 'raising', BW = raise(a.id, fw, st, a.name, 1), bw = inner(fw);
         BW.annexOf = id; rooms[a.id] = {id: a.id, name: a.name, x: bw.x, y: bw.y, w: bw.w, h: bw.h, tier: 1, state: st, grounds: true, annex: id, door: a.door || null, foot: {x: a.x, y: a.y, w: a.w, h: a.h}}; BW.room = rooms[a.id];
-        if (st === 'built') for (const [jx, jy] of a.join || []){ open(jx, jy, floor); for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const i = at(jx + ox, jy + oy); if (i >= 0 && tiles[i] === T.FLOOR) K(jx + ox, jy + oy); } BW.doors.push([jx, jy, 0, 0]); }
+        if (st === 'built') for (const [jx, jy] of a.join || []){ open(jx, jy, floor); K(jx, jy); for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const i = at(jx + ox, jy + oy); if (i >= 0 && tiles[i] === T.FLOOR) K(jx + ox, jy + oy); } BW.doors.push([jx, jy, 0, 0]); }
         if (st === 'built') annexes.push([a, bw]); }
       else if (a.k === 'yard'){ for (let y = a.y; y < a.y + a.h; y++) for (let x = a.x; x < a.x + a.w; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR) fk[i] = a.fk === 'grass' ? FK.grass : a.fk === 'flag' ? FK.flag : a.fk === 'cobble' ? FK.cobble : FK.sand; }
         if (a.rows) for (let y = a.y + 1; y < a.y + a.h - 1; y += 2) for (let x = a.x + 1; x < a.x + a.w - 1; x++){ const i = at(x, y); if (i >= 0) fk[i] = FK.grass; }      // (an herb garden's beds between its sand walks)
@@ -308,21 +308,21 @@ export function buildHall(g, opts){
       put('f_hearth', b.x, ly + 3, {light: 'hearth'}); putV('hearthchair', b.x + 1, ly + 4, faced(1, 1), {}); putV('firebench', b.x + 2, ly + 2, faced(0, 1), {}); if (big) putV('hisettle', b.x + 3, ly + 3, faced(2, 1), {});
       rug(b.x + 1, ly + 2, 1, 3);
       // the table and its benches, the chair at its head
-      { const tx = b.x + (big ? 6 : 5), ty = big ? ly + 6 : ly + 3, n = big ? 2 : 1; for (let k = 0; k < n; k++){ putV('trestleboard', tx + 2*k, ty, faced(k + 2, 0), {}); putV('trestlebench', tx + 2*k, ty - 1, faced(1, 2), {}); putV('trestlebench', tx + 2*k, ty + 1, faced(0, 0), {}); }
+      { const tx = b.x + (big ? 6 : 5), ty = big ? ly + 6 : ly + 2, n = big ? 2 : 1;      /* (the small lodge's table a row nearer the loft: the walk along the front kept open to the corners, iq-m5-336b) */ for (let k = 0; k < n; k++){ putV('trestleboard', tx + 2*k, ty, faced(k + 2, 0), {}); putV('trestlebench', tx + 2*k, ty - 1, faced(1, 2), {}); putV('trestlebench', tx + 2*k, ty + 1, faced(0, 0), {}); }
         putV('armchair', tx + 2*n, ty, faced(1, 1), {}); if (big) putV('armchair', tx - 1, ty, faced(2, 3), {}); }
       // the dresser, the wash corner, their own corner
-      putV('dresser', b.x, Y1 - (big ? 3 : 0), faced(0, 3), {}); putV('washstand', b.x + (big ? 1 : 2), Y1, faced(0, 0), {}); put('f_bucket', b.x + (big ? 2 : 3), Y1);
+      putV('dresser', b.x, Y1 - (big ? 3 : 0), faced(0, 3), {}); putV('washstand', b.x + 1, Y1, faced(0, 0), {}); put('f_bucket', b.x + 2, Y1);      /* (the wash corner against the dresser: no cell shut in between them, iq-m5-336b) */
       { const ox = big ? CX - 3 : b.x + 7, oy = big ? ly + 1 : Y1 - 1; putV('spinwheel', ox, oy, 0, {}); putV('baskets', ox + 1, oy + 1, 0, {}); putV('dresser', big ? CX : X1, oy, faced(0, 1), {}); putV('gearchest', ox + 2, big ? oy + 2 : Y1, faced(0, 0), {}); rug(ox, oy, 2, 2); }
       put('f_barrels', big ? b.x + 4 : b.x + 5, Y1);
       if (big){ putV('loom', b.x + 7, ly + 2, faced(0, 0), {}); putV('armchair', b.x + 9, ly + 3, faced(3, 1), {}); putV('baskets', b.x + 8, ly + 3, 1, {}); rug(b.x + 6, ly + 5, 6, 3); }      // (a loom and its chair by the window, the long rug under the table)
       if (big){
         // the second fireside by the partition: a settle and two chairs round a rug, the brazier's warmth between them;
         // the household's chests along the front wall, a mending basket and a footstool by them (no great bare floor)
-        putV('hisettle', CX - 1, ly + 8, faced(3, 2), {}); putV('armchair', CX - 3, ly + 7, faced(1, 1), {}); putV('hearthchair', CX - 3, ly + 9, faced(0, 3), {}); rug(CX - 2, ly + 7, 2, 3);
+        putV('hisettle', CX - 1, ly + 8, faced(3, 2), {}); putV('armchair', CX - 3, ly + 7, faced(1, 1), {}); putV('hearthchair', CX, ly + 9, faced(0, 1), {});      /* (across the brazier from the settle, never shutting the front corner in, iq-m5-336b) */ rug(CX - 2, ly + 7, 2, 3);
         put('f_brazier_stone', CX - 2, ly + 8, {light: 'hearth'}); putV('baskets', CX, ly + 7, 2, {});
         for (const x of [b.x + 6, b.x + 8]) putV('gearchest', x, Y1, faced(0, 0), {}); put('f_stool', b.x + 7, Y1);
         put('f_table', CX - 2, ly + 4); putV('chair', CX - 1, ly + 4, faced(2, 1), {}); putV('chair', CX - 2, ly + 3, faced(0, 0), {}); putV('pot', CX, ly + 3, 2, {}); rug(CX - 3, ly + 3, 3, 3);      // (a small table for cards and mending by the partition)
-        putV('washline', CX + 3, Y1 - 1, 0, {}); }      // (the household's washing hung by the kitchen's warmth)
+        putV('washline', CX + 3, Y1 - 2, 0, {}); }      // (the household's washing hung by the kitchen's warmth)
       if (big){
         // the kitchen behind a partition with a doorway: its range on the east wall, the pot, the bread table, kegs, a stool
         // and its own table, sacks and the woodstack (the lodge's back door opens into it)
@@ -353,7 +353,7 @@ export function buildHall(g, opts){
     put('f_standard', MUSTER.x + Math.floor(MUSTER.w/2), MUSTER.y);      // the muster post: the guild's standard squads form up by
     put('f_well', MUSTER.x - 1, MUSTER.y + MUSTER.h + 1); put('f_bucket', MUSTER.x, MUSTER.y + MUSTER.h + 1);
     for (const [id, f0] of Object.entries(WARD_B)){
-      const lod = id !== 'mess', f = lod ? Object.assign({svc: f0.svc}, growFoot(id, R[id] || 0)) : f0, t = lod ? (R[id] || 0) : 1, busy = lod && !!(g && g.project && g.project.room === id), name = lod ? ROOMS[id].name : f.name, b = inner(f);
+      const lod = id !== 'mess', f = lod ? Object.assign({svc: f0.svc}, growFoot(id, R[id] || 0)) : f0, t = lod ? (R[id] || 0) : 1 + ['bunkhouse', 'captains', 'longbarracks', 'keep'].filter(q => (R[q] || 0) > 0).length, busy = lod && !!(g && g.project && g.project.room === id), name = lod ? ROOMS[id].name : f.name, b = inner(f);
       const state = t > 0 ? 'built' : busy ? 'raising' : 'plot', max = lod ? maxTier(id) : 1;
       if (state === 'plot'){
         // a plot laid out: levelled earth, the footings marked by a stake at each corner (the lodging not raised yet)
@@ -407,6 +407,8 @@ export function buildHall(g, opts){
     if (yard >= 3){ put('f_rack', ringX + 4, ringY + ringH - 1); put('brazier', ringX, ringY); decals.push({c: ringX + Math.floor(ringW/2), r: ringY + Math.floor(ringH/2), type: 'd_circle'}); }
   } else { for (const [fx, fy] of [[.2, .3], [.6, .6], [.4, .8]]) put('f_rubble', ringX + Math.floor(ringW*fx), ringY + Math.floor(ringH*fy)); put('f_hay', ringX + 1, ringY + ringH - 1); }
   if (rooms.yard.busy){ put('f_woodpile', ringX + ringW - 2, ringY); put('f_bucket', ringX + 1, ringY); }
+  // what the yard's tiers add beside its field (iq-m5-336b, ROOM_GROW.yard): the kit shed, the sparring ring, the racks
+  if (!LK && (yard > 0 || rooms.yard.busy)){ const a0 = annexes.length; growAddsF('yard', yard, rooms.yard.busy ? (g.project.tier || yard + 1) : 0, FK.sand, {doors: []}, null); for (const [a, bw] of annexes.slice(a0)) furnishAnnex(a, bw, put, putV, deco, decals); }
   // the archery range (rank C): sand lanes with butts at the far end; archers stand back from them
   rooms.range = {id: 'range', name: 'Archery range', x: RANGE.x, y: RANGE.y, w: RANGE.w, h: RANGE.h, tier: r >= 3 ? 1 : 0, grounds: true};
   if (r >= 3 && (!LK || LK.ways === 'raider' || LK.ways === 'glory')){ for (let y = RANGE.y; y < RANGE.y + RANGE.h; y++) for (let x = RANGE.x; x < RANGE.x + RANGE.w; x++) fk[at(x, y)] = (y - RANGE.y) % 2 ? FK.grass : FK.sand;
@@ -532,7 +534,7 @@ export function layQuarters(b, beds, put, free){ const dry = !put, n = Math.ceil
     if (put('f_bunk', s[0], s[1], {extra: one ? {m3dir: r.dir.slice()} : {m3: 'bunkbed', m3dir: r.dir.slice()}})) out.bunks.push({x: s[0], y: s[1], dir: r.dir.slice(), beds: one ? 1 : 2}); } });
   // a locker in the cell after each bunk in its run (the gap that keeps the bunks apart)
   runs.forEach((R0, ri) => { for (const run of R0) run.forEach((s, i) => { if (i % 2 || !out.bunks.some(q => q.x === s[0] && q.y === s[1])) return; const nx = run[i + 1]; if (!nx) return;
-    if (put('locker', nx[0], nx[1], {face: face(ri, nx)})) out.lockers.push({x: nx[0], y: nx[1]}); }); });
+    if (put('locker', nx[0], nx[1], {face: face(ri, nx), v: (out.lockers.length*3 + ri + (nx[0] + nx[1]) % 2) % 6})) out.lockers.push({x: nx[0], y: nx[1]}); }); });      /* (each its own: the wood and what its owner leaves on top, iq-m5-336b) */
   out.drawn = out.bunks.reduce((a, q) => a + q.beds, 0); out.loft = out.drawn < beds; out.above = Math.max(0, beds - out.drawn);
   return out; }
 /* the raised floor (iq-m5-336a; reusable: the household lodge's sleeping loft, the trophy hall's gallery to come): a loft
@@ -567,12 +569,12 @@ export function layLoft(b, n, o){ const rows = Math.max(1, o.rows || 1), D = LOF
   let left = cellsLeft.reduce((a, c) => a + c, 0) - 1;      // (the ladder's cell never holds a bed)
   for (let k = 0; k < rows; k++){ const y = b.y + LOFT.deep*k, inner = k < rows - 1, wk = cellsLeft[k], x1 = b.x + wk - 1;
     for (let x = b.x; x <= x1; x++){ const i = x - b.x, front = !inner, ladder = x === lx && front;
-      const post = i % 3 === 0 || x === x1, rail = inner ? 3 : ladder ? 2 : Math.abs(x - lx) === 1 ? 1 : 0, kit = hs(x, y, 1) % 7;
-      const run = (x & 1) | ((kit < 4 ? kit : 7) << 1) | (inner ? 16 : 0) | (post ? 32 : 0) | (rail << 6);
+      const post = i % 3 === 0 || x === x1, rail = inner ? 3 : ladder ? 2 : o.gallery || Math.abs(x - lx) === 1 ? 1 : 0, kit = o.gallery ? 6 : hs(x, y, 1) % 7;      /* (a gallery, iq-m5-336b: balusters all along, nothing stored under it) */
+      const run = (x & 1) | ((kit < 4 || kit === 6 ? kit : 7) << 1) | (inner ? 16 : 0) | (post ? 32 : 0) | (rail << 6);
       if (!ladder) left--;
       const sep = g >= GROUPS[gi % GROUPS.length] && need > 0 && left >= need;      // (room to spare: a gap between two groups)
       if (!ladder && !sep && need > 0){ const h = hs(x, y, 2), nb = out.beds.length, look = (kit < 3 ? kit : 3) | (inner ? 4 : 0) | (post ? 8 : 0) | (rail << 4) | ((h & 3) << 6) | ([1, 3, 0, 2, 3, 1, 2, 0][(nb + (y & 3)) % 8] << 8);
-        if (o.put('f_bunk', x, y + 1, {m3: 'loftbed', m3dir: [0, -1], m3v: look})){ out.beds.push({x, y}); need--; g++; continue; } }
+        if (o.put('f_bunk', x, y, {m3: 'loftbed', m3dir: [0, 1], m3v: look})){ out.beds.push({x, y}); need--; g++; continue; } }      /* (head to the wall, iq-m5-336b) */
       if (sep){ g = 0; gi++; }
       const it = sep ? ITEMS[si++ % ITEMS.length] : 0;
       if (o.putV('loftdeck', x, y, faced(run | (it << 8), 3), {why: 'structure'})) out.decks.push({x, y}); } }
@@ -621,7 +623,7 @@ export const ROOM_GROW = {
     {t: 5, id: 'barracks_wash', k: 'wing', x: 87, y: 73, w: 6, h: 6, svc: 'g_washhouse', name: 'Wash-house', door: 'S'}]},
   // the infirmary: II a herb garden, III a ward wing, IV the cloister walk between them, V a bath house joined to the ward
   infirmary: {adds: [
-    {t: 2, id: 'infirmary_herbs', k: 'yard', x: 82, y: 25, w: 10, h: 8, name: 'Herb garden', gate: [[82, 31], [83, 32]], fk: 'sand', rows: true, fence: 'f_fence_u',
+    {t: 2, id: 'infirmary_herbs', k: 'yard', x: 82, y: 25, w: 10, h: 8, name: 'Herb garden', gate: [[82, 31], [83, 32]], fk: 'sand', rows: true,
       dress: [['herbtable', 90, 26, 0], ['f_bench', 86, 26, 0], ['f_well', 90, 30, 0]]},
     {t: 3, id: 'infirmary_ward', k: 'wing', x: 80, y: 34, w: 8, h: 10, svc: 'g_ward', name: 'Ward wing', join: [[80, 41], [80, 42]]},
     {t: 4, k: 'row', type: 'cloisterbay', x: 81, y: 33, n: 7, dx: 1, run: [0, 1, 0, 3, 2, 1, 0]},
@@ -639,7 +641,37 @@ export const ROOM_GROW = {
   // over the door (the view's)
   armoury: {adds: [
     {t: 2, k: 'prop', type: 'armsawning', x: 80, y: 58}, {t: 2, k: 'prop', type: 'armsawning', x: 86, y: 58, v: 1},
-    {t: 4, id: 'armoury_store', k: 'wing', x: 87, y: 50, w: 6, h: 6, svc: 'g_armstore', name: 'Barred store', join: [[87, 52], [87, 53]]}]}};
+    {t: 4, id: 'armoury_store', k: 'wing', x: 87, y: 50, w: 6, h: 6, svc: 'g_armstore', name: 'Barred store', join: [[87, 52], [87, 53]]}]},
+  /* (iq-m5-336b, part 2: the rooms not reworked in part 1, each on its widened plot) */
+  // the trophy hall: II deeper to the north, III the beast hall joined to its west wall for the largest heads, IV the
+  // gallery along its far wall (inside, layLoft) under a raised roof (the view's), V a walled court of honour to the east
+  trophy: {feet: {2: {x: 15, y: 10, w: 15, h: 11}}, adds: [
+    {t: 3, id: 'trophy_beasts', k: 'wing', x: 8, y: 12, w: 8, h: 9, svc: 'g_beasthall', name: 'Beast hall', join: [[15, 15], [15, 16]]},
+    {t: 5, id: 'trophy_court', k: 'yard', x: 30, y: 10, w: 8, h: 11, name: 'Court of honour', gate: [[33, 20], [34, 20]], fk: 'flag', fence: 'wall_lo',
+      dress: [['plinth', 33, 13, 1], ['f_bench', 31, 17, 0], ['f_bench', 36, 17, 0], ['f_urn', 31, 11, 0], ['f_urn', 36, 11, 1], ['flowerbed', 35, 14, 0]]}]},
+  // the archive: II a muniment room joined to its east wall for the charters and deeds, III deeper to the north, IV a
+  // scriptorium's tall lights and V a lantern over the map table (the view's)
+  archive: {feet: {3: {x: 38, y: 10, w: 14, h: 11}}, adds: [
+    {t: 2, id: 'archive_muniment', k: 'wing', x: 51, y: 13, w: 4, h: 8, svc: 'g_muniment', name: 'Muniment room', join: [[51, 16], [51, 17]]}]},
+  // the chapel: II a longer nave to the north, III its churchyard walled to the east, IV a bell tower and V
+  // the rose window (the view's)
+  chapel: {feet: {2: {x: 67, y: 9, w: 12, h: 12}}, adds: [
+    {t: 3, id: 'chapel_garth', k: 'yard', x: 79, y: 9, w: 11, h: 12, name: 'Churchyard', gate: [[81, 20], [82, 20]], fk: 'grass', fence: 'wall_lo',
+      dress: [['grave', 81, 11, 0], ['grave', 83, 11, 2], ['grave', 86, 12, 4], ['grave', 81, 14, 1], ['grave', 84, 15, 3], ['grave', 87, 15, 5], ['grave', 82, 17, 2], ['f_urn', 88, 10, 0], ['f_bench', 86, 18, 0]]}]},
+  // the treasure room: II a deeper strongroom, III a guardroom joined to its south wall, IV and V barred and banded (the view's)
+  vault: {feet: {2: {x: 34, y: 47, w: 8, h: 10}}, adds: [
+    {t: 3, id: 'vault_guard', k: 'wing', x: 34, y: 56, w: 8, h: 4, svc: 'g_guardroom', name: 'Guardroom', join: [[37, 56], [38, 56]]}]},
+  // the Map Room: II a chart room to the east, III a flag mast by its door, IV the War Room (the view's)
+  maproom: {feet: {2: {x: 67, y: 25, w: 9, h: 7}}, adds: [
+    {t: 3, k: 'prop', type: 'bannerpole', x: 66, y: 29, v: 2}]},
+  // the training yard (its ring the field, buildHall): II a kit shed by its west side, III a roped sparring ring, IV a rack of
+  // polearms, V the guild's standard over it all
+  yard: {adds: [
+    {t: 2, id: 'yard_shed', k: 'wing', x: 8, y: 65, w: 6, h: 5, svc: 'g_yardshed', name: 'Kit shed', door: 'E'},
+    {t: 3, id: 'yard_ring', k: 'yard', x: 8, y: 72, w: 7, h: 6, name: 'Sparring ring', gate: [[14, 74], [14, 75]], fk: 'sand', fence: 'fence',
+      dress: [['f_bench', 9, 73, 0], ['f_bucket', 13, 76, 0]]},
+    {t: 4, k: 'prop', type: 'polerack', x: 10, y: 70, v: 1},
+    {t: 5, k: 'prop', type: 'bannerpole', x: 13, y: 70, v: 1}]}};
 /* a room's own footprint at tier t (null: its PLAN foot) */
 export function growOf(id, t){ const G0 = ROOM_GROW[id]; if (!G0 || !G0.feet || !PLAN[id]) return null; let f = null;
   for (const k of Object.keys(G0.feet).map(Number).sort((a, b) => a - b)) if (t >= k) f = G0.feet[k];
@@ -659,7 +691,13 @@ const ANNEX_FURN = {
   g_bathwing: [['spapool', 1, 0, 0], ['f_sauna_bench', 0, 2], ['f_towels', 3, 2]],
   g_coalstore: [['sacks', 0, 0, 0], ['sacks', 1, 1, 1], ['woodstack', 3, 0, 0], ['sacks', 4, 1, 0]],
   g_foundry: [['iforge', 0, 0], ['ianvil', 2, 1], ['quench', 3, 0, 0], ['icrate', 3, 1]],
-  g_armstore: [['ichest', 0, 0], ['gearchest', 2, 0, 1], ['weaponrack', 3, 0, 0], ['ichest', 0, 3], ['shieldrack', 3, 3, 0]]};
+  g_armstore: [['ichest', 0, 0], ['gearchest', 2, 0, 1], ['weaponrack', 3, 0, 0], ['ichest', 0, 3], ['shieldrack', 3, 3, 0]],
+  // (iq-m5-336b) the beast hall: its floor left to the great heads on the walls and a plinth or two; the muniment room's
+  // chests of charters; the treasure house's guardroom; the training yard's kit shed
+  g_beasthall: [['f_candelabra', 0, 0], ['plinth', 1, 3, 1], ['plinth', 4, 3, 0], ['statue', 5, 4], ['f_bench', 2, 5, 0], ['f_bench', 3, 5, 1], ['f_skulls', 0, 6], ['f_urn', 5, 6], ['f_candelabra', 5, 0]],
+  g_muniment: [['ichest', 0, 0], ['f_candelabra', 1, 0], ['f_desk', 1, 2], ['gearchest', 0, 4, 1]],
+  g_guardroom: [['weaponrack', 0, 0, 1], ['f_table', 2, 1], ['f_stool', 3, 1], ['f_bench', 4, 0, 0], ['f_bucket', 5, 1]],
+  g_yardshed: [['weaponrack', 0, 0, 2], ['polerack', 2, 0, 0], ['f_hay', 3, 2], ['gearchest', 0, 2, 0]]};
 function furnishAnnex(a, b, put, putV, deco, decals){ for (const [type, x, y, v] of ANNEX_FURN[a.svc] || []){ const X = b.x + x, Y = b.y + y; if (X >= b.x + b.w || Y >= b.y + b.h) continue; if (v != null) putV(type, X, Y, v, {}); else put(type, X, Y); }
   deco.push({c: b.x + Math.min(1, b.w - 1), r: b.y - 1, face: 'L', type: 'itorch'});
   if (a.svc === 'g_coalstore' || a.svc === 'g_foundry') for (let k = 0; k < Math.min(3, b.w); k++) decals.push({c: b.x + k, r: b.y + b.h - 1, type: 'd_ash'}); }
@@ -708,8 +746,12 @@ export function layCaptains(b, beds, put, wall, decals){
    rows (layQuarters); Captains' Row a room each (layCaptains) */
 function furnishWard(id, b, t, P, deco, beds, free, wall, decals){
   const {x, y, w, h} = b, X = x + w - 1, cy = y + Math.floor(h/2);
-  if (id === 'mess'){ const put = (type, x, y) => P(type, x, y);  put('f_hearth', x, cy); for (const tx of [x + 3, x + 6]){ if (P('trestleboard', tx, y + 1, {v: faced(0, 1)})){ P('trestlebench', tx - 1, y + 1, {v: faced(0, 3)}); P('trestlebench', tx + 1, y + 1, {v: faced(1, 1)}); continue; } put('f_table', tx, y + 1); put('f_table', tx, y + 2); put('f_bench', tx - 1, y + 1); put('f_bench', tx + 1, y + 1); put('f_bench', tx - 1, y + 2); put('f_bench', tx + 1, y + 2); }
-    put('f_barrels', X, y); put('f_kegs', X, y + 2); put('cookpot', x + 1, y); return; }      // (its wall pieces: view/hallrooms.js HANG)
+  /* the mess hall grows with the ward it feeds (iq-m5-336b; its tier: one, and one more for each lodging raised): I a board
+     with its benches by the hearth and the cook's pot, II a second board, III the cask rack and a dresser, IV a lamp by the
+     casks, V a chair by the fire; the strip along its back wall kept walked, never shut in behind the boards */
+  if (id === 'mess'){ const put = (type, x, y) => P(type, x, y);  put('f_hearth', x, cy); put('cookpot', x, cy + 1);
+    for (const [k, tx] of [[1, x + 3], [2, x + 6]]){ if (k > t) break; if (P('trestleboard', tx, y + 1, {v: faced(k - 1, 1)})){ P('trestlebench', tx - 1, y + 1, {v: faced(k - 1, 3)}); P('trestlebench', tx + 1, y + 1, {v: faced(k, 1)}); continue; } put('f_table', tx, y + 1); put('f_table', tx, y + 2); put('f_bench', tx - 1, y + 1); put('f_bench', tx + 1, y + 1); }
+    put('f_barrels', X, y); if (t >= 3){ put('f_kegs', X, y + 2); P('dresser', X, y + 1, {v: faced(1, 2)}); } if (t >= 4) put('f_candelabra', X, y + h - 1); if (t >= 5) P('armchair', x + 2, y + h - 1, {face: [x + .5, cy + .5]}); return; }      // (its wall pieces: view/hallrooms.js HANG)
   if (id === 'captains') return layCaptains(b, beds, P, wall, decals);
   return layQuarters(b, beds, P, free);
 }      // (their wall pieces: view/hallrooms.js HANG)
@@ -822,17 +864,29 @@ function furnish(id, b, t, put, deco, decals, K, Q){
     } else left('niche', 1);
     top('itorch', spa ? 3 : 2); if (x0 - x + 3 < w - 1) top('icross', x0 - x + 3);
   } else if (id === 'archive'){
-    for (let k = 0; k < w; k++) if (k % 3 !== 2) put('f_bookcase_l', x + k, y);
+    /* (iq-m5-336b) its back wall in bays of shelving, two cases a bay with a pier between (never a wall of one case copied);
+       from tier III, deeper, a second range of cases standing free down the room with the reading tables before it */
+    for (let k = 0; k < w; k++) if (k % 3 !== 2) put(k % 6 < 3 ? 'f_bookcase_l' : 'f_bookcase_r', x + k, y);
     put('f_desk', x + 1, cy); put('f_candelabra', x, Y); if (t >= 2){ put('f_lectern', X, cy); put('f_desk', X - 1, Y); } if (t >= 3){ put('f_bookcase_r', x, y + 2); put('f_candelabra', X, y + 2); }      // (iq-m5-073: off the bookcases' end, so the corner behind it is not shut in)
+    if (t >= 3 && h >= 8) for (const k of [3, 4, 7, 8]) if (x + k < X - 1) put(k % 2 ? 'f_bookcase_l' : 'f_bookcase_r', x + k, y + 4);
     for (let k = 0; k < 3; k++) decals.push({c: x + 2 + k, r: cy, type: 'd_papers'}); left('niche', 2); top('itorch', 2);
   } else if (id === 'chapel'){
+    /* (iq-m5-336b) the altar on its step at the east end of the nave (the north wall), candles either side, the founders'
+       saints in the corners; the pews in two blocks either side of the aisle, a few to a block, longer by a pew each tier
+       as the nave lengthens; the font by the door from tier II, the urns and the brazier with the tiers */
     put('f_altar', cx, y); put('f_candelabra', cx - 2, y); put('f_candelabra', cx + 2, y); put('statue', x, y); put('statue', X, y);
-    for (let row = y + 2; row < Y - 1; row += 2) for (let k = 1; k < w - 1; k++) if (Math.abs(x + k - cx) > 1) put('f_bench', x + k, row);
+    const rows = []; for (let row = y + 3; row < Y - 1; row += 2) rows.push(row);
+    rows.slice(0, Math.min(rows.length, 1 + t)).forEach((row, i) => { for (const px of [cx - 3, cx + 1]){ if (px <= x || px + 1 >= X) continue;
+      if (Q && Q.P) Q.P('pew', px, row, {v: faced((i + (px > cx ? 1 : 0)) & 1, 0), face: [px + 1, y]}); else { put('f_bench', px, row); put('f_bench', px + 1, row); } } });
     decals.push({c: cx, r: y + 1, type: 'd_circle'}); if (t >= 2){ put('f_urn', x, Y); put('f_urn', X, Y); } if (t >= 3) put('brazier', cx, Y);
     top('ibanner', 1); top('ibanner', w - 2); top('itorch', Math.floor(w/2) - 2);
   } else if (id === 'trophy'){
-    put('f_skulls', x, y); put('statue', X, y); put('istand', x + 2, y); if (t >= 2){ put('f_skulls', X, Y); put('istand', x + 4, y); put('f_candelabra', x, Y); } if (t >= 3){ put('statue', x, cy); put('brazier', X, cy); }
-    for (let k = 1; k < w - 1; k++) decals.push({c: x + k, r: cy, type: 'd_rug'}); top('ibanner', 1); top('iswords', 3); top('ibanner', Math.min(w - 2, 5)); left('itorch', 2);
+    /* (iq-m5-336b, the user: "composed, decluttered"): the floor kept for the cases, stands and podiums down its middle; a
+       pair of armour stands in its front corners; from tier IV the gallery along its far wall, a raised level on posts
+       up a ladder at its west end (layLoft, as the lodge's loft, no beds), where the finer pieces stand on show */
+    put('istand', x, Y); put('istand', X, Y);
+    if (t >= 4 && Q && Q.P && h >= 7){ const G0 = layLoft({x, y, w, h}, 0, {put: (type, xx, yy, o) => Q.P(type, xx, yy, o), putV: (type, xx, yy, v, o) => Q.P(type, xx, yy, Object.assign({v}, o)), K, keepEast: 0, ladder: x, gallery: true}); return {gallery: G0}; }
+    left('itorch', 2);
   } else if (id === 'forge'){
     put('iforge', back, y); put('ianvil', x + 2, y + 1); put('f_barrels', X, y); put('icrate', back, Y); if (t >= 2){ put('ianvil', x + 2, Y - 1); put('f_rack', x + 4, y); } if (t >= 3){ put('icrate', x + 4, Y); put('brazier', back, cy); }
     top('itorch', 2); left('chains', 2); for (let k = 0; k < 3; k++) decals.push({c: x + 1 + k, r: cy, type: 'd_ash'});
@@ -841,10 +895,14 @@ function furnish(id, b, t, put, deco, decals, K, Q){
     // the hall view stands the rest about its walls (view/hallrooms.js: weapon racks, armour stands, a shield rack)
     put('f_rack', x + 1, y); put('ichest', X, Y - 1); if (t >= 2) put('istand', X, y);
   } else if (id === 'maproom'){
-    if (t >= 4) put('wartable', cx - 1, cy - 1); else { put('f_desk', cx, cy); put('f_desk', cx - 1, cy); }      /* (tier IV the War Room: its table, iq-m5-276) */ put('f_lectern', back, y); put('f_candelabra', back, Y); if (t >= 2){ put('f_bookcase_l', x + 2, y); put('f_bookcase_l', x + 3, y); } if (t >= 3) put('statue', X, y);
+    /* (iq-m5-336b) the chart table in the middle (the War Room's at tier IV), the lectern and the plan chests by the back
+       wall, the chart room's cases to the east as it widens at tier II */
+    if (t >= 4) put('wartable', cx - 1, cy - 1); else { put('f_desk', cx, cy); put('f_desk', cx - 1, cy); }      /* (tier IV the War Room: its table, iq-m5-276) */ put('f_lectern', back, y); put('f_candelabra', back, Y); if (t >= 2){ put('f_bookcase_l', x + 2, y); put('f_bookcase_r', x + 3, y); put('icrate', X, Y); } if (t >= 3) put('statue', X, y);
     for (let k = 0; k < 2; k++) decals.push({c: cx - 1 + k, r: cy + 1, type: 'd_papers'}); top('ibanner', 1); top('itorch', 4);
   } else if (id === 'vault'){
-    put('f_gold', x, y); put('icrate', x + 1, y); put('ichest', x, Y); if (t >= 2){ put('f_gold', x + 2, Y); put('icrate', x, cy); } if (t >= 3){ put('statue', X - 2, y); put('statue', X, y + 2); } if (t >= 4) put('f_gold', x + 3, y); if (t >= 5) put('brazier', X, Y);
+    /* (iq-m5-336b) the coffers along its back walls, the counting desk, the strongboxes; deeper from tier II, its gold in
+       iron-bound chests rather than heaps, two statues of the guild's patrons from tier III */
+    put('f_gold', x, y); put('icrate', x + 1, y); put('ichest', x, Y); if (t >= 2){ put('ichest', x + 2, Y); put('icrate', x, cy); } if (t >= 3){ put('statue', X - 2, y); put('statue', X, y + 2); } if (t >= 4) put('f_gold', x + 3, y); if (t >= 5) put('ichest', X, Y);
     top('chains', 2); left('itorch', 1); decals.push({c: X - 1, r: y + 2, type: 'd_coins'});
   }
 }
