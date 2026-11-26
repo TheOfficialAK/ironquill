@@ -9,8 +9,8 @@ const PORT = process.argv[2] || '8881';
   const b = await chromium.launch();
   const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}); const p = await c.newPage();
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(2500);
-  await p.evaluate(async ([SITE, HOUR]) => { const q = window.__iq; q.setSpeed(0); let k = 0; while (!q.run && k++ < 300) q.advance(300); q.hud.modal = null;
-    const g = q.guild, H = await import('/src/sim/hall.js'); for (const id of Object.keys(H.ROOMS)) g.rooms[id] = H.maxTier(id); g.realm.rank = 'S'; g.project = null;
+  await p.evaluate(async ([SITE, HOUR, TRO]) => { const q = window.__iq; q.setSpeed(0); let k = 0; while (!q.run && k++ < 300) q.advance(300); q.hud.modal = null;
+    const g = q.guild, H = await import('/src/sim/hall.js'); for (const id of Object.keys(H.ROOMS)) g.rooms[id] = H.maxTier(id); g.realm.rank = 'S'; g.project = null; if (TRO){ const TS = await import('/tools/trophy335lset.mjs'), RR = await import('/src/sim/realm.js'); g.trophies = TS.makeTrophies(+TRO, RR); }      /* (TROPHIES=n: n trophies hung and stood, iq-m5-337b) */
     if (SITE){ const [room, st] = SITE.split(':'); g.rooms[room] = 0; g.project = {room, tier: 1, days: 8, done: (+st - .5)*2, craftsmen: true, startDay: 0, objectives: []}; }      // (iq-m5-198: SITE=forge:2 measures with a room being raised at that stage)
       const HH = await import('/src/sim/household.js'), L = HH.fixHousehold(g), roles = ['novice', 'porter', 'cook', 'clerk', 'courier', 'scout', 'aide', 'apprentice', 'groom', 'gardener']; L.list.length = 0;
       for (let k = 0; k < 40; k++) L.list.push({id: L.n++, name: 'Helper' + k + ' Day', role: roles[k % roles.length], since: 1, state: 'home', by: 'you'});
@@ -18,10 +18,10 @@ const PORT = process.argv[2] || '8881';
       setInterval(() => { const A = g.realm.seatAsk; if (A && !A.answer) A.answer = 'later'; }, 300);      // (a new seat's card would stop the clock and the Quarter: answered later)
       q.advance(1);
       if (HOUR !== ''){ const D = H.DAY; g.clock = (Math.floor(g.clock/D) + 1)*D + (+HOUR)*D/24; q.advance(1); }      // (HOUR=22: the Quarter at night, its lights lit, iq-m5-306)
-    q.setSpeed(1); q.hud.open({k: 'hallmap'}); }, [process.env.SITE || '', process.env.HOUR || '']);
+    q.setSpeed(1); q.hud.open({k: 'hallmap'}); }, [process.env.SITE || '', process.env.HOUR || '', process.env.TROPHIES || '']);
   const cdp = await c.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', {rate: +(process.env.SLOW || 1)});
   await p.waitForTimeout(+(process.env.WARM || 8000));      // (the ground's chunks baked first)
-  const CASES = process.env.GREAT ? [['great still', 1.15, false, [41, 32]], ['great pan', 1.15, true, [41, 32]], ['great at 1.6x', 1.6, false, [40, 30]]]      /* (GREAT=1: the great hall, its long tables and carpets, iq-m5-320) */
+  const CASES = process.env.TROPHIES ? [['trophy hall still', 1.4, false, [23, 15]], ['trophy hall pan', 1.4, true, [23, 15]], ['trophy hall at 2.4x', 2.4, false, [22, 15]]] : process.env.GREAT ? [['great still', 1.15, false, [41, 32]], ['great pan', 1.15, true, [41, 32]], ['great at 1.6x', 1.6, false, [40, 30]]]      /* (GREAT=1: the great hall, its long tables and carpets, iq-m5-320) */
     : [['still', .8, false, [50, 40]], ['pan', .8, true, [50, 40]], ['pan at 1.6x', 1.6, true, [60, 45]], ['whole', .5, false, [44, 44]]];
   for (const [name, z, pan, cam] of CASES){
     await p.evaluate(([z, cam]) => { const q = window.__iq; q.zoom(z, 'hall'); q.hall.cam = cam; }, [z, cam]); await p.waitForTimeout(2500);
