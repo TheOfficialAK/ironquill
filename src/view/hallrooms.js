@@ -103,8 +103,8 @@ export const FURNISH = {
   maproom: [['chair', 3, 2, 0, {face: [2, 2]}], ['candles', 3, 4, 0]],
   /* (the Barracks and the lodgings: soldiers' quarters laid with their bunks, a footlocker at each one's foot, and Captains' Row a room
      each, sim/hallgrid.js layQuarters and layCaptains, iq-m5-334g: nothing more in their sleeping rooms) */
-  lodge: [['cookpot', 0, 4, 0]],      /* (iq-m5-336a: its living room and its loft laid by sim/hallgrid.js layLoft; the stools and the ladder to nothing gone) */
-  guest: [['chair', 2, 3, 0, {face: [1, 3]}], ['washstand', 3, 4, 0]],
+  lodge: [['cookpot', 0, 8, 0], ['woodstack', 0, 6, 0], ['pot', 4, 9, 1], ['f_fern', -2, 4, 0], ['crate', 3, -1, 0], ['sacks', 4, -1, 1], ['pot', -3, -1, 0]],      /* (iq-m5-336a: its living room and its loft laid by sim/hallgrid.js layLoft; the stools and the ladder to nothing gone) */
+  guest: [['dresser', 3, 2, 1], ['washstand', 3, 4, 0]],      /* (its chairs the new living ones, sim/hallgrid.js, iq-m5-336a) */
   gatelodge: [['weaponrack', 0, 0, 0], ['gearchest', 0, 2, 0], ['f_candelabra', 3, 2, 0]],
   stables: [['trough', 5, 2, 0], ['sacks', 0, 3, 0], ['f_rack', 7, 2, 0], ['f_bucket', 0, 1, 0]],
   library: [['chair', 2, 2, 0, {face: [1, 2]}], ['f_globe', 3, 4, 0]],
@@ -131,13 +131,13 @@ export const FLOOR = {
    the room's cells (fractional), under what stands on them. The Master Emeritus's house (iq-m5-321; the user, 18 Nov: "a
    proper rectangular rug ... laid neatly"): a great rug in the middle of the room before the bed, and one under their
    round table, apart, each with its border and fringe */
-export const RUGS = {quarters: [[2.5, 1.4, 4.2, 3.4, 'medallion'], [7.6, 3.7, 3.8, 3.6, 'lattice']]};
+export const RUGS = {lodge: [[1.1, 5.7, 3.1, 3.4, 'lattice']], quarters: [[2.5, 1.4, 4.2, 3.4, 'medallion'], [7.6, 3.7, 3.8, 3.6, 'lattice']]};
 export function layRugs(L, d){ let n = 0;
   for (const B of L.bld || []){ if (B.state !== 'built' || !RUGS[B.id]) continue; const b = {x: B.ix, y: B.iy, w: B.iw, h: B.ih};
     RUGS[B.id].forEach(([x, y, w, h, pat], k) => { (d.carpets || (d.carpets = [])).push({rects: [[b.x + x, b.y + y, w, h]], kind: 'rug', pal: ROOM_PAL[B.id] || 'royal', pat, worn: 0, id: 3210 + k, hall: B.id}); n++; }); }
   return n; }
 /* each room's carpets in its own colours (iq-m5-320, view/carpet.js CARPET_PALS): woven pieces painted into the floor */
-export const ROOM_PAL = {quarters: 'royal', barracks: 'madder', tavern: 'ochre', armoury: 'forest', archive: 'royal', chapel: 'crimson', guest: 'plum', library: 'royal', heroes: 'crimson'};
+export const ROOM_PAL = {lodge: 'ochre', quarters: 'royal', barracks: 'madder', tavern: 'ochre', armoury: 'forest', archive: 'royal', chapel: 'crimson', guest: 'plum', library: 'royal', heroes: 'crimson'};
 
 /* furnish every raised room. api: put(type, x, y, v, o) (the dress's own, with its checks), decals (the floor's list), L
    the hall's layout. Returns how many things it placed */

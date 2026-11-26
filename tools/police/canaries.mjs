@@ -3,6 +3,7 @@
 // returns an error means its check has gone blind. Run before each deploy, after the full tier: node tools/checks.mjs --tier=canary.
 // An entry: {name, guards (the check it keeps honest), fn () => findings}.
 import * as Q336A from './quarter336a.mjs';      // (iq-m5-336a)
+import * as G336A from './guards336a.mjs';      // (iq-m5-336a)
 import { F, ROOT } from './lib.mjs';
 import { stream, withSeed, setupFail } from './honest.mjs';
 import * as CML from './commentlint.mjs';
@@ -150,6 +151,7 @@ async function soundCanary(){ const R = await imp('src/sim/run.js');
   return play(7, false) !== play(7, true) ? [] : fail('sound', 'the sim check would not catch a cue read that nudged the run.', 'tools/police/sound283.mjs'); }
 
 export const CANARIES = [
+  {name: 'a guard standing idle', guards: 'live:the guild\'s guards on their rounds (iq-m5-336a)', fn: async () => (await G336A.canary()) ? [] : fail('a guard standing idle', 'a guard left standing with no job was not caught.', 'tools/police/guards336a.mjs')},
   {name: 'the Quarter grown on its own ground', guards: 'world:the Guild Quarter grown tier by tier, the lodge\'s loft (iq-m5-336a)', fn: async () => (await Q336A.canary()) ? [] : fail('the Quarter grown on its own ground', 'a wing laid over a lane or a bed on the lodge\'s living floor was not caught.', 'tools/police/quarter336a.mjs')},
   {name: 'the hourly sim crashing', guards: 'data:the hourly and daily sim run without a crash (iq-m5-327)', fn: async () => HR327.canary() ? [] : fail('the hourly sim crashing', 'a branch naming a variable it never declared was not caught.', 'tools/police/hourly327.mjs')},
   {name: 'the Cult pushed back and warned', guards: 'sim:the Cult pushed back and its raids warned (iq-m5-327)', fn: async () => CU327.canary() ? [] : fail('the Cult pushed back and warned', 'a Grade II win that left the meter, a crusade that let it rise or go under 0, an unwarned raid or a squad that ignored an urgent notice was not caught.', 'tools/police/cult327.mjs')},

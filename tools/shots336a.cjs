@@ -17,12 +17,18 @@ const at = (t, room, z, hour, hh, cam) => `const g = q.guild, HA = await import(
   if (q.hall && q.hall.walkers){ q.hall.walkers.clear(); q.hall.settled = false; }
   q.hud.modal = null; q.hud.open({k: 'hallmap'}); await wait(900); const r = q.hall.L.rooms['${room}'] || q.hall.L.rooms.great;
   q.hall.cam = ${cam ? JSON.stringify(cam) : '[r.x + r.w/2 + .5, r.y + r.h/2 + .5]'}; q.zoom(${z}, 'hall'); q.setSpeed(1); await wait(${hour >= 20 || hour < 5 ? 6500 : 3500}); q.setSpeed(0); await wait(400);
-  window.__shotWords = [...q.hall.walkers.values()].filter(w => w.staff && w.staff.hh).map(w => q.hall.doingOf(w));`;
+  window.__shotWords = [...q.hall.walkers.values()].filter(w => w.staff && !w.staff.fam && !w.staff.mason).map(w => (w.staff.hh ? 'household: ' : 'staff: ') + q.hall.doingOf(w));`;
 const SHOTS = [];
 for (const [room, c] of [['great', [47, 36]], ['barracks', [86, 72]], ['tavern', [24, 34]], ['infirmary', [79, 37]], ['forge', [75, 52]], ['armoury', [85, 53]]])
   for (const t of [1, 3, 5]){ SHOTS.push([`${room}-t${t}`, at(t, room, 1.4, 11, 0, c)], [`${room}-t${t}-whole`, at(t, room, .55, 11, 0, c)]); }
-SHOTS.push(['lodge-day', at(3, 'lodge', 1.7, 11, 10, [21, 44])], ['lodge-night', at(3, 'lodge', 1.7, 2, 10, [21, 44])], ['lodge-whole', at(3, 'lodge', .6, 11, 10, [21, 44])],
+for (const [t, hh, cam, z] of [[1, 6, [23, 101], 1.35], [3, 18, [28, 103], .85], [5, 40, [28, 103], .85]]) SHOTS.push([`lodge-s${t === 1 ? 1 : t === 3 ? 2 : 3}-day`, at(t, 'lodge', z, 11, hh, cam)], [`lodge-s${t === 1 ? 1 : t === 3 ? 2 : 3}-night`, at(t, 'lodge', z, 2, hh, cam)]);
+SHOTS.push(['lodge-s3-night-close', at(5, 'lodge', 2.2, 2, 40, [20, 99])], ['lodge-whole', at(3, 'lodge', .6, 11, 18, [26, 103])],
   ['quarter-low', at(1, 'great', .42, 11, 0, [52, 48])], ['quarter-high', at(5, 'great', .42, 11, 0, [56, 52])]);
+/* a guard of the guild (iq-m5-336a): the camera on them; greet: played on until they say a word to someone */
+const guard = (id, hour, greet) => at(3, 'great', 2.4, hour, 10, null) + `
+  const gw = () => q.hall.walkers.get('${id}'); q.setSpeed(1); for (let k = 0; k < 480; k++){ const w = gw(); if (w) q.hall.cam = [w.x + .5, w.y + .5]; if (w && w.job && w.job.patrol && k > 8 && (!${greet} || q.hall.bubbles.some(b => b.id === w.id && b.t >= .2 && b.t < 2.5))) break; await wait(250); } q.setSpeed(0);
+  { const w = gw(); if (w) q.hall.cam = [w.x + .5, w.y + .5]; } await wait(400);`;
+SHOTS.push(['guard-day', guard('s_patrol1', 10, false)], ['guard-night', guard('s_patrol2', 23, false)], ['guard-greet', guard('s_patrol1', 13, true)]);
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch();

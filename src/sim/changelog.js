@@ -7,7 +7,7 @@ export const CHANGELOG = [
   {v: 'iq-m5-336a', date: '26 Nov', lines: [
     'The Guild Quarter\'s plots widened: each building grows on its own ground, something new outside at every tier.',
     'The great hall, Barracks, tavern, infirmary, forge and armoury gain porches, storeys, wings, yards and towers.',
-    'The household lodge: a living room with settles, chairs and a trestle table, and a sleeping loft up a ladder.',
+    'A bigger household lodge, its home below and a sleeping loft above; two guards now walk the grounds and greet folk.',
   ]},
   {v: 'iq-m5-335p', date: '26 Nov', lines: [
     'Bunks drawn in their places: lockers stand in front of the bunk beside them, nothing hangs behind a bunk\'s head.',

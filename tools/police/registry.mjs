@@ -174,7 +174,8 @@ import * as COLL310 from './coll310.mjs';      // the collections catching up wi
 import * as CP285 from './camp285.mjs';      // the camp framed, sleepers in their beds, sitters on their seats, the camp struck before they go (iq-m5-285)
 import * as WV275 from './weave275.mjs';      /* the final weave audit: every grade a rank opens charted and open, the map to browse holds still (iq-m5-275) */
 import * as FU155 from './furn155.mjs';      // every piece of furniture a person would use is used and drawn in use (iq-m5-155)
-import * as Q336A from './quarter336a.mjs';      // the Guild Quarter grown tier by tier, the lodge's loft (iq-m5-336a)
+import * as Q336A from './quarter336a.mjs';
+import * as G336A from './guards336a.mjs';      // the guild's guards on their rounds (iq-m5-336a)      // the Guild Quarter grown tier by tier, the lodge's loft (iq-m5-336a)
 import * as Q168 from './quarter168.mjs';      // life in the Guild Quarter: everyone's day (iq-m5-168)
 import * as PK209 from './packs209.mjs';      // packs and bedrolls on the Company's road, off everywhere else (iq-m5-209)
 import * as B206 from './build206.mjs';      // a room being raised in the Guild Quarter, by stages (iq-m5-198)
@@ -316,7 +317,7 @@ export function registry(o = {}){
     ['data', 'the Party Finder: rules and words', () => PFD.data()], ['sim', 'the Party Finder: runs over weeks', () => PFD.sim({days: quick ? 30 : 60, guilds: quick ? 1 : 2})], ['sim', 'the Party Finder: the Company carries on or waits', () => PFD.rule()],
     ['world', 'no flat sprite on any surface (iq-m5-216)', () => FL216.check({quick})], ['advise', 'what would want a 3D model next (iq-m5-216)', () => FL216.advise({quick})],
     ['data', 'language: words that fit the speaker', () => LG.wordsFit()],
-    ['data', 'five tiers for every room (iq-m5-218)', () => G218.g3()], ['world', 'the Garrison Ward and one bed a hero (iq-m5-218)', () => G218.g4()], ['world', 'soldiers\' quarters: rows, the aisle, two-tier bunks (iq-m5-334g)', () => B334G.check()], ['world', 'bunks in their places and slept in (iq-m5-335p)', () => B335P.check()], ['world', 'the Guild Quarter grown tier by tier, the lodge\'s loft (iq-m5-336a)', () => Q336A.check()], ['sim', 'several rival guilds grow, not one (iq-m5-334j)', () => G218.field()], ['sim', 'rivals of five to eighty, warbands and the Steward\'s defence party (iq-m5-218)', () => G218.g5({quick})],
+    ['data', 'five tiers for every room (iq-m5-218)', () => G218.g3()], ['world', 'the Garrison Ward and one bed a hero (iq-m5-218)', () => G218.g4()], ['world', 'soldiers\' quarters: rows, the aisle, two-tier bunks (iq-m5-334g)', () => B334G.check()], ['world', 'bunks in their places and slept in (iq-m5-335p)', () => B335P.check()], ['world', 'the Guild Quarter grown tier by tier, the lodge\'s loft (iq-m5-336a)', () => Q336A.check()], ['live', 'the guild\'s guards on their rounds (iq-m5-336a)', () => G336A.check()], ['sim', 'several rival guilds grow, not one (iq-m5-334j)', () => G218.field()], ['sim', 'rivals of five to eighty, warbands and the Steward\'s defence party (iq-m5-218)', () => G218.g5({quick})],
     ['live', 'the watchdogs: summary', () => WG.summary()],
     /* the preflight tier (iq-m5-330): one short case of each live family, each watched by the stillness and progress
        watchdogs as every live check is, and determinism on three cases; only --tier=preflight runs this layer */

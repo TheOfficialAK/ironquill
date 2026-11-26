@@ -12,7 +12,7 @@
 // canary(): a wing over a lane and a bed on the living floor must be caught
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
-const NAME = 'the Guild Quarter grown tier by tier (iq-m5-336a)', AT = 'src/sim/hallgrid.js';
+const NAME = 'the Guild Quarter grown tier by tier (iq-m5-336a)', AT = 'src/sim/hallgrid.js', STAFF_ABED = 16;      // (STAFF_ABED: the Quarter's staff who sleep in the lodge at most, view/hallmap.js STAFF)
 const over = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const inner = q => ({x: q.x + 1, y: q.y + 1, w: q.w - 2, h: q.h - 2});
 const edge = (q, x, y) => x >= q.x && y >= q.y && x < q.x + q.w && y < q.y + q.h && (x === q.x || y === q.y || x === q.x + q.w - 1 || y === q.y + q.h - 1);
@@ -23,7 +23,7 @@ export async function plotFaults(GROW){ const G = await imp('src/sim/guild.js'),
   const L = HG.buildHall(g), R = L.rooms, W = HG.WALL_RING, gy = W.y + W.h - 1;
   const open = ['court', 'yard', 'range', 'orchard', 'garden', 'pond', 'paddock'].map(id => R[id]).filter(Boolean).map(r => ({id: r.id, x: r.x, y: r.y, w: r.w, h: r.h}));
   const lanes = HG.LANES.map(([x, y, w, h]) => ({id: 'lane', x, y, w, h}));
-  const others = [...Object.entries(HG.GROUNDS_B), ...Object.entries(HG.WINGS_B)].map(([id, f]) => ({id, x: f.x, y: f.y, w: f.w, h: f.h})).concat([Object.assign({id: 'quarters'}, AL.QUARTERS)]);
+  const others = [...Object.entries(HG.GROUNDS_B).map(([id, f]) => [id, id === 'lodge' ? HG.lodgeFoot(3) : f]), ...Object.entries(HG.WINGS_B)].map(([id, f]) => ({id, x: f.x, y: f.y, w: f.w, h: f.h})).concat([Object.assign({id: 'quarters'}, AL.QUARTERS)]);
   const top = id => id === 'barracks' ? H.ROOMS.barracks.cost.length : id === 'great' ? 5 : H.maxTier(id);
   const ids = [...new Set(Object.keys(HG.PLAN).concat(Object.keys(GROW)))];
   const piecesOf = (id, t) => { const P = id === 'barracks' ? Object.assign({}, HG.PLAN.barracks, HG.growFoot('barracks', t)) : (() => { const G0 = GROW[id]; let f = null; if (G0 && G0.feet) for (const k of Object.keys(G0.feet).map(Number).sort((a, b) => a - b)) if (t >= k) f = G0.feet[k]; return Object.assign({}, HG.PLAN[id], f || {}); })();
@@ -63,7 +63,7 @@ export async function check(){ const out = [], G = await imp('src/sim/guild.js')
     const seen = new Uint8Array(d.W*d.H), Q = [], gate = d.raid.gate, push = (x, y) => { const i = y*d.W + x; if (x < 0 || y < 0 || x >= d.W || y >= d.H || seen[i] || d.tiles[i] !== 1 || d.block[i]) return; seen[i] = 1; Q.push(i); };
     push(gate.x + 1, gate.y); push(gate.x + 1, gate.y - 1); while (Q.length){ const i = Q.pop(), x = i % d.W, y = (i / d.W) | 0; push(x + 1, y); push(x - 1, y); push(x, y + 1); push(x, y - 1); }
     for (const b of B) if (b.state === 'built' && (b.doors || []).length && !(b.doors || []).some(([x, y]) => seen[y*d.W + x])) out.push(F('error', NAME, `${b.id}'s doors cannot be walked to from the gate (${JSON.stringify(g.rooms)}).`, AT));
-    if (L.rooms.lodge && L.rooms.lodge.state === 'built') out.push(...loftFaults(L, 'the lodge')); }
+    if (L.rooms.lodge && L.rooms.lodge.state === 'built'){ const HH = await imp('src/sim/household.js'); L.wantBeds = HH.beds(g) + STAFF_ABED - (L.rooms.guest && L.rooms.guest.state === 'built' ? 2 : 0); out.push(...loftFaults(L, 'the lodge')); } }
   // the new pieces: catalogued, scaled, seated or used, drawn in 3D
   for (const id of ['hisettle', 'armchair', 'firebench', 'hearthchair', 'trestleboard', 'trestlebench', 'loftdeck', 'loftbed', 'deckladder', 'hallsteps', 'workshelter', 'armsawning', 'cloisterbay']){
     if (!C.CATALOGUE[id] || C.CATALOGUE[id].k !== 'model') out.push(F('error', NAME, `"${id}" is not a 3D model in the catalogue.`, 'src/world/catalogue.js'));
@@ -78,11 +78,12 @@ export async function check(){ const out = [], G = await imp('src/sim/guild.js')
 /* the lodge's living floor and its loft (pure over a laid Quarter) */
 export function loftFaults(L, name){ const out = [], d = L.d, rm = L.rooms.lodge, lf = rm && rm.loft; if (!rm) return out;
   if (!lf) return [F('error', NAME, `${name} has no loft.`, AT)];
-  const inR = (x, y) => x >= rm.x && x < rm.x + rm.w && y >= rm.y && y < rm.y + rm.h, onLoft = (x, y) => x >= lf.x && x < lf.x + lf.w && y >= lf.y && y < lf.y + lf.h;
+  const inR = (x, y) => x >= rm.x && x < rm.x + rm.w && y >= rm.y && y < rm.y + rm.h, onLoft = (x, y) => x >= rm.x && x < rm.x + rm.w && y >= lf.y && y < lf.y + lf.h;
   for (const p of d.props){ const x = Math.floor(p.x), y = Math.floor(p.y); if (!inR(x, y)) continue;
     if (/^(f_bunk|f_cot|f_bedroll)$/.test(p.type)){ if (!onLoft(x, y) || p.m3 !== 'loftbed') out.push(F('error', NAME, `${name} has a bed on its living floor at (${x - rm.x}, ${y - rm.y}).`, AT)); } }
   if (!lf.ladder || lf.ladder.y !== lf.y + lf.h) out.push(F('error', NAME, `${name}'s loft has no ladder at its front edge.`, AT));
   if (!lf.beds.length) out.push(F('error', NAME, `${name}'s loft has no beds on it.`, AT));
+  if (L.wantBeds != null && lf.beds.length < L.wantBeds) out.push(F('error', NAME, `${name}'s loft holds ${lf.beds.length} pallets for the ${L.wantBeds} who sleep there: some would sleep out of sight.`, AT));
   // the ladder's foot walked to from the room's door
   if (lf.foot && d.tiles){ const W = d.W, seen = new Set(), Q = [], ok = (x, y) => x >= 0 && y >= 0 && x < W && y < d.H && d.tiles[y*W + x] === 1 && !d.block[y*W + x];
     for (const B of L.bld || []) if (B.id === 'lodge') for (const [x, y] of B.doors || []) if (ok(x, y)){ seen.add(x + ',' + y); Q.push([x, y]); }

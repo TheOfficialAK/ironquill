@@ -24,14 +24,14 @@ import { placeById, RIVERS, CITY_WAYS } from './world.js';
 import { HAMLET_PLACES as HAMLET_IDS } from './hamlets.js';      // the south's hamlets (iq-m5-309; read only)
 import { lastSight } from './sights.js';      // sights by the roads (iq-m5-309; read only)
 import { identityOf } from '../world/identity.js';      // a place's own inn, tavern and market (iq-m5-269; read only, cosmetic)
-import { SITES, DAY, HOUR, siteById } from './realm.js';
+import { SITES, DAY, HOUR, siteById, weatherAt } from './realm.js';
 import { storyBeat } from './arcs.js';      // the story's work in between (iq-m5-328; read only)
 import { FAMILIES } from './monsters.js';
 import { statsOf } from './herostats.js';
 const STATS_K = ['str', 'dex', 'int', 'wil', 'vit'];
 import { seasonAt } from './calendar.js';
 import { BEDS, LODGINGS } from './hall.js';
-import { hallCondition } from './hallstage.js';
+import { hallCondition, hallStage } from './hallstage.js';
 import { fillWord } from './vaultfill.js';      // the treasure room by what it holds (iq-m5-311)
 import { freshBacks } from './backs.js';
 import { SETS as ITEM_SETS } from './setdata.js';
@@ -1415,6 +1415,7 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
   back: L('Give ground! Back towards the vault!', 'They\'re through! Fall back to the treasure room!', 'Back, back, keep between them and the door!', 'Don\'t let them get round us. Back to the vault!')};
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 export const FEATURES = {
+  'iq-m5-336a': {what: 'the guild\'s guards on their rounds of the grown Quarter: greetings, a word in passing, the watch handed over', topics: ['patrol_watch', 'patrol_night', 'patrol_wet', 'patrol_raid', 'patrol_build']},
   'iq-m5-324b': {what: 'gear to the Company first and the Steward\'s rider, captains you choose, squads grown with rank', topics: ['gear_rider']},
   'iq-m5-167': {what: 'the battle AI\'s plan and who to hit', topics: ['tac_plan'], battle: ['callBack'], run: ['tactics']},
   'iq-m5-171': {what: 'the ground: doorways, pulls, regrouping', topics: ['tac_plan'], battle: ['pullBack', 'regroupBack'], run: ['tactics']},
@@ -1482,6 +1483,7 @@ export const FEATURES = {
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
+  patrol_watch: [{}], patrol_night: [{}], patrol_wet: [{}], patrol_raid: [{}], patrol_build: [{}],      // (the guild's guards, iq-m5-336a)
   bonds_grown: ['squad', 'home', 'run', 'cold'].map(k => ({k, a: 'Wren', b: 'Odrin'})).concat(['squadm', 'homem', 'runm', 'coldm'].map(k => ({k, who: 'Odrin'}))),
   packs: ['hungry', 'draughts', 'low', 'drank'].map(k => ({k})),
   slot_open: [{k: 'five', who: 'Wren'}, {k: 'six', who: 'Wren'}, {k: 'fivem', who: 'Wren'}, {k: 'sixm', who: 'Wren'}],
@@ -1531,6 +1533,48 @@ export const SAMPLES = {
   sets: [{set: 'the Oathbound', k: 'found'}, {set: 'the Oathbound', site: 'Sixth Dawn', k: 'quest'}, {set: 'the Oathbound', k: 'whole'}],
   raid_coming: [{by: 'The Gilded Horn', cap: 'Halvard', road: true}, {by: 'The Gilded Horn', cap: null, road: false}], raid_after: [{by: 'The Gilded Horn', won: true}, {by: 'The Gilded Horn', won: false}],
   reunion: ['mend', 'company', 'loan', 'squad', 'standin', 'trip', 'epic'].flatMap(from => ['them', 'me'].flatMap(side => ['glad', 'worry', 'sober'].map(tone => ({side, who: 'Brynja', from, tone, stand: 'Halvard', guild: 'The Gilded Horn', squad: 'Halvard\'s Wardens', rec: {names: ['Brynja'], from, t: 0, since: 0}}))))};
+/* the guild's guards on their rounds (iq-m5-336a; the user: "a couple of guards ... that patrol the compound but greet people
+   and some basic natural language"). Each situation: the heroes' own talk of them (say, ex), and the guards' greet (a nod
+   or a word to whoever they pass), gex (a word in passing, the one passed answering) and hand (the watch handed over at
+   the gate, the other answering). Read by view/hallmap.js guardWord; the lines private (counts only) */
+const patrolOn = g => hallStage(g) >= 2, hourOf = g => Math.floor(((g.clock || 0) % DAY)/HOUR), nightOf = g => { const h = hourOf(g); return h >= 21 || h < 5; };
+const wetOf = g => { try { const W = weatherAt(g); return !!W && /rain|storm|snow|sleet/.test(W.k || ''); } catch (e){ return false; } };
+TOPICS.push(
+  {id: 'patrol_watch', feat: ['iq-m5-336a'], where: 'hall', w: .5, live: g => patrolOn(g) && !nightOf(g) ? {} : null,
+    say: L('The guards have walked the lanes three times since breakfast. I counted.', 'Nice to have someone on the walls who isn\'t us.', 'The guard by the square nodded at me like I owed him money.', 'calm|Feels safer with someone walking the rounds.'),
+    ex: L(['Do the guards ever sit down?', 'Not on their rounds. They\'ve a bench at the gate for after.'], ['Who pays the guards?', 'The Steward. Out of the upkeep, and he grumbles about it.'], ['Know the guard\'s name?', 'Ask. They like being asked.']),
+    greet: L('All well?', 'Mind the puddle there.', 'Good day to you.', 'Quiet so far.', 'Keeping busy?', 'Fine day for it.', 'Watch your step.', 'Nothing to report.', 'Day.', 'Busy one today.'),
+    gex: L(['All quiet on your side?', 'Quiet as a chapel.'], ['Seen anything on the road?', 'Carts and crows, that\'s all.'], ['Long round today.', 'Every round\'s long by noon.'], ['Kitchen smells good.', 'Stew again, by the nose of it.'], ['Gate shut properly?', 'Checked it myself.']),
+    hand: L(['Your watch. Nothing on the road.', 'Mine, then. Get some sleep.'], ['Gate\'s quiet. Lamps are lit.', 'Right. I\'ll take it from here.'], ['Fox by the east wall again.', 'I\'ll keep an eye out for it.'])},
+  {id: 'patrol_night', feat: ['iq-m5-336a'], where: 'hall', w: .5, live: g => patrolOn(g) && nightOf(g) ? {} : null,
+    say: L('Saw the guard\'s lantern go past the window twice tonight.', 'calm|You can hear the guard\'s boots on the lane at night. I sleep better for it.', 'The night guard never yawns. I\'ve watched.'),
+    ex: L(['Was that a lantern by the wall?', 'The night guard. Go back to sleep.'], ['Who\'s on the night watch?', 'One of the guild\'s guards, with a lantern and a halberd.']),
+    greet: L('Late one.', 'Evening.', 'Can\'t sleep?', 'Mind the dark.', 'All quiet.', 'Off to bed?', 'Cold out.', 'Lamp\'s low, careful.'),
+    gex: L(['Can\'t sleep either?', 'Not with this wind.'], ['Quiet night.', 'Let\'s keep it that way.'], ['Lantern needs oil.', 'Fetch some from the lodge.']),
+    hand: L(['Long night. Nothing stirring.', 'Good. Get yourself fed.'], ['Owl on the gate post all night.', 'He\'s on our side, then.'])},
+  {id: 'patrol_wet', feat: ['iq-m5-336a'], where: 'hall', w: .6, live: g => patrolOn(g) && wetOf(g) ? {} : null,
+    say: L('The guard\'s soaked through and still walking the rounds.', 'wry|Wouldn\'t want the guard\'s job today.', 'Somebody take the guard a hot cup.'),
+    ex: L(['Is the guard still out in this?', 'Under the gate lodge\'s eaves, last I saw.'], ['Rain\'s not stopping the rounds, then.', 'Not much stops the rounds.']),
+    greet: L('Wet one.', 'Get under cover.', 'Mind the mud.', 'Rain\'s not letting up.', 'Keep dry.', 'Boots full of water.'),
+    gex: L(['Wet enough for you?', 'Wetter than the pond.'], ['Rain\'s easing, maybe.', 'You said that an hour ago.']),
+    hand: L(['Bring your cloak. Wet as a ditch.', 'Brought two.'])},
+  {id: 'patrol_raid', feat: ['iq-m5-336a'], where: 'hall', w: 1.4, live: g => patrolOn(g) && g.realm && g.realm.raids && (g.realm.raids.plan || g.realm.raids.live) ? {} : null,
+    say: L('tense|The guards are walking the wall twice as often since the scouts came in.', 'tense|Raiders on the way, and the guards have their halberds out.', 'The guards say they\'ll hold the gate with the wardens.'),
+    ex: L(['Are the guards ready?', 'They\'ve been ready since the scouts came in.'], ['Where do the guards go when it starts?', 'The gate. With the wardens.']),
+    greet: L('Stay close to the hall.', 'Keep your eyes open.', 'Not long now.', 'Steady.', 'Get the children in.', 'Weapons to hand.'),
+    gex: L(['Heard when they come?', 'Soon. Keep your boots on.'], ['Gate holding?', 'It\'ll hold.']),
+    hand: L(['Watch the road. They\'re coming.', 'I know. I\'m ready.'])},
+  {id: 'patrol_build', feat: ['iq-m5-336a'], where: 'hall', w: .6, live: g => patrolOn(g) && g.project ? {} : null,
+    say: L('The guard keeps shooing people off the scaffolding.', 'The guards walk a new way round the building site every day.', 'Even the guards stop to watch the masons.'),
+    ex: L(['Guards don\'t like the scaffolding much.', 'Hard to see over it.'], ['Is the site guarded at night?', 'The night guard walks past it every round.']),
+    greet: L('Mind the scaffolding.', 'Keep clear of the stones.', 'Dusty work today.', 'Watch your head.', 'Masons are at it early.'),
+    gex: L(['Masons finished for the day?', 'Not by the sound of it.'], ['Mind the ropes there.', 'I\'ve tripped on them twice.']),
+    hand: L(['Site\'s shut. Tools locked away.', 'Good. I\'ll walk past it on each round.'])});
+/* a guard's word (iq-m5-336a): kind 'greet', 'gex' or 'hand' from the situations live now; null when none */
+export function guardWord(g, kind, r, seen){ const R = r || Math.random, pool = [];
+  for (const T of TOPICS){ if (!(T.feat || []).includes('iq-m5-336a') || !T[kind]) continue; let v = null; try { v = T.live(g, {}); } catch (e){ v = null; } if (!v) continue;
+    for (const s2 of T[kind]){ const a = Array.isArray(s2) ? s2 : [s2], P = parseLine(a[0], T), Q = a[1] != null ? parseLine(a[1], T) : null; if (seen && seen(P.text)) continue; pool.push({text: P.text, reply: Q ? Q.text : null, w: T.w, topic: T.id}); } }
+  if (!pool.length) return null; let x = R()*pool.reduce((a, p) => a + p.w, 0); for (const p of pool){ x -= p.w; if (x <= 0) return p; } return pool[pool.length - 1]; }
 /* counts only, for the notes and the policing (never the lines) */
 export function bankCounts(){ const o = {topics: TOPICS.length, say: 0, ex: 0, folk: 0, keeper: 0, house: 0, leave: 0};
   for (const T of TOPICS) for (const k of ['say', 'ex', 'folk', 'keeper', 'house']) o[k] += (T[k] || []).length;
