@@ -23,6 +23,11 @@ import { onDay } from '../sim/calendar.js';
 import { siteById, HOUR } from '../sim/realm.js';
 import { togetherOpen } from '../sim/together.js';
 import { callsMode, stewardSaid } from '../sim/callboard.js';
+import { callHead, callGroups, callItems } from './calllists.js';      // every call in one place (iq-m5-337a, P1)
+import { headBox, stickTitles } from './mustersheet.js';
+import { riftLines } from '../sim/rifts.js';
+import { cancelGraid } from '../sim/guildraid.js';
+import { setNext } from '../sim/company.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a', AMBER = '#ffb070';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
@@ -34,7 +39,7 @@ const act = (h, why, ok) => { if (why) say(h, why); else { if (ok) say(h, ok); h
 const head = (h, g, x, w, label, tip) => ({h: 16, draw: by => { h.tipT(g, label, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
 const bwOf = (w, label) => Math.min(w - 20, Math.max(110, textWidth(label) + 24));
 export const ALLY_TABS = [['pacts', 'PACTS', 'pact'], ['coalition', 'COALITION', 'coalition'], ['record', 'RECORD', 'warmth']];
-export const ROOM_TABS = [['list', 'LISTINGS', 'waitingRoom'], ['host', 'HOST A JOINT RUN', 'jointRun']];
+export const ROOM_TABS = [['calls', 'CALLS', 'callsList'], ['list', 'LISTINGS', 'waitingRoom'], ['host', 'HOST A JOINT RUN', 'jointRun']];
 
 /* ------------------------------------------------------------------ ALLIES */
 export function alliesSheet(h, g, x, y, w, ht, closeBtn){
@@ -88,11 +93,11 @@ function recordBlocks(h, g, x, w, V){ const G = h.guild, B = [];
 
 /* ------------------------------------------------------------------ THE WAITING ROOM */
 export function waitroomSheet(h, g, x, y, w, ht, closeBtn){
-  const G = h.guild, m = h.modal, tab = ROOM_TABS.some(t => t[0] === m.tab) ? m.tab : 'list';
+  const G = h.guild, m = h.modal, tab = ROOM_TABS.some(t => t[0] === m.tab) ? m.tab : 'calls';
   panel(g, x, y, w, ht, 'THE WAITING ROOM'); closeBtn();
   h.tabs(g, x + 10, y + 12, w - 54, ROOM_TABS, tab, k => { m.tab = k; }); const y1 = y + 34;
-  const B = !roomOpen(G) ? [h.tb(g, 'The waiting room opens at rank D, with the great beasts: hunts for several parties, and from rank C joint runs for any dungeon.', x + 10, w - 20, DIM, 4, 'waitingRoom')] : tab === 'host' ? hostBlocks(h, g, x, w) : listBlocks(h, g, x, w, m);
-  h.pagedBlocks(g, 'waitroom_' + tab, B, x, y1, w, y + ht - 8);
+  const B = tab === 'calls' ? (m.pop && m.pop.k === 'call' ? callCard(h, g, x, w, m) : callsBlocks(h, g, x, w, m)) : !roomOpen(G) ? [h.tb(g, 'The waiting room opens at rank D, with the great beasts: hunts for several parties, and from rank C joint runs for any dungeon.', x + 10, w - 20, DIM, 4, 'waitingRoom')] : tab === 'host' ? hostBlocks(h, g, x, w) : listBlocks(h, g, x, w, m);
+  h.pagedBlocks(g, 'waitroom_' + tab + (tab === 'calls' && m.pop ? '_card' : ''), tab === 'calls' && !m.pop ? stickTitles(B) : B, x, y1, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}}); }
 /* the countdown in plain words (iq-m5-330b) */
 export const countWord = (mins, going) => going || mins <= 0 ? 'Setting out now' : mins < 60 ? `Sets out in ${mins} min` : mins >= 48*60 ? `Sets out in about ${Math.round(mins/1440)} days` : `Sets out in ${Math.floor(mins/60)} h${mins % 60 ? ` ${mins % 60} min` : ''}`;
@@ -104,7 +109,10 @@ function listBlocks(h, g, x, w, m){
   const G = h.guild, V = roomView(G), B = [];
   B.push(h.tb(g, 'Fights for several parties. Each party travels there by the roads and they go in together at the mouth, every party on the same floors; the haul is shared by heads, and a beast\'s head goes to the guild whose heroes did the most harm.', x + 10, w - 20, DIM, 6, 'waitingRoom'));
   if (!V.length) B.push(h.tb(g, 'Nothing listed now. Other guilds post hunts once a beast has roamed a while; allies post joint runs; host one on HOST A JOINT RUN.', x + 10, w - 20, FAINT, 4));
-  for (const L of V){ const lobby = L.lobby || L.parties.map(p => ({who: p.who, n: p.n, lv: p.lv, col: p.col, names: [], way: p.way || null, ready: !p.arrive || p.arrive <= (G.clock || 0), hours: p.arrive ? Math.max(0, Math.round((p.arrive - (G.clock || 0))/HOUR)) : null}));
+  for (const L of V) B.push(listingBlock(h, g, x, w, L));
+  return B; }
+/* one listing as a block, with its lobby and its buttons (LISTINGS, and a listing's card in CALLS, iq-m5-337a) */
+function listingBlock(h, g, x, w, L){ const G = h.guild; { const lobby = L.lobby || L.parties.map(p => ({who: p.who, n: p.n, lv: p.lv, col: p.col, names: [], way: p.way || null, ready: !p.arrive || p.arrive <= (G.clock || 0), hours: p.arrive ? Math.max(0, Math.round((p.arrive - (G.clock || 0))/HOUR)) : null}));
     const top = wrap(`${L.title} (Grade ${ROMAN[L.grade] || L.grade})${L.k === 'joint' ? '' : `, at ${L.place}`}. Hosted by ${L.hostName}${L.ours ? '' : L.ally ? ', an ally' : L.stand ? ` (${L.stand})` : ''}.`, w - 30);
     const cnt = L.hours == null ? 'Sets out when the Company is there' : countWord(L.mins != null ? L.mins : L.hours*60, L.going);
     const rows = lobby.map(p => lobbyRow(L, p, w)), rowsH = rows.reduce((a, r) => a + (r.top.length + r.names.length)*10 + 3, 0);
@@ -117,7 +125,7 @@ function listBlocks(h, g, x, w, m){
     if (L.setOut != null) acts.push(['SET OUT', () => act(h, setOut(G, L.n), 'Every party sets out for the mouth.'), L.setOut ? GOLD : FAINT, 'roomSetOut']);
     if (L.leave && typeof L.n === 'number') acts.push([L.ours ? 'CALL IT OFF' : 'LEAVE', () => act(h, leaveListing(G, L.n), L.ours ? 'It is called off.' : 'The guild\'s are out of it.'), DIM, 'roomLeave']);
     const two = w >= 300, rowsB = two ? Math.ceil(acts.length/2) : acts.length, bh = (top.length + 1 + roomL.length + why.length)*10 + rowsH + (rowsB ? (rowsB - 1)*RS + 22 : 0) + 8;      /* (two to a row where the sheet is wide enough) */
-    B.push({h: bh + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh); g.fillStyle = L.col || GOLD; g.fillRect(x + 10, by + 1, 3, 6);
+    return {h: bh + 4, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh); g.fillStyle = L.col || GOLD; g.fillRect(x + 10, by + 1, 3, 6);
       top.forEach((l, i) => T(g, l, x + 17, by + i*10, CREAM)); let yy = by + top.length*10;
       T(g, cnt, x + 17, yy, L.going ? GREEN : GOLD); h.tipHit(x + 8, by - 2, w - 16, (top.length + 1)*10, 'roomCount'); yy += 12;
       lobby.forEach((p, i) => { const r = rows[i]; g.fillStyle = p.col || (p.ours ? GOLD : DIM); g.fillRect(x + 17, yy + 1, 2, 6);
@@ -126,7 +134,47 @@ function listBlocks(h, g, x, w, m){
       roomL.forEach((l, i) => T(g, l, x + 17, yy + i*10, FAINT)); yy += roomL.length*10; why.forEach((l, i) => T(g, l, x + 17, yy + i*10, AMBER)); yy += why.length*10 + 2;
       const bw = two ? Math.floor((w - 38)/2) : Math.min(w - 30, 200);
       acts.forEach(([lb, fn, c, tip, short], i) => { const bx = two ? x + 14 + (i % 2)*(bw + 10) : x + w - 14 - bw, by2 = yy + (two ? Math.floor(i/2) : i)*RS;
-        btn(h, g, bx, by2, bw, textWidth(lb) + 12 <= bw || !short ? lb : short, fn, c, tip || (L.k === 'joint' ? 'jointRun' : 'roomHunt')); h.tallLast(); }); }}); }
+        btn(h, g, bx, by2, bw, textWidth(lb) + 12 <= bw || !short ? lb : short, fn, c, tip || (L.k === 'joint' ? 'jointRun' : 'roomHunt')); h.tallLast(); }); }}; } }
+/* ------------------------------------------------------------------ CALLS (iq-m5-337a, the user's P1, A) */
+/* the shared menu pattern (view/calllists.js): the head with the Steward's choice and why, then NEEDS YOU NOW, USEFUL NOW,
+   THE REST and CANNOT YET as short rows; a tap opens the call's card (callCard) with its buttons */
+function callsBlocks(h, g, x, w, m){
+  const G = h.guild, B = [], HD = callHead(G), RH = Math.max(h.thumb ? h.thumb(0, 28) : 24, 20);
+  const COL = {ok: GOLD, none: FAINT, warn: AMBER}, BAR = {ok: GREEN, none: '#3a3448', warn: AMBER};
+  { const bh = headBox(h, g, x, 0, w, HD.title, HD.body, HD.tip, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, HD.tip)}); }
+  B.push(h.tbGo(g, `CALLS: ${callsMode(G) === 'steward' ? 'THE STEWARD\'S CALL' : 'ASK ME'}.`, x + 10, w - 20, FAINT, 6, 'CHARTER', () => h.open({k: 'charter', ct: 'work', prev: m}), 'charter', 'callsMode'));
+  for (const [, title, tip, rows] of callGroups(G)){
+    B.push({h: 16, title: true, draw: by => { h.tipT(g, title, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
+    for (const r of rows){ const rw = textWidth(r.right) + 10, NL = wrap(r.name, w - 34 - rw), SL = r.sub ? wrap(r.sub, w - 30) : [], WL = r.why ? wrap(r.why, w - 30) : [];
+      const bh = Math.max(RH - 2, (NL.length + SL.length + WL.length)*10 + 5);
+      B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = r.col === 'none' ? '#17151d' : '#1c1924'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = r.bar || BAR[r.col]; g.fillRect(x + 8, by, 3, bh);
+        h.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: () => { m.pop = {k: 'call', key: r.key}; }, tip: r.tip});
+        NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, r.col === 'none' ? DIM : CREAM)); T(g, r.right, x + w - 14, by + 3, COL[r.col], 'right');
+        SL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + i)*10, FAINT)); WL.forEach((l, i) => T(g, l, x + 15, by + 3 + (NL.length + SL.length + i)*10, r.col === 'warn' ? '#c08a5a' : DIM)); }}); } }
+  return B; }
+/* a call's card: what it is in full, the Steward's word (and his answer, if he gave one), and its buttons */
+function callCard(h, g, x, w, m){
+  const G = h.guild, B = [], r = callItems(G).find(z => z.key === m.pop.key), back = () => { m.pop = null; };
+  if (!r){ B.push(h.tb(g, 'That call has passed.', x + 10, w - 20, FAINT, 4)); return B; }
+  const two = (a, b) => B.push({h: 26, draw: by => { const bw = Math.floor((w - 30)/2); btn(h, g, x + 10, by, bw, a[0], a[1], a[2] || GOLD, a[3] || r.tip); if (b) btn(h, g, x + 20 + bw, by, bw, b[0], b[1], b[2] || DIM, b[3] || r.tip); }});
+  const done = (why, ok) => { act(h, why, ok); if (!why) back(); };
+  B.push(head(h, g, x, w, r.name.toUpperCase(), r.tip));
+  if (r.kind === 'call'){ const {C, W} = r.ref; if (W) B.push(h.tb(g, W.text, x + 10, w - 20, CREAM, 4, r.tip));
+    if (C.open) B.push(h.tb(g, `${C.name} are no ally of the «G»: answering warms their standing a little; letting it pass costs nothing.`, x + 10, w - 20, FAINT, 4, 'openCall'));
+    two(['ANSWER THE CALL', () => done(answerCall(G, C.n, true), 'The Company will go.'), GOLD], ['NOT THIS TIME', () => done(answerCall(G, C.n, false), 'The call is declined.'), DIM]); }
+  else if (r.ref.L){ const L = r.ref.L; B.push(listingBlock(h, g, x, w, L)); }
+  else if (r.kind === 'rift' && r.ref.s){ const s = r.ref.s, RL = riftLines(G, s);
+    if (RL){ B.push(h.tb(g, `${RL.when} ${RL.pays}`, x + 10, w - 20, CREAM, 4, 'rift')); for (const c of RL.conds) B.push(h.tb(g, `${c.name}${c.what ? `: ${c.what}` : ''}`, x + 10, w - 20, DIM, 2, 'rift')); }
+    two(['GO HERE NEXT', () => { if (!setNext(G, s.id)){ act(h, 'The Company can\'t go there yet.'); return; } done(null, `The Company makes for ${s.name} next.`); }, r.group === 'cannot' ? FAINT : GOLD], ['SHOW ON MAP', () => h.showPlace && h.showPlace(s.id), DIM, 'showOnMap']); }
+  else if (r.kind === 'graid' && r.ref.site){ const P = ((G.realm || {}).graid || {}).plan;
+    if (P && P.site === r.ref.site){ B.push(h.tb(g, r.sub, x + 10, w - 20, CREAM, 4, 'guildRaid'));
+      two(['SHOW ON MAP', () => h.showPlace && h.showPlace(P.site), GOLD, 'showOnMap'], ['CALL IT OFF', () => { cancelGraid(G); done(null, 'The guild raid is called off.'); }, DIM]); }
+    else { if (r.sub) B.push(h.tb(g, r.sub + '.', x + 10, w - 20, CREAM, 4, 'guildRaid'));
+      two(['PLAN THE RAID', () => h.open({k: 'graid', site: r.ref.site, prev: m}), r.group === 'cannot' ? FAINT : GOLD, 'guildRaid'], ['SHOW ON MAP', () => h.showPlace && h.showPlace(r.ref.site), DIM, 'showOnMap']); } }
+  else if (r.sub) B.push(h.tb(g, r.sub + '.', x + 10, w - 20, CREAM, 4, r.tip));
+  if (r.why && !(r.ref.L && r.group !== 'useful')) B.push(h.tb(g, r.why, x + 10, w - 20, r.col === 'warn' ? AMBER : DIM, 4, r.steward ? 'callsMode' : r.tip));      /* (a listing's card says its own reason) */
+  { const n = r.ref.C ? r.ref.C.n : r.ref.L ? r.ref.L.n : null, S = n != null ? stewardSaid(G).find(z => z.n === n) : null;
+    if (S) B.push(h.tb(g, `The Steward answered for you: ${S.yes ? 'yes' : 'no'}, as ${S.why}.`, x + 10, w - 20, FAINT, 4, 'callsMode')); }
   return B; }
 function hostBlocks(h, g, x, w){
   const G = h.guild, B = [];

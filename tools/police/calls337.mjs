@@ -24,6 +24,10 @@ export async function data(){
   if (!CP.CHARTER_TABS.find(t => t[0] === 'work')[3].includes('calls')) err('The Charter\'s WORK tab has no CALLS switch.', 'src/view/charterparts.js');
   for (const k of Object.keys(CB.CALLS_TIPS)){ const t = TIP.tipOf(k); if (!t || !t.how) err(`The tip ${k} has no HOW.`, 'src/view/tips.js'); if (!HB.pageFor(k)) err(`The tip ${k} has no handbook page.`, 'src/view/handbook.js'); }
   if (!fs.readFileSync(new URL('../../sw.js', import.meta.url), 'utf8').includes(`'${AT}'`)) err(`${AT} is not in the offline shell.`, 'sw.js');
+  // the waiting room's CALLS in the shared pattern: the tab first, the head, the groups in order, every row a tip with a HOW
+  { const TS = fs.readFileSync(new URL('../../src/view/togethersheet.js', import.meta.url), 'utf8'); if (!/ROOM_TABS = \[\['calls', 'CALLS'/.test(TS)) err('THE WAITING ROOM does not open on CALLS.', 'src/view/togethersheet.js');
+    for (const k of ['callsList', 'callsNow', 'callsUseful', 'callsRest', 'callsCannot', 'openCall', 'allyDefend']){ const t = TIP.tipOf(k); if (!t || !t.how) err(`The tip ${k} has no HOW.`, 'src/view/tips.js'); }
+    if (!fs.readFileSync(new URL('../../sw.js', import.meta.url), 'utf8').includes("'src/view/calllists.js'")) err('src/view/calllists.js is not in the offline shell.', 'sw.js'); }
   const H = fs.readFileSync(new URL('../../src/view/hud.js', import.meta.url), 'utf8'); if (!/f\.room != null \|\| f\.call\) return \{k: 'waitroom'/.test(H)) err('A feed line about a call does not open the waiting room.', 'src/view/hud.js');
   return out; }
 
@@ -47,13 +51,33 @@ export async function sim(cheat){
       for (const L of T.room.filter(L => L.board)){ posted++; const q = g.realm.rivals.list.find(z => z.id === L.host); if (cheat === 'post') q.stand = -50; if (!q || (q.stand || 0) < WR.BOARD.stand) err(`A call was posted by ${q ? q.name : 'a guild'} that counts the guild a Rival or a Nemesis.`); }
       T.room = T.room.filter(L => !L.board); } } finally { WR.BOARD.p = p0; }
     out.push(F('info', AREA, `Board calls posted over 30 days with the chance lifted: ${posted}.`, AT)); }
+  // P3: hold and caravan calls from guilds Neutral or better (never a Rival, a Nemesis or the Cult), listed in CALLS
+  { const TG = await imp('src/sim/together.js'), CL = await imp('src/view/calllists.js'), {newGuild} = await imp('src/sim/guild.js'), {freshRivals} = await imp('src/sim/rivals.js'), CU = await imp('src/sim/cult.js');
+    const g = newGuild(); g.realm.rank = 'C'; freshRivals(g.realm); g.realm.rivals.list.forEach((q, i) => { q.stand = [-70, -40, 0, 30][i % 4]; q.trip = null; });
+    const p0 = TG.TOG.open.p, st0 = TG.TOG.open.stand; TG.TOG.open.p = 1; if (cheat === 'opencall') TG.TOG.open.stand = -100; let posted = 0, listed = 0;
+    try { for (let d = 0; d < 20; d++){ g.realm.trip = Object.assign(g.realm.trip || {}, {phase: 'home', place: 'town'}); CU.fixCult(g).threat = d % 2 ? 60 : 10; const T = TG.fixTogether(g); T.calls = []; T.cult = null; T.nextOpen = 0; g.clock += 1800; TG.togetherDay(g);
+      for (const C of T.calls.filter(c => c.open)){ posted++; const q = g.realm.rivals.list.find(z => z.id === C.id); if (!q || (q.stand || 0) < -20 || q.cult) err(`A call to ${C.k === 'hold' ? 'hold a town' : 'escort a caravan'} came from ${q ? q.name : 'a guild'} that counts the guild a Rival or a Nemesis.`);
+        if (CL.callItems(g).some(r => r.key === 'call:' + C.n && r.group === 'now')) listed++; } } } finally { TG.TOG.open.p = p0; TG.TOG.open.stand = st0; }
+    if (posted && listed < posted) err(`${posted - listed} of ${posted} calls from a Neutral guild are not in CALLS under NEEDS YOU NOW.`);
+    if (!posted) err('No call came from a Neutral guild with the chance lifted.');
+    const W = (await imp('tools/calls337week.mjs')).measure(56, 2); out.push(F('info', AREA, `Calls a week: hold ${W.hold}, caravan ${W.caravan} (an ally's ${W.ally}, a Neutral guild's ${W.open}); joint runs posted ${W.jointAlly} by allies, ${W.jointBoard} on the board.`, AT)); }
+  // the Steward in the waiting room: under THE STEWARD'S CALL he joins a listing he would (with his reason), never under ASK ME
+  { const TG = await imp('src/sim/together.js'), WR = await imp('src/sim/waitroom.js'), RE = await imp('src/sim/realm.js'), {newGuild} = await imp('src/sim/guild.js'), {freshRivals} = await imp('src/sim/rivals.js');
+    for (const mode of ['ask', 'steward']){ const g = newGuild(); g.realm.rank = 'C'; freshRivals(g.realm); g.charter = Object.assign(g.charter || {}, {calls: mode, temperament: 'Steady'}); g.realm.trip = Object.assign(g.realm.trip || {}, {phase: 'home', place: 'hall'});
+      const q = g.realm.rivals.list.find(z => z.alive && !z.cult && z.heroes.length >= 4), s = WR.jointSites(g, 3)[0], T = TG.fixTogether(g);
+      if (!s){ err('No dungeon for a joint run to set the Steward\'s check on.'); continue; }
+      T.room.push({n: 1000077, k: 'joint', host: q.id, name: q.name, col: '#888', site: s.id, at: s.id, sets: g.clock + 30*RE.HOUR, grade: s.grade, lv: s.level, heroes: TG.allyParty(g, q, 4), ours: {company: false, squads: [], sent: []}, made: g.clock, board: true});
+      if (cheat === 'room') g.charter.calls = 'steward'; WR.stewardRoomHour(g); const L = T.room.find(z => z.n === 1000077), joined = !!(L && L.ours.company), said = (T.said || []).find(z => z.n === 1000077);
+      if (mode === 'ask' && joined) err('Under ASK ME the Steward joined a joint run in the waiting room.');
+      if (mode === 'steward' && !said) err('Under THE STEWARD\'S CALL the Steward gave no answer to a joint run.');
+      if (said && !said.why) err('The Steward\'s answer in the waiting room gives no reason.'); } }
   // joint raids: only from rank C, warned a day ahead, never over another plan; no target share, only sanity
   { const M = await imp('tools/jointraid337.mjs'); const p0 = V.JOINT_RAID.rank; if (cheat === 'rankD') V.JOINT_RAID.rank = 'D';
     try { const {newGuild} = await imp('src/sim/guild.js'), {freshRivals} = await imp('src/sim/rivals.js');
-      const g = newGuild(); g.realm.rank = 'D'; freshRivals(g.realm); V.fixVault(g); for (const q of g.realm.rivals.list) q.stand = -50;
-      const P0 = V.JOINT_RAID.p; V.JOINT_RAID.p = 1; try { V.jointRaidHour(g, 100, 1, 1); } finally { V.JOINT_RAID.p = P0; }
+      const g = newGuild(); g.realm.rank = 'D'; freshRivals(g.realm); V.fixVault(g); for (const q of g.realm.rivals.list){ q.stand = -50; q.trip = null; for (const h of q.heroes) h.lv = 10; }
+      const P0 = V.JOINT_RAID.p; V.JOINT_RAID.p = 1; try { V.jointRaidHour(g, 100, 10, 1); } finally { V.JOINT_RAID.p = P0; }
       if (g.realm.raids.plan && g.realm.raids.plan.joint) err('A joint raid was planned below rank C.'); } finally { V.JOINT_RAID.rank = p0; }
-    const m = M.measure(cheat === 'always' ? 4 : 12, 34, true, cheat === 'always' ? -10 : 0);
+    const m = M.measure(12, 34, true, cheat === 'always' ? -10 : 0);
     if (m.raids && m.warned < m.raids) err(`A joint raid came with less than a day's warning (${m.raids - m.warned} of ${m.raids}).`);
     if (m.raids >= 2 && (m.lost === 0 || m.lost === m.raids)) err(`Against a matched defence the raiders ${m.lost ? 'always' : 'never'} won a joint raid (${m.lost} of ${m.raids}).`);
     if (!cheat){ const lo = M.measure(12, 34, true, -8), hi = M.measure(12, 34, true, 8);
@@ -66,7 +90,8 @@ export async function sim(cheat){
       if (cheat !== 'band' && !(S3 >= lo && S3 <= hi)) err(`Three weak guilds (level ${each}) riding together fall outside the joint band.`);
       if (cheat === 'band' || V.jointInBand(hi*1.2, 34, 3)) err('A joint warband past the band\'s top is let ride.'); } }
   return out; }
-export async function canary(){ const a = await sim('ask'), b = await sim('rankD'), c = await sim('post'), d = await sim('always'), e = await sim('band');
+export async function canary(){ const a = await sim('ask'), b = await sim('rankD'), c = await sim('post'), d = await sim('always'), e = await sim('band'), f2 = await sim('opencall'), g2 = await sim('room');
   return [a.some(f => f.sev === 'error' && /ASK ME/.test(f.text)), b.some(f => f.sev === 'error' && /below rank C/.test(f.text)), c.some(f => f.sev === 'error' && /Rival or a Nemesis/.test(f.text)),
-    d.some(f => f.sev === 'error' && /never won/.test(f.text)), e.some(f => f.sev === 'error' && /past the band/.test(f.text))].every(Boolean); }
+    d.some(f => f.sev === 'error' && /never won/.test(f.text)), e.some(f => f.sev === 'error' && /past the band/.test(f.text)),
+    f2.some(f => f.sev === 'error' && /came from .* Rival or a Nemesis/.test(f.text)), g2.some(f => f.sev === 'error' && /Under ASK ME the Steward joined/.test(f.text))].every(x => x); }
 if (import.meta.url === `file://${process.argv[1]}`) (async () => { const r = (await data()).concat(await sim()); for (const f of r) console.log(f.sev.padEnd(5), f.text); console.log('canary caught:', await canary()); process.exit(r.some(f => f.sev === 'error') ? 1 : 0); })();

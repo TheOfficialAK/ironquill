@@ -111,11 +111,15 @@ const STATES = [
     const r0 = G.realm.rivals.list.find(z => z.alive && !z.cult && z.heroes.length >= 4), s = RE.SITES.find(z => z.grade === 3 && !z.dyn);
     B.list = B.list.filter(b => b.id !== 991); B.list.push({id: 991, kind: 'mirecoil', tier: 'lesser', born: 1, region: 'gloamfen', since: 1, stay: 14, next: 9, phase: 'roam', near: 'reedmarsh', from: [0, 0], to: [0, 0], t0: 0, t1: 0, trail: [], burned: [], learned: 1, answer: 'shot', remember: 0, tries: 1, passed: true, offered: 0, claim: 950});
     T.room = [{n: 950, k: 'hunt', host: r0.id, name: r0.name, col: r0.banner.cols[0], beast: 991, kind: 'mirecoil', at: 'reedmarsh', sets: G.clock + 30*RE.HOUR, grade: 4, lv: 36, heroes: TG.allyParty(G, r0, 4), ours: {company: false, squads: [], sent: []}},
-      {n: 951, k: 'joint', host: r0.id, name: r0.name, col: r0.banner.cols[0], site: s.id, at: s.id, sets: G.clock + 22*RE.HOUR, grade: s.grade, lv: s.level, heroes: TG.allyParty(G, r0, 4), ours: {company: false, squads: [], sent: []}}]; q.hud.open({k: 'waitroom'});`],
+      {n: 951, k: 'joint', host: r0.id, name: r0.name, col: r0.banner.cols[0], site: s.id, at: s.id, sets: G.clock + 22*RE.HOUR, grade: s.grade, lv: s.level, heroes: TG.allyParty(G, r0, 4), ours: {company: false, squads: [], sent: []}}]; q.hud.open({k: 'waitroom', tab: 'list'});`],
   ['waitroom-field', `const G = q.guild, RE = await import('/src/sim/realm.js'), TG = await import('/src/sim/together.js'), L = TG.fixTogether(G).room.find(z => z.n === 950); const N = Object.keys(G.heroes).slice(0, 4);
     if (L){ L.ours.squads = [{id: 9001, name: 'Fallow\\'s Lance', names: N, way: 'from the road home from the Barrow of Hob\\'s Hollow, turned at the ford', arrive: G.clock + 7*RE.HOUR}, {id: 9002, name: 'The Grey Vanguard', names: N.slice(0, 3), way: 'with the Company from Reedmarsh', arrive: G.clock + 2*RE.HOUR}]; }
-    q.hud.open({k: 'waitroom'});`],      // a squad sent from the field and one with the Company, each with its way (iq-m5-332)
-  ['waitroom-field-done', `const G = q.guild, TG = await import('/src/sim/together.js'), L = TG.fixTogether(G).room.find(z => z.n === 950); if (L) L.ours.squads = []; q.hud.open({k: 'waitroom'});`],
+    q.hud.open({k: 'waitroom', tab: 'list'});`],      // a squad sent from the field and one with the Company, each with its way (iq-m5-332)
+  ['waitroom-field-done', `const G = q.guild, TG = await import('/src/sim/together.js'), L = TG.fixTogether(G).room.find(z => z.n === 950); if (L) L.ours.squads = []; q.hud.open({k: 'waitroom', tab: 'list'});`],
+  ['waitroom-calls', `const G = q.guild, TG = await import('/src/sim/together.js'), RE = await import('/src/sim/realm.js'); const T = TG.fixTogether(G), r1 = G.realm.rivals.list.find(z => z.alive && !z.cult && z.heroes.length >= 3 && z.id !== (T.room[0] || {}).host) || G.realm.rivals.list[0];
+    T.calls = [{n: 990, k: 'hold', id: r1.id, name: r1.name, place: 'reedmarsh', hours: 9, day: 99, at: G.clock, until: G.clock + 20*RE.HOUR, answer: null, open: true}]; q.hud.open({k: 'waitroom', tab: 'calls'});`],      // every call in one place (iq-m5-337a)
+  ['waitroom-callcard', `q.hud.open({k: 'waitroom', tab: 'calls', pop: {k: 'call', key: 'call:990'}});`],
+  ['waitroom-callcard-hunt', `const G = q.guild, TG = await import('/src/sim/together.js'); TG.fixTogether(G).calls = []; q.hud.open({k: 'waitroom', tab: 'calls', pop: {k: 'call', key: 'room:950'}});`],
   ['waitroom-host', `q.hud.open({k: 'waitroom', tab: 'host'});`],
   ['finder-waitroom', `q.hud.open({k: 'finder'});`],
   ['war-record', `q.hud.modal = null; q.hud.open({k: 'guild'}); q.hud.open({k: 'collections', prev: q.hud.modal}); q.hud.open({k: 'warrecord', prev: q.hud.modal});`],

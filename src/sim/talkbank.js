@@ -1415,7 +1415,7 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
   back: L('Give ground! Back towards the vault!', 'They\'re through! Fall back to the treasure room!', 'Back, back, keep between them and the door!', 'Don\'t let them get round us. Back to the vault!')};
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 export const FEATURES = {
-  'iq-m5-337a': {what: 'other guilds\' calls in one place, the Steward answering them, and hostile guilds raiding the hall together', topics: ['joint_raid', 'steward_calls', 'calls_board']},
+  'iq-m5-337a': {what: 'other guilds\' calls in one place, the Steward answering them, and hostile guilds raiding the hall together', topics: ['joint_raid', 'steward_calls', 'calls_board', 'open_call', 'steward_joined', 'joint_raid_after']},
   'iq-m5-336a': {what: 'the guild\'s guards on their rounds of the grown Quarter: greetings, a word in passing, the watch handed over', topics: ['patrol_watch', 'patrol_morning', 'patrol_afternoon', 'patrol_evening', 'patrol_night', 'patrol_cold', 'patrol_wet', 'patrol_raid', 'patrol_build']},
   'iq-m5-324b': {what: 'gear to the Company first and the Steward\'s rider, captains you choose, squads grown with rank', topics: ['gear_rider']},
   'iq-m5-167': {what: 'the battle AI\'s plan and who to hit', topics: ['tac_plan'], battle: ['callBack'], run: ['tactics']},
@@ -1484,7 +1484,7 @@ export const FEATURES = {
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
-  joint_raid: [{}], steward_calls: [{}], calls_board: [{}],      // (iq-m5-337a)
+  joint_raid: [{}], steward_calls: [{}], calls_board: [{}], open_call: [{}], steward_joined: [{}], joint_raid_after: [{k: 'held'}, {k: 'lost'}],      // (iq-m5-337a)
   patrol_watch: [{}], patrol_morning: [{}], patrol_afternoon: [{}], patrol_evening: [{}], patrol_cold: [{}], patrol_night: [{}], patrol_wet: [{}], patrol_raid: [{}], patrol_build: [{}],      // (the guild's guards, iq-m5-336a)
   bonds_grown: ['squad', 'home', 'run', 'cold'].map(k => ({k, a: 'Wren', b: 'Odrin'})).concat(['squadm', 'homem', 'runm', 'coldm'].map(k => ({k, who: 'Odrin'}))),
   packs: ['hungry', 'draughts', 'low', 'drank'].map(k => ({k})),
@@ -1609,6 +1609,9 @@ export function bankCounts(){ const o = {topics: TOPICS.length, say: 0, ex: 0, f
 /* other guilds' calls and hostile guilds raiding together (iq-m5-337a): the lines kept private, counts only in the notes */
 const jointPlan = g => { const P = g.realm && g.realm.raids && (g.realm.raids.plan || g.realm.raids.live); return P && P.joint && P.joint.length ? P : null; };
 const saidLately = g => { const S = ((g.realm && g.realm.together) || {}).said || [], s = S[S.length - 1]; return s && (g.clock || 0) - (s.at || 0) < 2*DAY ? s : null; };
+const openAsk = g => (((g.realm && g.realm.together) || {}).calls || []).some(c => !c.answer && c.open);
+const joinedLately = g => { const s = saidLately(g); return s && s.room && s.yes; };
+const jointAfter = g => { const L = g.realm && g.realm.raids && g.realm.raids.last, A = g.realm && g.realm.raids && g.realm.raids.after; return L && L.joint && A && (g.clock || 0) < (A.until || 0) ? {k: A.lost ? 'lost' : 'held'} : null; };
 const roomBusy = g => (((g.realm && g.realm.together) || {}).room || []).length >= 2;
 TOPICS.push(
   {id: 'joint_raid', feat: ['iq-m5-337a'], where: 'hall', w: 2.2, live: g => jointPlan(g) ? {} : null,
@@ -1619,4 +1622,14 @@ TOPICS.push(
     ex: L(['Did Osric say yes to them?', 'He says yes when it suits. He wrote down why.'], ['Who answers the calls now?', 'Osric, by the Charter. He tells us after.'])},
   {id: 'calls_board', feat: ['iq-m5-337a'], where: 'town', w: .8, live: g => roomBusy(g) ? {} : null,
     say: L('Every guild in the realm wants a hand with something this week.', 'The waiting room\'s full of calls again.', 'wry|Hunts, runs, caravans. Everyone needs help but nobody pays well.'),
-    ex: L(['Anything good on the board?', 'A hunt or two. Ask the Steward.'], ['Who posted the joint run?', 'One of the other guilds. They want company down there.'])});
+    ex: L(['Anything good on the board?', 'A hunt or two. Ask the Steward.'], ['Who posted the joint run?', 'One of the other guilds. They want company down there.'])},
+  {id: 'open_call', feat: ['iq-m5-337a'], where: 'town', w: 1.1, live: g => openAsk(g) ? {} : null,
+    say: L('Not even an ally, and they still ask us for help.', 'wry|Funny how a guild remembers our name when the Cult\'s about.', 'Someone\'s asking for a hand again. It\'s in the waiting room.', 'calm|Helping them costs a day. Could earn a friend.'),
+    ex: L(['They\'re no friends of ours. Why help?', 'Because next time it might be us asking.'], ['Do we answer them?', 'Up to the Steward. Or to you, if you\'d rather.'], ['What do they want?', 'A town held, or wagons watched. The usual.'])},
+  {id: 'steward_joined', feat: ['iq-m5-337a'], where: 'hall', w: 1.2, live: g => joinedLately(g) ? {} : null,
+    say: L('Osric put our name down for another guild\'s run.', 'wry|Apparently we\'re hunting with strangers now. The Steward said so.', 'calm|He reckoned the odds were fair. I\'ll trust his sums.', 'Somebody else\'s hunt, our blades. Fine by me.'),
+    ex: L(['Who signed us up for that?', 'The Steward. It\'s on the Charter, his call.'], ['Do we know these people?', 'We will by the end of it.'])},
+  {id: 'joint_raid_after', feat: ['iq-m5-337a'], where: 'hall', w: 1.6, live: g => jointAfter(g),
+    say: L('held|Three guilds at the gate, and they still went home empty.', 'held|They came together and they ran together.', 'lost|Too many of them. There was no holding that.', 'lost|grim|They brought more blades than we had. Simple as that.', 'lost|We\'ll get it back. One guild at a time.'),
+    ex: L(['held|Did you see them argue as they ran?', 'All the way down the road.'], ['lost|Could we have held?', 'Not with that many. Next time we\'re ready.'])});
+
