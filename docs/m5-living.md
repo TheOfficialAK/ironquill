@@ -6612,3 +6612,19 @@ once drawn; `tools/police/phoenix337.mjs data` warns until then.
 - The moves' own drawings in `view/foefx.js FOE_FX`: Ash Wings' ring of ash, the Ember Dive's shadow and burst, the Heat Haze's
   shimmer, the Firestorm's falling feathers, the pyre and the rising; the Emberling's flare and rise.
 - The trophy room: the Undying Flame's brazier with its ember that lights the room (P10 A).
+- Where the art build stands (iq-m5-337f, branch `work-337f`, work in progress, stopped for quota): `tools/art/phoenix337.py`
+  models every sprite in three dimensions with `beastkit333b.py` and previews with
+  `python3 tools/art/phoenix337.py <out.png> [names]`: `mgq_wb_phoenix` and `_bk` (first pass reads well; its tail plumes
+  now carry peacock eyes and licking tongues of flame), `mgq_wb_flame` and `_bk` (first pass: still too like the grown bird,
+  wants hotter wings with flame along every feather, wider spread and a broader river of flame for a tail),
+  `ms_beast_ember` and `ms_beast_ember_ash`, `ic_wb_phoenix`, `ic_wb_flame` and their `lf_wb_*`, `rm_ashnest`. It is
+  exec'd last by `sprites.py`, but the atlas is not rebuilt yet: the committed atlas was patched append-only (kit334t's
+  icons sit below where a full repack puts them), so the new sprites should be appended to the committed atlas rather than
+  the atlas repacked. Left: that append; the switches (`art` to `want` in `sim/beastdata.js`, the Emberling's `sprite` in
+  `sim/monsters.js`); `familyOf` 'bird' for `mgq_wb_phoenix` and `BEAST_ATK` 'rake' for both forms (`view/rigdata.js`);
+  `rm_ashnest` drawn by `view/beastmap.js drawNest`; the Emberling's ash heap while `f.ashT` runs (`view/world.js`); the
+  phoenix's own light and a lift in its dive; the spoor models `pyrenest`, `scorchperch`, `burnfeather` (`view/propart.js`,
+  catalogue, SCALE, uses exempt) and their names in `sim/battlefield.js SPOOR`; the moves' own drawings in
+  `view/foefx.js` (the sim sends fx `stomp`, `gslam`, `rockfall` and ltsig keys `haze`, `pyre`, `rise`, `emberash`: a
+  phoenix-first key such as `beast_ashwings` wants preferring over `fxKey`); the trophy brazier's glow; contact sheets and
+  shots in `docs/shots/phoenix337/`; the checks.
