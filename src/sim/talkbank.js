@@ -1415,7 +1415,7 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
   back: L('Give ground! Back towards the vault!', 'They\'re through! Fall back to the treasure room!', 'Back, back, keep between them and the door!', 'Don\'t let them get round us. Back to the vault!')};
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 export const FEATURES = {
-  'iq-m5-336a': {what: 'the guild\'s guards on their rounds of the grown Quarter: greetings, a word in passing, the watch handed over', topics: ['patrol_watch', 'patrol_night', 'patrol_wet', 'patrol_raid', 'patrol_build']},
+  'iq-m5-336a': {what: 'the guild\'s guards on their rounds of the grown Quarter: greetings, a word in passing, the watch handed over', topics: ['patrol_watch', 'patrol_morning', 'patrol_afternoon', 'patrol_evening', 'patrol_night', 'patrol_cold', 'patrol_wet', 'patrol_raid', 'patrol_build']},
   'iq-m5-324b': {what: 'gear to the Company first and the Steward\'s rider, captains you choose, squads grown with rank', topics: ['gear_rider']},
   'iq-m5-167': {what: 'the battle AI\'s plan and who to hit', topics: ['tac_plan'], battle: ['callBack'], run: ['tactics']},
   'iq-m5-171': {what: 'the ground: doorways, pulls, regrouping', topics: ['tac_plan'], battle: ['pullBack', 'regroupBack'], run: ['tactics']},
@@ -1483,7 +1483,7 @@ export const FEATURES = {
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
-  patrol_watch: [{}], patrol_night: [{}], patrol_wet: [{}], patrol_raid: [{}], patrol_build: [{}],      // (the guild's guards, iq-m5-336a)
+  patrol_watch: [{}], patrol_morning: [{}], patrol_afternoon: [{}], patrol_evening: [{}], patrol_cold: [{}], patrol_night: [{}], patrol_wet: [{}], patrol_raid: [{}], patrol_build: [{}],      // (the guild's guards, iq-m5-336a)
   bonds_grown: ['squad', 'home', 'run', 'cold'].map(k => ({k, a: 'Wren', b: 'Odrin'})).concat(['squadm', 'homem', 'runm', 'coldm'].map(k => ({k, who: 'Odrin'}))),
   packs: ['hungry', 'draughts', 'low', 'drank'].map(k => ({k})),
   slot_open: [{k: 'five', who: 'Wren'}, {k: 'six', who: 'Wren'}, {k: 'fivem', who: 'Wren'}, {k: 'sixm', who: 'Wren'}],
@@ -1537,25 +1537,47 @@ export const SAMPLES = {
    and some basic natural language"). Each situation: the heroes' own talk of them (say, ex), and the guards' greet (a nod
    or a word to whoever they pass), gex (a word in passing, the one passed answering) and hand (the watch handed over at
    the gate, the other answering). Read by view/hallmap.js guardWord; the lines private (counts only) */
-const patrolOn = g => hallStage(g) >= 2, hourOf = g => Math.floor(((g.clock || 0) % DAY)/HOUR), nightOf = g => { const h = hourOf(g); return h >= 21 || h < 5; };
+const patrolOn = g => hallStage(g) >= 2, hourOf = g => Math.floor(((g.clock || 0) % DAY)/HOUR), nightOf = g => { const h = hourOf(g); return h >= 21 || h < 5; }, inHours = (g, a, b) => { const h = hourOf(g); return h >= a && h < b; };
+export const GREET_HOURS = {morning: [5, 12], afternoon: [12, 17], evening: [17, 21]};      // (the words of the hour and when they may be said: tools/police/guards336a.mjs)
+const winterOf = g => { try { const S = seasonAt(day(g)); return !!S && S.season === 'winter'; } catch (e){ return false; } };
 const wetOf = g => { try { const W = weatherAt(g); return !!W && /rain|storm|snow|sleet/.test(W.k || ''); } catch (e){ return false; } };
 TOPICS.push(
   {id: 'patrol_watch', feat: ['iq-m5-336a'], where: 'hall', w: .5, live: g => patrolOn(g) && !nightOf(g) ? {} : null,
     say: L('The guards have walked the lanes three times since breakfast. I counted.', 'Nice to have someone on the walls who isn\'t us.', 'The guard by the square nodded at me like I owed him money.', 'calm|Feels safer with someone walking the rounds.'),
     ex: L(['Do the guards ever sit down?', 'Not on their rounds. They\'ve a bench at the gate for after.'], ['Who pays the guards?', 'The Steward. Out of the upkeep, and he grumbles about it.'], ['Know the guard\'s name?', 'Ask. They like being asked.']),
-    greet: L('All well?', 'Mind the puddle there.', 'Good day to you.', 'Quiet so far.', 'Keeping busy?', 'Fine day for it.', 'Watch your step.', 'Nothing to report.', 'Day.', 'Busy one today.'),
+    greet: L('All well?', 'Quiet so far.', 'Keeping busy?', 'Watch your step.', 'Nothing to report.', 'All in order?'),
     gex: L(['All quiet on your side?', 'Quiet as a chapel.'], ['Seen anything on the road?', 'Carts and crows, that\'s all.'], ['Long round today.', 'Every round\'s long by noon.'], ['Kitchen smells good.', 'Stew again, by the nose of it.'], ['Gate shut properly?', 'Checked it myself.']),
     hand: L(['Your watch. Nothing on the road.', 'Mine, then. Get some sleep.'], ['Gate\'s quiet. Lamps are lit.', 'Right. I\'ll take it from here.'], ['Fox by the east wall again.', 'I\'ll keep an eye out for it.'])},
+  {id: 'patrol_morning', feat: ['iq-m5-336a'], where: 'hall', w: .7, live: g => patrolOn(g) && inHours(g, ...GREET_HOURS.morning) && !wetOf(g) ? {} : null,
+    say: L('The morning guard had the gate open before the cook was up.', 'calm|Nice, hearing the guard wish everyone a good morning.', 'The guard\'s already done a full round and I\'m still on my porridge.'),
+    ex: L(['Did the guard say good morning to you too?', 'To everyone. Even the hens.'], ['Early round today.', 'He likes to see the mist off the pond.']),
+    greet: L('Morning.', 'Good morning.', 'Early start?', 'Morning. Sleep well?', 'Bright and early.', 'Morning to you.'),
+    gex: L(['Morning. Kitchen fire lit yet?', 'Just about. Porridge soon.'], ['Morning. Dew\'s heavy today.', 'Soaked my boots already.'])},
+  {id: 'patrol_afternoon', feat: ['iq-m5-336a'], where: 'hall', w: .7, live: g => patrolOn(g) && inHours(g, ...GREET_HOURS.afternoon) && !wetOf(g) ? {} : null,
+    say: L('The afternoon round goes past the orchard. The guard always takes an apple.', 'wry|Saw the guard leaning on his halberd by the square. Hard work, that.', 'The guard waved at me from the wall walk this afternoon.'),
+    ex: L(['Guard\'s slowed down since lunch.', 'Wouldn\'t you, in that harness?'], ['Afternoon round already?', 'He keeps time better than the bell.']),
+    greet: L('Afternoon.', 'Good afternoon.', 'Warm one this afternoon.', 'Afternoon to you.', 'Slow afternoon.'),
+    gex: L(['Afternoon. Had your lunch?', 'Just now. You?'], ['Afternoon. Long day still.', 'Halfway there.'])},
+  {id: 'patrol_evening', feat: ['iq-m5-336a'], where: 'hall', w: .7, live: g => patrolOn(g) && inHours(g, ...GREET_HOURS.evening) && !wetOf(g) ? {} : null,
+    say: L('The guard lights his lantern at the gate every evening, regular as the bell.', 'calm|Evenings, the guard walks slower. You can hear him humming.', 'The evening round goes past the tavern. He never stops in.'),
+    ex: L(['Lantern\'s lit at the gate.', 'Evening round, then.'], ['Guard wished me a good evening.', 'He does that to everyone after supper.']),
+    greet: L('Evening.', 'Good evening.', 'Evening. Supper good?', 'Evening to you.', 'Getting dark.'),
+    gex: L(['Evening. Supper\'s on.', 'Save me a bowl.'], ['Evening. Lamps lit?', 'Every one along the lanes.'])},
+  {id: 'patrol_cold', feat: ['iq-m5-336a'], where: 'hall', w: .6, live: g => patrolOn(g) && winterOf(g) ? {} : null,
+    say: L('The guard\'s breath steams like a kettle on these rounds.', 'wry|Winter rounds. I\'d rather fight a troll.', 'Someone knitted the guard a scarf. Looks warm.'),
+    ex: L(['Cold for the rounds today.', 'He\'s two cloaks on. I counted.'], ['Ice on the lanes this morning?', 'The guard put ash down by the gate.']),
+    greet: L('Cold one.', 'Mind the ice.', 'Wrap up warm.', 'Bitter out.', 'Frost on the wall.'),
+    gex: L(['Cold enough for you?', 'My fingers say yes.'], ['Ice by the well again.', 'I\'ll put ash on it.'])},
   {id: 'patrol_night', feat: ['iq-m5-336a'], where: 'hall', w: .5, live: g => patrolOn(g) && nightOf(g) ? {} : null,
     say: L('Saw the guard\'s lantern go past the window twice tonight.', 'calm|You can hear the guard\'s boots on the lane at night. I sleep better for it.', 'The night guard never yawns. I\'ve watched.'),
     ex: L(['Was that a lantern by the wall?', 'The night guard. Go back to sleep.'], ['Who\'s on the night watch?', 'One of the guild\'s guards, with a lantern and a halberd.']),
-    greet: L('Late one.', 'Evening.', 'Can\'t sleep?', 'Mind the dark.', 'All quiet.', 'Off to bed?', 'Cold out.', 'Lamp\'s low, careful.'),
+    greet: L('Late one.', 'Can\'t sleep?', 'Mind the dark.', 'All quiet.', 'Off to bed?', 'Lamp\'s low, careful.', 'Quiet night.'),
     gex: L(['Can\'t sleep either?', 'Not with this wind.'], ['Quiet night.', 'Let\'s keep it that way.'], ['Lantern needs oil.', 'Fetch some from the lodge.']),
     hand: L(['Long night. Nothing stirring.', 'Good. Get yourself fed.'], ['Owl on the gate post all night.', 'He\'s on our side, then.'])},
   {id: 'patrol_wet', feat: ['iq-m5-336a'], where: 'hall', w: .6, live: g => patrolOn(g) && wetOf(g) ? {} : null,
     say: L('The guard\'s soaked through and still walking the rounds.', 'wry|Wouldn\'t want the guard\'s job today.', 'Somebody take the guard a hot cup.'),
     ex: L(['Is the guard still out in this?', 'Under the gate lodge\'s eaves, last I saw.'], ['Rain\'s not stopping the rounds, then.', 'Not much stops the rounds.']),
-    greet: L('Wet one.', 'Get under cover.', 'Mind the mud.', 'Rain\'s not letting up.', 'Keep dry.', 'Boots full of water.'),
+    greet: L('Wet one.', 'Get under cover.', 'Mind the mud.', 'Rain\'s not letting up.', 'Keep dry.', 'Boots full of water.', 'Mind the puddles.'),
     gex: L(['Wet enough for you?', 'Wetter than the pond.'], ['Rain\'s easing, maybe.', 'You said that an hour ago.']),
     hand: L(['Bring your cloak. Wet as a ditch.', 'Brought two.'])},
   {id: 'patrol_raid', feat: ['iq-m5-336a'], where: 'hall', w: 1.4, live: g => patrolOn(g) && g.realm && g.realm.raids && (g.realm.raids.plan || g.realm.raids.live) ? {} : null,
@@ -1567,10 +1589,12 @@ TOPICS.push(
   {id: 'patrol_build', feat: ['iq-m5-336a'], where: 'hall', w: .6, live: g => patrolOn(g) && g.project ? {} : null,
     say: L('The guard keeps shooing people off the scaffolding.', 'The guards walk a new way round the building site every day.', 'Even the guards stop to watch the masons.'),
     ex: L(['Guards don\'t like the scaffolding much.', 'Hard to see over it.'], ['Is the site guarded at night?', 'The night guard walks past it every round.']),
-    greet: L('Mind the scaffolding.', 'Keep clear of the stones.', 'Dusty work today.', 'Watch your head.', 'Masons are at it early.'),
+    greet: L('Mind the scaffolding.', 'Keep clear of the stones.', 'Dusty work today.', 'Watch your head.', 'Masons hard at it.'),
     gex: L(['Masons finished for the day?', 'Not by the sound of it.'], ['Mind the ropes there.', 'I\'ve tripped on them twice.']),
     hand: L(['Site\'s shut. Tools locked away.', 'Good. I\'ll walk past it on each round.'])});
 /* a guard's word (iq-m5-336a): kind 'greet', 'gex' or 'hand' from the situations live now; null when none */
+/* every line a guard could say now of a kind (the policing's eyes) */
+export function guardPool(g, kind){ const out = []; for (const T of TOPICS){ if (!(T.feat || []).includes('iq-m5-336a') || !T[kind]) continue; let v = null; try { v = T.live(g, {}); } catch (e){ v = null; } if (!v) continue; for (const s2 of T[kind]) out.push(parseLine(Array.isArray(s2) ? s2[0] : s2, T).text); } return out; }
 export function guardWord(g, kind, r, seen){ const R = r || Math.random, pool = [];
   for (const T of TOPICS){ if (!(T.feat || []).includes('iq-m5-336a') || !T[kind]) continue; let v = null; try { v = T.live(g, {}); } catch (e){ v = null; } if (!v) continue;
     for (const s2 of T[kind]){ const a = Array.isArray(s2) ? s2 : [s2], P = parseLine(a[0], T), Q = a[1] != null ? parseLine(a[1], T) : null; if (seen && seen(P.text)) continue; pool.push({text: P.text, reply: Q ? Q.text : null, w: T.w, topic: T.id}); } }

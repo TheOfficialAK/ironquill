@@ -554,6 +554,7 @@ export function inside3d(props, isFloor, o){ o = o || {}; const out = [], busy =
       for (const [part, dk] of [[1, 0], [2, .004], [3, .0062]]) out.push({type: m, v: faced(look | part << 2 | rot << 4, rot), x: Math.min(x, ex), y: Math.min(y, ey), w: dx ? 2 : 1, h: dy ? 2 : 1, from: p, dk: dk + sh, part});
       continue; }
     p.bed = {cx: (x + ex)/2 + .5, cy: (y + ey)/2 + .5, dx, dy, look, type: m}; if (sh){ p.bed.dk = sh; p.bed.after = .52 + sh*2; }
+    if (m === 'loftbed') p.bed.blanket = [.1, .86];      /* (up on the loft the blanket from the waist: the sleeper's shoulders and arms seen from below, iq-m5-336a) */
     out.push({type: m, v: faced(look, rot), x: Math.min(x, ex), y: Math.min(y, ey), w: dx ? 2 : 1, h: dy ? 2 : 1, from: p, ...(sh ? {dk: sh} : {})}); }
   return out; }
 /* a dungeon floor's things drawn in 3D (d3): marks each (p.r3) and returns the models to draw, with their condition */

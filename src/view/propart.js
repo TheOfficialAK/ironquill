@@ -652,7 +652,7 @@ function hullOf(near, o){ const s = [], {L, B, bow, stern, side} = o, x1 = stern
    boards (a grown man walks under it), its front beam and posts at x 1.82, the rail along its front on balusters; under its
    back the storage by v (bits 1-2) */
 export const LOFT_Z = 34;
-function loftBase(s, v, bed){ const Z = LOFT_Z, m = v % 2 ? 'wood' : 'oak', k = (v >> 1) & 3, inner = (v & 8) !== 0;      /* (inner: a row behind the front one, no rail, iq-m5-336a) */
+function loftBase(s, v, bed){ const Z = LOFT_Z, m = v % 2 ? 'wood' : 'oak', k = (v >> 1) & 3, inner = (v & 8) !== 0, n0 = s.length;      /* (inner: a row behind the front one, no rail, iq-m5-336a) */
   s.push(box(0, 0, Z - 2.4, 1.96, 1, Z, 'wood'), box(0, .02, Z - 5, 1.96, .1, Z - 2.4, m, {noLine: true}), box(0, .9, Z - 5, 1.96, .98, Z - 2.4, m, {noLine: true}));      // the boards on their joists
   s.push(box(1.82, 0, Z - 6, 1.96, 1, Z - 2.4, m));      // the beam across the front
   for (const y of [.02, .86]) s.push(box(1.82, y, 0, 1.96, y + .12, Z - 6, m), box(1.78, y, Z - 9, 1.82, y + .12, Z - 6, m, {noLine: true}));      // the posts and their brackets
@@ -662,7 +662,10 @@ function loftBase(s, v, bed){ const Z = LOFT_Z, m = v % 2 ? 'wood' : 'oak', k = 
   else if (k === 1){ s.push(box(.06, .1, 0, .4, .9, 22, m)); for (const z of [7, 14.5, 22]) s.push(box(.06, .1, z - 1, .46, .9, z, m)); for (const [y, z] of [[.24, 7], [.5, 7], [.74, 14.5], [.32, 14.5], [.6, 22]]) s.push(cyl(.26, y, .08, z, z + 4.2, (y*10 | 0) % 2 ? 'clay' : 'pale')); }      // shelves of crocks
   else if (k === 2){ for (const y of [.28, .72]) s.push(cyl(.34, y, .2, 0, 11, 'oak'), cyl(.34, y, .21, 2.4, 3.4, 'iron', {noLine: true}), cyl(.34, y, .21, 8, 9, 'iron', {noLine: true})); }      // barrels
   else { s.push(box(.1, .14, 0, .66, .6, 6, 'wood'), box(.14, .2, 6, .58, .54, 10.4, 'oak'), box(.1, .62, 0, .7, .9, 5, 'wood')); s.push(cyl(1.1, .5, .16, 0, 2.6, 'rope', {cut: [cyl(1.1, .5, .07, -1, 4, 'rope')]})); }      // boxes and a coil of rope
+  if (bed === 2) for (let i = n0; i < s.length; i++) s[i] = flipX2(s[i]);      // (a pallet laid head to the front: the deck's front at its head)
 }
+/* a solid mirrored end to end along x over a two-cell piece (the loft's frame turned for a pallet laid head to the front) */
+function flipX2(q){ return mirror(q, 0, 2); }
 export const MODELS = {
   // the grand fountain of a capital's square (6x6, 30 Oct: grander, "a realistic sense of grandeur"): a wide octagonal
   // basin on a step, a raised inner basin with four bronze spouts, a three-tiered centrepiece on a pedestal well over a
@@ -2431,7 +2434,7 @@ export const MODELS = {
      head to the wall. deckladder: a ladder from the floor a pace out up to the loft's front edge (its top at -y). A person on it is
      drawn at its height (view/hallmap.js loftStep; view/world.js e.lift) */
   loftdeck: (v) => { const s = []; loftBase(s, v, 0); return {w: 2, h: 1, solids: s, dims: {deck: LOFT_Z}}; },
-  loftbed: (v) => { const s = [], Z = LOFT_Z, B = ['blue', 'red', 'green', 'ochre'][v & 3]; loftBase(s, (v & 8) | ((v & 3) << 1), 1);
+  loftbed: (v) => { const s = [], Z = LOFT_Z, B = ['blue', 'red', 'green', 'ochre'][v & 3]; loftBase(s, (v & 8) | ((v & 3) << 1), v & 16 ? 2 : 1);
     s.push(box(.14, .12, Z, 1.76, .88, Z + 2.2, 'oak'), box(.16, .14, Z + 2.2, 1.74, .86, Z + 4.6, 'straw'), ell(.36, .5, Z + 5.4, .14, .24, 1.8, 'cloth'));      // the pallet, its mattress and pillow
     s.push(box(.66, .13, Z + 4.1, 1.74, .87, Z + 5.6, B), box(.62, .13, Z + 4.2, .72, .87, Z + 5.9, 'cream'), box(1.74, .13, Z + 1.6, 1.76, .87, Z + 5.6, B, {noLine: true}));      // the blanket over its foot
     return {w: 2, h: 1, solids: s, dims: {deck: Z, lie: Z + 5.6, long: (1.76 - .14)*K}}; },

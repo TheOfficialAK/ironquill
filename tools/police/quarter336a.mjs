@@ -63,7 +63,7 @@ export async function check(){ const out = [], G = await imp('src/sim/guild.js')
     const seen = new Uint8Array(d.W*d.H), Q = [], gate = d.raid.gate, push = (x, y) => { const i = y*d.W + x; if (x < 0 || y < 0 || x >= d.W || y >= d.H || seen[i] || d.tiles[i] !== 1 || d.block[i]) return; seen[i] = 1; Q.push(i); };
     push(gate.x + 1, gate.y); push(gate.x + 1, gate.y - 1); while (Q.length){ const i = Q.pop(), x = i % d.W, y = (i / d.W) | 0; push(x + 1, y); push(x - 1, y); push(x, y + 1); push(x, y - 1); }
     for (const b of B) if (b.state === 'built' && (b.doors || []).length && !(b.doors || []).some(([x, y]) => seen[y*d.W + x])) out.push(F('error', NAME, `${b.id}'s doors cannot be walked to from the gate (${JSON.stringify(g.rooms)}).`, AT));
-    if (L.rooms.lodge && L.rooms.lodge.state === 'built'){ const HH = await imp('src/sim/household.js'); L.wantBeds = HH.beds(g) + STAFF_ABED - (L.rooms.guest && L.rooms.guest.state === 'built' ? 2 : 0); out.push(...loftFaults(L, 'the lodge')); } }
+    if (L.rooms.lodge && L.rooms.lodge.state === 'built'){ const HH = await imp('src/sim/household.js'); L.wantBeds = Math.min(HH.beds(g), HG.LODGE_SEEN); if (String(HH.HOUSE_TUNE.beds) !== String(HG.LODGE_BEDS)) out.push(F('error', NAME, 'The lodge\'s beds (LODGE_BEDS) no longer match the household\'s (HOUSE_TUNE.beds).', AT)); out.push(...loftFaults(L, 'the lodge')); } }
   // the new pieces: catalogued, scaled, seated or used, drawn in 3D
   for (const id of ['hisettle', 'armchair', 'firebench', 'hearthchair', 'trestleboard', 'trestlebench', 'loftdeck', 'loftbed', 'deckladder', 'hallsteps', 'workshelter', 'armsawning', 'cloisterbay']){
     if (!C.CATALOGUE[id] || C.CATALOGUE[id].k !== 'model') out.push(F('error', NAME, `"${id}" is not a 3D model in the catalogue.`, 'src/world/catalogue.js'));
@@ -72,6 +72,7 @@ export async function check(){ const out = [], G = await imp('src/sim/guild.js')
   for (const svc of ['g_store', 'g_gueststable', 'g_aisle', 'g_washhouse', 'g_ward', 'g_bathwing', 'g_coalstore', 'g_foundry', 'g_armstore']) if (!BA.GUILD_USES.includes(svc)) out.push(F('error', NAME, `The wing "${svc}" has no build of its own in the Quarter's stone.`, 'src/view/buildart.js'));
   // the raised floor laid in any room (reusable): a dry run on a room of its own
   { const put = () => true, L0 = HG.layLoft({x: 0, y: 0, w: 9, h: 6}, 5, {put, putV: put, K: () => {}, keepEast: 1}); if (L0.beds.length !== 5 || !L0.ladder || L0.ladder.y !== HG.LOFT.deep) out.push(F('error', NAME, 'The raised floor (layLoft) does not lay its beds and its ladder in a room of its own.', AT)); }
+  { const src = (await import('fs')).readFileSync(new URL('../../src/view/hallmap.js', import.meta.url), 'utf8'), m = src.match(/const HH_SEEN = (\d+)/); if (!m || HG.LODGE_SEEN < +m[1]) out.push(F('error', NAME, `The lodge's loft is sized for ${HG.LODGE_SEEN} of the household about at once, fewer than the Quarter shows (HH_SEEN ${m && m[1]}).`, AT)); }
   out.push(F('info', NAME, `${Object.keys(HG.ROOM_GROW).length} rooms grow tier by tier on their own ground; the lodge sleeps on its loft.`, AT));
   return out; }
 
@@ -83,6 +84,7 @@ export function loftFaults(L, name){ const out = [], d = L.d, rm = L.rooms.lodge
     if (/^(f_bunk|f_cot|f_bedroll)$/.test(p.type)){ if (!onLoft(x, y) || p.m3 !== 'loftbed') out.push(F('error', NAME, `${name} has a bed on its living floor at (${x - rm.x}, ${y - rm.y}).`, AT)); } }
   if (!lf.ladder || lf.ladder.y !== lf.y + lf.h) out.push(F('error', NAME, `${name}'s loft has no ladder at its front edge.`, AT));
   if (!lf.beds.length) out.push(F('error', NAME, `${name}'s loft has no beds on it.`, AT));
+  if (L.wantBeds != null && lf.beds.length > L.wantBeds + 3) out.push(F('error', NAME, `${name}'s loft holds ${lf.beds.length} pallets for ${L.wantBeds} helpers: a hall of empty beds, not a home.`, AT));
   if (L.wantBeds != null && lf.beds.length < L.wantBeds) out.push(F('error', NAME, `${name}'s loft holds ${lf.beds.length} pallets for the ${L.wantBeds} who sleep there: some would sleep out of sight.`, AT));
   // the ladder's foot walked to from the room's door
   if (lf.foot && d.tiles){ const W = d.W, seen = new Set(), Q = [], ok = (x, y) => x >= 0 && y >= 0 && x < W && y < d.H && d.tiles[y*W + x] === 1 && !d.block[y*W + x];

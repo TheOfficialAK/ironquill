@@ -21,14 +21,14 @@ const at = (t, room, z, hour, hh, cam) => `const g = q.guild, HA = await import(
 const SHOTS = [];
 for (const [room, c] of [['great', [47, 36]], ['barracks', [86, 72]], ['tavern', [24, 34]], ['infirmary', [79, 37]], ['forge', [75, 52]], ['armoury', [85, 53]]])
   for (const t of [1, 3, 5]){ SHOTS.push([`${room}-t${t}`, at(t, room, 1.4, 11, 0, c)], [`${room}-t${t}-whole`, at(t, room, .55, 11, 0, c)]); }
-for (const [t, hh, cam, z] of [[1, 6, [23, 101], 1.35], [3, 18, [28, 103], .85], [5, 40, [28, 103], .85]]) SHOTS.push([`lodge-s${t === 1 ? 1 : t === 3 ? 2 : 3}-day`, at(t, 'lodge', z, 11, hh, cam)], [`lodge-s${t === 1 ? 1 : t === 3 ? 2 : 3}-night`, at(t, 'lodge', z, 2, hh, cam)]);
-SHOTS.push(['lodge-s3-night-close', at(5, 'lodge', 2.2, 2, 40, [20, 99])], ['lodge-whole', at(3, 'lodge', .6, 11, 18, [26, 103])],
+for (const [t, hh, cam, z] of [[1, 6, [20, 99], 2.0], [3, 14, [21, 100], 1.8], [5, 14, [24, 101], 1.25]]) SHOTS.push([`lodge-s${t === 1 ? 1 : t === 3 ? 2 : 3}-day`, at(t, 'lodge', z, 11, hh, cam)], [`lodge-s${t === 1 ? 1 : t === 3 ? 2 : 3}-night`, at(t, 'lodge', z, 2, hh, cam)]);
+SHOTS.push(['lodge-s3-night-close', at(5, 'lodge', 2.6, 2, 14, [19, 98])], ['lodge-whole', at(3, 'lodge', .6, 11, 14, [21, 101])],
   ['quarter-low', at(1, 'great', .42, 11, 0, [52, 48])], ['quarter-high', at(5, 'great', .42, 11, 0, [56, 52])]);
 /* a guard of the guild (iq-m5-336a): the camera on them; greet: played on until they say a word to someone */
 const guard = (id, hour, greet) => at(3, 'great', 2.4, hour, 10, null) + `
   const gw = () => q.hall.walkers.get('${id}'); q.setSpeed(1); for (let k = 0; k < 480; k++){ const w = gw(); if (w) q.hall.cam = [w.x + .5, w.y + .5]; if (w && w.job && w.job.patrol && k > 8 && (!${greet} || q.hall.bubbles.some(b => b.id === w.id && b.t >= .2 && b.t < 2.5))) break; await wait(250); } q.setSpeed(0);
   { const w = gw(); if (w) q.hall.cam = [w.x + .5, w.y + .5]; } await wait(400);`;
-SHOTS.push(['guard-day', guard('s_patrol1', 10, false)], ['guard-night', guard('s_patrol2', 23, false)], ['guard-greet', guard('s_patrol1', 13, true)]);
+SHOTS.push(['guard-day', guard('s_patrol1', 10, false)], ['guard-night', guard('s_patrol2', 23, false)], ['guard-greet-morning', guard('s_patrol1', 8, true)], ['guard-greet-afternoon', guard('s_patrol1', 14, true)], ['guard-greet-evening', guard('s_patrol2', 19, true)], ['guard-greet-night', guard('s_patrol2', 23, true)]);
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch();

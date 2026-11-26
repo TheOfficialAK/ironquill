@@ -76,7 +76,7 @@ export const PLAN = {
    lodge (the household signed off, round 4, 30 Oct; sim/household.js) is raised on its old foundation once the hall is
    restored (stage: the seat's stage that raises it); its bunks grow with the seat */
 export const GROUNDS_B = {
-  lodge:     {x: 14, y: 95, w: 20, h: 12, door: 'E', svc: 'g_lodge', name: 'Household lodge', rank: 99, stage: 1},      // (iq-m5-336a, the user: "can we expand the space they have more living space below? they are people too": moved out to the meadow west of the road, south of the old wall, where it grows with the seat; final cells, lodgeFoot)
+  lodge:     {x: 14, y: 95, w: 12, h: 10, door: 'E', svc: 'g_lodge', name: 'Household lodge', rank: 99, stage: 1},      // (iq-m5-336a, the user: "can we expand the space they have more living space below? they are people too": moved out to the meadow west of the road, south of the old wall, where it grows with the seat; final cells, lodgeFoot)
   guest:     o({x: 12, y: 36, w: 6,  h: 7, door: 'E', svc: 'g_guest', name: 'Guest house', rank: 5}),
   gatelodge: o({x: 19, y: 58, w: 7,  h: 5, door: 'E', svc: 'g_gatelodge', name: 'Gate lodge', rank: 2}),
   stables:   o({x: 47, y: 46, w: 10, h: 6, door: 'S', svc: 'g_stables', name: 'Stables', rank: 4})
@@ -292,41 +292,37 @@ export function buildHall(g, opts){
     if (id === 'gatelodge'){ put('f_table', b.x + 1, b.y + 1); put('f_stool', b.x + 2, b.y + 1); put('f_rack', b.x + b.w - 1, b.y); deco.push({c: b.x + 1, r: f.y, face: 'L', type: 'itorch'}); }
     if (id === 'stables'){ for (let x = b.x; x < b.x + b.w; x += 2) put('f_hay', x, b.y); put('f_bucket', b.x + b.w - 1, b.y + b.h - 1); deco.push({c: b.x + 2, r: f.y, face: 'L', type: 'itorch'}); }
     if (id === 'lodge'){
-      // the household's lodge (iq-m5-336a; the user, 26 Nov: its staff "climb a ladder into nothing", "there are beds in the
-      // living area", and "can we expand the space they have more living space below? they are people too"): on its own plot
-      // in the meadow, growing with the seat; the sleeping loft along the back third on its posts (layLoft), a pallet in view
-      // for everyone who sleeps here, their chests and crocks under it; the floor below their home: the hearth with a settle,
-      // wing chairs and a rug, the long table and its benches with a chair at each head, the dresser, a wash corner, a corner
-      // of their own (a spinning wheel and its chair, baskets, a shelf of belongings, chests and a rug), candles, the barrels
-      // by the door; walking room kept under the loft's edge and down the middle
-      const hhN = (((g.realm || {}).household || {}).list || []).length;
-      rooms[id].loft = layLoft(b, 999, {put, putV, K, side: 'N', keepEast: 2, rows: LODGE_ROWS[Math.min(3, stage)], doorRows: (B.doors || []).map(q => q[1])});
-      const ly = b.y + rooms[id].loft.h, lh = b.y + b.h - ly, X1 = b.x + b.w - 1, Y1 = b.y + b.h - 1;
-      for (let k = 2; k < b.w - 2; k++) K(b.x + k, ly);      // (the walk under the loft's edge, from the door to the ladder)
-      // the hearth and its seats
-      put('f_hearth', b.x, ly + 3, {light: 'hearth'}); putV('hearthchair', b.x + 1, ly + 2, faced(1, 1), {}); putV('hearthchair', b.x + 1, ly + 4, faced(2, 1), {}); putV('hisettle', b.x + 3, ly + 2, faced(0, 1), {});
-      for (const [x, y] of [[b.x + 1, ly + 3], [b.x + 2, ly + 3], [b.x + 2, ly + 2], [b.x + 2, ly + 4]]) decals.push({c: x, r: y, type: 'd_rug'});
-      // the long table, its benches and a chair at each head
-      { const n = b.w >= 24 ? 3 : 2, tx = b.x + 7, ty = ly + Math.floor(lh/2) + (lh >= 8 ? 1 : 0);
-        for (let k = 0; k < n; k++){ putV('trestleboard', tx + 2*k, ty, faced(k & 2, 0), {}); putV('trestlebench', tx + 2*k, ty - 1, faced(1, 2), {}); putV('trestlebench', tx + 2*k, ty + 1, faced(0, 0), {}); }
-        putV('armchair', tx - 1, ty, faced(1, 3), {}); putV('armchair', tx + 2*n, ty, faced(2, 1), {}); put('f_candelabra', tx + n, ty - 3); }
-      // the dresser and the wash corner
-      putV('dresser', b.x, Y1 - 1, faced(0, 3), {}); putV('washstand', b.x + 1, Y1, faced(0, 0), {}); putV('washstand', b.x + 2, Y1, faced(1, 0), {}); put('f_bucket', b.x + 3, Y1);
-      // their own corner: the spinning wheel and its chair, baskets, a shelf of belongings, chests, a rug
-      { const ex = X1 - 6, ey = Y1 - 1; putV('spinwheel', ex, ey, 0, {}); putV('chair', ex + 1, ey, faced(0, 1), {}); putV('baskets', ex, ey + 1, 0, {}); putV('goodsshelf', X1, ey, faced(0, 1), {});
-        putV('gearchest', ex + 2, Y1, faced(0, 0), {}); putV('gearchest', ex + 3, Y1, faced(1, 0), {}); for (const [x, y] of [[ex + 1, ey - 1], [ex + 2, ey - 1], [ex + 1, ey], [ex + 2, ey]]) decals.push({c: x, r: y, type: 'd_rug'}); }
-      put('f_candelabra', b.x + 5, ly + 1); put('f_barrels', X1, Y1);
-      // a bigger lodge (the seat's stages 2 and 3): a second board for the household's meals, a second hearth on the east
-      // wall with its settle, wing chair and bench, more light along the room
-      if (b.w >= 24){ const ty2 = ly + Math.floor(lh/2) + 1, tx2 = b.x + 16; for (let k = 0; k < 2; k++){ putV('trestleboard', tx2 + 2*k, ty2, faced(k + 1, 0), {}); putV('trestlebench', tx2 + 2*k, ty2 - 1, faced(0, 2), {}); putV('trestlebench', tx2 + 2*k, ty2 + 1, faced(1, 0), {}); }
-        putV('armchair', tx2 + 4, ty2, faced(3, 1), {});
-        put('f_hearth', X1, ly + 5, {light: 'hearth'}); putV('hearthchair', X1 - 1, ly + 4, faced(0, 3), {}); putV('hearthchair', X1 - 1, ly + 6, faced(3, 3), {}); putV('hisettle', X1 - 3, ly + 5, faced(1, 3), {});
-        for (const [x, y] of [[X1 - 1, ly + 5], [X1 - 2, ly + 5], [X1 - 2, ly + 4], [X1 - 2, ly + 6]]) decals.push({c: x, r: y, type: 'd_rug'});
-        put('f_candelabra', b.x + 14, ly + 1); put('f_candelabra', X1 - 4, ly + 1); put('f_candelabra', tx2 + 2, ty2 + 3); putV('spinwheel', b.x + 12, Y1, 0, {}); }
-      // its path from the door to the road out of the gate
-      for (const [dx0, dy0] of B.doors || []) for (let x = dx0 + 1; x < GATE.x; x++){ const i = at(x, dy0); if (i >= 0 && tiles[i] === T.FLOOR){ fk[i] = r >= 3 ? FK.cobble : FK.sand; K(x, dy0); } }
-      void hhN;
-      deco.push({c: b.x + 2, r: f.y, face: 'L', type: 'itorch'}, {c: b.x + 6, r: f.y, face: 'L', type: 'ibanner_l'}); }
+      // the household's lodge (iq-m5-336a; the user, 26 Nov: "there are beds in the living area", "can we expand the space they
+      // have more living space below? they are people too"): a home a little roomier with each stage of the seat, on its own
+      // plot in the meadow; the sleeping loft along the back on its posts with a pallet for every helper the lodge houses and
+      // two spare (LODGE_BEDS), their chests and crocks under it; below, a lived-in common room (the hearth with its settle,
+      // wing chair and bench, a rug, the table and its benches, the dresser, a wash corner, a corner of their own with the
+      // spinning wheel, a mending basket and their shelf), at the seat of the guild a kitchen behind a partition. The staff
+      // of the Quarter sleep in their own rooms over their work (view/hallmap.js sleepJob)
+      const st0 = Math.min(3, stage), hhN = (((g.realm || {}).household || {}).list || []).length;
+      rooms[id].loft = layLoft(b, Math.min(LODGE_BEDS[st0], LODGE_SEEN) + 2, {put, putV, K, side: 'N', keepEast: 2, rows: LODGE_ROWS[st0], doorRows: (B.doors || []).map(q => q[1])});
+      const ly = b.y + rooms[id].loft.h, X1 = b.x + b.w - 1, Y1 = b.y + b.h - 1, big = st0 >= 3, CX = big ? b.x + 13 : X1;      // (CX: the common room's east edge)
+      for (let x = b.x + 2; x < b.x + b.w - 1; x++) K(x, ly); K(b.x + 1, ly + 1); K(b.x + 2, ly + 1); K(b.x + 1, ly + 2);      // (the walk under the loft's edge and the ladder's foot)
+      const rug = (x0, y0, w0, h0) => { for (let y = y0; y < y0 + h0; y++) for (let x = x0; x < x0 + w0; x++) decals.push({c: x, r: y, type: 'd_rug'}); };
+      // the hearth: the wing chair and the bench turned to it, a rug before it
+      put('f_hearth', b.x, ly + 3, {light: 'hearth'}); putV('hearthchair', b.x + 1, ly + 4, faced(1, 1), {}); putV('firebench', b.x + 2, ly + 2, faced(0, 1), {}); if (big) putV('hisettle', b.x + 3, ly + 3, faced(2, 1), {});
+      rug(b.x + 1, ly + 2, 1, 3);
+      // the table and its benches, the chair at its head
+      { const tx = b.x + (big ? 6 : 5), ty = big ? ly + 6 : ly + 3, n = big ? 2 : 1; for (let k = 0; k < n; k++){ putV('trestleboard', tx + 2*k, ty, faced(k + 2, 0), {}); putV('trestlebench', tx + 2*k, ty - 1, faced(1, 2), {}); putV('trestlebench', tx + 2*k, ty + 1, faced(0, 0), {}); }
+        putV('armchair', tx + 2*n, ty, faced(1, 1), {}); if (big) putV('armchair', tx - 1, ty, faced(2, 3), {}); }
+      // the dresser, the wash corner, their own corner
+      putV('dresser', b.x, Y1 - (big ? 3 : 0), faced(0, 3), {}); putV('washstand', b.x + (big ? 1 : 2), Y1, faced(0, 0), {}); put('f_bucket', b.x + (big ? 2 : 3), Y1);
+      { const ox = big ? CX - 3 : b.x + 7, oy = big ? ly + 1 : Y1 - 1; putV('spinwheel', ox, oy, 0, {}); putV('baskets', ox + 1, oy + 1, 0, {}); putV('goodsshelf', big ? CX : X1, oy, faced(0, 1), {}); putV('gearchest', ox + 2, big ? oy + 2 : Y1, faced(0, 0), {}); rug(ox, oy, 2, 2); }
+      put('f_barrels', big ? b.x + 4 : b.x + 5, Y1);
+      if (big){ putV('loom', b.x + 7, ly + 2, faced(0, 0), {}); putV('armchair', b.x + 9, ly + 3, faced(3, 1), {}); putV('baskets', b.x + 8, ly + 3, 1, {}); rug(b.x + 6, ly + 5, 6, 3); }      // (a loom and its chair by the window, the long rug under the table)
+      if (big){
+        // the kitchen behind a partition with a doorway: its range on the east wall, the pot, the bread table, kegs, a stool
+        // and its own table, sacks and the woodstack (the lodge's back door opens into it)
+        for (let y = ly + 1; y <= Y1; y++) if (y !== ly + 5 && y !== ly + 6) wallAt(CX + 1, y, 1);
+        K(CX, ly + 5); K(CX, ly + 6); K(CX + 2, ly + 5); K(CX + 2, ly + 6);
+        put('f_hearth', X1, ly + 8, {light: 'hearth'}); putV('cookpot', X1 - 1, ly + 8, 0, {}); putV('breadtable', CX + 2, Y1, faced(0, 0), {}); put('f_kegs', X1, Y1); putV('woodstack', X1, ly + 6, faced(0, 1), {});
+        put('f_table', CX + 4, ly + 4); put('f_stool', CX + 3, ly + 4); put('f_stool', CX + 5, ly + 4); putV('herbtable', CX + 2, ly + 1, faced(0, 0), {}); put('f_sacks', CX + 4, Y1); }
+      void hhN; }
     if (id === 'guest'){ put('f_bunk', b.x, b.y); put('f_bunk', b.x + 2, b.y); put('f_table', b.x + 1, b.y + b.h - 2); putV('armchair', b.x + 2, b.y + b.h - 2, faced(2, 1), {}); putV('hearthchair', b.x, b.y + b.h - 1, faced(3, 2), {});      /* (a guest's armchair at the table and a wing chair, iq-m5-336a) */ deco.push({c: b.x + 1, r: f.y, face: 'L', type: 'itorch'}); }
   }
   // ---------------- the Treasury's new wings (sim/wings.js): open meadow until paid for, scaffolding while raised
@@ -543,8 +539,14 @@ export const LOFT = {deep: 2};
 /* the household lodge by the seat's stage (iq-m5-336a): its own ground grown so its loft holds a pallet for every helper
    the lodge has beds for and every member of the staff who sleeps there (sim/household.js HOUSE_TUNE.beds, view/hallmap.js
    sleepJob): stage 1 west to the estate's wall, two rows of pallets; stages 2 and 3 a row deeper and on to the lane, three */
-const LODGE_FEET = [null, {x: 14, y: 95, w: 20, h: 12}, {x: 10, y: 95, w: 32, h: 16}, {x: 10, y: 95, w: 32, h: 16}];
-export const LODGE_ROWS = [1, 2, 2, 2];
+const LODGE_FEET = [null, {x: 14, y: 95, w: 12, h: 10}, {x: 14, y: 95, w: 14, h: 12}, {x: 12, y: 95, w: 24, h: 14}];
+export const LODGE_ROWS = [1, 1, 2, 1];
+/* the household's beds by the seat's stage (sim/household.js HOUSE_TUNE.beds, held equal by tools/police/quarter336a.mjs): the loft holds
+   these and two spare, never a hall of empty pallets */
+export const LODGE_BEDS = [0, 6, 18, 40];
+/* how many of the household are about the Quarter at once (view/hallmap.js HH_SEEN: the rest out on its errands, at the
+   chapter houses or away), and so asleep in the lodge on a night: the loft's pallets for them and two spare */
+export const LODGE_SEEN = 16;
 export const lodgeFoot = stage => Object.assign({}, GROUNDS_B.lodge, LODGE_FEET[Math.max(1, Math.min(3, stage | 0))]);
 export function layLoft(b, n, o){ const rows = Math.max(1, o.rows || 1), D = LOFT.deep*rows, w = b.w - (o.keepEast || 0), lx = o.ladder != null ? o.ladder : b.x + 1, out = {x: b.x, y: b.y, w, h: D, rows, beds: [], decks: [], ladder: null, drawn: 0};
   // (rows: pallets two cells long laid head to foot from the back wall, the boards one deck; posts under every row's front, the
@@ -552,7 +554,7 @@ export function layLoft(b, n, o){ const rows = Math.max(1, o.rows || 1), D = LOF
   for (let k = 0; k < rows; k++){ const y = b.y + LOFT.deep*k, inner = k < rows - 1 ? 8 : 0;
     const wk = o.doorRows && !o.doorRows.some(r => r >= y && r < y + LOFT.deep) ? b.w : w;      // (a row clear of the door's way runs on to the east wall)
     for (let x = b.x; x < b.x + wk; x++){ const look = ((x*7 + y*3) >>> 0) % 4;
-      if (!(x === lx && k === rows - 1) && out.beds.length < n && o.put('f_bunk', x, y, {m3: 'loftbed', m3dir: [0, 1], m3v: look | inner})){ out.beds.push({x, y}); continue; }
+      if (!(x === lx && k === rows - 1) && out.beds.length < n && o.put('f_bunk', x, y + 1, {m3: 'loftbed', m3dir: [0, -1], m3v: look | inner | 16})){ out.beds.push({x, y}); continue; }      /* (head to the loft's front edge, the sleeper's face to the room, iq-m5-336a: look bit 4) */
       if (o.putV('loftdeck', x, y, faced((((x*5) % 4) << 1 | (x & 1)) | inner, 3), {why: 'structure'})) out.decks.push({x, y}); } }
   const y = b.y;
   if (o.putV('deckladder', lx, y + D, 0, {why: 'structure'})){ out.ladder = {x: lx, y: y + D}; out.foot = [lx + .5, y + D + 1.2]; out.top = [lx + .5, y + D - .5]; o.K(lx, y + D + 1); }

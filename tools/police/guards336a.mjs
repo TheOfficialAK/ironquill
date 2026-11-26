@@ -21,6 +21,7 @@ export async function play(rank, tier, hours, o){ o = o || {}; const { quarterGu
       if (w.job && w.job.patrol && w.job.spot){ const k = w.id, m = T.corners.get(k) || new Set(); if (Math.hypot(w.x - w.job.spot.at[0], w.y - w.job.spot.at[1]) < .6) m.add(Math.floor(w.job.spot.at[0]) + ',' + Math.floor(w.job.spot.at[1])); T.corners.set(k, m); } } }
   T.greets = hm.guardCount || 0; return T; }
 export async function check(){ const out = [], err = t => out.push(F('error', NAME, t, AT));
+  out.push(...await timeFaults());
   const E = await play('E', 1, 3); if (E.guards.size) err(`Guards walk the old seat before its grounds are restored (stage ${E.stage}).`);
   for (const [rank, tier, want] of [['B', 4, 2], ['S', 5, 3]]){ const T = await play(rank, tier, 30);
     if (T.guards.size !== want) err(`At rank ${rank} (stage ${T.stage}) ${T.guards.size} guards walk the Quarter, not ${want}.`);
@@ -31,4 +32,13 @@ export async function check(){ const out = [], err = t => out.push(F('error', NA
     if (T.stillMax > 30) err(`A guard stood ${Math.round(T.stillMax)} s with nothing to do.`);
     out.push(F('info', NAME, `Rank ${rank}: ${T.guards.size} guards, ${T.greets} greetings, corners ${[...T.corners.values()].map(m => m.size).join('/')}, the longest stand ${Math.round(T.stillMax)} s.`, AT)); }
   return out; }
-export async function canary(){ const T = await play('B', 4, 2, {freeze: true}); return T.stillMax > 30; }
+/* every greeting fits the hour and the weather: no 'morning' after noon, no 'evening' at dawn, no talk of rain on a dry day */
+export async function timeFaults(o){ o = o || {}; const out = [], G = await imp('src/sim/guild.js'), H = await imp('src/sim/hall.js'), TB = await imp('src/sim/talkbank.js'), RL = await imp('src/sim/realm.js');
+  const g = G.newGuild(); g.realm.rank = 'B'; g.rank = 'B'; for (const id of Object.keys(H.ROOMS)) g.rooms[id] = 4;
+  const band = (h, [a, b]) => h >= a && h < b, night = h => h >= 21 || h < 5, perH = H.DAY/24;
+  for (let d = 0; d < 6; d++) for (let h = 0; h < 24; h++){ g.clock = (40 + d*17)*H.DAY + h*perH; const W = RL.weatherAt(g), wet = /rain|storm|snow|sleet/.test((W && W.k) || '');
+    const lines = (o.pool || TB.guardPool)(g, 'greet').concat((o.pool || TB.guardPool)(g, 'gex'));
+    for (const t of lines){ const bad = /\bmorning\b/i.test(t) && !band(h, TB.GREET_HOURS.morning) ? 'morning' : /\bafternoon\b/i.test(t) && !band(h, TB.GREET_HOURS.afternoon) ? 'afternoon' : /\bevening\b/i.test(t) && !band(h, TB.GREET_HOURS.evening) ? 'evening' : /\b(night|late one)\b/i.test(t) && !night(h) && !/\b(last|all) night\b/i.test(t) ? 'night' : /\b(rain|wet|mud|puddles?)\b/i.test(t) && !wet ? 'wet weather' : null;
+      if (bad && out.length < 6) out.push(F('error', NAME, `A guard's word speaks of ${bad} at ${h}:00${bad === 'wet weather' ? ' on a dry day' : ''} (a line of the patrol situations; the lines are private).`, 'src/sim/talkbank.js')); } }
+  return out; }
+export async function canary(){ const bad = await timeFaults({pool: () => ['Morning.']}); if (!bad.length) return false; const T = await play('B', 4, 2, {freeze: true}); return T.stillMax > 30; }
