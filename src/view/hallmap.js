@@ -14,7 +14,7 @@ import { otherLine, TALKBANK_TUNE, guardWord } from '../sim/talkbank.js';
 import { shelf } from '../sim/curios.js';
 import { findPath } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
-import { buildHall, LANES, memorialPlot, WARD_GATE, MUSTER, WALL_RING } from '../sim/hallgrid.js';
+import { buildHall, LANES, EAST_LANES, memorialPlot, WARD_GATE, MUSTER, WALL_RING } from '../sim/hallgrid.js';
 import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
 import { crowdStep } from './crowd.js';
@@ -236,7 +236,7 @@ const WHO = {s_steward: ['The Steward of the Guild Quarter', 'Keeps the books, p
   s_healer: ['The healer', 'Mends the wounded at home in the infirmary.'], s_nurse1: ['A nurse', 'Tends the wounded in the infirmary.'], s_nurse2: ['A nurse', 'Tends the wounded in the infirmary.'], s_nurse3: ['A nurse', 'Tends the wounded in the infirmary.'],
   s_spa1: ['A bath attendant', 'Eases sore muscles in the infirmary\'s steam room.'], s_spa2: ['A bath attendant', 'Eases sore muscles in the infirmary\'s steam room.'],
   s_qm: ['The quartermaster', 'Keeps the count of the treasure room\'s gold and goods.'], s_maps: ['The cartographer', 'Charts the realm in the Map Room: new roads, places and dungeons.'],
-  f_alastair: ['Alastair, Master Emeritus', 'Guild Master before Brann, who taught Brann the work. He lives in his own house beyond the east wall and takes the high seat at the head of the high table.'],
+  f_alastair: ['Alastair, Master Emeritus', 'Guild Master before Brann, who taught Brann the work. He lives in his own house in its walled garden in the east grounds and takes the high seat at the head of the high table.'],
   f_jasmine: ['Jasmine, the Master Emeritus\'s wife', 'Keeps their house and an eye on their daughter, and knows everyone in the Quarter by name.'], f_jovane: ['Jovane, their daughter', 'A toddler who explores everything near her mother and talks to everyone at work.'],
   f_door: ['Sergeant Aldous, of the household guard', 'Keeps the door of the Master Emeritus\'s house, day and night.'], f_ward: ['Hesta, of the household guard', 'Watches over Jasmine and Jovane wherever they go.'],
   f_butler: ['Fennimore, the family\'s man', 'Keeps the Master Emeritus\'s house and waits on the family at table.'],
@@ -820,15 +820,16 @@ export class HallMap {
     return null; }
   inRoom([x, y], id){ const r = this.L.rooms[id]; return !!r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; }
   /* a guard's round (iq-m5-336a): the lane cells' middles round the compound, snapped to open ground, one loop each; round
-     0 the lanes inside the old wall, 1 the same the other way about past the great hall's front, 2 outside the wall by the
-     road, the lodge and the Garrison Ward. Worked out once a layout */
+     0 the lanes inside the wall and round by the east lane (iq-m5-336j), 1 the old lanes the other way about past the great
+     hall's front, 2 outside the wall by the road and the Garrison Ward, then in again by the east grounds and the household
+     lodge's door. Worked out once a layout */
   rounds(){ if (this._rounds && this._rounds.L === this.L) return this._rounds.r; const d = this.L.d, Rm = this.L.rooms, [N, Wl, E, S, Gr, Sq] = LANES, c = q => [q[0] + q[2]/2, q[1] + q[3]/2];
-    const nx = c(N)[1], wx = c(Wl)[0], ex = c(E)[0], sy = c(S)[1], gx = c(Gr)[0], qy = c(Sq)[1], gate = Rm.gate ? [Rm.gate.x + Rm.gate.w/2, Rm.gate.y + 1] : [gx, sy];
+    const nx = c(N)[1], wx = c(Wl)[0], ex = c(E)[0], sy = c(S)[1], gx = c(Gr)[0], qy = c(Sq)[1], fx = c(EAST_LANES[1])[0], gate = Rm.gate ? [Rm.gate.x + Rm.gate.w/2, Rm.gate.y + 1] : [gx, sy];
     const snap = ([x, y]) => { for (let r = 0; r < 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ const X = Math.floor(x) + dx, Y = Math.floor(y) + dy, i = Y*d.W + X; if (X >= 0 && Y >= 0 && X < d.W && Y < d.H && d.tiles[i] === 1 && !d.block[i]) return [X + .5, Y + .5]; } return null; };
     const lodge = Rm.lodge && Rm.lodge.state === 'built' ? [Rm.lodge.x + Rm.lodge.w + 2, Rm.lodge.y + Rm.lodge.h/2] : null, ward = Rm.ward ? [gx, WARD_GATE.y + 1] : null, wall = WALL_RING.y + WALL_RING.h;
-    const r = [[gate, [gx, sy], [wx, sy], [wx, nx], [(wx + ex)/2, nx], [ex, nx], [ex, sy], [gx, sy]],
+    const r = [[gate, [gx, sy], [wx, sy], [wx, nx], [(wx + ex)/2, nx], [ex, nx], [fx, nx], [fx, sy], [ex, sy], [gx, sy]],
       [gate, [gx, sy], [ex, sy], [ex, qy], [(wx + ex)/2, qy], [wx, qy], [wx, nx], [ex, nx], [ex, qy], [gx, qy], [gx, sy]],
-      [gate, [gx, wall + 3], ...(lodge ? [[gx, lodge[1]], lodge, [gx, lodge[1]]] : []), ...(ward ? [ward, [MUSTER.x + MUSTER.w/2, MUSTER.y + MUSTER.h/2], ward] : []), [gx, wall + 3]]].map(L => L.map(snap).filter(Boolean));
+      [gate, [gx, wall + 3], ...(ward ? [ward, [MUSTER.x + MUSTER.w/2, MUSTER.y + MUSTER.h/2], ward] : []), [gx, wall + 3], gate, [gx, sy], [fx, sy], ...(lodge ? [lodge] : []), [fx, (nx + sy)/2], [fx, sy], [gx, sy]]].map(L => L.map(snap).filter(Boolean));
     this._rounds = {L: this.L, r}; return r; }
   /* a guard's job: on shift a round from the gate and back, a pause at each corner looking about; the watch handed over at
      the gate as the shifts turn; under a roof in hard rain; at the gate with the wardens while raiders are about (the raid
@@ -860,8 +861,8 @@ export class HallMap {
     return [r.x + 1.5, r.y + 1.5];
   }
   /* a path, taking the treasure room's stairs between the hall and the vault level when needed */
-  /* (ROUTE: the Quarter's search may look further than a dungeon's 6000 cells: with the Master Emeritus's postern open the
-     meadow beyond the east wall is walkable, and the long ways round the Quarter search past it, iq-m5-321) */
+  /* (ROUTE: the Quarter's search may look further than a dungeon's 6000 cells: the Quarter's grounds are
+     wide (iq-m5-321; carried east in iq-m5-336j), and the long ways round them search past a dungeon's limit) */
   route(w, tx, ty){
     const d = this.L.d, P = d.raid, z = w.x >= P.zoneX ? 1 : 0, zt = tx >= P.zoneX ? 1 : 0;
     if (z === zt) return findPath(d, w.x, w.y, tx, ty, ROUTE) || null;
@@ -1322,8 +1323,8 @@ export class HallMap {
       if (jov && jov.job && jov.job.act === 'sleep'){ const sj = this.famSeat(w, this.spot('quarters'), 6, 'quarters', {pose: Math.random() < .5 ? 'readsit' : 'sit', dur: 60, job: {kind: 'read', words: 'Sat by her own hearth with a book while Jovane sleeps.'}}); if (sj) return out(sj);  return out({spot: {at: this.spot('quarters')}, act: 'stand', pose: 'look', dur: 30, room: 'quarters', kind: 'read', words: 'Looking in on Jovane asleep, and tidying her house.'}); }
       const r = Math.random();
       if (r < .3 && A && A.seated && this.inRoom([A.x, A.y], 'great')){ const sj = this.famSeat(w, [A.x, A.y], 2.4, 'great', {pose: 'talksit', dur: 50 + Math.random()*40, job: {kind: 'chat', words: 'Sat with Alastair in the great hall, Jovane playing about their feet.'}}); if (sj) return out(sj); }
-      const rooms = (wet ? ['great', 'quarters'] : ['court', 'garden', 'orchard', 'great', 'court', 'pond']).filter(id => this.built(id) || id === 'court'), room = rooms[Math.floor(Math.random()*rooms.length)];
-      const WORDS = {court: 'In the square with Jovane, keeping an eye on her.', garden: 'In the kitchen garden with Jovane, the herbs and the hens.', orchard: 'Walking under the orchard\'s trees, Jovane running ahead.', great: 'About the great hall with Jovane, out of the weather.', pond: 'By the pond with Jovane, a careful hand on her collar.', quarters: 'In her own house with Jovane, out of the rain.'};
+      const rooms = (wet ? ['great', 'quarters'] : ['court', 'garden', 'orchard', 'great', 'court', 'pond', 'emgarden', 'emgarden']).filter(id => this.built(id) || id === 'court'), room = rooms[Math.floor(Math.random()*rooms.length)];
+      const WORDS = {emgarden: 'In her own walled garden with Jovane, among the flower beds.', court: 'In the square with Jovane, keeping an eye on her.', garden: 'In the kitchen garden with Jovane, the herbs and the hens.', orchard: 'Walking under the orchard\'s trees, Jovane running ahead.', great: 'About the great hall with Jovane, out of the weather.', pond: 'By the pond with Jovane, a careful hand on her collar.', quarters: 'In her own house with Jovane, out of the rain.'};
       if (Math.random() < .4){ const sj = this.seatIn(w, [room], {}); if (sj) return out(Object.assign(sj, {kind: 'sit', dur: 45 + Math.random()*35, words: WORDS[room]})); }
       return out({spot: {at: this.spot(room)}, act: 'stand', pose: 'look', kind: 'walk', dur: 40 + Math.random()*40, room, words: WORDS[room]}); }
     if (role === 'jovane'){

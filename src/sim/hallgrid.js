@@ -14,7 +14,7 @@ import { RANKS, rankIndex } from './realm.js';
 import { placer, keepLedger } from '../world/place.js';
 import { faced, footOf } from '../world/catalogue.js';
 import { wingState } from './wings.js';
-import { familyHome, QUARTERS, POSTERN, PATH as EM_PATH } from './alastair.js';      // the Master Emeritus's house (iq-m5-321)
+import { familyHome, houseSite, QUARTERS, EM_GARDEN, EM_GATE, PATH as EM_PATH } from './alastair.js';      // the Master Emeritus's house (iq-m5-321)
 import { memorialState } from './monuments.js';
 
 /* floor and wall looks (world.js): 0 crypt cobbles, 1 flagstones, 2 oak planks, 3 courtyard cobbles, 4 grass, 5 sand */
@@ -56,7 +56,7 @@ export const CONDITION_HINT = ['The founders camp in the great hall\'s one stand
 const MX = x => x + (x >= 2 ? 6 : 0) + (x >= 20 ? 2 : 0) + (x >= 21 ? 2 : 0) + (x >= 43 ? 2 : 0) + (x >= 46 ? 2 : 0) + (x >= 62 ? 11 : 0), MY = y => y + (y >= 2 ? 3 : 0) + (y >= 14 ? 2 : 0) + (y >= 26 ? 2 : 0) + (y >= 33 ? 1 : 0) + (y >= 43 ? 2 : 0) + (y >= 46 ? 2 : 0);
 /* (iq-m5-218, the guild growth's G4: the ground reaches further east and south for the Garrison Ward, laid out beyond the
    paddock to the south-east, outside the old wall, with a wall and a gate of its own, in a margin of meadow: QW 87 to 109, QH 91 to 120) */
-export const OX = 6, OY = 6, QW = MX(64) + 2*OX + 27, QH = MY(68) + OY + 12 + 34;      // (iq-m5-334g: five more each way for the Garrison Ward grown east and south, its meadow round it)
+export const OX = 6, OY = 6, QW = MX(64) + 2*OX + 31, QH = MY(68) + OY + 12 + 34;      // (iq-m5-334g: five more each way for the Garrison Ward grown east and south, its meadow round it; iq-m5-336j: four more east, the wall carried east and the meadow kept beyond it)
 const o = q => Object.assign(q, {x: MX(q.x) + OX, y: MY(q.y) + OY});
 const oS = ([x, y, w, h]) => [MX(x) + OX, MY(y) + OY, MX(x + w) - MX(x), MY(y + h) - MY(y)];      // stretched with the ground it crosses
 export const PLAN = {
@@ -76,21 +76,23 @@ export const PLAN = {
    lodge (the household signed off, round 4, 30 Oct; sim/household.js) is raised on its old foundation once the hall is
    restored (stage: the seat's stage that raises it); its bunks grow with the seat */
 export const GROUNDS_B = {
-  lodge:     {x: 14, y: 95, w: 12, h: 10, door: 'E', svc: 'g_lodge', name: 'Household lodge', rank: 99, stage: 1},      // (iq-m5-336a, the user: "can we expand the space they have more living space below? they are people too": moved out to the meadow west of the road, south of the old wall, where it grows with the seat; final cells, lodgeFoot)
+  lodge:     {x: 107, y: 46, w: 12, h: 10, door: 'E', svc: 'g_lodge', name: 'Household lodge', rank: 99, stage: 1},      // (iq-m5-336a, the user: "can we expand the space they have more living space below? they are people too": its own plot where it grows with the seat; iq-m5-336j, the user: "why is the building outside the grounds now? weird right": inside the wall, in the east grounds the wall was carried out to take in, its door onto the east lane; final cells, lodgeFoot)
   guest:     o({x: 12, y: 36, w: 6,  h: 7, door: 'E', svc: 'g_guest', name: 'Guest house', rank: 5}),
   gatelodge: o({x: 19, y: 58, w: 7,  h: 5, door: 'E', svc: 'g_gatelodge', name: 'Gate lodge', rank: 2}),
   stables:   o({x: 47, y: 46, w: 10, h: 6, door: 'S', svc: 'g_stables', name: 'Stables', rank: 4})
 };
 /* the Treasury's new wings (Treasury II, H1, iq-m5-046; sim/wings.js): new buildings on ground the old estate never
    built on, each two cells or more clear of every other building, lane and ground: the library beside the archive and
-   the observatory's tower east of the map room inside the wall; the bathhouse, the hall of heroes and the menagerie
-   outside it, either side of the road out of the gate. Open meadow until the guild pays for one */
+   the observatory's tower east of the map room inside the wall; the bathhouse, the hall of heroes and the menagerie in the
+   east grounds the wall was carried out to take in (iq-m5-336j; they stood in the meadow outside it, either side of the
+   road out of the gate), round a little court south of the lane, the heroes' and the menagerie's doors facing across it.
+   Open ground until the guild pays for one. Final cells for those three */
 export const WINGS_B = {
   library:     o({x: 39, y: 3,  w: 6,  h: 8, door: 'S', svc: 'g_library', name: 'Library'}),
   observatory: o({x: 56, y: 14, w: 5,  h: 6, door: 'W', svc: 'g_observatory', name: 'Observatory'}),
-  bathhouse:   o({x: 3,  y: 66, w: 8,  h: 6, door: 'E', svc: 'g_bathhouse', name: 'Bathhouse'}),
-  heroes:      o({x: 16, y: 66, w: 10, h: 7, door: 'E', svc: 'g_heroes', name: 'Hall of heroes'}),
-  menagerie:   o({x: 38, y: 66, w: 10, h: 7, door: 'W', svc: 'g_menagerie', name: 'Menagerie'})};
+  bathhouse:   {x: 99,  y: 74, w: 8,  h: 6, door: 'E', svc: 'g_bathhouse', name: 'Bathhouse'},
+  heroes:      {x: 95,  y: 65, w: 10, h: 7, door: 'E', svc: 'g_heroes', name: 'Hall of heroes'},
+  menagerie:   {x: 110, y: 65, w: 10, h: 7, door: 'W', svc: 'g_menagerie', name: 'Menagerie'}};
 /* the Garrison Ward (iq-m5-218, G4; the design: "The World Builder decides the layout. The old wall stays where it is and
    the new Garrison Ward is laid out beyond the paddock to the south-east, the wall carried round it with a gate of its
    own"): laid out at rank D (WARD_RANK), when the Bunkhouse opens. Its own low wall and its gate to the west, onto a lane
@@ -111,10 +113,19 @@ export const MUSTER = {x: 82, y: 98, w: 16, h: 9}, DRILL = {x: 73, y: 95, w: 8, 
 export const wardOn = g => rankOf(g) >= WARD_RANK || ['bunkhouse', 'captains', 'longbarracks', 'keep'].some(id => ((g && g.rooms) || {})[id] > 0);
 /* the open ground: lanes (kept clear), the square, the training field, the range, the orchard, the kitchen garden, the
    pond and the paddock */
-export const LANES = [[3, 12, 59, 2], [18, 12, 2, 34], [44, 12, 2, 34], [3, 44, 59, 2], [30, 44, 4, 0], [20, 32, 24, 1]].map(oS).map(q => q[3] ? q : [q[0], q[1], q[2], QH - q[1]]);      // (the road out of the gate runs to the foot of the view)
+/* (iq-m5-336j: the east grounds the wall was carried out to take in have their own lanes in final cells, after the old
+   six: the north and south lanes carried on east where the old east wall stood, and a lane down the east side joining
+   them, the household lodge's door and the Master Emeritus's garden gate on it) */
+export const EAST_LANES = [[93, 21, 31, 4], [120, 25, 4, 35], [93, 60, 31, 4]];
+export const LANES = [[3, 12, 59, 2], [18, 12, 2, 34], [44, 12, 2, 34], [3, 44, 59, 2], [30, 44, 4, 0], [20, 32, 24, 1]].map(oS).map(q => q[3] ? q : [q[0], q[1], q[2], QH - q[1]]).concat(EAST_LANES);      // (the road out of the gate runs to the foot of the view)
 const SQUARE = o({x: 28, y: 33, w: 8, h: 11}), YARD = o({x: 3, y: 47, w: 13, h: 14}), RANGE = o({x: 17, y: 47, w: 11, h: 10}),
   ORCHARD = o({x: 35, y: 47, w: 10, h: 7}), GARDEN = o({x: 35, y: 55, w: 10, h: 7}), POND = o({x: 4, y: 37, w: 7, h: 6}), PADDOCK = o({x: 47, y: 53, w: 10, h: 9});
-export const WALL_RING = (([x, y, w, h]) => ({x, y, w, h}))(oS([1, 1, 62, 63])), GATE = {x: MX(30) + OX, w: 4};
+/* the low wall round the estate (iq-m5-336j; the user, 26 Nov, of the household lodge out in the meadow: "why is the
+   building outside the grounds now? weird right"): the old wall's line (oS([1, 1, 62, 63]), x 7 to 93) carried east to
+   x 124 to take in the ground every guild building needs, the gate and the south wall where they were, so the road in
+   and a raid's way to the hall are as before. The Garrison Ward keeps its own wall south-east of it. Final cells: every
+   guild building, wing and the Master Emeritus's house at every stage stands inside it (tools/police/inside336j.mjs) */
+export const WALL_RING = (([x, y, w, h]) => ({x, y, w: 124 - x + 1, h}))(oS([1, 1, 62, 63])), GATE = {x: MX(30) + OX, w: 4};
 /* smooth value noise over the cells (0 to 1), seeded by k: drifts and patches, not cell by cell */
 const smoothN = (x, y, sc, k) => { const X = Math.floor(x/sc), Y = Math.floor(y/sc), fx = x/sc - X, fy = y/sc - Y, u = fx*fx*(3 - 2*fx), v = fy*fy*(3 - 2*fy), a = hsh(X, Y, k + 40), b = hsh(X + 1, Y, k + 40), c = hsh(X, Y + 1, k + 40), d = hsh(X + 1, Y + 1, k + 40); return a + (b - a)*u + (c - a)*v + (a - b - c + d)*u*v; };
 const hsh = (x, y, k) => { let h = Math.imul(x + 31, 374761393) ^ Math.imul(y + 17, 668265263) ^ Math.imul((k | 0) + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -372,17 +383,44 @@ export function buildHall(g, opts){
     const B = raise(id, f, st, f.name, 1), b = inner(f);
     rooms[id] = {id, name: f.name, x: b.x, y: b.y, w: b.w, h: b.h, tier: st === 'built' ? 1 : 0, state: st, grounds: true, wing: true, foot: {x: f.x, y: f.y, w: f.w, h: f.h}}; B.room = rooms[id];
     if (st === 'built') furnishWing(id, b, put, deco); }
-  // ---------------- the Master Emeritus's house (iq-m5-321, sim/alastair.js): beyond the east wall in the meadow, raised when the
-  // family comes home (the great hall restored); its door to the south, a garden path round to a postern in the wall; the
-  // king-sized four-poster in two halves against its west wall, Jovane's bed along the north, a hearth; the rest of its
-  // furniture is the view's (view/hallrooms.js FURNISH quarters). Only the family and their man go in (view/hallmap.js)
-  if (famOn){ const f = QUARTERS, B = raise('quarters', f, 'built', f.name, 1), b = inner(f);
+  // ---------------- the Master Emeritus's house (iq-m5-321, sim/alastair.js): raised when the family comes home (the great
+  // hall restored); since iq-m5-336j inside the wall (the user: the house "should be inside the grounds too"), in the east
+  // grounds in a walled garden of its own (EM_GARDEN), its gate onto the east lane (EM_GATE), a flagged path from the gate to
+  // the house's door to the south (PATH), the sergeant at the door (DOOR_POST). The king-sized four-poster in two halves
+  // against its west wall, Jovane's bed along the north, a hearth; the rest of its furniture is the view's (view/hallrooms.js
+  // FURNISH quarters). Only the family and their man go in (view/hallmap.js)
+  if (famOn){ const f = QUARTERS, B = raise('quarters', f, 'built', f.name, 1), b = inner(f), Gd = EM_GARDEN, gx1 = Gd.x + Gd.w - 1, gy1 = Gd.y + Gd.h - 1;
     rooms.quarters = {id: 'quarters', name: f.name, x: b.x, y: b.y, w: b.w, h: b.h, tier: 1, state: 'built', grounds: true, private: true, door: f.door, foot: {x: f.x, y: f.y, w: f.w, h: f.h}}; B.room = rooms.quarters;
+    rooms.emgarden = {id: 'emgarden', name: 'The Master Emeritus\'s garden', x: Gd.x + 1, y: Gd.y + 1, w: Gd.w - 2, h: Gd.h - 2, tier: 1, state: 'built', grounds: true};
     put('f_bunk', b.x, b.y + 1, {m3: 'kingbed', m3v: 0, m3dir: [1, 0]}); put('f_bunk', b.x, b.y + 2, {m3: 'kingbed', m3v: 1, m3dir: [1, 0]}); put('f_cot', b.x + 5, b.y, {m3: 'childbed', m3v: 0});
     put('f_hearth', b.x, b.y + 6, {light: 'hearth'}); deco.push({c: b.x + 3, r: f.y, face: 'L', type: 'itorch'}, {c: f.x, r: b.y + 4, face: 'R', type: 'itorch'});
+    // the garden's own low wall, whole and new (posts at its corners and either side of its gate), the gate onto the lane
+    const gate = (x, y) => x === EM_GATE.x && y >= EM_GATE.y && y < EM_GATE.y + EM_GATE.h, post = (x, y) => (x === Gd.x || x === gx1) && (y === Gd.y || y === gy1) || x === EM_GATE.x && (y === EM_GATE.y - 1 || y === EM_GATE.y + EM_GATE.h);
+    for (let x = Gd.x; x <= gx1; x++) for (const y of [Gd.y, gy1]) putV(post(x, y) ? 'wall_post' : 'wall_lo', x, y, post(x, y) ? 0 : lowV(x, y, false, false), {why: 'structure'});
+    for (let y = Gd.y + 1; y < gy1; y++) for (const x of [Gd.x, gx1]) if (!gate(x, y)) putV(post(x, y) ? 'wall_post' : 'wall_lo', x, y, post(x, y) ? 4 : lowV(x, y, true, false), {why: 'structure'});
     for (const [x0, y0, w, h] of EM_PATH) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++){ fk[at(x, y)] = FK.flag; K(x, y); }
-    for (let y = POSTERN.y; y < POSTERN.y + POSTERN.h; y++){ fk[at(POSTERN.x, y)] = FK.flag; K(POSTERN.x, y); K(POSTERN.x - 1, y); }
-    put('f_lamp', POSTERN.x + 1, POSTERN.y - 1, {light: 'lamp'}); put('f_lamp', b.x + Math.floor(b.w/2) + 2, f.y + f.h, {light: 'lamp'}); }
+    for (let y = EM_GATE.y; y < EM_GATE.y + EM_GATE.h; y++){ fk[at(EM_GATE.x, y)] = FK.flag; K(EM_GATE.x, y); K(EM_GATE.x - 1, y); K(EM_GATE.x + 1, y); }
+    // the garden: fruit and blossom trees in its corners, beds of flowers along the path and before the house, a bench under
+    // a tree, a clipped yew or two; the lamps at the gate and by the door
+    put('f_lamp', EM_GATE.x - 1, EM_GATE.y - 1, {light: 'lamp'}); put('f_lamp', b.x + Math.floor(b.w/2) + 2, f.y + f.h, {light: 'lamp'});
+    for (const [type, x, y, v] of [['fruittree', Gd.x + 2, Gd.y + 2, 0], ['blossomtree', gx1 - 2, Gd.y + 2, 0], ['fruittree', Gd.x + 2, gy1 - 3, 1], ['blossomtree', gx1 - 3, gy1 - 1, 1],
+      ['topiary', f.x - 2, f.y + 3, 0], ['topiary', f.x + f.w + 1, f.y + 3, 0], ['f_bench', gx1 - 4, Gd.y + 3, 0],
+      ['flowerbed', b.x + 1, f.y + f.h + 1, 0], ['flowerbed', b.x + 2, f.y + f.h + 1, 1], ['flowerbed', b.x + b.w - 2, f.y + f.h, 2], ['flowerbed', b.x + b.w - 1, f.y + f.h, 3],
+      ['flowerbed', EM_GATE.x - 4, EM_GATE.y + EM_GATE.h, 0], ['flowerbed', EM_GATE.x - 6, EM_GATE.y + EM_GATE.h, 2], ['flowerbed', EM_GATE.x - 4, EM_GATE.y - 1, 1]]) putV(type, x, y, v, {}); }
+  else if (!LK){ const HS = houseSite(g);      /* the house before the family is home (iq-m5-336j, sim/alastair.js houseSite): its plot marked out, then raised by the masons */
+    if (HS){ const f = QUARTERS, b = inner(f), name = 'Plot for the Master Emeritus\'s house';
+      if (HS.state === 'plot'){
+        // the footings' line trodden to earth round the plot, a string line pegged at each corner, footing stones along the
+        // front, a stack of dressed stone and the small board saying whom it is for, by the lane
+        for (let x = f.x; x < f.x + f.w; x++) for (const y of [f.y, f.y + f.h - 1]) fk[at(x, y)] = FK.sand; for (let y = f.y; y < f.y + f.h; y++) for (const x of [f.x, f.x + f.w - 1]) fk[at(x, y)] = FK.sand;
+        for (const [x, y] of [[f.x, f.y], [f.x + f.w - 1, f.y], [f.x, f.y + f.h - 1], [f.x + f.w - 1, f.y + f.h - 1]]) put('setline', x, y);
+        for (const x of [f.x + 2, f.x + 5, f.x + 9]) put('f_rubble', x, f.y + f.h - 1); put('blockpile', b.x + 2, b.y + 2); put('blockpile', b.x + 3, b.y + 2); put('stonepile', b.x + b.w - 3, b.y + b.h - 3);
+        putV('noticeboard', EM_GATE.x - 1, EM_GATE.y + EM_GATE.h + 1, 1, {why: 'structure'});
+        rooms.quarters = {id: 'quarters', name, x: b.x, y: b.y, w: b.w, h: b.h, tier: 0, state: 'plot', grounds: true, foot: {x: f.x, y: f.y, w: f.w, h: f.h}};
+        bld.push({id: 'quarters', svc: f.svc, x: f.x, y: f.y, w: f.w, h: f.h, ix: b.x, iy: b.y, iw: b.w, ih: b.h, state: 'plot', tier: 0, doors: [], name, room: rooms.quarters}); }
+      else { const B = raise('quarters', f, 'raising', name, 0);      /* (by the building stages: view/buildsite.js sitesOf, the masons at it) */
+        rooms.quarters = {id: 'quarters', name, x: b.x, y: b.y, w: b.w, h: b.h, tier: 0, state: 'raising', grounds: true, door: f.door, foot: {x: f.x, y: f.y, w: f.w, h: f.h}}; B.room = rooms.quarters;
+        putV('noticeboard', EM_GATE.x - 1, EM_GATE.y + EM_GATE.h + 1, 1, {why: 'structure'}); } } }
   // ---------------- the open ground
   // the square: rubble and a dry well in the ruin, a well once the lanes are cleared, a fountain at rank A
   rooms.court = {id: 'court', name: 'The square', x: SQUARE.x, y: SQUARE.y, w: SQUARE.w, h: SQUARE.h, tier: 1};
@@ -443,7 +481,7 @@ export function buildHall(g, opts){
   if (c >= 3) for (let y = OY + MY(46); y < gy - 2; y += 5){ put('f_lamp', GATE.x - 1, y, {light: 'lamp'}); put('f_lamp', GATE.x + GATE.w, y, {light: 'lamp'}); }
   // ---------------- the low wall round the estate: broken in the ruin, patched at rank E, whole from rank D, posts at C
   const broken = fortT ? 0 : [.42, .2, 0][Math.min(2, r)], gateCell = (x, y) => y === gy && x >= GATE.x && x < GATE.x + GATE.w;
-  const wallSeg = (x, y, v) => { if (gateCell(x, y)) return; if (famOn && x === POSTERN.x && y >= POSTERN.y && y < POSTERN.y + POSTERN.h) return;      /* the postern to the Master Emeritus's house (iq-m5-321) */ if (towers && y === gy && (x >= GATE.x - 3 && x < GATE.x + GATE.w + 3)) return;
+  const wallSeg = (x, y, v) => { if (gateCell(x, y)) return; if (towers && y === gy && (x >= GATE.x - 3 && x < GATE.x + GATE.w + 3)) return;
     if (fortT){ putV('wall_hi', x, y, faced(hsh(x, y, 15) < .5 ? 1 : 0, v === 4 ? 1 : 0), {why: 'structure'}); return; }      // (the wall raised, iq-m5-276)
     if (LK){ putV(LK.fence, x, y, faced(Math.floor(hsh(x, y, 15)*4), v === 4 ? 1 : 0), {why: 'structure'}); return; }      // another guild's wall, of its country (iq-m5-276)
     if (hsh(x, y, 11) < broken){ if (hsh(x, y, 12) < .2) put('f_rubble', x, y); return; } const post = r >= 3 && (x - WALL_RING.x) % 8 === 0 && (y === WALL_RING.y || y === gy);
@@ -548,8 +586,8 @@ export function layQuarters(b, beds, put, free){ const dry = !put, n = Math.ceil
 export const LOFT = {deep: 2};
 /* the household lodge by the seat's stage (iq-m5-336a): its own ground grown so its loft holds a pallet for every helper
    the lodge has beds for and every member of the staff who sleeps there (sim/household.js HOUSE_TUNE.beds, view/hallmap.js
-   sleepJob): stage 1 west to the estate's wall, two rows of pallets; stages 2 and 3 a row deeper and on to the lane, three */
-const LODGE_FEET = [null, {x: 14, y: 95, w: 12, h: 10}, {x: 14, y: 95, w: 14, h: 12}, {x: 12, y: 95, w: 24, h: 14}];
+   sleepJob): its east wall and door on the east lane, growing west and south with each stage (iq-m5-336j: inside the wall) */
+const LODGE_FEET = [null, {x: 107, y: 46, w: 12, h: 10}, {x: 105, y: 46, w: 14, h: 12}, {x: 95, y: 46, w: 24, h: 14}];      // (iq-m5-336j: inside the wall, its east wall and door kept on the east lane, growing west and south)
 export const LODGE_ROWS = [1, 1, 2, 1];
 /* the household's beds by the seat's stage (sim/household.js HOUSE_TUNE.beds, held equal by tools/police/quarter336a.mjs): the loft holds
    these and two spare, never a hall of empty pallets */
