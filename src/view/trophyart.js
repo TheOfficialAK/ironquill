@@ -243,3 +243,95 @@ export function drawPlaque(g, x, y, w){ const B = MAT.brass, X = Math.round(x - 
 /* for the policing (tools/police/heroB137.mjs): the solids of a look and the ramps */
 export const trophyParts = look => LOOKS[trophyLookOf(look)]();
 export { MAT as TROPHY_MAT };
+
+/* ---------------------------------------------------------------- the trophy hall's new pieces (iq-m5-335l) */
+/* an upright box in the iso cell's own frame, rasterised a pixel at a time (u along x, v along y, z up; a cell 32 x 16 on
+   screen, as view/world.js iso lays the floor, a unit of z a pixel): its two near faces and its top in a ramp's banded tones,
+   lit from the upper left (top lightest, the face towards the lower left mid, the face towards the lower right shaded), its
+   edges in the ramp's deeper tones. put(x, y, col) a pixel relative to the origin (u = v = 0 at z = 0); far boxes first */
+export const ISO = {w: 16, h: 8};
+export function isoBox(put, b, R){ const [u0, u1, v0, v1, z0, h] = b, z1 = z0 + h, A = ISO.w, B = ISO.h;
+  const xs = [(u0 - v1)*A, (u1 - v0)*A], ys = [(u0 + v0)*B - z1, (u1 + v1)*B - z0], eu = 1/A, ev = 1/A;
+  for (let py = Math.floor(ys[0]); py <= Math.ceil(ys[1]); py++) for (let px = Math.floor(xs[0]); px <= Math.ceil(xs[1]); px++){ const X = px + .5, Y = py + .5;
+    let col = null, edge = false;
+    { const s = (Y + z1)/B, d = X/A, u = (s + d)/2, v = (s - d)/2; if (u >= u0 && u <= u1 && v >= v0 && v <= v1){ col = R[0]; edge = u - u0 < 1.2*eu || v - v0 < 1.2*ev || u1 - u < eu || v1 - v < ev; } }
+    if (!col){ const u = X/A + v1, z = (u + v1)*B - Y; if (u >= u0 && u <= u1 && z >= z0 && z <= z1){ col = R[1]; edge = u - u0 < 1.5*eu || z1 - z < 1; } }
+    if (!col){ const v = u1 - X/A, z = (u1 + v)*B - Y; if (v >= v0 && v <= v1 && z >= z0 && z <= z1){ col = R[2]; edge = v - v0 < 1.5*ev || z1 - z < 1; } }
+    if (col) put(px, py, edge && R[3] ? (col === R[0] ? R[1] : R[3]) : col); } }
+const isoPt = (u, v, z) => [(u - v)*ISO.w, (u + v)*ISO.h - (z || 0)];
+/* a canvas drawn by pixels, its origin at (ox, oy) */
+function pixCanvas(W, H, ox, oy, fn){ const cv = canvasOf(W, H), g = cv.getContext('2d'), put = (x, y, col) => { if (!col) return; g.fillStyle = col; g.fillRect(Math.round(ox + x), Math.round(oy + y), 1, 1); }; fn(put, g); return cv; }
+const STONE = ['#d6d0c2', '#a8a294', '#7c7670', '#4e4a50'], VELVET = ['#9a3a48', '#7a2a38', '#561c2a', '#36121c'], OAK = MAT.wood;
+/* a head small, ray-cast at scale s into a W x H box (cached): for the plaques, the cases and the stands */
+function tinyPixels(look, s, W, H){ const key = 'tp' + look + s + W; let P = cache.get(key); if (P) return P; P = castPixels(LOOKS[trophyLookOf(look)](), s, W, H, W/2, H*.56); cache.set(key, P); return P; }
+const blit = (put, P, W, x0, y0) => { for (let j = 0; j < P.col.length; j++) if (P.col[j]) put(x0 + j % W, y0 + Math.floor(j/W), P.col[j]); };
+/* the cast shadow of a figure canvas on the wall behind it (down and right, soft) */
+function withShadow(fig, W, H, steps){ const cv = canvasOf(W, H), g = cv.getContext('2d'), sh = canvasOf(W, H), s = sh.getContext('2d'); s.drawImage(fig, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = 'rgb(20,16,34)'; s.fillRect(0, 0, W, H);
+  for (const [dx, dy, a] of steps || [[2, 3, .22], [3, 4, .12]]){ g.globalAlpha = a; g.drawImage(sh, dx, dy); } g.globalAlpha = 1; g.drawImage(fig, 0, 0); return cv; }
+/* a lesser master's head on a carved oak roundel (11 x 12): its rim lit on the upper left, a carved ring inside it, a
+   small brass plate under the head; the head at three quarters of a large board's detail */
+function roundel(put, x0, y0, bare){ const R = OAK, cx = 5, cy = 5.5, inside = (x, y) => ((x - cx)/5.5)**2 + ((y - cy)/6)**2 <= 1;
+  for (let y = -1; y <= 12; y++) for (let x = -1; x <= 11; x++){ if (!inside(x, y)){ if (inside(x + 1, y) || inside(x - 1, y) || inside(x, y + 1) || inside(x, y - 1)) put(x0 + x, y0 + y, '#24180f'); continue; }
+    const eL = !inside(x - 1, y) || !inside(x, y - 1), eR = !inside(x + 1, y) || !inside(x, y + 1), ring = Math.abs(((x - cx)/4)**2 + ((y - cy)/4.5)**2 - 1) < .22;
+    let k = eL ? 0 : eR ? 3 : ring ? 2 : 1; if (k === 1 && y % 3 === 1 && hash(x + 2, y) > .5) k = 2; put(x0 + x, y0 + y, bare ? dark(R[k]) : R[k]); }
+  if (!bare){ const B = MAT.brass; for (let x = 3; x < 8; x++){ put(x0 + x, y0 + 9, B[x === 3 ? 0 : 2]); } put(x0 + 3, y0 + 9, B[0]); } }
+function mountMdArt(look, taken){ const key = 'md' + look + (taken ? '!' : ''); let cv = cache.get(key); if (cv) return cv;
+  const W = 28, H = 28, BX = 8, BY = 8, fig = pixCanvas(W, H, 0, 0, put => { roundel(put, BX, BY, taken); if (!taken) blit(put, tinyPixels(look, .74, 20, 20), 20, BX - 4.5, BY - 4.5); else { put(BX + 5, BY + 4, '#b8a888'); put(BX + 5, BY + 5, '#b8a888'); put(BX + 5, BY + 6, '#6a5e4c'); } });
+  cv = withShadow(fig, W, H); cache.set(key, cv); return cv; }
+export function drawMountMd(g, look, x, y, taken){ g.drawImage(mountMdArt(look, taken), Math.round(x) - 13, Math.round(y) - 13); }
+/* a named monster's plaque (8 x 10): a small heater of oak, the head on it at half detail, and under it a brass strip with
+   the name's engraved line; on a rail (the front walls) it stands on an oak rail's lit lip */
+function plaqueArt(look, taken){ const key = 'pq' + look + (taken ? '!' : ''); let cv = cache.get(key); if (cv) return cv;
+  const W = 18, H = 20, X0 = 5, Y0 = 4, R = OAK, half = y => y < 6 ? 3.6 : Math.max(0, 3.6 - (y - 5)*.9), inside = (x, y) => y >= 0 && y < 10 && Math.abs(x - 3.5) <= half(y) + .01;
+  const fig = pixCanvas(W, H, 0, 0, put => {
+    for (let y = -1; y <= 10; y++) for (let x = -1; x <= 8; x++){ if (!inside(x, y)){ if (inside(x + 1, y) || inside(x - 1, y) || inside(x, y + 1) || inside(x, y - 1)) put(X0 + x, Y0 + y, '#24180f'); continue; }
+      const eL = !inside(x - 1, y) || !inside(x, y - 1), eR = !inside(x + 1, y) || !inside(x, y + 1); const k = eL ? 0 : eR ? 3 : 1; put(X0 + x, Y0 + y, taken ? dark(R[k]) : R[k]); }
+    if (!taken) blit(put, tinyPixels(look, .5, 12, 12), 12, X0 - 2.5, Y0 - 3.5);
+    const B = MAT.brass; for (let x = 0; x < 7; x++){ put(X0 + x, Y0 + 11, B[x ? 1 : 0]); put(X0 + x, Y0 + 12, x % 2 ? B[3] : B[2]); } put(X0 - 1, Y0 + 11, '#24180f'); put(X0 + 7, Y0 + 11, '#24180f'); });
+  cv = withShadow(fig, W, H, [[1, 2, .24], [2, 3, .12]]); cache.set(key, cv); return cv; }
+export function drawPlaqueTrophy(g, look, x, y, taken){ g.drawImage(plaqueArt(look, taken), Math.round(x) - 9, Math.round(y) - 9); }
+/* the low rail a front wall's plaques stand on: an oak lip along the wall (side 'S' runs along x, 'E' along y), lit on top */
+function railArt(side){ const key = 'rl' + side; let cv = cache.get(key); if (cv) return cv; const s = side === 'E' ? -1 : 1;
+  cv = pixCanvas(36, 20, 18, 10, put => { for (let k = -15; k <= 15; k++){ const y = Math.round(k*s/2); put(k, y, OAK[0]); put(k, y + 1, OAK[1]); put(k, y + 2, OAK[3]); }
+    for (const k of [-11, 11]){ const y = Math.round(k*s/2); put(k, y + 3, OAK[2]); put(k, y + 4, OAK[3]); } }); cache.set(key, cv); return cv; }
+export function drawRail(g, x, y, side){ g.drawImage(railArt(side), Math.round(x) - 18, Math.round(y) - 10); }
+/* a glass display case for small finds (one cell): an oak plinth with a lit top edge, deep red velvet inside, the finds
+   standing on it in two rows (the back row first), the glass box over them a faint cool tint with its oak corner posts and
+   top frame and a glint down its lit face; its contact shadow on the floor. Up to six finds. Slots: each find's middle from
+   the cell's middle (x, y) on screen */
+const CASE_PH = 9, CASE_TOP = 25, CASE_UV = [.16, .84];
+export const CASE_SLOTS = [[-.34, .4], [.4, -.34], [-.1, .66], [.66, -.1], [.16, .16], [.4, .4]].map(([a, b]) => { const [x, y] = isoPt(CASE_UV[0] + a*.68 + .1, CASE_UV[0] + b*.68 + .1, CASE_PH); return [Math.round(x), Math.round(y - 8 - 5)]; });
+function caseArt(looks){ const key = 'cs' + looks.join('|'); let cv = cache.get(key); if (cv) return cv;
+  const W = 40, H = 54, OX = 20, OY = 32, [U0, U1] = CASE_UV, P = isoPt;
+  cv = pixCanvas(W, H, OX, OY, (put, g) => { g.fillStyle = 'rgba(20,16,34,.32)'; g.beginPath(); g.ellipse(OX + 2, OY + 9, 13, 5.5, 0, 0, 7); g.fill();
+    isoBox(put, [U0, U1, U0, U1, 0, CASE_PH], [OAK[1], OAK[1], OAK[2], OAK[3]]);
+    isoBox(put, [U0 + .05, U1 - .05, U0 + .05, U1 - .05, CASE_PH, .01], VELVET);
+    const order = looks.map((lk, i) => [lk, CASE_SLOTS[i]]).sort((a, b) => a[1][1] - b[1][1]);
+    for (const [lk, [sx, sy]] of order) blit(put, tinyPixels(lk, .44, 11, 11), 11, sx - 5.5, sy + 8 - 6);
+    const gl = 'rgba(196,226,240,.15)';
+    for (let z = CASE_PH; z <= CASE_TOP; z++) for (let k = 0; k <= 40; k++){ const t = k/40; for (const [u, v] of [[U0 + (U1 - U0)*t, U1], [U1, U0 + (U1 - U0)*t]]){ const [x, y] = P(u, v, z); g.fillStyle = gl; g.fillRect(Math.round(OX + x), Math.round(OY + y), 1, 1); } }
+    for (const [u, v] of [[U0, U1], [U1, U1], [U1, U0]]) for (let z = CASE_PH; z <= CASE_TOP; z++){ const [x, y] = P(u, v, z); put(x, y, OAK[u === U1 && v === U1 ? 1 : 2]); }
+    for (let k = 0; k <= 48; k++){ const t = k/48; for (const [u, v] of [[U0 + (U1 - U0)*t, U0], [U0 + (U1 - U0)*t, U1], [U0, U0 + (U1 - U0)*t], [U1, U0 + (U1 - U0)*t]]){ const [x, y] = P(u, v, CASE_TOP); put(x, y, v === U0 || u === U0 ? OAK[1] : OAK[0]); } }
+    for (let z = CASE_PH + 3; z <= CASE_TOP - 3; z++){ const u = U0 + .12 + (z - CASE_PH)*.025, [x, y] = P(u, U1, z); put(x, y, 'rgba(255,255,255,.5)'); } });
+  cache.set(key, cv); return cv; }
+export function drawCase(g, looks, x, y){ g.drawImage(caseArt(looks.slice(0, 6)), Math.round(x) - 20, Math.round(y) - 8 - 32); }      // (x, y the cell's middle: the art's origin is its top corner, 8 above)
+/* a tiered stand (one cell): three oak steps rising to the back, a head on each, the highest at the back; its shadow */
+const STEPS = [[.14, .86, .14, .4, 15], [.14, .86, .4, .63, 10], [.14, .86, .63, .86, 5]];
+export const STAND_SLOTS = STEPS.map(([u0, u1, v0, v1, h]) => { const [x, y] = isoPt((u0 + u1)/2, (v0 + v1)/2, h); return [Math.round(x), Math.round(y - 8 - 6)]; });
+function standTierArt(looks){ const key = 'st' + looks.join('|'); let cv = cache.get(key); if (cv) return cv;
+  const W = 40, H = 52, OX = 20, OY = 32;
+  cv = pixCanvas(W, H, OX, OY, (put, g) => { g.fillStyle = 'rgba(20,16,34,.3)'; g.beginPath(); g.ellipse(OX + 2, OY + 9, 13, 5.5, 0, 0, 7); g.fill();
+    STEPS.forEach((b, i) => { isoBox(put, [b[0], b[1], b[2], b[3], 0, b[4]], OAK); const lk = looks[i]; if (lk){ const [sx, sy] = STAND_SLOTS[i]; blit(put, tinyPixels(lk, .78, 16, 16), 16, sx - 8, sy + 8 - 9); } }); });
+  cache.set(key, cv); return cv; }
+export function drawTierStand(g, looks, x, y){ g.drawImage(standTierArt(looks.slice(0, 3)), Math.round(x) - 20, Math.round(y) - 8 - 32); }
+/* the gate's arch (a beast's skull over the gate): two squared oak posts at the gate's ends on stone footings and a heavy
+   lintel across, lit on top; the great head hung at its middle. w: the gate's width in cells */
+function gateArt(w){ const key = 'ga' + w; let cv = cache.get(key); if (cv) return cv; const pc = w/2 - .3, hw = .16, Z = 60, W = Math.ceil((pc + .5)*ISO.w*2) + 16, H = Z + 14 + Math.ceil((pc + .5)*ISO.h*2) + 12, OX = Math.round(W/2), OY = Z + 10 + Math.ceil((pc + .5)*ISO.h);
+  cv = pixCanvas(W, H, OX, OY, (put, g) => { for (const s of [-1, 1]){ const [x, y] = isoPt(s*pc, 0, 0); g.fillStyle = 'rgba(20,16,34,.28)'; g.beginPath(); g.ellipse(OX + x + 3, OY + y + 2, 7, 3, 0, 0, 7); g.fill(); }
+    const post = s => { const u = s*pc; isoBox(put, [u - hw - .06, u + hw + .06, -hw - .06, hw + .06, 0, 7], STONE); isoBox(put, [u - hw, u + hw, -hw, hw, 7, Z - 7], OAK); };
+    post(-1); isoBox(put, [-pc - .3, pc + .3, -hw, hw, Z, 7], OAK); post(1); });
+  cv.oy = OY; cache.set(key, cv); return cv; }
+export function drawGateArch(g, look, x, y, w, tier){ const cv = gateArt(w); g.drawImage(cv, Math.round(x - cv.width/2), Math.round(y) - cv.oy); drawGreatMount(g, look, x, y - 56, tier); }
+/* a giant's jaw by the well: the head stood on a squat dressed-stone plinth, its plate in brass */
+function plinthArt(){ let cv = cache.get('plinth'); if (cv) return cv; cv = pixCanvas(40, 36, 20, 16, (put, g) => { g.fillStyle = 'rgba(20,16,34,.3)'; g.beginPath(); g.ellipse(22, 25, 14, 6, 0, 0, 7); g.fill(); isoBox(put, [.16, .84, .16, .84, 0, 8], STONE); }); cache.set('plinth', cv); return cv; }
+export function drawJaw(g, look, x, y){ g.drawImage(plinthArt(), Math.round(x) - 20, Math.round(y) - 8 - 16); drawStanding(g, look, x, y - 10, true); drawPlaque(g, x - 5, y + 2, 9); }

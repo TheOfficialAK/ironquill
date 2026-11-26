@@ -27,7 +27,7 @@ export const HANG = {
   vault:     {L: [['wd_shield', 0], ['itorch'], ['wd_board', 0]], R: [['itorch'], ['wd_arms', 0]]},
   archive:   {L: [['wd_window', 0], ['wd_shelf', 1], ['itorch'], ['wd_map', 0, 2], ['wd_portrait', 1]], R: [['wd_shelf', 1], ['itorch'], ['wd_portrait', 6], ['wd_window', 0]]},
   chapel:    {L: [['wd_window', 4], ['wd_sconce', 0], ['wd_banner', 1], ['wd_sconce', 0], ['wd_window', 4]], R: [['wd_window', 4], ['wd_sconce', 0], ['wd_tapestry', 2, 2], ['wd_sconce', 0]]},
-  trophy:    {gap: 3, L: [['wd_banner', 0], ['itorch']], R: [['itorch'], ['wd_banner', 1]]},
+  trophy:    {fixed: [['L', -1], ['R', -1]]},      // (iq-m5-335l: its back walls hung with trophies, a torch in each far corner only)
   // the Garrison Ward (iq-m5-218, G4): the mess hall's shelves and the guild's banner, each lodging's pegs, racks and a window
   mess:         {L: [['wd_shelf', 2], ['itorch'], ['wd_banner', 0, 0], ['wd_window', 0], ['itorch'], ['wd_herbs', 1]], R: [['itorch'], ['wd_shelf', 0], ['wd_window', 0]]},
   bunkhouse:    {L: [['wd_pegs', 0], ['itorch'], ['wd_window', 0], ['wd_pegs', 1], ['itorch'], ['wd_shield', 0]], R: [['wd_pegs', 1], ['itorch'], ['wd_window', 0]]},
@@ -69,6 +69,7 @@ export function hangWalls(d, B, t){
   const tall = new Set(); if (QUARTERS.has(B.id)) for (const p of (d.props || []).concat(d.objs || [])) if (TALL_AT_WALL.has(p.type)) tall.add(Math.floor(p.x) + ',' + Math.floor(p.y));
   const before = (face, c, r) => face === 'L' ? tall.has(c + ',' + (r + 1)) : tall.has((c + 1) + ',' + r);
   let n = 0;
+  if (H.fixed){ for (const [face, k] of H.fixed){ const cells = runs[face], q = cells[k < 0 ? cells.length + k : k]; if (q && wall(q[0], q[1])){ d.deco.push({c: q[0], r: q[1], face, type: 'itorch', hall: true}); n++; } } return n; }
   for (const face of ['L', 'R']){ const list = (H[face] || []).map(fameEntry).filter(q => q && (q[2] || 0) <= t), cells = runs[face]; if (!list.length) continue;
     let i = face === 'L' ? 1 : 0, k = 0, last = null, tries = 0;
     while (i < cells.length && tries++ < 64){ let q = list[k % list.length]; if (q[0] === last && list.length > 1){ k++; q = list[k % list.length]; }
@@ -98,7 +99,7 @@ export const FURNISH = {
   archive: [['chair', 2, 3, 0, {face: [1, 3]}], ['chair', 9, 5, 0, {face: [10, 5]}], ['f_table', 7, 2, 0], ['f_table', 8, 2, 0], ['chair', 7, 3, 0, {face: [7, 2]}], ['chair', 8, 3, 1, {face: [8, 2]}],
     ['f_globe', 9, 1, 0, null, 2], ['f_bookcase_r', 0, 1, 0, null, 2], ['f_candles', 4, 4, 0], ['f_lectern', 4, 1, 0, null, 4], ['f_lectern', 6, 1, 1, null, 4], ['f_maptable', 5, 4, 0, null, 5], ['f_candelabra', 10, 0, 0, null, 5]],
   chapel: [['pew', 1, 6, 0, {face: [5, 0]}], ['pew', 7, 6, 1, {face: [5, 0]}], ['f_lectern', 2, 1, 0], ['candles', 8, 1, 0], ['f_urn', 0, 3, 0], ['f_urn', 9, 3, 0], ['candles', 2, 0, 1, null, 4], ['f_urn', 5, 2, 0, null, 4], ['pew', 1, 4, 1, {face: [5, 0]}, 5], ['pew', 7, 4, 0, {face: [5, 0]}, 5]],
-  trophy: [['f_candelabra', 0, -1, 0], ['f_candelabra', 12, -2, 0], ['f_urn', 1, 3, 0], ['f_urn', 11, 3, 1], ['shieldrack', 12, 1, 0], ['armourstand', 12, 5, 0, null, 2], ['f_bench', 9, 5, 0], ['f_bench', 3, 5, 0], ['f_urn', 6, 1, 0, null, 4], ['shieldrack', 0, 3, 1, null, 4], ['armourstand', 6, 5, 1, null, 5], ['f_candelabra', 6, -1, 0, null, 5]],
+  trophy: [['f_candelabra', 12, -2, 0], ['f_urn', 1, -1, 0], ['f_bench', 1, 2, 0], ['f_bench', 10, 4, 1], ['shieldrack', 12, 1, 0], ['f_urn', 11, 1, 1], ['armourstand', 12, 4, 0, null, 2], ['f_urn', 12, -1, 0], ['f_urn', 11, -1, 1, null, 3]],      // (iq-m5-335l: benches to sit and look, the rest by the east wall; its middle kept for the cases and stands either side of the aisle, its back walls for the trophies)
   maproom: [['chair', 3, 2, 0, {face: [2, 2]}], ['candles', 3, 4, 0]],
   /* (the Barracks and the lodgings: soldiers' quarters laid with their bunks, a footlocker at each one's foot, and Captains' Row a room
      each, sim/hallgrid.js layQuarters and layCaptains, iq-m5-334g: nothing more in their sleeping rooms) */

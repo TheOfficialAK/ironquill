@@ -74,5 +74,5 @@ export function rivalTrophies(g, hostId, n){ const R = (g && g.realm) || {}, q =
   return out.sort((a, b) => b.grade - a.grade || (a.site < b.site ? -1 : 1)).slice(0, n || 3); }
 /* the tip on the card (view/tips.js reads it) */
 export const TROPHY_TIPS = {
-  trophyCard: {title: 'A trophy\'s story', what: 'Who felled it, where and when, as the guild\'s books kept it.', forWhat: 'The great hall shows the best few; the trophy hall the rest, the great ones in the middle of its back wall with their brass plaques, the smaller finds on a shelf.',
-    how: 'Tap any trophy on a wall, a pedestal, the centrepiece or the shelf in the Guild Quarter. NEXT TROPHY goes on to the next. A trophy that glows is a Rift\'s shard or a master of the mythic grades.'}};
+  trophyCard: {title: 'A trophy\'s story', what: 'Who felled it, where and when, as the guild\'s books kept it.', forWhat: 'Heads on boards along the trophy hall\'s back walls, plaques between, finds in cases, more on stands. The finest nearest its door; the overflow to the great hall and the gate.',
+    how: 'Tap any trophy in the Guild Quarter, or a row of TROPHIES on the HALL card. NEXT TROPHY goes on to the next. A trophy that glows is a Rift\'s shard or a master of the mythic grades.'}};

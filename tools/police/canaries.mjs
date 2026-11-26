@@ -9,6 +9,7 @@ import * as LNT330 from './lint330.mjs';      /* code: no undefined names (iq-m5
 import * as SND283 from './sound283.mjs';      // sound and music (iq-m5-283)
 import * as CL289 from './cloud289.mjs';
 import * as H311 from './hall311.mjs';      // the trophy hall and the treasure room (iq-m5-311)
+import * as TR335L from './trophy335l.mjs';      // a trophy hall that shows its trophies (iq-m5-335l)
 import * as COLL310 from './coll310.mjs';      // the collections catching up with M6 (CG1)
 import * as PATH319 from './pathstep319.mjs';      // the paths' higher forms (iq-m5-319)
 import * as TOMES312 from './tomes312.mjs';      // TOMES AND DEEDS (iq-m5-312)      // the collections catching up with M6 (CG1)
@@ -163,6 +164,7 @@ export const CANARIES = [
   {name: 'how a curio is found', guards: 'data:how a curio is found, on its page', fn: async () => (await (await import('./handbook.mjs')).curioCanary()) ? [] : fail('how a curio is found', 'a page that leaves out the ways a curio is found, or a new way, was not caught.', 'tools/police/handbook.mjs')},
   {name: 'the camp struck, bodies apart', guards: 'sim:the camp struck: nobody stands inside another (iq-m5-290)', fn: async () => (await SW290.strikeCanary()) ? [] : fail('the camp struck, bodies apart', 'every load set down on one spot was not caught.', 'tools/police/sweep290.mjs')},
   {name: 'the speed box wherever time runs', guards: 'static:the speed box wherever game time runs (iq-m5-290)', fn: async () => (await SW290.canary()) ? [] : fail('the speed box wherever time runs', 'a town card drawn without its speed box was not caught.', 'tools/police/sweep290.mjs')},
+  {name: 'the trophy hall shows its trophies', guards: 'data:the trophy hall shows its trophies: walls first, finest nearest the door, the chest last (iq-m5-335l)', fn: async () => (await TR335L.canary()) ? [] : fail('the trophy hall shows its trophies', 'a trophy sent to the chest with a spot free, a spot holding two, or a case in the aisle was not caught', 'tools/police/trophy335l.mjs')},
   {name: 'the treasure room filled by what it holds', guards: 'world:the treasure room filled by what it holds (iq-m5-311)', fn: async () => (await H311.canary()) ? [] : fail('the treasure room filled by what it holds', 'a chamber left barren whatever the gold, or a piece on the loot\'s own cell, was not caught', 'tools/police/hall311.mjs')},
   {name: 'the collections catch up with M6', guards: 'sim:the collections catch up with M6: deeds reached, finds, a rival\'s head taken back (CG1)', fn: async () => (await COLL310.canary()) ? [] : fail('the collections catch up with M6', 'a rival\'s head left on its wall, the beasts\' curios lost or a leaking cap was not caught.', 'tools/police/coll310.mjs')},
   {name: 'the collections: the Rifts and the mythic grades', guards: 'sim:the collections: the Rifts and the mythic grades (CG2)', fn: async () => (await COLL310.canary2()) ? [] : fail('the collections: the Rifts and the mythic grades', 'a heart-shard drawn as a plain shard, a Rift curio held twice or a Rifts\' count out of step was not caught.', 'tools/police/coll310.mjs')},

@@ -50,7 +50,7 @@ async function samples(quick){
   for (const rank of quick ? ['F', 'B'] : ['F', 'C', 'S']) for (let t = 0; t <= 5; t++){ const rooms = {}; ids.forEach((id, k) => rooms[id] = Math.min(H.maxTier ? H.maxTier(id) : 3, Math.floor(t*(k % 3 === 0 ? 1 : .8)))); rooms.vault = Math.min(5, t);
     const g = {rooms, realm: {rank}, rank, heroes: {}, clock: 5000, relics: {owned: ['crown', 'horn'], shown: ['crown', 'horn']}, trophies: [], vault: {trophies: []}};
     const HV = new HM.HallMap(); HV.sync(g, new Set()); const relics = HV.podiumSpots(), trophies = HV.trophySpots();
-    out.push({view: 'hall', key: `hall rank ${rank}, condition ${HV.L.cond}`, d: HV.L.d, objs: HV.objs, keep: HV.L.keep, stand: relics.concat(trophies.filter(q => q.k !== 'mount')), ledger: P.LEDGERS.list.filter(q => q.view === 'hall').pop(), ledger3d: P.LEDGERS.list.filter(q => q.view === 'hall3d').pop(), cond: HV.L.cond}); }
+    out.push({view: 'hall', key: `hall rank ${rank}, condition ${HV.L.cond}`, d: HV.L.d, objs: HV.objs, keep: HV.L.keep, stand: relics.concat(trophies.filter(q => q.k !== 'mount' && !q.wall && q.k !== 'gate')), ledger: P.LEDGERS.list.filter(q => q.view === 'hall').pop(), ledger3d: P.LEDGERS.list.filter(q => q.view === 'hall3d').pop(), cond: HV.L.cond}); }
   // every place (and a new village, a camp and a fair, as the changing world makes them)
   const places = W.PLACES.concat(quick ? [] : W.HIDDEN_PLACES || []).filter(p => !p.dyn).slice(0, quick ? 6 : 99), extra = [      // (Larkspire, kept back until reached, laid out with the rest: iq-m5-187)
     {id: 'wbtest_v', name: 'Brightwell', kind: 'village', region: 'heartland', node: 'town', size: 1, pop: 18, districts: ['green'], services: ['inn', 'shrine', 'board'], dyn: 'village', x: 0, y: 0},

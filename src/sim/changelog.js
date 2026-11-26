@@ -8,6 +8,11 @@ export const CHANGELOG = [
     'Bunks drawn in their places: lockers stand in front of the bunk beside them, nothing hangs behind a bunk\'s head.',
     'Heroes at home sleep in every lodging: the Company in the Barracks, captains on their row, each squad together.',
   ]},
+  {v: 'iq-m5-335o', date: '26 Nov', lines: [
+    'The trophy hall shows its trophies: heads along both back walls, plaques between, cases and stands down the middle.',
+    'The finest hang nearest the door; the overflow fills the great hall, the hall of heroes and the gate before the chest.',
+    'EVERY TROPHY on the trophy hall\'s page lists where each one hangs; tap one to see it there.',
+  ]},
   {v: 'iq-m5-335n', date: '26 Nov', lines: [
     'Master craftsmen take a quarter of their wage on days the forge has no work, and full pay when it has.',
   ]},
