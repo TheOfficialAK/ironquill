@@ -1358,7 +1358,15 @@ export const PUZZLE_TALK = {
     blunt: ['Round.', 'Other way.', 'Leave it.'], poetic: ['The long road has its own stories.', 'Some doors are only for looking at.', 'Around, then, like water.'],
     devout: ['Another path is given.', 'The gods close one door.', 'We go where we may.'], sly: ['Never liked front doors.', 'There\'s always a back way.', 'We\'ll come back for it. Maybe.'],
     cheerful: ['A nice walk, then!', 'Round we go!', 'More to see this way!'], stoic: ['We go round.', 'Leave it.', 'Onward.'],
-    fierce: ['Bah! Round, then!', 'It got lucky.', 'Next time, door.']})};
+    fierce: ['Bah! Round, then!', 'It got lucky.', 'Next time, door.']}),
+  /* a way just opened, and the party going through it (iq-m5-336h) */
+  through: BT({gruff: ['In we go. Eyes open.', 'Open. Let\'s see what it kept.', 'Through. Stay close.'], dry: ['After all that, we\'d better look.', 'Let\'s see what was worth a lock.', 'It would be rude not to go in.'],
+    grand: ['The way is ours. Onward!', 'Behold what it guarded!', 'Through, and see!'], warm: ['Mind the step, everyone.', 'Gently in. No telling what\'s there.', 'Come on, let\'s have a look.'],
+    eager: ['It\'s open! Come on!', 'In! In! Let\'s see!', 'What\'s in there? Let\'s go!'], nervous: ['You first. No, fine, me.', 'Something wanted that shut.', 'Slowly. Please.'],
+    blunt: ['In.', 'Through.', 'Look inside.'], poetic: ['A door opened is a question asked.', 'What it kept, we go to meet.', 'The dark beyond, at last.'],
+    devout: ['Light go before us.', 'Watch over us within.', 'Bless the way in.'], sly: ['Now for the good part.', 'Locked things are worth looking at.', 'Let\'s see what they hid.'],
+    cheerful: ['Ta-da! In we go!', 'Ooh, let\'s see!', 'Worth a peek!'], stoic: ['In.', 'Through, and look.', 'We go in.'],
+    fierce: ['In! Before it shuts!', 'Whatever\'s in there, it\'s ours!', 'Through!']})};
 export function puzzleLine(run, h, kind){ const L0 = (PUZZLE_TALK[kind] || {})[voiceOf(h)] || (PUZZLE_TALK[kind] || {}).stoic; if (!L0) return null; const M = vmem(run), L = L0.filter(t => !saidLately(M, t)); if (!L.length) return null; const t = pick(run.br, L); noteSaid(M, t); return tidy(run, t); }
 export function battleTalk(run, st, say){
   const tk = run.talk, B = run.br, snap = tk.bsnap || (tk.bsnap = {});

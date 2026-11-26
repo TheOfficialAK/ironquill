@@ -46,6 +46,7 @@ import * as B81 from './bestiary81.mjs';      // more kinds of monsters and mast
 import * as E190 from './foes190.mjs';      // the epic quests' foes and puzzles (E4)
 import * as QDP from './questdungeons.mjs';
 import * as SG from './straggle.mjs';
+import * as TH336 from './through336h.mjs';      /* through the door it opened (iq-m5-336h) */
 import * as A242 from './armour242.mjs';      // armour by type (iq-m5-242)
 import * as H82 from './heroes82.mjs';      // heroes, people and gear redrawn; floor loot; held lights (iq-m5-082)
 import * as BK191 from './backs191.mjs';      // true back views of every hero layer and the people (iq-m5-195)
@@ -226,7 +227,7 @@ export function registry(o = {}){
     ['data', 'a fuller world: roads, dungeons, families', () => W67.data()], ['live', 'meetings inside, beyond the dungeon', () => W67.live({n: quick ? 1 : 2})],
     ['static', 'the guild\'s name in the source', () => GNM.stat()], ['data', 'the guild\'s name and banner', () => GNM.data()], ['sim', 'a guild renamed mid-play', () => GNM.sim({days: quick ? 12 : 24})],
     ['data', 'the quest rework: givers, terms, choices, limits', () => Q111.data()], ['sim', 'the quest rework: pursued, haggled, chosen, paced', () => Q111.sim({guilds: quick ? 1 : 2, days: quick ? 15 : 30})],
-    ['data', 'scene closings, the quest log, the wall', () => Q64.data()], ['sim', 'quests worked, the wall', () => Q64.sim({guilds: quick ? 1 : 2, days: quick ? 15 : 30})], ['data', 'quest dungeons', () => QDP.data()], ['sim', 'quest dungeons over weeks', () => QDP.sim({guilds: quick ? 1 : 2, days: quick ? 15 : 35})], ['live', 'quest dungeons played', () => QDP.live({n: quick ? 1 : 2, grades: quick ? [1, 4] : [1, 3, 5, 8]})], ['live', 'nobody left behind', () => SG.live({n: quick ? 1 : 3, grades: quick ? [1, 4] : [1, 3, 5, 8]})],
+    ['data', 'scene closings, the quest log, the wall', () => Q64.data()], ['sim', 'quests worked, the wall', () => Q64.sim({guilds: quick ? 1 : 2, days: quick ? 15 : 30})], ['data', 'quest dungeons', () => QDP.data()], ['sim', 'quest dungeons over weeks', () => QDP.sim({guilds: quick ? 1 : 2, days: quick ? 15 : 35})], ['live', 'quest dungeons played', () => QDP.live({n: quick ? 1 : 2, grades: quick ? [1, 4] : [1, 3, 5, 8]})], ['live', 'nobody left behind', () => SG.live({n: quick ? 1 : 3, grades: quick ? [1, 4] : [1, 3, 5, 8]})], ['live', 'through the door it opened (iq-m5-336h)', () => TH336.live({n: quick ? 1 : 2, grades: quick ? [2, 5] : [2, 3, 5, 7]})],
     ['live', 'the party walks like people', () => WLK.live({n: quick ? 1 : 2, grades: quick ? [1, 4, 8] : [1, 2, 3, 4, 5, 6, 7, 8]})],
     ['live', 'feet never slide', () => S154.check(quick ? {grades: [2], secs: 120, towns: [['town', 11]], townSecs: 15} : {})],
     ['live', 'bodies take up space', () => COL.live({n: quick ? 1 : 2, grades: quick ? [1, 4] : [1, 3, 5, 8], qgrades: quick ? [1] : [1, 5], secs: quick ? 40 : 90})],

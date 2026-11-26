@@ -208,6 +208,7 @@ export const CANARIES = [
     const lines = R.ruleLines(md), orphan = lines.filter(l => !R.RULES.some(e => l.startsWith(e.in)));
     return orphan.length === 1 && /nobody wrote/.test(orphan[0]) ? [] : fail('the rules ledger', `a CLAUDE.md rule with no entry was ${orphan.length ? 'read wrong' : 'not caught'} (${lines.length} lines read).`, 'tools/police/rules.mjs'); }},
   {name: 'nobody left behind', guards: 'live:nobody left behind', fn: () => straggleCanary()},
+  {name: 'through the door it opened', guards: 'live:through the door it opened (iq-m5-336h)', fn: async () => { const why = await (await import('./through336h.mjs')).canary(); return why.length ? fail('through the door it opened', why.join('; ') + '.', 'tools/police/through336h.mjs') : []; }},
   {name: 'bodies take up space', guards: 'live:bodies take up space', fn: () => collideCanary()},
   {name: 'the continuity engine', guards: 'the continuity engine (src/sim/continuity.js; tools/continuity.mjs, the sim layer)', fn: () => continuityCanary()},
   {name: 'tooltips', guards: 'data:tooltips, static:tooltip keys', fn: () => tipsCanary()},
