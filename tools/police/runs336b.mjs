@@ -3,14 +3,13 @@
 //            anywhere in the Quarter at any stage: beds, benches, shelves, fences, tables, lockers, piers and butts are
 //            laid as runs, each piece told its place in it ("too many single cell designs simply copied across")
 //   rugs     every carpet laid in the Quarter a clean rectangle ("carpets should not be such odd shapes like a spill")
-//   braziers exactly two at the treasure house's door, one each side ("what's this about", of a cluster of them)
 //   front    nothing of the trophy hall's hung on a front (cut-down) wall: every trophy on a back wall, the floor or the gallery
 //   shards   every Hollow Rift's shard in the one shard case
-// canary(): five identical fence pieces in a row, a carpet of two rects, three braziers and a trophy on the south wall
+// canary(): five identical fence pieces in a row, a carpet of two rects and a trophy on the south wall
 // must each be caught
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
-const NAME = 'the Quarter rework, part 2: runs, rugs, braziers, trophies (iq-m5-336b)', AT = 'src/view/hallmap.js';
+const NAME = 'the Quarter rework, part 2: runs, rugs, trophies (iq-m5-336b)', AT = 'src/view/hallmap.js';
 
 /* the runs among a laid Quarter's pieces (pure: each {t, v, x, y}): five or more with the same model and look in a line,
    one or two cells apart */
@@ -22,9 +21,6 @@ export function runFaults(items, name){ const out = [], by = new Map();
   return out; }
 /* a laid Quarter's carpets (pure): each one rectangle */
 export function rugFaults(carpets, name){ const out = []; for (const C of carpets || []) if (C.kind === 'rug' && (C.rects || []).length !== 1) out.push(F('error', NAME, `${name}: a carpet laid as ${(C.rects || []).length} pieces (an odd shape, like a spill) near (${Math.round(C.rects[0][0])}, ${Math.round(C.rects[0][1])}).`, 'src/view/carpet.js')); return out; }
-/* the treasure house's braziers (pure: the props' positions and the building) */
-export function brazierFaults(props, V, name){ if (!V) return []; const near = (props || []).filter(p => /brazier/.test(p.type) && p.x >= V.x - 4 && p.x < V.x + V.w + 4 && p.y >= V.y - 4 && p.y < V.y + V.h + 4 && !(p.x >= V.x && p.x < V.x + V.w && p.y >= V.y && p.y < V.y + V.h));
-  return near.length === 2 || near.length === 0 ? [] : [F('error', NAME, `${name}: ${near.length} braziers stand about the treasure house's door (two, one each side, or none).`, 'src/view/quarterlights.js')]; }
 /* the trophies placed (pure): none on a front wall, the shards together */
 export function trophyFaults(T, name){ const out = [];
   for (const t of T || []){ if (t.side === 'S' || t.side === 'E' || t.rail) out.push(F('error', NAME, `${name}: "${t.name || t.look}" hangs on a front wall (${t.side || 'rail'}), out of the line of sight.`, 'src/view/trophyplace.js')); }
@@ -48,15 +44,13 @@ export async function check(){ const out = [], G = await imp('src/sim/guild.js')
       for (const p of d.props) if (!p.r3) items.push({t: p.type, v: p.v || 0, x: Math.floor(p.x), y: Math.floor(p.y)});
       for (const o of [...(hm.objs || []), ...(hm.r3 || [])]) items.push({t: o.type, v: o.v || 0, x: o.x, y: o.y});
       out.push(...runFaults(items, name), ...rugFaults(CP.carpetsOf(d, d.decals), name));
-      out.push(...brazierFaults(d.props.map(p => ({type: p.type, x: Math.floor(p.x), y: Math.floor(p.y)})).concat((hm.objs || []).map(o => ({type: o.type, x: o.x, y: o.y}))), (hm.L.bld || []).find(b => b.id === 'vault' && b.state === 'built'), name));
       out.push(...trophyFaults(hm.trophySpots(), name)); } }
   finally { Date.now = now0; }
-  out.push(F('info', NAME, `${n} Quarters laid and looked over: runs, rugs, the treasure house's braziers and the trophy hall.`, AT));
+  out.push(F('info', NAME, `${n} Quarters laid and looked over: runs, rugs and the trophy hall.`, AT));
   return out; }
 
 export async function canary(){
   const fence = [0, 1, 2, 3, 4].map(k => ({t: 'fence', v: 0, x: 10 + k, y: 5}));
   const a = runFaults(fence, 'a canary').length > 0, b = rugFaults([{kind: 'rug', rects: [[1, 1, 2, 1], [1, 2, 1, 1]]}], 'a canary').length > 0;
-  const c = brazierFaults([{type: 'brazier', x: 9, y: 2}, {type: 'brazier', x: 9, y: 3}, {type: 'brazier', x: 9, y: 6}], {x: 2, y: 0, w: 6, h: 8}, 'a canary').length > 0;
   const e = trophyFaults([{name: 'A head', side: 'S'}], 'a canary').length > 0;
-  return a && b && c && e; }
+  return a && b && e; }

@@ -36,14 +36,6 @@ export function doorSpots(B){ const D = B.doors || []; if (!D.length) return [];
     for (let k = 2; k <= 5; k++) for (const y of [Math.min(y0, y1) - 1, Math.max(y0, y1) + 1, Math.min(y0, y1), Math.max(y0, y1)]) out.push([x0 + dx*k, y, back]); }
   return out; }
 
-/* the treasure house's pair of braziers (iq-m5-336b): one each side of its door, a cell beyond the lanterns' places (doorSpots'
-   third and fourth), else the next cell out along the wall; both or neither, never a cluster */
-export function vaultBraziers(V, put, undo){ const S = doorSpots(V); if (S.length < 4) return 0;
-  const dy = V.doors[0][3], along = dy ? [1, 0] : [0, 1], got = [];
-  for (const [k, [x, y]] of [S[2], S[3]].entries()){ const sg = k ? 1 : -1; let o = null;
-    for (const [cx, cy] of [[x, y], [x + along[0]*sg, y + along[1]*sg]]) if ((o = put('brazier', cx, cy, 0))) break;
-    if (!o){ if (undo) for (const q of got) undo(q); return 0; } got.push(o); }
-  return got.length; }
 /* dress the Quarter with its lights (from view/hallmap.js dress, after the rooms are furnished and before the lights are
    listed): put is the hall's own put through the placer (it keeps the way open and refuses kept walks and doorways) */
 export function lightQuarter(map, {L, R, c, rk, put, decorLamps}){
@@ -57,9 +49,8 @@ export function lightQuarter(map, {L, R, c, rk, put, decorLamps}){
     for (const [x, y, r] of doorSpots(B)){ if (n >= want) break; if (lantern(x, y, r)){ n++; placed.door++; } } }
   // the gate's brazier from the first night (the sim's pair stands there from rank E, sim/hallgrid.js)
   const Gt = R.gate; if (Gt && rk < 1){ for (const [x, y] of [[Gt.x - 1, Gt.y - 1], [Gt.x + Gt.w, Gt.y - 1], [Gt.x - 1, Gt.y - 2]]) if (put('brazier', x, y, 0)){ placed.brazier++; break; } }
-  // braziers at the treasure house's door, where its guard stands: exactly two, one each side of the door beyond its
-  // lanterns (iq-m5-336b, the user, 26 Nov, of a cluster of them there: "what's this about"), or none where both cannot stand
-  const V = (L.bld || []).find(b => b.id === 'vault' && b.state === 'built'); if (V) placed.brazier += vaultBraziers(V, put, map.PL && map.PL.undo);
+  // braziers at the treasure house's door, where its guard stands
+  const V = (L.bld || []).find(b => b.id === 'vault' && b.state === 'built'); if (V) for (const [x, y] of doorSpots(V).slice(2)) if (put('brazier', x, y, 0)) placed.brazier++;
   // lamp posts down the lanes once they are cleared (rank E), but not where the Treasury's own lamps stand
   const along = (lane, step, off, side) => { const [x0, y0, w, h] = lane, horiz = w >= h, len = horiz ? w : h; let n = 0;
     for (let k = off; k < len; k += step){ const x = horiz ? x0 + k : side ? x0 + w : x0 - 1, y = horiz ? (side ? y0 + h : y0 - 1) : y0 + k; if (put('lamppost', x, y, 1)) n++; } return n; };

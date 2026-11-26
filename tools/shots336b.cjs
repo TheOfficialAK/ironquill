@@ -15,6 +15,7 @@ const at = (t, room, z, hour, hh, cam) => `const g = q.guild, HA = await import(
   const H = HH.fixHousehold(g); H.list = []; for (let i = 0; i < ${hh || 0}; i++) H.list.push({id: 900 + i, name: 'Helper ' + String.fromCharCode(65 + i), role: ['porter', 'cook', 'novice', 'groom', 'gardener', 'clerk'][i % 6], since: 0, state: 'home', by: 'steward'});
   const D = 1800; g.clock = (Math.floor(g.clock / D) + 1)*D + ${hour}*D/24; const RL = await import('/src/sim/realm.js'); for (let s = 1; s < 400; s++){ g.realm.seed = s; if (RL.weatherAt(g).k === 'clear') break; } q.advance(1); if (${hh || 0} >= 0 && '${room}' === 'trophy'){ const TR = await import('/tools/trophy335lset.mjs'); g.trophies = TR.makeTrophies(${t*30}, RL); }
   if (q.hall && q.hall.walkers){ q.hall.walkers.clear(); q.hall.settled = false; }
+  { const LD = await import('/src/sim/ladder.js'); for (let k = 0; k < 20 && LD.nextNote(g); k++) LD.dropNote(g); }
   q.hud.modal = null; q.hud.open({k: 'hallmap'}); await wait(900); const r = q.hall.L.rooms['${room}'] || q.hall.L.rooms.great;
   q.hall.cam = ${cam ? JSON.stringify(cam) : '[r.x + r.w/2 + .5, r.y + r.h/2 + .5]'}; q.zoom(${z}, 'hall'); q.setSpeed(1); await wait(${hour >= 20 || hour < 5 ? 6500 : 3500}); q.setSpeed(0); await wait(400);
   window.__shotWords = [...q.hall.walkers.values()].filter(w => w.staff && !w.staff.fam && !w.staff.mason).map(w => (w.staff.hh ? 'household: ' : 'staff: ') + q.hall.doingOf(w));`;
@@ -23,6 +24,8 @@ for (const [room, c] of [['trophy', [23, 15]], ['archive', [44, 16]], ['chapel',
   for (const t of [1, 2, 3, 4]){ SHOTS.push([`${room}-t${t}`, at(t, room, 1.4, 11, 14, c)]); if (t % 2 === 0) SHOTS.push([`${room}-t${t}-whole`, at(t, room, .55, 11, 14, c)]); }
 SHOTS.push(['lodge-night-t3', at(3, 'lodge', 2.2, 2, 14, [20, 98])], ['lodge-night-t4', at(4, 'lodge', 2.2, 2, 14, [20, 98])], ['vault-door-night', at(3, 'vault', 2.2, 22, 0, [38, 56])]);
 for (const t of [1, 2, 3, 4]) SHOTS.push([`quarter-t${t}`, at(t, 'great', .42, 11, 0, [52, 50])]);
+SHOTS.push(['trophy-t4-close', at(4, 'trophy', 2.2, 11, 0, [21, 14])], ['trophy-t4-shards', at(4, 'trophy', 2.8, 11, 0, [24, 17])], ['trophy-t5-court', at(5, 'trophy', 1.4, 11, 0, [28, 15])], ['trophy-t3-beasts', at(3, 'trophy', 1.6, 11, 0, [14, 16])],
+  ['chapel-t3-garth', at(3, 'chapel', 1.4, 11, 0, [82, 15])], ['yard-t5', at(5, 'yard', 1.4, 11, 0, [16, 71])], ['ward-t3', at(3, 'bunkhouse', .9, 11, 0, [92, 108])], ['lodge-loft-close', at(3, 'lodge', 3, 2, 14, [18, 97])]);
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch();

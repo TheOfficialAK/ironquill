@@ -167,6 +167,21 @@ export function furnishRooms(L, put, decals, taken){
       if (X < b.x || Y < b.y || X >= b.x + b.w || Y >= b.y + b.h || (taken && taken(X, Y))) continue; decals.push(ROOM_PAL[B.id] && /^d_ru/.test(type) ? {c: X, r: Y, type, pal: ROOM_PAL[B.id]} : {c: X, r: Y, type}); } }
   return n; }
 
+/* the Garrison Ward's lodgings lived in from outside (iq-m5-336b, the lodgings' extras): by each one's tier what its
+   soldiers leave about its walls on the ward's ground: I a settle by its door, II a woodstack for its hearth against a side
+   wall and a trough, III a washing line and a grindstone for their blades; each placed by the World Builder's placer on
+   the first free cell along the building's outside (never a doorway's way, a lane or the muster field), each lodging's
+   own pieces turned its own way */
+export const LODGING_EXTRAS = {1: [['settle', 0]], 2: [['woodstack', 1], ['trough', 0]], 3: [['washline', 1], ['grindstone', 0]]};
+export function lodgingExtras(L, put){ let n = 0;
+  for (const B of L.bld || []){ if (B.state !== 'built' || !['bunkhouse', 'captains', 'longbarracks', 'keep'].includes(B.id)) continue; const t = Math.min(3, B.tier || 1);
+    const [dx0, dy0, sx, sy] = (B.doors || [])[0] || [B.x, B.y + B.h, 0, 1], ring = [];
+    for (let x = B.x - 1; x <= B.x + B.w; x++) ring.push([x, B.y - 1], [x, B.y + B.h]); for (let y = B.y; y < B.y + B.h; y++) ring.push([B.x - 1, y], [B.x + B.w, y]);
+    ring.sort((a, b) => Math.hypot(a[0] - dx0 - sx, a[1] - dy0 - sy) - Math.hypot(b[0] - dx0 - sx, b[1] - dy0 - sy) || a[1] - b[1] || a[0] - b[0]);
+    const k0 = (B.x*7 + B.y*3) % 5;
+    for (let tt = 1; tt <= t; tt++) for (const [type, v] of LODGING_EXTRAS[tt]){ const start = tt === 1 ? 2 : 6 + k0 + tt*3;
+      for (let i = 0; i < ring.length; i++){ const [x, y] = ring[(start + i) % ring.length]; if (Math.abs(x - dx0) + Math.abs(y - dy0) < 2) continue; if (put(type, x, y, (v + B.x) % 2)){ n++; break; } } } }
+  return n; }
 /* the great hall grand inside by its condition (BC4, iq-m5-308; the buildings design, the great hall's inside): III its
    arcade's columns in 3D (clustered piers where the sim's pillars stand, so the raid's grid is the same) and a
    minstrels' gallery on its west wall; IV chandeliers hung over the walk on their chains, the carved great hearth, the
