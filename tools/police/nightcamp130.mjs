@@ -2,7 +2,7 @@
 // they should stop midway and camp to rest as they would"), and the grand dungeons a little harder (the user, 4 Nov: "yes,
 // but dont bother remeasuring, it shouldn't be so precise"). The night's happenings are kept private: this check counts
 // them and never prints one.
-//   data  the numbers (a day's waking hours, the earliest when worn, a night's length, the pace as the camp clock above
+//   data  the numbers (a day's waking hours, the earliest when worn, a night's length, the pace much faster than the camp clock above
 //         ground, mending and mood within the road camp's caps), the library (every kind several ways, plain words, no
 //         counts), the tip with its HOW and page and the handbook's camp page, the summary model reading the nights, the
 //         grand step on the guardians (read by the run and the summary model alike)
@@ -23,7 +23,7 @@ export async function data(){
   if (!(K.wake >= 14 && K.wake <= 18)) out.push(F('error', 'nightcamp', `A night's camp comes after ${K.wake} waking hours inside (about a day's: 14 to 18).`, at));
   if (!(K.worn >= 8 && K.worn < K.wake)) out.push(F('error', 'nightcamp', `A worn party camps from ${K.worn} hours (sooner than a day's, not at once).`, at));
   if (!(K.night[0] >= 6 && K.night[1] <= 10 && K.night[0] < K.night[1])) out.push(F('error', 'nightcamp', `A night lasts ${K.night.join(' to ')} hours (about a night: 6 to 10).`, at));
-  if (K.pace !== pace) out.push(F('error', 'nightcamp', `The dungeon's clock while they sleep runs ${K.pace}x, the camp clock above ground ${pace}x: the user asked for the same.`, at));
+  if (!(K.pace > pace && K.pace <= 24)) out.push(F('error', 'nightcamp', `The dungeon's clock while they sleep a quiet night runs ${K.pace}x, the camp clock above ground ${pace}x: the user asked for much faster than the camp's (27 Nov), within 24x.`, at));
   if (!(K.mend > 0 && K.mend <= .7 && K.quiet >= 0 && K.quiet <= .15)) out.push(F('error', 'nightcamp', `A night mends ${K.mend} of what is missing (+${K.quiet} quiet): small and capped.`, at));
   if (!(K.mood.cap <= .06 && Math.abs(K.mood.quiet) <= K.mood.cap && Math.abs(K.mood.rough) <= K.mood.cap)) out.push(F('error', 'nightcamp', 'A night\'s mood past the road camp\'s cap (.06).', at));
   if (K.mood.rough < -.02) out.push(F('error', 'nightcamp', 'A disturbed night costs too much spirit.', at));

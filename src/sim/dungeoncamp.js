@@ -35,7 +35,8 @@ export const DCAMP = {
   wake: 15,            // hours awake before they make camp for the night (a day's waking hours, dawn to nightfall; without the realm's clock, counted from going in)
   worn: 10,            // the earliest a worn party makes camp
   night: [7, 8.5],     // hours of rest
-  pace: 4,             // the clock while they sleep (the camp clock above ground, main.js CAMP_PACE)
+  pace: 16,            // the clock while they sleep a quiet night (the user, 27 Nov: much faster than the camp above ground's 4); anything that happens, back to the game's own pace
+  calm: 8,             // seconds (at the dungeon's pace) the clock stays at the game's own pace after something happens in the night
   watch: 2,            // hours a turn on watch
   reach: 48,           // the longest walk (cells) they will take to a better spot
   pitch: 14, strike: 12,      // seconds (at the dungeon's own pace) to make camp and to break it
@@ -298,7 +299,7 @@ export function wakeWords(run){ const hr = realmHour(run);
   if (hr != null && hr >= DCAMP.dawn - .5 && hr < 12) return 'Morning. They eat, roll up the beds and go on.';
   if (hr != null && (hr >= DCAMP.dusk || hr < DCAMP.dawn - .5)) return 'They wake before dawn, eat, roll up the beds and go on.';
   return 'They wake, eat, roll up the beds and go on.'; }
-function happen(run, N, A, e, w){ N.happen++; const D = e.D, fx = D.fx || {}; if (fx.restless) N.rough = true;
+function happen(run, N, A, e, w){ N.happen++; N.calmT = N.t + DCAMP.calm;      /* (the clock back to the game's pace a moment, so it is seen: nightPace) */ const D = e.D, fx = D.fx || {}; if (fx.restless) N.rough = true;
   if (fx.food) run.supplies.bread = Math.max(0, run.supplies.bread + fx.food);
   if (fx.mood) for (const h of run.heroes) if (!h.dead) h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + fx.mood));
   if (D.k === 'foe'){ wanderer(run, N, A, e, w); return; }
@@ -344,12 +345,13 @@ function breakCamp(run, N, A, heroes){
   L.n++; if (N.rough) L.rough++; else L.quiet++; L.happen += N.happen; if (N.fought) L.fights++; L.hours += (run.t - N.start)/HOUR;
   run.busy = null; run.awake = 0; run.nightEnd = run.t; run.events.push({type: 'camp_end'}); run.events.push({type: 'nightend'});
 }
-/* the dungeon's clock while they sleep (main.js): DCAMP.pace, else 1 */
-export const nightPace = run => run && run.busy && run.busy.kind === 'night' && run.busy.phase === 'sleep' && !run.busy.inFight && !run.inFight ? DCAMP.pace : 1;
+/* the dungeon's clock while they sleep (main.js): DCAMP.pace on a quiet stretch of the night, else 1 (a fight, a sentry rousing
+   them, a moment after anything happens); the clock only, never what happens */
+export const nightPace = run => { const N = run && run.busy; return N && N.kind === 'night' && N.phase === 'sleep' && !N.inFight && !run.inFight && !N.alarmAt && !(N.t < (N.calmT || 0)) ? DCAMP.pace : 1; };
 /* the summary model's nights (sim/away.js): how many a contract of this many waking seconds holds, and how long they are */
 export const nightsIn = (secs, k) => Math.max(0, Math.floor((secs - (k ? k.grace : 0)*HOUR)/(DCAMP.wake*HOUR*(k ? k.span : 1))));
 export const nightLen = () => (DCAMP.night[0] + DCAMP.night[1])/2*HOUR + (DCAMP.pitch + DCAMP.strike + 20);
 /* the tip (view/tips.js) and its handbook page, the Company's camp (view/handbook.js) */
 export const DCAMP_TIPS = {
   dungeonCamp: {title: 'CAMPED IN THE DUNGEON', what: 'Days pass below ground too. After a long day inside, or sooner when worn, the Company sleeps in a room it has cleared, behind a barricade or with a watch at the mouth, by a small fire or a shuttered lantern.',
-    forWhat: 'A night\'s sleep mends the hurt and lifts their spirits; a quiet night mends a little more.', how: 'Nothing to do: the Company picks its spot and keeps its own watch. Time runs four times faster while they sleep. A fresh party that has seen the lair presses on. Time away counts the nights too.'}};
+    forWhat: 'A night\'s sleep mends the hurt and lifts their spirits; a quiet night mends a little more.', how: 'Nothing to do: the Company picks its spot and keeps its own watch. Time runs much faster through a quiet night, at the game\'s pace when something stirs. A fresh party that has seen the lair presses on. Time away counts the nights too.'}};

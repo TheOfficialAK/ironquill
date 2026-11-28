@@ -42,6 +42,8 @@ export const STALL = {drop: 120000, kick: 8000, again: [300000, 900000, 1800000]
    restarted once when it seems stalled, then only at the long waits of STALL.again (a stalled stream after the app comes
    back is still woken; a slow upload is let finish) */
 export const GAP = {ms: 15000};
+/* a write refused for a passing reason, tried again once at once before the light turns red (cloud.failed) */
+const QUIET = /internal|unavailable|aborted|failed-precondition/i, QUIET_MS = 3000;
 const wire = o => JSON.parse(JSON.stringify(o));
 const DEVICE = (() => { try { let d = localStorage.getItem('ironquill.device'); if (!d){ d = Math.random().toString(36).slice(2, 10); localStorage.setItem('ironquill.device', d); } return d; } catch (e) { return 'nostore'; } })();
 const DIAG = 'ironquill.cloud.last';
@@ -178,8 +180,8 @@ export class Cloud {
         else { note('redirect', e.code || e.message); this.lastError = 'Sign-in did not finish. Try again.'; }
       }
       A.onAuthStateChanged(this.auth, u => this.onUser(u));
-      for (const ev of ['online', 'focus', 'pageshow']) window.addEventListener(ev, () => this.resume()); this.watchNet();
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) this.resume(); });
+      for (const ev of ['online', 'focus', 'pageshow']) window.addEventListener(ev, () => this.resume(true)); this.watchNet();
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) this.resume(true); });
     } catch (e){ this.mode = 'error'; note('start', e.message); this.retryStart(); }
   }
 
@@ -322,10 +324,10 @@ export class Cloud {
     // and resume, the renewal and flush all waited on it for ever; a failed claim is tried again until it lands)
     clearTimeout(this.leaseTimer); this.leaseTimer = setTimeout(() => { if (!document.hidden && !this.overlay) this.claim(!this.leaseHeld && force); }, this.leaseHeld ? RENEW_MS : 10000);
   }
-  resume(){ if (!this.user) return; this.resumedAt = Date.now();
+  resume(back){ if (!this.user) return; if (back) this.resumedAt = Date.now();      /* (back: the app came back or online; watchNet's round every 15 s is not) */
     if (this.status === 'OFFLINE' && this.confirmed && !this.queued) this.queued = true;      /* (said offline with nothing waiting: a save sent proves the way is open again and clears the light) */
     if (this.listenDead){ this.relisten(); return; }
-    if (this.F && this.F.enableNetwork && this.db) this.F.enableNetwork(this.db).catch(() => {});      /* (nudge Firestore's own connection on the way back online) */
+    if (this.F && this.F.enableNetwork && this.db && !this.kicking && (back || this.status === 'OFFLINE' || this.status === 'RETRYING')) this.F.enableNetwork(this.db).catch(() => {});      /* (nudge Firestore's own connection on the way back online; never while kick() has it off, nor from watchNet's round every 15 s while a save simply waits its turn: Firestore's network turned on and off under a write on its way is the likeliest cause of its own INTERNAL fault, the user, 27 Nov) */
     if (this.confirmed && !this.overlay) this.claim();      /* (13 Nov: also when the last claim failed offline, not only when it is held) */
     if (this.queued) this.flush(); }
   /* the run's listener died (an error ends it): start the account's listeners again once online; firstRead settles as at launch */
@@ -368,7 +370,7 @@ export class Cloud {
       const uid = this.user.uid, P = await inTime(pack(payload, null, {part: this.partCap}), CONFIRM.pack); w = this.writeSave('run', payload, true, P); this.sentAt = Date.now();      /* (packed first: handed to Firestore at once, so saves reach the cloud in the order they were made) */
       const I = this.inflight = {w, at: Date.now(), kicks: 0}, mine = () => this.inflight === I;
       w.then(() => { this.heard(); if (this.user && this.user.uid === uid) this.landed(v, L.seed, payload);      /* (iq-m5-289) taken late, after the wait ran out: still ours, the base moves on */
-          this.landedAt = Date.now(); if (!mine()) return; this.inflight = null; clearTimeout(this.stallT); this.status = 'SAVED'; this.lastErr = null; this.backoff = 5000; if (this.queued) setTimeout(() => this.flush(), 0); },
+          this.landedAt = Date.now(); this.quietTried = false; if (!mine()) return; this.inflight = null; clearTimeout(this.stallT); this.status = 'SAVED'; this.lastErr = null; this.backoff = 5000; if (this.queued) setTimeout(() => this.flush(), 0); },
         e => { if (!mine()) return; this.inflight = null; clearTimeout(this.stallT); this.failed(e); });
       await inTime(w, CONFIRM.write);      // (iq-m5-282) a save the cloud never answers in time is said; it stays on its way
     } catch (e){
@@ -384,6 +386,11 @@ export class Cloud {
   }
   /* a write refused or a pack that failed: said, and tried again after the backoff (doubling to two minutes) */
   failed(e){ const code = String((e && (e.code || e.message)) || '').replace(/^firestore\//, '');
+    /* (the user, 27 Nov: the light red with "(FIRESTORE (11.0.2) INTERNAL)" though the next try landed a minute later) a
+       passing fault (the SDK's own internal assertion, a dropped connection, the cloud busy) is tried again once at once,
+       quietly, the light amber; only a second in a row since the last save landed turns it red */
+    if (QUIET.test(code + ' ' + ((e && e.message) || '')) && !this.quietTried){ this.quietTried = true; this.queued = true; this.status = 'SYNCING'; note('push', 'quiet retry: ' + ((e && (e.code || e.message)) || 'failed'));
+      clearTimeout(this.retryT); this.retryT = setTimeout(() => this.flush(), QUIET_MS); return; }
     if (/invalid-argument|too large|exceeds|payload/i.test(code + ' ' + ((e && e.message) || ''))) this.partCap = Math.max(PART_MIN, Math.floor((this.partCap || PART)/2));      /* (iq-m5-330c: refused as written: the next try in smaller parts, so a save always finds a form the cloud takes) */
     this.queued = true; this.status = this.offWord(); note('push', (e && (e.code || e.message)) || 'failed'); this.lastErr = {code: (e && (e.code || e.message)) || 'failed', at: Date.now(), kind: 'push'};
     clearTimeout(this.retryT); this.retryT = setTimeout(() => this.flush(), this.backoff); this.backoff = Math.min(120000, this.backoff*2); }      // (its own name: it once took the place of retry(), the error card's button)

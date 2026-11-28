@@ -62,4 +62,4 @@ export function svcHead(G, place, via){
   if (inPersonOnly(P)) return {mode: 'afar', title: 'IN PERSON ONLY', body: fromAfarLine(P), tip: 'inPerson'};
   const C = courierPlan(G, place), h = v => Math.max(1, Math.round(v));
   return {mode: via === 'person' ? 'left' : 'courier', title: `BY COURIER · ${h(C.out.hours)} H THERE, ${h(C.back.hours)} H BACK · ${whole(C.fee)} G`,
-    body: `${via === 'person' ? `The Company is not in ${P.name} any more. ` : ''}Goods are paid for in ${P.name} if still there, and ride back with the courier; recruits ride beside it.`, tip: 'courierFee'}; }
+    body: `${via === 'person' ? `The Company is not in ${P.name} any more. ` : ''}Goods are paid for in ${P.name} if still there, and ride back with the courier; a recruit is held for the guild until the courier comes, and rides beside it.`, tip: 'courierFee'}; }

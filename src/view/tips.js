@@ -173,7 +173,7 @@ export const TIPS = {
   thisWeek: {title: 'This week', what: 'Money in and out over the last seven days, in brief.', forWhat: 'A quick check that the guild earns more than it spends. The LEDGER has the full books.'},
   // couriers, camps and towns
   couriers: {title: 'Couriers', what: 'Riders sent from the hall to a town the guild knows, to buy, hire or order there.', forWhat: 'Use a town\'s services without the Company: slower and for a fee, and the goods or recruits travel back along the roads.'},
-  courierFee: {title: 'The courier\'s fee', what: 'What a courier costs for the ride, paid when it sets out.', forWhat: 'Covers the road both ways. Goods are paid for in the town, if they are still there.'},
+  courierFee: {title: 'The courier\'s fee', what: 'What a courier costs for the ride, paid when it sets out.', forWhat: 'Covers the road both ways. Goods are paid for in the town, if they are still there; a recruit you order is held for the guild until the courier comes.'},
   forwardCamp: {title: 'Forward camp', what: 'A small base outside a far city: rest and mending, a small stash, a travelling smith, a messenger to the hall.', forWhat: 'Lets the Company work far from home. It costs gold to set up and keep, and packs up when the Company moves on.'},
   campStash: {title: 'The camp\'s stash', what: 'What the Company brings out of nearby dungeons, held at the forward camp.', forWhat: 'The Company takes what fits it better; the messenger rides the rest to the hall once a day.'},
   messenger: {title: 'The messenger', what: 'The forward camp\'s rider.', forWhat: 'Carries the camp\'s finds to the hall\'s stash once a day.'},

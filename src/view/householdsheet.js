@@ -62,13 +62,14 @@ export function householdTab(h, g, x, y, w, ht){
   for (const [, gt, gtip, roles] of householdGroups(G)){ B.push({h: 16, title: true, draw: by => { h.tipT(g, gt, x + 10, by + 3, GOLD, 'left', gtip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});      /* EMPLOYED, NONE HIRED YET, LATER (iq-m5-335h) */
   for (const role of roles){ const R = ROLES[role], open = roleOpen(G, role), have = countOf(G, role), want = wantOf(G, role);
     const head = `${R.name}  ·  ${have}${want ? ` of ${mine ? want : stewardWant(G, role)}` : ''}`, wage = R.board ? 'Wage: their board, half a gold a day' : `Wage: ${R.wage} gold a day each`;
-    const sub = wrap(open ? `${R.fx} ${wage}.${want ? ` ${Math.round(staffed(G, role)*100)}% of the effect now.` : ''}` : `They come with ${R.arrive}.`, w - (mine && open ? 96 : 30));
+    const noHire = mine && open ? whyNoHire(G, role) : null;      /* the HIRE button greyed, and why under the row */
+    const sub = wrap(open ? `${R.fx} ${wage}.${want ? ` ${Math.round(staffed(G, role)*100)}% of the effect now.` : ''}${noHire ? ` ${noHire}` : ''}` : `They come with ${R.arrive}.`, w - (mine && open ? 96 : 30));
     const bh = 12 + sub.length*10 + 4;
     B.push({h: bh + 3, draw: by => { g.fillStyle = '#1c1924'; g.fillRect(x + 8, by - 2, w - 16, bh);
       T(g, head, x + 14, by + 1, open ? CREAM : FAINT); sub.forEach((l, i) => T(g, l, x + 14, by + 11 + i*10, open ? DIM : FAINT));
       const rowHit = {x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { m.tip = role; }};      /* (the row's own tap goes in after its buttons, so HIRE and LET GO are hit first: iq-m5-323c) */
       if (mine && open){ const bx = x + w - 78;
-        h.button(g, bx, by, 64, 'HIRE', null, whyNoHire(G, role) ? FAINT : GOLD); h.hits[h.hits.length - 1].fn = () => { const why = whyNoHire(G, role); if (why){ say(h, why); return; } const q = hireHelper(G, role, 'you'); save(); say(h, q ? `${q.name} walks over from Greywater to join the household.` : 'Nobody could be taken on.'); };
+        h.button(g, bx, by, 64, 'HIRE', null, noHire ? FAINT : GOLD); h.hits[h.hits.length - 1].fn = () => { const why = whyNoHire(G, role); if (why){ say(h, why); return; } const q = hireHelper(G, role, 'you'); save(); say(h, q ? `${q.name} walks over from Greywater to join the household.` : 'Nobody could be taken on.'); };
         if (have && bh >= 46){ h.button(g, bx, by + 22, 64, 'LET GO', null, DIM); h.hits[h.hits.length - 1].fn = () => { m.letGo = role; }; } }
       h.hits.push(rowHit); }});
     if (mine && open && have && bh < 46) B.push({h: 24, draw: by => { h.button(g, x + w - 78, by, 64, 'LET GO', null, DIM); h.hits[h.hits.length - 1].fn = () => { m.letGo = role; }; }}); } }      /* (asked first on its card, iq-m5-324a) */
