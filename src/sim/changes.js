@@ -153,7 +153,6 @@ export function worldDay(g){
   riftsDay(g, RIFT_API);      // Hollow Rifts: one torn open, others closed by rival guilds (sim/rifts.js, M6.5): its own stream
   bondsDay(g);      // bonds for every member: who met at home, and the drift by time apart (sim/bonds.js, iq-m5-332)
   togetherDay(g); roomDay(g); tourneyDay(g);      /* (the Guild Tourney's heralds and the ride to Highmoor, iq-m5-344) */      // pacts and their calls, allies' joint runs posted (sim/together.js, sim/waitroom.js, iq-m5-291)
-  togetherDay(g); roomDay(g);      // pacts and their calls, allies' joint runs posted (sim/together.js, sim/waitroom.js, iq-m5-291)
   ashDay(g, {openSite: (g2, k, o) => openSite(g2, k, o), busy: id => busySite(g, id), rivals: () => (R.rivals && R.rivals.list) || [], touchRival});      // the Cult's web (sim/ashcult.js, iq-m5-346): its own stream, before what has run its course goes, so a caravan it watches is still there
   const r = rng(hashSeed('worldday2', R.seed, day)); let changed = false;
   // what has run its course goes (never while someone is on the way there or inside)
