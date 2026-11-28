@@ -91,7 +91,7 @@ export async function lap(){
     // the wiring
     if (!/'src\/view\/realmlap\.js'/.test(read('sw.js'))) err('view/realmlap.js is not in the offline shell.', 'sw.js SHELL');
     const map = read('src/view/realmmap.js');
-    if (!/drawRealmLap\([^)]*\); drawLandingBoats\([^)]*false\);[^\n]*\n\s*for \(const ch of got\) if \(ch\) c\.drawImage\(ch\.s/.test(map)) err('The realm map does not draw the lap and the landings\' boats on the water under its standing things (bridges, jetties, trees).', 'src/view/realmmap.js draw');
+    if (!/drawRealmLap\([^)]*\); drawLandingBoats\([^)]*false\);[^\n]*\n\s*(?:if \(LY\) c\.drawImage\(LY\.s[^\n]*\n\s*else )?for \(const ch of got\) if \(ch\) c\.drawImage\(ch\.s/.test(map)) err('The realm map does not draw the lap and the landings\' boats on the water under its standing things (bridges, jetties, trees).', 'src/view/realmmap.js draw');
     if (!/if \(!RLAP\.on\)\{[^\n]*rowboat/.test(map)) err('The landings\' rowing boats are baked still with the lap on (they would be drawn twice).', 'src/view/realmmap.js bake');
     if ((read('src/main.js').match(/stageGround: withSceneLap\(d, XS\.stageGround\)/g) || []).length < 2) err('A road scene does not draw the lap at its soft banks.', 'src/main.js sceneFrame');
     if (!/b\.bob \? boatBob\(b\.bob, now\)/.test(read('src/view/world.js'))) err('The towns\' boats afloat are not drawn bobbing.', 'src/view/world.js');
