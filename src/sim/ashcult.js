@@ -116,7 +116,7 @@ function placeRec(g, id){ const L = g.life || (g.life = {}), PL = L.places || (L
 function nearTown(s, reach){ let best = null; for (const P of PLACES){ const at = posOf(P); if (P.dyn || P.kind === 'camp' || P.kind === 'fair' || !at) continue; const d = Math.hypot(at[0] - s.x, at[1] - s.y); if (d <= reach && (!best || d < best.d)) best = {P, d}; } return best && best.P; }
 /* a new cell of a Herald's, in their region (or near the cell that raised it) */
 function openCell(g, api, r, H, from, gg, lv){
-  const kind = r.pick(Object.keys(CELL_KINDS)), K = CELL_KINDS[kind], near = from ? [from.x, from.y] : (REGIONS[H.reg] || {at: [1500, 1500]}).at, grade = Math.max(1, gg - (r() < .4 ? 1 : 0));
+  const kind = r.pick(Object.keys(CELL_KINDS)), K = CELL_KINDS[kind], near = from ? [from.x, from.y] : (REGIONS[H.reg] || {at: [1500, 1500]}).at, grade = Math.max(1, gg - (r() < .8 ? 1 : 0));      /* (most a grade under the Company: a cell is the Cult's rank and file) */
   const name = r.pick(K.names).replace('{w}', r.pick(WHERE)), A = fixAsh(g), day = dayNo(g);
   const s = api.openSite(g, 'cell', {r, near, grade, family: 'cultist', cult: true, until: day + 999, name: SITES.some(q => q.name === name) ? name + ' ' + r.int(2, 9) : name, blurb: K.blurb, floors: TRANSIENT_FLOORS(grade)});
   if (!s) return null; setLevel(s, lv, r, -1);
