@@ -6,6 +6,7 @@
 // REBUILD_CALL), and a squad at home on guard or taking contracts may ride out and hold it, as an ally does
 // (sim/changes.js heldTogether): it is there for the night by the roads, and holds it about two times in three.
 import { rng, hashSeed } from './rng.js';
+import { workDone } from './workuse.js';
 import { DAY, HOUR, dayNo } from './realm.js';
 import { PLACES, placeById } from './world.js';
 import { cultThreat, crusadeOn, CRUSADE } from './cult.js';
@@ -31,7 +32,9 @@ export function warnDay(g, day){
     if (r() < CULT_WARN.odds*(crusadeOn(g) ? CRUSADE.towns : 1)){
       const T = g.realm.trip, here = T && T.phase === 'home' ? T.place : null, towns = PLACES.filter(p => p.kind !== 'camp' && p.kind !== 'fair');
       const P = here && placeById(here) && r() < CULT_WARN.here ? placeById(here) : r.pick(towns);
-      if (P){ C.warn = {day: day + 1, place: P.id, said: day}; feed(g, `Cult fires seen in the hills near ${P.name}. The Ashen Cult means to fall on it tomorrow night.`, {bad: true, urgent: true, cult: true});
+      // the watchtower the guild built (iq-m5-341): its watch sees the fires a night sooner and lights the beacon, so the raid is warned two nights ahead
+      const beacon = P && workDone(g, P.id, 'watchtower');
+      if (P){ C.warn = {day: day + (beacon ? 2 : 1), place: P.id, said: day, beacon: beacon || undefined}; feed(g, beacon ? `The beacon is lit on the watchtower the guild built at ${P.name}: Cult fires in the hills, two nights off. The Ashen Cult means to fall on it the night after next.` : `Cult fires seen in the hills near ${P.name}. The Ashen Cult means to fall on it tomorrow night.`, {bad: true, urgent: true, cult: true});
         sendSquad(g, C.warn, P); } } }
   return due; }
 /* the Steward's steer (sim/company.js stewardNext, beside the rebuilt town's call): to the warned town within reach and in

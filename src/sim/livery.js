@@ -62,13 +62,53 @@ export function liveryHour(g){
 }
 /* the Steward (Build): decor in its order (never the colours: those are the player's to choose) */
 export const DECOR_ORDER = ['lanes', 'flowers', 'lamps', 'cases', 'standard'];
-export function stewardLivery(g){
-  if (!treOpen(g, 'livery')) return false; const id = DECOR_ORDER.find(k => !whyNotDecor(g, k) || (whyNotDecor(g, k) === 'Not enough gold.')); if (!id) return false;
+export function stewardLivery(g, maxT){
+  if (!treOpen(g, 'livery')) return false; const id = DECOR_ORDER.find(k => !whyNotDecor(g, k) || (whyNotDecor(g, k) === 'Not enough gold.'));
+  if (!id) return maxT ? stewardFinish(g, maxT) : false;      // (then a room's finishing touches, past tier V: iq-m5-341)
   if (!stewardMay(g, 'livery', decorCost(g, id))) return false; if (buyDecor(g, id, 'steward')) return false; stewardActed(g); return true;
 }
+
+/* past tier V (iq-m5-341, the user's 2A of 28 Nov): no tier more, but a room built to its top gains finishing touches,
+   bought as decor and only for the look: a great woven arras of the guild's deeds, a stained rose window, a carved door.
+   Put up by the hall's carpenters and glaziers in a few days, hung on the room's back walls (view/hallrooms.js
+   hangWalls, the wall pieces wd_arras, wd_rose, wd_carveddoor in view/walldeco.js). Nothing in the simulation reads it.
+   State: g.livery.rooms = {room: {piece: {start, ready, by}}} */
+export const FINISH = {
+  arras: {name: 'A woven arras', base: 30000, days: 6, piece: 'wd_arras', what: 'A great arras three panels wide, woven with the guild\'s arms and a scene of its deeds.'},
+  rose: {name: 'A stained rose window', base: 26000, days: 5, piece: 'wd_rose', what: 'A round window of coloured glass in the guild\'s colours, set in carved stone.'},
+  door: {name: 'A carved door', base: 22000, days: 4, piece: 'wd_carveddoor', what: 'An oak door into the room\'s back chamber, carved with knotwork and the guild\'s quill.'}};
+export const FINISH_ORDER = ['arras', 'rose', 'door'];
+const ROOM_WORD = {yard: 'training yard', maproom: 'Map Room', trophy: 'trophy hall', barracks: 'barracks', armoury: 'armoury'};
+/* the rooms that take finishing touches; the vault and the lodgings keep plain walls */
+export const FINISH_ROOMS = ['tavern', 'chapel', 'trophy', 'archive', 'forge', 'armoury', 'infirmary', 'barracks', 'yard', 'maproom'];
+const roomsOf = g => { const L = fixLivery(g); return L.rooms || (L.rooms = {}); };
+export const finishOn = (g, room, k) => { const q = ((((g && g.livery) || {}).rooms || {})[room] || {})[k]; return !!(q && q.ready <= nowHour(g)); };
+/* the pieces up in a room now, in their order (view/hallrooms.js reads it) */
+export const finishesOf = (g, room) => FINISH_ORDER.filter(k => finishOn(g, room, k)).map(k => FINISH[k].piece);
+export const finishCost = (g, k) => trePrice(g, FINISH[k].base, 1, 1000);
+export function whyNotFinish(g, room, k, maxT){
+  if (!treOpen(g, 'livery')) return 'Livery and decor wait for rank D.'; const F = FINISH[k]; if (!F) return 'No such thing.';
+  if (!FINISH_ROOMS.includes(room)) return 'This room keeps plain walls.'; if (((g.rooms || {})[room] || 0) < maxT) return 'Finishing touches come once the room is built to its top tier.';
+  if ((roomsOf(g)[room] || {})[k]) return 'It is up already.'; if ((g.gold || 0) < finishCost(g, k)) return 'Not enough gold.'; return null;
+}
+export function buyFinish(g, room, k, by, maxT){
+  const why = whyNotFinish(g, room, k, maxT); if (why) return why; const F = FINISH[k], cost = finishCost(g, k), H = nowHour(g), R = roomsOf(g);
+  trePay(g, cost, 'livery', `${F.name} for the ${ROOM_WORD[room] || room}`); (R[room] || (R[room] = {}))[k] = {start: H, ready: H + F.days*24, by};
+  treFeed(g, `${by === 'steward' ? 'The Steward orders' : 'The guild orders'} ${F.name.replace(/^A /, 'a ')} for the ${ROOM_WORD[room] || room}: ${money(cost)} gold; up in about ${F.days} days.`, {good: true});
+  return null;
+}
+/* the Steward (Build), once every piece of decor is up: one finishing touch at a time, in the rooms' order */
+function stewardFinish(g, MAXT){
+  for (const room of FINISH_ROOMS) for (const k of FINISH_ORDER){ const why = whyNotFinish(g, room, k, MAXT(room)); if (why && why !== 'Not enough gold.') continue;
+    if (!stewardMay(g, 'livery', finishCost(g, k))) return false; if (buyFinish(g, room, k, 'steward', MAXT(room))) return false; stewardActed(g); return true; }
+  return false; }
+export const FINISH_TIPS = {
+  roomFinish: {title: 'Finishing touches', what: 'A room built to its top tier takes no tier more, but can be finished: a woven arras of the guild\'s deeds, a stained rose window, a carved door, each hung on its back walls.', forWhat: 'For the look only: nothing in play changes.',
+    how: 'Open the room on HALL, BUILD and buy a piece once it is fully built (rank D, through the Treasury\'s livery); under the Build Purse the Steward adds them once the lanes\' decor is up.', page: 'prosperity'}};
+export const finishKey = g => { const R = ((g && g.livery) || {}).rooms || {}; return Object.keys(R).sort().map(r => r + FINISH_ORDER.map(k => finishOn(g, r, k) ? 1 : 0).join('')).join(','); };
 /* the banner's design (iq-m5-066e; the user, 1 Nov): a division of the field and an emblem, chosen for nothing and changed
    any time on the Guild screen (view/bannersheet.js); the colours stay the livery's (bought above). Cosmetic: nothing in
    the simulation reads it, no dice. g.heraldry = {div, em}; drawn by view/bannerart.js */
 export function setHeraldry(g, div, em){ const H = heraldryOf(g); if (div && HERALDRY_DIVS.includes(div)) H.div = div; if (em && HERALDRY_EMS.includes(em)) H.em = em; g.heraldry = H; return H; }
 /* the livery's state for the views' caches (the banner's design too) */
-export const liveryKey = g => { const L = (g && g.livery) || {}; return guildCols(g).join('') + ':' + DECOR_ORDER.map(k => decorOn(g, k) ? 1 : 0).join('') + ':' + heraldryKey(g); };
+export const liveryKey = g => { const L = (g && g.livery) || {}; return guildCols(g).join('') + ':' + DECOR_ORDER.map(k => decorOn(g, k) ? 1 : 0).join('') + ':' + heraldryKey(g) + ':' + finishKey(g); };

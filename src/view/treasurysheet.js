@@ -10,6 +10,7 @@
    - crusadeBlocks: the crusade fund's meter and gifts (on NOBLE HOUSES, its one home since iq-m5-176; POWER leads there).
    Nothing here changes the guild except through the sim's own calls (fundWork, buyChapter, orderCommission,
    beginScarCare, setBid, hostGames, giveCrusade), each of which books its gold. */
+import { prosperityOf } from '../sim/prosperity.js';      // town works that matter (iq-m5-341)
 import { onDay, dateWord } from '../sim/calendar.js';
 import { chip } from './header.js';
 import { nine } from '../gfx/draw.js';
@@ -143,6 +144,10 @@ export function crusadeBlocks(h, g, x, w){
 }
 
 /* ---------------------------------------------------------------- a town's WORKS */
+/* what each finished work does, in a line (iq-m5-341, sim/prosperity.js) */
+const WORK_DOES = {watchtower: 'Its watchtower\'s beacon warns of the Cult a night early, and its watch fights beside the Company.', gatehouse: 'Its gatehouse shuts and holds: a raid burns less, and the town rebuilds in half the time.',
+  chapel: 'Its chapel\'s priest tends the Company\'s wounded while it stays.', markethall: 'Travelling merchants bring rarer stock to its market hall.', crafthall: 'Its craft hall\'s masters take on the guild\'s forge orders.'};
+const SVC_NEW = {apothecary: 'an apothecary', smithy: 'a smithy', stables: 'stables', jeweller: 'a jeweller', library: 'a reading room', board: 'a notice board'};
 export function worksSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, P = placeById(m.place), B = [], L = letterOf(G, m.place);
   panel(g, x, y, w, ht, `${P.name.toUpperCase()}  ·  WORKS`); closeBtn();
@@ -157,6 +162,11 @@ export function worksSheet(h, g, x, y, w, ht, closeBtn){
   B.push(head(h, g, x, w, 'WORKS', 'tre:works'));
   if (now && now.kind !== 'rebuild' && WORKS[now.kind]){ const began = hourNow(G) >= (now.begin || 0); const end = now.late ? now.until : now.due || now.until; B.push(card(h, g, x, w, [[`${workName(now.kind)}: ${began ? `${dayWord(daysLeft(G, end))} to go${now.late ? ', running late' : ''}` : 'the letter of credit is on its way'}`, CREAM], [WORKS[now.kind].gives, DIM]], {bar: began ? (hourNow(G) - now.begin)/Math.max(1, end - now.begin) : 0})); }
   if (done.length) B.push(h.tb(g, `Built by the guild: ${done.map(q => workName(q.kind).toLowerCase().replace(/^a |^an /, '')).concat(districtStanding(G, m.place).map(id => DISTRICT_BLD[id].name.replace(/^The /, 'the '))).join(', ')}.`, x + 10, w - 20, GREEN, 4, districtStanding(G, m.place).length ? 'district' : undefined));
+  // the town's prosperity and what each work does (iq-m5-341, sim/prosperity.js)
+  { const PR = prosperityOf(G, m.place); if (PR.step || done.length){ B.push(head(h, g, x, w, 'PROSPERITY', 'prosperity'));
+      B.push(h.tb(g, PR.step ? `${P.name} is ${PR.name.toLowerCase()}${PR.scorched ? ', though the Cult\'s fires set it back' : ''}: more people and stalls, finer shops, better recruits${PR.svcs.length ? `, and ${PR.svcs.map(q => SVC_NEW[q] || q).join(' and ')} opened` : ''}.${PR.next != null ? ' More works will lift it further.' : ''}` : `${P.name} is as it was. A few more works and it will thrive.`, x + 10, w - 20, PR.step ? GREEN : DIM, 4, 'prosperity'));
+      const does = done.map(q => WORK_DOES[q.kind]).filter(Boolean); if (does.length) B.push(h.tb(g, does.join(' '), x + 10, w - 20, CREAM, 4, 'workPurpose'));
+      if (done.length) B.push(h.tb(g, 'A plaque by each names «G»; the guild\'s banner flies by the great ones.', x + 10, w - 20, FAINT, 4, 'worksPlaque')); } }
   const O = offers(G, m.place);
   if (!O.length) B.push(h.tb(g, done.length ? 'Nothing more to build here for now.' : 'Nothing the town needs that the guild could build.', x + 10, w - 20, FAINT, 4));
   for (const o of O){ const cost = o.cost + L.fee, why = whyNotWork(G, m.place, o.kind);

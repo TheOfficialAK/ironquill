@@ -21,7 +21,7 @@ import { crowdStep } from './crowd.js';
 import { beginLeave, beginArrive, cancelLeave, leaveTick } from './leave.js';      // setting out together by the gate (iq-m5-194)
 import { lettingGo } from '../sim/dismiss.js';      // a hero let go walks out by the gate (iq-m5-280, view only)
 import { seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep, SIT } from './seating.js';
-import { decorOn, guildCols, liveryKey, heraldryOf } from '../sim/livery.js';      // the guild's livery and decor (Treasury II, H4: cosmetic)
+import { decorOn, guildCols, liveryKey, heraldryOf, finishKey, finishesOf, FINISH_ROOMS } from '../sim/livery.js';      // the guild's livery and decor (Treasury II, H4: cosmetic)
 import { HERALDRY_EMS } from '../sim/heraldry.js';      // a rival's hall in its own colours and charge (iq-m5-276)
 import { dressRival } from './rivalhall.js';      // every guild's hall its own (iq-m5-276)
 import { captainsOf } from '../sim/muster.js';      // the captains at the war table (iq-m5-276)
@@ -40,7 +40,7 @@ import { makeSpec, painted, isPainted, guildKey } from './buildart.js';
 import { guildPole } from './bannerart.js';      // the guild's banner on its poles (iq-m5-066e)
 import { footOf, isTree, as3d, inside3d, isSolid, lightSpec, lightOf, faced } from '../world/catalogue.js';
 import { setArms, setNight, setTaken } from './walldeco.js';      // the guild's arms on its shields and tapestries (iq-m5-073)
-import { furnishRooms, layRugs, hangWalls, setFameWall, setTakenWall, greatHall, lodgingExtras, wallHearths } from './hallrooms.js';
+import { furnishRooms, layRugs, hangWalls, setFinishes, setFameWall, setTakenWall, greatHall, lodgingExtras, wallHearths } from './hallrooms.js';
 import { feastHall } from './feasthall.js';
 import { dressVault, vaultKey } from './vaultdress.js';      // the treasure room filled by what it truly holds (iq-m5-311)      // every room furnished, its back walls hung (iq-m5-073)
 import { wallOf, fameKey } from '../sim/fame.js';      // the Hall of Fame's honours on the walls (iq-m5-191)
@@ -931,6 +931,8 @@ export class HallMap {
     this.cabN = Math.min(12, shelf(g).length);      // the curios on the cabinet's shelves: the hall is dressed again as they come
     const AF = ((g.realm && g.realm.raids) || {}).after, afterOn = !!(AF && (g.clock || 0) < AF.until), fortT = ((g.realm && g.realm.war) || {}).fort || 0;      // (the walls raised and a raid's damage redress the Quarter, iq-m5-276)
     const key = JSON.stringify([mountHome(g), fortT, afterOn, g.rooms, g.project && g.project.room, sitesOf(g, null).map(q => q.room + q.stage).join(), g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN, wingsKey(g), memorialState(g), liveryKey(g), SEASON.month | 0, vaultKey(g)]);      // (the Treasury's wings, the memorial and the livery redress it)
+    // a room's finishing touches past tier V (iq-m5-341): a new piece up re-hangs the back walls only
+    { const fk = finishKey(g); if (fk !== this.finK){ this.finK = fk; setFinishes(Object.fromEntries(FINISH_ROOMS.map(r => [r, finishesOf(g, r)]))); if (key === this.key && this.L) this.rehang(); } }
     // the Hall of Fame's honours (iq-m5-191): a new honour re-hangs the back walls only, so nobody's day is reset
     { const fk = fameKey(g); if (fk !== this.fameK){ this.fameK = fk; setFameWall(wallOf(g)); if (key === this.key && this.L) this.rehang(); } }
     // the banners taken in raids (iq-m5-276, addition 27): a new one hung, or one a rival won back taken down, re-hangs the walls only

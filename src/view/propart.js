@@ -756,6 +756,93 @@ export const MODELS = {
     s.push(box(.7, 1.585, 12, 1.3, 1.6, 21, 'stone', {noLine: true}), box(1.585, .7, 12, 1.6, 1.3, 21, 'stone', {noLine: true}));
     figure(c, c, 31, 36, v % 3, m, s);
     return {w: 2, h: 2, solids: s}; },
+  /* the guild's town works in the town's own style (iq-m5-341, the user's 2A of 28 Nov): v the country (src/world/identity.js
+     fitKey: 0 lowland, 1 port, 2 fen, 3 mine, 4 frost, 5 capital, 6 weald), each its own shape and stuff, never one
+     piece renamed. A well on the green, a fountain for the square, a watchtower with its beacon (v + 8: a gatehouse's
+     tower, no beacon), a statue on its plinth, and the plaque by every work that names the guild */
+  townwell: (v) => { const s = [], c = .5, k = v % 8;
+    if (k === 0){ s.push(cyl(c, c, .42, 0, 9, 'stone', {cut: [cyl(c, c, .3, 4, 20, 'stone')]}), cyl(c, c, .32, 0, 5, 'dwater', {noShadow: true}));
+      for (const [x, y] of [[.1, .1], [.9, .1], [.1, .9], [.9, .9]]) s.push(box(x - .04, y - .04, 0, x + .04, y + .04, 28, 'oak'));
+      s.push(rod([.1, .5, 21], [.9, .5, 21], 1.6, 'wood'), rod([.9, .5, 21], [1.02, .62, 18], .8, 'iron'), gable(-.06, -.06, 1.06, 1.06, 27, 37, 'x', 'tile'), rod([.5, .5, 20], [.5, .5, 12], .35, 'rope', {noLine: true}), cyl(.5, .5, .1, 9, 13, 'oak')); }
+    else if (k === 1){ s.push(box(.08, .08, 0, .92, .92, 8, 'pale', {cut: [box(.2, .2, 4, .8, .8, 20, 'pale')]}), box(.2, .2, 0, .8, .8, 5, 'dwater', {noShadow: true}), box(.04, .04, 7, .96, .96, 9, 'stone'));
+      s.push(rod([.14, .5, 9], [.14, .5, 26], .9, 'iron'), rod([.86, .5, 9], [.86, .5, 26], .9, 'iron'), rod([.14, .5, 26], [.5, .5, 31], .9, 'iron'), rod([.5, .5, 31], [.86, .5, 26], .9, 'iron'), cyl(.5, .5, .08, 27, 29.5, 'bronze'), rod([.5, .5, 27], [.5, .5, 14], .35, 'rope', {noLine: true}), cyl(.5, .5, .09, 10, 14, 'bronze')); }
+    else if (k === 2){ s.push(box(.12, .12, 0, .88, .88, 7, 'oak', {cut: [box(.22, .22, 3, .78, .78, 20, 'oak')]}), box(.22, .22, 0, .78, .78, 4, 'dwater', {noShadow: true}), box(.06, .06, 0, .94, .94, 2, 'stone'));
+      s.push(box(.08, .46, 0, .16, .54, 26, 'oak'), rod([.12, .5, 24], [.95, .2, 34], 1.2, 'wood'), rod([.12, .5, 24], [.02, .7, 18], 1.2, 'wood'), sph(.04, .7, 17, 2.4, 'stone'), rod([.95, .2, 34], [.6, .5, 12], .3, 'rope', {noLine: true}), cyl(.6, .5, .08, 9, 12, 'oak')); }
+    else if (k === 3){ s.push(cyl(c, c, .42, 0, 8, 'basalt', {cut: [cyl(c, c, .3, 4, 20, 'basalt')]}), cyl(c, c, .32, 0, 4.4, 'dwater', {noShadow: true}), cyl(c, c, .45, 7, 8.6, 'iron'));
+      s.push(box(.66, .4, 0, .86, .6, 22, 'iron'), cyl(.76, .5, .11, 22, 25, 'iron'), rod([.76, .5, 21], [.4, .5, 26], .9, 'iron'), sph(.4, .5, 26, 1.3, 'iron'), rod([.66, .5, 14], [.46, .5, 12.5], .7, 'iron')); }
+    else if (k === 4){ for (let z = 0; z < 10; z += 2.5) s.push(box(.06, .06, z, .94, .2, z + 2.4, 'oak'), box(.06, .8, z, .94, .94, z + 2.4, 'oak'), box(.06, .2, z, .2, .8, z + 2.4, 'oak'), box(.8, .2, z, .94, .8, z + 2.4, 'oak'));
+      s.push(box(.2, .2, 0, .8, .8, 5, 'dwater', {noShadow: true}), box(.04, .04, 10, .2, .96, 26, 'oak'), box(.8, .04, 10, .96, .96, 26, 'oak'), gable(-.08, -.04, 1.08, 1.04, 25, 42, 'x', 'oak'), rod([.2, .5, 20], [.8, .5, 20], 1.4, 'wood')); }
+    else if (k === 5){ s.push(prismN(c, c, .48, 0, 2, 'marble'), prismN(c, c, .42, 2, 10, 'marble', 8, {cut: [cyl(c, c, .3, 5, 20, 'marble')]}), cyl(c, c, .32, 2, 6, 'dwater', {noShadow: true}), prismN(c, c, .46, 9, 10.6, 'pale'));
+      s.push(rod([.12, .5, 10], [.12, .5, 30], .6, 'iron'), rod([.88, .5, 10], [.88, .5, 30], .6, 'iron'), rod([.12, .5, 30], [.5, .5, 36], .6, 'iron'), rod([.5, .5, 36], [.88, .5, 30], .6, 'iron'), sph(.5, .5, 37.5, 1.6, 'gold'), sph(.12, .5, 31, 1, 'gold'), sph(.88, .5, 31, 1, 'gold')); }
+    else { for (let a = 0; a < 7; a++){ const t = a/7*Math.PI*2; s.push(sph(c + Math.cos(t)*.34, c + Math.sin(t)*.34, 3.5, 4.2, a % 2 ? 'stone' : 'trimstone')); }
+      s.push(cyl(c, c, .22, 0, 2.5, 'dwater', {noShadow: true}), box(.82, .42, 0, .96, .58, 30, 'oak'), rod([.9, .5, 28], [.45, .5, 30], 1.1, 'oak'), rod([.45, .5, 30], [.45, .5, 17], .3, 'rope', {noLine: true}), cyl(.45, .5, .08, 13, 17, 'wood'), sph(.88, .2, 3, 1.4, 'turf')); }
+    return {w: 1, h: 1, solids: s}; },
+  townfount: (v) => { const s = [], c = 1, k = v % 8, W = {noShadow: true, noLine: true};
+    if (k === 0){ s.push(prismN(c, c, .96, 0, 7, 'stone', 8, {cut: [prismN(c, c, .78, 3.5, 20, 'stone')]}), prismN(c, c, .8, 0, 5.4, 'water', 8, W), prismN(c, c, .22, 0, 18, 'stone', 8), cone(c, c, .2, .42, 18, 22, 'stone', {cut: [cyl(c, c, .34, 20.5, 30, 'stone')]}), cyl(c, c, .35, 18, 21.4, 'water', W), cyl(c, c, .06, 22, 30, 'stone'), box(c - .04, c - .16, 27, c + .04, c + .16, 28.6, 'stone'));
+      return {w: 2, h: 2, solids: s, jets: [[c, c, 22, 1, .42]]}; }
+    if (k === 1){ s.push(cyl(c, c, .96, 0, 6, 'pale', {cut: [cyl(c, c, .8, 3, 20, 'pale')]}), cyl(c, c, .82, 0, 4.6, 'water', W), ell(c, c, 6, .4, .34, 6, 'stone'));
+      s.push(ell(c - .08, c, 15, .14, .14, 6, 'bronze'), ell(c + .12, c, 21, .24, .12, 4, 'bronze'), cone(c - .22, c, .14, .02, 22, 28, 'bronze'), box(c - .34, c - .14, 26, c - .22, c + .14, 29, 'bronze'), sph(c + .3, c, 21, 2, 'bronze'));
+      return {w: 2, h: 2, solids: s, jets: [[c + .36, c, 21, 2, 0]]}; }
+    if (k === 2){ s.push(box(.08, .08, 0, 1.92, 1.92, 3, 'stone'), box(.14, .14, 3, 1.86, 1.86, 9, 'oak', {cut: [box(.3, .3, 5, 1.7, 1.7, 20, 'oak')]}), box(.3, .3, 3, 1.7, 1.7, 7.6, 'water', W));
+      s.push(box(.88, .88, 0, 1.12, 1.12, 26, 'oak'), ell(1, 1, 30, .16, .12, 5, 'wood'), rod([1, 1, 33], [1.3, 1, 31], .7, 'wood'), rod([1, 1, 20], [1.4, 1, 16], .5, 'wood'), box(1.3, .8, 7, 1.98, .95, 9, 'oak'));
+      return {w: 2, h: 2, solids: s, jets: [[1.4, 1, 16, 2, 0]]}; }
+    if (k === 3){ s.push(box(.1, .1, 0, 1.9, 1.9, 7, 'basalt', {cut: [box(.26, .26, 3.5, 1.74, 1.74, 20, 'basalt')]}), box(.26, .26, 0, 1.74, 1.74, 5.6, 'water', W), box(.04, .04, 6.6, 1.96, 1.96, 8, 'iron'));
+      s.push(prismN(c, c, .2, 0, 24, 'iron', 6), prismN(c, c, .32, 24, 27, 'iron', 6), cone(c, c, .3, .04, 27, 34, 'iron'));
+      for (const a of [0, 1, 2, 3]){ const t = a*Math.PI/2; s.push(rod([c + Math.cos(t)*.18, c + Math.sin(t)*.18, 17], [c + Math.cos(t)*.46, c + Math.sin(t)*.46, 15], .7, 'iron')); }
+      return {w: 2, h: 2, solids: s, jets: [0, 1, 2, 3].map(a => [c + Math.cos(a*Math.PI/2)*.5, c + Math.sin(a*Math.PI/2)*.5, 15, 2, a*Math.PI/2])}; }
+    if (k === 4){ s.push(cyl(c, c, .8, 0, 6, 'stone', {cut: [cyl(c, c, .64, 3, 20, 'stone')]}), cyl(c, c, .66, 0, 4.8, 'water', W), cyl(c, c, .14, 0, 14, 'stone'), sph(c, c, 14, 2, 'stone'));
+      for (const [x, y] of [[.08, .08], [1.92, .08], [.08, 1.92], [1.92, 1.92]]) s.push(box(x - .06, y - .06, 0, x + .06, y + .06, 32, 'oak'));
+      s.push(box(.02, .02, 30, 1.98, 1.98, 33, 'oak'), cone(c, c, 1.36, .06, 32, 58, 'oak'), cyl(c, c, .05, 58, 64, 'iron'));
+      return {w: 2, h: 2, solids: s, jets: [[c, c, 16, 0]]}; }
+    if (k === 5){ s.push(prismN(c, c, .98, 0, 2, 'stone'), prismN(c, c, .92, 2, 8, 'marble', 8, {cut: [prismN(c, c, .76, 4.5, 20, 'marble')]}), prismN(c, c, .78, 2, 6.6, 'water', 8, W), cyl(c, c, .16, 2, 22, 'marble'), cone(c, c, .16, .5, 20, 24, 'marble', {cut: [cyl(c, c, .42, 22.6, 40, 'marble')]}), cyl(c, c, .43, 20, 23.4, 'water', W));
+      s.push(cyl(c, c, .1, 24, 32, 'marble'), cone(c, c, .1, .28, 30, 33, 'marble', {cut: [cyl(c, c, .22, 32, 40, 'marble')]}), cyl(c, c, .06, 33, 37, 'gold'), sph(c, c, 38.5, 2, 'gold'));
+      return {w: 2, h: 2, solids: s, jets: [[c, c, 40, 0], [c, c, 33, 1, .28], [c, c, 24, 1, .5]]}; }
+    for (let a = 0; a < 9; a++){ const t = a/9*Math.PI*2; s.push(sph(c + Math.cos(t)*.76, c + Math.sin(t)*.76, 4, 5.4, a % 3 ? 'stone' : 'trimstone')); }
+    s.push(cyl(c, c, .64, 0, 3, 'water', W), box(1.2, .2, 0, 1.32, .32, 20, 'oak'), box(1.62, .2, 0, 1.74, .32, 20, 'oak'), box(1.2, .2, 20, 1.74, .44, 22, 'wood', {cut: [box(1.3, .26, 21, 1.64, .5, 30, 'wood')]}), rod([1.47, .44, 21], [1.47, .9, 15], 1, 'wood'), sph(.36, 1.62, 6, 2.4, 'turf'));
+    return {w: 2, h: 2, solids: s, jets: [[1.47, .92, 15, 2, Math.PI/2]]}; },
+  towntower: (v) => { const s = [], c = 1.5, k = v % 8, fire = v < 8; let top = null;
+    if (k === 0 || k === 3){ const m = k === 3 ? 'basalt' : 'stone', cm = k === 3 ? 'iron' : m, Ht = 62; s.push(box(.12, .12, 0, 2.88, 2.88, 5, m), box(.2, .2, 5, 2.8, 2.8, Ht, m, {dots: ['soot', .004]}), box(.1, .1, Ht, 2.9, 2.9, Ht + 3, cm));
+      for (let i = 0; i < 4; i++) for (const [x, y] of [[.1 + i*.72, .1], [.1 + i*.72, 2.62], [.1, .1 + i*.72], [2.62, .1 + i*.72]]) s.push(box(x, y, Ht + 3, x + .28, y + .28, Ht + 9, cm));
+      for (const z of [20, 40]) s.push(box(c - .08, 2.79, z, c + .08, 2.82, z + 9, 'soot', {noLine: true}), box(2.79, c - .08, z + 5, 2.82, c + .08, z + 14, 'soot', {noLine: true}));
+      top = [c, c, Ht + 3]; }
+    else if (k === 1 || k === 5){ const m = k === 1 ? 'pale' : 'stone', R = 1.36, Ht = k === 5 ? 74 : 64; s.push(cyl(c, c, R + .08, 0, 5, 'stone'), cone(c, c, R, R - .14, 5, Ht, m, {dots: ['soot', .003]}), cyl(c, c, R + .04, Ht, Ht + 4, 'stone'));
+      if (k === 5){ for (let i = 0; i < 12; i++){ const a = (i + .5)/12*Math.PI*2; s.push(box(c + Math.cos(a)*(R - .1) - .12, c + Math.sin(a)*(R - .1) - .12, Ht + 4, c + Math.cos(a)*(R - .1) + .12, c + Math.sin(a)*(R - .1) + .12, Ht + 9, 'stone')); }
+        s.push(cone(c, c, R - .2, .05, Ht + 4, Ht + 44, 'slate'), cyl(c, c, .04, Ht + 44, Ht + 52, 'gold'), box(c - .02, c - .2, Ht + 50, c + .02, c + .2, Ht + 52, 'gold')); top = [c + R - .3, c, Ht + 9]; }
+      else { s.push(cone(c, c, R - .08, .4, Ht + 4, Ht + 8, 'stone')); for (const [x, y] of [[c - .4, c - .4], [c + .4, c - .4], [c - .4, c + .4], [c + .4, c + .4]]) s.push(box(x - .03, y - .03, Ht + 8, x + .03, y + .03, Ht + 20, 'iron'));
+        s.push(cone(c, c, .62, .04, Ht + 20, Ht + 30, 'slate')); top = [c, c, Ht + 8]; }
+      for (const z of [22, 46]) s.push(box(c - .08, c + R - .04, z, c + .08, c + R + .02, z + 9, 'soot', {noLine: true})); }
+    else if (k === 2 || k === 6){ const Hp = k === 2 ? 44 : 50;
+      for (const [x, y] of [[.3, .3], [2.7, .3], [.3, 2.7], [2.7, 2.7]]) s.push(box(x - .1, y - .1, 0, x + .1, y + .1, Hp + 22, 'oak'));
+      for (const z of [12, 30]){ s.push(rod([.3, .3, z], [2.7, .3, z + 14], .9, 'wood'), rod([.3, 2.7, z + 14], [2.7, 2.7, z], .9, 'wood'), rod([.3, .3, z + 14], [.3, 2.7, z], .9, 'wood'), rod([2.7, .3, z], [2.7, 2.7, z + 14], .9, 'wood')); }
+      s.push(box(.1, .1, Hp, 2.9, 2.9, Hp + 3, 'oak'), box(.1, .1, Hp + 3, 2.9, .2, Hp + 10, 'wood'), box(.1, 2.8, Hp + 3, 2.9, 2.9, Hp + 10, 'wood'), box(.1, .2, Hp + 3, .2, 2.8, Hp + 10, 'wood'), box(2.8, .2, Hp + 3, 2.9, 2.8, Hp + 10, 'wood'));
+      s.push(cone(c, c, 1.9, .06, Hp + 21, Hp + 44, k === 2 ? 'thatch' : 'turf'), rod([2.7, 2.7, 0], [2.86, 2.86, Hp], 1.4, 'wood')); top = [c, c, Hp + 3]; }
+    else { const Ht = 52, a = .55, b = 2.45;      // the Frostspine's: a log tower, the logs' ends crossed at the corners, a gallery out over its sides, a steep shingled cap
+      for (let z = 0; z < Ht; z += 4){ const ax = z % 8 ? 'x' : 'y'; s.push(box(a, a, z, b, b, z + 4, 'oak'));
+        for (const [x, y] of [[a, a], [b, a], [a, b], [b, b]]) s.push(ax === 'x' ? rod([x - .22, y, z + 2], [x + .22, y, z + 2], 3.6, 'wood') : rod([x, y - .22, z + 2], [x, y + .22, z + 2], 3.6, 'wood')); }
+      s.push(box(.08, .08, Ht, 2.92, 2.92, Ht + 2.5, 'oak'));
+      for (const [x, y] of [[.12, .12], [2.88, .12], [.12, 2.88], [2.88, 2.88]]) s.push(box(x - .06, y - .06, Ht + 2.5, x + .06, y + .06, Ht + 20, 'oak'));
+      s.push(box(.1, .1, Ht + 9, 2.9, .16, Ht + 10.5, 'wood'), box(.1, 2.84, Ht + 9, 2.9, 2.9, Ht + 10.5, 'wood'), box(.1, .16, Ht + 9, .16, 2.84, Ht + 10.5, 'wood'), box(2.84, .16, Ht + 9, 2.9, 2.84, Ht + 10.5, 'wood'));
+      s.push(cone(c, c, 1.95, .05, Ht + 19, Ht + 52, 'oak'), cyl(c, c, .05, Ht + 52, Ht + 58, 'iron'));
+      for (let z = 10; z < Ht; z += 6) s.push(box(b + .02, c - .2, z, b + .06, c + .2, z + .8, 'wood'));      // the ladder's rungs up its face
+      top = [2.62, 2.62, Ht + 2.5]; }
+    // the beacon: an iron fire basket kept ready on the top, lit (the watchtower's; a gatehouse's towers keep none)
+    if (fire && top){ const [bx, by, bz] = top; s.push(cone(bx, by, .1, .3, bz, bz + 6, 'iron'), cone(bx, by, .26, .06, bz + 5, bz + 11, 'fire', {noShadow: true, noLine: true})); }
+    return {w: 3, h: 3, solids: s}; },
+  townstatue: (v) => { const s = [], c = 1, k = v % 8, M = ['stone', 'pale', 'oak', 'basalt', 'stone', 'marble', 'trimstone'][k] || 'stone', F = ['bronze', 'bronze', 'wood', 'iron', 'stone', 'marble', 'oak'][k] || 'bronze';
+    if (k === 2){ for (const [x, y] of [[.2, .2], [1.8, .2], [.2, 1.8], [1.8, 1.8]]) s.push(box(x - .08, y - .08, 0, x + .08, y + .08, 6, 'oak')); s.push(box(.1, .1, 6, 1.9, 1.9, 8, 'oak'), box(.4, .4, 8, 1.6, 1.6, 24, 'stone'), box(.34, .34, 24, 1.66, 1.66, 26, 'oak')); figure(c, c, 26, 36, 0, F, s); }
+    else if (k === 4){ s.push(box(.2, .2, 0, 1.8, 1.8, 3, 'stone'), box(.5, .5, 3, 1.5, 1.5, 30, 'stone', {dots: ['soot', .002]}), cone(c, c, .62, .4, 30, 34, 'stone')); for (let z = 6; z < 28; z += 5) s.push(box(.49, .8, z, .5, 1.2, z + 2, 'red', {noLine: true})); figure(c, c, 34, 34, 0, F, s); }
+    else if (k === 6){ s.push(ell(c, c, 8, .86, .78, 10, 'trimstone'), sph(.5, 1.5, 4, 3, 'turf'), sph(1.6, .6, 3, 2.4, 'turf')); figure(c, c, 17, 36, 2, F, s); }
+    else { const T = k === 5 ? 34 : 26; s.push(box(.08, .08, 0, 1.92, 1.92, 2.4, k === 3 ? 'basalt' : 'stone'), box(.22, .22, 2.4, 1.78, 1.78, 5, M), box(.4, .4, 5, 1.6, 1.6, T, M), box(.34, .34, T, 1.66, 1.66, T + 2.4, k === 5 ? 'gold' : M));
+      if (k === 1) s.push(rod([1, 1.62, 10], [1, 1.62, 20], .8, 'iron'), rod([.86, 1.62, 11], [1.14, 1.62, 11], .8, 'iron'), box(.9, 1.6, 18, 1.1, 1.64, 19, 'iron'));
+      if (k === 3) s.push(box(.7, 1.6, 12, 1.3, 1.62, 19, 'iron', {noLine: true}));
+      figure(c, c, T + 2.4, 36, 0, F, s); }
+    return {w: 2, h: 2, solids: s}; },
+  worksplaque: (v) => { const s = [], k = v % 8, M = ['stone', 'pale', 'oak', 'basalt', 'oak', 'marble', 'trimstone'][k] || 'stone';
+    if (k === 2) s.push(box(.42, .42, 0, .58, .58, 18, 'oak'), box(.2, .44, 9, .8, .5, 17, 'oak'), box(.28, .5, 10.5, .72, .52, 15.5, 'bronze', {noLine: true}));
+    else if (k === 4){ s.push(box(.3, .38, 0, .7, .62, 16, 'stone', {dots: ['soot', .003]}), cone(.5, .5, .2, .14, 16, 17.5, 'stone')); for (let z = 3; z < 14; z += 3.5) s.push(box(.36, .62, z, .64, .64, z + 1.2, 'red', {noLine: true})); }
+    else if (k === 6) s.push(ell(.5, .5, 6, .34, .26, 8, M), box(.32, .7, 6, .68, .74, 11, 'bronze', {noLine: true}));
+    else s.push(box(.2, .3, 0, .8, .7, 2, k === 3 ? 'basalt' : 'stone'), box(.28, .4, 2, .72, .6, 14, M), box(.3, .6, 4.5, .7, .62, 11, k === 5 ? 'gold' : 'bronze', {noLine: true}), box(.24, .36, 14, .76, .64, 15.4, M));
+    return {w: 1, h: 1, solids: s}; },
   // a statue on a pedestal (1x1, redrawn in the polish sweep, 30 Oct): a life-size figure in weathered limestone on a
   // moulded plinth to a man's chest, so it stands over the passers-by: an armoured knight resting on his sword, cloak
   // down his back (v even), or a hooded saint with a staff and a book (v odd); lichen on the plinth, grass at its foot

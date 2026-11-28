@@ -1415,6 +1415,7 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
   back: L('Give ground! Back towards the vault!', 'They\'re through! Fall back to the treasure room!', 'Back, back, keep between them and the door!', 'Don\'t let them get round us. Back to the vault!')};
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 export const FEATURES = {
+  'iq-m5-341': {what: 'town works that matter: a town prospering on the guild\'s works, its plaque and banner, the watchtower\'s beacon, the chapel\'s priest, and a Quarter room\'s finishing touches', topics: ['town_prosper', 'work_beacon', 'work_priest', 'hall_finish']},
   'iq-m5-337a': {what: 'other guilds\' calls in one place, the Steward answering them, and hostile guilds raiding the hall together', topics: ['joint_raid', 'steward_calls', 'calls_board', 'open_call', 'steward_joined', 'joint_raid_after']},
   'iq-m5-336a': {what: 'the guild\'s guards on their rounds of the grown Quarter: greetings, a word in passing, the watch handed over', topics: ['patrol_watch', 'patrol_morning', 'patrol_afternoon', 'patrol_evening', 'patrol_night', 'patrol_cold', 'patrol_wet', 'patrol_raid', 'patrol_build']},
   'iq-m5-324b': {what: 'gear to the Company first and the Steward\'s rider, captains you choose, squads grown with rank', topics: ['gear_rider']},
@@ -1484,6 +1485,7 @@ export const FEATURES = {
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
+  town_prosper: [{k: 'up', place: 'Saltmere'}, {k: 'rich', place: 'Saltmere'}, {k: 'new', place: 'Saltmere'}], work_beacon: [{place: 'Coldwater'}], work_priest: [{place: 'Fenwick'}], hall_finish: [{k: 'arras'}, {k: 'rose'}, {k: 'door'}],      // (iq-m5-341)
   joint_raid: [{}], steward_calls: [{}], calls_board: [{}], open_call: [{}], steward_joined: [{}], joint_raid_after: [{k: 'held'}, {k: 'lost'}],      // (iq-m5-337a)
   patrol_watch: [{}], patrol_morning: [{}], patrol_afternoon: [{}], patrol_evening: [{}], patrol_cold: [{}], patrol_night: [{}], patrol_wet: [{}], patrol_raid: [{}], patrol_build: [{}],      // (the guild's guards, iq-m5-336a)
   bonds_grown: ['squad', 'home', 'run', 'cold'].map(k => ({k, a: 'Wren', b: 'Odrin'})).concat(['squadm', 'homem', 'runm', 'coldm'].map(k => ({k, who: 'Odrin'}))),
@@ -1634,3 +1636,39 @@ TOPICS.push(
     ex: L(['held|Did you see them argue as they ran?', 'All the way down the road.'], ['lost|Could we have held?', 'Not with that many. Next time we\'re ready.'],
       ['held|How many banners did you count?', 'Three. Three, and none of them got in.'], ['lost|What did they take?', 'Enough. And they\'ll fight over it on the road home.'])});
 
+/* town works that matter (iq-m5-341): a town prospering on the guild's works, what a work does as it does it, and a
+   room's finishing touches at the hall (the lines kept private; counts only in reports) */
+const prosOfPlace = (g, id) => { const r = id && g.life && g.life.places && g.life.places[id]; return r && r.pros ? r.pros.step | 0 : 0; };
+const worksIn341 = (g, id) => ((((g.realm || {}).works) || {})[id] || []).filter(w => w && w.done != null);
+TOPICS.push(
+  {id: 'town_prosper', feat: ['iq-m5-341'], where: 'town', w: 1.1,
+    live: (g, o) => { const P = o && o.place && placeById(o.place); if (!P) return null; const st = prosOfPlace(g, P.id); if (!st && !worksIn341(g, P.id).length) return null;
+      return {k: st >= 3 ? 'rich' : st >= 1 ? 'up' : 'new', place: P.name}; },
+    say: L('up|merry|Busier than last time. You can feel it in the street.', 'up|Look at the stalls. Half of them weren\'t here before.', 'rich|awed|{place} has come up in the world. Our gold did that.', 'rich|proud|New houses at the edge, new faces at the market. Good.',
+      'new|calm|The plaque by the new work has our name on it. Odd to see.', 'new|wry|They put our name in stone. I hope they spelled it right.', 'up|The shops here carry better stuff now.', 'rich|merry|Finer goods on every shelf. Mind your purse.'),
+    ex: L(['up|Was {place} always this crowded?', 'No. It grew after the works went up.'], ['rich|Who are all these new people?', 'Families come for the trade. Plenty of work here now.'],
+      ['new|Did you read the plaque?', 'I did. Nice to be remembered for something besides a fight.'], ['up|Better recruits at the tavern, have you noticed?', 'Word gets round when a town does well.']),
+    folk: L('up|Since the «G» paid for the works, trade\'s been good.', 'rich|My cousin moved here last month. Everyone wants to now.', 'new|Did you see the plaque? «G», it says.', 'up|There\'s a new shop down the way. First time in years.'),
+    keeper: L('up|Business is up. I\'ve the «G» to thank, I suppose.', 'rich|Finer stock in this month, and the buyers for it.', 'new|You\'re the ones who paid for it? Then the first one\'s on the house.'),
+    house: L('up|The Steward\'s books show {place} doing well these days.')},
+  {id: 'work_beacon', feat: ['iq-m5-341'], where: 'town,hall,camp', w: 1.4,
+    live: g => { const W = g.realm && g.realm.cult && g.realm.cult.warn; if (!W || !W.beacon || W.day < day(g)) return null; const P = placeById(W.place); return P ? {place: P.name} : null; },
+    say: L('tense|The beacon at {place} is lit. That tower was worth every coin.', 'grim|Two nights\' warning, thanks to the watchtower. Use them.', 'tense|Fire on the tower at {place}. The Cult is coming.'),
+    ex: L(['tense|Who lit the beacon at {place}?', 'The watch on the tower we built. They saw the fires first.'], ['grim|How long have we got?', 'Two nights. The beacon bought us one of them.']),
+    folk: L('tense|The beacon\'s lit! The «G»\'s tower saw them coming.', 'tense|Two nights, the watch says. Bar the doors.'),
+    keeper: L('tense|The beacon\'s lit. I\'m shutting early tomorrow.'),
+    house: L('tense|Word from {place}: the watchtower\'s beacon is lit.')},
+  {id: 'work_priest', feat: ['iq-m5-341'], where: 'town', w: 1,
+    live: (g, o) => { const P = o && o.place && placeById(o.place); if (!P || !worksIn341(g, P.id).some(w => w.kind === 'chapel')) return null; const T = g.realm && g.realm.trip; if (!T || T.place !== P.id) return null;
+      const hurt = Object.values(g.heroes || {}).some(h => (h.injuredUntil || 0) > (g.clock || 0)); return hurt ? {place: P.name} : null; },
+    say: L('calm|The chapel\'s priest came by with clean linen. Kind of her.', 'weary|That priest has gentle hands. I feel better already.', 'calm|Our own chapel, tending our own hurt. Fair trade.'),
+    ex: L(['Did the priest see to you?', 'Twice today. Says I\'ll be fit by morning.'], ['weary|Does it hurt still?', 'Less, since the chapel\'s priest came.']),
+    folk: L('calm|The priest at the new chapel is up with the «G»\'s wounded.'),
+    keeper: L('The priest asked me for broth for your wounded. It\'s on the fire.')},
+  {id: 'hall_finish', feat: ['iq-m5-341'], where: 'hall', w: 1,
+    live: g => { const R = ((g.livery || {}).rooms) || {}, H = Math.floor((g.clock || 0)/75); let best = null; for (const [room, q] of Object.entries(R)) for (const [k, v] of Object.entries(q || {})) if (v && v.ready <= H && H - v.ready < 24*5 && (!best || v.ready > best.ready)) best = {ready: v.ready, k};
+      return best ? {k: best.k} : null; },
+    say: L('arras|awed|Have you seen the new arras? They wove us in, marching.', 'arras|wry|I\'m in that arras somewhere. The short one, apparently.', 'rose|awed|The light through the new window in the morning. Like a church.',
+      'rose|calm|That rose window throws our colours all over the floor.', 'door|proud|Look at the carving on that door. Took the joiner a week.', 'door|wry|A door that fine and it opens on a store cupboard.'),
+    ex: L(['arras|Which one\'s meant to be me?', 'The one with the biggest sword, I expect.'], ['rose|Who paid for the window?', 'The guild. Worth it, when the sun\'s on it.'], ['door|Is that our quill carved on the door?', 'It is. Every nick of it.']),
+    house: L('arras|The carpenters hung the arras this morning. Mind the fringe.', 'rose|The glaziers have gone. The new window is in.', 'door|The new door\'s hung. It doesn\'t creak. Yet.')});

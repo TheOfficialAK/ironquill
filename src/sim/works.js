@@ -44,6 +44,7 @@ import { guildLevel, rosterCap, guildBeds, autoBeds, injured } from './hall.js';
 import { companyPlace, pathBetween, legHours, placeName } from './company.js';
 import { fixCompany } from './company.js';
 import { offerThanks } from './life.js';
+import { prosperSvcs, workDone, prosperBurn } from './workuse.js';      // a prosperous town's new services, the gatehouse that holds, a burned town's slide (iq-m5-341)
 
 /* each work: base (gold at price scale 1, a town), days (a town), regard, price (off this place's prices, or {svc: off}),
    svc (a service it adds where the place lacks it), guard (the share of Cult raids it turns away), what it gives in words */
@@ -105,7 +106,7 @@ export function worksPrice(g, placeId, svc){
   let k = 1; for (const w of finished(g, placeId)){ const p = (WORKS[w.kind] || {}).price; if (!p) continue; k *= 1 - (typeof p === 'number' ? p : (svc && p[svc]) || 0); }
   return Math.max(.8, k); }
 /* the services the works have added here (a village's new chapel: its healer) */
-export const worksServices = (g, placeId) => { const P = placeById(placeId) || {services: []}, out = []; for (const w of finished(g, placeId)){ const s = (WORKS[w.kind] || {}).svc; if (s && !P.services.includes(s) && !out.includes(s)) out.push(s); } return out; };
+export const worksServices = (g, placeId) => { const P = placeById(placeId) || {services: []}, out = []; for (const w of finished(g, placeId)){ const s = (WORKS[w.kind] || {}).svc; if (s && !P.services.includes(s) && !out.includes(s)) out.push(s); } for (const s of prosperSvcs(g, placeId)) if (!P.services.includes(s) && !out.includes(s)) out.push(s); return out; };      // (and what the town's prosperity opened, sim/prosperity.js)
 /* does this place have healers now (a temple, or the chapel the guild built) */
 export const hasTemple = (g, placeId) => { const P = placeById(placeId); return !!P && (P.services.includes('temple') || (g && worksServices(g, placeId).includes('temple'))); };
 export const templePlaces = g => PLACES.filter(q => hasTemple(g, q.id)).map(q => q.id);
@@ -164,7 +165,9 @@ export function raidCheck(g, placeId, day){
 /* after a raid the Company was not there to stop: the place stays scorched until rebuilt */
 export function afterRaid(g, placeId){
   const P = placeById(placeId); if (!P || P.dyn) return;
-  const rec = scorch(g, placeId); rec.selfDay = dayNo(g) + (SELF_DAYS[P.kind] || 28);
+  // the gatehouse the guild built shuts and holds (iq-m5-341): the fires never reach the heart of the town, so it is half as long rebuilding
+  const held = workDone(g, placeId, 'gatehouse'), rec = scorch(g, placeId); rec.selfDay = dayNo(g) + Math.round((SELF_DAYS[P.kind] || 28)*(held ? .5 : 1)); if (held) rec.gateHeld = dayNo(g);
+  prosperBurn(g, placeId);      // a burned town slides back (sim/prosperity.js)
 }
 
 /* ---------------------------------------------------------------- each day */
@@ -179,7 +182,7 @@ export function worksDay(g){
   selfRebuild(g);
 }
 const FIN = {well: 'the village draws clean water from it', fountain: 'the square has its fountain at last', paving: 'the carts run on cobbles now', chapel: 'its bell rings for the first time', roof: 'the temple is dry for the winter',
-  watchtower: 'a watch is kept on the roads', gatehouse: 'the gate is barred and watched at night', markethall: 'the traders move in under its roof', crafthall: 'the smiths light its forges'};
+  watchtower: 'a watch is kept on the roads and a beacon stands ready on its top', gatehouse: 'the gate is barred and watched at night', markethall: 'the traders move in under its roof, and travelling merchants come to it', crafthall: 'the smiths light its forges, and its masters will take on the guild\'s forge orders'};
 const LATE = ['the masons found bad ground under the plot', 'the stone carts are held up on the roads', 'a week of rain stopped the work', 'the timber came in green and had to season'];
 const lateWhy = (g, placeId, w) => LATE[hashSeed('late', placeId, w.id) % LATE.length];
 /* a work is finished: what it gives */
@@ -194,7 +197,7 @@ function finish(g, placeId, w){
     else rebuildSnub(g, placeId, w, rec);      // called and near, and nobody came: the town remembers
     treNote(g, 'rebuild', `${P.name} rebuilt`); return; }
   const add = (K.svc && !P.services.includes(K.svc)) ? ` ${P.name} has its own healer now.` : '';
-  treFeed(g, `${workName(w.kind)} in ${P.name} is finished: ${FIN[w.kind] || 'the town has it now'}. The town thanks the guild.${add}`, {good: true});
+  treFeed(g, `${workName(w.kind)} in ${P.name} is finished: ${FIN[w.kind] || 'the town has it now'}. A plaque beside it names «G», and the town thanks the guild.${add}`, {good: true});
   treNote(g, 'works', `${workName(w.kind)} in ${P.name} finished`);
 }
 const recOf = (g, id) => { const L = g.life || (g.life = {}), P = L.places || (L.places = {}); return P[id] || (P[id] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}); };

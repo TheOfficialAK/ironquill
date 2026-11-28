@@ -13,7 +13,7 @@
 /* the wall pieces two cells long (view/walldeco.js pieceSpan says the same; the policing holds them together) */
 import { faced } from '../world/catalogue.js';      // a great hearth turned to its wall (the user, 28 Nov)
 import { FAMILY } from '../sim/alastair.js';      // Jovane's raised chair kept for her (iq-m5-336m)
-export const SPAN = {wd_tapestry: 2, wd_rack: 2, wd_map: 2, wd_honours: 2, wd_plans: 2};
+export const SPAN = {wd_tapestry: 2, wd_rack: 2, wd_map: 2, wd_honours: 2, wd_plans: 2, wd_arras: 3, wd_carveddoor: 2};
 /* what hangs on each building's back walls, by room: L the north wall's inside, R the west wall's; gap the cells left
    between pieces (the wall's dressing never twice running, src/world/place.js). itorch: a wall torch (it gives light),
    wd_*: a hand-drawn piece with its look [type, v]. From tier: [type, v, tier] */
@@ -77,19 +77,30 @@ const fameEntry = q => { if (q[3] === 'fame') return FAME.rows ? [q[0], FAME.row
   if (/^taken\d$/.test(q[3] || '')){ const i = +q[3].slice(5); return i < TAKEN_N ? [q[0], i, q[2]] : null; }
   if (/^face\d$/.test(q[3] || '')){ const f = FAME.faces[+q[3].slice(4)]; return [q[0], f != null ? f : q[1], q[2]]; } return q; };
 const QUARTERS = new Set(['barracks', 'bunkhouse', 'longbarracks', 'keep', 'lodge']), TALL_AT_WALL = new Set(['f_bunk', 'locker', 'f_hearth', 'loftladder', 'loftdeck', 'loftbed']);      // (the lodge's loft against its back wall, iq-m5-336a)
+/* a room's finishing touches past tier V (iq-m5-341, sim/livery.js finishesOf): {room: [wall piece]}, set by the hall's view */
+let FINISHES = {};
+export function setFinishes(map){ FINISHES = map || {}; }
 export function hangWalls(d, B, t){
   /* (a building still being raised has nothing hung on its walls until it is finished, iq-m5-337c: at stage 3 and 4 its back
      walls stand at the usual zoom bare, with the scaffold and the materials; a new tier on a standing building is 'built' and
      keeps what it had) */
   if (!B || B.state !== 'built') return 0;
   const H = HANG[B.id]; if (!H || !d.back) return 0; const W = d.W, gap = H.gap || 1;
-  const wall = (c, r) => c >= 0 && r >= 0 && c < W && r < d.H && d.back[r*W + c] && d.tiles[r*W + c] === 0;
+  const taken = new Set(), wall = (c, r) => c >= 0 && r >= 0 && c < W && r < d.H && d.back[r*W + c] && d.tiles[r*W + c] === 0 && !taken.has(c + ',' + r);
   const runs = {L: [], R: []}; for (let c = B.ix; c < B.ix + B.iw; c++) runs.L.push([c, B.y]); for (let r = B.iy; r < B.iy + B.ih; r++) runs.R.push([B.x, r]);
   /* (in a sleeping room nothing hung behind what stands tall against the wall, iq-m5-335p: a bunk's head, a locker, the
      hearth's breast, the ladder; the piece rose half hidden above the bunk and read as drawn through it) */
   const tall = new Set(); if (QUARTERS.has(B.id)) for (const p of (d.props || []).concat(d.objs || [])) if (TALL_AT_WALL.has(p.type)) tall.add(Math.floor(p.x) + ',' + Math.floor(p.y));
   const before = (face, c, r) => face === 'L' ? tall.has(c + ',' + (r + 1)) : tall.has((c + 1) + ',' + r);
   let n = 0;
+  // the finishing touches first, each on the longer back wall's middle (else the other's), what is hung after keeping clear
+  for (const type of FINISHES[B.id] || []){ const span = SPAN[type] || 1; let done = false;
+    for (const face of runs.R.length >= runs.L.length ? ['R', 'L'] : ['L', 'R']){ const cells = runs[face], mid = Math.floor((cells.length - span)/2);
+      for (let o = 0; o < cells.length && !done; o++){ const i = mid + (o % 2 ? -(o + 1) >> 1 : o >> 1); if (i < 1 || i + span > cells.length) continue; const seg = cells.slice(i, i + span);
+        if (!seg.every(([c, r]) => wall(c, r) && !before(face, c, r))) continue; const [c, r] = seg[0];
+        d.deco.push({c, r, face, type, k: 'wd', v: 0, span, hall: true, finish: true}); for (const [cc, rr] of seg) taken.add(cc + ',' + rr);
+        for (const [cc, rr] of [cells[i - 1], cells[i + span]].filter(Boolean)) taken.add(cc + ',' + rr); n++; done = true; }
+      if (done) break; } }
   if (H.fixed){ for (const [face, k] of H.fixed){ const cells = runs[face], q = cells[k < 0 ? cells.length + k : k]; if (q && wall(q[0], q[1])){ d.deco.push({c: q[0], r: q[1], face, type: 'itorch', hall: true}); n++; } } return n; }
   for (const face of ['L', 'R']){ const list = (H[face] || []).map(fameEntry).filter(q => q && (q[2] || 0) <= t), cells = runs[face]; if (!list.length) continue;
     let i = face === 'L' ? 1 : 0, k = 0, last = null, tries = 0;

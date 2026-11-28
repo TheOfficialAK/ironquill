@@ -317,6 +317,7 @@ export const SCALE = {
   // the square's centrepieces, by the place's size
   fountain_grand: {h: [2.4, 3.4], across: [5, 7]}, fountain: {h: [1.6, 2.4], across: [4, 5]}, fountain_small: {h: [.6, 1.2], across: [2, 2]},
   buttercross: {h: [2.4, 3.4], across: [4, 5], clear: HEAD}, cross: {h: [1.4, 2.2], across: [2, 2]}, well: {h: [1.1, 1.6], across: [1, 1]},
+  townwell: {h: [.85, 1.45], across: [1, 1]}, townfount: {h: [.7, 2.2], across: [2, 2]}, towntower: {h: [2.3, 4.3], across: [3, 3]}, townstatue: {h: [1.75, 3.1], across: [2, 2]}, worksplaque: {h: [.45, .62], across: [1, 1]},      /* the guild's town works by country (iq-m5-341) */
   monument: {h: [2.15, 3.2], across: [2, 3]}, statue_small: {h: [1.3, 1.9]}, pillory: {h: [1, 1.4]}, gallows: {h: [1.6, 2.2]},
   tollchain: {h: [.6, 1.1]}, weddingarch: {h: [1.25, 2]},
   slagheap: {h: [.9, 1.8]}, chainwinch: {h: [.6, 1.1]},
@@ -439,7 +440,7 @@ export const GIANT_SCALE = {k: 1.45, sets: ['giant'],
 export const WALL_SCALE = {wd_plans: {h: [.55, .75], top: [1.1, 1.3]}, wd_tally: {h: [.55, .75], top: [1.05, 1.25]}, wd_horns: {h: [.55, .75], top: [1.1, 1.3]}, wd_laurels: {h: [.7, .95], top: [1.15, 1.35]},      // other guilds' halls (iq-m5-276)
   wd_blades: {h: [.5, .7], top: [1.1, 1.3]}, wd_heater: {h: [.7, .95], top: [1.2, 1.35]}, wd_shoes: {h: [.4, .55], top: [1, 1.15]},      // the trades' goods on show (iq-m5-273)
   wd_shield: {h: [.3, .6], top: [1.05, 1.3]}, wd_arms: {h: [.6, 1], top: [1.15, 1.35]}, wd_banner: {h: [.8, 1.1], top: [1.2, 1.4]}, wd_tapestry: {h: [.65, 1], top: [1.15, 1.35]},
-  wd_window: {h: [.55, .8], top: [1, 1.2]}, wd_rack: {h: [.4, .65], top: [1, 1.25]}, wd_armour: {h: [.8, 1.05], top: [1.1, 1.3]}, wd_tools: {h: [.4, .65], top: [1, 1.2]}, wd_shelf: {h: [.5, .75], top: [.95, 1.15]},
+  wd_window: {h: [.55, .8], top: [1, 1.2]}, wd_arras: {h: [.85, 1.05], top: [1.3, 1.42]}, wd_rose: {h: [.45, .65], top: [1.2, 1.35]}, wd_carveddoor: {h: [1.1, 1.3], top: [1.1, 1.25]},      /* a room's finishing touches (iq-m5-341) */ wd_rack: {h: [.4, .65], top: [1, 1.25]}, wd_armour: {h: [.8, 1.05], top: [1.1, 1.3]}, wd_tools: {h: [.4, .65], top: [1, 1.2]}, wd_shelf: {h: [.5, .75], top: [.95, 1.15]},
   wd_map: {h: [.55, .8], top: [1.1, 1.3]}, wd_portrait: {h: [.45, .65], top: [1, 1.2]}, wd_pegs: {h: [.65, .85], top: [1, 1.2]}, wd_board: {h: [.45, .65], top: [.95, 1.15]}, wd_sconce: {h: [.3, .5], top: [.95, 1.15]},
   wd_herbs: {h: [.45, .65], top: [1.15, 1.35]}, wd_honours: {h: [1, 1.35], top: [1.3, 1.5]}, wd_taken: {h: [.8, 1.15], top: [1.2, 1.45]},
   // a place's own fittings (iq-m5-269): nets and oars hung high, a wheel and lanterns at the head, the lamps on their rail

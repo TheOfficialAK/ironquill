@@ -9,6 +9,7 @@
    All of it lives in g.realm.dyn and is seeded, like the rest of the sim. Dynamic sites and places are added to the
    shared SITES and PLACES lists (syncDyn); a site that goes stays listed as gone for a while, so any contract, notice
    or quest that names it still reads, and nothing ever picks it again (blocked() says it is gone). */
+import { workDone } from './workuse.js';      // what the guild's town works do in a raid (iq-m5-341)
 import { checkDeeds } from './deeds.js';
 import { fixFame } from './fame.js';
 import { annalsDay } from './annals.js';      // the Guild's Annals (iq-m5-266)
@@ -272,18 +273,18 @@ function cultRaids(g, D, r, day){
     if (D.raids.length > 20) D.raids.splice(0, D.raids.length - 20); return; }
   if (SH) feed(g, `${SH.q.name} could not hold ${P.name} against the Cult.`, {bad: true});
   if (here === P.id){
-    const party = (T.party || []).filter(n => g.heroes[n]), hurt = r.pick(party);
+    const party = (T.party || []).filter(n => g.heroes[n]), hurt = r.pick(party), watch = workDone(g, P.id, 'watchtower') || workDone(g, P.id, 'gatehouse');      // (the watch of the tower the guild built fights beside it, iq-m5-341)
     for (const n of party){ const h = g.heroes[n]; gainXp(h, n, Math.round(xpNeed(h.lv || 1)*.04)); }
-    if (hurt && r() < .4) g.heroes[hurt].injuredUntil = Math.max(g.heroes[hurt].injuredUntil || 0, g.clock + r.int(6, 14)*HOUR);
+    if (hurt && r() < (watch ? .2 : .4)) g.heroes[hurt].injuredUntil = Math.max(g.heroes[hurt].injuredUntil || 0, g.clock + r.int(6, 14)*HOUR);
     g.realm.renown = (g.realm.renown || 0) + 20 + 10*P.size; addRegard(rec, 12); shiftThreat(g, -5, `the Company drove the Cult out of ${P.name}`);
     D.raids.push({day, place: P.id, held: true});
     noteBeyond(g, {kind: 'cultraid', seed: hashSeed('cultraid', P.id, day), party: snapParty(g, party), lv: Math.max(1, Math.round(party.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/Math.max(1, party.length))), grade: Math.max(1, Math.min(8, gradeOfLevel(Math.max(1, Math.round(party.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/Math.max(1, party.length)))))), won: true, night: true, land: {region: P.region}, where: P.name, sub: `The Company holds ${P.name}`, line: `The Company drove the Cult out of ${P.name}.`});
-    feed(g, `The Ashen Cult fell on ${P.name} in the night, and the Company was there: the cultists were driven off${hurt && g.heroes[hurt].injuredUntil > g.clock ? `, ${hurt} hurt in the fighting` : ''}. ${P.name} will not forget it.`, {good: true});
+    feed(g, `The Ashen Cult fell on ${P.name} in the night, and the Company was there${watch ? ', with the watch from the tower the guild built beside it' : ''}: the cultists were driven off${hurt && g.heroes[hurt].injuredUntil > g.clock ? `, ${hurt} hurt in the fighting` : ''}. ${P.name} will not forget it.`, {good: true});
   } else {
     rec.price = Math.min(1.25, rec.price + .06); rec.regard = Math.max(-50, rec.regard - (rec.visits ? 3 : 0));
     D.raids.push({day, place: P.id, held: false}); afterRaid(g, P.id);
     { const wl = 6 + 6*(P.size || 1); noteBeyond(g, {kind: 'cultraid', seed: hashSeed('cultraid', P.id, day), party: townWatch(P.size, wl), lv: wl, grade: Math.max(1, Math.min(8, gradeOfLevel(wl))), won: false, night: true, land: {region: P.region}, where: P.name, sub: `The watch of ${P.name}`, line: `The Ashen Cult raided ${P.name}.`}); }      // it stays scorched until rebuilt (W2)
-    feed(g, `The Ashen Cult raided ${P.name}: stalls and roofs burned and the granary looted. Prices there are up, and the town will be weeks rebuilding unless someone pays to hurry it.`);
+    feed(g, workDone(g, P.id, 'gatehouse') ? `The Ashen Cult raided ${P.name}, but the gate the guild built was shut and held: only the houses outside the walls burned, and the town will be rebuilt in half the time.` : `The Ashen Cult raided ${P.name}: stalls and roofs burned and the granary looted. Prices there are up, and the town will be weeks rebuilding unless someone pays to hurry it.`);
     friendsRaided(g, P.id, t => feed(g, t));      // the heroes' friends there are hurt, and they hear of it (sim/friends.js, iq-m5-047)
   }
   if (D.raids.length > 20) D.raids.splice(0, D.raids.length - 20);

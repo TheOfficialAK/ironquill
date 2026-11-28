@@ -132,7 +132,7 @@ const curTown = () => townOf(hud.townPlace || 'town');
 /* the realm map draws a town's grown quarter from its built layout (src/world/grow.js grownOf): a lasting place whose
    works include a building heroes use, not yet laid out for its works as they stand, is built in the background about
    3 ms a frame while the map is open (the same staged builder as an arrival; kept for when the town is opened) */
-const growWarm = () => { if (hud.arriving) return false; for (const P of PLACES){ if (P.dyn) continue; const W = worksOf(guild, P.id); if (!W.some(w => WORK_KINDS[w.kind] && WORK_KINDS[w.kind].use)) continue;
+const growWarm = () => { if (hud.arriving) return false; for (const P of PLACES){ if (P.dyn) continue; const W = worksOf(guild, P.id); if (!W.some(w => WORK_KINDS[w.kind] && (WORK_KINDS[w.kind].use || WORK_KINDS[w.kind].grows))) continue;
     const k = worksKey(W); if (grownOf(P.id, k) !== undefined) continue; const c = towns.get(P.id); if (c && c.worksKey === k) continue;
     let b = building.get(P.id); if (!b || b.k !== k){ b = {k, B: CityMap.builder(P.id, W)}; building.set(P.id, b); } b.B.step(3); return true; } return false; };
 /* a town warmed before it is asked for (iq-m5-135, the readiness audit's gap C: a town's first open took 6 to 8 s here
@@ -945,7 +945,7 @@ function townsKept(){ const keep = new Set();
   if (warmS.for) keep.add(warmS.for); return keep; }
 function trimTowns(){ const keep = townsKept(); let n = 0;
   for (const id of [...towns.keys()]) if (!keep.has(id)){ towns.delete(id); n++; }
-  const growing = (id, b) => { const P = placeOf(id); return !!P && !P.dyn && grownOf(id, b.k) === undefined && worksOf(guild, id).some(w => WORK_KINDS[w.kind] && WORK_KINDS[w.kind].use); };      // (one growWarm is still laying out for the realm map is kept till done)
+  const growing = (id, b) => { const P = placeOf(id); return !!P && !P.dyn && grownOf(id, b.k) === undefined && worksOf(guild, id).some(w => WORK_KINDS[w.kind] && (WORK_KINDS[w.kind].use || WORK_KINDS[w.kind].grows)); };      // (one growWarm is still laying out for the realm map is kept till done)
   for (const [id, b] of [...building]) if (!keep.has(id) && !growing(id, b)) building.delete(id);
   warmS.warmed = warmS.warmed.filter(id => towns.has(id)); for (const id of Object.keys(warmS.done)) if (!towns.has(id)) delete warmS.done[id];
   MEMS.towns = (MEMS.towns || 0) + n; return n; }
