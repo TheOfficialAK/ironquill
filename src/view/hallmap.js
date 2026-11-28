@@ -339,7 +339,7 @@ export class HallMap {
       if (placed.length < ring.length*.75){ for (const o of placed){ PL.undo(o); for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) held.delete(yy*W + xx); } base = reach(); } }
     // banners before the great doors once the hall is kept, and at the gate as the guild grows
     if (c >= 2){ put('bannerpole', gx0 - 2, gfront, 0); put('bannerpole', gx0 + 5, gfront, 0); }
-    if (gate && c >= 3 && rk >= 2){ put('bannerpole', gate.x - 3, gate.y - 1, 0); put('bannerpole', gate.x + gate.w + 2, gate.y - 1, 0); }
+    if (gate && c >= 3 && rk >= 2){ put('bannerpole', gate.x + gate.w + 2, gate.y - 1, 0); }      /* the west post's pole gone: the guild's flag mast stands there (iq-m5-345) */
     // the Treasury's decor (Treasury II, H4, sim/livery.js; cosmetic): banners and lamps down the lanes, flower beds
     // along them and before the great hall, trophy cases in the trophy hall. Each beside a lane, never on it
     { const G0 = this.g, lanes = d.raid ? LANES.filter(([, , w, h]) => Math.max(w, h) >= 20) : [];
