@@ -101,7 +101,8 @@ export const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII',
 
 /* ---------------------------------------------------------------- guild rank */
 import { RANKS, rankIndex } from './ranks.js';
-import { stewardRift } from './rifts.js';      // Hollow Rifts (M6.5)      // (kept in their own small module for the start page, iq-m5-088)
+import { stewardRift } from './rifts.js';
+import { ashLean } from './ashcult.js';      // the Cult's web (iq-m5-346)      // Hollow Rifts (M6.5)      // (kept in their own small module for the start page, iq-m5-088)
 export { RANKS, rankIndex };
 /* renown for a finished contract */
 /* how renown grows with the grade (round 3, 28 Oct: rank S late in a three-month road, thresholds unchanged): g^1.35 then,
@@ -351,7 +352,7 @@ export function pickContract(g, partyLv, focus, from, salt){
   const T = (g.charter || {}).temperament || 'Steady', top = partyLv + ({Bold: 2, Steady: 0, Careful: -2})[T];
   let cands = SITES.filter(s => !blocked(g, s));
   if (!cands.length) return null;
-  { const purpose = s => (g.town && g.town.urgent && g.town.urgent.site === s.id) || patronFor(g, s.id), hrs = s => from ? Math.hypot(s.x - from[0], s.y - from[1]) / WALK_PX : 0;
+  { const purpose = s => (g.town && g.town.urgent && g.town.urgent.site === s.id) || patronFor(g, s.id) || ashLean(g, s).purpose, hrs = s => from ? Math.hypot(s.x - from[0], s.y - from[1]) / WALK_PX : 0;
     const low = s => siteLevel(g, s) < partyLv - STEWARD_PICK.below && !purpose(s), far = s => hrs(s) > STEWARD_PICK.reach && !purpose(s);
     const ok = cands.filter(s => !low(s) && !far(s)); if (ok.length) cands = ok; else { const ok2 = cands.filter(s => !low(s)); if (ok2.length) cands = ok2; } }
   const R = g.realm, r = rng(hashSeed('pick', (salt != null ? salt : g.clock) | 0, R.seed));      // salt: the hour the Company is ready to set out, so the Steward's choice can be named before it is made (company.js stewardPreview)
@@ -371,7 +372,7 @@ export function pickContract(g, partyLv, focus, from, salt){
     if (st.last && dayNo(g) - st.last < 1) sc -= 3;                                  // a change of scene
     if (from){ const w = cityWay(s.id), P = w && placeOf(w.place), at = P && NODES[P.node], dw = at && Math.hypot(at[0] - from[0], at[1] - from[1]) < 1 ? 0 : Infinity;      // (a city's own way in: no road at all from the city, SF1)
       sc -= .3 * Math.min(dw, Math.hypot(s.x - from[0], s.y - from[1])) / 95; }            // hours on the road: nearer work first (realism, 28 Oct)
-    sc += commLean(g, s).sc + RF.lean;      // a commission it would serve on the guild board, a pinned one more (sim/commissions.js, iq-m5-203)
+    sc += commLean(g, s).sc + RF.lean + ashLean(g, s).sc;      /* (the Cult's cells, a scheme's and a Herald's hold, sim/ashcult.js, iq-m5-346) */      // a commission it would serve on the guild board, a pinned one more (sim/commissions.js, iq-m5-203)
     sc += r()*1.5;
     if (!best || sc > best.sc) best = {s, sc};
   }

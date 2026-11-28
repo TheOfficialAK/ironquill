@@ -35,6 +35,7 @@ import { legAt, modeName, withNights, hourOfClock, planAround, journeyPlan } fro
 const hourOfDay = g => ((g.clock || 0) % DAY) / HOUR;
 import { directorRoster, championSpec, siteBosses, FAMILIES } from './monsters.js';
 import { tenantsOf } from './refill.js';
+import { ashCursed } from './ashcult.js';      // the Cult's web (iq-m5-346)
 import { taleFor } from './tales.js';
 import { offerMaster } from './forge.js';
 import { relicPower } from './relics.js';
@@ -101,6 +102,7 @@ export function contractOpts(g, site, entK, noHeat){
   if (quest && quest.kind === 'lair'){ const sp = lairBoss(site, {src: 'q' + quest.id, id: quest.id, boss: quest.boss}); if (sp) bosses.final = sp; }
   let ten = null;
   if (quest && quest.kind === 'relic') ros2 = directorRoster(g, Object.assign({}, site, {family: 'cultist'}), seed);
+  else if (!quest && ashCursed(g, site)) ros2 = directorRoster(g, Object.assign({}, site, {family: 'undead'}), seed);      // cursed by the Cult: the ashen dead walk its floors under its own master (sim/ashcult.js, iq-m5-346)
   else if (!quest){ ten = tenantsOf(g, site); if (ten) ros2 = directorRoster(g, Object.assign({}, site, {family: ten}), seed); }      // new tenants walk its floors under its own master (sim/refill.js, iq-m5-188; a quest's own dungeon keeps its roster)
   const HT = isRift(site) && !quest ? riftHeat(site) : !noHeat && !quest && T && T.site === site.id && T.kind === 'contract' && T.heat && T.heat.n ? {n: T.heat.n, mods: T.heat.mods.slice()} : null;      // (a Hollow Rift carries its own conditions as its Heat, whoever goes in, and never the dial's on top: sim/rifts.js)      // the Company's Heat (sim/heat.js): never a squad's, never a quest's
   return {counsel: !!(T0 && T0.site === site.id && T0.counsel) || undefined, level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: NF, big: big || 0, grand: grandOf(site), finalBoss: bosses.final ? bosses.final.kind : G.final, quest, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,

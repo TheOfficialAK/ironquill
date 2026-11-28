@@ -12,6 +12,7 @@ import { addRep, HOUSES, titleOn } from './houses.js';
 import { relicPower } from './relics.js';
 import { trePay } from './treasury.js';
 import { priceScale } from './town.js';
+import { ashPush } from './ashcult.js';      // the Cult's web (iq-m5-346)
 
 export const CULT = {name: 'the Ashen Cult', cols: ['#3a0e0e', '#ff7a3a']};
 export const CULT_AT = {roads: 40, prices: 70, gathers: 90, assault: 100};
@@ -41,7 +42,7 @@ export function cultDay(g){
   // the guild's renown draws the Cult's eye: slow while the guild is small, faster as it rises
   // the crusade fund pushes it back instead (iq-m5-327, the user: "the name itself means" it should): a fall each day while it holds gold
   if (crusadeOn(g)) shiftThreat(g, -crusadeFall(g), 'crusade');
-  else { const rise = 1.2 + .35*rankIndex(R.rank) + .5*stirring - rivalWork; shiftThreat(g, rise > 0 ? rise*(1 - relicPower(g, 'cult'))*(titleOn(g, 'morrandt') ? .9 : 1) : rise, 'day'); }      // (and the Shield of Morrandt's voice at the war council, Treasury II)      // and the crusade fund slows it (below)      // the Cinderfield Brand slows it
+  else { const rise = 1.2 + .35*rankIndex(R.rank) + .5*stirring - rivalWork + ashPush(g);      /* (the Cult's cells left to grow push it a little faster, sim/ashcult.js, iq-m5-346) */ shiftThreat(g, rise > 0 ? rise*(1 - relicPower(g, 'cult'))*(titleOn(g, 'morrandt') ? .9 : 1) : rise, 'day'); }      // (and the Shield of Morrandt's voice at the war council, Treasury II)      // and the crusade fund slows it (below)      // the Cinderfield Brand slows it
   C.log.push({day, t: C.threat}); if (C.log.length > 30) C.log.shift();
   // at the top of the meter the assault is planned (it waits out any raid already coming and the guild's protection)
   const RD = R.raids; if (C.threat >= CULT_AT.assault && RD && !RD.plan && !RD.live && (g.clock || 0) >= (RD.protectUntil || 0)){

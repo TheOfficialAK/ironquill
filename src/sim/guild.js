@@ -52,7 +52,8 @@ import { companyAway, packGear, gemsFound, relicFound } from './pack.js';
 import { awayNames } from './company.js';
 import { qdSettle } from './questdungeons.js';
 import { heatSettle } from './heat.js';
-import { riftSettle } from './rifts.js';      // Hollow Rifts (M6.5)
+import { riftSettle } from './rifts.js';
+import { ashSettle } from './ashcult.js';      // the Cult's web (iq-m5-346)      // Hollow Rifts (M6.5)
 import { loyalSettle } from './loyalty.js';      // loyalty (M6.6)
 import { graidSettle, alliesSettle } from './guildraid.js';
 import { jointDone } from './waitroom.js';
@@ -236,6 +237,7 @@ export function settle(g, run){
   const forCo = run.squadName ? squadFindsHome(g, run) : [];      // a squad's find that beats a Company member's piece comes home for them first (iq-m5-324b)
   if (run.squadName && run.poolK != null && run.poolK < 1){ run.items = run.items.filter((it, i) => poolKeeps((run.seed >>> 0) + 7919*(i + 1), run.poolK)); if (R.gems) R.gems = R.gems.filter((gm, i) => poolKeeps((run.seed >>> 0) + 104729*(i + 1), run.poolK)); }
   riftSettle(g, run, {siteById, makeItem, capRarity, powerCap, kindFor, fameRift, riftRelic, relicFound, gainRelic, riftCurio, findCurioId, markDeed});      // (the Rifts' relics, curios, deeds and record, CG2)
+  ashSettle(g, run);      // a Cult cell broken, a Herald's hold taken, a curse lifted (sim/ashcult.js, iq-m5-346)
   graidSettle(g, run);      // a guild raid's record and the week's mark (sim/guildraid.js, M6.5)
   if (AL && !run.squadName) alliesSettle(g, run, jointDone);      // a joint run shared, the guilds beside the Company remember it (iq-m5-330b)
   adaptSettle(g, run);      // the families the Company keeps beating the same way learn from it (sim/adapt.js, M6.5)
