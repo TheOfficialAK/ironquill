@@ -4044,6 +4044,8 @@ const SCENE_FOE = {
   lurkfry: {mon: {fam: 'lurker', look: 'fry', role: 'skirmisher', el: 'physical'}, hp: 2, dmg: .8, name: 'Snapper fry'},
   // the King's Lists: a champion on the heralds' board (a rival guild's hero or a knight of the city), in single combat
   champion: {kinds: ['r_knight'], hp: 2, dmg: 1.15, name: null},
+  // the Guild Tourney (iq-m5-344): one of another guild's four, by its own calling and level, yielding when beaten
+  tourneyer: {kinds: ['r_knight'], hp: 1, dmg: 1, name: null},
   // the creatures of the local legends, one for each region (sim/legends.js names each its own)
   blackdog: {mon: {fam: 'undead', look: 'hound', role: 'brute', el: 'shadow'}, hp: 13, dmg: 4.2, name: 'The black dog', big: 1.45},
   greyboar: {mon: {fam: 'beast', look: 'boar', role: 'brute', el: 'physical'}, hp: 13, dmg: 4.2, name: 'The grey boar', big: 1.5},
@@ -4159,16 +4161,18 @@ export function newScene(o){
         f = spawnFoe(run, 'mon', at[0], at[1], 0, {k, scale: 1}); f.m = m; f.rank = 'normal'; f.affixes = []; f.layers = F.layers || (F.mon.look === 'bear' ? ['mq_beast_bear'] : layersFor(m)); f.role = m.role; f.name = g.name || F.name; if (F.mon.look === 'bear') f.big = 1.4;
         if (F.big) f.big = F.big; if (F.tint) f.tint = F.tint; else if (m.el !== 'physical' && ELEMENT[m.el]) f.tint = ELEMENT[m.el].tint; }
       else { const kind = g.cls ? RAIDER[g.cls] || 'r_knight' : F.kinds[i % F.kinds.length], K = FOES[kind], cls = g.cls || kind.slice(2),      // (a champion of a new calling fights as its kin, iq-m5-066)
-           lv = Math.max(1, run.level - (g.kind === 'highwayman' || g.kind === 'champion' ? 0 : 2));
+           lv = g.lv ? Math.max(1, g.lv) : Math.max(1, run.level - (g.kind === 'highwayman' || g.kind === 'champion' ? 0 : 2));      /* (g.lv: a hero at their own level, the Guild Tourney's, iq-m5-344) */
         const k = Object.assign({}, K, {hp: Math.round(K.hp*F.hp*levelFactor(lv, run.level)), dmg: [K.dmg[0]*F.dmg, K.dmg[1]*F.dmg], name: g.name || F.name || ((o.vars || {}).rival || 'Rival')});
         if (K.heal) k.heal = [K.heal[0]*F.dmg, K.heal[1]*F.dmg];
         f = spawnFoe(run, kind, at[0], at[1], 0, {k, scale: 1}); f.cls = cls; f.lv = lv; f.gear = starterKit(rng(hashSeed(seed, 'foekit', g.kind, i)), cls, lv); f.name = k.name;
         if (F.cult){ f.layers = layersFor({fam: 'cultist', look: i % 2 ? 'red' : 'black', role: {knight: 'brute', ranger: 'archer', mage: 'caster', cleric: 'healer'}[cls] || 'brute', el: 'fire', head: i % 2}); f.tint = ELEMENT.fire.tint; }
-        if (g.kind === 'rival' || (g.kind === 'champion' && g.banner)) f.banner = g.banner || (o.vars || {}).rivalCols || null; }
+        if (g.kind === 'rival' || ((g.kind === 'champion' || g.kind === 'tourneyer') && g.banner)) f.banner = g.banner || (o.vars || {}).rivalCols || null;
+        if (g.spare) f.spare = true; if (g.k) f.tk = g.k; }      /* (spare: beaten to a knee, never killed; k: their strength against the Company's, read after the match below, iq-m5-344) */
       f.sceneKind = g.kind; f.hidden = !g.at; f.asleep = !!g.asleep; f.aware = false; f.facing = -1;
       if (F.beast || g.beast) beastDress(run, f, F.beast || g.beast, g.bo); } }
   // like a boss, a scene's foes are matched to the Company: their health to how hard it hits, their blows to what it can take
-  const P = partyStrength(run); if (!o.noMatch) for (const f of run.foes){ f.maxHp = f.hp = Math.round(f.hp*P.off); f.scale = (f.scale || 1)*P.def; }      // (a great beast's hunt is fought at the beast's own strength, iq-m5-277)
+  const P = partyStrength(run); if (!o.noMatch) for (const f of run.foes){ f.maxHp = f.hp = Math.round(f.hp*P.off); f.scale = (f.scale || 1)*P.def; }
+  for (const f of run.foes) if (f.tk){ f.maxHp = f.hp = Math.round(f.hp*f.tk); f.scale = (f.scale || 1)*Math.sqrt(f.tk); }      // a tourney's four: matched, then as much stronger or weaker as their heroes are (iq-m5-344)      // (a great beast's hunt is fought at the beast's own strength, iq-m5-277)
   // in single combat the foe is matched to the one who steps up, not to the Company
   if (beats.some(b => b[0] === 'duel') && run.foes[0]){ const hero = sceneWho(run, 'hero'), f = run.foes[0], off = Math.max(.5, Math.pow(heroOffense(run, hero), 1.35)), def = Math.max(.5, Math.pow(heroDefense(run, hero), 1.1));
     f.maxHp = f.hp = Math.round(f.hp/P.off*off*(hero && hero.cls === 'cleric' ? DUEL_HEALER : 1)); f.scale = f.scale/P.def*def;      // (a cleric's blows are fewer than its strength says: its bout as long as a fighter's, iq-m5-116)

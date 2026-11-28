@@ -13,6 +13,7 @@
    with loanAt). Kinds: 'rival' (sim/rivals.js answerRequest); written so another lender (a noble house) can use it.
    State g.realm.loans: [{id, name, kind, from, guild, col, site, gold, phase, start, end, path, jobEnd, res, seed}];
    g.realm.loanLog keeps the last few. Called hourly from basesHour (sim/camps.js). Deterministic: no Math.random. */
+import { tourneyLoanHour, tourneyLoanLine, tourneyLoanWhere } from './tourney.js';      // the Guild Tourney's four (iq-m5-344)
 import { whole } from './numfmt.js';
 import { noteBack } from './backs.js';
 import { DAY, HOUR, dayNo, siteById, xpNeed, gainXp } from './realm.js';
@@ -70,6 +71,7 @@ export function loansHour(g){
   for (const q of L.slice()){ const h = g.heroes[q.name]; if (!h){ L.splice(L.indexOf(q), 1); continue; }
     if (q.kind === 'finder'){ runHour(g, q); continue; }      // a whole run with another guild (sim/finder.js)
     if (q.kind === 'together'){ roomLoanHour(g, q); continue; }      // a hunt of several guilds (sim/waitroom.js)
+    if (q.kind === 'tourney'){ tourneyLoanHour(g, q); continue; }      // the ride to the Guild Tourney (sim/tourney.js, iq-m5-344)
     if (q.phase === 'out' && g.clock >= q.end){
       q.phase = 'job'; q.path = null; q.res = settleJob(g, q); q.start = g.clock; q.jobEnd = g.clock + q.res.jobH*HOUR;
       const R = g.realm, riv = ((R.rivals && R.rivals.list) || []).find(z => z.id === q.from);
@@ -101,9 +103,9 @@ export function loanAt(g, q){
   const f = {phase: 'road', path: q.path, start: q.start, end: q.end, from: q.phase === 'out' ? (q.home || 'hall') : q.site, to: q.phase === 'out' ? q.site : (q.to || 'hall')};
   return {pt: rejoinPt(g, f), mode: rejoinCamped(g, f) ? 'camp' : 'road', q}; }
 /* a line for the hero lists and the map's card */
-export function loanLine(g, q){ if (q.kind === 'finder') return runLine(g, q); if (q.kind === 'together') return roomLoanLine(g, q); const hrs = Math.max(1, Math.round(((q.phase === 'job' ? q.jobEnd : q.end) - g.clock)/HOUR)), A = loanAt(g, q);
+export function loanLine(g, q){ if (q.kind === 'finder') return runLine(g, q); if (q.kind === 'tourney') return tourneyLoanLine(g, q); if (q.kind === 'together') return roomLoanLine(g, q); const hrs = Math.max(1, Math.round(((q.phase === 'job' ? q.jobEnd : q.end) - g.clock)/HOUR)), A = loanAt(g, q);
   if (q.phase === 'out') return `${A.mode === 'camp' ? 'Camped by the road on the way' : 'On the way'} to ${siteName(q.site)} to fight beside ${q.guild} (${hrs} h)`;
   if (q.phase === 'job') return `At ${siteName(q.site)} with ${q.guild}, a day's work (about ${hrs} h left)`;
   return `${A.mode === 'camp' ? 'Camped by the road on the way' : 'On the way'} home from ${q.guild}'s day at ${siteName(q.site)} (${hrs} h)`; }
 /* the word for the Heroes list's place column */
-export const loanWhere = (g, q) => q.kind === 'together' ? (q.phase === 'wait' ? 'AT A HUNT' : loanAt(g, q).mode === 'camp' ? 'TO A HUNT: CAMPED BY THE ROAD' : q.phase === 'back' ? 'HOME FROM A HUNT' : 'TO A HUNT: ON THE ROAD') : q.kind === 'finder' ? (q.phase === 'job' ? 'ON A RUN: IN ' + siteName(q.site).toUpperCase() : q.phase === 'wait' ? 'ON A RUN: AT ' + siteName(q.site).toUpperCase() : loanAt(g, q).mode === 'camp' ? 'ON A RUN: CAMPED BY THE ROAD' : 'ON A RUN: ON THE ROAD') : q.phase === 'job' ? 'LENT: AT ' + siteName(q.site).toUpperCase() : loanAt(g, q).mode === 'camp' ? 'LENT: CAMPED BY THE ROAD' : 'LENT: ON THE ROAD';
+export const loanWhere = (g, q) => q.kind === 'tourney' ? tourneyLoanWhere(g, q) : q.kind === 'together' ? (q.phase === 'wait' ? 'AT A HUNT' : loanAt(g, q).mode === 'camp' ? 'TO A HUNT: CAMPED BY THE ROAD' : q.phase === 'back' ? 'HOME FROM A HUNT' : 'TO A HUNT: ON THE ROAD') : q.kind === 'finder' ? (q.phase === 'job' ? 'ON A RUN: IN ' + siteName(q.site).toUpperCase() : q.phase === 'wait' ? 'ON A RUN: AT ' + siteName(q.site).toUpperCase() : loanAt(g, q).mode === 'camp' ? 'ON A RUN: CAMPED BY THE ROAD' : 'ON A RUN: ON THE ROAD') : q.phase === 'job' ? 'LENT: AT ' + siteName(q.site).toUpperCase() : loanAt(g, q).mode === 'camp' ? 'LENT: CAMPED BY THE ROAD' : 'LENT: ON THE ROAD';

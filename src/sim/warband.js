@@ -162,6 +162,11 @@ function writeReport(g, q, S){
   Object.assign(S, {ready: true, day: dayNo(g), seen: t, truth, said, off, src: war ? 'the War Room\'s scouts' : 'the scouts'});
   return S;
 }
+/* a SWORN ally's riders' report on a rival's hall (iq-m5-344, 9A; sim/allyasks.js): fresh and true, free, as the scouts'
+   report is kept (W.scouts), its source their riders */
+export function allyReport(g, q, by){ const W = fixWar(g), t = g.clock || 0, Wt = watchOf(q, t), out = outAt(q, t);
+  const truth = {home: Wt.home, post: Wt.post, fight: Wt.fight.length, out: out.length, back: out.length ? q.trip.end : null, site: out.length ? q.trip.site : null, vault: rivalExposed(q), hall: hallTier(q), size: q.heroes.length, best: Math.round(topLv(q))};
+  return (W.scouts[q.id] = {sent: t, at: t, by: 'ally', ready: true, day: dayNo(g), seen: t, truth, said: Object.assign({}, truth), off: null, src: `${by}'s riders`}); }
 /* a report in words, as the scouts tell it (never saying whether it is right) */
 export function reportLines(g, q, S){
   if (!S) return ['No scouts have been to their hall. SEND SCOUTS to learn who is home and what the vault may hold.'];

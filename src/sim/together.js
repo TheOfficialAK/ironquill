@@ -43,6 +43,7 @@ import { noteRecord } from './warband.js';
 import { cultThreat } from './cult.js';
 import { whole } from './numfmt.js';
 import { stewardCallsHour } from './callboard.js';      // the Steward answering calls under the Charter's CALLS (iq-m5-337a)
+import { isAsk, answerAsk, askWould, askCardWords, asksDay, asksHour } from './allyasks.js';      // asks between allies by the pact's warmth (iq-m5-344, 9A)
 
 export const TOG = {
   rank: {pact: 'D', joint: 'C', team: 'C', coal: 'A'},
@@ -156,22 +157,29 @@ export function togetherDay(g){
   callDay(g, day);
   openCallDay(g, day);
   coalDay(g, day);
+  asksDay(g, day);      // an ally's ask by the pact's warmth, on a stream of its own after every other call (iq-m5-344)
 }
 /* once an hour: an offer or a call lapsing, the Cult's night falling on the town held, a caravan's call going stale */
 export function togetherHour(g){
   const R = R_(g); if (!R || !R.together) return; const T = fixTogether(g), t = g.clock || 0;
   offerHour(g);
-  for (const C of T.calls.slice()){ if (C.answer || t < C.until) continue; C.answer = 'lapsed'; T.calls.splice(T.calls.indexOf(C), 1);
+  for (const C of T.calls.slice()){ if (C.answer || t < C.until) continue;
+    if (isAsk(C)){ const S = askWould(g, C), why = answerCall(g, C.n, S.yes, 'steward');      /* an ask left unanswered: the Steward answers it by the Charter, never letting it lapse (iq-m5-344) */
+      T.said = (T.said || []).concat([{n: C.n, k: C.k, name: C.name, yes: S.yes && !why, why: why || S.why, day: dayNo(g), at: t}]).slice(-8);
+      feed(g, `Nobody answered ${poss(C.name)} ask (${CALL_WORD[C.k]}), so the Steward did: ${S.yes && !why ? 'yes' : 'no'}, as ${why ? why.replace(/\.$/, '').toLowerCase() : S.why}.`, {rival: C.id, col: col(rivalById(g, C.id))}); continue; }
+    C.answer = 'lapsed'; T.calls.splice(T.calls.indexOf(C), 1);
     noteRecent(g, {k: 'call', key: 'call:' + C.n, title: `A call from ${C.name}`, text: `${C.name} called on the «G»: ${CALL_WORD[C.k]}.`, ans: 'NO ANSWER: IT LAPSED', by: null, no: true, ref: {C: Object.assign({}, C)}});      /* RECENT (iq-m5-334z) */
     declined(g, C.id, `Their call (${CALL_WORD[C.k]}) went unanswered.`, true);
     const q = rivalById(g, C.id); feed(g, `${poss(C.name)} call goes unanswered: ${CALL_WORD[C.k]}.`, {rival: C.id, col: col(q)});
     if (C.k === 'hold') T.cult = {place: C.place, day: C.day, id: C.id, by: 'ally'}; }      // they hold it alone
   if (T.caravan && t > T.caravan.until && !T.caravan.set){ T.caravan = null; }
   stewardCallsHour(g, T, answerCall, CALL_WORD);
+  asksHour(g);
 }
 
 /* ------------------------------------------------------------------ an ally's calls */
-export const CALL_WORD = {hold: 'a town to hold against the Cult', caravan: 'a caravan to escort together'};
+export const CALL_WORD = {hold: 'a town to hold against the Cult', caravan: 'a caravan to escort together',
+  lend: 'a hero lent for a day', borrow: 'a hero of theirs at the hall for a day', trade: 'a trade at fair prices', train: 'a week training together', camp: 'a forward camp shared', scout: 'a scouting report on a rival', ball: 'the next Guild Ball together'};      // (an ally's asks, iq-m5-344, sim/allyasks.js)
 const restingAt = g => { const T = R_(g).trip; return T && T.phase === 'home' && !T.hunt ? (T.place || 'hall') : null; };
 function callDay(g, day){
   const T = fixTogether(g); if (!T.pacts.length || T.calls.length || day < (T.next || 0) || !togetherOpen(g, 'team')) return;
@@ -204,12 +212,13 @@ function makeCall(g, q, r, open){ const T = fixTogether(g), at = restingAt(g), t
 export const openCall = g => ((T_(g) || {}).calls || []).find(C => !C.answer) || null;
 /* your answer to a call (the card): yes goes, no declines. Returns null or why not */
 export function answerCall(g, n, yes, by){ const T0 = fixTogether(g), C0 = T0.calls.find(c => c.n === n && !c.answer), P0 = C0 && pactOf(g, C0.id), w0 = P0 ? P0.warm : null, cool0 = P0 ? P0.cool : undefined, cult0 = T0.cult ? Object.assign({}, T0.cult) : null, words0 = C0 ? callWords(g) : null;
-  const why = answerCall0(g, n, yes);      /* RECENT (iq-m5-334z): a NOT THIS TIME may be taken up again while the call stands */
+  const why = answerCall0(g, n, yes, by);      /* RECENT (iq-m5-334z): a NOT THIS TIME may be taken up again while the call stands */
   if (C0) noteRecent(g, {k: 'call', key: 'call:' + C0.n, title: words0 && words0.C === C0 ? words0.title : `A call from ${C0.name}`, text: words0 && words0.C === C0 ? words0.text : `${C0.name} called on the «G»: ${CALL_WORD[C0.k]}.`,
     ans: yes ? 'ANSWER THE CALL' : 'NOT THIS TIME', by: by || 'you', no: !yes, ref: {C: Object.assign({}, C0, {answer: null}), warm: P0 ? P0.warm - w0 : 0, cool: cool0 === undefined ? null : cool0, cult: cult0, cultSet: !yes && C0.k === 'hold'}});
   return why; }
-function answerCall0(g, n, yes){
+function answerCall0(g, n, yes, by){
   const T = fixTogether(g), C = T.calls.find(c => c.n === n && !c.answer); if (!C) return 'That call has passed.';
+  if (isAsk(C)){ C.answer = yes ? 'yes' : 'no'; T.calls.splice(T.calls.indexOf(C), 1); return answerAsk(g, C, yes, by); }      // an ally's ask (iq-m5-344)
   const q = rivalById(g, C.id); C.answer = yes ? 'yes' : 'no'; T.calls.splice(T.calls.indexOf(C), 1);
   if (!yes){ declined(g, C.id, `The «G» would not answer their call (${CALL_WORD[C.k]}).`, false); feed(g, `The «G» sends ${C.name} its regrets: it cannot answer this call.`, {rival: C.id, col: col(q)});
     if (C.k === 'hold') T.cult = {place: C.place, day: C.day, id: C.id, by: 'ally'}; return null; }
@@ -328,7 +337,7 @@ export function offerWords(g){ const T = T_(g), O = T && T.offer; if (!O) return
   const hrs = Math.max(1, Math.round((O.until - (g.clock || 0))/HOUR));
   return {title: 'A PACT OFFERED', text: `${q.name} (rank ${q.rank || 'F'}, about level ${Math.round(avgLv(q) || 1)}, ${q.heroes.length} heroes) would swear a pact with the «G»: each answers the other's calls. Their offer stands ${hrs} more hours.`, full: pacts(g).length >= TOG.max, q}; }
 /* C a call of the list (else the first open), or {ally: true} for the card: an ally's only (iq-m5-337a) */
-export function callWords(g, C0){ const C = C0 && C0.n != null ? C0 : C0 && C0.ally ? ((T_(g) || {}).calls || []).find(c => !c.answer && !c.open) : openCall(g); if (!C) return null; const q = rivalById(g, C.id), P = placeById(C.place || C.to), hrs = Math.max(1, Math.round((C.until - (g.clock || 0))/HOUR));
+export function callWords(g, C0){ const C = C0 && C0.n != null ? C0 : C0 && C0.ally ? ((T_(g) || {}).calls || []).find(c => !c.answer && !c.open) : openCall(g); if (!C) return null; if (isAsk(C)) return askCardWords(g, C); const q = rivalById(g, C.id), P = placeById(C.place || C.to), hrs = Math.max(1, Math.round((C.until - (g.clock || 0))/HOUR));
   const who = C.open ? 'A GUILD CALLS' : 'AN ALLY CALLS';
   return {C, title: C.k === 'hold' ? `${who}: HOLD THE TOWN` : `${who}: THE CARAVAN`,
     text: C.k === 'hold' ? `The Ashen Cult will fall on ${P ? P.name : 'a town'} within two nights, say ${poss(C.name)} scouts, and they ask the «G» to hold it with them. The Company is about ${C.hours} hours away. The call waits ${hrs} hours.`

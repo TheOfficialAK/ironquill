@@ -12,6 +12,8 @@
    and read by the hourly step, so the hour plays the same however the answer came. Nothing here rolls dice.
    The overlap rule (no overlap with the hall or the Treasury's chapter houses) is the BASES table below: the hall alone
    holds the vault, the forge, the rooms and the raids; a camp is never set where a chapter house stands. */
+import { tourneyHour } from './tourney.js';      // the Guild Tourney (iq-m5-344)
+import { campShareK } from './allyasks.js';      // a shared forward camp (iq-m5-344)
 import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { whole } from './numfmt.js';
 import { stressHour } from './stress.js';
@@ -69,6 +71,8 @@ export const hoursFromHall = (g, placeId) => Math.round(pathLen(pathBetween('hal
 /* what a camp costs here: {setup, daily} */
 export function campCost(g, placeId){ const P = placeById(placeId) || {kind: 'town'}, k = (KIND_K[P.kind] || 1) * priceScale(g);
   const fr = stepAt(g, placeId) >= 2 ? .8 : 1;      // among Friends, the town helps: a fifth off the setting up (sim/places.js)
+  const sh = campShareK(g);      // a forward camp shared with a SWORN ally: set up free, kept at half (iq-m5-344, sim/allyasks.js)
+  if (sh) return {setup: Math.round(Math.max(CAMP_TUNE.minSetup, Math.round(CAMP_TUNE.setup * k * 10 * fr))*sh.setup), daily: Math.max(1, Math.round(Math.max(CAMP_TUNE.minDaily, Math.round(CAMP_TUNE.daily * k * 10))*sh.daily)), shared: true};
   return {setup: Math.max(CAMP_TUNE.minSetup, Math.round(CAMP_TUNE.setup * k * 10 * fr)), daily: Math.max(CAMP_TUNE.minDaily, Math.round(CAMP_TUNE.daily * k * 10))}; }
 /* may a camp stand at this place at all (major, far, no chapter house) */
 export function campFits(g, placeId){
@@ -215,7 +219,7 @@ export function basesHour(g){
   householdHour(g);      // the household: helpers walking in, errands, the healers' aides (sim/household.js)
   epicHour(g);      // epic journeys: word of them, Osric's TAKE IT ON card, the way to the trailhead (sim/epic.js, iq-m5-187)
   beastsHour(g);      // the great beasts: the hunt's card, the Steward's answer when you are away (sim/beasts.js, iq-m5-277)
-  togetherHour(g); roomHour(g); stewardRoomHour(g);      // pacts, allies' calls and the waiting room's listings setting out (iq-m5-291)
+  togetherHour(g); roomHour(g); stewardRoomHour(g); tourneyHour(g);      /* (the Guild Tourney's bouts at their hour, iq-m5-344) */      // pacts, allies' calls and the waiting room's listings setting out (iq-m5-291)
   treasuryHour(g);      // the Treasury: scar care at the temples, the auction's sale, the Games (sim/treasuryhub.js)
   reconcile(g);      // the ledger's balance is the gold in the coffers (sim/ledger.js)
 }

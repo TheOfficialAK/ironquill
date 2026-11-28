@@ -5,6 +5,7 @@
    The houses take turns holding a Guild Ball in Greywater's square every ten days or so, and the town holds a Harvest
    Fair now and then: rival guilds come, the guild's heroes at home go, and what happens there (dances, quarrels,
    introductions) is told in the feed. The town map shows them. Everything is seeded from the hall clock. */
+import { allyAtBall } from './allyasks.js';      // an ally at the Guild Ball (iq-m5-344)
 import { whole } from './numfmt.js';
 import { anyCls } from './classes.js';
 import { rng, hashSeed } from './rng.js';
@@ -83,6 +84,7 @@ export function housesHour(g, away){
       if (rv.length){ const q = r.pick(rv), n = r.pick(went); q.stand = Math.min(100, q.stand + 5); lines.push(`${n} danced with a ${anyCls(r)} of ${q.name}, who think the better of the guild for it`); }
       if (rv.length > 1 && r() < .35){ const q = r.pick(rv); q.stand = Math.max(-100, q.stand - 6); lines.push(`words were had with ${q.name} over an old contract`); }
       if (went.length > 1){ const [a, b] = r.shuffle(went.slice()); lines.push(`${a} and ${b} sat up talking until the lamps burned out`); }
+      { const al = allyAtBall(g, E, went); if (al) lines.push(al); }      // a SWORN ally beside the guild at the ball (iq-m5-344; no dice)
       feed(g, `At the ${HOUSES[E.host].name.replace('House ', '')} Ball: ${lines.join('; ')}.`, {good: true, col: HOUSES[E.host].cols[0]});
       if (r() < .3 && !H.patron[E.host] && H.rep[E.host] >= 100){ const cands = SITES.filter(s => HOUSES[E.host].band.includes(s.grade) && !blocked(g, s)); if (cands.length){ const s = r.pick(cands); H.patron[E.host] = {site: s.id, until: g.clock + 3*DAY, posted: dayNo(g)}; feed(g, `Before the night was out, ${HOUSES[E.host].name} asked the guild to clear ${s.name} within three days.`, {col: HOUSES[E.host].cols[0]}); } }
     } else {
