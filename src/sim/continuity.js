@@ -88,6 +88,7 @@ export const snapshot = g => { const where = whereAll(g); return {unfit: packUnf
 
 /* the breaks in the story between the snapshot before (or null) and now: [{k, who, text}] */
 import { beastFaults } from './beasts.js';
+import { ashFaults } from './ashcult.js';      // the Cult's web (iq-m5-346)
 export function continuity(g, prev){
   const out = [], add = (k, who, text) => out.push({k, who, text, day: dayNo(g), hour: Math.floor(((g.clock || 0) % DAY)/HOUR)});
   const W = whereAll(g), T = g.realm && g.realm.trip;
@@ -95,6 +96,7 @@ export function continuity(g, prev){
     if (w.ghost) add('ghost', n.slice(1), `${n.slice(1)} is with ${w.with} but is not a hero of the guild`);
     if (w.dup) add('double', n, `${n} is with ${w.with} and with ${w.dup.join(', ')} at once`);
   }
+  for (const t of ashFaults(g)) add('cult', null, t);      // the Cult's web: no scheme past its time, a fallen Herald's cells gone (sim/ashcult.js, iq-m5-346)
   for (const t of beastFaults(g)) add('beast', null, t);      // a great beast never vanishes, nor two roam at once (sim/beasts.js, iq-m5-277)
   for (const f of epicFaults(g)) add('epic', 'the Company', f);      // an epic journey's state (sim/epic.js, iq-m5-187)
   for (const f of makersFaults(g)) add('makers', null, f);      // the makers' pieces sold and the leaf-runes cut (sim/makers.js)

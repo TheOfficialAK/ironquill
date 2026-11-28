@@ -52,8 +52,8 @@ import { companyAway, packGear, gemsFound, relicFound } from './pack.js';
 import { awayNames } from './company.js';
 import { qdSettle } from './questdungeons.js';
 import { heatSettle } from './heat.js';
-import { riftSettle } from './rifts.js';
-import { ashSettle } from './ashcult.js';      // the Cult's web (iq-m5-346)      // Hollow Rifts (M6.5)
+import { riftSettle } from './rifts.js';      // Hollow Rifts (M6.5)
+import { ashSettle } from './ashcult.js';      // the Cult's web (iq-m5-346)
 import { loyalSettle } from './loyalty.js';      // loyalty (M6.6)
 import { graidSettle, alliesSettle } from './guildraid.js';
 import { jointDone } from './waitroom.js';

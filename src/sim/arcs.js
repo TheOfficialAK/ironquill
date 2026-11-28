@@ -19,8 +19,8 @@ import { dayNo, siteById, rankIndex, GRADES, SITES } from './realm.js';
 import { placeById } from './world.js';
 import { addRegard } from './places.js';
 import { addRep, HOUSES } from './houses.js';
-import { shiftThreat, crusadeOn, CRUSADE } from './cult.js';
-import { heraldsDown } from './ashcult.js';      // the Cult's web (iq-m5-346)      // (the crusade fund's spies bring the Cult's tale on sooner)
+import { shiftThreat, crusadeOn, CRUSADE } from './cult.js';      // (the crusade fund's spies bring the Cult's tale on sooner)
+import { heraldsDown } from './ashcult.js';      // the Cult's web (iq-m5-346)
 import { move } from './ledger.js';
 import { openQD, qdLive, qdReady, qdFetch, qdJournal, onAdvance } from './questdungeons.js';
 
@@ -229,7 +229,7 @@ export const ARCS = [
     reward: {gold: 1200, renown: 15}, end: 'The Tallow-gold debt is paid.'},
 
   // ---------------------------------------------------------------- the Cult, a rival, the Company's own
-  {id: 'cult_preacher', kind: 'cult', title: 'The Ash Preacher', region: null, gr: 4, when: g => ((g.realm.cult || {}).threat || 0) >= (crusadeOn(g) ? CRUSADE.preacher : 50) || ((((g.realm.cult || {}).fund) || {}).days || 0) >= CRUSADE.preacherDays || heraldsDown(g) >= 3,      /* (or once the Cult's three Heralds are fallen, sim/ashcult.js, iq-m5-346) */      /* (or after a fortnight of crusade in all, whatever the meter reads: the spies find him; the user, 21 Nov) */ steps: [
+  {id: 'cult_preacher', kind: 'cult', title: 'The Ash Preacher', region: null, gr: 4, when: g => ((g.realm.cult || {}).threat || 0) >= (crusadeOn(g) ? CRUSADE.preacher : 50) || ((((g.realm.cult || {}).fund) || {}).days || 0) >= CRUSADE.preacherDays || heraldsDown(g) >= 3,      /* (or after a fortnight of crusade in all, whatever the meter reads: the spies find him; the user, 21 Nov; or once the Cult's three Heralds are fallen, sim/ashcult.js, iq-m5-346) */ steps: [
     V('town', 'The Ash Preacher has been seen in Greywater\'s lanes. Go and find out where he sleeps.', 'In Greywater a beggar points the Company to a door in the lanes with ash on its step.'),
     RD(null, 'Follow the preacher\'s trail out of town.', 'On the road {hero} finds the preacher\'s trail: ash handprints on every milestone, pointing east.'),
     C('sixthdawn', 'Corner the Ash Preacher in the Sixth Dawn Sepulchre.', 'The Ash Preacher is cornered in the Sixth Dawn Sepulchre and preaches no more.', {cult: -15},

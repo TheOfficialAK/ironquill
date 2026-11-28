@@ -101,8 +101,8 @@ export const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII',
 
 /* ---------------------------------------------------------------- guild rank */
 import { RANKS, rankIndex } from './ranks.js';
-import { stewardRift } from './rifts.js';
-import { ashLean } from './ashcult.js';      // the Cult's web (iq-m5-346)      // Hollow Rifts (M6.5)      // (kept in their own small module for the start page, iq-m5-088)
+import { stewardRift } from './rifts.js';      // Hollow Rifts (M6.5)      // (kept in their own small module for the start page, iq-m5-088)
+import { ashLean } from './ashcult.js';      // the Cult's web (iq-m5-346)
 export { RANKS, rankIndex };
 /* renown for a finished contract */
 /* how renown grows with the grade (round 3, 28 Oct: rank S late in a three-month road, thresholds unchanged): g^1.35 then,

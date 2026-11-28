@@ -129,8 +129,8 @@ const busyPlace = (g, id) => { const R = g.realm, T = R.trip; return !!((T && (T
 
 import { beastsDay } from './beasts.js';
 import { togetherDay, cultForced, cultHeld } from './together.js';
-import { warnDay, squadHolds } from './cultwarn.js';
-import { ashDay } from './ashcult.js';      // the Cult's web: its Heralds, cells and schemes (iq-m5-346)      // a Cult raid on a town warned a day ahead (iq-m5-327)      // guilds together (iq-m5-291, M6.3)
+import { warnDay, squadHolds } from './cultwarn.js';      // a Cult raid on a town warned a day ahead (iq-m5-327)      // guilds together (iq-m5-291, M6.3)
+import { ashDay } from './ashcult.js';      // the Cult's web: its Heralds, cells and schemes (iq-m5-346)
 import { roomDay } from './waitroom.js';
 import { riftsDay } from './rifts.js';      // Hollow Rifts (M6.5)
 import { rivalDeed, rivalSays, touchRival } from './rivals.js';
