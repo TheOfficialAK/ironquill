@@ -1415,6 +1415,7 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
   back: L('Give ground! Back towards the vault!', 'They\'re through! Fall back to the treasure room!', 'Back, back, keep between them and the door!', 'Don\'t let them get round us. Back to the vault!')};
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 export const FEATURES = {
+  'iq-m5-344': {what: 'more with other guilds by a pact\'s warmth (a guest hero, drill together, a shared camp, the ball), the Guild Tourney at Highmoor, and raiders in force', topics: ['ally_guest', 'ally_drill', 'ally_camp', 'ally_ball', 'tourney_soon', 'tourney_after', 'raid_force']},
   'iq-m5-337a': {what: 'other guilds\' calls in one place, the Steward answering them, and hostile guilds raiding the hall together', topics: ['joint_raid', 'steward_calls', 'calls_board', 'open_call', 'steward_joined', 'joint_raid_after']},
   'iq-m5-336a': {what: 'the guild\'s guards on their rounds of the grown Quarter: greetings, a word in passing, the watch handed over', topics: ['patrol_watch', 'patrol_morning', 'patrol_afternoon', 'patrol_evening', 'patrol_night', 'patrol_cold', 'patrol_wet', 'patrol_raid', 'patrol_build']},
   'iq-m5-324b': {what: 'gear to the Company first and the Steward\'s rider, captains you choose, squads grown with rank', topics: ['gear_rider']},
@@ -1483,7 +1484,43 @@ export const FEATURES = {
 };
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
+/* asks between allies, the Guild Tourney and raiders in force (iq-m5-344): the lines kept private, counts only in the notes */
+const togT = g => (g.realm && g.realm.together) || {};
+const onNow = (g, X) => X && (g.clock || 0) < (X.until || 0) ? X : null;
+const guestNow = g => onNow(g, togT(g).guest);
+const drillNow = g => onNow(g, togT(g).train);
+const campShared = g => onNow(g, togT(g).campShare);
+const ballAlly = g => togT(g).ballGuest || null;
+const tCur = g => { const T = g.realm && g.realm.tourney; return T && T.cur ? T.cur : null; };
+const tSoon = g => { const C = tCur(g); return C && !C.done && C.ours ? C : null; };
+const tAfter = g => { const C = tCur(g), d = Math.floor((g.clock || 0)/DAY) + 1; if (!C || !C.done || !C.ours || d - C.day > 3) return null; return {k: C.champ === 'us' ? 'champ' : C.rounds.some(r => r.us && r.won) ? 'fair' : 'out'}; };
+const forceRaid = g => { const R = g.realm && g.realm.raids, P = R && (R.plan || R.live); if (!P || P.cult || P.joint) return null;
+  const q = (((g.realm.rivals || {}).list) || []).find(z => z.id === P.by); return q && (q.heroes || []).length >= 24 ? {} : null; };
+TOPICS.push(
+  {id: 'ally_guest', feat: ['iq-m5-344'], where: 'hall', w: 1.2, live: g => guestNow(g) ? {} : null,
+    say: L('calm|Our guest knows how to hold a sword. Good to see.', 'Their blade stands the watch with ours tonight.', 'wry|A stranger in the barracks and nobody\'s stolen anything yet.', 'They drill differently over there. Worth watching.', 'merry|Friends in the hall. It feels a bigger place.'),
+    ex: L(['Who\'s the newcomer at the gate?', 'One of our allies\'. Here a day, standing the watch.'], ['Will they fight if raiders come?', 'They said so. I believe them.'], ['Picked up anything from them?', 'A better way to hold a shield. Ask me tomorrow.'])},
+  {id: 'ally_drill', feat: ['iq-m5-344'], where: 'hall', w: 1.2, live: g => drillNow(g) ? {} : null,
+    say: L('My arms ache. Their drillmaster doesn\'t stop.', 'wry|A week of drill with friends. Friends who hit hard.', 'calm|Training beside another guild sharpens everyone.', 'They\'ve a trick with the off hand I want to learn.', 'merry|Good sparring. Better company.'),
+    ex: L(['How\'s the drill going?', 'Sore and slower than them. For now.'], ['Do they know their business?', 'They do. So do we, by the end of the week.'], ['Why train with them?', 'They learn from us, we learn from them. Fair trade.'])},
+  {id: 'ally_camp', feat: ['iq-m5-344'], where: 'town,camp', w: 1, live: g => campShared(g) ? {} : null,
+    say: L('Their tents beside ours. Half the cost and twice the fires.', 'calm|A camp shared with friends is a camp well kept.', 'wry|Their cook is better than ours. Don\'t tell ours.', 'Good to have allies at the camp when the night comes.'),
+    ex: L(['Whose tents are those?', 'Our allies\'. We share the camp a few weeks.'], ['Is it safe, sharing?', 'Safer. More eyes on the dark.'])},
+  {id: 'ally_ball', feat: ['iq-m5-344'], where: 'hall,town', w: .9, live: g => ballAlly(g) ? {} : null,
+    say: L('Our allies are coming to the next ball with us.', 'merry|We\'ll have friends on the floor at the ball this time.', 'wry|I suppose I\'ll have to dance now.', 'Arriving with allies makes the houses take notice.'),
+    ex: L(['Who\'s coming to the ball?', 'Us, and our allies with us.'], ['Do they dance well?', 'Better than you. That\'s not hard.'])},
+  {id: 'tourney_soon', feat: ['iq-m5-344'], where: 'hall,town', w: 1.3, live: g => tSoon(g) ? {} : null,
+    say: L('The Guild Tourney\'s cried at Highmoor. Our four ride soon.', 'tense|Four against four, before the whole tiltyard.', 'wry|Polish the armour. The crowd judges the shine first.', 'Eight guilds. One cup. We\'ll see.', 'calm|Yield when beaten, they say. Nobody wants a death at a tourney.'),
+    ex: L(['Who\'s riding for us?', 'The four the Steward picked. Good choices.'], ['Can we win it?', 'If we keep our feet together, we can.'], ['What\'s the prize?', 'A cup for the trophy hall and a banner for ours.'])},
+  {id: 'tourney_after', feat: ['iq-m5-344'], where: 'hall,town', w: 1.6, live: g => tAfter(g),
+    say: L('champ|The cup\'s ours! Champions of the Guild Tourney!', 'champ|merry|A new banner for the hall. Hang it high.', 'champ|They\'ll talk about that final in Highmoor for a season.', 'fair|We won a bout or two. Not bad for the tiltyard.', 'fair|calm|Went out with honour. Next season, further.', 'out|grim|Out in the first round. Bruised and quiet.', 'out|They were better on the day. We\'ll drill.'),
+    ex: L(['champ|Did you see the final?', 'Every blow. They never gave ground.'], ['champ|Where does the cup go?', 'The trophy hall. By the door, where everyone sees it.'], ['fair|How far did they get?', 'Further than most. Not as far as they wanted.'], ['out|Anyone hurt?', 'Bruises and pride. Both mend.'])},
+  {id: 'raid_force', feat: ['iq-m5-344'], where: 'hall', w: 1.8, live: g => forceRaid(g),
+    say: L('tense|They\'re not sending a party. They\'re sending a war band.', 'grim|A great guild\'s whole strength, riding on our gate.', 'tense|Every hand who can hold a blade, to the walls.', 'Their best is leading them. We know the name.', 'grim|If help can\'t reach us in time, we hold with who\'s here.'),
+    ex: L(['How many are coming?', 'Parties of them. More than we\'ve ever seen at the gate.'], ['Will the squads get back?', 'The ones near enough. Osric\'s sent riders.'], ['Can we hold that many?', 'We hold the gate. Nobody dies for a vault.'])});
+
 export const SAMPLES = {
+  ally_guest: [{}], ally_drill: [{}], ally_camp: [{}], ally_ball: [{}], tourney_soon: [{}], tourney_after: [{k: 'champ'}, {k: 'fair'}, {k: 'out'}], raid_force: [{}],      // (iq-m5-344)
   joint_raid: [{}], steward_calls: [{}], calls_board: [{}], open_call: [{}], steward_joined: [{}], joint_raid_after: [{k: 'held'}, {k: 'lost'}],      // (iq-m5-337a)
   patrol_watch: [{}], patrol_morning: [{}], patrol_afternoon: [{}], patrol_evening: [{}], patrol_cold: [{}], patrol_night: [{}], patrol_wet: [{}], patrol_raid: [{}], patrol_build: [{}],      // (the guild's guards, iq-m5-336a)
   bonds_grown: ['squad', 'home', 'run', 'cold'].map(k => ({k, a: 'Wren', b: 'Odrin'})).concat(['squadm', 'homem', 'runm', 'coldm'].map(k => ({k, who: 'Odrin'}))),
