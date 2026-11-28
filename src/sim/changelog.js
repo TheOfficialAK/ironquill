@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-340', date: '29 Nov', lines: [
+    'Town works build up a town; a sworn ally helps more; a seasonal Guild Tourney; raiders come in force.',
+    'The Ashen Cult has Heralds, cells and schemes to stop; your colours known across the realm and the Quarter.',
+    'Fights hit harder to watch; a grand vault; the gate kept at night; Grades II to IV fight and pay more.']},
   {v: 'iq-m5-339', date: '29 Nov', lines: [
     'JOIN WHEN FREE in the Waiting Room: mark a hunt or joint run while the Company is busy.',
     'It joins at the Company\'s next rest, or the feed says why it could not.',
