@@ -3408,7 +3408,8 @@ export class Hud {
       this.tipHit(x + 8, ly - 2, w - 16, wrap(top, w - 40).length*10 + 2, 'sinceYouLeft'); ly = para(top, x + 10, ly, w - 40, GOLD) + 2;
       ly = para(`About ${inRealm} in the realm.${lived < Rp.hours - .05 ? ' ' + AWAY_WORDS : ''}`, x + 10, ly, w - 20, FAINT) + 2;
       if (Rp.inside || Rp.door) ly = para(Rp.inside ? 'The Company is still in the dungeon: the rest of the contract plays as you watch.' : 'The Company has just reached its next dungeon: the contract begins now, for you to watch.', x + 10, ly, w - 20, CREAM) + 2; }
-    this.tipHit(x + 8, ly - 2, w - 16, 12, 'renown'); ly = para(`${Rp.log.length} contract${Rp.log.length === 1 ? '' : 's'}, ${won} cleared  ·  ${Rp.renown >= 0 ? '+' : '-'}${whole(Math.abs(Rp.renown))} renown${Rp.rank ? `  ·  now rank ${Rp.rank}` : ''}`, x + 10, ly, w - 20, CREAM) + 2;
+    // the Company's own contracts (the user, 28 Nov: "0 contracts" read as nothing done while the squads cleared dungeons below)
+    this.tipHit(x + 8, ly - 2, w - 16, 12, 'renown'); ly = para(`The Company: ${Rp.log.length} contract${Rp.log.length === 1 ? '' : 's'}, ${won} cleared  ·  the guild ${Rp.renown >= 0 ? '+' : '-'}${whole(Math.abs(Rp.renown))} renown${Rp.rank ? `  ·  now rank ${Rp.rank}` : ''}`, x + 10, ly, w - 20, CREAM) + 2;
     // the gold in plain words: what came in, what went out and on what, and where the coffers ended (the user, 30 Oct: "+-95 gold" was unclear)
     { const B = Rp.books, m = v => whole(Math.abs(v)), top = side => Object.entries((B || {})[side] || {}).filter(([, v]) => Math.round(v) > 0).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => (side === 'i' ? IN_KINDS : OUT_KINDS)[k].toLowerCase()).join(' and ');
       const net = Rp.gold, end = net > 0 ? `The coffers are ${m(net)} gold up.` : net < 0 ? `The coffers are ${m(net)} gold down.` : 'The coffers are where they were.';

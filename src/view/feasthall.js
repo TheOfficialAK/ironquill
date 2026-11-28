@@ -65,7 +65,7 @@ export function feastHall(L, ctx){ const out = []; if (!FEAST_HALL.on) return ou
   if (G && G.state === 'built' && c >= 1){
     const inG = (x, y) => x >= G.x && x < G.x + G.w && y >= G.y && y < G.y + G.h, hearths = d.props.filter(p => p.type === 'f_hearth' && inG(Math.floor(p.x), Math.floor(p.y)));
     const runner = d.decals.filter(q => q.type === 'd_runner' && inG(q.c, q.r)), mid = runner.length ? Math.min(...runner.map(q => q.c)) : G.x + Math.floor(G.w/2) - 1;
-    const hy = hearths.length ? Math.floor(hearths[0].y) : null, SY = G.y + 2, HB = G.y + G.h;
+    const side = hearths.filter(p => !p.wallN), hy = side.length ? Math.floor(side[0].y) : null, SY = G.y + 2, HB = G.y + G.h;      /* (the aisle by the side hearth; a hearth moved onto the north wall, view/hallrooms.js wallHearths, has its own rug) */
     // the long tables down either side of the nave, broken at the cross aisle between the hearths
     let runs = runsOf(d, G, {aisle: hy, from: SY + 2, grow: 1, keep}); if (cutsOff(d, G, runs)) runs = runsOf(d, G, {aisle: hy, keep});
     out.push(...layRuns(d, G, runs, c >= 3 ? 1 : 0, ctx));
@@ -93,7 +93,7 @@ export function feastHall(L, ctx){ const out = []; if (!FEAST_HALL.on) return ou
           const open = x => { const i = by*W + x; return x > 0 && x < W - 1 && d.tiles[i] === 1 && !d.block[i] && !d.props.some(q => !q.r3 && Math.floor(q.x) === x && Math.floor(q.y) === by); };
           const ends = [x0 + n + 1, x0 - 4, x0 + n + 2, x0 - 5, x0 + n + 3].filter(open);      /* (clear of the ways in behind the chairs at either end of the board and past the family's side table) */
           for (const p of behind){ const i = by*W + Math.floor(p.x); d.block[i] = 0; if (ctx.used) ctx.used[i] = 0; const x = ends.shift();
-            if (x == null){ p.r3 = true; continue; }      /* (no room left at the ends: it stands down) */
+            if (x == null){ p.r3 = true; p.off = true; continue; }      /* (no room left at the ends: it stands down, its fire out with it) */
             p.x = x + .5; const j = by*W + x; if (p.solid !== false) d.block[j] = 1; if (ctx.used) ctx.used[j] = 1; }
           for (const p of d.props) if (!p.r3 && Math.floor(p.y) === by && Math.floor(p.x) >= x0 - 5 && Math.floor(p.x) <= x0 + n + 3) p.dk = (p.dk || 0) - 1.2; }
         for (let k = 0; k < n; k++){ const x = x0 + k, i = cy*W + x; if (d.tiles[i] !== 1 || d.props.some(p => !p.r3 && Math.floor(p.x) === x && Math.floor(p.y) === cy)) continue;
@@ -109,10 +109,12 @@ export function feastHall(L, ctx){ const out = []; if (!FEAST_HALL.on) return ou
     // the carpets: the nave's runner up to the high table, the cross runner from hearth to hearth with a rug before each,
     // the carpet under the high table: one carpet, joined where they meet, in the guild's livery
     if (c >= 2 && runner.length){ d.decals = d.decals.filter(q => !(q.type === 'd_runner' && inG(q.c, q.r)));
-      const rects = [[mid + .1, SY + .9, 1.8, HB - SY - 1.02]], hx = hearths.map(p => Math.floor(p.x)).sort((a, b) => a - b);
+      const rects = [[mid + .1, SY + .9, 1.8, HB - SY - 1.02]], hx = side.map(p => Math.floor(p.x)).sort((a, b) => a - b);
       const hw = c >= 3 ? 4 : 3; rects.push([mid + 1 - hw - .45, G.y + 1.1, 2*hw + .9, SY + .98 - G.y - 1.1]);      // the dais carpet under the high table and its chairs
       if (hy != null && hx.length >= 2){ rects.push([hx[0] + 1.5, hy + .12, hx[hx.length - 1] - hx[0] - 2, .76]);
         rects.push([hx[0] + 1.1, hy - .85, 1.8, 2.7], [hx[hx.length - 1] - 1.9, hy - .85, 1.8, 2.7]); }
+      else if (hy != null && hx.length === 1){ const ex = G.x + G.w - 1; rects.push([hx[0] + 1.5, hy + .12, ex - hx[0] - 1.5, .76], [hx[0] + 1.1, hy - .85, 1.8, 2.7]); }      /* (one side hearth: the cross runner from it to the far wall) */
+      for (const p of hearths) if (p.wallN) rects.push([Math.floor(p.x) - .45, G.y + 1.1, 1.9, 1.6]);      /* (a rug before the north wall's hearth) */
       (d.carpets || (d.carpets = [])).push({rects, kind: 'runner', pal: ctx.g ? guildPal(ctx.g) : 'royal', pat: 'runner', worn: c <= 2 ? .55 : 0, id: 3201, hall: 'great'}); } }
   // the mess hall's long boards, bare and scrubbed, as long as its tables run (a cell more would crowd the small room past
   // half full: tools/police/hallrooms.mjs)

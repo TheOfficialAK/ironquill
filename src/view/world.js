@@ -620,7 +620,8 @@ export class WorldView {
     if (run.epicKit && !foe && e.team === 0 && !dead) drawKit(g, run.epicKit, e, bx, by, fc, sc, now, e === run.heroes.find(h => !h.downed));      // an epic journey's kit on the heroes (view/epickit.js, iq-m5-187)
     // hoods up in the rain (iq-m5-116; proposed in iq-m5-094): townsfolk out of doors pull a hood or a shawl over their heads
     // while it rains, each in a cloth of their own; under a roof or once it eases, down again
-    if (run.town && e.person && !e.inBld && run.sky && (run.sky.rain || 0) > .3 && !e.seated){ const d = run.d, i = Math.floor(e.y)*d.W + Math.floor(e.x), out = d.sky ? !!d.sky[i] : !d.fk || d.fk[i] >= 3;
+    // (and the Guild Quarter's gate wardens and guards keeping their posts in the wet, e.hooded from view/hallmap.js)
+    if ((run.town && e.person && !e.inBld || run.home && e.hooded) && run.sky && (run.sky.rain || 0) > .3 && !e.seated){ const d = run.d, i = Math.floor(e.y)*d.W + Math.floor(e.x), out = d.sky ? !!d.sky[i] : !d.fk || d.fk[i] >= 3;
       if (out) hood(g, Math.round(bx), Math.round(by - (31 - headDrop())*sc), fc, sc, (typeof e.id === 'string' ? e.id.length*7 + e.id.charCodeAt(e.id.length - 1) : e.id | 0) % HOODS.length); }
     if (e.bound){ g.fillStyle = '#b08a52'; const ty = Math.round(by - 13); g.fillRect(Math.round(bx) - 5, ty, 10, 1); g.fillRect(Math.round(bx) - 5, ty + 3, 10, 1); g.fillStyle = '#7a5a32'; g.fillRect(Math.round(bx) + 4, ty, 1, 7); }
     if (ARMS[e.anim.work] && !RIG_ARMS[e.anim.work]) ARMS[e.anim.work](g, Math.round(bx), Math.round(by), fc, now, sc);
