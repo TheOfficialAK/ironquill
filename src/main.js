@@ -952,11 +952,13 @@ function trimTowns(){ const keep = townsKept(); let n = 0;
 onTrim('towns', () => { trimTowns(); return 0; });
 onTrim('buildings', age => trimPainted(age));
 onTrim('ground', age => trimGround(age));
-onTrim('rock', () => trimRockLayer());      /* the dungeon's rock layer (view/rockart.js, iq-m5-338c) */
+let memMode = null;      /* the scene the last drawn frame showed (iq-m5-340): a layer in use is never let go by the sweep, only laid again */
+onTrim('rock', () => memMode !== 'run' ? trimRockLayer() : 0);      /* the dungeon's rock layer (view/rockart.js, iq-m5-338c) */
+onTrim('realmlayer', () => memMode !== 'realm' ? realm.trimLayer() : 0);      /* the realm map's chunks as two layers (view/realmmap.js chunkLayer, iq-m5-340) */
 onTrim('lights', age => [view, sceneWV, hallView, townView, campView, bivView].reduce((a, v) => a + v.trimArt(age), 0));
 onTrim('camp', () => { if (campMap && hud.mode !== 'camp' && !theCamp(guild)) campMap = null; return 0; });      // (a forward camp packed up: its scene goes with it)
 /* once a drawn frame: the scene (a town by its place, a dungeon by its contract), the frame's own cost */
-function memFrame(mode, now){ const key = mode === 'town' ? 'town:' + (hud.townPlace || 'town') : mode === 'run' ? 'run:' + (run ? run.seed : '') : mode;
+function memFrame(mode, now){ memMode = mode; const key = mode === 'town' ? 'town:' + (hud.townPlace || 'town') : mode === 'run' ? 'run:' + (run ? run.seed : '') : mode;
   memTick(key, now/1000, performance.now() - now); }
 function bgLife(mode, dt){
   if ((bgAcc += dt) < .25) return; const step = Math.min(1, bgAcc); bgAcc = 0;

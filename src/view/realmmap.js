@@ -403,6 +403,10 @@ function layoutPlaces(seed, biome, keep = [], snowAt = null){
 /* ---------------------------------------------------------------- the world, built once per seed */
 const CH = 192, PADX = 56, PADT = 104, PADB = 14;
 const CHUNK_KEEP = 60, CHUNK_SPARE = 12;
+/* the chunks painted ahead of a pan: only within ring screen pixels of the view (iq-m5-340) */
+export const PREFETCH = {ring: 160};
+/* the chunks in view laid once into two layers (RealmMap.chunkLayer, iq-m5-340): on, and the margin each way in screen pixels */
+export const CHUNK_LAYER = {on: true, margin: 128};
 /* the road ahead's dots (iq-m5-293): the Company's in its gold, a followed squad's in pale blue; a resting Company's next
    stop worked out again every this many clock seconds */
 const ROUTE = {co: 'rgba(242,197,94,.95)', sq: 'rgba(150,200,255,.95)', every: 300};
@@ -916,8 +920,8 @@ export class World {
      chunks, more than the old fixed 60, so each new bake threw away one still on screen and the land showed bare squares
      for ever); the cap is the view's own count and a margin when that is more */
   evict(){
-    const view = this.inView || new Set(), cap = Math.max(CHUNK_KEEP, view.size + CHUNK_SPARE);
-    for (let n = this.order.length; this.order.length > cap && n > 0; n--){ const old = this.order.shift(); if (view.has(old)) this.order.push(old); else this.chunks.delete(old); }
+    const view = this.inView || new Set(), keep = this.keep, cap = Math.max(CHUNK_KEEP, view.size + CHUNK_SPARE);      /* (keep: the chunks near the view a bake ahead of a pan never lets go, iq-m5-340) */
+    for (let n = this.order.length; this.order.length > cap && n > 0; n--){ const old = this.order.shift(); if (view.has(old) || (keep && keep.has(old))) this.order.push(old); else this.chunks.delete(old); }
   }
   chunk(ci, cj, mayBake){
     const k = ci + ',' + cj; let c = this.chunks.get(k);
@@ -1033,6 +1037,13 @@ function roadCamp(c, S, wx, wy, dx, dy, looks, t, ph, lamps, beasts, sleep){
 }
 function regionLabel(name){ const w = textWidth(name) + 4, c = document.createElement('canvas'); c.width = w; c.height = 11; const g = c.getContext('2d'); ftext(g, name, 2, 2, '#f4ecd8', 'left', 'rgba(20,14,8,.9)'); return c; }
 
+/* the chunks whose canvases reach within r screen pixels of a view at (ox, oy) of vw x vh, in the order the view walks
+   them (iq-m5-340: the chunks baked ahead of a pan and the two layers read the same cells) */
+function chunksAround(ox, oy, vw, vh, r){
+  const cs = [[ox - r, oy - r], [ox + vw + r, oy - r], [ox - r, oy + vh + r + PADT], [ox + vw + r, oy + vh + r + PADT]].map(([a, b]) => [a/2 + b, b - a/2]), xs = cs.map(q => q[0]), ys = cs.map(q => q[1]);
+  const i0 = Math.max(0, Math.floor(Math.min(...xs)/CH) - 1), i1 = Math.min(Math.ceil(MAP_W/CH) - 1, Math.floor(Math.max(...xs)/CH) + 1), j0 = Math.max(Math.floor(MAP_TOP/CH), Math.floor(Math.min(...ys)/CH) - 1), j1 = Math.min(Math.ceil(MAP_H/CH) - 1, Math.floor(Math.max(...ys)/CH) + 1);
+  const out = []; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ const gx = i*CH - j*CH - CH - ox, gy = (i*CH + j*CH)/2 - oy; if (gx + CH*2 + PADX < -r || gx - PADX > vw + r || gy + CH + PADB < -r || gy - PADT > vh + r) continue; out.push([i, j]); }
+  return out; }
 /* ---------------------------------------------------------------- the live map */
 export class RealmMap {
   constructor(){ this.zoom = 1; this.cv = document.createElement('canvas'); this.world = null; this.seed = null; this.cam = null; this.clouds = []; this.carts = []; this.boats = []; this.sail = []; this.smoke = []; this.birds = []; this.rain = []; this.t = 0; this.labels = []; this.hits = []; this.dust = []; this.bubble = null; this.flash = 0; this.rl = {}; this.flocks = []; this.lamps = []; }
@@ -1242,6 +1253,30 @@ export class RealmMap {
       this.flocks = this.flocks.filter(F => Math.hypot(F.x - cam[0], F.y - cam[1]) < 700 && (day || inView(F.x, F.y))); }
   }
   /* what falls in each 40-pixel column of the screen (iq-m5-087): 0 rain, 1 sleet, 2 snow, by the ground under it */
+  /* the chunks in view as two layers (iq-m5-340, the user: the map lighter on the phone, as the dungeons were): the
+     ground (over the map's own green) and the standing things, each laid once into a canvas CHUNK_LAYER.margin pixels
+     bigger than the view each way and copied each frame in place of a copy of every chunk's two canvases (about twenty
+     chunks overlapping, so each screen pixel painted several times over). Laid again only when the view's size changes,
+     the camera passes the margin, or a chunk in view is not the one laid (baked again for a season, a place come or gone,
+     Larkspire reached); never while a chunk in or near the view is still to bake (the old way stands then). The offsets
+     are whole pixels and the layers the same drawing moved by whole pixels, so the picture is the one the chunks give */
+  chunkLayer(Wd, vis, ox, oy, vw, vh){
+    if (!CHUNK_LAYER.on || typeof document === 'undefined') return null; const m = CHUNK_LAYER.margin, L = this.layer || (this.layer = {g: null, s: null, refs: null, ox: 0, oy: 0, vw: 0, vh: 0, m});
+    let ok = L.refs && L.vw === vw && L.vh === vh && L.m === m && Math.abs(ox - L.ox) <= m && Math.abs(oy - L.oy) <= m;
+    if (ok) for (const [i, j] of vis){ const k = i + ',' + j; if (!L.refs.has(k) || L.refs.get(k) !== Wd.chunks.get(k)){ ok = false; break; } }
+    if (ok) return L;
+    if (this.layerSize !== vw + 'x' + vh){ this.layerSize = vw + 'x' + vh; return null; }      /* (a size held two frames first: a pinch changes it every frame) */
+    const X0 = ox - m, Y0 = oy - m, W = vw + 2*m, H = vh + 2*m, lay = [];
+    for (const [i, j] of chunksAround(ox, oy, vw, vh, m)){ const ch = Wd.chunks.get(i + ',' + j); if (!ch) return null; lay.push([i + j, ch, i + ',' + j]); }
+    lay.sort((p, q) => p[0] - q[0]);      /* (back to front as the view's own list: the same order, a stable sort over the same loop) */
+    for (const k of ['g', 's']){ if (!L[k]) L[k] = document.createElement('canvas'); if (L[k].width !== W || L[k].height !== H){ L[k].width = W; L[k].height = H; } }
+    const gg = L.g.getContext('2d'), sg = L.s.getContext('2d'); for (const q of [gg, sg]){ q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; q.imageSmoothingEnabled = false; }
+    gg.fillStyle = '#3d5a2a'; gg.fillRect(0, 0, W, H); sg.clearRect(0, 0, W, H);
+    for (const [, ch] of lay) gg.drawImage(ch.g, ch.gx - X0, ch.gy - Y0);
+    for (const [, ch] of lay) sg.drawImage(ch.s, ch.sx - X0, ch.sy - Y0);
+    L.refs = new Map(lay.map(q => [q[2], q[1]])); Object.assign(L, {ox, oy, vw, vh, m}); const T = globalThis.__IQ_RLAY; if (T) T.lay = (T.lay || 0) + 1; return L; }
+  /* let the layers go (the memory trim, view/memtrim.js) */
+  trimLayer(){ const L = this.layer; if (!L) return 0; let px = 0; for (const k of ['g', 's']) if (L[k]){ px += L[k].width*L[k].height; L[k].width = 0; L[k].height = 0; L[k] = null; } L.refs = null; return px; }
   precipCols(vw0){ const n = Math.ceil(vw0/40), Wd = this.world, o = this.vo; if (!Wd || !o) return new Array(n).fill(0);
     if (this.pcols && this.pcols.at === o[0] + ',' + o[1] + ',' + Wd.month && this.pcols.v.length === n) return this.pcols.v;
     const v = []; for (let i = 0; i < n; i++){ const a = o[0] + i*40 + 20, b = o[1] + (this.vh || 800)*.55, cov = Wd.snowCover(a/2 + b, b - a/2); v.push(cov ? (Wd.SN.grass === 'winter' ? 2 : 1) : 0); }
@@ -1271,14 +1306,26 @@ export class RealmMap {
     vis.sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]));
     Wd.inView = new Set(vis.map(([i, j]) => i + ',' + j));
     const t0 = performance.now(), budget = this.warm ? 10 : 40, got = [];
-    for (const [i, j] of vis){ const ch = Wd.chunk(i, j, performance.now() - t0 < budget); got.push(ch); if (ch) c.drawImage(ch.g, ch.gx - ox, ch.gy - oy); }
+    for (const [i, j] of vis) got.push(Wd.chunk(i, j, performance.now() - t0 < budget));
     this.warm = got.every(Boolean);
+    const LY = this.warm ? this.chunkLayer(Wd, vis, ox, oy, vw, vh) : null;      /* the chunks laid once into two layers a margin bigger than the view (iq-m5-340) */
+    if (LY) c.drawImage(LY.g, ox - LY.ox + LY.m, oy - LY.oy + LY.m, vw, vh, 0, 0, vw, vh);
+    else for (const ch of got) if (ch) c.drawImage(ch.g, ch.gx - ox, ch.gy - oy);
     // when all in view is ready, paint one chunk just beyond the view every few frames, so a pan finds it waiting
-    if (this.warm && performance.now() - t0 < 4 && (this.pf = (this.pf || 0) + 1) % 4 === 0){ const ci = this.cam[0]/CH, cj = this.cam[1]/CH; let best = null, bd = 1e9;
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ if (Wd.chunks.has(i + ',' + j)) continue; const d = (i + .5 - ci)**2 + (j + .5 - cj)**2; if (d < bd){ bd = d; best = [i, j]; } }
-      if (best) Wd.chunk(best[0], best[1], true); }
+    /* (iq-m5-340, the user: the realm map redrawing its assets every few seconds while looked at or scrolled): only a chunk
+       within PREFETCH.ring screen pixels of the view, and room made for it only by letting go one farther off; before,
+       every cell of the view's bounding box in chunk space was wanted (an iso view's box holds more cells than the cap),
+       so each bake let go an earlier one beyond the view and the map baked a chunk every few frames for ever, still or
+       panning (25 bakes in 6 s standing still, 110 in 18 s panning to and fro over 39 chunks). What is in view is baked
+       as before, so the picture is the same */
+    if (this.warm && performance.now() - t0 < 4 && (this.pf = (this.pf || 0) + 1) % 4 === 0){ const ci = this.cam[0]/CH, cj = this.cam[1]/CH, near = new Set(); let best = null, bd = 1e9;
+      for (const [i, j] of chunksAround(ox, oy, vw, vh, PREFETCH.ring)){ const k = i + ',' + j; near.add(k); if (Wd.chunks.has(k)) continue;
+        const d = (i + .5 - ci)**2 + (j + .5 - cj)**2; if (d < bd){ bd = d; best = [i, j]; } }
+      const cap = Math.max(CHUNK_KEEP, vis.length + CHUNK_SPARE), room = Wd.chunks.size < cap || [...Wd.chunks.keys()].some(k => !near.has(k));
+      if (best && room && near.size < cap){ Wd.keep = near; try { Wd.chunk(best[0], best[1], true); } finally { Wd.keep = null; } } }
     drawRealmLap(c, Wd, got, ox, oy, vw, vh, z, now, CH); drawLandingBoats(c, Wd, ox, oy, vw, vh, now, false);      // the water lapping at the banks, the landings' boats behind their jetties (iq-m5-209)
-    for (const ch of got) if (ch) c.drawImage(ch.s, ch.sx - ox, ch.sy - oy);
+    if (LY) c.drawImage(LY.s, ox - LY.ox + LY.m, oy - LY.oy + LY.m, vw, vh, 0, 0, vw, vh);
+    else for (const ch of got) if (ch) c.drawImage(ch.s, ch.sx - ox, ch.sy - oy);
     drawLandingBoats(c, Wd, ox, oy, vw, vh, now, true);
     this.extraSmoke = []; for (const ch of got) if (ch && ch.smokes) for (const q of ch.smokes) this.extraSmoke.push(q);      // the farmsteads' chimneys (iq-m5-087)
     const t = now, hour = ((g.clock || 0) % DAY) / HOUR, night = hour < 5 || hour >= 21, dusk = (hour >= 18 && hour < 21) || (hour >= 5 && hour < 7);

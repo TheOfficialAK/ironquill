@@ -392,11 +392,21 @@ const legCode = (dx, dy, st) => ((dx + 32)*64 + dy + 32)*8 + Math.min(7, st);
    look seen walking for a long while grew a page every few minutes): past it the oldest page goes with its pairs, painted
    again if they are wanted again (a figure meanwhile keeps the pair it last drew, so nothing pops) */
 export const LEG_PAGES = 10;
+/* a pair laid on a page only once it is asked for a second time (legPair, iq-m5-340); seen: the pairs remembered a look; once 2 (tools) every pair drawn as its two legs */
+export const LEGPAIR = {once: true, seen: 4096};
 function legPages(L, sh){ const Q = L.pageQ || (L.pageQ = []); Q.push(sh);
   while (Q.length > LEG_PAGES){ const old = Q.shift(); for (const k of old.keys) L.legC.delete(k); old.keys = []; if (L.pages[old.pk] === old) delete L.pages[old.pk]; addPx(L, -512*L.CH); } }
 function legPair(L, view, flip, a, b, st, now){
   const M = L.legC || (L.legC = new Map()), key = (((view === 'back' ? 2 : 0) + (flip ? 1 : 0))*262144 + legCode(a[0], a[1], st))*262144 + legCode(b[0], b[1], st);      // (a number: no string made a draw)
-  let c = M.get(key); if (c !== undefined) return c;
+  let c = LEGPAIR.once === 2 ? undefined : M.get(key); if (c !== undefined) return c;
+  /* a pair asked for the first time is drawn as its two legs (iq-m5-340): a striding foot's place changes by the pixel, so
+     most pairs are asked for once and the pages filled and let go of pairs for ever (in a busy town some five hundred
+     pairs painted a second and a page let go every second or so, each page a texture sent to the screen again); a pair
+     is laid on a page only once it is asked for again. The same pixels: the two legs at their own places in the
+     figure, the far leg first, as the pair's page holds them */
+  if (LEGPAIR.once){ const P = L.pairSeen || (L.pairSeen = new Set());
+    if (!P.has(key) || LEGPAIR.once === 2){ const A = legOf(L, view, flip, a[2], a[0], a[1], st, now), B = A && legOf(L, view, flip, b[2], b[0], b[1], st, now); if (!A || !B) return null;
+      if (P.size >= LEGPAIR.seen) P.clear(); P.add(key); ANIM.direct = (ANIM.direct || 0) + 1; return [A, B]; } }
   if (!spend(now)) return null; const t0 = performance.now();
   const A = legOf(L, view, flip, a[2], a[0], a[1], st, now), B = A && legOf(L, view, flip, b[2], b[0], b[1], st, now); if (!A || !B){ ANIM.legMs = (ANIM.legMs || 0) + performance.now() - t0; return null; }
   const x0 = Math.min(A.x, B.x), y0 = Math.min(A.y, B.y), w = Math.max(A.x + A.w, B.x + B.w) - x0, h = Math.max(A.y + A.h, B.y + B.h) - y0;
@@ -538,7 +548,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   // the screen while the body passes over it (x + its offset, rounded once); lifted and swung forward in between
   let LG = null; if (SD && P.nolegs){ const g0 = R(P.g), st = Math.max(0, -g0[1]), sgn = flip ? -1 : 1;
     const leg = (which, l) => [Math.max(-31, Math.min(31, Math.round((x + l.ox - ox)/sc)*sgn)), Math.max(-31, Math.min(31, Math.round((y + l.oy - oy)/sc) - Math.round(l.lift))), which];
-    const LP = legPair(L, view, flip, leg(L.gait ? 'lb' : 'la', L.gait ? SD.at.b : SD.at.a), leg(L.gait ? 'la' : 'lb', L.gait ? SD.at.a : SD.at.b), st, now); if (LP){ s.lp = LP; s.lpK = L.id + view + flip; } LG = LP ? [LP] : s.lp && s.lpK === L.id + view + flip ? [s.lp] : null; }      // (while a new pair waits for its turn to be painted, the last one is shown)
+    const LP = legPair(L, view, flip, leg(L.gait ? 'lb' : 'la', L.gait ? SD.at.b : SD.at.a), leg(L.gait ? 'la' : 'lb', L.gait ? SD.at.a : SD.at.b), st, now); if (LP){ s.lp = Array.isArray(LP) ? LP : [LP]; s.lpK = L.id + view + flip; } LG = LP ? s.lp : s.lp && s.lpK === L.id + view + flip ? s.lp : null; }      // (while a new pair waits for its turn to be painted, the last one is shown)
   const place = (q, img, col) => { const im = img || f.c, sx = img ? 0 : f.sx, sy = img ? 0 : f.sy, T = rot || sq;
     if (T){ q.save(); if (rot){ q.translate(ox, oy - 3); q.rotate(rot); q.translate(-ox, -(oy - 3)); } if (sq){ q.translate(ox, oy); q.scale(sq[0], sq[1]); q.translate(-ox, -oy); } }
     if (LG) for (const l of LG){ if (col){ const c = tinted(l, 'L' + legKey(l), col, now); if (c) q.drawImage(c, 0, 0, l.w, l.h, ox + (l.x - L.AX)*sc, oy + (l.y - L.AY)*sc, l.w*sc, l.h*sc); }

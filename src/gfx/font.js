@@ -37,7 +37,29 @@ y:R('.....|.....|#...#|#...#|#...#|#...#|.####|....#|.###.'), z:R('.....|.....|#
 ' ':R('...|...|...|...|...|...|...')
 };
 
+/* a line's pixels kept as a small canvas once it has been drawn twice in the same colour (iq-m5-340, the user: lighter on
+   the phone): the HUD writes every line again every frame, a fillRect for each pixel of each letter (tens of thousands a
+   frame); a kept line is one drawImage. Only onto a plain canvas (no turn or scale, a whole-pixel place, drawn over at full
+   strength: a line faded by globalAlpha rounds a level apart), so
+   the pixels are the ones the letters' own fillRects give; anything else is written letter by letter as before.
+   RUNS.cap lines and RUNS.px pixels at most, the oldest let go first */
+export const RUNS = {on: true, cap: 3000, px: 2e6, seen: 6000, made: 0, hit: 0};
+const RUN = new Map(), SEEN = new Set(); let runPx = 0;
+const H_MAX = Math.max(...Object.values(G).map(gl => gl.length));
+function runOf(str, col, tight, nums){
+  const key = (tight ? 'T' : 't') + (nums ? 'N' : 'n') + col + '\u0001' + str; let e = RUN.get(key);
+  if (e){ RUN.delete(key); RUN.set(key, e); RUNS.hit++; return e; }      /* (e.fs: the fill the letters leave set, set again on a kept line's canvas) */
+  if (!SEEN.has(key)){ if (SEEN.size >= RUNS.seen) SEEN.clear(); SEEN.add(key); return null; }      /* (a line written once, a fade's passing colour, is never kept) */
+  SEEN.delete(key); let w = 0; for (const ch of str) w += tight && ch === ' ' ? 2 : (G[ch] || G['?'])[0].length + 1;
+  const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = H_MAX; const q = c.getContext('2d'); letters(q, str, 0, 0, col, tight, nums); c.fs = q.fillStyle;
+  RUN.set(key, c); runPx += c.width*c.height; RUNS.made++;
+  for (const [k, v] of RUN){ if (RUN.size <= RUNS.cap && runPx <= RUNS.px) break; RUN.delete(k); runPx -= v.width*v.height; }
+  return c; }
+const plainAt = (g, x, y) => { if (g.globalAlpha !== 1 || g.globalCompositeOperation !== 'source-over' || (g.filter && g.filter !== 'none') || !Number.isInteger(x) || !Number.isInteger(y)) return false; const T = g.getTransform(); return T.a === 1 && T.b === 0 && T.c === 0 && T.d === 1 && Number.isInteger(T.e) && Number.isInteger(T.f); };
 function draw(g, str, x, y, col, tight, nums){
+  if (RUNS.on && typeof col === 'string' && str.length > 1 && typeof document !== 'undefined' && plainAt(g, x, y)){ const c = runOf(str, col, tight, nums); if (c){ g.drawImage(c, x, y); g.fillStyle = c.fs; return; } }
+  letters(g, str, x, y, col, tight, nums); }
+function letters(g, str, x, y, col, tight, nums){
   g.fillStyle = col; let cx = x, i = -1; const mask = nums ? numMask(str) : null, tint = mask ? numTint(col) : null;
   for (const ch of str){ i++;
     if (tight && ch === ' '){ cx += 2; continue; }                   // tight: word gaps of 2 px instead of 4
