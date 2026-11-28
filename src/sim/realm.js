@@ -82,7 +82,7 @@ export const GRADES = [null,
   {n: 5, lv: [40, 55],  floors: 6, final: 'boss',        deathmark: true,  best: 'leg', rank: 'B', map: 2, bossF: .76, gold: 1.4},
   {n: 6, lv: [55, 70],  floors: 6, final: 'boss',        deathmark: true,  best: 'leg', rank: 'A', map: 2, bossF: .74, gold: 1.25},
   {n: 7, lv: [70, 85],  floors: 7, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .74, gold: 1.35},
-  {n: 8, lv: [85, 100], floors: 7, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .84, gold: 1.2},
+  {n: 8, lv: [85, 100], floors: 7, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: 1, gold: 1.38},
   // the mythic grades (M6.5; the M6 design's 17A, the details of 15 Nov m1 A and m2 A): rank S stays the top rank; Grade IX
   // opens once the Crypt of Ash is cleared, Grade X once three Grade IX dungeons are (mythicTop); pitched near level 94
   // and 100, a floor deeper and two, a master's way more, legendary and ancestral finds more often (find), no new rarity
@@ -113,7 +113,7 @@ export { RANKS, rankIndex };
    grade (V 29.7, VI 32.8, VII 35.1, VIII 39.4 against g^1.62's 13.5, 18.2, 23.4, 29.2), the thresholds unchanged;
    Grades I to IV untouched, so the first 500 days do not move (Grade V opens at rank B) */
 /* Grade III pays 15% more (the user, 29 Nov: its masters were made harder in iq-m5-338, so a win is worth more) */
-export const RENOWN_TUNE = {exp: 1.62, high: {2: 1.15, 3: 1.15, 4: 1.15, 5: 2.2, 6: 1.8, 7: 1.5, 8: 1.35, 9: 1.25, 10: 1.15}};      // (IX and X, M6.5: a little above VIII, under the same caps)
+export const RENOWN_TUNE = {exp: 1.62, high: {2: 1.15, 3: 1.15, 4: 1.15, 5: 2.2, 6: 1.8, 7: 1.5, 8: 1.55, 9: 1.25, 10: 1.15}};      // (IX and X, M6.5: a little above VIII, under the same caps)
 export function renownFor(site, R, first){
   const g = site.grade; let n = 0;
   const G2 = Math.pow(g, RENOWN_TUNE.exp);
