@@ -529,7 +529,7 @@ function hallTime(){
   const now = Date.now(), d = Math.min(60, Math.max(0, (now - (guild.at || now)) / 1000)); guild.at = now;
   epicFrame();
   if (paused || cloud.gate || !d || catchUp || hud.deciding) return;      // a decision card open: time waits for the answer
-  const k = campPace(); if (k > 1 && !hud.campFast && hud.modal) hud.note = {text: 'The Company makes camp: time runs four times faster until it sets out again.', t: 0}; hud.campFast = k > 1;
+  const k = campPace(); if (k > 1 && !hud.campFast && hud.modal) hud.note = {text: live() ? 'The Company sleeps: time runs faster while the night is quiet.' : 'The Company makes camp: time runs four times faster until it sets out again.', t: 0}; hud.campFast = k > 1;
   if (epicOn(guild) && !epicWatched){ const dc = d * (speed || 0) * PACE * k; epicShift(guild, false, dc); }      // held: the epic's own segment waits while the realm lives on
   else if (epicOn(guild)) epicShift(guild, true, 0);
   advance(d * (speed || 0) * PACE * k);
@@ -547,7 +547,7 @@ function campPace(){ if (watchingScene() && !(trip() && trip().phase === 'epic')
   const T = trip(); if (T && T.phase === 'epic' && speed && !hud.deciding && !live()){ const O = epicOn(guild), C = O && O.cur;      // an epic (iq-m5-187): a haven's rest four times faster, a trek's quiet walking up to four times, anything happening at normal speed
     if (!C || O.held) return 1; if (C.k === 'rest') return CAMP_PACE; if (C.k !== 'scene' || !sceneRun) return 1; const S = sceneRun.scene, b = S.beats[S.bi];
     return C.kind === 'leg' && S.phase === 'beats' && b && b[0] === 'walk' && !sceneRun.inFight ? EPIC_TUNE.quiet : 1; }
-  if (live() && speed && !hud.deciding) return nightPace(run);      // asleep in a camp inside the dungeon (iq-m5-130): the dungeon's clock and the realm's run together, four times faster
+  if (live() && speed && !hud.deciding) return nightPace(run);      // asleep in a camp inside the dungeon (iq-m5-130): the dungeon's clock and the realm's run together, DCAMP.pace faster on a quiet night
   if (!T || !speed || live() || sceneNow(guild) || (guild.realm.raids && guild.realm.raids.live)) return 1;
   if ((T.phase === 'out' || T.phase === 'back') && (partyAt(guild) || {}).mode === 'camp') return CAMP_PACE;
   return T.phase === 'home' && T.place && T.place !== 'hall' && siteById(T.place) ? CAMP_PACE : 1; }

@@ -13,13 +13,13 @@ import { isFront, isHealer, lacking, fills, seatScore } from './classes.js';
 import { arcVisit } from './arcs.js';
 import { FOUNDERS, SETTLE } from './people.js';
 import { injured, postBound } from './hall.js';
-import { SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, pickSalt, siteLevel, rankIndex, STEWARD_PICK } from './realm.js';
+import { HOUR, SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, pickSalt, siteLevel, rankIndex, STEWARD_PICK } from './realm.js';
 import { arcSites } from './arcs.js';
 import { qdReadyWithCompany as qdWithCompanyReady } from './questdungeons.js';
 import { questSites } from './life.js';
 import { hasPerk } from './houses.js';
 import { placeById, WALK_PX, cityWay } from './world.js';
-import { legAt, journeyPlan } from './travel.js';
+import { legAt, journeyPlan, withNights, hourOfClock } from './travel.js';
 import { priceScale } from './town.js';
 import { baseFor, campWork } from './camps.js';
 import { chapterOpen } from './chapter.js';
@@ -275,11 +275,27 @@ export function questSite(g, lv){      // (an escort with the Company first)
   return qdWithCompanyReady(g).map(q => siteById(q.site)).find(s => questReach(g, s, lv)) || arcSites(g).map(siteById).find(s => questReach(g, s, lv)) || questSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || setSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null; }      // (an item set's quest last, now and then: sim/sets.js, iq-m5-217)
 /* an escort with the Company and fit to go in, whose dungeon the Company can take */
 export const escortWaiting = g => !!qdWithCompanyReady(g).find(q => questReach(g, q.site));
+/* when the Company could be home from `place`, by the roads and the nights by the road, for the raid scouted on the hall:
+   true when it arrives before the raid's hour, as the squads are called (sim/raidcall.js homeBy). A raid under way is
+   never made in time (the user, 27 Nov: turned home with the raid in 18 hours and the road home 44) */
+export function homeForRaid(g, place){
+  const RD = (g.realm && g.realm.raids) || {}; if (!place || place === 'hall') return true; if (RD.live || !RD.plan) return false;
+  const p = pathBetween(place, 'hall', g); if (!p || !p.length) return false;
+  const path = withNights(p, hourOfClock(g.clock)), hours = legHours(g, path);
+  return (g.clock || 0) + hours*HOUR <= RD.plan.at; }
 export function stewardNext(g, place, peek){      // (peek: only looking, for the realm card; nothing is noted)
+  const RD = (g.realm && g.realm.raids) || {};
+  if (place === 'hall' || !(RD.plan || RD.live) || homeForRaid(g, place)) return nextFor(g, place, peek, false);
+  // too far to be back before the raid: the Company carries on and says why, once a raid in the feed
+  const r = nextFor(g, place, peek, true);
+  if (r) r.why = `${r.why}; the hall is threatened, but it is too far to be back before the raid`;
+  if (!peek && RD.plan && g.realm.raidFar !== RD.plan.at){ g.realm.raidFar = RD.plan.at; feed(g, `The hall is threatened, but the Company is too far away to be back before the raid: it carries on, and the hall's own defenders hold it.`, {bad: true}); }
+  return r; }
+function nextFor(g, place, peek, far){
   const R = g.realm, C = fixCompany(g), RD = R.raids || {};
   if (place === 'hall' && (RD.plan || RD.live)) return {place: 'hall', wait: true, why: 'stays to defend the hall', purpose: {k: 'defend'}};
   if (place !== 'hall'){
-    if (RD.plan || RD.live) return {place: 'hall', why: 'the hall is threatened', purpose: {k: 'defend'}};
+    if ((RD.plan || RD.live) && !far) return {place: 'hall', why: 'the hall is threatened', purpose: {k: 'defend'}};
     const hurt = C.members.filter(n => g.heroes[n] && injured(g, g.heroes[n])).length;
     const mood = C.members.reduce((a, n) => a + ((g.heroes[n] || {}).mood || 0), 0) / Math.max(1, C.members.length);
     const runLen = {Push: 4, Balanced: 3, Protect: 2}[(g.charter || {}).care || 'Balanced'];

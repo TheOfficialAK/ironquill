@@ -472,7 +472,7 @@ export class Hud {
       if (SEEN[e.type]){ this.seen.add(SEEN[e.type]); const bf = run.foes.find(q => q.bspec && q.alive && q.kit); if (bf) this.seen.add(bf.bspec.moves[SEENKEY[e.type]] || ''); }      // (a built boss's own name for the move)
       if (e.type === 'floor') this.seen.clear();
       if (e.type === 'deathmark') this.banner = {text: 'DEATHMARK BATTLE', sub: 'Anyone who falls here is gravely wounded', t: 0};
-      if (e.type === 'nightsleep') this.banner = {text: 'CAMPED FOR THE NIGHT', sub: 'Time runs four times faster while they sleep', t: 0};      // a night's rest inside a long dungeon (sim/dungeoncamp.js, iq-m5-130)
+      if (e.type === 'nightsleep') this.banner = {text: 'CAMPED FOR THE NIGHT', sub: 'Time runs much faster while they sleep', t: 0};      // a night's rest inside a long dungeon (sim/dungeoncamp.js, iq-m5-130)
       if (e.type === 'floor' && e.floor > 0) this.banner = {text: 'FLOOR ' + (e.floor + 1), sub: run.d.lastFloor ? `${run.bossName} waits` : 'Deeper into the dark', t: 0};
       if (e.type === 'levelup'){ const h = run.heroes.find(q => q.id === e.id); if (h) this.banner = {text: 'LEVEL ' + e.lv, sub: e.perk ? `${h.name} takes ${LV_PERKS[e.perk][0]}` : `${h.name} grows stronger`, t: 0}; }
     }
@@ -633,7 +633,7 @@ export class Hud {
     // the dungeon keeps its mystery, 29 Oct)
     // every line says what it means and opens its tip (iq-m5-330c, view/dungeoncard.js); the card grows to hold them
     const COL = {gold: GOLD, red: RED, dim: DIM, faint: FAINT}, rows = [];
-    for (const L of cardLines(run)){ const ls = L.master ? masterLines(run.level, run.bossName, cw - 16) : L.head && textWidth(L.text) > cw - 16 ? L.text.split(/\s+·\s+(?=\d\d:\d\d INSIDE)/) : wrap(L.text, cw - 16);      /* (the time inside on its own line when the head will not hold it, never a dot left hanging) */ rows.push({ls, col: COL[L.col] || DIM, tip: L.tip, head: L.head}); }
+    for (const L of cardLines(run)){ const ls = L.master ? masterLines(run.level, run.bossName, cw - 16) : L.head && textWidth(L.text) > cw - 16 ? L.text.split(/\s+·\s+(?=[^·]* INSIDE$)/) : wrap(L.text, cw - 16);      /* (the time inside on its own line when the head will not hold it, never a dot left hanging) */ rows.push({ls, col: COL[L.col] || DIM, tip: L.tip, head: L.head}); }
     cardH = 9 + rows.reduce((a, R) => a + R.ls.length*10, 0) + 1;      /* (the last line clear of the card's foot, iq-m5-289) */
     panel(g, 4, y0 + 8, cw, cardH);
     let yy = y0 + 14;

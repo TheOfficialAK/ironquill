@@ -94,6 +94,9 @@ export function sendCourier(g, place, lines, by){
   const orders = lines.map(o => { const L = lineNow(g, place, o); return Object.assign({}, o, {name: o.name || (L && (L.it ? L.it.name : L.rec ? L.rec.name : L.gem ? L.gem.name : L.book ? `a ${L.book.cls}'s skill book` : L.mount ? L.mount.name : null)) || o.name, price: L ? L.price : o.price, rec: L && L.rec ? L.rec : o.rec || null}); });
   const c = {id: C.n++, kind: 'courier', by: by || 'you', place, start: now, arrive: now + P.out.hours*HOUR, leave: now + (P.out.hours + COURIER.shop)*HOUR, end: now + P.hours*HOUR,
     out: P.out, back: P.back, fee: P.fee, orders, cargo: null, state: 'out'};
+  /* a recruit ordered is held for the guild until the courier comes (the town's lists turn over every few days, so the
+     recruit was often gone before a far town's courier got there): taken off the town's list now, paid for on arrival */
+  const S = fixSvc(g); for (const o of orders) if (o.k === 'recruit' && o.rec){ S.taken[o.key] = now; o.held = true; }
   C.list.push(c); if (by !== 'steward') logOrder(g, {k: 'courier', place, lines: orders.map(o => o.k)});
   feed(g, `${by === 'steward' ? 'The Steward sends' : 'You send'} a courier to ${placeName(place)} for ${listOf(orders.map(lineWord))}: ${P.fee} gold, back in about ${Math.round(P.hours)} hours.`);
   return c;
@@ -162,9 +165,9 @@ export function couriersHour(g){
 /* at the town: buy what is still there, and pay for it now */
 function shop(g, c){
   const S = fixSvc(g), got = {items: [], recruits: [], draughts: 0, gems: [], books: [], mount: null}, missed = [];
-  for (const o of c.orders){ const L = lineNow(g, c.place, o);
+  for (const o of c.orders){ const L = o.held && o.rec ? {price: o.price, rec: o.rec} : lineNow(g, c.place, o);      /* (a held recruit waited for the courier) */
     if (!L){ missed.push(lineWord(o)); continue; }
-    if (g.gold < L.price){ missed.push(lineWord(o) + ' (not gold enough)'); continue; }
+    if (g.gold < L.price){ missed.push(lineWord(o) + ' (not gold enough)'); if (o.held) delete S.taken[o.key]; continue; }
     spend(g, L.price, o.k === 'recruit' ? 'hiring' : 'purchases');
     if (o.k === 'item'){ if (o.svc === 'tradepost'){ const st = (g.realm.dyn && g.realm.dyn.post && g.realm.dyn.post.stock && g.realm.dyn.post.stock[c.place]) || []; const i = st.findIndex(q => q.uid === o.uid); if (i >= 0) st.splice(i, 1); }
       else if (c.place === 'town' && o.svc === 'market'){ const T = fixTown(g), i = T.stock.findIndex(q => q.uid === o.uid); if (i >= 0) T.stock.splice(i, 1); }
@@ -176,7 +179,9 @@ function shop(g, c){
     else if (o.k === 'book'){ S.taken[o.key] = g.clock || 0; got.books.push(L.book); }
     else if (o.k === 'mount') got.mount = L.mount; }
   c.cargo = got; c.missed = missed; c.state = 'back'; c.shopped = g.clock || 0;
-  if (missed.length) feed(g, `The courier in ${placeName(c.place)} could not get ${listOf(missed)}: ${missed.length > 1 ? 'they were' : 'it was'} gone before it got there.`);
+  const gone = missed.filter(t => !/not gold enough/.test(t)), poor = missed.filter(t => /not gold enough/.test(t));
+  if (gone.length) feed(g, `The courier in ${placeName(c.place)} could not get ${listOf(gone)}: ${gone.length > 1 ? 'they were' : 'it was'} gone before it got there.`);
+  if (poor.length) feed(g, `The courier in ${placeName(c.place)} could not pay for ${listOf(poor.map(t => t.replace(' (not gold enough)', '')))}: the coffers were short when it got there.`, {bad: true});
 }
 /* home at the hall: everything it carried is added, the recruits join */
 function arrive(g, c){

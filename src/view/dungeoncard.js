@@ -1,7 +1,7 @@
 /* The dungeon's card, top left (iq-m5-330c; the user, 23 Nov, from a Grade III Rift: the card was vague). Each line says
    what it means in plain words and opens its own tip on a tap; the card grows to hold them, never cutting one short.
    Never how many floors or rooms there are (the floor you are on only: dungeons keep their mystery).
-     GRADE III · FLOOR 3 · 16:58 INSIDE
+     GRADE III · FLOOR 3 · 5 H 20 MIN INSIDE
      The master waits deeper: a Deathmark fight            (or the master's level and name, view/masterline.js)
      A Hollow Rift: its elites spread sickness that halves healing; the foes are hardier   (or Heat n: ..., sim/heat.js)
      Rain above seeps in: fire a little weaker             (the dungeon's weather when it is not still, its cause and effect)
@@ -11,6 +11,7 @@
 import { heatCardLine } from '../sim/heat.js';
 
 import { wxMods } from '../sim/run.js';
+import { HOUR } from '../sim/realm.js';
 
 const WX_OLD = {rain: 'drip', snow: 'frost', wind: 'draft'};
 /* the weather below ground in words, made from what it does in the fight (sim/run.js wxMods): its cause, then each of its
@@ -25,8 +26,11 @@ const andList = a => a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', ')} 
 export const WX_CARD = Object.fromEntries(Object.keys(WX_CAUSE).map(k => [k, `${WX_CAUSE[k]}: ${andList(wxEffects(k)) || 'nothing much changes'}`]));
 export const wxCardLine = w => { if (!w || !w.k || w.k === 'clear') return null; const k = WX_OLD[w.k] || w.k; return WX_CARD[k] || null; };
 
-const pad = n => String(n).padStart(2, '0');
-export const insideTime = t => `${pad(Math.floor((t || 0)/60))}:${pad(Math.floor((t || 0) % 60))} INSIDE`;
+/* the time inside by the realm's clock (sim/realm.js HOUR: an hour is 75 seconds of play), in game hours and minutes to
+   the ten as the status strip's clock: it read the sim's seconds as minutes and seconds, so it looked like real time
+   watched (the user, 27 Nov) */
+export const insideTime = t => { const m = Math.floor((t || 0)/HOUR*6)*10, hh = Math.floor(m/60), mm = m % 60;
+  return `${hh ? `${hh} H ${mm} MIN` : `${mm} MIN`} INSIDE`; };
 const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] || String(n);
 
 /* the card's lines, top to bottom */
@@ -43,7 +47,7 @@ export function cardLines(run){
   return out; }
 
 export const DCARD_TIPS = {
-  dungeonFloor: {title: 'THE GRADE, THE FLOOR AND THE TIME', what: 'How hard the dungeon is (its grade), the floor the Company is on now, and how long it has been inside on this contract.',
+  dungeonFloor: {title: 'THE GRADE, THE FLOOR AND THE TIME', what: 'How hard the dungeon is (its grade), the floor the Company is on now, and how long it has been inside on this contract, by the realm\'s clock.',
     forWhat: 'A higher grade pays more and hits harder. How many floors a dungeon has is never told: you find out by going down.', how: 'Nothing to do: the Company presses on floor by floor. Charted dungeons show their grade on the realm map.'},
   dungeonMaster: {title: 'THE MASTER BELOW', what: 'The dungeon\'s master: its level and its name, waiting in its lair at the end of the way.',
     forWhat: 'Beating it ends the contract with its hoard; the Steward weighs the odds at the lair door.', how: 'Nothing to do: the Company makes for the lair when it has seen enough. The Charter\'s bar decides how bold the Steward is at the door.'},

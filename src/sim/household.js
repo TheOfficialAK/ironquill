@@ -140,7 +140,9 @@ export function whyNoHire(g, role){
   if (!lodgeUp(g)) return 'The household lodge is still a foundation: restore the hall first.';
   if (!ROLES[role] || !roleOpen(g, role)) return `${ROLES[role] ? ROLES[role].name : 'They'} come with ${ROLES[role] ? ROLES[role].arrive : 'a building the guild lacks'}.`;
   if (members(g).length >= beds(g)) return `Every bed in the household is taken (${beds(g)}).`;
-  if (countOf(g, role) >= Math.max(wantOf(g, role), 1) + 2) return `The seat has no work for more ${ROLES[role].name.toLowerCase()}.`;
+  const w = wantOf(g, role);
+  if (!w) return `The seat has no work for ${ROLES[role].name.toLowerCase()} yet: it wants them once it grows.`;
+  if (countOf(g, role) >= w) return `Full: the seat has work for ${w} ${w === 1 ? ROLES[role].one : ROLES[role].name.toLowerCase()} now, and more come with its growth.`;
   return null;
 }
 /* take on a helper: they walk in from Greywater (by: 'steward' or 'you'); returns the member or null */

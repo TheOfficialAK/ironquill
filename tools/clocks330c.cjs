@@ -25,7 +25,7 @@ const PORT = process.argv[2] || process.env.PORT || '19333';
   if (r.setup) bad.push('setup: ' + r.setup); else if (!r.out.length) bad.push('setup: the night ended before it could be timed');
   for (const s of r.out || []){ const a = s.realm/s.real, d = s.run/s.real;
     if (Math.abs(a - d) > .08*Math.max(a, d)) bad.push(`asleep inside, the realm's clock ran ${a.toFixed(2)} a second and the dungeon's ${d.toFixed(2)}: they parted`);
-    if (d < 4.5) bad.push(`asleep inside, the dungeon's clock ran only ${d.toFixed(2)} a second (four times the game's pace is 6)`); }
+    if (d < 4.5) bad.push(`asleep inside, the dungeon's clock ran only ${d.toFixed(2)} a second (a quiet night runs at least four times the game's pace, 6)`); }
   if (errs.length) bad.push('page errors: ' + [...new Set(errs)].slice(0, 3).join(' | '));
   console.log(bad.length ? 'FAIL\n' + bad.join('\n') : `both clocks run together (${(r.out || []).map(s => (s.realm/s.real).toFixed(2) + '/' + (s.run/s.real).toFixed(2)).join(', ')} a second)`);
   await b.close(); process.exit(bad.length ? 1 : 0); })();
