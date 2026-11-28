@@ -34,6 +34,7 @@ import { worksServices, worksPrice } from './works.js';
 import { districtPrice } from './districts.js';
 import { keeperPrice } from './keepers.js';
 import { flourK } from './puhooks.js';
+import { prosperStep, workDone, MARKET_HALL } from './workuse.js';      // a prosperous town's shops and tavern, a market hall's merchants (iq-m5-341)
 
 /* what each kind of building offers the guild: what (the offer), courier (can a courier buy it), inPerson only */
 export const SERVICE_USE = {
@@ -115,13 +116,18 @@ export function shelf(g, placeId, svc){
   if (svc === 'tradepost') return hasPost(placeId) ? postStock(g, placeId).slice() : [];
   const P = placeById(placeId), U = SERVICE_USE[svc]; if (!P || !U || U.what !== 'gear') return [];
   const win = windowOf(g, placeId), r = rng(hashSeed('shelf', g.realm.seed, placeId, svc, win)), lv = guildLevel(g);
-  const st = Math.max(1, Math.min(6, standing(g) + (P.kind === 'capital' ? 1 : P.kind === 'village' ? -1 : 0) + (U.fine ? 1 : 0)));
+  const ps = prosperStep(g, placeId), st = Math.max(1, Math.min(6, standing(g) + (P.kind === 'capital' ? 1 : P.kind === 'village' ? -1 : 0) + (U.fine ? 1 : 0) + ps));      // (a step of prosperity, a rarity higher on its shelves: sim/prosperity.js)
   const heroes = Object.values(g.heroes || {}), n = (SHELF[P.kind] || 4) - (U.arms ? 1 : 0), out = [], k = priceK(g, placeId, svc);
   for (let i = 0; i < n; i++){
     const h = heroes.length ? r.pick(heroes) : null, slot = U.arms ? r.pick(ARMS) : r.pick(SLOTS.filter(s => s !== 'ring2'));
     const it = makeItem(r, Math.max(1, lv + r.int(-1, 1) + (U.fine ? 1 : 0)), 0, r.weighted(RARS[st]), h ? want(h.cls, slot, r) : null);
     it.uid = `s:${placeId}:${svc}:${win}:${i}`; it.price = Math.max(4, Math.round(sellPrice(it) * 4 * k * priceMult(g)));
     if (!isTaken(g, it.uid)) out.push(it); }
+  // the market hall the guild built: travelling merchants with rarer stock, from a stream of their own (iq-m5-341)
+  if (svc === 'market' && workDone(g, placeId, 'markethall')){ const r2 = rng(hashSeed('hallmerchants', g.realm.seed, placeId, win)), st2 = Math.min(6, st + 1);
+    for (let i = 0; i < MARKET_HALL.extra; i++){ const h = heroes.length ? r2.pick(heroes) : null, slot = r2.pick(SLOTS.filter(s => s !== 'ring2'));
+      const it = makeItem(r2, Math.max(1, lv + r2.int(0, 1)), 0, r2.weighted(RARS[st2]), h ? want(h.cls, slot, r2) : null); it.uid = `s:${placeId}:${svc}:${win}:m${i}`; it.price = Math.max(4, Math.round(sellPrice(it) * 4.4 * k * priceMult(g))); it.merchant = true;
+      if (!isTaken(g, it.uid)) out.push(it); } }
   return out;
 }
 /* Greywater's shelf is restocked by sim/town.js every two days; reading it here must not restock (that is the sim's) */
@@ -142,14 +148,14 @@ const GOODT = Object.keys(TRAITS);
 export function recruitsAt(g, placeId, svc){
   const P = placeById(placeId), U = SERVICE_USE[svc]; if (!P || !U || U.what !== 'recruits') return [];
   if (standing(g) < 2 && stepAt(g, placeId) < 1) return [];      // known in town: by renown, or by the town's own standing
-  const friends = stepAt(g, placeId) >= 2;      // among Friends, better recruits come forward
+  const friends = stepAt(g, placeId) >= 2, ps = prosperStep(g, placeId);      // among Friends, better recruits come forward; and in a prosperous town (iq-m5-341)
   const win = windowOf(g, placeId), r = rng(hashSeed('townrecruits', g.realm.seed, placeId, svc, win)), lv0 = guildLevel(g), used = new Set(), k = priceK(g, placeId, svc);      // names drawn per list (stable whatever else happens; a clash is renamed on joining)
   let n = recruitsN(P, r); if (U.small) n = Math.min(n, r() < .5 ? 1 : 0);
   const out = [];
   for (let i = 0; i < n; i++){
     const cls = anyCls(r), name = heroName(r, cls, used), a = r.pick(GOODT);
     const b = r.pick(GOODT.filter(t => t !== a && !(a === 'brave' && t === 'cautious') && !(a === 'cautious' && t === 'brave') && !(a === 'grumpy' && t === 'cheerful') && !(a === 'cheerful' && t === 'grumpy')));
-    const acumen = Math.round((.42 + r()*.3 + (P.kind === 'capital' ? .04 : 0) + (friends ? .04 : 0)) * 100) / 100, lv = Math.max(1, lv0 - 3 + r.int(0, 4) + (P.size >= 4 ? 1 : 0) + (friends ? 1 : 0));
+    const acumen = Math.round(Math.min(.95, .42 + r()*.3 + (P.kind === 'capital' ? .04 : 0) + (friends ? .04 : 0) + .03*ps) * 100) / 100, lv = Math.max(1, lv0 - 3 + r.int(0, 4) + (P.size >= 4 ? 1 : 0) + (friends ? 1 : 0) + ps);
     const key = `r:${placeId}:${svc}:${win}:${i}`; if (isTaken(g, key)) continue;
     out.push({key, name, cls, traits: [a, b], acumen, lv, fee: Math.round(recruitFee(acumen, lv) * k * (hasPerk(g, 'recruits') ? .75 : 1))}); }
   return out;

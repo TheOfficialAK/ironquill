@@ -6,6 +6,7 @@
    wage, until let go or left unpaid), a master works twice as fast and is better at their own craft. The guild can
    keep all four in time. The Steward works the forge by the Charter's Purse.
    Everything here runs on the hall clock and is seeded from it, so it replays exactly. */
+import { craftK } from './workuse.js';
 import { servedTier, byServed, servedEntries } from './served.js';      // resources first: the founders, then seats 5 and 6, then the rest (iq-m5-324b)
 import { whole } from './numfmt.js';
 import { dateWord } from './calendar.js';
@@ -288,7 +289,7 @@ export function forgeTick(g, secs, away){
   const FX = forgeFx(tierOf(g)), A = new Set(away || []), taken = new Set(), ok = j => !j.fid || !(() => { const at = findItem(g, j.fid); return at && A.has(at.where); })();   // gear out on a contract waits for its wearer
   const first = F.queue.filter(ok).slice(0, FX.lanes); for (const j of first) taken.add(j);      // each hearth starts on its own order
   for (let lane = 0; lane < FX.lanes; lane++){
-    let left = secs * smithSpeed(g, away) * FX.fast, job = first[lane];
+    let left = secs * smithSpeed(g, away) * FX.fast * craftK(g), job = first[lane];      // (the craft halls' masters take on the guild's orders, iq-m5-341)
     while (left > 0 && job){
       const d = Math.min(left, job.left); job.left -= d; left -= d;
       if (job.left > 0) break;

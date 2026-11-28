@@ -23,6 +23,8 @@ import { TOGETHER_TIPS } from '../sim/together.js';      // guilds together (iq-
 import { ROOM_TIPS } from '../sim/waitroom.js';
 import { CALLS_TIPS } from '../sim/callboard.js';      // the Charter's CALLS and joint raids (iq-m5-337a)
 import { HUNT_TIPS } from '../sim/hunts.js';
+import { PROSPER_TIPS } from '../sim/prosperity.js';      // town works that matter (iq-m5-341)
+import { FINISH_TIPS } from '../sim/livery.js';      // a room's finishing touches past tier V (iq-m5-341)
 import { NEXT_TIPS, GEAR_LIST_TIPS, BUILD_LIST_TIPS, SVC_LIST_TIPS, FINDER_LIST_TIPS, RECENT_TIPS, GUILD_LIST_TIPS } from './nexttips.js'; import { CHARTER_TIPS } from './charterparts.js';      // NEXT STOP made clear (iq-m5-334n)      // the beasts made usable (iq-m5-330)
 import { setTips } from '../sim/sets.js';
 import { TYPE_TIPS as HERO_TYPE_TIPS } from '../sim/types.js';
@@ -921,6 +923,7 @@ addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
 addTips(MECH_TIPS);      // a master's ways by grade (iq-m5-226)
 addTips(BEAST_TIPS);      // the great beasts, the hunt, giants beyond the lair (iq-m5-277)
 addTips(DCARD_TIPS);      // the dungeon's card's lines (iq-m5-330c)
+addTips(PROSPER_TIPS); addTips(FINISH_TIPS);      // town works that matter, a room's finishing touches (iq-m5-341)
 addTips(HUNT_TIPS);      // the beast's card, the HUNTS board, the fights to watch again (iq-m5-330)
 addTips(SIGHT_TIPS);      // sights by the roads (iq-m5-309)
 addTips(TOGETHER_TIPS); addTips(ROOM_TIPS); addTips(CALLS_TIPS);      // pacts, allies' calls, teamwork, the coalition, the waiting room (iq-m5-291)

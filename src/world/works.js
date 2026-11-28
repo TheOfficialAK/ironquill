@@ -41,12 +41,30 @@ export const WORK_KINDS = {
   assayhouse: {name: 'The assay house', label: 'The assay house', use: 'assayhouse', foot: [9, 6], yard: 3, where: 'district', site: 1, district: true},
   bellfoundry: {name: 'The bellfoundry', label: 'The bellfoundry', use: 'bellfoundry', foot: [13, 7], yard: 5, where: 'district', site: 1, district: true},
   meadhall: {name: 'The mead hall', label: 'The mead hall', use: 'meadhall', foot: [14, 7], yard: 2, where: 'district', site: 1, district: true},
-  tannery: {name: 'The tannery', label: 'The tannery', use: 'tannery', foot: [12, 6], yard: 4, where: 'district', site: 1, district: true}};
+  tannery: {name: 'The tannery', label: 'The tannery', use: 'tannery', foot: [12, 6], yard: 4, where: 'district', site: 1, district: true},
+  /* a town's prosperity (iq-m5-341, the user's T1A; sim/prosperity.js): never funded, read from the town's step. prosper
+     stands for the step itself (no plot of its own: view/citymap.js grows a new quarter of homes and more stalls for it);
+     each p_ a service the town lacked, opened at a step, a building heroes use on a street front like any other */
+  prosper: {name: 'A town grown prosperous', where: 'none', virtual: true, grows: true},
+  p_apothecary: {name: 'A new apothecary', label: 'The new apothecary', use: 'apothecary', foot: [6, 5], where: 'street', site: 1, prosper: true},
+  p_smithy: {name: 'A new smithy', label: 'The new smithy', use: 'smithy', foot: [6, 5], where: 'street', site: 1, prosper: true},
+  p_stables: {name: 'New stables', label: 'The new stables', use: 'stables', foot: [7, 5], where: 'street', site: 1, prosper: true},
+  p_jeweller: {name: 'A jeweller\'s shop', label: 'The jeweller\'s', use: 'jeweller', foot: [5, 5], where: 'street', site: 1, prosper: true},
+  p_library: {name: 'A reading room', label: 'The reading room', use: 'library', foot: [6, 6], where: 'street', site: 1, prosper: true},
+  p_board: {name: 'A notice board', label: 'The notice board', use: 'board', foot: [3, 3], where: 'street', site: 1, prosper: true}};
+/* the services a town's prosperity opens, in the order it opens them (each the first the town lacks: sim/prosperity.js) */
+export const PROSPER_OPENS = ['apothecary', 'smithy', 'stables', 'jeweller', 'library', 'board'];
 
 /* a place's works, as the views need them: the records in order of their beginning (then id), with their kind's facts */
 export function worksOf(g, placeId){ const L = (g && g.realm && g.realm.works && g.realm.works[placeId]) || [], H = Math.floor(((g && g.clock) || 0)/75);
   // (a work paid for by a letter of credit begins when the letter arrives: nothing is seen before, sim/works.js)
-  return L.filter(w => w && WORK_KINDS[w.kind] && !(w.begin != null && w.begin > H)).slice().sort((a, b) => (a.start || 0) - (b.start || 0) || String(a.id).localeCompare(String(b.id))).map(w => ({id: String(w.id), kind: w.kind, start: w.start || 0, done: w.done != null && w.done !== false, at: w.done != null && w.done !== false ? w.done : null})); }
+  const out = L.filter(w => w && WORK_KINDS[w.kind] && !(w.begin != null && w.begin > H)).slice().sort((a, b) => (a.start || 0) - (b.start || 0) || String(a.id).localeCompare(String(b.id))).map(w => ({id: String(w.id), kind: w.kind, start: w.start || 0, done: w.done != null && w.done !== false, at: w.done != null && w.done !== false ? w.done : null}));
+  // the town's prosperity (iq-m5-341, sim/prosperity.js g.life.places[id].pros): its step, and the services it opened, after
+  // the works themselves so a work keeps its plot whatever the step
+  const pr = g && g.life && g.life.places && g.life.places[placeId] && g.life.places[placeId].pros, st = pr ? pr.step | 0 : 0;
+  if (st > 0){ out.push({id: 'pros' + st, kind: 'prosper', start: 1e9, done: true, at: 0, step: st});
+    (pr.svcs || []).slice(0, st).forEach((s, k) => { if (WORK_KINDS['p_' + s]) out.push({id: 'pr_' + s, kind: 'p_' + s, start: 1e9 + 1 + k, done: true, at: 0}); }); }
+  return out; }
 /* what a town's look depends on: the works and whether each is finished (a new one, or one finished, rebuilds it) */
 export const worksKey = list => list.map(w => w.id + ':' + w.kind + (w.done ? '+' : '-')).join('|');
 /* the Treasury's call: record a work begun in a place (it appears as a work site the next time the town is drawn) */
@@ -204,8 +222,10 @@ function applyWork2(api, w, K, R){ const {at, tiles} = api;
     if (K.yard){ const Rb = {x: R.x, y: R.y, w: R.w - K.yard, h: R.h}, Y = {x: R.x + R.w - K.yard, y: R.y, w: K.yard, h: R.h};
       const b = api.building(Rb.x, Rb.y, Rb.w, Rb.h, K.use, {doors: 1, work: w.id, name: K.label}); if (b){ api.furnish(b); b.work = w.id; for (const [x, y, sx, sy] of b.doors || []) clearPlot(api, x + sx, y + sy, 1, 1, true); }
       return {work: w, rect: R, site: false, b, yard: Y}; }
-    if (K.use){ const b = api.building(R.x, R.y, R.w, R.h, K.use === 'chapterhouse' ? 'guild' : K.use, {doors: 1, work: w.id, chapter: K.use === 'chapterhouse', name: K.label}); if (b){ api.furnish(b); b.work = w.id; for (const [x, y, sx, sy] of b.doors || []) clearPlot(api, x + sx, y + sy, 1, 1, true); } return {work: w, rect: R, site: false, b}; }      // (nothing the yard's things put down stands in its doorway)
-    const o = api.PL.put(K.piece[0], R.x, R.y, K.piece[1], {cond: 'new'}); return {work: w, rect: R, site: false, piece: o}; }
+    if (K.use){ const b = api.building(R.x, R.y, R.w, R.h, K.use === 'chapterhouse' ? 'guild' : K.use, {doors: 1, work: w.id, chapter: K.use === 'chapterhouse', name: K.label}); if (b){ api.furnish(b); b.work = w.id; for (const [x, y, sx, sy] of b.doors || []) clearPlot(api, x + sx, y + sy, 1, 1, true);
+        if (!K.prosper && !K.district && K.use !== 'chapterhouse'){ b.greatWork = GREAT_WORKS.has(w.kind) ? w.kind : null; b.fit = api.fit || null; markWork(api, w, R, b); } }      // (the guild's own: its shape by country, a plaque, its banner, iq-m5-341)
+      return {work: w, rect: R, site: false, b}; }      // (nothing the yard's things put down stands in its doorway)
+    const sp = pieceOf(w.kind, api.fit), o = (sp && api.PL.put(sp[0], R.x, R.y, sp[1], {cond: 'new'})) || api.PL.put(K.piece[0], R.x, R.y, K.piece[1], {cond: 'new'}); if (o) markWork(api, w, R, null); return {work: w, rect: R, site: false, piece: o}; }
   // the site: the plot marked out (sand), scaffolding at its corners, dressed stone and timber, a cart of stone
   for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++){ const i = at(x, y); api.fk[i] = api.FK.sand; api.decals.push({c: x, r: y, type: 'd_dirt'}); }
   const corners = [[R.x, R.y], [R.x + R.w - 1, R.y], [R.x, R.y + R.h - 1], [R.x + R.w - 1, R.y + R.h - 1]];
@@ -236,7 +256,7 @@ function ringSpots(api, R){ const {at, tiles} = api, out = []; for (let x = R.x 
   for (let y = R.y; y < R.y + R.h; y++) for (const x of [R.x - 1, R.x + R.w]){ const i = at(x, y); if (i >= 0 && tiles[i] === 1 && !api.block[i]) out.push([x + .5, y + .5]); } return out; }
 function applySpecial(api, w, K, R){
   if (K.where === 'service'){ const b = api.bld.find(q => q.svc === K.svc && !q.open && q.x === R.x && q.y === R.y) || api.bld.find(q => q.svc === K.svc && !q.open); if (!b) return null;
-    if (w.done){ b.renewAt = w.at != null ? w.at : 0; return {work: w, rect: R, site: false, b}; }
+    if (w.done){ b.renewAt = w.at != null ? w.at : 0; markWork(api, w, R, b); return {work: w, rect: R, site: false, b}; }
     // the temple in scaffolding: a frame at each corner, stone and timber stacked by its walls, a cart of slates
     // (along the two faces seen from the street, the south and the east, every few cells, and at the corners)
     let sc = 0; const face = []; for (let k = 1; k < R.w - 1; k += 3) face.push([R.x + k, R.y + R.h]); for (let k = 1; k < R.h - 1; k += 3) face.push([R.x + R.w, R.y + k]);
@@ -249,9 +269,30 @@ function applySpecial(api, w, K, R){
   // the gatehouse: two towers either side of the road in
   const a = R.a || [R.x, R.y], b = R.b || [R.x + R.w - 3, R.y];
   for (const [x, y] of [a, b]) clearPlot(api, x, y, 3, 3);
-  if (w.done){ const p1 = api.PL.put(K.piece[0], a[0], a[1], K.piece[1], {cond: 'new'}), p2 = api.PL.put(K.piece[0], b[0], b[1], K.piece[1], {cond: 'new'}); return {work: w, rect: R, site: false, piece: p1 && p2 ? p1 : null}; }
+  if (w.done){ const sp = pieceOf(w.kind, api.fit) || K.piece, put2 = (x, y) => api.PL.put(sp[0], x, y, sp[1], {cond: 'new'}) || api.PL.put(K.piece[0], x, y, K.piece[1], {cond: 'new'}), p1 = put2(a[0], a[1]), p2 = put2(b[0], b[1]);
+    if (p1) markWork(api, w, {x: a[0], y: a[1], w: 3, h: 3}, null); if (p2 && GREAT_WORKS.has(w.kind)) bannerBy(api, {x: b[0], y: b[1], w: 3, h: 3}, w);
+    return {work: w, rect: R, site: false, piece: p1 && p2 ? p1 : null}; }
   for (const [x, y] of [a, b]){ for (let yy = y; yy < y + 3; yy++) for (let xx = x; xx < x + 3; xx++){ const i = api.at(xx, yy); api.fk[i] = api.FK.sand; api.decals.push({c: xx, r: yy, type: 'd_dirt'}); }
     api.PL.put('scaffold', x, y, 0); api.PL.put('scaffold', x + 2, y + 2, 1); }
   let n = 0; for (const [x, y] of [[a[0] - 1, a[1] + 1], [b[0] + 3, b[1] + 1], [a[0] + 1, a[1] - 1], [b[0] + 1, b[1] - 1]]) if (n < 3 && api.PL.put(n === 2 ? 'firewood' : 'stonepile', x, y, n)) n++;
   const spots = ringSpots(api, {x: a[0], y: a[1], w: 3, h: 3}).concat(ringSpots(api, {x: b[0], y: b[1], w: 3, h: 3}));
   return {work: w, rect: R, site: true, spots}; }
+
+/* ---------------------------------------------------------------- the guild's own (iq-m5-341, the user's 2A of 28 Nov) */
+/* a work the guild funds is built in the town's own style: its finished piece by the country (api.fit, src/world/identity.js
+   fitKey; view/propart.js townwell, townfount, towntower, townstatue), a plaque beside it naming the guild, and on the
+   great works the guild's banner on a pole (view/citymap.js draws it in the livery and arms, view/bannerart.js guildPole) */
+export const FIT_I = {lowland: 0, port: 1, fen: 2, mine: 3, frost: 4, capital: 5, weald: 6};
+const STYLED = {well: 'townwell', fountain: 'townfount', watchtower: 'towntower', gatehouse: 'towntower', monument: 'townstatue'};
+export const GREAT_WORKS = new Set(['watchtower', 'gatehouse', 'markethall', 'crafthall', 'monument', 'chapel']);
+export const pieceOf = (kind, fit) => { const t = STYLED[kind]; if (!t) return null; const i = FIT_I[fit] != null ? FIT_I[fit] : 0; return [t, kind === 'gatehouse' ? 8 + i : i]; };
+/* the cells beside a work its plaque and banner may stand on: open ground a cell out, never before a door, nearest a street first */
+function besideOf(api, R, b, plaza){ const out = (b && b.doors || []).flatMap(([x, y, sx, sy]) => [api.at(x + sx, y + sy), api.at(x + 2*sx, y + 2*sy)]), no = new Set(out);
+  return ringSpots(api, R).map(([x, y]) => [Math.floor(x), Math.floor(y)]).filter(([x, y]) => !no.has(api.at(x, y)) && (plaza || !(api.street && api.street[api.at(x, y)] >= 2)))
+    .sort((p, q) => streetNear(api, q) - streetNear(api, p) || p[1] - q[1] || p[0] - q[0]); }
+const streetNear = (api, [x, y]) => { let n = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const i = api.at(x + dx, y + dy); if (i >= 0 && api.street && api.street[i]) n++; } return n; };
+function markWork(api, w, R, b){ const K = WORK_KINDS[w.kind] || {}, plaza = K.where === 'square' || K.where === 'green', L = besideOf(api, R, b, plaza).concat(besideOf(api, {x: R.x - 1, y: R.y - 1, w: R.w + 2, h: R.h + 2}, b, plaza)), i = FIT_I[api.fit] != null ? FIT_I[api.fit] : 0;
+  let placed = null; for (const o2 of [{face: 'lane'}, {face: 'lane', road: true}]){ for (const [x, y] of L){ placed = api.PL.put('worksplaque', x, y, i, o2); if (placed) break; } if (placed) break; }
+  if (placed) placed.plaque = w.kind; else if (globalThis.__IQ_WORKS) (globalThis.__IQ_WORKS.miss || (globalThis.__IQ_WORKS.miss = [])).push({place: api.P.id, kind: w.kind, why: L.length ? L.slice(0, 6).map(([x, y]) => api.PL.fits('worksplaque', x, y, i, {})).join(',') : 'no cells'});
+  if (GREAT_WORKS.has(w.kind)) bannerBy(api, R, w, b); }
+function bannerBy(api, R, w, b){ for (const [x, y] of besideOf(api, R, b).reverse()){ const o = api.PL.put('bannerpole', x, y, 0); if (o){ o.guild = true; o.work = w.kind; return o; } } return null; }

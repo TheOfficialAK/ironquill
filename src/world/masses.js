@@ -90,7 +90,7 @@ export const TOWN_MASS = {
 };
 /* a corner tower away from the front door, its own roof */
 function tower(s, roof, z, size){ const ts = lim(size || Math.min(s.w, s.h)*.36, 2, 3.4), x0 = s.doorAt != null && s.doorAt > s.w/2 ? 0 : s.w - ts; return {k: 'tower', x0, y0: s.h - ts, x1: x0 + ts, y1: s.h, z, roof, flag: roof === 'crenel', mat: /plaster|wattle|whitewash/.test(s.wall) && roof === 'crenel' ? 'stone' : null}; }      // (Vellmarch's towers of stone whatever the hall's walls)
-export function townMassesOf(sp){ if (!LANDMARKS.has(sp.svc) || sp.poor || sp.cond === 'burned' || Math.min(sp.w, sp.h) < 5) return []; const f = TOWN_MASS[sp.style]; if (!f) return [];
+export function townMassesOf(sp){ if (!(LANDMARKS.has(sp.svc) || sp.work) || sp.poor || sp.cond === 'burned' || Math.min(sp.w, sp.h) < 5) return []; const f = TOWN_MASS[sp.style]; if (!f) return [];
   const run = sp.ridge === 'x' ? sp.h/2 : sp.w/2, rise = sp.roof === 'crenel' ? 6 : Math.round(Math.min(50, run*11*(sp.steep || 1)) + 4), fd = (sp.doors || []).find(d => d.side === 'A');
   return (f(Object.assign({}, sp, {zr: sp.hz + rise, doorAt: fd ? fd.at : null})) || []).filter(m => m.x1 - m.x0 > .8 && m.y1 - m.y0 > .8); }
 

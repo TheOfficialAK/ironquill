@@ -167,7 +167,12 @@ set('ashvent', {aff: ['battlefield'], light: {k: 'fire', z: 5, sched: 'always'}}
 // (iq-m5-049b: each district building made unmistakable: the glassworks' cone kiln, the bellfoundry's casting pit and
 // chimney stack, the assay house's strongroom tower, the chandler's yard under its awning, the ropewalk's bays, the
 // tannery's vats, the mead hall's fire pit)
-M('building', 'kiln stack strongtower'); set('kiln', {aff: ['glassworks'], foot: [3, 3], solo: true}); set('stack', {aff: ['bellfoundry'], solo: true}); set('strongtower', {aff: ['assayhouse'], foot: [2, 2], solo: true});
+M('building', 'kiln stack strongtower');
+/* the guild's town works in the town's own style (iq-m5-341): a well, a fountain, a watchtower (and a gatehouse's towers),
+   a statue, the plaque that names the guild; v the country (src/world/identity.js fitKey), the World Builder's choice */
+M('street', 'townwell townfount townstatue worksplaque'); M('building', 'towntower');
+for (const [id, w, h] of [['townwell', 1, 1], ['townfount', 2, 2], ['towntower', 3, 3], ['townstatue', 2, 2], ['worksplaque', 1, 1]]) set(id, {foot: [w, h]});
+for (const id of ['townwell', 'townfount', 'towntower', 'townstatue']) set(id, {solo: true}); set('towntower', {light: LIGHT.beacon}); set('kiln', {aff: ['glassworks'], foot: [3, 3], solo: true}); set('stack', {aff: ['bellfoundry'], solo: true}); set('strongtower', {aff: ['assayhouse'], foot: [2, 2], solo: true});
 M('set', 'castpit shipgoods'); set('castpit', {aff: ['bellfoundry'], foot: [2, 2], solo: true}); set('shipgoods', {aff: ['chandlery'], foot: [3, 2], turn: 4});
 M('building', 'ropebay'); set('ropebay', {aff: ['ropewalk'], foot: [1, 3]});
 M('street', 'tanvat'); set('tanvat', {aff: ['tannery'], foot: [2, 1], turn: 4});
@@ -336,7 +341,7 @@ set('itorch', {light: {k: 'torch', z: 18, sched: 'always'}});
 // the Guild Quarter's own wall pieces (iq-m5-073), drawn by hand in view/walldeco.js and hung on its buildings' two back
 // walls by view/hallrooms.js: the guild's shields and banners, a tapestry, a window, racks, armour on pegs, the smith's
 // tools, shelves, a map, a portrait, cloaks on pegs, a notice board, a candle sconce, drying herbs
-def('wd', 'wall', 'wd_shield wd_arms wd_banner wd_tapestry wd_window wd_rack wd_armour wd_tools wd_shelf wd_map wd_portrait wd_pegs wd_board wd_sconce wd_herbs wd_honours wd_taken', {b: 'walk', aff: ['hall']});
+def('wd', 'wall', 'wd_arras wd_rose wd_carveddoor wd_shield wd_arms wd_banner wd_tapestry wd_window wd_rack wd_armour wd_tools wd_shelf wd_map wd_portrait wd_pegs wd_board wd_sconce wd_herbs wd_honours wd_taken', {b: 'walk', aff: ['hall']});
 def('wd', 'wall', 'wd_net wd_wheel wd_lanterns wd_oars wd_eeltrap wd_reeds wd_lamps wd_antlers wd_pelt wd_panel wd_beam wd_hatch wd_gallery', {b: 'walk', aff: ['inn', 'tavern', 'hall']});      // a place's own fittings (iq-m5-269, src/world/identity.js FITTINGS)
 def('wd', 'wall', 'wd_blades wd_heater wd_shoes', {b: 'walk', aff: ['armoury', 'smithy', 'forge', 'arms']});
 def('wd', 'wall', 'wd_plans wd_tally wd_horns wd_laurels', {b: 'walk', aff: ['guildhall']});      // other guilds' halls, each its own ways (iq-m5-276)      // the trades' goods on show (iq-m5-273)
@@ -412,7 +417,7 @@ const FRONT = {
   // the market's and the street's
   snugscreen: [0, 'free'], stall: [0, 'centre'], trestle: [0, 'centre'], tradebooth: [0, 'centre'], booth: [0, 'centre'], marketcart: [0, 'centre'], handcart: [0, 'lane'], wagon: [0, 'lane'], haywain: [0, 'lane'], barrow: [0, 'lane'],
   bench: [2, 'centre'], settle: [2, 'centre'], stonebench: [0, 'centre'], noticeboard: [0, 'lane'], innsign: [1, 'lane'], milestone: [0, 'lane'], shrine: [0, 'lane'], pump: [0, 'lane'], lamppost: [0, 'lane'],
-  trough: [0, 'wall'], hitchrail: [0, 'wall'], gallows: [0, 'centre'], pillory: [0, 'centre'], bannerpole: [0, 'free'],
+  trough: [0, 'wall'], hitchrail: [0, 'wall'], townwell: [0, 'free'], townfount: [0, 'free'], towntower: [0, 'free'], townstatue: [0, 'lane'], worksplaque: [0, 'lane'], gallows: [0, 'centre'], pillory: [0, 'centre'], bannerpole: [0, 'free'],
   // the yards'
   privy: [0, 'lane'], kennel: [0, 'lane'], coop: [0, 'lane'], shed: [0, 'lane'], woodstack: [0, 'wall'], tent: [v => (v & 1023) >= 4 ? 0 : 1, 'centre'],
   // the guild's gear and indoors

@@ -363,7 +363,8 @@ export function makeSpec(b, P){
     dormers: u.dormers || (b.svc === 'home' && storeys >= 2 && rf(6) < .35), tower: G && G.tower || u.tower, towers: u.towers, ...(G ? {tw: G.tw, grand: b.grand} : {}), arched: u.arched, wide: u.wide, steam: u.steam,
     ...(u.arcade ? {arcade: 1} : {}), ...(u.barred ? {barred: 1, ironDoor: 1} : {}), ...(u.quoins ? {quoins: 1} : {}), ...(u.horns ? {horns: 1} : {}), ...(u.louvre ? {louvre: 1} : {}), ...(u.bigChim ? {bigChim: 1} : {}),
     shutter: SHUTTER[h0(7) % SHUTTER.length], bannerC: b.cols || BANNER[h0(8) % BANNER.length], doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + (b.w >= 8 ? 1 : .5) : dy - b.y + (b.h >= 8 ? 1 : .5), two: sy === 1 ? b.w >= 8 : b.h >= 8})).filter(d => d.side),
-    snow: !u.roofMat && look.roof === 'snow', ...(st.soot ? cinderOf(b, u) : {})});
+    snow: !u.roofMat && look.roof === 'snow', ...(st.soot ? cinderOf(b, u) : {}),
+    ...(b.greatWork ? {work: b.greatWork, fit: b.fit || null, ...(b.greatWork === 'markethall' && b.fit !== 'frost' && b.fit !== 'fen' ? {arcade: 1} : {}), quoins: 1} : {})});      // (the guild's own town works in the town's style: its landmark's form, the market hall's open arcade, iq-m5-341)
   /* a town's landmark shaped by its country (BC6, src/world/masses.js townMassesOf); homes and shops keep the old box */
   const TM = b.grand || b.cond ? [] : townMassesOf(Object.assign({cond: b.cond}, SPEC)); if (TM.length) SPEC.masses = TM;
   return SPEC;

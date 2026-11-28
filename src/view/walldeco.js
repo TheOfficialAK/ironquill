@@ -83,6 +83,44 @@ const PIECES = {
       const sx = x0 + 11, sy = y0 + 11; P.r(sx, sy, 6, 3, R.cream[1]); P.r(sx, sy + 3, 1, 4, R.cream[2]); P.r(sx + 5, sy + 3, 1, 4, R.cream[2]); P.r(sx + 6, sy - 2, 2, 3, R.cream[1]); P.p(sx + 6, sy - 4, R.gold[2]); P.p(sx + 8, sy - 4, R.gold[2]); P.p(sx + 7, sy - 3, R.gold[2]);
       P.r(sx - 6, sy + 3, 4, 2, R.dark[0]); P.p(sx - 7, sy + 2, R.dark[0]); P.r(sx - 6, sy + 5, 1, 2, R.dark[1]); P.r(sx - 3, sy + 5, 1, 2, R.dark[1]); }
     else { const S = cloth(ARMS.design, [A, B], 9, 11, 'hang'); P.c.drawImage(S, x0 + 9, y0 + 4); for (const xx of [4, 22]){ P.r(x0 + xx, y0 + 6, 2, 2, R.gold[1]); P.r(x0 + xx, y0 + 12, 2, 2, R.gold[1]); } } } },
+  /* a room's finishing touches past tier V (iq-m5-341, sim/livery.js FINISH), each drawn by hand for its own wall:
+     a great arras three panels long, woven in the guild's colours round its arms, the Company on the march at its foot */
+  wd_arras: {span: 3, hang: [3, 32], draw(P, v){ const [A, B] = ARMS.cols, W = 44, H = 27, x0 = 2, y0 = 4, hx = c => { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+    const sh = (c, k) => { const [r, g, b] = hx(c); const f = x => Math.max(0, Math.min(255, Math.round(x))); return `rgb(${f(r*k)},${f(g*k)},${f(b*k)})`; };
+    P.r(x0 - 2, y0 - 2, W + 4, 2, R.oak[1], R.oak[3]); P.p(x0 - 3, y0 - 2, R.gold[1], R.gold[4]); P.p(x0 + W + 2, y0 - 2, R.gold[1], R.gold[4]);
+    for (const xx of [x0 + 6, x0 + W - 7]) P.p(xx, y0 - 3, R.iron[2]);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const bord = x < 2 || y < 2 || x >= W - 2 || y >= H - 2, inner = x === 2 || y === 2 || x === W - 3 || y === H - 3, weft = (x*3 + y) % 5 === 0;
+      const col = bord ? ((x + y) % 3 ? R.gold[2] : R.gold[3]) : inner ? sh(B, .75) : weft ? sh(A, .82) : sh(A, 1 - y*.006);
+      P.p(x0 + x, y0 + y, col, sh(A, .4)); }
+    // the guild's arms in the middle, a laurel either side
+    const S = cloth(ARMS.design, [A, B], 9, 11, 'hang'); P.c.drawImage(S, x0 + (W - 9)/2, y0 + 4);
+    for (const [cx, d] of [[x0 + 13, -1], [x0 + W - 14, 1]]) for (let k = 0; k < 5; k++){ P.p(cx + d*k*.4, y0 + 6 + k*2, R.green[1]); P.p(cx + d*(k*.4 + 1), y0 + 5 + k*2, R.green[2]); }
+    // the Company on the march along the foot: four small figures, a banner over the first
+    for (let k = 0; k < 4; k++){ const fx = x0 + 9 + k*7, fy = y0 + H - 9; P.r(fx, fy, 2, 2, R.cream[1]); P.r(fx, fy + 2, 2, 3, k % 2 ? sh(B, .9) : R.steel[2]); P.p(fx, fy + 5, R.dark[1]); P.p(fx + 1, fy + 5, R.dark[1]); P.p(fx + 2, fy + 2 + (k % 2), R.steel[1]); }
+    P.r(x0 + 8, y0 + H - 14, 1, 5, R.oak[2]); P.r(x0 + 9, y0 + H - 14, 3, 2, B);
+    for (let x = 1; x < W; x += 2) P.p(x0 + x, y0 + H, (x % 4 === 1) ? R.gold[2] : R.gold[3], R.gold[4]); } },
+  // a rose window: a wheel of coloured glass in the guild's colours and gold, carved stone tracery round it, a sill
+  wd_rose: {span: 1, hang: [6, 22], draw(P, v){ const cx = 7.5, cy = 13.5, Ro = 7.2, night = NIGHT, [A, B] = ARMS.cols;
+    for (let y = 5; y < 23; y++) for (let x = 0; x < 16; x++){ const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy); if (d > Ro + .6) continue;
+      if (d > Ro - 1.1){ P.p(x, y, dy < 0 ? R.stone[0] : R.stone[2], R.stone[3]); continue; }
+      const a = (Math.atan2(dy, dx) + Math.PI)/(Math.PI*2), spoke = Math.abs((a*8) % 1 - .5) > .44 || d < 1.4 || Math.abs(d - 3.6) < .45;
+      if (spoke){ P.p(x, y, R.stone[1], R.stone[3]); continue; }
+      const seg = Math.floor(a*8), inner = d < 3.6, col = inner ? (seg % 2 ? R.gold[1] : R.red[1]) : (seg % 2 ? A : B);
+      P.p(x, y, night ? 'rgba(40,36,64,1)' : col, R.lead[2]); }
+    P.r(0, 22, 16, 2, R.stone[1], R.stone[3]); P.r(0, 22, 16, 1, R.stone[0], R.stone[3]); } },
+  // a carved door into the room's back chamber: a round-headed oak door in a moulded stone surround, two leaves carved
+  // in knotwork panels with the guild's quill at their head, iron strap hinges and a ring, a worn step before it
+  wd_carveddoor: {span: 2, hang: [8, 44], draw(P, v){ const x0 = 7, w = 18, y0 = 10, h = 34, mid = x0 + w/2;
+    for (let y = y0 - 2; y < 44; y++) for (let x = x0 - 2; x < x0 + w + 2; x++){ const top = y < y0 + w/2 && Math.hypot(x + .5 - mid, y - (y0 + w/2)) > w/2 + 1.6; if (top) continue;
+      const surround = x < x0 || x >= x0 + w || (y < y0 + w/2 && Math.hypot(x + .5 - mid, y - (y0 + w/2)) > w/2 - .2);
+      if (surround){ P.p(x, y, x < x0 || y < y0 ? R.stone[0] : R.stone[2], R.stone[3]); continue; }
+      const seam = Math.abs(x + .5 - mid) < .6, panel = ((y - y0) % 8 === 0) || x === x0 + 2 || x === x0 + w - 3, knot = !panel && ((x + y) % 4 === 0 || (x - y + 64) % 4 === 0) && y > y0 + 6;
+      P.p(x, y, seam ? R.oak[4] : panel ? R.oak[3] : knot ? R.oak[2] : R.oak[1], R.oak[4]); }
+    for (const yy of [y0 + 12, y0 + 26]) { P.r(x0 + 1, yy, 6, 1, R.iron[2], R.iron[3]); P.r(x0 + w - 7, yy, 6, 1, R.iron[2], R.iron[3]); }
+    P.p(mid - 2, y0 + 20, R.gold[1]); P.p(mid + 1, y0 + 20, R.gold[1]); P.p(mid - 2, y0 + 21, R.gold[2]); P.p(mid + 1, y0 + 21, R.gold[2]);
+    // the guild's quill carved at the door's head
+    P.line(mid - 3, y0 + 7, mid + 2, y0 + 2, R.gold[2], R.gold[4]); P.line(mid - 2, y0 + 7, mid + 3, y0 + 2, R.gold[1], R.gold[4]); P.p(mid - 4, y0 + 8, R.gold[3]);
+    P.r(x0 - 3, 42, w + 6, 2, R.stone[1], R.stone[3]); } },
   // a window in the wall: a round head in dressed stone, leaded lights, a sill; the day's sky through it (night: dark,
   // a warm lamp's glimmer from within at the panes' edges)
   wd_window: {span: 1, hang: [10, 30], draw(P, v){ const x0 = 4, y0 = 10, w = 8, h = 18, night = NIGHT, stained = v & 4;
@@ -283,7 +321,7 @@ export { WALL as WALL_PX };
 /* a piece painted face-on, with its cast shadow on the wall (the light from the upper left: below and to the right), and
    the west wall's face (R) a step darker, as the wall's own sprite is (it faces away from the light) */
 const ART = new Map();
-function pieceArt(type, v, face){ const key = type + ':' + v + ':' + face + ':' + ARMS.key + (type === 'wd_window' && NIGHT ? ':n' : '') + (type === 'wd_taken' ? ':' + TAKEN_KEY : ''); let A = ART.get(key); if (A) return A;
+function pieceArt(type, v, face){ const key = type + ':' + v + ':' + face + ':' + ARMS.key + ((type === 'wd_window' || type === 'wd_rose') && NIGHT ? ':n' : '') + (type === 'wd_taken' ? ':' + TAKEN_KEY : ''); let A = ART.get(key); if (A) return A;
   const D = PIECES[type]; if (!D) return null; const w = FACE*D.span, P = painter(w, WALL); D.draw(P, v | 0);
   const out = mk(w, WALL), c = out.getContext('2d');
   const sh = mk(w, WALL), s = sh.getContext('2d'); s.drawImage(P.cv, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = SHADOW; s.fillRect(0, 0, w, WALL);

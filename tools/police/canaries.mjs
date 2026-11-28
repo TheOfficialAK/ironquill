@@ -235,6 +235,7 @@ export const CANARIES = [
   {name: 'the turning year', guards: 'data:the turning year: seasons, the feast calendar, themed seasons (M6.4)', fn: async () => (await import('./year301.mjs')).canary()},
   {name: 'hero stats', guards: 'data:hero stats: calling, level, gear, drilling; the checks only (M6.6)', fn: async () => (await import('./stats299.mjs')).canary()},
   {name: 'Hollow Rifts', guards: 'sim:Hollow Rifts over weeks at ranks D to A (M6.5)', fn: async () => (await import('./rifts298.mjs')).canary()},
+  {name: 'town works that matter', guards: 'sim:town works that matter: prosperity and what each work does (iq-m5-341)', fn: async () => (await (await import('./works341.mjs')).canary()) ? [] : fail('town works that matter', 'a town whose prosperity never climbs, or a plaque out of scale, was not caught.', 'tools/police/works341.mjs')},
   {name: 'other guilds\' calls', guards: 'sim:other guilds\' calls: the Steward\'s switch and joint raids (iq-m5-337a)', fn: async () => (await (await import('./calls337.mjs')).canary()) ? [] : fail('other guilds\' calls', 'a call or joint raid past the rules (ASK ME joined, below rank C, from a Rival, never won, past the band) was not caught.', 'tools/police/calls337.mjs')},
   {name: 'guilds together', guards: 'sim:guilds together: every flow, and weeks of pacts (iq-m5-291)', fn: async () => (await import('./together291.mjs')).canary()},
   {name: 'waiting monsters', guards: 'live:waiting monsters', fn: () => waitfoesCanary()},

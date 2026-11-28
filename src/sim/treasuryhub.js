@@ -11,6 +11,7 @@
 import { warchestDay, stewardWarchest } from './warchest.js';      // fortifications, insurance and the war chest (iq-m5-276)
 import { fixTreasury, renownRoom, stewardMay, stewardActed, trePrice, trePay } from './treasury.js';
 import { worksDay, stewardWorks, rebuildHelpHour, rebuildCallHour } from './works.js';
+import { prosperityDay, prosperityHour } from './prosperity.js';      // town works that matter (iq-m5-341)
 import { chapterDay, stewardChapter } from './chapter.js';
 import { commDay, commHour, stewardCommission } from './forge.js';
 import { scarHour, stewardScar } from './town.js';
@@ -25,6 +26,7 @@ import { wingsDay, stewardWings, fixWings, WING_ORDER, WING_TUNE } from './wings
 import { estatesDay, stewardEstates, fixEstates, estatePlaces, ESTATE_TUNE } from './estates.js';
 import { liveryHour, stewardLivery, DECOR_ORDER, whyNotDecor } from './livery.js';
 import { hallStage } from './hallgrid.js';
+import { maxTier } from './hall.js';      // a room's top tier, for its finishing touches (iq-m5-341)
 import { treOpen } from './treasury.js';
 import { trainersHour, stewardTrainer } from './trainers.js';
 import { wishesDay, stewardWishes, stewardSmallWish } from './wishes.js';
@@ -35,19 +37,19 @@ import { HOUSES, PATRON, patronAct, whyNotPatron, patronOpen, nextHost, fixHouse
 
 export function treasuryDay(g){
   if (!g || !g.realm) return; fixTreasury(g); renownRoom(g);
-  worksDay(g); chapterDay(g); commDay(g); crusadeDay(g);
+  worksDay(g); prosperityDay(g); chapterDay(g); commDay(g); crusadeDay(g);
   villagesDay(g); roadsDay(g); monumentsDay(g); wingsDay(g); estatesDay(g); wishesDay(g); squiresDay(g); scholarsDay(g); warchestDay(g);      // (the war chest: walls finished, insurance renewed, iq-m5-276)
   const purse = (g.charter || {}).purse || 'Arm';
   if (purse !== 'Arm' && stewardSmallWish(g)) return;      // a hero's small wish, on any Purse (round 6; the larger ones by Arm or your hand)
   if (purse === 'Build'){ stewardWorks(g) || stewardWarchest(g) || stewardChapter(g, p => hoursFromHall(g, p) >= CAMP_TUNE.need) || stewardGames(g)
-    || stewardWings(g) || stewardMonuments(g) || stewardRoads(g) || stewardEstates(g) || stewardVillage(g) || stewardLivery(g) || stewardEndow(g, buildPending); }
+    || stewardWings(g) || stewardMonuments(g) || stewardRoads(g) || stewardEstates(g) || stewardVillage(g) || stewardLivery(g, maxTier) || stewardEndow(g, buildPending); }
   else if (purse === 'Arm'){ stewardBids(g) || stewardCommission(g, stewardMay, stewardActed) || stewardScar(g, stewardMay, stewardActed)
     || stewardWishes(g) || stewardTrainer(g) || stewardSquires(g) || stewardScholars(g); }
   else if (purse === 'Save') stewardRelicBid(g) || stewardWarchest(g) || stewardCrusade(g, stewardMay, stewardActed) || stewardPatron(g) || stewardVentures(g);      // a relic lot a season for the guild's keeping first (iq-m5-127)
 }
 export function treasuryHour(g){
   if (!g || !g.realm) return;
-  scarHour(g); commHour(g); auctionHour(g); gamesHour(g); rebuildCallHour(g); rebuildHelpHour(g);
+  scarHour(g); commHour(g); auctionHour(g); gamesHour(g); rebuildCallHour(g); rebuildHelpHour(g); prosperityHour(g);
   villagesHour(g); liveryHour(g); trainersHour(g); squiresHour(g); venturesHour(g);
 }
 
