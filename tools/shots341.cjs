@@ -14,8 +14,8 @@ const SETUP = `const g = q.guild, H = await import('/src/sim/hall.js'), WK = awa
   for (const id of ${JSON.stringify(PLACES)}){ PL[id] = Object.assign({visits: 3, regard: 30, price: 1, fest: -1}, PL[id] || {}, {last: now});
     const L = g.realm.works[id] = []; for (const o of WK.offers(g, id)) L.push({id: o.kind + '1', kind: o.kind, start: L.length, begin: 0, done: 1, until: 1});
     if (!L.some(w => w.kind === 'monument')) L.push({id: 'monument1', kind: 'monument', start: L.length, begin: 0, done: 1, until: 1}); }
-  PR.prosperityDay(g);
-  for (const k of LV.FINISH_ORDER) (LV.fixLivery(g).rooms || (LV.fixLivery(g).rooms = {})).tavern = Object.assign(LV.fixLivery(g).rooms.tavern || {}, {[k]: {start: 0, ready: 0, by: 'you'}});
+  PR.prosperityDay(g); g.realm.welcomed = true;
+  for (const k of ['arras', 'rose']) (LV.fixLivery(g).rooms || (LV.fixLivery(g).rooms = {})).tavern = Object.assign(LV.fixLivery(g).rooms.tavern || {}, {[k]: {start: 0, ready: 0, by: 'you'}});
   window.__res341 = Object.fromEntries(${JSON.stringify(PLACES)}.map(id => [id, JSON.stringify(PR.prosperityOf(g, id)) + ' ' + g.realm.works[id].map(w => w.kind).join(',')]));`;
 /* a town, the camera on a work of a kind (or the square), at a zoom */
 const town = (place, kind, z) => `q.hud.modal = null; q.hud.open({k: 'town', place: '${place}'}); await wait(4000); const t = q.town;
@@ -29,7 +29,7 @@ const SHOTS = [
   ['cinderhold-fountain', town('cinderhold', 'fountain', 2)], ['cinderhold-watchtower', town('cinderhold', 'watchtower', 1.6)], ['cinderhold-grown', grown('cinderhold', .9)],
   ['works-saltmere', `q.hud.modal = null; q.hud.open({k: 'works', place: 'saltmere'}); await wait(900);`],
   ['works-coldwater', `q.hud.modal = null; q.hud.open({k: 'works', place: 'coldwater'}); await wait(900);`],
-  ['hall-tavern', `const t = q.hall.L.rooms && q.hall.L.rooms.tavern;` + hall([46, 40], 2) + `const R = q.hall.L.rooms.tavern; if (R){ q.hall.cam = [R.x + R.w/2, R.y + R.h/2]; await wait(2500); }`],
+  ['hall-tavern', hall([46, 40], 2) + `const B = (q.hall.L.bld || []).find(b => b.id === 'tavern'); if (B){ q.hall.cam = [B.x + B.w/2, B.y + 2]; await wait(3000); }`],
   ['room-tavern', `q.hud.modal = null; q.hud.open({k: 'room', id: 'tavern', tab: 'room'}); await wait(900);`]];
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});

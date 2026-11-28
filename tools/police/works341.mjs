@@ -43,7 +43,7 @@ async function withWorks(place, o){ o = o || {}; const {newGuild} = await imp('s
 export async function world(){
   const out = [], err = (t, w) => out.push(F('error', AREA, t, w || 'src/world/works.js'));
   const WW = await imp('src/world/works.js'), {buildCity} = await imp('src/view/citymap.js'), ID = await imp('src/world/identity.js'), {placeById} = await imp('src/sim/world.js');
-  for (const place of ['coldwater', 'saltmere', 'cinderhold']){ const {g} = await withWorks(place, {visit: true}), WO = WW.worksOf(g, place), L = buildCity(place, WO), fit = ID.fitKey(placeById(place)), fi = WW.FIT_I[fit];
+  for (const place of ['town', 'saltmere', 'cinderhold']){ const {g} = await withWorks(place, {visit: true}), WO = WW.worksOf(g, place), L = buildCity(place, WO), fit = ID.fitKey(placeById(place)), fi = WW.FIT_I[fit];
     const done = WO.filter(w => w.done && !WW.WORK_KINDS[w.kind].virtual && !WW.WORK_KINDS[w.kind].prosper && w.kind !== 'paving'), objs = L.objs || [];
     const plaques = objs.filter(q => q.type === 'worksplaque'), poles = objs.filter(q => q.guild), C = await imp('src/world/catalogue.js');
     if (plaques.length < done.length) err(`${place}: ${done.length} works finished, ${plaques.length} plaques naming the guild.`);

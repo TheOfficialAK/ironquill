@@ -816,9 +816,15 @@ export const MODELS = {
       for (const z of [12, 30]){ s.push(rod([.3, .3, z], [2.7, .3, z + 14], .9, 'wood'), rod([.3, 2.7, z + 14], [2.7, 2.7, z], .9, 'wood'), rod([.3, .3, z + 14], [.3, 2.7, z], .9, 'wood'), rod([2.7, .3, z], [2.7, 2.7, z + 14], .9, 'wood')); }
       s.push(box(.1, .1, Hp, 2.9, 2.9, Hp + 3, 'oak'), box(.1, .1, Hp + 3, 2.9, .2, Hp + 10, 'wood'), box(.1, 2.8, Hp + 3, 2.9, 2.9, Hp + 10, 'wood'), box(.1, .2, Hp + 3, .2, 2.8, Hp + 10, 'wood'), box(2.8, .2, Hp + 3, 2.9, 2.8, Hp + 10, 'wood'));
       s.push(cone(c, c, 1.9, .06, Hp + 21, Hp + 44, k === 2 ? 'thatch' : 'turf'), rod([2.7, 2.7, 0], [2.86, 2.86, Hp], 1.4, 'wood')); top = [c, c, Hp + 3]; }
-    else { const Ht = 54; for (let z = 0; z < Ht; z += 4){ const z2 = Math.min(Ht, z + 5.7); s.push(box(.2, .2, z, 2.8, .5, z + 3.8, 'oak'), box(.2, 2.5, z, 2.8, 2.8, z + 3.8, 'oak'), box(.2, .5, z + 1.9, .5, 2.5, z2, 'oak'), box(2.5, .5, z + 1.9, 2.8, 2.5, z2, 'oak')); }
-      for (const [x, y] of [[.2, .2], [2.6, .2], [.2, 2.6], [2.6, 2.6]]) s.push(box(x - .06, y - .06, Ht + 2, x + .26, y + .26, Ht + 16, 'oak'));
-      s.push(box(.04, .04, Ht, 2.96, 2.96, Ht + 2, 'oak'), gable(-.1, -.1, 3.1, 3.1, Ht + 16, Ht + 40, 'x', 'oak')); top = [c, c, Ht + 2]; }
+    else { const Ht = 52, a = .55, b = 2.45;      // the Frostspine's: a log tower, the logs' ends crossed at the corners, a gallery out over its sides, a steep shingled cap
+      for (let z = 0; z < Ht; z += 4){ const ax = z % 8 ? 'x' : 'y'; s.push(box(a, a, z, b, b, z + 4, 'oak'));
+        for (const [x, y] of [[a, a], [b, a], [a, b], [b, b]]) s.push(ax === 'x' ? rod([x - .22, y, z + 2], [x + .22, y, z + 2], 3.6, 'wood') : rod([x, y - .22, z + 2], [x, y + .22, z + 2], 3.6, 'wood')); }
+      s.push(box(.08, .08, Ht, 2.92, 2.92, Ht + 2.5, 'oak'));
+      for (const [x, y] of [[.12, .12], [2.88, .12], [.12, 2.88], [2.88, 2.88]]) s.push(box(x - .06, y - .06, Ht + 2.5, x + .06, y + .06, Ht + 20, 'oak'));
+      s.push(box(.1, .1, Ht + 9, 2.9, .16, Ht + 10.5, 'wood'), box(.1, 2.84, Ht + 9, 2.9, 2.9, Ht + 10.5, 'wood'), box(.1, .16, Ht + 9, .16, 2.84, Ht + 10.5, 'wood'), box(2.84, .16, Ht + 9, 2.9, 2.84, Ht + 10.5, 'wood'));
+      s.push(cone(c, c, 1.95, .05, Ht + 19, Ht + 52, 'oak'), cyl(c, c, .05, Ht + 52, Ht + 58, 'iron'));
+      for (let z = 10; z < Ht; z += 6) s.push(box(b + .02, c - .2, z, b + .06, c + .2, z + .8, 'wood'));      // the ladder's rungs up its face
+      top = [2.62, 2.62, Ht + 2.5]; }
     // the beacon: an iron fire basket kept ready on the top, lit (the watchtower's; a gatehouse's towers keep none)
     if (fire && top){ const [bx, by, bz] = top; s.push(cone(bx, by, .1, .3, bz, bz + 6, 'iron'), cone(bx, by, .26, .06, bz + 5, bz + 11, 'fire', {noShadow: true, noLine: true})); }
     return {w: 3, h: 3, solids: s}; },

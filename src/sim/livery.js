@@ -74,7 +74,7 @@ export function stewardLivery(g, maxT){
    hangWalls, the wall pieces wd_arras, wd_rose, wd_carveddoor in view/walldeco.js). Nothing in the simulation reads it.
    State: g.livery.rooms = {room: {piece: {start, ready, by}}} */
 export const FINISH = {
-  arras: {name: 'A woven arras', base: 30000, days: 6, piece: 'wd_arras', what: 'A great arras the width of two panels, woven with the guild\'s arms and a scene of its deeds.'},
+  arras: {name: 'A woven arras', base: 30000, days: 6, piece: 'wd_arras', what: 'A great arras three panels wide, woven with the guild\'s arms and a scene of its deeds.'},
   rose: {name: 'A stained rose window', base: 26000, days: 5, piece: 'wd_rose', what: 'A round window of coloured glass in the guild\'s colours, set in carved stone.'},
   door: {name: 'A carved door', base: 22000, days: 4, piece: 'wd_carveddoor', what: 'An oak door into the room\'s back chamber, carved with knotwork and the guild\'s quill.'}};
 export const FINISH_ORDER = ['arras', 'rose', 'door'];
