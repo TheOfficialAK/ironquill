@@ -585,7 +585,7 @@ Object.assign(SCENES, {tourney: {map: 'lists', place: true, yields: 4, land: {te
   foes: () => [{kind: 'tourneyer', n: 4, at: 'set', spare: true}],
   npcs: () => [{look: 'tf_noble_m', at: 'board', name: 'Herald'}, {look: 'tf_noble_f', at: 'north'}, {look: 'tf_man_a', at: 'north'}, {look: 'tf_woman_b', at: 'north'}, {look: 'tf_man_c', at: 'north'}, {look: 'tf_child_a', at: 'south'}, {look: 'tf_woman_a', at: 'south'}, {look: 'tf_guard', at: 'south'}],
   beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'The Guild Tourney! The «G» against {foe}, for {round}!'), B('say', 'foe0', 'Four against four. Come on, then.'), B('say', 'lead', 'Together, and keep your feet.'),
-    B('fight', {flee: .7, max: 90}), ifW('say', 'npc0', 'The «G» take the bout!'), ifL('say', 'npc0', '{foe} take the bout!'), ifW('act', 'all', 'dance', 2), ifL('say', 'lead', 'Well fought. Up, all of you.'), B('npc', 0, 'board'), B('walk', 'end')]}}});
+    B('fight', {flee: .7, max: 90}), ifW('say', 'npc0', 'The «G» take the bout!'), ifL('say', 'npc0', 'The bout goes to {foe}!'), ifW('act', 'all', 'dance', 2), ifL('say', 'lead', 'Well fought. Up, all of you.'), B('npc', 0, 'board'), B('walk', 'end')]}}});
 /* beyond the dungeon (iq-m5-067, sim/beyond.js): what the sim settled elsewhere, staged to be watched, ending as it ended */
 const BYD_CLOSE = {held: [B('say', 'lead', 'Count heads. Then on.')], fell: [B('say', 'lead', ['Back to the road. Carry who cannot walk.', 'Up. All of you. We carry them out.', 'Nobody stays here. Lift them.'])]};
 Object.assign(SCENES, {
@@ -790,4 +790,4 @@ export const SCENE_TITLE = {ambush: 'AMBUSH ON THE ROAD', wolves: 'WOLVES IN THE
   oldsoldier: 'AN OLD SOLDIER', ferryman: 'THE FERRYMAN', poachers: 'THE POACHERS', waylay: 'AN AMBUSH LAID', jointcaravan: 'A CARAVAN, TWO GUILDS'};
 export const sceneTitle = id => id.startsWith('arc:') ? 'ON THE STORY\'S TRAIL' : SCENE_TITLE[id] || SCENE_TITLE_MORE[id] || 'ON THE ROAD';
 /* the places' own scenes, which the Company watches in a town rather than on the road */
-export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend', 'gamesfinal', 'gullrock', 'beasthunt', 'giantboss'];      /* (a great beast's hunt at its village, a giant beyond a dungeon's lair: watched from the town or the camp, iq-m5-277) */
+export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend', 'gamesfinal', 'gullrock', 'beasthunt', 'giantboss', 'tourney'];      /* (a great beast's hunt at its village, a giant beyond a dungeon's lair: watched from the town or the camp, iq-m5-277) */

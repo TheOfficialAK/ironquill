@@ -331,7 +331,7 @@ export const HANDBOOK = [
     "The Guild screen's CALLS and ALLIES (the coalition from rank A); HEROES, FINDER, THE WAITING ROOM; RAIDS; the feed and THE WALL.",
     'allies'),
   P('asks', 'Asks between allies',
-    "As a pact warms, allies ask more of each other: FRIENDLY a hero lent or borrowed for a day, WARM trades at fair prices and a week of drill, SWORN a shared forward camp, a scouting report and the Guild Ball.",
+    "As a pact warms, allies ask more of each other: a hero for a day, fair trades and drill, then a shared camp, a scouting report and the Guild Ball.",
     [['askTier', "A pact's step: FRIENDLY, WARM at warmth 60, SWORN at warmth 85; each opens more asks."],
      ['allyAsks', "Their asks come as a call; yours are on ALLIES under each pact, ASK OF THEM. Left unanswered, the Steward answers by the Charter."],
      ['guestHero', "A guest hero stands the watch with the guild for a day and fights if raiders come."],

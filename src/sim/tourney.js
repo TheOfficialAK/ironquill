@@ -153,6 +153,6 @@ export function tourneyFaults(g){ const out = [], T = R_(g) && R_(g).tourney; if
   return out; }
 export const TOURNEY_TIPS = {
   tourney: {title: 'The Guild Tourney', what: 'Once a season, in the King\'s tiltyard at Highmoor, eight guilds send four heroes each and fight it out in bouts, four against four, until one is champion.', forWhat: 'Each bout won brings Highmoor\'s regard and the beaten guild\'s respect; the champion takes a cup for the trophy hall and a banner for the hall. Never renown or XP; nobody is hurt for long.',
-    how: 'From rank D, on the 15th of each season\'s middle month. GUILD, OTHER GUILDS, THE GUILD TOURNEY: the Steward picks the four from the heroes free at the hall (never the Company), or choose them yourself, or stay out. They ride three days before and come home after.', page: 'tourney'},
+    how: 'From rank D, on the 15th of each season\'s middle month. GUILD, OTHER GUILDS, TOURNEY: the Steward picks four heroes free at the hall (never the Company), or choose them, or stay out. They ride three days before.', page: 'tourney'},
   tourneyFour: {title: 'The four', what: 'The guild\'s party in the tourney: four heroes free at the hall.', forWhat: 'The stronger the four, the further they go; each bout is fought on the combat engine against the other guild\'s best.',
     how: 'On THE GUILD TOURNEY tap heroes to choose them (MINE); any not free when they ride are filled by the Steward. The Company never rides: it keeps to its journey.', page: 'tourney'}};
