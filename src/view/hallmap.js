@@ -928,7 +928,7 @@ export class HallMap {
     // the Hall of Fame's honours (iq-m5-191): a new honour re-hangs the back walls only, so nobody's day is reset
     { const fk = fameKey(g); if (fk !== this.fameK){ this.fameK = fk; setFameWall(wallOf(g)); if (key === this.key && this.L) this.rehang(); } }
     // the banners taken in raids (iq-m5-276, addition 27): a new one hung, or one a rival won back taken down, re-hangs the walls only
-    { const TB = ((g.realm && g.realm.war) || {}).banners || [], tk = TB.map(b => b.by).join(); if (tk !== this.takenK){ this.takenK = tk; setTaken(TB.slice(-4)); setTakenWall(Math.min(4, TB.length)); if (key === this.key && this.L) this.rehang(); } }
+    { const TB = (((g.realm && g.realm.war) || {}).banners || []).concat((((g.realm && g.realm.tourney) || {}).banners || []).map(b => ({by: 'tourney' + b.day, cols: ['#b8862a', '#f2e6b8'], charge: 'none'}))), tk = TB.map(b => b.by).join();      /* (the Guild Tourney's banners hang beside those taken in raids, iq-m5-344) */ if (tk !== this.takenK){ this.takenK = tk; setTaken(TB.slice(-4)); setTakenWall(Math.min(4, TB.length)); if (key === this.key && this.L) this.rehang(); } }
     // after a raid on the hall (iq-m5-276, addition 31): the damage seen until it is mended, with the masons at the gate and the household sweeping up
     { const A = ((g.realm && g.realm.raids) || {}).after; this.after = A && (g.clock || 0) < A.until ? A : null; }
     if (key !== this.key){ { const was = this.sites || [], now = sitesOf(g, null); if (was.some(q => !now.some(n => n.room === q.room)) && this.key) this.justDone = {until: (g.clock || 0) + DAY}; }      // a room, wing or the memorial just finished: talked about for a day (iq-m5-198)

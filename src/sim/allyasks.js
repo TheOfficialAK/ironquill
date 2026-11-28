@@ -100,7 +100,7 @@ export function whyNot(g, q, k, theirs){ const A = ASKS[k], P = q && pactOf(g, q
   if (!P) return 'Asks are made between guilds sworn to a pact.';
   if (!tierFits(P, k)) return `The pact must be ${TIER_WORD[A.tier]} for this (it is ${tierOf(P) ? TIER_WORD[tierOf(P)] : 'souring'} now).`;
   if (!fresh(g, q.id, k)) return `Asked lately: again in ${Math.max(1, ASK_TUNE.again - (dayNo(g) - T_(g).asked[q.id + ':' + k]))} days.`;
-  if ((k === 'borrow' || k === 'train') && q.trip) return `${q.name} are out on a trip now.`;
+  if ((k === 'borrow' || k === 'train') && (q.heroes || []).length < 5) return 'They have too few heroes to spare one.';
   if (k === 'borrow' && guestOn(g)) return 'A guest hero already stands the watch at the hall.';
   if (k === 'train' && trainOn(g)) return 'The guild is training with an ally already.';
   if (k === 'camp' && campOn(g)) return 'A forward camp is shared already.';

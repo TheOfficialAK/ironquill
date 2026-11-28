@@ -166,7 +166,7 @@ export function togetherHour(g){
   for (const C of T.calls.slice()){ if (C.answer || t < C.until) continue;
     if (isAsk(C)){ const S = askWould(g, C), why = answerCall(g, C.n, S.yes, 'steward');      /* an ask left unanswered: the Steward answers it by the Charter, never letting it lapse (iq-m5-344) */
       T.said = (T.said || []).concat([{n: C.n, k: C.k, name: C.name, yes: S.yes && !why, why: why || S.why, day: dayNo(g), at: t}]).slice(-8);
-      feed(g, `Nobody answered ${poss(C.name)} ask (${CALL_WORD[C.k]}), so the Steward did: ${S.yes && !why ? 'yes' : 'no'}, as ${why ? why.replace(/\.$/, '').toLowerCase() : S.why}.`, {rival: C.id, col: col(rivalById(g, C.id))}); continue; }
+      feed(g, `Nobody answered ${poss(C.name)} ask (${CALL_WORD[C.k]}), so the Steward did: ${S.yes && !why ? 'yes' : 'no'}, as ${why ? why.replace(/\.$/, '').replace(/^./, c => c.toLowerCase()) : S.why}.`, {rival: C.id, col: col(rivalById(g, C.id))}); continue; }
     C.answer = 'lapsed'; T.calls.splice(T.calls.indexOf(C), 1);
     noteRecent(g, {k: 'call', key: 'call:' + C.n, title: `A call from ${C.name}`, text: `${C.name} called on the «G»: ${CALL_WORD[C.k]}.`, ans: 'NO ANSWER: IT LAPSED', by: null, no: true, ref: {C: Object.assign({}, C)}});      /* RECENT (iq-m5-334z) */
     declined(g, C.id, `Their call (${CALL_WORD[C.k]}) went unanswered.`, true);
