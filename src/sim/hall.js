@@ -1,6 +1,7 @@
 /* The guild hall between contracts: the in-game clock, rooms and building projects, the roster at home, the tavern's
    recruits, and who the Steward sends on the next contract. Nothing here runs inside a contract, so replays stay exact. */
 import { anyCls, lacking, fillCls, fills, isFront, isHealer } from './classes.js';
+import { homeLift } from './colours.js';      /* the Quarter's decor lifts the mood at home a little (L1A, iq-m5-345) */
 import { dateWord } from './calendar.js';
 import { starterKit } from './items.js';
 import { rng, hashSeed } from './rng.js';
@@ -234,7 +235,7 @@ export function tickHall(g, secs, contractHeroes){
     // on guard: a quiet shift earns a little XP
     if (h.duty === 'guard' && !injured(g, h)){ const lv = h.lv || 1, gained = gainXp(h, name, .015 * days * xpNeed(lv) / perLevel(lv)); if (gained) note(g, `${name} reaches level ${h.lv} on guard duty.`); }
     const calm = chapelK(g.rooms.chapel || 0) * (1 + .2*((g.perks || {}).chapel || 0)) * (h.duty === 'rest' || h.duty === 'party' ? 1 : .5) * cookK;      // the household's cooks (sim/household.js)
-    const lift = trophyLift(g) + prideK + GRANTED[Math.min(2, h.granted || 0)];      // the Trophy hall: resting moods settle a little above even, not at it (and the hall of heroes, and granted wishes)
+    const lift = trophyLift(g) + prideK + GRANTED[Math.min(2, h.granted || 0)] + homeLift(g);      // the Trophy hall: resting moods settle a little above even, not at it (and the hall of heroes, and granted wishes)
     h.mood = lift + ((h.mood || 0) - lift) * Math.max(0, 1 - .5*days*calm);
   }
   // the tavern brings new faces

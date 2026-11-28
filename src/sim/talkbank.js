@@ -23,6 +23,7 @@
 import { placeById, RIVERS, CITY_WAYS } from './world.js';
 import { HAMLET_PLACES as HAMLET_IDS } from './hamlets.js';      // the south's hamlets (iq-m5-309; read only)
 import { lastSight } from './sights.js';      // sights by the roads (iq-m5-309; read only)
+import { show as colourShow, daysKnown, decorCount as colourDecor } from './colours.js';      /* the guild's colours read (iq-m5-345; read only) */
 import { identityOf } from '../world/identity.js';      // a place's own inn, tavern and market (iq-m5-269; read only, cosmetic)
 import { SITES, DAY, HOUR, siteById, weatherAt } from './realm.js';
 import { storyBeat } from './arcs.js';      // the story's work in between (iq-m5-328; read only)
@@ -553,6 +554,35 @@ export const TOPICS = [
     keeper: L('hungry|You look like you could eat. Sit, I will bring something.', 'draughts|Draughts, is it? I have a few left.'),
     house: L('low|The Steward has written longer lists for the packs this week.', 'hungry|The cooks have been told to bake extra loaves for the next contract.')},
 
+  {id: 'colours_known', feat: ['iq-m5-345'], where: 'town', w: .8,      /* renown made visible (L1A): the guild's colours known in a town, its heroes greeted by name */
+    live: (g, o) => { const P = o && o.place; if (!P) return null; const v = colourShow(g, P); if (v < .2) return null; const C = ((g.company && g.company.members) || []).filter(n => (g.heroes || {})[n]);
+      const who = C.length ? String(C[day(g) % C.length]).split(' ')[0] : 'friend'; return {k: v >= .6 ? 'famous' : 'known', who, place: (placeById(P) || {}).name || 'here'}; },
+    say: L('known|Someone called me by name in the street. I never told them it.', 'known|wry|They know the colours here. I had better behave.', 'known|calm|A child waved at our colours today.',
+      'famous|proud|Half the street wears our favour. I saw it on a baker.', 'famous|wry|I cannot buy a loaf in {place} without a speech about the guild.', 'famous|awed|They cheered us down the lane. For wearing the colours.',
+      'famous|calm|The traders knock a little off for us here. They know us.', 'known|hopeful|They are starting to know us in {place}.'),
+    ex: L(['known|Did that woman just say your name?', 'She did. She knew the colours, and then she knew me.'], ['famous|Is that our favour on the fishwife?', 'It is. I have no idea where she got it.'],
+      ['famous|wry|Do we have to wave back every time?', 'Every time. They are wearing our colours.'], ['known|Why is the trader so friendly?', 'The colours. Word gets about.'],
+      ['famous|Did you haggle him down?', 'I did not have to. He saw the tabard and named a better price.']),
+    folk: L('Good day, {who}! I know those colours.', 'known|There goes {who} of the «G». Mind your manners.', 'famous|{who}! Bless the «G», you saved my cousin\'s farm.', 'famous|My boy wants to join the «G» when he is grown.',
+      'known|Those are the «G»\'s colours. They are good for {place}.', 'famous|Wear the favour, love. The «G» are in town.'),
+    keeper: L('known|The «G»? I know those colours. A little off, then.', 'famous|For {who} of the «G», the best I have.', 'known|Your colours are known in this house. Sit.', 'famous|We fly your favour over the door on feast days.')},
+  {id: 'colours_new', feat: ['iq-m5-345'], where: 'town,hall,camp', w: .8,      /* new colours: the realm has to learn them again */
+    live: g => { const d = daysKnown(g); if (d == null || d > 21 || !(g.livery && g.livery.cols)) return null; return {k: d <= 4 ? 'fresh' : 'learning'}; },
+    say: L('fresh|proud|New colours. They look well on the banners.', 'fresh|wry|I keep looking for the old colours on the gate.', 'learning|wry|A trader asked which guild I was with. Twice.',
+      'learning|calm|They will learn the new colours. Give it a season.', 'fresh|hopeful|New colours, a new start.', 'learning|tense|Bandits do not know us in these colours. That cuts both ways.'),
+    ex: L(['fresh|Do you like the new colours?', 'I do. I will like them more once folk know them.'], ['learning|Why did that keeper not know us?', 'New colours. The old ones took years to be known.'],
+      ['fresh|wry|Who chose these?', 'The guild did. Wear them proudly.']),
+    folk: L('fresh|New colours on that lot. Which guild is it now?', 'learning|Are those the «G»\'s? They had other colours before.'),
+    keeper: L('learning|New colours? I would not have known you.', 'fresh|Smart. Is that a new livery?'),
+    house: L('fresh|The seamstresses worked three nights on the new banners.', 'learning|The old tabards are folded away in the lodge chest.', 'fresh|Every flag in the Quarter changed in a day.')},
+  {id: 'colours_home', feat: ['iq-m5-345'], where: 'hall', w: .7,      /* the livery in the Guild Quarter: its hangings, the gate's flag, and a raid's marks until mended */
+    live: g => { const A = g.realm && g.realm.raids && g.realm.raids.after; if (A && (g.clock || 0) < A.until) return {k: 'marred'}; const n = colourDecor(g); if (!n) return null; return {k: n >= 3 ? 'proud' : 'dressed'}; },
+    say: L('dressed|calm|The banners down the lanes make it feel like ours.', 'proud|proud|Look at the Quarter. Our colours on every wall.', 'proud|wry|More banners than the King\'s own hall.',
+      'marred|tense|They tore the gate flag. I will not forget that.', 'marred|tense|Hacked the shields over the gate. Cowards.', 'marred|calm|The masons say the gate\'s shields will be painted again by tomorrow.',
+      'dressed|hopeful|The tabards look smart on the wardens.'),
+    ex: L(['marred|Who tore the banners?', 'The raiders, on the way out. They will be mended.'], ['proud|Did you see the new hangings in the great hall?', 'I did. I stood and looked a while.'],
+      ['dressed|Why do the wardens wear tabards now?', 'So everyone at the gate knows whose gate it is.']),
+    house: L('marred|Needle and thread for the torn banners, and paint for the shields.', 'proud|The tabards are washed and pressed for the wardens.', 'dressed|The gate flag is to be taken in before the storm.', 'marred|The gate\'s flag is torn through. A new one is cut.')},
   {id: 'bonds_grown', feat: ['iq-m5-332'], where: 'town,hall,camp', w: .7,
     live: (g, o) => { const N = g.realm && g.realm.bondNote; if (!N || day(g) - (N.day || 0) > 6 || !(g.heroes || {})[N.a] || !(g.heroes || {})[N.b]) return null;
       const k0 = N.k === 'cold' ? 'cold' : N.k === 'home' ? 'home' : N.k === 'finder' ? 'run' : 'squad', me = o && o.name, f = n => String(n).split(' ')[0];
@@ -1415,6 +1445,7 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
   back: L('Give ground! Back towards the vault!', 'They\'re through! Fall back to the treasure room!', 'Back, back, keep between them and the door!', 'Don\'t let them get round us. Back to the vault!')};
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 export const FEATURES = {
+  'iq-m5-345': {what: 'renown made visible: the guild\'s colours known in towns, heroes greeted by name, new colours learnt again, the livery in the Guild Quarter and a raid\'s marks on it', topics: ['colours_known', 'colours_new', 'colours_home']},
   'iq-m5-337a': {what: 'other guilds\' calls in one place, the Steward answering them, and hostile guilds raiding the hall together', topics: ['joint_raid', 'steward_calls', 'calls_board', 'open_call', 'steward_joined', 'joint_raid_after']},
   'iq-m5-336a': {what: 'the guild\'s guards on their rounds of the grown Quarter: greetings, a word in passing, the watch handed over', topics: ['patrol_watch', 'patrol_morning', 'patrol_afternoon', 'patrol_evening', 'patrol_night', 'patrol_cold', 'patrol_wet', 'patrol_raid', 'patrol_build']},
   'iq-m5-324b': {what: 'gear to the Company first and the Steward\'s rider, captains you choose, squads grown with rank', topics: ['gear_rider']},
@@ -1484,6 +1515,7 @@ export const FEATURES = {
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 export const SAMPLES = {
+  colours_known: [{k: 'known', who: 'Wren', place: 'Saltmere'}, {k: 'famous', who: 'Wren', place: 'Saltmere'}], colours_new: [{k: 'fresh'}, {k: 'learning'}], colours_home: [{k: 'dressed'}, {k: 'proud'}, {k: 'marred'}],
   joint_raid: [{}], steward_calls: [{}], calls_board: [{}], open_call: [{}], steward_joined: [{}], joint_raid_after: [{k: 'held'}, {k: 'lost'}],      // (iq-m5-337a)
   patrol_watch: [{}], patrol_morning: [{}], patrol_afternoon: [{}], patrol_evening: [{}], patrol_cold: [{}], patrol_night: [{}], patrol_wet: [{}], patrol_raid: [{}], patrol_build: [{}],      // (the guild's guards, iq-m5-336a)
   bonds_grown: ['squad', 'home', 'run', 'cold'].map(k => ({k, a: 'Wren', b: 'Odrin'})).concat(['squadm', 'homem', 'runm', 'coldm'].map(k => ({k, who: 'Odrin'}))),

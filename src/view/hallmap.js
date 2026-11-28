@@ -59,7 +59,8 @@ import { roleOf, famSay, famExchange, hideLines } from '../sim/alastairtalk.js';
 import { makeItem, starterKit } from '../sim/items.js';
 import { rng, hashSeed } from '../sim/rng.js';
 import { guildLevel } from '../sim/hall.js';
-import { drawQuarterSword } from './emeritusart.js';      // words that fit what a hero carries (iq-m5-196)
+import { drawQuarterSword } from './emeritusart.js';
+import { dressQuarter, quarterStage, hangLivery } from './guildlivery.js';      /* the guild's livery on its grounds (iq-m5-345) */      // words that fit what a hero carries (iq-m5-196)
 
 
 /* the zoom under which the Guild Quarter's buildings stand whole (main.js ZOOM.hall: the usual view rests at .8; the
@@ -361,7 +362,7 @@ export class HallMap {
     // every raised room furnished by its use and tier, rugs and straw on its floor, and its two back walls hung with the
     // room's pieces (iq-m5-073, view/hallrooms.js; the sim's old dressing on those walls taken down, so each is drawn one way)
     wallHearths(L); furnishRooms(L, put, d.decals); layRugs(L, d);      /* (the great hall's second hearth onto a wall that stands first, its seats with it, the user, 28 Nov) */  lodgingExtras(L, put);      /* (the ward's lodgings lived in from outside, iq-m5-336b) */      /* (the rooms whose carpets are whole pieces, the Master Emeritus's house, iq-m5-321) */
-    if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state === 'built') hangWalls(d, B, Math.max(1, B.tier || 1)); }
+    if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state === 'built') hangWalls(d, B, Math.max(1, B.tier || 1));  hangLivery(L, d, this.g); }      /* (the standard behind the high seat, heraldic glass and a livery hanging in each room, iq-m5-345) */
     // the Quarter lit at night from its first stage (BC1, iq-m5-306, view/quarterlights.js): lanterns at the doors, lamp posts
     // by rank, braziers where a guard stands, each through the placer and each a real light
     lightQuarter(this, {L, R, c, rk, put, decorLamps: !!(this.g && decorOn(this.g, 'lamps'))});
@@ -942,6 +943,7 @@ export class HallMap {
       { const w = this.walkers.get(st.id); if (w && st.act === 'patrol') w.lantern = hr < 6 || hr >= 19; }
       if (!here) this.walkers.delete(st.id); }
     this.famSync(g);      // the Master Emeritus and his family (iq-m5-321)
+    { const t = performance.now(); if (!this._livT || t - this._livT > 500){ this._livT = t; dressQuarter(this, g); } }      // the staff and guards in the guild's colours (iq-m5-345)
     // a famous trainer staying the week (Treasury II, C3, sim/trainers.js): in the training field, or the square
     { const Tn = trainerNow(g), on = !!(Tn && (g.clock || 0)/(DAY/24) >= Tn.from), w0 = this.walkers.get('s_trainer');
       if (w0 && (!on || w0.name !== Tn.who)) this.walkers.delete('s_trainer');
@@ -1432,7 +1434,7 @@ export class HallMap {
       return {id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, x: down ? r.x + r.w - 1 : r.x + r.w/2, y: down ? r.y + r.h - 1 : r.y, lift}; });
     const buildings = shown.concat((this.objs || []).concat(this.r3 || []).filter(o => !d.hide[Math.floor(o.y)*d.W + Math.floor(o.x)]).map(o =>      // (a building stood whole hides its beds and anvils)
       ({x: o.x, y: o.y, B: o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v, null, lookOf(o)), a: 1, birds: 0, baked: !o.from, dk: o.dk || 0, nofade: (o.part || 0) >= 2})));      // (the Quarter's banner poles fly the guild's banner, iq-m5-066e)
-    return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, events: this.events, stage: this.emStage(), ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots()};
+    return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags, events: this.events, stage: (this.emStage() || []).concat(this.g ? quarterStage(this, this.g) : []), ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots()};
   }
   /* go down to the vault level, or back up to the hall */
   toggleBelow(){ const L = this.L; if (!L) return; const d = L.d, below = this.cam && this.cam[0] >= d.raid.zoneX;

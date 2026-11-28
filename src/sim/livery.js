@@ -58,7 +58,7 @@ export function setColours(g, id, by){
 /* each hour: new colours hung once sewn */
 export function liveryHour(g){
   const L = g.livery; if (!L || !L.pend || nowHour(g) < L.pend.ready) return;
-  L.cols = L.pend.cols; treFeed(g, `The new banners are up: the guild flies ${L.pend.name.toLowerCase()} from the hall's roofs and on the road.`, {good: true}); treNote(g, 'livery', `New colours: ${L.pend.name.toLowerCase()}`); L.pend = null;
+  L.cols = L.pend.cols; L.since = nowHour(g); treFeed(g, `The new banners are up: the guild flies ${L.pend.name.toLowerCase()} from the hall's roofs and on the road.`, {good: true}); treNote(g, 'livery', `New colours: ${L.pend.name.toLowerCase()}`); L.pend = null;
 }
 /* the Steward (Build): decor in its order (never the colours: those are the player's to choose) */
 export const DECOR_ORDER = ['lanes', 'flowers', 'lamps', 'cases', 'standard'];

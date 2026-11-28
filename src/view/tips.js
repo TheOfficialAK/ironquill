@@ -13,6 +13,7 @@
    - tipKeys(): every key the glossary answers (the policing checks each one).
    Pure data: nothing here draws, and nothing here touches the guild (cosmetic only). */
 import { ITEM_TIPS } from '../sim/itemuse.js';      // items made to matter (iq-m5-333)
+import { COLOUR_TIPS } from '../sim/colours.js';
 import { WAR_TIPS } from '../sim/warband.js';      // raiding rival halls (iq-m5-276)
 import { whole } from '../sim/numfmt.js';
 import { STRESS_TIPS } from '../sim/stress.js';
@@ -896,6 +897,7 @@ export function tipOf(s){
   return null;
 }
 addTips(SCENE_TIPS);
+addTips(COLOUR_TIPS);      /* the guild's colours read (L1A, iq-m5-345) */
 addTips(NEXT_TIPS); addTips(RECENT_TIPS);      // RECENT (iq-m5-334z)
 addTips(GEAR_LIST_TIPS);      // THE STASH and THE FORGE made clear (iq-m5-334s)
 addTips(BUILD_LIST_TIPS);      // BUILD and YOUR BUILD QUEUE made clear (iq-m5-334w)

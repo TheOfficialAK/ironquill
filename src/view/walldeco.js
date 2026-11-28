@@ -93,6 +93,7 @@ const PIECES = {
       if (lead){ P.p(x0 + x, y0 + y, R.lead[1], R.lead[2]); continue; }
       const sk = night ? R.night : R.sky; let col = sk[y < 6 ? 0 : y < 12 ? 1 : 2];
       if (stained){ const T = [R.red[1], R.blue[1], R.gold[1], R.green[1]]; col = T[(Math.floor(x/4) + Math.floor(y/5)) % 4]; }
+      if (v & 8){ const T = [ARMS.cols[0], ARMS.cols[1]]; col = night ? R.night[1] : (x === 3 || y % 5 === 2) ? R.gold[2] : T[(Math.floor(x/4) + Math.floor(y/5)) % 2]; if (!night && (x + y) % 6 === 0) col = R.glass[0]; }      /* (heraldic glass in the guild's colours, iq-m5-345) */
       if (!night && !stained && (x + y) % 7 === 0) col = R.glass[0];
       P.p(x0 + x, y0 + y, col, R.lead[2]); }
     P.r(x0 - 2, y0 + h + 1, w + 4, 2, R.stone[1], R.stone[3]); P.r(x0 - 2, y0 + h + 1, w + 4, 1, R.stone[0], R.stone[3]); } },
@@ -274,6 +275,25 @@ const PIECES = {
   wd_panel: {span: 1, hang: [20, 44], draw(P, v){ P.r(0, 20, 16, 24, R.dark[1], R.dark[3]); P.r(0, 20, 16, 1, R.gold[1], R.gold[3]); P.r(0, 21, 16, 1, R.dark[0]);
     for (const x0 of [1, 9]){ P.r(x0, 23, 6, 17, R.oak[2]); P.r(x0, 23, 6, 1, R.oak[1]); P.r(x0, 23, 1, 17, R.oak[1]); P.r(x0 + 5, 23, 1, 17, R.oak[3]); for (let y = 25; y < 38; y += 2) P.p(x0 + 2 + (y >> 1) % 2, y, R.oak[3]); }
     if (v % 2){ P.r(5, 26, 6, 4, R.gold[1], R.gold[3]); P.r(6, 27, 4, 1, R.gold[3]); } P.r(0, 41, 16, 3, R.dark[2], R.dark[3]); } }};
+/* the guild's livery in the Quarter (iq-m5-345; the user, 28 Nov: "ensure liveries are actually visible on the guild
+   grounds"): the standard at the high table and a livery hanging, in the guild's colours and arms (view/guildlivery.js
+   hangLivery hangs them) */
+const tint = (c, k, add) => { const v = parseInt(String(c).slice(1), 16); return '#' + [v >> 16 & 255, v >> 8 & 255, v & 255].map((q, i) => Math.max(0, Math.min(255, Math.round(q*k + (add ? add[i] : 0)))).toString(16).padStart(2, '0')).join(''); };
+const colRamp = c => [tint(c, 1.18, [22, 16, 6]), tint(c, 1), tint(c, .74, [0, 0, 8]), tint(c, .46, [0, 0, 10])];
+Object.assign(PIECES, {
+  // the standard behind the high seat: a gilt crossbar with finials on a short staff, a great swallowtail in the arms,
+  // a gold fringe on its tails, two tassels on their cords
+  wd_standard: {span: 1, hang: [1, 40], draw(P, v){ P.r(7, 0, 2, 3, R.gold[1], R.gold[4]); P.p(7, 0, R.gold[0]); P.r(1, 3, 14, 2, R.gold[2], R.gold[4]); P.r(1, 3, 14, 1, R.gold[1]); P.p(0, 3, R.gold[0], R.gold[4]); P.p(15, 3, R.gold[1], R.gold[4]);
+    P.p(1, 5, R.gold[2], R.gold[4]); P.p(1, 6, R.gold[1], R.gold[4]); P.p(1, 7, R.gold[3], R.gold[4]); P.p(14, 5, R.gold[2], R.gold[4]); P.p(14, 6, R.gold[1], R.gold[4]); P.p(14, 7, R.gold[3], R.gold[4]); P.outline();
+    const S = cloth(ARMS.design, ARMS.cols, 12, 30, 'tail'); P.c.drawImage(S, 1, 5);
+    for (let x = 2; x < 14; x++) if ((x & 1) && x !== 7) { P.c.fillStyle = R.gold[(x >> 1) % 2 ? 1 : 2]; P.c.fillRect(x, 33 + (Math.abs(x - 7.5) > 3 ? 2 : 0), 1, 2); } } },
+  // a livery hanging: a long cloth in the guild's two colours, divided down the middle, the arms on a roundel at its head, a
+  // rod with knobs, a fringe; for each room's back wall
+  wd_livery: {span: 1, hang: [5, 34], draw(P, v){ const A = colRamp(ARMS.cols[0]), B = colRamp(ARMS.cols[1]);
+    P.r(2, 5, 12, 1, R.oak[1], R.oak[3]); P.p(1, 5, R.gold[1], R.gold[4]); P.p(14, 5, R.gold[1], R.gold[4]);
+    for (let y = 6; y < 32; y++) for (let x = 3; x < 13; x++){ const left = x < 8, C = left ? A : B, lit = x === 3 || x === 8 ? 0 : x === 7 || x === 12 ? 2 : 1; P.p(x, y, y > 29 && (x & 1) ? C[2] : C[lit], C[3]); }
+    for (let x = 3; x < 13; x++) P.p(x, 32, (x & 1) ? R.gold[1] : R.gold[2], R.gold[4]);
+    P.outline(); const S = cloth(ARMS.design, ARMS.cols, 6, 7, 'hang'); P.c.drawImage(S, 4, 9); } }});
 export const WALL_PIECES = Object.keys(PIECES);
 export const pieceSpan = t => (PIECES[t] && PIECES[t].span) || 1;
 /* how high a piece hangs: [its top, its bottom] in pixels down from the wall's top (WALL high); for the scale checks */
