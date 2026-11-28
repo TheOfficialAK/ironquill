@@ -25,3 +25,23 @@ Order: ship iq-m5-337g, then one fixes release, then the five designs, then the 
 
 ## Still open from before
 337g (re-run the route-line check alone, the 16 Pro Max audit), 337d doorway pull (24-run win check), phoenix sim (rank S rejoin break, two user choices), phoenix art.
+
+# After the fixes: prep for back-to-back builds
+
+## The five designs (one sign-off page, answered together)
+Each design: what changes, two or three choices with a recommendation, what it costs the pace, its checks.
+- **2 Buildings and town works.** Start from `docs/designs/buildings-design.html` (signed off 17 Nov, part built in iq-m5-306: silhouettes, lights). What is new: what the guild can raise in towns and elsewhere (`sim/works.js WORKS`, `world/works.js WORK_KINDS`) given landmark looks, and the Quarter's rooms past tier V. Art through the World Builder, pixel-world-design rules.
+- **9, 10 Other guilds and an arena.** Builds on `sim/together.js` (pacts), `sim/waitroom.js`. Asks by warmth of the pact (lend a hero, share a run, escort, hold a town, train together, trade gear or materials); the arena: a guild-against-guild tourney ring in Highmoor's tiltyard (`sim/placescenes.js` lists) or each hall's yard, fought on the combat engine, prize and standing, never renown past caps.
+- **11 Raiders in force.** `sim/vault.js warbandSize`, `RAID_TUNE`, `raidDefenders`: the raiding guild sends what its own roster and level make sense of (several parties at rank, the user's 27 Nov rule: no fixed odds, the real heroes decide); the defence widened to match (squads home by `raidcall.js`, allies, wardens); measure raids won both ways after.
+- **13 The treasure room as a grand vault.** `sim/vault.js` levels, `view/hallrooms.js FURNISH` vault, `view/trophyplace.js`. Gold drawn by what the guild holds (heaps, chests, coin racks scaling with gold), best pieces on racks and plinths, relics lit on podiums, banners; view only.
+- **16 Fights with weight.** View only: `view/floatnums.js` (fewer, bigger), `view/rig.js`/`rigdata.js` hit reactions (stagger, knockback drawn, hit-pause on crits), `view/spells.js`/`skillfx.js` wind-up and impact beats, a small shake on heavy blows within `view/fxbudget.js`; sim pace unchanged, determinism must stay "same".
+
+## The north (M6.7 to 6.14), from `docs/designs/north-design.html` (signed off 13 Nov, N1 to N10 all A)
+Rule: every asset its own, never a southern piece renamed (Unique and detailed). Each block ships on its own.
+- **M6.7 to 6.9 land and places** (3 helpers, by region: the High Fells and the Rimefields; the Deepweald and the Shatter; the Hoarfast and the Skerry Coast). `sim/world.js` (map grown north, `REGIONS`, `PLACES`, roads, passes by season with sled ways and ice roads), `world/towns.js` via `tools/townsummary.mjs`, `view/realmmap.js` looks, `world/identity.js` each place's own forms, talk banks. Checks: world layer, `tools/police/realm67b.mjs`, continuity, pace guard.
+- **M6.10 to 6.11 dungeons, monsters, gear** (4 helpers: dungeons and settings `sim/settings.js`, `realm.js SITES`; the seven monster families and freed epic families `sim/monsters.js`, art script `tools/art/north*.py`; gear Armoury G10 to G26 from `docs/designs/gear-design.html` `sim/setdata.js`, names registry `tools/police/gearnames.mjs`; talk). The north's seven mythic dungeons with Grades IX and X.
+- **M6.12 to 6.14 epics and weaving** (2 helpers): `sim/epic.js EPICS` the northern epics twice as long, the Starfall and Beyond the Hoarfast, story epics half again; the elder beasts north (`sim/beastdata.js NORTH`); the long road measured, the pace guard stored at the user's word.
+- **Ascension** after M6.11: `docs/designs/ascension-design.html` (1 to 8 all A).
+- **The finale and the Unending**: `docs/designs/finale-design.html` (U1 to U10 all A). The game ends here for now; after the end is bookmarked.
+
+Per step: tell the user the helpers and time, wait for the go-ahead; helpers run preflight once; the main session runs touched or full and canaries detached; deploy only at the user's word.
