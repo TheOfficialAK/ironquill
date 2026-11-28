@@ -85,6 +85,7 @@ function setLevel(s, lv, r, off){ const b = GRADES[s.grade].lv; s.level = Math.m
    api: {openSite, busy, rivals, touchRival} from sim/changes.js */
 export function ashDay(g, api){
   const A = fixAsh(g), R = g.realm; if (!A || !R) return; const day = dayNo(g);
+  if (preacherDone(g) && A.over == null && !Object.keys(A.heralds).length){ A.over = -1; return; }      /* (a save whose Preacher fell before the web was known: nothing to tell) */
   if (preacherDone(g) && A.over == null){ A.over = day; for (const s of liveCells(g)) scatter(g, s, day, api, true); A.schemes = A.schemes.filter(S => S.done); feed(g, 'With the Ash Preacher silenced, the Cult\'s web comes apart: its cells break camp and its people slip away into the towns.', {good: true}); return; }
   if (!ashOpen(g)) return;
   const r = rng(hashSeed('ash', R.seed >>> 0, day));
