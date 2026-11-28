@@ -45,3 +45,6 @@ Rule: every asset its own, never a southern piece renamed (Unique and detailed).
 - **The finale and the Unending**: `docs/designs/finale-design.html` (U1 to U10 all A). The game ends here for now; after the end is bookmarked.
 
 Per step: tell the user the helpers and time, wait for the go-ahead; helpers run preflight once; the main session runs touched or full and canaries detached; deploy only at the user's word.
+
+## Signed off 28 Nov
+The five designs all as recommended: 2A (works in the town's own style, plaque and banner) and past tier V as decor only, 9A asks by a pact's warmth, 10A the seasonal Guild Tourney in Highmoor, 11A raiders sized by the raiding guild's roster (the user: if a big group attacks and help cannot be there in time, so be it), 13A the vault drawn by what the guild holds, 16A fights with weight. Proposed for sign-off on the same page (https://claude.ai/artifact/4aVPXGc9YaCTs4FefZ57QK): town works that matter (T1 prosperity, T2 works with a purpose), the livery that matters (L1), the Ashen Cult as a real enemy (C1 faces and places, C2 schemes).
