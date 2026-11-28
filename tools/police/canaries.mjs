@@ -236,6 +236,7 @@ export const CANARIES = [
   {name: 'hero stats', guards: 'data:hero stats: calling, level, gear, drilling; the checks only (M6.6)', fn: async () => (await import('./stats299.mjs')).canary()},
   {name: 'Hollow Rifts', guards: 'sim:Hollow Rifts over weeks at ranks D to A (M6.5)', fn: async () => (await import('./rifts298.mjs')).canary()},
   {name: 'other guilds\' calls', guards: 'sim:other guilds\' calls: the Steward\'s switch and joint raids (iq-m5-337a)', fn: async () => (await (await import('./calls337.mjs')).canary()) ? [] : fail('other guilds\' calls', 'a call or joint raid past the rules (ASK ME joined, below rank C, from a Rival, never won, past the band) was not caught.', 'tools/police/calls337.mjs')},
+  {name: 'more with other guilds', guards: 'sim:more with other guilds: asks by warmth, the tourney, raiders in force (iq-m5-344)', fn: async () => (await (await import('./guilds344.mjs')).canary()) ? [] : fail('more with other guilds', 'an ask past its pact\'s step, the Company in the tourney or a warband of the whole roll was not caught.', 'tools/police/guilds344.mjs')},
   {name: 'guilds together', guards: 'sim:guilds together: every flow, and weeks of pacts (iq-m5-291)', fn: async () => (await import('./together291.mjs')).canary()},
   {name: 'waiting monsters', guards: 'live:waiting monsters', fn: () => waitfoesCanary()},
   {name: 'dashes keep to the floor', guards: 'live:the ranged keep their distance, dashes keep to the floor (iq-m5-289a)', fn: () => dashCanary()},
