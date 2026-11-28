@@ -37,6 +37,7 @@ import { tavernLayout } from './scenelayout.js';      // (how many sit at the ta
 import { folkSpec, heroSpec, bust } from './portrait.js';
 const folkSpecHero = p => heroSpec({name: p.name, cls: p.cls}, []);      // a recruit's bust: their look, their calling's clothes
 import { keeperOf } from '../sim/keepers.js';
+import { show as colourShow, showWord } from '../sim/colours.js';      /* the guild's colours known in a town (iq-m5-345) */
 import { counterScene, counterKeeperSpec, SCENE_OF } from './counterscene.js';      // every other counter as a place (iq-m5-208)
 import { GEMS } from '../sim/forge.js';
 import { CLASS_INFO } from '../sim/classes.js';
@@ -77,6 +78,7 @@ export function svcsSheet(h, g, x, y, w, ht, closeBtn){
   const afar = !person && inPersonOnly(P), HD = svcHead(G, m.place, m.via), RH = Math.max(h.thumb(0, 28), 20), AMBER = '#ffb070';
   panel(g, x, y, w, ht, `${P.name.toUpperCase()}${person || afar ? '' : '  ·  BY COURIER'}`); closeBtn();
   { const bh = headBox(h, g, x, 0, w, HD.title, HD.body, HD.tip, true); B.push({h: bh + 5, draw: by => headBox(h, g, x, by, w, HD.title, HD.body, HD.tip)}); }
+  { const cv = colourShow(G, m.place); if (cv > 0) B.push(h.tb(g, `${showWord(cv)}: heroes in livery haggle a little better.`, x + 10, w - 20, FAINT, 4, 'colours')); }      /* (renown made visible, L1A) */
   if (HD.mode === 'left') B.push(h.tbGo(g, 'Order from here by courier instead.', x + 10, w - 20, FAINT, 6, 'ORDER BY COURIER', () => { m.via = 'courier'; }, 'svcs', 'couriers'));      // (there and then, iq-m5-184, F1)
   const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a3448'; g.fillRect(x + 10, by + 13, w - 20, 1); }});
   // the courier's order: first while it holds something (what needs you), else a line at the foot
@@ -158,7 +160,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
     for (const p of R.filter(q => q.key === rsel)){ const test = q => q.k === 'recruit' && q.key === p.key, on = !person && inBasket(h, m.place, test), tl = wrap(p.traits.map(t => (TRAITS[t] || [t])[0]).join(' · '), w - 150), il = wrap(`${p.cls.toUpperCase()}  ·  LV ${p.lv}  ·  ACUMEN ${p.acumen.toFixed(2)}`, w - 142), ex = (il.length - 1)*9;      // (the calling's line wraps clear of the button on a narrow phone)
       B.push({h: Math.max(46, 34 + tl.length*9 + ex), draw: by => { nine(g, 'slate', x + 8, by, w - 16, Math.max(42, 30 + tl.length*9 + ex));
         bust(g, folkSpecHero(p), p.name, x + 12, by + 3, 1, {expr: 'smile', frame: false});
-        T(g, p.name, x + 50, by + 4, CREAM); il.forEach((l, i) => T(g, l, x + 50, by + 14 + i*9, DIM)); h.traitWords(g, p.traits, x + 50, by + 24 + ex, w - 150);
+        T(g, p.name, x + 50, by + 4, CREAM); if (p.admires){ const nw = textWidth(p.name), lab = textWidth('CAME FOR THE GUILD') + nw + 6 <= w - 142 ? 'CAME FOR THE GUILD' : 'ADMIRER'; h.tipT && h.tipT(g, lab, x + 56 + nw, by + 4, GOLD, 'left', 'colourAdmirer'); } il.forEach((l, i) => T(g, l, x + 50, by + 14 + i*9, DIM)); h.traitWords(g, p.traits, x + 50, by + 24 + ex, w - 150);
         if (h.tipHit){ h.tipHit(x + 48, by + 12, w - 130, 11, 'acumen'); let tx = x + 50; if (tl.length === 1) p.traits.forEach(t => { const nm = (TRAITS[t] || [t])[0], tw = textWidth(nm); h.tipHit(tx - 2, by + 22 + ex, tw + 4, 11, 'trait:' + t); tx += tw + textWidth(' · '); }); }
         btn(h, g, x + w - 84, by + 5, 70, person ? `${n(p.fee)}G` : on ? 'ADDED' : `ADD ${n(p.fee)}G`, person ? act({key: p.key}, `${p.name} is hired and sets out for the hall.`) : add({k: 'recruit', svc: m.svc, key: p.key, name: p.name, rec: p}, test, p.name), on ? GREEN : GOLD); }}); } }
   else if (COUNTER[U.what]){
