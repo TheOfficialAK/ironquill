@@ -15,7 +15,7 @@ const at = (room, hour, z, o = {}) => `const g = q.guild, HA = await import('/sr
   const D = 1800, day0 = Math.floor(g.clock / D) + 1, dom = ${o.dom == null ? 3 : o.dom}, d = day0 + ((dom - 1 - (day0 % 28)) + 28) % 28; g.clock = d*D + ${hour}*D/24;
   const H = Math.floor(g.clock/75); g.livery = {cols: ${JSON.stringify(o.cols || null)}, since: ${o.since == null ? 'null' : 'H - ' + o.since*24}, pend: null, decor: {lanes: {ready: 0}, flowers: {ready: 0}, lamps: {ready: 0}, cases: {ready: 0}, standard: {ready: 0}}};
   if (${!!o.raid}){ const R = g.realm.raids || (g.realm.raids = {}); R.after = {at: g.clock - 60, until: g.clock + 2*D, lost: true, door: true, by: 'the Gilded Horn'}; } else if (g.realm.raids) g.realm.raids.after = null;
-  q.advance(1);
+  q.advance(1); if (g.realm.beasts){ g.realm.beasts.ask = null; g.realm.beasts.giant = null; }
   if (q.hall && q.hall.walkers){ q.hall.walkers.clear(); q.hall.settled = false; } if (q.hall) q.hall.key = null;
   { const LD = await import('/src/sim/ladder.js'); for (let k = 0; k < 20 && LD.nextNote(g); k++) LD.dropNote(g); }
   q.hud.modal = null; q.hud.open({k: 'hallmap'}); await wait(900); const r = q.hall.L.rooms['${room}'];
@@ -24,8 +24,9 @@ const at = (room, hour, z, o = {}) => `const g = q.guild, HA = await import('/sr
 const town = (z, o = {}) => `const g = q.guild; g.realm.rank = 'A'; g.rank = 'A'; const P = '${o.place || 'saltmere'}';
   const D = 1800; g.clock = (Math.floor(g.clock / D) + 1)*D + ${o.hour || 11}*D/24; g.livery = {cols: null, since: null, pend: null, decor: {lanes: {ready: 0}, flowers: {ready: 0}, lamps: {ready: 0}}};
   const PL = g.life || (g.life = {}); PL.places = PL.places || {}; PL.places[P] = Object.assign(PL.places[P] || {}, {regard: ${o.regard == null ? 90 : o.regard}});
-  if (q.testTown) await q.testTown(P); else { const T = g.realm.trip; if (T){ T.phase = 'home'; T.place = P; T.party = (g.company.members || []).slice(); } q.advance(1); q.hud.modal = null; q.hud.open({k: 'town', place: P}); }
-  await wait(1500); q.zoom(${z}, 'town'); q.setSpeed(1); await wait(${o.wait || 4000}); q.setSpeed(0); await wait(500);`;
+  q.hud.watchScene = false; g.realm.trip = Object.assign(g.realm.trip || {}, {phase: 'home', place: P, party: (g.company.members || Object.keys(g.heroes)).slice(0, 4), carry: [], arrived: g.clock, readyAt: g.clock + 20*D});
+  q.hud.modal = null; q.hud.open({k: 'town', place: P}); for (let i = 0; i < 240 && !(q.town && q.town.ready && q.town.place === P && q.hud.arriving == null); i++) await wait(250);
+  q.town.cam = q.town.L.square.slice(); q.town.cam[1] += 3; await wait(1500); q.zoom(${z}, 'town'); q.setSpeed(1); await wait(${o.wait || 4000}); q.setSpeed(0); await wait(500);`;
 const SHOTS = [
   ['gate-day', at('gate', 11, 1, {dy: -3})], ['gate-close', at('gate', 11, 1.75, {dy: -2})], ['gate-dusk', at('gate', 19.5, 1.5, {dy: -2})],
   ['gate-raid', at('gate', 11, 1.75, {dy: -2, raid: true})], ['square-feast', at('court', 16, 1, {dom: 1})], ['square-feast-close', at('court', 16, 1.75, {dom: 1})],

@@ -115,17 +115,24 @@ function shieldDraw(x, y, z, g, hacked){ const design = heraldryOf(g), cols = gu
 function buntingDraw(a, b, z, g, ph){ const mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2, cols = guildCols(g).slice(0, 2), CA = ramp(cols[0]), CB = ramp(cols[1]);
   return {x: mx, y: my, dk: .6, draw: (c, sx, sy, now) => { if (!LIV.on) return; const P = p => [sx + ((p[0] - mx) - (p[1] - my))*16, sy + ((p[0] - mx) + (p[1] - my))*8 - z];
     const A0 = P(a), B0 = P(b), len = Math.hypot(B0[0] - A0[0], B0[1] - A0[1]), n = Math.max(4, Math.floor(len/6)), sag = Math.min(12, len*.1), at = t => [A0[0] + (B0[0] - A0[0])*t, A0[1] + (B0[1] - A0[1])*t + sag*4*t*(1 - t) + Math.sin(now*1.2 + ph)*t*(1 - t)*2];
+    { const G0 = P0 => [P0[0], P0[1] + z]; c.strokeStyle = 'rgba(20,16,34,.16)'; c.lineWidth = 2; c.beginPath(); const a0 = G0(A0), b0 = G0(B0); c.moveTo(a0[0] + 3, a0[1] + 1); c.lineTo(b0[0] + 3, b0[1] + 1); c.stroke(); }      // its soft shadow on the ground below, away from the light
     c.strokeStyle = 'rgba(86,64,44,.9)'; c.lineWidth = 1; c.beginPath(); for (let k = 0; k <= 16; k++){ const [X, Y] = at(k/16); if (k) c.lineTo(X, Y); else c.moveTo(X, Y); } c.stroke();
     for (let k = 1; k < n; k++){ const [X0, Y0] = at(k/n), X = Math.round(X0 + Math.sin(now*2 + k + ph)*.5), Y = Math.round(Y0), C = k % 2 ? CA : CB;
       c.fillStyle = C[0]; c.fillRect(X - 2, Y, 2, 1); c.fillStyle = C[1]; c.fillRect(X, Y, 2, 1); c.fillRect(X - 1, Y + 1, 2, 1); c.fillStyle = C[2]; c.fillRect(X + 1, Y + 1, 1, 1); c.fillRect(X, Y + 2, 1, 1); c.fillStyle = C[3]; c.fillRect(X, Y + 3, 1, 1); }
     LIV_LOG.bunting++; }}; }
+/* a bunting pole: a slim painted staff from the ground to the height the strings hang at, a gilt knob, its contact shadow */
+function poleDraw(x, y, z, g){ const cols = guildCols(g).slice(0, 2), A = ramp(cols[0]), B = ramp(cols[1]);
+  return {x, y, dk: .5, draw: (c, sx, sy) => { if (!LIV.on) return; const X = Math.round(sx), Y = Math.round(sy) - 2;
+    c.fillStyle = 'rgba(20,16,34,.3)'; c.fillRect(X - 1, Y, 6, 2); c.fillRect(X + 2, Y + 1, 5, 1);
+    for (let k = 0; k < z + 2; k++){ const band = Math.floor(k/5) % 2 ? B : A; c.fillStyle = band[0]; c.fillRect(X - 1, Y - k, 1, 1); c.fillStyle = band[2]; c.fillRect(X, Y - k, 1, 1); }
+    c.fillStyle = GILT[1]; c.fillRect(X - 1, Y - z - 4, 2, 2); c.fillStyle = GILT[0]; c.fillRect(X - 1, Y - z - 4, 1, 1); LIV_LOG.pole = (LIV_LOG.pole || 0) + 1; }}; }
 /* the Quarter's livery on its grounds as stage pieces (hallmap view): the gate's flag and shields, and bunting on feast days */
 export function quarterStage(hm, g){ if (!LIV.on || !hm || !hm.L || !g) return []; const R = hm.L.rooms || {}, G = R.gate, out = [], torn = marred(g), d = hm.L.d;
   if (G && (hm.L.stage || 0) >= 1){ const wy = G.y + 1.5, hi = (d.objs || []).some(o => o.type === 'tower' && Math.abs(o.y - (G.y - 1)) <= 2);
     out.push(mastDraw(G.x - 1.5, wy - .6, g, torn));
     out.push(shieldDraw(G.x - .5, wy, hi ? 30 : 12, g, torn), shieldDraw(G.x + G.w + .5, wy, hi ? 30 : 12, g, torn)); }
   if (feastDay(g) && !torn){ const C = R.court; if (C){ const k = [[C.x, C.y], [C.x + C.w, C.y], [C.x + C.w, C.y + C.h], [C.x, C.y + C.h]];
-      for (let i = 0; i < 4; i++) out.push(buntingDraw(k[i], k[(i + 1) % 4], 30, g, i)); out.push(buntingDraw(k[0], k[2], 36, g, 5)); }
+      for (let i = 0; i < 4; i++) out.push(poleDraw(k[i][0], k[i][1], 30, g), buntingDraw(k[i], k[(i + 1) % 4], 30, g, i)); }
     if (G) out.push(buntingDraw([G.x - 1.5, G.y + .9], [G.x + G.w + .5, G.y + .9], 34, g, 7)); }
   return out; }
 
