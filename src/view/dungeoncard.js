@@ -29,8 +29,8 @@ export const wxCardLine = w => { if (!w || !w.k || w.k === 'clear') return null;
 /* the time inside by the realm's clock (sim/realm.js HOUR: an hour is 75 seconds of play), in game hours and minutes to
    the ten as the status strip's clock: it read the sim's seconds as minutes and seconds, so it looked like real time
    watched (the user, 27 Nov) */
-export const insideTime = t => { const m = Math.floor((t || 0)/HOUR*6)*10, d = Math.floor(m/1440), hh = Math.floor(m % 1440/60), mm = m % 60;
-  return `${d ? `${d} ${d === 1 ? 'DAY' : 'DAYS'} ${hh} H` : hh ? `${hh} H ${mm} MIN` : `${mm} MIN`} INSIDE`; };
+export const insideTime = t => { const m = Math.floor((t || 0)/HOUR*6)*10, hh = Math.floor(m/60), mm = m % 60;
+  return `${hh ? `${hh} H ${mm} MIN` : `${mm} MIN`} INSIDE`; };
 const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] || String(n);
 
 /* the card's lines, top to bottom */
