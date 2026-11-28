@@ -12,7 +12,7 @@ const setup = (gold, tier, n) => `const g = q.guild, HA = await import('/src/sim
   for (let s = 1; s < 400; s++){ g.realm.seed = s; if (R.weatherAt(g).k === 'clear') break; } g.realm.welcomed = true; q.hud.catchUp = null;
   const r = RG.rng(342); g.gold = ${gold}; g.stash = []; for (let k = 0; k < ${n}; k++){ const it = IT.makeItem(r, 40, 0, ['leg', 'epi', 'anc', 'rar', 'unc'][k % 5]); it.uid = 'sh' + k; if (k < 2) it.locked = true; g.stash.push(it); }
   g.realm.raids = g.realm.raids || {}; g.realm.raids.after = null; q.hud.modal = null; q.hud.open({k: 'hallmap'}); await wait(600);
-  const L = q.hall.L, ch = L.rooms.chamber, an = L.rooms.ante || ch, AT = window.__at === 'door' ? [an.x + 1, an.y + 2] : [ch.x + ch.w/2, ch.y + ch.h/2]; q.hall.cam = AT; q.zoom(window.__at === 'door' ? 1.5 : 1.1, 'hall'); q.setSpeed(1); await wait(1800); q.setSpeed(0); await wait(500);`;
+  const L = q.hall.L, ch = L.rooms.chamber, an = L.rooms.ante || ch, AT = window.__at === 'door' ? ((globalThis.__IQ_VAULT && globalThis.__IQ_VAULT.doorAt) ? [globalThis.__IQ_VAULT.doorAt[0] + .5, globalThis.__IQ_VAULT.doorAt[1] + 1.5] : [an.x + 1, an.y + 2]) : [ch.x + ch.w/2, ch.y + ch.h/2]; q.hall.cam = AT; q.zoom(window.__at === 'door' ? 1.5 : 1.1, 'hall'); q.setSpeed(1); await wait(1800); q.setSpeed(0); await wait(500);`;
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 1, hasTouch: true, isMobile: true}), p = await c.newPage();
@@ -34,6 +34,6 @@ const setup = (gold, tier, n) => `const g = q.guild, HA = await import('/src/sim
     await p.evaluate(() => window.__iq.setSpeed(0)); }
   if (ONLY.includes('vault')) for (const [name, gold, tier, n] of [['poor', 120, 2, 3], ['middling', 60000, 3, 12], ['rich', 6e6, 5, 26]]){
     for (const at of ['chamber', 'door']){ if (at === 'door' && name === 'poor') continue; await p.evaluate(a => { window.__at = a; }, at);
-      try { await run(setup(gold, tier, n)); await p.screenshot({path: `${OUT}/${PRE}-vault-${name}${at === 'door' ? '-door' : ''}.png`}); console.log('vault', name, at, 'ok'); } catch (e){ console.log('vault', name, 'failed', e.message); } } }
+      try { await run(setup(gold, tier, n)); await p.screenshot({path: `${OUT}/${PRE}-vault-${name}${at === 'door' ? '-door' : ''}.png`}); console.log('vault', name, at, 'ok', await p.evaluate(() => JSON.stringify(globalThis.__IQ_VAULT))); } catch (e){ console.log('vault', name, 'failed', e.message); } } }
   if (errs.length) console.log('page errors:', errs.slice(0, 5).join(' | '));
   await b.close(); })();

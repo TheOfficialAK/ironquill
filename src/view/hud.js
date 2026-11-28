@@ -798,15 +798,15 @@ export class Hud {
     // a room that can be started now, the gold and materials in hand (iq-m5-172, the HALL tab's card: the queue's first,
     // else the first in the hall's order); its line opens the room
     const HW = !RR && !P ? firstOn(this.waits(), 'hall') : null, hwH = this.waitLine(g, 0, 0, w - 8, HW, true);      // (what waits on the HALL tab, view/waits.js: a room to raise now, iq-m5-184)
-    const below = !RR && this.hallBelow, bl = below ? wrap('Below the treasure house: the vault level.', w - 26 - textWidth('UP TO THE HALL') - 16) : [];
+    const below = !RR && this.hallBelow, bl = below ? wrap('Below the treasure house: the vault level.', w - 24) : [];      /* the line across the card, its button under it (it wrapped a word a line beside the button) */
     const twoRows = ['BUILD', 'FORGE', 'TREASURE ROOM', 'TROPHIES'].reduce((a, nm) => a + textWidth(nm) + 10, 0) > w - 16 - 12;      // (the plates in two rows on a narrow phone)
-    const ph = 8 + rows.length*10 + (bar ? 8 : 0) + hwH + (bl.length ? Math.max(16, bl.length*10 + 4) : 0) + (AW ? 0 : 22 + (twoRows ? 20 : 0)) + (lookAt >= 0 ? 18 : 0); panel(g, 4, y0, w, ph); speedBox(this, g, 8 + w, y0, W - 12 - w);      // the game's speed and pause wherever game time runs (iq-m5-290)
+    const ph = 8 + rows.length*10 + (bar ? 8 : 0) + hwH + (bl.length ? bl.length*10 + 22 : 0) + (AW ? 0 : 22 + (twoRows ? 20 : 0)) + (lookAt >= 0 ? 18 : 0); panel(g, 4, y0, w, ph); speedBox(this, g, 8 + w, y0, W - 12 - w);      // the game's speed and pause wherever game time runs (iq-m5-290)
     let ly = y0 + 6;
     rows.forEach((r, i) => { T(g, r.l, 12, ly, r.col); if (bar && i === bar0) T(g, `${bar.left.toFixed(1)} DAYS LEFT`, 4 + w - 8, ly, DIM, 'right'); ly += 10; });
     if (lookAt >= 0){ chip(this, g, 4 + w - 8 - textWidth('FOLLOW THE RAID') - 12, ly, 'FOLLOW THE RAID', () => { this.onRaidFree && this.onRaidFree(); }); ly += 18; }
     if (bar){ g.fillStyle = '#121018'; g.fillRect(12, ly, w - 16, 4); g.fillStyle = '#c9a24a'; g.fillRect(13, ly + 1, Math.round((w - 18)*bar.f), 2); ly += 8; }
     if (HW){ this.waitLine(g, 8, ly - 1, w - 8, HW); ly += hwH; }
-    if (bl.length){ bl.forEach((l, i) => T(g, l, 12, ly + 2 + i*10, DIM)); chip(this, g, 4 + w - 8 - textWidth('UP TO THE HALL') - 12, ly, 'UP TO THE HALL', () => { this.onBelow && this.onBelow(); }); this.withTip('treasureRoom'); ly += Math.max(16, bl.length*10 + 4); }
+    if (bl.length){ bl.forEach((l, i) => T(g, l, 12, ly + 2 + i*10, DIM)); chip(this, g, 4 + w - 8 - textWidth('UP TO THE HALL') - 12, ly + bl.length*10 + 4, 'UP TO THE HALL', () => { this.onBelow && this.onBelow(); }); this.withTip('treasureRoom'); ly += bl.length*10 + 22; }
     ly += 2;
     // the hall's plates (iq-m5-172): BUILD (the rooms, the queue, the week's books), FORGE, TREASURE ROOM, TROPHIES; the
     // Guild screen, the Charter and the ledger are on the GUILD tab, the heroes on HEROES

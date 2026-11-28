@@ -24,6 +24,7 @@ import { placer } from '../world/place.js';
 import { dayNo } from '../sim/realm.js';
 
 /* the caps by the treasure room's level, 0 (a store room) to 5 (the deep vault) */
+export const VAULT_LOG = globalThis.__IQ_VAULT = globalThis.__IQ_VAULT || {};      /* where the door went, for the shots */
 export const VD = {bars: [0, 3, 6, 12, 20, 30], racks: [0, 0, 1, 2, 2, 3], show: [0, 1, 2, 3, 4, 5], banners: [0, 0, 2, 2, 4, 4], units: [6, 10, 14, 18, 24, 30], coffers: [0, 2, 4, 6, 9, 12], chests: [2, 3, 4, 6, 8, 10], stands: [1, 2, 2, 3, 4, 5], spoils: [1, 1, 2, 2, 3, 3], share: .42, stashPer: 6, spoilDays: 56};
 const RAR = {rar: 0, epi: 1, leg: 2, anc: 3};
 const kindOf = it => it.slot === 'weapon' ? 0 : it.slot === 'offhand' ? (/shield|buckler|kite|tower|heater/i.test(it.kind || it.name || '') ? 2 : 0) : /amulet|ring|trinket/.test(it.slot) ? 3 : 1;
@@ -103,7 +104,8 @@ export function dressVault(view, ctx){
     let bars = V.bars; while (bars > 0){ const k = Math.min(5, bars), two = bars >= 8 ? 8 : 0; if (!floorPut('ingotstack', k | two)) break; bars -= k + (two ? Math.max(1, k - 2) : 0); }
     for (let k = 0; k < V.banners; k++){ const x = ch.x + 1 + Math.round((k + .5)*(ch.w - 2)/V.banners); if (x < ch.x + ch.w - 1) d.deco.push({c: x, r: ch.y - 1, face: 'L', type: 'ibanner'}); }
     // the great vault door stood open in the antechamber, against its north wall beside the way in (the Strongroom and up)
-    const an = L.rooms.ante; if (V.door && an){ for (const [x, y] of [[an.x, an.y], [an.x + 1, an.y]]){ const i = y*W + x; if (clear.has(i) || d.block[i]) continue; const o = PV.put('vaultdoor', x, y, V.grand ? 1 : 0); if (!o) continue; const n = reach(); if (n < base - 1){ PV.undo(o); continue; } base = n; placed.push(o); break; } }
+    const an = L.rooms.ante; if (V.door && an){ const spots = []; for (const R of [an, ch]) if (R){ for (let x = R.x; x < R.x + R.w; x++) spots.push([x, R.y]); for (let y = R.y + 1; y < R.y + R.h; y++) spots.push([R.x, y]); }      /* the ante's north and west walls first, then the chamber's */
+      for (const [x, y] of spots){ const i = y*W + x; if (clear.has(i) || d.block[i]) continue; const o = PV.put('vaultdoor', x, y, V.grand ? 1 : 0); if (!o) continue; const n = reach(); if (n < base - 1){ PV.undo(o); continue; } base = n; placed.push(o); VAULT_LOG.doorAt = [x, y]; break; } }
     // after a raid: coins dropped along the way out
     if (V.raided) for (let k = 0; k < 4; k++){ const x = ch.x + 1 + k, y = ly + (k % 2 ? 1 : -1); if (x < ch.x + ch.w && !d.block[y*W + x]) d.decals.push({c: x, r: y, type: 'd_coins'}); } }
   // ---------------- up in the treasure house: the stash's best on show and the raids' spoils, through the hall's own placer
