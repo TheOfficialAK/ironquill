@@ -81,6 +81,9 @@ import { TROPHY_PLACE_TIPS } from './trophyplace.js';      // every trophy and w
 import { PILGRIM_TIPS } from '../sim/pilgrims.js';
 import { KEEPER_TIPS } from '../sim/keepertalk.js';
 import { CALL_TIPS } from '../sim/raidcall.js';
+import { ASK_TIPS } from '../sim/allyasks.js';      // asks between allies (iq-m5-344)
+import { TOURNEY_TIPS } from '../sim/tourney.js';      // the Guild Tourney (iq-m5-344)
+import { FORCE_TIPS } from '../sim/vault.js';      // raiders in force (iq-m5-344)
 import { EM_TIPS } from '../sim/alastair.js';      // the Master Emeritus (iq-m5-321)      // the Steward's call and the raiders on the road (iq-m5-197)
 import { BELL_TIPS } from '../sim/militiabell.js';      // the bell rung as raiders pass a town (iq-m5-216)
 import { SCENE_TIPS } from './scenetips.js';
@@ -912,7 +915,7 @@ addTips(EPIC_TIPS);
 addTips(MAKER_TIPS);      // Larkspire's makers (iq-m5-219)
 addTips(WAR_TIPS);      // raids on rival halls and the war chest (iq-m5-276)
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
-addTips(EM_TIPS); addTips(TROPHY_TIPS); addTips(TROPHY_PLACE_TIPS); addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS);      // the Company's camp (iq-m5-100)
+addTips(EM_TIPS); addTips(TROPHY_TIPS); addTips(TROPHY_PLACE_TIPS); addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS); addTips(ASK_TIPS); addTips(TOURNEY_TIPS); addTips(FORCE_TIPS);      // the Company's camp (iq-m5-100)
 addTips({'use:g_emeritus': EM_TIPS.emHouse});      /* (the house as the Quarter's building, iq-m5-321) */
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(TOME_TIPS);      // TOMES AND DEEDS under COLLECTIONS (iq-m5-312)

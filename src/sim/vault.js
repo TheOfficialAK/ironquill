@@ -10,6 +10,7 @@ import { KINDS as BEAST_KINDS } from './beastdata.js';      // a great mount's t
 import { bossSpec } from './monsters.js';
 import { rng, hashSeed } from './rng.js';
 import { allyDefence, defenceDone } from './together.js';      // allies at the hall's defence (iq-m5-291)
+import { guestDefenders } from './allyasks.js';      // an ally's hero standing the watch at the hall for a day (iq-m5-344, 9A)
 import { familyDay } from './alastair.js';      // Alastair, Master Emeritus, and his family come home (iq-m5-321)
 import { cultParty, afterAssault } from './cult.js';
 import { hasPerk } from './houses.js';
@@ -275,8 +276,29 @@ export function raidersAt(g){ const P = g.realm && g.realm.raids && g.realm.raid
    recruit's (wardLevel); the warden on watch at the gate, the other and the Steward where their day has them, roused at
    night like everyone else; each falls back to the great hall at fall of their health, never downed (sim/run.js) */
 export const RAID_TUNE = {min: 4, max: 10, bell: 8, fall: .16};
-export function warbandSize(g, q, r){ const ours = Object.keys(g.heroes || {}).length, theirs = (q.heroes || []).length;
-  return Math.min(theirs, Math.max(RAID_TUNE.min, Math.min(RAID_TUNE.max, Math.round(3 + Math.min(theirs/8, 1 + ours/6)) - r.int(0, 1)))); }      // (the smaller guild sets the scale: a great guild sends a few against a young one, its full warband against a great one)
+export function warbandSizeOld(g, q, r){ const ours = Object.keys(g.heroes || {}).length, theirs = (q.heroes || []).length;
+  return Math.min(theirs, Math.max(RAID_TUNE.min, Math.min(RAID_TUNE.max, Math.round(3 + Math.min(theirs/8, 1 + ours/6)) - r.int(0, 1)))); }
+/* raiders in force (iq-m5-344, design 11A, signed off 28 Nov: "a raiding guild sends what its roster can spare, from one
+   party for a small guild to three or four parties for a great one, led by its best, by the same rule our own warband
+   follows"; the user's note: if a big group attacks and help cannot be there in time, so be it). Our warband is the
+   Company and up to two squads, parties of about four (sim/warband.js proposeWarband); a rival's is its best party and a
+   party more for every RAID_FORCE.per heroes on its roll, four parties at most, never more than it can spare (a few always
+   stay home: RAID_FORCE.keep of the roll), RAID_FORCE.total in all. The defence grows to match: as many answer the bell as
+   ride at the gate (bellFor), the squads the Steward calls home in time (sim/raidcall.js) and allies who can get there
+   (sim/together.js allyDefence). The Ashen Cult's assault keeps its own size. RAID_FORCE.on false: the rule before */
+export const RAID_FORCE = {on: true, party: 4, most: 4, per: 12, keep: .4, total: 16};
+export const raidParties = q => Math.max(1, Math.min(RAID_FORCE.most, Math.floor(((q && q.heroes) || []).length/RAID_FORCE.per) + 1));
+export function warbandSize(g, q, r){ if (!RAID_FORCE.on || (q && q.cult)) return warbandSizeOld(g, q, r);
+  const n = (q.heroes || []).length, floor = Math.min(n, RAID_TUNE.min), spare = Math.max(floor, Math.floor(n*(1 - RAID_FORCE.keep)));
+  return Math.max(floor, Math.min(spare, RAID_FORCE.total, raidParties(q)*RAID_FORCE.party - r.int(0, 1))); }
+/* how many answer the bell: RAID_TUNE.bell, or as many as ride at the gate when more come (raiders in force) */
+export const bellFor = n => RAID_FORCE.on ? Math.max(RAID_TUNE.bell, n || 0) : RAID_TUNE.bell;
+/* the parties a warband rides in, in words ("two parties, nine raiders, led by Ser Ada") */
+export const forceWords = (n, lead) => { const p = Math.max(1, Math.round(n/RAID_FORCE.party)), W = ['one', 'two', 'three', 'four', 'five'];
+  return `${p > 1 ? `${W[p - 1] || p} parties, ` : ''}${n} raiders${lead ? `, led by ${lead}` : ''}`; };      // (the smaller guild sets the scale: a great guild sends a few against a young one, its full warband against a great one)
+export const FORCE_TIPS = {
+  raidForce: {title: 'Raiders in force', what: 'A raiding guild sends what its roll can spare: one party of about four for a small guild, up to four parties for a great one, led by its best, and always leaving a few at home.', forWhat: 'A great guild\'s raid is a real war party. The hall answers in kind: as many as ride at the gate answer the bell, the Steward calls squads home that can be back in time, and allies ride in when they can get there.',
+    how: 'Keep heroes at home when scouts are seen, keep squads near enough to be called back, and swear pacts with guilds who would ride in. If help cannot arrive in time, the hall fights with who is there; nobody is lost for good.', page: 'vault'}};
 export const wardLevel = g => Math.max(1, Math.round(guildLevel(g) - 3 - (5 - hallCondition(g))/2));
 /* their strength besides their level, by the hall's condition: a ruin's wardens and Steward are worn men with old blades
    (a quarter of a fighter's blows and health), a proud hall's are fed, drilled and armed (.65) */
@@ -291,7 +313,7 @@ export function wardensAt(g, hour, alone){ const night = hour < 6 || hour >= 22,
     .map(([name, cls, post, room, role]) => ({name, cls, lv, post, room, role, k: Math.round(wardK(g)*(alone ? WARD_ALONE : 1)*100)/100, gear: kit(name, cls), mood: .1, acumen: .55, traits: role === 'steward' ? ['cautious', 'loyal'] : ['vigilant', 'loyal']})); }
 /* who is in the hall when the raiders come, and where: guards on post in the treasure room, the off shift asleep in the
    barracks, the others about their duties (asleep, at night) */
-export function raidDefenders(g, hour, away){
+export function raidDefenders(g, hour, away, against){
   const out = new Set(away || []), sh = guardShift(g, hour, away), night = hour < 6 || hour >= 22, P = g.project, rooms = g.rooms || {};
   const built = id => (rooms[id] || 0) > 0;
   // (iq-m5-218, the guild growth's G5, signed off 7 Nov, F1: "the defence is the watch on post plus up to eight who answer
@@ -299,7 +321,7 @@ export function raidDefenders(g, hour, away){
   // more, a squad set to guard the hall first (iq-m5-173), then by the order they joined; the rest keep to their lodgings)
   const home = Object.entries(g.heroes).filter(([n, h]) => !out.has(n) && !injured(g, h)), onPost = home.filter(([n]) => sh.post.includes(n));
   const watch = new Set(((g.squads && g.squads.list) || []).filter(q => orderOf(q) === 'guard').flatMap(q => q.members || []));
-  const fight = onPost.concat(home.filter(([n]) => !sh.post.includes(n) && watch.has(n)), home.filter(([n]) => !sh.post.includes(n) && !watch.has(n))).slice(0, onPost.length + RAID_TUNE.bell);
+  const fight = onPost.concat(home.filter(([n]) => !sh.post.includes(n) && watch.has(n)), home.filter(([n]) => !sh.post.includes(n) && !watch.has(n))).slice(0, onPost.length + bellFor(against));      /* (raiders in force: as many as ride at the gate answer the bell, iq-m5-344) */
   const keepOrder = new Set(fight.map(([n]) => n));
   return home.filter(([n]) => keepOrder.has(n)).map(([n, h]) => {
     const post = sh.post.includes(n) ? 'guard' : sh.sleep.includes(n) || night ? 'sleep' : 'home';
@@ -322,13 +344,13 @@ function startRaid(g, hr, away){
   R.plan = null;
   const r = rng(hashSeed('raidstart', hr, q.id, g.realm.seed)), n = P.joint ? 0 : warbandSize(g, q, r);
   const raiders = P.joint ? jointRaiders(g, P, r) : q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));      /* (every warband of a joint raid, iq-m5-337a) */
-  const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away).concat((P.allies || []).flatMap(A => A.heroes)), wardens: [], raiders,
+  const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away, raiders.length).concat(guestDefenders(g), (P.allies || []).flatMap(A => A.heroes)), wardens: [], raiders,
     rival: Object.assign({id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, P.joint ? {joint: P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols}))} : {}), scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
   inputs.wardens = globalThis.__IQ_NOWARD ? [] : wardensAt(g, hr % 24, !inputs.defenders.length);      /* (every raid comes from a scouted plan: met at the gate, sim/run.js turnOut, 14 Nov) */
   const run = resolveRaid(inputs);
   R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null, bells: P.bells || null, seen: P.seen != null ? P.seen : null, allies: P.allies || null, joint: P.joint ? P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols, n: raiders.filter(z => z.guild === x.id).length})) : null, leadN: P.joint ? raiders.filter(z => z.guild === q.id).length : null};
   if (P.joint){ feed(g, `${raidNames(P)} raid the hall together: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id, replay: g.clock, jraid: true}); }
-  else feed(g, q.cult ? `The Ashen Cult assaults the hall: ${raiders.length} zealots at the gate!` : `${q.name} raid the hall: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id, replay: g.clock});      // (replay: the line offers WATCH while the raid is on and WATCH REPLAY after, iq-m5-197)
+  else feed(g, q.cult ? `The Ashen Cult assaults the hall: ${raiders.length} zealots at the gate!` : raiders.length > RAID_FORCE.party + 1 && RAID_FORCE.on ? `${q.name} raid the hall in force: ${forceWords(raiders.length, raiders[0] && raiders[0].name)} at the gate!` : `${q.name} raid the hall: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id, replay: g.clock});      // (replay: the line offers WATCH while the raid is on and WATCH REPLAY after, iq-m5-197)
   // the household never fights: they bar themselves in and are never hurt (sim/household.js)
   { const hh = householdOf(g).filter(m => stateOf(g, m) === 'home'); if (hh.length) feed(g, `The household, ${hh.length} strong, bars itself in the ${shelterOf(g) === 'chapel' ? 'chapel' : 'household lodge'} until it is over.`); }
 }

@@ -60,7 +60,8 @@ import { beyondSheet, feedWatchRow } from './beyondsheet.js';
 import { nextStopTab } from './nextstop.js';      // NEXT STOP in the list sheets' shared pattern (iq-m5-334n)
 import { huntsSheet, huntsChip } from './huntsheet.js';      // the HUNTS board and the fights to watch again (iq-m5-330)      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
 import { beastAskCard, beastAskGeom } from './beastcard.js';      // the great beasts' cards: the hunt, a giant beyond the lair (iq-m5-277)
-import { alliesSheet, waitroomSheet, togetherCard, togetherGeom } from './togethersheet.js';      // guilds together: ALLIES, THE WAITING ROOM, a pact offered and an ally's call (iq-m5-291)
+import { alliesSheet, waitroomSheet, togetherCard, togetherGeom } from './togethersheet.js';
+import { tourneySheet } from './tourneysheet.js';      // THE GUILD TOURNEY (iq-m5-344)      // guilds together: ALLIES, THE WAITING ROOM, a pact offered and an ally's call (iq-m5-291)
 import { lodgingsSheet, lodgeCell } from './lodgesheet.js';      // the beds and the lodgings (iq-m5-163, the guild growth's G1)
 import { musterSheet, squadSheet, squadRow, headBox, groupTitle, stickTitles, JOB_WORD as JOB_UP } from './mustersheet.js';
 import { guildsGroups, housesHead, houseNext } from './guildlists.js';      // OTHER GUILDS and NOBLE HOUSES in the shared menu pattern (iq-m5-335h)
@@ -1970,6 +1971,7 @@ export class Hud {
     } else if (m.k === 'life'){ lifeSheet(this, g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'raids'){ raidsSheet(this, g, x, y, w, h, closeBtn);      // RAIDS (iq-m5-276)
     } else if (m.k === 'allies'){ alliesSheet(this, g, x, y, w, h, closeBtn);      // ALLIES (iq-m5-291)
+    } else if (m.k === 'tourney'){ tourneySheet(this, g, x, y, w, h, closeBtn);      // THE GUILD TOURNEY (iq-m5-344)
     } else if (m.k === 'waitroom'){ waitroomSheet(this, g, x, y, w, h, closeBtn);      // THE WAITING ROOM (iq-m5-291, 8c)
     } else if (m.k === 'makers'){ makersSheet(this, g, x, y, w, h, closeBtn, para);      // Larkspire's makers (iq-m5-219)
     } else if (m.k === 'svcs'){ svcsSheet(this, g, x, y, w, h, closeBtn, para);

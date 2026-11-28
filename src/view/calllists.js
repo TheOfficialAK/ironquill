@@ -34,6 +34,8 @@ export function callItems(G){
   // a guild's call: it waits for your answer
   for (const C of T.calls.filter(c => !c.answer)){ const W = callWords(G, C), q = rivalOf(G, C.id), S = stewardWould(G, C);
     const where = C.k === 'hold' ? placeName(C.place) : placeName(C.to);
+    if (C.ask){ out.push({key: 'call:' + C.n, kind: 'call', group: 'now', name: `${C.name} ask: ${CALL_WORD[C.k] || 'a favour'}`, right: `ANSWER IN ${hrs(G, C.until)} H`,
+      sub: 'An ally · an ask between friends', why: sayWord(S), col: 'warn', bar: q && q.banner ? q.banner.cols[0] : null, tip: 'allyAsks', steward: S, ref: {C, W}}); continue; }      /* an ally's ask by the pact's warmth (iq-m5-344) */
     out.push({key: 'call:' + C.n, kind: 'call', group: 'now', name: C.k === 'hold' ? `Hold ${where} with ${C.name}` : `Escort a caravan to ${where} with ${C.name}`, right: `ANSWER IN ${hrs(G, C.until)} H`,
       sub: `${C.open ? `${q ? standWord(q.stand || 0) : 'A guild'}, no ally` : 'An ally'} · about ${C.hours} h away`, why: sayWord(S), col: 'warn', bar: q && q.banner ? q.banner.cols[0] : null, tip: C.open ? 'openCall' : 'allyCall', steward: S, ref: {C, W}}); }
   // a raid scouted: allies who can be there in time ride in to hold the hall (said here, nothing to answer)

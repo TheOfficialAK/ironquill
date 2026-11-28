@@ -8,6 +8,7 @@
 import { DAY, HOUR, dayNo } from './realm.js';
 import { fixCompany } from './company.js';
 import { injured } from './hall.js';
+import { isAsk, askWould } from './allyasks.js';
 
 export const CALL_MODES = ['ask', 'steward'];
 export const CALL_WORDS = {ask: 'ASK ME', steward: 'THE STEWARD\'S CALL'};
@@ -18,6 +19,7 @@ export const CALL_REACH = {Bold: 24, Steady: 14, Careful: 8};
 const feed = (g, text, o) => { const F = g.realm.feed; F.push(Object.assign({day: dayNo(g), text}, o || {})); if (F.length > 80) F.splice(0, F.length - 80); };
 /* the Steward's answer to a call: {yes, why} (pure) */
 export function stewardWould(g, C){
+  if (isAsk(C)) return askWould(g, C);      // an ally's ask by the pact's warmth: costs the Company nothing (iq-m5-344)
   const R = g.realm, RR = R.raids || {}, Ch = g.charter || {}, members = fixCompany(g).members.filter(n => g.heroes[n]);
   if (RR.plan || RR.live) return {yes: false, why: 'raiders are coming for the hall, and the hall comes first'};
   if (members.some(n => injured(g, g.heroes[n]))) return {yes: false, why: 'one of the Company is wounded'};

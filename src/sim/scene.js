@@ -579,6 +579,13 @@ Object.assign(SCENES, {gamesfinal: {map: 'lists', place: true, land: {terrain: '
   npcs: () => [{look: 'tf_noble_m', at: 'board', name: 'Herald'}, {look: 'tf_noble_f', at: 'north'}, {look: 'tf_man_a', at: 'north'}, {look: 'tf_woman_b', at: 'north'}, {look: 'tf_man_c', at: 'north'}, {look: 'tf_child_a', at: 'south'}, {look: 'tf_woman_a', at: 'south'}, {look: 'tf_guard', at: 'south'}],
   beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'The final of the tourney! {hero} against {foe}!'), B('say', 'foe0', 'One more bout, and the laurel is mine.'), B('say', 'hero', 'We will see.'),
     B('duel'), ifW('say', 'npc0', '{hero} wins the tourney of the «G» Games!'), ifL('say', 'npc0', '{foe} wins the tourney of the «G» Games!'), ifW('act', 'hero', 'dance', 2), ifL('say', 'hero', 'Well fought. Next year.'), B('npc', 0, 'board'), B('walk', 'end')]}}});
+/* the Guild Tourney (iq-m5-344, design 10A; sim/tourney.js): a party of four against another guild's four in Highmoor's
+   tiltyard, before the crowd; the beaten throw down their weapons and kneel (nobody hurt for long) */
+Object.assign(SCENES, {tourney: {map: 'lists', place: true, yields: 4, land: {terrain: 'farm', region: 'heartland'}, vars: {foe: 'the other guild', round: 'the first round'},
+  foes: () => [{kind: 'tourneyer', n: 4, at: 'set', spare: true}],
+  npcs: () => [{look: 'tf_noble_m', at: 'board', name: 'Herald'}, {look: 'tf_noble_f', at: 'north'}, {look: 'tf_man_a', at: 'north'}, {look: 'tf_woman_b', at: 'north'}, {look: 'tf_man_c', at: 'north'}, {look: 'tf_child_a', at: 'south'}, {look: 'tf_woman_a', at: 'south'}, {look: 'tf_guard', at: 'south'}],
+  beats: {any: [B('walk', 'mid'), B('npc', 0, 'mid'), B('say', 'npc0', 'The Guild Tourney! The «G» against {foe}, for {round}!'), B('say', 'foe0', 'Four against four. Come on, then.'), B('say', 'lead', 'Together, and keep your feet.'),
+    B('fight', {flee: .7, max: 90}), ifW('say', 'npc0', 'The «G» take the bout!'), ifL('say', 'npc0', 'The bout goes to {foe}!'), ifW('act', 'all', 'dance', 2), ifL('say', 'lead', 'Well fought. Up, all of you.'), B('npc', 0, 'board'), B('walk', 'end')]}}});
 /* beyond the dungeon (iq-m5-067, sim/beyond.js): what the sim settled elsewhere, staged to be watched, ending as it ended */
 const BYD_CLOSE = {held: [B('say', 'lead', 'Count heads. Then on.')], fell: [B('say', 'lead', ['Back to the road. Carry who cannot walk.', 'Up. All of you. We carry them out.', 'Nobody stays here. Lift them.'])]};
 Object.assign(SCENES, {
@@ -618,7 +625,7 @@ Object.assign(SCENES, {
     close: {any: [ifS('act', 'all', 'cheer', 3), ifS('say', 'lead', 'Take its head. The «G» will hear of this.'), ifE('say', 'lead', 'Gone. And it took our best with it.'), ifF('say', 'lead', 'Away! Carry who cannot walk!')]}}});
 Object.assign(SCENE_TITLE_MORE, {beasthunt: 'A GREAT BEAST AT BAY', giantboss: 'A GIANT BEYOND THE LAIR', beyond_beast: 'A BEAST FALLS ON A VILLAGE', beyond_beasthunt: 'ANOTHER GUILD\'S HUNT'});
 Object.assign(SCENE_TITLE_MORE, {beyond_squad: 'A SQUAD AT THE DUNGEON\'S MOUTH', beyond_lend: 'A HERO LENT TO ANOTHER GUILD', beyond_rescue: 'CARRIED OUT', beyond_cultraid: 'THE CULT FALLS ON A TOWN'});
-Object.assign(SCENE_TITLE_MORE, {gullrock: 'A DAY\'S SAIL TO GULL ROCK', seam: 'THE DEEP SEAM', longhunt: 'THE LONG HUNT', lists: 'THE KING\'S LISTS', legend: 'A LOCAL LEGEND', gamesfinal: 'THE TOURNEY FINAL'});
+Object.assign(SCENE_TITLE_MORE, {gullrock: 'A DAY\'S SAIL TO GULL ROCK', seam: 'THE DEEP SEAM', longhunt: 'THE LONG HUNT', lists: 'THE KING\'S LISTS', legend: 'A LOCAL LEGEND', gamesfinal: 'THE TOURNEY FINAL', tourney: 'THE GUILD TOURNEY'});
 /* weather lines, trivial finds and passing moments stay text (the user's "unless it's like finding gold") */
 /* ------------------------------------------------------------------ the closings (iq-m5-064, the user's point 4: "every
    road event has a definite ending and fitting animation, a meaningful conclusion"). Each scene ends on what it came to:
@@ -783,4 +790,4 @@ export const SCENE_TITLE = {ambush: 'AMBUSH ON THE ROAD', wolves: 'WOLVES IN THE
   oldsoldier: 'AN OLD SOLDIER', ferryman: 'THE FERRYMAN', poachers: 'THE POACHERS', waylay: 'AN AMBUSH LAID', jointcaravan: 'A CARAVAN, TWO GUILDS'};
 export const sceneTitle = id => id.startsWith('arc:') ? 'ON THE STORY\'S TRAIL' : SCENE_TITLE[id] || SCENE_TITLE_MORE[id] || 'ON THE ROAD';
 /* the places' own scenes, which the Company watches in a town rather than on the road */
-export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend', 'gamesfinal', 'gullrock', 'beasthunt', 'giantboss'];      /* (a great beast's hunt at its village, a giant beyond a dungeon's lair: watched from the town or the camp, iq-m5-277) */
+export const PLACE_SCENES = ['seam', 'longhunt', 'lists', 'legend', 'gamesfinal', 'gullrock', 'beasthunt', 'giantboss', 'tourney'];      /* (a great beast's hunt at its village, a giant beyond a dungeon's lair: watched from the town or the camp, iq-m5-277) */

@@ -19,7 +19,8 @@
 import { DAY, HOUR, dayNo } from './realm.js';
 import { hashSeed } from './rng.js';
 import { resolveRaid } from './run.js';
-import { raidDefenders, homeAdvantage, hallTre, vaultTier, wardensAt, warbandSize, RAID_TUNE, jointRaiders } from './vault.js';
+import { raidDefenders, homeAdvantage, hallTre, vaultTier, wardensAt, warbandSize, RAID_TUNE, jointRaiders, bellFor } from './vault.js';
+import { guestDefenders } from './allyasks.js';
 import { guildLevel, injured, oldBeds } from './hall.js';
 import { cultParty } from './cult.js';
 import { ORDERS, orderOf, orderByYou } from './muster.js';
@@ -47,18 +48,18 @@ export function readDefence(g, P, home, guard){
   const q = raidParty(g, P); if (!q || !q.heroes || q.heroes.length < 3) return {p: 1, n: 0, defenders: []};
   const hr = hourOf(P.at), away = awayNames(g).filter(n => !home.has(n)), L = (g.squads && g.squads.list) || [];
   const was = L.map(z => z.raidCall); for (const z of L) if (guard.has(z.id)) z.raidCall = z.raidCall || {read: true};
-  let defenders; try { defenders = raidDefenders(g, hr, away); } finally { L.forEach((z, i) => { if (was[i] === undefined) delete z.raidCall; else z.raidCall = was[i]; }); }
+  const J = P.joint ? jointRaiders(g, P, {int: () => 0}) : null;      // a joint raid: every warband as many as they may bring, and one fewer (iq-m5-337a)
+  const most = J ? J.length : warbandSize(g, q, {int: () => 0});      // (iq-m5-218, G5: the warband as many as they may bring, and one fewer; in force, iq-m5-344)
+  let defenders; try { defenders = raidDefenders(g, hr, away, most).concat(guestDefenders(g)); } finally { L.forEach((z, i) => { if (was[i] === undefined) delete z.raidCall; else z.raidCall = was[i]; }); }
   if (!defenders.length) return {p: 0, n: READ.seeds, defenders};
   const base = {level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders, wardens: wardensAt(g, hr), scouted: true,
     rival: {id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr)};
   const top = q.heroes.slice().sort((a, b) => b.lv - a.lv).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));
   let held = 0;
-  const J = P.joint ? jointRaiders(g, P, {int: () => 0}) : null;      // a joint raid: every warband as many as they may bring, and one fewer (iq-m5-337a)
-  const most = J ? J.length : warbandSize(g, q, {int: () => 0});      // (iq-m5-218, G5: the warband as many as they may bring, and one fewer)
   for (let k = 0; k < READ.seeds; k++){ const n = J ? Math.max(RAID_TUNE.min, most - (k % 2)) : Math.max(Math.min(q.heroes.length, RAID_TUNE.min), most - (k % 2));
     const run = resolveRaid(clone(Object.assign({}, base, {seed: hashSeed('raidread', q.id, P.at | 0, k) >>> 0, raiders: (J || top).slice(0, n)})));
     if (run.result.won) held++; }
-  return {p: held / READ.seeds, held, n: READ.seeds, defenders};
+  return {p: held / READ.seeds, held, n: READ.seeds, defenders, most};
 }
 const strength = (g, q) => q.members.reduce((a, n) => a + ((g.heroes[n] && !injured(g, g.heroes[n])) ? (g.heroes[n].lv || 1) : 0), 0);
 const sig = D => D.map(d => d.name).sort().join('|');
@@ -86,7 +87,7 @@ export function raidCall(g, P, recall){
   for (const {q, hb} of reach){ if (out.called.length >= READ.most || cur.held >= READ.fair) break;
     const h2 = new Set(home); if (hb.turn) for (const n of q.members) h2.add(n); const g2 = new Set(guard); g2.add(q.id);
     const next = readDefence(g, P, h2, g2);
-    if (sig(next.defenders) === sig(cur.defenders)){ out.capped = out.capped || next.defenders.length >= RAID_TUNE.bell + next.defenders.filter(d => d.post === 'guard').length; continue; }      // under the defence's cap it would change nothing
+    if (sig(next.defenders) === sig(cur.defenders)){ out.capped = out.capped || next.defenders.length >= bellFor(next.most) + next.defenders.filter(d => d.post === 'guard').length; continue; }      // under the defence's cap it would change nothing
     guard.add(q.id); if (hb.turn) for (const n of q.members) home.add(n); cur = next;
     out.called.push({id: q.id, name: q.name, turn: hb.turn, by: hb.at, own: orderByYou(q) ? q.order : null}); }
   out.held = cur.held;
@@ -94,7 +95,7 @@ export function raidCall(g, P, recall){
     if (c.turn) recall(g, q, 'the Steward calls it home to guard the hall'); }
   const who = P.cult ? 'the Ashen Cult\'s assault' : `${P.name}'s raid`, col = (P.cols || [])[0];
   if (out.called.length) feed(g, `The Steward calls ${and(out.called.map(c => c.name))} home to guard the hall against ${who}: without ${out.called.length === 1 ? 'it' : 'them'} the hall would very likely fall.${out.held >= READ.fair ? ' Now it should be a fair fight.' : ' Even so it will be hard.'}${out.late.length ? ` ${and(out.late)} cannot be home before the raiders arrive and ${out.late.length === 1 ? 'carries' : 'carry'} on with ${out.late.length === 1 ? 'its' : 'their'} orders.` : ''}`, {bad: out.held < READ.fair, col});
-  else if (out.capped) feed(g, `The Steward reads the hall's defence against ${who} as weak, but no squad would help: a raid is fought by the watch on post and up to ${RAID_TUNE.bell} who answer the bell, and they are home.`, {bad: true, col});
+  else if (out.capped) feed(g, `The Steward reads the hall's defence against ${who} as weak, but no squad would help: a raid is fought by the watch on post and as many who answer the bell as ride at the gate (${RAID_TUNE.bell} at least), and they are home.`, {bad: true, col});
   else if (out.late.length || out.yours.length) feed(g, `The Steward reads the hall's defence against ${who} as weak${out.late.length ? `, and ${and(out.late)} cannot be home before the raiders arrive, so ${out.late.length === 1 ? 'it carries' : 'they carry'} on with ${out.late.length === 1 ? 'its' : 'their'} orders` : ''}${out.yours.length ? `${out.late.length ? '; ' : ', and '}the Charter leaves ${and(out.yours)} on your orders` : ''}.`, {bad: true, col});
   return out;
 }
@@ -114,7 +115,7 @@ export function callLine(g){ const R = g.realm.raids || {}, P = R.plan || R.live
     held = k => k >= I.n ? 'every time' : k <= 0 ? 'not once' : `in ${num(k)} of ${num(I.n)}`, only = k => k > 0 && k < I.n ? 'only ' + held(k) : held(k);
   if (n) return `The Steward called ${and(I.called.map(c => c.name))} home to guard the hall. He ${played}: without them the hall held ${held(I.before)}, with them ${held(I.held)}.`;
   if (I.before >= READ.fair) return `The Steward ${played} and the hall held ${held(I.before)}: no squad called home.`;
-  if (I.capped) return `The Steward ${played} and the hall held ${only(I.before)}, but a raid is fought by the watch on post and up to ${RAID_TUNE.bell} who answer the bell, so no squad would help.`;
+  if (I.capped) return `The Steward ${played} and the hall held ${only(I.before)}, but a raid is fought by the watch on post and as many who answer the bell as ride at the gate (${RAID_TUNE.bell} at least), so no squad would help.`;
   return `The Steward ${played} and the hall held ${only(I.before)}, and no squad could be called home in time.`; }
 export const CALL_TIPS = {
   raidCall: {title: 'Squads called home for a raid', what: 'When scouts are seen, the Steward reads how the hall would fare. If it would very likely fall, he calls home just enough squads to make it a fair fight, only those that can be home before the raiders arrive, nearest first.', forWhat: 'So the hall holds without calling everyone home. Called squads guard it, then go back to their orders after the protection.',

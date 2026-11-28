@@ -10,6 +10,7 @@
    shared SITES and PLACES lists (syncDyn); a site that goes stays listed as gone for a while, so any contract, notice
    or quest that names it still reads, and nothing ever picks it again (blocked() says it is gone). */
 import { workDone } from './workuse.js';      // what the guild's town works do in a raid (iq-m5-341)
+import { tourneyDay } from './tourney.js';      // the Guild Tourney once a season (iq-m5-344, 10A)
 import { checkDeeds } from './deeds.js';
 import { fixFame } from './fame.js';
 import { annalsDay } from './annals.js';      // the Guild's Annals (iq-m5-266)
@@ -150,7 +151,7 @@ export function worldDay(g){
   mythicDay(g); graidDay(g); adaptDay(g); yearDay(g);      // (and the turning year's seasons told, sim/year.js, M6.4)      // the mythic grades opening; a guild raid set and never reached (M6.5)
   riftsDay(g, RIFT_API);      // Hollow Rifts: one torn open, others closed by rival guilds (sim/rifts.js, M6.5): its own stream
   bondsDay(g);      // bonds for every member: who met at home, and the drift by time apart (sim/bonds.js, iq-m5-332)
-  togetherDay(g); roomDay(g);      // pacts and their calls, allies' joint runs posted (sim/together.js, sim/waitroom.js, iq-m5-291)
+  togetherDay(g); roomDay(g); tourneyDay(g);      /* (the Guild Tourney's heralds and the ride to Highmoor, iq-m5-344) */      // pacts and their calls, allies' joint runs posted (sim/together.js, sim/waitroom.js, iq-m5-291)
   const r = rng(hashSeed('worldday2', R.seed, day)); let changed = false;
   // what has run its course goes (never while someone is on the way there or inside)
   for (const s of D.sites){ if (s.gone){ continue; } const st = R.sites[s.id];
