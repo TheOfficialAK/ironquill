@@ -119,6 +119,13 @@
    "owner": "the leftovers build (the 337d doorway pull)",
    "expires": "2026-12-12",
    "why": "Fails on main (iq-m5-337g) too; the doorway pull is queued in the leftovers build after the five designs."
+  },
+  {
+   "check": "live:the fight plan: every calling, several parties",
+   "case": "/Retreats called in [0-9]+ of 6 contracts four levels under/",
+   "owner": "the leftovers build (the 337d doorway pull and the retreat band re-measured)",
+   "expires": "2026-12-12",
+   "why": "Grade III masters were made harder (iq-m5-338, the user's ask): three heroes four levels under now try to fall back in 4 of 6 runs (3 before; the limit 3), and most still fail to get clear (2 of 7), so it is not a safety net. Passes with the old Grade III strength."
   }
  ],
  "entries": [
