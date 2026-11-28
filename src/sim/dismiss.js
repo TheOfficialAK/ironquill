@@ -132,6 +132,7 @@ export function dismissHero(g, n){
     if (R.pu){ if (R.pu.thread && R.pu.thread.hero === n) delete R.pu.thread; const Cu = R.pu.cut; if (Cu) for (const k of Object.keys(Cu)) if (Cu[k] && typeof Cu[k] === 'object') delete Cu[k][n]; }
     const Ls = R.lists && R.lists.table; if (Ls) for (const e of Ls) if (e.us && e.name === n){ e.us = false; e.city = true; }      /* (a champion still: they ride for the city now) */
     for (const b of R.backs || []) if (Array.isArray(b.names)) b.names = b.names.filter(x => x !== n);
+    for (const e of (R.recent && R.recent.list) || []) if (e.ref && JSON.stringify(e.ref).includes(n)){ e.ref = {}; if (!e.passed) e.passed = `${n} has left the guild`; }      /* (RECENT keeps what was said, never a way back to them) */
     const Li = g.life; if (Li){ for (const k of ['epi', 'friends', 'fwalk']) if (Li[k]) delete Li[k][n];
       for (const p of Object.values(Li.npcs || {})) if (p && p.rel) delete p.rel[n]; } }
   // friends a little downcast, then the bonds go

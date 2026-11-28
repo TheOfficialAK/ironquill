@@ -49,3 +49,11 @@ Per step: tell the user the helpers and time, wait for the go-ahead; helpers run
 ## Signed off 28 Nov
 The five designs all as recommended: 2A (works in the town's own style, plaque and banner) and past tier V as decor only, 9A asks by a pact's warmth, 10A the seasonal Guild Tourney in Highmoor, 11A raiders sized by the raiding guild's roster (the user: if a big group attacks and help cannot be there in time, so be it), 13A the vault drawn by what the guild holds, 16A fights with weight. Proposed for sign-off on the same page (https://claude.ai/artifact/4aVPXGc9YaCTs4FefZ57QK): town works that matter (T1 prosperity, T2 works with a purpose), the livery that matters (L1), the Ashen Cult as a real enemy (C1 faces and places, C2 schemes).
 Also signed off 28 Nov: T1A, T2A (town works that matter), L1A (the livery recognised in the realm), C1A, C2A (the Ashen Cult with faces, places and schemes), and the livery in the Guild Quarter (the user: "ensure liveries are actually visible on the guild grounds"): the colours on staff and guards' tabards, hangings, runners, lane banners, the gate's flag, feast bunting, heraldic glass, the standard at the high table, painted shields over the gate; decor that draws better recruits and rivals' respect and lifts mood at home a little; a raid's marks on it until mended. Checked by shots of the grounds at the usual zoom.
+
+## Overnight, 28 Nov (the user's answers)
+- Helpers may start without asking, up to three at once, for everything up to the leftovers; the north waits for the user's go-ahead.
+- Deploy each release as soon as it is green.
+- The phoenix: both choices kept (two other great beasts between risings; an unhunted Undying Flame burns out after 28 days with no prize).
+- The pace guard: a drift that comes from a design itself is stored up to about 25%; past that, hold that build and ask.
+- The speed pass (after 339): the realm map, towns, the Quarter and camps, fixed as the dungeon was; anything that changes what is seen is shown before and after and asked first.
+- Grade III's harder masters and the slower road to rank C: accepted ("as long as it's always based on hero stats and equipment").
