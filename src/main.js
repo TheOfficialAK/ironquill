@@ -48,6 +48,7 @@ import { SV, initSaver, touched, keepAwake, applySettings, saverTick, saverShift
 import { lowRes } from './view/quality.js';      /* (the battery saver draws at 2x on a 3x screen, iq-m5-287) */
 import { drawNow, settle as settlePace, watchInput } from './view/framepace.js';      // easier on the phone: 30 frames a second, 60 under a finger, a few when nothing moves (iq-m5-281)
 import { MEM, MEMS, memTick, memTrim, onTrim, memClock } from './view/memtrim.js';      // memory kept in bounds on a long watch (iq-m5-325)
+import { trimRockLayer } from './view/rockart.js';      // the dungeon's rock layer let go by the memory trim (iq-m5-338c)
 import { trimPainted, paintedStats } from './view/buildart.js';
 import { trimGround } from './view/ground.js';
 import { cacheStats } from './gfx/lru.js';
@@ -880,6 +881,7 @@ function frameBody(now){
     if (run && run.d){ const DB = dressBuildings(run); if (DB && DB.length) run.buildings = (run.buildings || []).concat(DB); }      // the rooms' standing furniture by their kind, view only (view/dundress.js, iq-m5-209)      // a night's camp inside the dungeon: its bedrolls, barricade and kit (view/dungeoncamp.js, iq-m5-130)
     if (run && run.d){ const LK = floorLook(run, run.d); if (LK){ const st = run.site && siteById(run.site), sk = LK.open ? skyAt(null, st ? [st.x, st.y, regionAt(st.x, st.y)] : null) : null; run.ambient = LK.open ? daylight(hourF(), sk).replace(/\d+/g, v => Math.round(+v*.74)) : LK.air || undefined; run.sky = sk || undefined; } }      // a dungeon's own air, or the day (a little under the open day's, so a fight's flashes never wash it out) and the sky over a ruin (view/settinglook.js, iq-m5-067; view only)
     if (run) run.squireOf = n => { const h = guild.heroes && guild.heroes[n]; return h && h.squire; };      /* squires in the dungeon (iq-m5-298, view only) */
+    view.lookDown = !!drag && !hud.modal && drag.moved > 6;      /* a finger looking round holds the view where it put it (iq-m5-338c) */
     view.draw(wg, run, alpha, vt);
     view.avoid = mode === 'run' && !hud.modal ? hud.reserve || hud.runBoxes || null : null; view.drawLabels(ug, k, ui.width);      // (speech keeps clear of the dungeon's cards, map and party panel, iq-m5-203)
   }
@@ -950,6 +952,7 @@ function trimTowns(){ const keep = townsKept(); let n = 0;
 onTrim('towns', () => { trimTowns(); return 0; });
 onTrim('buildings', age => trimPainted(age));
 onTrim('ground', age => trimGround(age));
+onTrim('rock', () => trimRockLayer());      /* the dungeon's rock layer (view/rockart.js, iq-m5-338c) */
 onTrim('lights', age => [view, sceneWV, hallView, townView, campView, bivView].reduce((a, v) => a + v.trimArt(age), 0));
 onTrim('camp', () => { if (campMap && hud.mode !== 'camp' && !theCamp(guild)) campMap = null; return 0; });      // (a forward camp packed up: its scene goes with it)
 /* once a drawn frame: the scene (a town by its place, a dungeon by its contract), the frame's own cost */
@@ -1042,6 +1045,7 @@ function move(ev){
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'camp' && campMap) campMap.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'bivouac') bivouac.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && !hud.modal && hud.mode === 'scene') panScene(dx * dev.dpr / sc, dy * dev.dpr / sc);      // a road scene: look round (12 Nov)
+  if (drag.moved > 6 && !hud.modal && hud.mode === 'run' && run && run.d && !run.cam) view.lookBy(dx * dev.dpr / sc, dy * dev.dpr / sc);      // a dungeon: look round, and it glides back to the party once let go (iq-m5-338c)
   if (drag.moved > 6 && hud.follow) hud.follow = null;      // looking around lets go of the hero being followed
   if (drag.moved > 6 && hud.followSquad && hud.modal && hud.modal.k === 'realm') hud.followSquad = null;      // and of the squad
 }
@@ -1061,7 +1065,7 @@ function tap(ev){
   if (wasPinch){ drag = null; lastTap = 0; return; }
   if (drag && drag.scroll){ const flung = drag.moved > 6; if (performance.now() - drag.t > 80 && hud.scrollZone) hud.scrollZone.S.vel = 0;      // held still before letting go: no glide
     hud.scrollFling(); if (flung){ drag = null; ev.preventDefault(); return; } }      // a scroll is never a tap
-  const dragged = drag && drag.moved > 6 && draggable(); drag = null; if (dragged) return;
+  const dragged = drag && drag.moved > 6 && (draggable() || (!hud.modal && hud.mode === 'run')); drag = null; if (dragged) return;      /* (a look round a dungeon is never a tap, iq-m5-338c) */
   // a double tap on a map goes between its usual view and twice as close
   if (draggable()){ const nowT = performance.now(), md = hud.mode; if (nowT - lastTap < 300 && ZOOM[md]){ const d0 = ZOOM[md][2]; zoomT[md] = Math.abs(zoomT[md] - d0) > .05 ? d0 : quarterZ(md, d0*2); focus[md] = [ev.clientX * dev.dpr, ev.clientY * dev.dpr]; lastTap = 0; return; } lastTap = nowT; }
   const t = ev.changedTouches ? ev.changedTouches[0] : ev;

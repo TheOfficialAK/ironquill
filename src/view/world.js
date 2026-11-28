@@ -47,7 +47,7 @@ import { rigDraw, ANIM, figureStill, viewFor } from './rig.js';
 import { gaitOf, depthOf, posOf, leanOf, useKey } from './steady.js';
 import { LIE, BED_LAY, loftCover } from './bedlay.js';      // how a sleeper lies in a bed (iq-m5-285)      // steady figures in towns, the hall and camp (iq-m5-083)
 import { GREAT_LOOK, GREAT_K, OLD_LOOK, CROWN_AT, headDrop, PROP, familyOf, GAITS, SIT_WORK, FIGHT_SLOW, FIGHT_FX } from './rigdata.js';      // the monsters' great forms and the old looks redrawn (iq-m5-080)
-import { drawRock, rockLook, ROCK } from './rockart.js';
+import { drawRockLayer, rockLook, ROCK } from './rockart.js';
 import { UNITLIGHT, beginUnitLight, sampleFeet, notePerson, noteCover, covers as coversOne, finishUnitLight } from './unitlight.js';      // a person lit as a whole by the light where they stand (iq-m5-113)
 import { drawBarrier, drawDeepWater, drawDaisFaces, drawLever, drawSluice, drawStash, drawFloorLamp, drawWeight, EL } from './puzzleart.js';
 import { drawCell, drawShrine, drawCache, drawNpcBar } from './questart.js';
@@ -334,6 +334,8 @@ function easeOf(b, now, may){ const B = b.B; if (EASE_RM || !B || !B.obj || B.po
 
 /* the ground's things a lying snow covers (iq-m5-336k) */
 const SNOWED = /^(d_(leaves|moss|dirt|mud|puddle|grass|weeds|flowers|stain|straw|crack)|g_(veg|crop))/;
+/* looking round a dungeon by a drag (iq-m5-338c): far, the share of the screen it may go each way; hold, seconds it stays once let go; tau, the glide back */
+export const LOOK = {far: .55, hold: .4, tau: .35};
 export class WorldView {
   constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.floorKey = -1; this.dead = new Map(); }
   resize(w, h){ this.w = w; this.h = h; this.light.width = w; this.light.height = h; }
@@ -481,7 +483,7 @@ export class WorldView {
       else if (e.type === 'skill'){ { const CA = this.casts || (this.casts = []); CA.push({t: run.t, x: e.tx != null ? e.tx : e.x, y: e.ty != null ? e.ty : e.y}); if (CA.length > 8) CA.shift(); }      /* (where a skill lands, so its blows are drawn big: view/floatnums.js) */
         if (e.sid) spellIngest(e, this.fx, this.nums, run); else this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: e.name.toUpperCase(), skill: true, dx: 0, dy: 12, follow: true, life: 1.3}); }      // every cast, its side told apart (iq-m5-098, view/spells.js)
       else if (e.type === 'gold'){ if (e.n > 0) this.nums.push({x: e.x, y: e.y, t: 0, n: '+' + e.n + 'g', gold: true, dx: 0, dy: 0}); }      // (never a +0g)
-      else if (e.type === 'floor'){ this.floorKey = -1; this.cam = null; this.dead.clear(); }
+      else if (e.type === 'floor'){ this.floorKey = -1; this.cam = null; this.look = null; this.dead.clear(); }
     }
   }
   /* how far a fallen foe has faded, in seconds: the view's own count from the moment it saw the foe fall (its 'die'
@@ -699,6 +701,17 @@ export class WorldView {
     if (SPR) for (const [k, sp] of SPR){ if ((sp._t ?? -1e9) >= before) break; SPR.delete(k); px += sp.cv.width*sp.cv.height; }
     if ((this.drawnT ?? -1e9) < before && this.light.width){ px += this.light.width*this.light.height; this.light.width = 0; this.light.height = 0; }      // (a view not drawn for a while: its screen-sized light buffer too, sized again when it is next drawn)
     return px; }
+  /* looking round a dungeon (iq-m5-338c, the user: drag to look, then it comes back by itself): lookBy moves the view by world
+     pixels under the finger; while the finger is down (this.lookDown, set by main.js) it stays where it was put, and once let go it
+     holds a moment (LOOK.hold) and glides back to the party (LOOK.tau, about a second and a half). Never past LOOK.far of the screen.
+     View only: the party, the sim and the camera's own ease are untouched; a camera set by hand (the hall's, a scene's) takes none */
+  lookBy(dx, dy){ const L = this.look || (this.look = [0, 0, 0]), W = this.w || 400, H = this.h || 800;
+    L[0] = Math.max(-W*LOOK.far, Math.min(W*LOOK.far, L[0] + dx)); L[1] = Math.max(-H*LOOK.far, Math.min(H*LOOK.far, L[1] + dy)); L[2] = performance.now(); }
+  lookStep(run, W, H){ const L = this.look; if (!L || run.cam) return [0, 0];
+    const now = performance.now(), dt = Math.min(.1, Math.max(0, (now - (this._lookT || now))/1000)); this._lookT = now;
+    if (this.lookDown){ L[2] = now; return L; }
+    if (now - L[2] > LOOK.hold*1000){ const k = Math.exp(-dt/LOOK.tau); L[0] *= k; L[1] *= k; if (Math.abs(L[0]) + Math.abs(L[1]) < .5){ this.look = null; return [0, 0]; } }
+    return L; }
   draw(g, run, alpha, now){
     this.labels = []; this.drawnT = LRU_CLOCK.t; if (this.w && this.light.width !== this.w){ this.light.width = this.w; this.light.height = this.h; }
     const FLK = run.town && globalThis.__IQ_FLICK; if (FLK){ FLK.cur = []; FLK.frames.push({t: now, u: FLK.cur}); if (FLK.frames.length > (FLK.max || 2400)) FLK.frames.shift(); }      // tools: who is drawn in what order, facing and pose, frame by frame (tools/flicker83.cjs)
@@ -711,8 +724,9 @@ export class WorldView {
     const [tx, ty] = this.iso(cx, cy);
     { const now = performance.now(), fr = this._camT ? Math.max(1, Math.min(6, (now - this._camT)/16.7)) : 1, k = 1 - Math.pow(.92, fr); this._camT = now;      /* (iq-m5-275) eased by the time gone, not the frame: a slow phone's camera keeps up as a quick one's does */
       if (!this.cam) this.cam = [tx, ty]; else { this.cam[0] += (tx - this.cam[0]) * k; this.cam[1] += (ty - this.cam[1]) * k; } }
+    const LKO = this.lookStep(run, W, H);      /* a dungeon looked round by a drag, gliding back to the party once let go (iq-m5-338c) */
     const LITDBG = globalThis.__IQ_LIT;      // tools (tools/unitlight113.cjs): skip, a person left out; nounits, everyone; nomul, the light's multiply; nounit, people lit as before iq-m5-113; nopost, nothing drawn after the light; nobars, no health bars over heads; nofade, nothing in front of a person drawn faint (iq-m5-129: so the check finds the body's own pixels, not the bars or what is seen through)
-    const SK = run.inFight ? shakeNow(now) : [0, 0], ox = Math.round(W/2 - this.cam[0]) + SK[0], oy = Math.round(H*.47 - this.cam[1]) + SK[1]; this.ox = ox; this.oy = oy;      // (the small shake moves the world only, view/stature.js)      // (tools: the screen's offset, tools/weathershots94.cjs)
+    const SK = run.inFight ? shakeNow(now) : [0, 0], ox = Math.round(W/2 - this.cam[0] + LKO[0]) + SK[0], oy = Math.round(H*.47 - this.cam[1] + LKO[1]) + SK[1]; this.ox = ox; this.oy = oy;      // (the small shake moves the world only, view/stature.js)      // (tools: the screen's offset, tools/weathershots94.cjs)
     const S = (x, y) => { const [a, b] = this.iso(x, y); return [a + ox, b + oy]; };
     const MG = marginOf(d); if (MG) g.drawImage(MG.cv, Math.round(ox - MG.ox), Math.round(oy - MG.oy));      // the country past a scene's edge (view/margin.js, iq-m5-116)
     const LK = floorLook(run, d), OPEN = !!(LK && LK.open); curD = d;
@@ -727,8 +741,9 @@ export class WorldView {
     { const lit0 = (run.torchT || 0) > run.t, dark = !((!!run.home || OPEN) && !run.raid), B = dark && LIGHTCAST.on && LIGHTCAST.soft ? (lit0 && st.find(h => h.id === this.torchBy)) || st[0] : null;
       this.bearerId = B ? B.id : null; this.bearerLit = lit0; this.heldPrev = this.held || new Map(); this.held = new Map(); this.heldLights = []; }      // (the lights are gathered before the figures are painted: they take the hands from the frame before, a fraction of a pixel behind)
     fxFrame(W, H);      // the frame's budget of added light: flashes and glows together never wash the screen out (view/fxbudget.js, iq-m5-116)
-    g.fillStyle = d.bg || (OPEN && LK.bg) || '#07060a'; g.fillRect(0, 0, W, H);      // an outdoor scene stands on its own country, not in the dark
-    if (!d.bg && !d.fk && !OPEN && !run.home && ROCK.on){ const tR = performance.now(); drawRock(g, d, run.explored, rockLook(run.where), ox, oy, WALL); const T = globalThis.__IQ_ROCK; if (T){ T.n++; T.draw += performance.now() - tR; } }      // a dungeon's rooms cut into the rock (view/rockart.js, iq-m5-061)
+    const BG = d.bg || (OPEN && LK.bg) || '#07060a', ROCKY = !d.bg && !d.fk && !OPEN && !run.home && ROCK.on;      // an outdoor scene stands on its own country, not in the dark
+    if (!ROCKY){ g.fillStyle = BG; g.fillRect(0, 0, W, H); }
+    if (ROCKY){ const tR = performance.now(); drawRockLayer(g, BG, d, run.explored, rockLook(run.where), ox, oy, WALL);      /* (the ground and the rock laid once as a layer and copied, iq-m5-338c) */ const T = globalThis.__IQ_ROCK; if (T){ T.n++; T.draw += performance.now() - tR; } }      // a dungeon's rooms cut into the rock (view/rockart.js, iq-m5-061)
     waitFrame(run, now);      // every waiting foe's alpha eased once a frame (view/waitfoes.js, iq-m5-281)
     const exp = run.explored, vis = run.visible, at = (c, r) => (c < 0 || r < 0 || c >= d.W || r >= d.H) ? 0 : d.tiles[r*d.W + c];
     const isFloor = (c, r) => { const t = at(c, r); return t === TILE.FLOOR || t === TILE.WATER || t === TILE.STAIRS || t === TILE.GATE || t === TILE.SEAL; };
