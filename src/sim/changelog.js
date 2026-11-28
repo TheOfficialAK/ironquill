@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-339', date: '29 Nov', lines: [
+    'JOIN WHEN FREE in the Waiting Room: mark a hunt or joint run while the Company is busy.',
+    'It joins at the Company\'s next rest, or the feed says why it could not.',
+  ]},
   {v: 'iq-m5-338', date: '28 Nov', lines: [
     'The status strip keeps to two lines; drag to look round a dungeon; quiet nights inside pass far faster.',
     'Couriers hold what you order; staff sleep in beds; wardens keep their posts in rain; dungeons run cooler.',
