@@ -88,7 +88,7 @@ const runOne = (w, job) => new Promise(res => { const onMsg = m => { if (m.type 
   w.on('message', onMsg); w.once('exit', onExit); w.send({type: 'run', id: job.c.id, mode: tier === 'canary' ? null : mode}); });
 async function lane(){ if (!queue.length) return; let w = await fresh();
   while (queue.length){ const job = queue.shift(); let r;
-    if (job.c.layer === 'canary'){ const t = Date.now(); let got; try { got = await job.c.fn(); } catch (e){ got = [{sev: 'error', area: 'canary', text: `The canary itself failed: ${e.message}`, where: ''}]; } r = {findings: got, secs: (Date.now() - t)/1000}; }
+    if (job.c.layer === 'canary'){ const t = Date.now(); let got; try { got = await job.c.fn(); } catch (e){ got = [{sev: 'error', area: 'canary', text: `The canary itself failed: ${e.message}`, where: ''}]; } if (!Array.isArray(got)) got = [{sev: 'error', area: 'canary', text: 'The canary gave no answer (it returned nothing): a canary that cannot run is a failure.', where: ''}]; r = {findings: got, secs: (Date.now() - t)/1000}; }
     else r = await runOne(w, job);
     if (r.died) w = await fresh();
     for (const f of r.findings){ f.check = job.c.id; f.layer = job.c.layer; } all.push(...r.findings);

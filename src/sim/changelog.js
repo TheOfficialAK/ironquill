@@ -5,11 +5,9 @@
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
   {v: 'iq-m5-338', date: '28 Nov', lines: [
-    'The status strip keeps to two lines; in a dungeon you can drag to look round, then the view glides back.',
-    'Dungeons run cooler; their card shows the realm\'s time, and quiet nights inside pass far faster.',
-    'Couriers hold the recruits and goods you order; staff sleep in beds, gate wardens keep their posts in rain.',
-    'The Company only turns home for a raid it can reach in time; the household never hires past its places.',
-    'Grade III masters fight harder: they had been falling every time, even to a party six levels under.',
+    'The status strip keeps to two lines; drag to look round a dungeon; quiet nights inside pass far faster.',
+    'Couriers hold what you order; staff sleep in beds; wardens keep their posts in rain; dungeons run cooler.',
+    'The Company turns home for a raid only if it can be in time; Grade III masters fight harder.',
   ]},
   {v: 'iq-m5-337g', date: '26 Nov', lines: [
     'Every call from another guild now waits in one CALLS list in the Waiting Room, grouped by what needs you.',

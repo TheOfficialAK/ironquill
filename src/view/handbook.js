@@ -389,7 +389,7 @@ export const HANDBOOK = [
   P('sets', 'Item sets',
     "Six sets of four legendary pieces in sea-green: two give their stats, all four the set's power to every hero of its type.",
     [['setQuest', "PURSUE NOW a set's quest: it stays open until every Company hero of its type has every piece."],
-     ['setPick', "At the forge: CHOOSE PIECE and MAKE A PIECE on MAKE; Refit and Renew on WORK with the piece chosen."],
+     ['setPick', "At the forge: CHOOSE PIECE and MAKE A PIECE on MAKE; REFIT IT and RENEW IT on WORK with the piece chosen."],
      ['setPlan', "The Steward keeps a copy for each hero of the type and salvages the rest into seals."],
      ['oneSetPower', "One whole set's power works on a hero at a time."]],
     "A set piece's card; the quest book (AN ITEM SET); the forge's MAKE tab; a whole set's mark, ring and idle air on the hero.",

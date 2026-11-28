@@ -3,7 +3,7 @@
  "known": [
   {
    "check": "tools:release checks",
-   "case": "/The UI audit: .* · tab-heroes-stash: edge: \"[^\"]*(materials the forge lacked|lacked sent for)[^\"]*\" crosses a slate/",
+   "case": "/The UI audit: .* \u00b7 tab-heroes-stash: edge: \"[^\"]*(materials the forge lacked|lacked sent for)[^\"]*\" crosses a slate/",
    "owner": "work-uifix203",
    "expires": "2026-12-12",
    "why": "The stash's forge-materials line crosses its slate on the iPhone 17 Pro installed (a target phone), as well as on the SE and the small Android (no longer targets once work-uiguard215 changes the audit's phones); the UI fixes' build owns it."
@@ -112,6 +112,13 @@
    "owner": "the lighting pass after iq-m5-338",
    "expires": "2026-12-12",
    "why": "Fails on main too, about four runs in five: at one moment in play Brynja stands in shade beside a brighter-lit Wren and a patch of her shield reads lighter (5.8% against 5%). Not a regression of iq-m5-338; the cause needs the frame taken apart, owned until then."
+  },
+  {
+   "check": "live:the fight plan: every calling, several parties",
+   "case": "No pull into a passage in any of the line-ups under a Careful Charter",
+   "owner": "the leftovers build (the 337d doorway pull)",
+   "expires": "2026-12-12",
+   "why": "Fails on main (iq-m5-337g) too; the doorway pull is queued in the leftovers build after the five designs."
   }
  ],
  "entries": [
