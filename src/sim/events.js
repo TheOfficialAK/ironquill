@@ -40,6 +40,7 @@ import { legAt } from './travel.js';      // how the Company travels where each 
 import { ferriesOn, sceneFerry, washAt, washesOn, washKey, noteWash, sawMended, sawMending } from './roadcross.js';      // the road's crossings (iq-m5-216)
 import { roadSafe, ROAD_TUNE } from './roads.js';
 import { roadDangerK } from './puhooks.js';
+import { colourRoadK } from './colours.js';      /* bandits and rivals read the guild's colours (L1A, iq-m5-345) */
 import { roadTaleDanger } from './roadtales.js';      // true bandits on the way (iq-m5-265)      // the guild's waystations (Treasury II, W4)
 import { wingOn } from './wings.js';      // the observatory's forecasts (Treasury II, H1)
 import { titleOn } from './houses.js';      // the Warden of the Ashcombe Roads (Treasury II, P1)
@@ -379,7 +380,7 @@ function weightOf(e, c){
   if (e.region && regionOf(c) && e.region.includes(regionOf(c))) w *= 2;           // each region leans to its own
   if (e.danger) w *= 1 + .15*Math.max(0, rankIndex(c.g.realm.rank)) * (e.id === 'ambush' ? roadMult(c.g) : 1);      // the dangers grow with the guild
   if (e.danger && c.at === 'road') w *= c.safeK == null ? 1 : c.safeK;      // the guild's waystation on the way, and the Ashcombe road wardens (Treasury II)
-  if (c.at === 'road') w *= roadDangerK(c.g, e, regionOf(c));      // the pass log read at Coldwater, the ash-road cairns raised at Ashby (sim/puhooks.js, iq-m5-189)
+  if (c.at === 'road') w *= roadDangerK(c.g, e, regionOf(c)) * colourRoadK(c.g, e);      // the pass log read at Coldwater, the ash-road cairns raised at Ashby (sim/puhooks.js, iq-m5-189)
   if (e.id === 'ambush' && c.wx === 'storm' && !c.forecast) w *= 1.5;      // (the observatory sees the storm coming)
   if (e.wx && c.forecast && c.at === 'road') w *= .7;
   if (e.wx && e.wx.includes(c.wx) && c.wx !== 'clear') w *= 3;      // the weather's own events come with it (iq-m5-064: mud, fog and the ford in spate never happened)

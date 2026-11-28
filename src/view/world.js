@@ -4,6 +4,7 @@ import { drawMarks, shakeNow, kickShake } from './stature.js';      // grander c
 import { squiresFor } from './squireview.js';
 import { drawKit } from './epickit.js';
 import { travellers, wearsKit, packUnder, packOver, isCaptain, captainOver } from './travelkit.js';
+import { liveryOver } from './guildlivery.js';
 import { speechBubble } from '../gfx/draw.js';
 /* how far a speech bubble is nudged in from the screen's edge before it is left unsaid (iq-m5-203) */
 const BUBBLE_NUDGE = 40;
@@ -1154,6 +1155,7 @@ export class WorldView {
           const RG = rigDraw(g, e, layers, bx, by, fc, sc, moving ? now : poseNow(e, now), {moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
           if (RG && !foe && isCaptain(e)) captainOver(g, e, RG, fc, sc);      // a squad's captain: the sash and the plume (iq-m5-324a)
+          if (RG && !foe && e.liv) liveryOver(g, e, RG, fc, sc);      // the guild's colours worn: a tabard or a favour (view/guildlivery.js, iq-m5-345)
           if (onSeat && onSeat.back && !onSeat.rest) this.seatCover(g, run, onSeat, S);      // (sat with their back to the eye on a seat with no back: its near side over their legs, iq-m5-285)
           if (FLK && !e.art) FLK.cur.push({id: e.id, k: +key.toFixed(3), fc, pose: RG ? RG.pose : null, view: RG ? RG.view : null, x: Math.round(bx), y: Math.round(by), hero: !!e.hero, name: e.name || null, work: e.anim && e.anim.work || null, doing: e.doing || null});
           if (RG){ this.unitOver(g, run, e, foe, dead, layers, RG, bx, by, x, y, sc, fc, now); return; } }

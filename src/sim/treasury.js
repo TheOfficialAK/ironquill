@@ -176,7 +176,7 @@ export const TREASURY_TIPS = {
   'tre:estates': {title: 'Estates', what: 'Farmland, a vineyard, a mine or a lumber camp by a town, run by a steward the guild pays.',
     forWhat: 'A yield each week: grain or wine sold, casks that lift spirits at the hall, ore and timber for the forge. It pays back about two thirds of its steward\'s wage, never its price: a holding, not a money engine.', how: 'From rank C: TREASURY, HOLDINGS tab, ESTATES. One a place, at most four.'},
   'tre:livery': {title: 'Livery and decor', what: 'The guild\'s colours and the hall\'s dressing: banners and lamps down the lanes, flower beds, trophy cases and the Company\'s own standard.',
-    forWhat: 'Purely for looks, seen wherever the guild goes. It changes nothing else.', how: 'From rank D: TREASURY, HOLDINGS tab, LIVERY AND DECOR.'},
+    forWhat: 'Seen wherever the guild goes. The colours are read the better the guild\'s rank (see the guild\'s colours), and the decor lifts spirits at home a little and helps the guild be known.', how: 'From rank D: TREASURY, HOLDINGS tab, LIVERY AND DECOR.'},
   'tre:trainer': {title: 'Famous trainers', what: 'A swordmaster, a master archer, an archmage or a field surgeon who stays a week at the hall.',
     forWhat: 'Every hero of that calling who spends a day at the hall that week takes a lesson: a skill they carry rises a rank (at most two lessons each, never past rank 5). No levels.', how: 'From rank C: TREASURY, COMPANY tab, TRAINERS. Best sent for while heroes of that calling are at home.'},
   'tre:wish': {title: 'Heroes\' wishes', what: 'Now and then a hero asks for something of their own: a horse, a debt cleared, a portrait in the hall, a house for a sister, a wedding.',

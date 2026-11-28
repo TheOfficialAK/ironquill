@@ -35,6 +35,7 @@ import { districtPrice } from './districts.js';
 import { keeperPrice } from './keepers.js';
 import { flourK } from './puhooks.js';
 import { prosperStep, workDone, MARKET_HALL } from './workuse.js';      // a prosperous town's shops and tavern, a market hall's merchants (iq-m5-341)
+import { colourPrice, admirerHere, COLOURS } from './colours.js';      /* renown made visible: the haggle and the admirer (L1A, iq-m5-345) */
 
 /* what each kind of building offers the guild: what (the offer), courier (can a courier buy it), inPerson only */
 export const SERVICE_USE = {
@@ -99,7 +100,7 @@ export function knownPlaces(g){
 const placePrice = (g, placeId) => { const rec = g.life && g.life.places && g.life.places[placeId]; return rec && rec.price ? rec.price : 1; };
 /* what something costs here: the guild's level (priceScale), the kind of place, the service, this week's prices */
 const guardK = (g, id, svc) => { const S = svc === 'market' && g && g.realm && g.realm.wayfare && g.realm.wayfare.sign && g.realm.wayfare.sign[id]; return S ? .9 : 1; };      // (sim/wayfare.js WF_TUNE.sign.price; read here so services needs no import of the life engine's side)
-export function priceK(g, placeId, svc){ const P = placeById(placeId) || {kind: 'town'}; return (KIND_PRICE[P.kind] || 1) * ((SVC_PRICE[P.kind] || {})[svc] || 1) * placePrice(g, placeId) * priceAt(g, placeId) * worksPrice(g, placeId, svc) * districtPrice(g, placeId, svc) * keeperPrice(g, placeId, svc) * guardK(g, placeId, svc) * flourK(g, placeId, svc) * yearPriceK(g, placeId, svc); }      // (the turning year: harvest bread, winter dearer, sim/year.js, M6.4)      // (the flour saved at Millbrook: bread and supplies cheaper in Greywater and Highmoor for a few days, sim/puhooks.js, iq-m5-189)      // (a caravan's market while the Company rides as its guards, sim/wayfare.js, iq-m5-189)      // (and what its keeper remembers of the guild, sim/keepers.js, iq-m5-111)      // (and a city's new district, sim/districts.js)      // and what the guild built there (sim/works.js)      // a few per cent less for each step of the town's standing (sim/places.js)
+export function priceK(g, placeId, svc){ const P = placeById(placeId) || {kind: 'town'}; return (KIND_PRICE[P.kind] || 1) * ((SVC_PRICE[P.kind] || {})[svc] || 1) * placePrice(g, placeId) * priceAt(g, placeId) * worksPrice(g, placeId, svc) * districtPrice(g, placeId, svc) * keeperPrice(g, placeId, svc) * guardK(g, placeId, svc) * flourK(g, placeId, svc) * yearPriceK(g, placeId, svc) * colourPrice(g, placeId); }      // (the turning year: harvest bread, winter dearer, sim/year.js, M6.4)      // (the flour saved at Millbrook: bread and supplies cheaper in Greywater and Highmoor for a few days, sim/puhooks.js, iq-m5-189)      // (a caravan's market while the Company rides as its guards, sim/wayfare.js, iq-m5-189)      // (and what its keeper remembers of the guild, sim/keepers.js, iq-m5-111)      // (and a city's new district, sim/districts.js)      // and what the guild built there (sim/works.js)      // a few per cent less for each step of the town's standing (sim/places.js)
 export const windowOf = (g, placeId) => { const P = placeById(placeId) || {kind: 'town', size: 2}; return Math.floor((g.clock || 0) / (WINDOW(P)*DAY)); };
 /* the state of the guild's dealings with towns: what was bought or hired this window, who is on the way */
 export function fixSvc(g){ const R = g.realm; if (!R) return null; const S = R.svc || (R.svc = {taken: {}, honed: {}}); if (!S.taken) S.taken = {}; if (!S.honed) S.honed = {}; return S; }
@@ -158,6 +159,11 @@ export function recruitsAt(g, placeId, svc){
     const acumen = Math.round(Math.min(.95, .42 + r()*.3 + (P.kind === 'capital' ? .04 : 0) + (friends ? .04 : 0) + .03*ps) * 100) / 100, lv = Math.max(1, lv0 - 3 + r.int(0, 4) + (P.size >= 4 ? 1 : 0) + (friends ? 1 : 0) + ps);
     const key = `r:${placeId}:${svc}:${win}:${i}`; if (isTaken(g, key)) continue;
     out.push({key, name, cls, traits: [a, b], acumen, lv, fee: Math.round(recruitFee(acumen, lv) * k * (hasPerk(g, 'recruits') ? .75 : 1))}); }
+  /* one who has come for the guild itself, where its colours show (L1A, iq-m5-345): drawn from a stream of its own, so the rest are as before */
+  { const ra = rng(hashSeed('admirer', g.realm.seed, placeId, svc, win)), key = `r:${placeId}:${svc}:${win}:a`;
+    if (!U.small && admirerHere(g, placeId, ra) && !isTaken(g, key)){ const cls = anyCls(ra), name = heroName(ra, cls, used), b = ra.pick(GOODT.filter(t => t !== 'loyal' && t !== 'lazy' && t !== 'grumpy' && !t.startsWith('scar')));
+      const acumen = Math.round(Math.min(.86, .5 + ra()*.26 + COLOURS.admire.acumen) * 100)/100, lv = Math.max(1, lv0 - 2 + ra.int(0, 3));
+      out.push({key, name, cls, traits: ['loyal', b], acumen, lv, admires: true, fee: Math.round(recruitFee(acumen, lv) * k * (hasPerk(g, 'recruits') ? .75 : 1))}); } }
   return out;
 }
 /* beds: the guild's heroes plus everyone already on the way to the hall must fit */
@@ -171,7 +177,7 @@ export const pendingRecruits = g => { const out = []; for (const c of ((g.realm 
 export function joinGuild(g, p, came){
   const used = namesInUse(g); let name = p.name; if (used.has(name)) name = heroName(rng(hashSeed('rename', p.key || name, g.realm.seed)), p.cls, used);
   const extra = joinsExtra(g);      // (a bed the old barracks did not have: sim/hall.js pastOldBeds, iq-m5-163)
-  g.heroes[name] = {cls: p.cls, traits: p.traits, acumen: p.acumen, lv: p.lv, xp: 0, perks: [], gear: starterKit(rng(hashSeed(g.clock | 0, name)), p.cls, p.lv), mood: .1, duty: 'party', hired: dayOf(g), came}; if (extra) g.heroes[name].extra = true;
+  g.heroes[name] = {cls: p.cls, traits: p.traits, acumen: p.acumen, lv: p.lv, xp: 0, perks: [], gear: starterKit(rng(hashSeed(g.clock | 0, name)), p.cls, p.lv), mood: p.admires ? .2 : .1, duty: 'party', hired: dayOf(g), came}; if (p.admires) g.heroes[name].admires = true; if (extra) g.heroes[name].extra = true;
   return name;
 }
 

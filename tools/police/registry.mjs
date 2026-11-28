@@ -82,6 +82,7 @@ import * as PT330B from './raids330b.mjs';      // parties together: joint runs 
 import * as CL337 from './calls337.mjs';      // other guilds' calls and joint raids (iq-m5-337a)
 import * as WK341 from './works341.mjs';      // town works that matter (iq-m5-341)
 import * as GU344 from './guilds344.mjs';      // more with other guilds, the tourney, raiders in force (iq-m5-344)
+import * as LV345 from './livery345.mjs';      // renown made visible and the livery in the Quarter (iq-m5-345)
 import * as TG291 from './together291.mjs';      // guilds together (iq-m5-291, M6.3)
 import * as RF298 from './rifts298.mjs';      // Hollow Rifts (M6.5)
 import * as ST299 from './stats299.mjs';
@@ -249,6 +250,7 @@ export function registry(o = {}){
     ['data', 'Hollow Rifts: numbers, tips, talk, the Charter, art (M6.5)', () => RF298.data()], ['sim', 'Hollow Rifts over weeks at ranks D to A (M6.5)', () => RF298.sim({quick})], ['sim', 'Hollow Rifts the same twice (M6.5)', () => RF298.determinism()], ['data', 'the mythic grades IX and X (M6.5)', () => RF298.mythic()], ['sim', 'guild raids of three parties over weeks (M6.5)', () => RF298.graid({quick})], ['sim', 'enemies that adapt over months (M6.5)', () => RF298.adapt({quick})], ['data', 'hero stats: calling, level, gear, drilling; the checks only (M6.6)', () => ST299.data()], ['data', 'the turning year: seasons, the feast calendar, themed seasons (M6.4)', () => YR301.data()],
     ['data', 'guilds together: ranks, tips, talk, sheets (iq-m5-291)', () => TG291.data()], ['sim', 'guilds together: every flow, and weeks of pacts (iq-m5-291)', () => TG291.sim({quick})], ['sim', 'guilds together the same twice (iq-m5-291)', () => TG291.determinism()],
     ['data', 'town works that matter: works by country, plaques, finishing touches (iq-m5-341)', () => WK341.data()], ['world', 'town works that matter: towns laid out with the guild\'s works (iq-m5-341)', () => WK341.world()], ['sim', 'town works that matter: prosperity and what each work does (iq-m5-341)', () => WK341.sim()],
+    ['data', 'renown made visible: tips, shell, wall pieces, talk (iq-m5-345)', () => LV345.data()], ['sim', 'renown made visible: small, capped, read only (iq-m5-345)', () => LV345.sim()],
     ['data', 'other guilds\' calls: one waiting room, the CALLS switch (iq-m5-337a)', () => CL337.data()], ['sim', 'other guilds\' calls: the Steward\'s switch and joint raids (iq-m5-337a)', () => CL337.sim()],
     ['data', 'more with other guilds: asks, the tourney, raiders in force (iq-m5-344)', () => GU344.data()], ['sim', 'more with other guilds: asks by warmth, the tourney, raiders in force (iq-m5-344)', () => GU344.sim()],
     ['data', 'raiding rival halls (iq-m5-276)', () => RD276.data()], ['sim', 'raids on rival halls over weeks (iq-m5-276)', () => RD276.sim({quick})],
