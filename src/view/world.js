@@ -1,6 +1,6 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
 import { USE_POSE } from '../sim/itemuse.js';      // the pose of a thing used (iq-m5-333)
-import { drawMarks, shakeNow } from './stature.js';      // grander casts: the floor's dimming and scars, the small shake (GR, iq-m5-308)
+import { drawMarks, shakeNow, kickShake } from './stature.js';      // grander casts: the floor's dimming and scars, the small shake (GR, iq-m5-308)
 import { squiresFor } from './squireview.js';
 import { drawKit } from './epickit.js';
 import { travellers, wearsKit, packUnder, packOver, isCaptain, captainOver } from './travelkit.js';
@@ -40,7 +40,8 @@ import { drawCliff } from './cliffart.js';
 import { marginOf, marginSprite } from './margin.js';
 import { fxFrame, fxGovern, takeGlow } from './fxbudget.js';
 import { Q } from './quality.js';      // the battery saver (iq-m5-287)
-import { NUMS, dmgNum, healNum, numLook } from './floatnums.js';      // calmer numbers (iq-m5-287)
+import { NUMS, dmgNum, healNum, numLook, unitAt } from './floatnums.js';
+import { WEIGHT, noteSwing, noteBlow, poseNow, hitFlash, isHeavy } from './weight.js';      // fights with weight (iq-m5-342)      // calmer numbers (iq-m5-287)
 const TREEY = new Set(['f_oak', 'f_tree', 'f_tree2', 'f_birch', 'f_poplar', 'f_sapling', 'f_autumn', 'f_autumn2']), treeHash = (x, y) => { const v = Math.sin(Math.floor(x)*12.9898 + Math.floor(y)*78.233)*43758.5453; return v - Math.floor(v); };
 import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
 import { rigDraw, ANIM, figureStill, viewFor } from './rig.js';
@@ -265,6 +266,8 @@ export function floorTone(n){ let k = FLOOR_TONE.get(n); if (k !== undefined) re
     for (let y = sy; y < sy + h; y++) for (let x = sx; x < sx + w; x++){ const i = (y*W + x)*4; if (D[i + 3] < 200) continue; R += D[i]; G += D[i + 1]; B += D[i + 2]; N++; }
     if (N) k = `rgb(${Math.round(R/N)},${Math.round(G/N)},${Math.round(B/N)})`; } catch (e) { k = null; } }
   FLOOR_TONE.set(n, k); return k; }
+/* the nearest of the other side to a unit, within a few paces (a blow whose striker the events do not name: iq-m5-342) */
+function nearFoe(run, u){ const L = u.team === 0 ? run.foes : run.heroes; let best = null, bd = 3; for (const o of L || []){ if (o === u || o.alive === false || o.downed) continue; const dd = Math.hypot(o.x - u.x, o.y - u.y); if (dd < bd){ bd = dd; best = o; } } return best; }
 /* stress (iq-m5-190, sim/stress.js): beside a shaken hero's health bar a small trembling violet mark, beside a hero who
    found courage a small gold star (view only: e.shaken, e.virtue) */
 function shakenMark(g, x, y, now){ const j = Math.floor(now*8) % 2;
@@ -415,8 +418,23 @@ export class WorldView {
   /* screen position of a world point (cell units), before camera offset */
   iso(x, y){ return [(x - y)*TW, (x + y)*TH]; }
 
+  /* a blow seen landing (iq-m5-342, view/weight.js): its recoil and freeze noted, its number (only a big one, a critical one
+     or a kill, view/floatnums.js) and spark now, or a beat later when the striker's drawn swing waits on the other's turn */
+  landBlow(e, run, sk, kill, A, d){
+    const u = unitAt(run, e), now = this.wNow || 0;
+    if (u && e.n > 0 && !e.immune && !e.image){ const src = A || nearFoe(run, u); noteBlow(u, src, now + (d || 0), {heavy: isHeavy(e, u, kill), crit: !!e.crit, kill});
+      if (kill && (u.boss || u.lt || u.kind === 'boss' || u.bspec) && !run.home) kickShake(now + (d || 0), WEIGHT.shake.px, WEIGHT.shake.life); }      /* (a master or lieutenant falling: the world's small shake, through the one budget) */
+    if (d > 0){ (this.waitHits || (this.waitHits = [])).push({e, sk, kill, at: now + d}); return; }
+    dmgNum(this.nums, e, run, sk, kill); if (!e.immune && !e.image) hitFx(this.fx, e); }
   ingest(run){
-    if (this.heldHits && this.heldHits.length){ const nowH = performance.now(); this.heldHits = this.heldHits.filter(q => { if (q.at > nowH) return true; dmgNum(this.nums, q.e, run, q.sk); if (!q.e.immune && !q.e.image) hitFx(this.fx, q.e); return false; }); }      /* (a charge's blow, shown as the charger reaches the foe) */
+    if (this.heldHits && this.heldHits.length){ const nowH = performance.now(); this.heldHits = this.heldHits.filter(q => { if (q.at > nowH) return true; this.landBlow(q.e, run, q.sk, q.kill); return false; }); }      /* (a charge's blow, shown as the charger reaches the foe) */
+    if (this.waitHits && this.waitHits.length){ const nowW = this.wNow || 0; this.waitHits = this.waitHits.filter(q => { if (q.at > nowW) return true; dmgNum(this.nums, q.e, run, q.sk, q.kill); if (!q.e.immune && !q.e.image) hitFx(this.fx, q.e); return false; }); }      /* (a blow whose drawn swing waited its turn, iq-m5-342) */
+    // fights with weight (iq-m5-342): who swung this step and at whom (each swing's drawn wait, view/weight.js), and who
+    // fell, so a kill's number is shown and its blow lands heavy
+    const SW = new Map(), SWD = new Map(), FELL = new Set(); { const nowS = this.wNow || 0;
+      for (const e of run.events){ if (e.type === 'die' || e.type === 'down') FELL.add(e.id);
+        else if (e.type === 'swing' && WEIGHT.on){ const u = (run.heroes || []).find(h => h.id === e.id && h.anim && h.anim.atk > 0) || (run.foes || []).find(f => f.id === e.id && f.anim && f.anim.atk > 0);
+          if (u && !SWD.has(u)){ const dl = noteSwing(u, nowS); SWD.set(u, dl); SWD.set(e.id, dl); if (u.target && typeof u.target === 'object') SW.set(u.target, {u, d: dl}); } } } }
     // a foe's charge this step (run.js moveFx 'rush'), looked for first: the blows along its line may come before it in the list
     const rushNow = run.events.find(e => e.type === 'dash' && e.sk === 'rush') || null;
     const rushAt = (R, x, y) => { const dx = R.x1 - R.x0, dy = R.y1 - R.y0, L2 = dx*dx + dy*dy; if (L2 < .01) return 0; const f = Math.max(0, Math.min(1, ((x - R.x0)*dx + (y - R.y0)*dy)/L2));
@@ -429,11 +447,11 @@ export class WorldView {
       if (e.type === 'dmg'){ const CA = this.casts || (this.casts = []), sk = CA.some(c => run.t - c.t < NUMS.skillFor && Math.abs(c.x - e.x) + Math.abs(c.y - e.y) < NUMS.skillNear), HD = this.dashHold;
         // (13 Nov, the user: "the number should only show when he lands the hit physically"): a charge's blow is seen when the
         // charger, drawn running, reaches the foe; the number and the spark wait till then
-        if (HD && performance.now() < HD.at && e.team === 1 && Math.hypot(e.x - HD.x, e.y - HD.y) < 2.2){ (this.heldHits || (this.heldHits = [])).push({e, sk, at: HD.at}); continue; }
+        if (HD && performance.now() < HD.at && e.team === 1 && Math.hypot(e.x - HD.x, e.y - HD.y) < 2.2){ const T0 = unitAt(run, e); (this.heldHits || (this.heldHits = [])).push({e, sk, at: HD.at, kill: !!(T0 && FELL.has(T0.id))}); continue; }
         // (13 Nov, the same for a foe's charge, the Ash Charge: a hero in its path is seen hit as the charger, drawn running,
         // passes them, not when the charge begins)
-        if (e.team === 0 && rushNow){ const at = rushAt(rushNow, e.x, e.y); if (at){ (this.heldHits || (this.heldHits = [])).push({e, sk, at}); continue; } }
-        dmgNum(this.nums, e, run, sk); if (!e.immune && !e.image) hitFx(this.fx, e); }      // calmer numbers: hits on one target summed, weighed and never a 0 (view/floatnums.js, iq-m5-287)
+        if (e.team === 0 && rushNow){ const at = rushAt(rushNow, e.x, e.y); if (at){ const T0 = unitAt(run, e); (this.heldHits || (this.heldHits = [])).push({e, sk, at, kill: !!(T0 && FELL.has(T0.id))}); continue; } }
+        { const T = unitAt(run, e), at = T && SW.get(T), melee = e.kind === 'melee' || !e.kind; this.landBlow(e, run, sk, !!(T && FELL.has(T.id)), at ? at.u : null, at && melee ? at.d : 0); } }      // calmer numbers: hits on one target summed, weighed and never a 0 (view/floatnums.js, iq-m5-287)
       else if (e.type === 'levelup'){ const same = this.nums.find(n => n.lvl && n.lv === e.lv && n.t < .8);      // (several at once: one LEVEL over them all, not one stacked on each, iq-m5-116)
         if (same){ same.ids = same.ids || [same.id]; if (!same.ids.includes(e.id)) same.ids.push(e.id); } else this.nums.push({id: e.id, lv: e.lv, x: 0, y: 0, t: 0, n: 'LEVEL ' + e.lv, gold: true, lvl: true, dx: 0, dy: 26, follow: true, life: 2.2}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.6}); this.fx.push({k: 'ward', id: e.id, t: 0, life: .8}); }
       else if (e.type === 'heal') { healNum(this.nums, e, run, {}); this.fx.push({k: 'heal', id: e.id, t: 0, life: 1.1}); }      // (view/foefx.js takes every heal first)
@@ -441,7 +459,7 @@ export class WorldView {
       else if (e.type === 'chain' || e.type === 'pull' || e.type === 'auramend') this.fx.push({k: e.type, x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0, life: e.type === 'chain' ? .35 : e.type === 'pull' ? .5 : .6, seed: Math.random()*9});      // the unlock ladder (iq-m5-077)
       else if (e.type === 'shrine') this.fx.push({k: 'shrinefx', x: e.x, y: e.y, ok: e.ok, t: 0, life: 1.4});
       else if (e.type === 'vaultopen') this.fx.push({k: 'vaultfx', x: e.x, y: e.y, t: 0, life: 1.2});
-      else if (e.type === 'swing') this.fx.push({k: 'slash', id: e.id, t: 0, life: .3});
+      else if (e.type === 'swing') this.fx.push({k: 'slash', id: e.id, t: -(SWD.get(e.id) || 0), life: .3});      /* (its arc a beat later when the swing waits its turn, iq-m5-342) */
       else if (e.type === 'trap') this.fx.push({k: 'trap', x: e.x, y: e.y, t: 0, life: .6});
       else if (e.type === 'taunt') this.fx.push({k: 'taunt', id: e.id, t: 0, life: .7});
       else if (e.type === 'slam') this.fx.push({k: 'slam', x: e.x, y: e.y, t: 0, life: .7});
@@ -634,7 +652,8 @@ export class WorldView {
       if (e.id === this.bearerId || (e.stranger && e.torch && !e.downed && !run.home)){ H.kind = e.stranger ? 'torch' : lightKind(run.where, this.bearerLit); /* (iq-m5-137: a torch, or a lantern where the kind of dungeon calls for one) */ H.src = heldPoint(H.kind, RG.hold.far, fc, sc); (H.kind === 'torch' ? drawTorch : drawLantern)(g, RG.hold.far, fc, sc, now, e.id); } }      // (another party in the dungeon carries its own torch, iq-m5-110)
     if (e.gear){ const A = RG.arm; g.save(); if (A && A.rot){ g.translate(A.dx, A.dy); g.translate(A.px, A.py); g.rotate(A.rot); g.translate(-A.px, -A.py); } else if (A) g.translate(A.dx, A.dy); drawGearFx(g, e, layers, RG.x, RG.y, fc < 0, sc, now); g.restore(); }
     if (!foe && e.team === 0 && e.gear && !dead) drawSetFx(g, e, bx, by, sc, now);      // a set's motes, ring and idle air (view/setfx.js, iq-m5-305)
-    if (e.anim.hit > 0){ g.globalAlpha = (dead ? .5 : 1) * Math.min(1, e.anim.hit * 5) * (e.great ? .3 : 1); RG.tint(g, '#ffffff'); g.globalAlpha = dead ? Math.max(0, 1 - this.fadeOf(e)/1.2) : 1; }
+    { const hf = hitFlash(e, now), ha = hf != null ? hf : e.anim.hit > 0 ? Math.min(1, e.anim.hit * 5) : 0;      /* (the flash in step with the blow's drawn landing, view/weight.js, iq-m5-342) */
+      if (ha > 0){ g.globalAlpha = (dead ? .5 : 1) * ha * (e.great ? .3 : 1); RG.tint(g, '#ffffff'); g.globalAlpha = dead ? Math.max(0, 1 - this.fadeOf(e)/1.2) : 1; } }
     if (e.m || e.bspec) this.monOverlay(g, e, bx, by, sc, now, dead, layers, fc, RG);
     if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
     if (!foe && !dead) this.heroOverlay(g, run, e, x, y, now);
@@ -714,6 +733,7 @@ export class WorldView {
     if (now - L[2] > LOOK.hold*1000){ const k = Math.exp(-dt/LOOK.tau); L[0] *= k; L[1] *= k; if (Math.abs(L[0]) + Math.abs(L[1]) < .5){ this.look = null; return [0, 0]; } }
     return L; }
   draw(g, run, alpha, now){
+    this.wNow = now;      /* (the view's clock, for the blows' weight: view/weight.js, iq-m5-342) */
     this.labels = []; this.drawnT = LRU_CLOCK.t; if (this.w && this.light.width !== this.w){ this.light.width = this.w; this.light.height = this.h; }
     const FLK = run.town && globalThis.__IQ_FLICK; if (FLK){ FLK.cur = []; FLK.frames.push({t: now, u: FLK.cur}); if (FLK.frames.length > (FLK.max || 2400)) FLK.frames.shift(); }      // tools: who is drawn in what order, facing and pose, frame by frame (tools/flicker83.cjs)
     const d = run.d, W = this.w, H = this.h;
@@ -1131,7 +1151,7 @@ export class WorldView {
           { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.u.push([e.id, fc ? 1 : 0, [x - 7*su, y - 28*su - up + 6, x + 7*su, y + 2].map(Math.round), Math.round(key*1000)/1000]); }      /* (the anti-flicker probe: facing and draw order, iq-m5-215) */
           const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit) packUnder(g, e, bx, by, fc, sc);      // (from the front, the pack behind the body)
           const UZ = !foe && !moving && this.usesBy && this.usesBy.get(e.id), UP = UZ && run.t - UZ.t >= 0 && run.t - UZ.t < USE_FX.pose ? USE_POSE[UZ.k] : null;      /* (the pose of a thing just used, iq-m5-333) */
-          const RG = rigDraw(g, e, layers, bx, by, fc, sc, now, {moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
+          const RG = rigDraw(g, e, layers, bx, by, fc, sc, moving ? now : poseNow(e, now), {moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
           if (RG && !foe && isCaptain(e)) captainOver(g, e, RG, fc, sc);      // a squad's captain: the sash and the plume (iq-m5-324a)
           if (onSeat && onSeat.back && !onSeat.rest) this.seatCover(g, run, onSeat, S);      // (sat with their back to the eye on a seat with no back: its near side over their legs, iq-m5-285)
@@ -1283,6 +1303,7 @@ export class WorldView {
       if (soft) LL.drawImage(sp.cv, x - sp.cxs*f, y - sp.cys*f, sp.cv.width*f, sp.cv.height*f); else LL.drawImage(sp.cv, Math.round(x - sp.cxs*f), Math.round(y - sp.cys*f), Math.round(sp.cv.width*f), Math.round(sp.cv.height*f));
       LL.globalAlpha = 1; };
     for (const o of LS) olamp(o.tx, o.ty, o.x, o.y, o.r, o.rBase, o.c, o.a, o.key, o.rad);
+    for (const rl of run.relics || []){ const [x, y] = S(rl.x, rl.y); lamp(x, y - 14, 30, '255,228,170', .42 + .06*Math.sin(now*1.7 + rl.x*3)); }      /* a relic lit on its podium, breathing (iq-m5-342, the grand vault) */
     for (const f of this.fx) if (f.k === 'pray' || f.k === 'equip'){ const e = run.heroes.find(h => h.id === f.id); if (e){ const [x, y] = S(e.x, e.y); lamp(x, y - 12, 50, '255,220,140', .8*(1 - f.t/f.life)); } }
     for (const dr of run.drops) if (!dr.taken){ const [x, y] = S(dr.x, dr.y); olamp(dr.x, dr.y, x, y, 46, 40, LOOT_RGB[dr.rar] || RG[dr.rar], .7, 'loot' + dr.id, .15); }      // a soft light, cast (iq-m5-082)
     for (const f of this.fx) if (f.k === 'pickup' && f.t < f.lie + .42){ const [x, y] = S(f.x, f.y); lamp(x, y, 40, LOOT_RGB[f.it.rar], .6); }
@@ -1408,6 +1429,7 @@ export class WorldView {
     const LPOS = e => [lerp(e, 'x'), lerp(e, 'y')]; setLive(this.fx.filter(f => f.k === 'skillfx').length);
     drawAffixMarks(g, run, S, LPOS, now);      // bleeds, burns and chills lasting on foes (iq-m5-170)      // casts follow who they are on; several at once share the light (iq-m5-098)
     for (const f of this.fx){
+      if (f.t < 0) continue;      /* (waiting its turn: a swing's arc a beat later, iq-m5-342) */
       const k = f.t / f.life;
       if (f.k === 'burst'){ const [x, y] = S(f.x, f.y); drawBurst(g, f, x, y); }
       else if (f.k === 'chain' || f.k === 'pull' || f.k === 'shrinefx' || f.k === 'auramend' || f.k === 'vaultfx') drawLadderFx(g, f, S);
@@ -1454,7 +1476,8 @@ export class WorldView {
     for (const z of run.zones || []) dangerRim(g, z, S, now, run);      // the warnings' rims again over every cast: a warning never under a skill (view/foefx.js, GR1)
     if (!run.home) fxGovern(g, !!run.inFight);      // the budget damped if a fight's frame still runs bright (view/fxbudget.js, iq-m5-122)
     // floating numbers and speech bubbles
-    for (const n of this.nums){ if (n.follow && n.ids && n.ids.length > 1){ const es = run.heroes.filter(h => n.ids.includes(h.id)); if (es.length){ n.x = es.reduce((a, h) => a + h.x, 0)/es.length; n.y = Math.min(...es.map(h => h.y)); } } else if (n.follow){ const e = (n.foe ? run.foes : run.heroes).find(h => h.id === n.id) || (run.qnpc && run.qnpc.id === n.id ? run.qnpc : null); if (e){ n.x = e.x; n.y = e.y; } }
+    for (const n of this.nums){ if (n.quiet) continue;      /* (a small blow: its flash and recoil only, view/floatnums.js, iq-m5-342) */
+      if (n.follow && n.ids && n.ids.length > 1){ const es = run.heroes.filter(h => n.ids.includes(h.id)); if (es.length){ n.x = es.reduce((a, h) => a + h.x, 0)/es.length; n.y = Math.min(...es.map(h => h.y)); } } else if (n.follow){ const e = (n.foe ? run.foes : run.heroes).find(h => h.id === n.id) || (run.qnpc && run.qnpc.id === n.id ? run.qnpc : null); if (e){ n.x = e.x; n.y = e.y; } }
       const L = n.life || .9, [x, y] = S(n.x, n.y); const up = (n.roll ? Math.min(n.t, .4) : n.dmg || n.heal ? (n.t < .8 ? n.t : .8 + (n.t - .8)*.35) : n.t) * 26 + (n.dy || 0), a = n.t > L - .3 ? 1 - (n.t - (L - .3))/.3 : 1; g.globalAlpha = Math.max(0, a);
       const col = n.col ? n.col : n.skill ? '#8fd0ff' : n.roll ? (n.nat ? (n.ok ? '#ffd24a' : '#ff5a4a') : n.ok ? '#9af07a' : '#ff9a8a') : n.gold ? '#ffd24a' : n.heal ? '#9af07a' : n.team === 0 ? '#ff7a6a' : n.crit ? '#ffc24a' : n.blocked ? '#a8dcff' : '#fff0d6';
       const NL = numLook(n); this.labels.push({kind: n.roll ? 'roll' : 'text', x: x + n.dx, y: y - 44 - up, text: n.blocked && !n.wordOf ? 'BLOCK' : String(n.n), col, alpha: Math.max(0, a)*NL.a, hold: !!n.lvl, sc: NL.sc}); g.globalAlpha = 1; }      // (a big hit twice the size, a small one fainter: view/floatnums.js)

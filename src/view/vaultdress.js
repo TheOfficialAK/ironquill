@@ -11,14 +11,20 @@
    lower (so fewer heaps), a chest stands broken open and coins lie dropped on the way out. Grander by tier: more of
    everything the room can hold, gold bars and gilt bands in the deepest vaults. Never past a walkway: the way in and the
    loot's own cell and its cross are kept clear, every cell that could be walked to before can still be walked to, and at
-   most VD.share of the chamber's floor is dressed. Cosmetic only. */
+   most VD.share of the chamber's floor is dressed. Cosmetic only.
+   A grand vault (iq-m5-342, the user's 13A, look only): the open gold past what the pallets hold cast in bars and
+   stacked on skids (more gold, more bars, never fewer), racks of sealed coin bags against the back wall once the coffers
+   run deep, the stash's next finest after the treasure house's own on show down here by what each is (a blade on its
+   gilt rack, a harness on its dummy, a jewel under glass on its plinth), the guild's banners on the chamber's back wall,
+   and from the Strongroom up the great round vault door stood open on its hinge in the antechamber. Each level of the
+   treasure room is a bigger hall already (sim/vault.js, sim/hallgrid.js vaultDims, read only). */
 import { vaultFill } from '../sim/vaultfill.js';
 import { sellPrice } from '../sim/items.js';
 import { placer } from '../world/place.js';
 import { dayNo } from '../sim/realm.js';
 
 /* the caps by the treasure room's level, 0 (a store room) to 5 (the deep vault) */
-export const VD = {units: [6, 10, 14, 18, 24, 30], coffers: [0, 2, 4, 6, 9, 12], chests: [2, 3, 4, 6, 8, 10], stands: [1, 2, 2, 3, 4, 5], spoils: [1, 1, 2, 2, 3, 3], share: .42, stashPer: 6, spoilDays: 56};
+export const VD = {bars: [0, 3, 6, 12, 20, 30], racks: [0, 0, 1, 2, 2, 3], show: [0, 1, 2, 3, 4, 5], banners: [0, 0, 2, 2, 4, 4], units: [6, 10, 14, 18, 24, 30], coffers: [0, 2, 4, 6, 9, 12], chests: [2, 3, 4, 6, 8, 10], stands: [1, 2, 2, 3, 4, 5], spoils: [1, 1, 2, 2, 3, 3], share: .42, stashPer: 6, spoilDays: 56};
 const RAR = {rar: 0, epi: 1, leg: 2, anc: 3};
 const kindOf = it => it.slot === 'weapon' ? 0 : it.slot === 'offhand' ? (/shield|buckler|kite|tower|heater/i.test(it.kind || it.name || '') ? 2 : 0) : /amulet|ring|trinket/.test(it.slot) ? 3 : 1;
 const pieceV = it => kindOf(it) | ((RAR[it.rar] || 0) << 2);
@@ -26,19 +32,28 @@ const pieceV = it => kindOf(it) | ((RAR[it.rar] || 0) << 2);
 export const coinUnits = (F) => F.f <= 0 ? 0 : Math.min(VD.units[F.t], Math.ceil(3 * Math.log2(1 + F.f)));
 /* heaps of up to four units, the biggest first */
 export function heapsOf(units){ const out = []; let u = units; while (u > 0){ const n = Math.min(4, u); out.push(n); u -= n; } return out; }
+/* the gold past what the pallets hold, in bars: none while the pallets have room, then growing with the coffers (never fewer
+   for more), the tier's cap */
+export const barsOf = (F) => { const over = F.f - 2**(VD.units[F.t]/3); return over <= 0 || !VD.bars[F.t] ? 0 : Math.min(VD.bars[F.t], Math.ceil(2*Math.log2(1 + over))); };
+/* racks of coin bags: their shelves filled by how deep the open gold runs (three a rack) */
+export const shelvesOf = (F) => { const n = VD.racks[F.t]; return n && F.f > 1 ? Math.min(3*n, Math.floor(Math.log2(1 + F.f))) : 0; };
+/* a piece on show down in the chamber: its stand by what it is (0 a blade on its rack, 1 a harness, 2 a jewel under glass) */
+export const showOf = pv => { const k = pv & 3, r = pv >> 2; return k === 0 ? {type: 'vaultrack', v: r | (r >= 2 ? 4 : 0)} : k === 3 ? {type: 'vaultplinth', v: r | ((pv >> 4) & 4)} : {type: 'vaultarmour', v: r}; };
 /* everything the dressing will show, as counts (pure; what the policing compares, and the dress key) */
 export function vaultRead(g){
   const F = vaultFill(g), t = F.t, full = coinUnits(F), units = F.raided ? Math.max(0, full - Math.max(2, Math.ceil(full*.25))) : full, heaps = heapsOf(units);      // (a raid's share gone: gaps on the pallets for a day or two, whatever is left)
   const coffers = F.safe > 0 ? Math.ceil(VD.coffers[t] * F.reserve / F.safe) : 0;
   const stash = g.stash || [], locked = stash.filter(it => it.locked).slice(0, F.slots).map(pieceV);
-  const best = stash.filter(it => !it.locked && RAR[it.rar] != null).sort((a, b) => sellPrice(b) - sellPrice(a) || (b.power || 0) - (a.power || 0)).slice(0, VD.stands[t]).map(pieceV);
+  const fine = stash.filter(it => !it.locked && RAR[it.rar] != null).sort((a, b) => sellPrice(b) - sellPrice(a) || (b.power || 0) - (a.power || 0)), best = fine.slice(0, VD.stands[t]).map(pieceV);
+  const shown = fine.slice(VD.stands[t], VD.stands[t] + VD.show[t]).map(it => pieceV(it) | (/ring/i.test(it.slot || '') ? 64 : 0));      // (the next finest, down in the chamber)
   const chests = Math.min(VD.chests[t], Math.ceil(stash.length / VD.stashPer));
   const W = (g.realm && g.realm.war) || {}, d = dayNo(g), wins = (W.record || []).filter(e => e.kind === 'raid' && e.won && d - (e.day || 0) <= VD.spoilDays).length;
   const R = (g.realm && g.realm.raids) || {}, held = R.last && R.last.won && (R.last.gear || []).length && d - (R.last.day || 0) <= 14 ? 1 : 0, furled = Math.max(0, (W.banners || []).length - 4);
   const spoils = Math.min(VD.spoils[t], wins + held + (furled && !(wins + held) ? 1 : 0));
-  return {t, units, heaps, coffers, locked, best, chests, spoils, furled, raided: F.raided, grand: t >= 4}; }
+  const bars = F.raided ? Math.max(0, barsOf(F) - 2) : barsOf(F), shelves = shelvesOf(F), banners = VD.banners[t], door = t >= 1;
+  return {t, units, heaps, coffers, locked, best, chests, spoils, furled, raided: F.raided, grand: t >= 4, bars, shelves, shown, banners, door}; }
 /* the dress key: only what changes the dressing (a heap more or less, a piece locked, a raid's aftermath) */
-export const vaultKey = g => { const V = vaultRead(g); return [V.t, V.units, V.coffers, V.locked.join('.'), V.best.join('.'), V.chests, V.spoils, V.furled, V.raided ? 1 : 0].join(','); };
+export const vaultKey = g => { const V = vaultRead(g); return [V.t, V.units, V.coffers, V.locked.join('.'), V.best.join('.'), V.chests, V.spoils, V.furled, V.raided ? 1 : 0, V.bars, V.shelves, V.shown.join('.')].join(','); };
 
 /* the dressing. ctx from view/hallmap.js dress: {L, d, W, used, held, keep, objs, put}; returns the 3D things that stand on
    the sim's own gold heaps (drawn instead of their sprites), and records what it placed in `this.vaultDressed` */
@@ -76,6 +91,19 @@ export function dressVault(view, ctx){
     const ring = []; for (let y = ch.y + 1; y < ch.y + ch.h - 1; y++) for (let x = ch.x + 1; x < ch.x + ch.w - 1; x++) ring.push([x, y]);
     ring.sort((a, b) => Math.hypot(a[0] - lx, a[1] - ly) - Math.hypot(b[0] - lx, b[1] - ly) || a[1] - b[1] || a[0] - b[0]);
     for (const [x, y] of ring){ if (!heaps.length) break; if (putV('coinheap', x, y, heaps[0] | grand | (((x*7 + y*3) & 3) << 4))) heaps.shift(); }      // (each heap its own: the columns turned by its cell)
+    // ---------------- a grand vault (iq-m5-342): the next finest on show along the back wall from the west (a jewel's plinth
+    // out on the floor), the racks of coin bags after them, the gold bars stacked about the heaps, the banners on the wall
+    let back = []; for (let x = ch.x + 1; x < ch.x + ch.w - 1; x++) back.push([x, ch.y]);
+    const backPut = (type, v) => { while (back.length){ const [x, y] = back.shift(); if (putV(type, x, y, v)) return true; } return false; };
+    const floorAt = []; for (const c of ring) if (!d.block[c[1]*W + c[0]] && !placed.some(o => o.x === c[0] && o.y === c[1])) floorAt.push(c);
+    floorAt.sort((a, b) => Math.hypot(b[0] - lx, b[1] - ly) - Math.hypot(a[0] - lx, a[1] - ly) || a[1] - b[1] || a[0] - b[0]);      // (the plinths and bars out from the loot, the farthest first)
+    const floorPut = (type, v) => { while (floorAt.length){ const [x, y] = floorAt.shift(); if (putV(type, x, y, v)) return true; } return false; };
+    for (const pv of V.shown){ const S = showOf(pv); if (S.type === 'vaultplinth') floorPut(S.type, S.v); else backPut(S.type, S.v); }
+    let sh = V.shelves; while (sh > 0){ const k = Math.min(3, sh); if (!backPut('goldrack', k | (V.grand ? 4 : 0))) break; sh -= k; }
+    let bars = V.bars; while (bars > 0){ const k = Math.min(5, bars), two = bars >= 8 ? 8 : 0; if (!floorPut('ingotstack', k | two)) break; bars -= k + (two ? Math.max(1, k - 2) : 0); }
+    for (let k = 0; k < V.banners; k++){ const x = ch.x + 1 + Math.round((k + .5)*(ch.w - 2)/V.banners); if (x < ch.x + ch.w - 1) d.deco.push({c: x, r: ch.y - 1, face: 'L', type: 'ibanner'}); }
+    // the great vault door stood open in the antechamber, against its north wall beside the way in (the Strongroom and up)
+    const an = L.rooms.ante; if (V.door && an){ for (const [x, y] of [[an.x, an.y], [an.x + 1, an.y]]){ const i = y*W + x; if (clear.has(i) || d.block[i]) continue; const o = PV.put('vaultdoor', x, y, V.grand ? 1 : 0); if (!o) continue; const n = reach(); if (n < base - 1){ PV.undo(o); continue; } base = n; placed.push(o); break; } }
     // after a raid: coins dropped along the way out
     if (V.raided) for (let k = 0; k < 4; k++){ const x = ch.x + 1 + k, y = ly + (k % 2 ? 1 : -1); if (x < ch.x + ch.w && !d.block[y*W + x]) d.decals.push({c: x, r: y, type: 'd_coins'}); } }
   // ---------------- up in the treasure house: the stash's best on show and the raids' spoils, through the hall's own placer

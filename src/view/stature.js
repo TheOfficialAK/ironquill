@@ -10,6 +10,7 @@
    dimming has its own small cap and is drawn on the floor, under every figure and every warning; the shake is two pixels
    at most for a quarter of a second, moves only the world, never the HUD. No reduce-motion setting (the 17 Nov decision) */
 import { SKILLS, RARE } from '../sim/skills.js';
+import { takeShake } from './fxbudget.js';
 import { SUB_SKILLS } from '../sim/subclasses.js';
 
 export const STAT = {reach: [1, 1.12, 1.18, 1.24, 1.3], beat: 2, scar: 3, dim: 3, shake: 4, dimCap: 1/6, dimLife: .45, shakePx: 2, shakeLife: .25, scarK: [1, 1, 1, 1.8, 2.2]};
@@ -45,7 +46,9 @@ export function drawMarks(g, S, now){ for (let i = MARKS.length - 1; i >= 0; i--
     g.restore(); } }
 /* the small shake: two pixels at most, a quarter of a second, the world only (view/world.js reads shakeNow) */
 export const SHAKE = {until: 0, amp: 0};
-export function shakeAt(now, st){ if (st < STAT.shake) return; SHAKE.until = Math.max(SHAKE.until, now + STAT.shakeLife); SHAKE.amp = STAT.shakePx; }
+export function shakeAt(now, st){ if (st < STAT.shake) return; kickShake(now, STAT.shakePx, STAT.shakeLife); }
+/* a shake asked of the one budget (view/fxbudget.js takeShake, iq-m5-342) */
+export function kickShake(now, px, life){ const a = takeShake(now, px); if (!a) return false; SHAKE.until = Math.max(SHAKE.until, now + life); SHAKE.amp = a; return true; }
 export function shakeNow(now){ if (now >= SHAKE.until) return [0, 0]; const k = (SHAKE.until - now)/STAT.shakeLife; return [Math.round(Math.sin(now*91)*SHAKE.amp*k), Math.round(Math.cos(now*77)*SHAKE.amp*k*.5)]; }
 /* the second beat: an after-shock ring and motes settling at the impact (no light: a ring of the cast's colour) */
 export function echoBeat(g, x, y, r, c, q){ if (q <= 0 || q >= 1) return; const a = .55*(1 - q), rr = r*(.6 + q*.9);

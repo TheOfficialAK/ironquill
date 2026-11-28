@@ -3014,6 +3014,73 @@ Object.assign(MODELS, {
     if (m & 2) for (let k = 0; k < 3; k++){ const x = .12 + k*.05; s.push(rod([x, .12, 0], [x + .02, .16, 26 - k*2], .4, 'oak', {noLine: true}), cone(x + .02, .16, .025, .002, 26 - k*2, 29 - k*2, 'steel', {noLine: true})); }      // a stand of their spears against the wall
     for (let k = 0; k < nb; k++){ const y = .38 + k*.16, z = 6.2 + k*1.6, c = cloth[(k + m) % 4]; s.push(rod([.06, y, z], [.94, y + .06, z + .8], .5, 'oak', {noLine: true}), rod([.2, y + .01, z + .4], [.78, y + .05, z + 1], 1.5, c), sph(.06, y, z, .6, 'gold', {noLine: true})); }      // banners furled on their poles
     return {w: 1, h: 1, solids: s}; },
+  // the treasure room as a grand vault (iq-m5-342, the user's 13A; view/vaultdress.js). Gold bars (1x1, v & 7 its courses 1
+  // to 5, v & 8 a second, shorter stack beside it): ingots cast in the guild's mould, each a tapered bar with its stamp,
+  // laid three to a course and turned crosswise course by course on a low iron-shod skid, a brass tally plate at its foot
+  ingotstack: (v) => { const n = Math.max(1, Math.min(5, v & 7)), two = v & 8, s = [box(.12, .16, 0, .88, .84, 1.2, 'oak'), box(.1, .14, 0, .9, .18, 1.4, 'iron', {noLine: true}), box(.1, .82, 0, .9, .86, 1.4, 'iron', {noLine: true})];
+    const bar = (x0, y0, z0, along) => { const L = .26, Wd = .085, H = 1.7;
+      if (along){ s.push(box(x0, y0, z0, x0 + L, y0 + Wd, z0 + H, 'gold'), box(x0 + .025, y0 + .012, z0 + H, x0 + L - .025, y0 + Wd - .012, z0 + H + .55, 'gold', {noLine: true}), box(x0 + .11, y0 + .03, z0 + H + .55, x0 + .15, y0 + .055, z0 + H + .7, 'copper', {noLine: true, noShadow: true})); }
+      else { s.push(box(x0, y0, z0, x0 + Wd, y0 + L, z0 + H, 'gold'), box(x0 + .012, y0 + .025, z0 + H, x0 + Wd - .012, y0 + L - .025, z0 + H + .55, 'gold', {noLine: true}), box(x0 + .03, y0 + .11, z0 + H + .55, x0 + .055, y0 + .15, z0 + H + .7, 'copper', {noLine: true, noShadow: true})); } };
+    const stack = (ox, oy, m) => { for (let c = 0; c < m; c++){ const z = 1.2 + c*2.25, along = c % 2 === 0;
+      for (let k = 0; k < 3; k++){ if (along) bar(ox, oy + k*.1, z, true); else bar(ox + k*.1, oy, z, false); } } };
+    stack(two ? .16 : .3, two ? .22 : .32, n); if (two) stack(.56, .5, Math.max(1, n - 2));
+    s.push(box(.42, .84, 1.6, .58, .87, 3.4, 'copper', {noLine: true}));      // the tally plate on the skid's front
+    return {w: 1, h: 1, solids: s}; },
+  // the coffers' rack (1x1, v & 3 its shelves filled 0 to 3, v & 4 gilt): an iron-framed rack of three oak shelves against
+  // the wall, bags of coin tied and sealed on them, gold bars between, a heavier shelf the fuller the coffers
+  goldrack: (v) => { const n = v & 3, band = v & 4 ? 'gold' : 'iron', s = [], h = (a, b) => hh(a, b, 960 + v);
+    for (const [x, y] of [[.12, .16], [.88, .16], [.12, .5], [.88, .5]]) s.push(box(x - .025, y - .02, 0, x + .025, y + .02, 26, band, {noLine: y > .2}));      // the uprights
+    for (let k = 0; k < 3; k++){ const z = 2 + k*8; s.push(box(.1, .14, z, .9, .52, z + 1.2, 'oak'), box(.1, .5, z - .4, .9, .53, z + 1.2, band, {noLine: true}));      // a shelf and its iron lip
+      if (k >= n) { if (k === n) s.push(ell(.3 + h(k, 1)*.4, .34, z + 1.6, .05, .04, .5, 'gold', {noLine: true, noShadow: true})); continue; }
+      for (let b = 0; b < 3; b++){ const x = .24 + b*.26, w = .09 + h(k, b)*.02; s.push(ell(x, .32, z + 1.2 + 2.2, w, w*.9, 2.4, b % 2 ? 'leather' : 'canvas'), cyl(x, .32, .03, z + 4.6, z + 5.6, 'rope', {noLine: true}), sph(x + .05, .41, z + 3.2, .4, 'red', {noLine: true, noShadow: true})); }      // the bags, tied and sealed
+      s.push(box(.37, .18, z + 1.2, .5, .26, z + 2.6, 'gold'), box(.4, .2, z + 2.6, .47, .25, z + 3.2, 'gold', {noLine: true})); }      // a bar between them
+    s.push(box(.08, .12, 26, .92, .56, 27.2, band));      // the rack's head
+    return {w: 1, h: 1, solids: s}; },
+  // the best blade on show (1x1, v & 3 its rarity, v & 4 a second weapon crossed behind it): a carved oak rack on a stone
+  // step, the piece laid across its gilt hooks under a little canopy, its grip wrapped, its pommel and guard in the
+  // rarity's colour; behind it a spear or a second sword crossed
+  vaultrack: (v) => { const acc = ['blue', 'purple', 'gold', 'crimson'][v & 3], s = [box(.1, .2, 0, .9, .7, 2, 'stone'), box(.08, .18, 2, .92, .72, 2.8, 'pale', {noLine: true})];
+    for (const x of [.16, .84]) s.push(box(x - .05, .24, 2.8, x + .05, .36, 27, 'oak'), sph(x, .3, 27.6, .9, 'gold', {noLine: true}));      // the posts and their finials
+    s.push(box(.12, .22, 25, .88, .38, 27, 'oak'), box(.12, .22, 27, .88, .38, 27.6, acc, {noLine: true}));      // the canopy's beam, its cloth edge
+    for (const z of [12, 17]) for (const x of [.24, .76]) s.push(box(x - .02, .36, z - 1, x + .02, .44, z + .4, 'gold', {noLine: true}));      // the gilt hooks
+    if (v & 4) s.push(rod([.18, .28, 4], [.82, .3, 24], .45, 'oak', {noLine: true}), cone(.82, .3, .03, .004, 24, 27, 'steel', {noLine: true}));      // a spear crossed behind
+    s.push(rod([.14, .42, 17], [.8, .42, 17], .7, 'steel'), cone(.8, .42, .035, .004, 16.5, 17.5, 'steel', {noLine: true}), box(.2, .36, 15, .26, .48, 19, acc), rod([.08, .42, 17], [.2, .42, 17], .6, 'leather', {noLine: true}), sph(.07, .42, 17, .8, acc, {noLine: true}));      // the sword on its hooks: blade, guard, grip, pommel
+    s.push(rod([.22, .42, 12], [.78, .42, 12], .5, 'oak', {noLine: true}), box(.7, .38, 10.6, .8, .46, 13.4, 'steel'));      // a hand axe on the lower hooks
+    s.push(box(.4, .7, .6, .6, .73, 1.6, 'copper', {noLine: true}));      // its label on the step
+    return {w: 1, h: 1, solids: s}; },
+  // the best harness on show (1x1, v & 3 its rarity): a full suit on its dummy on a stone step: greaves, the breastplate
+  // with its tabard in the rarity's colour, pauldrons, the helm with its crest, a shield hung at its side
+  vaultarmour: (v) => { const acc = ['blue', 'purple', 'gold', 'crimson'][v & 3], s = [box(.18, .22, 0, .82, .78, 2, 'stone'), box(.16, .2, 2, .84, .8, 2.8, 'pale', {noLine: true})];
+    for (const x of [.42, .58]) s.push(cyl(x, .5, .055, 2.8, 12, 'steel'), cyl(x, .52, .062, 7, 9, 'steel', {noLine: true}));      // the greaves, the knees
+    s.push(ell(.5, .5, 12.6, .15, .11, 2.2, 'steel'), ell(.5, .5, 17, .17, .12, 5, 'steel'), ell(.5, .57, 15, .1, .04, 5.4, acc, {noLine: true}), box(.44, .6, 9.6, .56, .63, 14, acc, {noLine: true}));      // the tassets, the breastplate, its tabard
+    for (const x of [.3, .7]) s.push(sph(x, .5, 20.6, 2.2, 'steel'), cyl(x, .5, .045, 13, 19.5, 'steel', {noLine: true}));      // the pauldrons, the arms
+    s.push(sph(.5, .5, 24.4, 2.6, 'steel'), box(.44, .56, 23.6, .56, .6, 24.6, 'soot', {noLine: true}), ell(.5, .48, 27.6, .05, .14, 1.6, acc, {noLine: true}), sph(.5, .5, 22, .6, 'gold', {noLine: true, noShadow: true}));      // the helm, its visor slit, its crest, a gorget stud
+    s.push(ell(.8, .56, 14, .03, .14, 4.4, 'oak'), ell(.81, .56, 14, .02, .09, 3, acc, {noLine: true}), sph(.82, .56, 14, .5, 'gold', {noLine: true}));      // the shield hung at its side
+    s.push(box(.42, .78, .6, .58, .81, 1.6, 'copper', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // a jewel under glass (1x1, v & 3 its rarity, v & 4 a ring rather than an amulet): a turned marble plinth, a velvet
+  // cushion on its head, the piece on it, and over it a glass bell with a gilt knob; lit from below (view/world.js
+  // lights it), a little brass label on its front
+  vaultplinth: (v) => { const acc = ['blue', 'purple', 'gold', 'crimson'][v & 3], s = [];
+    s.push(cyl(.5, .5, .24, 0, 1.6, 'marble'), cyl(.5, .5, .18, 1.6, 2.4, 'marble', {noLine: true}), cyl(.5, .5, .12, 2.4, 11, 'marble'), cyl(.5, .5, .13, 5, 5.6, 'gold', {noLine: true}), cyl(.5, .5, .2, 11, 12.4, 'marble'));      // base, shaft with its gilt ring, head
+    s.push(box(.36, .36, 12.4, .64, .64, 13.6, v & 2 ? 'velvetb' : 'velvet'));      // the cushion
+    if (v & 4) s.push(ell(.5, .5, 14.4, .06, .02, .9, 'gold'), sph(.5, .48, 15.4, .7, acc, {noLine: true}));      // a ring, its stone up
+    else s.push(...[0, 1, 2, 3, 4, 5, 6].map(i => sph(.5 + Math.cos(i*.9)*.1, .5 + Math.sin(i*.9)*.07, 13.9, .35, 'gold', {noLine: true, noShadow: true})), sph(.5, .55, 14.2, 1.1, acc, {noLine: true}));      // an amulet's chain coiled round its stone
+    s.push(ell(.5, .5, 13.4, .17, .17, 6, 'glass', {noLine: true, noShadow: true}), sph(.5, .5, 19.6, .5, 'gold', {noLine: true}));      // the glass bell, its knob
+    s.push(box(.44, .62, 8, .56, .64, 9.4, 'copper', {noLine: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // the great vault door (1x1, against the wall beside the iron door it stands open from; v & 1 gilt): a round door of
+  // plate as tall as two men, swung back on its hinge post, its rim of bolt-heads, the locking bars run out of its edge,
+  // the wheel at its middle and the guild's boss over the wheel
+  vaultdoor: (v) => { const rim = v & 1 ? 'gold' : 'steel', s = [box(.1, .14, 0, .9, .3, 1, 'stone')];
+    s.push(rod([.5, .2, 1], [.5, .2, 44], 1.6, 'iron'));      // the hinge post
+    s.push(ell(.5, .3, 23, .36, .05, 21, 'iron'), ell(.5, .33, 23, .3, .03, 17.5, 'dark', {noLine: true}));      // the door's plate and its face
+    for (let k = 0; k < 16; k++){ const a = k/16*Math.PI*2; s.push(sph(.5 + Math.cos(a)*.33, .35, 23 + Math.sin(a)*19.5, .7, rim, {noLine: true, noShadow: true})); }      // the bolt-heads round its rim
+    for (const a of [0, Math.PI/2, Math.PI, Math.PI*1.5]){ const x = .5 + Math.cos(a)*.37, z = 23 + Math.sin(a)*21.6; s.push(box(x - .035, .27, z - 1.4, x + .035, .33, z + 1.4, 'steel')); }      // the locking bars run out of its edge
+    s.push(ell(.5, .36, 23, .14, .02, 8, rim, {noLine: true}));      // the wheel's rim
+    for (let k = 0; k < 6; k++){ const a = k/6*Math.PI; s.push(rod([.5 - Math.cos(a)*.13, .37, 23 - Math.sin(a)*7.6], [.5 + Math.cos(a)*.13, .37, 23 + Math.sin(a)*7.6], .4, rim, {noLine: true, noShadow: true})); }      // its spokes
+    s.push(sph(.5, .38, 23, 1.6, 'gold'), sph(.5, .4, 23.4, .6, 'red', {noLine: true, noShadow: true}));      // the boss, its red stone
+    return {w: 1, h: 1, solids: s}; },
   // what the fire left (2x1): a knight and his horse burned where they stood, the horse's ribs black, a scorched shield
   // and a helm run out of shape, ash round them in a fan away from where the fire came from
   charbones: (v) => { const s = [ell(1, .55, 0, .95, .42, .6, 'ash', {noShadow: true, noLine: true})];
