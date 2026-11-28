@@ -1021,6 +1021,7 @@ function press(ev){
   if (!START.on && hud.holdDown(ev.clientX * dev.dpr / dev.us, ev.clientY * dev.dpr / dev.us)){ try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} pts.delete(ev.pointerId); drag = null; ev.preventDefault(); return; }      /* (iq-m5-280) a button held to confirm: DISMISS on a hero's page */
   if (ev.isPrimary) pts.clear();          // a fresh touch: forget any finger the browser never told us had lifted
   pts.set(ev.pointerId, [ev.clientX, ev.clientY]); drag = {x: ev.clientX, y: ev.clientY, moved: 0, t: performance.now()};
+  if (hud.mode === 'run' && hud.reserve){ const hx = ev.clientX * dev.dpr / dev.us, hy = ev.clientY * dev.dpr / dev.us; drag.onHud = hud.reserve.some(r => hx >= r.x && hx < r.x + r.w && hy >= r.y && hy < r.y + r.h); }      /* (a drag begun on the dungeon's cards never looks round, iq-m5-338) */
   if (hud.scrollAt(ev.clientX * dev.dpr / dev.us, ev.clientY * dev.dpr / dev.us)){ drag.scroll = true; const S = hud.scrollZone.S; S.vel = 0; S.held = true; }      // a finger on the feed's list scrolls it (iq-m5-203)
   clearTimeout(holdT); { const d0 = drag, hx = ev.clientX * dev.dpr / dev.us, hy = ev.clientY * dev.dpr / dev.us;
     holdT = setTimeout(() => { if (drag !== d0 || d0.moved > 6 || pts.size !== 1) return; if (hud.holdAt(hx, hy)) d0.held = true; }, 450); }
@@ -1045,7 +1046,7 @@ function move(ev){
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'camp' && campMap) campMap.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'bivouac') bivouac.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && !hud.modal && hud.mode === 'scene') panScene(dx * dev.dpr / sc, dy * dev.dpr / sc);      // a road scene: look round (12 Nov)
-  if (drag.moved > 6 && !hud.modal && hud.mode === 'run' && run && run.d && !run.cam) view.lookBy(dx * dev.dpr / sc, dy * dev.dpr / sc);      // a dungeon: look round, and it glides back to the party once let go (iq-m5-338c)
+  if (drag.moved > 6 && !drag.onHud && !hud.modal && hud.mode === 'run' && run && run.d && !run.cam) view.lookBy(dx * dev.dpr / sc, dy * dev.dpr / sc);      // a dungeon: look round, and it glides back to the party once let go (iq-m5-338c)
   if (drag.moved > 6 && hud.follow) hud.follow = null;      // looking around lets go of the hero being followed
   if (drag.moved > 6 && hud.followSquad && hud.modal && hud.modal.k === 'realm') hud.followSquad = null;      // and of the squad
 }

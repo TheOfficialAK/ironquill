@@ -77,7 +77,7 @@ export const GRAND_BOSS = [1, 1.1, 1.14];
 export const GRADES = [null,
   {n: 1, lv: [1, 10],   floors: 2, final: 'gravecaller', deathmark: false, best: 'rar', rank: 'F', map: 0, bossF: 1.2, gold: 1.5},
   {n: 2, lv: [10, 20],  floors: 3, final: 'sentinel',    deathmark: false, best: 'epi', rank: 'E', map: 0, bossF: .78, gold: 1.5},
-  {n: 3, lv: [20, 30],  floors: 4, final: 'boss',        deathmark: true,  best: 'epi', rank: 'D', map: 1, bossF: .6, gold: 1.65},
+  {n: 3, lv: [20, 30],  floors: 4, final: 'boss',        deathmark: true,  best: 'epi', rank: 'D', map: 1, bossF: .75, gold: 1.65},
   {n: 4, lv: [30, 40],  floors: 4, final: 'boss',        deathmark: true,  best: 'leg', rank: 'C', map: 1, bossF: .8, gold: 1.6},
   {n: 5, lv: [40, 55],  floors: 6, final: 'boss',        deathmark: true,  best: 'leg', rank: 'B', map: 2, bossF: .76, gold: 1.4},
   {n: 6, lv: [55, 70],  floors: 6, final: 'boss',        deathmark: true,  best: 'leg', rank: 'A', map: 2, bossF: .74, gold: 1.25},

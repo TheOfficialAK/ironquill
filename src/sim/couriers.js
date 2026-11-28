@@ -91,12 +91,18 @@ export function sendCourier(g, place, lines, by){
   const why = whyNoCourier(g, place, lines); if (why) return null;
   const C = fixCouriers(g), P = courierPlan(g, place), now = g.clock || 0;
   spend(g, P.fee, 'couriers');
-  const orders = lines.map(o => { const L = lineNow(g, place, o); return Object.assign({}, o, {name: o.name || (L && (L.it ? L.it.name : L.rec ? L.rec.name : L.gem ? L.gem.name : L.book ? `a ${L.book.cls}'s skill book` : L.mount ? L.mount.name : null)) || o.name, price: L ? L.price : o.price, rec: L && L.rec ? L.rec : o.rec || null}); });
+  const orders = lines.map(o => { const L = lineNow(g, place, o); return Object.assign({}, o, {snap: L && o.k !== 'draughts' ? L : null, name: o.name || (L && (L.it ? L.it.name : L.rec ? L.rec.name : L.gem ? L.gem.name : L.book ? `a ${L.book.cls}'s skill book` : L.mount ? L.mount.name : null)) || o.name, price: L ? L.price : o.price, rec: L && L.rec ? L.rec : o.rec || null}); });
   const c = {id: C.n++, kind: 'courier', by: by || 'you', place, start: now, arrive: now + P.out.hours*HOUR, leave: now + (P.out.hours + COURIER.shop)*HOUR, end: now + P.hours*HOUR,
     out: P.out, back: P.back, fee: P.fee, orders, cargo: null, state: 'out'};
   /* a recruit ordered is held for the guild until the courier comes (the town's lists turn over every few days, so the
      recruit was often gone before a far town's courier got there): taken off the town's list now, paid for on arrival */
   const S = fixSvc(g); for (const o of orders) if (o.k === 'recruit' && o.rec){ S.taken[o.key] = now; o.held = true; }
+  /* the goods held the same way (iq-m5-338): a shelf's piece, a gem or a book set aside for the courier, the mount's
+     price kept; paid for on arrival as before, given back to the town if the gold is short then */
+    else if (o.snap){ o.held = true; const key = o.k === 'item' ? o.uid : o.key;
+      if (o.k === 'item' && o.svc === 'tradepost'){ const st = (g.realm.dyn && g.realm.dyn.post && g.realm.dyn.post.stock && g.realm.dyn.post.stock[place]) || []; const i = st.findIndex(q => q.uid === o.uid); if (i >= 0) st.splice(i, 1); }
+      else if (o.k === 'item' && place === 'town' && o.svc === 'market'){ const T = fixTown(g), i = T.stock.findIndex(q => q.uid === o.uid); if (i >= 0) T.stock.splice(i, 1); }
+      else if (key != null && o.k !== 'mount') S.taken[key] = now; }
   C.list.push(c); if (by !== 'steward') logOrder(g, {k: 'courier', place, lines: orders.map(o => o.k)});
   feed(g, `${by === 'steward' ? 'The Steward sends' : 'You send'} a courier to ${placeName(place)} for ${listOf(orders.map(lineWord))}: ${P.fee} gold, back in about ${Math.round(P.hours)} hours.`);
   return c;
@@ -163,13 +169,17 @@ export function couriersHour(g){
   if (C.log.length > 16) C.log.splice(0, C.log.length - 16);
 }
 /* at the town: buy what is still there, and pay for it now */
+/* a held piece the guild could not pay for goes back on its stall */
+function giveBack(g, place, svc, it){
+  if (svc === 'tradepost'){ const P = g.realm.dyn && g.realm.dyn.post && g.realm.dyn.post.stock; if (P && P[place]) P[place].push(it); }
+  else { const T = fixTown(g); T.stock.push(it); } }
 function shop(g, c){
   const S = fixSvc(g), got = {items: [], recruits: [], draughts: 0, gems: [], books: [], mount: null}, missed = [];
-  for (const o of c.orders){ const L = o.held && o.rec ? {price: o.price, rec: o.rec} : lineNow(g, c.place, o);      /* (a held recruit waited for the courier) */
+  for (const o of c.orders){ const L = o.held && o.rec ? {price: o.price, rec: o.rec} : o.held && o.snap ? o.snap : lineNow(g, c.place, o);      /* (a held recruit or piece waited for the courier) */
     if (!L){ missed.push(lineWord(o)); continue; }
-    if (g.gold < L.price){ missed.push(lineWord(o) + ' (not gold enough)'); if (o.held) delete S.taken[o.key]; continue; }
+    if (g.gold < L.price){ missed.push(lineWord(o) + ' (not gold enough)'); if (o.held){ delete S.taken[o.k === 'item' ? o.uid : o.key]; if (o.k === 'item' && L.it && (o.svc === 'tradepost' || (c.place === 'town' && o.svc === 'market'))) giveBack(g, c.place, o.svc, L.it); } continue; }
     spend(g, L.price, o.k === 'recruit' ? 'hiring' : 'purchases');
-    if (o.k === 'item'){ if (o.svc === 'tradepost'){ const st = (g.realm.dyn && g.realm.dyn.post && g.realm.dyn.post.stock && g.realm.dyn.post.stock[c.place]) || []; const i = st.findIndex(q => q.uid === o.uid); if (i >= 0) st.splice(i, 1); }
+    if (o.k === 'item'){ if (o.held){ /* (set aside when ordered) */ } else if (o.svc === 'tradepost'){ const st = (g.realm.dyn && g.realm.dyn.post && g.realm.dyn.post.stock && g.realm.dyn.post.stock[c.place]) || []; const i = st.findIndex(q => q.uid === o.uid); if (i >= 0) st.splice(i, 1); }
       else if (c.place === 'town' && o.svc === 'market'){ const T = fixTown(g), i = T.stock.findIndex(q => q.uid === o.uid); if (i >= 0) T.stock.splice(i, 1); }
       else S.taken[o.uid] = g.clock || 0;
       const it = Object.assign({}, L.it); delete it.price; delete it.seller; got.items.push(it); }

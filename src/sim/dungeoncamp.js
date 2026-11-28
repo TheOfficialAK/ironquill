@@ -35,7 +35,7 @@ export const DCAMP = {
   wake: 15,            // hours awake before they make camp for the night (a day's waking hours, dawn to nightfall; without the realm's clock, counted from going in)
   worn: 10,            // the earliest a worn party makes camp
   night: [7, 8.5],     // hours of rest
-  pace: 16,            // the clock while they sleep a quiet night (the user, 27 Nov: much faster than the camp above ground's 4); anything that happens, back to the game's own pace
+  pace: 48,            // the clock while they sleep a quiet night (the user, 28 Nov: faster still, a quiet night is only grass growing; about eight seconds at 1x); anything that happens, back to the game's own pace
   calm: 8,             // seconds (at the dungeon's pace) the clock stays at the game's own pace after something happens in the night
   watch: 2,            // hours a turn on watch
   reach: 48,           // the longest walk (cells) they will take to a better spot
