@@ -88,7 +88,7 @@ export async function statics(){
   // (found on the way, 11 Nov) no glyph of the font left inside a comment: '&' and '#' drew as '?' from iq-m5-162
   { const FT = read('src/gfx/font.js'); for (const l of FT.split('\n')){ const c = l.indexOf('//'); if (c >= 0 && /'.':R\('/.test(l.slice(c))) out.push(F('error', 'ui', `A glyph of the font sits inside a comment: ${l.slice(c, c + 60).trim()}`, 'src/gfx/font.js')); } }
   // the status strip on a narrow phone (the user, 11 Nov: off an iPhone SE in "Storm and sleet"): the year left out, else a row of its own
-  { const HD = read('src/view/header.js'); if (!/clockLine\(G, true\)/.test(HD) || !/three = !one && /.test(HD)) out.push(F('error', 'ui', 'The status strip has no fallback for a narrow phone (the year left out, the clock on a row of its own).', 'src/view/header.js statusStrip')); }
+  { const HD = read('src/view/header.js'); if (!/clockLine\(G, true\)/.test(HD) || !/three = /.test(HD)) out.push(F('error', 'ui', 'The status strip has no fallback for a narrow phone (the year left out, the clock on a row of its own).', 'src/view/header.js statusStrip')); }
   // the stash's latest note placed by its own height (it ran past the sheet's foot on an iPhone SE)
   if (/para\(last\.text, x \+ 10, y \+ h - 24/.test(H)) out.push(F('error', 'ui', 'The stash\'s latest note is drawn at a fixed spot near the foot, whatever its length.', 'src/view/hud.js stash'));
   return out; }

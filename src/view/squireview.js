@@ -37,7 +37,7 @@ export function squiresFor(map, shown, g, now, any){      /* any: a camp's heroe
     // sat with the master (iq-m5-068, "squires where it fits"): a free seat beside the master's, taken while the master
     // sits (map.seats, view/seating.js); up again when the master stands
     const SB = map.seats;
-    if (w.seated && !w.glide && SB){ if (!s.seated){ const q = SB.near(w.x, w.y, 1.8, q => !(q.back && s.noBack)); if (q && SB.claim(q, s.id)){ s.seated = q; s.x = s.px = q.sx; s.y = s.py = q.sy; s.facing = q.fc; s.seatView = q.back ? 'back' : null; s.dk = q.dk; s.anim.work = 'sit'; } }
+    if (w.seated && !w.glide && SB){ if (!s.seated){ const q = SB.near(w.x, w.y, 1.8, q => !(q.back && s.noBack) && !(q.of && q.of.high));      /* (never a high table's chair: the Company's, the family's and the captains' alone, the user, 28 Nov) */ if (q && SB.claim(q, s.id)){ s.seated = q; s.x = s.px = q.sx; s.y = s.py = q.sy; s.facing = q.fc; s.seatView = q.back ? 'back' : null; s.dk = q.dk; s.anim.work = 'sit'; } }
       if (s.seated){ out.push(s); continue; } }
     else if (s.seated){ if (SB) SB.free(s.id); s.x = s.px = s.seated.ap[0]; s.y = s.py = s.seated.ap[1]; s.seated = null; s.seatView = null; s.dk = 0; s.anim.work = null; }
     if (Math.hypot(tx - s.x, ty - s.y) > 4){ s.x = tx; s.y = ty; s.px = tx; s.py = ty; }      // (the master came out of a door or round a corner: the squire is with them)

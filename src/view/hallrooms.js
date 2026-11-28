@@ -11,6 +11,7 @@
    same way every time. */
 
 /* the wall pieces two cells long (view/walldeco.js pieceSpan says the same; the policing holds them together) */
+import { faced } from '../world/catalogue.js';      // a great hearth turned to its wall (the user, 28 Nov)
 import { FAMILY } from '../sim/alastair.js';      // Jovane's raised chair kept for her (iq-m5-336m)
 export const SPAN = {wd_tapestry: 2, wd_rack: 2, wd_map: 2, wd_honours: 2, wd_plans: 2};
 /* what hangs on each building's back walls, by room: L the north wall's inside, R the west wall's; gap the cells left
@@ -171,7 +172,10 @@ export const ROOM_PAL = {lodge: 'ochre', quarters: 'royal', barracks: 'madder', 
 export function furnishRooms(L, put, decals, taken){
   let n = 0;
   for (const B of L.bld || []){ if (B.state !== 'built') continue; const b = {x: B.ix, y: B.iy, w: B.iw, h: B.ih}, t = Math.max(1, B.tier || 1);
-    for (const [type, x, y, v, o, tier] of FURNISH[B.id] || []){ if ((tier || 0) > t) continue; const [X, Y] = at(b, x, y);
+    const HG = B.id === 'great' && L.hearthGone;      // the east hearth taken out: the seats round it not set either (wallHearths)
+    for (const [type, x, y, v, o, tier] of FURNISH[B.id] || []){ if ((tier || 0) > t) continue;
+      if (HG && o && o.face && o.face[0] === HG[0] && o.face[1] === HG[1]) continue;
+      const [X, Y] = at(b, x, y);
       if (X < b.x || Y < b.y || X >= b.x + b.w || Y >= b.y + b.h) continue;
       const oo = o && o.face ? {face: at(b, o.face[0], o.face[1]).map(q => q + .5)} : o || null, P = put(type, X, Y, v, oo); if (P){ n++; if (o && o.own) P.own = o.own; } }      /* (a seat kept for its own: Jovane's raised chair, iq-m5-336m) */
     for (const [type, x, y, w, h] of FLOOR[B.id] || []) for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++){ const [X, Y] = at(b, x + xx, y + yy);
@@ -202,8 +206,17 @@ export function greatHall(L, PL, c, rank){ const G = L.rooms && L.rooms.great, d
   const inG = (x, y) => x >= G.x && x < G.x + G.w && y >= G.y && y < G.y + G.h;
   for (const p of d.props){ const x = Math.floor(p.x), y = Math.floor(p.y); if (!inG(x, y) || p.r3) continue;
     if (p.type === 'ipillar'){ p.r3 = true; out.push({type: 'hallcolumn', v: (c >= 4 ? 1 : 0) | (((y >> 1) & 1) << 1), x, y, w: 1, h: 1, from: p}); }      /* (clustered and drum piers in turn, iq-m5-336b) */
-    else if (p.type === 'f_hearth' && c >= 4){ p.r3 = true; out.push({type: 'greathearth', v: 0, x, y, w: 1, h: 1, from: p}); } }
+    else if (p.type === 'f_hearth' && c >= 4){ p.r3 = true; out.push({type: 'greathearth', v: faced(0, x === G.x ? 1 : x === G.x + G.w - 1 ? 3 : 0), x, y, w: 1, h: 1, from: p}); } }      /* (its back to the wall it stands on, the fire turned into the hall, the user, 28 Nov) */
   if (c >= 4 && PL){ const xs = []; for (let x = G.x; x < G.x + G.w; x++) if (L.keep && L.keep.has((G.y + 4)*d.W + x)) xs.push(x); const mx = xs.length ? xs[0] : G.x + Math.floor(G.w/2) - 1;
     const n = c >= 5 ? 3 : 2, step = Math.floor((G.h - 4)/(n + 1)); for (let k = 1; k <= n; k++){ const o = PL.put('chandelier', mx, G.y + 2 + k*step, 0, {why: 'hung'}); if (o) o.hung = true; } }
   void rank; return out; }
+/* the great hall keeps one hearth (the user, 28 Nov: the fireplace looked misplaced; "one hearth"): the sim lays a second on
+   the east wall, which the Quarter's cut-away view lowers, so it stood alone in the room like a kiosk with its back to the
+   eye. In the view's own copy of the grid it is taken out, its fire with it, and the seats laid round it are not set
+   (furnishRooms); the west hearth, on a wall that stands, keeps its settle, chairs and rug. The sim's grid, the raids'
+   ground, is untouched */
+export function wallHearths(L){ const G = L.rooms && L.rooms.great, d = L.d, W = d.W; if (!G || G.state !== 'built') return;
+  const east = d.props.find(p => p.type === 'f_hearth' && !p.r3 && Math.floor(p.x) === G.x + G.w - 1 && Math.floor(p.y) > G.y && Math.floor(p.y) < G.y + G.h); if (!east) return;
+  const ex = Math.floor(east.x), ey = Math.floor(east.y); d.block[ey*W + ex] = 0; east.type = 'gone'; east.r3 = true; east.light = null; east.off = true;
+  L.hearthGone = [ex - G.x, ey - G.y]; }
 

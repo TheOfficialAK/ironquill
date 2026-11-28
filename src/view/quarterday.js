@@ -28,7 +28,7 @@ export const QDAY = {
 const SLEEP = 'sleep', WAKE = 'wake', MEAL = 'meal', WORK = 'work', FREE = 'free';
 export const DAYS = {
   hero:    [[22.5, 6.5, SLEEP], [6.5, 7, WAKE], [7, 7.75, MEAL, 'breakfast'], [7.75, 12.2, WORK], [12.2, 13.2, MEAL, 'lunch'], [13.2, 15.5, WORK], [15.5, 18.5, FREE], [18.5, 19.5, MEAL, 'dinner'], [19.5, 22.5, FREE]],
-  staff:   [[21.75, 6, SLEEP], [6, 6.6, WAKE], [6.6, 7, WORK], [7, 7.75, MEAL, 'breakfast'], [7.75, 12.2, WORK], [12.2, 13.2, MEAL, 'lunch'], [13.2, 17, WORK], [17, 18.5, FREE], [18.5, 19.5, MEAL, 'dinner'], [19.5, 21.75, FREE]],
+  staff:   [[21.25, 6, SLEEP], [6, 6.6, WAKE], [6.6, 7, WORK], [7, 7.75, MEAL, 'breakfast'], [7.75, 12.2, WORK], [12.2, 13.2, MEAL, 'lunch'], [13.2, 17, WORK], [17, 18.5, FREE], [18.5, 19.5, MEAL, 'dinner'], [19.5, 21.25, FREE]],      /* (to bed a little earlier now the walk is to the guest house or the lodge, so the Quarter is never all on the move at once, iq-m5-338b) */
   // the cook's day turns on the others' meals: at the hearth before each and serving through it, eating after
   cook:    [[21.5, 5.5, SLEEP], [5.5, 6, WAKE], [6, 13, WORK], [13, 13.7, MEAL, 'lunch'], [13.7, 16.3, FREE], [16.3, 19.5, WORK], [19.5, 20.2, MEAL, 'dinner'], [20.2, 21.5, FREE]],
   // the household: up first (the novices and grooms earliest), a short break in the afternoon, the evening their own

@@ -63,6 +63,12 @@ export class CampMap {
     // the camp's two guards in the guild's livery (iq-m5-323, the user: "a guard standing and patrolling around guard within
     // the compound"): one at the gate by the standard, one walking the fence; by day they change over now and then, by night
     // they keep watch (never asleep), the one walking it with a lantern
+    /* the round's corners on open ground (the user, 28 Nov: a guard stood stuck behind a tent): the back-left corner, which
+       the pavilion and the stores fill, brought out before the pavilion's door on the fire's row; any corner on a
+       piece (the firewood by the front fence) moved to the nearest free cell */
+    if (this.S.post && this.S.patrol){ const free = (x, y) => { const X = Math.floor(x), Y = Math.floor(y), i = Y*d.W + X; return X >= 0 && Y >= 0 && X < d.W && Y < d.H && d.tiles[i] === 1 && !d.block[i]; };
+      const snap = p => { if (free(p[0], p[1])) return p; for (let r = 1; r < 5; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && free(p[0] + dx, p[1] + dy)) return [p[0] + dx, p[1] + dy]; return p; };
+      this.S.patrol = this.S.patrol.map((p, k) => snap(k === 0 ? [p[0] + 3, this.S.fire[1]] : p)); }
     if (this.S.post){ const h0 = hashSeed('campguards', camp.place) >>> 0, n1 = GUARD_NAMES[h0 % GUARD_NAMES.length], n2 = GUARD_NAMES[(h0 >>> 4) % GUARD_NAMES.length] === n1 ? GUARD_NAMES[(h0 % GUARD_NAMES.length + 3) % GUARD_NAMES.length] : GUARD_NAMES[(h0 >>> 4) % GUARD_NAMES.length];
       for (const [id, nm, lay, at, k] of [['guard1', n1, 'hs_scout', this.S.post, 0], ['guard2', n2, 'hs_scout_b', this.S.patrol[0], 1]]){ const w = mk(id, nm, [lay], at, {role: 'guard', staff: true, gk: k, pi: 0, nameTag: false}); w.hold = (G, X, Y, e, now, o) => guardHold(G, X, Y, e, now, o, this.night); } }
     if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055)
