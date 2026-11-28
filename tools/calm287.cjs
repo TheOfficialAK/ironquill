@@ -1,7 +1,7 @@
 // Battery saver (iq-m5-287): the game's own work a drawn frame (its frame() timed) on each surface, the battery saver on
 // and off in turn in one page (the machine is shared, so like is compared with like in the same moments), and with
 // PROFILE=1 where a frame's time goes (a CPU profile of each surface with the saver off, self time by function).
-// The surfaces: a dungeon fight (a lit dungeon), a town at dusk, the Guild Quarter, the realm map.
+// The surfaces: a dungeon fight (a lit dungeon), a dungeon's quiet walk (quiet), a town at dusk, the Guild Quarter, the realm map.
 // Usage: node tools/calm287.cjs <port> [frames a turn] [rounds] [surfaces]   (SLOW=4 the CPU slowed like a phone, the
 // default; DSF=3 the screen's pixel ratio, the default, as an iPhone Pro; PROFILE=1 the profile too)
 const { chromium } = require('playwright');
@@ -25,6 +25,7 @@ const PORT = process.argv[2] || '18620', NF = +(process.argv[3] || 90), ROUNDS =
   const at = hour => `g.clock = 100*DAY + Math.round(${hour}*75); g.realm.lastHour = Math.floor(g.clock/75); g.realm.lastDay = Math.floor(g.clock/DAY);`;
   const SURF = {
     fight: `q.hud.watchScene = false; q.hud.modal = null; const run = q.testRun({seed: 4400, site: 'palewatch'}); for (let k = 0; k < 60000 && !run.inFight && !run.result; k++) q.step(1); q.hud.modal = null; q.hud.toast = null; q.setSpeed(1); await wait(1500);`,
+    quiet: `q.hud.watchScene = false; q.hud.modal = null; const run = q.testRun({seed: 4400, site: 'palewatch'}); for (let k = 0; k < 400 && !run.inFight && !run.result; k++) q.step(1); q.hud.modal = null; q.hud.toast = null; q.setSpeed(1); await wait(1500);`,      /* (iq-m5-338c) a dungeon's quiet corridor, the party walking before its first fight */
     town: `${at(19.4)} q.hud.watchScene = false; g.realm.trip = Object.assign(g.realm.trip || {}, {phase: 'home', place: 'town', party: Object.keys(g.heroes).slice(0, 4), carry: [], arrived: g.clock, readyAt: g.clock + 20*DAY});
       q.hud.open({k: 'town', place: 'town'}); for (let i = 0; i < 240 && !(q.town && q.town.ready && q.town.place === 'town' && q.hud.arriving == null); i++) await wait(250); q.town.cam = q.town.L.square.slice(); q.setSpeed(1); await wait(2500);`,
     hall: `${at(19.4)} q.hud.watchScene = false; q.hud.modal = null; { const V = await import('/src/sim/vault.js'), R = V.fixVault(g); R.live = null; R.plan = null; R.protectUntil = 1e12; if (g.realm.cult) g.realm.cult.threat = 0; } q.hud.open({k: 'hallmap'}); await wait(800); const H = q.hall; for (let i = 0; i < 60 && !(H.L && H.closed); i++) await wait(150); q.setSpeed(1); await wait(2000);`,
@@ -40,6 +41,7 @@ const PORT = process.argv[2] || '18620', NF = +(process.argv[3] || 90), ROUNDS =
   const stat = A => { const s = A.slice().sort((a, b) => a - b); return {med: s[Math.floor(s.length/2)], mean: s.reduce((a, v) => a + v, 0)/s.length, p90: s[Math.floor(s.length*.9)]}; };
   for (const [name, js] of Object.entries(SURF)){ if (ONLY && !ONLY.includes(name)) continue;
     await p.evaluate(new Function(`return (async () => { const q = window.__iq, g = q.guild, DAY = 1800, wait = ms => new Promise(r => setTimeout(r, ms)); ${js} })()`));
+    if (process.env.WARM) await p.waitForTimeout(+process.env.WARM);      /* (iq-m5-338c) the first seconds' baking left out of the profile */
     if (process.env.PROFILE){ await p.evaluate(() => { window.__iq.guild.settings = Object.assign(window.__iq.guild.settings || {}, {full: true}); });
       await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', {interval: 500}); await cdp.send('Profiler.start'); await p.waitForTimeout(5000);
       const {profile} = await cdp.send('Profiler.stop'); const self = new Map(), dt = profile.timeDeltas, byId = new Map(profile.nodes.map(n => [n.id, n]));

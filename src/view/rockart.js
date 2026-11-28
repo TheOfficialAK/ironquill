@@ -31,7 +31,7 @@ function vn(x, y, s, f){ x *= f; y *= f; const P = PER*f, xi = Math.floor(x), yi
   const H = (a, b) => { a = ((a % P) + P) % P; b = ((b % P) + P) % P; let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(s + f*7, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
   const a = H(xi, yi), b = H(xi + 1, yi), c = H(xi, yi + 1), d = H(xi + 1, yi + 1); return a + (b - a)*u + (c - a)*v + (a - b - c + d)*u*v; }
 
-export const ROCK = {on: true, budget: 4};      // false brings back the plain dark between the rooms (tools: __iq.rock)
+export const ROCK = {on: true, budget: 4, layer: true, margin: 128};      /* (layer, margin: the rock laid once into a layer a margin bigger than the screen, iq-m5-338c) */      // false brings back the plain dark between the rooms (tools: __iq.rock)
 export function rockLook(where){ const k = KIND[where && where.kind] || 'stone', t = where && where.terrain; return {k, t: TINT[t] ? t : ''}; }
 const PATS = new Map();
 /* the texture for a look: PX x PY pixels; pixel (x, y) lies at top-plane cell (u, v) = ((x/16 + y/8)/2, (y/8 - x/16)/2) */
@@ -111,3 +111,22 @@ export function drawRock(g, d, exp, look, ox, oy, lift){
   const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.drawImage(mask, 0, 0); g.imageSmoothingEnabled = sm;
   g.restore();
 }
+/* the rock as one layer (iq-m5-338c, the user: the phone hot and the frames dipping in dungeons): the dark ground, the rock's
+   pattern and its mask laid once into a canvas ROCK.margin pixels bigger than the screen each way, then copied onto the
+   screen each frame at whole pixels, one copy in place of a fill, a pattern fill and a smoothed mask over the screen. Laid
+   again only when the explored cells change, the look or the screen's size changes, or the camera has gone past the
+   margin. The camera's offsets are whole pixels and the layer is the same drawing moved by whole pixels, so the picture is
+   the one drawRock gives. Until the rock's pattern is baked the old way stands (the ground filled, drawRock baking) */
+const LAYER = {cv: null, d: null, n: -1, key: '', ox: 0, oy: 0, W: 0, H: 0, lift: 0, bg: ''};
+export function drawRockLayer(g, bg, d, exp, look, ox, oy, lift){
+  const W = g.canvas.width, H = g.canvas.height, key = look.k + look.t, P = PATS.get(key), m = ROCK.margin;
+  if (!ROCK.layer || !P || !P.cv || typeof document === 'undefined'){ g.fillStyle = bg; g.fillRect(0, 0, W, H); drawRock(g, d, exp, look, ox, oy, lift); return; }
+  maskFor(d, exp); const n = MASKS.get(d).n, L = LAYER;
+  if (L.d !== d || L.n !== n || L.key !== key || L.W !== W || L.H !== H || L.lift !== lift || L.bg !== bg || Math.abs(ox - L.ox) > m || Math.abs(oy - L.oy) > m){
+    const cw = W + 2*m, ch = H + 2*m; if (!L.cv) L.cv = document.createElement('canvas'); if (L.cv.width !== cw || L.cv.height !== ch){ L.cv.width = cw; L.cv.height = ch; }
+    const q = L.cv.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; q.imageSmoothingEnabled = g.imageSmoothingEnabled;
+    q.fillStyle = bg; q.fillRect(0, 0, cw, ch); drawRock(q, d, exp, look, ox + m, oy + m, lift);
+    Object.assign(L, {d, n, key, ox, oy, W, H, lift, bg}); const T = globalThis.__IQ_ROCK; if (T) T.lay = (T.lay || 0) + 1; }
+  g.drawImage(L.cv, L.ox + m - ox, L.oy + m - oy, W, H, 0, 0, W, H); }
+/* let the layer go (the memory trim, view/memtrim.js) */
+export function trimRockLayer(){ const px = LAYER.cv ? LAYER.cv.width*LAYER.cv.height : 0; if (LAYER.cv){ LAYER.cv.width = 0; LAYER.cv.height = 0; } LAYER.cv = null; LAYER.d = null; return px; }
