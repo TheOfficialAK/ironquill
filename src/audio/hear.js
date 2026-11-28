@@ -21,6 +21,7 @@ export const EVENT_SOUND = {
   cleanse: e => ({k: 'spell', o: {el: 'holy'}}), ward: e => ({k: 'spell', o: {el: 'steel'}}), interrupt: e => ({k: 'blow', o: {style: 'bash', hit: true}}), taunt: e => ({k: 'blow', o: {style: 'roar'}}),
   zone_hit: e => ({k: 'spell', o: {el: e.el || 'arcane'}}), ltsig: e => ({k: 'spell', o: {el: e.el || 'shadow'}}), shrine: e => ({k: 'bell'}), feast: e => ({k: 'page'}),
   dust: e => ({k: 'step', o: {ground: 'dirt'}}), rise: e => ({k: 'spell', o: {el: 'spirit'}}), blink: e => ({k: 'spell', o: {el: 'arcane'}}), summon: e => ({k: 'spell', o: {el: 'void'}}),
+  down: () => null,      /* (a hero falling: heard in the blow that felled them; the view reads it only to land that blow heavy, iq-m5-342) */
   roll: e => null,      /* (the dice are words on the screen; the outcome is heard in what follows) */
   nerve: e => e.out === 'courage' ? {k: 'spell', o: {el: 'dawn'}} : null,
   puff: e => null,      /* (a pipe's smoke in the Quarter: too small to hear) */
