@@ -38,7 +38,7 @@ import { earn } from './ledger.js';
 import { addRegard } from './places.js';
 
 export const ASH = {rank: 'D', regions: ['heartland', 'gloamfen', 'cinder', 'vellmarch', 'frostspine'], first: [2, 6], spawn: [5, 9], grow: [5, 7], top: 3, raise: 6,
-  perHerald: 4, total: 9, nameAt: 2, holdAt: 4, push: .08, pushCap: .4, clear: 2, fallen: 8, scatter: 2, ash: [0, 40, 58, 76], price: .005,
+  perHerald: 4, total: 9, nameAt: 2, holdAt: 6, push: .08, pushCap: .4, clear: 2, fallen: 8, scatter: 2, ash: [0, 40, 58, 76], price: .005,
   scheme: {every: [6, 10], live: 2, days: [4, 6]}, escort: {gold: 160, renown: 12}, strike: 4, recruit: 15, friend: 40, ransom: 6};
 export const CELL_KINDS = {
   camp: {art: 'ashcamp', word: 'an ash camp', names: ['The Ash Camp at {w}', 'The Cinder Tents by {w}', 'The Grey Camp under {w}', 'The Smouldering Camp at {w}'],

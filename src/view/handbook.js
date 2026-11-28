@@ -340,7 +340,7 @@ export const HANDBOOK = [
     'allies'),
   P('tourney', 'The Guild Tourney',
     "Once a season in Highmoor's tiltyard eight guilds send four heroes each; the bouts are four against four until one guild is champion.",
-    [['tourney', "From rank D, on the 15th of each season's middle month. The heralds cry it a week before."],
+    [['tourney', "From rank D, on the 14th of each season's middle month. The heralds cry it a week before."],
      ['tourneyFour', "The Steward picks the four from the heroes free at the hall, or choose them (MINE), or STAY OUT. The Company never rides."]],
     "The Guild screen's OTHER GUILDS, TOURNEY; the feed.",
     'tourney'),
