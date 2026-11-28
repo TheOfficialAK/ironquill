@@ -296,6 +296,9 @@ export const bellFor = n => RAID_FORCE.on ? Math.max(RAID_TUNE.bell, n || 0) : R
 /* the parties a warband rides in, in words ("two parties, nine raiders, led by Ser Ada") */
 export const forceWords = (n, lead) => { const p = Math.max(1, Math.round(n/RAID_FORCE.party)), W = ['one', 'two', 'three', 'four', 'five'];
   return `${p > 1 ? `${W[p - 1] || p} parties, ` : ''}${n} raiders${lead ? `, led by ${lead}` : ''}`; };      // (the smaller guild sets the scale: a great guild sends a few against a young one, its full warband against a great one)
+export const FORCE_TIPS = {
+  raidForce: {title: 'Raiders in force', what: 'A raiding guild sends what its roll can spare: one party of about four for a small guild, up to four parties for a great one, led by its best, and always leaving a few at home.', forWhat: 'A great guild\'s raid is a real war party. The hall answers in kind: as many as ride at the gate answer the bell, the Steward calls squads home that can be back in time, and allies ride in when they can get there.',
+    how: 'Keep heroes at home when scouts are seen, keep squads near enough to be called back, and swear pacts with guilds who would ride in. If help cannot arrive in time, the hall fights with who is there; nobody is lost for good.', page: 'vault'}};
 export const wardLevel = g => Math.max(1, Math.round(guildLevel(g) - 3 - (5 - hallCondition(g))/2));
 /* their strength besides their level, by the hall's condition: a ruin's wardens and Steward are worn men with old blades
    (a quarter of a fighter's blows and health), a proud hall's are fed, drilled and armed (.65) */

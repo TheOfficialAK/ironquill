@@ -22,6 +22,7 @@ import { questAsk } from '../sim/questlog.js';
 import { onDay } from '../sim/calendar.js';
 import { siteById, HOUR } from '../sim/realm.js';
 import { togetherOpen } from '../sim/together.js';
+import { isAsk, asksFor, askAlly, tierLine, tierOf } from '../sim/allyasks.js';      // asks between allies (iq-m5-344)
 import { callsMode, stewardSaid } from '../sim/callboard.js';
 import { callHead, callGroups, callItems } from './calllists.js';      // every call in one place (iq-m5-337a, P1)
 import { headBox, stickTitles } from './mustersheet.js';
@@ -65,7 +66,8 @@ function pactBlocks(h, g, x, w, m, V){
       L1.forEach((l, i) => T(g, l, x + 17, by + i*10, CREAM)); L2.forEach((l, i) => T(g, l, x + 17, by + (L1.length + i)*10, P.warm < TOG.warm.cool ? AMBER : FAINT)); h.tipHit(x + 8, by - 2, w - 16, (L1.length + L2.length)*10, 'warmth');
       const yb = by + (L1.length + L2.length)*10 + 2, bar = Math.round((w - 40)*Math.max(0, Math.min(1, P.warm/TOG.warm.max)));
       g.fillStyle = '#2a2536'; g.fillRect(x + 17, yb, w - 40, 4); g.fillStyle = P.warm >= 50 ? GREEN : P.warm >= TOG.warm.cool ? GOLD : RED; g.fillRect(x + 17, yb, bar, 4);
-      btn(h, g, x + w - 12 - bw, yb + 8, bw, lb, () => { if (!ending){ m.ending = P.id; say(h, `Tap again to end the pact with ${P.name}; they will think less of the «G».`); return; } m.ending = null; act(h, endPact(G, P.id, 'you'), `The pact with ${P.name} is ended.`); }, ending ? RED : DIM, 'pact'); }}); }
+      btn(h, g, x + w - 12 - bw, yb + 8, bw, lb, () => { if (!ending){ m.ending = P.id; say(h, `Tap again to end the pact with ${P.name}; they will think less of the «G».`); return; } m.ending = null; act(h, endPact(G, P.id, 'you'), `The pact with ${P.name} is ended.`); }, ending ? RED : DIM, 'pact'); }});
+    askBlocks(h, g, x, w, P, B); }
   { const S = stewardSaid(G)[0]; if (S) B.push(h.tb(g, `The Steward's last answer: ${S.yes ? 'yes' : 'no'} to ${S.name}, as ${S.why}.`, x + 10, w - 20, FAINT, 4, 'callsMode')); }
   if (V.call){ B.push(head(h, g, x, w, 'A CALL WAITING', 'allyCall')); const CW = callWords(G); if (CW) B.push(h.tb(g, CW.text, x + 10, w - 20, CREAM, 2, 'allyCall'));
     B.push({h: 26, draw: by => { const bw = Math.floor((w - 30)/2); btn(h, g, x + 10, by, bw, 'ANSWER THE CALL', () => act(h, answerCall(G, V.call.n, true), 'The Company will go.'), GOLD, 'allyCall');
@@ -75,6 +77,13 @@ function pactBlocks(h, g, x, w, m, V){
   if (V.pacts.length) B.push(h.tbGo(g, 'To warm a pact: answer its calls when they come, or share a run with it (a joint run, a hunt or a giant in the waiting room, with INVITE). Quiet weeks only cool a pact; calls turned down or left unanswered sour it.', x + 10, w - 20, DIM, 4, 'SHARE A RUN', () => h.open({k: 'waitroom', prev: m}), 'waitroom', 'warmth'));
   B.push(h.tbGo(g, 'Hunts, giants and joint runs for several parties are listed in the Party Finder\'s waiting room.', x + 10, w - 20, FAINT, 4, 'THE WAITING ROOM', () => h.open({k: 'waitroom', prev: m}), 'waitroom', 'waitingRoom'));
   return B; }
+/* ASK OF THEM (iq-m5-344, 9A): what the pact's step lets the guild ask of this ally, two buttons a row; one not open
+   now drawn faint, a tap saying why */
+function askBlocks(h, g, x, w, P, B){ const G = h.guild, pact = (G.realm.together.pacts || []).find(z => z.id === P.id);
+  B.push(h.tb(g, `${tierLine(pact)} ASK OF THEM:`, x + 17, w - 30, tierOf(pact) ? DIM : AMBER, 2, 'askTier'));
+  const A = asksFor(G, P.id).filter(a => tierOf(pact) && ['friendly', 'warm', 'sworn'].indexOf(a.tier) <= ['friendly', 'warm', 'sworn'].indexOf(tierOf(pact)));
+  for (let i = 0; i < A.length; i += 2){ const row = A.slice(i, i + 2);
+    B.push({h: 24, draw: by => { const bw = Math.floor((w - 40)/2); row.forEach((a, j) => btn(h, g, x + 17 + j*(bw + 6), by, bw, a.button, () => { if (a.why){ say(h, a.why); return; } act(h, askAlly(G, P.id, a.k), `${P.name} agree.`); }, a.why ? FAINT : GOLD, 'allyAsks')); }}); } }
 function coalBlocks(h, g, x, w, V){
   const G = h.guild, B = [];
   if (!V.coal){ B.push(h.tb(g, 'From rank A the guild\'s allies, and guilds Friendly by a good margin, will ride with the warband on a guild that counts the «G» its Nemesis. Two coalition wins break the feud.', x + 10, w - 20, DIM, 4, 'coalition')); return B; }
@@ -162,7 +171,8 @@ function callCard(h, g, x, w, m){
   B.push(head(h, g, x, w, r.name.toUpperCase(), r.tip));
   if (r.kind === 'call'){ const {C, W} = r.ref; if (W) B.push(h.tb(g, W.text, x + 10, w - 20, CREAM, 4, r.tip));
     if (C.open) B.push(h.tb(g, `${C.name} are no ally of the «G»: answering warms their standing a little; letting it pass costs nothing.`, x + 10, w - 20, FAINT, 4, 'openCall'));
-    two(['ANSWER THE CALL', () => done(answerCall(G, C.n, true), 'The Company will go.'), GOLD], ['NOT THIS TIME', () => done(answerCall(G, C.n, false), 'The call is declined.'), DIM]); }
+    if (isAsk(C)) two(['SAY YES', () => done(answerCall(G, C.n, true), 'Agreed.'), GOLD, 'allyAsks'], ['NOT THIS TIME', () => done(answerCall(G, C.n, false), 'Not this time.'), DIM, 'allyAsks']);
+    else two(['ANSWER THE CALL', () => done(answerCall(G, C.n, true), 'The Company will go.'), GOLD], ['NOT THIS TIME', () => done(answerCall(G, C.n, false), 'The call is declined.'), DIM]); }
   else if (r.ref.L){ const L = r.ref.L; B.push(listingBlock(h, g, x, w, L)); }
   else if (r.kind === 'rift' && r.ref.s){ const s = r.ref.s, RL = riftLines(G, s);
     if (RL){ B.push(h.tb(g, `${RL.when} ${RL.pays}`, x + 10, w - 20, CREAM, 4, 'rift')); for (const c of RL.conds) B.push(h.tb(g, `${c.name}${c.what ? `: ${c.what}` : ''}`, x + 10, w - 20, DIM, 2, 'rift')); }
@@ -192,15 +202,15 @@ const busy = h => { const G = h.guild, R = G && G.realm; if (!R || h.catchUp || 
   return !!((R.campAsk && !R.campAsk.answer) || (R.seatAsk && !R.seatAsk.answer) || (R.epics && R.epics.ask && !R.epics.ask.answer) || questAsk(G) || askWords(G) || giantWords(G) || (R.war && R.war.ask)); };
 export function togetherGeom(h, W, y){ if (busy(h)) return null; const G = h.guild, O = offerWords(G), C = O || callsMode(G) === 'steward' ? null : callWords(G, {ally: true});      /* (under THE STEWARD'S CALL he answers it himself within the hour, iq-m5-337a) */ if (!O && !C) return null;
   const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), L = wrap(O ? O.text + (O.full ? ` The guild holds ${TOG.max} pacts: end one on ALLIES first.` : '') : C.text, w - 20);
-  const rows = O ? [['SWEAR THE PACT', true, !O.full], ['NOT NOW', false, true]] : [['ANSWER THE CALL', true, true], ['NOT THIS TIME', false, true]];
-  const ch = 18 + L.length*10 + 4 + rows.length*26 + 4; return {x, y, w, L, rows, ch, h: ch + 10, O, C, title: O ? O.title : C.title}; }
+  const ask = !O && isAsk(C.C), rows = O ? [['SWEAR THE PACT', true, !O.full], ['NOT NOW', false, true]] : [[ask ? 'SAY YES' : 'ANSWER THE CALL', true, true], ['NOT THIS TIME', false, true]];
+  const ch = 18 + L.length*10 + 4 + rows.length*26 + 4; return {x, y, w, L, rows, ch, h: ch + 10, O, C, ask, title: O ? O.title : C.title}; }
 export function togetherCard(h, g, W, H, y){ const Q = togetherGeom(h, W, y); if (!Q) return y; const {x, w, L, rows, ch} = Q, G = h.guild; h.deciding = true;
   panel(g, x, y + 8, w, ch, Q.title); L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
-  h.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}, tip: Q.O ? 'pactOffer' : 'allyCall'});
+  h.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}, tip: Q.O ? 'pactOffer' : Q.ask ? 'allyAsks' : 'allyCall'});
   let by = y + 18 + L.length*10 + 4;
   for (const [t, yes, ok] of rows){ nine(g, 'plate', x + 10, by, w - 20, 16, 4); T(g, t, x + w/2, by + 5, ok ? (yes ? GOLD : CREAM) : FAINT, 'center');
-    if (ok) h.hits.unshift({x: x + 8, y: by - 5, w: w - 16, h: 26, tip: Q.O ? 'pactOffer' : 'allyCall', fn: () => { const why = Q.O ? answerPact(G, yes) : answerCall(G, Q.C.C.n, yes);
-      say(h, why || (Q.O ? (yes ? 'The pact is sworn.' : 'The offer is declined for now.') : (yes ? 'The Company will go.' : 'The call is declined.'))); h.onGuild && h.onGuild(); }});
+    if (ok) h.hits.unshift({x: x + 8, y: by - 5, w: w - 16, h: 26, tip: Q.O ? 'pactOffer' : Q.ask ? 'allyAsks' : 'allyCall', fn: () => { const why = Q.O ? answerPact(G, yes) : answerCall(G, Q.C.C.n, yes);
+      say(h, why || (Q.O ? (yes ? 'The pact is sworn.' : 'The offer is declined for now.') : (Q.ask ? (yes ? 'Agreed.' : 'Not this time.') : yes ? 'The Company will go.' : 'The call is declined.'))); h.onGuild && h.onGuild(); }});
     by += 26; }
   return y + 8 + ch; }
 export { WARM_WORD, siteById };
