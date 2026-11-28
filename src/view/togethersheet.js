@@ -15,7 +15,7 @@ import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
 import { togetherView, answerPact, endPact, offerWords, callWords, answerCall, TOG, WARM_WORD } from '../sim/together.js';
-import { roomView, hostJoint, jointSites, partnerFor, joinWithCompany, sendSquad, sendHeroes, roomOpen, invite, leaveListing, setOut } from '../sim/waitroom.js';
+import { roomView, hostJoint, jointSites, partnerFor, joinWithCompany, pledgeCompany, sendSquad, sendHeroes, roomOpen, invite, leaveListing, setOut } from '../sim/waitroom.js';
 import { launchRaid } from '../sim/warband.js';
 import { askWords, giantWords } from '../sim/beasts.js';
 import { questAsk } from '../sim/questlog.js';
@@ -116,9 +116,10 @@ function listingBlock(h, g, x, w, L){ const G = h.guild; { const lobby = L.lobby
     const top = wrap(`${L.title} (Grade ${ROMAN[L.grade] || L.grade})${L.k === 'joint' ? '' : `, at ${L.place}`}. Hosted by ${L.hostName}${L.ours ? '' : L.ally ? ', an ally' : L.stand ? ` (${L.stand})` : ''}.`, w - 30);
     const cnt = L.hours == null ? 'Sets out when the Company is there' : countWord(L.mins != null ? L.mins : L.hours*60, L.going);
     const rows = lobby.map(p => lobbyRow(L, p, w)), rowsH = rows.reduce((a, r) => a + (r.top.length + r.names.length)*10 + 3, 0);
-    const sq0 = !L.ours && L.squads.length ? L.squads[0] : null, roomL = wrap(`Room for ${L.room} more.${sq0 && sq0.way ? ` ${sq0.name} could ride ${sq0.way}, there in about ${Math.max(1, Math.round((sq0.arrive - (G.clock || 0))/HOUR))} h.` : ''}`, w - 30), why = !L.ours && !L.company && L.companyWhy ? wrap(L.companyWhy, w - 30) : [];
+    const sq0 = !L.ours && L.squads.length ? L.squads[0] : null, roomL = wrap(`Room for ${L.room} more.${sq0 && sq0.way ? ` ${sq0.name} could ride ${sq0.way}, there in about ${Math.max(1, Math.round((sq0.arrive - (G.clock || 0))/HOUR))} h.` : ''}`, w - 30), why = !L.ours && !L.company && L.companyWhy ? wrap(L.pledge ? 'The Company joins this as soon as it is at rest, if it can still be there in time.' : L.canPledge ? 'The Company is busy: JOIN WHEN FREE and it joins as soon as it is at rest.' : L.companyWhy, w - 30) : [];
     const RS = Math.max(24, h.thumb ? h.thumb() : 24), acts = [];
-    if (!L.ours && !L.company) acts.push(['JOIN WITH THE COMPANY', () => act(h, joinWithCompany(G, L.n), 'The Company will join it.'), L.companyWhy ? FAINT : GOLD]);
+    if (!L.ours && !L.company && (L.pledge || L.canPledge)) acts.push(L.pledge ? ['DON\'T JOIN', () => act(h, pledgeCompany(G, L.n, false), 'The Company will not join it.'), DIM, 'roomPledge'] : ['JOIN WHEN FREE', () => act(h, pledgeCompany(G, L.n), 'The Company joins once at rest.'), GOLD, 'roomPledge']);
+    else if (!L.ours && !L.company) acts.push(['JOIN WITH THE COMPANY', () => act(h, joinWithCompany(G, L.n), 'The Company will join it.'), L.companyWhy ? FAINT : GOLD]);
     if (!L.ours && L.squads.length){ const sq = L.squads[0]; acts.push([`SEND ${sq.name.toUpperCase()}`, () => act(h, sendSquad(G, L.n, sq.id), `${sq.name} ride out.`), GOLD, 'roomHunt', 'SEND A SQUAD']); }
     if (!L.ours && L.sendable.length){ const go = L.k === 'joint' ? L.sendable.slice(0, 1) : L.sendable.slice(0, 2), lb = `SEND ${go.join(' AND ').toUpperCase()}`; acts.push([lb, () => act(h, sendHeroes(G, L.n, go), `${go.join(' and ')} set${go.length > 1 ? '' : 's'} out.`), GOLD, null, 'SEND HEROES']); }
     if (L.invite && L.invite.length){ const c = L.invite[0]; acts.push([`INVITE ${c.name.toUpperCase()}`, () => act(h, invite(G, L.n, c.id), `${c.name} will come.`), GOLD, 'roomInvite', 'INVITE A GUILD']); }
