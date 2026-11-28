@@ -26,3 +26,8 @@ export function fxGovern(g, fighting){
   if (!fighting){ FXB.base = FXB.base == null ? m : FXB.base*.8 + m*.2; FXB.damp = Math.min(1, FXB.damp + .1); return; }
   const over = FXB.base == null ? 0 : m - FXB.base; FXB.last = over;
   if (over > FXB.jump){ FXB.damp = Math.max(.3, FXB.damp*.6); FXB.clipped++; } else if (over < FXB.jump*.5) FXB.damp = Math.min(1, FXB.damp + .05); }
+/* the one shake budget (iq-m5-342, fights with weight): every small shake of the world (a grand cast's, view/stature.js;
+   a master or lieutenant falling, view/world.js) asks here first: two pixels at most, and a new one only FXB.shakeGap
+   seconds after the last began, so the screen never judders through a busy fight */
+FXB.shakePx = 2; FXB.shakeGap = .5; FXB.shakeAt = -9; FXB.shakes = 0;
+export function takeShake(now, px){ if (!(px > 0) || now - FXB.shakeAt < FXB.shakeGap && now >= FXB.shakeAt) return 0; FXB.shakeAt = now; FXB.shakes++; return Math.min(px, FXB.shakePx*FXB.damp + .5 | 0 || 1); }

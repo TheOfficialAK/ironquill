@@ -665,7 +665,7 @@ const HOW = {
   urgent: 'Make the site the Company\'s next stop before the time runs out.',
   rumours: 'Heard in towns and on the road. The Map Room charts the site, and the right rank opens it.',
   skillBook: 'Found in dungeons (where champions or named monsters fall, and in caches), sold now and then at a library, or given in towns. It goes to a hero by itself.',
-  treasureRoom: 'Build it and raise it from TREASURE ROOM on the HALL card: five levels, for gold and materials. Its chamber below shows what it truly holds: the reserve\'s sealed coffers, the open gold, the locked pieces.',
+  treasureRoom: 'Build it and raise it from TREASURE ROOM on the HALL card: five levels, for gold and materials. Its chamber below shows what it truly holds: the reserve\'s sealed coffers, the open gold, the locked pieces; once the pallets are full the gold is cast in bars, and the finest pieces after the treasure house\'s own stand on racks, dummies and plinths behind the great vault door.',
   defence: 'Raise the treasure room, put guards on post and keep spirits high.',
   homeAdvantage: 'More guards on post, good spirits, the Drowned Bell on a podium and House Morrandt\'s ward raise it.',
   safeGold: 'Raise the treasure room: each level keeps more gold safe.',

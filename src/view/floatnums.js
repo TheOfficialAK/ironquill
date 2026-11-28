@@ -12,7 +12,10 @@
      than 1. (The word IMMUNE was written for it long ago but never reached: its 0 was drawn first.)
    - At most NUMS.cap numbers in the air: past it the faintest and oldest give way.
    Every colour keeps its meaning (world.js draws them: red on the Company, white on foes, gold on a critical blow, green
-   for healing, life drawn back in its own look's colour). The sim and its events are never touched. View only. */
+   for healing, life drawn back in its own look's colour). The sim and its events are never touched. View only.
+   Fights with weight (iq-m5-342, the user's 16A): a number is drawn only for a big hit, a critical blow, a skill's blow
+   or a kill; every other blow lands as its flash, spark and recoil alone (view/weight.js). A quiet number is still kept
+   and summed (m.quiet): a flurry of small blows that adds up to a big hit, or ends in a kill, is drawn then. */
 export const NUMS = {merge: .45, span: 1.1, small: .05, big: .15, cap: 8, word: .7, life: {small: .55, normal: .85, big: 1.2}, jitter: 12, skillNear: 2.5, skillFor: .6};
 
 /* the one hit: its target by where it landed (the event says where, not who: the nearest of its side within a pace) */
@@ -28,16 +31,18 @@ export function tierOf(raw, maxHp, crit, skill){
 export function numLook(n){ return n.tier === 'big' ? {sc: 2, a: 1} : n.tier === 'small' ? {sc: 1, a: .72} : {sc: 1, a: 1}; }
 const lifeOf = tier => NUMS.life[tier] || NUMS.life.normal;
 const isNum = m => m.dmg || m.heal;
+/* a blow's number shown at all: a big hit, a critical blow (big by tierOf), a skill's (big), or a kill */
+export const shownBlow = m => !!(m.kill || m.crit || m.tier === 'big');
 /* the cap: the faintest and oldest give way first (a cast's name, a word, a roll are never pushed out) */
 export function capNums(nums){
   let k = nums.filter(isNum).length; if (k <= NUMS.cap) return;
-  const rank = m => (m.tier === 'small' ? 0 : m.tier === 'big' ? 2 : 1);
+  const rank = m => (m.quiet ? -1 : m.tier === 'small' ? 0 : m.tier === 'big' ? 2 : 1);
   const order = nums.filter(isNum).sort((a, b) => rank(a) - rank(b) || b.t - a.t);
   for (const m of order){ if (k <= NUMS.cap) break; const i = nums.indexOf(m); if (i >= 0){ nums.splice(i, 1); k--; } } }
 /* (iq-m5-290, the visual sweep: a heal and a BLOCK risen over one hero at once were drawn one over the other) a new number
    or word over a target where another young one is still rising starts a line lower (clear of a cast's name above), so each reads */
 export const STACK = {near: .9, young: .6, step: 11, big: 20};
-export function stackUp(nums, m){ let low = null; for (const o of nums){ if (o === m || o.t > STACK.young || !(o.dmg || o.heal || o.wordOf) || (o.heal && m.heal)) continue;      /* (numbers and words only: a cast's name keeps its own place above) */
+export function stackUp(nums, m){ let low = null; for (const o of nums){ if (o === m || o.quiet || o.t > STACK.young || !(o.dmg || o.heal || o.wordOf) || (o.heal && m.heal)) continue;      /* (numbers and words only: a cast's name keeps its own place above) */
     if ((m.uid != null && o.uid === m.uid) || Math.abs(o.x - m.x) + Math.abs(o.y - m.y) < STACK.near){ const d = (o.dy || 0) - (m.tier === 'big' ? STACK.big : STACK.step); low = low == null ? d : Math.min(low, d); } }
   if (low != null && low < (m.dy || 0)) m.dy = low; return m; }
 /* a word over a target (IMMUNE, DODGED, BLOCK), once a moment there; BLOCK keeps its side's colour as before (team) */
@@ -45,7 +50,7 @@ function wordAt(nums, e, u, text, team){
   if (nums.some(m => m.wordOf === text && (u ? m.uid === u.id : Math.abs(m.x - e.x) + Math.abs(m.y - e.y) < .9) && m.t < NUMS.word)) return;
   nums.push(stackUp(nums, {x: e.x, y: e.y, t: 0, n: text, blocked: true, wordOf: text, team, uid: u ? u.id : null, dx: (Math.random() - .5)*8, dy: 4})); }
 /* a 'dmg' event into the world's numbers (view/world.js ingest); skill: the blow lands where a skill was just cast */
-export function dmgNum(nums, e, run, skill){
+export function dmgNum(nums, e, run, skill, kill){
   const u = unitAt(run, e);
   if (e.immune) return wordAt(nums, e, u, 'IMMUNE');
   if (e.image) return wordAt(nums, e, u, 'DODGED');
@@ -53,10 +58,10 @@ export function dmgNum(nums, e, run, skill){
   if (e.blocked) return wordAt(nums, e, u, 'BLOCK', e.team);      // (a blocked blow has always read BLOCK, not its number)
   const v = e.n*(run.ns || 1), max = u ? u.maxHp : 0;
   const q = u ? nums.find(m => m.dmg && m.uid === u.id && m.team === e.team && m.t - m.lastT < NUMS.merge && m.t < NUMS.span) : null;
-  if (q){ q.raw += e.n; q.sum += v; q.n = Math.max(1, Math.round(q.sum)); q.crit = q.crit || !!e.crit; q.skill = q.skill || !!skill; q.tier = tierOf(q.raw, max, q.crit, q.skill); q.lastT = q.t; q.life = Math.max(q.life, q.t + lifeOf(q.tier)); return q; }
+  if (q){ q.raw += e.n; q.sum += v; q.n = Math.max(1, Math.round(q.sum)); q.crit = q.crit || !!e.crit; q.skill = q.skill || !!skill; q.tier = tierOf(q.raw, max, q.crit, q.skill); q.kill = q.kill || !!kill; q.lastT = q.t; q.life = Math.max(q.life, q.t + lifeOf(q.tier)); if (q.quiet && shownBlow(q)){ q.quiet = false; q.t = Math.min(q.t, .1); q.lastT = q.t; q.life = q.t + lifeOf(q.tier); } return q; }
   const tier = tierOf(e.n, max, e.crit, skill), m = {x: e.x, y: e.y, t: 0, lastT: 0, n: Math.max(1, Math.round(v)), raw: e.n, sum: v, dmg: true, crit: !!e.crit, skill: !!skill, team: e.team, kind: e.kind, tier,
-    uid: u ? u.id : null, id: u ? u.id : undefined, foe: e.team === 1, follow: !!u, dx: (Math.random() - .5)*NUMS.jitter, dy: Math.random()*6, life: lifeOf(tier)};
-  nums.push(stackUp(nums, m)); capNums(nums); return m; }
+    uid: u ? u.id : null, id: u ? u.id : undefined, foe: e.team === 1, follow: !!u, dx: (Math.random() - .5)*NUMS.jitter, dy: Math.random()*6, life: lifeOf(tier), kill: !!kill};
+  m.quiet = !shownBlow(m); nums.push(stackUp(nums, m)); capNums(nums); return m; }
 /* a heal into the numbers (view/foefx.js foeIngest): the same target, or friends standing close, summed while it rises */
 export function healNum(nums, e, run, o){
   const v = e.n*(run.ns || 1); if (!(v >= .5)) return null;      // (never a +0)

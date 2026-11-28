@@ -32,7 +32,7 @@ const STATS_K = ['str', 'dex', 'int', 'wil', 'vit'];
 import { seasonAt } from './calendar.js';
 import { BEDS, LODGINGS } from './hall.js';
 import { hallCondition, hallStage } from './hallstage.js';
-import { fillWord } from './vaultfill.js';      // the treasure room by what it holds (iq-m5-311)
+import { fillWord, vaultFill } from './vaultfill.js';      // the treasure room by what it holds (iq-m5-311)
 import { freshBacks } from './backs.js';
 import { SETS as ITEM_SETS } from './setdata.js';
 import { typesOf, pathOf, TYPES as HERO_TYPES, PATH_NAME } from './types.js';      // the five types of hero (iq-m5-302)
@@ -411,6 +411,17 @@ export const TOPICS = [
       'raided|grim|Short. I know to the coin how short.', 'raided|tense|The coffers held. The open gold didn\'t.', 'locked|Every slot locked. Choose what matters before the next raid.'),
     folk: L('full|They say the «G» keep their gold in heaps. Heaps, like hay.', 'raided|I heard the «G» were raided. Coins on the road out of their gate, someone said.'),
     keeper: L('full|The «G» pay on the nail these days. Their vault must be groaning.')},
+  /* the treasure room as a grand vault (iq-m5-342, view/vaultdress.js): the gold cast in bars and stacked once the pallets
+     are full, the great round door stood open in the antechamber, the finest pieces on show below */
+  {id: 'vault_grand', feat: ['iq-m5-342'], where: 'hall', w: .6,
+    live: g => { const F = vaultFill(g); if (F.t < 1 || F.raided) return null; return F.t >= 2 && F.f > 2**((6 + 4*F.t)/3) + 2 ? {k: 'bars'} : {k: 'door'}; },
+    say: L('bars|proud|They\'ve started casting it into bars down there. The pallets ran out of room.', 'bars|wry|Stacked like bricks, the gold. I keep wanting to build something with it.', 'bars|Go and look at the bars once. Then try telling me we\'re a small guild.',
+      'door|The great door stood open again this morning. You could drive a cart through it.', 'door|wry|I counted the bolts on the vault door. Lost count at the second ring.', 'door|proud|That door was made for a king\'s treasure. Now it keeps ours.'),
+    ex: L(['bars|Why cast it into bars at all?', 'Coin rolls. Bars stack. And they count quicker.'], ['door|Does anyone ever shut the great door?', 'Every night. It takes two of the household and a lot of swearing.'],
+      ['bars|Whose is the harness on the dummy below?', 'Nobody\'s yet. It\'s waiting for someone good enough.']),
+    house: L('bars|The quartermaster wants the bars stacked crosswise. Says it shows the stamps.', 'door|Oil for the vault door\'s hinge again. It groans like an old bear.'),
+    qm: L('bars|Every bar stamped and every stamp in the book.', 'bars|wry|The pallets gave up. The bars don\'t complain.', 'door|The door\'s open while I count. Shut when I\'m done. That\'s the rule.'),
+    folk: L('bars|They say the «G» have gold in bars now, stacked to the knee.')},
   /* tomes and deeds (iq-m5-312, the book under COLLECTIONS, sim/tomebook.js): a mastery tome found, a tome read, a tome
      left waiting on the archive shelf for someone to reach its level, a deed of legend done; never the skill's name */
   {id: 'tome_deed', feat: ['iq-m5-312'], where: 'town,hall,camp', w: 1,
@@ -1477,6 +1488,7 @@ export const FEATURES = {
   'iq-m5-285': {what: 'the camp struck before the Company sets out: a word as they start to pack', leave: true},
   'iq-m5-310cg': {what: 'the collections catching up with M6: a great beast\'s curio or relic carried home, a beast\'s head won back off a rival\'s wall, a deed of War, Beasts or Together; and the Rifts and the mythic grades (CG2): a Rift\'s relic or curio, a hardest Rift\'s heart-shard, a legendary skill learned past Grade VIII, a deed of the Rifts', topics: ['coll_find', 'coll_rift']},
   'iq-m5-311': {what: 'the treasure room by what it holds: the open gold heaped high, the room near bare, a raid just carried off its share, every lock slot holding a piece; the quartermaster at his strongbox', topics: ['vault_fill']},
+  'iq-m5-342': {what: 'the treasure room as a grand vault: the gold cast in bars once the pallets are full, the great door stood open, the finest pieces on show below', topics: ['vault_grand']},
   'iq-m5-312': {what: 'tomes and deeds: a mastery tome found, read, or waiting on the archive shelf, and a deed of legend done', topics: ['tome_deed']},
   'iq-m5-289a': {what: 'healing, wards and songs that reach a friendly party fighting beside the Company, and their healers helping ours; a scouted raid met at the gate', battle: ['friendHeal', 'friendThanks'], raid: ['turnout', 'hold', 'rear', 'back']},
   'iq-m5-309': {what: 'the south filled: a city\'s own way into its dungeons (Highmoor\'s and Saltmere\'s), gone down and come up by; sights by the roads the Company stops at, and the hamlets of Stoneacre, Kellbridge, Saltcote, Hythe Cross, Westmarch End and Withy Holme', topics: ['city_way', 'sight', 'hamlet']}
@@ -1516,7 +1528,7 @@ export const SAMPLES = {
   epic_ask: [{}], epic_on: [{low: 'the light'}, {low: null}], epic_done: [{}],
   tenant_news: [{site: 'the Sunken Crypt', k: 'wrong'}, {site: 'the Sunken Crypt', k: 'heard'}],
   road_tale: ['bandits', 'bridge', 'quick'].flatMap(kind => ['true', 'false', 'heard'].map(k => ({road: 'the road north-west of Greywater', k, kind}))),
-  vault_fill: ['full', 'thin', 'raided', 'locked'].map(k => ({k})), comm_deed: [{k: 'deed'}], coll_find: [{k: 'relic', beast: 'the Rimehorn'}, {k: 'curio', beast: 'the Thornback'}, {k: 'head', beast: 'Greymaw'}, {k: 'deed'}], coll_rift: [{k: 'relic', rift: 'the Violet Rift'}, {k: 'curio', rift: 'the Violet Rift'}, {k: 'heart', rift: 'the Violet Rift'}, {k: 'skill'}, {k: 'deed'}],
+  vault_fill: ['full', 'thin', 'raided', 'locked'].map(k => ({k})), vault_grand: [{k: 'bars'}, {k: 'door'}], comm_deed: [{k: 'deed'}], coll_find: [{k: 'relic', beast: 'the Rimehorn'}, {k: 'curio', beast: 'the Thornback'}, {k: 'head', beast: 'Greymaw'}, {k: 'deed'}], coll_rift: [{k: 'relic', rift: 'the Violet Rift'}, {k: 'curio', rift: 'the Violet Rift'}, {k: 'heart', rift: 'the Violet Rift'}, {k: 'skill'}, {k: 'deed'}],
   comm_deed: [{k: 'deed'}],
   tome_deed: [{k: 'found'}, {k: 'read'}, {k: 'deed'}, {k: 'shelf'}],
   yearpart: ['winter', 'thaw', 'harvest', 'summer'].map(k => ({k})), themed: [{k: 'on'}, {k: 'got'}], stats: ['str', 'dex', 'int', 'wil', 'vit'].map(k => ({k, mate: 'Wren'})), loyal: ['ask', 'word', 'raise', 'no'].map(k => ({k, mate: 'Halvard'})), mythic: [{k: 'nine'}, {k: 'ten'}], adapt: [{k: 'up', fam: 'undead', more: 'archers'}, {k: 'fade', fam: 'undead', more: 'archers'}], graid: ['set', 'won', 'shut', 'lost'].map(k => ({k, ward: 'the Deep Wards of Miller\'s Barrow', with: 'the Gilded Horn and the Brass Owls'})),

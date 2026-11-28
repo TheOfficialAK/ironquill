@@ -22,6 +22,7 @@ import { backLayers } from './backs.js';
 import { DEPTH, lit } from '../gfx/depth.js';
 import { PixelLru } from '../gfx/lru.js';
 import { BUILDS } from './herolook.js';
+import { takeSwingDelay, blowLook } from './weight.js';      /* fights with weight: the blow's recoil, stagger and slide, trading blows in turn (iq-m5-342) */
 import { PROP, squatY, FAMILY, familyOf, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK } from './rigdata.js';
 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
@@ -446,7 +447,7 @@ const ease = k => k < 0 ? 0 : k > 1 ? 1 : k*k*(3 - 2*k);
 function stateOf(e, now){
   let s = ST.get(e); if (!s){ s = {atk: -9, cast: -9, hit: -9, down: e.downed ? -9 : null, upT: -9, n: 0, ph: (hashId(e.id) % 997)/997*6.3, view: 'front', viewT: 0, land: -9, z: 0, pa: 0, pc: 0, ph2: 0, ph3: 0, bash: 0}; ST.set(e, s); }
   const A = e.anim || {};
-  if ((A.atk || 0) > s.pa + .05){ s.atk = now; s.n++; s.bashNow = e.bashCD != null && e.bashCD > s.bash + 1; } s.pa = A.atk || 0; if (e.bashCD != null) s.bash = e.bashCD;
+  if ((A.atk || 0) > s.pa + .05){ s.atk = now + takeSwingDelay(e); s.n++; s.bashNow = e.bashCD != null && e.bashCD > s.bash + 1; } s.pa = A.atk || 0; if (e.bashCD != null) s.bash = e.bashCD;
   if ((A.cast || 0) > s.pc + .05){ s.cast = now; s.castDur = Math.max(.4, Math.min(1.2, A.cast)); } s.pc = A.cast || 0;
   if ((A.hit || 0) > s.ph2 + .03) s.hit = now; s.ph2 = A.hit || 0;
   if (e.downed && s.down == null) s.down = now; if (!e.downed && s.down != null){ s.down = null; s.upT = now; }
@@ -513,6 +514,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     if (e.leapZ > 0){ P = Object.assign({}, CYCLES[s.zUp && e.leapZ < .3 ? 'crouch' : 'tuck'][0]); pk = s.zUp && e.leapZ < .3 ? 'crouch' : 'tuck'; if (pk === 'tuck') P.air = 1; }
     else if (ak >= 0 && ak < 1){ const st = s.bashNow ? 'bash' : e.gear && e.gear.offhand && PAIRED[e.gear.offhand.kind] && s.n % 2 === 0 ? 'dual' : style, i = Math.min(ATK_FRAMES - 1, Math.floor(ak*ATK_FRAMES));
       P = atPose(ATTACKS[st] || ATTACKS.slash, (i + .5)/ATK_FRAMES); pk = 'a' + st + i; if (P.sq){ sq = P.sq; } }
+    else if (ak < 0 && s.atk - now < .3 && WINDUP[s.bashNow ? 'slash' : style]){ const ws = s.bashNow ? 'slash' : style; P = mulPose(WINDUP[ws], 1); pk = 'w' + ws + 1; }      /* (its swing waits a beat on the other's: held drawn back, view/weight.js, iq-m5-342) */
     else if (ck >= 0 && ck < 1){ const i = Math.min(ATK_FRAMES - 1, Math.floor(ck*ATK_FRAMES)); P = atPose(ATTACKS[cstyle] || ATTACKS.cast, (i + .5)/ATK_FRAMES); pk = 'c' + cstyle + i; }
     else if (e.cast && e.cast.dur){ const k = Math.max(0, Math.min(1, 1 - e.cast.t/e.cast.dur)), i = Math.min(3, Math.floor(k*4)); P = mulPose(WINDUP.over, ease((i + 1)/4)); P.up = 1; pk = 'tw' + i; }      // a boss's telegraph: drawn back and rising for the whole cast
     else if (o.fight && e.target && e.cd > 0 && e.cd < .22*tempo*FIGHT_SLOW && WINDUP[style]){ const i = e.cd < .11*tempo*FIGHT_SLOW ? 1 : 0; P = mulPose(WINDUP[style], i ? 1 : .5); pk = 'w' + style + i; }
@@ -526,14 +528,17 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     if (s.land > 0 && now - s.land < .22){ const k = (now - s.land)/.22; sq = [1 + .14*(1 - k), 1 - .16*(1 - k)]; }
   }
   // a blow taken: knocked back a pixel and squashed for a moment
-  const hk = (now - s.hit)/.26; let kx = 0; if (hk >= 0 && hk < 1 && !e.downed){ const f = Math.sin(hk*Math.PI); sq = [1 + .08*f, 1 - .1*f]; kx = -Math.round(f*1.6)*fc; }
+  // (iq-m5-342: away from the one who struck it, a heavy blow staggering it and sliding it back a few pixels, view/weight.js)
+  const BL = blowLook(e, now, fc); let kx = 0, ky = 0;
+  if (BL){ if (!e.downed){ kx = BL.kx; ky = BL.ky; if (BL.sq) sq = BL.sq; } }
+  else { const hk = (now - s.hit)/.26; if (hk >= 0 && hk < 1 && !e.downed){ const f = Math.sin(hk*Math.PI); sq = [1 + .08*f, 1 - .1*f]; kx = -Math.round(f*1.6)*fc; } }
   // downed: the fall over a third of a second with a bounce, then lying; getting up again
   if (e.downed){ const k = s.down < 0 ? 1 : Math.min(1, (now - s.down)/.36); rot = -Math.PI/2*fc*(k < .8 ? ease(k/.8) : 1 - Math.sin((k - .8)/.2*Math.PI)*.06); P = {}; pk = 'down'; view = 'front'; }
   else if (now - s.upT < .5){ const k = (now - s.upT)/.5; if (k < .5) rot = -Math.PI/2*fc*(1 - ease(k/.5))*.7; P = Object.assign({}, CYCLES.kneel[0]); pk = 'getup'; }
   const fk = L.id + view + (flip ? 'f' : '') + (pk || 'x'), f0 = s.fk === fk && live(s.f) ? s.f : frame(L, view, flip, pk || 'x', P, now), f = f0 || (s.fL === L && s.fFlip === flip && live(s.f) ? s.f : null); if (!f) return null; if (f0){ s.fk = fk; s.f = f; s.fL = L; s.fFlip = flip; }      // (while a new pose waits for its turn to be painted, the last one is shown)      // (the same frame as last time: no lookup)
   // the shadows each layer throws (as gfx/draw.js spr), then the frame
   if (DEPTH.on && !e.downed){ const SH = shadowOf(L, flip, layers, now); if (SH) g.drawImage(SH.c, Math.round(x + SH.x*sc), Math.round((o.gy != null ? o.gy : y) + SH.y*sc), SH.c.width*sc, SH.c.height*sc); }
-  const ox = Math.round(x + kx), oy = Math.round(y);
+  const ox = Math.round(x + kx), oy = Math.round(y + ky);
   // the legs apart (iq-m5-154): each foot where the ground says, a pixel at a time: on the ground it keeps its place on
   // the screen while the body passes over it (x + its offset, rounded once); lifted and swung forward in between
   let LG = null; if (SD && P.nolegs){ const g0 = R(P.g), st = Math.max(0, -g0[1]), sgn = flip ? -1 : 1;
