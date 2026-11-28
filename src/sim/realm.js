@@ -77,7 +77,7 @@ export const GRAND_BOSS = [1, 1.1, 1.14];
 export const GRADES = [null,
   {n: 1, lv: [1, 10],   floors: 2, final: 'gravecaller', deathmark: false, best: 'rar', rank: 'F', map: 0, bossF: 1.2, gold: 1.5},
   {n: 2, lv: [10, 20],  floors: 3, final: 'sentinel',    deathmark: false, best: 'epi', rank: 'E', map: 0, bossF: .78, gold: 1.5},
-  {n: 3, lv: [20, 30],  floors: 4, final: 'boss',        deathmark: true,  best: 'epi', rank: 'D', map: 1, bossF: .75, gold: 1.65},
+  {n: 3, lv: [20, 30],  floors: 4, final: 'boss',        deathmark: true,  best: 'epi', rank: 'D', map: 1, bossF: .75, gold: 1.9},
   {n: 4, lv: [30, 40],  floors: 4, final: 'boss',        deathmark: true,  best: 'leg', rank: 'C', map: 1, bossF: .8, gold: 1.6},
   {n: 5, lv: [40, 55],  floors: 6, final: 'boss',        deathmark: true,  best: 'leg', rank: 'B', map: 2, bossF: .76, gold: 1.4},
   {n: 6, lv: [55, 70],  floors: 6, final: 'boss',        deathmark: true,  best: 'leg', rank: 'A', map: 2, bossF: .74, gold: 1.25},
@@ -111,7 +111,8 @@ export { RANKS, rankIndex };
    later, rank S some 4,000 days after it), so a contract from Grade V up is worth more: `high` by grade, monotone with the
    grade (V 29.7, VI 32.8, VII 35.1, VIII 39.4 against g^1.62's 13.5, 18.2, 23.4, 29.2), the thresholds unchanged;
    Grades I to IV untouched, so the first 500 days do not move (Grade V opens at rank B) */
-export const RENOWN_TUNE = {exp: 1.62, high: {5: 2.2, 6: 1.8, 7: 1.5, 8: 1.35, 9: 1.25, 10: 1.15}};      // (IX and X, M6.5: a little above VIII, under the same caps)
+/* Grade III pays 15% more (the user, 29 Nov: its masters were made harder in iq-m5-338, so a win is worth more) */
+export const RENOWN_TUNE = {exp: 1.62, high: {3: 1.15, 5: 2.2, 6: 1.8, 7: 1.5, 8: 1.35, 9: 1.25, 10: 1.15}};      // (IX and X, M6.5: a little above VIII, under the same caps)
 export function renownFor(site, R, first){
   const g = site.grade; let n = 0;
   const G2 = Math.pow(g, RENOWN_TUNE.exp);

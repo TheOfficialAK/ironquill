@@ -34,13 +34,15 @@ export const DAYS = {
   // the household: up first (the novices and grooms earliest), a short break in the afternoon, the evening their own
   early:   [[21.5, 5.5, SLEEP], [5.5, 6, WAKE], [6, 7, WORK], [7, 7.75, MEAL, 'breakfast'], [7.75, 12.2, WORK], [12.2, 13.2, MEAL, 'lunch'], [13.2, 15, WORK], [15, 15.8, FREE], [15.8, 18.5, WORK], [18.5, 19.5, MEAL, 'dinner'], [19.5, 21.5, FREE]],
   helper:  [[21.75, 6, SLEEP], [6, 6.5, WAKE], [6.5, 7, WORK], [7, 7.75, MEAL, 'breakfast'], [7.75, 12.2, WORK], [12.2, 13.2, MEAL, 'lunch'], [13.2, 15.3, WORK], [15.3, 16.1, FREE], [16.1, 18.5, WORK], [18.5, 19.5, MEAL, 'dinner'], [19.5, 21.75, FREE]],
-  // the gate wardens keep the gate in two watches, one covering the other's dinner; it is shut from dark to dawn
-  warden1: [[21.5, 5, SLEEP], [5, 5.5, WAKE], [5.5, 6.2, MEAL, 'breakfast'], [6.2, 14, WORK], [14, 15, MEAL, 'lunch'], [15, 18.5, FREE], [18.5, 19.5, MEAL, 'dinner'], [19.5, 20.2, WORK], [20.2, 21.5, FREE]],
+  // the gate wardens keep the gate in two watches, day and night (the user, 28 Nov: "where are the guards! they are all
+  // asleep!!?"): the day warden from dawn to dusk, covering the night warden's dinner; the night warden from dusk through
+  // to breakfast at the shut gate, asleep through the morning
+  warden1: [[21, 5, SLEEP], [5, 5.5, WAKE], [5.5, 6.2, MEAL, 'breakfast'], [6.2, 12.2, WORK], [12.2, 13.2, MEAL, 'lunch'], [13.2, 18.5, WORK], [18.5, 19.5, MEAL, 'dinner'], [19.5, 20.2, WORK], [20.2, 21, FREE]],
   // the Master Emeritus and Jasmine (iq-m5-321): an old master's easy day, the meals with the guild at the high table; Jovane a
   // toddler's: to bed early, a nap after lunch, the rest of her waking day at play
   family:  [[22, 6.75, SLEEP], [6.75, 7.25, WAKE], [7.25, 8, MEAL, 'breakfast'], [8, 11.8, WORK], [11.8, 13.2, MEAL, 'lunch'], [13.2, 16, WORK], [16, 18.1, FREE], [18.1, 19.5, MEAL, 'dinner'], [19.5, 22, FREE]],
   child:   [[19.75, 7, SLEEP], [7, 7.25, WAKE], [7.25, 8, MEAL, 'breakfast'], [8, 11.8, WORK], [11.8, 13.2, MEAL, 'lunch'], [13.2, 15.6, SLEEP], [15.6, 18.1, FREE], [18.1, 19.4, MEAL, 'dinner'], [19.4, 19.75, FREE]],
-  warden2: [[23, 7, SLEEP], [7, 7.4, WAKE], [7.4, 8.1, MEAL, 'breakfast'], [8.1, 12.2, FREE], [12.2, 13.2, MEAL, 'lunch'], [13.2, 14, FREE], [14, 19.5, WORK], [19.5, 20.2, MEAL, 'dinner'], [20.2, 22.5, WORK], [22.5, 23, FREE]]
+  warden2: [[7.75, 14.5, SLEEP], [14.5, 15, WAKE], [15, 18, FREE], [18, 19.5, WORK], [19.5, 20.2, MEAL, 'dinner'], [20.2, 7, WORK], [7, 7.75, MEAL, 'breakfast']]
 };
 /* which day a person has */
 const EARLY = new Set(['novice', 'groom', 'porter']);

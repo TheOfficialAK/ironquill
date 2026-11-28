@@ -579,7 +579,11 @@ export class HallMap {
   phaseOf(g, w, h){ const day = Math.floor((g.clock || 0)/DAY), hr = ((g.clock || 0) % DAY)/(DAY/24);
     const off = !w.staff && h && (h.duty === 'rest' || h.duty === 'guard');      // a hero resting, a guard off their watch: their working hours are their own
     if (!w.plan || w.planDay !== day || w.planOff !== off){ w.plan = dayPlan(w.id, dayKind(w, h), day, {free: off}); w.planDay = day; w.planOff = off; }
-    return phaseAt(w.plan, hr); }
+    const P = phaseAt(w.plan, hr);
+    /* raid scouts seen (a raid planned within the day): both gate wardens stay at the gate, asleep or not (28 Nov) */
+    if (w.staff && (w.staff.id === 's_ward1' || w.staff.id === 's_ward2') && P && P.phase === 'sleep'){ const RD = (g.realm || {}).raids || {};
+      if (RD.live || (RD.plan && (RD.plan.at - (g.clock || 0)) < DAY)) return Object.assign({}, P, {phase: 'work', alert: true}); }
+    return P; }
   /* the animals' round: the hens about their coop, the dog and the cat wandering their rooms (held still while someone
      makes a fuss of them) */
   animalJob(g, w){
@@ -717,6 +721,8 @@ export class HallMap {
        about): at their post in the gateway, hoods up and cloaks about them; only free time and outdoor chores go indoors */
     if (w.staff && (w.staff.id === 's_ward1' || w.staff.id === 's_ward2') && this.wet() >= 2 && R.gate){ if (!w.post || !this.inRoom(w.post, 'gate') || Math.random() < .15) w.post = this.spot('gate');
       return {spot: {at: w.post}, act: 'stand', pose: 'look', dur: 30, wet: true, words: 'Keeping the gate through the downpour, hood up and cloak about them.'}; }
+    if (w.staff && (w.staff.id === 's_ward1' || w.staff.id === 's_ward2') && R.gate && (hr >= 20 || hr < 6)){ if (!w.post || !this.inRoom(w.post, 'gate') || Math.random() < .15) w.post = this.spot('gate');
+      return {spot: {at: w.post}, act: 'stand', pose: 'look', dur: 30, words: 'Keeping the night watch at the shut gate, a lantern by them.'}; }      /* (the night watch, 28 Nov) */
     if (w.staff && (w.staff.id === 's_cook') && this.dinersNow().length && Math.random() < .55){ const sv = this.serveJob(w); if (sv) return sv; }      // serving at the others' meal (iq-m5-168)
     if (w.staff){ const st = w.staff, room = R[st.room] ? st.room : 'great';
       if (st.act === 'steward' && warOn(g) && Math.random() < .5){ const uj = this.useJob(w, 'maps', ['maproom'], ['wartable']); if (uj){ uj.words = 'At the war table in the War Room, the rival\'s hall in little before him.'; uj.war = true; return uj; } }      // (the War Room, iq-m5-276: planning a raid)

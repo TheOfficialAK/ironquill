@@ -35,7 +35,7 @@ const camp = hour => `const g = q.guild, D = (await import('/src/sim/realm.js'))
   const M = q.campMap; window.__shotNote = M ? JSON.stringify([...M.walkers.values()].filter(w => w.role === 'guard').map(w => [w.name, w.duty, Math.round(w.x*10)/10, Math.round(w.y*10)/10])) : '';`;
 const away = `const g = q.guild; ${WX('clear')} q.hud.modal = null; q.away(6*3600); for (let k = 0; k < 60 && !(q.hud.modal && q.hud.modal.k === 'away'); k++) await wait(500); await wait(600);`;
 const SHOTS = [
-  ['strip-hall', hall('great', 1, 11)], ['strip-realm', realm], ['strip-dungeon-long', run('gannet')], ['strip-dungeon', run('palewatch')],
+  ['strip-hall', hall('great', 1, 11)], ['warden-night', hall('warden', 1.5, 0.7)], ['strip-realm', realm], ['strip-dungeon-long', run('gannet')], ['strip-dungeon', run('palewatch')],
   ['hearth-great', hall('great', 1.3, 11)], ['hearth-great-close', hall('great', 2, 11)],
   ['hightable-dinner', hall('great', 2, 18.95, 'clear', 12, 9000)],
   ['staff-bedtime', hall('lodge', 1.4, 22.2, 'clear', 0, 9000)], ['staff-asleep', hall('lodge', 1.4, 1, 'clear', 0, 6000)],

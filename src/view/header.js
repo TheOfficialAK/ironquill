@@ -69,23 +69,25 @@ export function statusStrip(h, g, W, top, o){
   // shifted): the place and the save light on the first, the light at the right; the gold, the day, the time and the weather
   // on the second, the same on every screen. A place too long for its line wraps onto a line more, never under the light;
   // a narrow phone's clock leaves out the year, then takes a row of its own. Never off the screen
-  const PLc = wrap(place, W - 30), pn = PLc.length, pw = Math.max(0, ...PLc.map(textWidth)), gw = textWidth(gold) + 8;
-  if (8 + gw + 10 + textWidth(clock) > W - 18) clock = clockLine(G, true);
-  const cw = textWidth(clock), three = 8 + gw + 10 + cw > W - 18;
-  const PL = S.problem ? wrap(S.problem, W - 16) : [], rows = pn + (three ? 2 : 1) + PL.length, H0 = STRIP_H + (rows - 1)*10;      // (a problem in full, never cut short)
+  // (28 Nov, the user: the gold ran into the date) the gold moved up to the first line, at its right beside the save light
+  // and clear of the light's tap; the second line the day, the time and the weather alone
+  const gw = textWidth(gold) + 8, gr = W - 42, PLc = wrap(place, gr - gw - 18), pn = PLc.length, pw = Math.max(0, ...PLc.map(textWidth));
+  if (8 + textWidth(clock) > W - 16) clock = clockLine(G, true);
+  const cw = textWidth(clock), three = false;
+  const PL = S.problem ? wrap(S.problem, W - 16) : [], rows = pn + 1 + PL.length, H0 = STRIP_H + (rows - 1)*10;      // (a problem in full, never cut short)
   g.fillStyle = 'rgba(16,13,22,.94)'; g.fillRect(0, 0, W, top + H0); g.fillStyle = '#4a4460'; g.fillRect(0, top + H0, W, 1);      // (its ground runs up behind the status bar to the screen's top edge, iq-m5-113; the words stay below the fade)
   if (globalThis.__IQ_AUDIT) globalThis.__IQ_AUDIT.boxes.push({n: 'strip', x: 0, y: top, w: W, h: H0});
   const ty = top + 3;
   PLc.forEach((L, i) => T(g, L, 8, ty + i*10, GOLD));
   // the save light at the right edge; tap it to read where the guild is kept
   const lx = W - 12; g.fillStyle = '#0c0a12'; g.fillRect(lx - 1, ty, 6, 6); g.fillStyle = S.col; g.fillRect(lx, ty + 1, 4, 4);
-  const lineY = ty + pn*10, gx = 8, cx = three ? 8 : 8 + gw + 10, cy = three ? lineY + 10 : lineY;
+  const lineY = ty, gx = gr - gw, cx = 8, cy = ty + pn*10;
   coin(g, gx, lineY + 1); T(g, gold, gx + 8, lineY, GOLD); T(g, clock, cx, cy, DIM);
   PL.forEach((L, i) => T(g, L, 8, top + 3 + (rows - PL.length + i)*10, RED));
   { const SB = top + H0 + 8, SY = Math.max(0, Math.min(top, SB - (h.thumb ? h.thumb(0) : 0))); h.hits.unshift({x: W - 40, y: SY, w: 40, h: SB - SY, fn: () => { if (!h.tip || !h.tip({title: S.problem ? 'A problem saving' : 'Saved', what: S.problem ? `${S.problem} ${S.where}` : S.where, forWhat: 'The light: green saved, amber saving, red a problem, with a line saying what.'}, {x: W - 40, y: top, w: 40, h: H0})) h.note = {text: S.where, t: 0}; }}); }
   // the strip's words have tips too (the user, 30 Oct): where you are, the gold, the day and the weather
   { const W0 = weatherAt(G), at = (x, y, w, hh, tip) => { if (tip) h.hits.unshift({x, y, w, h: hh, tip}); };      // first, so a sheet under the strip never takes the tap
-    at(4, top, pw + 8, ty + pn*10 - 2 - top, o.tip); const GB0 = Math.max(lineY + 10, top + H0 + 8), GTH = h.thumb ? h.thumb(0) : 13, GY = Math.max(0, Math.min(lineY - 3, GB0 - GTH)), GB = Math.max(GB0, GY + GTH); const GW = Math.max(gw + 6, GTH); h.hits.unshift({x: Math.max(0, gx - 3 - Math.floor((GW - gw - 6)/2)), y: GY, w: GW, h: GB - GY, tip: 'gold',      /* (held at the screen's top edge, it grows down by what it lacks: a thumb's height on the opaque-bar phone too, and a short sum a thumb's width, iq-m5-290) */      /* (a thumb's tap where there is room: up into the strip's ground, never into the card below; iq-m5-215) */ fn: h.openLedger ? () => h.openLedger() : undefined, on: !!(h.modal && h.modal.k === 'ledger')});      /* (on: the ledger is open already) */      // the gold opens the ledger (iq-m5-184, F1; its tip on a long press)
+    at(4, top, pw + 8, ty + pn*10 - 2 - top, o.tip); const GB0 = lineY + 10, GTH = h.thumb ? h.thumb(0) : 13, GY = Math.max(0, Math.min(lineY - 3, GB0 - GTH)), GB = Math.max(GB0, GY + GTH); const GW = Math.max(gw + 6, GTH); h.hits.unshift({x: Math.max(0, gx - 3 - Math.floor((GW - gw - 6)/2)), y: GY, w: GW, h: GB - GY, tip: 'gold',      /* (held at the screen's top edge, it grows down by what it lacks: a thumb's height on the opaque-bar phone too, and a short sum a thumb's width, iq-m5-290) */      /* (a thumb's tap where there is room: up into the strip's ground, never into the card below; iq-m5-215) */ fn: h.openLedger ? () => h.openLedger() : undefined, on: !!(h.modal && h.modal.k === 'ledger')});      /* (on: the ledger is open already) */      // the gold opens the ledger (iq-m5-184, F1; its tip on a long press)
     at(cx - 3, cy - 3, textWidth(clock.replace(/  ·  [^·]*$/, '')) + 6, 13, 'day'); at(cx + textWidth(clock.replace(/[^·]*$/, '')), cy - 3, textWidth(wxWord(W0)) + 6, 13, 'weather:' + wxKey(W0)); }
   h.stripH = H0;
   // the pursued quest (iq-m5-111, the quest rework): a slim banner under the strip on the realm map, in town and at the
