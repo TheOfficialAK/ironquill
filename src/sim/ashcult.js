@@ -70,7 +70,8 @@ const heralds = g => Object.values(fixAsh(g).heralds);
 /* the Heralds fallen (sim/arcs.js: all three, and the Ash Preacher's hunt opens) */
 export const heraldsDown = g => g && g.realm && g.realm.ash ? heralds(g).filter(H => H.fallen != null).length : 0;
 /* a Herald's own name and title, from the master the monster builder makes for their stronghold */
-export function heraldSpec(H){ const R0 = REGIONS[H.reg] || {}; return bossSpec({id: H.sid, family: 'cultist', grade: 4, terrain: ({marsh: 'marsh', ash: 'ash', peaks: 'peaks'})[R0.ground] || 'farm'}); }
+export function heraldSpec(H, grade){ const hs = grade == null && siteById(H.sid); if (hs) return bossSpec(hs);
+  const R0 = REGIONS[H.reg] || {}; return bossSpec({id: H.sid, family: 'cultist', grade: grade || 4, terrain: ({marsh: 'marsh', ash: 'ash', peaks: 'peaks'})[R0.ground] || 'farm'}); }
 export const heraldName = H => (heraldSpec(H) || {name: 'the Herald'}).name;
 /* how the guild knows a Herald now: by name once learned, else only as the Herald of their region */
 export const heraldWord = H => H.clue >= ASH.nameAt ? `${heraldName(H)}, Herald of ${regionName(H.reg)}` : `the Herald of ${regionName(H.reg)}`;
@@ -122,7 +123,8 @@ function openCell(g, api, r, H, from, gg, lv){
   A.log.push({day, k: 'cell', site: s.name, reg: H.reg}); if (A.log.length > 40) A.log.splice(0, A.log.length - 40);
   return s; }
 function openHold(g, api, r, H, gg, lv){
-  const grade = Math.max(1, Math.min(topGrade(g), gg)), day = dayNo(g), sp = heraldSpec(H);
+  let grade = Math.max(1, Math.min(topGrade(g), gg)); const day = dayNo(g), sp = heraldSpec(H, 4);
+  if (grade === 3 && (heraldSpec(H, 3) || {}).name !== (sp || {}).name) grade = topGrade(g) >= 4 ? 4 : 2;      /* (the Herald keeps the name the guild learned: a Grade III master may stand on another frame) */
   const s = api.openSite(g, 'hold', {r, near: (REGIONS[H.reg] || {at: [1500, 1500]}).at, grade, family: 'cultist', cult: true, id: H.sid, until: day + 999,
     name: `The Herald's Hold in ${regionName(H.reg)}`, blurb: `Where ${sp ? sp.name : 'the Herald'} keeps the Ashen Cult's court in ${regionName(H.reg)}: a burned keep, its halls full of the Cult's best. Its master is the Herald.`, floors: GRADES[grade].floors});
   if (!s) return null; setLevel(s, lv, r, 0); s.hold = {herald: H.reg};

@@ -538,6 +538,28 @@ export const TOPICS = [
     keeper: L('five|You look like someone with a new trick up the sleeve.', 'six|Six tricks, I hear. Don\'t practise them in here.'),
     house: L('five|The Steward has written a new line beside {who}\'s name in his book.', 'six|The training yard is booked for {who} all week.')},
 
+  {id: 'ash_web', feat: ['iq-m5-346'], where: 'town,hall,camp', w: .8,      /* the Cult's web (sim/ashcult.js, iq-m5-346): a cell near, a scheme under way, one landed, a Herald fallen, the Preacher hunted */
+    live: (g, o) => { const A = g.realm && g.realm.ash; if (!A || !A.heralds) return null; const d = day(g), H = Object.values(A.heralds), S = (A.schemes || []);
+      if (A.over != null) return d - A.over <= 6 ? {k: 'over'} : null;
+      if (H.length && H.every(h => h.fallen != null)) return {k: 'preacher'};
+      const fell = H.find(h => h.fallen != null && d - h.fallen <= 5); if (fell) return {k: 'herald'};
+      const live = S.find(z => !z.done); if (live) return {k: 'scheme', cell: live.cellName};
+      const land = S.find(z => z.done && !z.stopped && d - z.done <= 4); if (land) return {k: 'landed'};
+      const c = (A.log || []).slice().reverse().find(e => e.k === 'cleared' && d - e.day <= 4); if (c) return {k: 'broke', cell: c.site};
+      const cell = (A.log || []).slice().reverse().find(e => e.k === 'cell' && d - e.day <= 6); return cell ? {k: 'cell', cell: cell.site} : null; },
+    say: L('cell|tense|Ash on the wind again. They have dug in somewhere close.', 'cell|grim|Every week the grey spreads a little further out from {cell}.', 'cell|wry|Who camps in a place that is all ash? Them, apparently.',
+      'scheme|tense|They are up to something out of {cell}. We should be quicker than they are.', 'scheme|grim|If we leave {cell} be, someone pays for it. Not us, at first.', 'scheme|eager|Break {cell} and whatever they are planning dies with it.',
+      'landed|grim|We were too slow. They did what they set out to do.', 'landed|weary|It mends. It always mends. I still hate it.', 'broke|proud|{cell} is ash in a different way now.', 'broke|wry|They left papers behind. Cultists keep terrible secrets.',
+      'herald|proud|A Herald, down. I never thought they bled like the rest.', 'herald|awed|Their whole corner of the land went quiet the day after.', 'preacher|eager|No more Heralds to hide behind. The Preacher is next.', 'preacher|tense|He knows we are coming now. Good.',
+      'over|calm|No more grey on the fields. I keep looking for it anyway.', 'over|proud|We pulled the whole thing up by the root.'),
+    ex: L(['cell|Smell that? Woodsmoke and something worse.', 'Ash. The Cult are near. Keep your eyes open.'], ['scheme|What are they planning out of {cell}?', 'Nothing good, and not for long if we get there first.'],
+      ['landed|Could we have stopped it?', 'Maybe. Next time we choose quicker.'], ['broke|Did anyone get away from {cell}?', 'A few. They will run to their Herald, and we will follow.'],
+      ['herald|Who answers to the Cult now in those parts?', 'Nobody, for a while. Let us keep it that way.'], ['preacher|Where would he run, with his Heralds gone?', 'Somewhere dark. We have found dark places before.'], ['over|Is it really over?', 'This part is. Drink to it.']),
+    folk: L('cell|There is grey ash on the barley out past the mill. Folk say it is the Cult.', 'scheme|My cousin saw hooded men in the fields at dusk. Nobody sleeps well.', 'landed|They burned it, in the end. Bread will be dear this month.',
+      'broke|The «G» broke that ash camp, they say. The smoke is gone from the hill.', 'herald|They say one of the Cult\'s great ones fell to the «G».', 'preacher|Even the Ash Preacher must be afraid now.', 'over|You can see the green coming back where the ash was.'),
+    keeper: L('cell|Business is thin with the Cult camped out there. Sit while you can.', 'scheme|If you are going after them, eat first. On the house.', 'broke|Word came about that camp. First round is mine.', 'herald|A Herald! Sit down, tell it all.', 'over|The roads are busy again. I wonder why.'),
+    house: L('cell|The Steward has marked a new grey patch on the map.', 'scheme|Osric has a candle burning late over the Cult\'s letters.', 'herald|The Steward pinned a burned seal to the wall and said nothing at all.', 'over|The Steward took the Cult\'s pins off the map, one by one.')},
+
   {id: 'packs', feat: ['iq-m5-333'], where: 'town,hall,camp', w: .7,      /* items made to matter (iq-m5-333): the last contract's packs ran low, or a rest went without bread */
     live: (g, o) => { const N = g.realm && g.realm.packNote; if (!N || day(g) - (N.day || 0) > 3) return null;
       return N.hungry ? {k: 'hungry'} : N.low === 'pot_hp' ? {k: 'draughts'} : N.low ? {k: 'low'} : N.drank >= 3 ? {k: 'drank'} : null; },
@@ -1415,6 +1437,7 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
   back: L('Give ground! Back towards the vault!', 'They\'re through! Fall back to the treasure room!', 'Back, back, keep between them and the door!', 'Don\'t let them get round us. Back to the vault!')};
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 export const FEATURES = {
+  'iq-m5-346': {what: 'the Ashen Cult\'s web: its cells on the map, their schemes stopped or landed, a Herald fallen, the Ash Preacher hunted', topics: ['ash_web']},
   'iq-m5-337a': {what: 'other guilds\' calls in one place, the Steward answering them, and hostile guilds raiding the hall together', topics: ['joint_raid', 'steward_calls', 'calls_board', 'open_call', 'steward_joined', 'joint_raid_after']},
   'iq-m5-336a': {what: 'the guild\'s guards on their rounds of the grown Quarter: greetings, a word in passing, the watch handed over', topics: ['patrol_watch', 'patrol_morning', 'patrol_afternoon', 'patrol_evening', 'patrol_night', 'patrol_cold', 'patrol_wet', 'patrol_raid', 'patrol_build']},
   'iq-m5-324b': {what: 'gear to the Company first and the Steward\'s rider, captains you choose, squads grown with rank', topics: ['gear_rider']},
@@ -1488,6 +1511,7 @@ export const SAMPLES = {
   patrol_watch: [{}], patrol_morning: [{}], patrol_afternoon: [{}], patrol_evening: [{}], patrol_cold: [{}], patrol_night: [{}], patrol_wet: [{}], patrol_raid: [{}], patrol_build: [{}],      // (the guild's guards, iq-m5-336a)
   bonds_grown: ['squad', 'home', 'run', 'cold'].map(k => ({k, a: 'Wren', b: 'Odrin'})).concat(['squadm', 'homem', 'runm', 'coldm'].map(k => ({k, who: 'Odrin'}))),
   packs: ['hungry', 'draughts', 'low', 'drank'].map(k => ({k})),
+  ash_web: [{k: 'cell', cell: 'the Ash Camp at Redwater'}, {k: 'scheme', cell: 'the Ash Camp at Redwater'}, {k: 'landed'}, {k: 'broke', cell: 'the Ash Camp at Redwater'}, {k: 'herald'}, {k: 'preacher'}, {k: 'over'}],
   slot_open: [{k: 'five', who: 'Wren'}, {k: 'six', who: 'Wren'}, {k: 'fivem', who: 'Wren'}, {k: 'sixm', who: 'Wren'}],
   beaten_down: [{k: 'beast', beast: 'Greymaw'}, {k: 'giant', beast: 'the giant'}],
   fought_together: [{k: 'won', with: 'the Gilded Horn'}, {k: 'lost', with: 'the Gilded Horn'}, {k: 'raidwon', with: 'the Gilded Horn'}, {k: 'raidlost', with: 'the Gilded Horn'}, {k: 'lobby', with: 'the Gilded Horn'}],

@@ -155,6 +155,7 @@ import { statsOf, statWord, STAT_NAME, STATS as HSTATS } from '../sim/herostats.
 import { hasLoyalty, loyaltyOf, loyalWord, answerLoyal } from '../sim/loyalty.js';      // loyalty (M6.6)
 import { adaptLine } from '../sim/adapt.js';      // enemies that adapt (M6.5)
 import { callsMode, setCallsMode, CALL_MODES, CALL_WORDS } from '../sim/callboard.js';      // the Charter's CALLS (iq-m5-337a)
+import { ashLines, ashView } from '../sim/ashcult.js';      /* the Cult's web (iq-m5-346) */
 import { riftsMode, setRiftsMode, riftsOpen, RIFTS_MODES, RIFTS_WORDS, riftLines } from '../sim/rifts.js';      // Hollow Rifts (M6.5)
 import { poss, warReplay, warLive, raidsMode, setRaidsMode, raidingOpen, RAIDS_MODES, RAIDS_WORD } from '../sim/warband.js';
 import { lookLine } from '../sim/rivalhall.js';      // another guild's hall in words (iq-m5-276)
@@ -2462,6 +2463,18 @@ export class Hud {
     const ce = cultEffects(G);
     B.push(this.tb(g, ce.length ? `Now: ${ce.join('; ')}.` : 'Quiet for now.', x + 10, w - 20, ce.length ? '#ffb070' : DIM, 2));
     B.push(this.tb(g, `It rises every day, faster as the guild's renown grows and while stirred sites go uncleared. Clearing Grade II and higher sites, answering urgent notices and cutting down cultists push it back; while the crusade fund holds gold it is pushed back every day instead of rising. At 40 it raids the roads, at 70 it drives up Greywater's prices, at 100 it assaults the hall.${C.assaults ? ` Assaults so far: ${C.assaults}, ${C.held} held.` : ''}`, x + 10, w - 20, FAINT, 8));
+    { const AV = ashView(G);      /* THE CULT'S WEB (sim/ashcult.js, iq-m5-346): what the guild has uncovered, never a count of what is left */
+      if (AV){ B.push({h: 6, draw: () => {}}); B.push({h: 12, draw: by => this.tipT(g, 'THE CULT\'S WEB', x + 10, by, '#ff9a8a', 'left', 'ashWeb')});
+        if (!AV.open && AV.over == null) B.push(this.tb(g, `From rank ${AV.rank} the Cult's faces come to light: its Heralds and their cells on the map.`, x + 10, w - 20, DIM, 2, 'ashWeb'));
+        else if (AV.over != null) B.push(this.tb(g, 'The Ash Preacher is silenced and the Cult\'s web has come apart.', x + 10, w - 20, GREEN, 2, 'ashWeb'));
+        else {
+          B.push(this.tb(g, AV.preacher === 'hunted' ? 'The Ash Preacher: with his Heralds fallen he has nowhere left to hide. The quest book has his hunt.' : 'The Ash Preacher: over them all, hidden while his Heralds stand.', x + 10, w - 20, AV.preacher === 'hunted' ? GOLD : CREAM, 2, 'ashHerald'));
+          for (const H of AV.heralds){ const t = H.fallen ? `${H.word}: fallen.` : H.word ? `${H.word}.${H.hold ? ` Holds court in ${H.hold}.` : ''}${H.held ? ' Holds pilgrims of ours.' : ''}${H.turned ? ' Has turned a guild.' : ''}` : `In ${H.region}: a Herald not yet known.`;
+            B.push(this.tb(g, t, x + 10, w - 20, H.fallen ? GREEN : H.hold ? '#ffb070' : CREAM, 2, 'ashHerald')); }
+          for (const c of AV.cells) B.push(this.tb(g, `${c.name}, in ${c.region}: ${c.size}.`, x + 10, w - 20, '#ffc8a8', 2, 'ashCell'));
+          if (AV.schemes.length){ B.push({h: 12, draw: by => this.tipT(g, 'SCHEMES UNDER WAY', x + 10, by, '#ff9a8a', 'left', 'scheme')}); for (const S of AV.schemes) B.push(this.tb(g, S.text, x + 10, w - 20, '#ffb070', 2, S.tip)); }
+          else B.push(this.tb(g, 'No scheme of theirs under way that the guild has heard of.', x + 10, w - 20, DIM, 2, 'scheme'));
+        } } }
     B.push(...crusadeBlocks(this, g, x, w));      // the Treasury's crusade fund (view/treasurysheet.js)
     B.push(...patronBlocks(this, g, x, w, {sworn: true}));      // and patronage of a sworn house (Treasury II, view/treasury2sheet.js)
     const nb = H.nextBall, nf = H.nextFair, keys = Object.keys(HOUSES), host = keys[(H.balls || 0) % keys.length];
@@ -3353,8 +3366,9 @@ export class Hud {
     const G = this.guild, s = siteById(this.modal.id), st = G.realm.sites[s.id] || {}, Gr = GRADES[s.grade], rum = st.state === 'rumour', T0 = G.realm.trip;
     const QS = rum ? null : qdSheet(G, s.id), qdTxt = QS ? `${QS.quest ? `For "${QS.quest}". ` : ''}${[QS.what, QS.how, QS.wait].filter(Boolean).join(' ')}` : '';      // a quest's own dungeon (sim/questdungeons.js, iq-m5-058)
     const LX = 10 + textWidth('BEST DROP') + 8, held = rum ? null : heldLine(G, s), tl = rum ? null : (t => t && taleLines(G, t))(openTale(G, s.id)), heldH = held ? wrap(held, w - LX - 10).length*10 + 1 : 0, taleH = tl ? wrap(tl.head, w - LX - 10).length*10 + 1 : 0;      // who holds it now and what is said of it (sim/refill.js, sim/tales.js, iq-m5-188)
+    const AL = rum ? null : ashLines(G, s), ashH = AL ? 14 + wrap(AL.text, w - 20).length*10 + 4 : 0, ashDyn = s.dyn === 'cell' || s.dyn === 'hold';      /* the Cult's web (sim/ashcult.js, iq-m5-346) */
     const RL = rum ? null : riftLines(G, s), rtx = RL ? RL.conds.map(c => c.name).join(', ') + '. ' + RL.when + ' ' + RL.pays : '', riftH = RL ? 14 + wrap(rtx, w - 20).length*10 + 4 : 0;      // a Hollow Rift (M6.5)
-    const ph = Math.min(h, rum ? 70 : 92 + riftH + (graidOpen(G) && raidOf(GRAID_API, s.id) ? 24 : 0) + heldH + taleH + (s.dyn && !s.quest ? 24 : 0) + (QS ? 16 + wrap(qdTxt, w - 20).length*10 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
+    const ph = Math.min(h, rum ? 70 : 92 + riftH + ashH + (graidOpen(G) && raidOf(GRAID_API, s.id) ? 24 : 0) + heldH + taleH + (s.dyn && !s.quest && !ashDyn ? 24 : 0) + (QS ? 16 + wrap(qdTxt, w - 20).length*10 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
     panel(g, x, y, w, ph, rum ? 'RUMOURED SITE' : s.name.toUpperCase()); closeBtn();
     let ly = y + 12;
     this.tipT(g, `GRADE ${roman(s.grade)}`, x + 10, ly, GOLD, 'left', 'grade:' + s.grade); this.tipT(g, rum ? 'NOT CHARTED' : `LEVEL ${siteLevel(G, s)}`, x + w - 30, ly, DIM, 'right', rum ? 'rumours' : 'floors'); ly += 14;
@@ -3362,7 +3376,8 @@ export class Hud {
     this.tipHit(x + 8, ly - 2, w - 16, wrap(s.blurb, w - 20).length*10 + 2, 'site:' + s.id); ly = para(s.blurb, x + 10, ly, w - 20, CREAM) + 6;
     if (QS){ this.tipT(g, QS.title, x + 10, ly, GOLD, 'left', 'questdungeon:' + QS.kind); ly += 12; this.tipHit(x + 8, ly - 2, w - 16, wrap(qdTxt, w - 20).length*10 + 2, 'questdungeon:' + QS.kind); ly = para(qdTxt, x + 10, ly, w - 20, '#ffd890') + 4; }
     if (RL){ this.tipT(g, RL.title, x + 10, ly, '#d8b0ff', 'left', RL.title.includes('HARDEST') ? 'riftHard' : 'rift'); ly += 12; this.tipHit(x + 8, ly - 2, w - 16, wrap(rtx, w - 20).length*10 + 2, 'rift'); ly = para(rtx, x + 10, ly, w - 20, '#e6d4ff') + 4; }
-    if (s.dyn && !s.quest){ const left = Math.max(0, s.until - dayOf(G)); ly = para(s.gone ? (s.takenBy ? `Closed: ${s.takenBy} got there first.` : 'Gone now.') : `${({lair: 'A new lair', ruin: 'Newly found', cave: 'A new cave', crypt: 'An opened crypt', rift: 'A Hollow Rift'})[s.dyn] || 'New'}: here once, gone for good once cleared, or in ${left} day${left === 1 ? '' : 's'} if nobody comes.${s.why ? ' ' + s.why : ''}`, x + 10, ly, w - 20, '#ffb070') + 4; }
+    if (AL){ this.tipT(g, AL.title, x + 10, ly, '#ff9a6a', 'left', AL.tip); ly += 12; this.tipHit(x + 8, ly - 2, w - 16, wrap(AL.text, w - 20).length*10 + 2, AL.tip); ly = para(AL.text, x + 10, ly, w - 20, '#ffc8a8') + 4; }
+    if (s.dyn && !s.quest && !ashDyn){ const left = Math.max(0, s.until - dayOf(G)); ly = para(s.gone ? (s.takenBy ? `Closed: ${s.takenBy} got there first.` : 'Gone now.') : `${({lair: 'A new lair', ruin: 'Newly found', cave: 'A new cave', crypt: 'An opened crypt', rift: 'A Hollow Rift'})[s.dyn] || 'New'}: here once, gone for good once cleared, or in ${left} day${left === 1 ? '' : 's'} if nobody comes.${s.why ? ' ' + s.why : ''}`, x + 10, ly, w - 20, '#ffb070') + 4; }
     const boss = QS && QS.boss ? QS.boss : (b => b ? b.name : ({gravecaller: 'The Gravecaller', sentinel: 'The Ashen Sentinel', boss: 'The Bone Warden'})[Gr.final])(bossSpec(s));      // the site's own master (sim/monsters.js, iq-m5-054)
     this.tipT(g, 'BOSS', x + 10, ly, FAINT, 'left', 'boss'); this.tipT(g, boss + (Gr.deathmark ? '  ·  DEATHMARK' : ''), x + LX, ly, Gr.deathmark ? '#ff8a6a' : CREAM, 'left', Gr.deathmark ? 'deathmark' : 'boss'); ly += 11;
     this.tipT(g, 'BEST DROP', x + 10, ly, FAINT, 'left', 'bestDrop'); this.tipT(g, RNAME[Gr.best], x + LX, ly, RCOL[Gr.best], 'left', 'rarity:' + Gr.best); ly += 11;

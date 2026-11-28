@@ -1175,6 +1175,41 @@ const SIGHT_ART = {
 export function sightSprite(kind, v){ return memo(`SG${kind}|${v}`, () => (SIGHT_ART[kind] || SIGHT_ART.stones)({v})); }
 export const SIGHT_KINDS = Object.keys(SIGHT_ART);
 const SITE_ART = {
+  // ---------------------------------------------------------------- the Ashen Cult's web (iq-m5-346, sim/ashcult.js): its cells and a Herald's hold,
+  // each on a ground of its own ash; tier is the cell's growth (more fires, more tents, wider grey)
+  ashcamp({sz, tier, v}){ const E = Math.round(15*sz) + 4 + tier*2, CL = ['#8e8880', '#6e6a64'];
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#5a5650', .85); ellipseQ(g, Q, 0, 0, E*.7, '#47433f', .8); sprinkle(g, Q, 1, E - 2, 70 + tier*20, ['#3a3632', '#77716a', '#2a2624', '#8a5a3a'], v);
+        for (let k = 0; k < 4 + tier; k++){ const [a, b] = Q((hh(k, v) - .5)*E*1.2, (hh(v, k) - .5)*E); g.fillStyle = '#2a2420'; g.fillRect(Math.round(a), Math.round(b), 3, 1); } });      // the burnt rings of old fires
+      put(camptent(v, CL), -9, -6, {d: -12}); put(camptent(v + 1, CL), 4, -9, {d: -6}); if (tier >= 1) put(camptent(v + 2, ['#7a746c', '#5a5650']), -11, 4, {d: -4});
+      put(campfire(0), 0, 2, {sh: false, d: 3}); light(0, 2, 2, 11 + tier*2, '255,130,60', 'torch');
+      put(torchPost(), 7, 3, {d: 9}); light(7, 3, 9, 8, '255,150,70', 'torch');
+      over((g, Q) => mist(g, Q, E, v, .12 + tier*.04)); meta.flag = [5, -6, 16]; }); },
+  ashshrine({sz, tier, v}){ const E = Math.round(14*sz) + 4 + tier*2, R0 = Math.round(8*sz) + 2;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#4e4a46', .85); sprinkle(g, Q, 1, E - 2, 60 + tier*20, ['#36322e', '#6a645e', '#2a2624', '#9a4a2a'], v); ellipseQ(g, Q, 0, 0, R0*.6, '#2e2a28', .7); });
+      for (let k = 0; k < 6; k++){ const a = k/6*Math.PI*2 + .3; put(menhir(6 + (k % 3)*2, v + k, k === 4 && tier < 1), Math.round(Math.cos(a)*R0), Math.round(Math.sin(a)*R0*.8), {d: Math.sin(a)*R0}); }
+      put(sbox(4, 3, 4, 'dark', v, 6), -2, -1, {d: 0}); light(0, 0, 6, 10 + tier*2, '255,90,40', 'glow');      // the altar, its smoke and its ember light
+      put(brazier(), -5, 4, {d: 5}); light(-5, 4, 7, 7, '255,140,60', 'torch'); if (tier >= 2){ put(brazier(), 5, 4, {d: 6}); light(5, 4, 7, 7, '255,140,60', 'torch'); }
+      over((g, Q) => mist(g, Q, E, v, .16 + tier*.04)); meta.flag = [0, -3, 12]; }); },
+  ashburnt({sz, tier, v}){ const E = Math.round(17*sz) + 4 + tier*2, hs = (n, lo, hi, s) => Array.from({length: n}, (_, i) => Math.round(lo + (hi - lo)*hh(i + s, v)));
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#504a44', .85); sprinkle(g, Q, 1, E - 2, 80 + tier*20, ['#2e2a26', '#6a625a', '#1e1a18', '#b05a2a'], v); pathTo(g, Q, 0, 0, E + 8, 3, 2.2, '#3e3830'); });
+      put(ruinWall(9, hs(9, 3, 8, 1), 'dark', 0, [[3, 5, 2, 5]], v), -11, -9, {d: -16}); put(ruinWall(7, hs(7, 2, 7, 5), 'dark', 1, [], v + 1), -11, -9, {d: -15});      // a farmhouse's charred shell
+      put(ruinWall(7, hs(7, 2, 6, 11), 'dark', 0, [], v + 2), 3, -4, {d: -1}); put(ruinWall(6, hs(6, 1, 5, 17), 'dark', 1, [[2, 4, 1, 4]], v + 3), 3, -4, {d: 0});
+      put(camptent(v, ['#6e6862', '#4e4a46']), -6, 5, {d: 3}); put(campfire(0), 2, 7, {sh: false, d: 8}); light(2, 7, 2, 10, '255,120,50', 'torch');
+      for (let k = 0; k < 2 + tier; k++) light(-8 + k*5, -5 + (k % 2)*6, 1, 4, '255,90,30', 'glow');      // embers still alight in the shells
+      over((g, Q) => mist(g, Q, E, v, .14 + tier*.04)); meta.flag = [-9, -7, 12]; }); },
+  ashhold({sz, tier, v}){ const L = Math.round(20*sz) + 4, E = Math.round(L*.9) + 7, hs = (n, lo, hi, s) => Array.from({length: n}, (_, i) => Math.round(lo + (hi - lo)*hh(i + s, v)));
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#46403c', .85); sprinkle(g, Q, 2, E - 2, 110, ['#2a2622', '#6a625a', '#1a1614', '#b04a22'], v);
+        poly(g, [Q(-L/2, -L/2), Q(L/2, -L/2), Q(L/2, L/2), Q(-L/2, L/2)], '#36302c'); pathTo(g, Q, L/2 - 2, 0, E + 8, 4, 2.4, '#3a342e'); bones(g, Q, 2, 3, 5, v); });
+      put(ruinWall(L, hs(L, 9, 14, 1), 'dark', 0, [[L*.3, L*.38, 6, 10]], v), -L/2, -L/2, {d: -L});
+      put(ruinWall(L, hs(L, 8, 13, 9), 'dark', 1, [[L*.55, L*.63, 6, 10]], v + 1), -L/2, -L/2, {d: -L + 1});
+      put(sbox(7, 7, 30, 'dark', v, 18), -L/2 + 1, -L/2 + 1, {d: -L + 2}); light(-L/2 + 4, -L/2 + 4, 28, 12, '255,80,40', 'glow');      // the burned keep, a fire high in its broken top
+      put(ruinWall(L, hs(L, 2, 6, 17).map((h, i) => i > L*.4 && i < L*.6 ? 0 : h), 'dark', 1, [], v + 2), L/2 - 2, -L/2, {d: L*.4});
+      put(brazier(), L/2 + 1, -3, {d: L}); light(L/2 + 1, -3, 7, 8, '255,140,60', 'torch'); put(brazier(), L/2 + 1, 3, {d: L + 1}); light(L/2 + 1, 3, 7, 8, '255,140,60', 'torch');
+      over((g, Q) => mist(g, Q, E, v, .2)); meta.flag = [-L/2 + 4, -L/2 + 4, 36]; }); },
   // ---------------------------------------------------------------- the newer dungeons' settings (iq-m5-067, sim/settings.js)
   // a ruined border fort: a square of curtain walls broken low at the front, a round tower at its back corner, the gate gap
   fort({sz, tier, dread, calm, v, terrain}){ const L = Math.round(20*sz) + tier*2, E = Math.round(L*.9) + 6, pk = terrain === 'hills' ? 'stone' : 'sand', hs = (n, lo, hi, s) => Array.from({length: n}, (_, i) => Math.round(lo + (hi - lo)*hh(i + s, v)));

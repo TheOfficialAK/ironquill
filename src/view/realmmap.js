@@ -8,6 +8,7 @@
    Every frame adds the living layer: the sites and the hall, the light of the hour, clouds and their shadows, rain,
    smoke, turning windmills, bobbing ships, carts, pilgrims and patrols, other guilds' parties, the guild's squads and
    the Company under its banner. Cosmetic only: it reads the guild, never changes it, and uses Math.random freely. */
+import { ashOnMap } from '../sim/ashcult.js';      /* the Cult's web (iq-m5-346) */
 import { wholeSetOf } from './setfx.js';
 import { SETS as SET_TABLE } from '../sim/setdata.js';
 /* a hero in a whole set carries its colour on the map (iq-m5-305) */
@@ -929,7 +930,7 @@ export class World {
 
 /* ---------------------------------------------------------------- the sites, drawn live so they can change */
 const KIND = {farm: 'barrow', wood: 'barrow', marsh: 'crypt', hills: 'tower', ash: 'crypt', peaks: 'gate'};
-const siteKind = s => SITE_SET[s.id] && !SITE_SET[s.id].look ? SETTINGS[SITE_SET[s.id].set].kind : s.dyn === 'rift' ? 'rift' : s.dyn === 'lair' ? 'den' : s.dyn === 'ruin' ? 'dig' : s.dyn === 'cave' ? 'cave' : s.dyn === 'crypt' ? (s.look || 'crypt') : s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey' : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND[s.terrain];
+const siteKind = s => s.dyn === 'cell' && s.cell ? s.cell.art : s.dyn === 'hold' ? 'ashhold' : SITE_SET[s.id] && !SITE_SET[s.id].look ? SETTINGS[SITE_SET[s.id].set].kind : s.dyn === 'rift' ? 'rift' : s.dyn === 'lair' ? 'den' : s.dyn === 'ruin' ? 'dig' : s.dyn === 'cave' ? 'cave' : s.dyn === 'crypt' ? (s.look || 'crypt') : s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey' : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND[s.terrain];
 /* ---------------------------------------------------------------- the people on the map
    Everyone on the roads is a small baked sprite from realmart.js (by look, pose, facing and walk frame), stood on a soft
    shadow, walking in file along the way they go: side on when the road runs across the screen (mirrored for the left),
@@ -1298,12 +1299,15 @@ export class RealmMap {
     { const v = (R.dyn && R.dyn.v) || 0; if (Wd.dynV !== v){ const spots = [...PLACES.filter(p => p.dyn), ...SITES.filter(q => q.dyn)].filter(q => Number.isFinite(q.x)).map(q => [q.x, q.y]).concat(Wd.dynSpots || []);
         for (const [qx, qy] of spots) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++){ const k = Math.floor((qx + di*50)/CH) + ',' + Math.floor((qy + dj*50)/CH); if (Wd.chunks.delete(k)) Wd.order = Wd.order.filter(z => z !== k); }
         Wd.dynSpots = spots.slice(0, 40); Wd.dynV = v; } }
+    for (const a of ashOnMap(g)){ const [ax, ay] = S(a.x, a.y), [bx] = S(a.x + a.r, a.y), rr = Math.max(8, Math.abs(bx - ax)); if (ax < -rr || ax > vw + rr || ay < -rr || ay > vh + rr) continue;      /* the ash round a Cult cell (sim/ashcult.js, iq-m5-346): a grey that spreads as it grows, flecked with cinders */
+      const gr = c.createRadialGradient(ax, ay, rr*.15, ax, ay, rr); gr.addColorStop(0, 'rgba(70,64,60,.55)'); gr.addColorStop(.6, 'rgba(96,90,84,.32)'); gr.addColorStop(1, 'rgba(110,104,98,0)'); c.fillStyle = gr; c.beginPath(); c.ellipse(ax, ay, rr, rr*.62, 0, 0, Math.PI*2); c.fill();
+      for (let k = 0; k < 18; k++){ const an = strHash(a.id + k) % 628/100, d = (strHash(k + a.id) % 100)/100*rr*.8; c.fillStyle = k % 5 === 0 ? 'rgba(200,90,40,.55)' : 'rgba(46,42,40,.5)'; c.fillRect(Math.round(ax + Math.cos(an)*d), Math.round(ay + Math.sin(an)*d*.62), 1, 1); } }
     const QP = {}, siteLamps = [];      // where the quest marks go (sim/arcs.js); the sites' torches, for the night
     for (const s of SITES){ if (s.gone) continue; const st = R.sites[s.id], [x, y] = S(...siteSpot(s)); if (x < -70 || x > vw + 70 || y < -50 || y > vh + 100) continue;
       if (!st){ if (!this.fog) this.fog = makeFog(); const dx = Math.sin(t*.13 + x*.01)*3, dy = Math.sin(t*.09 + y*.013)*1.5; c.save(); c.imageSmoothingEnabled = true; c.drawImage(this.fog, x - 84 + dx, y - 62 + dy, 168, 92); c.globalAlpha = .55; c.drawImage(this.fog, x - 70 - dx*1.5, y - 52, 140, 74); c.restore(); continue; }      // (two layers drifting apart a little, iq-m5-145)
       // the site as a small scene of its own (30 Oct): its kind, its grade's dread, calm once cleared (and not grown back),
       // dim while only rumoured; its pieces cast their own shadows, so only the soft light is added here
-      const sp = A.siteSprite(siteKind(s), st.state === 'rumour', strHash(s.id) % 7, {grade: s.grade, cleared: !!st.clears && !st.grown && !st.fill, terrain: s.terrain}); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay);
+      const sp = A.siteSprite(siteKind(s), st.state === 'rumour', strHash(s.id) % 7, {grade: s.dyn === 'cell' && s.cell ? [1, 1, 3, 6][s.cell.size] || 1 : s.grade, cleared: !!st.clears && !st.grown && !st.fill, terrain: s.terrain}); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay);
       if (st.state === 'rumour'){ if (!this.fog) this.fog = makeFog(); const dx = Math.sin(t*.13 + x*.01)*2; c.save(); c.imageSmoothingEnabled = true; c.globalAlpha = .7; c.drawImage(this.fog, x - 44 + dx, y - 34, 88, 46); c.restore(); }      // (iq-m5-145: a rumoured site seen through a veil of the map's own fog, as the haze over the uncharted)
       // its torches and braziers flicker, a tower's glow and a dread place's red light breathe
       for (const [lx, ly, r, rgb, k] of sp.lights){ const X = x + lx, Y = y + ly, f = Math.sin(t*13 + lx*3 + s.x) + Math.sin(t*7.3 + ly);
