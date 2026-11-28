@@ -172,10 +172,9 @@ export const ROOM_PAL = {lodge: 'ochre', quarters: 'royal', barracks: 'madder', 
 export function furnishRooms(L, put, decals, taken){
   let n = 0;
   for (const B of L.bld || []){ if (B.state !== 'built') continue; const b = {x: B.ix, y: B.iy, w: B.iw, h: B.ih}, t = Math.max(1, B.tier || 1);
-    const HT = B.id === 'great' && L.hearthTo;      // the east hearth moved onto the north wall: its seats turned with it (wallHearths)
-    for (let [type, x, y, v, o, tier] of FURNISH[B.id] || []){ if ((tier || 0) > t) continue;
-      if (HT && o && o.face && o.face[0] === HT.from[0] && o.face[1] === HT.from[1]){ const dx = x - HT.from[0], dy = y - HT.from[1]; x = HT.to[0] + dy; y = HT.to[1] - dx; o = Object.assign({}, o, {face: HT.to}); }      /* (into the room was -x, now +y) */
-      else if (HT && Math.abs(x - HT.to[0]) <= 2 && y >= 1 && y <= 2) continue;      /* (nothing else stood before the hearth's fire) */
+    const HG = B.id === 'great' && L.hearthGone;      // the east hearth taken out: the seats round it not set either (wallHearths)
+    for (const [type, x, y, v, o, tier] of FURNISH[B.id] || []){ if ((tier || 0) > t) continue;
+      if (HG && o && o.face && o.face[0] === HG[0] && o.face[1] === HG[1]) continue;
       const [X, Y] = at(b, x, y);
       if (X < b.x || Y < b.y || X >= b.x + b.w || Y >= b.y + b.h) continue;
       const oo = o && o.face ? {face: at(b, o.face[0], o.face[1]).map(q => q + .5)} : o || null, P = put(type, X, Y, v, oo); if (P){ n++; if (o && o.own) P.own = o.own; } }      /* (a seat kept for its own: Jovane's raised chair, iq-m5-336m) */
@@ -211,14 +210,13 @@ export function greatHall(L, PL, c, rank){ const G = L.rooms && L.rooms.great, d
   if (c >= 4 && PL){ const xs = []; for (let x = G.x; x < G.x + G.w; x++) if (L.keep && L.keep.has((G.y + 4)*d.W + x)) xs.push(x); const mx = xs.length ? xs[0] : G.x + Math.floor(G.w/2) - 1;
     const n = c >= 5 ? 3 : 2, step = Math.floor((G.h - 4)/(n + 1)); for (let k = 1; k <= n; k++){ const o = PL.put('chandelier', mx, G.y + 2 + k*step, 0, {why: 'hung'}); if (o) o.hung = true; } }
   void rank; return out; }
-/* the great hall's hearths against walls that stand (the user, 28 Nov: the fireplace looked misplaced): the sim lays its
-   second hearth on the east wall, which the Quarter's cut-away view lowers, so it stood alone in the room like a kiosk
-   with its back to the eye. In the view's own copy of the grid it is set against the north wall at the hall's east end
-   instead (the west one already backs onto a standing wall); the sim's grid, the raids' ground, is untouched */
+/* the great hall keeps one hearth (the user, 28 Nov: the fireplace looked misplaced; "one hearth"): the sim lays a second on
+   the east wall, which the Quarter's cut-away view lowers, so it stood alone in the room like a kiosk with its back to the
+   eye. In the view's own copy of the grid it is taken out, its fire with it, and the seats laid round it are not set
+   (furnishRooms); the west hearth, on a wall that stands, keeps its settle, chairs and rug. The sim's grid, the raids'
+   ground, is untouched */
 export function wallHearths(L){ const G = L.rooms && L.rooms.great, d = L.d, W = d.W; if (!G || G.state !== 'built') return;
   const east = d.props.find(p => p.type === 'f_hearth' && !p.r3 && Math.floor(p.x) === G.x + G.w - 1 && Math.floor(p.y) > G.y && Math.floor(p.y) < G.y + G.h); if (!east) return;
-  const ok = x => { const i = G.y*W + x, j = (G.y + 1)*W + x; return d.tiles[i] === 1 && !d.block[i] && d.tiles[j] === 1 && !d.block[j] && !d.props.some(q => !q.r3 && Math.floor(q.y) <= G.y + 1 && Math.floor(q.y) >= G.y && Math.floor(q.x) === x); };
-  for (const x of [G.x + G.w - 5, G.x + G.w - 4, G.x + G.w - 6]){ if (!ok(x)) continue;      /* (clear of the stores in the corner and the ends of the high table) */
-    const ex = Math.floor(east.x), ey = Math.floor(east.y); d.block[ey*W + ex] = 0; east.x += x - ex; east.y += G.y - ey; d.block[G.y*W + x] = 1; east.wallN = true;
-    L.hearthTo = {from: [ex - G.x, ey - G.y], to: [x - G.x, 0]}; return; } }
+  const ex = Math.floor(east.x), ey = Math.floor(east.y); d.block[ey*W + ex] = 0; east.type = 'gone'; east.r3 = true; east.light = null; east.off = true;
+  L.hearthGone = [ex - G.x, ey - G.y]; }
 
