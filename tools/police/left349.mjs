@@ -68,6 +68,23 @@ export async function world(o){ o = o || {}; const out = [], err = (t, w) => out
   const HM = fs.readFileSync(new URL('../../src/view/hallmap.js', import.meta.url), 'utf8'); if (!/\['staffhouse', 'guest', 'lodge'\]/.test(HM)) err('The staff are not sent to the staff house first at night.', 'src/view/hallmap.js');
   return out; }
 
+/* the ways joined: every lane inside the wall paved end to end at its width (no grass along it, and from rank C no dirt),
+   the square joined to the lanes at its head and its foot, every door of a guild building inside the wall reached from a
+   lane over paving */
+export async function ways(o){ o = o || {}; const out = [], err = (t, w) => out.push(F('error', AREA, t, w || 'src/sim/hallgrid.js'));
+  await imp('src/view/citymap.js'); const HG = await imp('src/sim/hallgrid.js'), { quarterGuild } = await imp('tools/police/quarter168.mjs'), on0 = HG.JOIN.on; if (o.off) HG.JOIN.on = false;
+  try { for (const rk of ['E', 'D', 'C', 'B', 'S']) for (const tier of [1, 3, 5]){ const g = await quarterGuild(rk, tier, {helpers: 2}), L = HG.buildHall(g), d = L.d, W = d.W, H = d.H, what = `rank ${rk}, rooms at tier ${tier}`, ri = ['F', 'E', 'D', 'C', 'B', 'A', 'S'].indexOf(rk);
+      const R = HG.WALL_RING, inside = (x, y) => x > R.x && y > R.y && x < R.x + R.w - 1 && y < R.y + R.h - 1, paved = i => d.tiles[i] === 1 && d.fk[i] !== HG.FK.grass;
+      const lane = HG.laneMask(W, H); let gaps = 0, dirt = 0;
+      for (let i = 0; i < W*H; i++){ if (lane[i] !== 1) continue; const x = i % W, y = (i/W) | 0; if (!inside(x, y) || d.tiles[i] !== 1) continue; if (!paved(i)) gaps++; else if (ri >= 3 && d.fk[i] === HG.FK.sand) dirt++; }
+      if (gaps) err(`${what}: ${gaps} cells along the lanes lie bare grass.`); if (dirt) err(`${what}: ${dirt} cells along the lanes are bare earth, not paved.`);
+      const reach = (sx, sy, isLane) => { const seen = new Uint8Array(W*H), q = [sy*W + sx]; seen[q[0]] = 1; for (let h = 0; h < q.length && h < 40000; h++){ const i = q[h]; if (isLane(i)) return true; const x = i % W, y = (i/W) | 0;
+          for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]){ const X = x + dx, Y = y + dy, j = Y*W + X; if (X < 0 || Y < 0 || X >= W || Y >= H || seen[j] || !paved(j)) continue; seen[j] = 1; q.push(j); } } return false; };
+      for (const [x, y, B] of HG.doorsToJoin(L.bld)){ if (!paved(y*W + x)){ err(`${what}: the way out of ${B.name || B.id}'s door is not paved.`); continue; } if (!reach(x, y, i => lane[i] === 1)) err(`${what}: ${B.name || B.id}'s door is not joined to a lane by paving.`); }
+      const S = HG.squareOf(); if (!reach(S.gx, S.y + S.h - 1, i => lane[i] === 1 && ((i/W) | 0) >= S.y + S.h)) err(`${what}: the square's foot is not joined to the lane to the gate.`);
+      if (!reach(S.gx, S.y, i => lane[i] === 1 && ((i/W) | 0) < S.y)) err(`${what}: the square's head is not joined to the lane before the great hall.`); } }
+  finally { HG.JOIN.on = on0; }
+  return out; }
 function guildB(newGuild, freshRivals){ const g = newGuild(); g.realm.rank = 'B'; g.realm.seed = 349; freshRivals(g.realm); g.gold = 500000; for (const q of g.realm.rivals.list) q.trip = null; return g; }
 export async function sim(cheat){ const out = [], err = (t, w) => out.push(F('error', AREA, t, w || 'src/sim/tourney.js'));
   const TY = await imp('src/sim/tourney.js'), RN = await imp('src/sim/run.js'), {newGuild} = await imp('src/sim/guild.js'), {freshRivals} = await imp('src/sim/rivals.js'), {starterKit} = await imp('src/sim/items.js'), {rng} = await imp('src/sim/rng.js');
@@ -95,8 +112,14 @@ export async function sim(cheat){ const out = [], err = (t, w) => out.push(F('er
   if (early) err(`The feed told a bout of the tourney ${early} times before it had been fought.`);
   if (gone) err('The four rode home before their last bout had been fought before the crowd.');
   if (C && C.tell && C.tell.length) err('The heralds\' words for the tourney were never all cried.');
+  { const B = ((g.realm.tourney || {}).bouts) || [], F = (g.realm.feed || []).filter(f => f.bout != null);
+    if (!B.length) err('No bout of the tourney was kept to watch again.');
+    for (const b of B){ const L = F.filter(f => f.bout === b.id); if (L.length < 2) err(`A bout of the tourney (${b.foe}) was not told in the feed as it began and as it ended, with its line opening it.`); }
+    if (F.some(f => !TY.boutById(g, f.bout))) err('A tourney line in the feed opens no bout.'); }
   if ((g.realm.loans || []).some(q => q.kind === 'tourney')) err('A hero of the tourney never came home.');
   return out; }
 
 export async function canary(){ const a = await sim('other'), b = await sim('early'), c = await world({tweak: g => { g.look = {}; }});
   return a.some(f => /ends otherwise/.test(f.text)) && b.some(f => /before it had been fought/.test(f.text)) && c.some(f => /plot stands empty/.test(f.text)); }
+/* the ways' canary: the joining pass turned off, the old gaps must be caught */
+export async function waysCanary(){ const a = await ways({off: true}); return a.some(f => /not joined|not paved/.test(f.text)); }

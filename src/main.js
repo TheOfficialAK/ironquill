@@ -108,7 +108,7 @@ import { campWatch, testRecord, CN_TEST } from './sim/campnight.js';
 import { regionAt } from './sim/services.js';
 import { lifeNow, personById, placeSceneNow } from './sim/life.js';
 import { gamesSceneNow } from './sim/games.js';
-import { tourneySceneNow } from './sim/tourney.js';      // the Guild Tourney's bouts fought before the crowd (iq-m5-349)      // the Games' tourney final, fought in the tiltyard (round 6)
+import { tourneySceneNow, tourneyTell, boutById, boutLive } from './sim/tourney.js';      // the Guild Tourney's bouts fought before the crowd (iq-m5-349)      // the Games' tourney final, fought in the tiltyard (round 6)
 import { beastSceneNow } from './sim/beasts.js';      // a great beast's hunt or a giant beyond the lair, watched in step with the clock (iq-m5-277)
 import { checkUpdate } from './view/update.js';      // the version as a button (iq-m5-241)
 import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, drawStart, startReady, startContinue, startFadeIn, uiScaleOf, holdDown, holdUp } from './view/startpage.js';      // the start page (iq-m5-088)
@@ -372,6 +372,7 @@ function advance(secs){
   const hr = Math.floor((guild.clock || 0) / (DAY/24)); if (guild.realm.lastHour == null) guild.realm.lastHour = hr - 1;
   for (let k = 0; guild.realm.lastHour < hr && k < 48; k++){ guild.realm.lastHour++; fixCompany(guild); fixRelics(guild); seedRivalRelics(guild); if (squadsHour(guild, know)) saveKnow(); lifeHour(guild); postHour(guild, it => addToStash(guild, it)); basesHour(guild); rivalsHour(guild); wallHour(guild); raidHour(guild, guild.realm.lastHour, outNames()); housesHour(guild, outNames()); }
   nameRivals(guild);
+  tourneyTell(guild);      /* (the Guild Tourney's bouts told in the feed as they begin and end, iq-m5-349) */
   raidNews();
   if (guild.realm.request && guild.clock > guild.realm.request.until) answer(charterAnswer(guild)); guild.realm.lastHour = hr;
   for (let k = 0; k < 4; k++){ const r = tripStep(guild); if (!r) break;
@@ -445,6 +446,11 @@ function sceneView(){
 /* watch a happening beyond the dungeon (sim/beyond.js): its scene built from its note, played from the start */
 function watchBeyond(e){ if (!e || !watchable(e)) return false; let sc = null; try { sc = beyondScene(e); } catch (err) { sc = null; } if (!sc) return false;
   forcedScene = {e: {scene: {o: sc.o, time: sc.time}}, start: guild.clock, place: null, beyond: true}; sceneSeen = null; (hud.beyondSeen || (hud.beyondSeen = new Set())).add(e.id); hud.sceneBack = {k: 'realm'}; hud.modal = null; hud.watchScene = true; return true; }
+/* a bout of the Guild Tourney from its line in the feed (iq-m5-349; the user: "i want to watch the bouts and in the realm
+   feed"): while it is fought, the live one (main.js sceneView's tourneySceneNow); afterwards played again from its start */
+function watchBout(id){ const b = boutById(guild, id); if (!b) return false; hud.sceneBack = {k: 'realm'}; hud.modal = null;
+  if (boutLive(guild, b)){ sceneSeen = b.o.seed; hud.watchScene = true; return true; }
+  forcedScene = {e: {scene: {o: b.o, time: b.time}}, start: guild.clock, place: null, beyond: true}; sceneSeen = null; hud.watchScene = true; return true; }
 /* a boss fight watched again (iq-m5-330, sim/hunts.js, view/bossreplay.js): its scene built from its note, played from the start */
 function watchBoss(e){ let sc = null; try { sc = bossScene(e); } catch (err) { sc = null; } if (!sc) return false;
   forcedScene = {e: {scene: {o: sc.o, time: sc.time}}, start: guild.clock, place: null, beyond: true}; sceneSeen = null; hud.sceneBack = {k: 'realm'}; hud.modal = null; hud.watchScene = true; return true; }
@@ -1141,7 +1147,8 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     const I = hall.personInfo(id, guild), w = hall.walkers.get(id); if (!I || !w) return; hud.follow = null; hud.followInfo = null;
     if (I.worth){ hud.npc = {id}; if (next) hall.cam = [w.x, w.y]; } else { hud.npc = null; w.nameUntil = now + 3.5; } };
   hud.onWatchBeyond = e => watchBeyond(e);
-  hud.onWatchBoss = e => watchBoss(e);      // a boss fight watched again from the HUNTS board (iq-m5-330)
+  hud.onWatchBoss = e => watchBoss(e);
+  hud.onWatchBout = id => watchBout(id);      // a bout of the Guild Tourney from its feed line: live while fought, else again (iq-m5-349)      // a boss fight watched again from the HUNTS board (iq-m5-330)
   hud.onWatchRaid = at => watchRaid(at);
   // the version as a button (iq-m5-241, view/update.js): a newer build saved into, then reloaded; never while time away
   // is settling or the two saves are being swapped

@@ -157,6 +157,37 @@ function planOf(look){ if (!look || !look.perm) return PLAN; const out = {};
 const LANE_FK = {cobble: FK.cobble, sand: FK.sand, plank: FK.plank, flag: FK.flag, stone: FK.stone};
 /* the layout for the guild as it stands. opts.raid: the raid's version (the vault level's iron door is shut); opts.look:
    another guild's hall, built in its own way (iq-m5-276, sim/rivalhall.js hallLook) */
+/* the ways joined (iq-m5-349, buildHall): each door of a guild building inside the wall (the Garrison Ward keeps its own
+   ways) and the square's way through to the gate paved on to the nearest lane cell by the shortest walk over open ground,
+   four ways, round what stands and never through a building; the path in the kind of the lane it meets and kept clear.
+   Read back by the policing (tools/police/left349.mjs ways): JOIN.on, JOIN.reach (cells a door looks for a lane) */
+export const JOIN = {on: true, reach: 60};
+export const laneMask = (W, H) => { const m = new Uint8Array(W*H); for (const [x0, y0, w, h] of LANES) for (let y = Math.max(0, y0); y < Math.min(H, y0 + h); y++) for (let x = Math.max(0, x0); x < Math.min(W, x0 + w); x++) m[y*W + x] = 1;
+  for (let y = SQUARE.y; y < SQUARE.y + SQUARE.h; y++) for (let x = SQUARE.x; x < SQUARE.x + SQUARE.w; x++) m[y*W + x] = 2; return m; };
+export const squareOf = () => ({x: SQUARE.x, y: SQUARE.y, w: SQUARE.w, h: SQUARE.h, gx: GATE.x, gw: GATE.w});
+/* the doors that want a way to a lane: [outside x, outside y, building] */
+export function doorsToJoin(bld){ const ward = new Set(Object.keys(WARD_B)), out = [];
+  for (const B of bld || []){ if (ward.has(B.id) || B.annexOf || !(B.state === 'built' || B.state === 'raising')) continue;      /* (a room's wing opens on its room's own ground) */ if (B.x > WALL_RING.x + WALL_RING.w || B.y > WALL_RING.y + WALL_RING.h) continue;
+    for (const [x, y, sx, sy] of B.doors || []){ if (!sx && !sy) continue; out.push([x + sx, y + sy, B, sx, sy]); } }
+  return out; }
+function joinWays(o){ const {W, H, tiles, fk, block, USED, K, bld, laneKind} = o, N = W*H, lane = laneMask(W, H), inB = new Uint8Array(N);
+  for (const B of bld) for (let y = B.y; y < B.y + B.h; y++) for (let x = B.x; x < B.x + B.w; x++) if (x >= 0 && y >= 0 && x < W && y < H) inB[y*W + x] = 1;
+  const open = i => tiles[i] === T.FLOOR && !inB[i] && !block[i] && !USED[i];
+  const pave = (sx, sy, notSquare, dx0, dy0) => { const s = sy*W + sx; if (sx < 0 || sy < 0 || sx >= W || sy >= H) return;
+    const hit = i => lane[i] === 1 || (lane[i] === 2 && !notSquare); if (hit(s)) return;
+    // straight out of the doorway first (so a way keeps the doorway's width), where nothing stands in it
+    if (dx0 || dy0){ const run = [s]; let x = sx, y = sy, ok = false;
+      for (let n = 0; n < JOIN.reach; n++){ x += dx0; y += dy0; if (x < 0 || y < 0 || x >= W || y >= H) break; const j = y*W + x; if (hit(j) && tiles[j] === T.FLOOR){ ok = true; const kind = fk[j] === FK.grass ? laneKind : fk[j]; for (const i of run){ fk[i] = kind; lane[i] = 1; K(i % W, (i/W) | 0); } break; } if (!open(j)) break; run.push(j); }
+      if (ok) return; }
+    const prev = new Int32Array(N).fill(-2), q = [s]; prev[s] = -1; let end = -1;
+    for (let h0 = 0, d = 0; h0 < q.length && end < 0; h0++){ const i = q[h0]; if (q.length > JOIN.reach*JOIN.reach*4) break; const x = i % W, y = (i/W) | 0;
+      for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]){ const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y*W + X; if (prev[j] !== -2) continue;
+        if (hit(j) && tiles[j] === T.FLOOR){ prev[j] = i; end = j; break; } if (!open(j)) continue; prev[j] = i; q.push(j); } void d; }
+    if (end < 0) return; const kind = fk[end] === FK.grass ? laneKind : fk[end];
+    for (let i = prev[end]; i >= 0; i = prev[i]){ fk[i] = kind; lane[i] = 1; K(i % W, (i/W) | 0); } };
+  for (const [x, y, , dx, dy] of doorsToJoin(bld)) pave(x, y, false, dx, dy);
+  // the square's way through to the gate: from its foot and its head over the gate's width, on to the lanes beyond
+  for (let x = GATE.x; x < GATE.x + GATE.w; x++){ pave(x, SQUARE.y + SQUARE.h, true, 0, 1); pave(x, SQUARE.y - 1, true, 0, -1); } }
 export function buildHall(g, opts){
   const LK = (opts && opts.look) || null, PLN = planOf(LK);
   const R = (g && g.rooms) || {}, r = rankOf(g), c = hallCondition(g), vt = R.vault || 0, UX = QW + 10, UY = 2;
@@ -467,6 +498,12 @@ export function buildHall(g, opts){
         putV('wardrobe', X1, b.y, faced(0, 1), {}); putV('washstand', X1, Y1, faced(0, 1), {}); put('f_candelabra', D0 - 1, b.y);
         put('f_lamp', f.x + f.w, f.y + 1, {light: 'lamp'});
         void deco; } } }      // (its wall pieces hung by view/hallrooms.js HANG)
+  // ---------------- the ways joined (iq-m5-349; the user, of the spread Quarter at night: "the pathways should join all the
+  // way"): once the lanes are cleared (rank E), every door of a guild building inside the wall and the square's way through
+  // to the gate are paved on to the nearest lane, the shortest walk over open ground round what stands, in the kind of the
+  // lane they join, as wide as the doorway; the cells kept clear like the lanes', so nothing of the grounds is set on them.
+  // Only floor kinds change: the walls, the floor plan and what blocks are as they were. JOIN.on false: the old grounds
+  if (JOIN.on && !LK && r >= 1) joinWays({W, H, tiles, fk, block, USED, keep, K, at, bld, laneKind});
   // ---------------- the open ground
   // the square: rubble and a dry well in the ruin, a well once the lanes are cleared, a fountain at rank A
   rooms.court = {id: 'court', name: 'The square', x: SQUARE.x, y: SQUARE.y, w: SQUARE.w, h: SQUARE.h, tier: 1};

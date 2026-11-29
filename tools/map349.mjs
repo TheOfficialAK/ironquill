@@ -15,5 +15,5 @@ for (const b of L.bld) console.log(b.id, b.x, b.y, b.w, b.h, b.state);
 const lab = new Map(); for (const b of L.bld) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) lab.set(y*W + x, b.id[0].toUpperCase());
 const objs = new Set(); for (const p of (d.props || []).concat(d.objs || [])) objs.add(Math.floor(p.y)*W + Math.floor(p.x));
 for (let y = +ay0; y < +ay1; y++){ let s = String(y).padStart(3) + ' ';
-  for (let x = +ax0; x < +ax1; x++){ const i = y*W + x; s += lab.has(i) ? lab.get(i) : objs.has(i) ? 'o' : d.tiles[i] === 0 ? '#' : d.fk && d.fk[i] === 4 ? '.' : ',' ; }
+  for (let x = +ax0; x < +ax1; x++){ const i = y*W + x; s += lab.has(i) ? lab.get(i) : objs.has(i) ? 'o' : d.tiles[i] === 0 ? '#' : '0123456789'[d.fk[i]] || '?'; }
   console.log(s); }

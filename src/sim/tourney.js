@@ -35,7 +35,7 @@ import { dateOf, MONTHS } from './calendar.js';
 export const TOURNEY = {rank: 'D', season: 84, herald: 35, ride: 39, day: 42, hour: 14, field: 8, four: 4, place: 'highmoor',
   k: 1, kClamp: [.55, 1.8],                      // their four against ours: matched, then by their strength, within these
   regard: {win: 4, champ: 12}, stand: {beat: 2, champ: 4}, mood: {won: .05, lost: -.03, champ: .12}, keep: 8,
-  gap: 40, showFor: 1800};                       // (iq-m5-349) game seconds between our bouts shown in the tiltyard; how long a played bout is kept to watch
+  gap: 40, showFor: 1800, keepBouts: 6};                       // (iq-m5-349) game seconds between our bouts shown in the tiltyard; how long a played bout is kept to watch
 export const TOURNEY_MODES = ['steward', 'you', 'never'];
 export const TOURNEY_WORD = {steward: 'THE STEWARD\'S', you: 'MINE', never: 'STAY OUT'};
 export const ROUND_WORD = ['the first round', 'the half-final', 'the final'];
@@ -107,6 +107,12 @@ export function tourneyHour(g){ const T = R_(g) && R_(g).tourney, C = T && T.cur
    time, start}], let go a while after the last (TOURNEY.showFor) */
 const showEnd = C => { const S = C && C.show; return S && S.length ? S[S.length - 1].start + S[S.length - 1].time : -1; };
 const showing = (C, now) => !!(C && C.show && C.show.length && now <= showEnd(C) + 2);
+/* the heralds' words due by now, cried into the feed (sim/camps.js basesHour hourly, and main.js advance as the clock runs,
+   so a bout's opening line comes as it begins) */
+export function tourneyTell(g){ const C = tCurOf(g); if (C && (C.tell || C.show)) tellDue(g, C); }
+/* a bout kept to watch (live while it is fought, again afterwards: the feed's line, main.js watchBout) */
+export const boutById = (g, id) => (((R_(g) || {}).tourney || {}).bouts || []).find(b => b.id === id) || null;
+export const boutLive = (g, b) => !!b && (g.clock || 0) >= b.start && (g.clock || 0) <= b.start + b.time + 2;
 function tellDue(g, C){ const now = g.clock || 0; while (C.tell && C.tell.length && C.tell[0].at <= now){ const x = C.tell.shift(); feed(g, x.text, x.o); }
   if (C.tell && !C.tell.length) delete C.tell; if (C.show && now > showEnd(C) + TOURNEY.showFor) delete C.show; }
 /* the bout being fought now in the tiltyard, for the view (main.js sceneView: the realm card's and the Quarter's WATCH chip;
@@ -141,11 +147,14 @@ function bracket(g, T, C){ C.done = true; const r = rng(hashSeed('tourneyday', g
       if (!a || !b){ next.push(a || b); continue; }
       let w, fought = false, rec = {round: ri, a: a.name, b: b.name};
       if (a.us || b.us){ const foe = a.us ? b : a, B = ourBout(g, C, foe, ri, here); w = B.won ? (a.us ? a : b) : foe; fought = true; rec.us = true; rec.won = B.won; rec.seed = B.o.seed; rec.downed = B.downed;
-        show.push({o: B.o, time: B.time, start: tAt}); tAt += B.time + TOURNEY.gap;      /* fought again before the crowd, in turn (iq-m5-349) */
+        const id = (T.boutN = (T.boutN || 0) + 1), S0 = {id, o: B.o, time: B.time, start: tAt, won: B.won, day: C.day, round: ri, foe: foe.name, names: here.slice()};      /* fought again before the crowd, in turn (iq-m5-349) */
+        { const startLine = `${tourneyName(C.day)}, ${ROUND_WORD[ri]}: ${here.join(', ')} against ${foe.name}, in the tiltyard now.`, oo = {tourney: true, bout: id};
+          if (show.length) tell.push({at: tAt, text: startLine, o: oo}); else feed(g, startLine, oo); }      /* (told in the feed as it begins: its line opens the bout, the user, 29 Nov) */
+        show.push(S0); (T.bouts || (T.bouts = [])).push(S0); if (T.bouts.length > TOURNEY.keepBouts) T.bouts.splice(0, T.bouts.length - TOURNEY.keepBouts); tAt += B.time + TOURNEY.gap;
         const q = rivalById(g, foe.id);
         if (B.won){ addRegard(((g.life || {}).places || {})[TOURNEY.place], TOURNEY.regard.win); if (q) touchRival(g, q, TOURNEY.stand.beat, 'help', 'Beaten fairly by the «G» in the Guild Tourney.'); }
         for (const n of here) if (g.heroes[n]) g.heroes[n].mood = Math.max(-1, Math.min(1, (g.heroes[n].mood || 0) + (B.won ? TOURNEY.mood.won : TOURNEY.mood.lost)));
-        cry(B.won ? `${tourneyName(C.day)}, ${ROUND_WORD[ri]}: ${here.join(', ')} beat ${foe.name} before the crowd.` : `${tourneyName(C.day)}, ${ROUND_WORD[ri]}: ${foe.name} beat the «G»'s four; they yield, bruised, and the crowd cheers them off.`, {tourney: true, good: B.won, bad: !B.won}); }
+        cry(B.won ? `${tourneyName(C.day)}, ${ROUND_WORD[ri]}: ${here.join(', ')} beat ${foe.name} before the crowd.` : `${tourneyName(C.day)}, ${ROUND_WORD[ri]}: ${foe.name} beat the «G»'s four; they yield, bruised, and the crowd cheers them off.`, {tourney: true, good: B.won, bad: !B.won, bout: id}); }
       else w = otherBout(a, b, r);
       rec.winner = w.name; C.rounds.push(rec); next.push(w); }
     round = next; }
@@ -177,4 +186,6 @@ export const TOURNEY_TIPS = {
   tourney: {title: 'The Guild Tourney', what: 'Once a season, in the King\'s tiltyard at Highmoor, eight guilds send four heroes each and fight it out in bouts, four against four, until one is champion.', forWhat: 'Each bout won brings Highmoor\'s regard and the beaten guild\'s respect; the champion takes a cup for the trophy hall and a banner for the hall. Never renown or XP; nobody is hurt for long.',
     how: 'From rank D, on the 14th of each season\'s middle month. GUILD, OTHER GUILDS, TOURNEY: the Steward picks four heroes free at the hall (never the Company), or choose them, or stay out. They ride three days before.', page: 'tourney'},
   tourneyFour: {title: 'The four', what: 'The guild\'s party in the tourney: four heroes free at the hall.', forWhat: 'The stronger the four, the further they go; each bout is fought on the combat engine against the other guild\'s best.',
-    how: 'On THE GUILD TOURNEY tap heroes to choose them (MINE); any not free when they ride are filled by the Steward. The Company never rides: it keeps to its journey.', page: 'tourney'}};
+    how: 'On THE GUILD TOURNEY tap heroes to choose them (MINE); any not free when they ride are filled by the Steward. The Company never rides: it keeps to its journey.', page: 'tourney'},
+  tourneyBout: {title: 'A bout of the tourney', what: 'One of the guild\'s bouts in the Guild Tourney, fought four against four before the crowd in Highmoor\'s tiltyard.', forWhat: 'Watch the guild\'s four fight it, live while it is on, or again afterwards. Watching changes nothing: it ends as it was fought.',
+    how: 'Each of our bouts is told in the realm feed as it begins and as it ends: tap its line, or WATCH beside it, while it is fought; WATCH AGAIN afterwards. The last few are kept. While one is on, the WATCH chip on the map and in the Quarter opens it too.', page: 'tourney'}};

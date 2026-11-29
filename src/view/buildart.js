@@ -682,8 +682,12 @@ export function paint(sp){
   else if (JS === 'B'){ WSIDE = 1; quad(0, h, 0, w, h, hz, (x, y, z) => wallA(RU = x*16, RZ = z)); quad(w, h, JZ, w + J, h, hz, (x, y, z) => wallA(RU = w*16, RZ = z));
     WSIDE = 2; quad(w, h, 0, w, 0, JZ, (x, y, z) => under(wallB(RU = (h - y)*16, RZ = z), z)); quad(w + J, h, JZ, w + J, 0, hz, (x, y, z) => wallB(RU = (h - y)*16, RZ = z)); WSIDE = 0; }
   else {
-  WSIDE = 1; quad(0, h, 0, w, h, hz, (x, y, z) => wallA(RU = x*16, RZ = z));
-  WSIDE = 2; quad(w, h, 0, w, 0, hz, (x, y, z) => wallB(RU = (h - y)*16, RZ = z)); WSIDE = 0; }
+  /* (iq-m5-349) where a square mass (a tower, a wing) stands out to the same face and rises past the eaves, its own wall is
+     the face there: the range's wall, with its dark eave band and cornice, is left out behind it (it lay over the tower's
+     foot on the same plane, a line across its base when zoomed right out) */
+  const CWA = massCuts('A', true), CWB = massCuts('B', true), cutAt = (C, a) => C.some(([c0, c1]) => a > c0 + .04 && a < c1 - .04);
+  WSIDE = 1; quad(0, h, 0, w, h, hz, (x, y, z) => cutAt(CWA, x) ? 0 : wallA(RU = x*16, RZ = z));
+  WSIDE = 2; quad(w, h, 0, w, 0, hz, (x, y, z) => cutAt(CWB, h - y) ? 0 : wallB(RU = (h - y)*16, RZ = z)); WSIDE = 0; }
   const wallN = wallFn(sp.wall, .7, 0, w*16, hz), wallW = wallFn(sp.wall, .7, 0, h*16, hz);
   if (BURN && BURN.open) WSIDE = 3;                              // seen through a burned roof: their inner faces
   quad(0, 0, 0, w, 0, hz, (x, y, z) => wallN(RU = x*16, RZ = z));        // the back walls (seen only past a corner)
@@ -711,8 +715,13 @@ export function paint(sp){
   // ---------------- the roof
   TAG = 2;
   const rmat = sp.roofMat, Zr = hz + rise, oh = sp.kind === 'tent' ? .1 : J ? J + .14 : .32, ox = sp.kind === 'tent' ? .05 : J ? J + .14 : .16, Ze = hz - (sp.kind === 'tent' ? 0 : 3);
+  /* (iq-m5-349) the main roof left out over a square mass that rises past the eaves, and its overhang with it where the mass
+     stands out to the building's own front or side: the eave's edge ran in front of a corner tower's foot, a dark line
+     across its base when zoomed right out */
+  const RH = MS ? MS.filter(m => !m.low && !m.round && (m.z || 0) > hz).map(m => [m.x0 + .02, m.x1 >= w - .05 ? w + oh + .3 : m.x1 - .02, m.y0 + .02, m.y1 >= h - .05 ? h + oh + .3 : m.y1 - .02]) : null;
+  const roofHole = (x, y) => !!RH && RH.some(([a, b, c, d]) => x > a && x < b && y > c && y < d);
   const roofFn = (f, len, toS, toT) => { const R = ramp(MAT[rmat], f), slopeLen = Math.hypot(run*12, rise), RC = ramp(MAT[rmat], f*.9)[rmat === 'thatch' ? 3 : 2];
-    return (x, y, z) => { const s = toS(x, y), t = toT(x, y), q = t*slopeLen;
+    return (x, y, z) => { if (RH && roofHole(x, y)) return 0; const s = toS(x, y), t = toT(x, y), q = t*slopeLen;
       if (RAFT) return rafterAt(s, q, t, slopeLen, f);
       if (ROOFING && !slated(s, q, slopeLen)) return sarkAt(s, q, t, slopeLen, f);
       if (BURN) return burnRoof(x, y, s, q, t, slopeLen, f, t < .035 && sp.kind !== 'tent' ? RC : roofAt(R, s, q, t, slopeLen, f));
@@ -1325,9 +1334,16 @@ export function paint(sp){
     const wd = .34, ht = 15, z = wz - 2, a0 = at - wd/2, a1 = at + wd/2; win(side, at, z, wd, ht, plane, 'round'); sill(side, a0 - .05, a1 + .05, z, plane); ring(side, a0, a1, z, ht, plane); }
   /* a gutter along each seen eave and a downpipe near each front corner with its brackets and a shoe at its foot (the
      guild's slate-grey; the Cinder Reach's iron, IR, iq-m5-085) */
-  function gutters(IR){ const SL = IR ? IR[2] : col('#3a3d48'), SL2 = IR ? IR[3] : col('#2a2c36'), SLh = IR ? IR[0] : col('#6a6e7c');
-    onFace('A', 0, w, hz - 4, hz - 2, h + .03, (lu, lz) => lz >= 1.4 ? SLh : SL, .04); onFace('B', 0, h, hz - 4, hz - 2, w + .03, (lu, lz) => lz >= 1.4 ? SLh : SL2, .04);
-    for (const [side, at] of [['A', .22], ['B', h - .22]]){ if (sp.doors.some(d => d.side === side && Math.abs(d.at - at) < .9) || sp.furn && sp.furn.side === side && Math.abs(sp.furn.at - at) < 1) continue; const pl = side === 'A' ? h + .05 : w + .05;
+  /* (iq-m5-349; the user: zoomed right out "the eave line crosses the tower's base"): the main range's gutter and its
+     downpipes run only where the range's own wall is the front: never across a tower, a wing, a stack or a porch that
+     stands out to the same face and rises past the eaves (src/world/masses.js), whose own wall is there instead */
+  function massCuts(side, square){ return (MS || []).filter(m => !m.low && !(square && m.round) && (m.z || 0) > (square ? hz : hz - 4) && (side === 'A' ? m.y1 >= h - .05 : m.x1 >= w - .05)).map(m => side === 'A' ? [m.x0 - .04, m.x1 + .04] : [h - m.y1 - .04, h - m.y0 + .04]); }
+  function uncut(len, cuts){ return cuts.reduce((segs, [c0, c1]) => segs.flatMap(([a, b]) => c1 <= a || c0 >= b ? [[a, b]] : [[a, c0], [c1, b]].filter(([p, q]) => q - p > .05)), [[0, len]]); }
+  function gutters(IR){ const SL = IR ? IR[2] : col('#3a3d48'), SL2 = IR ? IR[3] : col('#2a2c36'), SLh = IR ? IR[0] : col('#6a6e7c'), CA = massCuts('A'), CB = massCuts('B');
+    for (const [a0, a1] of uncut(w, CA)) onFace('A', a0, a1, hz - 4, hz - 2, h + .03, (lu, lz) => lz >= 1.4 ? SLh : SL, .04);
+    for (const [a0, a1] of uncut(h, CB)) onFace('B', a0, a1, hz - 4, hz - 2, w + .03, (lu, lz) => lz >= 1.4 ? SLh : SL2, .04);
+    for (const [side, at] of [['A', .22], ['B', h - .22]]){ if ((side === 'A' ? CA : CB).some(([c0, c1]) => at > c0 - .1 && at < c1 + .1)) continue;
+      if (sp.doors.some(d => d.side === side && Math.abs(d.at - at) < .9) || sp.furn && sp.furn.side === side && Math.abs(sp.furn.at - at) < 1) continue; const pl = side === 'A' ? h + .05 : w + .05;
       onFace(side, at - .05, at + .05, 0, hz - 3, pl, (lu, lz) => (lz | 0) % 17 === 8 ? SL2 : lz < 2 ? SL2 : lu < .8 ? SLh : side === 'A' ? SL : SL2, .045); } }
   /* a furnace mouth at the foot of a hot building's wall (iq-m5-085, Cinderhold: "ember-lit forges and furnace mouths
      glowing"): an arched opening in a ring of sooted brick, the fire bed white-hot at its foot and darkening to red up
