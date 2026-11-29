@@ -520,6 +520,7 @@ export function stageSight(g, S, party, seed){
   const P = placeById(S.near), c = ctxOf(g, 'road', {terrain: null, region: S.region || (P && P.region) || null, party: (party || []).filter(n => g.heroes[n])}); if (!c.party.length) return null;
   const r = rng(hashSeed('sightscene', seed >>> 0, S.id)), e = {id: S.explore.scene, at: 0, res: {luck: r() < .3 ? -1 : r() < .5 ? 1 : 0, hero: null, fx: {}, text: ''}};
   stageScenes(g, [e], c, {id: S.near, name: S.name}, r);
+  if (e.scene) e.scene.o.logTitle = `${S.name.replace(/^the /, 'The ')}.`;      /* (the sight's own name kept as written in the log, never lowered) */
   return e.scene ? {scene: e.scene, won: e.won !== false, vars: e.vars, turnBack: false} : null; }
 function stageScenes(g, out, c, dest, r){
   if (!c.party.length) return; const site = siteById(dest.id); let hpStart = {};

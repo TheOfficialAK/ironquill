@@ -7,7 +7,7 @@ From rel/iq-m5-343. No version bump, no merge, no deploy.
 | 1 | Owned faults fixed and struck (known.json) | eleven entries struck (the six, then the five watchdog entries); Karrowdeep six re-owned with its cause; a base-branch talk147 sample owned; the charge pushed past its top fixed |
 | 2 | Gems never lost | built: `src/sim/gemkeep.js`; check `tools/police/gems353.mjs` (data, sim, canary) |
 | 3 | The phoenix's down: ash-feather lining, the Phoenix Ember gem, the Rising | built: `src/sim/phoenixdown.js`, `view/phoenixfx.js`, `sim/phoenixtalk.js`; check `tools/police/phoenixdown353.mjs` |
-| 4 | The south filled, SF5 | built: three explorable sights, the short-lived weighting; long road on four seeds to run |
+| 4 | The south filled, SF5 | built: three explorable sights, the short-lived weighting (softened for the pace); long road on four seeds run, pace guard within 15% |
 | 5 | Grade V at level | nudged: 65% to 73% over 48 (band 75 to 95); the master's floor is where it is lost |
 | 6 | Guild raids' hooks | built: squads in a wing, WATCH A PARTY |
 
@@ -93,6 +93,32 @@ by a fall back with the master at a quarter to three quarters of its health, a f
 `GRADES[5].depK` .75, the floors' foes and guardians counted a quarter less deep at Grade V (`run.js` `run.dep`; the
 master keeps its own depth, `run.depRaw`). After: 35 of 48 (73%), still a little under the band, and the losses still
 at the master's floor (11 of 13). The further lever is the master (bossF .71), which the brief kept out: for the user.
+
+### The long road and the pace guard (end of the build)
+Rank C's day on four seeds, 500 days, no input (the pace guard's milestones):
+
+| seed | rel/iq-m5-343 | first weighting | softened (`TRANSIENT.few` 2) |
+|---|---|---|---|
+| 4100 | 499 | not by 500 | 481 |
+| 6100 | 430 | 488 | 449 |
+| 5200 | 457 | 454 | 414 |
+| 7300 | 471 | 382 | not by 500 |
+
+With the weighting off, 4100 and 6100 come back to 422 and 465, so it was the weighting that moved the guard's seeds: every
+new short-lived dungeon drawn to the barest stretch put the first ones far from the Company. Softened, a stretch with two
+lasting dungeons near counts as filled; the barest still wins among the rest. Pace guard: within 15% of main (renown on
+day 300 8,832 and 9,564 against 9,171 and 9,940 stored). Four seeds together about even with the base; a seed's luck
+swings by a month either way.
+
+### Preflight (end of the build)
+Clean but the two known (the Shatter's one-way beast links, failing on rel/iq-m5-343, owned). Fixed on the way: the
+four new files in the offline shell (`sw.js` SHELL, VERSION untouched); the three new sights' talk keys; a fallen hero
+nobody carried laid asleep in a bed 11 cells off at a night's camp (`dungeoncamp.js settle`: he lies where he fell,
+mending, seed 8806 four nights now); the sights' log line keeps the sight's own name (`events.js stageSight` logTitle).
+
+### Shots (`docs/shots/fix353/`, iPhone 16 Pro)
+forge-make-down, forge-lining, card-ember, card-moved, fight-ember (the Pale Watch, setting out: no fight in frame),
+fight-risen (the same moment, the Rising's mark forced), scene-wykehall, realm-sights.
 
 ## Decisions
 - SF5 explorable sights: a scene only when beasts are there (the coordinator, 29 Nov: the default stands, by the rule "only fights on the road shown").

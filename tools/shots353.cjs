@@ -29,9 +29,9 @@ const ALL = [['16pro', 402, 874]], PHONES = process.argv[4] ? ALL.filter(p => pr
     await shot('forge-lining', `(async () => { ${reset} const GL = await import('/src/view/gearlists.js'), G = q.guild, it = G.heroes[G.company.members[1]].gear.chest; q.hud.open({k: 'forge', back: 'hallmap', tab: 'work'}); q.hud.sel = GL.pieceKey ? GL.pieceKey({it, who: G.company.members[1]}) : null; q.hud.modal.fj = 'line'; })()`);
     await shot('card-ember', `(() => { ${reset} const G = q.guild; q.hud.cardOpen = {it: G.heroes.Brann.gear.weapon, where: 'worn', who: 'Brann'}; })()`);
     await shot('card-moved', `(() => { ${reset} q.hud.cardOpen = {it: window.__old, where: 'stash', who: null}; })()`);
-    await shot('scene-wykehall', `(async () => { ${reset} await q.testScene('explore_manor', 1); })()`, 6000);
     await shot('fight-ember', `(async () => { ${reset} q.testRun({site: 'palewatch'}); })()`, 9000);
     await shot('fight-risen', `(() => { const run = window.__iq.run; if (run){ const b = run.heroes.find(h => h.name === 'Brann'); if (b){ b.phxRose = true; b.phxAt = run.t; } } })()`, 700);
+    await shot('scene-wykehall', `(async () => { ${reset} await q.testScene('explore_manor', 1); })()`, 6000);
     await shot('realm-sights', `(() => { ${reset} q.hud.tabTo && q.hud.tabTo('map'); const M = q.realmMap; if (M && M.glide) M.glide(1389, 1783, 2); })()`, 2500);
     await c.close(); }
   await b.close(); if (errs.length) console.log('page errors:', errs.slice(0, 5).join(' | ')); else console.log('shots taken, no page errors');
