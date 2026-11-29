@@ -20,6 +20,7 @@ export const QLIGHTS = {
   gateShut: 22.5,                 // the gate's braziers burn until the last watch ends, the guard posts' while a guard is on post
   laneStep: 10, laneOff: 5,       // lamp posts every ten cells down a lane, from five in
   doorTwo: 4,                     // two lanterns at a room's door from this tier
+  across: 7,                      /* the post across a kept walk as far as this from the door (the lanes six wide since the Quarter spread out, iq-m5-348) */
   tickS: .5                       // how often (real seconds) the lights and windows are looked at again
 };
 
@@ -31,9 +32,9 @@ export function doorSpots(B){ const D = B.doors || []; if (!D.length) return [];
   // beside the doorway first; where the door opens straight onto a kept walk, a post across the walk facing the door
   const back = dy > 0 ? 1 : dy < 0 ? 3 : dx > 0 ? 2 : 0;
   if (dy){ const y = y0 + dy; out.push([Math.min(x0, x1) - 1, y, 0], [Math.max(x0, x1) + 1, y, 2], [Math.min(x0, x1) - 2, y, 0], [Math.max(x0, x1) + 2, y, 2]);
-    for (let k = 2; k <= 5; k++) for (const x of [Math.min(x0, x1) - 1, Math.max(x0, x1) + 1, Math.min(x0, x1), Math.max(x0, x1)]) out.push([x, y0 + dy*k, back]); }
+    for (let k = 2; k <= QLIGHTS.across; k++) for (const x of [Math.min(x0, x1) - 1, Math.max(x0, x1) + 1, Math.min(x0, x1), Math.max(x0, x1)]) out.push([x, y0 + dy*k, back]); }
   else { const x = x0 + dx; out.push([x, Math.min(y0, y1) - 1, 3], [x, Math.max(y0, y1) + 1, 1], [x, Math.min(y0, y1) - 2, 3], [x, Math.max(y0, y1) + 2, 1]);
-    for (let k = 2; k <= 5; k++) for (const y of [Math.min(y0, y1) - 1, Math.max(y0, y1) + 1, Math.min(y0, y1), Math.max(y0, y1)]) out.push([x0 + dx*k, y, back]); }
+    for (let k = 2; k <= QLIGHTS.across; k++) for (const y of [Math.min(y0, y1) - 1, Math.max(y0, y1) + 1, Math.min(y0, y1), Math.max(y0, y1)]) out.push([x0 + dx*k, y, back]); }
   return out; }
 
 /* dress the Quarter with its lights (from view/hallmap.js dress, after the rooms are furnished and before the lights are
