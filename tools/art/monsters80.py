@@ -171,7 +171,7 @@ def robe_body(R, trim):
     dots(s, [(11, 35), (12, 35)], '#2c2228'); dots(s, [(17, 35), (18, 35)], '#3a2c30')                  # boots under the hem
     poly(s, [(10, 13.5), (18.5, 13.5), (19.2, 16.5), (14, 18), (9.4, 16.5)], R, -1)                   # a mantle over the shoulders
     for y in range(17, 30): s.p(14, y, trim[1] if y % 3 else trim[0]); s.p(15, y, trim[2])             # the stole down the front
-    for (x, y, c) in ((14, 16, 1), (15, 16, 2), (14, 17, 2), (15, 17, 2), (13, 16, 2), (16, 17, 3), (14, 15, 1), (15, 18, 3), (12, 17, 2), (17, 16, 2)): s.p(x, y, GLD[c])      # south_02 (iq-m5-353): the cult's sun on the chest, its rays
+    for (x, y, c) in ((14, 18, 1), (15, 18, 1), (14, 19, 1), (15, 19, 2), (13, 19, 2), (16, 18, 2), (14, 17, 2), (15, 20, 2), (12, 18, 3), (17, 19, 3), (13, 17, 3), (16, 20, 3)): s.p(x, y, GLD[c])      # south_02 (iq-m5-353): the cult's sun on the chest, its rays
     band(s, [(x, 21) for x in range(10, 19)], HMP); s.p(14, 22, HMP[1]); s.p(14, 23, HMP[2]); s.p(15, 24, HMP[2]); s.p(14, 25, HMP[3])   # the rope belt, its end hanging
     poly(s, [(17.5, 14), (19.5, 14), (21, 22.5), (18.5, 23.5)], R, 0)                                  # the near sleeve, wide at the cuff
     band(s, [(x, 23) for x in range(18, 22)], R, 1)
@@ -746,7 +746,7 @@ def ghoulking():
     for (x, y) in ((19, 8), (20, 7), (21, 8), (22, 6), (23, 8), (24, 7), (25, 8)): s.p(x, y, BN[0] if y < 8 else BN[1])   # a crown of finger bones
     s.line(19, 9, 25, 9, GLD[2])
     reg('mg_undead_ghoulking', s, GX2, GY2)
-def robed(R, trim, hoodR, horns=False, mask=False):
+def robed(R, trim, hoodR, horns=False, mask=False, beard=None):
     s = S(GW2, GH2)
     poly(s, [(9, 14), (13, 13), (11.5, 30), (8, 32)], R, 2); blob(s, 9.4, 32.8, 1.4, 1.2, ASH, 1)       # the far sleeve and hand
     poly(s, [(11, 13), (25, 13), (27, 28), (29.5, 42.6), (6, 42.6), (8.6, 28)], R, 0, (.3, .68))        # the robe
@@ -760,7 +760,12 @@ def robed(R, trim, hoodR, horns=False, mask=False):
     poly(s, [(13, 13.5), (13.4, 7), (15.5, 2.6), (14.6, .6), (19.6, 2), (23, 5), (24.4, 10), (23.6, 13.5)], hoodR)   # the tall cowl
     poly(s, [(19, 5.6), (23.6, 6.4), (23.4, 12.2), (19.6, 12.6)], ['#3a2a30', '#2a1e26', '#1e1620', '#1e1620'], 0)
     s.line(19, 5, 23, 6, hoodR[1]); s.p(18, 8, hoodR[2]); s.p(18, 9, hoodR[2])
-    if mask:
+    if beard:                                                                                          # south_02 (iq-m5-353): an old man's face in the cowl, a long beard
+        poly(s, [(19.6, 6), (23.2, 6.6), (23, 10), (19.8, 10)], ASH, 0)
+        s.line(19, 6, 23, 6, hoodR[3]); s.p(20, 8, DARK); s.p(22, 8, DARK); s.line(20, 7, 21, 7, beard[2]); s.line(22, 7, 23, 7, beard[2])
+        poly(s, [(19.4, 9.6), (23.6, 9.6), (23, 13), (21.6, 16.6), (20, 13.4)], beard, 0); s.p(21, 10, ASH[2]); s.p(22, 10, ASH[2])
+        for y in (11, 13, 15): s.p(21, y, beard[2])
+    elif mask:
         poly(s, [(19.5, 5.8), (23.6, 6.4), (23.4, 11.4), (21, 12.6), (19.6, 11)], GLD, 0, (.35, .75))
         s.p(20, 8, DARK); s.p(22, 8, DARK); s.line(20, 10, 22, 10, GLD[3])
     else:
@@ -769,10 +774,13 @@ def robed(R, trim, hoodR, horns=False, mask=False):
         poly(s, [(15, 4), (11.6, 2.4), (9.4, 0), (10.8, 0), (13, 1), (15.8, 2)], HRN, 1); poly(s, [(20.6, 3), (23.4, .8), (25.6, 0), (26.2, .6), (24.6, 2.6), (21.4, 4.6)], HRN)
     return s
 def hierophant():
-    s = robed(RBR, GLD, RBR, horns=True)
+    s = robed(RBR, GLD, RBR, horns=True, beard=HRN)
+    for x in range(14, 24): s.p(x, 5 - (x > 18), GLD[1] if x % 2 else GLD[2])                          # a gold circlet under the horns
+    for (x, y, c) in ((17, 30, 1), (18, 30, 1), (17, 31, 2), (18, 31, 2), (16, 30, 2), (19, 31, 2), (17, 29, 2), (18, 32, 3), (15, 31, 3), (20, 30, 3)): s.p(x, y, GLD[c])   # the cult's sun on the robe
     poly(s, [(23, 13.5), (26, 13.5), (28, 20.5), (25.4, 21.6)], RBR); blob(s, 27.2, 21.4, 1.4, 1.2, ASH)   # the near arm, the hand under the book
     poly(s, [(26, 16), (33.4, 15), (34, 20.4), (26.6, 21.6)], ['#9a3a3a', '#6c2430', '#481a28', '#2e1420'])   # an open tome, held up
     for (x, y) in ((27, 17), (28, 17), (29, 17), (27, 18), (28, 18), (29, 19), (31, 16), (32, 16), (31, 17), (32, 18), (31, 19), (32, 19)): s.p(x, y, CLOTH[1] if x < 30 else CLOTH[2])
+    for (x, y) in ((28, 18), (32, 17)): s.p(x, y, GLD[1])
     s.line(30, 15, 30, 21, '#481a28')
     for (x, y, c) in ((28, 18, '#ffb06a'), (32, 17, '#ffb06a'), (31, 18, '#ff7a3a'), (30, 12, '#ffd08a'), (31, 10, '#ff9a4a'), (29, 9, '#ffd08a'), (32, 7, '#ff7a3a')): lit(s, x, y, c)   # its runes alight, sparks rising
     reg('mg_cultist_hierophant', s, GX2, GY2)
@@ -784,12 +792,13 @@ def headsman():
     poly(s, [(10.5, 12.5), (25.5, 12.5), (24, 27), (12, 27)], ASH)                                     # a bare chest, broad
     s.line(18, 14, 18, 20, ASH[2]); s.line(13, 17, 17, 18, ASH[2]); s.line(19, 18, 23, 17, ASH[2])
     for y in (21, 23): s.line(16, y, 21, y, ASH[2])
-    poly(s, [(12.5, 19), (23.5, 19), (25, 36), (11, 36)], LEATH, 0); hem(s, 11, 25, 36, LEATH)        # a leather apron
-    for (x, y) in ((15, 25), (20, 29), (17, 32)): s.p(x, y, '#5a2024')                                  # stains
+    poly(s, [(12.5, 19), (23.5, 19), (25, 36), (11, 36)], RBR, 0); hem(s, 11, 25, 36, RBR)            # south_02 (iq-m5-353): the cult's red tabard, ragged
+    for (x, y, c) in ((17, 28, 1), (18, 28, 1), (17, 29, 2), (18, 29, 2), (16, 28, 2), (19, 29, 2), (17, 27, 2), (18, 30, 3), (15, 29, 3), (20, 28, 3)): s.p(x, y, GLD[c])   # its sun
+    for (x, y) in ((15, 22), (21, 33)): s.p(x, y, '#5a2024')                                            # stains
     band(s, [(x, 27) for x in range(11, 26)], LEATH, 2)
     poly(s, [(11, 12.5), (13, 3), (18, .6), (23, 3), (25, 12.5), (21, 14), (15, 14)], K)              # a black hood to the shoulders
-    poly(s, [(18.6, 4.6), (23.4, 5.4), (23.2, 11.4), (20.6, 12.6), (18.6, 10.6)], GLD, 0, (.35, .75))  # the gold mask
-    s.p(20, 7, DARK); s.p(22, 7, DARK); s.line(20, 10, 22, 10, GLD[3]); lit(s, 20, 7, '#ff5a3a')
+    poly(s, [(18.6, 4.6), (23.4, 5.4), (23.2, 11.4), (20.6, 12.6), (18.6, 10.6)], IRN, 0, (.35, .75))  # the iron mask, riveted
+    s.line(19, 7, 23, 7, DARK); dots(s, [(19, 9), (23, 9), (19, 11)], IRN[0]); lit(s, 20, 7, '#ff5a3a')
     blob(s, 25, 14.5, 3.0, 2.4, ASH)                                                                    # the near shoulder
     limb(s, 26, 15, 28, 22, 1.8, ASH); limb(s, 28, 22, 28.5, 27, 1.5, ASH); blob(s, 28.6, 27.6, 1.8, 1.5, ASH)
     limb(s, 28.5, 42, 29.5, 4, .6, WD, 1)                                                              # the headsman's axe: a long haft
@@ -798,7 +807,7 @@ def headsman():
     reg('mg_cultist_headsman', s, GX2, GY2)
 def pyre():
     PR = ['#c45848', '#8a3434', '#5a2230', '#341824']
-    s = robed(PR, ['#ffd08a', '#e08a3a', '#9a4a24'], ['#4e4652', '#36303c', '#24202a', '#18161e'])
+    s = robed(PR, ['#ffd08a', '#e08a3a', '#9a4a24'], ['#a83c34', '#7a2a2c', '#521c26', '#321420'], beard=['#d8d4cc', '#a8a49c', '#7a7672', '#4e4c4e'])      # south_02: a red cowl, an old grey-bearded face
     for (x, y) in ((8, 41), (11, 42), (14, 41), (23, 42), (27, 41)): s.p(x, y, '#3a3236')                 # ash on the hem
     poly(s, [(23, 13.5), (26, 13.5), (29, 20), (27, 21.5)], PR); blob(s, 28.6, 21, 1.4, 1.2, ASH)
     limb(s, 29, 43, 29, 9, .6, WD, 1)                                                                  # the staff, an iron brazier at its head

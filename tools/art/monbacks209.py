@@ -615,7 +615,7 @@ def _M209():
         lighter(s, chain((18, 24, 8, 30, 1.6), (8, 30, 5, 38, 1.2))); darker(s, chain((30, 24, 40, 30, 1.6), (40, 30, 43, 38, 1.2)))
     BACKS.update({'mg_undead_lich': g_lich, 'mg_undead_knight': g_knight, 'mg_undead_ghoulking': g_ghoulking,
                   'mg_cultist_hierophant': g_robed(RBR, GLD, RBR, [(23, 13.5), (26, 13.5), (28, 20.5), (25.4, 21.6)], horns=True, tome=True),
-                  'mg_cultist_pyre': g_robed(['#c45848', '#8a3434', '#5a2230', '#341824'], ['#ffd08a', '#e08a3a', '#9a4a24'], ['#4e4652', '#36303c', '#24202a', '#18161e'], [(23, 13.5), (26, 13.5), (29, 20), (27, 21.5)]),
+                  'mg_cultist_pyre': g_robed(['#c45848', '#8a3434', '#5a2230', '#341824'], ['#ffd08a', '#e08a3a', '#9a4a24'], ['#a83c34', '#7a2a2c', '#521c26', '#321420'], [(23, 13.5), (26, 13.5), (29, 20), (27, 21.5)]),
                   'mg_cultist_headsman': g_headsman, 'mg_fey_lord': g_fey, 'mg_demon_lord': g_demon, 'mg_drowned_captain': g_captain,
                   'gravecaller': g_gravecaller, 'sentinel': g_sentinel, 'warden': g_warden, 'mg_fungal_bloom': g_bloom, 'mg_construct_colossus': g_colossus,
                   'mg_barrow_thane': g_thane, 'mg_sylvan_elder': g_elder, 'mg_bound_great': g_unbound, 'mg_troll_old': g_troll, 'mg_giant_jarl': g_jarl,
