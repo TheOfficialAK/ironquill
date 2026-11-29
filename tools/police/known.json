@@ -112,6 +112,13 @@
    "owner": "main at iq-m5-342 (the talk's builds)",
    "expires": "2026-12-12",
    "why": "Fails the same on origin/main at iq-m5-342 (tools/police/talk147.mjs live, the knight-and-rogue Company's Grade III contract): nobody, founders included, says a written conversation in that contract, so neither newcomer has one; not this release's (the north's land and places touch no contract talk). The talk's next build owns it."
+  },
+  {
+   "check": "live:a long watch holds its memory, then plays offline (iq-m5-325)",
+   "case": "/The canvases' peak grew from [\\d.]+ to [\\d.]+ million pixels from the first round of places to the next/",
+   "owner": "main at iq-m5-342 (the memory trim, iq-m5-325)",
+   "expires": "2026-12-12",
+   "why": "Not this release's: run alone (tools/memwatch325.cjs, MEMFAST 6, STEP 15) origin/main peaks 52.2 then 71.5 Mpx against its bound of 73, this release 50.8 then 67.2 against 71.5, the same caches growing the same way (the rig's looks, the buildings, the realm map's chunks to their cap of 60); the full tier's 56 to 82 was the watch under three workers, where the second round's saltmere and millbrook peaks land with more still painted. The memory build owns the bound or the trims."
   }
  ],
  "entries": [
