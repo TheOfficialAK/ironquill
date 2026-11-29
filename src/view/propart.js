@@ -720,7 +720,15 @@ function hoardOf(v, w, d){ const n = Math.max(1, Math.min(15, v & 15)), grand = 
     s.push(box(x0, y0, 0, x1, y1, z1, 'oak', {cut: [box(x0 + .03, y0 + .03, z1 - 1.2, x1 - .03, y1 - .03, z1 + 2, 'oak')]}));
     for (const [x, y] of [[x0, y0], [x1 - .04, y0], [x0, y1 - .04], [x1 - .04, y1 - .04]]) s.push(box(x - .005, y - .005, 0, x + .045, y + .045, z1, 'iron', {noLine: true}));
     s.push(box(x0 - .008, y0 - .008, 2.6, x1 + .008, y1 + .008, 3.4, 'iron', {noLine: true}), ell((x0 + x1)/2, (y0 + y1)/2, z1 - .6, .19, .13, 2.4, 'gold', {noLine: true}),      // the band, the gold heaped in it
-      obox([(x0 + x1)/2, y0 - .03, z1 + 3], [1, 0, 0], [0, .1, .995], [0, -.995, .1], .21*K, 3.2, .7, 'oak'), ell(x1 - .02, y1 + .02, 2, .05, .05, 2.4, 'gold', {noLine: true}));      // its lid thrown back, gold run over its lip
+      ell(x1 - .02, y1 + .02, 2, .05, .05, 2.4, 'gold', {noLine: true}));      // gold run over its lip
+    /* its lid thrown back on its hinges (iq-m5-349; the user: the lid "shows as a dark slab"): leant back past the upright so
+       its inside, lined in red cloth, faces up towards the light; an oak frame round the lining, an iron band across its
+       top and down its middle, a hasp hanging from its edge */
+    { const lean = .44, hv = 3.1, hw = .55, up = [0, -Math.sin(lean), Math.cos(lean)], inF = [0, Math.cos(lean), Math.sin(lean)], X = [1, 0, 0];
+      const at = (p, d, k) => [p[0] + d[0]*k/K, p[1] + d[1]*k/K, p[2] + d[2]*k], hinge = [(x0 + x1)/2, y0 + .02, z1], c = at(hinge, up, hv), hw2 = .21*K;
+      s.push(obox(c, X, up, inF, hw2, hv, hw, 'oak'), obox(at(c, inF, hw + .12), X, up, inF, hw2 - 1, hv - 1, .14, 'velvet', {noLine: true}),
+        obox(at(at(c, up, hv - .45), inF, hw + .2), X, up, inF, hw2 + .1, .45, .2, 'iron', {noLine: true}), obox(at(c, inF, hw + .22), X, up, inF, .6, hv - .6, .14, 'iron', {noLine: true}),
+        obox(at(at(c, up, hv + .2), inF, hw + .3), X, up, inF, .7, .9, .2, 'iron', {noLine: true})); }
     s.push(sph((x0 + x1)/2 - .06, (y0 + y1)/2, z1 + 1.2, .6, 'glint', {noLine: true, noShadow: true})); }
   const gob = n >= 3 ? 1 + (n >= 9 ? 1 : 0) + (w > 2 && n >= 12 ? 1 : 0) : 0;
   for (let k = 0; k < gob; k++){ const a = turn + 1.1 + k*2.3, x = cx + Math.cos(a)*rx*.55, y = cy + Math.sin(a)*ry*.55, z = onSlope(x, y)*.8;      // goblets half buried in the slope

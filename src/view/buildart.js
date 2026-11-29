@@ -263,6 +263,9 @@ const GUILD = {
   g_lodge: {st: [1, 2], chim: 1, shutters: 1, flowers: 1, lamps: 1, porch: 1, ws: 'mull', ivy: 1, roses: 1},
   g_stables: {st: [1, 1], tall: 1.1, wide: 1, stalls: 1, lamps: 1, ivy: 1},
   g_guest: {st: [2, 2], chim: 2, shutters: 1, flowers: 1, dormers: 1, lamps: 1, porch: 1, ws: 'mull', ivy: 1, roses: 1},
+  // the staff house (iq-m5-349): two storeys of plainer coursed stone, paired lights, shutters, a washing line's worth of
+  // homeliness (flowers at the sills), its two great end stacks the mass grammar's (world/masses.js)
+  g_staffhouse: {st: [2, 2], tall: .96, hearth: 1, shutters: 1, flowers: 1, lamps: 1, porch: 1, ws: 'pair', ivy: 1},
   // the Treasury's new wings (Treasury II, H1; sim/wings.js, plots in sim/hallgrid.js WINGS_B), in the same grey stone
   g_library: {st: [2, 2], imp: 1, roof: 'hip', dormers: 1, lancet: 1, quoins: 1, chim: 1, lamps: 1, banner: 1, buttress: 1, ivy: 1},
   g_observatory: {st: [3, 3], tall: 1.1, imp: 1, roof: 'pyramid', steep: 1.9, flag: 1, quoins: 1, win: [.22, 12, 0], lamps: 1},

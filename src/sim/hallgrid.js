@@ -16,11 +16,12 @@ import { faced, footOf } from '../world/catalogue.js';
 import { wingState } from './wings.js';
 import { familyHome, houseSite, QUARTERS, EM_GARDEN, EM_GATE, PATH as EM_PATH } from './alastair.js';      // the Master Emeritus's house (iq-m5-321)
 import { memorialState } from './monuments.js';
+import { staffSite, STAFF_HOUSE } from './staffhouse.js';      // the staff house (iq-m5-349)
 import { SX, SY, runX, runY, moveRect, movePt, stretchLane, SPREAD_W, SPREAD_H, HALL_TALL } from './quarterspread.js';      // the Quarter spread out (iq-m5-348)
 
 /* floor and wall looks (world.js): 0 crypt cobbles, 1 flagstones, 2 oak planks, 3 courtyard cobbles, 4 grass, 5 sand */
 export const FK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
-const PLANKED = new Set(['barracks', 'tavern', 'infirmary', 'archive']);
+const PLANKED = new Set(['barracks', 'tavern', 'infirmary', 'archive', 'staffhouse']);
 /* what each rank restores of the old estate: said in the feed when the guild ranks up */
 export const HALL_GROWTH = ['', 'The lanes of the old estate are cleared and the gaps in the wall are patched.',
   'The square before the great hall is paved, and the gate lodge is raised for the wardens.',
@@ -440,6 +441,32 @@ export function buildHall(g, opts){
       else { const B = raise('quarters', f, 'raising', name, 0);      /* (by the building stages: view/buildsite.js sitesOf, the masons at it) */
         rooms.quarters = {id: 'quarters', name, x: b.x, y: b.y, w: b.w, h: b.h, tier: 0, state: 'raising', grounds: true, door: f.door, foot: {x: f.x, y: f.y, w: f.w, h: f.h}}; B.room = rooms.quarters;
         putV('noticeboard', EM_GATE.x - 1, EM_GATE.y + EM_GATE.h + 1, 1, {why: 'structure'}); } } }
+  // ---------------- the staff house (iq-m5-349, sim/staffhouse.js): where the Quarter's staff sleep, in the east grounds
+  // between the north lane and the Master Emeritus's garden wall, its door east onto the east lane. Its plot marked out
+  // before rank E, raised by the masons through rank E (view/buildsite.js), whole from rank D. Inside, one long room: the
+  // common end by the west wall's hearth (a wing chair and the fireside bench on a rug, the trestle board and its bench,
+  // the dresser), the beds down the east end head to the north and south walls, a chest between each bed and the next, the
+  // aisle between them kept clear from the hearth to the door; a wardrobe and the wash stand by the door
+  if (!LK){ const SS = staffSite(g), f = STAFF_HOUSE, b = inner(f), name = SS && SS.state !== 'built' ? 'Plot for the staff house' : f.name;
+    if (SS && SS.state === 'plot'){
+      for (let x = f.x; x < f.x + f.w; x++) for (const y of [f.y, f.y + f.h - 1]) fk[at(x, y)] = FK.sand; for (let y = f.y; y < f.y + f.h; y++) for (const x of [f.x, f.x + f.w - 1]) fk[at(x, y)] = FK.sand;
+      for (const [x, y] of [[f.x, f.y], [f.x + f.w - 1, f.y], [f.x, f.y + f.h - 1], [f.x + f.w - 1, f.y + f.h - 1]]) put('setline', x, y);
+      put('blockpile', b.x + 3, b.y + 1); put('timberstack', b.x + 6, b.y + 2); put('stonepile', b.x + b.w - 4, b.y + b.h - 2);
+      rooms.staffhouse = {id: 'staffhouse', name, x: b.x, y: b.y, w: b.w, h: b.h, tier: 0, state: 'plot', grounds: true, foot: {x: f.x, y: f.y, w: f.w, h: f.h}};
+      bld.push({id: 'staffhouse', svc: f.svc, x: f.x, y: f.y, w: f.w, h: f.h, ix: b.x, iy: b.y, iw: b.w, ih: b.h, state: 'plot', tier: 0, doors: [], name, room: rooms.staffhouse}); }
+    else if (SS){ const st = SS.state === 'built' ? 'built' : 'raising', B = raise('staffhouse', f, st, name, st === 'built' ? 1 : 0);
+      rooms.staffhouse = {id: 'staffhouse', name, x: b.x, y: b.y, w: b.w, h: b.h, tier: st === 'built' ? 1 : 0, state: st, grounds: true, door: f.door, foot: {x: f.x, y: f.y, w: f.w, h: f.h}}; B.room = rooms.staffhouse;
+      if (st === 'built'){ const X1 = b.x + b.w - 1, Y1 = b.y + b.h - 1, mid = b.y + Math.floor(b.h/2), D0 = b.x + 7;
+        for (let x = b.x + 1; x < X1; x++) K(x, mid);      // (the aisle from the hearth's side to the door)
+        put('f_hearth', b.x, mid, {light: 'hearth'}); putV('hearthchair', b.x + 1, mid + 1, faced(1, 1), {}); putV('firebench', b.x + 1, mid - 2, faced(0, 1), {}) || putV('firebench', b.x + 2, mid - 2, faced(0, 1), {}) || putV('firebench', b.x + 1, mid - 2, faced(0, 0), {});
+        for (let y = mid - 1; y <= mid + 1; y++) for (let x = b.x + 1; x <= b.x + 2; x++) decals.push({c: x, r: y, type: 'd_rug', pal: 'ochre'});
+        putV('trestleboard', b.x + 4, mid - 1, faced(2, 0), {}); putV('trestlebench', b.x + 4, mid - 2, faced(1, 2), {}); putV('armchair', b.x + 6, mid - 1, faced(1, 1), {});
+        putV('dresser', b.x, Y1, faced(0, 3), {}); putV('baskets', b.x + 3, Y1, 0, {}); put('f_barrels', b.x + 5, Y1);
+        for (let x = D0, k = 0; x <= X1 - 2; x += 2, k++){ put('f_bunk', x, b.y, {m3dir: [0, 1]}); put('f_bunk', x, Y1, {m3dir: [0, -1]});
+          if (x + 1 <= X1 - 2){ putV('gearchest', x + 1, b.y, faced(k % 4, 2), {}); putV('gearchest', x + 1, Y1, faced((k + 2) % 4, 0), {}); } }
+        putV('wardrobe', X1, b.y, faced(0, 1), {}); putV('washstand', X1, Y1, faced(0, 1), {}); put('f_candelabra', D0 - 1, b.y);
+        put('f_lamp', f.x + f.w, f.y + 1, {light: 'lamp'});
+        void deco; } } }      // (its wall pieces hung by view/hallrooms.js HANG)
   // ---------------- the open ground
   // the square: rubble and a dry well in the ruin, a well once the lanes are cleared, a fountain at rank A
   rooms.court = {id: 'court', name: 'The square', x: SQUARE.x, y: SQUARE.y, w: SQUARE.w, h: SQUARE.h, tier: 1};

@@ -1480,6 +1480,7 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
 export const FEATURES = {
   'iq-m5-341': {what: 'town works that matter: a town prospering on the guild\'s works, its plaque and banner, the watchtower\'s beacon, the chapel\'s priest, and a Quarter room\'s finishing touches', topics: ['town_prosper', 'work_beacon', 'work_priest', 'hall_finish']},
   'iq-m5-344': {what: 'more with other guilds by a pact\'s warmth (a guest hero, drill together, a shared camp, the ball), the Guild Tourney at Highmoor, and raiders in force', topics: ['ally_guest', 'ally_drill', 'ally_camp', 'ally_ball', 'tourney_soon', 'tourney_after', 'raid_force']},
+  'iq-m5-349': {what: 'the Guild Tourney watched live: our bouts fought again before the crowd in Highmoor\'s tiltyard, waited on at the hall and cheered in the city', topics: ['tourney_watch']},
   'iq-m5-345': {what: 'renown made visible: the guild\'s colours known in towns, heroes greeted by name, new colours learnt again, the livery in the Guild Quarter and a raid\'s marks on it', topics: ['colours_known', 'colours_new', 'colours_home']},
   'iq-m5-346': {what: 'the Ashen Cult\'s web: its cells on the map, their schemes stopped or landed, a Herald fallen, the Ash Preacher hunted', topics: ['ash_web']},
   'iq-m5-337a': {what: 'other guilds\' calls in one place, the Steward answering them, and hostile guilds raiding the hall together', topics: ['joint_raid', 'steward_calls', 'calls_board', 'open_call', 'steward_joined', 'joint_raid_after']},
@@ -1560,7 +1561,15 @@ const campShared = g => onNow(g, togT(g).campShare);
 const ballAlly = g => togT(g).ballGuest || null;
 const tCur = g => { const T = g.realm && g.realm.tourney; return T && T.cur ? T.cur : null; };
 const tSoon = g => { const C = tCur(g); return C && !C.done && C.ours ? C : null; };
-const tAfter = g => { const C = tCur(g), d = Math.floor((g.clock || 0)/DAY) + 1; if (!C || !C.done || !C.ours || d - C.day > 3) return null; return {k: C.champ === 'us' ? 'champ' : C.rounds.some(r => r.us && r.won) ? 'fair' : 'out'}; };
+const tAfter = g => { const C = tCur(g), d = Math.floor((g.clock || 0)/DAY) + 1; if (!C || !C.done || !C.ours || d - C.day > 3 || tWatch(g) || (C.tell && C.tell.length)) return null; return {k: C.champ === 'us' ? 'champ' : C.rounds.some(r => r.us && r.won) ? 'fair' : 'out'}; };
+/* the tourney watched live (iq-m5-349): a bout of ours before the crowd now ('on'), or between two of them after a win ('won');
+   at the hall the word comes by the heralds' runners, in Highmoor the crowd sees it */
+const tWatch = (g, o) => { const C = tCur(g), now = g.clock || 0; if (!C || !C.done || !C.show) return null; const S = C.show, ours = (C.rounds || []).filter(r => r.us);
+  const i = S.findIndex(s => now >= s.start && now <= s.start + s.time + 2), here = o && o.place === 'highmoor';
+  const low = n => String(n || 'the other guild').replace(/^The /, 'the ');
+  if (i >= 0) return {k: here ? 'onhere' : 'on', foe: low(S[i].o.vars && S[i].o.vars.foe), round: (S[i].o.vars && S[i].o.vars.round) || 'the first round'};
+  const j = S.findIndex(s => s.start > now); if (j > 0 && ours[j - 1] && ours[j - 1].won) return {k: here ? 'wonhere' : 'won', foe: low(S[j].o.vars && S[j].o.vars.foe), round: (S[j].o.vars && S[j].o.vars.round) || 'the next round'};
+  return null; };
 const forceRaid = g => { const R = g.realm && g.realm.raids, P = R && (R.plan || R.live); if (!P || P.cult || P.joint) return null;
   const q = (((g.realm.rivals || {}).list) || []).find(z => z.id === P.by); return q && (q.heroes || []).length >= 24 ? {} : null; };
 TOPICS.push(
@@ -1582,6 +1591,14 @@ TOPICS.push(
   {id: 'tourney_after', feat: ['iq-m5-344'], where: 'hall,town', w: 1.6, live: g => tAfter(g),
     say: L('champ|The cup\'s ours! Champions of the Guild Tourney!', 'champ|merry|A new banner for the hall. Hang it high.', 'champ|They\'ll talk about that final in Highmoor for a season.', 'fair|We won a bout or two. Not bad for the tiltyard.', 'fair|calm|Went out with honour. Next season, further.', 'out|grim|Out in the first round. Bruised and quiet.', 'out|They were better on the day. We\'ll drill.'),
     ex: L(['champ|Did you see the final?', 'Every blow. They never gave ground.'], ['champ|Where does the cup go?', 'The trophy hall. By the door, where everyone sees it.'], ['fair|How far did they get?', 'Further than most. Not as far as they wanted.'], ['out|Anyone hurt?', 'Bruises and pride. Both mend.'])},
+  {id: 'tourney_watch', feat: ['iq-m5-349'], where: 'hall,town', w: 1.9, live: (g, o) => tWatch(g, o),
+    say: L('on|They\'ll be in the tiltyard about now. Against {foe}.', 'on|tense|Somewhere in Highmoor our four are fighting {round}. I can\'t sit still.', 'on|wry|Osric\'s pretending to read. He\'s been on the same page an hour.', 'on|calm|Nothing to do but wait for the runner.',
+      'onhere|tense|There they are, under our colours. Keep your feet, all of you!', 'onhere|merry|Listen to that crowd! They know our banner here.', 'onhere|Shields up, together. That\'s how we drilled it.', 'onhere|wry|I\'d be in there myself if they\'d let me.',
+      'won|merry|The runner says they took it! Next, {foe} for {round}.', 'won|They won the bout. Now {foe}, and nobody rests.', 'won|calm|One bout won. Water, a breath, and back out.',
+      'wonhere|merry|One bout down! Here comes {foe} for {round}.', 'wonhere|tense|They won, but {foe} looks fresher.', 'wonhere|wry|They took that one. My voice won\'t last the day.'),
+    ex: L(['on|Any word from Highmoor?', 'Not yet. They\'re fighting {round} as we speak.'], ['on|Who are they up against?', '{foe}. Four of their best.'], ['onhere|Can you see our four?', 'There, by the barrier. Under our colours.'], ['onhere|Are they winning?', 'Too close to say. Watch the shields.'],
+      ['won|Did they win the first?', 'They did. {foe} next, for {round}.'], ['wonhere|Is that it, then?', 'One down. Next, {foe} for {round}.']),
+    folk: L('on|The guilds are at it in the tiltyard. You can hear it from here.', 'on|Half the city\'s gone to watch the tourney.', 'onhere|Four against four, and the «G» under their colours. Come and see!', 'onhere|The crowd\'s roaring for the «G»! Hurry, or you\'ll miss it.', 'wonhere|The «G» took their bout! They fight {foe} next.', 'won|Word is the «G» won their bout in the tiltyard.')},
   {id: 'raid_force', feat: ['iq-m5-344'], where: 'hall', w: 1.8, live: g => forceRaid(g),
     say: L('tense|They\'re not sending a party. They\'re sending a war band.', 'grim|A great guild\'s whole strength, riding on our gate.', 'tense|Every hand who can hold a blade, to the walls.', 'Their best is leading them. We know the name.', 'grim|If help can\'t reach us in time, we hold with who\'s here.'),
     ex: L(['How many are coming?', 'Parties of them. More than we\'ve ever seen at the gate.'], ['Will the squads get back?', 'The ones near enough. Osric\'s sent riders.'], ['Can we hold that many?', 'We hold the gate. Nobody dies for a vault.'])});
@@ -1589,6 +1606,7 @@ TOPICS.push(
 export const SAMPLES = {
   town_prosper: [{k: 'up', place: 'Saltmere'}, {k: 'rich', place: 'Saltmere'}, {k: 'new', place: 'Saltmere'}], work_beacon: [{place: 'Coldwater'}], work_priest: [{place: 'Fenwick'}], hall_finish: [{k: 'arras'}, {k: 'rose'}, {k: 'door'}],      // (iq-m5-341)
   ally_guest: [{}], ally_drill: [{}], ally_camp: [{}], ally_ball: [{}], tourney_soon: [{}], tourney_after: [{k: 'champ'}, {k: 'fair'}, {k: 'out'}], raid_force: [{}],      // (iq-m5-344)
+  tourney_watch: ['on', 'onhere', 'won', 'wonhere'].map(k => ({k, foe: 'the Gilded Horn', round: 'the half-final'})),      // (iq-m5-349)
   colours_known: [{k: 'known', who: 'Wren', place: 'Saltmere'}, {k: 'famous', who: 'Wren', place: 'Saltmere'}], colours_new: [{k: 'fresh'}, {k: 'learning'}], colours_home: [{k: 'dressed'}, {k: 'proud'}, {k: 'marred'}],
   joint_raid: [{}], steward_calls: [{}], calls_board: [{}], open_call: [{}], steward_joined: [{}], joint_raid_after: [{k: 'held'}, {k: 'lost'}],      // (iq-m5-337a)
   patrol_watch: [{}], patrol_morning: [{}], patrol_afternoon: [{}], patrol_evening: [{}], patrol_cold: [{}], patrol_night: [{}], patrol_wet: [{}], patrol_raid: [{}], patrol_build: [{}],      // (the guild's guards, iq-m5-336a)

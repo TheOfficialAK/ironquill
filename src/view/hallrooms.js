@@ -39,6 +39,7 @@ export const HANG = {
   maproom:   {L: [['wd_map', 1], ['itorch']], R: [['wd_window', 0], ['wd_portrait', 3]]},
   lodge:     {L: [['wd_pegs', 2], ['itorch'], ['wd_shelf', 2], ['wd_herbs', 0]], R: [['wd_shelf', 3], ['itorch']]},
   guest:     {L: [['wd_window', 0], ['itorch'], ['wd_portrait', 7]], R: [['wd_pegs', 1], ['itorch']]},
+  staffhouse: {L: [['wd_pegs', 2], ['itorch'], ['wd_shelf', 1], ['itorch'], ['wd_pegs', 0], ['wd_window', 0]], R: [['itorch'], ['wd_herbs', 0]]},      // (iq-m5-349: the staff's cloaks on pegs, their shelf and lights)
   gatelodge: {L: [['wd_board', 0], ['itorch'], ['wd_shield', 0]], R: [['wd_pegs', 0]]},
   stables:   {L: [['wd_pegs', 1], ['itorch'], ['wd_tools', 0], ['wd_window', 0]], R: [['itorch'], ['wd_pegs', 2]]},
   library:   {L: [['wd_window', 0], ['itorch']], R: [['wd_shelf', 1], ['wd_portrait', 4], ['itorch']]},
@@ -76,7 +77,7 @@ export function setTakenWall(n){ TAKEN_N = Math.min(4, n | 0); }
 const fameEntry = q => { if (q[3] === 'fame') return FAME.rows ? [q[0], FAME.rows, q[2]] : null;
   if (/^taken\d$/.test(q[3] || '')){ const i = +q[3].slice(5); return i < TAKEN_N ? [q[0], i, q[2]] : null; }
   if (/^face\d$/.test(q[3] || '')){ const f = FAME.faces[+q[3].slice(4)]; return [q[0], f != null ? f : q[1], q[2]]; } return q; };
-const QUARTERS = new Set(['barracks', 'bunkhouse', 'longbarracks', 'keep', 'lodge']), TALL_AT_WALL = new Set(['f_bunk', 'locker', 'f_hearth', 'loftladder', 'loftdeck', 'loftbed']);      // (the lodge's loft against its back wall, iq-m5-336a)
+const QUARTERS = new Set(['barracks', 'bunkhouse', 'longbarracks', 'keep', 'lodge', 'staffhouse']), TALL_AT_WALL = new Set(['f_bunk', 'locker', 'f_hearth', 'loftladder', 'loftdeck', 'loftbed']);      // (the lodge's loft against its back wall, iq-m5-336a)
 /* a room's finishing touches past tier V (iq-m5-341, sim/livery.js finishesOf): {room: [wall piece]}, set by the hall's view */
 let FINISHES = {};
 export function setFinishes(map){ FINISHES = map || {}; }
@@ -177,7 +178,7 @@ export function layRugs(L, d){ let n = 0;
     RUGS[B.id].forEach(([x, y, w, h, pat, pal], k) => { (d.carpets || (d.carpets = [])).push({rects: [[b.x + x, b.y + y, w, h]], kind: 'rug', pal: pal || ROOM_PAL[B.id] || 'royal', pat, worn: 0, id: 3210 + k, hall: B.id}); n++; }); }
   return n; }
 /* each room's carpets in its own colours (iq-m5-320, view/carpet.js CARPET_PALS): woven pieces painted into the floor */
-export const ROOM_PAL = {lodge: 'ochre', quarters: 'royal', barracks: 'madder', tavern: 'ochre', armoury: 'forest', archive: 'royal', chapel: 'crimson', guest: 'plum', library: 'royal', heroes: 'crimson'};
+export const ROOM_PAL = {lodge: 'ochre', quarters: 'royal', barracks: 'madder', tavern: 'ochre', armoury: 'forest', archive: 'royal', chapel: 'crimson', guest: 'plum', staffhouse: 'ochre', library: 'royal', heroes: 'crimson'};
 
 /* furnish every raised room. api: put(type, x, y, v, o) (the dress's own, with its checks), decals (the floor's list), L
    the hall's layout. Returns how many things it placed */

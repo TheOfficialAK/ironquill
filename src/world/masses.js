@@ -60,6 +60,10 @@ export const MASS_RULES = {
   g_gatelodge: s => ({masses: [{k: 'tower', x0: 0, y0: s.h - 2.2, x1: 2.2, y1: s.h, z: s.zr - 4, roof: 'crenel'}, {k: 'tower', x0: s.w - 2.2, y0: s.h - 2.2, x1: s.w, y1: s.h, z: s.zr - 4, roof: 'crenel', flag: true}]}),
   // the guest house: a cross wing at one end
   g_guest: s => ({masses: [{k: 'wing', x0: s.w - lim(s.w*.34, 3, 4.6), y0: 0, x1: s.w, y1: s.h, z: s.hz + 4, roof: 'gy'}]}),
+  // the staff house (iq-m5-349, sim/staffhouse.js): a long servants' range with a great stack at each gable end (the common
+  // room's hearth and the dormitory's), its front a small cross gable over the door's end, lower than the range's ridge
+  g_staffhouse: s => ({masses: [{k: 'stack', x0: .35, y0: s.h*.38, x1: 1.45, y1: s.h*.38 + 1.15, z: s.zr + 7, roof: 'stack'}, {k: 'stack', x0: s.w - 1.45, y0: s.h*.38, x1: s.w - .35, y1: s.h*.38 + 1.15, z: s.zr + 7, roof: 'stack'},
+    {k: 'wing', x0: s.w - lim(s.w*.22, 3, 4.4) - 1.6, y0: s.h*.45, x1: s.w - 1.6, y1: s.h, z: s.hz - 2, roof: 'gy'}], over: {chim: 0}}),
   // the library: a cross wing with the rose of its reading room; the hall of heroes: a clerestory as the trophy gallery's
   g_library: s => ({masses: [{k: 'wing', x0: 0, y0: 0, x1: lim(s.w*.34, 3, 5), y1: s.h, z: s.hz + 8, roof: 'gy', rose: true}]}),
   g_heroes: s => ({masses: [{k: 'clerestory', x0: 1.5, y0: s.h*.3, x1: s.w - 1.5, y1: s.h*.7, z: s.hz + Math.round((s.zr - s.hz)*.55), roof: 'gx'}]}),

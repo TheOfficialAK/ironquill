@@ -34,7 +34,8 @@ import { dateOf, MONTHS } from './calendar.js';
 
 export const TOURNEY = {rank: 'D', season: 84, herald: 35, ride: 39, day: 42, hour: 14, field: 8, four: 4, place: 'highmoor',
   k: 1, kClamp: [.55, 1.8],                      // their four against ours: matched, then by their strength, within these
-  regard: {win: 4, champ: 12}, stand: {beat: 2, champ: 4}, mood: {won: .05, lost: -.03, champ: .12}, keep: 8};
+  regard: {win: 4, champ: 12}, stand: {beat: 2, champ: 4}, mood: {won: .05, lost: -.03, champ: .12}, keep: 8,
+  gap: 40, showFor: 1800};                       // (iq-m5-349) game seconds between our bouts shown in the tiltyard; how long a played bout is kept to watch
 export const TOURNEY_MODES = ['steward', 'you', 'never'];
 export const TOURNEY_WORD = {steward: 'THE STEWARD\'S', you: 'MINE', never: 'STAY OUT'};
 export const ROUND_WORD = ['the first round', 'the half-final', 'the final'];
@@ -92,13 +93,30 @@ function ride(g, T, C){ const O = ourFour(g); if (!O.names){ C.ours = null; C.wh
 /* the journey, hourly (sim/loans.js loansHour for kind 'tourney'): out, waiting at Highmoor, home */
 export function tourneyLoanHour(g, q){ const L = g.realm.loans, T = fixTourney(g), C = T.cur;
   if (q.phase === 'out' && g.clock >= q.end){ q.phase = 'wait'; q.path = null; q.start = g.clock; feed(g, `${q.name} reaches Highmoor for the tourney.`, {tourney: true}); return; }
-  if (q.phase === 'wait' && (!C || C.season !== q.season || C.done)){ const {path, h} = trek(g, TOURNEY.place, 'hall'); Object.assign(q, {phase: 'back', start: g.clock, end: g.clock + h*HOUR, path}); return; }
+  if (q.phase === 'wait' && (!C || C.season !== q.season || (C.done && !showing(C, g.clock || 0)))){      /* (they stay in the tiltyard until their last bout has been fought before the crowd, iq-m5-349) */ const {path, h} = trek(g, TOURNEY.place, 'hall'); Object.assign(q, {phase: 'back', start: g.clock, end: g.clock + h*HOUR, path}); return; }
   if (q.phase === 'back' && g.clock >= q.end){ L.splice(L.indexOf(q), 1); noteBack(g, {names: [q.name], from: 'tourney', since: q.t0 || q.start, won: !!(C && C.champ === 'us')}); } }
 export const tourneyLoanLine = (g, q) => q.phase === 'out' ? 'On the way to Highmoor for the Guild Tourney' : q.phase === 'wait' ? 'At Highmoor for the Guild Tourney' : 'On the way home from the Guild Tourney';
 export const tourneyLoanWhere = (g, q) => q.phase === 'wait' ? 'AT THE TOURNEY' : q.phase === 'out' ? 'TO THE TOURNEY: ON THE ROAD' : 'HOME FROM THE TOURNEY';
 
 /* once an hour (sim/camps.js basesHour): the day's bouts at their hour */
-export function tourneyHour(g){ const T = R_(g) && R_(g).tourney, C = T && T.cur; if (!C || C.done || (g.clock || 0) < C.at) return; bracket(g, T, C); }
+export function tourneyHour(g){ const T = R_(g) && R_(g).tourney, C = T && T.cur; if (!C) return; tellDue(g, C); if (C.done || (g.clock || 0) < C.at) return; bracket(g, T, C); tellDue(g, C); }
+/* watched live (iq-m5-349; the user: "the Guild Tourney watchable live"): the day is settled at its hour as before, every
+   result fixed then; our bouts are then fought again before the crowd in Highmoor's tiltyard one after another, each on the
+   very options it was settled with (sim/run.js newScene replays it to the same end), and the heralds' words for each bout
+   and the champion are cried as its bout ends (C.tell), so the feed never tells a bout before it is fought. C.show: [{o,
+   time, start}], let go a while after the last (TOURNEY.showFor) */
+const showEnd = C => { const S = C && C.show; return S && S.length ? S[S.length - 1].start + S[S.length - 1].time : -1; };
+const showing = (C, now) => !!(C && C.show && C.show.length && now <= showEnd(C) + 2);
+function tellDue(g, C){ const now = g.clock || 0; while (C.tell && C.tell.length && C.tell[0].at <= now){ const x = C.tell.shift(); feed(g, x.text, x.o); }
+  if (C.tell && !C.tell.length) delete C.tell; if (C.show && now > showEnd(C) + TOURNEY.showFor) delete C.show; }
+/* the bout being fought now in the tiltyard, for the view (main.js sceneView: the realm card's and the Quarter's WATCH chip;
+   watching changes nothing): {e: {scene: {o, time}}, at, place, chip}, or null */
+export function tourneySceneNow(g){ const C = tCurOf(g); if (!C || !C.show) return null; const now = g.clock || 0;
+  for (const s of C.show){ const at = now - s.start; if (at >= 0 && at <= s.time + 2) return {e: {scene: {o: s.o, time: s.time}}, at, place: TOURNEY.place, chip: true}; }
+  return null; }
+const tCurOf = g => { const T = R_(g) && R_(g).tourney; return T && T.cur ? T.cur : null; };
+/* a bout of ours is before the crowd or waiting its turn today (the talk, the sheet) */
+export const tourneyShowing = g => { const C = tCurOf(g); return showing(C, (g && g.clock) || 0) ? C : null; };
 /* our bout on the combat engine: true when the «G» wins it */
 function ourBout(g, C, foe, ri, names){ const four = names.map(n => ({lv: (g.heroes[n] || {}).lv || 1})), lv = Math.max(1, Math.round(four.reduce((a, h) => a + h.lv, 0)/four.length));
   const k = Math.max(TOURNEY.kClamp[0], Math.min(TOURNEY.kClamp[1], TOURNEY.k*strengthOf(foe.four)/Math.max(1, strengthOf(four))*four.length/TOURNEY.four));
@@ -110,6 +128,8 @@ function ourBout(g, C, foe, ri, names){ const four = names.map(n => ({lv: (g.her
 /* a bout between two other guilds: by their strength, on the tourney's own stream */
 const otherBout = (a, b, r) => { const sa = strengthOf(a.four), sb = strengthOf(b.four), p = Math.max(.12, Math.min(.88, .5 + 1.4*(sa - sb)/Math.max(1, sa + sb))); return r() < p ? a : b; };
 function bracket(g, T, C){ C.done = true; const r = rng(hashSeed('tourneyday', g.realm.seed, C.season));
+  const show = [], tell = []; let tAt = g.clock || 0;
+  const cry = (text, o) => { if (show.length) tell.push({at: tAt - TOURNEY.gap, text, o}); else feed(g, text, o); };      /* (said as its bout ends before the crowd, iq-m5-349) */
   const here = C.ours ? C.ours.names.filter(n => { const L = (g.realm.loans || []).find(q => q.kind === 'tourney' && q.name === n); return L && L.phase === 'wait'; }) : [];
   const us = C.ours && here.length ? {id: 'us', name: 'the «G»', four: here.map(n => ({name: n, cls: g.heroes[n].cls, lv: g.heroes[n].lv || 1})), us: true} : null;
   if (C.ours && !us) feed(g, `The «G»'s four did not reach Highmoor in time: they forfeit ${tourneyName(C.day)}.`, {tourney: true, bad: true});
@@ -121,10 +141,11 @@ function bracket(g, T, C){ C.done = true; const r = rng(hashSeed('tourneyday', g
       if (!a || !b){ next.push(a || b); continue; }
       let w, fought = false, rec = {round: ri, a: a.name, b: b.name};
       if (a.us || b.us){ const foe = a.us ? b : a, B = ourBout(g, C, foe, ri, here); w = B.won ? (a.us ? a : b) : foe; fought = true; rec.us = true; rec.won = B.won; rec.seed = B.o.seed; rec.downed = B.downed;
+        show.push({o: B.o, time: B.time, start: tAt}); tAt += B.time + TOURNEY.gap;      /* fought again before the crowd, in turn (iq-m5-349) */
         const q = rivalById(g, foe.id);
         if (B.won){ addRegard(((g.life || {}).places || {})[TOURNEY.place], TOURNEY.regard.win); if (q) touchRival(g, q, TOURNEY.stand.beat, 'help', 'Beaten fairly by the «G» in the Guild Tourney.'); }
         for (const n of here) if (g.heroes[n]) g.heroes[n].mood = Math.max(-1, Math.min(1, (g.heroes[n].mood || 0) + (B.won ? TOURNEY.mood.won : TOURNEY.mood.lost)));
-        feed(g, B.won ? `${tourneyName(C.day)}, ${ROUND_WORD[ri]}: ${here.join(', ')} beat ${foe.name} before the crowd.` : `${tourneyName(C.day)}, ${ROUND_WORD[ri]}: ${foe.name} beat the «G»'s four; they yield, bruised, and the crowd cheers them off.`, {tourney: true, good: B.won, bad: !B.won}); }
+        cry(B.won ? `${tourneyName(C.day)}, ${ROUND_WORD[ri]}: ${here.join(', ')} beat ${foe.name} before the crowd.` : `${tourneyName(C.day)}, ${ROUND_WORD[ri]}: ${foe.name} beat the «G»'s four; they yield, bruised, and the crowd cheers them off.`, {tourney: true, good: B.won, bad: !B.won}); }
       else w = otherBout(a, b, r);
       rec.winner = w.name; C.rounds.push(rec); next.push(w); }
     round = next; }
@@ -136,8 +157,9 @@ function bracket(g, T, C){ C.done = true; const r = rng(hashSeed('tourneyday', g
     addRegard(((g.life || {}).places || {})[TOURNEY.place], TOURNEY.regard.champ);
     for (const n of here) if (g.heroes[n]) g.heroes[n].mood = Math.min(1, (g.heroes[n].mood || 0) + TOURNEY.mood.champ);
     for (const x of C.field){ const q = rivalById(g, x.id); if (q) touchRival(g, q, TOURNEY.stand.champ, 'help', 'The «G» won the Guild Tourney.'); }
-    feed(g, `The «G» win ${nm}! ${here.join(', ')} take the cup for the trophy hall and the tourney's banner for the hall.`, {tourney: true, good: true}); }
-  else if (champ) feed(g, `${champ.name} win ${tourneyName(C.day)} in Highmoor's tiltyard.`, {tourney: true});
+    cry(`The «G» win ${nm}! ${here.join(', ')} take the cup for the trophy hall and the tourney's banner for the hall.`, {tourney: true, good: true}); }
+  else if (champ) cry(`${champ.name} win ${tourneyName(C.day)} in Highmoor's tiltyard.`, {tourney: true});
+  if (show.length){ C.show = show; C.tell = tell; }
 }
 const bestOf = C => { const ours = C.rounds.filter(x => x.us); if (!ours.length) return null; const last = ours[ours.length - 1]; return last.won ? (last.round === 2 ? 'champions' : ROUND_WORD[last.round + 1]) : ROUND_WORD[last.round]; };
 

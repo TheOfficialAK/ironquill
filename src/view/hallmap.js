@@ -623,9 +623,9 @@ export class HallMap {
      the guest house), else up the lodge's stair to its loft, else (the old seat in ruins) rolled in a blanket by the fire */
   sleepJob(g, w, h){ const S = this.S, Q = this.QS || {};
     /* the staff to a bed they walk to (the user, 28 Nov: they were seen vanishing in the middle of a room at night, sent "up
-       to their own room" where none is drawn): the guest house first, then the household's lodge, past the beds its loft */
+       to their own room" where none is drawn): the staff house first (iq-m5-349, sim/staffhouse.js), then the guest house and the household's lodge, past the beds its loft */
     const own = !w.staff && h ? this.lodgeOf(g, w.name) : null;      // (each hero's own lodging for the night, iq-m5-335p: lodgePlan)
-    const rooms = !w.staff ? [...(own ? [own] : []), 'barracks', 'bunkhouse', 'longbarracks', 'keep', 'guest', 'great'] : w.staff.hh || w.staff.fam ? ['lodge', 'guest'] : ['guest', 'lodge'];      // (iq-m5-218: the Garrison Ward's lodgings, one bed a hero; Captains' Row the captains' alone, never a fallback for anyone else, the user, 26 Nov)
+    const rooms = !w.staff ? [...(own ? [own] : []), 'barracks', 'bunkhouse', 'longbarracks', 'keep', 'guest', 'great'] : w.staff.fam ? ['lodge', 'guest'] : w.staff.hh ? ['lodge', 'staffhouse', 'guest'] : ['staffhouse', 'guest', 'lodge'];      // (iq-m5-218: the Garrison Ward's lodgings, one bed a hero; Captains' Row the captains' alone, never a fallback for anyone else, the user, 26 Nov)
     for (const room of rooms){ if (!this.built(room)) continue; const b = S.bunk.filter(q => this.inRoom(q.at, room) && !this.bedTaken(q)); if (b.length){ const spot = pick(b); return {spot, act: 'sleep', dur: 1e4, words: bedWords(room, spot)}; } }
     if (Q.loft) return {spot: {at: Q.loft.foot.slice()}, act: 'loft', dur: 1e4, words: 'Going up to bed in the lodge\'s loft.'};
     const fire = Q.camp || (S.hearth.find(q => this.inRoom(q.at, 'great')) || {}).at, R0 = this.ringOf(fire, 1.4, 3.6, this.spotsTaken(w));
@@ -633,7 +633,7 @@ export class HallMap {
     return {spot: {at: this.spot('great')}, act: 'sleep', ground: true, dur: 1e4, words: 'Asleep, rolled in a blanket.'}; }
   /* up: a wash at a washstand (else water from the well), then about until the meal */
   wakeJob(g, w, h){ const day = Math.floor((g.clock || 0)/DAY);
-    if (w.washDay !== day){ w.washDay = day; const uj = this.useJob(w, 'hero', w.staff ? ['lodge', 'guest', 'great', 'infirmary'] : ['barracks', 'guest', 'lodge', 'great'], ['washstand']) || this.useJob(w, 'novice', null, ['f_well', 'well', 'f_bucket']);
+    if (w.washDay !== day){ w.washDay = day; const uj = this.useJob(w, 'hero', w.staff ? ['staffhouse', 'lodge', 'guest', 'great', 'infirmary'] : ['barracks', 'guest', 'lodge', 'great'], ['washstand']) || this.useJob(w, 'novice', null, ['f_well', 'well', 'f_bucket']);
       if (uj) return Object.assign(uj, {dur: 7 + Math.random()*6, words: uj.spot.type === 'washstand' ? 'Up, and a wash at the washstand.' : 'Up, and a bucket of water from the well to wash in.'}); }
     return this.chatJob(g, w, h, {indoor: true, words: 'Up and about, waiting for the meal.'}) || {room: 'great', act: 'stand', pose: 'look', dur: 8, words: 'Up and about, waiting for the meal.'}; }
   /* at the meal: the guild at the great hall's tables, the household at the kitchen's table in the tavern room (else the

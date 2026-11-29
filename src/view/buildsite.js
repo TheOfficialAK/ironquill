@@ -16,6 +16,7 @@
 
 /* a game day in clock seconds (sim/hall.js DAY; written here so this view module never pulls the sim in ahead of the
    game's own load order; the policing checks the two agree) */
+import { staffSite } from '../sim/staffhouse.js';      // the staff house raised by the masons (iq-m5-349)
 import { houseSite } from '../sim/alastair.js';      // the Master Emeritus's house raised before the family comes home (iq-m5-336j)
 export const DAY = 1800;
 
@@ -46,6 +47,7 @@ export function sitesOf(g, rooms){ const out = [], s = siteOf(g, rooms); if (s) 
   for (const [id, w] of Object.entries(T.wings || {})) if (w && w.done == null && w.start <= H) out.push({room: id, stage: timeStage(w, H), retier: false, tier: 1, crafts: true, wing: true});
   const M = T.memorial; if (M && M.done == null && M.start <= H) out.push({room: 'memorial', stage: timeStage(M, H), retier: false, crafts: true, memorial: true});
   const E = houseSite(g); if (E && E.state === 'raising') out.push({room: 'quarters', stage: E.stage, retier: false, tier: 1, crafts: true, wing: true, emeritus: true});      // the Master Emeritus's house raised before the family comes home (iq-m5-336j)
+  { const S = staffSite(g); if (S && S.state === 'raising') out.push({room: 'staffhouse', stage: S.stage, retier: false, tier: 1, crafts: true, wing: true, staff: true}); }      // the staff house (iq-m5-349)
   return out; }
 /* what the site's card says it is at */
 export function siteLine(s){ if (!s) return ''; return (s.memorial ? MEMORIAL_WORDS : s.retier ? RETIER_WORDS : STAGE_WORDS)[s.stage] || ''; }

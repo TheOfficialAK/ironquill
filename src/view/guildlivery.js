@@ -5,7 +5,7 @@
    In the Guild Quarter (view/hallmap.js):
      tabards   the gate wardens, the guards on their rounds and the household guard in a tabard of the guild's colours
                (the field in the first colour, a pale of the second down the middle, its charge at the breast, a belt over
-               it); the Steward, the staff and the household a rosette of the colours at the breast. Front and back,
+               it); the Steward, the staff and the household the guild's favour, a sash of the colours across the chest (iq-m5-349). Front and back,
                following the body's bob (view/rig.js returns body), drawn over the figure like a captain's sash
      the gate  a tall mast by the gate's west post flying the guild's flag in its arms, waving; the arms painted on a heater
                shield on each of the gate's posts, on a backing board, in an iron rim
@@ -18,7 +18,7 @@
      marks     after a raid, until it is mended (g.realm.raids.after): the gate's flag slashed and hanging in rags, the
                shields hacked across, no bunting, the tabards as they were
    In towns (view/citymap.js), by how well the colours are known there (sim/colours.js show):
-     favours   townsfolk wearing the guild's favour at the breast, a share of them by the show (at most four in ten)
+     favours   townsfolk wearing the guild's favour, a sash of its colours across the chest (iq-m5-349), a share of them by the show (at most four in ten)
      children  at a feast in the town, its children in little tabards of the guild's colours where the colours show well
      works     the guild's banner on a mast over every work it paid for there (a fountain, a chapel, a gatehouse)
    Drawn by hand in canvas, in the colours' own ramps (lighter and warmer in the light, darker and cooler in the shade, a
@@ -66,10 +66,17 @@ function tabard(P, A, B, view, child){
   if (view !== 'back' && !child){ P.px(mid - 1, top + 3, B[0], 3, 1); P.px(mid - 1, top + 4, B[1], 3, 1); P.px(mid, top + 5, B[2]); P.px(mid - 1, top + 3, B[3]); }      // the charge at the breast
   const by = child ? -9 : -11; P.px(x0, by, BELT[1], w, 1); P.px(x0, by, BELT[0], 2, 1); P.px(x0 + w - 1, by, BELT[2]); if (view !== 'back') P.px(mid, by, BRASS[0]);
 }
-/* a rosette of the colours at the breast, two ribbon tails under it */
-function favour(P, A, B, view, child){ if (view === 'back') return; const y = child ? -11 : -14, x = 2;
-  P.px(x, y, A[0], 2, 1); P.px(x, y + 1, A[1]); P.px(x + 1, y + 1, B[0]); P.px(x, y + 2, A[2], 2, 1); P.px(x - 1, y + 1, A[3]); P.px(x + 2, y + 1, A[3]);
-  P.px(x, y + 3, B[1]); P.px(x + 1, y + 3, A[2]); P.px(x, y + 4, B[2]); P.px(x + 1, y + 4, A[3]); }
+/* the favour (iq-m5-349; the user: "a sash that reads at the usual zoom, not a tiny rosette"): a sash of the colours from
+   the near shoulder across the chest to the far hip, front and back (from behind it runs the other way, as a real sash
+   does), three pixels deep: the first colour lit along its upper edge and shaded along its lower, a stripe of the second
+   colour down its middle, a coloured line under it on the body; a knot and two tails of the second colour at the hip.
+   It crosses the other way from a captain's sash (view/travelkit.js captainOver), so the two never lie on one another */
+function favour(P, A, B, view){ const back = view === 'back', x0 = back ? 3 : -3, dir = back ? -1 : 1, top = -17, n = 8;
+  for (let t = 0; t <= n; t++){ const x = x0 + Math.round(t*7/n)*dir, y = top + t;
+    P.px(x, y, A[0]); P.px(x, y + 1, B[1]); P.px(x, y + 2, A[2]); P.px(x - dir, y + 2, A[3]); }
+  const kx = x0 + 7*dir, ky = top + n + 1;
+  P.px(kx, ky, B[0]); P.px(kx + dir, ky, B[1]); P.px(kx, ky + 1, B[2]); P.px(kx + dir, ky + 1, B[3]);      // the knot
+  P.px(kx, ky + 2, B[1]); P.px(kx, ky + 3, B[2]); P.px(kx + dir, ky + 2, A[1]); P.px(kx + dir, ky + 3, A[2]); P.px(kx + dir, ky + 4, A[3]); }      // its two tails
 /* drawn after the figure (view/world.js, beside the captain's sash): e.liv = {cols, kind: 'tabard' | 'favour' | 'child'} */
 export function liveryOver(g, e, RG, fc, sc){
   const W = e && e.liv; if (!LIV.on || !W || !RG || RG.rot || e.downed || e.asleep || e.hidden) return; const cols = W.cols || ['#1e2a5a', '#e8b04a'], A = ramp(cols[0]), B = ramp(cols[1]);
