@@ -563,6 +563,7 @@ def jarl():                                                                     
     for (x, y) in ((17, 11), (18, 12), (19, 13), (20, 13), (21, 13), (19, 14), (20, 15), (16, 10), (18, 13)): s.p(x, y, '#e8f0f8')   # a braided white beard
     lit(s, 20, 15, '#9ae0ff')
     for (x, y) in ((15, 4), (16, 3), (17, 3), (18, 3), (19, 3), (20, 3), (21, 4), (15, 5), (14, 6), (22, 5)): s.p(x, y, WF[1] if x < 19 else WF[2])   # long white hair swept back
+    poly(s, [(17.4, 9.6), (22.6, 9.6), (22, 13), (20.4, 16.6), (18.4, 13.6)], WF, 0); s.line(20, 11, 20, 15, WF[2]); s.p(18, 11, WF[2])   # a long white beard, braided
     limb(s, 26, 14, 29, 22, 1.5, R); blob(s, 29, 23, 1.8, 1.6, R)                                               # the near arm down to the axe
     limb(s, 29.4, 36, 29.4, 12, .7, WD, 1)                                                                       # the axe's haft
     poly(s, [(29.6, 12), (34.6, 9.6), (35.4, 14), (34.6, 18.4), (29.6, 16)], IRN, 0)                             # its broad bearded head
