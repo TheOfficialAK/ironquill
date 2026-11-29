@@ -65,10 +65,12 @@ export function syncDyn(g){
   for (let i = PLACES.length - 1; i >= 0; i--) if (PLACES[i].dyn || PLACES[i].hid) PLACES.splice(i, 1);
   // a place kept back until it is reached (iq-m5-187: Larkspire, at the end of the Greenway): listed for a guild that has
   // reached it, and for no other, so nothing offers it, sends anyone there or names it before then
-  if (larkspireReached(g)) for (const P of HIDDEN_PLACES) if (!PLACES.includes(P)) PLACES.push(P);
+  if (larkspireReached(g)) for (const P of HIDDEN_PLACES) if (!P.north && !PLACES.includes(P)) PLACES.push(P);
   const D = g && g.realm ? fixDyn(g) : null; if (!D) return;
   for (const s of D.sites) SITES.push(s);
   for (const p of D.places) PLACES.push(p);
+  // the north's places (M6.7, iq-m5-352): from rank C, after every older place and the save's own, a moving town at its ground today
+  if (g && g.realm) for (const P of northListed(g)) if (!PLACES.includes(P)) PLACES.push(P);
 }
 
 /* ------------------------------------------------------------------ where a new thing can go */
@@ -139,10 +141,11 @@ import { rivalDeed, rivalSays, touchRival } from './rivals.js';
 import { topGradeOf } from './ladder.js';
 import { rankIndex as rankIx } from './ranks.js';
 import { bondsDay } from './bonds.js';
+import { northListed, northDay } from './northways.js';      // the north (M6.7, iq-m5-352)
 const RIFT_API = {SITES: null, GRADES: null, gradeOfLevel: null, openSite: (g, k, o) => openSite(g, k, o), busy: null, rivals: null, rivalDeed: null, G: null, roman: n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] || String(n), regionName: s => (REGIONS[s.region] || {}).name || 'the realm', topGrade: null};
 export function worldDay(g){
   if (!g || !g.realm) return; const D = fixDyn(g), R = g.realm, day = dayNo(g); if (D.lastDay === day) return; D.lastDay = day;
-  syncDyn(g);
+  syncDyn(g); northDay(g);
   arcDay(g);      // story arcs: new ones, ranks, allies, waiting (sim/arcs.js)
   endDay(g);      // the end game's marks (sim/endgame.js)
   checkDeeds(g); fixFame(g); annalsDay(g);      // the Annals, a page a month (sim/annals.js, iq-m5-266); the Book of Deeds read once a day, the Hall of Fame kept (sim/deeds.js, sim/fame.js, iq-m5-191)

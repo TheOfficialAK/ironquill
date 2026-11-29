@@ -411,3 +411,176 @@ PLACES.push(
     blurb: 'The shepherds\' hamlet at the west end of Varrow\'s march, the last houses before the downs fall away to the Grey, with a shearing barn bigger than its church.'},
   {id: 'withyholme', name: 'Withy Holme', kind: 'village', hamlet: true, region: 'gloamfen', node: 'v_withy', size: 1, pop: 14, districts: ['green'], services: ['inn', 'shrine', 'board'],
     blurb: 'A basket-makers\' hamlet on an island of willows in the fen west of Fenwick, out past the old decoy, reached by a causeway, its yards stacked with peeled rods drying in bundles.'});
+
+/* ---------------------------------------------------------------- M6.7, the north's land and places (iq-m5-352)
+   The design docs/designs/north-design.html, signed off 13 Nov (N1 to N10 all A). This part is the land and its places
+   only (the dungeons, the epics grown and the new families come after):
+   - the map grown a little north (CONTINENT.top -1200 to -1750) for the Hoarfast and the Skerry Coast, and the Shatter in
+     the band's empty middle above the Cinder Reach (N1 A); the three older northern regions filled, never moved;
+   - the Slowwater from the Fells' eastern glaciers through the Deepweald to Ambermouth, and the coast carried north
+     with its fjords and skerries;
+   - the roads: the North Road from Hrimgard over the Kingsneck to Kettlewick, Hornhaugh and Slatebridge; the Weald Road
+     from Fernhythe to Honeyhallow, the Woodwards' Lodge and Ambermouth (its coach the whole way); the Starfall Road up
+     the Cinder Notch from Cinderhold; the Whitecrown Saddle from Kettlewick onto the Rimefields; the Hoarfast Way from
+     Slatebridge to Houndsgarth and Frostwold; the Skerry Road from Ambermouth to Whalesend; trails to the rest;
+   - the north sea lane from Saltmere up the coast to Ambermouth, Whalesend and Skerryholm; the Slowwater's riverboats;
+   - twenty-six lasting places (N4 A), each its own (src/sim/northplaces.js holds what each does).
+   Every way here is a spur off the older graph, added after every older node and road (and kept off sim/realm.js
+   ROADS, which the realm's draws read), so no older journey changes its hours or draws (tools/northhours.mjs proves the
+   pairs). The north opens at rank C (N3 A): its places are listed (sim/changes.js syncDyn) and its ways walked
+   (sim/travel.js, sim/northways.js northOpen) only from then; before it nothing northern is offered, sent to or named. */
+CONTINENT.top = -1750;
+Object.assign(REGIONS, {
+  shatter: {name: 'The Shatter', at: [2250, -640], reach: 420, ground: 'glass', grades: [5, 8], north: true, blurb: 'Where the Mattock Kings\' skyiron fell long ago: glassed craters, upthrust plates of red rock, shards that ring in the wind, crater lakes and falling stars on clear nights.'},
+  hoarfast: {name: 'The Hoarfast', at: [1300, -1550], reach: 900, ground: 'tundra', grades: [6, 8], north: true, blurb: 'The edge of the ice sheet: tundra and calving glaciers, the last hold of the north under turf and whalebone, the midsummer sun that hardly sets and the Long Night when it does not rise.'},
+  skerry: {name: 'The Skerry Coast', at: [3760, -1360], reach: 560, ground: 'skerry', grades: [5, 8], north: true, blurb: 'Fjords and islands on a cold northern sea: sea fog, ice floes in spring, whales passing in Haysel, seals on the skerries, tarred timber and stave halls.'}});
+{ const NR = Object.entries(REGIONS).filter(([, R]) => R.north); NEW_REGIONS.length = 0; NEW_REGIONS.push(...NR); }
+/* the coast carried north to the map's new top, bending west into the Skerry Coast's fjords */
+COAST.unshift([3880, -1750], [3990, -1600], [4110, -1460], [4200, -1330]);
+/* the Shatter's crater lakes, a tarn below Eyrecombe and the Hoarfast's meltwater lake */
+LAKES.push([2010, -820, 44, 24], [2470, -470, 22, 13], [1395, -930, 20, 11], [1130, -1300, 50, 22]);
+/* the north's landmarks the map draws (the great crater, the ice sheet's edge, the Lights' rise, the whale headland) */
+Object.assign(NORTH_MARKS, {crater: [2300, -760], icefront: [1300, -1690], lightsrise: [840, -1080], headland: [4150, -1440], firebreak: [2905, -360], kingsneck: [1190, 330], saddle: [930, -300], notch: [2400, 130]});
+export const NORTH7_NODES = {
+  // the North Road over the Kingsneck pass, on to Kettlewick, Hornhaugh and Slatebridge
+  r_kneck1: [1050, 660], v_kingsneck: [1190, 330], c_kettlewick: [1300, -150], v_hornhaugh: [1500, -380], v_slatebridge: [1660, -700],
+  // the Whitecrown Saddle onto the Rimefields, and the plateau's places
+  r_saddle: [930, -300], v_merefrost: [790, -755], v_wolfskin: [480, -880], v_lightswatch: [840, -1080],
+  // Hearthwain's four grounds on its yearly round (sim/northways.js HEARTH_ROUND)
+  g_hw0: [560, -690], g_hw1: [600, -1000], g_hw2: [880, -980], g_hw3: [930, -640],
+  // the High Fells' other places, off the North Road
+  v_eyrecombe: [1380, -880], v_bellherm: [1130, -390],
+  // the Starfall Road up the Cinder Notch, and the Shatter's places
+  r_notch1: [2470, 400], r_notch2: [2400, 130], c_starfall: [2250, -540], v_glassmere: [2060, -760], v_starwatch: [2440, -880], v_mattock: [2120, -290],
+  // the Weald Road from Fernhythe, and the Deepweald's places
+  v_honeyhallow: [3120, -260], v_greyhedge: [2990, -470], v_woodwards: [3660, -400], p_ambermouth: [4030, -720], v_leafhame: [3560, -840],
+  // Driftholm's four moorings down the Slowwater (sim/northways.js DRIFT_ROUND)
+  g_dh0: [2760, -990], g_dh1: [3140, -965], g_dh2: [3500, -935], g_dh3: [3860, -830],
+  // the Hoarfast Way from Slatebridge, and the Hoarfast's places
+  r_hoar1: [1640, -1060], v_houndsgarth: [1590, -1370], c_frostwold: [1260, -1450], v_steinholt: [900, -1500],
+  // the Skerry Road from Ambermouth, and the Skerry Coast's places
+  r_sk1: [3960, -1080], p_whalesend: [4070, -1380], v_selsound: [3900, -1600], p_skerryholm: [4330, -1520]
+};
+Object.assign(WORLD_NODES, NORTH7_NODES);
+/* the north's roads (walked as any road; never in sim/realm.js ROADS): each a chain of nodes. pass: a high pass, shut
+   from Frostmoot to Candlemark (sim/northways.js) */
+export const NORTH7_ROADS = [
+  {id: 'northroad', name: 'the North Road', ways: ['c_hrimgard', 'r_kneck1', 'v_kingsneck', 'c_kettlewick', 'v_hornhaugh', 'v_slatebridge'], pass: ['r_kneck1', 'v_kingsneck', 'c_kettlewick']},
+  {id: 'saddle', name: 'the Whitecrown Saddle', ways: ['c_kettlewick', 'r_saddle', 'v_merefrost'], pass: ['c_kettlewick', 'r_saddle', 'v_merefrost']},
+  {id: 'starfallroad', name: 'the Starfall Road', ways: ['c_cinderhold', 'r_notch1', 'r_notch2', 'c_starfall']},
+  {id: 'wealdroad', name: 'the Weald Road', ways: ['v_fernhythe', 'v_honeyhallow', 'v_woodwards', 'p_ambermouth']},
+  {id: 'hoarfastway', name: 'the Hoarfast Way', ways: ['v_slatebridge', 'r_hoar1', 'v_houndsgarth', 'c_frostwold']},
+  {id: 'skerryroad', name: 'the Skerry Road', ways: ['p_ambermouth', 'r_sk1', 'p_whalesend']}];
+/* the north's trails (on foot or with mules, slower over their ground, as the older trails; sim/travel.js trailGoing).
+   sled: walked by sled on snow (all year on the Rimefields and the Hoarfast, in winter elsewhere), about twice walking
+   pace (sim/northways.js SLED) */
+export const NORTH7_TRAILS = [
+  {id: 'merepath', name: 'the Mere Path', ways: ['v_merefrost', 'v_wolfskin'], sled: true, blurb: 'Round the frozen mere\'s west shore to the trappers\' post: drifts, rimed pines and sledge tracks.'},
+  {id: 'lightspath', name: 'the Lights Path', ways: ['v_merefrost', 'v_lightswatch'], sled: true, blurb: 'North over the plateau to the rise where the lights come down.'},
+  {id: 'icetrail', name: 'the Long Sled Way', ways: ['v_lightswatch', 'v_steinholt', 'c_frostwold'], sled: true, blurb: 'Off the Rimefields onto the Hoarfast\'s tundra by the rune-stones, a dog-team\'s way to Frostwold.'},
+  {id: 'eyrepath', name: 'the Eyre Path', ways: ['v_hornhaugh', 'v_eyrecombe'], blurb: 'Up a hanging valley from Hornhaugh to the eagle-keepers\' crag.'},
+  {id: 'hermpath', name: 'the Brothers\' Steps', ways: ['c_kettlewick', 'v_bellherm'], blurb: 'Steps cut up the ridge west of Kettlewick to the cloister under Whitecrown.'},
+  {id: 'glasspath', name: 'the Glass Road', ways: ['v_slatebridge', 'v_glassmere', 'c_starfall'], blurb: 'Down from the Fells onto the glassed plain: the crater lake\'s shore, then the boomtown\'s smoke.'},
+  {id: 'starpath', name: 'the Watchers\' Track', ways: ['c_starfall', 'v_starwatch'], blurb: 'North over the plates to the star-readers\' cloister.'},
+  {id: 'kingspath', name: 'the Kings\' Track', ways: ['c_starfall', 'v_mattock'], blurb: 'South-west to the Mattock Kings\' graves above the under-kingdom.'},
+  {id: 'hedgepath', name: 'the Firebreak Path', ways: ['v_honeyhallow', 'v_greyhedge'], blurb: 'West through the honey woods to the stockade on the Ashblight\'s edge.'},
+  {id: 'leafpath', name: 'the Leaf Stair', ways: ['c_larkspire', 'v_leafhame'], blurb: 'Up the walkways from Larkspire into the crowns.'},
+  {id: 'soundpath', name: 'the Sound Path', ways: ['p_whalesend', 'v_selsound'], blurb: 'Along the fjord\'s side to the truce stone.'}];
+/* the moving towns' ways: each ground of Hearthwain's round a trail off Merefrost; each of Driftholm's moorings a path
+   along the Slowwater's bank to the nearest place (sim/northways.js) */
+NORTH7_TRAILS.push(
+  {id: 'hw0', name: 'the herders\' track', ways: ['v_merefrost', 'g_hw0'], sled: true, moving: 'hearthwain', blurb: 'Out over the plateau to Hearthwain\'s grounds.'},
+  {id: 'hw1', name: 'the herders\' track', ways: ['v_wolfskin', 'g_hw1'], sled: true, moving: 'hearthwain', blurb: 'Out over the plateau to Hearthwain\'s grounds.'},
+  {id: 'hw2', name: 'the herders\' track', ways: ['v_lightswatch', 'g_hw2'], sled: true, moving: 'hearthwain', blurb: 'Out over the plateau to Hearthwain\'s grounds.'},
+  {id: 'hw3', name: 'the herders\' track', ways: ['v_merefrost', 'g_hw3'], sled: true, moving: 'hearthwain', blurb: 'Out over the plateau to Hearthwain\'s grounds.'},
+  {id: 'dh0', name: 'the raftsmen\'s bank', ways: ['v_greyhedge', 'g_dh0'], moving: 'driftholm', blurb: 'North to the Slowwater, where the raft town lies moored.'},
+  {id: 'dh1', name: 'the raftsmen\'s bank', ways: ['v_honeyhallow', 'g_dh1'], moving: 'driftholm', blurb: 'North to the Slowwater, where the raft town lies moored.'},
+  {id: 'dh2', name: 'the raftsmen\'s bank', ways: ['v_leafhame', 'g_dh2'], moving: 'driftholm', blurb: 'North to the Slowwater, where the raft town lies moored.'},
+  {id: 'dh3', name: 'the raftsmen\'s bank', ways: ['p_ambermouth', 'g_dh3'], moving: 'driftholm', blurb: 'Up the Slowwater from the port to the raft town\'s mooring.'});
+/* the ice road over the frozen sound to Skerryholm (sim/northways.js: Deepwinter only, sooner once marked) */
+export const ICE_ROADS = [{id: 'soundice', name: 'the ice road over the sound', ways: ['v_selsound', 'p_skerryholm']}];
+/* the north's road lines on the map: every way above (drawn with the roads and the trails) */
+NORTH_ROADS.push(...NORTH7_ROADS.map(R => R.ways));
+TRAILS.push(...NORTH7_TRAILS);
+/* the Weald Road's carriers' coach, Fernhythe to Ambermouth */
+COACH_LINES.push(['v_fernhythe', 'v_honeyhallow', 'v_woodwards', 'p_ambermouth']);
+/* the Slowwater: from the eastern glaciers of the Fells, north of the Shatter, through the Deepweald to the sea at
+   Ambermouth; riverboats between the raft town's moorings and the port (frozen and still in winter: sim/northways.js) */
+RIVERS.push({name: 'the Slowwater', north: true, landings: ['g_dh0', 'g_dh1', 'g_dh2', 'g_dh3', 'p_ambermouth'], head: 1,
+  pts: [[1760, -1000], [1980, -1050], [2300, -1060], [2520, -1020], [2760, -995], [2960, -1000], [3140, -968], [3330, -950], [3500, -938], [3680, -900], [3860, -834], [3960, -770], [4030, -722], [4160, -700]]});
+/* the north sea lane: Saltmere up the coast to Ambermouth, Whalesend and the island boats to Skerryholm */
+SEA_LANES.push({name: 'the north sea lane', north: true, ports: ['c_saltmere', 'p_ambermouth', 'p_whalesend', 'p_skerryholm'],
+  pts: [[3650, 2250], [3820, 2120], [4060, 1500], [4200, 700], [4280, 0], [4290, -500], [4200, -690], [4030, -720], [4220, -760], [4300, -1050], [4240, -1330], [4070, -1380], [4220, -1430], [4330, -1520]]});
+
+/* the twenty-six places (N4 A). kind and size by the game's own scale; style: the World Builder's northern look
+   (src/world/rules.js PLACE_STYLE); sub: what the place is called beside its kind (a waystation, a cloister); moving:
+   a town that moves on a round of its own (sim/northways.js); after: shown only once a reached place is (Leafhame after
+   Larkspire). Listed by sim/changes.js syncDyn from rank C (hid 'north'), so every older place keeps its index. */
+const NP = (o) => Object.assign({hid: 'north', districts: ['green'], north: true}, o);
+export const NORTH_PLACES = [
+  // the High Fells
+  NP({id: 'kettlewick', name: 'Kettlewick', kind: 'town', style: 'fellstown', region: 'fells', node: 'c_kettlewick', size: 3, pop: 84, districts: ['square', 'riverside', 'lanes'],
+    services: ['inn', 'tavern', 'market', 'temple', 'bathhouse', 'smithy', 'stables', 'apothecary', 'board'],
+    blurb: 'A fell town of rubble stone and stone-weighted turf in a glacier valley, built round the hot springs that steam in the snow, the lake below it frozen half the year.'}),
+  NP({id: 'hornhaugh', name: 'Hornhaugh', kind: 'village', style: 'fells', region: 'fells', node: 'v_hornhaugh', size: 1, pop: 18, services: ['inn', 'shrine', 'board'],
+    blurb: 'A herding village strung along a long valley, where the great wooden horns on their stands call the avalanche warnings from slope to slope.'}),
+  NP({id: 'eyrecombe', name: 'Eyrecombe', kind: 'village', style: 'fells', region: 'fells', node: 'v_eyrecombe', size: 1, pop: 15, services: ['inn', 'shrine', 'stables'],
+    blurb: 'The eagle-keepers\' village in a hanging valley under a crag of eyries, its mews built into the rock and its children taught to whistle before they talk.'}),
+  NP({id: 'slatebridge', name: 'Slatebridge', kind: 'village', style: 'fellslate', region: 'fells', node: 'v_slatebridge', size: 2, pop: 30, services: ['inn', 'smithy', 'tradepost', 'board'],
+    blurb: 'A quarriers\' village of split slate on both lips of a gorge, joined by rope bridges that come down every winter and go up again in the thaw.'}),
+  NP({id: 'bellherm', name: 'The Bell Hermitage', kind: 'village', sub: 'cloister', style: 'cloister', region: 'fells', node: 'v_bellherm', size: 1, pop: 12, services: ['shrine', 'inn', 'board'],
+    blurb: 'A cloister of grey brothers on the ridge under Whitecrown, who keep the passes\' weather in great ledgers and the sick in a long ward of beds.'}),
+  NP({id: 'kingsneck', name: 'Kingsneck Refuge', kind: 'village', sub: 'waystation', style: 'refuge', region: 'fells', node: 'v_kingsneck', size: 1, pop: 8, services: ['inn', 'stables'],
+    blurb: 'A squat stone refuge at the top of the Kingsneck pass, its bunk room warm all winter and its keeper\'s board chalked with which passes are open.'}),
+  // the Rimefields
+  NP({id: 'hearthwain', name: 'Hearthwain', kind: 'town', sub: 'moving town', moving: 'hearthwain', style: 'rime', region: 'rimefields', node: 'g_hw0', size: 2, pop: 52, districts: ['square', 'riverside', 'lanes'],
+    services: ['inn', 'market', 'shrine', 'stables', 'tradepost', 'board'],
+    blurb: 'A town of felt sledge-houses that crosses the plateau with the rime-deer on a yearly round, pitched a quarter of the year at each of its four grounds.'}),
+  NP({id: 'merefrost', name: 'Merefrost', kind: 'village', style: 'rime', region: 'rimefields', node: 'v_merefrost', size: 1, pop: 17, services: ['inn', 'shrine', 'board'],
+    blurb: 'A village of low log houses banked with snow on the frozen mere\'s shore, where the frost fair is held on the ice every Deepwinter.'}),
+  NP({id: 'wolfskin', name: 'Wolfskin Post', kind: 'village', sub: 'trading post', style: 'trapper', region: 'rimefields', node: 'v_wolfskin', size: 1, pop: 9, services: ['tradepost', 'inn'],
+    blurb: 'The trappers\' post on the plateau\'s west edge: a stockade, a fur store hung to the rafters and an inn that smells of smoke and wet wolf.'}),
+  NP({id: 'lightswatch', name: 'The Lightswatch', kind: 'village', sub: 'waystation', style: 'refuge', region: 'rimefields', node: 'v_lightswatch', size: 1, pop: 7, services: ['inn'],
+    blurb: 'A bunk house of turf and stone on the rise at the plateau\'s north edge, where on clear winter nights the northern lights come down almost to the snow.'}),
+  // the Deepweald
+  NP({id: 'ambermouth', name: 'Ambermouth', kind: 'port', style: 'amber', region: 'deepweald', node: 'p_ambermouth', size: 4, pop: 170, districts: ['gate', 'market', 'docks', 'temple', 'guildrow'],
+    services: ['inn', 'tavern', 'market', 'docks', 'smithy', 'temple', 'jeweller', 'tradepost', 'guild', 'apothecary', 'tailor', 'bakery', 'board'],
+    blurb: 'The Deepweald\'s port at the Slowwater\'s mouth: tall timber houses under shingle, the timber rafts coming down to its booms and amber on every stall after a storm.'}),
+  NP({id: 'driftholm', name: 'Driftholm', kind: 'town', sub: 'moving town', moving: 'driftholm', style: 'raft', region: 'deepweald', node: 'g_dh0', size: 2, pop: 44, districts: ['square', 'riverside', 'lanes'],
+    services: ['inn', 'market', 'smithy', 'board'],
+    blurb: 'A town built on timber rafts that drifts down the Slowwater from Thawmoot to Leaffall, moored a while at each bend, and is broken up and sold at Ambermouth before the ice.'}),
+  NP({id: 'honeyhallow', name: 'Honeyhallow', kind: 'village', style: 'hollow', region: 'deepweald', node: 'v_honeyhallow', size: 1, pop: 16, services: ['inn', 'shrine', 'apothecary'],
+    blurb: 'The honey hunters\' village in a hollow among giant trees, their ropes hanging from the crowns and their mead fermenting in hollowed logs.'}),
+  NP({id: 'greyhedge', name: 'Greyhedge', kind: 'village', style: 'stockade', region: 'deepweald', node: 'v_greyhedge', size: 2, pop: 28, services: ['inn', 'smithy', 'shrine', 'barracks', 'board'],
+    blurb: 'A stockaded village on the Ashblight\'s edge, its firebreak cut and burned every year to hold the grey rot back from the green.'}),
+  NP({id: 'leafhame', name: 'Leafhame', kind: 'village', sub: 'canopy village', after: 'larkspire', style: 'weald', region: 'deepweald', node: 'v_leafhame', size: 1, pop: 18, services: ['inn', 'gardens', 'shrine'],
+    blurb: 'A Wealdkin village in the crowns above Larkspire, its halls grown on the living boughs and joined by walkways, where the tree-singers grow bows from the branches.'}),
+  NP({id: 'woodwards', name: 'Woodwards\' Lodge', kind: 'village', sub: 'waystation', style: 'lodge', region: 'deepweald', node: 'v_woodwards', size: 1, pop: 10, services: ['inn', 'stables'],
+    blurb: 'The forest keepers\' lodge on the Weald Road, from which the woodwards ride out after every storm to clear the road and say which paths are open.'}),
+  // the Shatter
+  NP({id: 'starfall', name: 'Starfall', kind: 'town', sub: 'boomtown', style: 'boom', region: 'shatter', node: 'c_starfall', size: 3, pop: 96, districts: ['square', 'riverside', 'lanes'],
+    services: ['inn', 'tavern', 'market', 'smithy', 'jeweller', 'bank', 'apothecary', 'stables', 'barracks', 'board'],
+    blurb: 'A boomtown of raw plank and canvas on the glassed plain, its claim offices, assayers and saloons open all hours, and the whole town running for the crater whenever a star falls.'}),
+  NP({id: 'glassmere', name: 'Glassmere', kind: 'village', style: 'glasswork', region: 'shatter', node: 'v_glassmere', size: 1, pop: 15, services: ['inn', 'jeweller', 'shrine'],
+    blurb: 'The glass-blowers\' village on a crater lake whose shore is glass, their furnace cones smoking along the strand.'}),
+  NP({id: 'starwatch', name: 'The Starwatch', kind: 'village', sub: 'cloister', style: 'redstone', region: 'shatter', node: 'v_starwatch', size: 1, pop: 11, services: ['library', 'shrine'],
+    blurb: 'The star-readers\' cloister on a plate of red rock, its open dome turned to the sky and its walls painted with the falls of a thousand years.'}),
+  NP({id: 'mattock', name: 'Mattock\'s Rest', kind: 'village', sub: 'hamlet', style: 'redstone', region: 'shatter', node: 'v_mattock', size: 1, pop: 10, services: ['inn', 'shrine'],
+    blurb: 'A hamlet among the Mattock Kings\' surface graves, cairns of red stone with iron crowns rusting on them, where pilgrims carry lamps lit under the mountain.'}),
+  // the Hoarfast
+  NP({id: 'frostwold', name: 'Frostwold', kind: 'hold', style: 'whalebone', region: 'hoarfast', node: 'c_frostwold', size: 3, pop: 92, districts: ['gate', 'keep', 'market', 'longhouse'],
+    services: ['longhouse', 'market', 'smithy', 'temple', 'arms', 'stables', 'bathhouse', 'armoury', 'board'],
+    blurb: 'The last hold of the north, its halls dug into the tundra under turf and ribbed with whalebone, its great fire never out through the Long Night.'}),
+  NP({id: 'steinholt', name: 'Steinholt', kind: 'village', style: 'whalebone', region: 'hoarfast', node: 'v_steinholt', size: 1, pop: 13, services: ['inn', 'shrine'],
+    blurb: 'The rune-carvers\' village among a field of standing stones, each cut for a deed the north will not forget.'}),
+  NP({id: 'houndsgarth', name: 'Houndsgarth', kind: 'village', style: 'whalebone', region: 'hoarfast', node: 'v_houndsgarth', size: 1, pop: 16, services: ['inn', 'stables', 'tradepost'],
+    blurb: 'A dog-breeders\' village of kennels and sled sheds on the tundra, loud day and night with the teams, where the sled trials are run on the ice.'}),
+  // the Skerry Coast
+  NP({id: 'whalesend', name: 'Whalesend', kind: 'port', style: 'stave', region: 'skerry', node: 'p_whalesend', size: 3, pop: 104, districts: ['gate', 'market', 'docks', 'temple'],
+    services: ['inn', 'tavern', 'market', 'docks', 'smithy', 'temple', 'fishmarket', 'tradepost', 'board'],
+    blurb: 'A fjord port of tarred timber under a whale headland, its stave church\'s dragon gables over the smokehouses and the boat sheds.'}),
+  NP({id: 'skerryholm', name: 'Skerryholm', kind: 'village', sub: 'island village', style: 'stave', region: 'skerry', node: 'p_skerryholm', size: 1, pop: 15, services: ['inn', 'shrine', 'docks'],
+    blurb: 'An island village on a skerry in the sound, boats drawn up under its turf boat sheds, cut off by the sea except when the sound freezes.'}),
+  NP({id: 'selsound', name: 'Selsound', kind: 'village', style: 'stave', region: 'skerry', node: 'v_selsound', size: 1, pop: 13, services: ['inn', 'docks', 'tradepost'],
+    blurb: 'A sealers\' village at the fjord\'s head, where once a year the islanders and the Finfolk meet at the truce stone to trade.'})];
+HIDDEN_PLACES.push(...NORTH_PLACES);

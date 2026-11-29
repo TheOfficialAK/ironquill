@@ -1,0 +1,116 @@
+/* The north's own art on the realm map (M6.7, iq-m5-352; the design's section 5, "the realm map's dressing", and the
+   pixel-world-design rules: banded light from the upper left, coloured outlines, a contact shadow, never a flat sticker).
+   Each piece its own, drawn once into a small canvas and kept:
+   - plates: the Shatter's upthrust plates of red rock, two to four slabs tilted out of the ground, the lit face pale and
+     glassy where the fall fused it, the far face dark, a seam of skyiron glinting;
+   - shard: a cluster of star-glass spikes, cold blue-white lit along one edge, a glint that the map twinkles;
+   - crater: a glassed bowl with its raised rim, its floor dark glass catching a highlight, scree on the lip;
+   - tussock: the Hoarfast's tundra tussocks and heath, cotton-grass heads in summer, rimed in winter;
+   - cairn: a stacked waymark cairn with its ribbons, on the high ways;
+   - icecliff: a stretch of the ice sheet's front, blue banded ice with crevasses and a snow cap, meltwater at its foot;
+   - floe: a slab of sea ice adrift, its lit top and its blue underwater edge;
+   - seal: a seal hauled out on a skerry;
+   - stoneship: a standing stone with its runes (Steinholt's field);
+   - shieling: a summer herder's hut of stone and turf on the high meadow, a hay rick beside it.
+   Cosmetic only. */
+import { poly, outline, OUT, rnd } from './realmart.js';
+import { PixelLru } from '../gfx/lru.js';
+
+const CACHE = new PixelLru('north art', 6e5, s => s && s.c ? s.c.width*s.c.height : 1);
+const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+const S = (c, ax, ay) => ({c, ax, ay, w: c.width, h: c.height});
+const px = (g, x, y, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
+const memo = (k, f) => CACHE.take(k, f);
+/* a soft contact shadow under a piece, on its own canvas (an ellipse of darker pixels at the foot) */
+function foot(g, ax, ay, rx, ry){ g.fillStyle = 'rgba(20,14,18,.32)'; for (let y = -ry; y <= ry; y++){ const w = Math.round(rx*Math.sqrt(Math.max(0, 1 - (y*y)/(ry*ry + .01)))); g.fillRect(ax - w, ay + y, w*2 + 1, 1); } }
+
+export const NPAL = {
+  red: ['#2a1416', '#4a2022', '#6e302a', '#94483a', '#b8684e', '#d8946c'], fused: ['#3a2c34', '#5a4652', '#86707e', '#b6a4b0'],
+  glass: ['#16242e', '#22384a', '#3a5a72', '#6a90aa', '#b4d4e4', '#f0fbff'], iron: ['#2a2830', '#4a4650', '#8a8692'],
+  heath: ['#3e3a26', '#56502e', '#6e6a3a', '#8c8648'], cotton: ['#f2f0e6', '#d8d4c4'], lichen: ['#a8a878', '#c4c08a'],
+  ice: ['#3a5e86', '#5a86ae', '#86b0d2', '#b4d4ec', '#e2f0fa', '#ffffff'], stone: ['#3e3a46', '#5a5662', '#7c7884', '#a09ca6', '#c6c2ca'],
+  turf: ['#3a4a26', '#506432', '#6a7e40'], seal: ['#3a3634', '#58524c', '#7a7268', '#9a9286'], ribbon: ['#c8402e', '#2e6ab8', '#e8c040', '#f0ece0']};
+
+export function plates(v, size = 1){
+  return memo(`plates${v}|${size}`, () => { const r = rnd(v*911 + size*37), n = 2 + Math.floor(r()*2) + size, W = 18 + size*10, H = 20 + size*12, c = cv(W, H), g = c.getContext('2d'), ax = Math.floor(W/2), ay = H - 4, P = NPAL.red;
+    foot(g, ax, ay, W*.38, 2);
+    const slabs = []; for (let i = 0; i < n; i++) slabs.push({x: ax + (r() - .5)*W*.55, lean: (r() - .5)*.9, w: 3 + r()*3 + size, h: H*(.45 + r()*.45), d: r()});
+    slabs.sort((a, b) => a.d - b.d);
+    for (const s of slabs){ const b0 = [s.x - s.w, ay - 1], b1 = [s.x + s.w, ay], t0 = [s.x - s.w*.6 + s.lean*s.h*.5, ay - s.h], t1 = [s.x + s.w*.3 + s.lean*s.h*.5, ay - s.h*.9];
+      poly(g, [b0, [s.x, ay + 1], [t1[0] - s.w*.3, t1[1] + 1], t0], P[3]);      // the lit face
+      poly(g, [[s.x, ay + 1], b1, t1, [t1[0] - s.w*.3, t1[1] + 1]], P[1]);      // the far face
+      for (let k = 0; k < s.h*.8; k++){ const t = k/(s.h*.8), x = b0[0] + (t0[0] - b0[0])*t, y = b0[1] + (t0[1] - b0[1])*t; px(g, x + 1, y, t > .55 ? NPAL.fused[3] : P[4]); }      // its lit edge, glassed near the top
+      for (let k = 0; k < 3 + size; k++){ const t = r(), x = s.x - s.w*.4 + (r() - .5)*s.w*.6 + s.lean*s.h*t*.5, y = ay - s.h*t; px(g, x, y, r() < .5 ? P[2] : NPAL.fused[2]); }      // its strata
+      if (r() < .5){ const t = .3 + r()*.4; px(g, s.x + s.lean*s.h*t*.5 - 1, ay - s.h*t, NPAL.iron[2]); px(g, s.x + s.lean*s.h*t*.5, ay - s.h*t, NPAL.glass[5]); } }      // a seam of skyiron glinting
+    for (let k = 0; k < 6 + size*3; k++) px(g, ax + (r() - .5)*W*.8, ay - r()*2, P[r() < .5 ? 2 : 3]);      // scree
+    outline(c, '#1e0c0e'); return S(c, ax, ay); });
+}
+export function shard(v){
+  return memo(`shard${v}`, () => { const r = rnd(v*313 + 9), W = 14, H = 18, c = cv(W, H), g = c.getContext('2d'), ax = 7, ay = H - 3, P = NPAL.glass; foot(g, ax, ay, 4, 1);
+    const n = 3 + Math.floor(r()*3), sp = []; for (let i = 0; i < n; i++) sp.push({x: ax + (r() - .5)*7, h: 5 + r()*10, lean: (r() - .5)*1.6, w: 1 + r()*1.4});
+    sp.sort((a, b) => a.h - b.h);
+    for (const s of sp){ const tip = [s.x + s.lean*s.h*.3, ay - s.h]; poly(g, [[s.x - s.w, ay], [s.x, ay + .5], tip], P[3]); poly(g, [[s.x, ay + .5], [s.x + s.w, ay], tip], P[1]);
+      for (let k = 0; k < s.h; k++){ const t = k/s.h; px(g, s.x - s.w*(1 - t) + (tip[0] - s.x)*t, ay - s.h*t, t > .7 ? P[5] : P[4]); } }
+    outline(c, '#0e1a24'); return S(c, ax, ay); });
+}
+export function crater(v, size = 1){
+  return memo(`crater${v}|${size}`, () => { const r = rnd(v*577 + size*3), R = 9 + size*6, W = R*2 + 8, H = R + 10, c = cv(W, H), g = c.getContext('2d'), ax = Math.floor(W/2), ay = Math.floor(H/2) + 2;
+    const ring = k => { const pts = []; for (let i = 0; i < 18; i++){ const a = i/18*Math.PI*2; pts.push([ax + Math.cos(a)*R*k*(1 + (r() - .5)*.12), ay + Math.sin(a)*R*k*.5]); } return pts; };
+    poly(g, ring(1.15), NPAL.red[2]); poly(g, ring(1), NPAL.red[3]);      // the raised rim, its lit outer slope
+    poly(g, ring(.82), NPAL.glass[1]); poly(g, ring(.6), NPAL.glass[2]);      // the glassed floor, darker to the far side
+    for (let i = 0; i < R*1.2; i++){ const a = Math.PI*(1.05 + r()*.7), d = R*(.86 + r()*.12); px(g, ax + Math.cos(a)*d, ay + Math.sin(a)*d*.5, NPAL.red[5]); }      // the rim's lit lip (towards the light)
+    for (let i = 0; i < R*.8; i++){ const a = r()*Math.PI*2, d = R*(.6 + r()*.3); px(g, ax + Math.cos(a)*d, ay + Math.sin(a)*d*.5, NPAL.glass[3]); }
+    { const hx = ax - R*.25, hy = ay - R*.08; px(g, hx, hy, NPAL.glass[5]); px(g, hx + 1, hy, NPAL.glass[4]); px(g, hx - 1, hy + 1, NPAL.glass[4]); }      // a highlight on the glass
+    for (let i = 0; i < R*1.5; i++){ const a = r()*Math.PI*2, d = R*(1.1 + r()*.35); px(g, ax + Math.cos(a)*d, ay + Math.sin(a)*d*.5, NPAL.red[r() < .5 ? 1 : 4]); }      // ejecta on the lip
+    outline(c, '#1e0c0e'); return S(c, ax, ay + Math.round(R*.5)); });
+}
+export function tussock(v, rimed){
+  return memo(`tus${v}|${rimed ? 1 : 0}`, () => { const r = rnd(v*101 + 4), c = cv(10, 8), g = c.getContext('2d'), ax = 5, ay = 6, P = NPAL.heath;
+    for (let k = 0; k < 7; k++){ const x0 = ax - 3 + Math.floor(r()*7), h = 2 + Math.floor(r()*3); for (let i = 0; i < h; i++) px(g, x0 + (i > 1 && r() < .4 ? (x0 < ax ? -1 : 1) : 0), ay - i, rimed && i === h - 1 ? '#e6eef4' : P[i < 1 ? 0 : i < h - 1 ? 2 : 3]); }
+    if (!rimed && r() < .5){ px(g, ax - 1, ay - 4, NPAL.cotton[0]); px(g, ax + 2, ay - 3, NPAL.cotton[1]); }      // cotton-grass heads
+    if (r() < .4) px(g, ax + 3, ay, NPAL.lichen[r() < .5 ? 0 : 1]);
+    return S(c, ax, ay); });
+}
+export function cairn(v){
+  return memo(`cairn${v}`, () => { const r = rnd(v*71 + 2), c = cv(12, 16), g = c.getContext('2d'), ax = 6, ay = 13, P = NPAL.stone; foot(g, ax, ay, 4, 1);
+    for (let k = 0; k < 6; k++){ const w = 4 - k*.55, y = ay - 1 - k*1.8, x = ax + (r() - .5); poly(g, [[x - w, y], [x + w, y], [x + w*.8, y - 1.8], [x - w*.8, y - 1.8]], P[k & 1 ? 2 : 3]); px(g, x - w + .5, y - 1, P[4]); px(g, x + w - 1, y - .5, P[1]); }
+    // the ribbons tied to its top stone, blowing in the wind
+    const tx = ax, ty = ay - 11; for (let k = 0; k < 3; k++){ const col = NPAL.ribbon[(v + k) % 4]; for (let i = 0; i < 3; i++) px(g, tx + 1 + i, ty + k + (i > 1 ? 1 : 0), col); }
+    outline(c, OUT); return S(c, ax, ay); });
+}
+export function icecliff(v){
+  return memo(`ice${v}`, () => { const r = rnd(v*433 + 7), W = 40, H = 26, c = cv(W, H), g = c.getContext('2d'), ax = 20, ay = H - 4, P = NPAL.ice;
+    const top = []; for (let i = 0; i <= 8; i++) top.push([i*W/8, 6 + (r() - .5)*4]);
+    poly(g, [[0, ay], [W, ay - 4], ...top.slice().reverse().map(([x, y]) => [x, y + (x/W)*-4 + 4])], P[2]);
+    poly(g, [[0, ay], [W*.55, ay - 2], [W*.55, 9], ...top.slice(0, 5).reverse()], P[3]);      // the face to the light
+    for (let k = 0; k < 4; k++){ const y = 10 + k*3.5; for (let x = 1; x < W - 1; x++) if (r() < .7) px(g, x, y + Math.sin(x*.4 + k)*.8 + (x/W)*-3, k & 1 ? P[1] : P[4]); }      // the ice's bands
+    for (let k = 0; k < 4; k++){ const x = 4 + r()*(W - 8); for (let y = 8; y < ay - 2; y++) if (r() < .85) px(g, x + Math.sin(y*.5)*.6, y, P[0]); }      // crevasses down the face
+    for (const [x, y] of top){ px(g, x, y - 1, P[5]); px(g, x + 1, y - 1, P[5]); px(g, x, y, P[4]); }      // the snow cap
+    for (let x = 0; x < W; x++) if (r() < .5) px(g, x, ay + 1 - (x/W)*4, '#2a4a6a');      // meltwater at the foot
+    outline(c, '#1a2a40'); return S(c, ax, ay); });
+}
+export function floe(v){
+  return memo(`floe${v}`, () => { const r = rnd(v*29 + 5), W = 12 + Math.floor(r()*10), H = 8, c = cv(W, H), g = c.getContext('2d'), ax = Math.floor(W/2), ay = 5, P = NPAL.ice;
+    const pts = []; for (let i = 0; i < 9; i++){ const a = i/9*Math.PI*2; pts.push([ax + Math.cos(a)*(W/2 - 1)*(.75 + r()*.3), ay + Math.sin(a)*2.4*(.7 + r()*.4)]); }
+    poly(g, pts.map(([x, y]) => [x, y + 1.4]), P[1]); poly(g, pts, P[4]); for (let k = 0; k < W*.6; k++) px(g, ax + (r() - .6)*W*.6, ay - 1 + (r() - .5)*2, P[5]);
+    return S(c, ax, ay); });
+}
+export function seal(v){
+  return memo(`seal${v}`, () => { const r = rnd(v*7 + 1), c = cv(9, 5), g = c.getContext('2d'), P = NPAL.seal, f = r() < .5;
+    poly(g, f ? [[1, 4], [7, 4], [8, 2], [5, 1], [2, 2]] : [[1, 4], [7, 4], [6, 2], [3, 1], [0, 2]], P[1]); px(g, f ? 7 : 1, 2, P[3]); px(g, f ? 4 : 4, 2, P[2]);
+    outline(c, '#1a1614'); return S(c, 4, 4); });
+}
+export function runestone(v){
+  return memo(`rune${v}`, () => { const r = rnd(v*53 + 3), H = 12 + Math.floor(r()*5), c = cv(8, H + 3), g = c.getContext('2d'), ax = 4, ay = H + 1, P = NPAL.stone; foot(g, ax, ay, 3, 1);
+    poly(g, [[1, ay], [4, ay + 1], [4, 1], [2, 2]], P[3]); poly(g, [[4, ay + 1], [7, ay], [6, 2], [4, 1]], P[1]);
+    for (let y = 4; y < ay - 1; y += 2) px(g, 2 + (y & 2 ? 1 : 0), y, '#8a2a20');      // the runes, picked out in red
+    outline(c, OUT); return S(c, ax, ay); });
+}
+export function shieling(v, snow){
+  return memo(`shiel${v}|${snow ? 1 : 0}`, () => { const r = rnd(v*19 + 8), c = cv(18, 14), g = c.getContext('2d'), ax = 8, ay = 11, P = NPAL.stone, T = NPAL.turf; foot(g, ax, ay, 7, 2);
+    poly(g, [[2, ay - 1], [8, ay + 2], [8, ay - 4], [2, ay - 7]], P[3]); poly(g, [[8, ay + 2], [14, ay - 1], [14, ay - 7], [8, ay - 4]], P[1]);      // the walls
+    poly(g, [[1, ay - 7], [8, ay - 4], [9, ay - 10], [3, ay - 12]], snow ? '#e6edf6' : T[2]); poly(g, [[8, ay - 4], [15, ay - 7], [9, ay - 10]], snow ? '#c4d0e2' : T[0]);      // the turf roof
+    px(g, 6, ay - 3, '#1a120c'); px(g, 6, ay - 2, '#1a120c');      // the door
+    if (!snow){ poly(g, [[14, ay + 1], [17, ay + 1], [16.5, ay - 4], [14.5, ay - 4]], '#c4a652'); px(g, 15, ay - 5, '#dcc46c'); }      // the hay rick
+    outline(c, OUT); return S(c, ax, ay); });
+}

@@ -16,7 +16,7 @@ export async function table(root){
   const ids = ['hall', ...old, ...R.SITES.filter(s => !s.dyn).map(s => s.id)];
   const guilds = [];
   for (const [wx, st, purse, gold] of [[0, 0, 'Arm', 500], [3, 2, 'Save', 10], [5, 3, 'Build', 900], [8, 1, 'Arm', 30]]){
-    const g = G.newGuild ? G.newGuild() : {}; g.gold = gold; g.charter = Object.assign({}, g.charter || {}, {purse}); g.realm = g.realm || {}; g.realm.stable = st; g.realm.seed = 4100 + wx*977; g.clock = 1800*wx + 75*9;
+    const g = G.newGuild ? G.newGuild() : {}; g.gold = gold; g.charter = Object.assign({}, g.charter || {}, {purse}); g.realm = g.realm || {}; g.realm.stable = st; g.realm.seed = 4100 + wx*977; g.clock = 1800*wx + 75*9; if (process.env.RANK) g.realm.rank = process.env.RANK;
     guilds.push(g); }
   const out = {};
   for (let i = 0; i < ids.length; i++) for (let j = 0; j < ids.length; j++){ if (i === j) continue; const a = ids[i], b = ids[j];
