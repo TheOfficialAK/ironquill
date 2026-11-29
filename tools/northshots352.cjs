@@ -6,7 +6,7 @@ const OUT = process.argv[2] || '/tmp/north352', PORT = process.argv[3] || '8872'
 const VIEWS = [['fells', 1300, -300, 1.5], ['kettlewick', 1300, -150, 3], ['rimefields', 750, -880, 1.5], ['merefrost', 790, -755, 3], ['shatter', 2250, -620, 1.5], ['starfall', 2250, -540, 3],
   ['deepweald', 3300, -500, 1.4], ['ambermouth', 4030, -720, 3], ['hoarfast', 1250, -1450, 1.3], ['frostwold', 1260, -1450, 3], ['skerry', 3950, -1400, 1.4], ['whalesend', 4070, -1380, 3],
   ['north', 2200, -900, .7], ['kingsneck', 1190, 330, 2.4], ['icefront', 1300, -1640, 2.2], ['glassmere', 2060, -760, 3]];
-const TOWNS = (process.env.TOWNS || 'kettlewick,starfall,frostwold,whalesend,ambermouth,hearthwain,merefrost,greyhedge').split(',');
+const TOWNS = (process.env.TOWNS || 'kettlewick,hornhaugh,eyrecombe,slatebridge,bellherm,kingsneck,hearthwain,merefrost,wolfskin,lightswatch,ambermouth,driftholm,honeyhallow,greyhedge,leafhame,woodwards,starfall,glassmere,starwatch,mattock,frostwold,steinholt,houndsgarth,whalesend,skerryholm,selsound').split(',');
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 2, hasTouch: true, isMobile: true}), p = await c.newPage();
@@ -20,6 +20,10 @@ const TOWNS = (process.env.TOWNS || 'kettlewick,starfall,frostwold,whalesend,amb
     await p.screenshot({path: `${OUT}/map_${name}.png`}); console.log('shot', name); }
   for (const id of TOWNS){ if (ONLY && !ONLY.some(o => ('town_' + id).startsWith(o))) continue;
     const ok = await p.evaluate(async (id) => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); try { q.hud.watchScene = false; q.hud.modal = null; q.hud.open({k: 'town', place: id}); } catch (e) { return String(e); } for (let i = 0; i < 240 && !(q.hud.arriving == null && q.town && q.town.ready && q.town.place === id); i++) await wait(250); await wait(1500); q.hud.modal = {k: 'town', place: id}; await wait(800); return q.town && q.town.place === id ? true : 'not opened'; }, id);
-    if (ok !== true){ console.log('town', id, ok); continue; } await p.screenshot({path: `${OUT}/town_${id}.png`}); console.log('shot town', id); }
+    if (ok !== true){ console.log('town', id, ok); continue; } await p.screenshot({path: `${OUT}/town_${id}.png`}); console.log('shot town', id);
+    /* a second shot of the place's own things (view/northtown.js own): the camera on the first of them it laid out */
+    const own = await p.evaluate(async (id) => { const q = window.__iq, NT = (await import('/src/view/northtown.js')).NORTH_TOWN[id]; if (!NT || !q.town || !q.town.L) return false; const objs = q.town.L.objs || q.town.L.d.objs;
+      const o = NT.own.map(([m]) => objs.find(x => x.type === m)).find(Boolean); if (!o) return false; q.town.follow = null; q.town.cam = [o.x + 1, o.y + 1]; await new Promise(r => setTimeout(r, 1500)); return o.type; }, id);
+    if (own){ await p.screenshot({path: `${OUT}/town_${id}_own.png`}); console.log('shot own', id, own); } }
   console.log(errs.length ? 'errors:\n' + errs.slice(0, 12).join('\n') : 'no page errors'); await b.close();
 })();
