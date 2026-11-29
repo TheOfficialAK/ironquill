@@ -1909,7 +1909,7 @@ function seasoned(buf, tb, CW, season, sd, roofMat){
    in Deepwinter, patchy and wet at the thaw (winterOf, seasonTag). View only. */
 import { snowBase } from './snowlie.js';
 import { SEASON, viewSeason } from '../world/rules.js';
-const NORTH_SNOW = new Set(['fells', 'rimefields', 'hoarfast', 'skerry', 'frostspine', 'deepweald', 'shatter']);
+const NORTH_SNOW = new Set(['fells', 'rimefields', 'hoarfast', 'skerry', 'frostspine']);      // (the long winters: the Shatter's and the Deepweald's come with the lowland's, a month or two)
 /* the season a building is painted in, with its snow: 'winter<q>' (q 1 a dusting to 4 deep) and 't' at the thaw */
 export function seasonTag(season, region, month){ if (season !== 'winter') return season;
   const m = (((month ?? SEASON.month) | 0) % 12 + 12) % 12, reg = region || SEASON.region || 'vellmarch', lv = snowBase(m, reg);

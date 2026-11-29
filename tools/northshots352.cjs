@@ -23,7 +23,7 @@ const TOWNS = (process.env.TOWNS || 'kettlewick,hornhaugh,eyrecombe,slatebridge,
     if (ok !== true){ console.log('town', id, ok); continue; } await p.screenshot({path: `${OUT}/town_${id}.png`}); console.log('shot town', id);
     /* a second shot of the place's own things (view/northtown.js own): the camera on the first of them it laid out */
     const own = await p.evaluate(async (id) => { const q = window.__iq, NT = (await import('/src/view/northtown.js')).NORTH_TOWN[id]; if (!NT || !q.town || !q.town.L) return false; const objs = q.town.L.objs || q.town.L.d.objs;
-      const o = NT.own.map(([m]) => objs.find(x => x.type === m)).find(Boolean); if (!o) return false; q.town.follow = null; q.town.cam = [o.x + 1, o.y + 1]; await new Promise(r => setTimeout(r, 1500)); return o.type; }, id);
+      const o = NT.own.map(([m]) => objs.find(x => x.type === m)).find(Boolean); if (!o) return false; q.town.follow = null; const dd = q.town.L.d || q.town.L, cx = (dd.W || 0)/2, cy = (dd.H || 0)/2; q.town.cam = cx ? [o.x + 1 + (cx - o.x)*.3, o.y + 1 + (cy - o.y)*.3] : [o.x + 1, o.y + 1];      /* (a third of the way in from the item towards the town's middle: the camera kept off the map's edge) */ await new Promise(r => setTimeout(r, 1500)); return o.type; }, id);
     if (own){ await p.screenshot({path: `${OUT}/town_${id}_own.png`}); console.log('shot own', id, own); } }
   console.log(errs.length ? 'errors:\n' + errs.slice(0, 12).join('\n') : 'no page errors'); await b.close();
 })();
