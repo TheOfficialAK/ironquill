@@ -1,4 +1,5 @@
-import { NORTH_SIGS } from '../sim/northplaces.js';      // the north's places (M6.7, iq-m5-352)
+import { NORTH_SIGS } from '../sim/northplaces.js';
+import { NORTH_PROPS } from '../view/northprops.js';      // the north's own props (M6.7)      // the north's places (M6.7, iq-m5-352)
 /* The World Builder engine's catalogue (iq-m5-034, the user, 29 Oct: "a world builder engine, which governs the
    creation of (new) environmental assets like buildings, decor, nature, and everything in between, and how and where
    it is placed"). One entry per asset: what it is, how each view draws it, the ground it takes, whether it blocks the
@@ -470,6 +471,13 @@ const FRONT = {
   hoardpile: [0, 'free'], hoardmound: [0, 'free'], coinheap: [0, 'free'], reservecoffer: [0, 'wall'], chestpile: [0, 'wall'], lockcage: [0, 'wall'], treasurestand: [0, 'wall'], raidspoils: [0, 'wall'], ingotstack: [0, 'free'], goldrack: [0, 'wall'], vaultrack: [0, 'wall'], vaultarmour: [0, 'wall'], vaultplinth: [0, 'free'], vaultdoor: [0, 'wall'],      // the treasure room's (iq-m5-311)
   boneshelf: [0, 'wall'], coalbin: [0, 'wall'], culvert: [0, 'wall'], hullribs: [0, 'wall'], bier: [0, 'free'], rimeurn: [0, 'free'], ropecoil: [0, 'free'], nest: [0, 'free'],
   cutwheel: [0, 'wall'], icehole: [0, 'free'], hazelring: [0, 'free'], slagrun: [0, 'free'], cagewagon: [0, 'centre'], stagewagon: [0, 'centre'], smack: [1, 'free'], cattlepen: [0, 'free'], sluicegate: [0, 'free'], reedstack: [0, 'free']};
+/* the north's own props (M6.7, iq-m5-352, view/northprops.js): each its group, footprint and facings; a lamp, a fire
+   basket, the long hearth, the try-works and the glass oven give light; what faces a lane turns to it */
+for (const [g, L] of Object.entries(NORTH_PROPS)) for (const [id, [w, h, turns]] of Object.entries(L)){ M(g, id); set(id, Object.assign({foot: [w, h]}, turns === 4 ? {turn: 4} : {}));
+  FRONT[id] = [0, /^(oillamp|stavecross|runestone|hidestall|eagleperch|glassoven|tryworks)$/.test(id) ? 'lane' : 'free']; }
+set('oillamp', {light: LIGHT.lantern, space: 4}); set('firebasket', {light: {k: 'fire', z: 28, sched: 'dusk'}, space: 4}); set('longfire', {light: {k: 'fire', z: 6, sched: 'always'}});
+set('tryworks', {light: {k: 'fire', z: 6, sched: 'always'}}); set('glassoven', {light: {k: 'fire', z: 9, sched: 'always'}});
+for (const id of ['whalearch', 'oillamp', 'firebasket', 'stavecross', 'mootpole', 'armillary', 'starstone', 'runestone']) set(id, {solo: true});
 for (const [id, [front, facing, mirror]] of Object.entries(FRONT)) set(id, mirror ? {front, facing, mirror: true} : {front, facing});
 
 /* ------------------------------------------------------------------ the reading side */

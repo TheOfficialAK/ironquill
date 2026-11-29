@@ -352,6 +352,7 @@ export const DOORWAY = [.92, 1.2];
 export const TABLE_TOP = [.37, .45];
 /* the table- and desk-like pieces held to it: sprites (lowered as the atlas loads, gfx/tabletop.js TABLE_LOWER) and 3D models */
 export const TABLE_SPRITES = ['f_table', 'f_desk', 'f_maptable'], TABLE_MODELS = ['longtable', 'clothtable', 'famtable', 'feasttable2', 'feasttable5', 'feasttable8', 'hightable3', 'hightable8'];      /* (the feast's long tables, iq-m5-320: each length built alike, the shortest, a middle and the longest held) */
+import { NORTH_SCALE } from '../view/northprops.js';      /* (the north's own props, M6.7) */
 export const SCALE = {
   // the square's centrepieces, by the place's size
   fountain_grand: {h: [2.4, 3.4], across: [5, 7]}, fountain: {h: [1.6, 2.4], across: [4, 5]}, fountain_small: {h: [.6, 1.2], across: [2, 2]},
@@ -537,6 +538,7 @@ export const REALM_SCALE = {
   work: {peat: [3, 5], withy: 4, eeltrap: 2, slag: [9, 13], spoil: [6, 9], frame: 9}
 };
 /* the rules the realism engine holds the realm map to: each says what it keeps in proportion */
+Object.assign(SCALE, NORTH_SCALE);
 export const SCALE_RULES = {
   boatInRiver: 'a riverboat sails inside its river: its beam and its offset from the middle stay within the water at every point of its run',
   boatBeam: 'a riverboat is narrower than half the river it sails on',

@@ -12,6 +12,7 @@
    guild's gear: weapon racks, armour stands, archery targets, training dummies, banner poles, the sparring ring's
    ropes, firewood, an anvil, a grindstone and long tables. Cosmetic only. */
 import { hashSeed } from '../sim/rng.js';
+import { northProps } from './northprops.js';      /* (the north's own props, M6.7) */
 import { footOf, modelOf, rotOf, lookOf } from '../world/catalogue.js';
 import { PixelLru } from '../gfx/lru.js';
 import { stripKey } from './steady.js';      // a strip's depth, shared with the depth check (iq-m5-341)
@@ -3682,3 +3683,6 @@ const CINDER_MAT = {stone: 'basalt', pale: 'trimstone', lime: 'trimstone', rston
 const CINDER_CLOTH = Object.assign({red: 'cred', green: 'cgreen', blue: 'cblue', purple: 'cpurple', ochre: 'cochre', cream: 'ccream'}, CINDER_MAT), CLOTHED = new Set(['stall', 'booth', 'marketcart', 'trestle', 'tradebooth']);
 function cindered(S, cloth){ const T = cloth ? CINDER_CLOTH : CINDER_MAT; return S.map(q => { const m = T[q.m]; if (!m && !q.cut) return q; const t = Object.assign({}, q); if (m) t.m = m; if (q.cut) t.cut = cindered(q.cut, cloth); return t; }); }
 export const cartReady = (v, dir, frame) => GO.has(v + ':' + dir + ':' + frame);
+
+/* the north's own props (M6.7, iq-m5-352): view/northprops.js */
+northProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph, gable, obox, R5, hh, K});
