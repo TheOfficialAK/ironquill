@@ -17,6 +17,7 @@ import { PRIZES } from './beastdata.js';
 import { RELICS } from './relics.js';
 import { CURIOS } from './curios.js';
 import { allRolled } from './rollnames.js';
+import { NAMED, MASTERWORKS } from './renowned.js';      /* named epics and masterworks (iq-m5-353) */
 
 /* a name as the rule compares it: lower case, a leading "the" and the guild's mark left out, spaces and dashes evened */
 export const normName = s => String(s || '').replace(/«[^»]*»/g, '').toLowerCase().replace(/^the\s+/, '').replace(/[’`]/g, '\'').replace(/[-\s]+/g, ' ').replace(/[,.!]/g, '').trim();
@@ -31,7 +32,9 @@ export const TABLES = [
   ['maker\'s piece', () => Object.entries(PIECES).map(([id, P]) => [id, P.name])],
   ['beast\'s prize', () => Object.entries(PRIZES).map(([id, P]) => [id, P.name])],
   ['relic', () => Object.entries(RELICS).map(([id, R]) => [id, R[0]])],
-  ['curio', () => Object.entries(CURIOS).map(([id, C]) => [id, C.name])]
+  ['curio', () => Object.entries(CURIOS).map(([id, C]) => [id, C.name])],
+  ['named epic', () => Object.entries(NAMED).map(([id, D]) => [id, D.name])],
+  ['masterwork', () => Object.entries(MASTERWORKS).map(([id, D]) => [id, D.name])]
 ];
 /* every fixed name: [{kind, id, name, key}] */
 export function fixedNames(){ const out = []; for (const [kind, f] of TABLES) for (const [id, name] of f()) out.push({kind, id, name, key: normName(name)}); return out; }
