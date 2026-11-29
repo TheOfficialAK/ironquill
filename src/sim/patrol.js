@@ -90,7 +90,7 @@ export const PATROL_TALK = {
     grand: ['A watch walks these halls. Let it come to us.', 'Hold. Their sentries approach.', 'They patrol. We wait.'],
     warm: ['Shh, someone\'s coming round, loves.', 'Footsteps. Stay close to me.', 'They\'re walking this way. Easy.'],
     eager: ['Ooh, a patrol! Coming our way!', 'They\'re walking right to us!', 'Wait for it, wait for it...'],
-    nervous: ['Those are footsteps. Those are definitely footsteps.', 'Something\'s coming. Walking. Towards us.', 'Is that a patrol? It is, isn\'t it.'],
+    nervous: ['Footsteps. Definitely footsteps.', 'Something\'s coming. Walking. Towards us.', 'Is that a patrol? It is, isn\'t it.'],
     blunt: ['Patrol. Wait.', 'Coming. Hold.', 'Walkers. Ready.'],
     poetic: ['Steps in the dark, keeping their rounds.', 'Here comes the watch, unknowing.', 'Listen. They walk their old path.'],
     devout: ['Someone walks the halls. Gods hide us a moment.', 'A patrol. Be still and ready.', 'Hush. They come by.'],
