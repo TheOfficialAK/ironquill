@@ -382,7 +382,7 @@ export function makeSpec(b, P){
   const st = styleOf(P), u = USE[b.svc] || USE.home, G = b.grand && GRAND[b.grand] || null, seed = hashSeed('bld', P.id, b.x, b.y), h0 = n => ((seed >>> (n % 24)) ^ (seed * (n + 7))) >>> 0;
   const rf = k => (h0(k) % 1000) / 1000;
   if (P.kind === 'guild' && GUILD[b.svc]) return guildSpec(b, P, st, seed, h0);
-  if (st.tent) return tentSpec(b, P, st, seed, u, rf);
+  if (st.tent || (P.moving && STYLE_KEY.get(st) === 'rime')) return tentSpec(b, P, st, seed, u, rf);      /* (Hearthwain's sledge-houses and great tents of felt, iq-m5-352) */
   const imp = !!u.imp, poor = b.poor || u.poor;
   const look = imp ? st.imp : poor ? st.poor : {wall: st.wall, roof: st.roofs[h0(1) % st.roofs.length]};
   const area = b.w*b.h, small = area < 30;
@@ -473,7 +473,7 @@ function tentSpec(b, P, st, seed, u, rf){
   const big = b.w*b.h >= 30, stripes = st.stripes || b.svc === 'market' || b.svc === 'tavern' || b.svc === 'stage' || b.svc === 'fortune' || b.svc === 'mummerscart' || b.svc === 'beastwagon';
   const ground = P.region === 'frostspine';
   return {kind: 'tent', w: b.w, h: b.h, svc: b.svc, seed, hz: big ? 14 : 8, roof: big && rf(1) < .5 ? 'hip' : 'gable', ridge: b.w >= b.h ? 'x' : 'y', steep: big ? 1.15 : 1.3, storeys: 1,
-    wall: 'canvas', base: 'canvas', roofMat: 'canvas', stripes: stripes ? (b.svc === 'fortune' ? STRIPE[3] : STRIPE[(seed >>> 4) % STRIPE.length]) : null, snow: ground, pennant: BANNER[(seed >>> 6) % BANNER.length],
+    ...(P.moving ? {hz: big ? 18 : 10} : {}), wall: P.moving ? 'felt' : 'canvas', base: P.moving ? 'felt' : 'canvas', roofMat: P.moving ? 'felt' : 'canvas', stripes: P.moving ? null : stripes ? (b.svc === 'fortune' ? STRIPE[3] : STRIPE[(seed >>> 4) % STRIPE.length]) : null, snow: ground, pennant: BANNER[(seed >>> 6) % BANNER.length],
     doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + .5 : dy - b.y + .5})).filter(d => d.side), chim: b.svc === 'smithy' || b.svc === 'inn' ? 1 : 0, imp: false};
 }
 
