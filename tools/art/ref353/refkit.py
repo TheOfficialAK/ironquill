@@ -129,8 +129,9 @@ def place(px, W, H, ax, ay, scale=None):
     return Image.fromarray(out, 'RGBA')
 
 def mirror_back(px, face_rows, hair=None):
-    """a back from a front: mirrored, the face's rows filled with the head's own darker colour (hair, hood or skull)"""
-    b = px[:, ::-1].copy(); a = b[..., 3] > 0
+    """a back from a front: the same outline (the rig and the backs check keep a back on its front's), the face's rows
+    filled with the head's own darker colour (hair, hood or skull)"""
+    b = px.copy(); a = b[..., 3] > 0
     y0, y1 = face_rows
     for y in range(y0, y1):
         xs = np.where(a[y])[0]

@@ -69,11 +69,15 @@ MAP = [
 mp = os.path.join(REPO, 'src', 'gfx', 'atlas-meta.js'); TEXT = open(mp).read()
 m = re.match(r'export const META = (\{.*?\});\n', TEXT, re.S); META = json.loads(m.group(1)); REST = TEXT[m.end():]
 ATLAS = Image.open(os.path.join(REPO, 'assets', 'atlas.png')).convert('RGBA')
+# the looks' old sizes are read from the atlas before this build (7dd661a), so a second run never shrinks them again
+import subprocess, io
+BASE = Image.open(io.BytesIO(subprocess.check_output(['git', '-C', REPO, 'show', '7dd661a:assets/atlas.png']))).convert('RGBA')
+BMETA = json.loads(re.match(r'export const META = (\{.*?\});\n', subprocess.check_output(['git', '-C', REPO, 'show', '7dd661a:src/gfx/atlas-meta.js']).decode(), re.S).group(1))
 def old(names):
     """the old look composed: its box, anchor and opaque height"""
-    ns = names.split('+'); x, y, w, h, ax, ay = META[ns[0]]; c = Image.new('RGBA', (w, h))
+    ns = names.split('+'); x, y, w, h, ax, ay = BMETA[ns[0]]; c = Image.new('RGBA', (w, h))
     for n in ns:
-        X, Y, W2, H2, AX, AY = META[n]; c.alpha_composite(ATLAS.crop((X, Y, X + W2, Y + H2)), (ax - AX, ay - AY))
+        X, Y, W2, H2, AX, AY = BMETA[n]; c.alpha_composite(BASE.crop((X, Y, X + W2, Y + H2)), (ax - AX, ay - AY))
     a = np.asarray(c)[..., 3] > 0; ys = np.where(a.any(1))[0]; xs = np.where(a.any(0))[0]
     return w, h, ax, ay, (ys[-1] - ys[0] + 1) if len(ys) else h - 4, (xs[-1] - xs[0] + 1) if len(xs) else w - 4
 def eerie(px):
