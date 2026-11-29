@@ -108,7 +108,7 @@ export function speedBox(h, g, x, y, w){
   nine(g, 'slate', x, y, w, 18); const bw = Math.floor((w - 8)/2);
   [['II', sp === 0, sp === 0 ? last : 0], [last + 'x', sp > 0, sp === 0 ? last : next]].forEach(([t, on, v], i) => { const bx = x + 4 + i*bw;
     if (on){ g.fillStyle = h.campFast && i === 1 ? '#2e4a2a' : '#4a4460'; g.fillRect(bx + 1, y + 3, bw - 2, 12); } T(g, t, bx + bw/2, y + 5, on ? GOLD : DIM, 'center');
-    h.hits.push({x: bx, y: y - 2, w: bw, h: 22, act: 'speed', v, tip: i === 1 && on && h.campFast ? 'campPace' : 'speed'}); });      // green while the Company camps: the clock runs faster (main.js campPace)
+    h.hits.push({x: bx, y: y - 6, w: bw, h: 34, act: 'speed', v, tip: i === 1 && on && h.campFast ? 'campPace' : 'speed'}); });      // green while the Company camps: the clock runs faster (main.js campPace)
   return y + 18;
 }
 /* a chip: a small plate with a label, tapped for fn; returns its width */
