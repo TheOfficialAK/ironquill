@@ -8,8 +8,8 @@ const SHELL = ['./', 'src/sim/allyasks.js', 'src/sim/tourney.js', 'src/view/tour
   'src/sim/talkhook.js', 'src/sim/talklines.js', 'src/sim/talknote.js', 'src/sim/everyday.js', 'src/sim/talklines/dungeonA.js', 'src/sim/talklines/everyday.js', 'src/sim/talklines/friends.js', 'src/sim/talklines/friendsTown.js', 'src/sim/talklines/friendsHall.js', 'src/sim/talklines/friendsCamp.js', 'src/sim/talklines/friendsRoad.js', 'src/sim/talklines/friendsDeep.js', 'src/sim/talklines/friendsPairs.js', 'src/sim/talklines/everydayFolk.js', 'src/sim/talklines/feastTre.js', 'src/sim/talklines/guildheroes.js', 'src/sim/talklines/m6.js', 'src/sim/talklines/meet.js', 'src/sim/talklines/pursuit.js', 'src/sim/talklines/puzzle.js', 'src/sim/talklines/roadA.js', 'src/sim/talklines/roadB.js', 'src/sim/talklines/sigA.js', 'src/sim/talklines/sigB.js', 'src/sim/talklines/street.js', 'src/sim/talklines/waterTown.js',
   'src/view/stature.js', 'src/sim/grandtalk.js', 'src/sim/opening.js', 'src/sim/cultwarn.js',
   'src/view/trophyread.js', 'src/view/vaultdress.js', 'src/sim/vaultfill.js', 'src/view/weight.js',
-  'src/sim/cultwarn.js', 'src/sim/ashcult.js',
-  'src/sim/vaultfill.js',
+  'src/sim/ashcult.js',
+  
   'src/sim/tomebook.js',
   'src/sim/sights.js', 'src/sim/hamlets.js',
   'src/view/memtrim.js'];
