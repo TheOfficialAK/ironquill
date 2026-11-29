@@ -321,7 +321,8 @@ set('jewelcase', {aff: ['jeweller']}); for (const id of ['boltrack', 'garmentrai
 // reserve's sealed coffers, chests stacked, the locked pieces in their cages, the stash's best on show, the raids' spoils
 M('furniture', 'coinheap reservecoffer chestpile lockcage treasurestand raidspoils');
 M('furniture', 'ingotstack goldrack vaultrack vaultarmour vaultplinth vaultdoor');      // the treasure room as a grand vault (iq-m5-342, view/vaultdress.js)
-for (const id of ['coinheap', 'reservecoffer', 'chestpile', 'lockcage', 'treasurestand', 'raidspoils', 'ingotstack', 'goldrack', 'vaultrack', 'vaultarmour', 'vaultplinth', 'vaultdoor']) set(id, {aff: ['vault', 'treasure']});
+M('furniture', 'hoardpile hoardmound'); set('hoardpile', {foot: [2, 2]}); set('hoardmound', {foot: [3, 2]});      /* the open gold heaped as a hoard (iq-m5-347, view/vaultdress.js) */
+for (const id of ['hoardpile', 'hoardmound', 'coinheap', 'reservecoffer', 'chestpile', 'lockcage', 'treasurestand', 'raidspoils', 'ingotstack', 'goldrack', 'vaultrack', 'vaultarmour', 'vaultplinth', 'vaultdoor']) set(id, {aff: ['vault', 'treasure']});
 // the Master Emeritus's house (iq-m5-321, sim/alastair.js): the king-sized four-poster in two halves, Jovane's bed, the
 // wardrobe, her toy chest and rocking horse, Truehold's stand; the family's own, found nowhere else
 M('furniture', 'kingbed childbed wardrobe toychest rockinghorse swordstand masterchair highchair famtable famchair sofa teatable');
@@ -464,7 +465,7 @@ const FRONT = {
   // the third batch (iq-m5-189): a cutter's bench backs onto its wall, the cage's barred side and the stage face the fair's clearing, a
   // smack its bow to the water like a skiff (set by the caller), a channel runs its way (set by the caller)
   // a dungeon room's standing dressing (iq-m5-209): backs to the wall, or round, turned by view/dundress.js
-  coinheap: [0, 'free'], reservecoffer: [0, 'wall'], chestpile: [0, 'wall'], lockcage: [0, 'wall'], treasurestand: [0, 'wall'], raidspoils: [0, 'wall'], ingotstack: [0, 'free'], goldrack: [0, 'wall'], vaultrack: [0, 'wall'], vaultarmour: [0, 'wall'], vaultplinth: [0, 'free'], vaultdoor: [0, 'wall'],      // the treasure room's (iq-m5-311)
+  hoardpile: [0, 'free'], hoardmound: [0, 'free'], coinheap: [0, 'free'], reservecoffer: [0, 'wall'], chestpile: [0, 'wall'], lockcage: [0, 'wall'], treasurestand: [0, 'wall'], raidspoils: [0, 'wall'], ingotstack: [0, 'free'], goldrack: [0, 'wall'], vaultrack: [0, 'wall'], vaultarmour: [0, 'wall'], vaultplinth: [0, 'free'], vaultdoor: [0, 'wall'],      // the treasure room's (iq-m5-311)
   boneshelf: [0, 'wall'], coalbin: [0, 'wall'], culvert: [0, 'wall'], hullribs: [0, 'wall'], bier: [0, 'free'], rimeurn: [0, 'free'], ropecoil: [0, 'free'], nest: [0, 'free'],
   cutwheel: [0, 'wall'], icehole: [0, 'free'], hazelring: [0, 'free'], slagrun: [0, 'free'], cagewagon: [0, 'centre'], stagewagon: [0, 'centre'], smack: [1, 'free'], cattlepen: [0, 'free'], sluicegate: [0, 'free'], reedstack: [0, 'free']};
 for (const [id, [front, facing, mirror]] of Object.entries(FRONT)) set(id, mirror ? {front, facing, mirror: true} : {front, facing});

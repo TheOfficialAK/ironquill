@@ -27,7 +27,7 @@ export async function dressed(g){ const HM = await imp(AT), hm = new HM.HallMap(
 export async function judgeVault(hm, g){ const HG = await imp('src/sim/hallgrid.js'), V = await imp(VD), bad = [], D = hm.vaultDressed;
   if (!D){ bad.push('the treasure room was never dressed'); return {bad}; }
   const L = hm.L, d = L.d, W = d.W, ch = L.rooms.chamber, inCh = o => ch && o.x >= ch.x && o.x < ch.x + ch.w && o.y >= ch.y && o.y < ch.y + ch.h;
-  const coin = D.placed.filter(o => o.type === 'coinheap' && inCh(o)).concat(D.heaps.filter(inCh)).reduce((a, o) => a + ((o.v & 4095) & 7), 0);
+  const coin = D.placed.filter(o => o.type === 'coinheap' && inCh(o)).concat(D.heaps.filter(inCh)).reduce((a, o) => a + ((o.v & 4095) & 7), 0) + D.placed.filter(o => /^hoard(pile|mound)$/.test(o.type) && inCh(o)).reduce((a, o) => a + (o.v & 15), 0);      /* (the hoard's piles, iq-m5-347) */
   const coffers = D.placed.filter(o => o.type === 'reservecoffer').reduce((a, o) => a + Math.max(1, (o.v & 1023) & 7), 0), cages = D.placed.filter(o => o.type === 'lockcage').length, stands = D.placed.filter(o => o.type === 'treasurestand').length;
   const broken = D.placed.some(o => o.type === 'chestpile' && ((o.v & 1023) & 4));
   if (cages < Math.min(D.read.locked.length, ch ? ch.h - 2 : 0)) bad.push(`${D.read.locked.length} pieces locked, ${cages} cages shown`);
@@ -36,7 +36,7 @@ export async function judgeVault(hm, g){ const HG = await imp('src/sim/hallgrid.
   const raw = HG.buildHall(g), zx = d.raid.zoneX, land = d.raid.landing, loot = d.raid.loot.map(Math.floor);
   const reachOf = (dd, extra) => { const pass = i => (dd.tiles[i] === 1 || dd.tiles[i] === 3) && !dd.block[i] && !(extra && extra.has(i)), st = land[1]*W + land[0], seen = new Uint8Array(W*dd.H), q = [st]; seen[st] = 1;
     while (q.length){ const i = q.pop(), x = i % W; for (const j of [i + 1, i - 1, i + W, i - W]){ if (j < 0 || j >= W*dd.H || seen[j] || Math.abs(j % W - x) > 1 || j % W < zx || !pass(j)) continue; seen[j] = 1; q.push(j); } } return seen; };
-  const on = new Set(); for (const o of D.placed) on.add(o.y*W + o.x);
+  const on = new Set(); for (const o of D.placed) for (let y = o.y; y < o.y + (o.h || 1); y++) for (let x = o.x; x < o.x + (o.w || 1); x++) on.add(y*W + x);      /* (every cell a piece stands on: a hoard's pile spans several, iq-m5-347) */
   const A = reachOf(raw.d), B = reachOf(d);
   for (let i = 0; i < W*d.H; i++) if (A[i] && !B[i] && !on.has(i) && i % W >= zx){ bad.push(`the walkway is cut at ${i % W},${Math.floor(i/W)}`); break; }
   if (!B[loot[1]*W + loot[0]]) bad.push('the loot\'s own cell cannot be walked to');
@@ -63,7 +63,7 @@ export async function world(){ await imp('src/sim/guild.js'); const out = [], at
   { const g = await vaultGuild(3e6, 4, {locked: 3}), sig = L => L.d.tiles.join('') + '|' + Array.from(L.d.block || []).join('') + '|' + JSON.stringify(L.d.props.map(p => [p.type, p.x, p.y])) + '|' + JSON.stringify(L.d.objs || []);
     const a = sig(HG.buildHall(g, {raid: true})); await dressed(g); const b = HG.buildHall(g, {raid: true});
     if (a !== sig(b)) out.push(F('error', 'the treasure room', 'The raid\'s map changed once the view dressed the treasure room.', 'src/sim/hallgrid.js'));
-    if ((b.d.objs || []).concat(b.d.props).some(p => /^(coinheap|reservecoffer|chestpile|lockcage|treasurestand|raidspoils)$/.test(p.type))) out.push(F('error', 'the treasure room', 'A piece of the view\'s treasure-room dressing is on the raid\'s map.', 'src/sim/hallgrid.js')); }
+    if ((b.d.objs || []).concat(b.d.props).some(p => /^(hoardpile|hoardmound|coinheap|reservecoffer|chestpile|lockcage|treasurestand|raidspoils)$/.test(p.type))) out.push(F('error', 'the treasure room', 'A piece of the view\'s treasure-room dressing is on the raid\'s map.', 'src/sim/hallgrid.js')); }
   if (!out.length) out.push(F('info', 'the treasure room', 'The treasure room follows what it holds (more gold, more coin; a raid, less), the walkway is kept and the raid\'s map is unchanged.', at));
   return out; }
 

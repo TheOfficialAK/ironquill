@@ -204,6 +204,7 @@ export const EXEMPT = {
   blockpile: 'stone stacked on a building site (iq-m5-198): the builders take blocks from it, view/hallmap.js siteJob', timberstack: 'timber stacked on a building site: taken from and sawn by the builders, view/hallmap.js siteJob',
   slatestack: 'slates stacked on a building site: carried up by the builders, view/hallmap.js siteJob', mortarboard: 'a mason\'s mortar board on a building site, worked from by the masons at the wall beside it',
   limetub: 'a lime tub on a building site, its mortar taken to the boards', framestack: 'window frames waiting on a trestle on a building site, to be set by the glaziers',
+  hoardpile: 'the open gold heaped as a hoard: looked over and counted by the quartermaster, never worked at', hoardmound: 'the open gold heaped as a hoard: looked over and counted by the quartermaster, never worked at',
   coinheap: 'the open gold on its pallet: counted by the quartermaster at the strongbox, never handled on its own', reservecoffer: 'the safe reserve sealed in its coffers: never opened but by the Steward\'s order',
   chestpile: 'chests stacked in the treasure chamber: filled and emptied by the household, not worked at', lockcage: 'a piece locked in its slot: looked at through the bars, never taken out',
   treasurestand: 'a piece of the stash on show: looked at, never handled', ingotstack: 'the guild\'s gold cast in bars and stacked: counted, never worked at', goldrack: 'bags of coin and bars on their shelves: filled and emptied by the quartermaster, not worked at',
