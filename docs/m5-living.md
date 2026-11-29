@@ -6626,7 +6626,7 @@ P7 A, P8 A, P9 A, P10 A, P12). Built into the great beasts; the art is stand-ins
   `b.learned` 1 at most). A rival's kill leaves a nest and no other kind waiting (`B.pending` untouched).
 - The Undying Flame (`phxDay`): a grown phoenix left unhunted `PHOENIX.great` 14 days at rank S becomes it (P4 A); never to a
   rival (`rivalsMay` false for the great tier); left alone `PHOENIX.burn` 28 days more it burns down into its nest of its
-  own accord (no kill, no prize, no deed), so it never keeps the dragon waiting for good. The user to confirm the burn-down
+  own accord (no kill, no prize, no deed), so it never keeps the dragon waiting for good. The burn-down and two beasts between risings confirmed by the user (29 Nov, as recommended)
   (the design does not say what an unhunted great form does).
 - The fight (`sim/beastfight.js` MOVES `ashwings` (ring, dims sight `dim` 2.2 s), `emberdive` (spot, a dash, burning ground),
   `haze` (Heat Haze, 3.6 paces, 7 s), `firestorm` (three waves on up to four heroes), `rebirth`; `PHX_FIGHT`): Rebirth from
