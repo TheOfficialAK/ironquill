@@ -4,7 +4,7 @@ From rel/iq-m5-343. No version bump, no merge, no deploy.
 
 | # | Item | State |
 |---|---|---|
-| 1 | Owned faults fixed and struck (known.json) | six entries struck; Karrowdeep six re-owned with its cause; the 12 Dec watchdog entries pending the full live run |
+| 1 | Owned faults fixed and struck (known.json) | eleven entries struck (the six, then the five watchdog entries); Karrowdeep six re-owned with its cause; a base-branch talk147 sample owned; the charge pushed past its top fixed |
 | 2 | Gems never lost | built: `src/sim/gemkeep.js`; check `tools/police/gems353.mjs` (data, sim, canary) |
 | 3 | The phoenix's down: ash-feather lining, the Phoenix Ember gem, the Rising | built: `src/sim/phoenixdown.js`, `view/phoenixfx.js`, `sim/phoenixtalk.js`; check `tools/police/phoenixdown353.mjs` |
 | 4 | The south filled, SF5 | built: three explorable sights, the short-lived weighting; long road on four seeds to run |
@@ -76,6 +76,16 @@ release length (the Pale Watch escort's ranger no longer stands); all four struc
   beside the founders (cleric and rogue never beaten, cleric and warlock once, the founders and a knight as five never);
   not the guardians' growth with party size (exponent 1.15 still lost) nor the bigger floors. The policing's 'party
   without founders' is the same six (the founders always stay in the Company).
+- The five watchdog entries of 12 Dec (freezes and stragglers, foes held short, idle figures, the others' follower):
+  the full live layer on the branch watched 178,343 units over 32.9 M ticks: still with no reason 0, sprinting 0,
+  never noticing 0, standing by 0, fights stalled 0 (the way forced 19 times, as warnings). All five struck.
+- New in the full run, fixed: a charger shoved along by a friend's body (`run.js separate`, then `giveWay` stepping it
+  aside) ran 3.6 paces a second, past `DASH.top` 3.2 (G5, the Quiet Bells, the knight's line, seed 4351). A body on a
+  charge is now never pushed nor stepped aside; the dash check at Grade V clean (106 charges, 3,421 ticks), determinism
+  the same. Latent: the same contract on rel/iq-m5-343 just never put a body in the way.
+- New in the full run, owned: talk147's knightRogue newcomers (no written conversation of their own in one 900 s
+  contract) fail the same on rel/iq-m5-343 unchanged (both newcomers there, one here): a single short contract is too
+  small a sample now conversations are rarer. Owned to rel/iq-m5-343 until 12 Dec, for a check with two contracts.
 
 ## 5. Grade V at level
 `MON=1 node tools/losstest.mjs 48 5`: 31 of 48 (65%) on the branch before; 12 of the 17 losses on the last floor, most
