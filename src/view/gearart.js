@@ -53,7 +53,7 @@ function held(p, cls0, it){
   { const nk = nKey(it); if (nk){ const c1 = HAND_AS[cls0] && HAND_AS[cls0][it.kind] || cls0; for (const c of [cls0, c1]) if (META[`${p}_${c}_n_${nk}`]) return `${p}_${c}_n_${nk}`; } }      // a named epic's, masterwork's or a guild's arms' own design (iq-m5-353)
   const A = HAND_AS[cls0] || {}, cls = (it.unique ? (META[`${p}_${cls0}_u_${it.unique}_${it.rar}`] ? cls0 : A.u) : A[it.kind]) || cls0;
   if (it.unique && META[`${p}_${cls}_u_${it.unique}_${it.rar}`]) return `${p}_${cls}_u_${it.unique}_${it.rar}`;
-  const v = variantOf(it), b = it.unique ? 3 : bandOf(it), n = `${p}_${cls}_${it.kind}_${v}_${mat(it)}_${b}`;
+  const v = variantOf(it), b = it.unique || cls0 === 'berserker' ? 3 : bandOf(it), n = `${p}_${cls}_${it.kind}_${v}_${mat(it)}_${b}`;      /* (a berserker's weapon one size whatever its band, the user, 29 Nov) */
   if (META[n]) return n;
   if (it.rar === 'leg' || it.rar === 'anc'){ const e = `${p}_${cls}_${it.kind}_${v}_epi_${b}`; if (META[e]) return e; }
   const old = `${p}_${cls}_${it.kind}_${plain(it)}`; return META[old] ? old : null;           // the older layers (tools/art/heroes4.py)
@@ -69,7 +69,8 @@ export function gearLayers(h){
   const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) + (g[k].fit ? '^' + g[k].fit.k : '') + (typeOf(g[k]) || '') + '~' + (g[k].temper || 0) + (g[k].sockets || []).map(q => q ? q.k : '').join('') : '-').join('|') + '|' + (wholeSetOf(h) || '') + (NAMELOOK.worn.has(h.name) ? 's' : '') + (NAMELOOK.device && NAMELOOK.company.has(h.name) ? 'd' : '') + h.cls + (h.sub || '') + (formOf(h) ? '^f' : '') + (h.houseCloak || '') + (h.name || '');
   if (h._lk === key) return h._layers;
   const look = lookOf(h.name || h.cls, h.cls), helm = headOf(h.cls, g.helm);
-  const P = personLayers(look, helm && META[helm] ? helm : null), L = [];
+  const sh = g.helm && g.helm.set ? setL(g.helm, 'hh_' + h.cls + '_' + plain(g.helm)) : null;      /* (a set's own helm says how much hair shows, iq-m5-353) */
+  const P = personLayers(look, sh && sh.startsWith('st_') ? sh : helm && META[helm] ? helm : null), L = [];
   if (h.houseCloak && META[h.houseCloak]) L.push(h.houseCloak); else if (h.sub && META['hc_' + h.sub]) L.push('hc_' + h.sub);      // (another guild's house cloak, iq-m5-276)
   const ct = typeOf(g.chest), body = setOr(g.chest, () => 'hb_' + h.cls + '_' + plain(g.chest), () => bodyOf(h.cls, g.chest, ct));
   L.push(P.skin, body);

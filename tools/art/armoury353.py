@@ -221,7 +221,7 @@ def helm_draw(sid, back):
     elif sid == 'wolves':      # a wolf's head worn over the brow: grey fur, two ears, the snout out over the face with its teeth
         G = ramp('#9a9aa2'); shade(im, G, [p for p in oval(13.5, 5.2, 4.8, 2.4) if p[1] <= 6]); shade(im, G, [(10, 2), (11, 2), (10, 3), (11, 3), (15, 2), (16, 2), (15, 3), (16, 3)])
         if f: shade(im, G, poly([(12, 5), (19, 6), (19, 9), (12, 8)])); dots(im, [(19, 6)], (40, 36, 44)); dots(im, [(14, 9), (16, 9), (18, 9)], (236, 232, 220)); dots(im, [(14, 5)], (230, 190, 60))
-        else: shade(im, G, rect(9, 6, 18, 10))
+        else: shade(im, G, poly([(9, 6), (18, 6), (17, 13), (10, 13)])); dots(im, [(x, 9) for x in range(11, 17, 2)], G[1])
     elif sid == 'reed':     shade(im, STRAW, oval(13.5, 6.8, 7.4, 1.3)); shade(im, STRAW, poly([(9, 7), (18, 7), (13.5, 1.5)])); dots(im, [(x, 6) for x in range(10, 18)], STRAW[1])
     elif sid == 'poacher':  shade(im, FELT, [p for p in oval(13, 5.6, 4.4, 2.6) if p[1] <= 7]); (shade(im, FELT, rect(17, 6, 20, 7)) if f else None); dots(im, [(11, 3), (12, 3)], (200, 190, 150))
     elif sid == 'candle':   shade(im, SCHOL, [p for p in oval(13.5, 5.8, 4.4, 2.2) if p[1] <= 6]); shade(im, ramp('#e8e0c8'), rect(13, 1, 14, 3)); dots(im, [(13, 0), (14, 0)], GLOW['flame'])
@@ -229,9 +229,11 @@ def helm_draw(sid, back):
         shade(im, BOG, oval(13.5, 7, 5.2, 4.6) + rect(9, 9, 18, 12))
         if f: [im.putpixel(q, (0, 0, 0, 0)) for q in oval(16.2, 8, 2.4, 2.6)]; shade(im, IRONB, rect(19, 4, 20, 6)); dots(im, [(19, 5), (20, 5)], GLOW['green'])
     elif sid == 'pilgrim':  shade(im, PILG, oval(13.5, 6.6, 7.6, 1.5)); shade(im, PILG, [p for p in oval(13.5, 5, 3.8, 2.4) if p[1] <= 6]); (dots(im, [(15, 4), (16, 4), (17, 4), (16, 3), (15, 5), (16, 5), (17, 5)], (236, 226, 200)) if f else None)
-    elif sid == 'slag':
-        shade(im, RUST, rect(9, 4, 18, 11) + rect(10, 3, 17, 3)); dots(im, [(9, 6), (18, 6), (9, 10), (18, 10)], RUST[3])
-        if f: dots(im, [(x, 7) for x in range(13, 19)], GLOW['ember']); dots(im, [(x, 8) for x in range(13, 19)], RUST[0])
+    elif sid == 'slag':        # a forge-made sallet: a rounded skull of soot-dark rusted iron fitted to the head, its tail flared at the back, a riveted brow band, a narrow eye slit with a faint ember glow
+        SL = ramp('#5e5654'); skull = [p for p in oval(13.2, 7.2, 5, 4.2) if p[1] <= 11]
+        tail = poly([(8, 9), (11, 9), (10, 12), (7, 12)]) if f else poly([(9, 10), (18, 10), (19, 12), (8, 12)])
+        shade(im, SL, skull + tail); dots(im, [(x, 5) for x in range(9, 18)], ramp('#7a4a30')[1]); dots(im, [(x, 5) for x in range(9, 18, 2)], SL[3]); dots(im, [(10, 9), (12, 10), (16, 4)], ramp('#7a4a30')[2])
+        if f: dots(im, [(x, 7) for x in range(14, 19)], SL[0]); dots(im, [(15, 7), (16, 7)], (200, 110, 60))
     elif sid == 'gravelord':   # an old barrow king's crown: a broad pale-bronze band, tall square tines, a bone skull at the brow
         Bz = ramp('#b8a870'); shade(im, Bz, rect(9, 4, 18, 6)); shade(im, Bz, rect(9, 1, 10, 3) + rect(12, 0, 13, 3) + rect(15, 1, 16, 3) + rect(18, 2, 18, 3))
         if f: dots(im, [(15, 4), (16, 4), (17, 4), (15, 5), (17, 5)], (236, 230, 210)); dots(im, [(16, 5)], (60, 50, 50))
