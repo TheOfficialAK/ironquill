@@ -76,8 +76,9 @@ export const spawnKinds = tier => kindsOf(tier).filter(k => !KINDS[k].phoenix);
 export const NEIGHBOURS = {
   vellmarch: ['heartland', 'gloamfen', 'frostspine'], heartland: ['vellmarch', 'gloamfen', 'cinder'], gloamfen: ['vellmarch', 'heartland'],
   cinder: ['heartland', 'frostspine', 'deepweald'], frostspine: ['vellmarch', 'cinder', 'fells'], fells: ['frostspine', 'rimefields', 'deepweald'],
-  rimefields: ['fells'], deepweald: ['fells', 'cinder']};
-export const NORTH = new Set(['fells', 'rimefields', 'deepweald']);
+  rimefields: ['fells'], deepweald: ['fells', 'cinder'],
+  shatter: ['cinder', 'fells']};      /* (the phoenix's own crags, iq-m5-343; the Hoarfast and the Skerry Coast have no beasts until M6.14) */
+export const NORTH = new Set(['fells', 'rimefields', 'deepweald', 'shatter']);
 
 /* the scene foes the beasts fight as (sim/run.js SCENE_FOE takes these): the monster builder's brute of the beasts'
    family, at the kind's own strength, in its own art */

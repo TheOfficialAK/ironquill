@@ -152,7 +152,7 @@ function roamDay(g, b, day, r){
       land: {terrain: 'farm', region: b.region}, where: P.name, sub: `${cap(beastName(b))} falls on ${P.name}`, line: `${cap(beastName(b))} fell on ${P.name}; its people fled to the woods and the watch could not hold it.`});
     feed(g, `${cap(beastName(b))} falls on ${P.name}! Its people run for the woods; the village watch could not hold it.`, {beast: b.id, bad: true}); }
   // the next haunt, or a journey to the next region
-  if (day - b.since >= b.stay){ const out = NEIGHBOURS[b.region].filter(k => b.tier !== 'lesser' || !NORTH.has(k)), dest = out.length ? r.pick(out) : b.region, H1 = haunt(dest, r), p = beastPt(g, b);
+  if (day - b.since >= b.stay){ const out = (NEIGHBOURS[b.region] || homesOf(KINDS[b.kind])).filter(k => b.tier !== 'lesser' || !NORTH.has(k)), dest = out.length ? r.pick(out) : b.region, H1 = haunt(dest, r), p = beastPt(g, b);
     Object.assign(b, {phase: 'journey', dest, from: p, to: H1.pt, near: H1.near, t0: t, t1: t + r.int(BEAST.journey[0], BEAST.journey[1])*DAY}); b.trail.push(H1.pt.slice()); if (b.trail.length > 10) b.trail.shift();
     feed(g, `${cap(beastName(b))} leaves ${rgn(b.region)}, travelling towards ${rgn(dest)}. Travellers on that road turn back.`, {beast: b.id}); return; }
   if (day >= b.next){ const H1 = haunt(b.region, r), p = beastPt(g, b); Object.assign(b, {from: p, to: H1.pt, near: H1.near, t0: t, t1: t + .5*DAY, next: day + r.int(BEAST.hop[0], BEAST.hop[1])}); b.trail.push(H1.pt.slice()); if (b.trail.length > 10) b.trail.shift(); }
