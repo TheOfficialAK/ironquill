@@ -87,4 +87,4 @@ export const PHOENIX_TIPS = {
   phoenixRebirth: {title: 'Rebirth from flame', forWhat: 'The phoenix\'s moment in a fight: what the party does next decides how strong it rises.', what: 'Once a fight, at a fifth of its health, the phoenix falls into a pyre of its own fire for four seconds and cannot be killed. Then it rises with a quarter to a half of its health.',
     how: 'Strike the pyre: the more harm the party does to it, the less the bird rises with.', page: 'phoenix'},
   phoenixDown: {title: 'Phoenix down', forWhat: 'A rare material from the phoenix\'s young.', what: 'Soft feathers that stay warm, left now and then by an Emberling struck down for good.',
-    how: 'Fight Emberlings in the fire dungeons of the Cinder Reach while an ash nest is warm. The guild keeps it with its materials.', page: 'phoenix'}};
+    how: 'Fight Emberlings in the fire dungeons of the Cinder Reach while an ash nest is warm. The guild keeps it with its materials; the forge turns it into an ash-feather lining (two, on WORK) or the Phoenix Ember for Brann (five, on MAKE).', page: 'phoenix'}};

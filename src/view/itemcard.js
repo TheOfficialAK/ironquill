@@ -199,6 +199,7 @@ export function cardRows(hud, g, G, it, o, x, w){
   { const S = it.sockets || []; if (S.length){ rule();
       for (const q of S){ const t = q ? `${gemName(q)}: ${gemText(q)}` : 'An empty socket', L = wrap(t, iw - 12);
         rows.push({h: L.length*10, draw: by => { socket(g, X, by, q); L.forEach((l, i) => T(g, l, X + 11, by + i*10, q ? CREAM : FAINT)); tip(X - 2, by - 2, iw + 4, L.length*10 + 2, q ? 'gem:' + q.k : 'socket'); }}); } }
+    if (it.lining) line('Lined with ash-feather: 15% less harm from fire. One lined piece a hero.', '#ffb070', 'ashLined');      /* (iq-m5-353) */
     if (gemWords(it)) line(gemWords(it).replace(/^./, c => c.toUpperCase()) + '.', '#c8b890', 'gemsKept');      /* gems never lost (iq-m5-353) */
     else if (it.gemsIn) line(`${it.gemsIn === 1 ? 'A gem' : it.gemsIn + ' gems'} moved in from the piece it replaced.`, '#c8b890', 'gemsKept');
     if (it.temper) line(temperWord(it.temper) + ' at the forge.', '#c8b890', 'forgeMark');

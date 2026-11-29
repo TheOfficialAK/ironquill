@@ -17,7 +17,8 @@ import { PERKS, pickPerk, traitsOf } from './people.js';
 import { summaryMonsters } from './monsters.js';
 import { TALE } from './tales.js';
 import { rollGem } from './forge.js';
-import { moveGems, takeGems } from './gemkeep.js';      // gems never lost (iq-m5-353)
+import { moveGems, takeGems } from './gemkeep.js';
+import { BRANN, isEmber, linedOf } from './phoenixdown.js';      // the Rising read lightly (iq-m5-353)      // gems never lost (iq-m5-353)
 import { MEET_AWAY } from './meet.js';
 import { nightsIn, nightLen, DCAMP } from './dungeoncamp.js';
 import { dropPiece } from './sets.js';
@@ -100,9 +101,12 @@ export const NIGHT_AWAY = {grace: 0, span: 1.03, mood: .01};
 
 /* how strong this party is for this dungeon: 0 is an at-level party in plain gear; each 0.1 is about 10% stronger */
 /* (formAwayK: a hero in their path's higher form a little stronger, iq-m5-319, sim/pathforms.js) */
+/* the Rising read lightly (iq-m5-353): Brann's Ember is one more life, once a contract; a lining a sliver against fire */
+export const PHX_AWAY = {rise: .18, line: .02};
+const phxAway = h => (h.name === BRANN && h.ally == null && (((h.gear || {}).weapon || {}).sockets || []).some(isEmber) ? PHX_AWAY.rise : 0) + (linedOf(h) ? PHX_AWAY.line : 0);
 export function strength(party, level){
   let s = 0; const P = powerAt(level)*.82;
-  for (const h of party){ const lf = levelFactor(h.lv || 1, level), m = gearScore(h) / P; s += Math.log(lf*lf*Math.max(.2, m)) / 2 + formAwayK(h) + ((h.acumen || .65) - .65)*1.2 - ((h.stress || 0) >= STRESS.away.edge ? STRESS.away.strength : 0); }      // (a hero at the edge of stress a little weaker, lightly: sim/stress.js)
+  for (const h of party){ const lf = levelFactor(h.lv || 1, level), m = gearScore(h) / P; s += Math.log(lf*lf*Math.max(.2, m)) / 2 + formAwayK(h) + phxAway(h) + ((h.acumen || .65) - .65)*1.2 - ((h.stress || 0) >= STRESS.away.edge ? STRESS.away.strength : 0); }      // (a hero at the edge of stress a little weaker, lightly: sim/stress.js)
   const seat = seats(party.map(h => h.cls));
   return s / Math.max(1, party.length) + (seat.healer ? 0 : CAL.comp.noHeal) + (seat.front ? 0 : CAL.comp.noFront) + (party.three ? CAL.comp.three : 0);
 }

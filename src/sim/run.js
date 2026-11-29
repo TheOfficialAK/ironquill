@@ -4,7 +4,8 @@
    what interests them, put on anything better they find, and talk. Nothing here waits for the player. */
 import { STORY_LOG } from './talkrun.js';
 import * as NF from './numfmt.js';
-import { moveGems, takeGems } from './gemkeep.js';      // gems never lost (iq-m5-353)
+import { moveGems, takeGems } from './gemkeep.js';
+import { DOWN, BRANN, isEmber, linedOf } from './phoenixdown.js';      // the phoenix's down (iq-m5-353)      // gems never lost (iq-m5-353)
 import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk that knows it (iq-m5-144)
 import { loadout, fightSkills, passivesOf, skillOf, rankMul } from './skills.js';
 import { rng, hashSeed } from './rng.js';
@@ -352,7 +353,8 @@ function kitFor(opts, p, gr, level){
 }
 function refresh(run, h){
   const m = gearScore(h) / (powerAt(run.level)*.82), frac = h.maxHp ? h.hp / h.maxHp : 1;
-  const {st, uq, sk, pw} = gearStats(h); h.st = st; h.uq = uq; h.skT = sk;      // (skill-tied affixes by the skill they name, iq-m5-170)
+  const {st, uq, sk, pw} = gearStats(h); h.st = st; h.uq = uq; h.skT = sk;
+  h.phx = h.name === BRANN && h.ally == null && !h.raider && (((h.gear || {}).weapon || {}).sockets || []).some(isEmber); h.ash = !!linedOf(h);      /* the phoenix's down: Brann's Ember, an ash-feather lining (iq-m5-353) */      // (skill-tied affixes by the skill they name, iq-m5-170)
   pwSet(run, h, pw); if (h.pwK && h.pwK.lightbane) run.lantern = true;      // the powers it wears (iq-m5-199); the Lantern Blade's steady light is a held light (iq-m5-219)
   if (run.pages && run.pages.has(h.cls)){ st.dmg += ROLL_PAGE.dmg; st.heal += ROLL_PAGE.heal; }      // a calling's page of the Armourer's Roll filled (iq-m5-199)
   for (const pk of h.perks || []){ const P = LV_PERKS[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }    // milestone perks: part of the hero, not the gear
@@ -1807,6 +1809,7 @@ function hurt(run, src, tgt, amount, kind){
   // the weather: rain damps fire and ash feeds it (and the Cult), wind spoils arrows
   if (!raw && run.wx){ const X = run.wx; if (kind === 'fire' || (src && src.k && src.k.el === 'fire')) amount *= hero ? wxFit(run, hero, 'fire') : X.fire; if (kind === 'shot') amount *= hero ? wxFit(run, hero, 'shot') : X.shot; if (src && src.k && src.k.fam === 'cultist' && tgt.team === 0) amount *= wxFit(run, tgt, 'cult'); }      // (a hero's fittings, wxFit)
   // skills: the party's damage buffs, a marked foe, the party's guard
+  if (!raw && tgt.team === 0 && tgt.ash && (kind === 'fire' || (src && src.k && src.k.el === 'fire') || (src && src.el === 'fire'))) amount *= 1 - DOWN.ward;      // an ash-feather lining (iq-m5-353)
   if (!raw && hero && hero.buffs) amount *= 1 + buffV(run, hero, 'dmg');
   if (!raw && tgt.team === 1 && tgt.vuln && tgt.vuln.until > run.t) amount *= 1 + tgt.vuln.v;
   if (run.formOn) amount *= formTaken(run, src, tgt, kind, raw);      // the higher forms' always-on skills on either side of a blow (iq-m5-319)
@@ -1910,6 +1913,7 @@ function hurt(run, src, tgt, amount, kind){
       if (run.lad){ ladderDown(run, tgt, lApi(run)); if (tgt.lt) ladderLtDown(run, tgt, lApi(run)); }
       if (tgt.boss){ logLine(run, `${tgt.name} falls. ${The(run.name)} goes quiet.`, 'gold'); run.state = 'won'; run.endT = 3; }
     } else if (tgt.team === 0 && saveFall(run, tgt, dmg, src)){
+    } else if (tgt.phx && !tgt.phxRose && !tgt.ally){ phoenixRise(run, tgt);      // the Rising: Brann's Phoenix Ember, once a contract (iq-m5-353)
     } else if (has(tgt, 'emberheart') && !tgt.emberRose){      // the Ember Heart (iq-m5-337e): once a contract its wearer rises at a fifth
       tgt.emberRose = true; tgt.hp = Math.max(1, Math.round(tgt.maxHp*EMBER_HEART)); run.events.push({type: 'heal', x: tgt.x, y: tgt.y, n: tgt.hp, id: tgt.id}); run.events.push({type: 'ltsig', key: 'rise', fx: ['elburst'], id: tgt.id, x: tgt.x, y: tgt.y, el: 'fire'}); logLine(run, `The Ember Heart flares and ${tgt.name} rises out of the fire.`, 'gold'); moodEvent(run, 'near_death', tgt); note(run, 'hurt', {who: tgt});
     } else if (has(tgt, 'hollowmere') && !tgt.spared){
@@ -1924,6 +1928,15 @@ function hurt(run, src, tgt, amount, kind){
       if (!standing(run).length && !run.raid && !run.scene){ run.state = 'lost'; run.endT = 3; logLine(run, 'The last of the Company falls. The dark goes quiet.', 'bad'); run.allDown = true; }
     }
   }
+}
+/* the Rising (iq-m5-353): Brann raises his weapon high, fire flares round him and he stands again with a third of his
+   health; a gold-and-amber glow on him to the fight's end (view/phoenixfx.js), then a faint ember on the weapon */
+function phoenixRise(run, tgt){
+  tgt.phxRose = true; tgt.phxAt = run.t; tgt.hp = Math.max(1, Math.round(tgt.maxHp*DOWN.rise)); tgt.burn = null; tgt.poison = null; tgt.chill = 0; tgt.rot = null; tgt.dots = []; tgt.cast = null;
+  run.events.push({type: 'heal', x: tgt.x, y: tgt.y, n: tgt.hp, id: tgt.id}); run.events.push({type: 'phxrise', id: tgt.id, x: tgt.x, y: tgt.y});
+  run.stats.risen = (run.stats.risen || 0) + 1;
+  logLine(run, `${tgt.name} takes a killing blow, raises his weapon high and the Phoenix Ember flares: he stands again, wreathed in fire.`, 'gold');
+  moodEvent(run, 'near_death', tgt); note(run, 'phoenix_rise', {who: tgt});
 }
 function dropLoot(run, foe){
   if (run.scene) return;

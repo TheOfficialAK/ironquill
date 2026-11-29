@@ -262,7 +262,7 @@ export function score(it, cls){
   return Math.round(s);
 }
 /* gem stats (sim/forge.js GEMS, repeated here so items.js stays self-contained) */
-const GEM_ST = {ruby: 'dmg', sapphire: 'armour', emerald: 'hp', topaz: 'crit'}, GEM_V = {ruby: [.03, .06, .10], sapphire: [.015, .03, .05], emerald: [.04, .08, .13], topaz: [.012, .025, .04], onyx: [.05, .10, .16]};
+const GEM_ST = {ruby: 'dmg', sapphire: 'armour', emerald: 'hp', topaz: 'crit', phoenix: 'sear'}, GEM_V = {phoenix: [.12, .12, .12], ruby: [.03, .06, .10], sapphire: [.015, .03, .05], emerald: [.04, .08, .13], topaz: [.012, .025, .04], onyx: [.05, .10, .16]};
 const SET_RANK = {epi: 1, leg: 2, anc: 3};
 /* everything a hero's gear adds up to */
 export function gearStats(h){
