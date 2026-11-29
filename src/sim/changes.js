@@ -49,7 +49,7 @@ export const DYN_KINDS = {cell: 'Cult cell', hold: 'Herald\'s stronghold', rift:
    a while, and is gone for good once cleared, or when its time runs out. Spread over the whole map with the crowd
    budget in mind: seven at most in the realm, two in a region, each new one placed as far from the others as the roads
    allow. Their map art is drawn by view/realmart.js (den, dig, cave, crypt and barrow). */
-export const TRANSIENT = {kinds: ['lair', 'ruin', 'cave', 'crypt'], cap: 7, perRegion: 2, big: {heartland: 3}, spots: 6, bare: 420};      /* (SF5, iq-m5-353: the Heartland, the largest region, holds three; a new one drawn to the barest stretch, bare: map px reckoned near) */
+export const TRANSIENT = {kinds: ['lair', 'ruin', 'cave', 'crypt'], cap: 7, perRegion: 2, big: {heartland: 3}, spots: 6, bare: 420, few: 2};      /* (SF5, iq-m5-353: the Heartland, the largest region, holds three; a new one drawn to the barest stretch, bare: map px reckoned near; few: a stretch with this many or more counts as filled, iq-m5-353 pace) */
 export const regionCapOf = reg => (TRANSIENT.big || {})[reg] || TRANSIENT.perRegion;
 /* how many lasting dungeons stand near a spot (the short-lived weighting, SF5): fewer is barer */
 export const dungeonsNear = (x, y) => SITES.filter(s => !s.dyn && !s.gone && Math.hypot(s.x - x, s.y - y) < TRANSIENT.bare).length;
@@ -211,7 +211,7 @@ export function openSite(g, kind, o){
   const cands = []; for (let k = 0; k < (o.near ? 4 : TRANSIENT.spots); k++){ const at = o.near ? spotNear(r, o.near, [30, 46]) : spotByRoad(r, [30, 46]); if (at) cands.push(at); }
   const room = o.quest || o.rift || o.cult ? cands : cands.filter(([x, y]) => { const rg = regionAt(x, y); return live.filter(s => s.region === rg).length < regionCapOf(rg); });
   if (!room.length) return null;
-  const far = ([x, y]) => Math.min(9999, ...live.map(s => Math.hypot(s.x - x, s.y - y))), bare = o.near || o.quest || o.rift || o.cult ? () => 0 : ([x, y]) => dungeonsNear(x, y);      /* drawn to the barest stretch first, then the furthest from the others (SF5) */
+  const far = ([x, y]) => Math.min(9999, ...live.map(s => Math.hypot(s.x - x, s.y - y))), bare = o.near || o.quest || o.rift || o.cult ? () => 0 : ([x, y]) => Math.min(dungeonsNear(x, y), TRANSIENT.few);      /* drawn to the barest stretch first, then the furthest from the others (SF5) */
   const [x, y, node] = room.sort((a, b) => bare(a) - bare(b) || far(b) - far(a))[0], reg = regionAt(x, y), [lo, hi] = REGIONS[reg].grades, gg = guildGrade(g), grade = o.grade || Math.max(lo, Math.min(hi, gg + r.int(-1, 1))), lv = GRADES[grade].lv;      // (a quest's own: at the Company's level band)
   const fam = o.family || (kind === 'crypt' ? r.weighted([['undead', 4], ['cultist', 1]]) : kind === 'cave' ? r.weighted([['beast', 4], ['undead', 1]]) : r.pick(['undead', 'cultist', 'beast']));
   const s = {id: o.id && !SITES.some(q => q.id === o.id) ? o.id : `dyn${(R.seed >>> 0).toString(36)}_${kind}${++D.n}`, name: '', grade, level: r.int(lv[0], lv[1] - 1), node, terrain: r.pick(TERRAIN[REGIONS[reg].ground] || ['farm']), blurb: '', x, y, floors: o.quest ? GRADES[grade].floors : TRANSIENT_FLOORS(grade), dyn: kind, from: day,
