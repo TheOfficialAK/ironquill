@@ -59,7 +59,7 @@ const MAT = {
   autumn: {r: R5('#ffd27c', '#f4a64c', '#d67e30', '#aa5c22', '#743c14'), tex: 'leaf'}, rust: {r: R5('#f4966e', '#da6442', '#b2482e', '#863424', '#582016'), tex: 'leaf'},
   goldleaf: {r: R5('#fff2a4', '#f4d464', '#d6aa3c', '#aa802a', '#78581a'), tex: 'leaf'}, wblossom: {r: R5('#ffffff', '#f8f6f2', '#e8e4dc', '#cac4ba', '#9c968c'), tex: 'leaf'},
   bark: {r: R5('#8e6e56', '#725640', '#5a4230', '#423022', '#2a1c12'), tex: 'grain'}, clay: {r: R5('#f2ac7c', '#da8c5e', '#bc6e46', '#925232', '#62341e')},
-  char: {r: R5('#7e6452', '#624c3c', '#4a382c', '#33261e', '#1e1610'), tex: 'grain'}, ember: {r: R5('#ffd27a', '#ff9a3a', '#e8602a', '#b03a18', '#6a2010'), glow: 1},
+  char: {r: R5('#7e6452', '#624c3c', '#4a382c', '#33261e', '#1e1610'), tex: 'grain'}, ember: {r: R5('#ffd27a', '#ff9a3a', '#e8602a', '#b03a18', '#6a2010'), glow: 1}, hoardgold: {r: R5('#fff2a8', '#f2d266', '#d8a83a', '#a87a24', '#6e4c14'), tex: 'coins'}, glint: {r: R5('#ffffff', '#fffbe0', '#fff0a8', '#f4d870', '#d8b048'), glow: 1},      /* (a jewel's or a gold rim's glint, a hoard's: iq-m5-347) */
   ash: {r: R5('#8a847c', '#77716a', '#625d57', '#4f4a45', '#3c3835')},
   // the Cinder Reach's dark stone (iq-m5-085), as its buildings' (view/buildart.js darkstone)
   basalt: {r: R5('#7e7873', '#666160', '#534e51', '#413d44', '#28252d'), tex: 'block'}, rbasalt: {r: R5('#78726e', '#625d5b', '#4f4a4c', '#3e3a40', '#29262c'), tex: 'rough'},
@@ -226,6 +226,7 @@ function texIdx(m, x, y, z, n, i, sd){
     case 'water': { const k = hh(Math.floor(x*16/3), Math.floor(y*16), 7); return k < .08 ? 0 : k < .3 ? Math.max(1, i - 1) : i; }
     case 'dapple': return hh(Math.floor(x*16/2), Math.floor(z/2), sd) < .25 ? i + 1 : i;
     case 'rough': { const k = hh(Math.floor((x + y)*16/1.5), Math.floor(z/1.5) + Math.floor((x - y)*16/1.5)*13, sd + 3); return k < .08 ? i + 1 : k > .95 ? Math.max(0, i - 1) : i; }      // weathered stone: pits and a lighter grain
+    case 'coins': { const k = hh(Math.floor((x + y)*16/1.6) + Math.floor(z/1.3)*7, Math.floor((x - y)*16/1.6) + Math.floor(z/1.3)*3, sd + 5); return k < .2 ? Math.max(0, i - 1) : k > .76 ? Math.min(4, i + 1) : i; }      // a heap of loose coin: rims catching the light, the gaps between (iq-m5-347)
     case 'birch': { const k = hh(Math.floor((x - y)*16/1.5), Math.floor(z/1.4), sd); return k < .2 ? Math.min(4, i + 3) : k < .3 ? i + 1 : i; }
   }
   return i;
@@ -701,6 +702,39 @@ const loftRun = v => ({stag: v & 1, k: (v >> 1) & 7, inner: (v & 16) !== 0, post
 const bedRun = v => ({stag: (v >> 8) & 1, k: (v & 3) === 3 ? 7 : v & 3, inner: (v & 4) !== 0, post: (v & 8) !== 0, rail: (v >> 4) & 3});
 /* a solid mirrored end to end along x over a two-cell piece (the loft's frame turned for a pallet laid head to the front) */
 function flipX2(q){ return mirror(q, 0, 2); }
+/* a hoard of open gold over a w x h footprint (iq-m5-347): see hoardpile in MODELS */
+function hoardOf(v, w, d){ const n = Math.max(1, Math.min(15, v & 15)), grand = v & 16, turn = v >> 5, s = [], h = (a, b) => hh(a, b, 1300 + v + w*31), f = n/15;
+  const cx = w/2, cy = d/2 + .04, rx = w*(.25 + .15*f), ry = d*(.25 + .14*f), H = (w > 2 ? 10 : 7) + (w > 2 ? 17 : 12)*f;
+  // the heap in tiers of drift, each smaller and set a little off the last, so it rises to a crest rather than a dome
+  const tiers = [[0, 0, 0, 1, .42], [.1, -.06, .28, .7, .45], [-.08, -.12, .55, .42, .45]], body = [];
+  for (let k = 0; k < tiers.length; k++){ const [ox, oy, z0, r, hz] = tiers[k], a = turn + k*1.7, x = cx + ox*rx + Math.cos(a)*.03*w, y = cy + oy*ry + Math.sin(a)*.03*d; body.push([x, y, H*z0, rx*r, ry*r, H*hz]);
+    s.push(ell(x, y, H*z0, rx*r, ry*r, H*hz, 'hoardgold', k ? {noLine: true} : null)); }
+  const onSlope = (x, y) => { let z = 0; for (const [bx, by, bz, ax, ay, az] of body){ const q = ((x - bx)/ax)**2 + ((y - by)/ay)**2; if (q < 1) z = Math.max(z, bz + az*Math.sqrt(1 - q)); } return z; };
+  s.push(ell(cx, cy + .03, 0, rx + .1, ry + .08, 1.2, 'hoardgold', {noLine: true}));      // the skirt of coin the heap stands in
+  for (let k = 0; k < 12 + n*2; k++){ const a = h(k, 1)*Math.PI*2, r = Math.sqrt(h(k, 2))*.92, x = cx + Math.cos(a)*rx*r, y = cy + Math.sin(a)*ry*r, z = onSlope(x, y);      // lumps of coin on its face, its outline broken
+    if (z > 1){ s.push(ell(x, y, z - .6, .05 + h(k, 3)*.06, .045 + h(k, 4)*.05, 1 + h(k, 5)*1.2, k % 5 ? 'hoardgold' : 'gold', {noLine: true})); if (k % 6 === 2) s.push(sph(x - .02, y + .02, z + .5, .3, 'glint', {noLine: true, noShadow: true})); } }      /* (a coin's rim catching the light now and then) */
+  for (let k = 0; k < 12 + n*2; k++){ const a = h(k, 6)*Math.PI*2, r = 1.04 + h(k, 7)*.26, x = cx + Math.cos(a)*(rx + .04)*r, y = cy + Math.sin(a)*(ry + .03)*r;      // coins run off its foot onto the flags
+    if (x > .04 && x < w - .04 && y > .04 && y < d - .04) s.push(ell(x, y, .25, .035, .03, .3, 'gold', {noLine: true, noShadow: true})); }
+  for (let k = 0; k < Math.min(4, 1 + (n >> 2)); k++){ const a = Math.PI*(.15 + .7*h(k, 8)) + (k % 2 ? Math.PI : 0), x = Math.max(.12, Math.min(w - .12, cx + Math.cos(a)*(rx + .1))), y = Math.max(.12, Math.min(d - .12, cy + Math.sin(a)*(ry + .08))), t = 2 + h(k, 9)*3 + f*3;      // counted columns at its edge
+    for (let z = 0; z < t; z += 1.1) s.push(cyl(x + (z % 2.2 < 1.1 ? 0 : .007), y, .06, z, Math.min(t, z + 1), 'gold', {noLine: z > 0})); }
+  if (n >= 4){ const x0 = cx + rx*.35 - .2, y0 = Math.max(.06, cy - ry - .02), x1 = x0 + .42, y1 = y0 + .3, z1 = 6.5;      // a chest at its back too full to shut
+    s.push(box(x0, y0, 0, x1, y1, z1, 'oak', {cut: [box(x0 + .03, y0 + .03, z1 - 1.2, x1 - .03, y1 - .03, z1 + 2, 'oak')]}));
+    for (const [x, y] of [[x0, y0], [x1 - .04, y0], [x0, y1 - .04], [x1 - .04, y1 - .04]]) s.push(box(x - .005, y - .005, 0, x + .045, y + .045, z1, 'iron', {noLine: true}));
+    s.push(box(x0 - .008, y0 - .008, 2.6, x1 + .008, y1 + .008, 3.4, 'iron', {noLine: true}), ell((x0 + x1)/2, (y0 + y1)/2, z1 - .6, .19, .13, 2.4, 'gold', {noLine: true}),      // the band, the gold heaped in it
+      obox([(x0 + x1)/2, y0 - .03, z1 + 3], [1, 0, 0], [0, .1, .995], [0, -.995, .1], .21*K, 3.2, .7, 'oak'), ell(x1 - .02, y1 + .02, 2, .05, .05, 2.4, 'gold', {noLine: true}));      // its lid thrown back, gold run over its lip
+    s.push(sph((x0 + x1)/2 - .06, (y0 + y1)/2, z1 + 1.2, .6, 'glint', {noLine: true, noShadow: true})); }
+  const gob = n >= 3 ? 1 + (n >= 9 ? 1 : 0) + (w > 2 && n >= 12 ? 1 : 0) : 0;
+  for (let k = 0; k < gob; k++){ const a = turn + 1.1 + k*2.3, x = cx + Math.cos(a)*rx*.55, y = cy + Math.sin(a)*ry*.55, z = onSlope(x, y)*.8;      // goblets half buried in the slope
+    s.push(cyl(x, y, .035, z, z + 1.4, 'gold', {noLine: true}), cone(x, y, .03, .07, z + 1.4, z + 3.6, 'gold'), sph(x, y + .05, z + 2.4, .45, k % 2 ? 'blue' : 'red', {noLine: true, noShadow: true}), sph(x - .03, y, z + 3.5, .35, 'glint', {noLine: true, noShadow: true})); }
+  if (n >= 7){ const x = cx - rx*.38, y = cy + ry*.2, z = onSlope(x, y)*.85;      // a ewer on its side
+    s.push(obox([x, y, z + 1.2], [.8, .6, 0], [-.6, .8, 0], [0, 0, 1], .1*K, .06*K, 1.2, 'gold'), cone(x + .12, y + .09, .03, .015, z + 1.2, z + 2.8, 'gold', {noLine: true})); }
+  if (n >= 10){ const x = cx - rx*.1, y = cy - ry*.12, z = onSlope(x, y) - .4;      // a jewelled crown at its top
+    s.push(cyl(x, y, .085, z, z + 1.8, 'gold'), ...[0, 1, 2, 3, 4].map(k => cone(x + Math.cos(k*1.26)*.07, y + Math.sin(k*1.26)*.06, .02, .004, z + 1.8, z + 3.4, 'gold', {noLine: true})), sph(x, y + .08, z + 1, .55, 'red', {noLine: true, noShadow: true}), sph(x + .05, y + .07, z + 1, .4, 'green', {noLine: true, noShadow: true})); }
+  for (let k = 0; k < 2 + (n >> 2); k++){ const a = h(k, 10)*Math.PI*2, r = .2 + h(k, 11)*.6, x = cx + Math.cos(a)*rx*r, y = cy + .25*ry + Math.sin(a)*ry*r*.6, z = onSlope(x, y);      // jewels and glints on its face
+    if (z > .5) s.push(sph(x, y, z, .4, ['red', 'blue', 'green', 'purple'][k & 3], {noLine: true, noShadow: true}), sph(x - .02, y, z + .5, .25, 'glint', {noLine: true, noShadow: true})); }
+  if (grand) for (let k = 0; k < 2 + (n >> 3); k++){ const a = turn*.7 + k*2.4, x = cx + Math.cos(a)*rx*.62, y = cy + Math.sin(a)*ry*.62, z = onSlope(x, y)*.7, c = Math.cos(a + 1.3), sn = Math.sin(a + 1.3);      // a grand vault's bars lying in the slope
+    s.push(obox([x, y, z + .9], [c, sn, 0], [-sn, c, 0], [0, 0, 1], .13*K, .045*K, .9, 'gold')); }
+  return {w, h: d, solids: s}; }
 export const MODELS = {
   // the trophies modelled in the room's own angle (iq-m5-337b, view/trophy3d.js)
   trophyboard: v => TROPHY_MODELS.trophyboard(v), trophyroundel: v => TROPHY_MODELS.trophyroundel(v), trophyplaque: v => TROPHY_MODELS.trophyplaque(v), trophygreat: v => TROPHY_MODELS.trophygreat(v), trophycase: v => TROPHY_MODELS.trophycase(v), trophystand: v => TROPHY_MODELS.trophystand(v), shardcase: v => TROPHY_MODELS.shardcase(v), trophyplinth: v => TROPHY_MODELS.trophyplinth(v), trophyrack: v => TROPHY_MODELS.trophyrack(v), trophychest: v => TROPHY_MODELS.trophychest(v),
@@ -2955,6 +2989,14 @@ Object.assign(MODELS, {
     for (let k = 0; k < Math.min(3, n); k++) s.push(ell(.08 + h(k, 7)*.84, k % 2 ? .1 : .9, .3, .035, .03, .3, 'gold', {noLine: true, noShadow: true}));      // run off the edge onto the flags
     if (gild) for (let k = 0; k < 3; k++){ const z = hi + k*1.3; s.push(k % 2 ? box(.66, .2, z, .74, .42, z + 1.3, 'gold') : box(.6, .26, z, .82, .34, z + 1.3, 'gold')); }      // gold bars stacked crosswise
     return {w: 1, h: 1, solids: s}; },
+  // the open gold as a hoard (iq-m5-347; the user: "the gold/items should not be single cell. should look like a proper
+  // pile"): hoardpile (2x2) and hoardmound (3x2), v & 15 how many units of coin it holds (1 to 15), v & 16 a grand vault's,
+  // v >> 5 its own turn of the drifts. A broad drift of loose coin heaped on the flags, shouldered higher towards its back,
+  // coins run off its foot onto the floor, counted columns stood at its edge; as it grows, a chest at its back so full its
+  // lid will not shut, gold spilling over its lip, goblets and a ewer half buried, a jewelled crown or circlet near its top
+  // and jewels catching the light; a grand vault's with bars lying in the slope. More coin, a wider and higher heap
+  hoardpile: (v) => hoardOf(v, 2, 2),
+  hoardmound: (v) => hoardOf(v, 3, 2),
   // the safe reserve (1x1, v & 7 its coffers 1 to 4, v & 8 a grand vault's): iron-bound oak coffers stacked two and two,
   // each strapped across and down, a hasp and padlock at its front and the guild's red wax seal over the lock: counted,
   // sealed and never handled (a grand vault's bound in gilt)

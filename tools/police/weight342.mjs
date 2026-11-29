@@ -8,7 +8,7 @@
 //             and real contracts played with every blow and swing fed through it, as the view does, end exactly as
 //             contracts played without it
 //   vault     view/vaultdress.js: the chamber drawn by the coffers (a poor guild's no bars, a middling one's some, a rich
-//             one's more, never fewer for more gold), the next finest on racks, dummies and plinths, the great vault door
+//             one's more, never fewer for more gold; the open gold heaped in piles spanning cells, iq-m5-347), the next finest on racks, dummies and plinths, the great vault door
 //             from the Strongroom up; every new model drawn, catalogued and measured against a person
 // Run on its own: node tools/police/weight342.mjs
 import { F, read } from './lib.mjs';
@@ -77,7 +77,7 @@ export async function untouched(o = {}){
 
 export async function vault(){
   const out = [], H = await imp('tools/police/hall311.mjs'), PA = await imp('src/view/propart.js'), CAT = await imp('src/world/catalogue.js'), RU = await imp('src/world/rules.js'), err = t => out.push(F('error', 'the grand vault', t, VDP));
-  const NEW = ['ingotstack', 'goldrack', 'vaultrack', 'vaultarmour', 'vaultplinth', 'vaultdoor'];
+  const NEW = ['ingotstack', 'goldrack', 'vaultrack', 'vaultarmour', 'vaultplinth', 'vaultdoor', 'hoardpile', 'hoardmound'];
   for (const k of NEW){ if (!PA.MODELS[k]) err(`No 3D model ${k}.`); else for (const v of [0, 1, 2, 3, 5, 7, 12]){ const md = PA.MODELS[k](v, 1); if (!md || !md.solids || md.solids.length < 6) err(`The model ${k} (v ${v}) is barely there.`); }
     if (!RU.SCALE[k]) err(`${k} is not measured against a person (src/world/rules.js SCALE).`); if (!CAT.entry(k)) err(`${k} is not in the World Builder's catalogue.`); }
   const cases = [['a poor guild', 200, 2], ['a middling guild', 40000, 3], ['a rich guild', 5e6, 5]], seen = [];
@@ -86,7 +86,12 @@ export async function vault(){
     const c = {}; for (const o of D.placed) c[o.type] = (c[o.type] || 0) + 1; seen.push([who, D.read.bars, c]);
     if (!c.vaultdoor) err(`${who}: no great vault door in the antechamber.`);
     if (!(c.vaultrack || c.vaultarmour || c.vaultplinth)) err(`${who}: none of the stash's finest on show in the chamber.`); }
-  if (seen.length === 3){ const [p, m, r] = seen; if (p[1]) err(`A poor guild's chamber shows gold bars (${p[1]}).`); if (!(m[1] > 0 && r[1] >= m[1])) err(`The bars do not grow with the coffers (middling ${m[1]}, rich ${r[1]}).`); if (!r[2].ingotstack) err('A rich guild\'s chamber has no stacks of bars.'); }
+  if (seen.length === 3){ const [p, m, r] = seen; if (p[1]) err(`A poor guild's chamber shows gold bars (${p[1]}).`); if (!(m[1] > 0 && r[1] >= m[1])) err(`The bars do not grow with the coffers (middling ${m[1]}, rich ${r[1]}).`); if (!r[2].ingotstack) err('A rich guild\'s chamber has no stacks of bars.');
+    /* the hoard (iq-m5-347; the user: "should look like a proper pile"): a middling guild's open gold in a pile spanning cells,
+       a rich one's in a great mound and more of it than a middling one's, the pallets only for the last few coins */
+    const piles = c => (c.hoardmound || 0) + (c.hoardpile || 0); if (!piles(m[2])) err('A middling guild\'s open gold is not heaped in a pile.');
+    if (!r[2].hoardmound) err('A rich guild\'s open gold has no great mound.'); if (piles(r[2]) < piles(m[2])) err(`A rich guild shows fewer piles of gold (${piles(r[2])}) than a middling one (${piles(m[2])}).`);
+    if ((r[2].coinheap || 0) > 1) err(`A rich guild's gold scattered on ${r[2].coinheap} pallets rather than heaped.`); }
   out.push(F('info', 'the grand vault', seen.map(([w, b, c]) => `${w}: ${b} bars, ${Object.entries(c).map(([k, n]) => k + ' ' + n).join(', ')}`).join('; ') + '.', VDP));
   return out; }
 
