@@ -157,6 +157,7 @@ def bound_body(kind):
         lit(s, 13, 18, E[0]); lit(s, 16, 23, E[0])
     band(s, [(x, 22) for x in range(10, 19)], IRN, 1); s.p(14, 22, IRN[0]); s.p(18, 22, IRN[3])              # the iron girdle that binds it
     for (x, y) in ((14, 23), (14, 24), (13, 25)): s.p(x, y, IRN[2])                                           # a broken chain off it
+    for (i, (x, y)) in enumerate(((10, 16), (11, 17), (12, 17), (13, 18), (14, 18), (15, 19), (16, 19), (17, 20), (18, 20))): s.p(x, y, IRN[1] if i % 2 else IRN[2])   # south_06 (iq-m5-353): a chain wound across its chest
     for (k, arm) in ((1, ((10.5, 15), (8.5, 20), (9, 24.5))), (0, ((18.5, 15), (19.6, 20), (19.8, 23.5)))):
         limb(s, arm[0][0], arm[0][1], arm[1][0], arm[1][1], .8, R, k); limb(s, arm[1][0], arm[1][1], arm[2][0], arm[2][1], .7, R, k)
         cx = arm[2][0]; band(s, [(int(cx) - 1, 22), (int(cx), 22), (int(cx) + 1, 22)], IRN, k + 1)            # an iron cuff on each wrist
@@ -511,6 +512,7 @@ def unbound():                                                                  
     lit(s, 16, 8, FIRE_E[0]); lit(s, 20, 8, ICE_E[0]); lit(s, 16, 9, FIRE_E[2]); lit(s, 20, 9, ICE_E[2])
     for (x, y) in ((15, 1), (18, 0), (21, 1), (14, 3), (22, 3)): lit(s, x, y, BOLT_E[2])
     band(s, [(x, 12) for x in range(13, 24)], IRN, 2); s.p(17, 12, DARK); s.p(19, 12, DARK)                  # the broken collar
+    for (i, (x, y)) in enumerate([(10 + i, 15 + i*.55) for i in range(16)] + [(25 - i, 21 + i*.5) for i in range(12)]): s.p(int(x), int(y), IRN[1] if i % 2 else IRN[2])   # south_06 (iq-m5-353): the chains that held it, still wound about it
     reg('mg_bound_great', s, GX2, GY2)
 def oldtroll():                                                                                                  # the Old Troll: grey with age, lichen-grown, a tree for a club
     s = S(GW2, GH2); R = TRS      # south_08 (iq-m5-353): grey as stone with age, its hide in lumps like boulders

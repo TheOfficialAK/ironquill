@@ -877,7 +877,9 @@ def demonlord2():
     band(s, [(x, y) for y in (28, 29, 30) for x in range(13, 24)], DMK); s.p(18, 31, DMK[2]); s.p(17, 32, DMK[3])
     blob(s, 10, 13.5, 3.4, 2.8, D, 1); limb(s, 9, 15, 7, 23, 1.8, D, 1); limb(s, 7, 23, 8, 29, 1.4, D, 1)   # the far arm
     for (x, y) in ((7, 30), (8, 31), (9, 30), (6, 30)): s.p(x, y, DMK[1])
+    band(s, [(x, y) for x in range(6, 10) for y in (25, 26)], IRN, 1); s.p(7, 25, IRN[0])                   # south_06 (iq-m5-353): iron cuffs on its wrists, rivets
     blob(s, 26, 13.5, 3.4, 2.8, D); limb(s, 27, 15, 29, 22, 1.8, D); limb(s, 29, 22, 29, 27, 1.4, D); blob(s, 29, 28, 1.8, 1.5, D)
+    band(s, [(x, y) for x in range(27, 31) for y in (24, 25)], IRN); s.p(28, 24, IRN[0])
     limb(s, 29, 42, 29, 26, .6, DMK, 1)                                                                      # a notched cleaver, point down
     poly(s, [(27, 31), (33, 30), (34.4, 38), (32, 42), (28, 40)], IRN); s.line(33, 31, 34, 38, IRN[0])
     for (x, y) in ((33, 34), (34, 36)): s.p(x, y, DARK)
