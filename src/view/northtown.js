@@ -31,11 +31,11 @@ export const NORTH_TOWN = {
     own: [['snowwall', 4, 'edge'], ['woodstack', 3, 'yards'], ['cairn', 4, 'edge'], ['sledge', 2, 'gate']]},
   // the Rimefields: felt and sledge-houses, the herders' tents, the frozen mere, the trappers' furs
   hearthwain: {sq: 'earth', lane: 'earth', centre: C('longfire'), ring: [C('lavvu'), C('lavvu', 1), C('logseat'), C('furbale')], stall: 0, carts: 'sledge', lamp: 'firebasket', seat: 'logseat', country: 'glacier', bare: true, fields: 'none',
-    own: [['lavvu', 6, 'edge'], ['sledge', 5, 'lanes'], ['furbale', 4, 'yards'], ['hiderack', 3, 'yards'], ['snowwall', 3, 'edge'], ['longfire', 1, 'edge']]},
+    own: [['lavvu', 6, 'edge'], ['sledge', 5, 'lanes'], ['furbale', 4, 'yards'], ['hiderack', 3, 'yards'], ['hiderack', 3, 'lanes'], ['snowwall', 3, 'edge'], ['longfire', 1, 'edge'], ['firepit', 4, 'lanes'], ['woodstack', 3, 'lanes'], ['reindeer', 6, 'edge'], ['reindeer', 3, 'lanes']]},      /* (cooking fires and drying racks between the tents) */
   merefrost: {sq: 'earth', lane: 'earth', centre: C('icecarve'), ring: [C('icecarve', 1), C('icecarve', 2), C('firebasket'), C('logseat')], stall: 0, lamp: 'firebasket', seat: 'logseat', country: 'glacier', bare: true, fields: 'none',
     own: [['icehole', 3, 'shore'], ['icecarve', 2, 'edge'], ['snowwall', 3, 'edge'], ['sledge', 2, 'lanes'], ['woodstack', 2, 'yards']]},
   wolfskin: {sq: 'earth', lane: 'earth', centre: C('furbale'), ring: [C('hiderack'), C('furbale', 1), C('sledge')], stall: 0, lamp: 'firebasket', seat: 'logseat', country: 'glacier', bare: true, fields: 'none',
-    own: [['hiderack', 4, 'yards'], ['furbale', 4, 'lanes'], ['sledge', 3, 'gate'], ['gamepole', 2, 'yards'], ['kennel', 2, 'yards'], ['snowwall', 2, 'edge']]},
+    own: [['hiderack', 4, 'yards'], ['furbale', 4, 'lanes'], ['sledge', 3, 'gate'], ['reindeer', 3, 'edge'], ['gamepole', 2, 'yards'], ['kennel', 2, 'yards'], ['snowwall', 2, 'edge']]},
   lightswatch: {sq: 'earth', lane: 'earth', centre: C('longfire'), ring: [C('logseat'), C('logseat', 1), C('cairn')], lamp: null, seat: 'logseat', country: 'glacier', bare: true, fields: 'none',
     own: [['cairn', 4, 'edge'], ['snowwall', 2, 'edge'], ['sledge', 1, 'gate']]},
   // the Deepweald: the amber port, the raft town, the honey hunters, the stockade on the Blight's edge, the canopy, the lodge
@@ -68,8 +68,8 @@ export const NORTH_TOWN = {
   houndsgarth: {sq: 'earth', lane: 'earth', centre: C('sledge', 1), ring: [C('kennel'), C('kennel'), C('sledge'), C('logseat')], stall: 0, lamp: 'firebasket', seat: 'logseat', country: 'tundra', bare: true, fields: 'none',
     own: [['kennel', 6, 'yards'], ['sledge', 5, 'lanes'], ['furbale', 2, 'lanes'], ['snowwall', 3, 'edge']]},
   // the Skerry Coast: the whaling port, the island on the ice road, the truce stone
-  whalesend: {sq: 'boards', lane: 'earth', centre: C('whalearch', 1), ring: [C('stavecross'), C('oillamp'), C('logseat'), C('logseat', 1)], stall: 1, carts: 'sledge', lamp: 'oillamp', seat: 'logseat', country: 'coast', fields: 'hay',
-    own: [['whaleribs', 2, 'shore'], ['tryworks', 2, 'shore'], ['flensedeck', 1, 'shore'], ['fishrack', 6, 'edge'], ['upboat', 4, 'shore'], ['netrack', 3, 'shore'], ['whalearch', 1, 'gate'], ['creels', 4, 'lanes'], ['hesje', 2, 'edge']]},
+  whalesend: {sq: 'boards', lane: 'earth', centre: C('whalearch', 1), ring: [C('stavecross'), C('oillamp'), C('bonebench'), C('bonebench', 1)], stall: 1, carts: 'sledge', lamp: 'oillamp', seat: 'bonebench', country: 'coast', fields: 'hay', swap: {fence: 'bonefence', paling: 'bonefence'},
+    own: [['whaleribs', 2, 'shore'], ['tryworks', 2, 'shore'], ['flensedeck', 1, 'shore'], ['fishrack', 6, 'edge'], ['fishrack', 4, 'lanes'], ['bonefence', 8, 'yards'], ['bonebench', 3, 'lanes'], ['barrelstack', 3, 'shore'], ['upboat', 4, 'shore'], ['netrack', 3, 'shore'], ['whalearch', 1, 'gate'], ['creels', 4, 'lanes'], ['hesje', 2, 'edge']]},
   skerryholm: {sq: 'turf', lane: 'earth', centre: C('runestone'), ring: [C('icepole'), C('logseat')], lamp: null, seat: 'logseat', country: 'coast', fields: 'hay',
     own: [['icepole', 6, 'shore'], ['upboat', 3, 'shore'], ['fishrack', 3, 'edge'], ['creels', 2, 'lanes']]},
   selsound: {sq: 'turf', lane: 'earth', centre: C('runestone', 3), ring: [C('logseat'), C('fishrack')], stall: 1, lamp: null, seat: 'logseat', country: 'coast', fields: 'hay',

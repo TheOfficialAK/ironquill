@@ -221,6 +221,57 @@ export function northProps(MODELS, MAT, P){
       for (let i = 0; i < 4; i++) s.push(box(.4, .41, 6 + i*5, .6, .43, 8 + i*5, i & 1 ? 'redpaint' : 'ochre', {noLine: true}));
       return {w: 1, h: 1, solids: s}; }});
   if (!MAT.peat) MAT.peat = MAT.earth; if (!MAT.pamber) MAT.pamber = MAT.amberlump;
+  Object.assign(MAT, {feltw: {r: R5('#f4eee0', '#e2d8c2', '#c8bca0', '#a89a7c', '#766a52'), tex: 'rough'}, feltg: {r: R5('#cfc4ae', '#b4a68c', '#968870', '#766a54', '#4e4636'), tex: 'rough'},
+    feltd: {r: R5('#a89480', '#8a7662', '#6e5c4a', '#544436', '#362a20'), tex: 'rough'}, doorpaint: {r: R5('#f0a060', '#d87a3a', '#b05a26', '#84401a', '#522610')}, doorblue: {r: R5('#7aa8d8', '#5482b8', '#3c6296', '#2a4672', '#1a2c4a')}});
+  /* Whalesend's whale-bone furniture (the coordinator's third pass: "whale bones used as fence posts, gate arches and
+     benches"): a run of rib posts curving out and back with a tarred rope rail between, and a bench of a driftwood plank on
+     two vertebrae */
+  Object.assign(MODELS, {
+    bonefence: (v) => { const s = [];
+      for (const x of [.12, .88]) s.push(rod([x, .5, 0], [x + .03, .5, 7], 1, 'bone'), rod([x + .03, .5, 7], [x + .12*(x < .5 ? -1 : 1), .5, 13], .8, 'bone'));
+      s.push(rod([.12, .5, 6.5], [.88, .5, 6.5], .35, 'tarwood', {noLine: true}), rod([.08, .5, 10.5], [.92, .5, 10.5], .35, 'tarwood', {noLine: true}));
+      return {w: 1, h: 1, solids: s}; },
+    bonebench: (v) => { const s = [];
+      for (const x of [.4, 1.6]) s.push(cyl(x, .5, .24, 0, 2.4, 'bone'), cyl(x, .5, .3, 2.4, 3.6, 'bone'), cyl(x, .5, .22, 3.6, 4.6, 'bone'));      // a vertebra: its body and its wings
+      s.push(box(.08, .3, 4.6, 1.92, .7, 6, v & 1 ? 'oak' : 'wood'));
+      return {w: 2, h: 1, solids: s}; }});
+  /* a reindeer tethered to its stake (the herders' town): a deep-chested body, slender legs, the neck forward and low,
+     its antlers branching back; grey-brown with a pale neck and rump; its tether to a stake in the snow */
+  Object.assign(MODELS, {
+    reindeer: (v) => { const s = [], c = v & 1 ? 'fur' : 'feltd', pale = 'whitefur';
+      s.push(ell(1, .5, 15, .56, .2, 5, c), ell(1.48, .5, 17, .16, .15, 5, pale), ell(1.68, .5, 21, .14, .1, 3.2, c), ell(.5, .5, 15.5, .14, .15, 4, pale));
+      for (const [x, y] of [[.66, .38], [.66, .62], [1.32, .38], [1.32, .62]]) s.push(rod([x, y, 11], [x + (x > 1 ? .03 : -.03), y, 0], .7, c, {noLine: true}));
+      for (const sg of [-1, 1]){ s.push(rod([1.66, .5 + sg*.06, 23], [1.56, .5 + sg*.2, 31], .45, 'bone', {noLine: true}), rod([1.56, .5 + sg*.2, 31], [1.46, .5 + sg*.26, 37], .4, 'bone', {noLine: true}), rod([1.6, .5 + sg*.14, 27], [1.74, .5 + sg*.2, 31], .35, 'bone', {noLine: true})); }
+      s.push(rod([1.74, .5, 19], [1.95, .62, 1.2], .3, 'rope', {noLine: true}), box(1.9, .58, 0, 1.98, .66, 4, 'wood', {noLine: true}));
+      return {w: 2, h: 1, solids: s}; }});
+  /* the herders' dwellings (the coordinator's third pass, 29 Nov: "a moving herders' town should read as round or domed
+     felt tents (yurts/lavvu) of human size with their smoke holes, door flaps, lattice or pole frames, hide covers, guy
+     ropes"): built on a building's own footprint (w x h tiles) and painted as a building is (view/buildart.js paint
+     hands a round spec here): a felt yurt (a low round wall bound with ropes over its lattice, a shallow cone of felt,
+     the crown ring and its smoke hole, a painted door in a timber frame, guy ropes pegged out) or a hide lavvu (a tall
+     cone on its poles, their tips crossed above the smoke hole, a door flap tied back, its lacings); a chief's yurt a
+     little bigger with a second felt layer and a banner pole; snow lying on the roof in winter */
+  const tentHouse = (o) => { const {w, h, kind, look, snow, chief, seed} = o, s = [], cx = w/2, cy = h/2, R = Math.min(w, h)/2 - .22, hs = (a, b) => hh(seed | 0, a, b);
+    if (kind === 'lavvu'){ const H = 34 + R*K*.55, m = look & 1 ? 'hide' : 'feltd';
+      s.push(cone(cx, cy, R, .12, 0, H, m, {cut: [box(cx - .24, cy + R - .5, 0, cx + .24, cy + R + .2, 14, m)]}), box(cx - .22, cy + R - .6, 0, cx + .22, cy + R - .3, 13, 'soot', {noLine: true}));
+      for (let k = 0; k < 7; k++){ const a = k/7*Math.PI*2 + .4; s.push(rod([cx + Math.cos(a)*.12, cy + Math.sin(a)*.12, H - 4], [cx + Math.cos(a)*.34, cy + Math.sin(a)*.34, H + 9], .6, 'wood', {noLine: true})); }
+      for (let k = 0; k < 3; k++){ const z = 7 + k*(H/4), r0 = R*(1 - z/H) + .02; s.push(cone(cx, cy, r0, R*(1 - (z + 1)/H) + .02, z, z + 1, 'tarwood', {noLine: true})); }
+      s.push(rod([cx + .26, cy + R - .2, 12], [cx + .5, cy + R + .1, 1], .5, 'leather', {noLine: true}));      // the flap tied back
+      if (snow) s.push(cone(cx, cy, R*.62 + .04, .1, H*.38, H - 3, 'rimesnow', {noLine: true}));
+      return {w, h, solids: s, chim: [[cx, cy, H + 2, 1]]}; }
+    const fw = ['feltw', 'feltg', 'feltw', 'feltd'][(look | 0) % 4], hw = 15 + R*2.5, rise = R*K*.42 + 4, top = hw + rise, door = (look >> 2) & 1 ? 'doorblue' : 'doorpaint';
+    s.push(cyl(cx, cy, R, 0, hw, fw));
+    for (const z of [hw*.3, hw*.68]) s.push(cyl(cx, cy, R + .015, z, z + 1, 'rope', {noLine: true}));      // the girth ropes over the lattice
+    s.push(cone(cx, cy, R + .16, .3, hw - .5, top, fw === 'feltd' ? 'feltg' : fw));
+    if (chief) s.push(cone(cx, cy, R + .19, R*.55, hw - .2, hw + rise*.45, 'feltd', {noLine: true}));      // a second layer of felt round the eaves
+    for (let k = 0; k < 4; k++){ const a = k/4*Math.PI*2 + .35; s.push(rod([cx + Math.cos(a)*(R + .2), cy + Math.sin(a)*(R + .2), hw - 1], [cx + Math.cos(a)*(R + .75), cy + Math.sin(a)*(R + .75), 0], .35, 'rope', {noLine: true}), box(cx + Math.cos(a)*(R + .75) - .04, cy + Math.sin(a)*(R + .75) - .04, 0, cx + Math.cos(a)*(R + .75) + .04, cy + Math.sin(a)*(R + .75) + .04, 3, 'wood', {noLine: true})); }
+    s.push(cyl(cx, cy, .3, top - 1, top + 2, 'oak'), cyl(cx, cy, .2, top + 1.5, top + 2.2, 'soot', {noLine: true}));      // the crown ring, its smoke hole
+    s.push(box(cx - .3, cy + R - .12, 0, cx + .3, cy + R + .1, 14, 'oak'), box(cx - .22, cy + R + .06, 1, cx + .22, cy + R + .12, 12.5, door, {noLine: true}));      // the door in its frame
+    if (hs(1, 2) < .5) s.push(cyl(cx, cy, R + .02, hw*.36, hw*.62, 'hide', {noLine: true}));      // a band of hide over the felt
+    if (chief) s.push(rod([cx + R + .3, cy - .2, 0], [cx + R + .3, cy - .2, top + 14], .6, 'wood'), box(cx + R + .3, cy - .22, top + 6, cx + R + .34, cy + .5, top + 13, 'redpaint', {noLine: true}));
+    if (snow) s.push(cone(cx, cy, R + .12, .34, hw + 1, top + .8, 'rimesnow', {noLine: true}));
+    return {w, h, solids: s, chim: [[cx, cy, top + 3, 1]]}; };
+  return {tentHouse};
 }
 /* the northern props, by group, for the catalogue (src/world/catalogue.js), with their footprints and how many ways they
    face; the scale against a person in src/world/rules.js SCALE */
@@ -228,9 +279,9 @@ export const NORTH_PROPS = {
   street: {whalearch: [2, 1, 2], whaleribs: [3, 2, 2], tryworks: [2, 2, 4], flensedeck: [3, 2, 2], fishrack: [2, 1, 2], upboat: [2, 1, 2], runestone: [1, 1, 4], hornstand: [2, 1, 2],
     furbale: [1, 1, 0], snowwall: [2, 1, 2], icecarve: [1, 1, 4], loghive: [1, 1, 0], logpile: [2, 1, 2], glassoven: [2, 2, 4], starshard: [1, 1, 0], starstone: [2, 2, 0], claimstake: [1, 1, 0],
     sluicebox: [2, 1, 2], oillamp: [1, 1, 4], firebasket: [1, 1, 0], eagleperch: [1, 1, 4], hesje: [2, 1, 2], turfstack: [1, 1, 0], longfire: [2, 1, 2], icepole: [1, 1, 0], mootpole: [2, 2, 0],
-    armillary: [1, 1, 0], hidestall: [2, 1, 4], stavecross: [1, 1, 4]},
+    armillary: [1, 1, 0], hidestall: [2, 1, 4], stavecross: [1, 1, 4], bonefence: [1, 1, 2], bonebench: [2, 1, 2], reindeer: [2, 1, 4]},
   vehicle: {sledge: [2, 1, 4]}, building: {lavvu: [2, 2, 4]}};
-export const NORTH_SCALE = {whalearch: {h: [1.36, 2.4]}, whaleribs: {h: [0.42, 1]}, tryworks: {h: [0.94, 1.6]}, flensedeck: {h: [0.77, 1.4]}, fishrack: {h: [0.85, 1.4]}, upboat: {h: [0.42, .9]},
+export const NORTH_SCALE = {reindeer: {h: [1.1, 1.7]}, bonefence: {h: [.4, .75]}, bonebench: {h: [.16, .32], across: [2, 2]}, whalearch: {h: [1.36, 2.4]}, whaleribs: {h: [0.42, 1]}, tryworks: {h: [0.94, 1.6]}, flensedeck: {h: [0.77, 1.4]}, fishrack: {h: [0.85, 1.4]}, upboat: {h: [0.42, .9]},
   runestone: {h: [1.02, 2]}, hornstand: {h: [0.3, .6]}, sledge: {h: [0.26, .6]}, furbale: {h: [0.42, .8]}, lavvu: {h: [1.53, 2.4]}, snowwall: {h: [0.51, .9]}, icecarve: {h: [0.94, 1.6]},
   loghive: {h: [0.51, 1.1]}, logpile: {h: [0.51, .9]}, glassoven: {h: [1.02, 1.6]}, starshard: {h: [0.42, 1.1]}, starstone: {h: [0.85, 1.4]}, claimstake: {h: [0.68, 1.1]}, sluicebox: {h: [0.3, .55]},
   oillamp: {h: [0.85, 1.3]}, firebasket: {h: [0.94, 1.4]}, eagleperch: {h: [1.27, 1.9]}, hesje: {h: [0.68, 1.1]}, turfstack: {h: [0.38, .65]}, longfire: {h: [0.21, .55]}, icepole: {h: [0.94, 1.4]},

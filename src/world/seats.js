@@ -31,6 +31,7 @@ export const SEATS = {
   hearthchair: {spots: [[.5, .5]], face: 'front', h: 7.2, rest: 1, what: 'a cushioned wing chair by the hearth'},
   trestlebench: {spots: [[.5, .5], [1.5, .5]], face: 'front', h: 7.2, what: 'a bench at the trestle board'},
   logseat: {spots: [[.5, .5], [1.5, .5]], face: 'any', h: 6, what: 'a log rolled up to sit on'},
+  bonebench: {spots: [[.5, .5], [1.5, .5]], face: 'any', h: 6, what: 'a driftwood plank on two whale\'s vertebrae'},
   stumpseat: {spots: [[.5, .5]], face: 'any', h: 6, what: 'a sawn stump to sit on'},
   // the low rim of a small fountain (a big one's basin stands too high for a seat, at a person's waist: none there)
   fountain_small: {ring: {c: [1, 1], r: 1.12, n: 4, a0: Math.PI/4}, face: 'out', h: 7, what: 'the rim of a small fountain'},

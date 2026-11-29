@@ -84,6 +84,18 @@ const NEARTH = {fells: [104, 92, 76], skerry: [118, 112, 104], weald: [92, 74, 5
 const NGRASS = {fells: [118, 128, 76], skerry: [124, 132, 92], weald: [72, 112, 58], shatter: [150, 120, 78], frost: [150, 140, 104]};
 function northTone(c, t, k){ if (!t) return c; const r = c & 255, g = (c >>> 8) & 255, b = (c >>> 16) & 255, L = (r*.3 + g*.55 + b*.15)/150;
   return pack(r*(1 - k) + t[0]*L*k, g*(1 - k) + t[1]*L*k, b*(1 - k) + t[2]*L*k); }
+/* the north's earth worn and stony, never flat paint (the coordinator's third pass): broad darker damp hollows, tufts
+   of the country's grass where few feet go (sea grass on the coast, heath in the fells, moss in the weald, frost-burnt
+   tussock on the tundra, none on the red grit), stones and gravel lying about, each lit on its upper left */
+const NTUFT = {fells: [96, 112, 58], skerry: [128, 138, 88], weald: [64, 98, 48], frost: [136, 128, 96]};
+function northWear(I, c, wc, wr, X, Y){ const s = I.seed, damp = vn(wc*.35, wr*.35, s + 61), tuft = vn(wc*.8, wr*.8, s + 63), h = h2(X, Y, s + 65), T = NTUFT[I.north];
+  if (damp < .3) c = scale(c, .86 + damp*.4);
+  if (T && tuft > .5){ const k = Math.min(1, (tuft - .5)*3), blade = h2(X, Y >> 1, s + 68);      // tussocks: blades two pixels tall, lit tips and dark roots
+    if (blade < .22 + k*.5){ const top = (Y & 1) === 0, g = top ? 1.25 : .72; return pack(T[0]*g, T[1]*g, T[2]*g); } }
+  { const sx = X >> 2, sy = Y >> 2, st = h2(sx, sy, s + 67); if (st < .06){ const ox = X & 3, oy = Y & 3, r = st < .02 ? 2 : 1;      // stones lying in the earth, two to four pixels, lit on their upper left
+    if (ox < r + 1 && oy < r){ const lit = ox + oy < r; return lit ? pack(196, 190, 178) : pack(132, 126, 118); } if (ox < r + 1 && oy === r) return scale(c, .62); } }
+  if (h > .965) return scale(c, h > .985 ? 1.18 : .8);      // gravel
+  return c; }
 const scale = (c, f) => pack((c & 255)*f, ((c >>> 8) & 255)*f, ((c >>> 16) & 255)*f);
 const mix = (c, d, k) => pack((c & 255)*(1 - k) + (d & 255)*k, ((c >>> 8) & 255)*(1 - k) + ((d >>> 8) & 255)*k, ((c >>> 16) & 255)*(1 - k) + ((d >>> 16) & 255)*k);
 
@@ -803,7 +815,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
     if (col < 0 && I.cinder && (m === M_COBBLE || m === M_STONE || m === M_FLAG || m === M_SAND)){ col = m === M_COBBLE || m === M_STONE ? cinderCobble(I, wc, wr, X, Y) : m === M_FLAG ? cinderFlag(I, wc, wr, X, Y) : cinderDirt(I, wc, wr, X, Y); if (!I.d.sky || I.d.sky[i]) col = ashOver(I, col, wc, wr, X, Y); }      // (iq-m5-085; never ash drifted indoors)
     if (col < 0) switch (m){
       case M_GRASS: col = grass(I, wc, wr, X, Y, wear); if (I.north) col = northTone(col, NGRASS[I.north], .7); break;
-      case M_SAND: col = dirt(I, wc, wr, X, Y, .16, 0); if (I.north) col = northTone(col, NEARTH[I.north], .85); break;
+      case M_SAND: col = dirt(I, wc, wr, X, Y, .16, 0); if (I.north){ col = northTone(col, NEARTH[I.north], .85); col = northWear(I, col, wc, wr, X, Y); } break;
       case M_STONE: col = stone(I, wc, wr, X, Y); break;
       case M_FLAG: col = flag(I, wc, wr, X, Y); break;
       case M_PLANK: col = plank(I, wc, wr, X, Y); break;

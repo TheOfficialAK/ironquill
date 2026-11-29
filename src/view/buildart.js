@@ -15,6 +15,7 @@ import { buildingLook, BOARDS } from '../world/identity.js';
 import { massesOf, massTop, townMassesOf } from '../world/masses.js';      // the mass grammar (BC2, iq-m5-307)      // each place's own forms and signs (iq-m5-269)
 import { SHADE, SUN, blurA, shadeCanvas, fillPoly, hull } from '../gfx/shade.js';
 import { LRU_CLOCK } from '../gfx/lru.js';
+import { NORTH_BUILD, paintModel } from './propart.js';      // the herders' round dwellings (M6.7, iq-m5-352)
 
 export const SH = 30;                                        // a storey, in pixels (a townsman is about 30 tall)
 /* doors (30 Oct, the scale rules in src/world/rules.js SCALE): a man walks in under the lintel, a great door and a
@@ -376,6 +377,13 @@ const NORTH_FORM = {whalebone: {low: .78, steep: 1.25, sparse: 2, horns: .5, gab
   stockade: {low: .85, steep: 1.2, sparse: 2, horns: .2, gable: 1}, lodge: {low: .85, steep: 1.25, sparse: 1.8, horns: .4, gable: 1}, hollow: {low: .85, steep: 1.2, sparse: 1.8, horns: 0, gable: 1},
   amber: {low: .95, steep: 1.2, sparse: 1.3, horns: .15, gable: 1}, raft: {low: .82, steep: 1.1, sparse: 1.8, horns: 0, gable: 1}, boom: {low: .95, steep: 1, sparse: 1.3, horns: 0},
   glasswork: {low: .9, steep: 1.1, sparse: 1.5, horns: 0, gable: 1}, redstone: {low: .88, steep: 1.1, sparse: 1.8, horns: 0, gable: 1}, cloister: {low: .95, steep: 1.2, sparse: 1.6, horns: 0, gable: 1}};
+/* the north's cottages, each its own (the coordinator's third pass): walls, roofs and how many keep a stone plinth, by style */
+const NORTH_HOME = {stave: {walls: ['tarred', 'tarred', 'planks', 'sod'], roofs: ['turf', 'turf', 'shingle', 'thatch'], plinth: .3}, whalebone: {walls: ['sod', 'sod', 'fellstone', 'tarred'], roofs: ['turf', 'turf', 'stoneturf'], plinth: .2},
+  fells: {walls: ['fellstone', 'fellstone', 'sod', 'logs'], roofs: ['stoneturf', 'turf', 'slate'], plinth: .5}, fellstown: {walls: ['fellstone', 'fellstone', 'logs'], roofs: ['stoneturf', 'slate', 'turf'], plinth: .5},
+  fellslate: {walls: ['fellstone', 'logs'], roofs: ['slate', 'stoneturf'], plinth: .5}, amber: {walls: ['tarred', 'planks', 'logs', 'bark'], roofs: ['shingle', 'shingle', 'barkroof', 'turf'], plinth: .35},
+  lodge: {walls: ['logs', 'logs', 'bark'], roofs: ['barkroof', 'shingle', 'turf'], plinth: .2}, stockade: {walls: ['logs', 'logs', 'bark'], roofs: ['barkroof', 'shingle'], plinth: .2},
+  hollow: {walls: ['logs', 'bark', 'clapboard'], roofs: ['shingle', 'barkroof', 'turf'], plinth: .2}, trapper: {walls: ['logs', 'logs', 'bark'], roofs: ['barkroof', 'turf', 'snow'], plinth: .1},
+  refuge: {walls: ['fellstone', 'logs'], roofs: ['stoneturf', 'snow'], plinth: .4}, cloister: {walls: ['fellstone', 'fellstone', 'logs'], roofs: ['slate', 'stoneturf'], plinth: .6}};
 /* the plan of a building (b: its footprint and doors from the layout; P: its place); seeded, so it never changes */
 export const USES = Object.keys(USE);
 export function makeSpec(b, P){
@@ -412,7 +420,17 @@ export function makeSpec(b, P){
   if (NF && !G && P.north){ if (b.svc === 'home' || NF.allLow) SPEC.storeys = Math.min(SPEC.storeys, b.svc === 'home' ? 1 : 2);
     SPEC.hz = Math.round(SPEC.storeys*SH*NF.low*(u.tall || 1)) + 4; SPEC.steep = (SPEC.steep || 1)*NF.steep; SPEC.sparse = NF.sparse; SPEC.flowers = false; SPEC.dormers = false;
     if (NF.horns && (b.svc !== 'home' || rf(9) < NF.horns)) SPEC.horns = 1; if (SPEC.roof === 'hip' && NF.gable) SPEC.roof = 'gable'; if (NF.base) SPEC.base = NF.base;
-    const NS = /^(boom|glasswork|redstone)$/.test(STYLE_KEY.get(st)) ? 'redstone' : 'fellstone'; if (SPEC.base === 'stone') SPEC.base = NS; if (SPEC.wall === 'stone') SPEC.wall = NS; }      /* (no pale southern ashlar in the north: its own stone) */
+    const NS = /^(boom|glasswork|redstone)$/.test(STYLE_KEY.get(st)) ? 'redstone' : 'fellstone'; if (SPEC.base === 'stone') SPEC.base = NS; if (SPEC.wall === 'stone') SPEC.wall = NS;
+    if (/brick/.test(SPEC.wall) && NS !== 'redstone') SPEC.wall = st.wall; if (/brick/.test(SPEC.base) && NS !== 'redstone') SPEC.base = st.base || st.wall;      /* (no southern brick warehouses in the north: its own timber, sod or stone) */
+    /* never a row of the same box (the coordinator's third pass): each home its own silhouette by its seed: a low cot
+       with its roof near the ground and no plinth, a narrow net-loft or store of two storeys under a steep roof, or the
+       plain longhouse; a third with the gable turned to the lane; its height a little more or less */
+    if (b.svc === 'home'){ const V = rf(12), HW = NORTH_HOME[STYLE_KEY.get(st)];
+      if (HW){ SPEC.wall = HW.walls[h0(16) % HW.walls.length]; SPEC.roofMat = HW.roofs[h0(17) % HW.roofs.length]; SPEC.base = rf(18) < HW.plinth ? SPEC.base : SPEC.wall; SPEC.timber = false; }      /* (each cottage its own walls and roof from its country's: tarred boards, weathered grey boards, sod; turf, shingle, reed thatch) */
+      if (V < .34){ SPEC.hz = Math.round(SPEC.hz*.8); SPEC.steep *= 1.18; SPEC.base = SPEC.wall; SPEC.chim = rf(14) < .7 ? 1 : 0; }
+      else if (V < .58 && b.w*b.h <= 25){ SPEC.storeys = 2; SPEC.hz = Math.round(2*SH*NF.low) + 4; SPEC.steep *= 1.3; }
+      else SPEC.hz = Math.round(SPEC.hz*(.92 + rf(15)*.2));
+      if (rf(13) < .34 && Math.min(b.w, b.h) >= 4) SPEC.ridge = SPEC.ridge === 'x' ? 'y' : 'x'; } }      /* (no pale southern ashlar in the north: its own stone) */
   /* a town's landmark shaped by its country (BC6, src/world/masses.js townMassesOf); homes and shops keep the old box */
   const TM = b.grand || b.cond ? [] : townMassesOf(Object.assign({cond: b.cond}, SPEC)); if (TM.length) SPEC.masses = TM;
   return SPEC;
@@ -472,7 +490,8 @@ export function guildKey(b, P){ const sp = makeSpec(b, P);
 function tentSpec(b, P, st, seed, u, rf){
   const big = b.w*b.h >= 30, stripes = st.stripes || b.svc === 'market' || b.svc === 'tavern' || b.svc === 'stage' || b.svc === 'fortune' || b.svc === 'mummerscart' || b.svc === 'beastwagon';
   const ground = P.region === 'frostspine';
-  return {kind: 'tent', w: b.w, h: b.h, svc: b.svc, seed, hz: big ? 14 : 8, roof: big && rf(1) < .5 ? 'hip' : 'gable', ridge: b.w >= b.h ? 'x' : 'y', steep: big ? 1.15 : 1.3, storeys: 1,
+  const round = P.moving ? {round: true, dwell: b.svc === 'home' && rf(11) < .4 ? 'lavvu' : 'yurt', look: (seed >>> 3) & 7, chief: b.svc !== 'home' && b.w*b.h >= 30} : {};      /* (the herders' town: round felt yurts and hide lavvus, never sheds, the coordinator's third pass) */
+  return {...round, kind: 'tent', w: b.w, h: b.h, svc: b.svc, seed, hz: big ? 14 : 8, roof: big && rf(1) < .5 ? 'hip' : 'gable', ridge: b.w >= b.h ? 'x' : 'y', steep: big ? 1.15 : 1.3, storeys: 1,
     ...(P.moving ? {hz: big ? 18 : 10} : {}), wall: P.moving ? 'felt' : 'canvas', base: P.moving ? 'felt' : 'canvas', roofMat: P.moving ? 'felt' : 'canvas', stripes: P.moving ? null : stripes ? (b.svc === 'fortune' ? STRIPE[3] : STRIPE[(seed >>> 4) % STRIPE.length]) : null, snow: ground, pennant: BANNER[(seed >>> 6) % BANNER.length],
     doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + .5 : dy - b.y + .5})).filter(d => d.side), chim: b.svc === 'smithy' || b.svc === 'inn' ? 1 : 0, imp: false};
 }
@@ -519,6 +538,7 @@ export const ICON = {
 /* paints spec sp into a canvas: returns {cv, ox, oy (the canvas's top-left relative to the footprint's top corner on
    screen), strips [{x, y0, y1, k}], wins [x, y, w, h], glass, chim [x, y, soot], ridges [[x0, y0, x1, y1]], px} */
 export function paint(sp){
+  if (sp.round) return paintRound(sp);
   const {w, h} = sp, hz = sp.hz;
   // the roof's rise and the tallest thing, so the canvas fits
   const run = sp.ridge === 'x' ? h/2 : w/2, rise = sp.roof === 'crenel' ? 6 : Math.round(Math.min(sp.kind === 'tent' ? 40 : sp.guild ? 72 : 50, run*11*sp.steep) + (sp.kind === 'tent' ? 6 : 4));
@@ -1791,6 +1811,16 @@ export function paint(sp){
   return {cv, ox: OX, oy: OY, cw: CW, ch: CH, strips, glass, hot, furn: FURN, winRects, chim, ridges: rid, px: CW*CH + (scar ? scar.cv.width*scar.cv.height : 0), w, h, hz, rise, burn, scar, sv};
 }
 
+/* a round dwelling (the herders' yurts and lavvus, M6.7): its solids from view/northprops.js, painted by the props'
+   ray-caster (true round walls and cones, lit, outlined, its own shadow), handed back in a building's shape */
+function paintRound(sp){
+  const W = winterOf(sp), md = NORTH_BUILD.tentHouse({w: sp.w, h: sp.h, kind: sp.dwell, look: sp.look, chief: sp.chief, seed: sp.seed, snow: !!W && W.q >= 2});
+  const B = paintModel(md), R = Math.min(sp.w, sp.h)/2 - .2, cx = sp.w/2, cy = sp.h/2, hz = 18, ring = [];
+  for (let k = 0; k < 8; k++){ const a = k/8*Math.PI*2; ring.push([cx + Math.cos(a)*R, cy + Math.sin(a)*R]); }
+  const sv = [ring.map(([x, y]) => [x, y, 0]).concat(ring.map(([x, y]) => [x, y, hz]), [[cx, cy, B.hz || 40]])];
+  const foot = []; for (let k = 0; k < 16; k++){ const a = k/16*Math.PI*2; foot.push([cx + Math.cos(a)*(R + .15), cy + Math.sin(a)*(R + .15)]); }
+  return Object.assign(B, {foot, furn: [], hot: [], ridges: [], w: sp.w, h: sp.h, hz, rise: Math.max(4, (B.hz || 40) - hz), burn: null, scar: null, sv, sh: null}); }
+
 /* ------------------------------------------------------------------ fire damage (iq-m5-035) */
 /* soot: a colour darkened by k towards a warm black */
 /* a colour mixed towards (r, g, b) by k */
@@ -2026,7 +2056,7 @@ export const paintedStats = () => ({n: CACHE.size, px: PX, budget: BUDGET});
 let SID = 0;
 export function shadeOf(B){ if (B._shade !== undefined) return B._shade; B._shade = null; if (!B.sv || typeof document === 'undefined') return null;
   const k = 2, gp = ([x, y, z]) => { const gx = x + z*SUN.x, gy = y + z*SUN.y; return [(gx - gy)*TW, (gx + gy)*TH]; };
-  const hulls = B.sv.map(v => hull(v.map(gp))), w = B.w, h = B.h, e = .2, foot = [[-e, -e], [w + e, -e], [w + e, h + e], [-e, h + e]].map(([x, y]) => gp([x, y, 0]));
+  const hulls = B.sv.map(v => hull(v.map(gp))), w = B.w, h = B.h, e = .2, foot = (B.foot || [[-e, -e], [w + e, -e], [w + e, h + e], [-e, h + e]]).map(([x, y]) => gp([x, y, 0]));      /* (a round tent's own round foot, iq-m5-352) */
   let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9; for (const H of hulls.concat([foot])) for (const [x, y] of H){ if (x < X0) X0 = x; if (y < Y0) Y0 = y; if (x > X1) X1 = x; if (y > Y1) Y1 = y; }
   const pad = 8; X0 = Math.floor(X0) - pad; Y0 = Math.floor(Y0) - pad; X1 = Math.ceil(X1) + pad; Y1 = Math.ceil(Y1) + pad;
   const fw = Math.ceil((X1 - X0)/k), fh = Math.ceil((Y1 - Y0)/k), sun = new Float32Array(fw*fh), ao = new Float32Array(fw*fh), at = H => H.map(([x, y]) => [(x - X0)/k, (y - Y0)/k]);

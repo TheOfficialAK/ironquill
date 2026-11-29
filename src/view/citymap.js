@@ -141,6 +141,7 @@ const PLOT = {poor: {f: [4, 5], d: [4, 5], y: [1, 2], gap: .15, gw: [3, 4]}, mid
   // their plots, the craftsmen's workshops with working yards, sailors' cottages by the harbour, miners' rows under the
   // mine heads, the suburbs' cottages with long gardens along the roads out
   old: {f: [4, 6], d: [5, 6], y: [1, 3], gap: .3, gw: [3, 4]}, merchant: {f: [5, 6], d: [6, 7], y: [2, 5], gap: .35, gw: [3, 5]}, craft: {f: [5, 7], d: [5, 6], y: [3, 5], gap: .45, gw: [3, 5]},
+  north: {f: [4, 5], d: [4, 5], y: [1, 4], gap: .85, gw: [2, 4]},      // (the north's cottages, huts and tents: small, set apart, iq-m5-352)
   sailor: {f: [4, 5], d: [4, 5], y: [1, 2], gap: .25, gw: [3, 4]}, miner: {f: [4, 5], d: [4, 5], y: [1, 2], gap: .2, gw: [3, 4]}, suburb: {f: [5, 7], d: [4, 5], y: [4, 7], gap: .6, gw: [3, 6]}};
 /* how many storeys a house of a quarter stands (the merchants' and the merchants' hill's three; the rest as the place's
    kind has it); and which quarters build poor or rich */
@@ -322,6 +323,10 @@ export function* buildCitySteps(placeId, works){
   /* trees by kind (iq-m5-029), for the region and the spot: oaks, birches and poplars about the farmland's towns, willows
      by water and all over the fen, blossom and a copper beech in gardens, firs and birches in the Frostspine, scorched
      red and gold leaves and a few cypresses in the Cinder Reach. Each place keeps to a few kinds so it reads as one place */
+  /* the north's buildings at a person's scale (the coordinator's third pass: "no building the size or shape of a
+     warehouse unless it IS one"): its halls and shops a size or two smaller than the south's, the herders' tents
+     smaller still; a hold's longhouse keeps its length */
+  const northFit = (n, s) => !northTown(P) ? n : Math.max(s === 'longhouse' ? 7 : 5, Math.round(n*(P.moving ? .5 : s === 'longhouse' ? .85 : .66)));
   const NT = northTown(P), COUNTRY = NT ? NT.country : region === 'deepweald' || P.style === 'weald' ? 'weald' : region === 'fells' ? 'alpine' : region === 'rimefields' || region === 'hoarfast' ? 'glacier' : region === 'skerry' ? 'snow' : snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : region === 'heartland' ? 'field' : 'wood', TREES = townFlora(COUNTRY);      /* (the new country's own, iq-m5-187) */      // the one nature table (src/world/rules.js), in 3D
   /* a tree of the place's kinds at (x, y) (h picks one): a broad one wants 2x2 off the streets, else a narrow kind */
   const tree = (x, y, where, h, onStreet) => { const L = TREES[where] || TREES.wild, k = L[(h >>> 0) % L.length], [w, hh2] = fpOf(k[0], k[1]);
@@ -355,8 +360,9 @@ export function* buildCitySteps(placeId, works){
   const building = (bx, by, w, h, svc, opts) => {
     opts = opts || {}; if (w < 4 || h < 4) return null;
     const wkind = opts.wk != null ? opts.wk : svc === 'home' && opts.poor ? 2 : kind === 'village' || kind === 'hold' ? 2 : 1;
-    const floor = opts.floor != null ? opts.floor : camp ? (snowy || ashy ? FK.sand : FK.grass) : {inn: FK.plank, tavern: FK.plank, home: FK.plank, smithy: FK.sand, forge: FK.sand, stables: FK.sand, mine: FK.sand, arms: FK.sand, longhouse: FK.plank, poorhouse: FK.plank, tradepost: FK.plank, bakery: FK.flag, tailor: FK.plank, armoury: FK.sand, store: FK.plank}[svc] ?? (NT && !/^(temple|shrine|cloister)$/.test(svc) ? FK.plank : FK.flag);      /* (a northern house's floor of boards, iq-m5-352) */
+    const floor = opts.floor != null ? opts.floor : P.moving ? FK.sand : camp ? (snowy || ashy ? FK.sand : FK.grass) : {inn: FK.plank, tavern: FK.plank, home: FK.plank, smithy: FK.sand, forge: FK.sand, stables: FK.sand, mine: FK.sand, arms: FK.sand, longhouse: FK.plank, poorhouse: FK.plank, tradepost: FK.plank, bakery: FK.flag, tailor: FK.plank, armoury: FK.sand, store: FK.plank}[svc] ?? (NT && !/^(temple|shrine|cloister)$/.test(svc) ? FK.plank : FK.flag);      /* (a northern house's floor of boards, iq-m5-352) */
     for (let y = by; y < by + h; y++) for (let x = bx; x < bx + w; x++){ const edge = x === bx || y === by || x === bx + w - 1 || y === by + h - 1;
+      if (P.moving){ const rx = x + .5 - (bx + w/2), ry = y + .5 - (by + h/2), out = Math.hypot(rx, ry) > Math.min(w, h)/2 - .3; open(x, y, FK.sand, true); used[at(x, y)] = out ? 1 : 0; block[at(x, y)] = out ? 1 : 0; continue; }      /* (a herders' round tent: no square walls, the ground running in to its felt, iq-m5-352) */
       if (edge) wall(x, y, wkind); else { open(x, y, floor, false); used[at(x, y)] = 0; block[at(x, y)] = 0; } }
     // doors: on each side that meets a street or a square (one for a home, two for a big hall), never at a corner
     const sides = [], want = opts.doors || (svc === 'home' || svc === 'store' ? 1 : 2);
@@ -785,7 +791,7 @@ export function* buildCitySteps(placeId, works){
   /* the north's swap (M6.7, iq-m5-352): last of all, so nothing the south's dressing adds after the layout stays */
   if (NT){
       const SWAP = {bench: NT.seat, stonebench: NT.seat, settle: NT.seat, planter: NT.country === 'coast' ? 'creels' : 'turfstack', pump: 'woodstack', barrow: 'turfstack', haywain: 'sledge', marketcart: 'sledge', handcart: NT.country === 'coast' ? 'creels' : 'furbale',
-        shrine: 'stavecross', lamppost: NT.lamp, fruittree: null, monument: null, pillory: null, coop: /tundra|glacier/.test(NT.country) ? 'kennel' : 'coop', windmill: null, buttercross: null};
+        shrine: 'stavecross', lamppost: NT.lamp, fruittree: null, monument: null, pillory: null, coop: /tundra|glacier/.test(NT.country) ? 'kennel' : 'coop', windmill: null, buttercross: null, ...(NT.swap || {})};
       for (let k = objs.length - 1; k >= 0; k--){ const o = objs[k]; if (!(o.type in SWAP)) continue; const to = SWAP[o.type];
         if (!to){ objs.splice(k, 1); for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++){ const i = at(x, y); if (i >= 0){ used[i] = 0; block[i] = 0; } } continue; }
         const rot = rotOfC(o.type, o.v), [fw, fh] = footOf(to, faced(0, rot)); if (fw !== o.w || fh !== o.h) continue; o.type = to; o.v = faced(lookOfC(o.v) & 3, rot); }
@@ -1353,7 +1359,7 @@ export function* buildCitySteps(placeId, works){
     // streets already laid (the main streets and squares) before the side streets cut the blocks, as it does the
     // temple's and the manors': near the heart of the place, a door on the street, the town laid out round them
     // (GATHER). The queue below places only those still wanted; the signature buildings beside them as before
-    const pre = {}, unmark = R => mark(R.x, R.y, R.w, R.h, 0); if (!village) for (const s of GATHER.pre){ if (!has(s) || NEED[s]) continue; const f0 = SVC[s][0], d0 = SVC[s][1], got = [];
+    const pre = {}, unmark = R => mark(R.x, R.y, R.w, R.h, 0); if (!village) for (const s of GATHER.pre){ if (!has(s) || NEED[s]) continue; const f0 = northFit(SVC[s][0], s), d0 = northFit(SVC[s][1], s), got = [];
       for (let k = 0; k < (MANY_[s] || 1); k++){ yield 'gather';
         // (never a one-cell slot beside a building or a plot already kept: the rule against slots, as slotty below)
         const slot0 = R => { const z = (x, y) => { const i = at(x, y); return i < 0 ? 9 : ZN[i]; }, gap = q => q === 0 || q === 3, bld0 = q => q === 2 || q === 4;
@@ -1486,7 +1492,7 @@ export function* buildCitySteps(placeId, works){
        stand (the second batch, iq-m5-047), so their boats go down to real water */
     { let bw = null, bd = 1e9; const c0 = kind === 'port' && near.harbour ? near.harbour : SQC; for (let i = 0; i < W*H; i++) if (tiles[i] === T.WATER){ const dd = Math.hypot(i % W - c0[0], ((i / W) | 0) - c0[1]); if (dd < bd){ bd = dd; bw = [i % W, (i / W) | 0]; } } near.wet = bw || near.water; }
     for (const s of queue){ yield 'service'; const rj = BUILDINGS[s] ? sigR : r;
-      if (BUILDINGS[s]) for (const k of ['tavern', 'inn', 'library']){ const tb = bld.find(q => q.svc === k); if (tb) near[k] = [tb.x + tb.w/2, tb.y + tb.h/2]; }      /* the tale room behind the tavern, the parlour by the inn */ const sp = SVC[s] || [6, 6, {r: [1, 2, 3, 3, 3]}], vs = village && ((SHOP_FIT[P.id] || {})[s] || VILLAGE_SVC[s]), f = vs ? vs[0] : sp[0], d = vs ? vs[1] : sp[1], want = QNEAR[s] ? Object.assign({}, sp[2], {near: QNEAR[s][0], k: QNEAR[s][1]}) : sp[2];
+      if (BUILDINGS[s]) for (const k of ['tavern', 'inn', 'library']){ const tb = bld.find(q => q.svc === k); if (tb) near[k] = [tb.x + tb.w/2, tb.y + tb.h/2]; }      /* the tale room behind the tavern, the parlour by the inn */ const sp = SVC[s] || [6, 6, {r: [1, 2, 3, 3, 3]}], vs = village && ((SHOP_FIT[P.id] || {})[s] || VILLAGE_SVC[s]), f = northFit(vs ? vs[0] : sp[0], s), d = northFit(vs ? vs[1] : sp[1], s), want = QNEAR[s] ? Object.assign({}, sp[2], {near: QNEAR[s][0], k: QNEAR[s][1]}) : sp[2];
       let best = null, dry = null; const wetS = /^(shipwrights|boathouse|lifeboathouse|smackhouse|customhouse|bellhut|driftstore|sluicehouse|icehut)$/.test(s);
       /* how far each cell is from water (counted once, from every water cell out): the boat-builders and boathouses
          take a plot within 12 cells of it when there is one */
@@ -1541,7 +1547,7 @@ export function* buildCitySteps(placeId, works){
     // then houses along every street front, the busiest streets first
     const all = runs().sort((a, b) => b.rank - a.rank || b.len - a.len);
     for (const R0 of all){ yield 'houses'; for (const R of subRuns(R0)){
-      let p = 0, end = -9; while (p < R.len){ if (p - end === 1) p++;      /* (never a one-cell slot after the last house: touching it, or two cells clear) */ if (p >= R.len) break; const cx = R.dx === 0 ? R.x + p : R.x, cy = R.dx === 0 ? R.y : R.y + p, z = zoneAt(cx, cy), Z = PLOT[z] || PLOT.mid;
+      let p = 0, end = -9; while (p < R.len){ if (p - end === 1) p++;      /* (never a one-cell slot after the last house: touching it, or two cells clear) */ if (p >= R.len) break; const cx = R.dx === 0 ? R.x + p : R.x, cy = R.dx === 0 ? R.y : R.y + p, z = zoneAt(cx, cy), Z = NT ? PLOT.north : PLOT[z] || PLOT.mid;
         let f = r.int(Z.f[0], Z.f[1]); if (R.len - p - f < Z.f[0] && R.len - p - f > 0) f = Math.min(R.len - p, Z.f[1] + 1);
         let B = null; for (let ff = Math.min(f, R.len - p); ff >= 4 && !B; ff--) for (let d = r.int(Z.d[0], Z.d[1]); d >= 4 && !B; d--) if (place(R, p, ff, d, 'home', z, r.int(Z.y[0], Z.y[1]))) { B = ff; }
         if (!B){ p++; continue; } p += B; end = p; if (r() < Z.gap) p += r.int(Z.gw[0], Z.gw[1]); } } }

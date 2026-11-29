@@ -225,7 +225,7 @@ export const PLACE_STYLE = {
   // Wolfskin Post: a trappers' stockade of logs under bark
   trapper: {wall: 'logs', base: 'stone', roofs: ['barkroof'], imp: {wall: 'logs', roof: 'barkroof'}, poor: {wall: 'bark', roof: 'barkroof'}, steep: 1.1},
   // Ambermouth: tall weatherboarded houses in ox-blood paint under silvered shingles, stone below
-  amber: {wall: 'clapboard', base: 'stone', roofs: ['shingle', 'shingle', 'slate'], imp: {wall: 'stone', roof: 'shingle'}, poor: {wall: 'bark', roof: 'barkroof'}, tall: 1, steep: 1.2},
+  amber: {wall: 'tarred', base: 'fellstone', roofs: ['shingle', 'turf', 'shingle'], imp: {wall: 'logs', roof: 'shingle'}, poor: {wall: 'bark', roof: 'barkroof'}, tall: 1, steep: 1.2},      // (tarred timber and logs on fell-stone, shingle and turf: the Deepweald's amber port, never the south's red boards or pale stone, iq-m5-352)
   // Driftholm: plank houses on the rafts, shingled
   raft: {wall: 'planks', base: 'planks', roofs: ['shingle', 'barkroof'], imp: {wall: 'clapboard', roof: 'shingle'}, poor: {wall: 'planks', roof: 'barkroof'}},
   // Honeyhallow: bark-clad houses among the boles, turf-roofed
