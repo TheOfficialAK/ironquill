@@ -782,6 +782,16 @@ export function* buildCitySteps(placeId, works){
   const LOWT = /^(fence|paling|hedge|wall_lo|wall_post|grave|flowerbed)$/;
   for (const o of objs) if (LOWT.test(o.type) && !o.in && o.w === 1 && o.h === 1){ let ok = true;
     for (const [dx, dy] of [[-1, 0], [0, -1], [-1, -1], [1, -1], [-1, 1]]){ const j = at(o.x + dx, o.y + dy); if (j >= 0 && street[j] && tiles[j] === T.FLOOR && !block[j]) ok = false; } o.low = ok; }
+  /* the north's swap (M6.7, iq-m5-352): last of all, so nothing the south's dressing adds after the layout stays */
+  if (NT){
+      const SWAP = {bench: NT.seat, stonebench: NT.seat, settle: NT.seat, planter: NT.country === 'coast' ? 'creels' : 'turfstack', pump: 'woodstack', barrow: 'turfstack', haywain: 'sledge', marketcart: 'sledge', handcart: NT.country === 'coast' ? 'creels' : 'furbale',
+        shrine: 'stavecross', lamppost: NT.lamp, fruittree: null, monument: null, pillory: null, coop: /tundra|glacier/.test(NT.country) ? 'kennel' : 'coop', windmill: null, buttercross: null};
+      for (let k = objs.length - 1; k >= 0; k--){ const o = objs[k]; if (!(o.type in SWAP)) continue; const to = SWAP[o.type];
+        if (!to){ objs.splice(k, 1); for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++){ const i = at(x, y); if (i >= 0){ used[i] = 0; block[i] = 0; } } continue; }
+        const rot = rotOfC(o.type, o.v), [fw, fh] = footOf(to, faced(0, rot)); if (fw !== o.w || fh !== o.h) continue; o.type = to; o.v = faced(lookOfC(o.v) & 3, rot); }
+      const SOUTH_TREE = new Set(['f_tree', 'f_tree2', 'f_autumn', 'f_autumn2', 'f_sapling', 'f_bush_flower', 'f_flowers', 'f_bush_berry']);
+      for (const q of props) if (SOUTH_TREE.has(q.type)) q.type = NT.bare ? (NT.country === 'shatter' ? 'f_rocks' : 'f_rock_snow') : /flower|berry/.test(q.type) ? 'f_tallgrass' : 'f_pine';      /* (no oak or apple on the tundra, iq-m5-352) */
+      for (let k = props.length - 1; k >= 0; k--){ const q = props[k]; if (q.type === 'f_lamp' || q.type === 'f_planter' || q.type === 'f_lectern'){ props.splice(k, 1); const i = at(Math.floor(q.x), Math.floor(q.y)); if (i >= 0) used[i] = 0; } } }
   const d = {W, H, tiles, block, props, deco, decals, sky, fk, wk, traps: [], gates: [], rooms: Object.values(rooms), lastFloor: false, low: objs.filter(o => !o.in), objs};      // (the low ones drawn there, every outdoor one's shadow; objs: the grass is shaded under the trees, view/ground.js)
   if (roundInfo) d.plaza = {x: roundInfo.c[0], y: roundInfo.c[1], R: roundInfo.R};
   /* the waterside (iq-m5-195, the lushness pass: depth at every water's edge): the faces of what is built at the water
@@ -1774,14 +1784,7 @@ export function* buildCitySteps(placeId, works){
     if (NT && !objs.some(o => o.type === NT.centre[0])){ const c = market ? [market.x + Math.floor(market.w/2) - 1, market.y + Math.floor(market.h/2) - 1] : [Math.floor((x0 + x1)/2), Math.floor((y0 + y1)/2)];      /* (a village with no room for its green: its centrepiece where its ways meet) */
       for (let R = 2; R <= 9 && !PL.near(NT.centre[0], c[0], c[1], NT.centre[1], null, R); R += 2); }
     if (NT){ northOwn(NT, {W, H, at, tiles, street, used, ZN, T, market, gates, core: [x0, y0, x1, y1], hash: (...a) => hashSeed('nt', P.id, ...a), near: (m, x, y, v, R) => nearPut(m, x, y, v, null, R + 1)});
-      const SWAP = {bench: NT.seat, stonebench: NT.seat, settle: NT.seat, planter: NT.country === 'coast' ? 'creels' : 'turfstack', pump: 'woodstack', barrow: 'turfstack', haywain: 'sledge', marketcart: 'sledge', handcart: NT.country === 'coast' ? 'creels' : 'furbale',
-        shrine: 'stavecross', lamppost: NT.lamp, fruittree: null, monument: null, pillory: null, coop: /tundra|glacier/.test(NT.country) ? 'kennel' : 'coop', windmill: null, buttercross: null};
-      for (let k = objs.length - 1; k >= 0; k--){ const o = objs[k]; if (!(o.type in SWAP)) continue; const to = SWAP[o.type];
-        if (!to){ objs.splice(k, 1); for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++){ const i = at(x, y); if (i >= 0){ used[i] = 0; block[i] = 0; } } continue; }
-        const rot = rotOfC(o.type, o.v), [fw, fh] = footOf(to, faced(0, rot)); if (fw !== o.w || fh !== o.h) continue; o.type = to; o.v = faced(lookOfC(o.v) & 3, rot); }
-      const SOUTH_TREE = new Set(['f_tree', 'f_tree2', 'f_autumn', 'f_autumn2', 'f_sapling', 'f_bush_flower', 'f_flowers', 'f_bush_berry']);
-      for (const q of props) if (SOUTH_TREE.has(q.type)) q.type = NT.bare ? (NT.country === 'shatter' ? 'f_rocks' : 'f_rock_snow') : /flower|berry/.test(q.type) ? 'f_tallgrass' : 'f_pine';      /* (no oak or apple on the tundra, iq-m5-352) */
-      for (let k = props.length - 1; k >= 0; k--){ const q = props[k]; if (q.type === 'f_lamp' || q.type === 'f_planter' || q.type === 'f_lectern'){ props.splice(k, 1); const i = at(Math.floor(q.x), Math.floor(q.y)); if (i >= 0) used[i] = 0; } } }
+    }
     /* a northern village's green (M6.7): its centrepiece and what stands round it, from view/northtown.js */
     function northGreen(g){ const cx = g.x + Math.floor(g.w/2) - 1, cy = g.y + Math.floor(g.h/2) - 1;
       PL.within({centre: [cx + 1, cy + 1], tag: 'green'}, () => { nearPut(NT.centre[0], cx, cy, NT.centre[1], null, 2);

@@ -35,6 +35,36 @@ and the new monster families come later. Not merged, not deployed, APP_VERSION n
 - **Checks**: `tools/police/north352.mjs` (data, sim, a canary) registered; `tools/northshots352.cjs` (shots in
   `docs/shots/north352/`); `tools/northlife352.mjs` (the places' own things' share of a stay).
 
+## The second pass (29 Nov, the coordinator: "not yet at the standard the user signed off")
+- **The north's own props** (`src/view/northprops.js`, registered into `view/propart.js`): thirty 3D models in their
+  facings and to scale (whale jawbone arch, whale ribs, try-works, flensing deck, stockfish rack, upturned boat, rune
+  stone, valley horn, sledge, fur bales, herders' tent, snow wall, ice carvings, log hives, raft logs, glass oven,
+  star-glass, the star-stone, claim stakes, sluice box, whale-oil lamp, fire basket, eagle perch, hay fence, turf
+  stack, long fire, ice-road pole, moot post, armillary, hide stall, stave post); catalogue, scale, uses;
+  `tools/northprops352.mjs` (footprints and heights), `tools/northpropsheet352.cjs` (a contact sheet).
+- **Each town laid out its own way** (`src/view/northtown.js`, hooks in `view/citymap.js`): its square's or green's
+  centrepiece and what stands round it, its ground (boards, packed earth, flags, turf), hide stalls and sledges, the
+  north's lamps or none, log seats, hay meadows with drying fences (none on the ice or the grit), the country's own
+  growth (new `coast`, `tundra`, `shatter` in `src/world/rules.js NATURE`), each place's own things set about its
+  square, lanes, yards, gates and shore; the south's square furniture swapped out at the end of the build; no round
+  market; the ground recoloured by country (`view/ground.js northTone`); inner walls of their own
+  (`view/wallart.js NORTH_WALL`) and board floors.
+- **Buildings** (`view/buildart.js NORTH_FORM`, new places only): low longhouses under long steep roofs, few small
+  windows, carved gable horns on stave and hold halls, stone smoke-stacks without pots, no pale ashlar; sod roofs drawn
+  as turf; Hearthwain's sledge-houses and great tents of felt.
+- **People** (`tools/art/north352.py`, appended to the atlas by `tools/art/append352.py` with nothing moved): 17
+  northern townsfolk front and back (wool, fur collars and caps, hoods, oilskins, a herder, a trapper, the hold's
+  guard); every walker in a northern place drawn in them (`view/folklook.js northLook`).
+- **The realm map's north raised** (`view/realmmap.js`, `view/northart.js`): the Shatter's mesas, plates, craters
+  with star-glass clusters, spires, scree and rust-brush in clusters by noise; nunataks and pressure ridges on the ice
+  sheet; sea stacks on the Skerry Coast; sled runs' twin tracks; the ice road's spruce poles in winter; rope bridges
+  sagging over the high north's gorges (`world/crossings.js`, `realmart.js span`); places as low longhouses behind
+  palisades (no stone curtain walls), herders' tents round Hearthwain and the trappers' post, each place's mark.
+- **Set pieces** (`src/view/townstage4.js`, `sim/happen.js`, `sim/life.js SIG_PIECE`): all 26 signatures staged in
+  their towns (crowds round their props, work with tools swinging, quiet ones with a lamp); `tools/northpieces352.cjs`.
+- **Checks**: `tools/police/north352.mjs data` now also holds every place laid out its own way (its centrepiece and
+  own things present, none of the south's square furniture), the props fit, the people drawn, every signature staged.
+
 ## Checks run
 - `tools/police/north352.mjs` data, sim and its canary: clean (368 older journeys compared with the north open and shut,
   none moved; all twenty-six places' own things taken up; the canary caught).

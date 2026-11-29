@@ -47,6 +47,19 @@ export async function data(){
   if (!HB.HANDBOOK.some(p => p.id === 'north')) out.push(F('error', 'north', 'The handbook has no page on the north.', 'src/view/handbook.js'));
   for (const k of ['northOpen', 'northPasses', 'northSleds', 'northCold', 'northIce', 'northMoving', 'northBlight']){ const t = TI.tipOf(k); if (!t || !t.how) out.push(F('error', 'north', `The tip ${k} is missing or has no HOW.`, 'src/view/placetips.js')); }
   { const NTp = NT.NORTH_TOPICS, n = NTp.reduce((a, t) => a + ['say', 'ex', 'folk', 'keeper'].reduce((b, k) => b + ((t[k] || []).length), 0), 0); out.push(F('info', 'north', `The north's talk: ${NTp.length} situations, ${n} lines and exchanges.`, 'src/sim/northtalk.js')); }
+  /* the second pass (the coordinator's, 29 Nov): every place laid out its own way, its people in the north's dress, its
+     set piece staged, its props built and to scale, and the south's square furniture nowhere in it */
+  { const TW = await imp('src/view/northtown.js'), ST = await imp('src/view/townstage4.js'), NPR = await imp('tools/northprops352.mjs'), MT = await imp('src/gfx/atlas-meta.js'), CM = await imp('src/view/citymap.js'), CA = await imp('src/world/catalogue.js');
+    for (const f of NPR.propFaults().out) out.push(F('error', 'north', `A northern prop: ${f}.`, 'src/view/northprops.js'));
+    for (const k of ['tf_n_man_a', 'tf_n_woman_a', 'tf_n_guard', 'tf_n_fisher', 'tf_n_trapper', 'tf_n_herder', 'tf_n_child_a', 'tf_n_man_a_bk']) if (!MT.META[k]) out.push(F('error', 'north', `The north's people are not drawn (${k}).`, 'assets/atlas.png'));
+    for (const S of NP.NORTH_SIGS) if (!ST.NORTH_STAGE[S.act]) out.push(F('error', 'north', `${S.name} is not staged in its town.`, 'src/view/townstage4.js'));
+    const SOUTH = ['fountain', 'fountain_grand', 'buttercross', 'pillory', 'gallows', 'monument', 'marketcart', 'planter', 'fruittree', 'windmill', 'bench', 'stonebench'];
+    for (const p of P){ const at = `src/view/northtown.js (${p.id})`, T0 = TW.NORTH_TOWN[p.id]; if (!T0){ out.push(F('error', 'north', `${p.name} is laid out as a southern town.`, at)); continue; }
+      for (const [m] of [T0.centre, ...(T0.ring || []), ...(T0.own || [])]) if (!CA.CATALOGUE[m]) out.push(F('error', 'north', `${p.name} wants ${m}, which the World Builder does not have.`, at));
+      let L; try { L = CM.buildCity(p.id); } catch (e){ out.push(F('error', 'north', `${p.name} cannot be laid out: ${e.message}`, at)); continue; }
+      const types = new Set(L.d.objs.map(o => o.type)); if (!types.has(T0.centre[0])) out.push(F('error', 'north', `${p.name}'s centrepiece (${T0.centre[0]}) is not in it.`, at));
+      for (const m of SOUTH) if (types.has(m)) out.push(F('error', 'north', `${p.name} has the south's ${m} in it.`, at));
+      const own = (T0.own || []).filter(([m]) => types.has(m)).length; if (own < Math.min(2, (T0.own || []).length)) out.push(F('error', 'north', `${p.name} has too few of its own things set out.`, at)); } }
   return out; }
 
 /* a guild at a rank in a month, the north listed as the day lists it */
