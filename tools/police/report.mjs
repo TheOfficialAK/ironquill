@@ -6,7 +6,7 @@ import { ROOT } from './lib.mjs';
 
 /* each layer's budget in seconds a check (quick and smoke runs; full runs get three times as long); BUDGET_OF overrides */
 export const BUDGET = {static: 15, data: 30, world: 60, sim: 150, live: 240, advise: 300, tools: 1800, canary: 30};
-export const BUDGET_OF = {'static:every file parses': 30, 'tools:release checks': 3600, 'advise:the long road': 1800, 'advise:the Treasury on the long road': 1800, 'advise:relics on the long road': 1800, 'live:nobody left behind': 900, 'live:through the door it opened (iq-m5-336h)': 900, 'live:a room at hand finished (iq-m5-336l)': 900};      /* (every grade's contracts and the grand pass: 25 to 50 minutes on a busy machine, iq-m5-333) */
+export const BUDGET_OF = {'static:every file parses': 30, 'data:the route line laid on its road: no loops, no shortcut, every kind of journey (iq-m5-333)': 120, 'tools:release checks': 3600, 'advise:the long road': 1800, 'advise:the Treasury on the long road': 1800, 'advise:relics on the long road': 1800, 'live:nobody left behind': 900, 'live:through the door it opened (iq-m5-336h)': 900, 'live:a room at hand finished (iq-m5-336l)': 900};      /* (every grade's contracts and the grand pass: 25 to 50 minutes on a busy machine, iq-m5-333) */
 export const budgetOf = (r, full) => (BUDGET_OF[r.check] || BUDGET[r.layer] || 120)*(full ? 3 : 1);
 const SEV_ORDER = ['error', 'warn', 'info', 'idea'];
 export function report(all, ran, K, o = {}){
