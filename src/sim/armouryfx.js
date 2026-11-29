@@ -27,12 +27,12 @@ export function armDeal(run, h, tgt, kind, dmg, crit, A){
   if (!h || !tgt || tgt.team !== 1) return {dmg, crit};
   const pk = h.pwK || {}; let k = 0;
   if (pk.killCrit && h.armKill){ h.armKill = false; crit = true; k += pk.killCrit; A.fire(h, 'killCrit', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
-  if (pk.wetDmg && A.wet()) k += pk.wetDmg;
+  if (pk.wetDmg && A.wet()){ k += pk.wetDmg; A.fire(h, 'wetDmg', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
   if (pk.openHit && tgt.hp >= tgt.maxHp){ k += pk.openHit; if (tgt.target !== h.id && tgt.target !== h) crit = true; A.fire(h, 'openHit', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
   const nc = condsOf(run);
   if (pk.condOpen && nc && tgt.hp >= tgt.maxHp){ k += pk.condOpen; crit = true; A.fire(h, 'condOpen', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
-  if (pk.condDmg && nc) k += pk.condDmg*nc;
-  if (pk.turned && nc) k += pk.turned*nc;
+  if (pk.condDmg && nc){ k += pk.condDmg*nc; A.fire(h, 'condDmg', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
+  if (pk.turned && nc){ k += pk.turned*nc; A.fire(h, 'turned', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
   if (pk.between && run.fightNo && h.armStep !== run.fightNo && (kind === 'melee' || kind === 'shot')){ h.armStep = run.fightNo; crit = true; k += pk.between; A.fire(h, 'between', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
   if (pk.vsGuild && armsOf(h) != null && rivalId(run) === armsOf(h)) k += pk.vsGuild;      // a rival guild's own arms, against that guild (G13)
   // the south's uniques (G12, G13)

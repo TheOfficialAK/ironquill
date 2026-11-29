@@ -71,3 +71,34 @@ export async function sim(){
 
 /* the canary: a power kind nobody plays must be caught */
 export function canary(){ return unplayed({noSuchKind353: 'a made-up set'}, read('src/sim/armouryfx.js')).length === 1; }
+
+/* live: every new set worn whole, and every southern unique carried, in real contracts at the set's own grade; each power
+   seen going off at least once (a warning when one never does: some want a kill, a hurt ally or a condition on the floor) */
+export async function live(){
+  const out = [], Run = await imp('src/sim/run.js'), I = await imp('src/sim/items.js'), D = await imp('src/sim/setdata.js'), U = await imp('src/sim/uniquedata.js'), Rg = await imp('src/sim/rng.js'), TY = await imp('src/sim/types.js'), H = await imp('src/sim/heat.js');
+  const { realOpts, gradeSites } = await imp('tools/realopts.mjs');
+  const OLD = ['oath', 'fen', 'cinder', 'rime', 'dawn', 'way'], CUT = {knight: 'plate', paladin: 'plate', berserker: 'leather', ranger: 'leather', rogue: 'leather', mage: 'cloth', warlock: 'cloth', cleric: 'cloth', bard: 'cloth'};
+  const MIX = ['paladin', 'ranger', 'mage', 'cleric'], fired = {}; let tries = 0;
+  const play = (gr, seed, party, heroes) => { const site = gradeSites(gr)[seed % 2] || gradeSites(gr)[0], NF = 2;
+    const heat = {n: 2, mods: H.drawMods(H.heatPool(gr, [], NF), 2, NF, [], seed, site.id)};
+    const run = Run.newRun(Object.assign({seed, party, guild: {heroes, bonds: {}}}, realOpts(site, seed, 5), {floors: NF, heat})); tries++;
+    while (!run.result && run.t < 5000){ run.events.length = 0; Run.step(run); for (const e of run.events) if (e.type === 'power') fired[e.pid] = (fired[e.pid] || 0) + 1; } };
+  const sets = D.SET_IDS.filter(id => !OLD.includes(id) && D.SETS[id].src !== 'beast');
+  sets.forEach((id, k) => { const S = D.SETS[id], gr = (S.grades || [5])[0], home = S.type ? TY.TYPES[S.type].home : MIX, lv = gradeSites(gr)[0].level, r = Rg.rng(Rg.hashSeed('ar353', id)), heroes = {}, party = [];
+    for (let i = 0; i < 4; i++){ const c = home[i % home.length], name = ['Ash', 'Bree', 'Cole', 'Dara'][i], gear = I.starterKit(r, c, lv);
+      S.pieces.forEach((q, p) => { const it = I.makeSetPiece(r, lv, 0, id, p, CUT[c]); gear[I.slotFor({gear}, it)] = it; }); heroes[name] = {gear}; party.push({name, cls: c, lv}); }
+    play(gr, 3530 + k, party, heroes); });
+  // the uniques: four heroes of mixed callings, each carrying a unique they can use, until every one has been carried
+  const left = U.UQ_IDS.slice(), CL = ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard'];
+  for (let k = 0; left.length && k < 40; k++){ const gr = 5, lv = gradeSites(gr)[0].level, r = Rg.rng(Rg.hashSeed('ar353u', k)), heroes = {}, party = [];
+    for (let i = 0; i < 4 && left.length; i++){ const id = left[0], Q = U.UNIQUES[id], mk = c0 => { const tries = Q[5] ? (['helm', 'chest', 'gloves', 'boots'].includes(Q[5]) ? ['plate', 'leather', 'cloth'].map(k => [Q[5], k]) : [[Q[5], Q[5]]]) : [['weapon', Q[1]], ['offhand', Q[1]]];
+        const [slot, kind] = tries.find(([sl, kd]) => I.canUse(c0, {slot: sl, kind: kd, power: 0})) || tries[0];
+        return {slot, kind, rar: 'leg', name: Q[0], power: I.itemPower(lv, 0, 'leg', r), affixes: [], unique: id, base: Q[3] || undefined, pw: {id: 'u_' + id, v: Q[6][1]}}; };
+      const pref = ['lowHeal', 'glow', 'mend', 'ward'].includes(Q[6][0]) ? ['cleric', 'bard'] : [], c = pref.concat(CL).find(c0 => I.canUse(c0, mk(c0), lv) && !party.some(p => p.cls === c0)) || CL.find(c0 => I.canUse(c0, mk(c0), lv)), it = c && mk(c); if (!c){ left.shift(); out.push(F('warn', A, `${Q[0]} fits no calling.`, 'src/sim/uniquedata.js')); continue; }
+      left.shift(); const name = ['Ash', 'Bree', 'Cole', 'Dara'][i], gear = I.starterKit(r, c, lv); gear[I.slotFor({gear}, it)] = it; heroes[name] = {gear}; party.push({name, cls: c, lv}); }
+    if (party.length) play(gr, 3600 + k, party, heroes); }
+  const want = sets.map(id => D.SETS[id].power).concat(U.UQ_IDS.map(id => 'u_' + id)), quiet = want.filter(k => !fired[k]);
+  if (quiet.length) out.push(F('warn', A, `Powers that never went off in ${tries} contracts: ${quiet.join(', ')} (some want a kill, a hurt ally, a trap or a condition).`, 'src/sim/armouryfx.js'));
+  out.push(F('info', A, `${tries} contracts with the new sets worn and the southern uniques carried: ${want.length - quiet.length} of ${want.length} powers went off.`, 'src/sim/armouryfx.js'));
+  return out;
+}

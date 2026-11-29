@@ -10,8 +10,16 @@ Branch `work-353c-armoury`, from `rel/iq-m5-343`. Kept current as the build goes
 - **Set powers** on the fight's hooks (`src/sim/armouryfx.js`: armDeal, armTake, armKill, armCast, armTrap, armStep; no dice of their own).
 - **G12, G13 uniques** (`src/sim/uniquedata.js`): 15 for the bases that had none, 10 regional seconds (two a region, by the piece's hash in a dungeon of that region), 8 armour, 6 jewellery; their powers kept on POWERS but not enumerable (`u_<id>`), played by the same hooks (kiteShot, shove, tollbreak, returnFirst, toll, mireShot, frostBite, scorch, and the existing kinds).
 
+- **G13 rival guilds' arms** (`src/sim/rivalarms.js`): the six great guilds' own piece, won in half the raids on their halls, ridden back for in a raid on ours; a power only against that guild.
+- **G14 named epics** (`src/sim/renowned.js` NAMED, `src/sim/renownplay.js`): 20 masters' own pieces in place of the master's drop (likeliest on a first clear) and 10 won by deeds (the Lists, the Anvil Trial, the fair, the regatta, the Long Hunt, the Games, the auction), each once.
+- **G15 masterworks**: 18, ten on the stands of the great towns' shops (bought in person), all now and then in place of an epic find in their region.
+- **G18 makes and bases**: five regional makes (`src/sim/makes.js`, drawn by `view/namelook.js`), 17 new bases (`sim/bases.js`), their art.
+- **Art** (`tools/art/armoury353.py`, from south 12 to 15 and x_items): 3,200 sprites laid in the right half of an atlas made 1024 wide (nothing moved; other sessions append at x 512 or more); every ancestral weapon gilded (268 re-laid). Contact sheets `docs/shots/armoury353/`.
+- **The card, tips, handbook, talk**: the card's renowned block (maker, quirk, look); 101 tips with a HOW (`src/sim/armourytips.js`); handbook pages `named`, `beastcraft`; talk `renowned_piece`, `beast_forge`, `set_found` (FEATURES `iq-m5-353`, private); the forge's BEASTCRAFT on the MAKE tab; the name registry's `named epic` and `masterwork` tables.
+- **Checks**: `tools/police/armoury353.mjs` (data: every power played, art, tips, beast parts, names; sim: replace never add) and its canary; `tools/police/sets217.mjs` generalised for sets of three, four and five.
+
 ## Still to do
-G13 rival guilds' arms; G14 named epics; G15 masterworks; G18 makes and bases; art (`tools/art/armoury353.py`, ancestral weapons gold); card, tips, handbook, talk; name registry; checks; balance.
+Balance measure (rough), preflight.
 
 ## Adapted from the design (to raise with the user)
 - Saltwatch's Breakwater: "less from a master's or lieutenant's blows" (the fight has no general shove on heroes to shrug off).

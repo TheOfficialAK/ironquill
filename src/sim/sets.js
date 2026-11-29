@@ -292,14 +292,14 @@ export const setTips = () => Object.assign({
     how: 'Another set\'s two pieces still give their stats beside it. Sets never take the weapon or the off hand.', page: 'sets'},
   setQuest: {title: 'A set\'s quest', what: 'One dungeon in each set\'s home keeps what is left of it.', forWhat: 'Clearing it again and again is the sure way to finish the set: a piece always comes in the end.',
     how: 'In the quest book once a piece is found or the Company nears its level, open until every Company hero of the set\'s type has it whole. Each dry clear makes the next likelier. PURSUE NOW sends the Company.'}
-}, Object.fromEntries(SET_IDS.map(id => [`iset:${id}`, {title: SETS[id].name, what: SETS[id].tale, forWhat: `Two pieces: ${twoWords(id)}. ${SETS[id].steps ? 'Three, four and five' : 'All ' + ({3: 'three', 4: 'four', 5: 'five'})[SETS[id].pieces.length]}: ${fourWords(id)}${SETS[id].steps ? ' (half of it at three, all of it at four, more at five)' : ''}`,
+}, Object.fromEntries(SET_IDS.map(id => [`iset:${id}`, {title: SETS[id].name, what: SETS[id].tale, forWhat: `Two pieces: ${twoWords(id)}. ${SETS[id].steps ? 'Three, four and five' : 'All ' + ({3: 'three', 4: 'four', 5: 'five'})[SETS[id].pieces.length]}: ${fourWords(id)}${SETS[id].steps ? ' (half of it at three, all of it at four, more at five).' : ''}`,
   how: `${wornBy(id)} ${whereFrom(id)}`}])));
 /* where a set comes from, in words (the tips; iq-m5-353 for the sets that are not a region's) */
 function whereFrom(id){ const T = SETS[id], q = (siteById(T.quest) || {}).name, gw = T.grades ? `Grade ${['', 'I', 'II', 'III', 'IV', 'V'][T.grades[0]]} to ${['', 'I', 'II', 'III', 'IV', 'V'][T.grades[1]]}` : 'Grade V and harder';
-  if (T.src === 'rift') return 'Its pieces come only out of the Hollow Rifts: now and then a Rift\'s sure piece is one of them, more often in the themed season that leans to it. It comes round again every year.';
+  if (T.src === 'rift') return 'Only from the Hollow Rifts: now and then a Rift\'s sure piece is one, likelier in the themed season that leans to it.';
   if (T.src === 'rifthard') return `Its pieces come only out of the hardest Hollow Rifts, from rank ${T.rank}: now and then one is the Rift's sure piece.`;
   if (T.src === 'beast') return 'Made, never dropped: when the guild takes part in a great beast\'s kill, the Company brings home a part of it, and the forge makes the piece from it (THE FORGE, MAKE, BEASTCRAFT).';
   if (T.src === 'any') return `Any master of a ${gw} dungeon may leave a piece now and then, from rank ${T.rank}, and its quest is at ${q || 'one of them'}.`;
-  return `${T.region ? `Masters of its home region's ${gw} dungeons drop its pieces now and then` : `Its pieces turn up in any ${gw} dungeon, rarely`}${T.rank ? `, from rank ${T.rank}` : ''}, and its quest is at ${q || 'one of them'}.`; }
+  return `${T.region ? `Its home region's ${gw} masters drop its pieces now and then` : `Its pieces turn up in any ${gw} dungeon, rarely`}${T.rank ? `, from rank ${T.rank}` : ''}, and its quest is at ${q || 'one of them'}.`; }
 
 SETHOOK.beastPart = beastPart; SETHOOK.riftSetPiece = riftSetPiece;      /* (iq-m5-353: sim/beasts.js and sim/rifts.js call through these) */

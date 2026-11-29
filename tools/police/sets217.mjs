@@ -60,7 +60,7 @@ export async function sim(){
   const fresh = () => { const g = G.newGuild(); g.realm = g.realm || {}; g.realm.feed = g.realm.feed || []; return g; };
   // bad-luck protection: the quest's runs, dry run after dry run, until a piece comes; never past the sure run
   let worst = 0, total = 0, n = 0;
-  for (const id of D.SET_IDS){ const site = R.siteById(D.SETS[id].quest);
+  for (const id of D.SET_IDS){ const site = R.siteById(D.SETS[id].quest); if (!site) continue;      /* (the beast and Rift sets have no quest, iq-m5-353) */
     for (let trial = 0; trial < 40; trial++){ const g = fresh(); S.openQuest(g, id, 'heard'); let runs = 0, got = null;
       while (!got && runs < 20){ const seed = Rg.hashSeed('q', id, trial, runs), plan = S.planSet(g, site, seed, true); runs++;
         const run = {ropts: {setQuest: S.questSetAt(g, site.id), setDrop: plan}, items: [], result: {}};
