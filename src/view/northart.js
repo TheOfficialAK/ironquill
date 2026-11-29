@@ -114,3 +114,99 @@ export function shieling(v, snow){
     if (!snow){ poly(g, [[14, ay + 1], [17, ay + 1], [16.5, ay - 4], [14.5, ay - 4]], '#c4a652'); px(g, 15, ay - 5, '#dcc46c'); }      // the hay rick
     outline(c, OUT); return S(c, ax, ay); });
 }
+/* the second pass (iq-m5-352, the coordinator: "a flat red field with one crystal shard sprite repeated as stickers ...
+   little relief, no clustering, no variety, places as plain house clusters"): formations of several kinds and sizes, and
+   the places' own forms on the map. Each lit from the upper left in bands, outlined, its contact shadow at its foot.
+   - mesa: a butte of the red rock in strata, its lit face pale, its far face dark, scree fanned at its foot
+   - spire: a great star-glass spire thrown up by an old fall, taller than a house, its facets catching the light
+   - scrub: the Shatter's hardy rust-brush and grey thorn, low and clumped
+   - scree: a fan of broken red stone and glass at a slope's foot
+   - nunatak: a black rock peak standing out of the ice sheet, snow in its ledges
+   - pressure: a pressure ridge of the ice, blocks heaved up along a line
+   - seastack: a stack of the Skerry Coast standing in the sea, birds' white on its ledges, surf at its foot
+   - stake: one stake of a palisade, its point sharpened (boomtown's raw planks paler)
+   - lavvu: a herder's tent of hides on its poles, smoke from its top
+   - placeMark: a northern place's mark by its square (whale jawbones, the long fire, the steaming pools, the star-stone,
+     a rune stone, a glass oven, sleds, a log stack, an ice carving)
+   - sledrun / icepost: the sled runs' twin tracks are painted (realmmap.js); their poles, and the ice road's spruce poles */
+export function mesa(v, size = 1){
+  return memo(`mesa${v}|${size}`, () => { const r = rnd(v*977 + size*61), W = 26 + size*14, H = 18 + size*12, c = cv(W, H), g = c.getContext('2d'), ax = Math.floor(W/2), ay = H - 5, P = NPAL.red;
+    foot(g, ax, ay + 1, W*.42, 3);
+    const tw = W*(.26 + r()*.08), th = H*(.55 + r()*.2), bw = W*.42, skew = (r() - .5)*4;
+    const L = [[ax - bw, ay], [ax - tw + skew, ay - th], [ax + skew, ay - th - 2], [ax, ay + 2]], Rr = [[ax, ay + 2], [ax + skew, ay - th - 2], [ax + tw + skew, ay - th], [ax + bw, ay]];
+    poly(g, L, P[4]); poly(g, Rr, P[2]);
+    poly(g, [[ax - tw + skew, ay - th], [ax + skew, ay - th - 2], [ax + tw + skew, ay - th], [ax + skew, ay - th + 3]], P[5]);      // the flat top, catching the sky
+    for (let k = 1; k < 5 + size; k++){ const y = ay - th*k/(5 + size); for (let x = Math.ceil(ax - bw + (bw - tw)*k/(5 + size)); x < ax + bw - (bw - tw)*k/(5 + size); x++) if (r() < .8) px(g, x + skew*k/(5 + size), y + (x > ax ? 1 : 0), x > ax ? P[1] : (k & 1 ? P[3] : NPAL.fused[3])); }      // the strata
+    for (let k = 0; k < 10 + size*6; k++){ const x = ax + (r() - .5)*W*.95, y = ay + 1 + r()*3; px(g, x, y, P[r() < .5 ? 2 : 3]); }      // scree
+    outline(c, '#1e0c0e'); return S(c, ax, ay); });
+}
+export function spire(v){
+  return memo(`spire${v}`, () => { const r = rnd(v*331 + 77), W = 20, H = 34, c = cv(W, H), g = c.getContext('2d'), ax = 10, ay = H - 4, P = NPAL.glass; foot(g, ax, ay, 7, 2);
+    const parts = [[0, 26, 3.2, -.2], [-4, 14, 2.2, -.5], [4, 17, 2, .45], [-2, 9, 1.4, -.8], [6, 8, 1.3, .9]];
+    for (const [dx, h, w, lean] of parts){ const x = ax + dx, tip = [x + lean*h*.3, ay - h]; poly(g, [[x - w, ay], [x, ay + 1], tip], P[3]); poly(g, [[x, ay + 1], [x + w, ay], tip], P[1]);
+      for (let k = 0; k < h; k++){ const t = k/h; px(g, x - w*(1 - t)*.5 + (tip[0] - x)*t, ay - h*t, t > .8 ? P[5] : P[4]); } }
+    for (let k = 0; k < 8; k++) px(g, ax + (r() - .5)*14, ay + r()*2, NPAL.red[r() < .5 ? 2 : 4]);
+    outline(c, '#0e1a24'); return S(c, ax, ay); });
+}
+export function scrub(v){
+  return memo(`scrub${v}`, () => { const r = rnd(v*41 + 13), c = cv(10, 7), g = c.getContext('2d'), ax = 5, ay = 5; foot(g, ax, ay, 3, 1);
+    const C = r() < .5 ? ['#5a3a2a', '#7a4e34', '#9a6a44'] : ['#4a4a3a', '#6a6a52', '#8a8a6a'];
+    for (let k = 0; k < 9; k++){ const x = ax + Math.round((r() - .5)*7), h = 1 + Math.floor(r()*3); for (let i = 0; i < h; i++) px(g, x, ay - i, C[i === h - 1 ? 2 : i ? 1 : 0]); }
+    return S(c, ax, ay); });
+}
+export function scree(v){
+  return memo(`scree${v}`, () => { const r = rnd(v*83 + 19), W = 18, c = cv(W, 8), g = c.getContext('2d'), ax = 9, ay = 4;
+    for (let k = 0; k < 40; k++){ const t = r(), x = ax + (r() - .5)*W*t, y = ay - 2 + t*4; px(g, x, y, r() < .12 ? NPAL.glass[3] : NPAL.red[r() < .5 ? 2 : 3]); }
+    return S(c, ax, ay); });
+}
+export function nunatak(v){
+  return memo(`nun${v}`, () => { const r = rnd(v*211 + 3), W = 28, H = 26, c = cv(W, H), g = c.getContext('2d'), ax = 14, ay = H - 5, P = NPAL.stone; foot(g, ax, ay, 11, 2);
+    const pk = [ax + (r() - .5)*6, 3 + r()*4]; poly(g, [[2, ay], pk, [ax, ay + 2]], P[2]); poly(g, [[ax, ay + 2], pk, [W - 2, ay - 1]], P[0]);
+    for (let k = 0; k < 14; k++){ const t = .2 + r()*.7, x = 2 + (pk[0] - 2)*t + r()*4, y = ay - (ay - pk[1])*t; px(g, x, y, NPAL.ice[5]); px(g, x + 1, y, NPAL.ice[4]); }      // snow in its ledges
+    for (let x = 0; x < W; x++) if (r() < .7) px(g, x, ay + (x > ax ? -1 : 0), NPAL.ice[4]);      // the ice lapping its foot
+    outline(c, '#141420'); return S(c, ax, ay); });
+}
+export function pressure(v){
+  return memo(`pres${v}`, () => { const r = rnd(v*67 + 23), W = 30, H = 10, c = cv(W, H), g = c.getContext('2d'), ax = 15, ay = 7, P = NPAL.ice;
+    for (let k = 0; k < 9; k++){ const x = 2 + k*3.2 + r(), h = 2 + r()*4; poly(g, [[x - 2, ay + 1 - k*.3], [x, ay - h - k*.3], [x + 2, ay - k*.3]], r() < .5 ? P[4] : P[3]); px(g, x - 1, ay - h + 1 - k*.3, P[5]); }
+    outline(c, '#2a4060'); return S(c, ax, ay); });
+}
+export function seastack(v){
+  return memo(`stack${v}`, () => { const r = rnd(v*149 + 31), W = 16, H = 26 + Math.floor(r()*8), c = cv(W, H), g = c.getContext('2d'), ax = 8, ay = H - 3, P = NPAL.stone;
+    const w = 4 + r()*2; poly(g, [[ax - w, ay], [ax - w + 1, 5], [ax, 3], [ax, ay + 1]], P[3]); poly(g, [[ax, ay + 1], [ax, 3], [ax + w - 1, 6], [ax + w, ay]], P[1]);
+    for (let k = 0; k < 6; k++){ const y = 8 + k*(ay - 10)/6; px(g, ax - w + 2 + (k & 1), y, '#f0ece4'); }      // the birds' ledges
+    poly(g, [[ax - w, 6], [ax, 2], [ax + w - 1, 6], [ax, 5]], '#5a6a3a');      // its grassy top
+    for (let x = 0; x < W; x++) if (r() < .6) px(g, x, ay + 1 + (r() < .3 ? 1 : 0), '#e8f2f8');      // surf at its foot
+    outline(c, '#141820'); return S(c, ax, ay); });
+}
+export function stake(v, raw){
+  return memo(`stake${v}|${raw ? 1 : 0}`, () => { const c = cv(4, 11), g = c.getContext('2d'), C = raw ? ['#a88a5e', '#c8a878', '#6e5634'] : ['#5a4430', '#7a5e40', '#3a2c1e'], h = 5 + (v % 3);
+    g.fillStyle = C[0]; g.fillRect(1, 10 - h, 1, h); g.fillStyle = C[1]; g.fillRect(2, 11 - h, 1, h - 1); px(g, 1, 9 - h, C[2]); px(g, 2, 9 - h, C[1]);
+    return S(c, 2, 10); });
+}
+export function lavvu(v){
+  return memo(`lavvu${v}`, () => { const r = rnd(v*91 + 5), c = cv(14, 17), g = c.getContext('2d'), ax = 7, ay = 14, H = r() < .5 ? ['#c8a87a', '#a8885a', '#7a6040'] : ['#8a6a4a', '#6a4e34', '#4a3424']; foot(g, ax, ay, 6, 1);
+    poly(g, [[1, ay], [7, 3], [7, ay + 1]], H[0]); poly(g, [[7, ay + 1], [7, 3], [13, ay]], H[1]);
+    for (const [x0, x1] of [[5, 6], [8, 9], [7, 7]]){ px(g, x0, 2, '#4a3420'); px(g, x1, 1, '#4a3420'); }      // the poles crossing out of the smoke hole
+    px(g, 7, ay - 3, '#1a120c'); px(g, 7, ay - 2, '#1a120c'); px(g, 6, ay - 2, '#1a120c');      // the door flap
+    for (let y = 6; y < ay; y += 4) for (let x = 7 - (y - 3)*.5; x < 7 + (y - 3)*.5; x += 1) if ((x | 0) % 3 === 0) px(g, x, y, H[2]);      // its lacings
+    outline(c, OUT); return S(c, ax, ay); });
+}
+export function placeMark(kind, v){
+  return memo(`pm${kind}${v}`, () => { const r = rnd(v*7 + kind.length*31), c = cv(24, 20), g = c.getContext('2d'), ax = 12, ay = 16; foot(g, ax, ay, 8, 2);
+    if (kind === 'whalebones'){ for (const sd of [-1, 1]) for (let k = 0; k < 14; k++){ const t = k/13, x = ax + sd*(6 - 5.4*t*t), y = ay - Math.sin(t*Math.PI/2)*14; px(g, x, y, '#f0e8d4'); px(g, x + sd*.8, y, k > 9 ? '#d8ccb0' : '#b8aa8c'); } }
+    else if (kind === 'longfire'){ g.fillStyle = '#5a5662'; g.fillRect(ax - 7, ay - 2, 14, 3); g.fillStyle = '#e8702a'; g.fillRect(ax - 6, ay - 3, 12, 2); for (let k = 0; k < 6; k++) px(g, ax - 5 + k*2, ay - 4 - (k & 1), '#ffd060'); }
+    else if (kind === 'pools'){ for (const [dx, dy, rr] of [[-4, 0, 4], [4, 1, 3]]){ poly(g, Array.from({length: 10}, (_, i) => [ax + dx + Math.cos(i/10*6.28)*(rr + 1), ay + dy + Math.sin(i/10*6.28)*(rr + 1)*.5]), '#6a6670'); poly(g, Array.from({length: 10}, (_, i) => [ax + dx + Math.cos(i/10*6.28)*rr, ay + dy + Math.sin(i/10*6.28)*rr*.5]), '#7ab8d0'); }
+      for (let k = 0; k < 10; k++) px(g, ax - 6 + r()*12, ay - 4 - r()*10, 'rgba(240,244,250,.7)'); }
+    else if (kind === 'starstone'){ poly(g, [[ax - 6, ay], [ax - 3, ay - 7], [ax + 3, ay - 8], [ax + 6, ay]], '#3a3a4c'); poly(g, [[ax - 3, ay - 7], [ax + 3, ay - 8], [ax, ay - 4]], '#6a6a86'); px(g, ax - 1, ay - 6, '#c4ecfa'); for (const x of [-9, 9]){ g.fillStyle = '#6a4e30'; g.fillRect(ax + x, ay - 7, 1, 7); } g.fillStyle = '#c03a2a'; g.fillRect(ax + 2, ay - 14, 4, 2); g.fillStyle = '#5a4430'; g.fillRect(ax + 2, ay - 14, 1, 7); }
+    else if (kind === 'runestone'){ poly(g, [[ax - 3, ay], [ax - 2, ay - 13], [ax, ay - 14], [ax, ay + 1]], '#a09ca6'); poly(g, [[ax, ay + 1], [ax, ay - 14], [ax + 3, ay - 12], [ax + 3, ay]], '#5a5662'); for (let y = ay - 11; y < ay - 1; y += 2) px(g, ax - 1, y, '#b83a2a'); }
+    else if (kind === 'glassoven'){ poly(g, Array.from({length: 12}, (_, i) => [ax + Math.cos(i/12*6.28)*6, ay - 4 + Math.sin(i/12*6.28)*6*(i > 6 ? .4 : 1)]), '#a85a3a'); px(g, ax, ay - 3, '#ffb040'); px(g, ax + 1, ay - 3, '#ffd060'); g.fillStyle = '#8a4a30'; g.fillRect(ax - 1, ay - 13, 3, 4); }
+    else if (kind === 'sleds'){ for (const dy of [-3, 1]){ g.fillStyle = '#6a4e34'; g.fillRect(ax - 7, ay + dy, 13, 1); g.fillStyle = '#a8885a'; g.fillRect(ax - 6, ay + dy - 2, 10, 2); px(g, ax + 6, ay + dy - 1, '#6a4e34'); } }
+    else if (kind === 'logs'){ for (let k = 0; k < 3; k++){ g.fillStyle = '#5a4430'; g.fillRect(ax - 8 + k, ay - 2 - k*2, 16 - k*2, 2); g.fillStyle = '#d8b888'; g.fillRect(ax - 9 + k, ay - 2 - k*2, 1, 2); } }
+    else if (kind === 'icecarve'){ g.fillStyle = '#e8eef6'; g.fillRect(ax - 3, ay - 2, 6, 3); poly(g, [[ax - 2, ay - 2], [ax - 1, ay - 11], [ax + 2, ay - 10], [ax + 2, ay - 2]], '#a8d8ec'); px(g, ax, ay - 9, '#f4fcff'); }
+    outline(c, OUT); return S(c, ax, ay); });
+}
+export function icepost(v){
+  return memo(`ipost${v}`, () => { const c = cv(5, 12), g = c.getContext('2d'); g.fillStyle = '#4a3a2a'; g.fillRect(2, 2, 1, 9); px(g, 1, 2, '#3a5a34'); px(g, 3, 3, '#3a5a34'); px(g, 2, 1, '#4a6a3a'); px(g, 3, 6, '#c03a2a');
+    return S(c, 2, 10); });
+}
