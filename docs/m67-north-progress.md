@@ -97,6 +97,14 @@ and the new monster families come later. Not merged, not deployed, APP_VERSION n
   148, 9,993, 430; the same as main at iq-m5-341: no drift.
 - Shots (iPhone 16 Pro): `docs/shots/north352/` (summer) and `docs/shots/north352/winter/`.
 
+## Checks run, the second pass (29 Nov)
+- The smoke tier's faults of this build fixed (the north's props used or exempt, the children's height, Ambermouth's
+  streets off the Slowwater, the offline shell, the honey hunters' ladder); `tools/police/north352.mjs` data, sim and
+  canary clean (368 older journeys, 0 moved; 26 of 26 own things taken up); `tools/police/roofsnow352.mjs` clean, its
+  canary caught; `node tools/checks.mjs --tier=preflight`: 270 checks, 0 errors, 27 warnings.
+- Shots reshot and looked at, summer (Haysel) and winter (Deepwinter): `docs/shots/north352/` and
+  `docs/shots/north352/winter/` (`map_*` every region, `town_*` all 26 places, `town_*_own` each one's own things).
+
 ## Next (later builds)
 - great beasts roaming the three new regions (with M6.14; the regions marked `beastsLater`);
 - Larkspire's growth by tier.
