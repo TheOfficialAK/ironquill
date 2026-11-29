@@ -1041,6 +1041,28 @@ def _H82c():
             s = new(); C = ramp4(crest)
             for (x, y, c) in ((13, 3, 0), (12, 2, 0), (11, 2, 1), (10, 2, 1), (9, 3, 1), (8, 4, 2), (12, 1, 1), (11, 1, 2), (9, 2, 2), (8, 3, 3), (7, 5, 3), (13, 2, 1)): s.p(x, y, C[c])
             reg82('hp_' + p, s)
+    # the Master Emeritus's own cape (iq-m5-353, south_22): the guild's deep navy, a broad gold border down its edges and
+    # along its hem, gold leaves at the shoulders, and on the back a gold cross in a laurel wreath (hc_emeritus[_bk])
+    NV = ramp4('#28366a'); GD = ['#fff2b0', '#f2cf62', '#c9952e', '#8e6220']
+    s = new()
+    if bk():
+        P = polyp([(8.6, 12.2), (17.6, 12.2), (18, 16), (18.6, 24), (18.2, 31.6), (13, 32.4), (7.8, 32), (6.6, 24), (7.6, 15)]); Ps = set(P)
+        band(s, P, NV, 0, (.34, .78))
+        for (x0, y0, x1) in ((10, 18, 9), (16, 18, 17)): line(s, x0, y0, x1, 31, NV[2])
+        for (x, y) in Ps:
+            if (x, y + 1) not in Ps or (x - 1, y) not in Ps or (x + 1, y) not in Ps: s.p(x, y, GD[1] if (x, y + 1) in Ps else GD[2])
+        for x in range(9, 18): s.p(x, 12, GD[1] if x % 2 else GD[2])
+        for y in range(16, 25): s.p(13, y, GD[1] if y < 21 else GD[2])                                          # the cross
+        for x in (11, 12, 14, 15): s.p(x, 18, GD[1] if x < 13 else GD[2])
+        for (x, y) in ((10, 21), (10, 22), (11, 23), (12, 24), (16, 21), (16, 22), (15, 23), (14, 24)): s.p(x, y, GD[2])   # the laurel round it
+    else:
+        P = polyp([(9.4, 12.4), (17.2, 12.4), (16.8, 20), (15.8, 31.6), (11, 32.4), (6.2, 31.4), (6.4, 22), (8, 15)]); Ps = set(P)
+        band(s, P, NV, 1, (.36, .8))
+        for (x0, y0) in ((8, 19), (10, 22), (7, 26)): line(s, x0, y0, x0 - 1, 31, NV[3])
+        for (x, y) in Ps:
+            if (x, y + 1) not in Ps or (x - 1, y) not in Ps: s.p(x, y, GD[1] if (x, y + 1) in Ps else GD[2])
+        for (x, y) in ((9, 13), (10, 14), (16, 13), (15, 14)): s.p(x, y, GD[1])                                   # the gold leaves at the shoulders
+    reg82('hc_emeritus', s)
     globals()['_H82_HELM'] = dict(kettle=kettle, nasal=nasal, bascinet=bascinet, greathelm=greathelm, sallet=sallet, wings=wings, hood=hood, mask=mask,      # (iq-m5-242: for tools/art/armour242.py)
         pointed=pointed, circlet=circlet, headband=headband, pelt=pelt, horned=horned, beret=beret, mitre=mitre, cowl=cowl, skull=skull, edge=edge, P5=P5,
         pauldron=pauldron, couter=couter, studs=studs, trim_hem=trim_hem, ha=ha, KIND=KIND)

@@ -6,6 +6,7 @@
    this build: his fights are for a later release, docs/m5-living.md "Alastair, later"). Jasmine's circlet and shawl,
    Jovane's ribbon: small touches of their own over their figures. View only; nothing here loads the atlas
    (view/hallmap.js imports it, and the policing loads that in node). */
+import { META } from '../gfx/atlas-meta.js';
 /* ------------------------------------------------------------------ the blade's pixels, pointing up (tip at row 0) */
 const SW_W = 11, SW_H = 28, GRIP = [5, 22];      // the grip's middle: the point it turns about and is held by (iq-m5-353: the blade a third broader, the user's note on south_22)
 const STEEL = ['#f4f7fc', '#d6dde9', '#aeb8ca', '#828ca2', '#5c6478'], GOLD = ['#fff2b0', '#f2cf62', '#c9952e', '#8e6220'], LEATHER = ['#8a5a3a', '#6a4028', '#4a2a1a'];
@@ -43,7 +44,7 @@ export function drawSword(g, x, y, a, lit, glow, now){ const S = swordAt(stepOf(
     if (gr){ gr.addColorStop(0, 'rgba(255,236,170,.9)'); gr.addColorStop(1, 'rgba(255,200,110,0)'); g.fillStyle = gr; g.fillRect(tx - r, ty - r, r*2, r*2); } g.restore(); }
   g.drawImage(S.cv, Math.round(x - S.ox), Math.round(y - S.oy)); }
 /* his layers: his own kit's, but never the gear's ordinary sword drawn (Truehold is drawn by hand where it rests) */
-export function emLayers(h, gearLayers){ const L = gearLayers(h); if (h._emK === L) return h._emL; const out = L.filter(n => !/^hw_/.test(n)); out.build = L.build; out.fit = L.fit; out.fitCol = L.fitCol; h._emK = L; h._emL = out; return out; }
+export function emLayers(h, gearLayers){ const L = gearLayers(h); if (h._emK === L) return h._emL; const out = L.filter(n => !/^hw_/.test(n)).map(n => /^hc_/.test(n) && META['hc_emeritus'] ? 'hc_emeritus' : n);      /* his own navy and gold cape (south_22, iq-m5-353) */ out.build = L.build; out.fit = L.fit; out.fitCol = L.fitCol; h._emK = L; h._emL = out; return out; }
 /* ------------------------------------------------------------------ the Quarter: the sword where it rests */
 /* propped beside his chair (leaning a little, point down, its tip on the flags), or on its stand (lying across its arms);
    (x, y): the ground point on the screen */
