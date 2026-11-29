@@ -28,7 +28,11 @@ def src(n):
     return (ATLAS.crop((v[0], v[1], v[0] + v[2], v[1] + v[3])), v[4], v[5])
 NEW = {}          # name -> (image, ax, ay)
 REPLACE = set()   # existing names re-laid
+BODIES = '--bodies' in sys.argv      # the second pass (iq-m5-353): only the sets' bodies re-laid, every other sprite left alone
 def put(n, im, ax, ay, replace=False):
+    if BODIES:
+        if not re.match(r'^st_[a-z]+_h[ab]_', n): return False
+        replace = n in META
     if n in META and not replace: return False
     NEW[n] = (im, ax, ay)
     if replace: REPLACE.add(n)
@@ -176,6 +180,7 @@ MARK_KIND = {   # each new set's own full-set mark: (front shapes, back shapes) 
   'slag': 'slagcrown', 'gravelord': 'barrowcrown', 'wintercourt': 'rimecircle', 'riftward': 'riftcrest', 'hollowstep': 'hood', 'seamseek': 'lens', 'unmade': 'sigils', 'stitched': 'halo', 'hollowreg': 'regalia',
   'lesserhunt': 'quills', 'elderhunt': 'tusks'}
 W0, H0, AX, AY = 26, 40, 13, 34
+CALLS9 = ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard']
 def canvas(): return Image.new('RGBA', (W0, H0), (0, 0, 0, 0))
 def shade(im, R, cells):
     px = im.load(); S = set(cells)
@@ -217,9 +222,125 @@ def mark(sid, kind, B, T):
     elif kind == 'quills':    shade(a, B, oval(13, 14.5, 7, 2)); shade(a, T, [(6 + 2*i, 12 - (i % 3)) for i in range(8)]); shade(b, B, oval(13, 15, 7, 3) + rect(9, 17, 17, 22)); shade(b, T, [(6 + 2*i, 12 - (i % 3)) for i in range(8)])
     elif kind == 'tusks':     shade(a, B, oval(8, 14.5, 3, 2) + oval(18, 14.5, 3, 2)); shade(a, T, [(5, 13), (5, 12), (6, 11), (21, 13), (21, 12), (20, 11)]); shade(b, B, rect(7, 13, 19, 30) + oval(8, 14.5, 3, 2) + oval(18, 14.5, 3, 2))
     putmark('sw_' + sid, a); putmark('sw_' + sid + '_bk', b)
+
+# ------------------------------------------------------------------ 1b. each set's own silhouette on the body (the second pass)
+# Each set with a chest piece is dressed over its calling's body, front and back, from a few parts drawn to the sheets
+# south 13 and 14 (the callings in their gear): pauldrons, a mantle or fur, a tabard or stole with its emblem, a belt and
+# pouches, a sash or straps, a texture laid on the chest, a hem; in the set's two ramps and a third for fur, metal or glow.
+FUR, IRON, SNOW = ramp('#c8b090'), ramp('#8a8e96'), ramp('#e4ecf4')
+ACC = {'watch': '#d8d0b8', 'saltoil': '#5a4a3a', 'reed': '#c8b070', 'vigil': '#d8d0c0', 'slag': '#ff9a3a', 'gravelord': '#c8c0a0', 'wintercourt': '#e8eef8',
+       'riftward': '#c8a0ff', 'hollowstep': '#9a9aaa', 'seamseek': '#c8a050', 'unmade': '#d8b850', 'stitched': '#e8d070', 'lesserhunt': '#d8c8a0', 'elderhunt': '#c8a060'}
+def drape(c, R, cells, trim=None, folds=True):
+    """cloth over the figure: outlined, lit from the upper left, shaded to the right, folds falling every few columns, a hem"""
+    S = set(p for p in cells if 0 <= p[0] < W0 and 0 <= p[1] < H0); px = c.load(); rows = {}
+    for (x, y) in S: rows.setdefault(y, []).append(x)
+    top, bot = min(rows), max(rows)
+    for (x, y) in S:
+        l, r = min(rows[y]), max(rows[y])
+        edge = any((x + dx, y + dy) not in S for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        k = 0 if edge else 3 if x == l + 1 or y == top + 1 else 1 if x >= r - 1 else 2
+        if folds and k == 2 and y > top + 2: k = 1 if (x - l) % 4 == 3 else 3 if (x - l) % 4 == 2 and (x + y) % 3 else 2
+        px[x, y] = (trim[2] if trim and k and y == bot - 1 else R[k]) + (255,)
+EMBLEM = {   # 5 x 5 pictures on a tabard or chest, '#' the accent
+  'tower': [' # # ', ' ### ', ' # # ', ' ### ', '#####'], 'sun': ['# # #', ' ### ', '## ##', ' ### ', '# # #'],
+  'skull': [' ### ', '#####', '# # #', ' ### ', ' # # '], 'flake': ['# # #', ' ### ', '#####', ' ### ', '# # #'],
+  'crack': ['  #  ', ' ##  ', '  ## ', ' ##  ', '  #  '], 'eye': ['     ', ' ### ', '## ##', ' ### ', '     '],
+  'star': ['  #  ', ' ### ', '#####', ' ### ', '  #  '], 'fang': ['#   #', '## ##', ' # # ', ' # # ', '     '],
+  'lens': [' ### ', '#   #', '# # #', '#   #', ' ### '], 'cross': ['  #  ', '#####', '  #  ', '  #  ', '  #  ']}
+DRESS = {   # a set: front parts, back parts
+  'watch':       ['mail', 'tabard:tower', 'belt', 'pouch', 'pauld:round'],
+  'saltoil':     ['sheen', 'coat', 'toggles', 'collar'],
+  'reed':        ['quilt', 'fringe', 'sash', 'cord', 'pouch', 'reeds'],
+  'vigil':       ['stole:cross', 'rope', 'hooddown', 'lamp'],
+  'slag':        ['rivets', 'seams', 'tassets', 'pauld:stepped', 'gorget'],
+  'gravelord':   ['skullchest', 'mantle:bone', 'longcape', 'rags'],
+  'wintercourt': ['hemtrim', 'sash', 'emblem:flake', 'mantle:fur', 'longcape'],
+  'riftward':    ['plates', 'emblem:crack', 'tassets', 'pauld:plate', 'shortcape'],
+  'hollowstep':  ['wraps', 'xstraps', 'belt', 'cowl'],
+  'seamseek':    ['coat', 'pockets', 'bandolier', 'emblem:lens', 'bedroll'],
+  'unmade':      ['sigils', 'emblem:eye', 'collar', 'sash', 'longcape'],
+  'stitched':    ['stitch', 'tabard:star', 'rope', 'hooddown'],
+  'lesserhunt':  ['scale', 'belt', 'fang', 'furcollar', 'quills'],
+  'elderhunt':   ['plates', 'furskirt', 'pauld:tusk', 'furcloak'],
+}
+def onbody(c, cells):
+    a = c.load(); return [(x, y) for (x, y) in cells if 0 <= x < W0 and 0 <= y < H0 and a[x, y][3]]
+def dot(c, cells, col):
+    px = c.load()
+    for (x, y) in cells:
+        if 0 <= x < W0 and 0 <= y < H0: px[x, y] = col + (255,)
+def dressed(c, sid, back, B, T):
+    """the set's own parts drawn on a body layer on the 26 x 40 figure; back: seen from behind"""
+    a = c.load(); L = FUR
+    for part in DRESS.get(sid, []):
+        k, _, arg = part.partition(':')
+        # textures, laid only on the chest where the body is (y 13 to 22)
+        if k == 'mail':    dot(c, [p for p in onbody(c, rect(7, 13, 20, 22)) if (p[0] + p[1]) % 2 == 0], B[1])
+        elif k == 'scale': dot(c, [p for p in onbody(c, rect(7, 13, 20, 22)) if (p[1] % 2 == 0 and p[0] % 3 != 1) or (p[1] % 2 == 1 and p[0] % 3 == 1)], B[1])
+        elif k == 'quilt': dot(c, [p for p in onbody(c, rect(7, 13, 20, 22)) if (p[0] + p[1]) % 4 == 0 or (p[0] - p[1]) % 4 == 0], B[1])
+        elif k == 'rivets':dot(c, [p for p in onbody(c, rect(7, 13, 20, 22)) if p[0] % 3 == 0 and p[1] % 3 == 1], T[3])
+        elif k == 'plates':dot(c, [p for p in onbody(c, rect(7, 13, 20, 23)) if p[1] in (15, 18, 21)], B[0]); dot(c, [p for p in onbody(c, rect(7, 13, 20, 23)) if p[1] in (16, 19, 22)], B[3])
+        elif k == 'wraps': dot(c, [p for p in onbody(c, rect(7, 13, 20, 30)) if (p[0] + 2*p[1]) % 5 == 0], B[0])
+        elif k == 'sheen': dot(c, [p for p in onbody(c, rect(7, 12, 20, 32)) if (p[0] - p[1]) % 7 == 0], B[3])
+        elif k == 'stitch':dot(c, [p for p in onbody(c, rect(7, 12, 20, 32)) if (p[0] in (9, 17) or p[1] in (17, 26)) and (p[0] + p[1]) % 2 == 0], T[3])
+        elif k == 'sigils':dot(c, onbody(c, [(9, 25), (10, 26), (16, 24), (17, 25), (11, 30), (12, 29), (15, 30), (9, 16), (18, 17), (12, 33), (16, 33)]), T[3])
+        elif k == 'seams': dot(c, onbody(c, [(x, 17) for x in range(8, 20)] + [(13, y) for y in range(13, 23)]), T[3])
+        elif k == 'rags':
+            for x in range(6, 22):
+                for y in range(31, 37):
+                    if a[x, y][3] and (y - 31) >= (x*5) % 4 + 2: a[x, y] = (0, 0, 0, 0)      # the hem torn into tatters
+        elif k == 'hemtrim':shade(c, T, onbody(c, rect(6, 31, 21, 32)))
+        # garments over the body
+        elif k == 'tabard':
+            drape(c, T, rect(10, 14, 17, 32), B, folds=False); dot(c, [(11, y) for y in range(15, 31)] + [(16, y) for y in range(15, 31)], B[2])
+            if not back and arg in EMBLEM: dot(c, [(11 + i, 18 + j) for j, row in enumerate(EMBLEM[arg]) for i, ch in enumerate(row) if ch == '#'], B[1])
+        elif k == 'stole': drape(c, T, rect(11, 13, 12, 30) + rect(15, 13, 16, 30) if not back else oval(13.5, 14, 5, 1.5) + rect(12, 15, 15, 21), None, False); dot(c, [] if back else [(11, 28), (12, 27), (11, 29), (15, 28), (16, 27), (16, 29)], T[0]) if arg == 'cross' else None
+        elif k == 'emblem' and not back: dot(c, [(11 + i, 15 + j) for j, row in enumerate(EMBLEM[arg]) for i, ch in enumerate(row) if ch == '#'], T[3])
+        elif k == 'skullchest' and not back: dot(c, [(11 + i, 14 + j) for j, row in enumerate(EMBLEM['skull']) for i, ch in enumerate(row) if ch == '#'], FUR[3])
+        elif k == 'coat':  drape(c, B, [(x, y) for y in range(23, 35) for x in range(7 - (y - 23)//4, 21 + (y - 23)//4)], T); dot(c, [(13 if not back else 14, y) for y in range(23 if not back else 26, 34)], B[0])
+        elif k == 'toggles' and not back: dot(c, [(13, y) for y in range(14, 30, 3)] + [(12, y) for y in range(14, 30, 3)], T[2])
+        elif k == 'collar': shade(c, B if sid != 'unmade' else T, rect(9, 10, 18, 12) + ([(9, 9), (18, 9), (10, 9), (17, 9)] if not back else []))
+        elif k == 'gorget': shade(c, IRON, rect(10, 11, 17, 13))
+        elif k == 'fringe': shade(c, B, [(x, y) for x in range(6, 22) for y in range(28, 33) if y < 30 or x % 2 == 0])
+        elif k == 'furskirt': shade(c, FUR, [(x, y) for x in range(6, 22) for y in range(22, 29) if y < 27 or (x + y) % 2 == 0])
+        elif k == 'tassets': shade(c, IRON if sid != 'slag' else B, rect(7, 23, 10, 27) + rect(12, 23, 15, 28) + rect(17, 23, 20, 27))
+        elif k == 'belt':  shade(c, ramp('#5a3a22'), rect(7, 22, 20, 23)); dot(c, [(13, 22), (14, 22), (13, 23), (14, 23)], T[3])
+        elif k == 'rope' or k == 'cord': dot(c, [(x, 22) for x in range(7, 21)], T[1]); dot(c, [(17, 23), (17, 24), (18, 25), (17, 26)] if not back else [], T[1])
+        elif k == 'pouch': shade(c, ramp('#6a4a2a'), rect(17, 23, 19, 26) + (rect(8, 23, 10, 25) if back else []))
+        elif k == 'pockets': shade(c, B, rect(8, 18, 10, 20) + rect(16, 18, 18, 20) + rect(8, 25, 11, 28) + rect(16, 25, 19, 28)) if not back else None
+        elif k == 'lamp' and not back: shade(c, IRON, rect(18, 24, 20, 27)); dot(c, [(19, 25), (19, 26)], (255, 214, 120))
+        elif k == 'fang' and not back: dot(c, [(13, 24), (13, 25), (14, 24)], FUR[3])
+        elif k == 'sash':  shade(c, T, [(x, y) for x in range(7, 21) for y in range(12, 24) if abs((y - 12) - (x - 7)*.85) < 1.3] if not back else [(x, y) for x in range(7, 21) for y in range(12, 24) if abs((y - 12) - (20 - x)*.85) < 1.3])
+        elif k == 'bandolier': shade(c, ramp('#6a4a2a'), [(x, y) for x in range(7, 21) for y in range(12, 24) if abs((y - 12) - (20 - x)*.85) < 1.1]); dot(c, [(9, 21), (11, 19), (13, 17), (15, 15)] if not back else [], T[3])
+        elif k == 'xstraps': shade(c, T, [(x, y) for x in range(7, 21) for y in range(13, 23) if abs((y - 13) - (x - 7)*.7) < .9 or abs((y - 13) - (20 - x)*.7) < .9])
+        # over the shoulders
+        elif k == 'pauld':
+            if arg == 'round':   shade(c, IRON, oval(8, 13, 2.6, 1.8) + oval(19, 13, 2.6, 1.8))
+            elif arg == 'plate': shade(c, B, rect(5, 11, 10, 13) + rect(6, 14, 10, 15) + rect(17, 11, 22, 13) + rect(17, 14, 21, 15)); dot(c, [(5, 11), (22, 11)], T[3])
+            elif arg == 'stepped': shade(c, B, rect(4, 11, 10, 12) + rect(5, 13, 10, 14) + rect(6, 15, 10, 16) + rect(17, 11, 23, 12) + rect(17, 13, 22, 14) + rect(17, 15, 21, 16)); dot(c, [(x, 12) for x in range(5, 10, 2)] + [(x, 12) for x in range(18, 23, 2)], T[3])
+            elif arg == 'tusk':  shade(c, B, oval(8, 13, 3, 2) + oval(19, 13, 3, 2)); shade(c, FUR, [(4, 13), (4, 12), (5, 11), (5, 10), (23, 13), (23, 12), (22, 11), (22, 10)])
+        elif k == 'mantle':
+            drape(c, (SNOW if sid == 'wintercourt' else FUR) if arg == 'fur' else B, [(x, y) for x in range(6, 22) for y in range(10, 18) if y < 15 or abs(x - 13.5) < 7 - (y - 14)*2], None if arg == 'fur' else T, False)
+            if arg == 'bone': dot(c, [(8, 13), (11, 14), (16, 14), (19, 13)], FUR[3])
+        elif k == 'furcollar': shade(c, FUR, [(x, y) for x in range(6, 22) for y in range(10, 14) if y < 13 or x % 2 == 0])
+        elif k == 'quills': dot(c, [(6 + 2*i, 10 - (i % 3)) for i in range(8)] + [(6 + 2*i, 11 - (i % 3)) for i in range(8)], FUR[2])
+        elif k == 'hooddown': shade(c, B if sid != 'stitched' else T, oval(13.5, 11.5, 4.5, 1.6) if not back else oval(13.5, 12, 5, 3))
+        elif k == 'cowl':  shade(c, B, oval(13.5, 11.5, 5, 2) if not back else oval(13.5, 11, 5, 3) + rect(10, 13, 17, 16))
+        # from behind only: what hangs on the back
+        elif k == 'longcape' and back: drape(c, B, [(x, y) for y in range(11, 35) for x in range(8 - (y - 12)//7, 20 + (y - 12)//7)], T)
+        elif k == 'shortcape' and back: drape(c, B, [(x, y) for y in range(11, 26) for x in range(8 - (y - 11)//6, 20 + (y - 11)//6)], T)
+        elif k == 'furcloak' and back: drape(c, FUR, [(x, y) for y in range(11, 32) for x in range(7, 21) if y < 29 or (x * 3 + y) % 4]); dot(c, [(x, y) for x in range(8, 20) for y in range(13, 29) if (x * 7 + y * 5) % 11 == 0], FUR[3])
+        elif k == 'reeds' and back: dot(c, [(x, y) for x in (11, 13, 15) for y in range(6, 24)], ramp('#a8a050')[2]); dot(c, [(x, 15) for x in range(10, 17)], ramp('#6a4a2a')[1])
+        elif k == 'bedroll' and back: shade(c, ramp('#7a5a3a'), oval(13.5, 14, 5, 1.8))
+    if back and sid == 'unmade': dot(c, onbody(c, [(10, 18), (12, 20), (15, 19), (17, 22), (11, 25), (16, 27)]), T[3])
+    return c
+def dress_layer(sid, im, ax, ay, back, B, T):
+    """a recoloured body layer laid on the figure, dressed, then cropped back to its anchors"""
+    c = canvas(); c.paste(im, (AX - ax, AY - ay), im); dressed(c, sid, back, B, T); b = c.getbbox()
+    return (c.crop(b), AX - b[0], AY - b[1]) if b else (im, ax, ay)
 for sid, S in D['sets'].items():
     if sid in OLD_SETS: continue
-    body, acc = S['col'], accent_of(S['col']); B, T = ramp(body), ramp(acc)
+    body, acc = S['col'], ACC.get(sid) or accent_of(S['col']); B, T = ramp(body), ramp(acc)
     cls = D['types'][S['type']] if S.get('type') else CALLINGS
     for p, pc in enumerate(S['pieces']):
         slot, nm, ikey = pc[0], pc[1], pc[2]
@@ -227,10 +348,10 @@ for sid, S in D['sets'].items():
             for c in cls:
                 for s0, leg in LAYERS[slot](c):
                     name = 'st_%s_%s' % (sid, leg); s = get(s0) or get(leg)
-                    if s: put(name, recolour(s[0], B, T, False), s[1], s[2])
+                    if s: put(name, *(dress_layer(sid, recolour(s[0], B, T, False), s[1], s[2], False, B, T) if slot == 'chest' else (recolour(s[0], B, T, False), s[1], s[2])))
                     for bk in (s0 + '_bk', leg + '_bk'):
                         sb = get(bk)
-                        if sb: put(name + '_bk', recolour(sb[0], B, T, False), sb[1], sb[2]); break
+                        if sb: put(name + '_bk', *(dress_layer(sid, recolour(sb[0], B, T, False), sb[1], sb[2], True, B, T) if slot == 'chest' else (recolour(sb[0], B, T, False), sb[1], sb[2]))); break
         icon = 'ic_st_%s_%d' % (sid, p)
         for s0 in ('ic_%s_epi' % ikey, 'ic_%s_leg' % ikey, 'ic_%s_rar' % ikey):
             s = get(s0)
@@ -438,12 +559,28 @@ if sheet:
     strip(sorted(n for n in NEW if re.match(r'^(hw|ho)_(knight|ranger|mage|cleric|rogue|bard|berserker)_\w+_(falchion|sabre|estoc|stiletto|cleaver|dane|pick|hammer|star|short|wand|round|tower|targe|hip|scroll|fiddle)_leg_3$', n)), 'bases_hand.png', 5, 24)
     strip(sorted(n for n in NEW if n in REPLACE and n.startswith('ic_')), 'ancestral_gold_icons.png')
     strip(sorted(n for n in NEW if n in REPLACE and n.startswith('hw_knight')), 'ancestral_gold_hand.png', 5, 24)
+    if BODIES:      # the second pass's before and after, one row a set: the calling cut from sheet south 14, then before, after, after from behind
+        REF = Image.open(os.path.join(repo, 'docs/art/south/south_14.webp')).convert('RGBA'); CX = dict(zip(CALLS9, (140, 365, 585, 805, 1030, 1250, 1455, 1690, 1890)))
+        def fig(names, pick):
+            c = Image.new('RGBA', (W0, H0), (52, 50, 62, 255))
+            for n in names:
+                v = pick(n)
+                if v: c.paste(v[0], (AX - v[1], AY - v[2]), v[0])
+            return c.resize((W0*5, H0*5), Image.NEAREST)
+        rows = [(sid, (D['types'][S['type']] if S.get('type') else CALLINGS)[0]) for sid, S in D['sets'].items() if sid in DRESS]
+        out = Image.new('RGBA', (110 + 3*W0*5 + 40, len(rows)*H0*5), (52, 50, 62, 255))
+        for j, (sid, c0) in enumerate(rows):
+            ref = REF.crop((CX[c0] - 110, 130, CX[c0] + 110, 530)).resize((110, 200)); out.paste(ref, (0, j*H0*5))
+            fr = ['st_%s_hb_%s_leg' % (sid, c0), 'st_%s_ha_%s_leg_3' % (sid, c0)]
+            out.paste(fig(fr, src), (110, j*H0*5)); out.paste(fig(fr, lambda n: NEW.get(n)), (110 + W0*5 + 10, j*H0*5))
+            out.paste(fig([n + '_bk' for n in fr], lambda n: NEW.get(n)), (110 + 2*W0*5 + 20, j*H0*5))
+        out.save(os.path.join(sheet, 'sets_bodies_pass2.png'))
 if '--dry' in sys.argv: sys.exit(0)
 # the atlas grows sideways, not down (the canvas is capped at 8,192 rows, gfx/tabletop.js, and keeps spare rows below for
 # the looks): a 512-wide atlas becomes 1,024 wide and the new sprites fill its right half from the top, then below
-pad = 1; W0 = ATLAS.width; W = 1024 if W0 < 1024 else W0; x0 = 512 if W0 < 1024 else 0
+pad = 1; W0 = ATLAS.width; W = 1024 if W0 < 1024 else W0; x0 = 512      # (always the right half: the left is the old atlas's)
 used = [v for v in META.values() if v[0] + v[2] > 512] if W0 >= 1024 else []
-y0 = (max(v[1] + v[3] for v in used) + pad) if used else (0 if W0 < 1024 else max(v[1] + v[3] for v in META.values()) + pad)
+y0 = (max(v[1] + v[3] for v in used) + pad) if used else 0
 x = x0; y = y0; rowh = 0; place = {}
 order = sorted(NEW, key=lambda n: (-NEW[n][0].height, n))
 for n in order:
