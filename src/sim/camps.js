@@ -12,6 +12,7 @@
    and read by the hourly step, so the hour plays the same however the answer came. Nothing here rolls dice.
    The overlap rule (no overlap with the hall or the Treasury's chapter houses) is the BASES table below: the hall alone
    holds the vault, the forge, the rooms and the raids; a camp is never set where a chapter house stands. */
+import { moveGems } from './gemkeep.js';      // gems never lost (iq-m5-353)
 import { tourneyHour } from './tourney.js';      // the Guild Tourney (iq-m5-344)
 import { campShareK } from './allyasks.js';      // a shared forward camp (iq-m5-344)
 import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
@@ -188,7 +189,7 @@ function campEquip(g, C, T){
   for (const n of T.party || []){ const h = g.heroes[n]; if (!h) continue;
     for (const it of C.stash.slice().sort((a, b) => b.power - a.power)){ if (!wants(g, n, it)) continue;
       const sl = slotFor({cls: h.cls, gear: h.gear}, it), old = h.gear[sl]; if (!stewardMayFit(g, old)) continue;
-      C.stash.splice(C.stash.indexOf(it), 1); delete it.got; delete it.home; delete it.via; h.gear[sl] = it; if (old){ delete old.pinned; C.stash.push(old); }
+      C.stash.splice(C.stash.indexOf(it), 1); delete it.got; delete it.home; delete it.via; h.gear[sl] = it; if (old){ delete old.pinned; moveGems(old, it, true); C.stash.push(old); }      /* gems never lost (iq-m5-353) */
       feed(g, `At the forward camp ${n} takes up ${it.name} from what the Company brought in.`); } }
 }
 /* the Company arrives at the camp: it rests there as at the hall (sim/trip.js) */

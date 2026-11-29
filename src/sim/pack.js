@@ -19,6 +19,7 @@ import { canUse, score, slotFor, sellPrice } from './items.js';
 import { placeById } from './world.js';
 import { placeName } from './company.js';
 import { addGems, gemName } from './forge.js';
+import { takeGems, moveGems, gemSpent } from './gemkeep.js';      // gems never lost (iq-m5-353)
 import { gainRelic, RELICS } from './relics.js';
 import { earn } from './ledger.js';
 import { sendCarrier, carrierFee } from './couriers.js';
@@ -67,7 +68,7 @@ function wearNow(g, it){
   const W = withCompany(g), order = [...gearOrder(g).filter(n => W.includes(n)), ...W.filter(n => !gearOrder(g).includes(n))];
   let best = null; for (const n of order){ const q = better(g, n, it); if (q){ best = Object.assign({n}, q); break; } }
   if (!best) return null; const h = g.heroes[best.n], old = h.gear[best.sl]; h.gear[best.sl] = it; delete it.got; delete it.home; delete it.via;
-  if (old){ delete old.pinned; stow(g, old); }
+  if (old){ delete old.pinned; const left = moveGems(old, it); if (left.length) packGems(g, left, `taken out of ${the(old.name)}`); stow(g, old); }      /* its gems into the new piece, the rest to the pack (iq-m5-353) */
   return best.n;
 }
 function stow(g, it){ const P = fixPack(g); if (!it.uid) it.uid = 'i' + (g.nextItem++);      // (gear worn since the start has no id yet: without one the Steward could not sell it at home)
@@ -120,7 +121,7 @@ export function fitPack(g){
   const over = gear.length - Math.floor(packCap(g).gear/2), spot = companySpot(g), Pl = placeById(spot), market = Pl && MARKETS.some(s => (Pl.services || []).includes(s));
   const val = it => sellPrice(it), useless = gear.filter(it => !wantedBy(g, it) && !keptFor(g, it)).sort((a, b) => val(a) - val(b)), rest = gear.filter(it => wantedBy(g, it)).sort((a, b) => val(a) - val(b));
   const out = [...useless, ...rest].filter(it => !keptFor(g, it) && !it.maker).slice(0, over), take = new Set(out);      // a piece kept for a hero stays in the pack (sim/gear.js)
-  if (market){ const sold = out.filter(it => useless.includes(it)); if (sold.length){ let gold = 0; for (const it of sold){ gold += sellPrice(it); take.delete(it); }
+  if (market){ const sold = out.filter(it => useless.includes(it)); if (sold.length){ let gold = 0; for (const it of sold){ gold += sellPrice(it); take.delete(it); const q = takeGems(it); if (q.length) packGems(g, q, `taken out of ${the(it.name)} before it was sold`); }
       P.items = P.items.filter(it => !sold.includes(it)); earn(g, gold, 'sales'); P.sold += sold.length;
       logIt(g, `Sold ${sold.length === 1 ? the(sold[0].name) : `${sold.length} pieces nobody can use`} in ${Pl.name} for ${gold} gold: the pack was full.`); } }
   const left = out.filter(it => take.has(it)); if (!left.length) return;
@@ -130,6 +131,7 @@ export function fitPack(g){
     logIt(g, `A carrier takes ${left.length === 1 ? the(left[0].name) : `${left.length} pieces`} home from ${placeName(spot)} for ${fee} gold: the pack was full.`); return; }
   const excess = gearIn(P).length - packCap(g).gear; if (excess <= 0) return;
   const drop = left.slice(0, excess); P.items = P.items.filter(it => !drop.includes(it)); P.lost += drop.length;
+  for (const it of drop){ const q = takeGems(it); if (q.length) packGems(g, q, `taken out of ${the(it.name)} before it was left`); }      /* gems never left behind (iq-m5-353) */
   logIt(g, `The pack was full and there was no gold for a carrier: ${drop.length === 1 ? the(drop[0].name) : `${drop.length} of the poorest pieces`} left behind at ${placeName(spot)}.`);
 }
 /* is the pack within its bounds (the policing engine) */
@@ -180,7 +182,7 @@ export function robPack(g, seed){
   const P = fixPack(g), gear = gearIn(P); if (!gear.length && !P.gems.length) return null;
   const r = rng(hashSeed('robpack', seed >>> 0, g.realm.seed)), n = Math.min(3, Math.ceil(gear.length/3)), took = [];
   const pool = gear.slice(); for (let i = 0; i < n && pool.length; i++){ const it = pool.splice(Math.floor(r()*pool.length), 1)[0]; took.push(it); }
-  P.items = P.items.filter(it => !took.includes(it)); const gl = Math.floor(P.gems.length/2); if (gl) P.gems.splice(0, gl); P.lost += took.length;
+  P.items = P.items.filter(it => !took.includes(it)); const gl = Math.floor(P.gems.length/2); if (gl) P.gems.splice(0, gl); P.lost += took.length; gemSpent(gl + took.reduce((a, it) => a + (it.sockets || []).filter(Boolean).length, 0), 'robbed');
   const parts = [took.length ? (took.length === 1 ? the(took[0].name) : `${took.length} pieces of gear`) : '', gl ? `${gl === 1 ? 'a gem' : gl + ' gems'}` : ''].filter(Boolean);
   if (!parts.length) return null;
   const text = `The attackers went through the Company's pack too, and made off with ${listOf(parts)}.`;

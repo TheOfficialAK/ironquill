@@ -23,6 +23,7 @@ import { spend, period } from './ledger.js';
 import { hhFx } from './household.js';
 import { gearOrder } from './gearfirst.js';      // who the forge serves first (iq-m5-324b)
 
+import { moveGems, gemSpent } from './gemkeep.js';      // gems never lost (iq-m5-353)
 /* ---------------------------------------------------------------- gems */
 export const GEM_TIER = ['Chipped', 'Flawed', 'Perfect'];
 export const GEMS = {
@@ -143,7 +144,7 @@ export function order(g, kind, it, opts){
   const who = opts && opts.who, why = kind === 'forge' || kind === 'fuse' ? whyNotNew(g, kind, opts) : whyNot(g, kind, it, who, opts); if (why) return why;
   const F = fixForge(g), c = costOf(g, kind, kind === 'fuse' ? opts.gem : it); pay(g, c);
   const job = {kind, left: RECIPES[kind].hours * DAY/24, total: RECIPES[kind].hours * DAY/24, by: opts && opts.by || 'you'};
-  if (kind === 'fuse'){ const need = has(g, 'gemcutter') ? 2 : 3, take = sameGems(g, opts.gem).slice(0, need); for (const q of take) g.gems.splice(g.gems.indexOf(q), 1); job.gem = {k: opts.gem.k, t: opts.gem.t + 1, fam: opts.gem.fam}; job.name = gemName(job.gem); }
+  if (kind === 'fuse'){ const need = has(g, 'gemcutter') ? 2 : 3, take = sameGems(g, opts.gem).slice(0, need); for (const q of take) g.gems.splice(g.gems.indexOf(q), 1); gemSpent(take.length - 1, 'fused'); job.gem = {k: opts.gem.k, t: opts.gem.t + 1, fam: opts.gem.fam}; job.name = gemName(job.gem); }
   else if (kind === 'forge'){ job.slot = opts.slot; job.cls = opts.cls; job.name = `a new ${opts.slot === 'ring2' ? 'ring' : opts.slot} for a ${opts.cls}`; }
   else { job.fid = mark(g, it); job.name = it.name; if (kind === 'reforge' && opts && opts.ai != null){ job.ai = opts.ai; job.ast = it.affixes[opts.ai].st; }      /* the player's own pick of the affix (CHOOSE AFFIX), else the Steward's at the end */
     if (kind === 'imprint'){ job.pid = opts.pid; job.name = `${POWERS[opts.pid][0]} on ${it.name}`; } }
@@ -441,7 +442,7 @@ export function commDay(g){
    not pinned, so the Steward may still fit something better over it later. Returns true when worn */
 export function handOver(g, name, it){ const h = g.heroes[name], i = g.stash.indexOf(it); if (!h || i < 0) return false; const sl = slotFor({cls: h.cls, gear: h.gear}, it), old = h.gear[sl];
   delete it.forHero; if (old && score(old, h.cls) >= score(it, h.cls)) return false;      // (they found better while it was being made: it stays in the stash)
-  g.stash.splice(i, 1); h.gear[sl] = it; if (old){ delete old.pinned; g.stash.push(old); } return true; }
+  g.stash.splice(i, 1); h.gear[sl] = it; if (old){ delete old.pinned; addGems(g, moveGems(old, it)); g.stash.push(old); } return true; }      /* gems never lost (iq-m5-353) */
 /* each hour: a piece waiting at the hall goes on its hero once they are home */
 export function commHour(g){ const away = new Set(awayNames(g));
   for (const it of g.stash.filter(q => q.forHero && q.cid)){ const h = g.heroes[it.forHero]; if (!h){ delete it.forHero; continue; } if (away.has(it.forHero) || !canUse(h.cls, it, h.lv)) continue;

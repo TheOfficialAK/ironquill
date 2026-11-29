@@ -3574,7 +3574,7 @@ export function haulRows(G, list){
     if (r.who){ const hh = G.heroes[r.who]; let ch = '';
       if (hh && r.at === 'worn' && r.now === r.who){ const R0 = readFor(Object.assign({}, hh, {gear: Object.assign({}, hh.gear, {[r.slot]: r.old || undefined})}), it, r.slot), d = R0.ch[R0.main]; if (Math.abs(d) >= .0005){ ch = `: ${pctWord(d)} ${MAIN_WORD[R0.main]}`; col = d > 0 ? GREEN : RED; } }
       line = r.at === 'worn' ? `${r.now || r.who} wears it${ch}` : `${r.who} wore it, now ${FATE_WORD[r.at] || 'gone'}`;
-      if (r.old) line += `; ${r.old.name} ${r.oldAt === 'worn' ? (r.oldWho && r.oldWho !== r.who ? 'now worn by ' + r.oldWho : 'kept on') : FATE_WORD[r.oldAt] || 'put away'}`; if (r.at === 'worn' && !ch) col = CREAM; }
+      if (r.old) line += `; ${r.old.name} ${r.oldAt === 'worn' ? (r.oldWho && r.oldWho !== r.who ? 'now worn by ' + r.oldWho : 'kept on') : FATE_WORD[r.oldAt] || 'put away'}${r.gems ? ', ' + r.gems : ''}`; if (r.at === 'worn' && !ch) col = CREAM; }
     else { line = r.at === 'worn' ? `${r.now} wears it` : `${(FATE_WORD[r.at] || 'put away').replace(/^./, c => c.toUpperCase())}`; col = r.at === 'sold' || r.at === 'salvaged' || r.at === 'cleared' ? FAINT : DIM; }
     return {it, who: r.who, name: it.name, line: line + '.', col}; });
 }

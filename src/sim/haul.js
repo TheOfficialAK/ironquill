@@ -4,6 +4,7 @@
    (sim/guild.js settle) each piece is looked up where it ended: worn by a hero, in the stash, the pack or the forward
    camp, or sold or salvaged by the Steward (sell and salvage note it here). Nothing here rolls a die or changes the
    guild: it only writes the record (run.result.haul). */
+import { gemWords } from './gemkeep.js';      // where a replaced piece's gems went (iq-m5-353)
 export const HAUL = {away: 10};      // pieces kept for each contract in Since you left (the finest)
 const sig = it => it ? `${it.name}|${it.power}|${it.rar}|${(it.affixes || []).map(a => a.st + a.v).join(',')}` : '';
 /* what the Steward did with a piece this settling (sold, salvaged), by its likeness (a fresh map each contract) */
@@ -27,7 +28,7 @@ export function whereNow(g, it){
 export function haulOf(g, run){
   const R = run.result; if (!R) return [];
   const worn = run.haul || [], olds = new Set(worn.map(w => w.old).filter(Boolean)), rows = [];
-  for (const w of worn){ const at = whereNow(g, w.it); const oa = w.old ? whereNow(g, w.old) : null; rows.push({it: lite(w.it), who: w.who, slot: w.slot, old: lite(w.old), oldAt: oa ? oa.fate : null, oldWho: oa && oa.who || null, at: at.fate, now: at.who || null}); }
+  for (const w of worn){ const at = whereNow(g, w.it); const oa = w.old ? whereNow(g, w.old) : null; rows.push({it: lite(w.it), who: w.who, slot: w.slot, old: lite(w.old), oldAt: oa ? oa.fate : null, oldWho: oa && oa.who || null, at: at.fate, now: at.who || null, gems: w.old ? gemWords(w.old) : ''}); }      /* where the old piece's gems went (iq-m5-353) */
   for (const it of R.items || []) if (!olds.has(it)){ const at = whereNow(g, it); rows.push({it: lite(it), at: at.fate, now: at.who || null}); }
   return rows.sort((a, b) => (RANK[a.it.rar] - RANK[b.it.rar]) || (b.it.power - a.it.power));
 }

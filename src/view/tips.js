@@ -795,7 +795,7 @@ const HOW = {
   forgeQueue: 'Order work on the forge\'s WORK and MAKE tabs; six jobs at most, listed on its tab THE FORGE.',
   journeyman: 'Hire one on the forge\'s tab THE FORGE, under SMITHS, for a daily wage.',
   smiths: 'Put a hero on the Smith job, hire a journeyman, or employ a master when one offers.',
-  socket: 'Order SOCKET at the forge (tier 2).',
+  socket: 'Order SOCKET at the forge (tier 2). Gems are never lost: when a piece is replaced its gems move into the new piece\'s free sockets, and before a piece is sold, salvaged or left behind its gems come out to the pouch.',
   temper: 'Order TEMPER at the forge (tier 1).',
   gems: 'Dropped from Grade III, found in towns, quests and the deep seam, or bought at a jeweller.',
   curio: 'Only found while the Company stays in a place and takes part in its own trades and feasts, such as tale night at the Drowned Lantern or the Eel Run; each curio belongs to one place or region. You cannot buy one.',

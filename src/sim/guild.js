@@ -38,6 +38,7 @@ import { HALL_GROWTH } from './hallgrid.js';
 import { rankIndex } from './realm.js';
 import { fixMonsters, bestiaryBonus, settleMonsters, bossSpec, recordBoss } from './monsters.js';
 import { fixForge, addGems, smiths, learnPower, wouldLearn } from './forge.js';
+import { takeGems, moveGems } from './gemkeep.js';      // gems never lost (iq-m5-353)
 import { fixHouses, addRep, houseOf, patronBonus } from './houses.js';
 import { fixCult, cultAfterContract } from './cult.js';
 import { nameRivals, namesInUse, founderFamily } from './names.js';
@@ -268,6 +269,7 @@ export function settle(g, run){
   if (finds){ const br = rollBook(g, run, run.seed); if (br){ const s = run.site && siteById(run.site); gainBook(g, br, `${run.squadName || 'The Company'} found it in ${s ? s.name : 'the dark'}`); } }
   if (finds){ const id = rollRelic(g, run, run.seed); if (id){ const s = run.site && siteById(run.site), from = `${run.squadName || 'The Company'} brought it out of ${s ? s.name : 'the dark'}`; if (run.squadName) gainRelic(g, id, from); else relicFound(g, id, from); if (run.result) run.result.relic = id; } }
   settleBeasts(g, run);
+  if ((R.gemsBack || []).length){ R.gems = (R.gems || []).concat(R.gemsBack); R.gemsBack = []; }      /* gems out of replaced or dropped pieces, never the pool's share (iq-m5-353) */
   if ((R.gems || []).length){ if (!run.squadName && companyAway(g)) gemsFound(g, R.gems, `out of ${(siteById(run.site) || {}).name || 'the dark'}`); else { addGems(g, R.gems); g.realm.feed.push({day: dayNo(g), text: `The Company brought home ${R.gems.length === 1 ? 'a gem' : R.gems.length + ' gems'} for the forge.`, good: true}); } }
   tidy(g);
   nameHeld(g);      // a new legendary named, a second unique made one of a kind (sim/naming.js, iq-m5-304, D3A)
@@ -283,7 +285,7 @@ function squadFindsHome(g, run){ const out = [], co = ((g.company || {}).members
     const wants = co.some(n => { const h = g.heroes[n]; if (!canUse(h.cls, cur, h.lv || 1)) return false; const sl = slotFor({cls: h.cls, gear: h.gear || {}}, cur); return stewardMayFit(g, (h.gear || {})[sl]) && fitGain(h, cur, sl).ok; });
     if (!wants) continue;
     const i = e.old ? run.items.findIndex(q => sameIt(q, e.old)) : -1, old = i >= 0 ? run.items.splice(i, 1)[0] : null;
-    if (old) H.gear[e.slot] = old; else delete H.gear[e.slot]; delete cur.pinned; out.push(cur); e.home = true; }
+    if (old){ H.gear[e.slot] = old; addGems(g, moveGems(cur, old)); } else { delete H.gear[e.slot]; addGems(g, takeGems(cur)); } delete cur.pinned; out.push(cur); e.home = true; }      /* the gems go back with the old piece (iq-m5-353) */
   return out; }
 /* the stash keeps only what some hero could use (the user's rule, 28 Oct): a piece that is no upgrade for anyone in the
    guild, now or within five levels, goes to market or to the salvage pile by the Purse. Locked pieces stay. */
@@ -380,7 +382,7 @@ function settleBeasts(g, run){
 function note(g, text){ g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 export function sell(g, uid){
   const i = g.stash.findIndex(it => it.uid === uid); if (i < 0) return 0;
-  const p = sellPrice(g.stash[i]); earn(g, p, 'sales'); noteFate(g.stash[i], 'sold'); g.stash.splice(i, 1); return p;
+  const p = sellPrice(g.stash[i]); earn(g, p, 'sales'); noteFate(g.stash[i], 'sold'); addGems(g, takeGems(g.stash[i])); g.stash.splice(i, 1); return p;      /* its gems back to the pouch first (iq-m5-353) */
 }
 export function salvage(g, uid){
   const i = g.stash.findIndex(it => it.uid === uid); if (i < 0) return null;
@@ -391,7 +393,7 @@ export function salvage(g, uid){
 }
 function salvageRaw(g, i){
   const y = salvageYield(g.stash[i]), f = (1 + forgeFx((g.rooms || {}).forge || 0).salv + .1*((g.perks || {}).forge || 0)) * (1 + relicPower(g, 'salvage')); for (const k in y){ y[k] = Math.round(y[k]*f); g.materials[k] = (g.materials[k] || 0) + y[k]; }
-  g.stash.splice(i, 1); return y;
+  addGems(g, takeGems(g.stash[i])); g.stash.splice(i, 1); return y;      /* its gems back to the pouch first (iq-m5-353) */
 }
 /* a grave wound: out for about a week (the infirmary and the Heart's relic shorten it), a scar chosen from the contract's
    seed among those the hero does not have, a memory, a line in the feed */
@@ -440,7 +442,7 @@ export function equip(g, uid, name){
   if (gearSpot(g, name) !== 'hall') return false;      // the stash is at the hall: nobody away from it takes from it (continuity)
   const it = g.stash[i], h = {cls: hero.cls, gear: hero.gear}, sl = slotFor(h, it), old = hero.gear[sl];
   g.stash.splice(i, 1); it.pinned = true; delete it.keepFor; delete it.got; delete it.home; delete it.via; hero.gear[sl] = it;      // worn: the pack's stamps are done with (sim/pack.js)
-  if (old){ delete old.pinned; intoStash(g, old); }
+  if (old){ delete old.pinned; addGems(g, moveGems(old, it)); intoStash(g, old); }      /* its gems into the new piece, the rest to the pouch (iq-m5-353) */
   return sl;
 }
 /* before each contract the Steward puts clear upgrades from the stash on the heroes (never over a piece you chose) */
@@ -486,7 +488,7 @@ export function setPlanFor(g, name, hero, holds){ const out = [];
     const F = fitGainGear(hero, G1); if (F.ok) out.push({id, pick, F}); }
   return out.sort((a, b) => b.F.gain - a.F.gain)[0] || null; }
 function stewardSets(g, name, hero, done, holds){ const P = setPlanFor(g, name, hero, holds); if (!P) return 0; let n = 0;
-  for (const q of P.pick){ if (q.worn) continue; const i = g.stash.indexOf(q.it); if (i < 0) continue; const old = hero.gear[q.sl]; g.stash.splice(i, 1); hero.gear[q.sl] = q.it; delete q.it.pinned; delete q.it.keepFor; delete q.it.got; delete q.it.home; delete q.it.via; if (old){ delete old.pinned; intoStash(g, old); } n++; }
+  for (const q of P.pick){ if (q.worn) continue; const i = g.stash.indexOf(q.it); if (i < 0) continue; const old = hero.gear[q.sl]; g.stash.splice(i, 1); hero.gear[q.sl] = q.it; delete q.it.pinned; delete q.it.keepFor; delete q.it.got; delete q.it.home; delete q.it.via; if (old){ delete old.pinned; addGems(g, moveGems(old, q.it)); intoStash(g, old); } n++; }
   if (n){ const S = fixSetsLog(g); S.push({k: 'plan', id: P.id, name: ITEM_SETS[P.id].name, who: name, day: dayNo(g)}); if (S.length > 12) S.splice(0, S.length - 12);
     note(g, `The Steward puts the whole of ${ITEM_SETS[P.id].name} on ${name}: as one it does more than the pieces it replaces.`); }
   return n; }
