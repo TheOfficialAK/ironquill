@@ -84,3 +84,8 @@ Branch from rel/iq-m5-343. Not bumped, not merged, not deployed.
   it recombines with session C's 1024-wide atlas.
 - Pre-existing on the base (iq-m5-343, not this build): "the great beasts ... shatter leads to cinder/fells but not back".
 - Helper A-1 (session_013ExT9ggYWDNsrB7hv7s4cd, branch work-353a-art-1): the north's buildings after north_12.
+- Also on the base when run alone (`node tools/police.mjs --checks="world:places as built"`, 3 errors: the Lightswatch's
+  doors, Ambermouth's one-cell slots, Frostwold's keep district); the smoke tier's own run reports it clean.
+- Helper A-1 merged (8e8138b): northern longhalls' painted shield rows and dragon-head finials, turf tufts over the
+  eaves, a northern smithy's forge glow (north_12). Skipped by it: a stilt mining house (no northern mining place on
+  stilts), the tree house and the sledge hut (no building they belong to).
