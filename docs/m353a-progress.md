@@ -23,6 +23,54 @@ Branch from rel/iq-m5-343. Not bumped, not merged, not deployed.
 - **Truehold broader** (`view/emeritusart.js`: the blade seven wide, square-cut point with a clipped corner, from south_22
   and the user's note).
 
+## The art, from the user's reference sheets (docs/art/), with their notes applied
+- **South monsters (south_01 to 11)**: `tools/art/ref353/south353.py` (kit `refkit.py`, atlas `patch.py`): each sheet's
+  figures found on the magenta, shrunk by the mode to the old sprite's own height (a troll a head over a man, a giant half
+  again), palette cut, flecks cleaned, a coloured outline, grounded, laid on the old box and anchor. Bipeds: one whole
+  figure per look, and per role where the sheet draws one (`mr_<look>[_<role>]`: skeleton and its archer, ghoul, the
+  cult's dagger-man, masked brute and torch-priest, the stone golem, the drowned (weed-hooded, crab-man, swamp-stalker),
+  the mushroom walker (eerier, the user's note), the moth-winged fey and the thorn-knight, the red demon and the imp,
+  the chained frost spirit, the barrow wight, the barkling, the troll, the giant, the sightless, the crone, the weeping
+  pale spirit, the pale one, the husk, the rime shape), read by `sim/monsters.js layersFor` (`B[look].ref`, `refRole`,
+  `REF353.on` off for the old body + head + weapon), `view/rigdata.js familyOf` ('mr_' a monster figure), the crown
+  placed as on a multi-layer look. Backs (`_bk`): the front turned, the face's rows filled with the head's own darker
+  colour (first pass). Beasts, crawlers, great forms in their old boxes and names: wolf, boar, bear, the great wolf, the
+  demon hound, the slug, the two spiders, the ram, the drake, and the masters lich, hierophant, colossus, drowned
+  captain, fey lord, bound great, barrow thane, sylvan elder, old troll, giant jarl (with their backs).
+  Not used: the clockwork golem as a regular (it became the colossus), the fishman (no look for it yet).
+- **Townsfolk (south_16, 17) and the household (south_18)**: redressed on the game's own figure (`tools/art/heroes82.py`
+  NPC and HH tables: the merchant's ochre cap and vest, the guard's quartered tabard and halberd, the smith's long apron,
+  the priest's crossed vestment and book, the noblewoman's crimson and gold, the patched farmer, the beggar-woman's
+  hooded rags, the sailor's striped shirt and neckerchief; the household's novice, porter with his sack, cook in her
+  bonnet, clerk in blue with his book, courier in her red cloak, scout hooded in green, aide with her basket, apprentice,
+  groom, gardener). A first try shrinking the sheet's people (15 x 33) came out mushy-faced and was dropped: these keep
+  the game's figure so the rig, the feet and the faces hold, which is also what "less cartoonish" asks.
+  `tools/art/ref353/regen353.py <repo> <regex>` regenerates named sprites from the pipeline into the atlas in place.
+- **Relic and curio icons (south_20, 21)**: `tools/art/ref353/icons353.py`: `icr_<relic>` (the sun pendant as the ember,
+  the broken crown, the horn, the reliquary as the icon, the lion signet as the seal, the lantern, the griffin banner,
+  the black mirror, the chalice, the ash key) and `icc_<curio>` (the comb, the gamepiece, the painted egg, the ship in
+  its bottle, the compass, the seal stamp, the coin, the knotted cord, the bell), drawn by `view/relicart.js drawRelic`
+  and `view/curioart.js drawCurio` where present. The sheet's dice, plumed helm, pressed flower, fossil and wooden horse
+  name nothing the game has.
+- **Furniture (south_19)**: the sheet's pieces are already 3D models of the same design (longtable, kingbed, bunkbed,
+  wardrobe, the forge's hearth); a shrunk altar and bookcase were tried and read worse than the drawn sprites: unchanged.
+- **Alastair (south_22)**: Truehold a third broader (the user's note), his own navy cape with its gold border and the
+  cross in a laurel on its back (`hc_emeritus`, `view/emeritusart.js emLayers`), grey swept hair and a full beard
+  (`view/herolook.js`). His gold plate follows from ancestral gold (session C's).
+- **The north's people (north_09, 10)**: `tools/art/north352.py` redressed (the red-hooded woman, the woodcutter, the
+  miner with goggles and a blue scarf, the hooded traveller with his staff, the moss-cloaked weald elder, the
+  shieldmaiden in a bear's hide, the woad-blue net-mender, the antlered reindeer herder, the hooded rune-keeper).
+- **North props (x_props_nature)**: the hide stall's stag skull and antlers, horn lantern, crate and hides. The north's
+  buildings (north_12) were checked against the sheet: turf roofs with hanging tufts, fieldstone and log walls, carved
+  gable horns are already there; not reworked this pass. North icons: none exist in the game to redraw (the gear icons
+  of north_11 are session C's).
+- Contact sheets `docs/shots/art353/contact_south_*.png` (sheet / before / after), in the game
+  `docs/shots/art353/after/*.png` (`node tools/shots353.cjs <dir> <port> [groups json]`), Alastair
+  `docs/shots/art353/alastair/`.
+
+## Checks
+- `tools/police/patrol353.mjs` (data, live, canary) registered; Grades I, III, V: 34 patrols set, 21 met, nobody still.
+
 ## Measuring
 - `MON=1 node tools/gradetest.mjs 24` with and without `PATROL=0` (results below when done).
 
