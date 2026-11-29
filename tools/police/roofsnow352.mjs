@@ -11,11 +11,14 @@
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 const AT = 'src/view/buildart.js snowLying';
-function stub(){ if (globalThis.document) return; globalThis.document = {createElement: () => { const cv = {width: 0, height: 0, getContext: () => ({createImageData: (w, h) => ({data: new Uint8ClampedArray(w*h*4), width: w, height: h}), putImageData(im){ cv.im = im; }, drawImage(){}, fillRect(){}})}; return cv; }}; }
+/* our own canvas stub for the painting, put back after: another check's document (the canary tier runs many in one
+   process) has no putImageData that keeps the pixels */
+const DOC = () => ({createElement: () => { const cv = {width: 0, height: 0, getContext: () => ({createImageData: (w, h) => ({data: new Uint8ClampedArray(w*h*4), width: w, height: h}), putImageData(im){ cv.im = im; }, drawImage(){}, fillRect(){}})}; return cv; }});
 const SNOW = c => { const r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255; return b >= 150 && b >= r - 4 && b >= g - 6 && r + g + b > 420 && Math.abs(r - g) < 40; };
 /* a building painted in a season: its pixels, and which are roof (by painting it in summer: the same canvas) */
 async function paintIn(BA, spec, season){ const B = BA.paint(Object.assign({}, spec, season ? {season} : {})); return {u: new Uint32Array(B.cv.im.data.buffer), W: B.cv.width, H: B.cv.height}; }
-export async function measure(o){ stub(); const BA = await imp('src/view/buildart.js'), R = await imp('src/world/rules.js');
+export async function measure(o){ const doc0 = globalThis.document; globalThis.document = DOC(); try { return await measure0(o); } finally { if (doc0) globalThis.document = doc0; } }      /* (with none before, ours stays, as it always did) */
+async function measure0(o){ const BA = await imp('src/view/buildart.js'), R = await imp('src/world/rules.js');
   if (o && o.flat) BA.SNOW_LOG.flat = true;
   const styles = Object.keys(R.PLACE_STYLE).filter(k => k !== 'guild').slice(0, 14), out = [];
   for (const st of styles){ const b = {x: 0, y: 0, w: 5, h: 4, use: 'house', id: 'h_' + st, key: 'h_' + st, door: [2, 4]};

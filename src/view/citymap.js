@@ -109,7 +109,7 @@ export const metroOf = P => !P || P.dyn ? null : METRO[P.kind] || null;
    of the cliff, a little east of the square (Cinderhold's young Sallow, rising under the mine heads). w: its width in
    cells; off: how far east of the square's side it runs; mat: its stone bridges' stone (0 dressed, 2 dark, 3 pale). The
    capital's Sallow is METRO's. Every street that crosses a river crosses on a bridge (bridges below) */
-export const TOWN_RIVER = {town: {edge: 's', w: 6, mat: 0}, coldwater: {edge: 's', w: 4, mat: 0}, cinderhold: {through: 'y', w: 5, off: 9, mat: 2}};
+export const TOWN_RIVER = {town: {edge: 's', w: 6, mat: 0}, coldwater: {edge: 's', w: 4, mat: 0}, cinderhold: {through: 'y', w: 5, off: 9, mat: 2}, driftholm: {edge: 's', w: 6, mat: 0}};      /* (the raft town moored on the Slowwater, iq-m5-343) */
 export const townRiver = P => !P || P.dyn ? null : TOWN_RIVER[P.id] || (metroOf(P) && metroOf(P).river ? {edge: 's', w: metroOf(P).river[1], mat: 3, metro: true} : null);
 /* street widths in cells by the kind of place (the user, 30 Oct: "for cities the walkways can be larger, not cramped and
    small alleyways"): [main, side, lane]. A cell is about a person's stride across: a main street carries carts both ways
@@ -1209,7 +1209,10 @@ export function* buildCitySteps(placeId, works){
           for (let v = 2; v < th + pv - 2; v += 2) for (let u = cu + 1; u < cu + cyw - 1; u++){ if (u >= pathU - 0 && u <= pathU + 1) continue; const [px, py] = F.cell(u, v); if (hashSeed('g', px, py) % 9 === 0){ obj('yew', px, py, 0); continue; } obj('grave', px, py, hashSeed('gv', px, py) % 6); }
           const [yx, yy] = F.cell(cyLeft ? cu + 1 : cu + cyw - 2, th + pv - 2); obj('yew', yx, yy, 1);
           for (let y = cR.y; y < cR.y + cR.h; y++) for (let x = cR.x; x < cR.x + cR.w; x++) if (hashSeed('cl', x, y) % 6 === 0) decal(snowy ? 'd_snow1' : 'd_leaves', x, y);
-          openRoom('cemetery', cR.x, cR.y, cR.w, cR.h, 'Churchyard'); } } }
+          openRoom('cemetery', cR.x, cR.y, cR.w, cR.h, 'Churchyard'); } }
+      /* (a temple turned east or west leaves a strip of its plot a cell wide beside it: the temple's yard, so nothing is built
+         a cell off its wall, the rule against slots; Ambermouth, iq-m5-343; the north only, the south laid as it was) */
+      if (R && NT){ const left = []; for (let y = R.y; y < R.y + R.h; y++) for (let x = R.x; x < R.x + R.w; x++) if (ZN[at(x, y)] === 4) left.push([x, y]); if (left.length && left.length <= Math.max(R.w, R.h)) for (const [x, y] of left) ZN[at(x, y)] = 3; } }
     // the arena: sand in a low ring wall, benches round, standards
     yield 'temple';
     if (has('arena') && !village){ const R = reserve(17, 15, BIG && RV ? (x, y) => -Math.hypot(U(x) - .9, Vv(y) - .9)*50 : (x, y) => -Math.abs(dsq(x, y) - 30) + (U(x) > .55 ? 8 : 0) + (Vv(y) > .5 ? 4 : 0), 5);
@@ -1408,7 +1411,9 @@ export function* buildCitySteps(placeId, works){
     yield* widenStreets(); yield 'widen';      // (in steps, each its own step, so a city laid out behind the realm map never stalls a frame long, main.js townWarm)
     // a village: a green where the road and the lane cross, the well and an old oak on it
     let green = null;
-    if (village){ const gx = Math.min(x1 - 10, sx + MW + 1), gy = Math.max(cy0 + 2, wy - 8), g = {x: gx, y: gy, w: 9, h: 7};
+    if (village){ const gx = Math.min(x1 - 10, sx + MW + 1), gy = Math.max(cy0 + 2, wy - 8);
+      /* (a northern village where the lanes leave no room there: its green a few cells along, else its services were laid over the square, The Lightswatch, iq-m5-343; the south's villages laid as they were) */
+      let g = {x: gx, y: gy, w: 9, h: 7}; if (NT && !isFree(g.x, g.y, 9, 7)) for (let R = 1; R <= 12 && g.x === gx && g.y === gy; R++) for (let dy = -R; dy <= R && g.x === gx && g.y === gy; dy++) for (const dx of [-R, R]){ if (isFree(gx + dx, gy + dy, 9, 7)){ g = {x: gx + dx, y: gy + dy, w: 9, h: 7}; break; } }
       if (isFree(g.x, g.y, g.w, g.h) && NT){ green = g; fill(g, groundOf(NT.sq, FK), true); mark(g.x, g.y, g.w, g.h, 1); for (let y = g.y; y < g.y + g.h; y++) for (let x = g.x; x < g.x + g.w; x++) street[at(x, y)] = 2;
         northGreen(g); market = g; }      /* (a northern village's green its own: northGreen below) */
       else if (isFree(g.x, g.y, g.w, g.h)){ green = g; fill(g, FK.grass, true); mark(g.x, g.y, g.w, g.h, 1); for (let y = g.y; y < g.y + g.h; y++) for (let x = g.x; x < g.x + g.w; x++) street[at(x, y)] = 2;

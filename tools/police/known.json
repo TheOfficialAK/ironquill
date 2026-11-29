@@ -64,8 +64,27 @@
    "expires": "2026-12-12",
    "why": "Measured on the branch: Karrowdeep's Lamp Road with six is lost three times only when a knight is one of the two beside the founders (founders with cleric and rogue: never beaten on two seeds; cleric and warlock: once; the founders with a knight alone, five: never beaten; six with knight and cleric or rogue and knight: beaten three times on 2 of 3 seeds). The policing's 'party without founders' is the same six (the founders always stay). Not the master's growth with party size: the guardians' exponent cut from 1.75 to 1.15 still lost; not the epic's bigger floors for six. Left for a build that looks at two tanks in one fight."
   },
-  {"check": "live:everyone in a Company of five or six speaks", "case": "/knightRogue: .*has no conversation of their own/", "owner": "rel/iq-m5-343 (fails on it too, 29 Nov; seen by helper B)", "expires": "2026-12-12", "why": "One 900 s contract at Grade III with the knight and rogue beside the founders: the same two newcomers have no written conversation of their own on rel/iq-m5-343 unchanged, and on this branch one of them. A single short contract is too small a sample since conversations were made rarer; the check wants two contracts or a longer one, or the newcomer's share of conversations looked at."},
-  {"check": "data:the great beasts: kinds, tiers, art, tips (iq-m5-277)", "case": "/shatter leads to (cinder|fells) but not back/", "owner": "rel/iq-m5-343 (fails on it too, 29 Nov; seen by helper B)", "expires": "2026-12-12", "why": "beastdata.js NEIGHBOURS: the Shatter's journeys lead to the Cinder Reach and the High Fells, but neither leads back, so a beast never journeys into the Shatter. The links are one line, but they change where the elder beasts roam, a sim change left to the build that owns the north."}
+  {
+   "check": "sim:the great beasts over months: roaming, the card, rivals, the dragon (iq-m5-277)",
+   "case": "rivals hunting what the Company lets go: cult: a fallen Herald's cells linger in gloamfen",
+   "owner": "iq-m5-346 (the Cult's web, on main)",
+   "expires": "2026-12-12",
+   "why": "Fails the same on origin/main at iq-m5-342 (tools/beastroad277.mjs playGuild(1, 120, rank D, level 18)), not this release's: on day 150 the fallen Herald's gloamfen cell (dyn99v_cell10) is kept from scattering because rival parties keep taking trips to it (sim/changes.js busySite counts rivals' trips, sim/ashcult.js ashDay's scatter waits while busy), so it outlives its three days. The Cult web's build owns how a busy cell scatters."
+  },
+  {
+   "check": "live:everyone in a Company of five or six speaks",
+   "case": "/knightRogue: (Tamsin|Corwin), new to the Company, has no conversation of their own in a contract of their first weeks/",
+   "owner": "main at iq-m5-342 (the talk's builds)",
+   "expires": "2026-12-12",
+   "why": "Fails the same on origin/main at iq-m5-342 (tools/police/talk147.mjs live, the knight-and-rogue Company's Grade III contract): nobody, founders included, says a written conversation in that contract, so neither newcomer has one; not this release's (the north's land and places touch no contract talk). The talk's next build owns it."
+  },
+  {
+   "check": "live:a long watch holds its memory, then plays offline (iq-m5-325)",
+   "case": "/The canvases' peak grew from [\\d.]+ to [\\d.]+ million pixels from the first round of places to the next/",
+   "owner": "main at iq-m5-342 (the memory trim, iq-m5-325)",
+   "expires": "2026-12-12",
+   "why": "Not this release's: run alone (tools/memwatch325.cjs, MEMFAST 6, STEP 15) origin/main peaks 52.2 then 71.5 Mpx against its bound of 73, this release 50.8 then 67.2 against 71.5, the same caches growing the same way (the rig's looks, the buildings, the realm map's chunks to their cap of 60); the full tier's 56 to 82 was the watch under three workers, where the second round's saltmere and millbrook peaks land with more still painted. The memory build owns the bound or the trims."
+  }
  ],
  "entries": []
 }
