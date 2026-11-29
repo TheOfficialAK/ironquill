@@ -18,7 +18,7 @@
    Pure readings of the day and the save; no stream. State: g.realm.north {at: {id: node}, told: key, iceMarked: year}. */
 import { dateOf, MONTHS } from './calendar.js';
 import { rankIndex } from './ranks.js';
-import { NORTH7_ROADS, NORTH7_TRAILS, ICE_ROADS, NORTH_PLACES, larkspireReached } from './world.js';
+import { NORTH7_ROADS, NORTH7_TRAILS, ICE_ROADS, NORTH_PLACES, NORTH7_NODES, larkspireReached } from './world.js';
 
 export const NORTH = {rank: 'C', passMonths: [9, 10, 11], iceMonth: 10, frozenMonths: [9, 10, 11], warn: 7};
 export const SLED = {k: .52, team: .85};
@@ -34,6 +34,8 @@ for (const T of NORTH7_TRAILS){ for (let i = 0; i + 1 < T.ways.length; i++){ con
 for (const I of ICE_ROADS){ for (let i = 0; i + 1 < I.ways.length; i++) EDGE.set(key(I.ways[i], I.ways[i + 1]), {ice: I.id, name: I.name}); }
 export const northEdge = (a, b) => a == null || b == null ? null : EDGE.get(key(a, b)) || null;
 export const isNorthEdge = (a, b) => !!northEdge(a, b);
+/* a node of the north's new country (its places, grounds and the bends of its new ways) */
+export const isNorthNode = n => !!n && Object.prototype.hasOwnProperty.call(NORTH7_NODES, n);
 export const passShut = g => NORTH.passMonths.includes(monthOf(g));
 export const riverFrozen = g => NORTH.frozenMonths.includes(monthOf(g));
 export const iceOpen = g => { const m = monthOf(g), N = (g && g.realm && g.realm.north) || {}; return m === NORTH.iceMonth || (N.iceMarked === dateOf(day(g)).year && NORTH.passMonths.includes(m)); };

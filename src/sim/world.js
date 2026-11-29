@@ -440,10 +440,10 @@ COAST.unshift([3880, -1750], [3990, -1600], [4110, -1460], [4200, -1330]);
 /* the Shatter's crater lakes, a tarn below Eyrecombe and the Hoarfast's meltwater lake */
 LAKES.push([2010, -820, 44, 24], [2470, -470, 22, 13], [1395, -930, 20, 11], [1130, -1300, 50, 22]);
 /* the north's landmarks the map draws (the great crater, the ice sheet's edge, the Lights' rise, the whale headland) */
-Object.assign(NORTH_MARKS, {crater: [2300, -760], icefront: [1300, -1690], lightsrise: [840, -1080], headland: [4150, -1440], firebreak: [2905, -360], kingsneck: [1190, 330], saddle: [930, -300], notch: [2400, 130]});
+Object.assign(NORTH_MARKS, {crater: [2300, -760], icefront: [1300, -1690], lightsrise: [840, -1080], headland: [4150, -1440], firebreak: [2905, -360], kingsneck: [1190, -30], saddle: [930, -300], notch: [2400, 130]});
 export const NORTH7_NODES = {
   // the North Road over the Kingsneck pass, on to Kettlewick, Hornhaugh and Slatebridge
-  r_kneck1: [1050, 660], v_kingsneck: [1190, 330], c_kettlewick: [1300, -150], v_hornhaugh: [1500, -380], v_slatebridge: [1660, -700],
+  r_kneck1: [1070, 470], v_kingsneck: [1190, -30], c_kettlewick: [1300, -150], v_hornhaugh: [1500, -380], v_slatebridge: [1660, -700],
   // the Whitecrown Saddle onto the Rimefields, and the plateau's places
   r_saddle: [930, -300], v_merefrost: [790, -755], v_wolfskin: [480, -880], v_lightswatch: [840, -1080],
   // Hearthwain's four grounds on its yearly round (sim/northways.js HEARTH_ROUND)

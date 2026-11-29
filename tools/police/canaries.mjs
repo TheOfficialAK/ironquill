@@ -236,6 +236,7 @@ export const CANARIES = [
   {name: 'parties together', guards: 'data:parties together: every master drawn, the growth, the crowd\'s floors, the words (iq-m5-330b)', fn: async () => (await import('./raids330b.mjs')).canary()},
   {name: 'the dungeon card and the night\'s camp', guards: 'data:the dungeon\'s card in plain words (iq-m5-330c)', fn: async () => (await import('./dcard330c.mjs')).canary()},
   {name: 'fight endings', guards: 'live:fight endings: the foe leaves, the fallen helped up, nobody left idle (iq-m5-330c)', fn: async () => (await import('./end330c.mjs')).canary()},
+  {name: 'the north\'s ways', guards: 'sim:the north: closed before rank C, older journeys unchanged, every place reachable every month, the passes, the ice road, the moving towns, the places\' own things (iq-m5-352)', fn: async () => (await (await import('./north352.mjs')).canary()) ? [] : fail('the north\'s ways', 'a pass open in winter, a north road walked at rank D or a moving town leaving with the Company')},
   {name: 'the hunts', guards: 'sim:the beasts made usable: the card from anywhere, squads, a waiting room, the fights kept (iq-m5-330)', fn: async () => (await import('./hunts330.mjs')).canary()},
   {name: 'the great beasts', guards: 'sim:the great beasts over months: roaming, the card, rivals, the dragon (iq-m5-277)', fn: async () => (await import('./beasts277.mjs')).canary()},
   {name: 'the turning year', guards: 'data:the turning year: seasons, the feast calendar, themed seasons (M6.4)', fn: async () => (await import('./year301.mjs')).canary()},

@@ -10,7 +10,7 @@ import { hasPerk } from './houses.js';
 import { roadK, roadsKey } from './roads.js';
 import { roadWeigh, roadTrue, roadTalesKey } from './roadtales.js';      // tales of the roads (iq-m5-265)      // the guild's paved roads and bridges (Treasury II, W4)
 import { roadLine, groundAt } from './roadline.js';
-import { northWalk, northK, northKey, northOpen, riverFrozen } from './northways.js';      // the north's ways (M6.7, iq-m5-352): open from rank C, the passes shut in winter, sleds, the ice road      // the roads' own lines (iq-m5-067): walked along the curve the map draws
+import { northWalk, northK, northKey, northOpen, riverFrozen, isNorthEdge, isNorthNode } from './northways.js';      // the north's ways (M6.7, iq-m5-352): open from rank C, the passes shut in winter, sleds, the ice road      // the roads' own lines (iq-m5-067): walked along the curve the map draws
 
 const FOOT = WALK_PX;                                               // map px an hour on foot
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -95,12 +95,13 @@ const ADJ = () => { if (ADJ.m) return ADJ.m; const m = new Map(); for (const e o
    to node b that never uses the road between avoid[0] and avoid[1], or null when there is none. Not cached */
 export const planAround = (g, a, b, avoid, startPt, endPt) => plan0(g, a, b, false, 1, startPt, endPt, avoid);
 function plan0(g, a, b, paid, priceK, startPt, endPt, avoid){
+  const north = isNorthNode(a) || isNorthNode(b);      /* (a journey between two older places never goes by the north's new ways, so none of them changes: M6.7) */
   const best = new Map(), key = (n, m) => n + '|' + m, Q = [[0, a, 'foot', null]];
   best.set(key(a, 'foot'), {h: 0, prev: null});
   while (Q.length){
     let k = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[k][0]) k = i; const [h, n, m] = Q.splice(k, 1)[0];
     const cur = best.get(key(n, m)); if (!cur || h > cur.h + 1e-9) continue; if (n === b) break;
-    for (const e of ADJ().get(n) || []){ const [, to, mode, , dir, hl, go] = e; if (mode !== 'foot' && !paid) continue; if (e[7] === 'underway' && !karrowWalked(g)) continue; if ((e[7] === 'nsea' || e[7] === 'nriver') && !northOpen(g)) continue; if (e[7] === 'nriver' && riverFrozen(g)) continue; if (!northWalk(g, n, to)) continue; if (avoid && ((n === avoid[0] && to === avoid[1]) || (n === avoid[1] && to === avoid[0]))) continue;
+    for (const e of ADJ().get(n) || []){ const [, to, mode, , dir, hl, go] = e; if (mode !== 'foot' && !paid) continue; if (e[7] === 'underway' && !karrowWalked(g)) continue; if ((e[7] === 'nsea' || e[7] === 'nriver') && (!northOpen(g) || !north)) continue; if (!north && isNorthEdge(n, to)) continue; if (e[7] === 'nriver' && riverFrozen(g)) continue; if (!northWalk(g, n, to)) continue; if (avoid && ((n === avoid[0] && to === avoid[1]) || (n === avoid[1] && to === avoid[0]))) continue;
       const hh = h + edgeHours(g, mode, hl, dir, go)*roadK(g, n, to, mode)*rtK(g, n, to, mode)*northK(g, n, to, mode) + (mode !== m && mode !== 'foot' ? TRAVEL[mode].board : 0), kk = key(to, mode);
       if (!best.has(kk) || hh < best.get(kk).h - 1e-9){ best.set(kk, {h: hh, prev: [n, m, e]}); Q.push([hh, to, mode]); } }
   }
