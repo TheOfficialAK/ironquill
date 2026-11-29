@@ -4,6 +4,7 @@
 // An entry: {name, guards (the check it keeps honest), fn () => findings}.
 import * as Q336A from './quarter336a.mjs';      // (iq-m5-336a)
 import * as I336J from './inside336j.mjs';      // (iq-m5-336j)
+import * as Q348 from './quarter348.mjs';      // (iq-m5-348)
 import * as R336B from './runs336b.mjs';      // (iq-m5-336b)
 import * as SN336K from './snow336k.mjs';      // (iq-m5-336k)
 import * as G336A from './guards336a.mjs';      // (iq-m5-336a)
@@ -161,6 +162,7 @@ export const CANARIES = [
   {name: 'a guard standing idle', guards: 'live:the guild\'s guards on their rounds (iq-m5-336a)', fn: async () => (await G336A.canary()) ? [] : fail('a guard standing idle', 'a guard left standing with no job was not caught.', 'tools/police/guards336a.mjs')},
   {name: 'pieces copied along a row', guards: 'world:the Quarter rework, part 2: runs, rugs, trophies (iq-m5-336b)', fn: async () => (await R336B.canary()) ? [] : fail('pieces copied along a row', 'five identical fence pieces in a row, a rug of two pieces or a trophy on a front wall was not caught.', 'tools/police/runs336b.mjs')},
   {name: 'a building past the Quarter\'s wall', guards: 'world:every guild building inside the Quarter\'s wall (iq-m5-336j)', fn: async () => (await I336J.canary()) ? [] : fail('a building past the Quarter\'s wall', 'the lodge and the house laid past the old wall, or the house finished before the family is home, were not caught.', 'tools/police/inside336j.mjs')},
+  {name: 'a great hall too small for the roster', guards: 'world:the Guild Quarter spread out, the great hall seating the roster (iq-m5-348)', fn: async () => (await Q348.canary()) ? [] : fail('a great hall too small for the roster', 'tables laid for a tenth of the roster were not caught.', 'tools/police/quarter348.mjs')},
   {name: 'the Quarter grown on its own ground', guards: 'world:the Guild Quarter grown tier by tier, the lodge\'s loft (iq-m5-336a)', fn: async () => (await Q336A.canary()) ? [] : fail('the Quarter grown on its own ground', 'a wing laid over a lane or a bed on the lodge\'s living floor was not caught.', 'tools/police/quarter336a.mjs')},
   {name: 'the hourly sim crashing', guards: 'data:the hourly and daily sim run without a crash (iq-m5-327)', fn: async () => HR327.canary() ? [] : fail('the hourly sim crashing', 'a branch naming a variable it never declared was not caught.', 'tools/police/hourly327.mjs')},
   {name: 'the Cult\'s web', guards: 'sim:the Cult\'s web: Heralds, cells and schemes (iq-m5-346)', fn: async () => CU346.canary() ? [] : fail('the Cult\'s web', 'a web shown before rank D, a cell that never raised another, a clue not learned, a hold under another name, a scheme that never landed, a count of what is left or another web from the same seed was not caught.', 'tools/police/cult346.mjs')},
