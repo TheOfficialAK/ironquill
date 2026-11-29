@@ -32,7 +32,8 @@ CHI = ['#a8b46a', '#7a8650', '#525c3e', '#32382c']         # a chitterer's carap
 CRF = ['#787890', '#50506a', '#34344a', '#20202e']         # a crone's feathers
 CRS = ['#ccbca0', '#9c8c72', '#6c5e56', '#423a3e']         # a crone's skin
 WRT = ['#eef8fc', '#b8d0dc', '#7e9aae', '#4c647c']         # a wisp-mother's mist
-SPD = ['#7a6a58', '#54463c', '#382e2a', '#221c1e']         # a spider
+SPD = ['#8a6a4c', '#624830', '#423024', '#281e1c']         # a spider, warm brown (the queen, south_10, iq-m5-353)
+SPS = ['#7a849e', '#56607a', '#3a4058', '#24283a']         # the brood spider, slate blue-grey (south_10)
 LRK = ['#94b8a6', '#62887c', '#40605a', '#283c3e']         # a lurker's scales
 LRB = ['#e0e4c4', '#b4b896', '#7e8470', '#50564e']         # a lurker's belly
 FLM = ['#ffe08a', '#ffa84a', '#e8622e', '#a83224']         # bound flame (its outer tongues)
@@ -432,7 +433,7 @@ def spider(name, R, big=1.0, mark='#c84a3a', fat=False):
     if fat:
         for (x, y) in ((4, 11), (3, 12), (2, 13), (2, 14)): s.p(x, y, '#e8e4d8')                                # a strand of silk from the spinnerets
     reg(name, s, CXX, CYY)
-spider('mc_brood_spider', SPD); spider('mc_brood_weaver', ['#9a8a74', '#6c5e50', '#48403a', '#2c2626'], mark='#e8d04a', fat=True)
+spider('mc_brood_spider', SPS); spider('mc_brood_weaver', ['#9a8a74', '#6c5e50', '#48403a', '#2c2626'], mark='#e8d04a', fat=True)
 def spiderling(s, x, y, i):
     for dx in (-2, -1, 1, 2): s.line(x + dx//2, y - 1, x + dx, y + 1, SPD[2])
     blob(s, x, y - 1.2, 1.6, 1.2, SPD); lit(s, x + 1, y - 2, '#ff6a4a'); s.p(x - 1, y - 2, '#c84a3a')
@@ -819,8 +820,8 @@ def gspider():                                                                  
     s, z = gc()
     for (h, k, f) in SPIDER_FAR: z.thick(h[0], h[1], k[0], k[1] - .4, SPD[2], .42); z.thick(k[0], k[1] - .4, f[0], f[1], SPD[3], .36); z.dot(k[0], k[1] - .6, SPD[1])   # the far legs, kneed high
     z.blob(8.6, 8.4, 6.4, 4.8, SPD, 0)
-    z.blob(7.4, 4.4, 3.2, 2.4, ['#f0ead8', '#cac2ae', '#948c80', '#5e5856'], 0)                                # an egg-sac bound to her back
-    for (x, y) in ((6, 3.6), (8, 4), (7, 5.2)): z.dot(x, y, '#948c80')
+    EGG = ['#f0e2c4', '#d0bc98', '#9c8a72', '#665a50']
+    for (x, y, r) in ((5.4, 5.4, 1.5), (8, 4.2, 1.6), (10.6, 4.8, 1.4), (6.6, 2.8, 1.3), (9.4, 2.4, 1.3), (4.4, 7.6, 1.2)): z.blob(x, y, r, r*.9, EGG, 0)   # a clutch of eggs on her back (south_10)
     for (x, y) in ((8, 8), (9, 9), (10, 8), (9, 7), (7, 9), (11, 9)): z.dot(x, y, '#c84a3a')
     z.blob(17.6, 9.6, 3.4, 2.9, SPD, 0)
     for (x, y) in ((19.4, 8.6), (20.4, 8.6), (19.6, 7.6), (20.6, 9.6), (18.6, 8.2), (20, 10.4)): z.dot(x, y, '#ff4a3a' if (int(x) + int(y)) % 2 else '#ff9a6a', True)
