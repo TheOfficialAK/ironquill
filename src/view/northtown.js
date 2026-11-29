@@ -69,11 +69,11 @@ export const NORTH_TOWN = {
     own: [['kennel', 6, 'yards'], ['sledge', 5, 'lanes'], ['furbale', 2, 'lanes'], ['snowwall', 3, 'edge']]},
   // the Skerry Coast: the whaling port, the island on the ice road, the truce stone
   whalesend: {sq: 'boards', lane: 'earth', centre: C('whalearch', 1), ring: [C('stavecross'), C('oillamp'), C('bonebench'), C('bonebench', 1)], stall: 1, carts: 'sledge', lamp: 'oillamp', seat: 'bonebench', country: 'coast', fields: 'hay', swap: {fence: 'bonefence', paling: 'bonefence'},
-    own: [['whaleribs', 2, 'shore'], ['tryworks', 2, 'shore'], ['flensedeck', 1, 'shore'], ['fishrack', 6, 'edge'], ['fishrack', 4, 'lanes'], ['bonefence', 8, 'yards'], ['bonebench', 3, 'lanes'], ['barrelstack', 3, 'shore'], ['upboat', 4, 'shore'], ['netrack', 3, 'shore'], ['whalearch', 1, 'gate'], ['creels', 4, 'lanes'], ['hesje', 2, 'edge']]},
+    own: [['whaleribs', 2, 'shore'], ['tryworks', 2, 'shore'], ['flensedeck', 1, 'shore'], ['fishrack', 6, 'edge'], ['fishrack', 4, 'lanes'], ['bonefence', 8, 'yards'], ['bonebench', 3, 'lanes'], ['barrelstack', 3, 'shore'], ['boatshed', 2, 'shore'], ['upboat', 4, 'shore'], ['netrack', 3, 'shore'], ['whalearch', 1, 'gate'], ['creels', 4, 'lanes'], ['hesje', 2, 'edge']]},
   skerryholm: {sq: 'turf', lane: 'earth', centre: C('runestone'), ring: [C('icepole'), C('logseat')], lamp: null, seat: 'logseat', country: 'coast', fields: 'hay',
-    own: [['icepole', 6, 'shore'], ['upboat', 3, 'shore'], ['fishrack', 3, 'edge'], ['creels', 2, 'lanes']]},
+    own: [['icepole', 6, 'shore'], ['boatshed', 1, 'shore'], ['upboat', 3, 'shore'], ['fishrack', 3, 'edge'], ['creels', 2, 'lanes']]},
   selsound: {sq: 'turf', lane: 'earth', centre: C('runestone', 3), ring: [C('logseat'), C('fishrack')], stall: 1, lamp: null, seat: 'logseat', country: 'coast', fields: 'hay',
-    own: [['fishrack', 4, 'edge'], ['upboat', 3, 'shore'], ['netrack', 2, 'shore'], ['creels', 3, 'lanes']]}};
+    own: [['fishrack', 4, 'edge'], ['boatshed', 1, 'shore'], ['upboat', 3, 'shore'], ['netrack', 2, 'shore'], ['creels', 3, 'lanes']]}};
 export const northTown = P => P && NORTH_TOWN[P.id] || null;
 /* the ground by word (view/citymap.js FK) */
 export const groundOf = (w, FK) => w === 'boards' ? FK.plank : w === 'flags' ? FK.flag : w === 'turf' ? FK.grass : FK.sand;
