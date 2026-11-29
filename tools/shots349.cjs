@@ -12,7 +12,7 @@ const at = (rk, t, room, hour, z, o = {}) => `const g = q.guild, HA = await impo
   for (const id of Object.keys(HA.ROOMS)) g.rooms[id] = Math.min(HA.maxTier(id), HA.LODGINGS.includes(id) ? Math.min(${t}, 2) : ${t}); g.project = null; g.realm.rank = '${rk}'; g.rank = '${rk}';
   { const i = RK.rankIndex('${rk}'), lo = RK.RANKS[i][1], hi = (RK.RANKS[i + 1] || RK.RANKS[i])[1]; g.realm.renown = Math.round(lo + (hi - lo)*${o.share == null ? .5 : o.share}); }
   ${o.gold ? `g.gold = ${o.gold};` : ''}
-  const D = 1800; g.clock = (Math.floor(g.clock / D) + 1)*D + ${hour}*D/24; q.advance(1); if (g.realm.beasts){ g.realm.beasts.ask = null; g.realm.beasts.giant = null; }
+  const D = 1800; g.clock = (${o.day || 900})*D + ${hour}*D/24; g.realm.lastHour = null; q.advance(1); if (g.realm.beasts){ g.realm.beasts.ask = null; g.realm.beasts.giant = null; }
   g.livery = {cols: null, since: null, pend: null, decor: {lanes: {ready: 0}, flowers: {ready: 0}, lamps: {ready: 0}}};
   if (q.hall && q.hall.walkers){ q.hall.walkers.clear(); q.hall.settled = false; } if (q.hall) q.hall.key = null;
   { const LD = await import('/src/sim/ladder.js'); for (let k = 0; k < 20 && LD.nextNote(g); k++) LD.dropNote(g); }
@@ -50,7 +50,9 @@ const SHOTS = [
   ['tower-S-whole', at('S', 5, 'great', 11, .3, {})], ['tower-S-far', at('S', 5, 'great', 11, .45, {dx: 8, dy: 6})],
   ['sash-town', town(2.25)], ['sash-quarter', at('B', 4, 'great', 13, 2.5, {wait: 5000}) + ` { const w = q.hall.walkers.get('s_steward'); if (w){ q.hall.cam = [w.x, w.y - 1]; await wait(800); } }`],
   ['hoard-close', vault(2)], ['hoard', vault(1.25)],
-  ['tourney-chip', tourney(false, 5)], ['tourney-bout', tourney(true, 0)]];
+  ['tourney-chip', tourney(false, 5)], ['tourney-bout', tourney(true, 0)], ['tourney-feed', tourney(false, 5) + ` g.realm.feed = g.realm.feed.filter(f => f.tourney); q.hud.open({k: 'feed'}); await wait(800);`]];
+/* the ways joined (the user: "the pathways should join all the way"): the square, the great hall's door and the lanes */
+for (const [rk, t] of [['D', 2], ['B', 4], ['S', 5]]) for (const [when, hr] of [['day', 11], ['night', 22.5]]) SHOTS.push([`ways-${rk}-${when}`, at(rk, t, 'court', hr, .8, {dy: -2})]);
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch();

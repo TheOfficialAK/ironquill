@@ -44,7 +44,7 @@ const SEASON_WORD = {spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winte
 const R_ = g => g && g.realm;
 const rivals = g => ((R_(g).rivals || {}).list || []);
 const rivalById = (g, id) => rivals(g).find(z => z.id === id) || null;
-const feed = (g, text, o) => { const F = g.realm.feed; F.push(Object.assign({day: dayNo(g), text}, o || {})); if (F.length > 80) F.splice(0, F.length - 80); };
+const feed = (g, text, o) => { text = text.charAt(0).toUpperCase() + text.slice(1); const F = g.realm.feed;      /* (a line opening on 'the Summer's Tourney' starts with its capital, iq-m5-349) */ F.push(Object.assign({day: dayNo(g), text}, o || {})); if (F.length > 80) F.splice(0, F.length - 80); };
 export const seasonDay = day => ((Math.floor(day) - 1) % TOURNEY.season + TOURNEY.season) % TOURNEY.season;
 export const seasonNo = day => Math.floor((Math.floor(day) - 1)/TOURNEY.season);
 export const tourneyOpen = g => !!R_(g) && rankIndex(R_(g).rank || 'F') >= rankIndex(TOURNEY.rank);
