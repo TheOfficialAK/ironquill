@@ -422,7 +422,7 @@ export function makeSpec(b, P){
   const NF = NORTH_FORM[STYLE_KEY.get(st)];
   if (NF && !G && P.north){ if (b.svc === 'home' || NF.allLow) SPEC.storeys = Math.min(SPEC.storeys, b.svc === 'home' ? 1 : 2);
     SPEC.hz = Math.round(SPEC.storeys*SH*NF.low*(u.tall || 1)) + 4; SPEC.steep = (SPEC.steep || 1)*NF.steep; SPEC.sparse = NF.sparse; SPEC.flowers = false; SPEC.dormers = false;
-    if (NF.horns && (b.svc !== 'home' || rf(9) < NF.horns)) SPEC.horns = 1; if (SPEC.roof === 'hip' && NF.gable) SPEC.roof = 'gable'; if (NF.base) SPEC.base = NF.base;
+    if (NF.horns && (b.svc !== 'home' || rf(9) < NF.horns)) SPEC.horns = 1; if (SPEC.roof === 'hip' && NF.gable) SPEC.roof = 'gable'; if (SPEC.horns && /^(longhouse|meadhall|sagahouse|lawhouse)$/.test(b.svc)) SPEC.longhall = 1; if (NF.base) SPEC.base = NF.base; if (/^(smithy|forge)$/.test(b.svc) && SPEC.doors){ SPEC.furn = furnOf(b, SPEC.doors); SPEC.hot = true; SPEC.forgeNorth = 1; }      /* (a northern smithy shows its forge's glowing mouth in the wall, iq-m5-353, after the stave smithy on docs/art/north/12_buildings.png) */
     const NS = /^(boom|glasswork|redstone)$/.test(STYLE_KEY.get(st)) ? 'redstone' : 'fellstone'; if (SPEC.base === 'stone') SPEC.base = NS; if (SPEC.wall === 'stone') SPEC.wall = NS;
     if (/brick/.test(SPEC.wall) && NS !== 'redstone') SPEC.wall = st.wall; if (/brick/.test(SPEC.base) && NS !== 'redstone') SPEC.base = st.base || st.wall;      /* (no southern brick warehouses in the north: its own timber, sod or stone) */
     /* never a row of the same box (the coordinator's third pass): each home its own silhouette by its seed: a low cot
@@ -1037,7 +1037,7 @@ export function paint(sp){
     const G = gableFn(fB, h), gx = JS === 'B' ? w + J : w; WSIDE = 2; face([[gx, 0, hz], [gx, h, hz], [gx, ym, Zr]], (x, y, z) => G(RU = (h - y)*16, RZ = z, (Zr - z) - Math.abs(y - ym)*(rise/ym), x - .05, y)); WSIDE = 0;
     face([[-ox, ym, Zr], [w + ox, ym, Zr], [w + ox, h + oh, Ze], [-ox, h + oh, Ze]], roofFn(1, w, (x) => (x + ox)*16, (x, y) => (y - ym)/(h - ym + oh)));
     if (sp.kind !== 'tent' && !sp.guild) bargeX(w + ox, ym, Zr, h, oh, Ze);
-    if (sp.horns && !RAISE){ hornsX(w + ox, ym, Zr); hornsX(-ox, ym, Zr); }
+    if (sp.horns && !RAISE){ hornsX(w + ox, ym, Zr); hornsX(-ox, ym, Zr); if (sp.louvre || sp.longhall){ const df = dragon(), z1 = Zr + 25; for (const [gx, fl] of [[w + ox, 0], [-ox, 1]]) face([[gx + .07, ym - .8, z1], [gx + .07, ym + .8, z1], [gx + .07, ym + .8, Zr - 2], [gx + .07, ym - .8, Zr - 2]], (x, y, z) => df((y - ym + .8)*11, (z - Zr + 2)*.68, fl), .08); } }
     ridges.push([-ox, ym, Zr, w + ox, ym, Zr]);
   } else {
     const xm = w/2;
@@ -1045,7 +1045,7 @@ export function paint(sp){
     const G = gableFn(fA, w), gy = JS === 'A' ? h + J : h; WSIDE = 1; face([[0, gy, hz], [w, gy, hz], [xm, gy, Zr]], (x, y, z) => G(RU = x*16, RZ = z, (Zr - z) - Math.abs(x - xm)*(rise/xm), x, y - .05)); WSIDE = 0;
     face([[xm, -ox, Zr], [xm, h + ox, Zr], [w + oh, h + ox, Ze], [w + oh, -ox, Ze]], roofFn(.86, h, (x, y) => (y + ox)*16, (x) => (x - xm)/(w - xm + oh)));
     if (sp.kind !== 'tent' && !sp.guild) bargeY(xm, h + ox, Zr, w, oh, Ze);
-    if (sp.horns && !RAISE){ hornsY(xm, h + ox, Zr); hornsY(xm, -ox, Zr); }
+    if (sp.horns && !RAISE){ hornsY(xm, h + ox, Zr); hornsY(xm, -ox, Zr); if (sp.louvre || sp.longhall){ const df = dragon(), z1 = Zr + 25; for (const [gy, fl] of [[h + ox, 0], [-ox, 1]]) face([[xm - .8, gy + .07, z1], [xm + .8, gy + .07, z1], [xm + .8, gy + .07, Zr - 2], [xm - .8, gy + .07, Zr - 2]], (x, y, z) => df((x - xm + .8)*11, (z - Zr + 2)*.68, fl), .08); } }
     ridges.push([xm, -ox, Zr, xm, h + ox, Zr]);
   }
   /* Highmoor's palace (iq-m5-086, the audit: "the palace a blank box"): four ranges round a flagged court, each under its
@@ -1404,12 +1404,12 @@ export function paint(sp){
         const W3 = sp.win, wz = W3 && W3[2] ? W3[2] + s*SHs : Math.round(s*SHs) + (s === 0 ? 9 : 10), wd2 = W3 ? W3[0] : sp.sparse ? .3 : wwd, wh = W3 ? W3[1] : sp.sparse ? 8 : s === 0 ? 10 : 11; plane = jp(side, wz, plane0);
         if (RAISE){ if (wz < zt - 3) hole(side, at, wz, wd2, Math.min(wh, zt - wz - 1), plane); continue; }
         if (sp.guild && !W3){ gwin(side, at, s, wz, plane); if (s === 0) bays.push([side, at]); continue; }
-        if (CIN && sp.furn && s === 0 && sp.furn.side === side && Math.abs(sp.furn.at - at) < 1.1) continue;      // never over the furnace mouth
+        if ((CIN || sp.forgeNorth) && sp.furn && s === 0 && sp.furn.side === side && Math.abs(sp.furn.at - at) < 1.1) continue;      // never over the furnace mouth
         if (WX && !(sp.arched || LAN) && !BURN){ win(side, at, wz, wd2, wh, plane, false); sill(side, at - wd2/2 - .06, at + wd2/2 + .06, wz, plane); if (!sp.timber && sp.wall !== 'logs' && sp.wall !== 'planks') lintel(side, at - wd2/2 - .06, at + wd2/2 + .06, wz + wh, plane); continue; }      // (every town's: a sill under each window, a lintel over it in stone, iq-m5-086)
         if (CIN && sp.wall === 'darkstone' && !(sp.arched || LAN)){ win(side, at, wz, wd2, wh, plane, false); sill(side, at - wd2/2 - .05, at + wd2/2 + .05, wz, plane); lintel(side, at - wd2/2 - .06, at + wd2/2 + .06, wz + wh, plane); continue; }      // (iq-m5-085: a stone sill and a lintel with its keystone)
         win(side, at, wz, wd2, wh, plane, false); } }
     if (sp.guild && !RAISE && !MAINOFF) guildDress(bays);
-    if (CIN && !RAISE){ if (sp.furn && !BURN) furnace(sp.furn.side, sp.furn.at); if (sp.wall === 'darkstone') gutters(ramp(MAT.iron, 1)); }
+    if ((CIN || sp.forgeNorth) && !RAISE){ if (sp.furn && !BURN) furnace(sp.furn.side, sp.furn.at); if (sp.wall === 'darkstone') gutters(ramp(MAT.iron, 1)); }
     if (sp.stalls) stalls();
     if (sp.arcade && !RAISE) arcade();
     if (sp.lamps) for (const d of sp.doors){ const off = (d.two || sp.wide ? 1.25 : .72)/2 + .28; lamp(d.side, d.at - off); if (sp.tier >= 4) lamp(d.side, d.at + off); }
@@ -1430,6 +1430,18 @@ export function paint(sp){
         face([[at, h + .2, 27], [at, h + .85, 27], [at, h + .85, 17], [at, h + .2, 17]], (x, y, z) => { const lu = (y - h - .2)*16, lz = 27 - z; if (lu < 1 || lu > 9.4 || lz < 1 || lz > 9) return Wd[3]; const ix = Math.floor(lu - 2), iy = Math.floor(lz - 2); return icon[iy] && icon[iy][ix] === '#' ? Ic : Wd[1]; }, .05); }
       else { face([[w, h - at, 29], [w + .9, h - at, 29], [w + .9, h - at, 28], [w, h - at, 28]], () => Ir, .05);
         face([[w + .2, h - at, 27], [w + .85, h - at, 27], [w + .85, h - at, 17], [w + .2, h - at, 17]], (x, y, z) => { const lu = (x - w - .2)*16, lz = 27 - z; if (lu < 1 || lu > 9.4 || lz < 1 || lz > 9) return Wd[3]; const ix = Math.floor(lu - 2), iy = Math.floor(lz - 2); return icon[iy] && icon[iy][ix] === '#' ? Ic : Wd[1]; }, .05); } }
+    /* round painted shields along the long walls under the eaves (iq-m5-353, after the user's north buildings sheet,
+       docs/art/north/12_buildings.png, the longhall): red and gold, blue and white by turns, a boss in each */
+    if ((sp.louvre || sp.longhall) && !RAISE && !(BURN && BURN.lv > 1)){ const PAL = [['#b02c2c', '#e0b040'], ['#2c4c9c', '#e8e8e0']], r = .27, c = r*16, zc = hz - 9, Bs = col('#8a8070'), Rm = col('#3a2414');
+      const shield = (k) => (lu, lz) => { const d = Math.hypot(lu - c, lz - c); if (d > c) return 0; if (d > c - 1) return Rm; if (d < 1.4) return Bs; const P2 = PAL[k % 2]; return col((lu < c) !== (lz < c) ? P2[0] : P2[1]); };
+      for (let at = 1.3, k = 0; at < w - .6; at += .95, k++){ if (sp.doors.some(d => d.side === 'A' && Math.abs(d.at - at) < 1.2)) continue; const f = shield(k);
+        face([[at - r, h + .06, zc + r*16], [at + r, h + .06, zc + r*16], [at + r, h + .06, zc - r*16], [at - r, h + .06, zc - r*16]], (x, y, z) => f((x - at + r)*16, zc + c - z), .06); }
+      for (let at = 1.3, k = 1; at < h - .6; at += .95, k++){ if (sp.doors.some(d => d.side === 'B' && Math.abs(d.at - at) < 1.2)) continue; const f = shield(k);
+        face([[w + .06, h - at + r, zc + r*16], [w + .06, h - at - r, zc + r*16], [w + .06, h - at - r, zc - r*16], [w + .06, h - at + r, zc - r*16]], (x, y, z) => f((h - at + r - y)*16, zc + c - z), .06); } }
+    /* turf hanging over the eaves in shaggy tufts (iq-m5-353, the turf cottage on docs/art/north/12_buildings.png) */
+    if ((sp.roofMat === 'turf' || sp.roofMat === 'stoneturf') && !RAISE && sp.kind !== 'tent'){ const Tf = ramp(MAT.turf, 1), x = sp.ridge === 'x', len = x ? w + 2*ox : h + 2*ox, fn = (lu, z) => { const d = 1.5 + 3*hh(lu | 0, 7, sd + 353) + 1.5*hh((lu/3) | 0, 9, sd), top = Ze + 1; return z > top || z < top - d ? 0 : z < top - d + 1.5 ? Tf[0] : Tf[(lu | 0) % 3 ? 1 : 2]; };
+      if (x) face([[-ox, h + oh + .02, Ze + 1], [w + ox, h + oh + .02, Ze + 1], [w + ox, h + oh + .02, Ze - 6], [-ox, h + oh + .02, Ze - 6]], (xx, y, z) => fn((xx + ox)*16, z), .04);
+      else face([[w + oh + .02, h + ox, Ze + 1], [w + oh + .02, -ox, Ze + 1], [w + oh + .02, -ox, Ze - 6], [w + oh + .02, h + ox, Ze - 6]], (xx, y, z) => fn((h + ox - y)*16, z), .04); }
     // banners down the front of the great buildings
     if ((sp.banner && sp.roof !== 'crenel' || sp.banner && sp.towers) && !(BURN && BURN.lv > 1) && !MAINOFF){ const [c0, c1] = sp.bannerC, B0 = ramp([c0, c1], 1), z1 = hz - 4, z0 = Math.max(8, hz - 34);
       const spots = w >= 7 ? [1.1, w - 1.1] : [w/2]; for (const at of spots){ if (sp.doors.some(d => d.side === 'A' && Math.abs(d.at - at) < 1)) continue;
@@ -1641,6 +1653,10 @@ export function paint(sp){
     { const step = w >= 8 ? 1.7 : 1.5, n = Math.max(1, Math.floor((w - .8)/step)), s0 = (w - (n - 1)*step)/2; for (let k = 0; k + 1 < n; k += 2) hang('A', s0 + (k + .5)*step, hz - 6, Math.max(ah + 8, hz - 34)); } }
   /* carved gable horns (iq-m5-049b, the mead hall): the barge boards run on past the ridge and cross, ending in carved
      heads, on both gables */
+  /* a carved dragon's head rising from the ridge end (iq-m5-353, the longhall on docs/art/north/12_buildings.png): neck, head, snout, an eye; u runs along the gable, z up */
+  function dragon(){ const Hd = ramp(['#e0aa48', '#b07c2c', '#7c5420'], 1), Ey = col('#1e1410'), W = 17;
+    return (lu0, lz, flip) => { const lu = flip ? W - lu0 : lu0, neck = Math.abs(lu - (9 - lz*.25)) < 2.4 - lz*.05 && lz < 11, head = ((lu - 7)/4.6)**2 + ((lz - 13.5)/3)**2 < 1, snout = lu < 6 && lu > 1 && lz > 11 && lz < 14.5 - (6 - lu)*.35;
+      if (!(neck || head || snout)) return 0; if (Math.abs(lu - 6.5) < .6 && Math.abs(lz - 14.5) < .6) return Ey; return Hd[lz > 12 ? 0 : lu > 8 ? 2 : 1]; }; }
   function hornsX(x, ym, Zr){ const T = ramp(MAT.timber, .95), Hd = ramp(['#d8a040', '#a87428'], 1);
     for (const sg of [-1, 1]){ const y0 = ym - sg*1.05, z0 = Zr - 9, y1 = ym + sg*.62, z1 = Zr + 11;
       face([[x + .03, y0, z0 + 1.4], [x + .03, y1, z1 + 1.4], [x + .03, y1, z1 - 1.4], [x + .03, y0, z0 - 1.4]], () => T[1], .05);
