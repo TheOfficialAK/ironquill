@@ -20,7 +20,7 @@ import { chapterOpen, chaptersOpen, CHAPTER_TUNE } from './chapter.js';
 import { DAY, HOUR, dayNo, siteById } from './realm.js';
 import { placeById, PLACES } from './world.js';
 import { injured } from './hall.js';
-import { fixCompany, pathBetween, legHours, placeName, placePt, keptWith } from './company.js';
+import { fixCompany, pathBetween, legHours, placeName, placePt, keptWith, isStop } from './company.js';
 import { withNights, hourOfClock, legAt } from './travel.js';
 import { FINDER_HOOKS } from './finder.js';
 /* a journey of their own, from a to b: by the roads, coaches and boats, with nights camped by the road like everyone else
@@ -108,11 +108,23 @@ export function sendOut(g){
     if (((g.realm && g.realm.loans) || []).some(L => L.name === n)) continue;      // out on a run with another guild: they come back to the Company when it is done (sim/finder.js)
     if (((g.squads && g.squads.list) || []).some(s => s.trip && (s.trip.party || s.members).includes(n))) continue;
     sendToCompany(g, n, 'hall'); } }
+/* a place still on the map (a fair, a caravan or a war camp moves on and is gone from it: sim/changes.js) */
+const standing = p => isStop(p) || !!siteById(p);
+/* the nearest place still standing to a point, for a hero left where a moving place packed up */
+function nearestStop(pt){ let best = null, bd = Infinity; for (const P of PLACES){ if (P.hid) continue; const at = placePt(P.id); const d = Math.hypot(at[0] - pt[0], at[1] - pt[1]); if (d < bd){ bd = d; best = P.id; } } return best || 'hall'; }
 function rejoinRest(g){
   const L = fixRejoin(g), T = g.realm.trip, C = fixCompany(g), out = companyOut(g);      /* (the Company away from the hall: as sendOut reads it, iq-m5-327) */
   for (const q of L.slice()){
     const h = g.heroes[q.name]; if (!h){ L.splice(L.indexOf(q), 1); continue; }
-    if (q.phase === 'healers' && g.clock >= q.end){ q.phase = 'mend'; q.from = q.to; q.path = null;
+    // where they stand while they wait or mend, kept (iq-m5-350): a war camp, a fair or a caravan they waited at can pack
+    // up and go from the map, and the hero was drawn at the hall in that hour (the continuity engine's teleport). Left
+    // where it stood, they walk to the nearest place still standing (to its healers while still hurt) and go on from there
+    if (q.phase !== 'road' && q.phase !== 'healers'){
+      if (standing(q.to)) q.at = placePt(q.to);
+      else if (q.at && !(T && T.phase === 'delve' && (T.site === q.to || T.door === q.to))){ const to = nearestStop(q.at), path = [q.at.slice(), placePt(to)], hrs = legHours(g, path);
+        Object.assign(q, {phase: injured(g, h) ? 'healers' : 'road', from: q.to, to, start: g.clock, end: g.clock + hrs*HOUR, path}); q.at = null;
+        feed(g, `${q.name} finds ${where(q.from)} gone from where it stood and makes for ${where(to)} (${Math.max(1, Math.round(hrs))} hours).`); continue; } }
+    if (q.phase === 'healers' && g.clock >= q.end){ q.phase = 'mend'; q.from = q.to; q.at = q.path && q.path.length ? q.path[q.path.length - 1].slice(0, 2) : placePt(q.to); q.path = null;
       const P = placeById(q.to); if (P && hasTemple(g, q.to) && injured(g, h)) h.injuredUntil = g.clock + (h.injuredUntil - g.clock)/2;      // the temple's healers halve what is left
       else if (P && chapterOpen(g, q.to) && injured(g, h)) h.injuredUntil = g.clock + (h.injuredUntil - g.clock)*CHAPTER_TUNE.mend;      // the chapter house tends them as an infirmary would
       feed(g, `${q.name} reaches the healers at ${where(q.to)}.`); }
@@ -126,7 +138,7 @@ function rejoinRest(g){
       Object.assign(q, {phase: 'road', from: q.to, to, start: g.clock, end: g.clock + hrs*HOUR, path});
       feed(g, q.home ? `${q.name} is mended and sets out from ${where(q.from)} for the hall.` : `${q.name} is mended and sets out from ${where(q.from)} to rejoin the Company at ${where(to)} (${Math.max(1, Math.round(hrs))} hours).`, true);
       continue; }
-    if (q.phase === 'road' && g.clock >= q.end){ q.phase = 'wait'; q.from = q.to; q.path = null; }
+    if (q.phase === 'road' && g.clock >= q.end){ q.phase = 'wait'; q.from = q.to; q.at = q.path && q.path.length ? q.path[q.path.length - 1].slice(0, 2) : placePt(q.to); q.path = null; }
     if (q.phase === 'wait'){
       if (q.home && q.to !== 'hall'){ const {path, h: hrs} = trek(g, q.to, 'hall');      // (no longer of the Company: home, iq-m5-093)
         Object.assign(q, {phase: 'road', from: q.to, to: 'hall', start: g.clock, end: g.clock + hrs*HOUR, path}); continue; }
@@ -148,7 +160,8 @@ export function rejoinPt(g, q){
   if ((q.phase === 'road' || q.phase === 'healers') && q.path && q.path.length > 1){ const f0 = Math.max(0, Math.min(1, (g.clock - q.start)/Math.max(1, q.end - q.start))), f = q.path.legs ? legAt(q.path.legs, f0).l : f0;      // (the share of the road walked; still while camped)
     let tot = 0; const seg = []; for (let i = 1; i < q.path.length; i++){ const d = Math.hypot(q.path[i][0] - q.path[i - 1][0], q.path[i][1] - q.path[i - 1][1]); seg.push(d); tot += d; }
     let want = f*tot; for (let i = 0; i < seg.length; i++){ if (want <= seg[i] || i === seg.length - 1){ const t = seg[i] ? Math.min(1, want/seg[i]) : 1, a = q.path[i], b = q.path[i + 1]; return [a[0] + (b[0] - a[0])*t, a[1] + (b[1] - a[1])*t]; } want -= seg[i]; } }
-  return placePt(q.phase === 'road' || q.phase === 'healers' ? q.from : q.to);
+  const p = q.phase === 'road' || q.phase === 'healers' ? q.from : q.to;
+  return !standing(p) && q.at ? q.at.slice() : placePt(p);      /* (a place gone from the map: where they stood, iq-m5-350) */
 }
 /* camped by the road for the night on a journey of their own */
 export const rejoinCamped = (g, q) => !!((q.phase === 'road' || q.phase === 'healers') && q.path && q.path.legs && legAt(q.path.legs, Math.max(0, Math.min(1, (g.clock - q.start)/Math.max(1, q.end - q.start)))).mode === 'camp');

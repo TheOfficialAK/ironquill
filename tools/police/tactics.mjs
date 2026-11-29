@@ -311,7 +311,7 @@ export async function freezes({grades = [2, 4, 6], n = 3, under = 6} = {}){
   if (sAt + sUn + cAt + cUn > Math.max(2, .35*W.contracts)) out.push(F('error', 'tactics', `Turned back or backed out in ${sAt + sUn + tries} of ${W.contracts} contracts: a safety net, not a last resort.`, at));
   W.stairNote = `${SR.length} stair reads, turned back ${sAt} at level and ${sUn} under`;
   for (const b of new Set(A.bad || [])) out.push(F('error', 'tactics', `Fights: ${b}.`, at));
-  out.push(F('info', 'tactics', `Freezes and retreats: ${W.contracts} contracts (${W.contracts - W.under} at level, Grades ${grades.join(', ')}; ${W.under} four levels under with three heroes), ${(W.fightT/60).toFixed(0)} fight-minutes: ${W.group} group freezes, ${W.single} heroes idle over 6 s, ${W.strag} left behind; wins ${W.wonAt} at level and ${W.wonUnder} under; retreats tried ${tries}, got clear ${okAt}; ${W.stairNote}.`, at));
+  out.push(F('info', 'tactics', `Freezes and retreats: ${W.contracts} contracts (${W.contracts - W.under} at level, Grades ${grades.join(', ')}; ${W.under} four levels under with three heroes), ${(W.fightT/60).toFixed(0)} fight-minutes: ${W.group} group freezes, ${W.single} heroes idle over 6 s, ${W.strag} left behind; wins ${W.wonAt} at level and ${W.wonUnder} under; retreats tried ${tries} (in ${cAt} contracts at level and ${cUn} under), got clear ${okAt}; ${W.stairNote}.`, at));
   if (A0) globalThis.__IQ_TAC = Object.assign(A0, {plans: (A0.plans || 0) + (A.plans || 0)}); else delete globalThis.__IQ_TAC;
   return out;
 }

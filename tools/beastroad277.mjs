@@ -33,7 +33,7 @@ export function playGuild(k, DAYS, o){
   const out = {g, breaks: [], hunts: [], cards: 0, maxLive: 0, log: [], renown: [], track: [], heroes0: Object.keys(g.heroes).length};
   const advance = secs => {
     tickHall(g, secs, awayNames(g));
-    const day = dayNo(g); if (g.realm.lastDay !== day){ g.realm.lastDay = day; realmDay(g); townDay(g); vaultDay(g); forgeDay(g); housesDay(g); cultDay(g); worldDay(g); stewardDay(g); }
+    const daily = () => { const day = dayNo(g); if (g.realm.lastDay !== day){ g.realm.lastDay = day; realmDay(g); townDay(g); vaultDay(g); forgeDay(g); housesDay(g); cultDay(g); worldDay(g); stewardDay(g); } }; daily();
     const hr = Math.floor(g.clock / HOUR); if (g.realm.lastHour == null) g.realm.lastHour = hr - 1;
     for (let i = 0; g.realm.lastHour < hr && i < 48; i++){ g.realm.lastHour++; fixCompany(g); fixRelics(g); seedRivalRelics(g); squadsHour(g, know); lifeHour(g); postHour(g, it => addToStash(g, it)); basesHour(g);
       rivalsHour(g); wallHour(g); raidHour(g, g.realm.lastHour, awayNames(g)); housesHour(g, awayNames(g)); }
@@ -43,7 +43,7 @@ export function playGuild(k, DAYS, o){
       if (T1 && T1.lastHunt && (!out.hunts.length || out.hunts[out.hunts.length - 1] !== T1.lastHunt)) out.hunts.push(T1.lastHunt);
       if (!r) break;
       if (r === 'delve'){ const T = g.realm.trip, site = siteById(T.site), opts = contractOpts(g, site), gs = startOf(g, site, T.party);
-        const S = resolveContract(gs, opts, T.seed, know); S.ropts = opts; tickHall(g, S.t, T.party); settle(g, S); tripBack(g); } }
+        const S = resolveContract(gs, opts, T.seed, know); S.ropts = opts; tickHall(g, S.t, T.party); settle(g, S); tripBack(g); daily(); } }      /* (the day's round again once a contract's hours have carried the clock past midnight: the Cult's schemes come due by it, iq-m5-350) */
   };
   let prev = snapshot(g), asked = null;
   for (let h = 0; h < DAYS*24; h++){
@@ -63,6 +63,6 @@ if (import.meta.url === `file://${process.argv[1]}`){
     const mine = B.slain.filter(s => s.by === 'you'), theirs = B.slain.filter(s => s.by !== 'you');
     console.log(`guild ${k}: day ${dayNo(o.g)}, rank ${o.g.realm.rank}; beasts seen ${B.n}, alive ${B.list.filter(b => !b.gone).length}; cards ${o.cards}; hunts ${o.hunts.filter(h => h.k === 'beast').length} (won ${o.hunts.filter(h => h.k === 'beast' && h.won).length}), giants ${o.hunts.filter(h => h.k === 'giant').length}; slain by the guild ${mine.map(s => s.name).join(', ') || 'none'}; by rivals ${theirs.map(s => s.name + ' (' + s.by + ')').join(', ') || 'none'}; kinds learned ${JSON.stringify(B.kinds)}; ${((Date.now() - t0)/1000).toFixed(1)} s`);
     if (v) for (const e of B.log) console.log(`   day ${e.day}: ${e.text}`);
-    breaks += o.breaks.length; for (const b of o.breaks.slice(0, 6)) console.log(`   break: ${b.k}: ${b.text}`); }
+    breaks += o.breaks.length; for (const b of o.breaks.slice(0, +(process.env.ALL || 0) ? 1e9 : 6)) console.log(`   break: ${b.k}: ${b.text}`); }
   console.log(breaks ? `${breaks} breaks` : 'no breaks');
 }

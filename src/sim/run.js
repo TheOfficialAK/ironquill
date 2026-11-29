@@ -1155,7 +1155,7 @@ function doorStep(run){
    same odds as a Deathmark fall back (sim/away.js fallbackChance), and then they fight on and the danger is real. Twice a
    contract at most; a success costs what a fall back costs (a share of the finds, the boss remembers them) and the rear
    takes a parting blow. Never in a Deathmark lair (its own fall back), a road scene or a raid. */
-export const BACKOUT = {down: {Careful: 1, Steady: 2, Bold: 3}, hp: .35, weight: {Careful: 1.4, Steady: 1.9, Bold: 2.6}, tries: 2, gap: 30, way: 8, parting: .12};      // (a first setting at the rest under .4 and the chokepoint's margins called it in most contracts lost at level: tightened)
+export const BACKOUT = {down: {Careful: 1, Steady: 2, Bold: 3}, hp: .35, won: .3, healer: .5, weight: {Careful: 1.4, Steady: 1.9, Bold: 2.6}, tries: 2, gap: 30, way: 8, parting: .12};      // (a first setting at the rest under .4 and the chokepoint's margins called it in most contracts lost at level: tightened)
 function backOut(run, heroes, near){
   if (run.scene || run.raid || (run.deathmark && run.arena) || (run.boTries || 0) >= BACKOUT.tries || run.t < (run.boNext || 0) || run.state !== 'run' || run.door) return;
   const all = run.heroes.filter(h => !h.dead && !h.grave), down = all.filter(h => h.downed), up = heroes; if (!up.length || all.length < 2) return;
@@ -1163,6 +1163,10 @@ function backOut(run, heroes, near){
   if (down.length < need) return;
   if (up.reduce((a, h) => a + h.hp/h.maxHp, 0)/up.length > BACKOUT.hp) return;
   const pool = near.filter(f => f.alive && f.kind !== 'cage'); if (!pool.length || weightRatio(run, up, pool) < (BACKOUT.weight[T0] || 1.5)) return;
+  // a last resort (iq-m5-350): never with the fight nearly won (the foes in it down to BACKOUT.won of their health,
+  // a hard master on its last legs among them), nor while someone who heals still stands at over BACKOUT.healer of theirs
+  if (pool.reduce((a, f) => a + Math.max(0, f.hp), 0) <= BACKOUT.won*pool.reduce((a, f) => a + (f.maxHp || f.hp || 1), 0)) return;
+  if (up.some(h => isHealer(h) && h.hp > h.maxHp*BACKOUT.healer)) return;
   run.boTries = (run.boTries || 0) + 1; run.boNext = run.t + BACKOUT.gap;
   const L = leader(run) || up[0], way = trailAt(run, L, BACKOUT.way), cx = up.reduce((a, h) => a + h.x, 0)/up.length, cy = up.reduce((a, h) => a + h.y, 0)/up.length, dc = Math.hypot(cx - way.x, cy - way.y);
   const blocked = pool.some(f => Math.hypot(f.x - way.x, f.y - way.y) < Math.max(2, dc - .5));      // a foe across the way they came
