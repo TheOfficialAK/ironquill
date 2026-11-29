@@ -63,43 +63,8 @@
    "owner": "iq-m5-353 (helper B; next: the knight with five others in an epic deep)",
    "expires": "2026-12-12",
    "why": "Measured on the branch: Karrowdeep's Lamp Road with six is lost three times only when a knight is one of the two beside the founders (founders with cleric and rogue: never beaten on two seeds; cleric and warlock: once; the founders with a knight alone, five: never beaten; six with knight and cleric or rogue and knight: beaten three times on 2 of 3 seeds). The policing's 'party without founders' is the same six (the founders always stay). Not the master's growth with party size: the guardians' exponent cut from 1.75 to 1.15 still lost; not the epic's bigger floors for six. Left for a build that looks at two tanks in one fight."
-  }
+  },
+  {"check": "live:everyone in a Company of five or six speaks", "case": "/knightRogue: .*has no conversation of their own/", "owner": "rel/iq-m5-343 (fails on it too, 29 Nov; seen by helper B)", "expires": "2026-12-12", "why": "One 900 s contract at Grade III with the knight and rogue beside the founders: the same two newcomers have no written conversation of their own on rel/iq-m5-343 unchanged, and on this branch one of them. A single short contract is too small a sample since conversations were made rarer; the check wants two contracts or a longer one, or the newcomer's share of conversations looked at."}
  ],
- "entries": [
-  {
-   "check": null,
-   "match": "a hero, stood still in a fight",
-   "owner": "work-tacticsC175 (Battle AI build 3: freezes and stragglers)",
-   "why": "ranged heroes and the healer stop acting with a target in sight; the freezes of the user's point 15",
-   "expires": "2026-12-12"
-  },
-  {
-   "check": null,
-   "match": "a hero, stood still outside a fight",
-   "owner": "work-tacticsC175 (Battle AI build 3: freezes and stragglers)",
-   "why": "a hero left standing while the party goes on (the stragglers of the user's point 17)",
-   "expires": "2026-12-12"
-  },
-  {
-   "check": null,
-   "match": "a foe, stood still in a fight",
-   "owner": "work-tacticsC175 (Battle AI build 3: freezes and stragglers)",
-   "why": "foes held up short of their mark, the same family of freezes on the other side",
-   "expires": "2026-12-12"
-  },
-  {
-   "check": null,
-   "match": "a person, stood still for over",
-   "owner": "work-dfix202 (the stuck key, idle figures)",
-   "why": "figures in towns and the Quarter standing with nothing shown, the user's point 1 of 11 Nov",
-   "expires": "2026-12-12"
-  },
-  {
-   "check": null,
-   "match": "\\(\\w+\\), a other, stood still outside a fight",
-   "owner": "work-ai227 (battle AI build 4)",
-   "why": "others.js follow: a follower of another party walks a real path but presses into a body in its way (an unstirred elite the others leave alone, or its own party bunched in a corridor) while its leader has slipped round; the body move gives way only a hair a tick (seen on main and here: Ashfen seed 1856 and 7304, Millers seed 1229, the Quiet Bells seed 7506; seeds shift as the world's luck does). The fix belongs in the body rules (sim/run.js bodyMove, who gives way to whom), too wide for the close of the battle AI's build 4",
-   "expires": "2026-12-12"
-  }
- ]
+ "entries": []
 }

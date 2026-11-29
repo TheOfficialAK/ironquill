@@ -1546,7 +1546,7 @@ function giveWay(run, e, o, ux, uy){
   if (e.bkT > BODY.swapT && (o.bkBy === e && run.tick - (o.bkTick || -9) <= 2 || e.bkT > BODY.swapT*2.5)){
     if (!sqzOf(run, e, o)){ const until = run.t + 1.6; e.sqz = {id: o.id, until}; o.sqz = {id: e.id, until}; run.stats.swaps = (run.stats.swaps || 0) + 1; } return; }
   const re = rankOf(run, e), ro = rankOf(run, o);
-  if (ro === RANK.fixed || !(ro < re || (ro === re && ro === RANK.idle))) return;
+  if (ro === RANK.fixed || o.rush || !(ro < re || (ro === re && ro === RANK.idle))) return;      /* (a charger never steps aside mid-run, iq-m5-353) */
   const cx = o.x - e.x, cy = o.y - e.y, cr = ux*cy - uy*cx, s = Math.abs(cr) > .02 ? (cr > 0 ? 1 : -1) : ((o.id | 0) % 2 ? 1 : -1);
   const sp = 1.5*DT, tries = [[-uy*s, ux*s], [(-uy*s + ux)*.7071, (ux*s + uy)*.7071], [uy*s, -ux*s], [ux, uy]];
   for (const [ax, ay] of tries){ const ox = o.x, oy = o.y, [mx, my] = stepAround(o, ax*sp, ay*sp, bodyList(run), bodyOpts(run, o)); if (!mx && !my) continue;
@@ -1608,7 +1608,7 @@ function landing(run, h, tgt, r){
 function separate(run){
   if (!BODY.on || run.noBodies){ return separateOld(run); }
   const all = bodyList(run), L = run.leaderRef, n = all.length;
-  const wOf = (e, other) => { const r = rankOf(run, e); if (r === RANK.fixed) return 0; if (e.kit || e.boss) return .25; if (r === RANK.hold && other && friends(e, other)) return .2; if (other && friends(e, other) && e === L) return .15; return 1; };
+  const wOf = (e, other) => { const r = rankOf(run, e); if (r === RANK.fixed || e.rush) return 0;      /* a charger is never shoved off its run: it outran DASH.top when a body pushed it along (iq-m5-353) */ if (e.kit || e.boss) return .25; if (r === RANK.hold && other && friends(e, other)) return .2; if (other && friends(e, other) && e === L) return .15; return 1; };
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++){
     const a = all[i], b = all[j]; if (thru(run, a, b) || thru(run, b, a)) continue;
     const min = bodyMin(run, a, b), dx = b.x - a.x, dy = b.y - a.y; if (dx > min || dx < -min || dy > min || dy < -min) continue;
