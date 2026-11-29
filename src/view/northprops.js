@@ -235,6 +235,18 @@ export function northProps(MODELS, MAT, P){
       for (const x of [.4, 1.6]) s.push(cyl(x, .5, .24, 0, 2.4, 'bone'), cyl(x, .5, .3, 2.4, 3.6, 'bone'), cyl(x, .5, .22, 3.6, 4.6, 'bone'));      // a vertebra: its body and its wings
       s.push(box(.08, .3, 4.6, 1.92, .7, 6, v & 1 ? 'oak' : 'wood'));
       return {w: 2, h: 1, solids: s, dims: {seat: 6}}; }});
+  /* a whale drawn up the slipway to be flensed (Whalesend in the whaling season): the great dark back half stripped, the
+     blubber in pale strips laid back from the cut, the ribs showing where it is opened, the tail flukes on the shingle,
+     the hauling rope from its tail up to the winch */
+  Object.assign(MODELS, {
+    whalecarcass: (v) => { const s = [];
+      s.push(ell(2.4, 1, 7, 2.05, .78, 8, 'tarwood'), ell(4.3, 1, 5, .62, .5, 5, 'tarwood'));      // the body and the tail stock
+      s.push(ell(1.7, 1.12, 11.5, 1.1, .5, 3.2, 'blubber', {noLine: true}), ell(2.6, 1.08, 12.4, .7, .42, 2.4, 'blubber', {noLine: true}));      // the flensed back
+      for (let k = 0; k < 5; k++) s.push(rod([1.2 + k*.34, .7, 12], [1.2 + k*.34, 1.44, 12.2], .7, 'bone', {noLine: true}));      // the ribs where it is opened
+      s.push(obox([4.95, 1, 1.2], [.2, 1, 0], [0, 0, 1], [1, -.2, 0], .9*K, .9, .28*K, 'tarwood'));      // the flukes
+      for (let k = 0; k < 3; k++) s.push(box(1 + k*.9, 1.95, 0, 1.6 + k*.9, 2.25, 1.2, 'blubber', {noLine: true}));      // strips of blubber laid out on the shingle
+      s.push(rod([4.9, 1, 3], [5.9, 1.05, 1.2], .5, 'rope', {noLine: true}));
+      return {w: 6, h: 3, solids: s}; }});
   /* a reindeer tethered to its stake (the herders' town): a deep-chested body, slender legs, the neck forward and low,
      its antlers branching back; grey-brown with a pale neck and rump; its tether to a stake in the snow */
   Object.assign(MODELS, {
@@ -279,9 +291,9 @@ export const NORTH_PROPS = {
   street: {whalearch: [2, 1, 2], whaleribs: [3, 2, 2], tryworks: [2, 2, 4], flensedeck: [3, 2, 2], fishrack: [2, 1, 2], upboat: [2, 1, 2], runestone: [1, 1, 4], hornstand: [2, 1, 2],
     furbale: [1, 1, 0], snowwall: [2, 1, 2], icecarve: [1, 1, 4], loghive: [1, 1, 0], logpile: [2, 1, 2], glassoven: [2, 2, 4], starshard: [1, 1, 0], starstone: [2, 2, 0], claimstake: [1, 1, 0],
     sluicebox: [2, 1, 2], oillamp: [1, 1, 4], firebasket: [1, 1, 0], eagleperch: [1, 1, 4], hesje: [2, 1, 2], turfstack: [1, 1, 0], longfire: [2, 1, 2], icepole: [1, 1, 0], mootpole: [2, 2, 0],
-    armillary: [1, 1, 0], hidestall: [2, 1, 4], stavecross: [1, 1, 4], bonefence: [1, 1, 2], bonebench: [2, 1, 2], reindeer: [2, 1, 4]},
+    armillary: [1, 1, 0], hidestall: [2, 1, 4], stavecross: [1, 1, 4], bonefence: [1, 1, 2], bonebench: [2, 1, 2], reindeer: [2, 1, 4], whalecarcass: [6, 3, 2]},
   vehicle: {sledge: [2, 1, 4]}, building: {lavvu: [2, 2, 4]}};
-export const NORTH_SCALE = {reindeer: {h: [1.1, 1.7]}, bonefence: {h: [.4, .75]}, bonebench: {h: [.16, .32], across: [2, 2]}, whalearch: {h: [1.36, 2.4]}, whaleribs: {h: [0.42, 1]}, tryworks: {h: [0.94, 1.6]}, flensedeck: {h: [0.77, 1.4]}, fishrack: {h: [0.85, 1.4]}, upboat: {h: [0.42, .9]},
+export const NORTH_SCALE = {whalecarcass: {h: [.5, 1]}, reindeer: {h: [1.1, 1.7]}, bonefence: {h: [.4, .75]}, bonebench: {h: [.16, .32], across: [2, 2]}, whalearch: {h: [1.36, 2.4]}, whaleribs: {h: [0.42, 1]}, tryworks: {h: [0.94, 1.6]}, flensedeck: {h: [0.77, 1.4]}, fishrack: {h: [0.85, 1.4]}, upboat: {h: [0.42, .9]},
   runestone: {h: [1.02, 2]}, hornstand: {h: [0.3, .6]}, sledge: {h: [0.26, .6]}, furbale: {h: [0.42, .8]}, lavvu: {h: [1.53, 2.4]}, snowwall: {h: [0.51, .9]}, icecarve: {h: [0.94, 1.6]},
   loghive: {h: [0.51, 1.1]}, logpile: {h: [0.51, .9]}, glassoven: {h: [1.02, 1.6]}, starshard: {h: [0.42, 1.1]}, starstone: {h: [0.85, 1.4]}, claimstake: {h: [0.68, 1.1]}, sluicebox: {h: [0.3, .55]},
   oillamp: {h: [0.85, 1.3]}, firebasket: {h: [0.94, 1.4]}, eagleperch: {h: [1.27, 1.9]}, hesje: {h: [0.68, 1.1]}, turfstack: {h: [0.38, .65]}, longfire: {h: [0.21, .55]}, icepole: {h: [0.94, 1.4]},

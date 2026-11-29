@@ -411,7 +411,10 @@ export class WorldView {
     const dx = Math.cos(rr), dy = Math.sin(rr), sx = (dx - dy)*16, sy = (dx + dy)*8;
     for (let i = 0; i < 6; i++){ const t = (now*1.4 + i/6 + ph*.07) % 1; g.fillStyle = `rgba(214,240,255,${.9 - t*.5})`; g.fillRect(Math.round(x + sx*t*.45), Math.round(y + sy*t*.45 - 2*t + 14*t*t), 1, 1); } }
   /* a bird on a roof ridge: pecks, shuffles along, now and then takes off and comes back */
-  bird(g, x, y, ph, now){ const cyc = (now/23 + (ph % 17)/17) % 1, gone = cyc > .86;
+  bird(g, x, y, ph, now, gull){ const cyc = (now/23 + (ph % 17)/17) % 1, gone = cyc > .86;
+    if (gull && !gone){ const bx = Math.round(x + Math.sin(cyc*20 + ph)), by = Math.round(y), lift = Math.sin(now*.7 + ph) > .93;      /* (a gull on a coast town's roof, iq-m5-352) */
+      g.fillStyle = '#f4f6f8'; g.fillRect(bx - 1, by - 3, 3, 3); g.fillRect(bx + 1, by - 5, 2, 2); g.fillStyle = '#9aa2ae'; g.fillRect(bx - 2, by - 3, 2, 2); if (lift){ g.fillRect(bx - 4, by - 6, 3, 1); g.fillRect(bx + 2, by - 6, 3, 1); }
+      g.fillStyle = '#e8b030'; g.fillRect(bx + 3, by - 4, 1, 1); return; }
     if (gone){ const t = (cyc - .86)/.14, fx = x + (t < .5 ? t : 1 - t)*90, fy = y - (t < .5 ? t : 1 - t)*50, up = Math.sin(now*24 + ph) > 0;
       g.fillStyle = '#3a3640'; g.fillRect(Math.round(fx) - 2, Math.round(fy) - (up ? 1 : 0), 2, 1); g.fillRect(Math.round(fx) + 1, Math.round(fy) - (up ? 1 : 0), 2, 1); g.fillRect(Math.round(fx), Math.round(fy), 1, 1); return; }
     const hop = Math.round(Math.sin(cyc*40 + ph)*2), peck = Math.sin(now*3 + ph) > .7 ? 1 : 0, bx = Math.round(x + hop), by = Math.round(y);
@@ -1089,7 +1092,7 @@ export class WorldView {
       if (a > .5 && b.birds) for (let i = 0; i < b.birds; i++){ const rd = B.ridges[i % B.ridges.length]; if (!rd) break; const t = .2 + ((b.x*7 + b.y*13 + i*29) % 60)/100, bx = rd[0] + (rd[2] - rd[0])*t, by = rd[1] + (rd[3] - rd[1])*t;
         const lv = .05 + ((b.x*31 + b.y*17 + i*43) % 89)/89*.6, fly = (nightK - lv)/.07; if (fly >= 1) continue;
         add(keyAt(bx), fly > 0 ? () => { const f = fly, fx = X + bx + f*f*70*((i & 1) ? 1 : -1), fy = Y + by - 1 - f*48, up = Math.sin(now*24 + i) > 0; g.fillStyle = '#3a3640'; g.fillRect(Math.round(fx) - 2, Math.round(fy) - (up ? 1 : 0), 2, 1); g.fillRect(Math.round(fx) + 1, Math.round(fy) - (up ? 1 : 0), 2, 1); g.fillRect(Math.round(fx), Math.round(fy), 1, 1); }
-          : () => this.bird(g, X + bx, Y + by - 1, b.x*3 + b.y + i*7, now)); } }
+          : () => this.bird(g, X + bx, Y + by - 1, b.x*3 + b.y + i*7, now, !!d.coast)); } }
     // a town the Ashen Cult raided in the last day: its little stalls (sprites) burned to their frames, a few smouldering
     if (run.burnAge != null) for (const p of d.props){ if (!stallBurns(p)) continue; const [x, y] = S(p.x, p.y); if (x < -40 || x > W + 40 || y < -80 || y > H + 20) continue;
       const ph = ((Math.floor(p.x)*7 + Math.floor(p.y)*13) % 97)/97;

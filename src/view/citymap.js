@@ -40,7 +40,7 @@ import { friendAt } from '../sim/friends.js';
 import { lapLayer, floating } from './waterlap.js';
 import { footOf, lightSpec, lightOf, as3d, inside3d, entry, faced, rotsToward, rotToward, frontOf, DIRS, rotOf as rotOfC, lookOf as lookOfC } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
-import { townFlora, scorchedAt, placeState, seasonOf, NEW_FOR } from '../world/rules.js';
+import { townFlora, scorchedAt, placeState, seasonOf, NEW_FOR, SEASON } from '../world/rules.js';
 import { placeWork, planWorks, worksKey, WORK_KINDS } from '../world/works.js';
 import { GROW, SIDES, coreOf, growSides, noteGrowth } from '../world/grow.js';
 import { warmGround, bankLine, setGroundSnow } from './ground.js';
@@ -811,6 +811,19 @@ export function* buildCitySteps(placeId, works){
      (view/ground.js ash); its air carries ash (view/weather.js ashAir). View only: the layout is unchanged */
   if (NT) d.wallLook = NORTH_WALL[P.style] || 'fellwall';      /* (its inner walls its own, view/wallart.js) */
   if (NT) d.north = {coast: 'skerry', alpine: 'fells', weald: 'weald', shatter: 'shatter', glacier: 'frost', tundra: 'frost'}[NT.country] || 'fells';      /* (the north's own ground, iq-m5-352: view/ground.js) */
+  /* the Skerry Coast's shore (the coordinator, 29 Nov): the open ground within a few paces of the sea laid as beach (its
+     wet sand, wrack line and shingle painted by view/ground.js northShore); the flensing decks, the slipway's spot beside
+     one for the whale in its season, and the racks, ribs and boats the gulls perch on (view() draws them) */
+  if (NT && NT.country === 'coast'){ const dist = new Uint8Array(W*H).fill(9);
+    for (let i = 0; i < W*H; i++) if (tiles[i] === T.WATER) dist[i] = 0;
+    for (let pass = 0; pass < 3; pass++) for (let i = 0; i < W*H; i++){ if (dist[i] <= pass) continue; const x = i % W, y = (i/W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const j = at(x + dx, y + dy); if (j >= 0 && dist[j] === pass){ dist[i] = pass + 1; break; } } }
+    for (let i = 0; i < W*H; i++) if (dist[i] >= 1 && dist[i] <= 3 && tiles[i] === T.FLOOR && sky[i] && fk[i] !== FK.plank && fk[i] !== FK.stone) fk[i] = FK.sand;
+    const deck = objs.filter(o => o.type === 'flensedeck'), PERCH = {fishrack: 18, whaleribs: 16, upboat: 9, tryworks: 22, netrack: 14, bonefence: 12, whalearch: 30, boatshed: 30};
+    let whale = null; for (const o of deck){ for (let R = 1; R <= 12 && !whale; R++) for (let dy = -R; dy <= R && !whale; dy++) for (let dx = -R; dx <= R && !whale; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== R) continue; const bx = o.x + dx - 2, by = o.y + dy; let ok = bx >= 1 && by >= 1 && bx + 6 < W && by + 3 < H;
+      for (let y = by; y < by + 3 && ok; y++) for (let x = bx; x < bx + 6 && ok; x++){ const k = at(x, y); if (tiles[k] !== T.FLOOR || used[k] || block[k] || !sky[k]) ok = false; }
+      if (ok){ whale = [bx, by]; for (let y = by; y < by + 3; y++) for (let x = bx; x < bx + 6; x++){ used[at(x, y)] = 1; fk[at(x, y)] = FK.sand; } } } if (whale) break; }
+    const perch = []; objs.forEach((o, k) => { const z = PERCH[o.type]; if (z && perch.length < 40 && hashSeed('gp', P.id, o.x, o.y) % 5 === 0) perch.push({x: o.x, y: o.y, dx: (k % 3 - 1)*4, z, ph: k*1.3}); });
+    d.coast = {deck, whale, perch}; }
   if (ashy && NT){ let j = 0; for (const dc of decals){ const i = at(dc.c, dc.r); if (!(i >= 0 && sky[i] && (dc.type === 'd_ash' || dc.type === 'd_dirt'))) decals[j++] = dc; } decals.length = j; }      /* (the red grit is the ground's own, no ash blots) */
   if (ashy && !camp && !NT){ d.cinder = true; const ash = new Uint8Array(W*H); let j = 0;
     for (const dc of decals){ const i = at(dc.c, dc.r); if (i >= 0 && sky[i] && (dc.type === 'd_ash' || dc.type === 'd_dirt')) ash[i] = dc.type === 'd_ash' ? 2 : 1; else decals[j++] = dc; }
@@ -2592,6 +2605,16 @@ import { KEEPER_ROLE, keeperName } from '../sim/keepertalk.js';
    plot; keep: the one open stays while the next is not clearly nearer (no flicker on a pan along a street) */
 export const PEEK = {on: true, reach: 1.5, keep: .6, scan: 48};
 export const NO_PEEK = new Set(['home', 'store']);
+/* a gull (the Skerry Coast's shore, iq-m5-352): white with a grey back and a yellow bill; perched, it shifts and now and
+   then lifts its wings; flying, a white gull's crook of wings beating slowly */
+function gull(g, x, y, t, flying){ x = Math.round(x); y = Math.round(y); const W = '#f6f8fa', S = '#c8ced6', B = '#7c8694', K = '#2e2c32';
+  if (flying){ const up = Math.sin(t*4) > 0, wy = up ? -3 : 1;      // the wings' crook beating, white below, grey above, black tips
+    g.fillStyle = B; g.fillRect(x - 7, y + wy, 2, 1); g.fillRect(x + 6, y + wy, 2, 1); g.fillStyle = S; g.fillRect(x - 5, y + (up ? -2 : 0), 3, 1); g.fillRect(x + 3, y + (up ? -2 : 0), 3, 1); g.fillRect(x - 3, y - 1, 2, 1); g.fillRect(x + 2, y - 1, 2, 1);
+    g.fillStyle = W; g.fillRect(x - 1, y - 1, 3, 2); g.fillRect(x + 2, y - 2, 1, 1); g.fillStyle = K; g.fillRect(x - 7, y + wy, 1, 1); g.fillRect(x + 7, y + wy, 1, 1); return; }
+  const lift = Math.sin(t*.7) > .9;      // perched: white head and breast, grey back, black wingtips, a yellow bill, now and then its wings up
+  g.fillStyle = K; g.fillRect(x - 3, y - 3, 1, 2); g.fillStyle = B; g.fillRect(x - 2, y - 4, 3, 2); g.fillStyle = W; g.fillRect(x - 1, y - 3, 4, 3); g.fillRect(x + 1, y - 6, 3, 3); g.fillStyle = S; g.fillRect(x - 1, y - 1, 4, 1);
+  g.fillStyle = '#e8b030'; g.fillRect(x + 4, y - 5, 2, 1); g.fillStyle = K; g.fillRect(x + 2, y - 5, 1, 1); g.fillStyle = '#d8a050'; g.fillRect(x, y, 1, 1); g.fillRect(x + 2, y, 1, 1);
+  if (lift){ g.fillStyle = S; g.fillRect(x - 5, y - 8, 4, 1); g.fillRect(x + 2, y - 9, 4, 1); g.fillStyle = K; g.fillRect(x - 6, y - 9, 1, 1); g.fillRect(x + 6, y - 10, 1, 1); } }
 export const peekable = b => !!(b && b.spec && !NO_PEEK.has(b.svc));
 /* what stands in front of the room peeked into (iq-m5-127, the user, 4 Nov: "fade a building that blocks the one being
    peeked into"), by the towns' see-through rule (iq-m5-041b: by walls, and only what hides a meaningful share): another
@@ -3225,6 +3248,16 @@ export class CityMap {
     // the goods on show (iq-m5-143): on the stands of an open shop, and out in front of its door on a market day
     const showDraws = this.showGoods(g, near);
     // a happening's own things: stalls, the gallows, a circus tent (3D), flames, buckets, lanterns, flood water
+    /* Whalesend's shore by day (the coordinator, 29 Nov): gulls on its roofs and racks and wheeling over the flensing deck;
+       in the whaling season (Highsun to Leaffall) a whale drawn up the slipway beside the deck, the try-works smoking (its
+       own chimneys); out of season the slipway bare. View only */
+    const COAST = this.L.d.coast;
+    if (COAST && g){ const m = (((SEASON.month ?? 4) | 0) % 12 + 12) % 12, whaling = m >= 3 && m <= 6, night = this.L.d && ((g.clock || 0) % 1800)/75 >= 21;
+      for (const o of COAST.deck){ if (!this.inWin(o.x, o.y, 6)) continue;
+        if (whaling && COAST.whale && artReady('whalecarcass', 0)) buildings.push({x: COAST.whale[0], y: COAST.whale[1], B: art('whalecarcass', 0), a: 1, birds: 3});
+        else if (whaling && COAST.whale) art('whalecarcass', 0);
+        if (!night && whaling) for (let i = 0; i < 5; i++){ const ph = i*1.7 + o.x*.3; showDraws.draws.push({x: o.x + 1, y: o.y + 1, dk: 50, draw: (gg, x, y, now) => gull(gg, x + Math.cos(now*.4 + ph)*(30 + i*9), y - 46 - i*7 + Math.sin(now*.4 + ph)*14, now + ph, true)}); } }
+      if (!night) for (const o of COAST.perch){ if (!this.inWin(o.x, o.y, 2)) continue; showDraws.draws.push({x: o.x + .5, y: o.y + .5, dk: 4, draw: (gg, x, y, now) => gull(gg, x + o.dx, y - o.z, now + o.ph, false)}); } }
     const SV = this.stage.view(); if (showDraws.objs.length) for (const o of showDraws.objs) buildings.push(o); if (showDraws.draws.length) SV.stage = SV.stage.concat(showDraws.draws); if (g){ const LS = townStage(this, g); if (LS.length) SV.stage = SV.stage.concat(LS); } for (const o of SV.objs){ if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
     const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y, w.cart ? 3 : 1) && !this.inside(w)) heroes.push(w);
     heroes.push(...squiresFor(this, heroes, g));      // each hero's squire a step behind (round 6; view only)

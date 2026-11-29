@@ -120,6 +120,17 @@ and the new monster families come later. Not merged, not deployed, APP_VERSION n
   (`ground.js northWear`).
 - The own-things shots framed inside the map. Checks: north352 clean, preflight 0 errors.
 
+## Whalesend's shore (29 Nov, the coordinator's last ask)
+- The Skerry Coast's shore laid as beach within three paces of the sea: dark wet sand with a sheen at the water, a wrack
+  line of weed and the odd shell, then a shingle bank of rounded stones lit on their upper left (`citymap.js` `d.coast`,
+  `ground.js northShore`).
+- Gulls: on roofs (the roof birds of a coast town drawn as gulls, `world.js bird`), on racks, ribs, boats and the
+  whale-arch, and wheeling over the flensing deck by day in the whaling season (`citymap.js gull`).
+- The slipway beside the flensing deck: in the whaling season (Highsun to Leaffall) a whale drawn up, half flensed, its
+  ribs showing, the blubber laid in strips on the shingle and the hauling rope to its tail (`whalecarcass`); out of
+  season the slipway bare. The try-works smoke from their own chimneys.
+- Shots: `docs/shots/north352/shore/` (Haysel, Haysel zoomed, Frostmoot); `node tools/whaleshore352.cjs <out> [month]`.
+
 ## Next (later builds)
 - great beasts roaming the three new regions (with M6.14; the regions marked `beastsLater`);
 - Larkspire's growth by tier.

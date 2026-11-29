@@ -1,0 +1,11 @@
+// Whalesend's shore (M6.7, iq-m5-352): the slipway, the whale in its season, the gulls, the shingle. Usage: [Z=zoom] node tools/whaleshore352.cjs <out.png> [month 0-11]
+const { chromium } = require('playwright');
+(async () => { const OUT = process.argv[2], M = +(process.argv[3] || 4);
+  const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 2, hasTouch: true, isMobile: true}), p = await c.newPage();
+  const errs = []; p.on('pageerror', e => errs.push(String(e)));
+  await p.goto('http://localhost:8872/?dev=1'); await p.waitForTimeout(1500); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForFunction(() => window.__iq, null, {timeout: 120000}); await p.waitForTimeout(1500);
+  await p.evaluate(z => { globalThis.__Z = z; }, +(process.env.Z || 0)); const info = await p.evaluate(async (M) => { const q = window.__iq, Ch = await import('/src/sim/changes.js'), wait = ms => new Promise(r => setTimeout(r, ms)); try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1})); } catch (e) {}
+    q.setSpeed(0); const g = q.guild; g.realm.seed = 1; g.realm.rank = 'C'; g.realm.welcomed = true; g.clock = (M*28 + 9)*1800 + 11*75; Ch.syncDyn(g); q.hud.modal = null;
+    q.hud.open({k: 'town', place: 'whalesend'}); for (let i = 0; i < 240 && !(q.hud.arriving == null && q.town && q.town.ready && q.town.place === 'whalesend'); i++) await wait(250); await wait(1200); q.hud.modal = {k: 'town', place: 'whalesend'};
+    const C = q.town.L.d.coast; if (!C) return 'no coast'; const at = C.whale || (C.deck[0] ? [C.deck[0].x, C.deck[0].y] : null); if (!at) return 'no deck'; q.town.follow = null; q.town.cam = [at[0] + 3, at[1] + 1]; if (globalThis.__Z) q.zoom(globalThis.__Z, 'town'); await wait(2500); const V = q.town.view(q.guild); return JSON.stringify({deck: C.deck.length, whale: C.whale, perch: C.perch.length, stage: (V.stage || []).length, inwin: q.town.inWin(C.deck[0].x, C.deck[0].y, 6), m: (await import("/src/world/rules.js")).SEASON.month}); }, M);
+  console.log(info); await p.screenshot({path: OUT}); console.log(errs.slice(0, 4).join('\n') || 'no page errors'); await b.close(); })();
