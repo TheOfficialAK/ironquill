@@ -8,6 +8,8 @@ import { KNOWN_BASES } from './bases.js';
 import { SETS, setPowerV } from './setdata.js';
 import { deriveType } from './armourtype.js';
 import { POWERS, POW_ANC, UNIQUE_SHARE, powersFor, powerFits, powerText, powerValue, rangeWords } from './powers.js';
+import { PRIZES as BEAST_PRIZES } from './beastdata.js';      // a great beast's prize with a power of its own (iq-m5-337e)
+const BEAST_UQ = Object.fromEntries(Object.entries(BEAST_PRIZES).filter(([, P]) => P.uq).map(([k, P]) => [k, P.uq]));
 export const SLOTS = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket'];
 const KIT = {
   knight: {weapon: ['sword', 'axe'], offhand: ['shield'], armour: 'plate'},
@@ -268,7 +270,7 @@ export function gearStats(h){
   for (const slot of SLOTS){ const it = h.gear[slot]; if (!it) continue;
     for (const a of it.affixes || []){ if (a.st === 'skill'){ if (a.sk) sk[a.sk] = (sk[a.sk] || 0) + a.v; continue; } if (st[a.st] != null) st[a.st] += a.v; }
     for (const q of it.sockets || []) if (q) st[GEM_ST[q.k] || 'vs_' + q.fam] += GEM_V[q.k][q.t];      // gems set at the forge
-    if (it.unique) uq.add(it.unique);
+    if (it.unique) uq.add(it.unique); if (it.beast && BEAST_UQ[it.beast]) uq.add(BEAST_UQ[it.beast]);      // a great beast's prize with a power of its own (the phoenix's, iq-m5-337e)
     if (it.pw && powerFits(it.pw.id, h.cls)) pw[it.pw.id] = Math.max(pw[it.pw.id] || 0, it.pw.v); }      // a library power acts only for a calling it is made for (iq-m5-199)
   const sets = setsWorn(h.gear);      // a set's bonuses (iq-m5-217): two pieces its stats, four its power (for its own callings)
   let whole = null;      // one whole-set power alive at a time (iq-m5-303, G7): the larger set, then the finer; other sets' smaller steps still count

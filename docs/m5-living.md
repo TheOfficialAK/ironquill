@@ -6609,3 +6609,137 @@ The user's P1 to P4, all A. Built:
 - **The Guild Tourney** (`src/sim/tourney.js`, `src/view/tourneysheet.js`, the Guild screen's OTHER GUILDS, TOURNEY): once a season on day 42 of its 84 (from rank D), heralds a week before, eight guilds by renown with four to send; our four (THE STEWARD'S, MINE, STAY OUT; never the Company, `lendable`) ride three days before as loans of kind `tourney`; three rounds; our bouts on the combat engine (`resolveScene`, scene `tourney` on the lists' map, foes `tourneyer` at their own callings and levels, matched then scaled by their strength `f.tk`, the beaten yield), others' by strength on the day's stream; regard at Highmoor, standing with the beaten, the champion's cup (trophy look `tourney`) and a banner hung on the great hall's wall with the taken ones. Never renown or XP; nobody wounded.
 - **Raiders in force** (`vault.js RAID_FORCE`, `raidParties`, `warbandSize`, `bellFor`): a raiding guild's best party and one more for every twelve on its roll, four at most, sixteen in all, never more than three fifths of its roll; the Cult's assault as before; as many answer the bell as ride at the gate (`raidDefenders(g, hr, away, against)`), the Steward's reading of the defence (`raidcall.js readDefence`) counting the same, the guest hero beside them. `RAID_FORCE.on = false` the rule before. `tools/raidtest.mjs` (fresh guilds, small rivals) the same before and after; `tools/raidforce344.mjs` (DL=8 raiders eight levels above) the larger cases: with everyone home the hall held every time before and after; with three quarters away, 16 against 30 held 5 of 8 (was 8), 24 against 60 held 2 of 8 (was 8): the user's "if help cannot arrive in time, so be it".
 - Talk `ally_guest`, `ally_drill`, `ally_camp`, `ally_ball`, `tourney_soon`, `tourney_after`, `raid_force` (FEATURES `iq-m5-344`, private); tips `allyAsks`, `askTier`, `guestHero`, `trainTogether`, `sharedCamp`, `tourney`, `tourneyFour`, `raidForce`; handbook pages `asks`, `tourney`; check `tools/police/guilds344.mjs` and its canary; play `node tools/guilds344.mjs [seed]`.
+## iq-m5-337e: the phoenix, a fire beast, the sim (26 Nov, branch `work-337e`)
+The phoenix design signed off 26 Nov "as recommended" (`docs/designs/phoenix-design.html`: P1 C, P2 A, P3 A, P4 A, P5 A, P6 B,
+P7 A, P8 A, P9 A, P10 A, P12). Built into the great beasts; the art is stand-ins until the art build (list below).
+- The forms (`sim/beastdata.js KINDS.phoenix`, `KINDS.flame`): the grown Phoenix an elder beast (rank B, about Grade VI, hp 330,
+  dmg 22), the Undying Flame a great beast (rank S, Grade VIII, hp 470, dmg 24.5); both fire, winged, fought on the Eyrie.
+  `spawnKinds` keeps both out of the usual turn: the dragon stays the only great beast that spawns and the end game's mark.
+- The cycle (`src/sim/phoenix.js`, read by `sim/beasts.js`): the first phoenix comes once, in an elder's turn (it joins the
+  elder pool until it has been seen, so a live save meets it in its turn); every death (the guild's kill, a rival's, the
+  Flame burning down) leaves an ash nest where it fell (`B.phx.nest`, `phxFell`), on the realm map (`nestsOnMap`,
+  `view/beastmap.js drawNest`, a card `view/groupsheet.js` 'ashnest'); it rises (`phxRise`) at the first new beast's day
+  at least the nest's days on (three to five weeks, the beasts' own `B.next`) with `PHOENIX.between` 2 other beasts roamed
+  since (its turn among them: about one beast in three; the design said "then a grown phoenix rises", and with one between
+  the Steward's hunts made it every other beast), never before the dragon at rank S. It remembers every death (P6 B): one
+  answer to the way it last fell (the top hand's calling by `CLS_ANSWER`), the newest replacing the old (`b.answer`,
+  `b.learned` 1 at most). A rival's kill leaves a nest and no other kind waiting (`B.pending` untouched).
+- The Undying Flame (`phxDay`): a grown phoenix left unhunted `PHOENIX.great` 14 days at rank S becomes it (P4 A); never to a
+  rival (`rivalsMay` false for the great tier); left alone `PHOENIX.burn` 28 days more it burns down into its nest of its
+  own accord (no kill, no prize, no deed), so it never keeps the dragon waiting for good. The burn-down and two beasts between risings confirmed by the user (29 Nov, as recommended)
+  (the design does not say what an unhunted great form does).
+- The fight (`sim/beastfight.js` MOVES `ashwings` (ring, dims sight `dim` 2.2 s), `emberdive` (spot, a dash, burning ground),
+  `haze` (Heat Haze, 3.6 paces, 7 s), `firestorm` (three waves on up to four heroes), `rebirth`; `PHX_FIGHT`): Rebirth from
+  flame once a fight at a fifth (`pyreTake` in `sim/run.js hurt`: the blow stopped at a fifth, four seconds in which blows
+  are the pyre's, counted, the rising a half less as the pyre is struck down to a quarter, `soak` .18 of its health); a
+  shot or spell from inside the haze goes wide half the time, a dimmed hero's three in ten (`goesWide`); rain, storm, snow or
+  sleet damp its fire moves by a tenth. The moves' drawings are the foes' book's stand-ins (stomp, gslam, elburst, rockfall,
+  shell).
+- Measured (`tools/beastfight277.mjs`, at level, the Eyrie, 12 runs, a wet day in three): the Phoenix 4 heroes 2/12, 6 10/12,
+  8 12/12, 12 12/12 (the gryphon 0/8, 7/8, 8/8); the Undying Flame 4 2/12, 6 5/12, 8 9/12, 12 12/12 (the dragon 0/8, 2/8,
+  7/8). The pyre came once in every fight that reached a fifth; it rose with .42 to .48 of its health.
+- Emberlings (P2 A; `sim/monsters.js B.ember`, `EMBER_SPEC`, `sim/trip.js contractOpts` through `emberRoster`): while a nest
+  is warm, in the fire dungeons (`fireSite`: the Ashen forge setting and the Cinder Reach's mines: Emberdeep, Coldiron,
+  Clinker, Sulphur, Emberforge, Brimstone, the Assay Vaults, the Slag Kings, the Black Pyre) from Grade III, the roster's
+  third slot; struck down one flares and lies in its ash two seconds (`f.ashT`), rising at a quarter unless struck again by
+  a hero meant for it (only the one already on it, close by: `run.js` heroAct's pool, `hurt`); about one in ten rose in a
+  roster of nothing but them. Phoenix down off one in three put out for good (`run.stats.down`, kept as
+  `g.materials.down`, outside `MATERIALS`: the forge's use of it is open, to propose).
+- Prizes (P9 A): the Phoenix Pinion (staff, `uq` 'pinion': fire zones 1.5 s longer, burns a third longer) and the Ember Heart
+  (amulet, 'emberheart': once a contract its wearer, struck down, rises at a fifth), through `items.js gearStats`.
+- Trophies, curios, deeds, fame (P10 A): `beast:phoenix` (its spread wings) and `beast:flame` modelled in
+  `view/trophyart.js`; curios `bc_phoenix`, `bc_flame` in the beasts' set; deeds `beast_phoenix`, `beast_flame`,
+  `beast_phoenixes` (each form), the elder tier deeds' "every elder beast" left to the four; the Undying Flame never marks
+  the dragon's `beast_great`; the Hall of Fame's line (`phoenix.js fameLine`, `fame6().phoenix`).
+- Tips `PHOENIX_TIPS` (phoenix, ashNest, emberling, undyingFlame, phoenixRebirth, phoenixDown), the handbook page `phoenix`;
+  talk: the talk bank's situation `phoenix` (FEATURES `iq-m5-337e`; five states, lines private), the moves' chronicle lines.
+- The Shatter hook (P1 C): `phoenix.js SHATTER`, `homesOf`: once a region `shatter` is on the map the bird's homes become the
+  Shatter, the Reach and the Fells.
+- Check `tools/police/phoenix337.mjs` (data, sim, live) and its canary.
+### The phoenix, art to draw (for the art build)
+Each name the code already asks for; set `art` to `want` in `sim/beastdata.js` (and `sprite` to `want` in `sim/monsters.js`)
+once drawn; `tools/police/phoenix337.mjs data` warns until then.
+- `ms_beast_ember`: the Emberling, a small long-tailed fire bird on the swarm's frame (stand-in `ms_beast_bats`), side-on, its
+  idle hop, flit, strike, the flare as it falls and its heap of ash.
+- `mgq_wb_phoenix`: the grown bird side-on on the birds' gait (stand-in `mgq_wb_gryphon`): stand, walk, hop, take off, fly,
+  land, strike; gold-cream body, red and orange flight feathers, flame on tail and crest flickering; its back `_bk`.
+- `mgq_wb_flame`: the Undying Flame at its own size, front and back (`_bk`), wings spread, the tail a river of flame (stand-in
+  `mgq_wb_dragon`).
+- `ic_wb_phoenix`, `ic_wb_flame`: the prizes' icons; `lf_` floor sprites for the Pinion (a staff tipped with a burning
+  feather) and the Ember Heart (an amulet with a coal); the curios' icons if the shared `pinion` and `cinder` shapes do not do.
+- The realm map: the bird in flight and at rest at the map's scale, and the ash nest `rm_ashnest` (stand-in drawn by
+  `view/beastmap.js drawNest`).
+- Spoor models for the Eyrie (stand-ins `eyrie`, `charbones`, `ashvent`): `pyrenest` (the nest of charred trunks),
+  `scorchperch`, `burnfeather`.
+- The moves' own drawings in `view/foefx.js FOE_FX`: Ash Wings' ring of ash, the Ember Dive's shadow and burst, the Heat Haze's
+  shimmer, the Firestorm's falling feathers, the pyre and the rising; the Emberling's flare and rise.
+- The trophy room: the Undying Flame's brazier with its ember that lights the room (P10 A).
+- Where the art build stands (iq-m5-337f, branch `work-337f`, work in progress, stopped for quota): `tools/art/phoenix337.py`
+  models every sprite in three dimensions with `beastkit333b.py` and previews with
+  `python3 tools/art/phoenix337.py <out.png> [names]`: `mgq_wb_phoenix` and `_bk` (first pass reads well; its tail plumes
+  now carry peacock eyes and licking tongues of flame), `mgq_wb_flame` and `_bk` (first pass: still too like the grown bird,
+  wants hotter wings with flame along every feather, wider spread and a broader river of flame for a tail),
+  `ms_beast_ember` and `ms_beast_ember_ash`, `ic_wb_phoenix`, `ic_wb_flame` and their `lf_wb_*`, `rm_ashnest`. It is
+  exec'd last by `sprites.py`, but the atlas is not rebuilt yet: the committed atlas was patched append-only (kit334t's
+  icons sit below where a full repack puts them), so the new sprites should be appended to the committed atlas rather than
+  the atlas repacked. Left: that append; the switches (`art` to `want` in `sim/beastdata.js`, the Emberling's `sprite` in
+  `sim/monsters.js`); `familyOf` 'bird' for `mgq_wb_phoenix` and `BEAST_ATK` 'rake' for both forms (`view/rigdata.js`);
+  `rm_ashnest` drawn by `view/beastmap.js drawNest`; the Emberling's ash heap while `f.ashT` runs (`view/world.js`); the
+  phoenix's own light and a lift in its dive; the spoor models `pyrenest`, `scorchperch`, `burnfeather` (`view/propart.js`,
+  catalogue, SCALE, uses exempt) and their names in `sim/battlefield.js SPOOR`; the moves' own drawings in
+  `view/foefx.js` (the sim sends fx `stomp`, `gslam`, `rockfall` and ltsig keys `haze`, `pyre`, `rise`, `emberash`: a
+  phoenix-first key such as `beast_ashwings` wants preferring over `fxKey`); the trophy brazier's glow; contact sheets and
+  shots in `docs/shots/phoenix337/`; the checks.
+
+## iq-m5-337d (work in progress, 26 Nov): the fight plan's guard and doorway pull mended
+- The pull: a bisect of the pull probe back to iq-m5-297 found it was never a regression: at every build about one door in twenty came out a pull, the rest holds, because foes notice the party at its own sight (iq-m5-200, iq-m5-327), so a fight in a room nearly always begins with the holder still in the passage at its mouth and `sim/tactics.js doorPlan` took its "hold where he stands" branch; the check passed on one lucky pull. Fixed: `mouthAhead` (the doorway of the foes' room within `TAC.mouth` 3 paces, the line standing `TAC.mouthBack` 1.8 paces back along the trail) makes it a pull with the same rules (`pullNo`: spread, close, uncleared); the probe went from 0 pulls to most doors pulls; the ground check 7 pulls, 7 holds.
+- The guard: on main the share is 29% (the check passes; only the known entry's expiry failed). The low share was the time the hero is already at blows with the master (the place between them inside the two bodies): `guardOf` gives no spot once the hero is within `TAC.guard.at` 1.8 of it; share 61%. Known entry struck.
+- Left: the full tactics check rerun with both changes was running; Grade V wins 10/12 main vs 8/12 branch on 12 runs (a 24-run sample of Grades IV and V was running to see if it is noise); determinism, hand336l, through336h, the stillness watchdog and the preflight tier not yet run. Probes `tools/pullprobe337c.mjs`, `tools/guardprobe337d.mjs`.
+- Later result (the full fight plan check with both changes): the pull and guard errors are gone (8 pulls, 9 holds; guard between 60%; wins 14 at level, 2 under), but one new stillness error: ashfen (seed 5310), a Grave wolf stood still in a fight over 6 s with no reason on floor 2 at 635 s, at 13.5,37.6. Likely the guard change (a guard with no spot once its hero is at the master); to look at first.
+- `MON=1 gradetest 24 5,4`: main Grade V 20/24 (83%), IV 22/24; branch V 16/24 (67%), IV 21/24. The Grade V drop holds on 24 runs (12-run sample 10/12 against 8/12), so it is likely real, not noise: below the 75 to 95% band. Suspect the pulls (the 5 s stand-off at a doorway) or the guards turning on a hero at the master. To test: each change alone (`TAC.use.pull` off, or `TAC.guard.at` 0) at Grade V before tuning.
+
+## work-350 (29 Nov, branch `work-350`, from main at iq-m5-341): the phoenix finished and the doorway pull brought onto main
+Not bumped, not deployed: the parent numbers it at release.
+- Merged: `work-337e` (the phoenix's sim; its squad fix in `squadway.js setWay` was already on main in its own form, kept
+  as main has it), `work-337f` (the art in progress) and `work-337d` (the doorway pull and the guard at the master).
+- The art (`tools/art/phoenix337.py`, the pixel-world-design skill's standard): the Undying Flame made its own form, not
+  the grown bird made larger: a body burning white-gold (`HOTG`, `HOTC`), the wings thrown wide (the near one forward and
+  out, the far one high and back, eleven primaries each with flame along its trailing edge, `wing(..., hot=True)`), a
+  mantle of small flames over the back and a broad river of fire pouring off the tail; canvas 210 x 136. The backs
+  (`_bk`) were drawn empty (a flame licking lower than the feet put the feet off the canvas): `beastkit333b.py render`
+  finds the feet among the solid parts only (every older beast the same). The icons' helpers taken whole from
+  `monsters80.py` (canines330c reuses the names `band` and `lit`; the full sprites.py run threw there).
+- The atlas: the eleven new sprites appended below the committed atlas, every older sprite the same pixels and place,
+  by `python3 tools/art/append350.py <repo> [names]` (runs sprites.py from a scratch copy up to its packing and appends
+  what META lacks, or the names given; it asserts the old pixels unchanged). 512 x 6627 to 512 x 6902.
+- Wired: `beastdata.js` `art` now the phoenix's own (`ART_WAITS` empty); the Emberling `ms_beast_ember`
+  (`monsters.js`); the birds' gait and the rake for both forms (`rigdata.js familyOf`, `BEAST_ATK`); the ash nest drawn
+  from `rm_ashnest` (`view/beastmap.js drawNest`, the embers' breath and smoke kept); an Emberling lying in its ash drawn
+  as its heap `ms_beast_ember_ash` with an ember breathing (`view/world.js`); the Eyrie's own spoor modelled in 3D
+  (`view/propart.js` `pyrenest`, `scorchperch`, `burnfeather`; catalogue, SCALE, `battlefield.js SPOOR`).
+- Still to draw (left for a later art pass): the moves' own drawings in `view/foefx.js` (they use the stand-ins stomp,
+  gslam, rockfall, elburst, shell in the fire element), the trophy brazier's glow, the bird's own light and lift in its
+  dive.
+- Contact sheets `docs/shots/phoenix350/forms_x4.png`, `forms_x1.png`; in the game `field_phoenix_bf_eyrie_clear_21.png`,
+  `field_flame_bf_eyrie_clear_22.png` (`node tools/shots277.cjs <dir> <port> "" "phoenix:bf_eyrie:cinder:6:clear:21" fields`).
+- Continuity: `continuity.mjs 20 30` no breaks; the rank B 300-day road (`tools/beastroad277.mjs 2 300 B 60`) no breaks.
+  The rank S road's teleport (a hero waiting with the Company's goal at a war camp that packed up drawn at the hall in
+  that hour; on main too) fixed at its root in `sim/rejoin.js`: where a hero waits or mends is kept (`q.at`), and a place
+  gone from the map sends them walking from where they stood to the nearest place still standing (to its healers while
+  hurt), said in the feed. The rank S road's "Cult scheme past its time" breaks were the tool's: its day round ran before a
+  summary contract carried the clock past midnight (`beastroad277.mjs` runs the round again after a contract; `ALL=1`
+  prints every break). Left on the rank S road, on main too: a quest dungeon reported open after its short-lived site is
+  gone (2 on the branch, 3 on main) and on main one gear-hand.
+- The fight plan: with 337d the check passes whole (9 pulls and 6 holds in the ground part; guard between its hero and
+  master no longer short); the three known entries for the pull and the retreat band struck, the guard's entry struck by
+  337d. Retreats a last resort: `run.js backOut` never with the foes in the fight down to `BACKOUT.won` .3 of their health,
+  nor while someone who heals stands over `BACKOUT.healer` .5 of theirs; measured: 5 tries in 21 contracts (1 at level of
+  15, 3 under of 6, the limit 3), 2 got clear; each one with two of three down, the last standing at 9 to 34% and the
+  foes far outweighing them.
+- At-level wins (`MON=1 node tools/gradetest.mjs 24`, the founders): branch II 18, III 20, IV 20, V 17 of 24; main at
+  iq-m5-341 II 20, III 22, IV 22, V 18. Grades II to IV within the 75 to 95% band (II at its edge); Grade V under it on
+  main too (the masters made harder in iq-m5-338/340), a point lower here. Determinism 25 same; the pace guard within 15%.
+- Checks: the fight plan (live:the fight plan: every calling, several parties) 0 errors with the three entries struck;
+  the phoenix's data, sim and live checks, the great beasts' data and battlefields, scale against a person 0 errors;
+  continuity 20 30 no breaks; determinism 25 same; the pace guard within 15%; the preflight tier 0 errors but the
+  route-line check stopped at its time limit under load (the known flake), 0 errors run alone.

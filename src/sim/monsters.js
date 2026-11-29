@@ -102,6 +102,7 @@ const B = {
   elk:     {body: 'quad', look: 'elk', sprite: 'mq_beast_elk'},      // the Long Hunt's frost elk (iq-m5-192), never in a dungeon's roster
   beetle:  {body: 'crawl', look: 'beetle', sprite: 'mc_beast_beetle'}, centipede: {body: 'crawl', look: 'centipede', sprite: 'mc_beast_centipede'},
   rats:    {body: 'swarm', look: 'rats', sprite: 'ms_beast_rats'}, bats: {body: 'swarm', look: 'bats', sprite: 'ms_beast_bats'},
+  ember:   {body: 'swarm', look: 'ember', sprite: 'ms_beast_ember', el: 'fire'},      // the phoenix's young (iq-m5-337e), drawn in iq-m5-350 (tools/art/phoenix337.py)
   // iq-m5-067 (tools/art/world67.py)
   golem:   {body: 'biped', look: 'golem', heads: ['stone', 'iron', 'rune'], base: 'mb_construct_golem', hp: 'mh_construct_'},
   cog:     {body: 'crawl', look: 'cog', sprite: 'mc_construct_cog'}, shards: {body: 'swarm', look: 'shards', sprite: 'ms_construct_shards'},
@@ -173,7 +174,7 @@ const NOUN = {skel: {brute: 'Bone brute', skirmisher: 'Skeleton cutthroat', arch
   mites: {skirmisher: 'Skull mites'}, red: {brute: 'Cult zealot', skirmisher: 'Cult knife', archer: 'Cult bowman', caster: 'Cult adept', healer: 'Cult mender', summoner: 'Cult invoker'},
   black: {brute: 'Ashen enforcer', skirmisher: 'Ashen blade', archer: 'Ashen archer', caster: 'Ashen hexer', healer: 'Ashen chanter', summoner: 'Ashen summoner'},
   wolf: {brute: 'Grave wolf', skirmisher: 'Carrion wolf', summoner: 'Pack mother'}, boar: {brute: 'Barrow boar'}, elk: {brute: 'Frost elk'}, beetle: {caster: 'Plague beetle', healer: 'Carrion beetle'},
-  centipede: {archer: 'Bile centipede', summoner: 'Brood centipede'}, rats: {skirmisher: 'Grave rats'}, bats: {skirmisher: 'Crypt bats'},
+  centipede: {archer: 'Bile centipede', summoner: 'Brood centipede'}, rats: {skirmisher: 'Grave rats'}, bats: {skirmisher: 'Crypt bats'}, ember: {skirmisher: 'Emberling'},
   golem: {brute: 'Stone golem', skirmisher: 'Iron reaver', archer: 'Bolt thrower', caster: 'Rune golem', healer: 'Mender engine', summoner: 'Forge warden'}, cog: {brute: 'Iron crawler', skirmisher: 'Cog spider', archer: 'Spark spider'},
   shards: {skirmisher: 'Flying shards'}, myco: {brute: 'Fungal hulk', skirmisher: 'Sporeling', archer: 'Spore spitter', caster: 'Mould weaver', healer: 'Bloom tender', summoner: 'Spore mother'},
   slug: {brute: 'Cave slug', skirmisher: 'Slime creeper', archer: 'Acid slug'}, spores: {skirmisher: 'Spore cloud'},

@@ -16,13 +16,6 @@
    "why": "Hero stats move the dice, so this seeded contract now plays a fight where the paladin and the berserker, both holding the line (each giving way at a fifth), press the same foe: 0.13 tiles deep against 0.12 allowed for 0.65 s against 0.6, easing apart. The push is every fight's; not tuned for one edge case."
   },
   {
-   "check": "live:the fight plan: every calling, several parties",
-   "case": "/A guard stands between its hero and its master only 2[0-9]%/",
-   "owner": "work-m66 (iq-m5-300)",
-   "expires": "2026-12-12",
-   "why": "Just under the floor of a quarter (24.x%) once hero stats move the seeded fights' dice; the guard logic is unchanged."
-  },
-  {
    "check": "live:bodies take up space",
    "case": "/Sexton's Cellar \\(seed 4208\\): Frost howe-caller and Shadow cult invoker stood 0\\.1[0-9] tiles/",
    "owner": "main (fails on iq-m5-297, b4f945a)",
@@ -112,27 +105,6 @@
    "owner": "the lighting pass after iq-m5-338",
    "expires": "2026-12-12",
    "why": "Fails on main too, about four runs in five: at one moment in play Brynja stands in shade beside a brighter-lit Wren and a patch of her shield reads lighter (5.8% against 5%). Not a regression of iq-m5-338; the cause needs the frame taken apart, owned until then."
-  },
-  {
-   "check": "live:the fight plan: every calling, several parties",
-   "case": "No pull into a passage in any of the line-ups under a Careful Charter",
-   "owner": "the leftovers build (the 337d doorway pull)",
-   "expires": "2026-12-12",
-   "why": "Fails on main (iq-m5-337g) too; the doorway pull is queued in the leftovers build after the five designs."
-  },
-  {
-   "check": "live:the fight plan: every calling, several parties",
-   "case": "/Retreats called in [0-9]+ of [0-9]+ contracts four levels under/",
-   "owner": "the leftovers build (the 337d doorway pull and the retreat band re-measured)",
-   "expires": "2026-12-12",
-   "why": "Grade III masters were made harder (iq-m5-338, the user's ask): three heroes four levels under now try to fall back in 4 of 6 runs (3 before; the limit 3), and most still fail to get clear (2 of 7), so it is not a safety net. Passes with the old Grade III strength. Grades II, IV and VIII made harder too (iq-m5-340, the user's ask), so the same shows as 3 of 3."
-  },
-  {
-   "check": "live:the fight plan: every calling, several parties",
-   "case": "/Turned back or backed out in [0-9]+ of [0-9]+ contracts/",
-   "owner": "the leftovers build (the 337d doorway pull and the retreat band re-measured)",
-   "expires": "2026-12-12",
-   "why": "The masters of Grades II, III, IV and VIII made harder at the user's ask (iq-m5-338, iq-m5-340): an under-levelled party backs out more. Re-measured with the retreat band in the leftovers build."
   },
   {
    "check": "live:leaving the Quarter: never stuck at the gate, every stage (iq-m5-336g)",

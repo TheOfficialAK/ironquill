@@ -3130,6 +3130,30 @@ Object.assign(MODELS, {
     for (let k = 0; k < 6; k++){ const a = k/6*Math.PI; s.push(rod([.5 - Math.cos(a)*.13, .37, 23 - Math.sin(a)*7.6], [.5 + Math.cos(a)*.13, .37, 23 + Math.sin(a)*7.6], .4, rim, {noLine: true, noShadow: true})); }      // its spokes
     s.push(sph(.5, .38, 23, 1.6, 'gold'), sph(.5, .4, 23.4, .6, 'red', {noLine: true, noShadow: true}));      // the boss, its red stone
     return {w: 1, h: 1, solids: s}; },
+  // the phoenix's pyre-nest (2x2; iq-m5-350, the map's ash nest at the ground's own scale): charred trunks laid in a ring
+  // and leaning in, black on their lit faces, a bed of warm ash in their hollow with embers breathing in it and a burnt
+  // flight feather standing up from the heart, its tip alight, a thread of smoke going up
+  pyrenest: (v) => { const s = [ell(1, 1, 0, .98, .9, .7, 'ash', {noShadow: true, noLine: true})], h = (a, b) => hh(a, b, 820 + v);
+    for (let k = 0; k < 9; k++){ const a = k/9*6.283 + h(k, 1)*.3, a2 = a + 1.2 + h(k, 2)*.4, r0 = .78, r1 = .4;
+      s.push(rod([1 + Math.cos(a)*r0, 1 + Math.sin(a)*r0*.92, 1.5], [1 + Math.cos(a2)*r1, 1 + Math.sin(a2)*r1*.92, 6 + h(k, 3)*4], 2.4 + h(k, 4), k % 3 ? 'char' : 'soot'));
+      if (h(k, 5) < .5) s.push(sph(1 + Math.cos(a2)*r1, 1 + Math.sin(a2)*r1*.92, 6.5 + h(k, 3)*4, .9, 'ember', {noLine: true, noShadow: true})); }      // a trunk's end still glowing
+    s.push(ell(1, 1, .6, .44, .38, 2.2, 'ash', {noLine: true}));      // the bed of ash in the hollow
+    for (let k = 0; k < 6; k++) s.push(sph(.8 + h(k, 6)*.4, .8 + h(k, 7)*.4, 2.6, .7 + h(k, 8)*.5, 'ember', {noLine: true, noShadow: true}));      // embers breathing in it
+    s.push(rod([1, .98, 2.4], [1.06, .92, 12], .5, 'gold', {noLine: true}), ell(1.07, .92, 11, .05, .04, 4, 'red', {noLine: true}), cone(1.08, .92, .04, .01, 14, 17.5, 'fire', {noLine: true, noShadow: true}));      // the feather at the heart
+    return {w: 2, h: 2, solids: s, chim: [[1, 1, 4, 1]]}; },
+  // a scorched perch (1x1): a dead tree burnt to a black snag, its last bough a perch, claw-gouges on the bough with the
+  // wood still red in them, ash drifted at its foot
+  scorchperch: (v) => { const s = [ell(.5, .5, 0, .4, .36, .6, 'ash', {noShadow: true, noLine: true})], h = (a, b) => hh(a, b, 830 + v);
+    s.push(cone(.5, .5, .14, .08, 0, 30, 'char'), rod([.5, .5, 22], [.86, .44, 30], 1.6, 'char'), rod([.5, .5, 14], [.2, .62, 20], 1.2, 'soot', {noLine: true}));      // the snag and its boughs
+    for (let k = 0; k < 4; k++) s.push(box(.72 + k*.03, .43, 27 + k*.6, .75 + k*.03, .47, 27.6 + k*.6, 'ember', {noLine: true, noShadow: true}));      // claw-gouges
+    s.push(cone(.5, .5, .09, .02, 30, 33, 'soot', {noLine: true}), sph(.5 + h(1, 1)*.1, .5, 31, .7, 'ember', {noLine: true, noShadow: true}));
+    return {w: 1, h: 1, solids: s}; },
+  // a fallen feather of the phoenix (1x1): one long flight feather on the ground, gold at the quill reddening to its tip,
+  // the tip still burning, a scorch fanned out from it on the earth
+  burnfeather: (v) => { const s = [ell(.5, .5, 0, .34, .2, .3, 'soot', {noShadow: true, noLine: true})], a = (v % 4)*.8;
+    const c = Math.cos(a), sn = Math.sin(a), P = t => [.5 + c*(t - .5)*.8, .5 + sn*(t - .5)*.5, .6 + Math.sin(t*3)*.4];
+    s.push(rod(P(0), P(.45), .6, 'gold', {noLine: true}), rod(P(.45), P(.9), .9, 'red', {noLine: true}), cone(P(.95)[0], P(.95)[1], .05, .01, .6, 4, 'fire', {noLine: true, noShadow: true}));
+    return {w: 1, h: 1, solids: s}; },
   // what the fire left (2x1): a knight and his horse burned where they stood, the horse's ribs black, a scorched shield
   // and a helm run out of shape, ash round them in a fan away from where the fire came from
   charbones: (v) => { const s = [ell(1, .55, 0, .95, .42, .6, 'ash', {noShadow: true, noLine: true})];

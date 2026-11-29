@@ -408,7 +408,7 @@ export const SCALE = {
   // their country's nature
   larch: {h: [2, 2.9]}, krummholz: {h: [.4, .9], across: [2, 2]}, juniper: {h: [.25, .6]}, meadow: {h: [.05, .3]}, scree: {h: [.05, .3]},
   wallow: {h: [.35, .8], across: [2, 2]}, wolfden: {h: [.35, .8], across: [2, 2]}, shedskin: {h: [.1, .35], across: [3, 3]}, mammothbed: {h: [.35, .8], across: [2, 2]}, eyrie: {h: [1.1, 1.8], across: [2, 2]},      /* (the great beasts' spoor, iq-m5-277: low on the ground but the gryphon's stack of rock) */
-  stagring: {h: [.25, .6], across: [2, 2]}, ashvent: {h: [.15, .4]}, hoard: {h: [.4, .9], across: [2, 2]}, charbones: {h: [.15, .45], across: [2, 2]},
+  stagring: {h: [.25, .6], across: [2, 2]}, ashvent: {h: [.15, .4]}, hoard: {h: [.4, .9], across: [2, 2]}, charbones: {h: [.15, .45], across: [2, 2]}, pyrenest: {h: [.3, .8], across: [2, 2]}, scorchperch: {h: [1, 1.6]}, burnfeather: {h: [.02, .2]},
   drift: {h: [.1, .45]}, windcrust: {h: [.02, .15]}, serac: {h: [.9, 2], across: [2, 2]}, crevasse: {h: [.01, .15], across: [2, 2]}, cornice: {h: [.25, .7], across: [2, 2]}, icefall: {h: [1.6, 2.8], across: [2, 2]},
   fern: {h: [.3, .65]}, foxglove: {h: [.35, .7]}, buttress: {h: [.2, .75], across: [2, 2]}, nurselog: {h: [.2, .9], across: [3, 3]}, waterfall: {h: [2, 3.6], across: [3, 3]},
   /* (bunkbed: the two-tier bunk, iq-m5-334g: its posts over a man's head, the lower bed at the knee, the upper at the chest) */

@@ -47,6 +47,7 @@ export function familyOf(layers){
   if (/^(tf_|np_|hs_|npc_)/.test(n)) return /child/.test(n) ? 'child' : 'person';
   if (/^mb_|^skel/.test(n)) return n.startsWith('skel') ? 'hero' : 'mon';
   if (/^a_horse/.test(n)) return 'horse';
+  if (/^mgq_wb_(phoenix|flame)/.test(n)) return 'bird';      // the phoenix on two legs, a bird's gait (iq-m5-350)
   if (/^mgq_/.test(n)) return 'quad';      // the beasts' masters drawn at their own size (iq-m5-081)
   if (/^mgc_/.test(n)) return 'crawl';
   if (/^(a_dog|a_cat|mq_)/.test(n)) return 'quad';
@@ -60,7 +61,7 @@ export function familyOf(layers){
 FAMILY.child = {head: -16, arm: [4, -14, -7], pivot: [3.5, -13.5], back: [-4, -14, -7], legs: -6, split: -1, sitDrop: 2, kneel: 3, hand: [6, -8], far: [-3.5, -6], near: [4, -6]};
 export const GAITS = ['quad', 'horse', 'bird', 'crawl', 'swarm'];
 /* which blow each great beast and the brood-queen strike with (iq-m5-333b; its back '_bk' the same), else the bite */
-export const BEAST_ATK = {mgq_wb_thornback: 'gore', mgq_wb_wealdfather: 'gore', mgq_wb_rimehorn: 'rear', mgq_wb_behemoth: 'charge', mgq_wb_gryphon: 'rake', mgq_wb_greymaw: 'bite',
+export const BEAST_ATK = {mgq_wb_thornback: 'gore', mgq_wb_wealdfather: 'gore', mgq_wb_rimehorn: 'rear', mgq_wb_behemoth: 'charge', mgq_wb_gryphon: 'rake', mgq_wb_phoenix: 'rake', mgq_wb_flame: 'rake', mgq_wb_greymaw: 'bite',
   mgc_wb_mirecoil: 'lunge', mgq_wb_dragon: 'lunge', mgc_gb_brood: 'lunge'};
 
 /* how each calling swings what it holds (KIT in sim/items.js): the attack's style by the weapon's kind; the paired

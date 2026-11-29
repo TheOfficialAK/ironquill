@@ -9,10 +9,10 @@ import { atlas } from '../gfx/draw.js';
 import { roadSegs } from '../sim/roadline.js';
 import { placePt } from '../sim/company.js';
 import { KINDS } from '../sim/beastdata.js';
-import { beastsOnMap } from '../sim/beasts.js';
+import { beastsOnMap, nestsOnMap } from '../sim/beasts.js';
 
 export const BEAST_MAP = {scale: .62, ash: '#2a2420', ember: '#d86a2a', smoke: 'rgba(60,54,52,.42)', bar: ['#e8e2d2', '#a82a24'], flee: 4};
-const WINGED = new Set(['gryphon', 'dragon']);
+const WINGED = new Set(['gryphon', 'dragon', 'phoenix', 'flame']);
 const hash = (a, b) => { let h = (a*374761393 + b*668265263) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h & 1023)/1023; };
 /* the roads it shuts: a barrier on each road leaving its haunt, a little way out (cached per haunt) */
 const BARS = new Map();
@@ -22,6 +22,7 @@ function barsNear(near){ if (BARS.has(near)) return BARS.get(near); const [px, p
   BARS.set(near, out); return out; }
 /* draw them all (M: the map, c: its context, S: world to screen, t: seconds, vw, vh: the screen; o: {hit, walker, label}) */
 export function drawBeastsOnMap(M, c, S, g, t, vw, vh, o){
+  const NS = nestsOnMap(g); for (const N of NS) drawNest(c, S, N, t, vw, vh, o);      // the phoenix's ash nest (iq-m5-337e)
   const L = beastsOnMap(g); if (!L.length) return 0; let n = 0;
   for (const B of L){ const K = KINDS[B.kind]; if (!K) continue;
     // the trail: ash and burned ground between its haunts, older stretches fainter
@@ -51,3 +52,13 @@ export function drawBeastsOnMap(M, c, S, g, t, vw, vh, o){
     if (o.label) o.label(x, y - (m ? m[3]*sc : 16) - lift - 4, B.name.toUpperCase());
     if (o.hit) o.hit(x, y - lift, {k: 'beast', id: B.id}); }
   return n; }
+/* the phoenix's ash nest (iq-m5-337e, P5 A; its art 'rm_ashnest' from tools/art/phoenix337.py, iq-m5-350): a ring of
+   charred trunks on scorched ground, warm ash with embers breathing in it and a thin thread of smoke; tapped, its card */
+function drawNest(c, S, N, t, vw, vh, o){ const [x, y] = S(N.pt[0], N.pt[1]); if (x < -30 || y < -40 || x > vw + 30 || y > vh + 20) return;
+  c.fillStyle = 'rgba(30,22,18,.45)'; c.beginPath(); c.ellipse(x + 2, y + 1, 15, 6, 0, 0, Math.PI*2); c.fill();      // the scorched ground and its shadow
+  const m = META.rm_ashnest;
+  if (m && atlas){ const [sx, sy, sw, sh, ax, ay] = m; c.save(); c.imageSmoothingEnabled = false; c.drawImage(atlas, sx, sy, sw, sh, Math.round(x - ax), Math.round(y - ay + 3), sw, sh); c.restore(); }
+  else { c.fillStyle = '#8a8078'; c.beginPath(); c.ellipse(x, y, 7, 3, 0, 0, Math.PI*2); c.fill(); }
+  for (let k = 0; k < 5; k++){ const q = .5 + .5*Math.sin(t*2.2 + k*1.7 + N.day), px = Math.round(x - 4 + k*2), py = Math.round(y - (k % 2)); c.globalAlpha = .45 + .55*q; c.fillStyle = q > .7 ? '#ffd070' : '#e0702a'; c.fillRect(px, py, 1, 1); } c.globalAlpha = 1;
+  for (let k = 0; k < 4; k++){ const q = (t*.3 + k/4) % 1; c.fillStyle = 'rgba(80,72,70,.38)'; c.globalAlpha = 1 - q; c.fillRect(Math.round(x + Math.sin(q*6 + k)*1.5 + q*3), Math.round(y - 3 - q*18), 2, 2); } c.globalAlpha = 1;
+  if (o.label) o.label(x, y - 12, 'ASH NEST'); if (o.hit) o.hit(x, y, {k: 'ashnest'}); }

@@ -37,7 +37,16 @@ export const KINDS = {
   behemoth: {tier: 'elder', name: 'the Cinder Behemoth', short: 'Behemoth', what: 'a horned beast of the vents, crusted in cooling ash with fire in its cracks', art: 'mgq_wb_behemoth', el: 'fire', big: 1.3, hp: 410, dmg: 22.5, speed: .95,
     homes: ['cinder', 'frostspine', 'heartland'], fields: ['bf_vents', 'bf_fort'], moves: ['ashbreath', 'stamp'], prize: 'Behemoth', look: 'beast:behemoth'},
   dragon: {tier: 'great', name: 'Ashgrave the Old Flame', short: 'Ashgrave', what: 'the last of the old dragons, red-black and scarred, its breath the colour of a forge\'s heart', art: 'mgq_wb_dragon', el: 'fire', big: 1.4, hp: 540, dmg: 26.2, speed: 1.2,
-    homes: ['cinder', 'frostspine', 'fells'], fields: ['bf_vents', 'bf_cliff', 'bf_fort'], moves: ['breath', 'wing', 'dive'], prize: 'Ashgrave', look: 'beast:dragon', great: true}};
+    homes: ['cinder', 'frostspine', 'fells'], fields: ['bf_vents', 'bf_cliff', 'bf_fort'], moves: ['breath', 'wing', 'dive'], prize: 'Ashgrave', look: 'beast:dragon', great: true},
+  /* the phoenix (iq-m5-337e; the phoenix design signed off 26 Nov "as recommended", docs/designs/phoenix-design.html): a fire
+     bird that does not stay dead (sim/phoenix.js). The grown bird an elder beast (P3 A), the Undying Flame the great form it
+     grows into if left alone at rank S (P4 A); never spawned as the rest are: the first comes in the elder beasts' turn,
+     then every one rises from the ash nest the last left. `art` is a stand-in until the art build draws `want` (the list in
+     docs/m5-living.md, "The phoenix, art to draw"); the gait is the birds' (side-on, as the gryphon's) */
+  phoenix: {tier: 'elder', name: 'the Phoenix', short: 'Phoenix', what: 'a great bird of living fire, gold-cream with red and orange flight feathers and a tail that trails flame', art: 'mgq_wb_phoenix', want: 'mgq_wb_phoenix', el: 'fire', big: 1.25, hp: 330, dmg: 22, speed: 1.4,
+    homes: ['cinder', 'heartland', 'frostspine'], fields: ['bf_eyrie'], moves: ['ashwings', 'emberdive', 'haze', 'rebirth'], prize: 'Phoenix', look: 'beast:phoenix', phoenix: true, winged: true},
+  flame: {tier: 'great', name: 'the Undying Flame', short: 'Undying Flame', what: 'the phoenix grown old in its fire, its wings as wide as a hall and its tail a river of flame', art: 'mgq_wb_flame', want: 'mgq_wb_flame', el: 'fire', big: 1.4, hp: 470, dmg: 24.5, speed: 1.3,
+    homes: ['cinder', 'heartland', 'frostspine'], fields: ['bf_eyrie'], moves: ['ashwings', 'emberdive', 'haze', 'firestorm', 'rebirth'], prize: 'Flame', look: 'beast:flame', great: true, phoenix: true, winged: true, grown: 'phoenix'}};
 export const KIND_IDS = Object.keys(KINDS);
 /* each kind's prize (choice 11: "one unique piece in the legendary band"; the user's rule of 13 Nov: rewards with their own
    looks): its own name, slot and make, what it is, its own icon ('ic_wb_<kind>', tools/art/beasts277.py) and the beast's
@@ -50,8 +59,17 @@ export const PRIZES = {
   gryphon: {name: 'The Gryphon\'s Pinion', slot: 'weapon', kind: 'bow', what: 'a bow strung with its sinew, its arrows fletched with its feathers', glow: '255,226,150'},
   wealdfather: {name: 'The Wealdfather\'s Bough', slot: 'weapon', kind: 'staff', what: 'a bough of its crown that never stops coming into leaf', glow: '190,240,140'},
   behemoth: {name: 'The Behemoth\'s Horns', slot: 'helm', kind: 'plate', what: 'a helm made from its horned skull, the fire still glowing in the cracks', glow: '255,150,70'},
-  dragon: {name: 'Ashgrave\'s Tooth', slot: 'weapon', kind: 'sword', what: 'a blade ground from the Old Flame\'s fang, warm as a coal', glow: '255,120,60'}};
+  dragon: {name: 'Ashgrave\'s Tooth', slot: 'weapon', kind: 'sword', what: 'a blade ground from the Old Flame\'s fang, warm as a coal', glow: '255,120,60'},
+  /* the phoenix's two (P9 A): the Pinion's fire skills burn a little longer (sim/run.js 'pinion'), the Ember Heart raises its
+     wearer once a contract at a fifth of their health ('emberheart') */
+  phoenix: {name: 'The Phoenix Pinion', slot: 'weapon', kind: 'staff', what: 'a staff tipped with one of its burning flight feathers; the wearer\'s fires kindle a little longer', glow: '255,170,70', uq: 'pinion'},
+  flame: {name: 'The Ember Heart', slot: 'amulet', kind: 'amulet', what: 'a coal of the Undying Flame that never cools; once a contract its wearer, struck down, rises at a fifth of their health', glow: '255,120,40', uq: 'emberheart'}};
+/* the kinds whose art is still a stand-in (the art build draws each `want` and sets `art` to it; tools/police/phoenix337.mjs
+   lists what is still to draw) */
+export const ART_WAITS = () => KIND_IDS.filter(k => KINDS[k].want && KINDS[k].art !== KINDS[k].want);
 export const kindsOf = tier => KIND_IDS.filter(k => KINDS[k].tier === tier);
+/* the kinds that come by the usual turn (never the phoenix: the first of it comes once, then it rises from its own ash) */
+export const spawnKinds = tier => kindsOf(tier).filter(k => !KINDS[k].phoenix);
 
 /* the regions next to each (a beast's journey goes to one of these); the lesser keep to the older lands, the elder roam
    the north too (choice 8 as amended: "elder beasts roam the northern lands too") */
@@ -69,7 +87,7 @@ export const BEAST_FOES = Object.fromEntries(KIND_IDS.map(k => { const K = KINDS
 export const PACK_FOE = 'wolf';
 
 /* the battlefields (sim/battlefield.js): what each is called and said to be */
-export const FIELD_NAME = {bf_ravine: 'a ravine with ledges', bf_burnt: 'a burnt village', bf_fort: 'a ruined fort', bf_clearing: 'a forest clearing with felled trunks', bf_lake: 'a frozen lake', bf_cliff: 'a cliffside', bf_mere: 'a fen mere with black channels', bf_vents: 'a field of cooling ash and vents', bf_arena: 'the hall beyond the dungeon'};
+export const FIELD_NAME = {bf_ravine: 'a ravine with ledges', bf_burnt: 'a burnt village', bf_fort: 'a ruined fort', bf_clearing: 'a forest clearing with felled trunks', bf_lake: 'a frozen lake', bf_cliff: 'a cliffside', bf_mere: 'a fen mere with black channels', bf_vents: 'a field of cooling ash and vents', bf_eyrie: 'a burnt crag-top with the phoenix\'s nest on the high ground', bf_arena: 'the hall beyond the dungeon'};
 export const FIELDS = Object.keys(FIELD_NAME);
 
 /* how a kind that learned answers the way the last of it fell (choice 8b, signed off 13 Nov): a rival's kill by blades,

@@ -27,7 +27,7 @@ import { placer, keepLedger } from '../world/place.js';
 const SFK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};      // (sim/scene.js SFK)
 /* the size of every battlefield, the least ways in, and the least open ground a party of twelve needs to spread out */
 export const FIELD = {W: 62, H: 44, ways: 3, open: 900, start: 9};
-export const FIELD_MAPS = new Set(['bf_ravine', 'bf_burnt', 'bf_fort', 'bf_clearing', 'bf_lake', 'bf_cliff', 'bf_mere', 'bf_vents', 'bf_arena']);
+export const FIELD_MAPS = new Set(['bf_ravine', 'bf_burnt', 'bf_fort', 'bf_clearing', 'bf_lake', 'bf_cliff', 'bf_mere', 'bf_vents', 'bf_eyrie', 'bf_arena']);
 /* each beast's own spoor (land.beast): its great piece (one or two, round its end of the field, off the hunters' ground)
    and the lesser signs of it scattered over the far half; checked by tools/police/beasts277.mjs (every kind's own) */
 export const SPOOR = {
@@ -38,7 +38,12 @@ export const SPOOR = {
   gryphon: {main: [['eyrie', 1]], more: [['f_bones', 5], ['scree', 4]], decals: ['d_bones', 6]},
   wealdfather: {main: [['stagring', 1]], more: [['f_fern', 8], ['f_shrooms', 6], ['buttress', 1]]},
   behemoth: {main: [['ashvent', 5]], more: [['f_charred', 5], ['scree', 4]], decals: ['d_ash', 16]},
-  dragon: {main: [['hoard', 1], ['charbones', 3], ['ashvent', 3]], more: [['f_charred', 4], ['f_bones', 4]], decals: ['d_ash', 18]}};
+  dragon: {main: [['hoard', 1], ['charbones', 3], ['ashvent', 3]], more: [['f_charred', 4], ['f_bones', 4]], decals: ['d_ash', 18]},
+  /* the phoenix's (iq-m5-337e, P8 A): its nest of charred trunks on the crag-top, scorched perches, its moulted feathers in
+     the ash; stand-ins from the catalogue until the art build models its own (the nest 'pyrenest', 'scorchperch',
+     'burnfeather': docs/m5-living.md, "The phoenix, art to draw") */
+  phoenix: {main: [['pyrenest', 1], ['scorchperch', 2], ['burnfeather', 4]], more: [['charbones', 1], ['f_charred', 7], ['scree', 4], ['f_deadtree', 3]], decals: ['d_ash', 14], nest: true},
+  flame: {main: [['pyrenest', 1], ['ashvent', 3], ['scorchperch', 2], ['burnfeather', 5]], more: [['charbones', 2], ['f_charred', 8], ['scree', 4]], decals: ['d_ash', 20], nest: true}};
 
 export function buildField(seed, map, land){
   const {W, H} = FIELD, r = rng(hashSeed('field', seed, map));
@@ -47,7 +52,7 @@ export function buildField(seed, map, land){
   const at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : y*W + x;
   const region = (land && land.region) || 'heartland', terrain = (land && land.terrain) || 'farm', wx = (land && land.wx) || 'clear', beast = (land && land.beast) || null;
   const snowy = map === 'bf_lake' || region === 'frostspine' || region === 'rimefields' || region === 'fells' || terrain === 'peaks' || terrain === 'snow';
-  const ashy = !snowy && (region === 'cinder' || terrain === 'ash' || map === 'bf_burnt' || map === 'bf_vents');
+  const ashy = !snowy && (region === 'cinder' || terrain === 'ash' || map === 'bf_burnt' || map === 'bf_vents' || map === 'bf_eyrie');
   const fen = !snowy && !ashy && (region === 'gloamfen' || map === 'bf_mere');
   const under = map === 'bf_arena';
   fk.fill(under ? SFK.flag : snowy || ashy ? SFK.sand : SFK.grass);
@@ -128,6 +133,18 @@ export function buildField(seed, map, land){
     const ridges = r.int(7, 10); for (let k = 0; k < ridges; k++){ let x = r.int(6, W - 8), y = r.int(4, H - 6); const a = r.range(0, 3.14), len = r.int(8, 14);
       for (let s = 0; s < len; s++){ x += Math.cos(a) + r.range(-.4, .4); y += Math.sin(a)*.7 + r.range(-.4, .4); rock(Math.round(x), Math.round(y)); if (s % 3 === 1) rock(Math.round(x) + 1, Math.round(y)); } }
     waysIn(2);
+  } else if (map === 'bf_eyrie'){
+    // the phoenix's eyrie (iq-m5-337e): a burnt crag-top, the drop on either side wandering where the seed says, split
+    // rock thrown across the top for cover, and at the beast's end a broken crown of rock round the high ground where the
+    // nest sits, with gaps to come at it from more than one side
+    const nb = r.int(5, 9), sb = r.int(5, 9), A = r.range(1.5, 3.5), fb = r.range(.07, .14), pb = r.range(0, 6.283);
+    const n0 = x => nb + Math.round(A*Math.sin(x*fb + pb) + wob(x, .27, 1.4)), s0 = x => H - sb + Math.round(A*Math.cos(x*fb*1.3 + pb) + wob(x, .31, 1.4));
+    for (let x = 0; x < W; x++){ for (let y = 0; y < n0(x); y++) rock(x, y); for (let y = s0(x); y < H; y++) rock(x, y); }
+    const splits = r.int(5, 8); for (let k = 0; k < splits; k++){ const x = 12 + Math.floor((W - 26)*(k + .5)/splits) + r.int(-2, 2), y = cy + r.int(-9, 9), w = r.int(2, 3), h = r.int(2, 4);
+      for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) if ((dx + dy + k) % 4) rock(x + dx, y + dy); }
+    { const ex = W - 9 + r.int(-2, 1), rr = r.range(5.5, 7), gaps = [r.range(0, 6.283), r.range(0, 6.283), Math.PI];      // the crown round the nest's high ground
+      for (let a = 0; a < 6.283; a += .09){ if (gaps.some(gp => Math.abs(((a - gp + 9.42) % 6.283) - 3.14) < .42)) continue; rock(Math.round(ex + Math.cos(a)*rr), Math.round(cy + Math.sin(a)*rr*.8)); } }
+    waysIn(0);
   } else if (map === 'bf_burnt'){
     // a burnt village: the lane through it and its own lanes in (the houses laid after, below)
     waysIn(0);
@@ -169,6 +186,9 @@ export function buildField(seed, map, land){
   } else if (map === 'bf_mere'){
     scatter(['f_reeds', 'f_reeds', 'reeds'], 60 + r.int(0, 20), nearWet); scatter(tree, 18 + r.int(0, 8), (x, y) => !nearWet(x, y));
     scatter(['peatstack', 'peatbank', 'withyfence'], r.int(3, 6), (x, y) => !nearWet(x, y)); scatter(['eeltrap', 'f_log', stone], r.int(5, 9), nearWet); scatter(['boulder', stone, 'boulder'], r.int(8, 12), (x, y) => !nearWet(x, y)); scatter(['f_tallgrass', 'f_shrooms', 'f_fern'], 26);
+  } else if (map === 'bf_eyrie'){
+    scatter(['boulder', 'f_rocks', 'boulder'], 20 + r.int(0, 8), (x, y) => nearRock(x, y) || r() < .2); scatter(['scree', 'scree', 'f_rubble'], 30 + r.int(0, 10), nearRock);
+    scatter(['f_charred', 'f_deadtree', 'f_charred'], 12 + r.int(0, 6)); scatter(['drift'], snowy ? 14 : 0);
   } else if (map === 'bf_vents'){
     scatter(['ashvent'], r.int(5, 9)); scatter(['slagheap', 'spoilheap', 'boulder'], r.int(6, 10), nearRock); scatter(['scree', 'f_rubble'], 30 + r.int(0, 10), nearRock); scatter(['f_charred', 'f_deadtree'], 10 + r.int(0, 6));
   } else if (map === 'bf_burnt'){
