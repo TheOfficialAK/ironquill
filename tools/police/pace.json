@@ -1,16 +1,18 @@
 {
- "from": "552e7bb5",
+ "from": "f3b577b2",
  "days": 500,
  "values": {
   "4100": {
-   "rankD": 135,
+   "rankD": 130,
    "lv20": 140,
-   "renown300": 8345
+   "renown300": 9171,
+   "rankC": 496
   },
   "6100": {
    "rankD": 139,
    "lv20": 148,
-   "renown300": 8432
+   "renown300": 9940,
+   "rankC": 445
   }
  }
 }
