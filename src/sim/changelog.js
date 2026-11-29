@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-342', date: '29 Nov', lines: [
+    'The phoenix rises from its ash; the Undying Flame burns down if left alone. A staff house in the Quarter.',
+    'Watch your tourney bouts live in Highmoor and in the feed. Quarter paths join all the way; favour worn as a sash.',
+    'Doorway pulls in fights, retreats only as a last resort, Grade V a touch easier; a town keeps the shop it gained.']},
   {v: 'iq-m5-341', date: '29 Nov', lines: [
     'The Guild Quarter spread out with wider lanes and more green, and a great hall half as big again each way.',
     'The hall\'s long tables are laid for the whole roster, so everyone at home gets a seat at meals.']},
