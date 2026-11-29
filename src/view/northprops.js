@@ -234,7 +234,7 @@ export function northProps(MODELS, MAT, P){
     bonebench: (v) => { const s = [];
       for (const x of [.4, 1.6]) s.push(cyl(x, .5, .24, 0, 2.4, 'bone'), cyl(x, .5, .3, 2.4, 3.6, 'bone'), cyl(x, .5, .22, 3.6, 4.6, 'bone'));      // a vertebra: its body and its wings
       s.push(box(.08, .3, 4.6, 1.92, .7, 6, v & 1 ? 'oak' : 'wood'));
-      return {w: 2, h: 1, solids: s}; }});
+      return {w: 2, h: 1, solids: s, dims: {seat: 6}}; }});
   /* a reindeer tethered to its stake (the herders' town): a deep-chested body, slender legs, the neck forward and low,
      its antlers branching back; grey-brown with a pale neck and rump; its tether to a stake in the snow */
   Object.assign(MODELS, {

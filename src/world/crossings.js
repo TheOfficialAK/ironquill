@@ -63,6 +63,10 @@ export function placeStreets(pl){
   for (let i = streets.length - 1; i >= 0; i--) if (streets[i].gone) streets.splice(i, 1);
   if (R >= 80){ const n = 10; for (let i = 0; i < n; i++){ const a1 = i/n*Math.PI*2, a2 = (i + 1)/n*Math.PI*2, rr = R*.55; streets.push({seg: [cx + Math.cos(a1)*rr, cy + Math.sin(a1)*rr, cx + Math.cos(a2)*rr, cy + Math.sin(a2)*rr, sw - .5], big: !!MET, ring: true}); }
     for (let i = 0; i < 6; i++){ const a = (i + .5)/6*Math.PI*2; streets.push({seg: [cx + Math.cos(a)*R*.2, cy + Math.sin(a)*R*.2, cx + Math.cos(a)*R*.85, cy + Math.sin(a)*R*.85, sw - 1], big: !!MET, ring: true}); } }
+  if (cy < 0 && pl.kind !== 'stilt') for (const st of streets){ if (!st.ring) continue; const [x1, y1, x2, y2] = st.seg, L = Math.hypot(x2 - x1, y2 - y1) || 1, P = f => [x1 + (x2 - x1)*f, y1 + (y2 - y1)*f], wet = f => { const q = waterAt(...P(f)); return q && q.k === 'river'; };      /* (a northern town's ring streets stop at its river's bank too, iq-m5-352) */
+    let a = 0, b = 1; while (a < 1 && wet(a)) a += .5/L; for (let f = a; f < b; f += .5/L) if (wet(f)){ b = Math.max(a, f - .5/L); break; }
+    if (a > 0 || b < 1){ const A = P(Math.min(1, a)), B = P(Math.max(0, b)); st.seg = [r1(A[0]), r1(A[1]), r1(B[0]), r1(B[1]), st.seg[4]]; if (b - a < 4/L) st.gone = true; } }
+  for (let i = streets.length - 1; i >= 0; i--) if (streets[i].gone) streets.splice(i, 1);
   o = {cx, cy, R, MET, onMap, dirs, sw, paveK, streets}; PS.set(pl.id, o); return o;
 }
 /* the material a road's bridge is built of: stone on the main roads and in hard country, timber on the byways */
