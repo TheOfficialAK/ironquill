@@ -14,7 +14,7 @@ const TOWNS = (process.env.TOWNS || 'kettlewick,starfall,frostwold,whalesend,amb
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500);
   await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForFunction(() => window.__iq, null, {timeout: 120000}); await p.waitForTimeout(1500);
   await p.evaluate(async (M) => { const q = window.__iq, Ch = await import('/src/sim/changes.js'); try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1})); } catch (e) {}
-    q.setSpeed(0); const g = q.guild; g.realm.seed = 1; g.realm.rank = 'C'; g.clock = (M*28 + 9)*1800 + 11*75; Ch.syncDyn(g); q.hud.modal = null; q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 1200)); }, MONTH);
+    q.setSpeed(0); const g = q.guild; g.realm.seed = 1; g.realm.rank = 'C'; g.realm.welcomed = true; g.clock = (M*28 + 9)*1800 + 11*75; Ch.syncDyn(g); q.hud.modal = null; q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 1200)); }, MONTH);
   for (const [name, x, y, z] of VIEWS){ if (ONLY && !ONLY.some(o => name.startsWith(o))) continue;
     await p.evaluate(async ([x, y, z]) => { const q = window.__iq, M = q.realm; M.follow = false; M.cam = [x, y]; q.zoom(z, 'realm'); M.zoom = z; for (let k = 0; k < 120; k++){ await new Promise(r => requestAnimationFrame(r)); if (k > 20 && M.warm) break; } await new Promise(r => setTimeout(r, 600)); }, [x, y, z]);
     await p.screenshot({path: `${OUT}/map_${name}.png`}); console.log('shot', name); }

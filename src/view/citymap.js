@@ -311,12 +311,12 @@ export function* buildCitySteps(placeId, works){
   const obj = (type, x, y, v, o) => PL.put(type, x, y, v, o);
   // the ground by kind and, for villages, camps and fairs, by region: snow in the Frostspine, ash in the Cinder Reach, fen in the Gloamfen
   const camp = kind === 'camp' || kind === 'fair', loose = camp || kind === 'village', region = P.region || 'vellmarch';
-  const snowy = kind === 'hold' || loose && region === 'frostspine', ashy = kind === 'mining' || loose && region === 'cinder', fen = kind === 'stilt' || loose && region === 'gloamfen';
+  const snowy = kind === 'hold' || loose && region === 'frostspine' || region === 'rimefields' || region === 'hoarfast', ashy = kind === 'mining' || loose && region === 'cinder' || region === 'shatter', fen = kind === 'stilt' || loose && region === 'gloamfen';      /* (the north's snow countries and the Shatter's red plain, M6.7) */
   const ground = snowy || ashy ? FK.sand : FK.grass;
   /* trees by kind (iq-m5-029), for the region and the spot: oaks, birches and poplars about the farmland's towns, willows
      by water and all over the fen, blossom and a copper beech in gardens, firs and birches in the Frostspine, scorched
      red and gold leaves and a few cypresses in the Cinder Reach. Each place keeps to a few kinds so it reads as one place */
-  const COUNTRY = region === 'deepweald' || P.style === 'weald' ? 'weald' : region === 'fells' ? 'alpine' : snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : region === 'heartland' ? 'field' : 'wood', TREES = townFlora(COUNTRY);      /* (the new country's own, iq-m5-187) */      // the one nature table (src/world/rules.js), in 3D
+  const COUNTRY = region === 'deepweald' || P.style === 'weald' ? 'weald' : region === 'fells' ? 'alpine' : region === 'rimefields' || region === 'hoarfast' ? 'glacier' : region === 'skerry' ? 'snow' : snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : region === 'heartland' ? 'field' : 'wood', TREES = townFlora(COUNTRY);      /* (the new country's own, iq-m5-187) */      // the one nature table (src/world/rules.js), in 3D
   /* a tree of the place's kinds at (x, y) (h picks one): a broad one wants 2x2 off the streets, else a narrow kind */
   const tree = (x, y, where, h, onStreet) => { const L = TREES[where] || TREES.wild, k = L[(h >>> 0) % L.length], [w, hh2] = fpOf(k[0], k[1]);
     let ok = true; for (let yy = y; yy < y + hh2 && ok; yy++) for (let xx = x; xx < x + w && ok; xx++){ const i = at(xx, yy); if (i < 0 || street[i] && !onStreet) ok = false; }

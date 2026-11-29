@@ -55,7 +55,23 @@ const MAT = {
   // the Wealdkin's (iq-m5-187, Larkspire): living timber (whole trunks grown into walls, warm and silver-grey where old),
   // carved pale stone at the foot, and roofs of leaf-shaped shingles in moss and leaf greens
   livewood: ['#c8a476', '#a8845a', '#866642', '#644a30', '#402e1e'], carved: ['#f0ead8', '#dcd4bc', '#c0b69a', '#9a9078', '#6e6656'],
-  leafshingle: ['#b2c870', '#8aa84e', '#68883a', '#4a6a2c', '#30481e']};
+  leafshingle: ['#b2c870', '#8aa84e', '#68883a', '#4a6a2c', '#30481e'],
+  // the north (M6.7, iq-m5-352): each northern country's own walls and roofs, never a southern piece renamed.
+  // The High Fells: rounded fell boulders laid dry; split slate in thin courses (Slatebridge); turf roofs weighted with stones
+  fellstone: ['#c4c0b4', '#a6a296', '#8a867c', '#6c685f', '#3e3b36'], slatewall: ['#8c94a2', '#747c8a', '#5e6674', '#4a5060', '#2a2e38'],
+  stoneturf: ['#a8b884', '#86a062', '#6a8448', '#506636', '#344422'],
+  // the Rimefields: felt hung over the sledge-houses' frames, lashed with rope; trappers' bark shingles
+  felt: ['#d8ccb4', '#c0b294', '#a49476', '#82745c', '#4e4436'], bark: ['#8e7a62', '#76624c', '#5e4c3a', '#46382a', '#2a2018'], barkroof: ['#7c6c58', '#665844', '#524636', '#3e3428', '#241e16'],
+  // the Deepweald's port: weatherboards painted ox-blood and ochre, under silvered shingles
+  clapboard: ['#c46a4a', '#a8543a', '#8c442e', '#6e3424', '#3a1c14'], shingle: ['#b8b0a2', '#9a9284', '#7e7668', '#625a4e', '#3a342c'],
+  // the Shatter: fresh-sawn pale planks, black tar paper, red sandstone of the plates
+  rawplank: ['#e4c894', '#d0b27c', '#b89866', '#987a50', '#5e4a30'], tarpaper: ['#4a4650', '#3a3640', '#2e2a32', '#221f26', '#141216'], redstone: ['#d88a66', '#bc6e50', '#9e583e', '#7e4430', '#4a261a'],
+  // the Hoarfast: stacked turf walls ribbed with whalebone
+  sod: ['#8a9460', '#6e7a4a', '#566038', '#3e4628', '#262c18'], whalebone: ['#f2ecdc', '#e0d8c2', '#c8bea4', '#a49a82', '#6e6656'],
+  // the Skerry Coast: tarred upright timber, glossy black-brown
+  tarred: ['#6a5040', '#4e3a2e', '#3a2a22', '#2a1e18', '#140e0a']};
+/* the north's (M6.7): ramps its patterns borrow (the fieldstones on a turf roof, a whale's rib in a turf wall, canvas) */
+const MAT_RAMP_FS = ramp(MAT.fellstone, 1), MAT_RAMP_WB = ramp(MAT.whalebone, 1), MAT_RAMP_CV = ramp(MAT.canvas, 1);
 const SHUTTER = ['#4a7a5a', '#4a6a9a', '#9a4a3a', '#6a5a3a', '#3a6a6a', '#7a5a8a'];
 const BANNER = [['#b83a3a', '#f2c55e'], ['#3a5aa8', '#f2e8d0'], ['#2e7a4e', '#f2c55e'], ['#6a3a8a', '#e8dcc0'], ['#1e1e2a', '#c8402e'], ['#c8962e', '#3a2414']];
 const STRIPE = [['#d8483c', '#f4ecd8'], ['#3a6ab8', '#f2d266'], ['#3a8a5a', '#f4ecd8'], ['#8a4aa8', '#f2d266'], ['#e08a2a', '#7a2a2a']];
@@ -69,7 +85,8 @@ const STYLE_KEY = new Map(Object.entries(STYLE).map(([k, v]) => [v, k]));
    kind of place's weather on its walls: the damp, the splashed earth, the salt or the frost at a wall's foot (foot: its
    colour, how high it climbs, how strong), the streaks run down from the eaves (streak, streakK), broad stains (stain),
    and how often a patch of plaster has fallen to show the wattle or the stone under it (fall) */
-export const TRIM_OF = {plaster: 'timber', wattle: 'timber', logs: 'timber', planks: 'timber', whitewash: 'stone', stone: 'stone', brick: 'stone', darkstone: 'cindertrim', livewood: 'carved', carved: 'carved'};
+export const TRIM_OF = {plaster: 'timber', wattle: 'timber', logs: 'timber', planks: 'timber', whitewash: 'stone', stone: 'stone', brick: 'stone', darkstone: 'cindertrim', livewood: 'carved', carved: 'carved',
+  fellstone: 'stone', slatewall: 'slate', felt: 'timber', bark: 'timber', clapboard: 'timber', rawplank: 'planks', redstone: 'stone', sod: 'whalebone', tarred: 'tarred'};
 const CHINK = [pack(166, 152, 124), pack(112, 120, 84)];      // (the logs' chinking: clay, and moss in it)
 export const WEATHERING = {
   town: {foot: [92, 96, 62], footH: 10, footK: .42, streak: [58, 56, 60], streakK: .5, stain: .26, fall: .6},
@@ -90,7 +107,19 @@ export const WEATHERING = {
   rival_fen: {foot: [58, 90, 52], footH: 15, footK: .54, streak: [52, 62, 50], streakK: .5, stain: .38, fall: .1},
   rival_downs: {foot: [196, 192, 176], footH: 8, footK: .36, streak: [92, 92, 88], streakK: .4, stain: .22, fall: .3},
   rival_cinder: {foot: [40, 36, 38], footH: 10, footK: .5, streak: [34, 32, 34], streakK: .6, stain: .36, fall: .1},
-  rival_fells: {foot: [180, 176, 134], footH: 8, footK: .4, streak: [70, 70, 66], streakK: .4, stain: .26, fall: 0}};
+  rival_fells: {foot: [180, 176, 134], footH: 8, footK: .4, streak: [70, 70, 66], streakK: .4, stain: .26, fall: 0},
+  // the north's (M6.7, iq-m5-352): snow-damp and lichen on the fells; snow banked against the Rimefields' felt; the weald
+  // port's salt and moss; the Shatter's red dust; the Hoarfast's frost; the fjords' salt and tar
+  fellstown: {foot: [214, 222, 232], footH: 8, footK: .44, streak: [64, 66, 64], streakK: .38, stain: .24, fall: 0}, fellslate: {foot: [200, 206, 216], footH: 7, footK: .4, streak: [50, 54, 62], streakK: .5, stain: .2, fall: 0},
+  cloister: {foot: [210, 216, 228], footH: 6, footK: .36, streak: [70, 70, 72], streakK: .34, stain: .2, fall: 0}, refuge: {foot: [232, 238, 246], footH: 12, footK: .55, streak: [66, 66, 64], streakK: .3, stain: .22, fall: 0},
+  rime: {foot: [236, 242, 250], footH: 16, footK: .6, streak: [96, 86, 70], streakK: .3, stain: .22, fall: 0}, trapper: {foot: [230, 236, 246], footH: 12, footK: .5, streak: [52, 42, 34], streakK: .42, stain: .3, fall: 0},
+  amber: {foot: [70, 100, 80], footH: 10, footK: .42, salt: [230, 228, 214], streak: [70, 60, 52], streakK: .45, stain: .24, fall: 0}, raft: {foot: [52, 80, 70], footH: 9, footK: .5, streak: [56, 60, 50], streakK: .45, stain: .3, fall: 0},
+  hollow: {foot: [70, 96, 54], footH: 12, footK: .46, streak: [54, 64, 44], streakK: .45, stain: .3, fall: 0}, stockade: {foot: [120, 118, 112], footH: 10, footK: .44, streak: [50, 48, 46], streakK: .5, stain: .34, fall: 0},
+  lodge: {foot: [80, 98, 58], footH: 10, footK: .44, streak: [56, 60, 48], streakK: .42, stain: .28, fall: 0},
+  boom: {foot: [140, 70, 50], footH: 12, footK: .5, streak: [96, 60, 46], streakK: .4, stain: .32, fall: 0}, glasswork: {foot: [150, 80, 58], footH: 10, footK: .46, streak: [60, 50, 50], streakK: .5, stain: .3, fall: 0},
+  redstone: {foot: [156, 86, 60], footH: 9, footK: .42, streak: [90, 60, 50], streakK: .36, stain: .24, fall: 0},
+  whalebone: {foot: [226, 234, 244], footH: 9, footK: .5, streak: [70, 64, 52], streakK: .3, stain: .2, fall: 0},
+  stave: {foot: [188, 196, 196], footH: 9, footK: .44, salt: [226, 226, 216], streak: [30, 24, 20], streakK: .4, stain: .22, fall: 0}};
 /* how each kind of building is built: storeys [min, max], roof shape, a tower, chimneys, a sign, an awning, a banner */
 const USE = {
   home: {st: [1, 2], chim: 1}, inn: {st: [2, 3], chim: 2, sign: 'bed', flowers: 1}, tavern: {st: [2, 2], chim: 1, sign: 'mug'},
@@ -612,7 +641,39 @@ export function paint(sp){
         if (lz < 1) return hh(u | 0, li, sd + 152) < .3 ? CHINK[1] : CHINK[0];
         const kx = (u + li*37) % 41; if (kx < 2.6 && lz > 1.5 && lz < 4.5 && hh(Math.floor((u + li*37)/41), li, sd + 153) < .5) return kx < 1.2 ? R[4] : R[3];      // a knot
         return lz < 1.8 ? R[g < .3 ? 0 : 1] : lz < 3.2 ? R[g < .6 ? 1 : 2] : lz < 4.6 ? R[g < .5 ? 2 : 3] : R[3]; }
-      case 'carved': return ashlarAt(R, u, z);      // (the Wealdkin's dressed pale stone, iq-m5-187)
+      case 'carved': return ashlarAt(R, u, z);
+      /* the north's walls (M6.7, iq-m5-352) */
+      case 'fellstone': { /* rounded fell boulders laid dry, each lit on its upper left and dark in the gaps between, lichen
+           pale on a few, a through-stone jutting now and then */
+        const ch = 7, row = Math.floor(z/ch), off = hh(row, 31, sd)*9, bw = 7 + Math.floor(hh(row, 32, sd)*5), bi = Math.floor((u + off)/bw), pu = (u + off) - bi*bw, pz = z - row*ch, rr = hh(bi, row, sd + 301);
+        const dx = (pu - bw/2)/(bw/2), dz = (pz - ch/2)/(ch/2), e = dx*dx + dz*dz*1.3; if (e > .92 - rr*.1) return R[4];
+        let c = R[dx + dz < -.5 ? 0 : dx + dz < .3 ? 1 : dx + dz < .9 ? 2 : 3]; if (rr > .86 && e < .4) c = tintc(c, 196, 196, 150, .35); if (rr < .04 && e < .5) c = tintc(c, 120, 140, 80, .3); return c; }
+      case 'slatewall': { /* split slate laid flat in thin courses, the long edges catching the light, a darker bed between */
+        const row = Math.floor(z/2.5), pz = z - row*2.5, off = hh(row, 33, sd)*14, bw = 9 + Math.floor(hh(row, 34, sd)*8), bi = Math.floor((u + off)/bw);
+        if (pz < .7 || (u + off) % bw < .8) return R[4]; return R[hh(bi, row, sd + 302) < .2 ? 0 : pz < 1.4 ? 1 : hh(bi, row, sd + 303) < .5 ? 2 : 3]; }
+      case 'felt': { /* felt hung over a sledge-house's frame: soft folds down it, rope lashings round it every half storey, a
+           knot where they cross, the hem dark with snow-damp */
+        const fold = Math.sin(u*.55 + hh(Math.floor(u/9), 2, sd)*3), band = (z | 0) % (SH/2 | 0);
+        if (band === 0 || band === 1) return (u | 0) % 7 < 2 ? R[4] : R[3];      // the rope round it
+        if (z < 3) return R[3]; return R[fold > .55 ? 0 : fold > -.2 ? 1 : 2]; }
+      case 'bark': { /* bark slabs pinned upright, their rough fissured faces, a lighter lichen patch here and there */
+        const sw = 6, si = Math.floor(u/sw), pu = u - si*sw; if (pu < .8) return R[4]; const fz = hh(si, Math.floor(z/3), sd + 304);
+        if (fz < .14) return R[3]; return R[pu < 2 ? 1 : fz > .9 ? 0 : 2]; }
+      case 'clapboard': { /* weatherboards in ox-blood paint, each board's lower edge throwing a shadow on the next, the paint
+           worn back to grey wood in streaks */
+        const bz = 3.2, row = Math.floor(z/bz), pz = z - row*bz; if (pz < .8) return R[4]; let c = R[pz > 2.6 ? 0 : pz > 1.6 ? 1 : 2];
+        if (hh(Math.floor(u/5), row, sd + 305) < .07) c = tintc(c, 150, 140, 128, .55); return c; }
+      case 'rawplank': { /* fresh-sawn planks nailed upright, pale and raw, a knot, the odd gap and a resin run */
+        const bw = 6, bi = Math.floor(u/bw), pu = u - bi*bw, t2 = hh(bi, 5, sd + 306); if (pu < .9) return R[t2 < .2 ? 4 : 3];
+        if (hh(bi, Math.floor(z/11), sd + 307) < .05 && pu > 2 && pu < 4) return R[4]; return R[pu < 2 ? 0 : t2 < .5 ? 1 : 2]; }
+      case 'redstone': return roughAt(R, u, z);      // (the plates' red sandstone in rough courses)
+      case 'sod': { /* turf walls: cut sods stacked in herringbone courses, green tops and earth faces, ribbed with whalebone */
+        const row = Math.floor(z/4), pz = z - row*4, dir = row & 1 ? 1 : -1, d = ((u + dir*pz*1.2) % 5 + 5) % 5;
+        if ((u | 0) % 28 === 13 || (u | 0) % 28 === 14) return MAT_RAMP_WB[(u | 0) % 28 === 13 ? 1 : 2];      // a whale's rib set in the wall
+        return R[d < 1 ? 4 : pz < 1 ? 0 : d < 2.5 ? 1 : d < 4 ? 2 : 3]; }
+      case 'tarred': { /* tarred upright timber, the boards' edges dark, a glossy run of tar catching the light */
+        const bw = 5, bi = Math.floor(u/bw), pu = u - bi*bw; if (pu < .8) return R[4]; if (pu > 1 && pu < 1.8 && hh(bi, Math.floor(z/6), sd + 308) < .4) return R[0];
+        return R[hh(bi, Math.floor(z/9), sd + 309) < .5 ? 1 : 2]; }      // (the Wealdkin's dressed pale stone, iq-m5-187)
       case 'livewood': { /* living timber (iq-m5-187, Larkspire): upright trunks grown side by side, each rounded (lit on its
            left, shaded to its right), the grain running up it in long streaks, a band of carved knotwork every storey and,
            now and then, a living twig of leaves breaking out of the wall */
@@ -752,6 +813,22 @@ export function paint(sp){
         const pw = 12, pu = ((s % pw) + pw) % pw; if (pu < 1) return R[3]; if (t > .97) return R[4];
         const sag = Math.sin(pu/pw*Math.PI)*(.35 + t*.65), k = sag + (hh(Math.floor(s/pw), 1, sd + 171) - .5)*.25 + (t > .82 ? (t - .82)*1.6 : 0);
         return R[k < .35 ? 0 : k < .72 ? 1 : 2]; }
+      /* the north's roofs (M6.7, iq-m5-352) */
+      case 'stoneturf': { /* turf grown over birch bark, weighted with rows of fieldstones against the wind; snow-white where
+           it lies */
+        if (t < .04) return R[0]; if (t > .97) return R[4]; const sr = (q | 0) % 9; if (sr < 2 && hh(Math.floor(s/4), Math.floor(q/9), sd + 310) < .55) return sr < 1 ? MAT_RAMP_FS[0] : MAT_RAMP_FS[2];
+        const n = hh(s | 0, q | 0, sd + 311); return R[n < .1 ? 0 : n < .55 ? 1 : n < .9 ? 2 : 3]; }
+      case 'felt': { /* felt drawn over the hoops: broad widths sagging between the hoops, ropes pegged across */
+        const pw = 10, pu = ((s % pw) + pw) % pw; if (pu < 1) return R[3]; if (t > .97) return R[4]; if ((q | 0) % 11 === 0) return R[4];
+        const sag = Math.sin(pu/pw*Math.PI); return R[sag > .8 ? 0 : sag > .4 ? 1 : 2]; }
+      case 'shingle': case 'barkroof': { /* small riven shingles in close courses, silvered by the weather, each lit on its
+           butt end; moss creeping low down */
+        const cw = rmat === 'barkroof' ? 5 : 3.5, course = Math.floor(q/2.5), r = q - course*2.5, off = (course & 1)*cw/2, ti = Math.floor((s + off)/cw);
+        if (t < .05) return R[0]; if (t > .97) return R[4]; if ((s + off) % cw < .7) return R[4]; if (r > 1.9) return R[3];
+        let c = R[hh(ti, course, sd + 312) < .25 ? 0 : r < .8 ? 1 : 2]; if (t > .8 && hh(ti, course, sd + 313) < (t - .8)*2) c = tintc(c, 96, 118, 66, .4); return c; }
+      case 'tarpaper': { /* black tar paper in strips down the slope, nailed under laths; a torn corner, a patch of canvas */
+        const pw = 8, pu = ((s % pw) + pw) % pw; if (t > .97) return R[4]; if (pu < 1.2) return R[0];
+        if (hh(Math.floor(s/pw), Math.floor(q/14), sd + 314) < .04) return MAT_RAMP_CV[1]; return R[hh(s | 0, q | 0, sd + 315) < .15 ? 1 : 2]; }
       case 'guildslate': { /* the guild's slates: long courses, the joints staggered, a few odd ones; worn: some slipped,
            mismatched patches and moss along the lower courses (iq-m5-036) */
         const course = Math.floor(q/4), r = q % 4, off = (course & 1)*5, ti = Math.floor((s + off)/10), n = hh(ti, course, sd);

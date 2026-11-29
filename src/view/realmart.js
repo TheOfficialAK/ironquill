@@ -56,10 +56,14 @@ export const PAL = {
   ash: ['#2e2a28', '#45403b', '#5e5750', '#7a7166'], trunk: ['#3a2416', '#5a3a22'],
   roofs: {red: ['#5a2420', '#7e3328', '#a04634', '#c06046'], brown: ['#4a3022', '#6a442c', '#8a5a3a', '#a8744c'], slate: ['#2e3040', '#424660', '#5a607e', '#7a809c'],
     straw: ['#7a6230', '#a0843e', '#c4a652', '#dcc46c'], green: ['#2e4a2a', '#3e6436', '#527e44', '#6c9a56'], dark: ['#242126', '#36313a', '#4a454e', '#5e5862'],
-    turf: ['#3e5a2a', '#527236', '#6a8c44', '#e8eef6'], blue: ['#2a3a5a', '#3a5078', '#4e6896', '#6a86b4']},
+    turf: ['#3e5a2a', '#527236', '#6a8c44', '#e8eef6'], blue: ['#2a3a5a', '#3a5078', '#4e6896', '#6a86b4'],
+    felt: ['#6e624e', '#94866c', '#b8a888', '#d4c6a6'], shingle: ['#4a4640', '#666058', '#847c72', '#a29a8e']},
   walls: {white: ['#a89a84', '#cfc3aa', '#e8dec8'], timber: ['#8a7a5e', '#b8a88a', '#d8cbae'], stone: ['#5e5864', '#7e7884', '#a09aa6'], dark: ['#3c3839', '#544f4e', '#6c6662'],      // (the Cinder Reach's sooty basalt, as its towns are built: view/buildart.js darkstone, iq-m5-085)
     wood: ['#5a3c24', '#7a5432', '#9a6e44'], sand: ['#9a8a62', '#bca878', '#d8c696'],
-    grey: ['#4e4d56', '#6a6972', '#878590']}      // the guild's own grey stone (its seat, iq-m5-036)
+    grey: ['#4e4d56', '#6a6972', '#878590'],      // the guild's own grey stone (its seat, iq-m5-036)
+    // the north's (M6.7, iq-m5-352): fell boulders, felt, ox-blood weatherboard, raw planks, red sandstone, turf walls, tar
+    fell: ['#6c685f', '#8a867c', '#a6a296'], felt: ['#82745c', '#a49476', '#c0b294'], oxblood: ['#6e3424', '#8c442e', '#a8543a'], raw: ['#987a50', '#b89866', '#d0b27c'],
+    redst: ['#7e4430', '#9e583e', '#bc6e50'], sod: ['#3e4628', '#566038', '#6e7a4a'], tar: ['#2a1e18', '#3a2a22', '#4e3a2e']}
 };
 
 /* ---------------------------------------------------------------- nature */
