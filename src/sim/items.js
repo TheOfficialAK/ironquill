@@ -5,7 +5,8 @@
 import * as NF from './numfmt.js';
 import { powerAt, powerCap } from './realm.js';
 import { KNOWN_BASES } from './bases.js';
-import { SETS, setPowerV } from './setdata.js';
+import { SETS, setPowerV, setWakes } from './setdata.js';
+import { UNIQUES, UQ_BASE, UQ_REGION, UQ_SLOT } from './uniquedata.js';
 import { deriveType } from './armourtype.js';
 import { POWERS, POW_ANC, UNIQUE_SHARE, powersFor, powerFits, powerText, powerValue, rangeWords } from './powers.js';
 import { PRIZES as BEAST_PRIZES } from './beastdata.js';      // a great beast's prize with a power of its own (iq-m5-337e)
@@ -169,6 +170,18 @@ export const UNIQUE = {
 };
 const UNIQUE_FOR = {};
 for (const [id, [, kind]] of Object.entries(UNIQUE)) if (id !== 'kingsbane') UNIQUE_FOR[kind] = id;
+/* the south's new uniques (iq-m5-353, the Armoury Plan's G12 and G13, sim/uniquedata.js): on the same table, after
+   today's own are set for each kind; armour and jewellery keyed by their slot as today's are */
+for (const [id, U] of Object.entries(UNIQUES)) UNIQUE[id] = [U[0], U[1] || U[5], U[2].replace(/\{v\}/g, UQ_VWORD(U[6]))];
+function UQ_VWORD([, v, unit]){ return unit === 'pc' ? (v >= 1 ? 'all' : Math.round(v*100) + '%') : unit === 's' ? `${v} seconds` : 'much'; }
+const hashStr = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
+/* which unique a legendary or ancestral roll is (no die: the base's own, a region's second by the piece's own hash, else
+   today's; armour and jewellery one of three by the hash) */
+function pickUnique(key, base, region, power){ if (base && UQ_BASE[base]) return UQ_BASE[base];
+  const h = hashStr(key + ':' + base + ':' + power), R = region && UQ_REGION[region] && UQ_REGION[region][key];
+  if (R && R.length && h % 2 === 0) return R[(h >>> 1) % R.length];
+  const S = UQ_SLOT[key]; if (S && S.length){ const all = [UNIQUE_FOR[key], ...S].filter(Boolean); return all[(h >>> 2) % all.length]; }
+  return UNIQUE_FOR[key]; }
 
 /* item power at dungeon level L on a given floor: the level's power, a little more per floor down, a little variation */
 export function itemPower(level, floor, rar, r){ const k = powerAt(level) / 720; return Math.round((720 + floor*12) * k * MULT[rar] + r.int(-12, 12) * k); }
@@ -187,7 +200,7 @@ function rollAffixes(r, slot, rar, power, kind){
   return out;
 }
 /* a random item; for a slot/kind when given, otherwise anything */
-export function makeItem(r, level, floor, rar, want){
+export function makeItem(r, level, floor, rar, want, region){
   let slot = want && want.slot || r.pick(SLOTS.filter(s => s !== 'ring2')), kind;
   if (slot === 'ring2') slot = 'ring';
   if (slot === 'weapon') kind = want && want.kind || r.pick(['sword', 'axe', 'bow', 'staff', 'mace', 'dagger']);
@@ -200,7 +213,7 @@ export function makeItem(r, level, floor, rar, want){
   let pw = null;
   if (rar === 'leg' || rar === 'anc'){      // a named unique (a rarer find, its own art), else a power of the library (iq-m5-199, sim/powers.js)
     const ids = powersFor(slot, c => canUse(c, {slot, kind}));
-    if (!ids.length || r.chance(UNIQUE_SHARE[rar])){ unique = UNIQUE_FOR[key]; name = UNIQUE[unique][0]; }
+    if (!ids.length || r.chance(UNIQUE_SHARE[rar])){ unique = pickUnique(key, base, region, power); name = UNIQUE[unique][0]; if (UNIQUES[unique]) pw = {id: 'u_' + unique, v: UNIQUES[unique][6][1]}; }      /* (the south's uniques, iq-m5-353: a power of their own the fight plays) */
     else { const id = ids[r.int(0, ids.length - 1)], [lo, hi] = POWERS[id][5], v = rar === 'anc' ? hi + r()*(hi*POW_ANC - hi) : lo + r()*(hi - lo);
       pw = {id, v: Math.round(v*1000)/1000}; name = `${base} of ${POWERS[id][0]}`; } }
   else if (rar === 'epi') name = `${base} of ${r.pick(OF)}`;
@@ -214,8 +227,8 @@ export function makeItem(r, level, floor, rar, want){
 /* a set piece (iq-m5-217, sim/setdata.js): piece p of set id, in the legendary band, with a legendary's three affixes
    and no power of its own (the set's bonuses are its power: gearStats below) */
 export function makeSetPiece(r, level, floor, id, p, cut){
-  const S = SETS[id], [slot, name] = S.pieces[p], kind = ARMOUR.includes(slot) ? (cut || S.armour) : slot, power = itemPower(level, floor, 'leg', r);
-  const it = {slot, kind, rar: 'leg', name, ic: ICON[ARMOUR.includes(slot) ? slot : kind], power, affixes: rollAffixes(r, slot, 'leg', power, kind), unique: null, set: {id, p, ty: S.type || 'any'}};
+  const S = SETS[id], [slot, name] = S.pieces[p], rar = S.rar || 'leg', kind = ARMOUR.includes(slot) ? (cut || S.armour || 'leather') : slot, power = itemPower(level, floor, rar, r);      /* (an epic or ancestral set its own band, iq-m5-353) */
+  const it = {slot, kind, rar, name, ic: ICON[ARMOUR.includes(slot) ? slot : kind], power, affixes: rollAffixes(r, slot, rar, power, kind), unique: null, set: {id, p, ty: S.type || 'any'}};
   if (ARMOUR.includes(slot)) it.cut = kind;      // the weight it was cut in (iq-m5-302)
   return it;
 }
@@ -275,8 +288,8 @@ export function gearStats(h){
   const sets = setsWorn(h.gear);      // a set's bonuses (iq-m5-217): two pieces its stats, four its power (for its own callings)
   let whole = null;      // one whole-set power alive at a time (iq-m5-303, G7): the larger set, then the finer; other sets' smaller steps still count
   for (const [id, L] of Object.entries(sets)){ const S = SETS[id]; if (L.length >= 2) for (const [k, v] of Object.entries(S.two)) st[k] += v;
-    if (L.length >= S.pieces.length && powerFits(S.power, h)){ const k = S.pieces.length*10 + (SET_RANK[S.rar || 'leg'] || 0); if (!whole || k > whole.k) whole = {id, k}; } }      /* (iq-m5-302: for the set's type of hero, home or by path) */
-  if (whole) pw[SETS[whole.id].power] = setPowerV(whole.id);
+    if (L.length >= setWakes(id) && powerFits(S.power, h)){ const k = L.length*10 + (SET_RANK[S.rar || 'leg'] || 0); if (!whole || k > whole.k) whole = {id, k, n: L.length}; } }      /* (an ancestral set wakes at its first step, iq-m5-353) */      /* (iq-m5-302: for the set's type of hero, home or by path) */
+  if (whole) pw[SETS[whole.id].power] = setPowerV(whole.id, whole.n);
   st.save = Math.min(2, Math.round(st.save)); st.spot = Math.min(3, Math.round(st.spot));   // gear can tip a roll, never decide it
   return {st, uq, sk, pw, sets};
 }

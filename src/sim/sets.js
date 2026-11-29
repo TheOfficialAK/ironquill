@@ -20,11 +20,12 @@ import { makeSetPiece, SLOTS, KIT, ARMOUR, sellPrice, renewPower, rescaleAffixes
 import { deriveType } from './armourtype.js';
 import { powerCap } from './realm.js';
 import { spend } from './ledger.js';
-import { siteById, blocked, siteLevel, dayNo } from './realm.js';
+import { siteById, blocked, siteLevel, dayNo, rankIndex } from './realm.js';
 import { siteRegion } from './curios.js';
 import { rng, hashSeed } from './rng.js';
 import { powerText } from './powers.js';
 import { the } from './words.js';
+import { SETHOOK } from './sethooks.js';
 
 export const SETQ = {grade: 5, home: .045, any: .012, base: .22, step: .16, sure: 4, near: 4, seals: 4, ember: 1, every: 2, lean: 2};
 /* fitted armour and renewing (G7): a refit takes one of the set's seals and a little gold; renewing a piece to its wearer's
@@ -65,18 +66,33 @@ export function planSet(g, site, seed, mine){
   const qid = mine ? questSetAt(g, site.id) : null;
   if (qid){ const Q = S.q[qid], miss = missingOf(g, qid); if (miss.length){ const p = Q.runs >= SETQ.sure ? 1 : SETQ.base + SETQ.step*Q.runs;
       if (roll < p) return forHero(g, {set: qid, p: miss[Math.floor(r()*miss.length)], quest: true}); } }
-  if (site.grade < SETQ.grade) return null;
-  const home = SET_IDS.filter(id => SETS[id].region && SETS[id].region === siteRegion(site)), roll2 = r();
+  const reg = siteRegion(site), gr = site.grade, rk = rankIndex(g.realm.rank || 'F');
+  const home = SET_IDS.filter(id => { const T = SETS[id]; if (T.src || !T.region || T.region !== reg) return false; const [lo, hi] = T.grades || [SETQ.grade, 99]; return gr >= lo && gr <= hi && rk >= rankIndex(T.rank || 'F'); }), roll2 = r();      /* (each set at its own grades: the epic sets II to IV from rank E, iq-m5-353) */
+  const roam = SET_IDS.filter(id => { const T = SETS[id]; if (T.src !== 'any') return false; const [lo, hi] = T.grades; return gr >= lo && gr <= hi && rk >= rankIndex(T.rank || 'F'); });
+  if (!home.length && !roam.length && gr < SETQ.grade) return null;
   if (home.length && roll2 < SETQ.home){      // the drop leans to a set someone in the Company can wear (twice the weight); the chance of a piece at all unchanged
     const W = home.map(id => wearersOf(g, id).length ? SETQ.lean : 1), tot = W.reduce((a, b) => a + b, 0); let x = r()*tot, k = 0; while (k < home.length - 1 && x >= W[k]){ x -= W[k]; k++; }
     const id = home[k]; return forHero(g, {set: id, p: Math.floor(r()*SETS[id].pieces.length), quest: false}); }
-  if (roll2 >= SETQ.home && roll2 < SETQ.home + SETQ.any) return forHero(g, {set: 'way', p: Math.floor(r()*SETS.way.pieces.length), quest: false});      // the wanderers' tokens turn up anywhere
+  if (roll2 >= SETQ.home && roll2 < SETQ.home + SETQ.any){ const id = gr >= SETQ.grade ? 'way' : roam[0]; if (id) return forHero(g, {set: id, p: Math.floor(r()*SETS[id].pieces.length), quest: false}); }      // the wanderers' tokens turn up anywhere (the militia's colours below Grade V, iq-m5-353)      // the wanderers' tokens turn up anywhere
   return null;
 }
 /* who a drop is for and the weight its armour is cut in (fitted armour, G7): the Company hero of the set's type who most
    wants that piece; nobody of the type, the set's own weight */
 function forHero(g, D){ const n = wantsPiece(g, D.set, D.p) || wearersOf(g, D.set)[0] || null, h = n ? g.heroes[n] : null;
   if (n) D.for = n; if (ARMOUR.includes(SETS[D.set].pieces[D.p][0])) D.cut = (h && cutFor(h)) || SETS[D.set].armour; return D; }
+/* (iq-m5-353, G16) a Hollow Rift's sure piece is now and then a Rift set's instead (replace, never add): one of the five,
+   leaning three to one to the set the themed season leans to; in the hardest Rifts from rank A, the Hollow Regalia. From
+   its own stream; null: the sure piece stays as it was */
+export const RIFTSET = {p: .25, hard: .2, lean: 3};
+export function riftSetPiece(g, s, level, floor, who){
+  const r = rng(hashSeed('riftset', (g.realm.seed >>> 0), s.id)), h = who && g.heroes[who];
+  if (s.rift && s.rift.hard && rankIndex(g.realm.rank || 'F') >= rankIndex(SETS.hollowreg.rank) && r() < RIFTSET.hard){ const p = Math.floor(r()*SETS.hollowreg.pieces.length);
+    const D = forHero(g, {set: 'hollowreg', p, quest: false}); return dropPiece(D, hashSeed('riftset', s.id, p), level, floor); }
+  if (r() >= RIFTSET.p) return null;
+  const ids = SET_IDS.filter(id => SETS[id].src === 'rift'), season = g.themes && g.themes.id, W = ids.map(id => (SETS[id].season === season ? RIFTSET.lean : 1) * (h && setFor(id, h) ? 2 : 1));
+  let x = r()*W.reduce((a, b) => a + b, 0), k = 0; while (k < ids.length - 1 && x >= W[k]){ x -= W[k]; k++; }
+  const id = ids[k], miss = missingOf(g, id), p = miss.length ? miss[Math.floor(r()*miss.length)] : Math.floor(r()*SETS[id].pieces.length);
+  return dropPiece(forHero(g, {set: id, p, quest: false}), hashSeed('riftset', s.id, id, p), level, floor); }
 /* the piece itself, made from the drop's own stream (the same in a watched contract and the summary model) */
 export function dropPiece(D, seed, level, floor){ const it = makeSetPiece(rng(hashSeed(seed >>> 0, 'setpc', D.set, D.p)), level, floor || 0, D.set, D.p, D.cut); if (D.for) it.setFor = D.for; return it; }
 
@@ -107,11 +123,11 @@ export function openQuest(g, id, why){ const S = fixSets(g); if (S.q[id] && S.q[
 /* the quests heard of as the Company nears their dungeons; seals made into pieces by the Steward (from the daily round) */
 export function setsDay(g){
   if (!g.realm) return; const S = fixSets(g), lv = coLevel(g);
-  for (const id of SET_IDS){ if (S.q[id] && S.q[id].open != null) continue; const s = siteById(SETS[id].quest); if (!s || blocked(g, s)) continue;
-    if (lv >= siteLevel(g, s) - SETQ.near) openQuest(g, id, 'heard'); }
+  for (const id of SET_IDS){ if (S.q[id] && S.q[id].open != null) continue; const T = SETS[id], s = siteById(T.quest); if (!s || blocked(g, s) || rankIndex(g.realm.rank || 'F') < rankIndex(T.rank || 'F')) continue;
+    if (lv >= siteLevel(g, s) - SETQ.near || (id === 'pilgrim' && Object.values(g.heroes || {}).some(h => h.scrip && Object.keys(h.scrip).length))) openQuest(g, id, 'heard'); }      /* (a stamp in a scrip on the Pilgrims' Way opens the Pilgrim's Habit early, iq-m5-353) */
   for (const id of SET_IDS) questState(g, id);
   for (const id of SET_IDS) if ((S.seals[id] || 0) >= SETQ.seals && missingOf(g, id).length && !sealWhy(g, id)){ const pk = stewardPick(g, id); sealPiece(g, id, 'the Steward', pk.p, pk.for); }
-  stewardSetForge(g); noteWhole(g);
+  stewardSetForge(g); stewardCraft(g); noteWhole(g);
 }
 /* (iq-m5-305) a Company hero wearing a whole set of their type, noted once a set and hero: the feed and the talk's word */
 function noteWhole(g){ const S = fixSets(g), W = S.whole || (S.whole = {});
@@ -197,6 +213,32 @@ function stewardSetForge(g){ if (!((g.rooms || {}).forge > 0)) return; const res
     const np = Math.min(powerCap(h.lv || 1), renewPower(h.lv || 1, it.rar)); if (np < it.power*Math.pow(1.025, FORGE_SET.behind)) continue;
     if (!renewWhy(g, it, n) && g.gold - renewGold(it, h.lv || 1) > res){ renewPiece(g, it, n, 'the Steward'); return; } } } }
 
+/* -------------------------------------------------------------------- beastcraft (iq-m5-353, the Armoury Plan's G11) */
+/* the great beasts are rare, so their sets are made, not dropped: when the guild takes part in a kill the Company brings
+   home a part of that beast (whoever won the top-harm prize), and the forge makes the piece that names it. No luck, only
+   hunting. State g.sets.parts = {beast kind: n}. */
+export const PART = {thornback: 'a quill of the Thornback', greymaw: 'one of Greymaw\'s fangs', mirecoil: 'a scale of the Mirecoil', rimehorn: 'a length of the Rimehorn\'s tusk',
+  gryphon: 'a pinion of the Fell Gryphon', wealdfather: 'a bough of the Wealdfather\'s crown', behemoth: 'a hide of the Cinder Behemoth'};
+export const CRAFT = {gold: 2, ember: 1, scrap: 6};
+export const craftOf = kind => { for (const id of SET_IDS) if (SETS[id].src === 'beast'){ const p = SETS[id].pieces.findIndex(q => q[3] === kind); if (p >= 0) return {id, p}; } return null; };
+export function beastPart(g, kind){ if (!PART[kind]) return false; const S = fixSets(g), P = S.parts || (S.parts = {}); P[kind] = (P[kind] || 0) + 1;
+  const c = craftOf(kind); feed(g, `The Company brings home ${PART[kind]}. The forge can make ${the(SETS[c.id].pieces[c.p][1])} from it.`); return true; }
+export const craftGold = (g, id) => Math.round(CRAFT.gold * renewPower(coLevel(g), SETS[id].rar || 'leg'));
+export function craftWhy(g, kind){ const c = craftOf(kind); if (!c) return 'Nothing is made from that.'; const S = fixSets(g);
+  if (!((S.parts || {})[kind] > 0)) return `It wants ${PART[kind]}: take part in its kill and the Company brings one home.`;
+  if (!((g.rooms || {}).forge > 0)) return 'It wants the forge built at the hall.';
+  const M = g.materials || {}; if ((M.ember || 0) < CRAFT.ember || (M.scrap || 0) < CRAFT.scrap) return `It wants ${CRAFT.ember} ember shard and ${CRAFT.scrap} iron scrap.`;
+  if ((g.gold || 0) < craftGold(g, c.id)) return `It costs ${craftGold(g, c.id)} gold.`; return null; }
+export function craftPiece(g, kind, by, forName){ const why = craftWhy(g, kind); if (why) return why; const c = craftOf(kind), S = fixSets(g), day = dayNo(g);
+  const n = forName && g.heroes[forName] ? forName : wantsPiece(g, c.id, c.p), h = n && g.heroes[n], gold = craftGold(g, c.id);
+  S.parts[kind]--; g.materials.ember -= CRAFT.ember; g.materials.scrap -= CRAFT.scrap; spend(g, gold, 'forge');
+  const sl = SETS[c.id].pieces[c.p][0], it = makeSetPiece(rng(hashSeed('beastcraft', kind, day, S.parts[kind])), h ? (h.lv || 1) : coLevel(g), 0, c.id, c.p, ARMOUR.includes(sl) ? (h && cutFor(h)) || SETS[c.id].armour : null);
+  it.uid = 'i' + (g.nextItem = (g.nextItem || 1), g.nextItem++); it.at = g.clock || 0; it.forged = true; it.beastcraft = kind; if (n) it.setFor = n; (g.stash || (g.stash = [])).push(it);
+  feed(g, `The forge makes ${the(it.name)} from ${PART[kind]}${n ? ` for ${n}` : ''}${by === 'you' ? ', as you asked' : ''}.`); noteFound(g, c.id, c.p, it.name); questState(g, c.id); logForge(g, 'craft', c.id, it.name, n);
+  return `The forge makes ${the(it.name)}.`; }
+/* the Steward makes a piece from a part the guild holds when someone of the Company lacks it, above twice the reserve */
+function stewardCraft(g){ const S = fixSets(g); for (const kind of Object.keys(S.parts || {})){ if (!(S.parts[kind] > 0)) continue; const c = craftOf(kind); if (!c || copiesOf(g, c.id, c.p) >= needOf(g, c.id)) continue;
+  if (!craftWhy(g, kind) && g.gold - craftGold(g, c.id) > reserveOf(g)*2){ craftPiece(g, kind, 'the Steward'); return; } } }
 /* -------------------------------------------------------------------- the Steward and the quest book */
 /* the quest dungeons the Steward may take next (an open set quest, one he has not run in SETQ.every days) */
 export function setSites(g){ const S = fixSets(g), day = dayNo(g);
@@ -209,7 +251,7 @@ export function setEntries(g){ const S = fixSets(g), out = [];
       need: done ? `Every piece of ${T.name} is the guild's.` : `Clear ${site ? site.name : 'its dungeon'}: its master keeps what is left of ${T.name}.`, now: done ? null : `Clear ${site ? site.name : 'its dungeon'} again until the rest of the set turns up.`,
       where: site ? site.name : null, why: T.tale, target: done ? null : {site: T.quest}, by: 'the Steward', canDrop: false, story: T.tale,
       giver: null, say: null, needs: done ? [] : [`The pieces: ${names.join(', ')}.`, have.length ? `The guild has found ${have.join(', ')}.` : 'The guild has none of it yet.', ...(wearersOf(g, id).length ? [`For ${wearersOf(g, id).join(', ')}: a copy for each.`] : []), 'Each time the Company clears it without a piece, the next is likelier; one always comes in the end.'],
-      terms: [`the pieces of ${T.name}, worn by ${T.type ? TYPES[T.type].many : 'any hero'}: two together give ${twoWords(id)}, all four ${SET_POWERS[T.power][0]}`],
+      terms: [`the pieces of ${T.name}, worn by ${T.type ? TYPES[T.type].many : 'any hero'}: two together give ${twoWords(id)}, all ${({3: 'three', 4: 'four', 5: 'five'})[T.pieces.length]} ${SET_POWERS[T.power][0]}`],
       due: {none: 'No set day: the set waits in its dungeon.'}, beats: [], ahead: null, ask: null}); }
   return out; }
 /* the two-piece bonus in words */
@@ -224,7 +266,7 @@ export const wornBy = id => { const T = SETS[id]; return T && T.type ? 'Worn by 
 export const setFor = (id, h) => { const T = SETS[id]; if (!T || !h) return false; if (!T.type) return true; return typesOf(h).includes(T.type) || (T.also || []).includes(h.cls); };
 /* the four-piece power's words read for this hero's seat and name (the same size for every seat; O's per-seat readings) */
 export function setReading(id, h, name){ const T = SETS[id], P = SET_POWERS[T.power], R = SET_READS[T.power] || {}, seat = h ? seatOf(h) : 'blow', w = R[seat] || P[7];
-  const v = powerText(T.power, setPowerV(id)).length ? w.replace('{v}', (() => { const t = powerText(T.power, setPowerV(id)), m = t.match(/\d+(\.\d+)?%|\d+(\.\d+)? s(econds)?/); return m ? m[0] : ''; })()) : w;
+  const v = powerText(T.power, setPowerV(id)).length ? w.replace(/\{v\}/g, (() => { const t = powerText(T.power, setPowerV(id)), m = t.match(/\d+(\.\d+)?%|\d+(\.\d+)? s(econds)?/); return m ? m[0] : ''; })()) : w;
   const s = name ? v.replace(/the wearer's/g, name + '\'s').replace(/the wearer/g, name) : v; return s.replace(/^([a-z])/, c => c.toUpperCase()); }
 /* the tips (view/tips.js adds them): every set, its quest, seals; a function, as the sites are read once everything has loaded */
 export const setTips = () => Object.assign({
@@ -250,5 +292,14 @@ export const setTips = () => Object.assign({
     how: 'Another set\'s two pieces still give their stats beside it. Sets never take the weapon or the off hand.', page: 'sets'},
   setQuest: {title: 'A set\'s quest', what: 'One dungeon in each set\'s home keeps what is left of it.', forWhat: 'Clearing it again and again is the sure way to finish the set: a piece always comes in the end.',
     how: 'In the quest book once a piece is found or the Company nears its level, open until every Company hero of the set\'s type has it whole. Each dry clear makes the next likelier. PURSUE NOW sends the Company.'}
-}, Object.fromEntries(SET_IDS.map(id => [`iset:${id}`, {title: SETS[id].name, what: SETS[id].tale, forWhat: `Two pieces: ${twoWords(id)}. All four: ${fourWords(id)}`,
-  how: `${wornBy(id)} ${SETS[id].region ? 'Masters of its home region\'s Grade V and harder dungeons drop its pieces now and then' : 'Its pieces turn up in any Grade V or harder dungeon, rarely'}, and its quest is at ${(siteById(SETS[id].quest) || {}).name || 'one of them'}.`}])));
+}, Object.fromEntries(SET_IDS.map(id => [`iset:${id}`, {title: SETS[id].name, what: SETS[id].tale, forWhat: `Two pieces: ${twoWords(id)}. ${SETS[id].steps ? 'Three, four and five' : 'All ' + ({3: 'three', 4: 'four', 5: 'five'})[SETS[id].pieces.length]}: ${fourWords(id)}${SETS[id].steps ? ' (half of it at three, all of it at four, more at five)' : ''}`,
+  how: `${wornBy(id)} ${whereFrom(id)}`}])));
+/* where a set comes from, in words (the tips; iq-m5-353 for the sets that are not a region's) */
+function whereFrom(id){ const T = SETS[id], q = (siteById(T.quest) || {}).name, gw = T.grades ? `Grade ${['', 'I', 'II', 'III', 'IV', 'V'][T.grades[0]]} to ${['', 'I', 'II', 'III', 'IV', 'V'][T.grades[1]]}` : 'Grade V and harder';
+  if (T.src === 'rift') return 'Its pieces come only out of the Hollow Rifts: now and then a Rift\'s sure piece is one of them, more often in the themed season that leans to it. It comes round again every year.';
+  if (T.src === 'rifthard') return `Its pieces come only out of the hardest Hollow Rifts, from rank ${T.rank}: now and then one is the Rift's sure piece.`;
+  if (T.src === 'beast') return 'Made, never dropped: when the guild takes part in a great beast\'s kill, the Company brings home a part of it, and the forge makes the piece from it (THE FORGE, MAKE, BEASTCRAFT).';
+  if (T.src === 'any') return `Any master of a ${gw} dungeon may leave a piece now and then, from rank ${T.rank}, and its quest is at ${q || 'one of them'}.`;
+  return `${T.region ? `Masters of its home region's ${gw} dungeons drop its pieces now and then` : `Its pieces turn up in any ${gw} dungeon, rarely`}${T.rank ? `, from rank ${T.rank}` : ''}, and its quest is at ${q || 'one of them'}.`; }
+
+SETHOOK.beastPart = beastPart; SETHOOK.riftSetPiece = riftSetPiece;      /* (iq-m5-353: sim/beasts.js and sim/rifts.js call through these) */

@@ -55,6 +55,7 @@ import { progressTick, studyStep, endOut } from './progress.js';
 import { fits as wordsFit } from './wordfit.js';      // words that fit the speaker: one gate for every bubble (iq-m5-232)      // the progress watchdog: something new every quarter hour, or the way forced (iq-m5-232)
 import { EPIC_TRAITS, EF, epicTrait, epicHurt, epicAfter, greatStep, WAKE_WORDS } from './epicfoes.js';      // the epic quests' foes and great beasts (E4)      // camping inside a long dungeon (iq-m5-130)      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
 import { dropPiece } from './sets.js';
+import { armDeal, armTake, armKill, armStep, armSnap, armCast, armTrap, armMolten, huntFury } from './armouryfx.js';      /* the new set powers' own mechanics (iq-m5-353, the Armoury Plan's G10, G11, G16, G17) */
 import { PT, ours, crowdOf, allyWeight, moreOf, allyCut, tagColOf, wingAt, wingLead } from './parties.js';      /* parties together in one dungeon (iq-m5-330b) */
 import { formStats, formAny, FORM_RAID, formChronicle } from './pathforms.js';
 import { packFor, noteUse, BREAD, ROPE_ANTI } from './itemuse.js';      /* items made to matter: the packs by the dungeon's length, each use kept and seen (iq-m5-333) */
@@ -374,7 +375,7 @@ export const PWT = {name: 3.5, look: 1.2, echo: 1, quick: .35, mendCap: .3, ward
 function pwSet(run, h, pw){ h.pw = pw || {}; h.pwSk = null; h.pwK = null;
   for (const [id, v] of Object.entries(h.pw)){ const P = PWR[id]; if (!P) continue;
     if (P[4]) ((h.pwSk || (h.pwSk = {}))[P[4]] || (h.pwSk[P[4]] = [])).push([id, v]); else { const K = h.pwK || (h.pwK = {}); K[P[3]] = Math.max(K[P[3]] || 0, v); } }
-  if (h.pwK && h.pwK.bell) run.pwBell = true; }
+  if (h.pwK && h.pwK.bell) run.pwBell = true; if (h.pwK && h.pwK.kiteShot) run.armKite = true; }
 function pwFire(run, h, id, o){ const P = PWR[id]; if (!P) return; const t = run.t, L = h.pwLk || (h.pwLk = {}); if ((L[id] || -99) > t && !(o && o.force)) return; L[id] = t + PWT.look;
   const S = run.pwSaid || (run.pwSaid = new Set()), first = !S.has(id + '|' + h.id), nm = first || !(h.pwNm > t); if (nm) h.pwNm = t + PWT.name;      // (the first time it fires, its name always shows)
   run.events.push(Object.assign({type: 'power', id: h.id, pid: id, look: P[9], name: P[0], nm, x: h.x, y: h.y}, o || {}));
@@ -420,8 +421,12 @@ function pwEchoes(run){ if (!run.pwq || !run.pwq.length) return; const due = run
 function pwKill(run, h){ const K = h.pwK; if (!K || !h.alive || h.downed) return;
   if (K.killHeal){ const n = Math.round(h.maxHp*K.killHeal); h.hp = Math.min(h.maxHp, h.hp + n); run.events.push({type: 'heal', x: h.x, y: h.y, n, id: h.id, src: h.id}); pwFire(run, h, pwOfKind(h, 'killHeal')); }
   if (K.killHaste){ h.buffs = (h.buffs || []).filter(b => !(b.pwHaste && b.until > run.t)); h.buffs.push({k: 'aspd', v: K.killHaste, until: run.t + 4, pwHaste: true}); pwFire(run, h, pwOfKind(h, 'killHaste')); }
-  if (K.killCd){ for (const q of h.skills || []) if (q.kind !== 'passive' && q.cdT > 0) q.cdT = Math.max(0, q.cdT - K.killCd); pwFire(run, h, pwOfKind(h, 'killCd')); } }
+  if (K.killCd){ for (const q of h.skills || []) if (q.kind !== 'passive' && q.cdT > 0) q.cdT = Math.max(0, q.cdT - K.killCd); pwFire(run, h, pwOfKind(h, 'killCd')); }
+  if (K.killCrit || K.wisp) armKill(run, h, armA(run)); }
 const pwOfKind = (h, k) => Object.keys(h.pw || {}).find(id => PWR[id] && PWR[id][3] === k);
+/* the api the set powers' mechanics play through (sim/armouryfx.js; no dice: a blow's strength the calling's middle) */
+function armA(run){ return run.armApi || (run.armApi = {fire: (h, k, o) => pwFire(run, h, pwOfKind(h, k), o), dist, hurt: (h, f, dm, k) => hurt(run, h, f, dm, k),
+  blow: h => (CLASSES[h.cls].dmg[0] + CLASSES[h.cls].dmg[1])/2*(h.mult || 1), shove: (h, f, d) => { const dx = f.x - h.x, dy = f.y - h.y, L = Math.hypot(dx, dy) || 1, x = f.x + dx/L*d, y = f.y + dy/L*d; if (passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)){ f.x = x; f.y = y; } }, wet: () => { const W = WX(run); return W.wade < 1 || W.sight < 1 || !!(run.lad && run.lad.mod === 'flooded'); }}); }
 /* a hero's numbers for the hero page, as a fight at their own level would show them: health, damage per blow, armour
    and, for a healer, how much one prayer heals (the same formulas as refresh and the fight; reads only) */
 export function heroSheetStats(h){
@@ -1646,7 +1651,7 @@ function newItem(run, rar, want){
   // most finds suit someone in the party
   if (!want && run.r() < .75){ const h = run.r.pick(standing(run).length ? standing(run) : run.heroes), k = KIT[h.cls], slot = run.r.pick(SLOTS);
     want = {slot, kind: slot === 'weapon' ? run.r.pick(k.weapon) : slot === 'offhand' ? run.r.pick(k.offhand) : ['helm', 'chest', 'gloves', 'boots'].includes(slot) ? k.armour : slot}; }
-  const it = makeItem(run.r, run.level, run.floorIdx, rar, want); it.id = run.nextId++; return it;
+  const it = makeItem(run.r, run.level, run.floorIdx, rar, want, run.region); it.id = run.nextId++; return it;      /* (the region's own uniques lean to it, iq-m5-353) */
 }
 /* nothing a foe left is left behind (iq-m5-082, floor loot): what still lies on the floor when the party goes down, or
    when the master falls and the floor goes quiet, is picked up by whoever stands nearest it */
@@ -1825,7 +1830,7 @@ function hurt(run, src, tgt, amount, kind){
   let blocked = false, crit = false;
   if (raw && tgt.team === 0 && kind === 'rot' && has(tgt, 'mantle')) dmg = Math.round(dmg*.5);
   if (!raw){
-    if (k.block && run.r() < k.block*(hero && hero.bt && hero.bt.flail ? 1 - hero.bt.flail : 1)){ dmg = Math.round(dmg*.3); blocked = true; }      // (a flail comes round the shield, iq-m5-158)
+    if (k.block && run.r() < k.block*(hero && hero.bt && hero.bt.flail ? 1 - hero.bt.flail : 1) && !(hero && hero.pwK && hero.pwK.tollbreak)){      /* (Tollbreaker comes round any guard, iq-m5-353) */ dmg = Math.round(dmg*.3); blocked = true; }      // (a flail comes round the shield, iq-m5-158)
     if (hero && hero.bt && hero.bt.hunt && tgt.k && tgt.k.fam === 'beast') dmg = Math.round(dmg*(1 + hero.bt.hunt));      // a hunting bow on a grave beast
     if (tgt.team === 0 && tgt.bt){ if (tgt.bt.plate && kind === 'melee') dmg = Math.round(dmg*(1 - tgt.bt.plate)); if (tgt.bt.kite_sh && kind === 'shot') dmg = Math.round(dmg*(1 - tgt.bt.kite_sh)); }      // plate against blows, a kite shield against arrows
     // a hero's shield: a share of melee blows turned aside, and the Wall of Saint Orra turns one in five completely
@@ -1840,6 +1845,7 @@ function hurt(run, src, tgt, amount, kind){
       if (hero.fk && hero.fk.still && kind === 'shot'){ if (!(run.t - (hero.stillT == null ? -99 : hero.stillT) < 8)) crit = true; hero.stillT = run.t; }      // Stillness: the Marksman's first shot of a fight (iq-m5-319)
       const PK = hero.pwK; if (PK && PK.firstCrit && kind === 'shot' && tgt.hp >= tgt.maxHp){ crit = true; dmg = Math.round(dmg*(1 + PK.firstCrit)); pwFire(run, hero, pwOfKind(hero, 'firstCrit'), {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }      // Patient Hunter (iq-m5-199)
       if (PK && (PK.lightbane || PK.quiet) && tgt.k && (tgt.k.fam === 'lightless' || (PK.lightbane && (tgt.k.el === 'shadow' || tgt.k.fam === 'gloom')))){ const v = Math.max(PK.lightbane || 0, PK.quiet || 0); dmg = Math.round(dmg*(1 + v)); pwFire(run, hero, pwOfKind(hero, PK.lightbane ? 'lightbane' : 'quiet'), {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }      // the Lantern Blade and the Quiet Staff (iq-m5-219)
+      if (PK){ const R = armDeal(run, hero, tgt, kind, dmg, crit, armA(run)); dmg = R.dmg; crit = R.crit; if (PK.molten && (hero.cls === 'berserker' || hero.cls === 'rogue') && tgt.team === 1) armMolten(run, hero, armA(run)); }      // the new set powers (iq-m5-353)
       if (crit) dmg = Math.round(dmg*((has(hero, 'gauntlets') ? 2.4 : 1.9) + stat(hero, 'critDmg')));
       const big = tgt.kit || tgt.boss, gx = fightAffix(run, hero, tgt, kind);      // the fight affixes: finisher, close quarters, far shot, sworn friend (iq-m5-170)
       dmg = Math.round(dmg*(1 + gx + stat(hero, 'dmg') + (big ? stat(hero, 'boss') + (has(hero, 'kingsbane') ? .3 : 0) + (hasTrait(hero, 'glory') ? .05 : 0) : stat(hero, 'adds')) + (tgt.stagger > 0 || tgt.reelT > run.t ? stat(hero, 'stagger') : 0) + ((hero.mood || 0) > .55 ? .03 : 0) + (run.formOn ? formDealt(run, hero, tgt, kind) : 0) + (PK && PK.lowDmg && hero.hp < hero.maxHp*PWT.low ? PK.lowDmg : 0)));
@@ -1853,6 +1859,7 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.team === 0 && dmg > 0 && (kind !== 'rot' && kind !== 'thorns')){      // Steadfast, and a Warden's Bell beside them (iq-m5-199)
     if (tgt.pwK && tgt.pwK.steady && tgt.hp < tgt.maxHp*PWT.steady){ dmg = Math.round(dmg*(1 - tgt.pwK.steady)); pwFire(run, tgt, pwOfKind(tgt, 'steady')); }
     if (run.pwBell){ const b = run.heroes.find(o => o !== tgt && o.alive && !o.downed && o.pwK && o.pwK.bell && dist(o, tgt) < PWT.bellR); if (b){ dmg = Math.round(dmg*(1 - b.pwK.bell)); pwFire(run, b, pwOfKind(b, 'bell'), {to: tgt.id, tx: tgt.x, ty: tgt.y}); } } }
+  if (tgt.team === 0 && dmg > 0 && kind !== 'rot' && kind !== 'thorns' && !raw) dmg = armTake(run, src, tgt, kind, dmg, armA(run));      // the new set powers on the blow taken (iq-m5-353)
   if (tgt.team === 0 && tgt.ward > 0){ const a = Math.min(tgt.ward, dmg); tgt.ward -= a; dmg -= a; }
   if (hero && !raw && dmg > 0 && hero.alive && !hero.downed){ const gear = stat(hero, 'leech'), buf = hero.buffs ? buffV(run, hero, 'leech') : 0;
     const steal = hero.cls === 'rogue' && kind === 'melee' && (crit || (tgt.target && tgt.target !== hero)) ? CLASS_TUNE.rogue.steal : 0;      // a rogue's blow from behind or a critical one steals (iq-m5-066b)
@@ -1940,7 +1947,8 @@ function dropLoot(run, foe){
   if (!rar) return;
   rar = capRarity(run.grade, rar);                                    // a dungeon's grade sets the best it can drop
   const it = rar === 'anc' && foe.kind === 'boss' && run.grade >= 7 ? Object.assign(kingsbane(run.r, run.level), {id: run.nextId++}) : newItem(run, rar);
-  dropAt(run, it, foe.x, foe.y);
+  const swapped = foe.boss && run.floorIdx >= run.floors - 1 && run.setDrop && !run.setGot && SETS[run.setDrop.set] && SETS[run.setDrop.set].rar === 'epi';      // an epic set's piece takes the place of the master's own find (replace, never add: iq-m5-353)
+  if (!swapped) dropAt(run, it, foe.x, foe.y);
   if (foe.boss && run.floorIdx >= run.floors - 1){      // a set piece beside the master's hoard (iq-m5-217, sim/sets.js): decided before the contract, made from its own stream
     if (run.setDrop && !run.setGot){ const sp = Object.assign(dropPiece(run.setDrop, run.seed, run.level, run.floorIdx), {id: run.nextId++}); run.setGot = run.setDrop.set; dropAt(run, sp, foe.x + .6, foe.y + .4); logLine(run, `Beside the master lies ${the(sp.name)}, a piece of ${SETS[sp.set.id].name}.`, 'gold'); }
     else if (run.setQuest){ const L = leader(run) || standing(run)[0]; if (L) note(run, 'set_dry', {who: L, item: SETS[run.setQuest].name.replace(/^The /, 'the ')}); } }
@@ -2441,8 +2449,10 @@ function skillStep(run, h, tgt, foesNear, allies){
     if (q.kind === 'passive' || q.kind === 'intercept' || q.kind === 'miracle' && !(standing(run).length <= run.heroes.length - 2) || q.cdT > 0) continue;
     const X = skillGate(run, h, q, X0); if (!X) continue;      // kept back for a reason: the master ahead, a stun for danger, a blow waiting for its mark (sim/tactics.js)
     const pre = h.pwSk && h.pwSk[q.id], qq = pre ? pwPre(h, q, pre) : q, snap = pre ? pwSnap(run, h, X) : null;      // a power tied to the skill (iq-m5-199)
+    const armS = h.pwK && (h.pwK.castCd || h.pwK.lowHeal || h.pwK.condHeal) ? armSnap(run) : null;      // (the new set powers read the allies' health round a cast, iq-m5-353)
     const used = castOne(run, h, qq, X);
     if (used && pre) pwPost(run, h, q, qq, X, pre, snap);
+    if (used && armS) armCast(run, h, q, armS, armA(run));
     if (used && (h.skT || {})[q.id]) cue(run, h, 'skill', {sid: q.id});      // a skill-tied affix at work (iq-m5-170)
     if (used){ skillDone(run, h, q, X); if (X.combo || X.why === 'danger') tacSay(run, h, X.combo ? 'combo' : 'stun'); q.cdT = q.cd*T.cd*cdMul(h)*(1 - Math.min(.4, (h.skT || {})[q.id] || 0))*(q.kind !== 'form' && h.form && h.form.pulse === 'archon' && h.form.until > run.t ? 0 : 1); h.skG = 1.2; h.anim.cast = .4;
       { const at = X.at || X.tgt; run.events.push({type: 'skill', id: h.id, name: q.name, sid: q.id, x: h.x, y: h.y, tx: at ? at.x : h.x, ty: at ? at.y : h.y}); }      // (a revive's mark is on the one it raised)
@@ -2553,7 +2563,7 @@ function rareFx(run){
 }
 /* bleeds and burns on foes, heals over time on heroes, a tick at a time */
 function skillFx(run){
-  rareFx(run); pwEchoes(run); glowStep(run);
+  rareFx(run); pwEchoes(run); glowStep(run); if (run.armWisp || run.armBurn || run.armKite) armStep(run, armA(run));
   for (const f of run.foes) if (f.alive && f.dots && f.dots.length){ f.dots = f.dots.filter(d => d.until > run.t); for (const d of f.dots) if (d.dps){ const src = run.heroes.find(q => q.id === d.src); f.dotAcc = (f.dotAcc || 0) + d.dps*DT; if (f.dotAcc >= 1){ const n = Math.floor(f.dotAcc); f.dotAcc -= n; hurt(run, src, f, n, 'rot2'); } } }
   for (const h of run.heroes) if (h.alive && !h.downed && h.dots && h.dots.length){ h.dots = h.dots.filter(d => d.until > run.t); for (const d of h.dots) if (d.hps){ h.hotAcc = (h.hotAcc || 0) + d.hps*DT; if (h.hotAcc >= 1){ const n = Math.floor(h.hotAcc); h.hotAcc -= n; h.hp = Math.min(h.maxHp, h.hp + n); } } }
 }
@@ -3410,7 +3420,8 @@ function stepCore(run){
         if (check(run, h, 'spot', null, 13 + run.floorIdx, (isScout(h) ? (h.cls === 'rogue' ? 4 : 3) : 0) + (torchLit(run) ? 2 : 0))){ tr.seen = true; say(run, h, 'trap'); note(run, 'trap_spotted', {who: h}); logLine(run, `${h.name} spots a spike trap and warns the others.`); ctx(run, 'trap', 2, 6); shareTrap(run); } }
       // a trap the party knows about is stepped round (or over, carefully) by everyone; it only catches someone the
       // fight drives onto it (the user, 28 Oct: "if 1 spots a trap the rest should also avoid it automatically")
-      if (dd < .45 && tr.sprung <= 0 && (!tr.seen || fighting)){ tr.sprung = 3; if (!tr.seen){ tr.seen = true; shareTrap(run); } hurt(run, null, h, (55 + run.floorIdx*15)*save(run, h, null, 12), 'trap'); note(run, 'trap_hit', {who: h}); moodEvent(run, 'trap_hit', h); run.events.push({type: 'trap', x: tr.x, y: tr.y}); logLine(run, `${h.name} triggers a spike trap!`, 'bad'); }
+      if (dd < .45 && tr.sprung <= 0 && (!tr.seen || fighting) && h.pwK && h.pwK.trapShrug && armTrap(run, h, armA(run))){ tr.sprung = 3; tr.seen = true; logLine(run, `${h.name} steps on a spike trap and walks away untouched.`, 'gold'); }      // Buried With Them (iq-m5-353)
+      else if (dd < .45 && tr.sprung <= 0 && (!tr.seen || fighting)){ tr.sprung = 3; if (!tr.seen){ tr.seen = true; shareTrap(run); } hurt(run, null, h, (55 + run.floorIdx*15)*save(run, h, null, 12), 'trap'); note(run, 'trap_hit', {who: h}); moodEvent(run, 'trap_hit', h); run.events.push({type: 'trap', x: tr.x, y: tr.y}); logLine(run, `${h.name} triggers a spike trap!`, 'bad'); }
     }
     tr.sprung -= DT;
   }
@@ -4530,7 +4541,7 @@ function afterStep(run){ const S = run.scene, A = S.after; A.t += DT; nudgeStep(
     if (A.lift[h.id] >= ENDING.lift){ upFrom(run, h, a); a.anim.work = 0; a.helping = null; } }
   for (const h of H) if (!h.helping){ h.still = 'waits for the fallen'; h.stillT = run.t; } }
 /* a great beast's fight's api (sim/beastfight.js, iq-m5-277) */
-function beApi(run){ return run.beA || (run.beA = {zone: z => addZone(run, z), cast: (f, name, dur, inter, done) => startCast(run, f, name, dur, inter, done), log: (t, k) => logLine(run, t, k),
+function beApi(run){ return run.beA || (run.beA = {fury: () => huntFury(run), zone: z => addZone(run, z), cast: (f, name, dur, inter, done) => startCast(run, f, name, dur, inter, done), log: (t, k) => logLine(run, t, k),
   spawn: (kind, x, y) => sceneSpawn(run, kind, x, y), move: (e, x, y, spd) => moveToward(run, e, x, y, spd, {near: .2}), dist, r: () => run.r(), t: () => run.t, ev: e => run.events.push(e), exit: f => exitFor(run, f), zoneStep: () => zoneStep(run)}); }
 /* one of a scene's beasts brought in while it plays (a great beast's pack, iq-m5-277): as newScene makes them */
 function sceneSpawn(run, kind, x, y){ const F = SCENE_FOE[kind]; if (!F || !F.mon) return null; const d = run.d, ok = (a, b) => passable(d, Math.floor(a), Math.floor(b)); if (!ok(x, y)){ x = d.spots.end[0]; y = d.spots.end[1]; }

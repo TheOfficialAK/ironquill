@@ -80,7 +80,7 @@ export function beastAct(run, f, H, tgt, A){
   if (f.pyre){ pyreStep(run, f, A); return true; }      // in its pyre: it cannot act, only burn and rise (iq-m5-337e)
   if (f.dash){ const D = f.dash; D.t -= .05; A.move(f, D.x, D.y, (f.k && f.k.speed || 1.6)*4.2); if (D.t <= 0 || A.dist(f, D) < .4) f.dash = null; return true; }
   if (f.cast){ f.cast.t -= .05; f.facing = tgt && (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; if (f.cast.t <= 0){ const c = f.cast; f.cast = null; c.done(); } return true; }
-  for (const m of f.moves){ if (f.tm[m] == null) f.tm[m] = MOVES[m].first + A.r()*3; f.tm[m] -= .05; }
+  for (const m of f.moves){ if (f.tm[m] == null) f.tm[m] = MOVES[m].first + A.r()*3; f.tm[m] -= .05*(A.fury ? A.fury() : 1); }      /* (the Great Hunt's six: its fury comes later, iq-m5-353) */
   const live = H.filter(h => !h.downed); if (!live.length) return false;
   for (const m of f.moves){ if (f.tm[m] > 0) continue; if (useMove(run, f, m, live, tgt, A)) return true; }
   return false;
