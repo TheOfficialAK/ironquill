@@ -104,6 +104,10 @@ export function nightWant(run, A){
   // the end is in sight: a party that is not worn presses on to the master rather than sleep within sight of it
   if (run.d.lastFloor && !w){ const lair = run.d.rooms.findIndex(r => r.type === 'boss'); if (lair >= 0 && run.roomSeen && run.roomSeen[lair]) return false; }
   if (run.nightNo && run.t - (run.nightEnd || 0) < 120) return false;      // (a camp a moment ago that could not be made)
+  /* the party together first: never camp while one of them is still on a span, a chasm's bridge or a puzzle's ground the
+     leader has crossed, or still behind it (they would walk it to reach the beds) */
+  { const L = A.leader && A.leader(); if (L){ const S = sideFrom(run, L.x, L.y), W = run.d.W;
+    for (const h of run.heroes) if (h.alive && !h.downed && !h.carried && S[Math.floor(h.y)*W + Math.floor(h.x)] < 0) return false; } }
   return true;
 }
 /* the cells round a room's doorways (the corridor mouths just outside it) */
