@@ -141,3 +141,31 @@ def mirror_back(px, face_rows, hair=None):
         else: c = np.array(hair[:3])
         b[y, inner, :3] = c.astype(np.uint8)
     return b
+
+def despeckle(px, passes=2, need=5):
+    """a pixel whose colour none of its eight neighbours share, where one colour holds `need` of them, takes that colour
+    (pixel art's clean clusters: no lone flecks from the shrink)"""
+    out = px.copy(); H, W = px.shape[:2]
+    for _ in range(passes):
+        src = out.copy()
+        for y in range(H):
+            for x in range(W):
+                if not src[y, x, 3]: continue
+                me = tuple(src[y, x, :3]); nb = {}
+                same = 0
+                for dy in (-1, 0, 1):
+                    for dx in (-1, 0, 1):
+                        if not dx and not dy: continue
+                        yy, xx = y + dy, x + dx
+                        if 0 <= yy < H and 0 <= xx < W and src[yy, xx, 3]:
+                            c = tuple(src[yy, xx, :3]); nb[c] = nb.get(c, 0) + 1
+                            if c == me: same += 1
+                if same == 0 and nb:
+                    c, n = max(nb.items(), key=lambda kv: kv[1])
+                    if n >= need or (n >= 3 and len(nb) <= 2): out[y, x, :3] = c
+    return out
+
+def redraw2(rgba, h, n=12, w=None, line=False):
+    """the cleaner pass: shrink by the mode, cut the palette, despeckle, ground the foot"""
+    px = tidy(despeckle(palette(shrink(rgba, h, w), n))); px = ground(px)
+    return outline(px) if line else px

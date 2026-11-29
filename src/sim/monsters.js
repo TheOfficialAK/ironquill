@@ -93,53 +93,53 @@ export const ROLE_NAME = {brute: 'Brute', skirmisher: 'Skirmisher', archer: 'Arc
 const FRONT = ['brute', 'skirmisher', 'healer', 'summoner'], RANGED = ['archer', 'caster'];
 /* which bodies (and looks) can take each role, by family: [body, look, sprite layers builder] */
 const B = {
-  skel:    {body: 'biped', look: 'skel', heads: ['skull', 'horned', 'helm'], base: 'mb_undead_skel', hp: 'mh_undead_'},
-  ghoul:   {body: 'biped', look: 'ghoul', heads: ['ghoul'], base: 'mb_undead_ghoul', hp: 'mh_undead_'},
+  skel:    {body: 'biped', look: 'skel', heads: ['skull', 'horned', 'helm'], base: 'mb_undead_skel', hp: 'mh_undead_', ref: 'mr_skel', refRole: {archer: 'mr_skel_archer'}},
+  ghoul:   {body: 'biped', look: 'ghoul', heads: ['ghoul'], base: 'mb_undead_ghoul', hp: 'mh_undead_', ref: 'mr_ghoul'},
   hound:   {body: 'quad', look: 'hound', sprite: 'mq_undead_hound'}, crawler: {body: 'crawl', look: 'crawler', sprite: 'mc_undead_crawler'}, mites: {body: 'swarm', look: 'mites', sprite: 'ms_undead_mites'},
-  red:     {body: 'biped', look: 'red', heads: ['hood', 'horns'], base: 'mb_cultist_red', hp: 'mh_cultist_'},
-  black:   {body: 'biped', look: 'black', heads: ['hoodk', 'mask'], base: 'mb_cultist_black', hp: 'mh_cultist_'},
+  red:     {body: 'biped', look: 'red', heads: ['hood', 'horns'], base: 'mb_cultist_red', hp: 'mh_cultist_', ref: 'mr_red', refRole: {caster: 'mr_red_caster', healer: 'mr_red_caster', summoner: 'mr_red_caster'}},
+  black:   {body: 'biped', look: 'black', heads: ['hoodk', 'mask'], base: 'mb_cultist_black', hp: 'mh_cultist_', ref: 'mr_black'},
   wolf:    {body: 'quad', look: 'wolf', sprite: 'mq_beast_wolf'}, boar: {body: 'quad', look: 'boar', sprite: 'mq_beast_boar'},
   elk:     {body: 'quad', look: 'elk', sprite: 'mq_beast_elk'},      // the Long Hunt's frost elk (iq-m5-192), never in a dungeon's roster
   beetle:  {body: 'crawl', look: 'beetle', sprite: 'mc_beast_beetle'}, centipede: {body: 'crawl', look: 'centipede', sprite: 'mc_beast_centipede'},
   rats:    {body: 'swarm', look: 'rats', sprite: 'ms_beast_rats'}, bats: {body: 'swarm', look: 'bats', sprite: 'ms_beast_bats'},
   ember:   {body: 'swarm', look: 'ember', sprite: 'ms_beast_ember', el: 'fire'},      // the phoenix's young (iq-m5-337e), drawn in iq-m5-350 (tools/art/phoenix337.py)
   // iq-m5-067 (tools/art/world67.py)
-  golem:   {body: 'biped', look: 'golem', heads: ['stone', 'iron', 'rune'], base: 'mb_construct_golem', hp: 'mh_construct_'},
+  golem:   {body: 'biped', look: 'golem', heads: ['stone', 'iron', 'rune'], base: 'mb_construct_golem', hp: 'mh_construct_', ref: 'mr_golem'},
   cog:     {body: 'crawl', look: 'cog', sprite: 'mc_construct_cog'}, shards: {body: 'swarm', look: 'shards', sprite: 'ms_construct_shards'},
-  myco:    {body: 'biped', look: 'myco', heads: ['red', 'brown', 'glow'], base: 'mb_fungal_myco', hp: 'mh_fungal_'},
+  myco:    {body: 'biped', look: 'myco', heads: ['red', 'brown', 'glow'], base: 'mb_fungal_myco', hp: 'mh_fungal_', ref: 'mr_myco'},
   slug:    {body: 'crawl', look: 'slug', sprite: 'mc_fungal_slug'}, spores: {body: 'swarm', look: 'spores', sprite: 'ms_fungal_spores'},
-  drowned: {body: 'biped', look: 'drowned', heads: ['weed', 'bloat', 'helm'], base: 'mb_drowned_body', hp: 'mh_drowned_'},
+  drowned: {body: 'biped', look: 'drowned', heads: ['weed', 'bloat', 'helm'], base: 'mb_drowned_body', hp: 'mh_drowned_', ref: 'mr_drowned', refRole: {brute: 'mr_drowned_brute', skirmisher: 'mr_drowned_skirmisher'}},
   crab:    {body: 'crawl', look: 'crab', sprite: 'mc_drowned_crab'}, eels: {body: 'swarm', look: 'eels', sprite: 'ms_drowned_eels'},
-  fey:     {body: 'biped', look: 'fey', heads: ['antler', 'leaf', 'mask'], base: 'mb_fey_body', hp: 'mh_fey_'},
+  fey:     {body: 'biped', look: 'fey', heads: ['antler', 'leaf', 'mask'], base: 'mb_fey_body', hp: 'mh_fey_', ref: 'mr_fey', refRole: {brute: 'mr_fey_brute'}},
   stag:    {body: 'quad', look: 'stag', sprite: 'mq_fey_stag'}, wisps: {body: 'swarm', look: 'wisps', sprite: 'ms_fey_wisps'},
-  demon:   {body: 'biped', look: 'demon', heads: ['horns', 'ram', 'flame'], base: 'mb_demon_body', hp: 'mh_demon_'},
+  demon:   {body: 'biped', look: 'demon', heads: ['horns', 'ram', 'flame'], base: 'mb_demon_body', hp: 'mh_demon_', ref: 'mr_demon', refRole: {skirmisher: 'mr_demon_skirmisher'}},
   hellhound: {body: 'quad', look: 'hellhound', sprite: 'mq_demon_hound'}, imps: {body: 'swarm', look: 'imps', sprite: 'ms_demon_imps'},
   // iq-m5-081 (tools/art/bestiary81.py). el: a look that is always its element; wpn: what every role holds; big: drawn larger
-  wight:   {body: 'biped', look: 'wight', heads: ['helm', 'crown', 'hood'], base: 'mb_barrow_wight', hp: 'mh_barrow_'},
-  barkling: {body: 'biped', look: 'barkling', heads: ['moss', 'birch', 'thorn'], base: 'mb_sylvan_bark', hp: 'mh_sylvan_'},
+  wight:   {body: 'biped', look: 'wight', heads: ['helm', 'crown', 'hood'], base: 'mb_barrow_wight', hp: 'mh_barrow_', ref: 'mr_wight'},
+  barkling: {body: 'biped', look: 'barkling', heads: ['moss', 'birch', 'thorn'], base: 'mb_sylvan_bark', hp: 'mh_sylvan_', ref: 'mr_barkling'},
   flamesp: {body: 'biped', look: 'flamesp', heads: ['flame'], base: 'mb_bound_flame', hp: 'mh_bound_', el: 'fire', wpn: 'mw_bound_orb'},
-  frostsp: {body: 'biped', look: 'frostsp', heads: ['frost'], base: 'mb_bound_frost', hp: 'mh_bound_', el: 'frost', wpn: 'mw_bound_orb'},
+  frostsp: {body: 'biped', look: 'frostsp', heads: ['frost'], base: 'mb_bound_frost', hp: 'mh_bound_', el: 'frost', wpn: 'mw_bound_orb', ref: 'mr_frostsp'},
   stormsp: {body: 'biped', look: 'stormsp', heads: ['storm'], base: 'mb_bound_storm', hp: 'mh_bound_', el: 'physical', wpn: 'mw_bound_orb'},
-  troll:   {body: 'biped', look: 'troll', heads: ['cave', 'frost', 'moss'], base: 'mb_troll_body', hp: 'mh_troll_', big: 1.12},
-  giant:   {body: 'biped', look: 'giant', heads: ['hill', 'frost', 'bald'], base: 'mb_giant_body', hp: 'mh_giant_', big: 1.45},
+  troll:   {body: 'biped', look: 'troll', heads: ['cave', 'frost', 'moss'], base: 'mb_troll_body', hp: 'mh_troll_', big: 1.12, ref: 'mr_troll'},
+  giant:   {body: 'biped', look: 'giant', heads: ['hill', 'frost', 'bald'], base: 'mb_giant_body', hp: 'mh_giant_', big: 1.45, ref: 'mr_giant'},
   tusker:  {body: 'quad', look: 'tusker', sprite: 'mq_giant_tusker', big: 1.12},
-  sightless: {body: 'biped', look: 'sightless', heads: ['blind', 'crest', 'shaman'], base: 'mb_gloom_body', hp: 'mh_gloom_'},
+  sightless: {body: 'biped', look: 'sightless', heads: ['blind', 'crest', 'shaman'], base: 'mb_gloom_body', hp: 'mh_gloom_', ref: 'mr_sightless'},
   chitterer: {body: 'crawl', look: 'chitterer', sprite: 'mc_gloom_chitterer'},
-  crone:   {body: 'biped', look: 'crone', heads: ['beak', 'skull', 'hag'], base: 'mb_crone_body', hp: 'mh_crone_'},
+  crone:   {body: 'biped', look: 'crone', heads: ['beak', 'skull', 'hag'], base: 'mb_crone_body', hp: 'mh_crone_', ref: 'mr_crone'},
   rooks:   {body: 'swarm', look: 'rooks', sprite: 'ms_crone_rooks'},
-  mother:  {body: 'biped', look: 'mother', heads: ['veil', 'crown', 'hollow'], base: 'mb_wraith_mother', hp: 'mh_wraith_'},
+  mother:  {body: 'biped', look: 'mother', heads: ['veil', 'crown', 'hollow'], base: 'mb_wraith_mother', hp: 'mh_wraith_', ref: 'mr_mother'},
   icewraith: {body: 'crawl', look: 'icewraith', sprite: 'mc_wraith_ice', el: 'frost'}, motes: {body: 'swarm', look: 'motes', sprite: 'ms_wraith_motes'},
   spider:  {body: 'crawl', look: 'spider', sprite: 'mc_brood_spider'}, weaver: {body: 'crawl', look: 'weaver', sprite: 'mc_brood_weaver'}, spiderlings: {body: 'swarm', look: 'spiderlings', sprite: 'ms_brood_young'},
   lurker:  {body: 'crawl', look: 'lurker', sprite: 'mc_lurker_fish'}, fry: {body: 'swarm', look: 'fry', sprite: 'ms_lurker_fry'},
   // the epic quests' four (E4, tools/art/epic190.py)
   snowcat: {body: 'quad', look: 'snowcat', sprite: 'mq_crag_cat'}, ram: {body: 'quad', look: 'ram', sprite: 'mq_crag_ram', big: 1.08},
   cragwolf: {body: 'quad', look: 'cragwolf', sprite: 'mq_crag_wolf'}, drake: {body: 'quad', look: 'drake', sprite: 'mq_crag_drake', big: 1.06},
-  pale:    {body: 'biped', look: 'pale', heads: ['blind', 'maw', 'matron'], base: 'mb_lightless_pale', hp: 'mh_lightless_'},
+  pale:    {body: 'biped', look: 'pale', heads: ['blind', 'maw', 'matron'], base: 'mb_lightless_pale', hp: 'mh_lightless_', ref: 'mr_pale'},
   lcrawler: {body: 'crawl', look: 'lcrawler', sprite: 'mc_lightless_crawler'},
-  husk:    {body: 'biped', look: 'husk', heads: ['hollow', 'antler', 'cap'], base: 'mb_blight_husk', hp: 'mh_blight_', big: 1.1},
+  husk:    {body: 'biped', look: 'husk', heads: ['hollow', 'antler', 'cap'], base: 'mb_blight_husk', hp: 'mh_blight_', big: 1.1, ref: 'mr_husk'},
   briar:   {body: 'quad', look: 'briar', sprite: 'mq_blight_hound'}, rotstag: {body: 'quad', look: 'rotstag', sprite: 'mq_blight_stag', big: 1.06},
   moths:   {body: 'swarm', look: 'moths', sprite: 'ms_blight_moths'},
-  rime:    {body: 'biped', look: 'rime', heads: ['drift', 'horn', 'hollow'], base: 'mb_rime_shape', hp: 'mh_rime_', el: 'frost', wpn: 'mw_rime_shard'},
+  rime:    {body: 'biped', look: 'rime', heads: ['drift', 'horn', 'hollow'], base: 'mb_rime_shape', hp: 'mh_rime_', el: 'frost', wpn: 'mw_rime_shard', ref: 'mr_rime'},
   flurry:  {body: 'swarm', look: 'flurry', sprite: 'ms_rime_flurry', el: 'frost'}
 };
 export const lookBig = look => (B[look] && B[look].big) || 1;
@@ -233,8 +233,11 @@ export function statsFor(m, slot){
   return st;
 }
 /* how a monster looks: sprite layers (bipeds: body, head, weapon; others: one sprite), and its element's tint */
+/* the reference-sheet looks on (iq-m5-353): off draws the old body, head and weapon */
+export const REF353 = {on: true};
 export function layersFor(m){
   const b = B[m.look]; if (b.sprite) return [b.sprite];
+  if (b.ref && REF353.on) return [(b.refRole && b.refRole[m.role]) || b.ref];      // drawn whole from the user's reference sheets (iq-m5-353, tools/art/ref353/south353.py)
   const head = b.heads[(m.head || 0) % b.heads.length];
   return [b.base, b.hp + head, b.wpn || WEAPON[m.role]];
 }
