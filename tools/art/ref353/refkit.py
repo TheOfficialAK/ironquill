@@ -169,3 +169,48 @@ def redraw2(rgba, h, n=12, w=None, line=False):
     """the cleaner pass: shrink by the mode, cut the palette, despeckle, ground the foot"""
     px = tidy(despeckle(palette(shrink(rgba, h, w), n))); px = ground(px)
     return outline(px) if line else px
+
+def unchibi(rgba, head=.3, k=.82):
+    """less cartoonish (the user's note on the household): the head's band (the top `head` of the figure) drawn smaller,
+    k of its size, centred on the neck, before the shrink"""
+    a = rgba[..., 3] > 0; ys = np.where(a.any(1))[0]; xs = np.where(a.any(0))[0]
+    if not len(ys): return rgba
+    y0, y1 = ys[0], ys[-1]; hb = int((y1 - y0)*head); top = Image.fromarray(rgba[y0:y0 + hb], 'RGBA'); body = rgba[y0 + hb:]
+    cols = np.where(a[y0 + hb - 1])[0]; cx = int(cols.mean()) if len(cols) else rgba.shape[1]//2
+    t2 = top.resize((max(1, int(top.width*k)), max(1, int(top.height*k))), Image.NEAREST)
+    out = np.zeros((t2.height + body.shape[0], rgba.shape[1], 4), np.uint8); out[t2.height:] = body
+    ox = int(round(cx - cx*k)); T = np.asarray(t2)
+    for yy in range(T.shape[0]):
+        for xx in range(T.shape[1]):
+            if T[yy, xx, 3] and 0 <= xx + ox < out.shape[1]: out[yy, xx + ox] = T[yy, xx]
+    return out
+
+def hue_shift(px, deg, skin=True):
+    """a second look: the clothes' hues turned by deg, skin and hair's warm low-saturation tones kept"""
+    import colorsys
+    out = px.copy(); H, W = px.shape[:2]
+    for y in range(H):
+        for x in range(W):
+            if not px[y, x, 3]: continue
+            r, g, b = px[y, x, :3]/255.; h, l, s = colorsys.rgb_to_hls(r, g, b)
+            if s < .18 or (skin and .02 < h < .12 and s < .65 and l > .35): continue
+            r, g, b = colorsys.hls_to_rgb((h + deg/360.) % 1, l, s); out[y, x, :3] = (int(r*255), int(g*255), int(b*255))
+    return out
+
+def split_n(rgba, n, x0=None, x1=None):
+    """n figures standing in a row that touch (a halberd over a neighbour's shoulder): cut where the fewest opaque pixels
+    stand, near each even share of the row; each piece's opaque box (y0, x0, y1, x1), left to right"""
+    a = rgba[..., 3] > 0; occ = a.sum(0).astype(np.float64)
+    xs = np.where(occ > 0)[0]; L = xs[0] if x0 is None else x0; R = xs[-1] + 1 if x1 is None else x1
+    k = np.ones(9)/9; sm = np.convolve(occ, k, 'same'); cuts = [L]
+    for i in range(1, n):
+        c = L + (R - L)*i/n; w = (R - L)/n*.35; lo, hi = int(c - w), int(c + w); cuts.append(lo + int(np.argmin(sm[lo:hi])))
+    cuts.append(R); out = []
+    for i in range(n):
+        sub = a[:, cuts[i]:cuts[i + 1]]; ys = np.where(sub.any(1))[0]; xx = np.where(sub.any(0))[0]
+        out.append((ys[0], cuts[i] + xx[0], ys[-1] + 1, cuts[i] + xx[-1] + 1))
+    return out
+
+def crop_only(rgba, box):
+    """a figure's box with only its own pixels (what lies outside the cut columns cleared)"""
+    y0, x0, y1, x1 = box; return rgba[y0:y1, x0:x1].copy()

@@ -1629,24 +1629,24 @@ def _H82e():
      ('tf_woman_b', 'olive', 'fr', 'long', 'dark', None, lambda s: dress(s, R('#3a8a84'), None, R('#d8c8a0')), None, None),
      ('tf_woman_c', 'pale', 'f', 'tied', 'auburn', None, lambda s: dress(s, R('#7a5a3a'), None, R('#5a6a3a')), None, None),
      ('tf_woman_d', 'tan', 'fr', 'braids', 'black', None, lambda s: dress(s, R('#f2ecdc'), None, None, True, R('#f0c050')), None, 'flowers'),
-     ('tf_merchant', 'fair', 'mj', 'crop', 'dark', 'full', lambda s: tunic(s, R('#6a3a8a'), R('#4a4652'), 'wrist', 28.6, None, R('#c8a050')), ('cap', '#4a2a5a'), 'satchel'),
+     ('tf_merchant', 'fair', 'mj', 'crop', 'brown', 'short', lambda s: (tunic(s, R('#e6dcc4'), R('#6a5a44'), 'wrist', 28.6, None, R('#6a4a2a')), front(lambda s: [s.p(x, y, ['#8a5a32', '#6a4024'][x > 13]) for y in range(14, 25) for x in (10, 11, 15, 16) if s.get(x, y)])(s)), ('cap', '#c8843a'), 'towel'),      # south_16 (iq-m5-353): an ochre cap, a brown vest over a cream shirt, a cloth over his arm
      ('tf_noble_m', 'pale', 'mj', 'wavy', 'golden', None, lambda s: tunic(s, R('#a82a3a'), R('#2a2430'), 'wrist', 26, R('#3a2a24'), R('#e8b848')), ('feather', '#2a2430'), None),
-     ('tf_noble_f', 'fair', 'f', 'long', 'golden', None, lambda s: dress(s, R('#3a5ab8'), None, None, True, R('#f0c050')), ('circlet', R('#f0c050')), None),
-     ('tf_guard', 'tan', 'mj', 'crop', 'dark', 'stubble', lambda s: (mail(s, legs(s, R('#8c929e'), 0), STEEL['unc']), tunic(s, R('#a83030'), R('#8c929e'))), ('kettle', None), 'spear'),
+     ('tf_noble_f', 'fair', 'f', 'long', 'brown', None, lambda s: dress(s, R('#9a2a2a'), None, None, True, R('#e8b848')), ('circlet', R('#e8b848')), None),      # south_16: a crimson gown worked in gold, a gold net over her hair
+     ('tf_guard', 'tan', 'mj', 'crop', 'dark', 'stubble', lambda s: (mail(s, legs(s, R('#8c929e'), 0), STEEL['unc']), tunic(s, R('#3a5aa8'), R('#6a6470')), [s.p(x, y, ['#ece6d6', '#c8c0b0'][y > 20]) for y in range(14, 27) for x in range(13, 17) if s.get(x, y) and ((x > 14) != (y > 20))]), ('kettle', None), 'spear'),      # south_16: a tabard quartered blue and white over mail, a kettle helm, his halberd
      ('tf_guard_b', 'fair', 'm', 'crop', 'brown', None, lambda s: tunic(s, R('#3a5aa8'), R('#6a6470')), ('kettle', None), 'spear'),
-     ('tf_priest', 'pale', 'mo', 'bald', 'grey', None, lambda s: robe(s, R('#e8e0cc')), None, 'staff'),
-     ('tf_smith', 'brown', 'mj', 'bald', 'black', 'full', lambda s: (tunic(s, R('#8a7a68'), TROUS, 'elbow'), apron(s, R('#6a4a34'), 14, 29)), None, 'hammer'),
+     ('tf_priest', 'pale', 'mo', 'bald', 'grey', None, lambda s: (robe(s, R('#e8e0cc'), R('#c8a040')), front(lambda s: [s.p(x, y, '#c89a3a') for (x, y) in ((13, 15), (13, 16), (13, 17), (12, 16), (14, 16), (13, 26), (13, 27), (13, 28), (12, 27), (14, 27))])(s)), None, 'book'),      # south_16: a cream vestment with gold crosses down it, his red book
+     ('tf_smith', 'tan', 'mj', 'crop', 'brown', 'full', lambda s: (tunic(s, R('#c8b49a'), TROUS, 'elbow'), apron(s, R('#7a4a2a'), 13, 31)), None, 'hammer'),      # south_16: a long leather apron to the shins, his sleeves rolled, a short beard
      ('tf_child_a', 'fair', 'y', 'crop', 'flaxen', None, lambda s: tunic(s, R('#c04a4a'), TROUS, 'wrist', 26), None, None, True),
      ('tf_child_b', 'brown', 'y', 'tied', 'black', None, lambda s: dress(s, R('#4a9a4a')), None, None, True),
-     ('tf_beggar', 'olive', 'ml', 'long', 'grey', 'full', lambda s: (tunic(s, R('#7a6a54'), R('#5a5040'), 'wrist', 30, R('#5a4a3a')), [s.p(x, y, '#5a4a3a') for (x, y) in ((12, 18), (15, 25), (11, 27))]), None, 'staff'),
+     ('tf_beggar', 'olive', 'fr', 'long', 'grey', None, lambda s: (robe(s, R('#7a6650'), R('#5a4a3a')), [s.p(x, y, c) for (x, y, c) in ((12, 18, '#5a4a3a'), (15, 25, '#5a4a3a'), (11, 27, '#9a8a6a'), (16, 30, '#5a4a3a'), (10, 31, '#5a4a3a'))]), ('coif', '#6a5a48'), None),      # south_16: an old woman in a ragged hooded cloak
      ('tf_docker', 'dark', 'm', 'crop', 'black', 'stubble', lambda s: tunic(s, R('#8a7258'), R('#5a5a64'), 'none', 25), None, 'sack'),
      ('tf_miner', 'fair', 'mj', 'crop', 'brown', 'stubble', lambda s: tunic(s, R('#6a6458'), R('#4a443a')), ('leather', '#6a4a34'), 'pick'),
-     ('tf_farmer', 'tan', 'ml', 'crop', 'brown', 'short', lambda s: tunic(s, R('#d8ccaa'), R('#6a5a44'), 'wrist', 28.4), ('straw', '#e8c878'), 'fork'),
+     ('tf_farmer', 'tan', 'ml', 'crop', 'grey', 'stubble', lambda s: (tunic(s, R('#5e7a3e'), R('#6a5a44'), 'elbow', 28.4), [s.p(x, y, '#8a7a4a') for (x, y) in ((11, 17), (12, 17), (15, 22), (16, 22), (10, 25))]), ('straw', '#e8c878'), 'fork'),      # south_16: a patched green smock, a straw hat
      ('tf_bard', 'fair', 'y', 'wavy', 'auburn', None, lambda s: tunic(s, R('#3a8a6a'), R('#5a3a6a'), 'wrist', 26, R('#5a3a2a'), R('#a8742a')), ('feather', '#5a3a6a'), 'lute'),
      ('tf_elder', 'pale', 'mo', 'long', 'white', 'full', lambda s: robe(s, R('#7a5a40'), R('#4a3a30')), None, 'staff'),
      ('tf_fishwife', 'fair', 'fr', 'tied', 'ginger', None, lambda s: dress(s, R('#5a6a8a'), R('#e6dfcf')), ('coif', '#e6dfcf'), 'fish'),
      ('tf_scholar', 'olive', 'ml', 'crop', 'black', 'short', lambda s: robe(s, R('#3a3a4a'), R('#6a5a4a')), ('cap', '#2a2a34'), 'book'),
-     ('tf_sailor', 'tan', 'mj', 'curly', 'dark', 'stubble', lambda s: (tunic(s, R('#ece6d6'), R('#3a4a6a'), 'elbow', 25), [s.p(x, y, '#3a5a9a') for y in (15, 17, 19, 21) for x in range(10, 17) if s.get(x, y)]), ('bandana', '#c83a3a'), None),
+     ('tf_sailor', 'tan', 'mj', 'curly', 'dark', 'stubble', lambda s: (tunic(s, R('#3a5a9a'), R('#d8ccaa'), 'elbow', 25), front(lambda s: [s.p(x, y, ['#ece6d6', '#3a4a7a'][y % 2]) for y in range(14, 22) for x in (12, 13, 14) if s.get(x, y)] + [s.p(x, 13, '#c83a3a') for x in (12, 13, 14)])(s)), ('cap', '#2e3e6a'), None),
      ('tf_nun', 'pale', 'f', None, 'brown', None, lambda s: robe(s, R('#3a3640'), R('#5a5458')), ('wimple', R('#f4f0e6')), None),
      ('tf_wench', 'fair', 'fr', 'bun', 'auburn', None, lambda s: (dress(s, R('#8a3a3a'), R('#f2ecdc')), band(s, polyp([(10.6, 12.6), (16.4, 12.6), (16.2, 14.4), (10.8, 14.4)]), R('#f2ecdc')), front(lambda s: [s.p(13, y, '#4a2a24') for y in (15, 17, 19)])(s)), None, 'tankard'),
      ('tf_lamplighter', 'fair', 'ml', 'crop', 'grey', 'stubble', lambda s: tunic(s, R('#3a3a48'), R('#2a2a34'), 'wrist', 29), ('cap', '#2a2a34'), 'pole'),
@@ -1661,17 +1661,18 @@ def _H82e():
      ('np_spa_a', 'olive', 'f', 'bun', 'brown', None, lambda s: robe(s, R('#f2ecdc'), R('#9ac0a0')), None, 'towel'),
      ('np_spa_b', 'brown', 'fr', 'tied', 'black', None, lambda s: robe(s, R('#f2ecdc'), R('#9ac0a0')), None, 'towel'),
     ]
-    HH = [   # the household of the Guild Quarter: two of each, a and b
-     ('novice', [('fair', 'y', 'crop', 'brown', None), ('tan', 'f', 'tied', 'black', None)], lambda s: robe(s, R('#8a8478'), HEMP), None, None),
-     ('porter', [('brown', 'm', 'crop', 'black', 'stubble'), ('fair', 'mj', 'crop', 'ginger', None)], lambda s: tunic(s, R('#7a6a54')), None, 'crate'),
-     ('cook', [('fair', 'mj', 'bald', 'brown', 'full'), ('olive', 'fr', 'bun', 'dark', None)], lambda s: (tunic(s, R('#ece6d6'), TROUS, 'elbow'), apron(s, R('#f8f4ea'), 16, 30)), ('chef', '#f8f4ea'), None),
-     ('clerk', [('pale', 'ml', 'crop', 'grey', None), ('fair', 'f', 'bun', 'auburn', None)], lambda s: robe(s, R('#2e3446'), R('#6a5a4a')), None, 'quill'),
-     ('courier', [('tan', 'm', 'wavy', 'brown', None), ('fair', 'f', 'tied', 'flaxen', None)], lambda s: tunic(s, R('#5a6a3a'), R('#4a4652'), 'wrist', 27, LEATH['epi']), ('cap', '#3a4a2a'), 'satchel'),
-     ('scout', [('olive', 'ml', 'crop', 'dark', 'stubble'), ('fair', 'f', 'tied', 'brown', None)], lambda s: tunic(s, R('#3e5a34'), R('#4a443a')), ('coif', '#3e5a34'), 'staff'),
-     ('aide', [('fair', 'fr', 'bun', 'brown', None), ('brown', 'm', 'crop', 'black', None)], lambda s: (tunic(s, R('#ece6d6'), R('#6a8ac8')), front(lambda s: [s.p(x, y, '#d03a3a') for (x, y) in ((13, 17), (13, 16), (13, 18), (12, 17), (14, 17))])(s)), None, None),
-     ('apprentice', [('fair', 'y', 'curly', 'ginger', None), ('tan', 'y', 'tied', 'black', None)], lambda s: (tunic(s, R('#8a7a68'), TROUS, 'elbow'), apron(s, R('#7a5a3a'), 16, 28)), None, 'hammer'),
-     ('groom', [('tan', 'mj', 'crop', 'brown', 'short'), ('fair', 'f', 'braids', 'auburn', None)], lambda s: tunic(s, R('#6a5a3a'), R('#4a443a'), 'elbow'), None, 'brush'),
-     ('gardener', [('brown', 'ml', 'crop', 'grey', 'short'), ('fair', 'fr', 'bun', 'brown', None)], lambda s: (tunic(s, R('#7a8a5a'), R('#5a5040')), apron(s, R('#9a7a54'), 20, 29)), ('straw', '#e8c878'), 'trowel'),
+    HH = [   # the household of the Guild Quarter: two of each, a and b (redressed after south_18, iq-m5-353: the sheet's dress
+             # on the game's own figure, so they read as people and not as cartoons; the dyes kept quiet)
+     ('novice', [('fair', 'y', 'crop', 'brown', None), ('tan', 'f', 'tied', 'black', None)], lambda s: tunic(s, R('#e2d8c0'), R('#6a5a44'), 'wrist', 28, None, HEMP), None, None),
+     ('porter', [('brown', 'm', 'crop', 'black', 'stubble'), ('fair', 'mj', 'crop', 'ginger', 'short')], lambda s: (tunic(s, R('#e0d4b8'), R('#6a5a44'), 'elbow'), front(lambda s: [s.p(x, y, ['#7a5434', '#5a3e26'][x > 13]) for y in range(14, 24) for x in (10, 11, 15, 16) if s.get(x, y)])(s)), ('bandana', '#9a7a54'), 'sack'),
+     ('cook', [('fair', 'mj', 'bald', 'brown', 'full'), ('olive', 'fr', 'bun', 'dark', None)], lambda s: (dress(s, R('#a24a3a'), R('#f2ecdc')), front(lambda s: [s.p(x, y, '#c8a070') for (x, y) in ((17, 19), (17, 20), (17, 21), (18, 18))])(s)), ('coif', '#f4f0e6'), None),
+     ('clerk', [('pale', 'ml', 'crop', 'grey', None), ('fair', 'f', 'bun', 'auburn', None)], lambda s: tunic(s, R('#3e5274'), R('#4a4652'), 'wrist', 29, None, R('#6a4a2a')), None, 'book'),
+     ('courier', [('tan', 'm', 'wavy', 'brown', None), ('fair', 'f', 'tied', 'flaxen', None)], lambda s: (tunic(s, R('#e0d4b8'), R('#5a5040'), 'wrist', 27, LEATH['epi']), band(s, polyp([(8.8, 12.6), (17.4, 12.6), (17.8, 18.6), (8.4, 18.6)]), R('#8a3a2e'))), None, 'satchel'),
+     ('scout', [('olive', 'ml', 'crop', 'dark', 'stubble'), ('fair', 'f', 'tied', 'brown', None)], lambda s: (tunic(s, R('#4a5a34'), R('#4a443a')), band(s, polyp([(8.6, 12.6), (17.6, 12.6), (18, 20.4), (8.2, 20.4)]), R('#3e5a34'))), ('coif', '#3e5a34'), 'staff'),
+     ('aide', [('fair', 'fr', 'bun', 'brown', None), ('brown', 'm', 'crop', 'black', None)], lambda s: (dress(s, R('#5a6e9a'), R('#ece6d6')), front(lambda s: [s.p(x, y, '#c84a3a') for (x, y) in ((13, 23), (13, 22), (13, 24), (12, 23), (14, 23))])(s)), ('coif', '#f4f0e6'), 'basket'),
+     ('apprentice', [('fair', 'y', 'curly', 'ginger', None), ('tan', 'y', 'tied', 'black', None)], lambda s: (tunic(s, R('#d8ccb0'), TROUS, 'elbow'), apron(s, R('#7a5a3a'), 14, 29)), None, 'hammer'),
+     ('groom', [('tan', 'mj', 'crop', 'brown', 'short'), ('fair', 'f', 'braids', 'auburn', None)], lambda s: (tunic(s, R('#e0d4b8'), R('#5a5040'), 'elbow'), front(lambda s: [s.p(x, y, ['#7a5434', '#5a3e26'][x > 13]) for y in range(14, 24) for x in (10, 11, 15, 16) if s.get(x, y)])(s)), None, 'brush'),
+     ('gardener', [('brown', 'ml', 'crop', 'grey', 'short'), ('fair', 'fr', 'bun', 'brown', None)], lambda s: (tunic(s, R('#5e7a46'), R('#5a5040'), 'elbow', 29), apron(s, R('#e6dcc4'), 20, 30)), ('straw', '#e8c878'), 'trowel'),
      ('steward', [('fair', 'mo', 'crop', 'grey', 'short'), ('pale', 'ml', 'crop', 'white', 'full')], lambda s: (robe(s, R('#2e2a3e'), R('#6a5a4a')), front(lambda s: [s.p(x, y, '#e8c860') for (x, y) in ((11, 13), (12, 14), (13, 15), (14, 14), (15, 13))])(s)), None, 'keys'),
      ('squire', [('fair', 'y', 'crop', 'brown', None), ('olive', 'y', 'tied', 'black', None)], lambda s: (mail(s, torso(s, R('#8c929e'), 0, .3), STEEL['unc']), tunic(s, R('#3a5a9a'), R('#6a6470'), 'wrist', 26.6)), None, None),
     ]
