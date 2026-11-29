@@ -83,3 +83,7 @@ by a fall back with the master at a quarter to three quarters of its health, a f
 `GRADES[5].depK` .75, the floors' foes and guardians counted a quarter less deep at Grade V (`run.js` `run.dep`; the
 master keeps its own depth, `run.depRaw`). After: 35 of 48 (73%), still a little under the band, and the losses still
 at the master's floor (11 of 13). The further lever is the master (bossF .71), which the brief kept out: for the user.
+
+## Decisions
+- SF5 explorable sights: a scene only when beasts are there (the coordinator, 29 Nov: the default stands, by the rule "only fights on the road shown").
+- From 29 Nov the ponytail rule applies to code: the smallest change, reuse, no new layers.
