@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-343', date: '29 Nov', lines: [
+    'The north opens from rank C: the Shatter, the Hoarfast and the Skerry Coast, with 26 new places to visit.',
+    'Northern roads and passes shut in winter, sleds, an ice road, and two towns that move with the seasons.',
+    'Snow on every roof now lies like real snow, with drifts, icicles and melt round warm chimneys.']},
   {v: 'iq-m5-342', date: '29 Nov', lines: [
     'The phoenix rises from its ash; the Undying Flame burns down if left alone. A staff house in the Quarter.',
     'Watch your tourney bouts live in Highmoor and in the feed. Quarter paths join all the way; favour worn as a sash.',

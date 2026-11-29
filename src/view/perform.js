@@ -18,6 +18,7 @@
    Purely the view's: it reads the life engine's activity (lifeNow, through CityMap.life) and moves the view's own
    walkers; nothing here touches the guild or the sim. Random choices use Math.random like the rest of the town view. */
 import { findPath } from '../sim/path.js';
+import { NORTH_SIGS } from '../sim/northplaces.js';      // the north's places (M6.7, iq-m5-352)
 import { T } from '../sim/dungeon.js';
 import { book as bookSeat } from './seating.js';
 import { SIT_WORK } from './rigdata.js';
@@ -242,6 +243,7 @@ export const PERF = {
   holdnight: W('sit', 'seathall', 'sipsit', 'drinking to the north at Hold Night in {b}', 'on the way to Hold Night at {b}', {at: TABLE}),
   seathunt: W('gate', '', null, 'out in the pines with the house\'s huntsmen', 'riding out of {p} with the house\'s huntsmen', {})
 };
+for (const S of NORTH_SIGS){ const [how, pose, now, way, at, o] = S.perf; PERF[S.act] = W(how, how === 'gate' ? '' : S.bld, pose, now, way, Object.assign({}, at && at.length ? {at} : {}, o || {})); }      // the north's (M6.7)
 /* the activity a hero off duty from the hall takes up in Greywater (no life engine for them): by the hour */
 export const OFF = {day: ['yard', 'drink', 'stroll', 'meal'], evening: ['drink', 'meal', 'dice'], night: ['drink']};
 /* the standing pose for a sitting one when no seat is free (stood at the table instead) */
@@ -268,6 +270,7 @@ export const HOURS = {tavern: [11, 25], longhouse: [11, 25], taleroom: [17, 25],
   rollsroom: [9, 18], cuttershall: [8, 18], smackhouse: [5, 20], icehut: [5, 16], lawhouse: [8, 20], cordhouse: [8, 18], militiahall: [7, 20], hedgeshed: [6, 19], reedstore: [6, 20],
   herbhouse: [5, 19], cartyard: [5, 20], passhouse: [6, 20], eggerhut: [5, 20], mulefold: [5, 19], fellerslodge: [5, 19], mootlodge: [8, 19], masonyard: [6, 18], boilinghouse: [6, 19], crosshouse: [7, 17], shearbarn: [6, 18], baskethouse: [7, 22], mummerscart: [12, 23], beastwagon: [9, 21], fitter: [8, 18],
   ragcourt: null, customhouse: null, furnacehouse: null, bellhut: null, sluicehouse: null, droveyard: null, refuge: null, driftstore: null, masterwagon: null, commandtent: null, settlerhut: null, guidehut: null, bridgechapel: null};
+for (const S of NORTH_SIGS) HOURS[S.bld] = S.hours;      // the north's (M6.7)
 export const hoursOf = B => !B || B.sq ? null : B.chapter || B.guildHall ? null : B.svc in HOURS ? HOURS[B.svc] : B.spec ? [8, 18] : null;
 export function isOpen(B, hour){ const H = hoursOf(B); if (!H) return true; const h = hour < H[0] ? hour + 24 : hour; return h >= H[0] && h < H[1]; }
 const atB = (B, w, m) => w.x >= B.x - m && w.x <= B.x + B.w + m && w.y >= B.y - m && w.y <= B.y + B.h + m;

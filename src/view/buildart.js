@@ -8,12 +8,14 @@
    first), with what the city needs to draw it: the strips it is cut into for depth sorting (`strips`), its windows
    (lit at night), its chimneys (smoke), its ridges (birds) and its ground shadow. Cosmetic only. */
 import { hashSeed } from '../sim/rng.js';
+import { NORTH_SIGS } from '../sim/northplaces.js';      // the north's places (M6.7, iq-m5-352)
 import { toneAt } from './bannerart.js';      // the guild's banner design (iq-m5-066e): sp.arms {div, em}
 import { PLACE_STYLE as STYLE, styleOf } from '../world/rules.js';
 import { buildingLook, BOARDS } from '../world/identity.js';
 import { massesOf, massTop, townMassesOf } from '../world/masses.js';      // the mass grammar (BC2, iq-m5-307)      // each place's own forms and signs (iq-m5-269)
 import { SHADE, SUN, blurA, shadeCanvas, fillPoly, hull } from '../gfx/shade.js';
 import { LRU_CLOCK } from '../gfx/lru.js';
+import { NORTH_BUILD, paintModel } from './propart.js';      // the herders' round dwellings (M6.7, iq-m5-352)
 
 export const SH = 30;                                        // a storey, in pixels (a townsman is about 30 tall)
 /* doors (30 Oct, the scale rules in src/world/rules.js SCALE): a man walks in under the lintel, a great door and a
@@ -55,7 +57,23 @@ const MAT = {
   // the Wealdkin's (iq-m5-187, Larkspire): living timber (whole trunks grown into walls, warm and silver-grey where old),
   // carved pale stone at the foot, and roofs of leaf-shaped shingles in moss and leaf greens
   livewood: ['#c8a476', '#a8845a', '#866642', '#644a30', '#402e1e'], carved: ['#f0ead8', '#dcd4bc', '#c0b69a', '#9a9078', '#6e6656'],
-  leafshingle: ['#b2c870', '#8aa84e', '#68883a', '#4a6a2c', '#30481e']};
+  leafshingle: ['#b2c870', '#8aa84e', '#68883a', '#4a6a2c', '#30481e'],
+  // the north (M6.7, iq-m5-352): each northern country's own walls and roofs, never a southern piece renamed.
+  // The High Fells: rounded fell boulders laid dry; split slate in thin courses (Slatebridge); turf roofs weighted with stones
+  fellstone: ['#c4c0b4', '#a6a296', '#8a867c', '#6c685f', '#3e3b36'], slatewall: ['#8c94a2', '#747c8a', '#5e6674', '#4a5060', '#2a2e38'],
+  stoneturf: ['#a8b884', '#86a062', '#6a8448', '#506636', '#344422'],
+  // the Rimefields: felt hung over the sledge-houses' frames, lashed with rope; trappers' bark shingles
+  felt: ['#d8ccb4', '#c0b294', '#a49476', '#82745c', '#4e4436'], bark: ['#8e7a62', '#76624c', '#5e4c3a', '#46382a', '#2a2018'], barkroof: ['#7c6c58', '#665844', '#524636', '#3e3428', '#241e16'],
+  // the Deepweald's port: weatherboards painted ox-blood and ochre, under silvered shingles
+  clapboard: ['#c46a4a', '#a8543a', '#8c442e', '#6e3424', '#3a1c14'], shingle: ['#b8b0a2', '#9a9284', '#7e7668', '#625a4e', '#3a342c'],
+  // the Shatter: fresh-sawn pale planks, black tar paper, red sandstone of the plates
+  rawplank: ['#e4c894', '#d0b27c', '#b89866', '#987a50', '#5e4a30'], tarpaper: ['#4a4650', '#3a3640', '#2e2a32', '#221f26', '#141216'], redstone: ['#d88a66', '#bc6e50', '#9e583e', '#7e4430', '#4a261a'],
+  // the Hoarfast: stacked turf walls ribbed with whalebone
+  sod: ['#8a9460', '#6e7a4a', '#566038', '#3e4628', '#262c18'], whalebone: ['#f2ecdc', '#e0d8c2', '#c8bea4', '#a49a82', '#6e6656'],
+  // the Skerry Coast: tarred upright timber, glossy black-brown
+  tarred: ['#6a5040', '#4e3a2e', '#3a2a22', '#2a1e18', '#140e0a']};
+/* the north's (M6.7): ramps its patterns borrow (the fieldstones on a turf roof, a whale's rib in a turf wall, canvas) */
+const MAT_RAMP_FS = ramp(MAT.fellstone, 1), MAT_RAMP_WB = ramp(MAT.whalebone, 1), MAT_RAMP_CV = ramp(MAT.canvas, 1);
 const SHUTTER = ['#4a7a5a', '#4a6a9a', '#9a4a3a', '#6a5a3a', '#3a6a6a', '#7a5a8a'];
 const BANNER = [['#b83a3a', '#f2c55e'], ['#3a5aa8', '#f2e8d0'], ['#2e7a4e', '#f2c55e'], ['#6a3a8a', '#e8dcc0'], ['#1e1e2a', '#c8402e'], ['#c8962e', '#3a2414']];
 const STRIPE = [['#d8483c', '#f4ecd8'], ['#3a6ab8', '#f2d266'], ['#3a8a5a', '#f4ecd8'], ['#8a4aa8', '#f2d266'], ['#e08a2a', '#7a2a2a']];
@@ -69,7 +87,8 @@ const STYLE_KEY = new Map(Object.entries(STYLE).map(([k, v]) => [v, k]));
    kind of place's weather on its walls: the damp, the splashed earth, the salt or the frost at a wall's foot (foot: its
    colour, how high it climbs, how strong), the streaks run down from the eaves (streak, streakK), broad stains (stain),
    and how often a patch of plaster has fallen to show the wattle or the stone under it (fall) */
-export const TRIM_OF = {plaster: 'timber', wattle: 'timber', logs: 'timber', planks: 'timber', whitewash: 'stone', stone: 'stone', brick: 'stone', darkstone: 'cindertrim', livewood: 'carved', carved: 'carved'};
+export const TRIM_OF = {plaster: 'timber', wattle: 'timber', logs: 'timber', planks: 'timber', whitewash: 'stone', stone: 'stone', brick: 'stone', darkstone: 'cindertrim', livewood: 'carved', carved: 'carved',
+  fellstone: 'stone', slatewall: 'slate', felt: 'timber', bark: 'timber', clapboard: 'timber', rawplank: 'planks', redstone: 'stone', sod: 'whalebone', tarred: 'tarred'};
 const CHINK = [pack(166, 152, 124), pack(112, 120, 84)];      // (the logs' chinking: clay, and moss in it)
 export const WEATHERING = {
   town: {foot: [92, 96, 62], footH: 10, footK: .42, streak: [58, 56, 60], streakK: .5, stain: .26, fall: .6},
@@ -90,7 +109,19 @@ export const WEATHERING = {
   rival_fen: {foot: [58, 90, 52], footH: 15, footK: .54, streak: [52, 62, 50], streakK: .5, stain: .38, fall: .1},
   rival_downs: {foot: [196, 192, 176], footH: 8, footK: .36, streak: [92, 92, 88], streakK: .4, stain: .22, fall: .3},
   rival_cinder: {foot: [40, 36, 38], footH: 10, footK: .5, streak: [34, 32, 34], streakK: .6, stain: .36, fall: .1},
-  rival_fells: {foot: [180, 176, 134], footH: 8, footK: .4, streak: [70, 70, 66], streakK: .4, stain: .26, fall: 0}};
+  rival_fells: {foot: [180, 176, 134], footH: 8, footK: .4, streak: [70, 70, 66], streakK: .4, stain: .26, fall: 0},
+  // the north's (M6.7, iq-m5-352): snow-damp and lichen on the fells; snow banked against the Rimefields' felt; the weald
+  // port's salt and moss; the Shatter's red dust; the Hoarfast's frost; the fjords' salt and tar
+  fellstown: {foot: [214, 222, 232], footH: 8, footK: .44, streak: [64, 66, 64], streakK: .38, stain: .24, fall: 0}, fellslate: {foot: [200, 206, 216], footH: 7, footK: .4, streak: [50, 54, 62], streakK: .5, stain: .2, fall: 0},
+  cloister: {foot: [210, 216, 228], footH: 6, footK: .36, streak: [70, 70, 72], streakK: .34, stain: .2, fall: 0}, refuge: {foot: [232, 238, 246], footH: 12, footK: .55, streak: [66, 66, 64], streakK: .3, stain: .22, fall: 0},
+  rime: {foot: [236, 242, 250], footH: 16, footK: .6, streak: [96, 86, 70], streakK: .3, stain: .22, fall: 0}, trapper: {foot: [230, 236, 246], footH: 12, footK: .5, streak: [52, 42, 34], streakK: .42, stain: .3, fall: 0},
+  amber: {foot: [70, 100, 80], footH: 10, footK: .42, salt: [230, 228, 214], streak: [70, 60, 52], streakK: .45, stain: .24, fall: 0}, raft: {foot: [52, 80, 70], footH: 9, footK: .5, streak: [56, 60, 50], streakK: .45, stain: .3, fall: 0},
+  hollow: {foot: [70, 96, 54], footH: 12, footK: .46, streak: [54, 64, 44], streakK: .45, stain: .3, fall: 0}, stockade: {foot: [120, 118, 112], footH: 10, footK: .44, streak: [50, 48, 46], streakK: .5, stain: .34, fall: 0},
+  lodge: {foot: [80, 98, 58], footH: 10, footK: .44, streak: [56, 60, 48], streakK: .42, stain: .28, fall: 0},
+  boom: {foot: [140, 70, 50], footH: 12, footK: .5, streak: [96, 60, 46], streakK: .4, stain: .32, fall: 0}, glasswork: {foot: [150, 80, 58], footH: 10, footK: .46, streak: [60, 50, 50], streakK: .5, stain: .3, fall: 0},
+  redstone: {foot: [156, 86, 60], footH: 9, footK: .42, streak: [90, 60, 50], streakK: .36, stain: .24, fall: 0},
+  whalebone: {foot: [226, 234, 244], footH: 9, footK: .5, streak: [70, 64, 52], streakK: .3, stain: .2, fall: 0},
+  stave: {foot: [188, 196, 196], footH: 9, footK: .44, salt: [226, 226, 216], streak: [30, 24, 20], streakK: .4, stain: .22, fall: 0}};
 /* how each kind of building is built: storeys [min, max], roof shape, a tower, chimneys, a sign, an awning, a banner */
 const USE = {
   home: {st: [1, 2], chim: 1}, inn: {st: [2, 3], chim: 2, sign: 'bed', flowers: 1}, tavern: {st: [2, 2], chim: 1, sign: 'mug'},
@@ -220,6 +251,7 @@ const USE = {
   bellfoundry: {st: [1, 1], tall: 1.5, big: 1, soot: 1, chim: 2, sign: 'bell', wide: 1, bigChim: 1},
   meadhall: {st: [1, 1], tall: 1.5, steep: 1.35, chim: 0, sign: 'horn', banner: 1, wide: 1, horns: 1, louvre: 1, roofMat: 'turf'},
   tannery: {st: [1, 1], tall: 1.1, wide: 1, steam: 1, chim: 1, sign: 'hide'}};
+for (const S of NORTH_SIGS) USE[S.bld] = S.use;      // the north's places' own buildings (M6.7, iq-m5-352)
 
 /* a great city's landmarks (view/citymap.js METRO, the user, 30 Oct: "being expansive ... creates a sense of awe"):
    Highmoor's cathedral (its west tower and a spire seen from across the city, the tallest thing in the realm), its
@@ -340,13 +372,28 @@ function furnOf(b, doors){ for (const side of b.w >= 4 ? ['A', 'B'] : ['B', 'A']
     for (let at = 1.2; at <= len - 1.2; at += .5){ const dd = Math.min(9, ...doors.filter(d => d.side === side).map(d => Math.abs(d.at - at))); if (dd >= 1.5 && dd > bd + .01){ bd = dd; best = at; } }
     if (best != null) return {side, at: best}; }
   return null; }
+/* the north's building forms by style (M6.7): low (storey height), steep (roof), sparse windows, horns (a home's chance of
+   carved gable horns; halls always), gable (no hipped roofs), base (the plinth's stone) */
+const NORTH_FORM = {whalebone: {low: .78, steep: 1.25, sparse: 2, horns: .5, gable: 1}, stave: {low: .92, steep: 1.3, sparse: 1.5, horns: .35, gable: 1, base: 'fellstone'},
+  fellstown: {low: .9, steep: 1.15, sparse: 1.6, horns: 0, gable: 1}, fells: {low: .82, steep: 1.2, sparse: 2, horns: 0, gable: 1}, fellslate: {low: .9, steep: 1.1, sparse: 1.6, horns: 0, gable: 1},
+  rime: {low: .72, steep: 1.1, sparse: 2.4, horns: 0, gable: 1}, trapper: {low: .78, steep: 1.2, sparse: 2.4, horns: .2, gable: 1}, refuge: {low: .8, steep: 1.2, sparse: 2.2, horns: 0, gable: 1},
+  stockade: {low: .85, steep: 1.2, sparse: 2, horns: .2, gable: 1}, lodge: {low: .85, steep: 1.25, sparse: 1.8, horns: .4, gable: 1}, hollow: {low: .85, steep: 1.2, sparse: 1.8, horns: 0, gable: 1},
+  amber: {low: .95, steep: 1.2, sparse: 1.3, horns: .15, gable: 1}, raft: {low: .82, steep: 1.1, sparse: 1.8, horns: 0, gable: 1}, boom: {low: .95, steep: 1, sparse: 1.3, horns: 0},
+  glasswork: {low: .9, steep: 1.1, sparse: 1.5, horns: 0, gable: 1}, redstone: {low: .88, steep: 1.1, sparse: 1.8, horns: 0, gable: 1}, cloister: {low: .95, steep: 1.2, sparse: 1.6, horns: 0, gable: 1}};
+/* the north's cottages, each its own (the coordinator's third pass): walls, roofs and how many keep a stone plinth, by style */
+const NORTH_HOME = {stave: {walls: ['tarred', 'tarred', 'planks', 'sod'], roofs: ['turf', 'turf', 'shingle', 'thatch'], plinth: .3}, whalebone: {walls: ['sod', 'sod', 'fellstone', 'tarred'], roofs: ['turf', 'turf', 'stoneturf'], plinth: .2},
+  fells: {walls: ['fellstone', 'fellstone', 'sod', 'logs'], roofs: ['stoneturf', 'turf', 'slate'], plinth: .5}, fellstown: {walls: ['fellstone', 'fellstone', 'logs'], roofs: ['stoneturf', 'slate', 'turf'], plinth: .5},
+  fellslate: {walls: ['fellstone', 'logs'], roofs: ['slate', 'stoneturf'], plinth: .5}, amber: {walls: ['tarred', 'planks', 'logs', 'bark'], roofs: ['shingle', 'shingle', 'barkroof', 'turf'], plinth: .35},
+  lodge: {walls: ['logs', 'logs', 'bark'], roofs: ['barkroof', 'shingle', 'turf'], plinth: .2}, stockade: {walls: ['logs', 'logs', 'bark'], roofs: ['barkroof', 'shingle'], plinth: .2},
+  hollow: {walls: ['logs', 'bark', 'clapboard'], roofs: ['shingle', 'barkroof', 'turf'], plinth: .2}, trapper: {walls: ['logs', 'logs', 'bark'], roofs: ['barkroof', 'turf', 'snow'], plinth: .1},
+  refuge: {walls: ['fellstone', 'logs'], roofs: ['stoneturf', 'snow'], plinth: .4}, cloister: {walls: ['fellstone', 'fellstone', 'logs'], roofs: ['slate', 'stoneturf'], plinth: .6}};
 /* the plan of a building (b: its footprint and doors from the layout; P: its place); seeded, so it never changes */
 export const USES = Object.keys(USE);
 export function makeSpec(b, P){
   const st = styleOf(P), u = USE[b.svc] || USE.home, G = b.grand && GRAND[b.grand] || null, seed = hashSeed('bld', P.id, b.x, b.y), h0 = n => ((seed >>> (n % 24)) ^ (seed * (n + 7))) >>> 0;
   const rf = k => (h0(k) % 1000) / 1000;
   if (P.kind === 'guild' && GUILD[b.svc]) return guildSpec(b, P, st, seed, h0);
-  if (st.tent) return tentSpec(b, P, st, seed, u, rf);
+  if (st.tent || (P.moving && STYLE_KEY.get(st) === 'rime')) return tentSpec(b, P, st, seed, u, rf);      /* (Hearthwain's sledge-houses and great tents of felt, iq-m5-352) */
   const imp = !!u.imp, poor = b.poor || u.poor;
   const look = imp ? st.imp : poor ? st.poor : {wall: st.wall, roof: st.roofs[h0(1) % st.roofs.length]};
   const area = b.w*b.h, small = area < 30;
@@ -368,6 +415,25 @@ export function makeSpec(b, P){
     shutter: SHUTTER[h0(7) % SHUTTER.length], bannerC: b.cols || BANNER[h0(8) % BANNER.length], doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + (b.w >= 8 ? 1 : .5) : dy - b.y + (b.h >= 8 ? 1 : .5), two: sy === 1 ? b.w >= 8 : b.h >= 8})).filter(d => d.side),
     snow: !u.roofMat && look.roof === 'snow', ...(st.soot ? cinderOf(b, u) : {}),
     ...(b.greatWork ? {work: b.greatWork, fit: b.fit || null, ...(b.greatWork === 'markethall' && b.fit !== 'frost' && b.fit !== 'fen' ? {arcade: 1} : {}), quoins: 1} : {})});      // (the guild's own town works in the town's style: its landmark's form, the market hall's open arcade, iq-m5-341)
+  /* the north's forms (M6.7, iq-m5-352, the coordinator: "Holds should read as holds (palisades, longhouses, turf)"):
+     homes one storey and low under long steep roofs that come down near the ground, a few small windows deep in thick
+     walls (the cold kept out), carved gable horns on the halls of the stave and hold styles, no flower boxes or dormers;
+     the sledge-houses and trappers' cabins lower still. Each style's own measure, read from NORTH_FORM */
+  const NF = NORTH_FORM[STYLE_KEY.get(st)];
+  if (NF && !G && P.north){ if (b.svc === 'home' || NF.allLow) SPEC.storeys = Math.min(SPEC.storeys, b.svc === 'home' ? 1 : 2);
+    SPEC.hz = Math.round(SPEC.storeys*SH*NF.low*(u.tall || 1)) + 4; SPEC.steep = (SPEC.steep || 1)*NF.steep; SPEC.sparse = NF.sparse; SPEC.flowers = false; SPEC.dormers = false;
+    if (NF.horns && (b.svc !== 'home' || rf(9) < NF.horns)) SPEC.horns = 1; if (SPEC.roof === 'hip' && NF.gable) SPEC.roof = 'gable'; if (NF.base) SPEC.base = NF.base;
+    const NS = /^(boom|glasswork|redstone)$/.test(STYLE_KEY.get(st)) ? 'redstone' : 'fellstone'; if (SPEC.base === 'stone') SPEC.base = NS; if (SPEC.wall === 'stone') SPEC.wall = NS;
+    if (/brick/.test(SPEC.wall) && NS !== 'redstone') SPEC.wall = st.wall; if (/brick/.test(SPEC.base) && NS !== 'redstone') SPEC.base = st.base || st.wall;      /* (no southern brick warehouses in the north: its own timber, sod or stone) */
+    /* never a row of the same box (the coordinator's third pass): each home its own silhouette by its seed: a low cot
+       with its roof near the ground and no plinth, a narrow net-loft or store of two storeys under a steep roof, or the
+       plain longhouse; a third with the gable turned to the lane; its height a little more or less */
+    if (b.svc === 'home'){ const V = rf(12), HW = NORTH_HOME[STYLE_KEY.get(st)];
+      if (HW){ SPEC.wall = HW.walls[h0(16) % HW.walls.length]; SPEC.roofMat = HW.roofs[h0(17) % HW.roofs.length]; SPEC.base = rf(18) < HW.plinth ? SPEC.base : SPEC.wall; SPEC.timber = false; }      /* (each cottage its own walls and roof from its country's: tarred boards, weathered grey boards, sod; turf, shingle, reed thatch) */
+      if (V < .34){ SPEC.hz = Math.round(SPEC.hz*.8); SPEC.steep *= 1.18; SPEC.base = SPEC.wall; SPEC.chim = rf(14) < .7 ? 1 : 0; }
+      else if (V < .58 && b.w*b.h <= 25){ SPEC.storeys = 2; SPEC.hz = Math.round(2*SH*NF.low) + 4; SPEC.steep *= 1.3; }
+      else SPEC.hz = Math.round(SPEC.hz*(.92 + rf(15)*.2));
+      if (rf(13) < .34 && Math.min(b.w, b.h) >= 4) SPEC.ridge = SPEC.ridge === 'x' ? 'y' : 'x'; } }      /* (no pale southern ashlar in the north: its own stone) */
   /* a town's landmark shaped by its country (BC6, src/world/masses.js townMassesOf); homes and shops keep the old box */
   const TM = b.grand || b.cond ? [] : townMassesOf(Object.assign({cond: b.cond}, SPEC)); if (TM.length) SPEC.masses = TM;
   return SPEC;
@@ -427,8 +493,9 @@ export function guildKey(b, P){ const sp = makeSpec(b, P);
 function tentSpec(b, P, st, seed, u, rf){
   const big = b.w*b.h >= 30, stripes = st.stripes || b.svc === 'market' || b.svc === 'tavern' || b.svc === 'stage' || b.svc === 'fortune' || b.svc === 'mummerscart' || b.svc === 'beastwagon';
   const ground = P.region === 'frostspine';
-  return {kind: 'tent', w: b.w, h: b.h, svc: b.svc, seed, hz: big ? 14 : 8, roof: big && rf(1) < .5 ? 'hip' : 'gable', ridge: b.w >= b.h ? 'x' : 'y', steep: big ? 1.15 : 1.3, storeys: 1,
-    wall: 'canvas', base: 'canvas', roofMat: 'canvas', stripes: stripes ? (b.svc === 'fortune' ? STRIPE[3] : STRIPE[(seed >>> 4) % STRIPE.length]) : null, snow: ground, pennant: BANNER[(seed >>> 6) % BANNER.length],
+  const round = P.moving ? {round: true, dwell: b.svc === 'home' && rf(11) < .4 ? 'lavvu' : 'yurt', look: (seed >>> 3) & 7, chief: b.svc !== 'home' && b.w*b.h >= 30} : {};      /* (the herders' town: round felt yurts and hide lavvus, never sheds, the coordinator's third pass) */
+  return {...round, kind: 'tent', w: b.w, h: b.h, svc: b.svc, seed, hz: big ? 14 : 8, roof: big && rf(1) < .5 ? 'hip' : 'gable', ridge: b.w >= b.h ? 'x' : 'y', steep: big ? 1.15 : 1.3, storeys: 1,
+    ...(P.moving ? {hz: big ? 18 : 10} : {}), wall: P.moving ? 'felt' : 'canvas', base: P.moving ? 'felt' : 'canvas', roofMat: P.moving ? 'felt' : 'canvas', stripes: P.moving ? null : stripes ? (b.svc === 'fortune' ? STRIPE[3] : STRIPE[(seed >>> 4) % STRIPE.length]) : null, snow: ground, pennant: BANNER[(seed >>> 6) % BANNER.length],
     doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + .5 : dy - b.y + .5})).filter(d => d.side), chim: b.svc === 'smithy' || b.svc === 'inn' ? 1 : 0, imp: false};
 }
 
@@ -474,6 +541,7 @@ export const ICON = {
 /* paints spec sp into a canvas: returns {cv, ox, oy (the canvas's top-left relative to the footprint's top corner on
    screen), strips [{x, y0, y1, k}], wins [x, y, w, h], glass, chim [x, y, soot], ridges [[x0, y0, x1, y1]], px} */
 export function paint(sp){
+  if (sp.round) return paintRound(sp);
   const {w, h} = sp, hz = sp.hz;
   // the roof's rise and the tallest thing, so the canvas fits
   const run = sp.ridge === 'x' ? h/2 : w/2, rise = sp.roof === 'crenel' ? 6 : Math.round(Math.min(sp.kind === 'tent' ? 40 : sp.guild ? 72 : 50, run*11*sp.steep) + (sp.kind === 'tent' ? 6 : 4));
@@ -615,7 +683,39 @@ export function paint(sp){
         if (lz < 1) return hh(u | 0, li, sd + 152) < .3 ? CHINK[1] : CHINK[0];
         const kx = (u + li*37) % 41; if (kx < 2.6 && lz > 1.5 && lz < 4.5 && hh(Math.floor((u + li*37)/41), li, sd + 153) < .5) return kx < 1.2 ? R[4] : R[3];      // a knot
         return lz < 1.8 ? R[g < .3 ? 0 : 1] : lz < 3.2 ? R[g < .6 ? 1 : 2] : lz < 4.6 ? R[g < .5 ? 2 : 3] : R[3]; }
-      case 'carved': return ashlarAt(R, u, z);      // (the Wealdkin's dressed pale stone, iq-m5-187)
+      case 'carved': return ashlarAt(R, u, z);
+      /* the north's walls (M6.7, iq-m5-352) */
+      case 'fellstone': { /* rounded fell boulders laid dry, each lit on its upper left and dark in the gaps between, lichen
+           pale on a few, a through-stone jutting now and then */
+        const ch = 7, row = Math.floor(z/ch), off = hh(row, 31, sd)*9, bw = 7 + Math.floor(hh(row, 32, sd)*5), bi = Math.floor((u + off)/bw), pu = (u + off) - bi*bw, pz = z - row*ch, rr = hh(bi, row, sd + 301);
+        const dx = (pu - bw/2)/(bw/2), dz = (pz - ch/2)/(ch/2), e = dx*dx + dz*dz*1.3; if (e > .92 - rr*.1) return R[4];
+        let c = R[dx + dz < -.5 ? 0 : dx + dz < .3 ? 1 : dx + dz < .9 ? 2 : 3]; if (rr > .86 && e < .4) c = tintc(c, 196, 196, 150, .35); if (rr < .04 && e < .5) c = tintc(c, 120, 140, 80, .3); return c; }
+      case 'slatewall': { /* split slate laid flat in thin courses, the long edges catching the light, a darker bed between */
+        const row = Math.floor(z/2.5), pz = z - row*2.5, off = hh(row, 33, sd)*14, bw = 9 + Math.floor(hh(row, 34, sd)*8), bi = Math.floor((u + off)/bw);
+        if (pz < .7 || (u + off) % bw < .8) return R[4]; return R[hh(bi, row, sd + 302) < .2 ? 0 : pz < 1.4 ? 1 : hh(bi, row, sd + 303) < .5 ? 2 : 3]; }
+      case 'felt': { /* felt hung over a sledge-house's frame: soft folds down it, rope lashings round it every half storey, a
+           knot where they cross, the hem dark with snow-damp */
+        const fold = Math.sin(u*.55 + hh(Math.floor(u/9), 2, sd)*3), band = (z | 0) % (SH/2 | 0);
+        if (band === 0 || band === 1) return (u | 0) % 7 < 2 ? R[4] : R[3];      // the rope round it
+        if (z < 3) return R[3]; return R[fold > .55 ? 0 : fold > -.2 ? 1 : 2]; }
+      case 'bark': { /* bark slabs pinned upright, their rough fissured faces, a lighter lichen patch here and there */
+        const sw = 6, si = Math.floor(u/sw), pu = u - si*sw; if (pu < .8) return R[4]; const fz = hh(si, Math.floor(z/3), sd + 304);
+        if (fz < .14) return R[3]; return R[pu < 2 ? 1 : fz > .9 ? 0 : 2]; }
+      case 'clapboard': { /* weatherboards in ox-blood paint, each board's lower edge throwing a shadow on the next, the paint
+           worn back to grey wood in streaks */
+        const bz = 3.2, row = Math.floor(z/bz), pz = z - row*bz; if (pz < .8) return R[4]; let c = R[pz > 2.6 ? 0 : pz > 1.6 ? 1 : 2];
+        if (hh(Math.floor(u/5), row, sd + 305) < .07) c = tintc(c, 150, 140, 128, .55); return c; }
+      case 'rawplank': { /* fresh-sawn planks nailed upright, pale and raw, a knot, the odd gap and a resin run */
+        const bw = 6, bi = Math.floor(u/bw), pu = u - bi*bw, t2 = hh(bi, 5, sd + 306); if (pu < .9) return R[t2 < .2 ? 4 : 3];
+        if (hh(bi, Math.floor(z/11), sd + 307) < .05 && pu > 2 && pu < 4) return R[4]; return R[pu < 2 ? 0 : t2 < .5 ? 1 : 2]; }
+      case 'redstone': return roughAt(R, u, z);      // (the plates' red sandstone in rough courses)
+      case 'sod': { /* turf walls: cut sods stacked in herringbone courses, green tops and earth faces, ribbed with whalebone */
+        const row = Math.floor(z/4), pz = z - row*4, dir = row & 1 ? 1 : -1, d = ((u + dir*pz*1.2) % 5 + 5) % 5;
+        if ((u | 0) % 28 === 13 || (u | 0) % 28 === 14) return MAT_RAMP_WB[(u | 0) % 28 === 13 ? 1 : 2];      // a whale's rib set in the wall
+        return R[d < 1 ? 4 : pz < 1 ? 0 : d < 2.5 ? 1 : d < 4 ? 2 : 3]; }
+      case 'tarred': { /* tarred upright timber, the boards' edges dark, a glossy run of tar catching the light */
+        const bw = 5, bi = Math.floor(u/bw), pu = u - bi*bw; if (pu < .8) return R[4]; if (pu > 1 && pu < 1.8 && hh(bi, Math.floor(z/6), sd + 308) < .4) return R[0];
+        return R[hh(bi, Math.floor(z/9), sd + 309) < .5 ? 1 : 2]; }      // (the Wealdkin's dressed pale stone, iq-m5-187)
       case 'livewood': { /* living timber (iq-m5-187, Larkspire): upright trunks grown side by side, each rounded (lit on its
            left, shaded to its right), the grain running up it in long streaks, a band of carved knotwork every storey and,
            now and then, a living twig of leaves breaking out of the wall */
@@ -764,6 +864,34 @@ export function paint(sp){
         const pw = 12, pu = ((s % pw) + pw) % pw; if (pu < 1) return R[3]; if (t > .97) return R[4];
         const sag = Math.sin(pu/pw*Math.PI)*(.35 + t*.65), k = sag + (hh(Math.floor(s/pw), 1, sd + 171) - .5)*.25 + (t > .82 ? (t - .82)*1.6 : 0);
         return R[k < .35 ? 0 : k < .72 ? 1 : 2]; }
+      /* the north's roofs (M6.7, iq-m5-352) */
+      case 'stoneturf': { /* turf grown over birch bark, weighted with rows of fieldstones against the wind; snow-white where
+           it lies */
+        if (t < .04) return R[0]; if (t > .97) return R[4]; const sr = (q | 0) % 9; if (sr < 2 && hh(Math.floor(s/4), Math.floor(q/9), sd + 310) < .55) return sr < 1 ? MAT_RAMP_FS[0] : MAT_RAMP_FS[2];
+        const n = hh(s | 0, q | 0, sd + 311); return R[n < .1 ? 0 : n < .55 ? 1 : n < .9 ? 2 : 3]; }
+      case 'turf': { /* a sod roof (iq-m5-352, the coordinator: "green tiles"): living turf over birch bark, shaggy, never in
+           courses: grass in soft clumps lit on their tops, darker hollows between, longer grass hanging over the eave's
+           edge in tufts with the bark's grey line under it, a few flowers and a weighting stone or two; the ridge a
+           rounded roll of turf */
+        if (t > .985) return MAT_RAMP_FS[3];                                                  // the birch bark's edge under the eave
+        if (t > .93){ const tuft = hh(Math.floor(s/2), 7, sd + 320); return tuft < .55 ? R[3] : tuft < .8 ? R[2] : R[4]; }      // grass hanging over the eave
+        if (t < .045) return R[(s | 0) % 5 < 3 ? 1 : 2];                                         // the ridge roll
+        const qq = q + hh(Math.floor(s/5), 9, sd + 326)*2.6, cl = Math.floor(qq/3.2), off = hh(cl, 3, sd + 325)*4, tf = ((s + off) % 4 + 4) % 4, blade = hh(Math.floor((s + off)/4), cl, sd + 321), up = qq - cl*3.2;
+        const n = (up < 1 ? .85 : up > 2.4 ? .15 : .5) + (blade - .5)*.5 + (tf < 1 ? -.2 : 0), m = vnoise(s, q, 9, sd + 322), f2 = hh(s | 0, q | 0, sd + 323);      /* (tussocks in rows down the slope, each lit on its crown) */
+        if (f2 < .006) return tintc(R[1], 244, 236, 200, .7);      // a flower in the grass
+        if (m > .86 && hh(Math.floor(s/5), Math.floor(q/5), sd + 324) < .3) return MAT_RAMP_FS[n > .5 ? 1 : 2];      // a weighting stone
+        return R[n > .66 ? 1 : n > .38 ? 2 : n > .2 ? 3 : 4 - (m > .5 ? 1 : 0)]; }
+      case 'felt': { /* felt drawn over the hoops: broad widths sagging between the hoops, ropes pegged across */
+        const pw = 10, pu = ((s % pw) + pw) % pw; if (pu < 1) return R[3]; if (t > .97) return R[4]; if ((q | 0) % 11 === 0) return R[4];
+        const sag = Math.sin(pu/pw*Math.PI); return R[sag > .8 ? 0 : sag > .4 ? 1 : 2]; }
+      case 'shingle': case 'barkroof': { /* small riven shingles in close courses, silvered by the weather, each lit on its
+           butt end; moss creeping low down */
+        const cw = rmat === 'barkroof' ? 5 : 3.5, course = Math.floor(q/2.5), r = q - course*2.5, off = (course & 1)*cw/2, ti = Math.floor((s + off)/cw);
+        if (t < .05) return R[0]; if (t > .97) return R[4]; if ((s + off) % cw < .7) return R[4]; if (r > 1.9) return R[3];
+        let c = R[hh(ti, course, sd + 312) < .25 ? 0 : r < .8 ? 1 : 2]; if (t > .8 && hh(ti, course, sd + 313) < (t - .8)*2) c = tintc(c, 96, 118, 66, .4); return c; }
+      case 'tarpaper': { /* black tar paper in strips down the slope, nailed under laths; a torn corner, a patch of canvas */
+        const pw = 8, pu = ((s % pw) + pw) % pw; if (t > .97) return R[4]; if (pu < 1.2) return R[0];
+        if (hh(Math.floor(s/pw), Math.floor(q/14), sd + 314) < .04) return MAT_RAMP_CV[1]; return R[hh(s | 0, q | 0, sd + 315) < .15 ? 1 : 2]; }
       case 'guildslate': { /* the guild's slates: long courses, the joints staggered, a few odd ones; worn: some slipped,
            mismatched patches and moss along the lower courses (iq-m5-036) */
         const course = Math.floor(q/4), r = q % 4, off = (course & 1)*5, ti = Math.floor((s + off)/10), n = hh(ti, course, sd);
@@ -1090,13 +1218,13 @@ export function paint(sp){
   // ---------------- chimneys: on the ridge, stone or brick, a dark mouth (smoke rises from it)
   const nCh = RAISE || sp.roof === 'pyramid' ? 0 : sp.chim || 0;
   for (let k = 0; k < nCh; k++){ const along = sp.ridge === 'x' || (sp.roof === 'hip' && w >= h), len = along ? w : h, p = len*(nCh === 1 ? (hh(sd, 3, 0) < .5 ? .3 : .7) : (k + .5)/nCh), cs = sp.big ? .9 : sp.bigChim ? .8 : .55;
-    const cx = along ? p : w/2 + (sp.roof === 'hip' ? 0 : -.6), cy = along ? h/2 - .6 : p; if (MS && inMass(cx, cy)) continue; const ZZ0 = 0, z1 = Zr + (sp.big || sp.bigChim ? 12 : 8) + (CIN ? (sp.hot ? 10 : 4) : 0), mat = sp.kind === 'tent' ? 'darkstone' : CIN && sp.hot ? 'sootbrick' : sp.wall === 'logs' || sp.wall === 'planks' || sp.wall === 'wattle' ? (CIN ? 'darkstone' : 'stone') : sp.wall === 'darkstone' ? 'darkstone' : sp.wall === 'greystone' ? 'greystone' : 'brick';
+    const cx = along ? p : w/2 + (sp.roof === 'hip' ? 0 : -.6), cy = along ? h/2 - .6 : p; if (MS && inMass(cx, cy)) continue; const ZZ0 = 0, z1 = Zr + (sp.big || sp.bigChim ? 12 : 8) + (CIN ? (sp.hot ? 10 : 4) : 0), mat = sp.sparse ? (MAT.fellstone ? 'fellstone' : 'stone') : sp.kind === 'tent' ? 'darkstone' : CIN && sp.hot ? 'sootbrick' : sp.wall === 'logs' || sp.wall === 'planks' || sp.wall === 'wattle' ? (CIN ? 'darkstone' : 'stone') : sp.wall === 'darkstone' ? 'darkstone' : sp.wall === 'greystone' ? 'greystone' : 'brick';
     box(cx - cs/2, cy - cs/2, cx + cs/2, cy + cs/2, hz - 4, z1, mat, {topFn: (x, y) => (Math.abs(x - cx) < cs*.3 && Math.abs(y - cy) < cs*.3) ? col('#141018') : ramp(MAT.darkstone, 1)[1]});
     if (sp.guild){ const o = .07; box(cx - cs/2 - o, cy - cs/2 - o, cx + cs/2 + o, cy + cs/2 + o, z1 - 3, z1 - 1, sp.wall, {topFn: (x, y) => (Math.abs(x - cx) < cs*.3 && Math.abs(y - cy) < cs*.3) ? col('#141018') : ramp(MAT[sp.wall], 1.05)[1]});      // its cap stone
-      for (const dx of cs > .7 ? [-.18, .18] : [0]){ const px = cx + dx; box(px - .08, cy - .08, px + .08, cy + .08, z1 - 1, z1 + 3, 'brick', {topFn: () => col('#141018')}); } }      // and its pots
+      if (!sp.sparse) for (const dx of cs > .7 ? [-.18, .18] : [0]){ const px = cx + dx; box(px - .08, cy - .08, px + .08, cy + .08, z1 - 1, z1 + 3, 'brick', {topFn: () => col('#141018')}); } }      // and its pots
     if (CIN){ const o = .06; box(cx - cs/2 - o, cy - cs/2 - o, cx + cs/2 + o, cy + cs/2 + o, z1 - 2.5, z1, 'iron', {topFn: (x, y) => (Math.abs(x - cx) < cs*.3 && Math.abs(y - cy) < cs*.3) ? col('#141018') : ramp(MAT.iron, 1)[1]});      // (iq-m5-085: an iron band round its crown; a forge's stack in brick, taller)
       if (sp.hot) box(cx - cs/2 - o, cy - cs/2 - o, cx + cs/2 + o, cy + cs/2 + o, z1 - 12, z1 - 10.5, 'iron', {open: 1}); }
-    const [tx, ty] = P(cx, cy, z1 + (sp.guild ? 3 : 0)); chim.push([Math.round(tx), Math.round(ty), CIN ? (sp.hot ? 1 : 4) : sp.soot || sp.big ? 1 : sp.steam ? 2 : sp.hearth ? 3 : sp.style === 'stilt' ? 5 : sp.style === 'hold' ? 6 : 0]); }      // 5: the fen's peat, 6: the north's pine (iq-m5-086)      // 3: a hearth that is always lit (its smoke always rises); 4: a coal fire's brown-grey smoke (iq-m5-085)
+    const [tx, ty] = P(cx, cy, z1 + (sp.guild ? 3 : 0)); chim.push([Math.round(tx), Math.round(ty), CIN ? (sp.hot ? 1 : 4) : sp.soot || sp.big ? 1 : sp.steam ? 2 : sp.hearth ? 3 : sp.style === 'stilt' ? 5 : sp.style === 'hold' || sp.sparse ? 6 : 0]); }      // 5: the fen's peat, 6: the north's pine (iq-m5-086)      // 3: a hearth that is always lit (its smoke always rises); 4: a coal fire's brown-grey smoke (iq-m5-085)
   if (sp.vent && !RAISE){ /* the infirmary's baths: a squat vent on the ridge, steam rising from it */
     const along = sp.ridge === 'x' || (sp.roof === 'hip' && w >= h), len = along ? w : h, p = len*(hh(sd, 3, 0) < .5 ? .72 : .28), cx = along ? p : w/2, cy = along ? h/2 : p, cs = .5, z1 = Zr + 2;
     box(cx - cs/2, cy - cs/2, cx + cs/2, cy + cs/2, hz - 4, z1, sp.wall, {topFn: (x, y) => (Math.abs(x - cx) < cs*.3 && Math.abs(y - cy) < cs*.3) ? col('#141018') : ramp(MAT[sp.wall], 1)[1]});
@@ -1265,7 +1393,7 @@ export function paint(sp){
     // windows: on every storey of both seen faces, a tile and a half apart, never over a door
     const LAN = sp.svc === 'temple' || sp.lancet, wwd = LAN ? .5 : .38, SHs = sp.guild ? (hz - 4)/sp.storeys : SH, gal = [], bays = [];
     for (const [side, len, plane0] of MAINOFF ? [] : [['A', w, h], ['B', h, w]]){ let plane = plane0;
-      const step = LAN ? 2.2 : len >= 8 ? 1.7 : 1.5, n = Math.max(1, Math.floor((len - .8)/step)), s0 = (len - (n - 1)*step)/2;
+      const step = (LAN ? 2.2 : len >= 8 ? 1.7 : 1.5)*(sp.sparse || 1), n = Math.max(1, Math.floor((len - .8)/step)), s0 = (len - (n - 1)*step)/2;
       for (let s = 0; s < (LAN ? 1 : sp.storeys); s++) for (let k = 0; k < n; k++){ const at = s0 + k*step;
         if (LAN){ if (sp.doors.some(d => d.side === side && Math.abs(d.at - at) < 1.3)) continue; if (RAISE){ if (zt > 14) hole(side, at, 10, .5, Math.min(Math.min(36, hz - 18), zt - 11), plane); continue; }
           win(side, at, 10, .5, Math.min(36, hz - 18), plane, true); gal.push([side, at]); continue; }
@@ -1273,7 +1401,7 @@ export function paint(sp){
         if (sp.tower && sp.tower !== 'bell' && side === 'A' && at < 3.6 && sp.tower === 'spire') continue;
         if ((sp.svc === 'stables' || sp.stalls) && s === 0 && side === 'A') continue;
         if (sp.arcade && s === 0) continue;
-        const W3 = sp.win, wz = W3 && W3[2] ? W3[2] + s*SHs : Math.round(s*SHs) + (s === 0 ? 9 : 10), wd2 = W3 ? W3[0] : wwd, wh = W3 ? W3[1] : s === 0 ? 10 : 11; plane = jp(side, wz, plane0);
+        const W3 = sp.win, wz = W3 && W3[2] ? W3[2] + s*SHs : Math.round(s*SHs) + (s === 0 ? 9 : 10), wd2 = W3 ? W3[0] : sp.sparse ? .3 : wwd, wh = W3 ? W3[1] : sp.sparse ? 8 : s === 0 ? 10 : 11; plane = jp(side, wz, plane0);
         if (RAISE){ if (wz < zt - 3) hole(side, at, wz, wd2, Math.min(wh, zt - wz - 1), plane); continue; }
         if (sp.guild && !W3){ gwin(side, at, s, wz, plane); if (s === 0) bays.push([side, at]); continue; }
         if (CIN && sp.furn && s === 0 && sp.furn.side === side && Math.abs(sp.furn.at - at) < 1.1) continue;      // never over the furnace mouth
@@ -1600,7 +1728,7 @@ export function paint(sp){
     if (ST === 4){ slates(pick(0)); slates(pick(2)); frame(pick(4)); } }
 
   // ---------------- snow on the eaves: icicles
-  if (sp.snow && sp.kind !== 'tent' && !BURN){ const Ic = ramp(['#ffffff', '#d4e2f4', '#a8bcd8'], 1);
+  if (sp.snow && sp.kind !== 'tent' && !BURN && !winterOf(sp)){ const Ic = ramp(['#ffffff', '#d4e2f4', '#a8bcd8'], 1);
     if (sp.ridge === 'x' || sp.roof === 'hip') face([[-ox, h + oh, Ze], [w + ox, h + oh, Ze], [w + ox, h + oh, Ze - 7], [-ox, h + oh, Ze - 7]], (x, y, z) => { const u = Math.floor(x*16), l = 2 + Math.floor(hh(u, 1, sd)*6); return Ze - z <= l && hh(u, 2, sd) < .5 ? Ic[Ze - z > l - 1.5 ? 2 : 1] : 0; }, .05);
     if (sp.ridge === 'y' || sp.roof === 'hip') face([[w + oh, h + ox, Ze], [w + oh, -ox, Ze], [w + oh, -ox, Ze - 7], [w + oh, h + ox, Ze - 7]], (x, y, z) => { const u = Math.floor(y*16), l = 2 + Math.floor(hh(u, 3, sd)*6); return Ze - z <= l && hh(u, 4, sd) < .5 ? Ic[Ze - z > l - 1.5 ? 2 : 1] : 0; }, .05); }
 
@@ -1612,6 +1740,7 @@ export function paint(sp){
   if (BURN){ burn = burnWalls(); scar = scarOf(sp, BURN, MAT[rmat] || MAT.tile); for (const wv of wins) wv.lit = false; if (BURN.lv > 1){ chim.length = 0; ridges.length = 0; } }
   else if (sp.cond){ aged(buf, tb, CW, sp.cond, sd); if (sp.cond === 'ruined'){ for (const wv of wins) wv.lit = false; chim.length = 0; } }      // (a fallen-in roof has no hearth under it: no smoke, iq-m5-062)
   if (sp.season) seasoned(buf, tb, CW, sp.season, sd, sp.roofMat);
+  { const W = winterOf(sp); if (W && !BURN && sp.cond !== 'ruined' && !RAISE) snowLying(buf, tb, zb, CW, CH, W, sd, chim.length > 0, sp.kind === 'tent'); }
 
   /* a burned building's walls, after everything is painted (iq-m5-035): soot rising from the windows and doors the fire
      came out of, in two or three soft-edged bands; the timbers charred, a wooden house's planks burned black above a
@@ -1700,6 +1829,16 @@ export function paint(sp){
     if (sp.cupola && !RAISE) tower(w/2 - .7, h/2 - .7, w/2 + .7, h/2 + .7, Zr + 17, 12); }
   return {cv, ox: OX, oy: OY, cw: CW, ch: CH, strips, glass, hot, furn: FURN, winRects, chim, ridges: rid, px: CW*CH + (scar ? scar.cv.width*scar.cv.height : 0), w, h, hz, rise, burn, scar, sv};
 }
+
+/* a round dwelling (the herders' yurts and lavvus, M6.7): its solids from view/northprops.js, painted by the props'
+   ray-caster (true round walls and cones, lit, outlined, its own shadow), handed back in a building's shape */
+function paintRound(sp){
+  const W = winterOf(sp), md = NORTH_BUILD.tentHouse({w: sp.w, h: sp.h, kind: sp.dwell, look: sp.look, chief: sp.chief, seed: sp.seed, snow: !!W && W.q >= 2});
+  const B = paintModel(md), R = Math.min(sp.w, sp.h)/2 - .2, cx = sp.w/2, cy = sp.h/2, hz = 18, ring = [];
+  for (let k = 0; k < 8; k++){ const a = k/8*Math.PI*2; ring.push([cx + Math.cos(a)*R, cy + Math.sin(a)*R]); }
+  const sv = [ring.map(([x, y]) => [x, y, 0]).concat(ring.map(([x, y]) => [x, y, hz]), [[cx, cy, B.hz || 40]])];
+  const foot = []; for (let k = 0; k < 16; k++){ const a = k/16*Math.PI*2; foot.push([cx + Math.cos(a)*(R + .15), cy + Math.sin(a)*(R + .15)]); }
+  return Object.assign(B, {foot, furn: [], hot: [], ridges: [], w: sp.w, h: sp.h, hz, rise: Math.max(4, (B.hz || 40) - hz), burn: null, scar: null, sv, sh: null}); }
 
 /* ------------------------------------------------------------------ fire damage (iq-m5-035) */
 /* soot: a colour darkened by k towards a warm black */
@@ -1797,10 +1936,109 @@ function aged(buf, tb, CW, cond, sd){
 function seasoned(buf, tb, CW, season, sd, roofMat){
   if (season === 'summer' || roofMat === 'snow') return;
   for (let i = 0; i < buf.length; i++){ const c = buf[i]; if (!c || tb[i] !== 2) continue; const x = i % CW, y = (i / CW) | 0; let r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255; const l = r*.3 + g*.59 + b*.11;
-    if (season === 'winter'){ const n = vnoise(x, y*1.4, 22, sd + 21) + vnoise(x, y, 6, sd + 23)*.1; if (n > .14){ const k = .8 + l/255*.28; r = 232*k; g = 238*k; b = 250*k; } else { r *= .78; g *= .8; b *= .88; } }      // a blanket of snow, the courses showing faintly through it
+    if (season.startsWith('winter')) continue;      // (the snow itself is laid by snowLying, iq-m5-352)
     else if (season === 'autumn'){ r = r*.82 + l*.08; g = g*.8 + l*.08; b = b*.84 + l*.1; }
     else if (season === 'spring' && roofMat === 'thatch' && vnoise(x, y, 3, sd + 22) < .2){ r = r*.7; g = g*.95; b = b*.6; }
     buf[i] = pack(r, g, b); } }
+
+/* ------------------------------------------------------------------ snow lying on a building (M6.7, iq-m5-352; the
+   user, 29 Nov: "for snow on buildings it has to look real not just the roof shaded or washed white"). Before, a winter
+   roof was one flat white-grey wash with the roof's own colour showing in dark blotches. Now, after everything else
+   is painted, in the building's own canvas (so the scene's light, the lamps and the windows still fall on it):
+     - the cap has thickness: a crisp lit ridge line, a rounded lit front edge along the eaves that overhangs them by a
+       pixel or two (more where the wind has piled a cornice), its underside in blue shade on the wall below
+     - it lies unevenly: soft drifts across each plane, deeper by the eaves and banked on the windward (west) side of
+       chimneys and walls rising through the roof, thinner on the sun-facing planes where the roof's own covering shows
+       through in irregular patches and streaks, never in round blotches; melted round a warm chimney, the roofing dark
+       and wet at the melt edge
+     - icicles of varied length under the eaves, more on a lived-in house (a lit hearth); snow on the sills, lintels,
+       porch tops and ledges that jut from the walls
+     - each plane shaded by its own light (the lit slope near white, the far one cool blue), a faint sparkle by day
+   How deep by the calendar's month and the country (view/snowlie.js snowBase): a dusting at a long winter's turn, deep
+   in Deepwinter, patchy and wet at the thaw (winterOf, seasonTag). View only. */
+import { snowBase } from './snowlie.js';
+import { SEASON, viewSeason } from '../world/rules.js';
+const NORTH_SNOW = new Set(['fells', 'rimefields', 'hoarfast', 'skerry', 'frostspine']);      // (the long winters: the Shatter's and the Deepweald's come with the lowland's, a month or two)
+/* the season a building is painted in, with its snow: 'winter<q>' (q 1 a dusting to 4 deep) and 't' at the thaw */
+export function seasonTag(season, region, month){ if (season !== 'winter') return season;
+  const m = (((month ?? SEASON.month) | 0) % 12 + 12) % 12, reg = region || SEASON.region || 'vellmarch', lv = snowBase(m, reg);
+  let q = lv <= 0 ? 1 : lv < .3 ? 2 : lv < .6 ? 3 : 4; const was = viewSeason((m + 11) % 12, reg) === 'winter', next = viewSeason((m + 1) % 12, reg) === 'winter';
+  if (!was && NORTH_SNOW.has(reg)) q = Math.min(q, 1);      // (a long winter's first month: a dusting)
+  return 'winter' + q + (!next ? 't' : ''); }
+/* {q, thaw} for a building's spec, or null: its season's tag, or a place's own lying snow (Hrimgard's, sp.snow) */
+export function winterOf(sp){ const s = sp.season; if (s && s.startsWith('winter')){ const q = +s[6] || 3; return {q, thaw: s.endsWith('t')}; }
+  return sp.snow || sp.roofMat === 'snow' ? {q: 4, thaw: false} : null; }
+const SNOWR = ['#ffffff', '#f1f5fb', '#dfe7f3', '#c4d1e6', '#9eb0cf', '#7c8eb4'].map(h => col(h));
+const ICE = [col('#f4faff'), col('#cfe0f2'), col('#9fb8d6')], BAYER = [0, .5, .75, .25];
+export const SNOW_LOG = {n: 0}, SNOW_PAL = () => SNOWR.slice();
+function snowLying(buf, tb, zb, CW, CH, W, sd, warm, tent){
+  const N = CW*CH, q = W.q, thaw = W.thaw; let roofN = 0;
+  for (let i = 0; i < N; i++) if (tb[i] === 2 && buf[i]) roofN++;
+  if (!roofN) return; SNOW_LOG.n++;
+  if (SNOW_LOG.flat){ for (let i = 0; i < N; i++) if (tb[i] === 2 && buf[i]) buf[i] = SNOWR[2]; return; }      // (the check's canary: the old flat wash)
+  const isR = i => tb[i] === 2 && buf[i] !== 0, lum = c => (c & 255)*.3 + ((c >> 8) & 255)*.59 + ((c >> 16) & 255)*.11;
+  const L0 = new Float32Array(N); for (let i = 0; i < N; i++) if (isR(i)) L0[i] = lum(buf[i]);
+  /* each plane's own light: the roof's luminance blurred wide (its tiles, slates and old blotches smoothed away) */
+  const LB = new Float32Array(N), M = new Uint8Array(N); for (let i = 0; i < N; i++) M[i] = isR(i) ? 1 : 0;
+  { const r = 4, IS = new Float64Array((CW + 1)*(CH + 1)), IC = new Float64Array((CW + 1)*(CH + 1));
+    for (let y = 0; y < CH; y++){ let a = 0, b = 0; for (let x = 0; x < CW; x++){ const i = y*CW + x; a += L0[i]; b += M[i]; const k = (y + 1)*(CW + 1) + x + 1; IS[k] = IS[k - CW - 1] + a; IC[k] = IC[k - CW - 1] + b; } }
+    for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++){ const i = y*CW + x; if (!M[i]) continue; const x0 = Math.max(0, x - r), x1 = Math.min(CW, x + r + 1), y0 = Math.max(0, y - r), y1 = Math.min(CH, y + r + 1);
+      const A = (p, X, Y) => p[Y*(CW + 1) + X], c = A(IC, x1, y1) - A(IC, x0, y1) - A(IC, x1, y0) + A(IC, x0, y0); LB[i] = (A(IS, x1, y1) - A(IS, x0, y1) - A(IS, x1, y0) + A(IS, x0, y0))/Math.max(1, c); } }
+  let mu = 0; for (let i = 0; i < N; i++) if (M[i]) mu += LB[i]; mu /= roofN; let sp2 = 0; for (let i = 0; i < N; i++) if (M[i]) sp2 += (LB[i] - mu)**2; const sdv = Math.max(10, Math.sqrt(sp2/roofN));
+  /* how far each roof pixel is from the roof's edge below (the eave), above (the ridge or the top), to the left and right */
+  const dn = new Uint8Array(N), up = new Uint8Array(N), lf = new Uint8Array(N), rt = new Uint8Array(N);
+  for (let x = 0; x < CW; x++){ let d = 0; for (let y = CH - 1; y >= 0; y--){ const i = y*CW + x; d = M[i] ? Math.min(250, d + 1) : 0; dn[i] = d; } d = 0; for (let y = 0; y < CH; y++){ const i = y*CW + x; d = M[i] ? Math.min(250, d + 1) : 0; up[i] = d; } }
+  for (let y = 0; y < CH; y++){ let d = 0; for (let x = 0; x < CW; x++){ const i = y*CW + x; d = M[i] ? Math.min(250, d + 1) : 0; lf[i] = d; } d = 0; for (let x = CW - 1; x >= 0; x--){ const i = y*CW + x; d = M[i] ? Math.min(250, d + 1) : 0; rt[i] = d; } }
+  /* the chimneys and the walls that rise through the roof: snow drifts on their windward (west, left) side, melts on
+     the lee side of a warm chimney */
+  const obst = []; { const seen = new Uint8Array(N);
+    for (let i = 0; i < N; i++) if (tb[i] === 4 && !seen[i]){ let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1; const st = [i]; seen[i] = 1;
+      while (st.length){ const j = st.pop(), x = j % CW, y = (j/CW) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        for (const k of [j - 1, j + 1, j - CW, j + CW]) if (k >= 0 && k < N && !seen[k] && tb[k] === 4){ seen[k] = 1; st.push(k); } }
+      obst.push({x0, x1, y0, y1}); } }
+  const thr = [0, 0, .28, .14, .05][q] + (thaw ? .16 : 0), out = new Uint32Array(buf);
+  for (let i = 0; i < N; i++){ if (!M[i]) continue; const x = i % CW, y = (i/CW) | 0;
+    const k = Math.max(-1, Math.min(1, (LB[i] - mu)/(1.6*sdv))), ridge = up[i] === 1, eave = dn[i];
+    let cover = vnoise(x*.8, y*1.7, 38, sd + 301)*.75 + vnoise(x*.9, y*1.5, 12, sd + 302)*.17 + vnoise(x, y*1.5, 4, sd + 303)*.08;      // where it lies thick or thin: broad, longer along the courses than up the slope (never small blotches)
+    cover += Math.min(.22, .5/Math.max(1, eave)) - Math.max(0, k)*(thaw ? .22 : .12);      // deeper at the eaves, thinner on the sun's side
+    let drift = 0, melt = 0;
+    for (const o of obst){ if (y > o.y1 + 4 || y < o.y0 - 2) continue;
+      if (x < o.x0 && o.x0 - x <= 4) drift = Math.max(drift, 1 - (o.x0 - x)/5);
+      if (warm && x >= o.x0 - 1 && x <= o.x1 + 3 && y >= o.y1 - 1 && y <= o.y1 + 3 + (q < 3 ? 1 : 0)) melt = Math.max(melt, 1 - Math.max(0, x - o.x1)/4); }
+    if (!drift){ for (let d = 1; d <= 3; d++){ const j = i + d; if (x + d < CW && tb[j] === 1 && zb[j] > zb[i] + .02){ drift = 1 - d/4; break; } } }      // a wall rising through the roof to the east: banked against it
+    cover += drift*.6;
+    const bare = !ridge && eave > 2 && (melt > .3 || (q >= 2 && cover < thr));
+    if (bare){      /* the roof's own covering showing, wet and darker; streaks of snow left in its courses; the melt's wet edge */
+      const c = buf[i], wet = melt > .3 ? .62 : thaw ? .74 : .84, streak = !melt && (y + (x >> 1)) % 4 === 0 && hh(x >> 2, y, sd + 305) < .55;
+      if (streak && q >= 2) { out[i] = SNOWR[3]; continue; }
+      const rim = !melt && cover > thr - .06, r0 = (c & 255)*wet, g0 = ((c >> 8) & 255)*wet, b0 = ((c >> 16) & 255)*(wet + .06), S2 = SNOWR[thaw ? 3 : 2], f = rim ? (hh(x, y, sd + 323) < .5 ? .7 : .45) : 0;      // the thin rim where it gives out: slushy, the covering through it
+      out[i] = pack(r0*(1 - f) + (S2 & 255)*f, g0*(1 - f) + ((S2 >> 8) & 255)*f, b0*(1 - f) + ((S2 >> 16) & 255)*f); continue; }
+    if (q === 1 && !ridge && eave > 1){      /* a dusting: the covering through it, the snow caught in its courses and on the high places */
+      const c = buf[i], f = hh(x, y, sd + 307) < .2 + cover*.3 ? .78 : .38, s = SNOWR[k > .2 ? 1 : 2];
+      out[i] = pack((c & 255)*(1 - f) + (s & 255)*f, ((c >> 8) & 255)*(1 - f) + ((s >> 8) & 255)*f, ((c >> 16) & 255)*(1 - f) + ((s >> 16) & 255)*f); continue; }
+    /* the plane's own light (the lit slope near white, the far one blue-grey), then broad soft swells of drift across
+       it, laid on the snow's ramp with a 2x2 ordered dither where one tone gives way to the next (never blobs) */
+    let v = 1.1 - k*1.7 + (vnoise(x*.7, y*1.5, 16, sd + 309) - .5)*1.35 + (vnoise(x, y*1.3, 6, sd + 319) - .5)*.4 - drift*.5 + (thaw && cover < thr + .1 ? .9 : 0);
+    if (eave <= 3 && eave >= 2) v -= .5; else if (eave === 1) v += 1.1;      // the rounded front edge: lit along its top, rolling under
+    if (ridge) v -= .9;      // the crisp ridge
+    if ((lf[i] === 1 || rt[i] === 1) && eave > 1) v -= .45;      // the lip along a verge
+    let t = Math.floor(v + BAYER[(y & 1)*2 + (x & 1)]); t = Math.max(0, Math.min(5, t));
+    if (t <= 1 && !thaw && hh(x, y, sd + 311) < .01) t = 0;      // a faint sparkle
+    out[i] = SNOWR[t]; }
+  /* over the eaves: the cap rolling over by a pixel or two (a cornice where the wind piled it), its underside in blue
+     shade on the wall below, icicles hanging from it */
+  if (q >= 2) for (let x = 0; x < CW; x++) for (let y = 1; y < CH - 1; y++){ const i = y*CW + x; if (!M[i - CW] || M[i]) continue;
+    const a = i - CW, run = up[a]; if (run < 3) continue;      // (the foot of a slope, not the foot of a sliver)
+    if (out[a] !== SNOWR[0] && out[a] !== SNOWR[1] && out[a] !== SNOWR[2] && out[a] !== SNOWR[3] && out[a] !== SNOWR[4] && out[a] !== SNOWR[5]) continue;      // (bare there)
+    const over = (thaw ? 0 : 1) + (q >= 3 && vnoise(x, 0, 6, sd + 313) > .62 ? 1 : 0);      // the cornice
+    let yy = y; for (let o = 0; o < over && yy < CH; o++, yy++){ const j = yy*CW + x; out[j] = SNOWR[o === over - 1 ? 3 : 2]; tb[j] = 2; zb[j] = Math.max(zb[j], zb[a]); }
+    const sh = yy*CW + x; if (yy < CH && out[sh] && tb[sh] === 1){ const c = out[sh]; out[sh] = pack((c & 255)*.62, ((c >> 8) & 255)*.68, ((c >> 16) & 255)*.82 + 18); }      // the cap's shadow under it
+    if (!tent && hh(x, y, sd + 315) < (warm ? .3 : .14) + (thaw ? .15 : 0)){ const len = 1 + Math.floor(hh(x, y, sd + 317)*(warm ? 6 : 3.5));      // icicles, longer under a warm roof
+      for (let d = 0; d < len && yy + d < CH; d++){ const j = (yy + d)*CW + x; out[j] = ICE[d === len - 1 ? 2 : d ? 1 : 0]; if (!buf[j]){ tb[j] = 2; zb[j] = zb[a]; } } } }
+  /* the ledges that jut from the walls (sills, lintels, a porch's top, a string course): a line of snow on top */
+  if (q >= 2 && !thaw) for (let i = CW; i < N; i++){ if (tb[i] !== 1 || !buf[i]) continue; const a = i - CW; if (tb[a] === 2 || !buf[a] || tb[a] === 3) continue;
+    if (zb[i] - zb[a] > .1 && zb[i] - zb[a] < 3) out[i] = SNOWR[(i % CW + ((i/CW) | 0)) % 5 ? 1 : 2]; }
+  buf.set(out); }
 
 /* the night layer: the lit windows' glass, warm */
 export function nightLayer(B){
@@ -1837,7 +2075,7 @@ export const paintedStats = () => ({n: CACHE.size, px: PX, budget: BUDGET});
 let SID = 0;
 export function shadeOf(B){ if (B._shade !== undefined) return B._shade; B._shade = null; if (!B.sv || typeof document === 'undefined') return null;
   const k = 2, gp = ([x, y, z]) => { const gx = x + z*SUN.x, gy = y + z*SUN.y; return [(gx - gy)*TW, (gx + gy)*TH]; };
-  const hulls = B.sv.map(v => hull(v.map(gp))), w = B.w, h = B.h, e = .2, foot = [[-e, -e], [w + e, -e], [w + e, h + e], [-e, h + e]].map(([x, y]) => gp([x, y, 0]));
+  const hulls = B.sv.map(v => hull(v.map(gp))), w = B.w, h = B.h, e = .2, foot = (B.foot || [[-e, -e], [w + e, -e], [w + e, h + e], [-e, h + e]]).map(([x, y]) => gp([x, y, 0]));      /* (a round tent's own round foot, iq-m5-352) */
   let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9; for (const H of hulls.concat([foot])) for (const [x, y] of H){ if (x < X0) X0 = x; if (y < Y0) Y0 = y; if (x > X1) X1 = x; if (y > Y1) Y1 = y; }
   const pad = 8; X0 = Math.floor(X0) - pad; Y0 = Math.floor(Y0) - pad; X1 = Math.ceil(X1) + pad; Y1 = Math.ceil(Y1) + pad;
   const fw = Math.ceil((X1 - X0)/k), fh = Math.ceil((Y1 - Y0)/k), sun = new Float32Array(fw*fh), ao = new Float32Array(fw*fh), at = H => H.map(([x, y]) => [(x - X0)/k, (y - Y0)/k]);

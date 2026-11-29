@@ -56,10 +56,14 @@ export const PAL = {
   ash: ['#2e2a28', '#45403b', '#5e5750', '#7a7166'], trunk: ['#3a2416', '#5a3a22'],
   roofs: {red: ['#5a2420', '#7e3328', '#a04634', '#c06046'], brown: ['#4a3022', '#6a442c', '#8a5a3a', '#a8744c'], slate: ['#2e3040', '#424660', '#5a607e', '#7a809c'],
     straw: ['#7a6230', '#a0843e', '#c4a652', '#dcc46c'], green: ['#2e4a2a', '#3e6436', '#527e44', '#6c9a56'], dark: ['#242126', '#36313a', '#4a454e', '#5e5862'],
-    turf: ['#3e5a2a', '#527236', '#6a8c44', '#e8eef6'], blue: ['#2a3a5a', '#3a5078', '#4e6896', '#6a86b4']},
+    turf: ['#3e5a2a', '#527236', '#6a8c44', '#e8eef6'], blue: ['#2a3a5a', '#3a5078', '#4e6896', '#6a86b4'],
+    felt: ['#6e624e', '#94866c', '#b8a888', '#d4c6a6'], shingle: ['#4a4640', '#666058', '#847c72', '#a29a8e']},
   walls: {white: ['#a89a84', '#cfc3aa', '#e8dec8'], timber: ['#8a7a5e', '#b8a88a', '#d8cbae'], stone: ['#5e5864', '#7e7884', '#a09aa6'], dark: ['#3c3839', '#544f4e', '#6c6662'],      // (the Cinder Reach's sooty basalt, as its towns are built: view/buildart.js darkstone, iq-m5-085)
     wood: ['#5a3c24', '#7a5432', '#9a6e44'], sand: ['#9a8a62', '#bca878', '#d8c696'],
-    grey: ['#4e4d56', '#6a6972', '#878590']}      // the guild's own grey stone (its seat, iq-m5-036)
+    grey: ['#4e4d56', '#6a6972', '#878590'],      // the guild's own grey stone (its seat, iq-m5-036)
+    // the north's (M6.7, iq-m5-352): fell boulders, felt, ox-blood weatherboard, raw planks, red sandstone, turf walls, tar
+    fell: ['#6c685f', '#8a867c', '#a6a296'], felt: ['#82745c', '#a49476', '#c0b294'], oxblood: ['#6e3424', '#8c442e', '#a8543a'], raw: ['#987a50', '#b89866', '#d0b27c'],
+    redst: ['#7e4430', '#9e583e', '#bc6e50'], sod: ['#3e4628', '#566038', '#6e7a4a'], tar: ['#2a1e18', '#3a2a22', '#4e3a2e']}
 };
 
 /* ---------------------------------------------------------------- nature */
@@ -349,9 +353,11 @@ function roofSnow(g, planes, ridge, lv, v, eave){
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++){ if (!inPoly(P, x + .5, y + .5)) continue;
       const d = Math.abs((x + .5 - r1)*(s2 - s1) - (y + .5 - s1)*(r2 - r1))/rl/far, hsh = ((Math.imul(x*73856093 ^ y*19349663 ^ v*83492791, 2654435761) >>> 0) % 1000)/1000, course = (Math.round(d*far) % 3) === 2;
       const on = lv >= 3 ? true : d < .38 + hsh*.22 || (d < .8 && hsh < .3 - d*.25);
-      if (!on) continue; const k = lit ? (lv >= 3 && course ? 2 : 3) : (lv >= 3 && course ? 0 : 1); px(g, x, y, PAL.snow[course && lv < 3 ? Math.max(0, k - 1) : k]); } }
+      if (!on) continue; let k = lit ? (lv >= 3 && course ? 2 : 3) : (lv >= 3 && course ? 0 : 1);
+      if (lv >= 3){ const sw = ((Math.imul((x >> 2)*73856093 ^ (y >> 1)*19349663 ^ v*83492791, 2654435761) >>> 0) % 1000)/1000; if (d < .14) k = lit ? 3 : 2; else if (sw < .22 && (x + y) % 2 === 0) k = Math.max(0, k - 1); }      /* (iq-m5-352: the crisp ridge; soft swells of drift dithered across the plane) */
+      px(g, x, y, PAL.snow[course && lv < 3 ? Math.max(0, k - 1) : k]); } }
   if (lv >= 3 && eave){ const [[a1, b1], [a2, b2]] = eave, n = Math.max(1, Math.round(Math.abs(a2 - a1)));
-    for (let i = 0; i <= n; i++){ const x = Math.round(a1 + (a2 - a1)*i/n), y = Math.round(b1 + (b2 - b1)*i/n); px(g, x, y, PAL.snow[2]); if (((x*31 + v*7) % 5) === 0) px(g, x, y + 1, PAL.snow[1]); } }
+    for (let i = 0; i <= n; i++){ const x = Math.round(a1 + (a2 - a1)*i/n), y = Math.round(b1 + (b2 - b1)*i/n); px(g, x, y, PAL.snow[3]); px(g, x, y + 1, PAL.snow[1]); const ic = (x*31 + v*7) % 7; if (ic < 2) px(g, x, y + 2, '#cfe0f2'); if (ic === 0) px(g, x, y + 3, '#9fb8d6'); } }      /* (iq-m5-352: the cap's lit lip over the eave, its shade under it, icicles hanging) */
 }
 export function house(w, d, hw, rh, style, v){
   const key = `H${w}|${d}|${hw}|${rh}|${style.wall}|${style.roof}|${style.timber ? 1 : 0}|${style.chimney ? 1 : 0}|${style.stilts || 0}|${style.snow === true ? 1 : style.snow || 0}|${style.hip ? 1 : 0}|${style.tone || 0}|${style.wt || 0}|${style.lean || 0}|${style.porch ? 1 : 0}|${v}`;
@@ -504,7 +510,7 @@ export function span(len, ux, uy, kind, mat, wet, piers){
   const key = `SP${len}|${ux}|${uy}|${kind}|${mat}|${wet}|${piers}`;
   return memo(key, () => {
     const D = REALM_SCALE.bridge.deck, hD = D/2, Z = kind === 'causeway' ? 2 : mat === 'stone' ? 4 : 3, BK = 3, nx = -uy, ny = ux, sv = nx + ny >= 0 ? 1 : -1;
-    const zt = t => Z*Math.max(0, Math.min(1, Math.min(t, len - t)/BK)), [t0, t1] = wet;
+    const zt = mat === 'rope' ? t => Z + 1 - Math.sin(Math.PI*Math.max(0, Math.min(len, t))/len)*Math.min(3, len*.12) : t => Z*Math.max(0, Math.min(1, Math.min(t, len - t)/BK)), [t0, t1] = wet;      /* (a rope bridge sags between its ends, iq-m5-352) */
     // the canvas: the span's screen box with room for its rails and its shadow
     const pts = []; for (const t of [0, len]) for (const sd of [-hD - 1, hD + 1]) for (const z of [-1, Z + 4]) pts.push([ux*t + nx*sd - (uy*t + ny*sd), (ux*t + nx*sd + uy*t + ny*sd)/2 - z]);
     const minX = Math.min(...pts.map(p => p[0])) - 3, maxX = Math.max(...pts.map(p => p[0])) + Z + 4, minY = Math.min(...pts.map(p => p[1])) - 3, maxY = Math.max(...pts.map(p => p[1])) + Z*1.4 + 3;
@@ -515,7 +521,7 @@ export function span(len, ux, uy, kind, mat, wet, piers){
     const ts = []; for (let t = 0; t <= len + 1e-6; t += .3) ts.push(Math.min(len, t)); if (ts[ts.length - 1] < len) ts.push(len);
     const deckPoly = z0 => [...ts.map(t => at(t, -hD, zt(t) + z0)), ...ts.slice().reverse().map(t => at(t, hD, zt(t) + z0))];
     // the trestles (timber) stand in the water under the deck: the far posts first
-    const posts = kind === 'causeway' ? (() => { const o = []; for (let t = 1.5; t < len - 1; t += 3) o.push(t); return o; })() : mat === 'stone' ? [] : [t0, ...piers, t1];
+    const posts = kind === 'causeway' ? (() => { const o = []; for (let t = 1.5; t < len - 1; t += 3) o.push(t); return o; })() : mat === 'stone' || mat === 'rope' ? [] : [t0, ...piers, t1];
     const postAt = (t, sd, col) => { for (let z = -.5; z <= zt(t) - .6; z += .4){ dot(t, sd, z, col); dot(t + .45, sd, z, col); } };
     for (const t of posts) postAt(t, -sv*(hD - .6), WD[0]);
     // the deck: setts or planks
@@ -543,6 +549,8 @@ export function span(len, ux, uy, kind, mat, wet, piers){
     if (mat === 'stone' && kind !== 'causeway'){ for (const t of ts){ if (t < .5 || t > len - .5) continue; for (let z = 0; z <= 1.6; z += .4) dot(t, sv*(hD - .3), zt(t) + z, z > 1.3 ? '#c0bac4' : FACE); }
       for (const t of [t0, t1]) for (const sd of [-1, 1]) for (let z = 0; z <= 2.2; z += .4) dot(t, sd*(hD - .3), zt(t) + z, z > 1.9 ? '#c0bac4' : sd === sv ? FACE : FAR); }      // (a newel where each bank ends)
     else if (kind !== 'causeway'){ for (let t = .6; t < len - .4; t += 2.4) for (let z = 0; z <= 2.4; z += .4) dot(t, sv*(hD - .3), zt(t) + z, WD[0]); for (const t of ts) if (t > .5 && t < len - .5){ dot(t, sv*(hD - .3), zt(t) + 2.4, WD[2]); dot(t, sv*(hD - .3), zt(t) + 2, WD[1]); } }
+    if (mat === 'rope'){ for (const t of [.3, len - .3]) for (const sd of [-1, 1]) for (let z = -.5; z <= zt(t) + 4.5; z += .4) dot(t, sd*(hD + .1), z, z > zt(t) + 3.8 ? '#a8885a' : WD[0]);      /* the end posts, and the hand-ropes sagging between them (iq-m5-352) */
+      for (const sd of [-1, 1]) for (let t = .3; t <= len - .3; t += .25) dot(t, sd*(hD + .1), zt(t) + 3.2 + Math.sin(Math.PI*t/len)*.6, '#c8b088'); }
     outline(c, OUT);
     // ripples where the water meets the piers and posts, and the cast shadow on the water, behind everything drawn
     g.fillStyle = 'rgba(220,235,245,.75)'; for (const t of [...piers, ...posts.filter(t => t > t0 && t < t1)]) for (const sd of [-hD - 1, hD + 1]){ const [a, b] = at(t, sd, 0); g.fillRect(Math.round(a) - 1, Math.round(b), 3, 1); }

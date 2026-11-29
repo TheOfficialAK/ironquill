@@ -101,14 +101,32 @@ const NORTH_NATURE = {
     town: {wild: [['oak', 0], ['oak', 2], ['yew', 0]], green: [['oak', 1], ['yew', 0]], garden: [['blossom', 0], ['oak', 1]], yard: [['yew', 0], ['oak', 1]], avenue: [['oak', 2]]},
     decals: ['d_moss', 'd_leaves', 'd_dirt'], fog: .12},
   under: {trees: [], under: [], forest: [], open: [], town: {wild: [], green: [], garden: [], yard: [], avenue: []}, decals: [], fog: 0}};
+/* the north's other countries for its towns (M6.7, iq-m5-352): the Skerry Coast's wind-bent birch, rowan and juniper
+   on its headlands (no oak, no blossom); the Hoarfast's tundra, where nothing taller than a dwarf willow grows; the
+   Shatter's red grit, a dead larch or two and the star-glass breaking through. Read by the towns (view/citymap.js) */
+Object.assign(NORTH_NATURE, {
+  coast: {trees: [['birch', 3], ['juniper', 2], ['krummholz', 1]], under: [['f_tallgrass', 3], ['f_rocks', 2], ['juniper', 1], ['f_rock_moss', 1]],
+    forest: [['birch', 3], ['pine', 2]], open: ['birch', 'krummholz'],
+    town: {wild: [['birch', 0], ['krummholz', 0], ['juniper', 0]], green: [['birch', 1], ['juniper', 1]], garden: [['juniper', 0], ['birch', 0]], yard: [['juniper', 1]], avenue: [['birch', 0]]},
+    decals: ['d_dirt', 'd_weeds'], fog: .04},
+  tundra: {trees: [['krummholz', 1]], under: [['drift', 3], ['windcrust', 3], ['f_rock_snow', 2], ['f_rocks', 1]],
+    forest: [['krummholz', 1]], open: ['krummholz'],
+    town: {wild: [['krummholz', 0]], green: [['krummholz', 1]], garden: [['krummholz', 0]], yard: [['krummholz', 1]], avenue: [['krummholz', 0]]},
+    decals: ['d_snow0', 'd_snow1'], fog: .04},
+  shatter: {trees: [['deadtree', 1]], under: [['f_rocks', 3], ['boulder', 1], ['f_deadbush', 1]],
+    forest: [['deadtree', 1]], open: ['deadtree'],
+    town: {wild: [['juniper', 0], ['krummholz', 1]], green: [['juniper', 1]], garden: [['juniper', 0]], yard: [['juniper', 1]], avenue: [['juniper', 0]]},
+    decals: ['d_dirt'], fog: 0}});
+NORTH_NATURE.weald.town = {wild: [['oak', 0], ['oak', 2], ['yew', 0], ['birch', 0]], green: [['oak', 1], ['yew', 0]], garden: [['yew', 1], ['oak', 1]], yard: [['yew', 0], ['birch', 1]], avenue: [['oak', 2]]};      /* (no blossom in the Weald's towns) */
 Object.assign(NATURE, NORTH_NATURE);
 /* the land words a trek's map asks with (iq-m5-187) and the regions of the band, by their country */
-export const NORTH_COUNTRY = {fells: 'alpine', alpine: 'alpine', snow: null, glacier: 'glacier', rimefields: 'glacier', weald: 'weald', deepweald: 'weald', under: 'under'};
+export const NORTH_COUNTRY = {fells: 'alpine', alpine: 'alpine', snow: null, glacier: 'glacier', rimefields: 'glacier', weald: 'weald', deepweald: 'weald', under: 'under',
+  shatter: 'ash', hoarfast: 'glacier', skerry: 'snow'};      // (the north's new countries, M6.7: the Shatter's dry plain, the Hoarfast's ice, the Skerry Coast's firs and birch)
 const LAND = {fells: 'alpine', alpine: 'alpine', snow: 'glacier', glacier: 'glacier', weald: 'weald', under: 'under'};
 /* the trees along water, any country but the frozen and the burnt (the realm map) */
 export const WET = [['willow', 4], ['alder', 2], ['birch', 1]];
 /* the region's country, for the realm map's woods (the Vellmarch is wooded, the heartland open farmland) */
-export const REGION_COUNTRY = {vellmarch: 'wood', heartland: 'field', gloamfen: 'fen', frostspine: 'snow', cinder: 'ash', fells: 'alpine', rimefields: 'glacier', deepweald: 'weald'};
+export const REGION_COUNTRY = {vellmarch: 'wood', heartland: 'field', gloamfen: 'fen', frostspine: 'snow', cinder: 'ash', fells: 'alpine', rimefields: 'glacier', deepweald: 'weald', shatter: 'ash', hoarfast: 'glacier', skerry: 'snow'};
 /* a road scene's trees and undergrowth (sprites, or for the new country its 3D models).
    sceneFlora(c, o): c a country (snow, ash, fen, hills, field, wood, alpine, glacier, weald, under), or with o.land a trek
    map's land word (fells, snow, weald, under: iq-m5-187), so 'snow' asked as a land is the high snow (glacier) and a
@@ -139,6 +157,8 @@ export function seasonTree(id, month, h){ const S = REALM_SEASON[((month | 0) % 
    Reach's warm ground */
 export function viewSeason(month, region){ const m = ((month | 0) % 12 + 12) % 12, S = REALM_SEASON[m] || {};
   if (region === 'cinder') return m >= 6 && m <= 9 ? 'autumn' : null;
+  if (region === 'rimefields' || region === 'hoarfast') return m >= 3 && m <= 6 ? null : 'winter';      // (the north's snow countries, M6.7: snow all but the short summer)
+  if ((region === 'fells' || region === 'skerry') && (m >= 9 || m <= 1)) return 'winter';
   if (m <= 2) return 'spring'; if (m <= 5) return null;
   if (region === 'frostspine' ? m >= 9 : !!S.lowSnow) return 'winter';
   return 'autumn'; }
@@ -190,7 +210,40 @@ export const PLACE_STYLE = {
   // the High Fells' hamlets (Cragfoot): rubble stone and turf, low against the wind
   fells: {wall: 'stone', base: 'stone', roofs: ['turf', 'turf', 'slate'], imp: {wall: 'stone', roof: 'slate'}, poor: {wall: 'stone', roof: 'turf'}, steep: 1.1},
   // the forest's edge (Fernhythe): logs and shingle
-  wealdedge: {wall: 'logs', base: 'stone', roofs: ['thatch', 'tilebrown', 'thatch'], imp: {wall: 'logs', roof: 'tilebrown'}, poor: {wall: 'logs', roof: 'thatch'}}};
+  wealdedge: {wall: 'logs', base: 'stone', roofs: ['thatch', 'tilebrown', 'thatch'], imp: {wall: 'logs', roof: 'tilebrown'}, poor: {wall: 'logs', roof: 'thatch'}},
+  // the north (M6.7, iq-m5-352; the design's section 3): each country built its own way, never a southern style renamed.
+  // The High Fells' town (Kettlewick): fell boulders under turf weighted with fieldstones, the great buildings slate-roofed
+  fellstown: {wall: 'fellstone', base: 'fellstone', roofs: ['stoneturf', 'stoneturf', 'slate'], imp: {wall: 'stone', roof: 'slate'}, poor: {wall: 'fellstone', roof: 'stoneturf'}, steep: 1.05},
+  // Slatebridge: split slate walls and slate roofs, its quarry's own stone
+  fellslate: {wall: 'slatewall', base: 'slatewall', roofs: ['slate', 'slate', 'stoneturf'], imp: {wall: 'slatewall', roof: 'slate'}, poor: {wall: 'slatewall', roof: 'stoneturf'}, steep: 1.2},
+  // the Bell Hermitage: the brothers' dressed stone and slate
+  cloister: {wall: 'stone', base: 'stone', roofs: ['slate'], imp: {wall: 'stone', roof: 'slate'}, poor: {wall: 'fellstone', roof: 'slate'}, steep: 1.3},
+  // the passes' refuges and the Lightswatch: squat fell stone half buried under stone-weighted turf
+  refuge: {wall: 'fellstone', base: 'fellstone', roofs: ['stoneturf'], imp: {wall: 'fellstone', roof: 'stoneturf'}, poor: {wall: 'fellstone', roof: 'stoneturf'}, steep: .85},
+  // the Rimefields: felt sledge-houses on log frames
+  rime: {wall: 'felt', base: 'logs', roofs: ['felt', 'felt', 'barkroof'], imp: {wall: 'logs', roof: 'felt'}, poor: {wall: 'felt', roof: 'felt'}, steep: .8},
+  // Wolfskin Post: a trappers' stockade of logs under bark
+  trapper: {wall: 'logs', base: 'stone', roofs: ['barkroof'], imp: {wall: 'logs', roof: 'barkroof'}, poor: {wall: 'bark', roof: 'barkroof'}, steep: 1.1},
+  // Ambermouth: tall weatherboarded houses in ox-blood paint under silvered shingles, stone below
+  amber: {wall: 'tarred', base: 'fellstone', roofs: ['shingle', 'turf', 'shingle'], imp: {wall: 'logs', roof: 'shingle'}, poor: {wall: 'bark', roof: 'barkroof'}, tall: 1, steep: 1.2},      // (tarred timber and logs on fell-stone, shingle and turf: the Deepweald's amber port, never the south's red boards or pale stone, iq-m5-352)
+  // Driftholm: plank houses on the rafts, shingled
+  raft: {wall: 'planks', base: 'planks', roofs: ['shingle', 'barkroof'], imp: {wall: 'clapboard', roof: 'shingle'}, poor: {wall: 'planks', roof: 'barkroof'}},
+  // Honeyhallow: bark-clad houses among the boles, turf-roofed
+  hollow: {wall: 'bark', base: 'stone', roofs: ['turf', 'barkroof'], imp: {wall: 'logs', roof: 'shingle'}, poor: {wall: 'bark', roof: 'turf'}},
+  // Greyhedge: a stockade village of logs and shingle
+  stockade: {wall: 'logs', base: 'stone', roofs: ['shingle', 'barkroof'], imp: {wall: 'logs', roof: 'shingle'}, poor: {wall: 'bark', roof: 'barkroof'}, steep: 1.15},
+  // the Woodwards' Lodge: logs under bark
+  lodge: {wall: 'logs', base: 'fellstone', roofs: ['barkroof'], imp: {wall: 'logs', roof: 'shingle'}, poor: {wall: 'logs', roof: 'barkroof'}},
+  // the Shatter's boomtown: raw planks, canvas and tar paper
+  boom: {wall: 'rawplank', base: 'planks', roofs: ['tarpaper', 'canvas', 'tarpaper'], imp: {wall: 'redstone', roof: 'tarpaper'}, poor: {wall: 'rawplank', roof: 'canvas'}},
+  // Glassmere: the blowers' red stone and tar paper
+  glasswork: {wall: 'redstone', base: 'redstone', roofs: ['tarpaper', 'slate'], imp: {wall: 'redstone', roof: 'slate'}, poor: {wall: 'rawplank', roof: 'tarpaper'}},
+  // the Starwatch and Mattock's Rest: red sandstone and slate
+  redstone: {wall: 'redstone', base: 'redstone', roofs: ['slate', 'stoneturf'], imp: {wall: 'redstone', roof: 'slate'}, poor: {wall: 'redstone', roof: 'stoneturf'}},
+  // the Hoarfast: turf walls ribbed with whalebone, turf roofs
+  whalebone: {wall: 'sod', base: 'fellstone', roofs: ['turf'], imp: {wall: 'sod', roof: 'turf'}, poor: {wall: 'sod', roof: 'turf'}, steep: .9},
+  // the Skerry Coast: tarred timber stave halls under shingle
+  stave: {wall: 'tarred', base: 'stone', roofs: ['shingle', 'shingle', 'turf'], imp: {wall: 'tarred', roof: 'shingle'}, poor: {wall: 'tarred', roof: 'turf'}, steep: 1.45}};
 /* a place's style: its kind, but villages, camps and fairs take after their region (snow and logs in the Frostspine,
    dark stone in the Cinder Reach, planks and thatch on the fen) */
 export function styleOf(P){
@@ -199,8 +252,10 @@ export function styleOf(P){
   if (k === 'village' || !S[k]) return P.region === 'frostspine' ? S.hold : P.region === 'cinder' ? S.mining : P.region === 'gloamfen' ? S.stilt : S.village;
   return S[k]; }
 /* the realm map's names for the same walls and roofs (view/realmart.js PAL) */
-export const REALM_ROOF = {tile: 'red', tilebrown: 'brown', thatch: 'straw', slate: 'slate', blue: 'blue', darkslate: 'dark', snow: 'turf', canvas: 'straw', guildslate: 'slate', leafshingle: 'turf', turf: 'turf'};
-export const REALM_WALL = {plaster: 'timber', whitewash: 'white', darkstone: 'dark', logs: 'wood', planks: 'wood', wattle: 'timber', stone: 'stone', canvas: 'white', greystone: 'stone', livewood: 'wood', carved: 'white'};
+export const REALM_ROOF = {tile: 'red', tilebrown: 'brown', thatch: 'straw', slate: 'slate', blue: 'blue', darkslate: 'dark', snow: 'turf', canvas: 'straw', guildslate: 'slate', leafshingle: 'turf', turf: 'turf',
+  stoneturf: 'turf', felt: 'felt', shingle: 'shingle', barkroof: 'brown', tarpaper: 'dark'};
+export const REALM_WALL = {plaster: 'timber', whitewash: 'white', darkstone: 'dark', logs: 'wood', planks: 'wood', wattle: 'timber', stone: 'stone', canvas: 'white', greystone: 'stone', livewood: 'wood', carved: 'white',
+  fellstone: 'fell', slatewall: 'stone', felt: 'felt', bark: 'wood', clapboard: 'oxblood', rawplank: 'raw', redstone: 'redst', sod: 'sod', tarred: 'tar'};
 
 /* ------------------------------------------------------------------ a town in brief (phase 3) */
 /* What a town's layout holds, for the realm map to draw the same place in little: how many buildings and homes, its
@@ -272,6 +327,7 @@ export const REALM_SEASON = [
    snowCover): 0 rain, 1 sleet (falling where snow lies out of the depth of winter), 2 snow; never snow on the Cinder
    Reach's warm ground. Read by the views (view/wxmix.js precipAt) and the talk (sim/chitchat.js), never the sim */
 export function precipFalls(x, y, region, month){ if (region === 'cinder') return 0; const S = REALM_SEASON[month] || {}, winter = S.grass === 'winter';
+  if (y < 0 && region !== 'shatter'){ const m = ((month | 0) % 12 + 12) % 12, cold = region === 'rimefields' || region === 'hoarfast' ? !(m >= 3 && m <= 6) : m >= 9 || m <= 1; return cold ? (winter || region === 'hoarfast' ? 2 : 1) : 0; }      // (the north, M6.7)
   const lies = region === 'frostspine' ? y < 1640 + (S.snowY || 0) : !!S.lowSnow && y < 2300; return lies ? (winter ? 2 : 1) : 0; }
 
 /* the light of the hour (iq-m5-087): how far into the night (0 day to 1 deep night: falling from 18:00 to 21:00, rising
@@ -313,6 +369,7 @@ export const DOORWAY = [.92, 1.2];
 export const TABLE_TOP = [.37, .45];
 /* the table- and desk-like pieces held to it: sprites (lowered as the atlas loads, gfx/tabletop.js TABLE_LOWER) and 3D models */
 export const TABLE_SPRITES = ['f_table', 'f_desk', 'f_maptable'], TABLE_MODELS = ['longtable', 'clothtable', 'famtable', 'feasttable2', 'feasttable5', 'feasttable8', 'hightable3', 'hightable8'];      /* (the feast's long tables, iq-m5-320: each length built alike, the shortest, a middle and the longest held) */
+import { NORTH_SCALE } from '../view/northprops.js';      /* (the north's own props, M6.7) */
 export const SCALE = {
   // the square's centrepieces, by the place's size
   fountain_grand: {h: [2.4, 3.4], across: [5, 7]}, fountain: {h: [1.6, 2.4], across: [4, 5]}, fountain_small: {h: [.6, 1.2], across: [2, 2]},
@@ -498,6 +555,7 @@ export const REALM_SCALE = {
   work: {peat: [3, 5], withy: 4, eeltrap: 2, slag: [9, 13], spoil: [6, 9], frame: 9}
 };
 /* the rules the realism engine holds the realm map to: each says what it keeps in proportion */
+Object.assign(SCALE, NORTH_SCALE);
 export const SCALE_RULES = {
   boatInRiver: 'a riverboat sails inside its river: its beam and its offset from the middle stay within the water at every point of its run',
   boatBeam: 'a riverboat is narrower than half the river it sails on',

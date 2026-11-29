@@ -13,7 +13,7 @@
 import { siteById, GRADES, dayNo, SITES } from './realm.js';
 import { stepsAt } from './heat.js';
 import { commRec } from './commissions.js';
-import { PLACES, REGIONS } from './world.js';
+import { PLACES, REGIONS, NORTH_PLACES } from './world.js';
 import { KINDS as BEAST_KINDS } from './beastdata.js';      // the great beasts' kinds, for the Beasts chapter (CG1)
 
 const rgn = k => REGIONS[k].name.replace(/^The /, 'the ');      // a region's name inside a sentence
@@ -28,7 +28,9 @@ const heatAt = (g, id) => ((g.realm && g.realm.heat && g.realm.heat.sites) || {}
 /* the dungeons a step can be won at: every lasting site whose grade allows it (Heat 3 from Grade V, Heat 5 at VIII) */
 const HEAT_SITES = n => SITES.filter(s => !s.dyn && stepsAt(s.grade) >= n).sort((a, b) => a.grade - b.grade || (a.name < b.name ? -1 : 1));
 /* the great city of each region: the place with the most people in it */
-export const GREAT_CITY = (() => { const by = {}; for (const P of Object.values(PLACES)){ if (P.dyn) continue; const q = by[P.region]; if (!q || (P.pop || 0) > (q.pop || 0)) by[P.region] = P; } return by; })();
+export const GREAT_CITY = (() => { const by = {}; for (const P of Object.values(PLACES)){ if (P.dyn) continue; const q = by[P.region]; if (!q || (P.pop || 0) > (q.pop || 0)) by[P.region] = P; }
+  for (const P of NORTH_PLACES) if (!by[P.region] || (by[P.region].north && (P.pop || 0) > (by[P.region].pop || 0))) by[P.region] = P;      /* (the north's new regions' great places, M6.7: the older regions keep theirs) */
+  return by; })();
 /* a master slain at a grade: a site's own trophy of that grade, or a cleared site of that grade still on record */
 function masterAt(g, n){ if ((g.trophies || []).some(t => t && !t.named && t.grade === n && !String(t.site || '').startsWith('named:'))) return true;
   const S = (g.realm && g.realm.sites) || {}; for (const [id, st] of Object.entries(S)){ if (!st || !st.clears) continue; const s = siteById(id); if (s && s.grade === n) return true; } return false; }

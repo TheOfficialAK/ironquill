@@ -36,7 +36,7 @@ export { buildHall };
 import { moodWord } from '../sim/people.js';
 import { voiceFor, speak, freshPick, saidLately } from '../sim/voices.js';
 import { art, LOFT_Z } from './propart.js';
-import { makeSpec, painted, isPainted, guildKey } from './buildart.js';
+import { seasonTag, makeSpec, painted, isPainted, guildKey } from './buildart.js';
 import { guildPole } from './bannerart.js';      // the guild's banner on its poles (iq-m5-066e)
 import { footOf, isTree, as3d, inside3d, isSolid, lightSpec, lightOf, faced } from '../world/catalogue.js';
 import { setArms, setNight, setTaken } from './walldeco.js';      // the guild's arms on its shields and tapestries (iq-m5-073)
@@ -1451,7 +1451,7 @@ export class HallMap {
     const t0 = performance.now(), shown = [], below = this.below;
     // in the month's season (iq-m5-336k: the Quarter was always drawn in summer, its hedges green and its blossom out in
     // Deepwinter): snow on the roofs in winter, the trees and hedges by the month outdoors (view/propart.js seasonal)
-    const sea = seasonOf(), outdoor = o => !d.sky || !!d.sky[Math.floor(o.y)*d.W + Math.floor(o.x)], lookOf = o => [outdoor(o) ? sea : null, o.unlit ? 'unlit' : null].filter(Boolean).join(' ') || null;
+    const sea0 = seasonOf(), sea = seasonTag(sea0), outdoor = o => !d.sky || !!d.sky[Math.floor(o.y)*d.W + Math.floor(o.x)], lookOf = o => [outdoor(o) ? sea0 : null, o.unlit ? 'unlit' : null].filter(Boolean).join(' ') || null;
     for (const b of this.closed || []){ const bk = sea ? b.key + ':' + sea : b.key; if (below){ b.painted = false; continue; } if (!isPainted(bk) && performance.now() - t0 > (this.warm ? 6 : 400)) { b.painted = false; continue; }
       const B = painted(bk, sea ? Object.assign({}, b.spec, {season: sea}) : b.spec); b.painted = true; if (b.openK < 1) shown.push({x: b.x, y: b.y, B, a: 1 - b.openK, birds: (b.x*7 + b.y*13) % 5 === 0 ? 2 : 0, dark: !!b.dark}); }
     this.warm = true;

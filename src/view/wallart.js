@@ -48,7 +48,17 @@ export const STYLES = {
   // a Hollow Rift's halls (M6.5): stone not of this world, cold violet, split by seams that glow from somewhere behind
   rift:   {ramp: ['#bcaed6', '#9384b4', '#6e6090', '#4c406a', '#2e2646'], mortar: '#1a1430', ch: 7, bl: [6, 13], cracks: .9, chips: .45, seams: .7, fx: {carve: 2, niche: 1}},
   fells:  {ramp: ['#d4d6d8', '#acb0b6', '#868c96', '#626874', '#424852'], strata: true, rime: true, fx: {}},
+  // the north's towns' own inner walls (M6.7, iq-m5-352: a peek inside a northern building shows its own walls, never the
+  // south's dressed stone): tarred staves, logs, stacked sod, dark fell-stone and the Shatter's red stone
+  tarplank: {ramp: ['#7a6858', '#5e4e40', '#46382e', '#302620', '#1c1612'], planks: true, fx: {}},
+  logwall:  {ramp: ['#c4a47c', '#a4845e', '#826444', '#5e462e', '#3a2a1a'], planks: true, fx: {}},
+  sodwall:  {ramp: ['#8a9460', '#6e7a4a', '#566038', '#3e4628', '#262c18'], ch: 4, bl: [5, 9], moss: .6, roots: .3, fx: {}},
+  fellwall: {ramp: ['#9aa09a', '#7c827e', '#626864', '#4a4e4c', '#303432'], ch: 6, bl: [6, 11], moss: .4, lichen: .4, cracks: .3, chips: .3, fx: {ring: 1, sconce: 1}},
+  redwall:  {ramp: ['#c87c64', '#a8604a', '#884a38', '#683628', '#42221a'], ch: 6, bl: [8, 12], cracks: .35, chips: .3, fx: {sconce: 1}},
 };
+/* a northern place's inner walls by its style (src/world/rules.js PLACE_STYLE) */
+export const NORTH_WALL = {fellstown: 'fellwall', fells: 'fellwall', fellslate: 'fellwall', refuge: 'fellwall', cloister: 'fellwall', rime: 'logwall', trapper: 'logwall', lodge: 'logwall',
+  stockade: 'logwall', hollow: 'logwall', raft: 'logwall', boom: 'logwall', amber: 'tarplank', stave: 'tarplank', glasswork: 'redwall', redstone: 'redwall', whalebone: 'sodwall', weald: 'weald'};
 /* the epics' settings by name (they have no wall sprites of their own: their walls are only ever built here) */
 const EPIC_WALL = {karrow: 'karrow', rimeice: 'ice', weald: 'weald', fells: 'fells'};
 /* which look a dungeon's walls take: the setting's walls, or a crypt-set site's by its kind and country; caves, dens and

@@ -39,7 +39,7 @@ export async function data(){
     if (!TA.TROPHY_LOOKS.includes(G.look)) err(`The giant form ${id} leaves no head of its own (${G.look}).`, 'src/view/trophyart.js');
     for (const m of G.moves) if (!BF.MOVES[m]) err(`The giant form ${id}'s move ${m} is not played.`, 'src/sim/beastfight.js'); else if (!G.names[m]) err(`The giant form ${id}'s ${m} has no name of its own.`); }
   if (new Set(Object.values(B.GIANT_FORMS).map(G => G.moves.map(m => G.names[m]).join())).size !== Object.keys(B.GIANT_FORMS).length) err('Two giants fight alike.');
-  for (const r of Object.keys(W.REGIONS)) if (!(BD.NEIGHBOURS[r] || []).length) err(`The region ${r} has no neighbour for a beast's journey.`, 'src/sim/beastdata.js');
+  for (const r of Object.keys(W.REGIONS)) if (!W.REGIONS[r].beastsLater && !(BD.NEIGHBOURS[r] || []).length)      /* (the north's new regions take their beasts with M6.14, the design's build order: none roams into them before) */ err(`The region ${r} has no neighbour for a beast's journey.`, 'src/sim/beastdata.js');
   for (const [r, L] of Object.entries(BD.NEIGHBOURS)) for (const n of L) if (!(BD.NEIGHBOURS[n] || []).includes(r)) err(`${r} leads to ${n} but not back.`, 'src/sim/beastdata.js');
   // a kill's renown: like a strong contract of its grade, never a first clear's (the three-month road)
   for (const t of Object.values(BD.TIERS)){ const s = {grade: t.grade, floors: 1}, kill = Math.round(R.renownFor(s, {won: true, floors: 1, stats: {}}, false)*B.BEAST.renown), first = R.renownFor(s, {won: true, floors: 1, stats: {}}, true);

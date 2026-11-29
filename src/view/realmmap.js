@@ -27,11 +27,12 @@ import { SITES, NODES, MAP_ROADS, MAP_W, MAP_H, TOWN, HALL, siteLevel, blocked, 
 import { partyAt } from '../sim/trip.js';
 import { rivalAt } from '../sim/rivals.js';
 import { rng } from '../sim/rng.js';
-import { LAKES, REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD_RIVERS, SEA_LANES, COACH_LINES, regionsAt, NORTH_EDGE, KARROW, TRAILS, NORTH_MARKS, larkspireReached, karrowWalked, LARKSPIRE, WALK_PX, TRAVEL } from '../sim/world.js';
+import { LAKES, REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD_RIVERS, SEA_LANES, COACH_LINES, regionsAt, NORTH_EDGE, KARROW, TRAILS, NORTH_MARKS, larkspireReached, karrowWalked, LARKSPIRE, WALK_PX, TRAVEL, NORTH_PLACES, ICE_ROADS, WORLD_NODES } from '../sim/world.js';
 import { MAP_TOP } from '../sim/realm.js';      // the northern band's top (iq-m5-187)
 import { roadLine } from '../sim/roadline.js';
 import { HOUSES } from '../sim/houses.js';
 import { realmWoods, styleOf, REALM_ROOF, REALM_WALL, REALM_SCALE, REALM_SEASON, nightK, duskK, winShare, riverHalf, coastLine, realmRivers, oldTownAt, townOnMap, TOWN_R } from '../world/rules.js';
+import { snowBase } from './snowlie.js';      // the snow lying by month and country, the same the towns' scenes lay (iq-m5-352)
 import { seasonAt, today } from '../sim/calendar.js';      // the map by the calendar's month (iq-m5-087)
 import { asMix, mistAt, flashAt, drawFlash } from './wxmix.js';      // the sky as it is seen, eased (iq-m5-094)
 import { TOWNS } from '../world/towns.js';
@@ -65,7 +66,10 @@ import { SIGHTS, sightPos, sightNow } from '../sim/sights.js';      // sights by
 import { dress209, hedgeOdds } from './realmdress209.js';      // the fen's and the Cinder Reach's working country, the Heartland's hedges lighter (iq-m5-209)
 import { RLAP, drawRealmLap, drawLandingBoats } from './realmlap.js';
 import { drawWake, drawCrew, paceK, legPace, isDown, WAKE_K } from './wakeart.js';      // boats as fast as they go (iq-m5-335g)      // the water lapping at the banks, the moored boats bobbing (iq-m5-209)
-import { STEP_C } from './rigdata.js';      // feet that never slide on the map too (iq-m5-154)
+import { STEP_C } from './rigdata.js';
+import * as NA from './northart.js';
+import { lightHour } from '../sim/northways.js';
+import { blightK } from '../sim/northplaces.js';      // daylight by latitude (M6.7): the map's light by where it looks      // the north's own art (M6.7, iq-m5-352)      // feet that never slide on the map too (iq-m5-154)
 
 const P = {
   grass: ['#3d5a2a', '#4f7232', '#64883c', '#7d9f4a'], wood: ['#22381e', '#2c4626', '#365430', '#42623a'], hills: ['#4f5a32', '#61703c', '#768448', '#8c9656'],
@@ -81,7 +85,9 @@ const P = {
   young: ['#557a2c', '#6a9436', '#82ac40', '#98c04e'], ripening: ['#76782e', '#8c8e3a', '#a4a246', '#b8b456'], stubble: ['#8e7e52', '#a49464', '#b8a874', '#c8b884'],
   // the Cinder Reach's ground: sooty basalt grit and pale ash, not a grey wash (as Cinderhold's own streets, iq-m5-085)
   cinder: ['#2a2624', '#3a3430', '#4e4640', '#655c54'], ashfall: ['#7a726a', '#8e867c'],
-  fog: '#c4ccd8'
+  fog: '#c4ccd8',
+  // the north (M6.7, iq-m5-352): the Shatter's red grit and its glassed ground; the Hoarfast's tundra heath
+  glass: ['#3a2224', '#4e2c2c', '#663a34', '#7e4a3e'], glassy: ['#2a2230', '#3c3244', '#54485e', '#7c6e8a'], tundra: ['#4a4a34', '#5c5a3c', '#706e48', '#868256']
 };
 /* the land's colour by the season (multiplied in with the relief: the woods' floor, the hills and the fen take the
    season's cast as the grass does) */
@@ -162,12 +168,17 @@ function vellBiome(x, y, n){
   return 'farm';
 }
 const RG = Object.entries(REGIONS);
+/* the Blight's reach (M6.7, iq-m5-352): Greyhedge's firebreak pushes it back, left alone it creeps on (sim/northplaces.js blightK) */
+const BLIGHT = {k: 1};
 /* how high the High Fells stand at a map point (iq-m5-187), 0 to about 1.3: rising to the region's heart and to Whitecrown */
 function northElev(n, x, y){ const F = REGIONS.fells, [wx, wy] = NORTH_MARKS.whitecrown;
   return 1 - Math.hypot(x - F.at[0], y - F.at[1])/F.reach + (n(x/110 + 61, y/110 + 13, 3) - .5)*.55 + Math.max(0, 1 - Math.hypot(x - wx, y - wy)/280)*.6 - Math.max(0, (y + 60)/400); }
 function makeBiome(n){
   return (x, y) => {
-    const cx = coastAt(y) + (n(y/70, 3.3, 3) - .5)*90; if (x > cx && !(x < cx + 60 && roadNear(x, y, 7))) return 'sea';      // (the painted coast gives way to a road along the shore, iq-m5-067b: it ran the Gullhaven road into the sea)
+    const cx = coastAt(y) + (n(y/70, 3.3, 3) - .5)*90; if (x > cx && !(x < cx + 60 && roadNear(x, y, 7))){
+      // the Skerry Coast's islands (M6.7): skerries off the fjords, Skerryholm's on its own
+      if (y < -1080 && x < cx + 320 && (n(x/34 + 51, y/34 + 17, 3) > .74 || Math.hypot(x - 4330, y + 1520) < 40)) return Math.hypot(x - 4330, y + 1520) < 40 || n(x/20 + 8, y/20, 2) > .55 ? 'hills' : 'sand';
+      return 'sea'; }      // (the painted coast gives way to a road along the shore, iq-m5-067b: it ran the Gullhaven road into the sea)
     if (x > cx - 14 - n(y/30, 9, 2)*10) return 'sand';
     // the northern band (iq-m5-187): its own regions north of a ragged edge (the older lands south of it read only their
     // own five, as before)
@@ -177,9 +188,15 @@ function makeBiome(n){
     if (ye < NORTH_EDGE){
       // the Deepweald: the old forest massed over the north-east, glades here and there, the grey Ashblight eating in
       // from the Cinder Reach's side
-      if (best === 'deepweald'){ const [bx, by] = NORTH_MARKS.ashblight; if (Math.hypot(x - bx, (y - by)*1.3) < 260*(.55 + n(x/70 + 3, y/70 + 9, 2)*.8)) return 'ash'; return w > .7 ? 'hills' : 'wood'; }
+      if (best === 'deepweald'){ const [bx, by] = NORTH_MARKS.ashblight; if (Math.hypot(x - bx, (y - by)*1.3) < 260*BLIGHT.k*(.55 + n(x/70 + 3, y/70 + 9, 2)*.8)) return 'ash'; return w > .7 ? 'hills' : 'wood'; }
       // the Rimefields: the snow plateau
       if (best === 'rimefields') return 'rime';
+      // the north's new countries (M6.7, iq-m5-352): the Shatter's glassed plain (its plates and craters stand on it), the
+      // Hoarfast's tundra under the ice sheet's front (rock standing out of it here and there), the Skerry Coast's fjords
+      // cut in from the sea between pine and rock
+      if (best === 'shatter') return 'glass';
+      if (best === 'hoarfast'){ const iceY = -1600 + (n(x/120 + 5, 7.7, 2) - .5)*130; if (y < iceY) return 'rime'; return n(x/90 + 33, y/90 + 8, 3) > .78 ? 'peaks' : 'tundra'; }
+      if (best === 'skerry'){ const inl = cx - x; if (inl < 560 && Math.abs(n(x/170 + 91, y/42 + 2, 3) - .5) < .05*(1 - inl/560) + .004) return 'sea'; return w2 > .56 ? 'pines' : w > .74 ? 'peaks' : 'hills'; }
       // the High Fells: rock and snow where it is highest (Whitecrown over all), larch and dwarf pine on the flanks,
       // alpine meadow and scree between
       const e = northElev(n, x, y); return e > .6 ? 'peaks' : e > .36 && w2 > .48 ? 'pines' : 'hills'; }
@@ -240,7 +257,8 @@ function layoutPlaces(seed, biome, keep = [], snowAt = null){
        taller (REALM_SCALE.house.city), with their two rows of windows. kind: the window's lights at night (0 a home,
        1 an inn or tavern, 2 a great house or a temple) */
     const busy = MET && (pl.kind === 'capital' || pl.kind === 'port');
-    const building = (x, y, w, d, hw, rh, st, v, wk = 0) => { const q = k => hsh(Math.round(x*3), Math.round(y*3), k + pl.id.length*31), big = !st.stilts && busy && Math.hypot(x + w/2 - cx, y + d/2 - cy) < R*(pl.kind === 'capital' ? .62 : .5);
+    const building = (x, y, w, d, hw, rh, st, v, wk = 0) => { if (pl.north && !st.stilts){ hw = Math.max(2, Math.round(hw*.55)); rh = Math.round(rh*1.45); st = Object.assign({}, st, {chimney: false}); }      /* (the north's own forms on the map, iq-m5-352: low longhouses under long roofs, a smoke hole for a chimney) */
+      const q = k => hsh(Math.round(x*3), Math.round(y*3), k + pl.id.length*31), big = !st.stilts && busy && Math.hypot(x + w/2 - cx, y + d/2 - cy) < R*(pl.kind === 'capital' ? .62 : .5);
       const thatch = st.roof === 'straw', st2 = Object.assign({tone: Math.floor(q(1)*(thatch ? 5 : 3)), wt: q(2) < .45 ? 0 : 1 + Math.floor(q(3)*2), hip: w >= d && q(4) < (busy || st.stilts ? .35 : .16), lean: !st.stilts && w < 14 && q(5) < .2 ? 3 + Math.floor(q(6)*2) : 0}, st, st.stilts ? {stilts: 3 + Math.floor(q(7)*4), porch: q(8) < .5} : {});
       if (snowAt) st2.snow = snowAt(x + w/2, y + d/2);
       const s = A.house(w, d, big ? hw + HCITY : hw, rh, st2, v); foot.push([x, y, w, d]); add(x, y, s, x + w + y + d);
@@ -308,6 +326,18 @@ function layoutPlaces(seed, biome, keep = [], snowAt = null){
       if (MET.lake){ const [lx, ly] = spot(cx - 32 + R*.06, cy + R*.56 - 25, 64, 50), pc = [lx + 32, ly + 25]; foot.push([lx, ly, 64, 50]); out.pave.push({k: 'green', circ: [pc[0], pc[1], 27]}, {k: 'pool', circ: [pc[0], pc[1], 12]});
         for (let k = 0; k < 14; k++){ const a = (k + .3)/14*Math.PI*2, d = 18 + (k % 3)*3, tx = pc[0] + Math.cos(a)*d, ty = pc[1] + Math.sin(a)*d; add(tx, ty, k % 3 === 0 ? A.willow(1, k) : A.tree(k % 2, k % 4 === 1 ? 5 : 0, k + 40), tx + ty); } }
       for (let k = 0; k < (TS.manors || 0) + 1; k++){ const mx = cx + R*.32 + (k % 3)*20, my = cy - R*.62 + Math.floor(k/3)*18 + (k % 3)*4; if (free(mx, my, 16, 12, 3)){ building(mx, my, 16, 12, 10, 7, {wall: 'stone', roof: 'slate', chimney: true}, k + 40, 2); made++; } } }
+    /* the north's places in their own forms (M6.7, iq-m5-352, the coordinator: "the places on the map in their own northern
+       forms (longhouses, turf, palisades), not southern house clusters"): a palisade of stakes round the holds, the
+       stockade and the boomtown, gaps where the ways go out; herders' tents round Hearthwain and the trappers' post; each
+       place's mark by its square (whale jawbones, the star-stone, the steaming pools, a rune stone, glass ovens' smoke) */
+    if (pl.north) northMarks();
+    function northMarks(){ const ps = pl.style || '', v0 = pl.id.length*13;
+      if (/^(stockade|whalebone|boom|trapper|stave|amber|fellstown)$/.test(ps) || pl.kind === 'hold' || pl.kind === 'port'){ const rr = R*1.02, n = Math.round(rr*2*Math.PI/4.2);
+        for (let i = 0; i < n; i++){ const a = i/n*Math.PI*2, x = cx + Math.cos(a)*rr, y = cy + Math.sin(a)*rr*.92;
+          if (streets.some(([x1, y1, x2, y2, sw]) => segDist(x, y, x1, y1, x2, y2) < sw + 3)) continue; add(x, y, NA.stake(i + v0, ps === 'boom'), x + y); } }
+      if (pl.moving || ps === 'trapper'){ for (let k = 0; k < (pl.moving ? 9 : 4); k++){ const a = k*2.4 + .6, d = R*(.55 + (k % 3)*.16), x = cx + Math.cos(a)*d, y = cy + Math.sin(a)*d*.9; if (free(x - 3, y - 3, 6, 6, 1)){ foot.push([x - 3, y - 3, 6, 6]); add(x, y, NA.lavvu(k + v0), x + y); } } }
+      const MARK = {whalesend: 'whalebones', frostwold: 'longfire', kettlewick: 'pools', starfall: 'starstone', steinholt: 'runestone', glassmere: 'glassoven', mattock: 'runestone', houndsgarth: 'sleds', ambermouth: 'logs', driftholm: 'logs', merefrost: 'icecarve'};
+      const mk = MARK[pl.id]; if (mk){ const x = cx + sq*.2, y = cy - sq*.15; add(x, y, NA.placeMark(mk, v0), x + y + 2); } }
     if (pl.kind === 'hold' && has('castle') !== false){ const kp = A.keep(20, 32, 'stone', 7), [hx, hy] = spot(cx - R*.3 - 8, cy - R*.3 - 8, 36, 36); foot.push([hx, hy, 36, 36]); add(hx + 8, hy + 8, kp, hx + hy + 16 + 40); }
     if (pl.kind === 'mining'){ if (has('castle') !== false){ const kp = A.keep(16, 26, 'dark', 9), [mkx, mky] = spot(cx - R*.35 - 8, cy - R*.35 - 8, 30, 30); foot.push([mkx, mky, 30, 30]); add(mkx + 8, mky + 8, kp, mkx + mky + 16 + 32); }
       if (has('mine') !== false) for (let k = 0; k < (MET ? 5 : 4); k++){ const a = (MET ? -1.4 : -1.2) + k*.55, mx = cx + Math.cos(a)*R*1.15, my = cy + Math.sin(a)*R*1.15; add(mx, my, A.headframe(k)); out.zones.push({x: mx, y: my, r: 14}); add(mx + 16, my + 10, A.slag(k)); out.smoke.push([IX(mx + 16, my + 10), IY(mx + 16, my + 10) - 8, 1]); out.glows.push([IX(mx, my), IY(mx, my) - 2, 9, '255,150,70', 1]); } }
@@ -366,7 +396,7 @@ function layoutPlaces(seed, biome, keep = [], snowAt = null){
     for (let k = 0; k < want*6 && made < want; k++){ const a = r()*Math.PI*2, d0 = R*Math.sqrt(r())*.92, w = 8 + Math.floor(r()*7), d = 7 + Math.floor(r()*6), hx = cx + Math.cos(a)*d0 - w/2, hy = cy + Math.sin(a)*d0 - d/2;
       if (free(hx, hy, w, d, pl.kind === 'village' ? 4 : 1.5)){ const q = quarter(hx, hy); building(hx, hy, w, d, q ? q.hw : HW[0] + Math.floor(r()*3), HR[0] + Math.floor(r()*3), q ? Object.assign(rs(), q.st) : rs(), made++); } }
     // walls with towers round the capital and the hold; the mining town walls only its uphill side
-    const wallR = has('walls') === false ? 0 : pl.kind === 'capital' ? R*1.0 : pl.kind === 'hold' ? R*.95 : pl.kind === 'mining' ? R*.98 : pl.kind === 'port' && has('walls') ? R*.98 : 0;
+    const wallR = has('walls') === false || pl.north ? 0 :      /* (a northern place has its palisade instead, northMarks, iq-m5-352) */ pl.kind === 'capital' ? R*1.0 : pl.kind === 'hold' ? R*.95 : pl.kind === 'mining' ? R*.98 : pl.kind === 'port' && has('walls') ? R*.98 : 0;
     /* a stretch of the town wall on dry ground only (iq-m5-067b: Saltmere's ring ran out across the harbour): split where
        it meets the sea or a river, a tower where each dry piece ends at the water */
     const wetPt = (x, y) => { const b = biome(x, y); return b === 'sea' || b === 'water'; };
@@ -427,7 +457,7 @@ export class World {
     this.lakeAt = lakeAt;
     // the ground kind, cached on a 4-pixel grid over the whole map as it is asked for (a chunk asks for its own cells)
     this.bcache = new Map();
-    const KINDS = ['sea', 'sand', 'farm', 'wood', 'hills', 'marsh', 'ash', 'peaks', 'pines', 'rime'], KI = Object.fromEntries(KINDS.map((k, i) => [k, i]));
+    const KINDS = ['sea', 'sand', 'farm', 'wood', 'hills', 'marsh', 'ash', 'peaks', 'pines', 'rime', 'glass', 'tundra'], KI = Object.fromEntries(KINDS.map((k, i) => [k, i]));
     this.KINDS = KINDS;
     this.biome = (x, y) => base(x, y);
     // the region a point belongs to, reckoned as makeBiome does (for the scenery: which trees grow where)
@@ -436,7 +466,7 @@ export class World {
     this.northElev = (x, y) => northElev(n, x, y);
     // sites keep their own ground round them, so a marsh crypt sits in a fen and a peak gate in the mountains
     const T2B = {farm: 'farm', wood: 'wood', marsh: 'marsh', hills: 'hills', ash: 'ash', peaks: 'peaks'};
-    const DRY = {vellmarch: 'farm', heartland: 'farm', gloamfen: 'farm', cinder: 'ash', frostspine: 'hills', fells: 'hills', rimefields: 'rime', deepweald: 'wood'};
+    const DRY = {vellmarch: 'farm', heartland: 'farm', gloamfen: 'farm', cinder: 'ash', frostspine: 'hills', fells: 'hills', rimefields: 'rime', deepweald: 'wood', shatter: 'glass', hoarfast: 'tundra', skerry: 'hills'};
     this.siteGround = (x, y) => { for (const s of this.nearSites || SITES){ if (s.gone) continue; const dx = x - s.x, dy = y - s.y; if (dx*dx + dy*dy < 2116) return T2B[s.terrain]; }
       for (const p of PLACES) if (p.dyn && Number.isFinite(p.x) && (x - p.x)**2 + (y - p.y)**2 < 1600) return DRY[p.region] || 'farm';      // camps, fairs and new villages stand on dry ground
       return null; };
@@ -444,7 +474,9 @@ export class World {
     // segments to measure against: roads, rivers, and the places' streets and squares
     this.roads = roadSegs().map(q => q.slice());      // each road along its own line over the land (sim/roadline.js, iq-m5-067)
     // the trails (iq-m5-187): footpaths along the roads' own kind of line, drawn thinner; Karrowdeep's two gates
-    this.trails = []; for (const T of TRAILS) for (let i = 0; i + 1 < T.ways.length; i++){ const p = roadLine(T.ways[i], T.ways[i + 1]); for (let j = 0; j + 1 < p.length; j++) this.trails.push([p[j][0], p[j][1], p[j + 1][0], p[j + 1][1]]); }
+    this.trails = []; for (const T of TRAILS) for (let i = 0; i + 1 < T.ways.length; i++){ const p = roadLine(T.ways[i], T.ways[i + 1]); for (let j = 0; j + 1 < p.length; j++) this.trails.push(Object.assign([p[j][0], p[j][1], p[j + 1][0], p[j + 1][1]], T.sled ? {sled: 1} : {})); }
+    /* the ice road over the sound (M6.7, iq-m5-352): its line marked by spruce poles over the ice, drawn in winter */
+    this.iceRoads = []; for (const I of ICE_ROADS) for (let i = 0; i + 1 < I.ways.length; i++){ const a = WORLD_NODES[I.ways[i]], b = WORLD_NODES[I.ways[i + 1]]; if (a && b) this.iceRoads.push([a[0], a[1], b[0], b[1]]); }
     this.gates = [KARROW.west, KARROW.east];
     this.rivers = []; for (const rv of RIVERS) for (let i = 0; i + 1 < rv.pts.length; i++){ const [x1, y1] = rv.pts[i], [x2, y2] = rv.pts[i + 1]; this.rivers.push([x1, y1, x2, y2, riverW(rv, i)]); }
     const onRiver = (x, y, m) => { for (const [x1, y1, x2, y2, w] of this.rivers){ if (x < Math.min(x1, x2) - w - m || x > Math.max(x1, x2) + w + m || y < Math.min(y1, y2) - w - m || y > Math.max(y1, y2) + w + m) continue; if (segDist(x, y, x1, y1, x2, y2) < w + m) return true; } return false; };
@@ -477,7 +509,7 @@ export class World {
   fogCell(i, j, ch, may, now){ const T = 8, ti = Math.floor(i/T), tj = Math.floor(j/T), key = ti*4096 + tj; let tile = this.fogLast && this.fogLast.key === key ? this.fogLast.tile : null;
     if (!tile){ const M = this.fogT || (this.fogT = new Map()); tile = M.get(key); if (!tile){ if (!may) return -1; tile = this.fogTile(ti, tj); tile.born = now == null ? -1e9 : now; M.set(key, tile); if (M.size > 1200) M.delete(M.keys().next().value); } this.fogLast = {key, tile}; }
     const v = tile[ch][(j - tj*T)*T + (i - ti*T)]/255, age = now == null ? 1e9 : now - tile.born; if (age < 600){ this.fogFading = true; return v*Math.max(0, age)/600; } return v; }      // (a tile just worked out fades in over 0.6 s, iq-m5-094)
-  fogTile(ti, tj){ const T = 8, A0 = new Uint8Array(T*T), B0 = new Uint8Array(T*T), HIGH = {sea: .1, sand: .1, marsh: 0, farm: .2, wood: .3, hills: .6, pines: .7, ash: .55, peaks: 1, rime: .8};
+  fogTile(ti, tj){ const T = 8, A0 = new Uint8Array(T*T), B0 = new Uint8Array(T*T), HIGH = {sea: .1, sand: .1, marsh: 0, farm: .2, wood: .3, hills: .6, pines: .7, ash: .55, peaks: 1, rime: .8, glass: .5, tundra: .45};
     const x0 = ti*T*8, y0 = tj*T*8, segs = this.rivers.filter(([x1, y1, x2, y2, w]) => Math.max(x1, x2) + w + 30 > x0 && Math.min(x1, x2) - w - 30 < x0 + 64 && Math.max(y1, y2) + w + 30 > y0 && Math.min(y1, y2) - w - 30 < y0 + 64);
     for (let j = 0; j < T; j++) for (let i = 0; i < T; i++){ const x = x0 + i*8, y = y0 + j*8, k = this.biome(x, y), le = this.lakeAt(x, y);
       let wet = k === 'marsh' ? .85 : k === 'sea' ? .5 : k === 'sand' ? .45 : 0; if (le < 1.7) wet = Math.max(wet, le < 1 ? 1 : 1 - (le - 1)/.7);
@@ -488,7 +520,8 @@ export class World {
   /* whether snow lies at a map point this month (iq-m5-087; as the ground is painted): the peaks above their snow line,
      the Frostspine's hills above its own, the lowland in the depth of winter, never the Cinder Reach's warm ground */
   snowCover(x, y){ const SN = this.SN, k = this.biome(x, y); if (k === 'sea' || k === 'ash' || k === 'sand') return false;
-    if (y < NORTH_EDGE){ if (k === 'rime') return true; const rg = this.regionAt(x, y); if (rg === 'deepweald') return !!SN.lowSnow; return this.n(x/60 + 3, y/60, 3)*.5 + this.northElev(x, y) > (k === 'peaks' ? .85 : 1.05) - SN.snow*1.6 - (SN.grass === 'winter' ? .45 : 0); }
+    if (y < NORTH_EDGE){ if (k === 'rime') return true; if (k === 'glass') return !!SN.lowSnow && this.n(x/60 + 3, y/60, 3) > .62; const rg = this.regionAt(x, y); if (rg === 'deepweald') return !!SN.lowSnow;
+      if (rg === 'hoarfast') return SN.grass === 'winter' || SN.grass === 'early' || SN.grass === 'autumn' || this.n(x/60 + 3, y/60, 3) > .7 - (y + 1250)/-900; if (rg === 'skerry') return !!SN.lowSnow || SN.grass === 'winter' || (k === 'peaks' && this.n(x/60 + 3, y/60, 3) > .4); return this.n(x/60 + 3, y/60, 3)*.5 + this.northElev(x, y) > (k === 'peaks' ? .85 : 1.05) - SN.snow*1.6 - (SN.grass === 'winter' ? .45 : 0); }
     if (k === 'peaks') return this.n(x/60 + 3, y/60, 3) + (1700 - y)/1800 > .82 - SN.snow; const rg = this.regionAt(x, y); if (rg === 'cinder') return false;
     if (rg === 'frostspine') return y < 1640 + (SN.snowY || 0); return !!SN.lowSnow && y < 2300; }
   /* the month the map is drawn in (iq-m5-087): a new month repaints the land in its season */
@@ -497,7 +530,7 @@ export class World {
   /* (iq-m5-145) how much snow lies on a roof at a map point this month: 0 none, 1 a line along the ridge, 2 snow on the
      upper roof, 3 the roof under snow; where snow lies on the ground (snowCover), deeper the further inside the snow line
      and in the depth of winter; never on the Cinder Reach's warm roofs. snowKey: what the places' roofs depend on */
-  roofSnow(x, y){ const SN = this.SN; if (!this.snowCover(x, y)) return 0; const rg = this.regionAt(x, y); if (rg === 'cinder') return 0; if (y < NORTH_EDGE) return SN.grass === 'winter' ? 3 : 2;
+  roofSnow(x, y){ const SN = this.SN; if (!this.snowCover(x, y)){ const b = SN.lowSnow ? snowBase(this.month, this.regionAt(x, y)) : 0; return b >= .55 ? 3 : b > 0 ? 2 : 0; }      /* (where the town's own scene has snow lying by its country, view/snowlie.js, its roofs on the map have it too, iq-m5-352) */ const rg = this.regionAt(x, y); if (rg === 'cinder') return 0; if (y < NORTH_EDGE) return SN.grass === 'winter' ? 3 : 2;
     const deep = rg === 'frostspine' ? 1640 + (SN.snowY || 0) - y : 2300 - y, winter = SN.grass === 'winter';
     return winter && deep > 140 ? 3 : winter || deep > 260 ? 2 : 1; }
   snowKey(){ const SN = this.SN || {}; return `${SN.snowY || 0}|${SN.lowSnow || 0}|${SN.grass === 'winter' ? 1 : 0}|${SN.snow || 0}`; }
@@ -530,7 +563,7 @@ export class World {
     const poolN = has('marsh') ? grid((x, y) => n2(x/22, y/22, 2)) : null, crackN = has('ash') ? grid((x, y) => n(x/30, y/30, 2)) : null, scrubN = has('ash') ? grid((x, y) => n2(x/40 + 5, y/40, 2)) : null;
     // the season (iq-m5-087): the grass, the fields' stage, snow lying by month; the region on an 8-pixel grid, so the
     // Frostspine's hills take its snowfields and the Cinder Reach's warm ground none
-    const SN = this.SN, GR = RGB['g_' + SN.grass] || RGB.grass, TI = TINT[SN.grass] || TINT.summer, RGI = ['vellmarch', 'heartland', 'gloamfen', 'cinder', 'frostspine', 'fells', 'rimefields', 'deepweald'], RN = CH/8 + 3, regs = new Uint8Array(RN*RN);
+    const SN = this.SN, GR = RGB['g_' + SN.grass] || RGB.grass, TI = TINT[SN.grass] || TINT.summer, RGI = ['vellmarch', 'heartland', 'gloamfen', 'cinder', 'frostspine', 'fells', 'rimefields', 'deepweald', 'shatter', 'hoarfast', 'skerry'], RN = CH/8 + 3, regs = new Uint8Array(RN*RN);
     const FR = REGIONS.frostspine, needReg = !!SN.lowSnow || Y0 < NORTH_EDGE + 60 || Math.hypot(X0 + CH/2 - FR.at[0], Y0 + CH/2 - FR.at[1]) < FR.reach*1.6;      // (the regions are only asked for where snow may lie)
     let frostHere = false; if (needReg) for (let j = 0; j < RN; j++) for (let i = 0; i < RN; i++){ const k = RGI.indexOf(this.regionAt(X0 + (i - 1)*8, Y0 + (j - 1)*8)); regs[j*RN + i] = k; if (k === 4) frostHere = true; }
     const rAt = (x, y) => regs[Math.max(0, Math.min(RN - 1, Math.round((y - Y0)/8) + 1))*RN + Math.max(0, Math.min(RN - 1, Math.round((x - X0)/8) + 1))];
@@ -543,7 +576,7 @@ export class World {
       : st === 'snow' ? (s < 1 && hsh(Math.floor(x), Math.floor(y), 33) < .45 ? RGB.plough[2] : RGB.snow[k3 > 1 ? 2 : 1]) : RGB.plough[s < 1 ? 0 : s < 2 ? 2 : 1];
     // relief: each ground has its own roll (farmland gentle, hills and peaks steep), blurred across borders, shaded by a
     // light from the upper left of the screen so slopes facing it brighten and the far sides darken (28 Oct: not flat)
-    const AMP = {sea: 0, sand: .15, marsh: .1, farm: .35, wood: .5, hills: 1.1, pines: 1.3, ash: .8, peaks: 1.8, rime: .35}, ampG = new Float32Array(GN*GN);
+    const AMP = {sea: 0, sand: .15, marsh: .1, farm: .35, wood: .5, hills: 1.1, pines: 1.3, ash: .8, peaks: 1.8, rime: .35, glass: .9, tundra: .3}, ampG = new Float32Array(GN*GN);
     for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++){ let a = 0, c0 = 0; for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++){ const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= GN || jj >= GN) continue; a += AMP[this.KINDS[kinds[jj*GN + ii]]] || 0; c0++; } ampG[j*GN + i] = a/c0; }
     const ampAt = (x, y) => ampG[Math.max(0, Math.min(GN - 1, Math.round((y - Y0)/G) + 1))*GN + Math.max(0, Math.min(GN - 1, Math.round((x - X0)/G) + 1))];
     const hG = grid((x, y) => { const a = ampAt(x, y); return a*(n(x/70 + 11, y/70, 3) + .25*n2(x/24, y/24 + 7, 2)); });
@@ -578,7 +611,7 @@ export class World {
       // the sea, its depth and its surf
       if (kind === 'sea'){ const depth = x - coastAt(y); const c = RGB.sea[depth < 20 ? 4 : depth < 60 ? 3 : depth < 140 ? 2 : depth < 300 ? 1 : 0]; put(i4, depth < 6 && hsh(px, py, 9) < .5 ? FOAM : (t > .7 && depth > 20 ? RGB.sea[Math.min(4, (depth < 60 ? 3 : 1) + 1)] : c)); continue; }
       // lakes and fen pools
-      if (lakes.length){ const le = lakeHere(x, y); if (le < 1){ if (y < NORTH_EDGE){ put(i4, le > .9 ? RGB.snow[1] : hsh(px, py, 41) < .05 ? [150, 186, 214] : le < .6 ? [182, 210, 230] : [200, 222, 238]); continue; }      // (the Rimefields' mere frozen over, iq-m5-187)
+      if (lakes.length){ const le = lakeHere(x, y); if (le < 1){ if (y < NORTH_EDGE && (lakeL[1] < -1100 || (lakeL[0] === 690 && lakeL[1] === -830) || SN.grass === 'winter')){ put(i4, le > .9 ? RGB.snow[1] : hsh(px, py, 41) < .05 ? [150, 186, 214] : le < .6 ? [182, 210, 230] : [200, 222, 238]); continue; }      // (the Rimefields' mere frozen over, iq-m5-187; the Hoarfast's lake too, and every northern lake in winter: M6.7)
           if (!WATER_EDGE){ put(i4, le > .88 ? BANK : RGB.river[le < .5 ? 1 : 2]); continue; }
           const [lx, ly, rx, ry] = lakeL, nx = (x - lx)/(rx*rx), ny = (y - ly)/(ry*ry), nl = Math.hypot(nx, ny) || 1, f = (nx*LMX + ny*LMY)/nl;
           const din = (.88 - le)*Math.min(rx, ry);      // (how far inside the waterline, in map pixels: the wet line and the bank's shadow keep their width on a lake of any size)
@@ -605,11 +638,12 @@ export class World {
       // roads: a packed track with two ruts and a worn edge; cobbled near a place
       let od = 99; if (dAt(roadG, x, y) < 9) for (const [x1, y1, x2, y2, bb] of rd2){ if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) continue; const dd = segDist(x, y, x1, y1, x2, y2); if (dd < od) od = dd; }
       if (od < RD){ let inTown = false; for (const z of townZ) if (Math.hypot(x - z.x, y - z.y) < z.r*.7) inTown = true;
-        if (inTown){ put(i4, RGB.cobble[(Math.floor(x/2.5) + Math.floor(y/2.5)) % 3 + 1]); continue; }
+        if (inTown){ put(i4, RGB.cobble[((Math.floor(x/2.5) + Math.floor(y/2.5)) % 3 + 3) % 3 + 1]); continue; }      /* (kept positive north of the band's edge, where y is negative: M6.7) */
         put(i4, RGB.road[od > RD - .6 ? 0 : (od > 1 && od < 1.7) ? 1 : k3 > 2 ? 3 : 2]); continue; }
       // the trails (iq-m5-187): a footpath worn a pixel or two wide, no ruts; trodden snow where snow lies
       if (trailsHere.length){ let tdm = 99; for (const [x1, y1, x2, y2] of trailsHere){ if (x < Math.min(x1, x2) - 2 || x > Math.max(x1, x2) + 2 || y < Math.min(y1, y2) - 2 || y > Math.max(y1, y2) + 2) continue; const dd = segDist(x, y, x1, y1, x2, y2); if (dd < tdm) tdm = dd; }
-        if (tdm < 1.05){ put(i4, kind === 'rime' || (kind === 'peaks' && y < NORTH_EDGE) ? [176, 184, 198] : tdm < .5 && k3 > 1 ? RGB.road[3] : RGB.road[2]); continue; } }
+        if (tdm < 1.05){ put(i4, kind === 'rime' || (kind === 'peaks' && y < NORTH_EDGE) ? [176, 184, 198] : tdm < .5 && k3 > 1 ? RGB.road[3] : RGB.road[2]); continue; }
+        if (tdm < 2.4 && tdm > 1.6 && trailsHere.some(t => t.sled && segDist(x, y, t[0], t[1], t[2], t[3]) < 2.5)){ put(i4, kind === 'rime' || kind === 'tundra' ? [150, 164, 186] : RGB.road[3]); continue; } }      /* (a sled way's runner tracks either side of the path, iq-m5-352) */
       // the ground itself
       let col, tint = false, snowy = false;
       if (kind === 'farm'){ const f = this.field(x, y); let inTown = false; if (f.k && townZ.length) for (const z of townZ) if ((x - z.x)**2 + (y - z.y)**2 < z.r*z.r*.8){ inTown = true; break; }      // (no ploughland inside a town: its open ground is greens and yards)
@@ -623,15 +657,20 @@ export class World {
       else if (kind === 'pines'){ col = RGB.hills[Math.max(0, k3 - 1)]; tint = true; }
       else if (kind === 'marsh'){ col = RGB.marsh[k3]; tint = true; }
       else if (kind === 'rime'){ col = RGB.snow[k3 > 2 ? 3 : k3 > 0 ? 2 : 1]; snowy = true; if (hsh(px, py, 43) < .05) col = [214, 226, 240]; }      // the Rimefields' snow, wind-scoured
+      else if (kind === 'glass'){ // the Shatter (M6.7): red grit, fused glassy pans where the fall ran molten, cracks and a glint
+        const fz = n2(x/26 + 40, y/26 + 4, 2), cr = Math.abs(n(x/34 + 6, y/34 + 2, 2) - .5) < .01, hs = hsh(px, py, 61);
+        col = cr ? RGB.glass[0] : fz > .74 ? (hs < .02 ? [200, 226, 238] : RGB.glassy[fz > .8 ? (k3 > 1 ? 1 : 0) : 2]) : fz > .71 ? RGB.glass[0] : RGB.glass[k3]; if (!cr && fz <= .71 && hs < .025) col = [150, 96, 70]; }
+      else if (kind === 'tundra'){ // the Hoarfast (M6.7): heath and moss, pale lichen, tussocks dark, pools of meltwater in summer
+        const hs = hsh(px, py, 71), pool = n2(x/18 + 70, y/18, 2); col = pool > .78 && SN.grass !== 'winter' ? RGB.pool[k3 > 1 ? 2 : 1] : hs < .06 ? [176, 172, 128] : hs < .1 ? RGB.tundra[0] : RGB.tundra[k3]; tint = true; }
       else if (kind === 'sand') col = kAt(x + 5, y) === 'sea' ? RGB.sand[Math.max(0, k3 - 2)] : RGB.sand[k3];      // the strand the tide wets darker
       else if (kind === 'ash'){ // sooty basalt grit, pale ash blown in drifts, the cracks' embers; dry scrub between
         const cr = Math.abs(crackN(x, y) - .5) < .012, scrub = scrubN(x, y) > .62, hs = hsh(px, py, 17);
         col = cr ? (hsh(px, py, 7) < .08 ? [220, 90, 40] : [24, 20, 19]) : scrub ? RGB.hills[Math.max(0, k3 - 1)] : hs < .05 ? RGB.ashfall[hs < .02 ? 1 : 0] : RGB.cinder[k3]; }
       else { // peaks: rock, with snow where it is high and cold (lower in winter, higher in summer)
         snowy = y < NORTH_EDGE ? snowN(x, y)*.5 + elevN(x, y) > 1.02 - SN.snow*1.6 : snowN(x, y) + (1700 - y)/1800 > .82 - SN.snow; col = snowy ? RGB.snow[k3] : RGB.rock[k3]; }      // (the High Fells: a snow line by height and month, iq-m5-187)
-      if (rd < rw + 4 && kind !== 'peaks' && kind !== 'ash'){ col = GR[3]; tint = true; }      // lush along the water
+      if (rd < rw + 4 && kind !== 'peaks' && kind !== 'ash' && kind !== 'glass'){ col = GR[3]; tint = true; }      // lush along the water
       // snow lying on the land: the Frostspine's snowfields above its snow line, the lowland's in the depth of winter
-      if (tint && north && y < NORTH_EDGE){ const rg = rAt(x, y), sv = snowN(x, y); if (rg === 7 ? lowSnow && sv > 1 - lowSnow*.9 : sv*.5 + elevN(x, y) > 1.05 - SN.snow*1.6 - (SN.grass === 'winter' ? .45 : 0)){ col = RGB.snow[k3 > 2 ? 3 : k3 > 0 ? 2 : 1]; snowy = true; tint = false; } }
+      if (tint && north && y < NORTH_EDGE){ const rg = rAt(x, y), sv = snowN(x, y); if (rg >= 9 ? this.snowCover(x, y) && sv > .12 : rg === 7 ? lowSnow && sv > 1 - lowSnow*.9 : sv*.5 + elevN(x, y) > 1.05 - SN.snow*1.6 - (SN.grass === 'winter' ? .45 : 0)){ col = RGB.snow[k3 > 2 ? 3 : k3 > 0 ? 2 : 1]; snowy = true; tint = false; } }
       else if (tint && snowLand){ const rg = rAt(x, y); if (rg !== 3){ const sv = snowN(x, y); if (rg === 4 ? sv + (fLine - y)/1800 > .74 : lowSnow && sv + (2400 - y)/5000 > 1 - lowSnow*.75){ col = RGB.snow[k3 > 2 ? 3 : k3 > 0 ? 2 : 1]; snowy = true; tint = false; } } }
       { const f = 1 + shadeAt(x, y); if (snowy && f < .97){ D[i4] = col[0]*f*.9; D[i4 + 1] = col[1]*f*.95; D[i4 + 2] = Math.min(255, col[2]*f*1.04); }      // snow in shade goes blue
         else if (tint){ D[i4] = Math.min(255, col[0]*f*TI[0]); D[i4 + 1] = Math.min(255, col[1]*f*TI[1]); D[i4 + 2] = Math.min(255, col[2]*f*TI[2]); }
@@ -671,7 +710,7 @@ export class World {
       if (LEAF === 'fresh') return green === 1 || (green === 0 && h < .55) ? 11 : green;
       if (LEAF === 'bud') return green <= 1 ? (h < .5 ? 14 : 11) : green;
       return green; };
-    const snowyAt = (reg, y) => reg === 'deepweald' ? !!SN.lowSnow : reg === 'rimefields' ? true : reg === 'fells' ? SN.grass === 'winter' || SN.grass === 'early' || y < -760 : reg === 'frostspine' ? y < 1700 + (SN.snowY || 0) : reg !== 'cinder' && (SN.lowSnow ? y < 2500 : y < 1100 + (SN.snowY || 0)*.5);
+    const snowyAt = (reg, y) => reg === 'deepweald' ? !!SN.lowSnow : reg === 'rimefields' || reg === 'hoarfast' ? true : reg === 'skerry' ? SN.grass === 'winter' || !!SN.lowSnow : reg === 'fells' ? SN.grass === 'winter' || SN.grass === 'early' || y < -760 : reg === 'frostspine' ? y < 1700 + (SN.snowY || 0) : reg !== 'cinder' && (SN.lowSnow ? y < 2500 : y < 1100 + (SN.snowY || 0)*.5);
     const bareAt = (x, y) => LEAF === 'bare' || (LEAF === 'fall' && n(x/200 + 40, y/200, 2) > .5), twig = (reg, y) => snowyAt(reg, y) ? 2 : 4;
     // blossom (spring): blackthorn's white in Thawmoot, then wild cherry and pear, then apple's pink and the hawthorn
     const bloomPal = (x, y) => SN.bloom && hsh(Math.floor(x), Math.floor(y), 71) < SN.bloom*.45 ? (hsh(Math.floor(y), Math.floor(x), 72) < (LEAF === 'bud' ? .95 : .55) ? 12 : 13) : -1;
@@ -862,7 +901,7 @@ export class World {
         if (reg === 'fells'){ const sn = this.snowCover(x, y);      // the High Fells' meadows: larch in stands, flowers in summer, juniper and scree between (iq-m5-187)
           if (d > .62 ? h < .34 : h < .015) place(x, y, A.pine(h < .14 ? 1 : 0, 0, v, sn)); else if (!sn && SN.flowers && h < .05 + .04*SN.flowers) place(x, y, A.flowers(v)); else if (!sn && h < .12 && d < .45) place(x, y, A.bush(bushPal, v)); }
         else if (reg === 'deepweald'){ if (h < .1) place(x, y, groveTree(x, y, h, h3, v, reg, WOODS.deepweald, true).s); else if (SN.flowers && h < .16) place(x, y, A.flowers(v)); else if (h < .24) place(x, y, A.bracken(brk, v)); }      // a glade in the old forest
-        else if (reg === 'frostspine'){ const sn = snowyAt(reg, y); if (d > .56 ? h < .5 : h < .03) place(x, y, A.pine(d > .66 && h < .25 ? 2 : h < .2 ? 1 : 0, h3 < .5 ? 0 : 1, v, sn));      // spruce in stands on the flanks
+        else if (reg === 'frostspine' || reg === 'skerry' || reg === 'hoarfast'){ const sn = reg === 'frostspine' ? snowyAt(reg, y) : this.snowCover(x, y); if (d > .56 ? h < .5 : h < .03) place(x, y, A.pine(d > .66 && h < .25 ? 2 : h < .2 ? 1 : 0, h3 < .5 ? 0 : 1, v, sn));      // spruce in stands on the flanks
           else if (d > .5 && h < .58) place(x, y, A.birch(h < .54 ? 1 : 0, sn ? 9 : LEAF === 'bud' ? 14 : 5, v)); else if (!sn && h < .62 && d < .4) place(x, y, h3 < .5 ? A.bracken(brk, v) : shrubAt(h3, v, true)); }
         else if (reg === 'cinder'){ const burnt = nearK(x, y, 16, 'ash');
           if (d > .58 && h < .32) place(x, y, burnt ? A.bare(h < .12 ? 1 : 0, v, h3 < .6 ? 1 : 0) : A.pine(h < .15 ? 1 : 0, 1, v, false));      // dead and dying pine in stands
@@ -885,7 +924,20 @@ export class World {
         else if (edge && d > .5 && h < .2) place(x, y, h3 < .45 ? A.bare(h3 < .2 ? 1 : 0, v, h3 < .3 ? 1 : 0) : A.stump(v, true));      // the burnt edge of the woods
         else if (h < .1 && n2(x/40 + 5, y/40, 2) > .62) place(x, y, A.bush(2, v)); }
       else if (kind === 'peaks'){ if (y > 1700 && d > .55 && h < .3) place(x, y, A.pine(1, 1, v, true)); }
-      else if (kind === 'rime'){ if (d > .7 && h < .2) place(x, y, A.pine(0, 1, v, true)); else if (h < .012) place(x, y, A.rock(0, v, true)); }      // the Rimefields: a rimed pine wood here and there, a rock out of the snow
+      else if (kind === 'rime'){ if (reg === 'hoarfast'){ const nz = n(x/130 + 21, y/130 + 7, 3), pr = Math.abs(n(x/60 + 3, y/60 + 17, 2) - .5); if (nz > .7 && h < .05) place(x, y, NA.nunatak(v), x + y + 4); else if (pr < .018 && h < .3) place(x, y, NA.pressure(v)); else if (h < .006) place(x, y, A.rock(0, v, true)); } else if (d > .7 && h < .2) place(x, y, A.pine(0, 1, v, true)); else if (h < .012) place(x, y, A.rock(0, v, true)); }      // the Rimefields: a rimed pine wood here and there, a rock out of the snow; the ice sheet bare
+      else if (kind === 'glass'){ // the Shatter (M6.7): plates in ridges, star-glass in clusters, craters here and there
+        /* (the second pass, iq-m5-352): formations in clusters, each of several kinds and sizes: mesas of the red rock in
+           strata where the ground is highest, upthrust plates along their ridges, craters with star-glass breaking up round
+           their lips and now and then a great spire, scree fans, hardy rust-brush in the low ground */
+        const ridge = n(x/80 + 15, y/80 + 41, 3), mz = n(x/150 + 5, y/150 + 9, 3), cz = n(x/55 + 2, y/55 + 33, 2), lowz = n2(x/40 + 8, y/40 + 51, 2);
+        if (mz > .52 && h < (mz > .6 ? .12 : .07)) place(x, y, NA.mesa(v, mz > .74 && h < .04 ? 2 : h3 < .5 ? 1 : 0), x + y + 6);
+        else if (ridge > .6 && h < .1 + (ridge - .6)*1.4) place(x, y, NA.plates(v, ridge > .72 && h < .07 ? 2 : h < .1 ? 1 : 0));
+        else if (cz > .72){ if (h < .022) place(x, y, NA.crater(v, cz > .78 ? 2 : 1), x + y - 14); else if (h < .05) place(x, y, h3 < .12 ? NA.spire(v) : NA.shard(v)); else if (h < .08) place(x, y, NA.scree(v), x + y - 8); }
+        else if (h < .003) place(x, y, NA.spire(v));
+        else if (lowz > .5 && h < .1) place(x, y, NA.scrub(v));
+        else if (h < .02) place(x, y, h3 < .35 ? NA.shard(v) : NA.scree(v), x + y - 8); }
+      else if (kind === 'tundra'){ const sn = this.snowCover(x, y);      // the Hoarfast (M6.7): tussocks and heath, boulders the ice left, a cairn on the ways
+        if (h < .22 && d > .4) place(x, y, NA.tussock(v, sn)); else if (h < .012) place(x, y, A.crag(h3 < .5 ? 0 : 1, v, 'frost')); else if (h < .016 && SN.grass !== 'winter') place(x, y, A.bush(4, v)); }      // the Rimefields: a rimed pine wood here and there, a rock out of the snow
     }
     // mountains, on a coarser grid, biggest where the ground is highest
     const Gm = 38;
@@ -895,6 +947,21 @@ export class World {
       if (zones.some(z => z.place && y > z.y - 10 && y - z.y < z.r + 90 && Math.abs(x - z.x) < z.r + 80)) continue; const ridge = n(x/170 + 30, y/170, 3); if (ridge < .5 || hsh(i, j, 24) < .3) continue;      // the mountains stand in ranges along ridges, with high moor between      // (never a mountain in front of a place, hiding its houses: iq-m5-189, Morrandt under the peaks)
       const e = n(x/120, y/120, 3) + (1800 - y)/4000 + (ridge - .5), sz = e > .7 ? 2 : e > .52 ? 1 : 0;
       place(x, y, A.mountain(sz, Math.floor(hsh(i, j, 23)*5), sz === 2 || y < 1500 ? .38 : sz === 1 ? .22 : 1)); }
+    // the north's dressing (M6.7, iq-m5-352): the ice sheet's front, floes on the northern sea in winter and spring, seals
+    // on the skerries, summer shielings on the Fells' meadows, Steinholt's field of stones, cairns with ribbons on the ways
+    if (Y0 < NORTH_EDGE){ const GN2 = 18, summer = SN.grass === 'summer' || SN.grass === 'late' || SN.grass === 'spring';
+      for (let j = Math.floor(Y0/GN2); j < (Y0 + CH)/GN2; j++) for (let i = Math.floor(X0/GN2); i < (X0 + CH)/GN2; i++){
+        const x = i*GN2 + hsh(i, j, 201)*GN2*.8, y = j*GN2 + hsh(j, i, 202)*GN2*.8, hh = hsh(i, j, 203); if (x < X0 || x >= X0 + CH || y < Y0 || y >= Y0 + CH) continue;
+        const k = kAt(x, y), rg = regionAt(x, y);
+        if (k === 'rime' && rg === 'hoarfast' && kAt(x, y + 14) === 'tundra' && hh < .55 && !blockedAt(x, y, 4)) place(x, y, NA.icecliff(i*7 + j), x + y + 4);
+        else if (k === 'sea' && y < -700 && (SN.grass === 'winter' || SN.grass === 'early') && hh < .09) place(x, y, NA.floe(i*13 + j), x + y - 30);
+        else if (k === 'sand' && y < -1000 && hh < .1 && kAt(x + 8, y) === 'sea') place(x, y, NA.seal(i + j*3));
+        else if (k === 'sea' && rg === 'skerry' && hh < .08 && (kAt(x - 22, y) !== 'sea' || kAt(x, y - 22) !== 'sea' || kAt(x + 22, y) !== 'sea')) place(x, y, NA.seastack(i*11 + j), x + y + 6);
+        else if (k === 'hills' && rg === 'fells' && summer && hh < .014 && !blockedAt(x, y, 8)) place(x, y, NA.shieling(i*3 + j, false));
+        else if (rg === 'hoarfast' && k === 'tundra' && Math.hypot(x - 900, y + 1500) < 120 && Math.hypot(x - 900, y + 1500) > 40 && hh < .3 && !blockedAt(x, y, 2)) place(x, y, NA.runestone(i*5 + j)); }
+      if (SN.grass === 'winter') for (const [x1, y1, x2, y2] of this.iceRoads){ const L = Math.hypot(x2 - x1, y2 - y1); for (let t = 6; t < L - 6; t += 11){ const x = x1 + (x2 - x1)*t/L, y = y1 + (y2 - y1)*t/L; if (x >= X0 && x < X0 + CH && y >= Y0 && y < Y0 + CH) place(x + 3, y, NA.icepost(Math.round(t))); } }      /* (the ice road's spruce poles over the frozen sound, iq-m5-352) */
+      for (const [x1, y1, x2, y2] of trailsHere){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 1) continue; for (let t = 0; t < L; t += 9){ const x = x1 + (x2 - x1)*t/L, y = y1 + (y2 - y1)*t/L, qx = Math.round(x/70), qy = Math.round(y/70); if (Math.abs(x - qx*70) > 4.6 || hsh(qx, qy, 205) > .5) continue;
+        const ox2 = x + (y2 - y1)/L*6, oy2 = y - (x2 - x1)/L*6; if (ox2 < X0 || ox2 >= X0 + CH || oy2 < Y0 || oy2 >= Y0 + CH) continue; const kk = kAt(ox2, oy2); if (kk === 'sea' || kk === 'wood' || kk === 'pines') continue; place(ox2, oy2, NA.cairn(qx*31 + qy)); } } }
     // the new country's marks (iq-m5-187): Whitecrown over the High Fells, the greatest mountain on the map (two ranges'
     // peaks stood together); Karrowdeep's gates cut into the mountainside
     { const [wx, wy] = NORTH_MARKS.whitecrown; if (wx >= X0 && wx < X0 + CH && wy >= Y0 && wy < Y0 + CH){ place(wx + 14, wy - 10, A.mountain(2, 2, .2)); place(wx - 16, wy - 6, A.mountain(2, 4, .2)); place(wx, wy, A.mountain(2, 1, .12)); } }
@@ -1175,7 +1242,7 @@ export class RealmMap {
     const dirs = (ps.dirs.length ? ps.dirs : [[to[0]/tl, to[1]/tl]]).slice().sort((p, q) => (q[0]*to[0] + q[1]*to[1]) - (p[0]*to[0] + p[1]*to[1]));
     const zones = (Wd.places.zones || []), roads = Wd.roads || [];
     let open = true;      /* (first the open country, fields and grass, close by the walls; then anything dry but the woods, a little further) */
-    const okAt = (x, y) => { const k = Wd.kindAt(x, y); if (k === 'sea' || k === 'wood' || k === 'pines') return false; return (!open || k === 'farm' || k === 'hills' || k === 'sand' || k === 'ash' || k === 'rime') &&  Wd.lakeAt(x, y) > 1.15 && !Wd.onRiver(x, y, 4) && !roads.some(([x1, y1, x2, y2]) => segDist(x, y, x1, y1, x2, y2) < 4) && !zones.some(z => Math.hypot(x - z.x, y - z.y) < z.r + 2); };
+    const okAt = (x, y) => { const k = Wd.kindAt(x, y); if (k === 'sea' || k === 'wood' || k === 'pines') return false; return (!open || k === 'farm' || k === 'hills' || k === 'sand' || k === 'ash' || k === 'rime' || k === 'glass' || k === 'tundra') &&  Wd.lakeAt(x, y) > 1.15 && !Wd.onRiver(x, y, 4) && !roads.some(([x1, y1, x2, y2]) => segDist(x, y, x1, y1, x2, y2) < 4) && !zones.some(z => Math.hypot(x - z.x, y - z.y) < z.r + 2); };
     const plot = (x, y) => { for (let i = -1; i <= 1; i += .5) for (let j = -1; j <= 1; j += .5) if (!okAt(x + i*19, y + j*15)) return false; return true; };
     let best = null;
     for (const pass of [true, false]){ open = pass; if (best) break;
@@ -1329,7 +1396,8 @@ export class RealmMap {
     else for (const ch of got) if (ch) c.drawImage(ch.s, ch.sx - ox, ch.sy - oy);
     drawLandingBoats(c, Wd, ox, oy, vw, vh, now, true);
     this.extraSmoke = []; for (const ch of got) if (ch && ch.smokes) for (const q of ch.smokes) this.extraSmoke.push(q);      // the farmsteads' chimneys (iq-m5-087)
-    const t = now, hour = ((g.clock || 0) % DAY) / HOUR, night = hour < 5 || hour >= 21, dusk = (hour >= 18 && hour < 21) || (hour >= 5 && hour < 7);
+    { const bk = blightK(g); if (bk !== BLIGHT.k && this.world){ BLIGHT.k = bk; this.world.bcache && this.world.bcache.clear(); this.world.chunks.clear(); this.world.order = []; } }
+    const t = now, hour = lightHour(((g.clock || 0) % DAY) / HOUR, this.cam ? this.cam[1] : 0, seasonAt(Math.floor((g.clock || 0)/DAY) + 1).month), night = hour < 5 || hour >= 21, dusk = (hour >= 18 && hour < 21) || (hour >= 5 && hour < 7);
     // water glints on the rivers and the sea near the coast, sails turning, ships riding the swell
     for (let i = 0; i < 40; i++){ const rv = RIVERS[i % RIVERS.length], k = (i*.618 + t*.02) % 1, seg = Math.floor(k*(rv.pts.length - 1)), f = (k*(rv.pts.length - 1)) % 1, [x1, y1] = rv.pts[seg], [x2, y2] = rv.pts[seg + 1];
       const [sx, sy] = S(x1 + (x2 - x1)*f, y1 + (y2 - y1)*f); if (sx < 0 || sx > vw || sy < 0 || sy > vh) continue; if (Math.sin(t*3 + i) > .3){ c.fillStyle = '#9cc4e4'; c.fillRect(sx - 1, sy, 2, 1); } }
@@ -1379,7 +1447,7 @@ export class RealmMap {
       const bw = Math.max(34, sp.box[2]), bh = Math.max(30, sp.box[3]); this.hits.push({id: 'unit:sight:' + SG.id, unit: {k: 'sight', id: SG.id}, x: x + sp.box[0] + Math.round((sp.box[2] - bw)/2), y: y + sp.box[1] + sp.box[3] - bh + 8, w: bw, h: bh}); }
     // the new country, live (iq-m5-187): Larkspire's lanterns among the trees (all that shows of it until it is reached,
     // then its lights over the town), and once Karrowdeep has been walked, a dashed line under the mountains between its gates
-    { const reached = larkspireReached(g); if (reached !== !!Wd.lark){ Wd.lark = reached; Wd.places = layoutPlaces(Wd.seed, Wd.placeBiome, Wd.placeKeep, (x, y) => Wd.roofSnow(x, y)); Wd.chunks.clear(); Wd.order = []; }
+    { const reached = larkspireReached(g), nk = NORTH_PLACES.filter(p => PLACES.includes(p)).map(p => p.id + '@' + p.node).join(','); if (reached !== !!Wd.lark || nk !== (Wd.northK || '')){ Wd.northK = nk;      /* (the north's places from rank C and its moving towns at their grounds, M6.7) */ Wd.lark = reached; Wd.places = layoutPlaces(Wd.seed, Wd.placeBiome, Wd.placeKeep, (x, y) => Wd.roofSnow(x, y)); Wd.chunks.clear(); Wd.order = []; }
       const ln = LARKSPIRE && NODES[LARKSPIRE.node]; if (ln){ const [lx, ly] = S(ln[0], ln[1]); if (lx > -80 && lx < vw + 80 && ly > -80 && ly < vh + 60){ const dark = night ? 1 : dusk ? .7 : .25;
         for (let k = 0; k < 22; k++){ const a = k*2.39996, r = 6 + (k*37 % 30), X = lx + Math.round(Math.cos(a)*r*1.6), Y = ly + Math.round(Math.sin(a)*r*.8) - 8 - (k % 4)*5, tw = Math.sin(t*1.7 + k*1.3);
           if (tw < -.7 && !night) continue; const col = ['255,214,120', '255,150,190', '120,230,210'][k % 3]; glow(c, X, Y, 4, col, (.12 + .2*dark)*(1 + tw*.25)); if (dark > .5 && k % 2 === 0) siteLamps.push([X, Y, 0]); c.fillStyle = ['#ffe6a0', '#ffc0da', '#b0f4e4'][k % 3]; if (dark > .3 || k % 3 === 0) c.fillRect(X, Y, 1, 1); } } } }
@@ -1797,6 +1865,15 @@ export class RealmMap {
     // thickening in and thinning away (iq-m5-094); by night and at dusk they take the same grade as the land under them
     // (they were drawn after it, so they shone white over a dark map)
     const NKc = nightK(hour), DKc = duskK(hour), SK = this.sky || asMix(weatherAt(g));
+    // the northern lights (M6.7, iq-m5-352): on clear nights from Hearthfall to Seedtide, when the map looks over the north,
+    // curtains of green, teal and rose rippling slowly across the sky above the land, under the clouds
+    { const mo = seasonAt(Math.floor((g.clock || 0)/DAY) + 1).month, cy = this.cam ? this.cam[1] : 0, lk = NKc*Math.max(0, Math.min(1, (-cy - 350)/500))*Math.max(0, 1 - (SK.cloud || 0)*1.4);
+      if (lk > .05 && (mo >= 8 || mo <= 1)){ const COLS = [[96, 232, 160], [80, 210, 210], [214, 120, 196]], sc = Math.max(1, Math.round(vh/440));
+        for (let k = 0; k < 3; k++){ const [r0, g0, b0] = COLS[k], base = vh*(.1 + k*.07), amp = 18 + k*6, ph = t*.12*(1 + k*.3) + k*2.1;
+          for (let x = 0; x < vw; x += 2*sc){ const w = Math.sin(x/(110 + k*30) + ph) + .5*Math.sin(x/47 - ph*1.7), yy = Math.round(base + w*amp), hh = Math.round((40 + 30*Math.sin(x/70 + ph*.8 + k))*sc), pulse = .55 + .45*Math.sin(x/160 - ph*2.3);
+            if (hh <= 2) continue; c.globalAlpha = lk*.21*pulse; c.fillStyle = `rgb(${r0},${g0},${b0})`; c.fillRect(x, yy, 2*sc, hh);
+            c.globalAlpha = lk*.36*pulse; c.fillRect(x, yy + hh - 3*sc, 2*sc, 3*sc); } }
+        c.globalAlpha = 1; } }
     for (const cl of this.clouds){ const [x, y] = S(cl.x, cl.y); if (x < -200 || x > vw + 200 || y < -200 || y > vh + 200) continue; const X = Math.round(x - cl.w/2), Y = Math.round(y - cl.h/2 - 60), f = cl.f == null ? 1 : cl.f; if (f <= 0) continue;
       c.globalAlpha = cl.a*f; c.drawImage(cl.img, X, Y);
       if (NKc > .01 || DKc > .01){ const sil = cl.sil || (cl.sil = silhouette(cl.img)); if (DKc > .01){ c.globalAlpha = cl.a*f*DKc*.3; c.drawImage(sil.dusk, X, Y); } if (NKc > .01){ c.globalAlpha = cl.a*f*NKc*.8; c.drawImage(sil.night, X, Y); } }

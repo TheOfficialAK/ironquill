@@ -76,6 +76,38 @@ const pack = (r, g, b) => (0xff000000 | (Math.max(0, Math.min(255, b | 0)) << 16
 const P = s => { const [r, g, b] = hex(s); return pack(r, g, b); };
 const ramp = a => a.map(P);
 /* a colour scaled by f (stone tones), rounded to steps so a stone stays one flat tone */
+/* the north's ground (M6.7, iq-m5-352, the coordinator: the northern towns "look southern"): the same earth and grass
+   recoloured by their country, keeping each pixel's light: dark peaty earth and short olive grass on the Fells, grey
+   shingle-earth and salt-burnt grass on the Skerry Coast, black loam and deep green under the Weald, red grit on the
+   Shatter, frost-grey earth and tawny tundra grass on the ice (d.north from view/citymap.js) */
+const NEARTH = {fells: [104, 92, 76], skerry: [118, 112, 104], weald: [92, 74, 58], shatter: [176, 98, 72], frost: [126, 124, 128]};
+const NGRASS = {fells: [118, 128, 76], skerry: [124, 132, 92], weald: [72, 112, 58], shatter: [150, 120, 78], frost: [150, 140, 104]};
+function northTone(c, t, k){ if (!t) return c; const r = c & 255, g = (c >>> 8) & 255, b = (c >>> 16) & 255, L = (r*.3 + g*.55 + b*.15)/150;
+  return pack(r*(1 - k) + t[0]*L*k, g*(1 - k) + t[1]*L*k, b*(1 - k) + t[2]*L*k); }
+/* the north's earth worn and stony, never flat paint (the coordinator's third pass): broad darker damp hollows, tufts
+   of the country's grass where few feet go (sea grass on the coast, heath in the fells, moss in the weald, frost-burnt
+   tussock on the tundra, none on the red grit), stones and gravel lying about, each lit on its upper left */
+const NTUFT = {fells: [96, 112, 58], skerry: [128, 138, 88], weald: [64, 98, 48], frost: [136, 128, 96]};
+function northWear(I, c, wc, wr, X, Y){ const s = I.seed, damp = vn(wc*.35, wr*.35, s + 61), tuft = vn(wc*.8, wr*.8, s + 63), h = h2(X, Y, s + 65), T = NTUFT[I.north];
+  if (damp < .3) c = scale(c, .86 + damp*.4);
+  if (T && tuft > .5){ const k = Math.min(1, (tuft - .5)*3), blade = h2(X, Y >> 1, s + 68);      // tussocks: blades two pixels tall, lit tips and dark roots
+    if (blade < .22 + k*.5){ const top = (Y & 1) === 0, g = top ? 1.25 : .72; return pack(T[0]*g, T[1]*g, T[2]*g); } }
+  { const sx = X >> 2, sy = Y >> 2, st = h2(sx, sy, s + 67); if (st < .06){ const ox = X & 3, oy = Y & 3, r = st < .02 ? 2 : 1;      // stones lying in the earth, two to four pixels, lit on their upper left
+    if (ox < r + 1 && oy < r){ const lit = ox + oy < r; return lit ? pack(196, 190, 178) : pack(132, 126, 118); } if (ox < r + 1 && oy === r) return scale(c, .62); } }
+  if (h > .965) return scale(c, h > .985 ? 1.18 : .8);      // gravel
+  return c; }
+/* the Skerry Coast's shore (the coordinator, 29 Nov: "a shingle and wet-sand strip with sea-wrack along its shore"):
+   by the soft bank's distance from the water: dark wet sand at the edge with a sheen, a wavy line of the tide's wrack
+   (olive and brown weed, a bleached shell or bit of driftwood), then the shingle bank of rounded grey and buff stones,
+   each lit on its upper left, thinning into the worn earth */
+function northShore(I, c, wc, wr, X, Y){ const e = field(I, I.wdist, wc, wr) + (vn(wc*1.4, wr*1.4, I.seed + 171) - .5)*.5, s = I.seed;
+  if (e > 2.6) return northWear(I, c, wc, wr, X, Y);
+  if (e < .75){ const k = .62 + vn(wc*2, wr*2, s + 173)*.12; let r = 112*k, g = 104*k, b = 92*k; if (h2(X, Y >> 1, s + 175) < .05){ r += 40; g += 42; b += 44; } return pack(r, g, b); }      // wet sand, a glint of the sheen
+  if (e < 1.2){ const h = h2(X, Y, s + 177); if (h < .7) return h < .2 ? pack(84, 92, 46) : h < .4 ? pack(104, 84, 50) : pack(62, 70, 38); if (h > .985) return pack(226, 220, 206); }      // the wrack line: weed, a shell
+  const px = X >> 1, py = Y >> 1, st = h2(px, py, s + 179), dense = Math.max(0, Math.min(1, (2.6 - e)/1.4));
+  if (st < .55*dense){ const tone = h2(px, py, s + 181), base = tone < .4 ? [150, 146, 140] : tone < .7 ? [172, 160, 136] : [118, 116, 114], lit = (X & 1) === 0 && (Y & 1) === 0, low = (X & 1) && (Y & 1);
+    const f = lit ? 1.22 : low ? .72 : 1; return pack(base[0]*f, base[1]*f, base[2]*f); }      // a rounded stone of the shingle
+  return scale(c, .9); }
 const scale = (c, f) => pack((c & 255)*f, ((c >>> 8) & 255)*f, ((c >>> 16) & 255)*f);
 const mix = (c, d, k) => pack((c & 255)*(1 - k) + (d & 255)*k, ((c >>> 8) & 255)*(1 - k) + ((d >>> 8) & 255)*k, ((c >>> 16) & 255)*(1 - k) + ((d >>> 16) & 255)*k);
 
@@ -183,7 +215,7 @@ function info(d){
       wdist = new Float32Array(N); softN = new Uint8Array(N);
       for (let i = 0; i < N; i++){ wdist[i] = wet(i) ? -(Math.min(4, dw[i]) - .5) : dl[i] < 99 && soft(i) ? Math.min(4, dl[i]) - .5 : 9;
         if (wet(i)){ const x = i % W, y = (i / W) | 0; for (let k = 0; k < 8 && !softN[i]; k++){ const xx = x + [-1, 1, 0, 0, -1, 1, -1, 1][k], yy = y + [0, 0, -1, 1, -1, -1, 1, 1][k]; if (xx >= 0 && yy >= 0 && xx < W && yy < H && soft(yy*W + xx)) softN[i] = fkk[yy*W + xx] + 1; } } } } }
-  I = {ws, softN, wdist, d, W, H, tiles, fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, ashF, snowOwn: d.snow || (LK && LK.snow) || null, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, plaza: d.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
+  I = {ws, softN, wdist, d, W, H, tiles, fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, north: d.north || null, ashF, snowOwn: d.snow || (LK && LK.snow) || null, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, plaza: d.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
   INFO.set(d, I); return I;
 }
 /* the material of cell i (-1: no floor) */
@@ -794,8 +826,8 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
       else if (a < ROADHW + .55 && m === M_GRASS) wear = Math.max(wear, (1 - (a - ROADHW)/.55)*.7); }
     if (col < 0 && I.cinder && (m === M_COBBLE || m === M_STONE || m === M_FLAG || m === M_SAND)){ col = m === M_COBBLE || m === M_STONE ? cinderCobble(I, wc, wr, X, Y) : m === M_FLAG ? cinderFlag(I, wc, wr, X, Y) : cinderDirt(I, wc, wr, X, Y); if (!I.d.sky || I.d.sky[i]) col = ashOver(I, col, wc, wr, X, Y); }      // (iq-m5-085; never ash drifted indoors)
     if (col < 0) switch (m){
-      case M_GRASS: col = grass(I, wc, wr, X, Y, wear); break;
-      case M_SAND: col = dirt(I, wc, wr, X, Y, .16, 0); break;
+      case M_GRASS: col = grass(I, wc, wr, X, Y, wear); if (I.north) col = northTone(col, NGRASS[I.north], .7); break;
+      case M_SAND: col = dirt(I, wc, wr, X, Y, .16, 0); if (I.north){ col = northTone(col, NEARTH[I.north], .85); col = I.north === 'skerry' && I.wdist ? northShore(I, col, wc, wr, X, Y) : northWear(I, col, wc, wr, X, Y); } break;
       case M_STONE: col = stone(I, wc, wr, X, Y); break;
       case M_FLAG: col = flag(I, wc, wr, X, Y); break;
       case M_PLANK: col = plank(I, wc, wr, X, Y); break;

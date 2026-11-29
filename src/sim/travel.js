@@ -9,7 +9,8 @@ import { RIVERS, SEA_LANES, COACH_LINES, TRAVEL, REGIONS, regionsAt, NORTH_ROADS
 import { hasPerk } from './houses.js';
 import { roadK, roadsKey } from './roads.js';
 import { roadWeigh, roadTrue, roadTalesKey } from './roadtales.js';      // tales of the roads (iq-m5-265)      // the guild's paved roads and bridges (Treasury II, W4)
-import { roadLine, groundAt } from './roadline.js';      // the roads' own lines (iq-m5-067): walked along the curve the map draws
+import { roadLine, groundAt } from './roadline.js';
+import { northWalk, northK, northKey, northOpen, riverFrozen, isNorthEdge, isNorthNode } from './northways.js';      // the north's ways (M6.7, iq-m5-352): open from rank C, the passes shut in winter, sleds, the ice road      // the roads' own lines (iq-m5-067): walked along the curve the map draws
 
 const FOOT = WALK_PX;                                               // map px an hour on foot
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -33,8 +34,8 @@ function edges(){
   for (const line of COACH_LINES) for (let i = 0; i + 1 < line.length; i++) add(line[i], line[i + 1], 'coach', roadLine(line[i], line[i + 1]), 0, [NODES[line[i]], NODES[line[i + 1]]]);
   // a river's stretch between landings follows its bends: the points from one landing's nearest point to the next's
   const stretch = (pts, a, b) => { const ia = nearest(pts, NODES[a]), ib = nearest(pts, NODES[b]); const s = pts.slice(Math.min(ia, ib), Math.max(ia, ib) + 1); s[0] = NODES[ia < ib ? a : b]; s[s.length - 1] = NODES[ia < ib ? b : a]; return ia < ib ? s : s.reverse(); };
-  for (const R of RIVERS) for (let i = 0; i + 1 < R.landings.length; i++){ const a = R.landings[i], b = R.landings[i + 1]; add(a, b, 'boat', stretch(R.pts, a, b), 1); }
-  for (const S of SEA_LANES) for (let i = 0; i + 1 < S.ports.length; i++){ const a = S.ports[i], b = S.ports[i + 1]; add(a, b, 'ship', stretch(S.pts, a, b)); }
+  for (const R of RIVERS) for (let i = 0; i + 1 < R.landings.length; i++){ const a = R.landings[i], b = R.landings[i + 1]; add(a, b, 'boat', stretch(R.pts, a, b), 1); if (R.north) EDGES[EDGES.length - 1][7] = EDGES[EDGES.length - 2][7] = 'nriver'; }
+  for (const S of SEA_LANES) for (let i = 0; i + 1 < S.ports.length; i++){ const a = S.ports[i], b = S.ports[i + 1]; add(a, b, 'ship', stretch(S.pts, a, b)); if (S.north) EDGES[EDGES.length - 1][7] = EDGES[EDGES.length - 2][7] = 'nsea'; }
   return EDGES;
 }
 /* every line a journey can be laid along, with its mode (the policing: tools/police/route333.mjs, iq-m5-333) */
@@ -65,7 +66,7 @@ function edgeHours(g, mode, len, dir, go){
    boats and ships may be used (a fare per hour of each, at local prices) */
 const PLANS = new Map();
 export function planTrip(g, a, b, paid, priceK, startPt, endPt){
-  const W = weatherAt(g), ck = [a, b, paid ? 1 : 0, W.k, W.sev, (g.realm || {}).stable || 0, hasPerk(g, 'coach') ? 1 : 0, startPt || '', endPt || '', Math.round((priceK || 1)*100), roadsKey(g), karrowWalked(g) ? 'u' : '', roadTalesKey(g)].join('|');
+  const W = weatherAt(g), ck = [a, b, paid ? 1 : 0, W.k, W.sev, (g.realm || {}).stable || 0, hasPerk(g, 'coach') ? 1 : 0, startPt || '', endPt || '', Math.round((priceK || 1)*100), roadsKey(g), karrowWalked(g) ? 'u' : '', roadTalesKey(g), northKey(g)].join('|');
   if (PLANS.has(ck)) return PLANS.get(ck);
   const out = plan0(g, a, b, paid, priceK, startPt, endPt); if (PLANS.size > 500) PLANS.clear(); PLANS.set(ck, out); return out;
 }
@@ -94,13 +95,14 @@ const ADJ = () => { if (ADJ.m) return ADJ.m; const m = new Map(); for (const e o
    to node b that never uses the road between avoid[0] and avoid[1], or null when there is none. Not cached */
 export const planAround = (g, a, b, avoid, startPt, endPt) => plan0(g, a, b, false, 1, startPt, endPt, avoid);
 function plan0(g, a, b, paid, priceK, startPt, endPt, avoid){
+  const north = isNorthNode(a) || isNorthNode(b);      /* (a journey between two older places never goes by the north's new ways, so none of them changes: M6.7) */
   const best = new Map(), key = (n, m) => n + '|' + m, Q = [[0, a, 'foot', null]];
   best.set(key(a, 'foot'), {h: 0, prev: null});
   while (Q.length){
     let k = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[k][0]) k = i; const [h, n, m] = Q.splice(k, 1)[0];
     const cur = best.get(key(n, m)); if (!cur || h > cur.h + 1e-9) continue; if (n === b) break;
-    for (const e of ADJ().get(n) || []){ const [, to, mode, , dir, hl, go] = e; if (mode !== 'foot' && !paid) continue; if (e[7] === 'underway' && !karrowWalked(g)) continue; if (avoid && ((n === avoid[0] && to === avoid[1]) || (n === avoid[1] && to === avoid[0]))) continue;
-      const hh = h + edgeHours(g, mode, hl, dir, go)*roadK(g, n, to, mode)*rtK(g, n, to, mode) + (mode !== m && mode !== 'foot' ? TRAVEL[mode].board : 0), kk = key(to, mode);
+    for (const e of ADJ().get(n) || []){ const [, to, mode, , dir, hl, go] = e; if (mode !== 'foot' && !paid) continue; if (e[7] === 'underway' && !karrowWalked(g)) continue; if ((e[7] === 'nsea' || e[7] === 'nriver') && (!northOpen(g) || !north)) continue; if (!north && isNorthEdge(n, to)) continue; if (e[7] === 'nriver' && riverFrozen(g)) continue; if (!northWalk(g, n, to)) continue; if (avoid && ((n === avoid[0] && to === avoid[1]) || (n === avoid[1] && to === avoid[0]))) continue;
+      const hh = h + edgeHours(g, mode, hl, dir, go)*roadK(g, n, to, mode)*rtK(g, n, to, mode)*northK(g, n, to, mode) + (mode !== m && mode !== 'foot' ? TRAVEL[mode].board : 0), kk = key(to, mode);
       if (!best.has(kk) || hh < best.get(kk).h - 1e-9){ best.set(kk, {h: hh, prev: [n, m, e]}); Q.push([hh, to, mode]); } }
   }
   let end = null; for (const m of Object.keys(TRAVEL)){ const v = best.get(key(b, m)); if (v && (!end || v.h < end.v.h)) end = {m, v}; }
@@ -111,7 +113,7 @@ function plan0(g, a, b, paid, priceK, startPt, endPt, avoid){
   if (startPt && dist(startPt, NODES[a]) > .5) steps.unshift([null, a, 'foot', [startPt, NODES[a]], 0, dist(startPt, NODES[a]), goingOf([startPt, NODES[a]])]);
   if (endPt && dist(endPt, NODES[b]) > .5) steps.push([b, null, 'foot', [NODES[b], endPt], 0, dist(NODES[b], endPt), goingOf([NODES[b], endPt])]);
   const pts = [steps.length ? steps[0][3][0] : NODES[a]], line = [pts[0]], legs = []; let hours = 0, fare = 0, len = 0;      /* (line: the same with every join kept, a road's bank to its landing's waypoint, for the map's drawing only, iq-m5-333) */
-  for (const e of steps){ const [ea, eb, mode, epts, dir, hl, go] = e, el = pathLen(epts), eh = edgeHours(g, mode, hl, dir, go)*roadK(g, ea, eb, mode)*(mode === 'foot' || mode === 'coach' ? roadTrue(g, ea, eb) : 1) + (legs.length && legs[legs.length - 1].mode !== mode && mode !== 'foot' ? TRAVEL[mode].board : !legs.length && mode !== 'foot' ? TRAVEL[mode].board : 0);
+  for (const e of steps){ const [ea, eb, mode, epts, dir, hl, go] = e, el = pathLen(epts), eh = edgeHours(g, mode, hl, dir, go)*roadK(g, ea, eb, mode)*northK(g, ea, eb, mode)*(mode === 'foot' || mode === 'coach' ? roadTrue(g, ea, eb) : 1) + (legs.length && legs[legs.length - 1].mode !== mode && mode !== 'foot' ? TRAVEL[mode].board : !legs.length && mode !== 'foot' ? TRAVEL[mode].board : 0);
     for (let i = 1; i < epts.length; i++) pts.push(epts[i]);
     { const L0 = line[line.length - 1]; if (epts.length && dist(L0, epts[0]) > .5) line.push(epts[0]); for (let i = 1; i < epts.length; i++) line.push(epts[i]); }
     const last = legs[legs.length - 1];

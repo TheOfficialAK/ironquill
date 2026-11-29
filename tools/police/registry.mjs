@@ -172,7 +172,9 @@ import * as KIT334T from './kit334t.mjs';      // the kit refreshed: rope, antid
 import * as REC334Z from './recent334z.mjs';      // RECENT: every card and note again, a no taken up again (iq-m5-334z)
 import * as UI333 from './ui333.mjs';      // iq-m5-333's view and items checks      // bonds for every member, squads to a hunt from the field (iq-m5-332)
 import * as PASSIVE318 from './passive318.mjs';      // passives always on, never in a slot (iq-m5-318)      // the four skill slots in the player's hands (iq-m5-314)
-import * as SIGHTS309 from './sights309.mjs';      // sights by the roads and the south's hamlets (iq-m5-309)
+import * as SIGHTS309 from './sights309.mjs';
+import * as NORTH352 from './north352.mjs';
+import * as ROOFSNOW352 from './roofsnow352.mjs';      // snow lying on the buildings (iq-m5-352)      // the north's land and places (M6.7, iq-m5-352)      // sights by the roads and the south's hamlets (iq-m5-309)
 import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS, read only (iq-m5-292)      // the user's points of 14 Nov: the quest book found, the master read whole, watched scenes at the game's pace, no squad cutscene, carried out, INSTINCTS (iq-m5-289)
 import * as W342 from './weight342.mjs';      // fights with weight and the grand vault (iq-m5-342)
 import * as H311 from './hall311.mjs';      // the trophy hall and the treasure room filled by what it holds (iq-m5-311)
@@ -298,6 +300,7 @@ export function registry(o = {}){
     ['data', 'the path\'s second step: forms, names, kinds, casts, icons, looks, rows (iq-m5-319)', () => PATH319.data()], ['sim', 'the path\'s second step: every form skill cast, the moment at rest (iq-m5-319)', () => PATH319.sim()],
     ['data', 'tomes and deeds: the book, its tips, its talk, no boon (iq-m5-312)', () => TOMES312.data()], ['sim', 'tomes and deeds: every tome and deed in the book, nothing unlearned named (iq-m5-312)', () => TOMES312.sim()],
     ['data', 'sights and hamlets: placed, drawn, tipped, talked of (iq-m5-309)', () => SIGHTS309.data()], ['sim', 'sights: the Steward stops only on the way, never twice a month, capped (iq-m5-309)', () => SIGHTS309.sim()],
+    ['world', 'snow lying on the buildings: a cap, uneven, never one tone (iq-m5-352)', () => ROOFSNOW352.world()], ['data', 'the north: its regions, places, styles, buildings, tips and talk (iq-m5-352)', () => NORTH352.data()], ['sim', 'the north: closed before rank C, older journeys unchanged, every place reachable every month, the passes, the ice road, the moving towns, the places\' own things (iq-m5-352)', () => NORTH352.sim()],
     ['static', 'the realm map fills when zoomed out', () => RH292.statics()], ['tools', 'the realm map fills when zoomed out: in the browser', () => RH292.tools()],
     ['static', 'road scenes hold their frame', () => SC274.statics()], ['tools', 'road scenes hold their frame: every scene in the browser', () => SC274.tools()],
     ['static', 'camps: sleepers at their beds, sitters on their seats, struck and framed (iq-m5-285)', () => CP285.statics()], ['world', 'sleepers in their beds, every bed and facing (iq-m5-285)', () => CP285.sleepers()], ['world', 'sitters on their seats, every seat and facing (iq-m5-285)', () => CP285.seats()],
