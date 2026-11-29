@@ -16,7 +16,7 @@ import { groupLine } from '../sim/talkhook.js';      /* what other guilds say of
 import { WD, watchMap } from '../sim/watchdog.js';
 import { folkLook, COMMON } from './folklook.js';
 import { keeperMarks } from '../sim/keepers.js';      // the marks over heads (iq-m5-111)
-import { dressTown, townStage } from './guildlivery.js';      /* the guild's colours seen in the town (iq-m5-345) */
+import { dressTown, townStage, seasonTown } from './guildlivery.js';      /* the guild's colours seen in the town (iq-m5-345) */
 import { guildCols, heraldryOf, heraldryKey } from '../sim/livery.js';      // a chapter house in the guild's colours and banner (iq-m5-066e)
 import { heroChat, heroExchange, folkMood, followOn } from '../sim/chitchat.js';
 import { raidedNow } from '../sim/changes.js';
@@ -3258,7 +3258,7 @@ export class CityMap {
         else if (whaling && COAST.whale) art('whalecarcass', 0);
         if (!night && whaling) for (let i = 0; i < 5; i++){ const ph = i*1.7 + o.x*.3; showDraws.draws.push({x: o.x + 1, y: o.y + 1, dk: 50, draw: (gg, x, y, now) => gull(gg, x + Math.cos(now*.4 + ph)*(30 + i*9), y - 46 - i*7 + Math.sin(now*.4 + ph)*14, now + ph, true)}); } }
       if (!night) for (const o of COAST.perch){ if (!this.inWin(o.x, o.y, 2)) continue; showDraws.draws.push({x: o.x + .5, y: o.y + .5, dk: 4, draw: (gg, x, y, now) => gull(gg, x + o.dx, y - o.z, now + o.ph, false)}); } }
-    const SV = this.stage.view(); if (showDraws.objs.length) for (const o of showDraws.objs) buildings.push(o); if (showDraws.draws.length) SV.stage = SV.stage.concat(showDraws.draws); if (g){ const LS = townStage(this, g); if (LS.length) SV.stage = SV.stage.concat(LS); } for (const o of SV.objs){ if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
+    const SV = this.stage.view(); if (showDraws.objs.length) for (const o of showDraws.objs) buildings.push(o); if (showDraws.draws.length) SV.stage = SV.stage.concat(showDraws.draws); if (g){ const LS = townStage(this, g).concat(seasonTown(this, g)); if (LS.length) SV.stage = SV.stage.concat(LS); } for (const o of SV.objs){ if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
     const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y, w.cart ? 3 : 1) && !this.inside(w)) heroes.push(w);
     heroes.push(...squiresFor(this, heroes, g));      // each hero's squire a step behind (round 6; view only)
     const tags = []; const placed = [];

@@ -368,3 +368,23 @@ export function drawGateArch(g, look, x, y, w, tier){ const cv = gateArt(w); g.d
 /* a giant's jaw by the well: the head stood on a squat dressed-stone plinth, its plate in brass */
 function plinthArt(){ let cv = cache.get('plinth'); if (cv) return cv; cv = pixCanvas(40, 36, 20, 16, (put, g) => { g.fillStyle = 'rgba(20,16,34,.3)'; g.beginPath(); g.ellipse(22, 25, 14, 6, 0, 0, 7); g.fill(); isoBox(put, [.16, .84, .16, .84, 0, 8], STONE); }); cache.set('plinth', cv); return cv; }
 export function drawJaw(g, look, x, y){ g.drawImage(plinthArt(), Math.round(x) - 20, Math.round(y) - 8 - 16); drawStanding(g, look, x, y - 10, true); drawPlaque(g, x - 5, y + 2, 9); }
+/* the phoenix's brazier under its great mount (iq-m5-353; the design's P10 A: "the Undying Flame's brazier with its ember that
+   lights the room"): a wrought-iron bowl on three splayed legs, banded light from the upper left, its rim lit by what burns
+   in it; in it an ember that never goes out, its flames flickering each on its own phase, a few sparks rising, and its
+   light thrown about the wall and floor (stronger for the Undying Flame's). View only. (x, y): the bowl's foot on the screen */
+const IRON = ['#8a8490', '#5e5864', '#3e3a46', '#26222c'], FL = ['255,246,200', '255,206,110', '255,140,50', '200,70,30'];
+export function drawPyreBrazier(g, x, y, now, great){ const X = Math.round(x), Y = Math.round(y), k = great ? 1.35 : 1;
+  g.save(); g.globalCompositeOperation = 'source-over';
+  g.fillStyle = 'rgba(20,16,34,.35)'; g.beginPath(); g.ellipse(X, Y + 1, 9, 3, 0, 0, Math.PI*2); g.fill();      /* its contact shadow */
+  const leg = (dx, c) => { g.fillStyle = c; g.fillRect(X + dx, Y - 7, 1, 7); g.fillRect(X + dx + (dx < 0 ? -1 : dx > 0 ? 1 : 0), Y - 1, 1, 1); };
+  leg(-5, IRON[1]); leg(5, IRON[2]); leg(0, IRON[3]);
+  g.fillStyle = IRON[2]; g.fillRect(X - 7, Y - 10, 15, 3); g.fillStyle = IRON[1]; g.fillRect(X - 7, Y - 10, 7, 1); g.fillStyle = IRON[3]; g.fillRect(X - 6, Y - 7, 13, 1);      /* the bowl: lit left, shaded under */
+  for (const dx of [-5, -1, 3]) { g.fillStyle = IRON[0]; g.fillRect(X + dx, Y - 9, 1, 1); }      /* rivets catching the light */
+  g.fillStyle = 'rgb(120,40,24)'; g.fillRect(X - 5, Y - 11, 11, 1); g.fillStyle = 'rgb(255,150,60)'; g.fillRect(X - 3, Y - 11, 7, 1);      /* the coals */
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 5; i++){ const fx = X - 4 + i*2, h = (5 + 3*Math.sin(now*9 + i*1.7) + (i === 2 ? 3 : 0))*k; for (let j = 0; j < h; j++){ const q = j/h, c = FL[Math.min(3, Math.floor(q*4))];
+      g.fillStyle = `rgba(${c},${(.85 - q*.5).toFixed(2)})`; g.fillRect(fx + Math.round(Math.sin(now*7 + i + j*.6)*(q > .5 ? 1 : 0)), Y - 12 - j, 1, 1); } }
+  for (let i = 0; i < 3; i++){ const ph = (now*.7 + i/3) % 1; g.fillStyle = `rgba(${FL[1]},${(1 - ph).toFixed(2)})`; g.fillRect(X - 2 + i*2 + Math.round(Math.sin(now*3 + i)*2), Y - 16 - ph*16*k, 1, 1); }
+  const fl = .8 + .2*Math.sin(now*6.3) + .08*Math.sin(now*17), r = 34*k*fl, gr = g.createRadialGradient(X, Y - 14, 1, X, Y - 14, r);
+  gr.addColorStop(0, `rgba(255,170,80,${(.42*fl).toFixed(3)})`); gr.addColorStop(.5, 'rgba(255,120,50,.12)'); gr.addColorStop(1, 'rgba(255,100,40,0)'); g.fillStyle = gr; g.fillRect(X - r, Y - 14 - r, r*2, r*2);
+  g.restore(); }

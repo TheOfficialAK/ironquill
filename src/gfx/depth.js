@@ -68,7 +68,7 @@ function build(n, m, flip, k){
   return {c, sh, sp: 0, ax, ay};
 }
 /* a legendary or ancestral weapon glows along its outline in its rarity's colour, gently pulsing */
-const RGL = {leg: '243,154,72', anc: '255,207,90', epi: '208,138,240'};
+const RGL = {leg: '243,154,72', anc: '255,207,90', epi: '208,138,240', set: '79,208,176'};      /* set: a set piece's sea-green (sim/setdata.js SET_COL, iq-m5-353) */
 const GLOW = new PixelLru('weapon glow', 4e5, o => o ? o.width*o.height : 1);
 export function weaponGlow(g, n, x, y, flip, s, rar, now){
   const rgb = RGL[rar]; if (!rgb) return; const m = META[n]; if (!m) return; const key = n + (flip ? '|f|' : '|') + rar;
@@ -78,6 +78,6 @@ export function weaponGlow(g, n, x, y, flip, s, rar, now){
     for (let y2 = -1; y2 <= h; y2++) for (let x2 = -1; x2 <= w; x2++) if (!op(x2, y2) && (op(x2 - 1, y2) || op(x2 + 1, y2) || op(x2, y2 - 1) || op(x2, y2 + 1))) q.fillRect(x2 + 1, y2 + 1, 1, 1);
     o = c; } catch (e) { o = null; } GLOW.set(key, o); }
   if (!o) return; const [, , w, , ax0, ay] = m, ax = flip ? w - 1 - ax0 : ax0; s = s || 1;
-  g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (rar === 'epi' ? .35 : .55) + .25*Math.sin(now*3.2);
+  g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (rar === 'epi' ? .35 : rar === 'set' ? .45 : .55) + .25*Math.sin(now*3.2);
   g.drawImage(o, Math.round(x - ax*s) - s, Math.round(y - ay*s) - s, o.width*s, o.height*s); g.restore();
 }

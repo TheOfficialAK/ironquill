@@ -7,23 +7,24 @@
    Jovane's ribbon: small touches of their own over their figures. View only; nothing here loads the atlas
    (view/hallmap.js imports it, and the policing loads that in node). */
 /* ------------------------------------------------------------------ the blade's pixels, pointing up (tip at row 0) */
-const SW_W = 9, SW_H = 28, GRIP = [4, 22];      // the grip's middle: the point it turns about and is held by
+const SW_W = 11, SW_H = 28, GRIP = [5, 22];      // the grip's middle: the point it turns about and is held by (iq-m5-353: the blade a third broader, the user's note on south_22)
 const STEEL = ['#f4f7fc', '#d6dde9', '#aeb8ca', '#828ca2', '#5c6478'], GOLD = ['#fff2b0', '#f2cf62', '#c9952e', '#8e6220'], LEATHER = ['#8a5a3a', '#6a4028', '#4a2a1a'];
 const RUNE = '#bff2ff', RUNE_LIT = '#ffffff', GEM_B = ['#cfe8ff', '#5a8ce0', '#2c4a9a'], GEM_R = ['#ffd0c8', '#d84a4a', '#7a1e22'];
 function swordPixels(lit){ const P = new Array(SW_W*SW_H).fill(null), set = (x, y, c) => { if (x >= 0 && y >= 0 && x < SW_W && y < SW_H) P[y*SW_W + x] = c; };
-  /* the blade: five wide, its tip tapering over three rows; lit on the left edge, shaded on the right */
-  for (let y = 0; y < 17; y++){ const w = y < 1 ? 1 : y < 3 ? 3 : 5, x0 = 4 - Math.floor(w/2);
-    for (let k = 0; k < w; k++){ const x = x0 + k, edge = k === 0 ? 0 : k === w - 1 ? 3 : k === 1 ? 1 : 2; set(x, y, STEEL[edge]); } }
+  /* the blade (south_22): seven wide, a slab of steel cut square across at the point, its corner clipped on the right as
+     the sheet's is; lit on the left edge, a bright bevel down the right, shaded between */
+  for (let y = 0; y < 17; y++){ const w = y < 1 ? 4 : y < 2 ? 6 : 7, x0 = 2;
+    for (let k = 0; k < w; k++){ const x = x0 + k, edge = k === 0 ? 0 : k === w - 1 ? (y > 1 ? 1 : 3) : k === w - 2 ? 3 : k === 1 ? 1 : 2; set(x, y, STEEL[edge]); } }
   /* the gilded fuller down its middle, banded, and the runes either side of it */
-  for (let y = 4; y < 16; y++) set(4, y, (y % 4) < 2 ? GOLD[1] : GOLD[2]);
-  for (const y of [5, 8, 11, 14]){ set(3, y, lit ? RUNE_LIT : RUNE); set(5, y + 1, lit ? RUNE_LIT : RUNE); }
-  /* the ricasso, and the crossguard: nine wide, its ends turned down, a blue stone at its heart */
-  for (let y = 17; y < 19; y++) for (let x = 2; x < 7; x++) set(x, y, x === 2 ? STEEL[1] : x === 6 ? STEEL[4] : STEEL[2]);
-  for (let x = 0; x < SW_W; x++){ set(x, 19, x < 1 || x > 7 ? GOLD[2] : GOLD[0]); set(x, 20, x < 1 || x > 7 ? GOLD[3] : GOLD[1]); }
-  set(0, 21, GOLD[3]); set(8, 21, GOLD[3]); set(4, 19, GEM_B[0]); set(3, 20, GEM_B[1]); set(4, 20, GEM_B[1]); set(5, 20, GEM_B[2]);
+  for (let y = 3; y < 16; y++) set(5, y, (y % 4) < 2 ? GOLD[1] : GOLD[2]);
+  for (const y of [4, 7, 10, 13]){ set(4, y, lit ? RUNE_LIT : RUNE); set(6, y + 1, lit ? RUNE_LIT : RUNE); }
+  /* the ricasso, and the crossguard: eleven wide, its ends turned down, a blue stone at its heart */
+  for (let y = 17; y < 19; y++) for (let x = 2; x < 9; x++) set(x, y, x === 2 ? STEEL[1] : x === 8 ? STEEL[4] : STEEL[2]);
+  for (let x = 0; x < SW_W; x++){ set(x, 19, x < 1 || x > 9 ? GOLD[2] : GOLD[0]); set(x, 20, x < 1 || x > 9 ? GOLD[3] : GOLD[1]); }
+  set(0, 21, GOLD[3]); set(10, 21, GOLD[3]); set(5, 19, GEM_B[0]); set(4, 20, GEM_B[1]); set(5, 20, GEM_B[1]); set(6, 20, GEM_B[2]);
   /* the grip: leather wound in bands, then the pommel: a gold ball with a red stone */
-  for (let y = 21; y < 25; y++) for (let x = 3; x < 6; x++) set(x, y, (y % 2) ? LEATHER[x === 3 ? 0 : 1] : LEATHER[x === 5 ? 2 : 1]);
-  for (const [x, y, c] of [[3, 25, GOLD[1]], [4, 25, GOLD[0]], [5, 25, GOLD[2]], [2, 26, GOLD[2]], [3, 26, GEM_R[1]], [4, 26, GEM_R[0]], [5, 26, GEM_R[2]], [6, 26, GOLD[3]], [3, 27, GOLD[2]], [4, 27, GOLD[2]], [5, 27, GOLD[3]]]) set(x, y, c);
+  for (let y = 21; y < 25; y++) for (let x = 4; x < 7; x++) set(x, y, (y % 2) ? LEATHER[x === 4 ? 0 : 1] : LEATHER[x === 6 ? 2 : 1]);
+  for (const [x, y, c] of [[4, 25, GOLD[1]], [5, 25, GOLD[0]], [6, 25, GOLD[2]], [3, 26, GOLD[2]], [4, 26, GEM_R[1]], [5, 26, GEM_R[0]], [6, 26, GEM_R[2]], [7, 26, GOLD[3]], [4, 27, GOLD[2]], [5, 27, GOLD[2]], [6, 27, GOLD[3]]]) set(x, y, c);
   return P; }
 const CACHE = new Map(), canvas = (w, h) => { if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 /* the blade turned to one of sixteen steps (step 0: pointing up), pixel by pixel; {cv, ox, oy}: the grip's place in it */

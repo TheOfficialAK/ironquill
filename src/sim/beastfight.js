@@ -26,12 +26,12 @@ export const MOVES = {
   ashbreath: {name: 'Ash Breath', first: 6, cd: 14, warn: 1.8, pct: .34, shape: 'line', w: 2.2, len: 7, fx: 'firebreath', ash: 3, say: '{b} draws in a breath that glows in its throat, at {h}. Out of the line!'},
   breath:   {name: 'Dragonfire', first: 6, cd: 13, warn: 1.9, pct: .38, shape: 'line', w: 2.4, len: 8, fx: 'firebreath', ash: 4, say: '{b} draws breath, its throat glowing like a forge, at {h}. Out of the fire\'s path!'},
   wing:     {name: 'Wing Buffet', first: 12, cd: 16, warn: 1.5, pct: .25, shape: 'ring', r: 3.2, fx: 'stomp', say: '{b} spreads its wings to beat the ground about it. Back!'},
-  // the phoenix's own (iq-m5-337e, P7 A): fire moves, damped a little by rain or snow (PHX_FIGHT.damp); the drawings are
-  // stand-ins from the foes' book until the art build gives each its own (docs/m5-living.md, "The phoenix, art to draw")
-  ashwings: {name: 'Ash Wings', first: 6, cd: 14, warn: 1.6, pct: .22, shape: 'ring', r: 3.3, fx: 'stomp', fire: true, dim: 2.2, say: '{b} beats its wings round itself: a ring of burning ash is coming. Get clear of it!'},
-  emberdive: {name: 'Ember Dive', first: 9, cd: 16, warn: 2, pct: .3, shape: 'spot', r: 2, fx: 'gslam', fire: true, dash: true, back: true, ash: 2, say: '{b} climbs into the sky over {h}: its shadow marks where it will fall. Move!'},
+  // the phoenix's own (iq-m5-337e, P7 A): fire moves, damped a little by rain or snow (PHX_FIGHT.damp); each drawn as its own
+  // in view/foefx.js (ashring, emberfall, featherfall; iq-m5-353)
+  ashwings: {name: 'Ash Wings', first: 6, cd: 14, warn: 1.6, pct: .22, shape: 'ring', r: 3.3, fx: 'ashring', fire: true, dim: 2.2, say: '{b} beats its wings round itself: a ring of burning ash is coming. Get clear of it!'},
+  emberdive: {name: 'Ember Dive', first: 9, cd: 16, warn: 2, pct: .3, shape: 'spot', r: 2, fx: 'emberfall', fire: true, dash: true, back: true, ash: 2, say: '{b} climbs into the sky over {h}: its shadow marks where it will fall. Move!'},
   haze:     {name: 'Heat Haze', first: 12, cd: 22, haze: {r: 3.6, dur: 7}, fire: true, say: 'The air round {b} shimmers with heat: shots and spells from inside it will go wide. Step out of it!'},
-  firestorm: {name: 'Firestorm', first: 16, cd: 24, warn: 1.8, pct: .2, shape: 'storm', r: 1.5, waves: 3, gap: 1.1, fx: 'rockfall', fire: true, ash: 1.6, cast: 1.4, say: '{b} hangs in the air and the sky about it catches: feathers of fire are coming down in waves. Off the marked ground!'},
+  firestorm: {name: 'Firestorm', first: 16, cd: 24, warn: 1.8, pct: .2, shape: 'storm', r: 1.5, waves: 3, gap: 1.1, fx: 'featherfall', fire: true, ash: 1.6, cast: 1.4, say: '{b} hangs in the air and the sky about it catches: feathers of fire are coming down in waves. Off the marked ground!'},
   rebirth:  {name: 'Rebirth from Flame', rebirth: true, say: '{b} falls burning into a pyre of its own fire. Strike the pyre, or it rises strong!'}};
 /* the phoenix in a fight (P7 A): its pyre (Rebirth from Flame, once a fight at a fifth of its health: for `secs` it cannot fall,
    the harm done to the pyre counted, and it rises with `hi` of its health less as the pyre is struck, never under `lo`), its
