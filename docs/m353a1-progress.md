@@ -7,3 +7,4 @@
 - Skipped 4: no northern mining place stands on stilts (the only 'stilt' place is Reedmarsh, southern fen).
 - Skipped 5: no great-tree building exists; Hearthwain's herders live in round felt yurts, not sledge huts.
 - Checks: world bar + preflight started detached (/tmp/wb353.txt, /tmp/pf353.txt); results to follow.
+- Preflight (1 run): world bar 0 errors; preflight failed on data/static checks outside my files (patrol talk 0 voices, patrol.js missing from sw.js SHELL, mg_drowned_captain/mg_giant_jarl backs, mr_* gaits, shatter/cinder neighbours): from the parent branch's in-flight work, not buildart.js. Restored docs/police-report.md that the run overwrote.
