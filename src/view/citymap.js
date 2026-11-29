@@ -109,7 +109,7 @@ export const metroOf = P => !P || P.dyn ? null : METRO[P.kind] || null;
    of the cliff, a little east of the square (Cinderhold's young Sallow, rising under the mine heads). w: its width in
    cells; off: how far east of the square's side it runs; mat: its stone bridges' stone (0 dressed, 2 dark, 3 pale). The
    capital's Sallow is METRO's. Every street that crosses a river crosses on a bridge (bridges below) */
-export const TOWN_RIVER = {town: {edge: 's', w: 6, mat: 0}, coldwater: {edge: 's', w: 4, mat: 0}, cinderhold: {through: 'y', w: 5, off: 9, mat: 2}};
+export const TOWN_RIVER = {town: {edge: 's', w: 6, mat: 0}, coldwater: {edge: 's', w: 4, mat: 0}, cinderhold: {through: 'y', w: 5, off: 9, mat: 2}, driftholm: {edge: 's', w: 6, mat: 0}};      /* (the raft town moored on the Slowwater, iq-m5-343) */
 export const townRiver = P => !P || P.dyn ? null : TOWN_RIVER[P.id] || (metroOf(P) && metroOf(P).river ? {edge: 's', w: metroOf(P).river[1], mat: 3, metro: true} : null);
 /* street widths in cells by the kind of place (the user, 30 Oct: "for cities the walkways can be larger, not cramped and
    small alleyways"): [main, side, lane]. A cell is about a person's stride across: a main street carries carts both ways
