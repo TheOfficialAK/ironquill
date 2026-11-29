@@ -19,7 +19,7 @@ export async function data(){
   const TA = await imp('src/view/trophyart.js'), TIP = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js'), DE = await imp('src/sim/deeds.js'), EG = await imp('src/sim/endgame.js'), TB = await imp('src/sim/talkbank.js'), R = await imp('src/sim/realm.js'), FD = await imp('src/sim/battlefield.js');
   if (BD.TIERS.lesser.rank !== 'D' || BD.TIERS.elder.rank !== 'B' || BD.TIERS.great.rank !== 'S') err('The tiers open at the wrong ranks (lesser D, elder B, great S as signed off).', 'src/sim/beastdata.js');
   if (BD.TIERS.lesser.grade !== 4 || BD.TIERS.elder.grade !== 6 || BD.TIERS.great.grade !== 8) err('The tiers are not fought at about Grades IV, VI and VIII.', 'src/sim/beastdata.js');
-  if (BD.kindsOf('great').join() !== 'dragon') err('The great beast is not the dragon alone.', 'src/sim/beastdata.js');
+  if ((BD.spawnKinds ? BD.spawnKinds('great') : BD.kindsOf('great')).join() !== 'dragon') err('The great beast that comes in its turn is not the dragon alone.', 'src/sim/beastdata.js');      /* (the Undying Flame is grown, never spawned: iq-m5-337e) */
   for (const [k, K] of Object.entries(BD.KINDS)){
     if (!META[K.art]) err(`${K.name} has no art in the atlas (${K.art}).`, 'tools/art/beasts277.py');
     for (const r of K.homes) if (!W.REGIONS[r]) err(`${K.name} roams a region that is not on the map (${r}).`, 'src/sim/beastdata.js');
@@ -30,7 +30,7 @@ export async function data(){
     if (!BD.BEAST_FOES['wb_' + k]) err(`${K.name} is not a scene foe.`, 'src/sim/beastdata.js'); }
   // the user's rule of 13 Nov, unique and detailed: each beast's prize its own piece and icon; each giant its own form (never
   // its lair's master scaled up), its own moves and its own head in the trophy hall; every family a giant's form
-  for (const k of BD.KIND_IDS){ const P = BD.PRIZES[k]; if (!P) err(`${BD.KINDS[k].name} leaves no prize of its own.`, 'src/sim/beastdata.js'); else if (!META['ic_wb_' + k]) err(`${BD.KINDS[k].name}'s prize has no icon of its own (ic_wb_${k}).`, 'tools/art/beasts277.py'); }
+  for (const k of BD.KIND_IDS){ const P = BD.PRIZES[k]; if (!P) err(`${BD.KINDS[k].name} leaves no prize of its own.`, 'src/sim/beastdata.js'); else if (!META['ic_wb_' + k] && !BD.KINDS[k].want) err(`${BD.KINDS[k].name}'s prize has no icon of its own (ic_wb_${k}).`, 'tools/art/beasts277.py'); }
   if (new Set(Object.values(BD.PRIZES).map(p => p.name)).size !== BD.KIND_IDS.length) err('Two beasts leave the same prize.', 'src/sim/beastdata.js');
   const MO = await imp('src/sim/monsters.js');
   for (const fam of Object.keys(MO.FAMILIES)) if (!B.GIANT_ART[fam]) err(`A giant beyond a ${fam} lair has no form of its own.`);

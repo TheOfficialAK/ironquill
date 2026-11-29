@@ -12,6 +12,7 @@ import { FOUNDERS, SCARS, fullName } from './people.js';
 import { epithetsOf } from './epithets.js';
 import { placeById } from './world.js';
 import { KINDS as BEAST_KINDS, TIERS as BEAST_TIERS } from './beastdata.js';      // the great beasts' names (CG1)
+import { fameLine } from './phoenix.js';      // the phoenix's line: its falls and its risings (iq-m5-337e)
 
 export const FAME_TUNE = {boon: [[4, .02], [8, .04]], wall: 5};      // the standing boon by the highest grade first cleared; rows on the honours board
 const FOUNDER = new Set(FOUNDERS.map(f => f.name));
@@ -58,7 +59,7 @@ export function fameJoint(g, site, won){ const F = fixFame(g); jointIn(F, site, 
 export function fame6(g){ const F = fixFame(g), order = [...Object.keys(BEAST_KINDS), 'giant'];
   const kinds = order.filter(k => F.kinds[k]).map(k => ({kind: k, name: k === 'giant' ? 'giants beyond a lair' : BEAST_KINDS[k].name, tier: k === 'giant' ? 'giant' : BEAST_KINDS[k].tier, tierName: k === 'giant' ? 'beyond a lair' : BEAST_TIERS[BEAST_KINDS[k].tier].name, n: F.kinds[k].n, first: F.kinds[k].first}));
   const halls = Object.entries(F.halls).map(([id, h]) => Object.assign({id}, h)).sort((a, b) => b.n - a.n || a.first - b.first).slice(0, FAME6.hallsShown);
-  return {kinds, halls, joint: F.joint}; }
+  return {kinds, halls, joint: F.joint, phoenix: fameLine(((g.realm || {}).beasts || {}).phx)}; }
 const recOf = (F, n) => F.heroes[n] || (F.heroes[n] = {c: 0, m: 0});
 
 /* after every contract (the Company's and the squads'): each hero's count, the guild's firsts and its deepest floor */

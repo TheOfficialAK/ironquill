@@ -94,7 +94,9 @@ C.push(
   ['bc_gryphon', 'A Fell Gryphon\'s pinion', 'beasts', 'beast', ['beast:gryphon'], 'pinion', ['#d8a840', '#5a3a1a'], 'A flight feather as long as a spear, barred gold and brown, that hums in a draught.'],
   ['bc_wealdfather', 'A leafing tine of the Wealdfather', 'beasts', 'beast', ['beast:wealdfather'], 'tine', ['#8a6a44', '#7ac850'], 'A tine of its antler-crown, bark and bone together, that puts out a new leaf each spring.'],
   ['bc_behemoth', 'A cinder from the Behemoth\'s hide', 'beasts', 'beast', ['beast:behemoth'], 'cinder', ['#4a3a36', '#ff8a3a'], 'A crust of its ash-hide the size of a fist, the fire still glowing in its cracks.'],
-  ['bc_dragon', 'A scale of Ashgrave the Old Flame', 'beasts', 'beast', ['beast:dragon'], 'dscale', ['#6a1a1a', '#ffb040'], 'A red-black scale with an ember\'s edge, warm to hold however long it is kept.']);
+  ['bc_dragon', 'A scale of Ashgrave the Old Flame', 'beasts', 'beast', ['beast:dragon'], 'dscale', ['#6a1a1a', '#ffb040'], 'A red-black scale with an ember\'s edge, warm to hold however long it is kept.'],
+  ['bc_phoenix', 'A phoenix\'s smouldering feather', 'beasts', 'beast', ['beast:phoenix'], 'flamefeather', ['#ffd070', '#d8402a'], 'A flight feather red at the root and gold at the tip, its edge still glowing; it never quite burns out.'],
+  ['bc_flame', 'A coal of the Undying Flame', 'beasts', 'beast', ['beast:flame'], 'coal', ['#5a2a1a', '#ffd060'], 'A coal the size of a plum, gold-hearted, that warms the hand through a glove and never goes grey.']);      /* (the phoenix's two, iq-m5-337e) */
 // the Hollow Rifts' set (CG2, the collections design signed off 17 Nov): things that came through a tear in the world, found
 // in a Rift's last hall when the Company closes it (sim/rifts.js riftSettle), one at a time; never in a town (where 'rift'
 // fits no place), never bought or stolen

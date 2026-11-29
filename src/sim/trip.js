@@ -58,7 +58,8 @@ import { gearHold, readyWord, smithDetour, wearHour, mendSpot, wornEnough } from
 import { planSet, questSetAt, missingOf as setMissingOf } from './sets.js';
 import { SET_IDS as SETS_ALL } from './setdata.js';
 const setNeedMap = g => { const out = {}; for (const id of SETS_ALL) if (((g.sets || {}).got || {})[id]) out[id] = setMissingOf(g, id); return out; };      // item sets (iq-m5-217)
-import { huntDest, huntSetOut, huntBegin, huntEnd, giantAfter, giantBegin, beastName, BEAST } from './beasts.js';      // the great beasts (iq-m5-277, M6.2)
+import { huntDest, huntSetOut, huntBegin, huntEnd, giantAfter, giantBegin, beastName, BEAST } from './beasts.js';
+import { emberRoster } from './phoenix.js';      // the phoenix's young in the fire dungeons (iq-m5-337e)      // the great beasts (iq-m5-277, M6.2)
 import { holdFor } from './together.js';      // a town held with an ally against the Cult: the Company waits there for the night (iq-m5-291)
 import { jointDepart, jointDone } from './waitroom.js';
 import { sightOnWay, addSight, sightFire } from './sights.js';      // a sight on the way, now and then (iq-m5-309, the south filled)      // a joint run: the partner's party planned to be inside when the Company arrives (iq-m5-291)
@@ -106,7 +107,7 @@ export function contractOpts(g, site, entK, noHeat){
   else if (!quest){ ten = tenantsOf(g, site); if (ten) ros2 = directorRoster(g, Object.assign({}, site, {family: ten}), seed); }      // new tenants walk its floors under its own master (sim/refill.js, iq-m5-188; a quest's own dungeon keeps its roster)
   const HT = isRift(site) && !quest ? riftHeat(site) : !noHeat && !quest && T && T.site === site.id && T.kind === 'contract' && T.heat && T.heat.n ? {n: T.heat.n, mods: T.heat.mods.slice()} : null;      // (a Hollow Rift carries its own conditions as its Heat, whoever goes in, and never the dial's on top: sim/rifts.js)      // the Company's Heat (sim/heat.js): never a squad's, never a quest's
   return {counsel: !!(T0 && T0.site === site.id && T0.counsel) || undefined, level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: NF, big: big || 0, grand: grandOf(site), finalBoss: bosses.final ? bosses.final.kind : G.final, quest, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
-    monsters: {list: ros2.list, champ: championSpec(g, ros2)}, weather: visitWeather(g, site, seed), bosses, daylight: (h => h >= 6 && h < 20)(hourOfClock(g.clock)), clock0: g.clock || 0,      /* (the realm's clock as it begins: its nights inside by the realm's, sim/dungeoncamp.js, iq-m5-324b) */      /* (the forest spirits mend only in the sun, iq-m5-081) */
+    monsters: {list: emberRoster(g, site, ros2.list), champ: championSpec(g, ros2)},      /* (Emberlings while a phoenix's nest is warm, sim/phoenix.js, iq-m5-337e) */ weather: visitWeather(g, site, seed), bosses, daylight: (h => h >= 6 && h < 20)(hourOfClock(g.clock)), clock0: g.clock || 0,      /* (the realm's clock as it begins: its nights inside by the realm's, sim/dungeoncamp.js, iq-m5-324b) */      /* (the forest spirits mend only in the sun, iq-m5-081) */
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, ((g.realm.sites || {})[site.id] || {}).remember || 0),
     graid: GRO ? GRO.graid : null, heartK: GRO ? GRO.bossK : null,
     survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: GRO || AL ? null : T && T.site === site.id && !quest ? planMeet(g, site, seed, NF, Math.max(1, siteLevel(g, site) + E.off)) : null,

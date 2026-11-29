@@ -84,6 +84,7 @@ export function fameSheet(h, g, x, y, w, ht, closeBtn){
   { const M = fame6(G), times = n => n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`;      // M6 as built (CG1): beasts by kind, rival halls raided, joint runs
     if (M.kinds.length){ B.push(head(h, g, x + 10, 'GREAT BEASTS BY KIND', 'fameKinds'));
       for (const q of M.kinds) B.push(h.tb(g, `${q.name.replace(/^./, c => c.toUpperCase())} (${q.tierName}): brought down ${times(q.n)}, first ${onDay(q.first, G)}.`, x + 14, w - 24, CREAM, 2, 'fameKinds'));
+      if (M.phoenix) B.push(h.tb(g, M.phoenix, x + 14, w - 24, GOLD, 2, 'phoenix'));      // the phoenix's falls and risings (iq-m5-337e)
       B.push({h: 4, draw: () => {}}); }
     if (M.halls.length){ B.push(head(h, g, x + 10, 'RIVAL HALLS RAIDED', 'fameHalls'));
       for (const q of M.halls) B.push(h.tb(g, `${q.name}: raided ${times(q.n)}, first ${onDay(q.first, G)}.`, x + 14, w - 24, CREAM, 2, 'fameHalls'));

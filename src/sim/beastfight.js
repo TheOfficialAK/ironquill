@@ -25,7 +25,19 @@ export const MOVES = {
   mend:     {name: 'Green Mending', first: 20, cd: 28, cast: 3, heal: .1, below: .75, say: '{b} lowers its crown and draws the green into its wounds. Cut it short!'},
   ashbreath: {name: 'Ash Breath', first: 6, cd: 14, warn: 1.8, pct: .34, shape: 'line', w: 2.2, len: 7, fx: 'firebreath', ash: 3, say: '{b} draws in a breath that glows in its throat, at {h}. Out of the line!'},
   breath:   {name: 'Dragonfire', first: 6, cd: 13, warn: 1.9, pct: .38, shape: 'line', w: 2.4, len: 8, fx: 'firebreath', ash: 4, say: '{b} draws breath, its throat glowing like a forge, at {h}. Out of the fire\'s path!'},
-  wing:     {name: 'Wing Buffet', first: 12, cd: 16, warn: 1.5, pct: .25, shape: 'ring', r: 3.2, fx: 'stomp', say: '{b} spreads its wings to beat the ground about it. Back!'}};
+  wing:     {name: 'Wing Buffet', first: 12, cd: 16, warn: 1.5, pct: .25, shape: 'ring', r: 3.2, fx: 'stomp', say: '{b} spreads its wings to beat the ground about it. Back!'},
+  // the phoenix's own (iq-m5-337e, P7 A): fire moves, damped a little by rain or snow (PHX_FIGHT.damp); the drawings are
+  // stand-ins from the foes' book until the art build gives each its own (docs/m5-living.md, "The phoenix, art to draw")
+  ashwings: {name: 'Ash Wings', first: 6, cd: 14, warn: 1.6, pct: .22, shape: 'ring', r: 3.3, fx: 'stomp', fire: true, dim: 2.2, say: '{b} beats its wings round itself: a ring of burning ash is coming. Get clear of it!'},
+  emberdive: {name: 'Ember Dive', first: 9, cd: 16, warn: 2, pct: .3, shape: 'spot', r: 2, fx: 'gslam', fire: true, dash: true, back: true, ash: 2, say: '{b} climbs into the sky over {h}: its shadow marks where it will fall. Move!'},
+  haze:     {name: 'Heat Haze', first: 12, cd: 22, haze: {r: 3.6, dur: 7}, fire: true, say: 'The air round {b} shimmers with heat: shots and spells from inside it will go wide. Step out of it!'},
+  firestorm: {name: 'Firestorm', first: 16, cd: 24, warn: 1.8, pct: .2, shape: 'storm', r: 1.5, waves: 3, gap: 1.1, fx: 'rockfall', fire: true, ash: 1.6, cast: 1.4, say: '{b} hangs in the air and the sky about it catches: feathers of fire are coming down in waves. Off the marked ground!'},
+  rebirth:  {name: 'Rebirth from Flame', rebirth: true, say: '{b} falls burning into a pyre of its own fire. Strike the pyre, or it rises strong!'}};
+/* the phoenix in a fight (P7 A): its pyre (Rebirth from Flame, once a fight at a fifth of its health: for `secs` it cannot fall,
+   the harm done to the pyre counted, and it rises with `hi` of its health less as the pyre is struck, never under `lo`), its
+   Heat Haze and Ash Wings' dimmed sight (a shot or a spell from inside goes wide `wide` and `dimWide` of the time), and the
+   day's rain or snow damping its fire moves (`damp`) */
+export const PHX_FIGHT = {at: .2, secs: 4, hi: .5, lo: .25, soak: .18, wide: .5, dimWide: .3, damp: .9};
 
 /* the fall back (choice 10): when the fight has turned (a third of the party or fewer on its feet while the beast still
    has much of its health) the Company breaks off and carries its fallen back the way it came; the beast lets them go,
@@ -56,6 +68,7 @@ export function beastDress(run, f, kind, o){
   f.maxHp = f.hp = Math.round(f.maxHp*hk*(1 + MT.hp*(m1 + m2))*(1 + PARTIES.hp*pp)); f.scale = (f.scale || 1)*dk*(1 + MT.dmg*(m1 + m2))*(1 + PARTIES.dmg*pp);
   if (o.hpLeft != null && o.hpLeft < 1) f.hp = Math.max(1, Math.round(f.maxHp*o.hpLeft));      // (never: a beast heals between hunts; kept for a test)
   f.mvName = o.names || null;
+  if (f.moves.includes('rebirth')){ f.pyreOK = true; f.reborn = false; }      // the phoenix's pyre, once a fight (iq-m5-337e)
   run.bt = {id: f.id, kind, name: f.name, fell: false, hpF: f.hp/f.maxHp, start: null};      /* (its name kept for the closing card once it has left the field, iq-m5-330c) */
 }
 const nameOf = f => f.name;
@@ -64,6 +77,7 @@ const fill = (s, f, h) => s.replace('{b}', nameOf(f)).replace('{h}', h ? h.name 
 export function beastAct(run, f, H, tgt, A){
   if (!f.great || !f.alive) return false;
   if (run.bt && run.bt.fell) return true;      // (the Company is falling back: it lets them go)
+  if (f.pyre){ pyreStep(run, f, A); return true; }      // in its pyre: it cannot act, only burn and rise (iq-m5-337e)
   if (f.dash){ const D = f.dash; D.t -= .05; A.move(f, D.x, D.y, (f.k && f.k.speed || 1.6)*4.2); if (D.t <= 0 || A.dist(f, D) < .4) f.dash = null; return true; }
   if (f.cast){ f.cast.t -= .05; f.facing = tgt && (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; if (f.cast.t <= 0){ const c = f.cast; f.cast = null; c.done(); } return true; }
   for (const m of f.moves){ if (f.tm[m] == null) f.tm[m] = MOVES[m].first + A.r()*3; f.tm[m] -= .05; }
@@ -73,8 +87,18 @@ export function beastAct(run, f, H, tgt, A){
 }
 const backOf = (f, H, A) => H.slice().sort((a, b) => A.dist(f, b) - A.dist(f, a))[0];
 function mvName(f, m){ return (f.mvName && f.mvName[m]) || MOVES[m].name; }
+const wetDay = run => { const w = run.d && run.d.wx; return w === 'rain' || w === 'storm' || w === 'snow' || w === 'sleet' || w === 'heavyrain' || w === 'drizzle'; };
 function useMove(run, f, m, H, tgt, A){
-  const M = MOVES[m], el = (f.k && f.k.el) || null, base = {kit: null, big: false, el: el === 'physical' ? null : el, kind: 'beast_' + m, fx: [M.fx || 'ltburst'], pct: M.pct || 0};
+  const M = MOVES[m], el = (f.k && f.k.el) || null, base = {kit: null, big: false, el: el === 'physical' ? null : el, kind: 'beast_' + m, fx: [M.fx || 'ltburst'], pct: (M.pct || 0)*(M.fire && wetDay(run) ? PHX_FIGHT.damp : 1)};
+  if (M.rebirth) { f.tm[m] = 999; return false; }      // (never on a timer: its pyre comes when it falls to a fifth, sim/run.js hurt)
+  if (M.haze){ f.tm[m] = M.cd + A.r()*3; f.haze = {x: f.x, y: f.y, r: M.haze.r, until: A.t() + M.haze.dur};
+    A.ev({type: 'ltsig', key: 'haze', fx: ['elburst'], id: f.id, x: f.x, y: f.y, el: 'fire', r: M.haze.r, dur: M.haze.dur}); A.log(fill(M.say, f), 'warn'); return true; }
+  if (M.shape === 'storm'){ f.tm[m] = M.cd + A.r()*3;
+    A.cast(f, mvName(f, m), M.cast || 1.2, false, () => { const live = H.filter(h => !h.downed).sort((a, b) => a.id - b.id);
+      for (let w = 0; w < (M.waves || 3); w++) for (let i = 0; i < live.length && i < 4; i++){ const h = live[(i + w) % live.length], ox = ((w*7 + i*3) % 5 - 2)*.4, oy = ((w*5 + i*7) % 5 - 2)*.3;
+        const z = A.zone(Object.assign({}, base, {shape: 'circle', x: h.x + ox, y: h.y + oy, r: M.r, t: M.warn + w*(M.gap || 1)})); if (z && M.ash){ z.ash = M.ash; z.ashPct = .025; } }
+      A.ev({type: 'ltsig', key: m, fx: [M.fx], id: f.id, x: f.x, y: f.y, el: 'fire'}); });
+    A.log(fill(M.say, f), 'warn'); return true; }
   if (M.call){ if (f.called >= 2) { f.tm[m] = 99; return false; } f.called++; f.tm[m] = M.cd;
     A.cast(f, mvName(f, m), 1.2, false, () => { const S = run.d.spots, edge = S.cover || [S.end]; for (let i = 0; i < M.call; i++){ const p = edge[(i + f.called*3) % Math.max(1, edge.length)] || S.end; A.spawn(PACK_FOE, p[0], p[1]); } A.ev({type: 'ltsig', key: 'call', fx: ['sylvan_call'], id: f.id, x: f.x, y: f.y}); });
     A.log(fill(M.say, f), 'warn'); return true; }
@@ -83,8 +107,8 @@ function useMove(run, f, m, H, tgt, A){
     A.log(fill(M.say, f), 'warn'); return true; }
   const t = M.back ? backOf(f, H, A) : tgt && !tgt.downed ? tgt : H[0]; if (!t) return false;
   f.tm[m] = M.cd + A.r()*3;
-  if (M.shape === 'ring'){ A.zone(Object.assign(base, {shape: 'circle', x: f.x, y: f.y, r: M.r, t: M.warn})); }
-  else if (M.shape === 'spot'){ A.zone(Object.assign(base, {shape: 'circle', x: t.x, y: t.y, r: M.r, t: M.warn})); if (M.dash) f.dashTo = {x: t.x, y: t.y}; }
+  if (M.shape === 'ring'){ const z = A.zone(Object.assign(base, {shape: 'circle', x: f.x, y: f.y, r: M.r, t: M.warn})); if (z && M.dim) z.dim = M.dim; }
+  else if (M.shape === 'spot'){ const z = A.zone(Object.assign(base, {shape: 'circle', x: t.x, y: t.y, r: M.r, t: M.warn})); if (z && M.ash){ z.ash = M.ash; z.ashPct = .03; } if (M.dash) f.dashTo = {x: t.x, y: t.y}; }
   else if (M.shape === 'spots'){ const pick = H.slice().sort((a, b) => a.id - b.id).slice(0, M.n || 2); for (const h of pick) A.zone(Object.assign({}, base, {shape: 'circle', x: h.x, y: h.y, r: M.r, t: M.warn})); }
   else { let dx = t.x - f.x, dy = t.y - f.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; const len = M.len || Math.min(8, l + 1.6);
     const z = A.zone(Object.assign(base, {shape: 'line', x: f.x, y: f.y, dx, dy, len, w: M.w || 1.6, t: M.warn})); if (M.ash){ z.ash = M.ash; z.ashPct = .03; }
@@ -122,3 +146,30 @@ export function rankOf(run){ const B = run.bt, D = B.dealt || {}, Hl = B.healed 
 export function answerK(tgt, src, kind){ const a = tgt.answer; if (!a || !src || src.team !== 0) return 1;
   const ranged = kind === 'shot', spell = kind === 'fire' || kind === 'frost' || kind === 'shadow' || kind === 'holy' || kind === 'poison' || kind === 'spell';
   return (a === 'shot' && ranged) || (a === 'spell' && spell) || (a === 'melee' && !ranged && !spell && kind !== 'mech') ? .85 : 1; }
+
+/* ------------------------------------------------------------------ the phoenix's pyre and haze (iq-m5-337e, P7 A) */
+/* the blow that would take a phoenix under a fifth (sim/run.js hurt, before its health falls): stopped at the fifth, and it
+   falls into its pyre; once in it, every blow is the pyre's (counted, its health untouched). Returns the harm that lands */
+export function pyreTake(run, f, dmg, log){
+  if (!f.pyreOK) return dmg;
+  if (f.pyre){ f.pyre.dealt += dmg; return 0; }
+  if (f.reborn || f.hp - dmg >= f.maxHp*PHX_FIGHT.at) return dmg;
+  const floor = Math.round(f.maxHp*PHX_FIGHT.at), land = Math.max(0, f.hp - floor);
+  f.reborn = true; f.cast = null; f.dash = null; f.dashTo = null; f.haze = null; f.pyre = {t: PHX_FIGHT.secs, dealt: 0, at: run.t};
+  run.events.push({type: 'ltsig', key: 'pyre', fx: ['shell'], id: f.id, x: f.x, y: f.y, el: 'fire', dur: PHX_FIGHT.secs});
+  if (run.bt){ run.bt.pyre = (run.bt.pyre || 0) + 1; }
+  if (log) log(MOVES.rebirth.say.replace('{b}', f.name), 'warn');
+  return land; }
+function pyreStep(run, f, A){ const P = f.pyre; P.t -= .05; if (P.t > 0) return;
+  const k = Math.min(1, P.dealt/(f.maxHp*PHX_FIGHT.soak)), share = PHX_FIGHT.hi - (PHX_FIGHT.hi - PHX_FIGHT.lo)*k, n = Math.max(1, Math.round(f.maxHp*share) - f.hp);
+  f.hp = Math.min(f.maxHp, f.hp + n); f.pyre = null; if (run.bt){ run.bt.rose = (run.bt.rose || 0) + 1; run.bt.riseK = Math.round(share*100)/100; }
+  A.ev({type: 'heal', x: f.x, y: f.y, n, id: f.id}); A.ev({type: 'ltsig', key: 'rise', fx: ['elburst'], id: f.id, x: f.x, y: f.y, el: 'fire'});
+  A.log(k >= .99 ? `${f.name} rises from its pyre, but the party beat the fire down: it comes back weak.` : k > .4 ? `${f.name} rises from its pyre, smaller than it was.` : `${f.name} rises from its pyre, blazing.`, k > .4 ? 'gold' : 'bad'); }
+/* does a hero's shot or spell go wide (sim/run.js hurt): from inside a phoenix's Heat Haze, or with sight dimmed by Ash Wings;
+   from the fight's own stream, so the fight replays the same */
+const SHOTS = new Set(['shot', 'fire', 'frost', 'shadow', 'holy', 'poison', 'spell', 'storm']);
+export function goesWide(run, hero, kind){
+  if (!SHOTS.has(kind)) return false; let p = 0;
+  for (const f of run.foes) if (f.haze && f.alive && f.haze.until > run.t && Math.hypot(hero.x - f.haze.x, hero.y - f.haze.y) < f.haze.r){ p = PHX_FIGHT.wide; break; }
+  if (hero.dimT > run.t) p = Math.max(p, PHX_FIGHT.dimWide);
+  return p > 0 && run.r() < p; }
