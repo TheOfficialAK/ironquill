@@ -42,8 +42,8 @@ export const SPOOR = {
   /* the phoenix's (iq-m5-337e, P8 A): its nest of charred trunks on the crag-top, scorched perches, its moulted feathers in
      the ash; stand-ins from the catalogue until the art build models its own (the nest 'pyrenest', 'scorchperch',
      'burnfeather': docs/m5-living.md, "The phoenix, art to draw") */
-  phoenix: {main: [['eyrie', 1], ['charbones', 2]], more: [['f_charred', 7], ['scree', 4], ['f_deadtree', 3]], decals: ['d_ash', 14], nest: true},
-  flame: {main: [['eyrie', 1], ['ashvent', 3], ['charbones', 2]], more: [['f_charred', 8], ['scree', 4]], decals: ['d_ash', 20], nest: true}};
+  phoenix: {main: [['pyrenest', 1], ['scorchperch', 2], ['burnfeather', 4]], more: [['charbones', 1], ['f_charred', 7], ['scree', 4], ['f_deadtree', 3]], decals: ['d_ash', 14], nest: true},
+  flame: {main: [['pyrenest', 1], ['ashvent', 3], ['scorchperch', 2], ['burnfeather', 5]], more: [['charbones', 2], ['f_charred', 8], ['scree', 4]], decals: ['d_ash', 20], nest: true}};
 
 export function buildField(seed, map, land){
   const {W, H} = FIELD, r = rng(hashSeed('field', seed, map));
