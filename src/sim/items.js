@@ -232,6 +232,15 @@ export function makeSetPiece(r, level, floor, id, p, cut){
   if (ARMOUR.includes(slot)) it.cut = kind;      // the weight it was cut in (iq-m5-302)
   return it;
 }
+/* a named epic or a masterwork (iq-m5-353, the Armoury Plan's G14 and G15, sim/renowned.js): in the epic band, its own
+   name and design, its sure affix at a good roll in place of one rolled, its quirk (a small stat) on top; tag {named} or {mw} */
+export function makeRenowned(r, level, floor, D, tag, cut){
+  const slot = D.slot, kind = ARMOUR.includes(slot) ? (cut || D.kind) : D.kind, power = itemPower(level, floor, 'epi', r), affixes = rollAffixes(r, slot, 'epi', power, kind);
+  const t = Math.max(1, Math.min(5, Math.ceil(power / 180))); if (STATS[D.sure]){ const A = {st: D.sure, v: Math.round(STATS[D.sure][1]*TIER[t]*(1.1 + r()*.1)*1000)/1000, tier: t, greater: false, sure: true}; const i = affixes.findIndex(a => a.st === D.sure); if (i >= 0) affixes[i] = A; else affixes[0] = A; }
+  const it = Object.assign({slot, kind, rar: 'epi', name: D.name, ic: ICON[ARMOUR.includes(slot) ? slot : kind], power, affixes, unique: null}, tag);
+  if (D.base && KNOWN_BASES.has(D.base)) it.base = D.base; if (D.qk) it.qk = {st: D.qk[0], v: D.qk[1]};
+  if (ARMOUR.includes(slot)){ it.cut = kind; it.at = deriveType(it); }
+  return it; }
 /* a piece renewed to a level (iq-m5-303, the Armoury Plan's G7): what a fresh find at that level is, on the approved
    curve (the floor's and the roll's luck left out), and its affixes carried to that strength at the same place in their range */
 export const renewPower = (level, rar) => Math.round(720 * (powerAt(level) / 720) * MULT[rar || 'leg']);
@@ -283,6 +292,7 @@ export function gearStats(h){
   for (const slot of SLOTS){ const it = h.gear[slot]; if (!it) continue;
     for (const a of it.affixes || []){ if (a.st === 'skill'){ if (a.sk) sk[a.sk] = (sk[a.sk] || 0) + a.v; continue; } if (st[a.st] != null) st[a.st] += a.v; }
     for (const q of it.sockets || []) if (q) st[GEM_ST[q.k] || 'vs_' + q.fam] += GEM_V[q.k][q.t];      // gems set at the forge
+    if (it.qk && st[it.qk.st] != null) st[it.qk.st] += it.qk.v;      // a named epic's or masterwork's quirk (iq-m5-353)
     if (it.unique) uq.add(it.unique); if (it.beast && BEAST_UQ[it.beast]) uq.add(BEAST_UQ[it.beast]);      // a great beast's prize with a power of its own (the phoenix's, iq-m5-337e)
     if (it.pw && powerFits(it.pw.id, h.cls)) pw[it.pw.id] = Math.max(pw[it.pw.id] || 0, it.pw.v); }      // a library power acts only for a calling it is made for (iq-m5-199)
   const sets = setsWorn(h.gear);      // a set's bonuses (iq-m5-217): two pieces its stats, four its power (for its own callings)

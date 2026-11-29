@@ -29,6 +29,7 @@
    two, never grave. The life engine (sim/life.js) chooses these as activities and calls pastime() for what they come
    to; everything here draws only from the streams the life engine passes in, or its own seeded ones, so a stay replays
    exactly. Shared outcomes (one ruling a court day, one result a regatta) are kept in g.life.pt for a few days. */
+import { awardNamed } from './renownplay.js';      /* a named epic won by doing (iq-m5-353, the Armoury Plan's G14) */
 import { like, isFront } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { placeById, PLACES, REGIONS, TRAVEL, regionsAt } from './world.js';
@@ -134,7 +135,7 @@ function trial(g, L, name, place, H, r, X){
     // the forgemark: the best of the Company's pieces that can take it (once a piece, never past what its wearer may wear)
     let best = null; for (const n of X.party){ const hh = g.heroes[n]; if (!hh) continue; for (const s of SLOTS){ const it = hh.gear && hh.gear[s]; if (!it || it.mark || Math.round(it.power*T.k) > powerCap(hh.lv || 1)) continue; if (!best || it.power > best.it.power) best = {it, n}; } }
     if (best){ best.it.power = Math.round(best.it.power*T.k); best.it.mark = X.P.name; done.push(`The forgemasters strike their mark into ${best.n}'s ${best.it.name}: power ${best.it.power} now.`); }
-    keep(g, 'pz_ribbon', place, name, `Won by ${name} at the Anvil Trial in ${X.P.name}`, done);
+    keep(g, 'pz_ribbon', place, name, `Won by ${name} at the Anvil Trial in ${X.P.name}`, done); if (awardNamed(g, 'anvil', name)) done.push('The forgemasters give the guild the Forgemarked Hammer besides: RENOWNED!');
     if (offerMaster(g, 'trial', X.P.name, r)) done.push('A master who judged the trial would work the guild\'s forge.');
     X.feed(`The Anvil Trial at ${X.P.name}: ${name} strikes for the guild to ${lead}'s patterns, and the forgemasters give the guild the prize.`, true); }
   else fx.mood = -.03;
@@ -170,7 +171,7 @@ function regatta(g, L, name, place, H, r, X){
     S.res = roll < p1 ? 1 : roll < 1 - T.capsize - .12 ? (r() < .5 ? 2 : 3) : roll < 1 - T.capsize ? 4 : 0; S.rival = q ? q.name : null; S.first = name;
     if (q) q.stand = clamp((q.stand || 0) + (S.res === 1 ? -1 : 1), -100, 100);      // they take a beating to heart, and are pleased to beat the guild
     if (S.res === 1){ S.pennant = true; X.feed(`The Grey regatta at ${X.P.name}: the guild's boat wins on the Grey, ahead of the millers, the bargemen${q ? ` and ${q.name}` : ''}.`, true); } }
-  const done = []; if (S.pennant && S.first === name) keep(g, 'pz_pennant', place, name, `Won by the Company's crew at the Grey regatta in ${X.P.name}`, done);
+  const done = []; if (S.pennant && S.first === name) keep(g, 'pz_pennant', place, name, `Won by the Company's crew at the Grey regatta in ${X.P.name}`, done); if (S.pennant && S.first === name && awardNamed(g, 'regatta', name)) done.push('The regatta\'s oar-staff goes with the pennant: RENOWNED!');
   const fx = S.res === 1 ? {mood: .12, bondAll: .04, regard: 3} : S.res === 2 || S.res === 3 ? {mood: .06, bondAll: .03, regard: 2} : S.res === 4 ? {mood: .02, bondAll: .02, regard: 1} : {mood: -.03, bondAll: .02, regard: 1};
   const rival = S.rival ? ` and ${S.rival}` : '';
   return {fx, done, luck: S.res === 1 ? 1 : S.res === 0 ? -1 : 0, text: S.res === 0 ? `The guild's boat capsizes at the first bend of the Grey regatta at {place}; {hero} comes up soaked to a cheer from the bank, and the bargemen never let the Company forget it.`

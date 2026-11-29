@@ -55,6 +55,7 @@ import { progressTick, studyStep, endOut } from './progress.js';
 import { fits as wordsFit } from './wordfit.js';      // words that fit the speaker: one gate for every bubble (iq-m5-232)      // the progress watchdog: something new every quarter hour, or the way forced (iq-m5-232)
 import { EPIC_TRAITS, EF, epicTrait, epicHurt, epicAfter, greatStep, WAKE_WORDS } from './epicfoes.js';      // the epic quests' foes and great beasts (E4)      // camping inside a long dungeon (iq-m5-130)      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
 import { dropPiece } from './sets.js';
+import { mwSwap, namedPiece } from './renownplay.js';      /* named epics and masterworks (iq-m5-353) */
 import { armDeal, armTake, armKill, armStep, armSnap, armCast, armTrap, armMolten, huntFury } from './armouryfx.js';      /* the new set powers' own mechanics (iq-m5-353, the Armoury Plan's G10, G11, G16, G17) */
 import { PT, ours, crowdOf, allyWeight, moreOf, allyCut, tagColOf, wingAt, wingLead } from './parties.js';      /* parties together in one dungeon (iq-m5-330b) */
 import { formStats, formAny, FORM_RAID, formChronicle } from './pathforms.js';
@@ -256,7 +257,7 @@ export function newRun(opts){
   const run = {
     seed, epic: opts.epic || null, epicKit: (opts.epic && opts.epic.kit) || null, grade: opts.grade || 8, floors: opts.floors || 3, floorIdx: 0, t: 0, tick: 0, big: opts.big || 0, grand: opts.grand || 0,
     level: opts.level || 90, site: opts.site || null, finalBoss: opts.finalBoss || 'boss', lts: opts.lts || null, deathmarkOn: opts.deathmark !== false,
-    best: opts.best || null, arena: false, xpLog: [], remember: opts.remember || 0, doorPick: opts.door || null, doorAt: opts.doorAt != null ? opts.doorAt : null, tale: opts.tale || null, tenants: opts.tenants || null, story: opts.story || null, setDrop: opts.setDrop || null, setNeed: opts.setNeed ? JSON.parse(JSON.stringify(opts.setNeed)) : null, setQuest: opts.setQuest || null, setGot: null,
+    best: opts.best || null, arena: false, xpLog: [], remember: opts.remember || 0, doorPick: opts.door || null, doorAt: opts.doorAt != null ? opts.doorAt : null, tale: opts.tale || null, tenants: opts.tenants || null, story: opts.story || null, setDrop: opts.setDrop || null, region: opts.region || null, named: opts.named || null, namedGot: false, mwHeld: (opts.mwHeld || []).slice(), setNeed: opts.setNeed ? JSON.parse(JSON.stringify(opts.setNeed)) : null, setQuest: opts.setQuest || null, setGot: null,
     name: opts.name || 'Crypt of Ash', r: rng(hashSeed(seed, 'run')), br: rng(hashSeed(seed, 'banter')),
     heroes: [], foes: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: 10, pot_mp: 6, bandage: 8, bread: 12, torch: 4, scroll: 1, key: 0, bomb: 3, rope: 0, antidote: 0},      /* (rope and antidotes on real contracts only, sim/itemuse.js packFor, iq-m5-334t: test runs keep the M1 packs) */
@@ -1651,7 +1652,8 @@ function newItem(run, rar, want){
   // most finds suit someone in the party
   if (!want && run.r() < .75){ const h = run.r.pick(standing(run).length ? standing(run) : run.heroes), k = KIT[h.cls], slot = run.r.pick(SLOTS);
     want = {slot, kind: slot === 'weapon' ? run.r.pick(k.weapon) : slot === 'offhand' ? run.r.pick(k.offhand) : ['helm', 'chest', 'gloves', 'boots'].includes(slot) ? k.armour : slot}; }
-  const it = makeItem(run.r, run.level, run.floorIdx, rar, want, run.region); it.id = run.nextId++; return it;      /* (the region's own uniques lean to it, iq-m5-353) */
+  let it = makeItem(run.r, run.level, run.floorIdx, rar, want, run.region); if (run.region && rar === 'epi'){ it = mwSwap(it, run.region, run.grade, run.mwHeld, run.seed + run.nextId); if (it.mw) run.mwHeld.push(it.mw); }      /* a masterwork of the region now and then in place of an epic (iq-m5-353, G15) */
+  it.id = run.nextId++; return it;      /* (the region's own uniques lean to it, iq-m5-353) */
 }
 /* nothing a foe left is left behind (iq-m5-082, floor loot): what still lies on the floor when the party goes down, or
    when the master falls and the floor goes quiet, is picked up by whoever stands nearest it */
@@ -1948,7 +1950,8 @@ function dropLoot(run, foe){
   rar = capRarity(run.grade, rar);                                    // a dungeon's grade sets the best it can drop
   const it = rar === 'anc' && foe.kind === 'boss' && run.grade >= 7 ? Object.assign(kingsbane(run.r, run.level), {id: run.nextId++}) : newItem(run, rar);
   const swapped = foe.boss && run.floorIdx >= run.floors - 1 && run.setDrop && !run.setGot && SETS[run.setDrop.set] && SETS[run.setDrop.set].rar === 'epi';      // an epic set's piece takes the place of the master's own find (replace, never add: iq-m5-353)
-  if (!swapped) dropAt(run, it, foe.x, foe.y);
+  if (!swapped && foe.boss && run.floorIdx >= run.floors - 1 && run.named && !run.namedGot){ const np = namedPiece(run.named, run.seed, run.level, run.floorIdx, run.heroes); if (np){ np.id = it.id; run.namedGot = true; dropAt(run, np, foe.x, foe.y); logLine(run, `RENOWNED! ${np.name} falls from the master's hoard.`, 'gold'); } else dropAt(run, it, foe.x, foe.y); }      // the master's own named piece in place of its find (iq-m5-353, G14)
+  else if (!swapped) dropAt(run, it, foe.x, foe.y);
   if (foe.boss && run.floorIdx >= run.floors - 1){      // a set piece beside the master's hoard (iq-m5-217, sim/sets.js): decided before the contract, made from its own stream
     if (run.setDrop && !run.setGot){ const sp = Object.assign(dropPiece(run.setDrop, run.seed, run.level, run.floorIdx), {id: run.nextId++}); run.setGot = run.setDrop.set; dropAt(run, sp, foe.x + .6, foe.y + .4); logLine(run, `Beside the master lies ${the(sp.name)}, a piece of ${SETS[sp.set.id].name}.`, 'gold'); }
     else if (run.setQuest){ const L = leader(run) || standing(run)[0]; if (L) note(run, 'set_dry', {who: L, item: SETS[run.setQuest].name.replace(/^The /, 'the ')}); } }

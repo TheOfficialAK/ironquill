@@ -5,6 +5,7 @@
    The houses take turns holding a Guild Ball in Greywater's square every ten days or so, and the town holds a Harvest
    Fair now and then: rival guilds come, the guild's heroes at home go, and what happens there (dances, quarrels,
    introductions) is told in the feed. The town map shows them. Everything is seeded from the hall clock. */
+import { awardNamed } from './renownplay.js';      /* the Harvest Queen's Circlet (iq-m5-353) */
 import { allyAtBall } from './allyasks.js';      // an ally at the Guild Ball (iq-m5-344)
 import { whole } from './numfmt.js';
 import { anyCls } from './classes.js';
@@ -91,6 +92,7 @@ export function housesHour(g, away){
       const gold = Math.round(20 + 10*went.length*(1 + r())); earn(g, gold, 'quests');
       feed(g, `At the Harvest Fair ${r.pick(went)} won the ${r.pick(['archery', 'arm-wrestling', 'pie-eating', 'riddle', 'caber'])} contest; the guild comes home ${gold} gold richer and in good spirits.`, {good: true});
       for (const q of rv) if (r() < .3) q.stand = Math.min(100, q.stand + 3);
+      { const qn = went[hashSeed('harvestqueen', E.day, g.realm.seed) % went.length]; if (hashSeed('harvestcrown', E.day, g.realm.seed) % 3 === 0) awardNamed(g, 'fair', qn, s => feed(g, `${qn} is crowned at the Harvest Fair. ` + s, {good: true})); }      /* the Harvest Queen's Circlet, now and then (iq-m5-353; by the fair's own hash, no die) */
     }
   }
 }

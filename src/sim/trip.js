@@ -61,6 +61,8 @@ const setNeedMap = g => { const out = {}; for (const id of SETS_ALL) if (((g.set
 import { huntDest, huntSetOut, huntBegin, huntEnd, giantAfter, giantBegin, beastName, BEAST } from './beasts.js';
 import { emberRoster } from './phoenix.js';      // the phoenix's young in the fire dungeons (iq-m5-337e)      // the great beasts (iq-m5-277, M6.2)
 import { holdFor } from './together.js';      // a town held with an ally against the Cult: the Company waits there for the night (iq-m5-291)
+import { planNamed, heldRenowned } from './renownplay.js';      /* named epics and masterworks (iq-m5-353) */
+import { siteRegion } from './curios.js';
 import { jointDepart, jointDone } from './waitroom.js';
 import { sightOnWay, addSight, sightFire } from './sights.js';      // a sight on the way, now and then (iq-m5-309, the south filled)      // a joint run: the partner's party planned to be inside when the Company arrives (iq-m5-291)
 
@@ -117,6 +119,7 @@ export function contractOpts(g, site, entK, noHeat){
     story: storyTagAt(g, site.id),      /* (the talk's only: a story step in between at this site, sim/talkrun.js, iq-m5-328) */
     tenants: ten || null,      // (the talk's only: new tenants on its floors, sim/talkrun.js, iq-m5-202)
     setNeed: setNeedMap(g),      /* (what each set still wants: the chronicle's SET COMPLETE!, iq-m5-305) */
+    region: siteRegion(site), named: !quest ? planNamed(g, site, seed) : null, mwHeld: [...heldRenowned(g)],      /* the region's own uniques and masterworks, the master's own named piece (iq-m5-353, G12, G14, G15) */
     setDrop: planSet(g, site, seed, !quest && (entK == null || (T && T.site === site.id && entK === T.ent))), setQuest: !quest && (entK == null || (T && T.site === site.id && entK === T.ent)) ? questSetAt(g, site.id) : null,      // a set piece beside the master's hoard, decided now from the visit's own stream; a set's quest run (sim/sets.js, iq-m5-217)
     tale: !quest && (entK == null || (T && T.site === site.id && entK === T.ent)) ? taleFor(g, site, T && T.site === site.id ? T.party : null, !!(T && T.site === site.id && T.mods && T.mods.survey)) : null};      // a rumour of what is inside, true or not (sim/tales.js, iq-m5-188): the Company's own contract only      // the unlock ladder's plan (sim/ladder.js, iq-m5-077)      // (sim/puzzles.js: the same puzzle not set again inside the span)      // a cartographer's survey (sim/scholars.js): read by the summary model too (round 6: surveys count while away)
 }

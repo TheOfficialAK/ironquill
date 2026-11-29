@@ -16,6 +16,7 @@
    State: g.realm.games = {next: {place, start, end, by, season, tourney, final}, held: [{season, place, day, results, by}]};
    next.tourney = {h, field: [{name, us, lv, gear, cls, guild, q}]} (q a rival's id), next.final = {o, start, time, place,
    a, b, won}. */
+import { awardNamed } from './renownplay.js';      /* a named epic won by doing (iq-m5-353, the Armoury Plan's G14) */
 import { feastAt } from './places.js';
 import { whole } from './numfmt.js';
 import { rng, hashSeed } from './rng.js';
@@ -136,6 +137,7 @@ function settle(g, N){
     for (const e of F) if (e.us) ours.add(e.name);
     const w = F[0], second = F[1];
     results.push({ev: ev.k, winner: w.name, us: !!w.us, guild: w.us ? '«G»' : w.guild, second: second ? second.name : null});
+    if (w.us) awardNamed(g, 'games:' + ev.k, w.name, s => treFeed(g, s, {good: true}));      /* a laurelled piece for the event (iq-m5-353) */
     if (w.us){ wins++; fixVault(g); const grade = Math.max(1, Math.min(8, gradeOfLevel(w.lv))); g.trophies.push({site: `games:${N.season}:${ev.k}`, name: `The ${ev.laurel} Laurel of the «G» Games, won by ${w.name} in ${P.name}`, grade, day, look: 'laurel'}); }
     else if (w.q) w.q.stand = Math.min(100, (w.q.stand || 0) + 2); }
   // the town and the realm: regard everywhere the guild is known, more in the host city; the rivals' goodwill
@@ -144,6 +146,7 @@ function settle(g, N){
   addRegard(PL[N.place] || (PL[N.place] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}), 14);
   for (const q of rivalsIn(g)) q.stand = Math.min(100, (q.stand || 0) + 3);
   for (const n of ours){ const h = g.heroes[n]; if (h) h.mood = Math.min(1, Math.round(((h.mood || 0) + .12)*100)/100); }
+  if (wins >= EVENTS.length){ const by = results.find(q => q.us); awardNamed(g, 'games:all', by ? by.winner : null, s => treFeed(g, s, {good: true})); }      /* all three in one Games (iq-m5-353) */
   const rn = treRenown(g, 8 + 8*wins);
   G.held.push({season: N.season, place: N.place, day, by: N.by, results, wins, renown: rn}); if (G.held.length > 8) G.held.shift(); G.next = null;
   const said = results.filter(x => x.winner).map(x => `${EVENTS.find(e => e.k === x.ev).name} to ${x.winner}${x.us ? '' : ` of ${x.guild}`}`);
