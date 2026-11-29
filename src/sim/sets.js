@@ -27,7 +27,7 @@ import { powerText } from './powers.js';
 import { the } from './words.js';
 import { SETHOOK } from './sethooks.js';
 
-export const SETQ = {grade: 5, home: .045, any: .012, base: .22, step: .16, sure: 4, near: 4, seals: 4, ember: 1, every: 2, lean: 2, epiEvery: 4};      /* (the Steward goes for an epic set's quest a quarter as often: it held the Company at Grades II to IV, iq-m5-353) */
+export const SETQ = {grade: 5, home: .045, any: .012, base: .22, step: .16, sure: 4, near: 4, seals: 4, ember: 1, every: 2, lean: 2};
 /* fitted armour and renewing (G7): a refit takes one of the set's seals and a little gold; renewing a piece to its wearer's
    level one seal (two for an ancestral piece) and gold by its worth; the Steward renews a piece that has fallen this many
    levels behind its wearer */
@@ -241,8 +241,9 @@ function stewardCraft(g){ const S = fixSets(g); for (const kind of Object.keys(S
   if (!craftWhy(g, kind) && g.gold - craftGold(g, c.id) > reserveOf(g)*2){ craftPiece(g, kind, 'the Steward'); return; } } }
 /* -------------------------------------------------------------------- the Steward and the quest book */
 /* the quest dungeons the Steward may take next (an open set quest, one he has not run in SETQ.every days) */
+/* (never an epic set's: going for them held the Company at Grades II to IV and moved the pace; the player may still pursue one, iq-m5-353) */
 export function setSites(g){ const S = fixSets(g), day = dayNo(g);
-  return SET_IDS.filter(id => questOpen(g, id) && missingOf(g, id).length && !(S.q[id].last != null && day - S.q[id].last < SETQ.every*(SETS[id].rar === 'epi' ? SETQ.epiEvery : 1))).map(id => SETS[id].quest).filter(s => siteById(s)); }
+  return SET_IDS.filter(id => questOpen(g, id) && missingOf(g, id).length && !(S.q[id].last != null && day - S.q[id].last < SETQ.every) && SETS[id].rar !== 'epi').map(id => SETS[id].quest).filter(s => siteById(s)); }
 /* the quest book's entries (sim/questlog.js questLog): never a count of runs or pieces left */
 export function setEntries(g){ const S = fixSets(g), out = [];
   for (const id of SET_IDS){ const Q = S.q[id]; if (!Q || Q.open == null) continue; const T = SETS[id], site = siteById(T.quest), done = Q.done != null, got = gotOf(g, id);
