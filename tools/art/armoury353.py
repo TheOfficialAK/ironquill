@@ -4,9 +4,9 @@
 #   python3 tools/art/armoury353.py <repo> [--sheet <dir>]
 # What it makes (each lit from the upper left in banded values, hue-shifted ramps of four tones, coloured outlines from
 # the source, never black; drawn to the reference sheets docs/art/south/south_12 to 15 and docs/art/north/x_items_*):
-#  1. The new sets' trims (st_<set>_<layer> for every calling of the set's type, front and back), icons and floor sprites
-#     (ic_st_<set>_<p>, lf_st_<set>_<p>), and each set's own full-set mark (sw_<set>, sw_<set>_bk): an epic set one
-#     signature piece at the head, a legendary set its outline at head and shoulders and a back piece.
+#  1. The new sets' helms (st_<set>_hh_<layer> for every calling of the set's type, front and back), icons and floor
+#     sprites (ic_st_<set>_<p>, lf_st_<set>_<p>); a set's chest, gloves and boots show the plain piece by type and the
+#     new sets have no full-set mark (the user, 29 Nov).
 #  2. The south's uniques (hw_/ho_<cls>_u_<id>_<rar> in every hand that holds its kind, hb_/hh_<cls>_u_..., hgl_/hbt_u_...,
 #     ic_u_, lf_u_): the base's own legendary or ancestral layer in the unique's two ramps, with its sign at the head (a bell,
 #     wings, a crescent, a millstone face, a flame...), read from the unique's look words.
@@ -31,7 +31,7 @@ REPLACE = set()   # existing names re-laid
 BODIES = '--bodies' in sys.argv      # (iq-m5-353) only the sets' worn layers laid out again, every other sprite left alone
 def put(n, im, ax, ay, replace=False):
     if BODIES:
-        if not re.match(r'^st_[a-z]+_h(h|gl|bt)_', n): return False      # (only the ones not laid out yet: an epic or ancestral set's own)
+        if not re.match(r'^st_[a-z]+_hh_', n): return False      # (only the ones not laid out yet: an epic or ancestral set's own)
     if n in META and not replace: return False
     NEW[n] = (im, ax, ay)
     if replace: REPLACE.add(n)
@@ -174,10 +174,6 @@ LAYERS = {'chest': lambda c: [('hb_%s_epi' % c, 'hb_%s_leg' % c)] + [('ha_%s_epi
 def accent_of(col):
     r, g, b = [c/255 for c in rgb(col)]; h, s, v = colorsys.rgb_to_hsv(r, g, b)
     h2 = (h + .5) % 1 if s > .25 else .12; r2, g2, b2 = colorsys.hsv_to_rgb(h2, .55, .9); return '#%02x%02x%02x' % (int(r2*255), int(g2*255), int(b2*255))
-MARK_KIND = {   # each new set's own full-set mark: (front shapes, back shapes) by name; drawn by mark() below
-  'watch': 'kettle', 'saltoil': 'souwester', 'wolves': 'mask', 'reed': 'reedhat', 'poacher': 'feather', 'candle': 'satchel', 'boglamp': 'lantern', 'pilgrim': 'pilgrimhat', 'vigil': 'stole', 'pennies': 'coins', 'militia': 'cockade',
-  'slag': 'slagcrown', 'gravelord': 'barrowcrown', 'wintercourt': 'rimecircle', 'riftward': 'riftcrest', 'hollowstep': 'hood', 'seamseek': 'lens', 'unmade': 'sigils', 'stitched': 'halo', 'hollowreg': 'regalia',
-  'lesserhunt': 'quills', 'elderhunt': 'tusks'}
 W0, H0, AX, AY = 26, 40, 13, 34
 def canvas(): return Image.new('RGBA', (W0, H0), (0, 0, 0, 0))
 def shade(im, R, cells):
@@ -190,37 +186,6 @@ def shade(im, R, cells):
 def rect(x0, y0, x1, y1): return [(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]
 def oval(cx, cy, rx, ry): return [(x, y) for x in range(int(cx - rx) - 1, int(cx + rx) + 2) for y in range(int(cy - ry) - 1, int(cy + ry) + 2) if ((x - cx)/max(.5, rx))**2 + ((y - cy)/max(.5, ry))**2 <= 1.05]
 def tri(x0, y0, w, h, up=True): return [(x0 + i, y0 + (j if up else -j)) for j in range(h) for i in range(-(w*(h - j))//(2*h), (w*(h - j))//(2*h) + 1)]
-def putmark(name, im):
-    b = im.getbbox()
-    if b: put(name, im.crop(b), AX - b[0], AY - b[1])
-def mark(sid, kind, B, T):
-    """a set's own full-set mark, front and back: its signature at the head (and for the larger sets, the shoulders and a
-       back piece), on the hero's 26 x 40 figure (feet at 13, 34)"""
-    a, b = canvas(), canvas(); L = ramp('#d8d0c0')
-    if kind == 'kettle':      shade(a, B, oval(13, 6, 5.5, 1.2) + oval(13, 4.5, 3, 1.5)); shade(b, B, oval(13, 6, 5.5, 1.2) + oval(13, 4.5, 3, 1.5)); shade(a, T, rect(9, 17, 10, 18))
-    elif kind == 'souwester': shade(a, B, oval(13, 5, 4, 2) + rect(15, 6, 19, 7)); shade(b, B, oval(13, 5, 4, 2) + rect(9, 6, 18, 8))
-    elif kind == 'mask':      shade(a, B, rect(10, 8, 16, 9)); shade(a, T, rect(7, 18, 8, 20)); shade(b, T, rect(18, 18, 19, 20)); shade(b, B, rect(12, 7, 14, 8))
-    elif kind == 'reedhat':   shade(a, B, oval(13, 6, 6, 1) + tri(13, 6, 6, 4, False)); shade(b, B, oval(13, 6, 6, 1) + tri(13, 6, 6, 4, False))
-    elif kind == 'feather':   shade(a, B, oval(13, 5.5, 3.5, 1.5)); shade(a, T, [(16 + i, 4 - i) for i in range(4)] + [(17 + i, 4 - i) for i in range(3)]); shade(b, B, oval(13, 5.5, 3.5, 1.5)); shade(b, T, [(10 - i, 4 - i) for i in range(4)])
-    elif kind == 'satchel':   shade(a, T, [(x, 14 + (x - 8)) for x in range(8, 19)]); shade(a, B, rect(17, 23, 20, 27)); shade(b, T, [(x, 14 + (18 - x)) for x in range(8, 19)]); shade(b, B, rect(6, 23, 9, 27))
-    elif kind == 'lantern':   shade(a, B, oval(13, 6, 4, 2.5)); shade(a, T, rect(18, 22, 19, 25)); shade(b, B, oval(13, 6, 4.5, 3) + rect(9, 8, 17, 12))
-    elif kind == 'pilgrimhat':shade(a, B, oval(13, 5.5, 6.5, 1.3) + oval(13, 4, 3, 1.4)); shade(a, T, oval(13, 5, 1, 1)); shade(b, B, oval(13, 5.5, 6.5, 1.3) + oval(13, 4, 3, 1.4) + rect(17, 13, 19, 18))
-    elif kind == 'stole':     shade(a, B, rect(11, 14, 12, 28) + rect(14, 14, 15, 28)); shade(a, T, rect(18, 20, 19, 23)); shade(b, B, oval(13, 15, 5, 2) + rect(11, 16, 15, 22))
-    elif kind == 'coins':     shade(a, T, [(9 + 2*i, 15 + (i % 2)) for i in range(5)] + [(10 + 2*i, 16 - (i % 2)) for i in range(4)]); shade(b, T, rect(12, 14, 14, 15))
-    elif kind == 'cockade':   shade(a, T, oval(17, 5, 1.6, 1.6)); shade(a, B, oval(13, 6, 4, 1.5)); shade(b, B, oval(13, 6, 4, 1.5)); shade(b, T, rect(12, 15, 14, 20))
-    elif kind == 'slagcrown': shade(a, B, oval(8, 14.5, 3, 2) + oval(18, 14.5, 3, 2)); shade(a, T, [(x, 3) for x in range(10, 17, 2)] + rect(10, 4, 16, 5)); shade(b, B, rect(8, 14, 18, 30)); shade(b, T, rect(8, 30, 18, 31) + rect(10, 4, 16, 5))
-    elif kind == 'barrowcrown': shade(a, T, rect(10, 4, 16, 5) + [(10, 3), (13, 2), (13, 3), (16, 3)]); shade(a, B, rect(10, 14, 16, 30)); shade(b, B, rect(7, 13, 19, 32)); shade(b, T, rect(10, 4, 16, 5))
-    elif kind == 'rimecircle': shade(a, T, rect(10, 5, 16, 5) + [(11, 4), (13, 3), (13, 4), (15, 4)]); shade(a, B, oval(13, 14, 6.5, 1.8)); shade(b, B, rect(8, 14, 18, 29) + oval(13, 14, 6.5, 1.8)); shade(b, T, rect(10, 5, 16, 5))
-    elif kind == 'riftcrest': shade(a, B, oval(8, 14.5, 3, 2) + oval(18, 14.5, 3, 2)); shade(a, T, [(13, y) for y in range(1, 5)] + [(12, 3), (14, 3)]); shade(b, B, rect(8, 14, 18, 30)); shade(b, T, [(13, y) for y in range(1, 5)])
-    elif kind == 'hood':      shade(a, B, oval(13, 7, 5, 4.5) + rect(9, 12, 17, 14)); shade(a, T, rect(9, 15, 17, 15)); shade(b, B, oval(13, 7, 5, 4.5) + rect(8, 12, 18, 27))
-    elif kind == 'lens':      shade(a, T, oval(15, 8, 1.5, 1.5)); shade(a, B, oval(13, 6, 4.5, 3)); shade(b, B, oval(13, 6, 4.5, 3) + rect(9, 14, 17, 24))
-    elif kind == 'sigils':    shade(a, B, rect(10, 14, 16, 30)); shade(a, T, [(11, 17), (15, 19), (12, 22), (14, 25), (11, 28)]); shade(b, B, rect(8, 13, 18, 31)); shade(b, T, [(9, 16), (17, 20), (10, 24), (16, 28)])
-    elif kind == 'halo':      shade(a, T, [(x, 1) for x in range(9, 18)] + [(8, 2), (18, 2)]); shade(a, B, rect(11, 14, 12, 28) + rect(14, 14, 15, 28)); shade(b, T, [(x, 1) for x in range(9, 18)] + [(8, 2), (18, 2)]); shade(b, B, rect(8, 14, 18, 30))
-    elif kind == 'regalia':   shade(a, T, rect(9, 4, 17, 5) + [(9, 3), (11, 2), (13, 1), (15, 2), (17, 3)]); shade(a, B, oval(8, 14.5, 3, 2) + oval(18, 14.5, 3, 2) + rect(10, 15, 16, 31)); shade(b, B, rect(6, 13, 20, 33)); shade(b, T, rect(9, 4, 17, 5) + rect(6, 33, 20, 33))
-    elif kind == 'quills':    shade(a, B, oval(13, 14.5, 7, 2)); shade(a, T, [(6 + 2*i, 12 - (i % 3)) for i in range(8)]); shade(b, B, oval(13, 15, 7, 3) + rect(9, 17, 17, 22)); shade(b, T, [(6 + 2*i, 12 - (i % 3)) for i in range(8)])
-    elif kind == 'tusks':     shade(a, B, oval(8, 14.5, 3, 2) + oval(18, 14.5, 3, 2)); shade(a, T, [(5, 13), (5, 12), (6, 11), (21, 13), (21, 12), (20, 11)]); shade(b, B, rect(7, 13, 19, 30) + oval(8, 14.5, 3, 2) + oval(18, 14.5, 3, 2))
-    putmark('sw_' + sid, a); putmark('sw_' + sid + '_bk', b)
-
 # (a set's chest is never drawn: it shows the calling's armour by type, the user, 29 Nov)
 
 for sid, S in D['sets'].items():
@@ -231,7 +196,7 @@ for sid, S in D['sets'].items():
         slot, nm, ikey = pc[0], pc[1], pc[2]
         if slot in LAYERS:
             for c in cls:
-                for s0, leg in ([] if slot == 'chest' else LAYERS[slot](c)):
+                for s0, leg in (LAYERS[slot](c) if slot == 'helm' else []):      # (only the helm: a set's chest, gloves and boots show the plain piece by type, the user, 29 Nov)
                     name = 'st_%s_%s' % (sid, leg.replace('_leg', '_' + rk, 1))      # by the set's own rarity, as the game asks for it (an epic set's st_..._epi)
                     s = get(s0) or get(leg)
                     if s: put(name, recolour(s[0], B, T, False), s[1], s[2])
@@ -244,7 +209,6 @@ for sid, S in D['sets'].items():
             if s:
                 im = stamp(recolour(s[0], B, T), sign_of(nm + ' ' + S.get('tale', ''), sid + str(p)), T, 'icon')
                 put(icon, im, s[1], s[2]); put('lf_st_%s_%d' % (sid, p), *floor_of(im)); break
-    mark(sid, MARK_KIND.get(sid, 'hood'), B, T)
 
 # ------------------------------------------------------------------ 2 and 3. uniques, named epics, masterworks
 def piece_art(tag, key, kind, slot, base, cols, words, rars):
@@ -435,7 +399,6 @@ if sheet:
             for i, n in enumerate(row): im = NEW[n][0]; out.paste(im, (i*cw + 1, j*ch + 1), im)
         out.resize((out.width*z, out.height*z), Image.NEAREST).save(os.path.join(sheet, fn))
     strip(sorted(n for n in NEW if n.startswith('ic_st_')), 'sets_icons.png')
-    strip(sorted(n for n in NEW if n.startswith('sw_')), 'sets_marks.png', 5, 22)
     strip(sorted(n for n in NEW if n.startswith('ic_u_')), 'uniques_icons.png')
     strip(sorted(n for n in NEW if re.match(r'^(hw|ho)_\w+_u_', n) and n.endswith('_leg')), 'uniques_hand.png', 5, 24)
     strip(sorted(n for n in NEW if n.startswith('ic_n_')), 'named_icons.png')
