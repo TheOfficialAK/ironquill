@@ -326,6 +326,9 @@ def crone_body():
     for x in range(8, 21, 2): s.p(x, 34 + (x % 4 == 0), F[3])                                                  # the ragged hem
     poly(s, [(9.4, 13.6), (18.6, 13.6), (19.2, 17), (14, 18.4), (9, 17)], F, -1)                              # a feathered collar
     for (x, y) in ((11, 15), (13, 16), (16, 15)): s.p(x, y, '#a8a8c8')                                        # an oily sheen
+    SHW = ['#c47a46', '#94522e', '#643624', '#40241e']                                                          # south_09 (iq-m5-353): a rust shawl over the feathers
+    poly(s, [(9.4, 15), (18.8, 15), (17.4, 20), (14.2, 23.4), (11, 20)], SHW, 0)
+    for (x, y) in ((11, 21), (13, 23), (16, 22), (17, 20)): s.p(x, y, SHW[3])                                # its fringe
     for (x, y) in ((14, 19), (14, 21), (15, 20)): s.p(x, y, BN[1])                                             # a necklace of small bones
     lit(s, 14, 22, '#e85a8a')                                                                                   # a charm stone
     blob(s, 9.6, 25.6, 1.0, .9, CRS, 1); dots(s, [(8, 26), (9, 27)], BN[2])                                    # a clawed hand from the far sleeve
@@ -343,11 +346,15 @@ def crone_head(kind):
         poly(s, [(15, 7.6), (18.6, 8.2), (18.4, 12.4), (15.6, 12.6)], CRS, 0)
         poly(s, [(13, 5), (17, 4.8), (22, 6.6), (17, 7.6), (13.4, 7.4)], BN, 0); s.p(15, 6, DARK)
         s.p(16, 9, DARK); lit(s, 17, 9, '#ff5a6a'); s.line(16, 11, 18, 12, '#5a3a3a')
-    else:                                                                                                       # a hag's face, long-nosed, white-haired
+    else:                                                                                                       # a hag's face, long-nosed, grey hair in a bun (south_09, iq-m5-353)
+        HG = ['#e4e2dc', '#b8b4ac', '#8a8680', '#5c5a5a']
+        poly(s, [(10, 13.4), (10.4, 7.6), (12.6, 4.4), (16, 4.4), (18.6, 6.6), (19.4, 10.6), (18.6, 13.4)], HG); blob(s, 13, 3.6, 1.8, 1.4, HG)
+        for (x, y) in ((12, 6), (14, 5), (12, 9), (11, 11)): s.p(x, y, HG[2])
         poly(s, [(15, 7.4), (18.6, 8), (19.6, 10.6), (18.4, 12.6), (15.6, 12.6)], CRS, 0)
         s.p(20, 10, CRS[1]); s.p(16, 9, DARK); lit(s, 17, 9, '#c8ff8a'); s.line(16, 12, 18, 12, '#5a3a3a')
         for (x, y) in ((14, 8), (14, 10), (14, 12), (13, 13)): s.p(x, y, '#d8d8d8')
-    for (x, y) in ((11, 4), (12, 3), (17, 3), (19, 5)): s.p(x, y, F[1])                                       # feathers standing up
+    if kind != 'hag':
+        for (x, y) in ((11, 4), (12, 3), (17, 3), (19, 5)): s.p(x, y, F[1])                                   # feathers standing up
     return s
 reg('mb_crone_body', crone_body(), MX, MY)
 for k in ('beak', 'skull', 'hag'): reg('mh_crone_' + k, crone_head(k), MX, MY)

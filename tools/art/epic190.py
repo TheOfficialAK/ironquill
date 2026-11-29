@@ -15,7 +15,7 @@
 #            pouring out of its split heart) and the Hollow Wind (48 x 56: a tall storm of snow round a hollow shape)
 
 # ------------------------------------------------------------------ ramps
-PALE = ['#eef0f0', '#c4c8cc', '#9096a4', '#5e6476']        # the Lightless's skin, never seen the sun
+PALE = ['#e8dccc', '#bca898', '#8a7678', '#5a4a56']        # the Lightless's skin, sallow, never seen the sun (south_09, iq-m5-353)
 PALEK = ['#a8a090', '#7c7464', '#565048', '#36322e']       # their bone-bead and hide
 GBARK = ['#a6a296', '#7e7a72', '#5a5856', '#3a3a3e']       # blighted grey bark
 ROTF = ['#c8c48a', '#9a9662', '#6a6a46', '#42442e']        # rot fungus and grey moss
@@ -42,8 +42,10 @@ def pale_body():
     for (x, y) in ((6, 28), (7, 29), (8, 29), (9, 28)): s.p(x, y, R[2])                                           # hooked claws
     poly(s, [(10.5, 14.4), (18.4, 13.6), (19, 19), (17, 24.6), (11.6, 25), (10, 19.6)], R, 0)                    # a hunched, ribbed trunk
     for y in (16, 18, 20): s.line(12, y, 16, y - (y > 17), R[2])
-    band(s, [(x, y) for y in (23, 24) for x in range(11, 18)], PALEK, 1)                                          # a hide loincloth
-    for x in (12, 14, 16): s.p(x, 25, BN[1]); s.p(x, 26, BN[2])                                                    # strung bone beads
+    RAG9 = ['#a8724a', '#7e5034', '#563626', '#38241e']                                                         # south_09 (iq-m5-353): torn brown rags
+    band(s, [(x, y) for y in (23, 24, 25, 26) for x in range(11, 18) if not (y > 24 and (x + y) % 3 == 0)], RAG9, 1)   # a rag kilt, torn to strips
+    for (x, y) in ((11, 27), (13, 28), (16, 27), (17, 28)): s.p(x, y, RAG9[2])
+    for y in (20, 22): s.p(8, y, RAG9[1]); s.p(20, y, RAG9[1])                                                    # rags wound round the arms
     leg(s, (16.5, 25), (18.5, 29.5), (17, 33), R, 0, .8); dots(s, [(16, 34), (17, 34), (18, 34), (19, 34)], R[2])
     limb(s, 18.5, 14.6, 20, 20, .6, R); limb(s, 20, 20, 20.2, 24.5, .55, R)
     for (x, y) in ((20, 25), (21, 25), (22, 26)): s.p(x, y, R[1])
