@@ -130,7 +130,12 @@ const FITK = {boost: {dps: .07, hps: .12, tough: .05}, long: {dps: .05, tough: .
   mend: {hps: .25, dps: .02}, wardAlly: {tough: .06}, wardTgt: {tough: .25, hps: .2}, vuln: {dps: .5}, chill: {tough: .012}, burst: {dps: .05, tough: .02},
   proc: {dps: .6}, lowDmg: {dps: .35}, fightWard: {tough: .6}, killHeal: {tough: 1.2}, killHaste: {dps: .3}, killCd: {dps: .012}, firstCrit: {dps: .12},
   bell: {tough: .5}, riposte: {dps: .35, tough: .1}, steady: {tough: .25}, lantern: {},
-  sing: {dps: .2}, unseen: {tough: .02}, thorns: {dps: .2, tough: .1}, lightbane: {dps: .15}, quiet: {dps: .1}, glow: {hps: .25}};
+  sing: {dps: .2}, unseen: {tough: .02}, thorns: {dps: .2, tough: .1}, lightbane: {dps: .15}, quiet: {dps: .1}, glow: {hps: .25},
+  /* the Armoury Plan's southern sets and uniques (iq-m5-353, sim/armouryfx.js): rough, as the rest; a floor's conditions
+     half the time, great beasts and a rival guild never in a contract (so nothing) */
+  firstHalf: {tough: .15}, bigGuard: {tough: .4}, killCrit: {dps: .25}, wetDmg: {dps: .2}, openHit: {dps: .2}, castCd: {dps: .012}, wisp: {dps: .3}, lowHeal: {hps: .3}, trapShrug: {tough: .03},
+  beside: {tough: .6}, molten: {dps: .12, tough: .05}, wardChill: {tough: .01}, condGuard: {tough: .3}, between: {dps: .1}, condOpen: {dps: .2}, condDmg: {dps: .6}, condHeal: {hps: .3}, turned: {dps: .5, tough: .4},
+  beastDmg: {}, beastGuard: {}, vsGuild: {}, kiteShot: {dps: .3}, shove: {dps: .3}, tollbreak: {dps: .3}, returnFirst: {tough: .05}, toll: {tough: .015}, mireShot: {tough: .015}, frostBite: {tough: .015}, scorch: {dps: .15}};
 /* which numbers a tied skill's power moves: a healing skill heals, a ward toughens, the rest harm */
 const HEALS = new Set(['p_light', 'c_mend', 'c_renew', 'c_beacon', 'v_mend']), WARDS = new Set(['k_bulwark', 'c_sanct', 'm_shield']);
 export function powerFit(id, v, h, carried){

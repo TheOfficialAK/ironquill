@@ -32,6 +32,8 @@ const VAR = {sword: [['Falchion', 'falchion'], ['Sabre', 'sabre'], ['Estoc', 'es
   mace: [['War Pick', 'pick'], ['War Hammer', 'hammer'], ['Morning Star', 'star'], ['Flail', 'flail'], ['Mace', 'mace']], shield: [['Round', 'round'], ['Tower', 'tower'], ['Targe', 'targe'], ['Buckler', 'buckler'], ['Kite', 'kite'], ['Shield', 'heater']], tome: [['Scroll', 'scroll'], ['Grimoire', 'grim'], ['Tome', 'tome']],
   quiver: [['Hip', 'hip'], ['Quiver', 'quiver']], hatchet: [['Throwing', 'throw'], ['Hand', 'hand']], dagger: [['Stiletto', 'stiletto'], ['Cleaver', 'cleaver'], ['Long', 'long'], ['Curved', 'curved'], ['Dirk', 'dirk']], lute: [['Fiddle', 'fiddle'], ['Harp', 'harp'], ['Lute', 'lute']], ring: [['Band', 'band'], ['Signet', 'signet'], ['Ring', 'ring']], amulet: [['Pendant', 'pendant'], ['Talisman', 'talisman'], ['Amulet', 'amulet']],
   trinket: [['Charm', 'charm'], ['Relic', 'relic'], ['Die', 'die'], ['Coin', 'coin'], ['Token', 'token']]};
+/* a named epic's, masterwork's or rival guild's arms' own art key (tools/art/armoury353.py), or null */
+const nKey = it => it ? (it.named || it.mw || (it.arms ? 'arms_' + it.kind : null)) : null;
 const NEW_VAR = new Set(['falchion', 'sabre', 'estoc', 'dane', 'short', 'wand', 'pick', 'hammer', 'star', 'round', 'tower', 'targe', 'scroll', 'hip', 'stiletto', 'cleaver', 'fiddle']);
 const hashOf = s => { let h = 7; for (const c of String(s)) h = (h*31 + c.charCodeAt(0)) >>> 0; return h; };
 /* the base an item was made from, by its name (a unique's name says nothing of it: the first base of its kind) */
@@ -48,6 +50,7 @@ const DEF = {knight: ['sword', 'long'], ranger: ['bow', 'hunt'], mage: ['staff',
 const HAND_AS = {paladin: {sword: 'knight', axe: 'knight', shield: 'knight', u: 'knight'}, warlock: {staff: 'mage', tome: 'mage', u: 'mage'}};
 /* the layer for a weapon ('hw') or off-hand ('ho') in a class's hands, or null */
 function held(p, cls0, it){
+  { const nk = nKey(it); if (nk){ const c1 = HAND_AS[cls0] && HAND_AS[cls0][it.kind] || cls0; for (const c of [cls0, c1]) if (META[`${p}_${c}_n_${nk}`]) return `${p}_${c}_n_${nk}`; } }      // a named epic's, masterwork's or a guild's arms' own design (iq-m5-353)
   const A = HAND_AS[cls0] || {}, cls = (it.unique ? (META[`${p}_${cls0}_u_${it.unique}_${it.rar}`] ? cls0 : A.u) : A[it.kind]) || cls0;
   if (it.unique && META[`${p}_${cls}_u_${it.unique}_${it.rar}`]) return `${p}_${cls}_u_${it.unique}_${it.rar}`;
   const v = variantOf(it), b = it.unique ? 3 : bandOf(it), n = `${p}_${cls}_${it.kind}_${v}_${mat(it)}_${b}`;
@@ -92,17 +95,21 @@ export function gearLayers(h){
    calling's cut, a named legendary its own design; the older layers by calling and rarity when there is none */
 function bodyOf(cls, it, t){
   if (it && it.unique && META[`hb_${cls}_u_${it.unique}_${it.rar}`]) return `hb_${cls}_u_${it.unique}_${it.rar}`;
+  if (it && nKey(it) && META[`hb_${cls}_n_${nKey(it)}`]) return `hb_${cls}_n_${nKey(it)}`;
   const n = t ? `hb_${cls}_${t}_${plain(it)}` : null; return n && META[n] ? n : 'hb_' + cls + '_' + plain(it);
 }
 function headOf(cls, it){
   if (!it) return null;
   if (it.unique && META[`hh_${cls}_u_${it.unique}_${it.rar}`]) return `hh_${cls}_u_${it.unique}_${it.rar}`;
+  if (nKey(it) && META[`hh_${cls}_n_${nKey(it)}`]) return `hh_${cls}_n_${nKey(it)}`;
   const t = typeOf(it), b3 = bandOf(it) === 3 ? '_3' : '';
   if (t){ const n = `hh_${cls}_${t}_${plain(it)}`; if (META[n + b3]) return n + b3; if (META[n]) return n; }
   const hh = 'hh_' + cls + '_' + plain(it); return b3 && META[hh + '_3'] ? hh + '_3' : hh;
 }
 function feetOf(p, cls, it, u){
   if (it.unique === u && META[`${p}_u_${u}_${it.rar}`]) return `${p}_u_${u}_${it.rar}`;
+  if (it.unique && META[`${p}_u_${it.unique}_${it.rar}`]) return `${p}_u_${it.unique}_${it.rar}`;      // the south's gloves and boots uniques (iq-m5-353)
+  if (nKey(it) && META[`${p}_n_${nKey(it)}`]) return `${p}_n_${nKey(it)}`;
   const t = typeOf(it), n = t ? `${p}_${t}_${plain(it)}_${bandOf(it)}` : null;
   return n && META[n] ? n : `${p}_${cls}_${plain(it)}_${bandOf(it)}`;
 }
@@ -121,6 +128,7 @@ export function itemIcon(it){ return looked(itemIcon0(it), it); }
 function itemIcon0(it){
   if (!it) return 'ic_trinket';
   if (it.unique && META[`ic_u_${it.unique}_${it.rar}`]) return `ic_u_${it.unique}_${it.rar}`;
+  if (nKey(it) && META[`ic_n_${nKey(it)}`]) return `ic_n_${nKey(it)}`;
   if (it.set && META[`ic_st_${it.set.id}_${it.set.p}`]) return `ic_st_${it.set.id}_${it.set.p}`;      // a set piece's own icon (iq-m5-217)
   if (it.beast && META['ic_wb_' + it.beast]) return 'ic_wb_' + it.beast;      // a great beast's prize, its own icon (iq-m5-277)
   const slot = it.slot === 'ring2' ? 'ring' : it.slot, m = mat(it);
