@@ -27,7 +27,7 @@ import { SITES, NODES, MAP_ROADS, MAP_W, MAP_H, TOWN, HALL, siteLevel, blocked, 
 import { partyAt } from '../sim/trip.js';
 import { rivalAt } from '../sim/rivals.js';
 import { rng } from '../sim/rng.js';
-import { LAKES, REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD_RIVERS, SEA_LANES, COACH_LINES, regionsAt, NORTH_EDGE, KARROW, TRAILS, NORTH_MARKS, larkspireReached, karrowWalked, LARKSPIRE, WALK_PX, TRAVEL } from '../sim/world.js';
+import { LAKES, REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD_RIVERS, SEA_LANES, COACH_LINES, regionsAt, NORTH_EDGE, KARROW, TRAILS, NORTH_MARKS, larkspireReached, karrowWalked, LARKSPIRE, WALK_PX, TRAVEL, NORTH_PLACES } from '../sim/world.js';
 import { MAP_TOP } from '../sim/realm.js';      // the northern band's top (iq-m5-187)
 import { roadLine } from '../sim/roadline.js';
 import { HOUSES } from '../sim/houses.js';
@@ -1414,7 +1414,7 @@ export class RealmMap {
       const bw = Math.max(34, sp.box[2]), bh = Math.max(30, sp.box[3]); this.hits.push({id: 'unit:sight:' + SG.id, unit: {k: 'sight', id: SG.id}, x: x + sp.box[0] + Math.round((sp.box[2] - bw)/2), y: y + sp.box[1] + sp.box[3] - bh + 8, w: bw, h: bh}); }
     // the new country, live (iq-m5-187): Larkspire's lanterns among the trees (all that shows of it until it is reached,
     // then its lights over the town), and once Karrowdeep has been walked, a dashed line under the mountains between its gates
-    { const reached = larkspireReached(g); if (reached !== !!Wd.lark){ Wd.lark = reached; Wd.places = layoutPlaces(Wd.seed, Wd.placeBiome, Wd.placeKeep, (x, y) => Wd.roofSnow(x, y)); Wd.chunks.clear(); Wd.order = []; }
+    { const reached = larkspireReached(g), nk = NORTH_PLACES.filter(p => PLACES.includes(p)).map(p => p.id + '@' + p.node).join(','); if (reached !== !!Wd.lark || nk !== (Wd.northK || '')){ Wd.northK = nk;      /* (the north's places from rank C and its moving towns at their grounds, M6.7) */ Wd.lark = reached; Wd.places = layoutPlaces(Wd.seed, Wd.placeBiome, Wd.placeKeep, (x, y) => Wd.roofSnow(x, y)); Wd.chunks.clear(); Wd.order = []; }
       const ln = LARKSPIRE && NODES[LARKSPIRE.node]; if (ln){ const [lx, ly] = S(ln[0], ln[1]); if (lx > -80 && lx < vw + 80 && ly > -80 && ly < vh + 60){ const dark = night ? 1 : dusk ? .7 : .25;
         for (let k = 0; k < 22; k++){ const a = k*2.39996, r = 6 + (k*37 % 30), X = lx + Math.round(Math.cos(a)*r*1.6), Y = ly + Math.round(Math.sin(a)*r*.8) - 8 - (k % 4)*5, tw = Math.sin(t*1.7 + k*1.3);
           if (tw < -.7 && !night) continue; const col = ['255,214,120', '255,150,190', '120,230,210'][k % 3]; glow(c, X, Y, 4, col, (.12 + .2*dark)*(1 + tw*.25)); if (dark > .5 && k % 2 === 0) siteLamps.push([X, Y, 0]); c.fillStyle = ['#ffe6a0', '#ffc0da', '#b0f4e4'][k % 3]; if (dark > .3 || k % 3 === 0) c.fillRect(X, Y, 1, 1); } } } }

@@ -18,6 +18,7 @@
    names is charted when the Company hears it (keeperRumour, hearKeeper). Keeper dialogue lives in this file's own
    tables. */
 import { EVERY, keeperLine, ctxOf } from './everyday.js';
+import { NORTH_SIGS } from './northplaces.js';      // the north's places (M6.7, iq-m5-352)
 import { groupLine } from './talkhook.js';      /* a keeper on what just happened near them (TK4) */      /* everyday small talk (TK, iq-m5-307) */
 import { otherLine, TALKBANK_TUNE } from './talkbank.js';
 import { personById, hearLegendFrom } from './life.js';
@@ -55,6 +56,7 @@ const GROUP = {tavern: 'drink', inn: 'drink', longhouse: 'drink', taleroom: 'dri
   smackhouse: 'trade', bellhut: 'trade', driftstore: 'trade', icehut: 'trade', eggerhut: 'trade', cuttershall: 'smith', furnacehouse: 'smith', fitter: 'trade', herbhouse: 'trade', mummerscart: 'trade', beastwagon: 'trade',
   sluicehouse: 'horse', hedgeshed: 'horse', reedstore: 'horse', cartyard: 'horse', settlerhut: 'horse',
   guidehut: 'watch', mulefold: 'horse', fellerslodge: 'horse', mootlodge: 'learned', masonyard: 'smith', bridgechapel: 'faith', boilinghouse: 'trade', crosshouse: 'trade', shearbarn: 'horse', baskethouse: 'trade'};
+for (const S of NORTH_SIGS) GROUP[S.bld] = S.group;      // the north's (M6.7)
 export const groupOf = svc => GROUP[svc] || 'other';
 
 /* who runs a building the life engine's people do not staff (a signature building, a work): what they are called, and the
@@ -74,6 +76,7 @@ export const KEEPER_ROLE = {taleroom: ['keeper of the tale room', 'innkeeper'], 
   guidehut: ['fell guide', 'watchman'], mulefold: ['muleteer', 'ostler'], fellerslodge: ['head woodcutter', 'woodcutter'], mootlodge: ['keeper of the moot-lodge', 'scholar'],
   masonyard: ['master mason', 'smith'], bridgechapel: ['bridge-warden', 'priest'],      // the south's hamlets (iq-m5-309)
   boilinghouse: ['head boiler', 'trader'], crosshouse: ['cross-reeve', 'trader'], shearbarn: ['head shepherd', 'farmer'], baskethouse: ['master basket-maker', 'trader']};
+for (const S of NORTH_SIGS) KEEPER_ROLE[S.bld] = S.role;      // the north's (M6.7)
 const FIRST = ['Aldo', 'Bertil', 'Cora', 'Dunstan', 'Edda', 'Fenn', 'Greta', 'Hob', 'Ilsa', 'Jory', 'Katrin', 'Lowe', 'Mabel', 'Nell', 'Osgar', 'Petra', 'Quill', 'Rowan', 'Sabine', 'Tobin', 'Ulla', 'Wat', 'Yolanda', 'Elric'];
 const FAMILY = ['Ashdown', 'Brightwater', 'Coppersmith', 'Dunmore', 'Fallow', 'Gorse', 'Hartwell', 'Kettle', 'Larkin', 'Marsh', 'Oakes', 'Pell', 'Reed', 'Sallow', 'Thatcher', 'Underhill', 'Wren', 'Yarrow'];
 /* a view keeper's name: the same for the building every time */

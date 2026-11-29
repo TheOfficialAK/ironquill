@@ -465,7 +465,7 @@ Object.assign(WORLD_NODES, NORTH7_NODES);
 /* the north's roads (walked as any road; never in sim/realm.js ROADS): each a chain of nodes. pass: a high pass, shut
    from Frostmoot to Candlemark (sim/northways.js) */
 export const NORTH7_ROADS = [
-  {id: 'northroad', name: 'the North Road', ways: ['c_hrimgard', 'r_kneck1', 'v_kingsneck', 'c_kettlewick', 'v_hornhaugh', 'v_slatebridge'], pass: ['r_kneck1', 'v_kingsneck', 'c_kettlewick']},
+  {id: 'northroad', name: 'the North Road', ways: ['c_hrimgard', 'r_kneck1', 'v_kingsneck', 'c_kettlewick', 'v_hornhaugh', 'v_slatebridge'], pass: ['r_kneck1', 'v_kingsneck']},
   {id: 'saddle', name: 'the Whitecrown Saddle', ways: ['c_kettlewick', 'r_saddle', 'v_merefrost'], pass: ['c_kettlewick', 'r_saddle', 'v_merefrost']},
   {id: 'starfallroad', name: 'the Starfall Road', ways: ['c_cinderhold', 'r_notch1', 'r_notch2', 'c_starfall']},
   {id: 'wealdroad', name: 'the Weald Road', ways: ['v_fernhythe', 'v_honeyhallow', 'v_woodwards', 'p_ambermouth']},

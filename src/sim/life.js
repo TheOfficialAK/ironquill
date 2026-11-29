@@ -27,6 +27,7 @@ import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { commAct } from './commissions.js';
 import { collBoon } from './collections.js';      // the books' standing boon (iq-m5-191)
 import { stressLife } from './stress.js';
+import { NORTH_SIGS } from './northplaces.js';      // the north's places (M6.7, iq-m5-352)
 import { like } from './classes.js';
 import { pilgrimStamp } from './pilgrims.js';
 import { lodgeWord } from './lodging.js';      // where a hero sleeps, inn or tavern (iq-m5-077)
@@ -603,6 +604,8 @@ act('seathunt', 'hunting with the house\'s huntsmen', null, [5, 7], 'day', {fun:
 act('friendwalk', 'walking with a friend', null, [1, 2], 'day', {bond: .8, fun: .8}, [[1, {mood: .08, rel: .06}, '{hero} walks the lanes of {place} with {npc}, an old friend now, and hears all the news.'],
   [.35, {mood: .06, rel: .05, rumour: 1}, '{npc} tells {hero}, as a friend and in confidence: {rumour}'], [.2, {mood: .1, rel: .04, item: 'trinket'}, '{npc} presses {ware} on {hero} for the road, and will not hear a word against it.']],
   {cond: c => !!c.friend && !c.friendDone, trait: {loyal: .6, cheerful: .4}, say: ['Good to see you!', 'How is the family?', 'You look well.', 'Same as ever.', 'I missed this place.']});
+/* the north's places (M6.7, iq-m5-352; sim/northplaces.js): each place's own thing, added after every older activity */
+for (const S of NORTH_SIGS) act(S.act, S.title, S.bld, S.h, S.when === 'any' ? null : S.when, S.need, [[1, {pu: 1}, '{pu}']], {cond: c => !!c.pu[S.act], trait: S.trait, say: S.say});
 export const ACTIVITIES = A;
 
 /* ------------------------------------------------------------------ the quests

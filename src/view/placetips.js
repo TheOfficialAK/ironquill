@@ -3,6 +3,7 @@
    signature and its building, the feasts and the Charter's switch for them. Made from the tables themselves, so a new
    curio or signature has its tip the moment it exists. Pure data: nothing here draws or touches the guild. tips.js adds them (addTips) once its own glossary is made. */
 import { CURIOS, SETS, setOf, boonText, BOON_CAP } from '../sim/curios.js';
+import { NORTH_PLACES } from '../sim/world.js';      // the north (M6.7, iq-m5-352)
 import { SIGS, BUILDINGS, FEASTS, STEPS, STEP_REWARD, TOP, topOf } from '../sim/places.js';
 import { ACTIVITIES } from '../sim/life.js';
 import { PLACES, REGIONS, placeById } from '../sim/world.js';
@@ -58,7 +59,15 @@ T.curios = {title: 'Curios', what: 'Odd things the places\' own trades turn up: 
 // a town's standing, step by step
 T.pstanding = {title: 'Standing in town', what: 'How this town thinks of the guild, from Strangers to Heroes of the town. Each town keeps its own.', forWhat: 'It grows with visits and good deeds and slips slowly when the town is left alone or after a brawl, a lost bout or smuggling.'};
 STEPS.forEach((nm, i) => { T['pstanding:' + i] = {title: `Standing: ${nm}`, what: i ? `The town counts the guild as ${nm.replace(/ of the town$/, '')}${i === 4 ? ' and has given it the freedom of the town' : ''}.` : 'The town does not know the guild yet.', forWhat: STEP_REWARD[i]}; });
-for (const P of PLACES) if (!P.dyn) T['ptop:' + P.id] = {title: `Heroes of ${P.name}`, what: `The best ${P.name} gives the guild, at the top of its standing.`, forWhat: topOf(P)};
+for (const P of [...PLACES, ...NORTH_PLACES.filter(q => !PLACES.includes(q))]) if (!P.dyn) T['ptop:' + P.id] = {title: `Heroes of ${P.name}`, what: `The best ${P.name} gives the guild, at the top of its standing.`, forWhat: topOf(P)};
+// the north (M6.7, iq-m5-352): its ways and its moving towns (each northern place's own thing has its 'sig:' tip with the rest)
+T.northOpen = {title: 'The north', what: 'Six northern countries beyond the Frostspine and the Cinder Reach, with twenty-six places of their own.', forWhat: 'Somewhere new for the long middle of the game: their own things to do, prices, the cold and the passes.', how: 'It opens at rank C: then its roads are walked and its places can be picked on the MAP.'};
+T.northPasses = {title: 'The high passes', what: 'The Kingsneck on the North Road and the Whitecrown Saddle onto the Rimefields, shut by snow from Frostmoot to Candlemark.', forWhat: 'In winter the Fells are reached the long way: the Glass Road from Starfall, or a ship to Ambermouth or Whalesend.', how: 'The feed warns a week before they shut; the Steward plans round them on his own. The Kingsneck Refuge\'s board says which are open.'};
+T.northSleds = {title: 'Sleds', what: 'Dog teams and rime-deer sledges, about twice walking pace over snow.', forWhat: 'Quicker journeys on the Rimefields and the Hoarfast all year, and on every northern way in winter.', how: 'They come on their own; a dog team hired at Houndsgarth\'s sled trials makes them quicker still for two months.'};
+T.northCold = {title: 'The cold', what: 'The north in winter without furs.', forWhat: 'Without furs the Company goes a little slower on the north\'s winter ways.', how: 'Trade for furs at Wolfskin Post: they keep for two months.'};
+T.northIce = {title: 'The ice road', what: 'A road of spruce poles over the frozen sound to Skerryholm.', forWhat: 'A way to the island in winter.', how: 'It opens in Deepwinter; help the islanders mark it at Skerryholm and it opens from Frostmoot that year.'};
+T.northMoving = {title: 'The moving towns', what: 'Hearthwain, the felt town that follows the rime-deer round four grounds a year, and Driftholm, the raft town that drifts down the Slowwater from Thawmoot to Leaffall.', forWhat: 'Two towns that are somewhere new each season.', how: 'Pick them on the MAP like any place; a town never moves while the Company is in it or on its way.'};
+T.northBlight = {title: 'The Blight\'s edge', what: 'The grey rot eating into the Deepweald from the south-west.', forWhat: 'Its edge on the MAP moves by what is done about it.', how: 'Cut and burn the firebreak at Greyhedge to push it back; left alone for months it creeps on.'};
 // the signatures and their buildings
 for (const [id, S] of Object.entries(SIGS)) T['sig:' + id] = {title: S.name, what: S.what, forWhat: S.forWhat};
 for (const [k, B] of Object.entries(BUILDINGS)){ T['svc:' + k] = {title: B.name.replace(/^./, c => c.toUpperCase()), what: B.what, forWhat: B.forWhat}; T['bld:' + k] = T['svc:' + k]; }

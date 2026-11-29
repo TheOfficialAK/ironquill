@@ -21,7 +21,7 @@ import { rankIndex } from './ranks.js';
 import { NORTH7_ROADS, NORTH7_TRAILS, ICE_ROADS, NORTH_PLACES, larkspireReached } from './world.js';
 
 export const NORTH = {rank: 'C', passMonths: [9, 10, 11], iceMonth: 10, frozenMonths: [9, 10, 11], warn: 7};
-export const SLED = {k: .52, winterOnly: false};
+export const SLED = {k: .52, team: .85};
 const day = g => Math.floor(((g && g.clock) || 0)/1800) + 1;
 export const northOpen = g => !!(g && g.realm && rankIndex(g.realm.rank || 'F') >= rankIndex(NORTH.rank));
 export const fixNorth = g => { const R = g.realm; return R.north || (R.north = {at: {}, told: null, iceMarked: -1}); };
@@ -39,14 +39,26 @@ export const riverFrozen = g => NORTH.frozenMonths.includes(monthOf(g));
 export const iceOpen = g => { const m = monthOf(g), N = (g && g.realm && g.realm.north) || {}; return m === NORTH.iceMonth || (N.iceMarked === dateOf(day(g)).year && NORTH.passMonths.includes(m)); };
 /* whether the edge a to b may be walked today (a north edge: open, not a shut pass, the ice road only when frozen) */
 export function northWalk(g, a, b){ const E = northEdge(a, b); if (!E) return true; if (!northOpen(g)) return false;
-  if (E.pass && passShut(g)) return false; if (E.ice) return iceOpen(g); return true; }
+  if (E.pass && passShut(g)) return false; if (E.ice) return iceOpen(g); if (key(a, b) === GORGE && gorgeDown(g)) return false; return true; }
+/* Slatebridge's rope bridges (sim/northplaces.js): down from the winter's end into the thaw, up ten days into Thawmoot, or
+   at once once the Company has helped string them that year (N.bridges) */
+const GORGE = key('v_slatebridge', 'r_hoar1');
+export const gorgeDown = g => { const D = dateOf(day(g)), N = (g.realm && g.realm.north) || {}; return D.month === 0 && D.day <= 10 && N.bridges !== D.year; };
 /* the going's factor on a north edge today: sleds on the sled trails all year, on every other north way in winter */
 export function northK(g, a, b, mode){ if (mode !== 'foot') return 1; const E = northEdge(a, b); if (!E) return 1;
-  if (E.ice) return SLED.k; if (E.sled) return SLED.k; return passShut(g) ? SLED.k*1.35 : 1; }
+  const N = (g.realm && g.realm.north) || {}, d = day(g), sled = E.ice || E.sled || passShut(g);
+  let k = E.ice || E.sled ? SLED.k : passShut(g) ? SLED.k*1.35 : 1;
+  if (sled && N.team > d) k *= SLED.team;      // a Houndsgarth dog team hired (sim/northplaces.js)
+  if (passShut(g) && !(N.furs > d)) k *= COLD.noFurs;      // the cold without furs from Wolfskin Post or a trailhead
+  if ((N.horns || 0) >= 3 && (a === 'v_hornhaugh' || b === 'v_hornhaugh')) k *= .9;      // Hornhaugh's horn calls learned
+  if (E.road === 'wealdroad' && N.wealdClear > d) k *= .9;      // the Weald Road cleared after a storm
+  return k; }
+export const COLD = {noFurs: 1.08};
 /* whether a leg's edge goes by sled today (the map and the card's words) */
 export const bySled = (g, a, b) => { const E = northEdge(a, b); return !!E && (E.sled || E.ice || (passShut(g) && !E.pass && (E.road || E.trail))); };
 /* the north's journeys' cache key part (sim/travel.js planTrip) */
-export const northKey = g => !northOpen(g) ? 'n0' : `n1${passShut(g) ? 'w' : ''}${iceOpen(g) ? 'i' : ''}`;
+export const northKey = g => { if (!northOpen(g)) return 'n0'; const N = (g.realm && g.realm.north) || {}, d = day(g);
+  return `n1${passShut(g) ? 'w' : ''}${iceOpen(g) ? 'i' : ''}${gorgeDown(g) ? 'g' : ''}${N.team > d ? 't' : ''}${N.furs > d ? 'f' : ''}${(N.horns || 0) >= 3 ? 'h' : ''}${N.wealdClear > d ? 'c' : ''}`; };
 
 /* ------------------------------------------------------------------ the moving towns */
 export const HEARTH_ROUND = ['g_hw0', 'g_hw0', 'g_hw0', 'g_hw1', 'g_hw1', 'g_hw1', 'g_hw2', 'g_hw2', 'g_hw2', 'g_hw3', 'g_hw3', 'g_hw3'];

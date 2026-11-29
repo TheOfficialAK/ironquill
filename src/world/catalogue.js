@@ -1,3 +1,4 @@
+import { NORTH_SIGS } from '../sim/northplaces.js';      // the north's places (M6.7, iq-m5-352)
 /* The World Builder engine's catalogue (iq-m5-034, the user, 29 Oct: "a world builder engine, which governs the
    creation of (new) environmental assets like buildings, decor, nature, and everything in between, and how and where
    it is placed"). One entry per asset: what it is, how each view draws it, the ground it takes, whether it blocks the
@@ -388,6 +389,7 @@ const USES = {home: [4, 4], inn: [8, 6], tavern: [7, 6], smithy: [6, 5], forge: 
   boilinghouse: [7, 4], crosshouse: [5, 5], shearbarn: [9, 5], baskethouse: [8, 4],
   // the new districts (round 6, sim/districts.js): found only in a city's new district, raised with its hall
   mcompanies: [9, 7], glassworks: [8, 7], chandlery: [7, 6], ropewalk: [14, 4], assayhouse: [7, 6], bellfoundry: [9, 7], meadhall: [12, 7], tannery: [9, 6]};
+for (const S of NORTH_SIGS) USES[S.bld] = [S.vsize[0] - 1, S.vsize[1] - 1];      // the north's places' own buildings (M6.7, iq-m5-352)
 for (const [use, foot] of Object.entries(USES)) C['bld_' + use] = {id: 'bld_' + use, k: 'building', g: 'building', b: 'solid', art: use, foot, cond: true, season: true, aff: [use]};
 C.bld_chapterhouse.unused = 'a guild\'s chapter house in a city (the Treasury, iq-m5-035); placed through addWork';
 for (const u of ['mcompanies', 'glassworks', 'chandlery', 'ropewalk', 'assayhouse', 'bellfoundry', 'meadhall', 'tannery']) C['bld_' + u].unused = 'found only in a city\'s new district, raised with its market or craft hall (sim/districts.js); placed through addWork';
