@@ -6739,3 +6739,7 @@ Not bumped, not deployed: the parent numbers it at release.
 - At-level wins (`MON=1 node tools/gradetest.mjs 24`, the founders): branch II 18, III 20, IV 20, V 17 of 24; main at
   iq-m5-341 II 20, III 22, IV 22, V 18. Grades II to IV within the 75 to 95% band (II at its edge); Grade V under it on
   main too (the masters made harder in iq-m5-338/340), a point lower here. Determinism 25 same; the pace guard within 15%.
+- Checks: the fight plan (live:the fight plan: every calling, several parties) 0 errors with the three entries struck;
+  the phoenix's data, sim and live checks, the great beasts' data and battlefields, scale against a person 0 errors;
+  continuity 20 30 no breaks; determinism 25 same; the pace guard within 15%; the preflight tier 0 errors but the
+  route-line check stopped at its time limit under load (the known flake), 0 errors run alone.
