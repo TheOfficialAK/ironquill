@@ -4,6 +4,7 @@
    draws the head and shoulders of that look for the cards. View only; no drawing here, so the town's tools load it in node. */
 import { hashSeed } from '../sim/rng.js';
 import { sexOf } from '../sim/life.js';
+import { META } from '../gfx/atlas-meta.js';      // (the north's own people, iq-m5-352: only once they are drawn)
 export const LOOK = {guard: ['tf_guard', 'tf_guard_b'], priest: ['tf_priest', 'tf_nun'], smith: ['tf_smith'], forgemaster: ['tf_smith'], miner: ['tf_miner'], docker: ['tf_docker', 'tf_sailor'],
   fishwife: ['tf_fishwife'], noble: ['tf_noble_m', 'tf_noble_f'], steward: ['tf_noble_m'], trader: ['tf_merchant', 'tf_woman_b'], jeweller: ['tf_merchant'], crier: ['tf_merchant'],
   'guild clerk': ['tf_merchant', 'tf_scholar'], scholar: ['tf_scholar'], almoner: ['tf_nun'], player: ['tf_bard'], skald: ['tf_bard'], child: ['tf_child_a', 'tf_child_b'],
@@ -20,3 +21,14 @@ export function folkLook(p){ const h = hashSeed(p.id), looks = LOOK[p.role] || C
   const fit = looks.filter(l => (KIDS.has(l) ? child : !child || looks.every(x => !KIDS.has(x))) && (!sex || KIDS.has(l) || FEM.has(l) === (sex === 'f')));
   const pool = fit.length ? fit : (sex ? COMMON.filter(l => !KIDS.has(l) && l !== 'tf_elder' && FEM.has(l) === (sex === 'f')) : looks);
   return (fit.length && fit.length === looks.length ? looks : pool)[(h >>> 3) % (fit.length && fit.length === looks.length ? looks : pool).length]; }
+/* the north's own people (M6.7, iq-m5-352, tools/art/north352.py): in a northern place each person's look is the same
+   person in the north's dress (wool, felt and fur, hoods and fur caps, sealskin on the coast): a guard the hold's
+   guard, a fisher or a sailor the coast's oilskins, a trapper or a herder their own, a smith, a priest; everyone else a
+   northern man, woman, elder or child of their own, by a hash of who they are */
+const N_MEN = ['tf_n_man_a', 'tf_n_man_b', 'tf_n_man_c', 'tf_n_man_d'], N_WOMEN = ['tf_n_woman_a', 'tf_n_woman_b', 'tf_n_woman_c', 'tf_n_woman_d'];
+export function northLook(p, look){ if (!META.tf_n_man_a) return look; const h = hashSeed('n', p.id), role = p.role || '';
+  if (/trap|fur/.test(role)) return 'tf_n_trapper'; if (/herd|deer|drover/.test(role)) return 'tf_n_herder';
+  if (/^tf_guard/.test(look)) return 'tf_n_guard'; if (/^tf_(sailor|docker)$/.test(look) || /fisher|whaler|boat/.test(role)) return 'tf_n_fisher';
+  if (look === 'tf_smith') return 'tf_n_smith'; if (look === 'tf_priest') return 'tf_n_priest'; if (look === 'tf_elder' || look === 'tf_beggar') return 'tf_n_elder';
+  if (KIDS.has(look)) return h % 2 ? 'tf_n_child_a' : 'tf_n_child_b';
+  return FEM.has(look) ? N_WOMEN[(h >>> 2) % 4] : N_MEN[(h >>> 2) % 4]; }

@@ -473,7 +473,7 @@ const FRONT = {
   cutwheel: [0, 'wall'], icehole: [0, 'free'], hazelring: [0, 'free'], slagrun: [0, 'free'], cagewagon: [0, 'centre'], stagewagon: [0, 'centre'], smack: [1, 'free'], cattlepen: [0, 'free'], sluicegate: [0, 'free'], reedstack: [0, 'free']};
 /* the north's own props (M6.7, iq-m5-352, view/northprops.js): each its group, footprint and facings; a lamp, a fire
    basket, the long hearth, the try-works and the glass oven give light; what faces a lane turns to it */
-for (const [g, L] of Object.entries(NORTH_PROPS)) for (const [id, [w, h, turns]] of Object.entries(L)){ M(g, id); set(id, Object.assign({foot: [w, h]}, turns === 4 ? {turn: 4} : {}));
+for (const [g, L] of Object.entries(NORTH_PROPS)) for (const [id, [w, h, turns]] of Object.entries(L)){ M(g, id); set(id, Object.assign({foot: [w, h]}, turns >= 2 ? {turn: 4} : {}));
   FRONT[id] = [0, /^(oillamp|stavecross|runestone|hidestall|eagleperch|glassoven|tryworks)$/.test(id) ? 'lane' : 'free']; }
 set('oillamp', {light: LIGHT.lantern, space: 4}); set('firebasket', {light: {k: 'fire', z: 28, sched: 'dusk'}, space: 4}); set('longfire', {light: {k: 'fire', z: 6, sched: 'always'}});
 set('tryworks', {light: {k: 'fire', z: 6, sched: 'always'}}); set('glassoven', {light: {k: 'fire', z: 9, sched: 'always'}});

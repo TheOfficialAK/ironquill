@@ -87,7 +87,7 @@ export function northProps(MODELS, MAT, P){
       s.push(ell(1, .5, 9, .98, .42, 9, 'tarwood', {cut: [box(-1, -1, -10, 3, 2, 9, 'wood')]}), rod([.04, .5, 9], [1.96, .5, 9], 1, 'oak'));
       for (const z of [11, 13.5, 16]) s.push(ell(1, .5, 9, .97, .43, z - 9 + .3, 'black', {noLine: true, cut: [box(-1, -1, -10, 3, 2, z, 'wood'), box(-1, -1, z + .6, 3, 2, 40, 'wood')]}));      // the clinker strakes' lands
       return {w: 2, h: 1, solids: s}; },
-    runestone: (v) => { const s = [], m = v & 2 ? 'redrock' : 'granite', ht = 34 + (v & 1)*8;
+    runestone: (v) => { const s = [], m = v & 2 ? 'redrock' : 'crag', ht = 34 + (v & 1)*8;
       s.push(obox([.5, .5, ht/2], [1, 0, 0], [0, 1, 0], [0, 0, 1], 5.2, 2.4, ht/2, m), ell(.5, .5, ht, .32, .15, 3, m));
       for (let i = 0; i < 9; i++){ const z = 6 + i*(ht - 12)/9, x = .5 + Math.sin(i*.8)*.16; s.push(box(x - .05, .34, z, x + .05, .36, z + 2.4, 'redpaint', {noLine: true})); }      // the serpent band down its face, cut and painted
       for (let i = 0; i < 4; i++) s.push(box(.28 + i*.12, .34, ht - 8 - (i & 1)*3, .32 + i*.12, .36, ht - 5, 'redpaint', {noLine: true}));
@@ -141,8 +141,8 @@ export function northProps(MODELS, MAT, P){
       return {w: 2, h: 2, solids: s, chim: [[1, 1, 34, 1]]}; },
     starshard: (v) => { const s = [], n = 4 + (v & 3);
       s.push(ell(.5, .5, 0, .44, .38, 3, 'redgrit', {noLine: true}));
-      for (let i = 0; i < n; i++){ const a = hh(i, v, 51)*Math.PI*2, d = hh(i, v, 52)*.18, ht = 8 + hh(i, v, 53)*16, x = .5 + Math.cos(a)*d, y = .5 + Math.sin(a)*d;
-        s.push(cone(x, y, .07 + hh(i, v, 54)*.05, .01, 0, ht, i % 3 ? 'starglass' : 'iceclear')); }
+      for (let i = 0; i < n; i++){ const a = hh(i, v, 51)*Math.PI*2, d = hh(i, v, 52)*.22, ht = 10 + hh(i, v, 53)*18, x = .5 + Math.cos(a)*d, y = .5 + Math.sin(a)*d;
+        s.push(cone(x, y, .1 + hh(i, v, 54)*.08, .015, 0, ht, i % 3 ? 'starglass' : 'iceclear')); }
       return {w: 1, h: 1, solids: s}; },
     starstone: (v) => { const s = [];
       s.push(cyl(1, 1, .95, 0, 2, 'glassed', {cut: [cyl(1, 1, .75, 1, 6, 'glassed')]}), ell(1, 1, 3, .55, .45, 12, 'glassed'), ell(.82, .84, 10, .26, .2, 7, 'skyiron'));
@@ -172,7 +172,7 @@ export function northProps(MODELS, MAT, P){
       return {w: 1, h: 1, solids: s, chim: [[.5, .5, 31, 1]]}; },
     eagleperch: (v) => { const s = [];
       s.push(cyl(.5, .5, .08, 0, 30, 'oak'), rod([.32, .5, 30], [.68, .5, 30], .9, 'oak'), cyl(.5, .5, .09, 20, 22, 'leather', {noLine: true}));
-      s.push(ell(.45, .5, 35, .1, .09, 5, 'chestnut'), ell(.45, .52, 41, .07, .07, 2.6, v & 1 ? 'pale' : 'chestnut'), ell(.45, .55, 41.5, .04, .04, 1.6, 'leather', {noLine: true}));      // the eagle, hooded
+      s.push(ell(.45, .5, 36, .17, .14, 7, 'chestnut'), ell(.3, .5, 35, .07, .13, 6, 'leather'), ell(.6, .5, 35, .07, .13, 6, 'leather'), ell(.45, .44, 45, .1, .1, 3.6, v & 1 ? 'pale' : 'chestnut'), ell(.45, .36, 45, .05, .05, 2, 'leather', {noLine: true}), rod([.45, .52, 30], [.45, .7, 26], 1.6, 'chestnut'));      // the eagle, hooded, wings folded, its tail hanging
       s.push(rod([.5, .58, 22], [.56, .64, 14], .5, 'leather', {noLine: true}), ell(.57, .65, 13, .06, .05, 3, 'leather'));
       return {w: 1, h: 1, solids: s}; },
     hesje: (v) => { const s = [];
@@ -202,10 +202,10 @@ export function northProps(MODELS, MAT, P){
       return {w: 2, h: 2, solids: s}; },
     armillary: (v) => { const s = [];
       s.push(box(.3, .3, 0, .7, .7, 14, 'redrock'), box(.26, .26, 14, .74, .74, 16, 'redrock'));
-      const ring = (ax, tilt, rr) => { for (let i = 0; i < 16; i++){ const a0 = i/16*Math.PI*2, a1 = (i + 1)/16*Math.PI*2, P0 = pt(ax, tilt, a0, rr), P1 = pt(ax, tilt, a1, rr); s.push(rod(P0, P1, .6, 'bronze', {noLine: true})); } };
-      const pt = (ax, tilt, a, rr) => { const c = Math.cos(a)*rr, d = Math.sin(a)*rr; return ax ? [.5 + c, .5 + d*Math.sin(tilt), 26 + d*16*Math.cos(tilt)] : [.5 + d*Math.sin(tilt)*.2, .5 + c, 26 + d*16]; };
-      ring(1, 0, .34); ring(1, Math.PI/2, .34); ring(0, 0, .34); ring(1, .4, .3);
-      s.push(rod([.5, .5, 16], [.5, .5, 36], .5, 'bronze'), sph(.5, .5, 26, 1.6, 'gold'));
+      const ring = (ax, tilt, rr) => { for (let i = 0; i < 16; i++){ const a0 = i/16*Math.PI*2, a1 = (i + 1)/16*Math.PI*2, P0 = pt(ax, tilt, a0, rr), P1 = pt(ax, tilt, a1, rr); s.push(rod(P0, P1, 1, 'bronze')); } };
+      const pt = (ax, tilt, a, rr) => { const c = Math.cos(a)*rr, d = Math.sin(a)*rr; return ax ? [.5 + c, .5 + d*Math.sin(tilt), 28 + d*K*Math.cos(tilt)] : [.5 + d*Math.sin(tilt)*.2, .5 + c, 28 + d*K]; };
+      ring(1, Math.PI/2, .44); ring(0, 0, .44); ring(1, .5, .4);
+      s.push(rod([.5, .5, 16], [.5, .5, 40], .7, 'bronze'), sph(.5, .5, 28, 2.4, 'gold'));
       return {w: 1, h: 1, solids: s}; },
     hidestall: (v) => { const s = [], k = v & 3, goods = [['fur', 'whitefur', 'chestnut'], ['fish', 'fish', 'seal'], ['amberlump', 'pamber', 'amberlump'], ['starglass', 'glassteal', 'iceclear']][k];
       for (const [x, y] of [[.1, .15], [1.9, .15], [.15, .85], [1.85, .85]]) s.push(rod([x, y, 0], [x + (x < 1 ? .04 : -.04), y, y < .5 ? 30 : 22], .9, 'wood'));

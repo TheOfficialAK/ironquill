@@ -368,6 +368,14 @@ function furnOf(b, doors){ for (const side of b.w >= 4 ? ['A', 'B'] : ['B', 'A']
     for (let at = 1.2; at <= len - 1.2; at += .5){ const dd = Math.min(9, ...doors.filter(d => d.side === side).map(d => Math.abs(d.at - at))); if (dd >= 1.5 && dd > bd + .01){ bd = dd; best = at; } }
     if (best != null) return {side, at: best}; }
   return null; }
+/* the north's building forms by style (M6.7): low (storey height), steep (roof), sparse windows, horns (a home's chance of
+   carved gable horns; halls always), gable (no hipped roofs), base (the plinth's stone) */
+const NORTH_FORM = {whalebone: {low: .78, steep: 1.25, sparse: 2, horns: .5, gable: 1}, stave: {low: .92, steep: 1.3, sparse: 1.5, horns: .35, gable: 1, base: 'fellstone'},
+  fellstown: {low: .9, steep: 1.15, sparse: 1.6, horns: 0, gable: 1}, fells: {low: .82, steep: 1.2, sparse: 2, horns: 0, gable: 1}, fellslate: {low: .9, steep: 1.1, sparse: 1.6, horns: 0, gable: 1},
+  rime: {low: .72, steep: 1.1, sparse: 2.4, horns: 0, gable: 1}, trapper: {low: .78, steep: 1.2, sparse: 2.4, horns: .2, gable: 1}, refuge: {low: .8, steep: 1.2, sparse: 2.2, horns: 0, gable: 1},
+  stockade: {low: .85, steep: 1.2, sparse: 2, horns: .2, gable: 1}, lodge: {low: .85, steep: 1.25, sparse: 1.8, horns: .4, gable: 1}, hollow: {low: .85, steep: 1.2, sparse: 1.8, horns: 0, gable: 1},
+  amber: {low: .95, steep: 1.2, sparse: 1.3, horns: .15, gable: 1}, raft: {low: .82, steep: 1.1, sparse: 1.8, horns: 0, gable: 1}, boom: {low: .95, steep: 1, sparse: 1.3, horns: 0},
+  glasswork: {low: .9, steep: 1.1, sparse: 1.5, horns: 0, gable: 1}, redstone: {low: .88, steep: 1.1, sparse: 1.8, horns: 0, gable: 1}, cloister: {low: .95, steep: 1.2, sparse: 1.6, horns: 0, gable: 1}};
 /* the plan of a building (b: its footprint and doors from the layout; P: its place); seeded, so it never changes */
 export const USES = Object.keys(USE);
 export function makeSpec(b, P){
@@ -396,6 +404,15 @@ export function makeSpec(b, P){
     shutter: SHUTTER[h0(7) % SHUTTER.length], bannerC: b.cols || BANNER[h0(8) % BANNER.length], doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + (b.w >= 8 ? 1 : .5) : dy - b.y + (b.h >= 8 ? 1 : .5), two: sy === 1 ? b.w >= 8 : b.h >= 8})).filter(d => d.side),
     snow: !u.roofMat && look.roof === 'snow', ...(st.soot ? cinderOf(b, u) : {}),
     ...(b.greatWork ? {work: b.greatWork, fit: b.fit || null, ...(b.greatWork === 'markethall' && b.fit !== 'frost' && b.fit !== 'fen' ? {arcade: 1} : {}), quoins: 1} : {})});      // (the guild's own town works in the town's style: its landmark's form, the market hall's open arcade, iq-m5-341)
+  /* the north's forms (M6.7, iq-m5-352, the coordinator: "Holds should read as holds (palisades, longhouses, turf)"):
+     homes one storey and low under long steep roofs that come down near the ground, a few small windows deep in thick
+     walls (the cold kept out), carved gable horns on the halls of the stave and hold styles, no flower boxes or dormers;
+     the sledge-houses and trappers' cabins lower still. Each style's own measure, read from NORTH_FORM */
+  const NF = NORTH_FORM[STYLE_KEY.get(st)];
+  if (NF && !G && P.north){ if (b.svc === 'home' || NF.allLow) SPEC.storeys = Math.min(SPEC.storeys, b.svc === 'home' ? 1 : 2);
+    SPEC.hz = Math.round(SPEC.storeys*SH*NF.low*(u.tall || 1)) + 4; SPEC.steep = (SPEC.steep || 1)*NF.steep; SPEC.sparse = NF.sparse; SPEC.flowers = false; SPEC.dormers = false;
+    if (NF.horns && (b.svc !== 'home' || rf(9) < NF.horns)) SPEC.horns = 1; if (SPEC.roof === 'hip' && NF.gable) SPEC.roof = 'gable'; if (NF.base) SPEC.base = NF.base;
+    const NS = /^(boom|glasswork|redstone)$/.test(STYLE_KEY.get(st)) ? 'redstone' : 'fellstone'; if (SPEC.base === 'stone') SPEC.base = NS; if (SPEC.wall === 'stone') SPEC.wall = NS; }      /* (no pale southern ashlar in the north: its own stone) */
   /* a town's landmark shaped by its country (BC6, src/world/masses.js townMassesOf); homes and shops keep the old box */
   const TM = b.grand || b.cond ? [] : townMassesOf(Object.assign({cond: b.cond}, SPEC)); if (TM.length) SPEC.masses = TM;
   return SPEC;
@@ -820,6 +837,18 @@ export function paint(sp){
            it lies */
         if (t < .04) return R[0]; if (t > .97) return R[4]; const sr = (q | 0) % 9; if (sr < 2 && hh(Math.floor(s/4), Math.floor(q/9), sd + 310) < .55) return sr < 1 ? MAT_RAMP_FS[0] : MAT_RAMP_FS[2];
         const n = hh(s | 0, q | 0, sd + 311); return R[n < .1 ? 0 : n < .55 ? 1 : n < .9 ? 2 : 3]; }
+      case 'turf': { /* a sod roof (iq-m5-352, the coordinator: "green tiles"): living turf over birch bark, shaggy, never in
+           courses: grass in soft clumps lit on their tops, darker hollows between, longer grass hanging over the eave's
+           edge in tufts with the bark's grey line under it, a few flowers and a weighting stone or two; the ridge a
+           rounded roll of turf */
+        if (t > .985) return MAT_RAMP_FS[3];                                                  // the birch bark's edge under the eave
+        if (t > .93){ const tuft = hh(Math.floor(s/2), 7, sd + 320); return tuft < .55 ? R[3] : tuft < .8 ? R[2] : R[4]; }      // grass hanging over the eave
+        if (t < .045) return R[(s | 0) % 5 < 3 ? 1 : 2];                                         // the ridge roll
+        const qq = q + hh(Math.floor(s/5), 9, sd + 326)*2.6, cl = Math.floor(qq/3.2), off = hh(cl, 3, sd + 325)*4, tf = ((s + off) % 4 + 4) % 4, blade = hh(Math.floor((s + off)/4), cl, sd + 321), up = qq - cl*3.2;
+        const n = (up < 1 ? .85 : up > 2.4 ? .15 : .5) + (blade - .5)*.5 + (tf < 1 ? -.2 : 0), m = vnoise(s, q, 9, sd + 322), f2 = hh(s | 0, q | 0, sd + 323);      /* (tussocks in rows down the slope, each lit on its crown) */
+        if (f2 < .006) return tintc(R[1], 244, 236, 200, .7);      // a flower in the grass
+        if (m > .86 && hh(Math.floor(s/5), Math.floor(q/5), sd + 324) < .3) return MAT_RAMP_FS[n > .5 ? 1 : 2];      // a weighting stone
+        return R[n > .66 ? 1 : n > .38 ? 2 : n > .2 ? 3 : 4 - (m > .5 ? 1 : 0)]; }
       case 'felt': { /* felt drawn over the hoops: broad widths sagging between the hoops, ropes pegged across */
         const pw = 10, pu = ((s % pw) + pw) % pw; if (pu < 1) return R[3]; if (t > .97) return R[4]; if ((q | 0) % 11 === 0) return R[4];
         const sag = Math.sin(pu/pw*Math.PI); return R[sag > .8 ? 0 : sag > .4 ? 1 : 2]; }
@@ -1157,13 +1186,13 @@ export function paint(sp){
   // ---------------- chimneys: on the ridge, stone or brick, a dark mouth (smoke rises from it)
   const nCh = RAISE || sp.roof === 'pyramid' ? 0 : sp.chim || 0;
   for (let k = 0; k < nCh; k++){ const along = sp.ridge === 'x' || (sp.roof === 'hip' && w >= h), len = along ? w : h, p = len*(nCh === 1 ? (hh(sd, 3, 0) < .5 ? .3 : .7) : (k + .5)/nCh), cs = sp.big ? .9 : sp.bigChim ? .8 : .55;
-    const cx = along ? p : w/2 + (sp.roof === 'hip' ? 0 : -.6), cy = along ? h/2 - .6 : p; if (MS && inMass(cx, cy)) continue; const ZZ0 = 0, z1 = Zr + (sp.big || sp.bigChim ? 12 : 8) + (CIN ? (sp.hot ? 10 : 4) : 0), mat = sp.kind === 'tent' ? 'darkstone' : CIN && sp.hot ? 'sootbrick' : sp.wall === 'logs' || sp.wall === 'planks' || sp.wall === 'wattle' ? (CIN ? 'darkstone' : 'stone') : sp.wall === 'darkstone' ? 'darkstone' : sp.wall === 'greystone' ? 'greystone' : 'brick';
+    const cx = along ? p : w/2 + (sp.roof === 'hip' ? 0 : -.6), cy = along ? h/2 - .6 : p; if (MS && inMass(cx, cy)) continue; const ZZ0 = 0, z1 = Zr + (sp.big || sp.bigChim ? 12 : 8) + (CIN ? (sp.hot ? 10 : 4) : 0), mat = sp.sparse ? (MAT.fellstone ? 'fellstone' : 'stone') : sp.kind === 'tent' ? 'darkstone' : CIN && sp.hot ? 'sootbrick' : sp.wall === 'logs' || sp.wall === 'planks' || sp.wall === 'wattle' ? (CIN ? 'darkstone' : 'stone') : sp.wall === 'darkstone' ? 'darkstone' : sp.wall === 'greystone' ? 'greystone' : 'brick';
     box(cx - cs/2, cy - cs/2, cx + cs/2, cy + cs/2, hz - 4, z1, mat, {topFn: (x, y) => (Math.abs(x - cx) < cs*.3 && Math.abs(y - cy) < cs*.3) ? col('#141018') : ramp(MAT.darkstone, 1)[1]});
     if (sp.guild){ const o = .07; box(cx - cs/2 - o, cy - cs/2 - o, cx + cs/2 + o, cy + cs/2 + o, z1 - 3, z1 - 1, sp.wall, {topFn: (x, y) => (Math.abs(x - cx) < cs*.3 && Math.abs(y - cy) < cs*.3) ? col('#141018') : ramp(MAT[sp.wall], 1.05)[1]});      // its cap stone
-      for (const dx of cs > .7 ? [-.18, .18] : [0]){ const px = cx + dx; box(px - .08, cy - .08, px + .08, cy + .08, z1 - 1, z1 + 3, 'brick', {topFn: () => col('#141018')}); } }      // and its pots
+      if (!sp.sparse) for (const dx of cs > .7 ? [-.18, .18] : [0]){ const px = cx + dx; box(px - .08, cy - .08, px + .08, cy + .08, z1 - 1, z1 + 3, 'brick', {topFn: () => col('#141018')}); } }      // and its pots
     if (CIN){ const o = .06; box(cx - cs/2 - o, cy - cs/2 - o, cx + cs/2 + o, cy + cs/2 + o, z1 - 2.5, z1, 'iron', {topFn: (x, y) => (Math.abs(x - cx) < cs*.3 && Math.abs(y - cy) < cs*.3) ? col('#141018') : ramp(MAT.iron, 1)[1]});      // (iq-m5-085: an iron band round its crown; a forge's stack in brick, taller)
       if (sp.hot) box(cx - cs/2 - o, cy - cs/2 - o, cx + cs/2 + o, cy + cs/2 + o, z1 - 12, z1 - 10.5, 'iron', {open: 1}); }
-    const [tx, ty] = P(cx, cy, z1 + (sp.guild ? 3 : 0)); chim.push([Math.round(tx), Math.round(ty), CIN ? (sp.hot ? 1 : 4) : sp.soot || sp.big ? 1 : sp.steam ? 2 : sp.hearth ? 3 : sp.style === 'stilt' ? 5 : sp.style === 'hold' ? 6 : 0]); }      // 5: the fen's peat, 6: the north's pine (iq-m5-086)      // 3: a hearth that is always lit (its smoke always rises); 4: a coal fire's brown-grey smoke (iq-m5-085)
+    const [tx, ty] = P(cx, cy, z1 + (sp.guild ? 3 : 0)); chim.push([Math.round(tx), Math.round(ty), CIN ? (sp.hot ? 1 : 4) : sp.soot || sp.big ? 1 : sp.steam ? 2 : sp.hearth ? 3 : sp.style === 'stilt' ? 5 : sp.style === 'hold' || sp.sparse ? 6 : 0]); }      // 5: the fen's peat, 6: the north's pine (iq-m5-086)      // 3: a hearth that is always lit (its smoke always rises); 4: a coal fire's brown-grey smoke (iq-m5-085)
   if (sp.vent && !RAISE){ /* the infirmary's baths: a squat vent on the ridge, steam rising from it */
     const along = sp.ridge === 'x' || (sp.roof === 'hip' && w >= h), len = along ? w : h, p = len*(hh(sd, 3, 0) < .5 ? .72 : .28), cx = along ? p : w/2, cy = along ? h/2 : p, cs = .5, z1 = Zr + 2;
     box(cx - cs/2, cy - cs/2, cx + cs/2, cy + cs/2, hz - 4, z1, sp.wall, {topFn: (x, y) => (Math.abs(x - cx) < cs*.3 && Math.abs(y - cy) < cs*.3) ? col('#141018') : ramp(MAT[sp.wall], 1)[1]});
@@ -1332,7 +1361,7 @@ export function paint(sp){
     // windows: on every storey of both seen faces, a tile and a half apart, never over a door
     const LAN = sp.svc === 'temple' || sp.lancet, wwd = LAN ? .5 : .38, SHs = sp.guild ? (hz - 4)/sp.storeys : SH, gal = [], bays = [];
     for (const [side, len, plane0] of MAINOFF ? [] : [['A', w, h], ['B', h, w]]){ let plane = plane0;
-      const step = LAN ? 2.2 : len >= 8 ? 1.7 : 1.5, n = Math.max(1, Math.floor((len - .8)/step)), s0 = (len - (n - 1)*step)/2;
+      const step = (LAN ? 2.2 : len >= 8 ? 1.7 : 1.5)*(sp.sparse || 1), n = Math.max(1, Math.floor((len - .8)/step)), s0 = (len - (n - 1)*step)/2;
       for (let s = 0; s < (LAN ? 1 : sp.storeys); s++) for (let k = 0; k < n; k++){ const at = s0 + k*step;
         if (LAN){ if (sp.doors.some(d => d.side === side && Math.abs(d.at - at) < 1.3)) continue; if (RAISE){ if (zt > 14) hole(side, at, 10, .5, Math.min(Math.min(36, hz - 18), zt - 11), plane); continue; }
           win(side, at, 10, .5, Math.min(36, hz - 18), plane, true); gal.push([side, at]); continue; }
@@ -1340,7 +1369,7 @@ export function paint(sp){
         if (sp.tower && sp.tower !== 'bell' && side === 'A' && at < 3.6 && sp.tower === 'spire') continue;
         if ((sp.svc === 'stables' || sp.stalls) && s === 0 && side === 'A') continue;
         if (sp.arcade && s === 0) continue;
-        const W3 = sp.win, wz = W3 && W3[2] ? W3[2] + s*SHs : Math.round(s*SHs) + (s === 0 ? 9 : 10), wd2 = W3 ? W3[0] : wwd, wh = W3 ? W3[1] : s === 0 ? 10 : 11; plane = jp(side, wz, plane0);
+        const W3 = sp.win, wz = W3 && W3[2] ? W3[2] + s*SHs : Math.round(s*SHs) + (s === 0 ? 9 : 10), wd2 = W3 ? W3[0] : sp.sparse ? .3 : wwd, wh = W3 ? W3[1] : sp.sparse ? 8 : s === 0 ? 10 : 11; plane = jp(side, wz, plane0);
         if (RAISE){ if (wz < zt - 3) hole(side, at, wz, wd2, Math.min(wh, zt - wz - 1), plane); continue; }
         if (sp.guild && !W3){ gwin(side, at, s, wz, plane); if (s === 0) bays.push([side, at]); continue; }
         if (CIN && sp.furn && s === 0 && sp.furn.side === side && Math.abs(sp.furn.at - at) < 1.1) continue;      // never over the furnace mouth

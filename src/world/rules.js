@@ -101,6 +101,23 @@ const NORTH_NATURE = {
     town: {wild: [['oak', 0], ['oak', 2], ['yew', 0]], green: [['oak', 1], ['yew', 0]], garden: [['blossom', 0], ['oak', 1]], yard: [['yew', 0], ['oak', 1]], avenue: [['oak', 2]]},
     decals: ['d_moss', 'd_leaves', 'd_dirt'], fog: .12},
   under: {trees: [], under: [], forest: [], open: [], town: {wild: [], green: [], garden: [], yard: [], avenue: []}, decals: [], fog: 0}};
+/* the north's other countries for its towns (M6.7, iq-m5-352): the Skerry Coast's wind-bent birch, rowan and juniper
+   on its headlands (no oak, no blossom); the Hoarfast's tundra, where nothing taller than a dwarf willow grows; the
+   Shatter's red grit, a dead larch or two and the star-glass breaking through. Read by the towns (view/citymap.js) */
+Object.assign(NORTH_NATURE, {
+  coast: {trees: [['birch', 3], ['juniper', 2], ['krummholz', 1]], under: [['f_tallgrass', 3], ['f_rocks', 2], ['juniper', 1], ['f_rock_moss', 1]],
+    forest: [['birch', 3], ['pine', 2]], open: ['birch', 'krummholz'],
+    town: {wild: [['birch', 0], ['krummholz', 0], ['juniper', 0]], green: [['birch', 1], ['juniper', 1]], garden: [['juniper', 0], ['birch', 0]], yard: [['juniper', 1]], avenue: [['birch', 0]]},
+    decals: ['d_dirt', 'd_weeds'], fog: .04},
+  tundra: {trees: [['krummholz', 1]], under: [['drift', 3], ['windcrust', 3], ['f_rock_snow', 2], ['f_rocks', 1]],
+    forest: [['krummholz', 1]], open: ['krummholz'],
+    town: {wild: [['krummholz', 0]], green: [['krummholz', 1]], garden: [['krummholz', 0]], yard: [['krummholz', 1]], avenue: [['krummholz', 0]]},
+    decals: ['d_snow0', 'd_snow1'], fog: .04},
+  shatter: {trees: [['deadtree', 1]], under: [['f_rocks', 3], ['boulder', 1], ['f_deadbush', 1]],
+    forest: [['deadtree', 1]], open: ['deadtree'],
+    town: {wild: [['juniper', 0], ['krummholz', 1]], green: [['juniper', 1]], garden: [['juniper', 0]], yard: [['juniper', 1]], avenue: [['juniper', 0]]},
+    decals: ['d_dirt'], fog: 0}});
+NORTH_NATURE.weald.town = {wild: [['oak', 0], ['oak', 2], ['yew', 0], ['birch', 0]], green: [['oak', 1], ['yew', 0]], garden: [['yew', 1], ['oak', 1]], yard: [['yew', 0], ['birch', 1]], avenue: [['oak', 2]]};      /* (no blossom in the Weald's towns) */
 Object.assign(NATURE, NORTH_NATURE);
 /* the land words a trek's map asks with (iq-m5-187) and the regions of the band, by their country */
 export const NORTH_COUNTRY = {fells: 'alpine', alpine: 'alpine', snow: null, glacier: 'glacier', rimefields: 'glacier', weald: 'weald', deepweald: 'weald', under: 'under',

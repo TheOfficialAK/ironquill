@@ -76,6 +76,14 @@ const pack = (r, g, b) => (0xff000000 | (Math.max(0, Math.min(255, b | 0)) << 16
 const P = s => { const [r, g, b] = hex(s); return pack(r, g, b); };
 const ramp = a => a.map(P);
 /* a colour scaled by f (stone tones), rounded to steps so a stone stays one flat tone */
+/* the north's ground (M6.7, iq-m5-352, the coordinator: the northern towns "look southern"): the same earth and grass
+   recoloured by their country, keeping each pixel's light: dark peaty earth and short olive grass on the Fells, grey
+   shingle-earth and salt-burnt grass on the Skerry Coast, black loam and deep green under the Weald, red grit on the
+   Shatter, frost-grey earth and tawny tundra grass on the ice (d.north from view/citymap.js) */
+const NEARTH = {fells: [104, 92, 76], skerry: [118, 112, 104], weald: [92, 74, 58], shatter: [176, 98, 72], frost: [126, 124, 128]};
+const NGRASS = {fells: [118, 128, 76], skerry: [124, 132, 92], weald: [72, 112, 58], shatter: [150, 120, 78], frost: [150, 140, 104]};
+function northTone(c, t, k){ if (!t) return c; const r = c & 255, g = (c >>> 8) & 255, b = (c >>> 16) & 255, L = (r*.3 + g*.55 + b*.15)/150;
+  return pack(r*(1 - k) + t[0]*L*k, g*(1 - k) + t[1]*L*k, b*(1 - k) + t[2]*L*k); }
 const scale = (c, f) => pack((c & 255)*f, ((c >>> 8) & 255)*f, ((c >>> 16) & 255)*f);
 const mix = (c, d, k) => pack((c & 255)*(1 - k) + (d & 255)*k, ((c >>> 8) & 255)*(1 - k) + ((d >>> 8) & 255)*k, ((c >>> 16) & 255)*(1 - k) + ((d >>> 16) & 255)*k);
 
@@ -183,7 +191,7 @@ function info(d){
       wdist = new Float32Array(N); softN = new Uint8Array(N);
       for (let i = 0; i < N; i++){ wdist[i] = wet(i) ? -(Math.min(4, dw[i]) - .5) : dl[i] < 99 && soft(i) ? Math.min(4, dl[i]) - .5 : 9;
         if (wet(i)){ const x = i % W, y = (i / W) | 0; for (let k = 0; k < 8 && !softN[i]; k++){ const xx = x + [-1, 1, 0, 0, -1, 1, -1, 1][k], yy = y + [0, 0, -1, 1, -1, -1, 1, 1][k]; if (xx >= 0 && yy >= 0 && xx < W && yy < H && soft(yy*W + xx)) softN[i] = fkk[yy*W + xx] + 1; } } } } }
-  I = {ws, softN, wdist, d, W, H, tiles, fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, ashF, snowOwn: d.snow || (LK && LK.snow) || null, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, plaza: d.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
+  I = {ws, softN, wdist, d, W, H, tiles, fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, north: d.north || null, ashF, snowOwn: d.snow || (LK && LK.snow) || null, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: d.line || null, plaza: d.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d.fk, scene: d.kind === 'scene', ragged: !!(d.raid && d.fk)};
   INFO.set(d, I); return I;
 }
 /* the material of cell i (-1: no floor) */
@@ -794,8 +802,8 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
       else if (a < ROADHW + .55 && m === M_GRASS) wear = Math.max(wear, (1 - (a - ROADHW)/.55)*.7); }
     if (col < 0 && I.cinder && (m === M_COBBLE || m === M_STONE || m === M_FLAG || m === M_SAND)){ col = m === M_COBBLE || m === M_STONE ? cinderCobble(I, wc, wr, X, Y) : m === M_FLAG ? cinderFlag(I, wc, wr, X, Y) : cinderDirt(I, wc, wr, X, Y); if (!I.d.sky || I.d.sky[i]) col = ashOver(I, col, wc, wr, X, Y); }      // (iq-m5-085; never ash drifted indoors)
     if (col < 0) switch (m){
-      case M_GRASS: col = grass(I, wc, wr, X, Y, wear); break;
-      case M_SAND: col = dirt(I, wc, wr, X, Y, .16, 0); break;
+      case M_GRASS: col = grass(I, wc, wr, X, Y, wear); if (I.north) col = northTone(col, NGRASS[I.north], .7); break;
+      case M_SAND: col = dirt(I, wc, wr, X, Y, .16, 0); if (I.north) col = northTone(col, NEARTH[I.north], .85); break;
       case M_STONE: col = stone(I, wc, wr, X, Y); break;
       case M_FLAG: col = flag(I, wc, wr, X, Y); break;
       case M_PLANK: col = plank(I, wc, wr, X, Y); break;
