@@ -66,7 +66,9 @@ import { dress209, hedgeOdds } from './realmdress209.js';      // the fen's and 
 import { RLAP, drawRealmLap, drawLandingBoats } from './realmlap.js';
 import { drawWake, drawCrew, paceK, legPace, isDown, WAKE_K } from './wakeart.js';      // boats as fast as they go (iq-m5-335g)      // the water lapping at the banks, the moored boats bobbing (iq-m5-209)
 import { STEP_C } from './rigdata.js';
-import * as NA from './northart.js';      // the north's own art (M6.7, iq-m5-352)      // feet that never slide on the map too (iq-m5-154)
+import * as NA from './northart.js';
+import { lightHour } from '../sim/northways.js';
+import { blightK } from '../sim/northplaces.js';      // daylight by latitude (M6.7): the map's light by where it looks      // the north's own art (M6.7, iq-m5-352)      // feet that never slide on the map too (iq-m5-154)
 
 const P = {
   grass: ['#3d5a2a', '#4f7232', '#64883c', '#7d9f4a'], wood: ['#22381e', '#2c4626', '#365430', '#42623a'], hills: ['#4f5a32', '#61703c', '#768448', '#8c9656'],
@@ -165,6 +167,8 @@ function vellBiome(x, y, n){
   return 'farm';
 }
 const RG = Object.entries(REGIONS);
+/* the Blight's reach (M6.7, iq-m5-352): Greyhedge's firebreak pushes it back, left alone it creeps on (sim/northplaces.js blightK) */
+const BLIGHT = {k: 1};
 /* how high the High Fells stand at a map point (iq-m5-187), 0 to about 1.3: rising to the region's heart and to Whitecrown */
 function northElev(n, x, y){ const F = REGIONS.fells, [wx, wy] = NORTH_MARKS.whitecrown;
   return 1 - Math.hypot(x - F.at[0], y - F.at[1])/F.reach + (n(x/110 + 61, y/110 + 13, 3) - .5)*.55 + Math.max(0, 1 - Math.hypot(x - wx, y - wy)/280)*.6 - Math.max(0, (y + 60)/400); }
@@ -183,7 +187,7 @@ function makeBiome(n){
     if (ye < NORTH_EDGE){
       // the Deepweald: the old forest massed over the north-east, glades here and there, the grey Ashblight eating in
       // from the Cinder Reach's side
-      if (best === 'deepweald'){ const [bx, by] = NORTH_MARKS.ashblight; if (Math.hypot(x - bx, (y - by)*1.3) < 260*(.55 + n(x/70 + 3, y/70 + 9, 2)*.8)) return 'ash'; return w > .7 ? 'hills' : 'wood'; }
+      if (best === 'deepweald'){ const [bx, by] = NORTH_MARKS.ashblight; if (Math.hypot(x - bx, (y - by)*1.3) < 260*BLIGHT.k*(.55 + n(x/70 + 3, y/70 + 9, 2)*.8)) return 'ash'; return w > .7 ? 'hills' : 'wood'; }
       // the Rimefields: the snow plateau
       if (best === 'rimefields') return 'rime';
       // the north's new countries (M6.7, iq-m5-352): the Shatter's glassed plain (its plates and craters stand on it), the
@@ -1364,7 +1368,8 @@ export class RealmMap {
     else for (const ch of got) if (ch) c.drawImage(ch.s, ch.sx - ox, ch.sy - oy);
     drawLandingBoats(c, Wd, ox, oy, vw, vh, now, true);
     this.extraSmoke = []; for (const ch of got) if (ch && ch.smokes) for (const q of ch.smokes) this.extraSmoke.push(q);      // the farmsteads' chimneys (iq-m5-087)
-    const t = now, hour = ((g.clock || 0) % DAY) / HOUR, night = hour < 5 || hour >= 21, dusk = (hour >= 18 && hour < 21) || (hour >= 5 && hour < 7);
+    { const bk = blightK(g); if (bk !== BLIGHT.k && this.world){ BLIGHT.k = bk; this.world.bcache && this.world.bcache.clear(); this.world.chunks.clear(); this.world.order = []; } }
+    const t = now, hour = lightHour(((g.clock || 0) % DAY) / HOUR, this.cam ? this.cam[1] : 0, seasonAt(Math.floor((g.clock || 0)/DAY) + 1).month), night = hour < 5 || hour >= 21, dusk = (hour >= 18 && hour < 21) || (hour >= 5 && hour < 7);
     // water glints on the rivers and the sea near the coast, sails turning, ships riding the swell
     for (let i = 0; i < 40; i++){ const rv = RIVERS[i % RIVERS.length], k = (i*.618 + t*.02) % 1, seg = Math.floor(k*(rv.pts.length - 1)), f = (k*(rv.pts.length - 1)) % 1, [x1, y1] = rv.pts[seg], [x2, y2] = rv.pts[seg + 1];
       const [sx, sy] = S(x1 + (x2 - x1)*f, y1 + (y2 - y1)*f); if (sx < 0 || sx > vw || sy < 0 || sy > vh) continue; if (Math.sin(t*3 + i) > .3){ c.fillStyle = '#9cc4e4'; c.fillRect(sx - 1, sy, 2, 1); } }
@@ -1832,6 +1837,15 @@ export class RealmMap {
     // thickening in and thinning away (iq-m5-094); by night and at dusk they take the same grade as the land under them
     // (they were drawn after it, so they shone white over a dark map)
     const NKc = nightK(hour), DKc = duskK(hour), SK = this.sky || asMix(weatherAt(g));
+    // the northern lights (M6.7, iq-m5-352): on clear nights from Hearthfall to Seedtide, when the map looks over the north,
+    // curtains of green, teal and rose rippling slowly across the sky above the land, under the clouds
+    { const mo = seasonAt(Math.floor((g.clock || 0)/DAY) + 1).month, cy = this.cam ? this.cam[1] : 0, lk = NKc*Math.max(0, Math.min(1, (-cy - 350)/500))*Math.max(0, 1 - (SK.cloud || 0)*1.4);
+      if (lk > .05 && (mo >= 8 || mo <= 1)){ const COLS = [[96, 232, 160], [80, 210, 210], [214, 120, 196]], sc = Math.max(1, Math.round(vh/440));
+        for (let k = 0; k < 3; k++){ const [r0, g0, b0] = COLS[k], base = vh*(.1 + k*.07), amp = 18 + k*6, ph = t*.12*(1 + k*.3) + k*2.1;
+          for (let x = 0; x < vw; x += 2*sc){ const w = Math.sin(x/(110 + k*30) + ph) + .5*Math.sin(x/47 - ph*1.7), yy = Math.round(base + w*amp), hh = Math.round((40 + 30*Math.sin(x/70 + ph*.8 + k))*sc), pulse = .55 + .45*Math.sin(x/160 - ph*2.3);
+            if (hh <= 2) continue; c.globalAlpha = lk*.21*pulse; c.fillStyle = `rgb(${r0},${g0},${b0})`; c.fillRect(x, yy, 2*sc, hh);
+            c.globalAlpha = lk*.36*pulse; c.fillRect(x, yy + hh - 3*sc, 2*sc, 3*sc); } }
+        c.globalAlpha = 1; } }
     for (const cl of this.clouds){ const [x, y] = S(cl.x, cl.y); if (x < -200 || x > vw + 200 || y < -200 || y > vh + 200) continue; const X = Math.round(x - cl.w/2), Y = Math.round(y - cl.h/2 - 60), f = cl.f == null ? 1 : cl.f; if (f <= 0) continue;
       c.globalAlpha = cl.a*f; c.drawImage(cl.img, X, Y);
       if (NKc > .01 || DKc > .01){ const sil = cl.sil || (cl.sil = silhouette(cl.img)); if (DKc > .01){ c.globalAlpha = cl.a*f*DKc*.3; c.drawImage(sil.dusk, X, Y); } if (NKc > .01){ c.globalAlpha = cl.a*f*NKc*.8; c.drawImage(sil.night, X, Y); } }

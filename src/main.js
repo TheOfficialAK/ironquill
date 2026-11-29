@@ -32,7 +32,7 @@ import { SEASON, viewSeason, GIANT_SCALE } from './world/rules.js';
 import { seasonAt, today as todayOf, dateWord, onDay } from './sim/calendar.js';
 import { worksOf, worksKey, WORK_KINDS } from './world/works.js';
 import { grownOf } from './world/grow.js';
-import { placeById as placeOf, PLACES } from './sim/world.js';      // (a guild village's stage keys its town scene, Treasury II)
+import { placeById as placeOf, PLACES, WORLD_NODES as WN } from './sim/world.js';      // (a guild village's stage keys its town scene, Treasury II)
 import { ready } from './gfx/draw.js';
 import { DEPTH } from './gfx/depth.js';
 import { epicOn, epicHolds, epicDeepOpts, epicAfterDeep, epicShift, epicSceneNow, epicCard, answerCard, fixEpics, EPIC_TUNE } from './sim/epic.js';      // epic journeys (iq-m5-187)
@@ -56,6 +56,7 @@ import { soundInit, soundFrame, soundHear, soundTap } from './audio/sound.js';  
 import { text as fontText, textWidth as fontWidth, wrap as fontWrap } from './gfx/font.js';
 import { clockText as hallClock } from './sim/hall.js';
 import { HallMap, daylight } from './view/hallmap.js';
+import { lightHour } from './sim/northways.js';      // daylight by latitude in the north (M6.7, iq-m5-352): the look only
 import { skyNow, precipFor, mistAt, WX_HERE, asMix } from './view/wxmix.js';      // the sky as it is seen, one eased picture for every view (iq-m5-094)
 import { RealmMap } from './view/realmmap.js';
 import { Cloud } from './net/cloud.js';
@@ -188,7 +189,7 @@ const arriving = () => { const id = hud.townPlace || 'town', c = towns.get(id);
   // frame (run.warming in view/world.js) and the city opens on a frame that only stamps them
   // (a frame drawn behind the cover costs a whole draw, its light and people, whatever is baked in it: so each bakes for
   // PREBAKE ms, as much as the cover allows, and the city opens in a few frames, not a dozen; iq-m5-135)
-  if (!c.prebaked){ c.sync(guild, townAway(id)); const tv = c.view(guild); tv.sky = skyAt(id, null, true); tv.ambient = daylight(hourF(), tv.sky); tv.warming = Math.max(PREBAKE.ms, c._pb || 0);      // (on a slow phone, as long as the rest of the last such frame took)
+  if (!c.prebaked){ c.sync(guild, townAway(id)); const tv = c.view(guild); tv.sky = skyAt(id, null, true); tv.ambient = daylight(placeHour(id), tv.sky); tv.warming = Math.max(PREBAKE.ms, c._pb || 0);      // (on a slow phone, as long as the rest of the last such frame took)
     DEPTH.left = PREBAKE.lit; DEPTH.skipped = false; const tb0 = performance.now(); try { townView.draw(wg, tv, 1, performance.now()/1000); } finally { DEPTH.left = Infinity; }
     c._pb = Math.min(PREBAKE.cap, Math.max(0, performance.now() - tb0 - tv.warming));
     { const PB = globalThis.__IQ_PREBAKE; if (PB) PB.push({ms: Math.round(performance.now() - tb0), pending: !!townView.pending, depth: !!DEPTH.skipped, view: !!c.skipped}); }      // (tools/townopen135.cjs)
@@ -451,6 +452,9 @@ function watchBoss(e){ let sc = null; try { sc = bossScene(e); } catch (err) { s
    light eases by the minute, not the hour), and what falls and how much morning mist lies in a place */
 let SKY = null;
 const hourF = () => ((guild.clock || 0) % DAY) / (DAY/24);
+/* the hour as the light has it at a place (M6.7, iq-m5-352: daylight by latitude, the look only): longer summer evenings
+   and shorter winter days the further north, the Long Night in the Hoarfast's Deepwinter */
+const placeHour = id => { const P = id && placeOf(id), n = P && WN[P.node]; return n ? lightHour(hourF(), n[1], seasonAt(Math.floor((guild.clock || 0)/DAY) + 1).month) : hourF(); };
 const theSky = () => SKY || (SKY = skyNow(guild, 0));
 const skyAt = (place, at, bg) => { const p = precipFor(guild, place, at); if (!bg) WX_HERE.precip = p; return Object.assign({}, theSky(), {precip: p, mist: at ? 0 : mistAt(guild, guild.clock || 0, place || 'hall')}); };      // (bg: a town made ready unseen; WX_HERE: the header's words for where you are looking)
 /* what the renderer draws of a scene: the Company and the people in it, the foes once they show, the 3D things */
@@ -839,14 +843,14 @@ function frameBody(now){
     if (town.stage.follow && town.stage.watch){ const A = town.stage.acts.get(town.stage.watch), f = A && !A.over && (A.focus || A.spot); if (f && town.cam){ town.cam[0] += (f[0] - town.cam[0])*Math.min(1, dt*2.5); town.cam[1] += (f[1] - town.cam[1])*Math.min(1, dt*2.5); } }
     town.followId = null; followIn('town', [...town.walkers.values()].filter(w => w.hero), w => townDoing(town, w), w => townWhere(town, w), dt, town);
     const TP = globalThis.__IQ_TOWN, tq0 = TP ? performance.now() : 0; town.vw = world.width; town.vh = world.height;      // (the window drawn follows the screen: view/citymap.js setWin)
-    const tv = town.view(guild); tv.sky = skyAt(town.place || 'town'); tv.ambient = daylight(hourF(), tv.sky); const tq1 = TP ? performance.now() : 0; townView.draw(wg, tv, 1, vt); town.viewCam = townView.cam ? [townView.cam[0]/16, townView.cam[1]/8] : null;      // (the screen as drawn, for the town's window: view/citymap.js setWin)
+    const tv = town.view(guild); tv.sky = skyAt(town.place || 'town'); tv.ambient = daylight(placeHour(town.place), tv.sky); const tq1 = TP ? performance.now() : 0; townView.draw(wg, tv, 1, vt); town.viewCam = townView.cam ? [townView.cam[0]/16, townView.cam[1]/8] : null;      // (the screen as drawn, for the town's window: view/citymap.js setWin)
     if (TP){ const tq2 = performance.now(); TP.view.push(tq1 - tq0); TP.draw.push(tq2 - tq1); }      /* tools: the town's time a frame (tools/townperf.cjs sets globalThis.__IQ_TOWN = {view: [], draw: []}) */
     townView.minLabelY = (hud.headerB || safeTop + 60) + 4; townView.maxLabelY = hud.footerT || 0; townView.avoid = hud.reserve || null; townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
   } else if (mode === 'camp'){                                // the forward camp (view/campmap.js): the guild's own, always open
     const C = theCamp(guild); if (C && (!campMap || campMap.id !== C.id || campMap.at !== C.at)){ campMap = new CampMap(C); campMap.at = C.at; campView.cam = null; }
     if (C){ campMap.seenT = performance.now(); campMap.sync(guild); campMap.tick(guild, vdt); campView.tick(vdt); const cv = campMap.view(); { const F = campMap.cc.step(campMap.id + ':' + campMap.at, campMap.d, campMap.buildings, cv.heroes, visibleOf(dev, hud.headerB, hud.footerT), dev.ws, zoomC.camp, performance.now()); cv.cam = F.cam; if (F.z != null && Math.abs(F.z - zoomC.camp) > 1e-3 && !pinch){ zoomT.camp = zoomC.camp = F.z; } }      /* framed as the camp by the road is (view/campframe.js, iq-m5-285) */ cv.sky = skyAt(C.id); cv.ambient = daylight(hourF(), cv.sky); campView.draw(wg, cv, 1, vt); campView.minLabelY = (hud.headerB || safeTop + 60) + 4; campView.avoid = hud.reserve || null; campView.drawLabels(ug, k, ui.width); hud.tagHits = campView.tagHits; }
     else if (campMap && !campMap.packed && performance.now() - (campMap.seenT || 0) < 1500){      // packing up for good while watched: struck on screen, then off along the road (view/campmap.js packTick, iq-m5-285)
-      campMap.seenT = performance.now(); if (campMap.packTick(vdt)) campMap.packed = true; campView.tick(vdt); const cv = campMap.view(); cv.sky = skyAt(campMap.place); cv.ambient = daylight(hourF(), cv.sky);
+      campMap.seenT = performance.now(); if (campMap.packTick(vdt)) campMap.packed = true; campView.tick(vdt); const cv = campMap.view(); cv.sky = skyAt(campMap.place); cv.ambient = daylight(placeHour(campMap.place), cv.sky);
       { const F = campMap.cc.step(campMap.id + ':' + campMap.at, campMap.d, campMap.buildings, cv.heroes, visibleOf(dev, hud.headerB, hud.footerT), dev.ws, zoomC.camp, performance.now()); cv.cam = F.cam; }
       campView.draw(wg, cv, 1, vt); campView.minLabelY = (hud.headerB || safeTop + 60) + 4; campView.avoid = hud.reserve || null; campView.drawLabels(ug, k, ui.width); }
     else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); } hud.tagHits = [];

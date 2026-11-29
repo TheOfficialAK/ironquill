@@ -1,0 +1,42 @@
+# M6.7, the north's land and places (iq-m5-352): progress
+
+Branch `work-m67-north` (from main at iq-m5-341). The design: `docs/designs/north-design.html`, signed off 13 Nov
+(N1 to N10 all A). This build is the land and places only; the dungeons (M6.10, M6.11), the epics grown (M6.12, M6.13)
+and the new monster families come later. Not merged, not deployed, APP_VERSION not bumped.
+
+## Done
+- **The land** (`src/sim/world.js`, the M6.7 block at its end): the map grown north (`CONTINENT.top` -1200 to -1750);
+  three new regions (the Shatter in the band's middle, the Hoarfast along the new top, the Skerry Coast in the
+  north-east), the three older ones kept where they were; the coast carried north with its fjords and skerries; the
+  Slowwater; crater lakes, a tarn and the Hoarfast's meltwater lake; the north's marks.
+- **The realm map** (`src/view/realmmap.js`, `src/view/northart.js`): new ground kinds `glass` (red grit, glassed pans,
+  cracks) and `tundra` (heath, lichen, meltwater pools), the ice sheet (`rime`), fjords and skerries; the dressing:
+  upthrust red plates, star-glass shards, craters, tussocks, the ice sheet's front, floes in winter and spring, seals,
+  summer shielings on the Fells, Steinholt's rune stones, cairns with ribbons along the trails; snow by the north's
+  regions and months; the Blight's edge moves with Greyhedge's firebreak.
+- **The ways** (`src/sim/world.js` `NORTH7_ROADS`, `NORTH7_TRAILS`, `ICE_ROADS`; `src/sim/northways.js`; read by
+  `src/sim/travel.js`): the North Road over the Kingsneck, the Whitecrown Saddle, the Starfall Road up the Cinder Notch,
+  the Weald Road (its coach), the Hoarfast Way, the Skerry Road, eleven trails and the moving towns' tracks; the north
+  sea lane from Saltmere, the Slowwater's boats; all walked only from rank C; the passes shut Frostmoot to Candlemark
+  with the feed's warning a week ahead; sleds on the Rimefields and the Hoarfast all year and on every northern way in
+  winter; the ice road in Deepwinter (from Frostmoot once marked); the Slowwater frozen in winter; the gorge bridges at
+  the thaw; furs, a dog team, the horn calls and the Weald Road cleared change the going a little. A journey between
+  two older places never goes by the north's new ways (proved for every pair with the north open and closed).
+- **The twenty-six places** (`NORTH_PLACES`, listed from rank C by `sim/changes.js syncDyn`), in eight new building styles
+  (`src/world/rules.js PLACE_STYLE`; twelve new walls and roofs in `src/view/buildart.js`); each with its own building
+  and thing to do (`src/sim/northplaces.js`, merged into the life engine, the towns, the buildings' looks, the
+  catalogue, perform, the keepers, the set pieces, the tips and a handbook page `north`); the moving towns
+  Hearthwain (four grounds a year) and Driftholm (down the Slowwater Thawmoot to Leaffall), never moving while the
+  guild is in them or bound there.
+- **Talk** (`src/sim/northtalk.js`, FEATURES `iq-m5-352`): four situations (each place, the ways in their season, the
+  north opening, the moving towns); lines private.
+- **Daylight by latitude** (`sim/northways.js lightHour`): the look only (towns, camps, the realm map by where it
+  looks); the Long Night in the Hoarfast's Deepwinter.
+- **Checks**: `tools/police/north352.mjs` (data, sim, a canary) registered; `tools/northshots352.cjs` (shots in
+  `docs/shots/north352/`); `tools/northlife352.mjs` (the places' own things' share of a stay).
+
+## Next
+- the town summaries regenerated (`node tools/townsummary.mjs`), the preflight tier, the pace guard, final shots.
+
+## Open questions
+- none yet.

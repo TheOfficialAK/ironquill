@@ -107,3 +107,11 @@ export function dayLonger(y, month){ const s = latShift(y); if (!s) return 0; co
 /* the Long Night: Deepwinter in the Hoarfast, the sun hardly up */
 export const longNight = (y, month) => month === 10 && y < -1250;
 export const NORTH_MONTHS = MONTHS;
+
+/* the hour as the light has it at a place (the look and the towns' lamps only; the sim keeps the realm's hours): the
+   day stretched or shrunk about noon by its latitude and month (dayLonger), so a far-northern summer's dusk comes late and
+   a winter's early; in the Long Night (Deepwinter in the Hoarfast) the sun hardly clears the ice, a dim twilight at noon */
+export function lightHour(h, y, month){ if (!(y < 0)) return h; const hh = ((h % 24) + 24) % 24;
+  if (longNight(y, month)) return hh >= 11 && hh < 13 ? 19 : 22;
+  const L = dayLonger(y, month); if (!L) return hh;
+  if (hh < 12) return Math.max(0, 12 - (12 - hh)*(5.5/(5.5 + L/2))); return Math.min(23.99, 12 + (hh - 12)*(6/(6 + L/2))); }
