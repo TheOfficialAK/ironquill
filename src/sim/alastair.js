@@ -18,6 +18,7 @@
 import { hallStage, hallCondition, rankOf } from './hallstage.js';
 import { RANKS } from './ranks.js';
 import { hashSeed } from './rng.js';
+import { moveRect, movePt } from './quarterspread.js';
 
 export const EMERITUS = 'Alastair';
 export const FAMILY = {
@@ -40,9 +41,9 @@ export const FAMILY_IDS = new Set(Object.values(FAMILY).map(f => f.id));
    (EM_GARDEN, the garden's wall ring), its gate in the garden's east wall onto the east lane (EM_GATE: the wall's cells
    left open), its door to the south; PATH: the flagged path's runs [x, y, w, h] from the door to the gate; DOOR_POST:
    where the sergeant keeps the door. Final cells */
-export const EM_GARDEN = {x: 95, y: 25, w: 25, h: 20}, EM_GATE = {x: 119, y: 40, h: 2};
-export const PATH = [[105, 39, 2, 3], [107, 40, 12, 2]], DOOR_POST = [107.5, 39.5];
-export const QUARTERS = {x: 99, y: 27, w: 15, h: 12, door: 'S', svc: 'g_emeritus', name: 'Master Emeritus\'s house'};
+export const EM_GARDEN = moveRect({x: 95, y: 25, w: 25, h: 20}), EM_GATE = moveRect({x: 119, y: 40, h: 2});      // (carried to the spread plan, iq-m5-348: sim/quarterspread.js)
+export const PATH = [[105, 39, 2, 3], [107, 40, 12, 2]].map(q => { movePt(q); return q; }), DOOR_POST = movePt([107.5, 39.5]);
+export const QUARTERS = moveRect({x: 99, y: 27, w: 15, h: 12, door: 'S', svc: 'g_emeritus', name: 'Master Emeritus\'s house'});
 export const EM = {
   stage: 2,                 // the seat's stage they come home at (the grounds: the great hall restored)
   lvUp: 6};                 // his kit's level (the look of it only, view/hallmap.js emKit): a few above the guild's, never past 100

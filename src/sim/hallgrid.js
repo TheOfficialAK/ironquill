@@ -9,13 +9,14 @@
    traps, the iron door, a labyrinth and the deep vault.
    Pure and deterministic (no Math.random): raids run on it and replay exactly; the hall view draws it. */
 import { T } from './dungeon.js';
-import { ROOMS, maxTier, BEDS } from './hall.js';
+import { ROOMS, maxTier, BEDS, guildBeds } from './hall.js';
 import { RANKS, rankIndex } from './realm.js';
 import { placer, keepLedger } from '../world/place.js';
 import { faced, footOf } from '../world/catalogue.js';
 import { wingState } from './wings.js';
 import { familyHome, houseSite, QUARTERS, EM_GARDEN, EM_GATE, PATH as EM_PATH } from './alastair.js';      // the Master Emeritus's house (iq-m5-321)
 import { memorialState } from './monuments.js';
+import { SX, SY, runX, runY, moveRect, movePt, stretchLane, SPREAD_W, SPREAD_H, HALL_TALL } from './quarterspread.js';      // the Quarter spread out (iq-m5-348)
 
 /* floor and wall looks (world.js): 0 crypt cobbles, 1 flagstones, 2 oak planks, 3 courtyard cobbles, 4 grass, 5 sand */
 export const FK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
@@ -32,6 +33,10 @@ export { hallCondition, STAGES, hallStage };
 /* the founders' memorial's plot on the square's east side (Treasury II, F2): read by view/hallmap.js to dress it while the
    masons work (iq-m5-198); the same cells buildHall puts it on */
 export const memorialPlot = () => ({x: SQUARE.x + SQUARE.w - 2, y: SQUARE.y + 6, w: 2, h: 3});
+/* the great hall's seats kept ahead of the roster (iq-m5-348): every bed in the guild a tenth over and the staff who eat
+   there, at about per seats a table laid (its benches either side, the long boards bridging the rows between) */
+export const HALL_SEATS = {spare: 1.1, staff: 8, per: 5};
+export const hallSeats = g => Math.ceil(guildBeds(g)*HALL_SEATS.spare) + HALL_SEATS.staff;
 /* how far the great hall has been mended: 0 (the ruin a new guild moves into) to 5 (proud). Every room tier built counts,
    and each rank counts for one (a step every four) */
 export const CONDITION = ['A ruin', 'Patched up', 'Kept', 'Comfortable', 'Fine', 'Proud'];
@@ -56,7 +61,7 @@ export const CONDITION_HINT = ['The founders camp in the great hall\'s one stand
 const MX = x => x + (x >= 2 ? 6 : 0) + (x >= 20 ? 2 : 0) + (x >= 21 ? 2 : 0) + (x >= 43 ? 2 : 0) + (x >= 46 ? 2 : 0) + (x >= 62 ? 11 : 0), MY = y => y + (y >= 2 ? 3 : 0) + (y >= 14 ? 2 : 0) + (y >= 26 ? 2 : 0) + (y >= 33 ? 1 : 0) + (y >= 43 ? 2 : 0) + (y >= 46 ? 2 : 0);
 /* (iq-m5-218, the guild growth's G4: the ground reaches further east and south for the Garrison Ward, laid out beyond the
    paddock to the south-east, outside the old wall, with a wall and a gate of its own, in a margin of meadow: QW 87 to 109, QH 91 to 120) */
-export const OX = 6, OY = 6, QW = MX(64) + 2*OX + 44, QH = MY(68) + OY + 12 + 34;      // (iq-m5-334g: five more each way for the Garrison Ward grown east and south, its meadow round it; iq-m5-336j: seventeen more east, the wall carried east and the meadow kept beyond it)
+export const OX = 6, OY = 6, QW = MX(64) + 2*OX + 44 + SPREAD_W, QH = MY(68) + OY + 12 + 34 + SPREAD_H;      // (iq-m5-334g: five more each way for the Garrison Ward grown east and south, its meadow round it; iq-m5-336j: seventeen more east, the wall carried east and the meadow kept beyond it)
 const o = q => Object.assign(q, {x: MX(q.x) + OX, y: MY(q.y) + OY});
 const oS = ([x, y, w, h]) => [MX(x) + OX, MY(y) + OY, MX(x + w) - MX(x), MY(y + h) - MY(y)];      // stretched with the ground it crosses
 export const PLAN = {
@@ -72,6 +77,9 @@ export const PLAN = {
   forge:     o({x: 47, y: 35, w: 12, h: 8,  door: 'W', svc: 'g_forge'}),
   armoury:   o({x: 60, y: 35, w: 8,  h: 8,  door: 'S', svc: 'g_armoury'})      // beside the forge (iq-m5-073), its door onto the lane
 };
+/* (iq-m5-348, sim/quarterspread.js: every final cell carried to the spread plan; the great hall half as big again each
+   way, stretched over the columns let in either side of its door and risen into the rows let in below the north lane) */
+for (const [id, q] of Object.entries(PLAN)){ if (id !== 'great'){ moveRect(q); continue; } const [x, w] = runX(q.x, q.w); Object.assign(q, {x, w, y: SY(q.y) - HALL_TALL, h: q.h + HALL_TALL}); }
 /* the estate's other buildings, raised as rank restores the grounds (rank: the rank index that raises it). The household
    lodge (the household signed off, round 4, 30 Oct; sim/household.js) is raised on its old foundation once the hall is
    restored (stage: the seat's stage that raises it); its bunks grow with the seat */
@@ -81,6 +89,7 @@ export const GROUNDS_B = {
   gatelodge: o({x: 19, y: 58, w: 7,  h: 5, door: 'E', svc: 'g_gatelodge', name: 'Gate lodge', rank: 2}),
   stables:   o({x: 47, y: 46, w: 10, h: 6, door: 'S', svc: 'g_stables', name: 'Stables', rank: 4})
 };
+Object.values(GROUNDS_B).forEach(moveRect);
 /* the Treasury's new wings (Treasury II, H1, iq-m5-046; sim/wings.js): new buildings on ground the old estate never
    built on, each two cells or more clear of every other building, lane and ground: the library beside the archive and
    the observatory's tower east of the map room inside the wall; the bathhouse, the hall of heroes and the menagerie in the
@@ -93,6 +102,7 @@ export const WINGS_B = {
   bathhouse:   {x: 99,  y: 74, w: 8,  h: 6, door: 'E', svc: 'g_bathhouse', name: 'Bathhouse'},
   heroes:      {x: 95,  y: 65, w: 10, h: 7, door: 'E', svc: 'g_heroes', name: 'Hall of heroes'},
   menagerie:   {x: 110, y: 65, w: 10, h: 7, door: 'W', svc: 'g_menagerie', name: 'Menagerie'}};
+Object.values(WINGS_B).forEach(moveRect);
 /* the Garrison Ward (iq-m5-218, G4; the design: "The World Builder decides the layout. The old wall stays where it is and
    the new Garrison Ward is laid out beyond the paddock to the south-east, the wall carried round it with a gate of its
    own"): laid out at rank D (WARD_RANK), when the Bunkhouse opens. Its own low wall and its gate to the west, onto a lane
@@ -110,22 +120,25 @@ export const WARD_B = {
   longbarracks: {x: 107, y: 98, w: 8, h: 27,  door: 'W', svc: 'g_longbarracks'},
   keep:         {x: 72, y: 106, w: 8, h: 19,  door: 'E', svc: 'g_keep'}};
 export const MUSTER = {x: 82, y: 98, w: 16, h: 9}, DRILL = {x: 73, y: 95, w: 8, h: 3};
+[WARD, MUSTER, DRILL, ...Object.values(WARD_B)].forEach(moveRect); WARD_GATE.y = SY(WARD_GATE.y);
 export const wardOn = g => rankOf(g) >= WARD_RANK || ['bunkhouse', 'captains', 'longbarracks', 'keep'].some(id => ((g && g.rooms) || {})[id] > 0);
 /* the open ground: lanes (kept clear), the square, the training field, the range, the orchard, the kitchen garden, the
    pond and the paddock */
 /* (iq-m5-336j: the east grounds the wall was carried out to take in have their own lanes in final cells, after the old
    six: the north and south lanes carried on east where the old east wall stood, and a lane down the east side joining
    them, the household lodge's door and the Master Emeritus's garden gate on it) */
-export const EAST_LANES = [[93, 21, 31, 4], [120, 25, 4, 35], [93, 60, 31, 4]];
-export const LANES = [[3, 12, 59, 2], [18, 12, 2, 34], [44, 12, 2, 34], [3, 44, 59, 2], [30, 44, 4, 0], [20, 32, 24, 1]].map(oS).map(q => q[3] ? q : [q[0], q[1], q[2], QH - q[1]]).concat(EAST_LANES);      // (the road out of the gate runs to the foot of the view)
+export const EAST_LANES = [[93, 21, 31, 4], [120, 25, 4, 35], [93, 60, 31, 4]].map(stretchLane);
+export const LANES = [[3, 12, 59, 2], [18, 12, 2, 34], [44, 12, 2, 34], [3, 44, 59, 2], [30, 44, 4, 0], [20, 32, 24, 1]].map(oS).map(q => q[3] ? stretchLane(q) : [runX(q[0], q[2])[0], SY(q[1]), runX(q[0], q[2])[1], QH - SY(q[1])]).concat(EAST_LANES);
+const PATH_Y = runY(OY + MY(32), 1)[0];      /* (the path before the great hall's door, cobbled with the road from rank D) */      // (the road out of the gate runs to the foot of the view)
 const SQUARE = o({x: 28, y: 33, w: 8, h: 11}), YARD = o({x: 3, y: 47, w: 13, h: 14}), RANGE = o({x: 17, y: 47, w: 11, h: 10}),
   ORCHARD = o({x: 35, y: 47, w: 10, h: 7}), GARDEN = o({x: 35, y: 55, w: 10, h: 7}), POND = o({x: 4, y: 37, w: 7, h: 6}), PADDOCK = o({x: 47, y: 53, w: 10, h: 9});
+[SQUARE, YARD, RANGE, ORCHARD, GARDEN, POND, PADDOCK].forEach(moveRect);
 /* the low wall round the estate (iq-m5-336j; the user, 26 Nov, of the household lodge out in the meadow: "why is the
    building outside the grounds now? weird right"): the old wall's line (oS([1, 1, 62, 63]), x 7 to 93) carried east to
    x 124 to take in the ground every guild building needs, the gate and the south wall where they were, so the road in
    and a raid's way to the hall are as before. The Garrison Ward keeps its own wall south-east of it. Final cells: every
    guild building, wing and the Master Emeritus's house at every stage stands inside it (tools/police/inside336j.mjs) */
-export const WALL_RING = (([x, y, w, h]) => ({x, y, w: 124 - x + 1, h}))(oS([1, 1, 62, 63])), GATE = {x: MX(30) + OX, w: 4};
+export const WALL_RING = (([x, y, w, h]) => ({x, y, w, h}))(stretchLane((([x, y, w, h]) => [x, y, 124 - x + 1, h])(oS([1, 1, 62, 63])))), GATE = {x: SX(MX(30) + OX), w: 4};
 /* smooth value noise over the cells (0 to 1), seeded by k: drifts and patches, not cell by cell */
 const smoothN = (x, y, sc, k) => { const X = Math.floor(x/sc), Y = Math.floor(y/sc), fx = x/sc - X, fy = y/sc - Y, u = fx*fx*(3 - 2*fx), v = fy*fy*(3 - 2*fy), a = hsh(X, Y, k + 40), b = hsh(X + 1, Y, k + 40), c = hsh(X, Y + 1, k + 40), d = hsh(X + 1, Y + 1, k + 40); return a + (b - a)*u + (c - a)*v + (a - b - c + d)*u*v; };
 const hsh = (x, y, k) => { let h = Math.imul(x + 31, 374761393) ^ Math.imul(y + 17, 668265263) ^ Math.imul((k | 0) + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -174,7 +187,7 @@ export function buildHall(g, opts){
   const laneKind = LK ? LANE_FK[LK.lane] ?? FK.sand : r >= 3 ? FK.cobble : FK.sand;
   for (const [x0, y0, w, h] of LANES) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++){
     // an overgrown estate: the old tracks show only in worn strips until the lanes are cleared (rank E)
-    const worn = r >= 1 || smoothN(x, y, 2.2, 5) > .3 || x0 === GATE.x;      /* (in drifts of turf, not stripes: iq-m5-116) */ fk[at(x, y)] = worn ? (LK ? laneKind : x0 === GATE.x || y0 === OY + MY(32) ? (r >= 2 ? FK.cobble : FK.sand) : laneKind) : FK.grass; K(x, y); }
+    const worn = r >= 1 || smoothN(x, y, 2.2, 5) > .3 || x0 === GATE.x;      /* (in drifts of turf, not stripes: iq-m5-116) */ fk[at(x, y)] = worn ? (LK ? laneKind : x0 === GATE.x || y0 === PATH_Y ? (r >= 2 ? FK.cobble : FK.sand) : laneKind) : FK.grass; K(x, y); }
   for (let y = SQUARE.y; y < SQUARE.y + SQUARE.h; y++) for (let x = SQUARE.x; x < SQUARE.x + SQUARE.w; x++){ fk[at(x, y)] = LK ? LANE_FK[LK.square] ?? FK.flag : r >= 2 ? FK.flag : r >= 1 ? FK.sand : (smoothN(x, y, 2.4, 1) < .5 ? FK.sand : FK.grass); }
   // the way across the square is kept clear, round its centrepiece (a well from rank E, a fountain from rank A, drawn in
   // 3D on its real footprint so people walk round it)
@@ -276,10 +289,16 @@ export function buildHall(g, opts){
       else if (c >= 3) place('f_throne', mid, TrY + 1); else place('f_table', mid, TrY + 1);
       if (c >= 3){ put('f_standard', mid - 2, TrY); put('f_standard', mid + 3, TrY); }
       if (c >= 2){ put('brazier', mid - 1, TrY); put('brazier', mid + 2, TrY); }
-      const rows = []; for (let y = SY + 3; y < HB - 3; y += 3) rows.push(y);
-      const nrows = c === 1 ? 1 : c === 2 ? Math.ceil(rows.length/2) : rows.length;
+      /* the tables (iq-m5-348; the user, 29 Nov: "the main hall gets full too quickly"): rows of two-cell tables with a bench
+         down either side, every third row from below the high table to two rows short of the door, the cross aisle between
+         the hearths left open; the columns either side of the nave's runner, then a second pair beside them; as many as
+         the guild's beds want, so its seats keep ahead of the roster as it grows (HALL_SEATS), the whole hall at the top */
+      const rows = []; for (let y = SY + 2; y <= HB - 4; y += 3) rows.push(y);
+      const cols = [[mid - 3, mid + 4], [mid - 7, mid + 8]].filter(([a, b2]) => a - 1 >= NAVx && b2 + 1 <= NAVx + GW - 1), blocks = [];
+      for (const pr of cols) for (const y of rows) for (const x of pr) blocks.push([x, y]);
+      const nb = LK ? (c === 1 ? 2 : c === 2 ? Math.ceil(rows.length/2)*2 : rows.length*2) : Math.min(blocks.length, c === 1 ? 4 : Infinity, 2*Math.ceil(hallSeats(g)/(2*HALL_SEATS.per)));
       if (LK && LK.tables !== 'rows') hallTables(LK.tables, mid, SY, HB, put);      // their own way of sitting at table (iq-m5-276)
-      else rows.slice(0, nrows).forEach(y => { for (const x of [mid - 3, mid + 4]){ put('f_table', x, y); put('f_table', x, y + 1); put('f_bench', x - 1, y); put('f_bench', x - 1, y + 1); put('f_bench', x + 1, y); put('f_bench', x + 1, y + 1); } });
+      else blocks.slice(0, nb).forEach(([x, y]) => { put('f_table', x, y); put('f_table', x, y + 1); put('f_bench', x - 1, y); put('f_bench', x - 1, y + 1); put('f_bench', x + 1, y); put('f_bench', x + 1, y + 1); });
       if (c === 1){ place('campfire', b.x + 3, b.y + 3, {light: 1}); put('f_woodpile', b.x, b.y); put('f_crate_broken', mid + 4, HB - 3); }
       put('f_hearth', LAx, hy); if (c >= 2) put('f_hearth', RAx + GAL - 1, hy);
       if (c >= 3) for (const y of [SY + 2, HB - 3]){ put('statue', LAx, y); put('statue', RAx + GAL - 1, y); }
@@ -478,7 +497,7 @@ export function buildHall(g, opts){
   if (r >= 1){ place('brazier', GATE.x - 1, gb); place('brazier', GATE.x + GATE.w, gb); }
   if (r >= 4 && c >= 3){ place('f_standard', GATE.x - 2, gb); place('f_standard', GATE.x + GATE.w + 1, gb); }
   // lamps along the avenue once the hall is cared for
-  if (c >= 3) for (let y = OY + MY(46); y < gy - 2; y += 5){ put('f_lamp', GATE.x - 1, y, {light: 'lamp'}); put('f_lamp', GATE.x + GATE.w, y, {light: 'lamp'}); }
+  if (c >= 3) for (let y = SY(OY + MY(46)); y < gy - 2; y += 5){ put('f_lamp', GATE.x - 1, y, {light: 'lamp'}); put('f_lamp', GATE.x + GATE.w, y, {light: 'lamp'}); }
   // ---------------- the low wall round the estate: broken in the ruin, patched at rank E, whole from rank D, posts at C
   const broken = fortT ? 0 : [.42, .2, 0][Math.min(2, r)], gateCell = (x, y) => y === gy && x >= GATE.x && x < GATE.x + GATE.w;
   const wallSeg = (x, y, v) => { if (gateCell(x, y)) return; if (towers && y === gy && (x >= GATE.x - 3 && x < GATE.x + GATE.w + 3)) return;
@@ -587,7 +606,7 @@ export const LOFT = {deep: 2};
 /* the household lodge by the seat's stage (iq-m5-336a): its own ground grown so its loft holds a pallet for every helper
    the lodge has beds for and every member of the staff who sleeps there (sim/household.js HOUSE_TUNE.beds, view/hallmap.js
    sleepJob): its east wall and door on the east lane, growing west and south with each stage (iq-m5-336j: inside the wall) */
-const LODGE_FEET = [null, {x: 107, y: 46, w: 12, h: 10}, {x: 105, y: 46, w: 14, h: 12}, {x: 95, y: 46, w: 24, h: 14}];      // (iq-m5-336j: inside the wall, its east wall and door kept on the east lane, growing west and south)
+const LODGE_FEET = [null, {x: 107, y: 46, w: 12, h: 10}, {x: 105, y: 46, w: 14, h: 12}, {x: 95, y: 46, w: 24, h: 14}].map(q => q && moveRect(q));      // (iq-m5-336j: inside the wall, its east wall and door kept on the east lane, growing west and south)
 export const LODGE_ROWS = [1, 1, 2, 1];
 /* the household's beds by the seat's stage (sim/household.js HOUSE_TUNE.beds, held equal by tools/police/quarter336a.mjs): the loft holds
    these and two spare, never a hall of empty pallets */
@@ -628,6 +647,7 @@ export const QPLOTS = {
   longbarracks: {x: 107, y: 98, w: 8, h: 27, door: 'W', grow: 'y', min: 9},
   keep:         {x: 72, y: 106, w: 8, h: 19, door: 'E', grow: 'y', min: 9},
   captains:     {x: 85, y: 88, w: 28, h: 9, door: 'S'}};
+Object.values(QPLOTS).forEach(moveRect);
 /* ---------------- every building grows tier by tier (iq-m5-336a; the user's Q1 A of 25 Nov: "each tier adds something seen
    from outside: a bigger footprint, a storey, a wing, a yard or a porch, never only a new colour"; Q2 A: the plots widened
    once so every tier V fits, MX and MY above). Final cells. feet: the room's own footprint from a tier (else its PLAN foot);
@@ -709,6 +729,14 @@ export const ROOM_GROW = {
       dress: [['f_bench', 9, 73, 0], ['f_bucket', 13, 76, 0]]},
     {t: 4, k: 'prop', type: 'polerack', x: 10, y: 70, v: 1},
     {t: 5, k: 'prop', type: 'bannerpole', x: 13, y: 70, v: 1}]}};
+/* (iq-m5-348) every final cell of the growth carried to the spread plan: a wing's or a yard's corner moved, its doorways,
+   gates and dressing with it; the great hall's aisles stretched with it, their doorways a third of the way down and up */
+for (const [id, G0] of Object.entries(ROOM_GROW)){ for (const f of Object.values(G0.feet || {})) moveRect(f);
+  for (const a of G0.adds || []){
+    if (id === 'great' && a.k === 'wing'){ a.x = SX(a.x); a.y = SY(a.y) - HALL_TALL; a.h += HALL_TALL; const jx = SX(a.join[0][0]), y1 = a.y + a.h - 1;
+      a.join = [[jx, a.y + 5], [jx, a.y + 6], [jx, y1 - 5], [jx, y1 - 4]]; continue; }
+    moveRect(a); for (const q of a.join || []) movePt(q); for (const q of a.gate || []) movePt(q);
+    for (const q of a.dress || []){ q[1] = SX(q[1]); q[2] = SY(q[2]); } } }
 /* a room's own footprint at tier t (null: its PLAN foot) */
 export function growOf(id, t){ const G0 = ROOM_GROW[id]; if (!G0 || !G0.feet || !PLAN[id]) return null; let f = null;
   for (const k of Object.keys(G0.feet).map(Number).sort((a, b) => a - b)) if (t >= k) f = G0.feet[k];

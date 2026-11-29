@@ -116,10 +116,11 @@ export function hangWalls(d, B, t){
    two back walls (y 0, x 0), low ones towards the front */
 const at = (b, x, y) => [b.x + (x < 0 ? b.w + x : x), b.y + (y < 0 ? b.h + y : y)];
 export const FURNISH = {
-  great: [['dresser', 2, 0, 0], ['barrelstack', 17, 0, 1], ['crate', 18, 0, 0], ['settle', 2, 8, 0, {face: [0, 8]}], ['chair', 1, 7, 0, {face: [0, 8]}], ['chair', 1, 9, 1, {face: [0, 8]}],
-    ['chair', 18, 7, 0, {face: [19, 8]}], ['chair', 18, 9, 1, {face: [19, 8]}], ['settle', 17, 8, 1, {face: [19, 8]}], ['f_candelabra', 2, 2, 0], ['f_candelabra', 17, 2, 0], ['armourstand', 0, 2, 0, null, 2],
-    ['weaponrack', 19, 2, 2, null, 2], ['gearchest', 0, -1, 0], ['crate', 1, -1, 1], ['gearchest', 19, -1, 1], ['f_bench', 2, 5, 0], ['f_bench', 2, 11, 0], ['f_bench', 17, 5, 0], ['f_bench', 17, 11, 0],
-    ['pot', 0, 6, 0, null, 3], ['pot', 19, 10, 1, null, 3]],
+  /* (iq-m5-348: the hall half as big again each way; its east side read from its east wall, x < 0, the hearth half way down) */
+  great: [['dresser', 2, 0, 0], ['barrelstack', -3, 0, 1], ['crate', -2, 0, 0], ['settle', 2, 12, 0, {face: [0, 12]}], ['chair', 1, 11, 0, {face: [0, 12]}], ['chair', 1, 13, 1, {face: [0, 12]}],
+    ['chair', -2, 11, 0, {face: [-1, 12]}], ['chair', -2, 13, 1, {face: [-1, 12]}], ['settle', -3, 12, 1, {face: [-1, 12]}], ['f_candelabra', 2, 2, 0], ['f_candelabra', -3, 2, 0], ['armourstand', 0, 2, 0, null, 2],
+    ['weaponrack', -1, 2, 2, null, 2], ['gearchest', 0, -1, 0], ['crate', 1, -1, 1], ['gearchest', -1, -1, 1], ['f_bench', 2, 6, 0], ['f_bench', 2, 17, 0], ['f_bench', -3, 6, 0], ['f_bench', -3, 17, 0],
+    ['pot', 0, 8, 0, null, 3], ['pot', -1, 16, 1, null, 3]],
   tavern: [['counter', 8, 0, 0], ['counter', 9, 0, 1], ['counter', 10, 0, 0], ['barrelstack', 11, 0, 2], ['dresser', 6, 0, 1], ['f_kegs', 12, 0, 0], ['settle', 1, 3, 0, {face: [0, 4]}], ['settle', 1, 5, 1, {face: [0, 4]}],
     ['f_table', 8, 4, 0], ['chair', 7, 4, 0, {face: [8, 4]}], ['chair', 9, 4, 1, {face: [8, 4]}], ['chair', 8, 5, 0, {face: [8, 4]}], ['longtable', 3, 6, 1], ['cookpot', 1, 6, 0], ['crate', 12, 6, 0], ['f_stool', 10, 2, 0], ['f_kegs', 13, 2, 1, null, 4], ['longtable', 3, 3, 0, null, 4], ['barrelstack', 0, 0, 1, null, 5], ['f_lamp', 12, 6, 0, null, 5]],
   infirmary: [['washstand', 11, 3, 0], ['f_desk', 9, 3, 0], ['chair', 9, 4, 0, {face: [9, 3]}], ['chair', 6, 2, 1, {face: [6, 0]}], ['chair', 6, 5, 0, {face: [6, 7]}], ['gearchest', 11, 5, 0], ['f_fern', 11, 1, 0, null, 4], ['f_fern', 8, 5, 1, null, 4], ['f_screen', 5, 3, 0, null, 5], ['f_candelabra', 10, 1, 0, null, 5]],
@@ -160,7 +161,7 @@ export const FURNISH = {
 /* the floor's own: rugs before the hearths and down the reading room, rushes and straw where people sleep and eat, ash
    round the forge; [decal, x, y, w, h] in the room's cells, each cell its own decal (laid under what stands there) */
 export const FLOOR = {
-  great: [['d_straw', 2, 13, 2, 1], ['d_straw', 16, 13, 2, 1]],      /* (its runners, its hearths' rugs and the high table's carpet: view/feasthall.js, iq-m5-320) */
+  great: [['d_straw', 2, 19, 2, 1], ['d_straw', -4, 19, 2, 1]],      /* (its runners, its hearths' rugs and the high table's carpet: view/feasthall.js, iq-m5-320) */
   tavern: [['d_rug', 1, 3, 2, 2], ['d_straw', 4, 2, 3, 1], ['d_straw', 9, 6, 2, 1]],
   forge: [['d_ash', 4, 2, 2, 2], ['d_ash', 8, 1, 1, 3]], armoury: [['d_rug', 2, 3, 2, 2], ['d_straw', 4, 4, 1, 1]], archive: [['d_rug', 6, 3, 3, 2], ['d_papers', 3, 2, 1, 1]],
   chapel: [['d_runner', 4, 1, 2, 6]], maproom: [['d_papers', 3, 3, 1, 1]], vault: [['d_coins', 3, 5, 1, 1]], lodge: [['d_rug', 1, 3, 2, 1]], guest: [['d_rug', 1, 2, 2, 2]],
@@ -185,7 +186,7 @@ export function furnishRooms(L, put, decals, taken){
   for (const B of L.bld || []){ if (B.state !== 'built') continue; const b = {x: B.ix, y: B.iy, w: B.iw, h: B.ih}, t = Math.max(1, B.tier || 1);
     const HG = B.id === 'great' && L.hearthGone;      // the east hearth taken out: the seats round it not set either (wallHearths)
     for (const [type, x, y, v, o, tier] of FURNISH[B.id] || []){ if ((tier || 0) > t) continue;
-      if (HG && o && o.face && o.face[0] === HG[0] && o.face[1] === HG[1]) continue;
+      if (HG && o && o.face && (o.face[0] < 0 ? b.w + o.face[0] : o.face[0]) === HG[0] && (o.face[1] < 0 ? b.h + o.face[1] : o.face[1]) === HG[1]) continue;
       const [X, Y] = at(b, x, y);
       if (X < b.x || Y < b.y || X >= b.x + b.w || Y >= b.y + b.h) continue;
       const oo = o && o.face ? {face: at(b, o.face[0], o.face[1]).map(q => q + .5)} : o || null, P = put(type, X, Y, v, oo); if (P){ n++; if (o && o.own) P.own = o.own; } }      /* (a seat kept for its own: Jovane's raised chair, iq-m5-336m) */
