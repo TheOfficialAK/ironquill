@@ -17,7 +17,7 @@
 WIG = ['#cfc2a2', '#9a8c74', '#665c56', '#3e3842']         # a barrow-wight's dried skin
 MAIL = ['#c0c4cc', '#868ca0', '#585e72', '#36384c']        # old mail, frosted
 FRS = ['#f0faff', '#b0dcf4', '#70a2cc', '#40608e']         # frost and rime
-FCL = ['#7a8aa0', '#56647c', '#3a4458', '#262c3c']         # a burial cloak, blue-grey
+FCL = ['#b05a48', '#823e38', '#58282c', '#3a1c24']         # a burial cloak, faded red (south_07, iq-m5-353)
 BRC = ['#f0ece0', '#c8c2b0', '#8e8884', '#5a5660']         # birch bark
 TRL = ['#aeb08c', '#7e8268', '#565e52', '#363e3c']         # a cave troll's hide
 TRS = ['#b4b6b8', '#86888e', '#5c5e68', '#3a3c48']         # the Old Troll's stone-grey hide (south_08, iq-m5-353)
@@ -72,6 +72,11 @@ def wight_body():
     limb(s, 18.5, 15, 19.5, 20, .7, W); limb(s, 19.5, 20, 19.6, 23.5, .6, W)
     for (x, y) in ((19, 24), (20, 24), (19, 25)): s.p(x, y, W[1])
     blob(s, 18.6, 14.8, 1.8, 1.4, MAIL)                                                                         # a mail pauldron
+    SH = ['#b06848', '#80442e', '#583024', '#3a201c']                                                           # south_07 (iq-m5-353): a round shield on the far arm
+    blob(s, 8.4, 21.4, 3.4, 3.6, SH, 1)
+    for (x, y) in ellpts(8.4, 21.4, 3.4, 3.6):
+        if abs(((x - 8.4)/3.4)**2 + ((y - 21.4)/3.6)**2 - 1) < .32: s.p(x, y, IRN[2])                        # its iron rim
+    s.line(8, 18, 8, 25, SH[3]); blob(s, 8.4, 21.4, 1.0, 1.0, IRN); s.p(8, 21, IRN[0])                         # a split board, the boss
     return s
 def wight_head(kind):
     s = S(MW, MH); W = WIG
@@ -488,6 +493,9 @@ def elder():                                                                    
     s.p(16, 21, DARK); s.p(16, 22, DARK); s.p(17, 22, R[3])
     for (x, y) in ((11, 14), (12, 13), (13, 14), (24, 13), (25, 14), (10, 17), (26, 18), (12, 30), (23, 31), (14, 13)): s.p(x, y, MSS[(x + y) % 3])
     for (x, y, c) in ((19, 18, GRN_E[0]), (19, 19, GRN_E[1]), (18, 21, GRN_E[2]), (20, 24, GRN_E[2]), (17, 26, GRN_E[3]), (21, 28, GRN_E[3])): lit(s, x, y, c)   # sap-light
+    for (cx, k) in ((11, 1), (25, 0)):                                                                         # south_07 (iq-m5-353): thick moss hanging off its shoulders
+        blob(s, cx, 14, 3.4, 2.2, MSS, k)
+        for dx in (-2, 0, 2): s.line(cx + dx, 15, cx + dx, 17 + (dx == 0), MSS[2 + k])
     poly(s, [(12, 13), (12, 6), (15, 3), (21, 3), (24, 6), (24, 13)], R, 0, (.34, .7))                        # the head of an old stump
     lit(s, 16, 8, GRN_E[1]); lit(s, 20, 8, GRN_E[1]); s.line(16, 11, 20, 11, DARK)
     for (x0, y0, x1, y1) in ((14, 4, 9, -1), (12, 1, 8, 2), (18, 3, 18, -1), (22, 4, 27, -1), (25, 1, 30, 2)): s.line(x0, y0, x1, y1, R[1])   # a crown of living branches
