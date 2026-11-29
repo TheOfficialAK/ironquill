@@ -883,6 +883,8 @@ export const SIG_PIECE = {seam: P => `The shift bell rings at the pithead of ${P
   crossmarket: P => `It is market day at ${P.name}: the drovers come in off the mere to the cross.`, merepunt: P => `The punt is loading at the landing below ${P.name}, sheep and all.`,
   shearing: P => `The shears are going in the great barn at ${P.name}.`, sheepwash: P => `The brook is dammed below ${P.name}: it is the day of the sheep wash.`,
   withycut: P => `Billhooks are out in the willow holts round ${P.name}.`, basketweave: P => `The lamp is lit in the basket house at ${P.name}, and the makers are at work.`};
+/* the north's own (M6.7, iq-m5-352): the Company goes to its place's own thing and the town turns out for it */
+for (const N of NORTH_SIGS) SIG_PIECE[N.act] = P => `${N.name} at ${P.name}: the Company joins in.`;
 /* how likely each of a place's own things turns up a curio (sim/curios.js); the rest of a place's own, a little */
 const CURIO_P = {nightmarket: .1, weirs: .05, yarns: .04, quay: .05, mill: .06, coaching: .07, reedcut: .08, charcoal: .08, passwatch: .07, nets: .08, slaghills: .08, furs: .07,
   docks: .05, boat: .05, smugglers: .08, tattoo: .04, fishing: .04, masterwork: .06, mine: .07, jeweller: .05, longhouse: .07, hunt: .05, feast: .1, tourney: .1, arena: .04, duel: .05, noble: .04, gardens: .04, play: .05, song: .05, wager: .04, fortune: .25};

@@ -60,7 +60,8 @@ import { districtOf, DISTRICT_BLD } from '../sim/districts.js';
 import { identityOf, buildingLook, stallLook, stallV, FITTINGS, INN_NAMES, TAV_NAMES, fitKey } from '../world/identity.js';
 import { guildPole } from './bannerart.js';
 import { northTown, groundOf, northOwn } from './northtown.js';
-import { northLook } from './folklook.js';      // the north's towns laid out their own way (M6.7, iq-m5-352)      // the guild's banner by its great works in a town (iq-m5-341)
+import { northLook } from './folklook.js';
+import { NORTH_WALL } from './wallart.js';      // the north's towns laid out their own way (M6.7, iq-m5-352)      // the guild's banner by its great works in a town (iq-m5-341)
 /* a prosperous town (iq-m5-341): stalls a step on its square, homes in its grown quarter, visitors drawn in, by step */
 export const PROSPER_STALLS = .06, PROSPER_HOMES = [0, 6, 12, 18], PROSPER_FOLK = [0, 4, 8, 12];      // each place's own inns, taverns, markets and frontages (iq-m5-269)
 
@@ -354,7 +355,7 @@ export function* buildCitySteps(placeId, works){
   const building = (bx, by, w, h, svc, opts) => {
     opts = opts || {}; if (w < 4 || h < 4) return null;
     const wkind = opts.wk != null ? opts.wk : svc === 'home' && opts.poor ? 2 : kind === 'village' || kind === 'hold' ? 2 : 1;
-    const floor = opts.floor != null ? opts.floor : camp ? (snowy || ashy ? FK.sand : FK.grass) : {inn: FK.plank, tavern: FK.plank, home: FK.plank, smithy: FK.sand, forge: FK.sand, stables: FK.sand, mine: FK.sand, arms: FK.sand, longhouse: FK.plank, poorhouse: FK.plank, tradepost: FK.plank, bakery: FK.flag, tailor: FK.plank, armoury: FK.sand, store: FK.plank}[svc] ?? FK.flag;
+    const floor = opts.floor != null ? opts.floor : camp ? (snowy || ashy ? FK.sand : FK.grass) : {inn: FK.plank, tavern: FK.plank, home: FK.plank, smithy: FK.sand, forge: FK.sand, stables: FK.sand, mine: FK.sand, arms: FK.sand, longhouse: FK.plank, poorhouse: FK.plank, tradepost: FK.plank, bakery: FK.flag, tailor: FK.plank, armoury: FK.sand, store: FK.plank}[svc] ?? (NT && !/^(temple|shrine|cloister)$/.test(svc) ? FK.plank : FK.flag);      /* (a northern house's floor of boards, iq-m5-352) */
     for (let y = by; y < by + h; y++) for (let x = bx; x < bx + w; x++){ const edge = x === bx || y === by || x === bx + w - 1 || y === by + h - 1;
       if (edge) wall(x, y, wkind); else { open(x, y, floor, false); used[at(x, y)] = 0; block[at(x, y)] = 0; } }
     // doors: on each side that meets a street or a square (one for a home, two for a big hall), never at a corner
@@ -792,6 +793,7 @@ export function* buildCitySteps(placeId, works){
   /* the Cinder Reach (iq-m5-085, the user: "looks cheaply drawn"): its ground painted as cinder and sooted stone, and the
      ash that lay about it as black blots (d_ash, d_dirt decals under the sky) laid into the ground as drifts instead
      (view/ground.js ash); its air carries ash (view/weather.js ashAir). View only: the layout is unchanged */
+  if (NT) d.wallLook = NORTH_WALL[P.style] || 'fellwall';      /* (its inner walls its own, view/wallart.js) */
   if (NT) d.north = {coast: 'skerry', alpine: 'fells', weald: 'weald', shatter: 'shatter', glacier: 'frost', tundra: 'frost'}[NT.country] || 'fells';      /* (the north's own ground, iq-m5-352: view/ground.js) */
   if (ashy && NT){ let j = 0; for (const dc of decals){ const i = at(dc.c, dc.r); if (!(i >= 0 && sky[i] && (dc.type === 'd_ash' || dc.type === 'd_dirt'))) decals[j++] = dc; } decals.length = j; }      /* (the red grit is the ground's own, no ash blots) */
   if (ashy && !camp && !NT){ d.cinder = true; const ash = new Uint8Array(W*H); let j = 0;

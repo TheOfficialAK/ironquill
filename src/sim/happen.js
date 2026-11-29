@@ -15,6 +15,7 @@
 import { rng, hashSeed } from './rng.js';
 import { HOUR } from './realm.js';
 import { hasBuilding } from './places.js';
+import { NORTH_SIGS } from './northplaces.js';      // the north's set pieces (M6.7, iq-m5-352)
 
 /* k: the set piece (or {won, lost} by the outcome); svc: the buildings it belongs to, the first the place has (else the
    square); dur: hours; start: [earliest, latest] hour of the day for a town's event (else it starts when it fires);
@@ -156,6 +157,8 @@ export const PIECES = {
   'gather:ball': {k: 'crowd', dur: 6, title: 'the Guild Ball'}
 };
 /* the set piece a record is played as */
+/* the north's own (M6.7, iq-m5-352): each at its own building, staged by view/townstage4.js */
+for (const N of NORTH_SIGS) PIECES['sig:' + N.act] = {k: 'crowd', svc: [N.bld], dur: N.when === 'night' ? 3 : 2.5, title: N.name.charAt(0).toLowerCase() + N.name.slice(1)};
 export const pieceOf = q => { const P = PIECES[q.at + ':' + q.ev]; if (!P) return null; return typeof P.k === 'string' ? P.k : q.luck < 0 ? P.k.lost : P.k.won; };
 /* every set piece an event can be played as (for the policing engine) */
 export const piecesFor = key => { const P = PIECES[key]; return !P ? [] : typeof P.k === 'string' ? [P.k] : [P.k.won, P.k.lost]; };

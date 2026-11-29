@@ -71,6 +71,7 @@ export function bridgeMat(x, y, o = {}){
   if (o.street) return o.stilt ? 'timber' : o.big ? 'stone' : 'timber';
   if (o.coach) return 'stone'; const reg = regionOf(x, y), gr = groundAt(x, y);
   if (reg === 'gloamfen') return 'timber';
+  if (reg === 'fells' || reg === 'hoarfast' || reg === 'skerry') return 'rope';      /* (the high north's gorges are crossed by rope bridges, M6.7, iq-m5-352: realmart.js span draws them sagging between their posts) */
   return reg === 'frostspine' || reg === 'cinder' || gr === 'peaks' || gr === 'hills' || gr === 'ash' ? 'stone' : 'timber';
 }
 /* the runs of a line that lie over water, as distances along it: [{s0, s1, water, w}] */

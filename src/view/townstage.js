@@ -31,6 +31,7 @@ import { HOUSES, gathering } from '../sim/houses.js';
 import { T } from '../sim/dungeon.js';
 import { faced, footOf, rotToward, frontOf, DIRS } from '../world/catalogue.js';
 import { thirdBatch, FESTOON3 } from './townstage3.js';
+import { northBatch } from './townstage4.js';
 
 const rnd = Math.random, pick = a => a[Math.floor(rnd()*a.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const MEN = ['tf_man_a', 'tf_man_b', 'tf_man_c', 'tf_man_d', 'tf_docker', 'tf_miner', 'tf_farmer', 'tf_sailor', 'tf_porter', 'tf_smith'];
@@ -1016,6 +1017,7 @@ function festoon(S, A, x, y, o){ o = o || {}; const R = o.R || 5, poles = [];
 const FESTOON = {games: {R: 8, poles: 6, crowd: 6, full: true}, harvest: {R: 5}, eelrun: {R: 5, band: false}, regatta: {R: 5}, wake: {R: 5}, crowning: {R: 7, poles: 6, crowd: 6}, launch: {R: 5},
   stiltraces: {R: 5}, anviltrial: {R: 5, band: false}, prizering: {R: 4}, lists: {R: 6, band: false}, nightmarket: {R: 4, lanterns: true, band: false}, courtday: {R: 4, band: false, poles: 3}};
 // the third batch's set pieces (iq-m5-189, view/townstage3.js), with the helpers they share; dressed as the others are
+northBatch(CROWD, {gather, placeProp, inside, doorOf, pick, rnd, holdLantern, holdHammer, holdSack, holdStick});      // the north's set pieces (M6.7, iq-m5-352, view/townstage4.js)
 thirdBatch(CROWD, {gather, placeProp, inside, doorOf, nearWater, waterRun, stringDraw, stageDraw, notesDraw, fireAt, tongue, plume, pick, rnd, clamp, FRONT, MEN, WATER_T: T.WATER,
   holdLantern, holdSpear, holdHammer, holdShovel, holdSack, holdStick, holdSword, holdBanner, holdDrum, holdFiddle, holdCup, holdBell, rider, houseOf, rotToward, faced, footOf});
 // the houses' seats' feast days (iq-m5-189, sim/houseseats.js): the house's great hall full, the lord at the high table,

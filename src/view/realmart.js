@@ -508,7 +508,7 @@ export function span(len, ux, uy, kind, mat, wet, piers){
   const key = `SP${len}|${ux}|${uy}|${kind}|${mat}|${wet}|${piers}`;
   return memo(key, () => {
     const D = REALM_SCALE.bridge.deck, hD = D/2, Z = kind === 'causeway' ? 2 : mat === 'stone' ? 4 : 3, BK = 3, nx = -uy, ny = ux, sv = nx + ny >= 0 ? 1 : -1;
-    const zt = t => Z*Math.max(0, Math.min(1, Math.min(t, len - t)/BK)), [t0, t1] = wet;
+    const zt = mat === 'rope' ? t => Z + 1 - Math.sin(Math.PI*Math.max(0, Math.min(len, t))/len)*Math.min(3, len*.12) : t => Z*Math.max(0, Math.min(1, Math.min(t, len - t)/BK)), [t0, t1] = wet;      /* (a rope bridge sags between its ends, iq-m5-352) */
     // the canvas: the span's screen box with room for its rails and its shadow
     const pts = []; for (const t of [0, len]) for (const sd of [-hD - 1, hD + 1]) for (const z of [-1, Z + 4]) pts.push([ux*t + nx*sd - (uy*t + ny*sd), (ux*t + nx*sd + uy*t + ny*sd)/2 - z]);
     const minX = Math.min(...pts.map(p => p[0])) - 3, maxX = Math.max(...pts.map(p => p[0])) + Z + 4, minY = Math.min(...pts.map(p => p[1])) - 3, maxY = Math.max(...pts.map(p => p[1])) + Z*1.4 + 3;
@@ -519,7 +519,7 @@ export function span(len, ux, uy, kind, mat, wet, piers){
     const ts = []; for (let t = 0; t <= len + 1e-6; t += .3) ts.push(Math.min(len, t)); if (ts[ts.length - 1] < len) ts.push(len);
     const deckPoly = z0 => [...ts.map(t => at(t, -hD, zt(t) + z0)), ...ts.slice().reverse().map(t => at(t, hD, zt(t) + z0))];
     // the trestles (timber) stand in the water under the deck: the far posts first
-    const posts = kind === 'causeway' ? (() => { const o = []; for (let t = 1.5; t < len - 1; t += 3) o.push(t); return o; })() : mat === 'stone' ? [] : [t0, ...piers, t1];
+    const posts = kind === 'causeway' ? (() => { const o = []; for (let t = 1.5; t < len - 1; t += 3) o.push(t); return o; })() : mat === 'stone' || mat === 'rope' ? [] : [t0, ...piers, t1];
     const postAt = (t, sd, col) => { for (let z = -.5; z <= zt(t) - .6; z += .4){ dot(t, sd, z, col); dot(t + .45, sd, z, col); } };
     for (const t of posts) postAt(t, -sv*(hD - .6), WD[0]);
     // the deck: setts or planks
@@ -547,6 +547,8 @@ export function span(len, ux, uy, kind, mat, wet, piers){
     if (mat === 'stone' && kind !== 'causeway'){ for (const t of ts){ if (t < .5 || t > len - .5) continue; for (let z = 0; z <= 1.6; z += .4) dot(t, sv*(hD - .3), zt(t) + z, z > 1.3 ? '#c0bac4' : FACE); }
       for (const t of [t0, t1]) for (const sd of [-1, 1]) for (let z = 0; z <= 2.2; z += .4) dot(t, sd*(hD - .3), zt(t) + z, z > 1.9 ? '#c0bac4' : sd === sv ? FACE : FAR); }      // (a newel where each bank ends)
     else if (kind !== 'causeway'){ for (let t = .6; t < len - .4; t += 2.4) for (let z = 0; z <= 2.4; z += .4) dot(t, sv*(hD - .3), zt(t) + z, WD[0]); for (const t of ts) if (t > .5 && t < len - .5){ dot(t, sv*(hD - .3), zt(t) + 2.4, WD[2]); dot(t, sv*(hD - .3), zt(t) + 2, WD[1]); } }
+    if (mat === 'rope'){ for (const t of [.3, len - .3]) for (const sd of [-1, 1]) for (let z = -.5; z <= zt(t) + 4.5; z += .4) dot(t, sd*(hD + .1), z, z > zt(t) + 3.8 ? '#a8885a' : WD[0]);      /* the end posts, and the hand-ropes sagging between them (iq-m5-352) */
+      for (const sd of [-1, 1]) for (let t = .3; t <= len - .3; t += .25) dot(t, sd*(hD + .1), zt(t) + 3.2 + Math.sin(Math.PI*t/len)*.6, '#c8b088'); }
     outline(c, OUT);
     // ripples where the water meets the piers and posts, and the cast shadow on the water, behind everything drawn
     g.fillStyle = 'rgba(220,235,245,.75)'; for (const t of [...piers, ...posts.filter(t => t > t0 && t < t1)]) for (const sd of [-hD - 1, hD + 1]){ const [a, b] = at(t, sd, 0); g.fillRect(Math.round(a) - 1, Math.round(b), 3, 1); }
