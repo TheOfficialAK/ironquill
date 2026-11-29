@@ -20,6 +20,7 @@
    sim/newtalk.js; FEATURES says which build each part of the bank answers to, for the language engine's check.
 
    The lines themselves stay private (the user, 3 Nov: "i want to keep the chatter a mystery"): reports count them. */
+import { UNIQUES as SOUTH_UNIQUES } from './uniquedata.js';      /* the south's uniques (iq-m5-353) */
 import { placeById, RIVERS, CITY_WAYS } from './world.js';
 import { HAMLET_PLACES as HAMLET_IDS } from './hamlets.js';
 import { NORTH_TOPICS, NORTH_SAMPLES, NORTH_FEATURE } from './northtalk.js';      // the north (M6.7, iq-m5-352)      // the south's hamlets (iq-m5-309; read only)
@@ -38,6 +39,7 @@ import { fillWord, vaultFill } from './vaultfill.js';      // the treasure room 
 import { freshBacks } from './backs.js';
 import { SETS as ITEM_SETS } from './setdata.js';
 import { typesOf, pathOf, TYPES as HERO_TYPES, PATH_NAME } from './types.js';      // the five types of hero (iq-m5-302)
+const SOUTH_UQ = new Set(Object.keys(SOUTH_UNIQUES)), BEAST_PART_NAME = {thornback: 'the Thornback', greymaw: 'Greymaw', mirecoil: 'the Mirecoil', rimehorn: 'the Rimehorn', gryphon: 'the Fell Gryphon', wealdfather: 'the Wealdfather', behemoth: 'the Cinder Behemoth'};      /* (iq-m5-353) */
 const SET_NAME = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.name])), SET_QUEST = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k, v.quest]));
 import { typeWord } from './armourtype.js';
 import { KINDS as BEAST_KINDS } from './beastdata.js';      // the great beasts (iq-m5-277)
@@ -1178,6 +1180,45 @@ export const TOPICS = [
     folk: L('One of the «G» goes about in a whole matched harness now. Old, by the look of it.', 'Saw a «G» hero in matched kit that shone.'),
     keeper: L('A whole set is a rare thing to see on one body these days.', 'Old harness like that was made to be worn together.'),
     house: L('The Steward had a new frame made for a portrait. The set\'s colours.', 'The washerwomen have learned the set\'s colours by now.')},
+  /* the Armoury Plan's southern part (iq-m5-353, G10 to G18): a named piece, a masterwork, a unique of the south or a
+     guild's taken arms worn by one of the guild; a beast's part brought home for the forge, or the Great Hunt worn together;
+     an early set or a Rift's set piece found. The lines kept private: counts only in the notes */
+  {id: 'renowned_piece', feat: ['iq-m5-353'], where: 'hall,town,camp', w: 1,
+    live: g => { for (const n of Object.keys(g.heroes || {}).sort()){ const G = (g.heroes[n] || {}).gear || {}; for (const it of Object.values(G)){ if (!it) continue;
+        if (it.arms) return {who: n, piece: it.name.replace(/^The /, 'the '), k: 'arms'}; if (it.named) return {who: n, piece: it.name.replace(/^The /, 'the '), k: 'named'};
+        if (it.mw) return {who: n, piece: it.name.replace(/^The /, 'the '), k: 'mw'}; if (it.unique && SOUTH_UQ.has(it.unique)) return {who: n, piece: it.name.replace(/^The /, 'the '), k: 'unique'}; } }
+      return null; },
+    say: L('named|{who} carries {piece} like it was owed. Maybe it was.', 'named|merry|Every tavern from here to the coast knows the song about {piece}.', 'named|calm|{piece}. You don\'t sell a thing like that.',
+      'mw|{who} keeps turning {piece} to the light. Good work is good work.', 'mw|wry|Whoever made {piece} would weep to see how {who} cleans it.', 'mw|calm|You can feel the maker\'s hand in {piece}.',
+      'unique|{who}\'s {piece} has a mind of its own. Watch it in a fight.', 'unique|tense|Don\'t stand too near {who} when {piece} wakes up.', 'unique|merry|There\'s only one {piece}, and {who} has it.',
+      'arms|{who} wears {piece}. Its old owners will want it back.', 'arms|wry|They\'ll come for {piece}. Let them come.', 'arms|tense|Keep {piece} where we can see it. They know where we live.'),
+    ex: L(['named|Is that really {piece}?', 'The very one. Look at the wear on it.'], ['named|merry|Will they sing about you now?', 'They\'re singing about {piece}. I just carry it.'],
+      ['mw|Who made {piece}?', 'Read the mark. Some still make things to last.'], ['mw|wry|Bit fine for you, isn\'t it?', 'Fine enough to wear, not too fine to use.'],
+      ['unique|What does {piece} do, exactly?', 'Stand back next fight and see.'], ['unique|calm|Is it heavy?', 'Lighter than it ought to be.'],
+      ['arms|They\'ll ride for {piece}, you know.', 'Then they\'ll know where to find it.'], ['arms|tense|Should we hide {piece}?', 'Hide it? It goes on the wall when it isn\'t on me.']),
+    folk: L('One of the «G» carries a blade with a name everyone knows.', 'Saw the maker\'s own mark on a «G» shield. Not cheap, that.', 'They say the «G» took a great guild\'s own arms off its wall.'),
+    keeper: L('A maker\'s mark is worth more than the steel it\'s struck on.', 'That piece has a name. Things with names find their way home, mostly.', 'I\'ve heard the song about that one.'),
+    house: L('The armourer gave the named piece a rack of its own.', 'Someone polishes that masterwork every morning whether it needs it or not.', 'The gate wardens doubled the watch since the raid brought those arms home.')},
+  {id: 'beast_forge', feat: ['iq-m5-353'], where: 'hall,camp,town', w: 1,
+    live: g => { const S = g.sets || {}, P = S.parts || {}, k = Object.keys(P).find(q => P[q] > 0); if (k) return {k: 'part', beast: BEAST_PART_NAME[k] || 'the beast'};
+      const L0 = (S.log || []).filter(x => x && x.k === 'craft' && day(g) - x.day <= 6).slice(-1)[0]; if (L0) return {k: 'made', who: L0.who || 'one of us', piece: (L0.name || 'the piece').replace(/^The /, 'the ')};
+      let n = 0; for (const m of (((g.company || {}).members) || [])) for (const it of Object.values(((g.heroes || {})[m] || {}).gear || {})) if (it && it.beast) n++; return n >= 2 ? {k: 'hunt'} : null; },
+    say: L('part|We brought home a piece of {beast}. The forge wants it.', 'part|calm|There\'s {beast}\'s hide on the forge bench. Strange to see it still.', 'part|wry|The smiths keep poking at what\'s left of {beast}.',
+      'made|{who} wears {piece} now. Made from the beast that nearly had us.', 'made|triumphant|{piece}, from our own kill. That\'s a thing to wear.', 'made|calm|It still smells of the beast, {piece}.',
+      'hunt|Between us we\'re wearing half the great beasts of the realm.', 'hunt|merry|Next great beast had better know what we\'re wearing.', 'hunt|tense|Wearing their prizes won\'t make the next one smaller.'),
+    ex: L(['part|What can the forge make from {beast}?', 'Something it won\'t want to meet again.'], ['made|Does {piece} fit?', 'Like it was grown for me. In a way it was.'], ['hunt|Do the beasts know, do you think?', 'They know. Watch how they look at us.']),
+    folk: L('The «G» bring their kills home in pieces and wear them.', 'A «G» hero in a beast\'s own hide walked through the market.'),
+    keeper: L('Beast-work wants a steady hand at the forge.', 'I\'d pay a good price for a scale like that. They won\'t sell.'),
+    house: L('The forge has a beast\'s part soaking in the quench tub. Nobody goes near it.', 'The smiths argued all night about how to cut the hide.')},
+  {id: 'set_found', feat: ['iq-m5-353'], where: 'hall,town,camp', w: 1,
+    live: g => { const S = g.sets || {}, got = S.got || {}; for (const [id, L0] of Object.entries(got)){ const T = ITEM_SETS[id]; if (!T || !L0 || !L0.length) continue;
+        if (T.src === 'rift' || T.src === 'rifthard') return {k: 'rift', set: T.name.replace(/^The /, 'the ')}; if (T.rar === 'epi') return {k: 'early', set: T.name.replace(/^The /, 'the ')}; } return null; },
+    say: L('early|We found a piece of {set}. More of it about, I\'d wager.', 'early|merry|{set}! Old kit, but good kit.', 'early|calm|Somebody wore {set} before us. Somebody good.',
+      'rift|That came out of a Rift. {set}. It hums.', 'rift|tense|I don\'t trust anything that comes out of a Rift. Even {set}.', 'rift|wry|{set}. Looks like it was sewn by someone who\'d never seen cloth.'),
+    ex: L(['early|Where\'s the rest of {set}?', 'Osric will have a tale about it. He always does.'], ['rift|Is {set} safe to wear?', 'Safer on us than in the Rift.']),
+    folk: L('The «G» found old kit in the barrows, they say. Matched pieces.', 'They brought something out of a Rift that the priests won\'t look at.'),
+    keeper: L('Matched old kit turns up in the barrows now and then. Rarely a whole set.', 'Whatever comes out of those Rifts, I don\'t buy it.'),
+    house: L('The Steward keeps a list of the set pieces and the gaps in it.', 'A Rift piece sits in the stash and nobody wants to dust it.')},
   /* the history audit's gaps (iq-m5-216): the bell rung as raiders passed, the bridge washed out and mended, the
      ferryman fetched by his bell, Gull Rock's evening tide home, a piece fitted by a local craft, a wake's mark */
   // the story's work in between (iq-m5-328, sim/arcs.js storyBeat): while an act waits on its next dungeon, and a few days after each beat
@@ -1571,6 +1612,7 @@ export const FEATURES = {
   'iq-m5-309': {what: 'the south filled: a city\'s own way into its dungeons (Highmoor\'s and Saltmere\'s), gone down and come up by; sights by the roads the Company stops at, and the hamlets of Stoneacre, Kellbridge, Saltcote, Hythe Cross, Westmarch End and Withy Holme', topics: ['city_way', 'sight', 'hamlet']}
 };
 FEATURES['iq-m5-352'] = NORTH_FEATURE;
+FEATURES['iq-m5-353'] = {what: 'the Armoury Plan\'s southern part: a named epic, masterwork, unique or a guild\'s taken arms worn; a great beast\'s part at the forge and the Great Hunt; an early or a Rift set found', topics: ['renowned_piece', 'beast_forge', 'set_found']};
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
 /* asks between allies, the Guild Tourney and raiders in force (iq-m5-344): the lines kept private, counts only in the notes */
@@ -1675,6 +1717,7 @@ export const SAMPLES = {
   nerve: [{k: 'fear', fear: 'the dark'}, {k: 'honour'}, {k: 'virtue'}], deeds: [{k: 'deed'}, {k: 'fame'}], follow: [{k: 'hunt'}, {k: 'howe'}],
   country: [{season: 'spring'}, {season: 'summer'}, {season: 'autumn'}, {season: 'winter'}, {season: 'summer', port: true}], ride: [{mode: 'coach'}, {mode: 'boat'}, {mode: 'ship'}],
   set_whole: [{who: 'Brann', set: 'the Oathbound'}],
+  renowned_piece: ['named', 'mw', 'unique', 'arms'].map(k => ({k, who: 'Wren', piece: 'the Wildfowler\'s Bow'})), beast_forge: [{k: 'part', beast: 'the Thornback'}, {k: 'made', who: 'Brann', piece: 'the Quillhide Coat'}, {k: 'hunt'}], set_found: [{k: 'early', set: 'the Greywater Watch'}, {k: 'rift', set: 'the Hollow Step'}],
   named_piece: [{who: 'Wren', piece: 'Fenstring', k: 'named'}, {who: 'Brann', piece: 'Rusted Mace', k: 'shabby'}],
   set_forge: [{k: 'made', who: 'Brann', set: 'the Oathbound', piece: 'Oathbound Helm'}, {k: 'refit', who: 'Brynja', set: 'the Oathbound', piece: 'Oathbound Cuirass'}, {k: 'renew', who: 'Wren', set: 'the Rimewalker', piece: 'Rimewalker Hood'}, {k: 'plan', who: 'Odrin', set: 'the Fenwitch\'s Weeds', piece: 'Fenwitch\'s Cowl'}],
   set_types: [{who: 'Odrin', path: 'Pyromancer', set: 'the Cinderborn', type: 'slayer'}, {who: 'Brynja', path: 'Ravager', set: 'the Oathbound', type: 'front line'}],

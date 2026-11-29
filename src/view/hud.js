@@ -101,7 +101,7 @@ import { cultThreat, cultEffects, CULT_AT, fixCult } from '../sim/cult.js';
 import { cultWarned } from '../sim/cultwarn.js';      // the Cult's fires seen near a town (iq-m5-327)
 import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, RETAINER_K, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, reforgeable, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman, rollEntries, imprintable, imprintWhy, reforgePlan, pageFilled, forgeSaveLine, saveForgeOn, setSaveForge } from '../sim/forge.js';
 import { POWERS, pageOf } from '../sim/powers.js';
-import { fixSets, missingOf, sealWhy, sealPiece, wearersOf, stewardPick, wantsPiece, refitWhy, refitPiece, refitGold, renewWhy, renewPiece, renewFor, renewGold, cutFor } from '../sim/sets.js';
+import { fixSets, missingOf, sealWhy, sealPiece, wearersOf, stewardPick, wantsPiece, refitWhy, refitPiece, refitGold, renewWhy, renewPiece, renewFor, renewGold, cutFor, PART as BEAST_PART, craftOf, craftWhy, craftPiece, craftGold, CRAFT } from '../sim/sets.js';
 import { SETS, SET_IDS } from '../sim/setdata.js';      // item sets (iq-m5-217)
 import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower, bossSpec, FRAME_MOVES, KIND_FRAME, SIGS, LT_MOVES } from '../sim/monsters.js';
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
@@ -3158,6 +3158,13 @@ export class Hud {
             para2(`The forge would make ${T0.pieces[pk.p][1]}${pk.for ? ` for ${pk.for}` : ''}${own == null ? ' (the Steward\'s pick)' : ''}.`, CREAM, 'setPick');
             B.push(btn2(['CHOOSE PIECE', M2.length > 1 ? GOLD : FAINT, () => { const at = own == null ? -1 : M2.indexOf(own); this.setPick = at + 1 < M2.length ? {id, p: M2[at + 1]} : null; }, 'setPick'],
               [why ? 'CAN\'T MAKE ONE' : 'MAKE A PIECE', why ? FAINT : GREEN, () => { const r = why || sealPiece(G, id, 'you', pk.p, pk.for); if (!why){ this.setPick = null; save(); } say(r); }, 'setSeal'])); } } }
+      // BEASTCRAFT: a great beast's part made into its own piece of the Great Hunt's sets (iq-m5-353, sim/sets.js craftPiece)
+      { const S = fixSets(G), held = Object.keys(S.parts || {}).filter(k => S.parts[k] > 0 && craftOf(k));
+        title('BEASTCRAFT', 'beastcraft', held.length ? `· ${held.reduce((a, k) => a + S.parts[k], 0)}` : null);
+        if (!held.length) B.push(this.tb(g, 'No beast\'s part held. Take part in a great beast\'s kill and the Company brings one home; the forge makes it into that beast\'s own piece.', x + 10, w - 20, FAINT, 4, 'beastcraft'));
+        for (const kind of held){ const c = craftOf(kind), T0 = SETS[c.id], why = craftWhy(G, kind);
+          B.push(this.tb(g, `${BEAST_PART[kind][0].toUpperCase() + BEAST_PART[kind].slice(1)}${S.parts[kind] > 1 ? ` (${S.parts[kind]})` : ''}: makes ${T0.pieces[c.p][1]} of ${T0.name}, for ${craftGold(G, c.id)} gold, ${CRAFT.ember} ember shard and ${CRAFT.scrap} iron scrap.`, x + 10, w - 20, CREAM, 2, 'iset:' + c.id));
+          B.push(btn(why ? `CAN'T MAKE IT: ${why.toUpperCase()}` : 'MAKE IT', why ? FAINT : GREEN, () => { const r = why || craftPiece(G, kind, 'you'); if (!why) save(); say(r); }, 'beastcraft')); } }
       // GEMS: the pouch by kind and grade, FUSE three (two with a gemcutter) into the next grade
       { const stacks = []; for (const q of G.gems){ const s = stacks.find(z => z.k === q.k && z.t === q.t && z.fam === q.fam); if (s) s.n++; else stacks.push({k: q.k, t: q.t, fam: q.fam, n: 1, q}); }
         stacks.sort((a, b) => (b.t - a.t) || a.k.localeCompare(b.k));
