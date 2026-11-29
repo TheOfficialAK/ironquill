@@ -43,6 +43,12 @@ CHAR = ['#6a5446', '#46342e', '#2e2224', '#1e1618']        # charred wood
 FIRE = ['#fff6c0', '#ffd060', '#ff9a34', '#f05a22']
 FIRED = ['#ffd468', '#ff9c38', '#f0642a', '#c8401e']       # the far side's tongues, a step cooler
 WHITE = '#fffbe8'
+# the Undying Flame's own ramps: everything a step hotter, the body itself burning gold and the wings flame-red to orange
+HOTG = ['#fff8d8', '#ffd88a', '#f49a46', '#b4502c']        # its body, white-gold heat on the lit side
+HOTC = ['#fffcec', '#ffecb0', '#f8bc6a', '#c4743c']        # its breast, near white
+HOTF = ['#ffb460', '#ff6a2e', '#d6342a', '#8a1e2a']        # its flight feathers
+HOTO = ['#ffe080', '#ffa840', '#e2642a', '#9c3a26']        # its coverts
+HOTD = ['#ff8a46', '#e0482c', '#a42a2a', '#6a1a28']        # the far wing
 
 def flame(m, pts, ramp=FIRE, dark=0):
     """a tongue of flame along pts [(x, y, z, r)], broad at its root and licking out to a point; emissive"""
@@ -80,26 +86,31 @@ def head(m, hx, hy, hr, big=1.):
         P = m.tube([(hx - hr*.1 - i*.3, hy + hr*.55, 0, .95*big), ((hx + bx)/2, (hy + hr*.6 + by)/2 + 1, 0, .8*big), (bx, by, 0, .35)], FLIGHT if i % 2 else COVR, seam=.6)
         flame(m, [(bx, by, 0, .9*big), (bx + math.cos(a)*2.4*big, by + math.sin(a)*2.6*big + 1, 0, .55*big), (bx + math.cos(a)*4.8*big, by + math.sin(a)*4.2*big + 2.2, 0, .18)])
 
-def wing(m, side, sh, el, wr, nprim, plen, nsec, slen, up=0, bk=0, lift=0., tip=FIRE, raised=1.):
+def wing(m, side, sh, el, wr, nprim, plen, nsec, slen, up=0, bk=0, lift=0., tip=FIRE, raised=1., hot=False):
     """a wing, raised: the arm from the shoulder to the elbow and the wrist, the primaries fanned from the wrist (up and
     back, gaps at their tips, the outer ones longest), the secondaries hanging along the forearm, the coverts over their
     roots in two rows; the far wing a band darker and a step behind"""
     z = sh[2]; dk = 0 if side > 0 else 1; zz = z*1.5
-    m.tube([(sh[0], sh[1], z, 3.4), (el[0], el[1], el[2], 2.6), (wr[0], wr[1], wr[2], 1.8)], GOLD if side > 0 else COVR, dark=dk, tex='feather')
-    R1, R2 = (FLIGHT, COVR) if side > 0 else (FLDK, FLIGHT)
+    G, C, F, D = (HOTG, HOTO, HOTF, HOTD) if hot else (GOLD, COVR, FLIGHT, FLDK)
+    m.tube([(sh[0], sh[1], z, 3.4), (el[0], el[1], el[2], 2.6), (wr[0], wr[1], wr[2], 1.8)], G if side > 0 else C, dark=dk, tex='feather')
+    R1, R2 = (F, C) if side > 0 else (D, F)
     for f in range(nprim):                                        # primaries from the wrist, fanned up and back
         ang = (1.55 - lift) + f*(.26 + .02*raised); ln = plen - f*.6
         ex, ey = wr[0] + math.cos(ang)*ln, wr[1] + math.sin(ang)*ln*.95
-        feather(m, (wr[0] - f*.5, wr[1] - f*.7), (ex, ey), zz, zz*1.04, 1.85, R1 if f % 2 == 0 else R2, dk, tip=(tip if f < nprim - 1 else None) if side > 0 or f % 2 else None, bend=.06)
+        feather(m, (wr[0] - f*.5, wr[1] - f*.7), (ex, ey), zz, zz*1.04, 1.85, R1 if f % 2 == 0 else R2, dk, tip=(tip if hot else (tip if f < nprim - 1 else None) if side > 0 or f % 2 else None) if side > 0 or not hot else FIRED, bend=.06)
+        if hot:                                                   # flame running along the feather's trailing edge, not only at its tip
+            mx, my = wr[0] + math.cos(ang)*ln*.55, wr[1] + math.sin(ang)*ln*.52
+            tongue(m, mx, my, zz*1.05, math.cos(ang - .9), math.sin(ang - .9), ln*.42, 1.2, FIRE if side > 0 else FIRED, dark=dk)
     for f in range(nsec):                                         # secondaries along the forearm and the arm, hanging back
         a2 = f/max(1, nsec - 1); bx, by = wr[0] + (el[0] - wr[0])*a2*1.2 - 1.5*a2, wr[1] + (el[1] - wr[1])*a2*1.2 - 2*a2
         ex, ey = bx - slen*.75 + f*.4, by - slen*.6 - f*.25
-        feather(m, (bx, by), (ex, ey), zz*.98, zz, 1.7, R2 if f % 2 else R1, dk, tip=FIRED if (side > 0 and f % 2 == 0) else None, bend=-.05)
+        feather(m, (bx, by), (ex, ey), zz*.98, zz, 1.7, R2 if f % 2 else R1, dk, tip=FIRED if (side > 0 and (hot or f % 2 == 0)) else None, bend=-.05)
     # the coverts: two rows of short gold and orange feathers over the roots
     for row, (rr, ramp, ln) in enumerate(((1.0, GOLD, 5.5), (.6, COVR, 7.5))):
         for f in range(6):
             a2 = f/5.; bx = sh[0] + (wr[0] - sh[0])*a2*.95 - row*1.5; by = sh[1] + (wr[1] - sh[1])*a2*.95 - row*2.2
-            m.tube([(bx, by, zz*1.02 + row*.3*side, 1.6), (bx - ln*.6, by - ln*.55, zz*1.03 + row*.3*side, .9)], ramp if side > 0 else FLDK if row else COVR, dark=dk, seam=.6, tex='feather')
+            if hot: ramp = HOTG if row == 0 else HOTO
+            m.tube([(bx, by, zz*1.02 + row*.3*side, 1.6), (bx - ln*.6, by - ln*.55, zz*1.03 + row*.3*side, .9)], ramp if side > 0 else (HOTD if hot else FLDK) if row else C, dark=dk, seam=.6, tex='feather')
 
 def tongue(m, x, y, z, dx, dy, ln, r, ramp=FIRE, waves=1.0, dark=0):
     """a long licking tongue of flame from (x, y) along (dx, dy), rising as it goes, wavering side to side and thinning"""
@@ -109,16 +120,16 @@ def tongue(m, x, y, z, dx, dy, ln, r, ramp=FIRE, waves=1.0, dark=0):
         pts.append((x + dx*ln*u + nx*w, y + dy*ln*u + ny*w + u*u*ln*.18, z, max(.15, r*(1 - u)**.8)))
     return flame(m, pts, ramp, dark)
 
-def tail(m, root, plumes, z0=0., big=1.):
+def tail(m, root, plumes, z0=0., big=1., hot=False):
     """the tail: long plumes from the rump, each a gold quill reddening along its length, its end a streamer of flame"""
     rx, ry = root
     for i, (ex, ey, ez, cx, cy) in enumerate(plumes):
-        ramp = (COVR, FLIGHT, FLIGHT, COVR, FLDK, FLIGHT)[i % 6]
+        ramp = ((HOTO, HOTF, HOTF, HOTO, HOTD, HOTF) if hot else (COVR, FLIGHT, FLIGHT, COVR, FLDK, FLIGHT))[i % 6]
         m.tube([(rx, ry - i*.3, z0 + ez*.2, 2.4*big), (cx, cy, z0 + ez*.6, 1.9*big), ((cx + ex)/2, (cy + ey)/2, z0 + ez*.85, 1.4*big), (ex, ey, z0 + ez, .7*big)], ramp, dark=1 if ez < 0 else 0, tex='feather', seam=.6)
         # the eye at a plume's end, as a peacock's, a ring of gold about a hot heart
         m.ball(ex + (cx - ex)*.12, ey + (cy - ey)*.12, z0 + ez + .3, 1.5*big, GOLD, dark=1 if ez < 0 else 0)
         m.glow(ex + (cx - ex)*.12, ey + (cy - ey)*.12, z0 + ez + 2*big, FIRE[1])
-        tongue(m, ex, ey, z0 + ez, ex - cx, ey - cy, 13*big, 1.9*big, FIRE if ez >= 0 else FIRED)
+        tongue(m, ex, ey, z0 + ez, ex - cx, ey - cy, (19 if hot else 13)*big, (2.6 if hot else 1.9)*big, FIRE if ez >= 0 else FIRED)
 
 # ------------------------------------------------------------------ the grown bird: standing, its wings half raised
 def phoenix():
@@ -140,28 +151,32 @@ def phoenix():
 
 # ------------------------------------------------------------------ the Undying Flame: rising, its wings spread, its tail a river of flame
 def undying():
+    """the great form: not the grown bird made larger but a bird of fire, its body burning white-gold, its wings thrown
+    wide (the near one forward and out, the far one up and back) with flame running along every flight feather, and its
+    tail a broad river of fire pouring down and away behind it"""
     m = Model()
-    m.tube([(-12, 30, 0, 6.6), (-4, 32, 0, 9.2), (4, 35.5, 0, 10.0), (9, 40, 0, 9.0)], GOLD, tex='feather', under=(CREAM, .42))
-    m.tube([(7, 39, 0, 8.6), (12, 46, 0, 6.4), (14.5, 53, 0, 4.8), (15, 58, 0, 4.0)], CREAM, tex='feather', top=(GOLD, -.35))
-    head(m, 17.5, 61.5, 4.6, big=1.35)
+    m.tube([(-12, 30, 0, 6.6), (-4, 32, 0, 9.2), (4, 35.5, 0, 10.0), (9, 40, 0, 9.0)], HOTG, tex='feather', under=(HOTC, .42))
+    m.tube([(7, 39, 0, 8.6), (12, 46, 0, 6.4), (14.5, 53, 0, 4.8), (15, 58, 0, 4.0)], HOTC, tex='feather', top=(HOTG, -.35))
+    head(m, 17.5, 61.5, 4.6, big=1.5)
     # the legs hanging as it rises, the talons just touching the ground, reaching forward
     for side in (1, -1):
         leg(m, 1 + side*1.4, 4.0*side, 0 if side > 0 else 1, 2.6*side, hip=26, reach=3)
-    # the wings spread wide and high, every flight feather licked with fire
-    for side in (1, -1):
-        z = 8*side; bk = 0 if side > 0 else -5; up = 0 if side > 0 else 6
-        wing(m, side, (4, 42, z), (-9 + bk, 56 + up, z*1.5), (-4 + bk, 72 + up, z*1.55), 9, 26, 9, 20, lift=.25, tip=FIRE, raised=1.4)
+    # the wings spread wide: the near one thrown forward and out towards the eye, the far one high and back
+    wing(m, 1, (4, 42, 8), (8, 56, 16), (16, 70, 18), 11, 32, 9, 22, lift=.55, tip=FIRE, raised=1.6, hot=True)
+    wing(m, -1, (4, 42, -8), (-14, 60, -13), (-12, 78, -14), 11, 30, 9, 20, lift=.15, tip=FIRED, raised=1.5, hot=True)
     # a fringe of flame along each wing's leading edge
-    for side in (1, -1):
-        z = 8*side*1.5; bk = 0 if side > 0 else -5; up = 0 if side > 0 else 6
-        for k in range(5):
-            u = k/4.; x = 4 + (-9 + bk - 4)*u; y = 44 + (56 + up - 44)*u + 2
-            flame(m, [(x, y, z*1.06, 1.6), (x - 1.2, y + 3.5, z*1.06, .9), (x - 1.0, y + 6.5, z*1.06, .2)], FIRE if side > 0 else FIRED, 0)
-    # the tail: a river of flame, the plumes long and swept down and back, the fire pouring off them
-    tail(m, (-13, 28), [(-62, 34, 1.5, -36, 28), (-66, 22, .4, -40, 20), (-60, 11, -1.2, -38, 14), (-68, 44, -.6, -38, 34), (-54, 4, .2, -34, 8), (-70, 30, 2.4, -42, 26)], big=1.25)
-    for (x, y) in ((-26, 25), (-34, 20), (-42, 28), (-48, 16), (-30, 32)):
-        flame(m, [(x, y, 0, 2.2), (x - 4, y + 2, 0, 1.6), (x - 9, y + 5, 0, .8), (x - 13, y + 9, 0, .2)])
-    for (x, y, z, c) in ((-8, 37, 8.6, FIRE[0]), (0, 41, 9.6, FIRE[1]), (-11, 33, 6.4, FIRE[1]), (7, 46, 7.6, FIRE[0]), (-3, 30, 8.6, FIRE[2]), (3, 36, 9.8, WHITE)): m.glow(x, y, z, c)
+    for (side, sh, wr) in ((1, (4, 44, 9), (16, 70, 19)), (-1, (4, 44, -9), (-12, 78, -15))):
+        for k in range(6):
+            u = k/5.; x = sh[0] + (wr[0] - sh[0])*u; y = sh[1] + (wr[1] - sh[1])*u + 2; z = sh[2] + (wr[2] - sh[2])*u
+            flame(m, [(x, y, z*1.04, 1.8), (x - 1.2, y + 4.0, z*1.04, 1.0), (x - 1.6, y + 7.5, z*1.04, .2)], FIRE if side > 0 else FIRED, 0)
+    # the tail: the plumes long and swept down and back, and over them a broad river of fire pouring off the rump
+    tail(m, (-13, 28), [(-62, 34, 1.5, -36, 28), (-66, 22, .4, -40, 20), (-60, 11, -1.2, -38, 14), (-68, 44, -.6, -38, 34), (-54, 4, .2, -34, 8), (-70, 30, 2.4, -42, 26), (-64, 16, 1.0, -40, 17)], big=1.25, hot=True)
+    for j, (x, y, z) in enumerate(((-18, 30, 3), (-24, 26, 1), (-30, 32, 2.5), (-36, 22, 0), (-42, 30, 1.5), (-48, 18, .5), (-34, 38, 2), (-52, 26, 1), (-28, 20, -1.5), (-44, 38, -1))):
+        tongue(m, x, y, z, -1, (.25 if j % 2 else -.15), 16 + (j % 3)*4, 2.8 - (j % 3)*.4, FIRE if z >= 0 else FIRED, waves=1.4)
+    # heat pouring off the body: a mantle of small flames over the back and the crown of the breast
+    for (x, y, z) in ((-8, 38, 6), (-2, 42, 7), (4, 44, 6.5), (-12, 35, 4.5), (8, 46, 5)):
+        tongue(m, x, y, z, -.4, 1, 7, 1.5, FIRE)
+    for (x, y, z, c) in ((-8, 37, 8.6, FIRE[0]), (0, 41, 9.6, FIRE[1]), (-11, 33, 6.4, FIRE[1]), (7, 46, 7.6, FIRE[0]), (-3, 30, 8.6, FIRE[2]), (3, 36, 9.8, WHITE), (-20, 30, 4, FIRE[0]), (-34, 28, 2, FIRE[1]), (10, 52, 6, WHITE)): m.glow(x, y, z, c)
     return m
 
 # ------------------------------------------------------------------ the Emberling: a chick, round, big-headed, its long tail tipped with fire
@@ -189,7 +204,7 @@ def emberling():
 
 BEASTS = {                                  # (name: model, canvas w, h, feet x, y, a first scale; each drawn as large as its canvas holds)
     'mgq_wb_phoenix': (phoenix, 140, 98, 70, 96, 1.5),
-    'mgq_wb_flame': (undying, 180, 124, 90, 121, 1.5),
+    'mgq_wb_flame': (undying, 210, 136, 105, 133, 1.5),
     'ms_beast_ember': (emberling, 30, 22, 15, 20, 1.0),
 }
 def draw(name, back=False):
@@ -245,6 +260,9 @@ def ash_nest():
 
 # ------------------------------------------------------------------ the prizes' icons (16 x 16, as the other beasts' prizes)
 def _icons():
+    # monsters80's hand-drawing helpers, taken whole: later scripts (canines330c) reuse the names band and lit for their own
+    src = open(os.path.join(_here, 'monsters80.py')).read(); a = src.index('def segpts'); b = src.index('def dots')
+    K = dict(globals()); exec(src[a:b], K); limb, blob, poly, lit = K['limb'], K['blob'], K['poly'], K['lit']
     s = S(16, 16)                                                  # the Phoenix Pinion: a staff tipped with a burning flight feather
     limb(s, 2, 15, 10, 6, .9, ['#c89a6a', '#8e643e', '#5e3e2c', '#3a2622'], 0)
     for (x, y) in ((4, 13), (7, 10)): s.p(x, y, BEAK[1])            # its gold bands

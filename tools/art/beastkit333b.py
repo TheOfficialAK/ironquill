@@ -173,6 +173,7 @@ def render(m, V, W, H, ax, ay, centre=True, bottom=None, fit=False):
     # lay it out once on a roomy canvas to find its extent, then place it with its lowest pixel on the anchor's row
     pre = _prep(m, V, 0, 0)
     xs0 = min(Q['bb'][0] for Q in pre); xs1 = max(Q['bb'][2] for Q in pre); ys1 = max(Q['bb'][3] for Q in pre)
+    ys1 = max([Q['bb'][3] for Q in pre if Q.get('solid', 1)] or [ys1])      # the feet among the solid parts (a flame licking lower is no foot, iq-m5-350)
     # the exact lowest and the horizontal middle from a coarse scan
     lo, lx0, lx1 = -1e9, 1e9, -1e9
     for y in range(int(ys1) - 12, int(ys1) + 1):
