@@ -27,11 +27,13 @@ def src(n):
     if not v: return None
     return (ATLAS.crop((v[0], v[1], v[0] + v[2], v[1] + v[3])), v[4], v[5])
 NEW = {}          # name -> (image, ax, ay)
+COVER = {}        # a set helm's hair cover, written into HERO_ART.cover
 REPLACE = set()   # existing names re-laid
 BODIES = '--bodies' in sys.argv      # (iq-m5-353) only the sets' worn layers laid out again, every other sprite left alone
 def put(n, im, ax, ay, replace=False):
     if BODIES:
-        if not re.match(r'^st_[a-z]+_hh_', n): return False      # (only the ones not laid out yet: an epic or ancestral set's own)
+        if not re.match(r'^st_[a-z]+_hh_', n): return False
+        replace = n in META      # (the helms drawn as named replace the recoloured ones, the user, 29 Nov)
     if n in META and not replace: return False
     NEW[n] = (im, ax, ay)
     if replace: REPLACE.add(n)
@@ -186,6 +188,79 @@ def shade(im, R, cells):
 def rect(x0, y0, x1, y1): return [(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]
 def oval(cx, cy, rx, ry): return [(x, y) for x in range(int(cx - rx) - 1, int(cx + rx) + 2) for y in range(int(cy - ry) - 1, int(cy + ry) + 2) if ((x - cx)/max(.5, rx))**2 + ((y - cy)/max(.5, ry))**2 <= 1.05]
 def tri(x0, y0, w, h, up=True): return [(x0 + i, y0 + (j if up else -j)) for j in range(h) for i in range(-(w*(h - j))//(2*h), (w*(h - j))//(2*h) + 1)]
+
+# ------------------------------------------------------------------ 1b. each newer set's helm, drawn as what it is named (the user, 29 Nov)
+# On the shared hero head (26 x 40, feet at 13, 34: the head x 9 to 18, y 4 to 11, the face turned right), front and
+# back, each in its own material's ramp, edge-in shaded; COVER says how much hair shows under it (open, cap, coif, full).
+def poly(pts):
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]; out = []
+    for y in range(int(min(ys)), int(max(ys)) + 1):
+        for x in range(int(min(xs)), int(max(xs)) + 1):
+            cx, cy, inside, j = x + .5, y + .5, False, len(pts) - 1
+            for i in range(len(pts)):
+                (xi, yi), (xj, yj) = pts[i], pts[j]
+                if (yi > cy) != (yj > cy) and cx < (xj - xi)*(cy - yi)/(yj - yi) + xi: inside = not inside
+                j = i
+            if inside: out.append((x, y))
+    return out
+def dots(im, cells, col):
+    px = im.load()
+    for (x, y) in cells:
+        if 0 <= x < W0 and 0 <= y < H0: px[x, y] = col + (255,)
+IRONB, OIL, STRAW, FELT, SCHOL, BOG, PILG, RUST, BRONZE, SILVER, VIOL, DUSK, TEAL, NIGHT, GOLD, BLACK, FEATH, LEATH, WOLF = [ramp(c) for c in (
+  '#7a8898', '#d4aa38', '#c8b060', '#5a6a34', '#3a2a4a', '#4a7a42', '#8a6a44', '#8a4a2a', '#7a8a5a', '#c8d4e0', '#6a5aa0', '#2a2a3a', '#2a6a7a', '#2a2440', '#d8b850', '#2a2030', '#8a7a68', '#5a3a26', '#6a2a22')]
+GLOW = {'ember': (255, 170, 80), 'violet': (210, 160, 255), 'green': (170, 255, 140), 'ice': (210, 240, 255), 'flame': (255, 220, 130)}
+HELM = {   # set: (cover, front draw, back draw)
+  'watch': 'cap', 'saltoil': 'cap', 'wolves': 'cap', 'reed': 'cap', 'poacher': 'cap', 'candle': 'cap', 'boglamp': 'cap', 'pilgrim': 'cap',
+  'slag': 'full', 'gravelord': 'open', 'wintercourt': 'open', 'riftward': 'full', 'hollowstep': 'full', 'seamseek': 'cap', 'unmade': 'open',
+  'stitched': 'open', 'hollowreg': 'open', 'elderhunt': 'cap'}
+def helm_draw(sid, back):
+    im = canvas(); f = not back      # the face (front only) is to the right, about x 14 to 18, the eyes on y 7
+    if sid == 'watch':      shade(im, IRONB, oval(13.5, 7.2, 6.8, 1.3)); shade(im, IRONB, [p for p in oval(13.5, 6, 4.3, 3.2) if p[1] <= 6]); dots(im, [(11, 4), (12, 4)], IRONB[3])
+    elif sid == 'saltoil':  shade(im, OIL, poly([(7, 7), (19, 6), (20, 7), (11, 9), (7, 10)]) if f else poly([(7, 7), (20, 7), (21, 10), (6, 10)])); shade(im, OIL, [p for p in oval(13.5, 5.6, 4, 2.8) if p[1] <= 6]); dots(im, [(x, 6) for x in range(10, 18)], OIL[0])
+    elif sid == 'wolves':      # a wolf's head worn over the brow: grey fur, two ears, the snout out over the face with its teeth
+        G = ramp('#9a9aa2'); shade(im, G, [p for p in oval(13.5, 5.2, 4.8, 2.4) if p[1] <= 6]); shade(im, G, [(10, 2), (11, 2), (10, 3), (11, 3), (15, 2), (16, 2), (15, 3), (16, 3)])
+        if f: shade(im, G, poly([(12, 5), (19, 6), (19, 9), (12, 8)])); dots(im, [(19, 6)], (40, 36, 44)); dots(im, [(14, 9), (16, 9), (18, 9)], (236, 232, 220)); dots(im, [(14, 5)], (230, 190, 60))
+        else: shade(im, G, rect(9, 6, 18, 10))
+    elif sid == 'reed':     shade(im, STRAW, oval(13.5, 6.8, 7.4, 1.3)); shade(im, STRAW, poly([(9, 7), (18, 7), (13.5, 1.5)])); dots(im, [(x, 6) for x in range(10, 18)], STRAW[1])
+    elif sid == 'poacher':  shade(im, FELT, [p for p in oval(13, 5.6, 4.4, 2.6) if p[1] <= 7]); (shade(im, FELT, rect(17, 6, 20, 7)) if f else None); dots(im, [(11, 3), (12, 3)], (200, 190, 150))
+    elif sid == 'candle':   shade(im, SCHOL, [p for p in oval(13.5, 5.8, 4.4, 2.2) if p[1] <= 6]); shade(im, ramp('#e8e0c8'), rect(13, 1, 14, 3)); dots(im, [(13, 0), (14, 0)], GLOW['flame'])
+    elif sid == 'boglamp':
+        shade(im, BOG, oval(13.5, 7, 5.2, 4.6) + rect(9, 9, 18, 12))
+        if f: [im.putpixel(q, (0, 0, 0, 0)) for q in oval(16.2, 8, 2.4, 2.6)]; shade(im, IRONB, rect(19, 4, 20, 6)); dots(im, [(19, 5), (20, 5)], GLOW['green'])
+    elif sid == 'pilgrim':  shade(im, PILG, oval(13.5, 6.6, 7.6, 1.5)); shade(im, PILG, [p for p in oval(13.5, 5, 3.8, 2.4) if p[1] <= 6]); (dots(im, [(15, 4), (16, 4), (17, 4), (16, 3), (15, 5), (16, 5), (17, 5)], (236, 226, 200)) if f else None)
+    elif sid == 'slag':
+        shade(im, RUST, rect(9, 4, 18, 11) + rect(10, 3, 17, 3)); dots(im, [(9, 6), (18, 6), (9, 10), (18, 10)], RUST[3])
+        if f: dots(im, [(x, 7) for x in range(13, 19)], GLOW['ember']); dots(im, [(x, 8) for x in range(13, 19)], RUST[0])
+    elif sid == 'gravelord':   # an old barrow king's crown: a broad pale-bronze band, tall square tines, a bone skull at the brow
+        Bz = ramp('#b8a870'); shade(im, Bz, rect(9, 4, 18, 6)); shade(im, Bz, rect(9, 1, 10, 3) + rect(12, 0, 13, 3) + rect(15, 1, 16, 3) + rect(18, 2, 18, 3))
+        if f: dots(im, [(15, 4), (16, 4), (17, 4), (15, 5), (17, 5)], (236, 230, 210)); dots(im, [(16, 5)], (60, 50, 50))
+    elif sid == 'wintercourt': dots(im, [(x, 5) for x in range(9, 19)], SILVER[2]); dots(im, [(x, 6) for x in range(9, 19)], SILVER[0]); dots(im, [(11, 4), (13, 3), (13, 4), (15, 4), (17, 4)] + ([(13, 2)] if f else []), SILVER[3]); (dots(im, [(16, 5)], GLOW['ice']) if f else None)
+    elif sid == 'riftward':
+        shade(im, VIOL, [p for p in oval(13.5, 7, 5, 4.6)] + rect(9, 8, 18, 11))
+        if f: shade(im, VIOL, rect(14, 6, 19, 10)); dots(im, [(x, 7) for x in range(15, 20)], GLOW['violet']); dots(im, [(13, y) for y in range(3, 7)], VIOL[3])
+        else: dots(im, [(13, y) for y in range(3, 10)], VIOL[3])
+    elif sid == 'hollowstep':
+        shade(im, DUSK, oval(13.5, 6.6, 5.4, 4.8) + rect(8, 9, 19, 12) + [(19, 4), (20, 3)])
+        if f: dots(im, [p for p in oval(16.5, 8, 2, 2.2)], NIGHT[0]); dots(im, [(16, 8), (18, 8)], (150, 160, 190))
+    elif sid == 'seamseek':
+        shade(im, TEAL, oval(13.5, 6.8, 5.2, 4.5) + rect(9, 9, 18, 12))
+        if f: [im.putpixel(q, (0, 0, 0, 0)) for q in oval(16.3, 8, 2.3, 2.5)]; shade(im, GOLD, [(14, 4), (15, 4), (14, 5), (15, 5)]); shade(im, GOLD, [(17, 4), (18, 4), (17, 5), (18, 5)]); dots(im, [(15, 4), (18, 4)], (220, 240, 255))
+        else: dots(im, [(x, 5) for x in range(9, 19)], LEATH[1])
+    elif sid == 'unmade':      # a gold circlet holding an unmade sigil: a violet stone that floats a little above the brow, sparks round it
+        shade(im, GOLD, rect(9, 5, 18, 6))
+        if f: shade(im, GOLD, [(15, 4), (16, 4), (17, 4)]); dots(im, [(16, 2), (15, 3), (16, 3), (17, 3)], GLOW['violet']); dots(im, [(14, 1), (18, 2)], GLOW['violet'])
+        else: dots(im, [(12, 4), (15, 4)], GOLD[3])
+    elif sid == 'stitched': dots(im, [(x, 5) for x in range(9, 19)], GOLD[2]); dots(im, [(x, 6) for x in range(9, 19) if x % 2], GOLD[0]); (dots(im, [(16, 3), (15, 4), (16, 4), (17, 4), (16, 5)], ramp('#e8e0f8')[3]) if f else shade(im, ramp('#b8a8d8'), rect(10, 6, 11, 12) + rect(13, 6, 14, 11)))
+    elif sid == 'hollowreg':   # an ancestral circlet of antique gold, tall broken spikes, a hollow black eye ringed with violet at the brow
+        Ag = ramp('#c89a3a'); shade(im, Ag, rect(9, 5, 18, 6)); shade(im, Ag, rect(10, 2, 10, 4) + rect(12, 1, 12, 4) + rect(17, 2, 17, 4) + [(14, 3), (14, 4)])
+        if f: dots(im, [(15, 3), (16, 3), (17, 3), (15, 4), (17, 4), (15, 5), (16, 5), (17, 5)], GLOW['violet']); dots(im, [(16, 4)], (20, 14, 30))
+    elif sid == 'elderhunt':   # a dark hide hood crested with the gryphon's pale pinion feathers, fanned up from the back of the head
+        for (x0, y0, x1, y1) in ((10, 5, 6, 0), (11, 4, 9, -1), (12, 4, 12, -2)) if f else ((9, 5, 5, 0), (11, 4, 9, -2), (13, 4, 13, -2), (15, 4, 17, -2), (17, 5, 21, 0)):
+            pts = [(round(x0 + (x1 - x0)*k/6), round(y0 + (y1 - y0)*k/6)) for k in range(7)]; FE = ramp('#e8dcc0'); dots(im, [(x + 1, y) for x, y in pts], FE[3]); dots(im, pts, FE[1])
+        shade(im, ramp('#5a4632'), oval(13.5, 6.8, 5.2, 4.5) + rect(9, 9, 18, 12))
+        if f: [im.putpixel(q, (0, 0, 0, 0)) for q in oval(16.3, 8, 2.3, 2.5)]
+    b = im.getbbox(); return (im.crop(b), AX - b[0], AY - b[1])
 # (a set's chest is never drawn: it shows the calling's armour by type, the user, 29 Nov)
 
 for sid, S in D['sets'].items():
@@ -198,6 +273,7 @@ for sid, S in D['sets'].items():
             for c in cls:
                 for s0, leg in (LAYERS[slot](c) if slot == 'helm' else []):      # (only the helm: a set's chest, gloves and boots show the plain piece by type, the user, 29 Nov)
                     name = 'st_%s_%s' % (sid, leg.replace('_leg', '_' + rk, 1))      # by the set's own rarity, as the game asks for it (an epic set's st_..._epi)
+                    if sid in HELM: put(name, *helm_draw(sid, False)); put(name + '_bk', *helm_draw(sid, True)); COVER[name] = COVER[name + '_bk'] = HELM[sid]; continue
                     s = get(s0) or get(leg)
                     if s: put(name, recolour(s[0], B, T, False), s[1], s[2])
                     for bk in (s0 + '_bk', leg + '_bk'):
@@ -431,5 +507,8 @@ for n, v in META.items():
         for xx in range(v[0], v[0] + v[2]):
             assert o[xx, yy] == old[xx, yy], n
 out.save(os.path.join(repo, 'assets', 'atlas.png'))
+if COVER:
+    hm = re.search(r'export const HERO_ART = (\{.*?\});', rest, re.S); HA = json.loads(hm.group(1)); HA['cover'].update(COVER)
+    rest = rest[:hm.start(1)] + json.dumps(HA) + rest[hm.end(1):]
 open(mp, 'w').write('export const META = ' + json.dumps(META) + ';\n' + rest)
 print('atlas', out.size)
