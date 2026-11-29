@@ -326,7 +326,7 @@ Object.assign(PIECES, {
     const S = cloth(ARMS.design, ARMS.cols, 12, 30, 'tail'); P.c.drawImage(S, 1, 5);
     for (let x = 2; x < 14; x++) if ((x & 1) && x !== 7) { P.c.fillStyle = R.gold[(x >> 1) % 2 ? 1 : 2]; P.c.fillRect(x, 33 + (Math.abs(x - 7.5) > 3 ? 2 : 0), 1, 2); } } },
   // a livery hanging: a long cloth in the guild's two colours, divided down the middle, the arms on a roundel at its head, a
-  // rod with knobs, a fringe; for each room's back wall
+  // rod with knobs and a fringe, for each room's back wall
   wd_livery: {span: 1, hang: [5, 34], draw(P, v){ const A = colRamp(ARMS.cols[0]), B = colRamp(ARMS.cols[1]);
     P.r(2, 5, 12, 1, R.oak[1], R.oak[3]); P.p(1, 5, R.gold[1], R.gold[4]); P.p(14, 5, R.gold[1], R.gold[4]);
     for (let y = 6; y < 32; y++) for (let x = 3; x < 13; x++){ const left = x < 8, C = left ? A : B, lit = x === 3 || x === 8 ? 0 : x === 7 || x === 12 ? 2 : 1; P.p(x, y, y > 29 && (x & 1) ? C[2] : C[lit], C[3]); }

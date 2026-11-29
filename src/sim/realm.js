@@ -113,7 +113,7 @@ export { RANKS, rankIndex };
    grade (V 29.7, VI 32.8, VII 35.1, VIII 39.4 against g^1.62's 13.5, 18.2, 23.4, 29.2), the thresholds unchanged;
    Grades I to IV untouched, so the first 500 days do not move (Grade V opens at rank B) */
 /* Grade III pays 15% more (the user, 29 Nov: its masters were made harder in iq-m5-338, so a win is worth more) */
-export const RENOWN_TUNE = {exp: 1.62, high: {2: 1.15, 3: 1.15, 4: 1.15, 5: 2.2, 6: 1.8, 7: 1.5, 8: 1.55, 9: 1.25, 10: 1.15}};      // (IX and X, M6.5: a little above VIII, under the same caps)
+export const RENOWN_TUNE = {exp: 1.62, high: {2: 1.08, 3: 1.08, 4: 1.08, 5: 2.2, 6: 1.8, 7: 1.5, 8: 1.55, 9: 1.25, 10: 1.15}};      // (IX and X, M6.5: a little above VIII, under the same caps)
 export function renownFor(site, R, first){
   const g = site.grade; let n = 0;
   const G2 = Math.pow(g, RENOWN_TUNE.exp);

@@ -79,7 +79,8 @@ export async function g5(o){
   const g = G.newGuild(); g.realm.rank = 'B'; g.rank = 'B'; Object.assign(g.rooms, {barracks: 5, vault: 3});
   for (let k = 0; k < 40; k++) g.heroes['H' + k] = {cls: ['knight', 'cleric', 'ranger', 'mage'][k % 4], lv: 40, acumen: .6, traits: [], xp: 0, perks: [], gear: {}, mood: 0, duty: k < 3 ? 'guard' : 'party'};
   for (const n of [3, 5, 12, 40, 80]){ const q = {heroes: Array.from({length: n}, () => ({cls: 'knight', lv: 40}))}; for (let s = 0; s < 4; s++){ const r = {int: (a, b) => s % 2 ? b : a}, k = V.warbandSize(g, q, r);
-    if (k > n || k > V.RAID_TUNE.max || (n >= V.RAID_TUNE.min && k < V.RAID_TUNE.min)) err(`A rival of ${n} sends a warband of ${k} (four to ten, never more than it has).`); } }
+    const most = V.RAID_FORCE && V.RAID_FORCE.on ? V.RAID_FORCE.total : V.RAID_TUNE.max;      /* raiders in force (iq-m5-344, 11A): up to four parties, sixteen */
+    if (k > n || k > most || (n >= V.RAID_TUNE.min && k < V.RAID_TUNE.min)) err(`A rival of ${n} sends a warband of ${k} (four at least, ${most} at most, never more than it has).`); } }
   for (const hr of [3, 10, 16, 23]){ const D = V.raidDefenders(g, hr, []), post = D.filter(d => d.post === 'guard').length; if (D.length - post > V.RAID_TUNE.bell) err(`At ${hr}:00 ${D.length - post} answer the bell, past ${V.RAID_TUNE.bell}.`);
     const W = V.wardensAt(g, hr); if (W.length !== 3 || !W.some(w => w.name === 'Osric')) err('The Steward and the two gate wardens are not all in the defence party.');
     if (hr >= 6 && hr < 22 && !W.some(w => w.post === 'gate')) err(`At ${hr}:00 no warden is on watch at the gate.`);

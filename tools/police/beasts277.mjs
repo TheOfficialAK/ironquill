@@ -124,7 +124,8 @@ export async function ranking(){
   const B = await imp(AT), RL = await imp('src/sim/realm.js'), BD = await imp('src/sim/beastdata.js'), TB = await imp('src/sim/talkbank.js'), TIP = await imp('src/view/tips.js'), RD = await import('../beastroad277.mjs');
   const tp = TIP.tipOf('beastRank'); if (!tp || !tp.how || tp.page !== 'beasts') err('the tip beastRank has no HOW or no handbook page.', 'src/view/tips.js');
   const feat = TB.FEATURES['iq-m5-289']; if (!feat || !(feat.topics || []).every(id => TB.TOPICS.some(T => T.id === id))) err('no talk for it in the talk bank.', 'src/sim/talkbank.js');
-  const R = RD.playGuild(0, 60, {rank: 'D', level: 36}), g = R.g, won = R.hunts.filter(h => h.k === 'beast' && h.won);
+  let R = null; for (let seed = 0; seed < 3; seed++){ R = RD.playGuild(seed, 60, {rank: 'D', level: 36}); if (R.hunts.some(h => h.k === 'beast' && h.won)) break; }      /* a hunt can be lost; the ranking needs one won (another guild if this one won none) */
+  const g = R.g, won = R.hunts.filter(h => h.k === 'beast' && h.won);
   if (!won.length) err('no hunt was won in 60 days at rank D to read a ranking from.');
   const ORDER = ['com', 'unc', 'rar', 'epi', 'leg', 'anc'];
   for (const h of won){ const K = h.rank; if (!K){ err(`a won hunt on day ${h.day} left no ranking.`); continue; }

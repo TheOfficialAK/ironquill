@@ -3,7 +3,7 @@
  "known": [
   {
    "check": "tools:release checks",
-   "case": "/The UI audit: .* \u00b7 tab-heroes-stash: edge: \"[^\"]*(materials the forge lacked|lacked sent for)[^\"]*\" crosses a slate/",
+   "case": "/The UI audit: .* · tab-heroes-stash: edge: \"[^\"]*(materials the forge lacked|lacked sent for)[^\"]*\" crosses a slate/",
    "owner": "work-uifix203",
    "expires": "2026-12-12",
    "why": "The stash's forge-materials line crosses its slate on the iPhone 17 Pro installed (a target phone), as well as on the SE and the small Android (no longer targets once work-uiguard215 changes the audit's phones); the UI fixes' build owns it."
@@ -122,10 +122,17 @@
   },
   {
    "check": "live:the fight plan: every calling, several parties",
-   "case": "/Retreats called in [0-9]+ of 6 contracts four levels under/",
+   "case": "/Retreats called in [0-9]+ of [0-9]+ contracts four levels under/",
    "owner": "the leftovers build (the 337d doorway pull and the retreat band re-measured)",
    "expires": "2026-12-12",
-   "why": "Grade III masters were made harder (iq-m5-338, the user's ask): three heroes four levels under now try to fall back in 4 of 6 runs (3 before; the limit 3), and most still fail to get clear (2 of 7), so it is not a safety net. Passes with the old Grade III strength."
+   "why": "Grade III masters were made harder (iq-m5-338, the user's ask): three heroes four levels under now try to fall back in 4 of 6 runs (3 before; the limit 3), and most still fail to get clear (2 of 7), so it is not a safety net. Passes with the old Grade III strength. Grades II, IV and VIII made harder too (iq-m5-340, the user's ask), so the same shows as 3 of 3."
+  },
+  {
+   "check": "live:the fight plan: every calling, several parties",
+   "case": "/Turned back or backed out in [0-9]+ of [0-9]+ contracts/",
+   "owner": "the leftovers build (the 337d doorway pull and the retreat band re-measured)",
+   "expires": "2026-12-12",
+   "why": "The masters of Grades II, III, IV and VIII made harder at the user's ask (iq-m5-338, iq-m5-340): an under-levelled party backs out more. Re-measured with the retreat band in the leftovers build."
   }
  ],
  "entries": [

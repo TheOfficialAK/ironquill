@@ -560,7 +560,7 @@ export const TOPICS = [
       const c = (A.log || []).slice().reverse().find(e => e.k === 'cleared' && d - e.day <= 4); if (c) return {k: 'broke', cell: c.site};
       const cell = (A.log || []).slice().reverse().find(e => e.k === 'cell' && d - e.day <= 6); return cell ? {k: 'cell', cell: cell.site} : null; },
     say: L('cell|tense|Ash on the wind again. They have dug in somewhere close.', 'cell|grim|Every week the grey spreads a little further out from {cell}.', 'cell|wry|Who camps in a place that is all ash? Them, apparently.',
-      'scheme|tense|They are up to something out of {cell}. We should be quicker than they are.', 'scheme|grim|If we leave {cell} be, someone pays for it. Not us, at first.', 'scheme|eager|Break {cell} and whatever they are planning dies with it.',
+      'scheme|tense|They\'re up to something out of {cell}. Let\'s be quicker.', 'scheme|grim|If we leave {cell} be, someone pays for it. Not us, at first.', 'scheme|eager|Break {cell} and whatever they are planning dies with it.',
       'landed|grim|We were too slow. They did what they set out to do.', 'landed|weary|It mends. It always mends. I still hate it.', 'broke|proud|{cell} is ash in a different way now.', 'broke|wry|They left papers behind. Cultists keep terrible secrets.',
       'herald|proud|A Herald, down. I never thought they bled like the rest.', 'herald|awed|Their whole corner of the land went quiet the day after.', 'preacher|eager|No more Heralds to hide behind. The Preacher is next.', 'preacher|tense|He knows we are coming now. Good.',
       'over|calm|No more grey on the fields. I keep looking for it anyway.', 'over|proud|We pulled the whole thing up by the root.'),

@@ -795,7 +795,7 @@ export const HB_GROUPS = [
   {id: 'dungeons', name: 'CONTRACTS AND DUNGEONS', line: 'How a contract runs and how the party fights', pages: ['contracts', 'tactics', 'deeper', 'puzzles', 'settings', 'bossmech', 'meetings', 'beyond', 'adapt', 'bestiary', 'heat', 'commissions']},
   {id: 'quests', name: 'QUESTS AND THE STORY', line: 'The quest book, the story, legends and epic journeys', pages: ['questlog', 'givers', 'journal', 'questdungeons', 'legends', 'epics', 'storyepics', 'karrowdeep', 'highcountry', 'larkspire', 'skyiron', 'budgets']},
   {id: 'world', name: 'THE WORLD AND TRAVEL', line: 'Towns and their people, feasts, the year, the Cult', pages: ['towns', 'keepers', 'couriers', 'camps', 'feasts', 'feasts2', 'places3', 'sights', 'villages', 'names', 'districts', 'world', 'year', 'cult', 'ashweb', 'houses']},
-  {id: 'guild', name: 'THE GUILD AND ITS HALL', line: 'The Quarter, squads, the Treasury, the books', pages: ['hall', 'lodgings', 'household', 'vault', 'squads', 'muster', 'squad-quests', 'treasury', 'tre-world', 'tre-company', 'tre-holdings', 'tre-power', 'banner', 'collections', 'curios']},
+  {id: 'guild', name: 'THE GUILD AND ITS HALL', line: 'The Quarter, squads, the Treasury, the books', pages: ['hall', 'lodgings', 'household', 'vault', 'squads', 'muster', 'squad-quests', 'treasury', 'tre-world', 'prosperity', 'tre-company', 'tre-holdings', 'tre-power', 'banner', 'collections', 'curios']},
   {id: 'guilds', name: 'OTHER GUILDS', line: 'Rivals, allies, the Party Finder and raids', pages: ['rivals', 'together', 'asks', 'tourney', 'finder', 'raiding', 'guildraids']},
   {id: 'late', name: 'LATE GAME', line: 'The end game, mythic grades, Rifts, beasts', pages: ['endgame', 'mythic', 'rifts', 'beasts', 'hunts', 'emeritus']},
 ];

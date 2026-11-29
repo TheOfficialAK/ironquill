@@ -30,6 +30,7 @@ import { show, seen, marred as rawMarred } from '../sim/colours.js';
 import { dateOf } from '../sim/calendar.js';
 import { rankIndex } from '../sim/ranks.js';
 import { worksOf } from '../world/works.js';
+import { FAMILY } from '../sim/alastair.js';
 
 export const LIV = {on: true, favourMax: .4, childAt: .2, worksAt: .1, feastDays: [1, 15], throttle: .5};
 export const LIV_LOG = globalThis.__IQ_LIVLOG = {tabard: 0, favour: 0, child: 0, flag: 0, shield: 0, bunting: 0, works: 0, standard: 0, hang: 0, torn: 0};      // (the policing's eyes)
@@ -77,8 +78,8 @@ export function liveryOver(g, e, RG, fc, sc){
   LIV_LOG[child ? 'child' : W.kind === 'tabard' ? 'tabard' : 'favour']++; }
 
 /* ---------------------------------------------------------------- the Guild Quarter */
-const TAB_ROLES = new Set(['s_ward1', 's_ward2', 's_patrol1', 's_patrol2', 's_patrol3', 'f_door', 'f_ward']);
-const SKIP_ROLES = new Set(['f_alastair', 'f_jasmine', 'f_jovane', 's_trainer']);
+const TAB_ROLES = new Set(['s_ward1', 's_ward2', 's_patrol1', 's_patrol2', 's_patrol3', FAMILY.door.id, FAMILY.ward.id]);
+const SKIP_ROLES = new Set([FAMILY.alastair.id, FAMILY.jasmine.id, FAMILY.jovane.id, 's_trainer']);
 /* the Quarter's people dressed in the colours (each frame from hallmap's sync, throttled): guards a tabard, the rest a favour;
    visitors, hired masons and the family as they are */
 export function dressQuarter(hm, g){ const cols = guildCols(g).slice(0, 2);

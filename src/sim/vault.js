@@ -346,7 +346,8 @@ function startRaid(g, hr, away){
   const raiders = P.joint ? jointRaiders(g, P, r) : q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));      /* (every warband of a joint raid, iq-m5-337a) */
   const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away, raiders.length).concat(guestDefenders(g), (P.allies || []).flatMap(A => A.heroes)), wardens: [], raiders,
     rival: Object.assign({id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, P.joint ? {joint: P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols}))} : {}), scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
-  inputs.wardens = globalThis.__IQ_NOWARD ? [] : wardensAt(g, hr % 24, !inputs.defenders.length);      /* (every raid comes from a scouted plan: met at the gate, sim/run.js turnOut, 14 Nov) */
+  inputs.wardens = globalThis.__IQ_NOWARD ? [] : wardensAt(g, hr % 24, !inputs.defenders.length);
+  inputs.home = stretched(inputs.home, inputs.defenders.length + inputs.wardens.length, raiders.length, P.joint ? 1 + P.joint.length : 1);      /* (every raid comes from a scouted plan: met at the gate, sim/run.js turnOut, 14 Nov) */
   const run = resolveRaid(inputs);
   R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null, bells: P.bells || null, seen: P.seen != null ? P.seen : null, allies: P.allies || null, joint: P.joint ? P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols, n: raiders.filter(z => z.guild === x.id).length})) : null, leadN: P.joint ? raiders.filter(z => z.guild === q.id).length : null};
   if (P.joint){ feed(g, `${raidNames(P)} raid the hall together: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id, replay: g.clock, jraid: true}); }
@@ -371,6 +372,16 @@ export function homeAdvantage(g, q, hour){
   const pct = parts.reduce((a, [, v]) => a + v, 0);
   return {mult: Math.max(1, Math.min(1.4, 1 + pct/100)), pct: Math.max(0, Math.min(40, pct)), parts: parts.filter(([, v]) => v)};
 }
+/* the hall stretched (the user, 29 Nov: "we can't just call back so many all the time ... or if the raiders are indeed
+   stronger"): the home edge is the defenders', and a hall that cannot man every door loses it. Fewer defenders than raiders
+   at the gate take up to STRETCH.thin off it, and every guild past the first coming at once from another side STRETCH.side */
+export const STRETCH = {thin: 30, side: 5};
+export function stretched(home, defenders, raiders, guilds){
+  const D = Math.max(0, defenders || 0), R = Math.max(1, raiders || 1), parts = (home.parts || []).slice();
+  if (D < R) parts.push(['stretched thin at the doors', -Math.round(STRETCH.thin*(1 - D/R))]);
+  if ((guilds || 1) > 1) parts.push(['raided from several sides', -STRETCH.side*((guilds || 1) - 1)]);
+  const pct = parts.reduce((a, [, v]) => a + v, 0);
+  return {mult: Math.max(1, Math.min(1.4, 1 + pct/100)), pct: Math.max(0, Math.min(40, pct)), parts: parts.filter(([, v]) => v)}; }
 /* a joint raid's other guilds as they are now, and the gold shared by heads (the lead's warband and each of theirs) */
 const jointOf = (g, L) => ((L && L.joint) || []).map(x => ((g.realm.rivals || {}).list || []).find(z => z.id === x.id)).filter(z => z && z.alive);
 export function jointShares(L, gold){ const J = (L && L.joint) || [], lead = L && L.leadN != null ? L.leadN : 1, heads = lead + J.reduce((a, x) => a + (x.n || 1), 0);
