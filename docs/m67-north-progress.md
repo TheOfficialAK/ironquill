@@ -65,6 +65,28 @@ and the new monster families come later. Not merged, not deployed, APP_VERSION n
 - **Checks**: `tools/police/north352.mjs data` now also holds every place laid out its own way (its centrepiece and
   own things present, none of the south's square furniture), the props fit, the people drawn, every signature staged.
 
+## Snow lying on the buildings (the coordinator's addition, 29 Nov; the user: "for snow on buildings it has to look real not just the roof shaded or washed white")
+- Every building in every town, village and the Guild Quarter (`src/view/buildart.js snowLying`, after the building is
+  painted, so the scene's light, lamps and windows fall on it): a cap with a crisp lit ridge and a rounded lip over the
+  eaves by a pixel or two (a cornice where the wind piled it), its underside's shade on the wall below; icicles of
+  varied length, longer and more under a lived-in roof; each plane in its own light (the lit slope near white, the far
+  one blue-grey) with broad soft swells of drift dithered across it; drifts banked on the windward side of chimneys and
+  walls rising through the roof, melted on a warm chimney's lee; snow on the sills, lintels and ledges; a faint sparkle
+  by day; the old dark blotches gone.
+- How deep by the calendar's month and country, the same the ground's snow uses (`view/snowlie.js snowBase`;
+  `seasonTag` in buildart: `winter1` a dusting at a long winter's first month, to `winter4` deep; `t` at the thaw, the
+  roof's own covering showing in broad wet patches with slushy rims). Read by `view/citymap.js lookOf` and
+  `view/hallmap.js`. The props already carry their own snow caps (`propart.js`); the ground banks against the walls.
+- The realm map: a house's roof carries snow wherever its town's scene does (`realmmap.js roofSnow` reads `snowBase`;
+  before, nothing south of the old snow line, so Greywater and the Quarter were bare on the map in Deepwinter), with
+  the lip, its shade, icicles, a crisp ridge and dithered swells (`realmart.js roofSnow`).
+- Check `tools/police/roofsnow352.mjs` (world layer, and its canary: the old flat wash caught): twelve town styles
+  painted in Deepwinter, at the thaw and at a dusting: snow on the roof, at least five tones, a lip or icicles past the
+  eaves, broad bare patches at the thaw, the covering seen through a dusting.
+- Shots before and after: `docs/shots/north352/roofsnow/` (`before_*`, `after_*`: Kettlewick and Greywater by day and
+  night, Highmoor, the Quarter by day and night zoomed out, Greywater at the thaw, Kettlewick's first dusting, the
+  realm map on Greywater and Kettlewick); `node tools/roofsnow352.cjs <dir> <port>`.
+
 ## Checks run
 - `tools/police/north352.mjs` data, sim and its canary: clean (368 older journeys compared with the north open and shut,
   none moved; all twenty-six places' own things taken up; the canary caught).
@@ -76,8 +98,6 @@ and the new monster families come later. Not merged, not deployed, APP_VERSION n
 - Shots (iPhone 16 Pro): `docs/shots/north352/` (summer) and `docs/shots/north352/winter/`.
 
 ## Next (later builds)
-- set pieces staged for the northern signatures (today they are played by the life engine only);
-- the sleds, ice roads and rope bridges drawn on the realm map as their own art;
 - great beasts roaming the three new regions (with M6.14; the regions marked `beastsLater`);
 - Larkspire's growth by tier.
 
