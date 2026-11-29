@@ -595,7 +595,7 @@ export class World {
       // the sea, its depth and its surf
       if (kind === 'sea'){ const depth = x - coastAt(y); const c = RGB.sea[depth < 20 ? 4 : depth < 60 ? 3 : depth < 140 ? 2 : depth < 300 ? 1 : 0]; put(i4, depth < 6 && hsh(px, py, 9) < .5 ? FOAM : (t > .7 && depth > 20 ? RGB.sea[Math.min(4, (depth < 60 ? 3 : 1) + 1)] : c)); continue; }
       // lakes and fen pools
-      if (lakes.length){ const le = lakeHere(x, y); if (le < 1){ if (y < NORTH_EDGE){ put(i4, le > .9 ? RGB.snow[1] : hsh(px, py, 41) < .05 ? [150, 186, 214] : le < .6 ? [182, 210, 230] : [200, 222, 238]); continue; }      // (the Rimefields' mere frozen over, iq-m5-187)
+      if (lakes.length){ const le = lakeHere(x, y); if (le < 1){ if (y < NORTH_EDGE && (lakeL[1] < -1100 || (lakeL[0] === 690 && lakeL[1] === -830) || SN.grass === 'winter')){ put(i4, le > .9 ? RGB.snow[1] : hsh(px, py, 41) < .05 ? [150, 186, 214] : le < .6 ? [182, 210, 230] : [200, 222, 238]); continue; }      // (the Rimefields' mere frozen over, iq-m5-187; the Hoarfast's lake too, and every northern lake in winter: M6.7)
           if (!WATER_EDGE){ put(i4, le > .88 ? BANK : RGB.river[le < .5 ? 1 : 2]); continue; }
           const [lx, ly, rx, ry] = lakeL, nx = (x - lx)/(rx*rx), ny = (y - ly)/(ry*ry), nl = Math.hypot(nx, ny) || 1, f = (nx*LMX + ny*LMY)/nl;
           const din = (.88 - le)*Math.min(rx, ry);      // (how far inside the waterline, in map pixels: the wet line and the bank's shadow keep their width on a lake of any size)

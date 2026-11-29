@@ -35,8 +35,21 @@ and the new monster families come later. Not merged, not deployed, APP_VERSION n
 - **Checks**: `tools/police/north352.mjs` (data, sim, a canary) registered; `tools/northshots352.cjs` (shots in
   `docs/shots/north352/`); `tools/northlife352.mjs` (the places' own things' share of a stay).
 
-## Next
-- the town summaries regenerated (`node tools/townsummary.mjs`), the preflight tier, the pace guard, final shots.
+## Checks run
+- `tools/police/north352.mjs` data, sim and its canary: clean (368 older journeys compared with the north open and shut,
+  none moved; all twenty-six places' own things taken up; the canary caught).
+- `tools/northhours.mjs`: 12,210 older journeys unchanged at rank F and at rank A.
+- `node tools/checks.mjs --tier=preflight`: clean of this build's errors after the fixes (sprite names, the handbook's
+  groups, set-piece staging, the Ambermouth river mouth); the warnings left fail the same on main.
+- `node tools/paceguard.mjs`: seed 4100 rank D 130, level 20 140, renown on day 300 9,171, rank C 499; seed 6100 139,
+  148, 9,993, 430; the same as main at iq-m5-341: no drift.
+- Shots (iPhone 16 Pro): `docs/shots/north352/` (summer) and `docs/shots/north352/winter/`.
+
+## Next (later builds)
+- set pieces staged for the northern signatures (today they are played by the life engine only);
+- the sleds, ice roads and rope bridges drawn on the realm map as their own art;
+- great beasts roaming the three new regions (with M6.14; the regions marked `beastsLater`);
+- Larkspire's growth by tier.
 
 ## Open questions
-- none yet.
+- none.
