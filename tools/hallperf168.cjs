@@ -21,7 +21,7 @@ const PORT = process.argv[2] || '8881';
     q.setSpeed(1); q.hud.open({k: 'hallmap'}); }, [process.env.SITE || '', process.env.HOUR || '', process.env.TROPHIES || '']);
   const cdp = await c.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', {rate: +(process.env.SLOW || 1)});
   await p.waitForTimeout(+(process.env.WARM || 8000));      // (the ground's chunks baked first)
-  const CASES = process.env.TROPHIES ? [['trophy hall still', 1.4, false, [23, 15]], ['trophy hall pan', 1.4, true, [23, 15]], ['trophy hall at 2.4x', 2.4, false, [22, 15]]] : process.env.GREAT ? [['great still', 1.15, false, [41, 32]], ['great pan', 1.15, true, [41, 32]], ['great at 1.6x', 1.6, false, [40, 30]]]      /* (GREAT=1: the great hall, its long tables and carpets, iq-m5-320) */
+  const CASES = process.env.TROPHIES ? [['trophy hall still', 1.4, false, [23, 15]], ['trophy hall pan', 1.4, true, [23, 15]], ['trophy hall at 2.4x', 2.4, false, [22, 15]]] : process.env.GREAT ? (G => [['great still', 1.15, false, G], ['great pan', 1.15, true, G], ['great at 1.6x', 1.6, false, [G[0] - 1, G[1] - 2]]])(process.env.GCAM ? process.env.GCAM.split(',').map(Number) : [41, 32])      /* (GCAM=x,y: the great hall's middle, iq-m5-348) */      /* (GREAT=1: the great hall, its long tables and carpets, iq-m5-320) */
     : [['still', .8, false, [50, 40]], ['pan', .8, true, [50, 40]], ['pan at 1.6x', 1.6, true, [60, 45]], ['whole', .5, false, [44, 44]]];
   for (const [name, z, pan, cam] of CASES){
     await p.evaluate(([z, cam]) => { const q = window.__iq; q.zoom(z, 'hall'); q.hall.cam = cam; }, [z, cam]); await p.waitForTimeout(2500);
