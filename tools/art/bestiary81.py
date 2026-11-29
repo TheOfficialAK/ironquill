@@ -20,6 +20,9 @@ FRS = ['#f0faff', '#b0dcf4', '#70a2cc', '#40608e']         # frost and rime
 FCL = ['#7a8aa0', '#56647c', '#3a4458', '#262c3c']         # a burial cloak, blue-grey
 BRC = ['#f0ece0', '#c8c2b0', '#8e8884', '#5a5660']         # birch bark
 TRL = ['#aeb08c', '#7e8268', '#565e52', '#363e3c']         # a cave troll's hide
+TRS = ['#b4b6b8', '#86888e', '#5c5e68', '#3a3c48']         # the Old Troll's stone-grey hide (south_08, iq-m5-353)
+JRB = ['#b8cce0', '#8aa2c0', '#607896', '#3e4e6c']         # the frost Jarl's blue skin
+WFR = ['#f4f2ec', '#d6d2c8', '#a8a49c', '#6e6c70']         # white fur
 TRF = ['#e4ecf0', '#aebccc', '#7888a0', '#4c5872']         # a frost troll's pelt
 GSK = ['#ecbc96', '#ba886c', '#82584e', '#4e3438']         # a giant's weathered skin
 GFR = ['#c8b48e', '#988462', '#6a5a46', '#403630']         # a giant's furs
@@ -510,7 +513,7 @@ def unbound():                                                                  
     band(s, [(x, 12) for x in range(13, 24)], IRN, 2); s.p(17, 12, DARK); s.p(19, 12, DARK)                  # the broken collar
     reg('mg_bound_great', s, GX2, GY2)
 def oldtroll():                                                                                                  # the Old Troll: grey with age, lichen-grown, a tree for a club
-    s = S(GW2, GH2); R = TRL
+    s = S(GW2, GH2); R = TRS      # south_08 (iq-m5-353): grey as stone with age, its hide in lumps like boulders
     for (hip, knee, foot, k) in (((13, 32), (11, 37), (12, 42.4), 1), ((22, 32), (24, 37), (23, 42.4), 0)):
         limb(s, hip[0], hip[1], knee[0], knee[1], 2.2, R, k); limb(s, knee[0], knee[1], foot[0], foot[1], 1.8, R, k)
         band(s, [(int(foot[0]) + dx, 43) for dx in range(-3, 4)], R, k + 1)
@@ -518,6 +521,7 @@ def oldtroll():                                                                 
     poly(s, [(7, 12), (27, 12), (29, 21), (26, 33), (10, 33), (6.6, 21)], R, 0, (.3, .66))
     blob(s, 10, 13, 4.6, 3.2, R); blob(s, 18, 27, 6.6, 4.6, R, 0)
     for (x, y) in ((10, 16), (13, 19), (21, 15), (9, 23), (24, 21), (15, 22)): s.p(x, y, R[2])
+    for (x, y) in ((11, 14), (15, 15), (20, 18), (12, 22), (23, 24), (17, 26), (9, 19), (25, 17)): s.p(x, y, R[0]); s.p(x + 1, y + 1, R[3])      # the stony lumps, lit and shadowed
     for (x, y) in ((8, 12), (9, 11), (10, 11), (12, 12), (26, 13), (25, 12), (11, 20), (23, 28)): s.p(x, y, MSS[(x + y) % 3])   # lichen on its hide
     for (x0, y0, x1, y1) in ((18, 15, 22, 21), (19, 15, 23, 21), (13, 24, 16, 29)): s.line(x0, y0, x1, y1, '#8a5a50' if x0 != 19 else R[3])   # old wounds healed into ridges
     band(s, [(x, y) for y in (31, 32, 33) for x in range(10, 27)], GFR, 1); s.p(18, 34, GFR[3])
@@ -530,8 +534,8 @@ def oldtroll():                                                                 
     for (x0, y0, x1, y1) in ((33, 9, 31, 4), (33, 9, 35, 4), (33, 9, 34, 2)): s.line(x0, y0, x1, y1, WD[2])
     for (x, y) in ((27, 43), (25, 43), (28, 44), (26, 42)): s.p(x, y, WD[3])
     reg('mg_troll_old', s, GX2, GY2)
-def jarl():                                                                                                      # the Giant-Jarl: a frost giant in a bear's hide, a boulder on his shoulder
-    s = S(GW2, GH2); R = GSK
+def jarl():                                                                                                      # the Giant-Jarl (south_08, iq-m5-353): a blue-skinned frost giant under a white fur mantle, a great axe in his hand
+    s = S(GW2, GH2); R = JRB
     for (hip, knee, foot, k) in (((13.6, 31), (12.6, 36.6), (13, 42.4), 1), ((21.6, 31), (22.6, 36.6), (22, 42.4), 0)):
         limb(s, hip[0], hip[1], knee[0], knee[1], 1.9, GFR, k); limb(s, knee[0], knee[1], foot[0], foot[1], 1.6, R, k)
         band(s, [(int(foot[0]) + dx, 43) for dx in range(-3, 4)], LEATH, k + 1)
@@ -539,19 +543,20 @@ def jarl():                                                                     
     limb(s, 9, 15, 6, 24, 1.6, R, 1); limb(s, 6, 24, 6.6, 31, 1.4, R, 1); blob(s, 6.8, 32.4, 1.8, 1.5, R, 1)
     poly(s, [(8.6, 12), (26.4, 12), (27, 20), (25, 31.6), (11, 31.6), (8.4, 20)], R, 0, (.3, .66))
     s.line(18, 14, 18, 20, R[2]); s.line(13, 19, 16, 20, R[2]); s.line(20, 20, 23, 19, R[2])
-    P = poly(s, [(7, 11), (17, 10.6), (19, 15), (13, 22), (7.6, 20)], FURB, 0)                                 # a bear's hide over the shoulders, the head as a hood-cap
-    for (x, y) in ((9, 12), (12, 11), (8, 16)): s.p(x, y, FURB[0])
+    WF = WFR
+    P = poly(s, [(6, 11), (28, 11), (28.6, 15), (24, 17), (12, 17), (6.4, 15)], WF, 0)                         # a white fur mantle over both shoulders
+    for x in range(7, 28, 2): s.p(x, 17, WF[2]); s.p(x + 1, 16, WF[1])
     band(s, [(x, y) for y in (29, 30, 31) for x in range(10, 27)], GFR, 1); lit(s, 18, 30, '#e8c868'); s.p(18, 30, GLD[1])
     for (x, y) in ((22, 15), (23, 16), (14, 25), (21, 26)): s.p(x, y, '#5a7ab0')
     blob(s, 19, 7.6, 3.8, 4.0, R); poly(s, [(19.6, 7.6), (24, 8.6), (23.4, 12), (19.6, 12.6)], R, 0)
     s.p(21, 7, DARK); lit(s, 22, 7, '#8ab8ff'); s.line(20, 11, 23, 11, '#6a3a3a')
     for (x, y) in ((17, 11), (18, 12), (19, 13), (20, 13), (21, 13), (19, 14), (20, 15), (16, 10), (18, 13)): s.p(x, y, '#e8f0f8')   # a braided white beard
     lit(s, 20, 15, '#9ae0ff')
-    poly(s, [(14, 4.6), (16, 3), (20, 2.6), (23, 4.4), (22, 6), (15, 6.4)], FURB, 0); s.p(15, 3, FURB[0]); s.p(22, 3, FURB[1])   # the bear's head worn as a cap
-    limb(s, 26, 14, 29, 9, 1.5, R); blob(s, 29, 8, 1.8, 1.6, R)
-    blob(s, 29.6, 4.8, 5.4, 4.2, ['#c8c4bc', '#9a968e', '#6c6a68', '#44444a'])                                 # a boulder on his shoulder
-    for (x, y) in ((27, 3), (30, 2), (32, 5), (28, 6)): s.p(x, y, '#6c6a68' if (x + y) % 2 else '#e0dcd4')
-    for (x, y) in ((26, 2), (25, 3)): s.p(x, y, FRS[1])
+    for (x, y) in ((15, 4), (16, 3), (17, 3), (18, 3), (19, 3), (20, 3), (21, 4), (15, 5), (14, 6), (22, 5)): s.p(x, y, WF[1] if x < 19 else WF[2])   # long white hair swept back
+    limb(s, 26, 14, 29, 22, 1.5, R); blob(s, 29, 23, 1.8, 1.6, R)                                               # the near arm down to the axe
+    limb(s, 29.4, 36, 29.4, 12, .7, WD, 1)                                                                       # the axe's haft
+    poly(s, [(29.6, 12), (34.6, 9.6), (35.4, 14), (34.6, 18.4), (29.6, 16)], IRN, 0)                             # its broad bearded head
+    s.line(35, 10, 35, 18, IRN[0]); s.p(30, 14, IRN[3])
     reg('mg_giant_jarl', s, GX2, GY2)
 def seer():                                                                                                      # the Pale Seer: a blind matriarch of the deep, on a chitin throne-harness, her insects about her
     s = S(GW2, GH2); R = GLM

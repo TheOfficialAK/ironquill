@@ -135,6 +135,11 @@ def skel_body():
     # the near arm: humerus, elbow, forearm, a bony hand
     limb(s, 18.5, 15, 19.3, 19, .6, B); blob(s, 19.3, 19.6, .9, .9, B); limb(s, 19.3, 20, 19.5, 23, .55, B)
     dots(s, [(19, 24), (20, 24), (19, 25)], B[1]); s.p(20, 25, B[2])
+    # south_01 (iq-m5-353): a ragged leather kilt on a belt, a brass buckle, and a rusted pauldron on the near shoulder
+    band(s, [(x, y) for y in (24, 25, 26) for x in range(11, 18) if not (y == 26 and x in (11, 13, 16))], RAG)
+    for x in range(11, 18): s.p(x, 23, '#5a3a26' if x != 14 else BRS[1])
+    s.p(12, 27, RAG[2]); s.p(15, 27, RAG[3]); s.p(17, 27, RAG[2])
+    poly(s, [(16.6, 13.2), (20.2, 13.4), (20.8, 16.2), (17.2, 16.4)], RST); s.p(18, 14, RST[0]); s.p(20, 16, RST[3])
     return s
 def ghoul_body():
     s = S(MW, MH); G = GHL
@@ -148,7 +153,9 @@ def ghoul_body():
     for y in (15, 17): s.p(11, y, G[0])                                                                # the spine's knobs on the hump
     band(s, [(x, y) for y in (22, 23, 24) for x in range(11, 18) if not (y == 24 and x in (11, 17))], RAG)
     s.p(13, 25, RAG[2]); s.p(16, 25, RAG[3]); s.p(14, 24, RAG[0])                                     # a rag at the loins, torn
+    leg(s, (12.5, 24), (11, 28.5), (12, 31), RAG, 1, 1.05); s.p(11, 29, GHL[2])                       # south_01 (iq-m5-353): torn brown trousers, a hole at the far knee
     leg(s, (16, 24), (18, 28.5), (16.5, 33), G, 0, 1.0); dots(s, [(16, 34), (17, 34), (18, 34), (19, 34)], G[2])
+    leg(s, (16, 24), (18, 28.5), (16.8, 31), RAG, 0, 1.05); s.p(18, 28, GHL[1]); s.p(16, 31, RAG[3]); s.p(18, 31, RAG[3])      # its trousers, ragged at the shin
     limb(s, 18.5, 15, 20, 20, .8, G); limb(s, 20, 20, 20, 25, .7, G)                                    # the near arm, long
     for (x, y) in ((19, 26), (20, 26), (21, 26), (21, 25)): s.p(x, y, BN[1])
     return s
@@ -164,6 +171,7 @@ def robe_body(R, trim):
     dots(s, [(11, 35), (12, 35)], '#2c2228'); dots(s, [(17, 35), (18, 35)], '#3a2c30')                  # boots under the hem
     poly(s, [(10, 13.5), (18.5, 13.5), (19.2, 16.5), (14, 18), (9.4, 16.5)], R, -1)                   # a mantle over the shoulders
     for y in range(17, 30): s.p(14, y, trim[1] if y % 3 else trim[0]); s.p(15, y, trim[2])             # the stole down the front
+    for (x, y, c) in ((14, 16, 1), (15, 16, 2), (14, 17, 2), (15, 17, 2), (13, 16, 2), (16, 17, 3), (14, 15, 1), (15, 18, 3), (12, 17, 2), (17, 16, 2)): s.p(x, y, GLD[c])      # south_02 (iq-m5-353): the cult's sun on the chest, its rays
     band(s, [(x, 21) for x in range(10, 19)], HMP); s.p(14, 22, HMP[1]); s.p(14, 23, HMP[2]); s.p(15, 24, HMP[2]); s.p(14, 25, HMP[3])   # the rope belt, its end hanging
     poly(s, [(17.5, 14), (19.5, 14), (21, 22.5), (18.5, 23.5)], R, 0)                                  # the near sleeve, wide at the cuff
     band(s, [(x, 23) for x in range(18, 22)], R, 1)
@@ -295,9 +303,10 @@ def hood(R, kind='hood'):
     poly(s, [(10, 13.5), (10.4, 8), (12, 4.5), (11.4, 2.8), (15.5, 4.2), (18, 6.5), (19, 10.5), (18.5, 13.5)], R)   # the cowl, its peak fallen back
     poly(s, [(15, 7.4), (18.5, 7.8), (18.6, 12.4), (15.6, 12.6)], ['#3a2a30', '#2a1e26', '#1e1620', '#1e1620'], 0)   # the face in the cowl's shadow
     s.line(15, 7, 18, 7, R[1]); s.p(14, 9, R[2]); s.p(14, 10, R[2])                                   # its rim
-    if kind == 'mask':                                                                                # a gold ritual mask
-        poly(s, [(15.5, 7.6), (18.6, 8), (18.4, 12), (16.4, 12.6), (15.6, 11)], GLD, 0, (.35, .75))
-        s.p(16, 9, DARK); s.p(18, 9, DARK); s.line(16, 11, 18, 11, GLD[3]); s.p(17, 10, GLD[2])
+    if kind == 'mask':                                                                                # south_02 (iq-m5-353): a black iron mask, an eye slit, its rivets
+        poly(s, [(15.2, 7.2), (18.8, 7.6), (18.8, 12.2), (16.2, 12.8), (15.2, 11)], IRN, 0, (.35, .75))
+        s.line(16, 9, 18, 9, DARK); lit(s, 17, 9, '#ff6a3a'); s.line(16, 11, 18, 11, IRN[3]); s.p(16, 12, IRN[3])
+        for (x, y) in ((15, 8), (18, 8), (15, 11)): s.p(x, y, IRN[0])
     else:
         lit(s, 16, 9, '#ff6a3a'); lit(s, 18, 9, '#ff6a3a'); s.p(17, 11, '#4a3438')                   # two embers for eyes; the line of a mouth
     if kind == 'horns':                                                                               # horns through the cowl
@@ -670,6 +679,7 @@ def lich():
     poly(s, [(11, 12), (25, 12), (27.5, 30), (29, 42.6), (6.5, 42.6), (8.5, 30)], RVI, 0, (.3, .68))   # the robe, to the floor
     hem(s, 6, 29, 42, RVI)
     for (x0, x1) in ((11, 9), (14, 13), (22, 23), (25, 27)): s.line(x0, 26, x1, 41, RVI[2])           # its folds
+    for x in range(7, 29, 3): s.p(x, 42, None); s.p(x + 1, 41, GLD[2] if x % 2 else RVI[3])              # the hem torn, a thread of gold (south_01)
     poly(s, [(15.5, 13), (21, 13), (20.5, 26), (17.5, 28), (15, 26)], VOID)                             # the robe open at the front
     ribs(s, 16, 20, 14, 23); s.line(17, 24, 17, 27, BN[2])                                               # a ribcage, the spine below it
     for (x, y) in ((12, 26), (14, 27), (16, 28), (19, 28), (21, 27), (23, 26)): blob(s, x, y, 1.1, 1.0, BN)   # a girdle of small skulls
@@ -680,8 +690,9 @@ def lich():
     poly(s, [(19, 7.6), (23, 8.4), (22.6, 11.6), (19, 11.6)], BN, 0)
     s.p(20, 7, DARK); s.p(21, 7, DARK); s.p(20, 8, DARK); lit(s, 21, 7, '#e8c8ff'); lit(s, 20, 8, '#b07aff')
     s.p(22, 9, DARK); dots(s, [(19, 11), (20, 11), (21, 11), (22, 11)], BN[0]); s.line(18, 12, 22, 12, BN[2])
-    poly(s, [(16, 5), (12.5, 3.5), (10, .4), (11.4, .2), (13.8, 2.4), (17, 3.6)], HRN, 1); poly(s, [(20, 4.4), (23, 2.6), (25.4, .2), (26.2, 1), (24.4, 3.6), (21.4, 5.6)], HRN)
-    for x in (16, 18, 20): s.p(x, 3, BN[0]); s.p(x, 2, BN[1])                                          # a crown of bone
+    band(s, [(x, y) for x in range(14, 23) for y in (3, 4)], GLD)                                       # south_01 (iq-m5-353): a gold crown of spikes, red stones in it
+    for x in (14, 16, 18, 20, 22): s.p(x, 2, GLD[1]); s.p(x, 1, GLD[0] if x == 18 else GLD[1])
+    s.p(18, 0, GLD[0]); lit(s, 16, 4, '#e84a4a'); lit(s, 20, 4, '#e84a4a')
     poly(s, [(23, 13), (26, 13), (29.4, 21.5), (27.4, 23)], RVI)                                        # the near arm, raised to the staff
     dots(s, [(28, 22), (29, 22), (29, 21), (28, 23)], BN[1])
     limb(s, 29.5, 43, 29.5, 7, .6, WD, 1)                                                                # the staff

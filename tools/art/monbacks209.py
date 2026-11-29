@@ -553,7 +553,7 @@ def _M209():
         s.p(17, 12, IRN[2]); s.p(19, 12, IRN[2])
         for (x, y) in ((17, 16), (18, 18), (17, 20), (18, 22)): s.p(x, y, STM[1]); s.no.discard((x, y))   # the seam's lightning fainter at its back
     def g_troll(s):
-        R = TRL
+        R = TRS
         headback(s, cover_=R, rows=(3, 14), face=(20, 6), cols=(14, 28), kill=lambda x, y, c: c == DARK or (x, y) in s.no or (rampOf(c) and rampOf(c)[0] == BN),
                  extra=lambda s, Rh, M: on(s, M, [(16, 5), (17, 4), (18, 4), (19, 5), (15, 6), (18, 6), (20, 6)], '#d8d8d0'))   # thin white hair on the back of the head
         T = zone([(7, 12), (27, 12), (29, 21), (26, 33), (10, 33), (6.6, 21)])
@@ -563,18 +563,15 @@ def _M209():
         for (x, y) in ((11, 19), (22, 24), (14, 27), (23, 16)): s.p(x, y, R[2])
         for (x, y) in ((9, 13), (13, 12), (20, 13), (24, 20), (12, 25)): s.p(x, y, MSS[(x + y) % 3])
         lighter(s, chain((9, 15, 4, 26, 2.0), (4, 26, 4.6, 35, 1.7), (13, 32, 11, 37, 2.2), (11, 37, 12, 42.4, 1.8))); darker(s, chain((26, 14, 30, 22, 1.8), (30, 22, 29, 27, 1.5), (22, 32, 24, 37, 2.2), (24, 37, 23, 42.4, 1.8)))
-    def g_jarl(s):
-        R = GSK
-        headback(s, cover_=WHITEH, keep=[FURB], rows=(1, 16), face=(19, 6), cols=(13, 25), kill=lambda x, y, c: (x, y) in s.no,
-                 extra=lambda s, Rh, M: (strands(s, M, Rh, (16, 18, 20, 22), 7, 15), on(s, M, [(17, 14), (17, 15), (21, 14), (21, 15)], FRS[2])))   # the white braids down his back
-        poly(s, [(14, 4.6), (16, 3), (20, 2.6), (23, 4.4), (22, 6), (15, 6.4)], FURB, 0)                    # the bear's head worn as a cap, from behind
-        H = zone([(8, 11.4), (26, 11.4), (25.6, 20), (22, 24), (18.6, 22.4), (14, 24.4), (9, 20)])
-        band(s, H, FURB, 0)
-        for (x, y) in H:
-            if (x + y*2) % 3 == 0: s.p(x, y, FURB[2] if y > 14 else FURB[0])
-        for (x, y) in ((10, 25), (11, 26), (25, 24), (24, 25)): s.p(x, y, FURB[2])                          # the hide's paws hanging
-        repaint(s, [p for p in zone([(8.6, 12), (26.4, 12), (27, 20), (25, 31.6), (11, 31.6), (8.4, 20)]) if 24 <= p[1] <= 28], zone([(8.6, 12), (26.4, 12), (27, 20), (25, 31.6), (11, 31.6), (8.4, 20)]), R, 0, (.3, .66))
-        for (x, y) in ((13, 26), (22, 27)): s.p(x, y, '#5a7ab0')
+    def g_jarl(s):                                                                                          # south_08 (iq-m5-353): blue skin, a white fur mantle, the axe's haft
+        R = JRB
+        headback(s, cover_=WFR, keep=[IRN, WD], rows=(1, 16), face=(19, 6), cols=(13, 25), kill=lambda x, y, c: (x, y) in s.no,
+                 extra=lambda s, Rh, M: strands(s, M, Rh, (16, 18, 20, 22), 7, 15))                          # long white hair down his back
+        H = zone([(6, 11), (28, 11), (28.6, 22), (24, 25), (18, 23.6), (12, 25), (6.4, 22)])
+        band(s, H, WFR, 0)                                                                                    # the mantle over his back, its hem ragged
+        for x in range(8, 28, 3): s.line(x, 15, x, 20 + (x % 2), WFR[2])                                    # the fur's long locks
+        for x in range(7, 28, 2): s.p(x, 12, WFR[0])
+        repaint(s, [p for p in zone([(8.6, 12), (26.4, 12), (27, 20), (25, 31.6), (11, 31.6), (8.4, 20)]) if 25 <= p[1] <= 28], zone([(8.6, 12), (26.4, 12), (27, 20), (25, 31.6), (11, 31.6), (8.4, 20)]), R, 0, (.3, .66))
         lighter(s, chain((9, 15, 6, 24, 1.6), (6, 24, 6.6, 31, 1.4), (13.6, 31, 12.6, 36.6, 1.9))); darker(s, chain((21.6, 31, 22.6, 36.6, 1.9)))
     def g_seer(s):
         R = GLM
