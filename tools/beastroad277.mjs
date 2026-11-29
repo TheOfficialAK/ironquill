@@ -30,6 +30,7 @@ export function playGuild(k, DAYS, o){
   o = o || {}; const g = newGuild(); g.realm.seed = (o.seed || 4100) + k*7919; const know = {};
   if (o.rank){ g.realm.rank = o.rank; g.realm.renown = RANKS[rankIndex(o.rank)][1] + 100; g.rooms.maproom = 3; chart(g); }
   if (o.level) for (const [n, h] of Object.entries(g.heroes)){ h.lv = o.level; h.gear = starterKit(rng(k*31 + n.length), h.cls, o.level); }
+  if (o.setup) o.setup(g);      // (a caller's own guild: tools/graid298.mjs squads, iq-m5-353)
   const out = {g, breaks: [], hunts: [], cards: 0, maxLive: 0, log: [], renown: [], track: [], heroes0: Object.keys(g.heroes).length};
   const advance = secs => {
     tickHall(g, secs, awayNames(g));

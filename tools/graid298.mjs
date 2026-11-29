@@ -6,16 +6,21 @@ import { playGuild } from './beastroad277.mjs';
 import { fixGraid, raidDungeons, proposeGraid, launchGraid, graidWhy, graidFaults } from '../src/sim/guildraid.js';
 import { GRAID_API } from '../src/sim/guildraid.js';
 import { dayNo } from '../src/sim/realm.js';
+import { starterKit } from '../src/sim/items.js';
+import { rng } from '../src/sim/rng.js';
 
 export function playGraid(k, days, o){
   o = o || {}; const seen = {sent: 0, why: {}, faults: [], meets: 0};
   const hook = g => {
     const G = fixGraid(g), BH = g.realm.beasts; if ((g.clock / 75 | 0) % 24 !== 9 || G.plan || (BH && (BH.hunt || BH.ask || BH.pending))) return;      // (never over a beast's hunt the Steward has taken up)
     for (const D of raidDungeons(GRAID_API)){ const w = graidWhy(g, GRAID_API, D.site); if (w){ seen.why[w.split(':')[0]] = (seen.why[w.split(':')[0]] || 0) + 1; continue; }
-      const P = proposeGraid(g, GRAID_API, D.site); const e = launchGraid(g, GRAID_API, P); if (!e){ seen.sent++; break; } seen.why[e] = (seen.why[e] || 0) + 1; }
+      const P = proposeGraid(g, GRAID_API, D.site); if (o.squads && P){ const own = P.choices.filter(c => c.own); if (own.length){ seen.offered = (seen.offered || 0) + 1; P.parties = [own[0], ...P.choices.filter(c => c !== own[0])].slice(0, 2); } }      /* (a squad of ours in a wing, iq-m5-353) */
+      const e = launchGraid(g, GRAID_API, P); if (!e){ seen.sent++; break; } seen.why[e] = (seen.why[e] || 0) + 1; }
     for (const f of graidFaults(g, GRAID_API)) seen.faults.push(`day ${dayNo(g)}: ${f}`);
   };
-  const out = playGuild(k, days, Object.assign({rank: o.rank || 'B', level: o.level || 50, hook}, o.seed ? {seed: o.seed} : {}));
+  const setup = o.squads ? g => { const cls = ['knight', 'cleric', 'ranger', 'mage', 'paladin', 'cleric', 'rogue', 'warlock'], nm = ['Aldo', 'Berin', 'Cass', 'Doran', 'Elsie', 'Fenn', 'Garret', 'Hale'];      /* eight more heroes, so squads form (iq-m5-353) */
+      g.rooms.barracks = Math.max(g.rooms.barracks || 0, 3); cls.forEach((c, i) => { g.heroes[nm[i]] = {cls: c, lv: o.level || 50, xp: 0, perks: [], duty: 'party', mood: .5, traits: [], gear: starterKit(rng(i + 7), c, o.level || 50), joined: 0}; }); } : null;
+  const out = playGuild(k, days, Object.assign({rank: o.rank || 'B', level: o.level || 50, hook}, o.seed ? {seed: o.seed} : {}, setup ? {setup} : {}));
   out.seen = seen; out.G = fixGraid(out.g); return out;
 }
 if (import.meta.url === `file://${process.argv[1]}`){

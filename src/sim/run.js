@@ -305,7 +305,7 @@ export function newRun(opts){
   // the parties beside the Company (iq-m5-330b, sim/parties.js): a joint run's or a guild raid's, real heroes on the same floors
   if (opts.allies && opts.allies.length){ const ar = rng(hashSeed(seed, 'allies')), used = new Set(run.heroes.map(h => h.name));
     for (const A of opts.allies.slice(0, PT.most)) (A.heroes || []).forEach((p, i) => { let nm = p.name; while (used.has(nm)) nm += '\u2019'; used.add(nm);
-      const h = buildHero(run, opts, Object.assign({}, p, {name: nm}), ar); h.ally = A.id; h.guild = A.name; h.allyCols = A.cols || null;
+      const h = buildHero(run, opts, Object.assign({}, p, {name: nm}), ar); h.ally = A.id; h.guild = A.name; h.allyCols = A.cols || null; if (p.sq != null) h.sq = p.sq;      /* (one of the guild's own squads in a wing, iq-m5-353) */
       if (i === 0){ h.nameTag = true; h.tag = A.name; h.tagCol = tagColOf(A.cols); } run.heroes.push(h); });
     run.allies = opts.allies.slice(0, PT.most).map(A => ({id: A.id, name: A.name, n: (A.heroes || []).length, joint: !!A.joint})); }
   run.graid = opts.graid || null; run.crowd = opts.crowd != null ? opts.crowd : run.allies ? crowdOf(run.heroes.length) : 0;      /* (the floors laid for the head count, sim/dungeon.js, iq-m5-330b) */
@@ -3730,7 +3730,7 @@ function finish(run){
     gems: (run.gems || []).slice(), gemsBack: (run.gemsBack || []).slice(), puzzles: (run.pzMet || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack, backedOut: !!run.backedOut, stairBack: !!run.stairBack, boss: run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? {site: run.bosses.final.site, slain: run.state === 'won'} : null,
     monsters: run.roster ? {roster: run.roster.list.map(monKey), seen: [...run.mon.seen], slain: run.mon.slain.slice(), champion: run.mon.champion ? Object.assign({}, run.mon.champion, {downed: run.mon.champion.downed.slice()}) : null} : null,
     quest: run.quest ? questResult(run) : undefined, meet: run.meet ? meetResult(run) : undefined, ladder: ladderResult(run), nights: run.nights ? Object.assign({}, run.nights) : undefined,
-    stats: Object.assign({}, run.stats), grow: Object.fromEntries(ours(run.heroes).map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(ours(run.heroes).map(h => [h.name, Math.round(h.mood*100)/100])), bonds: run.allies ? Object.fromEntries(Object.entries(bonds).filter(([k]) => k.split('|').every(n => !run.heroes.some(h => h.ally != null && h.name === n)))) : bonds, memory: mem.slice(0, 4), stress: stressResult(run), mechs: mechResult(run)};
+    stats: Object.assign({}, run.stats), grow: Object.fromEntries(ours(run.heroes).map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), squadGrow: run.heroes.some(h => h.sq != null) ? Object.fromEntries(run.heroes.filter(h => h.sq != null).map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: (h.perks || []).slice(), down: !!h.downed}])) : undefined, moods: Object.fromEntries(ours(run.heroes).map(h => [h.name, Math.round(h.mood*100)/100])), bonds: run.allies ? Object.fromEntries(Object.entries(bonds).filter(([k]) => k.split('|').every(n => !run.heroes.some(h => h.ally != null && h.name === n)))) : bonds, memory: mem.slice(0, 4), stress: stressResult(run), mechs: mechResult(run)};
   run.events.push({type: 'end', result: run.result});
 }
 

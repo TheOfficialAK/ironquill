@@ -649,7 +649,10 @@ export class Hud {
     // QUESTS under the card (iq-m5-289, the user, 14 Nov: "quests tab should be more easily seen and found"): the whole quest
     // book one tap from the dungeon too, as from the Company's card everywhere else; its dot while a quest is offered
     const qy = y0 + 8 + cardH + 5, QH = 26;      /* (room for a thumb's tap above the loot toast, iq-m5-215) */
-    { const c0 = chip(this, g, 4, qy, 'QUESTS', () => this.open({k: 'quests'})); this.withTip('quests'); this.tallLast(); this.dotIf(g, 'company', 'QUESTS', 4 + c0, qy); }
+    { const c0 = chip(this, g, 4, qy, 'QUESTS', () => this.open({k: 'quests'})); this.withTip('quests'); this.tallLast(); this.dotIf(g, 'company', 'QUESTS', 4 + c0, qy);
+      if ((run.allies || []).length){ const A = run.allies, i = A.findIndex(a => a.id === this.watchWing), cur = i >= 0 ? A[i] : null;      /* WATCH a party beside the Company: the camera follows it, then the next, then back to all (iq-m5-353, GR_HOOKS.watchWing) */
+        const lab = cur ? `WATCHING ${cur.name.replace(/^The /, '').toUpperCase()}` : 'WATCH A PARTY';
+        if (textWidth(lab) + 30 + c0 < cw){ chip(this, g, 4 + c0 + 6, qy, lab, () => { this.watchWing = i + 1 < A.length ? A[i + 1].id : null; }); this.withTip('watchWing'); this.tallLast(); } } }
     this.headerB = y0 + 8 + Math.max(cardH + QH, 106);
     if (run.epic){ const eh = epicLine(this, g, 4, this.headerB + 2, W - 8); this.headerB += eh + 2; }      // an epic's stage and its budgets (iq-m5-187)
     const cy = y0 + 8 + cardH + 6 + QH, ch = 0;

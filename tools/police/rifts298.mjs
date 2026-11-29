@@ -83,6 +83,11 @@ export async function graid(o){
     for (const f of R.seen.faults.slice(0, 3)) err(f); if (Object.keys(R.g.heroes).length < R.heroes0) err('Heroes were lost in guild raids.');
     const by = {}; for (const r of G.log){ if (by[r.site] != null && r.day - by[r.site] < GR.GR.week) err(`${r.name} was raided twice inside a week.`); by[r.site] = r.day; if (r.shut && r.won) err(`${r.name} was won with its heart shut.`); } }
   if (!done) err('In weeks of play no guild raid was ever fought.');
+  { const R = P.playGraid(0, o && o.quick ? 22 : 30, {rank: 'B', level: 50, squads: true}), L = R.G.log.filter(r => r.with.some(w => w.squad != null));      /* the guild's own squads in a wing (iq-m5-353, GR_HOOKS.squads) */
+    if (R.breaks.length) err(`Guild raids with a squad of ours in a wing broke continuity ${R.breaks.length} times.`, 'src/sim/continuity.js');
+    if (!L.length) err('In weeks of play with squads at home no squad of the guild ever took a wing.');
+    else if (!L.some(r => r.ours)) err('A squad of the guild took a wing but none of its heroes went in or grew.');
+    for (const f of R.seen.faults.slice(0, 3)) err(f); }
   return out; }
 
 /* enemies that adapt (M6.5, a1 A, a2 A): the pace, the counters, a step one slot of five, the tips and page; a guild played

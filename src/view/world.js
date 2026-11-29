@@ -745,7 +745,7 @@ export class WorldView {
     const d = run.d, W = this.w, H = this.h;
     const lerp = (e, k) => e['p' + k] + (e[k] - e['p' + k]) * alpha;
     // camera follows the standing party, eased
-    const st = run.heroes.filter(h => h.alive && !h.downed); const pool = st.length ? st : run.heroes;
+    const st0 = run.heroes.filter(h => h.alive && !h.downed), stW = this.wing != null ? st0.filter(h => h.ally === this.wing) : [], st = stW.length ? stW : st0; const pool = st.length ? st : run.heroes;      /* (a party beside the Company followed, iq-m5-353) */
     let cx = 0, cy = 0; for (const h of pool){ cx += lerp(h, 'x'); cy += lerp(h, 'y'); } cx /= pool.length; cy /= pool.length;
     if (run.cam){ cx = run.cam[0]; cy = run.cam[1]; }                         // the hall: a camera you move yourself
     const [tx, ty] = this.iso(cx, cy);
