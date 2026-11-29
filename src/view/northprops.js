@@ -214,6 +214,12 @@ export function northProps(MODELS, MAT, P){
       for (let i = 0; i < 6; i++){ const x = .35 + i*.25, m = goods[i % 3]; s.push(k === 3 ? cone(x, .74, .06, .01, 10.5, 15, m) : ell(x, .75, 12, .11, .13, 1.8, m)); }
       if (k === 0) s.push(obox([1, .2, 18], [1, 0, 0], [0, 0, 1], [0, 1, 0], 12, 7, .3, 'whitefur', {noLine: true}));      // a pelt hung across the back
       if (k === 1) for (let i = 0; i < 6; i++) s.push(ell(.4 + i*.24, .2, 20, .05, .04, 4, 'fish', {noLine: true}));
+      /* after x_props_nature (iq-m5-353): a stag's skull and antlers on the front post, the trader's horn lantern on the
+         other, a corded crate and a bundle of hides at the trestle's end */
+      s.push(ell(1.85, .85, 23.4, .07, .08, 1.6, 'bone'), ell(1.85, .93, 22.6, .04, .05, 1, 'bone'));      // the skull, its muzzle to the street
+      for (const sd of [-1, 1]){ s.push(rod([1.85, .85 + sd*.05, 24.4], [1.85, .85 + sd*.22, 28], .5, 'bone'), rod([1.85, .85 + sd*.22, 28], [1.85, .85 + sd*.3, 31], .4, 'bone'), rod([1.85, .85 + sd*.16, 26.6], [1.85, .85 + sd*.26, 27.6], .35, 'bone')); }      // its antlers, tined
+      s.push(rod([.15, .85, 21], [.15, .97, 21], .3, 'iron'), box(.11, .94, 16.6, .21, 1.02, 20, 'bone'), box(.12, .95, 17.2, .2, 1.01, 19.4, 'lampglass', {noLine: true}));      // the horn lantern
+      s.push(box(-.18, .55, 0, .12, .92, 4.6, 'wood'), box(-.19, .54, 2, .13, .93, 2.6, 'rope', {noLine: true}), ell(2.06, .7, 1.4, .12, .2, 1.4, k === 0 ? 'chestnut' : 'hide'));
       return {w: 2, h: 1, solids: s}; },
     stavecross: (v) => { const s = [];
       s.push(box(.42, .42, 0, .58, .58, 30, 'tarwood'), gable(.26, .26, .74, .74, 30, 36, 'x', 'shingle'));
