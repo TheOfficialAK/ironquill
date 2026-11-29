@@ -232,6 +232,6 @@ export const NORTH_PROPS = {
   vehicle: {sledge: [2, 1, 4]}, building: {lavvu: [2, 2, 4]}};
 export const NORTH_SCALE = {whalearch: {h: [1.36, 2.4]}, whaleribs: {h: [0.42, 1]}, tryworks: {h: [0.94, 1.6]}, flensedeck: {h: [0.77, 1.4]}, fishrack: {h: [0.85, 1.4]}, upboat: {h: [0.42, .9]},
   runestone: {h: [1.02, 2]}, hornstand: {h: [0.3, .6]}, sledge: {h: [0.26, .6]}, furbale: {h: [0.42, .8]}, lavvu: {h: [1.53, 2.4]}, snowwall: {h: [0.51, .9]}, icecarve: {h: [0.94, 1.6]},
-  loghive: {h: [0.51, .9]}, logpile: {h: [0.51, .9]}, glassoven: {h: [1.02, 1.6]}, starshard: {h: [0.42, 1.1]}, starstone: {h: [0.85, 1.4]}, claimstake: {h: [0.68, 1.1]}, sluicebox: {h: [0.3, .55]},
+  loghive: {h: [0.51, 1.1]}, logpile: {h: [0.51, .9]}, glassoven: {h: [1.02, 1.6]}, starshard: {h: [0.42, 1.1]}, starstone: {h: [0.85, 1.4]}, claimstake: {h: [0.68, 1.1]}, sluicebox: {h: [0.3, .55]},
   oillamp: {h: [0.85, 1.3]}, firebasket: {h: [0.94, 1.4]}, eagleperch: {h: [1.27, 1.9]}, hesje: {h: [0.68, 1.1]}, turfstack: {h: [0.38, .65]}, longfire: {h: [0.21, .55]}, icepole: {h: [0.94, 1.4]},
   mootpole: {h: [1.44, 2.2]}, armillary: {h: [1.1, 1.7]}, hidestall: {h: [0.94, 1.4]}, stavecross: {h: [1.1, 1.6]}};

@@ -165,6 +165,19 @@ export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'la
   loftbed: 'slept in up on the loft, its sleeper climbing the ladder at bedtime (iq-m5-336a)',   kingbed: 'slept in by Alastair and Jasmine (iq-m5-321)', childbed: 'slept in by Jovane',   cot: 'lain in (the 3D cot)', bedroll: 'slept in (the 3D bedroll)', couch: 'lain on for a massage', f_massage: 'lain on for a massage', litter: 'the wounded carried and laid on it', leanto: 'slept under, two bedrolls beneath it'};
 /* drawn things only to look at (nobody would use them; the reasons said) */
 export const EXEMPT = {
+  // the north's own pieces (M6.7, iq-m5-352): set out in their towns and worked only in their set pieces (view/townstage4.js), else looked at
+  whalearch: 'the whale\'s jawbones over the way: walked under, looked up at', whaleribs: 'a whale\'s ribs on the shingle: looked at, the gulls\' perch',
+  tryworks: 'the tryworks\' cold pots between boilings: tended only in the whaling season', flensedeck: 'the flensing deck between whales: walked on, its knives hung up',
+  fishrack: 'the drying rack of split fish: left to the wind, looked at', upboat: 'a boat turned keel up for the winter: sheltered under, looked at',
+  runestone: 'a carved stone: read, its paint renewed only in the stone-raising', hornstand: 'the great horn on its trestles: blown only at the horn-watch',
+  furbale: 'bales of pelts: looked at, opened only at the fur trade', snowwall: 'a wall of cut snow against the wind: stood behind',
+  icecarve: 'an ice carving: looked at', loghive: 'a log hive up in the tree: climbed to only at the honey hunt', logpile: 'logs stacked for the raft-wrights: taken from only at the log run',
+  glassoven: 'the star-glass oven: worked only at the glass-blowing', starshard: 'a shard of the fallen star: looked at', starstone: 'the fallen star\'s stone: looked at, never touched',
+  claimstake: 'a staked claim: read', sluicebox: 'the sluice box: worked only in the star-run', oillamp: 'a whale-oil lamp: burns by itself, filled at dusk off-screen',
+  firebasket: 'a fire basket on its pole: burns by itself, looked at', eagleperch: 'the eagles\' perch: sat on by the birds', hesje: 'the hay-drying rack: hung in the hay month, else bare',
+  turfstack: 'a stack of cut turf: looked at, taken from off-screen', longfire: 'the long fire: warmed at in its set pieces, else looked at', icepole: 'a pole marking the ice road: looked at from the road',
+  mootpole: 'the moot\'s pole: stood round at the moot', armillary: 'the star-readers\' rings: turned only at the star-chart', hidestall: 'a hide-roofed booth: its trader at it only at the frost fair and the amber sort',
+  stavecross: 'a carved stave cross: prayed before, looked at', sledge: 'a sledge drawn up: loaded and driven off-screen, or in the sled trial',
   // the trophy hall's pieces (iq-m5-337b): looked at, never worked at (the trophy hall's sweeping and dusting is the room's own)
   trophyboard: 'a mounted head on its board: looked at, high on the wall', trophyroundel: 'a lesser head on its roundel: looked at, on the wall', trophyplaque: 'a named monster\'s plaque: read on the wall',
   trophygreat: 'a great beast\'s head on its escutcheon: looked up at', trophycase: 'a glass case of small finds: looked into, never opened but by the keeper', trophystand: 'a tiered stand of heads: looked at down the aisle',

@@ -58,6 +58,7 @@ export function placeStreets(pl){
   // the bank, one that ends in it stops at the bank; across the water it goes over a bridge (mapCrossings)
   if (pl.kind !== 'stilt') for (const st of streets){ const [x1, y1, x2, y2] = st.seg, L = Math.hypot(x2 - x1, y2 - y1) || 1, P = f => [x1 + (x2 - x1)*f, y1 + (y2 - y1)*f], wet = f => { const q = waterAt(...P(f)); return q && q.k === 'river'; };
     let a = 0, b = 1; while (a < 1 && wet(a)) a += .5/L; while (b > a && wet(b)) b -= .5/L;
+    if (cy < 0) for (let f = a; f < b; f += .5/L) if (wet(f)){ b = Math.max(a, f - .5/L); break; }      /* (a northern place's street stops at its river's bank: the road's own bridge or the riverboats take the way over, M6.7) */
     if (a > 0 || b < 1){ const A = P(Math.min(1, a + .5/L)), B = P(Math.max(0, b - .5/L)); st.seg = [r1(A[0]), r1(A[1]), r1(B[0]), r1(B[1]), st.seg[4]]; if (b - a < 4/L) st.gone = true; } }
   for (let i = streets.length - 1; i >= 0; i--) if (streets[i].gone) streets.splice(i, 1);
   if (R >= 80){ const n = 10; for (let i = 0; i < n; i++){ const a1 = i/n*Math.PI*2, a2 = (i + 1)/n*Math.PI*2, rr = R*.55; streets.push({seg: [cx + Math.cos(a1)*rr, cy + Math.sin(a1)*rr, cx + Math.cos(a2)*rr, cy + Math.sin(a2)*rr, sw - .5], big: !!MET, ring: true}); }

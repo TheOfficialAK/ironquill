@@ -21,16 +21,16 @@ def _N352():
             if not bk(): band(s, polyp([(17.6, 13), (19.4, 13), (19.6, 26.8), (17.8, 27.4)]), C)
             collar(T or FUR)(s)
         return f
-    def furcap(C):                                     # a round fur cap pulled down to the brows, ear flaps
+    def furcap(C, dy=0):                               # a round fur cap pulled down to the brows, ear flaps (dy: a child's sits lower, snug)
         def f(s):
-            band(s, polyp([(8.8, 7.4), (9.4, 3.8), (11.4, 2.6), (14.6, 2.6), (16.8, 3.8), (17.4, 7.4)]), C)
+            band(s, polyp([(8.8, 7.4), (9.4, 3.8 + dy), (11.4, 2.6 + dy), (14.6, 2.6 + dy), (16.8, 3.8 + dy), (17.4, 7.4)]), C)
             for x in range(9, 17, 2): s.p(x, 7, C[2])
             if not bk(): band(s, polyp([(8.6, 7), (10, 7), (10, 10.6), (8.8, 10.6)]), C)
         return f
-    def hood(C):                                       # a wool hood over the head and shoulders, fur round the face
+    def hood(C, dy=0):                                 # a wool hood over the head and shoulders, fur round the face (dy: a child's, snug)
         def f(s):
-            if bk(): band(s, polyp([(8.6, 13.4), (9, 6.4), (10.6, 3.6), (13.2, 2.8), (15.8, 3.8), (17.4, 6.4), (17.6, 13.4)]), C); return
-            band(s, polyp([(8.6, 13.4), (9, 6.6), (10.6, 3.8), (13.2, 3), (15.6, 4), (17.4, 6.4), (16.8, 7.2), (13.6, 6.8), (12.6, 7.8), (12.2, 11.6), (13.2, 13.4)]), C)
+            if bk(): band(s, polyp([(8.6, 13.4), (9, 6.4), (10.6, 3.6 + dy), (13.2, 2.8 + dy), (15.8, 3.8 + dy), (17.4, 6.4), (17.6, 13.4)]), C); return
+            band(s, polyp([(8.6, 13.4), (9, 6.6), (10.6, 3.8 + dy), (13.2, 3 + dy), (15.6, 4 + dy), (17.4, 6.4), (16.8, 7.2), (13.6, 6.8), (12.6, 7.8), (12.2, 11.6), (13.2, 13.4)]), C)
             for (x, y) in ((13, 6), (14, 6), (15, 6), (16, 6), (12, 7), (12, 8), (12, 9), (12, 10)): s.p(x, y, WFUR[1])
         return f
     def both(*fs):
@@ -49,8 +49,8 @@ def _N352():
      ('tf_n_woman_c', 'fair', 'f', 'tied', 'auburn', None, lambda s: dress(s, UND, R('#6a5a44')), ('coif', '#e8e0cc'), None, False, mantle(BRN, GFUR)),
      ('tf_n_woman_d', 'pale', 'fr', 'bun', 'white', None, lambda s: dress(s, LIC, None, NB), None, None, False, hood(NB)),
      ('tf_n_elder', 'pale', 'mo', 'long', 'white', 'full', lambda s: tunic(s, DRK, T2, 'wrist', 30, BLK), None, 'staff', False, mantle(GFUR, WFUR)),
-     ('tf_n_child_a', 'fair', 'y', 'crop', 'flaxen', None, lambda s: tunic(s, MAD, T2, 'wrist', 26, BLK), None, None, True, furcap(WFUR)),
-     ('tf_n_child_b', 'pale', 'y', 'braids', 'golden', None, lambda s: dress(s, NB), None, None, True, hood(UND)),
+     ('tf_n_child_a', 'fair', 'y', 'crop', 'flaxen', None, lambda s: tunic(s, MAD, T2, 'wrist', 26, BLK), None, None, True, furcap(WFUR, 2)),
+     ('tf_n_child_b', 'pale', 'y', 'braids', 'golden', None, lambda s: dress(s, NB), None, None, True, hood(UND, 2)),
      ('tf_n_guard', 'fair', 'mj', 'crop', 'brown', 'full', lambda s: tunic(s, R('#8c929e'), DRK, 'wrist', 28.4, BLK, R('#4a3a2a')), ('kettle', None), 'spear', False, mantle(DRK, FUR)),
      ('tf_n_fisher', 'tan', 'mj', 'curly', 'dark', 'stubble', lambda s: tunic(s, OIL, SEAL, 'wrist', 28.4, BLK), ('leather', '#5a5a3a'), None, False, collar(SEAL)),
      ('tf_n_trapper', 'fair', 'ml', 'long', 'brown', 'full', lambda s: tunic(s, HIDE, BRN, 'wrist', 29, BLK, R('#4a3a2a')), None, 'spear', False, both(mantle(FUR, WFUR), furcap(FUR))),
