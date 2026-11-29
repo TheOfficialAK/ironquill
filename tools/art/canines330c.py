@@ -181,7 +181,7 @@ def canine(w, h, ax, ay, k, look, o=None):
 def _hex(rgb): return '#%02x%02x%02x' % rgb
 
 # ------------------------------------------------------------------ the looks
-FUR = {'coat': ['#b0a08a', '#857462', '#5c4f46', '#3a3236'], 'under': ['#e2d6bc', '#bcae94', '#8c7e6c', '#5c5250'], 'saddle': ['#8c7c6a', '#645648', '#463c38', '#2e282c'], 'eye': '#ff6a3a'}
+FUR = {'coat': ['#929aa4', '#6a727e', '#4a505c', '#2e323c'], 'under': ['#c6cacc', '#9ca2aa', '#6e7482', '#46495a'], 'saddle': ['#5e6672', '#444a56', '#30343f', '#1e2129'], 'eye': '#ffc03a'}      # south_03 (iq-m5-353): a slate-grey wolf, darker down the back, amber-eyed
 GREY = {'coat': ['#c8c8c4', '#9a9c9c', '#6c6e76', '#44464e'], 'under': ['#eeeae0', '#c8c4b8', '#96928a', '#64626a'], 'saddle': ['#8e9294', '#62666e', '#42444e', '#2a2a34'], 'eye': '#9ae8ff', 'seed': 3}
 CRAG = {'coat': ['#e0e2e0', '#b0b4b6', '#7c828a', '#505664'], 'under': ['#f6f4ee', '#d6d4cc', '#a4a4a0', '#6c6e74'], 'saddle': ['#a6acb0', '#7a8088', '#545a66', '#363a48'], 'eye': '#f0e070', 'seed': 5}
 BONE = {'coat': ['#e8dcbc', '#b8aa88', '#807460', '#4e4652'], 'under': ['#e8dcbc', '#b8aa88', '#807460', '#4e4652'], 'eye': '#9ae8ff', 'seed': 7, 'fur': 0}

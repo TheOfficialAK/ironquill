@@ -651,13 +651,13 @@ def gc(): s = S(CW3, CH3); return s, Big(s, 1.9, CXX, CYY, CX3, CY3)
 def scars(z, segs, c='#9a5a52'):
     for (x0, y0, x1, y1) in segs: z.line(x0, y0, x1, y1, c)
 
-def gboar():                                                                                                     # the Tusked King: a boar the size of an ox, iron-grey with age, its tusks ringed in gold
+def gboar():                                                                                                     # the Tusked King: a boar the size of an ox, brown and scarred (south_03), its tusks ringed in gold
     s, z = gq()
     body = [(8, 15), (13, 10.4), (20, 9.4), (25, 12.5), (26, 19), (21, 21), (12, 20.6), (7.5, 18.5)]; head = [(23, 12), (27, 11.5), (31.5, 15), (33.4, 17), (33, 19.4), (28, 19.4), (24.5, 18.5)]
     bigquad(z, body, head, legset(23, 12, 19, 27, 1.15), BRL)
     for x in range(12, 25): z.thick(x, 10 - (x < 14) + (x > 20), x + .4, 8.4 - (x % 2)*.8, BRL[3] if x % 2 else BRL[1], .45)   # a mane of bristles standing up
     for x in (13, 16, 19, 22): z.line(x, 12, x - .5, 18, BRL[2])
-    scars(z, ((15, 13, 18, 16.6), (19, 12.6, 21, 15)))
+    scars(z, ((15, 13, 18, 16.6), (19, 12.6, 21, 15), (16.4, 12.4, 19.4, 16)), '#b03a34')
     z.dot(28, 14, DARK); z.dot(29, 14, RED_EYE, True); z.dot(33, 18, '#c8907c'); z.dot(33, 17, '#c8907c'); z.dot(34, 18, '#8a5a50')
     for (pts, k) in (([(29, 18.4), (31.8, 15.4), (33, 12.6), (32.6, 16.6), (30.4, 19.2)], 0), ([(27.6, 18.6), (29.6, 16), (30.4, 14), (30.2, 17), (28.6, 19.4)], 1)):   # two great tusks
         z.poly(pts, HRN, k)

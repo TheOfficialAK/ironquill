@@ -94,7 +94,7 @@ DMN = ['#e0644c', '#a8343a', '#6c2034', '#3c1426']         # demon hide
 DMK = ['#5c4048', '#3c2a34', '#281c26', '#18121a']         # demon black hide
 FUR = ['#a8967c', '#7c6a58', '#564840', '#36302e']         # a grave wolf's fur
 FURB = ['#8a6a4c', '#644a36', '#44322a', '#2a2024']        # a bear's fur
-BRL = ['#7a6458', '#584640', '#3c3030', '#262024']         # a boar's bristles
+BRL = ['#a0704a', '#744e34', '#4e3426', '#30201c']         # a boar's bristles, warm brown (south_03, iq-m5-353)
 CHT = ['#7a8a62', '#56644a', '#3a4636', '#242c26']         # chitin
 CHR = ['#c46c3c', '#8e4428', '#5c2c22', '#381c1c']         # a centipede's rust-red
 SLG = ['#d8d49c', '#aaa470', '#767452', '#4a4a3c']         # a slug
@@ -512,6 +512,7 @@ def boar():
     s.p(28, 14, DARK); lit(s, 29, 14, RED_EYE); dots(s, [(33, 18), (33, 17)], '#c8907c'); s.p(34, 18, '#8a5a50')   # eye, the snout's disc
     poly(s, [(29.5, 18.4), (31.6, 16.4), (32, 17.4), (30.4, 19)], HRN, 0)                              # a curved tusk
     s.line(6, 15, 5, 17, BRL[2]); s.p(4, 17, BRL[3])                                                    # a thin tail
+    for (x, y) in ((16, 13), (17, 14), (18, 15), (19, 13), (20, 14)): s.p(x, y, '#a83a34')               # old raking scars, red on its flank
     reg('mq_beast_boar', s, QX, QY)
 boar()
 def bear():
