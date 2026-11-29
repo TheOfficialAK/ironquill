@@ -16,13 +16,6 @@
    "why": "Hero stats move the dice, so this seeded contract now plays a fight where the paladin and the berserker, both holding the line (each giving way at a fifth), press the same foe: 0.13 tiles deep against 0.12 allowed for 0.65 s against 0.6, easing apart. The push is every fight's; not tuned for one edge case."
   },
   {
-   "check": "live:the fight plan: every calling, several parties",
-   "case": "/A guard stands between its hero and its master only 2[0-9]%/",
-   "owner": "work-m66 (iq-m5-300)",
-   "expires": "2026-12-12",
-   "why": "Just under the floor of a quarter (24.x%) once hero stats move the seeded fights' dice; the guard logic is unchanged."
-  },
-  {
    "check": "live:bodies take up space",
    "case": "/Sexton's Cellar \\(seed 4208\\): Frost howe-caller and Shadow cult invoker stood 0\\.1[0-9] tiles/",
    "owner": "main (fails on iq-m5-297, b4f945a)",

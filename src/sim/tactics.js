@@ -44,6 +44,8 @@ export const TAC = {
   doorHold: 8,               // seconds the holder keeps a passage before he presses on (no stand-off without end; 12 in build 2, shortened with the user's point 15, iq-m5-225: a hold must be short)
   /* the ground (iq-m5-171, build 2 of 4) */
   pullBack: 6,               // the most paces the line steps back into a passage for a pull (a few: never a retreat from the floor)
+  mouth: 3,                 // a holder still in the passage this near the doorway of the foes' room pulls them from its mouth (iq-m5-337d)
+  mouthBack: 1.8,            // the paces past the mouth the line stands for that pull (a pace or two into the passage)
   crowd: {Careful: [1.15, 2], Steady: [1.5, 2], Bold: [2, 3]},      // a pull or a passage held (2A) when the foes' weight clearly outweighs the party's (health × harm on each side: two great brutes count for more than three rats), or so many of their archers and casters stand beyond a few paces' reach; Careful (and the edict "Hold the doorways") at a small margin, Steady at a clear one, Bold only when badly outmatched (6A; the user, 8 Nov: "based on real world battle logic", iq-m5-175; heads in builds 1 and 2)
   far: 7,                    // a foe archer or caster this far from the line's holder, or behind one of its own blades, shoots from where the party cannot reach it in a few paces
   even: .3,                  // the bare reckoning of weight (health × harm a second) leaves out armour, healing, draughts and skills, which at level make a party some three times what the bare numbers say: a room weighing this much against the party is an even fight (set on the first plans of real contracts at Grades II to VII so that Steady uses a chokepoint about once in twenty to forty fights, as the user asked: the foes weighed .055 at the median, .3 to .38 at the 97th)
@@ -65,7 +67,7 @@ export const TAC = {
   bigCd: 15,                 // a skill this slow to come back is one of the big ones
   ahead: 1.6, aheadLow: .25, // seconds before a telegraphed blow lands that the healer tops up or wards the one under it, when it would leave them under this share
   call: {grade: 5, every: 11, first: 3, dur: 7, reach: 10},      // a master or lieutenant calls a target for its servants (4A: from Grade V), every so often, for a few seconds
-  guard: {grade: 3, n: 2, r: 6},      // from Grade III the blades nearest a master or lieutenant (in its own room, within so many paces) step into the way of the hero coming for it
+  guard: {grade: 3, n: 2, r: 6, at: 1.8},      // from Grade III the blades nearest a master or lieutenant (in its own room, within so many paces) step into the way of the hero coming for it; once that hero is this near it, at blows, there is no way left to stand in (iq-m5-337d)
   place: {grade: 3, n: 1},   // from Grade III so many of each summoning rise by the back line, on the side away from the tank
   allyHp: .3                 // a teamed party worn below this share of its strength drops out of the foes' reckoning
 };
@@ -190,14 +192,50 @@ function doorPlan(run, H, heroes, pool, E, T0, no, cx, cy){
   audit('ratio', run, ratio, T0);
   if (!(ratio >= rule[0] || archers >= rule[1])) return no_('small');
   const ids = pool.map(f => f.id);
-  if (cellRoom(run, H.x, H.y) < 0){ const l = Math.hypot(H.x - cx, H.y - cy) || 1;      // already in a passage: he holds it where he stands
+  // why a pull may not go (null: it may): never a hero drawn off alone (from him, or from the passage they step back
+  // into), never stepping back under foes already at blows, never into a passage not cleared behind
+  const pullNo = (P, room) => heroes.some(h => h.caged || h.leap || h.act || Math.hypot(h.x - H.x, h.y - H.y) > TAC.pullBack || Math.hypot(h.x - P.at[0], h.y - P.at[1]) > TAC.pullBack + 2) ? 'spread'
+    : pool.some(f => Math.hypot(f.x - H.x, f.y - H.y) < 2.6) ? 'close'
+    : run.foes.some(f => f.alive && f.kind !== 'cage' && !ids.includes(f.id) && Math.hypot(f.x - P.at[0], f.y - P.at[1]) < 7 && cellRoom(run, f.x, f.y) !== room) ? 'uncleared' : null;
+  const pull = (P, room) => ({no, kind: 'pull', at: P.at, mouth: P.mouth, dir: P.dir, room, by: H.id, t0: run.t, until: run.t + TAC.doorHold, standoff: run.t + TAC.standoff, foes: ids});
+  if (cellRoom(run, H.x, H.y) < 0){
+    // at the room's doorway (iq-m5-337d): the foes see the party as far as it sees them (iq-m5-200, iq-m5-327), so a fight
+    // in a room nearly always begins with the holder still in the passage at its mouth, and the pull from inside the room
+    // was planned about once in twenty passages: he shows himself at the mouth and steps back a pace or two into the
+    // passage, and the foes come through the doorway to him
+    const M = TAC.use.pull ? mouthAhead(run, H, pool) : null;
+    if (M && !pullNo(M, M.room)) return pull(M, M.room);
+    const l = Math.hypot(H.x - cx, H.y - cy) || 1;      // deeper in a passage: he holds it where he stands
     return {no, kind: 'hold', at: [H.x, H.y], mouth: null, dir: [(H.x - cx)/l, (H.y - cy)/l], room: null, by: H.id, t0: run.t, until: run.t + TAC.doorHold, standoff: run.t + TAC.standoff, foes: ids}; }
   if (!TAC.use.pull) return no_('off');
   const room = cellRoom(run, H.x, H.y), P = passageBehind(run, H, room); if (!P) return no_('nopassage');
-  if (heroes.some(h => h.caged || h.leap || h.act || Math.hypot(h.x - H.x, h.y - H.y) > TAC.pullBack || Math.hypot(h.x - P.at[0], h.y - P.at[1]) > TAC.pullBack + 2)) return no_('spread');      // never a hero drawn off alone (from him, or from the passage they step back into)
-  if (pool.some(f => Math.hypot(f.x - H.x, f.y - H.y) < 2.6)) return no_('close');      // already at blows: no stepping back under them
-  if (run.foes.some(f => f.alive && f.kind !== 'cage' && !ids.includes(f.id) && Math.hypot(f.x - P.at[0], f.y - P.at[1]) < 7 && cellRoom(run, f.x, f.y) !== room)) return no_('uncleared');      // the passage behind not cleared: no pull
-  return {no, kind: 'pull', at: P.at, mouth: P.mouth, dir: P.dir, room, by: H.id, t0: run.t, until: run.t + TAC.doorHold, standoff: run.t + TAC.standoff, foes: ids};
+  const why = pullNo(P, room); if (why) return no_(why);
+  return pull(P, room);
+}
+/* the doorway of the foes' room a holder still in the passage stands at (iq-m5-337d): the nearest cell of their room with
+   the passage beside it, within TAC.mouth paces and in his sight, and where the line stands for the pull, back along the
+   leader's trail until TAC.mouthBack paces from it, within TAC.pullBack walked (null: no doorway that near, or no way
+   back down the passage) */
+export function mouthAhead(run, H, pool){
+  const d = run.d, W = d.W, fr = pool.filter(f => cellRoom(run, f.x, f.y) >= 0).sort((a, b) => D(a, H) - D(b, H) || byId(a, b))[0]; if (!fr) return null;
+  const room = cellRoom(run, fr.x, fr.y), x0 = Math.floor(H.x), y0 = Math.floor(H.y), r = Math.ceil(TAC.mouth); let M = null, best = TAC.mouth + .01;
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ const x = x0 + dx, y = y0 + dy; if (x < 1 || y < 1 || x >= W - 1 || y >= d.H - 1) continue;
+    if (d.roomOf[y*W + x] !== room || !passable(d, x, y, run.gateOpen)) continue;
+    if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => d.roomOf[(y + b)*W + x + a] < 0 && passable(d, x + a, y + b, run.gateOpen))) continue;
+    const e = Math.hypot(x + .5 - H.x, y + .5 - H.y); if (e < best && los(d, H.x, H.y, x + .5, y + .5)){ best = e; M = [x + .5, y + .5]; } }
+  if (!M) return null;
+  let at = [H.x, H.y];
+  if (Math.hypot(H.x - M[0], H.y - M[1]) < TAC.mouthBack){
+    const T = run.trail || []; let i0 = -1, b0 = 1.6;
+    for (let i = T.length - 1; i >= 0 && i >= T.length - 60; i--){ const e = Math.hypot(T[i].x - H.x, T[i].y - H.y); if (e < b0){ b0 = e; i0 = i; } }
+    if (i0 < 0) return null;
+    let walked = b0, px = T[i0].x, py = T[i0].y, got = null;
+    for (let i = i0; i >= 0; i--){ const q = T[i]; walked += Math.hypot(q.x - px, q.y - py); px = q.x; py = q.y; if (walked > TAC.pullBack) return null;
+      if (cellRoom(run, q.x, q.y) >= 0 || !open(run, q.x, q.y) || !run.explored[Math.floor(q.y)*W + Math.floor(q.x)]) return null;
+      if (Math.hypot(q.x - M[0], q.y - M[1]) >= TAC.mouthBack){ got = [q.x, q.y]; break; } }
+    if (!got) return null; at = got; }
+  const l = Math.hypot(at[0] - M[0], at[1] - M[1]) || 1;
+  return {at, mouth: M, dir: [(at[0] - M[0])/l, (at[1] - M[1])/l], room};
 }
 /* the foes' weight against the party's (iq-m5-175, the user's "real world battle logic"): each side's standing health
    times the harm it deals a second (a Lanchester reckoning: what wears the other side down), so two great brutes outweigh
@@ -551,6 +589,9 @@ export function guardOf(run, f, cands){
   const kid = R.guards[f.id]; if (kid == null) return null; const K = run.foes.find(q => q.id === kid && q.alive); if (!K) return null;
   const T = cands.filter(h => !isRanged(h) && h.cls !== 'cleric' && D(h, K) < 4.5).sort((a, b) => (isTank(b) - isTank(a)) || D(a, K) - D(b, K) || byId(a, b))[0];
   if (!T) return null; const l = D(T, K) || 1, s = Math.min(.95, l*.5);
+  // the hero already at blows with its master (iq-m5-337d): the place between them is inside the two bodies, and the guard
+  // kept walking at it, pushed off round them for the rest of the fight; it turns on that hero where it can reach him
+  if (l < TAC.guard.at) return {h: T, at: null, K};
   return {h: T, at: [T.x + (K.x - T.x)/l*s, T.y + (K.y - T.y)/l*s], K};
 }
 /* a summoning placed with intent (from Grade III): one of each summoning rises by the back line, at the softest hero the
