@@ -67,7 +67,7 @@ export function feastHall(L, ctx){ const out = []; if (!FEAST_HALL.on) return ou
     const runner = d.decals.filter(q => q.type === 'd_runner' && inG(q.c, q.r)), mid = runner.length ? Math.min(...runner.map(q => q.c)) : G.x + Math.floor(G.w/2) - 1;
     const side = hearths, hy = side.length ? Math.floor(side[0].y) : null, SY = G.y + 2, HB = G.y + G.h;      /* (one hearth since 28 Nov: the second taken out of the view, view/hallrooms.js wallHearths) */
     // the long tables down either side of the nave, broken at the cross aisle between the hearths
-    let runs = runsOf(d, G, {aisle: hy, from: SY + (d.look ? 2 : 4), grow: 1, keep});      /* (ours: the walk below the high table kept clear, the user 29 Nov) */ if (cutsOff(d, G, runs)) runs = runsOf(d, G, {aisle: hy, keep});
+    let runs = runsOf(d, G, {aisle: hy, from: SY + (d.look ? 2 : 3), grow: 1, keep});      /* (ours: the walk below the high table kept clear, the user 29 Nov) */ if (cutsOff(d, G, runs)) runs = runsOf(d, G, {aisle: hy, keep});
     out.push(...layRuns(d, G, runs, c >= 3 ? 1 : 0, ctx));
     // the chandeliers hung over the boards' middles (iq-m5-320, the user: hung over the nave they read as standing on a
     // board's end): each moved from the nave to the middle of a long table, the south boards first so that, hung high,
