@@ -6697,3 +6697,45 @@ once drawn; `tools/police/phoenix337.mjs data` warns until then.
 - Left: the full tactics check rerun with both changes was running; Grade V wins 10/12 main vs 8/12 branch on 12 runs (a 24-run sample of Grades IV and V was running to see if it is noise); determinism, hand336l, through336h, the stillness watchdog and the preflight tier not yet run. Probes `tools/pullprobe337c.mjs`, `tools/guardprobe337d.mjs`.
 - Later result (the full fight plan check with both changes): the pull and guard errors are gone (8 pulls, 9 holds; guard between 60%; wins 14 at level, 2 under), but one new stillness error: ashfen (seed 5310), a Grave wolf stood still in a fight over 6 s with no reason on floor 2 at 635 s, at 13.5,37.6. Likely the guard change (a guard with no spot once its hero is at the master); to look at first.
 - `MON=1 gradetest 24 5,4`: main Grade V 20/24 (83%), IV 22/24; branch V 16/24 (67%), IV 21/24. The Grade V drop holds on 24 runs (12-run sample 10/12 against 8/12), so it is likely real, not noise: below the 75 to 95% band. Suspect the pulls (the 5 s stand-off at a doorway) or the guards turning on a hero at the master. To test: each change alone (`TAC.use.pull` off, or `TAC.guard.at` 0) at Grade V before tuning.
+
+## work-350 (29 Nov, branch `work-350`, from main at iq-m5-341): the phoenix finished and the doorway pull brought onto main
+Not bumped, not deployed: the parent numbers it at release.
+- Merged: `work-337e` (the phoenix's sim; its squad fix in `squadway.js setWay` was already on main in its own form, kept
+  as main has it), `work-337f` (the art in progress) and `work-337d` (the doorway pull and the guard at the master).
+- The art (`tools/art/phoenix337.py`, the pixel-world-design skill's standard): the Undying Flame made its own form, not
+  the grown bird made larger: a body burning white-gold (`HOTG`, `HOTC`), the wings thrown wide (the near one forward and
+  out, the far one high and back, eleven primaries each with flame along its trailing edge, `wing(..., hot=True)`), a
+  mantle of small flames over the back and a broad river of fire pouring off the tail; canvas 210 x 136. The backs
+  (`_bk`) were drawn empty (a flame licking lower than the feet put the feet off the canvas): `beastkit333b.py render`
+  finds the feet among the solid parts only (every older beast the same). The icons' helpers taken whole from
+  `monsters80.py` (canines330c reuses the names `band` and `lit`; the full sprites.py run threw there).
+- The atlas: the eleven new sprites appended below the committed atlas, every older sprite the same pixels and place,
+  by `python3 tools/art/append350.py <repo> [names]` (runs sprites.py from a scratch copy up to its packing and appends
+  what META lacks, or the names given; it asserts the old pixels unchanged). 512 x 6627 to 512 x 6902.
+- Wired: `beastdata.js` `art` now the phoenix's own (`ART_WAITS` empty); the Emberling `ms_beast_ember`
+  (`monsters.js`); the birds' gait and the rake for both forms (`rigdata.js familyOf`, `BEAST_ATK`); the ash nest drawn
+  from `rm_ashnest` (`view/beastmap.js drawNest`, the embers' breath and smoke kept); an Emberling lying in its ash drawn
+  as its heap `ms_beast_ember_ash` with an ember breathing (`view/world.js`); the Eyrie's own spoor modelled in 3D
+  (`view/propart.js` `pyrenest`, `scorchperch`, `burnfeather`; catalogue, SCALE, `battlefield.js SPOOR`).
+- Still to draw (left for a later art pass): the moves' own drawings in `view/foefx.js` (they use the stand-ins stomp,
+  gslam, rockfall, elburst, shell in the fire element), the trophy brazier's glow, the bird's own light and lift in its
+  dive.
+- Contact sheets `docs/shots/phoenix350/forms_x4.png`, `forms_x1.png`; in the game `field_phoenix_bf_eyrie_clear_21.png`,
+  `field_flame_bf_eyrie_clear_22.png` (`node tools/shots277.cjs <dir> <port> "" "phoenix:bf_eyrie:cinder:6:clear:21" fields`).
+- Continuity: `continuity.mjs 20 30` no breaks; the rank B 300-day road (`tools/beastroad277.mjs 2 300 B 60`) no breaks.
+  The rank S road's teleport (a hero waiting with the Company's goal at a war camp that packed up drawn at the hall in
+  that hour; on main too) fixed at its root in `sim/rejoin.js`: where a hero waits or mends is kept (`q.at`), and a place
+  gone from the map sends them walking from where they stood to the nearest place still standing (to its healers while
+  hurt), said in the feed. The rank S road's "Cult scheme past its time" breaks were the tool's: its day round ran before a
+  summary contract carried the clock past midnight (`beastroad277.mjs` runs the round again after a contract; `ALL=1`
+  prints every break). Left on the rank S road, on main too: a quest dungeon reported open after its short-lived site is
+  gone (2 on the branch, 3 on main) and on main one gear-hand.
+- The fight plan: with 337d the check passes whole (9 pulls and 6 holds in the ground part; guard between its hero and
+  master no longer short); the three known entries for the pull and the retreat band struck, the guard's entry struck by
+  337d. Retreats a last resort: `run.js backOut` never with the foes in the fight down to `BACKOUT.won` .3 of their health,
+  nor while someone who heals stands over `BACKOUT.healer` .5 of theirs; measured: 5 tries in 21 contracts (1 at level of
+  15, 3 under of 6, the limit 3), 2 got clear; each one with two of three down, the last standing at 9 to 34% and the
+  foes far outweighing them.
+- At-level wins (`MON=1 node tools/gradetest.mjs 24`, the founders): branch II 18, III 20, IV 20, V 17 of 24; main at
+  iq-m5-341 II 20, III 22, IV 22, V 18. Grades II to IV within the 75 to 95% band (II at its edge); Grade V under it on
+  main too (the masters made harder in iq-m5-338/340), a point lower here. Determinism 25 same; the pace guard within 15%.
