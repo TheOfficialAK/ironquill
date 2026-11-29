@@ -43,9 +43,9 @@ export const KINDS = {
      grows into if left alone at rank S (P4 A); never spawned as the rest are: the first comes in the elder beasts' turn,
      then every one rises from the ash nest the last left. `art` is a stand-in until the art build draws `want` (the list in
      docs/m5-living.md, "The phoenix, art to draw"); the gait is the birds' (side-on, as the gryphon's) */
-  phoenix: {tier: 'elder', name: 'the Phoenix', short: 'Phoenix', what: 'a great bird of living fire, gold-cream with red and orange flight feathers and a tail that trails flame', art: 'mgq_wb_gryphon', want: 'mgq_wb_phoenix', el: 'fire', big: 1.25, hp: 330, dmg: 22, speed: 1.4,
+  phoenix: {tier: 'elder', name: 'the Phoenix', short: 'Phoenix', what: 'a great bird of living fire, gold-cream with red and orange flight feathers and a tail that trails flame', art: 'mgq_wb_phoenix', want: 'mgq_wb_phoenix', el: 'fire', big: 1.25, hp: 330, dmg: 22, speed: 1.4,
     homes: ['cinder', 'heartland', 'frostspine'], fields: ['bf_eyrie'], moves: ['ashwings', 'emberdive', 'haze', 'rebirth'], prize: 'Phoenix', look: 'beast:phoenix', phoenix: true, winged: true},
-  flame: {tier: 'great', name: 'the Undying Flame', short: 'Undying Flame', what: 'the phoenix grown old in its fire, its wings as wide as a hall and its tail a river of flame', art: 'mgq_wb_dragon', want: 'mgq_wb_flame', el: 'fire', big: 1.4, hp: 470, dmg: 24.5, speed: 1.3,
+  flame: {tier: 'great', name: 'the Undying Flame', short: 'Undying Flame', what: 'the phoenix grown old in its fire, its wings as wide as a hall and its tail a river of flame', art: 'mgq_wb_flame', want: 'mgq_wb_flame', el: 'fire', big: 1.4, hp: 470, dmg: 24.5, speed: 1.3,
     homes: ['cinder', 'heartland', 'frostspine'], fields: ['bf_eyrie'], moves: ['ashwings', 'emberdive', 'haze', 'firestorm', 'rebirth'], prize: 'Flame', look: 'beast:flame', great: true, phoenix: true, winged: true, grown: 'phoenix'}};
 export const KIND_IDS = Object.keys(KINDS);
 /* each kind's prize (choice 11: "one unique piece in the legendary band"; the user's rule of 13 Nov: rewards with their own
