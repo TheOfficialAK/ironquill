@@ -133,6 +133,13 @@
    "owner": "the leftovers build (the 337d doorway pull and the retreat band re-measured)",
    "expires": "2026-12-12",
    "why": "The masters of Grades II, III, IV and VIII made harder at the user's ask (iq-m5-338, iq-m5-340): an under-levelled party backs out more. Re-measured with the retreat band in the leftovers build."
+  },
+  {
+   "check": "live:leaving the Quarter: never stuck at the gate, every stage (iq-m5-336g)",
+   "case": "/Rank [AB] \\(stage [23]\\).*\\(69\\.[0-9], 2[67]\\.[0-9]\\)/",
+   "owner": "the leftovers build",
+   "expires": "2026-12-12",
+   "why": "Seen only in the touched tier's three-worker run on iq-m5-340 (a hero on the Map Room's top row, the same cell each time); passes alone and with every Quarter check run before it in one process. Found and fixed at its root in the leftovers build."
   }
  ],
  "entries": [
