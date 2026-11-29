@@ -8,7 +8,7 @@ From rel/iq-m5-343. No version bump, no merge, no deploy.
 | 2 | Gems never lost | built: `src/sim/gemkeep.js`; check `tools/police/gems353.mjs` (data, sim, canary) |
 | 3 | The phoenix's down: ash-feather lining, the Phoenix Ember gem, the Rising | built: `src/sim/phoenixdown.js`, `view/phoenixfx.js`, `sim/phoenixtalk.js`; check `tools/police/phoenixdown353.mjs` |
 | 4 | The south filled, SF5 | built: three explorable sights, the short-lived weighting (softened for the pace); long road on four seeds run, pace guard within 15% |
-| 5 | Grade V at level | nudged: 65% to 73% over 48 (band 75 to 95); the master's floor is where it is lost |
+| 5 | Grade V at level | floors eased (depK .75), then the master .71 to .67 at the main session's word: 20/24 (83%) at level |
 | 6 | Guild raids' hooks | built: squads in a wing, WATCH A PARTY |
 
 ## 2. Gems never lost
@@ -119,6 +119,9 @@ mending, seed 8806 four nights now); the sights' log line keeps the sight's own 
 ### Shots (`docs/shots/fix353/`, iPhone 16 Pro)
 forge-make-down, forge-lining, card-ember, card-moved, fight-ember (the Pale Watch, setting out: no fight in frame),
 fight-risen (the same moment, the Rising's mark forced), scene-wykehall, realm-sights.
+
+### After the parent's answers
+Grade V's master .67 (20 of 24 at level, 83%); merged rel/iq-m5-343 (the Shatter's links both ways; its known.json kept, the Pale Watch entry left struck); the pace kept as stored; Karrowdeep six stays owned. Preflight on the merge: 0 errors.
 
 ## Decisions
 - SF5 explorable sights: a scene only when beasts are there (the coordinator, 29 Nov: the default stands, by the rule "only fights on the road shown").
