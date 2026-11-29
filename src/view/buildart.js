@@ -422,7 +422,7 @@ export function makeSpec(b, P){
   const NF = NORTH_FORM[STYLE_KEY.get(st)];
   if (NF && !G && P.north){ if (b.svc === 'home' || NF.allLow) SPEC.storeys = Math.min(SPEC.storeys, b.svc === 'home' ? 1 : 2);
     SPEC.hz = Math.round(SPEC.storeys*SH*NF.low*(u.tall || 1)) + 4; SPEC.steep = (SPEC.steep || 1)*NF.steep; SPEC.sparse = NF.sparse; SPEC.flowers = false; SPEC.dormers = false;
-    if (NF.horns && (b.svc !== 'home' || rf(9) < NF.horns)) SPEC.horns = 1; if (SPEC.roof === 'hip' && NF.gable) SPEC.roof = 'gable'; if (SPEC.horns && /^(longhouse|meadhall|sagahouse|lawhouse)$/.test(b.svc)) SPEC.longhall = 1; if (NF.base) SPEC.base = NF.base;
+    if (NF.horns && (b.svc !== 'home' || rf(9) < NF.horns)) SPEC.horns = 1; if (SPEC.roof === 'hip' && NF.gable) SPEC.roof = 'gable'; if (SPEC.horns && /^(longhouse|meadhall|sagahouse|lawhouse)$/.test(b.svc)) SPEC.longhall = 1; if (NF.base) SPEC.base = NF.base; if (/^(smithy|forge)$/.test(b.svc) && SPEC.doors){ SPEC.furn = furnOf(b, SPEC.doors); SPEC.hot = true; SPEC.forgeNorth = 1; }      /* (a northern smithy shows its forge's glowing mouth in the wall, iq-m5-353, after the stave smithy on docs/art/north/12_buildings.png) */
     const NS = /^(boom|glasswork|redstone)$/.test(STYLE_KEY.get(st)) ? 'redstone' : 'fellstone'; if (SPEC.base === 'stone') SPEC.base = NS; if (SPEC.wall === 'stone') SPEC.wall = NS;
     if (/brick/.test(SPEC.wall) && NS !== 'redstone') SPEC.wall = st.wall; if (/brick/.test(SPEC.base) && NS !== 'redstone') SPEC.base = st.base || st.wall;      /* (no southern brick warehouses in the north: its own timber, sod or stone) */
     /* never a row of the same box (the coordinator's third pass): each home its own silhouette by its seed: a low cot
@@ -1404,12 +1404,12 @@ export function paint(sp){
         const W3 = sp.win, wz = W3 && W3[2] ? W3[2] + s*SHs : Math.round(s*SHs) + (s === 0 ? 9 : 10), wd2 = W3 ? W3[0] : sp.sparse ? .3 : wwd, wh = W3 ? W3[1] : sp.sparse ? 8 : s === 0 ? 10 : 11; plane = jp(side, wz, plane0);
         if (RAISE){ if (wz < zt - 3) hole(side, at, wz, wd2, Math.min(wh, zt - wz - 1), plane); continue; }
         if (sp.guild && !W3){ gwin(side, at, s, wz, plane); if (s === 0) bays.push([side, at]); continue; }
-        if (CIN && sp.furn && s === 0 && sp.furn.side === side && Math.abs(sp.furn.at - at) < 1.1) continue;      // never over the furnace mouth
+        if ((CIN || sp.forgeNorth) && sp.furn && s === 0 && sp.furn.side === side && Math.abs(sp.furn.at - at) < 1.1) continue;      // never over the furnace mouth
         if (WX && !(sp.arched || LAN) && !BURN){ win(side, at, wz, wd2, wh, plane, false); sill(side, at - wd2/2 - .06, at + wd2/2 + .06, wz, plane); if (!sp.timber && sp.wall !== 'logs' && sp.wall !== 'planks') lintel(side, at - wd2/2 - .06, at + wd2/2 + .06, wz + wh, plane); continue; }      // (every town's: a sill under each window, a lintel over it in stone, iq-m5-086)
         if (CIN && sp.wall === 'darkstone' && !(sp.arched || LAN)){ win(side, at, wz, wd2, wh, plane, false); sill(side, at - wd2/2 - .05, at + wd2/2 + .05, wz, plane); lintel(side, at - wd2/2 - .06, at + wd2/2 + .06, wz + wh, plane); continue; }      // (iq-m5-085: a stone sill and a lintel with its keystone)
         win(side, at, wz, wd2, wh, plane, false); } }
     if (sp.guild && !RAISE && !MAINOFF) guildDress(bays);
-    if (CIN && !RAISE){ if (sp.furn && !BURN) furnace(sp.furn.side, sp.furn.at); if (sp.wall === 'darkstone') gutters(ramp(MAT.iron, 1)); }
+    if ((CIN || sp.forgeNorth) && !RAISE){ if (sp.furn && !BURN) furnace(sp.furn.side, sp.furn.at); if (sp.wall === 'darkstone') gutters(ramp(MAT.iron, 1)); }
     if (sp.stalls) stalls();
     if (sp.arcade && !RAISE) arcade();
     if (sp.lamps) for (const d of sp.doors){ const off = (d.two || sp.wide ? 1.25 : .72)/2 + .28; lamp(d.side, d.at - off); if (sp.tier >= 4) lamp(d.side, d.at + off); }
@@ -1438,6 +1438,10 @@ export function paint(sp){
         face([[at - r, h + .06, zc + r*16], [at + r, h + .06, zc + r*16], [at + r, h + .06, zc - r*16], [at - r, h + .06, zc - r*16]], (x, y, z) => f((x - at + r)*16, zc + c - z), .06); }
       for (let at = 1.3, k = 1; at < h - .6; at += .95, k++){ if (sp.doors.some(d => d.side === 'B' && Math.abs(d.at - at) < 1.2)) continue; const f = shield(k);
         face([[w + .06, h - at + r, zc + r*16], [w + .06, h - at - r, zc + r*16], [w + .06, h - at - r, zc - r*16], [w + .06, h - at + r, zc - r*16]], (x, y, z) => f((h - at + r - y)*16, zc + c - z), .06); } }
+    /* turf hanging over the eaves in shaggy tufts (iq-m5-353, the turf cottage on docs/art/north/12_buildings.png) */
+    if ((sp.roofMat === 'turf' || sp.roofMat === 'stoneturf') && !RAISE && sp.kind !== 'tent'){ const Tf = ramp(MAT.turf, 1), x = sp.ridge === 'x', len = x ? w + 2*ox : h + 2*ox, fn = (lu, z) => { const d = 1.5 + 3*hh(lu | 0, 7, sd + 353) + 1.5*hh((lu/3) | 0, 9, sd), top = Ze + 1; return z > top || z < top - d ? 0 : z < top - d + 1.5 ? Tf[0] : Tf[(lu | 0) % 3 ? 1 : 2]; };
+      if (x) face([[-ox, h + oh + .02, Ze + 1], [w + ox, h + oh + .02, Ze + 1], [w + ox, h + oh + .02, Ze - 6], [-ox, h + oh + .02, Ze - 6]], (xx, y, z) => fn((xx + ox)*16, z), .04);
+      else face([[w + oh + .02, h + ox, Ze + 1], [w + oh + .02, -ox, Ze + 1], [w + oh + .02, -ox, Ze - 6], [w + oh + .02, h + ox, Ze - 6]], (xx, y, z) => fn((h + ox - y)*16, z), .04); }
     // banners down the front of the great buildings
     if ((sp.banner && sp.roof !== 'crenel' || sp.banner && sp.towers) && !(BURN && BURN.lv > 1) && !MAINOFF){ const [c0, c1] = sp.bannerC, B0 = ramp([c0, c1], 1), z1 = hz - 4, z0 = Math.max(8, hz - 34);
       const spots = w >= 7 ? [1.1, w - 1.1] : [w/2]; for (const at of spots){ if (sp.doors.some(d => d.side === 'A' && Math.abs(d.at - at) < 1)) continue;
