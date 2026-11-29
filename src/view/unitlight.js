@@ -15,7 +15,12 @@
 
 export const UNITLIGHT = {on: true, max: 48};      // a debug switch (__iq.unitLight(on)); at most this many people a frame are lit apart
 
-let M = null, C = null, DIRTY = null;
+let M = null, C = null, DIRTY = null, AV = null;
+/* the light where they stand is the floor's light round their feet averaged (UL_FEET texels either way of the one at their
+   feet, wider along the ground than across it), never a single texel: a neighbour's soft shadow or a flame's flicker
+   crossing that one texel threw a person whole from light to dark and back frame by frame (the lighting check's crypt,
+   seen four runs in five) */
+export const UL_FEET = {x: 3, y: 1};
 const sized = (c, w, h, grow) => { if (!c) c = document.createElement('canvas'); if (grow ? c.width < w || c.height < h : c.width !== w || c.height !== h){ c.width = grow ? Math.max(c.width, w) : w; c.height = grow ? Math.max(c.height, h) : h; } return c; };
 const ctx2 = c => { const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; q.imageSmoothingEnabled = false; return q; };      /* (crisp as the scene draws them: a sleeper laid turned in a bed was drawn again smoothed, its cell's rim half clear, so the floor's light showed through round its edge, iq-m5-213) */
 export const overlaps = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
@@ -49,7 +54,11 @@ export function finishUnitLight(S){
   let x = 0, y = 0, row = 0; for (const s of P){ const [, , w, h] = s.r; if (x + w > 1024){ x = 0; y += row + 1; row = 0; } s.c = [x, y]; x += w + 1; row = Math.max(row, h); }
   C = sized(C, 1024, y + row + 1, true); const c = ctx2(C); c.clearRect(0, 0, 1024, y + row + 1);
   for (const s of P){ const [bx, by, w, h] = s.r, [cx, cy] = s.c; c.save(); c.beginPath(); c.rect(cx, cy, w, h); c.clip(); c.translate(cx - bx, cy - by); s.draw(c); c.restore(); ctx2(C); }
-  c.globalCompositeOperation = 'source-atop'; c.imageSmoothingEnabled = false; for (const s of P){ const [, , w, h] = s.r, [cx, cy] = s.c, [tx, ty] = S.at[s.li]; c.drawImage(S.src, tx, ty, 1, 1, cx, cy, w, h); } c.globalCompositeOperation = 'source-over';
+  // each one's light: the patch round their feet in the light buffer, averaged down to one pixel apiece
+  AV = sized(AV, Math.max(1, S.n), 1, true); const av = ctx2(AV); av.clearRect(0, 0, AV.width, 1); av.imageSmoothingEnabled = true; av.imageSmoothingQuality = 'high';
+  for (let i = 0; i < S.n; i++){ const [tx, ty] = S.at[i], ax = Math.max(0, tx - UL_FEET.x), ay = Math.max(0, ty - UL_FEET.y), bx = Math.min(S.src.width, tx + UL_FEET.x + 1), by = Math.min(S.src.height, ty + UL_FEET.y + 1);
+    if (bx > ax && by > ay) av.drawImage(S.src, ax, ay, bx - ax, by - ay, i, 0, 1, 1); }
+  c.globalCompositeOperation = 'source-atop'; c.imageSmoothingEnabled = false; for (const s of P){ const [, , w, h] = s.r, [cx, cy] = s.c; c.drawImage(AV, s.li, 0, 1, 1, cx, cy, w, h); } c.globalCompositeOperation = 'source-over';
   // where they are: the union of their cells' places, on even pixels (a smaller light buffer's texels line up with it)
   let x0 = S.W, y0 = S.H, x1 = 0, y1 = 0; for (const s of P){ const [bx, by, w, h] = s.r; x0 = Math.min(x0, bx); y0 = Math.min(y0, by); x1 = Math.max(x1, bx + w); y1 = Math.max(y1, by + h); }
   const q = Math.max(1, S.lq); x0 = Math.floor(x0/q)*q; y0 = Math.floor(y0/q)*q; x1 = Math.min(S.W, Math.ceil(x1/q)*q); y1 = Math.min(S.H, Math.ceil(y1/q)*q); S.R = [x0, y0, x1 - x0, y1 - y0];
