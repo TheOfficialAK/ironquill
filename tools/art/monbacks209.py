@@ -435,10 +435,10 @@ def _M209():
         for y in range(14, 26): s.p(18, y, ASH[2])
         s.line(13, 16, 15, 19, ASH[2]); s.line(23, 16, 21, 19, ASH[2])
         legs = [zone([(x0, 28), (x0 + 5, 28), (x0 + 4.6, 39), (x0 + .4, 39)]) for x0 in (12, 19)]
-        for p in apron:
-            if p[1] >= 28 and s.get(*p) is not None and not any(p in L for L in legs): clear(s, [p])     # no apron from behind: the legs
         band(s, legs[0], RBK, 0); band(s, legs[1], RBK, 1)
-        band(s, [(x, 27) for x in range(11, 26)], LEATH, 2); s.p(18, 27, LEATH[0]); s.p(17, 28, LEATH[1]); s.p(19, 28, LEATH[2])   # its strings tied in a bow
+        band(s, [p for p in apron if p[1] >= 19 and s.get(*p) is not None], RBR, 0)                       # south_02 (iq-m5-353): the red tabard falls behind too
+        for x in range(12, 25, 2): s.p(x, 36, RBR[3])
+        band(s, [(x, 27) for x in range(11, 26)], LEATH, 2); s.p(18, 27, LEATH[0])                           # the belt
         lighter(s, chain((10, 15, 8, 23, 1.8), (8, 23, 9, 30, 1.5)) | oval(9, 31, 1.8, 1.5)); darker(s, chain((26, 15, 28, 22, 1.8), (28, 22, 28.5, 27, 1.5)) | oval(28.6, 27.6, 1.8, 1.5))
     def g_fey(s):
         headback(s, cover_=HAIRB, keep=[HRN, LEAF], rows=(0, 14), face=(19, 7), cols=(13, 24), extra=lambda s, R, M: strands(s, M, R, (16, 18, 20), 8, 13))

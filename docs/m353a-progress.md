@@ -24,20 +24,24 @@ Branch from rel/iq-m5-343. Not bumped, not merged, not deployed.
   and the user's note).
 
 ## The art, from the user's reference sheets (docs/art/), with their notes applied
-- **South monsters (south_01 to 11)**: `tools/art/ref353/south353.py` (kit `refkit.py`, atlas `patch.py`): each sheet's
-  figures found on the magenta, shrunk by the mode to the old sprite's own height (a troll a head over a man, a giant half
-  again), palette cut, flecks cleaned, a coloured outline, grounded, laid on the old box and anchor. Bipeds: one whole
-  figure per look, and per role where the sheet draws one (`mr_<look>[_<role>]`: skeleton and its archer, ghoul, the
-  cult's dagger-man, masked brute and torch-priest, the stone golem, the drowned (weed-hooded, crab-man, swamp-stalker),
-  the mushroom walker (eerier, the user's note), the moth-winged fey and the thorn-knight, the red demon and the imp,
-  the chained frost spirit, the barrow wight, the barkling, the troll, the giant, the sightless, the crone, the weeping
-  pale spirit, the pale one, the husk, the rime shape), read by `sim/monsters.js layersFor` (`B[look].ref`, `refRole`,
-  `REF353.on` off for the old body + head + weapon), `view/rigdata.js familyOf` ('mr_' a monster figure), the crown
-  placed as on a multi-layer look. Backs (`_bk`): the front turned, the face's rows filled with the head's own darker
-  colour (first pass). Beasts, crawlers, great forms in their old boxes and names: wolf, boar, bear, the great wolf, the
-  demon hound, the slug, the two spiders, the ram, the drake, and the masters lich, hierophant, colossus, drowned
-  captain, fey lord, bound great, barrow thane, sylvan elder, old troll, giant jarl (with their backs).
-  Not used: the clockwork golem as a regular (it became the colossus), the fishman (no look for it yet).
+- **South monsters (south_01 to 11), redone by hand after the coordinator's review** ("the sheet shrunk, not redrawn"):
+  the shrunk figures and their `mr_` wiring reverted (the old sprites back in their boxes, `sim/monsters.js`,
+  `view/rigdata.js`, `tools/police/rig.mjs` as at 7dd661a). Each sheet's DESIGN carried into the game's own generators
+  (`tools/art/monsters80.py`, `bestiary81.py`, `epic190.py`, `great330b.py`, `canines330c.py`), so every sprite stays a
+  hand-built pixel figure and its back is a real back through `monbacks209.py` (edited where the design changed):
+  01 skeletons' leather kilt and rusted pauldron, the ghoul's torn trousers, the lich's gold crown with red stones and
+  torn hem; 02 the cult's sun on robes, tome and tabard, the hierophant's and pyre-priest's old bearded faces (red cowl,
+  a gold circlet under the horns), the headsman's iron mask and red tabard front and back; 03 slate-grey amber-eyed
+  wolves, warm brown scarred boars; 04 blue-grey boulder golems, the drowned captain's weedy beard and cutlass;
+  05 the fungal walkers eerier (the user's note: pallid bruised stalks, mould, bracket fungi, hollow sockets with a pin
+  of light, a slack mouth, the cap's torn edge); 06 chains wound round the bound spirits and the Unbound, iron cuffs on
+  the demon lord; 07 faded red burial cloaks, a round shield on the wight, moss on the Elder Bark; 08 the Old Troll in
+  stone grey, the Giant-Jarl a blue frost giant in a white fur mantle with an axe and a braided beard; 09 the Sightless
+  sallow in torn rags, the crone's rust shawl and grey-bunned face; 10 a slate brood spider, the Brood Queen brown with
+  a clutch of eggs; 11 golden curled horns on the rams, olive drakes with tan bellies, bracket fungi on the husk, a
+  draugr's belt and furs on the rime shape. Kept as they were where ours already matched or the sheet would change what
+  the family is (the fey lord, the lurker fish, the bear, the imp). Regenerated in place by
+  `tools/art/ref353/regen353.py`; sheet / before / after / backs in `docs/shots/art353/monsters/` (`compare353.py`).
 - **Townsfolk (south_16, 17) and the household (south_18)**: redressed on the game's own figure (`tools/art/heroes82.py`
   NPC and HH tables: the merchant's ochre cap and vest, the guard's quartered tabard and halberd, the smith's long apron,
   the priest's crossed vestment and book, the noblewoman's crimson and gold, the patched farmer, the beggar-woman's
