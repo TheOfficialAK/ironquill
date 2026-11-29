@@ -18,7 +18,9 @@ const RANKS = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
 /* the great hall's seats in the hall view (benches and chairs, the high table's and the family's kept apart) */
 export async function hallSeats(g){ const HM = await imp('src/view/hallmap.js'), now0 = Date.now; Date.now = () => 1.7e12;
   try { const h = new HM.HallMap(); h.sync(g, new Set()); const r = h.L.rooms.great; if (!r || !h.seats) return {seats: 0, high: 0};
-    let seats = 0, high = 0; for (const s of h.seats.all(r.x + r.w/2, r.y + r.h/2, Math.max(r.w, r.h), s => s.cell[0] >= r.x && s.cell[0] < r.x + r.w && s.cell[1] >= r.y && s.cell[1] < r.y + r.h)){ if ((s.of && s.of.high) || s.own) high++; else seats++; }
+    // (every seat the hall holds, taken or free: counting only those nobody sat in as the Quarter first opened made the
+    // number hang on who happened to be at table, iq-m5-351)
+    let seats = 0, high = 0; for (const s of h.seats.spots){ if (!(s.cell[0] >= r.x && s.cell[0] < r.x + r.w && s.cell[1] >= r.y && s.cell[1] < r.y + r.h)) continue; if ((s.of && s.of.high) || s.own) high++; else seats++; }
     return {seats, high, w: r.w, h: r.h}; } finally { Date.now = now0; } }
 
 /* the guild at a rank with its rooms at a tier and its lodgings at another */

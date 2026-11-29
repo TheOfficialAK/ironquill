@@ -9,8 +9,9 @@ export const workDone = (g, placeId, kind) => !!(((g && g.realm && g.realm.works
 export const workPlaces = (g, kind) => Object.keys((g && g.realm && g.realm.works) || {}).filter(id => workDone(g, id, kind));
 /* the town's prosperity step now: 0 as it was, 1 Thriving, 2 Prosperous, 3 Flourishing */
 export const prosperStep = (g, placeId) => { const r = g && g.life && g.life.places && g.life.places[placeId]; return (r && r.pros && r.pros.step) | 0; };
-/* the services prosperity has opened in the town (one a step, each a building of its own: src/world/works.js p_*) */
-export const prosperSvcs = (g, placeId) => { const r = g && g.life && g.life.places && g.life.places[placeId]; return (r && r.pros && r.pros.svcs || []).slice(0, prosperStep(g, placeId)); };
+/* the services prosperity has opened in the town (one a step, each a building of its own: src/world/works.js p_*). Once
+   opened a shop stays open (the user, 29 Nov): a town that slips a step keeps it, only its stock and tavern slide */
+export const prosperSvcs = (g, placeId) => { const r = g && g.life && g.life.places && g.life.places[placeId]; return (r && r.pros && r.pros.svcs || []).slice(); };
 /* the craft halls' masters take on the guild's forge orders: a tenth quicker for each, two at most */
 export const craftK = g => 1 + .1*Math.min(2, workPlaces(g, 'crafthall').length);
 /* the market hall's travelling merchants: rare stock on its market's shelf */

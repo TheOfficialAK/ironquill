@@ -98,28 +98,8 @@
    "owner": "iq-m5-334",
    "expires": "2026-12-01",
    "why": "333's fuller packs change the Pale Watch escort's path; on it the ranger stands about 11 s behind the escort in a two-wide passage with a target and a path, the 'readying' word left over from the fight's start. A fight-AI edge case (the corridor and the escort's body), not 333's items; 334 fixes it at its root."
-  },
-  {
-   "check": "live:people lit as a whole",
-   "case": "/dungeon, in play \\(a crypt\\): Brynja is cut by a hard shadow edge/",
-   "owner": "the lighting pass after iq-m5-338",
-   "expires": "2026-12-12",
-   "why": "Fails on main too, about four runs in five: at one moment in play Brynja stands in shade beside a brighter-lit Wren and a patch of her shield reads lighter (5.8% against 5%). Not a regression of iq-m5-338; the cause needs the frame taken apart, owned until then."
-  },
-  {
-   "check": "live:leaving the Quarter: never stuck at the gate, every stage (iq-m5-336g)",
-   "case": "/Rank [A-Z] \\(stage [0-9]\\)/",
-   "owner": "the leftovers build",
-   "expires": "2026-12-12",
-   "why": "Seen only in the touched tier's three-worker run on iq-m5-340 (a hero on the Map Room's top row, the same cell each time); passes alone and with every Quarter check run before it in one process. Found and fixed at its root in the leftovers build. Seen again on iq-m5-341 at another cell (rank S, 85.5, 36.5), again only in the full run; suspected the crowd step's time budget under load."
-  },
-  {
-   "check": "world:the Guild Quarter spread out, the great hall seating the roster (iq-m5-348)",
-   "case": "/seats 10[0-9] at its long tables for 100 beds/",
-   "owner": "the leftovers build",
-   "expires": "2026-12-12",
-   "why": "Only in the touched tier's three-worker run: 106 to 107 seats for 100 beds (alone 114 to 115, above the 108 wanted). Still ahead of the roster; the difference under load is looked into with the Map Room cell."
   }
+
  ],
  "entries": [
   {
