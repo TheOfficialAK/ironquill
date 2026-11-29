@@ -111,7 +111,7 @@ export async function sim(opts){
     const DAYS = o.days || 12;
     for (let h = 0; h < DAYS*24; h++){
       const T = g.realm.trip;
-      if (!setNextOnce && ['town', 'camp', 'road', 'add', 'empty'].includes(sit) && h === 6){ Co.setNext(g, sit === 'camp' ? 'highmoor' : W.PLACES.filter(p => !p.dyn && p.id !== 'town').map(p => [p, Co.legHours(g, Co.pathBetween('hall', p.id, g))]).sort((a, b) => b[1] - a[1])[3][0].id); setNextOnce = true; }
+      if (!setNextOnce && ['town', 'camp', 'road', 'add', 'empty'].includes(sit) && h === 6){ Co.setNext(g, sit === 'camp' ? 'highmoor' : W.PLACES.filter(p => !p.dyn && !p.north && p.id !== 'town').map(p => [p, Co.legHours(g, Co.pathBetween('hall', p.id, g))]).sort((a, b) => b[1] - a[1])[3][0].id); setNextOnce = true; }
       if (g.realm.campAsk && !g.realm.campAsk.answer) Ba.answerCamp(g, true);
       if (!did && (h >= 4 || sit === 'hall')){
         const away = T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall'), restIn = q => away && T.phase === 'home' && q(T.place), here = () => C.members.filter(m => T.party.includes(m));

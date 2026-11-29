@@ -75,7 +75,7 @@ export const spawnKinds = tier => kindsOf(tier).filter(k => !KINDS[k].phoenix);
    the north too (choice 8 as amended: "elder beasts roam the northern lands too") */
 export const NEIGHBOURS = {
   vellmarch: ['heartland', 'gloamfen', 'frostspine'], heartland: ['vellmarch', 'gloamfen', 'cinder'], gloamfen: ['vellmarch', 'heartland'],
-  cinder: ['heartland', 'frostspine', 'deepweald'], frostspine: ['vellmarch', 'cinder', 'fells'], fells: ['frostspine', 'rimefields', 'deepweald'],
+  cinder: ['heartland', 'frostspine', 'deepweald', 'shatter'], frostspine: ['vellmarch', 'cinder', 'fells'], fells: ['frostspine', 'rimefields', 'deepweald', 'shatter'],
   rimefields: ['fells'], deepweald: ['fells', 'cinder'],
   shatter: ['cinder', 'fells']};      /* (the phoenix's own crags, iq-m5-343; the Hoarfast and the Skerry Coast have no beasts until M6.14) */
 export const NORTH = new Set(['fells', 'rimefields', 'deepweald', 'shatter']);

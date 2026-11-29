@@ -568,7 +568,7 @@ export const NORTH_PLACES = [
   NP({id: 'mattock', name: 'Mattock\'s Rest', kind: 'village', sub: 'hamlet', style: 'redstone', region: 'shatter', node: 'v_mattock', size: 1, pop: 10, services: ['inn', 'shrine'],
     blurb: 'A hamlet among the Mattock Kings\' surface graves, cairns of red stone with iron crowns rusting on them, where pilgrims carry lamps lit under the mountain.'}),
   // the Hoarfast
-  NP({id: 'frostwold', name: 'Frostwold', kind: 'hold', style: 'whalebone', region: 'hoarfast', node: 'c_frostwold', size: 3, pop: 92, districts: ['gate', 'keep', 'market', 'longhouse'],
+  NP({id: 'frostwold', name: 'Frostwold', kind: 'hold', style: 'whalebone', region: 'hoarfast', node: 'c_frostwold', size: 3, pop: 92, districts: ['gate', 'temple', 'market', 'longhouse'],      /* (no castle here: the hold's great fire is its longhouse; 'keep' had nowhere, iq-m5-343) */
     services: ['longhouse', 'market', 'smithy', 'temple', 'arms', 'stables', 'bathhouse', 'armoury', 'board'],
     blurb: 'The last hold of the north, its halls dug into the tundra under turf and ribbed with whalebone, its great fire never out through the Long Night.'}),
   NP({id: 'steinholt', name: 'Steinholt', kind: 'village', style: 'whalebone', region: 'hoarfast', node: 'v_steinholt', size: 1, pop: 13, services: ['inn', 'shrine'],
