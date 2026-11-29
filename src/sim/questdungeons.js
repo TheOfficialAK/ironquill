@@ -182,6 +182,13 @@ function regardAt(g, place, v){ const L = g.life; if (!L || !L.places) return; c
 export function onAdvance(kind, f){ (onAdvance.map || (onAdvance.map = {}))[kind] = f; }      // (hoisted, like setOpener)
 function ADV(g, q){ const [k, id] = q.src.split(':'), M = onAdvance.map || {}; if (M[k]) M[k](g, k === 'life' ? +id : id); }
 
+/* a quest whose site is gone after all (never for a lasting site): it cannot be finished, and says so. From the hour
+   below, and at once from sim/changes.js worldDay when the site's time runs out (iq-m5-342: an hour between the two read
+   as a break by the continuity engine) */
+function lapseGone(g, q, s){ q.state = 'lapsed'; q.closed = dayNo(g); if (q.npc && q.npc.at === 'cell') q.npc.at = 'safe';
+  const lq = q.src.startsWith('life:') ? ((g.life || {}).quests || []).find(x => x.id === +q.src.slice(5)) : null; if (lq && lq.state === 'open') lq.state = 'lapsed';
+  feed(g, `The way into ${s ? s.name : 'the quest\'s dungeon'} is gone; "${q.title}" cannot be finished now.`); }
+export function qdSiteGone(g, siteId){ const Q = fixQD(g); if (!Q) return; for (const q of Q.list) if (live(q) && q.site === siteId) lapseGone(g, q, siteById(siteId)); }
 /* ---------------------------------------------------------------- every hour (from basesHour, sim/camps.js) */
 export function qdHour(g){
   const Q = fixQD(g); if (!Q) return; const now = g.clock || 0, at = restingAt(g);
@@ -191,9 +198,7 @@ export function qdHour(g){
       if (q.npc && q.npc.at === 'cell'){ q.npc.at = 'safe'; feed(g, `${q.npc.name}'s kin paid a ransom for ${q.npc.name.split(' ')[0]}; nobody needs the Company in ${(siteById(q.site) || {}).name || 'the dark'} now.`); }
       const s = siteById(q.site); if (s && !q.sealed) s.until = Math.min(s.until || 0, dayNo(g)); } }
     // its site gone after all (never for a lasting site): the quest cannot be finished, and says so
-    if (live(q)){ const s = siteById(q.site); if (!s || s.gone){ q.state = 'lapsed'; q.closed = dayNo(g); if (q.npc && q.npc.at === 'cell') q.npc.at = 'safe';
-      const lq = q.src.startsWith('life:') ? ((g.life || {}).quests || []).find(x => x.id === +q.src.slice(5)) : null; if (lq && lq.state === 'open') lq.state = 'lapsed';
-      feed(g, `The way into ${s ? s.name : 'the quest\'s dungeon'} is gone; "${q.title}" cannot be finished now.`); } }
+    if (live(q)){ const s = siteById(q.site); if (!s || s.gone) lapseGone(g, q, s); }
     const n = q.npc; if (!n) continue;
     // an escort waiting at home joins the Company when it rests there
     if (live(q) && q.kind === 'escort' && n.at === 'home' && at === n.home && !((n.mendUntil || 0) > now)){ n.at = 'company'; feed(g, `${n.name}, ${n.role}, joins the Company in ${placeName(at)} to ${DOES[n.does] || 'see it done'} in ${(siteById(q.site) || {}).name}.`, {good: true}); }

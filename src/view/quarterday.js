@@ -16,7 +16,10 @@ import { voiceFor } from '../sim/voices.js';
 
 export const QDAY = {
   jitter: .35,      // hours either way each boundary of a person's day moves, by the person and the day
-  mealJitter: .28,  /* a meal's start moves less than the rest: they sit down at about the same time, never all at once, drifting in over half an hour or so */
+  mealJitter: .55,  /* a meal's start, each their own: they drift in over an hour or so and set off at their own times, never all at once
+                       (the user, 29 Nov: "breakfast should be naturally spaced"; it was .28, held to a third of the short waking block) */
+  mealRoom: 3.3,    /* how far into the blocks either side a meal's start may move (a share of the shorter one's third) */
+  least: .12,       /* hours every block of a day keeps, however its boundaries move */
   pick: [80, 170],  // seconds a free-time pick lasts before another is chosen (the free block goes on)
   stint: 3,      // a task at work lasts this much longer than it once did between walks (iq-m5-168: a stint, never a dash)
   windUp: 10,       /* seconds at most a person finishes what they are at when their day turns (a meal called, the meal over, morning): each their own, so they set off at their own times */
@@ -63,7 +66,9 @@ const lenOf = (a, b) => wrap(b - a) || 24;
 export function dayPlan(id, kind, day, o){
   const T = DAYS[kind] || DAYS.staff, n = T.length, sh = new Array(n);
   for (let i = 0; i < n; i++){ const prev = T[(i + n - 1) % n], cur = T[i], room = Math.min(lenOf(prev[0], prev[1]), lenOf(cur[0], cur[1]))/3;
-    const J = Math.min(cur[2] === MEAL ? QDAY.mealJitter : prev[2] === MEAL ? QDAY.jitter : QDAY.jitter, cur[2] === MEAL ? room : room*1.4); sh[i] = (hsh(String(id), day, i) - .5)*2*J; }      // (sat down to a meal at about the same time; up from it each in their own time)
+    const J = cur[2] === MEAL ? Math.min(QDAY.mealJitter, room*QDAY.mealRoom) : Math.min(QDAY.jitter, room*1.4); sh[i] = (hsh(String(id), day, i) - .5)*2*J; }
+  for (let i = 0; i < n; i++){ const pl = lenOf(T[(i + n - 1) % n][0], T[(i + n - 1) % n][1]), cl = lenOf(T[i][0], T[i][1]), sp = sh[(i + n - 1) % n], sn = sh[(i + 1) % n];
+    sh[i] = Math.max(sp - pl + QDAY.least, Math.min(sn + cl - QDAY.least, sh[i])); }      /* (every block keeps a little of itself, however its boundaries move: iq-m5-342) */      // (sat down to a meal at about the same time; up from it each in their own time)
   const out = []; for (let i = 0; i < n; i++){ const [a, b, ph, tag] = T[i]; let p = ph;
     if (p === WORK && o && o.free) p = FREE;
     if (p === FREE && kind !== 'hero' && lenOf(a, b) < 1 && hsh(String(id), day, 90 + i) < .2) p = WORK;      // (worked on through the break today)

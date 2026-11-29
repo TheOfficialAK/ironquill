@@ -489,7 +489,7 @@ export function buildHall(g, opts){
       rooms.staffhouse = {id: 'staffhouse', name, x: b.x, y: b.y, w: b.w, h: b.h, tier: st === 'built' ? 1 : 0, state: st, grounds: true, door: f.door, foot: {x: f.x, y: f.y, w: f.w, h: f.h}}; B.room = rooms.staffhouse;
       if (st === 'built'){ const X1 = b.x + b.w - 1, Y1 = b.y + b.h - 1, mid = b.y + Math.floor(b.h/2), D0 = b.x + 7;
         for (let x = b.x + 1; x < X1; x++) K(x, mid);      // (the aisle from the hearth's side to the door)
-        put('f_hearth', b.x, mid, {light: 'hearth'}); putV('hearthchair', b.x + 1, mid + 1, faced(1, 1), {}); putV('firebench', b.x + 1, mid - 2, faced(0, 1), {}) || putV('firebench', b.x + 2, mid - 2, faced(0, 1), {}) || putV('firebench', b.x + 1, mid - 2, faced(0, 0), {});
+        put('f_hearth', b.x, mid, {light: 'hearth'}); putV('hearthchair', b.x + 2, mid + 1, faced(1, 1), {}); putV('firebench', b.x + 2, mid - 2, faced(0, 1), {}) || putV('firebench', b.x + 1, mid - 2, faced(0, 0), {});      /* (a pace off the west wall, so the corners by the hearth stay open to walk to: iq-m5-342) */
         for (let y = mid - 1; y <= mid + 1; y++) for (let x = b.x + 1; x <= b.x + 2; x++) decals.push({c: x, r: y, type: 'd_rug', pal: 'ochre'});
         putV('trestleboard', b.x + 4, mid - 1, faced(2, 0), {}); putV('trestlebench', b.x + 4, mid - 2, faced(1, 2), {}); putV('armchair', b.x + 6, mid - 1, faced(1, 1), {});
         putV('dresser', b.x, Y1, faced(0, 3), {}); putV('baskets', b.x + 3, Y1, 0, {}); put('f_barrels', b.x + 5, Y1);

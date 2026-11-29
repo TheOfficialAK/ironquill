@@ -12,7 +12,7 @@
 import { rigDraw } from './rig.js';
 import { spr } from '../gfx/draw.js';
 
-const TAU = Math.PI*2, HAS_DOC = typeof document !== 'undefined';
+const TAU = Math.PI*2, hasDoc = () => typeof document !== 'undefined';      /* asked each time: a Node check may stub a document and take it away again */
 const ART = {gearLayers: null};
 export const SUMMON_STAT = globalThis.__IQ_SUMMON = {body: 0, old: 0, hawk: 0, hawkOld: 0, cast: 0};      // (what was drawn how, for the tools)
 export function useSummonArt(a){ Object.assign(ART, a); }
@@ -48,7 +48,7 @@ export const FLAP = ['up', 'mid', 'level', 'down', 'level', 'mid'];      // a wi
 const HAWKS = new Map();
 const inPoly = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++){ const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi)*(y - yi)/(yj - yi) + xi) c = !c; } return c; };
 function hawkArt(frame, bank, flip){
-  const key = frame + bank + (flip ? 'f' : ''); let A = HAWKS.get(key); if (A) return A; if (!HAS_DOC) return null;
+  const key = frame + bank + (flip ? 'f' : ''); let A = HAWKS.get(key); if (A) return A; if (!hasDoc()) return null;
   const W = 34, H = 30, AX = 17, AY = 15, px = new Array(W*H).fill(null), put = (x, y, c) => { const X = AX + x, Y = AY + y; if (X >= 0 && Y >= 0 && X < W && Y < H) px[Y*W + X] = c; };
   const R = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j, c); };
   const line = (a, b, c) => { const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) || 1; for (let i = 0; i <= n; i++) put(Math.round(a[0] + (b[0] - a[0])*i/n), Math.round(a[1] + (b[1] - a[1])*i/n), c); };
@@ -79,7 +79,8 @@ function hawkArt(frame, bank, flip){
     else { put(-1, 3, HC.foot); put(0, 3, HC.foot); }      // tucked
   }
   if (frame !== 'fold') wing(true);      // the near wing, over the body
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const q = c.getContext('2d'), im = q.createImageData(W, H), D = im.data;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const q = c.getContext && c.getContext('2d'); if (!q || !q.createImageData) return null;      /* (a stub with no real canvas) */
+  const im = q.createImageData(W, H), D = im.data;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const X = flip ? W - 1 - x : x; let col = px[y*W + x], a = 255;
     if (!col){ let nb = null; for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ if (x + ox < 0 || x + ox >= W || y + oy < 0 || y + oy >= H) continue; const v = px[(y + oy)*W + x + ox]; if (v){ nb = v; break; } }
       if (!nb) continue; col = nb.map(v => Math.round(v*.34)); a = 240; }      // a coloured outline: the neighbour's own colour, darkened
@@ -106,7 +107,7 @@ export function drawHawk(g, x, y, dir, frame, bank, a){
 /* u: the summon's pseudo-unit; (x, y) its feet on the screen; o: {moving, dx, dy, wx, wy, a (alpha), R (its ramp), h (the
    caster, for the twins' kit), big}. Returns false when nothing was drawn (the caller draws the old way) */
 export function drawBody(g, kind, u, x, y, fc, now, o){
-  const B = BODY[kind]; if (!B || B.hawk || !HAS_DOC) return false;
+  const B = BODY[kind]; if (!B || B.hawk || !hasDoc()) return false;
   const layers = B.gear ? (ART.gearLayers && o.h ? ART.gearLayers(o.h) : null) : B.L; if (!layers || !layers.length) return false;
   if (B.gear && o.h){ u.cls = o.h.cls; u.gear = o.h.gear; }
   const a = o.a == null ? 1 : o.a, sc = (B.sc || 1)*(o.big && kind !== 'alpha' && kind !== 'greater' ? 1.25 : 1);
@@ -167,7 +168,7 @@ const CAST_ST = new WeakMap();
 /* called by view/spells.js LAYERS.spirits for each beast coming out of the mist: f the cast's record, i which one, (x, y)
    where on the screen this frame, a its fade; true when drawn */
 export function castSummon(g, sk, f, i, x, y, fc, R, a, now, big, caster){
-  if (!HAS_DOC || !f) return false; const k = kindsOf(sk)[i] || 'wolf';
+  if (!hasDoc() || !f) return false; const k = kindsOf(sk)[i] || 'wolf';
   let L = CAST_ST.get(f); if (!L){ L = []; CAST_ST.set(f, L); }
   const wx = (x/16 + y/8)/2, wy = (y/8 - x/16)/2;      // (the screen back to the ground, for the stride's planted feet)
   let A = L[i]; if (!A){ A = L[i] = {x: wx, y: wy, t: now, ph0: i*.37, bank: 0, u: {id: 'sc' + (caster && caster.id || 0) + '_' + i + k + (f.seed || 0), anim: {atk: 0, hit: 0, walk: 0}, team: 0}}; }

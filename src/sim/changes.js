@@ -40,7 +40,7 @@ import { reserve } from './steward.js';      // the Steward never buys below the
 import { goods } from './pack.js';
 import { friendsRaided } from './friends.js';
 import { noteBeyond, snapParty, townWatch } from './beyond.js';      // a Cult raid on a town, to watch (iq-m5-067)
-import { setOpener, qdClosed } from './questdungeons.js';
+import { setOpener, qdClosed, qdSiteGone } from './questdungeons.js';
 
 export const DYN_KINDS = {cell: 'Cult cell', hold: 'Herald\'s stronghold', rift: 'Hollow Rift', caravan: 'Caravan camp', war: 'War camp', fair: 'Travelling fair', lair: 'Monster lair', ruin: 'Newly found ruins', cave: 'Cave', crypt: 'Opened crypt', village: 'New village'};
 /* the transient dungeons (iq-m5-054, the user's point 21: "more dungeons, some appearing once and gone once cleared"):
@@ -158,7 +158,8 @@ export function worldDay(g){
   // what has run its course goes (never while someone is on the way there or inside)
   for (const s of D.sites){ if (s.gone){ continue; } const st = R.sites[s.id];
     const done = (isTransient(s) || s.dyn === 'rift') && (s.quest ? qdClosed(g, s.id) : st && st.clears > 0), late = day >= s.until && (!s.quest || qdClosed(g, s.id) || day >= s.until + 2);      // a quest's own dungeon goes once its quest is done (sim/questdungeons.js)
-    if ((done || late) && !(done ? busyInside(g, s.id) : busySite(g, s.id))){ s.gone = day; changed = true;      /* (cleared: gone even with the Company camped where it stood, iq-m5-324b; a Rift still showed "Cleared 1 time" on the map while it rested there) */
+    if ((done || late) && !(done ? busyInside(g, s.id) : busySite(g, s.id))){ s.gone = day; changed = true; if (s.quest) qdSiteGone(g, s.id);      /* (its quest lapses with it, the same moment) */
+           /* (cleared: gone even with the Company camped where it stood, iq-m5-324b; a Rift still showed "Cleared 1 time" on the map while it rested there) */
       feed(g, s.dyn === 'rift' ? (done ? `${s.name} has closed behind the guild; where it stood is only grass and a faint smell of storms.` : `${s.name} has closed on its own, and whatever was inside went with it.`) : done ? `${s.name} lies empty now: the guild cleared it out, and it is gone from the map.` : s.dyn === 'lair' ? `The ${FAMILIES[s.family].plural} of ${s.name} have moved on; the lair is empty.` : s.dyn === 'cave' ? `${s.name} has fallen in; the way down is gone.` : s.dyn === 'crypt' ? `Other hands have emptied ${s.name}, and the local folk have sealed it again.` : `${s.name} is picked clean; the diggers move on.`); } }
   for (const p of D.places.slice()){ if (p.until == null || day < p.until || busyPlace(g, p.id)) continue;
     D.places.splice(D.places.indexOf(p), 1); { const i = PLACES.indexOf(p); if (i >= 0) PLACES.splice(i, 1); } /* gone from the live list at once, so nobody sets out for it (the policing engine's long run, iq-m5-041) */ changed = true; feed(g, p.dyn === 'fair' ? `${p.name} packs up its tents and moves on.` : p.dyn === 'war' ? `${p.name} breaks camp and marches.` : `${p.name} rolls on down the road.`); }
