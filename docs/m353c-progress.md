@@ -19,8 +19,9 @@ Branch `work-353c-armoury`, from `rel/iq-m5-343`. Kept current as the build goes
 - **Checks**: `tools/police/armoury353.mjs` (data: every power played, art, tips, beast parts, names; sim: replace never add; live: every new set worn whole and every southern unique carried in real contracts, 54 of 59 powers seen going off, the other five wanting a rare moment: below a quarter or 30% health, wet ground, traps in fog) and its canary; `tools/police/sets217.mjs` generalised for sets of three, four and five. Related checks run: item sets (data, sim, talk, live), every gear name its own, a played guild's pieces named once, the name is the look, sets look the part, a whole set noted once, set powers by type, the chase for sets, gear G1, G2, G3 (data and live), tooltips, how and the handbook, tooltip keys, language (tables and tips, talk for every new feature): 0 errors. Warnings left: three bard-on-healer-set reckonings (the card counts a bard's healing lightly) and the old six-set live check not dressing the new sets (covered by the new live check).
 - **Grade test**: `SETWEAR=1` dresses each hero in a whole set of their type for the grade.
 
-## Still to do
-Balance measure (rough), preflight.
+- **Balance** (`MON=1 tools/gradetest.mjs 24`, plain against `SETWEAR=1` whole sets): Grade II 23 against 22 of 24, III 19 against 20, IV 19 against 20, VI 19 against 19. In band.
+- **Pace**: the new epic sets' quests from rank E held the Company at Grades II to IV (level 20 and rank D a fifth sooner on seed 6100), so the Steward never chases an epic set's quest on his own (`sets.js setSites`); the player still may. After it, over four seeds renown on day 300 is -3%, -13%, +3%, -7% against the base; rank C sooner on two, later on two. The guard still trips on seed 6100 alone (rank C not by day 500; the base on 430). Not stored.
+- **Preflight**: 0 errors of this build's after the fixes (eight files added to `sw.js` SHELL, the new off-hand layers read the same from behind, `atlas-meta.js` backs.same). The two "Shatter leads to cinder/fells but not back" errors fail the same on the base (7dd661a), not this build's.
 
 ## Adapted from the design (to raise with the user)
 - Saltwatch's Breakwater: "less from a master's or lieutenant's blows" (the fight has no general shove on heroes to shrug off).
