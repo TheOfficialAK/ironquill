@@ -4,11 +4,11 @@ From rel/iq-m5-343. No version bump, no merge, no deploy.
 
 | # | Item | State |
 |---|---|---|
-| 1 | Owned faults fixed and struck (known.json) | measuring which still fire (full-length runs) |
+| 1 | Owned faults fixed and struck (known.json) | six entries struck; Karrowdeep six re-owned with its cause; the 12 Dec watchdog entries pending the full live run |
 | 2 | Gems never lost | built: `src/sim/gemkeep.js`; check `tools/police/gems353.mjs` (data, sim, canary) |
 | 3 | The phoenix's down: ash-feather lining, the Phoenix Ember gem, the Rising | built: `src/sim/phoenixdown.js`, `view/phoenixfx.js`, `sim/phoenixtalk.js`; check `tools/police/phoenixdown353.mjs` |
 | 4 | The south filled, SF5 | built: three explorable sights, the short-lived weighting; long road on four seeds to run |
-| 5 | Grade V at level | to do |
+| 5 | Grade V at level | nudged: 65% to 73% over 48 (band 75 to 95); the master's floor is where it is lost |
 | 6 | Guild raids' hooks | built: squads in a wing, WATCH A PARTY |
 
 ## 2. Gems never lost
@@ -63,3 +63,23 @@ take (designed losses, counted by `gemSpent` for the check). Check: a guild over
   and a little mood lost. Never a contract, renown or experience (`tools/police/sights309.mjs`).
 - Short-lived dungeons drawn to the bare stretches (`sim/changes.js openSite`: six spots by the roads, the one with the
   fewest lasting dungeons near first, then the furthest from the others); the Heartland holds three (`regionCapOf`).
+
+## 1. Owned faults
+Full-length runs of the five checks on the branch (before the fixes below): the fight plan (every calling, several
+parties) 0 errors at its release length, so the firing lane (10% at most) and the blind bow or spell no longer fire;
+the ranged and the dashes 0 errors (no charge past the top or through a wall); nobody left behind 0 errors at its
+release length (the Pale Watch escort's ranger no longer stands); all four struck.
+- beyond_cultraid seed 561: a road scene's caster (`sim/run.js sceneFoe`) with a hero within 2.2 paces stepped straight
+  away from them and never cast; backed into the map's corner it stood 12 s. Now, no way made for 0.8 s, it shoots
+  where it stands for 2.5 s (as the dungeon's archers do since iq-m5-289f). Struck.
+- Karrowdeep with six: re-owned (iq-m5-353, 12 Dec) with what was measured: lost only when a knight is one of the two
+  beside the founders (cleric and rogue never beaten, cleric and warlock once, the founders and a knight as five never);
+  not the guardians' growth with party size (exponent 1.15 still lost) nor the bigger floors. The policing's 'party
+  without founders' is the same six (the founders always stay in the Company).
+
+## 5. Grade V at level
+`MON=1 node tools/losstest.mjs 48 5`: 31 of 48 (65%) on the branch before; 12 of the 17 losses on the last floor, most
+by a fall back with the master at a quarter to three quarters of its health, a few to the floor's guardians. Nudge:
+`GRADES[5].depK` .75, the floors' foes and guardians counted a quarter less deep at Grade V (`run.js` `run.dep`; the
+master keeps its own depth, `run.depRaw`). After: 35 of 48 (73%), still a little under the band, and the losses still
+at the master's floor (11 of 13). The further lever is the master (bossF .71), which the brief kept out: for the user.
