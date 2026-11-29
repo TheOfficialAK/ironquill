@@ -4,6 +4,9 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-341', date: '29 Nov', lines: [
+    'The Guild Quarter spread out with wider lanes and more green, and a great hall half as big again each way.',
+    'The hall\'s long tables are laid for the whole roster, so everyone at home gets a seat at meals.']},
   {v: 'iq-m5-340', date: '29 Nov', lines: [
     'Town works build up a town; a sworn ally helps more; a seasonal Guild Tourney; raiders come in force.',
     'The Ashen Cult has Heralds, cells and schemes to stop; your colours known across the realm and the Quarter.',
