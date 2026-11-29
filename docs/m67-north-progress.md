@@ -105,6 +105,21 @@ and the new monster families come later. Not merged, not deployed, APP_VERSION n
 - Shots reshot and looked at, summer (Haysel) and winter (Deepwinter): `docs/shots/north352/` and
   `docs/shots/north352/winter/` (`map_*` every region, `town_*` all 26 places, `town_*_own` each one's own things).
 
+## The third pass, the towns (29 Nov, the coordinator: no warehouses, buildings at a person's scale, worn ground)
+- Hearthwain a herders' camp of round felt yurts and hide lavvus (`view/northprops.js tentHouse`, painted by the props'
+  ray-caster through `view/buildart.js paintRound`, on a round footing with the ground running in to the felt; a chief's
+  yurt with a second felt layer and banner; smoke holes, crown rings, painted doors, girth and guy ropes), fires, drying
+  racks, sledges and tethered reindeer (`reindeer`) between them; nothing square.
+- Every northern town's buildings at a person's scale: halls and inns about nine by seven, shops two thirds of the
+  south's, cottages four or five on a side set apart (`citymap.js northFit`, `PLOT.north`); each cottage its own walls,
+  roof covering, height and gable turned by its seed (`buildart.js NORTH_HOME`), a third low cots, some narrow
+  two-storey lofts; no brick in the north but the red grit's own stone.
+- Whalesend: whale-bone fences and benches (`bonefence`, `bonebench`), more stockfish racks, boathouses, casks on the
+  shore; Skerryholm and Selsound boathouses. Ambermouth in tarred timber and logs on fell-stone (`rules.js` amber).
+- The north's earth worn: damp hollows, tussocks of the country's grass, stones lying lit on their upper left, gravel
+  (`ground.js northWear`).
+- The own-things shots framed inside the map. Checks: north352 clean, preflight 0 errors.
+
 ## Next (later builds)
 - great beasts roaming the three new regions (with M6.14; the regions marked `beastsLater`);
 - Larkspire's growth by tier.
