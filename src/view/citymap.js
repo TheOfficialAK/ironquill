@@ -30,7 +30,7 @@ import { gathering, HOUSES } from '../sim/houses.js';
 import { PLACES, SERVICES, placeById, HIDDEN_PLACES } from '../sim/world.js';
 import { population, lifeNow } from '../sim/life.js';
 import { speak, actSay, freshPick } from '../sim/voices.js';
-import { makeSpec, painted, isPainted, shadeOf, tallOf } from './buildart.js';
+import { seasonTag, makeSpec, painted, isPainted, shadeOf, tallOf } from './buildart.js';
 import { art, artSteps, artReady, cartArt, cartReady } from './propart.js';
 import { META } from '../gfx/atlas-meta.js';
 import { happenNow } from '../sim/happen.js';
@@ -3173,7 +3173,7 @@ export class CityMap {
   /* the look a building is painted in now (its key in the painting's cache, view/buildart.js painted): burned or new, the
      season's, the guild's colours on its chapter house; one place for view() and warmStep(), so what is warmed is what
      is drawn (iq-m5-135: warmed under the plain key, a town opened in a season painted every building again) */
-  lookOf(b, g, burnt, season, nowH){ const cond = burnt && burnt.bld.has(b) ? (burnt.renewed ? 'new' : 'burned') : b.renewAt != null && nowH - b.renewAt < NEW_FOR*24 ? 'new' : null,      // (a temple under its new roof, the Treasury's works: fresh for a fortnight)
+  lookOf(b, g, burnt, season, nowH){ season = seasonTag(season); const cond = burnt && burnt.bld.has(b) ? (burnt.renewed ? 'new' : 'burned') : b.renewAt != null && nowH - b.renewAt < NEW_FOR*24 ? 'new' : null,      // (a temple under its new roof, the Treasury's works: fresh for a fortnight)
       ch = (b.chapter || b.greatWork) && g ? {bannerC: guildCols(g), arms: heraldryOf(g), ...(b.greatWork ? {banner: 1} : {})} : null,      // the guild's chapter house flies the guild's colours and banner (iq-m5-066e); and its great works in a town (iq-m5-341)
       key = b.key + (cond ? ':' + cond : '') + (season ? ':' + season : '') + (ch ? ':g' + ch.bannerC.join('') + heraldryKey(g) : '');
     return {key, cond, spec: !cond && !season && !ch ? b.spec : Object.assign({}, b.spec, cond ? {cond} : {}, season ? {season} : {}, ch || {})}; }

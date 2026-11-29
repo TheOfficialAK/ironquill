@@ -1689,7 +1689,7 @@ export function paint(sp){
     if (ST === 4){ slates(pick(0)); slates(pick(2)); frame(pick(4)); } }
 
   // ---------------- snow on the eaves: icicles
-  if (sp.snow && sp.kind !== 'tent' && !BURN){ const Ic = ramp(['#ffffff', '#d4e2f4', '#a8bcd8'], 1);
+  if (sp.snow && sp.kind !== 'tent' && !BURN && !winterOf(sp)){ const Ic = ramp(['#ffffff', '#d4e2f4', '#a8bcd8'], 1);
     if (sp.ridge === 'x' || sp.roof === 'hip') face([[-ox, h + oh, Ze], [w + ox, h + oh, Ze], [w + ox, h + oh, Ze - 7], [-ox, h + oh, Ze - 7]], (x, y, z) => { const u = Math.floor(x*16), l = 2 + Math.floor(hh(u, 1, sd)*6); return Ze - z <= l && hh(u, 2, sd) < .5 ? Ic[Ze - z > l - 1.5 ? 2 : 1] : 0; }, .05);
     if (sp.ridge === 'y' || sp.roof === 'hip') face([[w + oh, h + ox, Ze], [w + oh, -ox, Ze], [w + oh, -ox, Ze - 7], [w + oh, h + ox, Ze - 7]], (x, y, z) => { const u = Math.floor(y*16), l = 2 + Math.floor(hh(u, 3, sd)*6); return Ze - z <= l && hh(u, 4, sd) < .5 ? Ic[Ze - z > l - 1.5 ? 2 : 1] : 0; }, .05); }
 
@@ -1701,6 +1701,7 @@ export function paint(sp){
   if (BURN){ burn = burnWalls(); scar = scarOf(sp, BURN, MAT[rmat] || MAT.tile); for (const wv of wins) wv.lit = false; if (BURN.lv > 1){ chim.length = 0; ridges.length = 0; } }
   else if (sp.cond){ aged(buf, tb, CW, sp.cond, sd); if (sp.cond === 'ruined'){ for (const wv of wins) wv.lit = false; chim.length = 0; } }      // (a fallen-in roof has no hearth under it: no smoke, iq-m5-062)
   if (sp.season) seasoned(buf, tb, CW, sp.season, sd, sp.roofMat);
+  { const W = winterOf(sp); if (W && !BURN && sp.cond !== 'ruined' && !RAISE) snowLying(buf, tb, zb, CW, CH, W, sd, chim.length > 0, sp.kind === 'tent'); }
 
   /* a burned building's walls, after everything is painted (iq-m5-035): soot rising from the windows and doors the fire
      came out of, in two or three soft-edged bands; the timbers charred, a wooden house's planks burned black above a
@@ -1886,10 +1887,109 @@ function aged(buf, tb, CW, cond, sd){
 function seasoned(buf, tb, CW, season, sd, roofMat){
   if (season === 'summer' || roofMat === 'snow') return;
   for (let i = 0; i < buf.length; i++){ const c = buf[i]; if (!c || tb[i] !== 2) continue; const x = i % CW, y = (i / CW) | 0; let r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255; const l = r*.3 + g*.59 + b*.11;
-    if (season === 'winter'){ const n = vnoise(x, y*1.4, 22, sd + 21) + vnoise(x, y, 6, sd + 23)*.1; if (n > .14){ const k = .8 + l/255*.28; r = 232*k; g = 238*k; b = 250*k; } else { r *= .78; g *= .8; b *= .88; } }      // a blanket of snow, the courses showing faintly through it
+    if (season.startsWith('winter')) continue;      // (the snow itself is laid by snowLying, iq-m5-352)
     else if (season === 'autumn'){ r = r*.82 + l*.08; g = g*.8 + l*.08; b = b*.84 + l*.1; }
     else if (season === 'spring' && roofMat === 'thatch' && vnoise(x, y, 3, sd + 22) < .2){ r = r*.7; g = g*.95; b = b*.6; }
     buf[i] = pack(r, g, b); } }
+
+/* ------------------------------------------------------------------ snow lying on a building (M6.7, iq-m5-352; the
+   user, 29 Nov: "for snow on buildings it has to look real not just the roof shaded or washed white"). Before, a winter
+   roof was one flat white-grey wash with the roof's own colour showing in dark blotches. Now, after everything else
+   is painted, in the building's own canvas (so the scene's light, the lamps and the windows still fall on it):
+     - the cap has thickness: a crisp lit ridge line, a rounded lit front edge along the eaves that overhangs them by a
+       pixel or two (more where the wind has piled a cornice), its underside in blue shade on the wall below
+     - it lies unevenly: soft drifts across each plane, deeper by the eaves and banked on the windward (west) side of
+       chimneys and walls rising through the roof, thinner on the sun-facing planes where the roof's own covering shows
+       through in irregular patches and streaks, never in round blotches; melted round a warm chimney, the roofing dark
+       and wet at the melt edge
+     - icicles of varied length under the eaves, more on a lived-in house (a lit hearth); snow on the sills, lintels,
+       porch tops and ledges that jut from the walls
+     - each plane shaded by its own light (the lit slope near white, the far one cool blue), a faint sparkle by day
+   How deep by the calendar's month and the country (view/snowlie.js snowBase): a dusting at a long winter's turn, deep
+   in Deepwinter, patchy and wet at the thaw (winterOf, seasonTag). View only. */
+import { snowBase } from './snowlie.js';
+import { SEASON, viewSeason } from '../world/rules.js';
+const NORTH_SNOW = new Set(['fells', 'rimefields', 'hoarfast', 'skerry', 'frostspine', 'deepweald', 'shatter']);
+/* the season a building is painted in, with its snow: 'winter<q>' (q 1 a dusting to 4 deep) and 't' at the thaw */
+export function seasonTag(season, region, month){ if (season !== 'winter') return season;
+  const m = (((month ?? SEASON.month) | 0) % 12 + 12) % 12, reg = region || SEASON.region || 'vellmarch', lv = snowBase(m, reg);
+  let q = lv <= 0 ? 1 : lv < .3 ? 2 : lv < .6 ? 3 : 4; const was = viewSeason((m + 11) % 12, reg) === 'winter', next = viewSeason((m + 1) % 12, reg) === 'winter';
+  if (!was && NORTH_SNOW.has(reg)) q = Math.min(q, 1);      // (a long winter's first month: a dusting)
+  return 'winter' + q + (!next ? 't' : ''); }
+/* {q, thaw} for a building's spec, or null: its season's tag, or a place's own lying snow (Hrimgard's, sp.snow) */
+export function winterOf(sp){ const s = sp.season; if (s && s.startsWith('winter')){ const q = +s[6] || 3; return {q, thaw: s.endsWith('t')}; }
+  return sp.snow || sp.roofMat === 'snow' ? {q: 4, thaw: false} : null; }
+const SNOWR = ['#ffffff', '#f1f5fb', '#dfe7f3', '#c4d1e6', '#9eb0cf', '#7c8eb4'].map(h => col(h));
+const ICE = [col('#f4faff'), col('#cfe0f2'), col('#9fb8d6')], BAYER = [0, .5, .75, .25];
+export const SNOW_LOG = {n: 0}, SNOW_PAL = () => SNOWR.slice();
+function snowLying(buf, tb, zb, CW, CH, W, sd, warm, tent){
+  const N = CW*CH, q = W.q, thaw = W.thaw; let roofN = 0;
+  for (let i = 0; i < N; i++) if (tb[i] === 2 && buf[i]) roofN++;
+  if (!roofN) return; SNOW_LOG.n++;
+  if (SNOW_LOG.flat){ for (let i = 0; i < N; i++) if (tb[i] === 2 && buf[i]) buf[i] = SNOWR[2]; return; }      // (the check's canary: the old flat wash)
+  const isR = i => tb[i] === 2 && buf[i] !== 0, lum = c => (c & 255)*.3 + ((c >> 8) & 255)*.59 + ((c >> 16) & 255)*.11;
+  const L0 = new Float32Array(N); for (let i = 0; i < N; i++) if (isR(i)) L0[i] = lum(buf[i]);
+  /* each plane's own light: the roof's luminance blurred wide (its tiles, slates and old blotches smoothed away) */
+  const LB = new Float32Array(N), M = new Uint8Array(N); for (let i = 0; i < N; i++) M[i] = isR(i) ? 1 : 0;
+  { const r = 4, IS = new Float64Array((CW + 1)*(CH + 1)), IC = new Float64Array((CW + 1)*(CH + 1));
+    for (let y = 0; y < CH; y++){ let a = 0, b = 0; for (let x = 0; x < CW; x++){ const i = y*CW + x; a += L0[i]; b += M[i]; const k = (y + 1)*(CW + 1) + x + 1; IS[k] = IS[k - CW - 1] + a; IC[k] = IC[k - CW - 1] + b; } }
+    for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++){ const i = y*CW + x; if (!M[i]) continue; const x0 = Math.max(0, x - r), x1 = Math.min(CW, x + r + 1), y0 = Math.max(0, y - r), y1 = Math.min(CH, y + r + 1);
+      const A = (p, X, Y) => p[Y*(CW + 1) + X], c = A(IC, x1, y1) - A(IC, x0, y1) - A(IC, x1, y0) + A(IC, x0, y0); LB[i] = (A(IS, x1, y1) - A(IS, x0, y1) - A(IS, x1, y0) + A(IS, x0, y0))/Math.max(1, c); } }
+  let mu = 0; for (let i = 0; i < N; i++) if (M[i]) mu += LB[i]; mu /= roofN; let sp2 = 0; for (let i = 0; i < N; i++) if (M[i]) sp2 += (LB[i] - mu)**2; const sdv = Math.max(10, Math.sqrt(sp2/roofN));
+  /* how far each roof pixel is from the roof's edge below (the eave), above (the ridge or the top), to the left and right */
+  const dn = new Uint8Array(N), up = new Uint8Array(N), lf = new Uint8Array(N), rt = new Uint8Array(N);
+  for (let x = 0; x < CW; x++){ let d = 0; for (let y = CH - 1; y >= 0; y--){ const i = y*CW + x; d = M[i] ? Math.min(250, d + 1) : 0; dn[i] = d; } d = 0; for (let y = 0; y < CH; y++){ const i = y*CW + x; d = M[i] ? Math.min(250, d + 1) : 0; up[i] = d; } }
+  for (let y = 0; y < CH; y++){ let d = 0; for (let x = 0; x < CW; x++){ const i = y*CW + x; d = M[i] ? Math.min(250, d + 1) : 0; lf[i] = d; } d = 0; for (let x = CW - 1; x >= 0; x--){ const i = y*CW + x; d = M[i] ? Math.min(250, d + 1) : 0; rt[i] = d; } }
+  /* the chimneys and the walls that rise through the roof: snow drifts on their windward (west, left) side, melts on
+     the lee side of a warm chimney */
+  const obst = []; { const seen = new Uint8Array(N);
+    for (let i = 0; i < N; i++) if (tb[i] === 4 && !seen[i]){ let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1; const st = [i]; seen[i] = 1;
+      while (st.length){ const j = st.pop(), x = j % CW, y = (j/CW) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        for (const k of [j - 1, j + 1, j - CW, j + CW]) if (k >= 0 && k < N && !seen[k] && tb[k] === 4){ seen[k] = 1; st.push(k); } }
+      obst.push({x0, x1, y0, y1}); } }
+  const thr = [0, 0, .28, .14, .05][q] + (thaw ? .16 : 0), out = new Uint32Array(buf);
+  for (let i = 0; i < N; i++){ if (!M[i]) continue; const x = i % CW, y = (i/CW) | 0;
+    const k = Math.max(-1, Math.min(1, (LB[i] - mu)/(1.6*sdv))), ridge = up[i] === 1, eave = dn[i];
+    let cover = vnoise(x*.8, y*1.7, 38, sd + 301)*.75 + vnoise(x*.9, y*1.5, 12, sd + 302)*.17 + vnoise(x, y*1.5, 4, sd + 303)*.08;      // where it lies thick or thin: broad, longer along the courses than up the slope (never small blotches)
+    cover += Math.min(.22, .5/Math.max(1, eave)) - Math.max(0, k)*(thaw ? .22 : .12);      // deeper at the eaves, thinner on the sun's side
+    let drift = 0, melt = 0;
+    for (const o of obst){ if (y > o.y1 + 4 || y < o.y0 - 2) continue;
+      if (x < o.x0 && o.x0 - x <= 4) drift = Math.max(drift, 1 - (o.x0 - x)/5);
+      if (warm && x >= o.x0 - 1 && x <= o.x1 + 3 && y >= o.y1 - 1 && y <= o.y1 + 3 + (q < 3 ? 1 : 0)) melt = Math.max(melt, 1 - Math.max(0, x - o.x1)/4); }
+    if (!drift){ for (let d = 1; d <= 3; d++){ const j = i + d; if (x + d < CW && tb[j] === 1 && zb[j] > zb[i] + .02){ drift = 1 - d/4; break; } } }      // a wall rising through the roof to the east: banked against it
+    cover += drift*.6;
+    const bare = !ridge && eave > 2 && (melt > .3 || (q >= 2 && cover < thr));
+    if (bare){      /* the roof's own covering showing, wet and darker; streaks of snow left in its courses; the melt's wet edge */
+      const c = buf[i], wet = melt > .3 ? .62 : thaw ? .74 : .84, streak = !melt && (y + (x >> 1)) % 4 === 0 && hh(x >> 2, y, sd + 305) < .55;
+      if (streak && q >= 2) { out[i] = SNOWR[3]; continue; }
+      const rim = !melt && cover > thr - .06, r0 = (c & 255)*wet, g0 = ((c >> 8) & 255)*wet, b0 = ((c >> 16) & 255)*(wet + .06), S2 = SNOWR[thaw ? 3 : 2], f = rim ? (hh(x, y, sd + 323) < .5 ? .7 : .45) : 0;      // the thin rim where it gives out: slushy, the covering through it
+      out[i] = pack(r0*(1 - f) + (S2 & 255)*f, g0*(1 - f) + ((S2 >> 8) & 255)*f, b0*(1 - f) + ((S2 >> 16) & 255)*f); continue; }
+    if (q === 1 && !ridge && eave > 1){      /* a dusting: the covering through it, the snow caught in its courses and on the high places */
+      const c = buf[i], f = hh(x, y, sd + 307) < .2 + cover*.3 ? .78 : .38, s = SNOWR[k > .2 ? 1 : 2];
+      out[i] = pack((c & 255)*(1 - f) + (s & 255)*f, ((c >> 8) & 255)*(1 - f) + ((s >> 8) & 255)*f, ((c >> 16) & 255)*(1 - f) + ((s >> 16) & 255)*f); continue; }
+    /* the plane's own light (the lit slope near white, the far one blue-grey), then broad soft swells of drift across
+       it, laid on the snow's ramp with a 2x2 ordered dither where one tone gives way to the next (never blobs) */
+    let v = 1.1 - k*1.7 + (vnoise(x*.7, y*1.5, 16, sd + 309) - .5)*1.35 + (vnoise(x, y*1.3, 6, sd + 319) - .5)*.4 - drift*.5 + (thaw && cover < thr + .1 ? .9 : 0);
+    if (eave <= 3 && eave >= 2) v -= .5; else if (eave === 1) v += 1.1;      // the rounded front edge: lit along its top, rolling under
+    if (ridge) v -= .9;      // the crisp ridge
+    if ((lf[i] === 1 || rt[i] === 1) && eave > 1) v -= .45;      // the lip along a verge
+    let t = Math.floor(v + BAYER[(y & 1)*2 + (x & 1)]); t = Math.max(0, Math.min(5, t));
+    if (t <= 1 && !thaw && hh(x, y, sd + 311) < .01) t = 0;      // a faint sparkle
+    out[i] = SNOWR[t]; }
+  /* over the eaves: the cap rolling over by a pixel or two (a cornice where the wind piled it), its underside in blue
+     shade on the wall below, icicles hanging from it */
+  if (q >= 2) for (let x = 0; x < CW; x++) for (let y = 1; y < CH - 1; y++){ const i = y*CW + x; if (!M[i - CW] || M[i]) continue;
+    const a = i - CW, run = up[a]; if (run < 3) continue;      // (the foot of a slope, not the foot of a sliver)
+    if (out[a] !== SNOWR[0] && out[a] !== SNOWR[1] && out[a] !== SNOWR[2] && out[a] !== SNOWR[3] && out[a] !== SNOWR[4] && out[a] !== SNOWR[5]) continue;      // (bare there)
+    const over = (thaw ? 0 : 1) + (q >= 3 && vnoise(x, 0, 6, sd + 313) > .62 ? 1 : 0);      // the cornice
+    let yy = y; for (let o = 0; o < over && yy < CH; o++, yy++){ const j = yy*CW + x; out[j] = SNOWR[o === over - 1 ? 3 : 2]; tb[j] = 2; zb[j] = Math.max(zb[j], zb[a]); }
+    const sh = yy*CW + x; if (yy < CH && out[sh] && tb[sh] === 1){ const c = out[sh]; out[sh] = pack((c & 255)*.62, ((c >> 8) & 255)*.68, ((c >> 16) & 255)*.82 + 18); }      // the cap's shadow under it
+    if (!tent && hh(x, y, sd + 315) < (warm ? .3 : .14) + (thaw ? .15 : 0)){ const len = 1 + Math.floor(hh(x, y, sd + 317)*(warm ? 6 : 3.5));      // icicles, longer under a warm roof
+      for (let d = 0; d < len && yy + d < CH; d++){ const j = (yy + d)*CW + x; out[j] = ICE[d === len - 1 ? 2 : d ? 1 : 0]; if (!buf[j]){ tb[j] = 2; zb[j] = zb[a]; } } } }
+  /* the ledges that jut from the walls (sills, lintels, a porch's top, a string course): a line of snow on top */
+  if (q >= 2 && !thaw) for (let i = CW; i < N; i++){ if (tb[i] !== 1 || !buf[i]) continue; const a = i - CW; if (tb[a] === 2 || !buf[a] || tb[a] === 3) continue;
+    if (zb[i] - zb[a] > .1 && zb[i] - zb[a] < 3) out[i] = SNOWR[(i % CW + ((i/CW) | 0)) % 5 ? 1 : 2]; }
+  buf.set(out); }
 
 /* the night layer: the lit windows' glass, warm */
 export function nightLayer(B){

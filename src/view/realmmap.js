@@ -32,6 +32,7 @@ import { MAP_TOP } from '../sim/realm.js';      // the northern band's top (iq-m
 import { roadLine } from '../sim/roadline.js';
 import { HOUSES } from '../sim/houses.js';
 import { realmWoods, styleOf, REALM_ROOF, REALM_WALL, REALM_SCALE, REALM_SEASON, nightK, duskK, winShare, riverHalf, coastLine, realmRivers, oldTownAt, townOnMap, TOWN_R } from '../world/rules.js';
+import { snowBase } from './snowlie.js';      // the snow lying by month and country, the same the towns' scenes lay (iq-m5-352)
 import { seasonAt, today } from '../sim/calendar.js';      // the map by the calendar's month (iq-m5-087)
 import { asMix, mistAt, flashAt, drawFlash } from './wxmix.js';      // the sky as it is seen, eased (iq-m5-094)
 import { TOWNS } from '../world/towns.js';
@@ -529,7 +530,7 @@ export class World {
   /* (iq-m5-145) how much snow lies on a roof at a map point this month: 0 none, 1 a line along the ridge, 2 snow on the
      upper roof, 3 the roof under snow; where snow lies on the ground (snowCover), deeper the further inside the snow line
      and in the depth of winter; never on the Cinder Reach's warm roofs. snowKey: what the places' roofs depend on */
-  roofSnow(x, y){ const SN = this.SN; if (!this.snowCover(x, y)) return 0; const rg = this.regionAt(x, y); if (rg === 'cinder') return 0; if (y < NORTH_EDGE) return SN.grass === 'winter' ? 3 : 2;
+  roofSnow(x, y){ const SN = this.SN; if (!this.snowCover(x, y)){ const b = SN.lowSnow ? snowBase(this.month, this.regionAt(x, y)) : 0; return b >= .55 ? 3 : b > 0 ? 2 : 0; }      /* (where the town's own scene has snow lying by its country, view/snowlie.js, its roofs on the map have it too, iq-m5-352) */ const rg = this.regionAt(x, y); if (rg === 'cinder') return 0; if (y < NORTH_EDGE) return SN.grass === 'winter' ? 3 : 2;
     const deep = rg === 'frostspine' ? 1640 + (SN.snowY || 0) - y : 2300 - y, winter = SN.grass === 'winter';
     return winter && deep > 140 ? 3 : winter || deep > 260 ? 2 : 1; }
   snowKey(){ const SN = this.SN || {}; return `${SN.snowY || 0}|${SN.lowSnow || 0}|${SN.grass === 'winter' ? 1 : 0}|${SN.snow || 0}`; }

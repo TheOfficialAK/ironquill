@@ -353,9 +353,11 @@ function roofSnow(g, planes, ridge, lv, v, eave){
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++){ if (!inPoly(P, x + .5, y + .5)) continue;
       const d = Math.abs((x + .5 - r1)*(s2 - s1) - (y + .5 - s1)*(r2 - r1))/rl/far, hsh = ((Math.imul(x*73856093 ^ y*19349663 ^ v*83492791, 2654435761) >>> 0) % 1000)/1000, course = (Math.round(d*far) % 3) === 2;
       const on = lv >= 3 ? true : d < .38 + hsh*.22 || (d < .8 && hsh < .3 - d*.25);
-      if (!on) continue; const k = lit ? (lv >= 3 && course ? 2 : 3) : (lv >= 3 && course ? 0 : 1); px(g, x, y, PAL.snow[course && lv < 3 ? Math.max(0, k - 1) : k]); } }
+      if (!on) continue; let k = lit ? (lv >= 3 && course ? 2 : 3) : (lv >= 3 && course ? 0 : 1);
+      if (lv >= 3){ const sw = ((Math.imul((x >> 2)*73856093 ^ (y >> 1)*19349663 ^ v*83492791, 2654435761) >>> 0) % 1000)/1000; if (d < .14) k = lit ? 3 : 2; else if (sw < .22 && (x + y) % 2 === 0) k = Math.max(0, k - 1); }      /* (iq-m5-352: the crisp ridge; soft swells of drift dithered across the plane) */
+      px(g, x, y, PAL.snow[course && lv < 3 ? Math.max(0, k - 1) : k]); } }
   if (lv >= 3 && eave){ const [[a1, b1], [a2, b2]] = eave, n = Math.max(1, Math.round(Math.abs(a2 - a1)));
-    for (let i = 0; i <= n; i++){ const x = Math.round(a1 + (a2 - a1)*i/n), y = Math.round(b1 + (b2 - b1)*i/n); px(g, x, y, PAL.snow[2]); if (((x*31 + v*7) % 5) === 0) px(g, x, y + 1, PAL.snow[1]); } }
+    for (let i = 0; i <= n; i++){ const x = Math.round(a1 + (a2 - a1)*i/n), y = Math.round(b1 + (b2 - b1)*i/n); px(g, x, y, PAL.snow[3]); px(g, x, y + 1, PAL.snow[1]); const ic = (x*31 + v*7) % 7; if (ic < 2) px(g, x, y + 2, '#cfe0f2'); if (ic === 0) px(g, x, y + 3, '#9fb8d6'); } }      /* (iq-m5-352: the cap's lit lip over the eave, its shade under it, icicles hanging) */
 }
 export function house(w, d, hw, rh, style, v){
   const key = `H${w}|${d}|${hw}|${rh}|${style.wall}|${style.roof}|${style.timber ? 1 : 0}|${style.chimney ? 1 : 0}|${style.stilts || 0}|${style.snow === true ? 1 : style.snow || 0}|${style.hip ? 1 : 0}|${style.tone || 0}|${style.wt || 0}|${style.lean || 0}|${style.porch ? 1 : 0}|${v}`;
