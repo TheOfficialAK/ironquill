@@ -89,8 +89,11 @@ export function seatsOf(d, objs, o){
   const add = (s) => { if (o.test && !o.test(s.cell[0], s.cell[1])) return;
     // the approach: the cell the seat faces, else the free cell beside it nearest its front, else (a soft seat) its own
     const [cx, cy] = s.cell, tries = s.dir != null ? [DIRS[s.dir], DIRS[(s.dir + 1) & 3], DIRS[(s.dir + 3) & 3], DIRS[(s.dir + 2) & 3]] : DIRS;
-    let ap = null; for (const [dx, dy] of tries){ const x = cx + dx, y = cy + dy; if (free(x, y) && !(s.of && inThing(s.of, x, y))){ ap = [x + .5, y + .5]; break; } }
-    if (!ap && !d.block[cy*W + cx]) ap = [cx + .5, cy + .5];
+    // (o.walk: only a cell one can walk to, iq-m5-351: a bench whose only free side was closed in by other furniture was
+    // sat at by someone who then stood walled in)
+    const walk = (x, y) => !o.walk || o.walk(x, y);
+    let ap = null; for (const [dx, dy] of tries){ const x = cx + dx, y = cy + dy; if (free(x, y) && walk(x, y) && !(s.of && inThing(s.of, x, y))){ ap = [x + .5, y + .5]; break; } }
+    if (!ap && !d.block[cy*W + cx] && walk(cx, cy)) ap = [cx + .5, cy + .5];
     if (!ap) return; s.ap = ap; s.id = out.length; out.push(s); };
   for (const t of objs || []) if (SEATS[t.type]) for (const s of spotsOf(t, true)) add(s);
   for (const p of d.props || []) if (SEATS[p.type] && !p.r3) for (const s of spotsOf(p, false)) add(s);

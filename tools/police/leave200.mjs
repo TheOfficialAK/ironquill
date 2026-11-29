@@ -113,7 +113,7 @@ export async function live(){
 export const STAND = 18, QUARTER_CASES = [['F', 0], ['E', 1], ['D', 2], ['C', 3], ['B', 4], ['A', 5], ['S', 5]];
 export async function quarter(o){
   o = o || {}; stubCanvas(); const out = [], LV = await imp(AT), HM = await imp('src/view/hallmap.js'), HG = await imp('src/sim/hallgrid.js'), H = await imp('src/sim/hall.js'), P = await imp('src/sim/path.js'), { quarterGuild } = await imp('tools/police/quarter168.mjs');
-  const R0 = Math.random, rows = [], err = t => out.push(F('error', 'leaving the Quarter', t, 'src/view/leave.js')), stages = new Set(); Math.random = seeded(336);
+  const R0 = Math.random, rows = [], err = t => out.push(F('error', 'leaving the Quarter', t, 'src/view/leave.js')), stages = new Set(); Math.random = seeded(+(process.env.LSEED || 336));
   const NAMES = ['Aldric', 'Bess', 'Corin', 'Dena', 'Edric', 'Faye', 'Gil', 'Hesta', 'Ivo', 'Jessa', 'Kell', 'Lark', 'Maren', 'Nils', 'Orla', 'Piers', 'Quill', 'Rhosyn', 'Stig', 'Tilda', 'Ulric'];
   try { for (const [rank, tier] of o.cases || QUARTER_CASES){
     const g = await quarterGuild(rank, tier, {heroes: 0}), f = Object.values(g.heroes)[0];

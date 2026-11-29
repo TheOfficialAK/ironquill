@@ -15,6 +15,10 @@ import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 const AT = 'src/view/quarterday.js', HMF = 'src/view/hallmap.js';
 /* the bands a played day must keep (shares of everyone's looks across the day) */
+/* "never everyone at once" is judged where there is a crowd to speak of (iq-m5-351): at the old seat's campfire, eight
+   people answering the call to breakfast all walk the few steps to it together, which is how a camp is; with a dozen
+   or more one standing still is the rule. The busiest twentieth of the day (walk95) is judged for every Quarter */
+export const WALK_MIN = 12;
 export const BANDS = {sleep: [.25, .42], meal: [.05, .16], work: [.22, .55], free: [.1, .38], bare: .04, kindsDay: 6, wrongPose: .04, seatsBusy: .75, wall: .002, walkMax: .95, walk95: .85};      // (walkMax: never everyone on the move at once; walk95: nor most of them most of the time; the Quarter is large and an hour of its day is under a minute)
 
 function seeded(seed){ let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0)/4294967296; }; }
@@ -75,14 +79,14 @@ export async function playQuarter(g, n, o){
       const words = hm.doingOf(w); T.words++; if (!words || /undefined|NaN|null/.test(words)){ if (T.wordBad.length < 4) T.wordBad.push(`${w.name}: "${words}"`); }
       if (J && J.meal && (w.seated || (J.act === 'meal' && !moving)) && J.phase === 'meal' && !w.glide){ const k = J.meal + '@' + Math.floor(g.clock/H.DAY), M = T.mealSit[k] || (T.mealSit[k] = {first: new Map()}); if (!M.first.has(w.id)) M.first.set(w.id, hr); } }
     if (people > 6 && t*dt*PACE > perH) (T.walkS || (T.walkS = [])).push(walking/people);
-    if (people > 6 && t*dt*PACE > perH && walking/people > T.walkMax){ T.walkMax = walking/people; T.walkAt = `${hr.toFixed(2)}h: ` + [...hm.walkers.values()].filter(w => !w.animal && w.path && w.path.length).slice(0, 8).map(w => (w.job && (w.job.phase + ':' + w.job.act)) || '?').join(' '); }      // (after the first hour: at the first look everyone sets off for where their day has them)
+    if (people >= WALK_MIN && t*dt*PACE > perH && walking/people > T.walkMax){ T.walkMax = walking/people; T.walkAt = `${hr.toFixed(2)}h: ` + [...hm.walkers.values()].filter(w => !w.animal && w.path && w.path.length).slice(0, 8).map(w => (w.job && (w.job.phase + ':' + w.job.act)) || '?').join(' '); }      // (after the first hour: at the first look everyone sets off for where their day has them)
     T.seats = hm.seats ? hm.seats.size : 0; if (hm.seats && hm.seats.size) T.seatMax = Math.max(T.seatMax, sat/hm.seats.size);
   }
   return {T, hm}; }
 
 export async function live(o){
   o = o || {}; await imp('src/view/citymap.js'); const out = [], H = await imp('src/sim/hall.js'), hours = o.hours || 24;
-  const R0 = Math.random, P0 = performance.now.bind(performance); let fake = 1e6; Math.random = seeded(1680); performance.now = () => (fake += .2);
+  const R0 = Math.random, P0 = performance.now.bind(performance); let fake = 1e6; Math.random = seeded(+(process.env.QSEED || 1680)); performance.now = () => (fake += .2);
   const runs = [];
   try {
     runs.push(['the old seat in ruins (rank F)', await playQuarter(await quarterGuild('F', 0), hours, {from: 0})]);
