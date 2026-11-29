@@ -4421,7 +4421,9 @@ function sceneFoe(run, f){
   if (f.great && beastAct(run, f, H, tgt, beApi(run))) return;      // a great beast's own moves (iq-m5-277, sim/beastfight.js)
   if (!D && foeGround(run, f, k, tgt, H, (q, x, y) => moveToward(run, q, x, y, k.speed || 1.6, {near: .2}))){ f.still = 'in formation'; f.stillT = run.t; return; }      /* (the reason it may stand, as in a dungeon, iq-m5-327) */      // the road's archers behind their blades too (iq-m5-175: the full plan on the road)
   const dd = dist(f, tgt), sees = los(run.d, f.x, f.y, tgt.x, tgt.y);
-  if (k.proj && dd < 2.2){ moveToward(run, f, f.x - (tgt.x - f.x), f.y - (tgt.y - f.y), k.speed); return; }
+  if (k.proj && dd < 2.2 && !(f.bkNo > run.t)){ const B0 = f.bkAt; if (!B0 || Math.hypot(B0[0] - f.x, B0[1] - f.y) > .3) f.bkAt = [f.x, f.y, run.t];
+    else if (run.t - B0[2] > .8){ f.bkNo = run.t + 2.5; f.bkAt = null; }      /* backed into a corner or a wall with no way made: it shoots where it stands a while, as in a dungeon (iq-m5-353; seed 561, beyond_cultraid, a cult mage stood in the corner) */
+    if (!(f.bkNo > run.t)){ moveToward(run, f, f.x - (tgt.x - f.x), f.y - (tgt.y - f.y), k.speed); return; } }
   if (dd > (k.range || 1.1) - .05 || !sees){ moveToward(run, f, tgt.x, tgt.y, (k.speed || 1.6)*(D ? 1.35 : 1), {near: (k.range || 1.1)*.8});
     // (no way made at the Company for a few seconds, at a toll's chain or a wagon in the road: it holds its ground there,
     // turned to them, as the Company holds its own line; the stillness watchdog's reason, iq-m5-327)
