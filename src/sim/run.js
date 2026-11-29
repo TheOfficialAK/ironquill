@@ -584,7 +584,7 @@ function enterFloor(run, idx){
   run.floorIdx = idx;
   if (run.lad) ladderPre(run, idx, wxMods);      // the floor's condition and the weather it lays down (iq-m5-077)
   // how deep this floor counts for foes and bosses: a long dungeon is longer, not harder at the bottom than a 3-floor one
-  run.dep = idx * Math.min(1, 2 / Math.max(1, run.floors - 1));
+  run.depRaw = idx * Math.min(1, 2 / Math.max(1, run.floors - 1)); run.dep = run.depRaw*((GRADES[run.grade] || {}).depK || 1);      /* (Grade V's floors and their guardians a little softer, the master as it was: iq-m5-353, GRADES[5].depK) */
   const d = run.d = generateFloor(run.seed, idx, Object.assign({floors: run.floors, grade: run.grade, final: run.finalBoss, lts: run.lts, sprawl: run.sprawl, where: run.where, weather: run.weather, pzAvoid: run.pzAvoid, big: run.big || 0, grand: run.grand || 0}, run.crowd ? {crowd: run.crowd} : {}));      /* (a floor laid for the head count, iq-m5-330b) */
   run.skipWing = new Set(); run.wingDone = new Set();
   run.explored = new Uint8Array(d.W*d.H); run.visible = new Uint8Array(d.W*d.H);
@@ -729,7 +729,8 @@ function spawnFoe(run, kind, x, y, room, o){
     // a boss grows with the contract's grade and depth, and matches the party's gear: its health follows how hard the party
     // hits, its blows follow how much the party can take. Gear makes the fight faster; it never makes it safer.
     const grade = run.bossF, P = partyStrength(run, true);
-    hp = k.hp * grade * (1 + .3*run.dep) * P.off * tune(k.kit, 'hp'); sc = grade * (1 + .15*run.dep) * P.def * tune(k.kit, 'dmg');
+    const dp = o.boss && run.depRaw != null ? run.depRaw : run.dep;      // (the master's depth as it was)
+    hp = k.hp * grade * (1 + .3*dp) * P.off * tune(k.kit, 'hp'); sc = grade * (1 + .15*dp) * P.def * tune(k.kit, 'dmg');
     o.p0 = P; f0gear = P.adds;
     if (o.boss && run.remember){ hp *= 1 + .06*run.remember; sc *= 1 + .04*run.remember; }      // it saw them off before, and is ready for them
   }

@@ -18,7 +18,7 @@ export async function play(o = {}){
   for (const r of Object.keys(H.ROOMS)) g.rooms[r] = Math.min(3, H.maxTier(r));
   // a Company of five or six (two more heroes join the founders), or one without founders (the policing's)
   const C = Co.fixCompany(g);
-  if (n > 4 || o.founders === false){ const want = o.founders === false ? n : n - 4, cls = ['cleric', 'knight', 'rogue', 'bard', 'warlock', 'ranger'];
+  if (n > 4 || o.founders === false){ const want = o.founders === false ? n : n - 4, cls = process.env.EPCLS ? process.env.EPCLS.split(',') : ['cleric', 'knight', 'rogue', 'bard', 'warlock', 'ranger'];
     for (let i = 0; i < want; i++){ const nm = ['Ysolde Marr', 'Corwin Dale', 'Tamsin Reeve', 'Hale Brennick', 'Ottilie Fenn', 'Jory Ash'][i]; g.heroes[nm] = {cls: cls[i % cls.length], lv, xp: 0, perks: [], traits: [], mood: 0, duty: 'party', gear: I.starterKit(RNG.rng(RNG.hashSeed('epicplay', nm)), cls[i % cls.length], lv - 1), joined: 1}; }
     const extra = Object.keys(g.heroes).filter(x => !C.members.includes(x)).slice(0, want);
     C.members = o.founders === false ? extra : C.members.concat(extra); }
@@ -30,7 +30,7 @@ export async function play(o = {}){
     while (!run.result && k++ < 400000){ RU.step(run); if (run.door && run.state === 'run' && !run.doorPick) run.doorPick = 'in'; }
     if (!run.result) rec.faults.push(`a deep (${opts.name}) never ended`);
     H.tickHall(g, run.t, T.party); G.settle(g, run); EP.epicAfterDeep(g, run); rec.deeps++; rec.deepT += run.t;
-    if (!run.result.won) rec.wipes++; log.push(`  deep ${opts.name}: ${run.result.won ? 'won' : 'lost'} in ${Math.round(run.t/60)} min (floors ${run.result.floors})`); };
+    if (!run.result.won){ rec.wipes++; if (process.env.EPLOG) console.log((run.log || []).slice(-25).map(l => l.text || l[0] || l).join('\n'), '\nHEROES', run.heroes.map(h => `${h.name}:${h.cls}:${h.lv}:${h.downed ? 'D' : Math.round(h.hp)}`).join(' '), '\nFOES', run.foes.filter(f => f.alive).map(f => `${f.name}:${Math.round(f.hp)}/${Math.round(f.maxHp)}`).slice(0, 10).join(' ')); } log.push(`  deep ${opts.name}: ${run.result.won ? 'won' : 'lost'} in ${Math.round(run.t/60)} min (floors ${run.result.floors})`); };
   const advance = secs => { const before = g.realm.trip && g.realm.trip.phase; P.hooks.fits = null;
     // the trip's own step, with the epic's deeps played here (sim.mjs's advance plays only the realm's contracts)
     H.tickHall(g, secs, Co.awayNames(g));

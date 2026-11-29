@@ -58,48 +58,12 @@
    "why": "Two foes of one fight 0.13 tiles inside each other (0.12 allowed) for just over 0.6 s, easing apart. Passes on main at iq-m5-317b, fails on work-pathstep319: passives always on (iq-m5-318) change the seeded fight, an edge the shared body push reaches, as with the cases owned by work-m66 and rel/iq-m5-306. Not tuned for one edge."
   },
   {
-   "check": "live:the fight plan: every calling, several parties",
-   "case": "/A friend stands still in a ranged hero's firing lane .* of the time \\(a tenth at most\\)/",
-   "owner": "iq-m5-330c",
-   "expires": "2026-11-30",
-   "why": "Fails on main too (10.4%), on and off. Every fix on the heroes' side moves where heroes stand, so every seeded fight and the pace with it; the user chose (23 Nov) to own it rather than move the pace now."
-  },
-  {
-   "check": "live:the fight plan: every calling, several parties",
-   "case": "/A bow or a spell could neither see nor reach a foe in the fight for over 8 s \\d+ times/",
-   "owner": "iq-m5-330c",
-   "expires": "2026-11-30",
-   "why": "Fails the same on main (5 times, ranger and mage masters); the heroes' spots are main's in this build."
-  },
-  {
-   "check": "live:the ranged keep their distance, dashes keep to the floor (iq-m5-289a)",
-   "case": "/(ran a charge at [\\d.]+ paces a second, past the top|charge crossed a wall cell)/",
-   "owner": "iq-m5-330c",
-   "expires": "2026-11-30",
-   "why": "Fails on main too, with other numbers (Brann 4.0 and 3.6 paces a second); not this build's."
-  },
-  {
-   "check": "live:road scenes",
-   "case": "/scene beyond_cultraid \\(seed 561\\): Cultist \\(mage\\), a foe, stood still in a fight/",
-   "owner": "iq-m5-330c",
-   "expires": "2026-11-30",
-   "why": "Fails identically on main; not this build's."
-  },
-  {
    "check": "live:epic journeys: the pilot played to its end",
    "case": "/a Company of 6|a party without founders/",
-   "owner": "iq-m5-334",
-   "expires": "2026-12-05",
-   "why": "A Company of six (and the policing's party without founders) loses Karrowdeep's first deep, the Lamp Road, every time where four and five win: balance, rough on purpose but six should get through. iq-m5-333 ended the endless loop (beaten three times at one stage, the Company walks back out to the trailhead, EPIC_TUNE.giveUp); iq-m5-334 looks at why six lose (the deep built bigger for six, big: 2, with the party's scaling)."
-  },
-  {
-   "check": "live:nobody left behind",
-   "case": "/palewatch \\(seed 2399460\\): Wren \\(ranger\\), a hero, stood still in a fight/",
-   "owner": "iq-m5-334",
-   "expires": "2026-12-01",
-   "why": "333's fuller packs change the Pale Watch escort's path; on it the ranger stands about 11 s behind the escort in a two-wide passage with a target and a path, the 'readying' word left over from the fight's start. A fight-AI edge case (the corridor and the escort's body), not 333's items; 334 fixes it at its root."
+   "owner": "iq-m5-353 (helper B; next: the knight with five others in an epic deep)",
+   "expires": "2026-12-12",
+   "why": "Measured on the branch: Karrowdeep's Lamp Road with six is lost three times only when a knight is one of the two beside the founders (founders with cleric and rogue: never beaten on two seeds; cleric and warlock: once; the founders with a knight alone, five: never beaten; six with knight and cleric or rogue and knight: beaten three times on 2 of 3 seeds). The policing's 'party without founders' is the same six (the founders always stay). Not the master's growth with party size: the guardians' exponent cut from 1.75 to 1.15 still lost; not the epic's bigger floors for six. Left for a build that looks at two tanks in one fight."
   }
-
  ],
  "entries": [
   {
