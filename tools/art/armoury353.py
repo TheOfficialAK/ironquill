@@ -28,11 +28,10 @@ def src(n):
     return (ATLAS.crop((v[0], v[1], v[0] + v[2], v[1] + v[3])), v[4], v[5])
 NEW = {}          # name -> (image, ax, ay)
 REPLACE = set()   # existing names re-laid
-BODIES = '--bodies' in sys.argv      # the second pass (iq-m5-353): only the sets' bodies re-laid, every other sprite left alone
+BODIES = '--bodies' in sys.argv      # (iq-m5-353) only the sets' worn layers laid out again, every other sprite left alone
 def put(n, im, ax, ay, replace=False):
     if BODIES:
-        if not re.match(r'^st_[a-z]+_h', n): return False
-        replace = n in META
+        if not re.match(r'^st_[a-z]+_h(h|gl|bt)_', n): return False      # (only the ones not laid out yet: an epic or ancestral set's own)
     if n in META and not replace: return False
     NEW[n] = (im, ax, ay)
     if replace: REPLACE.add(n)
@@ -180,7 +179,6 @@ MARK_KIND = {   # each new set's own full-set mark: (front shapes, back shapes) 
   'slag': 'slagcrown', 'gravelord': 'barrowcrown', 'wintercourt': 'rimecircle', 'riftward': 'riftcrest', 'hollowstep': 'hood', 'seamseek': 'lens', 'unmade': 'sigils', 'stitched': 'halo', 'hollowreg': 'regalia',
   'lesserhunt': 'quills', 'elderhunt': 'tusks'}
 W0, H0, AX, AY = 26, 40, 13, 34
-CALLS9 = ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard']
 def canvas(): return Image.new('RGBA', (W0, H0), (0, 0, 0, 0))
 def shade(im, R, cells):
     px = im.load(); S = set(cells)
@@ -223,139 +221,7 @@ def mark(sid, kind, B, T):
     elif kind == 'tusks':     shade(a, B, oval(8, 14.5, 3, 2) + oval(18, 14.5, 3, 2)); shade(a, T, [(5, 13), (5, 12), (6, 11), (21, 13), (21, 12), (20, 11)]); shade(b, B, rect(7, 13, 19, 30) + oval(8, 14.5, 3, 2) + oval(18, 14.5, 3, 2))
     putmark('sw_' + sid, a); putmark('sw_' + sid + '_bk', b)
 
-# ------------------------------------------------------------------ 1b. each set's own body, drawn whole (the third pass)
-# A set with a chest piece is drawn as a person in that armour, from the calling's own body (its outline kept, so arms,
-# hands and the grip stay where the rig wants them) and the sheets south 13 and 14: legs, torso and sleeves each a shape
-# shaded edge-in from the upper left in 3-4 tones, then the set's big shapes over them (pauldrons, a breastplate, a
-# tabard and its device, a belt, a robe or coat skirt, a cloak, a mantle), one accent, no texture.
-ACC = {'watch': '#d8cfb4', 'saltoil': '#3a3a40', 'reed': '#c8b070', 'vigil': '#d8d0c0', 'slag': '#ff9a3a', 'gravelord': '#c8c0a0', 'wintercourt': '#e8eef8',
-       'riftward': '#c8a0ff', 'hollowstep': '#a8acb8', 'seamseek': '#c8a050', 'unmade': '#d8b850', 'stitched': '#e8d070', 'lesserhunt': '#d8c8a0', 'elderhunt': '#c8a060'}
-LEATHER, DARK, FUR, SNOW, STEEL = ramp('#6a4a2e'), ramp('#3a3440'), ramp('#b89a70'), ramp('#dfe8f2'), ramp('#9aa2ae')
-# a set: torso (cloth | leather | plate | robe), legs (hose | greaves | robe | coat | waders), the metal, then its parts
-DESIGN = {
-  'watch':       dict(torso='cloth', legs='greaves', metal=STEEL, parts=['tabard:tower', 'belt', 'pauld:round']),
-  'saltoil':     dict(torso='leather', legs='coat', parts=['collar', 'toggles', 'belt']),
-  'reed':        dict(torso='leather', legs='waders', parts=['sash', 'belt', 'pouch', 'reeds']),
-  'vigil':       dict(torso='robe', legs='robe', parts=['stole', 'rope', 'hood', 'lantern']),
-  'slag':        dict(torso='plate', legs='greaves', metal=ramp('#8a4a2a'), parts=['seams', 'tassets', 'pauld:stepped', 'belt']),
-  'gravelord':   dict(torso='robe', legs='robe', parts=['torn', 'mantle', 'skull', 'cloak']),
-  'wintercourt': dict(torso='robe', legs='robe', parts=['hem', 'fur', 'flake', 'cloak']),
-  'riftward':    dict(torso='plate', legs='greaves', metal=ramp('#6a5aa0'), parts=['crack', 'tassets', 'pauld:plate', 'belt', 'cape']),
-  'hollowstep':  dict(torso='leather', legs='hose', parts=['straps', 'belt', 'hood']),
-  'seamseek':    dict(torso='leather', legs='coat', parts=['bandolier', 'belt', 'lens', 'roll']),
-  'unmade':      dict(torso='robe', legs='robe', parts=['collar', 'sash', 'sigil', 'hem', 'cloak']),
-  'stitched':    dict(torso='robe', legs='robe', parts=['tabard:star', 'rope', 'hood']),
-  'lesserhunt':  dict(torso='leather', legs='hose', parts=['furcollar', 'quills', 'belt', 'fang']),
-  'elderhunt':   dict(torso='plate', legs='greaves', metal=ramp('#5a6a7a'), parts=['furskirt', 'pauld:tusk', 'belt', 'furcloak']),
-}
-DEVICE = {'tower': [' # # ', ' ### ', ' # # ', ' ### '], 'star': ['  #  ', '#####', ' ### ', ' # # '], 'skull': [' ### ', '# # #', ' ### '],
-          'flake': ['# # #', ' ### ', '# # #'], 'lens': [' ## ', '#  #', ' ## '], 'sigil': ['## ##', ' # # ', '## ##']}
-def edgein(c, R, cells, hard=False, clip=None):
-    """a shape shaded edge-in (ramp lightest last): its outline the darkest, the upper-left rim lit, the lower-right shaded"""
-    S = set(p for p in cells if 0 <= p[0] < W0 and 0 <= p[1] < H0 and (clip is None or p in clip)); px = c.load()
-    for (x, y) in S:
-        if any((x + dx, y + dy) not in S for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) and not all(q in S for q in ((x, y - 1), (x - 1, y))):
-            k = 3 if hard else 2
-            if (x + 1, y) not in S or (x, y + 1) not in S: k = 0
-        elif (x + 1, y) not in S or (x, y + 1) not in S: k = 0
-        elif (x - 1, y - 1) not in S: k = 3 if hard else 2
-        else: k = 2 if not hard else 1
-        if (x, y - 1) not in S or (x - 1, y) not in S: k = max(k, 2) if (x + 1, y) in S and (x, y + 1) in S else k
-        px[x, y] = R[k] + (255,)
-    return S
-def poly(pts):
-    xs, ys = [p[0] for p in pts], [p[1] for p in pts]; out = []
-    for y in range(int(min(ys)), int(max(ys)) + 1):
-        for x in range(int(min(xs)), int(max(xs)) + 1):
-            cx, cy, inside, j = x + .5, y + .5, False, len(pts) - 1
-            for i in range(len(pts)):
-                (xi, yi), (xj, yj) = pts[i], pts[j]
-                if (yi > cy) != (yj > cy) and cx < (xj - xi)*(cy - yi)/(yj - yi) + xi: inside = not inside
-                j = i
-            if inside: out.append((x, y))
-    return out
-def body3(sid, mask, back):
-    """the set's body on the 26 x 40 figure, from the calling's body outline (mask: the set of its opaque cells)"""
-    Dg = DESIGN[sid]; B, T = ramp(Dg.get('col') or D['sets'][sid]['col']), ramp(ACC[sid]); M = Dg.get('metal', STEEL)
-    c = canvas(); px = c.load(); top = min(y for _, y in mask)
-    arm = set() if back else {(x, y) for (x, y) in mask if y >= 15 and x >= 17}
-    hand = {(x, y) for (x, y) in arm if y >= 21 and x >= 19}
-    legs = {(x, y) for (x, y) in mask if y >= 25} - arm
-    torso = {(x, y) for (x, y) in mask if y < 25} - arm
-    # the legs or the skirt
-    lk = Dg['legs']
-    if lk in ('robe', 'coat'):
-        skirt = set(poly([(7, 23), (20, 23), (21 if lk == 'robe' else 20, 35), (6 if lk == 'robe' else 7, 35)])) | legs
-        edgein(c, B, skirt)
-        for fx in (9, 12, 15, 18):
-            for y in range(27, 34):
-                x = fx + (y - 27)//3*(1 if fx > 13 else -1)
-                if (x, y) in skirt and (x + 1, y) in skirt: px[x, y] = B[1] + (255,)
-        if lk == 'coat': [px.__setitem__((13 if not back else 14, y), B[0] + (255,)) for y in range(26, 35) if (13, y) in skirt]
-    else:
-        R = {'greaves': M, 'waders': ramp('#4a5a3a'), 'hose': DARK}[lk]
-        edgein(c, R, {p for p in legs if p[0] <= 13}, hard=lk == 'greaves'); edgein(c, R, {p for p in legs if p[0] >= 14}, hard=lk == 'greaves')
-        if lk == 'greaves': [px.__setitem__(k, M[3] + (255,)) for k in ((11, 28), (16, 28)) if k in legs]      # the knee cops
-    # the torso and the near arm
-    tk = Dg['torso']; R = M if tk == 'plate' else LEATHER if tk == 'leather' and sid in ('reed', 'lesserhunt') else B
-    edgein(c, R, torso, hard=tk == 'plate')
-    if tk == 'plate' and not back: [px.__setitem__((12, y), M[3] + (255,)) for y in range(15, 22) if (12, y) in torso]      # the breastplate's keel
-    if arm: edgein(c, M if tk == 'plate' else B, arm - hand, hard=tk == 'plate')
-    for (x, y) in hand: px[x, y] = (0, 0, 0, 0)      # the hand left bare: the skin or the gloves show
-    sides = ((8, 13), (18, 13))
-    for part in Dg['parts']:
-        k, _, arg = part.partition(':')
-        if k == 'tabard': edgein(c, T, poly([(10, 14), (16, 14), (16, 31), (13, 33), (10, 31)])); [px.__setitem__((10 + i + (1 if len(DEVICE[arg][0]) < 5 else 0) + 1, 18 + j), B[1] + (255,)) for j, row in enumerate(DEVICE[arg]) for i, ch in enumerate(row) if ch == '#' and not back]
-        elif k == 'belt': edgein(c, LEATHER, rect(7, 23, 19, 24), clip=mask); [px.__setitem__(q, T[3] + (255,)) for q in ((13, 23), (14, 23)) if not back]
-        elif k == 'rope': [px.__setitem__((x, 23), T[1] + (255,)) for x in range(8, 19) if (x, 23) in mask]; [px.__setitem__((x, y), T[1] + (255,)) for (x, y) in ((16, 24), (16, 25), (17, 26)) if not back]
-        elif k == 'pauld':
-            for (cx, cy) in sides:
-                if arg == 'round':   edgein(c, M, oval(cx, cy, 2.6, 1.8), hard=True)
-                elif arg == 'plate': edgein(c, M, rect(cx - 3, cy - 2, cx + 3, cy) + rect(cx - 2, cy + 1, cx + 2, cy + 2), hard=True)
-                elif arg == 'stepped': edgein(c, M, rect(cx - 3, cy - 2, cx + 3, cy - 1) + rect(cx - 3, cy, cx + 2, cy + 1) + rect(cx - 2, cy + 2, cx + 2, cy + 3), hard=True)
-                elif arg == 'tusk':  edgein(c, M, oval(cx, cy, 3, 2), hard=True); edgein(c, FUR, [(cx + (-3 if cx < 13 else 3), cy - 1), (cx + (-3 if cx < 13 else 3), cy - 2), (cx + (-4 if cx < 13 else 4), cy - 3)])
-        elif k == 'tassets': edgein(c, M, rect(8, 24, 11, 28), hard=True); edgein(c, M, rect(15, 24, 18, 28), hard=True)
-        elif k == 'seams' and not back: [px.__setitem__((x, 17), T[3] + (255,)) for x in range(9, 17) if (x, 17) in torso]
-        elif k == 'crack' and not back: [px.__setitem__(q, T[3] + (255,)) for q in ((13, 14), (12, 15), (13, 16), (14, 17), (13, 18), (12, 19))]
-        elif k == 'collar': edgein(c, T if sid == 'unmade' else B, rect(9, top - 1, 17, top + 1))
-        elif k == 'toggles' and not back: [px.__setitem__((13, y), T[2] + (255,)) for y in range(14, 31, 3)]
-        elif k == 'sash': edgein(c, T, [(x, y) for x in range(7, 20) for y in range(13, 25) if 0 <= (y - 13) - ((x - 7) if not back else (19 - x))*.9 < 2], clip=mask | set(rect(6, 12, 20, 25)))
-        elif k == 'bandolier': edgein(c, LEATHER, [(x, y) for x in range(7, 20) for y in range(13, 25) if 0 <= (y - 13) - (19 - x)*.9 < 2]); [px.__setitem__(q, T[3] + (255,)) for q in ((10, 21), (12, 19), (14, 17)) if not back]
-        elif k == 'straps': edgein(c, T, [(x, y) for x in range(8, 19) for y in range(13, 23) if abs((y - 13) - (x - 8)*.9) < .8 or abs((y - 13) - (18 - x)*.9) < .8])
-        elif k == 'pouch' and not back: edgein(c, LEATHER, rect(16, 24, 18, 26))
-        elif k == 'lantern' and not back: edgein(c, STEEL, rect(17, 25, 19, 28)); [px.__setitem__(q, (255, 214, 120, 255)) for q in ((18, 26), (18, 27))]
-        elif k == 'stole': edgein(c, T, rect(10, 13, 11, 31) + rect(15, 13, 16, 31) if not back else oval(13, 14, 4, 1.5) + rect(12, 15, 14, 22))
-        elif k == 'hood': edgein(c, B, oval(13, top + .5, 4.5, 1.8) if not back else oval(13.5, top + 1, 4.5, 2.8))
-        elif k == 'mantle': edgein(c, B, poly([(5, 12), (21, 12), (19, 17), (13, 19), (7, 17)]))
-        elif k == 'fur': edgein(c, SNOW, poly([(5, 12), (21, 12), (19, 16), (13, 18), (7, 16)]))
-        elif k == 'furcollar': edgein(c, FUR, poly([(6, 11), (20, 11), (19, 14), (7, 14)]))
-        elif k == 'quills': [px.__setitem__((x, y), FUR[3] + (255,)) for i in range(6) for (x, y) in ((7 + 2*i + (i > 2)*1, 9 - (i % 2)), (7 + 2*i + (i > 2)*1, 10 - (i % 2)))]
-        elif k == 'furskirt': edgein(c, FUR, [(x, y) for x in range(7, 20) for y in range(24, 31) if y < 29 or (x + y) % 2])
-        elif k == 'skull' and not back: [px.__setitem__((11 + i, 19 + j), T[3] + (255,)) for j, row in enumerate(DEVICE['skull']) for i, ch in enumerate(row) if ch == '#']
-        elif k in ('flake', 'lens', 'sigil') and not back: [px.__setitem__((11 + i, 16 + j), T[3] + (255,)) for j, row in enumerate(DEVICE[k]) for i, ch in enumerate(row) if ch == '#']
-        elif k == 'fang' and not back: [px.__setitem__(q, T[3] + (255,)) for q in ((13, 25), (13, 26), (14, 25))]
-        elif k == 'hem': [px.__setitem__((x, 33), T[2] + (255,)) for x in range(5, 22) if px[x, 33][3] and px[x, 34][3]]
-        elif k == 'torn':
-            for x in range(4, 23):
-                for y in range(31, 37):
-                    if px[x, y][3] and y - 31 >= (x*5) % 4 + 1: px[x, y] = (0, 0, 0, 0)
-        # what hangs on the back (seen from behind; from the front only its edge behind the body)
-        elif k in ('cloak', 'cape', 'furcloak') and back:
-            Rc = FUR if k == 'furcloak' else B; bot = 26 if k == 'cape' else 34
-            edgein(c, Rc, poly([(8, 12), (19, 12), (20 + (bot - 12)//7, bot), (7 - (bot - 12)//7, bot)]))
-            if k != 'furcloak': [px.__setitem__((x, bot - 1), T[2] + (255,)) for x in range(5, 23) if px[x, bot - 1][3] and px[x, bot][3]]
-            if sid == 'gravelord':
-                for x in range(4, 23):
-                    for y in range(30, 37):
-                        if px[x, y][3] and y - 30 >= (x*5) % 4 + 1: px[x, y] = (0, 0, 0, 0)
-        elif k == 'reeds' and back: edgein(c, ramp('#b0a050'), rect(11, 6, 15, 24)); [px.__setitem__((x, 15), LEATHER[1] + (255,)) for x in range(10, 17)]
-        elif k == 'roll' and back: edgein(c, ramp('#7a5a3a'), oval(13.5, 13, 5, 1.8))
-    return c
-def body_layer(sid, src0, back):
-    """the third pass's body from the calling's body layer src0 = (image, ax, ay)"""
-    f = canvas(); f.paste(src0[0], (AX - src0[1], AY - src0[2]), src0[0]); a = f.load()
-    mask = {(x, y) for x in range(W0) for y in range(H0) if a[x, y][3]}; c = body3(sid, mask, back); b = c.getbbox()
-    return (c.crop(b), AX - b[0], AY - b[1])
+# (a set's chest is never drawn: it shows the calling's armour by type, the user, 29 Nov)
 
 for sid, S in D['sets'].items():
     if sid in OLD_SETS: continue
@@ -365,18 +231,13 @@ for sid, S in D['sets'].items():
         slot, nm, ikey = pc[0], pc[1], pc[2]
         if slot in LAYERS:
             for c in cls:
-                hb, hbk = get('hb_%s_leg' % c), get('hb_%s_leg_bk' % c)      # a dressed set's body from the calling's own outline (the third pass)
-                for s0, leg in LAYERS[slot](c):
+                for s0, leg in ([] if slot == 'chest' else LAYERS[slot](c)):
                     name = 'st_%s_%s' % (sid, leg.replace('_leg', '_' + rk, 1))      # by the set's own rarity, as the game asks for it (an epic set's st_..._epi)
-                    if slot == 'chest' and sid in DESIGN:
-                        if hb: put(name, *body_layer(sid, hb, False))
-                        if hbk: put(name + '_bk', *body_layer(sid, hbk, True))
-                        continue
-                    s = get(s0) or get(leg); Tw = ramp(ACC[sid]) if sid in ACC else T      # worn pieces in the body's chosen accent
-                    if s: put(name, recolour(s[0], B, Tw, False), s[1], s[2])
+                    s = get(s0) or get(leg)
+                    if s: put(name, recolour(s[0], B, T, False), s[1], s[2])
                     for bk in (s0 + '_bk', leg + '_bk'):
                         sb = get(bk)
-                        if sb: put(name + '_bk', recolour(sb[0], B, Tw, False), sb[1], sb[2]); break
+                        if sb: put(name + '_bk', recolour(sb[0], B, T, False), sb[1], sb[2]); break
         icon = 'ic_st_%s_%d' % (sid, p)
         for s0 in ('ic_%s_epi' % ikey, 'ic_%s_leg' % ikey, 'ic_%s_rar' % ikey):
             s = get(s0)
@@ -575,7 +436,6 @@ if sheet:
         out.resize((out.width*z, out.height*z), Image.NEAREST).save(os.path.join(sheet, fn))
     strip(sorted(n for n in NEW if n.startswith('ic_st_')), 'sets_icons.png')
     strip(sorted(n for n in NEW if n.startswith('sw_')), 'sets_marks.png', 5, 22)
-    strip(sorted(n for n in NEW if n.startswith('st_') and '_hb_' in n and not n.endswith('_bk'))[:96], 'sets_bodies.png', 4, 24)
     strip(sorted(n for n in NEW if n.startswith('ic_u_')), 'uniques_icons.png')
     strip(sorted(n for n in NEW if re.match(r'^(hw|ho)_\w+_u_', n) and n.endswith('_leg')), 'uniques_hand.png', 5, 24)
     strip(sorted(n for n in NEW if n.startswith('ic_n_')), 'named_icons.png')
@@ -584,22 +444,6 @@ if sheet:
     strip(sorted(n for n in NEW if re.match(r'^(hw|ho)_(knight|ranger|mage|cleric|rogue|bard|berserker)_\w+_(falchion|sabre|estoc|stiletto|cleaver|dane|pick|hammer|star|short|wand|round|tower|targe|hip|scroll|fiddle)_leg_3$', n)), 'bases_hand.png', 5, 24)
     strip(sorted(n for n in NEW if n in REPLACE and n.startswith('ic_')), 'ancestral_gold_icons.png')
     strip(sorted(n for n in NEW if n in REPLACE and n.startswith('hw_knight')), 'ancestral_gold_hand.png', 5, 24)
-    if BODIES:      # the second pass's before and after, one row a set: the calling cut from sheet south 14, then before, after, after from behind
-        REF = Image.open(os.path.join(repo, 'docs/art/south/south_14.webp')).convert('RGBA'); CX = dict(zip(CALLS9, (140, 365, 585, 805, 1030, 1250, 1455, 1690, 1890)))
-        def fig(names, pick):
-            c = Image.new('RGBA', (W0, H0), (52, 50, 62, 255))
-            for n in names:
-                v = pick(n)
-                if v: c.paste(v[0], (AX - v[1], AY - v[2]), v[0])
-            return c.resize((W0*5, H0*5), Image.NEAREST)
-        rows = [(sid, (D['types'][S['type']] if S.get('type') else CALLINGS)[0]) for sid, S in D['sets'].items() if sid in DRESS]
-        out = Image.new('RGBA', (110 + 3*W0*5 + 40, len(rows)*H0*5), (52, 50, 62, 255))
-        for j, (sid, c0) in enumerate(rows):
-            ref = REF.crop((CX[c0] - 110, 130, CX[c0] + 110, 530)).resize((110, 200)); out.paste(ref, (0, j*H0*5))
-            fr = ['st_%s_hb_%s_leg' % (sid, c0), 'st_%s_ha_%s_leg_3' % (sid, c0)]
-            out.paste(fig(fr, src), (110, j*H0*5)); out.paste(fig(fr, lambda n: NEW.get(n)), (110 + W0*5 + 10, j*H0*5))
-            out.paste(fig([n + '_bk' for n in fr], lambda n: NEW.get(n)), (110 + 2*W0*5 + 20, j*H0*5))
-        out.save(os.path.join(sheet, 'sets_bodies_pass2.png'))
 if '--dry' in sys.argv: sys.exit(0)
 # the atlas grows sideways, not down (the canvas is capped at 8,192 rows, gfx/tabletop.js, and keeps spare rows below for
 # the looks): a 512-wide atlas becomes 1,024 wide and the new sprites fill its right half from the top, then below

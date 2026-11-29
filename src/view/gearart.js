@@ -62,7 +62,7 @@ function held(p, cls0, it){
    wears by the chest's rarity, boots, gloves, armour by tier, a beard, the hair (cut by the headgear), the helm (only
    when one is worn), a path's crest, the off-hand, the weapon. The array carries the hero's build (view/rig.js) */
 /* a set piece's own trim and colour (iq-m5-217, tools/art/sets217.py): its layer recoloured for the set, when drawn */
-const setL = (it, n) => it && it.set && META[`st_${it.set.id}_${n}`] ? `st_${it.set.id}_${n}` : n;
+const setL = (it, n) => it && it.set && !/^h[ab]_/.test(n) && META[`st_${it.set.id}_${n}`] ? `st_${it.set.id}_${n}` : n; /* (never a chest's body or band: a set chest shows the calling's armour by type, the user, 29 Nov) */
 /* a set piece's own layer (drawn from its calling's layer, tools/art/sets217.py) where there is one, else the typed layer */
 const setOr = (it, untyped, typed) => { if (it && it.set){ const n = untyped(), s = setL(it, n); if (s !== n) return s; } return typed(); };
 export function gearLayers(h){
