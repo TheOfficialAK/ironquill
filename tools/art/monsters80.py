@@ -76,7 +76,7 @@ HMP = ['#dcc48c', '#aa8c58', '#76603e', '#4a3c30']         # hemp rope
 GLD = ['#fff0a0', '#ecb848', '#ac721e', '#664218']         # gold
 WD = ['#c48c58', '#94643c', '#644028', '#3e2a22']          # wood
 HRN = ['#f0e4c4', '#c2a882', '#8a7058', '#544038']         # horn
-STN = ['#dcd2bc', '#aaa294', '#7a7680', '#4c4a5e']         # golem stone
+STN = ['#b4b6c2', '#868898', '#5e6072', '#3c3c4e']         # golem stone, blue-grey boulders (south_04, iq-m5-353)
 GIRN = ['#d2d8e0', '#909aaa', '#5e6476', '#3a3e52']        # golem iron
 MSS = ['#a8c460', '#6e9044', '#46663a', '#2c4434']         # moss
 MYC = ['#f6ecd2', '#d6c4a0', '#a29080', '#6a5c6c']         # a fungal stalk
@@ -903,8 +903,10 @@ def captain2():
     poly(s, [(11, 6.4), (26, 6.4), (25, 4.4), (21, 2.6), (15, 2.6), (12.4, 4.2)], COAT, 1); band(s, [(x, 6) for x in range(10, 27)], COAT, 2)   # a tricorne, sodden
     for x in range(14, 23): s.p(x, 3, BRS[2] if x % 2 else BRS[1])
     poly(s, [(24, 14.5), (27, 14.5), (30, 21), (28, 22.5)], COAT); blob(s, 29.4, 22.4, 1.6, 1.4, D)
-    limb(s, 30, 43, 31, 10, .5, IRN, 1)                                                                      # a boat hook, rusted
-    for (x, y) in ((31, 9), (32, 8), (33, 9), (33, 10), (31, 7)): s.p(x, y, RST[1] if y > 8 else RST[0])
+    for (x, y) in ((19, 13), (20, 14), (21, 13), (20, 15), (21, 16), (19, 15)): s.p(x, y, '#9aa6a0' if y < 15 else KLP[2])   # south_04 (iq-m5-353): a grey beard, weed in it
+    blob(s, 30, 23.6, .9, .7, BRS); s.line(28, 23, 31, 22, BRS[1])                                          # a cutlass's hilt and guard
+    for (x, y, c) in ((30, 25, 0), (31, 26, 0), (31, 27, 1), (32, 28, 0), (32, 29, 1), (32, 30, 1), (32, 31, 2), (31, 32, 2), (30, 33, 3)): s.p(x, y, IRN[c])   # its curved blade, down
+    for (x, y) in ((29, 26), (30, 27), (31, 29)): s.p(x, y, RST[2])
     for x in range(8, 31, 3): s.p(x, 44, '#7aa8b8')                                                            # water dripping off it
     reg('mg_drowned_captain', s, GX2, GY2)
 feylord2(); demonlord2(); captain2()
