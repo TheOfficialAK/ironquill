@@ -7,9 +7,9 @@ From rel/iq-m5-343. No version bump, no merge, no deploy.
 | 1 | Owned faults fixed and struck (known.json) | measuring which still fire (full-length runs) |
 | 2 | Gems never lost | built: `src/sim/gemkeep.js`; check `tools/police/gems353.mjs` (data, sim, canary) |
 | 3 | The phoenix's down: ash-feather lining, the Phoenix Ember gem, the Rising | built: `src/sim/phoenixdown.js`, `view/phoenixfx.js`, `sim/phoenixtalk.js`; check `tools/police/phoenixdown353.mjs` |
-| 4 | The south filled, SF5 | to do |
+| 4 | The south filled, SF5 | built: three explorable sights, the short-lived weighting; long road on four seeds to run |
 | 5 | Grade V at level | to do |
-| 6 | Guild raids' hooks | to do |
+| 6 | Guild raids' hooks | built: squads in a wing, WATCH A PARTY |
 
 ## 2. Gems never lost
 Cause: a piece's gems sat in `it.sockets` and went with it wherever it went: `guild.js sell`/`salvage` spliced the
@@ -41,3 +41,25 @@ take (designed losses, counted by `gemSpent` for the check). Check: a guild over
 - Check: 4 under-levelled contracts, Brann rose in 2, never twice, with a third; a paladin not Brann never; the same twice.
 - At-level band: the Ember is made only from phoenix down (scarce), and the gradetest party carries none, so the band is
   unchanged by construction; the Rising's worth is one life in a contract.
+
+## 6. Guild raids' hooks (`GR_HOOKS`)
+- Squads: `wingParties` offers the guild's own squads (three fit or more, within ten levels of the dungeon, a way there by
+  the roads, `sim/squadway.js waysTo`) after the other guilds; `launchGraid` sets a chosen squad on its way to the dungeon
+  (`setWay`, `{graid}`), where it waits; `graidOpts` sends it in beside the Company only once it is there (a wing whose
+  party is not there yet is led by the Company, `run.js leader`); its heroes are real heroes of the run (`h.sq`), and
+  `graidSettle` gives them their growth and wounds (`R.squadGrow`, or under the summary model the at-level share of the
+  contract's XP) and sends the squad home; a raid called off or lapsed sends it home too. Played 30 days with eight more
+  heroes: squads took a wing in 4 of 5 raids, no continuity break, no fault (`tools/police/rifts298.mjs graid`).
+- Watching a wing: since 330b the wings are played in the one run; WATCH A PARTY under the dungeon's card (whenever
+  parties go in beside the Company) points the camera at one party, then the next, then all (`view/world.js`, `main.js
+  view.wing`). Tips `watchWing`, `graidSquad`.
+
+## 4. The south filled, SF5
+- Three explorable sights (`sim/sights.js`, `explore`): the Ruin of Wyke Hall (Thornby road, beasts), Gull Hole (a sea
+  cave below the lighthouse road, the drowned), St Brede's Chapel (the Brede road, the restless dead). Each its own art
+  (`view/realmart.js` `manor`, `seacave`, `chapel`), keepsake (`sg_manorkey`, `sg_cavecoin`, `sg_chapelglass`) and talk.
+  A stop: about half the time beasts are there, staged as a road scene and shown (`sim/events.js stageSight`, scenes
+  `explore_*` in `sim/scene.js`); won, a cache of a few coins (2 to 12) and now and then the keepsake; driven out, nothing
+  and a little mood lost. Never a contract, renown or experience (`tools/police/sights309.mjs`).
+- Short-lived dungeons drawn to the bare stretches (`sim/changes.js openSite`: six spots by the roads, the one with the
+  fewest lasting dungeons near first, then the furthest from the others); the Heartland holds three (`regionCapOf`).

@@ -126,7 +126,10 @@ C.push(
   ['sg_blacknail', 'A nail from the black wreck', 'sights', 'saltmere', ['sight'], 'nail', ['#2e2e2e', '#9a6a3a'], 'A square iron nail out of the wreck on the black sands north of Saltmere, rusted to the colour of the sand it lay in.'],
   ['sg_beaconcoal', 'A coal from the old beacon', 'sights', 'millbrook', ['sight'], 'stone', ['#3a3434', '#c8622a'], 'A lump of charred oak from the hearth on the Old Beacon Hill, where the march once lit its warning fires.'],
   ['sg_towerglass', 'A shard of the drowned window', 'sights', 'reedmarsh', ['sight'], 'shard', ['#5a8ab0', '#c8a040'], 'A shard of blue and gold window glass washed out of the drowned church tower in the fen, its saint\'s eye still painted on it.'],
-  ['sg_slagbead', 'A bead from the Slag Giant', 'sights', 'ashby', ['sight'], 'pearl', ['#4a5a6a', '#9ab0c0'], 'A bead of glassy blue slag broken off the Slag Giant by the Cinderhold road, smooth as a sea pebble.']);
+  ['sg_slagbead', 'A bead from the Slag Giant', 'sights', 'ashby', ['sight'], 'pearl', ['#4a5a6a', '#9ab0c0'], 'A bead of glassy blue slag broken off the Slag Giant by the Cinderhold road, smooth as a sea pebble.'],
+  ['sg_manorkey', 'A key from Wyke Hall', 'sights', 'thornby', ['sight'], 'coin', ['#8a7a5a', '#4a3a2a'], 'A heavy iron key with a crest worn smooth, found under the fallen hearth of the burnt manor by the Thornby road.'],
+  ['sg_cavecoin', 'A coin from Gull Hole', 'sights', 'gullhaven', ['sight'], 'coin', ['#c8a040', '#5a7a8a'], 'A green-crusted coin of no king anyone remembers, washed into the sea cave below the lighthouse road.'],
+  ['sg_chapelglass', 'A pane from St Brede\'s', 'sights', 'varrowmill', ['sight'], 'shard', ['#a04a4a', '#c8b060'], 'A diamond of red glass from the fallen chapel on the Brede road, a saint\'s halo still in its lead.']);
 for (const P of PLACES.filter(q => q.kind === 'village' && !q.dyn)) C.push([`pz_badge_${P.id}`, `${P.name}'s wake badge`, 'prizes', `village:${P.id}`, ['wake'], 'badge', ['#e0e4ec', ['#3a6ab8', '#b83a3a', '#2e7a4e', '#6a3a8a', '#c8962e', '#3a8a8a'][P.id.length % 6]],
   `A pilgrim's badge of ${saintOf(P)}, ${P.name}'s own saint, given at its wake to those who walked in the procession.`]);
 export const CURIOS = Object.fromEntries(C.map(([id, name, set, where, src, shape, cols, what]) => [id, {id, name, set, where, src, shape, cols, what}]));

@@ -90,7 +90,7 @@ function audit(S, R, C, TR, g, journeys, where){
     if ((g.realm.raids || {}).plan) bad('raid', `The Steward stopped at ${s.name} while the hall was threatened`);
     const stay = e.stay/R.HOUR, walk = 2*e.walk/R.HOUR; if (stay < S.SIGHT.hours[0] - 1e-6 || stay > S.SIGHT.hours[1] + 1e-6) bad('len', `A stop at ${s.name} of ${stay.toFixed(2)} hours`);
     if (walk > S.SIGHT.detour + .01) bad('far', `The walk to ${s.name} and back took ${walk.toFixed(2)} hours`);
-    if (Math.abs(e.halt - e.stay - 2*e.walk) > 1) bad('halt', `A stop at ${s.name} whose halt is not its stay and its walk`);
+    if (!e.scene && Math.abs(e.halt - e.stay - 2*e.walk) > 1) bad('halt', `A stop at ${s.name} whose halt is not its stay and its walk`);
     if (!(e.mf > .02 && e.mf < .98)) bad('ends', `A stop at ${s.name} at the very start or end of the journey`);
     const last = mine[s.id]; if (last != null && R.dayNo(g) - last < S.SIGHT.every) bad('twice', `The Company stopped at ${s.name} twice inside a month`); mine[s.id] = R.dayNo(g);
     // the same journey planned again stops the same
@@ -99,8 +99,8 @@ function audit(S, R, C, TR, g, journeys, where){
     const T = {phase: 'out', kind: 'move', dest: b, party, start: clock, events: [e]}, H = party.map(n => g.heroes[n].mood || 0), gold = g.gold, ren = g.realm.renown || 0, xp = party.map(n => g.heroes[n].xp || 0);
     const L0 = JSON.stringify(((g.life || {}).places || {})[s.near] || {regard: 0}), feed = g.realm.feed.length;
     S.sightFire(g, T, e);
-    if (g.gold !== gold || (g.realm.renown || 0) !== ren || party.some((n, i) => (g.heroes[n].xp || 0) !== xp[i])) bad('gain', `A stop at ${s.name} paid gold, renown or experience`);
-    party.forEach((n, i) => { const d = (g.heroes[n].mood || 0) - H[i]; if (d < -1e-9 || d > S.SIGHT.mood[1] + 1e-9) bad('mood', `A stop at ${s.name} moved a hero's spirits by ${d.toFixed(3)}`); });
+    { const cap = s.explore ? s.explore.coins[1] : 0; if (g.gold - gold > cap || g.gold < gold || (g.realm.renown || 0) !== ren || party.some((n, i) => (g.heroes[n].xp || 0) !== xp[i])) bad('gain', `A stop at ${s.name} paid ${g.gold - gold} gold (at most ${cap}), renown or experience`); }      /* (an explorable sight's cache: a few coins, SF5) */
+    party.forEach((n, i) => { const d = (g.heroes[n].mood || 0) - H[i]; if (d < (s.explore ? -.05 - 1e-9 : -1e-9) || d > S.SIGHT.mood[1] + 1e-9) bad('mood', `A stop at ${s.name} moved a hero's spirits by ${d.toFixed(3)}`); });
     const L1 = ((g.life || {}).places || {})[s.near] || {regard: 0}; if ((L1.regard || 0) - (JSON.parse(L0).regard || 0) > S.SIGHT.regard + 1e-9) bad('regard', `A stop at ${s.name} gave ${s.near} more regard than its cap`);
     if (g.realm.feed.length !== feed + 1) bad('feed', `A stop at ${s.name} wrote ${g.realm.feed.length - feed} feed lines`); else if (/undefined|NaN|\{\w+\}/.test(g.realm.feed[g.realm.feed.length - 1].text)) bad('words', `A stop at ${s.name} wrote a broken line`);
     if (((g.realm.sights || {}).last || {})[s.id] !== R.dayNo(g)) bad('kept', `A stop at ${s.name} was not remembered`); }
@@ -109,7 +109,9 @@ async function plan(S0){
   const S = S0 || await imp(AT), R = await imp('src/sim/realm.js'), C = await imp('src/sim/company.js'), TR = await imp('src/sim/travel.js'), G = await imp('src/sim/guild.js');
   const pairs = [['highmoor', 'thornby'], ['thornby', 'highmoor'], ['town', 'highmoor'], ['highmoor', 'town'], ['highmoor', 'ashcombe'], ['ashcombe', 'highmoor'], ['highmoor', 'saltmere'], ['saltmere', 'highmoor'], ['thornby', 'town'], ['highmoor', 'ravenscar'],
     // SF2 to SF4's sights: the coast road, the strand road, the Highmoor and Reedmarsh roads out of Millbrook, the Cinderhold road
-    ['gullhaven', 'saltmere'], ['saltmere', 'gullhaven'], ['saltmere', 'brinecaves'], ['saltmere', 'saltcote'], ['millbrook', 'highmoor'], ['highmoor', 'millbrook'], ['millbrook', 'reedmarsh'], ['reedmarsh', 'millbrook'], ['ashby', 'cinderhold'], ['cinderhold', 'ashby']];
+    ['gullhaven', 'saltmere'], ['saltmere', 'gullhaven'], ['saltmere', 'brinecaves'], ['saltmere', 'saltcote'], ['millbrook', 'highmoor'], ['highmoor', 'millbrook'], ['millbrook', 'reedmarsh'], ['reedmarsh', 'millbrook'], ['ashby', 'cinderhold'], ['cinderhold', 'ashby'],
+    // SF5's explorable sights (iq-m5-353): the lighthouse road out of Gullhaven, the Brede road out of Varrow Mill
+    ['gullhaven', 'gulllight'], ['gulllight', 'gullhaven'], ['varrowmill', 'brede'], ['brede', 'varrowmill']];
   return {S, R, C, TR, G, pairs}; }
 export async function sim(){
   const out = [], {S, R, C, TR, G, pairs} = await plan(); let n = 0, stops = 0; const by = {};

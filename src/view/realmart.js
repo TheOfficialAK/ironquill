@@ -1161,6 +1161,54 @@ const SIGHT_ART = {
       for (const [x, y] of [[-9, 4], [8, -6], [-6, -9], [10, 5]]) put(menhir(2, v + x, (x + v) % 3 === 0), x, y, {d: x + y});      // old gravestones of the drowned churchyard, standing and fallen, out in the fen
       over((g, Q) => { for (let k = 0; k < 4; k++){ const [a, b] = Q(-4 + k*2.6, 4 - k*.6); g.fillStyle = 'rgba(180,200,210,.35)'; g.fillRect(Math.round(a), Math.round(b), 3, 1); } });      // ripples round its foot
       meta.flag = [0, 0, TH + 12]; meta.label = E*.6; }); },
+  // the explorable sights (SF5, iq-m5-353): small places the Company walks through, each its own shape
+  manor({v}){ const E = 22, MW = 9, MD = 6, MH = 11;
+    return siteScene(E, ({put, ground, over, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#4a6a32', .88); sprinkle(g, Q, 6, E - 1, 70, ['#3a5a2a', '#6a8a3e', '#8a7a4a'], v);      // the old park run to rough grass
+        ellipseQ(g, Q, 0, 0, MW + 2, '#6a6450', .8); sprinkle(g, Q, 2, MW + 2, 30, ['#7a7060', '#5a5444'], v + 2);      // the rubble round the house
+        pathTo(g, Q, 0, MD + 1, E - 2, E - 3, 2, '#6a5a3e'); pathTo(g, Q, -6, MD + 2, -6, E - 4, 1, '#5a6a3a'); });      // the drive, and a lost garden walk
+      // the shell: coursed grey stone, its walls broken off to a ragged line, the near corner fallen, dark window holes
+      const ST = [[62, 60, 58], [92, 90, 84], [124, 120, 110], [156, 150, 138]];
+      const top = (x, y) => MH*(.55 + .45*hh(Math.round(x*1.7) + 3, Math.round(y*1.7) + v)) - (x > MW*.4 && y > MD*.3 ? 6 : 0);
+      const shell = relief(`sgmn${v}`, MW + .5, MD + .5, MH, (x, y) => { const edge = Math.abs(x) > MW - 1.2 || Math.abs(y) > MD - 1.2, mid = Math.abs(x) < .6; return Math.abs(x) <= MW && Math.abs(y) <= MD && (edge || mid) ? Math.max(1, top(x, y)) : Math.abs(x) <= MW && Math.abs(y) <= MD ? .4 : 0; },
+        (x, y, z, lt) => { if (z < .6) return toneOf([[70, 66, 54], [90, 84, 68], [110, 102, 82], [126, 118, 96]], lt, x, y, .2); if (z > 3 && z < 6.5 && Math.abs(Math.round(x) % 3) === 1 && Math.abs(x) < MW - 1) return [26, 24, 26];
+          const c = toneOf(ST, lt, x, y + z, .12); return hh(Math.round(x*2), Math.round(z*2) + v) < .12 ? [c[0]*.6, c[1]*.85, c[2]*.55] : Math.floor(z) % 3 === 0 ? [c[0] - 8, c[1] - 8, c[2] - 8] : c; });      // ivy over the stone
+      put(shell, 0, 0, {d: 0});
+      // a tall chimney stack still standing at the west end, and rafters fallen across the hall
+      const ch = relief(`sgmc${v}`, 1.3, 1.3, MH + 5, (x, y) => Math.abs(x) <= 1.2 && Math.abs(y) <= 1.2 ? MH + 5 : 0, (x, y, z, lt) => toneOf(ST, lt, x, y + z, .1));
+      put(ch, -MW + 1, -MD + 2, {d: -2});
+      over((g, Q) => { for (let k = 0; k < 3; k++){ const [a, b] = Q(-4 + k*3, -1 + k), [c, d] = Q(-1 + k*3, 2 + k); g.strokeStyle = k % 2 ? '#3a2a1a' : '#4a3420'; g.lineWidth = 1; g.beginPath(); g.moveTo(a, b - 4); g.lineTo(c, d - 1); g.stroke(); } });
+      put(tree(0, 1, v + 5), E - 6, -6, {d: E}); put(tree(0, 2, v + 9), -E + 5, 3, {d: -E});
+      meta.flag = [0, 0, MH + 8]; meta.label = E*.6; }); },
+  seacave({v}){ const E = 22, R = 14, H = 12;
+    return siteScene(E, ({put, ground, over, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#3a6a8a', .85); ellipseQ(g, Q, -3, 4, E - 5, '#c8b890', .85); sprinkle(g, Q, 4, E - 6, 50, ['#9a8a6a', '#e0d4b0', '#6a6a6a'], v);      // the sea, the shingle cove
+        for (let k = 0; k < 7; k++){ const a = k*.8 + .3, [x, y] = Q(Math.cos(a)*(E - 4), Math.sin(a)*(E - 4)*.8 + 3); g.fillStyle = 'rgba(240,248,255,.7)'; g.fillRect(Math.round(x), Math.round(y), 3, 1); }      // surf at the cove's edge
+        pathTo(g, Q, -4, 6, -E + 3, E - 3, 1.4, '#a89a78'); });
+      // the headland: dark sea rock in plates, the cave's black mouth at its foot facing the cove, weed below the tide line
+      const RK = [[44, 46, 52], [70, 72, 78], [98, 98, 102], [128, 126, 124]];
+      const head = relief(`sgsc${v}`, R, R*.8, H, (x, y) => { const q = 1 - (x/R)**2 - ((y + 3)/(R*.8))**2; return q <= 0 ? 0 : H*Math.pow(q, .55)*(.8 + .2*hh(Math.round(x), Math.round(y) + v)); },
+        (x, y, z, lt) => { const mouth = Math.abs(x + 1) < 3 && y > 2 && z < 6; if (mouth) return [14, 16, 20]; if (z < 1.6) return [40, 70, 46]; const c = toneOf(RK, lt, x, y + z, .2); return hh(Math.round(x*2), Math.round(y*2) + v) < .08 ? [c[0] + 30, c[1] + 30, c[2] + 26] : c; });
+      put(head, 2, -4, {d: -10});
+      over((g, Q) => { const [a, b] = Q(1, 4); g.fillStyle = 'rgba(10,12,16,.55)'; g.fillRect(Math.round(a) - 2, Math.round(b) - 5, 5, 4); g.fillStyle = 'rgba(200,220,230,.3)'; g.fillRect(Math.round(a) - 2, Math.round(b), 5, 1); });      // deeper dark in the mouth, a wet glint
+      for (const [x, y] of [[-10, 6], [9, 7], [-6, 10]]) put(menhir(2, v + x, true), x, y, {d: x + y});      // tumbled boulders on the shingle
+      meta.flag = [2, -4, H + 6]; meta.label = E*.6; }); },
+  chapel({v}){ const E = 20, CW = 4, CL = 7, CH = 7;
+    return siteScene(E, ({put, ground, over, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#4e6e36', .88); sprinkle(g, Q, 6, E - 1, 60, ['#3a5a2a', '#7a8a48', '#c8c0a0'], v);      // the old yard, nettles and campion
+        ellipseQ(g, Q, 0, 0, CL + 2, '#6a6450', .75); pathTo(g, Q, 0, CL, E - 3, E - 2, 1.6, '#6a5a3e'); });
+      // the nave fallen in: two long walls broken off low, the east gable standing with its empty lancet, the west end a heap
+      const ST = [[78, 72, 64], [108, 100, 88], [138, 128, 112], [168, 158, 138]];
+      const nave = relief(`sgch${v}`, CW + .5, CL + .5, CH + 4, (x, y) => { const side = Math.abs(x) > CW - 1 && Math.abs(y) <= CL, gable = y < -CL + 1.2 && Math.abs(x) <= CW;
+          if (gable) return Math.abs(x) < .7 ? 0 : (CH + 4) - Math.abs(x)*1.1; if (side) return Math.max(1, CH*(.35 + .5*hh(Math.round(y*1.5) + 5, Math.round(x) + v))); return Math.abs(x) <= CW && Math.abs(y) <= CL ? (y > CL - 3 ? 1.6*hh(Math.round(x*2), Math.round(y*2) + v) + .4 : .3) : 0; },
+        (x, y, z, lt) => { if (z < .5) return toneOf([[74, 70, 58], [94, 88, 72], [112, 104, 86], [130, 122, 100]], lt, x, y, .2); const c = toneOf(ST, lt, x, y + z, .12); return hh(Math.round(x*3), Math.round(z*3) + v) < .1 ? [c[0]*.7, c[1]*.9, c[2]*.6] : c; });
+      put(nave, 0, 0, {d: 0});
+      // the bell-cote leaning on the gable, its bell long gone, and the graves of the yard
+      const bc = cv(6, 9), bg = bc.getContext('2d'); poly(bg, [[0, 8], [1, 2], [3, 0], [5, 2], [6, 8]], '#8a8070'); bg.fillStyle = '#1a1614'; bg.fillRect(2, 3, 2, 3); bg.fillStyle = '#a89c88'; bg.fillRect(1, 2, 1, 6); outline(bc, OUT);
+      put(S(bc, 3, 8), 1, -CL + .5, {z: CH + 3, d: -CL + 1, sh: false});
+      for (const [x, y] of [[-9, -2], [-9, 3], [9, 1], [8, 6], [-7, 8]]) put(grave(v + x*3 + y), x, y, {d: x + y});
+      put(tree(0, 2, v + 2), E - 5, -7, {d: E});      // a yew in the corner of the yard
+      meta.flag = [0, -CL, CH + 9]; meta.label = E*.6; }); },
   slaggiant({v}){ const R = 15, E = R + 6, H = 7, GH = 20;
     return siteScene(E, ({put, ground, light, meta}) => {
       ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#4a4642', .85); sprinkle(g, Q, R - 2, E - 1, 60, ['#2e2a28', '#5e5750', '#3a4a5a'], v); pathTo(g, Q, R*.4, R*.5, E - 2, E - 2, 1.6, '#5a5048'); });
