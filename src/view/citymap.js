@@ -326,7 +326,7 @@ export function* buildCitySteps(placeId, works){
   /* the north's buildings at a person's scale (the coordinator's third pass: "no building the size or shape of a
      warehouse unless it IS one"): its halls and shops a size or two smaller than the south's, the herders' tents
      smaller still; a hold's longhouse keeps its length */
-  const northFit = (n, s) => !northTown(P) ? n : Math.max(s === 'longhouse' ? 7 : 5, Math.round(n*(P.moving ? .5 : s === 'longhouse' ? .85 : .66)));
+  const northFit = (n, s) => !northTown(P) ? n : Math.max(s === 'longhouse' ? 7 : 6, Math.round(n*(P.moving ? .5 : s === 'longhouse' ? .85 : GATHER.svc.includes(s) ? .52 : .66)));      /* (an inn or hall about nine by seven: a long room with its hearth, never a barn of twenty) */
   const NT = northTown(P), COUNTRY = NT ? NT.country : region === 'deepweald' || P.style === 'weald' ? 'weald' : region === 'fells' ? 'alpine' : region === 'rimefields' || region === 'hoarfast' ? 'glacier' : region === 'skerry' ? 'snow' : snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : region === 'heartland' ? 'field' : 'wood', TREES = townFlora(COUNTRY);      /* (the new country's own, iq-m5-187) */      // the one nature table (src/world/rules.js), in 3D
   /* a tree of the place's kinds at (x, y) (h picks one): a broad one wants 2x2 off the streets, else a narrow kind */
   const tree = (x, y, where, h, onStreet) => { const L = TREES[where] || TREES.wild, k = L[(h >>> 0) % L.length], [w, hh2] = fpOf(k[0], k[1]);
