@@ -12,6 +12,9 @@ export const ARMFX = {firstR: 2, bigR: 2, besideR: 2, condR: 2, moltenAt: 10, mo
   lowThr: {set_pilgrim: .5, set_vigil: .25, u_lambward: .5, u_bonesetter: .5}, kiteT: .8, shoveD: .8, tollR: 2.2, scorchR: 1.6, condCap: 3, huntShare: 1/3, hunt: {two: .06, four: true, six: .85}};
 const K = (h, k) => h && h.pwK ? h.pwK[k] || 0 : 0;
 const alive = h => h && h.alive && !h.downed;
+/* the guild a hero's taken arms came from, and the guild the fight is against (a raid's rival) */
+const armsOf = h => { if (h.armsOf === undefined){ h.armsOf = null; for (const it of Object.values(h.gear || {})) if (it && it.arms) h.armsOf = it.arms.gid; } return h.armsOf; };
+const rivalId = run => !run.raid ? null : run.raid.rival && run.raid.rival.id != null ? run.raid.rival.id : run.raid.host && run.raid.host.id != null ? run.raid.host.id : null;
 /* the conditions the floor lies under: a Rift's or Heat's own, and the ladder's floor condition */
 export const condsOf = run => Math.min(ARMFX.condCap, ((run.heat && run.heat.mods) ? run.heat.mods.length : 0) + (run.lad && run.lad.mod ? 1 : 0));
 /* a great beast or a giant at its own strength */
@@ -31,6 +34,7 @@ export function armDeal(run, h, tgt, kind, dmg, crit, A){
   if (pk.condDmg && nc) k += pk.condDmg*nc;
   if (pk.turned && nc) k += pk.turned*nc;
   if (pk.between && run.fightNo && h.armStep !== run.fightNo && (kind === 'melee' || kind === 'shot')){ h.armStep = run.fightNo; crit = true; k += pk.between; A.fire(h, 'between', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
+  if (pk.vsGuild && armsOf(h) != null && rivalId(run) === armsOf(h)) k += pk.vsGuild;      // a rival guild's own arms, against that guild (G13)
   // the south's uniques (G12, G13)
   if (pk.kiteShot && kind === 'shot' && h.armMoved != null && run.t - h.armMoved < ARMFX.kiteT){ k += pk.kiteShot; A.fire(h, 'kiteShot', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
   if (pk.shove && (kind === 'fire' || kind === 'shot' || kind === 'frost' || kind === 'shadow' || kind === 'holy' || kind === 'arcane') && !tgt.boss && !tgt.kit){ h.armShv = (h.armShv || 0) + 1; A.shove(h, tgt, ARMFX.shoveD);
@@ -57,6 +61,7 @@ export function armTake(run, src, tgt, kind, dmg, A){
     if (K(tgt, 'turned')) dmg = Math.round(dmg*(1 - Math.min(.3, tgt.pwK.turned*nc))); }
   if (src && isGreat(run, src)){ greatHunt(run); const bg = H.find(o => o.pwK.beastGuard); if (bg){ dmg = Math.round(dmg*(1 - bg.pwK.beastGuard)); A.fire(bg, 'beastGuard', {to: tgt.id, tx: tgt.x, ty: tgt.y}); }
     if (run.ghunt >= 2) dmg = Math.round(dmg*(1 - ARMFX.hunt.two)); }
+  if (K(tgt, 'vsGuild') && src && src.team === 1 && armsOf(tgt) != null && rivalId(run) === armsOf(tgt)) dmg = Math.round(dmg*(1 - tgt.pwK.vsGuild));
   // Frost Grace: a foe that strikes a warded ally is chilled
   if (src && src.team === 1 && src.alive && (tgt.ward || 0) > 0){ const wc = H.find(o => o.pwK.wardChill); if (wc && !(src.chillT > run.t)){ src.chillT = run.t + wc.pwK.wardChill; src.hookT = Math.max(src.hookT || 0, run.t + wc.pwK.wardChill); A.fire(wc, 'wardChill', {fid: src.id, tx: src.x, ty: src.y}); } }
   // Molten Core: heat builds on blows taken (a slayer's on blows landed: armMolten)

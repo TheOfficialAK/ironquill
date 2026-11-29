@@ -27,6 +27,7 @@
    - Captured banners (27) hang in the great hall; a rival who raids us and wins takes theirs back down.
    Deterministic: every die on a stream of its own (warhour, warraid, warscout), so contracts and the life engine replay as
    before; nothing here runs unless the guild has reached rank C. State g.realm.war, empty on an older save. */
+import { takeArms } from './rivalarms.js';      /* a great guild's own arms (iq-m5-353) */
 import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { rng, hashSeed } from './rng.js';
 import { allyRiders, ridersDone, mayCoalition, coalitionDone, TOG } from './together.js';      // allies and the coalition in the warband (iq-m5-291)
@@ -299,6 +300,7 @@ export function settleWar(g){
     out.gold = Math.min(q.gold || 0, Math.round(rivalExposed(q)*(RAID6.take.lo + (RAID6.take.hi - RAID6.take.lo)*k))); q.gold -= out.gold; out.gold = ridersDone(g, B, out.gold, true); if (out.gold) earn(g, out.gold, 'raids');      // (allies who rode take their share by heads, iq-m5-291)
     const n = RAID6.take.items[0] + Math.round((RAID6.take.items[1] - RAID6.take.items[0])*k), lv = Math.max(1, Math.round(avgLv(q)));
     const got = []; for (let i = 0; i < n; i++) got.push(makeItem(r, lv, 0, capRarity(gradeOfLevel(lv), r.weighted([['unc', 3], ['rar', 3], ['epi', 1.2], ['leg', lv >= 30 ? .3 : 0]]))));
+    { const ar = takeArms(g, q, lv, hashSeed('warArms', B.at || 0, q.id)); if (ar){ ar.uid = 'i' + (g.nextItem = (g.nextItem || 1), g.nextItem++); got.unshift(ar); out.arms = ar.name; } }      /* their own arms, half the time (iq-m5-353, the Armoury Plan's G13) */
     got.sort((a, b) => (b.power || 0) - (a.power || 0)); for (const it of got){ it.from = {how: 'raided', who: q.name, day: dayNo(g)}; addToStash(g, it); }      /* (provenance an object as everywhere else: a bare name broke settle's, iq-m5-330) */ out.items = got.map(it => it.name);
     // a trophy off their walls: a great beast's head they brought down hangs there first (D6A, CG1: the best of them, the
     // highest grade and then the newest), else the head of a beast of a kind they hunt

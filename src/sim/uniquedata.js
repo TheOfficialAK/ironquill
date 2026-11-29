@@ -69,3 +69,6 @@ for (const id of UQ_IDS){ const U = UNIQUES[id]; if (!U[4] || U[3]) continue; co
 /* armour and jewellery: the new pair of each slot (today's one is the third) */
 export const UQ_SLOT = {};
 for (const id of UQ_IDS){ const U = UNIQUES[id]; if (U[5] && !U[4]) (UQ_SLOT[U[5]] || (UQ_SLOT[U[5]] = [])).push(id); }
+/* a rival guild's arms (G13, sim/rivalarms.js): one power for all six, acting only against the guild it was taken from */
+export const ARMS_V = .2;
+export const ARMS_POWER = {u_arms: ['A guild\'s own arms', 'any', '', 'vsGuild', null, [ARMS_V, ARMS_V], 'pc', 'Against the guild it was taken from, the wearer deals {v} more and takes {v} less.', 'turns their own steel on them', 'banner']};

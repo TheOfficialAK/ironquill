@@ -20,7 +20,7 @@
    reckoning of it, the same numbers the Steward fits by). Reads and tables only: no dice here. */
 import { SET_POWERS } from './setdata.js';
 import { typesOf } from './types.js';
-import { UQ_POWERS } from './uniquedata.js';
+import { UQ_POWERS, ARMS_POWER } from './uniquedata.js';
 export const POWERS = {
   // knight: Cleave, Rallying Cry, Bulwark, Sunder
   oathwall:  ['Oath of the Wall', 'knight', 'ao', 'wardAlly', 'k_bulwark', [.3, .45], 'pc', 'Bulwark also wards the most hurt ally beside him for {v} of it.', 'shields {a} too', 'wall'],
@@ -90,12 +90,12 @@ export const MAKER_POWERS = {
   quiet:     ['The Quiet Word', 'any', 'w', 'quiet', null, [.08, .12], 'pc', 'Spells from it make no sound: the Lightless hear the fight from less far off, and its spells strike them {v} harder.', 'strikes without a sound', 'spark'],
   glow:      ['Swanlight', 'any', 'a', 'glow', null, [.25, .35], 'pc', 'The wearer\'s heals leave a soft light that mends {v} more over the next few seconds.', 'leaves a mending light', 'mend']};
 for (const [k, v] of Object.entries(MAKER_POWERS)) Object.defineProperty(POWERS, k, {value: v, enumerable: false});
-for (const [k, v] of Object.entries(UQ_POWERS)) Object.defineProperty(POWERS, k, {value: v, enumerable: false});      /* the south's uniques (iq-m5-353, sim/uniquedata.js): not rolled, never learned */
-export const isUniquePower = id => !!UQ_POWERS[id];
+for (const [k, v] of Object.entries(Object.assign({}, UQ_POWERS, ARMS_POWER))) Object.defineProperty(POWERS, k, {value: v, enumerable: false});      /* the south's uniques (iq-m5-353, sim/uniquedata.js): not rolled, never learned */
+export const isUniquePower = id => !!(UQ_POWERS[id] || ARMS_POWER[id]);
 export const isMakerPower = id => !!MAKER_POWERS[id];
 /* every power the fight plays: the library's and the sets' four-piece powers (iq-m5-217, sim/setdata.js); the makers' (kept off the library's count) and the library
    alone is what a piece rolls, the Roll learns and a page fills */
-export const PWR = Object.assign({}, POWERS, MAKER_POWERS, UQ_POWERS, SET_POWERS);
+export const PWR = Object.assign({}, POWERS, MAKER_POWERS, UQ_POWERS, ARMS_POWER, SET_POWERS);
 /* the stronger version an ancestral rolls: above the top of the range, by up to a quarter (POW_ANC) */
 export const POW_ANC = 1.25;
 /* the share of legendary and ancestral finds that are one of the named uniques (sim/items.js UNIQUE): the rest roll a
