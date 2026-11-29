@@ -72,7 +72,13 @@ Branch from rel/iq-m5-343. Not bumped, not merged, not deployed.
 - `tools/police/patrol353.mjs` (data, live, canary) registered; Grades I, III, V: 34 patrols set, 21 met, nobody still.
 
 ## Measuring
-- `MON=1 node tools/gradetest.mjs 24` with and without `PATROL=0` (results below when done).
+- At-level wins, `MON=1 node tools/gradetest.mjs 24`, without patrols (`PATROL=0`) / with: I 21/22, II 18/23, III 20/20,
+  IV 20/21, V 17/16, VI 20/23, VII 22/18, VIII 21/24 (159 and 167 of 192, 83% and 87%): within the noise of 24 runs.
+  Grade V sits below the band either way (as on the base). Patrols a contract: about 3 set and 2 met at Grade I, 40 and
+  25 at Grade VIII.
+- The summary model (`MON=1 node tools/awaycal.mjs 12 2,4,6`), real against summary wins: II 92/83, IV 75/92, VI 75/67:
+  within its usual spread on 12 runs; no refit.
+- Preflight tier: 274 checks, 2 errors, both on the base (the Shatter's beast neighbours, below).
 
 ## Reference art
 - `tools/art/ref353/refkit.py`: a sheet's figures found on the magenta, keyed, shrunk by the mode with the ink kept,
