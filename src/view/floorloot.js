@@ -12,6 +12,8 @@
      handed to.
    - Common and uncommon pieces are not laid down: they are many and plain, and keep their small sparkle over the hero
      (view/world.js 'equip'). */
+import { UNIQUE } from '../sim/items.js';
+import { UNIQUES } from '../sim/uniquedata.js';
 import { derive, NAMELOOK } from './namelook.js';
 import { SETS } from '../sim/setdata.js';
 import { META, blit, spr } from '../gfx/draw.js';
@@ -73,7 +75,8 @@ export const CALL = {leg: 'LEGENDARY!', anc: 'ANCESTRAL!'}, CALL_T = 1.9;
 export const SET_CALL = 'SET PIECE!', SET_RGB = '110,230,200';
 export const SET_DONE = 'SET COMPLETE!';
 /* (iq-m5-305) the call names the set (OATHBOUND!), or SET COMPLETE! when it is the last piece the guild wants of it (NAMELOOK.need, from main.js lookTick) */
-export const callOf = it => { if (!(it && it.set)) return CALL[it && it.rar]; const S = SETS[it.set.id]; if (!S) return SET_CALL; const need = (NAMELOOK.need || {})[it.set.id];
+export const callOf = it => { if (it && (it.named || it.mw)) return it.named ? 'RENOWNED!' : 'MASTERWORK!'; if (it && it.unique && UNIQUE[it.unique] && UNIQUES[it.unique]) return UNIQUE[it.unique][0].replace(/^The /, '').toUpperCase() + '!';      /* (a named epic, a masterwork, a south unique its own name, iq-m5-353) */
+  if (!(it && it.set)) return CALL[it && it.rar]; const S = SETS[it.set.id]; if (!S) return SET_CALL; const need = (NAMELOOK.need || {})[it.set.id];
   return need && need.length === 1 && need[0] === it.set.p ? SET_DONE : S.name.replace(/^The /, '').replace(/'s .*$/, '').toUpperCase() + '!'; };
 /* the beam over a lying piece: a column of its colour, brighter at the foot, banded in its ramp, slowly pulsing; a ring of
    light on the ground under the finest */

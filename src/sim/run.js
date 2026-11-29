@@ -1653,6 +1653,7 @@ function newItem(run, rar, want){
   if (!want && run.r() < .75){ const h = run.r.pick(standing(run).length ? standing(run) : run.heroes), k = KIT[h.cls], slot = run.r.pick(SLOTS);
     want = {slot, kind: slot === 'weapon' ? run.r.pick(k.weapon) : slot === 'offhand' ? run.r.pick(k.offhand) : ['helm', 'chest', 'gloves', 'boots'].includes(slot) ? k.armour : slot}; }
   let it = makeItem(run.r, run.level, run.floorIdx, rar, want, run.region); if (run.region && rar === 'epi'){ it = mwSwap(it, run.region, run.grade, run.mwHeld, run.seed + run.nextId); if (it.mw) run.mwHeld.push(it.mw); }      /* a masterwork of the region now and then in place of an epic (iq-m5-353, G15) */
+  if (run.region && (rar === 'com' || rar === 'unc' || rar === 'rar')) it.rg = run.region;      /* the region's make (iq-m5-353, G18; look only) */
   it.id = run.nextId++; return it;      /* (the region's own uniques lean to it, iq-m5-353) */
 }
 /* nothing a foe left is left behind (iq-m5-082, floor loot): what still lies on the floor when the party goes down, or

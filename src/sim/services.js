@@ -123,6 +123,7 @@ export function shelf(g, placeId, svc){
   for (let i = 0; i < n; i++){
     const h = heroes.length ? r.pick(heroes) : null, slot = U.arms ? r.pick(ARMS) : r.pick(SLOTS.filter(s => s !== 'ring2'));
     const it = makeItem(r, Math.max(1, lv + r.int(-1, 1) + (U.fine ? 1 : 0)), 0, r.weighted(RARS[st]), h ? want(h.cls, slot, r) : null);
+    if (['com', 'unc', 'rar'].includes(it.rar)) it.rg = P.region;      /* its make, where it was bought (iq-m5-353, G18; look only) */
     it.uid = `s:${placeId}:${svc}:${win}:${i}`; it.price = Math.max(4, Math.round(sellPrice(it) * 4 * k * priceMult(g)));
     if (!isTaken(g, it.uid)) out.push(it); }
   // the market hall the guild built: travelling merchants with rarer stock, from a stream of their own (iq-m5-341)

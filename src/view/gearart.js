@@ -27,17 +27,18 @@ import { looked, NAMELOOK } from './namelook.js';
 import { wholeSetOf } from './setfx.js';      // a whole set's own marks (iq-m5-305)      // the name is the look (iq-m5-304)      // a great beast's prize: its own icon and its colour about it (iq-m5-277)
 
 export const bandOf = it => !it ? 1 : it.power < 180 ? 1 : it.power < 480 ? 2 : 3;
-const VAR = {sword: [['Broadsword', 'broad'], ['Arming', 'arming'], ['Longsword', 'long']], axe: [['Bearded', 'beard'], ['War Axe', 'war']],
-  bow: [['Hunting', 'hunt'], ['Recurve', 'recurve'], ['Longbow', 'long']], staff: [['Rod', 'rod'], ['Crook', 'crook'], ['Staff', 'staff']],
-  mace: [['Flail', 'flail'], ['Mace', 'mace']], shield: [['Buckler', 'buckler'], ['Kite', 'kite'], ['Shield', 'heater']], tome: [['Grimoire', 'grim'], ['Tome', 'tome']],
-  quiver: [['Quiver', 'quiver']], hatchet: [['Throwing', 'throw'], ['Hand', 'hand']], dagger: [['Long', 'long'], ['Curved', 'curved'], ['Dirk', 'dirk']], lute: [['Harp', 'harp'], ['Lute', 'lute']], ring: [['Band', 'band'], ['Signet', 'signet'], ['Ring', 'ring']], amulet: [['Pendant', 'pendant'], ['Talisman', 'talisman'], ['Amulet', 'amulet']],
+const VAR = {sword: [['Falchion', 'falchion'], ['Sabre', 'sabre'], ['Estoc', 'estoc'], ['Broadsword', 'broad'], ['Arming', 'arming'], ['Longsword', 'long']], axe: [['Dane', 'dane'], ['Bearded', 'beard'], ['War Axe', 'war']],      /* (the south's new bases first, iq-m5-353) */
+  bow: [['Short', 'short'], ['Hunting', 'hunt'], ['Recurve', 'recurve'], ['Longbow', 'long']], staff: [['Wand', 'wand'], ['Rod', 'rod'], ['Crook', 'crook'], ['Staff', 'staff']],
+  mace: [['War Pick', 'pick'], ['War Hammer', 'hammer'], ['Morning Star', 'star'], ['Flail', 'flail'], ['Mace', 'mace']], shield: [['Round', 'round'], ['Tower', 'tower'], ['Targe', 'targe'], ['Buckler', 'buckler'], ['Kite', 'kite'], ['Shield', 'heater']], tome: [['Scroll', 'scroll'], ['Grimoire', 'grim'], ['Tome', 'tome']],
+  quiver: [['Hip', 'hip'], ['Quiver', 'quiver']], hatchet: [['Throwing', 'throw'], ['Hand', 'hand']], dagger: [['Stiletto', 'stiletto'], ['Cleaver', 'cleaver'], ['Long', 'long'], ['Curved', 'curved'], ['Dirk', 'dirk']], lute: [['Fiddle', 'fiddle'], ['Harp', 'harp'], ['Lute', 'lute']], ring: [['Band', 'band'], ['Signet', 'signet'], ['Ring', 'ring']], amulet: [['Pendant', 'pendant'], ['Talisman', 'talisman'], ['Amulet', 'amulet']],
   trinket: [['Charm', 'charm'], ['Relic', 'relic'], ['Die', 'die'], ['Coin', 'coin'], ['Token', 'token']]};
+const NEW_VAR = new Set(['falchion', 'sabre', 'estoc', 'dane', 'short', 'wand', 'pick', 'hammer', 'star', 'round', 'tower', 'targe', 'scroll', 'hip', 'stiletto', 'cleaver', 'fiddle']);
 const hashOf = s => { let h = 7; for (const c of String(s)) h = (h*31 + c.charCodeAt(0)) >>> 0; return h; };
 /* the base an item was made from, by its name (a unique's name says nothing of it: the first base of its kind) */
 export function variantOf(it){
-  const V = VAR[it.kind]; if (!V) return null; const nm = it.bn || it.name || '';      /* (a legendary's own name is not its base: its old one, iq-m5-304) */
+  const V = VAR[it.kind]; if (!V) return null; const nm = it.base ? it.base + ' ' + (it.bn || it.name || '') : (it.bn || it.name || '');      /* (its own base first: a named piece's name says nothing of it, iq-m5-353) */      /* (a legendary's own name is not its base: its old one, iq-m5-304) */
   for (const [w, v] of V) if (nm.includes(w)) return v;
-  return V[hashOf(nm + it.kind) % V.length][1];
+  const V0 = V.filter(q => !NEW_VAR.has(q[1])); return V0[hashOf(nm + it.kind) % V0.length][1];      /* (the new bases never by the hash: old looks kept, iq-m5-353) */
 }
 const mat = it => it ? it.rar || 'unc' : 'unc';      // (a legendary or ancestral piece of a plain base has its own look, iq-m5-199: tools/art/gear182.py; the epic one is the fallback)
 const plain = it => it ? (it.rar === 'com' ? 'unc' : it.rar) : 'unc';           // commons wear the plain look (body and helm)

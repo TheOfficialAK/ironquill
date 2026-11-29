@@ -29,8 +29,8 @@ const ARMOUR = ['helm', 'chest', 'gloves', 'boots'];
 export const RARITIES = ['com', 'unc', 'rar', 'epi', 'leg', 'anc'];
 const AFFIXES_BY_RARITY = {com: 0, unc: 1, rar: 2, epi: 3, leg: 3, anc: 4};
 const BASE = {
-  sword: ['Longsword', 'Broadsword', 'Arming Sword'], axe: ['War Axe', 'Bearded Axe'], bow: ['Longbow', 'Hunting Bow', 'Recurve'],
-  staff: ['Staff', 'Rod', 'Crook'], mace: ['Mace', 'Flail'], shield: ['Shield', 'Buckler', 'Kite Shield'], quiver: ['Quiver'], tome: ['Tome', 'Grimoire'], hatchet: ['Hand Axe', 'Throwing Axe'], dagger: ['Dirk', 'Long Knife', 'Curved Dagger'], lute: ['Lute', 'Harp'],
+  sword: ['Longsword', 'Broadsword', 'Arming Sword', 'Falchion', 'Sabre', 'Estoc'], axe: ['War Axe', 'Bearded Axe', 'Dane Axe'], bow: ['Longbow', 'Hunting Bow', 'Recurve', 'Short Bow'],
+  staff: ['Staff', 'Rod', 'Crook', 'Wand'], mace: ['Mace', 'Flail', 'War Pick', 'War Hammer', 'Morning Star'], shield: ['Shield', 'Buckler', 'Kite Shield', 'Round Shield', 'Tower Shield', 'Targe'], quiver: ['Quiver', 'Hip Quiver'], tome: ['Tome', 'Grimoire', 'Scroll Case'], hatchet: ['Hand Axe', 'Throwing Axe'], dagger: ['Dirk', 'Long Knife', 'Curved Dagger', 'Stiletto', 'Cleaver'], lute: ['Lute', 'Harp', 'Fiddle'],      /* (the south's new bases, iq-m5-353, G18) */
   plate: {helm: ['Helm', 'Visor'], chest: ['Cuirass', 'Hauberk'], gloves: ['Gauntlets'], boots: ['Greaves', 'Sabatons']},
   leather: {helm: ['Hood', 'Cap'], chest: ['Jerkin', 'Brigandine'], gloves: ['Bracers', 'Gloves'], boots: ['Boots', 'Treads']},
   cloth: {helm: ['Circlet', 'Cowl'], chest: ['Robe', 'Vestment'], gloves: ['Wraps', 'Mitts'], boots: ['Slippers', 'Sandals']},
@@ -220,7 +220,7 @@ export function makeItem(r, level, floor, rar, want, region){
   else name = `${r.pick(ADJ[rar] || ADJ.unc)} ${base}`;
   const it = {slot, kind, rar, name, ic: ICON[key], power, affixes: rollAffixes(r, slot, rar, power, kind), unique};
   if (pw) it.pw = pw;
-  if (!unique && KNOWN_BASES.has(base)) it.base = base;      // its base, kept (iq-m5-158, sim/bases.js): its pace and trait
+  if ((!unique || UNIQUES[unique]) && KNOWN_BASES.has(base)) it.base = base;      /* (the south's uniques keep the base they were rolled on, iq-m5-353) */      // its base, kept (iq-m5-158, sim/bases.js): its pace and trait
   if (ARMOUR.includes(slot)) it.at = deriveType(it);      // how it is made, read from the piece itself (iq-m5-242, sim/armourtype.js): look only, no die
   return it;
 }
