@@ -67,7 +67,13 @@ export async function sim(){
   // a new service offered; shelves finer; recruits better
   { const C = await withWorks('coldwater', {visit: true, days: 260}), st = U.prosperStep(C.g, 'coldwater'), sv = U.prosperSvcs(C.g, 'coldwater');
     if (st && !sv.length) err('A prospering village opened no new service.');
-    for (const s of sv) if (!S.servicesAt('coldwater', C.g).some(q => q.svc === s)) err(`The ${s} prosperity opened in Coldwater is not offered.`, 'src/sim/services.js'); }
+    for (const s of sv) if (!S.servicesAt('coldwater', C.g).some(q => q.svc === s)) err(`The ${s} prosperity opened in Coldwater is not offered.`, 'src/sim/services.js');
+    // once opened it stays (the user, 29 Nov): the town slips back a step, or to as it was, and keeps the shop and its building
+    if (sv.length){ const WW = await imp('src/world/works.js'), r = C.g.life.places.coldwater.pros; r.step = 0;
+      const kept = U.prosperSvcs(C.g, 'coldwater'), here = S.servicesAt('coldwater', C.g), built = WW.worksOf(C.g, 'coldwater').map(w => w.kind);
+      for (const s of sv){ if (!kept.includes(s) || !here.some(q => q.svc === s)) err(`The ${s} prosperity opened in Coldwater shut when the town slipped back (once opened it stays).`, 'src/sim/workuse.js');
+        if (!built.includes('p_' + s)) err(`The ${s}'s building in Coldwater went when the town slipped back.`, 'src/world/works.js'); }
+      if (JSON.stringify(C.PR.prosperityOf(C.g, 'coldwater').svcs) !== JSON.stringify(sv)) err('The WORKS sheet no longer names the shop a slipped town kept.', 'src/sim/prosperity.js'); } }
   { const {newGuild} = await imp('src/sim/guild.js'), RANK = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5}, avg = L => L.reduce((a, it) => a + (RANK[it.rar] || 0), 0)/Math.max(1, L.length);
     const g = newGuild(); g.realm.rank = 'C'; g.life = {places: {highmoor: {visits: 3, regard: 30, price: 1, fest: -1, last: 0}}}; const s0 = avg(S.shelf(g, 'highmoor', 'market'));
     g.life.places.highmoor.pros = {step: 2, lost: 0, svcs: []}; const s2 = avg(S.shelf(g, 'highmoor', 'market')); if (!(s2 > s0)) err(`A prosperous town's shelf no finer (${s0.toFixed(2)} to ${s2.toFixed(2)}).`, 'src/sim/services.js');

@@ -698,7 +698,7 @@ export const HANDBOOK = [
     'banner'),
   P('prosperity', 'Town works that matter',
     "What the guild builds in a town is built in its own style, names «G» on a plaque, does a job of its own and makes the town prosper.",
-    [['prosperity', "Each work raises a town's prosperity: more people, a new quarter, finer shops, better recruits, a new service."],
+    [['prosperity', "Each work raises a town's prosperity: more people, a new quarter, finer shops, better recruits, a new service that stays open."],
      ['workPurpose', "A watchtower warns of the Cult, a gatehouse holds, a chapel's priest mends, a market hall brings rare stock."],
      ['worksPlaque', "A plaque names the guild by every work, and its banner flies by the great ones."],
      ['roomFinish', "A Quarter room at its top tier can be finished with an arras, a rose window or a carved door, for the look."]],

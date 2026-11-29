@@ -62,8 +62,9 @@ export function worksOf(g, placeId){ const L = (g && g.realm && g.realm.works &&
   // the town's prosperity (iq-m5-341, sim/prosperity.js g.life.places[id].pros): its step, and the services it opened, after
   // the works themselves so a work keeps its plot whatever the step
   const pr = g && g.life && g.life.places && g.life.places[placeId] && g.life.places[placeId].pros, st = pr ? pr.step | 0 : 0;
-  if (st > 0){ out.push({id: 'pros' + st, kind: 'prosper', start: 1e9, done: true, at: 0, step: st});
-    (pr.svcs || []).slice(0, st).forEach((s, k) => { if (WORK_KINDS['p_' + s]) out.push({id: 'pr_' + s, kind: 'p_' + s, start: 1e9 + 1 + k, done: true, at: 0}); }); }
+  if (st > 0) out.push({id: 'pros' + st, kind: 'prosper', start: 1e9, done: true, at: 0, step: st});
+  // (a shop once opened stays, the step slipped or not: the user, 29 Nov)
+  if (pr) (pr.svcs || []).forEach((s, k) => { if (WORK_KINDS['p_' + s]) out.push({id: 'pr_' + s, kind: 'p_' + s, start: 1e9 + 1 + k, done: true, at: 0}); });
   return out; }
 /* what a town's look depends on: the works and whether each is finished (a new one, or one finished, rebuilds it) */
 export const worksKey = list => list.map(w => w.id + ':' + w.kind + (w.done ? '+' : '-')).join('|');
