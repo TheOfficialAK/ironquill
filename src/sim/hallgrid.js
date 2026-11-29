@@ -293,7 +293,7 @@ export function buildHall(g, opts){
          down either side, every third row from below the high table to two rows short of the door, the cross aisle between
          the hearths left open; the columns either side of the nave's runner, then a second pair beside them; as many as
          the guild's beds want, so its seats keep ahead of the roster as it grows (HALL_SEATS), the whole hall at the top */
-      const rows = []; for (let y = SY + 2; y <= HB - 4; y += 3) rows.push(y);
+      const rows = []; for (let y = SY + (LK ? 2 : 4); y <= HB - 4; y += 3) rows.push(y);      /* (ours: a clear walk of two rows below the high table and the family's side table before the first long table; the user, 29 Nov) */
       const cols = [[mid - 3, mid + 4], [mid - 7, mid + 8]].filter(([a, b2]) => a - 1 >= NAVx && b2 + 1 <= NAVx + GW - 1), blocks = [];
       for (const pr of cols) for (const y of rows) for (const x of pr) blocks.push([x, y]);
       const nb = LK ? (c === 1 ? 2 : c === 2 ? Math.ceil(rows.length/2)*2 : rows.length*2) : Math.min(blocks.length, c === 1 ? 4 : Infinity, 2*Math.ceil(hallSeats(g)/(2*HALL_SEATS.per)));
