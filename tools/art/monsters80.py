@@ -79,7 +79,7 @@ HRN = ['#f0e4c4', '#c2a882', '#8a7058', '#544038']         # horn
 STN = ['#b4b6c2', '#868898', '#5e6072', '#3c3c4e']         # golem stone, blue-grey boulders (south_04, iq-m5-353)
 GIRN = ['#d2d8e0', '#909aaa', '#5e6476', '#3a3e52']        # golem iron
 MSS = ['#a8c460', '#6e9044', '#46663a', '#2c4434']         # moss
-MYC = ['#f6ecd2', '#d6c4a0', '#a29080', '#6a5c6c']         # a fungal stalk
+MYC = ['#dcd6c2', '#a89e8c', '#74686e', '#463a4c']         # a fungal stalk, pallid and bruised (the user: eerier; south_05, iq-m5-353)
 CAPR = ['#ff7a62', '#d8383c', '#962434', '#561a30']        # a red cap
 CAPB = ['#d8a874', '#a87448', '#744c34', '#46302c']        # a brown cap
 CAPG = ['#b8f0ff', '#6ac4e8', '#3a84b4', '#24527a']        # a glowing blue cap
@@ -204,7 +204,10 @@ def myco_body():
     for x in (12, 15): s.line(x, 14, x, 25, M[2])                                                      # its fibres
     poly(s, [(8, 17), (20, 17), (21.5, 20), (6.5, 20)], M, -1)                                         # the ring-skirt, torn at the edge
     for x in range(7, 22, 2): s.p(x, 20, M[2]); s.p(x + 1, 21, M[3]) if x < 21 else None
-    for (x, y) in ((12, 22), (15, 15), (16, 23), (11, 15)): lit(s, x, y, '#d4f47a')                    # glowing spore spots
+    for (x, y) in ((12, 22), (16, 23)): lit(s, x, y, '#b8dc5a')                                        # a few glowing spore spots
+    for (x, y) in ((13, 17), (14, 18), (16, 16), (11, 23), (17, 13)): s.p(x, y, '#5a4a62')             # mould creeping over it
+    for (x0, y0) in ((10, 15), (17, 22)):                                                               # little bracket fungi growing out of it
+        s.p(x0, y0, CAPB[1]); s.p(x0 + 1, y0, CAPB[0]); s.p(x0, y0 + 1, CAPB[2]); s.p(x0 - 1, y0 + 1, CAPB[1])
     limb(s, 10, 14, 8, 19, .55, M, 1); limb(s, 8, 19, 8.5, 24, .5, M, 1)                               # thread-arms
     for (x, y) in ((7, 25), (9, 25), (8, 26)): s.p(x, y, M[2])
     limb(s, 18, 14, 19.5, 19, .55, M); limb(s, 19.5, 19, 19.5, 23, .5, M)
@@ -405,7 +408,10 @@ def cap(R, glow=False):
     if glow:
         for p in ellpts(14.5, 9, 7.2, 4.2, lambda x, y: y <= 9): s.no.add(p)
         for (x, y) in ((11, 7), (16, 6), (18, 8)): lit(s, x, y, '#ffffff')
-    s.p(15, 12, DARK); lit(s, 16, 12, '#d4f47a'); lit(s, 14, 12, '#d4f47a')                          # eyes under the gills
+    for (x, y) in ((12, 12), (13, 12), (16, 12), (17, 12), (12, 13), (17, 13)): s.p(x, y, DARK)         # hollow sockets under the gills (eerier, iq-m5-353)
+    lit(s, 13, 13, '#c8ec6a'); lit(s, 16, 13, '#c8ec6a')                                               # a pin of light in each
+    for (x, y) in ((14, 15), (15, 15), (14, 16)): s.p(x, y, DARK)                                       # a slack mouth
+    for (x, y) in ((8, 12), (21, 12), (9, 13)): s.p(x, y, R[2])                                         # the cap's torn edge hanging
     return s
 reg('mb_fungal_myco', myco_body(), MX, MY)
 reg('mh_fungal_red', cap(CAPR), MX, MY); reg('mh_fungal_brown', cap(CAPB), MX, MY); reg('mh_fungal_glow', cap(CAPG, True), MX, MY)
@@ -988,7 +994,10 @@ def bloomlord2():
     limb(s, 11, 19, 6, 30, .7, MYC, 1); limb(s, 6, 30, 4, 34, .5, MYC, 1); s.p(7, 34, MYC[2])                # thread arms
     limb(s, 24, 19, 29, 28, .7, MYC); limb(s, 29, 28, 31, 32, .5, MYC); s.p(28, 32, MYC[2])
     blob(s, 17.5, 15.5, 5.0, 2.6, MYC, 1)                                                                    # the face in the gills' shade
-    lit(s, 15, 15, '#d4f47a'); lit(s, 20, 15, '#d4f47a'); s.line(16, 17, 19, 17, MYC[3])
+    for (x, y) in ((14, 14), (15, 14), (19, 14), (20, 14), (14, 15), (20, 15)): s.p(x, y, DARK)          # hollow sockets (eerier, iq-m5-353)
+    lit(s, 15, 15, '#c8ec6a'); lit(s, 19, 15, '#c8ec6a'); s.line(16, 17, 18, 17, DARK); s.p(17, 18, DARK)   # a pin of light in each, a slack mouth
+    for (x, y) in ((15, 22), (19, 26), (16, 30), (21, 19)): s.p(x, y, '#5a4a62')                         # mould on the stalk
+    for (x0, y0) in ((13, 25), (21, 30), (15, 33)): s.p(x0, y0, CAPB[1]); s.p(x0 + 1, y0, CAPB[0]); s.p(x0 - 1, y0 + 1, CAPB[2])   # bracket fungi
     blob(s, 17.5, 8.4, 15.6, 7.6, CAPR, 0, lambda x, y: y <= 11)                                             # the great cap
     band(s, [(x, y) for y in (12, 13) for x in range(3 + (y - 12)*2, 33 - (y - 12)*2)], GILL, 1)             # the gills beneath
     for x in range(5, 31, 2): s.p(x, 13, GILL[3])
