@@ -77,3 +77,10 @@ Branch from rel/iq-m5-343. Not bumped, not merged, not deployed.
 ## Reference art
 - `tools/art/ref353/refkit.py`: a sheet's figures found on the magenta, keyed, shrunk by the mode with the ink kept,
   palette cut, outlined. Tried on south_01: big subjects read; small figures (30 x 38) come out noisy and need hand work.
+
+## Notes for the merge
+- Atlas: every change append-only below the foot or in a sprite's own box (in place 82 monsters, people and backs;
+  appended the `mr_*`, `icr_*`, `icc_*`, `hc_emeritus`, and a few people whose box grew). Never widened or repacked, so
+  it recombines with session C's 1024-wide atlas.
+- Pre-existing on the base (iq-m5-343, not this build): "the great beasts ... shatter leads to cinder/fells but not back".
+- Helper A-1 (session_013ExT9ggYWDNsrB7hv7s4cd, branch work-353a-art-1): the north's buildings after north_12.
