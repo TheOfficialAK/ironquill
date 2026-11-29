@@ -70,6 +70,7 @@ export const NORTH_TOPICS = [
   {id: 'north_moving', feat: ['iq-m5-352'], where: 'town', w: .6,
     live: (g, o) => { const P = o && o.place && placeById(o.place); if (!P || !P.moving) return null; return {k: P.moving, place: P.name}; },
     say: L('hearthwain|Every quarter they pack the whole town on sledges and go.', 'hearthwain|wry|I left my good boots at the last ground.', 'driftholm|Next bend, they say. We\'ll moor at the next bend.', 'driftholm|wry|A town you can fish from the windows of.'),
+    ex: L(['hearthwain|Do they ever lose a house on the way?', 'One a winter, they say. It turns up in spring.'], ['driftholm|Why build it again every year?', 'The timber is the cargo. The town just rides on it.']),
     folk: L('hearthwain|The deer decide. We just follow.', 'driftholm|Down to the sea by Leaffall, every year.')}
 ];
 export const NORTH_SAMPLES = {

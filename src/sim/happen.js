@@ -13,7 +13,6 @@
    went), the buildings it belongs to, its hours, and the words on the WATCH chip. Every street and town event must have
    one (tools/police/data.mjs checks it). */
 import { rng, hashSeed } from './rng.js';
-import { NORTH_SIGS } from './northplaces.js';      // the north's places (M6.7, iq-m5-352)
 import { HOUR } from './realm.js';
 import { hasBuilding } from './places.js';
 
@@ -156,7 +155,6 @@ export const PIECES = {
   'gather:fair': {k: 'crowd', dur: 12, title: 'the Harvest Fair'},
   'gather:ball': {k: 'crowd', dur: 6, title: 'the Guild Ball'}
 };
-for (const S of NORTH_SIGS) PIECES['sig:' + S.act] = {k: 'crowd', svc: [S.bld], dur: S.h[1], title: S.name.replace(/^The /, 'the ')};      // the north's (M6.7)
 /* the set piece a record is played as */
 export const pieceOf = q => { const P = PIECES[q.at + ':' + q.ev]; if (!P) return null; return typeof P.k === 'string' ? P.k : q.luck < 0 ? P.k.lost : P.k.won; };
 /* every set piece an event can be played as (for the policing engine) */

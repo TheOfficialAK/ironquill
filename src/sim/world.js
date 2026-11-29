@@ -431,9 +431,9 @@ PLACES.push(
    (sim/travel.js, sim/northways.js northOpen) only from then; before it nothing northern is offered, sent to or named. */
 CONTINENT.top = -1750;
 Object.assign(REGIONS, {
-  shatter: {name: 'The Shatter', at: [2250, -640], reach: 420, ground: 'glass', grades: [5, 8], north: true, blurb: 'Where the Mattock Kings\' skyiron fell long ago: glassed craters, upthrust plates of red rock, shards that ring in the wind, crater lakes and falling stars on clear nights.'},
-  hoarfast: {name: 'The Hoarfast', at: [1300, -1550], reach: 900, ground: 'tundra', grades: [6, 8], north: true, blurb: 'The edge of the ice sheet: tundra and calving glaciers, the last hold of the north under turf and whalebone, the midsummer sun that hardly sets and the Long Night when it does not rise.'},
-  skerry: {name: 'The Skerry Coast', at: [3760, -1360], reach: 560, ground: 'skerry', grades: [5, 8], north: true, blurb: 'Fjords and islands on a cold northern sea: sea fog, ice floes in spring, whales passing in Haysel, seals on the skerries, tarred timber and stave halls.'}});
+  shatter: {beastsLater: true, name: 'The Shatter', at: [2250, -640], reach: 420, ground: 'glass', grades: [5, 8], north: true, blurb: 'Where the Mattock Kings\' skyiron fell long ago: glassed craters, upthrust plates of red rock, shards that ring in the wind, crater lakes and falling stars on clear nights.'},
+  hoarfast: {beastsLater: true, name: 'The Hoarfast', at: [1300, -1550], reach: 900, ground: 'tundra', grades: [6, 8], north: true, blurb: 'The edge of the ice sheet: tundra and calving glaciers, the last hold of the north under turf and whalebone, the midsummer sun that hardly sets and the Long Night when it does not rise.'},
+  skerry: {beastsLater: true, name: 'The Skerry Coast', at: [3760, -1360], reach: 560, ground: 'skerry', grades: [5, 8], north: true, blurb: 'Fjords and islands on a cold northern sea: sea fog, ice floes in spring, whales passing in Haysel, seals on the skerries, tarred timber and stave halls.'}});
 { const NR = Object.entries(REGIONS).filter(([, R]) => R.north); NEW_REGIONS.length = 0; NEW_REGIONS.push(...NR); }
 /* the coast carried north to the map's new top, bending west into the Skerry Coast's fjords */
 COAST.unshift([3880, -1750], [3990, -1600], [4110, -1460], [4200, -1330]);

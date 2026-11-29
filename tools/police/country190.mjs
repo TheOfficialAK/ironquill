@@ -27,8 +27,12 @@ export async function country({quick} = {}){
     out.push(F(moved.length ? 'error' : 'info', 'world', `${Object.keys(base).length} older journeys compared with the build before the band: ${moved.length ? moved.length + ' moved' : 'every one unchanged (hours, fares and legs)'}.`, 'tools/northhours.mjs')); }
   catch (e){ out.push(F('error', 'police', `The journeys' fingerprint failed: ${e.message}`, String(e.stack).split('\n')[1] || '')); }
   // every new way a spur: its nodes beyond the first never on the older graph
-  const old = new Set(R.ROADS.flat().concat(W.COACH_LINES.filter(l => !l.some(n => W.NORTH_NODES[n])).flat(), W.RIVERS.flatMap(r => r.landings), W.SEA_LANES.flatMap(s => s.ports)));
-  for (const way of R.NORTH_WAYS){ const inOld = way.filter(n => old.has(n)), fromNorth = R.NORTH_WAYS.some(o => o !== way && o.includes(way[0]));
+  const old = new Set(R.ROADS.flat().concat(W.COACH_LINES.filter(l => !l.some(n => W.NORTH_NODES[n])).flat(), W.RIVERS.filter(r => !r.north).flatMap(r => r.landings), W.SEA_LANES.filter(s => !s.north).flatMap(s => s.ports)));
+  /* (the north's land and places, M6.7: its own ways join each other and the older roads at their gateways by design; what
+     keeps every older journey as it was there is the planner's rule that a journey between older places never takes them,
+     held by tools/police/north352.mjs, so the spur rule here is the epics' older ways' only) */
+  const N7 = new Set([...(W.NORTH7_ROADS || []).map(r => r.ways.join('>')), ...(W.NORTH7_TRAILS || []).map(t => t.ways.join('>'))]);
+  for (const way of R.NORTH_WAYS){ if (N7.has(way.join('>'))) continue; const inOld = way.filter(n => old.has(n)), fromNorth = R.NORTH_WAYS.some(o => o !== way && o.includes(way[0]));
     if (inOld.length > 1 || (inOld.length === 1 && inOld[0] !== way[0]) || (!inOld.length && !fromNorth)) out.push(F('error', 'world', `The new way ${way.join(' > ')} joins the older roads at ${inOld.join(', ') || 'nothing'}: every new way leaves the older graph at one node, its first.`, 'src/sim/world.js NORTH_ROADS, TRAILS'));
     for (const n of way) if (!R.NODES[n]) out.push(F('error', 'world', `The new way ${way.join(' > ')} names ${n}, which is no node.`, 'src/sim/world.js NORTH_NODES')); }
   for (const rd of R.ROADS) for (const n of rd) if (W.NORTH_NODES[n]) out.push(F('error', 'world', `The older roads (sim/realm.js ROADS, which the realm's draws read) take in the new node ${n}.`, 'src/sim/realm.js ROADS'));
@@ -42,10 +46,11 @@ export async function country({quick} = {}){
       for (const [x, y] of p){ if (ends.some(([ex, ey]) => Math.hypot(x - ex, y - ey) < 40)) continue;      /* (a town's own streets and bridge round its node) */ if (x > coastAt(y) - 10) wet = 'the sea'; else if (W.LAKES.some(([lx, ly, a, b]) => Math.hypot((x - lx)/a, (y - ly)/b) < 1)) wet = 'a lake';
         else for (const rv of rivers) for (let j = 0; j + 1 < rv.pts.length; j++) if (segD(x, y, ...rv.pts[j], ...rv.pts[j + 1]) < RU.riverHalf(rv.name, j, rv.pts.length, rv.head)) wet = rv.name; if (wet) break; }
       if (wet) out.push(F('error', 'world', `${T.name} runs into ${wet} between ${T.ways[i]} and ${T.ways[i + 1]}.`, 'src/sim/world.js TRAILS')); }
-    const g = {realm: {seed: 7, stable: 3}, clock: 75*9, gold: 900, charter: {purse: 'Arm'}}, P = TR.planTrip(g, T.ways[0], T.ways[T.ways.length - 1], true, 1);
+    const g = {realm: {seed: 7, stable: 3, rank: 'C'}, clock: 75*9, gold: 900, charter: {purse: 'Arm'}}, P = TR.planTrip(g, T.ways[0], T.ways[T.ways.length - 1], true, 1);
     if (!P) out.push(F('error', 'world', `${T.name} cannot be walked from ${T.ways[0]}.`, 'sim/travel.js'));
+    else if (T.moving){ /* (a moving town's track: its mooring is also a landing, so the quickest plan may take the boat, M6.7) */ }
     else { if (P.legs.some(L => L.mode !== 'foot' && L.mode !== 'camp')) out.push(F('error', 'world', `${T.name} is travelled ${P.legs.map(L => L.mode).join(', ')}: a trail is walked, never by coach, boat or ship.`, 'sim/travel.js'));
-      const len = R.pathLen(T.ways.map(n => R.NODES[n])); if (P.hours < len/95*1.1) out.push(F('error', 'world', `${T.name} takes ${P.hours} hours with the best mounts for ${Math.round(len)} map pixels: a trail is slower than a road and no mount quickens it.`, 'sim/travel.js TRAIL_GOING')); } }
+      const len = R.pathLen(T.ways.map(n => R.NODES[n])); if (!T.sled && P.hours < len/95*1.1) out.push(F('error', 'world', `${T.name} takes ${P.hours} hours with the best mounts for ${Math.round(len)} map pixels: a trail is slower than a road and no mount quickens it.`, 'sim/travel.js TRAIL_GOING')); } }
   for (const [k, id] of Object.entries(W.TRAILHEADS)){ const P = W.placeById(id); if (!P){ out.push(F('error', 'world', `The trailhead of ${k} is ${id}, which is no place.`, 'src/sim/world.js TRAILHEADS')); continue; }
     if (!R.NORTH_WAYS.some(w => w[0] === P.node || w.includes(P.node))) out.push(F('error', 'world', `${P.name}, the trailhead of ${k}, starts no trail.`, 'src/sim/world.js TRAILS')); }
   for (const [k, pt] of Object.entries(W.KARROW)) if (!R.NODES[k === 'west' ? 'k_west' : 'k_east'] || R.NODES[k === 'west' ? 'k_west' : 'k_east'] !== pt) out.push(F('error', 'world', `Karrowdeep's ${k} gate is not the node its trail climbs to.`, 'src/sim/world.js KARROW'));

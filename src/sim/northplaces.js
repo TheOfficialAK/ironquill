@@ -4,7 +4,7 @@
    here through sim/pursuits.js) as the south's hamlets are (sim/hamlets.js). Each registry merges this table: the
    signatures and buildings (sim/places.js SIGS, BUILDINGS, OWN), the activities (sim/life.js), the town's plots
    (view/citymap.js), the building's look (view/buildart.js), its footprint (src/world/catalogue.js), what a hero is seen
-   doing there and its hours (view/perform.js), its keeper (sim/keepertalk.js), its set piece (sim/happen.js), its tips
+   doing there and its hours (view/perform.js), its keeper (sim/keepertalk.js), its tips
    (view/placetips.js, from SIGS) and the handbook's page (view/handbook.js 'north').
    Every reward is small and capped (never renown, a breath of experience at most, wounds of an hour or two); a few leave
    a lasting mark the north's ways read (sim/northways.js): the horn calls learned (the Hornhaugh roads a little quicker),
@@ -68,7 +68,7 @@ export const NORTH_SIGS = [
   {sig: 'sb-restringing', act: 'nrestring', place: 'slatebridge', bld: 'ropehouse', name: 'Restringing the bridges', title: 'restringing the bridges',
     what: 'Slatebridge\'s rope bridges over the gorge come down for winter, and each Thawmoot the Company helps string them again.', forWhat: 'A share of the bridge-tolls, regard and experience; once strung in a year, the Hoarfast Way out of the gorge opens at the start of the thaw instead of ten days in.',
     bname: 'the rope house', bwhat: 'A long slate-walled rope house on the gorge\'s lip, coils of the bridges\' cables hung from its beams and the windlasses that haul them over.', bfor: 'The bridges are hung from here each Thawmoot; the ropers work here all year.',
-    size: [10, 5], vsize: [9, 5], use: {st: [1, 1], tall: .9, wide: 1, chim: 1, sign: 'rope', roofMat: 'slate'}, perf: ['at', 'haul', 'hauling bridge ropes at {b}', 'on the way to {b} to help with the ropes', ['f_rack', 'f_crate']], hours: [6, 18], role: ['rope-master', 'smith'], group: 'smith', kit: 'craft',
+    size: [10, 5], vsize: [9, 5], use: {st: [1, 1], tall: .9, wide: 1, chim: 1, sign: 'rope', roofMat: 'slate'}, perf: ['at', 'haul', 'hauling bridge ropes at {b}', 'on the way to {b} to help with the ropes', ['f_rack', 'f_sacks']], hours: [6, 18], role: ['rope-master', 'smith'], group: 'smith', kit: 'craft',
     when: 'day', h: [3, 5], need: {coin: .6, train: .7}, trait: {strong: .7, brave: .4, lazy: -.6}, say: ['Haul!', 'Make it fast.', 'Do not look down.', 'One more cable.', 'She holds!'],
     ok: c => c.hr >= 7 && c.hr < 17 && !c.hurt,
     out: (g, L, name, place, H, r, X) => { const N = NR(g), h = g.heroes[name], strong = has(h, 'strong') || isFront(h && h.cls), yr = dateOf(dayOf(g)).year, thaw = X.m === 0;
@@ -78,7 +78,7 @@ export const NORTH_SIGS = [
   {sig: 'bh-forecast', act: 'nforecast', place: 'bellherm', bld: 'weatherhouse', name: 'The brothers\' forecast', title: 'reading the ledgers with the brothers',
     what: 'The grey brothers keep the passes\' weather in great ledgers, and read what is coming from them.', forWhat: 'The passes\' weather a week ahead, said in the feed; a little lore and spirits. After the Bell on Whitecrown, the brothers trust the Company with the whole of it.',
     bname: 'the weather house', bwhat: 'A tall stone house on the ridge with a vane and a rain gauge on its tower, its walls lined with the brothers\' weather ledgers going back three hundred years.', bfor: 'The brothers read the ledgers by day and take the readings at dawn and dusk.',
-    size: [8, 7], vsize: [7, 6], use: {st: [2, 2], tall: 1.2, imp: 1, tower: 'bell', chim: 1, roofMat: 'slate'}, perf: ['sit', 'readsit', 'reading the weather ledgers at {b}', 'on the way to {b} to read the ledgers', ['f_desk', 'f_bench', 'f_shelf']], hours: [7, 19], role: ['brother of the weather', 'priest'], group: 'learned', kit: 'learned',
+    size: [8, 7], vsize: [7, 6], use: {st: [2, 2], tall: 1.2, imp: 1, tower: 'bell', chim: 1, roofMat: 'slate'}, perf: ['sit', 'readsit', 'reading the weather ledgers at {b}', 'on the way to {b} to read the ledgers', ['f_desk', 'f_bench', 'f_rack']], hours: [7, 19], role: ['brother of the weather', 'priest'], group: 'learned', kit: 'learned',
     when: 'day', h: [2, 3], need: {lore: 1.2, faith: .5}, trait: {bookish: .8, pious: .5}, say: ['Frost by the fourth.', 'See this year?', 'Wind backing west.', 'Write it down.', 'The bell knows.'],
     ok: c => c.hr >= 8 && c.hr < 18,
     out: (g, L, name, place, H, r) => { const d = dayOf(g), W = weatherAt(g, d + 7) || {}, mo = dateOf(d + 7).month, shut = mo >= 9, epic = !!((((g.realm || {}).epics || {}).walked || {}).bell);
@@ -112,7 +112,7 @@ export const NORTH_SIGS = [
   {sig: 'wp-trappers', act: 'nfurtrade', place: 'wolfskin', bld: 'furstore', name: 'The trappers\' furs', title: 'trading for furs',
     what: 'The trappers\' post sells furs for the cold at the north\'s best prices, and hears word of what moves on the plateau.', forWhat: 'Furs for the Company for two months (in winter, the north\'s ways without furs go a little slower); news of the plateau.',
     bname: 'the fur store', bwhat: 'A stockaded store of logs hung to the rafters with wolf, fox and deer skins, the trappers\' scales and the stretching frames outside.', bfor: 'The trappers trade from here by day.',
-    size: [8, 6], vsize: [7, 6], use: {st: [1, 1], tall: .9, chim: 1, sign: 'hide', roofMat: 'barkroof'}, perf: ['at', 'talk', 'trading for furs at {b}', 'on the way to the fur store at {b}', ['f_table', 'f_rack', 'f_crate'], {keeper: 'talk'}], hours: [7, 19], role: ['fur trader', 'trader'], group: 'trade', kit: 'goods',
+    size: [8, 6], vsize: [7, 6], use: {st: [1, 1], tall: .9, chim: 1, sign: 'hide', roofMat: 'barkroof'}, perf: ['at', 'talk', 'trading for furs at {b}', 'on the way to the fur store at {b}', ['f_table', 'f_rack', 'f_sacks'], {keeper: 'talk'}], hours: [7, 19], role: ['fur trader', 'trader'], group: 'trade', kit: 'goods',
     when: 'day', h: [1, 2], need: {gear: .8, coin: -.2}, trait: {cautious: .5, greedy: .3}, say: ['Feel that pelt.', 'Too dear.', 'Wolf, this one?', 'Warm as a hearth.', 'Done.'],
     ok: c => c.hr >= 8 && c.hr < 18,
     out: (g, L, name, place, H, r) => { const N = NR(g), d = dayOf(g), fresh = !(N.furs > d); N.furs = d + 56;
@@ -185,7 +185,7 @@ export const NORTH_SIGS = [
   {sig: 'gm-star-glass', act: 'nstarglass', place: 'glassmere', bld: 'glasshouse', name: 'Star-glass', title: 'at the glass furnaces',
     what: 'Glassmere\'s blowers work the crater lake\'s glassy shore into beads in their furnace cones, and a hero works the bellows with them.', forWhat: 'A share of the beads\' price, regard and a little experience; a burn now and then.',
     bname: 'the glass house', bwhat: 'A cone-roofed furnace house of red stone on the lake\'s glassy strand, its mouth glowing, the blowers\' pipes and marvering slabs round it.', bfor: 'The blowers work it by day.',
-    size: [8, 7], vsize: [7, 6], use: {st: [1, 1], tall: 1.2, chim: 2, sign: 'gem', soot: 1, roofMat: 'slate'}, perf: ['at', 'hammer', 'working the bellows at {b}', 'on the way to the furnaces at {b}', ['f_anvil', 'f_crate', 'f_barrels']], hours: [7, 19], role: ['master blower', 'smith'], group: 'smith', kit: 'craft',
+    size: [8, 7], vsize: [7, 6], use: {st: [1, 1], tall: 1.2, chim: 2, sign: 'gem', soot: 1, roofMat: 'slate'}, perf: ['at', 'hammer', 'working the bellows at {b}', 'on the way to the furnaces at {b}', ['f_table', 'f_sacks', 'f_barrels']], hours: [7, 19], role: ['master blower', 'smith'], group: 'smith', kit: 'craft',
     when: 'day', h: [2, 4], need: {coin: .8, train: .5}, trait: {cautious: .4, curious: .4, lazy: -.5}, say: ['Turn it, turn it.', 'More air!', 'Hot!', 'See the blue in it?', 'Cool it slow.'],
     ok: c => c.hr >= 8 && c.hr < 17,
     out: (g, L, name, place, H, r) => { if (r() < .06) return {fx: {wound: 1, regard: 1}, luck: -1, text: 'A gather of molten glass drips from the pipe at {place} onto {hero}\'s glove and through it; the blowers plunge the hand in the lake and tut.'};
@@ -193,7 +193,7 @@ export const NORTH_SIGS = [
   {sig: 'sw-star-chart', act: 'nstarchart', place: 'starwatch', bld: 'stardome', name: 'The star chart', title: 'with the star-readers',
     what: 'The star-readers chart where the next star should fall, and pay for fragments brought back.', forWhat: 'The night of the next starfall said in the feed (so the Company can be in Starfall for it); lore and spirits.',
     bname: 'the star dome', bwhat: 'The cloister\'s open dome on its plate of red rock, its slit to the sky, the great brass circles of the star-readers\' instruments and their painted charts of the falls.', bfor: 'The readers chart the sky from dusk to dawn.',
-    size: [8, 8], vsize: [8, 8], use: {st: [2, 2], tall: 1.3, imp: 1, tower: 'bell', chim: 0, roofMat: 'slate'}, perf: ['sit', 'readsit', 'reading the sky with the star-readers at {b}', 'on the way up to the dome at {b}', ['f_desk', 'f_bench', 'f_shelf']], hours: [17, 30], role: ['star-reader', 'scholar'], group: 'learned', kit: 'learned',
+    size: [8, 8], vsize: [8, 8], use: {st: [2, 2], tall: 1.3, imp: 1, tower: 'bell', chim: 0, roofMat: 'slate'}, perf: ['sit', 'readsit', 'reading the sky with the star-readers at {b}', 'on the way up to the dome at {b}', ['f_desk', 'f_bench', 'f_rack']], hours: [17, 30], role: ['star-reader', 'scholar'], group: 'learned', kit: 'learned',
     when: 'night', h: [2, 3], need: {lore: 1.4}, trait: {bookish: .8, curious: .6}, say: ['Mark that one.', 'Three nights, then.', 'Over the plates.', 'The old chart agrees.', 'Write it down.'],
     ok: c => c.hr >= 19 || c.hr < 4,
     out: (g, L, name, place, H, r) => { const n = nextStar(g, dayOf(g) + 1), d = n ? n - dayOf(g) : null;
@@ -217,7 +217,7 @@ export const NORTH_SIGS = [
   {sig: 'sh-raising-stone', act: 'nraisestone', place: 'steinholt', bld: 'runeyard', name: 'Raising a stone', title: 'with the rune-carvers',
     what: 'The rune-carvers of Steinholt cut a stone for the guild\'s greatest deed, and it stands among their field of stones.', forWhat: 'Once: a stone raised for the guild\'s greatest deed, the north\'s lasting regard; after that, lore and spirits with the carvers.',
     bname: 'the rune yard', bwhat: 'An open yard of half-cut stones among the standing field, the carvers\' chisels, the red paint for the runes and a shelter of turf on whalebone.', bfor: 'The carvers work it by day.',
-    size: [8, 6], vsize: [7, 6], use: {st: [1, 1], tall: .8, wide: 1, chim: 1, sign: 'knot', roofMat: 'turf'}, perf: ['at', 'hammer', 'cutting runes with the carvers at {b}', 'on the way to the rune yard at {b}', ['f_anvil', 'f_crate']], hours: [8, 17], role: ['rune-master', 'scholar'], group: 'learned', kit: 'craft',
+    size: [8, 6], vsize: [7, 6], use: {st: [1, 1], tall: .8, wide: 1, chim: 1, sign: 'knot', roofMat: 'turf'}, perf: ['at', 'hammer', 'cutting runes with the carvers at {b}', 'on the way to the rune yard at {b}', ['f_table', 'f_sacks']], hours: [8, 17], role: ['rune-master', 'scholar'], group: 'learned', kit: 'craft',
     when: 'day', h: [3, 4], need: {lore: 1, fame: .6}, trait: {bookish: .5, glory: .5}, say: ['Deeper there.', 'Red for the runes.', 'What shall it say?', 'Steady chisel.', 'It will stand a thousand years.'],
     ok: c => c.hr >= 8 && c.hr < 16,
     out: (g, L, name, place, H, r) => { const N = NR(g); if (!N.stone){ N.stone = {day: dayOf(g), by: name}; return {fx: {regard: 6, mood: .12, xp: .003}, luck: 1, done: ['The rune-carvers of Steinholt raise a stone for the guild\'s greatest deed; it stands in their field for good.'], text: 'The rune-carvers of {place} cut the guild\'s greatest deed into a stone as tall as a house and paint the runes red, and {hero} helps them raise it into its place in the field.'}; }

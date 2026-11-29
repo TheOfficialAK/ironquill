@@ -11,7 +11,7 @@ const SHELL = ['./', 'src/sim/allyasks.js', 'src/sim/tourney.js', 'src/view/tour
   'src/sim/ashcult.js',
   
   'src/sim/tomebook.js',
-  'src/sim/sights.js', 'src/sim/hamlets.js',
+  'src/sim/sights.js', 'src/sim/hamlets.js', 'src/sim/northplaces.js', 'src/sim/northtalk.js', 'src/sim/northways.js', 'src/view/northart.js',
   'src/view/memtrim.js'];
 // (iq-m5-241: each file once, as addAll refuses a list with a file twice, which had left the install failing since merges
 // listed some twice; the version as a button: every file fetched past the browser's own cache, so a new build is whole; the page
