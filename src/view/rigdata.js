@@ -45,7 +45,7 @@ export function familyOf(layers){
   const n = layers && layers[0]; if (!n) return null;
   if (/^(hb_|hk_|hc_)|^(knight|ranger|mage|cleric)(_idle)?$/.test(n)) return 'hero';
   if (/^(tf_|np_|hs_|npc_)/.test(n)) return /child/.test(n) ? 'child' : 'person';
-  if (/^mb_|^mr_|^skel/.test(n)) return n.startsWith('skel') ? 'hero' : 'mon';
+  if (/^mb_|^skel/.test(n)) return n.startsWith('skel') ? 'hero' : 'mon';
   if (/^a_horse/.test(n)) return 'horse';
   if (/^mgq_wb_(phoenix|flame)/.test(n)) return 'bird';      // the phoenix on two legs, a bird's gait (iq-m5-350)
   if (/^mgq_/.test(n)) return 'quad';      // the beasts' masters drawn at their own size (iq-m5-081)
