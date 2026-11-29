@@ -85,3 +85,20 @@ export function turnTo(w, dx, dy){
   const sx = dx - dy, sy = dx + dy;
   if (!w.facing || !STEADY.on || Math.abs(sx) > STEADY.turn*Math.abs(sy)) w.facing = sx >= 0 ? 1 : -1;
 }
+
+/* A piece's place in the draw order (iq-m5-341, the user, 29 Nov, of the great hall at dinner: "the drawing order position
+   of that small table is not right"). A one- or two-cell 3D thing is drawn as one image at the depth of its nearest
+   cell (pieceKey); a longer one in upright strips half a cell wide, each at the depth of the nearest cell under it
+   (stripKey, as view/propart.js cuts them). A two-cell piece's far cell is the half that reaches behind: a long piece's
+   strip beside that far cell, or a one-cell thing there, stands at the same depth as the two-cell piece's near cell, and
+   the sort left the two in the order they happened to be listed (the family's side table, listed after the high table,
+   was drawn over the high table's end). A two-cell piece now goes a hair first (PIECE.tie) against whatever ties with
+   it, so what stands beside its far cell is seen in front. Seats and beds take the same key (world/seats.js,
+   view/bedlay.js), so their sitters and sleepers keep their order against it. */
+export const PIECE = {tie: .004};      /* (tie: the canary of tools/police/depth341.mjs sets it to 0) */
+export const pieceKey = (x, y, w, h, dk) => x + y + w + h - 1 - .01 - (w + h === 3 ? PIECE.tie : 0) + (dk || 0);
+/* a strip's depth, relative to the piece's own corner: k the strip's half-cell column (screen x over TW, from the
+   piece's corner), fw by fh its footprint */
+export function stripKey(fw, fh, k){ k = Math.max(-fh, Math.min(fw - 1, k)); let best = -1e9;
+  for (const d of [k, k + 1]){ const j = Math.min(fh - 1, fw - 1 - d); if (j >= Math.max(0, -d)) best = Math.max(best, 2*j + d); }
+  return (best < -1e8 ? fw + fh - 2 : best) + 1; }

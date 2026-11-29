@@ -8,6 +8,7 @@
    Nothing here is random and nothing reaches the sim: the views decide who sits and when (src/view/seating.js), and
    the sim's own seats (a road scene's beats) are untouched. No DOM: the policing reads it (tools/police/seats.mjs). */
 import { CATALOGUE, footOf, frontOf, rotOf, DIRS } from './catalogue.js';
+import { pieceKey } from '../view/steady.js';      // a piece's depth as the view draws it (iq-m5-341)
 
 /* A seat: spots [[u, v], ...] in the thing's cells as built; ring {c: [u, v], r, n} for a round rim (n spots round it);
    face 'front' (the way its front faces), 'out' (away from its middle), 'any' (turned at the time to what is near);
@@ -67,7 +68,7 @@ export const backOf = dir => dir === 2 || dir === 3;
 export function spotsOf(t, model){
   const S = SEATS[t.type]; if (!S) return [];
   const out = [];
-  if (model){ const e = CATALOGUE[t.type], f0 = (e && e.foot) || [1, 1], rot = rotOf(t.type, t.v), [w, h] = footOf(t.type, t.v), key0 = t.x + t.y + w + h - 1 - .01 + (t.dk || 0);      /* (t.dk: a chair drawn up to a long table, its sitter drawn behind the board, iq-m5-321) */
+  if (model){ const e = CATALOGUE[t.type], f0 = (e && e.foot) || [1, 1], rot = rotOf(t.type, t.v), [w, h] = footOf(t.type, t.v), key0 = pieceKey(t.x, t.y, w, h, t.dk);      /* (t.dk: a chair drawn up to a long table, its sitter drawn behind the board, iq-m5-321) */
     const pts = S.ring ? Array.from({length: S.ring.n}, (_, k) => { const a = (S.ring.a0 || 0) + k/S.ring.n*Math.PI*2; return [S.ring.c[0] + Math.cos(a)*S.ring.r, S.ring.c[1] + Math.sin(a)*S.ring.r, a]; }) : S.spots;
     for (const p of pts){ const [u, v] = turnPt(p[0], p[1], rot, f0[0], f0[1]); let dir = null;
       if (S.face === 'front') dir = frontOf(t.type, t.v);

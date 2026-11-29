@@ -14,6 +14,7 @@
 import { hashSeed } from '../sim/rng.js';
 import { footOf, modelOf, rotOf, lookOf } from '../world/catalogue.js';
 import { PixelLru } from '../gfx/lru.js';
+import { stripKey } from './steady.js';      // a strip's depth, shared with the depth check (iq-m5-341)
 import { stallDecode } from '../world/identity.js';      // a place's own stalls: cloth, shape, goods (iq-m5-269)
 import { SHADE, blurA, shadeCanvas } from '../gfx/shade.js';
 import { TROPHY_MAT } from './trophyart.js';
@@ -283,9 +284,7 @@ export function* paintModelSteps(md){
   // the strips (as buildings: a tile-column wide, each sorted at its front-most footprint tile)
   const strips = [];
   for (let sx = 0; sx < CW; sx += TW){ let y0 = CH, y1 = -1; for (let x = sx; x < Math.min(CW, sx + TW); x++) for (let y = 0; y < CH; y++) if (out[y*CW + x]){ if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    if (y1 < 0) continue; const k = Math.max(-fh, Math.min(fw - 1, Math.round((sx + OX)/TW)));
-    let best = -1e9; for (const d of [k, k + 1]){ const j = Math.min(fh - 1, fw - 1 - d); if (j >= Math.max(0, -d)) best = Math.max(best, 2*j + d); }
-    if (best < -1e8) best = fw + fh - 2; strips.push({x: sx, y0, y1: y1 + 1, k: best + 1}); }
+    if (y1 < 0) continue; strips.push({x: sx, y0, y1: y1 + 1, k: stripKey(fw, fh, Math.round((sx + OX)/TW))}); }      /* (view/steady.js stripKey, which the depth check reads too) */
   // its shadow on the ground (drawn under everything that stands)
   let sh = null;
   if (!md.noShadow && SHADE.on){

@@ -6,12 +6,13 @@
    sleeper (just after it: sleeperKey), then the blanket, drawn with the sleeper; never the figure over the bed's far end,
    beside it or under it. Pure numbers, no drawing (view/world.js sleeper draws by them; tools/police/sleepers285.mjs
    checks them for every bed and facing). */
+import { pieceKey } from './steady.js';      // a piece's depth as the view draws it (iq-m5-341)
 export const LIE = {bed: 12.4, cot: 11.8, bedroll: 3, couch: 16, litter: 5, leanto: 3, bunkbed: 8.5, bunktop: 24.5, loftbed: 39.6};      /* (loftbed: a pallet on the loft's boards, iq-m5-336a: view/propart.js LOFT_Z 34 + 5.6, its mattress's top) */      // (a two-tier bunk's lower and upper beds, iq-m5-334g: view/propart.js bunkbed)
 export const BED_LAY = {head: -.72, foot: .66, blanket: [-.22, .86], half: .33, after: .52};      // along the bed from its middle (u), the blanket's span, its half width, the sleeper's order past the bed's middle
 /* the bed's footprint in cells: its two cells along d (one across) */
 export function bedFoot(b){ const ax = Math.abs(b.dx || 0), ay = Math.abs(b.dy || 0); return {x0: b.cx - .5 - ax/2, y0: b.cy - .5 - ay/2, w: 1 + ax, h: 1 + ay}; }
 /* the bed's model in the depth order, as view/world.js draws a one- or two-cell 3D thing (base + w + h - 1 - .01) */
-export function bedModelKey(b){ const F = bedFoot(b); return Math.round(F.x0) + Math.round(F.y0) + F.w + F.h - 1 - .01 + (b.dk || 0); }      /* (b.dk: a bed laid head to its wall, a hair earlier, iq-m5-335p) */
+export function bedModelKey(b){ const F = bedFoot(b); return pieceKey(Math.round(F.x0), Math.round(F.y0), F.w, F.h, b.dk); }      /* (b.dk: a bed laid head to its wall, a hair earlier, iq-m5-335p) */
 /* the sleeper's place in the order: just after the bed's model */
 export const sleeperKey = b => b.cx + b.cy + (b.after != null ? b.after : BED_LAY.after);      // (a bunk's two sleepers between its parts: src/world/catalogue.js inside3d)
 /* where the sleeper lies, in cells: the head on the pillow, the feet towards the foot, the blanket's four corners */
