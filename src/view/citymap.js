@@ -384,7 +384,7 @@ export function* buildCitySteps(placeId, works){
   yield 'layout';
 
   // ---------------- furnish every building for what it is
-  { let n = 0; for (const b of bld){ if (!b.open){ furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props, PL, P}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs, P}); } if (++n % 8 === 0) yield 'furnish'; } }
+  { let n = 0; for (const b of bld){ if (!b.open){ furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props, PL, P}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs, P}); spanIn(PL, b); } if (++n % 8 === 0) yield 'furnish'; } }
   // the signatures' own buildings dressed outside (iq-m5-042): weirs across the channels by the eel weirs and traps at
   // its door, the harvest barn's ricks and its haywain, iced slabs on the quay before the night fish market, a sign
   // hung over the tale room's and the parlour's doors; each through the placer, faced to its street
@@ -587,7 +587,7 @@ export function* buildCitySteps(placeId, works){
       for (let y = R0.y; y < R0.y + R0.h; y++) for (let x = R0.x; x < R0.x + R0.w; x++){ const i = at(x, y); if (used[i] || block[i]) dropAt(i); }
       const old = razed[n] || null, b = building(R0.x, R0.y, R0.w, R0.h, 'home', {poor: old ? old.poor : false, rich: old ? old.rich : false});
       if (!b) continue; b.grown = true; if (n < razed.length){ b.rehoused = true; G.rehoused++; } if (old && old.quarter) b.quarter = old.quarter; n++;
-      furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props, PL, P}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs, P});
+      furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props, PL, P}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs, P}); spanIn(PL, b);
       if (q.gap){ const g0 = q.gap, hh = hashSeed('gqg', P.id, g0.x, g0.y); obj(hh % 2 ? 'flowerbed' : 'hedge', g0.x, g0.y + (g0.h > 2 ? 1 : 0), 0) || obj('hedge', g0.x, g0.y, 0); } }
     G.homes = n;
     // the green with its well and benches by the main street, trees in the gardens and along the ends
@@ -905,6 +905,7 @@ export function* buildCitySteps(placeId, works){
   // bridge stands from the square's middle (as a share of the town's half width)
   const RIV = townRiver(P), river = RIV && bridgesL.length ? (() => { const main = bridgesL.slice().sort((a, b) => b.rank - a.rank || b.w*b.h - a.w*a.h)[0], q = market || {x: W/2, y: H/2, w: 0, h: 0}, half = Math.max(8, (x1 - x0)/2);
     return {side: RIV.through ? 'e' : (metro && metro.riverSide) || RIV.edge, run: RIV.through ? 'y' : 'x', edge: !RIV.through, at: [+((main.x + main.w/2 - q.x - q.w/2)/half).toFixed(3), +((main.y + main.h/2 - q.y - q.h/2)/half).toFixed(3)], bridges: bridgesL.length}; })() : null;
+  PL.spanRuns({});      /* (the streets' and yards' lines too: stumps sat on in pairs become a log, U9 in R1) */
   // what grew, for the realm map (src/world/grow.js) and the policing
   const grow = growth && {side: growth.side, D: growth.D, razed: growth.razed, homes: growth.homes, rehoused: growth.rehoused, out: growth.out, lost: growth.lost, reason: growth.reason, why: growth.why || null, rect: growth.rect, q: growth.q, main: growth.main, lanes: growth.lanes, N};
   if (!P.dyn) noteGrowth(P.id, wkey, grow || null);
@@ -2477,6 +2478,10 @@ function display(b, C, D, Q){
   const has = new Set(deco.filter(d => d.r === iy - 1 && d.face === 'L' || d.c === ix - 1 && d.face === 'R').map(d => d.c + ',' + d.r)), near = (c, rr, f) => [-1, 0, 1].some(k => has.has(f === 'L' ? (c + k) + ',' + rr : c + ',' + (rr + k)));
   let h = 0; for (const [c, rr, f] of r.shuffle(slots)){ if (h >= D.hang.length) break; if (near(c, rr, f)) continue; const [type, v] = D.hang[h++]; deco.push({c, r: rr, face: f, type, k: 'wd', v, span: 1}); has.add(c + ',' + rr); }
 }
+/* a building's lines of one-cell seats, counters, desks and bookcases laid again as long pieces (U9 in R1, world/place.js
+   spanRuns): an inn's, tavern's or hall of drink's counter becomes its bar */
+const BAR_SVC = /^(inn|tavern|meadhall|longhouse|alehouse)$/;
+function spanIn(PL, b){ PL.spanRuns({rect: {x: b.x, y: b.y, w: b.w, h: b.h}, bar: BAR_SVC.test(b.svc || '')}); }
 function enrich(b, C){
   const {PL, at, used, tiles, deco, decals} = C, {ix, iy, iw, ih, svc} = b, X1 = ix + iw - 1, Y1 = iy + ih - 1, cx = ix + Math.floor(iw/2), cy = iy + Math.floor(ih/2);
   if (iw < 2 || ih < 2) return; const K = KIT[svc === 'home' ? (b.poor ? 'poor' : 'home') : KIT_OF[svc] || 'goods'], r = rng(hashSeed('enrich', svc, b.x, b.y, b.w, b.h));

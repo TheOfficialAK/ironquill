@@ -10,7 +10,7 @@ updates the lines it touches.
 
 Signed off or promised, missing or partly built, and not on the roadmap page's plan. Largest first.
 
-- U9: furniture that spans cells (long benches, counters, shelves; the placer's longest-fit rule; spans330). About 28 h.
+- U9: furniture that spans cells: built in towns, the Quarter and dungeon libraries (R1); road scenes' and camps' logs still to lay.
 - U4: armour redrawn richer (bodies, bands, helms, gloves, boots, set pieces, path capes and forms). About 18 h.
 - U3: weapons and off-hands redrawn richer, the 40 named pieces, icons and floor sprites. About 14 h.
 - U8: monsters, great forms and beasts with detail and eye-fire (also the 24 Nov "other monster families later"). About 14 h.
@@ -41,7 +41,7 @@ U5 | Backs of every new U3 and U4 piece | art-sample-330:docs/designs/units-art-
 U6 | The chunky berserker: hashOf(name+'|brute') under 50, Brynja always, FAMILY.brute, own armour cut (A), oversized axe | art-sample-330:docs/designs/units-art-plan.html | missing | no brute in view/herolook.js or view/rigdata.js | R6 richer units (scoped against today's art)
 U7 | Townsfolk, household and nurses: detail on today's shapes, their backs | art-sample-330:docs/designs/units-art-plan.html | missing | no routine in tools/art | R6 richer units (scoped against today's art)
 U8 | Monsters, great forms and great beasts: detail and eye-fire, their backs | art-sample-330:docs/designs/units-art-plan.html | missing | no routine; great beasts alone redrawn in iq-m5-334d (tools/art/beasts333b.py) | R6 richer units (scoped against today's art)
-U9 | Furniture that spans cells: long seats, tables, counters, shelves in 2 to 4 cells and four facings; longest-fit placer; a seat and work spot per cell; world check spans330 and its canary | art-sample-330:docs/designs/units-art-plan.html | missing | no long counter, bench, shelf or bookcase model in view/propart.js (fishslab is one cell); no tools/police/spans330.mjs | R1 dungeons and spanning furniture (after iq-m5-345)
+U9 | Furniture that spans cells: long seats, tables, counters, shelves in 2 to 4 cells and four facings; longest-fit placer; a seat and work spot per cell; world check spans330 and its canary | art-sample-330:docs/designs/units-art-plan.html | partly | view/longprops.js (28 long pieces), world/place.js spanRuns and SPAN, laid in towns (view/citymap.js spanIn), the Quarter (view/hallmap.js) and dungeon libraries (view/dundress.js joinCases); tools/police/spans330.mjs and its canary; road scenes' and camps' logs not yet (sim/scene.js buildArea, a determinism run first) | R1 dungeons and spanning furniture (after iq-m5-345)
 U-D6 | Stools along a bar stay stools (open question to the user) | art-sample-330:docs/designs/units-art-plan.html | missing | never answered | with U9
 
 ## M6 (m6-design.html, signed off 13 Nov)

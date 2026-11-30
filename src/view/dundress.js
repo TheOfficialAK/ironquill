@@ -183,6 +183,9 @@ const pick = (list, u) => { let tot = 0; for (const [, w] of list) tot += w; let
 const IN3D = id => { const e = entry(id); return !!(e && (e.in3d || e.d3)); };
 const GIANT_OK = new Set(GIANT_SCALE.kinds.concat(['bookcase']));
 /* a piece's name to what is drawn: {sprite} or {model, look, len} (len: the cells it takes along its wall) */
+/* a group's bookcases standing side by side laid as one long case of 2 to 4 (U9 in R1, view/longprops.js bookcase) */
+function joinCases(ps){ const out = []; for (let i = 0; i < ps.length;){ let n = 0; while (ps[i + n] === 'bookcase') n++;
+  if (n < 2){ out.push(ps[i]); i++; continue; } for (let L = n; L > 0;){ const k = L === 5 ? 3 : Math.min(4, L); out.push(k === 1 ? 'bookcase' : 'm:bookcase' + k); L -= k; } i += n; } return out; }
 function pieceOf(id){ if (!id.startsWith('m:')) return {sprite: id, len: 1};
   const [m, l] = id.slice(2).split('@'), e = entry(m), f = (e && e.foot) || [1, 1]; return {model: m, look: l | 0, len: Math.max(f[0], f[1])}; }
 const DRESSED = new WeakMap();
@@ -297,6 +300,7 @@ function placeGroups(d, rm, R, inR, standOK, at, seed, got, giant){
     const q = pickW(cand, hv(rm.id ^ rs, gi, 23)); used.add(q);
     let pieces = q.p.filter(id => !giant || (!id.startsWith('m:') && GIANT_OK.has(id))); if (!pieces.length) continue;
     const gap = giant ? Math.max(1, q.gap) : q.gap, lenOf = ps => ps.reduce((s, id) => s + pieceOf(id).len, 0) + gap*(ps.length - 1);
+    if (!gap && !giant) pieces = joinCases(pieces);      /* (bookcases side by side as one long case, U9 in R1) */
     const rl = runs().filter(r => r.len >= pieceOf(pieces[0]).len); if (!rl.length) continue;      // (a group cut short to what its wall has room for, down to its first piece)
     rl.sort((a, b) => (b.corner - a.corner) || (b.len - a.len) || (a.wall < b.wall ? -1 : a.wall > b.wall ? 1 : 0) || a.x0 - b.x0 || a.y0 - b.y0);
     const run = rl[Math.floor(hv(rm.id ^ rs, gi, 25)*Math.min(rl.length, 3))];
