@@ -4,6 +4,10 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-345', date: '1 Dec', lines: [
+    'The north opens its dungeons: about 110 to explore, three special ones, new monsters, gear, sets and relics.',
+    'The Ashfall War: Ashgrave's last battle before Highmoor, once all four founders reach level 100.',
+    'Buffs and debuffs on the party panel, one line a squad in Since you left, shields seen from behind.']},
   {v: 'iq-m5-344b', date: '30 Nov', lines: [
     'Armour no longer goes missing after an update: an old copy of the art is fetched afresh.']},
   {v: 'iq-m5-344', date: '30 Nov', lines: [
