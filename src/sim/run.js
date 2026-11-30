@@ -430,11 +430,11 @@ function pwKill(run, h){ const K = h.pwK; if (!K || !h.alive || h.downed) return
   if (K.killHeal){ const n = Math.round(h.maxHp*K.killHeal); h.hp = Math.min(h.maxHp, h.hp + n); run.events.push({type: 'heal', x: h.x, y: h.y, n, id: h.id, src: h.id}); pwFire(run, h, pwOfKind(h, 'killHeal')); }
   if (K.killHaste){ h.buffs = (h.buffs || []).filter(b => !(b.pwHaste && b.until > run.t)); h.buffs.push({k: 'aspd', v: K.killHaste, until: run.t + 4, pwHaste: true}); pwFire(run, h, pwOfKind(h, 'killHaste')); }
   if (K.killCd){ for (const q of h.skills || []) if (q.kind !== 'passive' && q.cdT > 0) q.cdT = Math.max(0, q.cdT - K.killCd); pwFire(run, h, pwOfKind(h, 'killCd')); }
-  if (K.killCrit || K.wisp) armKill(run, h, armA(run)); }
+  if (K.killCrit || K.wisp || K.stoop) armKill(run, h, armA(run)); }
 const pwOfKind = (h, k) => Object.keys(h.pw || {}).find(id => PWR[id] && PWR[id][3] === k);
 /* the api the set powers' mechanics play through (sim/armouryfx.js; no dice: a blow's strength the calling's middle) */
 function armA(run){ return run.armApi || (run.armApi = {fire: (h, k, o) => pwFire(run, h, pwOfKind(h, k), o), dist, hurt: (h, f, dm, k) => hurt(run, h, f, dm, k),
-  blow: h => (CLASSES[h.cls].dmg[0] + CLASSES[h.cls].dmg[1])/2*(h.mult || 1), shove: (h, f, d) => { const dx = f.x - h.x, dy = f.y - h.y, L = Math.hypot(dx, dy) || 1, x = f.x + dx/L*d, y = f.y + dy/L*d; if (passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)){ f.x = x; f.y = y; } }, wet: () => { const W = WX(run); return W.wade < 1 || W.sight < 1 || !!(run.lad && run.lad.mod === 'flooded'); }}); }
+  blow: h => (CLASSES[h.cls].dmg[0] + CLASSES[h.cls].dmg[1])/2*(h.mult || 1), shove: (h, f, d) => { const dx = f.x - h.x, dy = f.y - h.y, L = Math.hypot(dx, dy) || 1, x = f.x + dx/L*d, y = f.y + dy/L*d; if (passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)){ f.x = x; f.y = y; } }, helps: q => HEALK.has(q.kind), wet: () => { const W = WX(run); return W.wade < 1 || W.sight < 1 || !!(run.lad && run.lad.mod === 'flooded'); }}); }
 /* a hero's numbers for the hero page, as a fight at their own level would show them: health, damage per blow, armour
    and, for a healer, how much one prayer heals (the same formulas as refresh and the fight; reads only) */
 export function heroSheetStats(h){
@@ -1866,7 +1866,7 @@ function hurt(run, src, tgt, amount, kind){
       if (hero.fk && hero.fk.still && kind === 'shot'){ if (!(run.t - (hero.stillT == null ? -99 : hero.stillT) < 8)) crit = true; hero.stillT = run.t; }      // Stillness: the Marksman's first shot of a fight (iq-m5-319)
       const PK = hero.pwK; if (PK && PK.firstCrit && kind === 'shot' && tgt.hp >= tgt.maxHp){ crit = true; dmg = Math.round(dmg*(1 + PK.firstCrit)); pwFire(run, hero, pwOfKind(hero, 'firstCrit'), {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }      // Patient Hunter (iq-m5-199)
       if (PK && (PK.lightbane || PK.quiet) && tgt.k && (tgt.k.fam === 'lightless' || (PK.lightbane && (tgt.k.el === 'shadow' || tgt.k.fam === 'gloom')))){ const v = Math.max(PK.lightbane || 0, PK.quiet || 0); dmg = Math.round(dmg*(1 + v)); pwFire(run, hero, pwOfKind(hero, PK.lightbane ? 'lightbane' : 'quiet'), {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }      // the Lantern Blade and the Quiet Staff (iq-m5-219)
-      if (PK){ const R = armDeal(run, hero, tgt, kind, dmg, crit, armA(run)); dmg = R.dmg; crit = R.crit; if (PK.molten && (hero.cls === 'berserker' || hero.cls === 'rogue') && tgt.team === 1) armMolten(run, hero, armA(run)); }      // the new set powers (iq-m5-353)
+      if (PK || tgt.armCrack > run.t){ const R = armDeal(run, hero, tgt, kind, dmg, crit, armA(run)); dmg = R.dmg; crit = R.crit; if (PK && PK.molten && (hero.cls === 'berserker' || hero.cls === 'rogue') && tgt.team === 1) armMolten(run, hero, armA(run)); }      // the new set powers (iq-m5-353)
       if (crit) dmg = Math.round(dmg*((has(hero, 'gauntlets') ? 2.4 : 1.9) + stat(hero, 'critDmg')));
       const big = tgt.kit || tgt.boss, gx = fightAffix(run, hero, tgt, kind);      // the fight affixes: finisher, close quarters, far shot, sworn friend (iq-m5-170)
       dmg = Math.round(dmg*(1 + gx + stat(hero, 'dmg') + (big ? stat(hero, 'boss') + (has(hero, 'kingsbane') ? .3 : 0) + (hasTrait(hero, 'glory') ? .05 : 0) : stat(hero, 'adds')) + (tgt.stagger > 0 || tgt.reelT > run.t ? stat(hero, 'stagger') : 0) + ((hero.mood || 0) > .55 ? .03 : 0) + (run.formOn ? formDealt(run, hero, tgt, kind) : 0) + (PK && PK.lowDmg && hero.hp < hero.maxHp*PWT.low ? PK.lowDmg : 0)));
@@ -2483,7 +2483,7 @@ function skillStep(run, h, tgt, foesNear, allies){
     if (q.kind === 'passive' || q.kind === 'intercept' || q.kind === 'miracle' && !(standing(run).length <= run.heroes.length - 2) || q.cdT > 0) continue;
     const X = skillGate(run, h, q, X0); if (!X) continue;      // kept back for a reason: the master ahead, a stun for danger, a blow waiting for its mark (sim/tactics.js)
     const pre = h.pwSk && h.pwSk[q.id], qq = pre ? pwPre(h, q, pre) : q, snap = pre ? pwSnap(run, h, X) : null;      // a power tied to the skill (iq-m5-199)
-    const armS = h.pwK && (h.pwK.castCd || h.pwK.lowHeal || h.pwK.condHeal) ? armSnap(run) : null;      // (the new set powers read the allies' health round a cast, iq-m5-353)
+    const armS = h.pwK && (h.pwK.castCd || h.pwK.lowHeal || h.pwK.condHeal || h.pwK.star || h.pwK.overWard || h.pwK.tide) ? armSnap(run) : null;      // (the new set powers read the allies' health round a cast, iq-m5-353)
     const used = castOne(run, h, qq, X);
     if (used && pre) pwPost(run, h, q, qq, X, pre, snap);
     if (used && armS) armCast(run, h, q, armS, armA(run));

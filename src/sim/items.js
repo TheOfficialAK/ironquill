@@ -232,7 +232,7 @@ export function makeItem(r, level, floor, rar, want, region){
 export function makeSetPiece(r, level, floor, id, p, cut){
   const S = SETS[id], [slot, name] = S.pieces[p], rar = S.rar || 'leg', kind = ARMOUR.includes(slot) ? (cut || S.armour || 'leather') : slot, power = itemPower(level, floor, rar, r);      /* (an epic or ancestral set its own band, iq-m5-353) */
   const it = {slot, kind, rar, name, ic: ICON[ARMOUR.includes(slot) ? slot : kind], power, affixes: rollAffixes(r, slot, rar, power, kind), unique: null, set: {id, p, ty: S.type || 'any'}};
-  if (ARMOUR.includes(slot)) it.cut = kind;      // the weight it was cut in (iq-m5-302)
+  if (ARMOUR.includes(slot)){ it.cut = kind; if (S.make && S.make[kind]) it.at = S.make[kind]; }      // the weight it was cut in (iq-m5-302); a northern set's own make (G21)
   return it;
 }
 /* a named epic or a masterwork (iq-m5-353, the Armoury Plan's G14 and G15, sim/renowned.js): in the epic band, its own
