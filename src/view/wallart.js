@@ -78,6 +78,8 @@ const EPIC_WALL = {karrow: 'karrow', rimeice: 'ice', weald: 'weald', fells: 'fel
    digs keep their rock (null here: view/cliffart.js); a barrow keeps its dry-stone (null) */
 const BY_WALLS = {sewer: 'sewer', mine: 'mine', fey: 'fey', forge: 'cult', frost: 'frost', fort: 'fort', quarry: 'quarry', temple: 'temple', wreck: 'wreck', giant: 'giant',
   crater: 'crater', rootdeep: 'rootdeep', canopy: 'canopy', eyrie: 'eyrie', icecity: 'icecity', shiphowe: 'shiphowe', seacave: 'seacave', lightsring: 'lightsring'};      /* (the north's eight, M6.8) */
+/* a setting whose walls are only ever built here (the policing reads it in place of the old wall sprites) */
+export const builtWalls = (set, walls) => !!(BY_WALLS[walls] || EPIC_WALL[set]);
 export function wallStyle(where, setWalls){
   if (!where) return 'crypt';
   if (where.rift) return 'rift';      // a Hollow Rift's own stone (M6.5)

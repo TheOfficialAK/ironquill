@@ -13,11 +13,14 @@ const imp = p => import(new URL('../../' + p, import.meta.url));
 const AT = 'src/view/dundress.js';
 export const WHERES = [{kind: 'crypt', terrain: 'farm', set: 'crypt'}, {kind: 'mine', terrain: 'hills', set: 'mine'}, {kind: 'crypt', terrain: 'fen', set: 'sewer'}, {kind: 'cave', terrain: 'hills'}, {kind: 'den', terrain: 'wood'},
   {kind: 'crypt', terrain: 'wood', set: 'feyhall'}, {kind: 'crypt', terrain: 'ash', set: 'forge'}, {kind: 'crypt', terrain: 'snow', set: 'frost'}, {kind: 'tower', terrain: 'farm', set: 'fort'}, {kind: 'abbey', terrain: 'farm', set: 'temple'},
-  {kind: 'crypt', terrain: 'ash'}, {kind: 'quarry', terrain: 'hills', set: 'quarry'}, {kind: 'wreck', terrain: 'coast', set: 'wreck'}, {kind: 'giant', terrain: 'hills', set: 'giant'}];
+  {kind: 'crypt', terrain: 'ash'}, {kind: 'quarry', terrain: 'hills', set: 'quarry'}, {kind: 'wreck', terrain: 'coast', set: 'wreck'}, {kind: 'giant', terrain: 'hills', set: 'giant'},
+  ...['crater', 'rootdeep', 'canopy', 'eyrie', 'icecity', 'shiphowe', 'seacave', 'lightsring'].map(set => ({kind: set, terrain: 'snow', set, north: true}))];      // the north's own (M6.8)
 /* what each kind must show among its standing pieces (one at least, over the floors sampled) */
 export const OWN = {crypt: ['f_sarc', 'f_coffin', 'boneshelf', 'bier', 'f_urn'], mine: ['f_orecart', 'pitprop', 'chainwinch', 'f_orepile'], sewer: ['culvert', 'sluicegate', 'ropecoil'], cave: ['nest', 'f_stalag', 'f_rocks'],
   den: ['nest', 'f_bonepile'], fey: ['f_rock_moss', 'fern', 'f_shrooms'], forge: ['anvil', 'f_quench', 'coalbin', 'grindstone'], frost: ['rimeurn'], fort: ['weaponrack', 'f_table', 'f_barrels', 'shieldrack'],
-  temple: ['f_altar', 'f_sarc', 'boneshelf', 'f_urn'], cult: ['f_altar', 'f_cage', 'f_bonepile', 'f_skulls'], quarry: ['stonepile', 'f_rocks'], wreck: ['hullribs', 'ropecoil', 'f_barrels', 'anchor']};
+  temple: ['f_altar', 'f_sarc', 'boneshelf', 'f_urn'], cult: ['f_altar', 'f_cage', 'f_bonepile', 'f_skulls'], quarry: ['stonepile', 'f_rocks'], wreck: ['hullribs', 'ropecoil', 'f_barrels', 'anchor'],
+  crater: ['starshard', 'starstone'], rootdeep: ['rootknot', 'loghive', 'logpile'], canopy: ['canopyrail', 'fern', 'loghive'], eyrie: ['eyrienest', 'nest'], icecity: ['icestall', 'icecarve', 'sledge'],
+  shiphowe: ['oarrack', 'runestone', 'upboat'], seacave: ['creelheap', 'whaleribs'], lightsring: ['lightstone', 'runestone']};
 export const BAND = {room: [.4, 2.2], bare: .3, ms: [40, 150], walkOn: .02, fightOn: .05};
 /* every floor sampled, dressed: [{where, grade, grand, d, A}] */
 export async function sample(){

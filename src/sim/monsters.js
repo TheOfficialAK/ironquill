@@ -466,7 +466,8 @@ export const GREAT_BEAST = {boar: 'mgq_beast_boar', bear: 'mgq_beast_bear', wolf
   centipede: 'mgc_beast_centipede', beetle: 'mgc_beast_beetle', cog: 'mgc_construct_cog', slug: 'mgc_fungal_slug', crab: 'mgc_drowned_crab',
   ram: 'mgq_crag_oldhorn', drake: 'mgq_crag_ledgewyrm'};      /* (the crag's two, iq-m5-330b) */
 /* every master form and the layers it is drawn with (the policing's "every master form drawn" reads it, iq-m5-330b) */
-export function masterForms(){ const out = []; for (const [fam, L] of Object.entries(GREAT)) for (const b of L){ const gb = !b.great && GREAT_BEAST[b.look], b0 = B[b.look] || {};
+export function masterForms(){ const out = []; for (const [fam, L] of Object.entries(GREAT)) for (const b of L){ if (L.some(q => q.master) && !b.master) continue;      /* (a family with a master's own form: its other forms are its lieutenants', M6.8) */
+  const gb = !b.great && GREAT_BEAST[b.look], b0 = B[b.look] || {};
   out.push({fam, look: b.look, layers: b.great ? [b.great] : gb ? [gb] : LOOK_LAYERS[b.look] || (b0.sprite ? [b0.sprite] : [b0.base, b0.hp + (b0.heads || [''])[(b.head || 0) % Math.max(1, (b0.heads || []).length)], b.weapon])}); } return out; }
 const greatK = n => /^mgq_/.test(n) ? 1.72 : /^mgc_/.test(n) ? 1.9 : 1;
 /* the new families' own words for their masters' moves (else their kin's), and their lieutenants' */
@@ -571,7 +572,7 @@ export function bossSpec(site, lt, floor){
   const fam = !site.family && SITE_SET[site.id] && SITE_SET[site.id].master && famGrade(SITE_SET[site.id].master) <= (site.grade || 1) ? SITE_SET[site.id].master : fam0;      // (a site kept for a new family's master, iq-m5-081, so every family has a master somewhere)
   const want = lt ? KIND_FRAME[lt] : null, grade = Math.max(1, Math.min(8, site.grade || 1));
   // the frame: a lieutenant keeps its own; a master takes its grade's usual frame, or (Grades I and II) the one its body suits
-  let forms = GREAT[fam].filter(b => (!want || b.frames.includes(want)) && !(lt && b.master)); if (!forms.length) forms = GREAT[fam].filter(b => !(lt && b.master)); if (!forms.length) forms = GREAT[fam];      /* (a family's own master form never a lieutenant, M6.8) */
+  let forms = GREAT[fam].filter(b => (!want || b.frames.includes(want)) && !(lt && b.master)); if (!forms.length) forms = GREAT[fam].filter(b => !(lt && b.master)); if (!forms.length) forms = GREAT[fam]; if (!lt && GREAT[fam].some(b => b.master)) forms = GREAT[fam].filter(b => b.master);      /* (a family's own master form never a lieutenant, and a master always its own, M6.8) */
   const body = r.pick(forms), u = usualFrame(grade);
   // (Grade III: a brute may stand on the bulwark frame, measured even with the warden there; the caller is not, it is far
   // harder under the Deathmark, so it never takes a Grade III master; from Grade IV the warden alone)

@@ -71,6 +71,21 @@ said in each report.
   from Grade V, a half more at VIII), and every check of the band is a quick one per grade, not long tuning.
 - D4. The epic families stay `epic: true` for the epics' own tricks and budgets; ordinary breeding reads a new flag `north`.
 
+- D2 as built. A big body (drawn size past 2.05 people, in a northern dungeon, never a scene or a raid) has a radius of
+  .36 a person up to 1.3 tiles and a footprint of one cell either side of its own (3 x 3): it paths only where the whole
+  footprint is open, keeps off walls by its radius, reaches from its edge (`dist` less its overhang), and where no way fits
+  it holds its ground with the reason "too big for the way" (a doorway can hold it back). The floor needs no widening: the
+  north's wider ways (D3) carry it. Held by `tools/police/bigbodies368.mjs` and its canary.
+- D5. The end game's Bestiary mark leaves the north's seven out, as it leaves the epic four (`sim/endgame.js`), so the
+  three-month road is unchanged; their chapters fill the Bestiary as any family's do.
+- D6. All 58 sites went into the data in M6.8 (appended after every older site, so nothing moves); M6.9 to M6.11 are the
+  grades' looks in play, the rough band check per grade, contact sheets of their walls and map pictures, and Karrowdeep's
+  and the mythic gates proved.
+- D7. Talk (`sim/northdeeptalk.js`): the deeps spoken of at the hall and in towns, each setting inside, each family met,
+  a master too big for the doors; the handbook page `northdeeps` with four tips. The north's rooms dressed by setting
+  (`view/dundress.js`) with seven new pieces of their own in `view/northprops.js` (rootknot, eyrienest, icestall,
+  oarrack, creelheap, lightstone, canopyrail) beside M6.7's northern props.
+
 ## Progress (kept current)
-- [ ] M6.8 1 bodies   - [ ] 2 settings   - [ ] 3 families   - [ ] 4 art   - [ ] 5 majesty
+- [x] M6.8 1 bodies   - [x] 2 settings   - [x] 3 families   - [x] 4 art (first pass)   - [x] 5 majesty   - [x] talk, tips, handbook, dressing
 - [ ] M6.9   - [ ] M6.10   - [ ] M6.11

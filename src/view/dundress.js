@@ -48,7 +48,20 @@ const KINDS = {
   fort:   {wall: [['d_straw', 3], ['d_rubble', 2], ['f_rubble', 2], ['d_stain', 1], ['f_bones', 1], ['d_crack', 1]], open: [['d_straw', 2], ['d_crack', 1], ['d_stain', 1]], stand: [['f_crate_broken', 2], ['f_barrels', 2], ['icrate', 1]]},
   temple: {wall: [['d_rubble', 3], ['f_rubble', 2], ['d_moss', 2], ['d_crack', 2], ['d_papers', 1]], open: [['d_crack', 3], ['d_moss', 1]], stand: [['f_rubble', 1]]},
   quarry: {wall: [['f_rocks', 4], ['f_rubble', 3], ['d_rubble', 3], ['d_dirt', 2]], open: [['d_dirt', 2], ['d_rubble', 2]], stand: [['f_rocks', 2], ['f_crate_broken', 1]]},
-  wreck:  {wall: [['d_puddle', 3], ['d_weeds', 3], ['d_moss', 2], ['f_rubble', 1]], open: [['d_puddle', 3], ['d_weeds', 1]], stand: [['f_crate_broken', 2], ['f_barrels', 2]]}};
+  wreck:  {wall: [['d_puddle', 3], ['d_weeds', 3], ['d_moss', 2], ['f_rubble', 1]], open: [['d_puddle', 3], ['d_weeds', 1]], stand: [['f_crate_broken', 2], ['f_barrels', 2]]},
+  // the north's own (M6.8)
+  crater: {wall: [['d_ash', 3], ['f_rocks', 3], ['d_crack', 3], ['d_rubble', 2]], open: [['d_crack', 3], ['d_ash', 2]], stand: [['m:starshard', 2], ['f_rocks', 1]]},
+  rootdeep: {wall: [['d_dirt', 3], ['d_leaves', 2], ['f_shrooms', 2], ['d_moss', 2], ['f_rock_moss', 1]], open: [['d_dirt', 3], ['d_leaves', 1]], stand: [['m:rootknot', 2], ['f_shrooms', 1]]},
+  canopy: {wall: [['d_leaves', 4], ['d_moss', 2], ['d_straw', 1]], open: [['d_leaves', 3]], stand: [['m:canopyrail', 1], ['m:fern', 1]]},
+  eyrie:  {wall: [['d_snow1', 2], ['d_straw', 3], ['f_bones', 2], ['f_rocks', 2]], open: [['d_snow0', 2], ['d_straw', 1]], stand: [['m:nest', 1], ['f_rocks', 1]]},
+  icecity: {wall: [['d_snow1', 3], ['d_snow0', 2], ['d_crack', 2], ['d_rubble', 1]], open: [['d_snow0', 3], ['d_crack', 1]], stand: [['m:icecarve', 1], ['f_crate_broken', 1]]},
+  shiphowe: {wall: [['d_dirt', 3], ['d_bones', 2], ['f_bones', 2], ['d_rubble', 2], ['d_moss', 1]], open: [['d_dirt', 3], ['d_bones', 1]], stand: [['f_skulls', 1], ['m:furbale', 1]]},
+  seacave: {wall: [['d_puddle', 4], ['d_weeds', 3], ['f_rocks', 2], ['d_moss', 2]], open: [['d_puddle', 3], ['d_weeds', 1]], stand: [['m:creelheap', 2], ['f_rocks', 1]]},
+  lightsring: {wall: [['d_snow1', 3], ['d_snow0', 2], ['f_rocks', 2], ['d_crack', 1]], open: [['d_snow0', 3]], stand: [['m:lightstone', 2], ['f_rocks', 1]]},
+  karrow: {wall: [['d_rubble', 3], ['f_rubble', 2], ['d_dirt', 2], ['d_crack', 2]], open: [['d_rubble', 2], ['d_crack', 1]], stand: [['f_orepile', 1], ['m:pitprop', 1]]},
+  rimeice: {wall: [['d_snow1', 3], ['d_snow0', 3], ['d_crack', 2]], open: [['d_snow0', 3]], stand: [['f_stalag', 2], ['m:rimeurn', 1]]},
+  weald: {wall: [['d_leaves', 3], ['d_moss', 3], ['f_shrooms', 2], ['d_weeds', 2]], open: [['d_leaves', 2], ['d_moss', 1]], stand: [['m:rootknot', 1], ['f_shrooms', 1]]},
+  fells: {wall: [['f_rocks', 3], ['d_snow1', 2], ['d_rubble', 2], ['f_bones', 1]], open: [['d_snow0', 2], ['d_rubble', 1]], stand: [['f_rocks', 2], ['m:nest', 1]]}};
 /* the standing groups (iq-m5-209): {k: the kinds it suits (null: any), r: the rooms it suits ('any': every room but the
    way in and the lair), w: weight, p: its pieces along the wall in order ('m:' a 3D model, '@' its look; 'bookcase' the
    case for that wall), gap: cells between pieces}. A group too long for the wall's free run is cut short from its end. */
@@ -110,12 +123,41 @@ export const GROUPS = [
   G(null, 'throne', 2, ['m:armourstand@1', 'f_standard', 'm:armourstand@1'], 1),
   G(null, 'library', 2, ['bookcase', 'f_lectern', 'bookcase']),
   G(null, 'gallery', 2, ['f_orecart', 'm:pitprop', 'f_orepile']),
+  // the north's own (M6.8): the star's glass and its grit; roots through the walls with amber; a canopy's walkways; a
+  // stormwing eyrie's nests; a frozen city's stalls and carvings; a ship-howe's oars, shields and its cargo; a sea cave's
+  // creels and a whale's bones; the lights' ring of rune stones
+  G('crater', 'any', 3, ['m:starshard', 'f_rocks', 'm:starshard@1']),
+  G('crater', 'hall store ante boss', 2, ['m:starstone']),
+  G('rootdeep', 'any', 3, ['m:rootknot', 'f_shrooms', 'm:rootknot@1'], 1),
+  G('rootdeep canopy', 'any', 2, ['m:loghive', 'm:logpile']),
+  G('canopy', 'any', 3, ['m:canopyrail', 'm:fern', 'm:canopyrail@1']),
+  G('eyrie', 'any', 3, ['m:eyrienest', 'f_rocks']),
+  G('eyrie lightsring', 'any', 2, ['f_bonepile', 'm:nest', 'f_rocks']),
+  G('icecity', 'any', 3, ['m:icestall', 'm:icecarve']),
+  G('icecity', 'hall store ante', 2, ['m:icestall@1', 'm:sledge', 'm:furbale']),
+  G('shiphowe', 'any', 3, ['m:oarrack', 'm:runestone']),
+  G('shiphowe', 'hall store crypt ante', 2, ['m:upboat', 'm:furbale', 'm:oarrack@1']),
+  G('seacave', 'any', 3, ['m:creelheap', 'f_rocks', 'm:creelheap@1']),
+  G('seacave', 'hall store lake', 2, ['m:whaleribs']),
+  G('lightsring', 'any', 3, ['m:lightstone', 'f_rocks', 'm:lightstone@1'], 1),
+  G('lightsring shiphowe', 'shrine ante throne', 2, ['m:runestone', 'm:lightstone', 'm:runestone@1'], 1),
+  // the epics' four settings, as ordinary northern dungeons breed them: the Mattock Kings' halls, the ice caves, the
+  // blighted weald, the high ledges
+  G('karrow', 'any', 3, ['m:pitprop', 'f_orecart', 'm:pitprop@1'], 1),
+  G('karrow', 'hall armoury guard throne', 2, ['m:weaponrack', 'm:anvil', 'm:shieldrack']),
+  G('rimeice', 'any', 3, ['f_stalag', 'm:rimeurn', 'f_stalag']),
+  G('rimeice', 'hall store', 2, ['m:icecarve', 'm:snowwall']),
+  G('weald', 'any', 3, ['m:rootknot', 'f_shrooms', 'm:fern']),
+  G('weald', 'hall store', 2, ['m:loghive', 'm:rootknot@1']),
+  G('fells', 'any', 3, ['f_rocks', 'm:eyrienest', 'f_rocks']),
+  G('fells', 'hall store ante', 2, ['m:runestone', 'm:sledge']),
+  G('crater rootdeep canopy eyrie icecity shiphowe seacave lightsring karrow rimeice weald fells', 'boss', 1, ['f_bonepile', 'f_skulls']),
   // the lair: what the master keeps (one group at most, never in the arena's middle)
   G('crypt cult fort temple frost forge sewer quarry mine fey wreck', 'boss', 1, ['f_bonepile', 'f_cage']),
   G('cave den', 'boss', 2, ['f_bonepile', 'f_skulls'])];
 const ANY = new Set(['hall', 'store', 'guard', 'ante', 'stairs', 'armoury', 'crypt', 'secret', 'entrance']);      // the rooms 'any' means (never a shrine, a library, the lair, the key's room or a set piece)
 /* what stands taller than a man's shoulder (never under a wall light or banner) */
-const TALL = new Set(['bookcase', 'f_candelabra', 'f_rack', 'f_rack_rust', 'f_cage', 'f_standard', 'f_altar', 'f_stalag', 'm:boneshelf', 'm:pitprop', 'm:weaponrack', 'm:armourstand', 'm:sluicegate', 'm:anchor', 'm:hullribs', 'm:culvert', 'm:chainwinch', 'm:shieldrack', 'm:rimeurn']);
+const TALL = new Set(['m:starstone', 'm:rootknot', 'm:icestall', 'm:oarrack', 'm:lightstone', 'm:runestone', 'm:icecarve', 'm:canopyrail', 'bookcase', 'f_candelabra', 'f_rack', 'f_rack_rust', 'f_cage', 'f_standard', 'f_altar', 'f_stalag', 'm:boneshelf', 'm:pitprop', 'm:weaponrack', 'm:armourstand', 'm:sluicegate', 'm:anchor', 'm:hullribs', 'm:culvert', 'm:chainwinch', 'm:shieldrack', 'm:rimeurn']);
 const SET_ROLE = {throne: 'throne', ossuary: 'ossuary', library: 'library', forge: 'forge', cistern: 'cistern', lake: 'lake', gallery: 'gallery'};
 /* the kind of a dungeon from its setting, or its site's kind and country (sim/puzzles.js placeWhere) */
 export function dressKind(where){

@@ -37,7 +37,7 @@ export async function data(){
         const L = M.layersFor({fam: f, look, role, el: 'physical', head}); if (L.length === 1 && /^m[qcs]_/.test(L[0]) && !RD.CROWN_AT[L[0]]) out.push(F('warn', 'epic foes', `A champion ${look} has no place for its crown.`, 'src/view/rigdata.js CROWN_AT'));
         const nm = M.monName({fam: f, look, role, el: 'physical'}); if (!nm || /undefined/.test(nm)) out.push(F('error', 'epic foes', `The ${f} ${role} (${look}) has no name.`, AT + ' NOUN')); } } }
   // never at a realm site, never asked for by the end game
-  for (const s of Re.SITES){ const fams = ST.famsOf(s); for (const f of FAMS) if (fams.includes(f)) out.push(F('error', 'epic foes', `${s.name} breeds the epic family ${f}.`, 'src/sim/settings.js')); }
+  for (const s of Re.SITES.filter(q => !q.north)){      /* (freed into the north's ordinary dungeons, the north design's N-families, M6.8) */ const fams = ST.famsOf(s); for (const f of FAMS) if (fams.includes(f)) out.push(F('error', 'epic foes', `${s.name} breeds the epic family ${f}.`, 'src/sim/settings.js')); }
   { const E = await imp('src/sim/endgame.js'), g = {bestiary: {kills: {}, roles: {}, done: {}}}; for (const f of Object.keys(M.FAMILIES)) if (!M.FAMILIES[f].epic){ g.bestiary.kills[f] = 99999; g.bestiary.roles[f] = M.ROLES.slice(); g.bestiary.done[f] = true; }
     if (!E.bestiaryMark(g).met) out.push(F('error', 'epic foes', 'The end game\'s Bestiary mark asks for the epic families.', 'src/sim/endgame.js bestiaryMark')); }
   // the great beasts

@@ -13,7 +13,7 @@ export async function data(){
   for (const rank of ranks){
     const g = GU.newGuild(4100); g.realm.rank = rank; g.rooms = Object.assign(g.rooms || {}, {maproom: 3}); RE.chart(g);
     const ri = RE.rankIndex(rank), top = RE.gradeTop ? RE.gradeTop(rank) : 99;
-    for (const s of RE.SITES.filter(q => !q.dyn && !q.gone && !RE.GRADES[q.grade].mythic)){      // (the mythic grades open by their own gate past rank S, M6.5: tools/police/rifts298.mjs mythic)
+    for (const s of RE.SITES.filter(q => !q.dyn && !q.gone && !RE.GRADES[q.grade].mythic && !q.karrow)){      /* (Karrowdeep's side halls open by their own gate, the Long Dark walked, M6.8: tools/police/northdeeps368.mjs) */      // (the mythic grades open by their own gate past rank S, M6.5: tools/police/rifts298.mjs mythic)
       const opens = RE.rankIndex(RE.GRADES[s.grade].rank) <= ri, why = RE.blocked(g, s);
       if (opens && why) out.push(F('error', 'logic', `At rank ${rank} with the Map Room at its full reach, ${s.name} (Grade ${s.grade}) is barred: "${why}".`, 'src/sim/realm.js chart, blocked', 'Chart and open every grade whose own rank the guild has reached (gradeTop).'));
       if (!opens && !why) out.push(F('error', 'logic', `At rank ${rank}, ${s.name} (Grade ${s.grade}) is open before its grade's rank ${RE.GRADES[s.grade].rank}.`, 'src/sim/realm.js blocked'));

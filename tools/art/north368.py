@@ -418,6 +418,9 @@ def light_body(back=False):
         limb(s, x0, y0, x1, y1, 1.3, R, 1 if x1 < 15 else 0)
     poly(s, [(10.6, 13), (19, 12.6), (20, 19), (21.6, 29), (19, 34), (11, 34), (8.4, 29), (10, 19)], AUG, 0, (.3, .66))   # a gown of light falling in folds
     for i, x in enumerate((10, 13, 16, 19)): limb(s, x + .4, 21, x + (x - 15)*.25 + (i % 2), 34, .8, AUV if i % 2 else AUG, 1 if x > 15 else 0)   # strands of light to the ground
+    if back:                                                                                                             # its back: the light gathered down a spine and over the shoulders, no star
+        limb(s, 15, 13.4, 15, 31, 1.4, AUV, 1); limb(s, 11, 14.4, 15, 19, .8, AUV, 1); limb(s, 19, 14.4, 15, 19, .8, AUV, 0)
+        for y in range(15, 30, 3): s.p(15, y, AUG[0])
     if not back:
         for (x, y, c) in ((14, 16, STAR_E[1]), (15, 16, STAR_E[0]), (15, 15, STAR_E[1]), (15, 17, STAR_E[1]), (16, 16, STAR_E[1]), (13, 16, STAR_E[3]), (17, 16, STAR_E[3]), (15, 14, STAR_E[3]), (15, 18, STAR_E[3])): lit(s, x, y, c)   # the star at its heart
     limb(s, 10, 14.6, 7.4, 21, .8, AUG, 1); limb(s, 7.4, 21, 7, 25, .7, AUV, 1)

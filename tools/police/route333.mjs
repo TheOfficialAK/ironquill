@@ -14,7 +14,7 @@ const sd = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx*dx + 
 export async function data(o = {}){
   const out = [], G = await imp('src/sim/guild.js'), C = await imp('src/sim/company.js'), W = await imp('src/sim/world.js'), R = await imp('src/sim/realm.js'), RL = await imp('src/sim/roadline.js'), TR = await imp('src/sim/travel.js');
   const g = G.newGuild(); g.gold = 1e6; g.charter = Object.assign({}, g.charter || {}, {purse: 'Arm'});
-  const ids = ['hall', ...W.PLACES.filter(p => !p.dyn).map(p => p.id), ...R.SITES.filter(s => !s.dyn).map(s => s.id)];
+  const north = new Set((W.NORTH_PLACES || []).map(p => p.id)), ids = ['hall', ...W.PLACES.filter(p => !p.dyn && !north.has(p.id)).map(p => p.id), ...R.SITES.filter(s => !s.dyn && !s.north).map(s => s.id)];      /* (the north shut to a new guild, so never planned for it: M6.8) */
   const segs = []; for (const l of TR.travelLines()) for (let i = 1; i < l.pts.length; i++) segs.push([l.pts[i - 1], l.pts[i]]);
   const near = p => { let b = Infinity; for (const [a, c] of segs){ if (p[0] < Math.min(a[0], c[0]) - b || p[0] > Math.max(a[0], c[0]) + b || p[1] < Math.min(a[1], c[1]) - b || p[1] > Math.max(a[1], c[1]) + b) continue; b = Math.min(b, sd(p, a, c)); } return b; };
   const NV = Object.values(R.NODES), atNode = p => NV.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1);

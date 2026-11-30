@@ -258,7 +258,7 @@ export function planPuzzles(o){
   const recent = (o.avoid || []).slice(-PZ.span), taken = o.taken || [], seenK = new Set([...recent.slice(-PZ.kindSpan), ...taken].map(k => k.split(':')[0]));
   const n = perFloor(o.grade || 1, o.floor, o.floors || 1, o.big || 0), out = [];
   const okVariants = k => Object.keys(PUZZLES[k].variants).filter(v => !PUZZLES[k].variants[v].kinds || PUZZLES[k].variants[v].kinds.includes(W.kind));
-  const weightOf = (k, strict) => { const P = PUZZLES[k]; let w = P.fits[W.kind] || 0; if (!w) return 0;
+  const weightOf = (k, strict) => { const P = PUZZLES[k]; let w = P.fits[W.kind] || 0; if (!w || (P.only && W.north)) return 0;      /* (an ordinary northern site never sets an epic's own puzzle, M6.8) */
     if (P.wet) w *= wx === 'flood' ? 4 : wx === 'drip' ? 2 : W.terrain === 'marsh' ? 2 : 1;
     if (k === 'bridge' && (o.grade || 1) < 2) return 0;      // no chasms in a cellar
     if (strict && seenK.has(k)) w *= .05;
@@ -268,7 +268,7 @@ export function planPuzzles(o){
   const KINDS = Object.keys(PUZZLES);
   for (let i = 0; i < n + 2; i++){      // two spare, in case a floor has no room for one
     let pool = KINDS.map(k => [k, weightOf(k, true)]).filter(([, w]) => w > 0);
-    if (!pool.length) pool = KINDS.filter(k => !PUZZLES[k].only || PUZZLES[k].only.includes(W.kind)).map(k => [k, weightOf(k, false) || .2]).filter(([k]) => !out.some(q => q.kind === k));      // (an epic's own kinds never stand in elsewhere, E4)
+    if (!pool.length) pool = KINDS.filter(k => !PUZZLES[k].only || (!W.north && PUZZLES[k].only.includes(W.kind))).map(k => [k, weightOf(k, false) || .2]).filter(([k]) => !out.some(q => q.kind === k));      // (an epic's own kinds never stand in elsewhere, E4)
     if (!pool.length) break;
     const kind = r.weighted(pool), P = PUZZLES[kind], vs = okVariants(kind).length ? okVariants(kind) : Object.keys(P.variants), fresh = vs.filter(v => !recent.includes(kind + ':' + v) && !taken.includes(kind + ':' + v));
     // none fresh: the one met longest ago

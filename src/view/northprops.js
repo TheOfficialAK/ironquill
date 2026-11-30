@@ -33,7 +33,15 @@
      armillary   the star-readers' armillary sphere on a red stone pier, its bronze rings
      hidestall   a northern stall: a trestle under a hide awning on crooked poles, its goods by look (furs, fish, amber,
                  star-glass, horn and bone)
-     stavecross  a wayside post of the stave halls: a carved post with a dragon-headed bracket and a little shingled roof */
+     stavecross  a wayside post of the stave halls: a carved post with a dragon-headed bracket and a little shingled roof
+   The north's dungeons (M6.8) dress their rooms with these as well and with their own:
+     rootknot    great roots out of the wall knotting down into the floor, a bead of amber sap on a cut
+     eyrienest   a stormwing's nest of whole branches on a ledge of rock, great feathers and a broken eggshell in it
+     icestall    a market stall caught in the ice of a frozen city: its awning and its goods under a clear skin of ice
+     oarrack     a ship-howe's rack of oars upright with round shields hung along it, painted in halves
+     creelheap   a sea cave's creels and kelp: a willow pot on its side, coiled kelp, shells and a cork float
+     lightstone  a standing stone of the lights' ring, its runes lit from inside, rime on its north face
+     canopyrail  a canopy walkway's end: a split-log rail lashed to two posts, a lantern hung from it */
 export function northProps(MODELS, MAT, P){
   const {box, cyl, cone, ell, rod, sph, gable, obox, R5, hh, K} = P;
   Object.assign(MAT, {
@@ -46,9 +54,60 @@ export function northProps(MODELS, MAT, P){
     starglass: {r: R5('#f2fbff', '#c4ecfa', '#8ccfe8', '#5aa4c8', '#3a7096'), glow: 1}, glassed: {r: R5('#7a7a8c', '#5c5c6e', '#444454', '#30303e', '#1c1c26')},
     rimesnow: {r: R5('#ffffff', '#f2f6fa', '#dce6f0', '#bccada', '#8a9cb2'), tex: 'rough'}, iceclear: {r: R5('#f4fcff', '#d2eef8', '#a8d8ec', '#7ab8d8', '#4e8ab4')},
     amberlump: {r: R5('#fff0b0', '#f8c860', '#e09a30', '#b06c1c', '#704010'), glow: 1}, sodturf: {r: R5('#a8b878', '#84985a', '#667a42', '#4c5c30', '#323e20'), tex: 'rough'},
-    redpaint: {r: R5('#e4685a', '#c4483c', '#a0342c', '#7a2620', '#4e1814')}});
+    redpaint: {r: R5('#e4685a', '#c4483c', '#a0342c', '#7a2620', '#4e1814')},
+    feather: {r: R5('#eef0f2', '#ccd0d8', '#a4aab6', '#7a8290', '#4e5664'), tex: 'rough'}, kelp: {r: R5('#8a9a5a', '#6c7c42', '#525e30', '#3a4422', '#242a14'), tex: 'rough'},
+    lightrune: {r: R5('#e8fff4', '#a8ffd8', '#68f0bc', '#36c896', '#1a8c6a'), glow: 1}, ringstone: {r: R5('#a8aeb8', '#8a909c', '#6e7480', '#545a66', '#383c48'), tex: 'block'},
+    willow: {r: R5('#c8a874', '#aa8a58', '#8c6e42', '#6c5230', '#46341e'), tex: 'bands'}});
   const BAND = ['leather', 'iron'];
   Object.assign(MODELS, {
+    // the north's dungeons (M6.8)
+    rootknot: (v) => { const s = [];
+      for (let i = 0; i < 4; i++){ const x = .14 + i*.24 + (v & 1)*.04, r0 = 6 - i*.7; let p = [x, .06, 30 - i*4];
+        for (let k = 1; k <= 5; k++){ const q = [x + Math.sin(k*1.3 + i)*.12, .06 + k*.13, Math.max(.6, 30 - i*4 - k*6.2)]; s.push(rod(p, q, Math.max(1.4, r0 - k*.8), k % 2 ? 'bark' : 'char')); p = q; } }
+      s.push(rod([.5, .06, 40], [.3, .06, 26], 4, 'bark'), rod([.5, .06, 40], [.74, .06, 28], 3.6, 'char'));
+      s.push(ell(.5, .55, .5, .42, .26, 2.4, 'earth', {noShadow: true, noLine: true}), sph(.46, .34, 9, 1.4, 'amberlump'), sph(.7, .52, 2, .9, 'amberlump'));
+      return {w: 1, h: 1, solids: s}; },
+    eyrienest: (v) => { const s = [];
+      s.push(ell(1, .52, 0, .96, .44, 7, 'stone', {cut: [box(-1, -1, -20, 4, 3, 0, 'stone')]}));
+      s.push(cone(1, .52, .8, .9, 6, 13, 'bark', {cut: [ell(1, .52, 14, .68, .32, 6, 'bark')]}), ell(1, .52, 9, .66, .3, 1.6, 'straw', {noLine: true}));
+      for (let k = 0; k < 18; k++){ const a = k/18*Math.PI*2 + v*.4, r0 = .7 + (k % 3)*.06, r1 = .96 - (k % 2)*.08; s.push(rod([1 + Math.cos(a)*r0, .52 + Math.sin(a)*r0*.44, 12 + (k % 3)], [1 + Math.cos(a + .7)*r1, .52 + Math.sin(a + .7)*r1*.44, 6 + (k % 4)], 1.2, k % 5 === 2 ? 'bone' : k % 2 ? 'bark' : 'char')); }
+      for (const [x, y, a] of [[.6, .4, .3], [1.3, .62, -.5], [1.1, .3, 1]]) s.push(obox([x, y, 11], [Math.cos(a), Math.sin(a)*.5, .4], [-Math.sin(a), Math.cos(a), 0], [0, 0, 1], 9, 1.6, .35, 'feather'));
+      if (!(v & 1)) s.push(ell(1.05, .55, 10.5, .14, .1, 2.6, 'bone', {cut: [box(.9, .3, 11.5, 1.3, .8, 20, 'bone')]}));
+      return {w: 2, h: 1, solids: s}; },
+    icestall: (v) => { const s = [], ware = ['fur', 'bone', 'amberlump', 'hide'][v & 3];
+      s.push(box(.12, .3, 0, 1.88, .7, 12, 'tarwood'), box(.08, .26, 12, 1.92, .74, 13.6, 'oak'));
+      for (const x of [.14, 1.86]) s.push(rod([x, .76, 0], [x, .76, 30], .9, 'oak'), rod([x, .2, 0], [x, .2, 34], .9, 'oak'));
+      s.push(obox([1, .48, 32], [1, 0, 0], [0, .94, -.34], [0, .34, .94], .98*K, .3*K, .6, 'canvas'));
+      for (let i = 0; i < 5; i++) s.push(ell(.36 + i*.32, .5, 14.5, .11, .1, 1.6, ware, {noLine: true}));
+      for (let i = 0; i < 9; i++){ const x = .1 + i*.22, l = 4 + ((i*7 + v) % 5)*1.6; s.push(cone(x, .78, .04, 0, 30 - l, 30, 'iceclear', {noLine: true})); }
+      s.push(obox([1, .48, 33.2], [1, 0, 0], [0, .94, -.34], [0, .34, .94], .98*K, .3*K, .5, 'rimesnow', {noLine: true}));
+      s.push(box(.1, .76, 0, .5, .92, 9, 'iceclear'), box(1.3, .74, 0, 1.9, .92, 6, 'iceclear'), ell(1, .5, 0, 1, .46, 1.4, 'rimesnow', {noShadow: true, noLine: true}));
+      return {w: 2, h: 1, solids: s}; },
+    oarrack: (v) => { const s = [];
+      s.push(box(.06, .1, 0, 1.94, .24, 2.4, 'tarwood'), box(.06, .1, 22, 1.94, .2, 24, 'tarwood'));
+      for (let i = 0; i < 7; i++){ const x = .18 + i*.27; s.push(rod([x, .18, 1.2], [x + .02, .16, 40], .7, 'grey'), obox([x + .02, .2, 36], [0, 0, 1], [1, 0, 0], [0, 1, 0], 6, .07*K, .3, 'grey')); }
+      const paint = [['redpaint', 'iron'], ['wool', 'redpaint'], ['gold', 'tarwood']][v % 3];
+      for (let i = 0; i < 3; i++){ const x = .42 + i*.58; s.push(cyl(x, .3, .23, 14, 15.4, paint[i % 2 ? 1 : 0], {}), sph(x, .32, 14.8, 1.3, 'iron')); }
+      return {w: 2, h: 1, solids: s}; },
+    creelheap: (v) => { const s = [];
+      s.push(rod([.12, .5, 5], [.62, .5, 5], 5, 'willow', {cut: [rod([.08, .5, 5], [.58, .5, 5], 3.8, 'willow')]}));
+      for (const x of [.16, .3, .44, .58]) s.push(rod([x, .5, 5], [x + .01, .5, 5], 5.6, 'tarwood', {noLine: true, cut: [rod([x - .05, .5, 5], [x + .06, .5, 5], 5, 'tarwood')]}));
+      for (let k = 0; k < 5; k++) s.push(rod([.66 + k*.05, .3 + (k % 2)*.4, .4], [.9 - k*.03, .5 + Math.sin(k)*.3, .6], 1.4, 'kelp', {noLine: true}));
+      for (const [x, y] of [[.7, .8], [.2, .82], [.84, .22]]) s.push(cone(x, y, .06, .01, 0, 1.6, 'bone', {noLine: true}));
+      if (v & 1) s.push(sph(.56, .2, 1.4, 1.4, 'redpaint'));
+      s.push(rod([.4, .76, .5], [.9, .9, .5], .5, 'rope', {noLine: true}));
+      return {w: 1, h: 1, solids: s}; },
+    lightstone: (v) => { const s = [], h = 34 + (v & 1)*8;
+      s.push(obox([.5, .5, h/2], [1, 0, .06], [0, 1, 0], [-.06, 0, 1], .36*K, .2*K, h/2, 'ringstone'), ell(.5, .5, .3, .34, .26, 1.4, 'earth', {noShadow: true, noLine: true}));
+      for (let k = 0; k < 6; k++) s.push(box(.42 + (k % 2)*.08, .69, 8 + k*4.6, .5 + (k % 2)*.08, .72, 10.2 + k*4.6, 'lightrune', {noLine: true}));
+      s.push(ell(.5, .5, h + .4, .2, .1, 2, 'rimesnow', {noLine: true}), box(.2, .3, 0, .8, .32, h*.7, 'rime', {noLine: true}));
+      return {w: 1, h: 1, solids: s}; },
+    canopyrail: (v) => { const s = [];
+      for (const x of [.12, 1.88]) s.push(cyl(x, .5, .08, 0, 28, 'bark'), cyl(x, .5, .1, 26, 29, 'bark'));
+      s.push(rod([.12, .5, 24], [1.88, .5, 24], 1.8, 'wood'), rod([.12, .5, 13], [1.88, .5, 13], 1.4, 'wood'));
+      for (const x of [.12, 1.88]) for (const z of [13, 24]) s.push(cyl(x, .5, .11, z - 1.2, z + 1.2, 'rope', {noLine: true}));
+      if (!(v & 1)) s.push(rod([1.2, .5, 24], [1.2, .5, 18], .4, 'rope', {noLine: true}), box(1.15, .45, 13.4, 1.25, .55, 17.8, 'iron'), box(1.17, .47, 14, 1.23, .53, 17, 'glassamber', {noLine: true}));
+      return {w: 2, h: 1, solids: s}; },
     whalearch: (v) => { const s = [], seg = 9;
       // two jawbones, each a long curve of tapering bone from the ground up to meet above the way; the tips lashed
       for (const sd of [-1, 1]) for (let i = 0; i < seg; i++){ const a0 = i/seg, a1 = (i + 1)/seg, x0 = 1 + sd*(.95 - .9*Math.pow(a0, 1.6)), x1 = 1 + sd*(.95 - .9*Math.pow(a1, 1.6));
@@ -298,9 +357,11 @@ export const NORTH_PROPS = {
     furbale: [1, 1, 0], snowwall: [2, 1, 2], icecarve: [1, 1, 4], loghive: [1, 1, 0], logpile: [2, 1, 2], glassoven: [2, 2, 4], starshard: [1, 1, 0], starstone: [2, 2, 0], claimstake: [1, 1, 0],
     sluicebox: [2, 1, 2], oillamp: [1, 1, 4], firebasket: [1, 1, 0], eagleperch: [1, 1, 4], hesje: [2, 1, 2], turfstack: [1, 1, 0], longfire: [2, 1, 2], icepole: [1, 1, 0], mootpole: [2, 2, 0],
     armillary: [1, 1, 0], hidestall: [2, 1, 4], stavecross: [1, 1, 4], bonefence: [1, 1, 2], bonebench: [2, 1, 2], reindeer: [2, 1, 4], whalecarcass: [6, 3, 2]},
+  furniture: {rootknot: [1, 1, 4], eyrienest: [2, 1, 2], icestall: [2, 1, 2], oarrack: [2, 1, 2], creelheap: [1, 1, 4], lightstone: [1, 1, 4], canopyrail: [2, 1, 2]},
   vehicle: {sledge: [2, 1, 4]}, building: {lavvu: [2, 2, 4]}};
 export const NORTH_SCALE = {whalecarcass: {h: [.5, 1]}, reindeer: {h: [1.1, 1.7]}, bonefence: {h: [.4, .75]}, bonebench: {h: [.16, .32], across: [2, 2]}, whalearch: {h: [1.36, 2.4]}, whaleribs: {h: [0.42, 1]}, tryworks: {h: [0.94, 1.6]}, flensedeck: {h: [0.77, 1.4]}, fishrack: {h: [0.85, 1.4]}, upboat: {h: [0.42, .9]},
   runestone: {h: [1.02, 2]}, hornstand: {h: [0.3, .6]}, sledge: {h: [0.26, .6]}, furbale: {h: [0.42, .8]}, lavvu: {h: [1.53, 2.4]}, snowwall: {h: [0.51, .9]}, icecarve: {h: [0.94, 1.6]},
   loghive: {h: [0.51, 1.1]}, logpile: {h: [0.51, .9]}, glassoven: {h: [1.02, 1.6]}, starshard: {h: [0.42, 1.1]}, starstone: {h: [0.85, 1.4]}, claimstake: {h: [0.68, 1.1]}, sluicebox: {h: [0.3, .55]},
   oillamp: {h: [0.85, 1.3]}, firebasket: {h: [0.94, 1.4]}, eagleperch: {h: [1.27, 1.9]}, hesje: {h: [0.68, 1.1]}, turfstack: {h: [0.38, .65]}, longfire: {h: [0.21, .55]}, icepole: {h: [0.94, 1.4]},
-  mootpole: {h: [1.44, 2.2]}, armillary: {h: [1.1, 1.7]}, hidestall: {h: [0.94, 1.4]}, stavecross: {h: [1.1, 1.6]}};
+  mootpole: {h: [1.44, 2.2]}, armillary: {h: [1.1, 1.7]}, hidestall: {h: [0.94, 1.4]}, stavecross: {h: [1.1, 1.6]},
+  rootknot: {h: [.9, 1.6]}, eyrienest: {h: [.4, .85]}, icestall: {h: [1.1, 1.7]}, oarrack: {h: [1.2, 1.9]}, creelheap: {h: [.15, .5]}, lightstone: {h: [1.1, 2]}, canopyrail: {h: [.9, 1.4]}};

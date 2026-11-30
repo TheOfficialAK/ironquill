@@ -49,7 +49,7 @@ export async function mythic(){
   if (RE.SITES.some(s => !s.dyn && s.grade < 5 && MO.mythicReach(s))) err('A master below Grade V can take a mythic form.', 'src/sim/monsters.js');
   for (const k of ['grade:9', 'grade:10', 'mythicGrades', 'mythicGrand']){ const T = TIP.tipOf(k); if (!T || !T.how) err(`The tip ${k} has no HOW.`, 'src/view/tips.js'); if (HB.pageFor(k) !== 'mythic') err(`The tip ${k} does not lead to the handbook page.`, 'src/view/handbook.js'); }
   if (!HB.HANDBOOK.find(p => p.id === 'mythic')) err('No handbook page for the mythic grades.', 'src/view/handbook.js');
-  { const M = RE.SITES.filter(s => !s.dyn && s.grade >= 9); if (M.filter(s => s.grade === 9).length !== 2 || M.filter(s => s.grade === 10).length !== 1) err('The south has not two Grade IX dungeons and one of Grade X (the user\'s 1A, 17 Nov).'); }
+  { const M = RE.SITES.filter(s => !s.dyn && !s.north && s.grade >= 9); if (M.filter(s => s.grade === 9).length !== 2 || M.filter(s => s.grade === 10).length !== 1) err('The south has not two Grade IX dungeons and one of Grade X (the user\'s 1A, 17 Nov).'); }
   return out; }
 
 export async function sim(o){

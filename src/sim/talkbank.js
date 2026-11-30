@@ -24,6 +24,7 @@ import { UNIQUES as SOUTH_UNIQUES } from './uniquedata.js';      /* the south's 
 import { placeById, RIVERS, CITY_WAYS } from './world.js';
 import { HAMLET_PLACES as HAMLET_IDS } from './hamlets.js';
 import { NORTH_TOPICS, NORTH_SAMPLES, NORTH_FEATURE } from './northtalk.js';      // the north (M6.7, iq-m5-352)      // the south's hamlets (iq-m5-309; read only)
+import { NORTH_DEEP_TOPICS, NORTH_DEEP_SAMPLES, NORTH_DEEP_FEATURE } from './northdeeptalk.js';      // the north's dungeons (M6.8)
 import { lastSight } from './sights.js';      // sights by the roads (iq-m5-309; read only)
 import { show as colourShow, daysKnown, decorCount as colourDecor } from './colours.js';      /* the guild's colours read (iq-m5-345; read only) */
 import { identityOf } from '../world/identity.js';      // a place's own inn, tavern and market (iq-m5-269; read only, cosmetic)
@@ -1434,7 +1435,7 @@ const fits = (keys, v) => keys.every(k => (k === 'open' ? v.wrong === null : k =
   Object.values(v).includes(k)));
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null && v[k] !== false && v[k] !== true ? String(v[k]) : m);
 /* a test hook for the policing: situations forced on with their slots ({id: slots}) */
-TOPICS.push(...NORTH_TOPICS);      // the north's talk (M6.7, iq-m5-352; sim/northtalk.js)
+TOPICS.push(...NORTH_TOPICS, ...NORTH_DEEP_TOPICS);      // the north's talk (M6.7, iq-m5-352; sim/northtalk.js)
 export const TOPIC_FORCE = {on: null};
 /* the situations going on for this speaker here: [{T, v}] */
 export function liveTopics(g, where, o = {}){ const out = [];
@@ -1619,6 +1620,7 @@ export const FEATURES = {
   'iq-m5-309': {what: 'the south filled: a city\'s own way into its dungeons (Highmoor\'s and Saltmere\'s), gone down and come up by; sights by the roads the Company stops at, and the hamlets of Stoneacre, Kellbridge, Saltcote, Hythe Cross, Westmarch End and Withy Holme', topics: ['city_way', 'sight', 'hamlet']}
 };
 FEATURES['iq-m5-352'] = NORTH_FEATURE;
+FEATURES['m6-8'] = NORTH_DEEP_FEATURE;
 FEATURES['iq-m5-353'] = {what: 'the Armoury Plan\'s southern part: a named epic, masterwork, unique or a guild\'s taken arms worn; a great beast\'s part at the forge and the Great Hunt; an early or a Rift set found', topics: ['renowned_piece', 'beast_forge', 'set_found']};
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */
@@ -1731,7 +1733,7 @@ export const SAMPLES = {
   sets: [{set: 'the Oathbound', k: 'found'}, {set: 'the Oathbound', site: 'Sixth Dawn', k: 'quest'}, {set: 'the Oathbound', k: 'whole'}],
   raid_coming: [{by: 'The Gilded Horn', cap: 'Halvard', road: true}, {by: 'The Gilded Horn', cap: null, road: false}], raid_after: [{by: 'The Gilded Horn', won: true}, {by: 'The Gilded Horn', won: false}],
   reunion: ['mend', 'company', 'loan', 'squad', 'standin', 'trip', 'epic'].flatMap(from => ['them', 'me'].flatMap(side => ['glad', 'worry', 'sober'].map(tone => ({side, who: 'Brynja', from, tone, stand: 'Halvard', guild: 'The Gilded Horn', squad: 'Halvard\'s Wardens', rec: {names: ['Brynja'], from, t: 0, since: 0}}))))};
-Object.assign(SAMPLES, NORTH_SAMPLES);
+Object.assign(SAMPLES, NORTH_SAMPLES, NORTH_DEEP_SAMPLES);
 /* the guild's guards on their rounds (iq-m5-336a; the user: "a couple of guards ... that patrol the compound but greet people
    and some basic natural language"). Each situation: the heroes' own talk of them (say, ex), and the guards' greet (a nod
    or a word to whoever they pass), gex (a word in passing, the one passed answering) and hand (the watch handed over at

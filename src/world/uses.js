@@ -165,6 +165,9 @@ export const BEDS = {f_bunk: 'slept in, a hero or a helper at night', f_cot: 'la
   loftbed: 'slept in up on the loft, its sleeper climbing the ladder at bedtime (iq-m5-336a)',   kingbed: 'slept in by Alastair and Jasmine (iq-m5-321)', childbed: 'slept in by Jovane',   cot: 'lain in (the 3D cot)', bedroll: 'slept in (the 3D bedroll)', couch: 'lain on for a massage', f_massage: 'lain on for a massage', litter: 'the wounded carried and laid on it', leanto: 'slept under, two bedrolls beneath it'};
 /* drawn things only to look at (nobody would use them; the reasons said) */
 export const EXEMPT = {
+  // the north's dungeons' pieces (M6.8): what a dungeon's room keeps, looked at in passing
+  rootknot: 'roots through a dungeon\'s wall: climbed over, looked at', eyrienest: 'a stormwing\'s nest: looked into, never sat in', icestall: 'a stall sealed in ice: looked at through the ice',
+  oarrack: 'a ship-howe\'s oars and shields: looked at, the dead\'s', creelheap: 'creels and kelp in a sea cave: stepped over', lightstone: 'a stone of the lights\' ring: looked at, its runes read', canopyrail: 'a walkway\'s rail: leant on, looked over',
   // the north's own pieces (M6.7, iq-m5-352): set out in their towns and worked only in their set pieces (view/townstage4.js), else looked at
   whalearch: 'the whale\'s jawbones over the way: walked under, looked up at', whaleribs: 'a whale\'s ribs on the shingle: looked at, the gulls\' perch',
   tryworks: 'the tryworks\' cold pots between boilings: tended only in the whaling season', flensedeck: 'the flensing deck between whales: walked on, its knives hung up',
