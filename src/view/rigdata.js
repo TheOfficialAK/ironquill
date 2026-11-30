@@ -153,7 +153,7 @@ export const CYCLES = {
   pray: [{kneel: 1, hd: [0, 1], ar: [-.7, -1, 0], bk: [2, -1]}, {kneel: 1, hd: [0, 1], ar: [-.75, -1, 0], bk: [2, -1], up: 1}],
   mourn: [{kneel: 1, hd: [1, 2], ar: [.3, 0, 1]}],
   // arms up: a wave, a salute, a cheer (a hop), lifting or carrying overhead, a hand held out
-  wave: [{ar: [-2.6, 0, -1]}, {ar: [-2.3, 1, -1]}], salute: [{ar: [-2.2, 0, -1]}], cheer: [{ar: [-2.6, 0, -1], bk: [0, -3], g: [0, -2]}, {ar: [-2.5, 0, -1], bk: [0, -3]}],
+  wave: [{ar: [-2.6, 0, -1]}, {ar: [-2.3, 1, -1]}], salute: [{ar: [-2.2, 0, -1]}], raise: [{ar: [-2.7, 0, -1], bk: [0, -2]}, {ar: [-2.6, 0, -1], bk: [0, -2]}],      /* the sword held high (Brann's Call, sim/founders.js): the weapon kept in hand */ cheer: [{ar: [-2.6, 0, -1], bk: [0, -3], g: [0, -2]}, {ar: [-2.5, 0, -1], bk: [0, -3]}],
   lift: [{ar: [-2.5, 0, -2], bk: [0, -3]}, {ar: [-2.5, 0, -3], bk: [0, -4], g: [0, -1]}], give: [{ar: [-1.4, 2, 0]}],
   // the tavern's (iq-m5-076): a minstrel's lute strummed at the hip, a tankard carried at the chest, a country dance (a
   // hop and a kick, the arms swinging up and down in turn), a tankard raised in a toast

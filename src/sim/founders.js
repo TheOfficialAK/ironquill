@@ -71,6 +71,7 @@ export function fmTick(run, heroes, near, A){
         if (h.shaken){ h.shaken = false; h.rallyT = 0; run.events.push({type: 'nerve_end', id: h.id}); }
         h.ward = Math.round((h.ward || 0) + h.maxHp*w); h.wardT = 4; run.events.push({type: 'ward', id: h.id});
         if (tr >= 3 && D(h, B) <= FM.call.noneR) h.deathless = Math.max(h.deathless || 0, t + FM.call.none); }
+      if (B.anim) B.anim.work = 'raise';      /* his sword held high (cosmetic: view/rigdata.js) */
       fire(run, A, tr >= 3 ? 'none' : 'call', B, {r: FM.call.reach}, tr >= 3 ? `${B.name} raises his sword and calls the line back together. None fall today.` : `${B.name} raises his sword and calls the line back together.`); } }
 }
 /* a blow that would down a hero (sim/run.js saveFall): Wren's Saving Shot for a friend, Brynja's Unbroken for herself */
@@ -83,6 +84,7 @@ export function fmSave(run, tgt, dmg, src, A){
     const k = 'w' + no, n = F.saves[k] || 0, cap = FM.hawk.saves[tierOf(W) - 1];
     if (n < cap){ F.saves[k] = n + 1; tgt.hp = Math.max(1, Math.round(tgt.hp + dmg));      /* the blow never lands: back to what it was */
       src.stunT = Math.max(src.stunT || 0, t + (great(src) ? FM.hawk.pinGreat : FM.hawk.pin)); src.cast = src.kit ? src.cast : null;
+      if (!great(src)){ const l = D(src, tgt) || 1, nx = src.x + (src.x - tgt.x)/l*.5, ny = src.y + (src.y - tgt.y)/l*.5; if (A.open(nx, ny)){ src.x = nx; src.y = ny; src.path = null; } }      /* jolted back by the shaft */
       fire(run, A, 'saving', W, {fid: src.id, to: tgt.id, tx: src.x, ty: src.y}, `The Saving Shot! ${W.name}'s arrow pins ${A.the(src.name)} before the blow falls on ${tgt.name}.`); return true; } }
   if (tgt.name === 'Brynja' && isFounder(tgt)){ const tr = tierOf(tgt), k = tr >= 2 ? 'f' + no : 'l' + run.floorIdx;
     if (!F.unb[k]){ F.unb[k] = true; tgt.hp = Math.max(1, Math.round(tgt.maxHp*FM.unbroken.sliver)); tgt.deathless = Math.max(tgt.deathless || 0, t + FM.unbroken.hold);

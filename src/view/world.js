@@ -451,7 +451,7 @@ export class WorldView {
       return performance.now() + life*u; };      /* (when the drawn charger, eased as the view draws it, passes that point) */
     for (const e of run.events){
       if (foeIngest(e, this.fx, this.nums, run)) continue;
-      if (founderIngest(e, this.fx, this.nums)) continue;      // a founder's moment (view/founderfx.js)
+      if (founderIngest(e, this.fx, this.nums, this.wNow)) continue;      // a founder's moment (view/founderfx.js)
       if (powerIngest(e, this.fx, this.nums)) continue;      // a legendary power firing (iq-m5-199, view/powerfx.js)
       if (affixIngest(e, this.fx)) continue;      // a fight affix acting (iq-m5-170, view/affixfx.js)      // a foe's move: danger to the Company, or theirs (iq-m5-098, view/foefx.js)
       if (e.type === 'dmg'){ const CA = this.casts || (this.casts = []), sk = CA.some(c => run.t - c.t < NUMS.skillFor && Math.abs(c.x - e.x) + Math.abs(c.y - e.y) < NUMS.skillNear), HD = this.dashHold;
