@@ -97,76 +97,116 @@ def _A242():
                 for y in range(15, 21): s.p(13, y, C[2])
         else: emblem(s, 'sun' if pal else ('lion' if r != 'unc' else 'cross'), A if pal else ramp4('#f6e8b8'), 13, 16)
         return P
-    def plate_arm(s, segs, M, k):
-        plate(s, seg(*segs[0], 1.3), M, k); plate(s, seg(*segs[1], 1.25), M, k); blob(s, segs[0][2], segs[0][3], 1.35, 1.15, P5(M), k)
+    # The heavy chests redrawn (iq-m5-345, the user, 30 Nov: "lets redraw so we dont get any of this type of block armour"):
+    # the steel one step deeper so its lit planes read against a pale highlight, a seam wherever one piece lies over another
+    # (the lower piece darkened where the upper meets it), pauldrons, a keeled breastplate, greaves and a leather belt, from
+    # the callings' reference sheets (docs/art/south/south_12, south_13).
+    def deep(M): return [M[1], M[2], M[3], M[4], hexmix(M[4], '#140e1c', .45)]
+    def seams(s, parts):
+        """one-sided seams: a pixel of a piece is darkened where a piece drawn after it borders it"""
+        own = {}
+        for i, P in enumerate(parts):
+            for q in P: own[q] = i
+        out = [(x, y) for (x, y), i in own.items() if any(own.get(n, -1) > i for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))]
+        for (x, y) in out:
+            c = s.get(x, y)
+            if isinstance(c, str): s.p(x, y, hexmix(c, '#1c1428', .42))
+    def pl(s, P, k=0): return band(s, P, PL[0], k)                                                     # a plate in the deeper steel's four planes
+    PL = [None]
+    def pauldron(s, side, M, k, PT):
+        cx, cy = (18.2, 14.0) if side == 'near' else (8.9, 14.0); d = 1 if side == 'near' else -1
+        PT.append(band(s, ell(cx + .3*d, cy + 1.9, 1.7, .9), M[:4], k + 1))                           # the lame under it
+        PT.append(band(s, ell(cx, cy, 2.0, 1.55), M[:4], k))                                            # the cop
+        if not bk(): s.p(int(cx - .8), int(cy - .6), M[0] if k == 0 else M[1])                          # its swell catching the light
     def heavy(s, cls, typ, r):
-        pal = cls == 'paladin'; M = STEEL[r]; T = TRIM[r]; C = IVORY if pal else O('knight', r); A = O('paladin', r); kf, kn = kfkn()
-        mail(s, legs(s, M[1:], 0), M, 0)                                                                 # mail chausses under every type
-        if typ == 'plate':                                                                               # cuisses over the thighs, a knee cop each
+        pal = cls == 'paladin'; M0 = STEEL[r]; M = deep(M0); PL[0] = M[:4]; T = TRIM[r]; kf, kn = kfkn(); B = bk(); PT = []
+        IV = [IVORY[1], IVORY[2], IVORY[3], hexmix(IVORY[3], '#1c1428', .45)]
+        C = IV if pal else O('knight', r); A = O('paladin', r)
+        L = LEATH['unc'] if r in ('unc', 'rar') else ramp4('#6a3a24')
+        ARM = ramp4('#5e4a3e')                                                                           # the arming cloth showing between the plates
+        PT.append(legs(s, ARM if typ == 'plate' else M[1:], 0))
+        if typ != 'plate': mail(s, PT[-1], M, 0)
+        if typ == 'plate':                                                                               # cuisses and greaves, a knee cop each
             for (Lg, k) in ((LEGF, 1), (LEGN, 0)):
-                plate(s, seg(Lg[0][0], Lg[0][1] + .4, Lg[0][2], Lg[0][3] - .3, 1.65), M, k); blob(s, Lg[0][2], Lg[0][3], 1.4, 1.1, P5(M), k)
-                if not bk(): s.p(int(Lg[0][2]), int(Lg[0][3]), M[0])
+                PT.append(pl(s, seg(Lg[1][0], Lg[1][1], Lg[1][2], Lg[1][3] - .4, 1.2), k))
+                PT.append(pl(s, seg(Lg[0][0], Lg[0][1] + .4, Lg[0][2], Lg[0][3] - .3, 1.6), k))
+                PT.append(band(s, ell(Lg[0][2], Lg[0][3] + .2, 1.35, 1.05), M[:4], k))
+                if not B: s.p(int(Lg[0][2]) - 1, int(Lg[0][3]), M0[0])
         # the far arm
-        if typ == 'plate': plate_arm(s, FAR, M, kf)
-        elif typ == 'scale': mail(s, sleeve(s, 'far', M[1:], 'wrist'), M, kf); scales(s, seg(*FAR[0], 1.3), M, kf)
-        else: mail(s, sleeve(s, 'far', M[1:], 'wrist'), M, kf)
+        if typ == 'plate': PT.append(pl(s, seg(*FAR[0], 1.3), kf)); PT.append(pl(s, seg(*FAR[1], 1.25), kf))
+        else:
+            PT.append(mail(s, sleeve(s, 'far', M[1:], 'wrist'), M, kf) or set(seg(*FAR[0], 1.35)) | set(seg(*FAR[1], 1.2)))
+            if typ == 'scale': PT.append(scales(s, seg(*FAR[0], 1.3), M, kf))
         if typ == 'mail':                                                                                # the hauberk to mid-thigh, the surcoat over it
-            mail(s, torso(s, M[1:], 0), M); mail(s, skirt(s, M[1:], 27.4, .6), M)
-            surcoat(s, C, A, T, pal, r)
-            belt(s, LEATH['unc'] if r in ('unc', 'rar') else ramp4('#6a3a24'), 21, T)
+            P = torso(s, M[1:], 0); mail(s, P, M); PT.append(P); P = skirt(s, M[1:], 27.4, .6); mail(s, P, M); PT.append(P)
+            P = surcoat(s, C, A, T, pal, r); PT.append(P)
+            for (x, y) in P:                                                                             # the cloth's folds falling from the belt
+                if y > 22 and x in (11, 15) and (x, y) in P: s.p(x, y, C[2])
+            belt(s, L, 21, T)
         elif typ == 'scale':                                                                             # a coat of scales to the thigh, edged in leather
-            mail(s, skirt(s, M[1:], 27.8, .6), M)
+            P = skirt(s, M[1:], 27.8, .6); mail(s, P, M); PT.append(P)
             P = scales(s, polyp([(9.6, 12.6), (17.4, 12.6), (18, 14.4), (17.2, 18.6), (16.8, 21.5), (17.6, 26.6), (13.4, 27), (9.4, 26.6), (10.2, 21.5), (9.4, 18.6), (9, 14.4)]), M)
-            L = LEATH['unc'] if r in ('unc', 'rar') else ramp4('#6a3a24'); hem(s, P, L[2])
+            PT.append(P); hem(s, P, L[2])
+            for (x, y) in P:                                                                             # each row's lower lip in shade, so the rows read
+                if y % 2 == 1 and (x, y + 1) in P and x % 2 == (y // 2) % 2: s.p(x, y, M[3])
             for y in range(23, 27): s.p(13, y, M[4]) if (13, y) in P else None                             # the split for riding
             if pal:                                                                                      # a paladin's narrow tabard down the front, his sun on it
-                tb = polyp([(12, 13.6), (15, 13.6), (15.2, 28.4), (11.8, 28.4)]); band(s, tb, C, 0); hem(s, tb, A[0])
-                if not bk(): emblem(s, 'sun', A, 13, 17)
+                tb = polyp([(12, 13.6), (15, 13.6), (15.2, 28.4), (11.8, 28.4)]); band(s, tb, C, 0); hem(s, tb, A[0]); PT.append(set(tb))
+                if not B: emblem(s, 'sun', A, 13, 17)
             belt(s, L, 21, T)
         elif typ == 'brig':                                                                              # riveted plates under velvet, over a mail skirt
-            mail(s, torso(s, M[1:], 0), M); mail(s, skirt(s, M[1:], 27.4, .6), M)
-            Bg = ramp4('#e8dcc0') if pal else ramp4(BRIG[r])
+            P = torso(s, M[1:], 0); mail(s, P, M); PT.append(P); P = skirt(s, M[1:], 27.4, .6); mail(s, P, M); PT.append(P)
+            Bg = A if pal else ramp4(BRIG[r])
             bp = polyp([(9.8, 12.8), (17.2, 12.8), (17.8, 16.4), (17.2, 21.8), (17.4, 24), (9.6, 24), (9.8, 21.8), (9.2, 16.4)]); Pb = set(bp)
-            band(s, bp, Bg, 0, (.32, .7)); hem(s, Pb, Bg[3]); rivets(s, Pb, T[0], T[1])
+            band(s, bp, Bg, 0, (.32, .7)); hem(s, Pb, Bg[3]); PT.append(Pb)
+            for (x, y) in Pb:                                                                            # the plates' rows under the cloth, a rivet at each
+                if y in (16, 19) and (x, y - 1) in Pb: s.p(x, y, Bg[min(3, idx(Bg, s.get(x, y)) + 1)])
+            rivets(s, Pb, T[0], T[1])
             for x in range(10, 18): s.p(x, 22, Bg[3] if x % 2 else Bg[2])                                  # the lappets below the waist
-            if bk():
+            if B:
                 for y in range(14, 22): s.p(13, y, Bg[2])
             else:
                 for y in range(14, 22): s.p(14, y, Bg[3]); s.p(13, y, Bg[1] if y < 17 else Bg[2])           # the two fronts meeting, buckled
                 for y in (15, 18): s.p(14, y, T[1]); s.p(15, y, Bg[3])
-                if pal: emblem(s, 'sun', A, 12, 16)
-            belt(s, LEATH['unc'] if r in ('unc', 'rar') else ramp4('#6a3a24'), 21, T)
-        else:                                                                                            # a full harness: breastplate, fauld, a mail skirt below
-            mail(s, skirt(s, M[1:], 26.8, .4, top=23), M)
-            bp = plate(s, polyp([(9.8, 12.8), (17.2, 12.8), (17.8, 15.4), (17, 20.8), (10, 20.8), (9.2, 15.4)]), M)
-            for i, y in enumerate((21, 22.6, 24.2)):                                                     # three lames of the fauld, each overlapping the next
+                if pal: emblem(s, 'sun', ramp4('#f2d07a'), 11, 16)
+            belt(s, L, 21, T)
+        else:                                                                                            # a full harness: breastplate, fauld, the arming cloth below
+            P = skirt(s, ARM, 26.6, .4, top=23); PT.append(P)
+            bp = pl(s, polyp([(9.8, 12.8), (17.2, 12.8), (17.8, 15.4), (17, 20.8), (10, 20.8), (9.2, 15.4)]), 0)
+            for i, y in enumerate((21, 22.6, 24.2)):                                                     # three lames of the fauld, each over the next
                 fl = polyp([(9.8 - i*.2, y), (17.2 + i*.2, y), (17.4 + i*.3, y + 1.8), (9.6 - i*.3, y + 1.8)])
-                plate(s, fl, M, 0); line(s, 10 - i, int(y + 1.6), 17 + i, int(y + 1.6), M[4])
-            if bk():
+                PT.append(pl(s, fl, 0))
+            PT.append(bp)                                                                                # the breastplate over the fauld
+            if B:
                 for y in range(14, 20): s.p(13, y, M[3]); s.p(12, y, M[0] if y < 17 else M[1])               # the backplate's spine groove
             else:
-                for y in range(13, 20): s.p(14, y, M[0] if y < 16 else M[1])                                 # the ridge down the middle
-                s.p(11, 14, M[0]); s.p(12, 14, M[0])                                                       # the light on its swell
+                for y in range(13, 20): s.p(13, y, M0[0] if y < 16 else M[0]); s.p(14, y, M[2])             # the keel: lit on the left, its shade on the right
+                for (x, y) in ((11, 14), (12, 14), (11, 15)): s.p(x, y, M0[0])                             # the light on its swell
+                for x in range(11, 17): s.p(x, 20, M[3])                                                   # the breastplate's lower edge turned under
             if r in ('epi', 'leg', 'anc'):
                 for (x, y) in bp:
                     if (x, y - 1) not in bp or (x - 1, y) not in bp or (x + 1, y) not in bp: s.p(x, y, T[1])
             if pal:                                                                                      # a short tabard from the waist, his sun on the breast
-                tb = polyp([(11.4, 21), (15.6, 21), (16, 28.6), (11, 28.6)]); band(s, tb, C, 0); hem(s, tb, A[0])
-                if not bk(): emblem(s, 'sun', A, 13, 16)
-            line(s, 10, 21, 17, 23, ramp4('#6a3a24')[1] if not bk() else ramp4('#6a3a24')[2])               # the sword belt slung on the hip
+                tb = polyp([(11.4, 22), (15.6, 22), (16, 28.6), (11, 28.6)]); band(s, tb, C, 0); hem(s, tb, A[0]); PT.append(set(tb))
+                if not B: emblem(s, 'sun', ramp4('#f2c24a') if r in ('unc', 'leg', 'anc') else A, 12, 16)
+            belt(s, L, 21, T)
         shoes(s, LEATH['unc'])
-        if typ == 'plate': plate_arm(s, NEAR, M, kn)
-        elif typ == 'scale': mail(s, sleeve(s, 'near', M[1:], 'wrist'), M, kn); scales(s, seg(*NEAR[0], 1.3), M, kn)
-        else: mail(s, sleeve(s, 'near', M[1:], 'wrist'), M, kn)
-        if typ == 'plate': band(s, [(x, y) for y in (11, 12) for x in range(11, 17)], P5(M))   # the gorget
+        if typ == 'plate': PT.append(pl(s, seg(*NEAR[0], 1.3), kn)); PT.append(pl(s, seg(*NEAR[1], 1.25), kn)); PT.append(band(s, ell(NEAR[0][2], NEAR[0][3], 1.35, 1.15), M[:4], kn))
+        else:
+            mail(s, sleeve(s, 'near', M[1:], 'wrist'), M, kn); PT.append(set(seg(*NEAR[0], 1.35)) | set(seg(*NEAR[1], 1.2)))
+            if typ == 'scale': PT.append(scales(s, seg(*NEAR[0], 1.3), M, kn))
+        if typ in ('plate', 'brig'): pauldron(s, 'far', M, kf, PT); pauldron(s, 'near', M, kn, PT)
+        if typ == 'plate': PT.append(band(s, [(x, y) for y in (11, 12) for x in range(11, 17)], M[:4]))   # the gorget
         else:
             for x in range(11, 17): s.p(x, 12, M[2] if x > 13 else M[1])                                   # the mail's collar
-        if bk() and typ != 'plate':
+        if B and typ != 'plate':
             for x in range(12, 16): s.p(x, 11, M[1] if x < 14 else M[2])
+        seams(s, PT)
     # ------------------------------------------------------------------ light: the ranger, the rogue, the bard, the berserker
     def jerkin_of(cls, typ, r):
-        if typ == 'hide': return HIDE[r]
-        if typ in ('padded', 'gambeson'): return ramp4(hexmix(OUT[cls][r], '#e8dcc0', .5 if typ == 'gambeson' else .3))
+        if typ == 'hide': H_ = HIDE[r]; return [hexmix(H_[0], H_[1], .5), H_[1], H_[2], H_[3]]                # (iq-m5-345) a step deeper: the hide's grain reads, not a pale slab
+        if typ in ('padded', 'gambeson'): return ramp4(hexmix(OUT[cls][r], '#e8dcc0', .26 if typ == 'gambeson' else .14))                     # (iq-m5-345) the calling's colour kept under the quilting
+
         if cls == 'bard': return O('bard', r)
         if cls == 'rogue' and r in ('unc', 'rar'): return DLEATH
         return LEATH[r]
@@ -290,7 +330,7 @@ def _A242():
     # ------------------------------------------------------------------ casters: the mage, the warlock, the cleric
     def caster(s, cls, typ, r):
         C = O(cls, r); T = TRIM[r]; B = bk(); kf, kn = kfkn()
-        AL = ramp4('#ece6d6')
+        AL = ramp4('#dccdaa')                                                                         # (iq-m5-345) the cleric's cream, shaded in tan, as the reference
         R = {'mage': C, 'warlock': BLKROBE, 'cleric': AL}[cls]                                            # the robe
         V = {'mage': ramp4(hexmix(OUT['mage'][r], '#1c1428', .3)), 'warlock': C, 'cleric': C}[cls]         # the over-garment
         L2 = ramp4(hexmix(OUT[cls][r], '#f0e0c0', .5))
@@ -380,9 +420,9 @@ def _A242():
             for x in range(10, 17): s.p(x, 6, iron[1] if x < 14 else iron[2])
             s.p(13, 3, iron[0]); s.p(13, 4, iron[1]); s.p(13, 5, iron[2])
     def helm(cls, typ, r, b3):
-        M = STEEL[r]; T = TRIM[r]; s = new(); C = O(cls, r); B = bk()
+        M = deep(STEEL[r]); T = TRIM[r]; s = new(); C = O(cls, r); B = bk()
         if cls in HEAVY:
-            pal = cls == 'paladin'; Mp = STEEL['epi'] if pal and r in ('leg', 'anc') else M
+            pal = cls == 'paladin'; Mp = deep(STEEL["epi"]) if pal and r in ("leg", "anc") else M                   # the body's deeper steel (iq-m5-345)
             pl = ramp4(O(cls, r)[1]) if not pal else ['#ffffff', '#f4ecd0', '#cbb68c', '#94805a']
             if typ == 'coif': coif(s, Mp, T); cov = 'coif'
             elif typ == 'kettle': coif(s, Mp, T); H['kettle'](s, Mp, T); cov = 'coif'
@@ -419,7 +459,7 @@ def _A242():
                 if cls == 'bard': H['beret'](s, FURR, T, None, b3); cov = 'cap'                              # a fur hat
                 else: H['pelt'](s, FURD if cls != 'rogue' else ramp4('#4a4248') if r != 'leg' else FURR, b3); cov = 'cap'
         else:
-            AL = ramp4('#ece6d6')
+            AL = ramp4('#dccdaa')                                                                         # (iq-m5-345) the cleric's cream, shaded in tan, as the reference
             if typ == 'hood':
                 R = {'mage': C, 'warlock': BLKROBE, 'cleric': AL}[cls]; H['hood'](s, R, T, peak=cls != 'cleric', deep=b3 and cls == 'warlock'); cov = 'cap'
                 if b3 and cls != 'warlock': H['circlet'](s, T, GEM[r]) if not B else None
@@ -440,7 +480,7 @@ def _A242():
     def crown_of_ruin(cls, r):
         s = new(); M = STEEL['anc'] if r == 'anc' else ['#a8a4b0', '#6e6a78', '#4a4654', '#302c3a', '#1e1a26']; E = ('#ffb0a0', '#ff3a3a') if r == 'anc' else ('#ffd0a0', '#ff6a2a')
         cov = 'open'
-        if cls in HEAVY: coif(s, STEEL[r], TRIM[r]); cov = 'coif'
+        if cls in HEAVY: coif(s, deep(STEEL[r]), TRIM[r]); cov = 'coif'
         for x in range(10, 17): s.p(x, 6, M[1] if x < 14 else M[2])
         for x in range(10, 17): s.p(x, 7, M[3])
         for (x, h) in ((10, 2), (12, 3), (14, 1), (16, 2)):                                               # its broken tines, one snapped short
@@ -454,7 +494,7 @@ def _A242():
         if not bk(): COVER[name] = cov
     # ------------------------------------------------------------------ gloves and boots by their own type
     def gloves(typ, r, b):
-        s = new(); M = STEEL[r]; T = TRIM[r]; L = LEATH[r]; Cl = ramp4(CLOTH[r]); J = ramp4(hexmix(CLOTH[r], '#e8dcc0', .45))
+        s = new(); M = deep(STEEL[r]); T = TRIM[r]; L = LEATH[r]; Cl = ramp4(CLOTH[r]); J = ramp4(hexmix(CLOTH[r], '#e8dcc0', .45))
         for side in ('far', 'near'):
             segs = FAR if side == 'far' else NEAR; hx, hy = (8.7, 22.6) if side == 'far' else (20.8, 21); k = 1 if side == 'far' else 0
             x1, y1 = segs[1][2], segs[1][3]; xm, ym = (segs[1][0] + x1)/2, (segs[1][1] + y1)/2; hand = ell(hx, hy, 1.3, 1.15); cuff = seg(xm, ym, x1, y1, 1.15)
@@ -514,7 +554,7 @@ def _A242():
         reg82('hgl_u_gauntlets_%s' % r, s)
     BOOT_TOP = {'mail': 28.8, 'scale': 28.6, 'brig': 29.4, 'plate': 28.6, 'leather': 30.4, 'studded': 29.6, 'padded': 31, 'gambeson': 30.2, 'hide': 29.2, 'robes': 33, 'vest': 33, 'mantled': 31.6}
     def boots(typ, r, b):
-        s = new(); M = STEEL[r]; T = TRIM[r]; L = LEATH[r]; Cl = ramp4(CLOTH[r]); B = bk()
+        s = new(); M = deep(STEEL[r]); T = TRIM[r]; L = LEATH[r]; Cl = ramp4(CLOTH[r]); B = bk()
         top = BOOT_TOP[typ] - (.8 if b == 3 and typ not in ('robes', 'vest') else 0)
         for (Lg, k, fx) in ((LEGF, 1, (9, 13)), (LEGN, 0, (14, 18))):
             ax, ay = Lg[1][2], Lg[1][3]; shaft = seg(ax, top, ax, ay, 1.2)
@@ -601,4 +641,19 @@ def _A242():
     try: draw_all()
     finally: _BK[0] = False
     _H82_META['armour'] = {'pool': POOL, 'helms': HELMS}
+    # (iq-m5-345) the plain look (a common piece, or none worn) drawn as the typed one it stood for, so it is no pale block:
+    # the heavy callings' and the cleric's bodies as their base type, their helms as the typed helm with the same hair cover
+    CV = _H82_META['cover']
+    for cls in ('knight', 'paladin', 'cleric'):
+        for r in RARS:
+            for sfx in ('', '_bk'):
+                if 'hb_%s_%s_%s%s' % (cls, BASE_OF[KIND[cls]], r, sfx) in SPR: SPR['hb_%s_%s%s' % (cls, r, sfx)] = SPR['hb_%s_%s_%s%s' % (cls, BASE_OF[KIND[cls]], r, sfx)]
+            for b3 in ('', '_3'):
+                cov = CV.get('hh_%s_%s%s' % (cls, r, b3))
+                if not cov: continue
+                t = {'cap': 'nasal', 'full': 'great', 'coif': 'coif'}.get(cov) if cls in HEAVY else {'open': 'circlet', 'cap': 'hood'}.get(cov)
+                src = 'hh_%s_%s_%s%s' % (cls, t, r, '' if t == 'nasal' else b3)
+                if not t or src not in SPR or CV.get(src) != cov: continue
+                for sfx in ('', '_bk'):
+                    if src + sfx in SPR: SPR['hh_%s_%s%s%s' % (cls, r, b3, sfx)] = SPR[src + sfx]
 _A242()

@@ -782,3 +782,7 @@ open('/home/claude/ironquill/src/gfx/atlas-meta.js', 'w').write('export const ME
 sheet = atlas.resize((atlas.width * 4, atlas.height * 4), Image.NEAREST)
 bg = Image.new('RGBA', sheet.size, (60, 46, 38, 255)); bg.alpha_composite(sheet); bg.save('/home/claude/ironquill/tools/art/sheet_x4.png')
 print(len(names), atlas.size)
+# After this script, a full rebuild must run two standalone scripts on the repo, in this order, each once:
+#   python3 tools/art/armoury353.py <repo>   (the Armoury's sets, uniques, named pieces and bases, iq-m5-353)
+#   python3 tools/art/relight345.py <repo>   (flat equipment faces relit, iq-m5-345; a second run would light twice)
+# The committed atlas was combined by its META (each branch's new or redrawn sprites laid in free space, nothing moved).
