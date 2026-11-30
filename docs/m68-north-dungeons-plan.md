@@ -5,7 +5,16 @@ user's direction of 29 Nov: northern dungeons more majestic by grade (wider hall
 set pieces), the grand ones larger again, and big monsters with true bodies of more than one cell.
 
 The design numbered the north's builds M6.7 (land), M6.8 (great places), M6.9 (villages), M6.10 (dungeons I), M6.11
-(dungeons II). M6.7 as built (iq-m5-352) already holds the land and all 26 places, so the dungeons take M6.8 to M6.11 here.
+(dungeons II). M6.7 to M6.9 are built and live (iq-m5-343). This branch is the design's **M6.10 and M6.11** (the main
+session's word of 30 Nov). The steps below were first written as "M6.8 to M6.11"; they are renamed to the design's numbers:
+the old "M6.8" is **M6.10a**, the rest follows.
+
+**Widened by the user, 30 Nov** (through the main session): about 110 lasting northern dungeons, not 58 (the design's 58 kept,
+about 52 more so no stretch of the north is bare, weighted late: IV 18, V 20, VI 20, VII 20, VIII 22, and the mythic ones),
+northern short-lived dungeons as the south has; three specials (the Wound in the Shatter, a tidal dungeon on the Skerry
+Coast, the aurora vault in the Hoarfast); and "even more unique ones that the south does not have": at least ten
+one-of-a-kind northern dungeons, each with a mechanic or form the south has none of, its own look, monsters, master, talk
+and a reason in the north's lore.
 
 ## What exists (read from the code, 30 Nov)
 - 26 northern places, their roads and trails (`sim/world.js NORTH7_*`), opened from rank C (`sim/northways.js northOpen`).
@@ -61,6 +70,60 @@ CG3 and CG4 are scheduled by their designs with M6.8 to M6.11. Decision (by reco
 built after the dungeons are whole, as their own steps M6.11b and M6.11c, so no dungeon step waits on them; what is left is
 said in each report.
 
+## The steps as now built (the design's numbers)
+- **M6.10a** (done, as "M6.8"): bodies, the 8 settings and the 4 epic ones opened, the 7 families and their art, majesty,
+  the design's 58 sites in the data, talk, the handbook, dressing, the checks.
+- **M6.10b**: about 52 more lasting dungeons (`sim/northdungeons2.js`, appended after the 58 so nothing moves), spread by a
+  coverage pass so every northern place has a dungeon within a day's walk at most grades; northern short-lived dungeons
+  (`sim/changes.js openSite` with the north's kinds and families, only once the north is open). Talk, tips, checks.
+- **M6.11a**: the rough band per grade VII to X in the north, Karrowdeep's and the mythic gates seen in play, the pace guard.
+- **M6.11b**: the three specials (below), each its own module, its sim and view, talk, a check.
+- **M6.11c**: the northern uniques (below), each its own mechanic in a module of its own, talk, a check.
+- **M6.11d/e**: G19 to G22 and CG3/CG4 after the dungeons (as decided before).
+
+## The three specials (M6.11b)
+- **The Wound in the Shatter** (Grade VIII, grand, mythic floors below): the largest dungeon in the game. A crater sinking
+  floor on floor; a run there takes several in-game days, the Company camping inside (the long-dungeon camp,
+  `sim/dungeoncamp.js`) on ledges between floors; three ways in (the Rim Stair, the Glass Chute, the Miners' Drift), each
+  starting on a different floor; other guilds' parties working it at the same time (`sim/others.js`, met inside, racing or
+  teaming by temperament) far more often than anywhere; the floor reached kept as the guild's record (`g.realm.wound.deepest`),
+  a Hall of Fame line for reaching the bottom, where its own master waits (the Shardheart's elder, the Star Below, a great form
+  of its own). The floors' look sinks from glassed basalt to raw star-glass to the star's cold heart.
+- **The Tide Halls of the Skerry Coast** (Grade VI): entered only at low tide (the tide by the clock, two a day, said on its
+  card and by the Steward, who waits for it); during the run the sea comes back on its own clock: the lowest rooms fill (a
+  flooded cell is slow, then impassable), the party presses on, holds high ground or turns back; the layout shifts with the
+  tide (passages under water at high tide, open at low). Finfolk and seals; the Finwife's daughter its master.
+- **The Aurora Vault in the Hoarfast** (Grade VII): appears only on a winter night (Frostmoot to Candlemark) when the lights
+  are up (seeded by the night), gone at dawn: a contract must finish by dawn or the party is put out on the snow with what it
+  carries (a fall back without the loss). Inside, the light moves (sight wavers with the aurora's pulse), the Aurora Host
+  and the Gaunt; a rare find: a piece of the lights (an aurora-touched item or a relic from the dealers' share).
+
+## The northern uniques (M6.11c, at least ten; the south has none of these)
+1. **The Creeping Glacier** (Fells, VI): its halls are cut in a moving glacier: the layout is seeded by the visit's month,
+   so it is never the same twice; ice walls groan and a passage can close behind the party (a way shut, another opens).
+2. **The Icebound Merrow** (Hoarfast, VII): a sunk ship frozen in pack ice, its decks tilted: a floor on a slant (walking
+   uphill slower), holds full of frozen cargo, Finfolk and the drowned crew.
+3. **The Stone Giant's Hollow** (Shatter, VIII): a dungeon inside a petrified giant lying in the snow: the rooms are its
+   chest, skull and hand; its heart still beats (a pulse every so often shakes the floor, staggering whoever stands).
+4. **The Deepbreak** (Hoarfast mines, VII): a mine that breaks into an older dwarf-hold mid-run: past a set floor the walls,
+   foes and look change to the Mattock Kings' (karrow) and the lightless come up out of the dark.
+5. **The Frozen Stair to the Sky-ruin** (Fells, VIII): a stair cut in ice up a peak to a ruin in the clouds; the wind
+   pushes the party across open terraces (the Stormwings' gust as a hazard of the place, not a foe), the floors rising.
+6. **The Lightwell Cave** (Rimefields, VI): lit only by the aurora through its ice ceiling: no torch is needed when the lights
+   are up, and the dark is total when they are not (sight by the sky, read from the realm's clock).
+7. **The Steam Hollow** (Deepweald hot springs, V): steam limits sight to a few cells; the warm rooms are rests (mending and
+   stress let out as a camp's breather), the cold ones bite (the Gaunt).
+8. **The Cathedral of the Drowned** (Skerry Coast, VIII): an ice cathedral where the sea's dead were laid: a choir of the
+   drowned that sings (while it sings the foes are emboldened; silencing the singers first is the plan's job).
+9. **The Whalebone Isle** (Skerry Coast, VII): the Finfolk's burial isle, reached by boat; ribs for walls, a skull for a
+   gate; the dead rise as the tide turns (more foes each quarter hour inside).
+10. **The Echoing Deep** (Shatter, VI): every sound carries: a fight is heard rooms away and draws the next room's foes
+    (the notice reach doubled); a careful party (the Charter) goes slower and quieter.
+11. **The Frozen Battlefield** (Rimefields, VII): an old war frozen in place: the dead of both sides in the ice thaw where
+    fires are lit (a brazier lit by the party opens a way and wakes the dead round it).
+12. **The Moonhollow Den** (Deepweald, VI): the Moonborn's den: by the moon's phase (the realm's calendar) its wolves are
+   men or beasts, and at the full the master turns at the start of the fight.
+
 ## Decisions (by recommendation, no compromise on detail)
 - D1. The design's step numbers are kept for the dungeons as above (M6.8 foundations, M6.9 IV to VI, M6.10 VII to VIII, M6.11
   mythic); the plan says so in every report.
@@ -88,4 +151,5 @@ said in each report.
 
 ## Progress (kept current)
 - [x] M6.8 1 bodies   - [x] 2 settings   - [x] 3 families   - [x] 4 art (first pass)   - [x] 5 majesty   - [x] talk, tips, handbook, dressing
-- [ ] M6.9   - [ ] M6.10   - [ ] M6.11
+- [x] M6.10a (the old "M6.8"); walls and map-picture sheets in docs/shots/m68/
+- [ ] M6.10b more lasting and short-lived   - [ ] M6.11a band and gates   - [ ] M6.11b specials   - [ ] M6.11c uniques   - [ ] M6.11d/e Armoury, collections
