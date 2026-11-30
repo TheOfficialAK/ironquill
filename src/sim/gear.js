@@ -16,6 +16,9 @@
    The sim stays deterministic: nothing here rolls dice; every change is a player's act or the Steward's rule. */
 import { SLOTS, canUse, score, slotFor } from './items.js';
 import { awayNames } from './company.js';
+import { addGems } from './forge.js';
+import { packGems } from './pack.js';
+import { moveGems } from './gemkeep.js';      // gems never lost (iq-m5-353)
 
 export const FIT_MODES = ['all', 'empty', 'none'];
 export const FIT_WORD = {all: 'FITS UPGRADES', empty: 'EMPTY SLOTS ONLY', none: 'LEAVES IT TO YOU'};
@@ -68,6 +71,8 @@ const giveUid = (g, it) => { if (it && !it.uid) it.uid = 'i' + (g.nextItem++); r
 export const PACK_GEAR = 24;
 const packFull = (g, s) => s === 'company' && storeOf(g, s).filter(it => it.kind !== 'curio').length >= PACK_GEAR;
 const coSpot = g => { const T = T_(g); return !T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.phase === 'delve' ? T.door || T.site : (T.dest || T.site || T.from || 'hall'); };
+/* gems that had no socket in the new piece: the pouch at the hall, the pack with the Company (iq-m5-353) */
+function gemsAside(g, s, left, from){ if (!left.length) return; if (s === 'company') packGems(g, left, `taken out of ${from.name}`); else addGems(g, left); }
 /* into the store here: the pack stamps where a piece was got, as sim/pack.js stow does */
 function into(g, s, it){ delete it.pinned; giveUid(g, it); if (s === 'company' && !it.got) it.got = {at: g.clock || 0, where: coSpot(g), how: 'worn'}; storeOf(g, s).push(it); }
 /* the gear log the continuity engine reads: who handed what to whom, where (kept short) */
@@ -85,7 +90,7 @@ export function wearPiece(g, n, sl, piece){
     if (ch.swap && old){ o.gear[ch.slot] = old; old.pinned = true; giveUid(g, old); logMove(g, old, n, ch.from, s); old.keepFor && delete old.keepFor; } else delete o.gear[ch.slot];
     giveUid(g, it); logMove(g, it, ch.from, n, s); }
   h.gear[sl] = fresh(it); it.pinned = true; delete it.keepFor;
-  if (old && !(ch.swap && ch.from !== 'stash' && ch.from !== 'pack')) into(g, s, old);
+  if (old && !(ch.swap && ch.from !== 'stash' && ch.from !== 'pack')){ gemsAside(g, s, moveGems(old, h.gear[sl]), old); into(g, s, old); }      /* its gems into the new piece, the rest kept (iq-m5-353) */
   return 'ok';
 }
 /* take a worn piece off: into the stash at the hall, the pack with the Company */
@@ -106,7 +111,7 @@ export function givePiece(g, n, sl, to, swap){
   if (swap && !t.swap) return 'fit'; if (!swap && back && packFull(g, s)) return 'full';
   o.gear[t.slot] = fresh(it); it.pinned = true; giveUid(g, it); logMove(g, it, n, to, s);
   if (swap){ h.gear[sl] = fresh(back); back.pinned = true; giveUid(g, back); logMove(g, back, to, n, s); }
-  else { delete h.gear[sl]; if (back) into(g, s, back); }
+  else { delete h.gear[sl]; if (back){ gemsAside(g, s, moveGems(back, o.gear[t.slot]), back); into(g, s, back); } }
   return 'ok';
 }
 /* KEEP FOR: mark a loose piece (stash or pack) for a hero, or clear the mark (name null) */

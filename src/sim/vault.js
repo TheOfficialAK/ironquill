@@ -5,6 +5,7 @@
    Greedy ones may skim, and it shows in the ledger). Raider and nemesis rivals in the guild's power band scout the hall,
    then raid it a day later; the raid plays out on the hall map with the combat engine (run.js newRaid). A failed defence
    follows the plan's loss rules. Everything here is seeded from the hall clock, so it replays exactly. */
+import { gemSpent } from './gemkeep.js';      // gems truly gone by design, the policing's count (iq-m5-353)
 import { whole } from './numfmt.js';
 import { KINDS as BEAST_KINDS } from './beastdata.js';      // a great mount's tier (CG1)
 import { bossSpec } from './monsters.js';
@@ -412,7 +413,7 @@ export function settleRaid(g){
     // the plan: 15-35% of the gold above the reserve and 2-5 unlocked items, best first; a trophy; some renown
     const k = Math.min(1, res.share * 1.5), pct = .15 + .2*k, nItems = 2 + Math.round(3*k);
     out.gold = Math.round(exposedGold(g) * pct); spend(g, out.gold, 'other');
-    const take = exposedItems(g).slice(0, nItems), ids = new Set(take.map(it => it.uid)); g.stash = g.stash.filter(it => !ids.has(it.uid)); out.items = take.map(it => it.name);
+    const take = exposedItems(g).slice(0, nItems), ids = new Set(take.map(it => it.uid)); g.stash = g.stash.filter(it => !ids.has(it.uid)); out.items = take.map(it => it.name); gemSpent(take.reduce((a, it) => a + (it.sockets || []).filter(Boolean).length, 0), 'stolen');
     if (g.trophies.length){ out.trophy = g.trophies.splice(g.trophies.length - 1 - r.int(0, Math.min(2, g.trophies.length - 1)), 1)[0]; }
     // some renown: 3% of it, but never more than about a week's worth of wins at the guild's grade (iq-m5-060: late in the
     // road 3% of the whole was two months' progress, and one lost raid could put rank S off by a season)

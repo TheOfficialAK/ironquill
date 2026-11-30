@@ -893,6 +893,7 @@ function frameBody(now){
     if (run && run.d){ const LK = floorLook(run, run.d); if (LK){ const st = run.site && siteById(run.site), sk = LK.open ? skyAt(null, st ? [st.x, st.y, regionAt(st.x, st.y)] : null) : null; run.ambient = LK.open ? daylight(hourF(), sk).replace(/\d+/g, v => Math.round(+v*.74)) : LK.air || undefined; run.sky = sk || undefined; } }      // a dungeon's own air, or the day (a little under the open day's, so a fight's flashes never wash it out) and the sky over a ruin (view/settinglook.js, iq-m5-067; view only)
     if (run) run.squireOf = n => { const h = guild.heroes && guild.heroes[n]; return h && h.squire; };      /* squires in the dungeon (iq-m5-298, view only) */
     view.lookDown = !!drag && !hud.modal && drag.moved > 6;      /* a finger looking round holds the view where it put it (iq-m5-338c) */
+    view.wing = run && run.allies && hud.watchWing != null && run.allies.some(A => A.id === hud.watchWing) ? hud.watchWing : null;      /* a party beside the Company followed (iq-m5-353, GR_HOOKS.watchWing) */
     view.draw(wg, run, alpha, vt);
     view.avoid = mode === 'run' && !hud.modal ? hud.reserve || hud.runBoxes || null : null; view.drawLabels(ug, k, ui.width);      // (speech keeps clear of the dungeon's cards, map and party panel, iq-m5-203)
   }

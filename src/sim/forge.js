@@ -23,6 +23,8 @@ import { spend, period } from './ledger.js';
 import { hhFx } from './household.js';
 import { gearOrder } from './gearfirst.js';      // who the forge serves first (iq-m5-324b)
 
+import { moveGems, gemSpent } from './gemkeep.js';
+import { DOWN, EMBER_GEM, isEmber, emberSeat, emberWhy, lineWhy, emberText, BRANN, linedOf, emberHeld as emberHeldNow } from './phoenixdown.js';      // the phoenix's down (iq-m5-353)      // gems never lost (iq-m5-353)
 /* ---------------------------------------------------------------- gems */
 export const GEM_TIER = ['Chipped', 'Flawed', 'Perfect'];
 export const GEMS = {
@@ -32,12 +34,13 @@ export const GEMS = {
   topaz:    {name: 'topaz', st: 'crit', v: [.012, .025, .04], col: '#f0c040'},
   onyx:     {name: 'onyx', st: 'vs', v: [.05, .10, .16], col: '#9a8ab0'}           // damage against one monster family
 };
+Object.defineProperty(GEMS, 'phoenix', {value: EMBER_GEM, enumerable: false});      /* the Phoenix Ember (iq-m5-353): never rolled, bought or fused (not enumerable), Brann's weapon only */
 const FAMN = {undead: 'the undead', cultist: 'cultists', beast: 'grave beasts'};
 const FAMS = {undead: 'undead', cultist: 'cultists', beast: 'beasts'};
-export const gemName = q => `${GEM_TIER[q.t]} ${GEMS[q.k].name}${q.k === 'onyx' ? ` · ${FAMS[q.fam] || 'beasts'}` : ''}`;
-export const gemShort = q => `+${Math.round(GEMS[q.k].v[q.t]*1000)/10}% ${q.k === 'onyx' ? 'vs ' + (FAMS[q.fam] || 'beasts') : {dmg: 'damage', armour: 'armour', hp: 'health', crit: 'crit'}[GEMS[q.k].st]}`;
+export const gemName = q => isEmber(q) ? 'The Phoenix Ember' : `${GEM_TIER[q.t]} ${GEMS[q.k].name}${q.k === 'onyx' ? ` · ${FAMS[q.fam] || 'beasts'}` : ''}`;
+export const gemShort = q => isEmber(q) ? `${Math.round(DOWN.sear*100)}% burn, the Rising · Brann only` : `+${Math.round(GEMS[q.k].v[q.t]*1000)/10}% ${q.k === 'onyx' ? 'vs ' + (FAMS[q.fam] || 'beasts') : {dmg: 'damage', armour: 'armour', hp: 'health', crit: 'crit'}[GEMS[q.k].st]}`;
 export const gemStat = q => q.k === 'onyx' ? 'vs_' + q.fam : GEMS[q.k].st;
-export const gemText = q => q.k === 'onyx' ? `+${Math.round(GEMS.onyx.v[q.t]*100)}% damage to ${FAMN[q.fam]}` : STATS[GEMS[q.k].st][2](GEMS[q.k].v[q.t]);
+export const gemText = q => isEmber(q) ? emberText() : q.k === 'onyx' ? `+${Math.round(GEMS.onyx.v[q.t]*100)}% damage to ${FAMN[q.fam]}` : STATS[GEMS[q.k].st][2](GEMS[q.k].v[q.t]);
 /* which gem a class wants in its gear */
 const GEM_WANT = {knight: ['sapphire', 'emerald', 'ruby', 'onyx', 'topaz'], ranger: ['ruby', 'topaz', 'onyx', 'emerald', 'sapphire'], mage: ['ruby', 'topaz', 'onyx', 'emerald', 'sapphire'], cleric: ['emerald', 'sapphire', 'onyx', 'ruby', 'topaz']};
 /* a gem dropped in a contract of this grade (Grade III and up) */
@@ -92,7 +95,9 @@ export const RECIPES = {
   reforge: {name: 'Reforge', tier: 2, hours: 3, what: 'Rerolls one affix: the one its wearer wants least, unless you choose another.'},
   socket:  {name: 'Socket', tier: 2, hours: 4, what: 'Cuts a gem slot: rare and epic pieces take one, legendary and ancestral two.'},
   forge:   {name: 'Forge a piece', tier: 3, hours: 8, what: 'A new piece for a chosen slot and hero, at the guild\'s level: rare or better.'},
-  imprint: {name: 'Imprint', tier: 3, hours: 24, what: 'Sets a power from the Armourer\'s Roll on an epic piece, making it legendary: a day\'s work.'}
+  imprint: {name: 'Imprint', tier: 3, hours: 24, what: 'Sets a power from the Armourer\'s Roll on an epic piece, making it legendary: a day\'s work.'},
+  line:    {name: 'Ash-feather lining', tier: 2, hours: 4, what: `Phoenix down sewn into a chest piece: ${Math.round(DOWN.ward*100)}% less harm from fire. One a hero.`},
+  ember:   {name: 'The Phoenix Ember', tier: 3, hours: 12, what: 'A gem of living fire from phoenix down, for Brann\'s weapon alone.'}
 };
 export const maxTempers = (g, it) => 3 + (forSlot(g, it.slot) ? 1 : 0);
 export const maxSockets = (g, it) => ({com: 0, unc: 0, rar: 1, epi: 1, leg: 2, anc: 2})[it.rar] + (has(g, 'gemcutter') && it.rar !== 'com' && it.rar !== 'unc' ? 1 : 0);
@@ -100,6 +105,8 @@ export const maxSockets = (g, it) => ({com: 0, unc: 0, rar: 1, epi: 1, leg: 2, a
 export function costOf(g, kind, it){
   if (kind === 'fuse') return {gold: Math.max(5, Math.round(40 * ps(g) * (1 + (it ? it.t : 0)))), mats: {dust: 1}};
   if (kind === 'forge') return {gold: Math.max(80, Math.round(6000 * ps(g))), mats: {scrap: 12, dust: 8, essence: 3, ember: 1}};
+  if (kind === 'ember') return {gold: Math.max(200, Math.round(4000 * ps(g))), mats: {down: DOWN.ember, ember: 2}};      /* (iq-m5-353) */
+  if (kind === 'line') return {gold: Math.max(40, Math.round((it ? it.power : 100) * .6)), mats: {down: DOWN.line}};
   const f = it.power * RF[it.rar], high = it.rar === 'leg' || it.rar === 'anc', fine = high || it.rar === 'epi';
   if (kind === 'temper') return {gold: Math.round(1.5*f), mats: Object.assign({scrap: 4}, it.rar !== 'com' && it.rar !== 'unc' ? {dust: 1} : {}, high ? {essence: 1} : {})};
   if (kind === 'reforge') return {gold: Math.round(2*f), mats: Object.assign({dust: 3}, fine ? {essence: 1} : {})};
@@ -133,6 +140,7 @@ export function whyNot(g, kind, it, who, opts){
   if (kind === 'reforge' && opts && opts.ai != null && !reforgeable(it).includes(opts.ai)) return 'A greater affix is never rerolled';
   if (kind === 'socket' && (it.sockets || []).length >= maxSockets(g, it)) return maxSockets(g, it) ? 'No room for another socket' : 'Only rare pieces and better take sockets';
   if (kind === 'imprint'){ const why = imprintWhy(g, it, opts && opts.pid); if (why) return why; }
+  if (kind === 'line'){ const why = lineWhy(g, it, who); if (why) return why; if ((g.materials.down || 0) < DOWN.line) return `Needs ${DOWN.line} phoenix down`; }
   if (!canPay(g, costOf(g, kind, it))) return 'Not enough gold or materials';
   return null;
 }
@@ -143,7 +151,8 @@ export function order(g, kind, it, opts){
   const who = opts && opts.who, why = kind === 'forge' || kind === 'fuse' ? whyNotNew(g, kind, opts) : whyNot(g, kind, it, who, opts); if (why) return why;
   const F = fixForge(g), c = costOf(g, kind, kind === 'fuse' ? opts.gem : it); pay(g, c);
   const job = {kind, left: RECIPES[kind].hours * DAY/24, total: RECIPES[kind].hours * DAY/24, by: opts && opts.by || 'you'};
-  if (kind === 'fuse'){ const need = has(g, 'gemcutter') ? 2 : 3, take = sameGems(g, opts.gem).slice(0, need); for (const q of take) g.gems.splice(g.gems.indexOf(q), 1); job.gem = {k: opts.gem.k, t: opts.gem.t + 1, fam: opts.gem.fam}; job.name = gemName(job.gem); }
+  if (kind === 'fuse'){ const need = has(g, 'gemcutter') ? 2 : 3, take = sameGems(g, opts.gem).slice(0, need); for (const q of take) g.gems.splice(g.gems.indexOf(q), 1); gemSpent(take.length - 1, 'fused'); job.gem = {k: opts.gem.k, t: opts.gem.t + 1, fam: opts.gem.fam}; job.name = gemName(job.gem); }
+  else if (kind === 'ember') job.name = 'the Phoenix Ember, for Brann';
   else if (kind === 'forge'){ job.slot = opts.slot; job.cls = opts.cls; job.name = `a new ${opts.slot === 'ring2' ? 'ring' : opts.slot} for a ${opts.cls}`; }
   else { job.fid = mark(g, it); job.name = it.name; if (kind === 'reforge' && opts && opts.ai != null){ job.ai = opts.ai; job.ast = it.affixes[opts.ai].st; }      /* the player's own pick of the affix (CHOOSE AFFIX), else the Steward's at the end */
     if (kind === 'imprint'){ job.pid = opts.pid; job.name = `${POWERS[opts.pid][0]} on ${it.name}`; } }
@@ -179,24 +188,26 @@ export function forgeSpendLine(g){ const F = fixForge(g), day = dayNo(g), L = (F
 export function whyNotNew(g, kind, opts){
   const F = fixForge(g), t = tierOf(g); if (t < RECIPES[kind].tier) return t ? `Needs a tier ${RECIPES[kind].tier} forge` : 'Build the forge first';
   if (F.queue.length >= 6) return 'The queue is full';
-  if (kind === 'fuse'){ if (!opts.gem || opts.gem.t >= 2) return 'Perfect gems are as fine as gems get'; if (sameGems(g, opts.gem).length < (has(g, 'gemcutter') ? 2 : 3)) return `Needs ${has(g, 'gemcutter') ? 2 : 3} of them`; }
+  if (kind === 'ember'){ const why = emberWhy(g); if (why) return why; if ((g.materials.down || 0) < DOWN.ember) return `Needs ${DOWN.ember} phoenix down`; }
+  if (kind === 'fuse'){ if (!opts.gem || isEmber(opts.gem) || opts.gem.t >= 2) return isEmber(opts.gem) ? 'The Ember cannot be fused' : 'Perfect gems are as fine as gems get'; if (sameGems(g, opts.gem).length < (has(g, 'gemcutter') ? 2 : 3)) return `Needs ${has(g, 'gemcutter') ? 2 : 3} of them`; }
   if (!canPay(g, costOf(g, kind, kind === 'fuse' ? opts.gem : null))) return 'Not enough gold or materials';
   return null;
 }
 export const sameGems = (g, q) => fixForge(g) && g.gems.filter(z => z.k === q.k && z.t === q.t && (q.k !== 'onyx' || z.fam === q.fam));
 
 /* set a gem in a free socket, or take one out (back to the pouch): instant, no smith needed */
-export function setGem(g, it, gem){ const i = (it.sockets || []).indexOf(null); if (i < 0) return 'No free socket'; const j = g.gems.indexOf(gem); if (j < 0) return 'Gone';
+export function setGem(g, it, gem){ const i = (it.sockets || []).indexOf(null); if (i < 0) return 'No free socket'; if (isEmber(gem) && !emberSeat(g, it)) return 'Only Brann\'s weapon takes the Phoenix Ember'; const j = g.gems.indexOf(gem); if (j < 0) return 'Gone';
   g.gems.splice(j, 1); it.sockets[i] = gem; return null; }
 export function unsetGem(g, it, i){ const q = (it.sockets || [])[i]; if (!q) return; it.sockets[i] = null; g.gems.push(q); }
 /* the gem in the pouch that suits this item's wearer best */
-export function bestGemFor(g, cls){ const pref = GEM_WANT[cls] || GEM_WANT.knight; return g.gems.slice().sort((a, b) => (b.t - a.t) || (pref.indexOf(a.k) - pref.indexOf(b.k)))[0] || null; }
+export function bestGemFor(g, cls, it){ if (it && emberSeat(g, it)){ const e = g.gems.find(isEmber); if (e) return e; } const pref = GEM_WANT[cls] || GEM_WANT.knight; return g.gems.filter(q => !isEmber(q)).slice().sort((a, b) => (b.t - a.t) || (pref.indexOf(a.k) - pref.indexOf(b.k)))[0] || null; }
 
 /* ---------------------------------------------------------------- the work itself */
 function finish(g, job){
   const F = fixForge(g), r = rng(hashSeed('forge', F.done, g.realm ? g.realm.seed : 1, job.kind)); F.done++;
   const say = text => { note(g, text); if (job.kind === 'forge' && g.realm) g.realm.feed.push({day: dayNo(g), text, good: true}); };      // only new pieces make the news
   if (job.kind === 'fuse'){ g.gems.push(Object.assign({id: 'g' + (F.n++)}, job.gem)); say(`The forge fuses gems into a ${gemName(job.gem).toLowerCase()}.`); return; }
+  if (job.kind === 'ember'){ g.gems.push({id: 'g' + (F.n++), k: 'phoenix', t: 2}); F.lastEmber = Math.floor((g.clock || 0)/DAY); note(g, 'The forge draws the Phoenix Ember out of the down, a gem that will not stop glowing. It waits for Brann\'s weapon.'); if (g.realm) g.realm.feed.push({day: dayNo(g), text: 'The forge has made the Phoenix Ember from the phoenix\'s down: a gem for Brann\'s weapon alone.', good: true}); return; }
   if (job.kind === 'forge'){
     const up = !!forSlot(g, job.slot), rar = r.weighted(up ? [['epi', 6], ['leg', 2], ['anc', .2]] : [['rar', 6], ['epi', 3], ['leg', .5]]);
     const K0 = KIT[job.cls] || KIT.knight, kitOf = [K0.weapon[0], K0.offhand[0], K0.armour];
@@ -208,6 +219,7 @@ function finish(g, job){
   if (job.kind === 'temper'){ const k = forSlot(g, it.slot) ? 1.08 : 1.05; it.power = Math.min(capFor(g, it, at.where === 'stash' ? null : at.where), Math.round(it.power*k)); it.temper = (it.temper || 0) + 1;
     say(`${The(it.name)} is tempered (${it.temper}/${maxTempers(g, it)}): power ${it.power}.`); }
   if (job.kind === 'socket'){ it.sockets = (it.sockets || []).concat([null]); say(`A socket is cut into ${the(it.name)}.`); }
+  if (job.kind === 'line'){ it.lining = 'ash'; F.lastLine = Math.floor((g.clock || 0)/DAY); say(`${The(it.name)} is lined with ash-feather: a ward against fire.`); }
   if (job.kind === 'reforge'){ reforge(g, it, at.where === 'stash' ? null : g.heroes[at.where], r, job.ai != null && it.affixes[job.ai] && it.affixes[job.ai].st === job.ast ? job.ai : null); say(`${The(it.name)} is reforged.`); }
   if (job.kind === 'imprint'){ const R0 = fixRoll(g)[job.pid], P = POWERS[job.pid];
     if (!R0 || !P || it.rar !== 'epi' || it.unique || it.pw){ note(g, `The imprint on ${the(it.name)} could not be finished.`); return; }
@@ -347,7 +359,11 @@ export function stewardForge(g){
   // the heroes at home in the squads while the Company was out, half a million gold by day 1,500 on seed 6100; the rest
   // of a big roster wears what its contracts bring)
   const tended = new Set(coreRoster(g)), rank = new Map(gearOrder(g).map((n, i) => [n, i]));      // the Company first (iq-m5-324b)
-  if (purse !== 'Save') for (const [n, h] of Object.entries(g.heroes).filter(([n]) => tended.has(n)).sort((a, b) => rank.get(a[0]) - rank.get(b[0]))) for (const s of SLOTS){ const it = h.gear[s]; while (it && (it.sockets || []).includes(null)){ const q = bestGemFor(g, h.cls); if (!q) break; setGem(g, it, q); } }
+  if (purse !== 'Save') for (const [n, h] of Object.entries(g.heroes).filter(([n]) => tended.has(n)).sort((a, b) => rank.get(a[0]) - rank.get(b[0]))) for (const s of SLOTS){ const it = h.gear[s]; while (it && (it.sockets || []).includes(null)){ const q = bestGemFor(g, h.cls, it); if (!q || setGem(g, it, q)) break; } }
+  { const B = g.heroes[BRANN], wp = B && (B.gear || {}).weapon, e = g.gems.find(isEmber); if (e && wp && (wp.sockets || []).includes(null)) setGem(g, wp, e); }      /* the Phoenix Ember into Brann's weapon, whatever the Purse (iq-m5-353) */
+  if (purse !== 'Save'){ if (!whyNotNew(g, 'ember', {}) && g.gold - costOf(g, 'ember').gold > reserve && may(costOf(g, 'ember').gold)) order(g, 'ember', null, {by: 'steward'});      /* the phoenix's down: the Ember for Brann first, then linings for the Company's front (iq-m5-353) */
+    else for (const n of ((g.company || {}).members || []).filter(n => tended.has(n))){ const h = g.heroes[n], it = h && (h.gear || {}).chest; if (!it || F.queue.length >= 3 || linedOf(h)) continue; if ((g.materials.down || 0) - (g.heroes[BRANN] && !emberHeldNow(g) ? DOWN.ember : 0) < DOWN.line) break;
+      if (!whyNot(g, 'line', it, n) && g.gold - costOf(g, 'line', it).gold > reserve && may(costOf(g, 'line', it).gold)){ order(g, 'line', it, {who: n, by: 'steward'}); break; } } }
   if (purse !== 'Save') for (const q of g.gems.slice()){ if (F.queue.length >= 3) break; if (q.t < 2 && g.gems.includes(q) && !whyNotNew(g, 'fuse', {gem: q}) && g.gold > reserve && may(costOf(g, 'fuse', q).gold)) order(g, 'fuse', null, {gem: q, by: 'steward'}); }
   if (purse !== 'Arm' || !smithSpeed(g)) return;
   const away = outNow(g), cands = [];
@@ -441,7 +457,7 @@ export function commDay(g){
    not pinned, so the Steward may still fit something better over it later. Returns true when worn */
 export function handOver(g, name, it){ const h = g.heroes[name], i = g.stash.indexOf(it); if (!h || i < 0) return false; const sl = slotFor({cls: h.cls, gear: h.gear}, it), old = h.gear[sl];
   delete it.forHero; if (old && score(old, h.cls) >= score(it, h.cls)) return false;      // (they found better while it was being made: it stays in the stash)
-  g.stash.splice(i, 1); h.gear[sl] = it; if (old){ delete old.pinned; g.stash.push(old); } return true; }
+  g.stash.splice(i, 1); h.gear[sl] = it; if (old){ delete old.pinned; addGems(g, moveGems(old, it)); g.stash.push(old); } return true; }      /* gems never lost (iq-m5-353) */
 /* each hour: a piece waiting at the hall goes on its hero once they are home */
 export function commHour(g){ const away = new Set(awayNames(g));
   for (const it of g.stash.filter(q => q.forHero && q.cid)){ const h = g.heroes[it.forHero]; if (!h){ delete it.forHero; continue; } if (away.has(it.forHero) || !canUse(h.cls, it, h.lv)) continue;

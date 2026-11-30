@@ -32,6 +32,8 @@ import { addRegard } from './places.js';
 import { findCurioId, owned } from './curios.js';
 import { legendById } from './legends.js';
 import { fixLife, hearLegendFrom } from './life.js';
+import { stageSight } from './events.js';      // an explorable sight's beasts (SF5, iq-m5-353)
+import { earn } from './ledger.js';
 
 /* the knobs (D6A: the pace is held by how long a stop takes and how often the Steward stops, never by the rewards) */
 export const SIGHT = {
@@ -95,7 +97,28 @@ export const SIGHTS = [
     what: 'A great figure of a man built of furnace slag and clinker on a spoil heap by the road from Ashby to Cinderhold, raised by the furnace men a hundred years ago. Carters leave a lump of coal at his feet for luck.',
     say: ['The Company stops below the Slag Giant on the Cinderhold road; {hero} climbs his spoil heap and leaves a lump of coal at his feet with the carters\' others.',
       'On the way to {dest} the Company rests in the Slag Giant\'s shadow out of the ash wind, and {hero} counts the glassy blue beads of slag that make up his eyes.',
-      'The Company stands a while looking up at the Slag Giant on his heap by the road, and {hero} swears his iron hand has moved since the last carter passed.']}
+      'The Company stands a while looking up at the Slag Giant on his heap by the road, and {hero} swears his iron hand has moved since the last carter passed.']},
+  // the explorable sights (SF5, iq-m5-353): small places the Company walks through, like a dungeon of one room with no
+  // master: sometimes a few beasts (fought on the spot as a road scene, sim/events.js stageSight), a cache of a few coins and
+  // the place's keepsake; never a contract, never renown or experience. explore: the scene, its foes' family, the odds of them
+  {id: 'wykehall', name: 'The Ruin of Wyke Hall', kind: 'manor', x: 1389, y: 1783, region: 'heartland', road: ['v_thornby', 'w3'], on: 'the Thornby road', near: 'thornby', act: 'search', keep: 'sg_manorkey',
+    explore: {scene: 'explore_manor', fam: 'beast', p: .55, coins: [4, 12]},
+    what: 'A manor burnt out in the old wars on the Thornby road, its roof gone and its hall open to the sky, a chimney stack still standing. Things den in the cellars now.',
+    say: ['The Company goes up the old drive to Wyke Hall and picks through the burnt rooms; {hero} finds the cellar stair and a draught coming up it.',
+      'On the way to {dest} the Company walks through the shell of Wyke Hall, room by roofless room, while {hero} reads the crest over the broken door.',
+      'The Company stops at the ruin of Wyke Hall; {hero} climbs the rubble to the great hearth and looks up the chimney at the sky.']},
+  {id: 'gullhole', name: 'Gull Hole', kind: 'seacave', x: 3389, y: 2937, region: 'heartland', road: ['n_wreckers', 'n_gulllight'], on: 'the lighthouse road', near: 'gullhaven', act: 'search', keep: 'sg_cavecoin',
+    explore: {scene: 'explore_seacave', fam: 'drowned', p: .5, coins: [3, 10]},
+    what: 'A sea cave under the headland below the lighthouse road, its floor dry at low water. Wreckers hid their takings here once; the drowned walk in it now and then.',
+    say: ['The Company climbs down to the shingle and into Gull Hole at low water; {hero} holds the lantern up to the roof and the whole cave glitters.',
+      'On the way to {dest} the Company walks the length of Gull Hole while the tide is out; {hero} finds old iron rings in the rock where boats were tied.',
+      'The Company goes into Gull Hole out of the wind; {hero} shouts into the dark and the cave shouts back, twice.']},
+  {id: 'stbrede', name: 'St Brede\'s Chapel', kind: 'chapel', x: 1202, y: 2401, region: 'vellmarch', road: ['v_varrow', 'n_brede'], on: 'the Brede road', near: 'varrowmill', act: 'pray', keep: 'sg_chapelglass',
+    explore: {scene: 'explore_chapel', fam: 'undead', p: .45, coins: [2, 8]},
+    what: 'A little chapel fallen in on the Brede road, its east gable still standing with an empty window, its yard full of leaning stones. Not everyone in the yard lies still.',
+    say: ['The Company steps over the fallen nave of St Brede\'s and stands at the old altar; {hero} lays a hand on the stone and says the saint\'s name.',
+      'On the way to {dest} the Company walks the yard of St Brede\'s; {hero} rights a fallen headstone and reads the name on it aloud.',
+      'The Company shelters a while under the standing gable of St Brede\'s; {hero} finds a scrap of red glass in the grass where the window was.']}
 ];
 export const sightById = id => SIGHTS.find(s => s.id === id) || null;
 const fixSights = g => g.realm.sights || (g.realm.sights = {last: {}, log: []});
@@ -136,7 +159,10 @@ export function sightOnWay(g, path, party, o = {}){
   const c = cands[0], r = rng(hashSeed('sightstop', g.realm.seed, (g.clock || 0) | 0, c.S.id));
   if (r() >= p) return null;
   const [h0, h1] = SIGHT.hours, stay = Math.round((h0 + r()*(h1 - h0))*4)/4, walk = Math.round(c.det/2*HOUR);
-  return {id: 'sight', sight: c.S.id, at: c.at.t, mf: c.at.t, mode: c.at.mode, detour: 0, halt: Math.round(stay*HOUR) + walk*2, walk, stay: Math.round(stay*HOUR), to: o.to || null, res: {luck: 1}};
+  const e = {id: 'sight', sight: c.S.id, at: c.at.t, mf: c.at.t, mode: c.at.mode, detour: 0, halt: Math.round(stay*HOUR) + walk*2, walk, stay: Math.round(stay*HOUR), to: o.to || null, res: {luck: 1}};
+  if (c.S.explore && r() < c.S.explore.p){ const X = stageSight(g, c.S, party, hashSeed('sightx', g.realm.seed, (g.clock || 0) | 0, c.S.id));      // an explorable sight's beasts, fought on the spot (SF5, iq-m5-353)
+    if (X){ e.scene = X.scene; e.vars = X.vars; e.won = X.won; e.halt = Math.max(e.halt, Math.round(X.scene.time) + walk*2); } }
+  return e;
 }
 /* the stop's own place in the journey's events (sim/trip.js): put it in order by where it falls on the way */
 export function addSight(events, e){ if (!e) return events; events.push(e); events.sort((a, b) => (a.mf != null ? a.mf : a.at) - (b.mf != null ? b.mf : b.at)); return events; }
@@ -158,6 +184,11 @@ export function sightFire(g, T, e){
     if (k === 'keep'){ const c = findCurioId(g, S.keep, S.near, hero, `Found at ${S.name.replace(/^The /, 'the ')} by ${hero || 'the Company'}`); if (c){ extra.push(`${c.name.replace(/^./, m => m.toUpperCase())} goes in the Company's pack for the cabinet.`); break; } }
     if (k === 'legend'){ const lg = legendById(S.legend, R.seed), P = lg && placeById(lg.place); if (lg && hearLegendFrom(g, lg, S.near)){ extra.push(`They hear there the tale of ${lg.name.replace(/^The /, 'the ')}${P ? ` from ${P.name}` : ''}: it is in the quest book's LEGENDS now.`); break; } }
     if (k === 'regard'){ const L = fixLife(g), rec = L.places[S.near] || (L.places[S.near] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}); addRegard(rec, SIGHT.regard); extra.push(`${placeById(S.near).name} hears of it kindly.`); break; } }
+  if (S.explore){ const X = S.explore, lost = e.scene && e.won === false;      // walked through (SF5): the beasts, the cache, the keepsake
+    if (e.scene) extra.unshift(lost ? `Beasts were denning there and drove the Company out; they came back to the road bruised and empty-handed.` : `Beasts were denning there; the Company put them down and searched the place.`);
+    if (!lost){ const coins = X.coins[0] + Math.floor(r()*(X.coins[1] - X.coins[0] + 1)); earn(g, coins, 'other'); extra.push(`A cache in the ruin: ${coins} gold in old coin.`);
+      if (S.keep && !owned(g, S.keep) && !extra.some(t => /cabinet/.test(t)) && r() < .5){ const c = findCurioId(g, S.keep, S.near, hero, `Found at ${S.name.replace(/^The /, 'the ')} by ${hero || 'the Company'}`); if (c) extra.push(`${c.name.replace(/^./, m => m.toUpperCase())} goes in the Company's pack for the cabinet.`); } }
+    else for (const n of party){ const h = g.heroes[n]; h.mood = clamp((h.mood || 0) - .05, -1, 1); } }
   S0.last[S.id] = dayNo(g); S0.log.push({id: S.id, day: dayNo(g), to: dest, hero}); if (S0.log.length > SIGHT.log) S0.log.splice(0, S0.log.length - SIGHT.log);
   R.feed.push({day: dayNo(g), text: [text, ...extra].join(' '), good: true}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80);
   T.lastEvent = {text: `At ${S.name.replace(/^The /, 'the ')}`, at: g.clock};

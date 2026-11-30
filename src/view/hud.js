@@ -99,6 +99,7 @@ import { beyondNow, beyondList, BEYOND, WATCHABLE } from '../sim/beyond.js';
 import { packStrip } from './packstrip.js';      // beyond the dungeon, to watch (iq-m5-067)
 import { cultThreat, cultEffects, CULT_AT, fixCult } from '../sim/cult.js';
 import { cultWarned } from '../sim/cultwarn.js';      // the Cult's fires seen near a town (iq-m5-327)
+import { DOWN, emberHeld } from '../sim/phoenixdown.js';      // the phoenix's down (iq-m5-353)
 import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, RETAINER_K, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, reforgeable, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman, rollEntries, imprintable, imprintWhy, reforgePlan, pageFilled, forgeSaveLine, saveForgeOn, setSaveForge } from '../sim/forge.js';
 import { POWERS, pageOf } from '../sim/powers.js';
 import { fixSets, missingOf, sealWhy, sealPiece, wearersOf, stewardPick, wantsPiece, refitWhy, refitPiece, refitGold, renewWhy, renewPiece, renewFor, renewGold, cutFor } from '../sim/sets.js';
@@ -648,7 +649,10 @@ export class Hud {
     // QUESTS under the card (iq-m5-289, the user, 14 Nov: "quests tab should be more easily seen and found"): the whole quest
     // book one tap from the dungeon too, as from the Company's card everywhere else; its dot while a quest is offered
     const qy = y0 + 8 + cardH + 5, QH = 26;      /* (room for a thumb's tap above the loot toast, iq-m5-215) */
-    { const c0 = chip(this, g, 4, qy, 'QUESTS', () => this.open({k: 'quests'})); this.withTip('quests'); this.tallLast(); this.dotIf(g, 'company', 'QUESTS', 4 + c0, qy); }
+    { const c0 = chip(this, g, 4, qy, 'QUESTS', () => this.open({k: 'quests'})); this.withTip('quests'); this.tallLast(); this.dotIf(g, 'company', 'QUESTS', 4 + c0, qy);
+      if ((run.allies || []).length){ const A = run.allies, i = A.findIndex(a => a.id === this.watchWing), cur = i >= 0 ? A[i] : null;      /* WATCH a party beside the Company: the camera follows it, then the next, then back to all (iq-m5-353, GR_HOOKS.watchWing) */
+        const lab = cur ? `WATCHING ${cur.name.replace(/^The /, '').toUpperCase()}` : 'WATCH A PARTY';
+        if (textWidth(lab) + 30 + c0 < cw){ chip(this, g, 4 + c0 + 6, qy, lab, () => { this.watchWing = i + 1 < A.length ? A[i + 1].id : null; }); this.withTip('watchWing'); this.tallLast(); } } }
     this.headerB = y0 + 8 + Math.max(cardH + QH, 106);
     if (run.epic){ const eh = epicLine(this, g, 4, this.headerB + 2, W - 8); this.headerB += eh + 2; }      // an epic's stage and its budgets (iq-m5-187)
     const cy = y0 + 8 + cardH + 6 + QH, ch = 0;
@@ -3037,7 +3041,7 @@ export class Hud {
     panel(g, x, y, w, h, 'FORGE'); closeBtn(); let ly = y + 8;
     { const AW = anvilWords(G); ly += headBox(this, g, x, ly, w, AW.title, AW.body, F.queue.length ? 'forgeQueue' : 'forge') + 5; }
     const away = new Set(awayNames(G)), sp = smithSpeed(G, [...away]), fast = forgeFx(t).fast || 1, FOOT = 24;
-    const costTxt = c => [c.gold ? `${whole(c.gold)} gold` : '', ...Object.entries(c.mats).filter(([, v]) => v).map(([k, v]) => `${v} ${k === 'ember' ? (v === 1 ? 'shard' : 'shards') : k}`)].filter(Boolean).join(', ');
+    const costTxt = c => [c.gold ? `${whole(c.gold)} gold` : '', ...Object.entries(c.mats).filter(([, v]) => v).map(([k, v]) => `${v} ${k === 'ember' ? (v === 1 ? 'shard' : 'shards') : k === 'down' ? 'phoenix down' : k}`)].filter(Boolean).join(', ');
     const hrsTxt = hr => sp ? (q => q < 1 ? 'under an hour' : q >= 20 ? `about ${Math.round(q/24*10)/10 === 1 ? 'a day' : `${Math.round(q/24*10)/10} days`}` : `${Math.round(q)} h`)(hr/(sp*fast)) : 'waits for a smith';
     // the foot: the gold and the materials, each its tip (every tab)
     const foot = () => { const fy = y + h - 8 - FOOT + 8; let mx = x + 10; mx += this.tipT(g, `GOLD ${whole(G.gold)}`, mx, fy, GOLD, 'left', 'gold'); mx += T(g, '  ·  ', mx, fy, FAINT);
@@ -3095,13 +3099,14 @@ export class Hud {
         const slotOf = () => { if (!wh) return null; for (const s of ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket']) if ((wh.gear || {})[s] === it) return s; return null; };
         const gainOn = it2 => { if (!wh) return ''; try { const R = readFor(wh, it2, slotOf()), d = R.ch[R.main]; return Math.abs(d) >= .0005 ? `${pctWord(d)} ${MAIN_WORD[R.main]} for ${first(e.who)}` : ''; } catch (er) { return ''; } };
         const IC = imprintable(G).find(c => c.it === it), CANDS = IC ? IC.pids : [], pi = CANDS.length ? Math.min(m.ipp || 0, CANDS.length - 1) : 0, pid = CANDS[pi];
-        const gem = bestGemFor(G, e.cls || (wh && wh.cls) || 'knight');
+        const gem = bestGemFor(G, e.cls || (wh && wh.cls) || 'knight', it);
         const JOBS = [
           ['temper', 'Temper', `+5% item power (${it.temper || 0} of ${maxTempers(G, it)} done)${(q => q ? ': ' + q : '')(gainOn(Object.assign({}, it, {power: Math.round(it.power*1.05)})))}`, whyNot(G, 'temper', it, e.who), 'recipe:temper'],
-          ['gem', 'Set a gem', gem ? `${gemName(gem)} in a free socket: ${gemShort(gem)}` : 'a gem from the pouch in a free socket', !(it.sockets || []).includes(null) ? (maxSockets(G, it) ? 'no free socket: cut one first' : 'only rare pieces and better take sockets') : !G.gems.length ? 'no gems in the pouch' : out ? `${e.who} is away` : null, 'socket'],
+          ['gem', 'Set a gem', gem ? `${gemName(gem)} in a free socket: ${gemShort(gem)}` : 'a gem from the pouch in a free socket', !(it.sockets || []).includes(null) ? (maxSockets(G, it) ? 'no free socket: cut one first' : 'only rare pieces and better take sockets') : !gem ? (G.gems.length ? 'no gem in the pouch fits it' : 'no gems in the pouch') : out ? `${e.who} is away` : null, 'socket'],
           ['reforge', 'Reforge an affix', (it.affixes || []).length ? 'rolls one affix again: choose which' : 'no affixes to roll again', whyNot(G, 'reforge', it, e.who, {ai: rfA}), 'recipe:reforge'],
           ['socket', 'Cut a socket', `a gem slot (${(it.sockets || []).length} of ${maxSockets(G, it)})`, whyNot(G, 'socket', it, e.who), 'recipe:socket'],
           ['imprint', 'Imprint a power', pid ? `${POWERS[pid][0]} from the Roll: the piece becomes legendary` : 'a power from the Armourer\'s Roll on an epic piece', t < 3 ? 'needs a tier III forge' : it.rar !== 'epi' || it.unique || it.pw ? 'only an epic piece without a power' : !pid ? 'the Roll knows no power for it yet' : whyNot(G, 'imprint', it, e.who, {pid}), 'imprint']];
+        if (it.slot === 'chest' && ((G.materials || {}).down || it.lining)) JOBS.push(['line', 'Ash-feather lining', it.lining ? 'lined already: a ward against fire' : `${DOWN.line} phoenix down sewn in: ${Math.round(DOWN.ward*100)}% less harm from fire`, whyNot(G, 'line', it, e.who), 'recipe:line']);      /* the phoenix's down (iq-m5-353) */
         if (it.set){ const arm = ['helm', 'chest', 'gloves', 'boots'].includes(it.slot), WTS = ['plate', 'leather', 'cloth'].filter(q => q !== it.kind), wn = !e.who && wantsPiece(G, it.set.id, it.set.p), wh2 = wn && G.heroes[wn];
           const wt = this.refitTo && this.refitTo.key === this.sel && WTS.includes(this.refitTo.wt) ? this.refitTo.wt : wh2 && cutFor(wh2) !== it.kind ? cutFor(wh2) : WTS[0], nn = renewFor(G, it);
           JOBS.push(['refit', 'Refit to another weight', arm ? `cut as ${wt}: a seal and ${whole(refitGold(it))} gold` : 'only armour is cut to a weight', arm ? refitWhy(G, it, wt) : 'only armour is cut to a weight', 'setRefit', {wt, WTS}]);
@@ -3167,6 +3172,12 @@ export class Hud {
         for (const s2 of stacks){ const why = whyNotNew(G, 'fuse', {gem: s2.q}), can = s2.t < 2;
           B.push(frow({name: `${gemName(s2)}  x${s2.n}`, sub: gemShort(s2) + (can && why ? `  ·  ${why.toLowerCase()}` : ''), right: can ? (why ? '' : `FUSE · ${whole(costOf(G, 'fuse', s2.q).gold)} G`) : '', rcol: GOLD, mark: GEMS[s2.k].col, dim: can && !!why, tip: {gem: s2.q},
             fn: can ? () => { if (why){ say(why + '.'); return; } order(G, 'fuse', null, {gem: s2.q}); save(); say(`Fusing: ${gemName(s2)}.`); } : null})); } }
+      // THE PHOENIX'S DOWN (iq-m5-353): what it makes, the Ember for Brann alone
+      if ((G.materials || {}).down || emberHeld(G)){ const dn = (G.materials || {}).down || 0, why = whyNotNew(G, 'ember', {});
+        title('PHOENIX DOWN', 'mat:down', `· ${dn}`);
+        B.push(this.tb(g, `${DOWN.line} make an ash-feather lining for a chest piece (on WORK). ${DOWN.ember} make the Phoenix Ember, a gem for Brann's weapon alone.`, x + 10, w - 20, FAINT, 4, 'mat:down'));
+        B.push(frow({name: 'The Phoenix Ember', sub: `for Brann's weapon only${why ? `  ·  ${why.toLowerCase()}` : `  ·  ${hrsTxt(RECIPES.ember.hours)}`}`, right: why ? '' : `${whole(costOf(G, 'ember').gold)} G`, rcol: GOLD, mark: '#ff8a2a', dim: !!why, tip: 'recipe:ember',
+          fn: () => { if (why){ say(why + '.'); return; } order(G, 'ember', null, {}); save(); say('The forge takes the order: the Phoenix Ember, for Brann.'); }})); }
     }
     if (tab === 'forge'){
       // THE QUEUE: each job, whose piece, how far on
@@ -3574,7 +3585,7 @@ export function haulRows(G, list){
     if (r.who){ const hh = G.heroes[r.who]; let ch = '';
       if (hh && r.at === 'worn' && r.now === r.who){ const R0 = readFor(Object.assign({}, hh, {gear: Object.assign({}, hh.gear, {[r.slot]: r.old || undefined})}), it, r.slot), d = R0.ch[R0.main]; if (Math.abs(d) >= .0005){ ch = `: ${pctWord(d)} ${MAIN_WORD[R0.main]}`; col = d > 0 ? GREEN : RED; } }
       line = r.at === 'worn' ? `${r.now || r.who} wears it${ch}` : `${r.who} wore it, now ${FATE_WORD[r.at] || 'gone'}`;
-      if (r.old) line += `; ${r.old.name} ${r.oldAt === 'worn' ? (r.oldWho && r.oldWho !== r.who ? 'now worn by ' + r.oldWho : 'kept on') : FATE_WORD[r.oldAt] || 'put away'}`; if (r.at === 'worn' && !ch) col = CREAM; }
+      if (r.old) line += `; ${r.old.name} ${r.oldAt === 'worn' ? (r.oldWho && r.oldWho !== r.who ? 'now worn by ' + r.oldWho : 'kept on') : FATE_WORD[r.oldAt] || 'put away'}${r.gems ? ', ' + r.gems : ''}`; if (r.at === 'worn' && !ch) col = CREAM; }
     else { line = r.at === 'worn' ? `${r.now} wears it` : `${(FATE_WORD[r.at] || 'put away').replace(/^./, c => c.toUpperCase())}`; col = r.at === 'sold' || r.at === 'salvaged' || r.at === 'cleared' ? FAINT : DIM; }
     return {it, who: r.who, name: it.name, line: line + '.', col}; });
 }

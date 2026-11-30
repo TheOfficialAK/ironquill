@@ -1,4 +1,5 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
+import { phoenixFx } from './phoenixfx.js';      // the Phoenix Ember (iq-m5-353)
 import { USE_POSE } from '../sim/itemuse.js';      // the pose of a thing used (iq-m5-333)
 import { drawMarks, shakeNow, kickShake } from './stature.js';      // grander casts: the floor's dimming and scars, the small shake (GR, iq-m5-308)
 import { squiresFor } from './squireview.js';
@@ -690,6 +691,7 @@ export class WorldView {
         g.fillStyle = foe ? '#ff8a6a' : '#9af07a'; g.fillRect(Math.round(x - w/2), top, Math.round(w*v), 1); g.fillStyle = foe ? '#c42a2a' : '#46a83a'; g.fillRect(Math.round(x - w/2), top + 1, Math.round(w*v), 1);
         if (e.elite || e.boss){ g.fillStyle = '#121018'; g.fillRect(Math.round(x - w/2) - 5, top - 1, 3, 4); g.fillStyle = e.boss ? '#ff6a4a' : '#7ad8ff'; g.fillRect(Math.round(x - w/2) - 4, top, 1, 2); } }
       if (foe && e.aware && run.inFight && run.tac && run.tac.mark === e.id && !run.home && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)) focusMark(g, Math.round(x), top - 3, now);
+      if (!foe && e.phx && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)) phoenixFx(g, e, x, y, top, now, run);      // the Phoenix Ember and the Rising (iq-m5-353)
       if (!foe && !run.home && !e.downed && (e.shaken || e.virtue) && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)){ const mx = Math.round(x + w/2) + 3; if (e.shaken) shakenMark(g, mx, top + 2, now); else virtueMark(g, mx, top + 2, now); }      // (sim/stress.js)
       { const TP = !foe && run.inFight && !run.home && run.tac && run.tac.plan && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars) ? run.tac.plan : null;
         const MC = !foe && run.inFight && !run.home && run.tac && run.tac.mcalls && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars) ? Object.values(run.tac.mcalls).find(c => c.on === e.id && c.until > run.t) : null;
@@ -743,7 +745,7 @@ export class WorldView {
     const d = run.d, W = this.w, H = this.h;
     const lerp = (e, k) => e['p' + k] + (e[k] - e['p' + k]) * alpha;
     // camera follows the standing party, eased
-    const st = run.heroes.filter(h => h.alive && !h.downed); const pool = st.length ? st : run.heroes;
+    const st0 = run.heroes.filter(h => h.alive && !h.downed), stW = this.wing != null ? st0.filter(h => h.ally === this.wing) : [], st = stW.length ? stW : st0; const pool = st.length ? st : run.heroes;      /* (a party beside the Company followed, iq-m5-353) */
     let cx = 0, cy = 0; for (const h of pool){ cx += lerp(h, 'x'); cy += lerp(h, 'y'); } cx /= pool.length; cy /= pool.length;
     if (run.cam){ cx = run.cam[0]; cy = run.cam[1]; }                         // the hall: a camera you move yourself
     const [tx, ty] = this.iso(cx, cy);

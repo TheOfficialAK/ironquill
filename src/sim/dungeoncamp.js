@@ -281,7 +281,7 @@ function toTheDawn(run, N){ const hr = realmHour(run); if (hr == null) return;
   for (const e of N.evs) e.at *= k; N.dur = dur; N.dawn = true; }
 /* everyone to bed but the watch; the night's mending rate from what is missing now */
 function settle(run, N, A){ const rem = Math.max(1, N.dur - N.t), w = sentry(run, N);
-  for (const h of run.heroes){ if (h.dead) continue; N.rate[h.id] = (h.maxHp - h.hp)*DCAMP.mend*(rem/N.dur)/rem; if (h === w && !h.downed) continue; lieDown(run, N, h); }
+  for (const h of run.heroes){ if (h.dead) continue; N.rate[h.id] = (h.maxHp - h.hp)*DCAMP.mend*(rem/N.dur)/rem; if (h === w && !h.downed) continue; if (h.downed && !h.carried){ const at = besideBed(N, bedOf(N, h)); if (Math.hypot(at[0] - h.x, at[1] - h.y) > 1.5) continue; } lieDown(run, N, h); }      /* (a fallen friend no one carried lies where he fell, mending, never laid in a bed across the room: Brann slept 11 cells off, iq-m5-353) */
   const C = run.qnpc; if (C && N.bedOf[C.id] != null){ C.asleep = true; C.bed = bedOf(N, C); N.rate.q = (1 - C.hp)*.4/N.dur; }
   if (w){ getUp(w); N.sentry = w.id; } }
 /* the hours of sleep: the watch turn and turn about, the mending, what comes in the dark, then morning */

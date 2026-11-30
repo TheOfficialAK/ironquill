@@ -12,6 +12,8 @@
    and read by the hourly step, so the hour plays the same however the answer came. Nothing here rolls dice.
    The overlap rule (no overlap with the hall or the Treasury's chapter houses) is the BASES table below: the hall alone
    holds the vault, the forge, the rooms and the raids; a camp is never set where a chapter house stands. */
+import { moveGems } from './gemkeep.js';
+import { emberHome } from './phoenixdown.js';      // gems never lost (iq-m5-353)
 import { tourneyHour } from './tourney.js';      // the Guild Tourney (iq-m5-344)
 import { campShareK } from './allyasks.js';      // a shared forward camp (iq-m5-344)
 import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
@@ -188,7 +190,7 @@ function campEquip(g, C, T){
   for (const n of T.party || []){ const h = g.heroes[n]; if (!h) continue;
     for (const it of C.stash.slice().sort((a, b) => b.power - a.power)){ if (!wants(g, n, it)) continue;
       const sl = slotFor({cls: h.cls, gear: h.gear}, it), old = h.gear[sl]; if (!stewardMayFit(g, old)) continue;
-      C.stash.splice(C.stash.indexOf(it), 1); delete it.got; delete it.home; delete it.via; h.gear[sl] = it; if (old){ delete old.pinned; C.stash.push(old); }
+      C.stash.splice(C.stash.indexOf(it), 1); delete it.got; delete it.home; delete it.via; h.gear[sl] = it; if (old){ delete old.pinned; moveGems(old, it, true); C.stash.push(old); }      /* gems never lost (iq-m5-353) */
       feed(g, `At the forward camp ${n} takes up ${it.name} from what the Company brought in.`); } }
 }
 /* the Company arrives at the camp: it rests there as at the hall (sim/trip.js) */
@@ -209,6 +211,7 @@ import { roomHour, stewardRoomHour } from './waitroom.js';      // the Party Fin
 import { formsHour } from './pathforms.js';      // the path's higher form marked at the hero's next rest (iq-m5-319)
 export function basesHour(g){
   if (!g || !g.realm) return;
+  { const w = emberHome(g); if (w) feed(g, w === 'weapon' ? 'The Phoenix Ember goes back into Brann\'s weapon: it sits in no other.' : 'The Phoenix Ember is taken out and kept in the forge\'s pouch: it sits only in Brann\'s weapon.'); }      // (iq-m5-353)
   seatHour(g);      // a seat the rank opens in the Company: the Steward's suggestion for it (sim/company.js, a Company of six)
   campHour(g); couriersHour(g); pruneSvc(g); rejoinHour(g); loansHour(g); finderHour(g); qdHour(g);      // (loansHour: a hero lent out goes there and back, sim/loans.js, iq-m5-144)
   formsHour(g);      // a hero grown into their path's higher form at 40: the moment at their next rest (sim/pathforms.js, iq-m5-319)

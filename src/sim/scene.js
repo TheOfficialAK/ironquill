@@ -624,6 +624,20 @@ Object.assign(SCENES, {
     beats: {any: [B('walk', 'mid'), B('fight', {flee: 9, stand: true, max: 300}), B('walk', 'start')]},
     close: {any: [ifS('act', 'all', 'cheer', 3), ifS('say', 'lead', 'Take its head. The «G» will hear of this.'), ifE('say', 'lead', 'Gone. And it took our best with it.'), ifF('say', 'lead', 'Away! Carry who cannot walk!')]}}});
 Object.assign(SCENE_TITLE_MORE, {beasthunt: 'A GREAT BEAST AT BAY', giantboss: 'A GIANT BEYOND THE LAIR', beyond_beast: 'A BEAST FALLS ON A VILLAGE', beyond_beasthunt: 'ANOTHER GUILD\'S HUNT'});
+/* the explorable sights (SF5, iq-m5-353, sim/sights.js): a ruin walked through, its beasts met on the spot, its cache found */
+const XP_CLOSE = {held: [B('say', 'lead', ['That is the last of them. Look about, then on.', 'Clear. Mind your feet in here.', 'Done. See what they were guarding.'])], fell: [B('say', 'lead', ['Out. Back to the road. Help who cannot walk.', 'Leave it. Back to the road, all of you.'])]};
+Object.assign(SCENES, {
+  explore_manor: {map: 'ruin', foes: c => [{kind: 'm_beast', n: 2 + (c.grade >= 4 ? 1 : 0) + (c.luck < 0 ? 1 : 0)}],
+    beats: {ok: [B('walk', 'mid'), B('say', 'hero', 'Something has been denning in the cellars.'), B('fight', {flee: .5}), B('act', 'all', 'rummage', 2), B('say', 'other', 'Under the hearth. Someone hid this.'), B('walk', 'start')],
+      bad: [B('walk', 'mid'), B('say', 'hero', 'Something has been denning in the cellars.'), B('fight'), ifL('say', 'lead', 'Back out! Back to the drive!'), B('walk', 'start')]}, close: {any: XP_CLOSE}},
+  explore_seacave: {map: 'gallery', foes: c => [{kind: 'm_drowned', n: 2 + (c.grade >= 4 ? 1 : 0) + (c.luck < 0 ? 1 : 0)}],
+    beats: {ok: [B('walk', 'mid'), B('say', 'hero', 'The drowned. They come in with the tide.'), B('fight', {flee: .5}), B('act', 'all', 'rummage', 2), B('say', 'other', 'Wreckers\' coin, in a crack in the rock.'), B('walk', 'start')],
+      bad: [B('walk', 'mid'), B('say', 'hero', 'The drowned. They come in with the tide.'), B('fight'), ifL('say', 'lead', 'Out before the tide turns! Go!'), B('walk', 'start')]}, close: {any: XP_CLOSE}},
+  explore_chapel: {map: 'ruin', foes: c => [{kind: 'm_undead', n: 2 + (c.grade >= 4 ? 1 : 0) + (c.luck < 0 ? 1 : 0)}],
+    beats: {ok: [B('walk', 'mid'), B('say', 'hero', 'The yard is waking. Stand together.'), B('fight', {flee: .5}), B('act', 'all', 'kneel', 2), B('say', 'other', 'A little left in the poor box, after all.'), B('walk', 'start')],
+      bad: [B('walk', 'mid'), B('say', 'hero', 'The yard is waking. Stand together.'), B('fight'), ifL('say', 'lead', 'Leave them be! Back to the road!'), B('walk', 'start')]}, close: {any: XP_CLOSE}}
+});
+Object.assign(SCENE_TITLE_MORE, {explore_manor: 'THE RUIN OF WYKE HALL', explore_seacave: 'INTO GULL HOLE', explore_chapel: 'ST BREDE\'S CHAPEL'});
 Object.assign(SCENE_TITLE_MORE, {beyond_squad: 'A SQUAD AT THE DUNGEON\'S MOUTH', beyond_lend: 'A HERO LENT TO ANOTHER GUILD', beyond_rescue: 'CARRIED OUT', beyond_cultraid: 'THE CULT FALLS ON A TOWN'});
 Object.assign(SCENE_TITLE_MORE, {gullrock: 'A DAY\'S SAIL TO GULL ROCK', seam: 'THE DEEP SEAM', longhunt: 'THE LONG HUNT', lists: 'THE KING\'S LISTS', legend: 'A LOCAL LEGEND', gamesfinal: 'THE TOURNEY FINAL', tourney: 'THE GUILD TOURNEY'});
 /* weather lines, trivial finds and passing moments stay text (the user's "unless it's like finding gold") */

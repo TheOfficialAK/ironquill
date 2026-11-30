@@ -12,6 +12,7 @@ import { bellNow } from './militiabell.js';      // the bell rung when raiders p
 import { seasonAt } from './calendar.js';
 import { precipFalls } from '../world/rules.js';
 import { FORGE_SAY } from './powertalk.js';
+import { EMBER_SAY } from './phoenixtalk.js';      // the phoenix's down (iq-m5-353)
 import { SET_SAY } from './settalk.js';      // item sets (iq-m5-217)
 import { SETS } from './setdata.js';
 import { POWERS } from './powers.js';
@@ -158,6 +159,7 @@ export function heroChat(g, name, where, o, rnd){
     if (W && where !== 'hall') add(BRIDGE_SAY[W.seen != null ? 'mended' : 'mending'], .9, {near: W.near}); }
   if (where === 'hall'){ add(HALL_SAY, 2); for (const [k, w] of Object.entries(growNow(g))) add(GROW_SAY[k], .5*w); const RP = g.realm && g.realm.raids && g.realm.raids.plan; if (RP && RP.bells && RP.bells.length) add(NOW_SAY.bellHall, 3, {}, 'bell'); }      /* the bell's word reached the hall (iq-m5-216) */
   if (where === 'hall' && g.forge){ const day = Math.floor((g.clock || 0)/DAY), R = g.forge.roll || {}, L = Object.entries(R).filter(([id, e]) => POWERS[id] && e && e.day != null && day - e.day <= 3).sort((a, b) => b[1].day - a[1].day)[0], I = g.forge.lastImprint;      // the forge's news (iq-m5-199)
+    if (g.forge.lastEmber != null && day - g.forge.lastEmber <= 5) add(EMBER_SAY.ember, 2.5); if (g.forge.lastLine != null && day - g.forge.lastLine <= 4) add(EMBER_SAY.lined, 2);      /* (iq-m5-353) */
     if (L) add(FORGE_SAY.learned, 2.5, {power: POWERS[L[0]][0]}); if (I && POWERS[I.pid] && day - I.day <= 3) add(FORGE_SAY.imprinted, 3, {power: POWERS[I.pid][0]}); }
   if (g.sets && (where === 'hall' || where === 'town')){ const day = Math.floor((g.clock || 0)/DAY) + 1, S = g.sets;      // the sets' news (iq-m5-217, sim/sets.js)
     if (where === 'hall' && S.lastSeal && day - S.lastSeal.day <= 3) add(SET_SAY.sealed, 2.5, {item: S.lastSeal.name});

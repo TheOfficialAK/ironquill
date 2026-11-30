@@ -17,6 +17,8 @@ import { PERKS, pickPerk, traitsOf } from './people.js';
 import { summaryMonsters } from './monsters.js';
 import { TALE } from './tales.js';
 import { rollGem } from './forge.js';
+import { moveGems, takeGems } from './gemkeep.js';
+import { BRANN, isEmber, linedOf } from './phoenixdown.js';      // the Rising read lightly (iq-m5-353)      // gems never lost (iq-m5-353)
 import { MEET_AWAY } from './meet.js';
 import { nightsIn, nightLen, DCAMP } from './dungeoncamp.js';
 import { dropPiece } from './sets.js';
@@ -99,9 +101,12 @@ export const NIGHT_AWAY = {grace: 0, span: 1.03, mood: .01};
 
 /* how strong this party is for this dungeon: 0 is an at-level party in plain gear; each 0.1 is about 10% stronger */
 /* (formAwayK: a hero in their path's higher form a little stronger, iq-m5-319, sim/pathforms.js) */
+/* the Rising read lightly (iq-m5-353): Brann's Ember is one more life, once a contract; a lining a sliver against fire */
+export const PHX_AWAY = {rise: .18, line: .02};
+const phxAway = h => (h.name === BRANN && h.ally == null && (((h.gear || {}).weapon || {}).sockets || []).some(isEmber) ? PHX_AWAY.rise : 0) + (linedOf(h) ? PHX_AWAY.line : 0);
 export function strength(party, level){
   let s = 0; const P = powerAt(level)*.82;
-  for (const h of party){ const lf = levelFactor(h.lv || 1, level), m = gearScore(h) / P; s += Math.log(lf*lf*Math.max(.2, m)) / 2 + formAwayK(h) + ((h.acumen || .65) - .65)*1.2 - ((h.stress || 0) >= STRESS.away.edge ? STRESS.away.strength : 0); }      // (a hero at the edge of stress a little weaker, lightly: sim/stress.js)
+  for (const h of party){ const lf = levelFactor(h.lv || 1, level), m = gearScore(h) / P; s += Math.log(lf*lf*Math.max(.2, m)) / 2 + formAwayK(h) + phxAway(h) + ((h.acumen || .65) - .65)*1.2 - ((h.stress || 0) >= STRESS.away.edge ? STRESS.away.strength : 0); }      // (a hero at the edge of stress a little weaker, lightly: sim/stress.js)
   const seat = seats(party.map(h => h.cls));
   return s / Math.max(1, party.length) + (seat.healer ? 0 : CAL.comp.noHeal) + (seat.front ? 0 : CAL.comp.noFront) + (party.three ? CAL.comp.three : 0);
 }
@@ -193,7 +198,8 @@ export function resolveContract(gs, opts, seed, know){
   }
   if (opts.where && rng(hashSeed(seed, 'puzzles'))() < PZ_AWAY.lead*floor) stats.leads = 1;      // a lead in a stash, about one contract in ten a floor's depth
   // falling back costs: part of the haul is dropped on the way out
-  if (fellBack){ gold = Math.round(gold*(gs.captK ? .88 : .8)); const lose = Math.floor(items.length*(gs.captK ? .15 : .25)); for (let i = 0; i < lose; i++) items.splice(Math.floor(r()*items.length), 1); }
+  const gemsBack = [];
+  if (fellBack){ gold = Math.round(gold*(gs.captK ? .88 : .8)); const lose = Math.floor(items.length*(gs.captK ? .15 : .25)); for (let i = 0; i < lose; i++){ const it = items.splice(Math.floor(r()*items.length), 1)[0]; const q = takeGems(it); if (q.length) gemsBack.push(...q); } }      /* a dropped piece's gems kept (iq-m5-353) */
   if (opts.meet) gold = Math.round(gold*MEET_AWAY.gold);      // others working the same halls take their share of what lies about (the expected effect of a played contract's, sim/meet.js, iq-m5-110)
   const floorsDone = Math.min(opts.floors, floor + 1);
   // the nights they made camp inside (sim/dungeoncamp.js): the hours of rest are part of the contract, as when watched
@@ -206,6 +212,7 @@ export function resolveContract(gs, opts, seed, know){
     moods: Object.fromEntries(party.map(h => [h.name, Math.round(h.mood*100)/100])), bonds: Object.assign({}, gs.bonds), allies: opts.allies ? opts.allies.map(A => ({id: A.id, name: A.name, n: (A.heroes || []).length, joint: !!A.joint})) : undefined, memory: won ? [{text: `when we cleared ${opts.name}`}] : [{text: `the retreat from ${opts.name}`}], summary: true, doorBack, fellBack, remember: fellBack, nights: nights ? {n: nights} : undefined};
   // gems from Grade III, about one a floor in three
   if (opts.monsters && opts.grade >= 3){ const gr = rng(hashSeed(seed, 'gems')); result.gems = []; for (let f = 0; f < floorsDone; f++) if (gr() < .35) result.gems.push(rollGem(gr, opts.grade)); }
+  if (gemsBack.length) result.gemsBack = gemsBack;      /* gems out of dropped pieces come home (iq-m5-353) */
   if (opts.monsters) result.monsters = summaryMonsters(opts.monsters, won, seed, opts.monsters.champ, party.filter(h => h.downed || h.dead).map(h => h.name), slain);
   { const BF = opts.bosses && opts.bosses.final; if (BF && BF.kind === opts.finalBoss) result.boss = {site: BF.site, slain: won}; }      // the Bestiary records the master
   if (opts.quest){ result.quest = qdSummary(opts.quest, won, seed); if (opts.quest.kind !== 'lair') result.time += 30; }      // a quest dungeon's aim (sim/questdungeons.js): a captive freed, an escort's work, a cache searched
@@ -214,7 +221,7 @@ export function resolveContract(gs, opts, seed, know){
 /* a found item goes on whoever it suits best, as the party does in a real run; the rest is carried home */
 function upgrade(party, it, items, haul){
   let best = null; for (const h of party){ if (!canUse(h.cls, it, h.lv)) continue; const sl = slotFor(h, it), up = fitGain(h, it, sl).gain; if (up > 0 && (!best || up > best.up)) best = {h, sl, up}; }      // (by the card's numbers, as the party does in a real run, iq-m5-170)
-  if (best){ const old = best.h.gear[best.sl]; best.h.gear[best.sl] = it; if (old) items.push(old); if (haul) haul.push({it, who: best.h.name, slot: best.sl, old: old || null}); } else items.push(it);      // (THE HAUL's record, sim/haul.js)
+  if (best){ const old = best.h.gear[best.sl]; best.h.gear[best.sl] = it; if (old){ moveGems(old, it, true); items.push(old); } if (haul) haul.push({it, who: best.h.name, slot: best.sl, old: old || null}); } else items.push(it);      // (THE HAUL's record, sim/haul.js)
 }
 /* meeting a boss teaches the party a little of every move, as a real fight does */
 function learn(party, know, kit, f = 1){
