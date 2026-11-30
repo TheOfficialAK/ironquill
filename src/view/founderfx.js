@@ -121,7 +121,7 @@ export function drawFounderFx(g, f, S, run, LPOS){
 
 /* a heat shimmer: wavering red-gold lines and embers rising off one standing there (War-Song, the friends' fury) */
 function shimmer(g, x, y, now, C, a){ for (let i = 0; i < 4; i++){ const ph = now*2.4 + i*1.7, sx = x - 7 + i*4.5; for (let j = 0; j < 7; j++) px(g, j % 2 ? C[0] : C[1], a*(1 - j/7), sx + Math.sin(ph + j*.9)*1.4, y - 4 - j*4, 1, 3); }
-  for (let i = 0; i < 4; i++){ const t = (now*.9 + i/4) % 1; px(g, C[0], (1 - t)*a*1.4, x - 6 + i*4, y - 8 - t*30, 1, 2); } }
+  for (let i = 0; i < 7; i++){ const t = (now*.9 + i/7) % 1; px(g, i % 2 ? C[0] : '255,240,200', Math.min(1, (1 - t)*a*1.6), x - 8 + i*2.6 + Math.sin(now*3 + i)*1.5, y - 8 - t*36, 2, 2); } }      /* embers rising clearly */
 /* what lasts while it holds, every frame (from view/skillfx.js drawLasting): Mira, the War-Song and the fury as a heat
    shimmer, Wren's Last Light as a pillar of dawn, Unbroken's sliver */
 export function drawFounderLasting(g, run, S, now){
@@ -130,7 +130,7 @@ export function drawFounderLasting(g, run, S, now){
     if (founder && h.name === 'Wren' && !h.downed && !run.raid && !h.sleep && !h.asleep && !h.lying && !h.inTent && !h.carried && !h.outOfTown){ g.save(); g.globalCompositeOperation = 'source-over'; drawMira(g, run, h, x, y, now, S); g.restore(); }
     if (h.downed) continue;
     const fury = (h.buffs || []).some(b => b.fury && b.until > run.t), song = YP && h !== Y && Math.hypot(h.x - YP[0], h.y - YP[1]) <= 4;
-    if (fury || song) shimmer(g, x, y, now + h.id, ['255,200,120', '236,90,50'], fury ? .8 : .45);
+    if (fury || song) shimmer(g, x, y, now + (+h.id || 0), ['255,200,120', '236,90,50'], fury ? .9 : .7); if (song) glowAt(g, x, y - 14, 12, '236,110,60', .22);
     if (founder && h === Y){ const ph = (now*.9) % 1; ring(g, x, y, 4*16*(.4 + .6*ph), '236,90,60', .3*(1 - ph), 32, now*.3); }
     if (founder && h.name === 'Brynja' && h.deathless > run.t){ const p = .5 + .5*Math.sin(now*9); glowAt(g, x, y - 14, 16, '236,64,48', .35 + .2*p); for (let i = 0; i < 5; i++){ const t = (now*1.6 + i/5) % 1; px(g, '255,170,110', (1 - t)*.85, x - 8 + i*4, y - 4 - t*30, 1, 2); } }
     if (founder && h.name === 'Wren' && h.lastLight && run.heroes.filter(q => q.alive && !q.downed && !q.ally).length === 1){ const p = .5 + .5*Math.sin(now*2);      /* a steady pillar of dawn on her and a gold rim */

@@ -1437,7 +1437,7 @@ export class WorldView {
     if (this.calls){ this.calls = this.calls.filter(c => now - c.t0 < CALL_T && now >= c.t0); for (const c of this.calls){ const [x, y] = S(c.x, c.y); this.labels.push({kind: 'call', x, y, it: c.it, age: now - c.t0}); } }
     this.drawEmbers(g, now);
     for (const s of run.shots){ const x0 = s.px == null ? s.x : s.px + (s.x - s.px)*alpha, y0 = s.py == null ? s.y : s.py + (s.y - s.py)*alpha; const [x, y] = S(x0, y0);
-      if (s.kind !== 'bomb'){ const [tx2, ty2] = S(s.tx, s.ty); drawShot(g, s, x, y, tx2, ty2, now); }      // arrows with fletching, fireballs with a tail (view/gearfx.js)
+      if (s.kind !== 'bomb'){ const [tx2, ty2] = S(s.tx, s.ty); if (s.gold == null){ const lw = run.heroes.find(h => h.id === s.src); s.gold = !!(lw && lw.lastLight && lw.name === 'Wren' && run.heroes.filter(q => q.alive && !q.downed && !q.ally).length === 1); } drawShot(g, s, x, y, tx2, ty2, now); }      // arrows with fletching, fireballs with a tail (view/gearfx.js)
       else if (s.kind === 'bomb'){ const left = Math.hypot(s.tx - x0, s.ty - y0), arc = Math.sin(Math.PI*Math.max(0, Math.min(1, 1 - left/(s.d0 || 1))))*18, by = y - 12 - arc;      // a lobbed powder bomb: a dark ball on an arc, its fuse spitting
         g.fillStyle = '#1d1a22'; g.beginPath(); g.arc(Math.round(x), Math.round(by), 3, 0, 7); g.fill(); g.fillStyle = '#5a5464'; g.fillRect(Math.round(x) - 1, Math.round(by) - 2, 1, 1);
         glow(g, x + 2, by - 3, 4, '255,190,90', .7 + .3*Math.sin(now*40)); }

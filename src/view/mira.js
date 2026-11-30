@@ -67,33 +67,36 @@ export function drawPose(g, pose, flip, x, y){ const c = poseCanvas(pose, flip);
 /* her flight, the view's own: per Wren, per run */
 const STATE = new WeakMap();
 /* the wingbeat: up, level, down (primaries spread), level; between beats a glide of a second or so */
-const flap = (now, h) => (now*.6 + ((h && h.id) || 0)*.13) % 2.2 < 1 ? 'glide' : ['up', 'glide', 'down', 'glide'][Math.floor((now*9) % 4)];
+const idn = h => typeof (h && h.id) === 'number' ? h.id : String((h && h.id) || '').length*7;      /* (a town's walkers are keyed by a string, h_Wren)*/
+const flap = (now, h) => (now*.6 + idn(h)*.13) % 2.2 < 1 ? 'glide' : ['up', 'glide', 'down', 'glide'][Math.floor((now*9) % 4)];
 const lerp = (a, b, k) => a + (b - a)*k;
 export function drawMira(g, run, h, x, y, now, S){
-  let M = STATE.get(h); if (!M || M.run !== run){ M = {run, x, y, z: 24, mode: 'perch', t0: now, last: now, still: 0, dive: null}; STATE.set(h, M); }
+  const key = run.d || run;      /* (a town or the Quarter hands a new frame object each frame: kept by its map) */
+  let M = STATE.get(h); if (!M || M.run !== key){ M = {run: key, x: 0, y: 0, z: 24, mode: 'perch', t0: now, last: now, still: 0, dive: null}; STATE.set(h, M); }
   const dt = Math.max(0, Math.min(.1, now - M.last)); M.last = now;
-  const moving = M.hx != null && Math.hypot(x - M.hx, y - M.hy) > .15, fight = !!run.inFight, fc = h.facing || 1; M.hx = x; M.hy = y;
-  M.still = moving || fight ? 0 : M.still + dt;
+  const moving = M.hx != null && Math.hypot(h.x - M.hx, h.y - M.hy) > .004, fight = !!run.inFight, fc = h.facing || 1; M.hx = h.x; M.hy = h.y;      /* (by where she stands, never the screen: the camera moves) */
+  if (moving) M.walkT = now; const walking = M.walkT != null && now - M.walkT < .4;
+  M.still = walking || fight ? 0 : M.still + dt;
   for (const e of run.events || []) if (e.type === 'founder' && e.id === h.id && (e.m === 'dive' || e.m === 'saving') && e.fid != null && M.ev !== e){ M.ev = e; M.dive = {fid: e.fid, t: 0, fast: e.m === 'saving'}; }
   let tx, ty, tz, pose, flip;
   if (M.dive){ const D0 = M.dive, f = run.foes.find(o => o.id === D0.fid); D0.t += dt; const fall = D0.fast ? .35 : .55, back = .7;
     if (!f || D0.t > fall + back){ M.dive = null; }
-    else { const [fx, fy] = S(f.x, f.y), k = Math.min(1, D0.t/fall);
+    else { const [fx0, fy0] = S(f.x, f.y), fx = fx0 - x, fy = fy0 - y, k = Math.min(1, D0.t/fall);      /* (all of her flight kept relative to Wren on the screen: the camera moves) */
       if (D0.t <= fall){ tx = lerp(M.x, fx, k*k); ty = lerp(M.y, fy, k*k); tz = lerp(M.z, 22, k); pose = 'stoop'; flip = fx < M.x; M.x = tx; M.y = ty; M.z = tz; }
-      else { const r = (D0.t - fall)/back; tx = lerp(fx, x, r); ty = lerp(fy, y, r); tz = lerp(22, 48, Math.sin(r*Math.PI/2)); pose = flap(now*1.6, h); flip = x < fx; M.x = tx; M.y = ty; M.z = tz; } } }
+      else { const r = (D0.t - fall)/back; tx = lerp(fx, 0, r); ty = lerp(fy, 0, r); tz = lerp(22, 48, Math.sin(r*Math.PI/2)); pose = flap(now*1.6, h); flip = fx > 0; M.x = tx; M.y = ty; M.z = tz; } } }
   if (!M.dive){
-    if (M.still > 2.5){ tx = x + 4*fc; ty = y; tz = 23; pose = 'perch'; flip = fc < 0; }      /* on Wren's shoulder */
-    else { const r = fight ? 26 : 20, a = now*(fight ? .9 : 1.2) + (h.id || 0), ahead = fight ? 0 : 34*fc;
-      tx = x + ahead + Math.cos(a)*r; ty = y + Math.sin(a)*r*.45; tz = fight ? 52 : 40; flip = Math.sin(a) > 0 ? true : false; if (!fight && moving) flip = fc < 0;
+    if (M.still > 2.5){ tx = 4*fc; ty = 0; tz = 23; pose = 'perch'; flip = fc < 0; }      /* on Wren's shoulder */
+    else { const r = fight ? 26 : 20, a = now*(fight ? .9 : 1.2) + idn(h), ahead = fight || !walking ? 0 : 24*fc;
+      tx = ahead + Math.cos(a)*r; ty = Math.sin(a)*r*.45; tz = fight ? 52 : 40; flip = Math.sin(a) > 0 ? true : false; if (!fight && walking) flip = fc < 0;
       pose = flap(now, h); }
     const k = Math.min(1, dt*(pose === 'perch' ? 6 : 3)); M.x = lerp(M.x, tx, k); M.y = lerp(M.y, ty, k); M.z = lerp(M.z, tz, k);
     if (pose === 'perch'){ const far = Math.hypot(M.x - tx, M.y - ty) + Math.abs(M.z - tz); if (far > 3) pose = far < 14 ? 'flare' : flap(now, h); } }      /* (braking onto the shoulder, talons out) */
   // her shadow on the ground (the scene's one shadow colour), fainter and wider the higher she flies; none on the shoulder
-  if (M.z > 26){ const a = Math.max(.06, .28 - M.z/300); g.fillStyle = `rgba(18,12,26,${a.toFixed(3)})`; g.beginPath(); g.ellipse(Math.round(M.x), Math.round(M.y), 5, 2, 0, 0, Math.PI*2); g.fill(); }
-  drawPose(g, pose, flip, M.x, M.y - M.z + (pose === 'perch' ? 5 : 0));
+  if (M.z > 26){ const a = Math.max(.06, .28 - M.z/300); g.fillStyle = `rgba(18,12,26,${a.toFixed(3)})`; g.beginPath(); g.ellipse(Math.round(x + M.x), Math.round(y + M.y), 5, 2, 0, 0, Math.PI*2); g.fill(); }
+  drawPose(g, pose, flip, x + M.x, y + M.y - M.z + (pose === 'perch' ? 5 : 0)); M.sx = x; M.sy = y;
   return M; }
 /* where she is on screen (the cry of the Saving Shot is drawn there) */
-export const miraAt = h => { const M = STATE.get(h); return M ? [M.x, M.y - M.z] : null; };
+export const miraAt = h => { const M = STATE.get(h); return M ? [M.sx + M.x, M.sy + M.y - M.z] : null; };
 /* on the realm map (view/realmmap.js), where people are a few pixels tall: Mira a small dark-winged mark circling over
    the Company, wings beating now and then, her rufous tail catching the light */
 export function drawMiraTiny(g, x, y, t){ const a = t*1.3, cx = Math.round(x + Math.cos(a)*9), cy = Math.round(y - 12 + Math.sin(a)*3), up = (t*.5 % 2) < 1 && Math.floor(t*6) % 2;
