@@ -150,7 +150,28 @@ def host_set():
         for b, h, t in zip(B, hs, tags): out.append((f + t, make(a, b, round(h))))
     return out
 
-GROUPS = {'ash': ash_set, 'host': host_set}
+LIVERY = {'realm': None, 'crimson': (170, 30, 40), 'forest': (40, 110, 55), 'sable': (40, 36, 44)}      # examples: a house's or a town's colour in place of the realm's blue
+def livery(im, col):
+    """The realm's blue cloth (tabard, sash, plume, shield field) in a company's colour, by the blue's own light; the
+    gold, steel and leather untouched."""
+    if col is None: return im
+    a = np.asarray(im).astype(np.float32).copy(); r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    blue = (a[..., 3] > 0) & (b > r + 18) & (b > g + 8)
+    v = ((r + g + b)/3)/110.0; c = np.array(col, np.float32)
+    for ch in range(3): a[..., ch] = np.where(blue, np.clip(c[ch]*v + (v > 1.25)*(v - 1.25)*90, 0, 255), a[..., ch])
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
+
+def def_set():
+    """The realm's troops at the game's scale, front and back, in the realm's blue and gold and in three example companies' colours."""
+    out = []
+    for f, h in (('def_militia', PERSON*1.32), ('def_knight', PERSON*1.32), ('def_crossbow', PERSON*1.12)):
+        a = keyed(f + '.png'); B = sorted(pieces(a)[:2], key=lambda b: b[0])
+        for b, t in zip(B, ['', '_back']):
+            im = make(a, b, round(h))
+            for nm, col in LIVERY.items(): out.append((f'{f}{t}_{nm}', livery(im, col)))
+    return out
+
+GROUPS = {'ash': ash_set, 'host': host_set, 'def': def_set}
 
 def main(argv):
     if len(argv) >= 2 and argv[0] == 'rig':
