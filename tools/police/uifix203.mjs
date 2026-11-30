@@ -53,7 +53,7 @@ export async function statics(){
   // (3) the feed scrolls; nothing else does
   const users = [...H.matchAll(/this\.scrollBlocks\(g, '(\w+)'/g)].map(r => r[1]);
   if (!users.includes('feed')) out.push(F('error', 'ui', 'The realm feed does not scroll inside its sheet (scrollBlocks).', 'src/view/hud.js feedSheet'));
-  for (const k of users) if (k !== 'feed') out.push(F('error', 'ui', `The sheet '${k}' scrolls: only the realm feed scrolls (the user, 11 Nov); every other sheet keeps its pages.`, 'src/view/hud.js'));
+  for (const k of users) if (k !== 'feed' && k !== 'wall') out.push(F('error', 'ui', `The sheet '${k}' scrolls: only the realm feed and the wall scroll (the user, 11 and 30 Nov); every other sheet keeps its pages.`, 'src/view/hud.js'));
   { const a = H.indexOf('  feedSheet('), b = H.indexOf('\n  }\n', a), FS = H.slice(a, b);
     if (!/for \(let i = 0; i < F\.length; i\+\+\)/.test(FS)) out.push(F('error', 'ui', 'The realm feed is not laid oldest first (the newest belongs at its foot).', 'src/view/hud.js feedSheet'));
     if (!/\{bottom: true\}/.test(FS)) out.push(F('error', 'ui', 'The realm feed does not open at its foot.', 'src/view/hud.js feedSheet')); }

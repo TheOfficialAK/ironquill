@@ -175,7 +175,7 @@ Claude Code loads this file at the start of every session. Every plan, spec and 
 - Anything "still to flesh out" needs the user's input or sign-off.
 - **Single player:** the game is locked to alastairkhoolt@gmail.com, and rival guilds are simulated.
 - **Feel:** it must feel like a native app: no page drag, zoom, bounce or scrollbars, and everything fits on one screen.
-- **Text (27 Oct):** every text is shown in full, never cut short with "...": wrap it and let the card grow. Anything that doesn't fit goes on pages with clear left/right arrows (`pagedBlocks`/`pager` in `hud.js`), never a scroll bar. The UI audit flags any line wider than its room ("cut short"). Amended 11 Nov (the user): the realm feed scrolls inside its sheet, newest at the bottom; everything else keeps pages.
+- **Text (27 Oct):** every text is shown in full, never cut short with "...": wrap it and let the card grow. Anything that doesn't fit goes on pages with clear left/right arrows (`pagedBlocks`/`pager` in `hud.js`), never a scroll bar. The UI audit flags any line wider than its room ("cut short"). Amended 11 Nov (the user): the realm feed scrolls inside its sheet, newest at the bottom; everything else keeps pages. Amended 30 Nov (the user): the guild wall too, oldest first and the newest at the bottom like a forum.
 - **Dice:** D&D-style d20 rolls add extra chance to saving throws and perception checks. **Show them in plain English** (28 Oct): the user doesn't play D&D ("LUCKY! SHRUGS IT OFF", "SPOTTED IT"), never DCs or "natural 20".
 - **M4 (27 Oct):**
   - Progression must be detailed and hard to cap.

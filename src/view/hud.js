@@ -2425,7 +2425,7 @@ export class Hud {
   boardSheet(g, x, y, w, h, closeBtn, para){
     const G = this.guild, R = G.realm, TR = R.trip, Tn = fixTown(G), m = this.modal, tab = {notices: 'board', wall: 'wall', bestiary: 'beasts', houses: 'houses'}[m.k] || 'board';
     panel(g, x, y, w, h, {board: 'NOTICES', wall: 'THE WALL', beasts: 'THE BESTIARY', houses: 'NOBLE HOUSES'}[tab]); closeBtn(); let ly = y + 12;
-    if (tab === 'wall'){ const all = R.wall || [], ids = new Set(all.map(p => p.id)), top = all.filter(p => !p.re || !ids.has(p.re)).reverse(), blocks = [];
+    if (tab === 'wall'){ const all = R.wall || [], ids = new Set(all.map(p => p.id)), top = all.filter(p => !p.re || !ids.has(p.re)), blocks = [];      /* oldest first, the newest at the foot like a forum (the user, 30 Nov) */
       if (!all.length) blocks.push(this.tb(g, 'Nobody has posted yet.', x + 10, w - 20, FAINT));
       // threads (iq-m5-064): a post, then the answers to it, indented under it
       for (const p0 of top) for (const p of [p0, ...all.filter(q => q.re === p0.id)]){ const ind = p === p0 ? 0 : 12, lines = wrap(p.text, w - 30 - ind), wl = wrap(p.who.toLowerCase(), w - 34 - ind - textWidth(onDay(p.day, G)));
@@ -2433,7 +2433,7 @@ export class Hud {
         blocks.push({h: wl.length*10 + lines.length*10 + 3 + pf, draw: by => { if (ind){ g.fillStyle = '#3a3448'; g.fillRect(x + 12, by - 2, 1, wl.length*10 + lines.length*10 + 2 + pf); } g.fillStyle = p.col; g.fillRect(x + 10 + ind, by + 1, 3, 5); wl.forEach((l, i) => T(g, l, x + 17 + ind, by + i*10, DIM)); if (!ind) T(g, onDay(p.day, G), x + w - 10, by, FAINT, 'right');
           lines.forEach((l, i) => T(g, l, x + 17 + ind, by + wl.length*10 + i*10, ind ? DIM : CREAM));
           if (pf){ const lb = '› OPEN IN THE FINDER', cw = textWidth(lb) + 12; chip(this, g, x + w - 10 - cw, by + wl.length*10 + lines.length*10 + 2, lb, () => this.open({k: 'finder', prev: m})); this.hits[this.hits.length - 1].go = 'finder'; this.withTip('finder'); } }}); }
-      this.pagedBlocks(g, 'wall', blocks, x, ly, w, y + h - 8);
+      this.scrollBlocks(g, 'wall', blocks, x, ly, w, y + h - 8, {bottom: true});
       this.hits.push({x, y, w, h, fn: () => {}}); return; }
     if (tab === 'beasts'){ this.bestiary(g, x, y, w, h, ly, para); return; }
     if (tab === 'houses'){ this.housesTab(g, x, y, w, h, ly); return; }
