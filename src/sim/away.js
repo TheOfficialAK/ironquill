@@ -22,6 +22,8 @@ import { BRANN, isEmber, linedOf } from './phoenixdown.js';      // the Rising r
 import { MEET_AWAY } from './meet.js';
 import { nightsIn, nightLen, DCAMP } from './dungeoncamp.js';
 import { dropPiece } from './sets.js';
+import { mwSwap, namedPiece } from './renownplay.js';      /* named epics and masterworks (iq-m5-353) */
+import { SETS } from './setdata.js';
 import { PT } from './parties.js';      /* parties together (iq-m5-330b) */
 /* the summary model's reading of the parties beside the Company: each of their weight lifts the odds this share of the way to a sure thing, never past the hunts' cap */
 export const PT_AWAY = {k: .35, cap: .9};      // item sets (iq-m5-217)
@@ -178,7 +180,9 @@ export function resolveContract(gs, opts, seed, know){
     if (r() < pWinC){
       earn(last ? XPW.boss : XPW.lt); if (last){ stats.boss++; } else stats.lts++;
       gold += Math.round((last ? 900 : 300 + 150*fd)*gs2*CG.gold);
-      const it = makeItem(r, L, floor, capRarity(opts.grade, last ? 'anc' : r() < .3 ? 'leg' : 'epi')); upgrade(party, it, items, haul);
+      let it = makeItem(r, L, floor, capRarity(opts.grade, last ? 'anc' : r() < .3 ? 'leg' : 'epi'), null, opts.region); if (opts.region && it.rar === 'epi') it = mwSwap(it, opts.region, opts.grade, opts.mwHeld, seed + floor);      /* (the region's uniques and masterworks, iq-m5-353) */
+      const ep = last && opts.setDrop && SETS[opts.setDrop.set] && SETS[opts.setDrop.set].rar === 'epi', np = last && !ep && opts.named ? namedPiece(opts.named, seed, L, floor, party) : null;      /* an epic set's piece or the master's named piece in its find's place, as in a watched contract */
+      if (!ep) upgrade(party, np || it, items, haul);
       if (!last) earn(XPW.floor);
       else { won = true; earn(XPW.floor + XPW.win); if (opts.setDrop){ const sp = dropPiece(opts.setDrop, seed, L, floor); upgrade(party, sp, items, haul); setGot = opts.setDrop.set; } }      // a set piece beside the master's hoard (iq-m5-217, sim/sets.js), as in a watched contract
       // even a win leaves someone bruised now and then

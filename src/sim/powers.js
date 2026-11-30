@@ -20,6 +20,7 @@
    reckoning of it, the same numbers the Steward fits by). Reads and tables only: no dice here. */
 import { SET_POWERS } from './setdata.js';
 import { typesOf } from './types.js';
+import { UQ_POWERS, ARMS_POWER } from './uniquedata.js';
 export const POWERS = {
   // knight: Cleave, Rallying Cry, Bulwark, Sunder
   oathwall:  ['Oath of the Wall', 'knight', 'ao', 'wardAlly', 'k_bulwark', [.3, .45], 'pc', 'Bulwark also wards the most hurt ally beside him for {v} of it.', 'shields {a} too', 'wall'],
@@ -89,10 +90,12 @@ export const MAKER_POWERS = {
   quiet:     ['The Quiet Word', 'any', 'w', 'quiet', null, [.08, .12], 'pc', 'Spells from it make no sound: the Lightless hear the fight from less far off, and its spells strike them {v} harder.', 'strikes without a sound', 'spark'],
   glow:      ['Swanlight', 'any', 'a', 'glow', null, [.25, .35], 'pc', 'The wearer\'s heals leave a soft light that mends {v} more over the next few seconds.', 'leaves a mending light', 'mend']};
 for (const [k, v] of Object.entries(MAKER_POWERS)) Object.defineProperty(POWERS, k, {value: v, enumerable: false});
+for (const [k, v] of Object.entries(Object.assign({}, UQ_POWERS, ARMS_POWER))) Object.defineProperty(POWERS, k, {value: v, enumerable: false});      /* the south's uniques (iq-m5-353, sim/uniquedata.js): not rolled, never learned */
+export const isUniquePower = id => !!(UQ_POWERS[id] || ARMS_POWER[id]);
 export const isMakerPower = id => !!MAKER_POWERS[id];
 /* every power the fight plays: the library's and the sets' four-piece powers (iq-m5-217, sim/setdata.js); the makers' (kept off the library's count) and the library
    alone is what a piece rolls, the Roll learns and a page fills */
-export const PWR = Object.assign({}, POWERS, MAKER_POWERS, SET_POWERS);
+export const PWR = Object.assign({}, POWERS, MAKER_POWERS, UQ_POWERS, ARMS_POWER, SET_POWERS);
 /* the stronger version an ancestral rolls: above the top of the range, by up to a quarter (POW_ANC) */
 export const POW_ANC = 1.25;
 /* the share of legendary and ancestral finds that are one of the named uniques (sim/items.js UNIQUE): the rest roll a
@@ -108,7 +111,7 @@ const sec = v => `${Math.round(v*10)/10} seconds`;
 /* a strength in words: a share, seconds, or for luck plain words (the dice rule: never a number to beat) */
 export const powerValue = (id, v) => { const P = PWR[id]; if (!P) return ''; return P[6] === 'pc' ? pc(v) : P[6] === 's' ? sec(v) : v >= 2.5 ? 'much' : 'a little'; };
 /* what a power does at a strength, in plain words */
-export function powerText(id, v){ const P = PWR[id]; if (!P) return ''; return P[7].replace('{v}', powerValue(id, v)).replace(/^([a-z])/, s => s.toUpperCase()); }
+export function powerText(id, v){ const P = PWR[id]; if (!P) return ''; return P[7].replace(/\{v\}/g, powerValue(id, v)).replace(/^([a-z])/, s => s.toUpperCase()); }
 /* a range in words for the card's right edge ("30-45%", "2-3 s"); luck shows none */
 export function rangeWords(id, anc){ const P = PWR[id], R = powerRange(id, anc); if (!P || !R || P[6] === 'luck') return null; return P[6] === 'pc' ? `${pc(R[0]).replace('%', '')}-${pc(R[1])}` : `${Math.round(R[0]*10)/10}-${Math.round(R[1]*10)/10} s`; }
 /* the powers a piece can roll: its slot's group, and a calling that can wear it (canUse passed in: sim/items.js) */
@@ -127,7 +130,12 @@ const FITK = {boost: {dps: .07, hps: .12, tough: .05}, long: {dps: .05, tough: .
   mend: {hps: .25, dps: .02}, wardAlly: {tough: .06}, wardTgt: {tough: .25, hps: .2}, vuln: {dps: .5}, chill: {tough: .012}, burst: {dps: .05, tough: .02},
   proc: {dps: .6}, lowDmg: {dps: .35}, fightWard: {tough: .6}, killHeal: {tough: 1.2}, killHaste: {dps: .3}, killCd: {dps: .012}, firstCrit: {dps: .12},
   bell: {tough: .5}, riposte: {dps: .35, tough: .1}, steady: {tough: .25}, lantern: {},
-  sing: {dps: .2}, unseen: {tough: .02}, thorns: {dps: .2, tough: .1}, lightbane: {dps: .15}, quiet: {dps: .1}, glow: {hps: .25}};
+  sing: {dps: .2}, unseen: {tough: .02}, thorns: {dps: .2, tough: .1}, lightbane: {dps: .15}, quiet: {dps: .1}, glow: {hps: .25},
+  /* the Armoury Plan's southern sets and uniques (iq-m5-353, sim/armouryfx.js): rough, as the rest; a floor's conditions
+     half the time, great beasts and a rival guild never in a contract (so nothing) */
+  firstHalf: {tough: .15}, bigGuard: {tough: .4}, killCrit: {dps: .25}, wetDmg: {dps: .2}, openHit: {dps: .2}, castCd: {dps: .012}, wisp: {dps: .3}, lowHeal: {hps: .3}, trapShrug: {tough: .03},
+  beside: {tough: .6}, molten: {dps: .12, tough: .05}, wardChill: {tough: .01}, condGuard: {tough: .3}, between: {dps: .1}, condOpen: {dps: .2}, condDmg: {dps: .6}, condHeal: {hps: .3}, turned: {dps: .5, tough: .4},
+  beastDmg: {}, beastGuard: {}, vsGuild: {}, kiteShot: {dps: .3}, shove: {dps: .3}, tollbreak: {dps: .3}, returnFirst: {tough: .05}, toll: {tough: .015}, mireShot: {tough: .015}, frostBite: {tough: .015}, scorch: {dps: .15}};
 /* which numbers a tied skill's power moves: a healing skill heals, a ward toughens, the rest harm */
 const HEALS = new Set(['p_light', 'c_mend', 'c_renew', 'c_beacon', 'v_mend']), WARDS = new Set(['k_bulwark', 'c_sanct', 'm_shield']);
 export function powerFit(id, v, h, carried){

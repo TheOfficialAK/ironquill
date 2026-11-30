@@ -13,7 +13,7 @@ import { dateWord } from './calendar.js';
 import { awayNames } from './company.js';
 import { rng, hashSeed } from './rng.js';
 import { makeItem, STATS, SLOTS, ARMOUR, score, canUse, slotFor, KIT, POOL, skillFor, affixText, pc } from './items.js';
-import { POWERS, powerText, powersFor, pageOf, rollPages, isMakerPower } from './powers.js';
+import { POWERS, powerText, powersFor, pageOf, rollPages, isMakerPower, isUniquePower } from './powers.js';
 import { powerAt, powerCap, dayNo, capRarity, gradeOfLevel } from './realm.js';
 import { trePay, treNote } from './treasury.js';
 import { matPrice, MAT_STOCK, reserve as guildReserve } from './steward.js';
@@ -236,7 +236,7 @@ function finish(g, job){
    good (sim/powers.js ROLL_PAGE, read by sim/run.js). State g.forge.roll {id: {v, from, day}}. */
 export function fixRoll(g){ const F = fixForge(g); if (!F.roll || typeof F.roll !== 'object') F.roll = {}; return F.roll; }
 /* what salvaging this piece would teach: 'new', 'better' or null */
-export function wouldLearn(g, it){ if (!it || !it.pw || !POWERS[it.pw.id] || isMakerPower(it.pw.id) || !tierOf(g)) return null;      // (a maker's enchantment is never learned: iq-m5-219)
+export function wouldLearn(g, it){ if (!it || !it.pw || !POWERS[it.pw.id] || isMakerPower(it.pw.id) || isUniquePower(it.pw.id) || !tierOf(g)) return null;      // (a maker's enchantment is never learned: iq-m5-219)
   const R = fixRoll(g)[it.pw.id]; return !R ? 'new' : it.pw.v > R.v + 1e-9 ? 'better' : null; }
 /* the forge learns a salvaged piece's power (called by sim/guild.js salvage before the piece goes) */
 export function learnPower(g, it){

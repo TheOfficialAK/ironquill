@@ -16,6 +16,8 @@
    sheet's width, pages itself when it runs past the screen (never a scroll bar), and every line opens its tip. View
    only: reading it changes nothing. */
 import { gemWords } from '../sim/gemkeep.js';      // gems never lost (iq-m5-353)
+import { MASTERWORKS } from '../sim/renowned.js';
+import { renownLine, quirkWords, lookWords as renownLook } from '../sim/renownplay.js';      /* named epics and masterworks (iq-m5-353) */
 import { siteById } from '../sim/realm.js';
 import { dateWord } from '../sim/calendar.js';
 import { liveDraw } from './framepace.js';      // something alive drawn: no quiet frame next (iq-m5-281)
@@ -65,7 +67,8 @@ const num = v => whole(v);
 const fromWords = it => { const F = it.from; if (!F || F.how !== 'found' || F.day == null) return null; const S = F.where && siteById(F.where);
   return `Found by ${F.who}${F.squad ? ` of ${F.squad}` : ''}${S ? ` in ${S.name}` : ''} on ${dateWord(F.day)}.`; };
 /* who made a piece, for the card (iq-m5-304): the guild's forge, a commission, a maker, a shop */
-const madeBy = it => it.forged ? 'Made by the «G» forge: the guild\'s colours on it.' : it.maker || it.made ? null : it.mk ? `Bought in ${it.mk}: its smith\'s mark on it.` : null;
+const statWord = D => { const S = STATS[D.st]; return S ? S[2](D.v) : ''; };
+const madeBy = it => it.mw && MASTERWORKS[it.mw] ? `Made by ${MASTERWORKS[it.mw].maker}: their mark on it.` : it.arms ? 'Taken in a raid from its guild\'s own vault: they will ride to take it back.' : it.forged ? 'Made by the «G» forge: the guild\'s colours on it.' : it.maker || it.made ? null : it.mk ? `Bought in ${it.mk}: its smith\'s mark on it.` : null;
 /* an affix's range in words for the card's right edge: "15-22%" */
 const rangeText = R => `${pc(R[0]).replace('%', '')}-${pc(R[1])}`;
 const temperWord = n => n === 1 ? 'Tempered once' : n === 2 ? 'Tempered twice' : `Tempered ${['', '', '', 'three', 'four', 'five'][n] || n} times`;
@@ -174,6 +177,11 @@ export function cardRows(hud, g, G, it, o, x, w){
         if (why) line(why, FAINT, 'powerIdle'); }
       if (it.imprinted) line('Imprinted at the forge from the Armourer\'s Roll.', '#c8b890', 'imprint');
       const wl = it.pw && !wearerOf(G, it) ? wouldLearn(G, it) : null; if (wl) line(wl === 'new' ? 'The forge has not learned this power: salvaging the piece teaches it to the Armourer\'s Roll.' : 'Stronger than the Armourer\'s Roll holds: salvaging it teaches the forge the stronger.', '#c8b890', 'rollLearn'); } }
+  // a named epic or a masterwork (iq-m5-353, G14 and G15): where it is from, its sure affix and its quirk
+  if (it.named || it.mw){ const rl = renownLine(it), qk = quirkWords(it), D = it.qk; rule();
+    if (rl) line(rl, '#e8c878', it.named ? 'namedEpic' : 'masterwork');
+    if (qk && D) line(`Its quirk: ${qk} (${statWord(D)}).`, DIM, 'quirk');
+    { const lk = renownLook(it); if (lk) line(`To look at: ${lk}.`, FAINT, it.named ? 'namedEpic' : 'masterwork'); } }
   // a set piece's set (iq-m5-217, the spec's 7A): its name in sea-green, the four pieces lit as the card's hero wears them,
   // the two- and four-piece bonuses lit once they are worn, and a word when the set is not made for this hero
   if (it.set && SETS[it.set.id]){ const S = SETS[it.set.id], sid = it.set.id, worn = hh ? (setsWorn(hh.gear || {})[sid] || []) : [], n = worn.length, got = gotOf(G, sid), np = S.pieces.length, NW = ['', 'one', 'two', 'three', 'four', 'five']; rule();

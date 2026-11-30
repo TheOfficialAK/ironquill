@@ -16,6 +16,7 @@
    watching changes nothing. The life engine (sim/life.js) starts them as activities and applies what they settle on.
    Nobody is lost: hurts become wounds of a few hours (never grave), and a lost bout costs a place and some pride.
    Seeded and deterministic. */
+import { awardNamed } from './renownplay.js';      /* a named epic won by doing (iq-m5-353, the Armoury Plan's G14) */
 import { CALLINGS } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { resolveScene } from './run.js';
@@ -143,7 +144,7 @@ function huntDone(g, L, sc, name, P, r, feed){
   if (!sc.applied){ sc.applied = true; H.n++; const day = dayNo(g), nm = BEAST_NAME[sc.beast];
     if (won){ H.won++; const grade = Math.max(1, Math.min(8, gradeOfLevel(lvOf(g, sc.names))));
       fixVault(g); g.trophies.push({site: 'hunt:' + day, name: `${nm.charAt(0).toUpperCase() + nm.slice(1)}, from the Long Hunt`, grade, day, look: BEAST_LOOK[sc.beast]});
-      addRep(g, 'morrandt', 10, 'hunt'); bestiary(g, res.beasts, feed); out.fx.renown = 2;
+      addRep(g, 'morrandt', 10, 'hunt'); bestiary(g, res.beasts, feed); out.fx.renown = 2; awardNamed(g, 'hunt', name, s => feed(s, true));
       out.done.push(`Its head goes to the hall's trophies; the pelt goes to the furriers of ${P.name}, and House Morrandt hears of it.`); }
     H.last = {day, beast: sc.beast, won}; H.log.push(H.last); if (H.log.length > 8) H.log.shift();
     feed(won ? `The Long Hunt: the Company rides back into ${P.name} with ${nm}.` : `The Long Hunt: ${nm} got away into the rocks, and the Company rides back to ${P.name} with nothing but frostbite.`, won); }
@@ -230,7 +231,7 @@ export function listsCrown(g, H, feed){
   if (!ours.length){ feed(`The crowning of the King's Lists at Highmoor: ${words}.`, false); return {top}; }
   const lead = ours[0], h = g.heroes[lead.name], grade = Math.max(1, Math.min(8, gradeOfLevel((h && h.lv) || 1))), n = lead.place === 1 ? 4 : lead.place === 2 ? 2 : 1;
   g.realm.renown = (g.realm.renown || 0) + n*Math.max(1, Math.round(grade/2));
-  if (lead.place === 1){ fixVault(g); Ls.laurels++; g.trophies.push({site: 'laurel:' + day, name: `The Champion's Laurel, won by ${lead.name}`, grade, day, look: 'laurel'});
+  if (lead.place === 1){ fixVault(g); Ls.laurels++; g.trophies.push({site: 'laurel:' + day, name: `The Champion's Laurel, won by ${lead.name}`, grade, day, look: 'laurel'}); awardNamed(g, 'lists', lead.name, s => feed(s, true));
     if (h){ const D = ((h.rare = h.rare || {}).deeds = h.rare.deeds || {}), was = Object.keys(known(h, g)).filter(id => RARE[h.cls] && RARE[h.cls][id]);
       if (!D.champion) D.champion = day; const now = Object.keys(known(h, g)).filter(id => RARE[h.cls] && RARE[h.cls][id] && !was.includes(id));
       for (const id of now) feed(`${lead.name} has done a deed of legend and learns ${skillOf(id).name}: ${skillOf(id).desc}`, true); } }

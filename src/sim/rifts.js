@@ -19,6 +19,7 @@ import { hookNow } from './talkhook.js';      /* told to the talk hook (TK, iq-m
 import { rng, hashSeed } from './rng.js';
 import { rankIndex } from './ranks.js';
 import { heatPool, drawMods, heatInfo, RIFT_OWN } from './heat.js';
+import { SETHOOK } from './sethooks.js';      /* the Rift sets (iq-m5-353, the Armoury Plan's G16) */
 
 export const RIFT = {rank: 'D', squads: 'C', two: 'A', every: [5, 7], open: 3, conds: {F: 2, E: 2, D: 2, C: 2, B: 3, A: 3, S: 3}, hard: 4,
   rival: .15, leg: {4: 0, 5: .1, 6: .18, 7: .26, 8: .34, 9: .42, 10: .5}, fams: ['undead', 'cultist', 'demon', 'fey', 'construct', 'wraith', 'gloom', 'bound']};
@@ -93,7 +94,8 @@ export function riftSettle(g, run, api){
   const who = names.length ? names[Math.floor(r()*names.length)] : null, cls = who ? g.heroes[who].cls : 'knight';
   const slot = r.pick(['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'ring', 'amulet']), want = api.capRarity(s.grade, r() < (RIFT.leg[s.grade] || 0) ? 'leg' : 'epi');
   const rar = want === 'com' || want === 'unc' || want === 'rar' ? 'epi' : want;      // (a sure piece of epic or better, whatever the grade)
-  const it = api.makeItem(r, run.level || s.level, Math.max(1, s.floors - 1), rar, {slot, kind: api.kindFor(cls, slot)}); it.power = Math.min(it.power, api.powerCap((run.level || s.level) + 1));
+  let it = api.makeItem(r, run.level || s.level, Math.max(1, s.floors - 1), rar, {slot, kind: api.kindFor(cls, slot)}); it.power = Math.min(it.power, api.powerCap((run.level || s.level) + 1));
+  { const sp = SETHOOK.riftSetPiece && SETHOOK.riftSetPiece(g, s, run.level || s.level, Math.max(1, s.floors - 1), who); if (sp){ sp.power = Math.min(sp.power, api.powerCap((run.level || s.level) + 1)); sp.uid = it.uid; it = sp; } }      // now and then a Rift set's piece instead (iq-m5-353, G16)
   it.rift = s.name; it.riftFor = who; if (g.themes && g.themes.id) it.season = g.themes.id;      // (the themed season's Rift set, the Armoury Plan's G16, reads it.season, M6.4)      // (the Armoury Plan's Rift sets, G16, read these)
   run.items.push(it); s.rift.paid = true; s.gone = dayOf(g);      // gone for good once cleared, at once (iq-m5-324b: a cleared Rift stayed on the map, "Cleared 1 time", while the Company camped by it)
   // the trophy: a shard of it, or for the hardest kind its heart-shard on a board of its own (CG2, view/trophyart.js 'rift:hard')

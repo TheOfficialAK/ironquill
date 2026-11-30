@@ -38,7 +38,25 @@ export const BASES = {
   'Tome':          {kind: 'tome', trait: 'lore'},
   'Grimoire':      {kind: 'tome', trait: 'dark'},
   'Lute':          {kind: 'lute', trait: 'lute'},
-  'Harp':          {kind: 'lute', trait: 'harp'}
+  'Harp':          {kind: 'lute', trait: 'harp'},
+  // the south's seventeen more (iq-m5-353, the Armoury Plan's G18): each its own outline, pace and small trait, inside the 5%
+  'Falchion':      {kind: 'sword', pace: 'steady', trait: 'falchion'},
+  'Sabre':         {kind: 'sword', pace: 'fast', trait: 'sabre'},
+  'Estoc':         {kind: 'sword', pace: 'steady', trait: 'estoc'},
+  'Stiletto':      {kind: 'dagger', pace: 'vfast', trait: 'stiletto'},
+  'Cleaver':       {kind: 'dagger', pace: 'fast', trait: 'cleaver'},
+  'Dane Axe':      {kind: 'axe', pace: 'slow', trait: 'dane'},
+  'War Pick':      {kind: 'mace', pace: 'slow', trait: 'pick'},
+  'War Hammer':    {kind: 'mace', pace: 'slow', trait: 'hammer'},
+  'Morning Star':  {kind: 'mace', pace: 'steady', trait: 'mstar'},
+  'Short Bow':     {kind: 'bow', pace: 'fast', trait: 'shortbow'},
+  'Wand':          {kind: 'staff', pace: 'fast', trait: 'wand'},
+  'Round Shield':  {kind: 'shield', trait: 'round'},
+  'Tower Shield':  {kind: 'shield', trait: 'tower'},
+  'Targe':         {kind: 'shield', trait: 'targe'},
+  'Hip Quiver':    {kind: 'quiver', trait: 'hip'},
+  'Scroll Case':   {kind: 'tome', trait: 'scroll'},
+  'Fiddle':        {kind: 'lute', trait: 'fiddle'}
 };
 /* a dagger in the off hand parries, whatever its base (its own trait is the weapon hand's) */
 export const OFF_DAGGER = 'parry';
@@ -46,7 +64,8 @@ export const OFF_DAGGER = 'parry';
 export const BASE_TUNE = {keen: .05, arming: .04, bleed: .05, behind: .1, clip: .2, clipR: 1.3, reach: .5, stagger: .08, staggerT: .4, flail: .5, lts: .1,
   hook: .25, hookT: .8, hookK: .6, throw: 1, throwCD: 20, far: 2, hunt: .1, kite: .05, wide: 1.2, quick: .05, crook: .05,
   block: .04, counter: .5, kite_sh: .15, plate: .03, leather: .04, cloth: .04,
-  chop: .03, nock: .03, lore: .03, dark: .03, lute: .04, harp: .05, parry: .04};
+  chop: .03, nock: .03, lore: .03, dark: .03, lute: .04, harp: .05, parry: .04,
+  falchion: .05, sabre: .03, estoc: .05, stiletto: .05, cleaver: .06, dane: .05, pick: .07, hammer: .08, mstar: .08, shortbow: .04, wand: .03, round: .04, tower: .03, targe: .05, hip: .02, scroll: .04, fiddle: .03};
 /* the words of each trait, for the card and the tips (plain English; numbers tinted where they are drawn) */
 export const TRAIT_WORDS = {
   keen: '+5% critical chance', arming: '+4% critical chance', bleed: 'Blows open a bleed for a twentieth more over 4 seconds',
@@ -58,19 +77,25 @@ export const TRAIT_WORDS = {
   block: '+4% chance to block a melee blow', counter: 'Strikes back after a block, for half a blow', kite_sh: 'Takes 15% less from arrows and bolts',
   plate: 'Plate: takes 3% less from blows', leather: 'Leather: moves 4% faster', cloth: 'Cloth: skills recover 4% faster',
   chop: '+3% damage from the second blade', nock: '+3% attack speed', lore: 'Skills recover 3% faster', dark: '+3% critical chance',
-  lute: 'Skills recover 4% faster', harp: '+5% healing done', parry: 'Turns aside 4% of melee blows'};
+  lute: 'Skills recover 4% faster', harp: '+5% healing done', parry: 'Turns aside 4% of melee blows',
+  falchion: '+5% damage to lesser foes', sabre: '+3% attack speed', estoc: 'Its point finds the gaps: 5% of armour pierced', stiletto: 'A needle point: 5% of armour pierced',
+  cleaver: '+6% damage to a staggered foe', dane: '+5% damage to masters and lieutenants', pick: 'Its spike punches through: 7% of armour pierced', hammer: '+8% damage to a staggered foe',
+  mstar: 'Spiked head: +8% critical harm', shortbow: 'Light to carry: moves 4% faster', wand: '+3% critical chance', round: '+4% health', tower: '+3% armour',
+  targe: 'Spiked boss: sends 5% of a melee blow back', hip: '+2% critical chance', scroll: '+4% stronger wards', fiddle: '+3% damage'};
 export const TRAIT_NAME = {keen: 'Keen point', arming: 'Quick blade', bleed: 'Curved edge', behind: 'Long reach in close', clip: 'Broad blade', reach: 'Reach',
   stagger: 'Flanged head', flail: 'Around the shield', lts: 'Heavy head', hook: 'Bearded hook', throw: 'Thrown', far: 'Long draw', hunt: 'Hunter\'s bow',
   kite: 'Light draw', wide: 'Broad head', quick: 'Quick rod', crook: 'Shepherd\'s crook', block: 'Full shield', counter: 'Buckler', kite_sh: 'Kite shield',
   plate: 'Plate', leather: 'Leather', cloth: 'Cloth', chop: 'Second blade', nock: 'Quick nock', lore: 'Well read', dark: 'Dark pages',
-  lute: 'Lute', harp: 'Harp', parry: 'Parrying blade'};
+  lute: 'Lute', harp: 'Harp', parry: 'Parrying blade',
+  falchion: 'Chopping blade', sabre: 'Light blade', estoc: 'Thrusting point', stiletto: 'Needle point', cleaver: 'Heavy edge', dane: 'Long-hafted head', pick: 'Spiked pick', hammer: 'Hammer face',
+  mstar: 'Spiked head', shortbow: 'Short bow', wand: 'Wand', round: 'Round shield', tower: 'Tower shield', targe: 'Targe', hip: 'Hip quiver', scroll: 'Scroll case', fiddle: 'Fiddle'};
 /* a unique's own base (its art), and a base for kinds whose pieces never name one */
 const UNIQUE_BASE = {emberwake: 'Longsword', gravesplit: 'War Axe', whisper: 'Recurve', emberheart: 'Staff', dawnbreak: 'Mace', orra: 'Shield', ravenbite: 'Hand Axe', nightfang: 'Dirk', kingsbane: 'War Axe', endless: 'Quiver', unwritten: 'Tome', silverstring: 'Lute'};
 const NAMES = Object.keys(BASES).sort((a, b) => b.length - a.length);      // the longest first ("Hand Axe" before "Axe")
 /* the base of a piece: its own, its unique's, else read from its name; null for pieces without one (rings, tomes...) */
 export function baseOf(it){
   if (!it) return null;
-  if (it.unique) return UNIQUE_BASE[it.unique] || null;      // (a unique keeps the base its own art draws)
+  if (it.unique) return UNIQUE_BASE[it.unique] || (it.base && BASES[it.base] ? it.base : null);      // (a unique keeps the base its own art draws; the south's new ones the base they were rolled on, iq-m5-353)
   if (it.base && BASES[it.base]) return it.base;
   const n = it.bn || it.name || ''; for (const b of NAMES) if (n.includes(b) && BASES[b].kind === it.kind) return b;
   return null;
@@ -101,6 +126,9 @@ export function addTraitStats(st, bt){
   if (bt.quick) st.cdr = (st.cdr || 0) + bt.quick; if (bt.cloth) st.cdr = (st.cdr || 0) + bt.cloth;
   if (bt.crook) st.heal = (st.heal || 0) + bt.crook; if (bt.block) st.block = (st.block || 0) + bt.block; if (bt.leather) st.move = (st.move || 0) + bt.leather;
   if (bt.chop) st.dmg = (st.dmg || 0) + bt.chop; if (bt.nock) st.aspd = (st.aspd || 0) + bt.nock; if (bt.lore) st.cdr = (st.cdr || 0) + bt.lore; if (bt.dark) st.crit = (st.crit || 0) + bt.dark;
+  const add = (k, v) => { if (v) st[k] = (st[k] || 0) + v; };      // the south's new bases (iq-m5-353, G18)
+  add('adds', bt.falchion); add('aspd', bt.sabre); add('pierce', bt.estoc); add('pierce', bt.stiletto); add('stagger', bt.cleaver); add('boss', bt.dane); add('pierce', bt.pick); add('stagger', bt.hammer);
+  add('critDmg', bt.mstar); add('move', bt.shortbow); add('crit', bt.wand); add('hp', bt.round); add('armour', bt.tower); add('thorns', bt.targe); add('crit', bt.hip); add('ward', bt.scroll); add('dmg', bt.fiddle);
   if (bt.lute) st.cdr = (st.cdr || 0) + bt.lute; if (bt.harp) st.heal = (st.heal || 0) + bt.harp; if (bt.parry) st.block = (st.block || 0) + bt.parry;      // the off hand's pieces (iq-m5-170)
   return st;
 }

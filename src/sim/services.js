@@ -11,6 +11,7 @@
    (sim/town.js priceScale), by the kind of place, and by the place's own prices this week (the life engine's
    placeRec price). Greywater keeps its own merchant, temple and stables (sim/town.js); the rest of Greywater works as
    everywhere else. Reading the offers changes nothing (no state is written), so looking never changes what happens. */
+import { standPieces } from './renownplay.js';      /* masterworks on the great towns' stands (iq-m5-353) */
 import { yearPriceK } from './year.js';      // the turning year (M6.4)
 import { anyCls } from './classes.js';
 import { rng, hashSeed } from './rng.js';
@@ -113,7 +114,7 @@ const RARS = [null, [['com', 6], ['unc', 4]], [['com', 4], ['unc', 5], ['rar', 2
 const ARMS = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots'];
 /* a shop's shelf this window: [{uid, ...item, price}] (a seeded draw; what was bought is gone) */
 export function shelf(g, placeId, svc){
-  if (placeId === 'town' && svc === 'market'){ restockQuiet(g); return (fixTown(g).stock || []).slice(); }      // Greywater's merchant (sim/town.js)
+  if (placeId === 'town' && svc === 'market'){ restockQuiet(g); return (fixTown(g).stock || []).slice().concat(standPieces(g, placeId, svc, guildLevel(g), priceK(g, placeId, svc)*priceMult(g)).filter(it => !isTaken(g, it.uid))); }      // Greywater's merchant (sim/town.js); the masterwork on its stand (iq-m5-353)
   if (svc === 'tradepost') return hasPost(placeId) ? postStock(g, placeId).slice() : [];
   const P = placeById(placeId), U = SERVICE_USE[svc]; if (!P || !U || U.what !== 'gear') return [];
   const win = windowOf(g, placeId), r = rng(hashSeed('shelf', g.realm.seed, placeId, svc, win)), lv = guildLevel(g);
@@ -122,6 +123,7 @@ export function shelf(g, placeId, svc){
   for (let i = 0; i < n; i++){
     const h = heroes.length ? r.pick(heroes) : null, slot = U.arms ? r.pick(ARMS) : r.pick(SLOTS.filter(s => s !== 'ring2'));
     const it = makeItem(r, Math.max(1, lv + r.int(-1, 1) + (U.fine ? 1 : 0)), 0, r.weighted(RARS[st]), h ? want(h.cls, slot, r) : null);
+    if (['com', 'unc', 'rar'].includes(it.rar)) it.rg = P.region;      /* its make, where it was bought (iq-m5-353, G18; look only) */
     it.uid = `s:${placeId}:${svc}:${win}:${i}`; it.price = Math.max(4, Math.round(sellPrice(it) * 4 * k * priceMult(g)));
     if (!isTaken(g, it.uid)) out.push(it); }
   // the market hall the guild built: travelling merchants with rarer stock, from a stream of their own (iq-m5-341)
@@ -129,6 +131,7 @@ export function shelf(g, placeId, svc){
     for (let i = 0; i < MARKET_HALL.extra; i++){ const h = heroes.length ? r2.pick(heroes) : null, slot = r2.pick(SLOTS.filter(s => s !== 'ring2'));
       const it = makeItem(r2, Math.max(1, lv + r2.int(0, 1)), 0, r2.weighted(RARS[st2]), h ? want(h.cls, slot, r2) : null); it.uid = `s:${placeId}:${svc}:${win}:m${i}`; it.price = Math.max(4, Math.round(sellPrice(it) * 4.4 * k * priceMult(g))); it.merchant = true;
       if (!isTaken(g, it.uid)) out.push(it); } }
+  for (const it of standPieces(g, placeId, svc, lv, k*priceMult(g))) if (!isTaken(g, it.uid)) out.push(it);      // the masterworks on the stand by the door (iq-m5-353, the Armoury Plan's G15)
   return out;
 }
 /* Greywater's shelf is restocked by sim/town.js every two days; reading it here must not restock (that is the sim's) */

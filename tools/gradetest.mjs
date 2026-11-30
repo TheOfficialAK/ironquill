@@ -42,6 +42,15 @@ const NAMES4 = ['Brann', 'Wren', 'Odrin', 'Brynja'], LINE = !process.env.PARTY ?
 // DEALT=1 prints each calling's share of the damage dealt and of the healing done (iq-m5-137, the paladin's rework)
 if (process.env.DEALT) globalThis.__IQ_DEALT = {};
 const HEALT = {};
+// SETWEAR=1 dresses each hero in a whole set of their type whose grades take in the grade (else none), the rest the plain kit;
+// SETWEAR=src picks among every set, the beast and Rift sets too (iq-m5-353, the Armoury Plan's south)
+const SW = process.env.SETWEAR ? await (async () => { const D = await import('../src/sim/setdata.js'), I = await import('../src/sim/items.js'), Rg = await import('../src/sim/rng.js'), TY = await import('../src/sim/types.js'), CUT = {knight: 'plate', paladin: 'plate', berserker: 'leather', ranger: 'leather', rogue: 'leather', mage: 'cloth', warlock: 'cloth', cleric: 'cloth', bard: 'cloth'};
+  return (party, gr, lvl, seed) => { const heroes = {};
+    for (const h of party){ const t = TY.homeType(h.cls), L = D.SET_IDS.filter(id => { const S = D.SETS[id], gg = S.grades || [5, 99]; return (process.env.SETWEAR === 'src' || !S.src || S.src === 'any') && (!S.type || S.type === t) && gr >= gg[0] && gr <= gg[1]; });
+      if (!L.length) continue; const id = L[seed % L.length], gear = {};
+      D.SETS[id].pieces.forEach((q, p) => { if (!gear[q[0]]) gear[q[0]] = I.makeSetPiece(Rg.rng(Rg.hashSeed('sw', seed, h.name, p)), lvl, 0, id, p, CUT[h.cls]); });
+      heroes[h.name] = {gear}; }
+    return {heroes}; }; })() : null;
 for (const gr of grades){ if (process.env.DEALT){ globalThis.__IQ_DEALT = {}; for (const k in HEALT) delete HEALT[k]; }
   const pool0 = SITES.filter(s => s.grade === gr && !s.dyn), great = pool0.filter(isGreat), pool = process.env.SITES === 'great' && great.length ? great : pool0, G = GRADES[gr], one = pool[+(process.env.SITE || 1)] || pool[0];      // SITES=great: only the great places (the grand dungeons, iq-m5-126)
   let pn = 0, pm = 0, won = 0, t = 0, w = 0, lv = 0, dead = 0, gold = 0, items = 0, kn = 0, kf = 0; const SUP0 = {}, SUP1 = {}, DRY = {};      // SUP=1: what the packs held and what was left (iq-m5-333)
@@ -54,7 +63,7 @@ for (const gr of grades){ if (process.env.DEALT){ globalThis.__IQ_DEALT = {}; fo
     if (process.env.MON){ const g = {contracts: s}; fixMonsters(g); const ros = directorRoster(g, site, s*31 + gr); monsters = {list: ros.list, champ: championSpec(g, ros)}; }
     const weather = process.env.WX ? (process.env.WX === 'site' ? visitWeather(null, site, s*7919 + gr) : {k: process.env.WX, strength: 1}) : null;
     const HN = Math.min(+(process.env.HEAT || 0), stepsAt(gr)), HEATO = !HN ? null : {n: HN, mods: process.env.HEATMODS ? process.env.HEATMODS.split(',') : drawMods(heatPool(gr, [], NF), HN, NF, [], s*7919 + gr, site.id)};
-    const run = newRun({seed: s*7919 + gr, level: site.level, grade: gr, floors: NF, big, grand,      // the grand dungeons (iq-m5-126): GRAND=0 plays them as before
+    const run = newRun({seed: s*7919 + gr, guild: SW ? SW(party, gr, site.level, s) : undefined, level: site.level, grade: gr, floors: NF, big, grand,      // the grand dungeons (iq-m5-126): GRAND=0 plays them as before
       finalBoss: bosses && bosses.final ? bosses.final.kind : G.final, deathmark: G.deathmark, lts, party, monsters, weather, bosses, where: placeWhere(site), noPuzzles: !!process.env.NOPZ, gearBoost: GK(gr), heat: HEATO, ladder: process.env.MON && !process.env.NOLAD ? applyHeat(planLadder({grade: gr, floors: NF, seed: s*7919 + gr, site: site.id}), HEATO, NF, s*7919 + gr) : null, stress: process.env.STRESS != null ? +process.env.STRESS : undefined});      // STRESS=0 plays with stress on, from calm (iq-m5-190); unset, without
     const sup0 = Object.assign({}, run.supplies);
     while (!run.result && run.t < 12000){ step(run);

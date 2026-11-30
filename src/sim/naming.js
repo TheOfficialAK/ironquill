@@ -32,7 +32,7 @@ export function nameHeld(g){ let n = 0; const seenU = new Set();
   for (const it of heldPieces(g)){
     if (it.unique && it.unique !== 'kingsbane' && !it.beast){ if (!seenU.has(it.unique)){ seenU.add(it.unique); continue; }
       oneOfAKind(it); }
-    if ((it.rar === 'leg' || it.rar === 'anc') && it.pw && POWERS[it.pw.id] && !named(it)){ deal(g, it); n++; } }
+    if ((it.rar === 'leg' || it.rar === 'anc') && it.pw && POWERS[it.pw.id] && !it.unique && !it.arms && !named(it)){      /* (a unique keeps its own name, iq-m5-353) */ deal(g, it); n++; } }
   return n; }
 /* D3A: a second copy of a unique becomes a legendary with a library power for its slot (the stronger for an ancestral) */
 export function oneOfAKind(it){ const r = rng(hashSeed('d3a', it.uid || it.name, it.power)), ids = powersFor(it.slot, c => canUse(c, {slot: it.slot, kind: it.kind}));

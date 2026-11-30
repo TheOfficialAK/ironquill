@@ -12,6 +12,7 @@
    - addTips({key: tip}): the hook for new parts of the game (curios, the household, the pack) to add their own.
    - tipKeys(): every key the glossary answers (the policing checks each one).
    Pure data: nothing here draws, and nothing here touches the guild (cosmetic only). */
+import { armouryTips } from '../sim/armourytips.js';
 import { ITEM_TIPS } from '../sim/itemuse.js';      // items made to matter (iq-m5-333)
 import { COLOUR_TIPS } from '../sim/colours.js';
 import { WAR_TIPS } from '../sim/warband.js';      // raiding rival halls (iq-m5-276)
@@ -916,6 +917,7 @@ addTips(FINDER_LIST_TIPS);      // THE PARTY FINDER made clear (iq-m5-334y)
 addTips(GUILD_LIST_TIPS);      // the Guild screen's running sheets made clear (iq-m5-335h)
 addTips(CHARTER_TIPS);      // THE CHARTER's tabs (iq-m5-334u)
 addTips(UPDATE_TIPS);
+addTips(armouryTips());      /* the Armoury Plan's southern part (iq-m5-353) */
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
 addTips(TREASURY_TIPS);
 addTips(EPIC_TIPS);

@@ -6,6 +6,7 @@
    then raid it a day later; the raid plays out on the hall map with the combat engine (run.js newRaid). A failed defence
    follows the plan's loss rules. Everything here is seeded from the hall clock, so it replays exactly. */
 import { gemSpent } from './gemkeep.js';      // gems truly gone by design, the policing's count (iq-m5-353)
+import { armsHome } from './rivalarms.js';      /* a great guild's own arms (iq-m5-353) */
 import { whole } from './numfmt.js';
 import { KINDS as BEAST_KINDS } from './beastdata.js';      // a great mount's tier (CG1)
 import { bossSpec } from './monsters.js';
@@ -421,6 +422,7 @@ export function settleRaid(g){
     // a relic on a podium may go with them (half the time): it joins their guild's hoard, to be taken back
     const rl = stealRelic(g, r, q && !q.cult ? q : null); if (rl){ out.relic = rl; if (q && q.cult) (fixCultRelics(g)).push(rl); }
     R.stolen.push({by: L.by, name: L.name, col: L.cols[0], gold: out.gold, items: take, trophy: out.trophy, relic: rl || null, until: g.clock + 3*DAY});
+    if (armsHome(g, q, take)) out.armsBack = true;      /* their own arms carried home again (iq-m5-353, G13) */
     { const J = jointOf(g, L), shares = jointShares(L, out.gold), leadRec = R.stolen[R.stolen.length - 1];      /* a joint raid's takings shared among the raiders by heads (iq-m5-337a) */
       if (q){ q.gold += shares.lead; q.renown += Math.round(out.renown/2/(1 + J.length)); touchRival(g, q, -5, 'raid', 'They raided «G»\'s hall and got away with it.'); if (r() < .7) rivalChat(g, q, 'raid_won', r); }
       J.forEach((z, i) => { const cut = shares.each[i] || 0; z.gold = (z.gold || 0) + cut; z.renown = (z.renown || 0) + Math.round(out.renown/2/(1 + J.length)); touchRival(g, z, -5, 'raid', 'They raided «G»\'s hall beside other guilds and got away with it.');

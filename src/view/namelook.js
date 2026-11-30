@@ -13,6 +13,7 @@
    layer's pixels recoloured and marked once, painted into the atlas's spare rows (gfx/tabletop.js lowerAtlas reserves
    them) and given a META entry `<base>~<look>`, so every drawing path (blit, spr, the rig, the backs) takes it as any
    sprite. With no room left, or no canvas (node), the base is used. */
+import { MAKES, makeOf } from '../sim/makes.js';      /* the regions' makes (iq-m5-353) */
 import { META, atlas } from '../gfx/draw.js';
 
 export const NAMELOOK = {on: true, guild: null, device: false, company: new Set(), worn: new Set(), made: 0, failed: 0};
@@ -31,6 +32,7 @@ const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul
 
 /* the look of a piece in words (the card's line) and as a key: [kind, word] parts. h: the hero it is drawn on, if any */
 export function lookParts(it, who){ if (!it) return []; const out = [], nm = it.name || '';
+  { const mk = makeOf(it); if (mk) out.push('x' + mk); }      // the region's make, under the name's own look (iq-m5-353, G18)
   if (it.rar === 'com'){ const w = Object.keys(WEAR).find(k => nm.startsWith(k + ' ')); if (w) out.push('w' + WEAR[w]); }
   if (it.rar === 'unc'){ const w = Object.keys(MAKE).find(k => nm.startsWith(k + ' ')); if (w) out.push('m' + MAKE[w]); }
   if (it.rar === 'rar'){ const w = Object.keys(MAT).find(k => nm.startsWith(k + ' ')); if (w) out.push('r' + MAT[w]); }
@@ -73,6 +75,9 @@ export function paint(px, w, h, parts, seed){
   const each = f => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const i = idx(x, y); if (A(i) > 40) f(x, y, i, rgb(i)); } };
   const nearest = (x0, y0q, ok) => { for (let r = 0; r < 6; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ const x = x0 + dx, y = y0q + dy; if (op(x, y) && (!ok || ok(x, y))) return [x, y]; } return null; };
   for (const p of parts){ const t = p[0], v = p.slice(1);
+    if (t === 'x' && MAKES[v]){ const M = MAKES[v], mr = l => { const Rr = M.metal.map(hex); return Rr[Math.max(0, Math.min(3, Math.floor(l*4.2)))]; }, cr = l => { const Rr = M.cloth.map(hex); return Rr[Math.max(0, Math.min(3, Math.floor(l*4.2)))]; };
+      each((x, y, i, c) => { const l = lum(c); if (gold(c)) set(i, mix(c, hex(M.trim), .55)); else if (metal(c)) set(i, mix(c, mr(l), .7)); else if (sat(c) > .25) set(i, mix(c, cr(l), .6)); });
+      const P = nearest(cx, y0 + 1, (x, y) => !edge(x, y)); if (P){ const T = hex(M.trim); set(idx(P[0], P[1]), T); if (M.mark !== 'stud' && op(P[0] + 1, P[1])) set(idx(P[0] + 1, P[1]), mix(T, [20, 16, 24], .4)); if ((M.mark === 'knot' || M.mark === 'bar') && op(P[0], P[1] + 1)) set(idx(P[0], P[1] + 1), mix(T, [255, 250, 240], .3)); } }
     if (t === 'w'){
       if (v === 'rust') each((x, y, i, c) => { if (sat(c) > .5) return; const k = (y - y0)/span - .35; if (k > 0 && rnd() < k*2) set(i, ramp('rust', Math.min(1, lum(c)*1.3))); });
       if (v === 'dent'){ const ey = y0 + Math.floor(span*(.25 + rnd()*.4)); for (let x = 0; x < w; x++) if (edge(x, ey)){ set(idx(x, ey), [0, 0, 0], 0); const ix = op(x + 1, ey) ? x + 1 : x - 1; if (op(ix, ey)) set(idx(ix, ey), mix(rgb(idx(ix, ey)), [20, 16, 24], .5)); if (op(x, ey + 1)) set(idx(x, ey + 1), mix(rgb(idx(x, ey + 1)), [20, 16, 24], .35)); break; } }
@@ -108,4 +113,4 @@ const WORDS = {wrust: 'Rust blooms up from its lower edge.', wdent: 'Dented, its
   miron: 'Plain iron.', msturdy: 'A thick rim and extra rivets.', msmooth: 'Its edges worn smooth.', mplain: 'No trim at all.', mmilitia: 'A town badge in its colour.',
   rashen: 'Ash-grey metal with ember flecks, etched.', rgrave: 'Dark iron with a pale edge, etched.', rbone: 'Fitted in bone, etched.', rcinder: 'Soot-black and rust, etched.',
   rsexton: 'Black cloth and spade-iron, etched.', rtallow: 'Soft yellow metal, etched.', rgloam: 'Dusk-violet metal, etched.'};
-export function lookWords(it){ const P = lookParts(it, null); const w = P.map(p => WORDS[p] || (p[0] === 'h' ? 'It bears its house\'s device.' : null)).filter(Boolean); return w.length ? w.join(' ') : null; }
+export function lookWords(it){ const P = lookParts(it, null); const w = P.map(p => WORDS[p] || (p[0] === 'x' && MAKES[p.slice(1)] ? MAKES[p.slice(1)].name + ': ' + MAKES[p.slice(1)].what : null) || (p[0] === 'h' ? 'It bears its house\'s device.' : null)).filter(Boolean); return w.length ? w.join(' ') : null; }

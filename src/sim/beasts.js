@@ -44,6 +44,7 @@ import { withNights, reversePath, hourOfClock } from './travel.js';
 import { makeItem } from './items.js';
 import { earn } from './ledger.js';
 import { fixVault } from './vault.js';
+import { SETHOOK } from './sethooks.js';      /* beastcraft (iq-m5-353, the Armoury Plan's G11) */
 import { addRegard } from './places.js';
 import { rivalDeed, rivalSays } from './rivals.js';
 import { noteBeyond } from './beyond.js';
@@ -286,6 +287,7 @@ export function huntEnd(g, T){
   T.hunt = null; T.lastHunt = {k: H.k, id: H.id, won, fell: !!res.fellBack, day};
   noteBoss(g, {k: H.k, o: H.o, won, names: H.names, beast: H.k === 'beast' ? (beastById(g, H.id) || {}).kind : null, tier: H.k === 'beast' ? (beastById(g, H.id) || {}).tier : 'giant'});      /* (kept to watch again, iq-m5-330) */
   const out = H.k === 'giant' ? giantEnd(g, H, won, res) : beastEnd(g, H, won, res);
+  if (won && H.k === 'beast'){ const b = beastById(g, H.id); if (b && b.kind && SETHOOK.beastPart) SETHOOK.beastPart(g, b.kind); }      // beastcraft: a part of the beast brought home (iq-m5-353, G11)
   const rk = rankPrize(g, H, won); if (rk){ T.lastHunt.rank = rk; fixBeasts(g).lastRank = rk; if (out) out.rank = rk; }
   return out; }
 
