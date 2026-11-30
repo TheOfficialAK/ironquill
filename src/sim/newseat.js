@@ -31,9 +31,9 @@ import { exposedGold } from './vault.js';
 export const SEAT = {rank: 5, base: 1400000, upfront: .2, days: 56, month: 28, winter: .7, porters: 1.15, convoyH: 0, raidP: .3, loss: .15};
 /* S1 A: the three sites [x, y] on the realm map, the road nodes each joins, its country (the new Quarter's look) */
 export const SEAT_SITES = {
-  kingsneck: {name: 'Below the Kingsneck', at: 'below the Kingsneck', pt: [960, 720], links: ['c_hrimgard', 'r_kneck1'], country: 'fells', words: 'On the Kingsneck\'s southern foothills, open all year, the North Road at its gate.'},
-  slowwater: {name: 'By the upper Slowwater', at: 'by the upper Slowwater', pt: [2240, -1010], links: ['v_glassmere'], country: 'downs', words: 'On the Slowwater\'s upper reaches under the Shatter, the river\'s boats at its landing.'},
-  weald: {name: 'On the Weald Road', at: 'on the Weald Road', pt: [3180, -100], links: ['v_fernhythe', 'v_honeyhallow'], country: 'weald', words: 'At the Deepweald\'s edge where the Weald Road goes in, oak for the building at its door.'}};
+  kingsneck: {name: 'Below the Kingsneck', at: 'below the Kingsneck', pt: [960, 720], links: ['c_hrimgard', 'r_kneck1'], country: 'fells', stone: 'fell', words: 'On the Kingsneck\'s southern foothills, open all year, the North Road at its gate.'},
+  slowwater: {name: 'By the upper Slowwater', at: 'by the upper Slowwater', pt: [2240, -1010], links: ['v_glassmere'], country: 'downs', stone: 'stone', words: 'On the Slowwater\'s upper reaches under the Shatter, the river\'s boats at its landing.'},
+  weald: {name: 'On the Weald Road', at: 'on the Weald Road', pt: [3180, -100], links: ['v_fernhythe', 'v_honeyhallow'], country: 'weald', stone: 'redst', words: 'At the Deepweald\'s edge where the Weald Road goes in, oak for the building at its door.'}};
 const OLD = 'oldseat';
 
 export function fixSeat(g){ const R = g && g.realm; if (!R) return null; return R.seat || (R.seat = {north: false, site: null}); }
@@ -95,7 +95,7 @@ export function moveHour(g){ const S = fixSeat(g); if (!S) return; const T = g.r
   feed(g, `The banner is struck at the old hall and raised at the new seat ${SEAT_SITES[S.site].at}. From today every journey starts and ends here; the old Quarter stays the guild's as a chapter house.`, {good: true}); }
 /* the hall's place on the roads: the new site's when the seat has moved, else the old (idempotent; on load and on the move) */
 const HOME = {x: null, y: null, at: null};      /* the old seat's place, read on first use (the modules load in a ring) */
-export function applySeat(g){ if (HOME.x == null){ HOME.x = HALL.x; HOME.y = HALL.y; } const S = g && g.realm && g.realm.seat, want = S && S.done != null && SEAT_SITES[S.site] ? S.site : null; if (HOME.at === want) return false;
+export function applySeat(g){ if (HOME.x == null){ HOME.x = HALL.x; HOME.y = HALL.y; } const S = g && g.realm && g.realm.seat, want = globalThis.__IQ_SEAT || (S && S.done != null && SEAT_SITES[S.site] ? S.site : null);      /* (__IQ_SEAT: the tools' forced seat, tools/paceguard.mjs with a move) */ if (HOME.at === want) return false;
   // put the roads back first
   for (const L of [ROADS, MAP_ROADS]) for (let i = L.length - 1; i >= 0; i--){ const r = L[i]; if (r.seat){ L.splice(i, 1); continue; } for (let j = 0; j < r.length; j++) if (r[j] === OLD) r[j] = 'hall'; }
   HALL.x = HOME.x; HALL.y = HOME.y; NODES.hall = [HOME.x, HOME.y]; delete NODES[OLD];

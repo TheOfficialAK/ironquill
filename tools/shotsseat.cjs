@@ -12,5 +12,5 @@ const OUT = process.argv[2] || 'docs/shots/seat', PORT = process.argv[3] || '876
   await quarter('quarter-old');
   for (const site of ['kingsneck', 'slowwater', 'weald']){ await p.evaluate(async s => { const N = await import('/src/sim/newseat.js'), g = window.__iq.guild; g.realm.seat = {north: true, site: s, start: 1, cost: 1, paid: 1, work: 56, raised: {}, done: 2}; N.applySeat(g); }, site); await quarter('quarter-' + site); }
   await p.evaluate(async () => { const N = await import('/src/sim/newseat.js'), g = window.__iq.guild; g.realm.seat = {north: true, site: 'kingsneck', start: 1, cost: 1, paid: 1, work: 30, raised: {}, done: null}; N.applySeat(g); const q = window.__iq; q.hud.modal = null; q.hud.open({k: 'realm'}); });
-  await wait(2500); await p.evaluate(() => { const q = window.__iq, M = q.views && q.views.realm; if (M) M.cam = [960, 700]; }); await wait(1500); await p.screenshot({path: `${OUT}/realm-rising.png`});
+  await wait(2500); for (let i = 0; i < 6; i++){ await p.evaluate(() => { const M = window.__iq.realmMap; M.follow = false; M.focus(960, 720); }); await wait(300); } await wait(1200); await p.screenshot({path: `${OUT}/realm-rising.png`});
   console.log(errs.length ? 'errors:\n' + errs.slice(0, 6).join('\n') : 'no page errors'); await b.close(); })();

@@ -1471,10 +1471,10 @@ export class RealmMap {
     // Moving the Seat (sim/newseat.js): the new seat rising at its site by the masons' work, and once moved the old Quarter
     // at its old place as the guild's chapter house
     { const SM = R.seat, site = SM && SM.site && SEAT_SITES[SM.site];
-      if (site && SM.done == null){ const k = Math.min(1, (SM.work || 0)/SEAT.days), [x, y] = S(site.pt[0], site.pt[1]), kp = A.hallSeat(1 + Math.min(2, Math.floor(k*3)), Math.max(0, rankIndex(R.rank || 'F')), Math.floor(t*9) % 3);
+      if (site && SM.done == null){ const k = Math.min(1, (SM.work || 0)/SEAT.days), [x, y] = S(site.pt[0], site.pt[1]), kp = A.seatRising(k, site.stone);
         castOn(c, kp, x, y); c.drawImage(litOf(kp).c, x - kp.ax, y - kp.ay); this.labels.push({x: x + kp.label[0], y: y + kp.label[1], text: `THE NEW SEAT (${Math.round(k*100)}%)`, town: true}); }
       if (site && SM.done != null){ const [ox, oy] = oldSeatPt(), [x, y] = S(ox, oy), kp = A.hallSeat(hallStage(g), Math.max(0, rankIndex(R.rank || 'F')), Math.floor(t*9) % 3);
-        castOn(c, kp, x, y); c.drawImage(litOf(kp).c, x - kp.ax, y - kp.ay); this.labels.push({x: x + kp.label[0], y: y + kp.label[1], text: 'THE OLD SEAT · CHAPTER HOUSE', town: true}); } }
+        castOn(c, kp, x, y); c.drawImage(litOf(kp).c, x - kp.ax, y - kp.ay); this.labels.push({x: x + kp.label[0], y: y + kp.label[1], text: 'THE OLD SEAT · CHAPTER HOUSE', town: true}); A.chapterPennant(c, x + 26, y + 6, guildCols(g), t); } }
     // camps, fairs and new villages: drawn live, since they come and go
     for (const pl of PLACES){ if (!pl.dyn || !Number.isFinite(pl.x) || !Number.isFinite(pl.y)) continue; const [x, y] = S(pl.x, pl.y); if (x < -60 || x > vw + 60 || y < -60 || y > vh + 40) continue; const v = pl.id.length + Math.round(pl.x);
       // each piece on dry ground and off the road (iq-m5-034): a house, a tent or a stall that would stand in the water or on

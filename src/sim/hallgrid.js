@@ -599,6 +599,7 @@ export function buildHall(g, opts){
     hallDoor: [PLAN.great.x + Math.floor(PLAN.great.w/2) + .5, PLAN.great.y + PLAN.great.h + .5], vaultRoom: vb,
     gate: {x: GATE.x, w: GATE.w, y: gy}};      /* (the Quarter's gate in the low wall: where a scouted raid is met, sim/run.js turnOut, 14 Nov) */
   if (LK) lookGrounds(LK, {put, putV, PL, keep, at, tiles, fk, W, H, rooms, YARD, RANGE, ORCHARD, GARDEN, POND, PADDOCK, SQUARE, WALL_RING, hsh, r});      // another guild's grounds by its ways and its country (iq-m5-276)
+  if (CT && opts.site) seatGrounds(opts.site, {put, at, tiles, fk, keep, W, H, WALL_RING, hsh});      // the new seat's own ground outside its wall (Moving the Seat)
   if (LK && LK.mirror){ mirrorEstate({W, H, M: QW, tiles, block, fk, wk, lit, props, objs, deco, decals, rooms, bld, traps, raid, keep});      // the compound laid out the other way about (BC7, iq-m5-306)
     roomOf.fill(-1); list.forEach((rm, i) => { for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (x >= 0 && y >= 0 && x < W && y < H && roomOf[y*W + x] < 0) roomOf[y*W + x] = i; }); }
   const hd = {W, H, tiles, block, props, deco, decals, objs, traps, gates, rooms: list, roomOf, fk, wk, lastFloor: false, raid};
@@ -930,6 +931,15 @@ function mirrorEstate(o){ const {W, M} = o, mx = x => M - 1 - x;
   for (const q of o.traps) if (q.x < M) q.x = M - q.x;
   const R = o.raid, pt = P => P && P[0] < M ? [M - P[0], P[1]] : P, cell = P => P && P[0] < M ? [mx(P[0]), P[1]] : P;
   R.entry = cell(R.entry); R.stairsUp = cell(R.stairsUp); R.hallDoor = pt(R.hallDoor); if (R.gate && R.gate.x < M) R.gate = Object.assign({}, R.gate, {x: M - R.gate.x - R.gate.w}); }
+/* the new seat's own ground round its wall (sim/newseat.js, Moving the Seat): the Slowwater running past its west and north
+   sides with reeds on the bank; a rock shelf of the Kingsneck's foothills with boulders and fell trees; the Weald's clearing
+   edge, old trees close round the wall. Only outside the wall ring, never on a kept cell */
+function seatGrounds(site, o){ const {put, at, tiles, fk, keep, W, H, WALL_RING, hsh} = o, out = (x, y) => x < WALL_RING.x - 1 || y < WALL_RING.y - 1;
+  const free = (x, y) => { const i = at(x, y); return i >= 0 && tiles[i] === T.FLOOR && !keep.has(i); };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ if (!out(x, y) || !free(x, y)) continue; const i = at(x, y), edge = Math.min(x, y), h = hsh(x, y, 41);
+    if (site === 'slowwater'){ if (edge <= 2 + (hsh(x >> 2, y >> 2, 42) < .5 ? 1 : 0)){ tiles[i] = T.WATER; continue; } fk[i] = FK.sand; if (h < .3) put('reeds', x, y); }
+    else if (site === 'kingsneck'){ fk[i] = edge <= 3 ? FK.stone : h < .5 ? FK.stone : FK.grass; if (edge <= 2 && h < .45) put(h < .2 ? 'boulder' : 'f_rocks', x, y); else if (h > .82) put(h > .92 ? 'krummholz' : 'larch', x, y); }
+    else if (site === 'weald'){ if (h < .42) put(['oak', 'birch', 'fir', 'oak'][Math.floor(h*10) % 4], x, y); } } }
 function lookGrounds(LK, o){
   const {put, putV, at, tiles, fk, keep, rooms, YARD, RANGE, ORCHARD, GARDEN, POND, PADDOCK, SQUARE, WALL_RING, hsh} = o;
   const free = (x, y) => { const i = at(x, y); return i >= 0 && tiles[i] === T.FLOOR && !keep.has(i); };
