@@ -51,7 +51,7 @@ const great = f => !!(f.kit || f.boss || f.great || f.beast);
 const S = run => run.fm || (run.fm = {log: [], saves: {}, unb: {}});
 /* one moment fired: the event the view draws, the chronicle, the run's record (run.result.fm) */
 function fire(run, A, m, h, o, text){ const F = S(run); run.events.push(Object.assign({type: 'founder', m, id: h.id, x: h.x, y: h.y}, o || {})); if (text) A.log(text, 'gold');
-  if (F.log.length < 24) F.log.push({m, who: h.name, t: Math.round(run.t)}); A.say && A.say(h, m); }
+  if (F.log.length < 200) F.log.push({m, who: h.name, t: Math.round(run.t)}); A.say && A.say(h, m); }
 
 /* every tick of a fight (sim/run.js, after the fight plan): Mira's stoop, Odrin's unravelling, Brann's Call */
 export function fmTick(run, heroes, near, A){
@@ -77,7 +77,9 @@ export function fmTick(run, heroes, near, A){
 export function fmSave(run, tgt, dmg, src, A){
   if (!FM_ON.on) return false; const F = S(run), no = run.fightNo || 0, t = run.t;
   const W = founder(run, 'Wren');
-  if (W && W !== tgt && tgt.team === 0 && src && src.alive && src.team === 1 && D(W, src) <= FM.hawk.reach && A.los(W, src)){
+  /* the attacker: the blow's own, else (a burn, a poison, a curse that would finish them) the foe that is on them; a trap with no foe on them is no shot */
+  const at = W && W !== tgt && tgt.team === 0 ? (src && src.alive && src.team === 1 ? src : run.foes.find(f => f.alive && f.team === 1 && f.kind !== 'cage' && f.target === tgt)) : null;
+  if (at){ src = at; } if (W && at && D(W, src) <= FM.hawk.reach && A.los(W, src)){
     const k = 'w' + no, n = F.saves[k] || 0, cap = FM.hawk.saves[tierOf(W) - 1];
     if (n < cap){ F.saves[k] = n + 1; tgt.hp = Math.max(1, Math.round(tgt.hp + dmg));      /* the blow never lands: back to what it was */
       src.stunT = Math.max(src.stunT || 0, t + (great(src) ? FM.hawk.pinGreat : FM.hawk.pin)); src.cast = src.kit ? src.cast : null;
