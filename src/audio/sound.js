@@ -34,6 +34,7 @@ const region = r => REGION_OK.has(r) ? r : 'vellmarch';
 export function stateOf(o){ const g = o.guild, hour = g ? ((g.clock || 0) % DAY)/(DAY/24) : 12, night = hour < 5.5 || hour >= 21;
   if (o.start || o.mode === 'start') return {start: true};
   if (o.mode === 'hall'){ const rv = o.raid; return {mode: 'hall', stage: guard(() => hallStage(g), 0), night, fight: !!rv, danger: rv ? Math.max(.4, dangerOf(rv)) : 0}; }
+  if (o.mode === 'war'){ const A = o.war && o.war.ash; return {mode: 'scene', region: 'heartland', fight: true, danger: !A || A.state === 'away' ? .55 : A.state === 'unbound' || A.state === 'unbinding' ? 1 : .85}; }      /* the Ashfall War: a battle's score rising when Ashgrave comes and again when he burns unbound (AW4) */
   if (o.mode === 'town') return {mode: 'town', place: o.place || 'town', night, hour};
   if (o.mode === 'camp') return {camp: 'forward', night};
   if (o.mode === 'bivouac') return {camp: 'road', night};
