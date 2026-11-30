@@ -1,0 +1,286 @@
+<title>The Ashfall War</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: the decision-card column of the M6 designs; the defenders in iron gold, the host in ember. */
+:root{
+  --bg:#f1f1f3; --panel:#ffffff; --ink:#1c1f26; --muted:#5a6070; --line:#d8d8de;
+  --iron:#3b4352; --sky:#a66a10; --skySoft:#f6ead2; --deep:#6a3fa0; --deepSoft:#ebe2f5; --rec:#1f6b4f; --recSoft:#dcefe6; --warn:#9a5a12;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14151b; --panel:#1c1e26; --ink:#e6e5ea; --muted:#a2a6b4; --line:#30333f;
+  --iron:#bcc3d3; --sky:#e9b45c; --skySoft:#3a2d16; --deep:#b896e6; --deepSoft:#2a2140; --rec:#6fcfa4; --recSoft:#16302a; --warn:#e5a85a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14151b; --panel:#1c1e26; --ink:#e6e5ea; --muted:#a2a6b4; --line:#30333f;
+  --iron:#bcc3d3; --sky:#e9b45c; --skySoft:#3a2d16; --deep:#b896e6; --deepSoft:#2a2140; --rec:#6fcfa4; --recSoft:#16302a; --warn:#e5a85a; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:780px;margin:0 auto;display:grid;gap:30px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+h1{font-size:2.6rem;font-weight:700;letter-spacing:.01em}
+h2{font-size:1.7rem;font-weight:600;color:var(--iron);border-bottom:2px solid var(--line);padding-bottom:6px}
+h3{font-size:1.25rem;font-weight:600}
+p{margin:0}
+.lede{display:grid;gap:10px;color:var(--muted)}
+.lede strong{color:var(--ink)}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--sky)}
+.how{background:var(--skySoft);border-radius:8px;padding:14px 16px;display:grid;gap:6px}
+section{display:grid;gap:14px}
+.two{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.way{border-radius:8px;padding:14px 16px;display:grid;gap:6px;min-width:0}
+.way.up{background:var(--skySoft)} .way.down{background:var(--deepSoft)}
+.way h3{color:var(--sky)} .way.down h3{color:var(--deep)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:grid;gap:8px;min-width:0}
+.tag{display:inline-block;font-family:var(--mono);font-size:.7rem;padding:2px 7px;border-radius:99px;background:var(--line);color:var(--ink);white-space:nowrap}
+.beats{list-style:none;margin:0;padding:0;display:grid;gap:0;border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden}
+.beats li{display:grid;grid-template-columns:76px 1fr;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);min-width:0}
+.beats li:last-child{border-bottom:0}
+.beats .t{font-family:var(--mono);font-size:.78rem;color:var(--sky);padding-top:3px;font-variant-numeric:tabular-nums}
+.beats b{font-family:var(--display);font-size:1.12rem;font-weight:600}
+.cue{display:block;font-size:.88rem;color:var(--muted);margin-top:2px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.9rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--display);font-size:1.02rem;font-weight:600;color:var(--iron);background:var(--bg)}
+td.f{font-family:var(--mono);font-size:.78rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.up td.f{color:var(--sky)} .down td.f{color:var(--deep)}
+td.n{font-weight:600;min-width:120px}
+.fams{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.fam{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:4px;min-width:0}
+.fam b{font-family:var(--display);font-size:1.1rem}
+.fam .w{font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase}
+.fam.up .w{color:var(--sky)} .fam.down .w{color:var(--deep)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:10px;min-width:0}
+.card header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.id{font-family:var(--mono);font-size:.85rem;color:var(--sky)}
+.q{color:var(--muted);font-size:.95rem}
+ol.opts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ol.opts li{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:8px 10px;border-radius:6px;border:1px solid var(--line)}
+ol.opts li.r{background:var(--recSoft);border-color:transparent}
+ol.opts b.k{font-family:var(--mono);color:var(--iron)}
+ol.opts li.r b.k{color:var(--rec)}
+.pick{font-family:var(--mono);font-size:.7rem;color:var(--rec);letter-spacing:.06em;text-transform:uppercase;margin-left:6px}
+.why{font-size:.9rem;color:var(--muted)}
+ul.plain{margin:0;padding-left:20px;display:grid;gap:6px}
+.order{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.order li{display:grid;grid-template-columns:44px 1fr;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.order .st{font-family:var(--mono);color:var(--sky);font-size:.85rem;padding-top:2px}
+.size{font-family:var(--mono);font-size:.75rem;color:var(--warn)}
+code{font-family:var(--mono);font-size:.82em;background:var(--bg);padding:1px 4px;border-radius:4px}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+@media (prefers-reduced-motion: no-preference){.card{transition:border-color .15s}.card:hover{border-color:var(--iron)}}
+@media (max-width:440px){.beats li{grid-template-columns:1fr;gap:2px}}
+</style>
+<div class="wrap">
+  <header class="lede">
+    <span class="eyebrow">Ironquill · the end game's last battle · for sign-off, 30 Nov</span>
+    <h1>The Ashfall War: Ashgrave's host and the war front</h1>
+    <p>You asked whether the great beasts and the final boss are truly massive and epic, on a huge field with waves of monsters and a front that feels like a war. You also asked for the final boss to have <strong>parts</strong> the defenders break one by one, before a last part where he fights with everything he has. That last part must not be a weakened state.</p>
+    <p>This design makes Ashgrave the Old Flame the end game's last battle: a war fought by the whole realm on a field many times the size of any fight in the game today.</p>
+    <div class="how">
+      <p><strong>How to answer:</strong> reply "all as recommended", or name the choices you want changed (for example "W2B, W7C").</p>
+      <p>Each recommended choice is shaded green. The ten decisions are at the end. Nothing is built until you sign it off.</p>
+    </div>
+  </header>
+
+  <section>
+    <h2>1 · What the game has today</h2>
+    <p class="q">Read from the game's own code (<code>sim/beastdata.js</code>, <code>sim/battlefield.js</code>, <code>sim/endgame.js</code>).</p>
+    <ul class="plain">
+      <li><strong>Ashgrave</strong> is the great beast of rank S. Killing him is one of the end game's five marks, and the finale (the cutscene and the Unending) plays once all five are met.</li>
+      <li>He is drawn at <strong>1.4 times</strong> a normal beast's size. Of the elder beasts, the largest is about 1.6. None of them is truly massive.</li>
+      <li>He has three moves (breath, a wing buffet, a dive) and one health bar, like every great beast.</li>
+      <li>He is fought on a battlefield of <strong>62 by 44 tiles</strong> with up to twelve heroes, or sixteen with joined parties.</li>
+      <li>He brings no army, the fight has no waves and no lines, and the realm itself never takes part.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>2 · The war, in brief</h2>
+    <div class="two">
+      <div class="way up"><h3>The defenders</h3>
+        <p>The Company, every squad that can get there, your sworn allies, the guilds that answer the Party Finder's call, the noble houses' knights and the towns' militias. They hold three lines across the field, with siege engines behind them.</p></div>
+      <div class="way down"><h3>The host</h3>
+        <p>The Ashen Cult's whole strength and Ashgrave's brood come in waves that grow stronger each time, each wave under a captain of its own. Ashgrave himself comes from the sky once the host has worn the lines down.</p></div>
+    </div>
+    <p>It is watched like a contract, at the game's pace, and lasts about <strong>25 to 35 minutes at 1x</strong>. The speed box works as it does everywhere else. You decide where your squads stand and when a line falls back. Everything else fights by its own plan, as the whole game does.</p>
+  </section>
+
+  <section>
+    <h2>3 · The field</h2>
+    <ul class="plain">
+      <li><strong>Size:</strong> about <strong>240 by 160 tiles</strong>, some 14 times the area of today's battlefields. It is laid out by the World Builder from the place being defended (W2), its season and its weather. Like every battlefield, its layout is new each time, never a reused map.</li>
+      <li><strong>Three lines of defence:</strong> the <em>outer line</em> (a palisade, a ditch and stakes, burning braziers), the <em>middle line</em> (earthworks, wagons chained together, a ridge with the engines on it) and the <em>last line</em> (the walls themselves, with towers and a gate).</li>
+      <li><strong>Posts:</strong> each line has six posts: the left and right flanks, the left and right centre, the engines and the reserve. Each post is held by a <strong>company</strong>: a squad, an allied party, or the knights or militia of the realm.</li>
+      <li><strong>The approach:</strong> two or three ways in for the host, through broken ground, a burnt village, a ford and a road, so a wave can come down more than one at once and flank a line.</li>
+      <li><strong>The war on show:</strong> smoke and fire drifting across the field, trebuchets and ballistae loosing over the lines, banners in every guild's colours, signal horns, the wounded carried back, the dead foes' ash blowing away.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>4 · The waves</h2>
+    <p>Seven waves, each with a short lull after it. In the lulls the wounded are carried back, engines are reloaded, stakes are reset and the next wave is seen gathering. Time stands still for your cards in each lull.</p>
+    <div class="scroll"><table>
+      <tr><th>Wave</th><th>What comes</th><th>What it tests</th></tr>
+      <tr class="down"><td class="f">1</td><td class="n">The Cult's vanguard</td><td>Cultists and ash-hounds in a wide line. A first taste of the front.</td></tr>
+      <tr class="down"><td class="f">2</td><td class="n">The fire-callers</td><td>Casters behind shields, burning the palisade. The lines must push out or be burnt out.</td></tr>
+      <tr class="down"><td class="f">3</td><td class="n">The brood</td><td>Wyrmlings and cinder drakes over the lines. The engines turn upwards; archers come to the front.</td></tr>
+      <tr class="down"><td class="f">4</td><td class="n">The siege beasts</td><td>Great slag-backed beasts dragging rams at the middle line, with a captain on each.</td></tr>
+      <tr class="down"><td class="f">5</td><td class="n">Ashgrave comes</td><td>He passes over the whole field, burning a line from end to end, then lands. The parts fight begins (section 5) while the host still comes.</td></tr>
+      <tr class="down"><td class="f">6</td><td class="n">The Preacher's chosen</td><td>The Cult's best, with the Ash Preacher's champions, at whichever line is weakest.</td></tr>
+      <tr class="down"><td class="f">7</td><td class="n">Everything left</td><td>All that remains of the host, while Ashgrave fights unbound.</td></tr>
+    </table></div>
+    <p class="why">Each wave is built by the monster builder from the Cult's family and the brood. The brood is a new family, drawn as its own (section 8). Every captain is its own named foe, with moves of its own.</p>
+  </section>
+
+  <section>
+    <h2>5 · Ashgrave: parts, then everything</h2>
+    <p><strong>His size:</strong> about <strong>twelve times a person's height</strong> on the ground, his body some 20 tiles long, his wings over 40 tiles across. When he flies over, his shadow crosses whole lines. He is drawn as one great form made of parts, each part its own sprite, rig and damage marks, so he looks whole while each part can be broken.</p>
+    <p><strong>The parts.</strong> Each part has its own health bar, its own moves and its own look as it is damaged. The defenders choose which part to strike (W5), and each part breaks in a moment of its own.</p>
+    <div class="fams">
+      <div class="fam down"><span class="w">Part 1 and 2</span><b>The wings</b>Left and right. While either is whole he takes off, dives on a line and buffets whole posts flat with gales. Ballistae and archers bring them down. <em>Broken:</em> the membrane torn, he crashes to the ground and the field shakes; he never flies again.</div>
+      <div class="fam down"><span class="w">Part 3</span><b>The foreclaws</b>Sweeps that knock down a whole post, and a grab that lifts a hero and throws them. <em>Broken:</em> a claw shattered, he walks heavily and his sweeps are gone.</div>
+      <div class="fam down"><span class="w">Part 4</span><b>The tail</b>It smashes engines and crushes the reserve behind him, so turning your back on him costs you. <em>Broken:</em> the spiked end severed, it hangs limp.</div>
+      <div class="fam down"><span class="w">Part 5</span><b>The jaw and the fire-throat</b>His breath down a line, and a roar that shakes heroes' nerve. <em>Broken:</em> the jaw cracked and the throat's glands burst, he can no longer breathe fire. For a moment the field believes it has won.</div>
+      <div class="fam up"><span class="w">The last part</span><b>The Old Flame Unbound</b>With his outer parts broken, his chest splits open on the <strong>Ember Heart</strong>, and he burns from within. Section 6.</div>
+    </div>
+    <ul class="plain">
+      <li><strong>Who breaks the parts:</strong> anyone can strike a part. The Company and the squads close in on the legs, claws and tail. Ranged heroes and engines go for the wings, and the healers keep the strikers up. The battle AI's plan reads the parts like a kill order, with the leader calling which to break next.</li>
+      <li><strong>Waves don't stop:</strong> the host keeps coming while the parts fight goes on, so every hero sent at Ashgrave leaves a line thinner.</li>
+      <li><strong>A broken part stays broken</strong> for this battle, and its marks show on him for good if he lives to return (W8).</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>6 · The last part: the Old Flame Unbound</h2>
+    <p>The last part is <strong>not a weakened state</strong>. What was lost stays lost, but he gains as much as he lost, and more:</p>
+    <ul class="plain">
+      <li><strong>The Ember Heart has a full health bar of its own,</strong> as large as all the parts together.</li>
+      <li><strong>New moves equal in danger to all the old ones:</strong>
+        <ul class="plain">
+          <li><em>the molten roar:</em> lava lines crack open across the field, cutting posts off from each other;</li>
+          <li><em>firestorm:</em> burning rain over a whole line;</li>
+          <li><em>his blood alight:</em> every blow struck at the heart splashes fire back on the strikers;</li>
+          <li><em>pillar of flame:</em> he rises up on his hind legs and drives the heart's fire straight down;</li>
+          <li><em>the last call:</em> the host still on the field rushes him and fights in a frenzy.</li>
+        </ul></li>
+      <li><strong>He is faster and fiercer.</strong> He never holds back, never retreats, and never stands still.</li>
+      <li><strong>The field changes:</strong> the sky turns red, the ground glows, the burning spreads, and the music and the sound grow with it.</li>
+      <li><strong>The killing blow</strong> is played and kept for the finale, which begins with this moment when it is the last mark met.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>7 · Your hand in it</h2>
+    <ul class="plain">
+      <li><strong>Before the battle:</strong> a war council card (time stands still) sets where each squad and each allied party stands. The Steward proposes it and you change what you like.</li>
+      <li><strong>In the lulls:</strong> a card for each post that is badly hurt: HOLD, FALL BACK to the line behind, or SEND THE RESERVE.</li>
+      <li><strong>When Ashgrave lands:</strong> STRIKE THE WINGS, THE CLAWS, THE TAIL or THE JAW, or THE STEWARD'S CALL. The Company and the squads you name go in.</li>
+      <li><strong>Every card defaults</strong> to the Steward's call after a while, so the battle never waits on you if you only watch.</li>
+      <li><strong>The camera:</strong> pulled far out to see the whole front, about a quarter of the usual zoom, or pinch in to any post. Tap a post to follow it. A strip at the top shows the three lines and how each post stands.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>8 · The art and the scale</h2>
+    <ul class="plain">
+      <li><strong>Ashgrave, the host and the brood</strong> are drawn new, each unique, never a scaled-up regular monster. Under the art rule, the reference sheets come first: I write you the prompts (Ashgrave in his parts and unbound, front and back; the brood; the Cult's war host; the siege beasts; the engines and earthworks). You make the sheets, and the art is drawn from them.</li>
+      <li><strong>The great beasts made massive too</strong> (W9): the elder beasts redrawn at three to four times a person's height on fields grown to fit, and the lesser ones a little larger. That brings every world boss up to the same standard before Ashgrave tops them all.</li>
+      <li><strong>The phone:</strong> a war with hundreds of figures must still run smoothly on your iPhone 16 Pro. Heroes and named foes are simulated one by one. Rank-and-file troops (militia, cultists, hounds) fight as companies, each a block of many drawn figures that fights as one with its own strength and morale. At most about 300 figures are drawn at once, the rest more simply when zoomed far out. Frame times are measured on the phone shape before release.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>9 · Win or lose</h2>
+    <div class="two">
+      <div class="way up"><h3>Won</h3>
+        <p>The great beast's mark is met. Ashgrave's skull is mounted as the trophy hall's greatest piece, and his prize goes to the hero who did the most harm. The other places in the ranking get prizes as before. The Hall of Fame records the battle, the guild gets a title of its own and every guild that fought shares the honour. If it was the last mark, the finale follows.</p></div>
+      <div class="way down"><h3>Lost</h3>
+        <p>Hard but fair: nobody dies, and grave wounds are carried back behind the walls. The host burns part of the realm (towns scorched until rebuilt), then withdraws. Ashgrave returns in about two weeks, his broken parts scarred but healed, stronger in the way he lost. The guild can try again.</p></div>
+    </div>
+    <p class="why">Renown stays inside the usual caps, and gold and materials come at a contract's pace, so the war never shortens the road.</p>
+  </section>
+
+  <section>
+    <h2>10 · Decisions</h2>
+
+    <div class="card"><header><span class="id">W1</span><h3>What the war is</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><div>Ashgrave's last battle is the war. It opens at rank S once the Crypt of Ash is cleared, and it is how the great beast mark is met. Before that he is seen in the sky over the north and the Cinder Reach, never fought alone.<span class="pick">recommended</span></div></li>
+        <li><b class="k">B</b><div>Keep Ashgrave as a roaming beast fight, and add the war as a separate event after the end game.</div></li>
+      </ol></div>
+
+    <div class="card"><header><span class="id">W2</span><h3>Where it is fought</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><div>The field before Highmoor, the King's capital, its great walls the last line. The realm's heart is at stake, and its people are seen behind the walls.<span class="pick">recommended</span></div></li>
+        <li><b class="k">B</b><div>Before the Ashgate, where the host pours out of the mountain.</div></li>
+        <li><b class="k">C</b><div>Before the Guild Quarter itself, your own walls the last line.</div></li>
+      </ol></div>
+
+    <div class="card"><header><span class="id">W3</span><h3>Who fights</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><div>Everyone who can be there: the Company, every squad that can arrive in time, sworn allies, guilds through the Party Finder's waiting room (any but a Nemesis), and the houses' knights and the towns' militias as companies of the realm. Everyone travels to the field by the roads.<span class="pick">recommended</span></div></li>
+        <li><b class="k">B</b><div>Only your guild and its allies.</div></li>
+      </ol></div>
+
+    <div class="card"><header><span class="id">W4</span><h3>Your hand</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><div>The war council, the lull cards and the strike cards (section 7), each with the Steward's call as default.<span class="pick">recommended</span></div></li>
+        <li><b class="k">B</b><div>Fully autonomous: you only watch.</div></li>
+      </ol></div>
+
+    <div class="card"><header><span class="id">W5</span><h3>The order of the parts</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><div>Any order the battle takes, set by your strike cards or the Steward's call. Each order plays differently (break the wings first and he never flies again; leave them and he keeps burning whole lines from the air).<span class="pick">recommended</span></div></li>
+        <li><b class="k">B</b><div>A fixed order: wings, claws, tail, jaw.</div></li>
+      </ol></div>
+
+    <div class="card"><header><span class="id">W6</span><h3>The last part</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><div>The Old Flame Unbound as written: the Ember Heart with full health, new moves equal to everything lost, faster and fiercer, the field changing with him. Never a weakened state.<span class="pick">recommended</span></div></li>
+        <li><b class="k">B</b><div>All the broken parts come back whole for the last part, at full strength.</div></li>
+      </ol></div>
+
+    <div class="card"><header><span class="id">W7</span><h3>Length</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><div>About 25 to 35 minutes at 1x. The whole game waits while you are away mid-battle, as on an epic journey, so you never miss it.<span class="pick">recommended</span></div></li>
+        <li><b class="k">B</b><div>Shorter, about 15 minutes, with five waves.</div></li>
+        <li><b class="k">C</b><div>Longer, about an hour, with ten waves.</div></li>
+      </ol></div>
+
+    <div class="card"><header><span class="id">W8</span><h3>A lost war</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><div>As section 9: the host burns part of the realm and withdraws, and Ashgrave returns in about two weeks, scarred and stronger in the way he lost.<span class="pick">recommended</span></div></li>
+        <li><b class="k">B</b><div>He returns sooner, in about a week, and nothing burns.</div></li>
+      </ol></div>
+
+    <div class="card"><header><span class="id">W9</span><h3>The other great beasts</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><div>The elder beasts redrawn massive (three to four times a person's height) with fields grown to fit, the lesser ones a little larger, built after the war's art so they share its standard.<span class="pick">recommended</span></div></li>
+        <li><b class="k">B</b><div>Leave the other beasts as they are.</div></li>
+      </ol></div>
+
+    <div class="card"><header><span class="id">W10</span><h3>When it is built</h3></header>
+      <ol class="opts">
+        <li class="r"><b class="k">A</b><div>As its own release after the north's work in progress (M6.11d), in its own cloud session, starting with the reference sheet prompts so the art can be made while the engine is built.<span class="pick">recommended</span></div></li>
+        <li><b class="k">B</b><div>Before the north's remaining work.</div></li>
+      </ol></div>
+  </section>
+
+  <section>
+    <h2>11 · Build order</h2>
+    <ol class="order">
+      <li><span class="st">AW1</span><div>The reference sheet prompts for you, and the war field: the World Builder's huge field, the three lines, the posts and earthworks. <span class="size">medium</span></div></li>
+      <li><span class="st">AW2</span><div>The mass battle: companies with strength and morale, lines that hold, break and fall back, engines, and the waves with their captains. The battle AI's plan works across posts. <span class="size">large</span></div></li>
+      <li><span class="st">AW3</span><div>Ashgrave in parts: his massive form, each part's rig, health, moves and break moment. Then the Unbound and the Ember Heart. <span class="size">large</span></div></li>
+      <li><span class="st">AW4</span><div>Your hand and the watching: the war council, the lull and strike cards, the far camera, the front strip, the music, the sound and the talk for every moment. <span class="size">medium</span></div></li>
+      <li><span class="st">AW5</span><div>Win and loss, rewards, the Hall of Fame, the finale linked in, then the checks: determinism, frame times on the phone shapes, a canary, and the whole war played start to end. <span class="size">medium</span></div></li>
+      <li><span class="st">AW6</span><div>The elder and lesser beasts made massive (W9). <span class="size">medium</span></div></li>
+    </ol>
+  </section>
+</div>
