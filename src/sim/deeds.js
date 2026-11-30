@@ -13,7 +13,7 @@
 import { siteById, GRADES, dayNo, SITES } from './realm.js';
 import { stepsAt } from './heat.js';
 import { commRec } from './commissions.js';
-import { PLACES, REGIONS, NORTH_PLACES } from './world.js';
+import { PLACES, REGIONS, NORTH_PLACES, nearRegion } from './world.js';
 import { KINDS as BEAST_KINDS } from './beastdata.js';      // the great beasts' kinds, for the Beasts chapter (CG1)
 
 const rgn = k => REGIONS[k].name.replace(/^The /, 'the ');      // a region's name inside a sentence
@@ -59,13 +59,22 @@ export const CHAPTERS = [
   // beasts and guilds together; read from what the save keeps for them, so an old save's are found quietly
   {k: 'war', name: 'War', boon: {gold: .01}, blurb: 'Rival halls raided, what was taken won back, and the feuds and truces between the guilds.'},
   {k: 'beasts', name: 'Beasts', boon: {standing: .02}, blurb: 'The great beasts that roam the realm brought down, and the giants beyond the lairs.'},
-  {k: 'together', name: 'Together', boon: {mend: .02}, blurb: 'Pacts sworn with other guilds, and the work done side by side with them.'}];
+  {k: 'together', name: 'Together', boon: {mend: .02}, blurb: 'Pacts sworn with other guilds, and the work done side by side with them.'},
+  // the north (CG3, the collections design section 6: its first deeds, more with its epics and passes)
+  {k: 'north', name: 'The North', boon: {standing: .02}, blurb: 'The northern lands opened up: each region\'s dungeons cleared, its legends proved and its strangest places walked.'}];
 export const chapterOf = k => CHAPTERS.find(c => c.k === k) || null;
 export const chapterOpen = c => c && c.open !== false;
 
 /* each deed: id, its chapter, its name, what it is (the tip), how it is done (the tip's HOW), a hint of it for the book
    before it is done (never a count), and how it is known from the save (test) */
 const D = (id, ch, name, what, how, hint, test) => ({id, ch, name, what, how, hint, test});
+/* the north's records (CG3): its dungeons cleared, by region (the nearest region's heart, as sim/curios.js siteRegion
+   reads it), its specials and one-of-a-kind dungeons, its legends found true and its curio sets made whole; read only */
+const NORTH_RG = ['fells', 'rimefields', 'deepweald', 'shatter', 'hoarfast', 'skerry'];
+const clearedNorth = g => Object.entries((g.realm && g.realm.sites) || {}).filter(([id, st]) => st && st.clears).map(([id]) => siteById(id)).filter(s => s && s.north);
+const NORTH_LEGEND_IDS = new Set(['kw-drowned', 'kw-boiler', 'hh-lasthorn', 'ec-eggs', 'sb-firstbridge', 'bh-silentbell', 'kn-guest', 'hw-whiteherd', 'hw-felt', 'mf-skater', 'mf-lantern', 'wp-wolfman', 'lw-singing', 'lw-book',
+  'am-ambership', 'am-comber', 'dh-jam', 'dh-bell', 'hy-queen', 'gh-greyman', 'lh-oldsong', 'ww-milestone', 'sf-firststar', 'sf-runner', 'gm-mirror', 'sw-lastfall', 'mr-lamp', 'fw-sun', 'fw-candles', 'sh-oldstone', 'sh-runes', 'hg-firstdog',
+  'we-whale', 'we-ship', 'sk-icewalker', 'ss-feud']);
 export const DEEDS = [
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => D('master' + n, 'dungeons', `A master of Grade ${ROMAN[n]} slain`, `The guild slew the master of a Grade ${ROMAN[n]} dungeon for the first time.`,
     `Clear a Grade ${ROMAN[n]} dungeon to its master; the guild may take its grade once its rank allows.`, n < 3 ? 'A master waits in the dungeons of the next grade.' : n < 6 ? 'Deeper grades keep masters the guild has not yet faced.' : 'Something waits in the deepest dungeons of the realm.', g => masterAt(g, n))),
@@ -104,6 +113,21 @@ export const DEEDS = [
   D('cult', 'battles', 'The Cult driven from the hall', 'The Ashen Cult\'s assault on the hall was beaten back.', 'Hold the hall when the Cult\'s threat runs full and it marches on the Guild Quarter.', 'The Cult may one day march on the hall itself.',
     g => raids(g).some(e => e && e.won && /Cult/.test(e.by || ''))),
   /* the great beasts (iq-m5-277, M6.2, sim/beasts.js): one of each tier brought down by the guild, and a giant beyond a lair */
+  ...NORTH_RG.map(k => D('north_' + k, 'north', `A dungeon of ${rgn(k)} cleared`, `The guild cleared a dungeon of ${rgn(k)} for the first time.`,
+    `From rank C the north opens: take the Company up the roads into ${rgn(k)} and clear one of its dungeons to its master (a squad's clear counts).`, `Dungeons wait in ${rgn(k)} for those who climb to them.`,
+    g => clearedNorth(g).some(s => nearRegion(s.x, s.y) === k))),
+  D('north_tide', 'north', 'The Tide Halls cleared', 'The guild cleared the Tide Halls on the Skerry Coast, whose lower rooms the sea floods twice a day.', 'Go in at low water (the Steward waits for it at the door) and clear the halls to their master before the tide.', 'On the Skerry Coast a dungeon breathes with the sea.',
+    g => clearedNorth(g).some(s => s.special === 'tide')),
+  D('north_aurora', 'north', 'The Aurora Vault cleared', 'The guild cleared the Aurora Vault in the Hoarfast, which opens only on a night of the northern lights.', 'Wait in the Hoarfast for a night of the lights (about one in two), go in, and reach its master before dawn shuts it.', 'In the far north a door opens only under the lights.',
+    g => clearedNorth(g).some(s => s.special === 'aurora')),
+  D('north_wound', 'north', 'The bottom of the Wound reached', 'The Company walked the Wound in the Shatter, the largest dungeon in the game, to its bottom and its master.', 'Take a strong Company into the Wound by any of its three ways and clear it: twelve floors, other guilds met inside.', 'Where the stars broke the land, a wound runs very deep.',
+    g => !!((g.realm && g.realm.wound) || {}).bottom),
+  D('north_unique', 'north', 'A strange place of the north walked', 'The guild cleared one of the north\'s one-of-a-kind dungeons, a place with a rule of its own the south has nowhere.', 'Clear any of them: the Creeping Glacier, the Icebound Merrow, the Stone Giant\'s Hollow, the Echoing Deep, Moonhollow and the rest; each place\'s sheet says its rule.', 'Some northern dungeons do not keep the usual rules.',
+    g => clearedNorth(g).some(s => s.unique)),
+  D('north_legend', 'north', 'A northern legend found true', 'A tale the north tells turned out true when the Company looked into it.', 'Stay in a northern place, hear its legends from its people, and look into one: some are true.', 'The north has its own old stories, and some are true.',
+    g => Object.entries((g.life && g.life.legends) || {}).some(([id, L]) => NORTH_LEGEND_IDS.has(id) && L && L.state === 'true')),
+  D('north_set', 'north', 'A northern curio set made whole', 'The archive\'s cabinet holds every curio of one of the north\'s regions.', 'The north\'s places turn up their curios when heroes do the place\'s own thing there; the Company carries them home in the pack.', 'The cabinet has shelves waiting for the north.',
+    g => (g.cabinetSets || []).some(k => NORTH_RG.includes(k))),
   D('beast_lesser', 'beasts', 'A great beast brought down', 'The guild hunted down one of the lesser beasts that roam the realm.', 'From rank D a great beast roams the realm map. When one comes near the Company, answer its card with HUNT IT or HUNT WITH SQUADS and win the fight.', 'Something big roams the realm\'s roads.',
     g => noted(g, 'beast_lesser')),
   D('beast_elder', 'beasts', 'An elder beast brought down', 'The guild hunted down one of the elder beasts, older and stronger than the rest.', 'From rank B the elder beasts roam, the north too. Level the Company and call squads to the hunt.', 'Older things than boars and wolves roam the realm.',
