@@ -81,6 +81,16 @@ export const SPELLS = {
   k_wbreak:   ['steel', [['hex', {g: 'brokenshield', big: 1}], ['burst', {k: 'shatter'}]], ['shield', 'shards', 'storm']],
   k_lion:     ['holy', [['roar', {k: 'lion'}], ['emblem', {k: 'lion'}], ['surge', {k: 'roar'}]], ['lion', '', 'holy']],
   k_crown:    ['holy', [['taunt', {}], ['emblem', {k: 'crown'}], ['shell', {k: 'gold', who: 'self'}]], ['crown', 'shield', 'holy']],
+  // the north's mastery tomes (CG4): each its own look
+  k_rimewall:  ['frost', [['shell', {k: 'rampart', who: 'party'}], ['burst', {k: 'shatter'}]], ['rimewall', '', 'frost']],
+  r_snowblind: ['frost', [['fall', {k: 'arrows', n: 5}], ['burst', {k: 'shatter'}]], ['snowvolley', '', 'frost']],
+  m_shatterfall: ['storm', [['fall', {k: 'stars', n: 4}], ['burst', {k: 'shatter'}]], ['shardfall', '', 'storm']],
+  c_hearth:    ['holy', [['erupt', {k: 'hallow', at: 'h'}], ['burst', {k: 'holy'}]], ['hearth', 'rays', 'holy']],
+  p_aurora:    ['dawn', [['pillar', {k: 'gold', at: 't', w: 6}], ['burst', {k: 'holy', big: 1}]], ['aurora', 'sun', 'dawn']],
+  b_bearsark:  ['blood', [['surge', {k: 'thirst2', who: 'self'}], ['nova', {k: 'blood', r: 44}]], ['bearclaw', 'drops', 'blood']],
+  g_whiteout:  ['frost', [['smoke', {k: 'snow'}], ['images', {k: 'ghost'}]], ['whiteout', '', 'frost']],
+  w_gauntbind: ['frost', [['bind', {k: 'soulchains'}], ['burst', {k: 'shatter'}]], ['ironcold', 'chains', 'frost']],
+  v_skaldsaga: ['holy', [['emblem', {k: 'book'}], ['surge', {k: 'legend'}], ['burst', {k: 'holy'}]], ['saga', 'rays', 'holy']],
   k_oldkings: ['earth', [['shell', {k: 'rampart', who: 'party'}], ['emblem', {k: 'crown'}]], ['oldwall', 'crown', 'earth']],      // the mythic deeds (CG2): each its own look
   k_titan:    ['earth', [['form', {k: 'titan'}]], ['helm', 'mountain', 'earth']],
   k_rampart:  ['earth', [['shell', {k: 'rampart', who: 'party'}]], ['wall', '', 'earth']],
@@ -328,7 +338,10 @@ export const SIG = {
   p_hammer: ['hook', 'needle'], p_consec: ['ripple', 'rune'], p_light: ['beads', 'petals'], c_renew: ['ribbon', 'petals'], g_step: ['twin', 'twister'], s_hymn: ['lob', 'plus'],
   // the mythic deeds (CG2): each its own release and impact
   k_oldkings: ['stomp', 'ringhalo'], r_hollow: ['beads', 'needle'], m_starbind: ['helix', 'twister'], c_elder: ['rise', 'petals'], p_mythbane: ['skyfall', 'shatter'],
-  b_elder: ['star5', 'splashcrown'], g_riftstep: ['shroud', 'twister'], w_maw: ['zig', 'implode'], v_elder: ['ribbon', 'eye']
+  b_elder: ['star5', 'splashcrown'], g_riftstep: ['shroud', 'twister'], w_maw: ['zig', 'implode'], v_elder: ['ribbon', 'eye'],
+  // the north's mastery tomes (CG4): each its own release and impact
+  k_rimewall: ['stomp', 'shatter'], r_snowblind: ['fan', 'rain'], m_shatterfall: ['skyfall', 'twister'], c_hearth: ['rise', 'ringhalo'], p_aurora: ['ribbon', 'needle'],
+  b_bearsark: ['star5', 'crater'], g_whiteout: ['shroud', 'petals'], w_gauntbind: ['hook', 'shatter'], v_skaldsaga: ['orbit', 'stack']
 };
 /* the paths' higher forms (iq-m5-319): each carried skill's cast is several beats of its own (view/spells.js aegis, herd,
    lotus, prison, covenant) over the shared ones, the form's sigil turning under the caster (formsig) and its own release
