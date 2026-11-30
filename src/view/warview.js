@@ -18,7 +18,8 @@ import { warLine } from '../sim/wartalk.js';
 import { gearLayers } from './gearart.js';
 import { G as GK } from '../sim/warfield.js';
 import { PARTS, coShare } from '../sim/war.js';
-import { loadWarArt, drawAshgraveArt, drawDrakeArt, drawFigArt, drawEngineArt } from './warart.js';
+import { loadWarArt, drawAshgraveArt, drawDrakeArt, drawFigArt, drawEngineArt, drawWallArt, drawWallPost } from './warart.js';
+import { wallPlan, wallAt, isBroken } from './warwalls.js';
 import { hashSeed } from '../sim/rng.js';
 
 export const PLACEHOLDER = [];      /* (every placeholder replaced by the war's own art, view/warart.js; tools/police/war.mjs holds it empty) */
@@ -81,13 +82,14 @@ export class WarView {
     const items = [], far = z < WV.lod[0];
     const live = W.cos.filter(C => C.post != null && C.state !== 'broken').concat(W.host.filter(H => H.state !== 'gone'));
     const total = live.reduce((s, C) => s + Math.ceil(C.pool/Math.max(1, C.hpF)), 0), quota = Math.min(1, WV.figs/Math.max(1, total));
-    // the works standing on the field (a palisade piece every 12 cells, a chained wagon every 18): the host presses against
+    // the lines' walls (view/warwalls.js): the host presses against
     // their outer side unless the post behind is burned or broken, and anything near one is drawn by which side of it it stands
-    const works = F.props.filter(p => p.k === 'palisade' ? Math.round(p.x - .5) % 12 === 0 : p.k === 'wagon' && Math.round(p.x - .5) % 18 === 3).map(p => ({x: p.x, y: p.y, half: p.k === 'palisade' ? 6 : 9}));
-    const workAt = (x, y) => works.find(w => Math.abs(x - w.x) < w.half && Math.abs(y - w.y) < 5);
+    const workAt = (x, y) => wallAt(F, x, y);
     const posts = F.lines.flatMap(L => L.posts), broken = (x, y) => { let b = null, bd = 1e9; for (const P of posts){ const d = Math.abs(P.x - x) + Math.abs(P.y - y)*.5; if (d < bd){ bd = d; b = P; } } return b && (W.works[b.id] == null ? 1 : W.works[b.id]) < .3; };
-    const key = (x, y, self) => { const w = self ? null : workAt(x, y); return w ? w.x + w.y + (y < w.y ? -1 : 1) + (x + y)*1e-4 : x + y; };      /* (a long piece sorts by its line, not its middle) */
-    for (const p of F.props){ const [sx, sy] = S(p.x, p.y); if (sx < -80 || sy < -120 || sx > wv + 80 || sy > wh + 60) continue; items.push([key(p.x, p.y, p.k === 'palisade' || p.k === 'wagon'), 0, p, sx, sy]); }
+    const key = (x, y, self) => { const w = self ? null : workAt(x, y); return w ? w.key + (y < w.y ? -.5 : .5) + (x + y)*1e-4 : x + y; };      /* (a long piece sorts by its line, not its middle) */
+    for (const p of F.props){ const [sx, sy] = S(p.x, p.y); if (sx < -80 || sy < -120 || sx > wv + 80 || sy > wh + 60) continue; if (p.k === 'palisade' || p.k === 'wagon') continue; items.push([key(p.x, p.y), 0, p, sx, sy]); }
+    for (const sg of wallPlan(F).segs){ const [ax, ay] = S(sg.a[0], sg.a[1]), [bx, by] = S(sg.b[0], sg.b[1]); if (Math.max(ax, bx) < -80 || Math.min(ax, bx) > wv + 80 || Math.max(ay, by) < -40 || Math.min(ay, by) > wh + 160) continue;
+      const mx = (sg.a[0] + sg.b[0])/2, my = (sg.a[1] + sg.b[1])/2; items.push([mx + my, 0, {wall: sg}, ax, ay, bx, by]); }
     if (far) for (const C of live){ const [sx, sy] = S(C.x, C.y); if (sx > -60 && sy > -60 && sx < wv + 60 && sy < wh + 60) items.push([C.x + C.y, 1, {C, block: true}, sx, sy]); }
     else for (const C of live){ const n = Math.ceil(C.pool/Math.max(1, C.hpF)), m = Math.max(n ? 1 : 0, Math.round(n*quota)), cols = Math.ceil(Math.sqrt(m*2)), gap = C.big ? 3 : 1.1, host = C.side === 1;
       for (let i = 0; i < m; i++){ const fx = C.x + (i % cols - cols/2)*gap + ((i*7919) % 5 - 2)*.08, row = Math.floor(i/cols)*gap*.8; let fy = host ? C.y - row : C.y + row;      /* (a block's ranks stack behind its front: the host's to the north, ours to the south) */
@@ -96,8 +98,9 @@ export class WarView {
     for (const h of W.heroes){ if (h.down && h.y > F.wall + 4) continue; const [sx, sy] = S(h.x, h.y); items.push([key(h.x, h.y), 2, h, sx, sy]); }
     for (const c of W.caps) if (c.alive){ const [sx, sy] = S(c.x, c.y); items.push([key(c.x, c.y), 3, c, sx, sy]); }
     items.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    for (const [, k, o, sx, sy] of items){
-      if (k === 0) this.prop(g, o, sx, sy, z, now, W);
+    for (const [, k, o, sx, sy, bx, by] of items){
+      if (k === 0 && o.wall) this.wall(g, o.wall, sx, sy, bx, by, z, now, W);
+      else if (k === 0) this.prop(g, o, sx, sy, z, now, W);
       else if (k === 1){ if (o.block) this.block(g, o.C, sx, sy, z, now); else this.fig(g, o.C, o.i, sx, sy, z, now, far); }
       else if (k === 2) this.hero(g, o, sx, sy, z, now, far);
       else this.captain(g, o, sx, sy, z, now, far); }
@@ -113,10 +116,13 @@ export class WarView {
     this.speech(g, W, S, now, wv);
     g.restore();
   }
+  /* a wall's section (view/warwalls.js): the palisade's run, a tower over two sections, a brazier by it, an end post; the
+     wagons chained end to end; a stretch whose post is burned or broken drawn as a gap of charred stakes or burnt wagons */
+  wall(g, sg, ax, ay, bx, by, z, now, W){ const pal = sg.line === 0, br = isBroken(W.F, W, sg), nm = pal ? (br ? 'pal_broken' : 'pal_' + sg.k) : br ? 'wag_broken' : 'wag_mid';
+    drawWallArt(g, nm, ax, ay, bx, by, z);
+    if (sg.k === 'brazier' && !br){ const f = 3 + Math.sin(now*13 + ax)*1.2; g.fillStyle = 'rgba(255,170,60,.35)'; g.beginPath(); g.ellipse((ax + bx)/2, (ay + by)/2 - 30*z, f*2*z, f*2.6*z, 0, 0, 6.3); g.fill(); }
+    if (sg.end) drawWallPost(g, pal ? 'pal_end' : 'wag_end', sg.end === 'a' ? ax : bx, sg.end === 'a' ? ay : by, z, sg.end === 'a' ? 1 : -1); }
   prop(g, p, sx, sy, z, now, W){
-    if (p.k === 'palisade' || p.k === 'wagon'){      // the palisade with its watchtower, banners and brazier, the chained wagons: one piece every so many cells
-      if (Math.round(p.x - .5) % (p.k === 'palisade' ? 12 : 18) === (p.k === 'palisade' ? 0 : 3)) drawEngineArt(g, p.k === 'palisade' ? 'palisade' : 'wagonwall', sx, sy, z, 1, {}, now);
-      return; }
     const m = MODEL[p.k];
     if (m){ const B = art(m, p.v || 0, null, null), fx = p.x - Math.floor(p.x), fy = p.y - Math.floor(p.y), cx = sx - (fx - fy)*TW*z, cy = sy - (fx + fy)*TH*z;      // (a model is placed by its cell's corner, view/world.js)
       if (B && B.cv){ if (B.sh) g.drawImage(B.sh.cv, cx + B.sh.ox*z, cy + B.sh.oy*z, B.sh.cv.width*z, B.sh.cv.height*z); g.drawImage(B.cv, cx + B.ox*z, cy + B.oy*z, B.cv.width*z, B.cv.height*z); }

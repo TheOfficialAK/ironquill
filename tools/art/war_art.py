@@ -748,7 +748,7 @@ def crop(a):
     return Image.fromarray(a[y0:ys.max() + 1, x0:xs.max() + 1].astype(np.uint8), 'RGBA'), (int(x0), int(y0))
 
 def build_page():
-    items, meta = [], {'ash': {}, 'drake': {}, 'fig': {}, 'eng': {}}      # (name, image, info) laid by shelves below
+    items, meta = [], {'ash': {}, 'drake': {}, 'fig': {}, 'eng': {}, 'wall': {}}      # (name, image, info) laid by shelves below
     def add(group, nm, im, info):
         if im is None: return
         items.append((group, nm, im, info))
@@ -787,6 +787,31 @@ def build_page():
         meta.setdefault('engRig', {})[name] = {'cloth': [[round(float(c[0][0])), round(float(c[0][1])), round(float(c[1][0])), round(float(c[1][1])), c[2]] for c in E['_cloth']],
             'fire': [round(float(v)) for v in (E['_fire'][0] + E['_fire'][1])] if E['_fire'] else None, 'ground': int(E['_O'].shape[0] - MARGIN - 2)}
         if 'short' in E: meta['engRig'][name]['short'] = [round(float(v), 1) for v in E['short']]
+    # the lines' walls laid as sections along their course (the user: "a solid line of wall"): a stake run that tiles, the
+    # end post, a watchtower with its banner, a brazier, a burnt-out run; a wagon chained both sides, its pennant end, a burnt wagon
+    pal = np.asarray(make(keyed('field_palisade.png'), pieces(keyed('field_palisade.png'))[0], round(PERSON*3.6))).astype(np.float32)
+    wag = np.asarray(make(keyed('field_wagonwall.png'), pieces(keyed('field_wagonwall.png'))[0], round(PERSON*2.1))).astype(np.float32)
+    def cut(a, x0, x1): return a[:, x0:x1].copy()
+    def burnt(a, seed):
+        b = a.copy(); op = b[..., 3] > 0; H, Wd = op.shape; r = np.random.default_rng(seed)
+        lum = b[..., :3].mean(2, keepdims=True); b[..., :3] = np.where(op[..., None], lum*np.array([.42, .36, .32]) + np.array([6, 4, 4]), b[..., :3])
+        tops = np.argmax(op, 0)
+        for x0 in range(0, Wd, 4):      # stake by stake burnt down to ragged stumps, the odd one standing
+            span = range(x0, min(Wd, x0 + 4)); t0 = min(tops[x] for x in span); f = r.uniform(.35, .65) if r.random() < .8 else 0
+            for x in span:
+                if not op[:, x].any(): continue
+                cutto = t0 + int((H - t0)*f) + (r.integers(-2, 3) if f else 0); cutto = max(tops[x], cutto)
+                b[:cutto, x, 3] = 0
+                if f: b[cutto, x, :3] = [255, 120, 30] if r.random() < .5 else [180, 60, 20]
+        for _ in range(int(Wd*.6)):
+            y, x = r.integers(H//2, H), r.integers(0, Wd)
+            if b[y, x, 3] > 0: b[y, x, :3] = [255, 150, 40] if r.random() < .4 else [40, 34, 30]
+        return b
+    walls = {'pal_mid': cut(pal, 76, 112), 'pal_end': cut(pal, 2, 16), 'pal_tower': cut(pal, 114, 182), 'pal_brazier': cut(pal, 180, 207),
+             'wag_mid': cut(wag, 70, 134), 'wag_end': cut(wag, 184, 205)}
+    walls['pal_broken'] = burnt(walls['pal_mid'], 5); walls['wag_broken'] = burnt(walls['wag_mid'], 6)
+    for nm, a in walls.items():
+        im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA'); add('wall', nm, im, {'ground': int(a.shape[0] - 1 - np.argmax(a[::-1, :, 3].max(1) > 0))})
     # shelves: tallest first, rows across a page 2048 wide
     items.sort(key=lambda t: -t[2].height); W = 2048; x = y = rowh = 0; place = []
     for gp, nm, im, info in items:

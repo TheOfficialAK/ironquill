@@ -18,6 +18,17 @@ export async function world(){
     if (Fd.W < 200 || Fd.H < 140) out.push(F('error', 'war field', `The field of seed ${Fd.seed} is ${Fd.W} by ${Fd.H}: about 240 by 160 was signed off.`, AT));
     if (Fd.lines.length !== 3 || Fd.lines.some(L => L.posts.length !== 6)) out.push(F('error', 'war field', `Seed ${Fd.seed}: not three lines of six posts.`, AT));
     if (Fd.ways.length < 2 || Fd.ways.length > 3) out.push(F('error', 'war field', `Seed ${Fd.seed}: ${Fd.ways.length} ways in (two or three).`, AT));
+    // each line a solid wall (the user, 30 Nov: "it should be a solid line of wall"): its sections end to end between its
+    // ends, a gap only where a way crosses it (view/warwalls.js); Highmoor's stone wall whole but for its gate
+    { const WW = await imp('src/view/warwalls.js'), P = WW.wallPlan(Fd);
+      for (const li of [0, 1]){ const S = P.segs.filter(q => q.line === li).sort((a, b) => a.a[0] - b.a[0]), G = P.gates.filter(q => q.line === li);
+        if (S.length < 10) out.push(F('error', 'war field', `Seed ${Fd.seed}: the ${li ? 'middle' : 'outer'} line has ${S.length} sections of wall.`, 'src/view/warwalls.js'));
+        if (G.length < 1) out.push(F('error', 'war field', `Seed ${Fd.seed}: no gate where a way crosses the ${li ? 'middle' : 'outer'} line.`, 'src/view/warwalls.js'));
+        for (let i = 0; i < S.length - 1; i++){ const a = S[i].b, b = S[i + 1].a; if (Math.abs(a[0] - b[0]) < .01 && Math.abs(a[1] - b[1]) < .01) continue;
+          if (!G.some(g => g.x > a[0] - .5 && g.x < b[0] + .5)) out.push(F('error', 'war field', `Seed ${Fd.seed}: the ${li ? 'middle' : 'outer'} line breaks between ${a[0]} and ${b[0]} with no gate there.`, 'src/view/warwalls.js')); }
+        if (S[0].a[0] > 8 || S[S.length - 1].b[0] < Fd.W - 9) out.push(F('error', 'war field', `Seed ${Fd.seed}: the ${li ? 'middle' : 'outer'} line stops short of the field's edges.`, 'src/view/warwalls.js')); }
+      const wy = M.WF.lines[2]; let holes = 0; for (let x = 0; x < Fd.W; x++) if (Math.abs(x - Fd.gateX) > 3 && Fd.g[wy*Fd.W + x] !== M.G.wall) holes++;
+      if (holes) out.push(F('error', 'war field', `Seed ${Fd.seed}: Highmoor's wall has ${holes} gaps besides its gate.`, AT)); }
     for (const w of Fd.ways){ for (const [x, y] of w.pts) if (y >= 0 && M.costAt(Fd, x, y) <= 0) out.push(F('error', 'war field', `Seed ${Fd.seed}: ${w.name} runs over ground nothing crosses at ${x},${y}.`, AT)); }
     for (const L of Fd.lines) for (const P of L.posts) if (M.costAt(Fd, P.x, P.y) <= 0 && L.i < 2) out.push(F('error', 'war field', `Seed ${Fd.seed}: ${P.name} of ${L.name} stands on ground nobody can hold.`, AT));
     if (M.costAt(Fd, Fd.gateX + .5, Fd.wall + 1) <= 0) out.push(F('error', 'war field', `Seed ${Fd.seed}: the gate is walled up.`, AT)); }

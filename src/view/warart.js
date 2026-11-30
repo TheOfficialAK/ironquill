@@ -123,3 +123,15 @@ export function drawEngineArt(g, name, x, y, k, face, s, t){
   if (E.fire){ const [x0, y0, x1, y1] = E.fire, f = .7 + .3*Math.sin(t*9 + x); g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .35*f; g.fillStyle = 'rgb(255,150,50)'; g.beginPath(); g.ellipse((x0 + x1)/2, (y0 + y1)/2, (x1 - x0)*.45, (y1 - y0)*.4, 0, 0, 6.3); g.fill(); g.restore(); }
   draw('front'); draw('top');
   g.restore(); return true; }
+
+/* a wall's section laid along its line from (ax, ay) to (bx, by) on screen: stretched along the line, sheared to its slope,
+   stakes upright at z, with its shadow cast on the ground behind (view/warwalls.js) */
+export function drawWallArt(g, nm, ax, ay, bx, by, z){
+  if (!WAR_ART.ready) return false; const m = M.wall && M.wall[nm], img = piece('wall', nm); if (!img || !m) return false;
+  const sx = (bx - ax)/img.width, sy = (by - ay)/img.width, sh = tinted('wall', nm, 'shadow');
+  if (sh){ g.save(); g.globalAlpha = .3; g.translate(ax, ay); g.transform(sx, sy, -.55*z, .3*z, 0, 0); g.drawImage(sh, 0, -m.ground); g.restore(); }
+  g.save(); g.translate(ax, ay); g.transform(sx, sy, 0, z, 0, 0); g.drawImage(img, 0, -m.ground); g.restore(); return true; }
+/* a wall's end post standing at (x, y) at its own width */
+export function drawWallPost(g, nm, x, y, z, face){
+  if (!WAR_ART.ready) return false; const m = M.wall && M.wall[nm], img = piece('wall', nm); if (!img || !m) return false;
+  g.save(); g.translate(x, y); g.scale(z*(face || 1), z); g.drawImage(img, -img.width/2, -m.ground); g.restore(); return true; }
