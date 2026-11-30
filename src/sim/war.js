@@ -276,7 +276,7 @@ function strike(W){
 }
 
 /* ---------------------------------------------------------------- cards */
-export function answer(W, choice){ const Q = W.ask; if (!Q) return; Q.done = choice || Q.steward; applyCard(W, Q, Q.done); W.ask = null; }
+export function answer(W, choice){ const Q = W.ask; if (!Q) return; (W.answers || (W.answers = [])).push({tick: W.tick, k: Q.k, choice: choice || null}); Q.done = choice || Q.steward; applyCard(W, Q, Q.done); W.ask = null; }
 function applyCard(W, Q, c){
   if (Q.k === 'council'){ for (const a of c.places || []){ const C = W.cos[a.co]; if (C) C.post = a.post; } placeAll(W); W.phase = 'fight'; }
   else if (Q.k === 'lull'){ for (const a of c.acts || []){ const C = W.cos[a.co]; if (!C) continue; if (a.act === 'fall') fallBack(W, C); if (a.act === 'reserve') sendReserve(W, C); } }
@@ -293,7 +293,9 @@ export function sendReserve(W, to){ const P = postsOf(W)[to.post]; if (!P) retur
 export function warStep(W, o){
   if (W.over) return W;
   const dt = WAR.dt; W.ev.length = 0;
-  if (W.ask){ W.ask.wait += dt; if (!(o && o.hold) || W.ask.wait >= WAR.askWait*(o && o.hold ? 1e9 : 1)) answer(W, null); else return W; }
+  if (W.ask){ const Rp = W.replay;      // a card: answered as it was when the war is replayed, else by you (o.hold: time stands still) or the Steward
+    if (Rp && Rp.length && Rp[0].tick === W.tick && Rp[0].k === W.ask.k) answer(W, Rp.shift().choice);
+    else { W.ask.wait += dt; if (!(o && o.hold) || W.ask.wait >= WAR.askWait) answer(W, null); else return W; } }
   if (W.phase === 'council') return W;
   W.t += dt; W.tick++;
   if (W.lull > 0){ W.lull -= dt; lullTick(W); if (W.lull <= 0) spawnWave(W, W.wave + 1); }

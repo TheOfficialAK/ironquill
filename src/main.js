@@ -116,14 +116,20 @@ import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, d
 import { startSummary } from './view/startinfo.js';
 import { fullHeight } from './view/screenfit.js';
 import { WAR, newWar, warStep, sampleForce } from './sim/war.js';      // the Ashfall War (AW2, AW3)
-import { WarView } from './view/warview.js';      // the whole screen, to its foot (iq-m5-113)
+import { WarView } from './view/warview.js';
+import { warOn, ashfallEnd } from './sim/ashfall.js';      // the Ashfall War in the game (AW5)      // the whole screen, to its foot (iq-m5-113)
 startDone('books');      // the game's code has loaded (src/boot.js painted the start page while it did)
 readServerClock();      // the server's time, read once while the art and fonts load (src/net/servertime.js; restore waits for it, briefly)
 
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
 const world = document.createElement('canvas'), wg = world.getContext('2d');
-let warWatch = null;      // the Ashfall War being watched: {W, view, cam, z, acc} (AW2 to AW4)
-function warFrame(dt){ const X = warWatch; X.acc += dt; let n = 0; while (X.acc >= WAR.dt && n++ < 40){ warStep(X.W); X.acc -= WAR.dt; } if (n >= 40) X.acc = 0;
+let warWatch = null;      // the Ashfall War being watched: {W, view, cam, z, acc, live} (AW2 to AW5)
+/* the war under way in the save, built again from its seed and played to where it was (its ticks and the cards answered) */
+function liveWar(){ const war = guild.realm.ashfall.war, W = newWar(war.seed, war.inputs, war.mem, {}); W.replay = (war.cards || []).slice();
+  while (W.tick < (war.ticks || 0) && !W.over) warStep(W); return {W, view: new WarView(), cam: [W.F.W/2, W.F.lines[0].posts[1].y], z: .6, acc: 0, live: true}; }
+function warFrame(dt){ const X = warWatch, war = X.live ? guild.realm.ashfall.war : null; X.acc += dt; let n = 0;
+  while (X.acc >= WAR.dt && n++ < 40 && !X.W.over){ warStep(X.W, {hold: !!X.live}); X.acc -= WAR.dt; } if (n >= 40) X.acc = 0;
+  if (war){ war.ticks = X.W.tick; war.cards = (X.W.answers || []).slice(); if (X.W.over){ const r = ashfallEnd(guild, X.W); warWatch = null; hud.note = {text: r && r.won ? 'Ashgrave the Old Flame is slain. The Ashfall War is won.' : 'The Ashfall War is lost. Ashgrave will come again.', t: 0}; saveGuild(); return; } }
   const fo = X.follow === 'ash' ? (X.W.ash.state !== 'away' ? X.W.ash : null) : X.follow && X.follow.startsWith('co:') ? X.W.cos[+X.follow.slice(3)] : null;
   if (fo) X.cam = [X.cam[0] + (fo.x - X.cam[0])*.05, X.cam[1] + (fo.y - X.cam[1])*.05];
   X.view.draw(wg, X.W, X.cam, X.z, performance.now()/1000, world.width, world.height); }
@@ -620,7 +626,8 @@ async function replaySlices(s){
    clock, so nothing lives more than the rule allows. Then "Since you left" */
 const AWAY_BUDGET = 45;      // milliseconds of settling a frame behind the cover (the screen still answers; a phone is never frozen)
 function beginAway(secs){
-  if (epicHolds(guild)){ guild.at = Date.now(); hud.note = {text: 'The Company waited on its journey while you were away: nothing moved.', t: 0}; return; }      // the whole game waits while the Company is on an epic (the design's 1A, iq-m5-187)
+  if (epicHolds(guild)){ guild.at = Date.now(); hud.note = {text: 'The Company waited on its journey while you were away: nothing moved.', t: 0}; return; }
+  if (warOn(guild)){ guild.at = Date.now(); hud.note = {text: 'The Ashfall War waited for you: nothing moved while you were away.', t: 0}; return; }      // the whole game waits mid-battle (W7 A)      // the whole game waits while the Company is on an epic (the design's 1A, iq-m5-187)
   secs = Math.min(AWAY_MAX, secs); if (secs < 30) return; const real = secs, lived = awayLived(secs); reconcile(guild);      // the books squared before the tally
   const from = guild.clock || 0, total = lived*PACE;
   catchUp = {left: total, total, real, from, end: from + total, day0: dayNo(guild), log: [], lv0: Object.fromEntries(Object.entries(guild.heroes).map(([n, h]) => [n, h.lv])),
@@ -840,6 +847,7 @@ function frameBody(now){
     SEASON.month = m; SEASON.region = reg; SEASON.now = mode === 'run' || mode === 'realm' || sv && sv.d && sv.d.map === 'bivouac' ? null : viewSeason(m, reg); }
   const s = sceneScale(mode, dt), k = s / dev.us; fitWorld(s); dev.s = s;
   if (mode !== 'hall' && raidAgain){ raidAgain = null; raidRun = null; hud.raidAgain = null; }      // a replay ends when the hall is left (iq-m5-136)
+  if (!warWatch && warOn(guild) && !catchUp) warWatch = liveWar();
   if (warWatch){ warFrame(vdt*speed); hud.tagHits = []; }      // the Ashfall War watched (AW2 to AW4, sim/war.js, view/warview.js)
   else if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
     hall.seenT = performance.now(); hall.zoom = zoomC.hall; hall.vw = world.width; hall.vh = world.height; hall.sync(guild, new Set(outNames())); hall.vnow = vt*1000; hall.tick(guild, vdt); hallView.tick(vdt);      // (hall.zoom: zoomed out past WHOLE_Z the buildings stand whole, view/hallmap.js)

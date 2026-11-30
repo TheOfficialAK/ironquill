@@ -442,7 +442,7 @@ export function tripStep(g){
         noteWait(g, R.trip.why); return null; } }
     // a great beast to hunt (sim/beasts.js, iq-m5-277; the card's answer, yours or the Steward's): to the village nearest it,
     // the squads called riding out from the hall to be there in time; never while the hall is threatened
-    { const HD = huntDest(g), Bh = HD && R.beasts.hunt; if (HD && !Bh.dest && !((R.raids || {}).plan || (R.raids || {}).live)){
+    { const HD = huntDest(g), Bh = HD && R.beasts.hunt, AF0 = R.ashfall; if (HD && !Bh.dest && !((R.raids || {}).plan || (R.raids || {}).live) && !(AF0 && AF0.ask && AF0.ask.yes && !AF0.war)){      /* (never while the Company marches on Highmoor for the Ashfall War, sim/ashfall.js) */
         if (HD.dest === place){ huntSetOut(g, place, g.clock, BEAST.most - F.names.length, place); T.readyAt = Math.max(T.readyAt || 0, R.beasts.hunt.start); return null; }
         moveTo(g, place, HD.dest, F.names, carry, F.stand, `to hunt ${beastName(HD.b)}`, true); huntSetOut(g, HD.dest, R.trip.end, BEAST.most - F.names.length, place); return 'out'; } }
     // the next stop: the player's pick, else the Steward's

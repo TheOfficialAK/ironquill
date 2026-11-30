@@ -59,3 +59,22 @@ export async function canary(){
   if (judge(W).some(f => f.sev === 'error')) return false;
   const bad = Object.assign({}, W, {ash: Object.assign({}, W.ash, {heartMax: 10}), heroes: W.heroes.map((h, i) => i ? h : Object.assign({}, h, {down: true, job: 'line'})), over: null});
   const f = judge(bad); return f.filter(x => x.sev === 'error').length >= 3; }
+
+/* the war in the game (AW5): a rank S guild with the Crypt of Ash cleared, no input: the host gathers, the Steward marches
+   on Highmoor, the war begins there, is played to its end and applied; a lost war burns towns and brings him back in about
+   two weeks, stronger; the dragon never roams to be hunted; no continuity break */
+export async function game(){
+  const out = [], RD = await import('../beastroad277.mjs'), AS = await imp('src/sim/ashfall.js'), WR = await imp('src/sim/war.js'), EG = await imp('src/sim/endgame.js');
+  const wars = [];
+  const o = RD.playGuild(0, 24, {rank: 'S', level: 90, setup: g => { g.realm.sites.ash = Object.assign(g.realm.sites.ash || {}, {clears: 1}); },
+    hook: g => { if (!AS.warOn(g)) return; const war = AS.fixAsh(g).war, W = WR.newWar(war.seed, war.inputs, war.mem, {}); let n = 0; while (!W.over && n++ < 1e5) WR.warStep(W);
+      const k0 = (war.mem.losses || 0), r = AS.ashfallEnd(g, W); wars.push({day: war.day, won: r.won, burned: r.burned, k0, back: AS.fixAsh(g).back}); }});
+  if (!wars.length) return [setupFail('war', 'No Ashfall War began for a rank S guild with the Crypt of Ash cleared in 24 days.')];
+  for (const b of o.breaks.slice(0, 4)) out.push(F('error', 'war', `In the game: ${b.k}: ${b.text}`, 'src/sim/continuity.js'));
+  if (o.B.list.some(b => b.kind === 'dragon')) out.push(F('error', 'war', 'The dragon roamed as a beast to hunt: Ashgrave is met in the war.', 'src/sim/beasts.js'));
+  for (const w of wars){ if (!w.won && !(w.burned && w.burned.length)) out.push(F('error', 'war', `The war lost on day ${w.day} burned nothing.`, AT));
+    if (!w.won && !(w.back - w.day >= 10 && w.back - w.day <= 18)) out.push(F('error', 'war', `After the war lost on day ${w.day} he returns on day ${w.back}: about two weeks was signed off.`, AT)); }
+  if (wars.length > 1 && !(wars[1].k0 > wars[0].k0)) out.push(F('error', 'war', 'He came back after a lost war without remembering it.', AT));
+  if (wars.some(w => w.won) && !EG.fixEnd(o.g).bossSlain) out.push(F('error', 'war', 'The war was won and the great beast\'s mark is not met.', 'src/sim/endgame.js'));
+  out.push(F('info', 'war', `In the game: ${wars.map(w => `day ${w.day} ${w.won ? 'won' : 'lost'}`).join(', ')}.`, AT));
+  return out; }

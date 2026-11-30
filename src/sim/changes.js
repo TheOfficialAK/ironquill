@@ -136,6 +136,7 @@ const busyInside = (g, id) => { const R = g.realm, T = R.trip;
 const busyPlace = (g, id) => { const R = g.realm, T = R.trip; return !!((T && (T.place === id || T.to === id || T.dest === id)) || R.next === id); };
 
 import { beastsDay } from './beasts.js';
+import { ashfallDay } from './ashfall.js';      /* the Ashfall War (AW5) */
 import { togetherDay, cultForced, cultHeld } from './together.js';
 import { warnDay, squadHolds } from './cultwarn.js';      // a Cult raid on a town warned a day ahead (iq-m5-327)      // guilds together (iq-m5-291, M6.3)
 import { ashDay } from './ashcult.js';      // the Cult's web: its Heralds, cells and schemes (iq-m5-346)
@@ -155,7 +156,7 @@ export function worldDay(g){
   endDay(g);      // the end game's marks (sim/endgame.js)
   checkDeeds(g); fixFame(g); annalsDay(g);      // the Annals, a page a month (sim/annals.js, iq-m5-266); the Book of Deeds read once a day, the Hall of Fame kept (sim/deeds.js, sim/fame.js, iq-m5-191)
   relicsDay(g);      // relics that rivals and the Cult lose go back out into the world (sim/relics.js, round 6)
-  beastsDay(g);      // the great beasts: roaming, rivals' hunts, the next one (sim/beasts.js, iq-m5-277)
+  beastsDay(g); ashfallDay(g);      // the great beasts; the Ashfall War's host gathering (sim/ashfall.js): roaming, rivals' hunts, the next one (sim/beasts.js, iq-m5-277)
   RIFT_API.SITES = SITES; RIFT_API.GRADES = GRADES; RIFT_API.gradeOfLevel = gradeOfLevel; RIFT_API.busy = id => busySite(g, id); RIFT_API.rivals = () => (R.rivals && R.rivals.list) || []; RIFT_API.rivalDeed = (q, text) => rivalDeed(g, q, text, false); RIFT_API.rivalSays = (q, k, v, r2) => rivalSays(g, q, k, v, r2); RIFT_API.topGrade = g2 => Math.max(topGradeOf(g2.realm.rank || 'F', GRADES, rankIx), mythicTop(g2));
   mythicDay(g); graidDay(g); adaptDay(g); yearDay(g);      // (and the turning year's seasons told, sim/year.js, M6.4)      // the mythic grades opening; a guild raid set and never reached (M6.5)
   riftsDay(g, RIFT_API);      // Hollow Rifts: one torn open, others closed by rival guilds (sim/rifts.js, M6.5): its own stream

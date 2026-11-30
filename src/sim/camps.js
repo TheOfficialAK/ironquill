@@ -206,6 +206,7 @@ export function campArrive(g, T){
 /* ---------------------------------------------------------------- every hour: the camp, the couriers, the books */
 import { campNightHour } from './campnight.js';
 import { beastsHour } from './beasts.js';
+import { ashfallHour } from './ashfall.js';      /* the Ashfall War (AW5) */
 import { togetherHour } from './together.js';      // guilds together: pacts, allies' calls (iq-m5-291, M6.3)
 import { roomHour, stewardRoomHour } from './waitroom.js';      // the Party Finder's waiting room (iq-m5-291, 8c)
 import { formsHour } from './pathforms.js';      // the path's higher form marked at the hero's next rest (iq-m5-319)
@@ -221,7 +222,7 @@ export function basesHour(g){
   wearHour(g);      // worn gear mended where each hero rests (sim/wear.js)
   householdHour(g);      // the household: helpers walking in, errands, the healers' aides (sim/household.js)
   epicHour(g);      // epic journeys: word of them, Osric's TAKE IT ON card, the way to the trailhead (sim/epic.js, iq-m5-187)
-  beastsHour(g);      // the great beasts: the hunt's card, the Steward's answer when you are away (sim/beasts.js, iq-m5-277)
+  beastsHour(g); ashfallHour(g);      // the great beasts; the Ashfall War begun once the Company rests at Highmoor: the hunt's card, the Steward's answer when you are away (sim/beasts.js, iq-m5-277)
   togetherHour(g); roomHour(g); stewardRoomHour(g); tourneyHour(g);      /* (the Guild Tourney's bouts at their hour, iq-m5-344) */      // pacts, allies' calls and the waiting room's listings setting out (iq-m5-291)
   treasuryHour(g);      // the Treasury: scar care at the temples, the auction's sale, the Games (sim/treasuryhub.js)
   reconcile(g);      // the ledger's balance is the gold in the coffers (sim/ledger.js)
