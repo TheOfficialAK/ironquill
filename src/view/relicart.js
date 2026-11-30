@@ -54,7 +54,32 @@ export const RELIC_ICONS = {
   // the Hollow Rifts' own (CG2): a shard of black glass, a hand-bell from a chapel that never stood, a lamp of violet glass
   starless:   ['     oo    ', '    obco   ', '    obcao  ', '   obcbao  ', '   obcbaao ', '  obccbaao ', '  obcbbaao ', '  obbbaao  ', '   obaaao  ', '    oaao   ', '     oo    '],
   riftbell:   ['     o     ', '    oao    ', '    oao    ', '   ooooo   ', '  oabbbao  ', '  obcccbo  ', ' oabcccbao ', ' obcccccbo ', 'oaaaaaaaaao', 'ooooooooooo', '    oco    '],
-  otherlamp:  ['    ooo    ', '    o o    ', '   ooooo   ', '  obcccbo  ', ' obcccccbo ', ' occcbccco ', ' obcccccbo ', '  obcccbo  ', '   oaaao   ', '  oaaaaao  ', '  ooooooo  ']
+  otherlamp:  ['    ooo    ', '    o o    ', '   ooooo   ', '  obcccbo  ', ' obcccccbo ', ' occcbccco ', ' obcccccbo ', '  obcccbo  ', '   oaaao   ', '  oaaaaao  ', '  ooooooo  '],
+  // the north's own (CG4): four a region, each its own object from the region's lore
+  fellbell:     ['    ooo    ', '    obo    ', '   ooooo   ', '  obbbbao  ', '  obcbbao  ', ' obccbbbao ', ' obcbbbbao ', ' obbbbbbao ', 'ooooooooooo', '    oco    ', '     o     '],
+  choughfeather: ['        oo ', '       obo ', '      obao ', '     obaao ', '    obaao  ', '   obaao   ', '  obaao    ', ' obaao     ', ' oaao      ', 'occo       ', 'oo         '],
+  cairnstone:   ['    ooo    ', '   obbao   ', '  ooooooo  ', '  obbbaao  ', ' ooooooooo ', ' obbbcbbao ', 'ooooooooooo', 'obbbbbbbbao', 'obcbbbbbbao', 'oaaaaaaaaao', 'ooooooooooo'],
+  passlantern:  ['    ooo    ', '   o   o   ', '  ooooooo  ', '  oaaaaao  ', '  obcccao  ', '  obcccao  ', '  obcccao  ', '  obbcbao  ', '  ooooooo  ', '   oaaao   ', '    ooo    '],
+  rimecrown:    ['o o     o o', 'obo     obo', ' obo o obo ', '  obobobo  ', 'o  obbbo  o', 'obo obo obo', ' oboobooboo', '  obbbbbo  ', '  obcccbo  ', '   ooooo   ', '           '],
+  hearthfelt:   ['           ', '  ooooooo  ', ' obbbbbbbo ', 'obccbcbccbo', 'obbbbbbbbbo', 'oaaaaaaaaao', 'obccbcbccbo', 'obbbbbbbbbo', ' oaaaaaaao ', '  ooooooo  ', '           '],
+  sledbells:    ['ooooooooooo', 'obbbbbbbbbo', ' o  o  o  o', 'oco oco oco', 'obco obco o', 'oaaooaaooao', ' oo  oo  oo', '           ', '           ', '           ', '           '],
+  frostcoin:    ['   ooooo   ', '  obbbbbo  ', ' obbcccbbo ', 'obbcbbbcbao', 'obcbcbcbcao', 'obcbbcbbcao', 'obbcbbbcbao', ' obbcccbao ', '  oaaaaao  ', '   ooooo   ', '           '],
+  amberbee:     ['    ooo    ', '   obbbo   ', '  obcccbo  ', ' obccoccbo ', ' obcoaocbo ', ' obccoccao ', ' obcocobao ', '  obcccao  ', '   obbao   ', '    ooo    ', '           '],
+  barkmask:     ['  ooooooo  ', ' obbbabbbo ', 'obabbabbabo', 'obooobooobo', 'obocobocobo', 'obooobooobo', 'obbbbabbbbo', ' obboooobo ', ' obbbbbbbo ', '  oaaaaao  ', '   ooooo   '],
+  beetleshell:  ['   o   o   ', '    o o    ', '   ooooo   ', '  obbobbo  ', ' obcbobcbo ', ' obbbobbbo ', ' obcbobcao ', ' obbbobbao ', '  obbobao  ', '   ooooo   ', '           '],
+  leafbook:     ['ooooooooooo', 'obbbbobbbbo', 'obcbbobccbo', 'obccbobcbbo', 'obcbbobbcbo', 'obbcbobcbbo', 'obbbbobbbbo', 'oaaaaoaaaao', 'ooooooooooo', '           ', '           '],
+  stareye:      ['   ooooo   ', '  obbbbbo  ', ' obbcccbbo ', 'obbccccbbbo', 'obcccocccbo', 'obccoooccao', 'obcccocccao', ' obbcccbao ', '  oaaaaao  ', '   ooooo   ', '           '],
+  skyironnail:  ['  ooooooo  ', '  obbbbao  ', '  ooooooo  ', '    obo    ', '    obo    ', '    obo    ', '    oco    ', '    obo    ', '    oao    ', '     o     ', '           '],
+  shardcrown:   [' o   o   o ', ' oo obo oo ', ' obooboobo ', 'obcbobobcbo', 'obbcbobcbbo', 'oabbbbbbbao', 'obbcbcbcbbo', 'oaaaaaaaaao', ' ooooooooo ', '           ', '           '],
+  startablet:   ['  ooooooo  ', ' obbbbbbbo ', 'obbbbcbbbao', 'obbbcccbbao', 'obbbbcbbbao', 'oboobobooao', 'obbbbbbbbao', 'oboobooboao', 'obbbbbbbbao', 'oaaaaaaaaao', 'ooooooooooo'],
+  aurorathread: ['   ooooo   ', '  occccco  ', '  oooooooo ', '    obo    ', '  ocoboco  ', ' occobocco ', '  ocoboco  ', '    obo    ', '  ooooooo  ', '  oaaaaao  ', '   ooooo   '],
+  ivoryknife:   ['         oo', '        obo', '       obo ', '      obo  ', '     obo   ', '    obo    ', '  ooooo    ', ' obcbo     ', 'obcbo      ', 'oabo       ', 'ooo        '],
+  runeskull:    ['  ooooooo  ', ' obbbbbbbo ', 'obbcbbbcbbo', 'oboooboooao', 'obocobocoao', 'oboooboooao', 'obbbbcbbbao', ' obobobobo ', ' oaoaoaoao ', '  ooooooo  ', '           '],
+  gauntcollar:  ['  ooooooo  ', ' oaaaaaaao ', 'oao     oao', 'oo       oo', 'oo       oo', 'oao     oao', ' oaaocoaao ', '  ooobooo  ', '    oco    ', '    ooo    ', '           '],
+  netfloat:     ['   ooooo   ', '  obbbbbo  ', ' obccccbbo ', 'oobooboobao', 'obcbbcbbbao', 'oobooboobao', 'obcbbcbbbao', ' obbbbbbao ', '  oaaaaao  ', '   ooooo   ', '           '],
+  blackpearl:   ['           ', '  ooooooo  ', ' oaaaaaaao ', 'oaaobbboaao', 'oaobcccboao', 'oaobcccboao', 'oaaobbboaao', ' oaaaaaaao ', '  ooooooo  ', '           ', '           '],
+  oarbadge:     ['     o     ', '    obo    ', '   obcbo   ', '  obcccbo  ', ' obbcocbbo ', 'obbbobobbbo', ' obbcocbbo ', '  obcccbo  ', '   obbbo   ', '    obo    ', '     o     '],
+  tidebell:     ['    ooo    ', '    oao    ', '   ooooo   ', '  obbbbao  ', '  obcbbao  ', ' obcbbbbao ', ' obbbbbbao ', 'ooooooooooo', 'obcbcbcbcbo', ' oo o o oo ', '           '],
 };
 /* a lighter and a darker shade of the relic's colour */
 const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v)*k : v*(1 + k))))); return `rgb(${c.join(',')})`; };

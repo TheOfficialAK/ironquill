@@ -70,17 +70,50 @@ export const RELICS = {
   // kind of Rift, never a sure find; powers of today's kinds, under today's caps
   starless:   ['The Starless Shard', 'loot', .04, 'Monsters drop 4% more gold and loot.', 'A sliver of a Rift\'s black glass that gives back no reflection at all; lost things in the dark seem to drift towards it.', ['#4a3a6e', '200,150,255']],
   riftbell:   ['The Bell That Rang Inside', 'cult', .1, 'The Ashen Cult\'s threat rises 10% slower.', 'A bronze hand-bell found hanging in a Rift\'s last hall, from a chapel that never stood anywhere; no Cult preacher stays where it is rung.', ['#b0885a', '255,210,150']],
-  otherlamp:  ['The Lamp from the Other Side', 'rest', .08, 'Rests between contracts are 8% shorter.', 'A lamp of violet glass that burns without oil, brought out of a Rift before it closed; those who sleep in its light wake as if they had slept a night and a day.', ['#8a6ac8', '210,180,255']]
+  otherlamp:  ['The Lamp from the Other Side', 'rest', .08, 'Rests between contracts are 8% shorter.', 'A lamp of violet glass that burns without oil, brought out of a Rift before it closed; those who sleep in its light wake as if they had slept a night and a day.', ['#8a6ac8', '210,180,255']],
+  // the north's own (CG4, the collections design signed off 17 Nov: four a region, from its own lore): found only in that
+  // region's dungeons (rollRelic), never sold; powers of today's kinds, under today's caps
+  fellbell:    ["The Shepherd's Fell-Bell", 'squad', .05, 'Squads bring home 5% more gold.', 'Hung on the lead ewe of the last flock brought down off the High Fells in the great snow; a squad that hears it keeps together.', ['#b8864a', '240,190,120']],
+  choughfeather: ["The Chough-King's Feather", 'fam:storm', .04, '+4% damage and armour against the Stormwings.', 'Black with a red quill, from the bird the fell-folk say rules the crags; the storm-things shy from it.', ['#3a3440', '220,80,60']],
+  cairnstone: ['The Last Cairn-Stone', 'rest', .06, 'Rests between contracts are 6% shorter.', 'Every traveller over the Fells adds a stone to the cairn; this one was meant to be the last, and the road home always feels shorter beside it.', ['#9a9488', '220,215,200']],
+  passlantern: ["The Pass-Warden's Horn Lantern", 'mend', .08, 'Wounds mend 8% faster.', 'Horn panes worn thin by forty winters of searching the passes for the lost; it has found more alive than dead.', ['#d8a85a', '255,200,110']],
+  rimecrown:  ['The Rime-Deer Crown', 'fam:moon', .04, '+4% damage and armour against the Moonborn.', 'The antlers of the white stag of the Rimefields, shed on the night the moon-wolves first came; they have hated it since.', ['#e8e0d0', '230,240,255']],
+  hearthfelt: ['The Hearth-Felt of Hrimgard', 'rest', .06, 'Rests between contracts are 6% shorter.', 'The first felt the grandmothers of Hrimgard ever beat, red and cream, still warm to the hand in the coldest vault.', ['#c24a40', '255,160,120']],
+  sledbells:  ['The Sled-Bells of the Long Night', 'squad', .05, 'Squads bring home 5% more gold.', 'A string of brass bells from the sled that crossed the ice road in the year the sun did not rise.', ['#d0a84e', '255,220,120']],
+  frostcoin:  ['The Frost Fair Coin', 'gold', .03, '+3% gold from every contract.', 'Struck on the frozen river at the first Frost Fair, from silver that never tarnishes in the cold.', ['#c8d4e0', '220,235,255']],
+  amberbee:   ['The Amber with a Bee Inside', 'mend', .08, 'Wounds mend 8% faster.', 'A drop of the Deepweald\'s amber with a bee caught in it older than any town; the Wealdkin hold it to a wound and hum.', ['#e0a03a', '255,190,80']],
+  barkmask:   ['The Bark Mask of the Moot', 'home', 2, '+2% home advantage when the hall is raided.', 'Worn by whoever speaks first at the Wealdkin\'s moot; strangers at a wall feel the forest looking back at them.', ['#6e5a36', '180,220,120']],
+  beetleshell: ['The Gilded Beetle-Shell', 'fam:beetle', .04, '+4% damage and armour against the weald beetles.', 'The wing-case of the queen of a brood that ate a village, gilded by the village that came back.', ['#3e8a5a', '140,240,160']],
+  leafbook:   ['The Book of Pressed Leaves', 'salvage', .06, 'Salvaging gives 6% more materials.', 'A herbal of every leaf in the weald, pressed by a smith who learned from it which wood tempers best.', ['#86a058', '200,240,140']],
+  stareye:    ['The Star-Glass Eye', 'loot', .04, 'Monsters drop 4% more gold and loot.', 'A ball of glass from the Shatter\'s heart that shows what lies under the dust; held up, it catches the glint of buried things.', ['#6a8ad8', '150,200,255']],
+  skyironnail: ['The First Skyiron Nail', 'salvage', .06, 'Salvaging gives 6% more materials.', 'Drawn from the fallen star by the first smith to work it; a forge it hangs over wastes nothing.', ['#3e4560', '160,180,255']],
+  shardcrown: ['The Shardborn Crown', 'fam:shard', .04, '+4% damage and armour against the Shardborn.', 'A ring of black glass that grew on the brow of the first Shardborn ever felled; its kin go for whoever holds it, and blindly.', ['#4a3a6e', '190,150,255']],
+  startablet: ['The Tablet of the Falling Star', 'cult', .08, 'The Ashen Cult\'s threat rises 8% slower.', 'Cut by the folk who watched the star fall, telling what it was and was not; the Cult\'s preachers cannot bear it read aloud.', ['#a2a8b8', '220,230,255']],
+  aurorathread: ['A Thread of the Aurora', 'fam:aurora', .04, '+4% damage and armour against the Aurora Host.', 'A strand of green light caught on a whalebone spindle beyond the Hoarfast; the Host knows its own.', ['#4ac08a', '120,255,190']],
+  ivoryknife: ['The Walrus-Ivory Knife', 'gold', .03, '+3% gold from every contract.', 'The trader\'s knife of the Hoarfast, its handle cut with every bargain it closed; a fair price follows it.', ['#e8e0cc', '255,245,220']],
+  runeskull:  ['The Rune-Cut Whale Skull', 'home', 2, '+2% home advantage when the hall is raided.', 'Set over the door of the first hall on the Hoarfast, its runes a warning that held for three hundred years.', ['#d8ccb0', '230,220,190']],
+  gauntcollar: ["The Gaunt's Iron Collar", 'fam:gaunt', .04, '+4% damage and armour against the Gaunt.', 'Struck off the neck of the first Gaunt the north ever bound; the rest of them remember the iron.', ['#5e5a62', '200,200,220']],
+  netfloat:   ['The Sea-Silver Net Float', 'loot', .04, 'Monsters drop 4% more gold and loot.', 'A float of sea-silver from a net that hauled up a drowned king\'s hoard; nets it hangs by come up heavy.', ['#94a6ac', '200,230,240']],
+  blackpearl: ["The Finfolk's Black Pearl", 'fam:finfolk', .04, '+4% damage and armour against the Finfolk.', 'Taken back from the Finfolk by a skerry wife whose husband they drowned; they rise for it still, and badly.', ['#262a2c', '160,180,200']],
+  oarbadge:   ["The Lifeboat's Oar-Badge", 'mend', .06, 'Wounds mend 6% faster.', 'The brass badge from the oar of the skerry lifeboat, which never once came back empty.', ['#c89a5a', '255,210,140']],
+  tidebell:   ["The Drowned Kirk's Tide-Bell", 'cult', .08, 'The Ashen Cult\'s threat rises 8% slower.', 'Rings at every low tide from the kirk the sea took; no fire set by the Cult will catch where it is heard.', ['#5e8a8a', '150,220,220']],
 };
 /* the Hollow Rifts' relics (CG2): their own share of the realm, never the road's, the dealers' or the beasts'; found only
    when the hardest kind of Rift is closed (sim/rifts.js riftSettle), never a sure find, rarer the more the guild holds */
 export const RIFT_RELICS = {starless: true, riftbell: true, otherlamp: true};
+/* the north's relics (CG4): their own share, by region; found only in that region's dungeons (rollRelic), never sold */
+export const NORTH_RELICS = {fellbell: 'fells', choughfeather: 'fells', cairnstone: 'fells', passlantern: 'fells', rimecrown: 'rimefields', hearthfelt: 'rimefields', sledbells: 'rimefields', frostcoin: 'rimefields',
+  amberbee: 'deepweald', barkmask: 'deepweald', beetleshell: 'deepweald', leafbook: 'deepweald', stareye: 'shatter', skyironnail: 'shatter', shardcrown: 'shatter', startablet: 'shatter',
+  aurorathread: 'hoarfast', ivoryknife: 'hoarfast', runeskull: 'hoarfast', gauntcollar: 'hoarfast', netfloat: 'skerry', blackpearl: 'skerry', oarbadge: 'skerry', tidebell: 'skerry'};
+const NORTH_FAMS = ['storm', 'moon', 'beetle', 'shard', 'aurora', 'gaunt', 'finfolk'];
 export const RIFT_RELIC = {p: .25};
 /* the beasts' relics: which elder kind carries which (sim/beasts.js beastShare; the Cinder Behemoth may carry any of them),
    the chance of one at a kill before relicLuck, and their own share of the realm (never the road's or the dealers') */
 export const BEAST_RELICS = {rimeheart: 'rimehorn', eyrie: 'gryphon', wealdacorn: 'wealdfather'};
 export const BEAST_RELIC = {p: .3};
 export const RELIC_HOW = Object.fromEntries(Object.entries(BEAST_RELICS).map(([id, k]) => [id, `Never a sure find: bring down ${{rimehorn: 'the Rimehorn', gryphon: 'the Fell Gryphon', wealdfather: 'the Wealdfather'}[k]} (an elder beast, from rank B) with the Company in the hunt, and now and then it is taken from the body; the Cinder Behemoth may carry one too. Put it on a podium on the RELICS sheet.`]));
+const NORTH_NAME = {fells: 'the High Fells', rimefields: 'the Rimefields', deepweald: 'the Deepweald', shatter: 'the Shatter', hoarfast: 'the Hoarfast', skerry: 'the Skerry Coast'};
+for (const [id, rg] of Object.entries(NORTH_RELICS)) RELIC_HOW[id] = `Never a sure find: it lies in the dungeons of ${NORTH_NAME[rg]}, and now and then a contract there brings it out; slaying a master, champion or named monster makes it likelier. Never sold. Put it on a podium on the RELICS sheet.`;
 for (const id of Object.keys(RIFT_RELICS)) RELIC_HOW[id] = 'Never a sure find: from rank A close the hardest kind of Hollow Rift, and now and then it waits in its last hall; it rides home in the pack (a squad\'s goes to the hall). Put it on a podium on the RELICS sheet.';
 /* the chance a contract turns up a relic, by what was put down: no guarantee, ever */
 const CHANCE = {boss: .012, champion: .05, named: .12, lead: .03};      // (lead: a puzzle stash's or a secret room's note, iq-m5-057)
@@ -116,8 +149,8 @@ export const FIRST = new Set(['lantern', 'crown', 'seal', 'phylactery', 'ember',
 const shareCache = new Map();
 export function relicShare(g, id){
   const seed = (g && g.realm && g.realm.seed) || 0; let S = shareCache.get(seed);
-  if (!S){ S = new Set(Object.keys(RELICS).filter(id => !FIRST.has(id) && !BEAST_RELICS[id] && !RIFT_RELICS[id]).sort((a, b) => (hashSeed('relicshare', seed, a) - hashSeed('relicshare', seed, b)) || (a < b ? -1 : 1)).slice(0, RELIC_SUPPLY.block)); shareCache.clear(); shareCache.set(seed, S); }
-  return BEAST_RELICS[id] ? 'beast' : RIFT_RELICS[id] ? 'rift' : S.has(id) ? 'block' : 'road';      // (the beasts' own share, CG1, and the Rifts' own, CG2: never found in the dark or sold)
+  if (!S){ S = new Set(Object.keys(RELICS).filter(id => !FIRST.has(id) && !BEAST_RELICS[id] && !RIFT_RELICS[id] && !NORTH_RELICS[id]).sort((a, b) => (hashSeed('relicshare', seed, a) - hashSeed('relicshare', seed, b)) || (a < b ? -1 : 1)).slice(0, RELIC_SUPPLY.block)); shareCache.clear(); shareCache.set(seed, S); }
+  return BEAST_RELICS[id] ? 'beast' : RIFT_RELICS[id] ? 'rift' : NORTH_RELICS[id] ? 'north' : S.has(id) ? 'block' : 'road';      // (the north's own, CG4)      // (the beasts' own share, CG1, and the Rifts' own, CG2: never found in the dark or sold)
 }
 /* the relics nobody holds, in a share ('road' or 'block'; all when none is named) */
 export function freeRelics(g, share){ const held = holders(g); return Object.keys(RELICS).filter(id => held[id] == null && (!share || relicShare(g, id) === share)); }
@@ -160,17 +193,19 @@ export function relicPower(g, kind){
 export function withRelics(g, fam){
   const out = {}; for (const k in fam) out[k] = Object.assign({}, fam[k]);
   for (const f of ['undead', 'cultist', 'beast']){ const v = relicPower(g, 'fam:' + f), l = relicPower(g, 'loot'); if (!v && !l) continue; const o = out[f] || (out[f] = {b: 0, loot: 0}); o.b += v; o.loot += l; }
+  for (const f of NORTH_FAMS){ const v = relicPower(g, 'fam:' + f); if (!v) continue; const o = out[f] || (out[f] = {b: 0, loot: 0}); o.b += v; }      // the north's relics against its own kinds (CG4)
   return out;
 }
 /* a contract's chance at a relic: its boss, any champion or named monster it put down; returns the relic id or null */
 export function rollRelic(g, res, seed){
-  const R = res.result || {}, M = R.monsters || {}, free = freeRelics(g, 'road');      // the dark gives only from the road's share
+  const R = res.result || {}, M = R.monsters || {}, held = holders(g), north = Object.keys(NORTH_RELICS).filter(id => NORTH_RELICS[id] === res.region && held[id] == null);
+  const free = north.length ? north.concat(freeRelics(g, 'road')) : freeRelics(g, 'road');      // the dark gives only from the road's share, and the north's from its own region's dungeons (CG4)
   if (!free.length) return null;
   const r = rng(hashSeed(seed, 'relic')), slain = (M.slain || []).filter(s => s.rank === 'champion'), named = M.champion && M.champion.slain && M.champion.named;
   let p = 0; if (R.won && (res.grade || 1) >= 2) p += CHANCE.boss * (res.grade || 1) / 4; if (slain.length) p += CHANCE.champion; if (named) p += CHANCE.named;
   if (R.stats && R.stats.leads) p += CHANCE.lead*Math.min(2, R.stats.leads);      // a lead found in a sealed room or a secret one (iq-m5-057): likelier, never certain
   if (!(r() < p*relicLuck(g))) return null;
-  return r.weighted(free.map(id => [id, FIRST.has(id) ? RELIC_SUPPLY.first : 1]));      // the great relics turn up first, more often than not
+  return r.weighted(free.map(id => [id, FIRST.has(id) ? RELIC_SUPPLY.first : NORTH_RELICS[id] ? 3 : 1]));      // (a northern region's own relics likelier there)      // the great relics turn up first, more often than not
 }
 /* an elder beast brought down by the guild (sim/beasts.js beastShare): now and then a relic of the beasts' own share is taken
    from it, its own kind's first; never a sure find, rarer the more the guild holds (relicLuck). r: the kill's own stream */

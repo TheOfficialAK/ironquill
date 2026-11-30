@@ -122,7 +122,7 @@ export async function data2(){
     const t = TP.tipOf('relic:' + id); if (!t || !t.how || !/Never a sure find/.test(t.how) || !/hardest/.test(t.how)) err(`The relic ${N[0]} has no tip with its own HOW.`, 'src/view/tips.js');
     for (const seed of [1, 4100, 7300]) if (RL.relicShare({realm: {seed}}, id) !== 'rift') err(`Realm ${seed}: the relic ${N[0]} is in the ${RL.relicShare({realm: {seed}}, id)} share, not the Rifts' own.`, 'src/sim/relics.js relicShare'); }
   // the road's and the dealers' shares keep their counts: the dealers' chosen among the same relics as before CG2
-  { const own = id => RL.BEAST_RELICS[id] || RL.RIFT_RELICS[id];
+  { const own = id => RL.BEAST_RELICS[id] || RL.RIFT_RELICS[id] || (RL.NORTH_RELICS || {})[id];      // (and the north's, CG4)
     for (const seed of [1, 4100, 5200, 7300, 99991]){ const g = {realm: {seed}}, by = k => Object.keys(RL.RELICS).filter(id => RL.relicShare(g, id) === k);
       if (by('block').length !== RL.RELIC_SUPPLY.block || by('block').some(own)) err(`Realm ${seed}: the dealers' share is ${by('block').length} relics, or holds a beast's or a Rift's.`, 'src/sim/relics.js relicShare');
       if (by('road').length !== Object.keys(RL.RELICS).filter(id => !own(id)).length - RL.RELIC_SUPPLY.block) err(`Realm ${seed}: the road's share is ${by('road').length}, not as before the Rifts' relics came.`, 'src/sim/relics.js relicShare'); } }

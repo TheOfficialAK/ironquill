@@ -1,33 +1,163 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-344`, 2026-11-30 12:39 UTC, 27 s. Layers: static, data (default). 3 checks.
+Build `iq-m5-344`, 2026-11-30 12:42 UTC, 1 s. Layers: data (default). 1 checks.
 
-**0 errors not in the baseline** (the run fails on these) · 0 known failures (owned, in tools/police/known.json) · **0 warnings** · 4 notes · 0 proposals.
+**0 errors not in the baseline** (the run fails on these) · 0 known failures (owned, in tools/police/known.json) · **48 warnings** · 0 notes · 0 proposals.
 
-## Notes
+## Warnings
 
-- **gear G1** · Damage a second across each calling's bases: knight 5.0%, ranger 3.0%, mage 2.3%, cleric 2.3%, paladin 5.0%, berserker 5.0%, rogue 4.6%, warlock 2.4%, bard 5.0%.  
-  _check:_ data:gear G1: bases, the card, the haul  
-  _where:_ src/sim/bases.js
-- **gear G1** · The card's damage a second against a measured fight: knight Broadsword 98%, paladin Mace 104%, berserker War Axe 99%, rogue Dirk 95%, rogue Curved Dagger 96%, ranger Longbow 95%, ranger Recurve 94%, mage Rod 91%, warlock Staff 101%, bard Arming Sword 98%.  
-  _check:_ data:gear G1: bases, the card, the haul  
-  _where:_ src/sim/run.js heroFight
-- **gear G1** · A played contract's haul: 19 pieces (19 worn on the way), worn, stash.  
-  _check:_ data:gear G1: bases, the card, the haul  
-  _where:_ src/sim/haul.js
-- **gear G1** · Bases, the card's numbers, its tips and handbook page, THE HAUL and the view-only loot moment all hold.  
-  _check:_ data:gear G1: bases, the card, the haul  
-  _where:_ src/sim/bases.js
+- **tooltips** · The tip "treasureRoom": its how is 374 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "quality": its what is 257 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "captain" runs to 24 lines on a small phone (at most 22 with its HOW and handbook line).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "moveSquad": its how is 280 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "stablesScene": its how is 362 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "colours": its forWhat is 252 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "colours" runs to 26 lines on a small phone (at most 22 with its HOW and handbook line).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "forgeWho": its what is 242 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "northUniques": its what is 272 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "staffHouse": its what is 254 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "deed:heat3_steinvault": its title takes two lines.  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "deed:heat3_stavechurch": its title takes two lines.  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "deed:heat3_whitecrownthrone": its title takes two lines.  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "deed:heat5_whitecrownthrone": its title takes two lines.  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "tourneyBout": its how is 249 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "armourType": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "armourType" runs to 23 lines on a small phone (at most 22 with its HOW and handbook line).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:mail": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:scale": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:brig": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:plate": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:leather": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:studded": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:padded": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:gambeson": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:hide": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:robes": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:lamellar": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:parka": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:felt": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:feather": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:vest": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:mantled": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:coif": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:kettle": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:nasal": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:sallet": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:great": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:hood": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:cap": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:pelt": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:cowl": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:circlet": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:hat": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:goggled": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "prosperity": its how is 284 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "pact": its how is 253 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "setMark": its what is 255 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
 
 ## Timings
 
-**The slowest ten:** static:code: no undefined names 16.6 s; data:gear G1: bases, the card, the haul 10.1 s; data:armour by type (iq-m5-242) 0.1 s.
+**The slowest ten:** data:tooltips 0.6 s.
 
-**Over budget (1):** static:code: no undefined names 16.6 s of 15 s.
+**Every check within its budget.**
 
 | Check | Seconds | Budget | Findings |
 |---|---|---|---|
-| static:code: no undefined names | 16.6 | 15 | 0 |
-| data:armour by type (iq-m5-242) | 0.1 | 30 | 1 |
-| data:gear G1: bases, the card, the haul | 10.1 | 30 | 4 |
+| data:tooltips | 0.6 | 30 | 48 |
 
