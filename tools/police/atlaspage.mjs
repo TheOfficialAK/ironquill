@@ -1,6 +1,7 @@
 // The atlas's two pages (the Armoury Plan's G21: the first page is at its canvas's cap). A sprite whose META entry carries
 // a seventh number 1 lies on assets/atlas2.png, every other on assets/atlas.png; one loader (src/gfx/draw.js pageImg).
-// Held here: every entry names a page that exists, lies inside it, does not overlap another on the same page, and reads
+// Held here: every entry names a page that exists, lies inside it (a page shorter than its entries is a stale
+// copy, iq-m5-344b: the loader fetches it afresh, src/gfx/draw.js loadPage), does not overlap another on the same page, and reads
 // back pixels from its own page (not blank there); the first page keeps every sprite it had (its count never falls below
 // the floor stored when the second page came, 9,658 entries on 30 Nov); and nothing in src/ draws straight from the first
 // page's image without asking pageImg. Canary: a sprite flagged onto the second page whose pixels lie only on the first.
@@ -19,7 +20,7 @@ export function checkPages(META, P, at = 'src/gfx/atlas-meta.js'){
   for (const [n, v] of Object.entries(META)){
     if (v.length > 6 && v[6] !== 1){ out.push(F('error', A, `${n} names page ${v[6]}: only 1 (the second page) or nothing (the first) is read.`, at)); continue; }
     const pg = pageOf(v), I = P[pg]; if (!I){ out.push(F('error', A, `${n} lies on page ${pg}, which has no image.`, at)); continue; }
-    const [x, y, w, h] = v; if (x < 0 || y < 0 || x + w > I.W || y + h > I.H){ out.push(F('error', A, `${n} lies outside page ${pg} (${x},${y} ${w}x${h} on ${I.W}x${I.H}).`, at)); continue; }
+    const [x, y, w, h] = v; if (x < 0 || y < 0 || x + w > I.W || y + h > I.H){ out.push(F('error', A, `${n} lies outside page ${pg} (${x},${y} ${w}x${h} on ${I.W}x${I.H})${y + h > I.H ? ': the page is shorter than its entries, a stale copy' : ''}.`, at)); continue; }
     let lit = 0; for (let yy = y; yy < y + h && !lit; yy++) for (let xx = x; xx < x + w; xx++) if (I.alpha(xx, yy)){ lit = 1; break; }
     if (!lit) out.push(F('error', A, `${n} reads back blank from page ${pg}: its pixels are not on the page it names.`, at));
     by[pg].push([x, y, w, h, n]); }
@@ -41,4 +42,6 @@ export async function canary(){
   const { META } = await import(new URL('../../src/gfx/atlas-meta.js', import.meta.url)), P = loadPages();
   const P2 = {1: P[1], 2: {W: P[1].W, H: P[1].H, alpha: () => 0}}, n = Object.keys(META).find(k => pageOf(META[k]) === 1);
   const bad = Object.assign({}, META, {[n]: META[n].slice(0, 6).concat([1])}), { out } = checkPages(bad, P2);
+  const short = {1: Object.assign({}, P[1], {H: P[1].H - 8}), 2: P[2] || P2[2]}, stale = checkPages(META, short).out.some(f => f.sev === 'error' && /stale copy/.test(f.text));      /* a page cut short (iq-m5-344b) */
+  if (!stale) return [F('error', 'canary', `the atlas's pages: a page shorter than its entries was not caught.`, 'tools/police/atlaspage.mjs')];
   return out.some(f => f.sev === 'error' && /reads back blank/.test(f.text)) ? [] : [F('error', 'canary', `the atlas's pages: a sprite flagged onto the second page with no pixels there was not caught.`, 'tools/police/atlaspage.mjs')]; }
