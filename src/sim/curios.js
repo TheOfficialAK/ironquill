@@ -8,7 +8,7 @@
    the life engine's own stream, passed in.
    Seeded and deterministic: the finds draw only from the stream the life engine passes in. */
 import { commCurio } from './commissions.js';
-import { placeById, REGIONS, PLACES, regionsAt } from './world.js';
+import { placeById, REGIONS, PLACES, regionsAt, NORTH_PLACES } from './world.js';
 import { PRIZES, saintOf } from './places.js';
 import { dayNo } from './realm.js';
 import { packGear, companyAway } from './pack.js';
@@ -200,7 +200,11 @@ export function curioBoon(g, region){ const S = g.cabinetSets; if (!S || !S.leng
   for (const k of S){ const T = SETS[k]; if (!T) continue; if (T.region && T.region !== region) continue; gold += T.boon.gold; standing += T.boon.standing || 0; }
   return {gold: Math.min(BOON_CAP, gold), standing: Math.min(BOON_CAP, standing)}; }
 /* the region a dungeon site lies in (the nearest region's heart, by its reach) */
-export function siteRegion(s){ let best = 'vellmarch', bd = 1e9; for (const [k, R] of regionsAt(s.x, s.y)){ const d = Math.hypot(s.x - R.at[0], s.y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
+/* a northern dungeon belongs to the region of the village it stands by, where that is a lasting place (G21: the
+   Lightswatch's three stand nearer the Hoarfast's heart but are the Rimefields'); otherwise the nearest region's heart */
+let NORTH_NODE = null;
+export function siteRegion(s){ if (s && s.north){ if (!NORTH_NODE) NORTH_NODE = Object.fromEntries(NORTH_PLACES.map(p => [p.node, p.region])); const r = NORTH_NODE[s.node]; if (r) return r; }
+  let best = 'vellmarch', bd = 1e9; for (const [k, R] of regionsAt(s.x, s.y)){ const d = Math.hypot(s.x - R.at[0], s.y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
 /* how a set stands: found (on the shelf), carried (in the pack), of n */
 export function setState(g, k){ const L = setOf(k), sh = shelf(g), ca = carried(g);
   return {n: L.length, found: L.filter(c => sh.some(s => s.id === c.id)).length, carried: L.filter(c => ca.some(s => s.id === c.id)).length, whole: (g.cabinetSets || []).includes(k)}; }
