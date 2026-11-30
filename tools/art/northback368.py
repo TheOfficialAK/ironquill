@@ -156,6 +156,30 @@ def build(px, rec):
             elif p == 1 and i in (1, 2): c = tuple(min(255, int(v*1.14 + 6)) for v in c)    # its tip, catching the light
             elif i == 3 and p < n//2: c = shade(c, .9)
             out[y, x, :3] = c
+    def quilt(target, source, ph=9, pw=7, tries=60, salt=0, k=.9):
+        """the back laid in the figure's own texture: patches of the front's fur, feathers or sealskin (pixels where
+        source is set) copied over the target, each from about the same height so the front's light runs on, chosen
+        among a few by how whole they are, overlapping so no seam runs straight; a step into shade from behind"""
+        S = source & op; ys_, xs_ = np.nonzero(S)
+        if not len(ys_): return
+        ty, tx = np.nonzero(target & op)
+        if not len(ty): return
+        src = f.copy(); y0t, y1t, x0t, x1t = ty.min(), ty.max(), tx.min(), tx.max(); n = 0
+        for py in range(y0t - ph//3, y1t + 1, ph*2//3):
+            for px_ in range(x0t - pw//3, x1t + 1, pw*2//3):
+                n += 1; best = None
+                for t in range(tries):
+                    j = h3(py, px_, t, salt) % len(ys_); sy, sx = ys_[j] - ph//2, xs_[j] - pw//2
+                    if abs(sy - py) > h*.12: continue
+                    cov = S[max(0, sy):sy + ph, max(0, sx):sx + pw].sum()
+                    if best is None or cov > best[0]: best = (cov, sy, sx)
+                if not best: continue
+                _, sy, sx = best; jy, jx = h3(n, 1) % 3 - 1, h3(n, 2) % 3 - 1
+                for dy in range(ph):
+                    for dx in range(pw):
+                        yy, xx, vy, vx = py + dy + jy, px_ + dx + jx, sy + dy, sx + dx
+                        if 0 <= yy < H and 0 <= xx < W and 0 <= vy < H and 0 <= vx < W and target[yy, xx] and op[yy, xx] and S[vy, vx]:
+                            out[yy, xx, :3] = shade(tuple(int(v) for v in src[vy, vx, :3]), k)
     def oval(yc, xc, ry, rx):
         yy, xx = np.mgrid[0:H, 0:W]; return ((yy - yc)/max(1, ry))**2 + ((xx - xc)/max(1, rx))**2 <= 1
     face = np.zeros_like(op); fyc = top + (hz - top)*.6; fry = max(2, (hz - top)*.45)
@@ -189,7 +213,12 @@ def build(px, rec):
                 ph = (x - cx)/fw + .1*np.sin(y*.15 + k)
                 lit = np.cos(ph*2*np.pi); i = 2 - (lit > .8) + (lit < -.75) + (t > .65) + ((x - l) > .82*(r - l))
                 out[y, x, :3] = CR[min(4, max(0, i))]
-        if zone.any(): mend(zone, .992); lightup(zone, ramp(base([tuple(int(v) for v in out[y, x, :3]) for y, x in zip(*np.nonzero(zone & op))]))); locks(zone)      # a fur or feathered mantle: its locks grown down from the shoulders' own
+        if zone.any():
+            side = np.zeros_like(op)
+            for y in range(hz, y1 + 1):
+                for x in range(W):
+                    if op[y, x] and not keep[y, x] and not wing(x) and abs(x - cx) >= half*rec.get('side', .42) and not bright(col(y, x)): side[y, x] = True
+            quilt(zone, side, ph=16, pw=10, salt=1, k=.93)      # a fur or feathered mantle: its locks grown down from the shoulders' own
     # the hair's fall down the back: lock by lock, longest at the middle, shorter to the sides, each its own length;
     # a shadow at its sides where it lies over the cloak
     if rec.get('hair') and not rec.get('light') and rec['head'] != 'helm':
@@ -199,7 +228,11 @@ def build(px, rec):
             k, _, _ = lock(x); d = abs(x - hcx)/fw; L = hz + (hb - hz)*(1 - .8*d*d)*(.75 + .25*(h3(k, 7) % 5)/4) - (h3(k, 9) % 3)
             for y in range(hz - 1, int(L)):
                 if 0 <= y < H and op[y, x] and not keep[y, x] and not wing(x): fall[y, x] = True
-        mend(fall | face); lightup(fall, HR, .8); locks(fall)
+        mend(face, straight=False); mane = np.zeros_like(op)
+        for y in range(top, min(H, hz + int(h*.3))):
+            for x in range(W):
+                if op[y, x] and not keep[y, x] and not wing(x) and hw*.55 <= abs(x - hcx) <= hw*1.7 and not bright(col(y, x)): mane[y, x] = True
+        quilt(fall, mane, ph=14, pw=6, salt=3, k=.92)
         for y in range(H):
             for x in range(1, W - 1):
                 if op[y, x] and not fall[y, x] and (fall[y, x - 1] or fall[y, x + 1] or (y > 0 and fall[y - 1, x])):
