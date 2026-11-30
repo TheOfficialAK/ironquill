@@ -43,7 +43,7 @@ export function warHud(h, g, W, H, top, cloud, X){
     T(g, A.state === 'slain' ? 'ASHGRAVE IS SLAIN' : A.state === 'unbound' || A.state === 'unbinding' ? 'THE OLD FLAME UNBOUND' : 'ASHGRAVE THE OLD FLAME', 12, y1 + 5, A.state === 'unbound' ? RED : GOLD);
     bars.forEach(([n, f, br], i) => { const y = y1 + 15 + i*11; T(g, n, 12, y, br ? FAINT : CREAM); const bx = W - 120; g.fillStyle = '#2a1414'; g.fillRect(bx, y + 1, 100, 6); g.fillStyle = br ? '#55443c' : war.kill === PARTKEY[n] ? GOLD : RED; g.fillRect(bx, y + 1, Math.round(100*Math.max(0, f)), 6); if (br) T(g, 'BROKEN', bx + 50, y, FAINT, 'center'); });
     h.hits.push({x: 4, y: y1, w, h: bh, tip: A.state === 'unbound' ? 'emberHeart' : 'ashParts', fn: () => { X.follow = 'ash'; X.z = Math.max(.6, X.z); }}); y1 += bh + 4; }
-  const navY = H - 40 - (h.bottom || 0); h.drawNav(g, W, H, navY); h.hits.push(...h.navHits); h.footerT = navY; h.headerB = y1;
+  const navY = H - 40 - (h.bottom || 0), m0 = h.modal; h.modal = {k: 'war'}; h.drawNav(g, W, H, navY); h.modal = m0;      /* COMPANY lit (view/sheets.js SCENES.war) */ h.hits.push(...h.navHits); h.footerT = navY; h.headerB = y1;
   if (war.ask) askCard(h, g, W, navY, war, X);
 }
 const PARTKEY = {'the left wing': 'wingL', 'the right wing': 'wingR', 'the foreclaws': 'claws', 'the tail': 'tail', 'the jaw and fire-throat': 'jaw'};
@@ -86,5 +86,10 @@ export function marchCard(h, g, W, H, y){
 /* the way back to the war while you look elsewhere (it waits meanwhile): a chip under the strip, AT THE WALLS OF HIGHMOOR */
 export function warChip(h, g, W, y){
   const t = 'THE ASHFALL WAR WAITS: BACK TO THE FIELD', w = Math.min(W - 16, t.length*5 + 24), x = Math.round((W - w)/2);
+  // kept clear of the HUD's own boxes (h.reserve) and of every card drawn this frame (a card lays a hit over itself)
+  const boxes = (h.reserve || []).concat(h.hits.filter(q => q.w >= 120 && q.h >= 40));
+  const clash = yy => boxes.some(b => b.x < x + w && x < b.x + b.w && b.y < yy + BTN + 2 && yy - 2 < b.y + b.h);
+  for (let n = 0; n < 60 && clash(y); n++){ const b = boxes.filter(q => q.x < x + w && x < q.x + q.w && q.y < y + BTN + 2 && y - 2 < q.y + q.h).sort((a, c) => (c.y + c.h) - (a.y + a.h))[0]; y = b.y + b.h + 4; }
+  if (clash(y) || y + BTN > (h.navY || 1e9) - 2) return;      /* no room this frame: the tab COMPANY leads back all the same */
   nine(g, 'plate', x, y, w, BTN, 4); g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, w - 1, BTN - 1); T(g, t, x + w/2, y + (BTN - 6)/2, GOLD, 'center');
   h.hits.unshift({x, y: y - 3, w, h: ROW, tip: 'ashfall', fn: () => { h.warShown = true; h.modal = null; }}); }
