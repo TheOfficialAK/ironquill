@@ -38,7 +38,7 @@ export async function sim(){
   const g = {realm: {seed: 7}, heroes: {Brann: {lv: 30}}}, A = EM.emParty(g);
   const party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']].map(([name, cls]) => ({name, cls, lv: 30, gear: {}})).concat([A]);
   const o = {seed: 4242, id: 'beasthunt', map: BD.KINDS.greymaw.fields[0], land: {terrain: 'farm', region: BD.KINDS.greymaw.homes[0], beast: 'greymaw'}, level: 36, party, luck: 0, grade: 4, noMatch: true,
-    foes: [{kind: 'wb_greymaw', n: 1, at: 'set', bo: {em: EM.EMB.foe.beast, ret: BD.RET_K.beast}}].concat(BD.retinueFoes('greymaw', true)), vars: {hero: 'Brann'}};
+    foes: [{kind: 'wb_greymaw', n: 1, at: 'set', bo: {em: EM.EMB.foe.beast.lesser, ret: BD.RET_K.beast}}].concat(BD.retinueFoes('greymaw', true)), vars: {hero: 'Brann'}};
   const run = R.resolveScene(o), E = run.heroes.find(h => h.emeritus);
   if (!E) bad('Alastair is not in the beast\'s fight.'); else { if (!E.emK) bad('Alastair fights without his strength.'); if (!(E.gear.weapon && E.gear.weapon.name === 'Truehold')) bad('Alastair fights without Truehold.'); if (E.lv !== 40) bad(`Alastair fights at level ${E.lv}, not 40.`); }
   if (!run.foes.some(f => f.lt)) bad('no lieutenant-grade beast in Greymaw\'s retinue.'); if (run.foes.length < 4) bad('Greymaw fights without its pack.');

@@ -4328,6 +4328,7 @@ export function newScene(o){
         if (g.kind === 'rival' || ((g.kind === 'champion' || g.kind === 'tourneyer') && g.banner)) f.banner = g.banner || (o.vars || {}).rivalCols || null;
         if (g.spare) f.spare = true; if (g.k) f.tk = g.k; }      /* (spare: beaten to a knee, never killed; k: their strength against the Company's, read after the match below, iq-m5-344) */
       if (g.lt){ f.lt = true; f.rank = 'lieutenant'; }      // a great beast's lieutenant-grade kin (AL-RET, sim/beastdata.js RETINUE)
+      if (g.rk) f.retHold = (run.t || 0) + 25;      // the retinue at the beast's heel until it strikes (at most 25 s, or sooner when struck)
       f.sceneKind = g.kind; f.hidden = !g.at; f.asleep = !!g.asleep; f.aware = false; f.facing = -1;
       if (F.beast || g.beast) beastDress(run, f, F.beast || g.beast, g.bo); } }
   // like a boss, a scene's foes are matched to the Company: their health to how hard it hits, their blows to what it can take
@@ -4536,6 +4537,7 @@ function sceneFoe(run, f){
   const k = KF(f); f.cd -= DT; f.cd2 -= DT; f.taunt -= DT;
   if (f.thornsDue >= 1){ const n = f.thornsDue; f.thornsDue = 0; hurt(run, null, f, n, 'mech'); if (!f.alive) return; }
   if (f.hidden || f.asleep || f.yielded) return;
+  if (f.retHold){ if (f.retHold > run.t && f.hp >= f.maxHp && !run.foes.some(o => o.great && o.alive && o.anim && o.anim.atk > 0)){ f.still = 'at the great beast\'s heel'; f.stillT = run.t; return; } f.retHold = 0; }      // a great beast's retinue waits on it: it strikes first (AL-RET)
   if (f.fleeing){ if (f.linger > 0){ f.linger -= DT; f.still = 'stands over the fallen'; f.stillT = run.t; return; }      /* (its moment over the field, iq-m5-330c) */
     const [tx, ty] = f.exit; moveToward(run, f, tx, ty, (k.speed || 1.6)*1.1, {near: .4}); if (Math.hypot(tx - f.x, ty - f.y) < 1.1){ f.alive = false; f.fled = true; run.scene.fled = (run.scene.fled || 0) + 1; return; }
     // never left standing in a corner (iq-m5-330c): no headway for a while, another way off the field; long stuck, it goes into the cover there

@@ -20,7 +20,7 @@ M.forEach((m, r) => {
     drawEmFx(g, f, S, run, LPOS); }); });
 { const r = M.length, y0 = r*CH; 
   [0, .7, 1.4].forEach((now, i) => { const [x0] = cell(r, i), S = (x, y) => [x0 + 20 + x*16, y0 + 100 + y*8], E = {id: 1, x: 4, y: 8, alive: true, emeritus: true};
-    fig(...S(E.x, E.y), '#c8b070'); fxFrame(CW, CH); drawEmLasting(g, {heroes: [E], foes: [], inFight: true, emOn: true}, S, now); }); }
+    const A = {id: 2, x: 6.5, y: 9, alive: true}; fig(...S(E.x, E.y), '#c8b070'); fig(...S(A.x, A.y), '#7a9a8a'); fxFrame(CW, CH); drawEmLasting(g, {heroes: [E, A], foes: [], inFight: true, emOn: true}, S, now); }); }
 g.restore(); g.fillStyle = '#e8dcc0'; [...M, 'old lion'].forEach((m, r) => g.fillText(m, 6, r*CH + 100));
 const out = document.getElementById('c'); out.width = c.width*2; out.height = c.height*2; const o = out.getContext('2d'); o.imageSmoothingEnabled = false; o.drawImage(c, 0, 0, out.width, out.height);
 document.title = 'done';

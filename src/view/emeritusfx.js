@@ -61,22 +61,31 @@ export function drawEmFx(g, f, S, run, LPOS){
         g.fillStyle = rgba(C[1], .3*a); g.fillRect(R0(q[0] - 7), R0(q[1] - 120), 14, 118); g.fillStyle = rgba(C[0], .6*a); g.fillRect(R0(q[0] - 2), R0(q[1] - 120), 4, 118);
         glowAt(g, q[0], q[1] - 12, 18, C[1], .5*a); for (let i = 0; i < 6; i++){ const t = (q2*1.5 + i/6) % 1; px(g, C[i % 2], (1 - t)*a, q[0] - 6 + i*2.4, q[1] - 2 - t*40, 1, 3); } }
       break; }
-    case 'emsweep': { const [x, y] = me, [dx, dy] = dir(f.a, 1.9), L = Math.hypot(dx, dy) || 1, an = Math.atan2(dy, dx), sw = Math.sin(Math.PI*k), head = an - 1.1 + k*2.2;      // the sweep: a wide crescent of steel light following the blade, its trail fading behind, sparks thrown off its edge
-      for (let j = 0; j < 14; j++){ const a0 = head - j*.16, a1 = head - (j + 1)*.16; if (a1 < an - 1.15) break; const al = sw*(1 - j/14);
-        g.strokeStyle = rgba(C[1], al*.4); g.lineWidth = 12; g.beginPath(); g.arc(x, y - 12, L*1.05, a1, a0); g.stroke();
-        g.strokeStyle = rgba(j ? C[1] : C[0], al); g.lineWidth = j ? 4 : 6; g.beginPath(); g.arc(x, y - 12, L*1.05, a1, a0); g.stroke(); }
-      glowAt(g, x + Math.cos(head)*L*1.05, y - 12 + Math.sin(head)*L*1.05, 16, C[1], .5*sw);
-      for (let i = 0; i < 6; i++){ const t = (k*2 + i/6) % 1, aa = head - .1 - t*.5, d = L*(1.05 + t*.5); px(g, C[i % 2], sw*(1 - t), x + Math.cos(aa)*d, y - 12 + Math.sin(aa)*d, 2, 1); }
+    case 'emsweep': { const [x, y] = me, [dx, dy] = dir(f.a, 1.9), L = Math.hypot(dx, dy) || 1, an = Math.atan2(dy, dx), sw = Math.sin(Math.PI*Math.min(1, k*1.3)), a0 = an - 1.15, head = a0 + Math.min(1, k*1.8)*2.3, cy = y - 10, r0 = L*.3, r1 = L*1.15;      // the sweep: a wide heavy arc of steel light the size of Truehold's reach, thick at its leading edge, its trail fading behind, sparks off every foe it passes through
+      const N = 16; for (let i = 0; i < N; i++){ const b0 = a0 + (head - a0)*i/N, b1 = a0 + (head - a0)*(i + 1)/N, al = sw*(.3 + .7*Math.pow((i + 1)/N, 1.3))*(1 - Math.max(0, k - .6)/.4);
+        g.fillStyle = rgba(i > N - 3 ? C[0] : C[1], al*(i > N - 3 ? .9 : .55)); g.beginPath(); g.arc(x, cy, r1, b0, b1); g.arc(x, cy, r0 + (r1 - r0)*.35*(1 - i/N), b1, b0, true); g.closePath(); g.fill(); }
+      const ex = Math.cos(head), ey = Math.sin(head), fade = 1 - Math.max(0, k - .6)/.4;
+      stroke(g, C[1], .55*sw*fade, 7, [[x + ex*r0, cy + ey*r0], [x + ex*r1*1.05, cy + ey*r1*1.05]]); stroke(g, '255,255,255', sw*fade, 3, [[x + ex*r0, cy + ey*r0], [x + ex*r1*1.05, cy + ey*r1*1.05]]);
+      glowAt(g, x + ex*r1, cy + ey*r1, 18, C[1], .55*sw*fade); if (k < .12) takeFlash(.02);
+      for (const o of run.foes || []){ if (!o.alive && !(o.hp > 0)) continue; const q = S(...LPOS(o)), d = Math.hypot(q[0] - x, q[1] - cy), oa = Math.atan2(q[1] - 12 - cy, q[0] - x); let da = oa - a0; while (da < 0) da += TAU; while (da > TAU) da -= TAU;
+        if (d > r1*1.25 || da > head - a0) continue; const t = Math.min(1, (head - a0 - da)*2.5); if (t >= 1) continue;
+        for (let i = 0; i < 7; i++){ const sa = oa + Math.PI*.5 + (i - 3)*.32 + sd, sl = 3 + t*12; stroke(g, i % 2 ? C[0] : '255,236,190', (1 - t), 1, [[q[0] + Math.cos(sa)*2, q[1] - 14 + Math.sin(sa)*2], [q[0] + Math.cos(sa)*sl, q[1] - 14 + Math.sin(sa)*sl*.8]]); }
+        glowAt(g, q[0], q[1] - 14, 10, C[0], .5*(1 - t)); }
       break; }
-    case 'emparry': { const q = at(f.to) || S(f.x, f.y), [x, y] = q;      // the parry: a ringing spark, and a small shield glyph over the friend
-      if (k < .2){ glowAt(g, x, y - 14, 14, C[1], .6*(1 - k*5)); for (let i = 0; i < 8; i++){ const an = i/8*TAU + sd, d = 3 + k*40; stroke(g, C[0], 1 - k*5, 1, [[x + Math.cos(an)*d*.5, y - 14 + Math.sin(an)*d*.35], [x + Math.cos(an)*d, y - 14 + Math.sin(an)*d*.7]]); } }
-      const a = Math.sin(Math.PI*k), sx = x, sy = y - 40 - k*6; stroke(g, C[2], .8*a, 4, [[sx - 5, sy - 4], [sx + 5, sy - 4], [sx + 5, sy + 1], [sx, sy + 6], [sx - 5, sy + 1], [sx - 5, sy - 4]]);
-      stroke(g, C[0], a, 1.5, [[sx - 5, sy - 4], [sx + 5, sy - 4], [sx + 5, sy + 1], [sx, sy + 6], [sx - 5, sy + 1], [sx - 5, sy - 4]]); px(g, C[0], a, sx - .5, sy - 3, 1, 7); break; } }
+    case 'emparry': { const q = at(f.to) || S(f.x, f.y), [x, y] = q, M = at(f.id), bx = M ? (M[0] + x)/2 : x, by = (M ? (M[1] + y)/2 : y) - 18;      // the parry: a bright clang where Truehold meets the blow, sparks flying; the shield glyph large and gold, cooling to steel
+      if (k < .3){ const q2 = k/.3; if (q2 < .2) takeFlash(.025); glowAt(g, bx, by, 18*(1 - q2*.4), '255,250,236', .75*(1 - q2)); px(g, '255,255,255', 1 - q2, bx - 6 + q2*0, by, 13, 1); px(g, '255,255,255', 1 - q2, bx, by - 6, 1, 13);
+        for (let i = 0; i < 12; i++){ const sa = i/12*TAU + sd, d0 = 2 + q2*6, d1 = d0 + 4 + q2*20; stroke(g, i % 3 ? '255,226,150' : '255,255,255', 1 - q2, 1, [[bx + Math.cos(sa)*d0, by + Math.sin(sa)*d0*.8 + q2*q2*4], [bx + Math.cos(sa)*d1, by + Math.sin(sa)*d1*.8 + q2*q2*10]]); } }
+      const a = Math.sin(Math.PI*k), gold = Math.max(0, 1 - k*1.6), Cs = ['255,226,140', '255,200,90', '170,120,40'], sx = x, sy = y - 44 - k*6, Z = 2, P = [[-5, -4], [5, -4], [5, 1], [0, 6], [-5, 1], [-5, -4]].map(([u, v]) => [sx + u*Z, sy + v*Z]);
+      glowAt(g, sx, sy, 16, gold ? Cs[1] : C[1], .45*a); stroke(g, gold ? Cs[2] : C[2], .85*a, 6, P); stroke(g, gold > .3 ? Cs[0] : C[0], a, 2.5, P); stroke(g, gold > .3 ? '255,250,220' : C[0], a, 1.5, [[sx, sy - 6], [sx, sy + 9]]); break; } }
   g.restore(); }
 
-/* Old Lion while he stands in a fight: a faint gold mane of light round him, the friends near him touched with it */
+/* Old Lion while he stands in a fight: a golden mane of light rising round his shoulders, and a soft gold aura on the
+   friends near him (within the lion's reach, sim/emeritus.js EMB.lion.r) */
 export function drawEmLasting(g, run, S, now){ if (!run.emOn || !run.inFight) return; const E = run.heroes.find(h => h.emeritus && h.alive && !h.downed); if (!E) return;
   const [x, y] = S(E.x, E.y), p = .5 + .5*Math.sin(now*2.2); g.save(); g.globalCompositeOperation = 'lighter';
-  glowAt(g, x, y - 16, 22, '255,214,120', .16 + .06*p);
-  for (let i = 0; i < 9; i++){ const an = -Math.PI*.95 + i/8*Math.PI*.9, r = 13 + Math.sin(now*3 + i)*1.5; px(g, i % 2 ? '255,230,170' : '255,200,110', .35 + .2*p, x + Math.cos(an)*r, y - 18 + Math.sin(an)*r*.9, 1, 2); }
-  g.strokeStyle = rgba('255,214,120', .18 + .08*p); g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, 4*16*.5, 4*16*.25, 0, 0, TAU); g.stroke(); g.restore(); }
+  glowAt(g, x, y - 22, 20, '255,206,110', .22 + .08*p);
+  for (let i = 0; i < 13; i++){ const t = i/12, sx = x - 9 + t*18, base = y - 20 - Math.sin(t*Math.PI)*5, h = 6 + Math.sin(t*Math.PI)*8 + Math.sin(now*4 + i*1.3)*2.5, sway = Math.sin(now*3 + i)*1.4;
+    for (let j = 0; j < h; j++){ const q = j/h; px(g, q < .4 ? '255,236,180' : q < .75 ? '255,206,110' : '230,150,60', (.75 - q*.6)*(.7 + .3*p), sx + sway*q, base - j, 1, 1); } }
+  for (const h of run.heroes){ if (h === E || !h.alive || h.downed || h.ally || Math.hypot(h.x - E.x, h.y - E.y) > 4) continue; const [hx, hy] = S(h.x, h.y);
+    glowAt(g, hx, hy - 14, 16, '255,214,120', .24 + .06*p); g.strokeStyle = rgba('255,214,120', .45 + .1*p); g.lineWidth = 1; g.beginPath(); g.ellipse(hx, hy, 9, 4.5, 0, 0, TAU); g.stroke(); }
+  g.restore(); }

@@ -17,7 +17,7 @@ import { rng } from './rng.js';
 export const EMB = {
   above: 10,                                    // his level over Brann's
   joins: {raid: true, beast: true, giant: true, graid: true, coalition: true, war: true},
-  foe: {raid: {w: 4, lts: 2, ltK: 1.15}, beast: 1.7, giant: 1.7, graid: 1, coal: 2},      // a raid's raiders each 1 + w/defenders stronger, its two best lieutenants; a beast or giant hardier; a guild raid by the parties' own weight (sim/parties.js allyWeight); a coalition's defenders by the same reckoning
+  foe: {raid: {w: 4, lts: 2, ltK: 1.15}, beast: {lesser: 1.65, elder: 1.5, great: 1.5}, giant: 1.7, graid: 1, coal: 2},      // a raid's raiders each 1 + w/defenders stronger, its two best lieutenants; a beast or giant hardier; a guild raid by the parties' own weight (sim/parties.js allyWeight); a coalition's defenders by the same reckoning
   k: {dmg: 1.25, hp: 1.35},                     // the old master's own strength over his level's
   lion: {r: 4, dmg: .05, falter: .06},          // Old Lion: friends within r hit harder; a foe he faces within 2 deals less
   blade: {sweep: .55, arc: 1.9, parry: .18, parryR: 1.6, parryK: .3},      // Blademaster: the sweep's share on the others before him, its reach; a parry's chance, reach and what is left of the blow
