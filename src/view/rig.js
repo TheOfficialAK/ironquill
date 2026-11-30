@@ -23,7 +23,7 @@ import { DEPTH, lit } from '../gfx/depth.js';
 import { PixelLru } from '../gfx/lru.js';
 import { BUILDS } from './herolook.js';
 import { takeSwingDelay, blowLook } from './weight.js';      /* fights with weight: the blow's recoil, stagger and slide, trading blows in turn (iq-m5-342) */
-import { PROP, squatY, FAMILY, familyOf, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK } from './rigdata.js';
+import { PROP, squatY, FAMILY, familyOf, BRUTE, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK } from './rigdata.js';
 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
 const WEAP = /^(hw_|mw_)/, OFF = /^ho_/;
@@ -53,7 +53,7 @@ export const RIG_BUDGET = {ms: 2, left: 2, at: -1};
    long as the pause lasted */
 const spend = () => { if (globalThis.__IQ_RIG_NOBUDGET) return true; const f = globalThis.__IQ_FRAMEN != null ? globalThis.__IQ_FRAMEN : Math.floor(performance.now()/16); if (f !== RIG_BUDGET.at){ RIG_BUDGET.at = f; RIG_BUDGET.left = RIG_BUDGET.ms; } return RIG_BUDGET.left > 0; };      /* (main.js counts the frames drawn) */
 const lum = (d, i) => .3*d[i] + .59*d[i + 1] + .11*d[i + 2];
-const keyOf = layers => layers.join('|') + (layers.build && layers.build !== 'normal' ? '~' + layers.build : '') + (layers.fit && layers.fit.length ? '^' + layers.fit.join(',') : '');      // (a hero's fittings, iq-m5-189)
+const keyOf = layers => layers.join('|') + (layers.build && layers.build !== 'normal' ? '~' + layers.build : '') + (layers.brute ? '#b' : '') + (layers.fit && layers.fit.length ? '^' + layers.fit.join(',') : '');      // (a hero's fittings, iq-m5-189)
 const GBK = new Map();      // a great beast's back as its own layers (iq-m5-333b)
 function lookOf(layers){
   const key = keyOf(layers); let L = LOOKS.get(key); if (L !== undefined) return L;
@@ -73,6 +73,20 @@ function rebuild(c, dy, dx, AX, cutY){
   if (dx > 0){ r.drawImage(o, 0, 0, AX + 1, H, 0, 0, AX + 1, H); r.drawImage(o, AX, 0, W - AX - 1, H, AX + 1, 0, W - AX - 1, H); }
   else { r.drawImage(o, 0, 0, AX, H, 0, 0, AX, H); r.drawImage(o, AX + 1, 0, W - AX - 1, H, AX, 0, W - AX - 1, H); }
   return p;
+}
+/* the chunky berserker (R6 U6, view/rigdata.js BRUTE): below the neck a column repeated at each of BRUTE.cols (the parts
+   outside them moved out), so every piece he wears is cut broad; the head above the neck as it is */
+function widen(c, AX, AY){
+  if (!c) return c; const W = c.width, H = c.height, o = cv(W, H), q0 = o.getContext('2d'), ny = AY + BRUTE.neck, cols = BRUTE.cols;
+  const q = {drawImage: (im, sx, sy, sw, sh, dx, dy, dw, dh) => { if (sw > 0 && sh > 0) q0.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh); }};      // (a strip of no width drawn as nothing)
+  q.drawImage(c, 0, 0, W, ny, 0, 0, W, ny);
+  const L = cols.filter(k => k < 0).sort((a, b) => b - a), Rr = cols.filter(k => k > 0).sort((a, b) => a - b);
+  q.drawImage(c, AX, ny, 1, H - ny, AX, ny, 1, H - ny);
+  let x = AX, d = 0; for (const k of L){ const to = AX + k; q.drawImage(c, to + 1, ny, x - to - 1, H - ny, to + 1 - d, ny, x - to - 1, H - ny); d++; q.drawImage(c, to, ny, 1, H - ny, to - d + 1, ny, 1, H - ny); q.drawImage(c, to, ny, 1, H - ny, to - d, ny, 1, H - ny); x = to; }
+  q.drawImage(c, 0, ny, x, H - ny, -d, ny, x, H - ny);
+  x = AX + 1; d = 0; for (const k of Rr){ const to = AX + k; q.drawImage(c, x, ny, to - x, H - ny, x + d, ny, to - x, H - ny); q.drawImage(c, to, ny, 1, H - ny, to + d, ny, 1, H - ny); d++; q.drawImage(c, to, ny, 1, H - ny, to + d, ny, 1, H - ny); x = to + 1; }
+  q.drawImage(c, x, ny, W - x, H - ny, x + d, ny, W - x, H - ny);
+  return o;
 }
 /* the sturdier figure (iq-m5-137, view/rigdata.js PROP): the rows cut taken out, everything above them brought down */
 function squat(c, AY, rows, fam){
@@ -107,10 +121,10 @@ function buildLook(layers, key, build){
   const CW = Math.max(64, wide + 40), AX = CW >> 1, AY = up + 14, CH = AY + down + 8;
   const comp = names => { if (!names.length) return null; const c = cv(CW, CH), q = rd(c); for (const n of names){ const m = META[n]; if (m) q.drawImage(pageImg(m), m[0], m[1], m[2], m[3], AX - m[4], AY - m[5], m[2], m[3]); } return c; };
   const bodyN = layers.filter(n => !WEAP.test(n) && !OFF.test(n)), weapN = layers.filter(n => WEAP.test(n)), offN = layers.filter(n => OFF.test(n));
-  const B0 = (fam === 'hero' || fam === 'person') && BUILDS[build] || [0, 0], cutY = AY - 10;
-  const sq = PROP.on && !!PROP.cuts[fam], F0 = FAMILY[fam] || {}, hy = F0.near ? F0.near[1] : -13, fy = F0.far ? F0.far[1] : -11, dw = sq ? Math.round(squatY(hy, fam) - hy) : 0, dof = sq ? Math.round(squatY(fy, fam) - fy) : 0;      // (iq-m5-137: the people sturdier; what is held moves with the hand)
-  const body = squat(rebuild(comp(bodyN), B0[0], B0[1], AX, cutY), AY, sq && PROP.cuts[fam], fam), weap = shift(comp(weapN), B0[1], -B0[0] + dw), off = shift(comp(offN), 0, -B0[0] + dof);
-  if (fam === 'hero' && layers.fit && layers.fit.length) fitTrim(body, weap, layers.fit, layers.fitCol, AX, AY, y => (sq ? squatY(y, fam) : y) - B0[0], B0[1], -B0[0] + dw);      // a local craft's trim on the figure (sim/fitting.js)
+  const B0 = (fam === 'hero' || fam === 'person') && BUILDS[build] || [0, 0], cutY = AY - 10, bru = fam === 'hero' && !!layers.brute, cf = bru ? 'brute' : fam, bo = bru ? BRUTE.out : 0, wid = bru ? (c => widen(c, AX, AY)) : (c => c);      // (cf: the rows and cuts the chunky berserker's own, R6 U6)
+  const sq = PROP.on && !!PROP.cuts[cf], F0 = FAMILY[cf] || {}, hy = F0.near ? F0.near[1] : -13, fy = F0.far ? F0.far[1] : -11, dw = sq ? Math.round(squatY(hy, cf) - hy) : 0, dof = sq ? Math.round(squatY(fy, cf) - fy) : 0;      // (iq-m5-137: the people sturdier; what is held moves with the hand)
+  const body = squat(wid(rebuild(comp(bodyN), B0[0], B0[1], AX, cutY)), AY, sq && PROP.cuts[cf], cf), weap = shift(comp(weapN), B0[1] + bo, -B0[0] + dw), off = shift(comp(offN), -bo, -B0[0] + dof);
+  if (fam === 'hero' && layers.fit && layers.fit.length) fitTrim(body, weap, layers.fit, layers.fitCol, AX, AY, y => (sq ? squatY(y, cf) : y) - B0[0], B0[1] + bo, -B0[0] + dw);      // a local craft's trim on the figure (sim/fitting.js)
   const L = {key, id: ++LID, fam, CW, CH, AX, AY, darkRow: -12, px: 0, shadowOf: bodyN.concat(offN), gait: GAITS.includes(fam)};
   const D = rd(body).getImageData(0, 0, CW, CH);
   // the true back (iq-m5-195): the same layers' backs, built the same way (the build's rows and columns, the sturdier cut)
@@ -123,18 +137,18 @@ function buildLook(layers, key, build){
   if (GAITS.includes(fam) && /^(mgq_wb_|mgc_wb_|mgc_gb_)/.test(layers[0])){ L.gk = Math.max(1, Math.min(3, (bot - top)/30)); L.serp = /^mgc_wb_/.test(layers[0]); }
   L.D = D; L.sets = {};      // the lit parts for each view and facing, cut when first wanted (setOf)
   if (!L.gait){
-    let F = FAMILY[fam];
+    let F = FAMILY[cf];
     if (!F){ const H = Math.max(10, AY - top), k = H/30, P = FAMILY.person; F = {head: Math.round(P.head*k), arm: [Math.round(4*k), Math.round(-16*k), Math.round(-9*k)], pivot: [5*k, -16*k], back: [Math.round(-6*k), Math.round(-16*k), Math.round(-9*k)], legs: Math.round(-7*k), split: -1}; }
     if (fam === 'mon' && !weapN.length) F = Object.assign({}, F, {arm: [99, 0, 0]});      // a monster with nothing held: its arms stay with its body
     if (B0[0] || B0[1]){ const dy = -B0[0], dx = B0[1]; F = Object.assign({}, F, {head: F.head + dy, arm: [F.arm[0] + dx, F.arm[1] + dy, F.arm[2] + dy], pivot: [F.pivot[0] + dx, F.pivot[1] + dy], back: [F.back[0], F.back[1] + dy, F.back[2] + dy], hand: F.hand && [F.hand[0] + dx, F.hand[1] + dy], far: F.far && [F.far[0], F.far[1] + dy], near: F.near && [F.near[0] + dx, F.near[1] + dy]}); }
-    if (sq){ const m = y => squatY(y, fam); F = Object.assign({}, F, {head: m(F.head), arm: [F.arm[0], m(F.arm[1]), m(F.arm[2])], pivot: [F.pivot[0], m(F.pivot[1])], back: [F.back[0], m(F.back[1]), m(F.back[2])], legs: m(F.legs),
+    if (sq){ const m = y => squatY(y, cf); F = Object.assign({}, F, {head: m(F.head), arm: [F.arm[0], m(F.arm[1]), m(F.arm[2])], pivot: [F.pivot[0], m(F.pivot[1])], back: [F.back[0], m(F.back[1]), m(F.back[2])], legs: m(F.legs),
       hand: F.hand && [F.hand[0], m(F.hand[1])], far: F.far && [F.far[0], m(F.far[1])], near: F.near && [F.near[0], m(F.near[1])], sitDrop: fam === 'child' ? Math.max(1, (F.sitDrop || 2) - 1) : PROP.sitDrop, kneel: fam === 'child' ? 2 : PROP.kneel}); }      // the rig's rows on the sturdier figure
     if (fam === 'person' && STIFF.test(layers[0])) F = Object.assign({}, F, {arm: [99, 0, 0]});      // a long thing held (a spear, a pole, a fork, a staff) keeps the arm still, so it never breaks at the shoulder
     // the back is composed only when first seen from behind (backOf), so a look never seen walking away costs nothing more
     L.F = F; L.B = backN ? true : backData(L, D); L.back = !!L.B; L.trueBack = !!backN;
-    if (backN) L.mkB = () => { const DB = rd(squat(rebuild(comp(backN), B0[0], B0[1], AX, cutY), AY, sq && PROP.cuts[fam], fam)).getImageData(0, 0, CW, CH), b = L.box;
+    if (backN) L.mkB = () => { const DB = rd(squat(wid(rebuild(comp(backN), B0[0], B0[1], AX, cutY)), AY, sq && PROP.cuts[cf], cf)).getImageData(0, 0, CW, CH), b = L.box;
       for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (DB.data[(y*CW + x)*4 + 3] > 40){ b[0] = Math.min(b[0], x - AX); b[2] = Math.max(b[2], x - AX); b[1] = Math.min(b[1], y - AY); b[3] = Math.max(b[3], y - AY); }      // (the box holds the back too)
-      if (off && offB && offB.join() !== offN.join()) L.OB = rd(shift(comp(offB), 0, -B0[0] + dof)).getImageData(0, 0, CW, CH);      // an off-hand seen from behind (a quiver on the back, a shield's back)
+      if (off && offB && offB.join() !== offN.join()) L.OB = rd(shift(comp(offB), -bo, -B0[0] + dof)).getImageData(0, 0, CW, CH);      // an off-hand seen from behind (a quiver on the back, a shield's back)
       L.mkB = null; return DB; };
   }
   L.weap = weap && crop(weap);
@@ -608,10 +622,10 @@ function castFor(e, L){
 const STILL = new PixelLru('rig stills', 4e5, c => c ? c.width*c.height : 1);
 export function figureStill(layers){
   const key = keyOf(layers); let c = STILL.get(key); if (c) return c; if (!atlas.complete || !atlas.width) return null;
-  const fam = familyOf(layers), W = 26, H = 40, AX = 13, AY = 34, sq = PROP.on && !!PROP.cuts[fam], F0 = FAMILY[fam] || {}, hy = F0.near ? F0.near[1] : -13, fy = F0.far ? F0.far[1] : -11;
+  const fam0 = familyOf(layers), bru = fam0 === 'hero' && !!layers.brute, fam = bru ? 'brute' : fam0, bo = bru ? BRUTE.out : 0, W = 26, H = 40, AX = 13, AY = 34, sq = PROP.on && !!PROP.cuts[fam], F0 = FAMILY[fam] || {}, hy = F0.near ? F0.near[1] : -13, fy = F0.far ? F0.far[1] : -11;
   const comp = (names, dy) => { const o = cv(W, H), q = o.getContext('2d'); for (const n of names){ const m = META[n]; if (m) q.drawImage(pageImg(m), m[0], m[1], m[2], m[3], AX - m[4], AY - m[5] + dy, m[2], m[3]); } return o; };
-  const body = squat(comp(layers.filter(n => !WEAP.test(n) && !OFF.test(n)), 0), AY, sq && PROP.cuts[fam], fam);
-  c = cv(W, H); const q = c.getContext('2d'); q.drawImage(comp(layers.filter(n => OFF.test(n)), sq ? Math.round(squatY(fy, fam) - fy) : 0), 0, 0); q.drawImage(body, 0, 0); q.drawImage(comp(layers.filter(n => WEAP.test(n)), sq ? Math.round(squatY(hy, fam) - hy) : 0), 0, 0);
+  const body0 = comp(layers.filter(n => !WEAP.test(n) && !OFF.test(n)), 0), body = squat(bru ? widen(body0, AX, AY) : body0, AY, sq && PROP.cuts[fam], fam);
+  c = cv(W, H); const q = c.getContext('2d'); q.drawImage(comp(layers.filter(n => OFF.test(n)), sq ? Math.round(squatY(fy, fam) - fy) : 0), -bo, 0); q.drawImage(body, 0, 0); q.drawImage(comp(layers.filter(n => WEAP.test(n)), sq ? Math.round(squatY(hy, fam) - hy) : 0), bo, 0);
   STILL.set(key, c); return c; }
 /* every look and frame made again (the shots' before and after of the proportions, tools/shots137.cjs) */
 export function rigReset(){ LOOKS.clear(); TINTS.clear(); STILL.clear(); BYARR = new WeakMap(); }

@@ -140,10 +140,11 @@ def edge(cv, P, c, side=1):
 
 # ------------------------------------------------------------------ the bases
 HX, HY = 21.5, 20.5          # the fist, in figure coordinates
+BIG = [1.]                   # the chunky berserker's oversized weapons (R6 U6): longer blades, greater bits
 def sword(cv, var, r, b, F=None):
     F = F or Frame(HX, HY, 12.5); S, Fi, W, G = STEEL[r], FIT[r], WRAP[r], GEM[r]
     L = {'long': (12, 14, 15), 'broad': (10, 11, 12.5), 'arming': (10, 11, 12), 'estoc': (13, 14.5, 16), 'falchion': (9.5, 10.5, 11.5), 'sabre': (10, 11, 12)}[var][b - 1]
-    w = {'long': 1.05, 'broad': 1.5, 'arming': 1.0, 'estoc': .62, 'falchion': 1.05, 'sabre': .85}[var] + (.12 if b == 3 else 0)
+    w = ({'long': 1.05, 'broad': 1.5, 'arming': 1.0, 'estoc': .62, 'falchion': 1.05, 'sabre': .85}[var] + (.12 if b == 3 else 0))*(1 + (BIG[0] - 1)*.8); L *= BIG[0]
     curve = {'sabre': 1.4, 'falchion': .5}.get(var, 0.); clip = .55 if var == 'falchion' else 0.
     gw = {'long': 2.2, 'broad': 2.6, 'arming': 1.8, 'estoc': 1.4, 'falchion': 1.8, 'sabre': 1.6}[var] + (b - 1)*.35
     glen = 3.4 if var in ('long', 'estoc') else 2.6
@@ -161,12 +162,12 @@ def sword(cv, var, r, b, F=None):
     if var in ('long', 'arming') and b >= 2: dot(cv, F, 2.2, 0, S[1])    # the ricasso, plain steel above the guard
 def axe(cv, var, r, b, big=False, F=None):
     F = F or Frame(HX, HY, 3.5); S, Fi, Wd, G = STEEL[r], FIT[r], WOOD[r], GEM[r]
-    top = {1: 10.5, 2: 12, 3: 13}[b] + (2 if big else 0) + (2.5 if var == 'dane' else 0)
+    top = ({1: 10.5, 2: 12, 3: 13}[b] + (2 if big else 0) + (2.5 if var == 'dane' else 0))*BIG[0]
     haft(cv, F, -6.5 - (1 if var == 'dane' else 0), top + .6, Wd)
     if b >= 2:
         for u in (-2.8, top - 6.2): ring(cv, F, u, .75, Fi)
     grip(cv, F, -5.8, -2.8, WRAP[r], .75)
-    t = top; s = 1.45 if big else 1.25
+    t = top; s = (1.45 if big else 1.25)*BIG[0]
     if var == 'war':
         head = [(t + .4, .4), (t + 1.6*s, 2.6*s), (t + .2, 5.3*s), (t - 3.2, 5.6*s), (t - 5.4*s, 3.0*s), (t - 4.4, .4)]
     elif var == 'beard':
@@ -360,7 +361,10 @@ def draw_hand(cls, kind, var, r, b):
 NEW = {}
 for n in META:
     m = re.match(r'^hw_([a-z]+)_([a-z]+)_([a-z]+)_(com|unc|rar|epi|leg|anc)_([123])$', n)
-    if m and m.group(3) in SOUTH.get(m.group(2), ()): NEW[n] = draw_hand(m.group(1), m.group(2), m.group(3), m.group(4), int(m.group(5)))
+    if m and m.group(3) in SOUTH.get(m.group(2), ()):
+        NEW[n] = draw_hand(m.group(1), m.group(2), m.group(3), m.group(4), int(m.group(5)))
+        if m.group(1) == 'berserker' and m.group(2) in ('axe', 'sword'):      # the chunky berserker's own, a size up
+            BIG[0] = 1.3; NEW[n + '_bru'] = draw_hand(*m.group(1, 2, 3, 4), int(m.group(5))); BIG[0] = 1.
     m = re.match(r'^(ic|lf)_([a-z]+)_([a-z]+)_(com|unc|rar|epi|leg|anc)$', n)
     if m and m.group(3) in SOUTH.get(m.group(2), ()):
         ic = icon_sprite(m.group(2), m.group(3), m.group(4))

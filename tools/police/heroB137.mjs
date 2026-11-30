@@ -48,10 +48,10 @@ export async function data(){
     const shaft = px.filter(p => /#a87444|#6a4426/i.test(p[4])); if (shaft.length < 10) out.push(F('error', 'held light', 'The torch has no shaft to be held by.', 'src/view/heldlight.js')); }
   // ---- (6) the proportions
   { const RD = await imp('src/view/rigdata.js'), RU = await imp('src/world/rules.js'), RG = read('src/view/rig.js');
-    for (const fam of ['hero', 'person']){ const c = RD.PROP.cuts[fam] || []; if (!RD.PROP.on || c.length < 4 || c.length > 7) out.push(F('error', 'proportions', `The ${fam}s are not drawn about a head shorter in the leg and the torso (${c.length} rows cut).`, 'src/view/rigdata.js PROP'));
+    for (const fam of ['hero', 'person', 'brute']){ const c = RD.PROP.cuts[fam] || []; if (!RD.PROP.on || c.length < 4 || c.length > 7) out.push(F('error', 'proportions', `The ${fam}s are not drawn about a head shorter in the leg and the torso (${c.length} rows cut).`, 'src/view/rigdata.js PROP'));
       if (!(c.some(r => r > -9) && c.some(r => r < -12))) out.push(F('error', 'proportions', `The ${fam}s' rows are not cut from both the legs and the torso.`, 'src/view/rigdata.js PROP'));
       const F0 = RD.FAMILY[fam], m = y => RD.squatY(y, fam); if (!(m(F0.head) < m(F0.arm[1]) && m(F0.arm[1]) < m(F0.arm[2]) && m(F0.arm[2]) < m(F0.legs))) out.push(F('error', 'proportions', `The rig's regions for "${fam}" fall out of order once cut.`, 'src/view/rigdata.js')); }
-    if (!/squat\(rebuild\(/.test(RG)) out.push(F('error', 'proportions', 'The rig does not cut the figure as it composites it.', 'src/view/rig.js buildLook'));
+    if (!/squat\((wid\()?rebuild\(/.test(RG)) out.push(F('error', 'proportions', 'The rig does not cut the figure as it composites it.', 'src/view/rig.js buildLook'));
     const h = 30 - RD.PROP.cuts.hero.length; if (Math.abs(RU.PERSON - h) > 1) out.push(F('error', 'proportions', `PERSON is ${RU.PERSON} px, but a person is drawn about ${h}.`, 'src/world/rules.js PERSON'));
     if (!(RU.WORLD_K > 1)) out.push(F('error', 'proportions', 'The world\'s sizes are not held in the old person (WORLD_K).', 'src/world/rules.js')); }
   // ---- (19) the trophies

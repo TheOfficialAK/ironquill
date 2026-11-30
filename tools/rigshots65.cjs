@@ -11,7 +11,9 @@ const GEAR = {knight: {weapon: W('sword', 'Fine Longsword'), offhand: O('shield'
   berserker: {weapon: W('axe', 'Fine War Axe'), offhand: O('hatchet', 'Hand Hatchet')}, ranger: {weapon: W('bow', 'Fine Hunting Bow')}, rogue: {weapon: W('dagger', 'Fine Dirk'), offhand: O('dagger', 'Long Knife')},
   mage: {weapon: W('staff', 'Fine Staff'), offhand: O('tome', 'Tome')}, warlock: {weapon: W('staff', 'Fine Rod')}, cleric: {weapon: W('mace', 'Fine Mace'), offhand: O('shield', 'Buckler')}, bard: {weapon: W('sword', 'Fine Arming Sword'), offhand: O('lute', 'Lute')}};
 const S = (o) => Object.assign({n: 8}, o);
+const BR = ['Brynja', 'Hakon Greyfell', 'Sigrun Ashby'];      // (R6 U6: Brynja always chunky; the names below picked to show one of each, view/herolook.js isBrute)
 const SETS = {
+  brute: BR.flatMap(nm => ['walk', 'back', 'attack', 'hit', 'fall'].map(p => S({name: nm, cls: 'berserker', sub: 'bloodrager', gear: Object.assign({}, GEAR.berserker, {chest: {slot: 'chest', kind: 'chest', name: 'Fine Hauberk', rar: 'epi', power: 600}, helm: {slot: 'helm', kind: 'helm', name: 'Fine Helm', rar: 'rar', power: 300}}), pose: p, n: 6, step: p === 'hit' ? .04 : .06}))),
   walk: CALLS.map(c => S({cls: c, gear: GEAR[c], pose: 'walk', n: 6})),
   back: CALLS.map(c => S({cls: c, gear: GEAR[c], pose: 'back', n: 6})),
   attack: CALLS.map(c => S({cls: c, gear: GEAR[c], pose: c === 'ranger' || c === 'mage' || c === 'warlock' ? 'cast' : 'attack', castT: .35, step: c === 'ranger' ? .05 : .06})),
