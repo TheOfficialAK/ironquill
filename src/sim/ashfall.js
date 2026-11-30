@@ -20,6 +20,7 @@ import { allies } from './together.js';
 import { scorch } from '../world/rules.js';
 import { beastShare, rankPrize } from './beasts.js';
 import { warMemory, WAVES } from './war.js';
+import { EMB, emJoins, emWarHero, emRide } from './emeritus.js';
 
 export const AF = {back: [12, 16], burn: 3, allies: 3, finder: 2, militia: [2, 8], bowmen: 3, ask: 1, near: 'highmoor', log: 30};
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
@@ -55,7 +56,8 @@ export function ashfallDay(g){
   if (!A.ask.yes && dayNo(g) - A.ask.day >= AF.ask) answerAsh(g, true, 'steward'); }
 /* MARCH ON HIGHMOOR (the card's only answer; NOT YET holds a day) */
 export function answerAsh(g, yes, by){ const A = fixAsh(g); if (!A.ask) return false; if (!yes){ A.ask.day = dayNo(g); return true; }
-  A.ask.yes = by || 'you'; setNext(g, AF.near); note(g, 'march', `The Company marches on Highmoor to stand before its walls${by === 'steward' ? ', the Steward\'s call' : ''}.`); return true; }
+  A.ask.yes = by || 'you'; setNext(g, AF.near); note(g, 'march', `The Company marches on Highmoor to stand before its walls${by === 'steward' ? ', the Steward\'s call' : ''}.`);
+  if (emJoins(g, 'war')) emRide(g, 'war', 'Highmoor', feed); return true; }
 /* every hour (from camps.js basesHour): the war begins once the Company is resting at Highmoor */
 export function ashfallHour(g){ const A = fixAsh(g); if (!A || A.war || !A.ask || !A.ask.yes || !ashOpen(g)) return;
   if (companyPlace(g) !== AF.near) return;
@@ -84,12 +86,13 @@ export function warInputs(g){
   const rivals = ((g.realm.rivals || {}).list || []).filter(q => q.alive && !q.cult && !allies(g).includes(q) && (q.stand || 0) >= 0).sort((a, b) => (b.stand || 0) - (a.stand || 0) || a.id - b.id);
   for (const q of rivals.slice(0, AF.finder)){ const hs = (q.heroes || []).slice(0, 4); if (!hs.length) continue; const lv = Math.round(hs.reduce((s, h) => s + h.lv, 0)/hs.length);
     groups.push({name: q.name, kind: 'party', guild: q.name, level: lv, heroes: hs.map((h, i) => ({name: `${q.name} ${i + 1}`, cls: h.cls, level: h.lv}))}); }
+  const em = emJoins(g, 'war'); if (em) groups[0].heroes.push(emWarHero(g));      /* Alastair in the Company's post (never counted in its level) */
   const lvAll = groups[0].level || 80, HS = fixHouses(g);
   for (const k of Object.keys(HOUSES)){ const t = repTier(HS.rep[k] || 0); for (let i = 0; i < Math.max(1, t - 1); i++) groups.push({name: `${HOUSES[k].name}'s knights`, kind: 'knights', level: lvAll - 10}); }
   const friends = PLACES.filter(p => p.kind !== 'village' && standingAt(g, p.id).step >= 2).length, nm = Math.max(AF.militia[0], Math.min(AF.militia[1], friends));
   for (let i = 0; i < nm; i++) groups.push({name: i ? `militia of the realm (${i + 1})` : 'Highmoor\'s militia', kind: 'militia', level: lvAll - 20});
   for (let i = 0; i < AF.bowmen; i++) groups.push({name: `the King's bowmen (${i + 1})`, kind: 'bowmen', level: lvAll - 20});
-  return {level: lvAll, groups};
+  return {level: lvAll, groups, em: em ? EMB.foe.war : null};
 }
 
 /* the war's end, from main.js once the war is over */

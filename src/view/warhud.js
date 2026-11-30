@@ -12,6 +12,7 @@ import { statusStrip, speedBox } from './header.js';
 import { postsOf, coShare, answer, WAVES, WAR } from '../sim/war.js';
 import { partBars } from './warview.js';
 import { answerAsh } from '../sim/ashfall.js';
+import { emJoins, EM_SAY } from '../sim/emeritus.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0603c', GREEN = '#7cc46a', AMBER = '#e0b040';
 const BTN = 22, ROW = 28;
@@ -75,7 +76,7 @@ function askCard(h, g, W, bottom, war, X){
    time stands still while it waits, the Steward's march taken after a day if you are away */
 export function marchCard(h, g, W, H, y){
   const G = h.guild, A = G && G.realm && G.realm.ashfall; if (!A || !A.ask || A.ask.yes || A.war || h.catchUp || h._marchCard === h.hits) return y; h._marchCard = h.hits;
-  const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), L = wrap('Ashgrave the Old Flame and his host gather on the road to Highmoor. The realm calls every guild to its walls: the Company, the squads at home, your allies and the houses\' knights.', w - 20);
+  const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), L = wrap('Ashgrave the Old Flame and his host gather on the road to Highmoor. The realm calls every guild to its walls: the Company, the squads at home, your allies and the houses\' knights.' + (emJoins(G, 'war') ? ' ' + EM_SAY.card : ''), w - 20);
   const ch = 18 + L.length*10 + 4 + 2*ROW + 4; h.deciding = true;
   panel(g, x, y + 8, w, ch, 'THE ASHFALL WAR'); L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM)); h.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}, tip: 'ashfall'});
   let by = y + 18 + L.length*10 + 4;

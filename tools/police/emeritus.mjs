@@ -21,7 +21,7 @@ export async function data(){
   await imp('src/sim/guild.js'); const EM = await imp('src/sim/emeritus.js'), G = await imp('src/sim/guild.js'), FX = await imp('src/view/emeritusfx.js'), TP = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js'), TB = await imp('src/sim/talkbank.js'), BD = await imp('src/sim/beastdata.js'), R = await imp('src/sim/run.js'), V = await imp('src/sim/vault.js');
   const out = joinFaults(EM, G.newGuild), bad = (what, where) => out.push(F('error', 'logic', what, where || 'src/sim/emeritus.js'));
   for (const k of KINDS) if (!EM.EMB.joins[k]) bad(`Alastair does not join a ${k}.`);
-  for (const k of ['raid', 'beast', 'giant', 'graid', 'coalition']) if (typeof EM.EM_SAY[k] !== 'function' || !/Alastair/.test(EM.EM_SAY[k]('X'))) bad(`no words said beforehand for a ${k}.`);
+  for (const k of ['raid', 'beast', 'giant', 'graid', 'coalition', 'war']) if (typeof EM.EM_SAY[k] !== 'function' || !/Alastair/.test(EM.EM_SAY[k]('X'))) bad(`no words said beforehand for a ${k}.`);
   for (const [b, want] of [[1, 20], [30, 40], [95, 100]]){ const lv = EM.emLevel({heroes: {Brann: {lv: b}}}); if (lv !== want) bad(`his level with Brann at ${b} is ${lv}, not ${want}.`); }
   for (const t of ['emwake', 'emcrack', 'emrise', 'emsweep', 'emparry']) if (!FX.EMFX[t]) bad(`the cast ${t} is not drawn.`, 'src/view/emeritusfx.js');
   const tip = TP.tipOf ? TP.tipOf('emBattle') : null; if (!tip || !tip.how) bad('the tip emBattle has no HOW.', 'src/view/tips.js');
@@ -44,6 +44,12 @@ export async function sim(){
   if (!run.foes.some(f => f.lt)) bad('no lieutenant-grade beast in Greymaw\'s retinue.'); if (run.foes.length < 4) bad('Greymaw fights without its pack.');
   const G = await imp('src/sim/guild.js'), gg = G.newGuild(), was = Object.keys(gg.heroes).length; G.settle(gg, {seed: 99, heroes: [Object.assign({}, E || A, {name: 'Alastair'})], result: {won: true, stats: {}, grow: {}, downed: [], fallen: []}, items: [], haul: []});
   if (gg.heroes.Alastair || Object.keys(gg.heroes).length !== was) bad('a settle put Alastair on the guild\'s books.');
+  // the Ashfall War with him: in the Company's post, among its strikers at Ashgrave, the host and Ashgrave scaled for him
+  const WR = await imp('src/sim/war.js'), W0 = WR.newWar(11, WR.sampleForce(88, {six: true}), {}, {}), W1 = WR.newWar(11, WR.sampleForce(88, {six: true, em: EM.emWar()}), {}, {});
+  const al = W1.heroes.find(h => h.em), co = W1.cos.find(C => C.heroes.some(i => W1.heroes[i].company));
+  if (!al) bad('Alastair is not in the Ashfall War.'); else { if (!co || !co.heroes.includes(al.id)) bad('Alastair does not stand in the Company\'s post in the war.');
+    let n = 0; while (!W1.over && n++ < 40000 && !(al.job === 'strike' || al.harm > 0 && W1.ash.state === 'land')) WR.warStep(W1); if (al.job !== 'strike' && !(W1.ash.harmBy.melee > 0)) bad('Alastair is never sent at Ashgrave in the war.'); }
+  if (!(W1.hostK > W0.hostK) || !(W1.ash.k > W0.ash.k)) bad('the Ashfall War\'s foes are not scaled for Alastair.', 'src/sim/war.js');
   return out; }
 
 export async function canary(){ await imp('src/sim/guild.js'); const EM = await imp('src/sim/emeritus.js'), G = await imp('src/sim/guild.js'); return joinFaults(Object.assign({}, EM, {emJoins: () => true}), G.newGuild).length > 0; }
