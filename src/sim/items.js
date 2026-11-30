@@ -242,7 +242,7 @@ export function makeRenowned(r, level, floor, D, tag, cut){
   const t = Math.max(1, Math.min(5, Math.ceil(power / 180))); if (STATS[D.sure]){ const A = {st: D.sure, v: Math.round(STATS[D.sure][1]*TIER[t]*(1.1 + r()*.1)*1000)/1000, tier: t, greater: false, sure: true}; const i = affixes.findIndex(a => a.st === D.sure); if (i >= 0) affixes[i] = A; else affixes[0] = A; }
   const it = Object.assign({slot, kind, rar: 'epi', name: D.name, ic: ICON[ARMOUR.includes(slot) ? slot : kind], power, affixes, unique: null}, tag);
   if (D.base && KNOWN_BASES.has(D.base)) it.base = D.base; if (D.qk) it.qk = {st: D.qk[0], v: D.qk[1]};
-  if (ARMOUR.includes(slot)){ it.cut = kind; it.at = deriveType(it); }
+  if (ARMOUR.includes(slot)){ it.cut = kind; it.at = D.at || deriveType(it); }      // (a northern masterwork made the north's way: lamellar, felt, sealskin, G20; read only where it fits its weight, armourtype.js typeOf)
   return it; }
 /* a piece renewed to a level (iq-m5-303, the Armoury Plan's G7): what a fresh find at that level is, on the approved
    curve (the floor's and the roll's luck left out), and its affixes carried to that strength at the same place in their range */
