@@ -42,15 +42,36 @@ GL = {'aurora': (170, 255, 200), 'violet': (220, 180, 255), 'star': (240, 244, 2
 
 def blank(w, h): return Image.new('RGBA', (w, h), (0, 0, 0, 0))
 def shade(im, Rr, cells, flat=False):
-    """cells filled in a ramp lit from the upper left: an outline in its darkest tone, a lit edge up and left, a shaded
-    edge down and right, the body in between (flat: the body only, no outline, for a band laid on a part)"""
-    px = im.load(); S = set(cells); W, H = im.size
+    """cells filled in a ramp lit from the upper left, as banded planes: an outline in its darkest tone, a lit edge up and
+    left, a shaded edge down and right, and inside, each row's run lit across like a cylinder (light, mid, shade) so a
+    coat or a boot turns away from the light, never one flat fill (flat: the body only, no outline, for a band laid on)"""
+    px = im.load(); S = set(cells); W, H = im.size; rows = {}
+    for (x, y) in S: rows.setdefault(y, []).append(x)
     for (x, y) in S:
         if not (0 <= x < W and 0 <= y < H): continue
         if flat: px[x, y] = Rr[2] + (255,); continue
         edge = any((x + dx, y + dy) not in S for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        k = 0 if edge else 3 if ((x - 1, y) not in S or (x, y - 1) not in S) else 1 if ((x + 1, y) not in S or (x, y + 1) not in S) else 2
-        px[x, y] = Rr[k] + (255,)
+        if edge: px[x, y] = Rr[0] + (255,); continue
+        if (x - 1, y) not in S or (x, y - 1) not in S: px[x, y] = Rr[3] + (255,); continue
+        if (x + 1, y) not in S or (x, y + 1) not in S: px[x, y] = Rr[1] + (255,); continue
+        lo, hi = min(rows[y]), max(rows[y]); t = (x - lo)/max(1, hi - lo)
+        px[x, y] = (Rr[3] if t < .28 else Rr[2] if t < .66 else Rr[1]) + (255,)
+LIGHT = (-.52, -.62, .59)
+def hi(c, t=.45): return tuple(int(q + (255 - q)*t) for q in c)
+def orb(im, Rr, cells, cx, cy, rx, ry, shine=False, drape=None):
+    """cells lit as the surface of an ellipsoid (a skull, a dome, a cap), or below `drape` as a cylinder hanging straight
+    (a hood's fall): the normal at each pixel against one light from the upper left, quantised to the ramp's three lit
+    tones, the edge in its darkest; shine: a hard highlight on metal and glass"""
+    px = im.load(); S = set(cells); W, H = im.size
+    for (x, y) in S:
+        if not (0 <= x < W and 0 <= y < H): continue
+        if any((x + dx, y + dy) not in S for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))): px[x, y] = Rr[0] + (255,); continue
+        nx = (x + .5 - cx)/rx; ny = 0 if (drape is not None and y >= drape) else (y + .5 - cy)/ry
+        nx, ny = max(-1, min(1, nx)), max(-1, min(1, ny)); nz = math.sqrt(max(0, 1 - nx*nx - ny*ny)); L = LIGHT
+        d = (nx*L[0] + ny*L[1] + nz*L[2])/math.sqrt(L[0]**2 + L[1]**2 + L[2]**2)
+        c = Rr[3] if d > .72 else Rr[2] if d > .38 else Rr[1]
+        if shine and d > .93: c = hi(Rr[3])
+        px[x, y] = c + (255,)
 def dots(im, cells, col):
     px = im.load(); W, H = im.size
     for (x, y) in cells:
@@ -79,89 +100,151 @@ def top(cells, y): return [p for p in cells if p[1] <= y]
 
 # ------------------------------------------------------------------ the helms (26 x 40; face to the right, front only)
 W0, H0, AX, AY = 26, 40, 13, 34
-def px_cells(im):
-    px = im.load(); return [(x, y) for y in range(im.height) for x in range(im.width) if px[x, y][3]]
-def hood(im, Rr, face=True, f=True, low=12, peak=None):
-    """a hood fitted to the head and falling to the shoulders, its face opening cut on the front"""
-    cells = oval(13.3, 7, 5.4, 4.6) + rect(8, 9, 18, low) + (peak or [])
-    shade(im, Rr, cells)
-    if f and face: clear(im, oval(16.4, 8.2, 2.3, 2.6)); dots(im, [(14, 6), (14, 7), (14, 8), (14, 9), (15, 5), (16, 5), (17, 5)], Rr[0])
-def helm(sid, back):
-    im = blank(W0, H0); f = not back
-    if sid == 'eyrie':          # a hood made of white eagle feathers, shingled like scales down to the shoulders, a crest of long pinions up the crown, a bone bead at the brow
-        hood(im, R['feather'], f=f); px = im.load()
-        for ty in (6, 9, 12):      # three tiers of feathers, each tier's lower edge scalloped, the tips dark as an eagle's
-            for x in range(7, 20):
-                y = ty + (1 if x % 3 == 1 else 0)
-                if not (0 <= x < W0 and y < H0) or not px[x, y][3] or px[x, y][:3] == R['feather'][0]: continue
-                px[x, y] = (R['fur'][1] if x % 3 == 1 else R['feather'][1]) + (255,)
-                if y - 1 >= 0 and px[x, y - 1][3] and px[x, y - 1][:3] != R['feather'][0]: px[x, y - 1] = R['feather'][3] + (255,)
-        for x in range(7, 20):
-            if x % 3 != 1 and px[x, 13][3]: px[x, 13] = (0, 0, 0, 0)
-        crest = [(10, 3), (10, 2), (11, 1), (11, 2), (12, 0), (12, 1), (13, 0), (13, 1), (14, 1), (14, 2)] if f else [(9, 3), (10, 2), (11, 1), (12, 0), (13, 0), (14, 0), (15, 1), (16, 2), (17, 3)]
-        dots(im, crest, R['feather'][3]); dots(im, [(x, y + 1) for (x, y) in crest if y < 2], R['feather'][1]); dots(im, [(12, 0)] if f else [(13, 0)], (40, 36, 44))
-        if f: dots(im, [(15, 5)], R['bone'][3])
-        else: dots(im, [(x, 12) for x in range(9, 18, 2)], R['feather'][2])
-    elif sid == 'hornward':     # a hood of dark red felt, its edge turned back in a cream band, two horn toggles closing it at the throat
-        hood(im, R['redfelt'], f=f)
-        if f: dots(im, [(14, y) for y in range(5, 11)] + [(x, 5) for x in range(15, 18)], R['cream'][2]); dots(im, [(15, 11), (16, 11)], R['horn'][3]); dots(im, [(17, 11)], R['horn'][1]); dots(im, [(15, 12), (16, 12)], R['horn'][1])
-        else: dots(im, [(x, 12) for x in range(8, 19)], R['cream'][2]); dots(im, [(13, y) for y in range(4, 11)], R['redfelt'][1])
-    elif sid == 'sledgejarl':   # a bone-plated skullcap banded in iron, a nasal, and a pair of branching antlers swept back
-        cap = top(oval(13.3, 7.4, 5.1, 4.4), 8); shade(im, R['bone'], cap); dots(im, [(x, 8) for x in range(8, 19)], R['iron'][1]); dots(im, [(x, 7) for x in range(9, 18, 3)], R['iron'][2])
-        dots(im, [(13, y) for y in range(3, 8)], R['iron'][2]); (dots(im, [(17, y) for y in range(8, 11)], R['iron'][2]) if f else None)
+CX, CY, RX, RY = 13.4, 7.0, 5.4, 4.7      # the skull the helms sit on
+def skull(low=8): return [p for p in oval(CX, CY, RX, RY) if p[1] <= low]
+def hoodcells(low=12, face=True, f=True):
+    c = set(oval(CX, CY, RX, RY) + rect(8, 8, 18, low)) | set(rect(7, 10, 8, low)); c -= set() if not (f and face) else set(oval(16.6, 8.4, 2.4, 2.8))
+    return sorted(c)
+def faceshadow(im, Rr, f):
+    """a hood's or brim's shadow on the hair and brow: the opening's top edge and its far side in the hood's darkest tone"""
+    if f: dots(im, [(14, 6), (15, 5), (16, 5), (17, 5), (14, 7), (14, 8), (14, 9), (14, 10)], Rr[0]); dots(im, [(15, 6), (16, 6)], Rr[1])
+def hood(im, Rr, f, low=12, face=True):
+    cells = hoodcells(low, face, f); orb(im, Rr, cells, CX, CY, RX, RY, drape=9); faceshadow(im, Rr, f and face); return cells
+def metalband(im, Rr, y, x0=8, x1=18, rows=2):
+    """a thin band round the head (a circlet, a rim): lit on the near-left, turning away to the right, its lower row in
+    shade, a glint where the light strikes; never an outline-only strip"""
+    for x in range(x0, x1 + 1):
+        t = (x - x0)/max(1, x1 - x0); c = Rr[3] if t < .3 else Rr[2] if t < .72 else Rr[1]
+        dots(im, [(x, y)], c)
+        if rows > 1: dots(im, [(x, y + 1)], Rr[1] if t < .72 else Rr[0])
+    dots(im, [(x0 + 1, y)], hi(Rr[3], .55))
+def fold(im, Rr, pts, k=1): dots(im, [p for p in pts if im.getpixel(p)[3]], Rr[k])
+def strand(im, x0, y0, n, col, sway=1.0, ph=0):
+    """a ribbon of light falling: a 1-px strand swaying, its lit side a pale pixel"""
+    out = []
+    for i in range(n): x = x0 + round(sway*math.sin((i + ph)*.75)); out.append((x, y0 + i))
+    dots(im, out, col); dots(im, [(x - 1, y) for (x, y) in out[::3]], hi(col, .55)); return out
+def feathers(im, mask, rows, col, tip, span=3, face=None):
+    """tapered feathers shingled downward: each a row of three, then two, then a dark tip, drawn from the bottom row up so
+    every row lies over the tops of the one below"""
+    M = set(mask)
+    for (y, x0) in sorted(rows, reverse=True):
+        for x in range(x0, 20, span):
+            for (dx, dy, c) in ((-1, 0, col[3]), (0, 0, col[3]), (1, 0, col[2]), (0, 1, col[2]), (1, 1, col[1]), (1, 2, tip)):
+                q = (x + dx, y + dy)
+                if q in M and not (face and q in face): dots(im, [q], c)
+def cloth_edge(im, Rr, cells):
+    """the hood's hem: a one-pixel turned edge, lit on the left, shaded right"""
+    rows = {}
+    for (x, y) in cells: rows[x] = max(rows.get(x, -1), y)
+    for x, y in rows.items(): dots(im, [(x, y)], Rr[0]); dots(im, [(x, y - 1)], Rr[2] if x < 13 else Rr[1])
+def helm(sid, back, icon=False):
+    im = blank(W0, H0); f = not back; FACE = set(oval(16.6, 8.4, 2.4, 2.8)) if f else set()
+    if sid == 'eyrie':          # a hood of white eagle feathers shingled down to the shoulders, dark-tipped, a crest of long pinions standing up off the crown
+        cells = hood(im, R['fellfelt'], f)
+        M = set(cells)      # three rows of long feathers, each a tapered blade four pixels deep: a lit vane, a shaded vane, a dark eagle tip; the lower rows first, so each row lies over the one below
+        for (y, x0) in ((9, 8), (6, 9), (3, 10)):
+            for x in range(x0, 20, 4):
+                for (dx, dy, c) in ((0, 0, R['feather'][3]), (1, 0, R['feather'][3]), (2, 0, R['feather'][2]), (0, 1, R['feather'][3]), (1, 1, R['feather'][2]), (2, 1, R['feather'][1]),
+                                    (1, 2, R['feather'][2]), (2, 2, R['feather'][1]), (1, 3, R['fur'][1]), (2, 3, R['fur'][0])):
+                    q = (x + dx, y + dy)
+                    if q in M and q not in FACE: dots(im, [q], c)
+        for (x0, y0, x1, y1) in (((11, 3, 9, -1), (12, 2, 11, -2), (13, 2, 13, -2)) if f else ((11, 3, 9, -1), (13, 2, 13, -2), (15, 3, 17, -1))):
+            L = [q for q in line(x0, y0, x1, y1) if q[1] >= 0]; dots(im, L, R['feather'][3]); dots(im, [(x + 1, y) for x, y in L], R['feather'][1]); dots(im, L[-1:], R['fur'][0])
+        if f: dots(im, [(15, 4)], R['bone'][3]); dots(im, [(15, 5)], R['bone'][1])
+        faceshadow(im, R['fellfelt'], f)
+    elif sid == 'hornward':     # dark red felt, the hood's edge turned back in a cream band round the face, folds down the fall, horn toggles at the throat
+        cells = hood(im, R['redfelt'], f)
+        fold(im, R['redfelt'], line(10, 9, 9, 12) + line(12, 10, 12, 12)); fold(im, R['redfelt'], [(11, 4), (12, 4)], 3)
+        if f:
+            band = [q for q in ring(16.6, 8.4, 2.4, 3.5) if q in set(cells) and q[1] >= 4]; dots(im, band, R['cream'][2]); dots(im, [q for q in band if q[0] <= 15 and q[1] <= 7], R['cream'][3]); dots(im, [q for q in band if q[0] >= 18 or q[1] >= 11], R['cream'][1])
+            for (x, y) in ((15, 12), (17, 12)): dots(im, [(x, y), (x + 1, y)], R['horn'][3]); dots(im, [(x + 1, y + 1)], R['horn'][0])
+        else: cloth_edge(im, R['cream'], cells); dots(im, [(13, y) for y in range(3, 11)], R['redfelt'][1]); dots(im, [(12, y) for y in range(3, 9)], R['redfelt'][3])
+        faceshadow(im, R['redfelt'], f)
+    elif sid == 'sledgejarl':   # a skullcap of bone plates on the dome, an iron band riveted round it and a nasal, antlers branching back
+        cap = skull(8); orb(im, R['bone'], cap, CX, CY, RX, RY, shine=True)
+        for y in (4, 6): fold(im, R['bone'], [(x, y) for x in range(9, 18, 3)], 0)
+        metalband(im, R['iron'], 8)
+        dots(im, [(x, 8) for x in range(9, 18, 3)], hi(R['iron'][3], .6))
+        if f: orb(im, R['iron'], rect(16, 8, 17, 11), 16.5, 9.5, 1.2, 2, shine=True)
         for (bx, d) in ((9, -1), (17, 1)) if back else ((10, -1), (16, 1)):
-            stem = line(bx, 4, bx + 3*d, -0) + line(bx + 3*d, 0, bx + 5*d, 0); tine = line(bx + 1*d, 2, bx + 2*d, 0) + line(bx + 3*d, 1, bx + 4*d, -1)
-            dots(im, [(x, y) for x, y in stem + tine if y >= 0], R['antler'][2]); dots(im, [(x, y + 1) for x, y in stem if y >= 0 and y < 4], R['antler'][0])
-    elif sid == 'lightsveil':   # a fine silver circlet; a sheer veil falls from it behind the head, shot with ribbons of green and violet light
-        veil = [(x, y) for (x, y) in rect(7, 5, 12 if f else 19, 16) if (x - 13)**2/40 + (y - 7)**2/120 <= 1 and (not f or x < 12 - max(0, 9 - y))]
-        shade(im, R['veil'], veil); px = im.load()
-        for (x, y) in veil:      # long ribbons of light running down the veil, swaying, green and violet in turn
-            if px[x, y][:3] == R['veil'][0]: continue
-            w = (x + round(1.2*math.sin(y*.7))) % 4
-            if w == 0: px[x, y] = (GL['aurora'] if (x//4) % 2 else GL['violet']) + (255,)
-        dots(im, [(x, 5) for x in range(9, 19)], R['silver'][2]); dots(im, [(x, 4) for x in range(10, 18, 2)], R['silver'][3])
-        if f: dots(im, [(16, 4), (16, 3)], GL['aurora']); dots(im, [(17, 4)], GL['violet'])
-    elif sid == 'lightsing':    # a red felt cap with ear flaps, a cream stitched band, and small brass bells on the flaps' ties
-        cap = top(oval(13.3, 7, 5.3, 4.5), 7) + rect(8, 7, 10, 11) + ([] if f else rect(16, 7, 18, 11))
-        shade(im, R['redfelt'], cap); dots(im, [(x, 6) for x in range(8, 19)], R['cream'][2]); dots(im, [(x, 6) for x in range(9, 18, 2)], R['redfelt'][1])
-        dots(im, [(13, 1), (13, 2)], R['cream'][3]); dots(im, [(12, 1)], R['cream'][1])
-        for bx in ((9,) if f else (9, 17)): dots(im, [(bx, 12)], R['brass'][3]); dots(im, [(bx, 13), (bx - 1, 13), (bx + 1, 13)], R['brass'][2]); dots(im, [(bx, 14)], R['brass'][0])
-    elif sid == 'woodward':     # a hood of green cloth all over with overlapping leaves, moss at the hem, a twig over the brow
-        hood(im, R['leaf'], f=f, peak=[(12, 1), (13, 2), (14, 2)]); px = im.load()
-        for y in range(2, 13):
-            for x in range(8, 19):
-                if px[x, y][3] and (x*3 + y*5) % 7 in (0, 1) and px[x, y][:3] != R['leaf'][0]: px[x, y] = (R['leaf'][3] if (x + y) % 2 else R['moss'][2]) + (255,)
-        dots(im, [(x, 12) for x in range(8, 19) if px[x, 12][3]], R['moss'][1])
-        dots(im, [(9, 4), (10, 3), (11, 3), (12, 2)] if f else [(15, 3), (16, 3), (17, 4)], R['bark'][2]); dots(im, [(10, 2)] if f else [(17, 3)], R['leaf'][3])
-    elif sid == 'amber':        # a circlet of honey-gold beeswaxed brass worked like comb, three amber drops set in it, the middle one glowing
-        dots(im, [(x, 5) for x in range(9, 19)], R['brass'][2]); dots(im, [(x, 6) for x in range(9, 19)], R['brass'][0])
-        dots(im, [(x, 4) for x in range(9, 19) if x % 2 == 0], R['wax'][3]); dots(im, [(x, 4) for x in range(9, 19) if x % 2], R['brass'][1])
-        if f: shade(im, R['amber'], [(15, 3), (16, 3), (15, 4), (16, 4)]); dots(im, [(15, 3)], GL['amber']); shade(im, R['amber'], [(12, 4), (13, 4)]); shade(im, R['amber'], [(18, 4)])
-        else: shade(im, R['amber'], [(11, 4), (12, 4)]); shade(im, R['amber'], [(15, 4), (16, 4)])
-    elif sid == 'skyiron':      # a closed helm of blued star-iron, glassy pocks across it, a raised comb, a pale glow behind the eye slit
-        shade(im, R['skyiron'], top(oval(13.4, 7.4, 5.2, 4.6), 12) + rect(9, 8, 18, 12)); px = im.load()
-        for (x, y) in ((10, 5), (12, 9), (16, 4), (11, 11), (17, 10), (14, 6)): dots(im, [(x, y)], R['glass'][3])
-        dots(im, [(13, y) for y in range(2, 9)] if back else [(12, y) for y in range(2, 6)], R['skyiron'][3]); dots(im, [(13, 2)] if back else [(12, 2)], R['glass'][3])
-        if f: dots(im, [(x, 7) for x in range(15, 19)], R['skyiron'][0]); dots(im, [(16, 7), (17, 7)], GL['eye']); dots(im, [(x, 9) for x in range(15, 19, 2)], R['skyiron'][0])
-    elif sid == 'starread':     # a deep navy hood sewn with silver star points and the line of a constellation over the crown
-        hood(im, R['navy'], f=f)
+            beam = [q for q in line(bx, 4, bx + 3*d, 0) + line(bx + 3*d, 0, bx + 5*d, -1) if q[1] >= 0]
+            tines = [q for q in line(bx + d, 2, bx + 2*d, 0) + line(bx + 4*d, 0, bx + 5*d, 0) if q[1] >= 0]
+            dots(im, [(x, y + 1) for (x, y) in beam], R['antler'][0]); dots(im, beam + tines, R['antler'][2]); dots(im, [q for q in beam if (q[0] - bx)*d <= 2], R['antler'][3]); dots(im, beam[-1:] + tines[-1:], R['antler'][3])
+    elif sid == 'lightsveil':   # a silver circlet; behind it a sheer veil, the hair showing through, soft folds, ribbons of light falling as strands
+        px = im.load(); hx1 = 12 if f else 19
+        veil = [(x, y) for x in range(7, hx1 + 1) for y in range(5, 17) if (x - 13)**2/42 + (y - 7)**2/130 <= 1]
+        V = set(veil)
+        for (x, y) in veil:      # sheer: only the folds and the hem are drawn, the hair open between them
+            edge = any((x + dx, y + dy) not in V for dx, dy in ((1, 0), (-1, 0), (0, 1)))
+            if (x, y + 1) not in V and y > 6: px[x, y] = R['veil'][1] + (255,)      # the hem
+            elif x % 4 == 1 and y > 5: px[x, y] = R['veil'][3 if x < 13 else 2] + (255,)      # a fold, lit on the near side
+            elif x % 4 == 2 and y > 5 and y % 3 == 0: px[x, y] = R['veil'][1] + (255,)      # the fold's shadow, broken
+        for (x0, c, ph) in ((8, GL['aurora'], 0), (11, GL['violet'], 2), (15, GL['aurora'], 4), (18, GL['violet'], 1)):
+            if x0 <= hx1: strand(im, x0, 7, 9 if x0 < 17 else 7, c, 1.0, ph)
+        metalband(im, R['silver'], 5)
+        if f: orb(im, R['glass'], [(16, 3), (17, 3), (16, 4), (17, 4)], 16.5, 3.5, 1, 1, shine=True); dots(im, [(16, 3)], GL['aurora'])
+    elif sid == 'lightsing':    # a red felt cap, a cream band stitched round its curve, ear flaps hanging, brass bells on the ties, a cream tassel
+        cap = skull(7); orb(im, R['redfelt'], cap, CX, CY, RX, RY)
+        flaps = rect(8, 7, 10, 11) + ([] if f else rect(16, 7, 18, 11)); orb(im, R['redfelt'], flaps, CX, CY, RX, RY, drape=7)
+        bandc = [(x, 6 + (1 if abs(x - 13.4) > 4 else 0)) for x in range(8, 19)]; dots(im, bandc, R['cream'][2]); dots(im, [q for q in bandc if q[0] < 12], R['cream'][3]); dots(im, [q for q in bandc if q[0] > 16], R['cream'][1])
+        dots(im, [(x, y - 1) for (x, y) in bandc if x % 2 == 0 and im.getpixel((x, y - 1))[3]], R['cream'][1])
+        orb(im, R['cream'], [(13, 1), (14, 1), (13, 2), (14, 2)], 13.5, 1.5, 1, 1)
+        for bx in ((9,) if f else (9, 17)): dots(im, [(bx, 12)], R['redfelt'][0]); orb(im, R['brass'], [(bx - 1, 13), (bx, 13), (bx + 1, 13), (bx, 14), (bx - 1, 14), (bx + 1, 14)], bx + .5, 13.5, 1.6, 1.2, shine=True); dots(im, [(bx, 15)], R['brass'][0])
+    elif sid == 'woodward':     # a green hood clad in overlapping leaves, each lit on its upper side, moss dithered at the hem, a twig across the brow
+        cells = hood(im, R['leaf'], f)
+        feathers(im, cells, [(y, 8 + (y//2) % 2*2) for y in range(3, 12, 2)], R['leaf'], R['moss'][0], 3, FACE)
+        hem = [(x, y) for (x, y) in cells if y >= 11 and (x + y) % 2 == 0]; dots(im, hem, R['moss'][2])
+        tw = line(9, 4, 13, 2) if f else line(14, 3, 18, 4); dots(im, tw, R['bark'][2]); dots(im, [(x, y + 1) for x, y in tw], R['bark'][0]); orb(im, R['leaf'], [(tw[-1][0], tw[-1][1] - 1), (tw[-1][0] + 1, tw[-1][1] - 1)], tw[-1][0] + .5, tw[-1][1] - .5, 1, 1)
+        faceshadow(im, R['leaf'], f)
+    elif sid == 'amber':        # a circlet of honey-gold brass worked like comb round the brow, three amber drops set in it, the middle one glowing from within
+        metalband(im, R['brass'], 5)
+        dots(im, [(x, 4) for x in range(9, 19, 2)], R['brass'][2]); dots(im, [(x, 4) for x in range(9, 13, 2)], R['brass'][3])
+        dots(im, [(x, 6) for x in range(9, 19, 2)], R['wax'][2])
+        drops = [(15.5, 3.5, 1.3)] + ([(11.5, 4.5, .9), (18.5, 4.5, .8)] if f else [(11, 4.5, .9), (16, 4.5, .9)])
+        for (cx, cy, r) in drops: c = oval(cx, cy, r, r); orb(im, R['amber'], c, cx, cy, r + .4, r + .4, shine=True)
+        if f: dots(im, [(15, 4)], GL['amber']); dots(im, [(16, 3)], hi(GL['amber'], .6))
+    elif sid == 'skyiron':      # a closed helm of blued star-iron: the domed top, a raised ridge, the face plate, an eye slit with a pale glow, rivets and glassy pocks catching the light
+        shell = [p for p in oval(CX, 7.4, RX, RY + .4) if p[1] <= 12] + rect(9, 9, 18, 12); orb(im, R['skyiron'], shell, CX, 7.6, RX, RY + .4, shine=True, drape=10)
+        if f:
+            orb(im, R['skyiron'], rect(15, 6, 19, 12), 16, 8, 3.5, 4, shine=True); dots(im, [(x, 7) for x in range(15, 20)], R['skyiron'][0]); dots(im, [(17, 7), (18, 7)], GL['eye']); dots(im, [(16, 7)], hi(GL['eye'], .3))
+            dots(im, [(x, 10) for x in range(16, 20, 2)], R['skyiron'][0])
+        ridge = [(12, y) for y in range(2, 9)] if f else [(13, y) for y in range(2, 11)]; dots(im, ridge, R['skyiron'][3]); dots(im, [(x + 1, y) for x, y in ridge], R['skyiron'][1]); dots(im, ridge[:1], hi(R['skyiron'][3], .7))
+        dots(im, [(x, 11) for x in range(9, 19, 3)], hi(R['steel'][3], .3))
+        for (x, y) in ((10, 5), (11, 9), (15, 4), (17, 11), (10, 11)): dots(im, [(x, y)], R['glass'][3]); dots(im, [(x + 1, y + 1)], R['skyiron'][0])
+    elif sid == 'starread':     # a deep navy hood, its fall in folds, silver stars sewn on it (bright on the lit side, dim on the far), a constellation stitched over the crown
+        cells = hood(im, R['navy'], f); C = set(cells)
+        fold(im, R['navy'], line(10, 9, 9, 12) + line(12, 10, 12, 12), 0)
         stars = [(10, 4), (12, 3), (15, 4), (11, 7), (9, 10), (13, 11), (17, 10)] if f else [(10, 4), (12, 3), (15, 4), (17, 6), (11, 8), (14, 9), (16, 11), (10, 11)]
-        dots(im, stars, GL['star']); dots(im, line(10, 4, 12, 3) + line(12, 3, 15, 4), R['silver'][1]); dots(im, stars[:3], GL['star'])
-    elif sid == 'shardbreak':   # a close leather cap, a wide visor of smoked star-glass on an iron frame pulled down over the eyes
-        shade(im, R['leather'], top(oval(13.3, 7.2, 5.1, 4.4), 9) + rect(8, 8, 10, 11)); dots(im, [(x, 4) for x in range(10, 17, 3)], R['iron'][2])
-        if f: shade(im, R['iron'], rect(13, 6, 19, 8)); shade(im, R['smoke'], rect(14, 6, 18, 7), True); dots(im, [(14, 6), (15, 6)], GL['glass']); dots(im, [(18, 7)], R['smoke'][3])
-        else: dots(im, [(x, 7) for x in range(8, 19)], R['iron'][1]); dots(im, [(13, 7), (14, 7)], R['iron'][3])
-    elif sid == 'harpoon':      # a tarred hood, glossy and stiff, a deep brim at the back to shed the sea, a rope tie at the throat
-        hood(im, R['tar'], f=f, low=11)
-        dots(im, [(10, 4), (11, 4), (12, 3), (10, 7)], R['tar'][3] if True else None); dots(im, rect(7, 10, 9, 13) if f else rect(7, 11, 19, 13), R['tar'][1]); dots(im, [(x, 13) for x in (range(7, 10) if f else range(7, 20))], R['tar'][0])
-        if f: dots(im, [(15, 11), (16, 11), (17, 12), (16, 12)], R['rope'][2]); dots(im, [(17, 13)], R['rope'][1])
+        dots(im, [q for q in line(10, 4, 12, 3) + line(12, 3, 15, 4) if q in C], R['silver'][1])
+        for (x, y) in stars:
+            if (x, y) in C: dots(im, [(x, y)], GL['star'] if x < 14 else R['silver'][2])
+        faceshadow(im, R['navy'], f)
+    elif sid == 'shardbreak':   # a close leather cap with a strap round the back, a visor of smoked star-glass in an iron frame over the eyes
+        cap = skull(9) + rect(8, 8, 10, 11); orb(im, R['leather'], cap, CX, CY, RX, RY, drape=9)
+        dots(im, [(x, 4) for x in range(10, 17, 3)], R['iron'][3]); dots(im, [(x, 5) for x in range(10, 17, 3)], R['iron'][0])
+        if f:
+            frame = rect(13, 6, 19, 8); orb(im, R['iron'], frame, 16, 7, 3.5, 1.5, shine=True); orb(im, R['smoke'], rect(14, 7, 18, 7) + rect(15, 6, 17, 6), 16, 7, 3, 1.2, shine=True)
+            dots(im, [(15, 6), (16, 6)], GL['glass']); dots(im, [(18, 7)], R['smoke'][0])
+        else: band = [(x, 7) for x in range(8, 19)]; dots(im, band, R['iron'][1]); dots(im, band[:4], R['iron'][2]); dots(im, [(13, 7)], hi(R['iron'][3], .5))
+    elif sid == 'harpoon':      # a tarred hood, stiff and glossy, its back brim deep to shed the sea and casting a shadow, a rope tie knotted at the throat
+        cells = hood(im, R['tar'], f, low=11); C = set(cells)
+        brim = rect(6, 10, 9, 13) if f else rect(6, 11, 20, 13); orb(im, R['tar'], brim, 13, 9, 8, 4, shine=True, drape=12)
+        dots(im, [q for q in ((10, 4), (11, 3), (12, 3), (10, 5), (9, 7)) if q in C], hi(R['tar'][3], .35))
+        dots(im, [(x, 10) for x in range(6, 10)] if f else [(x, 10) for x in range(7, 20)], R['tar'][0])
+        if f: dots(im, [(15, 11), (16, 11), (17, 12)], R['rope'][2]); dots(im, [(16, 12)], R['rope'][3]); dots(im, [(17, 13)], R['rope'][1]); dots(im, [(16, 13)], R['rope'][0])
+        faceshadow(im, R['tar'], f)
+    if icon and HELM_COVER.get(sid) == 'full' and sid != 'skyiron':      # an empty hood on its own: the inside in deep shadow, lit at the rim
+        px = im.load()
+        for q in FACE:
+            if not px[q][3] and q[1] <= 11: px[q] = (34, 28, 34, 255)
     b = im.getbbox(); return (im.crop(b), AX - b[0], AY - b[1])
 HELM_COVER = {'eyrie': 'full', 'hornward': 'full', 'sledgejarl': 'cap', 'lightsveil': 'open', 'lightsing': 'cap', 'woodward': 'full', 'amber': 'open',
               'skyiron': 'full', 'starread': 'full', 'shardbreak': 'cap', 'harpoon': 'full'}
 
 # ------------------------------------------------------------------ the icons (16 x 16; each its own object)
 def icon_helm(sid):
-    im, ax, ay = helm(sid, False); c = blank(16, 16); w, h = im.size
+    im, ax, ay = helm(sid, False, True); c = blank(16, 16); w, h = im.size
     if w > 16 or h > 16: im = im.crop((max(0, w - 16)//2, max(0, h - 16), max(0, w - 16)//2 + min(16, w), h)); w, h = im.size
     c.alpha_composite(im, ((16 - w)//2, 15 - h)); return c
 def glove(c, Rr, cuff=None, cuffR=None):
@@ -198,7 +281,7 @@ def i_eyrie_2():      # the Crag-Boots: felt boots bound with thongs, iron claws
     dots(c, [(13, 15), (15, 15), (11, 15)], R['iron'][3]); dots(c, [(12, 15), (14, 15)], R['iron'][1]); return c
 @I
 def i_eyrie_3():      # the Bone Whistle: a hollow bone whistle on a thong, an eaglet's brass bell hung from it
-    c = blank(16, 16); dots(c, ring(5, 4, 2, 3), R['sinew'][1]); shade(c, R['bone'], poly([(1, 9), (13, 6), (15, 7), (15, 9), (2, 12)])); shade(c, R['bone'], oval(2, 10.5, 1.4, 1.6))
+    c = blank(16, 16); dots(c, ring(5, 4, 2, 3), R['sinew'][1]); shade(c, R['bone'], poly([(1, 8), (13, 5), (15, 6), (15, 9), (2, 13)])); shade(c, R['bone'], oval(2, 10.5, 1.8, 2.2)); dots(c, line(4, 9, 13, 6), R['bone'][3])
     dots(c, [(6, 9), (9, 8), (12, 7)], R['bone'][0]); dots(c, [(15, 8)], R['bone'][0]); dots(c, line(10, 10, 10, 12), R['sinew'][1]); shade(c, R['brass'], poly([(9, 12), (11, 12), (12, 15), (8, 15)])); dots(c, [(9, 13)], R['brass'][3]); return c
 # The Hornwardens' Call
 @I
@@ -272,11 +355,15 @@ def i_lightsing_3(): # the Sledge Bell: a round brass bell on a red strap, its c
 @I
 def i_woodward_0(): return icon_helm('woodward')
 @I
-def i_woodward_1(): # the Bark-Scale Jerkin: a jerkin of overlapping bark scales, moss in the seams, a leaf at the shoulder
-    c = blank(16, 16); coat(c, R['bark'], sleeves=False)
-    for y in range(4, 15, 2):
-        for x in range(5 + (y//2) % 2, 12, 2): dots(c, [(x, y)], R['bark'][3]); dots(c, [(x, y + 1)], R['bark'][1])
-    dots(c, [(5, 6), (10, 9), (7, 12)], R['moss'][2]); shade(c, R['leaf'], [(11, 2), (12, 2), (12, 3), (13, 3)]); return c
+def i_woodward_1(): # the Bark-Scale Jerkin: rows of bark scales, each row's scalloped lower edge in shadow over the next, moss in the seams, a leaf at the shoulder
+    c = blank(16, 16); coat(c, R['bark'], sleeves=False); px = c.load()
+    for y in range(5, 15, 3):
+        for x in range(4, 13):
+            if not px[x, y][3] or px[x, y][:3] == R['bark'][0]: continue
+            if (x + y//3) % 3 == 0: dots(c, [(x, y + 1)], R['bark'][0])
+            else: dots(c, [(x, y)], R['bark'][0 if x > 9 else 1])
+            if (x + y//3) % 3 == 1 and px[x, y - 1][:3] != R['bark'][0]: dots(c, [(x, y - 1)], R['bark'][3] if x < 9 else R['bark'][2])
+    dots(c, [(6, 7), (10, 10), (7, 13)], R['moss'][2]); shade(c, R['leaf'], [(11, 1), (12, 1), (12, 2), (13, 2), (12, 3)]); return c
 @I
 def i_woodward_2(): # the Bracers: long bark bracers bound with green cord, a leaf pressed under the cord
     c = blank(16, 16); shade(c, R['bark'], poly([(3, 10), (11, 3), (14, 6), (6, 13)])); dots(c, line(5, 9, 10, 4), R['bark'][3])
@@ -342,9 +429,11 @@ def i_starread_3(): # the Glass-Bead Ring: a thin ring strung with tiny glass be
 @I
 def i_shardbreak_0(): return icon_helm('shardbreak')
 @I
-def i_shardbreak_1(): # the Crater Jack: a padded leather jack studded with iron, a shard of star-glass caught at the hem
-    c = blank(16, 16); coat(c, R['crater'])
-    for y in range(4, 15, 3): dots(c, [(x, y) for x in range(5, 12, 2)], R['iron'][3])
+def i_shardbreak_1(): # the Crater Jack: a quilted leather jack stitched in diamonds, iron studs at the crossings, a shard of star-glass caught at the hem
+    c = blank(16, 16); coat(c, R['crater']); px = c.load(); B = set((x, y) for x in range(16) for y in range(16) if px[x, y][3] and px[x, y][:3] != R['crater'][0])
+    for (x, y) in B:
+        if (x + y) % 4 == 0 or (x - y) % 4 == 0: dots(c, [(x, y)], R['crater'][1] if x < 10 else R['crater'][0])
+    dots(c, [q for q in B if (q[0] + q[1]) % 4 == 0 and (q[0] - q[1]) % 4 == 0], R['iron'][3])
     shade(c, R['glass'], [(11, 13), (12, 13), (12, 14), (12, 12)]); dots(c, [(12, 12)], GL['glass']); return c
 @I
 def i_shardbreak_2(): # the Pry-Bar Gauntlets: a heavy work glove with an iron pry-bar strapped along its back
