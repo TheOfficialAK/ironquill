@@ -67,7 +67,7 @@ export const UNIQUES = {
   longnight:   ['Frostwold\'s Long-Night Brand', 'sword', 'Up to {v} more damage the darker the floor.', null, 'hoarfast', null, ['darkDmg', .25, 'pc'], 'burns brighter in the dark', 'a whalebone grip and a blade that glows like a banked fire', ['#3a3030', '#f08a3a']],
   rimeforge:   ['The Rimeforge Hauberk', null, 'A foe that strikes the wearer is chilled, slowed for {v}.', null, 'hoarfast', 'chest', ['snowbound', 1.2, 's'], 'chills the hand that strikes it', 'lamellar of rime-forged iron, frost in the lacing', ['#7a90a0', '#3a5a7a']],
   selkiecomb:  ['The Selkie\'s Comb', null, 'The wearer\'s heals are {v} stronger on flooded, fogged or fen ground.', null, 'skerry', 'trinket', ['wetHeal', .3, 'pc'], 'combs the sea into {a}', 'a comb of sea-silver strung at the belt, always wet', ['#a0c4cc', '#e8f0f0']],
-  whalesend:   ['Whalesend', 'hatchet', 'Its throws drag the foe on its line, slowed for {v}.', null, 'skerry', null, ['mireShot', 2, 's'], 'drags it in on the line', 'a whaling harpoon, its line still knotted to it, the iron black with old blood', ['#3a3024', '#a8946a'], 'Harpoon']
+  whalesend:   ['The Old Whaler\'s Line', 'hatchet', 'Its throws drag the foe on its line, slowed for {v}.', null, 'skerry', null, ['mireShot', 2, 's'], 'drags it in on the line', 'a whaling harpoon, its line still knotted to it, the iron black with old blood', ['#3a3024', '#a8946a'], 'Harpoon']
 };
 export const UQ_IDS = Object.keys(UNIQUES);
 /* the powers the fight plays, in the library's own row: [name, 'any', '', kind, null, [v, v], unit, the card's words,
