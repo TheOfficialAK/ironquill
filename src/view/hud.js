@@ -2505,7 +2505,9 @@ export class Hud {
     const SHORT = {brute: 'BRUTE', skirmisher: 'SKIRM', archer: 'ARCH', caster: 'CAST', healer: 'HEAL', summoner: 'SUMM'};
     const B = [];
     B.push(this.tb(g, `${kinds} kind${kinds === 1 ? '' : 's'} met. Kills raise a family's tier (+1% to +4% damage and armour against it). The top tier, every role and ${BEST_CHAMPS} champions complete it: +${Math.round(BEST_DONE*100)}%, and +10% gold and loot.`, x + 10, w - 20, FAINT, 5, 'bestiary'));
-    for (const fam of Object.keys(FAMILIES)){ const P = familyProgress(G, fam); if (FAMILIES[fam].epic && !P.kills && !Object.keys(BZ.seen).some(k => k.startsWith(fam + '|'))) continue;      // (an epic's family once met, E4)
+    const FAMS = Object.keys(FAMILIES).filter(f => !FAMILIES[f].north).concat(Object.keys(FAMILIES).filter(f => FAMILIES[f].north)); let northHead = false;      // (the north's families a chapter of their own, after the south's: CG4)
+    for (const fam of FAMS){ const P = familyProgress(G, fam); if ((FAMILIES[fam].epic || FAMILIES[fam].north) && !P.kills && !Object.keys(BZ.seen).some(k => k.startsWith(fam + '|'))) continue;      // (an epic's family once met, E4; the north's too, CG4)
+      if (FAMILIES[fam].north && !northHead){ northHead = true; B.push(this.tb(g, 'THE NORTH', x + 10, w - 20, GOLD, 5, 'bestiaryNorth')); }
       B.push({h: 46, draw: by => { let yy = by;
         this.tipT(g, FAMILIES[fam].name.toUpperCase(), x + 10, yy, P.done ? GOLD : CREAM, 'left', 'fam:' + fam);
         this.tipT(g, P.done ? `COMPLETE  +${Math.round(P.bonus*100)}%` : P.tier ? `${P.name.toUpperCase()}  +${Math.round(P.bonus*100)}%` : 'NO TIER YET', x + w - 10, yy, P.done ? GOLD : P.tier ? GREEN : FAINT, 'right', P.tier && !P.done ? 'btier:' + (P.tier - 1) : 'bestiary'); yy += 11;

@@ -46,6 +46,12 @@ export async function data(){
     if (!TC.FAM_STYLE[k]) out.push(F('error', 'north', `The ${k} family has no character in a fight.`, 'src/sim/tactics.js FAM_STYLE'));
     if (!f.trait) out.push(F('error', 'north', `The ${k} family has no trick.`, 'src/sim/monsters.js'));
     if (k in EG.bestiaryMark({}).fams) out.push(F('error', 'north', `The end game's Bestiary mark asks for the ${k} family: the road would grow.`, 'src/sim/endgame.js')); }
+  // the masters' trophies (CG4): each northern master its family's head with its own mark, never two alike in a region
+  { const V = await imp('src/sim/vault.js'), seen = {};
+    for (const s of R.SITES.filter(q => q.north && !q.dyn)){ const b = M.bossSpec(s); if (!b) continue;
+      const look = V.siteTrophy ? V.siteTrophy(s).look : null;
+      if (!look || !/@/.test(look) || !TA.TROPHY_MARKS.includes(look.split('@')[1])) { out.push(F('error', 'north', `${s.name}'s master leaves no trophy of its own (${look}).`, 'src/sim/vault.js trophyOf')); continue; }
+      const key = s.region + '|' + look; if (seen[key]) out.push(F('warn', 'north', `${s.name}'s master's trophy hangs alike with ${seen[key]}'s.`, 'src/sim/vault.js NORTH_MARKS')); else seen[key] = s.name; } }
   // the north's short-lived dungeons: none before rank C, at most the cap at once, each of a known family
   { const C = await imp('src/sim/changes.js'), NT = await imp('src/sim/northtransient.js'), run = (rank, ch) => { const k0 = NT.NTR.chance; NT.NTR.chance = ch; const g = G.newGuild(); g.realm.seed = 3681; g.realm.rank = rank; let most = 0;
       try { for (let d = 0; d < 70; d++){ g.clock = (g.clock || 0) + 1800; C.worldDay(g); most = Math.max(most, g.realm.dyn.sites.filter(s => s.north && !s.gone).length); } } finally { NT.NTR.chance = k0; }

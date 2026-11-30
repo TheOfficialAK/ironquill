@@ -149,6 +149,24 @@ const LOOKS = {
   laurel: () => [...Array.from({length: 14}, (_, i) => { const a = i/14*Math.PI*2, r = 4.6; return E(Math.cos(a)*r, Math.sin(a)*r*1.05, 1.4, 1.5, .9, .8, i % 3 ? 'leaf' : 'gold'); }), E(-1, 5, 2.2, 1.2, .8, .6, 'ribbon'), E(1, 5, 2.2, 1.2, .8, .6, 'ribbon'),
     C([[-.6, 5.4, 2, .45], [-1.6, 7.6, 2, .35]], 'ribbon'), C([[.6, 5.4, 2, .45], [1.6, 7.6, 2, .35]], 'ribbon')]
 };
+/* the north's masters' own marks (CG4): every northern master's trophy is its family's head with one of these laid on it,
+   chosen from the master's site (sim/vault.js NORTH_MARKS), so two masters of a family never hang alike in one region */
+const MARKS = {
+  crown: () => [-3, -1, 1, 3].map((x, i) => C([[x, -4.4, 1.8, .6], [x*1.08, -6.8 - (i % 3 ? 1 : 0), 1.6, .42], [x*1.12, -8.4 - (i % 3 ? 1.4 : 0), 1.4, .2]], 'gold')).concat([C([[-4, -4, 1.4, .6], [-1.4, -4.6, 1.9, .6], [1.4, -4.6, 1.9, .6], [4, -4, 1.4, .6]], 'gold'), G(0, -4.8, 2.3, .4, '255,90,80')]),
+  rime: () => [[-2.6, -4], [0, -4.6], [2.4, -4.2], [-3.8, -2], [3.8, -2.2]].map(([x, y], i) => C([[x, y, 1.4, .6], [x*1.25, y - 2 - (i % 2), 1.6, .3], [x*1.35, y - 3.4 - (i % 2), 1.6, .1]], 'starglass')),
+  chains: () => [C([[-4.6, .4, 3.4, .5], [-2.6, 1.4, 4.4, .5], [0, 1.8, 4.8, .5], [2.6, 1.4, 4.4, .5], [4.6, .4, 3.4, .5]], 'iron'), C([[0, 1.8, 4.8, .55], [0, 3.6, 4.4, .45], [0, 5, 4, .35]], 'iron')],
+  runes: () => [E(0, -3.2, 3.2, 3.8, .55, .9, 'aurora', {glow: '150,255,210'}), ...[-2.2, 0, 2.2].map(x => G(x, -3.2, 3.9, .35, '200,255,230'))],
+  broken: () => [C([[2.6, -3, 1.4, .9], [3.8, -5.4, 1, .6]], 'horndark'), C([[-2.6, -3, 1.4, .9], [-4.4, -5.6, 1, .7], [-5.6, -8.4, .4, .45], [-5.4, -10.6, -.2, .2]], 'horn'), G(3.9, -5.8, 1.2, .25, '255,240,200')],
+  crest: () => [-1.6, -.6, .4, 1.4].map((x, i) => C([[x, -4.4, 0, .45], [x*1.6, -7 - i*.3, -1.4, .35], [x*2, -9 - i*.4, -2.6, .12]], i % 2 ? 'cloth' : 'ribbon')),
+  nosering: () => [C([[-1, 3.4, 4.6, .3], [-.6, 4.6, 4.9, .3], [.6, 4.6, 4.9, .3], [1, 3.4, 4.6, .3]], 'brass'), G(0, 4.8, 5, .22, '255,230,150')],
+  fangs: () => [C([[-4.2, 3, 2.6, .3], [-2.4, 5, 3.6, .3], [0, 5.6, 4, .3], [2.4, 5, 3.6, .3], [4.2, 3, 2.6, .3]], 'cloth'), ...[-3.2, -1.2, 1.2, 3.2].map(x => C([[x, 4.6 + Math.abs(x)*-.3 + 1, 3.8, .4], [x, 6.6 + Math.abs(x)*-.3 + 1, 3.6, .12]], 'ivory'))],
+  helm: () => [E(0, -3.2, .6, 4.5, 2.2, 3.9, 'iron'), C([[-4.6, -2.4, .8, .45], [4.6, -2.4, .8, .45]], 'iron'), C([[0, -5.2, 2, .55], [0, -1.6, 4.6, .4]], 'iron')],
+  beads: () => [-4, -2.4, -.8, .8, 2.4, 4].map((x, i) => G(x, 2.4 + Math.abs(x)*.5, 3.8 - Math.abs(x)*.3, .5, ['120,200,255', '255,200,120', '200,255,180'][i % 3])),
+  warpaint: () => [...both(s => E(s*1.8, .4, 3.9, .5, 1.8, .3, 'pink', {glow: '255,110,90'})), E(0, -2.8, 4, .5, 1.4, .3, 'pink', {glow: '255,110,90'})],
+  tines: () => both(s => C([[s*3.4, -2.6, 1, .8], [s*5.4, -4.4, .6, .55], [s*6.4, -7, .2, .35], [s*6.2, -8.8, -.2, .18]], 'ivory')).concat(both(s => C([[s*5.4, -4.4, .6, .4], [s*7.2, -5, .4, .18]], 'ivory')))
+};
+const partsOf = look => { const [b, m] = String(look).split('@'); const P = LOOKS[trophyLookOf(b)](); return m && MARKS[m] ? P.concat(MARKS[m]()) : P; };
+export const TROPHY_MARKS = Object.keys(MARKS);
 export const TROPHY_LOOKS = Object.keys(LOOKS);
 /* a look the art knows (an unknown family's head is a beast's; anything else the Gravecaller's skull) */
 export const trophyLookOf = look => LOOKS[look] ? look : /^(fam|hunt|beast|rift):/.test(String(look)) ? 'fam:beast' : 'gravecaller';
@@ -195,7 +213,7 @@ const cache = new Map();
    the right, soft, in the scene's one shadow colour) */
 function mountArt(look, taken){ const key = 'm' + look + (taken ? '!' : ''); let cv = cache.get(key); if (cv) return cv;
   const W = 34, H = 34, BX = 10, BY = 9; cv = canvasOf(W, H); const g = cv.getContext('2d'), fig = canvasOf(W, H), f = fig.getContext('2d'); board(f, BX, BY, taken);
-  if (!taken) paintPixels(f, castPixels(LOOKS[trophyLookOf(look)](), 1, W, H, BX + 6.5, BY + 6), W);
+  if (!taken) paintPixels(f, castPixels(partsOf(look), 1, W, H, BX + 6.5, BY + 6), W);
   else { f.fillStyle = '#b8a888'; f.fillRect(BX + 5, BY + 5, 3, 1); f.fillRect(BX + 6, BY + 6, 1, 3); f.fillStyle = '#6a5e4c'; f.fillRect(BX + 5, BY + 8, 1, 1); }      // the empty hook
   const sh = canvasOf(W, H), s = sh.getContext('2d'); s.drawImage(fig, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = 'rgb(20,16,34)'; s.fillRect(0, 0, W, H);
   for (const [dx, dy, a] of [[2, 3, .22], [3, 4, .14], [1, 2, .12]]){ g.globalAlpha = a; g.drawImage(sh, dx, dy); } g.globalAlpha = 1; g.drawImage(fig, 0, 0);
@@ -205,7 +223,7 @@ function standArt(look, s){ const key = 's' + look + s; let cv = cache.get(key);
   const W = 36*s, H = 34*s, cx = W/2, R = MAT.wood; cv = canvasOf(W, H); const g = cv.getContext('2d');
   g.fillStyle = 'rgba(20,16,34,.3)'; g.beginPath(); g.ellipse(cx + s, H - 2*s, 6*s, 2*s, 0, 0, 7); g.fill();
   for (const [x, y, w, h, k] of [[-5, 0, 10, 2, 1], [-3, -2, 6, 2, 2], [-2, -5, 4, 3, 1], [-3, -6, 6, 1, 0]]){ g.fillStyle = R[k]; g.fillRect(cx + x*s, H - 3*s + y*s, w*s, h*s); g.fillStyle = R[3]; g.fillRect(cx + (x + w - 1)*s, H - 3*s + y*s, s, h*s); g.fillStyle = R[0]; g.fillRect(cx + x*s, H - 3*s + y*s, s, s); }
-  paintPixels(g, castPixels(LOOKS[trophyLookOf(look)](), s, W, H, cx, H - 13*s), W);      // (the jaw on the stand's top)
+  paintPixels(g, castPixels(partsOf(look), s, W, H, cx, H - 13*s), W);      // (the jaw on the stand's top)
   cache.set(key, cv); return cv; }
 /* a trophy on a wall plaque, the board's centre at (x, y) */
 export function drawMount(g, look, x, y, taken){ g.drawImage(mountArt(look, taken), Math.round(x) - 16, Math.round(y) - 16); }
@@ -234,7 +252,7 @@ function greatBoard(g, x0, y0, tier){
 }
 function greatArt(look, tier){ const key = 'g' + look + ':' + (tier || ''); let cv = cache.get(key); if (cv) return cv;
   const W = 60, H = 58, BX = 17, BY = 12; cv = canvasOf(W, H); const g = cv.getContext('2d'), fig = canvasOf(W, H), f = fig.getContext('2d'); greatBoard(f, BX, BY, tier);
-  paintPixels(f, castPixels(LOOKS[trophyLookOf(look)](), 2, W, H, BX + 13, BY + 11), W);
+  paintPixels(f, castPixels(partsOf(look), 2, W, H, BX + 13, BY + 11), W);
   const sh = canvasOf(W, H), s = sh.getContext('2d'); s.drawImage(fig, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = 'rgb(20,16,34)'; s.fillRect(0, 0, W, H);
   for (const [dx, dy, a] of [[3, 4, .22], [5, 6, .14], [2, 2, .12]]){ g.globalAlpha = a; g.drawImage(sh, dx, dy); } g.globalAlpha = 1; g.drawImage(fig, 0, 0);
   cache.set(key, cv); return cv; }
@@ -247,7 +265,7 @@ export function drawStanding(g, look, x, y, big){ const s = big ? 2 : 1, cv = st
    brackets, each board's lip lit on top and shaded under, the finds on it modelled as the heads are but small (ray-cast at
    a little over half the plaques' detail), a brass label strip under the lower board; its cast shadow on the wall. Up to
    four finds, two to a board. Cached per set of looks */
-function tokenPixels(look){ const key = 't' + look; let P = cache.get(key); if (P) return P; P = castPixels(LOOKS[trophyLookOf(look)](), .55, 10, 11, 5, 6.2); cache.set(key, P); return P; }
+function tokenPixels(look){ const key = 't' + look; let P = cache.get(key); if (P) return P; P = castPixels(partsOf(look), .55, 10, 11, 5, 6.2); cache.set(key, P); return P; }
 function shelfArt(looks){ const key = 'sh' + looks.join('|'); let cv = cache.get(key); if (cv) return cv;
   const W = 22, H = 34, X0 = 4, R = MAT.wood; cv = canvasOf(W, H); const g = cv.getContext('2d'), fig = canvasOf(W, H), f = fig.getContext('2d');
   for (const [by, k] of [[13, 0], [26, 1]]){      // the two boards: lip lit on top, the board's front, its shade under, the brackets
@@ -266,7 +284,7 @@ export function drawPlaque(g, x, y, w){ const B = MAT.brass, X = Math.round(x - 
   g.fillStyle = 'rgba(20,16,34,.45)'; g.fillRect(X, Y + 3, w, 1); g.fillStyle = B[2]; g.fillRect(X, Y, w, 3); g.fillStyle = B[0]; g.fillRect(X, Y, w, 1); g.fillStyle = B[3]; g.fillRect(X, Y + 2, w, 1);
   g.fillStyle = B[3]; for (let k = 2; k < w - 2; k += 2) g.fillRect(X + k, Y + 1, 1, 1); g.fillStyle = B[0]; g.fillRect(X, Y + 1, 1, 1); g.fillRect(X + w - 1, Y + 1, 1, 1); }
 /* for the policing (tools/police/heroB137.mjs): the solids of a look and the ramps */
-export const trophyParts = look => LOOKS[trophyLookOf(look)]();
+export const trophyParts = look => partsOf(look);
 export { MAT as TROPHY_MAT };
 
 /* ---------------------------------------------------------------- the trophy hall's new pieces (iq-m5-335l) */
@@ -288,7 +306,7 @@ const isoPt = (u, v, z) => [(u - v)*ISO.w, (u + v)*ISO.h - (z || 0)];
 function pixCanvas(W, H, ox, oy, fn){ const cv = canvasOf(W, H), g = cv.getContext('2d'), put = (x, y, col) => { if (!col) return; g.fillStyle = col; g.fillRect(Math.round(ox + x), Math.round(oy + y), 1, 1); }; fn(put, g); return cv; }
 const STONE = ['#d6d0c2', '#a8a294', '#7c7670', '#4e4a50'], VELVET = ['#9a3a48', '#7a2a38', '#561c2a', '#36121c'], OAK = MAT.wood;
 /* a head small, ray-cast at scale s into a W x H box (cached): for the plaques, the cases and the stands */
-function tinyPixels(look, s, W, H){ const key = 'tp' + look + s + W; let P = cache.get(key); if (P) return P; P = castPixels(LOOKS[trophyLookOf(look)](), s, W, H, W/2, H*.56); cache.set(key, P); return P; }
+function tinyPixels(look, s, W, H){ const key = 'tp' + look + s + W; let P = cache.get(key); if (P) return P; P = castPixels(partsOf(look), s, W, H, W/2, H*.56); cache.set(key, P); return P; }
 const blit = (put, P, W, x0, y0) => { for (let j = 0; j < P.col.length; j++) if (P.col[j]) put(x0 + j % W, y0 + Math.floor(j/W), P.col[j]); };
 /* the cast shadow of a figure canvas on the wall behind it (down and right, soft) */
 function withShadow(fig, W, H, steps){ const cv = canvasOf(W, H), g = cv.getContext('2d'), sh = canvasOf(W, H), s = sh.getContext('2d'); s.drawImage(fig, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = 'rgb(20,16,34)'; s.fillRect(0, 0, W, H);

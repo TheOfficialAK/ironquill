@@ -1,8 +1,155 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-344`, 2026-11-30 12:45 UTC, 0 s. Layers: data (default). 1 checks.
+Build `iq-m5-344`, 2026-11-30 12:49 UTC, 21 s. Layers: static, data (default). 4 checks.
 
-**0 errors not in the baseline** (the run fails on these) · 0 known failures (owned, in tools/police/known.json) · **0 warnings** · 174 notes · 0 proposals.
+**0 errors not in the baseline** (the run fails on these) · 0 known failures (owned, in tools/police/known.json) · **48 warnings** · 175 notes · 0 proposals.
+
+## Warnings
+
+- **tooltips** · The tip "treasureRoom": its how is 374 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "quality": its what is 257 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "captain" runs to 24 lines on a small phone (at most 22 with its HOW and handbook line).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "moveSquad": its how is 280 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "stablesScene": its how is 362 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "colours": its forWhat is 252 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "colours" runs to 26 lines on a small phone (at most 22 with its HOW and handbook line).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "forgeWho": its what is 242 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "northUniques": its what is 272 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "staffHouse": its what is 254 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "deed:heat3_steinvault": its title takes two lines.  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "deed:heat3_stavechurch": its title takes two lines.  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "deed:heat3_whitecrownthrone": its title takes two lines.  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "deed:heat5_whitecrownthrone": its title takes two lines.  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "tourneyBout": its how is 249 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "armourType": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "armourType" runs to 23 lines on a small phone (at most 22 with its HOW and handbook line).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:mail": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:scale": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:brig": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:plate": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:leather": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:studded": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:padded": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:gambeson": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:hide": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:robes": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:lamellar": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:parka": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:felt": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:feather": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:vest": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:mantled": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:coif": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:kettle": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:nasal": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:sallet": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:great": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:hood": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:cap": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:pelt": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:cowl": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:circlet": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:hat": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "atype:goggled": its how is 307 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "prosperity": its how is 284 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "pact": its how is 253 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "setMark": its what is 255 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
 
 ## Notes
 
@@ -525,17 +672,23 @@ Build `iq-m5-344`, 2026-11-30 12:45 UTC, 0 s. Layers: data (default). 1 checks.
 - **handbook** · The page "Rare skills, tomes and deeds" tells a tome's odds and grade, the levels, every deed and the rite as the code has them; 100 rare skills' and the book's tips have a HOW and lead to it.  
   _check:_ data:how and the handbook  
   _where:_ src/view/handbook.js
-- **how** · 3135 tips say how to get, use or complete their thing (46 only describe); 104 handbook pages, 134 features each with a page; 3154 tips lead to their page.  
+- **how** · 3136 tips say how to get, use or complete their thing (46 only describe); 104 handbook pages, 134 features each with a page; 3155 tips lead to their page.  
   _check:_ data:how and the handbook  
   _where:_ src/view/tips.js
+- **north** · The north's dungeons: 110 by grade as designed, each its setting, families, master, score and dressing; shut before rank C, Karrowdeep's halls behind the Long Dark; no epic puzzle on an ordinary floor.  
+  _check:_ data:the north's dungeons held whole (M6.8)  
+  _where:_ src/sim/northdungeons.js
 
 ## Timings
 
-**The slowest ten:** data:how and the handbook 0.1 s.
+**The slowest ten:** static:code: no undefined names 19.5 s; data:the north's dungeons held whole (M6.8) 0.6 s; data:tooltips 0.5 s; data:how and the handbook 0.0 s.
 
-**Every check within its budget.**
+**Over budget (1):** static:code: no undefined names 19.5 s of 15 s.
 
 | Check | Seconds | Budget | Findings |
 |---|---|---|---|
-| data:how and the handbook | 0.1 | 30 | 174 |
+| static:code: no undefined names | 19.5 | 15 | 0 |
+| data:tooltips | 0.5 | 30 | 48 |
+| data:how and the handbook | 0.0 | 30 | 174 |
+| data:the north's dungeons held whole (M6.8) | 0.6 | 30 | 1 |
 
