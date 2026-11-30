@@ -27,7 +27,7 @@ import { los as losOf } from '../sim/path.js';
 import { cachedNight, cachedEmber, shadeOf } from './buildart.js';
 import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../gfx/shade.js';
 import { wallArt, standArt, drawArt, standSlots, trophyFrame } from './trophy3d.js';      // trophies modelled in the room's own angle (iq-m5-337b)
-import { drawMount, drawStanding, drawGreatMount, drawShelf, drawPlaque, drawMountMd, drawPlaqueTrophy, drawRail, drawCase, drawTierStand, drawGateArch, drawJaw, CASE_SLOTS, STAND_SLOTS, drawShardCase, SHARD_SLOTS } from './trophyart.js';
+import { drawPyreBrazier, drawMount, drawStanding, drawGreatMount, drawShelf, drawPlaque, drawMountMd, drawPlaqueTrophy, drawRail, drawCase, drawTierStand, drawGateArch, drawJaw, CASE_SLOTS, STAND_SLOTS, drawShardCase, SHARD_SLOTS } from './trophyart.js';
 import { foeIngest, drawFoeFx, drawDanger, dangerRim, foeShield, foeOnHero } from './foefx.js';
 import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';
 import { emLayers, drawJasmine, drawJovane } from './emeritusart.js';      // Alastair, Master Emeritus, and his family (iq-m5-321)
@@ -92,6 +92,9 @@ const GB_ART = /^(mgq_wb_|mgc_wb_|mg_gb_|mgc_gb_)/, GB_TOP = .9;
 const wickTips = (sn, x, y, flip) => { const m = META[sn], L = WICKS[sn]; if (!m || !L) return []; const [, , w, , ax, ay] = m, X = flip ? Math.round(x - (w - 1 - ax)) : Math.round(x - ax), Y = Math.round(y - ay);
   return L.map(([c, r, ww]) => [flip ? X + w - c - ww : X + c, Y + r, ww]); };
 /* a candle's flame standing on its wick (sx, sy: the wick's top) */
+/* how high the phoenix is in its Ember Dive, in tiles drawn up the screen (iq-m5-353): climbing while it marks the ground
+   (its cast), falling on its mark (the dash); view only, from the sim's own cast and dash */
+function phxLift(e){ const C = e.cast; if (e.dashTo && C && C.dur > 0) return 2.6*Math.min(1, 1 - C.t/C.dur); if (e.dash && e.dash.t > 0) return 2.6*Math.max(0, Math.min(1, e.dash.t/.8)); return 0; }
 function candleFlame(g, sx, sy, ww, now, seed){ const fl = Math.sin(now*11 + seed) > 0 ? 1 : 0;
   g.fillStyle = '#ff9f45'; g.fillRect(sx, sy - 1, ww, 1); g.fillStyle = '#ffd36a'; g.fillRect(sx, sy - 2 - fl, ww, 1 + fl); g.fillStyle = '#fff6c8'; g.fillRect(sx + (ww > 1 && fl ? 1 : 0), sy - 3 - fl, 1, 1); }
 
@@ -1050,7 +1053,7 @@ export class WorldView {
       else if (t.k === 'board') add(t.x + t.y - .45 + G, () => { const A = wa('roundel', t.look, {taken: t.taken}); if (A) drawArt(g, A, x, y - t.lift); else drawMountMd(g, t.look, x, y - t.lift, t.taken); takenTag(x, y - t.lift - 10); });
       else if (t.k === 'plaque'){ if (t.rail) add(t.x + t.y + .4, () => { drawRail(g, x, y - t.lift + 7, t.side); drawPlaqueTrophy(g, t.look, x, y - t.lift, t.taken); });      // a front wall's rail: in front of the room, on the low wall's top
         else add(t.x + t.y - .45 + G, () => { const A = wa('plaque', t.look, {taken: t.taken}); if (A) drawArt(g, A, x, y - t.lift); else drawPlaqueTrophy(g, t.look, x, y - t.lift, t.taken); takenTag(x, y - t.lift - 9); }); }
-      else if (t.k === 'great') add(t.x + t.y + .3 + G, () => { const A = wa('great', t.look, {tier: t.tier}); if (A) drawArt(g, A, x, y - t.lift); else drawGreatMount(g, t.look, x, y - t.lift, t.tier); });      // a great beast's head, the trophy hall's grand piece (iq-m5-277)
+      else if (t.k === 'great') add(t.x + t.y + .3 + G, () => { const A = wa('great', t.look, {tier: t.tier}); if (A) drawArt(g, A, x, y - t.lift); else drawGreatMount(g, t.look, x, y - t.lift, t.tier); if (t.look === 'beast:flame' || t.look === 'beast:phoenix') drawPyreBrazier(g, x, y - t.lift + 30, performance.now()/1000, t.look === 'beast:flame'); });      // a great beast's head, the trophy hall's grand piece (iq-m5-277)
       else if (t.k === 'case' || t.k === 'shards' || t.k === 'stand'){ const up = t.k === 'stand' ? (t.lift || 0) : 0;
         add(t.x + t.y + (t.k === 'stand' && t.lift ? 2.05 : 0), () => { const A = standArt(t.k, t.looks, t.face | 0, {n: t.looks.length}); if (A) drawArt(g, A, x, y - up);      /* (on the gallery: after its boards, iq-m5-336b) */
           else if (t.k === 'case') drawCase(g, t.looks, x, y); else if (t.k === 'shards') drawShardCase(g, t.looks.length, x, y); else drawTierStand(g, t.looks, x, y - up); }); }
@@ -1115,6 +1118,7 @@ export class WorldView {
       let x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), kx, ky; const inBed = bedOf(e), onSeat = !inBed && satOn(e);
       const VB = !foe && e.downed ? borneOf(run, e) : null; if (VB && VB.view){ x0 = lerp(VB.by, 'x') + .05; y0 = lerp(VB.by, 'y') + .05; }      // (carried out: over a friend's shoulders, iq-m5-289)
       { const DS = this.dashes && this.dashes[e.id]; if (DS){ const u = (performance.now() - DS.t0)/DS.life; if (u >= 1 || !(e.alive || e.hp > 0)) delete this.dashes[e.id]; else { const [ax, ay] = alongWay(DS.pts, DS.len*u*u*(3 - 2*u)); x0 += ax - DS.ex; y0 += ay - DS.ey; if (DS.hop){ const lift = Math.sin(Math.PI*u)*.35; x0 -= lift; y0 -= lift; } } } }      /* (a hop back rises off the ground and lands) */      /* (a charge: drawn behind where the sim put them, catching up at a sprint) */ if (run.home && !e.art){ [x0, y0] = posOf(e, x0, y0); kx = x0; ky = y0; if (!e.animal){ const ln = leanOf(e, now); x0 += ln[0]; y0 += ln[1]; } } else { kx = x0; ky = y0; }      // (kx, ky: where they stand, for their depth; the lean is drawn only, iq-m5-161)      // (leant in to the furniture they use, iq-m5-155)      // (in a town, the hall or camp: a hair's nudge never shows, view/steady.js)
+      if (foe && (e.wb === 'phoenix' || e.wb === 'flame')){ const lf = phxLift(e); if (lf){ x0 -= lf; y0 -= lf; } }      // the phoenix climbing into the sky for its dive, then falling on its mark (iq-m5-353)
       if (inBed){ x0 = kx = inBed.cx; y0 = ky = inBed.cy; }      // (asleep in a bed: where the bed is, whatever spot the sleeper's own body stands on, iq-m5-285)
       else if (onSeat){ x0 = kx = onSeat.sx; y0 = ky = onSeat.sy; }      // (sat: on the seat's own sitting spot, never a step off it, iq-m5-285)
       else if (run.home && !e.art){ [x0, y0] = posOf(e, x0, y0); kx = x0; ky = y0; if (!e.animal){ const ln = leanOf(e, now); x0 += ln[0]; y0 += ln[1]; } } else { kx = x0; ky = y0; }      // (kx, ky: where they stand, for their depth; the lean is drawn only, iq-m5-161)      // (leant in to the furniture they use, iq-m5-155)      // (in a town, the hall or camp: a hair's nudge never shows, view/steady.js)
@@ -1237,6 +1241,8 @@ export class WorldView {
     // what moves and gives light: a town's happening (a burning roof, lanterns), a fireball in flight, a burst, a staff
     // or a holy symbol while its skill is cast, a lamplighter's lantern at dusk; plain pools in the old light
     for (const [ftx, fty, fx, fy, ph] of furnL){ if (fx < -160 || fx > W + 160 || fy < -160 || fy > H + 160) continue; const f = fire(ph*3.1, 1.2); if (soft) light(ftx, fty, fx, fy, 120*f, 120, '255,140,60', Math.min(1, .95*f), 'fu' + ftx + ',' + fty, .3); else plainLight(fx, fy, 70*f, '255,140,60', .8*f); }      // a furnace mouth's light on the street (iq-m5-085)
+    for (const e of run.foes){ if (!e.alive || (e.wb !== 'phoenix' && e.wb !== 'flame') || !foeOn(e)) continue; const ex = lerp(e, 'x'), ey = lerp(e, 'y'), lf = phxLift(e), [x, y] = S(ex - lf, ey - lf), big = e.wb === 'flame' ? 1.35 : 1, f = fire(ex*2.3 + ey, .9)*(e.pyre ? 1.25 : 1);
+      if (x < -200 || x > W + 200 || y < -200 || y > H + 200) continue; if (soft) light(ex, ey, x, y - 22*big, 140*f*big, 140*big, '255,160,70', Math.min(1, .8*f), null, .3, e.id); else plainLight(x, y - 22*big, 90*f*big, '255,160,70', .75*f); }      // the phoenix's own fire lights the field round it (iq-m5-353)
     for (const l of run.stageLights || []){ const [x, y] = S(l.x, l.y), f = l.flick ? fire(l.x*3.1 + l.y*1.7, l.flick) : 1; if (soft) light(l.x, l.y, x, y - (l.z || 0), l.r*f, l.r, l.c, Math.min(1, l.a*f), null, .15); else plainLight(x, y - (l.z || 0), l.r*f, l.c, Math.min(1, l.a*f)); }
     for (const s of run.shots) if (s.kind === 'fireball'){ const x0 = s.px == null ? s.x : s.px + (s.x - s.px)*alpha, y0 = s.py == null ? s.y : s.py + (s.y - s.py)*alpha, [x, y] = soft ? S(x0, y0) : S(s.x, s.y); if (soft) light(x0, y0, x, y - 14, 70, 70, '255,140,50', .85, null, .15); else plainLight(x, y - 14, 40, '255,140,50', .8); }
     for (const f of this.fx.filter(q => q.k === 'burst').slice(-4)){ const [x, y] = S(f.x, f.y), r = 60 * (1 - f.t/f.life) + 10; if (soft) light(f.x, f.y, x, y - 14, r*1.3, r*1.3, '255,140,50', 1, null, .3); else plainLight(x, y - 14, r, '255,140,50', 1); }

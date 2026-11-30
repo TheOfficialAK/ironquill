@@ -76,10 +76,10 @@ HMP = ['#dcc48c', '#aa8c58', '#76603e', '#4a3c30']         # hemp rope
 GLD = ['#fff0a0', '#ecb848', '#ac721e', '#664218']         # gold
 WD = ['#c48c58', '#94643c', '#644028', '#3e2a22']          # wood
 HRN = ['#f0e4c4', '#c2a882', '#8a7058', '#544038']         # horn
-STN = ['#dcd2bc', '#aaa294', '#7a7680', '#4c4a5e']         # golem stone
+STN = ['#b4b6c2', '#868898', '#5e6072', '#3c3c4e']         # golem stone, blue-grey boulders (south_04, iq-m5-353)
 GIRN = ['#d2d8e0', '#909aaa', '#5e6476', '#3a3e52']        # golem iron
 MSS = ['#a8c460', '#6e9044', '#46663a', '#2c4434']         # moss
-MYC = ['#f6ecd2', '#d6c4a0', '#a29080', '#6a5c6c']         # a fungal stalk
+MYC = ['#dcd6c2', '#a89e8c', '#74686e', '#463a4c']         # a fungal stalk, pallid and bruised (the user: eerier; south_05, iq-m5-353)
 CAPR = ['#ff7a62', '#d8383c', '#962434', '#561a30']        # a red cap
 CAPB = ['#d8a874', '#a87448', '#744c34', '#46302c']        # a brown cap
 CAPG = ['#b8f0ff', '#6ac4e8', '#3a84b4', '#24527a']        # a glowing blue cap
@@ -94,7 +94,7 @@ DMN = ['#e0644c', '#a8343a', '#6c2034', '#3c1426']         # demon hide
 DMK = ['#5c4048', '#3c2a34', '#281c26', '#18121a']         # demon black hide
 FUR = ['#a8967c', '#7c6a58', '#564840', '#36302e']         # a grave wolf's fur
 FURB = ['#8a6a4c', '#644a36', '#44322a', '#2a2024']        # a bear's fur
-BRL = ['#7a6458', '#584640', '#3c3030', '#262024']         # a boar's bristles
+BRL = ['#a0704a', '#744e34', '#4e3426', '#30201c']         # a boar's bristles, warm brown (south_03, iq-m5-353)
 CHT = ['#7a8a62', '#56644a', '#3a4636', '#242c26']         # chitin
 CHR = ['#c46c3c', '#8e4428', '#5c2c22', '#381c1c']         # a centipede's rust-red
 SLG = ['#d8d49c', '#aaa470', '#767452', '#4a4a3c']         # a slug
@@ -135,6 +135,11 @@ def skel_body():
     # the near arm: humerus, elbow, forearm, a bony hand
     limb(s, 18.5, 15, 19.3, 19, .6, B); blob(s, 19.3, 19.6, .9, .9, B); limb(s, 19.3, 20, 19.5, 23, .55, B)
     dots(s, [(19, 24), (20, 24), (19, 25)], B[1]); s.p(20, 25, B[2])
+    # south_01 (iq-m5-353): a ragged leather kilt on a belt, a brass buckle, and a rusted pauldron on the near shoulder
+    band(s, [(x, y) for y in (24, 25, 26) for x in range(11, 18) if not (y == 26 and x in (11, 13, 16))], RAG)
+    for x in range(11, 18): s.p(x, 23, '#5a3a26' if x != 14 else BRS[1])
+    s.p(12, 27, RAG[2]); s.p(15, 27, RAG[3]); s.p(17, 27, RAG[2])
+    poly(s, [(16.6, 13.2), (20.2, 13.4), (20.8, 16.2), (17.2, 16.4)], RST); s.p(18, 14, RST[0]); s.p(20, 16, RST[3])
     return s
 def ghoul_body():
     s = S(MW, MH); G = GHL
@@ -148,7 +153,9 @@ def ghoul_body():
     for y in (15, 17): s.p(11, y, G[0])                                                                # the spine's knobs on the hump
     band(s, [(x, y) for y in (22, 23, 24) for x in range(11, 18) if not (y == 24 and x in (11, 17))], RAG)
     s.p(13, 25, RAG[2]); s.p(16, 25, RAG[3]); s.p(14, 24, RAG[0])                                     # a rag at the loins, torn
+    leg(s, (12.5, 24), (11, 28.5), (12, 31), RAG, 1, 1.05); s.p(11, 29, GHL[2])                       # south_01 (iq-m5-353): torn brown trousers, a hole at the far knee
     leg(s, (16, 24), (18, 28.5), (16.5, 33), G, 0, 1.0); dots(s, [(16, 34), (17, 34), (18, 34), (19, 34)], G[2])
+    leg(s, (16, 24), (18, 28.5), (16.8, 31), RAG, 0, 1.05); s.p(18, 28, GHL[1]); s.p(16, 31, RAG[3]); s.p(18, 31, RAG[3])      # its trousers, ragged at the shin
     limb(s, 18.5, 15, 20, 20, .8, G); limb(s, 20, 20, 20, 25, .7, G)                                    # the near arm, long
     for (x, y) in ((19, 26), (20, 26), (21, 26), (21, 25)): s.p(x, y, BN[1])
     return s
@@ -164,6 +171,7 @@ def robe_body(R, trim):
     dots(s, [(11, 35), (12, 35)], '#2c2228'); dots(s, [(17, 35), (18, 35)], '#3a2c30')                  # boots under the hem
     poly(s, [(10, 13.5), (18.5, 13.5), (19.2, 16.5), (14, 18), (9.4, 16.5)], R, -1)                   # a mantle over the shoulders
     for y in range(17, 30): s.p(14, y, trim[1] if y % 3 else trim[0]); s.p(15, y, trim[2])             # the stole down the front
+    for (x, y, c) in ((14, 18, 1), (15, 18, 1), (14, 19, 1), (15, 19, 2), (13, 19, 2), (16, 18, 2), (14, 17, 2), (15, 20, 2), (12, 18, 3), (17, 19, 3), (13, 17, 3), (16, 20, 3)): s.p(x, y, GLD[c])      # south_02 (iq-m5-353): the cult's sun on the chest, its rays
     band(s, [(x, 21) for x in range(10, 19)], HMP); s.p(14, 22, HMP[1]); s.p(14, 23, HMP[2]); s.p(15, 24, HMP[2]); s.p(14, 25, HMP[3])   # the rope belt, its end hanging
     poly(s, [(17.5, 14), (19.5, 14), (21, 22.5), (18.5, 23.5)], R, 0)                                  # the near sleeve, wide at the cuff
     band(s, [(x, 23) for x in range(18, 22)], R, 1)
@@ -196,7 +204,10 @@ def myco_body():
     for x in (12, 15): s.line(x, 14, x, 25, M[2])                                                      # its fibres
     poly(s, [(8, 17), (20, 17), (21.5, 20), (6.5, 20)], M, -1)                                         # the ring-skirt, torn at the edge
     for x in range(7, 22, 2): s.p(x, 20, M[2]); s.p(x + 1, 21, M[3]) if x < 21 else None
-    for (x, y) in ((12, 22), (15, 15), (16, 23), (11, 15)): lit(s, x, y, '#d4f47a')                    # glowing spore spots
+    for (x, y) in ((12, 22), (16, 23)): lit(s, x, y, '#b8dc5a')                                        # a few glowing spore spots
+    for (x, y) in ((13, 17), (14, 18), (16, 16), (11, 23), (17, 13)): s.p(x, y, '#5a4a62')             # mould creeping over it
+    for (x0, y0) in ((10, 15), (17, 22)):                                                               # little bracket fungi growing out of it
+        s.p(x0, y0, CAPB[1]); s.p(x0 + 1, y0, CAPB[0]); s.p(x0, y0 + 1, CAPB[2]); s.p(x0 - 1, y0 + 1, CAPB[1])
     limb(s, 10, 14, 8, 19, .55, M, 1); limb(s, 8, 19, 8.5, 24, .5, M, 1)                               # thread-arms
     for (x, y) in ((7, 25), (9, 25), (8, 26)): s.p(x, y, M[2])
     limb(s, 18, 14, 19.5, 19, .55, M); limb(s, 19.5, 19, 19.5, 23, .5, M)
@@ -295,9 +306,10 @@ def hood(R, kind='hood'):
     poly(s, [(10, 13.5), (10.4, 8), (12, 4.5), (11.4, 2.8), (15.5, 4.2), (18, 6.5), (19, 10.5), (18.5, 13.5)], R)   # the cowl, its peak fallen back
     poly(s, [(15, 7.4), (18.5, 7.8), (18.6, 12.4), (15.6, 12.6)], ['#3a2a30', '#2a1e26', '#1e1620', '#1e1620'], 0)   # the face in the cowl's shadow
     s.line(15, 7, 18, 7, R[1]); s.p(14, 9, R[2]); s.p(14, 10, R[2])                                   # its rim
-    if kind == 'mask':                                                                                # a gold ritual mask
-        poly(s, [(15.5, 7.6), (18.6, 8), (18.4, 12), (16.4, 12.6), (15.6, 11)], GLD, 0, (.35, .75))
-        s.p(16, 9, DARK); s.p(18, 9, DARK); s.line(16, 11, 18, 11, GLD[3]); s.p(17, 10, GLD[2])
+    if kind == 'mask':                                                                                # south_02 (iq-m5-353): a black iron mask, an eye slit, its rivets
+        poly(s, [(15.2, 7.2), (18.8, 7.6), (18.8, 12.2), (16.2, 12.8), (15.2, 11)], IRN, 0, (.35, .75))
+        s.line(16, 9, 18, 9, DARK); lit(s, 17, 9, '#ff6a3a'); s.line(16, 11, 18, 11, IRN[3]); s.p(16, 12, IRN[3])
+        for (x, y) in ((15, 8), (18, 8), (15, 11)): s.p(x, y, IRN[0])
     else:
         lit(s, 16, 9, '#ff6a3a'); lit(s, 18, 9, '#ff6a3a'); s.p(17, 11, '#4a3438')                   # two embers for eyes; the line of a mouth
     if kind == 'horns':                                                                               # horns through the cowl
@@ -396,7 +408,10 @@ def cap(R, glow=False):
     if glow:
         for p in ellpts(14.5, 9, 7.2, 4.2, lambda x, y: y <= 9): s.no.add(p)
         for (x, y) in ((11, 7), (16, 6), (18, 8)): lit(s, x, y, '#ffffff')
-    s.p(15, 12, DARK); lit(s, 16, 12, '#d4f47a'); lit(s, 14, 12, '#d4f47a')                          # eyes under the gills
+    for (x, y) in ((12, 12), (13, 12), (16, 12), (17, 12), (12, 13), (17, 13)): s.p(x, y, DARK)         # hollow sockets under the gills (eerier, iq-m5-353)
+    lit(s, 13, 13, '#c8ec6a'); lit(s, 16, 13, '#c8ec6a')                                               # a pin of light in each
+    for (x, y) in ((14, 15), (15, 15), (14, 16)): s.p(x, y, DARK)                                       # a slack mouth
+    for (x, y) in ((8, 12), (21, 12), (9, 13)): s.p(x, y, R[2])                                         # the cap's torn edge hanging
     return s
 reg('mb_fungal_myco', myco_body(), MX, MY)
 reg('mh_fungal_red', cap(CAPR), MX, MY); reg('mh_fungal_brown', cap(CAPB), MX, MY); reg('mh_fungal_glow', cap(CAPG, True), MX, MY)
@@ -503,6 +518,7 @@ def boar():
     s.p(28, 14, DARK); lit(s, 29, 14, RED_EYE); dots(s, [(33, 18), (33, 17)], '#c8907c'); s.p(34, 18, '#8a5a50')   # eye, the snout's disc
     poly(s, [(29.5, 18.4), (31.6, 16.4), (32, 17.4), (30.4, 19)], HRN, 0)                              # a curved tusk
     s.line(6, 15, 5, 17, BRL[2]); s.p(4, 17, BRL[3])                                                    # a thin tail
+    for (x, y) in ((16, 13), (17, 14), (18, 15), (19, 13), (20, 14)): s.p(x, y, '#a83a34')               # old raking scars, red on its flank
     reg('mq_beast_boar', s, QX, QY)
 boar()
 def bear():
@@ -670,6 +686,7 @@ def lich():
     poly(s, [(11, 12), (25, 12), (27.5, 30), (29, 42.6), (6.5, 42.6), (8.5, 30)], RVI, 0, (.3, .68))   # the robe, to the floor
     hem(s, 6, 29, 42, RVI)
     for (x0, x1) in ((11, 9), (14, 13), (22, 23), (25, 27)): s.line(x0, 26, x1, 41, RVI[2])           # its folds
+    for x in range(7, 29, 3): s.p(x, 42, None); s.p(x + 1, 41, GLD[2] if x % 2 else RVI[3])              # the hem torn, a thread of gold (south_01)
     poly(s, [(15.5, 13), (21, 13), (20.5, 26), (17.5, 28), (15, 26)], VOID)                             # the robe open at the front
     ribs(s, 16, 20, 14, 23); s.line(17, 24, 17, 27, BN[2])                                               # a ribcage, the spine below it
     for (x, y) in ((12, 26), (14, 27), (16, 28), (19, 28), (21, 27), (23, 26)): blob(s, x, y, 1.1, 1.0, BN)   # a girdle of small skulls
@@ -680,8 +697,9 @@ def lich():
     poly(s, [(19, 7.6), (23, 8.4), (22.6, 11.6), (19, 11.6)], BN, 0)
     s.p(20, 7, DARK); s.p(21, 7, DARK); s.p(20, 8, DARK); lit(s, 21, 7, '#e8c8ff'); lit(s, 20, 8, '#b07aff')
     s.p(22, 9, DARK); dots(s, [(19, 11), (20, 11), (21, 11), (22, 11)], BN[0]); s.line(18, 12, 22, 12, BN[2])
-    poly(s, [(16, 5), (12.5, 3.5), (10, .4), (11.4, .2), (13.8, 2.4), (17, 3.6)], HRN, 1); poly(s, [(20, 4.4), (23, 2.6), (25.4, .2), (26.2, 1), (24.4, 3.6), (21.4, 5.6)], HRN)
-    for x in (16, 18, 20): s.p(x, 3, BN[0]); s.p(x, 2, BN[1])                                          # a crown of bone
+    band(s, [(x, y) for x in range(14, 23) for y in (3, 4)], GLD)                                       # south_01 (iq-m5-353): a gold crown of spikes, red stones in it
+    for x in (14, 16, 18, 20, 22): s.p(x, 2, GLD[1]); s.p(x, 1, GLD[0] if x == 18 else GLD[1])
+    s.p(18, 0, GLD[0]); lit(s, 16, 4, '#e84a4a'); lit(s, 20, 4, '#e84a4a')
     poly(s, [(23, 13), (26, 13), (29.4, 21.5), (27.4, 23)], RVI)                                        # the near arm, raised to the staff
     dots(s, [(28, 22), (29, 22), (29, 21), (28, 23)], BN[1])
     limb(s, 29.5, 43, 29.5, 7, .6, WD, 1)                                                                # the staff
@@ -735,7 +753,7 @@ def ghoulking():
     for (x, y) in ((19, 8), (20, 7), (21, 8), (22, 6), (23, 8), (24, 7), (25, 8)): s.p(x, y, BN[0] if y < 8 else BN[1])   # a crown of finger bones
     s.line(19, 9, 25, 9, GLD[2])
     reg('mg_undead_ghoulking', s, GX2, GY2)
-def robed(R, trim, hoodR, horns=False, mask=False):
+def robed(R, trim, hoodR, horns=False, mask=False, beard=None):
     s = S(GW2, GH2)
     poly(s, [(9, 14), (13, 13), (11.5, 30), (8, 32)], R, 2); blob(s, 9.4, 32.8, 1.4, 1.2, ASH, 1)       # the far sleeve and hand
     poly(s, [(11, 13), (25, 13), (27, 28), (29.5, 42.6), (6, 42.6), (8.6, 28)], R, 0, (.3, .68))        # the robe
@@ -749,7 +767,12 @@ def robed(R, trim, hoodR, horns=False, mask=False):
     poly(s, [(13, 13.5), (13.4, 7), (15.5, 2.6), (14.6, .6), (19.6, 2), (23, 5), (24.4, 10), (23.6, 13.5)], hoodR)   # the tall cowl
     poly(s, [(19, 5.6), (23.6, 6.4), (23.4, 12.2), (19.6, 12.6)], ['#3a2a30', '#2a1e26', '#1e1620', '#1e1620'], 0)
     s.line(19, 5, 23, 6, hoodR[1]); s.p(18, 8, hoodR[2]); s.p(18, 9, hoodR[2])
-    if mask:
+    if beard:                                                                                          # south_02 (iq-m5-353): an old man's face in the cowl, a long beard
+        poly(s, [(19.6, 6), (23.2, 6.6), (23, 10), (19.8, 10)], ASH, 0)
+        s.line(19, 6, 23, 6, hoodR[3]); s.p(20, 8, DARK); s.p(22, 8, DARK); s.line(20, 7, 21, 7, beard[2]); s.line(22, 7, 23, 7, beard[2])
+        poly(s, [(19.4, 9.6), (23.6, 9.6), (23, 13), (21.6, 16.6), (20, 13.4)], beard, 0); s.p(21, 10, ASH[2]); s.p(22, 10, ASH[2])
+        for y in (11, 13, 15): s.p(21, y, beard[2])
+    elif mask:
         poly(s, [(19.5, 5.8), (23.6, 6.4), (23.4, 11.4), (21, 12.6), (19.6, 11)], GLD, 0, (.35, .75))
         s.p(20, 8, DARK); s.p(22, 8, DARK); s.line(20, 10, 22, 10, GLD[3])
     else:
@@ -758,10 +781,13 @@ def robed(R, trim, hoodR, horns=False, mask=False):
         poly(s, [(15, 4), (11.6, 2.4), (9.4, 0), (10.8, 0), (13, 1), (15.8, 2)], HRN, 1); poly(s, [(20.6, 3), (23.4, .8), (25.6, 0), (26.2, .6), (24.6, 2.6), (21.4, 4.6)], HRN)
     return s
 def hierophant():
-    s = robed(RBR, GLD, RBR, horns=True)
+    s = robed(RBR, GLD, RBR, horns=True, beard=HRN)
+    for x in range(14, 24): s.p(x, 5 - (x > 18), GLD[1] if x % 2 else GLD[2])                          # a gold circlet under the horns
+    for (x, y, c) in ((17, 30, 1), (18, 30, 1), (17, 31, 2), (18, 31, 2), (16, 30, 2), (19, 31, 2), (17, 29, 2), (18, 32, 3), (15, 31, 3), (20, 30, 3)): s.p(x, y, GLD[c])   # the cult's sun on the robe
     poly(s, [(23, 13.5), (26, 13.5), (28, 20.5), (25.4, 21.6)], RBR); blob(s, 27.2, 21.4, 1.4, 1.2, ASH)   # the near arm, the hand under the book
     poly(s, [(26, 16), (33.4, 15), (34, 20.4), (26.6, 21.6)], ['#9a3a3a', '#6c2430', '#481a28', '#2e1420'])   # an open tome, held up
     for (x, y) in ((27, 17), (28, 17), (29, 17), (27, 18), (28, 18), (29, 19), (31, 16), (32, 16), (31, 17), (32, 18), (31, 19), (32, 19)): s.p(x, y, CLOTH[1] if x < 30 else CLOTH[2])
+    for (x, y) in ((28, 18), (32, 17)): s.p(x, y, GLD[1])
     s.line(30, 15, 30, 21, '#481a28')
     for (x, y, c) in ((28, 18, '#ffb06a'), (32, 17, '#ffb06a'), (31, 18, '#ff7a3a'), (30, 12, '#ffd08a'), (31, 10, '#ff9a4a'), (29, 9, '#ffd08a'), (32, 7, '#ff7a3a')): lit(s, x, y, c)   # its runes alight, sparks rising
     reg('mg_cultist_hierophant', s, GX2, GY2)
@@ -773,12 +799,13 @@ def headsman():
     poly(s, [(10.5, 12.5), (25.5, 12.5), (24, 27), (12, 27)], ASH)                                     # a bare chest, broad
     s.line(18, 14, 18, 20, ASH[2]); s.line(13, 17, 17, 18, ASH[2]); s.line(19, 18, 23, 17, ASH[2])
     for y in (21, 23): s.line(16, y, 21, y, ASH[2])
-    poly(s, [(12.5, 19), (23.5, 19), (25, 36), (11, 36)], LEATH, 0); hem(s, 11, 25, 36, LEATH)        # a leather apron
-    for (x, y) in ((15, 25), (20, 29), (17, 32)): s.p(x, y, '#5a2024')                                  # stains
+    poly(s, [(12.5, 19), (23.5, 19), (25, 36), (11, 36)], RBR, 0); hem(s, 11, 25, 36, RBR)            # south_02 (iq-m5-353): the cult's red tabard, ragged
+    for (x, y, c) in ((17, 28, 1), (18, 28, 1), (17, 29, 2), (18, 29, 2), (16, 28, 2), (19, 29, 2), (17, 27, 2), (18, 30, 3), (15, 29, 3), (20, 28, 3)): s.p(x, y, GLD[c])   # its sun
+    for (x, y) in ((15, 22), (21, 33)): s.p(x, y, '#5a2024')                                            # stains
     band(s, [(x, 27) for x in range(11, 26)], LEATH, 2)
     poly(s, [(11, 12.5), (13, 3), (18, .6), (23, 3), (25, 12.5), (21, 14), (15, 14)], K)              # a black hood to the shoulders
-    poly(s, [(18.6, 4.6), (23.4, 5.4), (23.2, 11.4), (20.6, 12.6), (18.6, 10.6)], GLD, 0, (.35, .75))  # the gold mask
-    s.p(20, 7, DARK); s.p(22, 7, DARK); s.line(20, 10, 22, 10, GLD[3]); lit(s, 20, 7, '#ff5a3a')
+    poly(s, [(18.6, 4.6), (23.4, 5.4), (23.2, 11.4), (20.6, 12.6), (18.6, 10.6)], IRN, 0, (.35, .75))  # the iron mask, riveted
+    s.line(19, 7, 23, 7, DARK); dots(s, [(19, 9), (23, 9), (19, 11)], IRN[0]); lit(s, 20, 7, '#ff5a3a')
     blob(s, 25, 14.5, 3.0, 2.4, ASH)                                                                    # the near shoulder
     limb(s, 26, 15, 28, 22, 1.8, ASH); limb(s, 28, 22, 28.5, 27, 1.5, ASH); blob(s, 28.6, 27.6, 1.8, 1.5, ASH)
     limb(s, 28.5, 42, 29.5, 4, .6, WD, 1)                                                              # the headsman's axe: a long haft
@@ -787,7 +814,7 @@ def headsman():
     reg('mg_cultist_headsman', s, GX2, GY2)
 def pyre():
     PR = ['#c45848', '#8a3434', '#5a2230', '#341824']
-    s = robed(PR, ['#ffd08a', '#e08a3a', '#9a4a24'], ['#4e4652', '#36303c', '#24202a', '#18161e'])
+    s = robed(PR, ['#ffd08a', '#e08a3a', '#9a4a24'], ['#a83c34', '#7a2a2c', '#521c26', '#321420'], beard=['#d8d4cc', '#a8a49c', '#7a7672', '#4e4c4e'])      # south_02: a red cowl, an old grey-bearded face
     for (x, y) in ((8, 41), (11, 42), (14, 41), (23, 42), (27, 41)): s.p(x, y, '#3a3236')                 # ash on the hem
     poly(s, [(23, 13.5), (26, 13.5), (29, 20), (27, 21.5)], PR); blob(s, 28.6, 21, 1.4, 1.2, ASH)
     limb(s, 29, 43, 29, 9, .6, WD, 1)                                                                  # the staff, an iron brazier at its head
@@ -850,7 +877,9 @@ def demonlord2():
     band(s, [(x, y) for y in (28, 29, 30) for x in range(13, 24)], DMK); s.p(18, 31, DMK[2]); s.p(17, 32, DMK[3])
     blob(s, 10, 13.5, 3.4, 2.8, D, 1); limb(s, 9, 15, 7, 23, 1.8, D, 1); limb(s, 7, 23, 8, 29, 1.4, D, 1)   # the far arm
     for (x, y) in ((7, 30), (8, 31), (9, 30), (6, 30)): s.p(x, y, DMK[1])
+    band(s, [(x, y) for x in range(6, 10) for y in (25, 26)], IRN, 1); s.p(7, 25, IRN[0])                   # south_06 (iq-m5-353): iron cuffs on its wrists, rivets
     blob(s, 26, 13.5, 3.4, 2.8, D); limb(s, 27, 15, 29, 22, 1.8, D); limb(s, 29, 22, 29, 27, 1.4, D); blob(s, 29, 28, 1.8, 1.5, D)
+    band(s, [(x, y) for x in range(27, 31) for y in (24, 25)], IRN); s.p(28, 24, IRN[0])
     limb(s, 29, 42, 29, 26, .6, DMK, 1)                                                                      # a notched cleaver, point down
     poly(s, [(27, 31), (33, 30), (34.4, 38), (32, 42), (28, 40)], IRN); s.line(33, 31, 34, 38, IRN[0])
     for (x, y) in ((33, 34), (34, 36)): s.p(x, y, DARK)
@@ -882,8 +911,10 @@ def captain2():
     poly(s, [(11, 6.4), (26, 6.4), (25, 4.4), (21, 2.6), (15, 2.6), (12.4, 4.2)], COAT, 1); band(s, [(x, 6) for x in range(10, 27)], COAT, 2)   # a tricorne, sodden
     for x in range(14, 23): s.p(x, 3, BRS[2] if x % 2 else BRS[1])
     poly(s, [(24, 14.5), (27, 14.5), (30, 21), (28, 22.5)], COAT); blob(s, 29.4, 22.4, 1.6, 1.4, D)
-    limb(s, 30, 43, 31, 10, .5, IRN, 1)                                                                      # a boat hook, rusted
-    for (x, y) in ((31, 9), (32, 8), (33, 9), (33, 10), (31, 7)): s.p(x, y, RST[1] if y > 8 else RST[0])
+    for (x, y) in ((19, 13), (20, 14), (21, 13), (20, 15), (21, 16), (19, 15)): s.p(x, y, '#9aa6a0' if y < 15 else KLP[2])   # south_04 (iq-m5-353): a grey beard, weed in it
+    blob(s, 30, 23.6, .9, .7, BRS); s.line(28, 23, 31, 22, BRS[1])                                          # a cutlass's hilt and guard
+    for (x, y, c) in ((30, 25, 0), (31, 26, 0), (31, 27, 1), (32, 28, 0), (32, 29, 1), (32, 30, 1), (32, 31, 2), (31, 32, 2), (30, 33, 3)): s.p(x, y, IRN[c])   # its curved blade, down
+    for (x, y) in ((29, 26), (30, 27), (31, 29)): s.p(x, y, RST[2])
     for x in range(8, 31, 3): s.p(x, 44, '#7aa8b8')                                                            # water dripping off it
     reg('mg_drowned_captain', s, GX2, GY2)
 feylord2(); demonlord2(); captain2()
@@ -965,7 +996,10 @@ def bloomlord2():
     limb(s, 11, 19, 6, 30, .7, MYC, 1); limb(s, 6, 30, 4, 34, .5, MYC, 1); s.p(7, 34, MYC[2])                # thread arms
     limb(s, 24, 19, 29, 28, .7, MYC); limb(s, 29, 28, 31, 32, .5, MYC); s.p(28, 32, MYC[2])
     blob(s, 17.5, 15.5, 5.0, 2.6, MYC, 1)                                                                    # the face in the gills' shade
-    lit(s, 15, 15, '#d4f47a'); lit(s, 20, 15, '#d4f47a'); s.line(16, 17, 19, 17, MYC[3])
+    for (x, y) in ((14, 14), (15, 14), (19, 14), (20, 14), (14, 15), (20, 15)): s.p(x, y, DARK)          # hollow sockets (eerier, iq-m5-353)
+    lit(s, 15, 15, '#c8ec6a'); lit(s, 19, 15, '#c8ec6a'); s.line(16, 17, 18, 17, DARK); s.p(17, 18, DARK)   # a pin of light in each, a slack mouth
+    for (x, y) in ((15, 22), (19, 26), (16, 30), (21, 19)): s.p(x, y, '#5a4a62')                         # mould on the stalk
+    for (x0, y0) in ((13, 25), (21, 30), (15, 33)): s.p(x0, y0, CAPB[1]); s.p(x0 + 1, y0, CAPB[0]); s.p(x0 - 1, y0 + 1, CAPB[2])   # bracket fungi
     blob(s, 17.5, 8.4, 15.6, 7.6, CAPR, 0, lambda x, y: y <= 11)                                             # the great cap
     band(s, [(x, y) for y in (12, 13) for x in range(3 + (y - 12)*2, 33 - (y - 12)*2)], GILL, 1)             # the gills beneath
     for x in range(5, 31, 2): s.p(x, 13, GILL[3])

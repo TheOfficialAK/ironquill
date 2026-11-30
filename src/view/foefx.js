@@ -64,6 +64,10 @@ export const FOE_FX = {
   // each family's masters' and lieutenants' moves, keyed <family>_<lash|burst|mend|call> (sim/monsters.js FAM_WORDS,
   // MASTER_MOVES; sim/run.js gives each zone and event its fx keys), then the beasts' and crawlers' masters by look. Danger
   // fills red and orange before it strikes; a foe's own good is crimson and violet, never the Company's gold
+  // the phoenix's own (iq-m5-353, in place of the stand-ins from the foes' book: docs/m5-living.md "The phoenix, art to draw")
+  ashring:  {tele: 'cracks', strike: 'ashring', side: 'danger', life: 1, what: 'the phoenix beats its wings round itself (Ash Wings): a ring of burning ash rolls out across the marked ground, embers and soot rising'},
+  emberfall: {tele: 'cracks', strike: 'emberfall', side: 'danger', life: .9, what: 'the phoenix falls out of the sky (Ember Dive): a streak of fire down onto its shadow, the ground bursting into flame and burning feathers flung out'},
+  featherfall: {tele: 'rocks', strike: 'featherfall', side: 'danger', life: .9, what: 'feathers of fire coming down in waves (Firestorm): each one a falling flame that splashes where it lands'},
   gslam:    {tele: 'cracks', strike: 'crater', side: 'danger', life: .85, what: 'a giant raises its fists: cracks spread through the marked ground, then it slams down and the floor breaks'},
   breath:   {tele: 'arrows', strike: 'breath', side: 'danger', life: .7, what: 'a barrow-wight\'s frost breath: a cone of rime and ice shards rolling down the marked line'},
   shout:    {strike: 'shout', side: 'danger', life: .7, what: 'a barrow-wight\'s grave-cold shout: rings of frozen breath beating out, the heroes round it staggering'},
@@ -247,6 +251,25 @@ export function drawFoeFx(g, f, S, run, now, pos){
       paint(g); for (let i = 0; i < 14; i++){ const an = -Math.PI/2 + (q() - .5)*2.8, v = 16 + q()*30; part(g, 'chunk', x + Math.cos(an)*v*k, y - 6 + Math.sin(an)*v*k + 60*k*k, q() > .6 ? 2 : 1, ELEM.earth.ramp, live, 0); }
       for (let i = 0; i < 8; i++){ const an = i/8*TAU; part(g, 'smoke', x + Math.cos(an)*(10 + rr*.5), y + Math.sin(an)*(5 + rr*.22) - 6 - k*10, 2 + k*3, ELEM.earth.ramp.concat(['130,116,100']), .5*live, 0); }
       if (f.move === 'crater'){ paint(g); ell(g, x, y, 14, 6, '24,16,12', .5*live, 1, true); add(g); ell(g, x, y, 14, 6, DANGER.hot, .6*live, 1); } break; }
+    case 'ashring': { const F = ELEM.fire.ramp, A = ['120,110,104', '84,76,72', '52,46,46', '30,26,28'], rr = (f.r || 3.3)*22.6*(.25 + .75*ease(k)); add(g);
+      ell(g, x, y, rr, rr*.5, F[1], .9*live, 2.5); ell(g, x, y, rr*.9, rr*.45, F[2], .6*live, 1.5); ell(g, x, y, rr*1.06, rr*.53, DANGER.rim, .5*live, 1);
+      for (let i = 0; i < 22; i++){ const an = i/22*TAU + (f.seed || 0), bx = x + Math.cos(an)*rr, by = y + Math.sin(an)*rr*.5, h = (8 + 6*Math.sin(now*13 + i*1.9))*live*(.5 + .5*bell(k*1.3));
+        g.fillStyle = rgba(i % 3 ? F[1] : F[0], .8*live); g.beginPath(); g.moveTo(bx - 2.5, by); g.lineTo(bx + Math.sin(now*9 + i)*1.5, by - h); g.lineTo(bx + 2.5, by); g.fill(); }
+      for (let i = 0; i < 12; i++){ const an = q()*TAU, v = rr*(.7 + .35*q()), t = (k*1.4 + q()) % 1; part(g, 'ember', x + Math.cos(an)*v, y + Math.sin(an)*v*.5 - t*26, 1, F, live*(1 - t), 0, i); }
+      paint(g); for (let i = 0; i < 8; i++){ const an = q()*TAU, v = rr*(.85 + .2*q()); part(g, 'smoke', x + Math.cos(an)*v, y + Math.sin(an)*v*.5 - 6 - k*18, 3 + k*5, A, .45*live, 0, i); }
+      add(g); glow(g, x, y - 6, rr*.7, F[2], .25*live); break; }
+    case 'emberfall': { const F = ELEM.fire.ramp, fall = clamp(k*3), land = clamp(k*3 - 1), sx0 = x + 34*(1 - fall), sy0 = y - 150*(1 - ease(fall)); add(g);
+      if (fall < 1){ for (let i = 0; i < 9; i++){ const t = i/9, tx = sx0 + 34*t*.25, ty = sy0 - 40*t; ell(g, tx, ty, 4 - t*3, 3 - t*2, F[i < 3 ? 0 : 1], .8*(1 - t), 1, true); }
+        for (const sd of [-1, 1]){ g.fillStyle = rgba(F[1], .8); g.beginPath(); g.moveTo(sx0, sy0); g.lineTo(sx0 + sd*16, sy0 - 14); g.lineTo(sx0 + sd*6, sy0 - 3); g.fill(); }
+        glow(g, sx0, sy0, 18, F[2], .6); }
+      if (land > 0){ const rr = (f.r || 2)*22.6*(.35 + .65*ease(land)), L = live; ell(g, x, y, rr, rr*.5, F[1], .9*L, 2); ell(g, x, y, rr*.6, rr*.3, F[0], .7*L, 1.5);
+        for (let i = 0; i < 9; i++){ const an = i/9*TAU + (f.seed || 0), h = (22 - (i % 3)*5)*bell(land*1.2); g.fillStyle = rgba(i % 2 ? F[1] : F[2], .85*L); g.beginPath(); g.moveTo(x + Math.cos(an)*rr*.5 - 3, y + Math.sin(an)*rr*.25); g.lineTo(x + Math.cos(an)*rr*.5, y + Math.sin(an)*rr*.25 - h); g.lineTo(x + Math.cos(an)*rr*.5 + 3, y + Math.sin(an)*rr*.25); g.fill(); }
+        for (let i = 0; i < 10; i++){ const an = q()*TAU, v = rr*ease(land)*(.6 + .6*q()); part(g, 'feather', x + Math.cos(an)*v, y + Math.sin(an)*v*.5 - 10*bell(land) + 14*land*land, 1, F, L, an, i); }
+        glow(g, x, y - 10, rr, F[2], .55*L); } break; }
+    case 'featherfall': { const F = ELEM.fire.ramp; add(g);
+      for (let i = 0; i < 7; i++){ const d = q()*.35, t = clamp((k - d)/.55), an = q()*TAU, v = q()*(f.r || 1.5)*20, gx = x + Math.cos(an)*v, gy = y + Math.sin(an)*v*.5;
+        if (t <= 0) continue; if (t < 1){ const fx0 = gx + 18*(1 - t), fy0 = gy - 110*(1 - t); g.fillStyle = rgba(F[1], .85); g.beginPath(); g.moveTo(fx0, fy0 - 9); g.lineTo(fx0 + 3, fy0); g.lineTo(fx0 - 1, fy0 + 3); g.lineTo(fx0 - 3, fy0 - 2); g.fill(); px(g, fx0 - 1, fy0 - 10, 2, 3, F[0], .9); glow(g, fx0, fy0, 7, F[2], .5); }
+        else { const s2 = clamp((k - d - .55)/.3); ell(g, gx, gy, 6 + s2*8, (6 + s2*8)*.5, F[1], (1 - s2)*.9*live, 1.5); part(g, 'ember', gx, gy - 4 - s2*12, 1, F, (1 - s2)*live, 0, i); glow(g, gx, gy - 4, 10, F[2], .45*(1 - s2)); } } break; }
     case 'rocks': { paint(g); for (let i = 0; i < 10; i++){ const an = q()*TAU, v = q()*20; part(g, 'chunk', x + Math.cos(an)*v, y + Math.sin(an)*v*.5 - 4 + 20*k*k, 2, ELEM.earth.ramp, live, 0); } part(g, 'smoke', x, y - 10 - k*16, 4 + k*6, ELEM.earth.ramp.concat(['160,150,140']), .6*live, 0); break; }
     case 'deathbolt': { const a = run.foes.find(u => u.id === f.from), b = run.heroes.find(u => u.id === f.id); if (!a || !b) break; const [x0, y0] = S(...P(a)), [x2, y2] = S(...P(b)), q2 = ease(clamp(k*3));
       add(g); for (const [w, c, al] of [[6, R[3], .3], [3, R[2], .6], [1.2, R[0], 1]]){ g.strokeStyle = rgba(c, al*live); g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0 - 22); for (let i = 1; i <= 8; i++){ const t = i/8*q2; g.lineTo(x0 + (x2 - x0)*t + Math.sin(t*14 + now*20)*3, y0 - 22 + (y2 - 14 - y0 + 22)*t); } g.stroke(); }

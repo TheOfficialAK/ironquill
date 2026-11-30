@@ -15,7 +15,7 @@
 #            pouring out of its split heart) and the Hollow Wind (48 x 56: a tall storm of snow round a hollow shape)
 
 # ------------------------------------------------------------------ ramps
-PALE = ['#eef0f0', '#c4c8cc', '#9096a4', '#5e6476']        # the Lightless's skin, never seen the sun
+PALE = ['#e8dccc', '#bca898', '#8a7678', '#5a4a56']        # the Lightless's skin, sallow, never seen the sun (south_09, iq-m5-353)
 PALEK = ['#a8a090', '#7c7464', '#565048', '#36322e']       # their bone-bead and hide
 GBARK = ['#a6a296', '#7e7a72', '#5a5856', '#3a3a3e']       # blighted grey bark
 ROTF = ['#c8c48a', '#9a9662', '#6a6a46', '#42442e']        # rot fungus and grey moss
@@ -25,7 +25,7 @@ ICEB = ['#e8f8ff', '#a8d8f4', '#6aa4d0', '#3e6e9e']        # blue ice
 CATW = ['#f2f0ea', '#cac6be', '#94929a', '#62626e']        # a snow cat's coat
 RAMF = ['#e8dcc4', '#bcae92', '#8a7e6c', '#5c5450']        # a ram's fleece
 CWLF = ['#d8dcdc', '#a6acb0', '#727a84', '#4a5060']        # a crag wolf, grey-white
-DRK = ['#9aa4a8', '#6e7a82', '#4c5660', '#303842']         # a cliff drake's slate scales
+DRK = ['#a8b07a', '#7c8656', '#545e40', '#343c2e']         # a cliff drake's olive scales (south_11, iq-m5-353)
 BRIA = ['#7a6a52', '#56483a', '#3a302a', '#24201e']        # a briar hound's thorny hide
 RSTG = ['#b4aca0', '#8a8278', '#625c58', '#403c3e']        # a rot stag's grey coat
 ROC = ['#c8c2b6', '#948e86', '#646068', '#40404c']         # the storm roc's grey feathers
@@ -42,8 +42,10 @@ def pale_body():
     for (x, y) in ((6, 28), (7, 29), (8, 29), (9, 28)): s.p(x, y, R[2])                                           # hooked claws
     poly(s, [(10.5, 14.4), (18.4, 13.6), (19, 19), (17, 24.6), (11.6, 25), (10, 19.6)], R, 0)                    # a hunched, ribbed trunk
     for y in (16, 18, 20): s.line(12, y, 16, y - (y > 17), R[2])
-    band(s, [(x, y) for y in (23, 24) for x in range(11, 18)], PALEK, 1)                                          # a hide loincloth
-    for x in (12, 14, 16): s.p(x, 25, BN[1]); s.p(x, 26, BN[2])                                                    # strung bone beads
+    RAG9 = ['#a8724a', '#7e5034', '#563626', '#38241e']                                                         # south_09 (iq-m5-353): torn brown rags
+    band(s, [(x, y) for y in (23, 24, 25, 26) for x in range(11, 18) if not (y > 24 and (x + y) % 3 == 0)], RAG9, 1)   # a rag kilt, torn to strips
+    for (x, y) in ((11, 27), (13, 28), (16, 27), (17, 28)): s.p(x, y, RAG9[2])
+    for y in (20, 22): s.p(8, y, RAG9[1]); s.p(20, y, RAG9[1])                                                    # rags wound round the arms
     leg(s, (16.5, 25), (18.5, 29.5), (17, 33), R, 0, .8); dots(s, [(16, 34), (17, 34), (18, 34), (19, 34)], R[2])
     limb(s, 18.5, 14.6, 20, 20, .6, R); limb(s, 20, 20, 20.2, 24.5, .55, R)
     for (x, y) in ((20, 25), (21, 25), (22, 26)): s.p(x, y, R[1])
@@ -93,6 +95,9 @@ def husk_body():
     for (x, y, c) in ((14, 18, ROT_E[1]), (15, 19, ROT_E[2]), (14, 20, ROT_E[2]), (13, 21, ROT_E[3]), (15, 17, ROT_E[3])): lit(s, x, y, c)   # the rot glowing inside
     for (x, y) in ((10, 14), (11, 13), (18, 16), (17, 23), (11, 24), (19, 19), (10, 21)): s.p(x, y, ROTF[(x + y) % 3])   # grey moss and shelf fungus
     for (x, y) in ((18, 21), (19, 21), (18, 22)): s.p(x, y, ROTF[0])
+    BRC = ['#e8b670', '#c0864a', '#8a5a34', '#5a3a26']                                                         # south_11 (iq-m5-353): bracket fungi up its shoulder
+    for (x0, y0) in ((17, 12), (18, 14), (17, 16)):
+        for dx in range(3): s.p(x0 + dx, y0, BRC[0] if dx < 2 else BRC[1]); s.p(x0 + dx, y0 + 1, BRC[2])
     limb(s, 18.4, 14, 20, 19.4, .8, R); limb(s, 20, 19.4, 19.8, 24, .6, R)
     for (x, y) in ((19, 25), (20, 25), (21, 26), (18, 26)): s.p(x, y, R[1])
     return s
@@ -163,6 +168,9 @@ def rime_body():
     for (x0, y0, x1, y1) in ((10, 16, 18, 15), (11, 20, 19, 19), (12, 24, 18, 23)): s.line(x0, y0, x1, y1, R[2])  # wind-streaks through it
     for (x, y) in ((13, 17), (16, 21), (12, 22), (17, 14)): s.p(x, y, ICEB[1])                                     # ice in the snow
     for (x, y, c) in ((14, 18, ICE_E[2]), (15, 18, ICE_E[1]), (15, 19, ICE_E[3])): lit(s, x, y, c)                 # a cold light in its chest
+    band(s, [(x, 22) for x in range(10, 20)], LEATH, 1); s.p(15, 22, '#c8c8d0')                                  # south_11 (iq-m5-353): a draugr's old belt
+    for i in range(9): s.p(11 + i, 13 + i, LEATH[2])                                                               # a strap across it
+    for (x, y) in ((10, 13), (11, 12), (12, 13), (17, 12), (18, 13), (19, 12)): s.p(x, y, '#c8ccd4')               # frost-matted fur at the shoulders
     limb(s, 19, 14.6, 20.4, 20, 1.1, R); limb(s, 20.4, 20, 20, 24, .9, R)
     for (x, y) in ((4, 30), (5, 31), (24, 30), (25, 32), (6, 33)): lit(s, x, y, '#e8f4ff')                        # flurries whirling at its feet
     return s
@@ -217,8 +225,8 @@ def ram():
     q = quad(body, head, legset(23, 11, 20, 27, 1.15), R)
     for x in range(8, 25, 2): q.line(x, round(10 + abs(x - 16)*.08), x - (x % 3 == 0), 20, R[2] if x % 4 else R[1])                # a heavy fleece in locks
     for (x, y) in ((10, 11), (14, 10), (18, 10), (22, 11)): q.p(x, y, R[0])
-    H = ['#e0d4b8', '#b4a488', '#867864', '#584e46']                                                              # great curled horns
-    for i in range(14): a = i/13*5.2; q.p(int(26.4 + math.cos(a + 2.4)*(3.6 - i*.16)), int(11 + math.sin(a + 2.4)*(3.6 - i*.16)), H[i % 3])
+    H = ['#dcb46e', '#ac843e', '#7c5c2c', '#4e3a22']                                                              # great curled horns, golden horn (south_11)
+    for i in range(18): a = i/17*5.2; r = 4.2 - i*.16; x, y = int(26.4 + math.cos(a + 2.4)*r), int(11 + math.sin(a + 2.4)*r); q.p(x, y, H[i % 2]); q.p(x, y + 1, H[2])   # south_11 (iq-m5-353): thick curled horns, ridged
     for i in range(13): a = i/12*5.2; q.p(int(26.6 + math.cos(a + 2.4)*(3.0 - i*.14)), int(11.6 + math.sin(a + 2.4)*(3.0 - i*.14)), H[1 + (i % 2)])
     q.p(29, 12, DARK); lit(q, 30, 12, '#f0d070'); q.p(32, 15, DARK)
     for (x, y) in ((22, 27), (25, 27), (9, 27), (12, 27)): q.p(x, y, '#3a3434')                                     # black hooves
@@ -235,7 +243,7 @@ def drake():                                                                    
     poly(q, [(12, 13), (17, 5.6), (23, 9.6), (21, 16), (13.4, 17)], R, 1)                                         # the near wing, folded
     for (x0, y0, x1, y1) in ((17, 6, 14, 15), (17, 6, 18, 16), (17, 6, 21, 14)): q.line(x0, y0, x1, y1, R[3])  # its finger-bones
     q.p(17, 5, R[0]); q.p(16, 6, R[0])
-    for x in range(9, 22, 2): q.p(x, 20, '#b8b49c')                                                               # a pale belly
+    for x in range(9, 22): q.p(x, 20, '#d4c48e' if x % 2 else '#b0a070')                                          # a tan belly, banded
     q.p(29, 8, DARK); lit(q, 30, 8, '#ffb84a'); q.line(28, 10, 32, 10, R[3]); q.p(32, 10, '#e8e0cc')
     for (x0, y0, x1, y1) in ((26, 7, 25, 4), (27, 6, 27, 3)): q.line(x0, y0, x1, y1, HRN[2])                       # swept horns
     reg('mq_crag_drake', q, QX, QY)

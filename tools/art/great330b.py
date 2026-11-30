@@ -17,9 +17,9 @@ GRW = ['#4e4652', '#36303c', '#26222c', '#1a1820']            # the matron's gra
 LAMP_E = ('#fffbe0', '#ffe8a0', '#f2c060', '#c08a3a')        # a bone lamp's light (emissive)
 FROST_E = ICE_E
 RAMG = ['#f0e6d0', '#c8b898', '#968870', '#625850']           # the Old Horn's fleece, greyed with years
-HRNG = ['#e8dcbc', '#b8a080', '#86705a', '#544438']           # his horns, ringed with age
-DRKG = ['#a2aeb4', '#72808a', '#4e5a66', '#323a46']           # the Ledge-Wyrm's slate scales
-DWNG = ['#868c96', '#5e6470', '#404652', '#2a2e3a']           # its wing membranes, in shade
+HRNG = ['#dcb46e', '#ac843e', '#7c5c2c', '#4e3a22']           # his horns, golden and ringed with age (south_11, iq-m5-353)
+DRKG = ['#aab47e', '#7e8858', '#566042', '#363e30']           # the Ledge-Wyrm's olive scales (south_11, iq-m5-353)
+DWNG = ['#a89c74', '#7c7254', '#56503e', '#38342c']           # its wing membranes, tan in shade
 
 def _spine(s, x, y0, y1, R):
     for y in range(y0, y1, 2): s.p(x, y, R[2]); s.p(x + 1, y + 1, R[3])

@@ -201,6 +201,7 @@ import * as LV200 from './leave200.mjs';      // leaving together: gathered by t
 import * as LP142 from './lairplace142.mjs';      // the lair at the end of the way, the walls built (iq-m5-142)
 import * as T147 from './talk147.mjs';      // a Company of five or six talks: newcomers, a cleric, groups, a fair cast (iq-m5-147)
 import * as FT327 from './fight327.mjs';
+import * as PT353 from './patrol353.mjs';
 import * as CU327 from './cult327.mjs';
 import * as CU346 from './cult346.mjs';
 import * as HR327 from './hourly327.mjs';      // the hourly and daily sim swept for errors in its branches (iq-m5-327)      // the Cult pushed back, its raids warned, squads on urgent notices (iq-m5-327)      // fights start as fights do, and nobody still in one (iq-m5-327)
@@ -316,7 +317,7 @@ export function registry(o = {}){
     ['data', 'building sites: stages, kit, poses', () => B206.data()], ['world', 'building sites: every stage drawn for every room and tier', () => B206.world()], ['live', 'building sites: the plot dressed, walls rising, builders at work', () => B206.live()],
     ['data', 'life in the Quarter: days, kinds, words', () => Q168.data()], ['live', 'life in the Quarter: a played day', () => Q168.live({hours: 24})], ['data', 'leaving together: words and paces', () => LV200.data()], ['live', 'leaving together: gathered, then out by the entrance', () => LV200.live()], ['live', 'leaving the Quarter: never stuck at the gate, every stage (iq-m5-336g)', () => LV200.quarter()],
     ['data', 'packs on the road: every calling, front and back', () => PK209.data()], ['static', 'packs on the road only', () => PK209.staticCheck()], ['live', 'packs on the road: who wears them', () => PK209.live()],
-    ['data', 'the hourly and daily sim run without a crash (iq-m5-327)', () => HR327.data()], ['sim', 'the Cult pushed back and its raids warned (iq-m5-327)', () => CU327.sim()], ['sim', 'the Cult\'s web: Heralds, cells and schemes (iq-m5-346)', () => CU346.sim()], ['data', 'fights start realistically (iq-m5-327)', () => FT327.data()], ['live', 'fights start realistically: the beat, ambushers, nobody still (iq-m5-327)', () => FT327.live()],
+    ['data', 'the hourly and daily sim run without a crash (iq-m5-327)', () => HR327.data()], ['sim', 'the Cult pushed back and its raids warned (iq-m5-327)', () => CU327.sim()], ['sim', 'the Cult\'s web: Heralds, cells and schemes (iq-m5-346)', () => CU346.sim()], ['data', 'fights start realistically (iq-m5-327)', () => FT327.data()], ['live', 'fights start realistically: the beat, ambushers, nobody still (iq-m5-327)', () => FT327.live()], ['data', 'monsters on patrol (iq-m5-353)', () => PT353.data()], ['live', 'monsters on patrol: set, met, never a master, nobody still (iq-m5-353)', () => PT353.live()],
     ['data', 'friends\' talk whole', () => T326.data()], ['sim', 'memories rare and earned, talk varied', () => T326.live(quick ? {days: 14, every: 3} : {})],
     ['data', 'a Company of five or six talks', () => T147.data()], ['live', 'everyone in a Company of five or six speaks', () => T147.live(quick ? {companies: ['cleric'], hours: 16, secs: 900} : {})],
     ['data', 'grand dungeons: widths, art, words', () => G126.data()], ['world', 'grand floors as built', () => G126.world({quick})], ['live', 'grand contracts with four and six', () => G126.live({grades: quick ? [6] : [4, 6, 8]})],

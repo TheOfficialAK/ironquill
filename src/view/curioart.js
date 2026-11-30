@@ -4,6 +4,9 @@
    everything), details in the second, a coloured outline (a deep shade of what it wraps, never black) and a soft
    contact shadow under it. Cosmetic only. drawCurio(g, id, x, y, scale): (x, y) the icon's centre. */
 import { CURIOS } from '../sim/curios.js';
+import { META } from '../gfx/atlas-meta.js';
+/* the atlas's blit, loaded only in the browser (the policing imports this file in node, where the atlas cannot load) */
+let blit = null; if (typeof Image !== 'undefined') import('../gfx/draw.js').then(m => { blit = m.blit; });
 
 /* 10 x 10: '#' body, 'o' its light, '+' its shade, '*' the detail colour, '.' nothing */
 const SHAPE = {
@@ -78,6 +81,7 @@ export function drawCurio(g, id, x, y, s){
   const C = CURIOS[id]; if (!C) return; s = s || 1; const S = SHAPE[C.shape] || SHAPE.pearl, P = paletteOf(C.cols), ox = Math.round(x - 5*s), oy = Math.round(y - 5*s);
   g.fillStyle = 'rgba(20,16,34,.32)'; g.beginPath(); g.ellipse(x + s, oy + 10*s, 4.2*s, 1.3*s, 0, 0, 7); g.fill();      // the contact shadow
   // the outline: every empty pixel next to a filled one, in the body's deepest shade
+  if (blit && META['icc_' + id]){ blit(g, 'icc_' + id, ox - s, oy - s, s); return; }      // drawn from the user's reference sheet (south_21, iq-m5-353)
   g.fillStyle = P.x; for (let r = -1; r <= 10; r++) for (let c = -1; c <= 10; c++){ const at = (rr, cc) => rr >= 0 && rr < 10 && cc >= 0 && cc < 10 && S[rr][cc] !== '.';
     if (at(r, c)) continue; if (at(r - 1, c) || at(r + 1, c) || at(r, c - 1) || at(r, c + 1)) g.fillRect(ox + c*s, oy + r*s, s, s); }
   for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++){ const k = S[r][c]; if (k === '.') continue; g.fillStyle = P[k] || P['#']; g.fillRect(ox + c*s, oy + r*s, s, s); }

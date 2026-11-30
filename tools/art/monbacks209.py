@@ -435,10 +435,10 @@ def _M209():
         for y in range(14, 26): s.p(18, y, ASH[2])
         s.line(13, 16, 15, 19, ASH[2]); s.line(23, 16, 21, 19, ASH[2])
         legs = [zone([(x0, 28), (x0 + 5, 28), (x0 + 4.6, 39), (x0 + .4, 39)]) for x0 in (12, 19)]
-        for p in apron:
-            if p[1] >= 28 and s.get(*p) is not None and not any(p in L for L in legs): clear(s, [p])     # no apron from behind: the legs
         band(s, legs[0], RBK, 0); band(s, legs[1], RBK, 1)
-        band(s, [(x, 27) for x in range(11, 26)], LEATH, 2); s.p(18, 27, LEATH[0]); s.p(17, 28, LEATH[1]); s.p(19, 28, LEATH[2])   # its strings tied in a bow
+        band(s, [p for p in apron if p[1] >= 19 and s.get(*p) is not None], RBR, 0)                       # south_02 (iq-m5-353): the red tabard falls behind too
+        for x in range(12, 25, 2): s.p(x, 36, RBR[3])
+        band(s, [(x, 27) for x in range(11, 26)], LEATH, 2); s.p(18, 27, LEATH[0])                           # the belt
         lighter(s, chain((10, 15, 8, 23, 1.8), (8, 23, 9, 30, 1.5)) | oval(9, 31, 1.8, 1.5)); darker(s, chain((26, 15, 28, 22, 1.8), (28, 22, 28.5, 27, 1.5)) | oval(28.6, 27.6, 1.8, 1.5))
     def g_fey(s):
         headback(s, cover_=HAIRB, keep=[HRN, LEAF], rows=(0, 14), face=(19, 7), cols=(13, 24), extra=lambda s, R, M: strands(s, M, R, (16, 18, 20), 8, 13))
@@ -553,7 +553,7 @@ def _M209():
         s.p(17, 12, IRN[2]); s.p(19, 12, IRN[2])
         for (x, y) in ((17, 16), (18, 18), (17, 20), (18, 22)): s.p(x, y, STM[1]); s.no.discard((x, y))   # the seam's lightning fainter at its back
     def g_troll(s):
-        R = TRL
+        R = TRS
         headback(s, cover_=R, rows=(3, 14), face=(20, 6), cols=(14, 28), kill=lambda x, y, c: c == DARK or (x, y) in s.no or (rampOf(c) and rampOf(c)[0] == BN),
                  extra=lambda s, Rh, M: on(s, M, [(16, 5), (17, 4), (18, 4), (19, 5), (15, 6), (18, 6), (20, 6)], '#d8d8d0'))   # thin white hair on the back of the head
         T = zone([(7, 12), (27, 12), (29, 21), (26, 33), (10, 33), (6.6, 21)])
@@ -563,18 +563,15 @@ def _M209():
         for (x, y) in ((11, 19), (22, 24), (14, 27), (23, 16)): s.p(x, y, R[2])
         for (x, y) in ((9, 13), (13, 12), (20, 13), (24, 20), (12, 25)): s.p(x, y, MSS[(x + y) % 3])
         lighter(s, chain((9, 15, 4, 26, 2.0), (4, 26, 4.6, 35, 1.7), (13, 32, 11, 37, 2.2), (11, 37, 12, 42.4, 1.8))); darker(s, chain((26, 14, 30, 22, 1.8), (30, 22, 29, 27, 1.5), (22, 32, 24, 37, 2.2), (24, 37, 23, 42.4, 1.8)))
-    def g_jarl(s):
-        R = GSK
-        headback(s, cover_=WHITEH, keep=[FURB], rows=(1, 16), face=(19, 6), cols=(13, 25), kill=lambda x, y, c: (x, y) in s.no,
-                 extra=lambda s, Rh, M: (strands(s, M, Rh, (16, 18, 20, 22), 7, 15), on(s, M, [(17, 14), (17, 15), (21, 14), (21, 15)], FRS[2])))   # the white braids down his back
-        poly(s, [(14, 4.6), (16, 3), (20, 2.6), (23, 4.4), (22, 6), (15, 6.4)], FURB, 0)                    # the bear's head worn as a cap, from behind
-        H = zone([(8, 11.4), (26, 11.4), (25.6, 20), (22, 24), (18.6, 22.4), (14, 24.4), (9, 20)])
-        band(s, H, FURB, 0)
-        for (x, y) in H:
-            if (x + y*2) % 3 == 0: s.p(x, y, FURB[2] if y > 14 else FURB[0])
-        for (x, y) in ((10, 25), (11, 26), (25, 24), (24, 25)): s.p(x, y, FURB[2])                          # the hide's paws hanging
-        repaint(s, [p for p in zone([(8.6, 12), (26.4, 12), (27, 20), (25, 31.6), (11, 31.6), (8.4, 20)]) if 24 <= p[1] <= 28], zone([(8.6, 12), (26.4, 12), (27, 20), (25, 31.6), (11, 31.6), (8.4, 20)]), R, 0, (.3, .66))
-        for (x, y) in ((13, 26), (22, 27)): s.p(x, y, '#5a7ab0')
+    def g_jarl(s):                                                                                          # south_08 (iq-m5-353): blue skin, a white fur mantle, the axe's haft
+        R = JRB
+        headback(s, cover_=WFR, keep=[IRN, WD], rows=(1, 16), face=(19, 6), cols=(13, 25), kill=lambda x, y, c: (x, y) in s.no,
+                 extra=lambda s, Rh, M: strands(s, M, Rh, (16, 18, 20, 22), 7, 15))                          # long white hair down his back
+        H = zone([(6, 11), (28, 11), (28.6, 22), (24, 25), (18, 23.6), (12, 25), (6.4, 22)])
+        band(s, H, WFR, 0)                                                                                    # the mantle over his back, its hem ragged
+        for x in range(8, 28, 3): s.line(x, 15, x, 20 + (x % 2), WFR[2])                                    # the fur's long locks
+        for x in range(7, 28, 2): s.p(x, 12, WFR[0])
+        repaint(s, [p for p in zone([(8.6, 12), (26.4, 12), (27, 20), (25, 31.6), (11, 31.6), (8.4, 20)]) if 25 <= p[1] <= 28], zone([(8.6, 12), (26.4, 12), (27, 20), (25, 31.6), (11, 31.6), (8.4, 20)]), R, 0, (.3, .66))
         lighter(s, chain((9, 15, 6, 24, 1.6), (6, 24, 6.6, 31, 1.4), (13.6, 31, 12.6, 36.6, 1.9))); darker(s, chain((21.6, 31, 22.6, 36.6, 1.9)))
     def g_seer(s):
         R = GLM
@@ -618,7 +615,7 @@ def _M209():
         lighter(s, chain((18, 24, 8, 30, 1.6), (8, 30, 5, 38, 1.2))); darker(s, chain((30, 24, 40, 30, 1.6), (40, 30, 43, 38, 1.2)))
     BACKS.update({'mg_undead_lich': g_lich, 'mg_undead_knight': g_knight, 'mg_undead_ghoulking': g_ghoulking,
                   'mg_cultist_hierophant': g_robed(RBR, GLD, RBR, [(23, 13.5), (26, 13.5), (28, 20.5), (25.4, 21.6)], horns=True, tome=True),
-                  'mg_cultist_pyre': g_robed(['#c45848', '#8a3434', '#5a2230', '#341824'], ['#ffd08a', '#e08a3a', '#9a4a24'], ['#4e4652', '#36303c', '#24202a', '#18161e'], [(23, 13.5), (26, 13.5), (29, 20), (27, 21.5)]),
+                  'mg_cultist_pyre': g_robed(['#c45848', '#8a3434', '#5a2230', '#341824'], ['#ffd08a', '#e08a3a', '#9a4a24'], ['#a83c34', '#7a2a2c', '#521c26', '#321420'], [(23, 13.5), (26, 13.5), (29, 20), (27, 21.5)]),
                   'mg_cultist_headsman': g_headsman, 'mg_fey_lord': g_fey, 'mg_demon_lord': g_demon, 'mg_drowned_captain': g_captain,
                   'gravecaller': g_gravecaller, 'sentinel': g_sentinel, 'warden': g_warden, 'mg_fungal_bloom': g_bloom, 'mg_construct_colossus': g_colossus,
                   'mg_barrow_thane': g_thane, 'mg_sylvan_elder': g_elder, 'mg_bound_great': g_unbound, 'mg_troll_old': g_troll, 'mg_giant_jarl': g_jarl,

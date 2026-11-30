@@ -142,7 +142,8 @@ const RGB = {anc: '255,190,120', leg: '255,200,110', epi: '214,150,255', rar: '1
 export function drawGearFx(g, h, layers, x, y, flip, s, now){
   s = s || 1; const gear = h.gear || {}, wpn = gear.weapon, off = gear.offhand;
   const wl = layers.find(n => n.startsWith('hw_')), ol = layers.find(n => n.startsWith('ho_'));
-  if (wpn && wl && (wpn.rar === 'leg' || wpn.rar === 'anc')){ weaponGlow(g, wl, x, y, flip, s, wpn.rar, now); motes(g, wl, x, y, flip, s, RGB[wpn.rar], now, wpn.rar === 'anc' ? 4 : 3); }
+  if (wpn && wl && wpn.set){ weaponGlow(g, wl, x, y, flip, s, 'set', now); motes(g, wl, x, y, flip, s, '120,230,200', now, 3); }      // a set piece's weapon glows in the sets' own sea-green (sim/setdata.js SET_COL, iq-m5-353), not its rarity's
+  else if (wpn && wl && (wpn.rar === 'leg' || wpn.rar === 'anc')){ weaponGlow(g, wl, x, y, flip, s, wpn.rar, now); motes(g, wl, x, y, flip, s, RGB[wpn.rar], now, wpn.rar === 'anc' ? 4 : 3); }
   if (off && ol && (off.unique || off.pw) && (off.rar === 'leg' || off.rar === 'anc')){ g.save(); g.globalAlpha = .55; weaponGlow(g, ol, x, y, flip, s, off.rar, now + 1.3); g.restore(); motes(g, ol, x, y, flip, s, RGB[off.rar], now + 2.1, 2); }
   if (wpn && wl && wpn.rar === 'epi'){ const b = boxOf(wl), m = META[wl]; if (b){ const cyc = (now*.45 + (x*.013)) % 2.6; if (cyc < .35){ const k = cyc/.35, [, , w, , ax, ay] = m;
       const tx = flip ? w - 1 - b[2] : b[2], px = Math.round(x + (tx - (flip ? w - 1 - ax : ax))*s), py = Math.round(y + (b[1] + 1 - ay)*s), r = Math.sin(k*Math.PI)*2.5*s;

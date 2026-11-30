@@ -23,6 +23,8 @@ if (process.env.TACOFF){ const T = await import('../src/sim/tactics.js'); for (c
 import { SUBS_OF } from '../src/sim/subclasses.js'; import { FORM_TUNE } from '../src/sim/pathforms.js'; if (process.env.FORMOFF) FORM_TUNE.on = false;
 // SLOTS=4 keeps every hero to the old four skill slots (the fifth from level 40 and sixth from 80 shut, iq-m5-331), for a before and after
 if (process.env.SLOTS === '4'){ const SK = await import('../src/sim/skills.js'); SK.SLOT_LEVELS[4] = SK.SLOT_LEVELS[5] = 1e9; }
+// PATROL=0 keeps every foe at its post (iq-m5-353, sim/patrol.js), for a before and after
+if (process.env.PATROL === '0'){ const P = await import('../src/sim/patrol.js'); P.PATROL.on = false; }
 const S0 = +(process.env.SEED0 || 0);
 // GEARK=k multiplies the starter kit's item power by k (a better or poorer kit than plain gear); GEARK=exp gives the kit a
 // master expects at the grade (sim/run.js BOSS_KIT.exp, the long road's own, iq-m5-170): the plain kit reads about .97
@@ -42,7 +44,7 @@ if (process.env.DEALT) globalThis.__IQ_DEALT = {};
 const HEALT = {};
 for (const gr of grades){ if (process.env.DEALT){ globalThis.__IQ_DEALT = {}; for (const k in HEALT) delete HEALT[k]; }
   const pool0 = SITES.filter(s => s.grade === gr && !s.dyn), great = pool0.filter(isGreat), pool = process.env.SITES === 'great' && great.length ? great : pool0, G = GRADES[gr], one = pool[+(process.env.SITE || 1)] || pool[0];      // SITES=great: only the great places (the grand dungeons, iq-m5-126)
-  let won = 0, t = 0, w = 0, lv = 0, dead = 0, gold = 0, items = 0, kn = 0, kf = 0; const SUP0 = {}, SUP1 = {}, DRY = {};      // SUP=1: what the packs held and what was left (iq-m5-333)
+  let pn = 0, pm = 0, won = 0, t = 0, w = 0, lv = 0, dead = 0, gold = 0, items = 0, kn = 0, kf = 0; const SUP0 = {}, SUP1 = {}, DRY = {};      // SUP=1: what the packs held and what was left (iq-m5-333)
   for (let s = 1 + S0; s <= n + S0; s++){
     const site0 = process.env.SITES === 'all' || process.env.SITES === 'great' ? pool[s % pool.length] : one, site = process.env.FAM ? Object.assign({}, site0, {family: process.env.FAM}) : site0;      // FAM=troll: the site's master and main family forced to one family (iq-m5-081)
     const party = LINE.map(([name, cls], i) => Object.assign({name, cls, lv: Math.max(1, site.level + gap)}, process.env.SUBS ? {sub: (SUBS_OF[cls] || [])[process.env.SUBS === 'alt' ? 1 : process.env.SUBS === 'mix' ? i % 2 : 0] || null} : {}, process.env.DEEDS ? {rare: {deeds: Object.fromEntries(process.env.DEEDS.split(',').map(k => [k, 1]))}} : {}));      // DEEDS=mythic,elder,rifthard: the party has done those deeds of legend (CG2: the legendary skills past Grade VIII)
@@ -62,6 +64,7 @@ for (const gr of grades){ if (process.env.DEALT){ globalThis.__IQ_DEALT = {}; fo
         kf++; if (fo.some(f => !(f.k || {}).proj && Math.hypot(f.x - h.x, f.y - h.y) < 2)) kn++; } }
     if (!run.result) continue;
     if (process.env.SUP) for (const k in sup0){ SUP0[k] = (SUP0[k] || 0) + sup0[k]; SUP1[k] = (SUP1[k] || 0) + run.supplies[k]; if (sup0[k] > 0 && run.supplies[k] <= 0) DRY[k] = (DRY[k] || 0) + 1; }
+    pn += run.patrols || 0; pm += run.patrolMet || 0;
     if (run.result.won) won++; t += run.t; w += run.stats.xp; lv += run.stats.levels; dead += run.result.fallen.length; gold += run.result.gold; items += run.result.items.length;
   }
   const site = process.env.SITES === 'all' ? {name: 'every site', level: '~'} : process.env.SITES === 'great' ? {name: 'the great places', level: '~'} : one;
@@ -69,5 +72,6 @@ for (const gr of grades){ if (process.env.DEALT){ globalThis.__IQ_DEALT = {}; fo
   if (process.env.KITE) console.log(`  the ranged within two paces of a melee foe: ${(100*kn/Math.max(1, kf)).toFixed(1)}% of fighting time`);
   if (process.env.DEALT){ const D = globalThis.__IQ_DEALT, tot = Object.values(D).reduce((a, b) => a + b, 0) || 1, th = Object.values(HEALT).reduce((a, b) => a + b, 0) || 1;
     console.log(`  damage dealt: ${Object.entries(D).sort((a, b) => b[1] - a[1]).map(([c, v]) => `${c} ${(100*v/tot).toFixed(1)}%`).join(', ')}`); console.log(`  healing done: ${Object.entries(HEALT).sort((a, b) => b[1] - a[1]).map(([c, v]) => `${c} ${(100*v/th).toFixed(1)}%`).join(', ')}`); }
+  if (process.env.PATROL !== '0') console.log(`  patrols: ${(pn/n).toFixed(1)} set a contract, ${(pm/n).toFixed(1)} met`);
   console.log(`grade ${gr} (${site.name}, L${site.level}, ${G.floors} floors): won ${won}/${n}  ${(t/n/60).toFixed(1)} min  xp-weight ${(w/n).toFixed(0)}  levels/run ${(lv/n).toFixed(1)}  fallen ${dead}  gold ${(gold/n).toFixed(0)}  items ${(items/n).toFixed(1)}`);
 }

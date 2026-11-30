@@ -30,6 +30,7 @@ import { show, seen, marred as rawMarred } from '../sim/colours.js';
 import { dateOf } from '../sim/calendar.js';
 import { rankIndex } from '../sim/ranks.js';
 import { worksOf } from '../world/works.js';
+import { themeCols } from '../sim/themes.js';      // the themed season's colours (iq-m5-353)
 import { FAMILY } from '../sim/alastair.js';
 
 export const LIV = {on: true, favourMax: .4, childAt: .2, worksAt: .1, feastDays: [1, 15], throttle: .5};
@@ -120,7 +121,7 @@ function shieldDraw(x, y, z, g, hacked){ const design = heraldryOf(g), cols = gu
       if (hacked){ p.fillStyle = 'rgba(36,22,18,.85)'; for (let k = 0; k < 8; k++){ p.fillRect(3 + k, 5 + Math.floor(k*.6), 1, 1); p.fillRect(4 + k, 10 - Math.floor(k*.4), 1, 1); } p.fillStyle = OAK[2]; p.fillRect(10, 11, 2, 2); } });
     if (!cv) return; c.drawImage(cv, Math.round(sx) - 7, Math.round(sy) - z - 16); LIV_LOG.shield++; if (hacked) LIV_LOG.torn++; }}; }
 /* a string of pennants in the two colours between two points of the grounds, swaying a little */
-function buntingDraw(a, b, z, g, ph){ const mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2, cols = guildCols(g).slice(0, 2), CA = ramp(cols[0]), CB = ramp(cols[1]);
+function buntingDraw(a, b, z, g, ph, own){ const mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2, cols = own || guildCols(g).slice(0, 2), CA = ramp(cols[0]), CB = ramp(cols[1]);
   return {x: mx, y: my, dk: .6, draw: (c, sx, sy, now) => { if (!LIV.on) return; const P = p => [sx + ((p[0] - mx) - (p[1] - my))*16, sy + ((p[0] - mx) + (p[1] - my))*8 - z];
     const A0 = P(a), B0 = P(b), len = Math.hypot(B0[0] - A0[0], B0[1] - A0[1]), n = Math.max(4, Math.floor(len/6)), sag = Math.min(12, len*.1), at = t => [A0[0] + (B0[0] - A0[0])*t, A0[1] + (B0[1] - A0[1])*t + sag*4*t*(1 - t) + Math.sin(now*1.2 + ph)*t*(1 - t)*2];
     { const G0 = P0 => [P0[0], P0[1] + z]; c.strokeStyle = 'rgba(20,16,34,.16)'; c.lineWidth = 2; c.beginPath(); const a0 = G0(A0), b0 = G0(B0); c.moveTo(a0[0] + 3, a0[1] + 1); c.lineTo(b0[0] + 3, b0[1] + 1); c.stroke(); }      // its soft shadow on the ground below, away from the light
@@ -129,7 +130,7 @@ function buntingDraw(a, b, z, g, ph){ const mx = (a[0] + b[0])/2, my = (a[1] + b
       c.fillStyle = C[0]; c.fillRect(X - 2, Y, 2, 1); c.fillStyle = C[1]; c.fillRect(X, Y, 2, 1); c.fillRect(X - 1, Y + 1, 2, 1); c.fillStyle = C[2]; c.fillRect(X + 1, Y + 1, 1, 1); c.fillRect(X, Y + 2, 1, 1); c.fillStyle = C[3]; c.fillRect(X, Y + 3, 1, 1); }
     LIV_LOG.bunting++; }}; }
 /* a bunting pole: a slim painted staff from the ground to the height the strings hang at, a gilt knob, its contact shadow */
-function poleDraw(x, y, z, g){ const cols = guildCols(g).slice(0, 2), A = ramp(cols[0]), B = ramp(cols[1]);
+function poleDraw(x, y, z, g, own){ const cols = own || guildCols(g).slice(0, 2), A = ramp(cols[0]), B = ramp(cols[1]);
   return {x, y, dk: .5, draw: (c, sx, sy) => { if (!LIV.on) return; const X = Math.round(sx), Y = Math.round(sy) - 2;
     c.fillStyle = 'rgba(20,16,34,.3)'; c.fillRect(X - 1, Y, 6, 2); c.fillRect(X + 2, Y + 1, 5, 1);
     for (let k = 0; k < z + 2; k++){ const band = Math.floor(k/5) % 2 ? B : A; c.fillStyle = band[0]; c.fillRect(X - 1, Y - k, 1, 1); c.fillStyle = band[2]; c.fillRect(X, Y - k, 1, 1); }
@@ -142,6 +143,15 @@ export function quarterStage(hm, g){ if (!LIV.on || !hm || !hm.L || !g) return [
   if (feastDay(g) && !torn){ const C = R.court; if (C){ const k = [[C.x, C.y], [C.x + C.w, C.y], [C.x + C.w, C.y + C.h], [C.x, C.y + C.h]];
       for (let i = 0; i < 4; i++) out.push(poleDraw(k[i][0], k[i][1], 30, g), buntingDraw(k[i], k[(i + 1) % 4], 30, g, i)); }
     if (G) out.push(buntingDraw([G.x - 1.5, G.y + .9], [G.x + G.w + .5, G.y + .9], 34, g, 7)); }
+  else { const TC = themeCols(g), C = R.court; if (TC && C && (hm.L.stage || 0) >= 1){      // the themed season's bunting (iq-m5-353, sim/themes.js): across the court in its two colours, on two poles of its own
+      const a = [C.x, C.y + .2], b = [C.x + C.w, C.y + .2], c0 = [C.x, C.y + C.h - .2], c1 = [C.x + C.w, C.y + C.h - .2];
+      out.push(poleDraw(a[0], a[1], 28, g, TC), poleDraw(c1[0], c1[1], 28, g, TC), buntingDraw(a, c1, 28, g, 3, TC), poleDraw(b[0], b[1], 28, g, TC), poleDraw(c0[0], c0[1], 28, g, TC), buntingDraw(b, c0, 28, g, 5, TC)); LIV_LOG.season = (LIV_LOG.season || 0) + 1; } }
+  return out; }
+/* the themed season's bunting in a town (iq-m5-353): strung round its market square on four poles, in the season's own
+   two colours; while a season runs, whether or not the guild is known there (the town keeps the season, not the guild) */
+export function seasonTown(cm, g){ const TC = themeCols(g), M = cm && cm.L && cm.L.market; if (!TC || !M || !M.w) return [];
+  const k = [[M.x + .5, M.y + .5], [M.x + M.w - .5, M.y + .5], [M.x + M.w - .5, M.y + M.h - .5], [M.x + .5, M.y + M.h - .5]], out = [];
+  for (let i = 0; i < 4; i++){ const A = k[i], B = k[(i + 1) % 4]; out.push(poleDraw(A[0], A[1], 30, g, TC)); if (Math.hypot(A[0] - B[0], A[1] - B[1]) < 16) out.push(buntingDraw(A, B, 30, g, i, TC)); }
   return out; }
 
 /* ---------------------------------------------------------------- the hall's walls */

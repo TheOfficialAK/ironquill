@@ -9,6 +9,7 @@ import { DOWN, BRANN, isEmber, linedOf } from './phoenixdown.js';      // the ph
 import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk that knows it (iq-m5-144)
 import { loadout, fightSkills, passivesOf, skillOf, rankMul } from './skills.js';
 import { rng, hashSeed } from './rng.js';
+import { planPatrols, patrolStep, patrolAlerts, PATROL_TALK } from './patrol.js';
 import { generateFloor, T, GRAND } from './dungeon.js';
 import { findPath, passable, los, barred, nearWalk, lineClear, routeClear } from './path.js';
 import { gearTraits, addTraitStats, BASE_TUNE as BT, paceOf } from './bases.js';
@@ -614,6 +615,7 @@ function enterFloor(run, idx){
   }
   if (run.more) crowdFoes(run, d, idx, scale);      // more foes for the parties beside the Company (iq-m5-330b)
   if (run.graid) wingFloor(run, idx);
+  planPatrols(run, d, idx);      // some foes on their rounds (iq-m5-353, sim/patrol.js)
   run.heroes.forEach((h, i) => { const [sx, sy] = d.start; h.x = h.px = sx + (i % 2) - .5; h.y = h.py = sy + Math.floor(i / 2) - .5; h.leap = null; h.rush = null; h.leapZ = 0; h.spot = null; h.hoAt = null; h.dodge = null;      // (a leap begun on the floor above ends with it: a berserker struck down mid-leap flew on to the old floor's landing point into the new floor's rock and walked out through the walls, the policing's "nobody left behind" on main, iq-m5-225; struck down in the air she now comes down where she is)
     if (!passable(d, Math.floor(h.x), Math.floor(h.y))){ h.x = h.px = sx; h.y = h.py = sy; } h.path = null; h.act = null; });
   if (run.quest) questFloor(run, qApi(run));
@@ -2610,8 +2612,8 @@ function foeAct(run, f){
     if (f.seenAt == null){ const sr = partySees(seeR, run.scoutIn); for (const h of heroes){ const dd = dist(f, h); if (dd < sr && !(dd < seeR) && los(run.d, f.x, f.y, h.x, h.y)){ f.seenAt = run.t; f.seenBy = h.id; break; } } }      // the party sees a little further than it is seen (iq-m5-327)
     for (const h of heroes){ const dd = dist(f, h); if ((dd < seeR && los(run.d, f.x, f.y, h.x, h.y)) || (dd < NOTICE.hear && nearWalk(run.d, f.x, f.y, h.x, h.y, run.gateOpen, NOTICE.walk))){
       const caught = f.seenAt != null && run.t - f.seenAt >= OPEN.first;
-      f.aware = true; f.back = false; openBeat(run, f, caught); for (const o of run.foes) if (o.alive && o.room === f.room && f.room >= 0 && !o.aware){ o.aware = true; o.back = false; openBeat(run, o, caught); } break; } }
-    if (!f.aware){ if (f.vsO != null && run.meet) meetFoe(run, f, mApi(run)); else if (f.back) backToPost(run, f, k); return; }      // (a foe another party is fighting turns on them, sim/others.js)
+      f.aware = true; f.back = false; openBeat(run, f, caught); for (const o of run.foes){ const pa = patrolAlerts(f, o); if (o.alive && !o.aware && o !== f && (pa != null ? pa : o.room === f.room && f.room >= 0)){ o.aware = true; o.back = false; openBeat(run, o, caught); } } break; } }
+    if (!f.aware){ if (f.vsO != null && run.meet) meetFoe(run, f, mApi(run)); else if (f.back) backToPost(run, f, k); else if (f.patrol) patrolStep(run, f, k, (x, y, sp) => moveToward(run, f, x, y, sp, {near: .3}), DT); return; }      // (a foe another party is fighting turns on them, sim/others.js)
   }
   let tgt = (f.taunt > 0 && f.target && f.target.alive && !f.target.downed) ? f.target : null;
   f.guardAt = null;
@@ -3656,14 +3658,17 @@ function openFight(run, heroes, near){
   if (!again && !first) for (const h of heroes) if (!isTank(h)) h.readyT = run.t + heroBeat(h, {caught});      // (the tank is ready at once: it leads them in)
   if (again) return;
   const by = first ? heroes.find(h => near.some(f => f.seenBy === h.id)) || heroes[0] : leader(run);
+  const pat = near.some(f => f.patrol); if (pat) run.patrolMet = (run.patrolMet || 0) + 1;      // a patrol on its rounds met (iq-m5-353, sim/patrol.js)
+  if (first && pat){ logLine(run, `${by ? by.name : 'The party'} hears a patrol on its rounds and the party waits for it.`); openSay(run, by, 'patrolSeen', 'patrolReady'); return; }
+  if (pat && !caught){ logLine(run, 'A patrol on its rounds walks into the party.', 'warn'); openSay(run, by, 'patrolMet', 'patrolBraced'); return; }
   if (first){ logLine(run, `${by ? by.name : 'The party'} sees them first. The party is ready before they are.`); }
   else if (caught && near.some(f => f.openK === 'ambush')) logLine(run, 'They come out of nowhere. The party is caught unready.', 'warn');
   openSay(run, by, first ? 'openSeen' : caught ? 'openCaught' : null, first ? 'openReady' : caught ? 'openBraced' : null);
 }
 function openSay(run, h, kind, back){
   if (!kind || !h || !run.br || h.asleep || run.bubbles.some(b => b.id === h.id) || run.br() > .55) return;
-  const t = freshBark(run, OPEN_TALK[kind][voiceOf(h)] || OPEN_TALK[kind].stoic); if (!t) return; bubble(run, h, voiceLine(run, h, t), 1.6);
-  const f = friendOf(run, h); if (f && back && run.br() < .45){ const t2 = freshBark(run, OPEN_TALK[back][voiceOf(f)] || OPEN_TALK[back].stoic); if (t2) (run.mq || (run.mq = [])).push({t: run.t + 1, id: f.id, text: t2}); }
+  const B = OPEN_TALK[kind] || PATROL_TALK[kind], t = freshBark(run, B[voiceOf(h)] || B.stoic); if (!t) return; bubble(run, h, voiceLine(run, h, t), 1.6);
+  const f = friendOf(run, h); if (f && back && run.br() < .45){ const B2 = OPEN_TALK[back] || PATROL_TALK[back], t2 = freshBark(run, B2[voiceOf(f)] || B2.stoic); if (t2) (run.mq || (run.mq = [])).push({t: run.t + 1, id: f.id, text: t2}); }
 }
 function afterFight(run){
   run.fightEnd = run.t;      // (a fight begun again soon after: still ready, iq-m5-327)
