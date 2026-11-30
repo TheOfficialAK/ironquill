@@ -2300,6 +2300,12 @@ export function guildCamp(cols, snow){
 const RED = ['#5a2a22', '#7a3a2c', '#9a5038', '#c06a48', '#de9a72'].map(rgbOf), GLASS = ['#140e16', '#241a26', '#3a2c3c', '#5a4a5e'].map(rgbOf),
   ICEF = [[70, 104, 150], [110, 150, 196], [160, 200, 232], [226, 242, 252]], BARK = ['#3a2c22', '#5a4430', '#7a5e40', '#9c7c54'].map(rgbOf), GREYB = ['#3e3c3c', '#5c5a58', '#7c7a76', '#a09c96'].map(rgbOf);
 const spike = (h, v) => memo(`nsp${h}|${v}`, () => { const c = cv(5, h + 3), g = c.getContext('2d'); for (let k = 0; k < h; k++){ const w = k < h*.4 ? 2 : 1; g.fillStyle = '#3a3c4e'; g.fillRect(2, h + 1 - k, w, 1); g.fillStyle = '#8a9ac4'; g.fillRect(1, h + 1 - k, 1, 1); } g.fillStyle = '#e8f0ff'; g.fillRect(2, 1, 1, 1); outline(c, OUT); return S(c, 2, h + 2); });
+/* roots radiating from a middle: each a knee arching out of the ground, thick near the middle, tapering to its tip */
+const radRoots = (key, R, n, H, v, ramp) => relief(key, R, R*.85, H, (x, y) => { let best = 0;
+  for (let k = 0; k < n; k++){ const a = k/n*Math.PI*2 + hh(k, v)*.5, u = x*Math.cos(a) + y/.85*Math.sin(a), w = -x*Math.sin(a) + y/.85*Math.cos(a), t = u/R;
+    if (t < .15 || t > 1) continue; const wid = 2.2*(1 - t*.6); if (Math.abs(w) > wid) continue;
+    best = Math.max(best, H*Math.sin((t - .15)/.85*Math.PI)*(.6 + .4*(1 - t))*Math.sqrt(1 - (w/wid)**2)); }
+  return best; }, (x, y, z, lt) => toneOf(ramp, lt, x, y, .12));
 const plate = (h, v) => relief(`nplt${h}|${v}`, 2.6, 1.6, h, (x, y) => { if (Math.abs(x) > 2.4 || Math.abs(y) > 1.4) return 0; return h*(1 - Math.abs(x)/2.6)*(.8 + hh(v, Math.round(x))*.3) - (y > 0 ? y*2 : 0); }, (x, y, z, lt) => toneOf(RED.slice(1), lt, x, y, .1));
 Object.assign(SITE_ART, {
   crater({sz, tier, dread, calm, v}){ const R = Math.round(15*sz) + tier*2, E = R + 8;
@@ -2312,15 +2318,13 @@ Object.assign(SITE_ART, {
       for (let k = 0; k < 3 + tier; k++){ const a = hh(k + 9, v)*Math.PI*2, d = R*(.3 + hh(v, k + 9)*.4); put(spike(6 + k*2, v + k), Math.cos(a)*d, Math.sin(a)*d*.9, {z: 0}); }
       light(0, 0, 2, 10 + tier*2, '255,140,60', 'glow'); if (dread === 2) over((g, Q) => mist(g, Q, E, v, .12));
       meta.flag = [R*.8, -R*.5, 4]; }); },
-  rootdeep({sz, tier, dread, calm, v}){ const R = Math.round(13*sz) + tier, E = R + 9;
+  rootdeep({sz, tier, dread, calm, v}){ const R = Math.round(13*sz) + tier, E = R + 9, H0 = 5 + tier;
     return siteScene(E, ({put, ground, over, light, meta}) => {
-      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#2e3a22', .85); sprinkle(g, Q, 3, E - 1, 80, ['#3e5a2a', '#5a7a3a', '#26301c', '#6a5a3a'], v); ellipseQ(g, Q, 2, 2, 4 + tier, '#0c0806', .9); });
-      for (let k = 0; k < 5 + tier; k++){ const a = k/(5 + tier)*Math.PI*2 + hh(k, v), L = R*(.8 + hh(v, k)*.3), H0 = 3 + tier + Math.round(hh(k, v + 1)*3);
-        put(relief(`nroot${k}|${L | 0}|${H0}|${v}`, L, 2.2, H0, (x, y) => { const t = (x/L + 1)/2; if (t < 0 || t > 1 || Math.abs(y) > 2) return 0; return H0*Math.sin(t*Math.PI)*(1 - Math.abs(y)/2.2); }, (x, y, z, lt) => toneOf(BARK, lt, x, y, .12)),
-          Math.cos(a)*R*.5, Math.sin(a)*R*.5, {d: Math.sin(a)*R*.5 + Math.cos(a)*R*.5}); }
-      put(tree(2, 1, v + 4), -R - 2, -R*.4); put(tree(2, 1, v + 7), R*.2, -R - 2);
-      over((g, Q) => { for (let k = 0; k < 4 + tier*2; k++){ const [a, b] = Q((hh(k, v) - .5)*R*1.4, (hh(v, k) - .5)*R); g.fillStyle = k % 2 ? '#ffb040' : '#ffd878'; g.fillRect(Math.round(a), Math.round(b) - 3, 1, 2); } });      // amber weeping from the roots
-      light(2, 2, 2, 8 + tier*2, '255,170,60', 'glow'); meta.flag = [-R*.4, R*.3, 8]; }); },
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#2e3a22', .85); sprinkle(g, Q, 3, E - 1, 80, ['#3e5a2a', '#5a7a3a', '#26301c', '#6a5a3a'], v); ellipseQ(g, Q, 0, 2, 4 + tier, '#0c0806', .9); });
+      put(radRoots(`nroot${R}|${tier}|${v}`, R, 6 + tier, H0, v, BARK), 0, 0, {d: 0});      // great roots knee out of the ground all round the way down
+      put(tree(2, 1, v + 4), -2, -4, {d: -2}); put(tree(1, 2, v + 9), R*.7, -R*.6);      // the old tree itself, standing over the hole, and a younger one
+      over((g, Q) => { for (let k = 0; k < 4 + tier*2; k++){ const a = hh(k, v)*Math.PI*2, [x, y] = Q(Math.cos(a)*R*.55, Math.sin(a)*R*.5, H0*.8); g.fillStyle = k % 2 ? '#ffb040' : '#ffd878'; g.fillRect(Math.round(x), Math.round(y), 1, 2); } });      // amber weeping from the roots
+      light(0, 2, 2, 8 + tier*2, '255,170,60', 'glow'); meta.flag = [-R*.4, R*.3, 8]; }); },
   canopy({sz, tier, dread, calm, v}){ const R = Math.round(7*sz) + 1, H = 34 + tier*6, E = R + 14;
     return siteScene(E, ({put, ground, over, light, meta}) => {
       ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#22301c', .85); sprinkle(g, Q, R, E - 1, 90, ['#3e6a2c', '#55893a', '#2c4a22', '#79ad4e'], v); });
@@ -2389,8 +2393,9 @@ Object.assign(SITE_ART, {
   weald({sz, tier, dread, calm, v}){ const L = Math.round(14*sz) + tier, E = L + 7, hs = (n, lo, hi, s) => Array.from({length: n}, (_, i) => Math.round(lo + (hi - lo)*hh(i + s, v)));
     return siteScene(E, ({put, ground, over, light, meta}) => {
       ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#3a3a32', .85); sprinkle(g, Q, 2, E - 1, 90, ['#6a6a5e', '#4a4a40', '#8a8a7a', '#5a5a4a'], v); });
-      put(ruinWall(L, hs(L, 3, 9 + tier*2, 2), 'stone', 0, [], v), -L/2, -L/2); put(ruinWall(L - 2, hs(L - 2, 2, 8 + tier*2, 7), 'stone', 1, [], v + 1), -L/2, -L/2);
-      for (let k = 0; k < 4; k++) put(relief(`nwroot${k}|${v}`, L*.4, 1.6, 4, (x, y) => { const t = (x/(L*.4) + 1)/2; if (t < 0 || t > 1 || Math.abs(y) > 1.5) return 0; return 4*Math.sin(t*Math.PI); }, (x, y, z, lt) => toneOf(GREYB, lt, x, y, .12)), -L/2 + k*L*.3, -L/2 + 2, {d: -L + k});      // grey roots over the walls
+      put(ruinWall(L, hs(L, 4, 10 + tier*2, 2), 'stone', 0, [], v), -L/2, -L/2); put(ruinWall(L - 2, hs(L - 2, 3, 9 + tier*2, 7), 'stone', 1, [], v + 1), -L/2, -L/2);
+      put(portal(9 + tier, 10 + tier, 'stone', v), 0, L*.1, {d: 6, sh: false});      // the hall's door, still standing
+      put(radRoots(`nwroot${L}|${tier}|${v}`, L*.9, 7, 3 + tier, v + 2, GREYB), 0, 0, {d: 2});      // grey roots grown over it all
       put(deadTree(v), L*.6, -L*.3); put(deadTree(v + 3), -L*.7, L*.4); put(deadTree(v + 5), L*.2, L*.7);
       over((g, Q) => mist(g, Q, E, v, .16 + dread*.06)); meta.flag = [-L/2, -L/2, 12]; }); },
   fells({sz, tier, dread, calm, v}){ const R = Math.round(13*sz) + tier, H = 16 + tier*4, E = R + 7;
