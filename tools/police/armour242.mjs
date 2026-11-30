@@ -15,12 +15,12 @@ export async function data(){
   const need = (n, why) => { if (!META[n]) out.push(F('error', 'armour', `${why}: the sprite "${n}" is not in the atlas.`, ART)); };
   const CALL = Object.keys(IT.KIT);
   for (const cls of CALL){ const kd = IT.KIT[cls].armour;
-    for (const t of AT.POOL[kd]) for (const r of RARS){ need(`hb_${cls}_${t}_${r}`, `A ${cls} in ${t}`); need(`hb_${cls}_${t}_${r}_bk`, `A ${cls} in ${t} from behind`); }
-    for (const t of AT.HELMS[kd]) for (const r of RARS) for (const b of ['', '_3']){ const n = `hh_${cls}_${t}_${r}${b}`; need(n, `A ${cls}'s ${t}`); need(n + '_bk', `A ${cls}'s ${t} from behind`);
+    for (const t of [...AT.POOL[kd], ...(AT.NORTH_POOL[kd] || [])]) for (const r of RARS){ need(`hb_${cls}_${t}_${r}`, `A ${cls} in ${t}`); need(`hb_${cls}_${t}_${r}_bk`, `A ${cls} in ${t} from behind`); }
+    for (const t of [...AT.HELMS[kd], ...(AT.NORTH_HELMS[kd] || [])]) for (const r of RARS) for (const b of ['', '_3']){ const n = `hh_${cls}_${t}_${r}${b}`; need(n, `A ${cls}'s ${t}`); need(n + '_bk', `A ${cls}'s ${t} from behind`);
       if (META[n] && !['open', 'cap', 'coif', 'full'].includes(HERO_ART.cover[n])) out.push(F('error', 'armour', `The headgear "${n}" does not say how much of the head it covers.`, ART)); }
     for (const r of ['leg', 'anc']){ need(`hb_${cls}_u_mantle_${r}`, `The Mantle of Ash on a ${cls}`); need(`hh_${cls}_u_crown_${r}`, `The Crown of Ruin on a ${cls}`); }
     if (['knight', 'paladin', 'berserker', 'ranger', 'rogue'].includes(cls)) for (const r of RARS) for (const b of [2, 3]) need(`ha_${cls}_${r}_${b}_p`, `A ${cls}'s band ${b} pieces over a typed chest`); }
-  for (const kd of Object.keys(AT.POOL)) for (const t of AT.POOL[kd]) for (const r of RARS) for (const b of [1, 2, 3]){ need(`hgl_${t}_${r}_${b}`, `${t} gloves`); need(`hbt_${t}_${r}_${b}`, `${t} boots`); need(`hbt_${t}_${r}_${b}_bk`, `${t} boots from behind`); }
+  for (const kd of Object.keys(AT.POOL)) for (const t of [...AT.POOL[kd], ...(AT.NORTH_POOL[kd] || [])]) for (const r of RARS) for (const b of [1, 2, 3]){ need(`hgl_${t}_${r}_${b}`, `${t} gloves`); need(`hbt_${t}_${r}_${b}`, `${t} boots`); need(`hbt_${t}_${r}_${b}_bk`, `${t} boots from behind`); }
   // the type: in its pool, narrowed by its base, steady, kept and read alike, no die
   const r1 = R.rng(4242), r2 = R.rng(4242); let n = 0;
   for (let i = 0; i < 600; i++){ const slot = ['helm', 'chest', 'gloves', 'boots'][i % 4], a = IT.makeItem(r1, 20 + i % 60, 0, RARS[i % 5], {slot}), t = AT.typeOf(a);
@@ -33,7 +33,7 @@ export async function data(){
   if (n) out.push(F('error', 'armour', `Reading a piece's type changed the dice: ${n} pieces came out differently from the same seed.`, 'src/sim/items.js'));
   const seen = {}; for (let i = 0; i < 400; i++){ const t = AT.typeOf({slot: 'chest', kind: 'plate', name: 'Ashen Cuirass', power: 300 + i, affixes: []}); seen[t] = 1; }
   if (Object.keys(seen).length < 3) out.push(F('error', 'armour', 'Two rare cuirasses still look the same: the hash picks only ' + Object.keys(seen).join(', ') + '.', 'src/sim/armourtype.js'));
-  for (const k of ['armourType', ...[...AT.POOL.plate, ...AT.POOL.leather, ...AT.POOL.cloth].map(t => 'atype:' + t)]){ const tp = T.tipOf ? T.tipOf(k) : null; if (!tp || !tp.how) out.push(F('error', 'armour', `The tip "${k}" is missing or has no HOW.`, 'src/sim/armourtype.js')); }
+  for (const k of ['armourType', ...[...AT.POOL.plate, ...AT.POOL.leather, ...AT.POOL.cloth, ...Object.values(AT.NORTH_POOL).flat(), 'goggled'].map(t => 'atype:' + t)]){ const tp = T.tipOf ? T.tipOf(k) : null; if (!tp || !tp.how) out.push(F('error', 'armour', `The tip "${k}" is missing or has no HOW.`, 'src/sim/armourtype.js')); }
   out.push(F('note', 'armour', `armour types: ${Object.values(AT.POOL).flat().length} chest types, ${new Set(Object.values(AT.HELMS).flat()).size} helm types, every calling drawn front and back.`, ART));
   return out;
 }
