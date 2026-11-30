@@ -124,7 +124,7 @@ export function beastsDay(g){
   if (!liveBeasts(g).length && day >= B.next) spawn(g, day, r);
   if (B.list.length > 12) B.list = B.list.filter(b => !b.gone || day - b.gone.day < 60).slice(-12);
 }
-function pickTier(g, r){ const E = fixEnd(g); if (tierOpen(g, 'great') && !(E && E.bossSlain)) return 'great'; return tierOpen(g, 'elder') && r() < .65 ? 'elder' : 'lesser'; }
+function pickTier(g, r){ return /* the dragon no longer roams to be hunted: Ashgrave is met in the Ashfall War (sim/ashfall.js, W1 A) */ tierOpen(g, 'elder') && r() < .65 ? 'elder' : 'lesser'; }
 function spawn(g, day, r){
   const B = fixBeasts(g), E0 = fixEnd(g), dragonDue = tierOpen(g, 'great') && !(E0 && E0.bossSlain);
   if (!dragonDue && riseDue(B, day)) return phxRise(g, B, day, r);      // the phoenix's turn: it rises from its ash nest (iq-m5-337e)
@@ -493,8 +493,8 @@ export function beastFaults(g){ const out = [], B = g.realm && g.realm.beasts; i
 export const BEAST_TIPS = {
   greatBeast: {title: 'Great beasts', forWhat: 'The realm\'s greatest hunts: a kill brings a great trophy, a piece in the legendary band, a deed and the towns\' thanks.', what: 'A world boss that roams the realm map from rank D: it haunts a region for about two weeks, shutting roads and burning farms, then travels to the next. It roams until someone kills it.',
     how: 'Tap it on the realm map, or on GUILD, then HUNTS: SEND THE COMPANY, SEND THE SQUADS or OPEN A WAITING ROOM, wherever the Company is. Near the Company a card offers the hunt too.', page: 'beasts'},
-  beastTiers: {title: 'Lesser, elder and great', forWhat: 'Tells you what to expect: each tier is a harder, rarer hunt with a finer prize.', what: 'Lesser beasts roam from rank D (about Grade IV), elder beasts from rank B (about Grade VI) and the north too, and at rank S the great beast, the dragon, the end game\'s mark.',
-    how: 'Raise the guild\'s rank to meet the stronger tiers; level the Company and call squads for the elder beasts and the dragon.', page: 'beasts'},
+  beastTiers: {title: 'Lesser, elder and great', forWhat: 'Tells you what to expect: each tier is a harder, rarer hunt with a finer prize.', what: 'Lesser beasts roam from rank D (about Grade IV) and elder beasts from rank B (about Grade VI) and the north too. The great dragon, Ashgrave, never roams to be hunted: he comes in the Ashfall War, the end game\'s mark.',
+    how: 'Raise the guild\'s rank to meet the stronger tiers; level the Company and call squads for the elder beasts; Ashgrave is met in the Ashfall War.', page: 'beasts'},
   beastHunt: {title: 'The hunt', forWhat: 'How a beast is brought down: a real journey, then one great fight with whoever you called.', what: 'The Company travels to the village nearest the beast, the squads it called ride out from the hall to meet it there, and the fight is played on a battlefield of the beast\'s own country.',
     how: 'Answer the card with HUNT IT or HUNT WITH SQUADS. Watch it from the realm map or the Company\'s card while it plays. If the fight turns, the Company falls back; the beast heals and remembers.', page: 'beasts'},
   beastRivals: {title: 'Other guilds\' hunts', forWhat: 'Why to act while the first chance is yours: a beast left alone may fall to another guild.', what: 'Other guilds go after a beast only once it has roamed about two weeks, or after you let it go, and bring it down about one time in four. One that falls to a rival comes back later as another of its kind that has learned.',

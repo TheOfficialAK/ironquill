@@ -28,7 +28,7 @@ export async function gather({quick} = {}){
   for (const s of G.svc){ const was = G.was[s], now = CM.SVC_SIZE[s]; if (!was || !now) { out.push(F('error', 'gathering', `No size kept for "${s}" (GATHER.was or SVC).`, at)); continue; }
     if (area(now) < area(was)*1.6) out.push(F('error', 'gathering', `${s} is ${now.join('x')}, iq-m5-076 had ${was.join('x')}: not significantly bigger (a third more each way, about 1.7 times the floor).`, at, 'Peeking in and gathering places (3 Nov).')); }
   for (const [k, want] of [['markethall', [11, 8]]]){ const f = (WK.WORK_KINDS[k] || {}).foot; if (!f || area(f) < area(want)) out.push(F('error', 'gathering', `The ${k}'s plot is ${f ? f.join('x') : 'gone'}; it was made ${want.join('x')} as a gathering place.`, 'src/world/works.js WORK_KINDS')); }
-  const ids = W.PLACES.filter(p => !p.dyn).map(p => p.id).filter((id, i) => !quick || i % 3 === 0 || id === 'town' || id === 'highmoor');
+  const ids = [...new Set(W.PLACES.filter(p => !p.dyn && !p.moving).concat(W.NORTH_PLACES.filter(p => !p.moving)).map(p => p.id))]      /* (the north's lasting places whether or not a guild in this worker has opened them: the coordinator, 30 Nov) */.filter((id, i) => !quick || i % 3 === 0 || id === 'town' || id === 'highmoor');
   let n = 0, small = 0;
   for (const id of ids){ const L = CM.buildCity(id), P = L.place, placed = new Set(L.bld.map(b => b.svc));
     const miss = P.services.filter(s => !placed.has(s) && !FIXED.includes(s)); if (miss.length) out.push(F('error', 'gathering', `${P.name} has no ${miss.join(', ')} built: the place must grow round its gathering places, never drop a service.`, at));
@@ -84,7 +84,7 @@ export async function data(){
     for (const s of all) if (!s || /[{}«»]|undefined|null|NaN|\bthe The\b|\s\s|""/.test(s)){ bad++; ex = ex || s; } }
   if (bad) out.push(F('error', 'keeper', `The keepers' talk has ${bad} slips (${ex}).`, at));
   // every building heroes can visit has someone in charge, never a home; the town's own people go to the talk card
-  let none = 0, nb = 0, wrong = 0, made = 0; const ids = W.PLACES.filter(p => !p.dyn).map(p => p.id);
+  let none = 0, nb = 0, wrong = 0, made = 0; const ids = [...new Set(W.PLACES.filter(p => !p.dyn && !p.moving).concat(W.NORTH_PLACES.filter(p => !p.moving)).map(p => p.id))]      /* (the north's lasting places whether or not a guild in this worker has opened them: the coordinator, 30 Nov) */;
   for (const id of ids.filter((x, i) => i % 2 === 0 || x === 'town')){ const c = new CM.CityMap(id); for (const b of c.closed){ if (b.svc === 'home' && c.keepers.has(b)) wrong++; if (!CM.peekable(b) || b.chapter || b.guild) continue; nb++; const k = c.keepers.get(b); if (!k) none++; else if (!k.person) made++; } }
   if (none) out.push(F('error', 'keeper', `${none} of ${nb} buildings heroes can visit have nobody in charge to tap.`, 'src/view/citymap.js keepers'));
   if (wrong) out.push(F('error', 'keeper', `${wrong} homes have a keeper.`, 'src/view/citymap.js keepers'));

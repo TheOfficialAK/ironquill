@@ -603,7 +603,7 @@ export async function keep76b(){
   // the heroes choose where they lodge: a place with an inn and a tavern has rooms upstairs at both, and the founders lean
   // by temperament (Brynja to the tavern, Odrin and Wren to the inn); a tie by the seeded coin, the same each time
   try { const CM = await imp('src/view/citymap.js'), W = await imp('src/sim/world.js'), { PERSONA } = await imp('src/sim/people.js'); let both = 0;
-    for (const P of W.PLACES.filter(q => !q.dyn)){ const L = CM.buildCity(P.id), up = s => L.bld.filter(b => b.svc === s && b.pub && b.pub.stair);
+    for (const P of [...new Map(W.PLACES.filter(q => !q.dyn).concat(W.NORTH_PLACES).map(q => [q.id, q])).values()]){ const L = CM.buildCity(P.id), up = s => L.bld.filter(b => b.svc === s && b.pub && b.pub.stair);
       if (L.bld.some(b => b.svc === 'tavern') && L.bld.some(b => b.svc === 'inn')){ both++; if (!up('inn').length || !up('tavern').length) out.push(F('error', 'world', `${P.id}: an inn and a tavern, but ${up('inn').length ? 'the tavern' : 'the inn'} has no stair to rooms upstairs, so a hero cannot lodge there.`, 'view/citymap.js commonRoom')); } }
     const ch = n => CM.lodgeChoice({traits: PERSONA[n].traits, cls: ''}, n, 'town', 1);
     if (ch('Brynja') !== 'tavern' || ch('Odrin') !== 'inn' || ch('Wren') !== 'inn') out.push(F('error', 'world', `Lodging by temperament is off: Brynja ${ch('Brynja')}, Odrin ${ch('Odrin')}, Wren ${ch('Wren')}.`, 'view/citymap.js lodgeChoice'));

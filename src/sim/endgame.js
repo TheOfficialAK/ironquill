@@ -44,7 +44,7 @@ export const NEEDS = [
   ['rank', 'Raise the guild to rank S.'],
   ['ash', 'Clear the Crypt of Ash.'],
   ['top', 'Stand first among all the guilds by renown for a week running.'],
-  ['boss', 'Slay the great beast that walks the realm: the dragon comes once the guild is rank S.'],      /* (iq-m5-277, M6.2: built, sim/beasts.js; the dragon never falls to a rival) */
+  ['boss', 'Win the Ashfall War: Ashgrave the Old Flame, the great dragon, comes against Highmoor with his host once the guild is rank S and the Crypt of Ash is cleared.'],      /* (iq-m5-277, M6.2: built, sim/beasts.js; the dragon never falls to a rival) */
   ['extra', null]];
 export function fixEnd(g){
   const R = g.realm; if (!R) return null; const E = R.end || (R.end = {met: {}, top: 0});
