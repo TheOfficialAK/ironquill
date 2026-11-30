@@ -9,7 +9,8 @@
      shadow, the rampart, Orra's mercy and the passives' quiet marks), each gone with the one it is on and with the fight.
    Cosmetic only: particles come from the cast's own seed, never the run's random stream. */
 import { formTells, aegisDomes } from './formfx.js';
-import { drawFounderLasting } from './founderfx.js';      // the founders' moments (1 Dec)      // the higher forms' tells (iq-m5-319)
+import { drawFounderLasting } from './founderfx.js';
+import { drawEmLasting } from './emeritusfx.js';      // the founders' moments (1 Dec)      // the higher forms' tells (iq-m5-319)
 import { NUMS } from './floatnums.js';
 import { RARE, skillOf } from '../sim/skills.js';
 import { takeFlash, takeGlow } from './fxbudget.js';      // one budget of added light a frame (iq-m5-116)
@@ -245,7 +246,7 @@ export function drawLasting(g, run, S, now){
     if (h.sub){ g.save(); subMark(g, h, x, y, now); g.restore(); }
     if (h.formId){ g.save(); formTells(g, run, h, x, y, now, {glowAt, ghost, fight: !!run.inFight}); g.restore(); } }      // a higher form's tells (iq-m5-319, view/formfx.js)
   if (run.aegis && run.aegis.length) aegisDomes(g, run, S, now, glowAt);
-  drawFounderLasting(g, run, S, now);      // Mira, the War-Song, Last Light, Unbroken's sliver (view/founderfx.js)      // the Sunwarden's dome while it stands
+  drawFounderLasting(g, run, S, now); drawEmLasting(g, run, S, now);      // Old Lion's mane (view/emeritusfx.js)      // Mira, the War-Song, Last Light, Unbroken's sliver (view/founderfx.js)      // the Sunwarden's dome while it stands
   // the heroes' own ground (iq-m5-098): a hallowed one (Consecration, Hallowed Ground) mends friends and burns foes: a gold
   // rim, motes and chevrons rising (the friend's sign); a hostile one (Starfall, Caltrops, the Black Lotus, the Plague of Ash,
   // Trial by Fire) in its element, what it is made of falling or lying on it, its rim in steel with ticks turned in

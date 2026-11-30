@@ -196,6 +196,7 @@ export function settle(g, run){
   if (!run.result || g.applied === run.seed) return false;
   g.applied = run.seed;
   const R = run.result; FATES.clear();
+  if (run.heroes && run.heroes.some(h => h.emeritus)) run = Object.assign({}, run, {heroes: run.heroes.filter(h => !h.emeritus)});      /* Alastair is never on the books (sim/emeritus.js) */
   const AL = run.allies && run.allies.length ? run.heroes.filter(h => h.ally != null) : null; if (AL) run = Object.assign({}, run, {heroes: ours(run.heroes)});      /* the parties beside the Company keep none of the guild's: their gold went by heads as the contract ended (sim/parties.js, iq-m5-330b) */
   for (const it of [...(run.items || []), ...(run.haul || []).map(q => q.it)]) if (it && it.from && typeof it.from === 'object' && it.from.day == null){ it.from.day = dayNo(g); it.from.where = run.site || null; if (run.squadName) it.from.squad = run.squadName; }      /* a legendary's provenance, for its card (iq-m5-324a) */
   for (const h of run.heroes || []) if (g.heroes[h.name] && g.heroes[h.name].formNew) delete g.heroes[h.name].formNew;      // the first contract in the higher form has been fought (iq-m5-319)

@@ -66,6 +66,8 @@ export function beastDress(run, f, kind, o){
   const pp = K ? Math.min(PARTIES.most, Math.max(0, (o.parties || 1) - 1)) : 0;      /* (parties past the first) */
   const m1 = Math.min(1, more), m2 = Math.max(0, more - 1)*MANY.past;      /* (past eight each four more counts less, so a full field of sixteen still helps: iq-m5-330; up to eight as before) */
   f.maxHp = f.hp = Math.round(f.maxHp*hk*(1 + MT.hp*(m1 + m2))*(1 + PARTIES.hp*pp)); f.scale = (f.scale || 1)*dk*(1 + MT.dmg*(m1 + m2))*(1 + PARTIES.dmg*pp);
+  if (o.ret){ f.maxHp = f.hp = Math.round(f.maxHp*o.ret); }      // its retinue fights beside it: the beast itself a little the lesser, so the fight as a whole holds (AL-RET)
+  if (o.em > 1){ f.maxHp = f.hp = Math.round(f.maxHp*o.em); f.scale = (f.scale || 1)*(1 + (o.em - 1)*.5); }      // Alastair beside them: the beast or giant hardier for it (sim/emeritus.js)
   if (o.hpLeft != null && o.hpLeft < 1) f.hp = Math.max(1, Math.round(f.maxHp*o.hpLeft));      // (never: a beast heals between hunts; kept for a test)
   f.mvName = o.names || null;
   if (f.moves.includes('rebirth')){ f.pyreOK = true; f.reborn = false; }      // the phoenix's pyre, once a fight (iq-m5-337e)
@@ -137,7 +139,7 @@ export const beastOut = run => run.bt ? {kind: run.bt.kind, hpF: Math.round(run.
 /* the fight's ranking (the user, 14 Nov: "Damage, plus a healer's prize"): every hero who stood in it with the harm they did the
    beast and the healing they gave, by name, most first; read from the fight's own tallies (sim/run.js hurt, beastHeals) */
 export const RANK = {top: 5};
-export function rankOf(run){ const B = run.bt, D = B.dealt || {}, Hl = B.healed || {}, name = id => (run.heroes.find(h => h.id === +id) || {}).name;
+export function rankOf(run){ const B = run.bt, D = B.dealt || {}, Hl = B.healed || {}, name = id => { const h = run.heroes.find(q => q.id === +id); return h && !h.emeritus ? h.name : undefined; };      /* (the Master Emeritus is never ranked for a prize) */
   const dealt = Object.entries(D).map(([id, n]) => [name(id), Math.round(n)]).filter(([n, v]) => n && v > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   const healed = Object.entries(Hl).map(([id, n]) => [name(id), Math.round(n)]).filter(([n, v]) => n && v > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   const all = dealt.reduce((s, x) => s + x[1], 0);

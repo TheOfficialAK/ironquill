@@ -66,7 +66,8 @@ import { armDeal, armTake, armKill, armStep, armSnap, armCast, armTrap, armMolte
 import { PT, ours, crowdOf, allyWeight, moreOf, allyCut, tagColOf, wingAt, wingLead } from './parties.js';      /* parties together in one dungeon (iq-m5-330b) */
 import { formStats, formAny, FORM_RAID, formChronicle } from './pathforms.js';
 import { packFor, noteUse, BREAD, ROPE_ANTI } from './itemuse.js';      /* items made to matter: the packs by the dungeon's length, each use kept and seen (iq-m5-333) */
-import { fmTick, fmSave, fmDealt, fmCrit, fmDowned, fmRead, FM_SAY, FM_ANSWER } from './founders.js';      // the founders' moments (1 Dec)
+import { EMB, EM_SKILLS, EM_TALK, emGear } from './emeritus.js';      // Alastair in battle (1 Dec)
+import { fmTick, fmSave, fmDealt, fmCrit, fmDowned, fmRead, FM_SAY, FM_ANSWER, fmFoeX, FM_FOE } from './founders.js';      // the founders' moments (1 Dec)
 import { OPEN, openKind, foeBeat, heroBeat, partySees, OPEN_TALK } from './opening.js';      // fights start as fights do: a beat to spot, ready and close (iq-m5-327)      // the path's higher form at level 40 (iq-m5-319)
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
@@ -251,7 +252,7 @@ function buildHero(run, opts, p, gr){
     if (p.traits) h.traits = p.traits; if (p.scars) h.scars = p.scars.slice(); if (p.drilled) h.drilled = p.drilled; if (p.scarCare) h.scarCare = Object.assign({}, p.scarCare); if (p.granted) h.granted = p.granted;      // (a granted wish: their mood rests higher, sim/wishes.js)
     // the hero's four skills (sim/skills.js), each with its own cooldown, first uses staggered a little
     h.skills = run.useSkills ? fightSkills(Object.assign({}, p, {cls: p.cls, lv: h.lv})).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5})) : [];
-    h.buffs = []; h.dots = [];
+    h.buffs = []; h.dots = []; if (p.emeritus) emDress(run, h, p);      // Alastair, the Master Emeritus (sim/emeritus.js)
     const gh = opts.guild && opts.guild.heroes && opts.guild.heroes[p.name];
     h.mood = gh && gh.mood != null ? gh.mood : restingMood(h);
     if (gh && gh.settling > 0) h.settling = true;      // a newcomer to the Company, settling in (sim/people.js SETTLE)
@@ -309,6 +310,7 @@ export function newRun(opts){
     {name: 'Brann', cls: 'paladin'}, {name: 'Wren', cls: 'ranger'}, {name: 'Odrin', cls: 'mage'}, {name: 'Brynja', cls: 'berserker'}].map(p => Object.assign(p, {lv: run.level}));      // the founders' callings since round 11
   const gr = rng(hashSeed(seed, 'kit'));
   party.forEach((p, i) => { run.heroes.push(buildHero(run, opts, p, gr)); });
+  if (opts.em) run.heroes.push(buildHero(run, opts, opts.em, gr));      // Alastair beside the Company on a guild raid (sim/emeritus.js)
   // the parties beside the Company (iq-m5-330b, sim/parties.js): a joint run's or a guild raid's, real heroes on the same floors
   if (opts.allies && opts.allies.length){ const ar = rng(hashSeed(seed, 'allies')), used = new Set(run.heroes.map(h => h.name));
     for (const A of opts.allies.slice(0, PT.most)) (A.heroes || []).forEach((p, i) => { let nm = p.name; while (used.has(nm)) nm += '\u2019'; used.add(nm);
@@ -373,6 +375,7 @@ function refresh(run, h){
   h.fitW = SLOTS.map(sl => h.gear && h.gear[sl] && h.gear[sl].fit && h.gear[sl].fit.k).filter(Boolean);      // fitted against a dungeon weather (sim/wayfare.js FIT, iq-m5-189): never a stat
   h.lvF = levelFactor(h.lv || run.level, run.level);
   h.mult = m; h.maxHp = Math.round(CLASSES[h.cls].hp * (.55 + .45*m) * (1 + st.hp) * (hasTrait(h, 'strong') ? 1.05 : 1) * h.lvF); h.hp = Math.round(h.maxHp * frac); h.power = Math.round(gearScore(h));
+  if (h.emK){ h.mult *= h.emK.dmg; h.maxHp = Math.max(1, Math.round(h.maxHp*h.emK.hp)); h.hp = Math.round(h.maxHp * frac); }      // the old master's own strength (sim/emeritus.js)
   if (h.wardK){ h.mult *= h.wardK; h.maxHp = Math.max(1, Math.round(h.maxHp*h.wardK)); h.hp = Math.round(h.maxHp * frac); }      // the Steward's party: no heroes, their strength by the hall (iq-m5-218)
 }
 const has = (h, u) => !!(h && h.uq && h.uq.has(u));
@@ -748,7 +751,8 @@ function spawnFoe(run, kind, x, y, room, o){
     if (o.boss && run.remember){ hp *= 1 + .06*run.remember; sc *= 1 + .04*run.remember; }      // it saw them off before, and is ready for them
   }
   if (run.useSkills){ const t = Math.max(0, Math.min(1, (SKILL_TUNE.fadeLv - (run.level || 1)) / 45)); hp *= 1 + SKILL_TUNE.foeHp*t; sc *= 1 + SKILL_TUNE.foeDmg*t; }
-  if (run.useSkills){ const x = slotX(run); if (x > 0){ hp *= 1 + SLOT_FOE.hp*x; sc *= 1 + SLOT_FOE.dmg*x; } }      // skill slots (iq-m5-331): a fifth from level 40 and a sixth from 80 carried, the foes a touch tougher to match
+  if (run.useSkills){ const x = slotX(run); if (x > 0){ hp *= 1 + SLOT_FOE.hp*x; sc *= 1 + SLOT_FOE.dmg*x; } }
+  if (k.kit){ const x = fmFoeX(run); if (x > 0){ hp *= 1 + FM_FOE.hp*x; sc *= 1 + FM_FOE.dmg*x; } }      // the founders' moments matched: masters and lieutenants a touch tougher (sim/founders.js)      // skill slots (iq-m5-331): a fifth from level 40 and a sixth from 80 carried, the foes a touch tougher to match
   if (run.tale && !k.kit && !o.boss){ const tf = taleFoe(run.tale); if (tf){ hp *= tf.hp; sc *= tf.dmg; } }      // a rumour of the garrison, true or not (sim/tales.js, iq-m5-188): its floors' foes, never its master
   if (run.pk !== 1){ const bs = k.kit || o.boss; hp *= bs ? run.pkB : run.pkH; sc *= bs ? run.pkBD : run.pkD; if (run.moreK && !bs && !o.lt){ hp *= run.moreK; sc *= run.moreK; } }      /* (part of the parties' growth is in heads: each of the floor's foes its share, iq-m5-330b) */      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
   if (run.where && run.where.north && !run.scene && !run.raid && !k.kit && !o.boss && !o.lt){ const nk = NORTH.foeK(NORTH.more[Math.min(10, Math.max(4, run.grade || 4))] || 1); hp *= nk; sc *= Math.sqrt(nk); }      /* (the north's halls hold more foes, each lighter, sim/dungeon.js NORTH, M6.8) */
@@ -1839,6 +1843,7 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.team === 0 && tgt.buffs) amount *= 1 - Math.min(.5, buffV(run, tgt, 'dr'));
   if ((!raw || kind === 'mech') && tgt.team === 0){ const pal = auraOn(run, tgt); if (pal) amount *= 1 - pal; if (tgt.rage) amount *= 1 - tgt.rage*CLASS_TUNE.rage.dr; }      // (the aura and rage soften a great foe's blows of power too)      // a paladin's aura near them; a berserker's rage dulls the pain
   if (!raw && hero && hero.rage) amount *= 1 + hero.rage*CLASS_TUNE.rage.per + (hero.hp < hero.maxHp*.5 ? CLASS_TUNE.rage.low : 0);      // a berserker's rage
+  if (run.emOn && !raw) amount *= emHurt(run, src, tgt, amount, kind);      // Old Lion's falter, Blademaster's parry and sweep (sim/emeritus.js)
   if (tgt.team === 1 && tgt.k) tgt.lastHit = run.t;
   if (tgt.team === 1 && hero) tgt.lastBy = hero.name;      // whose hand (a family's bane, sim/stress.js)
   if (run.stressOn && !raw && hero) amount *= stressDmg(run, hero, tgt);      // shaken, fierce, a fear's place, a family's bane
@@ -2049,6 +2054,7 @@ function leapFly(run, h){
   h.x = J.x0 + (J.x1 - J.x0)*q; h.y = J.y0 + (J.y1 - J.y0)*q; h.px = h.x; h.py = h.y; h.leapZ = Math.sin(q*Math.PI);      // (leapZ: the height, for the view)
   if (q < 1) return true;
   h.leap = null; h.leapZ = 0; const tgt = run.foes.find(f => f.id === J.tgt), dm = roll(run, CLASSES[h.cls].dmg) * h.mult;
+  if (J.sid === 'em_sky') return skyfallLand(run, h, tgt, dm);      // Alastair's Skyfall comes down
   const LR = J.r || L.r*(J.k > 1 ? 1.3 : 1), LS = J.stun || L.stun;      /* (Heavenfall's wider ring and longer stun, iq-m5-319) */
   run.events.push({type: 'land', id: h.id, x: h.x, y: h.y, r: LR, sid: J.sid || null});
   if (tgt && tgt.alive) hurt(run, h, tgt, dm*L.k*J.k, 'melee');
@@ -2427,6 +2433,7 @@ const UTILK = new Set(['buff', 'mark', 'stun', 'leap', 'shatter', 'avenge', 'tau
 /* skills that do not take the place of the hero's next swing */
 const FREEK = new Set(['buff', 'ward', 'mark', 'wardall', 'leap', 'hot', 'last', 'form', 'avenge', 'tauntall', 'rampart', 'vanish', 'evade', 'mercy', 'choir', 'martyr', 'intercept', 'miracle', 'frenzy', 'deathless', 'leapin', 'fiendfury', 'pact']);
 function castOne(run, h, q, X){
+  if (q.em) return emCast(run, h, q, X);      // Alastair's own three (sim/emeritus.js)
   const {c, T, blow, heal, kindOf, reach, near, hurtAllies, allies, tgt} = X;
   const P = q.power*q.rm*(HEALK.has(q.kind) ? T.heal : UTILK.has(q.kind) ? 1 : T.dmg), inReach = tgt && tgt.kind !== 'cage' && dist(h, tgt) <= reach && los(run.d, h.x, h.y, tgt.x, tgt.y);
   let used = false;
@@ -2580,6 +2587,61 @@ function saveFall(run, tgt, dmg, src){
 /* the founders' moments' api (sim/founders.js) and their words, said on the cosmetic stream */
 function fApi(run){ return {log: (t, k) => logLine(run, t, k), the: n => the(String(n)), los: (a, b) => los(run.d, a.x, a.y, b.x, b.y), say: (h, m) => fmSay(run, h, m),
   open: (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)}; }
+/* ------------------------------------------------------------------ Alastair in battle (sim/emeritus.js) */
+function emDress(run, h, p){
+  h.emeritus = true; h.emK = EMB.k; h.gear = emGear(h.lv, p.kitSeed); h.traits = p.traits || ['brave', 'loyal'];
+  h.skills = EM_SKILLS.map(([id, name, kind, cd, power, desc], j) => ({id, name, kind, cd, power, desc, rank: 1, rm: 1, cdT: 3 + j*2.5, em: true}));
+  run.emOn = true; run.counsel = true; }      /* (Battle Counsel: the fight's plan a little better, sim/tactics.js COUNSEL) */
+/* his presence every half second (Old Lion): friends within reach strike a little harder; his words to Brann */
+function emTick(run){ const E = run.heroes.find(h => h.emeritus && h.alive && !h.downed); if (!E) return; const L = EMB.lion;
+  if (run.tick % 10 === 0) for (const a of run.heroes){ if (a === E || !a.alive || a.downed || a.team !== 0 || dist(a, E) > L.r) continue; const B = a.buffs || (a.buffs = []), b = B.find(z => z.sid === 'em_lion');
+    if (b) b.until = run.t + .65; else B.push({k: 'dmg', v: L.dmg, until: run.t + .65, sid: 'em_lion'}); }
+  const fight = run.inFight || run.raid || run.scene, Bn = run.heroes.find(h => h.name === BRANN && h.alive && !h.downed && h.ally == null);
+  if (fight && !run.emSaid0 && run.foes.some(f => f.alive && f.aware !== false && dist(f, E) < 10)){ run.emSaid0 = true; emSay(run, E, Bn, 'start'); }
+  if (Bn && !run.emSaidHurt && Bn.hp < Bn.maxHp*.3){ run.emSaidHurt = true; emSay(run, E, Bn, 'hurt'); } }
+function emSay(run, E, Bn, k){ const L = EM_TALK[k]; if (!L || !run.br || run.bubbles.some(b => b.id === E.id)) return; const [a, b] = L[Math.floor(run.br()*L.length)]; bubble(run, E, a, 2.2);
+  if (Bn && b) (run.mq || (run.mq = [])).push({t: run.t + 1.2, id: Bn.id, text: b}); }
+/* on a blow: a foe facing him falters (Old Lion); a blow at a friend beside him he turns aside, one in about six (Blademaster's
+   parry, by a count: no dice of its own); his own blow sweeps the others before him (Blademaster) */
+function emHurt(run, src, tgt, amount, kind){ const E = run.heroes.find(h => h.emeritus && h.alive && !h.downed); if (!E) return 1; let k = 1;
+  if (src && src.team === 1 && dist(src, E) < 2) k *= 1 - EMB.lion.falter;
+  if (src && src.team === 1 && tgt.team === 0 && tgt !== E && kind === 'melee' && dist(tgt, E) <= EMB.blade.parryR){ run.emParry = (run.emParry || 0) + 1; if (run.emParry % Math.round(1/EMB.blade.parry) === 0){ k *= EMB.blade.parryK; E.anim.atk = .25; run.events.push({type: 'emparry', id: E.id, to: tgt.id, x: tgt.x, y: tgt.y}); } }
+  if (src === E && tgt.team === 1 && kind === 'melee' && !run.emSweep){ run.emSweep = true; const ang = Math.atan2(tgt.y - E.y, tgt.x - E.x);
+    for (const f of run.foes){ if (f === tgt || !f.alive || f.kind === 'cage' || dist(f, E) > EMB.blade.arc) continue; let a = Math.atan2(f.y - E.y, f.x - E.x) - ang; while (a > Math.PI) a -= 2*Math.PI; while (a < -Math.PI) a += 2*Math.PI; if (Math.abs(a) <= 1.1) hurt(run, E, f, amount*EMB.blade.sweep/(E.lvF || 1), 'melee'); }
+    run.emSweep = false; run.events.push({type: 'emsweep', id: E.id, x: E.x, y: E.y, a: ang}); }
+  return k; }
+/* Sundering Wake, Dawn's Recall and Skyfall */
+function emCast(run, h, q, X){
+  const near = (X.near || []).filter(f => f.alive && f.kind !== 'cage'), A = EMB;
+  if (q.kind === 'em_wake'){ const tgt = X.tgt && X.tgt.alive && X.tgt.kind !== 'cage' ? X.tgt : near.slice().sort((a, b) => dist(h, a) - dist(h, b))[0]; if (!tgt || dist(h, tgt) > A.wake.len) return false;
+    const ang = Math.atan2(tgt.y - h.y, tgt.x - h.x), inV = f => { const d = dist(h, f); if (d > A.wake.len) return false; if (d < .9) return true; let a = Math.atan2(f.y - h.y, f.x - h.x) - ang; while (a > Math.PI) a -= 2*Math.PI; while (a < -Math.PI) a += 2*Math.PI; return Math.abs(a) <= A.wake.half && los(run.d, h.x, h.y, f.x, f.y); };
+    const hit = near.filter(inV); if (hit.length < 2 && !hit.some(f => f.kit || f.boss || f.lt || f.beast)) return false;
+    const dm = X.blow()*q.power*q.rm; for (const f of hit){ hurt(run, h, f, dm, 'melee'); if (f.alive) f.stunT = Math.max(f.stunT || 0, run.t + ((f.kit || f.boss || f.beast) ? A.wake.stun*.3 : A.wake.stun)); }
+    run.events.push({type: 'emwake', id: h.id, x: h.x, y: h.y, a: ang, len: A.wake.len, half: A.wake.half}); h.anim.atk = .4;
+    if (!run.emLog || !run.emLog.wake){ (run.emLog || (run.emLog = {})).wake = 1; logLine(run, `${h.name} drives ${(h.gear.weapon || {}).name || 'his blade'} into the ground: the earth tears open before him.`, 'gold'); }
+    return true; }
+  if (q.kind === 'em_rise'){ if (h.emRose) return false;
+    const fallen = run.heroes.filter(a => a !== h && a.team === 0 && a.downed && !a.dead && !a.grave && !a.warden && dist(h, a) < A.rise.r), up = standing(run).length;
+    if (!(fallen.length >= 2 || (fallen.length && up <= Math.ceil(run.heroes.length/2)))) return false;
+    for (const d of fallen){ d.downed = false; d.hp = Math.max(1, Math.round(d.maxHp*A.rise.hp)); run.events.push({type: 'heal', x: d.x, y: d.y, n: d.hp, id: d.id, src: h.id}); }
+    h.emRose = true; run.events.push({type: 'emrise', id: h.id, x: h.x, y: h.y, r: A.rise.r, ids: fallen.map(d => d.id)}); emSay(run, h, run.heroes.find(z => z.name === BRANN && z.alive && !z.downed && z.ally == null), 'rise');
+    logLine(run, `${h.name} raises his blade to the sky: light falls on the fallen and ${fallen.length > 1 ? fallen.map(d => d.name).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' rise' : fallen[0].name + ' rises'}!`, 'gold'); return true; }
+  if (q.kind === 'em_sky'){ if (h.leap || h.caged || (run.scene && run.scene.duel)) return false;
+    const pool = near.filter(f => f.aware !== false && dist(h, f) >= A.sky.min && dist(h, f) <= A.sky.max && los(run.d, h.x, h.y, f.x, f.y)).sort((a, b) => b.maxHp - a.maxHp || a.id - b.id), tgt = pool[0];
+    if (!tgt) return false; const d0 = dist(h, tgt), b0 = Math.max(.9, bodyR(h) + bodyR(tgt) + .1); let x1 = null, y1 = null;
+    for (const back of [b0, b0 + .4, b0 + .8]){ for (const tw of [0, .5, -.5, 1, -1, 1.6, -1.6]){ const ca = Math.cos(tw), sa = Math.sin(tw), vx = (h.x - tgt.x)/d0, vy = (h.y - tgt.y)/d0, x = tgt.x + (vx*ca - vy*sa)*back, y = tgt.y + (vx*sa + vy*ca)*back;
+      if (passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y) && lineClear(run.d, h.x, h.y, x, y, run.gateOpen) && walkTo(run, h, x, y)){ x1 = x; y1 = y; break; } } if (x1 != null) break; }
+    if (x1 == null) return false; const dur = Math.max(A.sky.dur, Math.hypot(x1 - h.x, y1 - h.y)/DASH.leap);
+    h.leap = {x0: h.x, y0: h.y, x1, y1, t: 0, dur, tgt: tgt.id, k: 1, sid: 'em_sky'}; h.path = null; h.facing = (tgt.x - h.x - (tgt.y - h.y)) > 0 ? 1 : -1; h.anim.atk = .3;
+    run.events.push({type: 'leap', id: h.id, x0: h.x, y0: h.y, x1, y1, dur, sid: 'em_sky'}); return true; }
+  return false; }
+/* Skyfall lands: the strongest foe struck hard, those round the impact staggered (a great foe a moment), the ground cracked */
+function skyfallLand(run, h, tgt, dm){ const S = EMB.sky;
+  run.events.push({type: 'land', id: h.id, x: h.x, y: h.y, r: S.r, sid: 'em_sky'}); run.events.push({type: 'emcrack', id: h.id, x: h.x, y: h.y, r: S.r});
+  if (tgt && tgt.alive){ hurt(run, h, tgt, dm*S.k, 'melee'); if (tgt.alive) tgt.stunT = Math.max(tgt.stunT || 0, run.t + ((tgt.kit || tgt.boss || tgt.beast) ? .5 : S.stun)); }
+  for (const f of run.foes) if (f.alive && f !== tgt && f.kind !== 'cage' && dist(f, h) < S.r){ hurt(run, h, f, dm*S.splash, 'melee'); if (f.alive) f.stunT = Math.max(f.stunT || 0, run.t + ((f.kit || f.boss || f.beast) ? .5 : S.stun)); }
+  if (!run.emLog || !run.emLog.sky){ (run.emLog || (run.emLog = {})).sky = 1; logLine(run, `${h.name} comes down out of the sky on ${tgt ? the(String(tgt.name)) : 'them'}: the ground cracks and glows where he lands.`, 'gold'); emSay(run, h, run.heroes.find(z => z.name === BRANN && z.alive && !z.downed && z.ally == null), 'sky'); }
+  return true; }
 function fmSay(run, h, m){ const L = FM_SAY[m]; if (!L || !run.br || h.asleep || run.bubbles.some(b => b.id === h.id)) return; const t = freshBark(run, L); if (!t) return; bubble(run, h, voiceLine(run, h, t), 1.6);
   const A = FM_ANSWER[m], f = A && friendOf(run, h); if (f && run.br() < .5){ const t2 = freshBark(run, A[voiceOf(f)] || A.stoic); if (t2) (run.mq || (run.mq = [])).push({t: run.t + 1, id: f.id, text: t2}); } }
 /* the lasting rare effects, a tick at a time: forms, zones, spirit beasts, ice tombs, falling stars */
@@ -3348,7 +3410,7 @@ function speak(run){
 /* ------------------------------------------------------------------ the tick */
 export function step(run){ if (run.where && run.where.unique) uniqueTick(run, uqApi(run));      // the north's one-of-a-kind dungeons (sim/northunique.js, M6.11c)
   if (auroraDawn(run)){ run.state = 'lost'; run.endT = 3; logLine(run, 'Dawn reaches the vault: the light goes out of the walls, and the party is standing in the snow with what it carries.', 'warn'); }      // the Aurora Vault's dawn (sim/northspecial.js, M6.11b)
-  stepCore(run); rallyTick(run, DT); progressTick(run, gApi(run)); if (WD.on) watchTick(run); }
+  stepCore(run); rallyTick(run, DT); if (run.emOn) emTick(run); progressTick(run, gApi(run)); if (WD.on) watchTick(run); }
 /* what the north's uniques may do (sim/northunique.js) */
 const UQA = new WeakMap();
 function uqApi(run){ let A = UQA.get(run); if (A) return A;
@@ -3849,6 +3911,7 @@ export function newRaid(o){
       gear: kitFor({guild: {heroes: {[p.name]: {gear: p.gear}}}}, p, gr, p.lv || run.level), acumen: p.acumen || .6, baseAcumen: p.acumen || .6,
       bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null, post: p.post, room: p.room, ambush: true, fol: {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0}};
     if (o.look && o.look.house) houseKit(h, o.look.house);      // another guild's people in its house kit and cloak (iq-m5-276; look only)
+    h.buffs = h.buffs || []; h.dots = h.dots || []; if (p.emeritus) emDress(run, h, p);      // Alastair at the gate (sim/emeritus.js)
     h.mood = p.mood != null ? p.mood : restingMood(h); refresh(run, h); h.hp = h.maxHp;
     const [x, y] = p.post === 'guard' ? (P.posts.length ? P.posts[post++ % P.posts.length].map(v => v + .5) : spotIn('chamber', i)) : spotIn(p.room || 'great', i);
     h.x = h.px = x; h.y = h.py = y; h.home = [x, y]; h.resp = null;
@@ -3869,10 +3932,10 @@ export function newRaid(o){
   // the raiders, in a file up the road
   const [ex, ey] = P.entry;
   (o.raiders || []).forEach((q, i) => {
-    const kind = RAIDER[q.cls] || 'r_knight', k = FOES[kind], sc = levelFactor(q.lv, run.level) * (o.tune || 1) * (q.k || 1) * (!q.k && !(o.rival && o.rival.cult) && formAny(q, q.name || i) ? FORM_RAID : 1);      /* (a raider past 40 in their path's higher form, iq-m5-319; our warband's own by their gear, q.k) */      // (q.k: our warband's heroes by their gear, iq-m5-276)
+    const kind = RAIDER[q.cls] || 'r_knight', k = FOES[kind], sc = levelFactor(q.lv, run.level) * (o.tune || 1) * (q.k || 1) * (q.ltK || 1) * (!q.k && !(o.rival && o.rival.cult) && formAny(q, q.name || i) ? FORM_RAID : 1);      /* (a raider past 40 in their path's higher form, iq-m5-319; our warband's own by their gear, q.k) */      // (q.k: our warband's heroes by their gear, iq-m5-276)
     const f = {id: run.nextId++, team: 1, kind, name: q.name || k.name, sprite: null, cls: q.cls, gear: q.gear || starterKit(rng(hashSeed(seed, 'raider', i)), q.cls, q.lv), lv: q.lv, ours: !!q.ours, sell: !!q.sell, raidKit: true,
       x: ex + .5 + (i % 2), y: ey + .5 - Math.floor(i / 2)*.9, px: 0, py: 0, room: -1, hp: Math.round(k.hp*sc), maxHp: Math.round(k.hp*sc), scale: sc, cd: r.range(0, 1), cd2: 2,
-      alive: true, aware: true, facing: -1, boss: false, elite: true, lt: false, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0,
+      alive: true, aware: true, facing: -1, boss: false, elite: true, lt: !!q.lt, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0,
       phase: 'in', loot: 0, carry: false, maze: null, banner: o.rival && o.rival.cols, doorHp: q.k ? Math.round(k.hp*levelFactor(q.lv, run.level)*(o.tune || 1)) : 0};
     if (o.rival && o.rival.cult){ f.layers = layersFor({fam: 'cultist', look: i % 2 ? 'red' : 'black', role: {knight: 'brute', ranger: 'archer', mage: 'caster', cleric: 'healer', paladin: 'brute', berserker: 'brute', rogue: 'archer', warlock: 'caster', bard: 'healer'}[q.cls] || 'brute', el: 'fire', head: i % 2}); f.tint = ELEMENT.fire.tint; }   // zealots, not adventurers
     f.px = f.x; f.py = f.y; run.foes.push(f);
@@ -4003,7 +4066,7 @@ function raiderFight(run, f, tgt, k){
     if (k.proj) shoot(run, f, tgt, k.proj, dmg); else { f.anim.atk = .3; hurt(run, f, tgt, dmg, 'melee'); } }
 }
 export function raidStep(run){
-  run.tick++; run.t += DT; run.events.length = 0;
+  run.tick++; run.t += DT; run.events.length = 0; if (run.emOn) emTick(run);
   for (const e of [...run.heroes, ...run.foes]){ e.px = e.x; e.py = e.y; for (const a in e.anim) if (a !== 'walk' && a !== 'work') e.anim[a] = Math.max(0, e.anim[a] - DT); e.pathT -= DT; }
   for (const b of run.bubbles) b.t -= DT; run.bubbles = run.bubbles.filter(b => b.t > 0);
   const R = run.raid, d = run.d; if (R.done) return;
@@ -4137,6 +4200,17 @@ const SCENE_FOE = {
   bogwyrm: {mon: {fam: 'beast', look: 'centipede', role: 'summoner', el: 'poison'}, hp: 12, dmg: 4, name: 'The bog wyrm', big: 1.7},
   emberking: {mon: {fam: 'beast', look: 'beetle', role: 'caster', el: 'fire'}, hp: 12, dmg: 4, name: 'The ember king', big: 1.6},
   snowwolf: {mon: {fam: 'beast', look: 'wolf', role: 'brute', el: 'frost'}, hp: 13, dmg: 4.2, name: 'The snow wolf', big: 1.5, tint: '#dfeaff'},
+  // what runs with a great beast (AL-RET, sim/beastdata.js RETINUE): the Mirecoil's brood, a frost elk bull of the
+  // Rimehorn's herd, the gryphon's fledged young and the dragon's drakes in their parents' own art and smaller, the
+  // Wealdfather's harts, the phoenix's Emberlings
+  rt_brood: {mon: {fam: 'beast', look: 'centipede', role: 'skirmisher', el: 'poison'}, hp: 4.5, dmg: 1.6, name: 'Mirecoil brood', tint: '#9ccf6a'},
+  rt_elder: {mon: {fam: 'beast', look: 'centipede', role: 'brute', el: 'poison'}, hp: 12, dmg: 4, name: 'The elder coil', big: 1.5, tint: '#7ab84e'},
+  rt_bull: {mon: {fam: 'beast', look: 'elk', role: 'brute', el: 'frost'}, hp: 15, dmg: 4.4, name: 'A frost elk bull', big: 1.55, tint: '#dfeaff'},
+  rt_fledge: {mon: {fam: 'beast', look: 'wolf', role: 'skirmisher', el: 'physical'}, hp: 16, dmg: 4.6, name: 'A young gryphon', big: .8, layers: ['mgq_wb_gryphon']},
+  rt_hart: {mon: {fam: 'beast', look: 'elk', role: 'skirmisher', el: 'poison'}, hp: 6.5, dmg: 2.4, name: 'Hart of the weald', tint: '#b8d89a'},
+  rt_greathart: {mon: {fam: 'beast', look: 'elk', role: 'brute', el: 'poison'}, hp: 15, dmg: 4.4, name: 'The great hart', big: 1.5, tint: '#a9cc86'},
+  rt_drake: {mon: {fam: 'beast', look: 'wolf', role: 'brute', el: 'fire'}, hp: 22, dmg: 6, name: 'A drake of the Old Flame', big: .72, layers: ['mgq_wb_dragon']},
+  rt_ember: {mon: {fam: 'beast', look: 'ember', role: 'skirmisher', el: 'fire'}, hp: 4, dmg: 1.5, name: 'Emberling'},
   ...BEAST_FOES};      // the great beasts (iq-m5-277, sim/beastdata.js): each kind its own art and strength, fought on a battlefield of its own
 /* what the chronicle calls the people in a scene, by their look (a scene can name them itself) */
 const NPC_NAME = {tf_merchant: 'Pedlar', tf_priest: 'Priest', tf_nun: 'Sister', tf_elder: 'Old one', tf_farmer: 'Farmer', tf_guard: 'Toll man', tf_guard_b: 'Guard', tf_noble_m: 'Lordling', tf_bard: 'Player',
@@ -4212,7 +4286,7 @@ export function newScene(o){
       gear: kitFor({guild: {heroes: {[p.name]: {gear: p.gear}}}}, p, gr, p.lv || run.level), acumen: p.acumen || .65, baseAcumen: p.acumen || .65,
       bashCD: 0, pinCD: 0, burstCD: 0, cleanseCD: 0, wardCD: 0, ward: 0, wardT: 0, rot: null, caged: 0, dodge: null, fol: {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0}};
     h.skills = fightSkills(Object.assign({}, p, {cls: p.cls, lv: h.lv})).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5}));
-    h.buffs = []; h.dots = []; h.mood = p.mood != null ? p.mood : restingMood(h); refresh(run, h);
+    h.buffs = []; h.dots = []; if (p.emeritus) emDress(run, h, p); h.mood = p.mood != null ? p.mood : restingMood(h); refresh(run, h);
     h.hp = Math.max(1, Math.round(h.maxHp*Math.min(1, (o.hpStart || {})[p.name] != null ? o.hpStart[p.name] : 1)));
     h.x = h.px = st[0] + .3 - Math.floor(i/2)*1.1; h.y = h.py = st[1] + (i % 2 ? .55 : -.55); h.slot = i;
     run.heroes.push(h); if (h.fk) run.formOn = true;      /* (a higher form in a scene, iq-m5-319) */
@@ -4242,7 +4316,7 @@ export function newScene(o){
   let cv = 0;
   for (const g of o.foes || []){ const F = g.spec || SCENE_FOE[g.kind]; if (!F) continue;      // (g.spec: a giant beyond a dungeon, built from its master, iq-m5-277)
     for (let i = 0; i < g.n; i++){ const at = g.at ? standAt(run, sceneSpot(run, g.at, i), i, taken) : sceneSpot(run, 'cover', cv++); let f;
-      if (F.mon){ const m = Object.assign({}, F.mon, F.mon.look === 'bear' ? {look: 'boar'} : {}), k = Object.assign({}, statsFor(m, 'front')); k.hp = Math.round(k.hp*F.hp); k.dmg = [k.dmg[0]*F.dmg, k.dmg[1]*F.dmg]; k.name = g.name || F.name;
+      if (F.mon){ const m = Object.assign({}, F.mon, F.mon.look === 'bear' ? {look: 'boar'} : {}), k = Object.assign({}, statsFor(m, 'front')); k.hp = Math.round(k.hp*F.hp*(g.rk || 1)); k.dmg = [k.dmg[0]*F.dmg*(g.rk || 1), k.dmg[1]*F.dmg*(g.rk || 1)];      /* (g.rk: a great beast's retinue, hardier than its kind on the road, AL-RET) */ k.name = g.name || F.name;
         f = spawnFoe(run, 'mon', at[0], at[1], 0, {k, scale: 1}); f.m = m; f.rank = 'normal'; f.affixes = []; f.layers = F.layers || (F.mon.look === 'bear' ? ['mq_beast_bear'] : layersFor(m)); f.role = m.role; f.name = g.name || F.name; if (F.mon.look === 'bear') f.big = 1.4;
         if (F.big) f.big = F.big; if (F.tint) f.tint = F.tint; else if (m.el !== 'physical' && ELEMENT[m.el]) f.tint = ELEMENT[m.el].tint; }
       else { const kind = g.cls ? RAIDER[g.cls] || 'r_knight' : F.kinds[i % F.kinds.length], K = FOES[kind], cls = g.cls || kind.slice(2),      // (a champion of a new calling fights as its kin, iq-m5-066)
@@ -4253,6 +4327,7 @@ export function newScene(o){
         if (F.cult){ f.layers = layersFor({fam: 'cultist', look: i % 2 ? 'red' : 'black', role: {knight: 'brute', ranger: 'archer', mage: 'caster', cleric: 'healer'}[cls] || 'brute', el: 'fire', head: i % 2}); f.tint = ELEMENT.fire.tint; }
         if (g.kind === 'rival' || ((g.kind === 'champion' || g.kind === 'tourneyer') && g.banner)) f.banner = g.banner || (o.vars || {}).rivalCols || null;
         if (g.spare) f.spare = true; if (g.k) f.tk = g.k; }      /* (spare: beaten to a knee, never killed; k: their strength against the Company's, read after the match below, iq-m5-344) */
+      if (g.lt){ f.lt = true; f.rank = 'lieutenant'; }      // a great beast's lieutenant-grade kin (AL-RET, sim/beastdata.js RETINUE)
       f.sceneKind = g.kind; f.hidden = !g.at; f.asleep = !!g.asleep; f.aware = false; f.facing = -1;
       if (F.beast || g.beast) beastDress(run, f, F.beast || g.beast, g.bo); } }
   // like a boss, a scene's foes are matched to the Company: their health to how hard it hits, their blows to what it can take
@@ -4611,7 +4686,7 @@ function sceneSpawn(run, kind, x, y){ const F = SCENE_FOE[kind]; if (!F || !F.mo
 /* who healed most in a great beast's fight: every heal a hero gave another (or themselves) in the tick just played, read only */
 function beastHeals(run){ const B = run.bt; if (!run.events.length) return; const ids = new Set(run.heroes.map(h => h.id));
   for (const e of run.events) if (e.type === 'heal' && e.src != null && e.n > 0 && ids.has(e.src) && ids.has(e.id)){ const H = B.healed || (B.healed = {}); H[e.src] = (H[e.src] || 0) + e.n; } }
-export function sceneStep(run){ sceneCore(run); if (WD.on) watchTick(run); }
+export function sceneStep(run){ sceneCore(run); if (run.emOn) emTick(run); if (WD.on) watchTick(run); }
 function sceneCore(run){
   if (run.bt) beastHeals(run);      /* (the last tick's healing, read before its events are cleared: the fight's ranking, iq-m5-289) */
   run.tick++; run.t += DT; run.events.length = 0;

@@ -285,9 +285,9 @@ HA5 | 17 and 18: the waiting questions and the partial pieces | docs/designs/his
 ## Queues and promises outside the designs (checkpoint.md, CLAUDE.md, m5-living.md, open-items.md)
 
 AL1 | Alastair, Jasmine and Jovane at the Quarter | CLAUDE.md | built | sim/alastair.js; tools/police/alastair321.mjs | live
-AL2 | Alastair in battle: joins every major battle, said beforehand, foes scaled | CLAUDE.md | missing | rule only (tools/police/rules.mjs alastair-battle todo); first build on origin/work-alastair-battle 8bc73c7 | Alastair in battle (roadmap step 2)
-AL3 | His level ten above Brann's, his words to Brann, the family's hiding in the raid replay | docs/m5-living.md | missing | not in sim/alastair.js | Alastair in battle (roadmap step 2)
-AL-RET | A retinue for every great beast fight and for raiders, bigger with him | docs/m5-living.md | missing | no RETINUE on main | R2 founders, Alastair in battle, Moving the Seat
+AL2 | Alastair in battle: joins every major battle, said beforehand, foes scaled | CLAUDE.md | built | src/sim/emeritus.js (joins, words, EMB.foe); vault.js startRaid, beasts.js huntBegin/giantBegin, guildraid.js graidOpts, warband.js raidInputs; view/emeritusfx.js; tools/police/emeritus.mjs | work-founders-moments (Ashfall War a hook: EMB.joins.war)
+AL3 | His level ten above Brann's, his words to Brann, the family's hiding in the raid replay | docs/m5-living.md | built | sim/emeritus.js emLevel, EM_TALK (run.js emSay); the family in the house in a raid since iq-m5-321 | work-founders-moments
+AL-RET | A retinue for every great beast fight and for raiders, bigger with him | docs/m5-living.md | built | sim/beastdata.js RETINUE, retinueFoes, RET_K; sim/vault.js raidRetinue; tools/police/emeritus.mjs | work-founders-moments
 FM1 | The founders' signature moments (Wren, Odrin, Brynja, Brann), growing at 40 and 80 | docs/checkpoint.md | built | origin/work-founders-moments fc53bf4c: src/sim/founders.js, tools/police/founders.mjs | R2 founders, Alastair in battle, Moving the Seat
 CQ4a | MOVE TO SQUAD | docs/checkpoint.md | built | sim/squads.js moveToSquad | live
 CQ4b | Heroes in no squad given jobs by the Steward by the Charter, the player's pick kept | docs/checkpoint.md | missing | no Steward duty pass (h.duty set only by squads.js and guild.js) | R3 chapter houses and the Steward's free heroes

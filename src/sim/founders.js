@@ -30,10 +30,10 @@ export const FOUNDER_NAMES = Object.keys(MOMENTS);
 export const FM_LV = [40, 80];
 /* the numbers, all small (the user: every effect small and capped) */
 export const FM = {
-  hawk: {reach: 10, mark: .05, markSecs: 6, pin: 1.5, pinGreat: .4, saves: [1, 2, 2]},
+  hawk: {reach: 10, mark: .04, markSecs: 6, pin: 1, pinGreat: .4, saves: [1, 2, 2]},
   lore: {fam: .05, kinds: ['runes', 'seal', 'riddle']},
-  unbroken: {sliver: .08, hold: 2.5, wave: 2.5, push: 1.1, stun: .8, stunGreat: .2, song: .03, songR: 4, fury: .06, furySecs: 6, furyR: 8},
-  call: {ward: [.05, .08, .08], reach: 7, hurt: .35, none: 3, noneR: 6},
+  unbroken: {sliver: .05, hold: 1.5, wave: 2.5, push: 1.1, stun: .8, stunGreat: .2, song: .03, songR: 4, fury: .06, furySecs: 6, furyR: 8},
+  call: {ward: [.04, .06, .06], reach: 7, hurt: .35, none: 3, noneR: 6},
   away: [.01, .015, .02]};
 
 /* a founder of ours: by name, never an ally, a rival's or another guild's hero, a raider of another guild, a townsperson */
@@ -149,3 +149,8 @@ export function fmSpied(run){ const d = run.d; if (!FM_ON.on || !d || !d.edges |
   const hid = new Set((d.secrets || []).filter(s => !s.found).map(s => s.room)), out = new Set(), seen = run.roomSeen;
   for (const e of d.edges){ for (const [a, b] of [[e.a, e.b], [e.b, e.a]]) if (seen[a] && !seen[b] && !hid.has(b) && d.rooms[b] && d.rooms[b].type !== 'boss') out.add(b); }
   return out; }
+/* the foes matched to the moments (as the skill slots do, sim/run.js SLOT_FOE): a master's and a lieutenant's health and
+   blows a touch up by how far the founders in the party have grown (x: their tiers over the four at the top, 0 to 1), so
+   at-level wins stay in their band (measured with MON=1 tools/gradetest.mjs, FMOFF=1 for without) */
+export const FM_FOE = {hp: .16, dmg: .08};
+export function fmFoeX(run){ if (!FM_ON.on) return 0; if (run._fmX != null) return run._fmX; let s = 0; for (const h of run.heroes || []){ const m = momentOf(h); if (m) s += m.tier; } return (run._fmX = Math.min(1, s/12)); }
