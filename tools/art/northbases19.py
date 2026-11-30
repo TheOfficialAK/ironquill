@@ -33,7 +33,7 @@ RAR = {
 NAT = {'bone': R('#5e5440', '#9a8e72', '#d2c8ac', '#f2eadc'), 'horn': R('#2e2016', '#5e4428', '#94723e', '#c8a46c'), 'antler': R('#3e2c1c', '#6e5232', '#a88458', '#d8bc8e'),
        'hide': R('#5e4630', '#9a7c54', '#d0b484', '#efdcb4'), 'wrap': R('#2a1a10', '#4a2e1a', '#6e4626', '#8e6034'), 'stone': R('#34363e', '#575b66', '#848a96', '#b0b6c0'),
        'sinew': R('#2a1c14', '#4a3222', '#6a4a30', '#8a6640'), 'rope': R('#4a3a24', '#7a6440', '#a88e60', '#cab48a'), 'frost': R('#2e5a86', '#5a96c8', '#a2d4f4', '#e6f8ff'),
-       'rune': R('#1e4e8a', '#3a86d0', '#8ad0ff', '#e8f8ff'), 'crystal': R('#3a2e8a', '#6a5ad8', '#9ad2ff', '#f0faff')}
+       'rune': R('#1e4e8a', '#3a86d0', '#8ad0ff', '#e8f8ff'), 'crystal': R('#3a2e8a', '#6a5ad8', '#9ad2ff', '#f0faff'), 'iron': R('#1c1a22', '#33313c', '#55535f', '#7c7a88')}
 def mat(part, rar):
     """a part's ramp: the metal, haft and trim by rarity; the north's own materials (bone, horn, hide) a touch warmer
     or gilded as the rarity climbs"""
@@ -83,22 +83,37 @@ def whalebone(u, v, L, c):
     if abs(v) < w: return 'sinew' if abs(t - .62) < .025 or abs(t - .8) < .025 else 'bone'   # two carved grooves
     return None
 def sledge(u, v, L, c):
-    t = u/L
+    """a forged block: its top face lit, its front in the metal's middle tones, the far striking face in shade; chamfered
+    corners; an iron band round each striking face with two rivets; the wedge showing in the top where the haft goes
+    through (a part named 'x^k' keeps tone k, so a face reads as one plane)"""
+    t = u/L; hd = .64; F = 3.7
     if t < .05: return 'trim' if abs(v) < 1 else None
-    if t < .78: return ('wrap' if .1 < t < .3 else 'haft') if abs(v) < .75 else None
-    if .76 <= t <= 1 and abs(v) < 2.9:                                       # the head: a squared iron block, banded at its two faces
-        return 'trim' if (t < .79 or t > .97) and abs(v) < 2.2 else 'metal'
-    return None
+    if t < hd: return ('wrap' if .1 < t < .3 else 'haft') if abs(v) < .75 else None
+    if t > 1 or abs(v) > F: return None
+    e = (t - hd)/(1 - hd)                                                    # 0 at the head's underside, 1 at its top
+    if abs(v) > F - .9 and (e < .12 or e > .88): return None                 # the chamfered corners
+    if e > .78: return 'haft^2' if abs(v) < .5 else 'metal^3' if v < F - 1.5 else 'metal^2'      # the top face catching the light, the wedge in it
+    if abs(v) > F - 1.6:                                                     # the bands round the striking faces
+        if abs(e - .3) < .1 or abs(e - .62) < .1:
+            if abs(abs(v) - (F - .55)) < .5: return 'trim^3'                  # two rivets in each band
+        return 'iron^2' if v < 0 else 'iron^1'                                # dark iron, lit on the near face, shaded on the far
+    if e < .14: return 'metal^0'                                             # the underside in shadow
+    if e > .66: return 'metal^2'                                              # the front's upper edge, chamfered into the light
+    return 'metal^1' if v < .6 else 'metal^0'                               # the front: its body, then turning away into shade
 def harpoon(u, v, L, c):
     t = u/L
     if t < .04: return 'haft' if abs(v) < .55 else None
     if t < .66:
-        if .26 < t < .4 and 0.7 < v < 2.2 and abs(v - 1.45) > .35: return 'rope'      # a coil of line tied on
-        return ('rope' if .22 < t < .27 else 'haft') if abs(v) < .65 else None
+        dd = math.hypot((u - .38*L)/1.1, v - 2.3)                               # a loop of line coiled and tied at the shaft, open in the middle
+        if abs(dd - 1.55) < .42: return 'sinew^3' if v - 2.3 < -.4 else 'sinew^2' if u < .38*L else 'sinew^1'
+        if .2 < t < .3 and 1.0 < v < 1.6 + (.3 - t)*6: return 'sinew^1'           # its tail hanging down to the lashing
+        if abs(v) < 1.0 and (abs(t - .27) < .025 or abs(t - .5) < .025): return 'sinew^2'   # the lashings that tie it on
+        return 'haft' if abs(v) < .65 else None
     if t < .8: return 'trim' if abs(v) < .95 and t > .72 else 'haft' if abs(v) < .65 else None      # the socket
-    w = 1.4*(1 - (t - .8)/.2)
-    if abs(v) < max(.4, w): return 'metal'
-    if .8 < t < .9 and (1.0 < abs(v) < 1.0 + (.9 - t)/.1*2.2): return 'metal'      # the barbs, swept back towards the line
+    w = 1.6*(1 - (t - .8)/.2)
+    if abs(v) < max(.45, w): return 'metal'
+    if .8 < t < .9 and (1.0 < abs(v) < 1.0 + (.9 - t)/.1*3.0): return 'metal'      # the barbs, swept back hard towards the line
+    if .88 < t < .95 and (.8 < abs(v) < .8 + (.95 - t)/.07*1.6): return 'metal'     # a second, smaller pair
     return None
 def runestaff(u, v, L, c):
     t = u/L
@@ -131,6 +146,8 @@ def paint(lab, rar):
         for x in range(W):
             p = lab[y, x]
             if p is None: continue
+            if '^' in p:
+                q, kk = p.split('^'); out[y, x] = (*mat(q, rar)[int(kk)], 255); continue
             Rm = mat(p, rar); same = lambda xx, yy: on(xx, yy) and lab[yy, xx] == p
             k = 2
             if not same(x - 1, y) or not same(x, y - 1): k = 3                # lit on its upper left
@@ -143,7 +160,7 @@ def paint(lab, rar):
             if lab[y, x] is not None: continue
             nb = [(x + dx, y + dy) for dx, dy in ((0, 1), (1, 0), (-1, 0), (0, -1)) if on(x + dx, y + dy)]
             if not nb: continue
-            q = lab[nb[0][1], nb[0][0]]; c0 = mat(q, rar)[0]; k = .55 if nb[0] == (x, y + 1) else .4
+            q = lab[nb[0][1], nb[0][0]].split('^')[0]; c0 = mat(q, rar)[0]; k = .55 if nb[0] == (x, y + 1) else .4
             out[y, x] = (max(14, int(c0[0]*k)), max(12, int(c0[1]*k)), max(20, int(c0[2]*k + 10)), 255)
     return out
 
@@ -252,5 +269,5 @@ if '--sheet' in sys.argv:
     sheet.save(os.path.join(od, 'bases.png')); print('sheet', sheet.size)
 if '--lay' in sys.argv:
     from lay368 import pack
-    A = {n: (ax, ay) for n, (im, ax, ay) in NEW.items()}
+    A = {n: (int(ax), int(ay)) for n, (im, ax, ay) in NEW.items()}
     place, size = pack(repo, {n: Image.fromarray(im) for n, (im, ax, ay) in NEW.items()}, lambda n, w, h: A[n]); print('laid', len(place), size)

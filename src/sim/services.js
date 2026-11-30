@@ -20,7 +20,7 @@ import { DAY, HOUR, siteById, siteLevel, SITES, blocked, powerAt, powerCap, grad
 import { guildLevel, recruitFee, injured, rosterCap, guildBeds, autoBeds, joinsExtra, dayOf } from './hall.js';
 import { priceMult } from './cult.js';
 import { standing, priceScale, draughtPrice, mendCost, STABLE, fixTown, restock, buyItem } from './town.js';
-import { makeItem, sellPrice, SLOTS, canUse, score, slotFor, starterKit, KIT } from './items.js';
+import { makeItem, sellPrice, SLOTS, canUse, score, slotFor, starterKit, KIT, NORTH_REGIONS } from './items.js';
 import { rollGem, gemName, maxTempers, addGems } from './forge.js';
 import { gainBook } from './skills.js';
 import { heroName, namesInUse } from './names.js';
@@ -122,14 +122,14 @@ export function shelf(g, placeId, svc){
   const heroes = Object.values(g.heroes || {}), n = (SHELF[P.kind] || 4) - (U.arms ? 1 : 0), out = [], k = priceK(g, placeId, svc);
   for (let i = 0; i < n; i++){
     const h = heroes.length ? r.pick(heroes) : null, slot = U.arms ? r.pick(ARMS) : r.pick(SLOTS.filter(s => s !== 'ring2'));
-    const it = makeItem(r, Math.max(1, lv + r.int(-1, 1) + (U.fine ? 1 : 0)), 0, r.weighted(RARS[st]), h ? want(h.cls, slot, r) : null);
+    const it = makeItem(r, Math.max(1, lv + r.int(-1, 1) + (U.fine ? 1 : 0)), 0, r.weighted(RARS[st]), h ? want(h.cls, slot, r) : null, NORTH_REGIONS.has(P.region) ? P.region : undefined);      /* (the north's bases on its shelves, G19) */
     if (['com', 'unc', 'rar'].includes(it.rar)) it.rg = P.region;      /* its make, where it was bought (iq-m5-353, G18; look only) */
     it.uid = `s:${placeId}:${svc}:${win}:${i}`; it.price = Math.max(4, Math.round(sellPrice(it) * 4 * k * priceMult(g)));
     if (!isTaken(g, it.uid)) out.push(it); }
   // the market hall the guild built: travelling merchants with rarer stock, from a stream of their own (iq-m5-341)
   if (svc === 'market' && workDone(g, placeId, 'markethall')){ const r2 = rng(hashSeed('hallmerchants', g.realm.seed, placeId, win)), st2 = Math.min(6, st + 1);
     for (let i = 0; i < MARKET_HALL.extra; i++){ const h = heroes.length ? r2.pick(heroes) : null, slot = r2.pick(SLOTS.filter(s => s !== 'ring2'));
-      const it = makeItem(r2, Math.max(1, lv + r2.int(0, 1)), 0, r2.weighted(RARS[st2]), h ? want(h.cls, slot, r2) : null); it.uid = `s:${placeId}:${svc}:${win}:m${i}`; it.price = Math.max(4, Math.round(sellPrice(it) * 4.4 * k * priceMult(g))); it.merchant = true;
+      const it = makeItem(r2, Math.max(1, lv + r2.int(0, 1)), 0, r2.weighted(RARS[st2]), h ? want(h.cls, slot, r2) : null, NORTH_REGIONS.has(P.region) ? P.region : undefined); it.uid = `s:${placeId}:${svc}:${win}:m${i}`; it.price = Math.max(4, Math.round(sellPrice(it) * 4.4 * k * priceMult(g))); it.merchant = true;
       if (!isTaken(g, it.uid)) out.push(it); } }
   for (const it of standPieces(g, placeId, svc, lv, k*priceMult(g))) if (!isTaken(g, it.uid)) out.push(it);      // the masterworks on the stand by the door (iq-m5-353, the Armoury Plan's G15)
   return out;

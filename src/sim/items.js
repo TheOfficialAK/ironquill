@@ -36,6 +36,9 @@ const BASE = {
   cloth: {helm: ['Circlet', 'Cowl'], chest: ['Robe', 'Vestment'], gloves: ['Wraps', 'Mitts'], boots: ['Slippers', 'Sandals']},
   ring: ['Ring', 'Band', 'Signet'], amulet: ['Amulet', 'Pendant', 'Talisman'], trinket: ['Bone Charm', 'Saint\'s Relic', 'Carved Die', 'Lucky Coin', 'Grave Token']
 };
+/* the north's own bases (the Armoury Plan's G19): in the pool only for a piece found or bought in a northern region */
+export const NORTH_BASE = {dagger: ['Seax'], axe: ['Ice Axe'], mace: ['Whalebone Club', 'Sledge Maul'], bow: ['Horn Bow'], hatchet: ['Harpoon'], staff: ['Rune-Staff'], lute: ['Frame Drum']};
+export const NORTH_REGIONS = new Set(['fells', 'rimefields', 'deepweald', 'shatter', 'hoarfast', 'skerry']);
 const ADJ = {com: ['Rusted', 'Battered', 'Cracked', 'Old'], unc: ['Iron', 'Sturdy', 'Worn', 'Plain', 'Militia'], rar: ['Ashen', 'Grave-iron', 'Bone-charm', 'Cinder', 'Sexton\'s', 'Tallow-gold', 'Gloam']};
 const OF = ['the Pale Watch', 'the Drowned Moon', 'Hollowmere', 'the Sixth Dawn', 'the Ashen Court', 'Quiet Bells', 'the Low Kings'];
 const ICON = {sword: 'sword', axe: 'axe', bow: 'bow', staff: 'staff', mace: 'mace', shield: 'shield', quiver: 'quiver', tome: 'tome', hatchet: 'axe', dagger: 'sword', lute: 'tome',
@@ -207,7 +210,7 @@ export function makeItem(r, level, floor, rar, want, region){
   else if (slot === 'offhand') kind = want && want.kind || r.pick(['shield', 'quiver', 'tome', 'hatchet', 'dagger', 'lute']);
   else if (ARMOUR.includes(slot)) kind = want && want.kind || r.pick(['plate', 'leather', 'cloth']);
   else kind = slot;
-  const base = ARMOUR.includes(slot) ? r.pick(BASE[kind][slot]) : r.pick(BASE[kind]);
+  const base = ARMOUR.includes(slot) ? r.pick(BASE[kind][slot]) : r.pick(NORTH_REGIONS.has(region) && NORTH_BASE[kind] ? BASE[kind].concat(NORTH_BASE[kind]) : BASE[kind]);      /* (one draw either way: the south's pieces unchanged) */
   const key = ARMOUR.includes(slot) ? slot : kind, power = itemPower(level, floor, rar, r);
   let name, unique = null;
   let pw = null;

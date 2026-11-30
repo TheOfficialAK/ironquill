@@ -56,7 +56,16 @@ export const BASES = {
   'Targe':         {kind: 'shield', trait: 'targe'},
   'Hip Quiver':    {kind: 'quiver', trait: 'hip'},
   'Scroll Case':   {kind: 'tome', trait: 'scroll'},
-  'Fiddle':        {kind: 'lute', trait: 'fiddle'}
+  'Fiddle':        {kind: 'lute', trait: 'fiddle'},
+  // the north's eight (the Armoury Plan's G19, M6.11d): found only in the north (sim/items.js NORTH_BASE), inside the 5%
+  'Seax':          {kind: 'dagger', pace: 'fast', trait: 'seax'},
+  'Ice Axe':       {kind: 'axe', pace: 'steady', trait: 'iceaxe'},
+  'Whalebone Club': {kind: 'mace', pace: 'slow', trait: 'whale'},
+  'Sledge Maul':   {kind: 'mace', pace: 'slow', trait: 'sledge'},
+  'Horn Bow':      {kind: 'bow', pace: 'fast', trait: 'hornbow'},
+  'Harpoon':       {kind: 'hatchet', pace: 'fast', trait: 'harpoon'},
+  'Rune-Staff':    {kind: 'staff', pace: 'steady', trait: 'runestaff'},
+  'Frame Drum':    {kind: 'lute', trait: 'drum'}
 };
 /* a dagger in the off hand parries, whatever its base (its own trait is the weapon hand's) */
 export const OFF_DAGGER = 'parry';
@@ -65,7 +74,8 @@ export const BASE_TUNE = {keen: .05, arming: .04, bleed: .05, behind: .1, clip: 
   hook: .25, hookT: .8, hookK: .6, throw: 1, throwCD: 20, far: 2, hunt: .1, kite: .05, wide: 1.2, quick: .05, crook: .05,
   block: .04, counter: .5, kite_sh: .15, plate: .03, leather: .04, cloth: .04,
   chop: .03, nock: .03, lore: .03, dark: .03, lute: .04, harp: .05, parry: .04,
-  falchion: .05, sabre: .03, estoc: .05, stiletto: .05, cleaver: .06, dane: .05, pick: .07, hammer: .08, mstar: .08, shortbow: .04, wand: .03, round: .04, tower: .03, targe: .05, hip: .02, scroll: .04, fiddle: .03};
+  falchion: .05, sabre: .03, estoc: .05, stiletto: .05, cleaver: .06, dane: .05, pick: .07, hammer: .08, mstar: .08, shortbow: .04, wand: .03, round: .04, tower: .03, targe: .05, hip: .02, scroll: .04, fiddle: .03,
+  seax: .04, iceaxe: .04, whale: .06, sledge: .08, hornbow: .03, harpoon: .04, runestaff: .04, drum: .02};
 /* the words of each trait, for the card and the tips (plain English; numbers tinted where they are drawn) */
 export const TRAIT_WORDS = {
   keen: '+5% critical chance', arming: '+4% critical chance', bleed: 'Blows open a bleed for a twentieth more over 4 seconds',
@@ -81,14 +91,18 @@ export const TRAIT_WORDS = {
   falchion: '+5% damage to lesser foes', sabre: '+3% attack speed', estoc: 'Its point finds the gaps: 5% of armour pierced', stiletto: 'A needle point: 5% of armour pierced',
   cleaver: '+6% damage to a staggered foe', dane: '+5% damage to masters and lieutenants', pick: 'Its spike punches through: 7% of armour pierced', hammer: '+8% damage to a staggered foe',
   mstar: 'Spiked head: +8% critical harm', shortbow: 'Light to carry: moves 4% faster', wand: '+3% critical chance', round: '+4% health', tower: '+3% armour',
-  targe: 'Spiked boss: sends 5% of a melee blow back', hip: '+2% critical chance', scroll: '+4% stronger wards', fiddle: '+3% damage'};
+  targe: 'Spiked boss: sends 5% of a melee blow back', hip: '+2% critical chance', scroll: '+4% stronger wards', fiddle: '+3% damage',
+  seax: 'Its broken-back point: 4% of armour pierced', iceaxe: 'Its pick finds a hold: +4% critical chance', whale: '+6% damage to a staggered foe',
+  sledge: 'Crushing weight: +8% critical harm', hornbow: 'Snaps back fast: +3% attack speed', harpoon: 'Barbed: +4% damage to lesser foes',
+  runestaff: '+4% stronger wards', drum: 'Keeps the beat: +2% attack speed'};
 export const TRAIT_NAME = {keen: 'Keen point', arming: 'Quick blade', bleed: 'Curved edge', behind: 'Long reach in close', clip: 'Broad blade', reach: 'Reach',
   stagger: 'Flanged head', flail: 'Around the shield', lts: 'Heavy head', hook: 'Bearded hook', throw: 'Thrown', far: 'Long draw', hunt: 'Hunter\'s bow',
   kite: 'Light draw', wide: 'Broad head', quick: 'Quick rod', crook: 'Shepherd\'s crook', block: 'Full shield', counter: 'Buckler', kite_sh: 'Kite shield',
   plate: 'Plate', leather: 'Leather', cloth: 'Cloth', chop: 'Second blade', nock: 'Quick nock', lore: 'Well read', dark: 'Dark pages',
   lute: 'Lute', harp: 'Harp', parry: 'Parrying blade',
   falchion: 'Chopping blade', sabre: 'Light blade', estoc: 'Thrusting point', stiletto: 'Needle point', cleaver: 'Heavy edge', dane: 'Long-hafted head', pick: 'Spiked pick', hammer: 'Hammer face',
-  mstar: 'Spiked head', shortbow: 'Short bow', wand: 'Wand', round: 'Round shield', tower: 'Tower shield', targe: 'Targe', hip: 'Hip quiver', scroll: 'Scroll case', fiddle: 'Fiddle'};
+  mstar: 'Spiked head', shortbow: 'Short bow', wand: 'Wand', round: 'Round shield', tower: 'Tower shield', targe: 'Targe', hip: 'Hip quiver', scroll: 'Scroll case', fiddle: 'Fiddle',
+  seax: 'Broken-back point', iceaxe: 'Ice pick', whale: 'Whalebone weight', sledge: 'Forged block', hornbow: 'Horn limbs', harpoon: 'Barbed head', runestaff: 'Cut runes', drum: 'Frame drum'};
 /* a unique's own base (its art), and a base for kinds whose pieces never name one */
 const UNIQUE_BASE = {emberwake: 'Longsword', gravesplit: 'War Axe', whisper: 'Recurve', emberheart: 'Staff', dawnbreak: 'Mace', orra: 'Shield', ravenbite: 'Hand Axe', nightfang: 'Dirk', kingsbane: 'War Axe', endless: 'Quiver', unwritten: 'Tome', silverstring: 'Lute'};
 const NAMES = Object.keys(BASES).sort((a, b) => b.length - a.length);      // the longest first ("Hand Axe" before "Axe")
@@ -129,6 +143,7 @@ export function addTraitStats(st, bt){
   const add = (k, v) => { if (v) st[k] = (st[k] || 0) + v; };      // the south's new bases (iq-m5-353, G18)
   add('adds', bt.falchion); add('aspd', bt.sabre); add('pierce', bt.estoc); add('pierce', bt.stiletto); add('stagger', bt.cleaver); add('boss', bt.dane); add('pierce', bt.pick); add('stagger', bt.hammer);
   add('critDmg', bt.mstar); add('move', bt.shortbow); add('crit', bt.wand); add('hp', bt.round); add('armour', bt.tower); add('thorns', bt.targe); add('crit', bt.hip); add('ward', bt.scroll); add('dmg', bt.fiddle);
+  add('pierce', bt.seax); add('crit', bt.iceaxe); add('stagger', bt.whale); add('critDmg', bt.sledge); add('aspd', bt.hornbow); add('adds', bt.harpoon); add('ward', bt.runestaff); add('aspd', bt.drum);      // the north's (G19)
   if (bt.lute) st.cdr = (st.cdr || 0) + bt.lute; if (bt.harp) st.heal = (st.heal || 0) + bt.harp; if (bt.parry) st.block = (st.block || 0) + bt.parry;      // the off hand's pieces (iq-m5-170)
   return st;
 }
