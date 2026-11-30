@@ -61,16 +61,21 @@ def _N19():
             if h == 0: s.p(x, y, R[min(3, idx(R, s.get(x, y)) + 1)])
     # ------------------------------------------------------------------ lamellar: the knight and the paladin
     def lames(s, P, M, C, k=0):
-        """lamellae: narrow vertical plates, two pixels wide, each lit on its left, the rows laced at every third pixel"""
+        """lamellae in horizontal rows three pixels high: the top two in the steel's tone for where the row sits in the
+        light (lit on the left of the mass, shaded on the right), the third the shadow under the next row's lip, so each
+        row reads as a band; the small plates three wide, their seams a step darker in the middle line only and staggered
+        row to row; the lacing a thin run of cord where a seam crosses the shadow line into the row below"""
         P = set(P); rws = {}
         for (x, y) in P: rws.setdefault(y, []).append(x)
         for (x, y) in P:
-            xs = rws[y]; rel = (x - min(xs) + .5)/(max(xs) - min(xs) + 1); i = 1 if rel < .34 else 2 if rel < .72 else 3
-            if x % 2 == (0 if bk() else 1): i -= 1                                                    # each lame's lit edge
-            if y % 3 == 2:                                                                            # the lacing between the rows: dark, a stitch of colour every fourth pixel
-                s.p(x, y, C[2] if (x + y) % 4 == 0 and i < 3 else M[min(4, i + k + 1)]); continue
-            if y % 3 == 1 and (x, y + 1) in P: i += 1                                                 # each lame's foot, under the cord
-            s.p(x, y, M[max(0, min(4, i + k))])
+            xs = rws[y]; rel = (x - min(xs) + .5)/(max(xs) - min(xs) + 1); i = 0 if rel < .3 else 1 if rel < .7 else 2
+            row, ry = y // 3, y % 3; seam = (x + (row % 2)*2) % 3 == 0
+            if ry == 0 and i > 0: i -= 1                                                              # the row's top edge, a touch lit
+            if ry == 2: i = min(4, i + 2)                                                              # the shadow under the next row
+            elif ry == 1 and seam: i += 1                                                             # a seam between plates
+            c = M[max(0, min(4, i + k))]
+            if seam and ry == 2: c = C[2]                                                             # the cord running down between the rows
+            s.p(x, y, c)
         return P
     def lamellar(s, cls, r):
         pal = cls == 'paladin'; M = deep(STEEL[r]); T = TRIM[r]; C = ramp4(CORD[r]); kf, kn = kfkn(); B = bk(); PT = []
@@ -122,46 +127,83 @@ def _N19():
             for (x, y) in ((14, 29), (16, 30), (14, 31), (16, 32), (10, 30), (12, 31), (11, 29)): s.p(x, y, HEMP[2])
         return C
     def parka(s, cls, r):
-        R = SEAL[r] if cls != 'rogue' else [hexmix(c, '#141018', .3) for c in SEAL[r]]; T = TRIM[r]; F = FURR if cls != 'rogue' else FURD
+        """sealskin, each calling's own cut: the ranger's short for running with a quiver strap across it, the rogue's dark
+        and slim with its hood down the back and a strap of knives, the bard's long-skirted under an embroidered yoke with
+        bright toggles, the berserker's a sleeveless vest over bare arms, a cord belt and a pelt over one shoulder"""
+        R = SEAL[r] if cls != 'rogue' else [hexmix(c, '#141018', .34) for c in SEAL[r]]; T = TRIM[r]; F = FURR if cls not in ('rogue', 'berserker') else FURD
         kf, kn = kfkn(); B = bk(); PT = []; C = under(s, cls, r); bare = cls == 'berserker'
         if cls == 'ranger' and not B:                                                                # the cloak behind
-            band(s, polyp([(9.2, 12.4), (12, 12.4), (12.2, 20), (11.4, 30.4), (8.4, 30.8), (7, 27.4), (7.8, 16)]), C, 1, (.4, .8))
+            band(s, polyp([(9.2, 12.4), (12, 12.4), (12.2, 20), (11.4, 29), (8.4, 29.4), (7, 26.4), (7.8, 16)]), C, 1, (.4, .8))
         def arm(side):
             k = kf if side == 'far' else kn
             if bare: arms_bare(s, side, cls, r, T); return
-            P = sleeve(s, side, R, 'wrist', .45, 0); dapple(s, P, R); PT.append(P)
+            P = sleeve(s, side, R, 'wrist', .45 if cls != 'rogue' else .3, 0); dapple(s, P, R); PT.append(P)
             segs = FAR if side == 'far' else NEAR; x1, y1 = segs[1][2], segs[1][3]; xm, ym = (segs[1][0] + x1)/2, (segs[1][1] + y1)/2
-            PT.append(fur(s, seg(xm + (x1 - xm)*.35, ym + (y1 - ym)*.35, x1, y1, 1.35), F, k))            # the fur cuff
+            if cls == 'bard': band(s, seg(xm + (x1 - xm)*.45, ym + (y1 - ym)*.45, x1, y1, 1.2), C, k); PT.append(set(seg(xm, ym, x1, y1, 1.2)))   # his coloured cuff
+            else: PT.append(fur(s, seg(xm + (x1 - xm)*.4, ym + (y1 - ym)*.4, x1, y1, 1.3 if cls != 'rogue' else 1.05), F, k))
         arm('far')
-        ln = 29.6 if cls != 'berserker' else 26.4
-        P = polyp([(9.4, 12.8), (17.6, 12.8), (18.2, 14.8), (17.4, 19), (17.2, 22), (18.2, ln), (13.4, ln + .4), (8.8, ln), (9.8, 22), (9.6, 19), (9, 14.8)])
+        if cls == 'berserker': O_ = [(10.4, 13.2), (16.6, 13.2), (16.9, 18.4), (16.6, 22), (17.2, 25.6), (13.4, 26), (9.8, 25.6), (10.4, 22), (10.1, 18.4)]
+        elif cls == 'rogue': O_ = [(9.9, 12.8), (17.1, 12.8), (17.6, 14.8), (16.9, 19), (16.6, 22), (17.2, 27.4), (13.4, 27.8), (9.8, 27.4), (10.4, 22), (10.1, 19), (9.5, 14.8)]
+        elif cls == 'ranger': O_ = [(9.4, 12.8), (17.6, 12.8), (18.2, 14.8), (17.4, 19), (17.2, 22), (17.8, 25.8), (13.4, 26.2), (9.2, 25.8), (9.8, 22), (9.6, 19), (9, 14.8)]
+        else: O_ = [(9.4, 12.8), (17.6, 12.8), (18.2, 14.8), (17.4, 19), (17, 22), (18.8, 31.4), (13.4, 31.8), (8.2, 31.4), (9.8, 22), (9.6, 19), (9, 14.8)]
+        P = polyp(O_)
+        if bare and not B: P = [(x, y) for (x, y) in P if not (y < 21 and abs(x + .5 - 13.6) < (21 - y)*.5)]      # open in a V down the bare chest
         band(s, P, R, 0, (.34, .74)); Ps = set(P); dapple(s, Ps, R); PT.append(Ps)
+        ln = max(y for (_, y) in Ps)
         for (x, y) in Ps:                                                                            # its sheen down the lit side
             if y > 13 and (x - 1, y) in Ps and (x - 2, y) not in Ps and y % 4 != 0: s.p(x, y, R[0])
-        PT.append(fur(s, [(x, y) for (x, y) in Ps if (x, y + 2) not in Ps], F))                      # the fur at its hem
+        if cls == 'bard':                                                                            # an embroidered border at the long hem
+            hm = [(x, y) for (x, y) in Ps if (x, y + 1) not in Ps or (x, y + 2) not in Ps]
+            for (x, y) in hm: s.p(x, y, C[0] if (x + y) % 3 == 0 else T[1] if (x + y) % 3 == 1 else C[1])
+        else: PT.append(fur(s, [(x, y) for (x, y) in Ps if (x, y + 2) not in Ps], F))                # the fur at its hem
         if not B:
-            for y in range(14, int(ln) - 1): s.p(13, y, R[3]) if (13, y) in Ps else None             # the opening
-            for y in (15, 18, 21): s.p(14, y, '#f2ead6'); s.p(14, y + 1, '#b8a88a')                   # bone toggles
-            if cls == 'bard':                                                                        # his colour stitched at the hem
-                for x in range(9, 19):
-                    if (x, int(ln) - 3) in Ps: s.p(x, int(ln) - 3, C[0] if x % 2 else C[1])
+            if cls == 'rogue':                                                                       # wrapped shut on the diagonal, no toggles to catch
+                line(s, 11, 14, 15, 21, R[3]); line(s, 12, 14, 16, 21, R[2])
+            else:
+                for y in range(14, ln - 1): s.p(13, y, R[3]) if (13, y) in Ps else None             # the opening
+                tg = BRASS if cls == 'bard' else ['#f2ead6', '#d8ccb0', '#b8a88a', '#8a7a62']
+                for y in ((15, 18, 21, 24, 27) if cls == 'bard' else (15, 18, 21) if cls != 'berserker' else (16, 19)): s.p(14, y, tg[0]); s.p(14, y + 1, tg[2])   # toggles
         else:
-            for y in range(23, int(ln)): s.p(13, y, R[2])                                              # the back's seam
-            if cls == 'rogue':                                                                       # its hood down the back
-                hd = polyp([(10, 11.8), (16.2, 11.8), (16, 14.6), (13.2, 17.4), (10.4, 14.6)]); band(s, hd, R, 0); hem(s, set(hd), F[1]); PT.append(set(hd))
+            for y in range(23, ln): s.p(13, y, R[2]) if (13, y) in Ps else None                      # the back's seam
+        if cls == 'bard':                                                                            # the embroidered yoke across the chest and back
+            yk = [(x, y) for (x, y) in Ps if 13 <= y <= 16]
+            for (x, y) in yk: s.p(x, y, C[1] if (x + y) % 2 else C[0] if y < 15 else C[2])
+            for (x, y) in yk:
+                if y == 16 or (x + 2*y) % 5 == 0: s.p(x, y, T[1] if r != 'unc' else '#e8d8b0')
+            if not B: s.p(14, 15, BRASS[0]); s.p(14, 16, BRASS[2])
         if cls == 'rogue': belt(s, DLEATH, 22, T); [s.p(x, y, STEEL['unc'][3]) for (x, y) in ((10, 23), (10, 24), (10, 25))]
-        elif cls == 'ranger':
-            belt(s, DLEATH, 21, T)
-            if not B: band(s, [(15, 22), (16, 22), (15, 23), (16, 23)], LEATH[r], 1); s.p(15, 22, T[1])
-        else: belt(s, LEATH[r] if cls == 'bard' else DLEATH, 21 if cls == 'berserker' else 22, T)
+        elif cls == 'ranger': belt(s, DLEATH, 21, T)
+        elif cls == 'bard': belt(s, LEATH[r], 22, T)
+        else:                                                                                        # a cord belt, knotted, its ends hanging
+            for x in range(10, 18): s.p(x, 22, HEMP[1] if x % 2 else HEMP[2])
+            if not B: s.p(15, 23, HEMP[1]); s.p(15, 24, HEMP[2]); s.p(16, 24, HEMP[2]); s.p(16, 25, HEMP[3])
         shoes(s, {'berserker': FURD, 'rogue': DLEATH, 'bard': LEATH[r]}.get(cls, LEATH['unc']))
         arm('near')
-        if bare:                                                                                     # the berserker's sleeveless sealskin: deep fur at the arm-holes
-            for side, x0 in (('far', 9), ('near', 17)): PT.append(fur(s, ell(x0 + .4, 14.4, 1.6, 1.8), FURD, kf if side == 'far' else kn))
-        ruff = polyp([(8.6, 11.4), (18.4, 11.4), (19, 13.2), (17, 14.8), (13.4, 14.2), (9.8, 14.8), (8, 13.2)] if not B else
-                     [(8.6, 11.4), (18.4, 11.4), (19, 13.6), (13.4, 15), (8, 13.6)])
-        PT.append(fur(s, ruff, F if not bare else FURD))                                              # the fur ruff at the throat
-        if not B and GEM[r]: lit(s, 13, 14, GEM[r][1])
+        if cls == 'ranger':                                                                          # the quiver's strap across the chest, from the near shoulder
+            st = seg(17.2, 13.2, 10.2, 21.6, .55) if not B else seg(10, 13.2, 17, 21.6, .55)
+            band(s, st, DLEATH, 0); PT.append(set(st))
+            if not B: s.p(14, 17, T[1]); s.p(15, 17, T[2])                                          # its buckle
+        if cls == 'rogue':                                                                           # a strap of knives over the far shoulder
+            st = seg(10.2, 13.2, 16.8, 21.2, .55) if not B else seg(16.8, 13.2, 10.2, 21.2, .55); band(s, st, DLEATH, 1); PT.append(set(st))
+            if not B:
+                for (x, y) in ((12, 15), (14, 17), (15, 19)): s.p(x, y, STEEL[r][0]); s.p(x - 1, y - 1, STEEL[r][2])      # three hilts in their sheaths
+            hd = polyp([(10, 11.6), (16.6, 11.6), (16.6, 14.6), (13.4, 18.4), (10.2, 14.6)]) if B else polyp([(9.6, 11.4), (11.4, 11.4), (11.2, 13.6), (9.2, 13.8)])
+            band(s, hd, R, 0); hem(s, set(hd), R[3]); PT.append(set(hd))                             # the hood down the back, its edge showing at the shoulder
+            if B: s.p(13, 14, R[3]); s.p(13, 15, R[3])
+        if bare:                                                                                     # the pelt over the near shoulder, its paws hanging
+            pe = polyp([(14.6, 11.4), (18.8, 11.8), (19.4, 13.2), (17.4, 14.2), (15.2, 13.6)] if not B else [(8, 11.8), (12.4, 11.4), (12.8, 13.6), (10.4, 15.4), (8.4, 14.2)])
+            PT.append(fur(s, pe, FURD))
+            if B: s.p(10, 16, FURD[2]); s.p(10, 17, FURD[3]); s.p(10, 18, '#e8e0cc')                    # a paw hanging down the back, its claw
+            else: s.p(15, 14, FURD[2]); s.p(15, 15, '#e8e0cc')                                          # a claw at the breast
+            for (x, y) in Ps:                                                                        # the vest's raw edge at the arm-holes
+                if (x - 1, y) not in Ps or (x + 1, y) not in Ps:
+                    if y < 19: s.p(x, y, F[2])
+        ruff = polyp([(9.4, 11.8), (17.6, 11.8), (18.2, 13), (16.6, 14), (13.4, 13.6), (10.4, 14), (8.8, 13)] if not B else
+                     [(9.4, 11.8), (17.6, 11.8), (18.2, 13.4), (13.4, 14.4), (8.8, 13.4)])
+        if cls == 'rogue': ruff = [(x, y) for (x, y) in ruff if y <= 12]                              # a thin dark edge only
+        if cls == 'berserker': ruff = []                                                            # no ruff: the pelt is his fur
+        PT.append(fur(s, ruff, F))
+        if not B and GEM[r] and cls != 'rogue': lit(s, 13, 14, GEM[r][1])
         seams(s, PT)
     def stepband(s, pts, Bd, cream):
         """the felt's border: a band in the rarity's colour with a stepped pattern of cream every other pixel"""
@@ -202,6 +244,28 @@ def _N19():
             fr = polyp([(9, 12.2), (17.8, 12.2), (18.6, 14.8), (16, 15.4), (13.4, 14.6), (10.6, 15.6), (8.4, 15)]); PT.append(fur(s, fr, FURR))
         seams(s, PT)
     # ------------------------------------------------------------------ the feather mantle: the casters
+    def raven(s, P, F):
+        """the raven's feathers shingled like scales: five wide, rows three apart and staggered by half a feather, the
+        lower rows drawn first so each row's pointed tips lie over the row below; each feather lit along its upper left
+        in a blue-black sheen, dark along its under-edge, its point a single pixel; the hem's lowest row ragged and longer"""
+        P = set(P); ys = [y for (_, y) in P]; y0, y1 = min(ys), max(ys); xs = [x for (x, _) in P]; x0, x1 = min(xs), max(xs)
+        SH, DK = '#7484ae', '#0c0a14'; out = set(P)
+        SHAPE = [(-2, 0), (-1, 0), (0, 0), (1, 0), (2, 0), (-2, 1), (-1, 1), (0, 1), (1, 1), (2, 1), (-1, 2), (0, 2), (1, 2), (0, 3)]
+        nrows = (y1 - y0)//3 + 1
+        for row in range(nrows - 1, -1, -1):
+            top = y0 + row*3; off = 2 if row % 2 else 0; last = row == nrows - 1
+            for cx in range(x0 - 2 + off, x1 + 3, 4):
+                ext = (1 + (cx*5 + row*3) % 3) if last else 0                                        # ragged longer feathers at the hem
+                cells = SHAPE + [(0, 3 + e) for e in range(1, ext + 1)] + ([(1, 3)] if ext > 1 else [])
+                for (dx, dy) in cells:
+                    x, y = cx + dx, top + dy
+                    if (x, y) not in P and not (last and dy >= 2 and x0 <= x <= x1): continue
+                    rel = (x - x0 + .5)/(x1 - x0 + 1)
+                    c = F[1] if rel < .45 else F[2]
+                    if (dy == 0 and dx <= 0) or (dy == 1 and dx == -2): c = SH if rel < .75 else F[1]   # the sheen along its upper left
+                    elif (dy == 1 and dx == 2) or (dy == 2 and dx == 1) or (dy >= 3): c = DK if dy < 4 else F[3]      # its dark under-edge and point
+                    s.p(x, y, c); out.add((x, y))
+        return out
     def feathers(s, P, F):
         """feathers laid like shingles: rows three pixels apart, drawn lowest first so each row's tips lie over the next; a
         feather is three wide, its shaft down the middle a step darker, its rounded tip lit on the left, a dark notch between"""
@@ -240,10 +304,7 @@ def _N19():
         if B: mp = polyp([(8.6, 11.6), (17.8, 11.6), (19, 14.6), (18.8, 19), (13.4, 21.4), (8, 19), (7.6, 14.6)])
         else:                                                                                        # over the shoulders and upper arms, open down the front
             mp = [q for q in polyp([(8.6, 11.6), (17.8, 11.6), (19, 14.6), (18.8, 18.6), (16, 18), (14.6, 15), (12.4, 15), (11, 18), (8, 18.6), (7.6, 14.6)])]
-        Pm = feathers(s, mp, F); PT.append(Pm)
-        if cls == 'warlock':                                                                         # the raven's sheen, green and violet
-            for (x, y) in Pm:
-                if (x*3 + y) % 9 == 0 and x < 15: s.p(x, y, '#3e6458' if y % 2 else '#4e4870')
+        Pm = (raven if cls == 'warlock' else feathers)(s, mp, F); PT.append(Pm)
         col = [(x, y) for y in (11, 12) for x in range(10, 17)]; fur(s, col, F)                        # a ruff of down at the neck
         if not B:
             lit(s, 13, 13, (GEM[r] or ('#fff2b0', T[1]))[1]); s.p(12, 13, T[1]); s.p(14, 13, T[1])       # the clasp at the throat
