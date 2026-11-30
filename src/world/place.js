@@ -199,7 +199,7 @@ export function placer(G){
       let at0 = 0, L = run.length; while (L > 0){ const n = L === 5 ? 3 : Math.min(4, L), seg = run.slice(at0, at0 + n), x0 = x + dx*at0, y0 = y + dy*at0;
         let d = c.f; if (!SEATED.has(c.q.id) && !SYMM.has(SPAN[c.q.id])){ const s1 = dx ? 0 : 1, a = seg.reduce((m, e) => m + depth(e.q.x, e.q.y, s1), 0), b = seg.reduce((m, e) => m + depth(e.q.x, e.q.y, s1 + 2), 0); d = a >= b ? s1 : s1 + 2; }
         const kind = typeof SPAN[c.q.id] === 'function' ? SPAN[c.q.id](o) : SPAN[c.q.id], id = LEN_ID(kind, n);
-        let v = null; for (let r = 0; r < 4 && v == null; r++){ const vv = faced(LOOK[kind] || 0, r), [w, h] = footOf(id, vv); if ((dx ? w : h) !== n) continue; if (d == null || SYMM.has(kind) || frontOf(id, vv) === d) v = vv; }
+        let v = null; for (let r = 0; r < 4 && v == null; r++){ const vv = faced((LOOK[kind] || 0) | (SYMM.has(kind) ? 0 : (o.wood | 0) << 4), r), [w, h] = footOf(id, vv); if ((dx ? w : h) !== n) continue; if (d == null || SYMM.has(kind) || frontOf(id, vv) === d) v = vv; }
         if (v != null){ for (const e of seg) gone.add(e.q); laid.push({id, x: x0, y: y0, v, n, dx, inb: c.q.item.in, blk: !!G.block && seg.some(e => G.block[at(e.q.x, e.q.y)])}); }
         at0 += n; L -= n; } }
     if (!gone.size) return 0;

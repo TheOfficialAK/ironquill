@@ -11,6 +11,7 @@ updates the lines it touches.
 Signed off or promised, missing or partly built, and not on the roadmap page's plan. Largest first.
 
 - U9: furniture that spans cells: built in towns, the Quarter and dungeon libraries (R1); road scenes' and camps' logs still to lay.
+- R1-A to R1-F: the dungeons' assets reworked (multi-cell pieces whole, traps as mechanisms, rune doors and seals by kind, grand set pieces at scale, the check); the user, 1 Dec.
 - U4: armour redrawn richer (bodies, bands, helms, gloves, boots, set pieces, path capes and forms). About 18 h.
 - U3: weapons and off-hands redrawn richer, the 40 named pieces, icons and floor sprites. About 14 h.
 - U8: monsters, great forms and beasts with detail and eye-fire (also the 24 Nov "other monster families later"). About 14 h.
@@ -43,6 +44,12 @@ U7 | Townsfolk, household and nurses: detail on today's shapes, their backs | ar
 U8 | Monsters, great forms and great beasts: detail and eye-fire, their backs | art-sample-330:docs/designs/units-art-plan.html | missing | no routine; great beasts alone redrawn in iq-m5-334d (tools/art/beasts333b.py) | R6 richer units (scoped against today's art)
 U9 | Furniture that spans cells: long seats, tables, counters, shelves in 2 to 4 cells and four facings; longest-fit placer; a seat and work spot per cell; world check spans330 and its canary | art-sample-330:docs/designs/units-art-plan.html | partly | view/longprops.js (28 long pieces), world/place.js spanRuns and SPAN, laid in towns (view/citymap.js spanIn), the Quarter (view/hallmap.js) and dungeon libraries (view/dundress.js joinCases); tools/police/spans330.mjs and its canary; road scenes' and camps' logs not yet (sim/scene.js buildArea, a determinism run first) | R1 dungeons and spanning furniture (after iq-m5-345)
 U-D6 | Stools along a bar stay stools (open question to the user) | art-sample-330:docs/designs/units-art-plan.html | missing | never answered | with U9
+R1-A | Dungeon audit: every multi-cell asset (long tables, sarcophagi, altars, bookcases, forges, statues on plinths, bridges, gates, collapsed masonry, pillars, colonnades), every trap and puzzle device, and the grand set pieces, checked for single-cell repeats | the user, 1 Dec, main session | missing | not started | R1 dungeons and spanning furniture (after iq-m5-345)
+R1-B | Dungeon multi-cell objects laid as one piece across their footprint, in their facings, with depth | the user, 1 Dec, main session | missing | not started | R1 dungeons and spanning furniture (after iq-m5-345)
+R1-C | Traps as real mechanisms: armed and sprung states, each its own animation (a blade on its arm, spikes through slots, darts from wall holes) | the user, 1 Dec, main session | missing | not started | R1 dungeons and spanning furniture (after iq-m5-345)
+R1-D | Rune doors and seals by the dungeon's kind and country, stages that light as they are worked, an opening animation | the user, 1 Dec, main session | missing | not started | R1 dungeons and spanning furniture (after iq-m5-345)
+R1-E | The grand set pieces at their scale, grander in the grander dungeons | the user, 1 Dec, main session | missing | not started | R1 dungeons and spanning furniture (after iq-m5-345)
+R1-F | One check failing a multi-cell object drawn as repeated single cells in a dungeon; contact sheets before anything goes in | the user, 1 Dec, main session | missing | not started | R1 dungeons and spanning furniture (after iq-m5-345)
 
 ## M6 (m6-design.html, signed off 13 Nov)
 

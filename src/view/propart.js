@@ -3718,5 +3718,5 @@ function cindered(S, cloth){ const T = cloth ? CINDER_CLOTH : CINDER_MAT; return
 export const cartReady = (v, dir, frame) => GO.has(v + ':' + dir + ':' + frame);
 
 /* the north's own props (M6.7, iq-m5-352): view/northprops.js */
-export const LONG_BUILD = longProps(MODELS, {box, cyl, cone, ell, rod, sph, hh});
+export const LONG_BUILD = longProps(MODELS, {box, cyl, cone, ell, rod, sph, hh, MAT, R5});
 export const NORTH_BUILD = northProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph, gable, obox, R5, hh, K});      /* (and the herders' felt and hide dwellings, view/buildart.js paintRound) */
