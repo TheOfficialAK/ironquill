@@ -22,16 +22,17 @@ export function trapProps(MODELS, P){ const {box, cyl, cone, rod, sph} = P;
     return {w: 1, h: 1, solids: s}; };
   MODELS.trapblade = (v, sd, c, pose) => { const s = [], f = pose | 0, m = STONE[v & 7] || 'stone'; s.push(box(.04, .04, 0, .96, .96, .4, m, {noLine: true}));
     s.push(box(.08, .46, .3, .92, .54, .5, 'black', {noLine: true, noShadow: true}), cyl(.06, .5, .05, 0, 2, 'iron'), cyl(.94, .5, .05, 0, 2, 'iron'));      // the slot and its pivot's housings
-    if (f > 0){ const a = [-.95, -.45, 0, .45, .95, .5][f - 1], L = .4, Z = 50, px = .5, pz = -3, at = (b, r) => [px + Math.sin(b)*r, .5, pz + Math.cos(b)*r*Z];      // a pendulum's swing about its pivot under the floor, never below it
-      s.push(rod([px, .5, .3], at(a, L*.9), 1.8, 'iron'));
-      for (let k = -4; k <= 4; k++){ const b = a + k*.18, p0 = at(b, L*.86), p1 = at(b, L*(1.24 - Math.abs(k)*.04)); if (p0[2] < .5 || p1[2] < .5) continue; s.push(rod(p0, p1, k === 0 ? 1.6 : 1.1, 'steel')); } }      // the crescent blade, broad in its middle
+    if (f > 0){ const A = [-.95, -.45, 0, .45, .95, .5], a = A[f - 1], L = .4, Z = 50, px = .5, pz = -3, at = (b, r) => [px + Math.sin(b)*r, .5, pz + Math.cos(b)*r*Z];      // a pendulum's swing about its pivot under the floor, never below it
+      s.push(rod([px, .5, .3], at(a, L*.78), 2.4, 'iron'), cyl(px, .5, .1, .2, 1.4, 'iron'));      // its pivot arm and its hub in the slot
+      const arc = (b, w, m, o) => { for (let k = -5; k <= 5; k++){ const c = b + k*.14, r0 = L*(.8 + Math.abs(k)*.012), r1 = L*(1.22 - Math.abs(k)*.035), p0 = at(c, r0), p1 = at(c, r1); if (p0[2] < .5 || p1[2] < .5) continue; s.push(rod(p0, p1, w, m, o)); } };
+      arc(a, 1.5, 'steel'); for (let k = -5; k <= 4; k++){ const p0 = at(a + k*.14, L*(1.22 - Math.abs(k)*.035)), p1 = at(a + (k + 1)*.14, L*(1.22 - Math.abs(k + 1)*.035)); if (p0[2] > .5 && p1[2] > .5) s.push(rod(p0, p1, .7, 'snow', {noLine: true})); }      // the crescent and its lit edge
+      if (f >= 2 && f <= 5){ const prev = A[f - 2]; for (const q of [.33, .66]){ const b = prev + (a - prev)*q, p0 = at(b - .5, L*1.2), p1 = at(b + .5, L*1.2); if (p0[2] > .5 && p1[2] > .5) s.push(rod(p0, at(b, L*1.24), .4, 'pale', {noLine: true, noShadow: true}), rod(at(b, L*1.24), p1, .4, 'pale', {noLine: true, noShadow: true})); } } }      // the smear of its swing
     else s.push(box(.3, .47, .5, .7, .53, .9, 'steel', {noLine: true}));      // its edge just showing in the slot
     return {w: 1, h: 1, solids: s}; };
   MODELS.trapdarts = (v, sd, c, pose) => { const s = [], f = pose | 0, m = STONE[v & 7] || 'stone'; plate(v, s, f > 0);
-    s.push(box(.04, .04, 0, .34, .3, 13, m), box(.02, .02, 13, .36, .32, 14.6, m));      // a carved head at the passage's side
-    s.push(box(.06, .3, 8, .3, .32, 11, m), box(.08, .3, 5, .28, .33, 7.5, 'dark'));      // its brow and its open mouth
-    for (const x of [.13, .19, .25]) s.push(cyl(x, .325, .018, 6, 6.6, 'black', {noLine: true, noShadow: true}));      // the holes the darts fly from
-    s.push(sph(.11, .31, 9.4, .7, f > 0 ? 'ember' : 'dark', {noLine: f > 0}), sph(.25, .31, 9.4, .7, f > 0 ? 'ember' : 'dark', {noLine: f > 0}));      // its eyes, lit as it fires
-    if (f >= 1 && f <= 4) for (const [k, y, z] of [[0, .42, 6.4], [1, .55, 6.1], [2, .66, 6.6]]){ const x = .3 + f*.16 + k*.05; s.push(rod([x, y, z], [x + .16, y + .02, z - .2], .55, 'dark'), cone(x + .16, y + .02, .02, .003, z - .5, z + .3, 'steel', {noLine: true}), rod([x - .03, y, z], [x, y, z], .9, 'red', {noLine: true})); }      // the darts in flight, their red flights
+    s.push(box(.06, .06, 0, .32, .28, 4, m), box(.03, .03, 4, .35, .3, 15, m), box(.01, .01, 15, .37, .32, 16.4, m), box(.04, .3, 12.4, .34, .34, 14, m));      // its pillar, the carved head on it, its crown, the heavy brow
+    for (const x of [.12, .26]){ s.push(box(x - .045, .3, 10.2, x + .045, .31, 12.2, 'black', {noLine: true, noShadow: true})); s.push(sph(x, .312, 11.2, .7, f > 0 ? 'ember' : 'dark', {noLine: true})); }      // its eye sockets, the eyes lit as it fires
+    s.push(box(.16, .3, 8.4, .22, .36, 10.6, m), box(.12, .3, 6, .26, .31, 8, 'black', {noLine: true, noShadow: true}), box(.08, .3, 4.4, .3, .34, 5.8, m));      // its nose, its round open mouth, the chin
+    if (f >= 1 && f <= 4) for (const [k, y, z] of [[0, .4, 7.2], [1, .52, 6.8], [2, .64, 7.4]]){ const x = .32 + f*.17 + k*.04; s.push(rod([x, y, z], [x + .4, y + .04, z - .4], .6, 'pale', {noLine: true}), rod([x - .02, y, z + .1], [x + .04, y + .01, z], .9, 'crimson', {noLine: true})); }      // the darts in flight, thin lines
     return {w: 1, h: 1, solids: s}; };
   return ['trapspikes', 'trapblade', 'trapdarts']; }

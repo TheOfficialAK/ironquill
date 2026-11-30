@@ -943,7 +943,7 @@ export class WorldView {
     // front of the person"): every tall thing is queued with its box on screen; anything drawn in front of a hero or a
     // person of interest that covers them is drawn faint
     const D = [], add = (k, f, box, m) => D.push([k, f, box, m]), focusR = [];      // (m: a person to light as a whole, or what covers them, view/unitlight.js)
-    for (const tr of d.traps) if (tr.seen){ const [x, y] = S(tr.x, tr.y); add(Math.floor(tr.x) + Math.floor(tr.y) + .5, () => spr(g, 'spikes', x, y + 4)); }      /* (a seen trap: after the walls behind its cell, before those in front) */
+    if (!d.rooms) for (const tr of d.traps) if (tr.seen){ const [x, y] = S(tr.x, tr.y); add(Math.floor(tr.x) + Math.floor(tr.y) + .5, () => spr(g, 'spikes', x, y + 4)); }      /* (a seen trap off a dungeon's floor; on one, its mechanism among the buildings, view/dungates.js) */
     for (const [k, f] of nearBridge) add(k, f);
     const boxOf = (n, x, y, k = 1) => { const m = META[n]; return m ? [x - m[4]*k, y - m[5]*k, x + (m[2] - m[4])*k, y + (m[3] - m[5])*k] : null; };
     for (const [c, r, x, y] of cells){
@@ -980,7 +980,7 @@ export class WorldView {
       else add(c + r + 1.01, () => blit(g, dc.type, x + 2, y - WALL + 18 + (dc.type === 'itorch' ? 6 : 0) - (tall ? 18 : 0)));
     }
     // a puzzle's barrier standing shut on its cells; the raised dais and gallery with their steps (iq-m5-057)
-    if (PZA) for (const [i, p] of PZA){ if (d.tiles[i] !== TILE.SEAL || p.look === 'water' || p.look === 'bridge' || !exp[i]) continue; const c = i % d.W, r = (i / d.W) | 0, [x, y] = S(c, r);
+    if (PZA) for (const [i, p] of PZA){ if (d.tiles[i] !== TILE.SEAL || p.look === 'water' || p.look === 'bridge' || !exp[i] || (run.gatesTook && run.gatesTook.has(p))) continue;      /* (a gate across its passage drawn whole instead, view/dungates.js) */ const c = i % d.W, r = (i / d.W) | 0, [x, y] = S(c, r);
       const ax = p.role === 'room' ? null : Math.abs(p.away[0]) > Math.abs(p.away[1]) ? [1, 0] : [0, 1];
       const GK = giantOf(run);      // (a giant's door a giant's height, iq-m5-192)
       add(c + r + .9, () => { if (GK > 1){ g.save(); g.translate(0, y + 8); g.scale(1, GK); g.translate(0, -(y + 8)); } drawBarrier(g, x, y, p.look, p.variant, ax, now, (c*7 + r*13) % 11); if (GK > 1) g.restore(); }, [x - 16, y + 8 - 42*GK, x + 16, y + 16]); }

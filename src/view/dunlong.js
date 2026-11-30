@@ -10,7 +10,7 @@
      altar2       2x1: a long altar of dressed stone, its cloth, candles at either end and a bowl between (bit 3: the
                   cult's, black stone and a blood channel)
      greatforge   2x2: a hearth under its stone hood, the chimney going up, the fire's mouth, bellows at its side
-     statueplinth 1x1: a robed figure on a stepped plinth, a head over a man (bit 3: fallen, only its feet on the plinth)
+     statueplinth 1x1: a robed figure on a stepped plinth, a head over a man
      dais         3x2: the throne on its dais, three steps, a canopy on posts (grander in a grand dungeon: dais4, a wider
                   canopy and braziers either side)
      boneshelf    2 to 4: the ossuary's long shelves, skulls in rows, long bones stacked
@@ -41,9 +41,8 @@ export function dunProps(MODELS, P){ const {box, cyl, cone, rod, sph, ell, hh} =
     s.push(ell(.4, 1.7, 3, .3, .18, 3, 'leather'), rod([.12, 1.7, 3], [-.1, 1.7, 6], 1, 'oak'), box(.68, 1.6, 0, .78, 1.8, 3, 'oak'));      // the bellows at its side
     return {w: 2, h: 2, solids: s}; };
   MODELS.statueplinth = (v) => { const [m] = of(v), s = [box(.06, .06, 0, .94, .94, 2, m), box(.14, .14, 2, .86, .86, 5, m), box(.2, .2, 5, .8, .8, 6, m)];
-    if (v & 8) s.push(box(.3, .34, 6, .46, .6, 9, m), box(.54, .34, 6, .7, .6, 8.4, m));      // only its feet left
-    else { s.push(cone(.5, .5, .22, .14, 6, 26, m), box(.36, .36, 20, .64, .64, 30, m), sph(.5, .5, 33, 3.2, m));      // the robe, the shoulders, the head
-      s.push(rod([.36, .44, 28], [.2, .3, 20], 1.6, m), rod([.64, .44, 28], [.62, .3, 16], 1.6, m), rod([.62, .3, 16], [.62, .3, 36], .7, m)); }      // an arm folded, the other holding a staff
+    s.push(cone(.5, .5, .22, .14, 6, 26, m), box(.36, .36, 20, .64, .64, 30, m), sph(.5, .5, 33, 3.2, m));      // the robe, the shoulders, the head
+    s.push(rod([.36, .44, 28], [.2, .3, 20], 1.6, m), rod([.64, .44, 28], [.62, .3, 16], 1.6, m), rod([.62, .3, 16], [.62, .3, 36], .7, m));      // an arm folded, the other holding a staff
     return {w: 1, h: 1, solids: s}; };
   const dais = (n, v) => { const [m, t, c] = of(v), s = [], d = 2;
     for (let k = 0; k < 3; k++) s.push(box(k*.18, k*.16, k*2, n - k*.18, d - k*.1, (k + 1)*2, m));      // three steps

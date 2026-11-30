@@ -419,6 +419,12 @@ export const SCALE = {
   suitstand: {h: [1.1, 1.45]}, armstable: {h: [.55, .85], top: TABLE_TOP}, helmshelf: {h: [.9, 1.2]}, polerack: {h: [1.4, 1.75]}, swordbarrel: {h: [.6, .9]}, toolrack: {h: [.9, 1.2]}, cooltable: {h: [.25, .45]},
   potionshelf: {h: [.95, 1.25]}, alembic: {h: [.7, 1]}, herbtable: {h: [.45, .75], top: TABLE_TOP}, jewelcase: {h: [.6, .9], counter: [.45, .6]}, boltrack: {h: [.85, 1.15]}, garmentrail: {h: [.9, 1.2]},
   breadtable: {h: [.4, .65], top: TABLE_TOP}, goodsshelf: {h: [.9, 1.2]},
+  // the dungeons' own (R1): a gate a head over a man, its lintel above; a trap's plate at the floor, the blade and the dart
+  // head to the waist; a chest tomb and an altar to the knee and the belt; a great forge's chimney three men high; a
+  // statue on its plinth a head over a man; a throne's canopy two men high; an ossuary's shelves over a man's head
+  gate2: {h: [1.2, 1.9], across: [2, 2]}, gate3: {h: [1.2, 1.9], across: [3, 3]}, gate4: {h: [1.2, 1.9], across: [4, 4]}, gate5: {h: [1.2, 1.9], across: [5, 5]}, gate6: {h: [1.2, 1.9], across: [6, 6]},
+  trapspikes: {h: [0, .9]}, trapblade: {h: [0, 1]}, trapdarts: {h: [.4, .8]}, sarcophagus: {h: [.3, .7], across: [2, 2]}, altar2: {h: [.6, 1], across: [2, 2]}, greatforge: {h: [1.6, 2.4], across: [2, 2]},
+  statueplinth: {h: [1.1, 1.7]}, dais3: {h: [1.4, 2.1], across: [3, 3]}, dais4: {h: [1.4, 2.1], across: [4, 4]}, boneshelf2: {h: [1, 1.5], across: [2, 2]}, boneshelf3: {h: [1, 1.5], across: [3, 3]}, boneshelf4: {h: [1, 1.5], across: [4, 4]}, fallen: {h: [.1, .6], across: [2, 2]},
   // furniture that spans cells (U9 in R1, view/longprops.js): a seat at the hip, a back to the shoulder blades; a bar and a
   // shop's counter a little over the belt; a desk's pigeonholes to the chest; a bookcase and a shelf over a man's head;
   // an armoury's rack with its spears two heads over; a joiner's bench at the belt

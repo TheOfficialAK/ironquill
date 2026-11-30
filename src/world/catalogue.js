@@ -1,6 +1,7 @@
 import { NORTH_SIGS } from '../sim/northplaces.js';
 import { NORTH_PROPS } from '../view/northprops.js';
-import { LONG_IDS } from '../view/longprops.js';      /* (furniture that spans cells, U9 in R1) */      // the north's own props (M6.7)      // the north's places (M6.7, iq-m5-352)
+import { LONG_IDS } from '../view/longprops.js';
+import { DUN_LONG } from '../view/dunlong.js';      /* (the dungeons' pieces whole, R1) */      /* (furniture that spans cells, U9 in R1) */      // the north's own props (M6.7)      // the north's places (M6.7, iq-m5-352)
 /* The World Builder engine's catalogue (iq-m5-034, the user, 29 Oct: "a world builder engine, which governs the
    creation of (new) environmental assets like buildings, decor, nature, and everything in between, and how and where
    it is placed"). One entry per asset: what it is, how each view draws it, the ground it takes, whether it blocks the
@@ -95,6 +96,12 @@ M('furniture', FEAST_IDS.join(' ')); for (const id of FEAST_IDS) set(id, {foot: 
 /* furniture that spans cells (U9 in R1, view/longprops.js): benches, pews, logs, counters, desks, shelves, racks and benches
    to work at, 2 to 4 cells long, one piece each, laid by the placer's longest fit (world/place.js longRun) */
 M('furniture', LONG_IDS.join(' ')); for (const id of LONG_IDS) set(id, {foot: [+id.match(/\d+$/)[0], 1], turn: 4});
+/* the dungeons' own (R1, view/gateart.js, trapart.js, dunlong.js): a puzzle's gate across its passage, the traps as
+   mechanisms, the pieces whole across their footprints; laid by sim/dungeon.js bigPut and drawn by view/world.js */
+const GATE_IDS = ['gate2', 'gate3', 'gate4', 'gate5', 'gate6'], TRAP_IDS = ['trapspikes', 'trapblade', 'trapdarts'];
+M('set', GATE_IDS.concat(TRAP_IDS).join(' ')); for (const id of GATE_IDS) set(id, {foot: [+id.slice(4), 1], turn: 4, aff: ['dungeon']}); for (const id of TRAP_IDS) set(id, {aff: ['dungeon']});
+M('furniture', DUN_LONG.join(' ')); const DUN_FOOT = {sarcophagus: [2, 1], altar2: [2, 1], greatforge: [2, 2], statueplinth: [1, 1], dais3: [3, 2], dais4: [4, 2], boneshelf2: [2, 1], boneshelf3: [3, 1], boneshelf4: [4, 1], fallen: [2, 2]};
+for (const id of DUN_LONG) set(id, {foot: DUN_FOOT[id], turn: 4, aff: ['dungeon']});
 M('nature', 'oak birch willow poplar autumntree blossomtree fir yew fruittree');
 // the signatures' furniture (iq-m5-042): the night fish market's slabs, the eel weirs' traps and the weirs in the water,
 // the archive's cabinet of curiosities
@@ -436,6 +443,7 @@ const FRONT = {
   // iq-m5-068: a chair is turned to its table and a pew to its altar by the caller (a point to face); a log, a stump, a pot
   // and a wheel are round enough to stand any way; a loom, a wash stand and a dresser put their backs to a wall
   ...Object.fromEntries(FEAST_IDS.map(id => [id, [0, id.startsWith('high') ? 'wall' : 'free']])),
+  ...Object.fromEntries(['gate2', 'gate3', 'gate4', 'gate5', 'gate6', 'sarcophagus', 'altar2', 'greatforge', 'statueplinth', 'dais3', 'dais4', 'fallen'].map(id => [id, [0, 'free']])), ...Object.fromEntries(['boneshelf2', 'boneshelf3', 'boneshelf4'].map(id => [id, [0, 'wall']])),
   ...Object.fromEntries(LONG_IDS.map(id => [id, [/^(backbench|pew|countdesk)/.test(id) ? 2 : 0, /^(bookcase|longshelf|armsrack|countdesk)/.test(id) ? 'wall' : 'free']])),      /* (a backed bench, a pew and a desk sat at from -y, their backs at +y, as a chair; a counter served across and a shelf taken from at +y) */
   masterchair: [2, 'free'], highchair: [2, 'free'], famchair: [2, 'free'], famtable: [0, 'free'], sofa: [2, 'free'], teatable: [0, 'free'], kingbed: [0, 'free'], childbed: [0, 'free'], wardrobe: [0, 'wall'], toychest: [0, 'wall'], rockinghorse: [0, 'free'], swordstand: [0, 'wall'],      // (iq-m5-321)
   hisettle: [2, 'free'], armchair: [2, 'free'], firebench: [2, 'free'], hearthchair: [2, 'free'], trestleboard: [0, 'free'], trestlebench: [2, 'free'], loftdeck: [0, 'free'], loftbed: [0, 'free'], deckladder: [2, 'free'], cloisterbay: [0, 'free'], armsawning: [0, 'free'],      // (iq-m5-336a)
@@ -585,7 +593,11 @@ export function inside3d(props, isFloor, o){ o = o || {}; const out = [], busy =
     out.push({type: m, v: faced(look, rot), x: Math.min(x, ex), y: Math.min(y, ey), w: dx ? 2 : 1, h: dy ? 2 : 1, from: p, ...(sh ? {dk: sh} : {})}); }
   return out; }
 /* a dungeon floor's things drawn in 3D (d3): marks each (p.r3) and returns the models to draw, with their condition */
-export function dungeon3d(props){ const out = []; for (const p of props){ const e = C[p.type]; if (!e || !e.d3) continue; p.r3 = true;
+export function dungeon3d(props){ const out = []; for (const p of props){
+    if (p.part){ p.r3 = true; continue; }      // a cell under a whole piece (R1-B): drawn by its head's model
+    if (p.big){ p.r3 = true; out.push({type: p.big, v: p.big === 'sarcophagus' && p.searched ? (p.bv | 8) : p.bv, x: Math.floor(p.x), y: Math.floor(p.y), w: p.bw, h: p.bh, from: p}); continue; }
+    if (p.plinth && p.type === 'statue'){ p.r3 = true; out.push({type: 'statueplinth', v: 0, x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, from: p}); continue; }
+    const e = C[p.type]; if (!e || !e.d3) continue; p.r3 = true;
   out.push({type: e.d3[0], v: e.d3[1], cond: e.d3[2] || null, x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, from: p}); } return out; }
 /* a dungeon floor's things drawn in 3D as the view draws them (src/main.js; read the same by tools/police/flat216.mjs):
    its crypt pieces (d3), what a person lies on (inside3d, from lie: a giant's floor leaves its graves as they are), and,
