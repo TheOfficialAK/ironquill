@@ -12,7 +12,9 @@
 import { groundChunk, chunkBox, GROUND } from './ground.js';
 import { art } from './propart.js';
 import { rigDraw, figureStill } from './rig.js';
-import { spr } from '../gfx/draw.js';
+import { spr, speechBubble } from '../gfx/draw.js';
+import { text as T, textWidth } from '../gfx/font.js';
+import { warLine } from '../sim/wartalk.js';
 import { gearLayers } from './gearart.js';
 import { G as GK } from '../sim/warfield.js';
 import { PARTS, coShare } from '../sim/war.js';
@@ -90,6 +92,7 @@ export class WarView {
       if (e.k === 'stone' || e.k === 'bolt'){ g.strokeStyle = e.k === 'stone' ? 'rgba(90,80,70,.8)' : 'rgba(220,210,190,.9)'; g.lineWidth = Math.max(1, 2*z); g.beginPath(); g.moveTo(ax, ay - 10*z); g.quadraticCurveTo((ax + bx)/2, Math.min(ay, by) - 60*z, bx, by); g.stroke(); }
       else if (e.k === 'shot'){ g.fillStyle = 'rgba(255,150,60,.85)'; g.fillRect(bx - 1, by - 8*z, 2, 2); } }
     drawAshgrave(g, A, S, z, now, W);
+    this.speech(g, W, S, now, wv);
     g.restore();
   }
   prop(g, p, sx, sy, z, now, W){
@@ -109,6 +112,15 @@ export class WarView {
       if (p.k === 'trebuchet'){ const a = -1.2 + sw*1.6; g.moveTo(sx, sy - 6*z); g.lineTo(sx, sy - 26*z); g.moveTo(sx - 18*Math.cos(a)*z, sy - 26*z + 18*Math.sin(a)*z); g.lineTo(sx + 10*Math.cos(a)*z, sy - 26*z - 10*Math.sin(a)*z); }
       else { g.moveTo(sx - 9*z, sy - 10*z); g.lineTo(sx + 9*z, sy - 10*z); g.moveTo(sx, sy - 6*z); g.lineTo(sx + 4*z, sy - 16*z); }
       g.stroke(); }
+  }
+  /* the heroes' calls: the newest entry of the war's log a hero would speak to, one bubble at a time, about three seconds */
+  speech(g, W, S, now, wv){
+    const L = W.log; if (this.logN == null) this.logN = L.length;
+    if (L.length < this.logN) this.logN = L.length;      // (the log keeps its newest: shifted, start again from its end)
+    if (L.length > this.logN && (!this.talk || now - this.talk.t > 2.6)){ for (let i = L.length - 1; i >= this.logN; i--){ const r = warLine(W, L[i], i + (W.logBase || 0)); if (r){ this.talk = {who: r[0], line: r[1], t: now}; break; } } this.logN = L.length; }
+    const Tk = this.talk; if (!Tk || now - Tk.t > 3.2 || Tk.who.down) return;
+    const [x, y] = S(Tk.who.x, Tk.who.y), w = Math.min(wv - 8, textWidth(Tk.line) + 10), bx = Math.max(4, Math.min(wv - w - 4, Math.round(x - w/2))), by = Math.round(y - 58);
+    speechBubble(g, bx, by, w, 12, x); T(g, Tk.line, bx + 5, by + 3, '#121018');
   }
   ent(key){ let e = this.ents.get(key); if (!e){ e = {id: key, anim: {walk: 0, atk: 0}, px: null, py: null}; this.ents.set(key, e); } return e; }
   fig(g, C, i, sx, sy, z, now, far){

@@ -66,6 +66,9 @@ const TANKS = new Set(['knight', 'paladin']);
 const leadOf = g => { const M = members(g); return M.find(n => TANKS.has(hero(g, n).cls)) || M.slice().sort((a, b) => (hero(g, b).acumen || 0) - (hero(g, a).acumen || 0))[0] || null; };
 
 /* ---------------------------------------------------------------- the situations */
+/* the Ashfall War's moment (sim/ashfall.js): read only from the save */
+const ashTalk = g => { const A = g.realm && g.realm.ashfall; if (!A) return null; const d = Math.floor((g.clock || 0)/1800) + 1;
+  if (A.last && d - A.last.day <= 6) return {k: A.last.won ? 'won' : 'lost'}; if (A.ask && !A.war) return {k: A.ask.yes ? 'march' : 'gather'}; return null; };
 export const TOPICS = [
   /* the gear that goes to the Company first and the Steward's rider, captains you choose, squads grown with rank (iq-m5-324b) */
   {id: 'gear_rider', feat: ['iq-m5-324b'], where: 'hall,camp,town', w: .6,
@@ -1546,6 +1549,7 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
 export const FEATURES = {
   'iq-m5-341': {what: 'town works that matter: a town prospering on the guild\'s works, its plaque and banner, the watchtower\'s beacon, the chapel\'s priest, and a Quarter room\'s finishing touches', topics: ['town_prosper', 'work_beacon', 'work_priest', 'hall_finish']},
   'iq-m5-344': {what: 'more with other guilds by a pact\'s warmth (a guest hero, drill together, a shared camp, the ball), the Guild Tourney at Highmoor, and raiders in force', topics: ['ally_guest', 'ally_drill', 'ally_camp', 'ally_ball', 'tourney_soon', 'tourney_after', 'raid_force']},
+  'ashfall-war': {what: 'the Ashfall War: Ashgrave\'s host gathering, the march on Highmoor, a war lost and a war won', topics: ['ashfall']},
   'iq-m5-349': {what: 'the Guild Tourney watched live: our bouts fought again before the crowd in Highmoor\'s tiltyard, waited on at the hall and cheered in the city', topics: ['tourney_watch']},
   'iq-m5-345': {what: 'renown made visible: the guild\'s colours known in towns, heroes greeted by name, new colours learnt again, the livery in the Guild Quarter and a raid\'s marks on it', topics: ['colours_known', 'colours_new', 'colours_home']},
   'iq-m5-346': {what: 'the Ashen Cult\'s web: its cells on the map, their schemes stopped or landed, a Herald fallen, the Ash Preacher hunted', topics: ['ash_web']},
@@ -1669,6 +1673,13 @@ TOPICS.push(
     ex: L(['on|Any word from Highmoor?', 'Not yet. They\'re fighting {round} as we speak.'], ['on|Who are they up against?', '{foe}. Four of their best.'], ['onhere|Can you see our four?', 'There, by the barrier. Under our colours.'], ['onhere|Are they winning?', 'Too close to say. Watch the shields.'],
       ['won|Did they win the first?', 'They did. {foe} next, for {round}.'], ['wonhere|Is that it, then?', 'One down. Next, {foe} for {round}.']),
     folk: L('on|The guilds are at it in the tiltyard. You can hear it from here.', 'on|Half the city\'s gone to watch the tourney.', 'onhere|Four against four, and the «G» under their colours. Come and see!', 'onhere|The crowd\'s roaring for the «G»! Hurry, or you\'ll miss it.', 'wonhere|The «G» took their bout! They fight {foe} next.', 'won|Word is the «G» won their bout in the tiltyard.')},
+  {id: 'ashfall', feat: ['ashfall-war'], where: 'hall,town', w: 2.2, live: g => ashTalk(g),
+    say: L('gather|tense|Ashgrave\'s been seen over the Cinder Reach. The whole Cult\'s marching with him.', 'gather|grim|Highmoor\'s calling every blade in the realm to its walls.', 'gather|They say his wings shadow a whole village when he passes.', 'gather|calm|We cleared the Crypt for this. Now we finish it.',
+      'march|tense|We march on Highmoor. Sharpen everything twice.', 'march|wry|Three lines of earthworks and a dragon. I\'ve had quieter weeks.', 'march|Knights of every house, the town militias, our squads. A real army, for once.',
+      'lost|grim|We lost the field. Towns burned behind us.', 'lost|He\'ll come back. And he\'ll know how we fought him.', 'lost|tense|Next time, the wings first. Or the jaw. Something different.', 'lost|calm|Nobody died. That\'s the one mercy of it.',
+      'won|merry|The Old Flame is dead. I watched the heart go dark.', 'won|They\'re singing about it in every tavern from here to Saltmere.', 'won|calm|His skull\'s in the trophy hall. I still can\'t walk past it without looking.', 'won|wry|I\'ll be telling that story until nobody can stand me.'),
+    ex: L(['gather|Is it true about Ashgrave?', 'True enough. His host gathers on the north road.'], ['march|How many are coming with us?', 'Every squad at home, our allies, and the realm\'s own.'], ['lost|What did he burn?', 'Too much. We\'ll rebuild, and we\'ll go again.'], ['won|Was it the heart that did it?', 'The heart. After every part of him was broken.']),
+    folk: L('gather|The dragon\'s coming for Highmoor. Lock your doors.', 'gather|Every guild in the realm\'s been called to the walls.', 'march|The «G» marched for Highmoor this morning. Gods keep them.', 'lost|The host burned half the villages north of the capital.', 'won|The «G» killed the Old Flame! Drinks are on the house!')},
   {id: 'raid_force', feat: ['iq-m5-344'], where: 'hall', w: 1.8, live: g => forceRaid(g),
     say: L('tense|They\'re not sending a party. They\'re sending a war band.', 'grim|A great guild\'s whole strength, riding on our gate.', 'tense|Every hand who can hold a blade, to the walls.', 'Their best is leading them. We know the name.', 'grim|If help can\'t reach us in time, we hold with who\'s here.'),
     ex: L(['How many are coming?', 'Parties of them. More than we\'ve ever seen at the gate.'], ['Will the squads get back?', 'The ones near enough. Osric\'s sent riders.'], ['Can we hold that many?', 'We hold the gate. Nobody dies for a vault.'])});
@@ -1677,6 +1688,7 @@ export const SAMPLES = {
   town_prosper: [{k: 'up', place: 'Saltmere'}, {k: 'rich', place: 'Saltmere'}, {k: 'new', place: 'Saltmere'}], work_beacon: [{place: 'Coldwater'}], work_priest: [{place: 'Fenwick'}], hall_finish: [{k: 'arras'}, {k: 'rose'}, {k: 'door'}],      // (iq-m5-341)
   ally_guest: [{}], ally_drill: [{}], ally_camp: [{}], ally_ball: [{}], tourney_soon: [{}], tourney_after: [{k: 'champ'}, {k: 'fair'}, {k: 'out'}], raid_force: [{}],      // (iq-m5-344)
   tourney_watch: ['on', 'onhere', 'won', 'wonhere'].map(k => ({k, foe: 'the Gilded Horn', round: 'the half-final'})),      // (iq-m5-349)
+  ashfall: ['gather', 'march', 'lost', 'won'].map(k => ({k})),      /* (the Ashfall War) */
   colours_known: [{k: 'known', who: 'Wren', place: 'Saltmere'}, {k: 'famous', who: 'Wren', place: 'Saltmere'}], colours_new: [{k: 'fresh'}, {k: 'learning'}], colours_home: [{k: 'dressed'}, {k: 'proud'}, {k: 'marred'}],
   joint_raid: [{}], steward_calls: [{}], calls_board: [{}], open_call: [{}], steward_joined: [{}], joint_raid_after: [{k: 'held'}, {k: 'lost'}],      // (iq-m5-337a)
   patrol_watch: [{}], patrol_morning: [{}], patrol_afternoon: [{}], patrol_evening: [{}], patrol_cold: [{}], patrol_night: [{}], patrol_wet: [{}], patrol_raid: [{}], patrol_build: [{}],      // (the guild's guards, iq-m5-336a)
