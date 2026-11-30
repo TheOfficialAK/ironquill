@@ -125,7 +125,7 @@ export function beastsDay(g){
 }
 function pickTier(g, r){ return /* the dragon no longer roams to be hunted: Ashgrave is met in the Ashfall War (sim/ashfall.js, W1 A) */ tierOpen(g, 'elder') && r() < .65 ? 'elder' : 'lesser'; }
 function spawn(g, day, r){
-  const B = fixBeasts(g), dragonDue = false;      /* (the dragon comes in the Ashfall War, never as a roaming beast) */
+  const B = fixBeasts(g), E0 = fixEnd(g), dragonDue = tierOpen(g, 'great') && !(E0 && E0.bossSlain);
   if (!dragonDue && riseDue(B, day)) return phxRise(g, B, day, r);      // the phoenix's turn: it rises from its ash nest (iq-m5-337e)
   const tier = pickTier(g, r), P = B.pending && KINDS[B.pending] && KINDS[B.pending].tier !== 'great' && !isPhx(B.pending) && tierOpen(g, KINDS[B.pending].tier) ? B.pending : null;
   const pool = spawnKinds(tier).concat(tier === 'elder' && firstMay(B) && !nestOf(B) ? ['phoenix'] : []);      /* (the first phoenix comes once, in an elder's turn; after that only from its nest) */

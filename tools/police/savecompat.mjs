@@ -17,6 +17,11 @@ export async function data(){
   if (!builds.includes(ver)) out.push(F('info', 'saves', `This build's own saves are not in the corpus yet (${ver}); add them at release: node tools/savecompat.mjs --make .`, 'tools/savecorpus/'));
   // the cloud's form of every save within Firestore's limits (iq-m5-131: as a nested map every save was refused)
   for (const S of all){ const C = await cloudCheck(S); for (const f of C.fails) out.push(F('error', 'saves', `${S.file}: ${f}`, 'src/net/cloudform.js', 'The guild travels as one string; keep every document of it within Firestore\'s limits.')); }
+  // a roaming dragon in an older save flies off to the Ashgate on load (save version 9, the Ashfall War)
+  { const V = all.filter(S => S.label === 'veteran').pop(); if (V){ const SV = await import('../../src/sim/save.js'), raw = V.keys && V.keys['ironquill.guild'] ? JSON.parse(V.keys['ironquill.guild']) : null;
+      if (raw && raw.realm){ const g0 = JSON.parse(JSON.stringify(raw)); g0.saveVer = Math.min(g0.saveVer || 8, 8); const B = g0.realm.beasts || (g0.realm.beasts = {list: []}); (B.list || (B.list = [])).push({id: 9901, kind: 'dragon', tier: 'great', region: 'cinder', near: 'cinderhold', phase: 'roam', from: [0, 0], to: [0, 0], t0: 0, t1: 0});
+        const g = SV.loadGuild(JSON.stringify(g0), null).guild; if (g.realm.beasts.list.some(b => b.kind === 'dragon' && !b.gone)) out.push(F('error', 'saves', 'A roaming dragon in an older save still roams after the load: Ashgrave must be met only in the Ashfall War.', 'src/sim/save.js MIGRATIONS[9]')); }
+      else out.push(F('warn', 'saves', `${V.file}: could not read its guild to try the dragon's retirement.`, 'tools/police/savecompat.mjs')); } }
   for (let v = 1; v <= SAVE_VER; v++) if (typeof MIGRATIONS[v] !== 'function') out.push(F('error', 'saves', `Save version ${v} has no migration.`, 'src/sim/save.js MIGRATIONS'));
   return out;
 }

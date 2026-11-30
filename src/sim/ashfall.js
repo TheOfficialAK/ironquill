@@ -46,6 +46,15 @@ export function ashfallHour(g){ const A = fixAsh(g); if (!A || A.war || !A.ask |
   A.war = {seed: hashSeed('ashfall', g.realm.seed, A.n, dayNo(g)), day: dayNo(g), inputs: warInputs(g), mem: Object.assign({}, A.mem), ticks: 0, cards: [], done: false};
   note(g, 'begin', 'The Ashfall War begins before Highmoor: the host comes down the north road.'); }
 
+/* an old save's roaming dragon (save version 9): it flies off to the Ashgate, the card asking to hunt it gone, the hunt
+   called off; nothing it did is undone */
+export function retireDragon(g){
+  const B = g.realm && g.realm.beasts; if (!B || !Array.isArray(B.list)) return 0; let n = 0;
+  for (const b of B.list) if (b.kind === 'dragon' && !b.gone){ b.gone = {day: dayNo(g), by: 'away'}; n++;
+    if (B.ask && B.ask.id === b.id) B.ask = null; if (B.hunt && B.hunt.id === b.id) B.hunt = null; }
+  if (n) feed(g, 'Ashgrave the Old Flame has flown off to the Ashgate. He will come again, with all his host, against Highmoor.', {bad: true});
+  return n; }
+
 /* the forces from the save: the Company, every squad at home, sworn allies, guilds from the Party Finder, the houses' knights
    by their regard, the militias of the towns that count the guild Friends or better, the realm's bowmen */
 export function warInputs(g){

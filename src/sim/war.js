@@ -51,7 +51,7 @@ export const PARTS = [
   {k: 'jaw', name: 'the jaw and fire-throat', hp: .22, moves: ['breath', 'roar']}];
 export const ASH = {hp: 130000, dps: 1, burnDps: 15, sweep: 560, grab: 1400, tail: 480, breath: 26, roarK: .1, gale: 220,
   landMin: 40, landMax: 70, skyT: 16, heartK: 1, unbound: {lava: 22, storm: 28, splash: .02, pillar: 2400, call: .35, fast: 1.35},
-  every: {sweep: 9, grab: 17, tail: 11, breath: 14, roar: 24, gale: 13, lava: 18, storm: 16, pillar: 22, call: 40}, mem: {per: .025, cap: 1.15}};
+  every: {sweep: 9, grab: 17, tail: 11, breath: 14, roar: 24, gale: 13, lava: 18, storm: 16, pillar: 22, call: 40}, mem: {per: .025, cap: 1.15, losses: 4}};
 
 const lvK = L => Math.pow(1.025, (L || WAR.lvBase) - WAR.lvBase);
 const D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -88,12 +88,12 @@ export function newWar(seed, inputs, mem, land){
   let eid = 0; for (const p of F.props) if (p.k === 'trebuchet' || p.k === 'ballista'){ const line = Math.abs(p.y - F.lines[0].posts[4].y) < 4 ? 0 : 1;
     W.engines.push({id: eid++, k: p.k, x: p.x, y: p.y, line, reload: p.k === 'trebuchet' ? 12 : 6, t: 0, hp: 1, aim: null, swing: 0}); }
   // Ashgrave, as he has come back (stronger and smarter each lost war, the user's word)
-  const k = Math.min(ASH.mem.cap, 1 + ASH.mem.per*(M.losses || 0)), lv = inputs && inputs.level ? lvK(inputs.level)/lvK(88) : 1;
+  const lost = Math.min(ASH.mem.losses, M.losses || 0), k = Math.min(ASH.mem.cap, 1 + ASH.mem.per*lost), lv = inputs && inputs.level ? lvK(inputs.level)/lvK(88) : 1;      /* (he grows no further after about four lost wars) */
   W.ash = {state: 'away', x: F.W/2, y: -30, z: 60, face: 0, k: k*lv, t: 0, move: null, moveT: 0, cd: {}, parts: {}, heart: 0, heartMax: 0, harmBy: {engine: 0, ranged: 0, melee: 0},
     guard: M.first || null, bias: M.lostTo || null, flights: 0, landed: 0, last: {}};
   for (const P of PARTS) W.ash.parts[P.k] = {hp: ASH.hp*P.hp*W.ash.k, max: ASH.hp*P.hp*W.ash.k, broken: false, flash: 0};
   W.ash.heartMax = ASH.hp*W.ash.k*ASH.heartK;
-  W.hostK = Math.max(.6, lv)*(1 + .01*(M.losses || 0));
+  W.hostK = Math.max(.6, lv)*(1 + .01*lost);
   W.r = rng(W.rs);
   stewardCard(W, 'council');
   return W;

@@ -201,6 +201,7 @@ export async function nodeCheck(S, days){
   let g; try { const L = SV.loadGuild(raw, snap ? JSON.stringify(snap) : null); g = L.guild; if (L.problem) fail('load: ' + L.problem); if (L.migrated) notes.push(`migrated ${L.from} -> ${L.to}`); }
   catch (e){ fail('load threw: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' / ')); return {fails, notes}; }
   lossCheck(before, stats(g), fail, 'load');
+  if (((g.realm && g.realm.beasts && g.realm.beasts.list) || []).some(b => b.kind === 'dragon' && !b.gone)) fail('a dragon still roams to be hunted after the load: Ashgrave is met only in the Ashfall War');      /* (save version 9) */
   const know = Object.assign({}, snap && snap.know || {});
   // the live contract: replayed from its seed to where it was saved, then played out (a run this build cannot replay is
   // ended as src/main.js ends it: the contract begins again at the dungeon's door)
