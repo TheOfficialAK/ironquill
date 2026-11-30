@@ -2,8 +2,8 @@
 // a seventh number 1 lies on assets/atlas2.png, every other on assets/atlas.png; one loader (src/gfx/draw.js pageImg).
 // Held here: every entry names a page that exists, lies inside it (a page shorter than its entries is a stale
 // copy, iq-m5-344b: the loader fetches it afresh, src/gfx/draw.js loadPage), does not overlap another on the same page, and reads
-// back pixels from its own page (not blank there); the first page keeps every sprite it had (its count never falls below
-// the floor stored when the second page came, 9,658 entries on 30 Nov); and nothing in src/ draws straight from the first
+// back pixels from its own page (not blank there); no sprite is ever lost (the two pages together never fall below the 9,658 the first page
+// held when the second came, 30 Nov; a sprite drawn again may move to the second page); and nothing in src/ draws straight from the first
 // page's image without asking pageImg. Canary: a sprite flagged onto the second page whose pixels lie only on the first.
 import fs from 'fs';
 import path from 'path';
@@ -28,7 +28,7 @@ export function checkPages(META, P, at = 'src/gfx/atlas-meta.js'){
     for (let i = 0; i < L.length && bad < 5; i++){ const a = L[i];
       for (let j = i + 1; j < L.length && L[j][1] < a[1] + a[3]; j++){ const b = L[j];
         if (b[0] < a[0] + a[2] && a[0] < b[0] + b[2]){ out.push(F('error', A, `${a[4]} and ${b[4]} overlap on page ${pg}.`, at)); bad++; break; } } } }
-  if (by[1].length < FIRST_FLOOR) out.push(F('error', A, `The first page holds ${by[1].length} sprites, fewer than the ${FIRST_FLOOR} it had: a sprite left it.`, at));
+  if (by[1].length + by[2].length < FIRST_FLOOR) out.push(F('error', A, `The two pages hold ${by[1].length + by[2].length} sprites, fewer than the ${FIRST_FLOOR} the first page had: a sprite was lost.`, at));      /* (a sprite may move to the second page when it is drawn again, as the old shields' backs did, offbacks23; none is ever lost) */
   return {out, n1: by[1].length, n2: by[2].length}; }
 function srcFiles(d){ const r = []; for (const e of fs.readdirSync(d, {withFileTypes: true})){ const p = path.join(d, e.name); if (e.isDirectory()) r.push(...srcFiles(p)); else if (p.endsWith('.js')) r.push(p); } return r; }
 export async function data(){

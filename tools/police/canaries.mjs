@@ -42,6 +42,7 @@ import * as ND368 from './northdeeps368.mjs';
 import * as AP21 from './atlaspage.mjs';
 import * as NS21 from './northsets21.mjs';
 import * as NU22 from './northuq22.mjs';
+import * as OB23 from './offbacks23.mjs';
 import * as NU368 from './northunique368.mjs';
 import * as CU327 from './cult327.mjs';
 import * as CU346 from './cult346.mjs';
@@ -179,6 +180,7 @@ export const CANARIES = [
   {name: 'the Cult\'s web', guards: 'sim:the Cult\'s web: Heralds, cells and schemes (iq-m5-346)', fn: async () => CU346.canary() ? [] : fail('the Cult\'s web', 'a web shown before rank D, a cell that never raised another, a clue not learned, a hold under another name, a scheme that never landed, a count of what is left or another web from the same seed was not caught.', 'tools/police/cult346.mjs')},
   {name: 'the Cult pushed back and warned', guards: 'sim:the Cult pushed back and its raids warned (iq-m5-327)', fn: async () => CU327.canary() ? [] : fail('the Cult pushed back and warned', 'a Grade II win that left the meter, a crusade that let it rise or go under 0, an unwarned raid or a squad that ignored an urgent notice was not caught.', 'tools/police/cult327.mjs')},
   {name: 'the north\'s uniques', guards: 'live:the north\'s uniques in play (M6.11c)', fn: async () => NU368.judge(NU368.CANARY).length === 2},
+  {name: 'off-hands from behind', guards: 'data:off-hands from behind: every shield, book, quiver and lute its own back, the rest a stated reason', fn: async () => OB23.canary()},
   {name: 'the north\'s uniques and named epics', guards: 'data:the north\'s uniques and named epics: each held to its region and base, each new power played, each named epic its master\'s own, every piece drawn (G22)', fn: async () => NU22.canary()},
   {name: 'the north\'s sets I', guards: 'data:the north\'s sets I: each power plays, each quest in its region, every piece drawn (G21)', fn: async () => NS21.canary()},
   {name: 'the atlas\'s pages', guards: 'data:the atlas\'s pages: every sprite read back from its own page (G21)', fn: async () => AP21.canary()},

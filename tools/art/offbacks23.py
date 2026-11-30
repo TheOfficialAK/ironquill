@@ -57,20 +57,39 @@ def body_mask(cls):
     for (x, y) in m: rows[y] = min(rows.get(y, 99), x)
     core = {(x, y) for (x, y) in m if x >= rows[y] + 3}
     BODY[cls] = core; return core
+def cool(c, t=.3, k=.12):
+    """a colour taken to the inside of a thing: darker by t, a little cooler (bluer) by k"""
+    r, g, b = c[:3]; r, g, b = r*(1 - t), g*(1 - t), b*(1 - t); return (int(r*(1 - k)), int(g*(1 - k*.4)), int(min(255, b + (255 - b)*k*.3)))
+def material(im, M, rim):
+    """what a shield is made of, read from its front: the main colour of its face (its rim left out), and whether that is
+    wood (a brown of middling strength), metal (barely any colour) or a clear, pale thing (ice, glass: bright and cool)"""
+    px = im.load(); cols = {}
+    for p in M:
+        if p in rim: continue
+        c = px[p][:3]; q = (c[0]//12*12, c[1]//12*12, c[2]//12*12); cols[q] = cols.get(q, 0) + 1
+    if not cols: cols = {px[next(iter(M))][:3]: 1}
+    main = max(cols, key=cols.get); h, sa, v = colorsys.rgb_to_hsv(*(x/255 for x in main))
+    kind = 'wood' if (.02 < h < .13 and .25 < sa < .8 and v < .75) else 'clear' if (v > .7 and .45 < h < .7) else 'metal' if sa < .2 else 'plain'
+    return main, kind
 def shield_back(im, ax, ay, cls):
-    W, H = im.size; M = mask_of(im); sat, _ = stats(im); metal = sat < .16; R = STEEL if metal else WOOD
-    px0 = im.load(); out = Image.new('RGBA', (W, H)); px = out.load()
+    W, H = im.size; M = mask_of(im); px0 = im.load(); out = Image.new('RGBA', (W, H)); px = out.load()
+    edge1 = {p for p in M if any((p[0] + dx, p[1] + dy) not in M for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+    edge2 = {p for p in M - edge1 if any((p[0] + dx, p[1] + dy) in edge1 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+    main, kind = material(im, M, edge1 | edge2); R = ramp('#%02x%02x%02x' % cool(main, .22, .1)) if kind != 'wood' else WOOD
     xs = [p[0] for p in M]; ys = [p[1] for p in M]; x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys); cx, cy = (x0 + x1)//2, (y0 + y1)//2
     for (x, y) in M:
-        edge = any((x + dx, y + dy) not in M for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        if edge: px[x, y] = dark(px0[x, y], .45) + (255,); continue
+        if (x, y) in edge1: px[x, y] = dark(px0[x, y], .2) + (255,); continue      # the rim: the front's own edge, a shade darker
+        if (x, y) in edge2: px[x, y] = cool(px0[x, y], .3, .05) + (255,); continue      # its trim's inner turn, gold on a legendary's
         t = (x - x0)/max(1, x1 - x0); k = 2 if t < .35 else 1
-        if not metal and (x - x0) % 3 == 0: k = 0      # the seam between two planks
-        if metal and y == y0 + 1: k = 2
-        px[x, y] = R[k] + (255,)
+        if kind == 'wood' and (x - x0) % 3 == 0: k = 0      # the seam between two planks
+        if kind == 'metal' and y == y0 + 2: k = 3      # a lit line where the plate turns
+        c = R[k]
+        if kind == 'clear':      # ice or glass: the front's layers and cracks seen through it, cooled and dimmed
+            fv = sum(px0[(W - 1 - x) if (W - 1 - x, y) in M else x, y][:3])/765; c = R[3] if fv > .8 else R[2] if fv > .55 else R[1]
+        px[x, y] = c + (255,)
     if H >= 8 and W >= 6:      # the arm straps across, a buckle at the near end, the grip between them
         for sy in (y0 + round((y1 - y0)*.32), y0 + round((y1 - y0)*.64)):
-            run = [x for x in range(x0 + 1, x1) if (x, sy) in M and (x - 1, sy) in M and (x + 1, sy) in M]
+            run = [x for x in range(x0 + 2, x1 - 1) if (x, sy) in M and (x - 1, sy) in M and (x + 1, sy) in M]
             for x in run: px[x, sy] = STRAP[2] + (255,)
             if run: px[run[0], sy] = BRASS[3] + (255,)
         for y in range(y0 + round((y1 - y0)*.32) + 1, y0 + round((y1 - y0)*.64)):
@@ -128,8 +147,9 @@ def kind_of(n):
     return None, None, None
 done = {'shield': 0, 'tome': 0, 'lute': 0}
 for n in sorted(META):
-    if not n.startswith('ho_') or n.endswith('_bk') or n + '_bk' in META: continue
+    if not n.startswith('ho_') or n.endswith('_bk'): continue
     kind, var, cls = kind_of(n)
+    if n + '_bk' in META and kind != 'shield': continue      # (every shield's back drawn again by this method, the old base ones moved to the second page)
     s = src(n)
     if not s or not kind: continue
     im, ax, ay = s
@@ -157,7 +177,7 @@ if '--sheet' in sys.argv:
     od = sys.argv[sys.argv.index('--sheet') + 1]; os.makedirs(od, exist_ok=True); Z = 4
     from PIL import ImageDraw
     pick = []
-    for pat in (r'^ho_knight_shield_buckler_leg_2$', r'^ho_knight_shield_targe_leg_2$', r'^ho_cleric_shield_buckler_epi_3$', r'^ho_knight_u_hearthguard_leg$', r'^ho_knight_u_millersluck_leg$', r'^ho_knight_u_ossuaryward_anc$',
+    for pat in (r'^ho_knight_shield_heater_leg_2$', r'^ho_paladin_shield_kite_anc_3$', r'^ho_knight_shield_round_epi_2$', r'^ho_knight_shield_tower_rar_1$', r'^ho_knight_shield_buckler_leg_2$', r'^ho_knight_shield_targe_leg_2$', r'^ho_cleric_shield_buckler_epi_3$', r'^ho_knight_u_hearthguard_leg$', r'^ho_knight_u_millersluck_leg$', r'^ho_knight_u_ossuaryward_anc$',
                 r'^ho_knight_n_calvingshield$', r'^ho_knight_n_lanternshield$', r'^ho_paladin_n_jarlshield$', r'^ho_knight_n_shellboss$', r'^ho_knight_n_morrandtkite$', r'^ho_knight_n_arms_shield$',
                 r'^ho_mage_tome_tome_leg_2$', r'^ho_warlock_tome_grim_anc_3$', r'^ho_mage_u_blackleaf_leg$', r'^ho_cleric_n_reedtome$', r'^ho_mage_tome_leg$', r'^ho_bard_n_stavefiddle$', r'^ho_bard_n_tidedrum$', r'^ho_bard_n_courtlute$'):
         pick += [k for k in META if re.match(pat, k)][:1]
