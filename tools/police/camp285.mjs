@@ -91,7 +91,7 @@ export function campPeople(d, n){ const S = d.spots, H = [];
     H.push({id: 'h' + i, name: ['Brann', 'Wren', 'Odrin', 'Brynja', 'Tamsin', 'Hale'][i] || 'X' + i, x: at[0], y: at[1], px: at[0], py: at[1], sleep: i > 0 && !!b, inTent: b && b.type === 'tent' && i > 0, bedI: i, anim: {walk: 0, work: null}, facing: 1}); }
   if (H[0]){ const w = S.watch || S.fire; H[0].x = H[0].px = w[0]; H[0].y = H[0].py = w[1]; }
   return H; }
-const kitThings = d => d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, w: o.w || 1, h: o.h || 1, type: o.type, up: /tent|wagon|bannerpole|leanto|overhang|delvemouth|packmule|hitchrail/.test(o.type) ? (o.type === 'bannerpole' ? 60 : 34) : 14}));
+const kitThings = d => d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, w: o.w || 1, h: o.h || 1, type: o.type, scenery: o.scenery, up: /tent|wagon|bannerpole|leanto|overhang|delvemouth|packmule|hitchrail/.test(o.type) ? (o.type === 'bannerpole' ? 60 : 34) : 14}));
 
 /* -------------------------------------------------------------------- the camera */
 export async function frames(o){ o = o || {}; const CF = await imp('src/view/campframe.js'), out = [], seen = [];

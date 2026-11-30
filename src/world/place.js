@@ -200,14 +200,14 @@ export function placer(G){
         let d = c.f; if (!SEATED.has(c.q.id) && !SYMM.has(SPAN[c.q.id])){ const s1 = dx ? 0 : 1, a = seg.reduce((m, e) => m + depth(e.q.x, e.q.y, s1), 0), b = seg.reduce((m, e) => m + depth(e.q.x, e.q.y, s1 + 2), 0); d = a >= b ? s1 : s1 + 2; }
         const kind = typeof SPAN[c.q.id] === 'function' ? SPAN[c.q.id](o) : SPAN[c.q.id], id = LEN_ID(kind, n);
         let v = null; for (let r = 0; r < 4 && v == null; r++){ const vv = faced((LOOK[kind] || 0) | (SYMM.has(kind) ? 0 : (o.wood | 0) << 4), r), [w, h] = footOf(id, vv); if ((dx ? w : h) !== n) continue; if (d == null || SYMM.has(kind) || frontOf(id, vv) === d) v = vv; }
-        if (v != null){ for (const e of seg) gone.add(e.q); laid.push({id, x: x0, y: y0, v, n, dx, inb: c.q.item.in, blk: !!G.block && seg.some(e => G.block[at(e.q.x, e.q.y)])}); }
+        if (v != null){ for (const e of seg) gone.add(e.q); laid.push({id, x: x0, y: y0, v, n, dx, inb: c.q.item.in, blk: !!G.block && seg.some(e => G.block[at(e.q.x, e.q.y)]), scen: seg.every(e => e.q.k !== 'model')}); }
         at0 += n; L -= n; } }
     if (!gone.size) return 0;
     for (const q of gone){ const list = q.k === 'model' ? G.objs : G.props, j = list ? list.indexOf(q.item) : -1; if (j >= 0) list.splice(j, 1); const i = at(q.x, q.y); if (G.block && !q.loose) G.block[i] = 0; }
     P.ledger = P.ledger.filter(q => !gone.has(q));
     for (const L of laid){ const [w, h] = footOf(L.id, L.v), item = {type: L.id, v: L.v, x: L.x, y: L.y, w, h}; if (L.inb) item.in = L.inb; const walk = !L.blk;      /* (it blocks only where the cubes it stands for did: a room's walks stay as they were) */
       for (let k = 0; k < L.n; k++){ const i = at(L.x + L.dx*k, L.y + (1 - L.dx)*k); if (G.used) G.used[i] = 1; if (!walk && G.block) G.block[i] = 1; }
-      if (walk) item.walk = true; if (G.objs) G.objs.push(item); P.ledger.push({id: L.id, x: L.x, y: L.y, v: L.v, w, h, k: 'model', why: null, item}); }
+      if (walk) item.walk = true; if (L.scen) item.scenery = true;      /* (laid from the scene's own sprites: scenery, as they were, never a camp's kit, view/campframe.js) */ if (G.objs) G.objs.push(item);      /* (low, as put marks it: a log or a bench never framed as standing kit) */ P.ledger.push({id: L.id, x: L.x, y: L.y, v: L.v, w, h, k: 'model', why: null, item}); }
     return gone.size; };
   return P;
 }

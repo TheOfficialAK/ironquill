@@ -7,7 +7,7 @@
 //     seats side by side facing the same way make a bench)
 //   - stools along a bar: a bar has stools (the plan, section 6)
 //   - barrels, kegs, crates and sacks, beds and bunks, anvils: real separate things, never in SPAN
-// Surfaces: every lasting town and city, the Guild Quarter at ranks F, C and S.
+// Surfaces: every lasting town and city, the Guild Quarter at ranks F, C and S, every road scene and camp in five countries.
 // canary(): a bar of three counter cubes and two chairs side by side must be caught, two chairs back to back must not.
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
@@ -35,7 +35,12 @@ export async function world({quick} = {}){ const out = [], PL = await imp('src/w
       const objs = (c.L.d.objs || []).concat(c.L.objs || []); laid += objs.filter(o => /^(backbench|pew|logseat|barcounter|shopcounter|countdesk|bookcase|feastbench|feasttable)\d/.test(o.type)).length;
       out.push(...spanFaults(itemsOf(c.L.d.props, objs, C), id, PL.SPAN, SEATED)); n++; }
     for (const rank of ['F', 'C', 'S']){ const g2 = GU.newGuild(); g2.realm.rank = rank; g2.rank = rank; for (const id of Object.keys(H.ROOMS)) g2.rooms[id] = {F: 1, C: 3, S: 5}[rank] > H.maxTier(id) ? H.maxTier(id) : {F: 1, C: 3, S: 5}[rank];
-      const hm = new HM.HallMap(); hm.sync(g2, new Set()); out.push(...spanFaults(itemsOf(hm.L.d.props, (hm.L.d.objs || []).concat(hm.objs || []), C), `the Quarter at rank ${rank}`, PL.SPAN, SEATED)); n++; } }
+      const hm = new HM.HallMap(); hm.sync(g2, new Set()); out.push(...spanFaults(itemsOf(hm.L.d.props, (hm.L.d.objs || []).concat(hm.objs || []), C), `the Quarter at rank ${rank}`, PL.SPAN, SEATED)); n++; }
+    // the road scenes and the camps (sim/scene.js buildArea): every map in five countries, two seeds
+    const SC = await imp('src/sim/scene.js'), maps = [...new Set(Object.values(SC.SCENES).map(q => q.map))]; if (!maps.includes('base')) maps.push('base'); if (!maps.includes('bivouac')) maps.push('bivouac');
+    const LANDS = [{terrain: 'farm', region: 'vellmarch'}, {terrain: 'marsh', region: 'gloamfen'}, {terrain: 'ash', region: 'cinder'}, {terrain: 'peaks', region: 'frostspine'}, {terrain: 'wood', region: 'heartland'}];
+    for (const m of maps) for (const land of LANDS) for (const sd of quick ? [1] : [1, 2]){ let d; try { d = SC.buildArea(sd*7331 + m.length*17, m, land); } catch (e){ continue; } if (!d) continue;
+      out.push(...spanFaults(itemsOf(d.props, d.objs, C), `the ${m} scene (${land.region})`, PL.SPAN, SEATED)); n++; } }
   finally { Date.now = now0; }
   out.push(F('info', NAME, `${n} surfaces built and searched; ${laid} long pieces laid in the towns.`, AT));
   return out; }

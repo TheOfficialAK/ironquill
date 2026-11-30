@@ -201,7 +201,7 @@ export function buildArea(seed, map, land){
       // where they sit by the fire, and lie down to sleep
       // a log each side of the fire and stumps between, to sit on facing it (src/world/seats.js says where on each a person
       // sits and which way they face); the scene walks them to each seat's approach, the view sits them on it
-      obj('logseat', cx - 1, cy - 2, 0); obj('logseat', cx - 1, cy + 2, 0); for (const [dx, dy] of [[-2, 0], [2, 0], [2, 1], [-2, 1]]) obj('stumpseat', cx + dx, cy + dy, (dx + 3) & 3);
+      obj('logseat', cx - 1, cy - 2, 0); obj('logseat', cx - 1, cy + 2, 0); for (const dx of [-2, 2]) obj('logseat', cx + dx, cy, faced(0, 1)) || obj('stumpseat', cx + dx, cy, (dx + 3) & 3);      /* (a log each side of the fire too, where two stumps stood in a line: one long seat, U9 in R1) */
       const beds = [], shelter = K.shelter || 'roll';
       const bedAt = (bx, by, dx, dy, o) => beds.push(Object.assign({cx: bx, cy: by, dx, dy, look: beds.length % 4, type: 'bedroll'}, o || {}));
       const turnPt = (q, rot, ox, oy) => { const [x, y] = q, P = rot === 1 ? [y, 2 - x] : rot === 2 ? [2 - x, 2 - y] : rot === 3 ? [2 - y, x] : [x, y]; return [ox + P[0], oy + P[1]]; };
@@ -342,6 +342,7 @@ export function buildArea(seed, map, land){
   if (snowy && !isGal && !d0.snow){ const sn = new Uint8Array(W*H), keep = new Set(Object.values(spots).filter(p => Array.isArray(p) && typeof p[0] === 'number').map(p => Math.floor(p[1])*W + Math.floor(p[0])));
     for (let i = 0; i < W*H; i++) sn[i] = road[i] || keep.has(i) || fk[i] === SFK.sand && !road[i] && hashSeed('snow', seed, i) % 7 === 0 ? 2 : 1; d0.snow = sn;
     for (let k = decals.length - 1; k >= 0; k--) if (/^d_snow/.test(decals[k].type)) decals.splice(k, 1); }
+  PL.spanRuns({});      /* (stumps and logs sat on in a line laid as one long log, U9 in R1: what sits on them reads d's objects after) */
   Object.assign(d, d0);
   // the 3D things that give light (a lantern on a pit prop): lit, like a town's (view/world.js d.olights)
   d.olights = []; for (const o of objs){ const ls = lightSpec(o.type); if (ls) d.olights.push({type: o.type, x: o.x + o.w/2, y: o.y + o.h/2, light: lightOf(o.type) || ls.k, z: ls.z}); }
