@@ -41,7 +41,7 @@ export function drawTipCard(g, tip, a, W, H, top, bottom, alpha, pg){
   for (const r of Q.rows){ ly += r.gap;
     if (r.rule || (r.link && !Q.link)){ g.fillStyle = '#3a3448'; g.fillRect(Q.x + 8, ly - 3, Q.w - 16, 1); }
     if (r.link && !Q.link) Q.link = {x: Q.x, y: ly - 3, w: Q.w, h: 0, page: r.link};
-    T(g, r.l, Q.x + 8, ly, r.col); if (r.link) Q.link.h = ly + 10 - Q.link.y; ly += 10; }
+    if (r.ic) r.ic(g, Q.x + 8, ly - 1); T(g, r.l, Q.x + 8 + (r.ind || 0), ly, r.col); if (r.link) Q.link.h = ly + 10 - Q.link.y; ly += 10; }
   g.restore();
   return Q;
 }
