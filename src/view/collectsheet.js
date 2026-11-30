@@ -86,6 +86,8 @@ export function fameSheet(h, g, x, y, w, ht, closeBtn){
       for (const q of M.kinds) B.push(h.tb(g, `${q.name.replace(/^./, c => c.toUpperCase())} (${q.tierName}): brought down ${times(q.n)}, first ${onDay(q.first, G)}.`, x + 14, w - 24, CREAM, 2, 'fameKinds'));
       if (M.phoenix) B.push(h.tb(g, M.phoenix, x + 14, w - 24, GOLD, 2, 'phoenix'));      // the phoenix's falls and risings (iq-m5-337e)
       B.push({h: 4, draw: () => {}}); }
+    { const Fw = G.fame && G.fame.wound, Dw = (G.realm && G.realm.wound) || null; if (Fw != null || (Dw && Dw.deepest)){ B.push(head(h, g, x + 10, 'THE WOUND IN THE SHATTER', 'fameWound'));      /* (M6.11b) */
+      B.push(h.tb(g, Fw != null ? `The bottom reached ${onDay(Fw, G)}, the Star Below met.` : `Deepest so far: floor ${Dw.deepest}.`, x + 14, w - 24, CREAM, 2, 'fameWound')); } }
     if (M.halls.length){ B.push(head(h, g, x + 10, 'RIVAL HALLS RAIDED', 'fameHalls'));
       for (const q of M.halls) B.push(h.tb(g, `${q.name}: raided ${times(q.n)}, first ${onDay(q.first, G)}.`, x + 14, w - 24, CREAM, 2, 'fameHalls'));
       B.push({h: 4, draw: () => {}}); }

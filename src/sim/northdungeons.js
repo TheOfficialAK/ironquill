@@ -8,6 +8,7 @@
    A row: [id, name, grade, level, node, terrain, blurb]; NORTH_SET: its setting, master family, the families it breeds
    (commonest first), grand, a master's own title. A leaf of the import graph but for the settings it fills in. */
 import { SITE_SET } from './settings.js';
+import { NORTH_ROWS2, NORTH_SET2, NORTH_OFF2 } from './northdungeons2.js';      // the fifty-two more (M6.10b), after these
 
 export const NORTH_ROWS = [
   // the High Fells
@@ -93,7 +94,7 @@ export const NORTH_SET = {
   greyrood: N('weald', 'blight', ['blight', 'fungal', 'moon']), oakmoot: N('feyhall', 'sylvan', ['sylvan', 'fey', 'blight', 'beetle']),
   amberdeeps: N('rootdeep', 'beetle', ['beetle', 'fungal', 'brood', 'lightless']), sunkenmill: N('sewer', 'drowned', ['drowned', 'lurker', 'beetle']),
   nightroot: N('rootdeep', 'beetle', ['beetle', 'blight', 'fungal', 'lightless'], {grand: true, title: 'the Elder Stag'}), greycourt: N('weald', 'blight', ['blight', 'fungal', 'moon', 'beetle'], {grand: true}),
-  moonhollow: N('temple', 'moon', ['moon', 'aurora', 'sylvan'], {title: 'the Grey Mother'}), crownfall: N('canopy', 'sylvan', ['sylvan', 'storm', 'beetle', 'moon'], {grand: true}),
+  moonhollow: N('temple', 'moon', ['moon', 'aurora', 'sylvan'], {title: 'the Grey Mother', unique: 'moon'}), crownfall: N('canopy', 'sylvan', ['sylvan', 'storm', 'beetle', 'moon'], {grand: true}),
   wealdsroot: N('rootdeep', 'beetle', ['beetle', 'blight', 'fungal', 'brood']), heartwood: N('rootdeep', 'blight', ['blight', 'beetle', 'sylvan', 'moon']),
   claimshafts: N('mine', 'construct', ['construct', 'shard', 'gloom']), glasscrater: N('crater', 'shard', ['shard', 'construct', 'aurora']),
   mattockwatch: N('fort', 'construct', ['construct', 'shard', 'barrow']), skyironvault: N('karrow', 'shard', ['construct', 'shard', 'lightless']),
@@ -109,7 +110,9 @@ export const NORTH_SET = {
   finwifehall: N('seacave', 'finfolk', ['finfolk', 'drowned', 'lurker'], {grand: true, title: 'the Finwife'}), deepship: N('shiphowe', 'finfolk', ['finfolk', 'drowned', 'gaunt']),
   lampcisterns: N('karrow', 'lightless', ['lightless', 'drowned', 'construct'], {karrow: true}), hallofmoulds: N('karrow', 'construct', ['construct', 'lightless'], {karrow: true}),
   mattocktombs: N('karrow', 'construct', ['construct', 'lightless', 'barrow'], {grand: true, karrow: true}), unlitkings: N('karrow', 'lightless', ['lightless', 'construct'], {karrow: true})};
+NORTH_ROWS.push(...NORTH_ROWS2); Object.assign(NORTH_SET, NORTH_SET2);
 Object.assign(SITE_SET, NORTH_SET);
 export const NORTH_IDS = new Set(NORTH_ROWS.map(r => r[0]));
 /* each one's place off its node (tools/northspots368.mjs: on dry ground, clear of the places, the roads' crossings and each other) */
 export const NORTH_OFF = {harrowcairn:[44,11], chainedpath:[44,11], ravenmouth:[46,0], slatedeeps:[46,0], stormeyrie:[-12,36], kingsbaths:[46,0], hornless:[29,29], glacierdoor:[-31,-27], hollowpeak:[-12,36], windgallery:[-25,31], whitecrownthrone:[-25,31], falleneyrie:[-31,-27], skystair:[-53,18], drownedsledges:[-46,4], rimewood:[29,29], lightsring:[46,0], windhollow:[46,0], whitejarl:[17,34], charcoalhollow:[-46,4], woodwardstower:[17,34], bolehall:[29,29], beetlemounds:[38,21], greyrood:[29,29], oakmoot:[-35,24], amberdeeps:[46,0], sunkenmill:[-12,36], nightroot:[7,-36], greycourt:[7,-36], moonhollow:[-12,36], crownfall:[-46,4], wealdsroot:[-12,36], heartwood:[7,-36], claimshafts:[44,11], glasscrater:[44,11], mattockwatch:[38,21], skyironvault:[-35,24], shardfield:[46,0], fallenstar:[-12,36], assayersfolly:[-7,-36], deepstrike:[-12,36], starwell:[-7,-36], calvinghalls:[38,21], rimesealed:[-12,36], longnight:[17,34], oldfrostwold:[-20,-33], hungerhowe:[-12,36], heartofice:[46,0], worldsedge:[33,-26], sealcaves:[17,34], harrekhowe:[46,0], wreckskerry:[-25,31], stavechurch:[-31,-27], finwifehall:[-25,31], deepship:[-42,15], lampcisterns:[38,21], hallofmoulds:[38,21], mattocktombs:[-35,24], unlitkings:[-12,36]};
+Object.assign(NORTH_OFF, NORTH_OFF2);

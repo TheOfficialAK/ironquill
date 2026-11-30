@@ -54,6 +54,7 @@ export const TRANSIENT = {kinds: ['lair', 'ruin', 'cave', 'crypt'], cap: 7, perR
 export const regionCapOf = reg => (TRANSIENT.big || {})[reg] || TRANSIENT.perRegion;
 /* how many lasting dungeons stand near a spot (the short-lived weighting, SF5): fewer is barer */
 export const dungeonsNear = (x, y) => SITES.filter(s => !s.dyn && !s.gone && Math.hypot(s.x - x, s.y - y) < TRANSIENT.bare).length;
+export const NORTH_TR = {cap: 4};      /* (the north's short-lived dungeons live at once, M6.10b) */
 export const isTransient = s => !!(s && TRANSIENT.kinds.includes(s.dyn));
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
 export function fixDyn(g){
@@ -145,7 +146,8 @@ import { rivalDeed, rivalSays, touchRival } from './rivals.js';
 import { topGradeOf } from './ladder.js';
 import { rankIndex as rankIx } from './ranks.js';
 import { bondsDay } from './bonds.js';
-import { northListed, northDay } from './northways.js';      // the north (M6.7, iq-m5-352)
+import { northListed, northDay, northOpen } from './northways.js';
+import { northTransientDay } from './northtransient.js';      // the north's short-lived dungeons (M6.10b)      // the north (M6.7, iq-m5-352)
 const RIFT_API = {SITES: null, GRADES: null, gradeOfLevel: null, openSite: (g, k, o) => openSite(g, k, o), busy: null, rivals: null, rivalDeed: null, G: null, roman: n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] || String(n), regionName: s => (REGIONS[s.region] || {}).name || 'the realm', topGrade: null};
 export function worldDay(g){
   if (!g || !g.realm) return; const D = fixDyn(g), R = g.realm, day = dayNo(g); if (D.lastDay === day) return; D.lastDay = day;
@@ -180,6 +182,7 @@ export function worldDay(g){
   const gg = guildGrade(g), id = k => `dyn${(R.seed >>> 0).toString(36)}_${k}${++D.n}`;
   const site = (kind, chance, max) => { if (r() >= chance || live(kind) >= max) return; if (openSite(g, kind, {r})) changed = true; };
   site('lair', .2, 3); site('ruin', .1, 2); site('cave', .08, 2); site('crypt', .06, 2);
+  if (northTransientDay(g, day, northOpen(g), {openSite})) changed = true;      // the north's own short-lived dungeons (M6.10b), on a stream of their own
   const place = (kind, chance, max, days, make) => {
     if (r() >= chance || live(kind) >= max) return; const at = spotByRoad(r, kind === 'village' ? [40, 70] : [16, 26]); if (!at) return;
     const [x, y, node] = at, reg = regionAt(x, y), p = Object.assign({id: id(kind), region: reg, node, x, y, size: 1, dyn: kind, from: day, until: days ? day + r.int(days[0], days[1]) : null}, make(r, reg));
@@ -206,14 +209,14 @@ const TR_BLURB = {lair: s => `A nest of ${FAMILIES[s.family].plural} that came u
   cave: s => `A cave mouth where none was; ${FAMILIES[s.family].plural} have found it first. Once it is cleared, or its roof comes down, it is gone.`, crypt: s => `A crypt long sealed and forgotten, open again; ${FAMILIES[s.family].plural} stir inside. Cleared, it is sealed for good.`};
 const TR_RUMOUR = {lair: 'a new monster lair', ruin: 'newly found ruins', cave: 'a cave that was not there before', crypt: 'an old crypt broken open'};
 export function openSite(g, kind, o){
-  const D = fixDyn(g), R = g.realm, day = dayNo(g), r = o.r, live = D.sites.filter(s => isTransient(s) && !s.gone);
-  if (live.length >= TRANSIENT.cap && !o.quest && !o.rift && !o.cult) return null;      /* (the Cult's cells and strongholds are their own, sim/ashcult.js) */      // (a Hollow Rift is not counted among them, sim/rifts.js)      // (a quest's own dungeon has its own cap, sim/questdungeons.js QD_TUNE.cap)
+  const D = fixDyn(g), R = g.realm, day = dayNo(g), r = o.r, live = D.sites.filter(s => isTransient(s) && !s.gone && !s.north === !o.north);      /* (the north's own count apart, M6.10b: sim/northtransient.js) */
+  if (live.length >= (o.north ? NORTH_TR.cap : TRANSIENT.cap) && !o.quest && !o.rift && !o.cult) return null;      /* (the Cult's cells and strongholds are their own, sim/ashcult.js) */      // (a Hollow Rift is not counted among them, sim/rifts.js)      // (a quest's own dungeon has its own cap, sim/questdungeons.js QD_TUNE.cap)
   // spread: a few spots by the roads (near what opened it, when something did), the one furthest from the others; never a
   // third in one region
-  const cands = []; for (let k = 0; k < (o.near ? 4 : TRANSIENT.spots); k++){ const at = o.near ? spotNear(r, o.near, [30, 46]) : spotByRoad(r, [30, 46]); if (at) cands.push(at); }
-  const room = o.quest || o.rift || o.cult ? cands : cands.filter(([x, y]) => { const rg = regionAt(x, y); return live.filter(s => s.region === rg).length < regionCapOf(rg); });
+  const cands = o.at ? [o.at] : []; if (!o.at) for (let k = 0; k < (o.near ? 4 : TRANSIENT.spots); k++){ const at = o.near ? spotNear(r, o.near, [30, 46]) : spotByRoad(r, [30, 46]); if (at) cands.push(at); }
+  const room = o.quest || o.rift || o.cult || o.north ? cands : cands.filter(([x, y]) => { const rg = regionAt(x, y); return live.filter(s => s.region === rg).length < regionCapOf(rg); });
   if (!room.length) return null;
-  const far = ([x, y]) => Math.min(9999, ...live.map(s => Math.hypot(s.x - x, s.y - y))), bare = o.near || o.quest || o.rift || o.cult ? () => 0 : ([x, y]) => Math.min(dungeonsNear(x, y), TRANSIENT.few);      /* drawn to the barest stretch first, then the furthest from the others (SF5) */
+  const far = ([x, y]) => Math.min(9999, ...live.map(s => Math.hypot(s.x - x, s.y - y))), bare = o.near || o.quest || o.rift || o.cult || o.north ? () => 0 : ([x, y]) => Math.min(dungeonsNear(x, y), TRANSIENT.few);      /* drawn to the barest stretch first, then the furthest from the others (SF5) */
   const [x, y, node] = room.sort((a, b) => bare(a) - bare(b) || far(b) - far(a))[0], reg = regionAt(x, y), [lo, hi] = REGIONS[reg].grades, gg = guildGrade(g), grade = o.grade || Math.max(lo, Math.min(hi, gg + r.int(-1, 1))), lv = GRADES[grade].lv;      // (a quest's own: at the Company's level band)
   const fam = o.family || (kind === 'crypt' ? r.weighted([['undead', 4], ['cultist', 1]]) : kind === 'cave' ? r.weighted([['beast', 4], ['undead', 1]]) : r.pick(['undead', 'cultist', 'beast']));
   const s = {id: o.id && !SITES.some(q => q.id === o.id) ? o.id : `dyn${(R.seed >>> 0).toString(36)}_${kind}${++D.n}`, name: '', grade, level: r.int(lv[0], lv[1] - 1), node, terrain: r.pick(TERRAIN[REGIONS[reg].ground] || ['farm']), blurb: '', x, y, floors: o.quest ? GRADES[grade].floors : TRANSIENT_FLOORS(grade), dyn: kind, from: day,
@@ -221,10 +224,12 @@ export function openSite(g, kind, o){
   if (o.cult){ s.name = o.name; s.blurb = o.blurb; s.family = 'cultist'; if (o.floors) s.floors = o.floors; D.sites.push(s); SITES.push(s); D.v++; chart(g); return s; }      // a cell or a Herald's stronghold (sim/ashcult.js): its name, news and lines its own
   if (o.rift){ s.floors = GRADES[grade].floors; s.rift = {mods: [], hard: false}; D.sites.push(s); SITES.push(s); D.v++; chart(g); R.sites[s.id] = Object.assign(R.sites[s.id] || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'}); return s; }      // a Hollow Rift (sim/rifts.js): on the map at once, its name, conditions and news its own
   if (o.quest) s.quest = true;
+  if (o.north){ s.north = true; s.terrain = o.terrain || s.terrain; }
   if (o.deep){ s.deep = true; s.family = o.family; s.floors = GRADES[grade].floors + 1; s.look = 'crypt'; }      // an under-vault (iq-m5-077): one floor deeper than its grade's, its master mythic
   if (kind === 'crypt') s.look = o.look || (r() < .4 ? 'barrow' : 'crypt');
   if (kind === 'ruin') delete s.family;
-  s.name = fresh(r, () => o.deep ? r.pick(DEEP_NAME) : TR_NAME[kind](r, s)); s.blurb = o.deep ? 'A sealed vault far under the realm, opened when a great master fell: deeper than any dungeon, and what keeps it is a thing of legend. It will not stay open long.' : TR_BLURB[kind](s); if (o.cause) s.why = o.cause;
+  s.name = fresh(r, () => o.deep ? r.pick(DEEP_NAME) : o.name ? o.name(r, s) : TR_NAME[kind](r, s)); s.blurb = o.deep ? 'A sealed vault far under the realm, opened when a great master fell: deeper than any dungeon, and what keeps it is a thing of legend. It will not stay open long.' : TR_BLURB[kind](s); if (o.cause) s.why = o.cause;
+  if (o.blurb) s.blurb = o.blurb(s);
   D.sites.push(s); SITES.push(s); D.v++;
   chart(g); const st = R.sites[s.id];
   if (o.quest){ R.sites[s.id] = Object.assign(st || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'}); return s; }      // the quest leads there: on the map at once, told by the quest

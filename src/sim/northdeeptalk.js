@@ -5,6 +5,7 @@
    doorways. Joined to the talk bank (sim/talkbank.js TOPICS, FEATURES, SAMPLES) and the dungeon's bank
    (sim/talkrun.js RUN_BANK). Read-only tests of the save and the run; the lines are kept private (counts only). */
 import { NORTH_IDS } from './northdungeons.js';
+import { auroraUp } from './northspecial.js';
 const L = (...a) => a;
 const rankC = g => ['C', 'B', 'A', 'S'].includes((g.realm || {}).rank);
 const NFAM = new Set(['shard', 'storm', 'beetle', 'moon', 'gaunt', 'finfolk', 'aurora']);
@@ -47,5 +48,24 @@ export const NORTH_RUN = [
       ['big|wry|I think it\'s heard us.', 'Everything for a mile has heard you.'])}
 ];
 
-export const NORTH_DEEP_SAMPLES = {north_deeps: [{k: 'heard'}, {k: 'been'}]};
-export const NORTH_DEEP_FEATURE = {what: 'the north\'s dungeons: the deeps spoken of, each setting inside, the north\'s seven families met, a master too big for the doors', topics: ['north_deeps'], run: ['north_deep', 'north_kin', 'north_great']};
+/* the specials (M6.11b): the sea inside the Tide Halls, the vault's own night, the Wound's depth and the others in it */
+NORTH_RUN.push(
+  {id: 'north_tide', feat: ['m6-8'], a: 'any', b: 'other',
+    live: run => run.where && run.where.special === 'tide' && !run.inFight && run.tideSet ? {k: run.tideSet.h > .6 ? 'in' : 'out'} : null,
+    ex: L(['in|tense|The water\'s over my boots. It was dry here an hour ago.', 'Then we don\'t come back this way. Up and on.'], ['in|Hear it? The sea\'s coming back in.', 'Keep to the high halls till it turns.'],
+      ['out|The tide\'s gone out again. Look, a whole passage we never saw.', 'Quick, before it comes back.'], ['out|wry|Seaweed on the ceiling. Says all you need about this place.', 'Says we\'ve got about six hours.'])},
+  {id: 'north_vault', feat: ['m6-8'], a: 'any', b: 'other',
+    live: run => run.where && run.where.special === 'aurora' && !run.inFight ? {k: run.t > 2400 ? 'late' : 'early'} : null,
+    ex: L(['early|awed|The walls are made of the lights. I can see through my own hand.', 'Don\'t look too long. Keep moving.'], ['early|It\'s warm in here. Why is it warm?', 'The lights don\'t know it\'s winter.'],
+      ['late|tense|The colours are going pale. Dawn\'s coming.', 'Then whatever we want from here, we take now.'], ['late|weary|How long have we been in? It feels like days and minutes.', 'Long enough. The light\'s thinning.'])},
+  {id: 'north_wound', feat: ['m6-8'], a: 'any', b: 'other',
+    live: run => run.where && run.where.special === 'wound' && !run.inFight ? {k: run.floorIdx >= 6 ? 'deep' : run.meet ? 'others' : 'down'} : null,
+    ex: L(['down|awed|Look down. It just keeps going.', 'So do we.'], ['down|They say nobody\'s seen the bottom and come back to tell it.', 'Then we\'ll be the first.'],
+      ['others|Lamps below us. Another guild\'s on the way down.', 'Let them break the trail. We\'ll pass them.'], ['others|wry|Busy for the end of the world down here.', 'Everybody wants a look at the star.'],
+      ['deep|tense|The glass here is warm. And it\'s humming.', 'We\'re close to whatever fell.'], ['deep|weary|I\'ve lost count of the floors.', 'Good. Counting doesn\'t help.'])});
+NORTH_DEEP_TOPICS.push({id: 'north_lights', feat: ['m6-8'], where: 'hall,town,camp', w: .6, live: g => auroraUp(g) ? {} : null,
+  say: L('awed|The lights are up tonight. They say the vault in the Hoarfast opens.', 'The sky\'s gone green over the north.', 'wry|A night for the Aurora Vault, if you like your treasure cold.'),
+  ex: L(['Is that the lights?', 'It is. Somewhere in the Hoarfast a door\'s just opened.'], ['Will it last till morning?', 'Till dawn, and not a breath after.']),
+  folk: L('The lights are up. Bar your door, my gran said, and don\'t go looking.')});
+export const NORTH_DEEP_SAMPLES = {north_deeps: [{k: 'heard'}, {k: 'been'}], north_lights: [{}]};
+export const NORTH_DEEP_FEATURE = {what: 'the north\'s dungeons: the deeps spoken of, each setting inside, the north\'s seven families met, a master too big for the doors', topics: ['north_deeps', 'north_lights'], run: ['north_deep', 'north_kin', 'north_great', 'north_tide', 'north_vault', 'north_wound']};

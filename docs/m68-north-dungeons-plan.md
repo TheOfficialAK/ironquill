@@ -121,7 +121,7 @@ said in each report.
     (the notice reach doubled); a careful party (the Charter) goes slower and quieter.
 11. **The Frozen Battlefield** (Rimefields, VII): an old war frozen in place: the dead of both sides in the ice thaw where
     fires are lit (a brazier lit by the party opens a way and wakes the dead round it).
-12. **The Moonhollow Den** (Deepweald, VI): the Moonborn's den: by the moon's phase (the realm's calendar) its wolves are
+12. **Moonhollow** (Deepweald, VII, the design's own site): the Moonborn's court: by the moon's phase (the realm's calendar) its wolves are
    men or beasts, and at the full the master turns at the start of the fight.
 
 ## Decisions (by recommendation, no compromise on detail)
@@ -152,4 +152,5 @@ said in each report.
 ## Progress (kept current)
 - [x] M6.8 1 bodies   - [x] 2 settings   - [x] 3 families   - [x] 4 art (first pass)   - [x] 5 majesty   - [x] talk, tips, handbook, dressing
 - [x] M6.10a (the old "M6.8"); walls and map-picture sheets in docs/shots/m68/
-- [ ] M6.10b more lasting and short-lived   - [ ] M6.11a band and gates   - [ ] M6.11b specials   - [ ] M6.11c uniques   - [ ] M6.11d/e Armoury, collections
+- [x] M6.10b 52 more (110 in all: IV 18, V 20, VI 20, VII 20, VIII 22, IX 8, X 2) and short-lived northern dungeons (sim/northdungeons2.js, sim/northtransient.js)
+- [x] M6.11a band (north, 4 runs a grade: IV 4/4, V 3/4, VI 4/4, VII 4/4, VIII 4/4)   - [x] M6.11b specials in the sim (sim/northspecial.js: the tide, the vault's nights and dawn, the Wound's ways, depth, others and Hall of Fame line), talk, tips   - [ ] M6.11c uniques   - [ ] M6.11d/e Armoury, collections

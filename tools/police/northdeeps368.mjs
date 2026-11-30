@@ -1,5 +1,5 @@
 // Checks for M6.8 to M6.11: the north's dungeons held whole (docs/m68-north-dungeons-plan.md).
-//   data  the 58 by grade (IV 4, V 10, VI 14, VII 13, VIII 10, IX 6, X 1); each a setting with its walls built, its own
+//   data  the 110 by grade (IV 18, V 20, VI 20, VII 20, VIII 22, IX 8, X 2); each a setting with its walls built, its own
 //         families, a master of them in its own great form; nothing northern charted before rank C, each grade open at
 //         its own rank, Karrowdeep's side halls only once the Long Dark is walked; no ordinary northern floor plans an
 //         epic's own puzzle; each setting its score, its dressing, its map picture's kind; each family its trophy head,
@@ -9,7 +9,7 @@ import path from 'path';
 import { ROOT, F } from './lib.mjs';
 const imp = f => import(path.join(ROOT, f));
 const AT = 'src/sim/northdungeons.js';
-const WANT = {4: 4, 5: 10, 6: 14, 7: 13, 8: 10, 9: 6, 10: 1};
+const WANT = {4: 18, 5: 20, 6: 20, 7: 20, 8: 22, 9: 8, 10: 2};      /* (the design's 58 and the 52 more, M6.10b) */
 /* what is wrong in a set of facts (pure: the data check and the canary share it) */
 export function judge(o){ const out = [];
   for (const p of o.epicPlans || []) out.push(`${p.site} plans the epic puzzle ${p.kind}.`);
@@ -46,6 +46,25 @@ export async function data(){
     if (!TC.FAM_STYLE[k]) out.push(F('error', 'north', `The ${k} family has no character in a fight.`, 'src/sim/tactics.js FAM_STYLE'));
     if (!f.trait) out.push(F('error', 'north', `The ${k} family has no trick.`, 'src/sim/monsters.js'));
     if (k in EG.bestiaryMark({}).fams) out.push(F('error', 'north', `The end game's Bestiary mark asks for the ${k} family: the road would grow.`, 'src/sim/endgame.js')); }
+  // the north's short-lived dungeons: none before rank C, at most the cap at once, each of a known family
+  { const C = await imp('src/sim/changes.js'), NT = await imp('src/sim/northtransient.js'), run = (rank, ch) => { const k0 = NT.NTR.chance; NT.NTR.chance = ch; const g = G.newGuild(); g.realm.seed = 3681; g.realm.rank = rank; let most = 0;
+      try { for (let d = 0; d < 70; d++){ g.clock = (g.clock || 0) + 1800; C.worldDay(g); most = Math.max(most, g.realm.dyn.sites.filter(s => s.north && !s.gone).length); } } finally { NT.NTR.chance = k0; }
+      return {g, most, north: g.realm.dyn.sites.filter(s => s.north), south: g.realm.dyn.sites.filter(s => !s.north).map(s => s.name + '|' + s.x + '|' + s.y).join(';')}; };
+    const D = run('D', NT.NTR.chance), Cn = run('C', NT.NTR.chance);
+    if (D.north.length) out.push(F('error', 'north', `A short-lived northern dungeon opened before the north does (${D.north[0].name}).`, 'src/sim/northtransient.js'));
+    if (!Cn.north.length) out.push(F('error', 'north', 'No short-lived northern dungeon opened in seventy days at rank C.', 'src/sim/northtransient.js'));
+    if (Cn.most > C.NORTH_TR.cap) out.push(F('error', 'north', `${Cn.most} short-lived northern dungeons at once (the cap is ${C.NORTH_TR.cap}).`, 'src/sim/changes.js NORTH_TR'));
+    for (const s of Cn.north) if (s.family && !M.FAMILIES[s.family]) out.push(F('error', 'north', `${s.name} breeds an unknown family ${s.family}.`, 'src/sim/northtransient.js')); }
+  // the specials (M6.11b): the tide comes and goes, the vault only on winter nights under the lights, the Wound deeper by three ways
+  { const NS = await imp('src/sim/northspecial.js'), T = await imp('src/sim/trip.js'); let lo = 0, hi = 0; for (let c = 0; c < 1800; c += 25){ const h = NS.tideAt(c, 'tidehalls'); if (h < .1) lo++; if (h > .9) hi++; }
+    if (!lo || !hi) out.push(F('error', 'north', 'The Tide Halls\' sea never goes out or never comes in within a day.', 'src/sim/northspecial.js TIDE'));
+    const g = G.newGuild(); g.realm.seed = 3682; let nights = 0, days = 0; for (let d = 0; d < 336; d++){ if (NS.auroraUp(g, d*1800 + 23*75)) nights++; if (NS.auroraUp(g, d*1800 + 12*75)) days++; }
+    if (days) out.push(F('error', 'north', 'The Aurora Vault is there by day.', 'src/sim/northspecial.js auroraUp'));
+    if (nights < 15 || nights > 60) out.push(F('error', 'north', `The Aurora Vault is there ${nights} nights a year (about two winter nights in five wanted).`, 'src/sim/northspecial.js AURORA'));
+    g.realm.rank = 'S'; g.rooms = Object.assign({}, g.rooms, {maproom: 3}); R.chart(g); const W = R.siteById('woundshatter'), V = R.siteById('auroravault');
+    if (R.entrances(W, g).length !== NS.WOUND.ways.length) out.push(F('error', 'north', 'The Wound has not its own three ways in.', 'src/sim/realm.js entrances'));
+    if (T.contractOpts(g, W).floors < R.GRADES[W.grade].floors + NS.WOUND.floors) out.push(F('error', 'north', 'The Wound goes no deeper than its grade.', 'src/sim/trip.js contractOpts'));
+    g.clock = 12*75; if (!R.blocked(g, V)) out.push(F('error', 'north', 'The Aurora Vault can be taken at noon.', 'src/sim/realm.js blocked')); }
   if (!TB.FEATURES['m6-8'] || !TR.RUN_BANK.some(E => E.id === 'north_deep')) out.push(F('error', 'north', 'The north\'s dungeons have no talk.', 'src/sim/northdeeptalk.js'));
   if (!out.length) out.push(F('info', 'north', `The north's dungeons: ${N.length} by grade as designed, each its setting, families, master, score and dressing; shut before rank C, Karrowdeep's halls behind the Long Dark; no epic puzzle on an ordinary floor.`, AT));
   return out; }

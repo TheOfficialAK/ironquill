@@ -56,7 +56,8 @@ import { isGrand, isForm, grandLine, GRAND as GRAND_SAY } from './grandtalk.js';
 import { WD, watchTick } from './watchdog.js';      // the stillness watchdog: only reads, only while a check has it on (iq-m5-232)
 import { progressTick, studyStep, endOut } from './progress.js';
 import { fits as wordsFit } from './wordfit.js';      // words that fit the speaker: one gate for every bubble (iq-m5-232)      // the progress watchdog: something new every quarter hour, or the way forced (iq-m5-232)
-import { NORTH_TRAITS, northTrait, northHurt } from './northfoes.js';      // the north's seven families' tricks (M6.8)
+import { NORTH_TRAITS, northTrait, northHurt } from './northfoes.js';
+import { tidePace, auroraDawn } from './northspecial.js';      // the north's specials (M6.11b)      // the north's seven families' tricks (M6.8)
 import { EPIC_TRAITS, EF, epicTrait, epicHurt, epicAfter, greatStep, WAKE_WORDS } from './epicfoes.js';      // the epic quests' foes and great beasts (E4)      // camping inside a long dungeon (iq-m5-130)      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
 import { dropPiece } from './sets.js';
 import { mwSwap, namedPiece } from './renownplay.js';      /* named epics and masterworks (iq-m5-353) */
@@ -1455,6 +1456,7 @@ function moveToward(run, e, tx, ty, speed, opts){
   if (e.chill > 0 && e.team === 0) speed *= .7;                 // frost slows
   if (e.hookT > run.t && e.team === 1) speed *= BT.hookK;         // hooked by a bearded axe (iq-m5-158)
   speed *= wxFit(run, e, 'move');                                // frost underfoot (a fur lining blunts it)
+  if (run.where && run.where.special === 'tide') speed *= tidePace(run, e);      // the Tide Halls' sea in the low rooms (sim/northspecial.js, M6.11b)
   if (run.wx && run.wx.wade < 1){ const F = floodedRooms(run); if (F && F.has(run.d.roomOf[Math.floor(e.y)*run.d.W + Math.floor(e.x)])) speed *= wxFit(run, e, 'wade'); }      // wading through a flooded room
   const need = !(opts && opts.steer && Math.hypot(tx - e.x, ty - e.y) < 4.5 && clearLine(run, e.x, e.y, tx, ty)) && (!e.path || e.pathT <= 0) || (e.pathGoal && Math.hypot(e.pathGoal[0] - tx, e.pathGoal[1] - ty) > 1.2);
   if (need){
@@ -3331,7 +3333,8 @@ function speak(run){
 }
 
 /* ------------------------------------------------------------------ the tick */
-export function step(run){ stepCore(run); rallyTick(run, DT); progressTick(run, gApi(run)); if (WD.on) watchTick(run); }
+export function step(run){ if (auroraDawn(run)){ run.state = 'lost'; run.endT = 3; logLine(run, 'Dawn reaches the vault: the light goes out of the walls, and the party is standing in the snow with what it carries.', 'warn'); }      // the Aurora Vault's dawn (sim/northspecial.js, M6.11b)
+  stepCore(run); rallyTick(run, DT); progressTick(run, gApi(run)); if (WD.on) watchTick(run); }
 /* what the progress watchdog may do (sim/progress.js) */
 const GA = new WeakMap();
 function gApi(run){ let A = GA.get(run); if (A) return A;

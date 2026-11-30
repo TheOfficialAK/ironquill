@@ -39,7 +39,7 @@ const KIND_BY = {farm: 'barrow', wood: 'barrow', marsh: 'crypt', hills: 'tower',
 export const siteKindOf = s => !s ? 'crypt' : s.set && SITE_SET[s.id] && !SITE_SET[s.id].look ? SETTINGS[s.set].kind : s.dyn === 'lair' ? 'den' : s.dyn === 'ruin' ? 'dig' : s.dyn === 'cave' ? 'cave' : s.dyn === 'crypt' ? (s.look || 'crypt')
   : s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey'
   : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND_BY[s.terrain] || 'crypt';
-export const placeWhere = s => ({kind: siteKindOf(s), terrain: (s && s.terrain) || 'farm', set: (s && s.set) || 'crypt', rift: !!(s && s.dyn === 'rift'), north: !!(s && s.north)});      /* (north: the north's dungeons, majestic and with big bodies, M6.8) */      // (rift: a Hollow Rift's own look, view/settinglook.js, M6.5)      // set: its setting's look (sim/settings.js, iq-m5-067)
+export const placeWhere = s => ({kind: siteKindOf(s), terrain: (s && s.terrain) || 'farm', set: (s && s.set) || 'crypt', rift: !!(s && s.dyn === 'rift'), north: !!(s && s.north), id: s ? s.id : undefined, special: (s && s.special) || undefined, unique: (s && s.unique) || undefined});      /* (north: the north's dungeons, majestic and with big bodies, M6.8) */      // (rift: a Hollow Rift's own look, view/settinglook.js, M6.5)      // set: its setting's look (sim/settings.js, iq-m5-067)
 
 /* the library. best: the callings that read it best (ideal, then also); traits: who else has a knack; fits: the kinds of
    site it belongs in (weight); roles: where it can stand (way: across the only way on; shortcut: across a loop; room: the

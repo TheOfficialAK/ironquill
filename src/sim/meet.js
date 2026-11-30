@@ -18,6 +18,7 @@
    Seeded: the plan from the contract's seed (planMeet, in sim/trip.js contractOpts), the rest on the run's own meeting
    stream (run.mtr), so a contract with no others is exactly what it was. Time away has no one to meet; the summary model
    takes their expected effect on the haul instead (MEET_AWAY, sim/away.js). Driven from sim/run.js through mApi. */
+import { WOUND } from './northspecial.js';
 import { rng, hashSeed } from './rng.js';
 import { isHealer, CLASSES } from './classes.js';
 import { the, The } from './words.js';
@@ -62,7 +63,7 @@ export function planMeet(g, site, seed, floors, lv){
   // a joint run (iq-m5-291, the waiting room): the partner's party, in by its own way, met and teamed on every floor
   { const jq = !ours && jointHere(g, site.id); if (jq){ const hs = jq.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, 4), plv = Math.round(hs.reduce((a, h) => a + h.lv, 0)/Math.max(1, hs.length));
       return {who: 'rival', id: jq.id, name: jq.name, cols: (jq.banner || {}).cols || null, n: hs.length, cls: hs.map(h => h.cls), lv: plv, siteLv: lv, temper: 'friendly', kind: KIND.friendly, head: .1 + r()*.25, brawl: false, pace: .95 + r()*.1, uid: jq.id, joint: true}; } }
-  const p = ours ? 1 : inside.length ? MEET.inSite : Math.min(MEET.max, MEET.base + MEET.perFloor*(floors || 1));
+  const p = ours ? 1 : inside.length ? MEET.inSite : site.special === 'wound' ? WOUND.meet : Math.min(MEET.max, MEET.base + MEET.perFloor*(floors || 1));      /* (the Wound: other guilds' parties far more often, M6.11b) */
   if (r() >= p) return null;
   const q = ours ? ours[0] : inside.length ? r.pick(inside) : null, temper0 = temperOf(r, q), temper = ours ? 'friendly' : temper0, head = r.range(MEET.head[0], MEET.head[1]);
   if (q){ const hs = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, ours ? 3 : 4), plv = Math.round(hs.reduce((a, h) => a + h.lv, 0)/hs.length), oh = ours && g.heroes[ours[1].name];
