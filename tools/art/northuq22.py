@@ -12,6 +12,8 @@ here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
 A353 = open(os.path.join(here, 'armoury353.py')).read()
 a = A353.index('# ------------------------------------------------------------------ the tables, read from the game\'s own data files (node)')
 exec(A353[:a])
+def put(n, im, ax, ay, replace=False):      # (this script's own sprites are laid again over their old slots: lay368 clears them)
+    NEW[n] = (im, ax, ay); return True
 VAR_OF.update({'Seax': 'seax', 'Ice Axe': 'iceaxe', 'Whalebone Club': 'whalebone', 'Sledge Maul': 'sledge', 'Horn Bow': 'horn', 'Harpoon': 'harpoon',
                'Rune-Staff': 'rune', 'Frame Drum': 'drum', 'Rod': 'rod', 'Round Shield': 'round', 'Fiddle': 'fiddle', 'Grimoire': 'grim'})
 DEF_VAR['lute'] = 'lute'
@@ -282,6 +284,11 @@ def i_smugglerboots():  # soft sealskin boots, the fur dappled dark on grey, a l
         if px[x, y][3] and px[x, y][:3] in (S[1], S[2], S[3]) and (x*7 + y*5) % 6 == 0: px[x, y] = S[0] + (255,)
     dots2(c, [(x, 6) for x in range(5, 10)], S[3]); dots2(c, [(x, 7) for x in range(5, 10)], S[1])
     sh(c, rp('#4a5a60'), rect2(7, 9, 9, 11)); orb2(c, R2['gold'], [(8, 9), (8, 10)], 8, 9.5, 1, 1, shine=True); return c
+# the Lightsong Drum's back, from the drum's own back in its colours (the off hand is seen from behind: tools/police/backs191.mjs)
+_U = UQ['lightsong']; _B, _T = ramp(_U[9][0]), ramp(_U[9][1])
+for r in ('leg', 'anc'):
+    sb = get('ho_bard_lute_drum_%s_1_bk' % r)
+    if sb and 'ho_bard_u_lightsong_%s' % r in NEW: put('ho_bard_u_lightsong_%s_bk' % r, recolour(sb[0], _B, _T), sb[1], sb[2])
 for key in HELM_COV: IC[key] = (lambda k: lambda: helmicon(k))(key)
 for key, fn in IC.items():
     tag = 'u' if key in UQ else 'n'; ic = fn()
@@ -307,4 +314,5 @@ if '--lay' in sys.argv:
     from lay368 import pack
     place, size = pack(repo, {n: im for n, (im, ax, ay) in NEW.items()}, lambda n, w, h: (int(NEW[n][1]), int(NEW[n][2])), page=2); print('laid', len(place), size)
     mp = os.path.join(repo, 'src', 'gfx', 'atlas-meta.js'); t = open(mp).read(); hm = re.search(r'export const HERO_ART = (\{.*?\});', t, re.S); HA = json.loads(hm.group(1)); HA['cover'].update(COVER)
+    if 'whalesend|' not in HA['backs']['same']: HA['backs']['same'] = HA['backs']['same'].replace('ho_[a-z]+_u_(', 'ho_[a-z]+_u_(whalesend|shardheart|', 1)      # (a harpoon or a seax in the off hand, seen from behind as from before, as every hatchet and dagger)
     t = t[:hm.start(1)] + json.dumps(HA) + t[hm.end(1):]; open(mp, 'w').write(t); print('covers', len(COVER))
