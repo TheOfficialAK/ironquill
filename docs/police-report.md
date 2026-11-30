@@ -1,6 +1,6 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-344`, 2026-11-30 15:02 UTC, 63 s (185 s of checks across 3 workers). Tier: preflight. Layers: static, data, world, preflight (quick). 278 checks, 245 unchanged since they last ran (cached by their input files).
+Build `iq-m5-344`, 2026-11-30 15:08 UTC, 59 s (173 s of checks across 3 workers). Tier: preflight. Layers: static, data, world, preflight (quick). 278 checks, 245 unchanged since they last ran (cached by their input files).
 
 **0 errors not in the baseline** (the run fails on these) · 0 known failures (owned, in tools/police/known.json) · **62 warnings** · 488 notes · 4 proposals.
 
@@ -1274,6 +1274,12 @@ Build `iq-m5-344`, 2026-11-30 15:02 UTC, 63 s (185 s of checks across 3 workers)
 - **language** · Talk for every new feature: 30 builds, 151 situations forced on and heard; the bank holds 1258 lines, 574 exchanges, 239 for townsfolk, 157 for keepers, 174 for the household, 40 for leaving (counts only).  
   _check:_ data:language: talk for every new feature  
   _where:_ src/sim/talkbank.js
+- **language** · Line breaks: 1702 handbook and tip texts wrapped at four widths; 0 bad breaks.  
+  _check:_ data:language: every table and tip  
+  _where:_ src/gfx/font.js
+- **language** · The language engine read 120064 lines from 479 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
+  _check:_ data:language: every table and tip  
+  _where:_ src
 - **language** · Words that fit the speaker: 22014 lines filled for 99214 speakers (every calling, weapon kind, founder or not); mismatches 0 where nothing gates them, 2 turned away by a gate (the casting or the bubble) (conversations 1, battle banter 1); reasons: speaks of their blade without one 1, offers to heal, and cannot 1.  
   _check:_ data:language: words that fit the speaker  
   _where:_ src/sim/wordfit.js
@@ -1283,12 +1289,6 @@ Build `iq-m5-344`, 2026-11-30 15:02 UTC, 63 s (185 s of checks across 3 workers)
 - **language** · One formatter: 21 cases, 4001 values through the older helpers, 5 raw-number rules, 0 wrong.  
   _check:_ data:one number formatter  
   _where:_ src/sim/numfmt.js
-- **language** · Line breaks: 1702 handbook and tip texts wrapped at four widths; 0 bad breaks.  
-  _check:_ data:language: every table and tip  
-  _where:_ src/gfx/font.js
-- **language** · The language engine read 122623 lines from 479 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
-  _check:_ data:language: every table and tip  
-  _where:_ src
 - **life steal** · 13 sources of life steal, each drawn in one of 6 looks.  
   _check:_ data:life steal, seen  
   _where:_ src/sim/run.js LEECH_SOURCES
@@ -1593,12 +1593,12 @@ Build `iq-m5-344`, 2026-11-30 15:02 UTC, 63 s (185 s of checks across 3 workers)
 - **ui** · The sweep's finds hold: the struck camp's card, the welcome card clear of the region names, the booth's boarded back, the camp's words by the hour.  
   _check:_ data:the visual sweep's finds hold (iq-m5-290)  
   _where:_ tools/police/sweep290.mjs
-- **ui** · The speed box shows on every screen where game time runs (hallmap, realm, town, camp, bivouac, scene, run, war).  
-  _check:_ static:the speed box wherever game time runs (iq-m5-290)  
-  _where:_ src/view/hud.js
 - **ui** · Numbers tinted whole: ranges, codes and wrapping checked; 180 item card ranges tinted whole.  
   _check:_ data:numbers and ranges one colour, whole  
   _where:_ src/gfx/legible.js
+- **ui** · The speed box shows on every screen where game time runs (hallmap, realm, town, camp, bivouac, scene, run, war).  
+  _check:_ static:the speed box wherever game time runs (iq-m5-290)  
+  _where:_ src/view/hud.js
 - **waits** · What waits: 12 kinds (haul on company, offer on company, lend on map, raise on hall, request on guild, finder on heroes, urgent on guild, path on heroes, form on heroes, rift on map, season on guild, pact on guild); 6 brought about and dealt with; each dot cleared.  
   _check:_ data:what waits for you  
   _where:_ src/view/waits.js
@@ -1769,16 +1769,16 @@ Build `iq-m5-344`, 2026-11-30 15:02 UTC, 63 s (185 s of checks across 3 workers)
 
 ## Timings
 
-**The slowest ten:** preflight:the night's camp on the party's own side, short (iq-m5-330c) 53.7 s; preflight:the lair door's card at the door, short (iq-m5-330c) 47.0 s; world:places as built 25.4 s; data:language: talk for every new feature 15.9 s; world:places grow 9.7 s; world:scale against a person 8.1 s; world:works, repair, seasons 6.7 s; world:offers kept, rain outside, lodging 4.6 s; world:signature buildings 3.5 s; world:the second batch's buildings 3.2 s.
+**The slowest ten:** preflight:the night's camp on the party's own side, short (iq-m5-330c) 49.6 s; preflight:the lair door's card at the door, short (iq-m5-330c) 43.3 s; world:places as built 22.8 s; data:language: talk for every new feature 14.6 s; world:places grow 9.6 s; world:scale against a person 7.3 s; world:works, repair, seasons 6.1 s; world:offers kept, rain outside, lodging 4.6 s; world:the second batch's buildings 3.9 s; data:what waits for you 3.3 s.
 
 **Every check within its budget.**
 
 | Check | Seconds | Budget | Findings |
 |---|---|---|---|
 | static:the rules ledger | 0.0 | 15 | 4 |
-| static:language: the source's words | 0.4 | 15 | 0 |
-| data:language: every table and tip | 1.7 | 30 | 2 |
-| data:language: talk for every new feature | 15.9 | 30 | 1 |
+| static:language: the source's words | 0.5 | 15 | 0 |
+| data:language: every table and tip | 1.4 | 30 | 2 |
+| data:language: talk for every new feature | 14.6 | 30 | 1 |
 | data:numbers the user signed off | unchanged | 30 | 1 |
 | static:time waits for decisions | unchanged | 15 | 0 |
 | static:the realm map's crowd budget | unchanged | 15 | 0 |
@@ -1797,8 +1797,8 @@ Build `iq-m5-344`, 2026-11-30 15:02 UTC, 63 s (185 s of checks across 3 workers)
 | static:the feed scrolls, the screen kept awake, the ways back | 0.0 | 15 | 0 |
 | data:scenes and portraits: the rig, the layouts, the tips | unchanged | 30 | 1 |
 | static:scenes and portraits: drawn where they belong | unchanged | 15 | 0 |
-| static:language: no dead ends | 0.0 | 15 | 1 |
-| data:what waits for you | 2.3 | 30 | 1 |
+| static:language: no dead ends | 0.1 | 15 | 1 |
+| data:what waits for you | 3.3 | 30 | 1 |
 | static:text rules | unchanged | 15 | 34 |
 | static:code hidden by a line comment | unchanged | 15 | 0 |
 | static:code: no undefined names | unchanged | 15 | 0 |
@@ -1820,7 +1820,7 @@ Build `iq-m5-344`, 2026-11-30 15:02 UTC, 63 s (185 s of checks across 3 workers)
 | data:heroes and fights (iq-m5-137) | unchanged | 30 | 1 |
 | data:the rig and scale | unchanged | 30 | 0 |
 | data:the callings | unchanged | 30 | 0 |
-| data:places, curios, signatures | 0.1 | 30 | 0 |
+| data:places, curios, signatures | 0.0 | 30 | 0 |
 | data:story arcs | unchanged | 30 | 0 |
 | data:skills | unchanged | 30 | 0 |
 | data:monsters | unchanged | 30 | 0 |
@@ -1843,14 +1843,14 @@ Build `iq-m5-344`, 2026-11-30 15:02 UTC, 63 s (185 s of checks across 3 workers)
 | data:item sets: their talk | unchanged | 30 | 1 |
 | data:Brynja, her name and voice | unchanged | 30 | 1 |
 | data:talk by mood | unchanged | 30 | 1 |
-| world:signature buildings | 3.5 | 60 | 0 |
+| world:signature buildings | 3.2 | 60 | 0 |
 | data:the Treasury | unchanged | 30 | 0 |
 | data:relics | unchanged | 30 | 0 |
-| data:places' scenes and legends | 1.4 | 30 | 0 |
+| data:places' scenes and legends | 1.2 | 30 | 0 |
 | world:the scenes' maps | 0.0 | 60 | 0 |
 | data:places, the second batch | 0.0 | 30 | 0 |
-| world:the second batch's buildings | 3.2 | 60 | 0 |
-| data:places, the third batch | 0.4 | 30 | 0 |
+| world:the second batch's buildings | 3.9 | 60 | 0 |
+| data:places, the third batch | 0.5 | 30 | 0 |
 | world:the third batch's buildings | 0.1 | 60 | 0 |
 | data:the sites' masters | unchanged | 30 | 0 |
 | data:the new monster families | unchanged | 30 | 1 |
@@ -1882,14 +1882,14 @@ Build `iq-m5-344`, 2026-11-30 15:02 UTC, 63 s (185 s of checks across 3 workers)
 | data:the crowns and the mythic masters from behind (iq-m5-261) | unchanged | 30 | 1 |
 | data:the five ticks (iq-m5-265) | unchanged | 30 | 2 |
 | world:each place's own looks (iq-m5-269) | unchanged | 60 | 1 |
-| world:catalogue and art | 0.1 | 60 | 0 |
-| world:scale against a person | 8.1 | 60 | 1 |
+| world:catalogue and art | 0.2 | 60 | 0 |
+| world:scale against a person | 7.3 | 60 | 1 |
 | world:tables at the belt (iq-m5-195) | unchanged | 60 | 2 |
 | world:dungeon dressing, view only (iq-m5-195) | unchanged | 60 | 1 |
 | world:standing dressing by the room's kind (iq-m5-209) | unchanged | 60 | 1 |
-| world:places as built | 25.4 | 60 | 15 |
-| world:works, repair, seasons | 6.7 | 60 | 7 |
-| world:realm map scale | 0.5 | 60 | 1 |
+| world:places as built | 22.8 | 60 | 15 |
+| world:works, repair, seasons | 6.1 | 60 | 7 |
+| world:realm map scale | 0.3 | 60 | 1 |
 | world:realm map crossings and placement | unchanged | 60 | 5 |
 | world:scene crossings and the water | unchanged | 60 | 1 |
 | data:events on the water: scenes, decks, slots (iq-m5-256) | unchanged | 30 | 0 |
@@ -1902,7 +1902,7 @@ Build `iq-m5-344`, 2026-11-30 15:02 UTC, 63 s (185 s of checks across 3 workers)
 | data:beds and lodgings by rank, the retainer (iq-m5-163) | unchanged | 30 | 0 |
 | data:collections: the books, the cap, never a count (iq-m5-191) | unchanged | 30 | 1 |
 | data:captains, orders, purses and the renown pool (iq-m5-173) | unchanged | 30 | 0 |
-| world:places grow | 9.7 | 60 | 5 |
+| world:places grow | 9.6 | 60 | 5 |
 | world:offers kept, rain outside, lodging | 4.6 | 60 | 3 |
 | world:gathering places bigger | unchanged | 60 | 1 |
 | data:the keeper's card in person only | unchanged | 30 | 1 |
@@ -2030,7 +2030,7 @@ Build `iq-m5-344`, 2026-11-30 15:02 UTC, 63 s (185 s of checks across 3 workers)
 | data:names: never "Lark Lark" (iq-m5-233) | unchanged | 30 | 0 |
 | data:the Party Finder: rules and words | unchanged | 30 | 0 |
 | world:no flat sprite on any surface (iq-m5-216) | unchanged | 60 | 7 |
-| data:language: words that fit the speaker | 0.1 | 30 | 1 |
+| data:language: words that fit the speaker | 0.2 | 30 | 1 |
 | data:five tiers for every room (iq-m5-218) | unchanged | 30 | 0 |
 | world:the Garrison Ward and one bed a hero (iq-m5-218) | unchanged | 60 | 0 |
 | world:soldiers' quarters: rows, the aisle, two-tier bunks (iq-m5-334g) | unchanged | 60 | 0 |
@@ -2048,8 +2048,8 @@ Build `iq-m5-344`, 2026-11-30 15:02 UTC, 63 s (185 s of checks across 3 workers)
 | preflight:bodies take up space, one contract | unchanged | 120 | 5 |
 | preflight:nobody left behind, one contract | unchanged | 120 | 1 |
 | preflight:fight endings, a beast and a road scene (iq-m5-330c) | unchanged | 120 | 1 |
-| preflight:the night's camp on the party's own side, short (iq-m5-330c) | 53.7 | 120 | 1 |
-| preflight:the lair door's card at the door, short (iq-m5-330c) | 47.0 | 120 | 1 |
+| preflight:the night's camp on the party's own side, short (iq-m5-330c) | 49.6 | 120 | 1 |
+| preflight:the lair door's card at the door, short (iq-m5-330c) | 43.3 | 120 | 1 |
 | preflight:sleepers in every camp, short | unchanged | 120 | 3 |
 | preflight:determinism, three cases | unchanged | 120 | 1 |
 | preflight:the watchdogs: summary | unchanged | 120 | 1 |
