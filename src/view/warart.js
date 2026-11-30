@@ -101,11 +101,11 @@ export function drawEngineArt(g, name, x, y, k, face, s, t){
   g.save(); g.translate(x, y); g.scale(face*k, k); g.translate(-(bm.at[0] + bm.r[2]/2), -E.ground);
   const parts = Object.keys(M.eng).filter(n => n.startsWith(name + ':') && n !== name + ':base').map(n => [n.split(':')[1], M.eng[n]]);
   const arm = s.arm || 0, hub = (M.eng[name + ':arm'] || {}).pv;
-  const ang = nm => nm.startsWith('wheel') && name === 'ballista' ? (s.roll || 0) : nm === 'wheel' || nm === 'winch' ? (s.wind || 0) : nm === 'arm' ? arm : nm === 'armL' ? (s.loosed ? -5 : 0) : nm === 'armR' ? (s.loosed ? 5 : 0) : nm === 'sling' ? arm*.35 : 0;
-  const off = nm => { if (name !== 'trebuchet' || !arm) return [0, 0]; if (nm === 'weight') return [0, Math.min(26, Math.max(0, -arm)*.42)];
-    if (nm !== 'sling' || !hub) return [0, 0]; const p = M.eng[name + ':sling'].pv, a = arm*R2D, X = p[0] - hub[0], Y = p[1] - hub[1];
-    return [hub[0] + X*Math.cos(a) + Y*Math.sin(a) - p[0], hub[1] - X*Math.sin(a) + Y*Math.cos(a) - p[1]]; };
-  const draw = lay => { for (const [nm, m] of parts) if (m.layer === lay){ const [dx, dy] = off(nm); layer(g, 'eng', name + ':' + nm, ang(nm), dx, dy); } };
+  const ang = nm => nm.startsWith('wheel') && name === 'ballista' ? (s.roll || 0) : nm === 'wheel' || nm === 'winch' ? (s.wind || 0) : nm === 'arm' ? arm : nm === 'armL' ? (s.loosed ? -5 : 0) : nm === 'armR' ? (s.loosed ? 5 : 0) : nm === 'sling' || nm === 'stone' ? arm*.35 : 0;
+  const turn = p => { const a = arm*R2D, X = p[0] - hub[0], Y = p[1] - hub[1]; return [hub[0] + X*Math.cos(a) + Y*Math.sin(a) - p[0], hub[1] - X*Math.sin(a) + Y*Math.cos(a) - p[1]]; };
+  const off = nm => { if (name !== 'trebuchet' || !arm || !hub) return [0, 0];      /* the box hangs under the beam's short end (the true pivot); the sling and its stone ride the long end */
+    if (nm === 'weight' && E.short) return turn(E.short); if (nm === 'sling' || nm === 'stone') return turn(M.eng[name + ':sling'].pv); return [0, 0]; };
+  const draw = lay => { for (const [nm, m] of parts) if (m.layer === lay && !(nm === 'stone' && arm <= -70)){ const [dx, dy] = off(nm); layer(g, 'eng', name + ':' + nm, ang(nm), dx, dy); } };
   draw('back'); g.drawImage(base, bm.at[0], bm.at[1]);
   for (const [nm, m] of parts) if (m.layer === 'base' && !(nm === 'rope' && arm) && !(nm === 'bolt' && s.loosed)) layer(g, 'eng', name + ':' + nm, 0, 0, 0);      /* (the pull rope let go as the beam swings, the bolt gone once loosed) */
   for (const c of E.cloth) cloth(g, 'eng', name + ':base', c, t*2 + x*.01, bm.at);

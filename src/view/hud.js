@@ -70,7 +70,7 @@ import { lodgingsSheet, lodgeCell } from './lodgesheet.js';      // the beds and
 import { musterSheet, squadSheet, squadRow, headBox, groupTitle, stickTitles, JOB_WORD as JOB_UP } from './mustersheet.js';
 import { guildsGroups, housesHead, houseNext } from './guildlists.js';      // OTHER GUILDS and NOBLE HOUSES in the shared menu pattern (iq-m5-335h)
 import { runCardSheet } from './runcardsheet.js';
-import { lastRunLine } from './runcardwords.js';      // a squad's, a lent hero's or a Party Finder run's summary card (iq-m5-290)
+import { lastRunLine, squadAwayLine } from './runcardwords.js';      // a squad's, a lent hero's or a Party Finder run's summary card (iq-m5-290)
 import { runById, runsOfHero, runsSince } from '../sim/runcards.js';      // the Muster board (iq-m5-173, the guild growth's G2)
 import { bondsSheet } from './bondsheet.js';
 import { graidSheet, GRAID_API } from './graidsheet.js';
@@ -3487,9 +3487,13 @@ export class Hud {
     // the squads' contracts, the lent days and the Party Finder runs settled while away (iq-m5-290): each opens its card
     { const RS = (Rp.runs || []).map(id => runById(this.guild, id)).filter(Boolean).reverse(), am = this.modal;
       if (RS.length){ blocks.push({h: 15, draw: by => this.tipT(g, 'SQUADS, LENT DAYS AND RUNS', x + 10, by + 3, FAINT, 'left', 'runCard')});
-        for (const r of RS){ const lb = 'OPEN', cw = textWidth(lb) + 12, who = r.kind === 'squad' ? r.squadName : ((r.who || [])[0] || {}).n, NL = wrap(`${who}: ${lastRunLine(this.guild, r)}`, w - 40 - cw);
-          blocks.push({h: Math.max(NL.length*10 + 4, 22), draw: by => { NL.forEach((l, i) => T(g, l, x + 18, by + 2 + i*10, r.won ? CREAM : '#ff9a8a'));
-            chip(this, g, x + w - 10 - cw, by, lb, () => this.open({k: 'runcard', id: r.id, prev: am})); this.hits[this.hits.length - 1].go = 'runcard'; this.withTip('runCard'); }}); } } }
+        const rows = [], seen = new Map();      /* one line a squad (the user's choice, 30 Nov): its runs together; a lent day or a Party Finder run its own */
+        for (const r of RS){ if (r.kind === 'squad'){ let q = seen.get(r.squad); if (!q){ q = {squad: r.squad, name: r.squadName, runs: []}; seen.set(r.squad, q); rows.push(q); } q.runs.push(r); } else rows.push({run: r}); }
+        for (const q of rows){ const lb = 'OPEN', cw = textWidth(lb) + 12, S = q.run ? null : squadAwayLine(q.runs), r = q.run,
+            text = r ? `${((r.who || [])[0] || {}).n}: ${lastRunLine(this.guild, r)}` : `${q.name}: ${S.text}`, NL = wrap(text, w - 40 - cw), col = r ? (r.won ? CREAM : '#ff9a8a') : S.worse ? '#ff9a8a' : CREAM;
+          blocks.push({h: Math.max(NL.length*10 + 4, this.thumb(0, 28) + 4), draw: by => { NL.forEach((l, i) => T(g, l, x + 18, by + 2 + i*10, col));
+            chip(this, g, x + w - 10 - cw, by, lb, () => this.open(r ? {k: 'runcard', id: r.id, prev: am} : {k: 'runcard', squad: q.squad, prev: am})); this.hits[this.hits.length - 1].go = 'runcard'; this.withTip('runCard');
+            if (!r) this.hits.push({x: x + 14, y: by, w: w - 34 - cw, h: NL.length*10 + 4, fn: () => this.open({k: 'runcard', squad: q.squad, prev: am}), go: 'runcard', tip: 'runCard'}); }}); } } }
     this.pagedBlocks(g, 'away', blocks, x, ly, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
   }

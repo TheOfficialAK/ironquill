@@ -624,6 +624,12 @@ const STATES = [
   ['worst-runcard-hero', `q.hud.open({k: 'ghero', name: 'Seraphina Ashenford', prev: {k: 'roster'}}); await new Promise(z => setTimeout(z, 300));`],
   ['worst-runcard-muster', `q.hud.open({k: 'muster', prev: {k: 'roster'}}); await new Promise(z => setTimeout(z, 300));`],
   ['worst-runcard-older', `q.hud.open({k: 'runcard', squad: window.__rcSq, prev: {k: 'muster', prev: {k: 'roster'}}}); q.hud.modal.i = 1; await new Promise(z => setTimeout(z, 300));`],
+  // Since you left with twenty squads (30 Nov, the user's choice: one line a squad, tapped for its run cards)
+  ['worst-away-squads', `const G = q.guild, RC = await import('/src/sim/runcards.js'), HL = await import('/src/sim/haul.js'), S = RC.fixRuns(G), ids = [], st = G.stash.filter(Boolean);
+    const NM = ['The Lantern Wardens of the Ashen Vale', 'The Grey Hounds of Coldwater Ford', 'The Sworn Shields of the Cinder Reach', 'The Mirewalkers of Reedmarsh'];
+    for (let k = 0; k < 20; k++) for (let j = 0; j < 3; j++){ S.list.push({id: ++S.n, v: 1, kind: 'squad', squad: 7000 + k, squadName: NM[k % 4] + ' ' + (k + 1), day: Math.floor(G.clock/1800) + 1, at: G.clock, site: 'gannet', siteName: 'The Wreck of the Black Gannet', grade: 7,
+      who: [], won: (k + j) % 3 !== 0, floor: 4, gold: 987654 + k, purse: 1000, renown: 2, haul: st.slice(j, j + 2).map(it => ({it: HL.lite(it), at: 'stash'})), hauln: 2, wounds: j === 1 ? [{n: 'Wilhelmina Ashcombe', until: G.clock + 900}] : []}); ids.push(S.n); }
+    G.realm.report = {hours: 30, lived: 2, days: 3, log: [], levels: [], gold: 9876543, books: null, renown: 30, runs: ids}; q.hud.open({k: 'away'}); await new Promise(z => setTimeout(z, 300));`],
   ['worst-runcard-away', `const G = q.guild; G.realm.report = {hours: 6, lived: .6, days: 2, log: [], levels: [], gold: 9876543, books: null, renown: 30, runs: (G.realm.runs.list || []).slice(-4).map(r => r.id)}; q.hud.open({k: 'away'}); await new Promise(z => setTimeout(z, 300));`],
   ['worst-runcard-none', `q.hud.open({k: 'runcard', squad: -5, prev: {k: 'muster', prev: {k: 'roster'}}}); await new Promise(z => setTimeout(z, 300));`],
   ['worst-bonds', `const G = q.guild, base = G.heroes['Bartholomew Stormhald']; window.__bondsWas = window.__bondsWas || JSON.stringify(G.bonds || {}); G.bonds = G.bonds || {};

@@ -478,11 +478,12 @@ def circle(cx, cy, r, n=24, xmax=None):
     return [(min(x, xmax) if xmax else x, y) for x, y in pts]
 ENGINES = {      # sheet, height in px, parts (name, polygon, pivot, drawn: back / front), waving cloth boxes, flames
   'trebuchet': ('field_trebuchet.png', PERSON*5, [
-      ('weight', [(1030, 205), (1365, 205), (1365, 535), (1030, 535)], (1200, 80), 'back'),
+      ('weight', [(1030, 205), (1365, 205), (1365, 535), (1030, 535)], (1200, 80), 'front'),
       ('post', [(1138, 20), (1238, 20), (1238, 720), (1138, 720)], None, 'base'),
       ('leg', [(990, 285), (1085, 285), (1255, 725), (1150, 725)], None, 'base'),
       ('arm', [(150, 25), (265, 25), (870, 140), (905, 160), (905, 285), (750, 255), (150, 105)], (990, 215), 'front'),
       ('sling', [(120, 100), (290, 100), (290, 525), (120, 525)], (205, 90), 'front'),
+      ('stone', circle(204, 448, 78), (205, 90), 'front'),
       ('hub', [(895, 165), (1035, 165), (1035, 300), (895, 300)], (990, 215), 'top'),
       ('wheel', circle(385, 655, 100, xmax=432), (385, 655), 'top'),
       ('rope', [(515, 605), (560, 610), (775, 235), (745, 225)], None, 'base')],
@@ -524,14 +525,57 @@ def engine_parts(name):
     R = {'_O': O, '_G': G, '_k': k, '_parts': parts, '_cloth': [(G((a, b)), G((c, d_)), how) for a, b, c, d_, how in cloth], '_fire': (G(fire[:2]), G(fire[2:])) if fire else None}
     base = O.copy(); base[..., 3] = np.where((L == 1) | np.isin(L, [i + 2 for i, p in enumerate(parts) if p[3] == 'base']), 255, 0)
     for i, (nm, poly, pv, layer) in enumerate(parts):      # what a moving part leaves behind: the timber behind it, in shadow
-        if layer in ('front', 'top') and pv and nm not in ('sling',):
+        if layer in ('front', 'top') and pv and nm not in ('sling', 'stone', 'weight'):
             m = L == i + 2; hole = m & ~grow(~op, 2)
             if nm in ('arm', 'wingN', 'hind', 'fore'): yy, xx = np.mgrid[0:O.shape[0], 0:O.shape[1]]; px, py = G(pv); hole &= np.hypot(xx - px, yy - py) < 9      # (only at the hub or the joint: the rest swings through the air)
             base[hole, :3] = base[hole, :3]*.36 + np.array([8, 4, 12]); base[hole, 3] = 255
     R['base'] = base
     for i, (nm, poly, pv, layer) in enumerate(parts):
         lay = O.copy(); lay[..., 3] = np.where(L == i + 2, 255, 0); R[nm] = (lay, G(pv) if pv else None, layer)
+    if name == 'trebuchet': treb_pivot(R, G)
     return R
+
+def treb_pivot(R, G):
+    """The trebuchet's true pivot (the main session's review, 30 Nov): the beam carried on past the axle to a short end (the
+    sheet's own beam timber and iron band, continued along its line), the counterweight box hung from that end on iron
+    straps, the post's gap behind it filled from the box's own planks; the box then hangs under the short end wherever the
+    beam turns, swinging down through its arc as the long arm rises."""
+    arm, hub, _ = R['arm']; hx, hy = hub; tx, ty = G((170, 60)); L = np.hypot(hx - tx, hy - ty); ux, uy = (hx - tx)/L, (hy - ty)/L
+    H, W = arm.shape[:2]; yy, xx = np.mgrid[0:H, 0:W]; t = (xx - hx)*ux + (yy - hy)*uy; m = arm[..., 3] > 0
+    seg = m & (t > -.55*L) & (t < -.30*L); sh = .55*L; out = arm.copy()
+    ys, xs = np.where(seg); X = np.round(xs + sh*ux).astype(int); Y = np.round(ys + sh*uy).astype(int); ok = (X >= 0) & (X < W) & (Y >= 0) & (Y < H)
+    keep = out[Y[ok], X[ok], 3] == 0; out[Y[ok][keep], X[ok][keep]] = arm[ys[ok][keep], xs[ok][keep]]      # the short end, the beam carried on past the axle
+    S = (hx + .25*L*ux, hy + .25*L*uy); R['arm'] = (out, hub, 'front'); R['short'] = S
+    _, _, lay = R['weight']; O = R['_O']; b = np.zeros_like(O)      # the box whole: built from its own clear right half (the frame hid the rest), in its planks' rhythm
+    rx0, ry0 = map(int, G((1040, 205))); rx1, ry1 = map(int, G((1350, 530))); xa = int(G((1245, 0))[0]); edge = max(2, int(G((1075, 0))[0]) - rx0)
+    period = max(4, int(G((1320, 0))[0]) - xa - edge)
+    for x in range(rx0, rx1 + 1):
+        src = x if x >= xa else rx1 - (x - rx0) if x < rx0 + edge else xa + edge + (x - rx0 - edge) % period
+        col = O[ry0:ry1 + 1, src].copy(); rim = int(G((0, 300))[1]) - ry0
+        if x < xa: col[:rim] = O[ry0:ry0 + rim, min(rx1, xa + (rx1 - x) % max(1, rx1 - xa))]      # (the heap of stones above the rim from the clear side, never the post)
+        m = col[:, 3] > 0; b[ry0:ry1 + 1, x][m] = col[m]
+    base = R['base']; p0, p1 = int(G((1140, 0))[0]), int(G((1236, 0))[0]) + 1; t0 = int(G((0, 160))[1]); per = 1      # the post where the box hung: its own timber carried down
+    for y in range(ry0, min(ry1 + 1, int(G((0, 640))[1]))):
+        for x in range(p0, p1):
+            src = O[t0 + (y - ry0) % per, x]
+            if src[3] > 0: base[y, x] = src
+            elif base[y, x, 3] > 0: base[y, x, 3] = 0
+    R['base'] = base
+    bm = b[..., 3] > 0; ys, xs = np.where(bm); x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
+    rows = [y for y in range(y0, y1 + 1) if (bm[y, x0:x1 + 1].sum() > (x1 - x0)*.8)]; rim = rows[0] if rows else y0      # the box's rim, under its heap of stones
+    cx = (x0 + x1)/2; top = y0 - 7; iron = np.array([[52, 46, 54], [88, 80, 86], [128, 120, 122]], np.float32)
+    for sx_ in (x0 + 3, x1 - 3):      # two iron straps from the rim's corners up to the hanger's ring
+        n = int(max(abs(cx - sx_), rim - top)) + 1
+        for i in range(n + 1):
+            f = i/n; x = int(round(sx_ + (cx - sx_)*f)); y = int(round(rim + (top - rim)*f))
+            for dx, c in ((0, iron[1]), (1, iron[0])):
+                if 0 <= x + dx < W and b[y, x + dx, 3] == 0: b[y, x + dx] = [*c, 255]
+    for dy in range(-2, 2):      # the ring on the beam's pin
+        for dx in range(-2, 3):
+            if abs(dx) + abs(dy) in (2, 3): b[int(top) + dy, int(cx) + dx] = [*iron[2 if dy < 0 else 0], 255]
+    dx, dy = int(round(S[0] - cx)), int(round(S[1] - top))      # hung from the short end at rest
+    b = np.roll(np.roll(b, dy, 0), dx, 1); R['weight'] = (b, S, lay)
+
 
 def wave(a, box, how, ph):
     """Cloth stirring: a hanging banner swings from its top rod, a pennant ripples out from its pole."""
@@ -573,7 +617,9 @@ def engine_frame(R, name, ph=0., wind=0., arm=0., loosed=False, roll=0.):
         return 0
     def offs(nm):
         if name != 'trebuchet' or not arm: return 0, 0
-        if nm == 'weight': return 0, min(R['_k']*170, max(0, -arm)*.42)      # the box drops along its post as the beam rises (no lower than the platform)
+        if nm == 'weight':      # the box hangs under the beam's short end wherever it turns
+            hx, hy = R['arm'][1]; S0 = R['short']; a = np.radians(-arm); x, y = S0[0] - hx, S0[1] - hy
+            return hx + x*np.cos(a) - y*np.sin(a) - S0[0], hy + x*np.sin(a) + y*np.cos(a) - S0[1]
         hx, hy = R['arm'][1]
         def turn(pt): a = np.radians(-arm); x, y = pt[0] - hx, pt[1] - hy; return hx + x*np.cos(a) - y*np.sin(a), hy + x*np.sin(a) + y*np.cos(a)
         p0 = R[nm][1]; p1 = turn(p0); return p1[0] - p0[0], p1[1] - p0[1]
@@ -584,8 +630,10 @@ def engine_frame(R, name, ph=0., wind=0., arm=0., loosed=False, roll=0.):
     for layer in ('front', 'top'):
         for nm, p in parts.items():
             if p[3] != layer: continue
-            if nm == 'sling': dx, dy = offs('sling'); put('sling', arm*.35, dx, dy)
-            else: put(nm, ang_of(nm), *(offs(nm) if nm == 'arm' else (0, 0)))
+            if nm in ('sling', 'stone'):
+                if nm == 'stone' and arm <= -70: continue      # the stone gone from the sling at the top of the arc
+                dx, dy = offs('sling'); put(nm, arm*.35, dx, dy)
+            else: put(nm, ang_of(nm), *(offs(nm) if nm in ('arm', 'weight') else (0, 0)))
     return grounded(c)
 
 def grounded(c, lean=.55, flat=.3, alpha=.34):
@@ -630,7 +678,7 @@ def drake_frame(R, beat=0., tuck=0., tilt=0., rise=0.):
 def field_preview(path):
     from pixelkit import contact_sheet
     items = []
-    for name, frames in (('trebuchet', [('at rest', {}), ('winding', {'wind': 40, 'arm': 6}), ('loosing', {'arm': -35, 'ph': 1}), ('thrown', {'arm': -80, 'ph': 2})]),
+    for name, frames in (('trebuchet', [('at rest', {}), ('winding', {'wind': 40, 'arm': 6}), ('loosing', {'arm': -30, 'ph': 1}), ('swinging through', {'arm': -55, 'ph': 1.5}), ('thrown: the stone away', {'arm': -85, 'ph': 2})]),
                          ('ballista', [('loaded', {}), ('winding', {'wind': 45}), ('loosed', {'loosed': True, 'ph': 1}), ('rolled up', {'roll': 30, 'ph': 2})]),
                          ('palisade', [('wind 1', {'ph': 0}), ('wind 2', {'ph': 1.6}), ('wind 3', {'ph': 3.2})]),
                          ('wagonwall', [('wind 1', {'ph': 0}), ('wind 2', {'ph': 1.6}), ('wind 3', {'ph': 3.2})])):
@@ -688,6 +736,7 @@ def build_page():
             im, at = crop(E[nm][0]); add('eng', f'{name}:{nm}', im, {'at': at, 'pv': [round(float(v), 1) for v in E[nm][1]] if E[nm][1] else None, 'layer': layer})
         meta.setdefault('engRig', {})[name] = {'cloth': [[round(float(c[0][0])), round(float(c[0][1])), round(float(c[1][0])), round(float(c[1][1])), c[2]] for c in E['_cloth']],
             'fire': [round(float(v)) for v in (E['_fire'][0] + E['_fire'][1])] if E['_fire'] else None, 'ground': int(E['_O'].shape[0] - MARGIN - 2)}
+        if 'short' in E: meta['engRig'][name]['short'] = [round(float(v), 1) for v in E['short']]
     # shelves: tallest first, rows across a page 2048 wide
     items.sort(key=lambda t: -t[2].height); W = 2048; x = y = rowh = 0; place = []
     for gp, nm, im, info in items:

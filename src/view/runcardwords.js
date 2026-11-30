@@ -55,3 +55,14 @@ export function lastRunLine(G, r){ if (!r) return 'no record kept';
   if (r.kind === 'squad') return `${r.won ? 'cleared' : 'beaten back from'} ${site}, ${onDay(r.day, G)}`;
   if (r.kind === 'loan') return `a day with ${r.guild}, ${r.won ? 'won' : 'beaten back'}, ${onDay(r.day, G)}`;
   return `${r.fell ? 'a run that fell through' : `a run of ${site} with ${r.guild}, ${r.won ? 'won' : 'beaten back'}`}, ${onDay(r.day, G)}`; }
+
+/* Since you left with many squads (the user's choice: one line a squad): a squad's runs while away in one line, its
+   contracts, won and lost, the gold, the best find and any wounds (the last of each hero's) */
+const RAR_RANK = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
+export function squadAwayLine(runs){
+  const won = runs.filter(r => r.won).length, lost = runs.length - won, gold = runs.reduce((s, r) => s + (r.gold | 0), 0);
+  let best = null; for (const r of runs) for (const h of r.haul || []) if (h.it && (!best || (RAR_RANK[h.it.rar] || 0) > (RAR_RANK[best.rar] || 0))) best = h.it;
+  const hurt = new Set(); for (const r of runs) for (const w of r.wounds || []) hurt.add(w.n);
+  const n = runs.length, parts = [`${n} contract${n === 1 ? '' : 's'}`, lost ? `${won} won, ${lost} lost` : won === 1 ? 'won' : 'all won', `${whole(gold)} gold`];
+  if (best) parts.push(`best find ${best.name}`); if (hurt.size) parts.push(`${hurt.size} wounded`);
+  return {text: parts.join(', '), best, worse: lost > won}; }
