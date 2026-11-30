@@ -279,7 +279,13 @@ def breaks(R, O, L, G, gp):
     ex = int(G((170, 0))[0]); tb[:, :ex, 3] = 0      # the tail broken through where it curls up to the club; the face to the left
     col = np.where(tb[:, ex + 1, 3] > 0)[0]; cy, thick = (col.min() + col.max())/2, col.max() - col.min()
     tb = stump(tb.transpose(1, 0, 2), cy, ex, thick, P).transpose(1, 0, 2)      # (stump paints a face pointing up: the tail on its side)
-    em = P[1][np.argsort(P[1].sum(1))]
+    em = P[1][np.argsort(P[1].sum(1))]; dk = P[0][np.argsort(P[0].sum(1))]
+    rk = P[0][(P[0].sum(1) > 160) & (P[0].sum(1) < 420)]; rk = rk[np.argsort(rk.sum(1))]
+    for i, (dx, dy) in enumerate(((-4, 6), (-2, 12), (-7, 15), (0, 19), (-5, 22))):      # chips falling away from the break, the lower the further gone
+        x, y = ex + dx, int(cy + thick*.2) + dy
+        for X, Y in ((x - 1, y), (x + 2, y), (x, y - 1), (x + 1, y - 1), (x, y + 2), (x + 1, y + 2)):
+            if 0 <= Y < tb.shape[0] and 0 <= X < tb.shape[1] and tb[Y, X, 3] == 0: tb[Y, X] = [*dk[0], 255]
+        tb[y:y + 2, x:x + 2] = [*rk[-1 - i % 3], 255]; tb[y + 1, x + 1] = [*rk[len(rk)//3], 255]
     for i, (dx, n) in enumerate(((1, 5), (3, 8), (5, 4))):      # embers dripping from the stump's underside
         x = ex + dx; y0 = int(cy + thick*.3)
         for t in range(n):
@@ -294,7 +300,7 @@ def breaks(R, O, L, G, gp):
     for x in range(W):
         ys_ = np.where(tal2[:, x])[0]
         if len(ys_) < 2: continue
-        bot = np.where(opf[:, x])[0].max(); cut = int(ys_.min() + (bot - ys_.min())*.45)
+        bot = np.where(opf[:, x])[0].max(); cut = int(ys_.min() + (bot - ys_.min())*.22)      # (stubs: under a quarter of the talon left)
         snap[cut + 1:bot + 1, x] = opf[cut + 1:bot + 1, x]
     fb[..., 3] = np.where(snap, 0, fb[..., 3]); opf = fb[..., 3] > 0; dark = P[0][np.argsort(P[0].sum(1))]
     end = snap & np.roll(opf, 1, 0); fb[end] = [*dark[1], 255]      # the chipped end's edge
@@ -308,7 +314,7 @@ def breaks(R, O, L, G, gp):
             for (x, y) in ((gx + t, gy + t), (gx + t, gy - t)): lit(x, y, em[-1] if abs(t) < 3 else em[len(em)//2]); lit(x, y + 1, dark[1]) if abs(t) > 1 else None
     rng = np.random.default_rng(7); x, y = map(int, G((1025, 735)))      # a jagged split down the shin, branching
     for i in range(int(G((0, 935))[1] - y)):
-        y += 1; x += int(rng.choice([-1, 0, 0, 1])) if i % 2 else 0; lit(x, y, em[len(em)//2]); lit(x + 1, y, dark[1])
+        y += 1; x += int(rng.choice([-1, 0, 0, 1])) if i % 2 else 0; lit(x - 1, y, em[len(em)//2]); lit(x, y, em[-1]); lit(x + 1, y, em[-2]); lit(x + 2, y, dark[1])      # (a bright line, two pixels and a glow)
         if i in (9, 22):
             bx, by = x, y
             for j in range(6): bx += 1; by += int(rng.random() < .5); lit(bx, by, em[len(em)//3])
@@ -339,7 +345,7 @@ def stump(a, ex, ey, thick, P):
     dface = np.where(op, yy - top[None, :].clip(0), 99); near = op & (np.abs(xx - ex) <= half + 1) & (top[None, :] >= 0)
     r = np.abs(xx - ex)/max(1, half)
     a[near & (dface <= 1), :3] = dark[1]                                          # the charred rim
-    heat = (1 - r)*1.25 - dface/15      # lit from inside: hottest at the face's middle, cooling inward and outward
+    heat = (1 - r)*1.45 - dface/22      # lit from inside: hottest at the face's middle, cooling inward and outward
     a[near & (dface >= 1) & (heat > .15), :3] = em[len(em)//4]; a[near & (dface >= 1) & (heat > .4), :3] = em[len(em)//2]
     a[near & (dface >= 1) & (heat > .65), :3] = em[-2]; a[near & (dface >= 1) & (heat > .85), :3] = em[-1]
     for k, dx in enumerate((-half*.45, .5, half*.4)):      # cracks back down the tail, lit from inside
@@ -375,8 +381,37 @@ def paste(dst, src, x, y):
     s = src[sy0:sy0 + h_, sx0:sx0 + w_]; m = s[..., 3:4] > 0
     out[dy0:dy0 + h_, dx0:dx0 + w_] = np.where(m, s, out[dy0:dy0 + h_, dx0:dx0 + w_]); return out
 
+def lava(a, seed, cell=17.0):
+    """The Old Flame Unbound: the scales darkened to red-black and split by a net of cracks lit from inside (a
+    cell's border: bright at its middle, orange at its edge), seeded per part so no two parts crack alike."""
+    a = a.copy(); op = (a[..., 3] > 0) & ~grow(a[..., 3] == 0, 1); H, W = a.shape[:2]
+    rng = np.random.default_rng(seed); n = max(6, int(H*W/(cell*cell)))
+    px, py = rng.uniform(0, W, n), rng.uniform(0, H, n); yy, xx = np.mgrid[0:H, 0:W]
+    d1 = np.full((H, W), 1e9); d2 = np.full((H, W), 1e9)
+    for i in range(n):
+        d = np.hypot(xx - px[i], yy - py[i]); m = d < d1; d2 = np.where(m, d1, np.minimum(d2, d)); d1 = np.where(m, d, d1)
+    edge = d2 - d1; al = a[..., 3] > 0
+    a[al, :3] = a[al, :3]*np.array([.62, .44, .46]) + np.array([12, 0, 0])
+    LAVA = np.array([[150, 30, 14], [230, 90, 20], [255, 170, 40], [255, 236, 140]], np.float32)
+    ph = rng.uniform(0, 6.3, 4); live = (np.sin(xx*.09 + ph[0]) + np.sin(yy*.11 + ph[1]) + np.sin((xx + yy)*.05 + ph[2]) + 1.6*(yy/H - .45)) > .15      # (the cracks gather in places, more toward the belly; whole stretches of dark scale between)
+    for lim, c in ((1.5, LAVA[0]), (.95, LAVA[1]), (.55, LAVA[2]), (.25, LAVA[3])): a[op & live & (edge < lim), :3] = c
+    a[op & ~live & (edge < .5), :3] = LAVA[0]*.8      # (the dark stretches still faintly seamed)
+    return a
+
+def unbound(R):
+    """Every part of the rig as the Unbound, and the heart cage burning in the chest."""
+    U = {}
+    for i, nm in enumerate(['body', 'tail', 'hindF', 'foreF', 'hind', 'fore', 'head']):
+        a, pv, b = R[nm]; U[nm + '_u'] = (lava(a, 11 + i), pv, b)
+    for nm in ('wing_broken',):
+        a, pv, b = R[nm]; U['wing_u'] = (lava(a, 31, 20), pv, b)
+    s = keyed('ash_part_heart.png'); B = sorted(pieces(s)[:2], key=lambda b: b[0])
+    U['heart_u'] = (np.asarray(make(s, B[0], 30)).astype(np.float32), None, None); U['heart_at'] = R['_G']((1160, 640))
+    return U
+
 WING_ANG = -60
-def rig_frame(R, beat=0., neck=0., tail=0., walk=None, breath=0., glow=0., broken=()):
+FAR_W = tuple(float(v) for v in os.environ.get('FAR_W', '40,-10,-40').split(','))      # the far wing: from the far shoulder, a little ahead and swept up past the near one
+def rig_frame(R, beat=0., neck=0., tail=0., walk=None, breath=0., glow=0., broken=(), unbound=False):
     """One drawn frame (a preview of what view/warview.js draws): beat -1 down to 1 up; neck and tail in degrees (neck
     the head turned to its target); walk the step's phase 0..1 (all four legs, the body's bob); breath 0..1 (chest and
     flanks swell); glow 0..1 (the throat, belly and embers pulse); broken the parts gone."""
@@ -388,17 +423,18 @@ def rig_frame(R, beat=0., neck=0., tail=0., walk=None, breath=0., glow=0., broke
         if glow: m = is_glow(a[..., :3]) & (a[..., 3] > 0); a[..., :3] = np.where(m[..., None], np.clip(a[..., :3]*(1 + .22*glow) + 18*glow, 0, 255), a[..., :3])
         return Image.fromarray(a.astype(np.uint8), 'RGBA')
     def put(nm, ang=0., dx=0., dy=0., dark=0.):
+        if unbound and nm.split('_')[0] + '_u' in R: nm = nm.split('_')[0] + '_u'
         a, pv, _ = R[nm]
         if dark: a = a.copy(); a[..., :3] *= 1 - dark; a[..., 2] += 10*dark
         im = img(a); px, py = pv
         r = im.rotate(ang, center=(px, py), resample=Image.NEAREST) if ang else im
         c.alpha_composite(r, (int(round(ox + dx)), int(round(oy + dy + lift(py)))))
     def wing(far):
-        a, pv, _ = R['wing_broken' if ('wingL' if far else 'wingR') in broken else 'wing']
+        a, pv, _ = R['wing_u' if unbound else 'wing_broken' if ('wingL' if far else 'wingR') in broken else 'wing']
         if far: a = a.copy(); a[..., :3] *= .68; a[..., 2] += 8
         im = img(a); big = Image.new('RGBA', (im.width*3, im.height*3)); big.paste(im, (im.width, im.height))
-        px, py = pv[0] + im.width, pv[1] + im.height; sx, sy = R['shoulder']; sx += 14 if far else 0; sy -= 5 if far else 0
-        r = big.rotate(WING_ANG - beat*34 + (6 if far else 0), center=(px, py), resample=Image.NEAREST)
+        px, py = pv[0] + im.width, pv[1] + im.height; sx, sy = R['shoulder']; sx += FAR_W[0] if far else 0; sy += FAR_W[1] if far else 0
+        r = big.rotate(WING_ANG - beat*34 + (FAR_W[2] if far else 0), center=(px, py), resample=Image.NEAREST)
         c.alpha_composite(r, (int(round(ox + sx - px)), int(round(oy + sy - py + lift(sy)))))
     sw = (lambda ph: 8*np.sin(2*np.pi*ph)) if walk is not None else (lambda ph: 0)
     bob = -abs(np.sin(2*np.pi*walk))*2 if walk is not None else 0; w0 = walk or 0
@@ -407,19 +443,22 @@ def rig_frame(R, beat=0., neck=0., tail=0., walk=None, breath=0., glow=0., broke
     put('hindF', sw(w0), dy=bob*.5); put('foreF', sw(w0 + .5), dy=bob*.5)
     put('body_jaw' if 'jaw' in broken else 'body', dy=bob)
     put('hind', sw(w0 + .5), dy=bob*.5)
-    put('fore_broken' if 'claws' in broken else 'fore', sw(w0) + (3 if 'claws' in broken else 0), dy=bob*.5 + (2 if 'claws' in broken else 0))
+    put('fore_broken' if 'claws' in broken else 'fore', sw(w0) + (-7 if 'claws' in broken else 0), dy=bob*.5 + (-6 if 'claws' in broken else 0))      # (broken, the foreleg held up off the ground: he favours it)
     put('head_broken' if 'jaw' in broken else 'head', neck, dy=bob)
+    if unbound:      # the heart cage in the chest, its light pulsing with the breath
+        hx, hy = R['heart_at']; c.alpha_composite(img(R['heart_u'][0]), (int(ox + hx - 15), int(oy + hy - 15 + bob + lift(hy))))
     wing(False)
     return c.crop(c.getbbox())
 
 def rig_preview(path):
     from pixelkit import contact_sheet
-    R = rig_parts(); items = []
+    R = rig_parts(); R.update(unbound(R)); items = []
     for nm, kw in (('still', {}), ('wings up', {'beat': 1}), ('wings down', {'beat': -1}), ('breath in, glow up', {'breath': 1, 'glow': 1}),
                    ('head turned down, tail lash', {'neck': -12, 'tail': 14}), ('head up to a flier', {'neck': 14}),
                    ('walk 1/4', {'walk': 0}), ('walk 2/4', {'walk': .25}), ('walk 3/4', {'walk': .5}), ('walk 4/4', {'walk': .75}),
-                   ('a wing broken', {'beat': .3, 'broken': ('wingR',)}), ('the claws broken', {'broken': ('claws',)}), ('the tail broken', {'broken': ('tail',)}),
-                   ('the jaw broken', {'broken': ('jaw',)}), ('all five broken', {'beat': -.4, 'broken': ('wingL', 'wingR', 'claws', 'tail', 'jaw')})):
+                   ('the near wing broken', {'beat': .3, 'broken': ('wingR',)}), ('the far wing broken', {'beat': .3, 'broken': ('wingL',)}), ('the claws broken', {'broken': ('claws',)}), ('the tail broken', {'broken': ('tail',)}),
+                   ('the jaw broken', {'broken': ('jaw',)}), ('all five broken', {'beat': -.4, 'broken': ('wingL', 'wingR', 'claws', 'tail', 'jaw')}),
+                   ('the Unbound', {'unbound': True}), ('the Unbound, wings up, glow', {'unbound': True, 'beat': 1, 'glow': 1, 'breath': 1}), ('the Unbound walking', {'unbound': True, 'walk': .25})):
         items.append((nm, rig_frame(R, **kw)))
     items.append(('the pose (for colour)', make(keyed('ash_side.png'), pieces(keyed('ash_side.png'))[0], H_ASH)))
     contact_sheet(items, path, scale=1, bg='#3c4a2e', cols=4)
@@ -456,13 +495,24 @@ ENGINES = {      # sheet, height in px, parts (name, polygon, pivot, drawn: back
       ('winch', circle(322, 605, 168, xmax=405), (322, 605), 'top'),
       ('wheelFL', circle(620, 852, 92), (620, 852), 'top'), ('wheelFR', circle(1200, 842, 74), (1200, 842), 'top')],      # (wheels: spokes and hub only, the round rim stays still)
     [(855, 580, 950, 850, 'hang')], None),
+  'drake': ('brood_drake.png', round(PERSON*5.2), [      # the standing drake cut to fly (no flight sheet: the user's direction, its own standing art)
+      ('wingF', [(1335, 30), (1490, 30), (1480, 300), (1390, 335), (1330, 335)], (1360, 325), 'back'),
+      ('hindF', [(1265, 575), (1425, 575), (1430, 800), (1260, 800)], (1330, 585), 'back'),
+      ('foreF', [(1585, 500), (1735, 520), (1760, 800), (1590, 800)], (1610, 520), 'back'),
+      ('tail', [(690, 505), (900, 505), (1080, 470), (1120, 560), (1060, 640), (980, 700), (900, 790), (690, 790)], (1100, 520), 'back'),
+      ('hind', [(1080, 470), (1260, 470), (1300, 600), (1240, 800), (980, 800), (990, 700), (1040, 610)], (1180, 500), 'front'),
+      ('fore', [(1390, 470), (1580, 470), (1595, 800), (1385, 800)], (1450, 480), 'front'),
+      ('wingN', [(690, 20), (1330, 20), (1330, 300), (1190, 325), (1090, 410), (950, 470), (800, 470), (690, 430)], (1235, 365), 'top')],
+    [], None),
   'palisade': ('field_palisade.png', round(PERSON*3.6), [], [(440, 285, 560, 585, 'hang'), (1312, 262, 1428, 562, 'hang')], (1440, 300, 1630, 570)),
   'wagonwall': ('field_wagonwall.png', round(PERSON*2.1), [], [(60, 140, 200, 520, 'pennantL'), (1985, 150, 2140, 490, 'pennantR'), (1045, 305, 1155, 525, 'hang')], None),
 }
 
 def engine_parts(name):
     f, h, parts, cloth, fire = ENGINES[name]
-    src = keyed(f); sb = pieces(src)[0]; cut = src[sb[1]:sb[3], sb[0]:sb[2]]
+    src = keyed(f)
+    if name == 'drake': src[:, :712, 3] = 0      # (the crouching drake beside it on the sheet left out)
+    sb = pieces(src)[0]; cut = src[sb[1]:sb[3], sb[0]:sb[2]]
     al = cut[..., 3] > 0; ys, xs = np.where(al); ox, oy = sb[0] + xs.min(), sb[1] + ys.min(); cut = cut[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     k = h/cut.shape[0]; d = downscale(cut, k); q, glow = ramps(d, 40)
     O = np.pad(outline(np.pad(q, ((1, 1), (1, 1), (0, 0))), np.pad(glow, 1)), ((MARGIN, MARGIN), (MARGIN, MARGIN), (0, 0)))
@@ -476,7 +526,7 @@ def engine_parts(name):
     for i, (nm, poly, pv, layer) in enumerate(parts):      # what a moving part leaves behind: the timber behind it, in shadow
         if layer in ('front', 'top') and pv and nm not in ('sling',):
             m = L == i + 2; hole = m & ~grow(~op, 2)
-            if nm == 'arm': yy, xx = np.mgrid[0:O.shape[0], 0:O.shape[1]]; px, py = G(pv); hole &= np.hypot(xx - px, yy - py) < 9      # (only at the hub: the rest of the beam swings through the air)
+            if nm in ('arm', 'wingN', 'hind', 'fore'): yy, xx = np.mgrid[0:O.shape[0], 0:O.shape[1]]; px, py = G(pv); hole &= np.hypot(xx - px, yy - py) < 9      # (only at the hub or the joint: the rest swings through the air)
             base[hole, :3] = base[hole, :3]*.36 + np.array([8, 4, 12]); base[hole, 3] = 255
     R['base'] = base
     for i, (nm, poly, pv, layer) in enumerate(parts):
@@ -536,7 +586,46 @@ def engine_frame(R, name, ph=0., wind=0., arm=0., loosed=False, roll=0.):
             if p[3] != layer: continue
             if nm == 'sling': dx, dy = offs('sling'); put('sling', arm*.35, dx, dy)
             else: put(nm, ang_of(nm), *(offs(nm) if nm == 'arm' else (0, 0)))
-    return c.crop(c.getbbox())
+    return grounded(c)
+
+def grounded(c, lean=.55, flat=.3, alpha=.34):
+    """Depth on the ground: a cast shadow (the piece laid flat on the ground away from the sun, softer far from the
+    foot) and a contact shadow where it stands, under the piece."""
+    a = np.asarray(c).astype(np.float32); A = a[..., 3] > 0; ys = np.where(A.any(1))[0]
+    if not len(ys): return c
+    gy = ys.max(); H, W = A.shape; sh = np.zeros((H, W), np.float32)
+    yy, xx = np.where(A)
+    up = gy - yy; sx = np.round(xx + up*lean).astype(int); sy = np.round(gy - up*flat).astype(int)
+    ok = (sx >= 0) & (sx < W) & (sy >= 0) & (sy < H)
+    fade = np.clip(1 - up/max(1, up.max())*.55, .45, 1)
+    np.maximum.at(sh, (sy[ok], sx[ok]), alpha*fade[ok])
+    foot = np.zeros_like(sh); base = A[max(0, gy - 3):gy + 1].any(0)      # the contact shadow: the footprint's last rows, darker
+    for x in np.where(base)[0]: foot[max(0, gy - 2):gy + 2, max(0, x - 1):x + 2] = .5
+    sh = np.maximum(sh, foot)
+    out = np.zeros_like(a); out[..., :3] = np.array([14, 10, 22]); out[..., 3] = sh*255
+    im = Image.fromarray(out.astype(np.uint8), 'RGBA'); im.alpha_composite(c)
+    return im.crop(im.getbbox())
+
+def drake_frame(R, beat=0., tuck=0., tilt=0., rise=0.):
+    """The drake: beat -1 (down) to 1 (up), tuck 0..1 (legs drawn back for flight, the tail out straight), tilt in degrees,
+    rise in px (off the ground, its shadow left below)."""
+    O = R['_O']; PADC = 90; c = Image.new('RGBA', (O.shape[1] + 2*PADC, O.shape[0] + 2*PADC), (0, 0, 0, 0))
+    def put(nm, ang=0., dark=0., dy=0):
+        a, pv, _ = R[nm]
+        if dark: a = a.copy(); a[..., :3] *= 1 - dark
+        im = Image.fromarray(np.pad(a, ((PADC, PADC), (PADC, PADC), (0, 0))).astype(np.uint8), 'RGBA')
+        if ang: im = im.rotate(ang, center=(pv[0] + PADC, pv[1] + PADC), resample=Image.NEAREST)
+        c.alpha_composite(im, (0, int(round(dy))))
+    up = -9*tuck      # tucked: the legs drawn up under the body and turned a little (hind legs trailing, forelegs folded)
+    put('wingF', beat*20 - 6*tuck, .25); put('hindF', -16*tuck, 0, up); put('foreF', 12*tuck, 0, up); put('tail', -6*tuck)
+    c.alpha_composite(Image.fromarray(np.pad(R['base'], ((PADC, PADC), (PADC, PADC), (0, 0))).astype(np.uint8), 'RGBA'))
+    put('hind', -16*tuck, 0, up); put('fore', 12*tuck, 0, up); put('wingN', -beat*26)
+    body = c.rotate(tilt, center=(c.width*.55, c.height*.6), resample=Image.NEAREST) if tilt else c
+    if not rise: return grounded(body)
+    bb = body.crop(body.getbbox()); out = Image.new('RGBA', (bb.width, bb.height + int(rise) + 10), (0, 0, 0, 0))
+    yy, xx = np.mgrid[0:out.height, 0:out.width]; cx, cy, rx, ry = bb.width*.55, out.height - 6, bb.width*.32*(1 - rise/200), 4      # its shadow on the ground below, smaller the higher it flies
+    sh = np.zeros((out.height, out.width, 4), np.uint8); e = ((xx - cx)/rx)**2 + ((yy - cy)/ry)**2 < 1; sh[e] = [14, 10, 22, 80]
+    out.alpha_composite(Image.fromarray(sh, 'RGBA')); out.alpha_composite(bb, (0, 0)); return out
 
 def field_preview(path):
     from pixelkit import contact_sheet
@@ -547,6 +636,9 @@ def field_preview(path):
                          ('wagonwall', [('wind 1', {'ph': 0}), ('wind 2', {'ph': 1.6}), ('wind 3', {'ph': 3.2})])):
         R = engine_parts(name)
         for lab, kw in frames: items.append((f'{name}: {lab}', engine_frame(R, name, **kw)))
+    R = engine_parts('drake')
+    for lab, kw in (('standing', {}), ('wings up', {'beat': 1}), ('taking off', {'beat': -.6, 'tuck': .5, 'tilt': 6, 'rise': 10}), ('flying, wings up', {'beat': 1, 'tuck': 1, 'tilt': 10, 'rise': 30}), ('flying, wings down', {'beat': -1, 'tuck': 1, 'tilt': 10, 'rise': 26})):
+        items.append((f'drake: {lab}', drake_frame(R, **kw)))
     contact_sheet(items, path, scale=2, bg='#4a5a34', cols=4)
 
 if __name__ == '__main__':
