@@ -6,7 +6,7 @@ These are for the end game's war (`docs/designs/war-design.html`, signed off 30 
 2. Then paste each line below as its own message, and save the image with the file name before it.
 3. Send me the images (paste here, or save under `docs/art/war/`).
 
-If one comes back wrong, reply: "Follow the rules: strict pixel art, flat background, no text."
+If ChatGPT refuses one, tell me which and I'll reword it. If one comes back wrong, reply: "Follow the rules: strict pixel art, flat background, no text."
 
 ## First message (once)
 
@@ -31,17 +31,17 @@ Reply "Ready" to this message.
 
 `ash_side.png`
 ```
-D: Ashgrave the Old Flame, the last of the old dragons, side-on facing right, standing on all fours, wings half spread and raised. Immense and ancient: red-black scales like cooled slag, deep scars and old broken spines, a long heavy neck, a horned head with a jaw full of yellowed fangs, a throat whose scales glow faintly orange from the fire inside, thick foreclaws, a long tail ending in a spiked iron-dark club. Membranes of the wings dark crimson, torn in old places, veined
+D: Ashgrave the Old Flame, the last of the old dragons, side-on facing right, standing on all fours, wings half spread and raised. Immense and ancient: red-black scales like cooled volcanic rock, weathered and worn, a long heavy neck, a horned head, a throat whose scales glow faintly orange like embers, thick foreclaws, a long tail ending in a heavy spiked club like iron. Wing membranes dark crimson and veined, a little frayed at the edges with age
 ```
 
 `ash_front.png`
 ```
-D: Ashgrave the Old Flame seen from the front, turned three-quarters to the lower left, rearing up with both wings spread wide behind him and head lowered toward the viewer, jaws parted with fire light inside. Same dragon: red-black slag scales, scars, horned head, glowing throat, spiked tail curling round
+D: Ashgrave the Old Flame seen from the front, turned three-quarters to the lower left, rearing up with both wings spread wide behind him and head lowered toward the viewer, a warm ember glow at his mouth. Same dragon: red-black volcanic-rock scales, horned head, glowing throat, spiked tail curling round
 ```
 
 `ash_back.png`
 ```
-D: Ashgrave the Old Flame seen from behind and above, walking away to the upper right, wings folded along his back, spines down the length of the spine, the spiked tail trailing. Same dragon: red-black slag scales, scars, crimson veined wing membranes
+D: Ashgrave the Old Flame seen from behind and above, walking away to the upper right, wings folded along his back, spines down the length of the spine, the spiked tail trailing. Same dragon: red-black volcanic-rock scales, crimson veined wing membranes
 ```
 
 `ash_flight.png`
@@ -51,32 +51,32 @@ D: Ashgrave the Old Flame in flight seen from below, wings fully spread across t
 
 `ash_unbound.png`
 ```
-D: Ashgrave the Old Flame unbound, side-on facing right, rearing on his hind legs: his wings torn to ragged stumps, one foreclaw shattered, his tail club gone, his jaw cracked, and his chest split wide open along the breastbone to show the Ember Heart, a huge white-gold molten heart inside cracked black ribs; molten fire running out through every crack in his scales like lava veins, embers rising off him. Terrifying and stronger, not weak
+D: Ashgrave the Old Flame in his final form, side-on facing right, rearing on his hind legs: his wings reduced to frayed stubs, his foreclaw cracked like stone, the club at his tail's end gone, and the rock-like plates of his chest cracked apart to show a huge white-gold glowing core like the heart of a furnace inside a cage of dark stone ribs; molten light running through every crack in his scales like lava veins, embers rising off him. Majestic and more powerful than ever
 ```
 
 `ash_part_wing.png`
 ```
-P: one of the colossal dragon's wings, spread: dark red-black bone arm, crimson veined membrane. Left whole. Right broken: the membrane torn through in long rips hanging loose, a bone snapped
+P: a wing of the colossal dragon, spread: dark red-black bony frame, crimson veined membrane. Left: intact. Right: damaged, the membrane frayed into loose ragged strips like old sailcloth, one bony strut bent
 ```
 
 `ash_part_claw.png`
 ```
-P: the colossal dragon's foreclaw, a huge scaled red-black forearm and hand with four great black talons. Left whole. Right broken: two talons shattered off, the scales of the hand split, the fingers bent
+P: the colossal dragon's foreclaw, a huge scaled red-black forearm and hand with four great black talons. Left: intact. Right: damaged, two talons chipped short like broken stone, the scales of the hand cracked
 ```
 
 `ash_part_tail.png`
 ```
-P: the end of the colossal dragon's tail, red-black scales, ending in a heavy club of iron-dark spikes. Left whole. Right broken: the club severed off, the cut end ragged and smouldering
+P: the end of the colossal dragon's tail, red-black scales, ending in a heavy club of iron-dark spikes. Left: intact. Right: damaged, the spiked club broken away like shattered rock, the end glowing faintly with embers
 ```
 
 `ash_part_head.png`
 ```
-P: the colossal dragon's horned head side-on facing right, jaws open, throat glowing orange inside. Left whole. Right broken: the lower jaw cracked and hanging, teeth broken, the throat's glands burst and dark, the glow gone out
+P: the colossal dragon's horned head side-on facing right, mouth slightly open with an orange ember glow inside. Left: intact. Right: damaged, the jaw cracked like split stone, a horn chipped, the ember glow gone dark and grey
 ```
 
 `ash_part_heart.png`
 ```
-P: the Ember Heart inside the colossal dragon's open chest: cracked black ribs framing a huge white-gold molten heart. Left beating bright. Right: the heart pierced and failing, its light dimming to dull red
+P: the glowing core inside the colossal dragon's opened chest plates: dark stone ribs framing a huge white-gold glowing core like a furnace. Left: blazing bright. Right: the core cracked and dimming to a dull red glow
 ```
 
 ## Ashgrave's brood
@@ -115,12 +115,12 @@ B: an Ashen Cult standard-bearer: heavy soot-black armour, a tall pole with a ra
 
 `host_captain.png`
 ```
-B: an Ashen Cult war captain: tall, in blackened plate with flame-shaped crest, a heavy curved blade, a cloak of ash-grey wool singed at the hem, a dragon-tooth necklace
+B: an Ashen Cult war captain: tall, in blackened plate with flame-shaped crest, a curved sword at his hip, a cloak of ash-grey wool singed at the hem, a dragon-tooth necklace
 ```
 
 `host_champion.png`
 ```
-B: the Ash Preacher's chosen champion: a huge cult warrior in fire-blackened plate with ember-glowing seams, a two-handed burning maul, a mask shaped like a dragon's face
+B: the Ash Preacher's chosen champion: a huge cult warrior in fire-blackened plate with ember-glowing seams, a great two-handed maul with glowing runes, a mask shaped like a dragon's face
 ```
 
 `host_ashhound.png`
