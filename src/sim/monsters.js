@@ -20,7 +20,7 @@ import { SIGNATURES, SIG_OF_FAM, LAD, AURAS } from './ladder.js';
 import { siteKindOf } from './puzzles.js';
 import { adaptRoles } from './adapt.js';      // enemies that adapt (M6.5)      // (the grand dungeons, M6.5: sim/trip.js isGreat's own test, kept here so no import goes round in a circle)
 const GREAT_KINDS = new Set(['crypt', 'abbey', 'mine', 'gate', 'fort', 'temple', 'giant', 'vault', 'forge', 'feyhall']);
-const isGreat = site => !!site && site.grade >= 3 && !site.dyn && GREAT_KINDS.has(siteKindOf(site)) && hashSeed(site.id, 'great') % 5 < 2;      // the mythic masters (iq-m5-077)      // the families each dungeon's setting breeds (iq-m5-067)
+const isGreat = site => !!site && (site.north ? !!(SITE_SET[site.id] || {}).grand : site.grade >= 3 && !site.dyn && GREAT_KINDS.has(siteKindOf(site)) && hashSeed(site.id, 'great') % 5 < 2);      /* (the north's twelve grand ones by name, sim/northdungeons.js, M6.8) */      // the mythic masters (iq-m5-077)      // the families each dungeon's setting breeds (iq-m5-067)
 
 export const FAMILIES = {
   undead:  {name: 'Undead', plural: 'undead', elements: [['physical', 4], ['frost', 2], ['shadow', 2]], weak: {fire: .2}},
@@ -571,18 +571,18 @@ export function bossSpec(site, lt, floor){
   const fam = !site.family && SITE_SET[site.id] && SITE_SET[site.id].master && famGrade(SITE_SET[site.id].master) <= (site.grade || 1) ? SITE_SET[site.id].master : fam0;      // (a site kept for a new family's master, iq-m5-081, so every family has a master somewhere)
   const want = lt ? KIND_FRAME[lt] : null, grade = Math.max(1, Math.min(8, site.grade || 1));
   // the frame: a lieutenant keeps its own; a master takes its grade's usual frame, or (Grades I and II) the one its body suits
-  let forms = GREAT[fam].filter(b => !want || b.frames.includes(want)); if (!forms.length) forms = GREAT[fam];
+  let forms = GREAT[fam].filter(b => (!want || b.frames.includes(want)) && !(lt && b.master)); if (!forms.length) forms = GREAT[fam].filter(b => !(lt && b.master)); if (!forms.length) forms = GREAT[fam];      /* (a family's own master form never a lieutenant, M6.8) */
   const body = r.pick(forms), u = usualFrame(grade);
   // (Grade III: a brute may stand on the bulwark frame, measured even with the warden there; the caller is not, it is far
   // harder under the Deathmark, so it never takes a Grade III master; from Grade IV the warden alone)
   const frame = want || (grade >= 4 ? 'warden' : grade === 3 ? (body.frames.includes('bulwark') && r() < .5 ? 'bulwark' : 'warden') : body.frames.includes(u) ? u : body.frames.find(f => f !== 'warden') || u);
   const el0 = r.weighted(FAMILIES[fam].elements), el = (B[body.look] || {}).el || el0, sig0 = r.pick(Object.keys(SIGS).filter(s => s !== 'brood' || frame === 'warden')), sig = lt ? null : sig0;      // (a lieutenant is lesser kin: no passive signature, measured, one made a Grade III dungeon far harder; it carries a move of its own instead, LT_MOVES)      // (a caller's brood would feed it more often)
-  const s1 = r.pick(SYL1), s2 = r.pick(SYL2.filter(q => !s1.toLowerCase().endsWith(q.slice(0, 2)) && q !== s1.toLowerCase())), given = s1 + s2, title = r.pick(TITLES[body.look]), moves = moveNames(frame, fam, body.look, el), b0 = B[body.look];
+  const s1 = r.pick(SYL1), s2 = r.pick(SYL2.filter(q => !s1.toLowerCase().endsWith(q.slice(0, 2)) && q !== s1.toLowerCase())), given = s1 + s2, title = (!lt && SITE_SET[site.id] && SITE_SET[site.id].title) || r.pick(TITLES[body.look]), moves = moveNames(frame, fam, body.look, el), b0 = B[body.look];
   const gb = !body.great && GREAT_BEAST[body.look], layers = body.great ? [body.great] : gb ? [gb] : LOOK_LAYERS[body.look] || (b0.sprite ? [b0.sprite] : [b0.base, b0.hp + b0.heads[(body.head || 0) % b0.heads.length], body.weapon]);      // (the newer families' masters in a great form of their own, drawn at its own size: gsize, iq-m5-067d)
   const big = SS && SS.bossBig && !lt ? SS.bossBig : 1;      // (a giant's barrow's master stands a head taller still; its size is only how it is drawn)
   return {site: site.id, lt: !!lt, kind: FRAME_KIND[frame], frame, fam, look: body.look, layers, size: Math.round((body.great ? body.gsize : gb ? body.size/greatK(gb) : body.size)*(lt ? .82 : 1)*big*100)/100, el,
     tint: el === 'physical' ? null : ELEMENT[el].tint, glow: ELEMENT[el].glow || null, given, title, name: `${given} ${title}`, moves, sig, k: (lt ? 1 : (FRAME_K[frame + ':' + grade] || 1))*(lt || !mythicReach(site) || !SIG_OF_FAM[fam] || (!site.deep && rng(hashSeed('mythicmaster', site.id))() >= LAD.sigMaster) ? 1 : MYTHIC_K),
-    move: lt ? ltMove(site, floor, frame, fam, body.look, el) : masterMove(fam, body.look, el, frame), ...mythicMaster(site, lt, fam, given)};
+    move: lt ? ltMove(site, floor, frame, fam, body.look, el) : masterMove(fam, body.look, el, frame), body: body.body && !lt ? body.body : null, ...mythicMaster(site, lt, fam, given)};      /* (body: the room a northern master's body takes, sim/bodies.js BIG, M6.8) */
 }
 /* a mythic master (iq-m5-077): from Grade VI, a master of a family with a signature form (the Burning Lord of the demons,
    the Rime Sovereign of the dead, the Thunder Colossus of the constructs) takes it about seven times in ten, drawn by hand
@@ -659,3 +659,104 @@ export function epicRoster(fams, grade, seed){
 /* a great beast fallen: the Bestiary's record (g.bestiary.great: its name, family, first and last day, how many times) */
 export function recordGreat(g, id, day){ if (!GREAT_BEASTS[id]) return null; fixMonsters(g); const M0 = g.bestiary.great || (g.bestiary.great = {});
   const e = M0[id] || (M0[id] = {name: GREAT_BEASTS[id].name, fam: GREAT_BEASTS[id].family, first: day, kills: 0}); e.kills++; e.last = day; return e; }
+
+/* ---------------------------------------------------------------- the north's seven families (M6.8; docs/designs/north-design.html,
+   N9 A; drawn from the user's north sheets, docs/art/north/01 to 07, by tools/art/north368.py). Met only in the north's
+   dungeons (sim/northdungeons.js breeds them); each from Grade IV, each its own trick (trait, sim/northfoes.js), costed
+   by x so a monster still costs what its slot did. Their masters stand in great forms of their own, larger than any
+   southern master (body: the size their body takes on the floor, sim/bodies.js BIG), front and back. */
+Object.assign(FAMILIES, {
+  shard:   {name: 'The Shardborn', plural: 'Shardborn', elements: [['physical', 3], ['fire', 2], ['frost', 1]], weak: {}, grade: 4, trait: 'glance', x: 1.05, north: true,
+    what: 'Things grown of star-glass and skyiron where the stars came down: shard hounds, glass moths, walking plates. Spells and arrows glance off their facets unless they land square; heavy blows break them.',
+    how: 'Met in the north\'s starfall craters and the Mattock Kings\' skyiron halls, from Grade IV. Bring heavy blades: a knight\'s, a berserker\'s or a paladin\'s blows break them, and a critical blow never glances.'},
+  storm:   {name: 'The Stormwings', plural: 'Stormwings', elements: [['physical', 3], ['frost', 2], ['shadow', 1]], weak: {}, grade: 4, trait: 'gust', x: 1.04, north: true,
+    what: 'Grey-winged wind-hags of the high crags, white-haired and taloned. Their gusts knock heroes off their footing and break the line.',
+    how: 'Met on the High Fells\' ledges, eyries and canopies, from Grade IV. Keep the back line tucked behind the front: a gust throws whoever stands alone.'},
+  beetle:  {name: 'Weald beetles', plural: 'weald beetles', elements: [['physical', 4], ['fire', 1], ['poison', 1]], weak: {fire: .1}, grade: 4, trait: 'plate', x: 1.04, north: true,
+    what: 'Stag beetles big as ponies, bark-borers and a beetle that sprays fire, out of the Deepweald\'s roots. Their plates must be broken before blows bite deep.',
+    how: 'Met in the rootdeep and the canopy ruins of the Deepweald, from Grade IV. The first blows on a fresh one glance off its plates: a heavy hitter cracks them fastest.'},
+  moon:    {name: 'The Moonborn', plural: 'Moonborn', elements: [['physical', 4], ['frost', 1], ['shadow', 1]], weak: {}, grade: 4, trait: 'turn', x: 1.05, north: true,
+    what: 'Folk in wolf pelts who turn wolf under the moon and the lights: hunters with bows, then the change mid-fight, faster and harder when the light catches them.',
+    how: 'Met in the Deepweald\'s moonlit courts, the lights ring and the Fells\' woods, from Grade IV. Bring one down before it turns: a hurt one changes and mends a little.'},
+  gaunt:   {name: 'The Gaunt', plural: 'Gaunt', elements: [['frost', 4], ['physical', 2], ['shadow', 1]], weak: {fire: .2}, grade: 4, trait: 'chill', x: 1.04, north: true,
+    what: 'The starved dead of the Long Night, tall and thin under rotten furs, with eyes of cold blue light. They steal warmth: whoever they touch moves and strikes slower.',
+    how: 'Met in the Hoarfast\'s barrows, ship-howes and the ice-locked cities, from Grade IV. Fire warms a hero again, and a paladin\'s aura keeps the cold off those near him.'},
+  finfolk: {name: 'The Finfolk', plural: 'Finfolk', elements: [['frost', 3], ['physical', 3], ['poison', 1]], weak: {}, grade: 4, trait: 'tide', x: 1.05, north: true,
+    what: 'A sea people in sealskin and whalebone, with tide magic and long bone spears. The longer a fight with them runs, the higher their tide comes and the harder they hit.',
+    how: 'Met in the Skerry Coast\'s sea caves and ship-howes, from Grade IV. Not always foes: they trade at Selsound\'s truce tide. In a fight, end it quickly before the tide comes in.'},
+  aurora:  {name: 'The Aurora Host', plural: 'Aurora Host', elements: [['frost', 3], ['shadow', 3]], weak: {}, grade: 4, trait: 'dazzle', x: 1.05, north: true,
+    what: 'Spirits of the northern lights, beautiful and cold, robed in green and violet. Their flash turns a hero round against their friends for a moment.',
+    how: 'Met where the lights come down: the lights ring, the ice-locked cities and the World\'s Edge, from Grade IV. Keep the party a little apart: a dazzled hero strikes whoever is next to them.'}});
+Object.assign(B, {
+  plate:    {body: 'biped', look: 'plate', heads: ['spire', 'crown', 'split'], base: 'mb_shard_plate', hp: 'mh_shard_', wpn: 'mw_shard_blade', big: 1.08},
+  shardhound: {body: 'quad', look: 'shardhound', sprite: 'mq_shard_hound'}, glassmoth: {body: 'crawl', look: 'glassmoth', sprite: 'mc_shard_moth'},
+  splinters: {body: 'swarm', look: 'splinters', sprite: 'ms_shard_splinters'},
+  hag:      {body: 'biped', look: 'hag', heads: ['wild', 'beak', 'skull'], base: 'mb_storm_hag', hp: 'mh_storm_', wpn: 'mw_storm_talons'},
+  gale:     {body: 'swarm', look: 'gale', sprite: 'ms_storm_feathers'},
+  stagbeetle: {body: 'crawl', look: 'stagbeetle', sprite: 'mc_beetle_stag', big: 1.15}, borer: {body: 'crawl', look: 'borer', sprite: 'mc_beetle_borer'},
+  firebeetle: {body: 'crawl', look: 'firebeetle', sprite: 'mc_beetle_fire', el: 'fire'}, grubs: {body: 'swarm', look: 'grubs', sprite: 'ms_beetle_grubs'},
+  wolfkin:  {body: 'biped', look: 'wolfkin', heads: ['hood', 'bare', 'braid'], base: 'mb_moon_kin', hp: 'mh_moon_'},
+  werewolf: {body: 'biped', look: 'werewolf', heads: ['grey', 'black', 'white'], base: 'mb_moon_were', hp: 'mh_were_', wpn: 'mw_moon_claws', big: 1.12},
+  moonwolf: {body: 'quad', look: 'moonwolf', sprite: 'mq_moon_wolf'},
+  gaunt:    {body: 'biped', look: 'gaunt', heads: ['lank', 'hood', 'crown'], base: 'mb_gaunt_body', hp: 'mh_gaunt_', big: 1.06},
+  coldbreath: {body: 'swarm', look: 'coldbreath', sprite: 'ms_gaunt_breath', el: 'frost'},
+  finman:   {body: 'biped', look: 'finman', heads: ['knot', 'braid', 'crest'], base: 'mb_fin_body', hp: 'mh_fin_', wpn: 'mw_fin_spear'},
+  seal:     {body: 'quad', look: 'seal', sprite: 'mq_fin_seal'}, skuas: {body: 'swarm', look: 'skuas', sprite: 'ms_fin_skuas'},
+  lightsp:  {body: 'biped', look: 'lightsp', heads: ['veil', 'star', 'crown'], base: 'mb_aurora_body', hp: 'mh_aurora_', wpn: 'mw_aurora_glow'},
+  glimmers: {body: 'swarm', look: 'glimmers', sprite: 'ms_aurora_glimmer'}});
+Object.assign(ROLEBODY, {
+  shard:   {brute: ['plate', 'shardhound'], skirmisher: ['shardhound', 'splinters', 'glassmoth'], archer: ['plate', 'glassmoth'], caster: ['glassmoth', 'plate'], healer: ['plate'], summoner: ['plate']},
+  storm:   {brute: ['hag'], skirmisher: ['hag', 'gale'], archer: ['hag'], caster: ['hag', 'gale'], healer: ['hag'], summoner: ['hag']},
+  beetle:  {brute: ['stagbeetle', 'borer'], skirmisher: ['borer', 'grubs'], archer: ['firebeetle'], caster: ['firebeetle'], healer: ['borer'], summoner: ['stagbeetle']},
+  moon:    {brute: ['werewolf', 'moonwolf'], skirmisher: ['moonwolf', 'werewolf'], archer: ['wolfkin'], caster: ['wolfkin'], healer: ['wolfkin'], summoner: ['wolfkin']},
+  gaunt:   {brute: ['gaunt'], skirmisher: ['gaunt', 'coldbreath'], archer: ['gaunt'], caster: ['gaunt', 'coldbreath'], healer: ['gaunt'], summoner: ['gaunt']},
+  finfolk: {brute: ['finman', 'seal'], skirmisher: ['finman', 'skuas'], archer: ['finman'], caster: ['finman'], healer: ['finman'], summoner: ['finman']},
+  aurora:  {brute: ['lightsp'], skirmisher: ['glimmers', 'lightsp'], archer: ['lightsp'], caster: ['lightsp', 'glimmers'], healer: ['lightsp'], summoner: ['lightsp']}});
+Object.assign(NOUN, {
+  plate: {brute: 'Walking plate', skirmisher: 'Shard knight', archer: 'Splinter-thrower', caster: 'Glass-singer', healer: 'Facet-mender', summoner: 'Star-caller'},
+  shardhound: {brute: 'Shard mastiff', skirmisher: 'Shard hound'}, glassmoth: {skirmisher: 'Glass moth', archer: 'Prism moth', caster: 'Star moth'}, splinters: {skirmisher: 'Singing splinters'},
+  hag: {brute: 'Storm-hag', skirmisher: 'Wind-hag', archer: 'Hail-thrower', caster: 'Gale-witch', healer: 'Cloud-mender', summoner: 'Storm-crier'}, gale: {skirmisher: 'Feather gale', caster: 'Gust of quills'},
+  stagbeetle: {brute: 'Weald stag beetle', summoner: 'Brood stag'}, borer: {brute: 'Bark-borer', skirmisher: 'Borer', healer: 'Sap-borer'},
+  firebeetle: {archer: 'Fire beetle', caster: 'Ember-spitter'}, grubs: {skirmisher: 'Root grubs'},
+  wolfkin: {archer: 'Moonborn hunter', caster: 'Moon-speaker', healer: 'Pack-mother', summoner: 'Howl-caller'},
+  werewolf: {brute: 'Moonborn ravager', skirmisher: 'Moonborn stalker'}, moonwolf: {brute: 'Moon wolf', skirmisher: 'Grey runner'},
+  gaunt: {brute: 'Gaunt', skirmisher: 'Starveling', archer: 'Gaunt spearman', caster: 'Frost-whisperer', healer: 'Hunger-tender', summoner: 'Hollow-caller'}, coldbreath: {skirmisher: 'Stolen breath', caster: 'Cold breath'},
+  finman: {brute: 'Finfolk reaver', skirmisher: 'Finfolk raider', archer: 'Harpooner', caster: 'Tide-witch', healer: 'Brine-mender', summoner: 'Seal-caller'},
+  seal: {brute: 'Bull seal', skirmisher: 'Grey seal'}, skuas: {skirmisher: 'Skua flock'},
+  lightsp: {brute: 'Light-wraith', skirmisher: 'Shimmer', archer: 'Light-thrower', caster: 'Aurora singer', healer: 'Glow-mender', summoner: 'Lights-caller'}, glimmers: {skirmisher: 'Glimmers', caster: 'Glimmer knot'}});
+Object.assign(TITLES, {
+  plate: ['the Shard Knight', 'the Glass Warden'], shardhound: ['the Ringing Hound'], glassmoth: ['the Prism Queen'],
+  hag: ['the Storm-Crone', 'the Grey Wing'], stagbeetle: ['the Old Antlers'], borer: ['the Root-Gnawer'], firebeetle: ['the Ember Back'],
+  wolfkin: ['the Pack-Speaker'], werewolf: ['the Moon-Turned', 'the Grey Ravager'], moonwolf: ['the Silver Runner'],
+  gaunt: ['the Starved Thane', 'the Hungry Jarl'], finman: ['the Tide Reaver', 'the Seal-Lord'], seal: ['the Old Bull'], lightsp: ['the Bright One', 'the Green Lady'],
+  shardheart: ['the Shardheart'], stormmother: ['the Mother of Storms'], elderstag: ['the Elder Stag'], greymother: ['the Grey Mother'],
+  hollowjarl: ['the Hollow Jarl'], finwife: ['the Finwife'], crownedlight: ['the Crowned Light']});
+Object.assign(FORMS, {shard: ['Regrown in Glass', 'Twice-Faceted', 'Thrice-Faceted', 'the Unshattered'], storm: ['Back on the Wind', 'Twice-Blown', 'Thrice-Blown', 'the Endless Gale'],
+  beetle: ['Hatched Again', 'Second Shell', 'Third Shell', 'the Ever-Plated'], moon: ['Risen at Moonrise', 'Twice-Turned', 'Thrice-Turned', 'the Ever-Turning'],
+  gaunt: ['Hungry Again', 'Twice-Starved', 'Thrice-Starved', 'the Unfed'], finfolk: ['Back on the Tide', 'Twice-Tided', 'Thrice-Tided', 'the Ever-Tide'],
+  aurora: ['Lit Again', 'Twice-Lit', 'Thrice-Lit', 'the Unfading']});
+Object.assign(RETURN_LINE, {shard: 'Its shards ring on the stone, and begin to grow again.', storm: 'Its feathers scatter on the wind, and the wind brings them back.',
+  beetle: 'Somewhere in the roots, its eggs are already hard.', moon: 'Its pack drags it off under the moon to mend.', gaunt: 'It goes down into the cold, and the cold is hungry still.',
+  finfolk: 'The sea takes it back, and the tide always turns.', aurora: 'Its light goes out, and comes again with the next clear night.'});
+Object.assign(FAM_KIN, {shard: 'undead', storm: 'cultist', beetle: 'beast', moon: 'beast', gaunt: 'undead', finfolk: 'undead', aurora: 'cultist'});
+/* the masters' great forms (body: the room the body takes, sim/bodies.js BIG; drawn at its own size, never a regular sprite made big) */
+Object.assign(B, {shardheart: {body: 'biped', look: 'shardheart', sprite: 'mg_shard_heart'}, stormmother: {body: 'biped', look: 'stormmother', sprite: 'mg_storm_mother'},
+  elderstag: {body: 'crawl', look: 'elderstag', sprite: 'mgc_beetle_elderstag'}, greymother: {body: 'quad', look: 'greymother', sprite: 'mgq_moon_greymother'},
+  hollowjarl: {body: 'biped', look: 'hollowjarl', sprite: 'mg_gaunt_jarl'}, finwife: {body: 'biped', look: 'finwife', sprite: 'mg_fin_wife'},
+  crownedlight: {body: 'biped', look: 'crownedlight', sprite: 'mg_aurora_crown'}});
+Object.assign(GREAT, {
+  shard:   [{look: 'shardheart', great: 'mg_shard_heart', master: true, gsize: 1, body: 2.8, size: 1, frames: ['bulwark', 'warden']}, {look: 'plate', head: 1, weapon: 'mw_shard_blade', size: 1.7, frames: ['caller', 'warden']}],
+  storm:   [{look: 'stormmother', great: 'mg_storm_mother', master: true, gsize: 1, body: 2.3, size: 1, frames: ['caller', 'warden']}],
+  beetle:  [{look: 'elderstag', great: 'mgc_beetle_elderstag', master: true, gsize: 1, body: 3.0, size: 1, frames: ['bulwark', 'warden']}, {look: 'stagbeetle', size: 1.85, frames: ['bulwark', 'warden']}],
+  moon:    [{look: 'greymother', great: 'mgq_moon_greymother', master: true, gsize: 1, body: 2.8, size: 1, frames: ['bulwark', 'warden']}, {look: 'werewolf', head: 0, weapon: 'mw_moon_claws', size: 1.7, frames: ['bulwark', 'warden']}],
+  gaunt:   [{look: 'hollowjarl', great: 'mg_gaunt_jarl', master: true, gsize: 1, body: 2.3, size: 1, frames: ['bulwark', 'warden']}, {look: 'gaunt', head: 2, weapon: 'mw_staff', size: 1.7, frames: ['caller', 'warden']}],
+  finfolk: [{look: 'finwife', great: 'mg_fin_wife', master: true, gsize: 1, body: 2.2, size: 1, frames: ['caller', 'warden']}, {look: 'finman', head: 2, weapon: 'mw_fin_spear', size: 1.7, frames: ['bulwark', 'warden']}],
+  aurora:  [{look: 'crownedlight', great: 'mg_aurora_crown', master: true, gsize: 1, body: 2.3, size: 1, frames: ['caller', 'warden']}, {look: 'lightsp', head: 1, weapon: 'mw_aurora_glow', size: 1.7, frames: ['caller', 'warden']}]});
+Object.assign(FAM_WORDS, {
+  shard:   {adds: 'Grow the Shards', feast: 'Drink the Starlight', hands: 'Rain of Glass', sweep: 'Faceted Sweep', charge: 'Skyiron Rush', bulwark: 'Plates Closed', slam: 'Star-Fall Slam', prison: 'Glass Cage', ward: 'Prism Ward', shell: 'Ringing Shell', ltmend: 'Regrow a Facet', ltcall: 'Call a Hound', lash: 'Thrown Shard', ltburst: 'Shard Burst'},
+  storm:   {adds: 'Call the Flock', feast: 'Breathe the Storm', hands: 'Hailfall', sweep: 'Wing Sweep', charge: 'Diving Rush', bulwark: 'Wings Furled', slam: 'Thunderclap', prison: 'Eye of the Gale', ward: 'Cloud Veil', shell: 'Wall of Wind', ltmend: 'Rain Mending', ltcall: 'Call a Sister', lash: 'Raking Talons', ltburst: 'Gust Burst'},
+  beetle:  {adds: 'Wake the Brood', feast: 'Bore and Feed', hands: 'Roots Underfoot', sweep: 'Antler Sweep', charge: 'Shell Rush', bulwark: 'Plates Down', slam: 'Mandible Crush', prison: 'Pinned in the Roots', ward: 'Hardened Shell', shell: 'Shell Closed', ltmend: 'Sap Mending', ltcall: 'Call the Grubs', lash: 'Spray', ltburst: 'Ember Spray'},
+  moon:    {adds: 'Call the Pack', feast: 'Blood Under the Moon', hands: 'Hunting Circle', sweep: 'Claw Sweep', charge: 'Pack Rush', bulwark: 'Thick Pelt', slam: 'Howl That Shakes', prison: 'Run to Ground', ward: 'Moon\'s Mending', shell: 'Ring of Wolves', ltmend: 'Lick the Wounds', ltcall: 'Call a Wolf', lash: 'Snapping Jaws', ltburst: 'Howl'},
+  gaunt:   {adds: 'Wake the Starved', feast: 'Eat the Warmth', hands: 'Grasping Cold', sweep: 'Rusted Sweep', charge: 'Hunger\'s Rush', bulwark: 'Frost-Matted Furs', slam: 'Stamp of the Long Night', prison: 'Frozen Hold', ward: 'Ice in the Veins', shell: 'Wrapped in Furs', ltmend: 'Steal a Breath', ltcall: 'Call a Starveling', lash: 'Cold Touch', ltburst: 'Breath of the Long Night'},
+  finfolk: {adds: 'Call the Seals', feast: 'Brine Feast', hands: 'Rising Water', sweep: 'Spear Sweep', charge: 'Wave Rush', bulwark: 'Sealskin Ward', slam: 'Breaker', prison: 'Kelp Snare', ward: 'Tide Ward', shell: 'Shell of Foam', ltmend: 'Salt Mending', ltcall: 'Call a Seal', lash: 'Whalebone Thrust', ltburst: 'Spray of Brine'},
+  aurora:  {adds: 'Call the Glimmers', feast: 'Drink the Light', hands: 'Curtain of Lights', sweep: 'Veil Sweep', charge: 'Streaking Light', bulwark: 'Shimmer Veil', slam: 'The Bright Flash', prison: 'Caught in the Lights', ward: 'Cold Radiance', shell: 'Crown of Lights', ltmend: 'Glow Mending', ltcall: 'Call a Glimmer', lash: 'Ray of Cold', ltburst: 'Flash'}});

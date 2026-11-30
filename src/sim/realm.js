@@ -2,7 +2,9 @@
    Steward's choice of contract. Everything here is plain data and pure functions of the guild and the hall clock, so it
    replays exactly. Nothing here runs inside a contract except the level and power curves. */
 import { commLean } from './commissions.js';
-import { CONTINENT, VELLMARCH_AT, WORLD_NODES, WORLD_ROADS, WORLD_SITES, WORLD_OFF, WORLD_LANES, NORTH_ROADS, TRAILS, WALK_PX, cityWay, placeById as placeOf } from './world.js';
+import { NORTH_ROWS, NORTH_OFF, NORTH_IDS } from './northdungeons.js';      // the north's dungeons (M6.8)
+const NORTH_RANK = 'C';      // (the north opens at rank C: sim/northways.js NORTH.rank, kept here so no import goes round in a circle)
+import { CONTINENT, VELLMARCH_AT, karrowWalked, WORLD_NODES, WORLD_ROADS, WORLD_SITES, WORLD_OFF, WORLD_LANES, NORTH_ROADS, TRAILS, WALK_PX, cityWay, placeById as placeOf } from './world.js';
 import { SITE_SET } from './settings.js';      // each site's setting (iq-m5-067): its walls, its monsters, its picture
 import { rng, hashSeed } from './rng.js';
 import { roadMult } from './cult.js';
@@ -202,9 +204,10 @@ const MYTHIC_ROWS = [
   ['hollowheart', 'The Hollowheart', 9, 95, 's19', 'peaks', 'Where the Hollow breathes up through the stones there is a door, and behind it the place the breathing comes from.'],
   ['lastgate', 'The Gate Below the Gate', 10, 100, 's20', 'peaks', 'The Ashgate was built to shut one door. This is the other one.']];
 Object.assign(OFF, {emberthrone: [-6, -78], hollowheart: [-96, -74], lastgate: [70, -100]});
-export const SITES = [...SITE_ROWS, ...WORLD_SITES, ...MYTHIC_ROWS].map(([id, name, grade, level, node, terrain, blurb]) => {
+Object.assign(OFF, NORTH_OFF);      // the north's own fifty-eight (sim/northdungeons.js, M6.8 to M6.11), listed last so every older site keeps its place
+export const SITES = [...SITE_ROWS, ...WORLD_SITES, ...MYTHIC_ROWS, ...NORTH_ROWS].map(([id, name, grade, level, node, terrain, blurb]) => {
   const [nx, ny] = NODES[node], [ox, oy] = OFF[id] || WORLD_OFF[id];
-  return {id, name, grade, level, node, terrain, blurb, x: nx + ox, y: ny + oy, floors: GRADES[grade].floors, set: (SITE_SET[id] || {}).set || null};
+  return {id, name, grade, level, node, terrain, blurb, x: nx + ox, y: ny + oy, floors: GRADES[grade].floors, set: (SITE_SET[id] || {}).set || null, north: ny + oy < 0 || NORTH_IDS.has(id), karrow: !!(SITE_SET[id] || {}).karrow || undefined};      /* (north: past the old map's top, the north's dungeons, M6.8) */
 });
 export const siteById = id => SITES.find(s => s.id === id);
 
@@ -312,6 +315,7 @@ export function mapReach(g){ const t = (g.rooms || {}).maproom || 0; return [2, 
 export function chart(g){
   const R = g.realm, reach = mapReach(g), ri = rankIndex(R.rank);
   for (const s of SITES){ const st = R.sites[s.id];
+    if (s.north && (ri < rankIndex(NORTH_RANK) || (s.karrow && !karrowWalked(g)))) continue;      // the north's dungeons: nothing said of them before the north opens, Karrowdeep's side halls before the Long Dark is walked (M6.8)
     if ((s.grade >= 9 ? s.grade <= mythicTop(g) : s.grade <= Math.min(reach, gradeTop(R.rank))) && (!st || st.state === 'rumour')){ R.sites[s.id] = Object.assign(st || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'}); if (st) R.feed.push({day: dayNo(g), text: `The Map Room charts ${s.name}.`}); }
     else if (!st && s.grade <= ri + 2) R.sites[s.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}; }
 }
@@ -331,6 +335,7 @@ export function blocked(g, s){
   if (s.gone) return 'Gone';
   if (!st || st.state !== 'charted') return 'Not charted yet';
   if (rankIndex(R.rank) < rankIndex(GRADES[s.grade].rank)) return `Needs rank ${GRADES[s.grade].rank}`;      /* (the grade's own rank, iq-m5-274: the old `grade > rank's index + 1` is the same for Grades I to VII but barred Grade VIII even at rank S, so Act V's dungeons and the Crypt of Ash never opened) */
+  if (s.karrow && !karrowWalked(g)) return 'Opens once the Long Dark of Karrowdeep is walked';      // (Karrowdeep's side halls, off the Underway, M6.10)
   if (s.grade >= 9){ const M = mythicWhy(g, s.grade); if (M) return M; }      // the mythic grades (M6.5): the Crypt of Ash, then three Grade IX dungeons
   else if (s.grade > mapReach(g)) return 'Beyond the Map Room\'s reach';
   return null;

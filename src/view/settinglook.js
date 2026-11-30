@@ -12,10 +12,11 @@ import { setGroundLook } from './ground.js';
 
 /* the ambient light of each underground setting (the crypt's own: rgb(74,68,88)) */
 export const AIR = {crypt: null, sewer: 'rgb(60,74,66)', mine: 'rgb(78,66,54)', feyhall: 'rgb(66,88,84)', forge: 'rgb(98,58,46)', frost: 'rgb(74,88,112)',
-  karrow: 'rgb(52,48,56)', rimeice: 'rgb(84,108,138)'};      // (the epics' own, E4: the Mattock Kings' halls deep dark, the ice caves lit blue through the ice)
+  karrow: 'rgb(52,48,56)', rimeice: 'rgb(84,108,138)',
+  rootdeep: 'rgb(84,62,40)', icecity: 'rgb(78,100,134)', shiphowe: 'rgb(62,54,48)', seacave: 'rgb(56,74,84)'};      // (the north's own underground, M6.8: amber-dark roots, ice light, a howe's peat dark, the sea's green-grey)      // (the epics' own, E4: the Mattock Kings' halls deep dark, the ice caves lit blue through the ice)
 /* the epics' snow lying on the floor (E4): the ledges' hollows and the ice caves' drifts (view/ground.js reads look.snow:
    1 lying, 2 trodden, 3 a dusting), more by the walls than in the middle of a way */
-const SNOWY = {fells: .55, rimeice: .4};
+const SNOWY = {fells: .55, rimeice: .4, eyrie: .35, lightsring: .6, icecity: .3};      // (the north's: snow on the ledges, deep round the stones, drifted in the frozen streets, M6.8)
 function snowOf(d, k){ const W = d.W, N = W*d.H, out = new Uint8Array(N);
   for (let i = 0; i < N; i++){ const c = i % W, r = (i / W) | 0, t = d.tiles[i]; if (t === 0) continue; let walls = 0; for (const j of [i - 1, i + 1, i - W, i + W]) if (j >= 0 && j < N && d.tiles[j] === 0) walls++;
     const h = hash(c >> 1, r >> 1)*.6 + hash(c, r)*.4 + walls*.18; out[i] = h > 1 - k ? 1 : h > .9 - k ? 3 : 0; }

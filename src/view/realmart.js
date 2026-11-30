@@ -2281,3 +2281,123 @@ export function guildCamp(cols, snow){
     const [ax, ay] = Q(W/2, D/2, 0), rel = (x, y, z) => { const [a, b] = Q(x, y, z); return [Math.round(a - ax), Math.round(b - ay)]; };
     return Object.assign(S(c, Math.round(ax), Math.round(ay)), {fire: rel(21, 23, 0), flags: [rel(17, D + .5, 0), rel(25, D + .5, 0)], lamps: [rel(17, D + .5, 10), rel(25, D + .5, 10), rel(13, 18.4, 6)], forge: rel(33, 27.5, 3.4), pennant: rel(13, 11, 29)}); });
 }
+
+/* ---------------------------------------------------------------- the north's dungeons on the map (M6.8; docs/designs/north-design.html,
+   "Twelve northern settings"): each kind its own small lit scene by the same hand as the older sites (siteScene: cast
+   and contact shadows, lit from the upper left), never a southern picture renamed:
+   crater      a bowl of black glass with its lit rim, upthrust plates of red rock and skyiron spikes, a glow from below;
+   rootdeep    great roots humped out of the forest floor round a dark way down, amber weeping from them;
+   canopy      a giant's trunk with a fallen tree-hall in its crown, a rope ladder down to the ferns;
+   eyrie       a crag in beds with ledges of nests, bones fallen below, the wind's streaks;
+   icecity     a glacier's tongue with a carved hall front showing through the ice and a door cut into it;
+   shiphowe    a long turfed mound in a ship-setting of standing stones, a carved prow-post at its end, a stone door;
+   seacave     a skerry of wave-worn rock in its own water, a cave mouth at the tide line, weed and gulls;
+   lightsring  a ring of frost-split stones on snow, green and violet light lying on the snow inside;
+   karrow      a square-cut door in a mountain's foot, bronze lamp niches either side, the Mattock Kings' runes over it;
+   icecave     a frozen waterfall hanging over a blue mouth;
+   weald       a ruined forest hall held in grey roots, dead grey trees round it, the ash drifting;
+   fells       bare bedded ledges with a cairn and a chain pinned up the rock. */
+const RED = ['#5a2a22', '#7a3a2c', '#9a5038', '#c06a48', '#de9a72'].map(rgbOf), GLASS = ['#140e16', '#241a26', '#3a2c3c', '#5a4a5e'].map(rgbOf),
+  ICEF = [[70, 104, 150], [110, 150, 196], [160, 200, 232], [226, 242, 252]], BARK = ['#3a2c22', '#5a4430', '#7a5e40', '#9c7c54'].map(rgbOf), GREYB = ['#3e3c3c', '#5c5a58', '#7c7a76', '#a09c96'].map(rgbOf);
+const spike = (h, v) => memo(`nsp${h}|${v}`, () => { const c = cv(5, h + 3), g = c.getContext('2d'); for (let k = 0; k < h; k++){ const w = k < h*.4 ? 2 : 1; g.fillStyle = '#3a3c4e'; g.fillRect(2, h + 1 - k, w, 1); g.fillStyle = '#8a9ac4'; g.fillRect(1, h + 1 - k, 1, 1); } g.fillStyle = '#e8f0ff'; g.fillRect(2, 1, 1, 1); outline(c, OUT); return S(c, 2, h + 2); });
+const plate = (h, v) => relief(`nplt${h}|${v}`, 2.6, 1.6, h, (x, y) => { if (Math.abs(x) > 2.4 || Math.abs(y) > 1.4) return 0; return h*(1 - Math.abs(x)/2.6)*(.8 + hh(v, Math.round(x))*.3) - (y > 0 ? y*2 : 0); }, (x, y, z, lt) => toneOf(RED.slice(1), lt, x, y, .1));
+Object.assign(SITE_ART, {
+  crater({sz, tier, dread, calm, v}){ const R = Math.round(15*sz) + tier*2, E = R + 8;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#6a4a3e', .85); sprinkle(g, Q, R, E - 1, 60, ['#8a5a44', '#4a3430', '#b07a5a'], v); ellipseQ(g, Q, 0, 0, R, '#2a1e2a', .9); ellipseQ(g, Q, 0, 0, R*.72, '#140e16', .9);
+        for (let k = 0; k < 18; k++){ const a = k/18*Math.PI*2, [x, y] = Q(Math.cos(a)*R*.86, Math.sin(a)*R*.86*.9); g.fillStyle = a > 2.4 && a < 5.4 ? '#7a6a80' : '#3a2c3c'; g.fillRect(Math.round(x), Math.round(y), 2, 1); }      // the glassed rim, lit where it faces the sun
+        sprinkle(g, Q, 2, R*.7, 26, ['#5a4a5e', '#9a8aa8', '#24181e'], v + 3); });
+      over((g, Q) => { const [a, b] = Q(0, 0); g.fillStyle = 'rgba(255,140,60,.35)'; g.fillRect(Math.round(a) - 3, Math.round(b) - 1, 7, 2); g.fillStyle = '#ffd890'; g.fillRect(Math.round(a), Math.round(b), 1, 1); });
+      for (let k = 0; k < 5 + tier; k++){ const a = hh(k, v)*Math.PI*2, d = R*(.95 + hh(v, k)*.25); put(plate(5 + Math.round(hh(k + 3, v)*5) + tier, v + k), Math.cos(a)*d, Math.sin(a)*d*.9); }
+      for (let k = 0; k < 3 + tier; k++){ const a = hh(k + 9, v)*Math.PI*2, d = R*(.3 + hh(v, k + 9)*.4); put(spike(6 + k*2, v + k), Math.cos(a)*d, Math.sin(a)*d*.9, {z: 0}); }
+      light(0, 0, 2, 10 + tier*2, '255,140,60', 'glow'); if (dread === 2) over((g, Q) => mist(g, Q, E, v, .12));
+      meta.flag = [R*.8, -R*.5, 4]; }); },
+  rootdeep({sz, tier, dread, calm, v}){ const R = Math.round(13*sz) + tier, E = R + 9;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#2e3a22', .85); sprinkle(g, Q, 3, E - 1, 80, ['#3e5a2a', '#5a7a3a', '#26301c', '#6a5a3a'], v); ellipseQ(g, Q, 2, 2, 4 + tier, '#0c0806', .9); });
+      for (let k = 0; k < 5 + tier; k++){ const a = k/(5 + tier)*Math.PI*2 + hh(k, v), L = R*(.8 + hh(v, k)*.3), H0 = 3 + tier + Math.round(hh(k, v + 1)*3);
+        put(relief(`nroot${k}|${L | 0}|${H0}|${v}`, L, 2.2, H0, (x, y) => { const t = (x/L + 1)/2; if (t < 0 || t > 1 || Math.abs(y) > 2) return 0; return H0*Math.sin(t*Math.PI)*(1 - Math.abs(y)/2.2); }, (x, y, z, lt) => toneOf(BARK, lt, x, y, .12)),
+          Math.cos(a)*R*.5, Math.sin(a)*R*.5, {d: Math.sin(a)*R*.5 + Math.cos(a)*R*.5}); }
+      put(tree(2, 1, v + 4), -R - 2, -R*.4); put(tree(2, 1, v + 7), R*.2, -R - 2);
+      over((g, Q) => { for (let k = 0; k < 4 + tier*2; k++){ const [a, b] = Q((hh(k, v) - .5)*R*1.4, (hh(v, k) - .5)*R); g.fillStyle = k % 2 ? '#ffb040' : '#ffd878'; g.fillRect(Math.round(a), Math.round(b) - 3, 1, 2); } });      // amber weeping from the roots
+      light(2, 2, 2, 8 + tier*2, '255,170,60', 'glow'); meta.flag = [-R*.4, R*.3, 8]; }); },
+  canopy({sz, tier, dread, calm, v}){ const R = Math.round(7*sz) + 1, H = 34 + tier*6, E = R + 14;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#22301c', .85); sprinkle(g, Q, R, E - 1, 90, ['#3e6a2c', '#55893a', '#2c4a22', '#79ad4e'], v); });
+      put(relief(`ncbole${R}|${H}|${v}`, R, R, H, (x, y) => { const d = Math.hypot(x, y); return d > R ? 0 : d > R - 1.5 ? H*(1 - (d - R + 1.5)/3) : H; }, (x, y, z, lt) => toneOf(BARK, lt, x, y, .16)), 0, 0, {d: 0});
+      const hall = sbox(14, 10, 7, 'sand', v, 18); put(hall, -7, -5, {z: H - 2, d: 4, sh: false});
+      put(relief(`nccrown${R}|${v}`, R*2.6, R*2.2, 10, (x, y) => { const q = 1 - (x/(R*2.6))**2 - (y/(R*2.2))**2; return q <= 0 ? 0 : 10*Math.sqrt(q)*(.7 + hh(Math.round(x/2) + v, Math.round(y/2))*.4); }, (x, y, z, lt) => toneOf(GRASS[dread ? 1 : 0], lt, x, y, .2)), 4, 3, {z: H + 4, d: 30, sh: false});
+      over((g, Q) => { const [a, b] = Q(R + 1, R, 0), [c2, d2] = Q(R + 1, R, H); g.strokeStyle = '#8a6a40'; g.beginPath(); g.moveTo(a + .5, b); g.lineTo(c2 + .5, d2); g.stroke(); for (let y = d2; y < b; y += 3){ g.fillStyle = '#6a4a28'; g.fillRect(Math.round(a) - 1, Math.round(y), 3, 1); } });      // the rope ladder
+      light(-2, -2, H + 4, 9, '255,210,140', 'torch'); meta.flag = [-6, -4, H + 10]; meta.label = E*.6; }); },
+  eyrie({sz, tier, dread, calm, v}){ const R = Math.round(12*sz) + tier, H = 28 + tier*6, E = R + 8;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 2, E - 1, '#7a7e84', .85); sprinkle(g, Q, R*.6, E - 1, 70, ['#e8edf2', '#5a5e66', '#a8acb4'], v); bones(g, Q, R*.6, R*.7, 4 + tier*2, v); });
+      put(relief(`neyr${R}|${H}|${v}`, R, R*.75, H, (x, y) => { const d = Math.hypot(x/R, y/(R*.75)); if (d >= 1) return 0; const bed = Math.floor((1 - d)*6)/6; return H*bed*(.85 + hh(Math.round(x/3) + v, Math.round(y/3))*.3); },
+        (x, y, z, lt, n) => n[2] > .92 ? (z > H*.6 ? [236, 240, 244] : [150, 140, 120]) : toneOf(GREYB, lt, x, y, .1)), 0, 0, {d: 0});
+      over((g, Q) => { for (let k = 0; k < 3 + tier; k++){ const z = H*(.35 + k*.18), [a, b] = Q(R*.3 + k, R*.25, z); g.fillStyle = '#6a4e30'; g.fillRect(Math.round(a) - 3, Math.round(b), 7, 2); g.fillStyle = '#9a7848'; g.fillRect(Math.round(a) - 2, Math.round(b), 5, 1);
+        if (dread) { g.fillStyle = '#e8e2d0'; g.fillRect(Math.round(a), Math.round(b) - 1, 1, 1); } }
+        for (let k = 0; k < 6; k++){ const [a, b] = Q(-R + k*3, -R*.4 - k, H*.8); g.fillStyle = 'rgba(230,236,244,.35)'; g.fillRect(Math.round(a), Math.round(b), 8, 1); } });      // the nests on their ledges, the wind's streaks
+      meta.flag = [-R*.3, -R*.2, H + 4]; meta.label = E*.6; }); },
+  icecity({sz, tier, dread, calm, v}){ const R = Math.round(15*sz) + tier*2, H = 16 + tier*5, E = R + 7;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 2, E - 1, '#dce6f0', .85); sprinkle(g, Q, 3, E - 1, 70, ['#ffffff', '#b8cce0', '#90a8c4'], v); pathTo(g, Q, 2, R*.5, E, E, 2.4, '#a8b8c8'); });
+      put(relief(`nicec${R}|${H}|${v}`, R, R*.7, H, (x, y) => { const d = Math.hypot(x/R, y/(R*.7)); if (d >= 1) return 0; return H*Math.pow(1 - d, .4)*(.9 + hh(Math.round(x/3) + v, Math.round(y/3))*.2) - (y > R*.35 ? (y - R*.35)*3 : 0); }, (x, y, z, lt) => toneOf(ICEF, lt + .1, x, y, .1)), 0, -2, {d: -10});
+      over((g, Q) => { const [a, b] = Q(0, R*.38, 0), w = 10 + tier*2, h2 = 9 + tier*2;
+        g.fillStyle = 'rgba(70,96,140,.55)'; g.fillRect(Math.round(a) - w, Math.round(b) - h2 - 3, w*2, h2);      // a hall front seen through the ice
+        g.fillStyle = 'rgba(200,220,240,.7)'; for (let x = -w + 2; x < w; x += 4) g.fillRect(Math.round(a) + x, Math.round(b) - h2 - 2, 1, h2 - 3);
+        g.fillStyle = 'rgba(160,190,226,.8)'; g.fillRect(Math.round(a) - w, Math.round(b) - h2 - 4, w*2, 1);
+        g.fillStyle = '#0e1a28'; g.fillRect(Math.round(a) - 2, Math.round(b) - 6, 5, 6); g.fillStyle = '#e8f4ff'; g.fillRect(Math.round(a) - 3, Math.round(b) - 7, 7, 1); });      // the door cut into the ice
+      if (dread) light(0, R*.38, 3, 8, '150,210,255', 'glow'); meta.flag = [-R*.5, -2, H]; }); },
+  shiphowe({sz, tier, dread, calm, v}){ const L = Math.round(17*sz) + tier*2, Wd = Math.round(6*sz) + 1, E = L + 6;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#5a6a3e', .85); sprinkle(g, Q, 3, E - 1, 60, ['#7a8a52', '#4a5a32', '#9a9a6a'], v); pathTo(g, Q, L*.8, 2, E, E*.6, 2, '#6a5a3e'); });
+      put(relief(`nhowe${L}|${Wd}|${v}`, L, Wd, 7 + tier, (x, y) => { const q = 1 - (x/L)**2 - (y/Wd)**2; return q <= 0 ? 0 : (7 + tier)*Math.sqrt(q); }, (x, y, z, lt) => toneOf(GRASS[dread ? 1 : 0], lt, x, y, .14)), 0, 0, {d: 0});
+      for (let k = 0; k < 12; k++){ const t = k/11*2 - 1, x = t*(L + 3), y = (k % 2 ? 1 : -1)*(Wd + 2.5)*Math.sqrt(Math.max(0, 1 - t*t)) ; put(menhir(4 + (k % 3), v + k, false), x, y); }      // the ship-setting's stones
+      put(menhir(9 + tier*2, v + 40, false), L + 4, 0);      // the prow-post, tallest
+      over((g, Q) => { const [a, b] = Q(L*.4, Wd*.6, 0); g.fillStyle = '#16120e'; g.fillRect(Math.round(a) - 2, Math.round(b) - 5, 4, 5); g.fillStyle = '#8a8478'; g.fillRect(Math.round(a) - 3, Math.round(b) - 6, 6, 1); });
+      if (dread) light(L*.4, Wd*.6, 2, 6, '140,180,255', 'glow'); meta.flag = [-L*.5, -1, 9]; }); },
+  seacave({sz, tier, dread, calm, v}){ const R = Math.round(13*sz) + tier, H = 16 + tier*4, E = R + 9;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#3a5a6e', .85); ellipseQ(g, Q, 0, 0, E - 4, '#4a6e84', .8); sprinkle(g, Q, R, E - 1, 40, ['#d8e8f0', '#6a90a8'], v); ellipseQ(g, Q, 0, 0, R + 1, '#8a8a7a', .85); });
+      put(relief(`nsea${R}|${H}|${v}`, R, R*.8, H, (x, y) => { const d = Math.hypot(x/R, y/(R*.8)); if (d >= 1) return 0; return H*Math.pow(1 - d, .7)*(.75 + hh(Math.round(x/2.5) + v, Math.round(y/2.5))*.45); },
+        (x, y, z, lt) => z < 2.2 ? [46, 70, 48] : toneOf(GREYB, lt, x, y, .12)), 0, 0, {d: 0});
+      over((g, Q) => { const [a, b] = Q(R*.5, R*.45, 0); poly(g, [[a - 6, b + 1], [a - 5, b - 5], [a, b - 8 - tier], [a + 5, b - 5], [a + 6, b + 1]], '#080c10'); g.fillStyle = '#c8d8e0'; g.fillRect(Math.round(a) - 6, Math.round(b) + 1, 12, 1);
+        for (let k = 0; k < 4; k++){ const [x, y] = Q((hh(k, v) - .5)*E, (hh(v, k) - .5)*E*.6, 20 + k*3); g.fillStyle = '#f4f4f0'; g.fillRect(Math.round(x), Math.round(y), 2, 1); g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 1, 1); g.fillRect(Math.round(x) + 2, Math.round(y) - 1, 1, 1); } });      // the cave mouth at the tide line, gulls over it
+      meta.flag = [-R*.4, -R*.3, H]; }); },
+  lightsring({sz, tier, dread, calm, v}){ const R = Math.round(13*sz) + tier, E = R + 7;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#e8eef4', .88); sprinkle(g, Q, 2, E - 1, 60, ['#ffffff', '#c0cede', '#9aaabc'], v);
+        ellipseQ(g, Q, 0, 0, R - 2, 'rgba(110,230,170,.32)', .85); ellipseQ(g, Q, 0, 0, R*.55, 'rgba(170,120,240,.3)', .85); });
+      for (let k = 0; k < 10; k++){ const a = k/10*Math.PI*2 + .2, fallen = k === 7 && tier < 2; put(menhir(fallen ? 7 : 8 + (k*3 + v) % 4 + tier, v*7 + k, fallen), Math.cos(a)*R, Math.sin(a)*R*.85); }
+      over((g, Q) => { for (let k = 0; k < 3; k++){ const [a, b] = Q(0, 0, 18 + k*6); g.fillStyle = k % 2 ? 'rgba(170,120,240,.22)' : 'rgba(110,240,170,.25)'; g.fillRect(Math.round(a) - 14 + k*3, Math.round(b), 28 - k*6, 2); } });      // the lights coming down
+      light(0, 0, 6, 12 + tier*2, '120,240,180', 'glow'); meta.flag = [0, 0, 10]; }); },
+  karrow({sz, tier, dread, calm, v}){ const R = Math.round(14*sz) + tier, H = 24 + tier*5, E = R + 7;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 3, E - 1, '#7a7470', .85); sprinkle(g, Q, 3, E - 1, 60, ['#e8edf6', '#5a5650', '#9a948c'], v); pathTo(g, Q, 2, R*.5, E, E, 3, '#8a847c'); });
+      put(relief(`nkmtn${R}|${H}|${v}`, R, R*.7, H, (x, y) => { const d = Math.hypot(x/R, y/(R*.7)); if (d >= 1) return 0; return H*Math.pow(1 - d, .6) - (y > R*.3 ? (y - R*.3)*3.2 : 0); },
+        (x, y, z, lt) => z > H*.7 ? toneOf(SNOWR, lt + .2, x, y, .1) : toneOf(GREYB, lt, x, y, .1)), 0, -3, {d: -10});
+      put(portal(12 + tier*2, 13 + tier*2, 'stone', v), 0, R*.36, {d: 12, sh: false});
+      for (const s of [-1, 1]){ put(brazier(), s*(8 + tier), R*.36 + 1, {d: 14}); light(s*(8 + tier), R*.36 + 1, 7, 7, '255,190,90', 'torch'); }      // the bronze lamps either side, still lit
+      meta.flag = [-R*.5, -3, H]; }); },
+  icecave({sz, tier, dread, calm, v}){ const R = Math.round(12*sz) + tier, H = 20 + tier*5, E = R + 7;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 3, E - 1, '#d4e0ec', .85); sprinkle(g, Q, 3, E - 1, 60, ['#ffffff', '#a8c0d8'], v); ellipseQ(g, Q, R*.4, R*.5, 4, '#a8d0ee', .8); });
+      put(relief(`nicv${R}|${H}|${v}`, R, R*.75, H, (x, y) => { const d = Math.hypot(x/R, y/(R*.75)); if (d >= 1) return 0; return H*Math.pow(1 - d, .55); }, (x, y, z, lt) => toneOf(SNOWR, lt + .1, x, y, .1)), 0, -2, {d: -8});
+      over((g, Q) => { const [a, b] = Q(R*.4, R*.42, 0); poly(g, [[a - 5, b + 1], [a - 4, b - 7], [a + 4, b - 7], [a + 5, b + 1]], '#14263a');
+        for (let k = -5; k <= 5; k++){ const L0 = 3 + Math.round(hh(k + 9, v)*(H*.5)); g.fillStyle = k % 2 ? '#e8f6ff' : '#9cc8ec'; g.fillRect(Math.round(a) + k, Math.round(b) - 7 - L0, 1, L0); } });      // the frozen fall hung over the mouth
+      if (dread) light(R*.4, R*.42, 3, 7, '140,200,255', 'glow'); meta.flag = [-R*.4, -2, H]; }); },
+  weald({sz, tier, dread, calm, v}){ const L = Math.round(14*sz) + tier, E = L + 7, hs = (n, lo, hi, s) => Array.from({length: n}, (_, i) => Math.round(lo + (hi - lo)*hh(i + s, v)));
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#3a3a32', .85); sprinkle(g, Q, 2, E - 1, 90, ['#6a6a5e', '#4a4a40', '#8a8a7a', '#5a5a4a'], v); });
+      put(ruinWall(L, hs(L, 3, 9 + tier*2, 2), 'stone', 0, [], v), -L/2, -L/2); put(ruinWall(L - 2, hs(L - 2, 2, 8 + tier*2, 7), 'stone', 1, [], v + 1), -L/2, -L/2);
+      for (let k = 0; k < 4; k++) put(relief(`nwroot${k}|${v}`, L*.4, 1.6, 4, (x, y) => { const t = (x/(L*.4) + 1)/2; if (t < 0 || t > 1 || Math.abs(y) > 1.5) return 0; return 4*Math.sin(t*Math.PI); }, (x, y, z, lt) => toneOf(GREYB, lt, x, y, .12)), -L/2 + k*L*.3, -L/2 + 2, {d: -L + k});      // grey roots over the walls
+      put(deadTree(v), L*.6, -L*.3); put(deadTree(v + 3), -L*.7, L*.4); put(deadTree(v + 5), L*.2, L*.7);
+      over((g, Q) => mist(g, Q, E, v, .16 + dread*.06)); meta.flag = [-L/2, -L/2, 12]; }); },
+  fells({sz, tier, dread, calm, v}){ const R = Math.round(13*sz) + tier, H = 16 + tier*4, E = R + 7;
+    return siteScene(E, ({put, ground, over, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 2, E - 1, '#8a8e94', .85); sprinkle(g, Q, 3, E - 1, 70, ['#e8edf2', '#6a6e76', '#a8acb4'], v); });
+      put(relief(`nfell${R}|${H}|${v}`, R, R*.75, H, (x, y) => { const d = Math.hypot(x/R, y/(R*.75)); if (d >= 1) return 0; return Math.floor(H*(1 - d)/3)*3 + 1; }, (x, y, z, lt, n) => n[2] > .95 ? (z > H*.5 ? [234, 238, 242] : [170, 172, 168]) : toneOf(GREYB, lt, x, y, .1)), 0, 0, {d: 0});
+      for (let k = 0; k < 3; k++) put(rock(0, v + k, true), -R*.6 + k*R*.6, R*.6);
+      over((g, Q) => { const [a, b] = Q(R*.2, R*.3, 2), [c2, d2] = Q(-R*.2, -R*.2, H); g.strokeStyle = '#4a4a52'; g.beginPath(); g.moveTo(a, b); g.lineTo(c2, d2); g.stroke(); for (let k = 0; k < 6; k++){ const t = k/5; g.fillStyle = '#8a8a96'; g.fillRect(Math.round(a + (c2 - a)*t), Math.round(b + (d2 - b)*t), 1, 1); }
+        const [x, y] = Q(-R*.5, R*.1, 4); g.fillStyle = '#9a9a94'; g.fillRect(Math.round(x) - 2, Math.round(y) - 5, 4, 5); g.fillStyle = '#c8c8c2'; g.fillRect(Math.round(x) - 1, Math.round(y) - 7, 2, 2); g.fillStyle = '#c84a3a'; g.fillRect(Math.round(x) + 1, Math.round(y) - 6, 3, 1); });      // a chain pinned up the rock; a cairn with its ribbon
+      meta.flag = [-R*.4, -2, H]; }); }});

@@ -55,6 +55,19 @@ export const STYLES = {
   sodwall:  {ramp: ['#8a9460', '#6e7a4a', '#566038', '#3e4628', '#262c18'], ch: 4, bl: [5, 9], moss: .6, roots: .3, fx: {}},
   fellwall: {ramp: ['#9aa09a', '#7c827e', '#626864', '#4a4e4c', '#303432'], ch: 6, bl: [6, 11], moss: .4, lichen: .4, cracks: .3, chips: .3, fx: {ring: 1, sconce: 1}},
   redwall:  {ramp: ['#c87c64', '#a8604a', '#884a38', '#683628', '#42221a'], ch: 6, bl: [8, 12], cracks: .35, chips: .3, fx: {sconce: 1}},
+  // the north's dungeons (M6.8), each its own: a starfall crater's glassed basalt split by seams of star-fire with skyiron
+  // spikes standing out of it; the rootdeep's earth bound in roots with amber weeping from it; a canopy hall's living
+  // timber, mossed; an eyrie's weathered cliff in beds with nests on its ledges; the ice-locked city's carved stone under a
+  // glaze of blue ice; a ship-howe's tarred strakes hung with round shields; sea caves' wave-worn rock with its weed and
+  // tide line; the lights ring's frost-split menhir stone, lichened, its runes lit green by the lights
+  crater:   {ramp: ['#7a6a74', '#584a54', '#3e3240', '#2a2230', '#1a141e'], rock: true, seams: .55, seamCol: [[255, 222, 170], [255, 140, 70], 'rgba(255,140,60,.3)'], cracks: .5, fx: {spike: 4}, fp: .2},
+  rootdeep: {ramp: ['#9a7c5a', '#7a5e40', '#5c442c', '#40301e', '#281c12'], rock: true, roots: .95, seams: .35, seamCol: [[255, 214, 120], [230, 150, 50], 'rgba(255,170,60,.28)'], glowmoss: true, moss: .45, fx: {amber: 3}, fp: .2},
+  canopy:   {ramp: ['#b49a6c', '#937a50', '#725c3a', '#524028', '#342818'], planks: true, moss: .55, roots: .5, fx: {}},
+  eyrie:    {ramp: ['#c4c2bc', '#a09e98', '#7e7c7a', '#5c5c5e', '#3c3c42'], strata: true, lichen: .5, fx: {nest: 4}, fp: .22},
+  icecity:  {ramp: ['#d4e4f4', '#a6c0dc', '#7e9cc0', '#5c789e', '#3e5476'], ch: 8, bl: [10, 15], rime: true, glaze: .3, cracks: .3, chips: .2, fx: {carve: 3, niche: 2}},
+  shiphowe: {ramp: ['#6e5a48', '#544434', '#3e3228', '#2a221c', '#1a1410'], planks: true, damp: .3, roots: .25, fx: {shield: 5}, fp: .26},
+  seacave:  {ramp: ['#8a9aa0', '#6a7a82', '#4e5c66', '#36424c', '#222c34'], rock: true, moss: .65, tide: true, damp: .6, fx: {shell: 2}, fp: .14},
+  lightsring: {ramp: ['#d8dcd6', '#b0b6b2', '#8a908e', '#666c6e', '#44484e'], ch: 14, bl: [12, 18], lichen: .7, rime: true, cracks: .55, chips: .35, seams: .4, seamCol: [[220, 255, 220], [110, 230, 170], 'rgba(120,240,190,.28)'], fx: {carve: 2}},
 };
 /* a northern place's inner walls by its style (src/world/rules.js PLACE_STYLE) */
 export const NORTH_WALL = {fellstown: 'fellwall', fells: 'fellwall', fellslate: 'fellwall', refuge: 'fellwall', cloister: 'fellwall', rime: 'logwall', trapper: 'logwall', lodge: 'logwall',
@@ -63,7 +76,8 @@ export const NORTH_WALL = {fellstown: 'fellwall', fells: 'fellwall', fellslate: 
 const EPIC_WALL = {karrow: 'karrow', rimeice: 'ice', weald: 'weald', fells: 'fells'};
 /* which look a dungeon's walls take: the setting's walls, or a crypt-set site's by its kind and country; caves, dens and
    digs keep their rock (null here: view/cliffart.js); a barrow keeps its dry-stone (null) */
-const BY_WALLS = {sewer: 'sewer', mine: 'mine', fey: 'fey', forge: 'cult', frost: 'frost', fort: 'fort', quarry: 'quarry', temple: 'temple', wreck: 'wreck', giant: 'giant'};
+const BY_WALLS = {sewer: 'sewer', mine: 'mine', fey: 'fey', forge: 'cult', frost: 'frost', fort: 'fort', quarry: 'quarry', temple: 'temple', wreck: 'wreck', giant: 'giant',
+  crater: 'crater', rootdeep: 'rootdeep', canopy: 'canopy', eyrie: 'eyrie', icecity: 'icecity', shiphowe: 'shiphowe', seacave: 'seacave', lightsring: 'lightsring'};      /* (the north's eight, M6.8) */
 export function wallStyle(where, setWalls){
   if (!where) return 'crypt';
   if (where.rift) return 'rift';      // a Hollow Rift's own stone (M6.5)
@@ -220,7 +234,8 @@ function paint(S, style, pc, pr, h, dress, fx){
     if (S.cracks && hh(dress, 1, 111, sd) < S.cracks){ const p = pick(113); if (p){ let [x, y] = p; for (let d = 0; d < 7 + dress*2; d++){ if (!ON(x, y) || y < TOP + 1) break; put(x, y, R[4]); if (ON(x - 1, y - 1) && x < 16) tint(x - 1, y - 1, R[0], .35); x += hh(d, dress, 115, sd) < .5 ? 1 : hh(d, dress, 117, sd) < .5 ? -1 : 0; y += 1; } } }
     // a Rift's seams: a jagged line of violet light down the face, brightest at its heart, lighting itself (M6.5)
     if (S.seams && hh(dress, 7, 201, sd) < S.seams){ let x = 3 + Math.floor(hh(dress, 8, 203, sd)*26), y = topY(x) + 1; const L = Math.max(6, h - 6);
-      for (let d = 0; d < L; d++){ if (y >= foot(x) - 1) break; if (ON(x, y)){ const hot = d > L*.3 && d < L*.7; put(x, y, hot ? [246, 226, 255] : [196, 150, 255]); glow[y*W + x] = 2; if (ON(x + 1, y)) tint(x + 1, y, [150, 96, 230], .5); if (ON(x - 1, y)) tint(x - 1, y, [120, 70, 200], .35); }
+      const SC = S.seamCol;      /* (a seam's own colours: star-fire, amber, the lights; a Rift's violet else, M6.8) */
+      for (let d = 0; d < L; d++){ if (y >= foot(x) - 1) break; if (ON(x, y)){ const hot = d > L*.3 && d < L*.7; put(x, y, hot ? (SC ? SC[0] : [246, 226, 255]) : (SC ? SC[1] : [196, 150, 255])); glow[y*W + x] = SC ? 3 : 2; if (ON(x + 1, y)) tint(x + 1, y, SC ? SC[1] : [150, 96, 230], .5); if (ON(x - 1, y)) tint(x - 1, y, SC ? SC[1] : [120, 70, 200], .35); }
         x += hh(d, dress, 205, sd) < .33 ? 1 : hh(d, dress, 207, sd) < .5 ? -1 : 0; y++; } }
     // moss in the low joints and at the foot
     if (S.moss){ const MS = S.glowmoss ? [[150, 220, 170], [110, 170, 120], [70, 120, 84]] : [[122, 146, 74], [92, 116, 54], [64, 86, 42]];
@@ -241,13 +256,15 @@ function paint(S, style, pc, pr, h, dress, fx){
     if (S.tide) for (let x = 0; x < W; x++){ const y = foot(x) - 6; tint(x, y, [140, 150, 110], .45); for (let d = 1; d < 6; d++) tint(x, y + d, [34, 48, 30], .28); }
     // rime on the lip and icicles under it
     if (S.rime){ for (let x = 0; x < W; x++){ const y = topY(x); tint(x, y, [255, 255, 255], .8); if (hh(x, dress, 191, 1) < .3) for (let d = 1; d < 2 + Math.floor(hh(x, 2, 193, dress)*5); d++) tint(x, y + d, [240, 250, 255], .75 - d*.1); } }
+    // a glaze of ice over carved stone (the ice-locked city, M6.8): paler and bluer, a bright run down each block's lit edge
+    if (S.glaze){ for (const [x, y, F] of faces) tint(x, y, [214, 238, 255], S.glaze*(F.f === 'L' ? 1 : .6)); for (let y = TOP; y < H; y++){ if (ON(14, y)) tint(14, y, [255, 255, 255], .35); } }
     // the floor's grime at the foot, a step up the wall
     for (let x = 0; x < W; x++){ const y = foot(x); if (hh(x, dress, 197, 1) < .45) tint(x, y - 1, [40, 34, 30], .35); }
   }
   if (fx) fixture(fx, S, style, h, faceOf, ON, put, get, mix, tint, R, MORT, glow, dress);
   g.putImageData(img, 0, 0);
   // embers and glow-moss light themselves (drawn bright over the stone)
-  if (S.ember || S.glowmoss || S.lampglow || S.seams){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (glow[y*W + x]){ g.fillStyle = glow[y*W + x] === 2 ? 'rgba(190,120,255,.3)' : 'rgba(255,140,50,.25)'; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } }
+  if (S.ember || S.glowmoss || S.lampglow || S.seams || S.fxGlow){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (glow[y*W + x]){ g.fillStyle = glow[y*W + x] === 3 ? (S.seamCol || [0, 0, 'rgba(255,170,60,.28)'])[2] : glow[y*W + x] === 2 ? 'rgba(190,120,255,.3)' : 'rgba(255,140,50,.25)'; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } }
   return cv;
 }
 
@@ -313,6 +330,25 @@ function fixture(fx, S, style, h, faceOf, ON, put, get, mix, tint, R, MORT, glow
       const u0 = cxF - 2, v0 = 3; for (let dv = 0; dv < 4; dv++) for (let du = 0; du < 5; du++) P(u0 + du, v0 + dv, dv === 3 ? R[0] : du === 0 || du === 4 ? IRON[1] : [16, 20, 18]);
       for (let du = 1; du < 4; du++) P(u0 + du, v0 + 1, IRON[1]);
       for (let d = 1; d < 4; d++) T(u0 + 2, v0 - d, [120, 160, 90], .6); break; }
+    case 'spike': {      // a skyiron spike driven out of the glass (the starfall crater, M6.8): dark iron, a cold blue sheen up its lit side, its tip glinting
+      const u0 = cxF, v0 = 10, len = 14 + (dress & 3)*3; for (let dv = 0; dv < len; dv++){ const wd = dv < len*.4 ? 1 : 0; P(u0, v0 + dv, dv > len - 3 ? [190, 210, 240] : [58, 60, 78]); P(u0 - 1, v0 + dv, [96, 110, 150]); if (wd) P(u0 + 1, v0 + dv, [30, 30, 44]); }
+      for (let d = 1; d < 5; d++) T(u0 + 1, v0 - d, [10, 8, 12], .35); break; }
+    case 'amber': {      // amber weeping from a root (the rootdeep, M6.8): a glowing drop with a thing caught in it
+      const u0 = cxF, v0 = 18, A = [[255, 220, 120], [236, 166, 56], [180, 110, 34]];
+      for (const [du, dv, k] of [[0, 0, 1], [1, 0, 2], [-1, 1, 1], [0, 1, 0], [1, 1, 1], [0, 2, 1], [0, 3, 2], [0, -1, 2]]){ const [x, y] = at(u0 + du, v0 + dv); if (ON(x, y)){ put(x, y, A[k]); glow[y*W + x] = 3; } }
+      P(u0, v0 + 1, [70, 40, 20]); for (let d = 1; d < 7; d++) T(u0, v0 - d - 1, [200, 130, 40], .3*(1 - d/7)); break; }
+    case 'nest': {      // a ledge nest (the eyrie, M6.8): woven sticks on a shelf, a bone or two hanging over its lip, droppings streaking below
+      const u0 = cxF - 4, v0 = 20, ST = [[150, 118, 76], [110, 84, 52], [74, 56, 36]];
+      for (let du = 0; du < 9; du++){ P(u0 + du, v0, ST[(du + dress) % 3]); P(u0 + du, v0 + 1, ST[(du*2 + 1) % 3]); if (du > 1 && du < 7) P(u0 + du, v0 + 2, ST[du % 2]); }
+      P(u0 + 3, v0 - 1, [226, 220, 204]); P(u0 + 4, v0 - 1, [226, 220, 204]); P(u0 + 4, v0 - 2, [200, 194, 178]);
+      for (let d = 1; d < 9; d++) T(u0 + 2 + (d % 3), v0 - d, [236, 236, 228], .3*(1 - d/9)); break; }
+    case 'shield': {      // a round shield hung on the strakes (the ship-howe, M6.8): painted halves, an iron boss, the rim darker
+      const u0 = cxF, v0 = 22, C = [[[178, 48, 40], [210, 190, 120]], [[40, 74, 120], [220, 210, 180]], [[200, 160, 60], [60, 50, 40]]][dress % 3];
+      for (let dv = -3; dv <= 3; dv++) for (let du = -3; du <= 3; du++){ const r = Math.hypot(du, dv); if (r > 3.3) continue; P(u0 + du, v0 + dv, r > 2.6 ? IRON[1 + lit] : mix((du + dv) % 2 ? C[0] : C[(du > 0) === (dv > 0) ? 0 : 1], [0, 0, 0], lit*.2)); }
+      P(u0, v0, IRON[0]); P(u0, v0 + 1, IRON[1]); for (let d = 4; d < 8; d++) T(u0 + 1, v0 - d, [12, 10, 10], .3); break; }
+    case 'shell': {      // barnacles and a mussel bed at the tide line (sea caves, M6.8)
+      const u0 = cxF - 3, v0 = 7; for (let k = 0; k < 9; k++){ const du = Math.floor(hh(k, dress, 211, 1)*7), dv = Math.floor(hh(k, dress, 213, 1)*4); P(u0 + du, v0 + dv, k % 3 ? [40, 44, 70] : [214, 210, 196]); }
+      break; }
     case 'slit': {      // an arrow slit: deep and dark, splayed, its sill lit
       const u0 = cxF, v0 = 18; for (let dv = 0; dv < 11; dv++){ P(u0, v0 + dv, [14, 12, 18]); if (dv > 1 && dv < 9) P(u0 + 1, v0 + dv, R[4]); P(u0 - 1, v0 + dv, R[L ? 0 : 1]); }
       P(u0, v0 - 1, R[0]); P(u0 + 1, v0 - 1, R[1]); break; }

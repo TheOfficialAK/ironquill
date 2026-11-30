@@ -53,6 +53,28 @@ export const SETTINGS = {
   fells:   {name: 'The high ledges', open: true, epic: true, fams: ['crag', 'rimeborn'], famW: [4, 2], kind: 'fells', walls: 'fells', fk: [5, 5], bg: '#9aa6b4',
     what: 'Ledges, passes and shelves of the High Fells under the open sky: bare grey rock in beds, snow lying in the hollows, cairns where the old roads went, and the drop never far.', enter: 'up the last of the path onto the ledges',
     how: 'Only on the High Fells\' epic: its stretches over the ledges and passes.'}};
+/* the north's own eight (M6.8; docs/designs/north-design.html, "Twelve northern settings"): met only in the north's
+   dungeons (sim/northdungeons.js), each its families (a northern site may name its own, SITE_SET[].fams), walls
+   (view/wallart.js), floor, air (view/settinglook.js) and picture on the realm map (view/realmart.js); the four epic
+   settings above are opened to the north's ordinary dungeons too, their epic puzzles kept to their own country */
+Object.assign(SETTINGS, {
+  crater:   {name: 'Starfall crater', open: true, fams: ['shard', 'construct', 'aurora'], famW: [4, 2, 1], kind: 'crater', walls: 'crater', fk: [0, 5], bg: '#6a3e34',
+    what: 'A crater glassed by a falling star under the open sky: bowls of black glass, upthrust plates of red rock, skyiron spikes standing out of the ground and a glow from somewhere below.', enter: 'down over the lip of glass into the bowl'},
+  rootdeep: {name: 'The rootdeep', open: false, fams: ['beetle', 'fungal', 'blight', 'brood'], famW: [4, 2, 2, 1], kind: 'rootdeep', walls: 'rootdeep', floor: [96, 72, 44, .24],
+    what: 'Tunnels through the roots of the Deepweald\'s giant trees, roots as wide as roads for walls, lit by amber sap weeping from them and fungus glowing in the damp.', enter: 'down between two roots into the earth'},
+  canopy:   {name: 'Canopy ruins', open: true, fams: ['storm', 'sylvan', 'beetle', 'blight', 'moon'], famW: [3, 2, 2, 1, 1], kind: 'canopy', walls: 'canopy', fk: [2, 2], bg: '#22301c',
+    what: 'The Wealdkin\'s fallen tree-halls high in the crowns of the giants: walkways of old planks along the boughs, grown halls of living timber and the long drop always below.', enter: 'up the rope ladders into the crowns'},
+  eyrie:    {name: 'Eyrie cliffs', open: true, fams: ['storm', 'crag', 'giant', 'troll'], famW: [4, 2, 1, 1], kind: 'eyrie', walls: 'eyrie', fk: [0, 5], bg: '#8c949e',
+    what: 'A cliff face of nests, ledges and rope ways under the open sky, where the wind is part of the fight and the bones of what the nests were fed lie in every hollow.', enter: 'up the cut steps onto the first ledge'},
+  icecity:  {name: 'The ice-locked city', open: false, frost: true, fams: ['gaunt', 'rimeborn', 'construct', 'aurora', 'barrow'], famW: [4, 3, 1, 1, 1], kind: 'icecity', walls: 'icecity', floor: [150, 176, 206, .26],
+    what: 'Streets and houses of an old northern city held in blue ice: carved doorways and hall fronts seen through a hand\'s depth of ice, room after room under the sheet.', enter: 'in through a door cut in the glacier\'s face'},
+  shiphowe: {name: 'The ship-howe', open: false, fams: ['gaunt', 'barrow', 'undead', 'drowned'], famW: [3, 3, 1, 1], kind: 'shiphowe', walls: 'shiphowe', floor: [110, 92, 70, .22],
+    what: 'A longship buried under a mound with its jarl and crew: her strakes and ribs the long hall\'s walls, her oar-benches and shields where the crew sat, turf and stone heaped over all.', enter: 'down through the mound\'s stone door'},
+  seacave:  {name: 'Sea caves', open: false, fams: ['finfolk', 'drowned', 'lurker', 'beast'], famW: [4, 2, 2, 1], kind: 'seacave', walls: 'seacave', floor: [76, 96, 102, .24],
+    what: 'Tidal caves in the skerries, wave-worn and hung with weed, flooding and draining as the sea breathes, the Finfolk\'s stores and shrines in their dry chambers.', enter: 'in at low water through the cave mouth'},
+  lightsring: {name: 'The lights ring', open: true, fams: ['aurora', 'moon', 'wraith', 'rimeborn'], famW: [4, 2, 1, 1], kind: 'lightsring', walls: 'lightsring', fk: [1, 4], bg: '#c8d4e2',
+    what: 'A circle of frost-split standing stones on the snow, where the northern lights come down to the ground and the snow shines green and violet under them.', enter: 'in between the outer stones'}});
+export const NORTH_SETS = new Set(['crater', 'rootdeep', 'canopy', 'eyrie', 'icecity', 'shiphowe', 'seacave', 'lightsring', 'karrow', 'rimeice', 'weald', 'fells']);
 export const settingOf = s => SETTINGS[(s && s.set) || 'crypt'] || SETTINGS.crypt;
 export const isOpenAir = s => !!settingOf(s).open;
 /* the sites and their settings: the new ones (iq-m5-067) breed their setting's families; older ones keep the families they
@@ -94,8 +116,8 @@ export const SITE_SET = {
    marshes, bound spirits and the Sightless in the Ash Reach, giants, trolls and ice wraiths in the peaks (each from its own
    grade, sim/monsters.js famGrade; the masters these sites keep are unchanged) */
 export const TERRAIN_FAMS = {farm: ['barrow', 'brood'], wood: ['sylvan', 'crone', 'brood'], marsh: ['lurker', 'wraith', 'crone'], hills: ['barrow', 'troll', 'giant'], ash: ['bound', 'gloom'], peaks: ['giant', 'troll', 'wraith']};
-export const famsOf = s => { const e = s && SITE_SET[s.id]; return !e ? (s && !s.family && TERRAIN_FAMS[s.terrain] ? CORE_FAMS.concat(TERRAIN_FAMS[s.terrain]) : CORE_FAMS) : e.look ? e.fams || CORE_FAMS : SETTINGS[e.set].fams; };
+export const famsOf = s => { const e = s && SITE_SET[s.id]; return !e ? (s && !s.family && TERRAIN_FAMS[s.terrain] ? CORE_FAMS.concat(TERRAIN_FAMS[s.terrain]) : CORE_FAMS) : e.look ? e.fams || CORE_FAMS : e.fams || SETTINGS[e.set].fams; };      /* (a northern site may name its own: sim/northdungeons.js, M6.8) */
 /* the element a setting's cold or heat leans its monsters to (sim/monsters.js directorRoster): frost vaults frost, the
    forges fire, the sewers poison; only where the family already has that element */
-export const LEAN = {frost: 'frost', forge: 'fire', sewer: 'poison'};
+export const LEAN = {frost: 'frost', forge: 'fire', sewer: 'poison', icecity: 'frost', rimeice: 'frost', crater: 'fire', seacave: 'frost'};
 export const leanOf = s => { const e = s && SITE_SET[s.id]; return e ? LEAN[e.set] || null : null; };

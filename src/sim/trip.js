@@ -48,6 +48,7 @@ import { unpackHall, unpackCamp } from './pack.js';
 import { chapterOpen, chapterArrive, chaptersOpen, CHAPTER_TUNE } from './chapter.js';
 import { hasTemple, templePlaces } from './works.js';
 import { placeWhere, recentPuzzles, PZ, siteKindOf } from './puzzles.js';      // the dungeon's puzzles: the site's kind and what the guild met lately (iq-m5-057)
+import { SITE_SET } from './settings.js';      // (the north's grand ones by name, M6.8)
 import { surveyOn } from './scholars.js';
 import { placesDepart } from './puhooks.js';      // the third batch's leads and tonics (iq-m5-189)
 import { planMeet } from './meet.js';
@@ -75,7 +76,7 @@ export const CAMP_TUNE = {k: .1};
 /* the dungeons that grow for a Company of five or six: some of the great built places (not the barrows, towers, sewers,
    wrecks and quarries), from Grade III, lasting sites only; 1 for five, 2 for six (a floor deeper too). Never shown as a room count */
 export const BIG_KINDS = new Set(['crypt', 'abbey', 'mine', 'gate', 'fort', 'temple', 'giant', 'vault', 'forge', 'feyhall']);
-export const isGreat = site => !!site && site.grade >= 3 && !site.dyn && BIG_KINDS.has(siteKindOf(site)) && hashSeed(site.id, 'great') % 5 < 2;      // (about two in five of them: the larger ones feel special)
+export const isGreat = site => !!site && (site.north ? !!(SITE_SET[site.id] || {}).grand : site.grade >= 3 && !site.dyn && BIG_KINDS.has(siteKindOf(site)) && hashSeed(site.id, 'great') % 5 < 2);      /* (the north's twelve grand ones by name, sim/northdungeons.js, M6.8) */      // (about two in five of them: the larger ones feel special)
 export const bigOf = (site, n) => n >= 5 && isGreat(site) ? (n >= 6 ? 2 : 1) : 0;
 /* the grand dungeons (iq-m5-126; the user, 3 Nov: "grand dungeons are extra large and long with very intricate details and
    assets"): the great places themselves, for any Company: 1, and 2 (the grandest) from Grade VI. Wider corridors, larger
