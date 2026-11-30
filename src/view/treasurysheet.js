@@ -114,7 +114,7 @@ function worksPart(h, g, x, w, rebuildOnly){
 /* an item's page for chapter houses: those the guild holds, then the cities where one can be bought (each opens its WORKS) */
 function chapterPart(h, g, x, w){
   const G = h.guild, B = [head(h, g, x, w, 'CHAPTER HOUSES', 'tre:chapter')], ch = Object.keys(G.realm.chapters || {});
-  for (const pl of ch){ const C = chapterRec(G, pl), P = placeById(pl), st = C.shut ? 'shut up until its keep is paid' : C.opened ? 'open' : `being fitted out, ${dayWord(daysLeft(G, C.ready))} to go`;
+  for (const pl of ch){ const C = chapterRec(G, pl), P = placeById(pl), st = C.shut ? 'shut up until its keep is paid' : C.opened ? (C.up ? `open, the masons raising it to stage ${C.up.to === 3 ? 'III' : 'II'}` : `open, stage ${['I', 'II', 'III'][(C.stage || 1) - 1]}`) : `being fitted out, ${dayWord(daysLeft(G, C.ready))} to go`;
     B.push(card(h, g, x, w, [[`${P.name}: ${st}`, C.shut ? ORANGE : CREAM], [`${n(chapterDaily(G, pl))} gold a day to keep.`, DIM]], {tap: () => h.open({k: 'works', place: pl, prev: h.modal}), tip: 'tre:chapter'})); }
   const can = known(G).filter(pl => !chapterRec(G, pl) && chapterFits(G, pl));
   for (const pl of can) B.push(card(h, g, x, w, [[`A guildhouse in ${placeById(pl).name}`, CREAM], [`${n(chapterCost(G, pl) + letterOf(G, pl).fee)} gold, then ${n(chapterDaily(G, pl))} a day. Bought on the town's works.`, DIM]], {tap: () => h.open({k: 'works', place: pl, prev: h.modal}), tip: 'tre:chapter'}));

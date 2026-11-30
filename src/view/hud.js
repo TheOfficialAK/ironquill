@@ -184,7 +184,7 @@ import { bannerSheet } from './bannersheet.js';      // the guild's banner desig
 import { flagAt } from './bannerart.js';
 import { guildCols, heraldryOf, FINISH, FINISH_ORDER, FINISH_ROOMS, finishOn, whyNotFinish, buyFinish, finishCost } from '../sim/livery.js';
 import { standingAt, feastAt, feastNext, feastName, feastFor, BUILDINGS } from '../sim/places.js';
-import { stewardFeast, stewardPreview, isStop, placePt, easyRun } from '../sim/company.js';
+import { stewardFeast, stewardPreview, isStop, placePt, easyRun, saveForCompany } from '../sim/company.js';
 import { wornLine, gearHold, readyWord, heldByGear } from '../sim/wear.js';      // worn gear being mended (iq-m5-067j)
 import { heardLegends, legendLine } from '../sim/legends.js';
 import { drawTipCard } from './tipcard.js';
@@ -1201,7 +1201,7 @@ export class Hud {
     const B = DUTY_LIST.map(([d, nm]) => { const why = dutyWhy(G, d), L = wrap(DUTY_TEXT[d](G, hh) + (why ? ` ${why}` : ''), w - 40), on = (hh.duty || 'party') === d;
       return {h: 14 + L.length*10 + 6, draw: by => { nine(g, 'plate', x + 8, by, w - 16, 12 + L.length*10 + 2, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + 8.5, by + .5, w - 17, 11 + L.length*10 + 2); }
         T(g, nm, x + 16, by + 3, on ? GOLD : CREAM); L.forEach((l, i) => T(g, l, x + 16, by + 13 + i*10, DIM));
-        this.hits.push({x: x + 8, y: by, w: w - 16, h: 12 + L.length*10 + 2, fn: () => { hh.duty = d; save(); m.duty = null; this.note = {text: DUTY_NOTE[d](G, n, hh), t: 0}; }}); }}; });
+        this.hits.push({x: x + 8, y: by, w: w - 16, h: 12 + L.length*10 + 2, fn: () => { hh.duty = d; hh.dutyYou = true; delete hh.dutyBy; save(); m.duty = null; this.note = {text: DUTY_NOTE[d](G, n, hh), t: 0}; }}); }}; });
     this.pagedBlocks(g, 'duty', B, x, ly, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}}); }
   /* the roster: everyone in the guild, their duty at home, and the tavern */
@@ -1436,6 +1436,11 @@ export class Hud {
     if (!inCo){ const d = hh.duty || 'party', bw = textWidth('CHANGE JOB') + 12, L = wrap(`Job at the hall: ${JOB_WORD[d]}. ${DUTY_TEXT[d](G, hh)}`, w - 30 - bw);
       B.push({h: Math.max(L.length*10 + 6, this.thumb(0) + 2), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 3 + i*10, DIM)); this.tipHit(x + 8, by, w - 26 - bw, L.length*10 + 4, 'job:' + d);
         chip(this, g, x + w - 10 - bw, by + 1, 'CHANGE JOB', () => { m.duty = n; }); this.withTip('jobs'); this.tallLast(); }}); }
+    // SAVE FOR THE COMPANY (CQ4c): kept for seat 5 or 6, out of the Steward's lending and the Finder's runs
+    if (!inCo){ const on = !!hh.saveFor, lab = on ? 'STOP SAVING' : 'SAVE FOR THE COMPANY', bw = textWidth(lab) + 12;
+      const L = wrap(on ? 'Saved for the Company: levelling with the squads, never lent, first named for a new seat.' : 'Not saved for the Company.', w - 30 - bw);
+      B.push({h: Math.max(L.length*10 + 6, this.thumb(0) + 2), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 3 + i*10, on ? CREAM : DIM)); this.tipHit(x + 8, by, w - 26 - bw, L.length*10 + 4, 'saveFor');
+        chip(this, g, x + w - 10 - bw, by + 1, lab, () => { saveForCompany(G, n, !on); this.note = {text: on ? `${n.split(' ')[0]} is no longer saved for the Company.` : `${n.split(' ')[0]} is saved for the Company.`, t: 0}; this.onGuild && this.onGuild(); }); this.withTip('saveFor'); this.tallLast(); }}); }
     B.push(...finderHeroBlocks(this, g, x, w, n));      // ON THE FINDER, OUT ON A RUN, or PUT ON THE FINDER (iq-m5-211, view/findersheet.js)
     { const RR = runsOfHero(G, n), past = RR.length || (hh.finderRuns || 0) > 0 || ((G.realm && G.realm.loanLog) || []).some(z => z.name === n) || ((G.squads || {}).list || []).some(q => q.members.includes(n) && (q.record.won + q.record.lost) > 0);      /* their last run with a squad, a loan or the Party Finder (iq-m5-290) */
       if (past){ const lb = 'LAST RUN', cw = textWidth(lb) + 12, LL = wrap(`LAST RUN: ${lastRunLine(G, RR[0])}.`, w - 30 - cw);

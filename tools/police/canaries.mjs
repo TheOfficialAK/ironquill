@@ -29,6 +29,7 @@ import * as SLOTS314 from './skillslots314.mjs';
 import * as SLOTS331 from './slots331.mjs';
 import * as FOUNDERS from './founders.mjs';
 import * as EMER from './emeritus.mjs';
+import * as R3 from './r3.mjs';
 import * as SEATM from './seat.mjs';
 import * as BONDS332 from './bonds332.mjs';
 import * as ROUTE333 from './route333.mjs';      // the route line laid on its road (iq-m5-333)
@@ -219,6 +220,8 @@ export const CANARIES = [
   {name: 'skill slots hold', guards: 'data:skill slots: set down stays free, carry fills, a chosen slot replaced (iq-m5-314)', fn: async () => (await SLOTS314.canary()) ? [] : fail('skill slots hold', 'a Steward that picks back a skill set down was not caught.', 'tools/police/skillslots314.mjs')},
   {name: 'a mirrored seat read through the one transform', guards: 'data:Moving the Seat: three sites, the item at rank A, the words', fn: async () => (await SEATM.canaryMirror()) ? [] : fail('a mirrored seat read through the one transform', 'a reader ignoring mx was not caught.', 'tools/police/seat.mjs')},
   {name: 'the seat moved only at rank A', guards: 'data:Moving the Seat: three sites, the item at rank A, the words', fn: async () => (await SEATM.canary()) ? [] : fail('the seat moved only at rank A', 'a move offered before rank A was not caught.', 'tools/police/seat.mjs')},
+  {name: 'a chapter house only grows at its rank', guards: 'sim:the Steward sets spare hands to work, your pick kept; a saved hero kept for the Company', fn: async () => (await R3.canaryStage()) ? [] : fail('a chapter house only grows at its rank', 'A chapter house raised before its rank was not caught.', 'tools/police/r3.mjs')},
+  {name: 'a job you picked stays yours', guards: 'sim:the Steward sets spare hands to work, your pick kept; a saved hero kept for the Company', fn: async () => (await R3.canary()) ? [] : fail('a job you picked stays yours', 'A Steward overriding your picked job was not caught.', 'tools/police/r3.mjs')},
   {name: 'Alastair only once the family is home', guards: 'data:Alastair in battle: joins every major battle once home, said beforehand, drawn; the retinues', fn: async () => (await EMER.canary()) ? [] : fail('Alastair only once the family is home', 'Alastair joining before the family is home was not caught.', 'tools/police/emeritus.mjs')},
   {name: 'a founder\'s moment only on the founder', guards: 'data:the founders\' moments: each founder\'s own, never on anyone else, growing at 40 and 80', fn: async () => (await FOUNDERS.canary()) ? [] : fail('a founder\'s moment only on the founder', 'a moment given to anyone sharing a founder\'s name was not caught.', 'tools/police/founders.mjs')},
   {name: 'skill slots open at 40 and 80', guards: 'data:skill slots: a fifth at level 40, a sixth at 80, locked slots shown (iq-m5-331)', fn: async () => (await SLOTS331.canary()) ? [] : fail('skill slots open at 40 and 80', 'a loadout held to four at every level was not caught.', 'tools/police/slots331.mjs')},

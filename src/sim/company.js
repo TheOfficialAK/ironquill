@@ -79,11 +79,15 @@ export function stewardSeat(g){
   const C = fixCompany(g), have = C.members.map(n => g.heroes[n].cls), need = lacking(have), away = new Set(awayNames(g));
   const cand = Object.entries(g.heroes).filter(([n, h]) => !C.members.includes(n) && !postBound(h) && !injured(g, h));
   if (!cand.length) return null;
-  const score = ([n, h]) => (need.some(k => fills(h.cls, k)) ? 100 : 0) + (have.includes(h.cls) ? 0 : 30) + (h.duty === 'party' ? 8 : 0) + (away.has(n) ? -4 : 0) + (h.lv || 1) + 10*(h.acumen || .6);
+  const score = ([n, h]) => (h.saveFor ? 1000 : 0) + (need.some(k => fills(h.cls, k)) ? 100 : 0) + (have.includes(h.cls) ? 0 : 30) + (h.duty === 'party' ? 8 : 0) + (away.has(n) ? -4 : 0) + (h.lv || 1) + 10*(h.acumen || .6);
   const [n, h] = cand.sort((a, b) => score(b) - score(a) || (a[0] < b[0] ? -1 : 1))[0];
-  const why = need.some(k => fills(h.cls, k)) ? `the Company wants ${need.includes('healer') && fills(h.cls, 'healer') ? 'another who heals' : 'another at the front'}` : !have.includes(h.cls) ? 'a calling the Company does not have' : `the fittest hero free (level ${h.lv || 1})`;
+  const why = h.saveFor ? 'you saved them for the Company' : need.some(k => fills(h.cls, k)) ? `the Company wants ${need.includes('healer') && fills(h.cls, 'healer') ? 'another who heals' : 'another at the front'}` : !have.includes(h.cls) ? 'a calling the Company does not have' : `the fittest hero free (level ${h.lv || 1})`;
   return {n, why};
 }
+/* SAVE FOR THE COMPANY (CQ4c): a hero outside the Company kept for its next seat: they go on levelling in their squad,
+   the Steward never lends them nor puts them on the Party Finder, and the card for seat 5 or 6 names them first */
+export function saveForCompany(g, n, on){ const h = g.heroes && g.heroes[n]; if (!h || fixCompany(g).members.includes(n)) return false;
+  if (on) h.saveFor = true; else delete h.saveFor; return true; }
 /* the player's answer to the Steward's suggestion */
 export function answerSeat(g, take){ const Q = g.realm && g.realm.seatAsk; if (!Q || Q.answer) return false; Q.answer = take ? 'yes' : 'later';
   noteRecent(g, {k: 'seat', key: 'seat:' + Q.seat, title: `A ${Q.seat === 5 ? 'fifth' : 'sixth'} seat in the Company`, text: `The guild's rank opened a ${Q.seat === 5 ? 'fifth' : 'sixth'} seat in the Company.${Q.n ? ` The Steward suggested ${Q.n}: ${Q.why}.` : ''}`,

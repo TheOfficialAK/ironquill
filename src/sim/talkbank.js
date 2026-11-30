@@ -585,6 +585,29 @@ export const TOPICS = [
       ['after|Did you see the old man fight?', 'I did. I will not forget it.'], ['after|Where did he learn that?', 'Forty years of it. You learn.']),
     folk: L('before|They say the old Guild Master has taken up his sword again.', 'after|My cousin saw Alastair at the fight. Says the years have not touched him.'),
     house: L('before|Fennimore polished the old master\'s plate all night.', 'after|Jasmine was at the gate when he came back. She did not say a word, just took his hand.')},
+  {id: 'chapter_here', feat: ['r3-chapter'], where: 'town', w: .7,      /* the guild's chapter house in this town (sim/chapter.js): its stage, the masons raising it */
+    live: (g, o) => { const C = o && o.place && ((g.realm || {}).chapters || {})[o.place], P = C && placeById(o.place); if (!C || !C.opened || !P) return null;
+      return {k: C.up ? 'up' : (C.stage || 1) >= 3 ? 'grand' : (C.stage || 1) === 2 ? 'grown' : 'new', place: P.name}; },
+    say: L('new|calm|Our own beds in {place}. I could get used to that.', 'new|proud|The banner over that door is ours.', 'new|wry|It is small. It is ours. Both of those matter.',
+      'up|eager|Scaffolding on our house again. They are putting a storey on.', 'up|wry|The masons say a week. I say two.',
+      'grown|calm|A chapel in the chapter house now. Quiet place to think.', 'grown|proud|The groom knows every horse by name already.',
+      'grand|awed|Look at it now. A lantern on the roof and a doorward at the gate.', 'grand|proud|People in {place} point at our house when they give directions.'),
+    ex: L(['new|Who keeps the house while we are away?', 'The chapter steward. Writes everything down.'], ['up|What are they building?', 'Another storey. The rank brought the masons.'],
+      ['grand|Is that our chaplain?', 'It is. Ask him for a blessing before the next one.']),
+    folk: L('new|The «G» have a house here now. You see their banner over the door.', 'up|They are raising the «G»\'s house again. More masons than the cathedral had.', 'grand|That is the «G»\'s chapter house. Grander than the guildhall, some say.'),
+    keeper: L('new|The guild\'s steward pays on the nail. Good neighbours.', 'grand|The guild\'s house brings trade to the whole street.')},
+  {id: 'free_hands', feat: ['r3-free'], where: 'hall,town,camp', w: .6,      /* heroes in no squad set to work by the Steward (sim/squads.js stewardJobs), a hero saved for the Company (h.saveFor) */
+    live: (g, o) => { const H = g.heroes || {}, me = o && o.name, mh = me && H[me], mem = (g.company && g.company.members) || [];
+      if (mh && mh.saveFor) return {k: 'saved'};
+      const sv = Object.keys(H).find(n => H[n].saveFor && !mem.includes(n)); if (sv) return {k: 'savedo', who: sv};
+      if (mh && mh.dutyBy === 'steward' && mh.duty !== 'party') return {k: 'set'};
+      return Object.values(H).some(h => h.dutyBy === 'steward' && h.duty !== 'party') ? {k: 'seto'} : null; },
+    say: L('saved|proud|The master says I am being kept for the Company. I will not waste it.', 'saved|tense|Every fight now, I wonder if they are watching how I do.', 'saved|eager|One day a seat opens. I mean to be ready.',
+      'savedo|calm|{who} is being kept back for the Company. You can see it in how they train.', 'savedo|wry|{who} has stopped lending a hand to other guilds. Saving themselves, they say.',
+      'set|calm|Osric found me work before I could ask for it.', 'set|wry|No squad for me yet, so it is the yard and the anvil.', 'seto|calm|The Steward keeps the spare hands busy. Nobody sits about long here.'),
+    ex: L(['saved|Why are you not on the Finder any more?', 'I am saved for the Company. Only the master sends me now.'], ['savedo|Is {who} joining the Company?', 'When a seat opens, I would think.'],
+      ['set|What are you on today?', 'Whatever Osric wrote by my name.'], ['seto|Who set the rota?', 'The Steward. Who else would.']),
+    house: L('seto|Osric pinned a new rota on the hall door. Half of it is heroes on the woodpile.')},
   {id: 'founder_moment', feat: ['founders-moments'], where: 'town,hall,camp', w: .8,      /* a founder's moment in the last contract, or grown at 40 or 80 (sim/founders.js) */
     live: (g, o) => { const R = g.realm || {}, d = day(g), me = o && o.name; const G0 = R.fmGrow && d - R.fmGrow.day <= 5 && (g.heroes || {})[R.fmGrow.name] ? R.fmGrow : null, L = R.fmLast && d - R.fmLast.day <= 4 && (g.heroes || {})[R.fmLast.who] ? R.fmLast : null;
       if (G0) return {k: me === G0.name ? 'grow' : 'growo', who: G0.name};
@@ -1639,6 +1662,8 @@ export const FEATURES = {
   'iq-m5-332': {what: 'bonds for every member: friends made in a squad, ties grown at home in the Quarter or on a Party Finder run, a pair gone cold', topics: ['bonds_grown']},
   'moving-seat': {what: 'moving the guild\'s seat to a new one between the old lands and the north', topics: ['seat_move']},
   'emeritus-battle': {what: 'Alastair, the Master Emeritus, riding with the guild into its major battles', topics: ['emeritus_rides']},
+  'r3-chapter': {what: 'the guild\'s chapter house in a town: new, being raised, grown and grand', topics: ['chapter_here']},
+  'r3-free': {what: 'heroes in no squad set to work by the Steward, and a hero saved for the Company', topics: ['free_hands']},
   'founders-moments': {what: 'the founders\' moments: Wren\'s hawk and Saving Shot, Odrin\'s Old Lore, Brynja\'s Unbroken, Brann\'s Call; each growing at 40 and 80', topics: ['founder_moment']},
   'iq-m5-331': {what: 'skill slots: a fifth skill carried from level 40 and a sixth from level 80, the new slot filled by the Steward unless you choose', topics: ['slot_open']},
   'iq-m5-330c': {what: 'a fight lost outside a dungeon: the beast or giant gone its way, the fallen come to and helped up, talked over afterwards', topics: ['beaten_down']},
@@ -1741,6 +1766,8 @@ export const SAMPLES = {
   ash_web: [{k: 'cell', cell: 'the Ash Camp at Redwater'}, {k: 'scheme', cell: 'the Ash Camp at Redwater'}, {k: 'landed'}, {k: 'broke', cell: 'the Ash Camp at Redwater'}, {k: 'herald'}, {k: 'preacher'}, {k: 'over'}],
   emeritus_rides: [{k: 'before'}, {k: 'after'}],
   seat_move: [{k: 'building'}, {k: 'convoy'}, {k: 'done'}],
+  chapter_here: ['new', 'up', 'grown', 'grand'].map(k => ({k, place: 'Saltmere'})),
+  free_hands: [{k: 'saved'}, {k: 'savedo', who: 'Wren'}, {k: 'set'}, {k: 'seto'}],
   founder_moment: [['hawk', 'Wren'], ['hawko', 'Wren'], ['lore', 'Odrin'], ['loreo', 'Odrin'], ['unb', 'Brynja'], ['unbo', 'Brynja'], ['call', 'Brann'], ['callo', 'Brann'], ['grow', 'Wren'], ['growo', 'Wren']].map(([k, who]) => ({k, who})),
   slot_open: [{k: 'five', who: 'Wren'}, {k: 'six', who: 'Wren'}, {k: 'fivem', who: 'Wren'}, {k: 'sixm', who: 'Wren'}],
   beaten_down: [{k: 'beast', beast: 'Greymaw'}, {k: 'giant', beast: 'the giant'}],

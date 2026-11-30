@@ -20,6 +20,7 @@ import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed } from './
 import { letterOf } from './works.js';
 import { fixCompany } from './company.js';
 import { chapterSteward } from './household.js';
+import { RANKS } from './ranks.js';
 
 export const CHAPTER_TUNE = {base: 60000, daily: 110, fit: 10, mend: .75, steward: .85, stay: 0};
 export const CHAPTER_KINDS = new Set(['capital', 'port', 'mining', 'hold']);
@@ -54,20 +55,40 @@ export function buyChapter(g, placeId, by){
 /* each day: houses fitted out open; each house's keep is paid, or it is shut up until it can be */
 export function chapterDay(g){
   const H = nowHour(g), day = dayNo(g);
-  for (const [id, C] of Object.entries(recs(g))){ const P = placeById(id); if (!P) continue;
+  for (const [id, C] of Object.entries(recs(g))){ const P = placeById(id); if (!P) continue; if (C.opened) stageDay(g, id, C, P.name);
     if (!C.opened && H >= C.ready){ C.opened = H; finishWork(g, id, 'chapter'); treFeed(g, `The guild's chapter house in ${P.name} opens, its banner over the door. The Company can rest and mend there as at the hall.`, {good: true}); treNote(g, 'chapter', `The chapter house in ${P.name} opened`); }
     if (C.paidDay === day) continue; C.paidDay = day;
     const d = chapterDaily(g, id);
     if (g.gold >= d){ trePay(g, d, 'chapter', null); if (C.shut){ C.shut = false; C.unpaid = 0; treFeed(g, `The chapter house in ${P.name} is opened up again now its keep is paid.`); } else C.unpaid = 0; }
     else if (!C.shut && ++C.unpaid >= 3){ C.shut = true; treFeed(g, `The coffers cannot pay the chapter house in ${P.name}: it is shut up until they can. Nothing is lost.`, {bad: true}); } }
 }
+/* CQ5 (R3): a chapter house grows in three stages by the guild's rank, each raised by the masons like a Quarter room's
+   new tier (a scaffold up one face, its stone by the door: view/buildart.js retier, read from the works record's stage
+   and raise): I a hall-house (the hall and high table, bunks, the strongroom, the steward's office, its stable yard); II
+   a storey more, a chapel nook, more bunks and a groom; III its lantern and gallery, a doorward and a chaplain. Free:
+   the rank pays for it. The old seat's chapter house (sim/newseat.js) stands at III from the day the seat moves. */
+export const CHAPTER_STAGE = {rank: [null, null, 'B', 'A'], days: [0, 0, 6, 8], mend: [0, .75, .68, .6]};
+/* its own people by stage [title, role, from stage]; the view names and walks them (view/citymap.js) */
+export const CHAPTER_PEOPLE = [['chapter steward', 'steward', 1], ['clerk', 'clerk', 1], ['groom', 'groom', 2], ['doorward', 'guard', 3], ['chaplain', 'priest', 3]];
+const rankAt = r => RANKS.findIndex(q => q[0] === r);
+export const chapterStage = (g, id) => { const C = chapterRec(g, id); return !C ? 0 : C.old ? 3 : C.stage || 1; };
+export const chapterMend = (g, id) => CHAPTER_STAGE.mend[chapterStage(g, id)] || CHAPTER_TUNE.mend;
+export const chapterPeople = (g, id) => CHAPTER_PEOPLE.filter(q => q[2] <= chapterStage(g, id));
+const workOf = (g, id) => ((g.realm.works || {})[id] || []).find(w => w.id === 'chapter');
+function stageDay(g, id, C, name){ const H = nowHour(g), st = C.stage || 1, w = workOf(g, id);
+  if (C.up && H >= C.up.until){ C.stage = C.up.to; delete C.up; if (w){ w.stage = C.stage; delete w.raise; }
+    treFeed(g, `The masons finish at the chapter house in ${name}: ${C.stage === 3 ? 'its lantern and gallery up, a doorward at the gate and a chaplain in its nook' : 'a storey more, a chapel nook, more bunks and a groom in the yard'}.`, {good: true}); return; }
+  if (C.up){ if (w) w.raise = Math.max(1, Math.min(4, Math.ceil(4*(H - C.up.from)/Math.max(1, C.up.until - C.up.from)))); return; }
+  const want = CHAPTER_STAGE.rank[st + 1]; if (!want || rankAt(g.realm.rank) < rankAt(want)) return;
+  C.up = {to: st + 1, from: H, until: H + CHAPTER_STAGE.days[st + 1]*24}; if (w){ w.stage = st; w.raise = 1; }
+  treFeed(g, `The guild's rank brings masons to the chapter house in ${name}: about ${CHAPTER_STAGE.days[st + 1]} days to raise it to its ${st + 1 === 2 ? 'second' : 'third'} stage.`); }
 /* the Company arrives at a city with the guild's chapter house: it rests there as at the hall (sim/trip.js) */
 export function chapterArrive(g, T){
   const place = T.dest; if (!chapterOpen(g, place)) return null;
   fixCompany(g).since = 0;
   for (const n of [...(T.party || []), ...(T.carry || [])]){ const h = g.heroes[n]; if (h) h.mood = Math.round(((h.mood || 0)*.6 + .05)*100)/100; }      // their own beds, under the guild's roof
   const tended = (T.carry || []).filter(n => g.heroes[n] && injured(g, g.heroes[n]));
-  for (const n of tended){ const h = g.heroes[n]; h.injuredUntil = g.clock + (h.injuredUntil - g.clock)*CHAPTER_TUNE.mend; }
+  for (const n of tended){ const h = g.heroes[n]; h.injuredUntil = g.clock + (h.injuredUntil - g.clock)*chapterMend(g, place); }
   return {why: place === 'oldseat' ? 'rests at the old seat, the guild\'s chapter house' : `rests at the guild's chapter house in ${placeById(place).name}`, tended};
 }
 /* the Steward buys one (Build) in the city the Company stays in most, when it is far from the hall */

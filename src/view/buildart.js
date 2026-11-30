@@ -336,6 +336,9 @@ const GUILD = {
   g_muniment: {st: [1, 1], tall: 1.15, imp: 1, roof: 'hip', steep: .9, heavy: 1, quoins: 1, barred: 1, win: [.22, 8, 16], lamps: 1},
   g_guardroom: {st: [1, 1], tall: .95, imp: 1, roof: 'hip', steep: .7, heavy: 1, quoins: 1, barred: 1, lamps: 1},
   g_yardshed: {st: [1, 1], tall: .85, roof: 'hip', steep: .8, rough: 1, wide: 1, lamps: 1},
+  // the guild's chapter house in a town (CQ5, sim/chapter.js): the Quarter's grey stone and slate on a hall-house, its
+  // tier its stage (I to III, UP below), its city's touch laid over it (CHAPTER_TOUCH by the town's kind)
+  g_chapter: {st: [1, 1], tall: 1.15, imp: 1, roof: 'hip', steep: 1.05, chim: 1, hearth: 1, quoins: 1, lamps: 1, porch: 1, ws: 'mull', shutters: 1, ivy: 1},
   g_keep: {st: [3, 3], tall: 1.1, imp: 1, roof: 'pyramid', steep: 1.6, flag: 1, heavy: 1, quoins: 1, barred: 1, banner: 3, cupola: 3, win: [.24, 10, 0], lamps: 1, buttress: 1}};
 /* tiers IV and V outside (iq-m5-218, G4; the design: "tiers IV and V change the outside (a storey, a wing, a tower, finer
    windows and banners), so the Quarter at rank S no longer looks like the Quarter at rank C"): what each use gains at
@@ -354,7 +357,11 @@ const UP = {
   g_chapel: {4: {cupola: 1, tall: 1.75}, 5: {rose: 1, banner: 1}},                           // IV a bell tower; V the rose window's stained glass
   g_trophy: {4: {tall: 1.75}, 5: {cupola: 1, banner: 1}},                                    // IV a gallery; V a great hall for the largest beasts
   g_bunkhouse: {3: {st: 2}},
-  g_keep: {3: {banner: 1, cupola: 1}}};
+  g_keep: {3: {banner: 1, cupola: 1}},
+  g_chapter: {2: {st: 2, banner: 1, flowers: 1}, 3: {cupola: 1, gallery: 1, tall: 1.22, flag: 1, buttress: 1}}};      // (CQ5: II a storey and the guild's banner; III its lantern, gallery and flag)
+/* each city's own touch on its chapter house (CQ5): the capital's tall lights and buttresses, the port's shutters and
+   flag, the mining town's heavy sooted blocks and barred windows, the hold's steep roof and great hearths */
+const CHAPTER_TOUCH = {capital: {lancet: 1, arched: 1, buttress: 1, roses: 1}, port: {roof: 'gable', ridge: 'y', steep: 1.2, shutters: 1, cote: 1, ws: 'round', flowers: 1}, mining: {heavy: 1, soot: 1, big: 1, barred: 1, ivy: 0, rough: 1}, hold: {roof: 'gable', steep: 1.6, chim: 2, bigChim: 1, ws: 'pair', ivy: 0}};
 const upOf = (svc, tier) => { const U = UP[svc] || {}, o = {}; for (let t = 1; t <= tier; t++) Object.assign(o, U[t] || {}); return o; };
 export const GUILD_USES = Object.keys(GUILD);
 const GUILD_COLOURS = ['#2c3a78', '#f2c55e'];       // the guild's banner: deep blue and gold, as on the hall's flag
@@ -393,6 +400,7 @@ export function makeSpec(b, P){
   const st = styleOf(P), u = USE[b.svc] || USE.home, G = b.grand && GRAND[b.grand] || null, seed = hashSeed('bld', P.id, b.x, b.y), h0 = n => ((seed >>> (n % 24)) ^ (seed * (n + 7))) >>> 0;
   const rf = k => (h0(k) % 1000) / 1000;
   if (P.kind === 'guild' && GUILD[b.svc]) return guildSpec(b, P, st, seed, h0);
+  if (b.chapter) return guildSpec(Object.assign({}, b, {svc: 'g_chapter', tier: b.cstage || 1, retier: b.craise || 0}), P, STYLE.guild, seed, h0);      /* (the guild's chapter house in a town, CQ5) */
   if (st.tent || (P.moving && STYLE_KEY.get(st) === 'rime')) return tentSpec(b, P, st, seed, u, rf);      /* (Hearthwain's sledge-houses and great tents of felt, iq-m5-352) */
   const imp = !!u.imp, poor = b.poor || u.poor;
   const look = imp ? st.imp : poor ? st.poor : {wall: st.wall, roof: st.roofs[h0(1) % st.roofs.length]};
@@ -469,7 +477,7 @@ function cinderOf(b, u){ const doors = (b.doors || []).map(([dx, dy, sx, sy]) =>
 const STAGE_RAISE = {1: .12, 2: .5, 3: 1, 4: 1};
 function guildSpec(b, P, st, seed, h0){
   const stage = b.stage >= 1 && b.stage <= 4 ? b.stage | 0 : 0;
-  const tier0 = Math.max(1, Math.min(5, b.tier | 0 || 1)), u = Object.assign({}, GUILD[b.svc], upOf(b.svc, tier0)), tier = tier0, raising = stage ? STAGE_RAISE[stage] : b.raising > 0 && b.raising < 1.0001 ? Math.max(.25, Math.min(1, Math.round(b.raising*4)/4)) : 0;
+  const tier0 = Math.max(1, Math.min(5, b.tier | 0 || 1)), u = Object.assign({}, GUILD[b.svc], b.touch && CHAPTER_TOUCH[b.touch], upOf(b.svc, tier0)), tier = tier0, raising = stage ? STAGE_RAISE[stage] : b.raising > 0 && b.raising < 1.0001 ? Math.max(.25, Math.min(1, Math.round(b.raising*4)/4)) : 0;
   const cond = b.cond || null, worn = cond === 'worn', area = b.w*b.h, at = n => n != null && tier >= n && !worn && !raising;
   const storeys = b.svc === 'g_lodge' ? (area >= 30 ? 2 : 1) : typeof u.st === 'number' ? u.st : u.st[0];
   const hz = Math.round(storeys*SH*(u.tall || 1)) + 4, len = Math.max(b.w, b.h);

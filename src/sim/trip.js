@@ -46,7 +46,7 @@ import { isCamp, campStands, campArrive, campWork } from './camps.js';
 import { releaseLeavers, rejoinOf, sendToMend } from './rejoin.js';
 import { groomed, porterSupplies } from './household.js';
 import { unpackHall, unpackCamp } from './pack.js';
-import { chapterOpen, chapterArrive, chaptersOpen, CHAPTER_TUNE } from './chapter.js';
+import { chapterOpen, chapterArrive, chaptersOpen, CHAPTER_TUNE, chapterMend } from './chapter.js';
 import { hasTemple, templePlaces } from './works.js';
 import { placeWhere, recentPuzzles, PZ, siteKindOf } from './puzzles.js';      // the dungeon's puzzles: the site's kind and what the guild met lately (iq-m5-057)
 import { SITE_SET } from './settings.js';      // (the north's grand ones by name, M6.8)
@@ -606,7 +606,7 @@ export function mendTrip(g, place, hurt){
   const wait = Math.max(...hurt.map(n => ((g.heroes[n].injuredUntil || 0) - g.clock)/HOUR));
   let best = null;
   for (const p of ['hall', ...templePlaces(g), ...chaptersOpen(g)]){ if (p === place) continue;      // a temple (or the chapel the guild built), the guild's chapter houses
-    const h = legHours(g, pathBetween(place, p, g)), done = p === 'hall' ? Math.max(h, wait) : chapterOpen(g, p) && !hasTemple(g, p) ? h + Math.max(0, wait - h)*CHAPTER_TUNE.mend : h + Math.max(0, wait - h)/2;
+    const h = legHours(g, pathBetween(place, p, g)), done = p === 'hall' ? Math.max(h, wait) : chapterOpen(g, p) && !hasTemple(g, p) ? h + Math.max(0, wait - h)*chapterMend(g, p) : h + Math.max(0, wait - h)/2;
     if (!best || done < best.done) best = {place: p, done, h}; }
   if (placeById(place) && (hasTemple(g, place) || chapterOpen(g, place))) return null;      // already where the healers are
   if (isCamp(place) && campStands(g, place)) return null;                                 // the forward camp tends its wounded

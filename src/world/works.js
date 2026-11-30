@@ -58,7 +58,7 @@ export const PROSPER_OPENS = ['apothecary', 'smithy', 'stables', 'jeweller', 'li
 /* a place's works, as the views need them: the records in order of their beginning (then id), with their kind's facts */
 export function worksOf(g, placeId){ const L = (g && g.realm && g.realm.works && g.realm.works[placeId]) || [], H = Math.floor(((g && g.clock) || 0)/75);
   // (a work paid for by a letter of credit begins when the letter arrives: nothing is seen before, sim/works.js)
-  const out = L.filter(w => w && WORK_KINDS[w.kind] && !(w.begin != null && w.begin > H)).slice().sort((a, b) => (a.start || 0) - (b.start || 0) || String(a.id).localeCompare(String(b.id))).map(w => ({id: String(w.id), kind: w.kind, start: w.start || 0, done: w.done != null && w.done !== false, at: w.done != null && w.done !== false ? w.done : null}));
+  const out = L.filter(w => w && WORK_KINDS[w.kind] && !(w.begin != null && w.begin > H)).slice().sort((a, b) => (a.start || 0) - (b.start || 0) || String(a.id).localeCompare(String(b.id))).map(w => ({id: String(w.id), kind: w.kind, start: w.start || 0, done: w.done != null && w.done !== false, at: w.done != null && w.done !== false ? w.done : null, ...(w.stage > 1 || w.raise ? {stage: w.stage || 1, raise: w.raise || 0} : {})}));
   // the town's prosperity (iq-m5-341, sim/prosperity.js g.life.places[id].pros): its step, and the services it opened, after
   // the works themselves so a work keeps its plot whatever the step
   const pr = g && g.life && g.life.places && g.life.places[placeId] && g.life.places[placeId].pros, st = pr ? pr.step | 0 : 0;
@@ -67,7 +67,7 @@ export function worksOf(g, placeId){ const L = (g && g.realm && g.realm.works &&
   if (pr) (pr.svcs || []).forEach((s, k) => { if (WORK_KINDS['p_' + s]) out.push({id: 'pr_' + s, kind: 'p_' + s, start: 1e9 + 1 + k, done: true, at: 0}); });
   return out; }
 /* what a town's look depends on: the works and whether each is finished (a new one, or one finished, rebuilds it) */
-export const worksKey = list => list.map(w => w.id + ':' + w.kind + (w.done ? '+' : '-')).join('|');
+export const worksKey = list => list.map(w => w.id + ':' + w.kind + (w.done ? '+' : '-') + (w.stage ? 's' + w.stage + 'r' + (w.raise || 0) : '')).join('|');      /* (a chapter house's stage and its raising, CQ5) */
 /* the Treasury's call: record a work begun in a place (it appears as a work site the next time the town is drawn) */
 export function addWork(g, placeId, work){ if (!g || !g.realm || !WORK_KINDS[work.kind]) return null; const R = g.realm, W = R.works || (R.works = {}), L = W[placeId] || (W[placeId] = []);
   if (L.some(w => w.id === work.id)) return null; const w = {id: work.id || `${work.kind}${L.length + 1}`, kind: work.kind, start: work.start != null ? work.start : Math.floor((g.clock || 0)/75), done: null}; L.push(w); return w; }
@@ -216,6 +216,11 @@ function applyWork(api, w, K, R, keepOut){ const {at, tiles} = api, m = K.use ? 
   // the neighbours' yards beside it moved back (round 8): nothing of a household against the new building's wall
   const tidy = K.use && api.PL && api.PL.clear ? tidyNeighbours(api, R) : null;
   const res = applyWork2(api, w, K, R); if (res && tidy) res.tidy = tidy; return res; }
+/* the chapter house's stable yard (CQ5): a hitching rail, a trough and hay; a mounting block and a cart from stage II */
+function chapterYard(api, Y, stage){ const P = api.PL, x0 = Y.x, y0 = Y.y, x1 = Y.x + Y.w - 1, y1 = Y.y + Y.h - 1;
+  P.put('hitchrail', x0 + 1, y0 + 1, 1) || api.PL.put('f_fence_v', x0 + 1, y0 + 1, 0); P.put('trough', x1, y0 + 3, 1) || P.put('trough', x1, y1 - 2, 1) || P.put('trough', x0 + 1, y0 + 4, 0); P.put('f_hay', x1, y1 - 1, 0);
+  if (stage >= 2){ P.put('haystack', x0, y1, 0); P.put('handcart', x1, y0 + 1, 1); } if (stage >= 3) P.put('lamppost', x0, y0, 0);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (((x*7 + y*3) % 5) === 0) api.decals.push({c: x, r: y, type: 'd_straw'}); }
 function applyWork2(api, w, K, R){ const {at, tiles} = api;
   if (w.done){
     // a district building with its yard beside it, or open bays with no building (iq-m5-049b)
@@ -223,7 +228,11 @@ function applyWork2(api, w, K, R){ const {at, tiles} = api;
     if (K.yard){ const Rb = {x: R.x, y: R.y, w: R.w - K.yard, h: R.h}, Y = {x: R.x + R.w - K.yard, y: R.y, w: K.yard, h: R.h};
       const b = api.building(Rb.x, Rb.y, Rb.w, Rb.h, K.use, {doors: 1, work: w.id, name: K.label}); if (b){ api.furnish(b); b.work = w.id; for (const [x, y, sx, sy] of b.doors || []) clearPlot(api, x + sx, y + sy, 1, 1, true); }
       return {work: w, rect: R, site: false, b, yard: Y}; }
-    if (K.use){ const b = api.building(R.x, R.y, R.w, R.h, K.use === 'chapterhouse' ? 'guild' : K.use, {doors: 1, work: w.id, chapter: K.use === 'chapterhouse', name: K.label}); if (b){ api.furnish(b); b.work = w.id; for (const [x, y, sx, sy] of b.doors || []) clearPlot(api, x + sx, y + sy, 1, 1, true);
+    /* the guild's chapter house (CQ5): the house on the plot less its stable yard, by its stage (sim/chapter.js) */
+    if (K.use === 'chapterhouse'){ const yw = R.w >= 9 ? 3 : 0, Rb = {x: R.x, y: R.y, w: R.w - yw, h: R.h}, Y = {x: R.x + R.w - yw, y: R.y, w: yw, h: R.h};
+      const b = api.building(Rb.x, Rb.y, Rb.w, Rb.h, 'guild', {doors: 1, work: w.id, chapter: true, cstage: w.stage || 1, craise: w.raise || 0}); if (b){ api.furnish(b); b.work = w.id; for (const [x, y, sx, sy] of b.doors || []) clearPlot(api, x + sx, y + sy, 1, 1, true); }
+      if (yw && api.PL) chapterYard(api, Y, w.stage || 1); return {work: w, rect: R, site: false, b, yard: yw ? Y : null}; }
+    if (K.use){ const b = api.building(R.x, R.y, R.w, R.h, K.use, {doors: 1, work: w.id, name: K.label}); if (b){ api.furnish(b); b.work = w.id; for (const [x, y, sx, sy] of b.doors || []) clearPlot(api, x + sx, y + sy, 1, 1, true);
         if (!K.prosper && !K.district && K.use !== 'chapterhouse'){ b.greatWork = GREAT_WORKS.has(w.kind) ? w.kind : null; b.fit = api.fit || null; markWork(api, w, R, b); } }      // (the guild's own: its shape by country, a plaque, its banner, iq-m5-341)
       return {work: w, rect: R, site: false, b}; }      // (nothing the yard's things put down stands in its doorway)
     const sp = pieceOf(w.kind, api.fit), o = (sp && api.PL.put(sp[0], R.x, R.y, sp[1], {cond: 'new'})) || api.PL.put(K.piece[0], R.x, R.y, K.piece[1], {cond: 'new'}); if (o) markWork(api, w, R, null); return {work: w, rect: R, site: false, piece: o}; }
