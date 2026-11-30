@@ -703,7 +703,7 @@ export class Hud {
     // the boxes over the dungeon a speech bubble keeps clear of (the user's photo, 11 Nov: a bubble under the minimap):
     // the strip and the left card, the speed buttons and the map, and from the chronicle down (view/world.js avoid)
     this.runBoxes = [{x: 0, y: 0, w: W, h: y0 + 8}, {x: 0, y: y0 + 8, w: 4 + cw + 2, h: cardH + 2 + QH}, {x: W - 109, y: y0 + 6, w: 109, h: 110}, {x: 0, y: (tick.length ? partyY - (tick.length*10 + 4) - 4 : partyY) - 2, w: W, h: H}];
-    const PH = run.allies ? run.heroes.filter(h => h.ally == null) : run.heroes, nAl = run.heroes.length - PH.length;      /* (the parties beside the Company are on the floor, not in its panel: iq-m5-330b) */
+    const CM = ((this.guild && this.guild.company && this.guild.company.members) || []).map(m => m.name || m), at = h => { const i = CM.indexOf(h.name); return i < 0 ? 99 : i; }, PH = (run.allies ? run.heroes.filter(h => h.ally == null) : run.heroes).slice().sort((a, b) => at(a) - at(b)), nAl = run.heroes.length - PH.length;      /* (the parties beside the Company are on the floor, not in its panel: iq-m5-330b; in the Company's own order, never shuffled by a contract's marching order, the user 30 Nov) */
     panel(g, 4, partyY, W - 8, 74, nAl ? `PARTY (+${nAl} BESIDE)` : 'PARTY');
     const cols = PH.length > 4 ? 3 : 2, colw = Math.floor((W - 20) / cols), nm = h => cols > 2 ? h.name.split(' ')[0] : h.name;      // (a Company of five or six: three to a row, first names; it never splits, iq-m5-093)
     PH.forEach((h, i) => {
