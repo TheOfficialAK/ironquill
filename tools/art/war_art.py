@@ -381,6 +381,37 @@ def paste(dst, src, x, y):
     s = src[sy0:sy0 + h_, sx0:sx0 + w_]; m = s[..., 3:4] > 0
     out[dy0:dy0 + h_, dx0:dx0 + w_] = np.where(m, s, out[dy0:dy0 + h_, dx0:dx0 + w_]); return out
 
+def thin(m):
+    """Zhang-Suen thinning of a mask to one-pixel lines."""
+    m = m.copy().astype(np.uint8)
+    def nbrs(x):
+        P = [np.roll(np.roll(x, dy, 0), dx, 1) for dy, dx in ((1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1), (0, 1), (1, 1))]
+        return P      # P2..P9 clockwise from north (np.roll by +1 on axis 0 brings the row above)
+    while True:
+        changed = False
+        for step in (0, 1):
+            P = nbrs(m); B = sum(P); A = sum(((P[i] == 0) & (P[(i + 1) % 8] == 1)).astype(np.uint8) for i in range(8))
+            c1 = P[0]*P[2]*P[4] if step == 0 else P[0]*P[2]*P[6]; c2 = P[2]*P[4]*P[6] if step == 0 else P[0]*P[4]*P[6]
+            kill = (m == 1) & (B >= 2) & (B <= 6) & (A == 1) & (c1 == 0) & (c2 == 0)
+            if kill.any(): m[kill] = 0; changed = True
+        if not changed: return m.astype(bool)
+
+def label8(m):
+    """8-connected components of a mask: (labels, sizes) with label 0 the background."""
+    H, W = m.shape; lab = np.zeros((H, W), np.int32); sizes = [0]; n = 0
+    ys, xs = np.nonzero(m)
+    for y0, x0 in zip(ys, xs):
+        if lab[y0, x0]: continue
+        n += 1; lab[y0, x0] = n; st = [(y0, x0)]; k = 0
+        while st:
+            y, x = st.pop(); k += 1
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    yy, xx = y + dy, x + dx
+                    if 0 <= yy < H and 0 <= xx < W and m[yy, xx] and not lab[yy, xx]: lab[yy, xx] = n; st.append((yy, xx))
+        sizes.append(k)
+    return lab, sizes
+
 def lava(a, seed, cell=17.0, belly=None):
     """The Old Flame Unbound: the scales darkened to red-black, split along their own crevices (the art's dark lines
     between scales and plates) by veins lit from inside: gathered and branching where the heat is (the belly, chest,
@@ -398,9 +429,20 @@ def lava(a, seed, cell=17.0, belly=None):
     al = op
     a[al, :3] = a[al, :3]*np.array([.6, .42, .45]) + np.array([12, 0, 2])
     LAVA = np.array([[120, 26, 12], [214, 74, 18], [255, 150, 36], [255, 228, 130]], np.float32)
-    v = crev & (heat > .2); hot = grow(v & (heat > .75), 1) & inner      # thicker where it gathers
+    # joined veins, never specks: the heat's seeds grown along the crevice network so they meet, thinned to lines, runs
+    # under eighteen pixels dropped; thick and white-hot where they gather and at junctions, fading at their ends
+    crevL = inner & (lum < lm/np.maximum(cnt, .05)*.86)
+    v = crev & (heat > .2)
+    for _ in range(7): v = grow(v, 1) & (crevL | v)
+    v = thin(v)
+    lab, sizes = label8(v); v &= np.isin(lab, [i for i, n in enumerate(sizes) if n >= 18 and i > 0])
+    nb = sum(np.roll(np.roll(v, dy, 0), dx, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)*v
+    end = v & (nb <= 1); near = end.copy()
+    for _ in range(2): near = grow(near, 1) & v
+    junc = v & (nb >= 3)
+    hot = grow(v & ((heat > .75) | junc), 1) & inner & grow(v, 1)
     veins = np.zeros_like(a)
-    for m, c in ((v & (heat <= .45), LAVA[0]), (v & (heat > .45), LAVA[1]), (hot, LAVA[2]), (hot & (heat > 1.05), LAVA[3])):
+    for m, c in ((v & ~near & (heat <= .45), LAVA[0]), (v & ~near & (heat > .45), LAVA[1]), (near, LAVA[0]*.85), (hot & ~near, LAVA[2]), (hot & ~near & ((heat > 1.05) | junc) & v, LAVA[3])):
         a[m, :3] = c; veins[m] = [*c, 255]
     return a, veins
 

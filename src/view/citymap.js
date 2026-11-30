@@ -27,7 +27,7 @@ import { outskirts209 } from './outskirts209.js';      // the fen's peat and wit
 import { injured } from '../sim/hall.js';
 import { DAY, HOUR, weatherAt } from '../sim/realm.js';
 import { gathering, HOUSES } from '../sim/houses.js';
-import { PLACES, SERVICES, placeById, HIDDEN_PLACES } from '../sim/world.js';
+import { PLACES, SERVICES, placeById, HIDDEN_PLACES, NORTH_PLACES } from '../sim/world.js';
 import { population, lifeNow } from '../sim/life.js';
 import { speak, actSay, freshPick } from '../sim/voices.js';
 import { seasonTag, makeSpec, painted, isPainted, shadeOf, tallOf } from './buildart.js';
@@ -263,7 +263,7 @@ export function buildCity(placeId, works){ const g = buildCitySteps(placeId, wor
    main.js steps it a few milliseconds a frame behind the arrival's cover, CityMap.builder); every stage runs exactly as
    in one go, so the layout is the same to the byte. Yields the stage just done */
 export function* buildCitySteps(placeId, works){
-  const P = placeById(placeId) || HIDDEN_PLACES.find(q => q.id === placeId) || placeById('town'), kind = P.kind,      /* (a place kept back until reached, iq-m5-187: laid out the same for the tools and the realm map) */ BIG = metroOf(P), N = PLACE_SIZE[P.id] || SIZE[kind] || 60, r = rng(hashSeed('city', P.id)), wkey = worksKey(works || []);
+  const P = placeById(placeId) || HIDDEN_PLACES.find(q => q.id === placeId) || NORTH_PLACES.find(q => q.id === placeId) || placeById('town'), kind = P.kind,      /* (a place kept back until reached, iq-m5-187: laid out the same for the tools and the realm map) */ BIG = metroOf(P), N = PLACE_SIZE[P.id] || SIZE[kind] || 60, r = rng(hashSeed('city', P.id)), wkey = worksKey(works || []);
   let W = N, H = N;      // (let: the place may grow a quarter at an edge, growTown below)
   /* the town's prosperity step (iq-m5-341, sim/prosperity.js, src/world/works.js worksOf 'prosper'): more stalls on its
      square, a new quarter of homes grown at an edge for the families its trade draws in */
@@ -326,7 +326,7 @@ export function* buildCitySteps(placeId, works){
   /* the north's buildings at a person's scale (the coordinator's third pass: "no building the size or shape of a
      warehouse unless it IS one"): its halls and shops a size or two smaller than the south's, the herders' tents
      smaller still; a hold's longhouse keeps its length */
-  const northFit = (n, s) => !northTown(P) ? n : Math.max(s === 'longhouse' ? 7 : 6, Math.round(n*(P.moving ? .5 : s === 'longhouse' ? .85 : GATHER.svc.includes(s) ? .52 : .66)));      /* (an inn or hall about nine by seven: a long room with its hearth, never a barn of twenty) */
+  const northFit = (n, s) => !northTown(P) ? n : Math.max(s === 'longhouse' ? 7 : 6, Math.round(n*(P.moving ? .5 : GATHER.svc.includes(s) ? 1 : .66)));      /* (its shops and halls a size smaller; its inns, taverns and halls where people gather at the gathering size, as every place's: the coordinator, 30 Nov) */
   const NT = northTown(P), COUNTRY = NT ? NT.country : region === 'deepweald' || P.style === 'weald' ? 'weald' : region === 'fells' ? 'alpine' : region === 'rimefields' || region === 'hoarfast' ? 'glacier' : region === 'skerry' ? 'snow' : snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : region === 'heartland' ? 'field' : 'wood', TREES = townFlora(COUNTRY);      /* (the new country's own, iq-m5-187) */      // the one nature table (src/world/rules.js), in 3D
   /* a tree of the place's kinds at (x, y) (h picks one): a broad one wants 2x2 off the streets, else a narrow kind */
   const tree = (x, y, where, h, onStreet) => { const L = TREES[where] || TREES.wild, k = L[(h >>> 0) % L.length], [w, hh2] = fpOf(k[0], k[1]);

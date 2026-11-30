@@ -23,6 +23,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     if (WHAT.has('far')) await shot('far', {t: 120, cam: [120, 80], z: .28});
     if (WHAT.has('front')) await shot('front', {t: 160, cam: [82, 62], z: 1, follow: 'co:9'});
     if (WHAT.has('ash')) await shot('ash', {ash: 1, z: 1, follow: 'ash'});
+    if (WHAT.has('wave')){ await p.evaluate(() => { const q = window.__iq; q.testWar(7919, {t: 60, z: .7}); const W = q.war.W, H = W.host.filter(h => h.state === 'come').sort((a, b) => b.y - a.y)[0] || W.F.lines[0].posts[2]; q.war.cam = [H.x, H.y]; q.war.follow = null; }); await wait(6000); await grab('wave'); console.log('wave'); }      // the host pressing on the outer works (by depth: never drawn inside the palisade)
     if (WHAT.has('unbound')){ await p.evaluate(() => { const q = window.__iq; q.testWar(7919, {ash: 1, z: 1, follow: 'ash'}); const W = q.war.W; for (const P of Object.values(W.ash.parts)){ P.hp = 1; } }); await wait(8000); await grab('unbound'); console.log('unbound', await p.evaluate(() => window.__iq.war.W.ash.state)); }
     if (WHAT.has('broken')){ await p.evaluate(() => { const q = window.__iq; q.testWar(7919, {ash: 1, z: .8, follow: 'ash'}); const A = q.war.W.ash; for (const k of ['wingR', 'tail', 'claws', 'jaw']){ A.parts[k].hp = 0; A.parts[k].broken = true; } }); await wait(6000); await grab('broken'); console.log('broken'); }
     const full = async (name, fn) => { await p.evaluate(fn); await wait(3000); await p.screenshot({path: `${OUT}/war_${name}.png`}); console.log(name); };

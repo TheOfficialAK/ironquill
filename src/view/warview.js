@@ -70,19 +70,31 @@ export class WarView {
         if (a > wv || b > wh || a + (u1 - u0)*z < 0 || b + (v1 - v0)*z < 0) continue;
         const sig = 7 + c0*31 + r0, C = groundChunk(d, c0, r0, CH, u0, v0, u1 - u0, v1 - v0, sig, dl);
         if (C && C.width) g.drawImage(C, Math.round(a), Math.round(b), (u1 - u0)*z, (v1 - v0)*z); } }
+    // a fog's veil on the ground only: what stands rises out of it (a veil over all made Ashgrave look see-through, the coordinator 30 Nov)
+    { const K = sky || {}; if ((K.fog || 0) > .05){ g.fillStyle = `rgba(190,196,206,${Math.min(.35, K.fog*.4)})`; g.fillRect(0, 0, wv, wh); } }
+    // his own fire's light on the ground round him, under what stands (laid over him it washed him pale)
+    { const A = W.ash; if (A.state !== 'away' && A.state !== 'slain'){ const [x, y] = S(A.x, A.y), unb = A.state === 'unbound' || A.state === 'unbinding', f = .85 + .15*Math.sin(now*7), r = (unb ? 220 : 130)*z, G = g.createRadialGradient(x, y, 0, x, y, r);
+      G.addColorStop(0, `rgba(${unb ? '255,140,50' : '255,110,40'},${(unb ? .34 : .16)*f})`); G.addColorStop(1, 'rgba(255,120,40,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = G; g.fillRect(x - r, y - r, r*2, r*2); g.restore(); } }
     // the lava lines the Unbound cracks open, the fire on the field
     const A = W.ash; for (const L of A.lava || []){ const [ax, ay] = S(L.x0, L.y), [bx, by] = S(L.x1, L.y); g.strokeStyle = `rgba(255,${120 + 60*Math.sin(now*6)|0},40,${Math.min(1, L.t/4)})`; g.lineWidth = Math.max(2, 4*z); g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
     // everything that stands, by depth: props, figures, heroes, the captains, Ashgrave's shadow under all
     const items = [], far = z < WV.lod[0];
-    for (const p of F.props){ const [sx, sy] = S(p.x, p.y); if (sx < -80 || sy < -120 || sx > wv + 80 || sy > wh + 60) continue; items.push([p.x + p.y, 0, p, sx, sy]); }
     const live = W.cos.filter(C => C.post != null && C.state !== 'broken').concat(W.host.filter(H => H.state !== 'gone'));
     const total = live.reduce((s, C) => s + Math.ceil(C.pool/Math.max(1, C.hpF)), 0), quota = Math.min(1, WV.figs/Math.max(1, total));
-    if (far) for (const C of live){ const [sx, sy] = S(C.x, C.y); if (sx > -60 && sy > -60 && sx < wv + 60 && sy < wh + 60) items.push([C.x + C.y, 1, {C, block: true}, sx, sy]); }      // far out: each company one block of tiny figures under its banner
-    else for (const C of live){ const n = Math.ceil(C.pool/Math.max(1, C.hpF)), m = Math.max(n ? 1 : 0, Math.round(n*quota)), cols = Math.ceil(Math.sqrt(m*2)), gap = C.big ? 3 : 1.1;
-      for (let i = 0; i < m; i++){ const fx = C.x + (i % cols - cols/2)*gap + ((i*7919) % 5 - 2)*.08, fy = C.y + Math.floor(i/cols)*gap*.8 - (C.side ? 0 : 0);
-        const [sx, sy] = S(fx, fy); if (sx < -40 || sy < -60 || sx > wv + 40 || sy > wh + 40) continue; items.push([fx + fy, 1, {C, i}, sx, sy]); } }
-    for (const h of W.heroes){ if (h.down && h.y > F.wall + 4) continue; const [sx, sy] = S(h.x, h.y); items.push([h.x + h.y, 2, h, sx, sy]); }
-    for (const c of W.caps) if (c.alive){ const [sx, sy] = S(c.x, c.y); items.push([c.x + c.y, 3, c, sx, sy]); }
+    // the works standing on the field (a palisade piece every 12 cells, a chained wagon every 18): the host presses against
+    // their outer side unless the post behind is burned or broken, and anything near one is drawn by which side of it it stands
+    const works = F.props.filter(p => p.k === 'palisade' ? Math.round(p.x - .5) % 12 === 0 : p.k === 'wagon' && Math.round(p.x - .5) % 18 === 3).map(p => ({x: p.x, y: p.y, half: p.k === 'palisade' ? 6 : 9}));
+    const workAt = (x, y) => works.find(w => Math.abs(x - w.x) < w.half && Math.abs(y - w.y) < 5);
+    const posts = F.lines.flatMap(L => L.posts), broken = (x, y) => { let b = null, bd = 1e9; for (const P of posts){ const d = Math.abs(P.x - x) + Math.abs(P.y - y)*.5; if (d < bd){ bd = d; b = P; } } return b && (W.works[b.id] == null ? 1 : W.works[b.id]) < .3; };
+    const key = (x, y, self) => { const w = self ? null : workAt(x, y); return w ? w.x + w.y + (y < w.y ? -1 : 1) + (x + y)*1e-4 : x + y; };      /* (a long piece sorts by its line, not its middle) */
+    for (const p of F.props){ const [sx, sy] = S(p.x, p.y); if (sx < -80 || sy < -120 || sx > wv + 80 || sy > wh + 60) continue; items.push([key(p.x, p.y, p.k === 'palisade' || p.k === 'wagon'), 0, p, sx, sy]); }
+    if (far) for (const C of live){ const [sx, sy] = S(C.x, C.y); if (sx > -60 && sy > -60 && sx < wv + 60 && sy < wh + 60) items.push([C.x + C.y, 1, {C, block: true}, sx, sy]); }
+    else for (const C of live){ const n = Math.ceil(C.pool/Math.max(1, C.hpF)), m = Math.max(n ? 1 : 0, Math.round(n*quota)), cols = Math.ceil(Math.sqrt(m*2)), gap = C.big ? 3 : 1.1, host = C.side === 1;
+      for (let i = 0; i < m; i++){ const fx = C.x + (i % cols - cols/2)*gap + ((i*7919) % 5 - 2)*.08, row = Math.floor(i/cols)*gap*.8; let fy = host ? C.y - row : C.y + row;      /* (a block's ranks stack behind its front: the host's to the north, ours to the south) */
+        if (host){ const w = workAt(fx, fy); if (w && fy > w.y - 1.2 && C.y < w.y + 2 && !broken(fx, w.y)) fy -= C.y - (w.y - 1.2) + .1; }
+        const [sx, sy] = S(fx, fy); if (sx < -40 || sy < -60 || sx > wv + 40 || sy > wh + 40) continue; items.push([key(fx, fy), 1, {C, i}, sx, sy]); } }
+    for (const h of W.heroes){ if (h.down && h.y > F.wall + 4) continue; const [sx, sy] = S(h.x, h.y); items.push([key(h.x, h.y), 2, h, sx, sy]); }
+    for (const c of W.caps) if (c.alive){ const [sx, sy] = S(c.x, c.y); items.push([key(c.x, c.y), 3, c, sx, sy]); }
     items.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     for (const [, k, o, sx, sy] of items){
       if (k === 0) this.prop(g, o, sx, sy, z, now, W);
@@ -94,6 +106,9 @@ export class WarView {
       if (e.k === 'stone' || e.k === 'bolt'){ g.strokeStyle = e.k === 'stone' ? 'rgba(90,80,70,.8)' : 'rgba(220,210,190,.9)'; g.lineWidth = Math.max(1, 2*z); g.beginPath(); g.moveTo(ax, ay - 10*z); g.quadraticCurveTo((ax + bx)/2, Math.min(ay, by) - 60*z, bx, by); g.stroke(); }
       else if (e.k === 'shot'){ g.fillStyle = 'rgba(255,150,60,.85)'; g.fillRect(bx - 1, by - 8*z, 2, 2); } }
     drawAshgrave(g, A, S, z, now, W);
+    // heroes hidden behind him: a soft silhouette in their colours, so the player still sees where they are
+    if (A.state !== 'away' && !(A.state === 'slain' && !(A.slainAt > now - 8))){ const [ax, ay] = S(A.x, A.y), top = ay - (A.z || 0)*8*z - 330*z;
+      g.save(); g.globalAlpha = .45; for (const h of W.heroes){ if (h.down || h.x + h.y >= A.x + A.y) continue; const [sx, sy] = S(h.x, h.y); if (Math.abs(sx - ax) < 250*z && sy > top && sy < ay + 4) this.hero(g, h, sx, sy, z, now, far); } g.restore(); }
     this.light(g, W, S, z, now, wv, wh, sky);
     this.speech(g, W, S, now, wv);
     g.restore();
@@ -124,11 +139,9 @@ export class WarView {
     const glow = (x, y, r, a, col) => { const G = g.createRadialGradient(x, y, 0, x, y, r); G.addColorStop(0, `rgba(${col},${a})`); G.addColorStop(1, `rgba(${col},0)`); g.fillStyle = G; g.fillRect(x - r, y - r, r*2, r*2); };
     g.save(); g.globalCompositeOperation = 'lighter';
     if (A.state !== 'away' && A.state !== 'slain'){ const [x, y] = S(A.x, A.y), unb = A.state === 'unbound' || A.state === 'unbinding', f = .85 + .15*Math.sin(now*7);
-      glow(x, y - (A.z || 0)*8*z - 30*z, (unb ? 220 : 130)*z, (unb ? .34 : .16)*f, unb ? '255,140,50' : '255,110,40');
       if (A.move === 'breath' || A.move === 'burn' || A.move === 'storm' || A.move === 'pillar'){ const t = A.mind && A.mind.breath || A; const [bx, by] = S(t.x, t.y); glow(bx, by, 150*z, .32*f, '255,150,60'); } }
     for (const L of A.lava || []) for (let k = 0; k <= 4; k++){ const [lx, ly] = S(L.x0 + (L.x1 - L.x0)*k/4, L.y); glow(lx, ly, 60*z, .18*Math.min(1, L.t/4), '255,110,30'); }
     g.restore();
-    if ((K.fog || 0) > .05){ g.fillStyle = `rgba(190,196,206,${Math.min(.35, K.fog*.4)})`; g.fillRect(0, 0, wv, wh); }
     const rain = K.rain || 0; if (rain > .05){ const snow = /snow|sleet/.test(K.precip || ''), n = Math.round(160*rain), [ox, oy] = S(0, 0);
       g.strokeStyle = snow ? 'rgba(240,244,255,.8)' : 'rgba(180,196,220,.45)'; g.fillStyle = 'rgba(240,244,255,.85)'; g.lineWidth = 1; g.beginPath();
       for (let i = 0; i < n; i++){ const h1 = (i*2654435761) >>> 0, fall = (now*(snow ? 40 : 420) + (h1 % 997)) % 512; const x = ((((h1 >>> 10) % 512) + ox) % 512 + 512) % 512, y = ((fall + oy) % 512 + 512) % 512;
