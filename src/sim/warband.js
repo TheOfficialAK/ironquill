@@ -299,8 +299,9 @@ export function settleWar(g){
   if (won && q){
     out.gold = Math.min(q.gold || 0, Math.round(rivalExposed(q)*(RAID6.take.lo + (RAID6.take.hi - RAID6.take.lo)*k))); q.gold -= out.gold; out.gold = ridersDone(g, B, out.gold, true); if (out.gold) earn(g, out.gold, 'raids');      // (allies who rode take their share by heads, iq-m5-291)
     const n = RAID6.take.items[0] + Math.round((RAID6.take.items[1] - RAID6.take.items[0])*k), lv = Math.max(1, Math.round(avgLv(q)));
-    const got = []; for (let i = 0; i < n; i++) got.push(makeItem(r, lv, 0, capRarity(gradeOfLevel(lv), r.weighted([['unc', 3], ['rar', 3], ['epi', 1.2], ['leg', lv >= 30 ? .3 : 0]]))));
-    { const ar = takeArms(g, q, lv, hashSeed('warArms', B.at || 0, q.id)); if (ar){ ar.uid = 'i' + (g.nextItem = (g.nextItem || 1), g.nextItem++); got.unshift(ar); out.arms = ar.name; } }      /* their own arms, half the time (iq-m5-353, the Armoury Plan's G13) */
+    const got = [], ar = takeArms(g, q, lv, hashSeed('warArms', B.at || 0, q.id));      /* their own arms, half the time (iq-m5-353, the Armoury Plan's G13): one of the n pieces, never one more */
+    if (ar){ ar.uid = 'i' + (g.nextItem = (g.nextItem || 1), g.nextItem++); got.push(ar); out.arms = ar.name; }
+    for (let i = got.length; i < n; i++) got.push(makeItem(r, lv, 0, capRarity(gradeOfLevel(lv), r.weighted([['unc', 3], ['rar', 3], ['epi', 1.2], ['leg', lv >= 30 ? .3 : 0]]))));
     got.sort((a, b) => (b.power || 0) - (a.power || 0)); for (const it of got){ it.from = {how: 'raided', who: q.name, day: dayNo(g)}; addToStash(g, it); }      /* (provenance an object as everywhere else: a bare name broke settle's, iq-m5-330) */ out.items = got.map(it => it.name);
     // a trophy off their walls: a great beast's head they brought down hangs there first (D6A, CG1: the best of them, the
     // highest grade and then the newest), else the head of a beast of a kind they hunt
