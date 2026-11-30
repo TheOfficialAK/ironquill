@@ -507,7 +507,7 @@ COACH_LINES.push(['v_fernhythe', 'v_honeyhallow', 'v_woodwards', 'p_ambermouth']
 /* the Slowwater: from the eastern glaciers of the Fells, north of the Shatter, through the Deepweald to the sea at
    Ambermouth; riverboats between the raft town's moorings and the port (frozen and still in winter: sim/northways.js) */
 RIVERS.push({name: 'the Slowwater', north: true, landings: ['g_dh0', 'g_dh1', 'g_dh2', 'g_dh3', 'p_ambermouth'], head: 1,
-  pts: [[1760, -1000], [1980, -1050], [2300, -1060], [2520, -1020], [2760, -995], [2960, -1000], [3140, -968], [3330, -950], [3500, -938], [3680, -900], [3860, -834], [3990, -826], [4110, -806], [4230, -796]]});      /* (its mouth north of Ambermouth's streets, the port on its south bank) */
+  pts: [[1760, -1000], [1980, -1050], [2300, -1060], [2520, -1020], [2760, -995], [2960, -1000], [3140, -968], [3330, -950], [3500, -938], [3680, -900], [3860, -850], [3990, -880], [4110, -872], [4230, -866]]});      /* (its mouth just north of Ambermouth's walls, past the town as the town has no river, iq-m5-343) */
 /* the north sea lane: Saltmere up the coast to Ambermouth, Whalesend and the island boats to Skerryholm */
 SEA_LANES.push({name: 'the north sea lane', north: true, ports: ['c_saltmere', 'p_ambermouth', 'p_whalesend', 'p_skerryholm'],
   pts: [[3650, 2250], [3820, 2120], [4060, 1500], [4200, 700], [4280, 0], [4290, -500], [4200, -690], [4030, -720], [4220, -760], [4300, -1050], [4240, -1330], [4070, -1380], [4220, -1430], [4330, -1520]]});
@@ -568,7 +568,7 @@ export const NORTH_PLACES = [
   NP({id: 'mattock', name: 'Mattock\'s Rest', kind: 'village', sub: 'hamlet', style: 'redstone', region: 'shatter', node: 'v_mattock', size: 1, pop: 10, services: ['inn', 'shrine'],
     blurb: 'A hamlet among the Mattock Kings\' surface graves, cairns of red stone with iron crowns rusting on them, where pilgrims carry lamps lit under the mountain.'}),
   // the Hoarfast
-  NP({id: 'frostwold', name: 'Frostwold', kind: 'hold', style: 'whalebone', region: 'hoarfast', node: 'c_frostwold', size: 3, pop: 92, districts: ['gate', 'keep', 'market', 'longhouse'],
+  NP({id: 'frostwold', name: 'Frostwold', kind: 'hold', style: 'whalebone', region: 'hoarfast', node: 'c_frostwold', size: 3, pop: 92, districts: ['gate', 'temple', 'market', 'longhouse'],      /* (no castle here: the hold's great fire is its longhouse; 'keep' had nowhere, iq-m5-343) */
     services: ['longhouse', 'market', 'smithy', 'temple', 'arms', 'stables', 'bathhouse', 'armoury', 'board'],
     blurb: 'The last hold of the north, its halls dug into the tundra under turf and ribbed with whalebone, its great fire never out through the Long Night.'}),
   NP({id: 'steinholt', name: 'Steinholt', kind: 'village', style: 'whalebone', region: 'hoarfast', node: 'v_steinholt', size: 1, pop: 13, services: ['inn', 'shrine'],

@@ -424,6 +424,7 @@ export function tripStep(g){
     ensureClasses(g);
     releaseLeavers(g);      // anyone no longer of the Company hands over before it sets out (sim/rejoin.js, iq-m5-093)
     const F = fieldable(g, place), carry = F.hurt && place !== 'hall' ? F.hurt : [];
+    if (g.life && g.life.acts) for (const n of F.hurt || []) delete g.life.acts[n];      /* (the wounded leave the party for the carried here: nothing of the town's is theirs till they mend, as sim/life.js lifeHour keeps it, iq-m5-343) */
     if (!F.names){
       // away and unable to fight: carry the wounded to the nearest temple or the hall when that is quicker than waiting
       const go = place !== 'hall' && F.hurt && F.hurt.length && !shortOnRun(g) ? mendTrip(g, place, F.hurt) : null;      /* (one of its own out on a run and too few left to carry on: it waits where it stays, the wounded mending there, the hero rejoining it there; the user's F1, iq-m5-316) */
