@@ -52,7 +52,7 @@ import { trimRockLayer } from './view/rockart.js';      // the dungeon's rock la
 import { trimPainted, paintedStats } from './view/buildart.js';
 import { trimGround } from './view/ground.js';
 import { cacheStats } from './gfx/lru.js';
-import { soundInit, soundFrame, soundHear, soundTap } from './audio/sound.js';      // sound and music, made in the browser (iq-m5-283)
+import { soundWar, soundInit, soundFrame, soundHear, soundTap } from './audio/sound.js';      // sound and music, made in the browser (iq-m5-283)
 import { text as fontText, textWidth as fontWidth, wrap as fontWrap } from './gfx/font.js';
 import { clockText as hallClock } from './sim/hall.js';
 import { HallMap, daylight } from './view/hallmap.js';
@@ -117,6 +117,7 @@ import { startSummary } from './view/startinfo.js';
 import { fullHeight } from './view/screenfit.js';
 import { WAR, newWar, warStep, sampleForce } from './sim/war.js';      // the Ashfall War (AW2, AW3)
 import { WarView } from './view/warview.js';
+import { warChip } from './view/warhud.js';
 import { warOn, ashfallEnd } from './sim/ashfall.js';      // the Ashfall War in the game (AW5)      // the whole screen, to its foot (iq-m5-113)
 startDone('books');      // the game's code has loaded (src/boot.js painted the start page while it did)
 readServerClock();      // the server's time, read once while the art and fonts load (src/net/servertime.js; restore waits for it, briefly)
@@ -128,11 +129,11 @@ let warWatch = null;      // the Ashfall War being watched: {W, view, cam, z, ac
 function liveWar(){ const war = guild.realm.ashfall.war, W = newWar(war.seed, war.inputs, war.mem, {}); W.replay = (war.cards || []).slice();
   while (W.tick < (war.ticks || 0) && !W.over) warStep(W); return {W, view: new WarView(), cam: [W.F.W/2, W.F.lines[0].posts[1].y], z: .6, acc: 0, live: true}; }
 function warFrame(dt){ const X = warWatch, war = X.live ? guild.realm.ashfall.war : null; X.acc += dt; let n = 0;
-  while (X.acc >= WAR.dt && n++ < 40 && !X.W.over){ warStep(X.W, {hold: !!(X.live || X.hold)}); X.acc -= WAR.dt; } if (n >= 40) X.acc = 0;
+  while (X.acc >= WAR.dt && n++ < 40 && !X.W.over){ warStep(X.W, {hold: !!(X.live || X.hold)}); soundWar(X.W.ev); X.acc -= WAR.dt; } if (n >= 40) X.acc = 0;
   if (war){ war.ticks = X.W.tick; war.cards = (X.W.answers || []).slice(); if (X.W.over){ const r = ashfallEnd(guild, X.W); warWatch = null; hud.note = {text: r && r.won ? 'Ashgrave the Old Flame is slain. The Ashfall War is won.' : 'The Ashfall War is lost. Ashgrave will come again.', t: 0}; saveGuild(); return; } }
   const fo = X.follow === 'ash' ? (X.W.ash.state !== 'away' ? X.W.ash : null) : X.follow && X.follow.startsWith('co:') ? X.W.cos[+X.follow.slice(3)] : null;
   if (fo) X.cam = [X.cam[0] + (fo.x - X.cam[0])*.05, X.cam[1] + (fo.y - X.cam[1])*.05];
-  X.view.draw(wg, X.W, X.cam, X.z, performance.now()/1000, world.width, world.height); }
+  X.view.draw(wg, X.W, X.cam, X.z, performance.now()/1000, world.width, world.height, theSky()); }
 const ui = document.createElement('canvas'), ug = ui.getContext('2d');
 const view = new WorldView(), sceneWV = new WorldView(), hud = new Hud(), hall = new HallMap(), hallView = new WorldView(), realm = new RealmMap(), townView = new WorldView(), campView = new WorldView(), bivView = new WorldView(), bivouac = new CampWatch();      // the Company's own camp, watched (view/campwatch.js, iq-m5-100)
 let campMap = null;                                           // the forward camp's scene (view/campmap.js), built when it is first shown
@@ -918,7 +919,7 @@ function frameBody(now){
   if (!capsAt || now - capsAt > 1000){ capsAt = now; try { globalThis.__IQ_CAPTAINS = new Set(captainsOf(guild)); } catch (e){ globalThis.__IQ_CAPTAINS = null; } }      /* (the squads' captains, marked where they are drawn: view/travelkit.js captainOver, iq-m5-324a) */
   if (!warming) soundFrame({mode: hud.war ? 'war' : mode, war: hud.war ? hud.war.W : null, guild, run, scene: mode === 'scene' ? sv : null, raid: mode === 'hall' ? hud.raidRun : null, town: mode === 'town' ? lastTown : null, hall, hud, place: hud.townPlace || 'town', region: hud.realmPlace, sky: SKY, vt, saver: SV.on && SV.a >= 1});      // the score and the sounds of what is on the screen (audio/sound.js)
   { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.hud = true; }
-  try { hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud); } finally { const FL = globalThis.__IQ_STEADY; if (FL && FL.on){ FL.hud = false; FL.frames.push({t: performance.now(), mode, s: FL.s, u: FL.u}); FL.s = []; FL.u = []; if (FL.frames.length > (FL.max || 4000)) FL.frames.shift(); } }      // (the anti-flicker probe, tools/flicker215.cjs: each frame's words and figures, iq-m5-215)
+  try { hud.draw(ug, run, ui.width, ui.height, safeTop, speed, cloud); if (warWatch && !hud.war && !catchUp) warChip(hud, ug, ui.width, (hud.headerB || safeTop + 40) + 4); } finally { const FL = globalThis.__IQ_STEADY; if (FL && FL.on){ FL.hud = false; FL.frames.push({t: performance.now(), mode, s: FL.s, u: FL.u}); FL.s = []; FL.u = []; if (FL.frames.length > (FL.max || 4000)) FL.frames.shift(); } }      // (the anti-flicker probe, tools/flicker215.cjs: each frame's words and figures, iq-m5-215)
   if (mode === 'run' && run && run.d && !run.result && !hud.modal) for (const t of view.tagHits || []) if (t.it && !(hud.reserve || []).some(q => t.x < q.x + q.w && q.x < t.x + t.w && t.y < q.y + q.h && q.y < t.y + t.h)) hud.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => hud.tip({item: t.it, where: 'floor'})});      // a tap on a piece lying on the floor: its card, the fight going on (iq-m5-158)
   if (!warming && !grew) townWarm(mode, dt, now);      // the town likely opened next, built in the background on the realm map and in the hall (iq-m5-135)
   if (warming) return;      // (the start page's last step: the game's first frame laid out unseen, so CONTINUE opens at once)

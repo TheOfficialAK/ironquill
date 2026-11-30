@@ -59,8 +59,8 @@ const figOf = k => FIGC[k] || (FIGC[k] = (FIG[k] || FIG.cultist)());
 export class WarView {
   constructor(){ this.ents = new Map(); this.last = 0; }
   /* draw the war W on g (its canvas wv x wh), the camera at cell cam = [x, y], zoom z */
-  draw(g, W, cam, z, now, wv, wh){
-    const F = W.F, d = groundMap(F), [cu, cvv] = iso(cam[0], cam[1]), S = (x, y) => { const [u, v] = iso(x, y); return [(u - cu)*z + wv/2, (v - cvv)*z + wh/2]; };
+  draw(g, W, cam, z, now, wv, wh, sky){
+    this.wallY = W.F.wall + 4; const F = W.F, d = groundMap(F), [cu, cvv] = iso(cam[0], cam[1]), S = (x, y) => { const [u, v] = iso(x, y); return [(u - cu)*z + wv/2, (v - cvv)*z + wh/2]; };
     g.save(); g.fillStyle = '#1b1a16'; g.fillRect(0, 0, wv, wh);
     // the ground: the overview far out, the painted chunks nearer (an unpainted chunk shows the overview under it)
     const O = overview(F); if (O){ const [x0, y0] = S(0, 0); g.save(); g.imageSmoothingEnabled = true; g.setTransform(TW*z, TH*z, -TW*z, TH*z, x0, y0 + TH*z); g.drawImage(O, 0, 0); g.restore(); g.imageSmoothingEnabled = false; }
@@ -92,6 +92,7 @@ export class WarView {
       if (e.k === 'stone' || e.k === 'bolt'){ g.strokeStyle = e.k === 'stone' ? 'rgba(90,80,70,.8)' : 'rgba(220,210,190,.9)'; g.lineWidth = Math.max(1, 2*z); g.beginPath(); g.moveTo(ax, ay - 10*z); g.quadraticCurveTo((ax + bx)/2, Math.min(ay, by) - 60*z, bx, by); g.stroke(); }
       else if (e.k === 'shot'){ g.fillStyle = 'rgba(255,150,60,.85)'; g.fillRect(bx - 1, by - 8*z, 2, 2); } }
     drawAshgrave(g, A, S, z, now, W);
+    this.light(g, W, S, z, now, wv, wh, sky);
     this.speech(g, W, S, now, wv);
     g.restore();
   }
@@ -112,6 +113,26 @@ export class WarView {
       if (p.k === 'trebuchet'){ const a = -1.2 + sw*1.6; g.moveTo(sx, sy - 6*z); g.lineTo(sx, sy - 26*z); g.moveTo(sx - 18*Math.cos(a)*z, sy - 26*z + 18*Math.sin(a)*z); g.lineTo(sx + 10*Math.cos(a)*z, sy - 26*z - 10*Math.sin(a)*z); }
       else { g.moveTo(sx - 9*z, sy - 10*z); g.lineTo(sx + 9*z, sy - 10*z); g.moveTo(sx, sy - 6*z); g.lineTo(sx + 4*z, sy - 16*z); }
       g.stroke(); }
+  }
+  /* the light and the sky: the day's dimming, his fire lighting what is near it (the breath down its line, the burning pass,
+     the Ember Heart, the lava lines), a fog's veil, and rain or snow falling in the world (anchored to the ground, so a pan
+     never slides it) */
+  light(g, W, S, z, now, wv, wh, sky){
+    const K = sky || {}, A = W.ash, dim = Math.min(.55, (K.dim || 0)*.6 + (K.cloud || 0)*.12);
+    if (dim > .02){ g.fillStyle = `rgba(14,16,30,${dim})`; g.fillRect(0, 0, wv, wh); }
+    const glow = (x, y, r, a, col) => { const G = g.createRadialGradient(x, y, 0, x, y, r); G.addColorStop(0, `rgba(${col},${a})`); G.addColorStop(1, `rgba(${col},0)`); g.fillStyle = G; g.fillRect(x - r, y - r, r*2, r*2); };
+    g.save(); g.globalCompositeOperation = 'lighter';
+    if (A.state !== 'away' && A.state !== 'slain'){ const [x, y] = S(A.x, A.y), unb = A.state === 'unbound' || A.state === 'unbinding', f = .85 + .15*Math.sin(now*7);
+      glow(x, y - (A.z || 0)*8*z - 30*z, (unb ? 220 : 130)*z, (unb ? .34 : .16)*f, unb ? '255,140,50' : '255,110,40');
+      if (A.move === 'breath' || A.move === 'burn' || A.move === 'storm' || A.move === 'pillar'){ const t = A.mind && A.mind.breath || A; const [bx, by] = S(t.x, t.y); glow(bx, by, 150*z, .32*f, '255,150,60'); } }
+    for (const L of A.lava || []) for (let k = 0; k <= 4; k++){ const [lx, ly] = S(L.x0 + (L.x1 - L.x0)*k/4, L.y); glow(lx, ly, 60*z, .18*Math.min(1, L.t/4), '255,110,30'); }
+    g.restore();
+    if ((K.fog || 0) > .05){ g.fillStyle = `rgba(190,196,206,${Math.min(.35, K.fog*.4)})`; g.fillRect(0, 0, wv, wh); }
+    const rain = K.rain || 0; if (rain > .05){ const snow = /snow|sleet/.test(K.precip || ''), n = Math.round(160*rain), [ox, oy] = S(0, 0);
+      g.strokeStyle = snow ? 'rgba(240,244,255,.8)' : 'rgba(180,196,220,.45)'; g.fillStyle = 'rgba(240,244,255,.85)'; g.lineWidth = 1; g.beginPath();
+      for (let i = 0; i < n; i++){ const h1 = (i*2654435761) >>> 0, fall = (now*(snow ? 40 : 420) + (h1 % 997)) % 512; const x = ((((h1 >>> 10) % 512) + ox) % 512 + 512) % 512, y = ((fall + oy) % 512 + 512) % 512;
+        for (let tx = x; tx < wv; tx += 512) for (let ty = y; ty < wh; ty += 512){ if (snow) g.fillRect(tx, ty, 1, 1); else { g.moveTo(tx, ty); g.lineTo(tx - 2, ty + 7); } } }
+      if (!snow) g.stroke(); }
   }
   /* the heroes' calls: the newest entry of the war's log a hero would speak to, one bubble at a time, about three seconds */
   speech(g, W, S, now, wv){
@@ -138,6 +159,9 @@ export class WarView {
     e.px = sx; e.py = sy; e.downed = h.down; g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(sx, sy, 6*z, 2.4*z, 0, 0, 6.3); g.fill();
     g.save(); g.translate(sx, sy); g.scale(z, z); const ok = rigDraw(g, e, L, 0, 0, dx < 0 ? -1 : 1, 1, now, {moving: Math.abs(dx) + Math.abs(dy) > .3*z, dx: dx/z, dy: dy/z, wx: sx/z, wy: sy/z}); g.restore();
     if (!ok){ const st = figureStill(L); if (st) g.drawImage(st, sx - 13*z, sy - 34*z, 26*z, 40*z); }
+    if (h.down && h.y < this.wallY){ const st = figureStill(figOf('militia')), bob = Math.abs(Math.sin(now*6 + h.id))*1.2;      // carried back on a litter between two of the realm's militia
+      if (st){ g.drawImage(st, sx - 22*z, sy - (34 + bob)*z, 26*z, 40*z); g.drawImage(st, sx + 2*z, sy - (34 + bob)*z, 26*z, 40*z); }
+      g.fillStyle = '#5a4128'; g.fillRect(sx - 14*z, sy - 14*z, 28*z, 3*z); }
     if (!h.down){ g.fillStyle = '#300'; g.fillRect(sx - 7*z, sy - 40*z, 14*z, 2*z); g.fillStyle = '#5c5'; g.fillRect(sx - 7*z, sy - 40*z, 14*z*h.hp/h.max, 2*z); }
   }
   captain(g, c, sx, sy, z, now, far){
@@ -194,5 +218,5 @@ function drawAshgrave(g, A, S, z, now, W){
   g.restore();
 }
 /* his parts' bars for the war's card (view/hud: AW4): [name, share, broken] */
-export function partBars(A){ return A.state === 'unbound' ? [['the Ember Heart', A.heart/A.heartMax, false]] : PARTS.map(P => [P.name, A.parts[P.k].hp/A.parts[P.k].max, A.parts[P.k].broken]); }
+export function partBars(A){ return A.state === 'unbound' || A.state === 'unbinding' ? [['the Ember Heart', A.heart/A.heartMax, false]] : PARTS.map(P => [P.name, A.parts[P.k].hp/A.parts[P.k].max, A.parts[P.k].broken]); }
 export { coShare };

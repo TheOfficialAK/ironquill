@@ -101,6 +101,11 @@ export function soundSettings(g){ const s = settingsOf(g), W = A.want, v = volOf
 
 /* the cues of one step (the run as the view sees it); played on the next frame, at most a few at once */
 export function soundHear(run){ if (!A.want.fx || !A.ctx || A.ctx.state !== 'running') return; const c0 = clock(); guard(() => { if (S.cues.length < 24){ const n = S.cues.length; cuesOf(run, S.cues); for (let i = n; i < S.cues.length; i++) S.cues[i].r = run; } }); A.cost = (A.cost || 0) + clock() - c0; }
+/* the Ashfall War's sounds, from the blows the war's view draws this tick (sim/war.js W.ev): steel on steel, the engines'
+   stones and bolts, arrows, and Ashgrave's fire, sweeps and roar; spaced by play's own gaps, so a mass battle never floods */
+const WAR_FX = {clash: ['blow', {style: 'slash', hit: true}, .45], shot: ['arrow', {}, .35], stone: ['thud', {}, .7], bolt: ['bow', {}, .55], sweep: ['thud', {}, 1], tail: ['thud', {}, 1], grab: ['thud', {}, .8],
+  gale: ['spell', {el: 'wind'}, .8], roar: ['thunder', {}, .9], breath: ['spell', {el: 'fire'}, 1], lava: ['spell', {el: 'fire'}, .9], storm: ['spell', {el: 'fire'}, .9], pillar: ['spell', {el: 'fire'}, 1], call: ['thunder', {}, .6]};
+export function soundWar(evs){ if (!A.want.fx || !A.ctx || A.ctx.state !== 'running') return; for (const e of evs || []){ const F = WAR_FX[e.k]; if (F) play(F[0], F[1], null, F[2]); } }
 export function soundTap(){ S.tapAt = typeof performance !== 'undefined' ? performance.now() : 0; play('tap', {}, null, .8); }
 function play(k, o, at, v){ if (!live() || !A.want.fx || A.duck < 1) return false; const t = A.ctx.currentTime, gk = k + (o && (o.style || o.el || o.ground) || ''), gap = k === 'step' ? .09 : k === 'blow' ? .07 : k === 'tap' ? .04 : .12;
   if (S.gap[gk] && t - S.gap[gk] < gap) return false; S.gap[gk] = t; return guard(() => sound(A.g, k, t + .01, v == null ? 1 : v, o, at), false); }

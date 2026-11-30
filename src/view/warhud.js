@@ -82,3 +82,9 @@ export function marchCard(h, g, W, H, y){
   btn(h, g, x + 10, by, w - 20, 'MARCH ON HIGHMOOR (THE STEWARD\'S CALL)', true, () => { answerAsh(G, true, 'you'); h.note = {text: 'The Company marches on Highmoor.', t: 0}; }, 'ashfall'); by += ROW;
   btn(h, g, x + 10, by, w - 20, 'NOT YET', false, () => { answerAsh(G, false, 'you'); h.note = {text: 'The host keeps gathering. The Steward marches tomorrow if you do not.', t: 0}; }, 'ashfall');
   return y + 8 + ch; }
+
+/* the way back to the war while you look elsewhere (it waits meanwhile): a chip under the strip, AT THE WALLS OF HIGHMOOR */
+export function warChip(h, g, W, y){
+  const t = 'THE ASHFALL WAR WAITS: BACK TO THE FIELD', w = Math.min(W - 16, t.length*5 + 24), x = Math.round((W - w)/2);
+  nine(g, 'plate', x, y, w, BTN, 4); g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, w - 1, BTN - 1); T(g, t, x + w/2, y + (BTN - 6)/2, GOLD, 'center');
+  h.hits.unshift({x, y: y - 3, w, h: ROW, tip: 'ashfall', fn: () => { h.warShown = true; h.modal = null; }}); }
