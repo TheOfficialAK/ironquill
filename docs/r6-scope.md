@@ -35,3 +35,19 @@ Page 2's room: about 2,600 new or redrawn sprites at mostly 20 to 40 px fit well
 ## Not in R6
 
 U1 (dropped), U2 (glows and light pools; not in this brief), U9 (long furniture; its own release).
+
+## What was built (30 Nov to 1 Dec)
+
+| U | Built | Script | Sprites (page 2) |
+|---|---|---|---|
+| U3 | The 27 southern weapon bases by calling, rarity and band from south_15, with icons and floor sprites, on today's hand point. The off-hand bases were reviewed and judged met (work-345-armour's batch 3, offbacks23). | `tools/art/r6weapons.py` | 1,188 |
+| U4 and U5 | The path capes and the raiders' cloak: folds, collar, hem and each path's device, front and back, silhouettes kept. Legendary and ancestral trims were already lit. | `tools/art/r6capes.py` | 32 |
+| U6 | The chunky berserker: `isBrute` (Brynja always, 519 of 1,000 names); the rig's own family (`BRUTE`, `FAMILY.brute`, `PROP.cuts.brute`, `widen`), so every piece he wears is cut broad below the neck with the face kept; oversized axes and swords (`_bru`). | `src/view/herolook.js`, `rigdata.js`, `rig.js`, `gearart.js`; `tools/art/r6weapons.py` | 162 |
+| U7 | The south's townsfolk, household and nurses, fronts and backs: folds, belt, buckle and pouch, neckline, each trade's own pieces from south_16 to 18. | `tools/art/r6people.py` | 122 |
+| U8 | The south's 18 families' bodies, heads and weapons, the beasts and crawlers not redrawn since, and 19 older great forms: rim light and shade, each family's surface, eye-fire. Head backs were left as they were. | `tools/art/r6monsters.py` | 167 |
+
+Lay-in: `python3 tools/art/r6lay.py <repo> <dir>` (each script writes PNGs and `anchors.json`). Checks added or fixed:
+- `tools/police/brute346.mjs` and its canary.
+- The true-backs and monster-backs checks now read each sprite from its own page.
+- The proportions check covers the brute.
+- `herosheet82.py` reads page 2.
