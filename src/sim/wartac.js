@@ -123,12 +123,12 @@ export function stewardCard(W, k){
     // the Steward's proposal: troops of the realm across the outer line's front, the strongest at the centres, bowmen at
     // the engines, the Company in the outer reserve to go in at Ashgrave, squads and allies where they fill a gap
     const order = [1, 2, 0, 3, 4, 5].flatMap(i => [0, 1, 2].map(li => li*6 + i)).sort((a, b) => Math.floor(a/6) - Math.floor(b/6));
-    const cos = W.cos.slice().sort((a, b) => (b.ours && b.heroes.some(i => W.heroes[i].company) ? 1 : 0) - (a.ours && a.heroes.some(i => W.heroes[i].company) ? 1 : 0) || coStrength(W, b) - coStrength(W, a) || a.id - b.id);
+    const rank = C => C.heroes.some(i => W.heroes[i].company) ? 2 : C.kind === 'bowmen' ? 1 : 0, cos = W.cos.slice().sort((a, b) => rank(b) - rank(a) || coStrength(W, b) - coStrength(W, a) || a.id - b.id);
     const free = order.slice(), places = [];
     for (const C of cos){ const isCo = C.heroes.some(i => W.heroes[i].company);
       let want = isCo ? 5 : C.kind === 'bowmen' ? free.find(id => P[id].k === 'engines') : free.find(id => P[id].k !== 'reserve' && P[id].k !== 'engines');
-      if (want == null || !free.includes(want)) want = free[0]; if (want == null) want = order[places.length % order.length];
-      free.splice(free.indexOf(want), 1); places.push({co: C.id, post: want}); }
+      if (want == null || !free.includes(want)) want = free[0]; if (want == null) want = [1, 2, 0, 3][places.length % 4];      // more companies than posts: a second company at the outer line's front
+      if (free.includes(want)) free.splice(free.indexOf(want), 1); places.push({co: C.id, post: want}); }
     W.ask = {k, wait: 0, steward: {places}};
   } else if (k === 'lull'){
     const acts = []; for (const C of manned(W)){ const p = P[C.post]; if (p.k === 'reserve' || p.k === 'engines') continue; const sh = coShare(W, C);

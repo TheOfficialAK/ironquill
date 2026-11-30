@@ -1,18 +1,7 @@
 // The Ashfall War played headless (AW2, AW3): node tools/war.mjs [seeds] [level] [losses] [v]
 // Prints each war's end, its time, the waves reached, the parts broken in order, routs, falls, heroes down; v=1 the log.
-import { playWar, warMemory, WAVES } from '../src/sim/war.js';
-
-export function sampleForce(level = 88, o = {}){
-  const L = level, cls = ['paladin', 'ranger', 'mage', 'berserker', 'cleric', 'knight'];
-  const groups = [{name: 'the Company', kind: 'party', ours: true, guild: 'Godhand', level: L, heroes: ['Brann', 'Wren', 'Odrin', 'Brynja', 'Ysolde', 'Corwin'].slice(0, o.six ? 6 : 4).map((n, i) => ({name: n, cls: cls[i], level: L, ours: true, company: true}))}];
-  const sq = o.squads == null ? 6 : o.squads, sc = [['knight', 'ranger', 'mage', 'cleric'], ['paladin', 'rogue', 'warlock', 'bard'], ['berserker', 'ranger', 'mage', 'cleric']];
-  for (let s = 0; s < sq; s++) groups.push({name: 'Squad ' + (s + 1), kind: 'party', ours: true, guild: 'Godhand', level: L - 8, heroes: sc[s % 3].map((c, i) => ({name: `S${s}${i}`, cls: c, level: L - 8, ours: true}))});
-  for (let a = 0; a < (o.allies == null ? 2 : o.allies); a++) groups.push({name: 'Ally ' + (a + 1), kind: 'party', guild: 'Ally' + a, level: L - 5, heroes: sc[a % 3].map((c, i) => ({name: `A${a}${i}`, cls: c, level: L - 5}))});
-  for (let k = 0; k < (o.knights == null ? 4 : o.knights); k++) groups.push({name: 'Knights of house ' + k, kind: 'knights', level: L - 10});
-  for (let m = 0; m < (o.militia == null ? 6 : o.militia); m++) groups.push({name: 'Militia ' + m, kind: 'militia', level: L - 20});
-  for (let b = 0; b < (o.bowmen == null ? 3 : o.bowmen); b++) groups.push({name: 'Bowmen ' + b, kind: 'bowmen', level: L - 20});
-  return {level: L, groups};
-}
+import { playWar, warMemory, WAVES, sampleForce } from '../src/sim/war.js';
+export { sampleForce };
 
 if (import.meta.url === `file://${process.argv[1]}`){
   const [n = 6, lv = 88, losses = 0, v = 0] = process.argv.slice(2).map(Number);

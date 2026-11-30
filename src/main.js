@@ -114,12 +114,19 @@ import { beastSceneNow } from './sim/beasts.js';      // a great beast's hunt or
 import { checkUpdate } from './view/update.js';      // the version as a button (iq-m5-241)
 import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, drawStart, startReady, startContinue, startFadeIn, uiScaleOf, holdDown, holdUp } from './view/startpage.js';      // the start page (iq-m5-088)
 import { startSummary } from './view/startinfo.js';
-import { fullHeight } from './view/screenfit.js';      // the whole screen, to its foot (iq-m5-113)
+import { fullHeight } from './view/screenfit.js';
+import { WAR, newWar, warStep, sampleForce } from './sim/war.js';      // the Ashfall War (AW2, AW3)
+import { WarView } from './view/warview.js';      // the whole screen, to its foot (iq-m5-113)
 startDone('books');      // the game's code has loaded (src/boot.js painted the start page while it did)
 readServerClock();      // the server's time, read once while the art and fonts load (src/net/servertime.js; restore waits for it, briefly)
 
 const canvas = document.getElementById('screen'), ctx = canvas.getContext('2d');
 const world = document.createElement('canvas'), wg = world.getContext('2d');
+let warWatch = null;      // the Ashfall War being watched: {W, view, cam, z, acc} (AW2 to AW4)
+function warFrame(dt){ const X = warWatch; X.acc += dt; let n = 0; while (X.acc >= WAR.dt && n++ < 40){ warStep(X.W); X.acc -= WAR.dt; } if (n >= 40) X.acc = 0;
+  const fo = X.follow === 'ash' ? (X.W.ash.state !== 'away' ? X.W.ash : null) : X.follow && X.follow.startsWith('co:') ? X.W.cos[+X.follow.slice(3)] : null;
+  if (fo) X.cam = [X.cam[0] + (fo.x - X.cam[0])*.05, X.cam[1] + (fo.y - X.cam[1])*.05];
+  X.view.draw(wg, X.W, X.cam, X.z, performance.now()/1000, world.width, world.height); }
 const ui = document.createElement('canvas'), ug = ui.getContext('2d');
 const view = new WorldView(), sceneWV = new WorldView(), hud = new Hud(), hall = new HallMap(), hallView = new WorldView(), realm = new RealmMap(), townView = new WorldView(), campView = new WorldView(), bivView = new WorldView(), bivouac = new CampWatch();      // the Company's own camp, watched (view/campwatch.js, iq-m5-100)
 let campMap = null;                                           // the forward camp's scene (view/campmap.js), built when it is first shown
@@ -833,7 +840,8 @@ function frameBody(now){
     SEASON.month = m; SEASON.region = reg; SEASON.now = mode === 'run' || mode === 'realm' || sv && sv.d && sv.d.map === 'bivouac' ? null : viewSeason(m, reg); }
   const s = sceneScale(mode, dt), k = s / dev.us; fitWorld(s); dev.s = s;
   if (mode !== 'hall' && raidAgain){ raidAgain = null; raidRun = null; hud.raidAgain = null; }      // a replay ends when the hall is left (iq-m5-136)
-  if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
+  if (warWatch){ warFrame(vdt*speed); hud.tagHits = []; }      // the Ashfall War watched (AW2 to AW4, sim/war.js, view/warview.js)
+  else if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
     hall.seenT = performance.now(); hall.zoom = zoomC.hall; hall.vw = world.width; hall.vh = world.height; hall.sync(guild, new Set(outNames())); hall.vnow = vt*1000; hall.tick(guild, vdt); hallView.tick(vdt);      // (hall.zoom: zoomed out past WHOLE_Z the buildings stand whole, view/hallmap.js)
     const rv = raidView(vdt); hud.raidRun = rv; hud.hallBelow = rv ? rv.cam[0] >= rv.d.raid.zoneX : hall.below;
     hall.peekId = hud.modal && hud.modal.k === 'room' ? hud.modal.id : null;      // a room's sheet open: its building stands open
@@ -1214,6 +1222,9 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
       run = null; guild.realm.trip.phase = 'epic'; delete guild.realm.trip.epicDeep; O.si = i - 1; O.queue = []; O.cur = null; return i; },
     get epic(){ return (guild.realm.epics || {}).on || null; },
     testBeyond: e => { let sc = null; try { sc = beyondScene(e); } catch (err) { return String(err); } if (!sc) return false; forcedScene = {e: {scene: {o: sc.o, time: sc.time}}, start: guild.clock, place: null, beyond: true}; sceneSeen = null; hud.sceneBack = {k: 'realm'}; hud.modal = null; hud.watchScene = true; return true; },      // (a happening beyond the dungeon watched from its note, for the tools, iq-m5-334f)
+    testWar: (seed, o = {}) => { const W = newWar(seed || 7919, sampleForce(o.level || 88), o.mem || {}, o.land || {}); for (let i = 0; (i < (o.t || 0)/WAR.dt || o.ash && W.ash.state !== 'land' && i < 2e4) && !W.over; i++) warStep(W);
+      warWatch = {W, view: new WarView(), cam: o.cam || [W.F.W/2, 70], z: o.z || 1, acc: 0, follow: o.follow || null}; return true; },
+    get war(){ return warWatch; }, endWar: () => { warWatch = null; },
     testScene: async (id, luck, branch, card, land, ride) => { const {SCENES} = await import('./sim/scene.js'), S = SCENES[id]; if (!S) return null;
       const names = trip() && trip().party && trip().party.length ? trip().party : Object.keys(guild.heroes).slice(0, 4);
       const party = names.map(n => { const h = guild.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(h.gear || {})), traits: h.traits || [], loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), mood: h.mood}; });

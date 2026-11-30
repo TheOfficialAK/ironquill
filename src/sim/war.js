@@ -49,7 +49,7 @@ export const PARTS = [
   {k: 'claws', name: 'the foreclaws', hp: .22, moves: ['sweep', 'grab']},
   {k: 'tail', name: 'the tail', hp: .18, moves: ['tail']},
   {k: 'jaw', name: 'the jaw and fire-throat', hp: .22, moves: ['breath', 'roar']}];
-export const ASH = {hp: 120000, dps: 1, burnDps: 15, sweep: 560, grab: 1400, tail: 480, breath: 26, roarK: .1, gale: 220,
+export const ASH = {hp: 130000, dps: 1, burnDps: 15, sweep: 560, grab: 1400, tail: 480, breath: 26, roarK: .1, gale: 220,
   landMin: 40, landMax: 70, skyT: 16, heartK: 1, unbound: {lava: 22, storm: 28, splash: .02, pillar: 2400, call: .35, fast: 1.35},
   every: {sweep: 9, grab: 17, tail: 11, breath: 14, roar: 24, gale: 13, lava: 18, storm: 16, pillar: 22, call: 40}, mem: {per: .025, cap: 1.15}};
 
@@ -69,7 +69,7 @@ function defenders(W, inputs){
   let hid = 0, cid = 0;
   for (const gr of inputs.groups || []){
     const T = TROOPS[gr.kind] || TROOPS.party, n = gr.n != null ? gr.n : T.fig, k = lvK(gr.level || WAR.lvBase)*.5 + .5;
-    const C = {id: cid++, side: 0, kind: gr.kind || 'party', name: gr.name, guild: gr.guild || null, ours: !!gr.ours, fig: n, hpF: T.hp*k, dpsF: T.dps*k,
+    const C = {id: cid++, side: 0, kind: gr.kind || 'party', name: gr.name, guild: gr.guild || null, ours: !!gr.ours, fig: n, hpF: T.hp*k || 1, dpsF: T.dps*k,
       pool: n*T.hp*k, max: n*T.hp*k, range: T.range, speed: T.speed, morale: T.morale, base: T.morale, ranged: !!T.ranged, heroes: [], post: null, state: 'hold', x: 0, y: 0, tgt: null, harm: 0};
     for (const h of gr.heroes || []){ const H = warHero(h, hid++, C.id); C.heroes.push(H.id); W.heroes.push(H); }
     if (!C.pool && !C.heroes.length) continue;
@@ -287,7 +287,7 @@ function applyCard(W, Q, c){
 export function postsOf(W){ return W.F.lines.flatMap(L => L.posts); }
 function placeAll(W){ const P = postsOf(W); for (const C of W.cos){ if (C.post == null) continue; const p = P[C.post]; C.x = p.x + (C.id % 3 - 1)*2.5; C.y = p.y + (C.id % 2)*1.5; for (const i of C.heroes){ const h = W.heroes[i]; h.x = C.x + (i % 4 - 1.5)*1.1; h.y = C.y + 2; } } }
 export function fallBack(W, C){ const P = postsOf(W)[C.post]; if (!P || P.line >= 2) return false; C.post = (P.line + 1)*6 + (P.id % 6); C.state = 'fall'; C.morale = Math.min(C.base, C.morale + .15); W.stats.falls++; say(W, 'fall', {co: C.name, line: P.line + 1}); return true; }
-export function sendReserve(W, to){ const P = postsOf(W)[to.post]; if (!P) return false; const R = W.cos.find(C => C.post === P.line*6 + 5 && C.state !== 'broken' && C !== to); if (!R) return false; R.post = to.post; R.state = 'fall'; say(W, 'reserve', {co: R.name, to: to.name}); return true; }
+export function sendReserve(W, to){ const P = postsOf(W)[to.post]; if (!P) return false; const R = W.cos.find(C => C.post === P.line*6 + 5 && C.state !== 'broken' && C !== to && !C.heroes.some(i => W.heroes[i].company)); /* (the Company is kept back for Ashgrave) */ if (!R) return false; R.post = to.post; R.state = 'fall'; say(W, 'reserve', {co: R.name, to: to.name}); return true; }
 
 /* ---------------------------------------------------------------- the tick */
 export function warStep(W, o){
@@ -339,3 +339,17 @@ export function playWar(seed, inputs, mem, land, until){ const W = newWar(seed, 
 /* what the war leaves behind for Ashgrave's memory when it is lost (he comes back answering how he lost) */
 export function warMemory(W){ const A = W.ash, M = Object.assign({}, W.mem); M.losses = (M.losses || 0) + (W.over && !W.over.won ? 1 : 0);
   M.first = W.stats.partsBroken[0] || M.first || null; const H = A.harmBy; M.lostTo = Object.keys(H).sort((a, b) => H[b] - H[a])[0] || null; return M; }
+
+/* a force for the tools, the checks and the test hook (__iq.testWar): the Company, squads, allies and the realm's troops */
+export function sampleForce(level = 88, o = {}){
+  const L = level, cls = ['paladin', 'ranger', 'mage', 'berserker', 'cleric', 'knight'];
+  const groups = [{name: 'the Company', kind: 'party', ours: true, guild: 'Godhand', level: L, heroes: ['Brann', 'Wren', 'Odrin', 'Brynja', 'Ysolde', 'Corwin'].slice(0, o.six ? 6 : 4).map((n, i) => ({name: n, cls: cls[i], level: L, ours: true, company: true}))}];
+  const sq = o.squads == null ? 6 : o.squads, sc = [['knight', 'ranger', 'mage', 'cleric'], ['paladin', 'rogue', 'warlock', 'bard'], ['berserker', 'ranger', 'mage', 'cleric']];
+  for (let s = 0; s < sq; s++) groups.push({name: 'Squad ' + (s + 1), kind: 'party', ours: true, guild: 'Godhand', level: L - 8, heroes: sc[s % 3].map((c, i) => ({name: `S${s}${i}`, cls: c, level: L - 8, ours: true}))});
+  for (let a = 0; a < (o.allies == null ? 2 : o.allies); a++) groups.push({name: 'Ally ' + (a + 1), kind: 'party', guild: 'Ally' + a, level: L - 5, heroes: sc[a % 3].map((c, i) => ({name: `A${a}${i}`, cls: c, level: L - 5}))});
+  for (let k = 0; k < (o.knights == null ? 4 : o.knights); k++) groups.push({name: 'Knights of house ' + k, kind: 'knights', level: L - 10});
+  for (let m = 0; m < (o.militia == null ? 6 : o.militia); m++) groups.push({name: 'Militia ' + m, kind: 'militia', level: L - 20});
+  for (let b = 0; b < (o.bowmen == null ? 3 : o.bowmen); b++) groups.push({name: 'Bowmen ' + b, kind: 'bowmen', level: L - 20});
+  return {level: L, groups};
+}
+
