@@ -2578,7 +2578,7 @@ function saveFall(run, tgt, dmg, src){
   return fmSave(run, tgt, dmg, src, fApi(run));      // the Saving Shot, Unbroken (sim/founders.js)
 }
 /* the founders' moments' api (sim/founders.js) and their words, said on the cosmetic stream */
-function fApi(run){ return {log: (t, k) => logLine(run, t, k), the: n => The(String(n)), los: (a, b) => los(run.d, a.x, a.y, b.x, b.y), say: (h, m) => fmSay(run, h, m),
+function fApi(run){ return {log: (t, k) => logLine(run, t, k), the: n => the(String(n)), los: (a, b) => los(run.d, a.x, a.y, b.x, b.y), say: (h, m) => fmSay(run, h, m),
   open: (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)}; }
 function fmSay(run, h, m){ const L = FM_SAY[m]; if (!L || !run.br || h.asleep || run.bubbles.some(b => b.id === h.id)) return; const t = freshBark(run, L); if (!t) return; bubble(run, h, voiceLine(run, h, t), 1.6);
   const A = FM_ANSWER[m], f = A && friendOf(run, h); if (f && run.br() < .5){ const t2 = freshBark(run, A[voiceOf(f)] || A.stoic); if (t2) (run.mq || (run.mq = [])).push({t: run.t + 1, id: f.id, text: t2}); } }
