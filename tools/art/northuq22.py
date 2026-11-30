@@ -69,11 +69,15 @@ def helm22(key, back):
         N21.metalband(im, R2['silver'], 5)
         mx = 16 if f else 13; stone = [q for q in oval2(mx, 3, 1.8, 1.8) if q[0] <= mx]; orb2(im, rp('#d8e0f0'), stone, mx - .3, 2.6, 2, 2, shine=True)
         dots2(im, [(mx, y) for y in range(2, 5)], R2['gold'][3]); dots2(im, [(mx - 1, 2)], (244, 248, 255))
-    elif key == 'mattockhelm':   # a kettle helm of star-iron, its brim casting a shadow on the face, a lamp-bracket at the brow
-        dome = [q for q in oval2(CX, 6.4, 4.8, 4) if q[1] <= 7]; orb2(im, R2['skyiron'], dome, CX, 6.4, 4.8, 4, shine=True)
-        brim = rect2(7, 7, 19, 8); orb2(im, R2['skyiron'], brim, CX, 7, 7, 2, shine=True); dots2(im, [(x, 9) for x in range(14, 19)] if f else [], R2['skyiron'][0])
-        dots2(im, [(x, 7) for x in range(8, 19, 3)], hi2(R2['steel'][3], .3))
-        if f: sh(im, R2['brass'], [(18, 4), (19, 4), (18, 5), (19, 5)]); dots2(im, [(19, 4)], GL2['amber'])
+    elif key == 'mattockhelm':   # a kettle helm of star-iron: the bowl's curve lit from the left, a brim seen in its turn (its upper face lit, its rim and underside dark, its shadow across the brow), rivets round the bowl, a lamp-bracket at the brow
+        bowl = [q for q in oval2(CX, 6.2, 4.6, 4) if q[1] <= 7]; orb2(im, R2['skyiron'], bowl, CX, 6.2, 4.6, 4, shine=True)
+        brim = [q for q in oval2(CX, 8, 7.2, 1.7)]; px = im.load()
+        for (x, y) in brim:
+            t = (x - 6)/14; up = y <= 7
+            c = R2['skyiron'][0] if y >= 9 else (R2['skyiron'][3] if t < .3 else R2['skyiron'][2] if t < .7 else R2['skyiron'][1]) if up else R2['skyiron'][1] if t < .5 else R2['skyiron'][0]
+            px[x, y] = c + (255,)
+        dots2(im, [(x, 7) for x in range(8, 19, 2)], hi2(R2['steel'][3], .4)); dots2(im, [(x, 6) for x in range(9, 18, 4)], R2['skyiron'][0])
+        if f: dots2(im, [(x, 10) for x in range(14, 19)], (60, 46, 40)); sh(im, R2['brass'], [(16, 3), (17, 3), (16, 4), (17, 4)]); dots2(im, [(17, 3)], GL2['amber']); dots2(im, [(16, 5)], R2['brass'][0])
     elif key == 'skaldhelm':     # a sealskin helm, whalebone cheek-pieces hanging at the sides, barnacles at the crown, a gull feather
         cap = N21.skull(8); orb2(im, R2['sealgrey'], cap, CX, CY, RX, RY, shine=True)
         for cx in ((9,) if f else (8, 18)): orb2(im, R2['whalebone'], rect2(cx, 8, cx + 1, 12), cx + .5, 10, 1.5, 3)
@@ -113,7 +117,7 @@ def i_moonpelt():       # a grey wolf pelt, its head a hood with ears and a muzz
     dots2(c, [(2, 14), (3, 15), (13, 14), (14, 15)], G[0]); return c
 @I2
 def i_glassfall():      # dark hide gloves, star-glass knuckles glowing before the fall
-    c = blank16(); N21.glove(c, R2['smoke'], rect2(3, 11, 11, 15), R2['smoke']); dots2(c, [(6, 5), (8, 4), (10, 5)], R2['glass'][3]); dots2(c, [(6, 6), (8, 5), (10, 6)], R2['glass'][1]); dots2(c, [(8, 4)], GL2['star']); return c
+    c = blank16(); HD = rp('#6a5a6a'); N21.glove(c, HD, rect2(3, 11, 11, 15), rp('#4a404a')); dots2(c, [(6, 5), (8, 4), (10, 5)], R2['glass'][3]); dots2(c, [(6, 6), (8, 5), (10, 6)], R2['glass'][1]); dots2(c, [(8, 4)], GL2['star']); return c
 @I2
 def i_rimeforge():      # lamellar of rime-forged iron, the lames in courses, frost in the lacing
     c = blank16(); RI = rp('#8aa0b0'); N21.coat(c, RI); px = c.load()
@@ -167,22 +171,117 @@ def i_stonering():      # a ring of grey stone cut with a single counting-rune
 @I2
 def i_smugglerboots():  # soft sealskin boots, a pocket sewn inside each, a coin showing
     c = blank16(); N21.boot(c, R2['sealgrey']); sh(c, rp('#4a5a60'), rect2(6, 4, 9, 7)); orb2(c, R2['gold'], [(7, 5), (8, 5), (7, 6), (8, 6)], 7.5, 5.5, 1, 1, shine=True); return c
+# ---- the second pass (the main session's review of G22): worn pieces textured as what they are, icons drawn whole
+def retex(n, fn):
+    """a worn or held layer repainted pixel by pixel: fn(x, y, t, edge, top, bottom, col) -> colour or None (kept), where t
+    is the pixel's place across its row (0 the lit left, 1 the far right), top and bottom its distance from the layer's own
+    top and foot; outline pixels are passed with edge True"""
+    im, ax, ay = NEW[n]; im = im.copy(); px = im.load(); W, H = im.size; rows = {}
+    for y in range(H):
+        for x in range(W):
+            if px[x, y][3] > 40: rows.setdefault(y, []).append(x)
+    ys = sorted(rows); y0, y1 = (ys[0], ys[-1]) if ys else (0, 0)
+    for y in ys:
+        lo, hi_ = min(rows[y]), max(rows[y])
+        for x in rows[y]:
+            edge = any(not (0 <= x + dx < W and 0 <= y + dy < H) or px[x + dx, y + dy][3] <= 40 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            c = fn(x, y, (x - lo)/max(1, hi_ - lo), edge, y - y0, y1 - y, px[x, y])
+            if c: px[x, y] = tuple(c[:3]) + (px[x, y][3],)
+    NEW[n] = (im, ax, ay)
+MAIL = rp('#7a90a0'); FROST = (228, 242, 255)
+def mail(x, y, t, edge, top, bot, c):      # the Rimeforge Hauberk: rows of rings, a lit sheen down the near side, frost on the shoulders and hem
+    if edge: return MAIL[0]
+    if top <= 1 and (x + y) % 2 == 0: return FROST
+    if bot <= 1 and (x*3 + y) % 4 == 0: return FROST
+    lit = 3 if t < .3 else 2 if t < .68 else 1
+    ring_ = (x + (y//2) % 2) % 2 == 0 and y % 2 == 0
+    return MAIL[lit] if ring_ else MAIL[max(0, lit - 1)] if y % 2 else MAIL[max(0, lit - 2)] if not ring_ and (x % 2) else MAIL[lit - 1 if lit > 1 else 1]
+CLOAK, LINE, FURC = rp('#4a4a54'), rp('#a02a22'), rp('#8a7058')
+def cloak(x, y, t, edge, top, bot, c):      # the Wolf Jarl's Mantle: a heavy cloak, its folds falling, a fur collar, the lit edge, the red lining at the opening
+    if top <= 2: return FURC[3 if (x + top) % 3 == 0 else 2 if t < .5 else 1] if not edge else FURC[0]
+    if edge: return CLOAK[0] if t > .2 else CLOAK[3]
+    if .44 < t < .56 and top > 3: return LINE[2 if t < .5 else 1]
+    fold = (x % 4 == 1)
+    lit = 3 if t < .25 else 2 if t < .62 else 1
+    return CLOAK[max(0, lit - 1)] if fold else CLOAK[lit]
+def drumface(x, y, t, edge, top, bot, c):      # the Lightsong Drum: a pale hide face, softly shaded, the lights painted across it in muted bands; the rim bentwood
+    r, g, b = c[:3]
+    if g > r + 40 and g > b:      # the face the recolour laid in (the accent): hide, shaded across, with painted bands
+        SK = rp('#d8c8a0'); base = SK[3] if t < .3 else SK[2] if t < .7 else SK[1]
+        if (y + x//3) % 4 == 0: return (110, 168, 128) if (x//2) % 2 else (150, 120, 176)
+        return base
+    return None
+for n in [k for k in list(NEW) if re.match(r'^hb_\w+?_u_rimeforge_(leg|anc)(_bk)?$', k)]: retex(n, mail)
+for n in [k for k in list(NEW) if re.match(r'^hb_\w+?_n_wolfjarlmantle(_bk)?$', k)]: retex(n, cloak)
+for n in [k for k in list(NEW) if re.match(r'^(h[wo]_\w+?_u_lightsong_(leg|anc)(_bk)?|ic_u_lightsong_(leg|anc))$', k)]: retex(n, drumface)
+for r in ('leg', 'anc'): put('lf_u_lightsong_' + r, *floor_of(NEW['ic_u_lightsong_' + r][0]))
+# the Moonwolf's Pelt worn: silver-grey fur in strokes with a lit ridge, the head with ears and muzzle on the near shoulder, pelt and tail behind
+FUR = rp('#9a9aa4')
+def furfill(cv, cells, ridge_x=None):
+    S = set(cells); px = cv.load()
+    for (x, y) in S:
+        if not (0 <= x < 26 and 0 <= y < 40): continue
+        edge = any((x + dx, y + dy) not in S for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        if edge: px[x, y] = FUR[0] + (255,); continue
+        k = 3 if ridge_x is not None and abs(x - ridge_x) < 1 else 2
+        if (x*5 + y*3) % 4 == 0: k = 1
+        if (x + y*2) % 7 == 0: k = 3
+        px[x, y] = FUR[k] + (255,)
 def pelt(n, back):
-    im, ax, ay = NEW[n]; cv = _Im.new('RGBA', (26, 40)); cv.alpha_composite(im, (13 - ax, 34 - ay)); G = rp('#7a7a82')
-    if not back:      # the pelt round the shoulders, ragged at its edge; the wolf's head on the near shoulder, ears up, an eye
-        orb2(cv, G, [q for q in poly2([(7, 12), (19, 12), (20, 17), (17, 16), (14, 18), (11, 16), (8, 18), (6, 16)])], 13, 11, 8, 6)
-        orb2(cv, G, oval2(17, 11.5, 2.4, 2), 16.6, 11, 2.6, 2.4); dots2(cv, [(16, 9), (18, 9)], G[0]); dots2(cv, [(17, 11)], (220, 200, 80)); dots2(cv, [(19, 12)], (40, 36, 40))
-        for q in ((9, 14), (12, 15), (15, 14)): dots2(cv, [q], N21.R['silver'][3])
-    else:             # down the back to the hips, the head hanging behind, a tail at the hem
-        orb2(cv, G, poly2([(7, 12), (19, 12), (19, 23), (16, 22), (13, 24), (10, 22), (7, 23)]), 13, 14, 7, 9)
-        orb2(cv, G, oval2(13, 12.5, 2.4, 2), 13, 12, 2.6, 2.4); dots2(cv, [(11, 11), (15, 11)], G[0]); orb2(cv, G, rect2(12, 24, 14, 28), 13, 25, 2, 4)
-        for q in ((9, 16), (14, 18), (11, 21), (16, 15)): dots2(cv, [q], N21.R['silver'][3])
-    px = cv.load()      # the fur's lie: short dark strokes running down, broken, so it reads as pelt and not plate
-    for x in range(6, 21):
-        for y in range(10, 29):
-            if px[x, y][3] and px[x, y][:3] in (G[2], G[3]) and (x*7 + y*3) % 5 == 0: px[x, y] = G[1] + (255,)
+    im, ax, ay = NEW[n]; base = _Im.new('RGBA', (26, 40)); base.alpha_composite(im, (13 - ax, 34 - ay)); cv = base
+    if not back:
+        furfill(cv, poly2([(7, 12), (19, 12), (20, 16), (17, 15), (14, 17), (11, 15), (8, 17), (6, 15)]), ridge_x=None)
+        dots2(cv, [(x, 12) for x in range(8, 19)], FUR[3])      # the lit ridge along the shoulders
+        head = oval2(17.5, 11, 2.6, 2.1); furfill(cv, head); dots2(cv, [(16, 8), (19, 8), (16, 9), (19, 9)], FUR[1]); dots2(cv, [(16, 8), (19, 8)], FUR[0])      # ears
+        furfill(cv, rect2(19, 11, 21, 12)); dots2(cv, [(21, 11)], (40, 36, 40)); dots2(cv, [(18, 10)], (220, 200, 80)); dots2(cv, [(17, 10)], FUR[3])      # muzzle, nose, eye
+    else:
+        furfill(cv, poly2([(7, 12), (19, 12), (18, 16), (16, 21), (17, 25), (15, 23), (13, 24), (11, 23), (9, 25), (10, 21), (8, 16)]), ridge_x=13)
+        furfill(cv, oval2(13, 12.4, 2.4, 2)); dots2(cv, [(11, 10), (15, 10)], FUR[1]); dots2(cv, [(11, 9), (15, 9)], FUR[0])
+        furfill(cv, poly2([(12, 23), (15, 23), (15, 28), (13, 30), (12, 28)]), ridge_x=13); dots2(cv, [(13, 29), (13, 30)], FUR[3])
     b = cv.getbbox(); NEW[n] = (cv.crop(b), 13 - b[0], 34 - b[1])
 for n in [k for k in list(NEW) if re.match(r'^hb_\w+?_u_moonpelt_(leg|anc)(_bk)?$', k)]: pelt(n, n.endswith('_bk'))
+@I2
+def i_moonpelt():       # a wolf pelt laid out: the head with its ears and muzzle at the top, the legs spread, the tail down, fur in strokes, a lit ridge down the spine
+    c = blank16(); S = set(poly2([(5, 4), (11, 4), (12, 6), (15, 7), (14, 9), (12, 9), (12, 13), (14, 15), (11, 14), (9, 15), (7, 14), (4, 15), (4, 13), (4, 9), (2, 9), (1, 7), (4, 6)])); px = c.load()
+    for (x, y) in S:
+        edge = any((x + dx, y + dy) not in S for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        k = 0 if edge else 3 if x == 8 else 1 if (x*5 + y*3) % 4 == 0 else 3 if (x + 2*y) % 7 == 0 else 2
+        px[x, y] = FUR[k] + (255,)
+    sh(c, FUR, oval2(8, 2.5, 2.2, 2)); dots2(c, [(6, 0), (10, 0), (6, 1), (10, 1)], FUR[1]); dots2(c, [(7, 2), (9, 2)], (220, 200, 80)); dots2(c, [(8, 4)], (40, 36, 40))
+    sh(c, FUR, [(8, 15), (8, 14), (9, 15)]); return c
+@I2
+def i_glassfall():      # gauntlets of dark hide, iron knuckle plates in rows, star-glass inlaid in each, catching the light
+    c = blank16(); HD = rp('#6a5a6a'); N21.glove(c, HD, rect2(3, 11, 11, 15), rp('#4a404a'))
+    for (y, xs) in ((4, (5, 7, 9, 11)), (6, (5, 7, 9, 11))):
+        for x in xs: orb2(c, R2['iron'], [(x, y), (x + 1, y)], x + .5, y, 1.2, 1, shine=True)
+    for x in (5, 7, 9, 11): dots2(c, [(x, 5)], R2['glass'][3]); dots2(c, [(x + 1, 5)], R2['glass'][1])
+    dots2(c, [(7, 5)], GL2['star']); dots2(c, [(x, 12) for x in range(4, 11)], HD[3]); return c
+@I2
+def i_calvingshield():  # a round shield of layered ice: a lit rim, a cracked face, a darker core, depth in the layers
+    c = blank16(); ICE = rp('#8ab0cc'); orb2(c, ICE, oval2(8, 8, 6.6, 6.6), 6.5, 6.5, 7.5, 7.5, shine=True)
+    orb2(c, rp('#5a86b0'), oval2(8.4, 8.4, 3.4, 3.4), 7.6, 7.6, 4, 4); dots2(c, oval2(8.6, 8.6, 1.4, 1.4), rp('#3a6a9a')[1])
+    dots2(c, N21.ring(8, 8, 5.6, 6.6), ICE[3]); dots2(c, [q for q in N21.ring(8, 8, 5.6, 6.6) if q[0] + q[1] > 17], ICE[1])
+    dots2(c, line2(4, 5, 7, 8) + line2(7, 8, 6, 12) + line2(9, 7, 12, 5), (236, 246, 255)); dots2(c, line2(5, 5, 8, 8), ICE[0]); return c
+@I2
+def i_selkiecomb():     # a sea-silver comb: a carved back curling like a wave, each tooth its own with a lit side, water beading on it
+    c = blank16(); S = R2['seasilver']; orb2(c, S, poly2([(1, 9), (3, 5), (6, 3), (10, 3), (13, 5), (15, 9), (15, 10), (1, 10)]), 6, 4, 9, 6, shine=True)
+    dots2(c, [(4, 6), (5, 5), (6, 5), (7, 6), (8, 6), (9, 5), (10, 5), (11, 6)], R2['blue'][2]); dots2(c, [(5, 6), (9, 6)], R2['blue'][3]); dots2(c, [(x, 10) for x in range(1, 16)], S[0])
+    for x in range(2, 15, 2):
+        n = 4 if x not in (2, 14) else 3; dots2(c, [(x, y) for y in range(11, 11 + n)], S[3] if x < 8 else S[2]); dots2(c, [(x + 1, 11)], S[0])
+    dots2(c, [(6, 12), (12, 13)], (190, 230, 245)); dots2(c, [(3, 6)], hi2(S[3], .6)); return c
+@I2
+def i_beesmoker():      # a tin bee-smoker: a round barrel with a lid and spout, its leather bellows folded at the side, a wisp of smoke curling up
+    c = blank16(); T = rp('#a8a8a0'); orb2(c, T, rect2(6, 7, 11, 14), 8, 9, 4, 6, shine=True); dots2(c, [(x, 10) for x in range(6, 12)], T[0])
+    orb2(c, T, poly2([(6, 7), (11, 7), (10, 5), (7, 5)]), 8, 5, 3, 2, shine=True); orb2(c, T, [(9, 4), (10, 4), (10, 3), (11, 3)], 10, 3.5, 1.5, 1.5)
+    L = R2['leather']; sh(c, L, poly2([(1, 8), (5, 7), (5, 14), (1, 13)])); dots2(c, [(2, 9), (3, 10), (2, 11), (3, 12)], L[0]); dots2(c, [(1, 9), (1, 11)], L[3]); dots2(c, [(5, 8), (5, 13)], R2['iron'][2])
+    dots2(c, [(11, 2), (12, 1), (12, 0)], (214, 214, 210)); dots2(c, [(13, 1)], (180, 180, 176)); return c
+@I2
+def i_smugglerboots():  # soft sealskin boots, the fur dappled dark on grey, a lit fold at the ankle, a coin in the hidden pocket
+    c = blank16(); S = R2['sealgrey']; N21.boot(c, S); px = c.load()
+    for (x, y) in [(x, y) for x in range(16) for y in range(16)]:
+        if px[x, y][3] and px[x, y][:3] in (S[1], S[2], S[3]) and (x*7 + y*5) % 6 == 0: px[x, y] = S[0] + (255,)
+    dots2(c, [(x, 6) for x in range(5, 10)], S[3]); dots2(c, [(x, 7) for x in range(5, 10)], S[1])
+    sh(c, rp('#4a5a60'), rect2(7, 9, 9, 11)); orb2(c, R2['gold'], [(8, 9), (8, 10)], 8, 9.5, 1, 1, shine=True); return c
 for key in HELM_COV: IC[key] = (lambda k: lambda: helmicon(k))(key)
 for key, fn in IC.items():
     tag = 'u' if key in UQ else 'n'; ic = fn()
