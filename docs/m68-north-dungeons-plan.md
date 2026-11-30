@@ -153,4 +153,6 @@ said in each report.
 - [x] M6.8 1 bodies   - [x] 2 settings   - [x] 3 families   - [x] 4 art (first pass)   - [x] 5 majesty   - [x] talk, tips, handbook, dressing
 - [x] M6.10a (the old "M6.8"); walls and map-picture sheets in docs/shots/m68/
 - [x] M6.10b 52 more (110 in all: IV 18, V 20, VI 20, VII 20, VIII 22, IX 8, X 2) and short-lived northern dungeons (sim/northdungeons2.js, sim/northtransient.js)
-- [x] M6.11a band (north, 4 runs a grade: IV 4/4, V 3/4, VI 4/4, VII 4/4, VIII 4/4)   - [x] M6.11b specials in the sim (sim/northspecial.js: the tide, the vault's nights and dawn, the Wound's ways, depth, others and Hall of Fame line), talk, tips   - [ ] M6.11c uniques   - [ ] M6.11d/e Armoury, collections
+- [x] M6.11a band (north, 4 runs a grade: IV 4/4, V 3/4, VI 4/4, VII 4/4, VIII 4/4)   - [x] M6.11b specials in the sim (sim/northspecial.js: the tide, the vault's nights and dawn, the Wound's ways, depth, others and Hall of Fame line), talk, tips   - [x] M6.11c uniques (sim/northunique.js; tools/police/northunique368.mjs: every rule alone and six in play)   - [ ] M6.11d/e Armoury, collections
+
+- Art redo (the main session, 30 Nov: the first pass read as blocks): the seven families taken from the user's sheets by tools/art/northref368.py, sheet docs/shots/m68/families-ref.png; waiting on the main session's word before laying them in.

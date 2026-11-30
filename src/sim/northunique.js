@@ -52,23 +52,24 @@ export function uniqueTick(run, A){
   const u = uniqueOf(run); if (!u || run.state !== 'run' || !run.d) return;
   const t = run.t, every = n => Math.floor(t/n) !== Math.floor((t - A.DT)/n) && t > 5, H = A.heroes().filter(h => h.alive && !h.downed);
   if (!H.length) return;
-  const pick = (L, salt) => L[hashSeed(run.seed, Math.floor(t), salt) % L.length];
+  const pick = (L, salt) => L[hashSeed(run.seed, Math.floor(t), salt) % L.length], N = run.uqN || (run.uqN = {}), tally = k => { N[k] = (N[k] || 0) + 1; };      /* (what the place did, counted for the checks) */
   if (u === 'glacier' && every(UQ.fall)){ const h = pick(H, 'fall'); A.hurt(run, null, h, h.maxHp*UQ.fallPct, 'mech'); h.stunT = Math.max(h.stunT || 0, t + UQ.fallStun); run.events.push({type: 'shout', x: h.x, y: h.y, el: 'frost'});
-    A.log(run, `The glacier groans overhead, and a slab of ice comes down on ${h.name}.`, 'warn'); }
+    tally('fall'); A.log(run, `The glacier groans overhead, and a slab of ice comes down on ${h.name}.`, 'warn'); }
   if (u === 'heart' && every(UQ.beat)){ for (const e of [...H, ...A.foes().filter(f => f.alive && !f.foot)]) e.stunT = Math.max(e.stunT || 0, t + UQ.beatStun);
-    run.events.push({type: 'shout', x: H[0].x, y: H[0].y, el: 'earth'}); A.log(run, 'The giant\'s heart beats once, deep in the stone: the floor heaves and everyone staggers.', 'warn'); }
+    run.events.push({type: 'shout', x: H[0].x, y: H[0].y, el: 'earth'}); tally('beat'); A.log(run, 'The giant\'s heart beats once, deep in the stone: the floor heaves and everyone staggers.', 'warn'); }
   if (u === 'wind' && every(UQ.wind)){ const lone = H.slice().sort((a, b) => H.reduce((q, o) => q + A.dist(o, b), 0) - H.reduce((q, o) => q + A.dist(o, a), 0) || a.id - b.id)[0];
     let bx = lone.x, by = lone.y; for (let s = .25; s <= UQ.push; s += .25){ const nx = lone.x + s, ny = lone.y; if (!passable(run.d, Math.floor(nx), Math.floor(ny), run.gateOpen) || (run.d.chasm && run.d.chasm[Math.floor(ny)*run.d.W + Math.floor(nx)])) break; bx = nx; by = ny; }
     if (bx !== lone.x){ lone.x = lone.px = bx; lone.y = lone.py = by; lone.path = null; } lone.stunT = Math.max(lone.stunT || 0, t + UQ.windStun);
-    A.log(run, `The wind comes over the terrace and throws ${lone.name} across the ice.`, 'warn'); }
+    tally('wind'); A.log(run, `The wind comes over the terrace and throws ${lone.name} across the ice.`, 'warn'); }
   if (u === 'steam' && every(UQ.warm) && !run.inFight){ let n = 0; for (const h of H){ const rm = run.d.roomOf[Math.floor(h.y)*run.d.W + Math.floor(h.x)]; if (rm >= 0 && h01(run.seed, run.floorIdx, 'warm', rm) < .35 && h.hp < h.maxHp){ const k = Math.round(h.maxHp*UQ.warmPct); h.hp = Math.min(h.maxHp, h.hp + k); run.events.push({type: 'heal', x: h.x, y: h.y, n: k, id: h.id}); n++; } }
+    if (n) tally('warm');
     if (n && !run.warmSaid){ run.warmSaid = true; A.log(run, 'The pools here are warm: the party eases its hurts in the steam.', 'good'); } }
-  if (u === 'choir'){ const on = A.foes().some(f => f.alive && f.k && (f.k.role === 'caster' || f.k.role === 'healer')); if (on !== !!run.choirOn){ run.choirOn = on; A.log(run, on ? 'Somewhere in the ice a choir of the drowned is singing, and the dead fight the harder for it.' : 'The singing stops. The dead falter.', on ? 'warn' : 'good'); } }
+  if (u === 'choir'){ const on = A.foes().some(f => f.alive && f.k && (f.k.role === 'caster' || f.k.role === 'healer')); if (on !== !!run.choirOn){ run.choirOn = on; tally('choir'); A.log(run, on ? 'Somewhere in the ice a choir of the drowned is singing, and the dead fight the harder for it.' : 'The singing stops. The dead falter.', on ? 'warn' : 'good'); } }
   if (u === 'rising' && every(UQ.rise) && (run.risen || 0) < UQ.riseMax*(run.floorIdx + 1)){ const L = A.leaderOf(), far = run.d.rooms.filter(rm => rm.type !== 'entrance' && rm.type !== 'boss' && Math.hypot(rm.cx - L.x, rm.cy - L.y) > 12);
-    if (far.length){ const rm = pick(far, 'rise'); if (A.spawnAt(rm)){ run.risen = (run.risen || 0) + 1; A.log(run, 'The tide turns under the isle, and somewhere in the bones the dead stand up again.', 'warn'); } } }
+    if (far.length){ const rm = pick(far, 'rise'); if (A.spawnAt(rm)){ run.risen = (run.risen || 0) + 1; tally('rise'); A.log(run, 'The tide turns under the isle, and somewhere in the bones the dead stand up again.', 'warn'); } } }
   if (u === 'thaw' && run.floorIdx > 0 && run.thawFor !== run.floorIdx){ run.thawFor = run.floorIdx; const L = A.leaderOf(), far = run.d.rooms.filter(rm => rm.type !== 'entrance' && rm.type !== 'boss' && Math.hypot(rm.cx - L.x, rm.cy - L.y) > 10);
     let n = 0; for (let i = 0; i < UQ.thaw && far.length; i++) if (A.spawnAt(far[hashSeed(run.seed, run.floorIdx, 'thaw', i) % far.length])) n++;
-    if (n) A.log(run, 'Torchlight on the ice: ahead, the dead of the old war begin to thaw.', 'warn'); }
+    tally('thaw'); if (n) A.log(run, 'Torchlight on the ice: ahead, the dead of the old war begin to thaw.', 'warn'); }
 }
 /* the walls a floor is drawn in: the Deepbreak's lower floors the Mattock Kings' */
 export const uniqueSet = run => uniqueOf(run) === 'deepbreak' && run.floorIdx >= 2 ? 'karrow' : null;

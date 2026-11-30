@@ -39,6 +39,7 @@ import * as FT327 from './fight327.mjs';
 import * as PT353 from './patrol353.mjs';
 import * as BB368 from './bigbodies368.mjs';
 import * as ND368 from './northdeeps368.mjs';
+import * as NU368 from './northunique368.mjs';
 import * as CU327 from './cult327.mjs';
 import * as CU346 from './cult346.mjs';
 import * as HR327 from './hourly327.mjs';      // fights start as fights do (iq-m5-327)
@@ -174,6 +175,7 @@ export const CANARIES = [
   {name: 'the hourly sim crashing', guards: 'data:the hourly and daily sim run without a crash (iq-m5-327)', fn: async () => HR327.canary() ? [] : fail('the hourly sim crashing', 'a branch naming a variable it never declared was not caught.', 'tools/police/hourly327.mjs')},
   {name: 'the Cult\'s web', guards: 'sim:the Cult\'s web: Heralds, cells and schemes (iq-m5-346)', fn: async () => CU346.canary() ? [] : fail('the Cult\'s web', 'a web shown before rank D, a cell that never raised another, a clue not learned, a hold under another name, a scheme that never landed, a count of what is left or another web from the same seed was not caught.', 'tools/police/cult346.mjs')},
   {name: 'the Cult pushed back and warned', guards: 'sim:the Cult pushed back and its raids warned (iq-m5-327)', fn: async () => CU327.canary() ? [] : fail('the Cult pushed back and warned', 'a Grade II win that left the meter, a crusade that let it rise or go under 0, an unwarned raid or a squad that ignored an urgent notice was not caught.', 'tools/police/cult327.mjs')},
+  {name: 'the north\'s uniques', guards: 'live:the north\'s uniques in play (M6.11c)', fn: async () => NU368.judge(NU368.CANARY).length === 2},
   {name: 'the north\'s dungeons', guards: 'data:the north\'s dungeons held whole (M6.8)', fn: async () => ND368.canary()},
   {name: 'the north\'s big bodies', guards: 'live:the north\'s big bodies: a footprint, never in a wall, reached (M6.8)', fn: async () => BB368.CANARY.every(r => BB368.judge(r).length) && !BB368.judge({big: 1, inWall: 0, hit: 1, ended: true}).length ? [] : fail('the north\'s big bodies', 'a record with no big body, one in a wall, one never reached or a contract never ended was not caught (or a clean one was).', 'tools/police/bigbodies368.mjs')},
   {name: 'monsters on patrol', guards: 'live:monsters on patrol: set, met, never a master, nobody still (iq-m5-353)', fn: async () => PT353.canary() ? [] : fail('monsters on patrol', 'a record with no patrol, none met, a master on its rounds, two plays apart or a foe still with no reason was not caught (or a clean one was).', 'tools/police/patrol353.mjs')},
