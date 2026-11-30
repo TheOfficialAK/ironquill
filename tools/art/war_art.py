@@ -135,7 +135,22 @@ def ash_set():
     for tag, b in zip(['', '_dim'], B): out.append((f'ash_heart{tag}', make(s, b, round(H_ASH*.26))))
     return out
 
-GROUPS = {'ash': ash_set}
+def host_set():
+    """The brood and the Cult's host at the game's scale (a person PERSON px): each sheet's pieces left to right
+    (a figure's front, then its back), sized by what a person is beside them."""
+    out = []
+    H = {'brood_wyrmling': [PERSON*2.1], 'brood_drake': [None, PERSON*5.2], 'brood_slagback': [PERSON*8],      # the slagback with its carriage, riders a person high
+         'host_spear': [PERSON*1.25]*2, 'host_firecaller': [PERSON*1.12]*2, 'host_standard': [PERSON*1.45]*2,
+         'host_captain': [PERSON*1.3]*2, 'host_champion': [PERSON*1.45]*2, 'host_ashhound': [PERSON*.95]}
+    for f, hs in H.items():
+        a = keyed(f + '.png'); B = sorted(pieces(a)[:len(hs)], key=lambda b: b[0])
+        if f == 'brood_drake':      # the crouch at the standing drake's own scale
+            k = hs[1]/(B[1][3] - B[1][1]); hs = [(B[0][3] - B[0][1])*k, hs[1]]
+        tags = ['', '_back'] if f.startswith('host_') and len(hs) == 2 else ['_crouch', ''] if f == 'brood_drake' else ['']
+        for b, h, t in zip(B, hs, tags): out.append((f + t, make(a, b, round(h))))
+    return out
+
+GROUPS = {'ash': ash_set, 'host': host_set}
 
 def main(argv):
     if len(argv) >= 2 and argv[0] == 'rig':
