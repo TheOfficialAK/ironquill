@@ -637,7 +637,7 @@ export class WorldView {
     if (dead) return;
     if (e.glow) glow(g, x, y - 9*sc, 10*sc, e.glow, .22 + Math.sin(now*4 + e.id)*.05);
     if (e.aura) drawAuraFront(g, e, x, y, sc, now);      // its aura's motes and light (iq-m5-077)
-    if (e.crown){ const c = e.layers.length > 1 ? null : CROWN_AT[e.layers[0]] || [0, 8]; spr(g, RG && RG.view === 'back' ? 'mx_crown_bk' : 'mx_crown', x + (c ? c[0]*(fc < 0 ? -1 : 1) : 0)*sc, y + (c ? c[1] : 0)*sc, fc < 0, sc); }      // (on a beast's, a crawler's or a swarm's own head, iq-m5-080; seen from behind as the figure walks away, iq-m5-261)
+    if (e.crown){ const c = e.layers.length > 1 && !CROWN_AT[e.layers[0]] ? null : CROWN_AT[e.layers[0]] || [0, 8]; spr(g, RG && RG.view === 'back' ? 'mx_crown_bk' : 'mx_crown', x + (c ? c[0]*(fc < 0 ? -1 : 1) : 0)*sc, y + (c ? c[1] : 0)*sc, fc < 0, sc); }      // (on a beast's, a crawler's or a swarm's own head, iq-m5-080; seen from behind as the figure walks away, iq-m5-261)
     if (e.shieldMax && e.shield > 0) foeShield(g, x, y - 11*sc, 10*sc, 14*sc, now);
     if (e.affixes && e.affixes.includes('frenzied') && e.hp < e.maxHp*.5 && Math.floor(now*6) % 2) { g.save(); g.globalAlpha = a0*.25; tintAll('#ff3a2a'); g.restore(); }
   }

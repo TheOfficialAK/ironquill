@@ -235,9 +235,12 @@ export function statsFor(m, slot){
 /* how a monster looks: sprite layers (bipeds: body, head, weapon; others: one sprite), and its element's tint */
 export function layersFor(m){
   const b = B[m.look]; if (b.sprite) return [b.sprite];
+  if (b.bodies) return [b.bodies[(m.head || 0) % b.bodies.length]];
   const head = b.heads[(m.head || 0) % b.heads.length];
   return [b.base, b.hp + head, b.wpn || WEAPON[m.role]];
 }
+/* a body's layers by its look: a whole figure (the north's, drawn from the user's sheets) or body, head and weapon */
+const bodyOf = (b0, head, weapon) => b0.sprite ? [b0.sprite] : b0.bodies ? [b0.bodies[(head || 0) % b0.bodies.length]] : [b0.base, b0.hp + (b0.heads || [''])[(head || 0) % Math.max(1, (b0.heads || []).length)], weapon];
 
 /* ---------------------------------------------------------------- the guild's record of monsters */
 export function fixMonsters(g){
@@ -468,7 +471,7 @@ export const GREAT_BEAST = {boar: 'mgq_beast_boar', bear: 'mgq_beast_bear', wolf
 /* every master form and the layers it is drawn with (the policing's "every master form drawn" reads it, iq-m5-330b) */
 export function masterForms(){ const out = []; for (const [fam, L] of Object.entries(GREAT)) for (const b of L){ if (L.some(q => q.master) && !b.master) continue;      /* (a family with a master's own form: its other forms are its lieutenants', M6.8) */
   const gb = !b.great && GREAT_BEAST[b.look], b0 = B[b.look] || {};
-  out.push({fam, look: b.look, layers: b.great ? [b.great] : gb ? [gb] : LOOK_LAYERS[b.look] || (b0.sprite ? [b0.sprite] : [b0.base, b0.hp + (b0.heads || [''])[(b.head || 0) % Math.max(1, (b0.heads || []).length)], b.weapon])}); } return out; }
+  out.push({fam, look: b.look, layers: b.great ? [b.great] : gb ? [gb] : LOOK_LAYERS[b.look] || bodyOf(b0, b.head, b.weapon)}); } return out; }
 const greatK = n => /^mgq_/.test(n) ? 1.72 : /^mgc_/.test(n) ? 1.9 : 1;
 /* the new families' own words for their masters' moves (else their kin's), and their lieutenants' */
 const FAM_WORDS = {
@@ -579,7 +582,7 @@ export function bossSpec(site, lt, floor){
   const frame = want || (grade >= 4 ? 'warden' : grade === 3 ? (body.frames.includes('bulwark') && r() < .5 ? 'bulwark' : 'warden') : body.frames.includes(u) ? u : body.frames.find(f => f !== 'warden') || u);
   const el0 = r.weighted(FAMILIES[fam].elements), el = (B[body.look] || {}).el || el0, sig0 = r.pick(Object.keys(SIGS).filter(s => s !== 'brood' || frame === 'warden')), sig = lt ? null : sig0;      // (a lieutenant is lesser kin: no passive signature, measured, one made a Grade III dungeon far harder; it carries a move of its own instead, LT_MOVES)      // (a caller's brood would feed it more often)
   const s1 = r.pick(SYL1), s2 = r.pick(SYL2.filter(q => !s1.toLowerCase().endsWith(q.slice(0, 2)) && q !== s1.toLowerCase())), given = s1 + s2, title = (!lt && SITE_SET[site.id] && SITE_SET[site.id].title) || r.pick(TITLES[body.look]), moves = moveNames(frame, fam, body.look, el), b0 = B[body.look];
-  const gb = !body.great && GREAT_BEAST[body.look], layers = body.great ? [body.great] : gb ? [gb] : LOOK_LAYERS[body.look] || (b0.sprite ? [b0.sprite] : [b0.base, b0.hp + b0.heads[(body.head || 0) % b0.heads.length], body.weapon]);      // (the newer families' masters in a great form of their own, drawn at its own size: gsize, iq-m5-067d)
+  const gb = !body.great && GREAT_BEAST[body.look], layers = body.great ? [body.great] : gb ? [gb] : LOOK_LAYERS[body.look] || bodyOf(b0, body.head, body.weapon);      // (the newer families' masters in a great form of their own, drawn at its own size: gsize, iq-m5-067d)
   const big = SS && SS.bossBig && !lt ? SS.bossBig : 1;      // (a giant's barrow's master stands a head taller still; its size is only how it is drawn)
   return {site: site.id, lt: !!lt, kind: FRAME_KIND[frame], frame, fam, look: body.look, layers, size: Math.round((body.great ? body.gsize : gb ? body.size/greatK(gb) : body.size)*(lt ? .82 : 1)*big*100)/100, el,
     tint: el === 'physical' ? null : ELEMENT[el].tint, glow: ELEMENT[el].glow || null, given, title, name: `${given} ${title}`, moves, sig, k: (lt ? 1 : (FRAME_K[frame + ':' + grade] || 1))*(lt || !mythicReach(site) || !SIG_OF_FAM[fam] || (!site.deep && rng(hashSeed('mythicmaster', site.id))() >= LAD.sigMaster) ? 1 : MYTHIC_K),
@@ -689,21 +692,21 @@ Object.assign(FAMILIES, {
     what: 'Spirits of the northern lights, beautiful and cold, robed in green and violet. Their flash turns a hero round against their friends for a moment.',
     how: 'Met where the lights come down: the lights ring, the ice-locked cities and the World\'s Edge, from Grade IV. Keep the party a little apart: a dazzled hero strikes whoever is next to them.'}});
 Object.assign(B, {
-  plate:    {body: 'biped', look: 'plate', heads: ['spire', 'crown', 'split'], base: 'mb_shard_plate', hp: 'mh_shard_', wpn: 'mw_shard_blade', big: 1.08},
+  plate:    {body: 'biped', look: 'plate', bodies: ['mb_shard_plate'], big: 1.08},
   shardhound: {body: 'quad', look: 'shardhound', sprite: 'mq_shard_hound'}, glassmoth: {body: 'crawl', look: 'glassmoth', sprite: 'mc_shard_moth'},
   splinters: {body: 'swarm', look: 'splinters', sprite: 'ms_shard_splinters'},
-  hag:      {body: 'biped', look: 'hag', heads: ['wild', 'beak', 'skull'], base: 'mb_storm_hag', hp: 'mh_storm_', wpn: 'mw_storm_talons'},
+  hag:      {body: 'biped', look: 'hag', bodies: ['mb_storm_hag', 'mb_storm_hag2']},
   gale:     {body: 'swarm', look: 'gale', sprite: 'ms_storm_feathers'},
   stagbeetle: {body: 'crawl', look: 'stagbeetle', sprite: 'mc_beetle_stag', big: 1.15}, borer: {body: 'crawl', look: 'borer', sprite: 'mc_beetle_borer'},
   firebeetle: {body: 'crawl', look: 'firebeetle', sprite: 'mc_beetle_fire', el: 'fire'}, grubs: {body: 'swarm', look: 'grubs', sprite: 'ms_beetle_grubs'},
-  wolfkin:  {body: 'biped', look: 'wolfkin', heads: ['hood', 'bare', 'braid'], base: 'mb_moon_kin', hp: 'mh_moon_'},
-  werewolf: {body: 'biped', look: 'werewolf', heads: ['grey', 'black', 'white'], base: 'mb_moon_were', hp: 'mh_were_', wpn: 'mw_moon_claws', big: 1.12},
+  wolfkin:  {body: 'biped', look: 'wolfkin', bodies: ['mb_moon_kin']},
+  werewolf: {body: 'biped', look: 'werewolf', bodies: ['mb_moon_were'], big: 1.12},
   moonwolf: {body: 'quad', look: 'moonwolf', sprite: 'mq_moon_wolf'},
-  gaunt:    {body: 'biped', look: 'gaunt', heads: ['lank', 'hood', 'crown'], base: 'mb_gaunt_body', hp: 'mh_gaunt_', big: 1.06},
+  gaunt:    {body: 'biped', look: 'gaunt', bodies: ['mb_gaunt_body', 'mb_gaunt_body2'], big: 1.06},
   coldbreath: {body: 'swarm', look: 'coldbreath', sprite: 'ms_gaunt_breath', el: 'frost'},
-  finman:   {body: 'biped', look: 'finman', heads: ['knot', 'braid', 'crest'], base: 'mb_fin_body', hp: 'mh_fin_', wpn: 'mw_fin_spear'},
+  finman:   {body: 'biped', look: 'finman', bodies: ['mb_fin_body', 'mb_fin_body2']},
   seal:     {body: 'quad', look: 'seal', sprite: 'mq_fin_seal'}, skuas: {body: 'swarm', look: 'skuas', sprite: 'ms_fin_skuas'},
-  lightsp:  {body: 'biped', look: 'lightsp', heads: ['veil', 'star', 'crown'], base: 'mb_aurora_body', hp: 'mh_aurora_', wpn: 'mw_aurora_glow'},
+  lightsp:  {body: 'biped', look: 'lightsp', bodies: ['mb_aurora_body', 'mb_aurora_body2']},
   glimmers: {body: 'swarm', look: 'glimmers', sprite: 'ms_aurora_glimmer'}});
 Object.assign(ROLEBODY, {
   shard:   {brute: ['plate', 'shardhound'], skirmisher: ['shardhound', 'splinters', 'glassmoth'], archer: ['plate', 'glassmoth'], caster: ['glassmoth', 'plate'], healer: ['plate'], summoner: ['plate']},

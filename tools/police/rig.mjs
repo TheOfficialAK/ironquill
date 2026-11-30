@@ -45,7 +45,7 @@ export async function data(){
       if (L.length > 1){ for (const n of L) if (META[n] && META[n].slice(2).join() !== GRID.join()) out.push(F('error', 'monsters', `The layer "${n}" is not on the monsters' grid (${GRID.join(', ')}), so the rig would cut it wrong.`, 'tools/art/monsters80.py'));
         if (RD.familyOf(L) !== 'mon') out.push(F('error', 'monsters', `The ${fam} ${look} does not move on the monsters' rig.`, at + ' familyOf'));
         const w = L.find(n => /^mw_/.test(n)); if (!w || !atk(RD.MON_STYLE[w])) out.push(F('error', 'monsters', `The ${fam} ${role} (${look}) has no blow with frames.`, at + ' MON_STYLE')); }
-      else { const f = RD.familyOf(L); if (!RD.GAITS.includes(f)) out.push(F('error', 'monsters', `The ${fam} ${look} (${L[0]}) has no gait.`, at + ' familyOf'));
+      else { const f = RD.familyOf(L); if (!RD.GAITS.includes(f) && f !== 'mon') out.push(F('error', 'monsters', `The ${fam} ${look} (${L[0]}) has no gait (nor is it a whole figure on the monsters' rig).`, at + ' familyOf'));
         if (!RD.CROWN_AT[L[0]]) out.push(F('warn', 'monsters', `A champion ${look} has no place for its crown.`, at + ' CROWN_AT')); } }
     for (const p of ['walk', 'run', 'idle']) if (!frames(p) || !(RD.GAIT[p] || []).length) out.push(F('error', 'monsters', `The pose "${p}" has no frames for monsters (figures or gaits).`, at));
     for (const [k, v] of Object.entries(RD.GREAT_LOOK)){ if (!META[v]) out.push(F('error', 'monsters', `The great form "${v}" is not in the atlas.`, 'tools/art/monsters80.py'));

@@ -19,7 +19,7 @@ from northback368 import build as backview, RECIPES
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REF = os.path.join(ROOT, 'docs', 'art', 'north')
 # each sheet's creatures, left to right: [name, height in game pixels, kind] (kind: q quad, c crawler, s swarm, b biped, g great)
-CAN = {'b': (46, 40, 22, 37, 35), 'q': (48, 34, 23, 31, 27), 'c': (48, 30, 23, 27, 22)}      # the canvases: w, h, anchor x, y, the figure's height (a person stands 30)
+CAN = {'p': (26, 36, 12, 34, 31), 'b': (46, 40, 22, 37, 35), 'q': (48, 34, 23, 31, 27), 'c': (48, 30, 23, 27, 22)}      # the canvases: w, h, anchor x, y, the figure's height (a person stands 30)
 SHEETS = {
   '01b_shardborn': [('mq_shard_hound', 'q'), ('mc_shard_moth', 'c'), ('mb_shard_plate', 'b'), ('mg_shard_heart', (78, 86))],
   '02_stormwings': [('mb_storm_hag', 'b'), ('mb_storm_hag2', 'b'), ('mg_storm_mother', (90, 80))],
