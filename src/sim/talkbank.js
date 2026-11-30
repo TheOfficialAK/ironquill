@@ -25,7 +25,7 @@ import { placeById, RIVERS, CITY_WAYS } from './world.js';
 import { HAMLET_PLACES as HAMLET_IDS } from './hamlets.js';
 import { NORTH_TOPICS, NORTH_SAMPLES, NORTH_FEATURE } from './northtalk.js';      // the north (M6.7, iq-m5-352)      // the south's hamlets (iq-m5-309; read only)
 import { NORTH_DEEP_TOPICS, NORTH_DEEP_SAMPLES, NORTH_DEEP_FEATURE } from './northdeeptalk.js';      // the north's dungeons (M6.8)
-import { NORTH_SET_TOPICS, NORTH_SET_SAMPLES, NORTH_SET_FEATURE } from './northsettalk.js';      // the north's legendary sets I (G21)
+import { NORTH_SET_TOPICS, NORTH_SET_SAMPLES, NORTH_SET_FEATURE, NORTH_UQ_FEATURE } from './northsettalk.js';      // the north's legendary sets I (G21)
 import { lastSight } from './sights.js';      // sights by the roads (iq-m5-309; read only)
 import { show as colourShow, daysKnown, decorCount as colourDecor } from './colours.js';      /* the guild's colours read (iq-m5-345; read only) */
 import { identityOf } from '../world/identity.js';      // a place's own inn, tavern and market (iq-m5-269; read only, cosmetic)
@@ -1623,6 +1623,7 @@ export const FEATURES = {
 FEATURES['iq-m5-352'] = NORTH_FEATURE;
 FEATURES['m6-8'] = NORTH_DEEP_FEATURE;
 FEATURES['g21'] = NORTH_SET_FEATURE;
+FEATURES['g22'] = NORTH_UQ_FEATURE;
 FEATURES['iq-m5-353'] = {what: 'the Armoury Plan\'s southern part: a named epic, masterwork, unique or a guild\'s taken arms worn; a great beast\'s part at the forge and the Great Hunt; an early or a Rift set found', topics: ['renowned_piece', 'beast_forge', 'set_found']};
 /* each situation's slots as it can stand, one set for every sub-key its lines carry: the policing forces each on in turn
    and reads what is said (tools/police/naturaltalk.mjs sampleSituations) */

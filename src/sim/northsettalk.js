@@ -38,5 +38,18 @@ export const NORTH_SET_TOPICS = [
     folk: L('They say the «G» came back from the north in kit nobody here could make.', 'Saw one of the «G» in a hood of white feathers. Like a bird of prey.'),
     keeper: L('Northern make, that. Felt and bone and silver. You don\'t see it this side of the fells.', 'If that\'s sea-silver, keep it out of a pawnshop. Some folk would kill for it.')}
 ];
-export const NORTH_SET_SAMPLES = {north_sets: NORTH_SET_IDS.map(k => ({k, w: 'found'})).concat([{k: 'truce', w: 'whole'}])};
+/* G22: a northern unique or named epic in the guild's hands, by what it is */
+const NORTH_UQ = new Set(['hornhaugh', 'stormtalon', 'jarlrunner', 'lightsong', 'rootbinder', 'moonpelt', 'shardheart', 'glassfall', 'longnight', 'rimeforge', 'selkiecomb', 'whalesend']);
+const NORTH_NAMED = new Set(['bellhammer', 'slaterhood', 'hornkingtorc', 'icetombgreaves', 'wolfgateaxe', 'mereicemitts', 'maresbridle', 'wolfjarlmantle', 'beesmoker', 'greyroodstaff', 'oakmootbracers', 'brokenmoon',
+  'claimpick', 'mattockhelm', 'assayloupe', 'glasscenser', 'houndseax', 'stonering', 'calvingshield', 'hungerbow', 'smugglerboots', 'flenserknife', 'stavefiddle', 'skaldhelm']);
+const heldNorth = g => { const HS = Array.isArray(g.heroes) ? g.heroes : Object.values(g.heroes || {}); for (const h of HS) for (const it of Object.values(h.gear || {})) { if (it && NORTH_UQ.has(it.unique)) return {k: 'unique', item: it.name, who: h.name}; if (it && it.named && NORTH_NAMED.has(it.named)) return {k: 'named', item: it.name, who: h.name}; } return null; };
+NORTH_SET_TOPICS.push({id: 'north_renowned', feat: ['g22'], where: 'hall,town,camp', w: .7, live: heldNorth,
+  say: L('unique|awed|{item}. There isn\'t another like it anywhere.', 'unique|They\'ll sing about {item} in the north. They already do.', 'unique|tense|{item} feels heavier than it looks. Older, too.',
+    'named|That\'s {item}. Its master kept it close till we came.', 'named|wry|{who} hasn\'t put {item} down since the dungeon.', 'named|Northern work, {item}. You can tell by the weight of it.'),
+  ex: L(['unique|Where did {item} come from?', 'From the north. And from whatever was keeping it.'], ['unique|wry|Will you let me hold {item}?', 'No.'],
+    ['named|Is {item} as good as they say?', 'Better. Its old master knew how to use it.'], ['named|What\'s the story of {item}?', 'Ask the master we took it from. Oh, wait.']),
+  folk: L('They say one of the «G» carries a thing out of the north nobody else has.', 'Northern-made, that piece. You can see it from across the square.'),
+  keeper: L('I\'d give a good price for that northern piece. I know you won\'t sell.', 'Old northern work. Take care of it; nobody here can mend it.')});
+export const NORTH_SET_SAMPLES = {north_sets: NORTH_SET_IDS.map(k => ({k, w: 'found'})).concat([{k: 'truce', w: 'whole'}]), north_renowned: [{k: 'unique', item: 'Stormtalon', who: 'Wren'}, {k: 'named', item: 'The Flenser\'s Knife', who: 'Brynja'}]};
 export const NORTH_SET_FEATURE = {what: 'the north\'s legendary sets I: a piece in hand, a set made whole', topics: ['north_sets']};
+export const NORTH_UQ_FEATURE = {what: 'the north\'s uniques and named epics: one in the guild\'s hands', topics: ['north_renowned']};
