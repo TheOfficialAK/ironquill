@@ -24,6 +24,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     if (WHAT.has('front')) await shot('front', {t: 160, cam: [82, 62], z: 1, follow: 'co:9'});
     if (WHAT.has('ash')) await shot('ash', {ash: 1, z: 1, follow: 'ash'});
     if (WHAT.has('unbound')){ await p.evaluate(() => { const q = window.__iq; q.testWar(7919, {ash: 1, z: 1, follow: 'ash'}); const W = q.war.W; for (const P of Object.values(W.ash.parts)){ P.hp = 1; } }); await wait(8000); await grab('unbound'); console.log('unbound', await p.evaluate(() => window.__iq.war.W.ash.state)); }
+    if (WHAT.has('broken')){ await p.evaluate(() => { const q = window.__iq; q.testWar(7919, {ash: 1, z: .8, follow: 'ash'}); const A = q.war.W.ash; for (const k of ['wingR', 'tail', 'claws', 'jaw']){ A.parts[k].hp = 0; A.parts[k].broken = true; } }); await wait(6000); await grab('broken'); console.log('broken'); }
     const full = async (name, fn) => { await p.evaluate(fn); await wait(3000); await p.screenshot({path: `${OUT}/war_${name}.png`}); console.log(name); };
     if (WHAT.has('march')) await full('march', () => { const q = window.__iq; q.endWar(); q.guild.realm.welcomed = true; q.guild.realm.ashfall = {n: 0, mem: {}, war: null, ask: {day: 1}, back: 0, won: 0, log: []}; });
     if (WHAT.has('chip')) await full('chip', () => { const q = window.__iq; q.testWar(7919, {t: 100, z: .6}); q.hud.tabTo('map'); });
