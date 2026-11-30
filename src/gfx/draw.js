@@ -5,13 +5,20 @@ import { fillGuild } from '../sim/guildname.js';      // the guild's name in big
 export { META };
 import { lowerAtlas } from './tabletop.js';      // tables and desks at a person's belt (iq-m5-195)
 export let atlas = new Image();
-export const ready = new Promise((res, rej) => { const img = atlas; img.onload = () => { atlas = lowerAtlas(img, META); res(); }; img.onerror = rej; img.src = 'assets/atlas.png'; });
+/* the atlas's second page (the Armoury Plan's G21 on: the first page is at its canvas's cap): a sprite whose META entry
+   carries a seventh number 1 lies on assets/atlas2.png; every other sprite where it always was, on the first. One loader,
+   and pageImg(m) the image a META entry's pixels are read from, by everything that draws or reads a sprite */
+export let atlas2 = new Image();
+export const HAS_PAGE2 = Object.values(META).some(m => m[6] === 1);
+export const pageImg = m => (m && m[6] === 1 ? atlas2 : atlas);
+export const ready = Promise.all([new Promise((res, rej) => { const img = atlas; img.onload = () => { atlas = lowerAtlas(img, META); res(); }; img.onerror = rej; img.src = 'assets/atlas.png'; }),
+  HAS_PAGE2 ? new Promise((res, rej) => { atlas2.onload = () => res(); atlas2.onerror = rej; atlas2.src = 'assets/atlas2.png'; }) : Promise.resolve()]);
 
 const FLIP = new Map();
 function flipped(n){
   let c = FLIP.get(n); if (c) return c;
   const [sx, sy, w, h] = META[n]; c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d'); g.translate(w, 0); g.scale(-1, 1); g.drawImage(atlas, sx, sy, w, h, 0, 0, w, h);
+  const g = c.getContext('2d'); g.translate(w, 0); g.scale(-1, 1); g.drawImage(pageImg(META[n]), sx, sy, w, h, 0, 0, w, h);
   FLIP.set(n, c); return c;
 }
 /* draw sprite n with its anchor at (x, y); flip mirrors it; s scales by an integer */
@@ -20,10 +27,10 @@ export function spr(g, n, x, y, flip, s){
   // the deeper look: the sprite's lit copy and its cast shadow (src/gfx/depth.js); weapons and effects are drawn as they are
   if (DEPTH.on){ const L = lit(n, !!flip); if (L){ const X = Math.round(x - L.ax*s), Y = Math.round(y - L.ay*s); if (L.sh) g.drawImage(L.sh, X - L.sp*s, Y - L.sp*s, L.sh.width*s, L.sh.height*s); g.drawImage(L.c, X, Y, w*s, h*s); return; } }
   if (flip) g.drawImage(flipped(n), 0, 0, w, h, Math.round(x - (w - 1 - ax)*s), Math.round(y - ay*s), w*s, h*s);
-  else g.drawImage(atlas, sx, sy, w, h, Math.round(x - ax*s), Math.round(y - ay*s), w*s, h*s);
+  else g.drawImage(pageImg(m), sx, sy, w, h, Math.round(x - ax*s), Math.round(y - ay*s), w*s, h*s);
 }
 /* draw sprite n with its top-left at (x, y) */
-export function blit(g, n, x, y, s){ const m = META[n]; if (!m) return; const [sx, sy, w, h] = m; s = s || 1; g.drawImage(atlas, sx, sy, w, h, Math.round(x), Math.round(y), w*s, h*s); }
+export function blit(g, n, x, y, s){ const m = META[n]; if (!m) return; const [sx, sy, w, h] = m; s = s || 1; g.drawImage(pageImg(m), sx, sy, w, h, Math.round(x), Math.round(y), w*s, h*s); }
 export function nine(g, n, x, y, w, h, k){
   const [sx, sy, sw, sh] = META[n]; k = k || 5;
   const MS = globalThis.__IQ_MEASURE; if (MS && n !== 'slate'){ if (y > MS.lim) MS.tail = true; else if (y + h > MS.max) MS.max = y + h; }
@@ -31,7 +38,7 @@ export function nine(g, n, x, y, w, h, k){
   const cx = [0, k, sw - k, sw], dx = [x, x + k, x + w - k, x + w], cy = [0, k, sh - k, sh], dy = [y, y + k, y + h - k, y + h];
   for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++){
     const dw = dx[i+1] - dx[i], dh = dy[j+1] - dy[j]; if (dw <= 0 || dh <= 0) continue;
-    g.drawImage(atlas, sx + cx[i], sy + cy[j], cx[i+1] - cx[i], cy[j+1] - cy[j], dx[i], dy[j], dw, dh);
+    g.drawImage(pageImg(META[n]), sx + cx[i], sy + cy[j], cx[i+1] - cx[i], cy[j+1] - cy[j], dx[i], dy[j], dw, dh);
   }
 }
 export function glow(g, x, y, r, c, a){
@@ -44,7 +51,7 @@ const TINT = new Map();
 export function tinted(n, col){
   const k = n + col; let c = TINT.get(k); if (c) return c;
   const [sx, sy, w, h] = META[n]; c = document.createElement('canvas'); c.width = w; c.height = h;
-  const q = c.getContext('2d'); q.drawImage(atlas, sx, sy, w, h, 0, 0, w, h); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, w, h);
+  const q = c.getContext('2d'); q.drawImage(pageImg(META[n]), sx, sy, w, h, 0, 0, w, h); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, w, h);
   TINT.set(k, c); return c;
 }
 /* a sprite flattened to one colour (hit flashes), anchored and flippable like spr */

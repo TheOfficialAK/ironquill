@@ -16,7 +16,7 @@
      toe caps for the mage and the cleric. These layers are cropped and anchored, so draw them by their anchors.
    Reads items, never changes them: cosmetic only. */
 import { formOf, FORMS } from '../sim/pathforms.js';      // the path's higher form's look (iq-m5-319)
-import { META, atlas, sprTint } from '../gfx/draw.js';
+import { META, atlas, sprTint, pageImg } from '../gfx/draw.js';
 import { weaponGlow } from '../gfx/depth.js';
 import { useArt } from './skillfx.js';
 import { lookOf, personLayers } from './herolook.js';
@@ -120,7 +120,7 @@ export function drawPortrait(g, layers, x, y, z){
   z = z || 2; const X0 = 13 - 4, Y0 = 34 - 30, W = 8;      // (the crop: x 9..16, rows 4..11 of the figure's canvas, feet at 13, 34)
   g.save(); g.beginPath(); g.rect(x, y, W*z, W*z); g.clip();
   for (const n of layers){ if (/^(hw_|ho_|hc_)/.test(n)) continue; const m = META[n]; if (!m) continue;
-    g.drawImage(atlas, m[0], m[1], m[2], m[3], x + (13 - m[4] - X0)*z, y + (34 - m[5] - Y0)*z, m[2]*z, m[3]*z); }
+    g.drawImage(pageImg(m), m[0], m[1], m[2], m[3], x + (13 - m[4] - X0)*z, y + (34 - m[5] - Y0)*z, m[2]*z, m[3]*z); }
   g.restore();
 }
 const ICON_SLOT = {helm: 1, chest: 1, gloves: 1, boots: 1};
@@ -140,7 +140,7 @@ function itemIcon0(it){
 const BOX = new Map();
 function boxOf(n){
   if (BOX.has(n)) return BOX.get(n); let b = null; const m = META[n];
-  if (m && atlas.complete && atlas.width){ try { const [sx, sy, w, h] = m, c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'); q.drawImage(atlas, sx, sy, w, h, 0, 0, w, h);
+  if (m && pageImg(m).complete && pageImg(m).width){ try { const [sx, sy, w, h] = m, c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'); q.drawImage(pageImg(m), sx, sy, w, h, 0, 0, w, h);
     const d = q.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y*w + x)*4 + 3] > 40){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (x1 >= 0) b = [x0, y0, x1, y1]; } catch (e) { b = null; } }

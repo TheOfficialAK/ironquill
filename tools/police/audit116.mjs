@@ -11,9 +11,10 @@ const imp = p => import(new URL('../../' + p, import.meta.url));
 
 /* the atlas as RGBA (a plain 8-bit RGBA PNG, as tools/art writes it) */
 let ATLAS = null;
-export function atlas(){
-  if (ATLAS) return ATLAS;
-  const b = fs.readFileSync(ROOT + '/assets/atlas.png'); let p = 8, W = 0, H = 0, ct = 0; const idat = [];
+export function atlas(){ return ATLAS || (ATLAS = png(ROOT + '/assets/atlas.png')); }
+/* any plain 8-bit RGBA or RGB PNG as RGBA (the atlas's pages: tools/police/atlaspage.mjs) */
+export function png(file){
+  const b = fs.readFileSync(file); let p = 8, W = 0, H = 0, ct = 0; const idat = [];
   while (p < b.length){ const n = b.readUInt32BE(p), t = b.toString('ascii', p + 4, p + 8), d = b.subarray(p + 8, p + 8 + n);
     if (t === 'IHDR'){ W = d.readUInt32BE(0); H = d.readUInt32BE(4); ct = d[9]; } else if (t === 'IDAT') idat.push(d); else if (t === 'IEND') break; p += 12 + n; }
   const bpp = ct === 6 ? 4 : 3, raw = zlib.inflateSync(Buffer.concat(idat)), out = Buffer.alloc(W*H*4), row = W*bpp; let prev = Buffer.alloc(row);
@@ -21,7 +22,7 @@ export function atlas(){
     for (let i = 0; i < row; i++){ const a = i >= bpp ? line[i - bpp] : 0, up = prev[i], c = i >= bpp ? prev[i - bpp] : 0;
       line[i] = (line[i] + (f === 1 ? a : f === 2 ? up : f === 3 ? (a + up) >> 1 : f === 4 ? ((pa, pb, pc) => pa <= pb && pa <= pc ? a : pb <= pc ? up : c)(Math.abs(up - c), Math.abs(a - c), Math.abs(a + up - 2*c)) : 0)) & 255; }
     for (let x = 0; x < W; x++){ const o = (y*W + x)*4; line.copy(out, o, x*bpp, x*bpp + bpp); if (bpp === 3) out[o + 3] = 255; } prev = line; }
-  return (ATLAS = {W, H, px: out, alpha: (x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : out[(y*W + x)*4 + 3]});
+  return {W, H, px: out, alpha: (x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : out[(y*W + x)*4 + 3]};
 }
 
 export async function flames(){

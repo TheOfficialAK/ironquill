@@ -14,7 +14,7 @@
    them) and given a META entry `<base>~<look>`, so every drawing path (blit, spr, the rig, the backs) takes it as any
    sprite. With no room left, or no canvas (node), the base is used. */
 import { MAKES, makeOf } from '../sim/makes.js';      /* the regions' makes (iq-m5-353) */
-import { META, atlas } from '../gfx/draw.js';
+import { META, atlas, pageImg } from '../gfx/draw.js';
 
 export const NAMELOOK = {on: true, guild: null, device: false, company: new Set(), worn: new Set(), made: 0, failed: 0};
 const WEAR = {Rusted: 'rust', Battered: 'dent', Cracked: 'crack', Old: 'fade'}, MAKE = {Iron: 'iron', Sturdy: 'sturdy', Worn: 'smooth', Plain: 'plain', Militia: 'militia'};
@@ -57,8 +57,12 @@ function place(w, h){ const c = atlas, top = c && c.spare; if (top == null) retu
 export function derive(n, k){ const d = n + '~' + k; if (META[d]) return d; if (META[d] === null) return n;
   const m = META[n], c = atlas; if (!m || !c || c.spare == null || typeof c.getContext !== 'function'){ return n; }
   try { const [sx, sy, w, h] = m, at = place(w, h); if (!at){ META[d] = null; NAMELOOK.failed++; return n; }
-    const q = c.getContext('2d'), D = q.getImageData(sx, sy, w, h); paint(D.data, w, h, k.split('.'), hash(n + k)); q.putImageData(D, at[0], at[1]);
-    META[d] = [at[0], at[1], w, h, m[4], m[5]].concat(m.slice(6)); NAMELOOK.made++; return d; }
+    const q = c.getContext('2d'); let D;
+    /* a base on the second page is read from it; the derived look always lies in the first page's spare rows */
+    if (m[6] === 1){ const t = document.createElement('canvas'); t.width = w; t.height = h; const tq = t.getContext('2d'); tq.drawImage(pageImg(m), sx, sy, w, h, 0, 0, w, h); D = tq.getImageData(0, 0, w, h); }
+    else D = q.getImageData(sx, sy, w, h);
+    paint(D.data, w, h, k.split('.'), hash(n + k)); q.putImageData(D, at[0], at[1]);
+    META[d] = [at[0], at[1], w, h, m[4], m[5]]; NAMELOOK.made++; return d; }
   catch (e){ META[d] = null; NAMELOOK.failed++; return n; } }
 /* the pixels: each part in turn on the RGBA of the base */
 export function paint(px, w, h, parts, seed){

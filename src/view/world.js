@@ -19,7 +19,7 @@ import { drawSetFx } from './setfx.js';
 import { drawTorch, drawLantern, heldPoint, lightKind } from './heldlight.js';
 import { drawFloorItem, pickupFx, drawPickup, stooping, LOOT_RGB, FLOOR_RAR, drawBeam, drawLootPlate, CALL, callOf, CALL_T } from './floorloot.js';
 import { drawSwing, drawHit, drawShot, drawBurst, hitFx } from './gearfx.js';
-import { spr, blit, glow, sprTint, META, atlas, big } from '../gfx/draw.js';
+import { spr, blit, glow, sprTint, META, atlas, big, pageImg } from '../gfx/draw.js';
 import { PixelLru, LRU_CLOCK } from '../gfx/lru.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { T as TILE } from '../sim/dungeon.js';
@@ -203,8 +203,8 @@ const BAKE_MS = 6;      // the soft light: the time a frame may spend baking lig
    sprite with the awning burned to a few ragged scraps (what is left darkened) and the rest charred in three tones */
 const stallBurns = p => /^f_stall/.test(p.type) && (Math.floor(p.x)*7 + Math.floor(p.y)*3) % 3 !== 0;
 const BURNT = new PixelLru('burnt stalls', 4e4, c => c.width*c.height);
-function burntStall(g, n, x, y){ const m = META[n]; if (!m || !atlas.complete) return; const [sx, sy, w, h, ax, ay] = m;
-  const c = BURNT.take(n, () => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const q = cv.getContext('2d'); q.drawImage(atlas, sx, sy, w, h, 0, 0, w, h);
+function burntStall(g, n, x, y){ const m = META[n]; if (!m || !pageImg(m).complete) return; const [sx, sy, w, h, ax, ay] = m;
+  const c = BURNT.take(n, () => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const q = cv.getContext('2d'); q.drawImage(pageImg(m), sx, sy, w, h, 0, 0, w, h);
     const im = q.getImageData(0, 0, w, h), u = im.data; let top = h; for (let i = 0; i < w*h; i++) if (u[i*4 + 3]) { top = Math.floor(i/w); break; }
     const band = top + Math.round((h - top)*.42), CH = [[78, 62, 52], [52, 40, 33], [30, 23, 19]];
     for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++){ const i = (yy*w + xx)*4; if (!u[i + 3]) continue; const r = u[i], gg = u[i + 1], b = u[i + 2], l = r*.3 + gg*.59 + b*.11;
@@ -262,12 +262,12 @@ export const GROUND_FALLBACK = {n: 0};
 const GIANT_KINDS = new Set(GIANT_SCALE.kinds);
 export const giantOf = run => !run.home && run.where && GIANT_SCALE.sets.includes(run.where.set) ? GIANT_SCALE.k : 1;
 export const giantK = (run, type) => GIANT_KINDS.has(type) ? giantOf(run) : 1;
-const FLOOR_TONE = new Map(); let ATLAS_PX = null;
+const FLOOR_TONE = new Map(); const ATLAS_PX = new Map();
 export function floorTone(n){ let k = FLOOR_TONE.get(n); if (k !== undefined) return k; k = null; const m = META[n];
-  if (!m) { FLOOR_TONE.set(n, null); return null; } if (!atlas || atlas.complete === false || !atlas.width) return null;      // (not kept till the atlas is in)
+  if (!m) { FLOOR_TONE.set(n, null); return null; } const im = pageImg(m); if (!im || im.complete === false || !im.width) return null;      // (not kept till the atlas is in)
   { try {
-    if (!ATLAS_PX){ const c = document.createElement('canvas'); c.width = atlas.width; c.height = atlas.height; const q = c.getContext('2d'); q.drawImage(atlas, 0, 0); ATLAS_PX = q.getImageData(0, 0, c.width, c.height); }
-    const [sx, sy, w, h] = m, D = ATLAS_PX.data, W = ATLAS_PX.width; let R = 0, G = 0, B = 0, N = 0;
+    let P = ATLAS_PX.get(im); if (!P){ const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const q = c.getContext('2d'); q.drawImage(im, 0, 0); P = q.getImageData(0, 0, c.width, c.height); ATLAS_PX.set(im, P); }
+    const [sx, sy, w, h] = m, D = P.data, W = P.width; let R = 0, G = 0, B = 0, N = 0;
     for (let y = sy; y < sy + h; y++) for (let x = sx; x < sx + w; x++){ const i = (y*W + x)*4; if (D[i + 3] < 200) continue; R += D[i]; G += D[i + 1]; B += D[i + 2]; N++; }
     if (N) k = `rgb(${Math.round(R/N)},${Math.round(G/N)},${Math.round(B/N)})`; } catch (e) { k = null; } }
   FLOOR_TONE.set(n, k); return k; }

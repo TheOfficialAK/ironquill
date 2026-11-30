@@ -6,15 +6,16 @@
    - walls darken towards their foot in bands; stone floor tiles get a faint bevel;
    - weapons are left as drawn (no extra dark edge); a legendary or ancestral one glows in its own colour instead
      (`weaponGlow`). Cosmetic only. */
-import { META, atlas } from './draw.js';
+import { META, atlas, pageImg } from './draw.js';
 import { PixelLru } from './lru.js';
 import { SHADE, sunPx, blurA, shadeCanvas, DEPTH_KINDS, depthKind } from './shade.js';
 
 export const DEPTH = {on: true, left: Infinity, skipped: false};      // left: behind a city's arrival cover, the milliseconds of lighting sprites left this frame (the rest drawn plain, skipped set; main.js)
 const { WEAPON, FIGURE, CASTS, PROP, WALL, STONE } = DEPTH_KINDS;      // (the classes live in src/gfx/shade.js, pure, so the policing reads the same rule: tools/police/flat216.mjs)
 
-let SRC = null;            // the atlas's pixels, read once
-function pixels(){ if (SRC) return SRC; const c = document.createElement('canvas'); c.width = atlas.width; c.height = atlas.height; const q = c.getContext('2d'); q.drawImage(atlas, 0, 0); SRC = q.getImageData(0, 0, c.width, c.height); return SRC; }
+/* each atlas page's pixels, read once (the second page by pageImg) */
+const SRCS = new Map();
+function pixels(m){ const im = pageImg(m); let d = SRCS.get(im); if (d) return d; const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const q = c.getContext('2d'); q.drawImage(im, 0, 0); d = q.getImageData(0, 0, c.width, c.height); SRCS.set(im, d); return d; }
 const kind = depthKind;
 /* the lit copies, kept within a pixel budget (about 2.5 million pixels, 10 MB; iq-m5-034), the least recently drawn
    lit again when it is wanted again */
@@ -24,12 +25,12 @@ export function lit(n, flip){
   const key = flip ? n + '|f' : n; if (CACHE.has(key)) return CACHE.get(key);
   if (DEPTH.left <= 0){ DEPTH.skipped = true; return null; }
   const k = kind(n), m = META[n], t0 = DEPTH.left !== Infinity ? performance.now() : 0; let out = null;
-  if (k && m && atlas.complete && atlas.width){ try { out = build(n, m, flip, k); } catch (e) { out = null; } }
+  if (k && m && pageImg(m).complete && pageImg(m).width){ try { out = build(n, m, flip, k); } catch (e) { out = null; } }
   if (t0) DEPTH.left -= performance.now() - t0;
   CACHE.set(key, out); return out;
 }
 function build(n, m, flip, k){
-  const [sx, sy, w, h, ax0, ay] = m, A = pixels(), ax = flip ? w - 1 - ax0 : ax0;
+  const [sx, sy, w, h, ax0, ay] = m, A = pixels(m), ax = flip ? w - 1 - ax0 : ax0;
   const px = new Uint8ClampedArray(w*h*4);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const si = ((sy + y)*A.width + sx + (flip ? w - 1 - x : x))*4, di = (y*w + x)*4; for (let c = 0; c < 4; c++) px[di + c] = A.data[si + c]; }
   const op = (x, y) => x >= 0 && y >= 0 && x < w && y < h && px[(y*w + x)*4 + 3] > 40;
@@ -73,7 +74,7 @@ const GLOW = new PixelLru('weapon glow', 4e5, o => o ? o.width*o.height : 1);
 export function weaponGlow(g, n, x, y, flip, s, rar, now){
   const rgb = RGL[rar]; if (!rgb) return; const m = META[n]; if (!m) return; const key = n + (flip ? '|f|' : '|') + rar;
   let o = GLOW.get(key);
-  if (o === undefined){ o = null; try { const [sx, sy, w, h] = m, A = pixels(), c = document.createElement('canvas'); c.width = w + 2; c.height = h + 2; const q = c.getContext('2d'); q.fillStyle = `rgb(${rgb})`;
+  if (o === undefined){ o = null; try { const [sx, sy, w, h] = m, A = pixels(m), c = document.createElement('canvas'); c.width = w + 2; c.height = h + 2; const q = c.getContext('2d'); q.fillStyle = `rgb(${rgb})`;
     const op = (x2, y2) => x2 >= 0 && y2 >= 0 && x2 < w && y2 < h && A.data[((sy + y2)*A.width + sx + (flip ? w - 1 - x2 : x2))*4 + 3] > 40;
     for (let y2 = -1; y2 <= h; y2++) for (let x2 = -1; x2 <= w; x2++) if (!op(x2, y2) && (op(x2 - 1, y2) || op(x2 + 1, y2) || op(x2, y2 - 1) || op(x2, y2 + 1))) q.fillRect(x2 + 1, y2 + 1, 1, 1);
     o = c; } catch (e) { o = null; } GLOW.set(key, o); }
