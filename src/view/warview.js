@@ -56,7 +56,7 @@ const MODEL = {palisade: 'palisade', wagon: 'wagon', tower: 'tower', gatehouse: 
    troops show their backs as they face it; a company's own colour in place of the realm's blue (a house's or a town's,
    from its name; the guild's own in its livery) */
 const ART = {knights: 'knight', militia: 'militia', bowmen: 'crossbow', party: 'knight', cultist: 'spear', shield: 'spear', caller: 'firecaller', chosen: 'champion', standard: 'standard', hound: 'ashhound', wyrmling: 'wyrmling', siege: 'slagback'};
-const COLS = ['#a8202c', '#2a6e3a', '#2c2830', '#8a6418', '#5a2a7a', '#1e5a6a', null, null];      /* houses' and towns' colours; null the realm's own blue */
+const COLS = ['#b8bcc4', '#2a6e3a', '#2c2830', '#5a6a2a', '#5a2a7a', '#1e5a6a', null, null];      /* houses' and towns' colours; null the realm's own blue; never a red or an orange, the Cult's (the coordinator, 30 Nov) */
 const colOf = C => C.side ? null : C.ours ? '#b8902c' : COLS[hashSeed('war:co', C.name || C.kind) % COLS.length];
 export class WarView {
   constructor(){ this.ents = new Map(); this.last = 0; loadWarArt(); }
@@ -130,7 +130,7 @@ export class WarView {
       return; }
     const SP = {stump: 'f_stump', boulder: 'f_rubble', charred: 'f_charred', ruin: 'f_rubble'}[p.k]; if (SP){ g.save(); g.translate(sx, sy); g.scale(z, z); spr(g, SP, 0, 0, p.f % 2); g.restore(); return; }
     if (p.k === 'standard'){ const C = W.cos.find(c => c.post === p.post && c.state !== 'broken'); if (!C) return; const sw = Math.sin(now*3 + p.x)*2; g.strokeStyle = '#3a2c1c'; g.lineWidth = Math.max(1, z); g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx, sy - 34*z); g.stroke();
-      g.fillStyle = C.ours ? '#b8902c' : C.kind === 'knights' ? '#7a2430' : '#3a5a8a'; g.beginPath(); g.moveTo(sx, sy - 34*z); g.lineTo(sx + (12 + sw)*z, sy - 30*z); g.lineTo(sx, sy - 24*z); g.fill(); return; }
+      g.fillStyle = C.ours ? '#b8902c' : C.kind === 'knights' ? '#4a5a7a' : '#3a5a8a'; g.beginPath(); g.moveTo(sx, sy - 34*z); g.lineTo(sx + (12 + sw)*z, sy - 30*z); g.lineTo(sx, sy - 24*z); g.fill(); return; }
     if (p.k === 'stakes'){ g.strokeStyle = '#5a4128'; g.lineWidth = Math.max(1, 1.5*z); for (let i = -2; i <= 2; i++){ g.beginPath(); g.moveTo(sx + i*5*z, sy); g.lineTo(sx + (i*5 - 4)*z, sy - 9*z); g.stroke(); } return; }
     if (p.k === 'trebuchet' || p.k === 'ballista'){      // the field's engines (view/warart.js): the beam thrown and wound back, the bolt loosed and laid
       const E = W.engines.find(e => Math.abs(e.x - p.x) < .1 && Math.abs(e.y - p.y) < .1), sw = E ? E.swing || 0 : 0;

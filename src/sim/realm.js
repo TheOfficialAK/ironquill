@@ -74,7 +74,7 @@ export const GRAND_BOSS = [1, 1.1, 1.14];
 /* bossF: the masters' strength by grade, an at-level party winning about four in five; raised by .05 to .06 from Grade III
    in iq-m5-063, when Raise the Fallen and the ranged keeping their distance lifted at-level wins from 116 to 133 of 144
    (every site, MON=1, 24 a grade); back to 121 with this */
-/* the road to level 100 shortened (the user, 30 Nov): Grades VIII to X a tenth harder (bossF, foeK on the floors' foes) and
+/* the road to level 100 shortened (the user, 30 Nov): Grades VIII to X a tenth harder (foeK on the floors' foes; the masters as before, bossF unchanged) and
    paying XPK times the XP a contract earns, so the founders reach 100 about 600 to 900 game days after rank S */
 export const XPK = 2;
 export const GRADES = [null,
@@ -85,12 +85,12 @@ export const GRADES = [null,
   {n: 5, lv: [40, 55],  floors: 6, final: 'boss',        deathmark: true,  best: 'leg', rank: 'B', map: 2, bossF: .67, gold: 1.4, depK: .75},
   {n: 6, lv: [55, 70],  floors: 6, final: 'boss',        deathmark: true,  best: 'leg', rank: 'A', map: 2, bossF: .74, gold: 1.25},
   {n: 7, lv: [70, 85],  floors: 7, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .74, gold: 1.35},
-  {n: 8, lv: [85, 100], floors: 7, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: 1.1, gold: 1.38, foeK: 1.1, xpK: XPK},
+  {n: 8, lv: [85, 100], floors: 7, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: 1, gold: 1.38, foeK: 1.1, xpK: XPK},
   // the mythic grades (M6.5; the M6 design's 17A, the details of 15 Nov m1 A and m2 A): rank S stays the top rank; Grade IX
   // opens once the Crypt of Ash is cleared, Grade X once three Grade IX dungeons are (mythicTop); pitched near level 94
   // and 100, a floor deeper and two, a master's way more, legendary and ancestral finds more often (find), no new rarity
-  {n: 9, lv: [90, 98],   floors: 8, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .95, gold: 1.2, find: 1.3, mythic: true, foeK: 1.1, xpK: XPK},
-  {n: 10, lv: [96, 104], floors: 9, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .97, gold: 1.2, find: 1.6, mythic: true, foeK: 1.1, xpK: XPK}];
+  {n: 9, lv: [90, 98],   floors: 8, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .86, gold: 1.2, find: 1.3, mythic: true, foeK: 1.1, xpK: XPK},
+  {n: 10, lv: [96, 104], floors: 9, final: 'boss',        deathmark: true,  best: 'anc', rank: 'S', map: 3, bossF: .88, gold: 1.2, find: 1.6, mythic: true, foeK: 1.1, xpK: XPK}];
 export const GMAX = 10;      // (.66 until iq-m5-227, the battle AI's build 4: its plan won Grade VIII 24 of 24 at level; .84 22 of 24)
 /* how many floors a site goes down (iq-m5-077, the user, 2 Nov: "increase the average number of levels of each dungeon"):
    its grade's, a short-lived dungeon one fewer (never under one); a site keeps the count it was made with */
