@@ -40,7 +40,7 @@ export const BODY = {
    every reach measured to its edge (sim/run.js dist reads `over`), so a sword still finds it and its blows still find the
    party. A passage narrower than its footprint is one it never enters (it waits at the mouth, said as its reason for
    standing). Only where run.where.north: the south's fights are as they were. */
-export const BIG = {on: true, k: .3, max: 1.3, from: 2.05, wall: .85};
+export const BIG = {on: true, k: .36, max: 1.3, from: 2.05, wall: .85};
 export function bigBody(run, e){
   if (!BIG.on || !run || !run.where || !run.where.north || run.scene || run.raid) return;
   const s = e.bodySize || sizeOf(e); if (s < BIG.from) return;
