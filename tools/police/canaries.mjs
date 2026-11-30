@@ -40,6 +40,7 @@ import * as PT353 from './patrol353.mjs';
 import * as BB368 from './bigbodies368.mjs';
 import * as ND368 from './northdeeps368.mjs';
 import * as AP21 from './atlaspage.mjs';
+import * as LEDGER from './ledger.mjs';
 import * as NS21 from './northsets21.mjs';
 import * as NU22 from './northuq22.mjs';
 import * as OB23 from './offbacks23.mjs';
@@ -183,6 +184,7 @@ export const CANARIES = [
   {name: 'off-hands from behind', guards: 'data:off-hands from behind: every shield, book, quiver and lute its own back, the rest a stated reason', fn: async () => OB23.canary()},
   {name: 'the north\'s uniques and named epics', guards: 'data:the north\'s uniques and named epics: each held to its region and base, each new power played, each named epic its master\'s own, every piece drawn (G22)', fn: async () => NU22.canary()},
   {name: 'the north\'s sets I', guards: 'data:the north\'s sets I: each power plays, each quest in its region, every piece drawn (G21)', fn: async () => NS21.canary()},
+  {name: 'the roadmap ledger', guards: 'data:the roadmap ledger', fn: async () => LEDGER.canary()},
   {name: 'the atlas\'s pages', guards: 'data:the atlas\'s pages: every sprite read back from its own page (G21)', fn: async () => AP21.canary()},
   {name: 'the north\'s dungeons', guards: 'data:the north\'s dungeons held whole (M6.8)', fn: async () => ND368.canary()},
   {name: 'the north\'s big bodies', guards: 'live:the north\'s big bodies: a footprint, never in a wall, reached (M6.8)', fn: async () => BB368.CANARY.every(r => BB368.judge(r).length) && !BB368.judge({big: 1, inWall: 0, hit: 1, ended: true}).length ? [] : fail('the north\'s big bodies', 'a record with no big body, one in a wall, one never reached or a contract never ended was not caught (or a clean one was).', 'tools/police/bigbodies368.mjs')},

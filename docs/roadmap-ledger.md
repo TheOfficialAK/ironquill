@@ -1,0 +1,318 @@
+# The roadmap ledger (1 Dec 2026, rel/iq-m5-345)
+
+Every signed-off design, plan, queue item and promise, checked against the code. Held by `data:the roadmap ledger`
+(`tools/police/ledger.mjs`). A line: `ID | item | source | status | evidence | release`. Status is one of built, partly,
+missing, dropped. Release is `live` (on main, deployed up to iq-m5-344b), `iq-m5-345` (this release, with the north's
+dungeons and the Ashfall War), or the later step it belongs to. A new sign-off adds its lines the same day; a release
+updates the lines it touches.
+
+## MISSED
+
+Signed off or promised, missing or partly built, and not on the roadmap page's plan. Largest first.
+
+- U9: furniture that spans cells (long benches, counters, shelves; the placer's longest-fit rule; spans330). About 28 h.
+- U4: armour redrawn richer (bodies, bands, helms, gloves, boots, set pieces, path capes and forms). About 18 h.
+- U3: weapons and off-hands redrawn richer, the 40 named pieces, icons and floor sprites. About 14 h.
+- U8: monsters, great forms and beasts with detail and eye-fire (also the 24 Nov "other monster families later"). About 14 h.
+- U6: the chunky berserker (half by name hash, Brynja always; its own rig family and armour cut). About 13 h.
+- U5: the backs of U3 and U4's new gear. About 10 h.
+- U7: townsfolk, household and nurses with detail, and their backs. About 8 h.
+- U2: the stronger light pools (48 px and 56 px), the four-pool cap and fxbudget share (kept as a small add-on). About 6 h.
+- VS1: the visual sweep of every surface (13 Nov); only iq-m5-290's part done.
+- N-RIV: the north's two rival guilds with northern halls (Frostwold, the Starfall claim company); a winter raid north waiting on the passes.
+- N-TOG: the north's together events (Greyhedge's firebreak held together, a sledge train escorted).
+- CQ5: chapter houses redesigned in the Quarter's stone, furnished rooms, their own people, three stages by rank (queue item 5, 24 Nov).
+- CQ4b: heroes in no squad given jobs by the Steward by the Charter (queue item 4, 24 Nov).
+- CQ4c: SAVE FOR THE COMPANY on a hero's page (queue item 4, 24 Nov).
+- AL-RET: a retinue for every great beast fight and for raiders, not only Alastair's (asked 18 Nov).
+- AW6: the elder beasts made massive and the lesser a little larger (W9); the roadmap says "no change" without the user's word.
+- G-ADAPT: four G10 set powers built differently from the design, never put to the user.
+- PX-FX: the phoenix's moves drawn as their own (stand-ins still); the bird's own light and lift.
+- CQ3k: why a Company of six loses Karrowdeep's first deep where four and five win (owned in known.json, not fixed).
+- N-PACE: the north's long road measured rank by rank once the north is whole (M6.14).
+
+## The richer units plan (art-sample-330, U1 to U9; signed off 22 Nov, U1 dropped 1 Dec)
+
+U1 | The look's base: brighter ramps and a bold coloured outline across the atlas | art-sample-330:docs/designs/units-art-plan.html | dropped | the user, 1 Dec (main session brief): U1 dropped by the user's choice | none
+U2 | Glows as light: halo, motes, glint; pools 48 px .4 (legendary) and 56 px .48 (ancestral), four-pool cap, fxbudget share | art-sample-330:docs/designs/units-art-plan.html | partly | halo and 3/4 motes exist (view/gearart.js drawGearFx, gfx/depth.js weaponGlow); pools still 36 px .3, no cap (view/world.js plainLight for held weapons) | U2 add-on after iq-m5-345
+U3 | Weapons and off-hands richer: 16 weapon and 13 off-hand bases by rarity and band, 40 named pieces, icons, floor sprites | art-sample-330:docs/designs/units-art-plan.html | missing | no routine in tools/art; tools/art/relight345.py only relit flat faces | not scheduled
+U4 | Armour richer: bodies by type, bands, helms, gloves, boots, set pieces, path capes, crests and forms | art-sample-330:docs/designs/units-art-plan.html | missing | no routine in tools/art; relight345.py touched plate icons only | not scheduled
+U5 | Backs of every new U3 and U4 piece | art-sample-330:docs/designs/units-art-plan.html | missing | waits on U3 and U4; off-hand backs of today's art laid in (58b270af) | not scheduled
+U6 | The chunky berserker: hashOf(name+'|brute') under 50, Brynja always, FAMILY.brute, own armour cut (A), oversized axe | art-sample-330:docs/designs/units-art-plan.html | missing | no brute in view/herolook.js or view/rigdata.js | not scheduled
+U7 | Townsfolk, household and nurses: detail on today's shapes, their backs | art-sample-330:docs/designs/units-art-plan.html | missing | no routine in tools/art | not scheduled
+U8 | Monsters, great forms and great beasts: detail and eye-fire, their backs | art-sample-330:docs/designs/units-art-plan.html | missing | no routine; great beasts alone redrawn in iq-m5-334d (tools/art/beasts333b.py) | not scheduled
+U9 | Furniture that spans cells: long seats, tables, counters, shelves in 2 to 4 cells and four facings; longest-fit placer; a seat and work spot per cell; world check spans330 and its canary | art-sample-330:docs/designs/units-art-plan.html | missing | no long counter, bench, shelf or bookcase model in view/propart.js (fishslab is one cell); no tools/police/spans330.mjs | not scheduled
+U-D6 | Stools along a bar stay stools (open question to the user) | art-sample-330:docs/designs/units-art-plan.html | missing | never answered | with U9
+
+## M6 (m6-design.html, signed off 13 Nov)
+
+M6-01 | Raid targets near the guild's strength with scouts' reports sometimes wrong | docs/designs/m6-design.html | built | sim/warband.js raidTargets, sendScouts; tools/police/raid276.mjs | live
+M6-02 | The warband: the Company and up to two squads, four to twelve | docs/designs/m6-design.html | built | sim/warband.js proposeWarband, launchRaid | live
+M6-03 | Played on the rival's own hall, live or as a replay | docs/designs/m6-design.html | built | sim/rivalhall.js hallLook, view/rivalhall.js dressRival | live
+M6-04 | Takings by the raid rules, renown capped | docs/designs/m6-design.html | built | sim/warband.js settleWar | live
+M6-05 | The Charter's RAIDS (ASK ME, THE STEWARD'S, NEVER) | docs/designs/m6-design.html | built | sim/warband.js raidsMode, stewardRaids | live
+M6-06 | Grudges, revenge, truces, two days' protection | docs/designs/m6-design.html | built | sim/warband.js answerAsk, sim/vault.js REVENGE_P | live
+M6-07 | Raiders' kits for every calling, front and back | docs/designs/m6-design.html | built | tools/art/raid276.py | live
+M6-08 | World bosses roam a region about two weeks then journey on, never vanishing | docs/designs/m6-design.html | built | sim/beasts.js beastsDay; tools/police/beasts277.mjs | live
+M6-08b | The Company's first chance; rivals after two weeks, one in four; a lost beast returns having learned | docs/designs/m6-design.html | built | sim/beasts.js stewardCall, answerBeast; sim/beastdata.js ANSWER | live
+M6-08c | Hunts, giants and joint runs in the Party Finder's waiting room | docs/designs/m6-design.html | built | sim/waitroom.js lobbyOf; view/togethersheet.js | live
+M6-09 | Three tiers of beast, each its own forms and size | docs/designs/m6-design.html | built | sim/beastdata.js TIERS, KINDS | live
+M6-10 | Every beast fight on its own battlefield laid by the World Builder | docs/designs/m6-design.html | built | sim/battlefield.js buildField, SPOOR | live
+M6-11 | A kill earns a great trophy, a legendary piece, a deed, a Hall of Fame line | docs/designs/m6-design.html | built | sim/beastdata.js PRIZES; sim/vault.js GREAT_MOUNTS; sim/deeds.js | live
+M6-12 | Giant bosses beyond a cleared dungeon from Grade V, one clear in eight | docs/designs/m6-design.html | built | sim/beasts.js giantAfter, answerGiant | live
+M6-13 | Alliances from rank D, two at most, souring when neglected | docs/designs/m6-design.html | built | sim/together.js; tools/police/together291.mjs | live
+M6-14 | Joint runs, a town held, a caravan escorted, a coalition from rank A | docs/designs/m6-design.html | built | sim/together.js, sim/callboard.js; tools/police/calls337.mjs | live
+M6-15 | Hollow Rifts from rank D, a new set each season | docs/designs/m6-design.html | built | sim/rifts.js; sim/themes.js; Rift sets sim/setdata.js | live
+M6-16 | Guild raids of three parties, levers, watch any wing | docs/designs/m6-design.html | built | sim/guildraid.js (GR_HOOKS squads and watchWing iq-m5-353) | live
+M6-17 | Mythic Grades IX and X | docs/designs/m6-design.html | built | sim/realm.js GRADES[9], mythicTop; sim/mythic.js | live
+M6-18 | Enemies that adapt | docs/designs/m6-design.html | built | sim/adapt.js | live
+M6-19 | Seasons that matter (roads, prices, fords, fairs) | docs/designs/m6-design.html | built | sim/year.js; tools/police/year301.mjs | live
+M6-20 | The feast calendar and THE CALENDAR page | docs/designs/m6-design.html | built | sim/places.js feastDay, ON_YEAR; view/calendarsheet.js | live
+M6-21 | Themed seasons of four real weeks with cosmetic rewards and their bunting | docs/designs/m6-design.html | built | sim/themes.js themeCols; view/guildlivery.js seasonTown | live
+M6-22 | Hero stats read by checks | docs/designs/m6-design.html | built | sim/herostats.js; tools/police/stats299.mjs | live
+M6-23 | Loyalty with a floor; poaching | docs/designs/m6-design.html | built | sim/loyalty.js; poaching dropped by the user 17 Nov (CLAUDE.md Next, decision 5) | live
+M6-24 | Sound made in the browser (on by default, the user's 13 Nov pick) | docs/designs/m6-design.html | built | src/audio/; tools/police/sound283.mjs | live
+M6-25 | R1 walls, R2 insurance and ransom, R3 war chest, P4 sellswords | docs/designs/m6-design.html | built | sim/warchest.js raiseFort, insurePayout, payRansom, hireSellswords | live
+M6-26 | The War Room | docs/designs/m6-design.html | built | sim/hall.js War Room tier; world/catalogue.js | live
+M6-27 | Spoils on the walls: taken banners, beasts' great mounts | docs/designs/m6-design.html | built | view/walldeco.js wd_taken; sim/vault.js GREAT_MOUNTS | live
+M6-28 | The beast seen on the map: shadow, trail, shut roads, a WATCH chip | docs/designs/m6-design.html | built | view/beastmap.js drawBeastsOnMap | live
+M6-29 | The War Record, a seventh book | docs/designs/m6-design.html | built | sim/warband.js noteRecord; view/collectsheet.js warRecordSheet | live
+M6-30 | Strike while they are out | docs/designs/m6-design.html | built | sim/warband.js outAt, homeAt | live
+M6-31 | A raid's aftermath on the Quarter | docs/designs/m6-design.html | built | view/propart.js gatewreck; talk bank | live
+
+## The north (north-design.html, N1 to N10, signed off 13 Nov; widened 30 Nov)
+
+N1 | The three regions filled, the Shatter, the map grown north for the Hoarfast and the Skerry Coast | docs/designs/north-design.html | built | sim/world.js NORTH7_*; tools/police/north352.mjs | live
+N2 | 58 dungeons, widened 30 Nov to about 110 with northern short-lived ones | docs/designs/north-design.html | built | sim/northdungeons.js, northdungeons2.js, northtransient.js | iq-m5-345
+N2b | The three specials: the Wound, the Tide Halls, the Aurora Vault | docs/m68-north-dungeons-plan.md | built | sim/northspecial.js | iq-m5-345
+N2c | At least ten one-of-a-kind northern dungeons | docs/m68-north-dungeons-plan.md | built | sim/northunique.js; tools/police/northunique368.mjs | iq-m5-345
+N3 | Roads, towns and four Grade IV dungeons from rank C | docs/designs/north-design.html | built | sim/northways.js northOpen | live
+N4 | 26 lasting places, each its own thing, two that move | docs/designs/north-design.html | built | sim/northplaces.js; view/northtown.js | live
+N5 | Passes closed Frostmoot to Candlemark, sled ways and ice roads, daylight by latitude | docs/designs/north-design.html | built | sim/northways.js longNight | live
+N6 | The northern epics about twice as long | docs/designs/north-design.html | missing | no change in sim/epic.js since iq-m5-228 | M6.12 (roadmap step 4)
+N7 | Two new epics: the Starfall and Beyond the Hoarfast | docs/designs/north-design.html | missing | no Starfall or Hoarfast epic in sim/epic.js EPICS | M6.13 (roadmap step 4)
+N8 | The story epics grow by about half | docs/designs/north-design.html | missing | sim/epic.js EPICS unchanged | M6.12 (roadmap step 4)
+N9 | Seven new families and the four epic families freed into northern dungeons | docs/designs/north-design.html | built | sim/monsters.js, sim/settings.js; art tools/art/north368.py | iq-m5-345
+N9b | The seven families' art from the user's sheets (second pass) | docs/m68-north-dungeons-plan.md | partly | tools/art/northref368.py; roadmap: a second art pass on ten flat pieces now | iq-m5-345
+N10 | Woven into M6's order | docs/designs/north-design.html | built | process | live
+N-ELD | Four northern elder beasts (the Hornfather, Old Tusk, the Thunder Elk, the Skerry Serpent) and their battlefields; beasts roam the Shatter, Hoarfast and Skerry | docs/designs/north-design.html | missing | not in sim/beastdata.js KINDS (docs/m67-north-progress.md: beastsLater) | M6.14 (roadmap step 4)
+N-RIV | Two rival guilds with northern halls (Frostwold, the Starfall claim company); a winter raid north waits on the passes | docs/designs/north-design.html | missing | no northern rival in sim/rivals.js; sim/warband.js reads no pass | M6.14 (not on the roadmap)
+N-TOG | Holding Greyhedge's firebreak together; escorting a sledge train | docs/designs/north-design.html | missing | not in sim/together.js or sim/callboard.js | M6.14 (not on the roadmap)
+N-PACE | The north's long road measured once whole | docs/designs/north-design.html | missing | M6.11a measured the band only (docs/m68-north-dungeons-plan.md) | M6.14
+
+## The Armoury Plan (gear-design.html, G6 to G26, signed off 15 Nov; drafts F and O folded into it)
+
+G6 | Types: five types and every path's second, the old six re-bound, the name registry | docs/designs/gear-design.html | built | sim/setdata.js type; tools/police/gearnames.mjs | live
+G7 | The chase: a copy for each hero of the type, refitting, the Steward's set plan | docs/designs/gear-design.html | built | sim/sets.js; sim/gearfirst.js | live
+G8 | The name is the look | docs/designs/gear-design.html | built | view/namelook.js | live
+G9 | Sets look the part: marks, SET COMPLETE!, the realm map's cloak | docs/designs/gear-design.html | built | view/setfx.js; view/realmmap.js setCloak; tools/police/setlook305.mjs | live
+G10 | Eleven epic sets with their quests | docs/designs/gear-design.html | built | sim/setdata.js (rar epi); tools/police/armoury353.mjs | live
+G-ADAPT | Four G10 set powers adapted from the design (Breakwater, Anchored, the Vigil, the Rags), to raise with the user | docs/m353c-progress.md | partly | built as adapted (sim/armouryfx.js); never asked | not scheduled
+G11 | Beastcraft and the Great Hunt | docs/designs/gear-design.html | built | sim/sets.js beastPart, craftPiece | live
+G12 | The south's weapon uniques | docs/designs/gear-design.html | built | sim/uniquedata.js | live
+G13 | Armour and jewellery uniques; the great guilds' own arms | docs/designs/gear-design.html | built | sim/uniquedata.js; sim/rivalarms.js | live
+G14 | The south's named epics | docs/designs/gear-design.html | built | sim/renowned.js NAMED; sim/renownplay.js | live
+G15 | The south's masterworks | docs/designs/gear-design.html | built | sim/renowned.js | live
+G16 | Rift sets and the Hollow Regalia | docs/designs/gear-design.html | built | sim/sets.js riftSetPiece | live
+G17 | Three new southern legendary sets | docs/designs/gear-design.html | built | sim/setdata.js | live
+G18 | The south's makes and bases | docs/designs/gear-design.html | built | sim/makes.js; sim/bases.js | live
+G19 | The north's makes, bases and armour types | docs/designs/gear-design.html | built | commits 2adad1ec, b4523b91 | iq-m5-345
+G20 | The north's eighteen masterworks | docs/designs/gear-design.html | built | commit 365a6d21 | iq-m5-345
+G21 | Northern legendary sets I (twelve) | docs/designs/gear-design.html | built | tools/police/northsets21.mjs | iq-m5-345
+G22 | The north's twelve uniques and twenty-four named epics | docs/designs/g22-draft.md | built | tools/police/northuq22.mjs; tools/art/northuq22.py | iq-m5-345
+G23 | Northern legendary II and the first ancestral sets (with their back pieces and trails) | docs/designs/gear-design.html | missing | not in sim/setdata.js | M6.12 (roadmap step 4)
+G24 | Epic keepsakes, one at each northern epic's end | docs/designs/gear-design.html | missing | waits on N6 and N7 | M6.13 (roadmap step 4)
+G25 | Mythic ancestral sets and the elder prizes | docs/designs/gear-design.html | missing | waits on N-ELD | M6.14 (roadmap step 4)
+G26 | The Spire and the Roots' marks sets | docs/designs/gear-design.html | missing | waits on the Unending | finale (roadmap step 6)
+G-D1 | D1C: the Skald a striker and the Beastmaster a caster by path | docs/designs/gear-design.html | built | sim/setdata.js type by path | live
+G-D2 | D2A: the Unending's marks sets act only inside the Unending | docs/designs/gear-design.html | missing | with G26 | finale (roadmap step 6)
+G-D3 | D3A: a named piece the guild holds never drops again (set pieces excepted) | docs/designs/gear-design.html | built | sim/renownplay.js (never one the guild holds) | live
+G-DF | Draft F, folded into the combined plan | docs/designs/gear-draft-f.html | dropped | superseded by gear-design.html (the user, 15 Nov) | none
+G-DO | Draft O, folded into the combined plan | docs/designs/gear-draft-o.html | dropped | superseded by gear-design.html (the user, 15 Nov) | none
+
+## Collections grow with the world (collections-design.html, signed off 17 Nov)
+
+CG1 | Catch up with M6: War, Beasts, Together chapters, beast trophies, curios and relics, Hall of Fame records | docs/designs/collections-design.html | built | sim/deeds.js; tools/police/coll310.mjs | live
+CG2 | The Rifts and the mythic grades: three Rift relics, curios, nine mythic deeds | docs/designs/collections-design.html | built | commit 0d6fd4ff | live
+CG3 | The north's places: 36 legends, six curio sets, prizes, the North chapter | docs/designs/collections-design.html | built | sim/northcurios.js, northlegends.js (commit 7f877fc4) | iq-m5-345
+CG4 | The north's dungeons: 24 relics, nine tomes, every master's trophy, THE NORTH in the Bestiary | docs/designs/collections-design.html | built | sim/relics.js (70 relics); commits ab4ab25c, c4c8f304, 1673229c | iq-m5-345
+CG5 | The Unending's deeds and records (D4's fifth chapter) | docs/designs/collections-design.html | missing | no Unending in src | finale (roadmap step 6)
+CG-D6 | A beast felled by a rival hangs in the rival's hall, raidable | docs/designs/collections-design.html | built | sim/warband.js | live
+
+## Talk everywhere (talk-design.html, signed off 17 Nov)
+
+TK1 | The hook and the reaction table, its check | docs/designs/talk-design.html | built | sim/talkhook.js; tools/police/talkhook.mjs | live
+TK2 | The road: events and scenes in every voice | docs/designs/talk-design.html | built | sim/talklines/roadA.js, roadB.js | live
+TK3 | Dungeons: the ladder, puzzles, others met | docs/designs/talk-design.html | built | sim/talklines/dungeonA.js | live
+TK4 | Towns: pursuits, signatures, feasts, yards | docs/designs/talk-design.html | built | sim/talklines/pursuit.js, sigA.js, sigB.js | live
+TK5 | The Treasury and the hall | docs/designs/talk-design.html | built | sim/talklines/feastTre.js | live
+TK6 | The guild's other heroes' own moments | docs/designs/talk-design.html | built | sim/talklines/guildheroes.js | live
+TK7 | Other guilds in person | docs/designs/talk-design.html | built | sim/talklines/m6.js | live
+TK-D5 | D5 as changed: far more everyday small talk, fitted to the moment, private | docs/designs/talk-design.html | built | sim/everyday.js ctxOf, fitsNow | live
+
+## The south filled (south-design.html, signed off 17 Nov)
+
+SF1 | The Heartland: ten dungeons, Highmoor's ways in, two hamlets, four sights | docs/designs/south-design.html | built | commits b3d8de4b, 00bd9c2f; sim/hamlets.js | live
+SF2 | The coast: seven dungeons, the Sumps' way in, hamlets, the lighthouse and the wreck | docs/designs/south-design.html | built | commit c714ba1d | live
+SF3 | The quiet villages: seven dungeons, one hamlet | docs/designs/south-design.html | built | commit c714ba1d | live
+SF4 | The Gloamfen and the Cinder Reach | docs/designs/south-design.html | built | commit c714ba1d | live
+SF5 | Explorable sights and short-lived dungeons drawn to bare stretches, the road measured | docs/designs/south-design.html | built | commits d3554856, d037f063; tools/police/sights309.mjs | live
+
+## Buildings with character (buildings-design.html, signed off 17 Nov)
+
+BC1 | The Quarter's lights from the first night | docs/designs/buildings-design.html | built | tools/police/lights306.mjs | live
+BC2 | The mass grammar | docs/designs/buildings-design.html | built | view/buildart.js masses; tools/police/masses307.mjs | live
+BC3 | The great hall outside, five tiers, the clock and bell tower (its bell for a raid and a great win) | docs/designs/buildings-design.html | built | view/buildart.js m.clock; audio/sound.js hall bell | live
+BC4 | The great hall inside | docs/designs/buildings-design.html | built | commit ae9aad11; view/hallrooms.js | live
+BC5 | The Quarter's rooms, wings and Ward each their own shape | docs/designs/buildings-design.html | built | commit ae9aad11 | live
+BC6 | Towns' southern landmarks | docs/designs/buildings-design.html | built | commit ae9aad11 | live
+BC7 | Rival halls in the same grammar, laid out their own way | docs/designs/buildings-design.html | built | tools/police/rivallayout306.mjs | live
+
+## Grander late skills and foes (grandeur-design.html, signed off 17 Nov)
+
+GR1 | Stature and the reserved warnings | docs/designs/grandeur-design.html | built | view/stature.js; tools/police/grand308.mjs | live
+GR2 | Heroes from level 16 and the paths | docs/designs/grandeur-design.html | built | view/stature.js | live
+GR3 | Lieutenants and masters by grade | docs/designs/grandeur-design.html | built | view/stature.js | live
+GR4 | The grandest: mythic masters, beasts, giants, the shake | docs/designs/grandeur-design.html | built | view/stature.js; view/foefx.js dangerRim | live
+GR5 | Rare and Ascended skills' stature; Ascension's path skills when built | docs/designs/grandeur-design.html | partly | rare skills done; Ascension's path skills wait on Ascension | Ascension (roadmap step 5)
+
+## Ascension from 100 (ascension-design.html, signed off 13 Nov)
+
+AS1 | Ascension's core: ranks from banked XP, marks, titles, the hero page, squads, the summary model | docs/designs/ascension-design.html | missing | nothing in src (no Ascension ranks) | Ascension (roadmap step 5)
+AS2 | Each hero's own quest through the epic engine | docs/designs/ascension-design.html | missing | not in src | Ascension (roadmap step 5)
+AS3 | The founders' four quests by hand | docs/designs/ascension-design.html | missing | not in src | Ascension (roadmap step 5)
+AS4 | The far north's part: Steinholt's stones, the Hall of Arms, the rites (Treasury L3 moved here) | docs/designs/ascension-design.html | missing | sim/pathforms.js changePathForm is the Hall of Arms hook only | Ascension (roadmap step 5)
+AS5 | Looks and crowns: three looks by calling and path, 18 path crowns | docs/designs/ascension-design.html | missing | sim/pathforms.js ASCENSION_CROWN words only | Ascension (roadmap step 5)
+AS6 | Northern finishes at Frostwold and Starfall | docs/designs/ascension-design.html | missing | not in sim/forge.js | Ascension (roadmap step 5)
+AS7 | Mythic endings: quest stages in Grades IX and X | docs/designs/ascension-design.html | missing | not in src | Ascension (roadmap step 5)
+AS8 | The echo at Ascension X and Dynasty's hooks | docs/designs/ascension-design.html | missing | not in src | after the end (roadmap step 8)
+
+## The finale and the Unending (finale-design.html, signed off 13 Nov)
+
+FN-U1 | The finale cutscene, skip and replay, THE UNENDING page, the start page's spire | docs/designs/finale-design.html | missing | no cutscene in src | finale (roadmap step 6)
+FN-U2 | The tower and the Foot, its keepers, the record stone, the Charter switch | docs/designs/finale-design.html | missing | not in src | finale (roadmap step 6)
+FN-U3 | The climb: floors as contracts, budgets, records, time away holding it | docs/designs/finale-design.html | missing | not in src | finale (roadmap step 6)
+FN-U4 | The Spire, bands one to five | docs/designs/finale-design.html | missing | not in src | finale (roadmap step 6)
+FN-U5 | The Roots, bands one to five | docs/designs/finale-design.html | missing | not in src | finale (roadmap step 6)
+FN-U6 | Guilds together on the climbs | docs/designs/finale-design.html | missing | not in src | finale (roadmap step 6)
+FN-U7 | Bands six to ten each way | docs/designs/finale-design.html | missing | not in src | finale (roadmap step 6)
+FN-U8 | Prestige: titles, trophies, the hall's spire and well-head | docs/designs/finale-design.html | missing | not in src | finale (roadmap step 6)
+FN-U9 | The far reaches and the tower's seasons | docs/designs/finale-design.html | missing | not in src | finale (roadmap step 6)
+
+## The Ashfall War (war-design.html, signed off 30 Nov)
+
+AW1 | The reference prompts and the war field before Highmoor | docs/designs/war-design.html | built | origin/work-war-ashfall b241e5ef | iq-m5-345
+AW2 | The mass battle: companies, morale, lines, engines, waves | docs/designs/war-design.html | built | origin/work-war-ashfall b241e5ef | iq-m5-345
+AW3 | Ashgrave in parts, then the Unbound | docs/designs/war-design.html | built | origin/work-war-ashfall b241e5ef, c9d2d5ae, 939883ad | iq-m5-345
+AW4 | Your hand and the watching: council, lull and strike cards, the war's screen, sound, talk | docs/designs/war-design.html | built | origin/work-war-ashfall a636f997, 1d6688df (src/view/warhud.js there) | iq-m5-345
+AW5 | Win and loss, rewards, the Hall of Fame, the finale linked in, the checks | docs/designs/war-design.html | partly | origin/work-war-ashfall 7b9f7de0; the finale link waits on FN-U1 | iq-m5-345
+AW6 | W9: the elder beasts made massive, the lesser a little larger | docs/designs/war-design.html | partly | not built; the roadmap page says they already stand three to four times a person's height, "no change", without the user's word | not scheduled
+AW-XP | Grades VIII to X a tenth harder with double XP (the user, 30 Nov) | docs/designs/war-design.html | built | origin/work-war-ashfall efb896e5 | iq-m5-345
+AW-SYL | Since you left: one line per squad (the user, 30 Nov) | docs/checkpoint.md | built | origin/work-war-ashfall 43c94e9e | iq-m5-345
+
+## Moving the Seat (seat-design.html, signed off 29 Nov)
+
+ST1 | S1 A: three sites the World Builder offers between the old lands and the north | docs/designs/seat-design.html | missing | no MOVE THE SEAT in src | Moving the Seat (roadmap step 3)
+ST2 | S2 A: about two seasons of masons' work | docs/designs/seat-design.html | missing | not in src | Moving the Seat (roadmap step 3)
+ST3 | S3 A: the dearest item, a fifth up front then monthly | docs/designs/seat-design.html | missing | not in src | Moving the Seat (roadmap step 3)
+ST4 | S4 A: rooms work at the new seat as each is raised | docs/designs/seat-design.html | missing | not in src | Moving the Seat (roadmap step 3)
+ST5 | S5 A: the vault's convoy may be raided; winter slows the masons | docs/designs/seat-design.html | missing | not in src | Moving the Seat (roadmap step 3)
+ST6 | S6 A: once only; the old seat a chapter house | docs/designs/seat-design.html | missing | not in src | Moving the Seat (roadmap step 3)
+ST-RULE | A standing rule in CLAUDE.md and an entry in tools/police/rules.mjs | docs/designs/seat-design.html | missing | neither names the move | Moving the Seat (roadmap step 3)
+
+## The phoenix (phoenix-design.html, signed off 26 Nov)
+
+PX1 | P1 C to P12: Emberlings, the grown bird, the Undying Flame, the nest, rivals and memory, the Eyrie, prizes, trophy, talk | docs/designs/phoenix-design.html | built | sim/phoenix.js, sim/phoenixdown.js, sim/phoenixtalk.js; tools/police/phoenix337.mjs | live
+PX-NEST | Its nest moves to the Shatter once the Shatter exists | docs/designs/phoenix-design.html | built | sim/phoenix.js SHATTER, homesOf | live
+PX-FX | The moves' own drawings; the bird's own light and lift in its dive | docs/designs/phoenix-design.html | partly | lift and the Ember drawn (view/world.js phxLift, view/phoenixfx.js); its moves still stand-ins (no phoenix key in view/foefx.js FOE_FX) | not scheduled
+
+## The Party Finder (party-finder.md and .html, signed off 11 Nov)
+
+PF1 | The queue and the run in the rules | docs/designs/party-finder.md | built | sim/finder.js; tools/police/finder.mjs | live
+PF2 | The wall's asks and offers | docs/designs/party-finder.md | built | sim/wall.js pf_* | live
+PF3 | The screens: HEROES › FINDER | docs/designs/party-finder.html | built | view/findersheet.js | live
+PF4 | Watching, and met inside | docs/designs/party-finder.md | built | sim/meet.js planMeet | live
+PF5 | The Company's rule (F1 as amended) and the long road | docs/designs/party-finder.md | built | sim/finder.js canCarryOn; sim/rejoin.js | live
+
+## Godhand grows (guild-growth.md, signed off 7 Nov)
+
+GG1 | The roster and the lodgings in the rules | docs/designs/guild-growth.md | built | sim/hall.js BEDS, LODGINGS | live
+GG2 | Squads at scale under captains | docs/designs/guild-growth.md | built | sim/muster.js; view/mustersheet.js | live
+GG3 | Five tiers for every room | docs/designs/guild-growth.md | built | sim/hall.js TIER_FX; tools/police/guild218.mjs | live
+GG4 | The look: lodgings drawn, the Garrison Ward | docs/designs/guild-growth.md | built | sim/hallgrid.js WARD | live
+GG5 | Rivals of five to eighty, warbands, the Steward and wardens as a defence party | docs/designs/guild-growth.md | built | sim/vault.js warbandSize, wardensAt | live
+
+## The M5 designs (m5-designs.md, signed off 8 Nov)
+
+M5D-1 | New boss mechanics by grade | docs/designs/m5-designs.md | built | sim/bossmech.js | live
+M5D-2 | Stress and earned traits | docs/designs/m5-designs.md | built | sim/stress.js | live
+M5D-3 | Collections: five books, the shared cap | docs/designs/m5-designs.md | built | sim/collections.js, deeds.js, fame.js | live
+M5D-4 | The Heat dial | docs/designs/m5-designs.md | built | sim/heat.js | live
+M5D-5 | Daily and weekly commissions | docs/designs/m5-designs.md | built | sim/commissions.js | live
+M5D-6 | Dungeons that fill again | docs/designs/m5-designs.md | built | sim/refill.js | live
+M5D-7 | Rumours sometimes wrong | docs/designs/m5-designs.md | built | sim/tales.js | live
+
+## Epic journeys (epic-quests.md, signed off 3 Nov)
+
+EP1 | E1 to E5: the engine, treks, the new country, foes and puzzles, the pilot | docs/designs/epic-quests.md | built | sim/epic.js; tools/police/epics.mjs | live
+EP2 | E6: the Bell on Whitecrown, the Greenway to Larkspire, the Lost Caravan | docs/designs/epic-quests.md | built | sim/epic.js EPICS; sim/makers.js | live
+EP3 | E7: the story's epics on top of Acts III to V (7B) | docs/designs/epic-quests.md | built | sim/arcs.js EPS | live
+EP4 | E8: the checks and the long road with and without | docs/designs/epic-quests.md | built | tools/epicroad219.mjs | live
+
+## Battle AI (battle-ai.md, signed off 7 Nov)
+
+BA1 | Build 1: the plan and who to hit | docs/designs/battle-ai.md | built | sim/tactics.js heroPlan | live
+BA2 | Build 2: the ground | docs/designs/battle-ai.md | built | sim/tactics.js doorPlan | live
+BA3 | Build 3: timing and leaders | docs/designs/battle-ai.md | built | sim/tactics.js skillOrder, masterCall | live
+BA4 | Build 4: the band and time away | docs/designs/battle-ai.md | built | sim/away.js CAL | live
+
+## Finding your way (ui-redesign.md, signed off 7 Nov) and the menus made clear (25 Nov)
+
+UI1 | One way out, the X gone, titles as paths | docs/designs/ui-redesign.md | built | view/sheets.js; tools/police/reach.mjs | live
+UI2 | The tab bar COMPANY · HEROES · MAP · HALL · GUILD | docs/designs/ui-redesign.md | built | view/hud.js drawNav | live
+UI3 | One place for each thing: tiles, one quest book | docs/designs/ui-redesign.md | built | view/sheets.js GUILD_TILES | live
+UI4 | What waits, and shortcuts | docs/designs/ui-redesign.md | built | view/waits.js | live
+MN1 | The menus made clear (M1 to M7), the handbook revamped, the Guild screen grouped | docs/checkpoint.md | built | view/nextstop.js, gearlists.js, guildlists.js, charterparts.js, trelists.js, svclists.js, finderlists.js | live
+
+## The history audit (history-audit.html, signed off 11 Nov)
+
+HA1 | Recommendations 1 to 13: main green, the comment lint, the watchdogs, round trips, worst-case UI, one formatter, talk coverage, words that fit, anti-flicker, honest checks, the pace guard, the tiers | docs/designs/history-audit.html | built | tools/police/known.mjs, commentlint.mjs, watch.mjs, uiguard215.mjs, numbers215.mjs, pace.mjs; tools/checks.mjs | live
+HA2 | 14: savecompat back after the wipe | docs/designs/history-audit.html | built | tools/savecompat.mjs | live
+HA3 | 15: time away by the server clock, CHOOSE AFFIX, no flat sprite | docs/designs/history-audit.html | built | net/servertime.js; view/fitsheet.js; tools/police/flat216.mjs | live
+HA4 | 16: a read at each stair | docs/designs/history-audit.html | built | sim/run.js stairRead | live
+HA5 | 17 and 18: the waiting questions and the partial pieces | docs/designs/history-audit.html | built | sim/militiabell.js, roadtales.js, refill.js NEWS | live
+
+## Queues and promises outside the designs (checkpoint.md, CLAUDE.md, m5-living.md, open-items.md)
+
+AL1 | Alastair, Jasmine and Jovane at the Quarter | CLAUDE.md | built | sim/alastair.js; tools/police/alastair321.mjs | live
+AL2 | Alastair in battle: joins every major battle, said beforehand, foes scaled | CLAUDE.md | missing | rule only (tools/police/rules.mjs alastair-battle todo); first build on origin/work-alastair-battle 8bc73c7 | Alastair in battle (roadmap step 2)
+AL3 | His level ten above Brann's, his words to Brann, the family's hiding in the raid replay | docs/m5-living.md | missing | not in sim/alastair.js | Alastair in battle (roadmap step 2)
+AL-RET | A retinue for every great beast fight and for raiders, bigger with him | docs/m5-living.md | missing | no RETINUE on main | Alastair in battle (not named on the roadmap)
+FM1 | The founders' signature moments (Wren, Odrin, Brynja, Brann), growing at 40 and 80 | docs/checkpoint.md | built | origin/work-founders-moments fc53bf4c: src/sim/founders.js, tools/police/founders.mjs | unscheduled (not on the roadmap)
+CQ4a | MOVE TO SQUAD | docs/checkpoint.md | built | sim/squads.js moveToSquad | live
+CQ4b | Heroes in no squad given jobs by the Steward by the Charter, the player's pick kept | docs/checkpoint.md | missing | no Steward duty pass (h.duty set only by squads.js and guild.js) | not scheduled
+CQ4c | SAVE FOR THE COMPANY on a hero's page | docs/checkpoint.md | missing | not in src | not scheduled
+CQ5 | Chapter houses redesigned: grey stone with each city's touch, furnished rooms, their own people, three stages by rank | docs/checkpoint.md | missing | sim/chapter.js unchanged since iq-m5-045; no chapter house view | not scheduled
+CQ3k | Why six lose Karrowdeep's first deep where four and five win | docs/checkpoint.md | partly | the give-up built (sim/epic.js EPIC_TUNE.giveUp); the cause owned in tools/police/known.json | not scheduled
+VS1 | The visual sweep of every surface (13 Nov) | CLAUDE.md | partly | iq-m5-290's fixes only (tools/police/sweep290.mjs) | not scheduled
+SQ1 | Squires follow their masters inside dungeons (17 Nov) | CLAUDE.md | built | view/world.js squiresFor in dungeons | live
+RM1 | A reduce-motion setting | docs/open-items.md | dropped | the user, 17 Nov: "reduce motion will never be a thing" | none
+WV1 | The final weave audit (asks the user first) | CLAUDE.md | missing | waits on the roadmap's end | weave audit (roadmap step 7)
+TR1 | Treasury I and II, every item but P3 | CLAUDE.md | built | sim/treasury.js TRE_ITEMS | live
+TR-P3 | Bounties | CLAUDE.md | dropped | not approved (29 Oct) | none
+TR-L1 | L1 pensions and heirs | CLAUDE.md | missing | not in src | after the end (roadmap step 8)
+TR-L2 | L2 the new realm's founding fund | CLAUDE.md | missing | not in src | after the end (roadmap step 8)
+TR-L3 | L3 Ascension rites (moved into Ascension) | docs/designs/ascension-design.html | missing | with AS4 | Ascension (roadmap step 5)
+TR-K2 | K2 expeditions | CLAUDE.md | missing | not in src | after the end (roadmap step 8)
+DY1 | Dynasty, gentle | CLAUDE.md | missing | not in src | after the end (roadmap step 8)
+NR1 | The new realm, a new continent (design first) | CLAUDE.md | missing | not in src | after the end (roadmap step 8)
+CH-SQ | Chapter-house squads (round 6: after M6) | CLAUDE.md | missing | not in src | after the end (roadmap step 8)
+HD1 | The Hollow Descent | CLAUDE.md | dropped | replaced by the Unending (the user, 13 Nov) | none
+NOT1 | Share cards, tavern birthdays, the seed after a run, paired arcs | CLAUDE.md | dropped | the user, 11 Nov: not wanted | none
+
+## Rules ledger entries out of date (tools/police/rules.mjs)
+
+These `todo` and `gap` notes say work is unbuilt that is now built: early-ideas (adapt, Rifts, guild raids, mythic all built),
+m6-sooner (M6.4 to M6.6 built), ashfall-war (built on work-war-ashfall), phoenix (art built in work-350), guild-grow (G3 to
+G5 built), collections (the Roll built in G3), epics (E6 to E8 built). Left as they are; to be refreshed with the next
+release that touches them.
