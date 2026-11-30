@@ -8,11 +8,12 @@
    the life engine's own stream, passed in.
    Seeded and deterministic: the finds draw only from the stream the life engine passes in. */
 import { commCurio } from './commissions.js';
-import { placeById, REGIONS, PLACES, regionsAt } from './world.js';
+import { placeById, REGIONS, PLACES, regionsAt, NORTH_PLACES } from './world.js';
 import { PRIZES, saintOf } from './places.js';
 import { dayNo } from './realm.js';
 import { packGear, companyAway } from './pack.js';
 import { KEEPSAKES } from './legends.js';
+import { NORTH_CURIOS, NORTH_CURIO_SETS, NORTH_PRIZES } from './northcurios.js';      // the north's six regional sets (CG3, M6.11e)
 
 /* [id, name, set, where (a place id, 'village:<id>', 'fair', or '*' for the set's region), the activities that find it,
    the icon's shape and two colours, what it is] */
@@ -132,6 +133,7 @@ C.push(
   ['sg_chapelglass', 'A pane from St Brede\'s', 'sights', 'varrowmill', ['sight'], 'shard', ['#a04a4a', '#c8b060'], 'A diamond of red glass from the fallen chapel on the Brede road, a saint\'s halo still in its lead.']);
 for (const P of PLACES.filter(q => q.kind === 'village' && !q.dyn)) C.push([`pz_badge_${P.id}`, `${P.name}'s wake badge`, 'prizes', `village:${P.id}`, ['wake'], 'badge', ['#e0e4ec', ['#3a6ab8', '#b83a3a', '#2e7a4e', '#6a3a8a', '#c8962e', '#3a8a8a'][P.id.length % 6]],
   `A pilgrim's badge of ${saintOf(P)}, ${P.name}'s own saint, given at its wake to those who walked in the procession.`]);
+C.push(...NORTH_CURIOS, ...NORTH_PRIZES);
 export const CURIOS = Object.fromEntries(C.map(([id, name, set, where, src, shape, cols, what]) => [id, {id, name, set, where, src, shape, cols, what}]));
 /* the sets: one for each region, and the wanderers'; a full set's boon, small and capped */
 export const SETS = {
@@ -148,7 +150,8 @@ export const SETS = {
   // the second batch's prizes (iq-m5-047): a shelf, never a set to complete
   prizes: {name: 'Prizes of the places', region: null, boon: {gold: 0, standing: 0}, open: true, blurb: 'Prizes and keepsakes the places gave the Company: won, saved, earned or given.'},
   // the sights' keepsakes (iq-m5-309): a shelf, never a set to complete
-  sights: {name: 'Keepsakes of the sights', region: null, boon: {gold: 0, standing: 0}, open: true, blurb: 'Keepsakes the Company found where it stopped by the roads to look round.'}};
+  sights: {name: 'Keepsakes of the sights', region: null, boon: {gold: 0, standing: 0}, open: true, blurb: 'Keepsakes the Company found where it stopped by the roads to look round.'},
+  ...NORTH_CURIO_SETS};
 export const BOON_CAP = .05;
 export const setOf = k => Object.values(CURIOS).filter(c => c.set === k);
 const REGION_NAME = k => (REGIONS[k] || {name: 'the realm'}).name;
@@ -197,7 +200,11 @@ export function curioBoon(g, region){ const S = g.cabinetSets; if (!S || !S.leng
   for (const k of S){ const T = SETS[k]; if (!T) continue; if (T.region && T.region !== region) continue; gold += T.boon.gold; standing += T.boon.standing || 0; }
   return {gold: Math.min(BOON_CAP, gold), standing: Math.min(BOON_CAP, standing)}; }
 /* the region a dungeon site lies in (the nearest region's heart, by its reach) */
-export function siteRegion(s){ let best = 'vellmarch', bd = 1e9; for (const [k, R] of regionsAt(s.x, s.y)){ const d = Math.hypot(s.x - R.at[0], s.y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
+/* a northern dungeon belongs to the region of the village it stands by, where that is a lasting place (G21: the
+   Lightswatch's three stand nearer the Hoarfast's heart but are the Rimefields'); otherwise the nearest region's heart */
+let NORTH_NODE = null;
+export function siteRegion(s){ if (s && s.north){ if (!NORTH_NODE) NORTH_NODE = Object.fromEntries(NORTH_PLACES.map(p => [p.node, p.region])); const r = NORTH_NODE[s.node]; if (r) return r; }
+  let best = 'vellmarch', bd = 1e9; for (const [k, R] of regionsAt(s.x, s.y)){ const d = Math.hypot(s.x - R.at[0], s.y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
 /* how a set stands: found (on the shelf), carried (in the pack), of n */
 export function setState(g, k){ const L = setOf(k), sh = shelf(g), ca = carried(g);
   return {n: L.length, found: L.filter(c => sh.some(s => s.id === c.id)).length, carried: L.filter(c => ca.some(s => s.id === c.id)).length, whole: (g.cabinetSets || []).includes(k)}; }

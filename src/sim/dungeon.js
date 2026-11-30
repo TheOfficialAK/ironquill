@@ -46,7 +46,10 @@ export const GRAND = {
   // the set pieces each kind of place keeps (weights); the country leans them (a marsh floods, the ash forges, the peaks hollow)
   sets_by: {crypt: {ossuary: 3, throne: 1, library: 1, cistern: 1}, abbey: {library: 3, ossuary: 2, cistern: 1}, temple: {cistern: 2, library: 1, throne: 1, lake: 1},
     mine: {gallery: 3, forge: 2, lake: 1}, gate: {throne: 2, forge: 2, cistern: 1}, fort: {throne: 3, forge: 1, ossuary: 1}, vault: {cistern: 2, library: 1, throne: 1, ossuary: 1},
-    forge: {forge: 3, throne: 1, gallery: 1}, feyhall: {lake: 3, throne: 2, library: 1}, giant: {throne: 3, ossuary: 1, lake: 1}},
+    forge: {forge: 3, throne: 1, gallery: 1}, feyhall: {lake: 3, throne: 2, library: 1}, giant: {throne: 3, ossuary: 1, lake: 1},
+    // the north's own (M6.8): the ice-locked city's frozen halls and cisterns, the ship-howe's feast hall, the Mattock Kings' forges and galleries
+    icecity: {throne: 2, library: 2, cistern: 2, lake: 1}, shiphowe: {throne: 3, ossuary: 2}, karrow: {gallery: 3, forge: 2, throne: 2, cistern: 1}, rootdeep: {lake: 2, gallery: 2, ossuary: 1},
+    crater: {lake: 2, forge: 2, throne: 1}, canopy: {throne: 2, library: 1, gallery: 2}, seacave: {lake: 3, cistern: 2, throne: 1}, icecave: {lake: 3, throne: 2, gallery: 1}, weald: {throne: 2, lake: 1, library: 1}, fells: {gallery: 3, throne: 1}},
   lean: {marsh: {cistern: 2}, fen: {cistern: 2}, ash: {forge: 2}, peaks: {lake: 1.5, gallery: 1.3}},
   role: {throne: 'guard', ossuary: 'crypt', library: 'library', forge: 'armoury', cistern: 'shrine', lake: 'shrine', gallery: 'guard'}
 };
@@ -57,8 +60,18 @@ export const GRAND = {
    is widened by the crowd, even in the places built tight, and the floor is laid larger with more and bigger rooms
    (CROWD); a floor without a crowd is exactly what it was */
 export const CROWD = {way: [0, 1, 2], side: [0, 1, 2], wayMax: 6, sideMax: 4, big: [0, 1, 2]};
-export function widthsOf(o){ const W = widthsOf0(o), c = (o && o.sprawl && o.crowd) || 0; if (!c) return W;
+/* the north's majesty (M6.8, the user, 29 Nov: "m6.8 onwards the dungeons should be more majestic, and the even larger
+   dungeons above it EVEN larger: the corridors, the amount of monsters, and the decor and assets"): a northern floor's ways
+   a pace wider than a southern one of its grade (two from Grade VI), its side passages too, its rooms grown and the floor
+   larger, a grand one larger again; more foes in its rooms by grade (more: a share of each room's budget), each a little
+   lighter so the at-level band holds (sim/run.js spawnFoe reads foeK); only where o.where.north */
+export const NORTH = {on: true, way: g => g >= 6 ? 2 : 1, side: 1, grow: [1, 2, 3], map: [6, 10, 14], wayMax: 7,
+  more: {4: 1.2, 5: 1.25, 6: 1.32, 7: 1.4, 8: 1.5, 9: 1.55, 10: 1.6}, foeK: m => 1/Math.pow(m, .55)};
+const northOf = o => NORTH.on && o && o.sprawl && o.where && o.where.north;
+export function widthsOf(o){ const W = northOf(o) ? northW(widthsOf0(o), o) : widthsOf0(o), c = (o && o.sprawl && o.crowd) || 0; if (!c) return W;
   return Object.assign({}, W, {way: Math.min(CROWD.wayMax, W.way + CROWD.way[c]), side: Math.min(CROWD.sideMax, W.side + CROWD.side[c]), loop: Math.min(CROWD.sideMax, W.loop + CROWD.side[c]), stair: Math.min(CROWD.wayMax, W.stair + CROWD.way[c]), crowd: c}); }
+function northW(W, o){ const up = NORTH.way(o.grade || 1) + (W.grand >= 2 ? 1 : 0);
+  return Object.assign({}, W, {way: Math.min(NORTH.wayMax, Math.max(3, W.way) + up), side: Math.max(3, W.side + NORTH.side), loop: Math.max(3, W.loop + NORTH.side), stair: Math.max(3, W.stair + 1), north: true}); }
 function widthsOf0(o){
   o = o || {}; const grand = o.sprawl ? (o.grand || 0) : 0, kind = (o.where && o.where.kind) || 'crypt', g = o.grade || 1;
   if (!o.sprawl) return {way: 2, side: 2, loop: 2, stair: 2, grand: 0};
@@ -131,7 +144,8 @@ function connected(d){
 function buildFloor(seed, floor, opts, attempt){
   const r = rng(hashSeed(seed, 'floor', floor, attempt));
   const WD = widthsOf(opts), GR = WD.grand;      // corridors that fit the place, and a grand floor (iq-m5-126)
-  const BG = (opts.big || 0) + (opts.sprawl && opts.crowd ? CROWD.big[opts.crowd] || 0 : 0), W = 58 + floor*6 + BG*10 + GR*GRAND.map, H = 58 + floor*6 + BG*10 + GR*GRAND.map;      // (a Company of five or six in a great place: a larger floor, iq-m5-093)
+  const NO = WD.north ? NORTH.map[GR] : 0;      // (a northern floor laid larger, a grand one larger again: NORTH, M6.8)
+  const BG = (opts.big || 0) + (opts.sprawl && opts.crowd ? CROWD.big[opts.crowd] || 0 : 0), W = 58 + floor*6 + BG*10 + GR*GRAND.map + NO, H = 58 + floor*6 + BG*10 + GR*GRAND.map + NO;      // (a Company of five or six in a great place: a larger floor, iq-m5-093)
   const tiles = new Uint8Array(W*H), roomOf = new Int16Array(W*H).fill(-1);
   const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.VOID : tiles[y*W + x];
   const set = (x, y, v) => { if (x > 0 && y > 0 && x < W - 1 && y < H - 1) tiles[y*W + x] = v; };
@@ -159,6 +173,7 @@ function buildFloor(seed, floor, opts, attempt){
     else { w = r.int(9, 11); h = r.int(8, 10); }
     if (BG && (shape === 'room' || shape === 'broad' || shape === 'great' || shape === 'arena')){ w += BG; h += BG; }      // (bigger rooms for a bigger Company)
     if (GR && (shape === 'room' || shape === 'broad' || shape === 'great' || shape === 'arena' || shape === 'gallery')){ w += GRAND.grow[GR]; h += GRAND.grow[GR]; }      // (and in a grand place, iq-m5-126)
+    if (WD.north && shape !== 'cell'){ w += NORTH.grow[GR]; h += NORTH.grow[GR]; }      // (the north's halls, M6.8)
     const x = r.int(3, W - 3 - w), y = r.int(3, H - 3 - h);
     if (!fits(x, y, w, h)){ if (grandSet && tries > 600) setRooms = 0; continue; }
     if (grandSet) setRooms--;
@@ -557,6 +572,7 @@ function buildFloor(seed, floor, opts, attempt){
     if (rm.type === 'entrance' || rm.type === 'vault') continue;
     let budget = rm.type === 'boss' ? 0 : rm.type === 'stairs' ? 0 : rm.type === 'guard' ? 6 : rm.type === 'crypt' ? 5 : 3;
     budget += floor * 1.5;
+    if (WD.north) budget *= NORTH.more[Math.min(10, Math.max(4, grade))] || 1;      // (more of them in the north's halls, each lighter: NORTH)
     while (budget > 0){
       const kind = r.weighted([['skel', 4], ['skel_archer', 2], ['skel_elite', floor > 0 ? 1 + floor : .4]]);
       const cost = kind === 'skel_elite' ? 4 : kind === 'skel_archer' ? 2 : 1.5;

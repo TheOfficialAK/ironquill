@@ -1,0 +1,110 @@
+/* The north's curios (CG3, M6.11e; the collections design docs/designs/collections-design.html section 3, signed off 17
+   Nov): a set for each of the six northern regions, ten curios each, every one turned up now and then by the Company at
+   its place's own activity (sim/northplaces.js NORTH_SIGS: the act a curio's src names), as the south's are. Rows in
+   sim/curios.js's own form: [id, name, set, where, src, shape, [body colour, detail colour], what it is]. Each is the
+   north's own, from its place's lore; drawn by view/curioart.js from its shape in its two colours. Pure data. */
+export const NORTH_CURIO_SETS = {
+  fells: {name: 'The High Fells set', region: 'fells', boon: {gold: .02, standing: .02}},
+  rimefields: {name: 'The Rimefields set', region: 'rimefields', boon: {gold: .02, standing: .02}},
+  deepweald: {name: 'The Deepweald set', region: 'deepweald', boon: {gold: .02, standing: .02}},
+  shatter: {name: 'The Shatter set', region: 'shatter', boon: {gold: .02, standing: .02}},
+  hoarfast: {name: 'The Hoarfast set', region: 'hoarfast', boon: {gold: .02, standing: .02}},
+  skerry: {name: 'The Skerry Coast set', region: 'skerry', boon: {gold: .02, standing: .02}}};
+export const NORTH_CURIOS = [
+  // the High Fells: Kettlewick, Hornhaugh, Eyrecombe, Slatebridge, the Bell Hermitage, Kingsneck Refuge
+  ['nf_poolstone', 'A pool-warmed stone', 'fells', 'kettlewick', ['nhotpools'], 'stone', ['#8a8478', '#d8c8a0'], 'A round grey stone from the bed of the steaming pools; it stays warm an hour after it leaves the water.'],
+  ['nf_sulphur', 'A crust of pool-yellow', 'fells', 'kettlewick', ['nhotpools'], 'geode', ['#d8c84a', '#6a6450'], 'A crust of bright yellow scraped off the rim of the hottest pool, where nobody bathes.'],
+  ['nf_watchhorn', 'A horn-watch\'s mouthpiece', 'fells', 'village:hornhaugh', ['nhornwatch'], 'horn', ['#d8c8a8', '#5a4430'], 'A cow-horn mouthpiece worn smooth by the lips of three generations of watchmen.'],
+  ['nf_callcord', 'A horn-caller\'s knotted cord', 'fells', 'village:hornhaugh', ['nhornwatch'], 'cord', ['#a88a5a', '#3a2c20'], 'A cord knotted with each of the valley\'s calls: two short for snow, one long for the lost.'],
+  ['nf_choughfeather', 'A chough\'s black feather', 'fells', 'village:eyrecombe', ['neyrie'], 'feather', ['#2a2c34', '#d84a2a'], 'Glossy black with a red quill, dropped from the eyrie\'s ledge into the keeper\'s hand.'],
+  ['nf_jess', 'A falconer\'s jess', 'fells', 'village:eyrecombe', ['neyrie'], 'cord', ['#8a6a44', '#c8a040'], 'A soft leather strap with a brass ring, worn by a hawk that was set free the spring it was retired.'],
+  ['nf_bridgepeg', 'A gorge bridge\'s old peg', 'fells', 'village:slatebridge', ['nrestring'], 'nail', ['#6a5034', '#9a9488'], 'An oak peg from the old ropes, cut out at the thaw when the bridge was strung anew.'],
+  ['nf_bellshard', 'A sliver of the hermitage bell', 'fells', 'village:bellherm', ['nforecast'], 'shard', ['#b08a4a', '#4a5a52'], 'Bronze from the bell that cracked in the great frost; the brothers say it still hums in a storm.'],
+  ['nf_weathercard', 'A brother\'s weather card', 'fells', 'village:bellherm', ['nforecast'], 'card', ['#e8e0cc', '#5a6a8a'], 'A card of signs the brothers read the sky by: mare\'s tails, a ring round the moon, the swifts flying low.'],
+  ['nf_passtally', 'A pass-board tally stick', 'fells', 'village:kingsneck', ['npassboard'], 'tally', ['#a8885a', '#3a2a1e'], 'Notched for every traveller the hut-keeper brought over the neck alive, and one notch cut across for the rest.'],
+  // the Rimefields: Hearthwain, Merefrost, Wolfskin Post, the Lightswatch
+  ['nr_deerbell', 'A rime-deer\'s collar bell', 'rimefields', 'hearthwain', ['ndeerrun'], 'bell', ['#c8a04a', '#8e2a2c'], 'A little brass bell on red felt; the lead deer of the run wears one so the herd can follow it through a whiteout.'],
+  ['nr_antlercomb', 'An antler comb', 'rimefields', 'hearthwain', ['ndeerrun'], 'comb', ['#d8bc8e', '#6e5232'], 'Cut from a shed rime-deer antler, its back carved with the herd\'s running mark.'],
+  ['nr_feltboot', 'A child\'s curled felt boot', 'rimefields', 'hearthwain', ['ndeerrun', 'nfrostfair'], 'shoe', ['#c24a40', '#ecd8c0'], 'Red felt with a cream border and a curled toe, made for a child\'s first run with the herd.'],
+  ['nr_iceskate', 'A bone ice-skate', 'rimefields', 'village:merefrost', ['nfrostfair'], 'skate', ['#f2eadc', '#6a4c2e'], 'A deer\'s shin-bone ground flat to run on the frozen mere at the fair, strapped on with thongs.'],
+  ['nr_fairtoken', 'A frost-fair token', 'rimefields', 'village:merefrost', ['nfrostfair'], 'token', ['#a8c8e0', '#3a5a78'], 'Stamped on a disc of ice-blue clay with the fair\'s snowflake: good for a cup of hot mead on the mere.'],
+  ['nr_trapperknot', 'A trapper\'s tally of pelts', 'rimefields', 'village:wolfskin', ['nfurtrade'], 'cord', ['#8a7058', '#2e2218'], 'A thong with a knot for each pelt sold at the post, and a bead for each wolf.'],
+  ['nr_wolfclaw', 'A white wolf\'s claw', 'rimefields', 'village:wolfskin', ['nfurtrade'], 'tooth', ['#e8ecf2', '#5a6a82'], 'Long as a finger and white as the snowfields, traded over the post\'s counter for a twist of salt.'],
+  ['nr_lightglass', 'A Lightswatch viewing glass', 'rimefields', 'village:lightswatch', ['nlights'], 'shard', ['#8af0c8', '#6a4ac0'], 'A disc of thin green glass the watchers hold up to the lights, so the colours can be told apart and written down.'],
+  ['nr_lightbook', 'A page of the lights\' book', 'rimefields', 'village:lightswatch', ['nlights'], 'card', ['#e8e4d8', '#4a8a78'], 'A page from the long book of lights nights: the date, the colours, the shape, and once, a single word: \'singing\'.'],
+  ['nr_snowgoggle', 'Rimefield snow goggles', 'rimefields', 'village:lightswatch', ['nlights'], 'goggle', ['#d8bc8e', '#2a2c34'], 'Two slits in a band of antler, against the glare of the snowfields at noon.'],
+  // the Deepweald: Ambermouth, Driftholm, Honeyhallow, Greyhedge, Leafhame, Woodwards' Lodge
+  ['nd_amberfly', 'Amber with a fly in it', 'deepweald', 'ambermouth', ['namber'], 'pearl', ['#e0a03a', '#3a2a18'], 'A bead of amber combed off the strand after a storm, a little fly caught in it, mid-step.'],
+  ['nd_amberrake', 'A broken amber rake tooth', 'deepweald', 'ambermouth', ['namber'], 'tooth', ['#a88458', '#e0a03a'], 'An ash-wood tooth from a comber\'s rake, worn to a point by a lifetime of combing the weed.'],
+  ['nd_logmark', 'A log-runner\'s mark iron', 'deepweald', 'driftholm', ['nlogrun'], 'nail', ['#5a5450', '#c8a040'], 'A branding iron with the Driftholm mark, struck into every log that goes down the river.'],
+  ['nd_pikepole', 'A pike-pole\'s spike', 'deepweald', 'driftholm', ['nlogrun'], 'hook', ['#6a6460', '#7a5a3a'], 'The hooked spike off a log-runner\'s pole, bent the spring the jam broke at the falls.'],
+  ['nd_honeycomb', 'A wax comb from the high hive', 'deepweald', 'village:honeyhallow', ['nhoneyclimb'], 'jar', ['#e8b84a', '#8a5a20'], 'A slab of dark comb from the oldest hive in the weald, sixty feet up an oak, still sticky after a year.'],
+  ['nd_smoker', 'A honey-climber\'s smoker', 'deepweald', 'village:honeyhallow', ['nhoneyclimb'], 'torch', ['#7a5a3a', '#c8a060'], 'A little bark horn stuffed with smouldering moss, carried up the tree in the teeth.'],
+  ['nd_firebreakash', 'A firebreak\'s charred tally', 'deepweald', 'village:greyhedge', ['nfirebreak'], 'tally', ['#3a3434', '#c8622a'], 'A stake from the break line, charred at one end, notched for every season the blight was held back.'],
+  ['nd_songleaf', 'A tree-singer\'s leaf', 'deepweald', 'village:leafhame', ['ntreesong'], 'feather', ['#6a9a3a', '#e0c060'], 'A leaf that stayed green on a tree that was sung to all winter, pressed between two shavings of bark.'],
+  ['nd_wealdflute', 'A Wealdkin bark flute', 'deepweald', 'village:leafhame', ['ntreesong'], 'whistle', ['#8a6a44', '#4a6a2a'], 'Cut from a living branch with the tree\'s leave; it plays three notes, and the third the tree chose.'],
+  ['nd_roadblaze', 'A Weald Road blaze plate', 'deepweald', 'village:woodwards', ['nclearroad'], 'board', ['#a8884a', '#2e4a2a'], 'A tin plate nailed to a trunk to mark the road, taken down when the tree came down across it in a storm.'],
+  // the Shatter: Starfall, Glassmere, the Starwatch, Mattock's Rest
+  ['ns_starchip', 'A chip of star-iron', 'shatter', 'starfall', ['nstarrun'], 'geode', ['#262a3a', '#a2d0ff'], 'Blue-black, heavier than it has any right to be, picked out of the crater rim on the starfall run.'],
+  ['ns_runnersash', 'A starfall runner\'s sash', 'shatter', 'starfall', ['nstarrun'], 'pennant', ['#9a6646', '#a2d0ff'], 'Red-dust canvas with a skyiron star sewn on, worn by the runners who reach a new fall first.'],
+  ['ns_starglass', 'A drop of star-glass', 'shatter', 'village:glassmere', ['nstarglass'], 'pearl', ['#a2d0ff', '#3e4560'], 'Sand melted where a star came down, set as a clear blue drop with a bright fleck at its heart.'],
+  ['ns_glasssickle', 'A glass-gatherer\'s scoop', 'shatter', 'village:glassmere', ['nstarglass'], 'hook', ['#9a9488', '#a2d0ff'], 'A bone-handled scoop for lifting star-glass out of the hot sand without cutting the hand.'],
+  ['ns_chartpin', 'A Starwatch chart pin', 'shatter', 'village:starwatch', ['nstarchart'], 'nail', ['#c8a040', '#2a2e44'], 'A brass pin with a glass head, one of hundreds stuck in the great chart where each fall was seen.'],
+  ['ns_sightcopy', 'A copy of the star chart', 'shatter', 'village:starwatch', ['nstarchart'], 'card', ['#2a2e44', '#e8e0c0'], 'A rubbing of one corner of the great chart: the falls of a hundred years, and one that has not fallen yet.'],
+  ['ns_lampwick', 'A pilgrim\'s lamp wick', 'shatter', 'village:mattock', ['nlamppil'], 'cord', ['#e8d890', '#4a3a2a'], 'A wick burned down on the lamp pilgrimage to the Mattock Kings\' door, saved as the old miners did.'],
+  ['ns_kingtoken', 'A Mattock Kings\' lamp token', 'shatter', 'village:mattock', ['nlamppil'], 'coin', ['#8a7a5a', '#e8d890'], 'A square iron token with a lamp struck on it, from the days when the kings paid their miners in light.'],
+  ['ns_reddust', 'A phial of Shatter dust', 'shatter', 'starfall', ['nstarrun'], 'bottle', ['#c8604a', '#2a2e44'], 'Red rock dust from the broken land, so fine it creeps out through the stopper.'],
+  ['ns_skyfleck', 'A skyiron-flecked bead', 'shatter', 'village:glassmere', ['nstarglass'], 'pearl', ['#3e4560', '#e8f0ff'], 'Black glass with skyiron flecks that catch the light like a night of falling stars.'],
+  // the Hoarfast: Frostwold, Steinholt, Houndsgarth
+  ['nh_nightcandle', 'A Long Night candle stub', 'hoarfast', 'frostwold', ['nlongnight'], 'torch', ['#f2e2a0', '#c87a2a'], 'The stub of one of the hundred candles that burn through the Long Night in the hold\'s great hall.'],
+  ['nh_jarlpiece', 'A walrus-ivory jarl', 'hoarfast', 'frostwold', ['nlongnight'], 'piece', ['#f0ead8', '#7a5a3a'], 'A gaming piece of a seated jarl, played on the Long Night\'s board until the sun comes back.'],
+  ['nh_whaleplate', 'A laced whalebone plate', 'hoarfast', 'frostwold', ['nlongnight'], 'board', ['#e2d6bc', '#8a3a28'], 'One plate of a Hoarfast coat, laced on with sinew, cut with the rune of the hold.'],
+  ['nh_runechip', 'A chip of a raised stone', 'hoarfast', 'village:steinholt', ['nraisestone'], 'rune', ['#9a9488', '#c84a30'], 'A flake struck off when a stone was raised, its cut rune still red with the ochre rubbed in.'],
+  ['nh_raisingrope', 'A raising-rope\'s end', 'hoarfast', 'village:steinholt', ['nraisestone'], 'cord', ['#a88e60', '#4a3a24'], 'Walrus-hide rope from the haul that raised a stone; frayed where forty hands held it.'],
+  ['nh_ochre', 'A cake of rune ochre', 'hoarfast', 'village:steinholt', ['nraisestone'], 'stone', ['#c84a30', '#5e3a2a'], 'Red earth pressed into a cake with fat, for rubbing into new-cut runes so they can be read.'],
+  ['nh_sledbell', 'A sled-trial bell', 'hoarfast', 'village:houndsgarth', ['nsledtrial'], 'bell', ['#b0a690', '#4a3a28'], 'Hung on the lead dog\'s harness at the trials; the winning team keeps it ringing a year.'],
+  ['nh_dogtooth', 'A lead dog\'s milk tooth', 'hoarfast', 'village:houndsgarth', ['nsledtrial'], 'tooth', ['#f4f0e8', '#6a5a48'], 'Kept on a thong by the musher who raised her, the best lead dog Houndsgarth has run in twenty winters.'],
+  ['nh_harnesstoggle', 'A bone harness toggle', 'hoarfast', 'village:houndsgarth', ['nsledtrial'], 'token', ['#e8e0cc', '#2e2418'], 'Carved as a running dog; it holds a sled team\'s traces fast in any cold.'],
+  ['nh_iceaxehead', 'A frost-split axe head', 'hoarfast', 'frostwold', ['nlongnight'], 'shard', ['#a8b8c8', '#4a3a28'], 'An old axe head that split clean in two in the great cold, kept as a warning above the hold\'s door.'],
+  // the Skerry Coast: Whalesend, Skerryholm, Selsound
+  ['nk_whaletooth', 'A carved whale\'s tooth', 'skerry', 'whalesend', ['nwhalewatch'], 'tooth', ['#f6efe0', '#141a22'], 'Scratched with a ship running before the whales and filled with lamp-black, the long-watch pastime.'],
+  ['nk_barnacle', 'A whale\'s barnacle', 'skerry', 'whalesend', ['nwhalewatch'], 'geode', ['#9a9488', '#d8d0c0'], 'Fallen from the hide of a great whale that rubbed against the harbour wall one spring.'],
+  ['nk_watchflag', 'A whale-road flag', 'skerry', 'whalesend', ['nwhalewatch'], 'pennant', ['#d84a2a', '#e8e2d2'], 'Run up the headland pole when the whales are sighted, so the boats can go out.'],
+  ['nk_icepole', 'An ice-road marker cap', 'skerry', 'village:skerryholm', ['nicepoles'], 'torch', ['#e8e2d2', '#c84a30'], 'A red-painted cap off one of the poles that mark the ice road from skerry to skerry in winter.'],
+  ['nk_iceaugur', 'An ice-road augur bit', 'skerry', 'village:skerryholm', ['nicepoles'], 'hook', ['#62727a', '#7a5a3a'], 'The twisted bit of the augur that tests the ice before the road is marked; it reads thickness in turns.'],
+  ['nk_sealcharm', 'A sealskin charm', 'skerry', 'village:skerryholm', ['nicepoles'], 'charm', ['#3e4446', '#e8e2d2'], 'A scrap of sealskin sewn round a pebble, worn by those who walk the ice road for luck.'],
+  ['nk_trucesilver', 'A truce-tide silver ring', 'skerry', 'village:selsound', ['ntrucetide'], 'ring', ['#d0dce0', '#62727a'], 'Sea-silver, given across the water on the truce tide by one family to another, after the old feud.'],
+  ['nk_trucebread', 'A truce-tide loaf\'s stamp', 'skerry', 'village:selsound', ['ntrucetide'], 'token', ['#a8885a', '#3e4446'], 'The wooden stamp pressed into the loaves broken on the truce tide: two hands and a wave.'],
+  ['nk_netfloat', 'A glass net float', 'skerry', 'village:selsound', ['ntrucetide'], 'pearl', ['#7ab0a0', '#3e4446'], 'A green glass ball in a net of tarred cord, washed in from a fleet no one in Selsound knows.'],
+  ['nk_ropebracelet', 'A Skerry rope-work bracelet', 'skerry', 'whalesend', ['nwhalewatch'], 'ring', ['#a88e60', '#e8e2d2'], 'Tarred cord worked in the sailors\' knot with an ivory bead, made on the long watch.']];
+/* the north's prizes (CG3): one for each place's own thing, given once, the first time a hero of the guild comes out of
+   it well and the place thinks it worth a gift (sim/northplaces.js NORTH_DONE, by a seeded draw, about one good day in
+   seven); on the cabinet's open shelf of prizes, never a set to complete */
+export const NORTH_PRIZES = [
+  ['pz_n_bathtoken', 'A pool-keeper\'s free token', 'prizes', 'kettlewick', ['nhotpools'], 'token', ['#d8c8a0', '#4a6a7a'], 'Kettlewick\'s bath-keepers give one to a guest who helped clear the pools after a rockfall: a bath free for life.'],
+  ['pz_n_callhorn', 'A watchman\'s calling horn', 'prizes', 'village:hornhaugh', ['nhornwatch'], 'horn', ['#c8b088', '#3a2a1e'], 'A small horn given by the watch to one who learned all the valley\'s calls by heart.'],
+  ['pz_n_eyriering', 'A hawk\'s leg-ring', 'prizes', 'village:eyrecombe', ['neyrie'], 'ring', ['#c8a040', '#2a2c34'], 'The keepers\' ring for a bird raised and flown at Eyrecombe, given to a guest who sat a whole season\'s watch.'],
+  ['pz_n_bridgeplank', 'A bridge\'s first plank', 'prizes', 'village:slatebridge', ['nrestring'], 'board', ['#8a6a44', '#a8a098'], 'The first plank laid on the new ropes each thaw, given to whoever walked it first.'],
+  ['pz_n_almanac', 'The brothers\' almanac', 'prizes', 'village:bellherm', ['nforecast'], 'card', ['#e8e0cc', '#8a3a2a'], 'A year\'s weather written out in advance by the oldest brother; he is right more often than not.'],
+  ['pz_n_refugecup', 'A refuge cup', 'prizes', 'village:kingsneck', ['npassboard'], 'tankard', ['#a8885a', '#c84a30'], 'A wooden cup with the Kingsneck mark, given to one who brought a traveller down off the neck.'],
+  ['pz_n_runreins', 'Run-reins of red felt', 'prizes', 'hearthwain', ['ndeerrun'], 'cord', ['#c24a40', '#ecd8c0'], 'The reins of the deer run\'s winning sledge, red felt bound with cream.'],
+  ['pz_n_fairbanner', 'The frost fair\'s small banner', 'prizes', 'village:merefrost', ['nfrostfair'], 'pennant', ['#a8c8e0', '#c24a40'], 'The snowflake banner flown by the winner of the fair\'s race across the mere.'],
+  ['pz_n_postmark', 'A post-trader\'s seal', 'prizes', 'village:wolfskin', ['nfurtrade'], 'badge', ['#8a7058', '#e8dcc4'], 'Wolfskin Post\'s seal in bone: a fair trader, any trapper on the snowfields will know it.'],
+  ['pz_n_lightscroll', 'A lights night copied', 'prizes', 'village:lightswatch', ['nlights'], 'card', ['#ece6d4', '#6a4ac0'], 'A watcher\'s copy of the finest lights night of the year, given to the guest who stayed awake through it.'],
+  ['pz_n_amberrake', 'A comber\'s rake head', 'prizes', 'ambermouth', ['namber'], 'comb', ['#a88458', '#e0a03a'], 'An ash-wood rake head, given by the combers to one who found the season\'s greatest piece.'],
+  ['pz_n_logbadge', 'A log-runner\'s badge', 'prizes', 'driftholm', ['nlogrun'], 'badge', ['#5a5450', '#c8a040'], 'Iron, stamped with the Driftholm mark: one who rode the run to the falls and stayed on.'],
+  ['pz_n_honeyjar', 'A jar of the high hive\'s honey', 'prizes', 'village:honeyhallow', ['nhoneyclimb'], 'jar', ['#c8862a', '#4a3a20'], 'Dark honey from sixty feet up, sealed with wax: the climbers\' thanks.'],
+  ['pz_n_breakaxe', 'A firebreak cutter\'s token', 'prizes', 'village:greyhedge', ['nfirebreak'], 'token', ['#3a3434', '#e8602a'], 'A charred disc on a thong, given to one who held the break when the blight came close.'],
+  ['pz_n_songpipe', 'A tree-singer\'s pipe', 'prizes', 'village:leafhame', ['ntreesong'], 'whistle', ['#6a9a3a', '#8a6a44'], 'A pipe of living wood; the tree-singers give one to a guest the old tree answered.'],
+  ['pz_n_roadplate', 'A road-warden\'s plate', 'prizes', 'village:woodwards', ['nclearroad'], 'board', ['#c8a040', '#2e4a2a'], 'A brass plate given to one who cleared the Weald Road after a storm.'],
+  ['pz_n_runnerstar', 'The starfall runner\'s star', 'prizes', 'starfall', ['nstarrun'], 'charm', ['#a2d0ff', '#262a3a'], 'A star of skyiron for the runner who reached a new fall first.'],
+  ['pz_n_glasslens', 'A star-glass lens', 'prizes', 'village:glassmere', ['nstarglass'], 'compass', ['#a2d0ff', '#6a5ad8'], 'A clear lens ground from a single drop of star-glass; it makes the stars look nearer.'],
+  ['pz_n_chartseal', 'The Starwatch\'s seal', 'prizes', 'village:starwatch', ['nstarchart'], 'card', ['#2a2e44', '#c8a040'], 'A watcher\'s sealed note: this guest saw a fall and put it on the great chart.'],
+  ['pz_n_kinglamp', 'A pilgrim\'s little lamp', 'prizes', 'village:mattock', ['nlamppil'], 'torch', ['#e8d890', '#3a3434'], 'A brass pilgrim lamp, lit at the kings\' door and given to the guest who carried it there.'],
+  ['pz_n_nightbrooch', 'A Long Night brooch', 'prizes', 'frostwold', ['nlongnight'], 'favour', ['#e8dcb0', '#2a3a5a'], 'A sun-wheel of walrus ivory, given by the jarl to guests who kept the whole Long Night.'],
+  ['pz_n_stonechip', 'A raised stone\'s chip', 'prizes', 'village:steinholt', ['nraisestone'], 'rune', ['#9a9488', '#4a8ad0'], 'A chip from a stone the guild helped to raise, its new rune rubbed blue for a guest.'],
+  ['pz_n_sledplate', 'The sled trials\' brass', 'prizes', 'village:houndsgarth', ['nsledtrial'], 'coin', ['#c8a040', '#2e2418'], 'The trials\' winners\' brass, struck with a running team; the dogs get the meat.'],
+  ['pz_n_whalebell', 'The whale-road bell', 'prizes', 'whalesend', ['nwhalewatch'], 'bell', ['#d0dce0', '#2e3a44'], 'Rung from the headland when the whales are sighted; Whalesend gave one to the guest who saw them first.'],
+  ['pz_n_icepin', 'An ice-road pin', 'prizes', 'village:skerryholm', ['nicepoles'], 'nail', ['#e8e2d2', '#c84a30'], 'A red-headed pin from the ice road\'s first pole each winter, given to one who helped set the road.'],
+  ['pz_n_trucecup', 'A truce-tide cup', 'prizes', 'village:selsound', ['ntrucetide'], 'tankard', ['#d0dce0', '#3e4446'], 'Sea-silver, passed across the water on the truce tide and given to the guest who carried it.']];
+export const NORTH_PRIZE_OF = Object.fromEntries(NORTH_PRIZES.map(p => [p[4][0], p[0]]));

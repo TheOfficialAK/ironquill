@@ -14,6 +14,7 @@
    State: g.realm.north (sim/northways.js fixNorth) and the stay's own record (L.puN). */
 import { hashSeed } from './rng.js';
 import { dateOf } from './calendar.js';
+import { NORTH_PRIZE_OF } from './northcurios.js';      // the north's prizes (CG3)
 /* the realm's weather, lent by sim/pursuits.js once the sim has loaded (this table is read by the views' registries too,
    so it imports nothing that could come round to them) */
 export const NHOOK = {weatherAt: null};
@@ -279,7 +280,8 @@ export const NORTH_DONE = Object.fromEntries(NORTH_SIGS.map(S => [S.act, (g, L, 
   const d = dayOf(g), seen = L.puN || (L.puN = {}); (seen[S.act] || (seen[S.act] = {}))[name] = d;
   const res = S.out(g, L, name, place, H, r, Object.assign({}, X || {}, {m: dateOf(d).month})) || {fx: {}, luck: 0, text: ''}; res.done = res.done || [];
   const fx = Object.assign({}, res.fx); if (fx.mend){ const h = g.heroes[name]; if (h && h.injuredUntil > (g.clock || 0)) h.injuredUntil = Math.max(g.clock || 0, h.injuredUntil - fx.mend*24*75); delete fx.mend; }
-  delete fx.faith; res.fx = fx; return res; }]));
+  delete fx.faith; if ((res.luck || 0) >= 1 && NORTH_PRIZE_OF[S.act] && hashSeed('nprize', g.realm.seed, S.act, name, d) % 100 < 15) fx.keep = NORTH_PRIZE_OF[S.act];      /* (a prize, once: sim/life.js gives it only if not owned) */
+  res.fx = fx; return res; }]));
 /* what the buildings' sheets say (view/lifesheet.js through sim/pursuits1.js placesLines) */
 export function northLines(g, P, svc){ const S = NORTH_SIGS.find(q => q.bld === svc && q.place === (P && P.id)); return S ? [{text: S.what, col: 'faint', tip: 'sig:' + S.sig}] : []; }
 /* places whose own thing it is, by id (the talk bank and the police) */

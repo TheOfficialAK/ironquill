@@ -11,6 +11,7 @@
    over. Crisp pixels, no blur. Cosmetic only: nothing here touches the simulation (its effects live in run.js). */
 import { waitAlpha, WAIT } from './waitfoes.js';      // a waiting foe the party does not see leaves no ripple (iq-m5-281)
 import { floodedRooms } from '../sim/run.js';
+import { tideRooms } from '../sim/northspecial.js';
 import { asMix, easeMix, flashAt, drawFlash } from './wxmix.js';
 
 const FOG_COL = {fog: [184, 194, 186], mist: [170, 184, 196]};
@@ -51,10 +52,10 @@ function spawn(W, H, any){
 /* the floor's share of the weather, drawn under everyone: water standing in flooded rooms, puddles under the drips,
    rime along the walls. cells: the explored cells on screen as [c, r, x, y] (x, y the tile's top corner) */
 export function drawGroundWeather(g, run, cells, now, isFloor, S){
-  const k = kindOf(run.weather), d = run.d; if (!k) return; const s = run.weather.strength || 1;
+  const tide = tideRooms(run), k = tide ? 'flood' : kindOf(run.weather), d = run.d; if (!k) return; const s = (run.weather && run.weather.strength) || 1;      /* (the Tide Halls' sea, sim/northspecial.js, M6.11b) */
   const dia = (x, y) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x - 16, y + 8); g.closePath(); };
   if (k === 'flood'){
-    const F = floodedRooms(run); if (!F) return;
+    const F = tide ? tide.set : floodedRooms(run); if (!F) return;
     for (const [c, r, x, y] of cells){ const rm = d.roomOf[r*d.W + c]; if (!F.has(rm) || !isFloor(c, r)) continue;
       g.fillStyle = 'rgba(38,70,96,.55)'; dia(x, y); g.fill();
       // ripples: light catching the surface in short moving dashes

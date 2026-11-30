@@ -31,7 +31,7 @@ export async function data(){
     if (!CU.SETS[c.set]) out.push(F('error', 'curios', `The curio ${c.name} belongs to no set.`, at));
     if (CU.SETS[c.set] && (CU.SETS[c.set].beasts || CU.SETS[c.set].rifts)) continue;      /* (the Rifts' set too, CG2) */      // (found on a beast's battlefield, never by a place's activity: tools/police/coll310.mjs)
     for (const a of c.src) if (!acts.has(a) && !(a === 'sight' && SIGHT_KEEPS.has(c.id))) out.push(F('error', 'curios', `The curio ${c.name} is found by "${a}", which is not an activity.`, at));
-    const where = c.where.replace(/^village:/, ''); if (!['fair', '*'].includes(where) && !W.placeById(where)) out.push(F('error', 'curios', `The curio ${c.name} is found in "${where}", which is not a place.`, at));
+    const where = c.where.replace(/^village:/, ''); if (!['fair', '*'].includes(where) && !(W.placeById(where) || W.NORTH_PLACES.some(q => q.id === where))) out.push(F('error', 'curios', `The curio ${c.name} is found in "${where}", which is not a place.`, at));
     if (!['fair', '*'].includes(where) && !CU.SETS[c.set].open){ const P = W.placeById(where), own = PL.ownOf(P); if (P && !c.src.some(a => own.includes(a))) out.push(F('warn', 'curios', `The curio ${c.name} is found only by things that are not ${P.name}'s own.`, at)); }
     for (const s of [c.name, c.what]) if (/\.\.\.|…/.test(s)) out.push(F('error', 'text', `"${s}" is cut short with dots.`, at)); }
   for (const k of Object.keys(CU.SETS)) if (!TI.tipOf('curioset:' + k)) out.push(F('error', 'curios', `The set ${k} has no tip.`, 'src/view/placetips.js'));
@@ -116,7 +116,7 @@ export async function scenes(){
   { const h = {cls: 'knight', lv: 60, rare: {deeds: {champion: 3}}}; if (!SK.rareMet(h, 'k_crown', null) && !Object.keys(SK.RARE.knight).some(id => SK.rareMet(h, id, null))) out.push(F('error', 'skills', 'Crowned Champion of the King\'s Lists opens no legendary skill (the spec: it counts as a deed).', 'src/sim/skills.js')); }
   // the legends: a place, three endings, a tip for each state, a keepsake for each curio; one or two in every lasting place
   for (const q of Object.values(LG.LEGENDS)){ const w = `src/sim/legends.js (${q.id})`;
-    if (!W.placeById(q.place)) out.push(F('error', 'legends', `The legend ${q.name} belongs to "${q.place}", which is not a place.`, w));
+    if (!(W.placeById(q.place) || W.NORTH_PLACES.some(p => p.id === q.place))) out.push(F('error', 'legends', `The legend ${q.name} belongs to "${q.place}", which is not a place.`, w));
     if (!['curio', 'relic', 'way', 'beast'].includes(q.kind)) out.push(F('error', 'legends', `The legend ${q.name} gives "${q.kind}" when true, which nothing knows how to give.`, w));
     if (q.kind === 'curio' && !CU.CURIOS[LG.keepsakeOf(q)]) out.push(F('error', 'legends', `The legend ${q.name} gives a keepsake that is not a curio.`, w));
     if (q.how === 'road' && !q.map) out.push(F('error', 'legends', `The legend ${q.name} is looked into out in the country but has no map.`, w));

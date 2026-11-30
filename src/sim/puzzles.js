@@ -39,7 +39,7 @@ const KIND_BY = {farm: 'barrow', wood: 'barrow', marsh: 'crypt', hills: 'tower',
 export const siteKindOf = s => !s ? 'crypt' : s.set && SITE_SET[s.id] && !SITE_SET[s.id].look ? SETTINGS[s.set].kind : s.dyn === 'lair' ? 'den' : s.dyn === 'ruin' ? 'dig' : s.dyn === 'cave' ? 'cave' : s.dyn === 'crypt' ? (s.look || 'crypt')
   : s.id === 'palewatch' || s.id === 'barrowdown' ? (s.id === 'barrowdown' ? 'barrow' : 'tower') : s.id === 'quietbells' || s.id === 'sunless' || s.id === 'mirefane' ? 'abbey'
   : s.id === 'emberdeep' || s.id === 'hollowmere' ? 'mine' : KIND_BY[s.terrain] || 'crypt';
-export const placeWhere = s => ({kind: siteKindOf(s), terrain: (s && s.terrain) || 'farm', set: (s && s.set) || 'crypt', rift: !!(s && s.dyn === 'rift')});      // (rift: a Hollow Rift's own look, view/settinglook.js, M6.5)      // set: its setting's look (sim/settings.js, iq-m5-067)
+export const placeWhere = s => ({kind: siteKindOf(s), terrain: (s && s.terrain) || 'farm', set: (s && s.set) || 'crypt', rift: !!(s && s.dyn === 'rift'), north: !!(s && s.north), id: s ? s.id : undefined, special: (s && s.special) || undefined, unique: (s && s.unique) || undefined});      /* (north: the north's dungeons, majestic and with big bodies, M6.8) */      // (rift: a Hollow Rift's own look, view/settinglook.js, M6.5)      // set: its setting's look (sim/settings.js, iq-m5-067)
 
 /* the library. best: the callings that read it best (ideal, then also); traits: who else has a knack; fits: the kinds of
    site it belongs in (weight); roles: where it can stand (way: across the only way on; shortcut: across a loop; room: the
@@ -238,6 +238,12 @@ export const RIDDLES = [
 /* the stash a puzzle's sealed room and a secret room hold (sim/run.js resolveSearch: 'stash' in OUTCOME) */
 export const STASH = [['supply', 3], ['gold', 3], ['hoard', 1.5], ['item', 2], ['scroll', 1], ['lead', 1]];
 
+/* the north's eight settings' kinds (M6.8): where each older puzzle fits them, so every northern floor sets its own (the
+   epics' own puzzles stay where they fit: the Mattock Kings' halls, the ice, the weald, the ledges) */
+for (const [k, add] of Object.entries({runes: {icecity: 2, shiphowe: 2, lightsring: 3, crater: 1}, plates: {icecity: 2, shiphowe: 2, rootdeep: 1, seacave: 1, eyrie: 1, canopy: 1},
+  bars: {rootdeep: 3, eyrie: 2, icecity: 1, crater: 2, seacave: 2, canopy: 1}, seal: {shiphowe: 3, icecity: 2, lightsring: 2}, statues: {icecity: 3, lightsring: 2, shiphowe: 1},
+  key: {shiphowe: 2, icecity: 2, seacave: 2, rootdeep: 1}, flood: {seacave: 3, rootdeep: 2, shiphowe: 1}, bridge: {canopy: 3, eyrie: 3, crater: 2, rootdeep: 2, icecity: 1, seacave: 2},
+  riddle: {lightsring: 2, shiphowe: 2, canopy: 1}})) Object.assign(PUZZLES[k].fits, add);
 export const pzKey = p => p.kind + ':' + p.variant;
 /* how many puzzles a floor sets, by grade (deeper grades longer and harder) */
 export const perFloor = (grade, floor, floors, big) => (grade <= 1 ? 1 : grade <= 3 ? (floor === floors - 1 ? 1 : 2) : 2) + (big ? 1 : 0);      // (one more on a bigger Company's larger floor, iq-m5-093)
@@ -252,7 +258,7 @@ export function planPuzzles(o){
   const recent = (o.avoid || []).slice(-PZ.span), taken = o.taken || [], seenK = new Set([...recent.slice(-PZ.kindSpan), ...taken].map(k => k.split(':')[0]));
   const n = perFloor(o.grade || 1, o.floor, o.floors || 1, o.big || 0), out = [];
   const okVariants = k => Object.keys(PUZZLES[k].variants).filter(v => !PUZZLES[k].variants[v].kinds || PUZZLES[k].variants[v].kinds.includes(W.kind));
-  const weightOf = (k, strict) => { const P = PUZZLES[k]; let w = P.fits[W.kind] || 0; if (!w) return 0;
+  const weightOf = (k, strict) => { const P = PUZZLES[k]; let w = P.fits[W.kind] || 0; if (!w || (P.only && W.north)) return 0;      /* (an ordinary northern site never sets an epic's own puzzle, M6.8) */
     if (P.wet) w *= wx === 'flood' ? 4 : wx === 'drip' ? 2 : W.terrain === 'marsh' ? 2 : 1;
     if (k === 'bridge' && (o.grade || 1) < 2) return 0;      // no chasms in a cellar
     if (strict && seenK.has(k)) w *= .05;
@@ -262,7 +268,7 @@ export function planPuzzles(o){
   const KINDS = Object.keys(PUZZLES);
   for (let i = 0; i < n + 2; i++){      // two spare, in case a floor has no room for one
     let pool = KINDS.map(k => [k, weightOf(k, true)]).filter(([, w]) => w > 0);
-    if (!pool.length) pool = KINDS.filter(k => !PUZZLES[k].only || PUZZLES[k].only.includes(W.kind)).map(k => [k, weightOf(k, false) || .2]).filter(([k]) => !out.some(q => q.kind === k));      // (an epic's own kinds never stand in elsewhere, E4)
+    if (!pool.length) pool = KINDS.filter(k => !PUZZLES[k].only || (!W.north && PUZZLES[k].only.includes(W.kind))).map(k => [k, weightOf(k, false) || .2]).filter(([k]) => !out.some(q => q.kind === k));      // (an epic's own kinds never stand in elsewhere, E4)
     if (!pool.length) break;
     const kind = r.weighted(pool), P = PUZZLES[kind], vs = okVariants(kind).length ? okVariants(kind) : Object.keys(P.variants), fresh = vs.filter(v => !recent.includes(kind + ':' + v) && !taken.includes(kind + ':' + v));
     // none fresh: the one met longest ago

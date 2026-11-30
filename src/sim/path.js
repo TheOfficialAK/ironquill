@@ -9,9 +9,11 @@ export function passable(d, x, y, opened){
 export function findPath(d, sx, sy, tx, ty, opts){
   opts = opts || {};
   sx = Math.floor(sx); sy = Math.floor(sy); tx = Math.floor(tx); ty = Math.floor(ty);
-  const W = d.W, N = W*d.H, gate = !!opts.gateOpen, cost = opts.cost;
-  if (!passable(d, tx, ty, gate)){ // aim at the nearest passable cell instead
-    let best = null; for (let r = 1; r < 4 && !best; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (passable(d, tx + dx, ty + dy, gate)){ if (!best || Math.abs(dx) + Math.abs(dy) < best[2]) best = [tx + dx, ty + dy, Math.abs(dx) + Math.abs(dy)]; }
+  const W = d.W, N = W*d.H, gate = !!opts.gateOpen, cost = opts.cost, F = opts.foot || 0;
+  const pass = !F ? passable : (dd, x, y, o) => { for (let j = -F; j <= F; j++) for (let i = -F; i <= F; i++) if (!passable(dd, x + i, y + j, o)) return false; return true; };      /* (a big body's footprint, a cell either side: every cell of it open, M6.8 sim/bodies.js BIG) */
+  if (F && !pass(d, sx, sy, gate)){ let b = null; for (let j = -F; j <= F && !b; j++) for (let i = -F; i <= F; i++) if (pass(d, sx + i, sy + j, gate)){ b = [sx + i, sy + j]; break; } if (b){ sx = b[0]; sy = b[1]; } }
+  if (!pass(d, tx, ty, gate)){ // aim at the nearest passable cell instead
+    let best = null; for (let r = 1; r < 4 && !best; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (pass(d, tx + dx, ty + dy, gate)){ if (!best || Math.abs(dx) + Math.abs(dy) < best[2]) best = [tx + dx, ty + dy, Math.abs(dx) + Math.abs(dy)]; }
     if (!best) return null; tx = best[0]; ty = best[1];
   }
   if (sx === tx && sy === ty) return [[tx + .5, ty + .5]];
@@ -27,8 +29,8 @@ export function findPath(d, sx, sy, tx, ty, opts){
     const x = i % W, y = (i / W) | 0;
     if (x === tx && y === ty){ const out = []; let c = i; while (c !== s){ out.push([c % W + .5, ((c / W) | 0) + .5]); c = came[c]; } return out.reverse(); }
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){
-      if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (!passable(d, nx, ny, gate)) continue;
-      if (dx && dy && (!passable(d, x + dx, y, gate) || !passable(d, x, y + dy, gate))) continue;
+      if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (!pass(d, nx, ny, gate)) continue;
+      if (dx && dy && (!pass(d, x + dx, y, gate) || !pass(d, x, y + dy, gate))) continue;
       const j = ny*W + nx; if (closed[j]) continue;
       const ng = g[i] + (dx && dy ? 1.414 : 1) + (cost ? cost(nx, ny) : 0);
       if (ng < g[j]){ g[j] = ng; came[j] = i; push(j, ng + h(nx, ny)); }

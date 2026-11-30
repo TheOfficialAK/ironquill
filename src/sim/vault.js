@@ -16,7 +16,7 @@ import { guestDefenders } from './allyasks.js';      // an ally's hero standing 
 import { familyDay } from './alastair.js';      // Alastair, Master Emeritus, and his family come home (iq-m5-321)
 import { cultParty, afterAssault } from './cult.js';
 import { hasPerk } from './houses.js';
-import { DAY, HOUR, dayNo, powerAt, gradeOfLevel, xpNeed, gainXp, capRarity, siteById, GRADES, renownFor, route, rankIndex } from './realm.js';
+import { DAY, HOUR, dayNo, powerAt, gradeOfLevel, xpNeed, gainXp, capRarity, siteById, GRADES, renownFor, route, rankIndex, SITES } from './realm.js';
 import { nightLegs, hourOfClock, legAt } from './travel.js';
 /* a lost raid's renown: at most this many wins' worth at the guild's grade (iq-m5-060) */
 export const RAID_RENOWN_WINS = 8;
@@ -66,8 +66,14 @@ export function fixVault(g){
   return R.raids;
 }
 // a site's trophy: its own master's (sim/monsters.js bossSpec, iq-m5-054), or the hand-made one's where it is kept
-const trophyOf = (s, day) => { const b = bossSpec(s); return b ? {site: s.id, name: `The head of ${b.name}, master of ${s.name}`.replace(/ of The /, ' of the '), grade: s.grade, day, fam: b.fam, look: 'fam:' + b.fam}
+/* a northern master's own mark on its family's head (CG4, view/trophyart.js MARKS), by its site, so no two of a family alike in a region */
+export const NORTH_MARKS = ['crown', 'rime', 'chains', 'runes', 'broken', 'crest', 'nosering', 'tines', 'fangs', 'helm', 'beads', 'warpaint'];
+let MARK_OF = null;      // (each family's masters in a region numbered in a fixed order: none alike under nine of a family)
+const markOf = s => { if (!MARK_OF || !(s.id in MARK_OF)){ MARK_OF = {}; const by = {}; for (const q of SITES.filter(q => q.north && !q.dyn).sort((a, b) => a.id < b.id ? -1 : 1)){ const b = bossSpec(q), k = q.region + '|' + (b ? b.fam : ''); by[k] = (by[k] || 0) + 1; MARK_OF[q.id] = NORTH_MARKS[(by[k] - 1) % NORTH_MARKS.length]; } }
+  return MARK_OF[s.id] || NORTH_MARKS[0]; };
+const trophyOf = (s, day) => { const b = bossSpec(s); return b ? {site: s.id, name: `The head of ${b.name}, master of ${s.name}`.replace(/ of The /, ' of the '), grade: s.grade, day, fam: b.fam, look: s.special || s.unique ? 'north:' + (s.special || s.unique) : 'fam:' + b.fam + (s.north ? '@' + markOf(s) : '')}
   : {site: s.id, name: `${BOSS_NAME[GRADES[s.grade].final]} of ${s.name}`.replace(/^t/, 'T'), grade: s.grade, day}; };
+export const siteTrophy = s => trophyOf(s, 0);      // (for the checks)
 /* How the trophies are shown as they pile up (round 2, 28 Oct): never crammed. Without a Trophy hall the first three
    hang on a rough rack by the hearth; the Trophy hall shows 6 mounts (tier 1), 12 mounts and 2 pedestals (tier 2), or
    20 mounts, 4 pedestals and a centrepiece (tier 3). The most famous kill is the centrepiece, named monsters stand on

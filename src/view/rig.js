@@ -17,7 +17,7 @@
    Cosmetic only: it reads what the unit shows (moving, its walk, its attack and cast timers, hit, downed, the leap's
    height, its work) and keeps its own clock per unit in a WeakMap; the sim's state is never written. ANIM.on = false
    brings back the old drawing (view/world.js). */
-import { META, atlas } from '../gfx/draw.js';
+import { META, atlas, pageImg } from '../gfx/draw.js';
 import { backLayers } from './backs.js';
 import { DEPTH, lit } from '../gfx/depth.js';
 import { PixelLru } from '../gfx/lru.js';
@@ -105,7 +105,7 @@ function buildLook(layers, key, build){
   let up = 34, down = 6, wide = 26;
   for (const n of layers){ const m = META[n]; if (!m) continue; up = Math.max(up, m[5]); down = Math.max(down, m[3] - m[5]); wide = Math.max(wide, m[2], 2*Math.max(m[4], m[2] - m[4])); }
   const CW = Math.max(64, wide + 40), AX = CW >> 1, AY = up + 14, CH = AY + down + 8;
-  const comp = names => { if (!names.length) return null; const c = cv(CW, CH), q = rd(c); for (const n of names){ const m = META[n]; if (m) q.drawImage(atlas, m[0], m[1], m[2], m[3], AX - m[4], AY - m[5], m[2], m[3]); } return c; };
+  const comp = names => { if (!names.length) return null; const c = cv(CW, CH), q = rd(c); for (const n of names){ const m = META[n]; if (m) q.drawImage(pageImg(m), m[0], m[1], m[2], m[3], AX - m[4], AY - m[5], m[2], m[3]); } return c; };
   const bodyN = layers.filter(n => !WEAP.test(n) && !OFF.test(n)), weapN = layers.filter(n => WEAP.test(n)), offN = layers.filter(n => OFF.test(n));
   const B0 = (fam === 'hero' || fam === 'person') && BUILDS[build] || [0, 0], cutY = AY - 10;
   const sq = PROP.on && !!PROP.cuts[fam], F0 = FAMILY[fam] || {}, hy = F0.near ? F0.near[1] : -13, fy = F0.far ? F0.far[1] : -11, dw = sq ? Math.round(squatY(hy, fam) - hy) : 0, dof = sq ? Math.round(squatY(fy, fam) - fy) : 0;      // (iq-m5-137: the people sturdier; what is held moves with the hand)
@@ -609,7 +609,7 @@ const STILL = new PixelLru('rig stills', 4e5, c => c ? c.width*c.height : 1);
 export function figureStill(layers){
   const key = keyOf(layers); let c = STILL.get(key); if (c) return c; if (!atlas.complete || !atlas.width) return null;
   const fam = familyOf(layers), W = 26, H = 40, AX = 13, AY = 34, sq = PROP.on && !!PROP.cuts[fam], F0 = FAMILY[fam] || {}, hy = F0.near ? F0.near[1] : -13, fy = F0.far ? F0.far[1] : -11;
-  const comp = (names, dy) => { const o = cv(W, H), q = o.getContext('2d'); for (const n of names){ const m = META[n]; if (m) q.drawImage(atlas, m[0], m[1], m[2], m[3], AX - m[4], AY - m[5] + dy, m[2], m[3]); } return o; };
+  const comp = (names, dy) => { const o = cv(W, H), q = o.getContext('2d'); for (const n of names){ const m = META[n]; if (m) q.drawImage(pageImg(m), m[0], m[1], m[2], m[3], AX - m[4], AY - m[5] + dy, m[2], m[3]); } return o; };
   const body = squat(comp(layers.filter(n => !WEAP.test(n) && !OFF.test(n)), 0), AY, sq && PROP.cuts[fam], fam);
   c = cv(W, H); const q = c.getContext('2d'); q.drawImage(comp(layers.filter(n => OFF.test(n)), sq ? Math.round(squatY(fy, fam) - fy) : 0), 0, 0); q.drawImage(body, 0, 0); q.drawImage(comp(layers.filter(n => WEAP.test(n)), sq ? Math.round(squatY(hy, fam) - hy) : 0), 0, 0);
   STILL.set(key, c); return c; }

@@ -30,6 +30,7 @@ const MAT = {
   beard: ['#a4744a', '#7c5434', '#563a24', '#36261a'], cloth: ['#c04a40', '#922f2c', '#64201f', '#3e1618'], hood: ['#625c7a', '#46405a', '#302c40', '#1e1c2a'],
   gold: ['#fff0a8', '#e8bc54', '#ae8232', '#6e4e26'], spirit: ['#d4e8f6', '#9cbcdc', '#6888b0', '#40527e'], ghoul: ['#b0bca2', '#86927a', '#5e6856', '#3e4638'],
   nose: ['#5a4a48', '#3e3234', '#2a2226', '#1a1418'], socket: ['#3a2e34', '#2a2026', '#1e161c', '#140e14'], pink: ['#d89a8e', '#b0706a', '#7e4c4c', '#523234'],
+  starglass: ['#f2fbff', '#a8dcf0', '#5aa4c8', '#2e6890'], sealskin: ['#9a9a90', '#6e6e68', '#4a4a48', '#2c2c2e'], aurora: ['#e8fff4', '#98f0c8', '#48b8a0', '#246c6e'],
   cinder: ['#7a6e6e', '#544a4c', '#383034', '#221e24'], wood: ['#b48250', '#8a5e38', '#623f26', '#3e281a'], brass: ['#f6dc8a', '#cca04a', '#906a2e', '#5c4222'], ribbon: ['#e05a4a', '#b03434', '#7a2228', '#4c1820']
 };
 const FURRY = new Set(['elk', 'fur', 'furgrey', 'furdark', 'boar', 'beard', 'hair', 'bark']);
@@ -101,6 +102,17 @@ const LOOKS = {
   'fam:lightless': () => [E(0, -1, 1, 3.6, 4.6, 3.2, 'gloom'), E(0, 2.6, 2.8, 2.6, 1.6, 2.4, 'gloom'), ...pointy('gloom', 3, -1.6, 4, 3), E(0, 2.6, 4.6, 2, .6, .4, 'socket'), ...[-1.4, -.5, .5, 1.4].map(x => C([[x, 2.2, 4.9, .3], [x, 2.9, 5, .2]], 'ivory'))],
   'fam:blight': () => [E(0, -.6, 1, 3.8, 4.4, 3.2, 'bark'), E(0, 2.2, 3, 2.4, 1.8, 2.4, 'bark'), ...antlers('bark', .9), E(0, .4, 3.6, 1.6, 1.2, .5, 'socket'), G(-.6, .2, 4, .5, '200,240,120'), G(.7, .4, 4, .45, '200,240,120'), ...[[-3, 2.4], [3, 1.8]].map(([x, y]) => E(x, y, 2.4, 1.2, .9, .9, 'stem'))],
   'fam:rimeborn': () => [E(0, -.4, 1, 4.2, 4.6, 3.2, 'spirit'), E(0, 2.6, 2.6, 2.6, 1.4, 1.8, 'spirit'), ...both(s => C([[s*2.2, -3.6, 1.4, .8], [s*3.6, -6.6, .8, .55], [s*4.2, -9, .4, .3]], 'spirit')), ...eyes(1.6, -1, 3.5, .5, '120,200,255')],
+  // the north's seven (M6.8): a Shardborn's faceted head of star-glass plates and its one cold eye; a Stormwing's hooked
+  // beak and swept feathers; a weald beetle's mandibled head under its shell; a Moonborn wolf's grey head with silvered
+  // ears; a Gaunt's ice-rimed skull, its jaw hung open; a Finfolk's sealskin hood, whalebone crest and fins; and a light
+  // of the Aurora Host, a crown of green flames on a pale face
+  'fam:shard': () => [E(0, -.4, 1, 3.6, 4, 3.2, 'cinder'), ...[[-2.4, -2.4], [2.2, -2.8], [0, -4], [-3, .8], [3, 1]].map(([x, y]) => C([[x, y, 2, 1.1], [x*1.3, y*1.4 - 1.4, 2.6, .5], [x*1.4, y*1.5 - 2.8, 2.8, .12]], 'starglass')), G(0, -.6, 4, .9, '150,220,255'), E(0, 2.6, 3, 2.2, 1.2, 2, 'cinder')],
+  'fam:storm': () => [E(0, -.6, 1, 4, 4.2, 3.4, 'furgrey'), C([[0, 1.4, 4.4, 1.3], [0, 3.4, 5.6, .9], [0, 5, 5, .5], [0, 5.4, 3.8, .25]], 'horn'), ...both(s => C([[s*2.6, -3, 1.2, 1], [s*4.4, -5.4, .4, .7], [s*5.2, -7.8, 0, .35]], 'furgrey')), ...both(s => C([[s*1.6, -4, 1.6, .8], [s*2.2, -6.6, 1, .4]], 'hood')), ...eyes(1.8, -1, 3.4, .55, '255,210,90')],
+  'fam:beetle': () => [E(0, -1.4, 1, 4.6, 4, 3.8, 'chitin'), E(0, 2, 2.8, 3, 2, 2.4, 'bark'), ...both(s => C([[s*1.8, 3.6, 3.4, .9], [s*3.2, 5.6, 3.6, .7], [s*2.6, 7.6, 3.8, .45], [s*1, 8.2, 3.6, .25]], 'horndark')), ...both(s => C([[s*1.2, -3.6, 3, .3], [s*2.6, -6.4, 2, .2]], 'chitin')), ...eyes(2, .4, 3.2, .5, '255,150,60')],
+  'fam:moon': () => [E(0, -.6, 1, 4.6, 4.4, 3.8, 'furdark'), E(0, 2.2, 4.2, 2.4, 2.2, 3.4, 'furdark'), E(0, 1.6, 7.4, .9, .7, .5, 'nose'), ...both(s => C([[s*1.3, 3.8, 6, .4], [s*1.3, 4.8, 6.2, .26]], 'ivory')), ...pointy('furgrey', 3, -3.8, 5, 1.8), E(0, -3.6, 2.2, 2, 1.2, 1, 'furgrey'), ...eyes(1.9, -1.1, 4, .65, '220,235,255')],
+  'fam:gaunt': () => skull('bone', '150,220,255').concat([E(0, -3.8, 1.4, 3.2, 1.2, 1.4, 'spirit'), ...[-2.4, -1.2, 0, 1.2, 2.4].map(x => C([[x, -4, 1.8, .5], [x, -6.6, 1, .25]], 'spirit')), E(0, 4.6, 2.6, 1.6, .8, 1, 'socket')]),
+  'fam:finfolk': () => [E(0, -.6, -.4, 5, 5.6, 3.4, 'sealskin'), E(0, .4, 1.8, 3.2, 3.6, 2.6, 'drowned'), C([[0, -4.4, 1.8, 1], [0, -6.8, 1, .7], [0, -8.6, .2, .4]], 'bone'), ...both(s => C([[s*3.6, -.4, 1, 1], [s*5.6, -1.6, .4, .6], [s*6.4, .4, .2, .4]], 'drowned')), ...eyes(1.5, -.8, 3.6, .55, '170,255,230'), E(0, 2.8, 3.6, 1.4, .4, .3, 'socket')],
+  'fam:aurora': () => [E(0, -.2, 1, 3.4, 4, 2.8, 'spirit'), ...[-2.8, -1.4, 0, 1.4, 2.8].map((x, i) => C([[x, -3.4, 1.6, .8], [x*1.1, -6 - (i % 2)*1.4, 1.2, .5], [x*1.15, -8.4 - (i % 2)*1.8, .8, .2]], 'aurora')), G(0, -6, 1.6, 1.2, '120,255,200'), ...eyes(1.4, -.8, 3.2, .55, '180,255,220'), E(0, 2.4, 2.8, 1.8, 1, 1.8, 'spirit')],
   // the great beasts (iq-m5-277, sim/beastdata.js KINDS[].look): each kind's head for the great mount in the hall
   'beast:boar': () => [E(0, -.4, 1, 5.2, 4.6, 4, 'boar'), E(0, 1.8, 4.2, 3, 2.3, 3.4, 'boar'), E(0, 2, 7.2, 1.7, 1.3, .7, 'pink'), ...both(s => C([[s*2.1, 3.4, 5.6, 1], [s*3.6, 1.6, 6, .7], [s*4.2, -.8, 5.6, .45]], 'ivory')),
     ...[-3, -1.5, 0, 1.5, 3].map(x => C([[x, -4.4, 1.6, .5], [x*1.2, -8.2, .6, .25]], 'horn')), ...pointy('boar', 3.4, -3.4, 3.4, 1.6), ...eyes(2.1, -.9, 4.2, .6, '255,120,80')],
@@ -135,8 +147,57 @@ const LOOKS = {
     E(0, 0, 2.4, 3.6, 4.4, 1.1, 'ribbon'), E(0, -.3, 3.2, 2.8, 3.4, .8, 'gold'), E(0, -.6, 3.9, 1.5, 2, .45, 'ribbon'), E(0, -.8, 4.3, .6, .7, .3, 'gold', {gloss: 1}),
     E(-1, 5.4, 2.2, 1.2, .8, .6, 'ribbon'), E(1, 5.4, 2.2, 1.2, .8, .6, 'ribbon'), C([[-.6, 5.8, 2, .45], [-1.6, 8, 2, .35]], 'ribbon'), C([[.6, 5.8, 2, .45], [1.6, 8, 2, .35]], 'ribbon')],
   laurel: () => [...Array.from({length: 14}, (_, i) => { const a = i/14*Math.PI*2, r = 4.6; return E(Math.cos(a)*r, Math.sin(a)*r*1.05, 1.4, 1.5, .9, .8, i % 3 ? 'leaf' : 'gold'); }), E(-1, 5, 2.2, 1.2, .8, .6, 'ribbon'), E(1, 5, 2.2, 1.2, .8, .6, 'ribbon'),
-    C([[-.6, 5.4, 2, .45], [-1.6, 7.6, 2, .35]], 'ribbon'), C([[.6, 5.4, 2, .45], [1.6, 7.6, 2, .35]], 'ribbon')]
+    C([[-.6, 5.4, 2, .45], [-1.6, 7.6, 2, .35]], 'ribbon'), C([[.6, 5.4, 2, .45], [1.6, 7.6, 2, .35]], 'ribbon')],
+  // the north's one-of-a-kind masters (CG4): the three specials and the twelve north-only dungeons', each its own head
+  // the Finwife's Daughter (the Tide Halls): a sea-maid's face under a crown of shells, kelp hair falling, pearls at the brow
+  'north:tide': () => [E(0, -.4, 1, 3.4, 4, 2.8, 'drowned'), ...both(s => C([[s*2.8, -2.6, .8, 1.1], [s*4, .8, .2, .9], [s*4.6, 4, -.2, .7], [s*4.2, 7, -.4, .45], [s*3.4, 9, -.6, .25]], 'lurker')), ...[-2.4, -.8, .8, 2.4].map((x, i) => C([[x, -3.6, 1.6, .7], [x*1.1, -5.2 - (i % 3 ? .6 : 0), 1.2, .45]], i % 2 ? 'ivory' : 'pink')), ...[-1.6, 0, 1.6].map(x => G(x, -3.2, 3, .35, '240,250,255')), ...eyes(1.3, -.6, 3.4, .5, '170,255,240'), E(0, 2.4, 3.2, 1.1, .4, .3, 'socket')],
+  // the Dawn-Eater (the Aurora Vault): a wolf-long spirit head, its jaws open on starlight, a mane of the lights streaming back
+  'north:aurora': () => [E(0, -.6, .6, 3.6, 3.8, 3, 'spirit'), E(0, 2, 3.4, 2.2, 1.6, 2.4, 'spirit'), E(0, 3.6, 3.6, 1.8, .8, 1.8, 'socket'), G(0, 3.4, 4.2, .9, '255,250,220'), ...both(s => C([[s*1.4, 3, 4.4, .35], [s*1.2, 4, 4.6, .2]], 'ivory')), ...[-3, -1.5, 0, 1.5, 3].map((x, i) => C([[x, -3.4, 0, .9], [x*1.2, -5.4, -2, .7], [x*1.4, -6.4 - (i % 2), -4.4, .45], [x*1.5, -6.6, -6.6, .2]], 'aurora', {glow: i % 2 ? null : '130,255,200'})), ...both(s => C([[s*2.4, -3, 1.4, .7], [s*3.2, -5.4, .8, .3]], 'spirit')), ...eyes(1.5, -.8, 3.2, .55, '255,240,180')],
+  // the Star Below (the Wound in the Shatter): a crowned skull of black star-glass split by a violet light from within, shards bursting out
+  'north:wound': () => skull('cinder', '200,140,255').concat([C([[0, -5, 2.6, .3], [.6, -2, 3.8, .25], [-.4, 1, 4.2, .25], [.4, 3.6, 3.8, .2]], 'riftglass', {glow: '200,150,255'}), ...[[-3.6, -3.4], [-1.8, -5], [0, -5.6], [1.8, -5], [3.6, -3.4], [-4.6, 0], [4.6, .4]].map(([x, y], i) => C([[x, y, 1.2, .8], [x*1.3, y*1.3 - 1.6, .6, .45], [x*1.5, y*1.5 - 3, 0, .15]], i % 2 ? 'riftdark' : 'starglass'))]),
+  // the Pale Bather (the Steam Hollow): a swollen pale face, wet hair plastered down, a wisp of steam off its brow
+  'north:steam': () => [E(0, -.2, 1, 4.4, 4.4, 3.4, 'stem'), ...both(s => E(s*2.2, 1.6, 3.4, 1.6, 1.2, 1, 'stem')), E(0, -3.2, 1.2, 4.2, 1.8, 3, 'hair'), ...both(s => C([[s*3.6, -1.6, 1.6, .9], [s*4.4, 1.6, 1, .6], [s*4.2, 4.4, .6, .35]], 'hair')), ...eyes(1.5, -.6, 4, .45, '220,240,255'), E(0, 2.8, 3.8, 1, .5, .3, 'socket'), ...[-1, .6, 2].map((x, i) => G(x, -6 - i*.8, 1.2 - i*.4, .45 - i*.08, '230,240,250'))],
+  // the Ice That Walks (the Creeping Glacier): a blocky head of old blue ice, icicle crown, a cold light deep in it
+  'north:glacier': () => [E(0, -.4, 1, 4.4, 4.2, 3.4, 'starglass'), E(0, 2.4, 2.6, 3.2, 1.8, 2.4, 'spirit'), ...[-3.2, -1.6, 0, 1.6, 3.2].map((x, i) => C([[x, -3.8, 1.6, .9], [x, -6 - (i % 2)*1.2, 1.2, .5], [x, -7.6 - (i % 2)*1.6, 1, .15]], 'starglass')), ...both(s => C([[s*3.8, 2.6, 2, .5], [s*4, 5, 1.6, .2]], 'starglass')), G(0, .4, 2.4, 1.4, '150,220,255'), ...eyes(1.6, -.6, 3.8, .6, '200,240,255')],
+  // the Lamp of the Sky (the Lightwell): a glass globe for a head in a frame of black iron, the light burning in it
+  'north:lightwell': () => [E(0, -.4, 1, 3.8, 3.8, 3.2, 'starglass'), G(0, -.4, 1.6, 2.2, '200,255,230'), G(0, -.4, 2.6, 1, '255,255,240'), ...[-1, 1].map(s => C([[0, -4.4, 1, .45], [s*3, -3, 2.6, .45], [s*3.8, 0, 2.8, .45], [s*3, 3, 2.6, .45], [0, 4.2, 1.6, .45]], 'iron')), C([[0, -4.4, 1, .6], [0, -6.4, .6, .45], [0, -7.4, 0, .3]], 'iron'), E(0, -8, 0, 1.2, .5, 1.2, 'iron')],
+  // the Voice in the Glass (the Echoing Deep): a faceted glass mask, a round singing mouth, cracks running from it
+  'north:echo': () => [E(0, -.4, 1, 3.8, 4.4, 2.6, 'starglass'), E(0, -.4, 2.8, 2.6, 3.2, 1.2, 'gloom'), ...eyes(1.4, -1.4, 3.8, .45, '210,230,255'), E(0, 2, 3.8, .9, 1, .3, 'socket'), G(0, 2, 4, .4, '160,200,255'), C([[.9, 2.6, 3.6, .18], [2.4, 4, 3, .15], [3.2, 5.2, 2.6, .12]], 'riftdark'), C([[-1.4, -2.8, 3.6, .15], [-2.8, -4.4, 3, .12]], 'riftdark'), ...[-3, 0, 3].map(x => C([[x, -4.4, 1.2, .5], [x*1.1, -6, .6, .2]], 'starglass'))],
+  // the Merrow's Captain (the Icebound Merrow): a drowned captain's face, a tricorn hat, a weed-hung beard
+  'north:tilt': () => [E(0, -.2, 1, 3.6, 4, 3, 'drowned'), E(0, -3.6, 1, 4.8, 1.2, 3.6, 'hood'), E(0, -4.8, .8, 3.2, 1.6, 2.6, 'hood'), ...both(s => C([[s*4.6, -3.6, 1.2, .7], [s*5.6, -4.6, .8, .4]], 'hood')), C([[-4.4, -3.4, 2.8, .25], [0, -3.2, 4.2, .25], [4.4, -3.4, 2.8, .25]], 'gold'), ...[-2, -.7, .7, 2].map((x, i) => C([[x, 2.4, 3.4, .7], [x*1.1, 4.6, 3, .55], [x*1.15, 6.6 + (i % 2), 2.6, .3]], 'lurker')), ...eyes(1.4, -.6, 3.6, .5, '170,240,230')],
+  // the Thing in the Old Hold (the Deep Break): a lightless bulb of a head with a ring of pale eyes and a hanging mouth of feelers
+  'north:deepbreak': () => [E(0, -.4, 1, 4.4, 4, 3.4, 'chitin'), ...[[-2.6, -1.8], [-1, -2.8], [1, -2.8], [2.6, -1.8], [-3, .2], [3, .2], [0, -1]].map(([x, y]) => G(x, y, 3.4, .45, '240,240,210')), ...[-1.8, -.6, .6, 1.8].map((x, i) => C([[x, 2.4, 3, .55], [x*1.2, 4.6, 2.8, .4], [x*1.4 + (i % 2 ? .4 : -.4), 6.8, 2.4, .25], [x*1.5, 8.4, 2, .12]], 'gloom'))],
+  // the Bone-Singer (Whale Isle): a whale's skull carved with runes, its long jaw, a lit throat
+  'north:rising': () => [E(0, -.6, .4, 3.6, 3.2, 3, 'bone'), E(0, 1.8, 3.4, 2.2, 2.4, 3.6, 'bone'), E(0, 3.8, 4.6, 1.8, .6, 2.8, 'ivory'), E(0, 2.6, 4.4, 1.4, .5, 2.2, 'socket'), G(0, 2.6, 5, .5, '150,220,255'), ...both(s => E(s*2.2, -1.2, 2.6, .9, .8, .5, 'socket')), ...[-1.4, 0, 1.4].map(x => G(x, -2.6, 3, .25, '160,230,255')), ...both(s => C([[s*3.2, 1, 1, .6], [s*3.8, 3.4, .4, .3]], 'ivory'))],
+  // the Frozen Warlord (the Frozen Field): a helmed gaunt face rimed over, an ice beard, a broken crown on the helm
+  'north:thaw': () => skull('spirit', '150,220,255').concat([E(0, -3.2, 1, 4.4, 2.2, 3.8, 'iron'), C([[0, -5.2, 2.2, .5], [0, -1, 4.6, .45]], 'iron'), ...[-2.4, -.8, .8, 2.4].map((x, i) => C([[x, -5, 1.4, .45], [x, -6.6 - (i === 1 ? 1 : 0), 1, .2]], i === 2 ? 'horndark' : 'gold')), ...[-1.6, 0, 1.6].map((x, i) => C([[x, 3.8, 3.2, .6], [x*1.1, 5.8, 2.8, .4], [x*1.2, 7.6 + (i % 2), 2.4, .15]], 'starglass'))]),
+  // the Giant's Heart (the Stone Giant): a giant's head of grey stone, a glowing seam split across it, a beard of stones
+  'north:heart': () => [E(0, -.6, .6, 4.8, 4.6, 3.6, 'stone'), E(0, 1.6, 3.4, 1.4, 1.6, 1.4, 'stone'), E(0, -3.2, 2.6, 4, .9, 1.4, 'stone'), C([[-3.6, -2, 3.2, .3], [-1.4, -.2, 4, .3], [.6, 1.6, 4.2, .3], [2.8, 3.4, 3.4, .3]], 'demon', {glow: '255,150,80'}), ...eyes(1.8, -1.6, 3.8, .55, '255,180,90'), ...[-2.6, -1, 1, 2.6].map(x => E(x, 4.6, 2.6, 1, .9, .9, 'stone'))],
+  // the Queen of the Cloud (the Sky Ruin): a storm-hawk's head, a crown of tall crest feathers, a hooked beak
+  'north:wind': () => [E(0, -.6, 1, 3.6, 3.8, 3.2, 'furgrey'), C([[0, .6, 3.6, 1.2], [0, 2.4, 4.8, .8], [0, 3.8, 5.2, .4], [0, 4.8, 4.6, .2]], 'gold'), ...[-2.4, -1.2, 0, 1.2, 2.4].map((x, i) => C([[x, -3.4, .4, .7], [x*1.3, -6 - (i % 2 ? .8 : 1.6), -1.2, .5], [x*1.5, -8.6 - (i % 2 ? .6 : 1.8), -2.4, .2]], i % 2 ? 'horndark' : 'spirit')), ...eyes(1.6, -1, 3.2, .55, '255,230,140'), ...both(s => C([[s*3.6, 0, 0, .9], [s*5, 1.6, -1.2, .5]], 'furgrey'))],
+  // the Drowned Precentor (the Drowned Chapel): a drowned priest in a wet hood, mouth open in a hymn, a bell at his throat
+  'north:choir': () => [E(0, -.6, -.8, 5.6, 6.2, 3.6, 'hood'), E(0, -.2, 2.2, 3.2, 3.8, 2.4, 'drowned'), E(0, 2.2, 4.4, .8, 1.1, .3, 'socket'), ...eyes(1.3, -.6, 4.4, .45, '170,240,230'), E(0, 5.2, 2.4, 1.2, 1.2, 1, 'brass'), E(0, 6.4, 2.4, .4, .3, .4, 'socket'), C([[0, 3.6, 2.4, .2], [0, 4.2, 2.4, .2]], 'brass'), ...[-1.4, 1.4].map(x => C([[x, 3.4, 3, .3], [x*1.2, 6, 2.6, .2]], 'lurker'))],
+  // the Grey Mother (the Moon Hollow): an old she-wolf's grey head, a silver crescent on her brow, her ears notched
+  'north:moon': () => [E(0, -.6, 1, 3.8, 3.8, 3.2, 'furgrey'), E(0, 1.8, 3.6, 2, 1.6, 2.8, 'furgrey'), E(0, 3.4, 5.4, .8, .6, .6, 'nose', {gloss: 1}), ...both(s => C([[s*2.4, -3, 1, 1.1], [s*3.2, -5.4, .6, .6], [s*3.4, -6.8, .4, .2]], 'furgrey')), C([[-1.4, -3.6, 3.2, .3], [0, -4.4, 3, .35], [1.4, -3.6, 3.2, .3]], 'iron', {glow: '220,235,255'}), ...eyes(1.5, -.8, 3.6, .55, '220,235,255'), ...both(s => C([[s*1.4, 3.6, 4.6, .3], [s*1.2, 4.6, 4.8, .18]], 'ivory'))],
 };
+/* the north's masters' own marks (CG4): every northern master's trophy is its family's head with one of these laid on it,
+   chosen from the master's site (sim/vault.js NORTH_MARKS), so two masters of a family never hang alike in one region */
+const MARKS = {
+  crown: () => [-3, -1, 1, 3].map((x, i) => C([[x, -4.4, 1.8, .6], [x*1.08, -6.8 - (i % 3 ? 1 : 0), 1.6, .42], [x*1.12, -8.4 - (i % 3 ? 1.4 : 0), 1.4, .2]], 'gold')).concat([C([[-4, -4, 1.4, .6], [-1.4, -4.6, 1.9, .6], [1.4, -4.6, 1.9, .6], [4, -4, 1.4, .6]], 'gold'), G(0, -4.8, 2.3, .4, '255,90,80')]),
+  rime: () => [[-2.6, -4], [0, -4.6], [2.4, -4.2], [-3.8, -2], [3.8, -2.2]].map(([x, y], i) => C([[x, y, 1.4, .6], [x*1.25, y - 2 - (i % 2), 1.6, .3], [x*1.35, y - 3.4 - (i % 2), 1.6, .1]], 'starglass')),
+  chains: () => [C([[-4.6, .4, 3.4, .5], [-2.6, 1.4, 4.4, .5], [0, 1.8, 4.8, .5], [2.6, 1.4, 4.4, .5], [4.6, .4, 3.4, .5]], 'iron'), C([[0, 1.8, 4.8, .55], [0, 3.6, 4.4, .45], [0, 5, 4, .35]], 'iron')],
+  runes: () => [E(0, -3.2, 3.2, 3.8, .55, .9, 'aurora', {glow: '150,255,210'}), ...[-2.2, 0, 2.2].map(x => G(x, -3.2, 3.9, .35, '200,255,230'))],
+  broken: () => [C([[2.6, -3, 1.4, .9], [3.8, -5.4, 1, .6]], 'horndark'), C([[-2.6, -3, 1.4, .9], [-4.4, -5.6, 1, .7], [-5.6, -8.4, .4, .45], [-5.4, -10.6, -.2, .2]], 'horn'), G(3.9, -5.8, 1.2, .25, '255,240,200')],
+  crest: () => [-1.6, -.6, .4, 1.4].map((x, i) => C([[x, -4.4, 0, .45], [x*1.6, -7 - i*.3, -1.4, .35], [x*2, -9 - i*.4, -2.6, .12]], i % 2 ? 'cloth' : 'ribbon')),
+  nosering: () => [C([[-1, 3.4, 4.6, .3], [-.6, 4.6, 4.9, .3], [.6, 4.6, 4.9, .3], [1, 3.4, 4.6, .3]], 'brass'), G(0, 4.8, 5, .22, '255,230,150')],
+  fangs: () => [C([[-4.2, 3, 2.6, .3], [-2.4, 5, 3.6, .3], [0, 5.6, 4, .3], [2.4, 5, 3.6, .3], [4.2, 3, 2.6, .3]], 'cloth'), ...[-3.2, -1.2, 1.2, 3.2].map(x => C([[x, 4.6 + Math.abs(x)*-.3 + 1, 3.8, .4], [x, 6.6 + Math.abs(x)*-.3 + 1, 3.6, .12]], 'ivory'))],
+  helm: () => [E(0, -3.2, .6, 4.5, 2.2, 3.9, 'iron'), C([[-4.6, -2.4, .8, .45], [4.6, -2.4, .8, .45]], 'iron'), C([[0, -5.2, 2, .55], [0, -1.6, 4.6, .4]], 'iron')],
+  beads: () => [-4, -2.4, -.8, .8, 2.4, 4].map((x, i) => G(x, 2.4 + Math.abs(x)*.5, 3.8 - Math.abs(x)*.3, .5, ['120,200,255', '255,200,120', '200,255,180'][i % 3])),
+  warpaint: () => [...both(s => E(s*1.8, .4, 3.9, .5, 1.8, .3, 'pink', {glow: '255,110,90'})), E(0, -2.8, 4, .5, 1.4, .3, 'pink', {glow: '255,110,90'})],
+  tines: () => both(s => C([[s*3.4, -2.6, 1, .8], [s*5.4, -4.4, .6, .55], [s*6.4, -7, .2, .35], [s*6.2, -8.8, -.2, .18]], 'ivory')).concat(both(s => C([[s*5.4, -4.4, .6, .4], [s*7.2, -5, .4, .18]], 'ivory')))
+};
+const partsOf = look => { const [b, m] = String(look).split('@'); const P = LOOKS[trophyLookOf(b)](); return m && MARKS[m] ? P.concat(MARKS[m]()) : P; };
+export const TROPHY_MARKS = Object.keys(MARKS);
 export const TROPHY_LOOKS = Object.keys(LOOKS);
 /* a look the art knows (an unknown family's head is a beast's; anything else the Gravecaller's skull) */
 export const trophyLookOf = look => LOOKS[look] ? look : /^(fam|hunt|beast|rift):/.test(String(look)) ? 'fam:beast' : 'gravecaller';
@@ -183,7 +244,7 @@ const cache = new Map();
    the right, soft, in the scene's one shadow colour) */
 function mountArt(look, taken){ const key = 'm' + look + (taken ? '!' : ''); let cv = cache.get(key); if (cv) return cv;
   const W = 34, H = 34, BX = 10, BY = 9; cv = canvasOf(W, H); const g = cv.getContext('2d'), fig = canvasOf(W, H), f = fig.getContext('2d'); board(f, BX, BY, taken);
-  if (!taken) paintPixels(f, castPixels(LOOKS[trophyLookOf(look)](), 1, W, H, BX + 6.5, BY + 6), W);
+  if (!taken) paintPixels(f, castPixels(partsOf(look), 1, W, H, BX + 6.5, BY + 6), W);
   else { f.fillStyle = '#b8a888'; f.fillRect(BX + 5, BY + 5, 3, 1); f.fillRect(BX + 6, BY + 6, 1, 3); f.fillStyle = '#6a5e4c'; f.fillRect(BX + 5, BY + 8, 1, 1); }      // the empty hook
   const sh = canvasOf(W, H), s = sh.getContext('2d'); s.drawImage(fig, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = 'rgb(20,16,34)'; s.fillRect(0, 0, W, H);
   for (const [dx, dy, a] of [[2, 3, .22], [3, 4, .14], [1, 2, .12]]){ g.globalAlpha = a; g.drawImage(sh, dx, dy); } g.globalAlpha = 1; g.drawImage(fig, 0, 0);
@@ -193,7 +254,7 @@ function standArt(look, s){ const key = 's' + look + s; let cv = cache.get(key);
   const W = 36*s, H = 34*s, cx = W/2, R = MAT.wood; cv = canvasOf(W, H); const g = cv.getContext('2d');
   g.fillStyle = 'rgba(20,16,34,.3)'; g.beginPath(); g.ellipse(cx + s, H - 2*s, 6*s, 2*s, 0, 0, 7); g.fill();
   for (const [x, y, w, h, k] of [[-5, 0, 10, 2, 1], [-3, -2, 6, 2, 2], [-2, -5, 4, 3, 1], [-3, -6, 6, 1, 0]]){ g.fillStyle = R[k]; g.fillRect(cx + x*s, H - 3*s + y*s, w*s, h*s); g.fillStyle = R[3]; g.fillRect(cx + (x + w - 1)*s, H - 3*s + y*s, s, h*s); g.fillStyle = R[0]; g.fillRect(cx + x*s, H - 3*s + y*s, s, s); }
-  paintPixels(g, castPixels(LOOKS[trophyLookOf(look)](), s, W, H, cx, H - 13*s), W);      // (the jaw on the stand's top)
+  paintPixels(g, castPixels(partsOf(look), s, W, H, cx, H - 13*s), W);      // (the jaw on the stand's top)
   cache.set(key, cv); return cv; }
 /* a trophy on a wall plaque, the board's centre at (x, y) */
 export function drawMount(g, look, x, y, taken){ g.drawImage(mountArt(look, taken), Math.round(x) - 16, Math.round(y) - 16); }
@@ -222,7 +283,7 @@ function greatBoard(g, x0, y0, tier){
 }
 function greatArt(look, tier){ const key = 'g' + look + ':' + (tier || ''); let cv = cache.get(key); if (cv) return cv;
   const W = 60, H = 58, BX = 17, BY = 12; cv = canvasOf(W, H); const g = cv.getContext('2d'), fig = canvasOf(W, H), f = fig.getContext('2d'); greatBoard(f, BX, BY, tier);
-  paintPixels(f, castPixels(LOOKS[trophyLookOf(look)](), 2, W, H, BX + 13, BY + 11), W);
+  paintPixels(f, castPixels(partsOf(look), 2, W, H, BX + 13, BY + 11), W);
   const sh = canvasOf(W, H), s = sh.getContext('2d'); s.drawImage(fig, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = 'rgb(20,16,34)'; s.fillRect(0, 0, W, H);
   for (const [dx, dy, a] of [[3, 4, .22], [5, 6, .14], [2, 2, .12]]){ g.globalAlpha = a; g.drawImage(sh, dx, dy); } g.globalAlpha = 1; g.drawImage(fig, 0, 0);
   cache.set(key, cv); return cv; }
@@ -235,7 +296,7 @@ export function drawStanding(g, look, x, y, big){ const s = big ? 2 : 1, cv = st
    brackets, each board's lip lit on top and shaded under, the finds on it modelled as the heads are but small (ray-cast at
    a little over half the plaques' detail), a brass label strip under the lower board; its cast shadow on the wall. Up to
    four finds, two to a board. Cached per set of looks */
-function tokenPixels(look){ const key = 't' + look; let P = cache.get(key); if (P) return P; P = castPixels(LOOKS[trophyLookOf(look)](), .55, 10, 11, 5, 6.2); cache.set(key, P); return P; }
+function tokenPixels(look){ const key = 't' + look; let P = cache.get(key); if (P) return P; P = castPixels(partsOf(look), .55, 10, 11, 5, 6.2); cache.set(key, P); return P; }
 function shelfArt(looks){ const key = 'sh' + looks.join('|'); let cv = cache.get(key); if (cv) return cv;
   const W = 22, H = 34, X0 = 4, R = MAT.wood; cv = canvasOf(W, H); const g = cv.getContext('2d'), fig = canvasOf(W, H), f = fig.getContext('2d');
   for (const [by, k] of [[13, 0], [26, 1]]){      // the two boards: lip lit on top, the board's front, its shade under, the brackets
@@ -254,7 +315,7 @@ export function drawPlaque(g, x, y, w){ const B = MAT.brass, X = Math.round(x - 
   g.fillStyle = 'rgba(20,16,34,.45)'; g.fillRect(X, Y + 3, w, 1); g.fillStyle = B[2]; g.fillRect(X, Y, w, 3); g.fillStyle = B[0]; g.fillRect(X, Y, w, 1); g.fillStyle = B[3]; g.fillRect(X, Y + 2, w, 1);
   g.fillStyle = B[3]; for (let k = 2; k < w - 2; k += 2) g.fillRect(X + k, Y + 1, 1, 1); g.fillStyle = B[0]; g.fillRect(X, Y + 1, 1, 1); g.fillRect(X + w - 1, Y + 1, 1, 1); }
 /* for the policing (tools/police/heroB137.mjs): the solids of a look and the ramps */
-export const trophyParts = look => LOOKS[trophyLookOf(look)]();
+export const trophyParts = look => partsOf(look);
 export { MAT as TROPHY_MAT };
 
 /* ---------------------------------------------------------------- the trophy hall's new pieces (iq-m5-335l) */
@@ -276,7 +337,7 @@ const isoPt = (u, v, z) => [(u - v)*ISO.w, (u + v)*ISO.h - (z || 0)];
 function pixCanvas(W, H, ox, oy, fn){ const cv = canvasOf(W, H), g = cv.getContext('2d'), put = (x, y, col) => { if (!col) return; g.fillStyle = col; g.fillRect(Math.round(ox + x), Math.round(oy + y), 1, 1); }; fn(put, g); return cv; }
 const STONE = ['#d6d0c2', '#a8a294', '#7c7670', '#4e4a50'], VELVET = ['#9a3a48', '#7a2a38', '#561c2a', '#36121c'], OAK = MAT.wood;
 /* a head small, ray-cast at scale s into a W x H box (cached): for the plaques, the cases and the stands */
-function tinyPixels(look, s, W, H){ const key = 'tp' + look + s + W; let P = cache.get(key); if (P) return P; P = castPixels(LOOKS[trophyLookOf(look)](), s, W, H, W/2, H*.56); cache.set(key, P); return P; }
+function tinyPixels(look, s, W, H){ const key = 'tp' + look + s + W; let P = cache.get(key); if (P) return P; P = castPixels(partsOf(look), s, W, H, W/2, H*.56); cache.set(key, P); return P; }
 const blit = (put, P, W, x0, y0) => { for (let j = 0; j < P.col.length; j++) if (P.col[j]) put(x0 + j % W, y0 + Math.floor(j/W), P.col[j]); };
 /* the cast shadow of a figure canvas on the wall behind it (down and right, soft) */
 function withShadow(fig, W, H, steps){ const cv = canvasOf(W, H), g = cv.getContext('2d'), sh = canvasOf(W, H), s = sh.getContext('2d'); s.drawImage(fig, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = 'rgb(20,16,34)'; s.fillRect(0, 0, W, H);

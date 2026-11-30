@@ -33,6 +33,20 @@ export const BODY = {
   sideT: .8          // head on round someone, the side chosen is kept this long (the sim's walkers, iq-m5-171; the view keeps its own)
 };
 
+/* big bodies (M6.8, the user, 29 Nov: "monsters should not be limited to single cell size and be bigger if necessary"):
+   in the north's dungeons a foe drawn more than twice a person's size (a master's great form, an elder giant, the Elder
+   Stag) takes up the room it is drawn at: a radius past the old cap, a footprint a cell either side of its own that every
+   path it takes must fit through (sim/path.js findPath foot), its whole width kept off the walls (sim/run.js tryMove), and
+   every reach measured to its edge (sim/run.js dist reads `over`), so a sword still finds it and its blows still find the
+   party. A passage narrower than its footprint is one it never enters (it waits at the mouth, said as its reason for
+   standing). Only where run.where.north: the south's fights are as they were. */
+export const BIG = {on: true, k: .36, max: 1.3, from: 2.05, wall: .85};
+export function bigBody(run, e){
+  if (!BIG.on || !run || !run.where || !run.where.north || run.scene || run.raid) return;
+  const s = e.bodySize || sizeOf(e); if (s < BIG.from) return;
+  const r = Math.min(BIG.max, BIG.k*s); if (r <= BODY.max) return;
+  e.bodyR = r; e.over = r - BODY.max; e.foot = 1;
+}
 /* the drawn size of a unit, as view/world.js draws it (1 a grown person) */
 export function sizeOf(e){
   if (e.bspec && e.big) return e.big;

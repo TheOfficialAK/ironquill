@@ -5,7 +5,7 @@
    with their smoke, the roads round its haunt barred and the travellers on them turning and running. Tapped, its card
    (view/groupsheet.js 'beast'). View only: nothing here touches the sim. */
 import { META } from '../gfx/atlas-meta.js';
-import { atlas } from '../gfx/draw.js';
+import { atlas, pageImg } from '../gfx/draw.js';
 import { roadSegs } from '../sim/roadline.js';
 import { placePt } from '../sim/company.js';
 import { KINDS } from '../sim/beastdata.js';
@@ -44,7 +44,7 @@ export function drawBeastsOnMap(M, c, S, g, t, vw, vh, o){
     c.fillStyle = 'rgba(16,12,20,.34)'; c.beginPath(); c.ellipse(x + (flying ? 10 : 2), y + (flying ? 6 : 1), m ? m[2]*sc*(flying ? .62 : .45) : 12, m ? m[3]*sc*(flying ? .22 : .14) : 4, 0, 0, Math.PI*2); c.fill();
     if (m && atlas){ const [sx, sy, sw, sh, ax, ay] = m, face = B.trail.length > 1 ? Math.sign((B.trail[B.trail.length - 1][0] - B.trail[B.trail.length - 2][0]) - (B.trail[B.trail.length - 1][1] - B.trail[B.trail.length - 2][1])) || 1 : 1;
       const bob = B.moving && !flying ? Math.round(Math.sin(t*6 + B.id)*.6) : 0, dw = Math.round(sw*sc), dh = Math.round(sh*sc), dx0 = Math.round(x - ax*sc), dy0 = Math.round(y - ay*sc - lift + bob);
-      c.save(); c.imageSmoothingEnabled = false; if (face < 0){ c.translate(x*2, 0); c.scale(-1, 1); } c.drawImage(atlas, sx, sy, sw, sh, dx0, dy0, dw, dh); c.restore(); }
+      c.save(); c.imageSmoothingEnabled = false; if (face < 0){ c.translate(x*2, 0); c.scale(-1, 1); } c.drawImage(pageImg(m), sx, sy, sw, sh, dx0, dy0, dw, dh); c.restore(); }
     else { c.fillStyle = '#3a2020'; c.fillRect(x - 8, y - 10, 16, 10); }
     // travellers on the roads near it turn and run
     if (!B.moving && o.walker) for (let k = 0; k < BEAST_MAP.flee; k++){ const a = hash(B.id, k)*Math.PI*2, q = (t*.12 + k/BEAST_MAP.flee) % 1, r = 18 + q*46, wx = B.pt[0] + Math.cos(a)*r, wy = B.pt[1] + Math.sin(a)*r*.7, [px, py] = S(wx, wy);
@@ -57,7 +57,7 @@ export function drawBeastsOnMap(M, c, S, g, t, vw, vh, o){
 function drawNest(c, S, N, t, vw, vh, o){ const [x, y] = S(N.pt[0], N.pt[1]); if (x < -30 || y < -40 || x > vw + 30 || y > vh + 20) return;
   c.fillStyle = 'rgba(30,22,18,.45)'; c.beginPath(); c.ellipse(x + 2, y + 1, 15, 6, 0, 0, Math.PI*2); c.fill();      // the scorched ground and its shadow
   const m = META.rm_ashnest;
-  if (m && atlas){ const [sx, sy, sw, sh, ax, ay] = m; c.save(); c.imageSmoothingEnabled = false; c.drawImage(atlas, sx, sy, sw, sh, Math.round(x - ax), Math.round(y - ay + 3), sw, sh); c.restore(); }
+  if (m && atlas){ const [sx, sy, sw, sh, ax, ay] = m; c.save(); c.imageSmoothingEnabled = false; c.drawImage(pageImg(m), sx, sy, sw, sh, Math.round(x - ax), Math.round(y - ay + 3), sw, sh); c.restore(); }
   else { c.fillStyle = '#8a8078'; c.beginPath(); c.ellipse(x, y, 7, 3, 0, 0, Math.PI*2); c.fill(); }
   for (let k = 0; k < 5; k++){ const q = .5 + .5*Math.sin(t*2.2 + k*1.7 + N.day), px = Math.round(x - 4 + k*2), py = Math.round(y - (k % 2)); c.globalAlpha = .45 + .55*q; c.fillStyle = q > .7 ? '#ffd070' : '#e0702a'; c.fillRect(px, py, 1, 1); } c.globalAlpha = 1;
   for (let k = 0; k < 4; k++){ const q = (t*.3 + k/4) % 1; c.fillStyle = 'rgba(80,72,70,.38)'; c.globalAlpha = 1 - q; c.fillRect(Math.round(x + Math.sin(q*6 + k)*1.5 + q*3), Math.round(y - 3 - q*18), 2, 2); } c.globalAlpha = 1;

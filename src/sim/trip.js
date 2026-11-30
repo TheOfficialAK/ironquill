@@ -23,6 +23,7 @@ import { isRift, riftHeat, stewardRift } from './rifts.js';      // Hollow Rifts
 import { graidOpts } from './guildraid.js';      // guild raids of three parties (M6.5)
 import { adaptWord } from './adapt.js';      // enemies that adapt (M6.5)
 import { famsOf } from './settings.js';
+import { tideWait, hoursToLow, isAurora, auroraUp, isWound, WOUND, AURORA, lightsShow } from './northspecial.js';      // the north's specials (M6.11b)
 import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, pickContract, pickSalt, travelHours, tripPath, dayNo, weatherAt, chart, blocked, floorsOf, ROADS, NODES, pathLen } from './realm.js';
 import { chooseParty, ensureClasses, injured, guildLevel } from './hall.js';
 import { stewardEquip, startOf, addToStash } from './guild.js';
@@ -48,6 +49,7 @@ import { unpackHall, unpackCamp } from './pack.js';
 import { chapterOpen, chapterArrive, chaptersOpen, CHAPTER_TUNE } from './chapter.js';
 import { hasTemple, templePlaces } from './works.js';
 import { placeWhere, recentPuzzles, PZ, siteKindOf } from './puzzles.js';      // the dungeon's puzzles: the site's kind and what the guild met lately (iq-m5-057)
+import { SITE_SET } from './settings.js';      // (the north's grand ones by name, M6.8)
 import { surveyOn } from './scholars.js';
 import { placesDepart } from './puhooks.js';      // the third batch's leads and tonics (iq-m5-189)
 import { planMeet } from './meet.js';
@@ -75,7 +77,7 @@ export const CAMP_TUNE = {k: .1};
 /* the dungeons that grow for a Company of five or six: some of the great built places (not the barrows, towers, sewers,
    wrecks and quarries), from Grade III, lasting sites only; 1 for five, 2 for six (a floor deeper too). Never shown as a room count */
 export const BIG_KINDS = new Set(['crypt', 'abbey', 'mine', 'gate', 'fort', 'temple', 'giant', 'vault', 'forge', 'feyhall']);
-export const isGreat = site => !!site && site.grade >= 3 && !site.dyn && BIG_KINDS.has(siteKindOf(site)) && hashSeed(site.id, 'great') % 5 < 2;      // (about two in five of them: the larger ones feel special)
+export const isGreat = site => !!site && (site.north ? !!(SITE_SET[site.id] || {}).grand : site.grade >= 3 && !site.dyn && BIG_KINDS.has(siteKindOf(site)) && hashSeed(site.id, 'great') % 5 < 2);      /* (the north's twelve grand ones by name, sim/northdungeons.js, M6.8) */      // (about two in five of them: the larger ones feel special)
 export const bigOf = (site, n) => n >= 5 && isGreat(site) ? (n >= 6 ? 2 : 1) : 0;
 /* the grand dungeons (iq-m5-126; the user, 3 Nov: "grand dungeons are extra large and long with very intricate details and
    assets"): the great places themselves, for any Company: 1, and 2 (the grandest) from Grade VI. Wider corridors, larger
@@ -93,7 +95,7 @@ export function contractOpts(g, site, entK, noHeat){
   // a guild raid of three parties (sim/guildraid.js, M6.5): the Company's wing and the heart, the other wings settled now
   const GRO = (entK == null || (T0 && T0.site === site.id && entK === T0.ent)) && !(T0 && T0.quest) ? graidOpts(g, site, T0 && T0.site === site.id && T0.seed != null ? T0.seed : visitSeed(g, site, E.k), floorsOf(site) + (big >= 2 ? 1 : 0) + (GRAND_FLOOR(site) ? 1 : 0), Math.max(1, siteLevel(g, site) + E.off)) : null;
   const AL = GRO ? GRO.allies : T0 && T0.site === site.id && !(T0 && T0.quest) && (entK == null || entK === T0.ent) ? jointAllies(g, site.id) : null;      // a joint run's partner (sim/waitroom.js, iq-m5-330b)
-  const G = GRADES[site.grade], NF = GRO ? GRO.floors : floorsOf(site) + (big >= 2 ? 1 : 0) + (GRAND_FLOOR(site) && !(T0 && T0.quest) ? 1 : 0), r = rng(hashSeed(site.id, 'lts', E.k)), first = r() < .5 ? 'gravecaller' : 'sentinel';
+  const G = GRADES[site.grade], NF = GRO ? GRO.floors : floorsOf(site) + (big >= 2 ? 1 : 0) + (GRAND_FLOOR(site) && !(T0 && T0.quest) ? 1 : 0) + (isWound(site) ? WOUND.floors : 0) - (isAurora(site) ? Math.max(0, floorsOf(site) - AURORA.floors) : 0), r = rng(hashSeed(site.id, 'lts', E.k)), first = r() < .5 ? 'gravecaller' : 'sentinel';
   const lts = Array.from({length: NF}, (_, i) => i % 2 ? (first === 'gravecaller' ? 'sentinel' : 'gravecaller') : first);
   // the encounter director's roster for this visit (seeded by the trip, so a replay meets the same monsters)
   const T = g.realm.trip, seed = T && T.site === site.id && T.seed != null ? T.seed : visitSeed(g, site, E.k), ros = directorRoster(g, site, seed);
@@ -114,7 +116,7 @@ export function contractOpts(g, site, entK, noHeat){
     graid: GRO ? GRO.graid : null, heartK: GRO ? GRO.bossK : null,
     survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: GRO || AL ? null : T && T.site === site.id && !quest ? planMeet(g, site, seed, NF, Math.max(1, siteLevel(g, site) + E.off)) : null,
     allies: AL || null, crowd: AL ? crowdOf(headsOf(n0, AL)) : 0,      /* the parties beside the Company, real heroes of the run, and the floors laid for the head count (sim/parties.js, iq-m5-330b) */
-    where: placeWhere(site), pzAvoid: recentPuzzles(g).slice(-PZ.span),
+    where: placeWhere(site), lightsUp: site.unique === 'lightwell' ? lightsShow(g) || undefined : undefined, pzAvoid: recentPuzzles(g).slice(-PZ.span),
     heat: HT, ladder: applyHeat(planLadder({grade: site.grade, floors: NF, seed, site: site.id, recent: ladderRecent(g), deep: !!site.deep}), HT, NF, seed),
     story: storyTagAt(g, site.id),      /* (the talk's only: a story step in between at this site, sim/talkrun.js, iq-m5-328) */
     tenants: ten || null,      // (the talk's only: new tenants on its floors, sim/talkrun.js, iq-m5-202)
@@ -514,6 +516,9 @@ export function tripStep(g){
     for (const e of T.events) if (!e.done && f >= e.at){ e.done = true; roadEvent(g, T, e); if (T.phase === 'out' && (e.turnBack || (e.res && e.res.branch === 'round')) && tollRound(g, T, e)) break; }      // a toll it will not pay: back and round by another way (iq-m5-136)
     if (g.clock < T.end) return null;
     if (T.path) roadTalesWalked(g, T.path);      // the road travelled: its tales settled (sim/roadtales.js, iq-m5-265)
+    if (T.phase === 'out' && T.kind !== 'move' && isAurora(siteById(T.site)) && !auroraUp(g)){ const to = T.from && isStop(T.from) && !siteById(T.from) ? T.from : 'hall', nm = siteById(T.site).name;      /* the Aurora Vault gone with the dawn before the Company reached it (sim/northspecial.js, M6.11b) */
+      if (turnFor(g, T, to)){ const F = g.realm.feed, L = F[F.length - 1]; if (L) L.text = `The lights went out before the Company reached ${nm}, and it was gone; the Company turns for ${placeName(to)}.`; g.realm.trip.why = `${nm} gone with the dawn`; return null; } }
+    if (T.phase === 'out' && T.kind !== 'move' && tideWait(g, siteById(T.site))){ if (!T.ebb){ T.ebb = true; g.realm.feed.push({day: dayNo(g), text: `The sea is in at ${siteById(T.site).name}: the Company waits on the shingle for the ebb, about ${Math.max(1, Math.round(hoursToLow(g.clock, T.site)))} hours.`}); } return null; }      // the Tide Halls: in only at low water (sim/northspecial.js, M6.11b)
     if (T.phase === 'out' && T.kind !== 'move'){ T.phase = 'delve'; T.at = g.clock; return 'delve'; }
     // arrived at the hall or Greywater (or home from an old walk back): rest there
     const place = T.phase === 'back' ? 'hall' : T.dest;

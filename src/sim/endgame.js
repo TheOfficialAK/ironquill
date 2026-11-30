@@ -23,7 +23,7 @@ import { ROOMS, maxTier } from './hall.js';
 export const BEST_MARK = {tier: BEST_TIERS.length};
 export function bestiaryMark(g){
   const BZ = g.bestiary || {}, done = bestiaryDone(g), out = {};
-  for (const f of Object.keys(FAMILIES)){ if (FAMILIES[f].epic) continue;      // (the epic quests' four are on top of the road, never asked for: E4)
+  for (const f of Object.keys(FAMILIES)){ if (FAMILIES[f].epic || FAMILIES[f].north) continue;      // (the epic quests' four are on top of the road, never asked for: E4; the north's seven too, M6.8, so the end game's road stays as it was)
     const kills = (BZ.kills || {})[f] || 0, tier = BEST_TIERS.filter(t => kills >= t.kills).length, roles = ((BZ.roles || {})[f] || []).length;
     out[f] = CORE_FAMS.includes(f) ? done.includes(f) : done.includes(f) || (tier >= BEST_MARK.tier && roles >= ROLES.length); }
   return {met: Object.values(out).every(Boolean), fams: out};

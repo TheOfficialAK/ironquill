@@ -16,14 +16,15 @@ import { arcAfterContract } from './arcs.js';
 import { syncDyn } from './changes.js';
 import { lifeAfterContract } from './life.js';
 import { rollBook, gainBook, rareFor, rareDeeds, rollTome, slotsFor } from './skills.js';
-import { relicPower, withRelics, rollRelic, gainRelic, riftRelic } from './relics.js';
+import { relicPower, withRelics, rollRelic, gainRelic, riftRelic, freeRelics, relicLuck } from './relics.js';
+import { auroraSettle, woundSettle } from './northspecial.js';      // the north's specials (M6.11b)
 import { notePuzzles } from './puzzles.js';
 import { noteLadder, ladderNotes, topGradeOf, LAD } from './ladder.js';      // the unlock ladder (iq-m5-077)
 import { openDeep } from './changes.js';
 import { siteRegion, riftCurio, findCurioId } from './curios.js';
 import { collBoon } from './collections.js';      // the books' boons under one cap (iq-m5-191)
 import { checkDeeds, markDeed } from './deeds.js';
-import { fameAfter, fameRift } from './fame.js';
+import { fameAfter, fameRift, fameWound } from './fame.js';
 import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield, gainText } from './items.js';
 import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND, forgeFx } from './hall.js';
 import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
@@ -258,6 +259,7 @@ export function settle(g, run){
   stewardSettle(g, run);      // the contract's gold in the day books; the Company's gear mended (sim/steward.js)
   wearAfter(g, run);      // the party's gear worn by how hard it was: mended before its next contract (sim/wear.js, iq-m5-067j)
   settleSite(g, run);
+  if (!run.squadName){ auroraSettle(g, run, {siteById, freeRelics, relicLuck, gainRelic}); woundSettle(g, run, {siteById, dayNo, fameWound}); }      // the Aurora Vault's piece of the lights, the Wound's deepest floor (sim/northspecial.js, M6.11b)
   commContract(g, run);      // the guild board's commissions (sim/commissions.js, iq-m5-203): filled only by work done
   if (!run.squadName) qdSettle(g, run);      // a quest dungeon's aim met or not (sim/questdungeons.js): its quest moves on
   if (!run.squadName){ hookNow(g, run.result && run.result.won ? 'co:won' : 'co:lost');      /* how the last contract went, for talk fitted to it (sim/everyday.js ctxOf) */

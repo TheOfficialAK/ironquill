@@ -26,9 +26,9 @@ export async function data(){
     if (ids.length < 10) out.push(F('error', 'classes', `The calling ${c} has ${ids.length} skills, not ten.`, 'src/sim/skills.js'));
     for (const l of LV) if (!lvs.includes(l)) out.push(F('error', 'classes', `The calling ${c} learns nothing at level ${l}.`, 'src/sim/skills.js'));
     if (lvs.filter(l => !l).length !== 2) out.push(F('error', 'classes', `The calling ${c} does not have two skills from books.`, 'src/sim/skills.js'));
-    const rare = SK.RARE[c] || {}, tiers = Object.values(rare).map(r => r[1]);
+    const rare = SK.RARE[c] || {}, tiers = Object.values(rare).filter(r => !(r[7] || {}).north).map(r => r[1]), north = Object.values(rare).filter(r => (r[7] || {}).north && r[1] === 'M').length;      /* (and one northern mastery tome a calling, CG4) */
     const past8 = Object.values(rare).filter(r => r[1] === 'L' && ['mythic', 'elder', 'rifthard'].includes((r[7] || {}).deed)).length;      /* (one legendary deed past Grade VIII a calling, CG2: tools/police/coll310.mjs) */
-    if (tiers.filter(t => t === 'M').length !== 3 || tiers.filter(t => t === 'L').length !== 4 || past8 !== 1 || tiers.filter(t => t === 'A').length !== 2) out.push(F('error', 'classes', `The calling ${c}'s rare skills are not three mastery, four legendary (one of them a deed past Grade VIII) and two ascended.`, 'src/sim/skills.js'));
+    if (tiers.filter(t => t === 'M').length !== 3 || tiers.filter(t => t === 'L').length !== 4 || past8 !== 1 || tiers.filter(t => t === 'A').length !== 2 || north !== 1) out.push(F('error', 'classes', `The calling ${c}'s rare skills are not three mastery, four legendary (one of them a deed past Grade VIII), two ascended and one northern tome.`, 'src/sim/skills.js'));
     for (const id of [...ids, ...Object.keys(rare)]){ if (!SF.SKILL_ANIM[id]) out.push(F('error', 'classes', `The skill ${id} (${c}) has no animation.`, 'src/view/skillfx.js'));
       if (!SA1.hasSkillIcon(id)) out.push(F('error', 'classes', `The skill ${id} (${c}) has no icon.`, 'src/view/skillart.js')); }
     const K = I.KIT[c]; if (!K || !K.weapon.length || !K.offhand.length || !K.armour) out.push(F('error', 'classes', `The calling ${c} has no kit.`, 'src/sim/items.js'));

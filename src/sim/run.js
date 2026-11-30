@@ -10,7 +10,7 @@ import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk 
 import { loadout, fightSkills, passivesOf, skillOf, rankMul } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { planPatrols, patrolStep, patrolAlerts, PATROL_TALK } from './patrol.js';
-import { generateFloor, T, GRAND } from './dungeon.js';
+import { generateFloor, T, GRAND, NORTH } from './dungeon.js';
 import { findPath, passable, los, barred, nearWalk, lineClear, routeClear } from './path.js';
 import { gearTraits, addTraitStats, BASE_TUNE as BT, paceOf } from './bases.js';
 import { makeItem, kingsbane, starterKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
@@ -39,7 +39,7 @@ import { the, The } from './words.js';
 import { bossOdds, bossKit, doorCall, fallbackChance, MOVES as BOSS_MOVES } from './away.js';
 import { PUZZLES, PZ, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, WING_SKIP, placeWhere } from './puzzles.js';
 import { siteById } from './realm.js';
-import { BODY, bodyR, stepAround, friends, RANK } from './bodies.js';
+import { BODY, BIG, bigBody, bodyR, stepAround, friends, RANK } from './bodies.js';
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
 import { heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC, groundGoal, spotCtx, foeGround, passTarget, foeRole, weightRatio, skillOrder, skillGate, skillDone, masterCall, calledOf, guardOf, placeAdd, tacAudit, bigSkill, sharpOf, inLane as tacInLane } from './tactics.js';      // the fight plan for both sides (iq-m5-167, the battle AI's build 1)
@@ -56,10 +56,13 @@ import { isGrand, isForm, grandLine, GRAND as GRAND_SAY } from './grandtalk.js';
 import { WD, watchTick } from './watchdog.js';      // the stillness watchdog: only reads, only while a check has it on (iq-m5-232)
 import { progressTick, studyStep, endOut } from './progress.js';
 import { fits as wordsFit } from './wordfit.js';      // words that fit the speaker: one gate for every bubble (iq-m5-232)      // the progress watchdog: something new every quarter hour, or the way forced (iq-m5-232)
+import { NORTH_TRAITS, northTrait, northHurt } from './northfoes.js';
+import { tidePace, auroraDawn } from './northspecial.js';
+import { uniqueInit, uniquePace, uniqueHurt, uniqueHear, uniqueSpawn, uniqueTick } from './northunique.js';      // the north's specials (M6.11b)      // the north's seven families' tricks (M6.8)
 import { EPIC_TRAITS, EF, epicTrait, epicHurt, epicAfter, greatStep, WAKE_WORDS } from './epicfoes.js';      // the epic quests' foes and great beasts (E4)      // camping inside a long dungeon (iq-m5-130)      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
 import { dropPiece } from './sets.js';
 import { mwSwap, namedPiece } from './renownplay.js';      /* named epics and masterworks (iq-m5-353) */
-import { armDeal, armTake, armKill, armStep, armSnap, armCast, armTrap, armMolten, huntFury } from './armouryfx.js';      /* the new set powers' own mechanics (iq-m5-353, the Armoury Plan's G10, G11, G16, G17) */
+import { armDeal, armTake, armKill, armStep, armSnap, armCast, armTrap, armMolten, armCrit, huntFury } from './armouryfx.js';      /* the new set powers' own mechanics (iq-m5-353, the Armoury Plan's G10, G11, G16, G17) */
 import { PT, ours, crowdOf, allyWeight, moreOf, allyCut, tagColOf, wingAt, wingLead } from './parties.js';      /* parties together in one dungeon (iq-m5-330b) */
 import { formStats, formAny, FORM_RAID, formChronicle } from './pathforms.js';
 import { packFor, noteUse, BREAD, ROPE_ANTI } from './itemuse.js';      /* items made to matter: the packs by the dungeon's length, each use kept and seen (iq-m5-333) */
@@ -329,7 +332,7 @@ export function newRun(opts){
   // the monster builder's roster for this contract (none in test runs, which keep the M1 skeletons exactly)
   run.roster = opts.monsters || null;
   // the visit's weather (contractOpts; none for test runs and raids): fog shortens sight, rain damps fire, ash feeds it, snow slows, wind spoils arrows
-  run.weather = opts.weather && opts.weather.k !== 'clear' && !opts.raid ? opts.weather : null; run.wx = wxMods(run.weather); if (mods && mods.tonic && run.wx.sight < 1){ run.wx = Object.assign({}, run.wx, {sight: 1, range: 1}); run.tonic = true; }      /* a fen tonic from Fenwick's herb-wife clears the fog from their eyes (sim/puhooks.js, iq-m5-189) */ run.mr = rng(hashSeed(seed, 'monsters')); run.mendDays = (opts.guild && opts.guild.mendDays) || 1;
+  run.weather = opts.weather && opts.weather.k !== 'clear' && !opts.raid ? opts.weather : null; run.wx = wxMods(run.weather); if (mods && mods.tonic && run.wx.sight < 1){ run.wx = Object.assign({}, run.wx, {sight: 1, range: 1}); run.tonic = true; }      /* a fen tonic from Fenwick's herb-wife clears the fog from their eyes (sim/puhooks.js, iq-m5-189) */ run.mr = rng(hashSeed(seed, 'monsters')); uniqueInit(run, !!opts.lightsUp);      /* the north's one-of-a-kind dungeons (sim/northunique.js, M6.11c) */ run.mendDays = (opts.guild && opts.guild.mendDays) || 1;
   run.gemR = rng(hashSeed(seed, 'gems')); run.gems = [];                                  // gems from Grade III (a stream of their own)
   run.famB = (opts.guild && opts.guild.bestiary) || {}; run.mon = {seen: new Set(), slain: [], champion: null};
   if (run.roster && run.roster.champ) run.champFloor = run.mr.int(0, Math.max(0, run.floors - 1));
@@ -427,11 +430,11 @@ function pwKill(run, h){ const K = h.pwK; if (!K || !h.alive || h.downed) return
   if (K.killHeal){ const n = Math.round(h.maxHp*K.killHeal); h.hp = Math.min(h.maxHp, h.hp + n); run.events.push({type: 'heal', x: h.x, y: h.y, n, id: h.id, src: h.id}); pwFire(run, h, pwOfKind(h, 'killHeal')); }
   if (K.killHaste){ h.buffs = (h.buffs || []).filter(b => !(b.pwHaste && b.until > run.t)); h.buffs.push({k: 'aspd', v: K.killHaste, until: run.t + 4, pwHaste: true}); pwFire(run, h, pwOfKind(h, 'killHaste')); }
   if (K.killCd){ for (const q of h.skills || []) if (q.kind !== 'passive' && q.cdT > 0) q.cdT = Math.max(0, q.cdT - K.killCd); pwFire(run, h, pwOfKind(h, 'killCd')); }
-  if (K.killCrit || K.wisp) armKill(run, h, armA(run)); }
+  if (K.killCrit || K.wisp || K.stoop) armKill(run, h, armA(run)); }
 const pwOfKind = (h, k) => Object.keys(h.pw || {}).find(id => PWR[id] && PWR[id][3] === k);
 /* the api the set powers' mechanics play through (sim/armouryfx.js; no dice: a blow's strength the calling's middle) */
 function armA(run){ return run.armApi || (run.armApi = {fire: (h, k, o) => pwFire(run, h, pwOfKind(h, k), o), dist, hurt: (h, f, dm, k) => hurt(run, h, f, dm, k),
-  blow: h => (CLASSES[h.cls].dmg[0] + CLASSES[h.cls].dmg[1])/2*(h.mult || 1), shove: (h, f, d) => { const dx = f.x - h.x, dy = f.y - h.y, L = Math.hypot(dx, dy) || 1, x = f.x + dx/L*d, y = f.y + dy/L*d; if (passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)){ f.x = x; f.y = y; } }, wet: () => { const W = WX(run); return W.wade < 1 || W.sight < 1 || !!(run.lad && run.lad.mod === 'flooded'); }}); }
+  blow: h => (CLASSES[h.cls].dmg[0] + CLASSES[h.cls].dmg[1])/2*(h.mult || 1), shove: (h, f, d) => { const dx = f.x - h.x, dy = f.y - h.y, L = Math.hypot(dx, dy) || 1, x = f.x + dx/L*d, y = f.y + dy/L*d; if (passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)){ f.x = x; f.y = y; } }, helps: q => HEALK.has(q.kind), wet: () => { const W = WX(run); return W.wade < 1 || W.sight < 1 || !!(run.lad && run.lad.mod === 'flooded'); }}); }
 /* a hero's numbers for the hero page, as a fight at their own level would show them: health, damage per blow, armour
    and, for a healer, how much one prayer heals (the same formulas as refresh and the fight; reads only) */
 export function heroSheetStats(h){
@@ -638,10 +641,10 @@ function dressBoss(run, f){
   if (f && f.boss && run.heat && run.heat.tyrant && HEAT_HOOKS.tyrant) HEAT_HOOKS.tyrant(run, f);      // Heat: Tyrant, one more of the master's mechanics (sim/heat.js; the hook the boss mechanics build registers)
   if (!f || !f.kit) return f; const sp = run.bosses ? (f.boss ? run.bosses.final : (run.bosses.lts || [])[run.floorIdx]) : null;
   if (!sp || sp.kind !== f.kind){ if (f.boss) mechDress(run, f); return f; }      // (a master the builder did not make, the Bone Warden: its ways by grade all the same, sim/bossmech.js)
-  f.bspec = sp; f.name = sp.name; f.layers = sp.layers.slice(); f.big = sp.size; f.tint = sp.tint; f.glow = sp.glow; f.fam = sp.fam;
+  f.bspec = sp; f.name = sp.name; f.layers = sp.layers.slice(); f.big = sp.size; f.tint = sp.tint; f.glow = sp.glow; f.fam = sp.fam; if (sp.body) f.bodySize = sp.body; bigBody(run, f);
   const S = SIGS[sp.sig] || {}; if (S.hp){ f.hp = f.maxHp = Math.round(f.maxHp*S.hp); } if (S.dmg) f.scale *= S.dmg;
   f.mechK = S.mech || 1; f.cdK = S.cd || 1; f.addN = S.adds || 0; f.addHp = S.addHp || 1;
-  if (sp.great){ f.great = sp.great; run.epic = true; }      // a great beast (E4)
+  if (sp.great){ f.great = sp.great; if (run.where && run.where.north) run.efoes = true; else run.epic = true; }      /* (in a northern dungeon the epics' foes play their tricks without making the contract an epic, M6.8: run.efoes) */      // a great beast (E4)
   if (sp.aura && !f.lt){ f.aura = sp.aura; f.mythArt = sp.art; f.mythic = true; if (run.lad) run.lad.met.auras.add(sp.aura); }      // a mythic master's aura and its form drawn by hand (iq-m5-077)
   if (sp.move && LT_MOVES[sp.move.key] && (f.lt || sp.move.master)){ f.ltMove = sp.move; f.hp = f.maxHp = Math.round(f.maxHp*(f.lt ? LT_HP : MASTER_HP)); }      // (and a master's own, iq-m5-081)      // a lieutenant's own move (iq-m5-056), a little frailer for it
   if (f.boss) mechDress(run, f);      // its ways by grade, the site's own draw (sim/bossmech.js, iq-m5-226)
@@ -695,10 +698,11 @@ function spawnMonster(run, slot, x, y, room, scale, base){
   if (m.look === 'ember') f.ember = true;      // an Emberling: struck down it flares and may rise once (iq-m5-337e)
   if (rank === 'elite' && run.lad) eliteAura(run, f, lApi(run));      // an aura in place of its affix (iq-m5-077)
   f.roleCD = 3 + mr.range(0, 4); f.blinkCD = 5 + mr.range(0, 3); f.lastHit = 0;
-  if (st.big) f.big = st.big;      // (a giant stands half again a man's height, a troll a head over one: iq-m5-081; drawn only)
+  if (st.big){ f.big = st.big; bigBody(run, f); }      // (a giant stands half again a man's height, a troll a head over one: iq-m5-081; drawn only)
   if (!base && rank === 'normal' && (st.trait === 'wake' || st.trait === 'lurk' || (st.trait === 'rime' && m.role !== 'archer' && m.role !== 'caster')) && mr() < FT[st.trait]){ f.dormant = true; if (st.trait === 'lurk') f.lurkBite = true; else if (st.trait === 'wake') niche(run, f); }      // (the Rimeborn hidden in the snow, E4)
-  if (EPIC_TRAITS.has(st.trait)) run.epic = true;      // asleep in a wall-niche, or still under the water
+  if (EPIC_TRAITS.has(st.trait)){ if (run.where && run.where.north) run.efoes = true; else run.epic = true; }      // asleep in a wall-niche, or still under the water
   if (f.affixes.includes('shielded')){ f.shieldMax = Math.round(f.maxHp*.3); f.shield = f.shieldMax; }
+  uniqueSpawn(run, f);      // Moonhollow at the full moon (sim/northunique.js, M6.11c)
   if (!base) run.mon.seen.add(monKey(m));
   if (rank === 'champion'){ run.mon.champion = {named: m.named || null, name: f.name, spec: m, slain: false, downed: [], id: f.id};
     logLine(run, m.named ? (m.deaths ? `${f.name} has come back. The guild killed it once; it remembers.` : `${f.name} is here. It remembers the guild.`) : `A champion stalks this floor: ${f.name}.`, 'warn'); }
@@ -746,6 +750,7 @@ function spawnFoe(run, kind, x, y, room, o){
   if (run.useSkills){ const x = slotX(run); if (x > 0){ hp *= 1 + SLOT_FOE.hp*x; sc *= 1 + SLOT_FOE.dmg*x; } }      // skill slots (iq-m5-331): a fifth from level 40 and a sixth from 80 carried, the foes a touch tougher to match
   if (run.tale && !k.kit && !o.boss){ const tf = taleFoe(run.tale); if (tf){ hp *= tf.hp; sc *= tf.dmg; } }      // a rumour of the garrison, true or not (sim/tales.js, iq-m5-188): its floors' foes, never its master
   if (run.pk !== 1){ const bs = k.kit || o.boss; hp *= bs ? run.pkB : run.pkH; sc *= bs ? run.pkBD : run.pkD; if (run.moreK && !bs && !o.lt){ hp *= run.moreK; sc *= run.moreK; } }      /* (part of the parties' growth is in heads: each of the floor's foes its share, iq-m5-330b) */      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
+  if (run.where && run.where.north && !run.scene && !run.raid && !k.kit && !o.boss && !o.lt){ const nk = NORTH.foeK(NORTH.more[Math.min(10, Math.max(4, run.grade || 4))] || 1); hp *= nk; sc *= Math.sqrt(nk); }      /* (the north's halls hold more foes, each lighter, sim/dungeon.js NORTH, M6.8) */
   if (run.heat && run.heat.fort > 1 && !run.scene && !run.raid){ hp *= run.heat.fort; sc *= run.heat.fort; }      // Heat: Fortified (sim/heat.js)
   if (run.heat && (k.kit || o.boss || o.lt) && !run.scene && !run.raid){ hp *= run.heat.guard; sc *= run.heat.guard; }      // Heat: the floor's guardians a little stronger each step (sim/heat.js HEAT_TUNE.guard)      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
   const f = {id: run.nextId++, team: 1, kind, name: k.name, sprite: k.sprite, x, y, px: x, py: y, room,
@@ -758,7 +763,7 @@ function spawnFoe(run, kind, x, y, room, o){
 }
 
 /* ------------------------------------------------------------------ helpers */
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) - (a.over || 0) - (b.over || 0);      /* (a body past the old cap, the north's big ones: measured to its edge, so every reach and every near holds as for a person; M6.8, sim/bodies.js BIG) */
 const living = arr => arr.filter(e => e.alive);
 const standing = run => run.heroes.filter(h => h.alive && !h.downed && !h.safe);
 function logLine(run, text, kind){ run.log.push({t: run.t, text, kind: kind || ''}); if (run.log.length > 80) run.log.shift(); run.events.push({type: 'log', text, kind}); }
@@ -1453,14 +1458,17 @@ function moveToward(run, e, tx, ty, speed, opts){
   if (e.chill > 0 && e.team === 0) speed *= .7;                 // frost slows
   if (e.hookT > run.t && e.team === 1) speed *= BT.hookK;         // hooked by a bearded axe (iq-m5-158)
   speed *= wxFit(run, e, 'move');                                // frost underfoot (a fur lining blunts it)
+  if (run.where && run.where.special === 'tide') speed *= tidePace(run, e);
+  if (run.where && run.where.unique === 'tilt') speed *= uniquePace(run, e, ty);      // the Icebound Merrow's tilted decks (sim/northunique.js, M6.11c)      // the Tide Halls' sea in the low rooms (sim/northspecial.js, M6.11b)
   if (run.wx && run.wx.wade < 1){ const F = floodedRooms(run); if (F && F.has(run.d.roomOf[Math.floor(e.y)*run.d.W + Math.floor(e.x)])) speed *= wxFit(run, e, 'wade'); }      // wading through a flooded room
   const need = !(opts && opts.steer && Math.hypot(tx - e.x, ty - e.y) < 4.5 && clearLine(run, e.x, e.y, tx, ty)) && (!e.path || e.pathT <= 0) || (e.pathGoal && Math.hypot(e.pathGoal[0] - tx, e.pathGoal[1] - ty) > 1.2);
   if (need){
     const knownTraps = run.d.traps.filter(t => t.seen), occ = e.occT > run.t ? occupied(run, e, tx, ty) : null;
     const tc = knownTraps.length ? (x, y) => knownTraps.some(t => Math.floor(t.x) === x && Math.floor(t.y) === y) ? 12 : 0 : null;
-    e.path = findPath(d, e.x, e.y, tx, ty, {gateOpen: run.gateOpen, cost: tc && occ ? (x, y) => tc(x, y) + (occ.get(y*d.W + x) || 0) : tc || (occ ? (x, y) => occ.get(y*d.W + x) || 0 : null)});
+    e.path = findPath(d, e.x, e.y, tx, ty, {gateOpen: run.gateOpen, foot: e.foot || 0, cost: tc && occ ? (x, y) => tc(x, y) + (occ.get(y*d.W + x) || 0) : tc || (occ ? (x, y) => occ.get(y*d.W + x) || 0 : null)});
     e.pathT = .6 + run.r() * .3; e.pathGoal = [tx, ty];
   }
+  if (e.foot && !e.path && Math.hypot(tx - e.x, ty - e.y) > 1.5){ e.still = 'too big for the way'; e.stillT = run.t; return false; }      /* (a big body never follows into a passage it cannot fit: it waits where it stands, M6.8) */
   let nx = tx, ny = ty;
   const direct = opts && opts.steer && Math.hypot(tx - e.x, ty - e.y) < 4.5 && clearLine(run, e.x, e.y, tx, ty);      // (iq-m5-070) a walker with open ground to their slot walks straight to it, not along the cells' middles
   if (direct){ e.path = null; e.pathT = 0; }
@@ -1568,8 +1576,9 @@ function occupied(run, e, tx, ty){
 }
 function tryMove(run, e, dx, dy){
   const d = run.d, ok = (x, y) => passable(d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y);
-  const r = .28;
-  const free = e.squeeze > run.t ? ok : (x, y) => ok(x - r, y - r) && ok(x + r, y - r) && ok(x - r, y + r) && ok(x + r, y + r);      /* (squeezing out of a snag a moment: the middle of its body only, iq-m5-327) */
+  const r = e.foot ? e.bodyR*BIG.wall : .28;      /* (a big body keeps its whole width off the walls, M6.8) */
+  const free = e.squeeze > run.t && !e.foot ? ok : e.foot ? (x, y) => ok(x - r, y - r) && ok(x + r, y - r) && ok(x - r, y + r) && ok(x + r, y + r) && ok(x, y - r) && ok(x, y + r) && ok(x - r, y) && ok(x + r, y)
+    : (x, y) => ok(x - r, y - r) && ok(x + r, y - r) && ok(x - r, y + r) && ok(x + r, y + r);      /* (squeezing out of a snag a moment: the middle of its body only, iq-m5-327) */
   if (!ok(e.x, e.y)){ e.x += dx; e.y += dy; return; }            // standing inside something solid: walk out of it
   const c0 = Math.floor(e.x), r0 = Math.floor(e.y), c1 = Math.floor(e.x + dx), r1 = Math.floor(e.y + dy), side = c0 === c1 || r0 === r1 || passable(d, c1, r0, run.gateOpen) || passable(d, c0, r1, run.gateOpen);      // (never slipping corner to corner between two solid cells: a leader squeezed so into a pocket the others had no way to, iq-m5-081)
   if (!free(e.x, e.y) || free(e.x + dx, e.y + dy)){ if (side && passable(d, c1, r1, run.gateOpen)){ e.x += dx; e.y += dy; } return; }
@@ -1800,7 +1809,9 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.mech && hero) amount *= mechTaken(run, hero, tgt, kind);      // its shield-bearer, its shifted element (sim/bossmech.js)
   if (tgt.answer && hero) amount *= answerK(tgt, hero, kind);      // a great beast that learned how the last of its kind fell (iq-m5-277)
   if (hero && run.bt && tgt.team === 1 && (hero.dimT > run.t || run.foes.some(f => f.haze)) && goesWide(run, hero, kind)){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: tgt.team, kind}); return; }      // the phoenix's Heat Haze, its Ash Wings' dimmed sight (iq-m5-337e)
-  if (run.epic){ const ek = epicHurt(run, src, tgt, kind, epicApi(run)); if (!ek){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, immune: true, team: tgt.team, kind}); return; } amount *= ek; }      // the epics' foes: light, blessings, rime; a great beast under the rock (E4)
+  if (run.epic || run.efoes){ const ek = epicHurt(run, src, tgt, kind, epicApi(run)); if (!ek){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, immune: true, team: tgt.team, kind}); return; } amount *= ek; }      // the epics' foes: light, blessings, rime; a great beast under the rock (E4)
+  if (NORTH_TRAITS.has((tgt.k || {}).trait) || NORTH_TRAITS.has(((src || {}).k || {}).trait)) amount *= northHurt(run, src, tgt, kind);      // glass, plates, the tide, the Gaunt's cold (sim/northfoes.js, M6.8)
+  if (run.where && run.where.unique) amount *= uniqueHurt(run, src, tgt);      // the Cathedral's choir, Moonhollow's dark moon (M6.11c)
   if (run.lad) amount *= hitK(run, src, tgt);      // a shrine's blessing or chill, false-hallowed light (iq-m5-077)
   // rare skills: Mirror Images take the blow, the Last Rampart shares it, Moonshadow's shot from the dark
   if (tgt.team === 0 && k.dodge && kind === 'mech') amount *= 1 - k.dodge*1.5;      // she rolls half out of a great blow
@@ -1855,8 +1866,9 @@ function hurt(run, src, tgt, amount, kind){
       if (hero.fk && hero.fk.still && kind === 'shot'){ if (!(run.t - (hero.stillT == null ? -99 : hero.stillT) < 8)) crit = true; hero.stillT = run.t; }      // Stillness: the Marksman's first shot of a fight (iq-m5-319)
       const PK = hero.pwK; if (PK && PK.firstCrit && kind === 'shot' && tgt.hp >= tgt.maxHp){ crit = true; dmg = Math.round(dmg*(1 + PK.firstCrit)); pwFire(run, hero, pwOfKind(hero, 'firstCrit'), {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }      // Patient Hunter (iq-m5-199)
       if (PK && (PK.lightbane || PK.quiet) && tgt.k && (tgt.k.fam === 'lightless' || (PK.lightbane && (tgt.k.el === 'shadow' || tgt.k.fam === 'gloom')))){ const v = Math.max(PK.lightbane || 0, PK.quiet || 0); dmg = Math.round(dmg*(1 + v)); pwFire(run, hero, pwOfKind(hero, PK.lightbane ? 'lightbane' : 'quiet'), {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }      // the Lantern Blade and the Quiet Staff (iq-m5-219)
-      if (PK){ const R = armDeal(run, hero, tgt, kind, dmg, crit, armA(run)); dmg = R.dmg; crit = R.crit; if (PK.molten && (hero.cls === 'berserker' || hero.cls === 'rogue') && tgt.team === 1) armMolten(run, hero, armA(run)); }      // the new set powers (iq-m5-353)
+      if (PK || tgt.armCrack > run.t){ const R = armDeal(run, hero, tgt, kind, dmg, crit, armA(run)); dmg = R.dmg; crit = R.crit; if (PK && PK.molten && (hero.cls === 'berserker' || hero.cls === 'rogue') && tgt.team === 1) armMolten(run, hero, armA(run)); }      // the new set powers (iq-m5-353)
       if (crit) dmg = Math.round(dmg*((has(hero, 'gauntlets') ? 2.4 : 1.9) + stat(hero, 'critDmg')));
+      if (crit && PK && PK.critCrack) armCrit(run, hero, tgt, crit, armA(run));      /* the Shardheart Splinter (G22) */
       const big = tgt.kit || tgt.boss, gx = fightAffix(run, hero, tgt, kind);      // the fight affixes: finisher, close quarters, far shot, sworn friend (iq-m5-170)
       dmg = Math.round(dmg*(1 + gx + stat(hero, 'dmg') + (big ? stat(hero, 'boss') + (has(hero, 'kingsbane') ? .3 : 0) + (hasTrait(hero, 'glory') ? .05 : 0) : stat(hero, 'adds')) + (tgt.stagger > 0 || tgt.reelT > run.t ? stat(hero, 'stagger') : 0) + ((hero.mood || 0) > .55 ? .03 : 0) + (run.formOn ? formDealt(run, hero, tgt, kind) : 0) + (PK && PK.lowDmg && hero.hp < hero.maxHp*PWT.low ? PK.lowDmg : 0)));
       if (PK && PK.lowDmg && hero.hp < hero.maxHp*PWT.low) pwFire(run, hero, pwOfKind(hero, 'lowDmg'));      // Last Light (iq-m5-199)
@@ -1896,7 +1908,7 @@ function hurt(run, src, tgt, amount, kind){
   if (hero && !raw && kind === 'shot' && tgt.team === 1 && dmg > 0 && tgt.kind !== 'cage' && hero.pwK && hero.pwK.sing && !run.pwSing && run.r() < .25){      // the Bow That Sings (iq-m5-219): one shot in four finds a second foe
     const o = run.foes.filter(f => f !== tgt && f.alive && f.team === 1 && f.kind !== 'cage' && dist(f, tgt) < 3).sort((a, b) => dist(a, tgt) - dist(b, tgt))[0];
     if (o){ run.pwSing = true; hurt(run, hero, o, dmg*hero.pwK.sing/(hero.lvF || 1), 'shot'); run.pwSing = false; pwFire(run, hero, pwOfKind(hero, 'sing'), {fid: o.id, tx: o.x, ty: o.y}); } }
-  if (run.epic && !raw) epicAfter(run, src, tgt, dmg, epicApi(run));      // the Rimeborn's rime (E4)
+  if ((run.epic || run.efoes) && !raw) epicAfter(run, src, tgt, dmg, epicApi(run));      // the Rimeborn's rime (E4)
   // a monster's element lingers on the hero it hits; a vampiric one drinks
   if (src && src.k && src.k.fam && tgt.team === 0 && dmg > 0 && !raw){ const el = src.k.el;
     if (el === 'fire') tgt.burn = {t: 2.5, dps: Math.max((tgt.burn || {}).dps || 0, dmg*.07)};
@@ -2473,7 +2485,7 @@ function skillStep(run, h, tgt, foesNear, allies){
     if (q.kind === 'passive' || q.kind === 'intercept' || q.kind === 'miracle' && !(standing(run).length <= run.heroes.length - 2) || q.cdT > 0) continue;
     const X = skillGate(run, h, q, X0); if (!X) continue;      // kept back for a reason: the master ahead, a stun for danger, a blow waiting for its mark (sim/tactics.js)
     const pre = h.pwSk && h.pwSk[q.id], qq = pre ? pwPre(h, q, pre) : q, snap = pre ? pwSnap(run, h, X) : null;      // a power tied to the skill (iq-m5-199)
-    const armS = h.pwK && (h.pwK.castCd || h.pwK.lowHeal || h.pwK.condHeal) ? armSnap(run) : null;      // (the new set powers read the allies' health round a cast, iq-m5-353)
+    const armS = h.pwK && (h.pwK.castCd || h.pwK.lowHeal || h.pwK.condHeal || h.pwK.star || h.pwK.overWard || h.pwK.tide || h.pwK.wetHeal) ? armSnap(run) : null;      // (the new set powers read the allies' health round a cast, iq-m5-353)
     const used = castOne(run, h, qq, X);
     if (used && pre) pwPost(run, h, q, qq, X, pre, snap);
     if (used && armS) armCast(run, h, q, armS, armA(run));
@@ -2627,7 +2639,7 @@ function foeAct(run, f){
     // a party saw a room of cultists standing about and walked past them, the foes' notice shorter than the party's light)
     const seeR = sightReach(run, f);
     if (f.seenAt == null){ const sr = partySees(seeR, run.scoutIn); for (const h of heroes){ const dd = dist(f, h); if (dd < sr && !(dd < seeR) && los(run.d, f.x, f.y, h.x, h.y)){ f.seenAt = run.t; f.seenBy = h.id; break; } } }      // the party sees a little further than it is seen (iq-m5-327)
-    for (const h of heroes){ const dd = dist(f, h); if ((dd < seeR && los(run.d, f.x, f.y, h.x, h.y)) || (dd < NOTICE.hear && nearWalk(run.d, f.x, f.y, h.x, h.y, run.gateOpen, NOTICE.walk))){
+    for (const h of heroes){ const dd = dist(f, h); if ((dd < seeR && los(run.d, f.x, f.y, h.x, h.y)) || (dd < NOTICE.hear*uniqueHear(run) && nearWalk(run.d, f.x, f.y, h.x, h.y, run.gateOpen, NOTICE.walk*uniqueHear(run)))){
       const caught = f.seenAt != null && run.t - f.seenAt >= OPEN.first;
       f.aware = true; f.back = false; openBeat(run, f, caught); for (const o of run.foes){ const pa = patrolAlerts(f, o); if (o.alive && !o.aware && o !== f && (pa != null ? pa : o.room === f.room && f.room >= 0)){ o.aware = true; o.back = false; openBeat(run, o, caught); } } break; } }
     if (!f.aware){ if (f.vsO != null && run.meet) meetFoe(run, f, mApi(run)); else if (f.back) backToPost(run, f, k); else if (f.patrol) patrolStep(run, f, k, (x, y, sp) => moveToward(run, f, x, y, sp, {near: .3}), DT); return; }      // (a foe another party is fighting turns on them, sim/others.js)
@@ -2696,7 +2708,9 @@ const MINION = {undead: {fam: 'undead', look: 'mites', role: 'skirmisher'}, cult
   barrow: {fam: 'barrow', look: 'wight', role: 'skirmisher'}, sylvan: {fam: 'beast', look: 'wolf', role: 'skirmisher'}, bound: {fam: 'bound', look: 'stormsp', role: 'skirmisher'}, troll: {fam: 'troll', look: 'troll', role: 'skirmisher'},
   giant: {fam: 'giant', look: 'tusker', role: 'skirmisher'}, gloom: {fam: 'gloom', look: 'chitterer', role: 'skirmisher'}, crone: {fam: 'crone', look: 'rooks', role: 'skirmisher'},
   wraith: {fam: 'wraith', look: 'motes', role: 'skirmisher'}, brood: {fam: 'brood', look: 'spiderlings', role: 'skirmisher'}, lurker: {fam: 'lurker', look: 'fry', role: 'skirmisher'},
-  crag: {fam: 'crag', look: 'cragwolf', role: 'skirmisher'}, lightless: {fam: 'lightless', look: 'lcrawler', role: 'skirmisher'}, blight: {fam: 'blight', look: 'moths', role: 'skirmisher'}, rimeborn: {fam: 'rimeborn', look: 'flurry', role: 'skirmisher'}};      // (the epic quests' four, E4)      // (iq-m5-067: the newer families call their own; iq-m5-081: a forest spirit's caller brings wolves out of the trees)
+  crag: {fam: 'crag', look: 'cragwolf', role: 'skirmisher'}, lightless: {fam: 'lightless', look: 'lcrawler', role: 'skirmisher'}, blight: {fam: 'blight', look: 'moths', role: 'skirmisher'}, rimeborn: {fam: 'rimeborn', look: 'flurry', role: 'skirmisher'},
+  shard: {fam: 'shard', look: 'splinters', role: 'skirmisher'}, storm: {fam: 'storm', look: 'gale', role: 'skirmisher'}, beetle: {fam: 'beetle', look: 'grubs', role: 'skirmisher'}, moon: {fam: 'moon', look: 'moonwolf', role: 'skirmisher'},
+  gaunt: {fam: 'gaunt', look: 'coldbreath', role: 'skirmisher'}, finfolk: {fam: 'finfolk', look: 'skuas', role: 'skirmisher'}, aurora: {fam: 'aurora', look: 'glimmers', role: 'skirmisher'}};      /* (the north's seven, M6.8) */      // (the epic quests' four, E4)      // (iq-m5-067: the newer families call their own; iq-m5-081: a forest spirit's caller brings wolves out of the trees)
 /* ------------------------------------------------------------------ the families' tricks (iq-m5-081; sim/monsters.js
    FAMILIES[].trait, each costed in statsFor so a monster still costs what its slot did). Plain words in the chronicle.
    wake: a barrow-wight may sleep in its alcove until a hero comes close; casters breathe frost along a line; brutes give a
@@ -2730,6 +2744,7 @@ function dormantStep(run, f, heroes){
 function famTrait(run, f, k, heroes, tgt){
   const T = k.trait, d = tgt ? dist(f, tgt) : 99;
   if (EPIC_TRAITS.has(T)) return epicTrait(run, f, k, heroes, tgt, epicApi(run));      // the epic quests' four (sim/epicfoes.js, E4)
+  if (NORTH_TRAITS.has(T)) return northTrait(run, f, k, heroes, tgt, epicApi(run));      // the north's seven (sim/northfoes.js, M6.8)
   if ((T === 'regen' && !(f.burnT > run.t)) || (T === 'sun' && run.sky)){ if (f.hp < f.maxHp){ f.regAcc = (f.regAcc || 0) + f.maxHp*(T === 'regen' ? FT.regen : FT.sun)*DT; if (f.regAcc >= 1){ const n = Math.floor(f.regAcc); f.regAcc -= n; f.hp = Math.min(f.maxHp, f.hp + n); if (run.tick % 20 === 0) run.events.push({type: 'heal', x: f.x, y: f.y, n, id: f.id}); } } }
   f.famCD = (f.famCD == null ? 4 + run.mr.range(0, 4) : f.famCD) - DT;
   if (f.famCD > 0 || !tgt) return false;
@@ -3324,7 +3339,15 @@ function speak(run){
 }
 
 /* ------------------------------------------------------------------ the tick */
-export function step(run){ stepCore(run); rallyTick(run, DT); progressTick(run, gApi(run)); if (WD.on) watchTick(run); }
+export function step(run){ if (run.where && run.where.unique) uniqueTick(run, uqApi(run));      // the north's one-of-a-kind dungeons (sim/northunique.js, M6.11c)
+  if (auroraDawn(run)){ run.state = 'lost'; run.endT = 3; logLine(run, 'Dawn reaches the vault: the light goes out of the walls, and the party is standing in the snow with what it carries.', 'warn'); }      // the Aurora Vault's dawn (sim/northspecial.js, M6.11b)
+  stepCore(run); rallyTick(run, DT); progressTick(run, gApi(run)); if (WD.on) watchTick(run); }
+/* what the north's uniques may do (sim/northunique.js) */
+const UQA = new WeakMap();
+function uqApi(run){ let A = UQA.get(run); if (A) return A;
+  A = {DT, dist, hurt, log: logLine, heroes: () => run.heroes, foes: () => run.foes, leaderOf: () => leader(run),
+    spawnAt: rm => { const x = rm.cx + .5, y = rm.cy + .5; if (!passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) || !run.roster) return null; const f = spawnMonster(run, 'front', x, y, rm.id, 1 + .28*run.dep); if (f) f.aware = false; return f; }};
+  UQA.set(run, A); return A; }
 /* what the progress watchdog may do (sim/progress.js) */
 const GA = new WeakMap();
 function gApi(run){ let A = GA.get(run); if (A) return A;

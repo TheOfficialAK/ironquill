@@ -16,7 +16,8 @@ const imp = f => import(path.join(ROOT, f));
 const ART = 'tools/art/monbacks209.py';
 // where each great form's face is (sprite x0, y0, x1, y1; the heads' own is FACE_H)
 const FACE_H = [15, 7, 19, 13];
-const FACE = {mg_undead_lich: [19, 6, 23, 12], mg_undead_knight: [14, 5, 22, 9], mg_undead_ghoulking: [23, 10, 29, 16], mg_cultist_hierophant: [19, 6, 23, 12],
+const FACE = {mg_shard_heart: [27, 21, 43, 37], mg_storm_mother: [29, 9, 39, 18], mg_gaunt_jarl: [19, 8, 29, 17], mg_fin_wife: [22, 9, 29, 16], mg_aurora_crown: [24, 11, 33, 20],      /* (the north's masters, M6.8) */
+  mg_undead_lich: [19, 6, 23, 12], mg_undead_knight: [14, 5, 22, 9], mg_undead_ghoulking: [23, 10, 29, 16], mg_cultist_hierophant: [19, 6, 23, 12],
   mg_cultist_pyre: [19, 6, 23, 12], mg_cultist_headsman: [19, 5, 23, 12], mg_fey_lord: [19, 7, 22, 12], mg_demon_lord: [19, 7, 22, 12], mg_drowned_captain: [19, 9, 22, 12],
   gravecaller: [16, 5, 20, 11], sentinel: [13, 5, 21, 5], warden: [16, 7, 19, 11], mg_fungal_bloom: [14, 14, 21, 17], mg_construct_colossus: [16, 9, 21, 11],
   mg_barrow_thane: [19, 7, 23, 13], mg_sylvan_elder: [16, 8, 20, 11], mg_bound_great: [16, 8, 20, 9], mg_troll_old: [21, 7, 26, 12], mg_giant_jarl: [20, 7, 23, 11],

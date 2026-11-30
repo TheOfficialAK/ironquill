@@ -19,7 +19,7 @@ import { drawSetFx } from './setfx.js';
 import { drawTorch, drawLantern, heldPoint, lightKind } from './heldlight.js';
 import { drawFloorItem, pickupFx, drawPickup, stooping, LOOT_RGB, FLOOR_RAR, drawBeam, drawLootPlate, CALL, callOf, CALL_T } from './floorloot.js';
 import { drawSwing, drawHit, drawShot, drawBurst, hitFx } from './gearfx.js';
-import { spr, blit, glow, sprTint, META, atlas, big } from '../gfx/draw.js';
+import { spr, blit, glow, sprTint, META, atlas, big, pageImg } from '../gfx/draw.js';
 import { PixelLru, LRU_CLOCK } from '../gfx/lru.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { T as TILE } from '../sim/dungeon.js';
@@ -88,7 +88,7 @@ const zOf = type => { const L = lightSpec(type); return L ? L.z : 20; };      //
 const WICKS = {f_candelabra: [[3, 6, 2], [9, 6, 2], [16, 6, 2]], f_candles: [[6, 7, 1], [12, 7, 1], [19, 7, 1]], candles: [[2, 5, 2], [6, 2, 2], [10, 6, 2]], f_spa_candles: []};
 /* the great beasts' and the giants' art (tools/art/beasts333b.py): drawn far taller than a person, so the bar over them
    follows the drawing (the canvas's height above the feet, about this share of it filled) */
-const GB_ART = /^(mgq_wb_|mgc_wb_|mg_gb_|mgc_gb_)/, GB_TOP = .9;
+const GB_ART = /^(mgq_wb_|mgc_wb_|mg_gb_|mgc_gb_|mg_shard_heart|mg_storm_mother|mgc_beetle_elderstag|mgq_moon_greymother|mg_gaunt_jarl|mg_fin_wife|mg_aurora_crown)/, GB_TOP = .9;
 const wickTips = (sn, x, y, flip) => { const m = META[sn], L = WICKS[sn]; if (!m || !L) return []; const [, , w, , ax, ay] = m, X = flip ? Math.round(x - (w - 1 - ax)) : Math.round(x - ax), Y = Math.round(y - ay);
   return L.map(([c, r, ww]) => [flip ? X + w - c - ww : X + c, Y + r, ww]); };
 /* a candle's flame standing on its wick (sx, sy: the wick's top) */
@@ -203,8 +203,8 @@ const BAKE_MS = 6;      // the soft light: the time a frame may spend baking lig
    sprite with the awning burned to a few ragged scraps (what is left darkened) and the rest charred in three tones */
 const stallBurns = p => /^f_stall/.test(p.type) && (Math.floor(p.x)*7 + Math.floor(p.y)*3) % 3 !== 0;
 const BURNT = new PixelLru('burnt stalls', 4e4, c => c.width*c.height);
-function burntStall(g, n, x, y){ const m = META[n]; if (!m || !atlas.complete) return; const [sx, sy, w, h, ax, ay] = m;
-  const c = BURNT.take(n, () => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const q = cv.getContext('2d'); q.drawImage(atlas, sx, sy, w, h, 0, 0, w, h);
+function burntStall(g, n, x, y){ const m = META[n]; if (!m || !pageImg(m).complete) return; const [sx, sy, w, h, ax, ay] = m;
+  const c = BURNT.take(n, () => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const q = cv.getContext('2d'); q.drawImage(pageImg(m), sx, sy, w, h, 0, 0, w, h);
     const im = q.getImageData(0, 0, w, h), u = im.data; let top = h; for (let i = 0; i < w*h; i++) if (u[i*4 + 3]) { top = Math.floor(i/w); break; }
     const band = top + Math.round((h - top)*.42), CH = [[78, 62, 52], [52, 40, 33], [30, 23, 19]];
     for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++){ const i = (yy*w + xx)*4; if (!u[i + 3]) continue; const r = u[i], gg = u[i + 1], b = u[i + 2], l = r*.3 + gg*.59 + b*.11;
@@ -262,12 +262,12 @@ export const GROUND_FALLBACK = {n: 0};
 const GIANT_KINDS = new Set(GIANT_SCALE.kinds);
 export const giantOf = run => !run.home && run.where && GIANT_SCALE.sets.includes(run.where.set) ? GIANT_SCALE.k : 1;
 export const giantK = (run, type) => GIANT_KINDS.has(type) ? giantOf(run) : 1;
-const FLOOR_TONE = new Map(); let ATLAS_PX = null;
+const FLOOR_TONE = new Map(); const ATLAS_PX = new Map();
 export function floorTone(n){ let k = FLOOR_TONE.get(n); if (k !== undefined) return k; k = null; const m = META[n];
-  if (!m) { FLOOR_TONE.set(n, null); return null; } if (!atlas || atlas.complete === false || !atlas.width) return null;      // (not kept till the atlas is in)
+  if (!m) { FLOOR_TONE.set(n, null); return null; } const im = pageImg(m); if (!im || im.complete === false || !im.width) return null;      // (not kept till the atlas is in)
   { try {
-    if (!ATLAS_PX){ const c = document.createElement('canvas'); c.width = atlas.width; c.height = atlas.height; const q = c.getContext('2d'); q.drawImage(atlas, 0, 0); ATLAS_PX = q.getImageData(0, 0, c.width, c.height); }
-    const [sx, sy, w, h] = m, D = ATLAS_PX.data, W = ATLAS_PX.width; let R = 0, G = 0, B = 0, N = 0;
+    let P = ATLAS_PX.get(im); if (!P){ const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const q = c.getContext('2d'); q.drawImage(im, 0, 0); P = q.getImageData(0, 0, c.width, c.height); ATLAS_PX.set(im, P); }
+    const [sx, sy, w, h] = m, D = P.data, W = P.width; let R = 0, G = 0, B = 0, N = 0;
     for (let y = sy; y < sy + h; y++) for (let x = sx; x < sx + w; x++){ const i = (y*W + x)*4; if (D[i + 3] < 200) continue; R += D[i]; G += D[i + 1]; B += D[i + 2]; N++; }
     if (N) k = `rgb(${Math.round(R/N)},${Math.round(G/N)},${Math.round(B/N)})`; } catch (e) { k = null; } }
   FLOOR_TONE.set(n, k); return k; }
@@ -637,7 +637,7 @@ export class WorldView {
     if (dead) return;
     if (e.glow) glow(g, x, y - 9*sc, 10*sc, e.glow, .22 + Math.sin(now*4 + e.id)*.05);
     if (e.aura) drawAuraFront(g, e, x, y, sc, now);      // its aura's motes and light (iq-m5-077)
-    if (e.crown){ const c = e.layers.length > 1 ? null : CROWN_AT[e.layers[0]] || [0, 8]; spr(g, RG && RG.view === 'back' ? 'mx_crown_bk' : 'mx_crown', x + (c ? c[0]*(fc < 0 ? -1 : 1) : 0)*sc, y + (c ? c[1] : 0)*sc, fc < 0, sc); }      // (on a beast's, a crawler's or a swarm's own head, iq-m5-080; seen from behind as the figure walks away, iq-m5-261)
+    if (e.crown){ const c = e.layers.length > 1 && !CROWN_AT[e.layers[0]] ? null : CROWN_AT[e.layers[0]] || [0, 8]; spr(g, RG && RG.view === 'back' ? 'mx_crown_bk' : 'mx_crown', x + (c ? c[0]*(fc < 0 ? -1 : 1) : 0)*sc, y + (c ? c[1] : 0)*sc, fc < 0, sc); }      // (on a beast's, a crawler's or a swarm's own head, iq-m5-080; seen from behind as the figure walks away, iq-m5-261)
     if (e.shieldMax && e.shield > 0) foeShield(g, x, y - 11*sc, 10*sc, 14*sc, now);
     if (e.affixes && e.affixes.includes('frenzied') && e.hp < e.maxHp*.5 && Math.floor(now*6) % 2) { g.save(); g.globalAlpha = a0*.25; tintAll('#ff3a2a'); g.restore(); }
   }
@@ -762,7 +762,7 @@ export class WorldView {
     const LK = floorLook(run, d), OPEN = !!(LK && LK.open); curD = d;
     // a dungeon's walls built stone by stone (view/wallart.js, iq-m5-142): its look by the setting or the site's kind and
     // country; a cave or a den's raw rock (view/cliffart.js); a barrow keeps its dry-stone
-    const DUN = WALLART.on && !run.home && !run.raid && !d.bg, RIV = WALLART.on && run.raid && run.raid.away && d.wallLook, NWL = WALLART.on && d.north && d.wallLook, WST = RIV ? d.wallLook : NWL ? NWL : DUN && !(LK && LK.rock) ? wallStyle(run.where, LK && LK.tall && /^dw_(\w+)_$/.test(LK.tall) ? LK.tall.slice(3, -1) : null) : null, CAVE = DUN && !WST && !(LK && LK.rock) ? caveRock(run.where) : null;
+    const DUN = WALLART.on && !run.home && !run.raid && !d.bg, RIV = WALLART.on && run.raid && run.raid.away && d.wallLook, NWL = WALLART.on && d.north && d.wallLook, WST = RIV ? d.wallLook : NWL ? NWL : DUN && !(LK && LK.rock) ? wallStyle(LK && LK.set && LK.set !== run.where.set ? Object.assign({}, run.where, {set: LK.set}) : run.where, LK && LK.tall && /^dw_(\w+)_$/.test(LK.tall) ? LK.tall.slice(3, -1) : null) : null, CAVE = DUN && !WST && !(LK && LK.rock) ? caveRock(run.where) : null;
     WALLART.left = WALLART.budget; if (WST) wallFloor(d);
     const DECO = WST ? decoCells(d) : null, fixAt = DECO ? (c, r) => DECO.has(r*d.W + c) : null;
     const wallAt = (c, r, x, y, tall) => { const cv = wallBlock(WST, c, r, tall, isFloor(c, r + 1), isFloor(c + 1, r), fixAt); if (!cv) return false; g.drawImage(cv, Math.round(x - 16), Math.round(y)); return true; };      // (a dungeon under the open sky stands in its country, iq-m5-067)

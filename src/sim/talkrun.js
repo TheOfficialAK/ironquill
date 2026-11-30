@@ -8,6 +8,7 @@
 const X = (...a) => a;
 /* live(run): the slots when it is going on, else null. a / b: who opens and who answers ('any', 'about' the hero it is
    about, 'other' anyone else) */
+import { NORTH_RUN } from './northdeeptalk.js';
 export const RUN_BANK = [
   {id: 'tactics', feat: ['iq-m5-167', 'iq-m5-171'], a: 'any', b: 'other',
     live: run => { const c = run.talk && run.talk.called; return c && !run.inFight && run.t - c.t < 120 ? {k: c.kind} : null; },
@@ -86,6 +87,7 @@ const LIGHTM = new Set(['merry', 'lively', 'wry', 'triumphant']), MOODS = new Se
 /* an opener's parts: its keys (the k it fits) and its mood, then the text */
 export function runLine(s){ const P = String(s).split('|'), text = P.pop(); let mood = null; const keys = []; for (const p of P) (MOODS.has(p) ? (mood = p) : keys.push(p)); return {text, mood, keys}; }
 /* the exchanges that fit the run now, once a contract each: [{E, v, open, reply, mood}] */
+RUN_BANK.push(...NORTH_RUN);      // the north's dungeons (M6.8; sim/northdeeptalk.js)
 export function runTopics(run, down){ const out = [], done = (run.talk && run.talk.bank) || new Set();
   for (const E of RUN_BANK){ if (done.has(E.id)) continue; let v = null; try { v = E.live(run); } catch (e) { v = null; } if (!v) continue;
     for (const [a, b] of E.ex){ const P = runLine(a); if (P.keys.length && !P.keys.includes(v.k)) continue; if (down && P.mood && LIGHTM.has(P.mood)) continue; out.push({E, v, open: P.text, reply: runLine(b).text, mood: P.mood}); } }

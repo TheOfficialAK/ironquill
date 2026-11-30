@@ -70,7 +70,7 @@ export const BEAST_ATK = {mgq_wb_thornback: 'gore', mgq_wb_wealdfather: 'gore', 
 export const STYLE = {sword: 'slash', axe: 'over', mace: 'smash', dagger: 'stab', bow: 'draw', staff: 'cast', hatchet: 'over'};
 export const CAST_STYLE = {bow: 'draw', staff: 'cast', lute: 'strum', tome: 'cast', sword: 'cast', mace: 'cast', axe: 'roar', dagger: 'cast'};
 /* a monster's weapon layer (sim/monsters.js WEAPON by role) to its style */
-export const MON_STYLE = {mw_maul: 'over', mw_daggers: 'stab', mw_bow: 'draw', mw_staff: 'cast', mw_censer: 'smash', mw_tome: 'cast', mw_bound_orb: 'cast', mw_rime_shard: 'stab'};      // (the Rimeborn's ice shard thrust like a spear, E4)      // (a bound spirit hurls its element from the hand, iq-m5-081)
+export const MON_STYLE = {mw_maul: 'over', mw_daggers: 'stab', mw_bow: 'draw', mw_staff: 'cast', mw_censer: 'smash', mw_tome: 'cast', mw_bound_orb: 'cast', mw_rime_shard: 'stab', mw_shard_blade: 'slash', mw_storm_talons: 'slash', mw_moon_claws: 'slash', mw_fin_spear: 'stab', mw_aurora_glow: 'cast'};      /* (the north's, M6.8) */      // (the Rimeborn's ice shard thrust like a spear, E4)      // (a bound spirit hurls its element from the hand, iq-m5-081)
 /* a hero's attack style: by the weapon in hand (a two-handed longsword with nothing in the other hand swung overhead) */
 export function heroStyle(cls, gear){
   const w = gear && gear.weapon, o = gear && gear.offhand, k = w ? w.kind : DEF_KIND[cls] || 'sword';
@@ -314,7 +314,9 @@ export const GREAT_K = .6;
    in the built monsters' parts, so they move on the monsters' rig and match the rest */
 export const OLD_LOOK = {skel: ['mb_undead_skel', 'mh_undead_skull', 'mw_daggers'], skel_archer: ['mb_undead_skel', 'mh_undead_skull', 'mw_bow'], skel_elite: ['mb_undead_skel', 'mh_undead_helm', 'mw_maul']};
 /* a champion's crown on a beast's, a crawler's or a swarm's own head: [forward, down] from the bipeds' crown, in pixels */
-export const CROWN_AT = {mq_undead_hound: [10, 6], mq_beast_wolf: [10, 6], mq_beast_boar: [8, 10], mq_beast_bear: [8, 9], mq_fey_stag: [12, 1], mq_beast_elk: [12, 3], mq_demon_hound: [10, 6],
+export const CROWN_AT = {mq_shard_hound: [10, 6], mq_moon_wolf: [10, 5], mq_fin_seal: [14, 12], mc_shard_moth: [6, 20], mc_beetle_stag: [6, 20], mc_beetle_borer: [6, 20], mc_beetle_fire: [6, 20], ms_shard_splinters: [0, 12], ms_beetle_grubs: [0, 17], ms_gaunt_breath: [0, 12], ms_fin_skuas: [0, 12], ms_aurora_glimmer: [0, 12], ms_storm_feathers: [0, 12],      /* (the north's, M6.8) */
+  mb_shard_plate: [1, -3], mb_storm_hag: [1, -3], mb_storm_hag2: [3, -3], mb_moon_kin: [0, -3], mb_moon_were: [3, -3], mb_gaunt_body: [4, -3], mb_gaunt_body2: [1, -2], mb_fin_body: [-1, 1], mb_fin_body2: [2, -1], mb_aurora_body: [2, -3], mb_aurora_body2: [2, -3],      /* (the north's whole figures from the user's sheets: the crown on each one's own head, M6.11) */
+  mq_undead_hound: [10, 6], mq_beast_wolf: [10, 6], mq_beast_boar: [8, 10], mq_beast_bear: [8, 9], mq_fey_stag: [12, 1], mq_beast_elk: [12, 3], mq_demon_hound: [10, 6],
   mc_undead_crawler: [8, 20], mc_beast_beetle: [6, 20], mc_beast_centipede: [10, 16], mc_construct_cog: [8, 18], mc_fungal_slug: [9, 17], mc_drowned_crab: [6, 16],
   ms_undead_mites: [0, 17], ms_beast_rats: [0, 20], ms_beast_bats: [0, 12], ms_construct_shards: [0, 12], ms_fungal_spores: [0, 13], ms_drowned_eels: [0, 19], ms_fey_wisps: [0, 12], ms_demon_imps: [0, 12],
   mq_giant_tusker: [8, 8], mc_gloom_chitterer: [8, 18], ms_crone_rooks: [0, 12], mc_wraith_ice: [10, 16], ms_wraith_motes: [0, 12], mc_brood_spider: [6, 18], mc_brood_weaver: [6, 18], ms_brood_young: [0, 19], mc_lurker_fish: [9, 17], ms_lurker_fry: [0, 19],

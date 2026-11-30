@@ -142,6 +142,7 @@ export const SKILLS = {
    [name, tier, level, kind, cooldown s, power, what it does, more] */
 export const RARE = {
   knight: {
+    k_rimewall: ['Rimewall', 'M', 65, 'rampart', 34, .35, 'Raises a wall of rime before his friends: for 4 seconds he takes a third of every blow aimed at an ally within 4 paces.', {dur: 4, north: true}],
     k_banner:   ['Banner of the «G»', 'M', 60, 'buff', 26, .15, 'Plants the guild banner: the party takes 15% less damage for 8 seconds.', {k: 'dr', dur: 8}],
     k_unbroken: ['Unbroken', 'M', 70, 'intercept', 0, 1, 'Once a floor, takes the killing blow meant for an ally within 4 paces.'],
     k_quake:    ['Earthsplitter', 'M', 80, 'line', 16, 1.6, 'Splits the ground ahead: every foe in a line of 5 paces takes 160% of a blow and staggers.', {len: 5, stun: 1}],
@@ -153,6 +154,7 @@ export const RARE = {
     k_rampart:  ['Last Rampart', 'A', 100, 'rampart', 40, .5, 'For 6 seconds he takes half of every blow aimed at an ally within 4 paces.', {dur: 6}]
   },
   ranger: {
+    r_snowblind: ['Snow-Blind Volley', 'M', 65, 'roomshot', 26, 1.1, 'A volley loosed high into a whirl of snow: it finds every foe she can see for 110% of a shot.', {north: true}],
     r_ghost:    ['Ghost Arrow', 'M', 60, 'line', 12, 1.8, 'An arrow that passes through every foe in a line, through armour, for 180% of a shot.', {len: 9, pierce: true}],
     r_rite:     ['Hunter\'s Rite', 'M', 70, 'mark', 20, .1, 'Marks a foe: every blow the party lands on it is a critical hit for 6 seconds.', {dur: 6, crit: true}],
     r_falcon:   ['Falcon\'s Flight', 'M', 80, 'leapshot', 14, .9, 'Springs clear of a foe at close quarters and looses three arrows in the air for 90% each.', {n: 3}],
@@ -164,6 +166,7 @@ export const RARE = {
     r_eternal:  ['Eternal Hunt', 'A', 100, 'form', 40, .6, 'For 10 seconds every shot leaps on to two more foes for 60%.', {dur: 10, pulse: 'arrows', every: .8}]
   },
   mage: {
+    m_shatterfall: ['Shatterfall', 'M', 65, 'meteors', 32, 1, 'Four shards of the fallen star come down on the thickest knots of foes, each for 100% of a spell.', {n: 4, north: true}],
     m_tstop:    ['Time Stop', 'M', 60, 'timestop', 32, 2.5, 'Every foe she can see is frozen for 2.5 seconds (great foes a moment).'],
     m_bsun:     ['Black Sun', 'M', 70, 'vortex', 22, .9, 'A dark sphere drags the foes around the target together and burns them for 90% of a spell over 4 seconds.', {r: 3}],
     m_images:   ['Mirror Images', 'M', 80, 'evade', 24, .6, 'Three images of her: for 5 seconds six blows in ten aimed at her strike only an image.', {dur: 5}],
@@ -175,6 +178,7 @@ export const RARE = {
     m_unmake:   ['Unmaking', 'A', 100, 'unmake', 40, .15, 'A lesser foe below half its health simply ceases; a great foe loses 15% of its health.']
   },
   cleric: {
+    c_hearth:   ['Hearthlight', 'M', 65, 'zone', 26, .3, 'Kindles the hearth-fire of Hrimgard on the ground for 6 seconds: allies by it heal, foes in it burn.', {r: 2.5, dur: 6, holy: true, north: true}],
     c_raise:    ['Resurrection', 'M', 60, 'raise', 60, .4, 'Raises a fallen ally at 40% health, once a contract.'],
     c_choir:    ['Choir of Saints', 'M', 70, 'choir', 30, .9, 'Heals the whole party for 90% of a heal over 6 seconds and washes out burns and poison.'],
     c_ground:   ['Hallowed Ground', 'M', 80, 'zone', 26, .35, 'Hallows the ground for 6 seconds: allies on it heal, foes on it burn.', {r: 2.5, dur: 6, holy: true}],
@@ -186,6 +190,7 @@ export const RARE = {
     c_miracle:  ['Miracle', 'A', 100, 'miracle', 0, .3, 'Once a contract, when two of the party are down, raises every fallen ally at 30% health.']
   },
   paladin: {
+    p_aurora:   ['Aurora Judgement', 'M', 65, 'judge', 20, 2, 'Green light out of the north sky on the mightiest foe in sight: 200% of a blow, and it takes 15% more damage from everyone for 6 seconds.', {mark: .15, dur: 6, reach: 6, north: true}],
     p_wings:    ['Wings of Valour', 'M', 60, 'form', 45, .25, 'Golden wings for 8 seconds: every second he heals all around him and smites the foes beside him.', {dur: 8, pulse: 'dawn', every: 1}],
     p_bulwark:  ['Bulwark of Faith', 'M', 70, 'tauntall', 24, .3, 'Every foe within 6 paces turns on him, and he takes 30% less damage for 5 seconds.'],
     p_hammers:  ['Hammers of the Dawn', 'M', 80, 'meteors', 30, 1, 'Three hammers of light fall on the thickest knots of foes, each for 100% of a blow.', {n: 3}],
@@ -197,6 +202,7 @@ export const RARE = {
     p_interv:   ['Divine Intervention', 'A', 100, 'miracle', 0, .35, 'Once a contract, when two of the party are down, raises every fallen ally at 35% health.']
   },
   berserker: {
+    b_bearsark: ['Bearsark', 'M', 65, 'frenzy', 28, .15, 'The bear-shirt rage of the north: for 8 seconds 15% of every blow she lands heals her.', {k: 'leech', dur: 8, north: true}],
     b_rampage:  ['Rampage', 'M', 60, 'form', 40, .35, 'For 8 seconds she grows huge with fury: 35% more damage, 30% more armour, and the ground shakes round her.', {dur: 8, pulse: 'slam', every: 1}],
     b_bloodfr:  ['Blood Frenzy', 'M', 70, 'frenzy', 26, .2, 'Bloodlust: for 8 seconds 20% more of every blow she lands heals her.', {k: 'leech', dur: 8}],
     b_skyfall:  ['Skyfall Leap', 'M', 80, 'leapin', 14, 1.8, 'A leap high into the air that lands with a quake: 180% of her leap\'s blow, wider.'],
@@ -208,6 +214,7 @@ export const RARE = {
     b_vengeance:['Vengeance Unbound', 'A', 100, 'avenge', 30, .3, 'When an ally falls she howls: the party deals 30% more damage for 6 seconds.']
   },
   rogue: {
+    g_whiteout: ['Whiteout', 'M', 65, 'evade', 24, .5, 'Drops into a flurry of snow: for 5 seconds half the blows aimed at her find only the white.', {dur: 5, north: true}],
     g_blades:   ['Dance of Blades', 'M', 60, 'form', 40, .5, 'For 8 seconds she is a whirl of steel: twice a second she cuts the two foes nearest her for 50% of a blow.', {dur: 8, pulse: 'blades', every: .5}],
     g_ghost:    ['Ghost Walk', 'M', 70, 'evade', 26, .7, 'For 6 seconds seven blows in ten aimed at her find nothing.', {dur: 6}],
     g_lotus:    ['Black Lotus', 'M', 80, 'zone', 24, .5, 'A cloud of black poison on the target\'s ground for 5 seconds: 50% of a blow each second.', {r: 2.2, dur: 5}],
@@ -219,6 +226,7 @@ export const RARE = {
     g_cuts:     ['A Thousand Cuts', 'A', 100, 'form', 45, .7, 'For 8 seconds, twice a second, she cuts the two foes nearest her for 70% of a blow.', {dur: 8, pulse: 'blades', every: .5}]
   },
   warlock: {
+    w_gauntbind: ['The Gaunt\'s Binding', 'M', 65, 'tomb', 24, 1.8, 'Binds a foe in the Gaunt\'s iron cold for 4 seconds; then the cold bursts for 180% of a spell on all around.', {north: true}],
     w_gate:     ['Hellgate', 'M', 60, 'spirits', 30, .7, 'A greater fiend comes through for 10 seconds, tearing into the foes for 70% of a spell.', {dur: 10}],
     w_harvest:  ['Soul Harvest', 'M', 70, 'roomshot', 30, 1.5, 'Every foe he can see loses 150% of a spell.'],
     w_eclipse:  ['Eclipse', 'M', 80, 'vortex', 22, .9, 'A black sun drags the foes round the target together and burns them for 90% over 4 seconds.', {r: 3}],
@@ -230,6 +238,7 @@ export const RARE = {
     w_void:     ['The Void', 'A', 100, 'unmake', 40, .15, 'A lesser foe below half its health is swallowed whole; a great foe loses 15% of its health.']
   },
   bard: {
+    v_skaldsaga: ['The Skald\'s Saga', 'M', 65, 'buff', 26, .12, 'A saga of the old north sung over the fight: the party deals 12% more damage for 8 seconds.', {k: 'dmg', dur: 8, north: true}],
     v_legend:   ['Song of Legends', 'M', 60, 'buff', 26, .2, 'The party deals 20% more damage for 8 seconds.', {k: 'dmg', dur: 8}],
     v_siren:    ['Siren\'s Call', 'M', 70, 'timestop', 30, 2, 'Every foe she can see stops to listen for 2 seconds (great foes a moment).'],
     v_chorus:   ['Grand Chorus', 'M', 80, 'choir', 30, .8, 'Heals the whole party for 80% of a heal over 6 seconds and washes out burns and poison.'],
@@ -411,12 +420,14 @@ export function rareDeed(g, names, keys){
 const rareFeed = (g, text) => { const R = g.realm; if (!R) return; R.feed.push({day: dayNo(g), text, good: true}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
 /* a mastery tome: rarely from a Grade VII or VIII final boss (more often when a named monster fell too). It goes to the
    hero of its calling who can read it (the Company first); if nobody can yet, it waits on the shelf until someone can. */
-export const TOME_ODDS = {grade: 7, base: .06, champion: .04};      // (told on the handbook's page on rare skills, held by tools/police/handbook.mjs rareWays)
+export const TOME_ODDS = {grade: 7, base: .06, champion: .04, north: 5};      // (the north's own from its Grade V dungeons, CG4)
+const NORTH_TOME = new Set(['fells', 'rimefields', 'deepweald', 'shatter', 'hoarfast', 'skerry']);      // (told on the handbook's page on rare skills, held by tools/police/handbook.mjs rareWays)
 export function rollTome(g, run, seed){
   const shelf = (g.tomes = g.tomes || []), R = run.result || {}, site = run.site && siteById(run.site);
-  if (R.won && site && site.grade >= TOME_ODDS.grade && !run.squadName){ const r = rng(hashSeed(seed, 'tome')), M = R.monsters || {};
-    if (r() < TOME_ODDS.base + (M.champion && M.champion.slain ? TOME_ODDS.champion : 0)){ const cls = r.pick(CALLINGS), ids = Object.keys(RARE[cls]).filter(id => RARE[cls][id][1] === 'M');
-      const id = r.pick(ids); shelf.push({id, day: dayNo(g), from: site.name}); rareFeed(g, `A mastery tome! "${skillOf(id).name}" came out of ${site.name}. Only a ${cls} of level ${RARE[cls][id][2]} or more can read it.`); } }
+  if (R.won && site && site.grade >= (site.north || NORTH_TOME.has(site.region) ? TOME_ODDS.north : TOME_ODDS.grade) && !run.squadName){ const r = rng(hashSeed(seed, 'tome')), M = R.monsters || {};
+    if (r() < TOME_ODDS.base + (M.champion && M.champion.slain ? TOME_ODDS.champion : 0)){ const cls = r.pick(CALLINGS), north = !!site.north || NORTH_TOME.has(site.region), ids = Object.keys(RARE[cls]).filter(id => RARE[cls][id][1] === 'M' && !(RARE[cls][id][7] || {}).north);
+      const nids = Object.keys(RARE[cls]).filter(id => (RARE[cls][id][7] || {}).north);
+      const id = north && nids.length && r() < .5 ? r.pick(nids) : r.pick(ids); shelf.push({id, day: dayNo(g), from: site.name}); /* (the north's own tomes in the north, about half its finds: CG4) */ rareFeed(g, `A mastery tome! "${skillOf(id).name}" came out of ${site.name}. Only a ${cls} of level ${RARE[cls][id][2]} or more can read it.`); } }
   // the shelf: each tome to the strongest who can read it and still gains from it
   const C = (g.company && g.company.members) || [];
   for (let i = shelf.length - 1; i >= 0; i--){ const t = shelf[i], S = skillOf(t.id); if (!S) { shelf.splice(i, 1); continue; }

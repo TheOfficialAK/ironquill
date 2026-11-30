@@ -14,6 +14,7 @@
    Pure data and small sums; the life engine (sim/life.js) hears, takes up and settles them. Seeded and deterministic. */
 import { hashSeed, rng } from './rng.js';
 import { placeById, PLACES } from './world.js';
+import { NORTH_LEGENDS } from './northlegends.js';      // the north's thirty-six (CG3, M6.11e)
 
 /* the region's own creature for a legend that turns out a beast (sim/run.js SCENE_FOE) */
 export const REGION_BEAST = {vellmarch: 'blackdog', heartland: 'greyboar', gloamfen: 'bogwyrm', cinder: 'emberking', frostspine: 'snowwolf'};
@@ -126,6 +127,7 @@ const T0 = [
   ['dyn-silver', 'The pedlar\'s silver at {place}', 'a pedlar murdered on the road buried his silver by {place} before he died, wrapped in an old holy roll', 'search', null, 'relic',
     'No silver, but the old roll is there, wrapped in oilcloth: it names something holy and where it was taken.', 'The pedlar was not murdered; he lives in the next valley, and laughs about the story.', '{hero} digs where the pedlar is said to have dug, and finds his spade, rusted to nothing, and nothing else.']];
 const ROW = ([id, place, name, rumour, how, map, kind, keep, yes, hoax, odd]) => ({id, place, name, rumour, how, map, kind, keep, text: {true: yes, hoax, stranger: odd}});
+L0.push(...NORTH_LEGENDS);
 export const LEGENDS = Object.fromEntries(L0.map(row => [row[0], ROW(row)]));
 export const TEMPLATES = T0.map(([id, name, rumour, how, map, kind, yes, hoax, odd]) => ({id, name, rumour, how, map, kind, text: {true: yes, hoax, stranger: odd}}));
 /* the legends of a place: its own, or (a place the changing world made) one drawn from the templates by the seed */

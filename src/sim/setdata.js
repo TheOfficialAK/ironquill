@@ -135,7 +135,59 @@ export const SETS = {
   elderhunt: {name: 'The Elder Hunt', src: 'beast', region: null, type: null, armour: 'plate', quest: null, title: 'The Elder Hunt',
     two: {hp: .05, armour: .03}, power: 'set_elderhunt', col: '#5a6a7a',
     tale: 'Made at the guild\'s forge from the elder beasts: a tusk, a pinion, a bough and a cinder hide.',
-    pieces: [['chest', 'Tusk-Plate', 'chest_plate', 'rimehorn'], ['helm', 'Pinion-Feather Hood', 'helm_leather', 'gryphon'], ['ring', 'Bough-Wood Ring', 'ring_band', 'wealdfather'], ['boots', 'Cinder-Hide Boots', 'boots_plate', 'behemoth']]}
+    pieces: [['chest', 'Tusk-Plate', 'chest_plate', 'rimehorn'], ['helm', 'Pinion-Feather Hood', 'helm_leather', 'gryphon'], ['ring', 'Bough-Wood Ring', 'ring_band', 'wealdfather'], ['boots', 'Cinder-Hide Boots', 'boots_plate', 'behemoth']]},
+  /* ---- G21: the north's legendary sets I, the twelve at Grades V and VI, two a region, each in its region's own make
+     (whalebone, sealskin, antler, felt, star-glass, amber, living bark, sea-silver), with its quest in one of the north's
+     dungeons. Drop and quest as the southern sets (sim/sets.js); `make` the northern armour type its armour is made in,
+     by the weight it is cut in (sim/armourtype.js NORTH_POOL: lamellar, a felt coat, a sealskin parka, a feather mantle) */
+  eyrie: {name: 'The Eyrie-Keepers\' Harness', region: 'fells', type: 'hunter', armour: 'leather', make: {leather: 'felt', cloth: 'feather', plate: 'lamellar'}, quest: 'stormeyrie', title: 'The Eyrie-Keepers\' Ledge',
+    two: {critDmg: .1, spot: 1}, power: 'set_eyrie', col: '#d8d0c0',
+    tale: 'The fell folk who kept the storm eagles went up to the eyrie each spring for the eaglets. One spring they did not come down.',
+    pieces: [['helm', 'Eyrie Hood', 'helm_leather'], ['gloves', 'Lure Gauntlet', 'gloves_leather'], ['boots', 'Eyrie Crag-Boots', 'boots_leather'], ['trinket', 'Bone Whistle', 'trinket_token']]},
+  hornward: {name: 'The Hornwardens\' Call', region: 'fells', type: 'mender', armour: 'cloth', make: {leather: 'felt', plate: 'lamellar'}, quest: 'hornless', title: 'The Hornwardens\' Cell',
+    two: {heal: .06, ward: .06}, power: 'set_hornward', col: '#8a3a2a',
+    tale: 'The brothers of the Hermitage blew the horns when the snow came down off the crags. The winter the horns went silent, so did the brothers.',
+    pieces: [['chest', 'Hornwarden\'s Cloak', 'chest_cloth'], ['helm', 'Horn-Toggled Hood', 'helm_cloth'], ['boots', 'Iron-Shod Boots', 'boots_cloth'], ['trinket', 'The Warning Horn', 'trinket_token']]},
+  sledgejarl: {name: 'The Sledge-Jarl\'s Harness', region: 'rimefields', type: 'front', armour: 'plate', make: {plate: 'lamellar', leather: 'parka'}, quest: 'drownedsledges', title: 'The Sledge-Jarl\'s Barrow-Sledge',
+    two: {hp: .06, armour: .03}, power: 'set_sledgejarl', col: '#a08a6a',
+    tale: 'A jarl of the plateau led the sledge train over the mere at the thaw. The ice took the train, the jarl and his antlered helm together.',
+    pieces: [['helm', 'Antler Helm', 'helm_plate'], ['chest', 'Bone-Plated Deerhide', 'chest_plate'], ['gloves', 'Sledge Mittens', 'gloves_plate'], ['boots', 'Runner Boots', 'boots_plate']]},
+  lightsveil: {name: 'The Lights-Ring Veil', region: 'rimefields', type: 'caster', armour: 'cloth', make: {cloth: 'feather', leather: 'felt'}, quest: 'lightsring', title: 'The Veil in the Stones',
+    two: {dmg: .05, cdr: .04}, power: 'set_lightsveil', col: '#3a8a6a',
+    tale: 'A seer of the herders stood in the stone ring on clear nights and wove what she saw overhead into her veil. The Host came down for her one winter.',
+    pieces: [['helm', 'Aurora Veil', 'helm_cloth'], ['chest', 'Star-Stitched Robe', 'chest_cloth'], ['amulet', 'Lights-Glass Amulet', 'amulet_amulet'], ['ring', 'Lights-Ring Band', 'ring_band']]},
+  lightsing: {name: 'The Lightsingers\' Felts', region: 'rimefields', type: 'mender', armour: 'leather', make: {leather: 'felt', plate: 'lamellar', cloth: 'feather'}, quest: 'rimewood', title: 'The Lightsingers\' Mound',
+    two: {heal: .06, cdr: .04}, power: 'set_lightsing', col: '#b8302a',
+    tale: 'The herders\' singers wore red felt stitched in cream and sang the lights down to the sick. They were laid in the Rime Wood with their sledges and bells.',
+    pieces: [['helm', 'Belled Cap', 'helm_leather'], ['chest', 'Lightsinger\'s Felt Coat', 'chest_leather'], ['boots', 'Curl-Toed Boots', 'boots_leather'], ['amulet', 'Sledge Bell', 'amulet_talisman']]},
+  woodward: {name: 'The Woodwards\' Green', region: 'deepweald', type: 'hunter', armour: 'leather', quest: 'bolehall', title: 'The Woodwards\' Walk',
+    two: {crit: .025, move: .04}, power: 'set_woodward', col: '#4a6a2a',
+    tale: 'The weald\'s wardens walked the high ways of the tree-halls in bark and moss. When Bole Hall fell, the last of them went down with it.',
+    pieces: [['helm', 'Leaf Hood', 'helm_leather'], ['chest', 'Bark-Scale Jerkin', 'chest_leather'], ['gloves', 'Woodward\'s Bracers', 'gloves_leather'], ['boots', 'Moss Boots', 'boots_leather']]},
+  amber: {name: 'The Amber Choir', region: 'deepweald', type: 'mender', armour: 'cloth', quest: 'amberdeeps', title: 'The Choir in the Amber',
+    two: {heal: .06, hp: .05}, power: 'set_amber', col: '#d89a2a',
+    tale: 'A choir that sang in the roots of the buried forest, to keep what sleeps in the amber asleep. They are in the amber now, still singing.',
+    pieces: [['helm', 'Amber Circlet', 'helm_cloth'], ['chest', 'Honeyed Vestment', 'chest_cloth'], ['amulet', 'Amber Drop', 'amulet_pendant'], ['ring', 'Comb Ring', 'ring_ring']]},
+  skyiron: {name: 'The Skyiron Harness', region: 'shatter', type: 'front', armour: 'plate', quest: 'skyironvault', title: 'The Kings\' Armoury',
+    two: {armour: .03, hp: .06}, power: 'set_skyiron', col: '#5a6a8a',
+    tale: 'The star-kings had their guard armed in iron that fell from the sky. It rings when struck, and the vault kept it ringing.',
+    pieces: [['helm', 'Star-Iron Helm', 'helm_plate'], ['chest', 'Fallen-Iron Plate', 'chest_plate'], ['gloves', 'Skyiron Gauntlets', 'gloves_plate'], ['boots', 'Glassed Greaves', 'boots_plate']]},
+  starread: {name: 'The Star-Readers\' Vestments', region: 'shatter', type: 'caster', armour: 'cloth', quest: 'glasscrater', title: 'The Star-Readers\' Rim',
+    two: {dmg: .05, crit: .02}, power: 'set_starread', col: '#2a3a6a',
+    tale: 'Readers of the sky camped on the crater\'s rim to chart where the next star would fall. One fell on them.',
+    pieces: [['helm', 'Star-Chart Hood', 'helm_cloth'], ['chest', 'Bead-Hung Robe', 'chest_cloth'], ['trinket', 'Star-Reader\'s Astrolabe', 'trinket_relic'], ['ring', 'Glass-Bead Ring', 'ring_ring']]},
+  shardbreak: {name: 'The Shardbreakers\' Irons', region: 'shatter', type: 'slayer', armour: 'leather', quest: 'shardfield', title: 'The Shardbreakers\' Claim',
+    two: {stagger: .06, pierce: .04}, power: 'set_shardbreak', col: '#6a5a4a',
+    tale: 'Claim-diggers who broke star-glass out of the plates with bars and hammers. The field sang back, and grew things to answer them.',
+    pieces: [['helm', 'Smoked-Glass Visor', 'helm_leather'], ['chest', 'Crater Jack', 'chest_leather'], ['gloves', 'Pry-Bar Gauntlets', 'gloves_leather'], ['boots', 'Claim Boots', 'boots_leather']]},
+  harpoon: {name: 'The Harpooner\'s Rig', region: 'skerry', type: 'hunter', armour: 'leather', make: {leather: 'parka', plate: 'lamellar', cloth: 'feather'}, quest: 'wreckskerry', title: 'The Harpooner\'s Chest',
+    two: {critDmg: .1, far: .045}, power: 'set_harpoon', col: '#3a3024',
+    tale: 'The whaler\'s first harpooner went over the side with the line round his wrist. The crew still aboard her keep his chest locked.',
+    pieces: [['helm', 'Tarred Hood', 'helm_leather'], ['chest', 'Harpooner\'s Oilskin', 'chest_leather'], ['gloves', 'Line Gloves', 'gloves_leather'], ['ring', 'Whalebone-Toggle Ring', 'ring_band']]},
+  truce: {name: 'The Truce-Tide Silver', region: 'skerry', type: null, armour: null, quest: 'sealcaves', title: 'The Truce-Tide Hoard',
+    two: {hp: .05, move: .04}, power: 'set_truce', col: '#a8c0c8',
+    tale: 'The Finfolk and the skerry folk swore truce on sea-silver at every slack tide. The Finfolk kept the silver, and broke the truce.',
+    pieces: [['amulet', 'Sea-Silver Torc', 'amulet_talisman'], ['ring', 'Flood Ring', 'ring_ring'], ['ring', 'Ebb Ring', 'ring_band'], ['trinket', 'Seal-Stone', 'trinket_charm']]}
 };
 export const SET_IDS = Object.keys(SETS);
 /* a power's words read for the wearer's seat (sim/types.js seatOf), where the default would read wrong: the same size
@@ -143,7 +195,8 @@ export const SET_IDS = Object.keys(SETS);
 export const SET_READS = {
   set_cinder: {cast: 'Each kill quickens the wearer\'s casting by {v} for 4 seconds.', song: 'Each kill quickens the wearer\'s verses by {v} for 4 seconds.', shot: 'Each kill quickens the wearer\'s shots by {v} for 4 seconds.'},
   set_oath:   {heal: 'Allies beside the wearer take {v} less.'},
-  set_dawn:   {song: 'As each fight begins, a ward of {v} of the wearer\'s health.'}
+  set_dawn:   {song: 'As each fight begins, a ward of {v} of the wearer\'s health.'},
+  set_truce:  {heal: 'The fight turns like the tide: for six seconds the wearer heals and deals {v} more, then for six takes {v} less; every other heal flows on to a second ally at half.'}
 };
 /* the four-piece powers, in the library's own row (sim/powers.js POWERS): [name, callings ('a|b' or 'any'), slot groups
    (none: never rolled on a piece), mechanic, tied skill, [lo, hi], unit, the card's words, the chronicle's, the look]. Each
@@ -180,7 +233,20 @@ export const SET_POWERS = {
   set_stitched: ['Mend the Tear', 'type:mender', '', 'condHeal', null, [.25, .25], 'pc', 'While the floor lies under a condition, the wearer\'s healing is {v} stronger.', 'stitches {a} back together', 'mend'],
   set_hollowreg: ['Turned About', 'any', '', 'turned', null, [.06, .06], 'pc', 'For each condition on the floor, up to three, the wearer deals {v} more and takes {v} less.', 'turns the Rift\'s own air against it', 'drain'],
   set_lesserhunt: ['Hunter\'s Due', 'any', '', 'beastDmg', null, [.15, .15], 'pc', 'Against a great beast or a giant the wearer deals {v} more, and the party a third of that.', 'finds the old wound', 'blood'],
-  set_elderhunt: ['Elder\'s Respect', 'any', '', 'beastGuard', null, [.12, .12], 'pc', 'Against a great beast or a giant the party takes {v} less from its blows.', 'reads the beast\'s next move', 'wall']
+  set_elderhunt: ['Elder\'s Respect', 'any', '', 'beastGuard', null, [.12, .12], 'pc', 'Against a great beast or a giant the party takes {v} less from its blows.', 'reads the beast\'s next move', 'wall'],
+  /* G21: the north's legendary sets I (sim/armouryfx.js: stoop, horn, snowbound, ribbon, lowReady, overWard, ringing, star, crack, hookLine, tide) */
+  set_eyrie:    ['Stoop', 'type:hunter', '', 'stoop', null, [.15, .15], 'pc', 'The first blow on each unhurt foe strikes critically, {v} harder, and staggers it; after a kill the next blow stoops as well.', 'stoops on it like an eagle', 'eye'],
+  set_hornward: ['Avalanche Warning', 'type:mender', '', 'horn', null, [.12, .12], 'pc', 'Once a fight, when an ally first falls below a third, the horn sounds and every ally within six paces of the wearer takes a ward of {v} of their health.', 'sounds the warning horn', 'horn'],
+  set_sledgejarl: ['Snowbound', 'type:front', '', 'snowbound', null, [1.5, 1.5], 's', 'A foe that strikes the wearer wades as through deep snow for {v}.', 'stands like a drift in its way', 'frost'],
+  set_lightsveil: ['Curtain of Lights', 'type:caster', '', 'ribbon', null, [.5, .5], 'pc', 'Every third spell that lands bends on in a ribbon of green and violet to strike a second foe for {v} of it.', 'bends the spell in a ribbon of light', 'aurora'],
+  set_lightsing: ['Lights Overhead', 'type:mender', '', 'lowReady', null, [12, 12], 's', 'When an ally falls below a third, the wearer\'s helping skills are ready at once; not again for {v}.', 'looks up to the lights for {a}', 'aurora'],
+  set_woodward: ['Among the Boles', 'type:hunter', '', 'openHit', null, [.2, .2], 'pc', 'The first blow on an unhurt foe lands {v} harder from cover, and strikes critically if the foe is not after the wearer.', 'steps out from behind a bole', 'roots'],
+  set_amber:    ['Sealed in Amber', 'type:mender', '', 'overWard', null, [.08, .08], 'pc', 'Healing that brings an ally to full health sets a ward of {v} of their health on them.', 'seals {a} in amber', 'wall'],
+  set_skyiron:  ['Ringing Plates', 'type:front', '', 'ringing', null, [.4, .4], 'pc', 'Every blow taken rings the plates; at the eighth they burst in star-iron shards, striking every foe close by for {v} of a blow.', 'rings like a struck bell and bursts', 'ring'],
+  set_starread: ['Falling Star', 'type:caster', '', 'star', null, [.7, .7], 'pc', 'Every fourth skill calls a small star down on the thickest knot of foes, striking each within two paces for {v} of a blow.', 'calls a star down on them', 'star'],
+  set_shardbreak: ['Break the Plate', 'type:slayer', '', 'crack', null, [.1, .1], 'pc', 'Every fourth blow cracks the foe\'s guard for four seconds: everyone\'s blows on it land {v} harder.', 'cracks its guard open', 'crack'],
+  set_harpoon:  ['Fast to the Whale', 'type:hunter', '', 'hookLine', null, [.2, .2], 'pc', 'The first hit on a master or lieutenant makes a line fast to it for ten seconds; it takes {v} more from the wearer while the line holds.', 'makes a line fast to it', 'line'],
+  set_truce:    ['Ebb and Flow', 'any', '', 'tide', null, [.1, .1], 'pc', 'The fight turns like the tide: for six seconds the wearer deals {v} more, then for six takes {v} less, and round again.', 'turns with the tide', 'tide']
 };
 /* a set's sea-green, the band's colour on the card and in the chronicle (the spec: "set pieces sit in the legendary band,
    in sea-green") */

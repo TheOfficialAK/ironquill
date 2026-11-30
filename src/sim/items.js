@@ -7,7 +7,7 @@ import { powerAt, powerCap } from './realm.js';
 import { KNOWN_BASES } from './bases.js';
 import { SETS, setPowerV, setWakes } from './setdata.js';
 import { UNIQUES, UQ_BASE, UQ_REGION, UQ_SLOT } from './uniquedata.js';
-import { deriveType } from './armourtype.js';
+import { deriveType, northType } from './armourtype.js';
 import { POWERS, POW_ANC, UNIQUE_SHARE, powersFor, powerFits, powerText, powerValue, rangeWords } from './powers.js';
 import { PRIZES as BEAST_PRIZES } from './beastdata.js';      // a great beast's prize with a power of its own (iq-m5-337e)
 const BEAST_UQ = Object.fromEntries(Object.entries(BEAST_PRIZES).filter(([, P]) => P.uq).map(([k, P]) => [k, P.uq]));
@@ -36,6 +36,9 @@ const BASE = {
   cloth: {helm: ['Circlet', 'Cowl'], chest: ['Robe', 'Vestment'], gloves: ['Wraps', 'Mitts'], boots: ['Slippers', 'Sandals']},
   ring: ['Ring', 'Band', 'Signet'], amulet: ['Amulet', 'Pendant', 'Talisman'], trinket: ['Bone Charm', 'Saint\'s Relic', 'Carved Die', 'Lucky Coin', 'Grave Token']
 };
+/* the north's own bases (the Armoury Plan's G19): in the pool only for a piece found or bought in a northern region */
+export const NORTH_BASE = {dagger: ['Seax'], axe: ['Ice Axe'], mace: ['Whalebone Club', 'Sledge Maul'], bow: ['Horn Bow'], hatchet: ['Harpoon'], staff: ['Rune-Staff'], lute: ['Frame Drum']};
+export const NORTH_REGIONS = new Set(['fells', 'rimefields', 'deepweald', 'shatter', 'hoarfast', 'skerry']);
 const ADJ = {com: ['Rusted', 'Battered', 'Cracked', 'Old'], unc: ['Iron', 'Sturdy', 'Worn', 'Plain', 'Militia'], rar: ['Ashen', 'Grave-iron', 'Bone-charm', 'Cinder', 'Sexton\'s', 'Tallow-gold', 'Gloam']};
 const OF = ['the Pale Watch', 'the Drowned Moon', 'Hollowmere', 'the Sixth Dawn', 'the Ashen Court', 'Quiet Bells', 'the Low Kings'];
 const ICON = {sword: 'sword', axe: 'axe', bow: 'bow', staff: 'staff', mace: 'mace', shield: 'shield', quiver: 'quiver', tome: 'tome', hatchet: 'axe', dagger: 'sword', lute: 'tome',
@@ -179,7 +182,8 @@ const hashStr = s => { let h = 2166136261; for (const c of String(s)) h = Math.i
    today's; armour and jewellery one of three by the hash) */
 function pickUnique(key, base, region, power){ if (base && UQ_BASE[base]) return UQ_BASE[base];
   const h = hashStr(key + ':' + base + ':' + power), R = region && UQ_REGION[region] && UQ_REGION[region][key];
-  if (R && R.length && h % 2 === 0) return R[(h >>> 1) % R.length];
+  const RR = R && R.filter(id => !UNIQUES[id][10] || UNIQUES[id][10] === base);      /* (a northern unique only on the base it is made on, G22) */
+  if (RR && RR.length && h % 2 === 0) return RR[(h >>> 1) % RR.length];
   const S = UQ_SLOT[key]; if (S && S.length){ const all = [UNIQUE_FOR[key], ...S].filter(Boolean); return all[(h >>> 2) % all.length]; }
   return UNIQUE_FOR[key]; }
 
@@ -207,7 +211,7 @@ export function makeItem(r, level, floor, rar, want, region){
   else if (slot === 'offhand') kind = want && want.kind || r.pick(['shield', 'quiver', 'tome', 'hatchet', 'dagger', 'lute']);
   else if (ARMOUR.includes(slot)) kind = want && want.kind || r.pick(['plate', 'leather', 'cloth']);
   else kind = slot;
-  const base = ARMOUR.includes(slot) ? r.pick(BASE[kind][slot]) : r.pick(BASE[kind]);
+  const base = ARMOUR.includes(slot) ? r.pick(BASE[kind][slot]) : r.pick(NORTH_REGIONS.has(region) && NORTH_BASE[kind] ? BASE[kind].concat(NORTH_BASE[kind]) : BASE[kind]);      /* (one draw either way: the south's pieces unchanged) */
   const key = ARMOUR.includes(slot) ? slot : kind, power = itemPower(level, floor, rar, r);
   let name, unique = null;
   let pw = null;
@@ -221,7 +225,7 @@ export function makeItem(r, level, floor, rar, want, region){
   const it = {slot, kind, rar, name, ic: ICON[key], power, affixes: rollAffixes(r, slot, rar, power, kind), unique};
   if (pw) it.pw = pw;
   if ((!unique || UNIQUES[unique]) && KNOWN_BASES.has(base)) it.base = base;      /* (the south's uniques keep the base they were rolled on, iq-m5-353) */      // its base, kept (iq-m5-158, sim/bases.js): its pace and trait
-  if (ARMOUR.includes(slot)) it.at = deriveType(it);      // how it is made, read from the piece itself (iq-m5-242, sim/armourtype.js): look only, no die
+  if (ARMOUR.includes(slot)) it.at = NORTH_REGIONS.has(region) ? northType(it) : deriveType(it);      // how it is made (the north's own types in the north, G19), read from the piece itself (iq-m5-242, sim/armourtype.js): look only, no die
   return it;
 }
 /* a set piece (iq-m5-217, sim/setdata.js): piece p of set id, in the legendary band, with a legendary's three affixes
@@ -229,7 +233,7 @@ export function makeItem(r, level, floor, rar, want, region){
 export function makeSetPiece(r, level, floor, id, p, cut){
   const S = SETS[id], [slot, name] = S.pieces[p], rar = S.rar || 'leg', kind = ARMOUR.includes(slot) ? (cut || S.armour || 'leather') : slot, power = itemPower(level, floor, rar, r);      /* (an epic or ancestral set its own band, iq-m5-353) */
   const it = {slot, kind, rar, name, ic: ICON[ARMOUR.includes(slot) ? slot : kind], power, affixes: rollAffixes(r, slot, rar, power, kind), unique: null, set: {id, p, ty: S.type || 'any'}};
-  if (ARMOUR.includes(slot)) it.cut = kind;      // the weight it was cut in (iq-m5-302)
+  if (ARMOUR.includes(slot)){ it.cut = kind; if (S.make && S.make[kind]) it.at = S.make[kind]; }      // the weight it was cut in (iq-m5-302); a northern set's own make (G21)
   return it;
 }
 /* a named epic or a masterwork (iq-m5-353, the Armoury Plan's G14 and G15, sim/renowned.js): in the epic band, its own
@@ -239,7 +243,7 @@ export function makeRenowned(r, level, floor, D, tag, cut){
   const t = Math.max(1, Math.min(5, Math.ceil(power / 180))); if (STATS[D.sure]){ const A = {st: D.sure, v: Math.round(STATS[D.sure][1]*TIER[t]*(1.1 + r()*.1)*1000)/1000, tier: t, greater: false, sure: true}; const i = affixes.findIndex(a => a.st === D.sure); if (i >= 0) affixes[i] = A; else affixes[0] = A; }
   const it = Object.assign({slot, kind, rar: 'epi', name: D.name, ic: ICON[ARMOUR.includes(slot) ? slot : kind], power, affixes, unique: null}, tag);
   if (D.base && KNOWN_BASES.has(D.base)) it.base = D.base; if (D.qk) it.qk = {st: D.qk[0], v: D.qk[1]};
-  if (ARMOUR.includes(slot)){ it.cut = kind; it.at = deriveType(it); }
+  if (ARMOUR.includes(slot)){ it.cut = kind; it.at = D.at || deriveType(it); }      // (a northern masterwork made the north's way: lamellar, felt, sealskin, G20; read only where it fits its weight, armourtype.js typeOf)
   return it; }
 /* a piece renewed to a level (iq-m5-303, the Armoury Plan's G7): what a fresh find at that level is, on the approved
    curve (the floor's and the roll's luck left out), and its affixes carried to that strength at the same place in their range */

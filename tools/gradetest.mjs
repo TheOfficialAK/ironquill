@@ -52,7 +52,7 @@ const SW = process.env.SETWEAR ? await (async () => { const D = await import('..
       heroes[h.name] = {gear}; }
     return {heroes}; }; })() : null;
 for (const gr of grades){ if (process.env.DEALT){ globalThis.__IQ_DEALT = {}; for (const k in HEALT) delete HEALT[k]; }
-  const pool0 = SITES.filter(s => s.grade === gr && !s.dyn), great = pool0.filter(isGreat), pool = process.env.SITES === 'great' && great.length ? great : pool0, G = GRADES[gr], one = pool[+(process.env.SITE || 1)] || pool[0];      // SITES=great: only the great places (the grand dungeons, iq-m5-126)
+  const pool0 = SITES.filter(s => s.grade === gr && !s.dyn && !!s.north === !!process.env.NORTH) /* NORTH=1: the north's dungeons only (M6.8); unset, the older ones as before */, great = pool0.filter(isGreat), pool = process.env.SITES === 'great' && great.length ? great : pool0, G = GRADES[gr], one = pool[+(process.env.SITE || 1)] || pool[0];      // SITES=great: only the great places (the grand dungeons, iq-m5-126)
   let pn = 0, pm = 0, won = 0, t = 0, w = 0, lv = 0, dead = 0, gold = 0, items = 0, kn = 0, kf = 0; const SUP0 = {}, SUP1 = {}, DRY = {};      // SUP=1: what the packs held and what was left (iq-m5-333)
   for (let s = 1 + S0; s <= n + S0; s++){
     const site0 = process.env.SITES === 'all' || process.env.SITES === 'great' ? pool[s % pool.length] : one, site = process.env.FAM ? Object.assign({}, site0, {family: process.env.FAM}) : site0;      // FAM=troll: the site's master and main family forced to one family (iq-m5-081)

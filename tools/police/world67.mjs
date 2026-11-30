@@ -12,7 +12,7 @@ import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 export async function data(){
   const out = [], RL = await imp('src/sim/roadline.js'), R = await imp('src/sim/realm.js'), W = await imp('src/sim/world.js'), ST = await imp('src/sim/settings.js'), M = await imp('src/sim/monsters.js'),
-    PZ = await imp('src/sim/puzzles.js'), TP = await imp('src/sim/travel.js'), META = (await imp('src/gfx/atlas-meta.js')).META, TI = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js'), CO = await imp('src/sim/company.js');
+    PZ = await imp('src/sim/puzzles.js'), TP = await imp('src/sim/travel.js'), META = (await imp('src/gfx/atlas-meta.js')).META, WA = await imp('src/view/wallart.js'), TI = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js'), CO = await imp('src/sim/company.js');
   // the roads
   const rf = RL.roadFaults(); for (const f of rf.faults) out.push(F('error', 'roads', f + '.', 'src/sim/roadline.js'));
   if (rf.curved < rf.n) out.push(F('warn', 'roads', `${rf.n - rf.curved} of ${rf.n} stretches of road are still straight lines.`, 'src/sim/roadline.js'));
@@ -30,11 +30,12 @@ export async function data(){
   for (const id of NEW){ const S = R.siteById(id); if (!S){ out.push(F('error', 'dungeons', `${id} is in SITE_SET but not a site.`, 'src/sim/settings.js')); continue; } grades.add(S.grade);
     const set = ST.SETTINGS[S.set]; if (!set){ out.push(F('error', 'dungeons', `${S.name} has no setting.`, 'src/sim/settings.js')); continue; }
     if (!R.routeNodes('hall', S.node).length) out.push(F('error', 'dungeons', `${S.name} cannot be reached by road.`, 'src/sim/world.js'));
-    if (!META['dw_' + set.walls + '_0'] || !META['dws_' + set.walls + '_0']) out.push(F('error', 'dungeons', `${S.name}: its setting's walls (${set.walls}) are not in the atlas.`, 'tools/art/world67.py'));
+    if (!(S.north && WA.builtWalls(S.set, set.walls)) && (!META['dw_' + set.walls + '_0'] || !META['dws_' + set.walls + '_0'])) out.push(F('error', 'dungeons', `${S.name}: its setting's walls (${set.walls}) are not in the atlas.`, 'tools/art/world67.py'));
     const kind = PZ.siteKindOf(S); if (kind !== set.kind) out.push(F('error', 'dungeons', `${S.name}: its art kind is ${kind}, not its setting's ${set.kind}.`, 'src/sim/puzzles.js'));
     const fit = Object.values(PZ.PUZZLES).filter(P => (P.fits || {})[kind]); if (fit.length < 3) out.push(F('error', 'dungeons', `${S.name}: only ${fit.length} kinds of puzzle fit a ${kind}.`, 'src/sim/puzzles.js'));
-    const B = M.bossSpec(S); if (!B || !set.fams.includes(B.fam)) out.push(F('error', 'dungeons', `${S.name}: its master is not of its setting's families.`, 'src/sim/monsters.js'));
-    const ros = M.directorRoster({contracts: 1}, S, 7); if (ros.list.some(m => !set.fams.includes(m.fam))) out.push(F('error', 'dungeons', `${S.name}: the roster brings a family that does not live in a ${set.name.toLowerCase()}.`, 'src/sim/monsters.js'));
+    const fams = S.north ? ST.famsOf(S) : set.fams;      /* (a northern site breeds its own list, M6.8) */
+    const B = M.bossSpec(S); if (!B || !fams.includes(B.fam)) out.push(F('error', 'dungeons', `${S.name}: its master is not of its setting's families.`, 'src/sim/monsters.js'));
+    const ros = M.directorRoster({contracts: 1}, S, 7); if (ros.list.some(m => !fams.includes(m.fam))) out.push(F('error', 'dungeons', `${S.name}: the roster brings a family that does not live in a ${set.name.toLowerCase()}.`, 'src/sim/monsters.js'));
     if (!TI.tipOf('site:' + id) || !TI.tipOf('set:' + S.set)) out.push(F('error', 'dungeons', `${S.name}: no tip for it or its setting.`, 'src/view/tips.js'));
     for (const s2 of R.SITES) if (s2 !== S && !s2.dyn && Math.hypot(s2.x - S.x, s2.y - S.y) < 40) out.push(F('error', 'dungeons', `${S.name} stands on top of ${s2.name}.`, 'src/sim/world.js'));
     for (const P of W.PLACES) if (!P.dyn && R.NODES[P.node] && Math.hypot(R.NODES[P.node][0] - S.x, R.NODES[P.node][1] - S.y) < 50) out.push(F('error', 'dungeons', `${S.name} stands in ${P.name}.`, 'src/sim/world.js')); }

@@ -6,8 +6,9 @@ import { UNIQUES } from './uniquedata.js';
 import { NAMED, MASTERWORKS } from './renowned.js';
 import { MAKE_TIPS } from './makes.js';
 import { siteById } from './realm.js';
-import { placeById } from './world.js';
-const REGION = {vellmarch: 'the Vellmarch', heartland: 'the Heartland', gloamfen: 'the Gloamfen', cinder: 'the Cinder Reach', frostspine: 'the Frostspine'};
+import { placeById, NORTH_PLACES } from './world.js';
+const REGION = {vellmarch: 'the Vellmarch', heartland: 'the Heartland', gloamfen: 'the Gloamfen', cinder: 'the Cinder Reach', frostspine: 'the Frostspine',
+  fells: 'the High Fells', rimefields: 'the Rimefields', deepweald: 'the Deepweald', shatter: 'the Shatter', hoarfast: 'the Hoarfast', skerry: 'the Skerry Coast'};      // (the north's, G20)
 const DEED = {lists: 'win the crowning of the King\'s Lists at Highmoor', anvil: 'win the Anvil Trial', fair: 'go to the Harvest Fair in Greywater, where now and then one of the Company is crowned',
   regatta: 'win the Grey regatta', hunt: 'bring down the Long Hunt\'s beast', 'games:tourney': 'win the tourney at the guild\'s own Games', 'games:archery': 'win the archery at the guild\'s own Games',
   'games:melee': 'win the melee at the guild\'s own Games', 'games:all': 'win all three events at one of the guild\'s own Games', auction: 'win a lot at the Highmoor auction for the first time'};
@@ -35,7 +36,7 @@ export function armouryTips(){
     how: U[3] ? `Now and then a legendary or ancestral ${U[3].toLowerCase()} is this one. Never held twice.` : U[4] ? `Only in ${REGION[U[4]]}'s dungeons: now and then a unique rolled there is this one. Never held twice.` : `Now and then a legendary or ancestral ${U[5]} is this one. Never held twice.`, page: 'named'};
   for (const [id, D] of Object.entries(NAMED)){ const s = D.site && siteById(D.site);
     T['named:' + id] = {title: D.name, what: `A named epic: ${D.look}.`, forWhat: `Its quirk: ${D.qk[2]}, a small stat besides its affixes.`, how: s ? `The master of ${s.name} leaves it, likeliest on the guild's first clear. Never held twice.` : `${DEED[D.deed] ? DEED[D.deed].replace(/^./, c => c.toUpperCase()) : 'Win it by doing'} for it. Never held twice.`, page: 'named'}; }
-  for (const [id, M] of Object.entries(MASTERWORKS)){ const P = M.place && placeById(M.place);
+  for (const [id, M] of Object.entries(MASTERWORKS)){ const P = M.place && (placeById(M.place) || NORTH_PLACES.find(q => q.id === M.place));      // (a northern town's stand before the north opens, G20)
     T['mw:' + id] = {title: M.name, what: `A masterwork by ${M.maker}: ${M.look}.`, forWhat: `Its quirk: ${M.qk[2]}, a small stat besides its affixes.`, how: `${P ? `On the stand by the door of ${P.name}'s ${M.svc}, bought in person; and ` : ''}${P ? 'now' : 'Now'} and then in place of an epic found in ${REGION[M.region]}, from Grade II. Never held twice.`, page: 'named'}; }
   return Object.assign(T, MAKE_TIPS());
 }
