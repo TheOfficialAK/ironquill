@@ -2288,6 +2288,8 @@ function heroAct(run, h, foesNear){
   }
   // held up by a foe in the way (bodies, iq-m5-065b): a melee hero fights the one in front of them
   if (!cage && !BACKLINE.has(c.role) && h.bkBy && h.bkBy.team === 1 && h.bkBy.alive && h.bkT > .5 && h.bkTick >= run.tick - 2 && pool.includes(h.bkBy)) tgt = h.bkBy;
+  // a foe at their side while what they want is out of reach (a summoned mote between a mage and a caged friend, seed 6128): that one first, never stood still under its blows (iq-m5-344)
+  if (tgt && dist(h, tgt) > (c.range || 1) + .3){ const on = pool.filter(f => f.target === h && f.kind !== 'cage' && f.alive && dist(h, f) < 1.5).sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0]; if (on) tgt = on; }
   if (h.noWay && h.noWay.until > run.t && tgt && (tgt.id === h.noWay.id || (h.noWay.all && dist(h, tgt) > (c.range || 1) + .3)) && !cage){ const alt = pool.filter(f => f !== tgt && f.kind !== 'cage' && f.alive && (!h.noWay.all || dist(h, f) <= (c.range || 1) + 1)).sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0];      /* (all: only one in reach now) */
     if (alt) tgt = alt; else { const fr = standing(run).filter(q => q !== h).sort((a, b) => dist(a, h) - dist(b, h) || a.id - b.id)[0];
       const FA = h.frA && Math.hypot(h.frA[0] - h.x, h.frA[1] - h.y) < .4 ? h.frA : (h.frA = [h.x, h.y, run.t]), go = fr && dist(fr, h) > 2.2 && run.t - FA[2] < 1;      /* (a friend it makes no way towards: it stands where it is) */
