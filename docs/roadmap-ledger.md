@@ -34,14 +34,14 @@ Signed off or promised, missing or partly built, and not on the roadmap page's p
 ## The richer units plan (art-sample-330, U1 to U9; signed off 22 Nov, U1 dropped 1 Dec)
 
 U1 | The look's base: brighter ramps and a bold coloured outline across the atlas | art-sample-330:docs/designs/units-art-plan.html | dropped | the user, 1 Dec (main session brief): U1 dropped by the user's choice | none
-U2 | Glows as light: halo, motes, glint; pools 48 px .4 (legendary) and 56 px .48 (ancestral), four-pool cap, fxbudget share | art-sample-330:docs/designs/units-art-plan.html | partly | halo and 3/4 motes exist (view/gearart.js drawGearFx, gfx/depth.js weaponGlow); pools still 36 px .3, no cap (view/world.js plainLight for held weapons) | U2 add-on after iq-m5-345
-U3 | Weapons and off-hands richer: 16 weapon and 13 off-hand bases by rarity and band, 40 named pieces, icons, floor sprites | art-sample-330:docs/designs/units-art-plan.html | missing | no routine in tools/art; tools/art/relight345.py only relit flat faces | not scheduled
-U4 | Armour richer: bodies by type, bands, helms, gloves, boots, set pieces, path capes, crests and forms | art-sample-330:docs/designs/units-art-plan.html | missing | no routine in tools/art; relight345.py touched plate icons only | not scheduled
-U5 | Backs of every new U3 and U4 piece | art-sample-330:docs/designs/units-art-plan.html | missing | waits on U3 and U4; off-hand backs of today's art laid in (58b270af) | not scheduled
-U6 | The chunky berserker: hashOf(name+'|brute') under 50, Brynja always, FAMILY.brute, own armour cut (A), oversized axe | art-sample-330:docs/designs/units-art-plan.html | missing | no brute in view/herolook.js or view/rigdata.js | not scheduled
-U7 | Townsfolk, household and nurses: detail on today's shapes, their backs | art-sample-330:docs/designs/units-art-plan.html | missing | no routine in tools/art | not scheduled
-U8 | Monsters, great forms and great beasts: detail and eye-fire, their backs | art-sample-330:docs/designs/units-art-plan.html | missing | no routine; great beasts alone redrawn in iq-m5-334d (tools/art/beasts333b.py) | not scheduled
-U9 | Furniture that spans cells: long seats, tables, counters, shelves in 2 to 4 cells and four facings; longest-fit placer; a seat and work spot per cell; world check spans330 and its canary | art-sample-330:docs/designs/units-art-plan.html | missing | no long counter, bench, shelf or bookcase model in view/propart.js (fishslab is one cell); no tools/police/spans330.mjs | not scheduled
+U2 | Glows as light: halo, motes, glint; pools 48 px .4 (legendary) and 56 px .48 (ancestral), four-pool cap, fxbudget share | art-sample-330:docs/designs/units-art-plan.html | partly | halo and 3/4 motes exist (view/gearart.js drawGearFx, gfx/depth.js weaponGlow); pools still 36 px .3, no cap (view/world.js plainLight for held weapons) | R4 small add-ons (U2 glows)
+U3 | Weapons and off-hands richer: 16 weapon and 13 off-hand bases by rarity and band, 40 named pieces, icons, floor sprites | art-sample-330:docs/designs/units-art-plan.html | missing | no routine in tools/art; tools/art/relight345.py only relit flat faces | R6 richer units (scoped against today's art)
+U4 | Armour richer: bodies by type, bands, helms, gloves, boots, set pieces, path capes, crests and forms | art-sample-330:docs/designs/units-art-plan.html | missing | no routine in tools/art; relight345.py touched plate icons only | R6 richer units (scoped against today's art)
+U5 | Backs of every new U3 and U4 piece | art-sample-330:docs/designs/units-art-plan.html | missing | waits on U3 and U4; off-hand backs of today's art laid in (58b270af) | R6 richer units (scoped against today's art)
+U6 | The chunky berserker: hashOf(name+'|brute') under 50, Brynja always, FAMILY.brute, own armour cut (A), oversized axe | art-sample-330:docs/designs/units-art-plan.html | missing | no brute in view/herolook.js or view/rigdata.js | R6 richer units (scoped against today's art)
+U7 | Townsfolk, household and nurses: detail on today's shapes, their backs | art-sample-330:docs/designs/units-art-plan.html | missing | no routine in tools/art | R6 richer units (scoped against today's art)
+U8 | Monsters, great forms and great beasts: detail and eye-fire, their backs | art-sample-330:docs/designs/units-art-plan.html | missing | no routine; great beasts alone redrawn in iq-m5-334d (tools/art/beasts333b.py) | R6 richer units (scoped against today's art)
+U9 | Furniture that spans cells: long seats, tables, counters, shelves in 2 to 4 cells and four facings; longest-fit placer; a seat and work spot per cell; world check spans330 and its canary | art-sample-330:docs/designs/units-art-plan.html | missing | no long counter, bench, shelf or bookcase model in view/propart.js (fishslab is one cell); no tools/police/spans330.mjs | R1 dungeons and spanning furniture (after iq-m5-345)
 U-D6 | Stools along a bar stay stools (open question to the user) | art-sample-330:docs/designs/units-art-plan.html | missing | never answered | with U9
 
 ## M6 (m6-design.html, signed off 13 Nov)
@@ -96,9 +96,9 @@ N9 | Seven new families and the four epic families freed into northern dungeons 
 N9b | The seven families' art from the user's sheets (second pass) | docs/m68-north-dungeons-plan.md | partly | tools/art/northref368.py; roadmap: a second art pass on ten flat pieces now | iq-m5-345
 N10 | Woven into M6's order | docs/designs/north-design.html | built | process | live
 N-ELD | Four northern elder beasts (the Hornfather, Old Tusk, the Thunder Elk, the Skerry Serpent) and their battlefields; beasts roam the Shatter, Hoarfast and Skerry | docs/designs/north-design.html | missing | not in sim/beastdata.js KINDS (docs/m67-north-progress.md: beastsLater) | M6.14 (roadmap step 4)
-N-RIV | Two rival guilds with northern halls (Frostwold, the Starfall claim company); a winter raid north waits on the passes | docs/designs/north-design.html | missing | no northern rival in sim/rivals.js; sim/warband.js reads no pass | M6.14 (not on the roadmap)
-N-TOG | Holding Greyhedge's firebreak together; escorting a sledge train | docs/designs/north-design.html | missing | not in sim/together.js or sim/callboard.js | M6.14 (not on the roadmap)
-N-PACE | The north's long road measured once whole | docs/designs/north-design.html | missing | M6.11a measured the band only (docs/m68-north-dungeons-plan.md) | M6.14
+N-RIV | Two rival guilds with northern halls (Frostwold, the Starfall claim company); a winter raid north waits on the passes | docs/designs/north-design.html | missing | no northern rival in sim/rivals.js; sim/warband.js reads no pass | R8 the north's epics and elder beasts (M6.12 to M6.14)
+N-TOG | Holding Greyhedge's firebreak together; escorting a sledge train | docs/designs/north-design.html | missing | not in sim/together.js or sim/callboard.js | R8 the north's epics and elder beasts (M6.12 to M6.14)
+N-PACE | The north's long road measured once whole | docs/designs/north-design.html | missing | M6.11a measured the band only (docs/m68-north-dungeons-plan.md) | R8 the north's epics and elder beasts (M6.12 to M6.14)
 
 ## The Armoury Plan (gear-design.html, G6 to G26, signed off 15 Nov; drafts F and O folded into it)
 
@@ -107,7 +107,7 @@ G7 | The chase: a copy for each hero of the type, refitting, the Steward's set p
 G8 | The name is the look | docs/designs/gear-design.html | built | view/namelook.js | live
 G9 | Sets look the part: marks, SET COMPLETE!, the realm map's cloak | docs/designs/gear-design.html | built | view/setfx.js; view/realmmap.js setCloak; tools/police/setlook305.mjs | live
 G10 | Eleven epic sets with their quests | docs/designs/gear-design.html | built | sim/setdata.js (rar epi); tools/police/armoury353.mjs | live
-G-ADAPT | Four G10 set powers adapted from the design (Breakwater, Anchored, the Vigil, the Rags), to raise with the user | docs/m353c-progress.md | partly | built as adapted (sim/armouryfx.js); never asked | not scheduled
+G-ADAPT | Four G10 set powers adapted from the design (Breakwater, Anchored, the Vigil, the Rags), to raise with the user | docs/m353c-progress.md | built | built as adapted (sim/armouryfx.js); accepted 1 Dec on the user's standing word to follow the recommendations | live
 G11 | Beastcraft and the Great Hunt | docs/designs/gear-design.html | built | sim/sets.js beastPart, craftPiece | live
 G12 | The south's weapon uniques | docs/designs/gear-design.html | built | sim/uniquedata.js | live
 G13 | Armour and jewellery uniques; the great guilds' own arms | docs/designs/gear-design.html | built | sim/uniquedata.js; sim/rivalarms.js | live
@@ -206,7 +206,7 @@ AW2 | The mass battle: companies, morale, lines, engines, waves | docs/designs/w
 AW3 | Ashgrave in parts, then the Unbound | docs/designs/war-design.html | built | origin/work-war-ashfall b241e5ef, c9d2d5ae, 939883ad | iq-m5-345
 AW4 | Your hand and the watching: council, lull and strike cards, the war's screen, sound, talk | docs/designs/war-design.html | built | origin/work-war-ashfall a636f997, 1d6688df (src/view/warhud.js there) | iq-m5-345
 AW5 | Win and loss, rewards, the Hall of Fame, the finale linked in, the checks | docs/designs/war-design.html | partly | origin/work-war-ashfall 7b9f7de0; the finale link waits on FN-U1 | iq-m5-345
-AW6 | W9: the elder beasts made massive, the lesser a little larger | docs/designs/war-design.html | partly | not built; the roadmap page says they already stand three to four times a person's height, "no change", without the user's word | not scheduled
+AW6 | W9: the elder beasts made massive, the lesser a little larger | docs/designs/war-design.html | built | measured 30 Nov: the elder beasts already stand about four times a person's height, the lesser about three, which is W9's "three to four times"; no redraw, accepted on the user's standing word | iq-m5-345
 AW-XP | Grades VIII to X a tenth harder with double XP (the user, 30 Nov) | docs/designs/war-design.html | built | origin/work-war-ashfall efb896e5 | iq-m5-345
 AW-SYL | Since you left: one line per squad (the user, 30 Nov) | docs/checkpoint.md | built | origin/work-war-ashfall 43c94e9e | iq-m5-345
 
@@ -224,7 +224,7 @@ ST-RULE | A standing rule in CLAUDE.md and an entry in tools/police/rules.mjs | 
 
 PX1 | P1 C to P12: Emberlings, the grown bird, the Undying Flame, the nest, rivals and memory, the Eyrie, prizes, trophy, talk | docs/designs/phoenix-design.html | built | sim/phoenix.js, sim/phoenixdown.js, sim/phoenixtalk.js; tools/police/phoenix337.mjs | live
 PX-NEST | Its nest moves to the Shatter once the Shatter exists | docs/designs/phoenix-design.html | built | sim/phoenix.js SHATTER, homesOf | live
-PX-FX | The moves' own drawings; the bird's own light and lift in its dive | docs/designs/phoenix-design.html | partly | lift and the Ember drawn (view/world.js phxLift, view/phoenixfx.js); its moves still stand-ins (no phoenix key in view/foefx.js FOE_FX) | not scheduled
+PX-FX | The moves' own drawings; the bird's own light and lift in its dive | docs/designs/phoenix-design.html | partly | lift and the Ember drawn (view/world.js phxLift, view/phoenixfx.js); its moves still stand-ins (no phoenix key in view/foefx.js FOE_FX) | R4 small add-ons (phoenix moves)
 
 ## The Party Finder (party-finder.md and .html, signed off 11 Nov)
 
@@ -287,14 +287,14 @@ HA5 | 17 and 18: the waiting questions and the partial pieces | docs/designs/his
 AL1 | Alastair, Jasmine and Jovane at the Quarter | CLAUDE.md | built | sim/alastair.js; tools/police/alastair321.mjs | live
 AL2 | Alastair in battle: joins every major battle, said beforehand, foes scaled | CLAUDE.md | missing | rule only (tools/police/rules.mjs alastair-battle todo); first build on origin/work-alastair-battle 8bc73c7 | Alastair in battle (roadmap step 2)
 AL3 | His level ten above Brann's, his words to Brann, the family's hiding in the raid replay | docs/m5-living.md | missing | not in sim/alastair.js | Alastair in battle (roadmap step 2)
-AL-RET | A retinue for every great beast fight and for raiders, bigger with him | docs/m5-living.md | missing | no RETINUE on main | Alastair in battle (not named on the roadmap)
-FM1 | The founders' signature moments (Wren, Odrin, Brynja, Brann), growing at 40 and 80 | docs/checkpoint.md | built | origin/work-founders-moments fc53bf4c: src/sim/founders.js, tools/police/founders.mjs | unscheduled (not on the roadmap)
+AL-RET | A retinue for every great beast fight and for raiders, bigger with him | docs/m5-living.md | missing | no RETINUE on main | R2 founders, Alastair in battle, Moving the Seat
+FM1 | The founders' signature moments (Wren, Odrin, Brynja, Brann), growing at 40 and 80 | docs/checkpoint.md | built | origin/work-founders-moments fc53bf4c: src/sim/founders.js, tools/police/founders.mjs | R2 founders, Alastair in battle, Moving the Seat
 CQ4a | MOVE TO SQUAD | docs/checkpoint.md | built | sim/squads.js moveToSquad | live
-CQ4b | Heroes in no squad given jobs by the Steward by the Charter, the player's pick kept | docs/checkpoint.md | missing | no Steward duty pass (h.duty set only by squads.js and guild.js) | not scheduled
-CQ4c | SAVE FOR THE COMPANY on a hero's page | docs/checkpoint.md | missing | not in src | not scheduled
-CQ5 | Chapter houses redesigned: grey stone with each city's touch, furnished rooms, their own people, three stages by rank | docs/checkpoint.md | missing | sim/chapter.js unchanged since iq-m5-045; no chapter house view | not scheduled
-CQ3k | Why six lose Karrowdeep's first deep where four and five win | docs/checkpoint.md | partly | the give-up built (sim/epic.js EPIC_TUNE.giveUp); the cause owned in tools/police/known.json | not scheduled
-VS1 | The visual sweep of every surface (13 Nov) | CLAUDE.md | partly | iq-m5-290's fixes only (tools/police/sweep290.mjs) | not scheduled
+CQ4b | Heroes in no squad given jobs by the Steward by the Charter, the player's pick kept | docs/checkpoint.md | missing | no Steward duty pass (h.duty set only by squads.js and guild.js) | R3 chapter houses and the Steward's free heroes
+CQ4c | SAVE FOR THE COMPANY on a hero's page | docs/checkpoint.md | missing | not in src | R3 chapter houses and the Steward's free heroes
+CQ5 | Chapter houses redesigned: grey stone with each city's touch, furnished rooms, their own people, three stages by rank | docs/checkpoint.md | missing | sim/chapter.js unchanged since iq-m5-045; no chapter house view | R3 chapter houses and the Steward's free heroes
+CQ3k | Why six lose Karrowdeep's first deep where four and five win | docs/checkpoint.md | partly | the give-up built (sim/epic.js EPIC_TUNE.giveUp); the cause owned in tools/police/known.json | R5 root-cause fixes (Karrowdeep with six)
+VS1 | The visual sweep of every surface (13 Nov) | CLAUDE.md | partly | iq-m5-290's fixes only (tools/police/sweep290.mjs) | R7 the visual sweep
 SQ1 | Squires follow their masters inside dungeons (17 Nov) | CLAUDE.md | built | view/world.js squiresFor in dungeons | live
 RM1 | A reduce-motion setting | docs/open-items.md | dropped | the user, 17 Nov: "reduce motion will never be a thing" | none
 WV1 | The final weave audit (asks the user first) | CLAUDE.md | missing | waits on the roadmap's end | weave audit (roadmap step 7)
