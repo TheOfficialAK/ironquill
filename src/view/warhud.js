@@ -11,6 +11,7 @@ import { text as T, wrap } from '../gfx/font.js';
 import { statusStrip, speedBox } from './header.js';
 import { postsOf, coShare, answer, WAVES, WAR } from '../sim/war.js';
 import { partBars } from './warview.js';
+import { answerAsh } from '../sim/ashfall.js';
 
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', RED = '#e0603c', GREEN = '#7cc46a', AMBER = '#e0b040';
 const BTN = 22, ROW = 28;
@@ -69,3 +70,15 @@ function askCard(h, g, W, bottom, war, X){
     btn(h, g, x + 10, by, w - 20, r.t + (r.def && !/STEWARD/.test(r.t) ? ' (THE STEWARD\'S)' : ''), r.def, r.fn, 'ashfall'); by += ROW; }
   T(g, `The Steward decides in ${left} s if you do not.`, x + w/2, by + 2, FAINT, 'center');
 }
+
+/* THE ASHFALL WAR's call (sim/ashfall.js answerAsh): over the realm map, the town or the hall while his host gathers;
+   time stands still while it waits, the Steward's march taken after a day if you are away */
+export function marchCard(h, g, W, H, y){
+  const G = h.guild, A = G && G.realm && G.realm.ashfall; if (!A || !A.ask || A.ask.yes || A.war || h.catchUp || h._marchCard === h.hits) return y; h._marchCard = h.hits;
+  const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), L = wrap('Ashgrave the Old Flame and his host gather on the road to Highmoor. The realm calls every guild to its walls: the Company, the squads at home, your allies and the houses\' knights.', w - 20);
+  const ch = 18 + L.length*10 + 4 + 2*ROW + 4; h.deciding = true;
+  panel(g, x, y + 8, w, ch, 'THE ASHFALL WAR'); L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM)); h.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}, tip: 'ashfall'});
+  let by = y + 18 + L.length*10 + 4;
+  btn(h, g, x + 10, by, w - 20, 'MARCH ON HIGHMOOR (THE STEWARD\'S CALL)', true, () => { answerAsh(G, true, 'you'); h.note = {text: 'The Company marches on Highmoor.', t: 0}; }, 'ashfall'); by += ROW;
+  btn(h, g, x + 10, by, w - 20, 'NOT YET', false, () => { answerAsh(G, false, 'you'); h.note = {text: 'The host keeps gathering. The Steward marches tomorrow if you do not.', t: 0}; }, 'ashfall');
+  return y + 8 + ch; }
