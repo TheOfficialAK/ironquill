@@ -90,9 +90,10 @@ export function ashfallEnd(g, W){
   return {won: false, burned};
 }
 /* words for the card and the tips */
-export const ASH_TIPS = {
+export const WARF_TIPS = {
   ashfall: {title: 'The Ashfall War', forWhat: 'The end game\'s last battle: how the great beast\'s mark is met.', what: 'Ashgrave the Old Flame comes against Highmoor with the Ashen Cult and his brood in seven waves. The realm stands in three lines before the walls: the Company, every squad at home, your sworn allies, guilds from the Party Finder, the houses\' knights and the towns\' militias.',
     how: 'Reach rank S and clear the Crypt of Ash. When his host gathers, march on Highmoor; the war begins once the Company rests there. Break his wings, claws, tail and jaw in any order, then the Ember Heart. Lost, he comes back in about two weeks, healed and a little stronger and smarter.', page: 'ashfall'},
   ashParts: {title: 'Ashgrave\'s parts', forWhat: 'What to break and why.', what: 'His two wings let him fly and burn a whole line; his foreclaws sweep posts and grab heroes; his tail smashes engines behind him; his jaw breathes fire and roars. Broken, each takes its moves for good.', how: 'Name a part on the strike card, or leave it to the Steward\'s call: the leader reads it like a kill order.', page: 'ashfall'},
+  warPost: {title: 'A post of the line', forWhat: 'Where a company stands and holds.', what: 'Each of the three lines has six posts: the two flanks, the two centres, the engines and the reserve behind. Green holds, amber is pressed or falling back, red is badly pressed, grey is empty.', how: 'Tap a post on the strip to look at it. In a lull its card offers HOLD, FALL BACK or SEND THE RESERVE.', page: 'ashfall'},
   emberHeart: {title: 'The Ember Heart', forWhat: 'The last part: never a weakened state.', what: 'With every outer part broken his chest splits on the Ember Heart: a full bar as large as all the parts together, and new moves as dangerous as all he lost.', how: 'Keep the strikers up with healers; every blow at the heart splashes fire back on the one who struck it.', page: 'ashfall'}};
 export { WAVES };
