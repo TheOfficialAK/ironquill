@@ -3025,7 +3025,7 @@ export class Hud {
     for (const [bx, dir] of [[x + 10, -1], [x + w - 10 - bw, 1]]){ nine(g, 'plate', bx, y, bw, 18, 4); g.fillStyle = GOLD;
       const cx = bx + bw/2, cy = y + 9; for (let i = 0; i < 5; i++) g.fillRect(Math.round(cx + dir*(i - 2)), cy - (4 - i), 1, 1 + 2*(4 - i));
       { const PH = Math.max(36, this.thumb(0)); this.hits.push({x: bx - 6, y: y + 9 - PH/2, w: bw + 12, h: PH, fn: () => set((page + dir + pages) % pages)}); } }      // (a thumb's tap: what is drawn over it first keeps its own, iq-m5-215)
-    if (!(this.note && this.noteOnPager === y)) T(g, `PAGE ${page + 1} OF ${pages}`, x + w/2, y + 6, CREAM, 'center');      /* (a note that has nowhere else to go shows in the pager's row in its place, the arrows still live: drawNote, iq-m5-319) */
+    if (this.note) this.pagerLabel = {text: `PAGE ${page + 1} OF ${pages}`, x: x + w/2, y}; else T(g, `PAGE ${page + 1} OF ${pages}`, x + w/2, y + 6, CREAM, 'center');      /* (with a note up, drawNote draws it once it knows whether the note takes the pager's row) */      /* (a note that has nowhere else to go shows in the pager's row in its place, the arrows still live: drawNote, iq-m5-319) */
     if (!this._measuring && !this._ghost){ this.pagerTop = this.pagerTop == null ? y : Math.min(this.pagerTop, y); this.pagerBox = {x, y, w}; }      /* (where a sheet's pager sits: a note keeps clear of it, iq-m5-319) */
   }
   /* the forge: work on gear, the gem pouch, new pieces, and who is at the anvil (smiths, a hired journeyman, a master) */
@@ -3268,7 +3268,8 @@ export class Hud {
     if (hallIn){ this.button(g, x + 26 + 2*bw, by, bw, this.hallBelow ? 'GO UP' : 'GO DOWN', null); this.hits[this.hits.length - 1].fn = () => { this.modal = {k: 'hallmap'}; this.onBelow && this.onBelow(); }; this.withTip('treasureRoom'); this.tallLast(); }      // the vault level below the treasure house, on the hall map (iq-m5-172: the hall card's VAULT plate moved here)
     this.hits.push({x, y, w, h, fn: () => {}});
   }
-  drawNote(g, W, navY){ if (!this.note){ this.noteOnPager = null; return; } this.noteOnPager = null; const lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), up = isSheet(this._modal) && this.sheetTop != null ? this.sheetTop - 16 - th : -1,
+  drawNote(g, W, navY){ const PL = this.pagerLabel; this.pagerLabel = null; this.drawNote0(g, W, navY); if (PL && this.noteOnPager !== PL.y) T(g, PL.text, PL.x, PL.y + 6, CREAM, 'center'); }      /* the pager's PAGE 1 OF 2, put off while a note is up, never under a note in its row (the UI audit's hero-note) */
+  drawNote0(g, W, navY){ if (!this.note){ this.noteOnPager = null; return; } this.noteOnPager = null; const lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), up = isSheet(this._modal) && this.sheetTop != null ? this.sheetTop - 16 - th : -1,
       ny = up >= (this.headerB || 60) ? up : navY - 8 - th - (isSheet(this._modal) && this.footOn ? SHEET_FOOT + 2 : 0);      // above the sheet where there is room (never over its last rows), else above its BACK bar
     let NY = ny; if (up < (this.headerB || 60) && isSheet(this._modal) && this.pagerTop != null && NY + th > this.pagerTop - 2 && NY < this.pagerTop + 20){      /* inside a paged sheet the note never sits on its pager (PAGE 1 OF 2 and the arrows; the UI audit's hero-note, iq-m5-319): */
       const P = this.pagerTop, E = this.pageEnd != null ? this.pageEnd : P, foot = navY - (this.footOn ? SHEET_FOOT + 2 : 0);
