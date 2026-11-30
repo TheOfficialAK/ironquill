@@ -13,12 +13,26 @@ export const MAKES = {
   cinder: {name: 'Cinder-forged', short: 'Cinder-forged', metal: ['#141214', '#28221f', '#3e322a', '#66493a'], cloth: ['#2a1a14', '#4a2c1e', '#6e4228', '#9a5c34'], trim: '#e07a3a', mark: 'rivet',
     what: 'Soot-black iron, slag-rust and thick leather, with copper rivets, ember-orange trim and a flat, hammer-struck pommel.'},
   frostspine: {name: 'Frostspine make', short: 'Frostspine make', metal: ['#3a4a58', '#6a8294', '#a2bccc', '#e0f0f8'], cloth: ['#2a4060', '#40628a', '#6a90b8', '#a8c8e4'], trim: '#c89a5a', mark: 'knot',
-    what: 'Pale steel, bronze, fur and pale blue cloth, with fur trim, knotwork bands, bone toggles and a lobed pommel.'}
+    what: 'Pale steel, bronze, fur and pale blue cloth, with fur trim, knotwork bands, bone toggles and a lobed pommel.'},
+  // the north's six (the Armoury Plan's G19, M6.11d): each region's own materials, never a southern make renamed
+  fells: {name: 'Fell-made', short: 'Fell-made', metal: ['#2c3238', '#4e5862', '#76828c', '#a8b2ba'], cloth: ['#24303e', '#3a4c62', '#587088', '#86a0b8'], trim: '#c8b894', mark: 'feather',
+    what: 'Slate-blue felt and wool, horn and dull steel, with horn toggles and a chough\'s black feather.'},
+  rimefields: {name: 'Rimefield felt', short: 'Rimefield felt', metal: ['#3a3430', '#5e5650', '#8a8078', '#beb4aa'], cloth: ['#5a1a1e', '#8e2a2c', '#c24a40', '#ecd8c0'], trim: '#e8dcc4', mark: 'bell',
+    what: 'Red and cream felt, deerhide and rime-deer antler, with bone toggles, small bells and curled toes.'},
+  deepweald: {name: 'Wealdkin', short: 'Wealdkin', metal: ['#2a2218', '#4a3c26', '#6e5a36', '#9a8450'], cloth: ['#1e2c16', '#34482a', '#566e3a', '#86a058'], trim: '#e0a03a', mark: 'leaf',
+    what: 'Living wood, bark, leaf and amber, with leaf-shaped guards, bark scales and moss at the seams.'},
+  shatter: {name: 'Shatter-struck', short: 'Shatter-struck', metal: ['#14161e', '#262a3a', '#3e4560', '#6a78a0'], cloth: ['#3a2a22', '#6a4634', '#9a6646', '#cab090'], trim: '#a2d0ff', mark: 'bead',
+    what: 'Blue-black skyiron, star-glass, red rock dust and raw canvas, with riveted plates, glass beads and skyiron flecks.'},
+  hoarfast: {name: 'Hoarfast', short: 'Hoarfast', metal: ['#4a4438', '#7a7262', '#b0a690', '#e8e0cc'], cloth: ['#2e2418', '#4a3a28', '#6a563c', '#94805e'], trim: '#f0ead8', mark: 'rune',
+    what: 'Whalebone, walrus ivory, sealskin and turf-brown wool, with cut runes and bone plates laced on.'},
+  skerry: {name: 'Skerry', short: 'Skerry', metal: ['#3a4448', '#62727a', '#94a6ac', '#d0dce0'], cloth: ['#141618', '#262a2c', '#3e4446', '#5e6668'], trim: '#e8e2d2', mark: 'rope',
+    what: 'Tarred leather, sealskin, sea-silver and walrus ivory, with rope work and an ivory pommel.'}
 };
 export const MAKE_IDS = Object.keys(MAKES);
+const SOUTH_IDS = MAKE_IDS.slice(0, 5);      /* (an older piece with no region reads a southern make, as before the north's) */
 const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
 /* a piece's make: where it was found or bought, else read from its own hash; only common to rare pieces wear one */
 export function makeOf(it){ if (!it || !['com', 'unc', 'rar'].includes(it.rar)) return null; if (it.rg && MAKES[it.rg]) return it.rg; if (it.rg) return null;
-  return MAKE_IDS[hash((it.name || '') + ':' + (it.power || 0) + ':' + (it.slot || '')) % MAKE_IDS.length]; }
+  return SOUTH_IDS[hash((it.name || '') + ':' + (it.power || 0) + ':' + (it.slot || '')) % SOUTH_IDS.length]; }
 export const MAKE_TIPS = () => Object.fromEntries(MAKE_IDS.map(id => [`make:${id}`, {title: MAKES[id].name, what: MAKES[id].what, forWhat: 'Only how the piece looks: where it was made. No number reads it.',
-  how: `A common, uncommon or rare piece found or bought in ${({vellmarch: 'the Vellmarch', heartland: 'the Heartland', gloamfen: 'the Gloamfen', cinder: 'the Cinder Reach', frostspine: 'the Frostspine'})[id]} wears its make.`, page: 'names'}]));
+  how: `A common, uncommon or rare piece found or bought in ${({vellmarch: 'the Vellmarch', heartland: 'the Heartland', gloamfen: 'the Gloamfen', cinder: 'the Cinder Reach', frostspine: 'the Frostspine', fells: 'the High Fells', rimefields: 'the Rimefields', deepweald: 'the Deepweald', shatter: 'the Shatter', hoarfast: 'the Hoarfast', skerry: 'the Skerry Coast'})[id]} wears its make.`, page: 'names'}]));
