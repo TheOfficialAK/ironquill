@@ -4,6 +4,9 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-344', date: '30 Nov', lines: [
+    'Monsters now patrol their halls; set helms are drawn as their names say; gems are never lost.',
+    'Brann can carry the Phoenix Ember, and there are three new sights to explore.']},
   {v: 'iq-m5-343', date: '29 Nov', lines: [
     'The north opens from rank C: the Shatter, the Hoarfast and the Skerry Coast, with 26 new places to visit.',
     'Northern roads and passes shut in winter, sleds, an ice road, and two towns that move with the seasons.',
