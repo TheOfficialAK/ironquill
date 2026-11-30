@@ -24,7 +24,7 @@ export async function live({grades = [2, 4, 6], limit = 20, secs = 9000} = {}){
       if (sealed && run.d.stairs){ const sx = Math.floor(run.d.stairs[0]), sy = Math.floor(run.d.stairs[1]); for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++){ const i = (sy + dy)*run.d.W + sx + dx; if (i !== sy*run.d.W + sx && i >= 0 && i < run.d.tiles.length) run.d.tiles[i] = DG.T.VOID; } }      // (the third: the first floor's stairs walled in, so there is truly no way on)
       let prev = null, warned = 0, f0 = run.floorIdx;
       while (!run.result && run.t < secs){
-        const pos = run.heroes.map(h => [h.x, h.y]), wasDown = run.descending || run.fade > 0, L0 = run.heroes.find(h => h.alive && !h.downed), st = run.d.stairs;
+        const pos = run.heroes.map(h => [h.x, h.y]), wasDown = run.descending || run.fade > 0, L0 = RN.leader(run) /* the sim's own leader, the one the stairs wait for */, st = run.d.stairs;
         const nearStairs = L0 && st && Math.hypot(L0.x - st[0] - .5, L0.y - st[1]) < 2.2;
         RN.step(run);
         const w = (run.prog && run.prog.warn) || [];

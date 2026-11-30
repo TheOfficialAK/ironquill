@@ -45,14 +45,20 @@ export async function live(o){
 }
 
 /* the canary (tools/police/canaries.mjs): the same contract with the party's going through switched off (THROUGH.roles
-   emptied) must be caught leaving a sealed room it opened on the first floor unentered; with it on, nothing */
+   emptied) must be caught leaving a sealed room it opened on the first floor unentered; with it on, nothing. Which first
+   floors leave such a room unentered moves with any change to the fight (iq-m5-344: a hero's fight at their side walked
+   them into The Ashen Court's), so a few known cases are tried in turn and the first one caught is judged */
+export const CANARY_CASES = [[7, 0, 3857], [7, 1, 3863]];      /* (The Ashen Court, Kingsgrave: each caught on one side of iq-m5-344's fight changes) */
 export async function canary(){
-  const R = await imp('src/sim/run.js'), RO = await imp('tools/realopts.mjs'), site = RO.gradeSites(7)[0], seed = 3857;
-  const mk = () => { const opts = RO.realOpts(site, seed, 1); opts.seed = seed; opts.temperament = 'Steady'; opts.party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'cleric']].map(([name, cls]) => ({name, cls, lv: site.level})); return R.newRun(opts); };
-  const keep = R.THROUGH.roles, hand = R.HAND.on; R.THROUGH.roles = []; R.HAND.on = false; let off; try { off = await watch(mk(), 2000, 1); } finally { R.THROUGH.roles = keep; R.HAND.on = hand; }      /* (a room at hand, iq-m5-336l, would walk them in too: off for the canary) */
-  const on = await watch(mk(), 2000, 1), why = [];
-  if (!off.missed.length) why.push(`with the party never going through, the sealed room it opened at ${site.name} (seed ${seed}) was not reported`);
-  if (on.missed.length) why.push(`with it on, ${on.missed.length} opening(s) were reported unentered`);
+  const R = await imp('src/sim/run.js'), RO = await imp('tools/realopts.mjs'), why = [];
+  const mk = (site, seed) => { const opts = RO.realOpts(site, seed, 1); opts.seed = seed; opts.temperament = 'Steady'; opts.party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'cleric']].map(([name, cls]) => ({name, cls, lv: site.level})); return R.newRun(opts); };
+  for (const [gr, si, seed] of CANARY_CASES){ const site = RO.gradeSites(gr)[si];
+    const keep = R.THROUGH.roles, hand = R.HAND.on; R.THROUGH.roles = []; R.HAND.on = false; let off; try { off = await watch(mk(site, seed), 2000, 1); } finally { R.THROUGH.roles = keep; R.HAND.on = hand; }      /* (a room at hand, iq-m5-336l, would walk them in too: off for the canary) */
+    if (!off.missed.length) continue;
+    const on = await watch(mk(site, seed), 2000, 1);
+    if (on.missed.length) why.push(`with it on, ${on.missed.length} opening(s) were reported unentered at ${site.name} (seed ${seed})`);
+    return why; }
+  why.push(`with the party never going through, no sealed room it opened was reported in any of the ${CANARY_CASES.length} cases (${CANARY_CASES.map(c => c[2]).join(', ')})`);
   return why; }
 
 if (import.meta.url === 'file://' + process.argv[1]){
