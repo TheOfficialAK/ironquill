@@ -34,16 +34,15 @@ function groundMap(F){
   d = {W: F.W, H: F.H, tiles, fk, ash, ford, cinder: true, kind: 'scene', props: F.props.filter(p => p.k === 'tree').map(p => ({x: p.x, y: p.y, type: 'oak'})), id: 'war' + F.seed};
   MAPS.set(F, d); return d;
 }
-/* the far camera's overview: a cell a pixel, coloured by its ground, laid flat on the iso plane at a quarter scale */
+/* the far camera's overview: a pixel a cell, its ground's colour with a little of each cell's own tone, drawn through the
+   iso plane's own affine map with smoothing, so the far field reads as country, never as a grid of cells */
 const OVER = new WeakMap();
-const OCOL = ['#5d7a3a', '#7a6646', '#4f4430', '#857f74', '#55514c', '#2f5d78', '#6b8a92', '#6f6a62', '#8a8478', '#dfe7f2', '#3e3428', '#6a5a3e', '#8f887a'];
+const OCOL = [[93, 122, 58], [122, 102, 70], [79, 68, 48], [133, 127, 116], [85, 81, 76], [47, 93, 120], [107, 138, 146], [111, 106, 98], [138, 132, 120], [223, 231, 242], [62, 52, 40], [106, 90, 62], [143, 136, 122]];
 function overview(F){
   let o = OVER.get(F); if (o) return o; if (typeof document === 'undefined') return null;
-  const s = .25, w = Math.ceil((F.W + F.H)*TW*s), h = Math.ceil((F.W + F.H)*TH*s), c = document.createElement('canvas'); c.width = w; c.height = h;
-  const q = c.getContext('2d'), ox = F.H*TW*s;
-  for (let y = 0; y < F.H; y++) for (let x = 0; x < F.W; x++){ const [u, v] = iso(x, y); const n = ((x*73856093) ^ (y*19349663)) & 7; q.fillStyle = OCOL[F.g[y*F.W + x]] || OCOL[0]; q.globalAlpha = .88 + n*.017;
-    q.beginPath(); q.moveTo(ox + u*s, v*s); q.lineTo(ox + (u + TW)*s, (v + TH)*s); q.lineTo(ox + u*s, (v + 2*TH)*s); q.lineTo(ox + (u - TW)*s, (v + TH)*s); q.fill(); }
-  o = {c, s, ox}; OVER.set(F, o); return o;
+  const c = document.createElement('canvas'); c.width = F.W; c.height = F.H; const q = c.getContext('2d'), im = q.createImageData(F.W, F.H);
+  for (let i = 0; i < F.W*F.H; i++){ const k = OCOL[F.g[i]] || OCOL[0], n = (((i*2654435761) >>> 24) & 15) - 8; im.data[i*4] = k[0] + n; im.data[i*4 + 1] = k[1] + n; im.data[i*4 + 2] = k[2] + n*.6; im.data[i*4 + 3] = 255; }
+  q.putImageData(im, 0, 0); OVER.set(F, c); return c;
 }
 /* which 3D model stands for each kind of the field's things (the works and the dressing) */
 const MODEL = {palisade: 'palisade', wagon: 'wagon', tower: 'tower', gatehouse: 'tower', brazier: 'firepit', tree: 'oak', standard: null, stakes: null, trebuchet: null, ballista: null};
@@ -62,7 +61,7 @@ export class WarView {
     const F = W.F, d = groundMap(F), [cu, cvv] = iso(cam[0], cam[1]), S = (x, y) => { const [u, v] = iso(x, y); return [(u - cu)*z + wv/2, (v - cvv)*z + wh/2]; };
     g.save(); g.fillStyle = '#1b1a16'; g.fillRect(0, 0, wv, wh);
     // the ground: the overview far out, the painted chunks nearer (an unpainted chunk shows the overview under it)
-    const O = overview(F); if (O){ g.imageSmoothingEnabled = false; const [x0, y0] = S(0, 0); g.drawImage(O.c, x0 - O.ox/O.s*z, y0, O.c.width/O.s*z, O.c.height/O.s*z); }
+    const O = overview(F); if (O){ const [x0, y0] = S(0, 0); g.save(); g.imageSmoothingEnabled = true; g.setTransform(TW*z, TH*z, -TW*z, TH*z, x0, y0 + TH*z); g.drawImage(O, 0, 0); g.restore(); g.imageSmoothingEnabled = false; }
     if (z >= WV.far && GROUND.on){ const CH = WV.CH, dl = performance.now() + WV.budget;
       for (let r0 = 0; r0 < F.H; r0 += CH) for (let c0 = 0; c0 < F.W; c0 += CH){ const [u0, v0, u1, v1] = chunkBox(c0, r0, CH), a = (u0 - cu)*z + wv/2, b = (v0 - cvv)*z + wh/2;
         if (a > wv || b > wh || a + (u1 - u0)*z < 0 || b + (v1 - v0)*z < 0) continue;

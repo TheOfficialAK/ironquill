@@ -128,7 +128,7 @@ let warWatch = null;      // the Ashfall War being watched: {W, view, cam, z, ac
 function liveWar(){ const war = guild.realm.ashfall.war, W = newWar(war.seed, war.inputs, war.mem, {}); W.replay = (war.cards || []).slice();
   while (W.tick < (war.ticks || 0) && !W.over) warStep(W); return {W, view: new WarView(), cam: [W.F.W/2, W.F.lines[0].posts[1].y], z: .6, acc: 0, live: true}; }
 function warFrame(dt){ const X = warWatch, war = X.live ? guild.realm.ashfall.war : null; X.acc += dt; let n = 0;
-  while (X.acc >= WAR.dt && n++ < 40 && !X.W.over){ warStep(X.W, {hold: !!X.live}); X.acc -= WAR.dt; } if (n >= 40) X.acc = 0;
+  while (X.acc >= WAR.dt && n++ < 40 && !X.W.over){ warStep(X.W, {hold: !!(X.live || X.hold)}); X.acc -= WAR.dt; } if (n >= 40) X.acc = 0;
   if (war){ war.ticks = X.W.tick; war.cards = (X.W.answers || []).slice(); if (X.W.over){ const r = ashfallEnd(guild, X.W); warWatch = null; hud.note = {text: r && r.won ? 'Ashgrave the Old Flame is slain. The Ashfall War is won.' : 'The Ashfall War is lost. Ashgrave will come again.', t: 0}; saveGuild(); return; } }
   const fo = X.follow === 'ash' ? (X.W.ash.state !== 'away' ? X.W.ash : null) : X.follow && X.follow.startsWith('co:') ? X.W.cos[+X.follow.slice(3)] : null;
   if (fo) X.cam = [X.cam[0] + (fo.x - X.cam[0])*.05, X.cam[1] + (fo.y - X.cam[1])*.05];
@@ -847,8 +847,9 @@ function frameBody(now){
     SEASON.month = m; SEASON.region = reg; SEASON.now = mode === 'run' || mode === 'realm' || sv && sv.d && sv.d.map === 'bivouac' ? null : viewSeason(m, reg); }
   const s = sceneScale(mode, dt), k = s / dev.us; fitWorld(s); dev.s = s;
   if (mode !== 'hall' && raidAgain){ raidAgain = null; raidRun = null; hud.raidAgain = null; }      // a replay ends when the hall is left (iq-m5-136)
-  if (!warWatch && warOn(guild) && !catchUp) warWatch = liveWar();
-  if (warWatch){ warFrame(vdt*speed); hud.tagHits = []; }      // the Ashfall War watched (AW2 to AW4, sim/war.js, view/warview.js)
+  if (!warWatch && warOn(guild) && !catchUp){ warWatch = liveWar(); hud.warShown = true; }
+  hud.war = warWatch && hud.warShown !== false ? warWatch : null;
+  if (hud.war){ warFrame(vdt*speed); hud.tagHits = []; }      // the Ashfall War watched (AW2 to AW4, sim/war.js, view/warview.js)
   else if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
     hall.seenT = performance.now(); hall.zoom = zoomC.hall; hall.vw = world.width; hall.vh = world.height; hall.sync(guild, new Set(outNames())); hall.vnow = vt*1000; hall.tick(guild, vdt); hallView.tick(vdt);      // (hall.zoom: zoomed out past WHOLE_Z the buildings stand whole, view/hallmap.js)
     const rv = raidView(vdt); hud.raidRun = rv; hud.hallBelow = rv ? rv.cam[0] >= rv.d.raid.zoneX : hall.below;
@@ -1056,10 +1057,12 @@ function press(ev){
   clearTimeout(holdT); { const d0 = drag, hx = ev.clientX * dev.dpr / dev.us, hy = ev.clientY * dev.dpr / dev.us;
     holdT = setTimeout(() => { if (drag !== d0 || d0.moved > 6 || pts.size !== 1) return; if (hud.holdAt(hx, hy)) d0.held = true; }, 450); }
   try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
-  if (pts.size === 2 && zoomable()){ const [a, b] = [...pts.values()]; pinch = {d: Math.max(8, Math.hypot(a[0] - b[0], a[1] - b[1])), z: zoomC[hud.mode], mode: hud.mode, mx: (a[0] + b[0])/2, my: (a[1] + b[1])/2}; drag.moved = 99; } }
+  if (pts.size === 2 && hud.war && !hud.modal){ const [a, b] = [...pts.values()]; pinch = {war: true, d: Math.max(8, Math.hypot(a[0] - b[0], a[1] - b[1])), z: hud.war.z, mode: 'war'}; drag.moved = 99; }      /* the war's camera: about a quarter of the usual zoom to twice it (AW4) */
+  else if (pts.size === 2 && zoomable()){ const [a, b] = [...pts.values()]; pinch = {d: Math.max(8, Math.hypot(a[0] - b[0], a[1] - b[1])), z: zoomC[hud.mode], mode: hud.mode, mx: (a[0] + b[0])/2, my: (a[1] + b[1])/2}; drag.moved = 99; } }
 function move(ev){
   if (SV.swallow) return;
   if (!pts.has(ev.pointerId)) return; pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
+  if (pinch && pinch.war && pts.size === 2){ const [a, b] = [...pts.values()], X = hud.war; if (X) X.z = Math.max(.22, Math.min(2, pinch.z*Math.hypot(a[0] - b[0], a[1] - b[1])/pinch.d)); if (drag) drag.moved = 99; return; }
   if (pinch && pts.size === 2){ const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2, md = pinch.mode, sc0 = dev.ws * zoomC[md];
     // the map follows the fingers: their centre moves it, their spread zooms about it
     if (md !== 'run' && md !== 'scene') panMode(md, (mx - pinch.mx) * dev.dpr / sc0, (my - pinch.my) * dev.dpr / sc0);
@@ -1075,6 +1078,7 @@ function move(ev){
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'town') curTown().pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'camp' && campMap) campMap.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'bivouac') bivouac.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
+  if (drag.moved > 6 && hud.war && !hud.modal){ const X = hud.war, sx = dx*dev.dpr/(dev.ws*X.z), sy = dy*dev.dpr/(dev.ws*X.z); X.follow = null; X.cam = [Math.max(0, Math.min(X.W.F.W, X.cam[0] - (sx/16 + sy/8)/2)), Math.max(-20, Math.min(X.W.F.H, X.cam[1] - (sy/8 - sx/16)/2))]; return; }      /* the war's field: look round (AW4) */
   if (drag.moved > 6 && !hud.modal && hud.mode === 'scene') panScene(dx * dev.dpr / sc, dy * dev.dpr / sc);      // a road scene: look round (12 Nov)
   if (drag.moved > 6 && !drag.onHud && !hud.modal && hud.mode === 'run' && run && run.d && !run.cam) view.lookBy(dx * dev.dpr / sc, dy * dev.dpr / sc);      // a dungeon: look round, and it glides back to the party once let go (iq-m5-338c)
   if (drag.moved > 6 && hud.follow) hud.follow = null;      // looking around lets go of the hero being followed
@@ -1231,7 +1235,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     get epic(){ return (guild.realm.epics || {}).on || null; },
     testBeyond: e => { let sc = null; try { sc = beyondScene(e); } catch (err) { return String(err); } if (!sc) return false; forcedScene = {e: {scene: {o: sc.o, time: sc.time}}, start: guild.clock, place: null, beyond: true}; sceneSeen = null; hud.sceneBack = {k: 'realm'}; hud.modal = null; hud.watchScene = true; return true; },      // (a happening beyond the dungeon watched from its note, for the tools, iq-m5-334f)
     testWar: (seed, o = {}) => { const W = newWar(seed || 7919, sampleForce(o.level || 88), o.mem || {}, o.land || {}); for (let i = 0; (i < (o.t || 0)/WAR.dt || o.ash && W.ash.state !== 'land' && i < 2e4) && !W.over; i++) warStep(W);
-      warWatch = {W, view: new WarView(), cam: o.cam || [W.F.W/2, 70], z: o.z || 1, acc: 0, follow: o.follow || null}; return true; },
+      warWatch = {W, view: new WarView(), cam: o.cam || [W.F.W/2, 70], z: o.z || 1, acc: 0, follow: o.follow || null, hold: !!o.hold}; hud.warShown = true; return true; },
     get war(){ return warWatch; }, endWar: () => { warWatch = null; },
     testScene: async (id, luck, branch, card, land, ride) => { const {SCENES} = await import('./sim/scene.js'), S = SCENES[id]; if (!S) return null;
       const names = trip() && trip().party && trip().party.length ? trip().party : Object.keys(guild.heroes).slice(0, 4);

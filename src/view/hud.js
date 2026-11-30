@@ -59,7 +59,8 @@ import { buildGroups, buildHead } from './buildlists.js';      // BUILD made cle
 import { beyondSheet, feedWatchRow } from './beyondsheet.js';
 import { nextStopTab } from './nextstop.js';      // NEXT STOP in the list sheets' shared pattern (iq-m5-334n)
 import { huntsSheet, huntsChip } from './huntsheet.js';      // the HUNTS board and the fights to watch again (iq-m5-330)      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
-import { beastAskCard, beastAskGeom } from './beastcard.js';      // the great beasts' cards: the hunt, a giant beyond the lair (iq-m5-277)
+import { beastAskCard, beastAskGeom } from './beastcard.js';
+import { warHud } from './warhud.js';      // the Ashfall War's screen (AW4)      // the great beasts' cards: the hunt, a giant beyond the lair (iq-m5-277)
 import { alliesSheet, waitroomSheet, togetherCard, togetherGeom } from './togethersheet.js';
 import { tourneySheet } from './tourneysheet.js';
 import { boutById, boutLive } from '../sim/tourney.js';      // a bout of the Guild Tourney opened from its feed line (iq-m5-349)      // THE GUILD TOURNEY (iq-m5-344)      // guilds together: ALLIES, THE WAITING ROOM, a pact offered and an ally's call (iq-m5-291)
@@ -600,6 +601,7 @@ export class Hud {
     if (this.choosing && this.modal && this.modal.k !== 'realm') this.choosing = null;      // (PICK ON THE MAP ends when anything else opens, iq-m5-334n)
     this._run = run;      // (the contract whose result card may wait: view/waits.js 'haul')
     CO.place = this.guild ? companyPlace(this.guild) : null;      // (a town or forward camp the Company stays in lights COMPANY, view/sheets.js)
+    if (this.war){ warHud(this, g, W, H, top, cloud, this.war); return; }      // the Ashfall War watched (AW4, view/warhud.js)
     if (this.mode === 'scene' && this.sceneRun){ this.sceneHud(g, this.sceneRun, W, H, top); this.sceneFadeOver(g, W, H, this.sceneRun); return; }
     // a sheet over a map (the town, the realm, the hall, the forward camp): the map stays behind it, the strip on top
     const sheetOver = (place) => { const navY = H - 40 - (this.bottom || 0); this.drawNav(g, W, H, navY); this.drawModal(g, run, W, H, top + 4 + (this.stripH || STRIP_H), navY); this.hits.push(...this.navHits);
@@ -762,6 +764,7 @@ export class Hud {
   /* a tab tapped: COMPANY the Company where it is; HEROES the heroes sheet and GUILD the Guild screen over the scene behind
      (closing them goes back to it); MAP the realm to browse; HALL the Guild Quarter */
   tabTo(n){
+    this.warShown = n === 'company';      /* the Ashfall War shows under COMPANY; elsewhere it waits (AW4) */
     if (n === 'company') return this.companyView();
     if (n === 'map') return this.open({k: 'realm'});
     if (n === 'hall'){ const was = this.mode === 'hall'; this.open({k: 'hallmap'}); if (was && this.onHallHome) this.onHallHome(); return; }      // (from the vault level or any view of the Quarter, back to the hall's usual view, as UP TO THE HALL does: the user, 11 Nov)

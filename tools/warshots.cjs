@@ -2,7 +2,7 @@
 //   node tools/warshots.cjs <outdir> [port] [names]      names: far,front,ash,unbound (default all)
 //   PERF=1 SLOW=4 node tools/warshots.cjs <outdir> [port]  frame times with the CPU slowed (the iPhone 16 Pro's shape)
 const { chromium } = require('playwright');
-const OUT = process.argv[2] || '/tmp/warshots', PORT = process.argv[3] || process.env.PORT || '8795', WHAT = new Set((process.argv[4] || 'far,front,ash,unbound').split(','));
+const OUT = process.argv[2] || '/tmp/warshots', PORT = process.argv[3] || process.env.PORT || '8795', WHAT = new Set((process.argv[4] || 'far,front,ash,unbound,council,strike,lull').split(','));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});
@@ -24,6 +24,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     if (WHAT.has('front')) await shot('front', {t: 160, cam: [82, 62], z: 1, follow: 'co:9'});
     if (WHAT.has('ash')) await shot('ash', {ash: 1, z: 1, follow: 'ash'});
     if (WHAT.has('unbound')){ await p.evaluate(() => { const q = window.__iq; q.testWar(7919, {ash: 1, z: 1, follow: 'ash'}); const W = q.war.W; for (const P of Object.values(W.ash.parts)){ P.hp = 1; } }); await wait(8000); await grab('unbound'); console.log('unbound', await p.evaluate(() => window.__iq.war.W.ash.state)); }
+    const full = async (name, fn) => { await p.evaluate(fn); await wait(3000); await p.screenshot({path: `${OUT}/war_${name}.png`}); console.log(name); };
+    if (WHAT.has('council')) await full('council', () => window.__iq.testWar(7919, {hold: true, z: .3, cam: [120, 80]}));
+    if (WHAT.has('strike')) await full('strike', async () => { const q = window.__iq; q.testWar(7919, {ash: 1, hold: true, z: .8, follow: 'ash'}); const T = await import('/src/sim/wartac.js'); T.stewardCard(q.war.W, 'strike'); });
+    if (WHAT.has('lull')) await full('lull', async () => { const q = window.__iq; q.testWar(7919, {t: 400, hold: true, z: .5, cam: [120, 70]}); const W = q.war.W, T = await import('/src/sim/wartac.js'); for (const C of W.cos.slice(9, 12)) C.pool *= .2; T.stewardCard(W, 'lull'); });
   }
   await b.close();
 })();
