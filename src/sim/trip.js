@@ -23,7 +23,7 @@ import { isRift, riftHeat, stewardRift } from './rifts.js';      // Hollow Rifts
 import { graidOpts } from './guildraid.js';      // guild raids of three parties (M6.5)
 import { adaptWord } from './adapt.js';      // enemies that adapt (M6.5)
 import { famsOf } from './settings.js';
-import { tideWait, hoursToLow, isAurora, auroraUp, isWound, WOUND, AURORA } from './northspecial.js';      // the north's specials (M6.11b)
+import { tideWait, hoursToLow, isAurora, auroraUp, isWound, WOUND, AURORA, lightsShow } from './northspecial.js';      // the north's specials (M6.11b)
 import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, pickContract, pickSalt, travelHours, tripPath, dayNo, weatherAt, chart, blocked, floorsOf, ROADS, NODES, pathLen } from './realm.js';
 import { chooseParty, ensureClasses, injured, guildLevel } from './hall.js';
 import { stewardEquip, startOf, addToStash } from './guild.js';
@@ -116,7 +116,7 @@ export function contractOpts(g, site, entK, noHeat){
     graid: GRO ? GRO.graid : null, heartK: GRO ? GRO.bossK : null,
     survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: GRO || AL ? null : T && T.site === site.id && !quest ? planMeet(g, site, seed, NF, Math.max(1, siteLevel(g, site) + E.off)) : null,
     allies: AL || null, crowd: AL ? crowdOf(headsOf(n0, AL)) : 0,      /* the parties beside the Company, real heroes of the run, and the floors laid for the head count (sim/parties.js, iq-m5-330b) */
-    where: placeWhere(site), pzAvoid: recentPuzzles(g).slice(-PZ.span),
+    where: placeWhere(site), lightsUp: site.unique === 'lightwell' ? lightsShow(g) || undefined : undefined, pzAvoid: recentPuzzles(g).slice(-PZ.span),
     heat: HT, ladder: applyHeat(planLadder({grade: site.grade, floors: NF, seed, site: site.id, recent: ladderRecent(g), deep: !!site.deep}), HT, NF, seed),
     story: storyTagAt(g, site.id),      /* (the talk's only: a story step in between at this site, sim/talkrun.js, iq-m5-328) */
     tenants: ten || null,      // (the talk's only: new tenants on its floors, sim/talkrun.js, iq-m5-202)

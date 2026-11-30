@@ -57,7 +57,8 @@ import { WD, watchTick } from './watchdog.js';      // the stillness watchdog: o
 import { progressTick, studyStep, endOut } from './progress.js';
 import { fits as wordsFit } from './wordfit.js';      // words that fit the speaker: one gate for every bubble (iq-m5-232)      // the progress watchdog: something new every quarter hour, or the way forced (iq-m5-232)
 import { NORTH_TRAITS, northTrait, northHurt } from './northfoes.js';
-import { tidePace, auroraDawn } from './northspecial.js';      // the north's specials (M6.11b)      // the north's seven families' tricks (M6.8)
+import { tidePace, auroraDawn } from './northspecial.js';
+import { uniqueInit, uniquePace, uniqueHurt, uniqueHear, uniqueSpawn, uniqueTick } from './northunique.js';      // the north's specials (M6.11b)      // the north's seven families' tricks (M6.8)
 import { EPIC_TRAITS, EF, epicTrait, epicHurt, epicAfter, greatStep, WAKE_WORDS } from './epicfoes.js';      // the epic quests' foes and great beasts (E4)      // camping inside a long dungeon (iq-m5-130)      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
 import { dropPiece } from './sets.js';
 import { mwSwap, namedPiece } from './renownplay.js';      /* named epics and masterworks (iq-m5-353) */
@@ -331,7 +332,7 @@ export function newRun(opts){
   // the monster builder's roster for this contract (none in test runs, which keep the M1 skeletons exactly)
   run.roster = opts.monsters || null;
   // the visit's weather (contractOpts; none for test runs and raids): fog shortens sight, rain damps fire, ash feeds it, snow slows, wind spoils arrows
-  run.weather = opts.weather && opts.weather.k !== 'clear' && !opts.raid ? opts.weather : null; run.wx = wxMods(run.weather); if (mods && mods.tonic && run.wx.sight < 1){ run.wx = Object.assign({}, run.wx, {sight: 1, range: 1}); run.tonic = true; }      /* a fen tonic from Fenwick's herb-wife clears the fog from their eyes (sim/puhooks.js, iq-m5-189) */ run.mr = rng(hashSeed(seed, 'monsters')); run.mendDays = (opts.guild && opts.guild.mendDays) || 1;
+  run.weather = opts.weather && opts.weather.k !== 'clear' && !opts.raid ? opts.weather : null; run.wx = wxMods(run.weather); if (mods && mods.tonic && run.wx.sight < 1){ run.wx = Object.assign({}, run.wx, {sight: 1, range: 1}); run.tonic = true; }      /* a fen tonic from Fenwick's herb-wife clears the fog from their eyes (sim/puhooks.js, iq-m5-189) */ run.mr = rng(hashSeed(seed, 'monsters')); uniqueInit(run, !!opts.lightsUp);      /* the north's one-of-a-kind dungeons (sim/northunique.js, M6.11c) */ run.mendDays = (opts.guild && opts.guild.mendDays) || 1;
   run.gemR = rng(hashSeed(seed, 'gems')); run.gems = [];                                  // gems from Grade III (a stream of their own)
   run.famB = (opts.guild && opts.guild.bestiary) || {}; run.mon = {seen: new Set(), slain: [], champion: null};
   if (run.roster && run.roster.champ) run.champFloor = run.mr.int(0, Math.max(0, run.floors - 1));
@@ -701,6 +702,7 @@ function spawnMonster(run, slot, x, y, room, scale, base){
   if (!base && rank === 'normal' && (st.trait === 'wake' || st.trait === 'lurk' || (st.trait === 'rime' && m.role !== 'archer' && m.role !== 'caster')) && mr() < FT[st.trait]){ f.dormant = true; if (st.trait === 'lurk') f.lurkBite = true; else if (st.trait === 'wake') niche(run, f); }      // (the Rimeborn hidden in the snow, E4)
   if (EPIC_TRAITS.has(st.trait)){ if (run.where && run.where.north) run.efoes = true; else run.epic = true; }      // asleep in a wall-niche, or still under the water
   if (f.affixes.includes('shielded')){ f.shieldMax = Math.round(f.maxHp*.3); f.shield = f.shieldMax; }
+  uniqueSpawn(run, f);      // Moonhollow at the full moon (sim/northunique.js, M6.11c)
   if (!base) run.mon.seen.add(monKey(m));
   if (rank === 'champion'){ run.mon.champion = {named: m.named || null, name: f.name, spec: m, slain: false, downed: [], id: f.id};
     logLine(run, m.named ? (m.deaths ? `${f.name} has come back. The guild killed it once; it remembers.` : `${f.name} is here. It remembers the guild.`) : `A champion stalks this floor: ${f.name}.`, 'warn'); }
@@ -1456,7 +1458,8 @@ function moveToward(run, e, tx, ty, speed, opts){
   if (e.chill > 0 && e.team === 0) speed *= .7;                 // frost slows
   if (e.hookT > run.t && e.team === 1) speed *= BT.hookK;         // hooked by a bearded axe (iq-m5-158)
   speed *= wxFit(run, e, 'move');                                // frost underfoot (a fur lining blunts it)
-  if (run.where && run.where.special === 'tide') speed *= tidePace(run, e);      // the Tide Halls' sea in the low rooms (sim/northspecial.js, M6.11b)
+  if (run.where && run.where.special === 'tide') speed *= tidePace(run, e);
+  if (run.where && run.where.unique === 'tilt') speed *= uniquePace(run, e, ty);      // the Icebound Merrow's tilted decks (sim/northunique.js, M6.11c)      // the Tide Halls' sea in the low rooms (sim/northspecial.js, M6.11b)
   if (run.wx && run.wx.wade < 1){ const F = floodedRooms(run); if (F && F.has(run.d.roomOf[Math.floor(e.y)*run.d.W + Math.floor(e.x)])) speed *= wxFit(run, e, 'wade'); }      // wading through a flooded room
   const need = !(opts && opts.steer && Math.hypot(tx - e.x, ty - e.y) < 4.5 && clearLine(run, e.x, e.y, tx, ty)) && (!e.path || e.pathT <= 0) || (e.pathGoal && Math.hypot(e.pathGoal[0] - tx, e.pathGoal[1] - ty) > 1.2);
   if (need){
@@ -1808,6 +1811,7 @@ function hurt(run, src, tgt, amount, kind){
   if (hero && run.bt && tgt.team === 1 && (hero.dimT > run.t || run.foes.some(f => f.haze)) && goesWide(run, hero, kind)){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, image: true, team: tgt.team, kind}); return; }      // the phoenix's Heat Haze, its Ash Wings' dimmed sight (iq-m5-337e)
   if (run.epic || run.efoes){ const ek = epicHurt(run, src, tgt, kind, epicApi(run)); if (!ek){ run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: 0, immune: true, team: tgt.team, kind}); return; } amount *= ek; }      // the epics' foes: light, blessings, rime; a great beast under the rock (E4)
   if (NORTH_TRAITS.has((tgt.k || {}).trait) || NORTH_TRAITS.has(((src || {}).k || {}).trait)) amount *= northHurt(run, src, tgt, kind);      // glass, plates, the tide, the Gaunt's cold (sim/northfoes.js, M6.8)
+  if (run.where && run.where.unique) amount *= uniqueHurt(run, src, tgt);      // the Cathedral's choir, Moonhollow's dark moon (M6.11c)
   if (run.lad) amount *= hitK(run, src, tgt);      // a shrine's blessing or chill, false-hallowed light (iq-m5-077)
   // rare skills: Mirror Images take the blow, the Last Rampart shares it, Moonshadow's shot from the dark
   if (tgt.team === 0 && k.dodge && kind === 'mech') amount *= 1 - k.dodge*1.5;      // she rolls half out of a great blow
@@ -2633,7 +2637,7 @@ function foeAct(run, f){
     // a party saw a room of cultists standing about and walked past them, the foes' notice shorter than the party's light)
     const seeR = sightReach(run, f);
     if (f.seenAt == null){ const sr = partySees(seeR, run.scoutIn); for (const h of heroes){ const dd = dist(f, h); if (dd < sr && !(dd < seeR) && los(run.d, f.x, f.y, h.x, h.y)){ f.seenAt = run.t; f.seenBy = h.id; break; } } }      // the party sees a little further than it is seen (iq-m5-327)
-    for (const h of heroes){ const dd = dist(f, h); if ((dd < seeR && los(run.d, f.x, f.y, h.x, h.y)) || (dd < NOTICE.hear && nearWalk(run.d, f.x, f.y, h.x, h.y, run.gateOpen, NOTICE.walk))){
+    for (const h of heroes){ const dd = dist(f, h); if ((dd < seeR && los(run.d, f.x, f.y, h.x, h.y)) || (dd < NOTICE.hear*uniqueHear(run) && nearWalk(run.d, f.x, f.y, h.x, h.y, run.gateOpen, NOTICE.walk*uniqueHear(run)))){
       const caught = f.seenAt != null && run.t - f.seenAt >= OPEN.first;
       f.aware = true; f.back = false; openBeat(run, f, caught); for (const o of run.foes){ const pa = patrolAlerts(f, o); if (o.alive && !o.aware && o !== f && (pa != null ? pa : o.room === f.room && f.room >= 0)){ o.aware = true; o.back = false; openBeat(run, o, caught); } } break; } }
     if (!f.aware){ if (f.vsO != null && run.meet) meetFoe(run, f, mApi(run)); else if (f.back) backToPost(run, f, k); else if (f.patrol) patrolStep(run, f, k, (x, y, sp) => moveToward(run, f, x, y, sp, {near: .3}), DT); return; }      // (a foe another party is fighting turns on them, sim/others.js)
@@ -3333,8 +3337,15 @@ function speak(run){
 }
 
 /* ------------------------------------------------------------------ the tick */
-export function step(run){ if (auroraDawn(run)){ run.state = 'lost'; run.endT = 3; logLine(run, 'Dawn reaches the vault: the light goes out of the walls, and the party is standing in the snow with what it carries.', 'warn'); }      // the Aurora Vault's dawn (sim/northspecial.js, M6.11b)
+export function step(run){ if (run.where && run.where.unique) uniqueTick(run, uqApi(run));      // the north's one-of-a-kind dungeons (sim/northunique.js, M6.11c)
+  if (auroraDawn(run)){ run.state = 'lost'; run.endT = 3; logLine(run, 'Dawn reaches the vault: the light goes out of the walls, and the party is standing in the snow with what it carries.', 'warn'); }      // the Aurora Vault's dawn (sim/northspecial.js, M6.11b)
   stepCore(run); rallyTick(run, DT); progressTick(run, gApi(run)); if (WD.on) watchTick(run); }
+/* what the north's uniques may do (sim/northunique.js) */
+const UQA = new WeakMap();
+function uqApi(run){ let A = UQA.get(run); if (A) return A;
+  A = {DT, dist, hurt, log: logLine, heroes: () => run.heroes, foes: () => run.foes, leaderOf: () => leader(run),
+    spawnAt: rm => { const x = rm.cx + .5, y = rm.cy + .5; if (!passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) || !run.roster) return null; const f = spawnMonster(run, 'front', x, y, rm.id, 1 + .28*run.dep); if (f) f.aware = false; return f; }};
+  UQA.set(run, A); return A; }
 /* what the progress watchdog may do (sim/progress.js) */
 const GA = new WeakMap();
 function gApi(run){ let A = GA.get(run); if (A) return A;

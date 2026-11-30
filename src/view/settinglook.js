@@ -7,6 +7,7 @@
      clock and the sky's own weather on it;
    - underground: its stone's tone over the floor, and its own air (the ambient light the party's torch works against). */
 import { SETTINGS } from '../sim/settings.js';
+import { uniqueSet } from '../sim/northunique.js';
 import { META } from '../gfx/draw.js';
 import { setGroundLook } from './ground.js';
 
@@ -40,8 +41,8 @@ export function floorLook(run, d){
   if (run.where.rift){ const K = CRYPT_KIND.rift; L = {set: 'crypt', kind: 'rift', open: false, bg: null, tall: K.tall, low: K.low, rock: null, air: K.air, frost: false, rift: true}; setGroundLook(d, {tint: K.floor}); LOOK.set(d, L); return L; }      // a Hollow Rift (M6.5): the fey halls' pale stone gone violet, a bruise-coloured air
   if (run.where.set === 'crypt'){ const K = CRYPT_KIND[run.where.kind === 'crypt' && run.where.terrain === 'marsh' ? 'fencrypt' : run.where.kind]; if (!K){ LOOK.set(d, null); return null; }
     L = {set: 'crypt', kind: run.where.kind, open: false, bg: null, tall: K.tall || null, low: K.low || null, rock: K.rock || null, air: K.air || null, frost: false}; if (K.floor) setGroundLook(d, {tint: K.floor}); LOOK.set(d, L); return L; }
-  const key = S.walls, has = META['dw_' + key + '_0'];
-  L = {set: run.where.set, open: !!S.open, bg: S.bg || null, tall: has ? 'dw_' + key + '_' : null, low: META['dws_' + key + '_0'] ? 'dws_' + key + '_' : null, air: AIR[run.where.set] || null, frost: !!S.frost, channel: run.where.set === 'sewer'};      // (channel: a sewer's water runs down its passages, iq-m5-116)
+  const US = uniqueSet(run), S2 = US ? SETTINGS[US] : S, key = S2.walls, has = META['dw_' + key + '_0'];      /* (the Deepbreak's lower floors the Mattock Kings' own, sim/northunique.js, M6.11c) */
+  L = {set: US || run.where.set, open: !!S.open, bg: S.bg || null, tall: has ? 'dw_' + key + '_' : null, low: META['dws_' + key + '_0'] ? 'dws_' + key + '_' : null, air: AIR[US || run.where.set] || null, frost: !!S.frost, channel: run.where.set === 'sewer'};      // (channel: a sewer's water runs down its passages, iq-m5-116)
   // under the open sky: the walls broken low, but for a standing stretch here and there (a tenth, in runs of two or three)
   if (SNOWY[run.where.set] && d.tiles) L.snow = snowOf(d, SNOWY[run.where.set]);
   if (L.open){ const cut = new Uint8Array(d.W*d.H); for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++) cut[r*d.W + c] = hash(c >> 1, r >> 1) < .14 && hash(c, r) < .8 ? 0 : 1; L.cut = cut;

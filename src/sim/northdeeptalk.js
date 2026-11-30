@@ -63,9 +63,24 @@ NORTH_RUN.push(
     ex: L(['down|awed|Look down. It just keeps going.', 'So do we.'], ['down|They say nobody\'s seen the bottom and come back to tell it.', 'Then we\'ll be the first.'],
       ['others|Lamps below us. Another guild\'s on the way down.', 'Let them break the trail. We\'ll pass them.'], ['others|wry|Busy for the end of the world down here.', 'Everybody wants a look at the star.'],
       ['deep|tense|The glass here is warm. And it\'s humming.', 'We\'re close to whatever fell.'], ['deep|weary|I\'ve lost count of the floors.', 'Good. Counting doesn\'t help.'])});
+/* the one-of-a-kind dungeons (M6.11c, sim/northunique.js), each by its own rule */
+NORTH_RUN.push({id: 'north_unique', feat: ['m6-8'], a: 'any', b: 'other',
+  live: run => run.where && run.where.unique && !run.inFight ? {k: run.where.unique} : null,
+  ex: L(['glacier|tense|Did you hear the ice? It groaned like a beast.', 'Then don\'t stand under the big slabs.'], ['glacier|wry|This passage wasn\'t here when the trappers drew their map.', 'The glacier redraws it every winter.'],
+    ['tilt|weary|Every step up this deck feels like a hill.', 'And every step down like a slide. Hold the rail.'], ['tilt|awed|She went down with her sails set. Look at them, frozen.', 'Her crew too. Still at their posts.'],
+    ['heart|tense|There it is again. Under the floor. A heartbeat.', 'Keep your feet when it comes.'], ['heart|awed|We\'re walking about inside a giant.', 'Try not to think about which part.'],
+    ['deepbreak|tense|These walls aren\'t the miners\' work. Look at the cut.', 'Older. Much older. We\'ve broken into something.'], ['deepbreak|The lamps down here never were lit by anyone living.', 'Then keep ours burning.'],
+    ['wind|tense|The wind nearly had me off that edge.', 'Keep close, and keep low.'], ['wind|awed|We\'re above the clouds. The whole north below us.', 'Lovely. Don\'t look down.'],
+    ['lightwell|awed|The ceiling\'s alight. The lights are right above us.', 'Then we see by the sky tonight.'], ['lightwell|tense|Black as pitch. The lights must be down.', 'Torches, and stay together.'],
+    ['steam|I can\'t see my own hand in this steam.', 'Then talk, so I know where you are.'], ['steam|merry|Warm water. I could stay here all night.', 'Five minutes. Then we move.'],
+    ['choir|tense|Singing. Under the ice. Do you hear it?', 'Find the singers. Silence them first.'], ['choir|gloomy|They laid the sea\'s dead here, and the dead kept singing.', 'Not for long.'],
+    ['rising|tense|The bones are moving again. The tide must have turned.', 'Then we move faster than the tide.'], ['rising|wry|Ribs for walls and a skull for a door. Homely.', 'For a Finfolk.'],
+    ['echo|tense|Shh. Every word carries for a mile in here.', 'Then they already know we\'re coming.'], ['echo|wry|Somewhere ahead, something just heard you sneeze.', 'Something heard you talking about it.'],
+    ['thaw|gloomy|Two armies, frozen where they fell.', 'And our torches are waking them.'], ['thaw|tense|Keep the light low. The ice weeps where it touches.', 'And what\'s in the ice gets up.'],
+    ['moon|tense|Look at the moon. It\'s full.', 'Then they\'ll be wolves already. All of them.'], ['moon|The Moonborn hold their courts here. It\'s their temple.', 'And we\'re walking in without asking.'])});
 NORTH_DEEP_TOPICS.push({id: 'north_lights', feat: ['m6-8'], where: 'hall,town,camp', w: .6, live: g => auroraUp(g) ? {} : null,
   say: L('awed|The lights are up tonight. They say the vault in the Hoarfast opens.', 'The sky\'s gone green over the north.', 'wry|A night for the Aurora Vault, if you like your treasure cold.'),
   ex: L(['Is that the lights?', 'It is. Somewhere in the Hoarfast a door\'s just opened.'], ['Will it last till morning?', 'Till dawn, and not a breath after.']),
   folk: L('The lights are up. Bar your door, my gran said, and don\'t go looking.')});
 export const NORTH_DEEP_SAMPLES = {north_deeps: [{k: 'heard'}, {k: 'been'}], north_lights: [{}]};
-export const NORTH_DEEP_FEATURE = {what: 'the north\'s dungeons: the deeps spoken of, each setting inside, the north\'s seven families met, a master too big for the doors', topics: ['north_deeps', 'north_lights'], run: ['north_deep', 'north_kin', 'north_great', 'north_tide', 'north_vault', 'north_wound']};
+export const NORTH_DEEP_FEATURE = {what: 'the north\'s dungeons: the deeps spoken of, each setting inside, the north\'s seven families met, a master too big for the doors', topics: ['north_deeps', 'north_lights'], run: ['north_deep', 'north_kin', 'north_great', 'north_tide', 'north_vault', 'north_wound', 'north_unique']};

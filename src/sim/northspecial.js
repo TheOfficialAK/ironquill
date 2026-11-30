@@ -65,3 +65,6 @@ export function woundSettle(g, run, api){ const s = api.siteById(run.site); if (
   if (f > W.deepest) W.deepest = f;
   if (run.result.won && W.bottom == null){ W.bottom = api.dayNo(g); api.fameWound(g); }
   return W; }
+/* the northern lights over the far north tonight (any season, about one night in two; the Lightwell Cave reads them,
+   sim/northunique.js): never by day */
+export function lightsShow(g, clock){ const c = clock != null ? clock : g.clock, N = nightOf(c); return N.night && (hashSeed('northlights', (g.realm && g.realm.seed) >>> 0, N.n) % 1000)/1000 < .5; }
