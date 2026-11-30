@@ -13,7 +13,10 @@
    ropes, firewood, an anvil, a grindstone and long tables. Cosmetic only. */
 import { hashSeed } from '../sim/rng.js';
 import { northProps } from './northprops.js';
-import { longProps } from './longprops.js';      /* (furniture that spans cells, U9 in R1) */      /* (the north's own props, M6.7) */
+import { longProps } from './longprops.js';
+import { gateProps } from './gateart.js';
+import { trapProps } from './trapart.js';
+import { dunProps } from './dunlong.js';      /* (the dungeons' pieces made whole, R1-B and R1-E) */      /* (traps as mechanisms, R1-C) */      /* (a barrier as one gate across its passage, R1-D) */      /* (furniture that spans cells, U9 in R1) */      /* (the north's own props, M6.7) */
 import { footOf, modelOf, rotOf, lookOf } from '../world/catalogue.js';
 import { PixelLru } from '../gfx/lru.js';
 import { stripKey } from './steady.js';      // a strip's depth, shared with the depth check (iq-m5-341)
@@ -3718,5 +3721,8 @@ function cindered(S, cloth){ const T = cloth ? CINDER_CLOTH : CINDER_MAT; return
 export const cartReady = (v, dir, frame) => GO.has(v + ':' + dir + ':' + frame);
 
 /* the north's own props (M6.7, iq-m5-352): view/northprops.js */
+export const DUN_BUILD = dunProps(MODELS, {box, cyl, cone, ell, rod, sph, hh});
+export const TRAP_BUILD = trapProps(MODELS, {box, cyl, cone, ell, rod, sph});
+export const GATE_BUILD = gateProps(MODELS, {box, cyl, cone, ell, rod, sph, MAT, R5});
 export const LONG_BUILD = longProps(MODELS, {box, cyl, cone, ell, rod, sph, hh, MAT, R5});
 export const NORTH_BUILD = northProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph, gable, obox, R5, hh, K});      /* (and the herders' felt and hide dwellings, view/buildart.js paintRound) */
