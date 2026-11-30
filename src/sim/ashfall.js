@@ -17,7 +17,6 @@ import { HOUSES, fixHouses, repTier } from './houses.js';
 import { PLACES } from './world.js';
 import { standingAt } from './places.js';
 import { allies } from './together.js';
-import { FOUNDERS } from './people.js';
 import { scorch } from '../world/rules.js';
 import { beastShare, rankPrize } from './beasts.js';
 import { warMemory, WAVES } from './war.js';
@@ -30,7 +29,8 @@ export function fixAsh(g){ const R = g && g.realm; if (!R) return null; const A 
 /* the war's door: rank S, the Crypt of Ash cleared, Ashgrave not yet slain, back from his last withdrawal */
 /* the war's opening rule (the user's choice A, 30 Nov): rank S, the Crypt of Ash cleared, and all four founders at level 100
    (seats 5 and 6 never count) */
-export const founderGap = g => FOUNDERS.map(f => f.name).filter(n => g.heroes && g.heroes[n] && (g.heroes[n].lv || 0) < 100);
+const FOUNDER_NAMES = ['Brann', 'Wren', 'Odrin', 'Brynja'];      /* (named here, not imported from people.js: that import loops back into the curios before the north's places are laid) */
+export const founderGap = g => FOUNDER_NAMES.filter(n => g.heroes && g.heroes[n] && (g.heroes[n].lv || 0) < 100);
 const said = ns => ns.length > 1 ? ns.slice(0, -1).join(', ') + ' and ' + ns[ns.length - 1] : ns[0];
 export function ashWhy(g){      // what still holds the war back, in plain words ('' when nothing does)
   const R = g.realm || {}, why = [];
