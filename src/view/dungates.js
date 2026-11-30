@@ -12,6 +12,7 @@ import { EPIC_LOOKS } from './puzzleart.js';
 import { trapKind, trapFrame } from './trapart.js';
 import { GATE_STYLES } from './gateart.js';
 export const GATE_OPEN = {secs: 1.2, debris: 6};
+const GATE_IDS = {2: 'gate2', 3: 'gate3', 4: 'gate4', 5: 'gate5', 6: 'gate6'}, TRAP_IDS = {spikes: 'trapspikes', blade: 'trapblade', darts: 'trapdarts'};
 const LINE = new WeakMap(), OPENED = new WeakMap();
 /* a puzzle's gate line, worked out once from its barrier cells while they stand shut: {x0, y0, n, along} or null */
 export function lineOf(d, p){ if (LINE.has(p)) return LINE.get(p); let L = null;
@@ -37,10 +38,10 @@ export function gateBuildings(run, now, fx){ const d = run && run.d, out = [], t
           fx.push({k: 'dust', x: (L.along === 'x' ? L.x0 + end : L.x0) + .5, y: (L.along === 'x' ? L.y0 : L.y0 + end) + .5, t: -k*.15, life: 1.1, parts}); } }      // debris thrown at its jambs
       frame = Math.min(GATE_FRAMES, Math.floor((now - OPENED.get(p))/GATE_OPEN.secs*GATE_FRAMES)); }
     const rot = L.along === 'x' ? 0 : 1, v = faced(gateLook(p.look, GATE_STYLES[look0(style)]), rot);
-    out.push({x: L.x0, y: L.y0, B: art('gate' + L.n, v, null, null, frame*8 + lit), a: 1, birds: 0}); }
+    const id = GATE_IDS[L.n]; out.push({x: L.x0, y: L.y0, B: art(id, v, null, null, frame*8 + lit), a: 1, birds: 0}); }
   return {out, took}; }
 /* the seen traps, each its mechanism, armed or going off */
 export function trapBuildings(run){ const d = run && run.d, out = []; if (!d || !d.traps) return out;
   const st = Math.max(0, GATE_STYLES.indexOf(gateStyle(run.where)));
-  for (const tr of d.traps) if (tr.seen) out.push({x: Math.floor(tr.x), y: Math.floor(tr.y), B: art('trap' + trapKind(tr), faced(st, 0), null, null, trapFrame(tr)), a: 1, birds: 0});
+  for (const tr of d.traps) if (tr.seen) out.push({x: Math.floor(tr.x), y: Math.floor(tr.y), B: art(TRAP_IDS[trapKind(tr)], faced(st, 0), null, null, trapFrame(tr)), a: 1, birds: 0});
   return out; }
