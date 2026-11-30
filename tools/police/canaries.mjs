@@ -36,6 +36,7 @@ import * as RL306 from './rivallayout306.mjs';      /* BC7 */
 import * as MS307 from './masses307.mjs';      // the Quarter's lights (iq-m5-306)
 import * as TH307 from './talkhook.mjs';
 import * as FT327 from './fight327.mjs';
+import * as WAR from './war.mjs';
 import * as PT353 from './patrol353.mjs';
 import * as BB368 from './bigbodies368.mjs';
 import * as ND368 from './northdeeps368.mjs';
@@ -189,6 +190,7 @@ export const CANARIES = [
   {name: 'the north\'s dungeons', guards: 'data:the north\'s dungeons held whole (M6.8)', fn: async () => ND368.canary()},
   {name: 'the north\'s big bodies', guards: 'live:the north\'s big bodies: a footprint, never in a wall, reached (M6.8)', fn: async () => BB368.CANARY.every(r => BB368.judge(r).length) && !BB368.judge({big: 1, inWall: 0, hit: 1, ended: true}).length ? [] : fail('the north\'s big bodies', 'a record with no big body, one in a wall, one never reached or a contract never ended was not caught (or a clean one was).', 'tools/police/bigbodies368.mjs')},
   {name: 'monsters on patrol', guards: 'live:monsters on patrol: set, met, never a master, nobody still (iq-m5-353)', fn: async () => PT353.canary() ? [] : fail('monsters on patrol', 'a record with no patrol, none met, a master on its rounds, two plays apart or a foe still with no reason was not caught (or a clean one was).', 'tools/police/patrol353.mjs')},
+  {name: 'the Ashfall War', guards: 'sim:the Ashfall War played to its end (AW2, AW3)', fn: async () => await WAR.canary() ? [] : fail('the Ashfall War', 'a war with the Ember Heart weaker than the parts, a hero fallen and not carried back or no end was not caught (or a sound one was).', 'tools/police/war.mjs')},
   {name: 'fights start realistically', guards: 'live:fights start realistically: the beat, ambushers, nobody still (iq-m5-327)', fn: async () => FT327.canary() ? [] : fail('fights start realistically', 'a record with no beat, a charger readying, a blow struck while readying, no hero readying or a foe still with no reason was not caught (or a clean one was).', 'tools/police/fight327.mjs')},
   {name: 'memories rare and earned', guards: 'sim:memories rare and earned, talk varied', fn: async () => (await T326.canary()) ? [] : fail('memories rare and earned', 'a span full of looking back, a memory said twice in a day or a hundred lines of one line was not caught.', 'tools/police/talk326.mjs')},
   {name: 'memory that keeps climbing', guards: 'live:a long watch holds its memory, then plays offline (iq-m5-325)', fn: async () => MEM325.canary() ? [] : fail('memory that keeps climbing', 'a watch whose heap and canvases kept climbing, with five towns kept, was not caught (or a watch that held was failed).', 'tools/police/mem325.mjs')},

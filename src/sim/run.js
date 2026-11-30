@@ -285,6 +285,7 @@ export function newRun(opts){
   // boss strength by grade (tuned so a party that knows the bosses wins about 4 in 5); test runs without a site keep the M1 tuning
   run.gfind = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].find || 1 : 1;      // legendary and ancestral finds more often at Grades IX and X (M6.5, m2 A)
   run.bossF = opts.bossF != null ? opts.bossF : opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].bossF : 1;
+  { const Gr = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))] : {}; run.foeK = Gr.foeK || 1; run.xpK = Gr.xpK || 1; }      /* the top grades' floors harder and paying more XP (the road to 100 shortened, 30 Nov) */
   run.pages = rollPages(opts.guild);      // the Armourer's Roll's filled pages (iq-m5-199)
   run.kitMatch = !!opts.level;      // masters meet the expected kit and half the gap (3B, iq-m5-170); test runs without a site keep the M1 tuning
   run.useSkills = !!opts.level && !opts.noSkills;                    // skills (iq-m5-015) on real contracts; test runs keep the M1 tuning
@@ -683,6 +684,7 @@ const mvName = (f, key, dflt) => (f.bspec && f.bspec.moves[key]) || dflt;
    contract's champion (a named one if it is back). base: a summoned minion or a split copy */
 const ROLE_SLOT = {front: ['brute', 'skirmisher', 'healer', 'summoner'], ranged: ['archer', 'caster'], elite: ['brute', 'skirmisher', 'healer']};      // an elite slot was a melee guard: it stays melee
 function spawnMonster(run, slot, x, y, room, scale, base){
+  scale = (scale || 1)*(run.foeK || 1);
   const R = run.roster, mr = run.mr; let m, st, rank = 'normal';
   if (base){ m = base; st = statsFor(m, 'front'); }
   else if (slot === 'champion'){ m = R.champ; rank = 'champion'; st = statsFor(m, 'elite'); const p = m.power || 1; st.hp = Math.round(st.hp*2.2*p); st.dmg = [st.dmg[0]*1.25*p, st.dmg[1]*1.25*p]; }
@@ -735,7 +737,7 @@ export function joinRun(run, J){
   logLine(run, `${h.name} comes in by the way down and catches up with the party.`, 'good');
   return h; }
 function spawnFoe(run, kind, x, y, room, o){
-  const k = o.k || FOES[kind], scale = o.scale || 1 + .28*run.dep;
+  const k = o.k || FOES[kind], scale = (o.scale || 1 + .28*run.dep)*(o.boss ? 1 : run.foeK || 1);
   let hp = k.hp*scale, sc = scale, f0gear = 1;
   if (k.kit){
     // a boss grows with the contract's grade and depth, and matches the party's gear: its health follows how hard the party
@@ -1712,7 +1714,7 @@ function earn(run, w){ if (run.scene) return;
   if (!w) return; run.stats.xp += w;
   const u = xpUnit(run.level);
   for (const h of run.heroes){ if (h.dead) continue;
-    h.xp = (h.xp || 0) + w*u*(h.downed ? .6 : 1)*xpShare(h.lv, run.level, run.best);
+    h.xp = (h.xp || 0) + w*u*(run.xpK || 1)*(h.downed ? .6 : 1)*xpShare(h.lv, run.level, run.best);
     while (h.lv < MAX_LV && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; levelUp(run, h); } }
 }
 function levelUp(run, h){

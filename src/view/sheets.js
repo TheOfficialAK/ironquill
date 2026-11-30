@@ -35,6 +35,7 @@ export const CO = {place: null};
 export const SCENES = {
   hallmap: {name: 'THE GUILD QUARTER', tab: 'hall', from: ['tab:hall', 'realm', 'vault']},
   realm: {name: 'THE REALM', tab: 'map', from: ['tab:map', 'tab:company']},
+  war: {name: 'THE ASHFALL WAR', tab: 'company', from: ['tab:company']},      /* the Ashfall War, shown under COMPANY while it is on (view/warhud.js) */
   town: {name: 'THE TOWN', tab: 'map', from: ['tab:company', 'place']},
   camp: {name: 'THE FORWARD CAMP', tab: 'map', from: ['tab:company', 'town']},
   bivouac: {name: 'THE CAMP', tab: 'company', from: ['realm', 'group']},
