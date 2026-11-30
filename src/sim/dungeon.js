@@ -349,6 +349,7 @@ function buildFloor(seed, floor, opts, attempt){
   /* a chest tomb laid along its row first, else upright from it (and from the row above): 'x', 'y' or null */
   const tomb = (rm, doors, x, y, look) => { const H = rotTo('sarcophagus', 'x'), V = rotTo('sarcophagus', 'y');
     for (const [dy, rot, k] of [[0, H, 'x'], [-1, H, 'x'], [0, V, 'y'], [-1, V, 'y']]) if (bigPut(rm, doors, 'f_sarc', x, y + dy, 'sarcophagus', look, rot)) return k; return null; };
+  const faceIn = (rm, x, y) => { const dx = rm.cx - (x + .5), dy = rm.cy - (y + .5); return Math.abs(dy) >= Math.abs(dx) ? (dy >= 0 ? 0 : 2) : (dx >= 0 ? 1 : 3); };      // a turn (world/catalogue.js DIRS) towards the room's middle
   const rotTo = (big, along, front) => { for (let r = 0; r < 4; r++){ const v = faced(0, r), [w] = footOf(big, v); if ((along === 'x') === (w > 1) && (front == null || frontOf(big, v) === front)) return r; } return 0; };
   /* wall dressing along a room's back walls, placed the way a builder would: torches spread out along the wall (never
      bunched), other pieces spaced with a gap between them and never the same piece twice in a row. Its own random stream,
@@ -390,8 +391,8 @@ function buildFloor(seed, floor, opts, attempt){
       case 'throne': {      // the old lord's hall: the throne on a dais at its head, a runner up to it, columns down its length, braziers and the house's banners
         if (elev) for (let y = N; y <= N + 1; y++) for (let x = cx - 2; x <= cx + 2; x++) if (inRoom(rm, x, y) && at(x, y) === T.FLOOR) elev[y*W + x] = 1;
         { const D = GR ? 'dais4' : 'dais3'; let x0 = GR ? cx - 2 : cx - 1; const at0 = [[x0, N], [x0, N + 1], [x0 - 1, N], [x0 + 1, N], [x0 - 1, N + 1], [x0 + 1, N + 1]].find(([x, y]) => bigPut(rm, doors, 'f_throne', x, y, D, 0, 0)); if (at0) x0 = at0[0]; else tryPut(rm, doors, 'f_throne', cx, N) || putAny(rm, doors, 'f_throne', 1);      // the throne on its dais, whole (R1-E)
-          tryPut(rm, doors, 'statue', x0 - 1, N, {plinth: true}); tryPut(rm, doors, 'statue', x0 + (GR ? 4 : 3), N, {plinth: true});
-          if (GR) [[E - 1, S2 - 1], [Wc, S2 - 1], [cx + 3, cy + 1], [cx - 4, cy + 1], [cx + 3, cy - 1], [cx - 4, cy - 1]].find(([x, y]) => bigPut(rm, doors, 'f_rubble_heap', x, y, 'fallen', 0, 0)); }      // a vault rib come down in a corner of the grandest
+          tryPut(rm, doors, 'statue', x0 - 1, N, {plinth: true, prot: faceIn(rm, x0 - 1, N)}); tryPut(rm, doors, 'statue', x0 + (GR ? 4 : 3), N, {plinth: true, prot: faceIn(rm, x0 + (GR ? 4 : 3), N)});
+          if (GR) [[E - 1, S2 - 1], [Wc, S2 - 1], [cx + 3, cy + 1], [cx - 4, cy + 1], [cx + 3, cy - 1], [cx - 4, cy - 1]].find(([x, y]) => bigPut(rm, doors, 'f_rubble_heap', x, y, 'fallen', 0, rm.w >= rm.h ? 0 : 1))      /* (lying along the hall's vault, its long way) */; }      // a vault rib come down in a corner of the grandest
         tryPut(rm, doors, 'brazier', cx - 3, N + 2); tryPut(rm, doors, 'brazier', cx + 3, N + 2);
         runner(cx, N + 2, cx, S2, false);
         colonnade(rm, doors);
@@ -434,7 +435,7 @@ function buildFloor(seed, floor, opts, attempt){
         const wet = flood(rm, doors, cells);
         for (const [x, y] of wet) if ((x - Wc) % 3 === 0 && (y - N) % 3 === 0) PL.put('ipillar', x, y, 0, {water: true, why: 'centrepiece'});
         for (const [x, y] of corners) if (r.chance(.7)) tryPut(rm, doors, 'f_brazier_stone', x, y);
-        for (const [x, y] of [[Math.floor(rm.cx) - 2, N + 1], [Math.floor(rm.cx) + 2, S2 - 1]]) tryPut(rm, doors, 'statue', x, y, {plinth: true});      // a figure keeping the water
+        for (const [x, y] of [[Math.floor(rm.cx) - 2, N + 1], [Math.floor(rm.cx) + 2, S2 - 1]]) tryPut(rm, doors, 'statue', x, y, {plinth: true, prot: faceIn(rm, x, y)});      // a figure keeping the water
         putAny(rm, doors, 'f_urn', 0); putAny(rm, doors, 'f_rubble', 0);
         hang(rm, [['niche', 2], ['itorch', 2], ['chains', 1]], .45);
         scatter(rm, [['d_moss', 3], ['d_puddle', 3], ['d_crack', 1]], .2); break; }
@@ -624,7 +625,7 @@ function buildFloor(seed, floor, opts, attempt){
   function joinCases(){ const at2 = new Map(); for (const p of props){ if (p.cased){ delete p.big; delete p.part; delete p.cased; } if (/^f_bookcase_[lr]$/.test(p.type) && !p.part) at2.set(key(Math.floor(p.x), Math.floor(p.y)), p); }
     for (const [dx, dy, t] of [[1, 0, 'f_bookcase_l'], [0, 1, 'f_bookcase_r']]) for (const p of at2.values()){ if (p.type !== t || p.cased) continue; const x = Math.floor(p.x), y = Math.floor(p.y), pv = at2.get(key(x - dx, y - dy)); if (pv && pv.type === t && !pv.cased) continue;
       const run = [p]; for (;;){ const q = at2.get(key(x + dx*run.length, y + dy*run.length)); if (!q || q.type !== t || q.cased) break; run.push(q); } if (run.length < 2) continue;
-      for (let i = 0; i < run.length;){ const n = run.length - i === 5 ? 3 : Math.min(4, run.length - i); if (n < 2) break; const id = 'bookcase' + n, rot = rotTo(id, dx ? 'x' : 'y', dx ? 0 : 1);
+      for (let i = 0; i < run.length;){ const n = run.length - i === 5 ? 3 : Math.min(4, run.length - i); if (n < 2) break; const id = 'bookcase' + n, x0 = Math.floor(run[i].x), y0 = Math.floor(run[i].y), shut = dx ? !isOpen(x0, y0 + 1) : !isOpen(x0 + 1, y0), rot = rotTo(id, dx ? 'x' : 'y', dx ? (shut ? 2 : 0) : (shut ? 3 : 1));      /* (its front away from a wall: a stack's last row by the far wall turns to the room) */
         Object.assign(run[i], {big: id, bv: faced(0, rot), bw: dx ? n : 1, bh: dx ? 1 : n, cased: true}); for (let k = 1; k < n; k++) Object.assign(run[i + k], {part: [Math.floor(run[i].x), Math.floor(run[i].y)], cased: true}); i += n; } } }
   /* ---------------- dressing: bones, webs, a broken column, a cage, candles heaped on a drum... laid last, from its own
      random stream, so the layout, the foes, the traps and the loot are exactly what they were without it. Solid pieces

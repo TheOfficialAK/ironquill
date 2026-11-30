@@ -443,7 +443,7 @@ const FRONT = {
   // iq-m5-068: a chair is turned to its table and a pew to its altar by the caller (a point to face); a log, a stump, a pot
   // and a wheel are round enough to stand any way; a loom, a wash stand and a dresser put their backs to a wall
   ...Object.fromEntries(FEAST_IDS.map(id => [id, [0, id.startsWith('high') ? 'wall' : 'free']])),
-  ...Object.fromEntries(['gate2', 'gate3', 'gate4', 'gate5', 'gate6', 'sarcophagus', 'altar2', 'greatforge', 'statueplinth', 'dais3', 'dais4', 'fallen'].map(id => [id, [0, 'free']])), ...Object.fromEntries(['boneshelf2', 'boneshelf3', 'boneshelf4'].map(id => [id, [0, 'wall']])),
+  ...Object.fromEntries(['gate2', 'gate3', 'gate4', 'gate5', 'gate6', 'sarcophagus', 'altar2', 'greatforge', 'statueplinth', 'dais3', 'dais4', 'fallen'].map(id => [id, [0, 'free']])), ...Object.fromEntries(['boneshelf2', 'boneshelf3', 'boneshelf4'].map(id => [id, [0, 'wall']])), trapdarts: [1, 'wall'],
   ...Object.fromEntries(LONG_IDS.map(id => [id, [/^(backbench|pew|countdesk)/.test(id) ? 2 : 0, /^(bookcase|longshelf|armsrack|countdesk)/.test(id) ? 'wall' : 'free']])),      /* (a backed bench, a pew and a desk sat at from -y, their backs at +y, as a chair; a counter served across and a shelf taken from at +y) */
   masterchair: [2, 'free'], highchair: [2, 'free'], famchair: [2, 'free'], famtable: [0, 'free'], sofa: [2, 'free'], teatable: [0, 'free'], kingbed: [0, 'free'], childbed: [0, 'free'], wardrobe: [0, 'wall'], toychest: [0, 'wall'], rockinghorse: [0, 'free'], swordstand: [0, 'wall'],      // (iq-m5-321)
   hisettle: [2, 'free'], armchair: [2, 'free'], firebench: [2, 'free'], hearthchair: [2, 'free'], trestleboard: [0, 'free'], trestlebench: [2, 'free'], loftdeck: [0, 'free'], loftbed: [0, 'free'], deckladder: [2, 'free'], cloisterbay: [0, 'free'], armsawning: [0, 'free'],      // (iq-m5-336a)
@@ -596,7 +596,7 @@ export function inside3d(props, isFloor, o){ o = o || {}; const out = [], busy =
 export function dungeon3d(props){ const out = []; for (const p of props){
     if (p.part){ p.r3 = true; continue; }      // a cell under a whole piece (R1-B): drawn by its head's model
     if (p.big){ p.r3 = true; out.push({type: p.big, v: p.big === 'sarcophagus' && p.searched ? (p.bv | 8) : p.bv, x: Math.floor(p.x), y: Math.floor(p.y), w: p.bw, h: p.bh, from: p}); continue; }
-    if (p.plinth && p.type === 'statue'){ p.r3 = true; out.push({type: 'statueplinth', v: 0, x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, from: p}); continue; }
+    if (p.plinth && p.type === 'statue'){ p.r3 = true; out.push({type: 'statueplinth', v: faced(0, p.prot | 0), x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, from: p}); continue; }
     const e = C[p.type]; if (!e || !e.d3) continue; p.r3 = true;
   out.push({type: e.d3[0], v: e.d3[1], cond: e.d3[2] || null, x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, from: p}); } return out; }
 /* a dungeon floor's things drawn in 3D as the view draws them (src/main.js; read the same by tools/police/flat216.mjs):
