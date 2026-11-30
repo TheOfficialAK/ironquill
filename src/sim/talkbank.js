@@ -570,7 +570,7 @@ export const TOPICS = [
       if (G0) return {k: me === G0.name ? 'grow' : 'growo', who: G0.name};
       if (!L) return null; const k = ({dive: 'hawk', saving: 'hawk', lastlight: 'hawk', read: 'lore', word: 'lore', unravel: 'lore', unbroken: 'unb', fury: 'unb', call: 'call', none: 'call'})[L.m]; if (!k) return null;
       return {k: me === L.who ? k : k + 'o', who: L.who}; },
-    say: L('hawk|wry|Mira earned her supper today. I\'ll see she gets it.', 'hawk|calm|She saw them before I did. She usually does.', 'hawko|warm|That hawk of {who}\'s saw the room before we did.', 'hawko|awed|{who} put an arrow between me and the floor. I owe her.',
+    say: L('hawk|wry|Mira earned her supper today. I\'ll see she gets it.', 'hawk|calm|She saw them before I did. She usually does.', 'hawko|calm|That hawk of {who}\'s saw the room before we did.', 'hawko|awed|{who} put an arrow between me and the floor. I owe her.',
       'lore|proud|Old words still open old doors. I keep telling them.', 'lore|wry|Reading was never a waste of an evening, it turns out.', 'loreo|awed|{who} read that thing like a page of a book.', 'loreo|wry|{who} talked a door open. Talked it.',
       'unb|proud|They had me. They thought they had me.', 'unb|eager|Next time I get up faster.', 'unbo|awed|{who} went down and came straight back up roaring.', 'unbo|wry|I have stopped worrying when {who} falls. She does not stay down.',
       'call|calm|The line broke and it came back. That is all a line has to do.', 'call|grim|I will call them back as often as it takes.', 'callo|proud|When {who} calls, you hold. Simple as that.', 'callo|awed|I heard {who} over all of it. Every one of us did.',

@@ -30,10 +30,10 @@ export const FOUNDER_NAMES = Object.keys(MOMENTS);
 export const FM_LV = [40, 80];
 /* the numbers, all small (the user: every effect small and capped) */
 export const FM = {
-  hawk: {reach: 10, mark: .08, markSecs: 6, pin: 1.5, pinGreat: .4, saves: [1, 2, 2]},
+  hawk: {reach: 10, mark: .05, markSecs: 6, pin: 1.5, pinGreat: .4, saves: [1, 2, 2]},
   lore: {fam: .05, kinds: ['runes', 'seal', 'riddle']},
-  unbroken: {sliver: .08, hold: 2.5, wave: 2.5, push: 1.1, stun: .8, stunGreat: .2, song: .04, songR: 4, fury: .08, furySecs: 6, furyR: 8},
-  call: {ward: [.06, .1, .1], reach: 7, hurt: .35, none: 3, noneR: 6},
+  unbroken: {sliver: .08, hold: 2.5, wave: 2.5, push: 1.1, stun: .8, stunGreat: .2, song: .03, songR: 4, fury: .06, furySecs: 6, furyR: 8},
+  call: {ward: [.05, .08, .08], reach: 7, hurt: .35, none: 3, noneR: 6},
   away: [.01, .015, .02]};
 
 /* a founder of ours: by name, never an ally, a rival's or another guild's hero, a raider of another guild, a townsperson */
