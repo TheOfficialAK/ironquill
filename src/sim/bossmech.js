@@ -129,11 +129,11 @@ export function mechHold(run, f, heroes, A){
   if (M.job){ const s = M.job;
     if (!s.alive){ M.job = null; A.log(`The ${M.W[M.jobKind]} falls. ${f.name} is on its own now.`, 'gold'); A.talk(f, 'servants', 'done'); }
     else if (M.jobKind === 'mend' && (M.tm.mend = (M.tm.mend == null ? S.servant.every : M.tm.mend) - A.dt) <= 0){ M.tm.mend = S.servant.every;
-      if (f.hp < f.maxHp){ const n = Math.round(f.maxHp*S.servant.mend); f.hp = Math.min(f.maxHp, f.hp + n); run.events.push({type: 'heal', x: f.x, y: f.y, n, id: f.id}); s.anim.cast = .5; } } }
+      if (f.hp < f.maxHp){ const n = Math.round(f.maxHp*S.servant.mend*(run.pk > 1 && run.pkB > 1 ? run.pk/run.pkB : 1));      /* (kept to the party's harm past four, as run.js mendK) */ f.hp = Math.min(f.maxHp, f.hp + n); run.events.push({type: 'heal', x: f.x, y: f.y, n, id: f.id}); s.anim.cast = .5; } } }
   // the ward: break it in time
   if (M.ward){ M.ward.t -= A.dt;
     if (f.shield <= 0){ M.ward = null; A.log(`${f.name}'s ${M.W.ward} breaks.`, 'gold'); A.talk(f, 'ward', 'done'); }
-    else if (M.ward.t <= 0){ const n = Math.round(f.maxHp*S.ward.mend); f.hp = Math.min(f.maxHp, f.hp + n); run.events.push({type: 'heal', x: f.x, y: f.y, n, id: f.id});
+    else if (M.ward.t <= 0){ const n = Math.round(f.maxHp*S.ward.mend*(run.pk > 1 && run.pkB > 1 ? run.pk/run.pkB : 1));      /* (kept to the party's harm past four, as run.js mendK) */ f.hp = Math.min(f.maxHp, f.hp + n); run.events.push({type: 'heal', x: f.x, y: f.y, n, id: f.id});
       if (M.ward.back > 0){ M.ward.back--; M.ward.t = S.ward.time; f.shield = Math.round(f.maxHp*S.ward.share); run.events.push({type: 'shield', id: f.id}); A.log(`${f.name} mends behind its ${M.W.ward}, and the ward comes back.`, 'bad'); }
       else { M.ward = null; f.shield = 0; A.log(`${f.name} mends behind its ${M.W.ward}.`, 'bad'); } } }
   // the twin fallen: it rises again unless its other half follows it down in time

@@ -433,6 +433,7 @@ export function drawJaw(g, look, x, y){ g.drawImage(plinthArt(), Math.round(x) -
    lights the room"): a wrought-iron bowl on three splayed legs, banded light from the upper left, its rim lit by what burns
    in it; in it an ember that never goes out, its flames flickering each on its own phase, a few sparks rising, and its
    light thrown about the wall and floor (stronger for the Undying Flame's). View only. (x, y): the bowl's foot on the screen */
+import { takeGlow } from './fxbudget.js';      /* the brazier's glow from the frame's light budget (iq-m5-355) */
 const IRON = ['#8a8490', '#5e5864', '#3e3a46', '#26222c'], FL = ['255,246,200', '255,206,110', '255,140,50', '200,70,30'];
 export function drawPyreBrazier(g, x, y, now, great){ const X = Math.round(x), Y = Math.round(y), k = great ? 1.35 : 1;
   g.save(); g.globalCompositeOperation = 'source-over';
@@ -446,6 +447,6 @@ export function drawPyreBrazier(g, x, y, now, great){ const X = Math.round(x), Y
   for (let i = 0; i < 5; i++){ const fx = X - 4 + i*2, h = (5 + 3*Math.sin(now*9 + i*1.7) + (i === 2 ? 3 : 0))*k; for (let j = 0; j < h; j++){ const q = j/h, c = FL[Math.min(3, Math.floor(q*4))];
       g.fillStyle = `rgba(${c},${(.85 - q*.5).toFixed(2)})`; g.fillRect(fx + Math.round(Math.sin(now*7 + i + j*.6)*(q > .5 ? 1 : 0)), Y - 12 - j, 1, 1); } }
   for (let i = 0; i < 3; i++){ const ph = (now*.7 + i/3) % 1; g.fillStyle = `rgba(${FL[1]},${(1 - ph).toFixed(2)})`; g.fillRect(X - 2 + i*2 + Math.round(Math.sin(now*3 + i)*2), Y - 16 - ph*16*k, 1, 1); }
-  const fl = .8 + .2*Math.sin(now*6.3) + .08*Math.sin(now*17), r = 34*k*fl, gr = g.createRadialGradient(X, Y - 14, 1, X, Y - 14, r);
-  gr.addColorStop(0, `rgba(255,170,80,${(.42*fl).toFixed(3)})`); gr.addColorStop(.5, 'rgba(255,120,50,.12)'); gr.addColorStop(1, 'rgba(255,100,40,0)'); g.fillStyle = gr; g.fillRect(X - r, Y - 14 - r, r*2, r*2);
+  const fl = .8 + .2*Math.sin(now*6.3) + .08*Math.sin(now*17), r = 34*k*fl, ga = takeGlow(r, 1), gr = g.createRadialGradient(X, Y - 14, 1, X, Y - 14, r);
+  gr.addColorStop(0, `rgba(255,170,80,${(.42*fl*ga).toFixed(3)})`); gr.addColorStop(.5, `rgba(255,120,50,${(.12*ga).toFixed(3)})`); gr.addColorStop(1, 'rgba(255,100,40,0)'); g.fillStyle = gr; g.fillRect(X - r, Y - 14 - r, r*2, r*2);
   g.restore(); }
