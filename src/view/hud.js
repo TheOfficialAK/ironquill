@@ -2761,8 +2761,8 @@ export class Hud {
     this.tipHit(8, ly - 2, cw - 8, gl.length*10 + 2, 'cult'); gl.forEach(([l, c]) => { T(g, l, 12, ly, c); ly += 10; });
     this.destHit(8, ly - 2, cw - 8, nx.length*10 + 2, NS.tip || 'nextStop'); nx.forEach(l => { T(g, l, 12, ly, N0 ? GOLD : DIM); ly += 10; });
     let cx = 12; if (watch) cx += chip(this, g, cx, ly + 2, 'WATCH', () => { this.modal = null; this.showResult = null; }) + 6;
-    { const c0 = chip(this, g, cx, ly + 2, 'QUESTS', () => this.open({k: 'quests', back: 'realm'})); this.withTip('quests'); this.dotIf(g, '*', 'QUESTS', cx + c0, ly + 2); cx += c0 + 6; }      // the quest log, one tap away (iq-m5-064)
-    if (HC.show){ const c0 = chip(this, g, cx, ly + 2, 'HUNTS', () => this.open({k: 'hunts', back: 'realm'})); this.withTip('huntsChip'); if (HC.dot) drawDot(g, cx + c0 - 1, ly + 3); }      // the hunts, one tap from the map (iq-m5-335g, the user: "more accessible from the main realm screen")
+    { const c0 = chip(this, g, cx, ly + 2, 'QUESTS', () => this.open({k: 'quests', back: 'realm'})); this.withTip('quests'); this.tallLast(); this.dotIf(g, '*', 'QUESTS', cx + c0, ly + 2); cx += c0 + 6; }      // the quest log, one tap away (iq-m5-064)
+    if (HC.show){ const c0 = chip(this, g, cx, ly + 2, 'HUNTS', () => this.open({k: 'hunts', back: 'realm'})); this.withTip('huntsChip'); this.tallLast(); if (HC.dot) drawDot(g, cx + c0 - 1, ly + 3); }      // the hunts, one tap from the map (iq-m5-335g, the user: "more accessible from the main realm screen")
     }
     }
     // the arrival banner: tap to watch the dungeon

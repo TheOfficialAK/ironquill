@@ -39,6 +39,8 @@ import { rankIndex } from './realm.js';
 import { fixMonsters, bestiaryBonus, settleMonsters, bossSpec, recordBoss } from './monsters.js';
 import { fixForge, addGems, smiths, learnPower, wouldLearn } from './forge.js';
 import { takeGems, moveGems } from './gemkeep.js';      // gems never lost (iq-m5-353)
+/* pieces a contract leaves behind give up their gems to the pouch first (a squad's pool share, a lost epic, the bearers' due) */
+const shedGems = (g, all, kept) => { for (const it of all) if (!kept.includes(it)) addGems(g, takeGems(it)); return kept; };
 import { fixHouses, addRep, houseOf, patronBonus } from './houses.js';
 import { fixCult, cultAfterContract } from './cult.js';
 import { nameRivals, namesInUse, founderFamily } from './names.js';
@@ -230,14 +232,14 @@ export function settle(g, run){
   // all get knocked out then we need to be logical on how they get transported back or out"); it costs, never for good
   // (an epic's deep, iq-m5-187: those who would be there carry them back to the last haven instead, sim/epic.js; a share of
   // what they found is left behind)
-  if (run.epic && !R.won){ const keep = Math.ceil(run.items.length*(1 - 1/3)); run.items = run.items.slice(0, keep); }
+  if (run.epic && !R.won){ const keep = Math.ceil(run.items.length*(1 - 1/3)); run.items = shedGems(g, run.items, run.items.slice(0, keep)); }
   if (!run.epic && !R.won && run.heroes.some(h => !h.dead) && run.heroes.every(h => h.downed || h.dead)) rescue(g, run);
   // near a forward camp, the haul waits at the camp (sim/camps.js); a Company out on the road carries the rest home in its
   // pack (sim/pack.js: upgrades for those with it are worn at once); a squad's haul goes to the hall's stash as before
   // a squad's haul and gems share the renown pool too (iq-m5-173, sim/muster.js): many squads bring the stash about what one
   // did; the rest stays with the squad as its own kit
   const forCo = run.squadName ? squadFindsHome(g, run) : [];      // a squad's find that beats a Company member's piece comes home for them first (iq-m5-324b)
-  if (run.squadName && run.poolK != null && run.poolK < 1){ run.items = run.items.filter((it, i) => poolKeeps((run.seed >>> 0) + 7919*(i + 1), run.poolK)); if (R.gems) R.gems = R.gems.filter((gm, i) => poolKeeps((run.seed >>> 0) + 104729*(i + 1), run.poolK)); }
+  if (run.squadName && run.poolK != null && run.poolK < 1){ run.items = shedGems(g, run.items, run.items.filter((it, i) => poolKeeps((run.seed >>> 0) + 7919*(i + 1), run.poolK))); if (R.gems) R.gems = R.gems.filter((gm, i) => poolKeeps((run.seed >>> 0) + 104729*(i + 1), run.poolK)); }
   riftSettle(g, run, {siteById, makeItem, capRarity, powerCap, kindFor, fameRift, riftRelic, relicFound, gainRelic, riftCurio, findCurioId, markDeed});      // (the Rifts' relics, curios, deeds and record, CG2)
   ashSettle(g, run);      // a Cult cell broken, a Herald's hold taken, a curse lifted (sim/ashcult.js, iq-m5-346)
   graidSettle(g, run);      // a guild raid's record and the week's mark (sim/guildraid.js, M6.5)
@@ -424,7 +426,7 @@ export function rescue(g, run){
   else { by = 'bearers'; const P = site ? PLACES.filter(p => p.kind !== 'camp' && p.kind !== 'fair').map(p => { const [x, y] = placePt(p.id); return [p, Math.hypot(x - site.x, y - site.y)]; }).sort((a, b) => a[1] - b[1])[0] : null, town = P ? P[0].name : 'the nearest village';
     fee = Math.round(Math.max(R.gold*.3, 12*(1 + grade)*grade)); hours = 4 + Math.round(r()*4);
     const items = (run.items || []).slice().sort((a, b) => (a.power || 0) - (b.power || 0)); left = Math.floor(items.length/2);
-    if (left){ const drop = new Set(items.slice(0, left)); run.items = run.items.filter(it => !drop.has(it)); R.items = run.items.slice(); }
+    if (left){ const drop = new Set(items.slice(0, left)); run.items = shedGems(g, run.items, run.items.filter(it => !drop.has(it))); R.items = run.items.slice(); }
     text = `Every one of the Company fell in ${where}. When they did not come out by nightfall, the Steward paid bearers from ${town} to go in with lanterns and litters; ${hours} hours later they carried ${who} out. The bearers' fee: ${fee} gold${left ? `, and ${left} piece${left > 1 ? 's' : ''} of loot left behind in the dark` : ''}.`; }
   const fromHaul = Math.min(R.gold, fee); R.gold -= fromHaul; const fromCoffers = Math.min(g.gold, fee - fromHaul); spend(g, fromCoffers, 'other');
   R.rescue = {by, fee: fromHaul + fromCoffers, left, hours}; g.realm.rescueHours = hours;

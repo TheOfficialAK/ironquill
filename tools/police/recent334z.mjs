@@ -59,7 +59,7 @@ export async function sim(o){
     if (RS.recentState(A, e).group === 'open') err(`${what.name}: an entry taken up again is still open.`); };
   // a played guild at rank C, its beasts and quests met as they come
   let beastG = null, questG = null; const R = RD.playGuild(0, o.quick ? 30 : 45, {rank: 'C', level: 36, hook(g){ g.charter = Object.assign({}, g.charter, {quests: 'none'}); settled(g);      /* (QUESTS left to you: offers wait to be answered) */
-    if (!beastG && g.realm.beasts && g.realm.beasts.ask) beastG = clone(g);
+    if (!beastG && g.realm.beasts && g.realm.beasts.ask){ beastG = clone(g); const ask = beastG.realm.beasts.ask; quiet(beastG).realm.beasts.ask = ask; }      /* (the beast's card alone: another card up at the same hour, such as an ally's call, would rightly hold TAKE IT UP NOW) */
     if (!questG && ((g.life || {}).quests || []).some(q => q.state === 'offered')) questG = clone(g); }});
   const g = quiet(R.g); settled(g);
   // a great beast let go
