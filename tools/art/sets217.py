@@ -42,8 +42,10 @@ def _S217():
     def copy(src, dst, body, trim):
         if src not in SPR: return False
         im, ax, ay = SPR[src]; SPR[dst] = (recolour(im, body, trim), ax, ay); return True
+    def HSRC(c, b3):                                                                                # (iq-m5-345) a heavy calling's set helm from its redrawn great helm, not the pale plain one
+        return 'hh_%s_great_epi%s' % (c, b3) if c in ('knight', 'paladin') else 'hh_%s_epi%s' % (c, b3)
     LAYERS = {'chest': lambda c: [('hb_%s_epi' % c, 'hb_%s_leg' % c)] + [('ha_%s_epi_%d' % (c, b), 'ha_%s_leg_%d' % (c, b)) for b in (2, 3)],
-              'helm': lambda c: [('hh_%s_epi' % c, 'hh_%s_leg' % c), ('hh_%s_epi_3' % c, 'hh_%s_leg_3' % c)],
+              'helm': lambda c: [(HSRC(c, ''), 'hh_%s_leg' % c), (HSRC(c, '_3'), 'hh_%s_leg_3' % c)],
               'gloves': lambda c: [('hgl_%s_epi_%d' % (c, b), 'hgl_%s_leg_%d' % (c, b)) for b in (1, 2, 3)],
               'boots': lambda c: [('hbt_%s_epi_%d' % (c, b), 'hbt_%s_leg_%d' % (c, b)) for b in (1, 2, 3)]}
     for sid, (cls, pieces, body, trim) in SETS.items():

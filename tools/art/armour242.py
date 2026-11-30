@@ -421,7 +421,7 @@ def _A242():
     def helm(cls, typ, r, b3):
         M = STEEL[r]; T = TRIM[r]; s = new(); C = O(cls, r); B = bk()
         if cls in HEAVY:
-            pal = cls == 'paladin'; Mp = STEEL['epi'] if pal and r in ('leg', 'anc') else M
+            pal = cls == 'paladin'; Mp = deep(STEEL['epi'] if pal and r in ('leg', 'anc') else M)                   # the body's deeper steel (iq-m5-345)
             pl = ramp4(O(cls, r)[1]) if not pal else ['#ffffff', '#f4ecd0', '#cbb68c', '#94805a']
             if typ == 'coif': coif(s, Mp, T); cov = 'coif'
             elif typ == 'kettle': coif(s, Mp, T); H['kettle'](s, Mp, T); cov = 'coif'
