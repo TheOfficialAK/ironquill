@@ -10,7 +10,10 @@ import { WAR_META as M } from '../gfx/war-meta.js';
 export const WAR_ART = {ready: false};
 let page = null;
 export function loadWarArt(src = 'assets/war.png'){
-  if (page || typeof Image === 'undefined') return; page = new Image(); page.onload = () => { WAR_ART.ready = true; }; page.src = src; }
+  if (page || typeof Image === 'undefined') return; page = new Image(); let tried = false;
+  /* a page shorter than the meta needs is a stale copy from the browser's cache: fetched once more past every cache (as the atlas, iq-m5-344b) */
+  const rows = Object.values(M).reduce((m, gp) => Math.max(m, ...Object.values(gp).map(p => p && p.r ? p.r[1] + p.r[3] : 0)), 0);
+  page.onload = () => { if (page.height < rows && !tried){ tried = true; page.src = src + '?__fresh=' + Date.now(); return; } WAR_ART.ready = true; }; page.src = src; }
 
 const R2D = Math.PI/180;
 const cv = (w, h) => { const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), {width: w, height: h}); return c; };
