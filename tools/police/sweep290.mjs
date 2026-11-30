@@ -13,14 +13,14 @@ const imp = p => import(new URL('../../' + p, import.meta.url));
 function body(src, head){ const i = src.indexOf('\n  ' + head + '('); if (i < 0) return null; let j = src.indexOf('{', i), d = 0;
   for (let k = j; k < src.length; k++){ const c = src[k]; if (c === '{') d++; else if (c === '}'){ d--; if (!d) return src.slice(j, k + 1); } } return null; }
 
-export const SPEED_HUDS = {hallmap: 'hallHud', realm: 'realmHud', town: 'townHud', camp: 'campHud', bivouac: 'bivouacHud', scene: 'sceneHud', run: 'drawScreen'};
+export const SPEED_HUDS = {hallmap: 'hallHud', realm: 'realmHud', town: 'townHud', camp: 'campHud', bivouac: 'bivouacHud', scene: 'sceneHud', run: 'drawScreen', war: 'warHud'};      /* (the Ashfall War's screen is in src/view/warhud.js) */
 export async function speed(src){
   const out = [], hud = src || read('src/view/hud.js'), SH = await imp('src/view/sheets.js');
   for (const k of Object.keys(SH.SCENES)) if (!SPEED_HUDS[k]) out.push(F('error', 'ui', `The scene '${k}' has no HUD named for the speed box check.`, 'tools/police/sweep290.mjs SPEED_HUDS'));
-  for (const [k, fn] of Object.entries(SPEED_HUDS)){ const b = body(hud, fn);
+  for (const [k, fn] of Object.entries(SPEED_HUDS)){ const own = k === 'war', b = own ? (read('src/view/warhud.js').match(/export function warHud\([\s\S]*?\n}\n/) || [''])[0].replace('speedBox(h, g,', 'speedBox(this, g,') : body(hud, fn);
     if (!b){ out.push(F('error', 'ui', `hud.js has no ${fn} (the ${k} screen).`, 'src/view/hud.js')); continue; }
     if (!/speedBox\(this, g,/.test(b)) out.push(F('error', 'ui', `The ${k} screen (${fn}) draws no speed box: game time runs there, so pause and the speed must show.`, 'src/view/hud.js ' + fn));
-    if (fn !== 'drawScreen' && fn !== 'sceneHud' && !/\bw = W - 96\b|\bcw = w - 88\b/.test(b)) out.push(F('error', 'ui', `The ${k} card (${fn}) is still the full width, under its speed box.`, 'src/view/hud.js ' + fn)); }
+    if (fn !== 'drawScreen' && fn !== 'sceneHud' && fn !== 'warHud' && !/\bw = W - 96\b|\bcw = w - 88\b/.test(b)) out.push(F('error', 'ui', `The ${k} card (${fn}) is still the full width, under its speed box.`, 'src/view/hud.js ' + fn)); }
   if (!out.length) out.push(F('info', 'ui', `The speed box shows on every screen where game time runs (${Object.keys(SPEED_HUDS).join(', ')}).`, 'src/view/hud.js'));
   return out; }
 
