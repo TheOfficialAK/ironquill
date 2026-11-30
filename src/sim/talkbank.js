@@ -565,6 +565,15 @@ export const TOPICS = [
     keeper: L('beast|You walked out on your own feet, at least. Sit. Eat.', 'giant|Back from the dark, and all of you breathing. Drink up.'),
     house: L('beast|The infirmary\'s beds are made up. Nobody asked; it was done.', 'giant|The Steward had the bathhouse fires lit the day they came back.')},
 
+  {id: 'seat_move', feat: ['moving-seat'], where: 'town,hall,camp', w: .7,      /* the guild's seat moving north (sim/newseat.js): the masons at work, the convoy, the new seat standing */
+    live: g => { const S = g.realm && g.realm.seat; if (!S || !S.site) return null; if (S.done != null) return (day(g) - S.done) <= 10 ? {k: 'done'} : null; return {k: S.convoy ? 'convoy' : 'building'}; },
+    say: L('building|eager|A new seat in the north. I never thought I would see the guild move house.', 'building|wry|Somebody has to tell the hens we are moving.', 'building|calm|The masons say the walls are up to the shoulder already.', 'building|tense|Every wagon north is gold we do not see again.',
+      'convoy|tense|The whole vault on the road. I will not sleep until it is behind a door.', 'convoy|grim|If anyone tries that convoy, they will learn what the guild is for.',
+      'done|proud|The banner flies over the new seat. Our seat.', 'done|wry|I keep walking to where the old well was.', 'done|calm|The north is on our doorstep now. Good.', 'done|awed|You can see the mountains from the great hall\'s steps.'),
+    ex: L(['building|Will the old Quarter stand empty?', 'No. It stays ours, a chapter house. Somebody will keep the fires lit.'], ['building|How long till it is done?', 'Two seasons, the masons say. Masons always say two seasons.'],
+      ['convoy|Who guards the convoy?', 'Whoever the Steward can spare. Ask me again when it is home.'], ['done|Do you miss the old seat?', 'A little. Then I look out of the window.']),
+    folk: L('building|They say the «G» are building a whole new seat up north.', 'done|The «G» have moved north, bag and banner. The roads will be quieter here.'),
+    house: L('building|The porters have packed the kitchen three times. The cook unpacks it every night.', 'done|The new kitchen draws better than the old one. The cook will not admit it.')},
   {id: 'emeritus_rides', feat: ['emeritus-battle'], where: 'town,hall,camp', w: .7,      /* Alastair rode, or rides, with them into a major battle (sim/emeritus.js emRide) */
     live: g => { const E = g.realm && g.realm.emRode; if (!E || (g.clock || 0) - E.at > 4*DAY) return null; return {k: (g.clock || 0) < E.at + DAY/2 ? 'before' : 'after'}; },
     say: L('before|eager|The old master is coming with us. I did not think I would see that.', 'before|calm|Alastair has his helm on. That says enough.', 'before|tense|If he is riding out, it is a real fight.', 'before|proud|Brann walks taller with him at his shoulder.',
@@ -1624,6 +1633,7 @@ export const FEATURES = {
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
   'iq-m5-333': {what: 'items made to matter: every draught, bandage, loaf, torch, scroll and bomb used and seen, bread at camp, the packs scaled to the dungeon so running low is real', topics: ['packs'], run: ['items']},
   'iq-m5-332': {what: 'bonds for every member: friends made in a squad, ties grown at home in the Quarter or on a Party Finder run, a pair gone cold', topics: ['bonds_grown']},
+  'moving-seat': {what: 'moving the guild\'s seat to a new one between the old lands and the north', topics: ['seat_move']},
   'emeritus-battle': {what: 'Alastair, the Master Emeritus, riding with the guild into its major battles', topics: ['emeritus_rides']},
   'founders-moments': {what: 'the founders\' moments: Wren\'s hawk and Saving Shot, Odrin\'s Old Lore, Brynja\'s Unbroken, Brann\'s Call; each growing at 40 and 80', topics: ['founder_moment']},
   'iq-m5-331': {what: 'skill slots: a fifth skill carried from level 40 and a sixth from level 80, the new slot filled by the Steward unless you choose', topics: ['slot_open']},
@@ -1718,6 +1728,7 @@ export const SAMPLES = {
   packs: ['hungry', 'draughts', 'low', 'drank'].map(k => ({k})),
   ash_web: [{k: 'cell', cell: 'the Ash Camp at Redwater'}, {k: 'scheme', cell: 'the Ash Camp at Redwater'}, {k: 'landed'}, {k: 'broke', cell: 'the Ash Camp at Redwater'}, {k: 'herald'}, {k: 'preacher'}, {k: 'over'}],
   emeritus_rides: [{k: 'before'}, {k: 'after'}],
+  seat_move: [{k: 'building'}, {k: 'convoy'}, {k: 'done'}],
   founder_moment: [['hawk', 'Wren'], ['hawko', 'Wren'], ['lore', 'Odrin'], ['loreo', 'Odrin'], ['unb', 'Brynja'], ['unbo', 'Brynja'], ['call', 'Brann'], ['callo', 'Brann'], ['grow', 'Wren'], ['growo', 'Wren']].map(([k, who]) => ({k, who})),
   slot_open: [{k: 'five', who: 'Wren'}, {k: 'six', who: 'Wren'}, {k: 'fivem', who: 'Wren'}, {k: 'sixm', who: 'Wren'}],
   beaten_down: [{k: 'beast', beast: 'Greymaw'}, {k: 'giant', beast: 'the giant'}],

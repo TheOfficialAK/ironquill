@@ -29,6 +29,7 @@ import * as SLOTS314 from './skillslots314.mjs';
 import * as SLOTS331 from './slots331.mjs';
 import * as FOUNDERS from './founders.mjs';
 import * as EMER from './emeritus.mjs';
+import * as SEATM from './seat.mjs';
 import * as BONDS332 from './bonds332.mjs';
 import * as ROUTE333 from './route333.mjs';      // the route line laid on its road (iq-m5-333)
 import * as PASSIVE318 from './passive318.mjs';      // passives always on (iq-m5-318)      // the four skill slots (iq-m5-314)
@@ -214,6 +215,7 @@ export const CANARIES = [
   {name: 'Jovane never far from her mother', guards: 'world:the Master Emeritus\'s family in the Quarter: Jovane never far from her mother, their house their own (iq-m5-321)', fn: async () => (await EM321.canary()) ? [] : fail('Jovane never far from her mother', 'a Quarter with the toddler\'s leash cut (she wanders off alone) was not caught by the leash')},
   {name: 'quests in hand are all in the book', guards: 'sim:quests in hand: every open quest in the book, one count (iq-m5-317b)', fn: async () => (await Q317B.canary()) ? [] : fail('quests in hand are all in the book', 'a quest book that leaves out the legends the Company holds was not caught.', 'tools/police/quests317b.mjs')},
   {name: 'skill slots hold', guards: 'data:skill slots: set down stays free, carry fills, a chosen slot replaced (iq-m5-314)', fn: async () => (await SLOTS314.canary()) ? [] : fail('skill slots hold', 'a Steward that picks back a skill set down was not caught.', 'tools/police/skillslots314.mjs')},
+  {name: 'the seat moved only at rank A', guards: 'data:Moving the Seat: three sites, the item at rank A, the words', fn: async () => (await SEATM.canary()) ? [] : fail('the seat moved only at rank A', 'a move offered before rank A was not caught.', 'tools/police/seat.mjs')},
   {name: 'Alastair only once the family is home', guards: 'data:Alastair in battle: joins every major battle once home, said beforehand, drawn; the retinues', fn: async () => (await EMER.canary()) ? [] : fail('Alastair only once the family is home', 'Alastair joining before the family is home was not caught.', 'tools/police/emeritus.mjs')},
   {name: 'a founder\'s moment only on the founder', guards: 'data:the founders\' moments: each founder\'s own, never on anyone else, growing at 40 and 80', fn: async () => (await FOUNDERS.canary()) ? [] : fail('a founder\'s moment only on the founder', 'a moment given to anyone sharing a founder\'s name was not caught.', 'tools/police/founders.mjs')},
   {name: 'skill slots open at 40 and 80', guards: 'data:skill slots: a fifth at level 40, a sixth at 80, locked slots shown (iq-m5-331)', fn: async () => (await SLOTS331.canary()) ? [] : fail('skill slots open at 40 and 80', 'a loadout held to four at every level was not caught.', 'tools/police/slots331.mjs')},

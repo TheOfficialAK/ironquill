@@ -172,9 +172,9 @@ const isCampId = p => typeof p === 'string' && p.startsWith('camp:');
 /* where a forward camp stands: a little way out of its city on the side towards the hall */
 export function campPt(placeId){ const P = placeById(placeId); if (!P) return [HALL.x, HALL.y]; const c = P.x != null ? [P.x, P.y] : NODES[P.node].slice(), dx = HALL.x - c[0], dy = HALL.y - c[1], d = Math.hypot(dx, dy) || 1;
   return [Math.round(c[0] + dx/d*30), Math.round(c[1] + dy/d*30)]; }
-export const placeName = p => p === 'hall' ? 'the hall' : p === 'town' ? TOWN.name : isCampId(p) ? `the forward camp outside ${placeName(p.slice(5))}` : (placeById(p) || siteById(p) || {}).name || p;
-export const placeNode = p => isCampId(p) ? placeNode(p.slice(5)) : p === 'hall' || p === 'town' ? p : placeById(p) ? placeById(p).node : (siteById(p) || {node: 'hall'}).node;
-export const placePt = p => isCampId(p) ? campPt(p.slice(5)) : p === 'hall' ? [HALL.x, HALL.y] : p === 'town' ? [TOWN.x, TOWN.y] : placeById(p) ? (placeById(p).x != null ? [placeById(p).x, placeById(p).y] : NODES[placeNode(p)].slice()) : (s => s ? [s.x, s.y] : [HALL.x, HALL.y])(siteById(p));
+export const placeName = p => p === 'hall' ? 'the hall' : p === 'oldseat' ? 'the old seat' : p === 'town' ? TOWN.name : isCampId(p) ? `the forward camp outside ${placeName(p.slice(5))}` : (placeById(p) || siteById(p) || {}).name || p;
+export const placeNode = p => isCampId(p) ? placeNode(p.slice(5)) : p === 'hall' || p === 'town' || p === 'oldseat' ? p : placeById(p) ? placeById(p).node : (siteById(p) || {node: 'hall'}).node;
+export const placePt = p => isCampId(p) ? campPt(p.slice(5)) : p === 'hall' ? [HALL.x, HALL.y] : p === 'oldseat' && NODES.oldseat ? NODES.oldseat.slice() : p === 'town' ? [TOWN.x, TOWN.y] : placeById(p) ? (placeById(p).x != null ? [placeById(p).x, placeById(p).y] : NODES[placeNode(p)].slice()) : (s => s ? [s.x, s.y] : [HALL.x, HALL.y])(siteById(p));
 /* the way from one place to another, in map pixels. With the guild given, it is planned over the roads, coach lines,
    rivers and sea lanes (sim/travel.js) and carries .hours, .fare and .legs; without, it is the walking road */
 export function pathBetween(a, b, g, o){

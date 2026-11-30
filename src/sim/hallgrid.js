@@ -8,6 +8,7 @@
    separate map below whose size and defences follow the treasure room's level: an approach with guard alcoves, spike
    traps, the iron door, a labyrinth and the deep vault.
    Pure and deterministic (no Math.random): raids run on it and replay exactly; the hall view draws it. */
+import { COUNTRY } from './rivalhall.js';      // a country's stone for the new seat (Moving the Seat)
 import { T } from './dungeon.js';
 import { ROOMS, maxTier, BEDS, guildBeds } from './hall.js';
 import { RANKS, rankIndex } from './realm.js';
@@ -189,7 +190,7 @@ function joinWays(o){ const {W, H, tiles, fk, block, USED, K, bld, laneKind} = o
   // the square's way through to the gate: from its foot and its head over the gate's width, on to the lanes beyond
   for (let x = GATE.x; x < GATE.x + GATE.w; x++){ pave(x, SQUARE.y + SQUARE.h, true, 0, 1); pave(x, SQUARE.y - 1, true, 0, -1); } }
 export function buildHall(g, opts){
-  const LK = (opts && opts.look) || null, PLN = planOf(LK);
+  const LK = (opts && opts.look) || null, PLN = planOf(LK), CT = !LK && opts && opts.country ? COUNTRY[opts.country] : null;      /* CT: the new seat's country (sim/newseat.js, Moving the Seat): its lanes, square and wall in its own stone, the rest the guild's own */
   const R = (g && g.rooms) || {}, r = rankOf(g), c = hallCondition(g), vt = R.vault || 0, UX = QW + 10, UY = 2;
   const U = vaultDims(vt), W = UX + U.W + 2, H = Math.max(QH, UY + U.H + 2);
   const tiles = new Uint8Array(W*H), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H), lit = new Uint8Array(W*H), block = new Uint8Array(W*H);
@@ -216,11 +217,11 @@ export function buildHall(g, opts){
     : ((vert ? y : x) + (vert ? 0 : 2)) % 4, vert ? 1 : 0);      /* (an unbroken wall's courses turn with the stone along it, never one piece copied on: iq-m5-336b) */
   // ---------------- the ground: meadow round the estate, grass inside, the lanes, the square
   rect(0, 0, QW, QH, FK.grass);
-  const laneKind = LK ? LANE_FK[LK.lane] ?? FK.sand : r >= 3 ? FK.cobble : FK.sand;
+  const laneKind = LK ? LANE_FK[LK.lane] ?? FK.sand : CT && r >= 1 ? LANE_FK[CT.lane] ?? FK.sand : r >= 3 ? FK.cobble : FK.sand;
   for (const [x0, y0, w, h] of LANES) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++){
     // an overgrown estate: the old tracks show only in worn strips until the lanes are cleared (rank E)
     const worn = r >= 1 || smoothN(x, y, 2.2, 5) > .3 || x0 === GATE.x;      /* (in drifts of turf, not stripes: iq-m5-116) */ fk[at(x, y)] = worn ? (LK ? laneKind : x0 === GATE.x || y0 === PATH_Y ? (r >= 2 ? FK.cobble : FK.sand) : laneKind) : FK.grass; K(x, y); }
-  for (let y = SQUARE.y; y < SQUARE.y + SQUARE.h; y++) for (let x = SQUARE.x; x < SQUARE.x + SQUARE.w; x++){ fk[at(x, y)] = LK ? LANE_FK[LK.square] ?? FK.flag : r >= 2 ? FK.flag : r >= 1 ? FK.sand : (smoothN(x, y, 2.4, 1) < .5 ? FK.sand : FK.grass); }
+  for (let y = SQUARE.y; y < SQUARE.y + SQUARE.h; y++) for (let x = SQUARE.x; x < SQUARE.x + SQUARE.w; x++){ fk[at(x, y)] = LK ? LANE_FK[LK.square] ?? FK.flag : CT && r >= 1 ? LANE_FK[CT.square] ?? FK.flag : r >= 2 ? FK.flag : r >= 1 ? FK.sand : (smoothN(x, y, 2.4, 1) < .5 ? FK.sand : FK.grass); }
   // the way across the square is kept clear, round its centrepiece (a well from rank E, a fountain from rank A, drawn in
   // 3D on its real footprint so people walk round it)
   const CP = r >= 5 ? {id: 'fountain', x: SQUARE.x + 1, y: SQUARE.y + 5, w: 5, h: 5} : r >= 1 ? {id: 'well', x: GATE.x + 1, y: SQUARE.y + Math.floor(SQUARE.h/2), w: 1, h: 1} : null;
@@ -566,7 +567,7 @@ export function buildHall(g, opts){
   const broken = fortT ? 0 : [.42, .2, 0][Math.min(2, r)], gateCell = (x, y) => y === gy && x >= GATE.x && x < GATE.x + GATE.w;
   const wallSeg = (x, y, v) => { if (gateCell(x, y)) return; if (towers && y === gy && (x >= GATE.x - 3 && x < GATE.x + GATE.w + 3)) return;
     if (fortT){ putV('wall_hi', x, y, faced(hsh(x, y, 15) < .5 ? 1 : 0, v === 4 ? 1 : 0), {why: 'structure'}); return; }      // (the wall raised, iq-m5-276)
-    if (LK){ putV(LK.fence, x, y, faced(Math.floor(hsh(x, y, 15)*4), v === 4 ? 1 : 0), {why: 'structure'}); return; }      // another guild's wall, of its country (iq-m5-276)
+    if (LK || CT){ putV(LK ? LK.fence : CT.fences[0], x, y, faced(Math.floor(hsh(x, y, 15)*4), v === 4 ? 1 : 0), {why: 'structure'}); return; }      // another guild's wall, of its country (iq-m5-276); the new seat's of its own (Moving the Seat)
     if (hsh(x, y, 11) < broken){ if (hsh(x, y, 12) < .2) put('f_rubble', x, y); return; } const post = r >= 3 && (x - WALL_RING.x) % 8 === 0 && (y === WALL_RING.y || y === gy);
     putV(post ? 'wall_post' : 'wall_lo', x, y, post ? v : lowV(x, y, v === 4, r === 0 || r === 1 && hsh(x, y, 16) < .45), {why: 'structure'}); };
   for (let x = WALL_RING.x; x < WALL_RING.x + WALL_RING.w; x++){ wallSeg(x, WALL_RING.y, 0); wallSeg(x, gy, 0); }

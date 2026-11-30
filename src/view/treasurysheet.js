@@ -33,7 +33,7 @@ import { CREAM, DIM, FAINT, GOLD, GREEN, ORANGE, n, cap, say, save, panel, btn, 
 const bar0 = bar;
 import { treHead, treGroups, treItem, TRE_TAB_ITEMS, TRE_OPENS } from './trelists.js';
 import { headBox, stickTitles } from './mustersheet.js';
-import { villageBlocks, roadBlocks, monumentBlocks, wishBlocks, trainerBlocks, squireBlocks, wingBlocks, estateBlocks, liveryBlocks, patronBlocks, scholarBlocks, ventureBlocks, statueCard } from './treasury2sheet.js';
+import { villageBlocks, roadBlocks, monumentBlocks, wishBlocks, trainerBlocks, squireBlocks, wingBlocks, estateBlocks, seatBlocks, liveryBlocks, patronBlocks, scholarBlocks, ventureBlocks, statueCard } from './treasury2sheet.js';
 const known = G => Object.entries((G.life && G.life.places) || {}).filter(([id, rec]) => placeById(id) && !placeById(id).dyn && (rec.visits || 0) > 0).map(([id]) => id).concat(['town']).filter((v, i, a) => a.indexOf(v) === i);
 
 /* ---------------------------------------------------------------- the Treasury (the Guild screen's TREASURY tile) */
@@ -78,7 +78,7 @@ function itemPage(h, g, x, w, k){
   return B; }
 const ITEM_BLOCKS = {works: (h, g, x, w) => worksPart(h, g, x, w, false), rebuild: (h, g, x, w) => worksPart(h, g, x, w, true),
   village: villageBlocks, roads: roadBlocks, monument: monumentBlocks, wish: wishBlocks, trainer: trainerBlocks, squire: squireBlocks,
-  wings: wingBlocks, estates: estateBlocks, livery: liveryBlocks, patron: patronBlocks, scholars: scholarBlocks, ventures: ventureBlocks,
+  wings: wingBlocks, estates: estateBlocks, seat: seatBlocks, livery: liveryBlocks, patron: patronBlocks, scholars: scholarBlocks, ventures: ventureBlocks,
   chapter: (h, g, x, w) => chapterPart(h, g, x, w), scar: (h, g, x, w) => scarPart(h, g, x, w)};
 function booksBlocks(h, g, x, w){
   const G = h.guild, B = [], books = treBooks(G), total = books.reduce((a, [, v]) => a + v, 0), room = renownRoom(G);

@@ -68,7 +68,7 @@ export function chapterArrive(g, T){
   for (const n of [...(T.party || []), ...(T.carry || [])]){ const h = g.heroes[n]; if (h) h.mood = Math.round(((h.mood || 0)*.6 + .05)*100)/100; }      // their own beds, under the guild's roof
   const tended = (T.carry || []).filter(n => g.heroes[n] && injured(g, g.heroes[n]));
   for (const n of tended){ const h = g.heroes[n]; h.injuredUntil = g.clock + (h.injuredUntil - g.clock)*CHAPTER_TUNE.mend; }
-  return {why: `rests at the guild's chapter house in ${placeById(place).name}`, tended};
+  return {why: place === 'oldseat' ? 'rests at the old seat, the guild\'s chapter house' : `rests at the guild's chapter house in ${placeById(place).name}`, tended};
 }
 /* the Steward buys one (Build) in the city the Company stays in most, when it is far from the hall */
 export function stewardChapter(g, far){

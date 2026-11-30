@@ -12,6 +12,7 @@
    and read by the hourly step, so the hour plays the same however the answer came. Nothing here rolls dice.
    The overlap rule (no overlap with the hall or the Treasury's chapter houses) is the BASES table below: the hall alone
    holds the vault, the forge, the rooms and the raids; a camp is never set where a chapter house stands. */
+import { moveHour } from './newseat.js';      // Moving the Seat
 import { moveGems } from './gemkeep.js';
 import { emberHome } from './phoenixdown.js';      // gems never lost (iq-m5-353)
 import { tourneyHour } from './tourney.js';      // the Guild Tourney (iq-m5-344)
@@ -221,6 +222,7 @@ export function basesHour(g){
   wearHour(g);      // worn gear mended where each hero rests (sim/wear.js)
   householdHour(g);      // the household: helpers walking in, errands, the healers' aides (sim/household.js)
   epicHour(g);      // epic journeys: word of them, Osric's TAKE IT ON card, the way to the trailhead (sim/epic.js, iq-m5-187)
+  moveHour(g);      // Moving the Seat: the Company's stay in the north noted, the vault's convoy (sim/newseat.js)
   beastsHour(g);      // the great beasts: the hunt's card, the Steward's answer when you are away (sim/beasts.js, iq-m5-277)
   togetherHour(g); roomHour(g); stewardRoomHour(g); tourneyHour(g);      /* (the Guild Tourney's bouts at their hour, iq-m5-344) */      // pacts, allies' calls and the waiting room's listings setting out (iq-m5-291)
   treasuryHour(g);      // the Treasury: scar care at the temples, the auction's sale, the Games (sim/treasuryhub.js)

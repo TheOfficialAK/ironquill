@@ -212,13 +212,13 @@ AW-SYL | Since you left: one line per squad (the user, 30 Nov) | docs/checkpoint
 
 ## Moving the Seat (seat-design.html, signed off 29 Nov)
 
-ST1 | S1 A: three sites the World Builder offers between the old lands and the north | docs/designs/seat-design.html | missing | no MOVE THE SEAT in src | Moving the Seat (roadmap step 3)
-ST2 | S2 A: about two seasons of masons' work | docs/designs/seat-design.html | missing | not in src | Moving the Seat (roadmap step 3)
-ST3 | S3 A: the dearest item, a fifth up front then monthly | docs/designs/seat-design.html | missing | not in src | Moving the Seat (roadmap step 3)
-ST4 | S4 A: rooms work at the new seat as each is raised | docs/designs/seat-design.html | missing | not in src | Moving the Seat (roadmap step 3)
-ST5 | S5 A: the vault's convoy may be raided; winter slows the masons | docs/designs/seat-design.html | missing | not in src | Moving the Seat (roadmap step 3)
-ST6 | S6 A: once only; the old seat a chapter house | docs/designs/seat-design.html | missing | not in src | Moving the Seat (roadmap step 3)
-ST-RULE | A standing rule in CLAUDE.md and an entry in tools/police/rules.mjs | docs/designs/seat-design.html | missing | neither names the move | Moving the Seat (roadmap step 3)
+ST1 | S1 A: three sites the World Builder offers between the old lands and the north | docs/designs/seat-design.html | built | src/sim/newseat.js SEAT_SITES, siteHours; view/treasury2sheet.js seatBlocks | work-founders-moments
+ST2 | S2 A: about two seasons of masons' work | docs/designs/seat-design.html | built | src/sim/newseat.js SEAT.days 56, workDay (winter .7, porters 1.15) | work-founders-moments
+ST3 | S3 A: the dearest item, a fifth up front then monthly | docs/designs/seat-design.html | built | src/sim/newseat.js moveCost (two seasons' income, never under trePrice), beginMove, moveDay | work-founders-moments
+ST4 | S4 A: rooms work at the new seat as each is raised | docs/designs/seat-design.html | partly | src/sim/newseat.js S.raised in the queue's order, told in the feed; the rooms' effects are the same at either seat, so nothing differs in play until the move | work-founders-moments
+ST5 | S5 A: the vault's convoy may be raided; winter slows the masons | docs/designs/seat-design.html | built | src/sim/newseat.js moveHour (a Rival or Nemesis, squads on guard and the Company at home), workDay | work-founders-moments
+ST6 | S6 A: once only; the old seat a chapter house | docs/designs/seat-design.html | built | src/sim/newseat.js moveWhy, applySeat ('oldseat'), sim/chapter.js; tools/police/seat.mjs | work-founders-moments
+ST-RULE | A standing rule in CLAUDE.md and an entry in tools/police/rules.mjs | docs/designs/seat-design.html | built | CLAUDE.md Moving the Seat; rules.mjs moving-seat | work-founders-moments
 
 ## The phoenix (phoenix-design.html, signed off 26 Nov)
 

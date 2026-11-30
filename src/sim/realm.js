@@ -251,8 +251,13 @@ export function pickEntrance(g, site){
 }
 
 /* ---------------------------------------------------------------- roads: shortest path over the road graph */
-const ADJ = (() => { const a = {}; for (const road of [...ROADS, ...NORTH_WAYS]) for (let i = 0; i + 1 < road.length; i++){ const p = road[i], q = road[i + 1];
-  (a[p] = a[p] || []).push(q); (a[q] = a[q] || []).push(p); } return a; })();
+const adjOf = () => { const a = {}; for (const road of [...ROADS, ...NORTH_WAYS]) for (let i = 0; i + 1 < road.length; i++){ const p = road[i], q = road[i + 1];
+  (a[p] = a[p] || []).push(q); (a[q] = a[q] || []).push(p); } return a; };
+let ADJ = adjOf();
+/* the roads changed (the seat moved, sim/newseat.js applySeat): the graph laid again and every cache of a way let go
+   (sim/travel.js and sim/roadline.js register theirs in ROAD_RESET) */
+export const ROAD_RESET = globalThis.__IQ_ROAD_RESET || (globalThis.__IQ_ROAD_RESET = []);      /* (on globalThis: the modules load in a ring, and travel.js and roadline.js may register before this one runs) */
+export function resetRoads(){ ADJ = adjOf(); for (const f of ROAD_RESET) f(); }
 const nd = id => NODES[id];
 export function route(from, to){ return routeNodes(from, to).map(nd); }
 /* the same way as waypoint ids (sim/roadline.js routeLine draws and walks it along the roads' own curves) */

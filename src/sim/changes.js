@@ -65,7 +65,7 @@ export function fixDyn(g){
 }
 
 /* ------------------------------------------------------------------ keeping SITES and PLACES in step with the save */
-export function syncDyn(g){
+export function syncDyn(g){ applySeat(g);      /* the hall on the roads where the guild's seat stands (sim/newseat.js) */
   for (let i = SITES.length - 1; i >= 0; i--) if (SITES[i].dyn) SITES.splice(i, 1);
   for (let i = PLACES.length - 1; i >= 0; i--) if (PLACES[i].dyn || PLACES[i].hid) PLACES.splice(i, 1);
   // a place kept back until it is reached (iq-m5-187: Larkspire, at the end of the Greenway): listed for a guild that has
@@ -147,11 +147,13 @@ import { topGradeOf } from './ladder.js';
 import { rankIndex as rankIx } from './ranks.js';
 import { bondsDay } from './bonds.js';
 import { northListed, northDay, northOpen } from './northways.js';
+import { applySeat, moveDay } from './newseat.js';      // Moving the Seat (29 Nov design)
 import { northTransientDay } from './northtransient.js';      // the north's short-lived dungeons (M6.10b)      // the north (M6.7, iq-m5-352)
 const RIFT_API = {SITES: null, GRADES: null, gradeOfLevel: null, openSite: (g, k, o) => openSite(g, k, o), busy: null, rivals: null, rivalDeed: null, G: null, roman: n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] || String(n), regionName: s => (REGIONS[s.region] || {}).name || 'the realm', topGrade: null};
 export function worldDay(g){
   if (!g || !g.realm) return; const D = fixDyn(g), R = g.realm, day = dayNo(g); if (D.lastDay === day) return; D.lastDay = day;
   syncDyn(g); northDay(g);
+  moveDay(g);      // Moving the Seat: the month's pay, the masons' day, the rooms raised (sim/newseat.js)
   armsDay(g);      // the six great guilds' own arms in their vaults (iq-m5-353, the Armoury Plan's G13)
   arcDay(g);      // story arcs: new ones, ranks, allies, waiting (sim/arcs.js)
   endDay(g);      // the end game's marks (sim/endgame.js)

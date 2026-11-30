@@ -19,6 +19,7 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
    but its hours are still those of the old straight stretch (its chord) and its going is read at the chord's middle,
    so every journey takes the time it always did (iq-m5-067) */
 let EDGES = null;
+(globalThis.__IQ_ROAD_RESET || (globalThis.__IQ_ROAD_RESET = [])).push(() => { EDGES = null; ADJ.m = null; PLANS.clear(); });      // the seat moved (sim/newseat.js)
 function edges(){
   if (EDGES) return EDGES; EDGES = [];
   const add = (a, b, mode, pts, dir, chord) => { const hl = chord ? pathLen(chord) : pathLen(pts), go = goingOf(chord || pts); EDGES.push([a, b, mode, pts, dir || 0, hl, go]); EDGES.push([b, a, mode, pts.slice().reverse(), -(dir || 0), hl, go]); };

@@ -107,6 +107,7 @@ import { DCARD_TIPS } from './dungeoncard.js';      // the dungeon's card, line 
 import { TOME_TIPS } from '../sim/tomebook.js';      // TOMES AND DEEDS (iq-m5-312)
 import { deedTips } from '../sim/deeds.js'; import { FAME_TIPS } from '../sim/fame.js'; import { COLL_TIPS } from '../sim/collections.js';      // collections (iq-m5-191)      // camping inside a long dungeon (iq-m5-130)
 import { TREASURY_TIPS } from '../sim/treasury.js';
+import { SEAT_TIPS } from '../sim/newseat.js';      // Moving the Seat
 import { FINDER_TIPS } from '../sim/finder.js';
 import { RUN_TIPS } from '../sim/runcards.js';      // a run's card (iq-m5-290)
 import { DISMISS_TIPS } from '../sim/dismiss.js';      // letting a hero go (iq-m5-280)
@@ -923,7 +924,7 @@ addTips(CHARTER_TIPS);      // THE CHARTER's tabs (iq-m5-334u)
 addTips(UPDATE_TIPS);
 addTips(armouryTips());      /* the Armoury Plan's southern part (iq-m5-353) */
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
-addTips(TREASURY_TIPS);
+addTips(TREASURY_TIPS); addTips(SEAT_TIPS);
 addTips(EPIC_TIPS);
 addTips(MAKER_TIPS);      // Larkspire's makers (iq-m5-219)
 addTips(WAR_TIPS);      // raids on rival halls and the war chest (iq-m5-276)

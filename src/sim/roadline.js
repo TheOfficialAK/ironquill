@@ -193,6 +193,7 @@ export function roadLine(a, b){
   return a === e.lo ? e.pts : e.rev;
 }
 const RAW = new Map();
+(globalThis.__IQ_ROAD_RESET || (globalThis.__IQ_ROAD_RESET = [])).push(() => { WN = null; LINES.clear(); RAW.clear(); });      // the seat moved (sim/newseat.js)
 function rawOf(lo, hi){
   const key = lo + '|' + hi; let pts = RAW.get(key); if (pts) return pts; pts = null;
     if (ROADLINE.on) for (const k of [1, .7, .45, .25, .1]){ for (const flip of [false, true]){ const p = unlake(spline(controls(lo, hi, k, flip))); if (sound(lo, hi, p)){ pts = p; break; } } if (pts) break; }
