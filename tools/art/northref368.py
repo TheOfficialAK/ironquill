@@ -13,6 +13,8 @@
 import sys, os, math
 from PIL import Image
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from northback368 import build as backview, RECIPES
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REF = os.path.join(ROOT, 'docs', 'art', 'north')
@@ -188,7 +190,7 @@ if __name__ == '__main__':
         print(sheet, 'groups', len(G))
         for name, kind, px, box in got:
             Image.fromarray(px, 'RGBA').save(os.path.join(od, name + '.png'))
-            if kind == 'b' or isinstance(kind, tuple): Image.fromarray(back(px), 'RGBA').save(os.path.join(od, name + '_bk.png'))
+            if name in RECIPES: Image.fromarray(outline(backview(px, RECIPES[name])), 'RGBA').save(os.path.join(od, name + '_bk.png'))
         rows.append((sheet, got))
     # the sheet: each reference, and beside it each creature at zoom 1 and zoom 2 (with its back), a townsperson for scale
     import json, re
@@ -203,7 +205,7 @@ if __name__ == '__main__':
         for name, kind, px, box in got:
             sp = Image.fromarray(px, 'RGBA'); big = sp.resize((sp.width*2, sp.height*2), Image.NEAREST)
             img.alpha_composite(sp, (x, base - big.height - 6 - sp.height)); img.alpha_composite(big, (x, base - big.height)); x += big.width + 4
-            if kind == 'b' or isinstance(kind, tuple):
-                bk = Image.fromarray(back(px), 'RGBA'); img.alpha_composite(bk.resize((bk.width*2, bk.height*2), Image.NEAREST), (x, base - big.height)); x += big.width + 4
+            if name in RECIPES:
+                bk = Image.fromarray(outline(backview(px, RECIPES[name])), 'RGBA'); img.alpha_composite(bk.resize((bk.width*2, bk.height*2), Image.NEAREST), (x, base - big.height)); x += big.width + 4
             x += 14
     img.save(os.path.join(od, 'sheet.png')); print('sheet', img.size)
