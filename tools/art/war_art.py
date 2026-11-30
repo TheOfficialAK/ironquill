@@ -433,6 +433,123 @@ def rig_labels(path):
         a = R[nm][0]; c[a[..., 3] > 0] = col
     Image.fromarray(c).resize((Ww*3, Hh*3), Image.NEAREST).save(path)
 
+# ---------------------------------------------------------------- the field's pieces: the user's sheets cut into moving parts
+def circle(cx, cy, r, n=24, xmax=None):
+    pts = [(cx + r*np.cos(2*np.pi*i/n), cy + r*np.sin(2*np.pi*i/n)) for i in range(n)]
+    return [(min(x, xmax) if xmax else x, y) for x, y in pts]
+ENGINES = {      # sheet, height in px, parts (name, polygon, pivot, drawn: back / front), waving cloth boxes, flames
+  'trebuchet': ('field_trebuchet.png', PERSON*5, [
+      ('weight', [(1030, 205), (1365, 205), (1365, 535), (1030, 535)], (1200, 80), 'back'),
+      ('post', [(1138, 20), (1238, 20), (1238, 720), (1138, 720)], None, 'base'),
+      ('leg', [(990, 285), (1085, 285), (1255, 725), (1150, 725)], None, 'base'),
+      ('arm', [(150, 25), (265, 25), (870, 140), (905, 160), (905, 285), (750, 255), (150, 105)], (990, 215), 'front'),
+      ('sling', [(120, 100), (290, 100), (290, 525), (120, 525)], (205, 90), 'front'),
+      ('hub', [(895, 165), (1035, 165), (1035, 300), (895, 300)], (990, 215), 'top'),
+      ('wheel', circle(385, 655, 100, xmax=432), (385, 655), 'top'),
+      ('rope', [(515, 605), (560, 610), (775, 235), (745, 225)], None, 'base')],
+    [(850, 665, 955, 875, 'hang')], None),
+  'ballista': ('field_ballista.png', round(PERSON*2.1), [
+      ('wheelBL', circle(285, 855, 84), (285, 855), 'back'),
+      ('armL', [(445, 120), (600, 85), (870, 85), (945, 130), (940, 250), (820, 250), (700, 160), (530, 170), (500, 200), (445, 190)], (880, 180), 'front'),
+      ('armR', [(1150, 250), (1295, 255), (1355, 420), (1365, 545), (1295, 548), (1280, 420), (1150, 350)], (1150, 300), 'front'),
+      ('bolt', [(1100, 195), (1110, 95), (1320, 0), (1240, 170), (1150, 205)], None, 'base'),
+      ('winch', circle(322, 605, 168, xmax=405), (322, 605), 'top'),
+      ('wheelFL', circle(620, 852, 92), (620, 852), 'top'), ('wheelFR', circle(1200, 842, 74), (1200, 842), 'top')],      # (wheels: spokes and hub only, the round rim stays still)
+    [(855, 580, 950, 850, 'hang')], None),
+  'palisade': ('field_palisade.png', round(PERSON*3.6), [], [(440, 285, 560, 585, 'hang'), (1312, 262, 1428, 562, 'hang')], (1440, 300, 1630, 570)),
+  'wagonwall': ('field_wagonwall.png', round(PERSON*2.1), [], [(60, 140, 200, 520, 'pennantL'), (1985, 150, 2140, 490, 'pennantR'), (1045, 305, 1155, 525, 'hang')], None),
+}
+
+def engine_parts(name):
+    f, h, parts, cloth, fire = ENGINES[name]
+    src = keyed(f); sb = pieces(src)[0]; cut = src[sb[1]:sb[3], sb[0]:sb[2]]
+    al = cut[..., 3] > 0; ys, xs = np.where(al); ox, oy = sb[0] + xs.min(), sb[1] + ys.min(); cut = cut[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    k = h/cut.shape[0]; d = downscale(cut, k); q, glow = ramps(d, 40)
+    O = np.pad(outline(np.pad(q, ((1, 1), (1, 1), (0, 0))), np.pad(glow, 1)), ((MARGIN, MARGIN), (MARGIN, MARGIN), (0, 0)))
+    G = lambda pt: ((pt[0] - ox)*k + 1 + MARGIN, (pt[1] - oy)*k + 1 + MARGIN)
+    op = O[..., 3] > 0; L = np.where(op, 1, 0)
+    for i, (nm, poly, pv, layer) in enumerate(parts): L[poly_mask(O.shape, [G(p) for p in poly]) & op] = i + 2
+    for i, (nm, poly, pv, layer) in enumerate(parts):      # what is taken away whole (a rope let go, a bolt loosed) takes its outline too
+        if nm in ('rope', 'bolt'): L[grow(L == i + 2, 2) & (L == 1)] = i + 2
+    R = {'_O': O, '_G': G, '_k': k, '_parts': parts, '_cloth': [(G((a, b)), G((c, d_)), how) for a, b, c, d_, how in cloth], '_fire': (G(fire[:2]), G(fire[2:])) if fire else None}
+    base = O.copy(); base[..., 3] = np.where((L == 1) | np.isin(L, [i + 2 for i, p in enumerate(parts) if p[3] == 'base']), 255, 0)
+    for i, (nm, poly, pv, layer) in enumerate(parts):      # what a moving part leaves behind: the timber behind it, in shadow
+        if layer in ('front', 'top') and pv and nm not in ('sling',):
+            m = L == i + 2; hole = m & ~grow(~op, 2)
+            if nm == 'arm': yy, xx = np.mgrid[0:O.shape[0], 0:O.shape[1]]; px, py = G(pv); hole &= np.hypot(xx - px, yy - py) < 9      # (only at the hub: the rest of the beam swings through the air)
+            base[hole, :3] = base[hole, :3]*.36 + np.array([8, 4, 12]); base[hole, 3] = 255
+    R['base'] = base
+    for i, (nm, poly, pv, layer) in enumerate(parts):
+        lay = O.copy(); lay[..., 3] = np.where(L == i + 2, 255, 0); R[nm] = (lay, G(pv) if pv else None, layer)
+    return R
+
+def wave(a, box, how, ph):
+    """Cloth stirring: a hanging banner swings from its top rod, a pennant ripples out from its pole."""
+    (x0, y0), (x1, y1) = box; x0, y0, x1, y1 = int(x0), int(y0), int(x1) + 1, int(y1) + 1; out = a.copy(); reg = a[y0:y1, x0:x1].copy(); out[y0:y1, x0:x1, :3] *= .45      # (where the cloth swings off, its own fold in shadow)
+    hgt, wid = reg.shape[:2]
+    for yy in range(hgt):
+        for xx in range(wid):
+            if reg[yy, xx, 3] == 0: continue
+            if how == 'hang': t = yy/hgt; dx = int(round(np.sin(ph + yy*.35)*1.6*t)); dy = 0
+            else: t = (xx if how == 'pennantL' else wid - 1 - xx)/wid; t = 1 - t if how == 'pennantL' else t; dx = 0; dy = int(round(np.sin(ph + xx*.5)*1.6*t))
+            X, Y = x0 + xx + dx, y0 + yy + dy
+            if 0 <= Y < out.shape[0] and 0 <= X < out.shape[1]: out[Y, X] = reg[yy, xx]
+    return out
+
+def engine_frame(R, name, ph=0., wind=0., arm=0., loosed=False, roll=0.):
+    """One frame: ph the wind's phase (cloth, flame), wind the winch's turn (deg), arm the throwing arm's swing (deg,
+    negative throws), loosed (the ballista's bolt gone, its arms sprung), roll the wheels' turn (deg)."""
+    O = R['_O']; PADC = 90; c = Image.new('RGBA', (O.shape[1] + 2*PADC, O.shape[0] + 2*PADC), (0, 0, 0, 0))
+    base = R['base'].copy()
+    for box in R['_cloth']: base = wave(base, box[:2], box[2], ph)
+    if R['_fire']:
+        (x0, y0), (x1, y1) = R['_fire']; reg = base[int(y0):int(y1), int(x0):int(x1)]; m = is_glow(reg[..., :3]) & (reg[..., 3] > 0)
+        f = 1 + .18*np.sin(ph*3 + np.arange(reg.shape[0])[:, None]*.6); reg[..., :3] = np.where(m[..., None], np.clip(reg[..., :3]*f[..., None], 0, 255), reg[..., :3])
+        top = int(y0) + int(np.argmax(m.any(1))); s = 1 if int(ph*2) % 2 else 0      # the flame's tongues lick up a pixel and back
+        if s: base[int(y0):top + 6, int(x0):int(x1)] = np.roll(base[int(y0):top + 6, int(x0):int(x1)], -1, 0)
+    if name == 'trebuchet' and arm: base[..., 3] = np.where(R['rope'][0][..., 3] > 0, 0, base[..., 3])      # the pull rope let go
+    if name == 'ballista' and loosed: base[..., 3] = np.where(R['bolt'][0][..., 3] > 0, 0, base[..., 3])
+    def put(nm, ang=0., dx=0., dy=0.):
+        a, pv, _ = R[nm]; im = Image.fromarray(np.pad(a, ((PADC, PADC), (PADC, PADC), (0, 0))).astype(np.uint8), 'RGBA')      # (room to turn in)
+        if ang: im = im.rotate(ang, center=(pv[0] + PADC, pv[1] + PADC), resample=Image.NEAREST)
+        c.alpha_composite(im, (int(round(dx)), int(round(dy))))
+    parts = {p[0]: p for p in R['_parts']}
+    def ang_of(nm):
+        if nm.startswith('wheel') and name == 'ballista': return roll
+        if nm in ('wheel', 'winch'): return wind
+        if nm in ('arm', 'hub') and name == 'trebuchet': return arm if nm == 'arm' else 0
+        if nm == 'armL': return -5 if loosed else 0
+        if nm == 'armR': return 5 if loosed else 0
+        return 0
+    def offs(nm):
+        if name != 'trebuchet' or not arm: return 0, 0
+        if nm == 'weight': return 0, min(R['_k']*170, max(0, -arm)*.42)      # the box drops along its post as the beam rises (no lower than the platform)
+        hx, hy = R['arm'][1]
+        def turn(pt): a = np.radians(-arm); x, y = pt[0] - hx, pt[1] - hy; return hx + x*np.cos(a) - y*np.sin(a), hy + x*np.sin(a) + y*np.cos(a)
+        p0 = R[nm][1]; p1 = turn(p0); return p1[0] - p0[0], p1[1] - p0[1]
+    for layer in ('back',):
+        for nm, p in parts.items():
+            if p[3] == layer: put(nm, ang_of(nm), *offs(nm))
+    c.alpha_composite(Image.fromarray(base.astype(np.uint8), 'RGBA'), (PADC, PADC))
+    for layer in ('front', 'top'):
+        for nm, p in parts.items():
+            if p[3] != layer: continue
+            if nm == 'sling': dx, dy = offs('sling'); put('sling', arm*.35, dx, dy)
+            else: put(nm, ang_of(nm), *(offs(nm) if nm == 'arm' else (0, 0)))
+    return c.crop(c.getbbox())
+
+def field_preview(path):
+    from pixelkit import contact_sheet
+    items = []
+    for name, frames in (('trebuchet', [('at rest', {}), ('winding', {'wind': 40, 'arm': 6}), ('loosing', {'arm': -35, 'ph': 1}), ('thrown', {'arm': -80, 'ph': 2})]),
+                         ('ballista', [('loaded', {}), ('winding', {'wind': 45}), ('loosed', {'loosed': True, 'ph': 1}), ('rolled up', {'roll': 30, 'ph': 2})]),
+                         ('palisade', [('wind 1', {'ph': 0}), ('wind 2', {'ph': 1.6}), ('wind 3', {'ph': 3.2})]),
+                         ('wagonwall', [('wind 1', {'ph': 0}), ('wind 2', {'ph': 1.6}), ('wind 3', {'ph': 3.2})])):
+        R = engine_parts(name)
+        for lab, kw in frames: items.append((f'{name}: {lab}', engine_frame(R, name, **kw)))
+    contact_sheet(items, path, scale=2, bg='#4a5a34', cols=4)
+
 if __name__ == '__main__':
+    if len(sys.argv) > 2 and sys.argv[1] == 'field': field_preview(sys.argv[2]); sys.exit()
     if len(sys.argv) > 2 and sys.argv[1] == 'labels': rig_labels(sys.argv[2])
     else: main(sys.argv[1:])
