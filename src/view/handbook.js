@@ -779,7 +779,7 @@ export const HANDBOOK = [
     "The dearest work in the game: the Guild Quarter moved from the old seat to a new one between the old lands and the north.",
     [['tre:seat', "MOVE THE SEAT at rank A once the north is open and the Company has stayed there: three sites, a fifth now and the rest monthly."],
      ['tre:chapter', "Every room keeps its tier and is raised there in turn; the old Quarter stays the guild's chapter house."],
-     ['vault', "Last, the vault's convoy rides the roads: a hostile guild may try it, so squads guarding the hall help."]],
+     ['>vault', "Last, the vault's convoy rides the roads: a hostile guild may try it, so squads guarding the hall help."]],
     "TREASURY, HOLDINGS tab, MOVE THE SEAT; the realm map shows the new seat rising."),
   P('tre-holdings', 'The Treasury: wings, estates and livery',
     "Property beyond the rooms: five new wings, estates by known towns, and the guild's colours and decor.",
@@ -857,9 +857,9 @@ export const HB_GROUPS = [
   {id: 'dungeons', name: 'CONTRACTS AND DUNGEONS', line: 'How a contract runs and how the party fights', pages: ['contracts', 'tactics', 'deeper', 'puzzles', 'settings', 'bossmech', 'meetings', 'beyond', 'adapt', 'bestiary', 'heat', 'commissions']},
   {id: 'quests', name: 'QUESTS AND THE STORY', line: 'The quest book, the story, legends and epic journeys', pages: ['questlog', 'givers', 'journal', 'questdungeons', 'legends', 'epics', 'storyepics', 'karrowdeep', 'highcountry', 'larkspire', 'skyiron', 'budgets']},
   {id: 'world', name: 'THE WORLD AND TRAVEL', line: 'Towns and their people, feasts, the year, the Cult', pages: ['towns', 'keepers', 'couriers', 'camps', 'feasts', 'feasts2', 'places3', 'sights', 'villages', 'names', 'districts', 'world', 'year', 'cult', 'ashweb', 'houses']},
-  {id: 'guild', name: 'THE GUILD AND ITS HALL', line: 'The Quarter, squads, the Treasury, the books', pages: ['hall', 'lodgings', 'household', 'vault', 'squads', 'muster', 'squad-quests', 'treasury', 'tre-world', 'prosperity', 'tre-company', 'tre-holdings', 'seat', 'tre-power', 'banner', 'collections', 'curios']},
+  {id: 'guild', name: 'THE GUILD AND ITS HALL', line: 'The Quarter, squads, the Treasury, the books', pages: ['hall', 'lodgings', 'household', 'vault', 'squads', 'muster', 'squad-quests', 'treasury', 'tre-world', 'prosperity', 'tre-company', 'tre-holdings', 'tre-power', 'banner', 'collections', 'curios']},
   {id: 'guilds', name: 'OTHER GUILDS', line: 'Rivals, allies, the Party Finder and raids', pages: ['rivals', 'together', 'asks', 'tourney', 'finder', 'raiding', 'guildraids']},
-  {id: 'late', name: 'LATE GAME', line: 'The end game, mythic grades, Rifts, beasts', pages: ['north', 'northdeeps', 'endgame', 'mythic', 'rifts', 'beasts', 'phoenix', 'phoenixdown', 'hunts', 'emeritus']},
+  {id: 'late', name: 'LATE GAME', line: 'The end game, mythic grades, Rifts, beasts', pages: ['north', 'northdeeps', 'endgame', 'mythic', 'rifts', 'beasts', 'phoenix', 'phoenixdown', 'hunts', 'emeritus', 'seat']},
 ];
 export const hbGroup = id => HB_GROUPS.find(G => G.id === id) || null;
 /* the group a page stands in (Common questions in none) */
