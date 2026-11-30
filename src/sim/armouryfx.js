@@ -5,13 +5,14 @@
    and after). Plus the Great Hunt (the Company's set over the great beasts' prizes), read once a beast fight begins.
    Kinds: firstHalf, bigGuard, killCrit, wetDmg, openHit, castCd, wisp, lowHeal, trapShrug, beside, molten, wardChill,
    condGuard, between, condOpen, condDmg, condHeal, turned, beastDmg, beastGuard; and the north's (G21): stoop, horn,
-   snowbound, ribbon, lowReady, overWard, ringing, star, crack, hookLine, tide.
+   snowbound, ribbon, lowReady, overWard, ringing, star, crack, hookLine, tide; and the north's uniques (G22): blast, rootSpell,
+   critCrack (armCrit, after a blow's critical is reckoned), darkDmg, wetHeal.
    Deterministic: no dice of its own (what it needs is read from the fight's state); the fight's numbers only ever move
    for a hero who wears a whole set of these. Played through an api handed in by run.js (hurt, fire, dist, heroes), so
    this file imports only data. */
 export const ARMFX = {firstR: 2, bigR: 2, besideR: 2, condR: 2, moltenAt: 10, moltenR: 2.2, wispN: {set_boglamp: 1, set_gravelord: 3}, wispR: 7, castEvery: 3,
   lowThr: {set_pilgrim: .5, set_vigil: .25, u_lambward: .5, u_bonesetter: .5}, kiteT: .8, shoveD: .8, tollR: 2.2, scorchR: 1.6, condCap: 3, huntShare: 1/3, hunt: {two: .06, four: true, six: .85},
-  stagger: .5, hornR: 6, lowAt: 1/3, ribbonEvery: 3, ribbonR: 4, ringAt: 8, ringR: 2.2, starEvery: 4, starR: 2, crackEvery: 4, crackT: 4, lineT: 10, tideT: 6, wardCap: .25};
+  stagger: .5, hornR: 6, lowAt: 1/3, ribbonEvery: 3, ribbonR: 4, ringAt: 8, ringR: 2.2, starEvery: 4, starR: 2, crackEvery: 4, crackT: 4, lineT: 10, tideT: 6, wardCap: .25, blastR: 6, dark: {base: .3, floor: .1}};
 const SPELL = new Set(['fire', 'frost', 'shadow', 'holy', 'arcane', 'storm', 'nature', 'poison', 'spell']);
 /* the tide's turn: flowing (the wearer deals more) or ebbing (takes less), by the fight's own clock */
 const flowing = run => Math.floor((run.t || 0)/ARMFX.tideT) % 2 === 0;
@@ -58,10 +59,21 @@ export function armDeal(run, h, tgt, kind, dmg, crit, A){
   if (pk.hookLine && (tgt.boss || tgt.lt) && !tgt.armLine){ tgt.armLine = {hid: h.id, until: run.t + ARMFX.lineT}; A.fire(h, 'hookLine', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
   if (pk.hookLine && tgt.armLine && tgt.armLine.hid === h.id && tgt.armLine.until > run.t) k += pk.hookLine;
   if (pk.tide && flowing(run)) k += pk.tide;
+  // the north's uniques (G22)
+  if (pk.blast && run.fightNo && h.armBlast !== run.fightNo){ h.armBlast = run.fightNo; for (const f of run.foes || []) if (f.alive && f.team === 1 && f.kind !== 'cage' && A.dist(h, f) < ARMFX.blastR) f.reelT = Math.max(f.reelT || 0, run.t + pk.blast); A.fire(h, 'blast', {tx: h.x, ty: h.y, r: ARMFX.blastR}); }
+  if (pk.rootSpell && SPELL.has(kind)){ tgt.chillT = Math.max(tgt.chillT || 0, run.t + pk.rootSpell); tgt.hookT = Math.max(tgt.hookT || 0, run.t + pk.rootSpell); A.fire(h, 'rootSpell', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
+  if (pk.darkDmg){ const d = darkOf(run); if (d > 0){ k += pk.darkDmg*d; A.fire(h, 'darkDmg', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); } }
   if (isGreat(run, tgt)){ greatHunt(run); k += pk.beastDmg || 0; if (!pk.beastDmg && run.huntShare) k += run.huntShare;
     if (run.ghunt >= 4 && !(h.armGreat === run.fightNo)){ h.armGreat = run.fightNo; crit = true; } }      // the Great Hunt's four: the party's first blows of such a fight strike critically
   return {dmg: k ? Math.round(dmg*(1 + k)) : dmg, crit};
 }
+/* how dark the floor is, 0 to 1: a lightless floor whole, else a share by its depth below ground, more in fog (the
+   Long-Night Brand); above ground nothing */
+export function darkOf(run){ if (run.scene || run.raid || run.home) return 0; if (run.lad && run.lad.mod === 'lightless') return 1;
+  return Math.min(1, ARMFX.dark.base + ARMFX.dark.floor*(run.dep || 0)); }
+/* after a blow's critical is reckoned (sim/run.js): the Shardheart Splinter's crack */
+export function armCrit(run, h, tgt, crit, A){ const v = K(h, 'critCrack'); if (!v || !crit || !tgt || tgt.team !== 1) return;
+  tgt.armCrack = run.t + ARMFX.crackT; tgt.armCrackV = Math.max(v, tgt.armCrackV || 0); A.fire(h, 'critCrack', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
 /* a blow landing on a hero: the harm after these */
 export function armTake(run, src, tgt, kind, dmg, A){
   if (!tgt || tgt.team !== 0 || !(dmg > 0)) return dmg;
@@ -120,6 +132,8 @@ export function armCast(run, h, q, snap, A){ const pk = h.pwK; if (!pk) return;
   if (pk.star){ h.armStars = (h.armStars || 0) + 1; if (h.armStars % ARMFX.starEvery === 0){      // Falling Star: on the thickest knot of foes
       const F = (run.foes || []).filter(f => f.alive && f.team === 1 && f.kind !== 'cage' && A.dist(h, f) < 9), knot = (f) => F.filter(o => A.dist(o, f) < ARMFX.starR).length;
       const at = F.sort((a, b) => knot(b) - knot(a) || a.id - b.id)[0]; if (at){ for (const f of F.filter(o => A.dist(o, at) < ARMFX.starR)) A.hurt(h, f, A.blow(h)*pk.star, 'fire'); A.fire(h, 'star', {fid: at.id, tx: at.x, ty: at.y, r: ARMFX.starR}); } } }
+  if (pk.wetHeal && A.wet()) for (const [a, hp0] of snap || []){ if (!alive(a) || a.team !== 0 || !(a.hp > hp0)) continue;      // the Selkie's Comb
+    const n = Math.round(Math.min(a.maxHp - a.hp, (a.hp - hp0)*pk.wetHeal)); if (n < 1) continue; a.hp += n; run.events.push({type: 'heal', x: a.x, y: a.y, n, id: a.id, src: h.id}); A.fire(h, 'wetHeal', {to: a.id, tx: a.x, ty: a.y}); }
   if (pk.overWard || pk.tide) for (const [a, hp0] of snap || []){ if (!alive(a) || a.team !== 0 || !(a.hp > hp0)) continue;
     if (pk.overWard && a.hp >= a.maxHp && !(a.ward >= a.maxHp*ARMFX.wardCap)){ a.ward = Math.round(Math.min(a.maxHp*ARMFX.wardCap, (a.ward || 0) + a.maxHp*pk.overWard)); a.wardT = 4; run.events.push({type: 'ward', id: a.id}); A.fire(h, 'overWard', {to: a.id, tx: a.x, ty: a.y}); }
     if (pk.tide && A.helps(q) && (h.armTide = (h.armTide || 0) + 1) % 2 === 0){      // every other heal flows on to a second ally at half

@@ -62,7 +62,7 @@ import { uniqueInit, uniquePace, uniqueHurt, uniqueHear, uniqueSpawn, uniqueTick
 import { EPIC_TRAITS, EF, epicTrait, epicHurt, epicAfter, greatStep, WAKE_WORDS } from './epicfoes.js';      // the epic quests' foes and great beasts (E4)      // camping inside a long dungeon (iq-m5-130)      // others in a dungeon, the whole way (iq-m5-067, iq-m5-110)
 import { dropPiece } from './sets.js';
 import { mwSwap, namedPiece } from './renownplay.js';      /* named epics and masterworks (iq-m5-353) */
-import { armDeal, armTake, armKill, armStep, armSnap, armCast, armTrap, armMolten, huntFury } from './armouryfx.js';      /* the new set powers' own mechanics (iq-m5-353, the Armoury Plan's G10, G11, G16, G17) */
+import { armDeal, armTake, armKill, armStep, armSnap, armCast, armTrap, armMolten, armCrit, huntFury } from './armouryfx.js';      /* the new set powers' own mechanics (iq-m5-353, the Armoury Plan's G10, G11, G16, G17) */
 import { PT, ours, crowdOf, allyWeight, moreOf, allyCut, tagColOf, wingAt, wingLead } from './parties.js';      /* parties together in one dungeon (iq-m5-330b) */
 import { formStats, formAny, FORM_RAID, formChronicle } from './pathforms.js';
 import { packFor, noteUse, BREAD, ROPE_ANTI } from './itemuse.js';      /* items made to matter: the packs by the dungeon's length, each use kept and seen (iq-m5-333) */
@@ -1868,6 +1868,7 @@ function hurt(run, src, tgt, amount, kind){
       if (PK && (PK.lightbane || PK.quiet) && tgt.k && (tgt.k.fam === 'lightless' || (PK.lightbane && (tgt.k.el === 'shadow' || tgt.k.fam === 'gloom')))){ const v = Math.max(PK.lightbane || 0, PK.quiet || 0); dmg = Math.round(dmg*(1 + v)); pwFire(run, hero, pwOfKind(hero, PK.lightbane ? 'lightbane' : 'quiet'), {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }      // the Lantern Blade and the Quiet Staff (iq-m5-219)
       if (PK || tgt.armCrack > run.t){ const R = armDeal(run, hero, tgt, kind, dmg, crit, armA(run)); dmg = R.dmg; crit = R.crit; if (PK && PK.molten && (hero.cls === 'berserker' || hero.cls === 'rogue') && tgt.team === 1) armMolten(run, hero, armA(run)); }      // the new set powers (iq-m5-353)
       if (crit) dmg = Math.round(dmg*((has(hero, 'gauntlets') ? 2.4 : 1.9) + stat(hero, 'critDmg')));
+      if (crit && PK && PK.critCrack) armCrit(run, hero, tgt, crit, armA(run));      /* the Shardheart Splinter (G22) */
       const big = tgt.kit || tgt.boss, gx = fightAffix(run, hero, tgt, kind);      // the fight affixes: finisher, close quarters, far shot, sworn friend (iq-m5-170)
       dmg = Math.round(dmg*(1 + gx + stat(hero, 'dmg') + (big ? stat(hero, 'boss') + (has(hero, 'kingsbane') ? .3 : 0) + (hasTrait(hero, 'glory') ? .05 : 0) : stat(hero, 'adds')) + (tgt.stagger > 0 || tgt.reelT > run.t ? stat(hero, 'stagger') : 0) + ((hero.mood || 0) > .55 ? .03 : 0) + (run.formOn ? formDealt(run, hero, tgt, kind) : 0) + (PK && PK.lowDmg && hero.hp < hero.maxHp*PWT.low ? PK.lowDmg : 0)));
       if (PK && PK.lowDmg && hero.hp < hero.maxHp*PWT.low) pwFire(run, hero, pwOfKind(hero, 'lowDmg'));      // Last Light (iq-m5-199)
@@ -2483,7 +2484,7 @@ function skillStep(run, h, tgt, foesNear, allies){
     if (q.kind === 'passive' || q.kind === 'intercept' || q.kind === 'miracle' && !(standing(run).length <= run.heroes.length - 2) || q.cdT > 0) continue;
     const X = skillGate(run, h, q, X0); if (!X) continue;      // kept back for a reason: the master ahead, a stun for danger, a blow waiting for its mark (sim/tactics.js)
     const pre = h.pwSk && h.pwSk[q.id], qq = pre ? pwPre(h, q, pre) : q, snap = pre ? pwSnap(run, h, X) : null;      // a power tied to the skill (iq-m5-199)
-    const armS = h.pwK && (h.pwK.castCd || h.pwK.lowHeal || h.pwK.condHeal || h.pwK.star || h.pwK.overWard || h.pwK.tide) ? armSnap(run) : null;      // (the new set powers read the allies' health round a cast, iq-m5-353)
+    const armS = h.pwK && (h.pwK.castCd || h.pwK.lowHeal || h.pwK.condHeal || h.pwK.star || h.pwK.overWard || h.pwK.tide || h.pwK.wetHeal) ? armSnap(run) : null;      // (the new set powers read the allies' health round a cast, iq-m5-353)
     const used = castOne(run, h, qq, X);
     if (used && pre) pwPost(run, h, q, qq, X, pre, snap);
     if (used && armS) armCast(run, h, q, armS, armA(run));

@@ -182,7 +182,8 @@ const hashStr = s => { let h = 2166136261; for (const c of String(s)) h = Math.i
    today's; armour and jewellery one of three by the hash) */
 function pickUnique(key, base, region, power){ if (base && UQ_BASE[base]) return UQ_BASE[base];
   const h = hashStr(key + ':' + base + ':' + power), R = region && UQ_REGION[region] && UQ_REGION[region][key];
-  if (R && R.length && h % 2 === 0) return R[(h >>> 1) % R.length];
+  const RR = R && R.filter(id => !UNIQUES[id][10] || UNIQUES[id][10] === base);      /* (a northern unique only on the base it is made on, G22) */
+  if (RR && RR.length && h % 2 === 0) return RR[(h >>> 1) % RR.length];
   const S = UQ_SLOT[key]; if (S && S.length){ const all = [UNIQUE_FOR[key], ...S].filter(Boolean); return all[(h >>> 2) % all.length]; }
   return UNIQUE_FOR[key]; }
 

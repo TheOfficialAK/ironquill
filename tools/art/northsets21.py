@@ -488,54 +488,58 @@ def floor_of(icon):
     b = out.getbbox(); out = out.crop(b) if b else out
     return (out, out.width//2, out.height - 2)
 
-# ------------------------------------------------------------------ the tables
-D = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', """
-const S = await import('./src/sim/setdata.js'), T = await import('./src/sim/types.js');
-const TC = {}; for (const t of T.TYPE_IDS) TC[t] = [...T.TYPES[t].home, ...T.TYPES[t].paths.map(p => T.PATH_CALLING[p])].filter((c, i, a) => a.indexOf(c) === i);
-console.log(JSON.stringify({sets: S.SETS, types: TC}));"""], cwd=repo).decode())
-G21 = ['eyrie', 'hornward', 'sledgejarl', 'lightsveil', 'lightsing', 'woodward', 'amber', 'skyiron', 'starread', 'shardbreak', 'harpoon', 'truce']
-for sid in G21:
-    S = D['sets'][sid]
-    for p, pc in enumerate(S['pieces']):
-        if pc[0] == 'helm':
-            for c in D['types'][S['type']]:
-                for b3 in ('', '_3'):
-                    n = 'st_%s_hh_%s_leg%s' % (sid, c, b3); put(n, *helm(sid, False)); put(n + '_bk', *helm(sid, True)); COVER[n] = COVER[n + '_bk'] = HELM_COVER[sid]
-        ic = ICONS['%s_%d' % (sid, p)](); put('ic_st_%s_%d' % (sid, p), ic, 8, 15); put('lf_st_%s_%d' % (sid, p), *floor_of(ic))
-print('drawn', len(NEW))
-
-if '--sheet' in sys.argv:
-    od = sys.argv[sys.argv.index('--sheet') + 1]; os.makedirs(od, exist_ok=True); Z = 5
-    BODY = {'hunter': 'ranger', 'mender': 'cleric', 'front': 'knight', 'caster': 'mage', 'slayer': 'berserker'}
-    def hero(cls, hl, back=False):
-        im = blank(W0, H0); sfx = '_bk' if back else ''
-        for n in ('hk_pale_m' + sfx, 'hb_%s_leg%s' % (cls, sfx)):
-            s = src(n) or src(n.replace('_bk', ''))
-            if s: im.alpha_composite(s[0], (AX - s[1], AY - s[2]))
-        if hl: im.alpha_composite(hl[0], (AX - hl[1], AY - hl[2]))
-        return im
-    rows = []
+def main():
+    global NEW
+    # ------------------------------------------------------------------ the tables
+    D = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', """
+    const S = await import('./src/sim/setdata.js'), T = await import('./src/sim/types.js');
+    const TC = {}; for (const t of T.TYPE_IDS) TC[t] = [...T.TYPES[t].home, ...T.TYPES[t].paths.map(p => T.PATH_CALLING[p])].filter((c, i, a) => a.indexOf(c) === i);
+    console.log(JSON.stringify({sets: S.SETS, types: TC}));"""], cwd=repo).decode())
+    G21 = ['eyrie', 'hornward', 'sledgejarl', 'lightsveil', 'lightsing', 'woodward', 'amber', 'skyiron', 'starread', 'shardbreak', 'harpoon', 'truce']
     for sid in G21:
-        S = D['sets'][sid]; cls = BODY.get(S['type'], 'ranger'); r = []
-        hn = 'st_%s_hh_%s_leg' % (sid, cls)
-        if hn in NEW or any(k.startswith('st_%s_hh_' % sid) for k in NEW):
-            hn = hn if hn in NEW else next(k for k in NEW if k.startswith('st_%s_hh_' % sid) and not k.endswith('_bk'))
-            r += [hero(cls, NEW[hn]), hero(cls, NEW[hn + '_bk'], True)]
-        else: r += [hero(cls, None), hero(cls, None, True)]
-        for p in range(len(S['pieces'])): r.append(NEW['ic_st_%s_%d' % (sid, p)][0])
-        for p in range(len(S['pieces'])): r.append(NEW['lf_st_%s_%d' % (sid, p)][0])
-        rows.append((S['name'], r))
-    pad = 6; Wt = max(sum(i.width*Z + pad for i in r) for _, r in rows) + pad; Ht = sum(max(i.height*Z for i in r) + pad + 14 for _, r in rows) + pad
-    from PIL import ImageDraw
-    sh = Image.new('RGBA', (Wt, Ht), (58, 62, 54, 255)); d = ImageDraw.Draw(sh); y = pad
-    for nm, r in rows:
-        d.text((pad, y), nm, fill=(235, 230, 210, 255)); y += 14; x = pad; hh = max(i.height*Z for i in r)
-        for i in r: sh.alpha_composite(i.resize((i.width*Z, i.height*Z), Image.NEAREST), (x, y + hh - i.height*Z)); x += i.width*Z + pad
-        y += hh + pad
-    sh.save(os.path.join(od, 'g21-sets.png')); print('sheet', sh.size)
-if '--lay' in sys.argv:
-    from lay368 import pack
-    place, size = pack(repo, {n: im for n, (im, ax, ay) in NEW.items()}, lambda n, w, h: (NEW[n][1], NEW[n][2]), page=2); print('laid', len(place), size)
-    mp = os.path.join(repo, 'src', 'gfx', 'atlas-meta.js'); t = open(mp).read()
-    hm = re.search(r'export const HERO_ART = (\{.*?\});', t, re.S); HA = json.loads(hm.group(1)); HA['cover'].update(COVER)
-    t = t[:hm.start(1)] + json.dumps(HA) + t[hm.end(1):]; open(mp, 'w').write(t); print('covers', len(COVER))
+        S = D['sets'][sid]
+        for p, pc in enumerate(S['pieces']):
+            if pc[0] == 'helm':
+                for c in D['types'][S['type']]:
+                    for b3 in ('', '_3'):
+                        n = 'st_%s_hh_%s_leg%s' % (sid, c, b3); put(n, *helm(sid, False)); put(n + '_bk', *helm(sid, True)); COVER[n] = COVER[n + '_bk'] = HELM_COVER[sid]
+            ic = ICONS['%s_%d' % (sid, p)](); put('ic_st_%s_%d' % (sid, p), ic, 8, 15); put('lf_st_%s_%d' % (sid, p), *floor_of(ic))
+    print('drawn', len(NEW))
+
+    if '--sheet' in sys.argv:
+        od = sys.argv[sys.argv.index('--sheet') + 1]; os.makedirs(od, exist_ok=True); Z = 5
+        BODY = {'hunter': 'ranger', 'mender': 'cleric', 'front': 'knight', 'caster': 'mage', 'slayer': 'berserker'}
+        def hero(cls, hl, back=False):
+            im = blank(W0, H0); sfx = '_bk' if back else ''
+            for n in ('hk_pale_m' + sfx, 'hb_%s_leg%s' % (cls, sfx)):
+                s = src(n) or src(n.replace('_bk', ''))
+                if s: im.alpha_composite(s[0], (AX - s[1], AY - s[2]))
+            if hl: im.alpha_composite(hl[0], (AX - hl[1], AY - hl[2]))
+            return im
+        rows = []
+        for sid in G21:
+            S = D['sets'][sid]; cls = BODY.get(S['type'], 'ranger'); r = []
+            hn = 'st_%s_hh_%s_leg' % (sid, cls)
+            if hn in NEW or any(k.startswith('st_%s_hh_' % sid) for k in NEW):
+                hn = hn if hn in NEW else next(k for k in NEW if k.startswith('st_%s_hh_' % sid) and not k.endswith('_bk'))
+                r += [hero(cls, NEW[hn]), hero(cls, NEW[hn + '_bk'], True)]
+            else: r += [hero(cls, None), hero(cls, None, True)]
+            for p in range(len(S['pieces'])): r.append(NEW['ic_st_%s_%d' % (sid, p)][0])
+            for p in range(len(S['pieces'])): r.append(NEW['lf_st_%s_%d' % (sid, p)][0])
+            rows.append((S['name'], r))
+        pad = 6; Wt = max(sum(i.width*Z + pad for i in r) for _, r in rows) + pad; Ht = sum(max(i.height*Z for i in r) + pad + 14 for _, r in rows) + pad
+        from PIL import ImageDraw
+        sh = Image.new('RGBA', (Wt, Ht), (58, 62, 54, 255)); d = ImageDraw.Draw(sh); y = pad
+        for nm, r in rows:
+            d.text((pad, y), nm, fill=(235, 230, 210, 255)); y += 14; x = pad; hh = max(i.height*Z for i in r)
+            for i in r: sh.alpha_composite(i.resize((i.width*Z, i.height*Z), Image.NEAREST), (x, y + hh - i.height*Z)); x += i.width*Z + pad
+            y += hh + pad
+        sh.save(os.path.join(od, 'g21-sets.png')); print('sheet', sh.size)
+    if '--lay' in sys.argv:
+        from lay368 import pack
+        place, size = pack(repo, {n: im for n, (im, ax, ay) in NEW.items()}, lambda n, w, h: (NEW[n][1], NEW[n][2]), page=2); print('laid', len(place), size)
+        mp = os.path.join(repo, 'src', 'gfx', 'atlas-meta.js'); t = open(mp).read()
+        hm = re.search(r'export const HERO_ART = (\{.*?\});', t, re.S); HA = json.loads(hm.group(1)); HA['cover'].update(COVER)
+        t = t[:hm.start(1)] + json.dumps(HA) + t[hm.end(1):]; open(mp, 'w').write(t); print('covers', len(COVER))
+
+if __name__ == '__main__': main()
