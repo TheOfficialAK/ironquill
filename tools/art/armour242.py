@@ -204,8 +204,9 @@ def _A242():
         seams(s, PT)
     # ------------------------------------------------------------------ light: the ranger, the rogue, the bard, the berserker
     def jerkin_of(cls, typ, r):
-        if typ == 'hide': return HIDE[r]
-        if typ in ('padded', 'gambeson'): return ramp4(hexmix(OUT[cls][r], '#e8dcc0', .5 if typ == 'gambeson' else .3))
+        if typ == 'hide': H_ = HIDE[r]; return [hexmix(H_[0], H_[1], .5), H_[1], H_[2], H_[3]]                # (iq-m5-345) a step deeper: the hide's grain reads, not a pale slab
+        if typ in ('padded', 'gambeson'): return ramp4(hexmix(OUT[cls][r], '#e8dcc0', .26 if typ == 'gambeson' else .14))                     # (iq-m5-345) the calling's colour kept under the quilting
+
         if cls == 'bard': return O('bard', r)
         if cls == 'rogue' and r in ('unc', 'rar'): return DLEATH
         return LEATH[r]
@@ -329,7 +330,7 @@ def _A242():
     # ------------------------------------------------------------------ casters: the mage, the warlock, the cleric
     def caster(s, cls, typ, r):
         C = O(cls, r); T = TRIM[r]; B = bk(); kf, kn = kfkn()
-        AL = ramp4('#ece6d6')
+        AL = ramp4('#dccdaa')                                                                         # (iq-m5-345) the cleric's cream, shaded in tan, as the reference
         R = {'mage': C, 'warlock': BLKROBE, 'cleric': AL}[cls]                                            # the robe
         V = {'mage': ramp4(hexmix(OUT['mage'][r], '#1c1428', .3)), 'warlock': C, 'cleric': C}[cls]         # the over-garment
         L2 = ramp4(hexmix(OUT[cls][r], '#f0e0c0', .5))
@@ -419,9 +420,9 @@ def _A242():
             for x in range(10, 17): s.p(x, 6, iron[1] if x < 14 else iron[2])
             s.p(13, 3, iron[0]); s.p(13, 4, iron[1]); s.p(13, 5, iron[2])
     def helm(cls, typ, r, b3):
-        M = STEEL[r]; T = TRIM[r]; s = new(); C = O(cls, r); B = bk()
+        M = deep(STEEL[r]); T = TRIM[r]; s = new(); C = O(cls, r); B = bk()
         if cls in HEAVY:
-            pal = cls == 'paladin'; Mp = deep(STEEL['epi'] if pal and r in ('leg', 'anc') else M)                   # the body's deeper steel (iq-m5-345)
+            pal = cls == 'paladin'; Mp = deep(STEEL["epi"]) if pal and r in ("leg", "anc") else M                   # the body's deeper steel (iq-m5-345)
             pl = ramp4(O(cls, r)[1]) if not pal else ['#ffffff', '#f4ecd0', '#cbb68c', '#94805a']
             if typ == 'coif': coif(s, Mp, T); cov = 'coif'
             elif typ == 'kettle': coif(s, Mp, T); H['kettle'](s, Mp, T); cov = 'coif'
@@ -458,7 +459,7 @@ def _A242():
                 if cls == 'bard': H['beret'](s, FURR, T, None, b3); cov = 'cap'                              # a fur hat
                 else: H['pelt'](s, FURD if cls != 'rogue' else ramp4('#4a4248') if r != 'leg' else FURR, b3); cov = 'cap'
         else:
-            AL = ramp4('#ece6d6')
+            AL = ramp4('#dccdaa')                                                                         # (iq-m5-345) the cleric's cream, shaded in tan, as the reference
             if typ == 'hood':
                 R = {'mage': C, 'warlock': BLKROBE, 'cleric': AL}[cls]; H['hood'](s, R, T, peak=cls != 'cleric', deep=b3 and cls == 'warlock'); cov = 'cap'
                 if b3 and cls != 'warlock': H['circlet'](s, T, GEM[r]) if not B else None
@@ -479,7 +480,7 @@ def _A242():
     def crown_of_ruin(cls, r):
         s = new(); M = STEEL['anc'] if r == 'anc' else ['#a8a4b0', '#6e6a78', '#4a4654', '#302c3a', '#1e1a26']; E = ('#ffb0a0', '#ff3a3a') if r == 'anc' else ('#ffd0a0', '#ff6a2a')
         cov = 'open'
-        if cls in HEAVY: coif(s, STEEL[r], TRIM[r]); cov = 'coif'
+        if cls in HEAVY: coif(s, deep(STEEL[r]), TRIM[r]); cov = 'coif'
         for x in range(10, 17): s.p(x, 6, M[1] if x < 14 else M[2])
         for x in range(10, 17): s.p(x, 7, M[3])
         for (x, h) in ((10, 2), (12, 3), (14, 1), (16, 2)):                                               # its broken tines, one snapped short
@@ -493,7 +494,7 @@ def _A242():
         if not bk(): COVER[name] = cov
     # ------------------------------------------------------------------ gloves and boots by their own type
     def gloves(typ, r, b):
-        s = new(); M = STEEL[r]; T = TRIM[r]; L = LEATH[r]; Cl = ramp4(CLOTH[r]); J = ramp4(hexmix(CLOTH[r], '#e8dcc0', .45))
+        s = new(); M = deep(STEEL[r]); T = TRIM[r]; L = LEATH[r]; Cl = ramp4(CLOTH[r]); J = ramp4(hexmix(CLOTH[r], '#e8dcc0', .45))
         for side in ('far', 'near'):
             segs = FAR if side == 'far' else NEAR; hx, hy = (8.7, 22.6) if side == 'far' else (20.8, 21); k = 1 if side == 'far' else 0
             x1, y1 = segs[1][2], segs[1][3]; xm, ym = (segs[1][0] + x1)/2, (segs[1][1] + y1)/2; hand = ell(hx, hy, 1.3, 1.15); cuff = seg(xm, ym, x1, y1, 1.15)
@@ -553,7 +554,7 @@ def _A242():
         reg82('hgl_u_gauntlets_%s' % r, s)
     BOOT_TOP = {'mail': 28.8, 'scale': 28.6, 'brig': 29.4, 'plate': 28.6, 'leather': 30.4, 'studded': 29.6, 'padded': 31, 'gambeson': 30.2, 'hide': 29.2, 'robes': 33, 'vest': 33, 'mantled': 31.6}
     def boots(typ, r, b):
-        s = new(); M = STEEL[r]; T = TRIM[r]; L = LEATH[r]; Cl = ramp4(CLOTH[r]); B = bk()
+        s = new(); M = deep(STEEL[r]); T = TRIM[r]; L = LEATH[r]; Cl = ramp4(CLOTH[r]); B = bk()
         top = BOOT_TOP[typ] - (.8 if b == 3 and typ not in ('robes', 'vest') else 0)
         for (Lg, k, fx) in ((LEGF, 1, (9, 13)), (LEGN, 0, (14, 18))):
             ax, ay = Lg[1][2], Lg[1][3]; shaft = seg(ax, top, ax, ay, 1.2)
@@ -640,4 +641,19 @@ def _A242():
     try: draw_all()
     finally: _BK[0] = False
     _H82_META['armour'] = {'pool': POOL, 'helms': HELMS}
+    # (iq-m5-345) the plain look (a common piece, or none worn) drawn as the typed one it stood for, so it is no pale block:
+    # the heavy callings' and the cleric's bodies as their base type, their helms as the typed helm with the same hair cover
+    CV = _H82_META['cover']
+    for cls in ('knight', 'paladin', 'cleric'):
+        for r in RARS:
+            for sfx in ('', '_bk'):
+                if 'hb_%s_%s_%s%s' % (cls, BASE_OF[KIND[cls]], r, sfx) in SPR: SPR['hb_%s_%s%s' % (cls, r, sfx)] = SPR['hb_%s_%s_%s%s' % (cls, BASE_OF[KIND[cls]], r, sfx)]
+            for b3 in ('', '_3'):
+                cov = CV.get('hh_%s_%s%s' % (cls, r, b3))
+                if not cov: continue
+                t = {'cap': 'nasal', 'full': 'great', 'coif': 'coif'}.get(cov) if cls in HEAVY else {'open': 'circlet', 'cap': 'hood'}.get(cov)
+                src = 'hh_%s_%s_%s%s' % (cls, t, r, '' if t == 'nasal' else b3)
+                if not t or src not in SPR or CV.get(src) != cov: continue
+                for sfx in ('', '_bk'):
+                    if src + sfx in SPR: SPR['hh_%s_%s%s%s' % (cls, r, b3, sfx)] = SPR[src + sfx]
 _A242()
