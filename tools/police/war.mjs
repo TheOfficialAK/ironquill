@@ -87,6 +87,7 @@ export async function game(){
   const o = RD.playGuild(0, 24, {rank: 'S', level: 100, setup: g => { g.realm.sites.ash = Object.assign(g.realm.sites.ash || {}, {clears: 1}); },
     hook: g => { if (!AS.warOn(g)) return; const war = AS.fixAsh(g).war, W = WR.newWar(war.seed, war.inputs, war.mem, {}); let n = 0; while (!W.over && n++ < 1e5) WR.warStep(W);
       const k0 = (war.mem.losses || 0), r = AS.ashfallEnd(g, W); wars.push({day: war.day, won: r.won, burned: r.burned, k0, back: AS.fixAsh(g).back}); }});
+  { const CH = await imp('src/sim/changes.js'); CH.syncDyn(null); }      // (the shared place list as it was: a rank S guild had listed the north's places for every later check in this worker)
   if (!wars.length) return [setupFail('war', 'No Ashfall War began for a rank S guild with the Crypt of Ash cleared in 24 days.')];
   for (const b of o.breaks.slice(0, 4)) out.push(F('error', 'war', `In the game: ${b.k}: ${b.text}`, 'src/sim/continuity.js'));
   if (o.B.list.some(b => b.kind === 'dragon')) out.push(F('error', 'war', 'The dragon roamed as a beast to hunt: Ashgrave is met in the war.', 'src/sim/beasts.js'));
