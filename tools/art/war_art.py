@@ -165,103 +165,253 @@ def main(argv):
 
 
 # ---------------------------------------------------------------- the rig (side view): Ashgrave in moving parts
+# The whole side pose is brought to the game's scale once (ramps and outline as every pose), then cut into layers on
+# that image: every layer keeps the pose's own pixels, so the rig never shifts his colour and no outline runs along a
+# cut. Each part keeps a band past its joint (OV px of the body's pixels under it) so a turned part never opens a gap.
+# Cuts and pivots are given in ash_side.png's own pixels.
 from PIL import ImageDraw
-# cuts on ash_side.png (its own pixels): the wings above the back line (drawn instead from the wing sheet, pivoting at the
-# shoulder), the head and neck above the shoulders, the tail and its club behind the rump, the near foreleg; each with
-# its pivot (where it turns on the body) in the sheet's pixels
 BACK = [(0, 585), (300, 585), (440, 650), (560, 560), (640, 545), (720, 515), (820, 460), (850, 395), (950, 390), (1030, 380), (1035, 300), (1060, 112), (1250, 105), (1250, 0), (0, 0)]
-CUTS = {      # each part beyond its joint line (across the limb, along a row of scales), and OVER, the band past the joint
-  # it keeps so a turned part never opens a gap (the body keeps that band too, under it)
-  'head': ([(1035, 300), (1060, 112), (1250, 105), (1499, 0), (1499, 560), (1360, 520), (1085, 410)], (1210, 470)),
-  'tail': ([(0, 585), (300, 585), (440, 650), (548, 562), (470, 780), (470, 1049), (0, 1049)], (520, 680)),
-  'fore': ([(975, 705), (1160, 690), (1185, 760), (1205, 1049), (955, 1049)], (1070, 700)),
-}
-OVER = 14
 WINGTIPS = [[(225, 560), (285, 560), (285, 628), (225, 628)], [(365, 560), (430, 560), (430, 648), (365, 648)], [(1035, 100), (1100, 100), (1100, 175), (1035, 175)]]
+CUTS = [      # in order (a later cut takes what it covers): name, polygon, pivot, drawn behind the body
+  ('tail', [(0, 585), (300, 585), (440, 650), (548, 562), (470, 780), (470, 1049), (0, 1049)], (520, 680), True),
+  ('hindF', [(745, 770), (905, 745), (965, 880), (965, 1049), (725, 1049), (735, 880)], (850, 775), True),
+  ('foreF', [(1185, 760), (1265, 690), (1420, 880), (1420, 1049), (1205, 1049)], (1225, 745), True),
+  ('hind', [(600, 640), (800, 615), (815, 735), (705, 825), (680, 1049), (440, 1049), (452, 905), (530, 850), (565, 760)], (705, 685), False),
+  ('fore', [(975, 705), (1160, 690), (1185, 760), (1205, 1049), (955, 1049)], (1070, 700), False),
+  ('head', [(1035, 300), (1060, 112), (1250, 105), (1499, 0), (1499, 560), (1360, 520), (1085, 410)], (1210, 470), False),
+]
+OV = 5; MARGIN = 24
 def poly_mask(shape, pts):
     m = Image.new('L', (shape[1], shape[0]), 0); ImageDraw.Draw(m).polygon(pts, fill=255); return np.asarray(m) > 0
 
+def palette_of(a):
+    op = a[..., 3] > 0; gl = is_glow(a[..., :3]) & op
+    return np.unique(a[op & ~gl][:, :3], axis=0), np.unique(a[gl][:, :3], axis=0)
+
+def remap(a, P):
+    """A piece from another sheet brought onto the pose's own colours (nearest of the pose's ramps; glow to its glows)."""
+    a = a.copy(); op = a[..., 3] > 0; gl = is_glow(a[..., :3]) & op
+    for m, pal in ((op & ~gl, P[0]), (gl, P[1])):
+        if not m.any() or not len(pal): continue
+        px = a[m][:, :3]; d = ((px[:, None, :] - pal[None, :, :])**2).sum(2); a[m, :3] = pal[d.argmin(1)]
+    return a
+
+def grow(m, n):
+    for _ in range(n): g = m.copy(); g[1:] |= m[:-1]; g[:-1] |= m[1:]; g[:, 1:] |= m[:, :-1]; g[:, :-1] |= m[:, 1:]; m = g
+    return m
+
+def grey(a, mask, k=.8):
+    """Ember light gone out: warm pixels to an ashen grey-brown."""
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]; warm = mask & (a[..., 3] > 0) & (r > 140) & (g > 60) & (r - b > 55) & (g > b - 12)
+    v = (.3*r + .59*g + .11*b)*k
+    for ch, t in ((0, 1.0), (1, .86), (2, .82)): a[..., ch] = np.where(warm, v*t, a[..., ch])
+    return a
+
 def rig_parts():
-    """The side view cut into its layers at the game's scale, with pivots in the layer's own pixels: {name: (img, pivot, at)}
-    where at is the layer's top-left on the body's sheet (so the parts sit where they were cut)."""
-    side = keyed('ash_side.png'); sb = pieces(side)[0]; k = H_ASH/(sb[3] - sb[1]); out = {}
-    taken = poly_mask(side.shape, BACK)
-    for tip in WINGTIPS: taken |= poly_mask(side.shape, tip)      # the near wing's hanging tips (drawn by the wing layer)
-    keep = taken.copy()
-    for nm, (poly, pv) in CUTS.items():
-        m = poly_mask(side.shape, poly) & ~keep
-        grown = m.copy()      # the overlap: the part reaches OVER pixels back past its joint (the body keeps that band)
-        for _ in range(OVER): g2 = grown.copy(); g2[1:] |= grown[:-1]; g2[:-1] |= grown[1:]; g2[:, 1:] |= grown[:, :-1]; g2[:, :-1] |= grown[:, 1:]; grown = g2
-        grown &= ~keep
-        if nm == 'tail': grown &= ~poly_mask(side.shape, [(462, 765), (700, 765), (700, 1049), (462, 1049)])      # (the overlap only at the rump, never along the rear leg)
-        layer = side.copy(); layer[..., 3] = np.where(grown, layer[..., 3], 0); taken |= m
-        out[nm] = layer, pv
-    body = side.copy(); body[..., 3] = np.where(taken, 0, body[..., 3]); out['body'] = body, (0, 0)
-    tb = out['tail'][0].copy(); club = poly_mask(side.shape, [(0, 560), (305, 560), (305, 795), (0, 795)]); tb[..., 3] = np.where(club, 0, tb[..., 3])
-    yy, xx = np.mgrid[0:side.shape[0], 0:side.shape[1]]; stub = (np.hypot(xx - 118, yy - 806) < 26) & (tb[..., 3] > 0)
-    tb[..., 0] = np.where(stub, 255, tb[..., 0]); tb[..., 1] = np.where(stub, np.clip(150 + (26 - np.hypot(xx - 118, yy - 806))*3, 0, 230), tb[..., 1]); tb[..., 2] = np.where(stub, 60, tb[..., 2])
-    for _ in range(3):      # what the cut left one or two pixels wide (a sliver of the club's spikes) taken away too
-        al = tb[..., 3] > 0; n = sum(np.roll(np.roll(al, dy, 0), dx, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1)) - al
-        tb[..., 3] = np.where(al & (n < 4), 0, tb[..., 3])
-    out['tail_broken'] = tb, out['tail'][1]
-    fb = out['fore'][0].copy(); r_, g_, b_ = fb[..., 0], fb[..., 1], fb[..., 2]; op = fb[..., 3] > 0
-    talon = op & (r_ > 150) & (g_ > 120) & (b_ > 80) & (yy > 900)                 # the cream talons below the toes
-    snap = talon & (yy > 935)                                                    # the tips gone
-    fb[..., 3] = np.where(snap, 0, fb[..., 3]); stub = talon & ~snap
-    for ch, v in ((0, .55), (1, .45), (2, .45)): fb[..., ch] = np.where(stub, fb[..., ch]*v, fb[..., ch])
-    crack = op & (np.abs((xx - 1040) - (yy - 760)*.35) < 3) & (yy > 760) & (yy < 900)
-    fb[..., 0] = np.where(crack, 255, fb[..., 0]); fb[..., 1] = np.where(crack, 150, fb[..., 1]); fb[..., 2] = np.where(crack, 50, fb[..., 2])
-    out['fore_broken'] = fb, out['fore'][1]
-    res = {}
-    for nm, (layer, pv) in out.items():
-        al = out[nm.replace('_broken', '')][0][..., 3] > 0; ys, xs = np.where(al); x0, y0 = xs.min(), ys.min(); cut = layer[y0:ys.max() + 1, x0:xs.max() + 1]      # (a broken part cut on its whole part's box, so it sits where the whole one did)
-        d = downscale(cut, k); q, glow = ramps(d, 40); o = outline(np.pad(q, ((1, 1), (1, 1), (0, 0))), np.pad(glow, 1))
-        res[nm] = (Image.fromarray(o.astype(np.uint8), 'RGBA'), ((pv[0] - x0)*k + 1, (pv[1] - y0)*k + 1), ((x0 - sb[0])*k - 1, (y0 - sb[1])*k - 1))
-    res['tail_broken'] = (res['tail_broken'][0], res['tail'][1], res['tail'][2]); res['fore_broken'] = (res['fore_broken'][0], res['fore'][1], res['fore'][2])      # (the same pivot and place as the whole tail)
-    # the wing from its own sheet (intact and torn): flipped to sweep back from a right-facing body; its shoulder pivot
+    """Every layer as a full-size RGBA array on the pose's own canvas (so it sits where it was cut), with its pivot."""
+    side = keyed('ash_side.png'); sb = pieces(side)[0]; cut = side[sb[1]:sb[3], sb[0]:sb[2]]
+    al = cut[..., 3] > 0; ys, xs = np.where(al); ox, oy = sb[0] + xs.min(), sb[1] + ys.min(); cut = cut[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    k = H_ASH/cut.shape[0]; d = downscale(cut, k); q, glow = ramps(d, 40)
+    O = outline(np.pad(q, ((1, 1), (1, 1), (0, 0))), np.pad(glow, 1)); P = palette_of(O); O = np.pad(O, ((MARGIN, MARGIN), (MARGIN, MARGIN), (0, 0)))      # room for what flies off a broken part
+    G = lambda pt: ((pt[0] - ox)*k + 1 + MARGIN, (pt[1] - oy)*k + 1 + MARGIN)
+    gp = lambda pts: [G(p) for p in pts]
+    op = O[..., 3] > 0; L = np.where(op, 1, 0)      # 0 nothing, 1 body, 2+ the cuts
+    gone = poly_mask(O.shape, gp(BACK))
+    for t in WINGTIPS: gone |= poly_mask(O.shape, gp(t))
+    L[gone] = 0
+    # the outline pixels just outside a cut wing belong to the wing (gone with it)
+    L[(L == 1) & grow(gone & op, 1) & ~grow(op & ~gone & ~grow(gone, 1), 1)] = 0
+    for i, (nm, poly, pv, back) in enumerate(CUTS): L[poly_mask(O.shape, gp(poly)) & (L > 0)] = i + 2
+    R = {'_k': k, '_P': P, '_size': O.shape[:2], '_G': G}
+    keep = L == 1; crease = np.zeros_like(keep)      # the body keeps each leg's hip in deep shadow: a turning leg shows a crease, never the ground
+    yy, xx = np.mgrid[0:O.shape[0], 0:O.shape[1]]
+    for i, (nm, poly, pv, back) in enumerate(CUTS):
+        if nm in ('hind', 'fore', 'hindF', 'foreF'):
+            m = L == i + 2; px, py = G(pv); reach = (yy[m].max() - py)*.72
+            hip = grow(m & (np.hypot(xx - px, yy - py) < reach), 1) & op & ~keep
+            if back: keep |= hip      # (a far leg's hip in its own colours: the body covers it when still)
+            else: crease |= hip
+    body = O.copy(); body[crease, :3] = body[crease, :3]*.38 + np.array([6, 2, 14]); keep |= crease
+    body[..., 3] = np.where(keep, 255, 0); R['body'] = (body, (0, 0), False)
+    for i, (nm, poly, pv, back) in enumerate(CUTS):
+        m = L == i + 2; band = grow(m, OV) & (L == 1) & ~poly_mask(O.shape, gp([(462, 765), (700, 765), (700, 1049), (462, 1049)])) if nm == 'tail' else grow(m, OV) & (L == 1)
+        band &= ~grow(~op, 2)      # (never the body's own edge: turned, it would stick out into the air)
+        lay = O.copy(); hid = np.zeros_like(m)
+        if nm == 'tail':      # the tail's run behind the hind leg, in shadow: seen only as the leg steps away
+            hid = grow(m, 7) & (L == [c[0] for c in CUTS].index('hind') + 2); lay[hid, :3] = lay[hid, :3]*.42 + np.array([6, 2, 14])
+        lay[..., 3] = np.where(m | band | hid, 255, 0); R[nm] = (lay, G(pv), back)
+    # ---- the wings from their own sheet, on the pose's colours
     s = keyed('ash_part_wing.png'); B = sorted(pieces(s)[:2], key=lambda b: b[0])
     for tag, b in zip(['', '_broken'], B):
-        im = make(s, b, round(H_ASH*.62)).transpose(Image.FLIP_LEFT_RIGHT); res['wing' + tag] = (im, (im.width - im.width*.17, im.height*.14), None)
-    for f, nm in (('ash_part_head.png', 'headp'), ('ash_part_claw.png', 'claw'), ('ash_part_tail.png', 'tailp')):
-        s = keyed(f); B = sorted(pieces(s)[:2], key=lambda b: b[0]); res[nm + '_broken'] = (make(s, B[1], round(H_ASH*{'headp': .3, 'claw': .26, 'tailp': .36}[nm])), None, None)
-    res['shoulder'] = (None, ((860 - sb[0])*k, (440 - sb[1])*k), None)
-    return res
+        im = np.asarray(make(s, b, round(H_ASH*.62)).transpose(Image.FLIP_LEFT_RIGHT)).astype(np.float32); im = remap(im, P)
+        R['wing' + tag] = (im, (im.shape[1]*.83, im.shape[0]*.14), None)
+    R['shoulder'] = G((860, 440))
+    R.update(breaks(R, O, L, G, gp))
+    return R
 
-WING_ANG = float(os.environ.get('WING_ANG', -60))
-def rig_frame(R, beat=0., neck=0., tail=0., step=0., broken=(), unbound=False):
-    """One drawn frame of the rig (a preview of what view/warview.js draws): the far wing, the tail, the body, the near
-    foreleg, the head, the near wing; beat -1 (down) to 1 (up), neck and tail in degrees, step the foreleg's swing."""
-    body, _, _ = R['body']; W, Hh = body.width + 700, body.height + 600; c = Image.new('RGBA', (W, Hh), (0, 0, 0, 0)); ox, oy = 350, 330
-    sx, sy = R['shoulder'][1]
-    def put(im, pv, at, ang, dark=0.):
-        if im is None: return
-        if dark: a = np.asarray(im).astype(np.float32); a[..., :3] *= 1 - dark; a[..., 2] += 12*dark; im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA')
-        big = Image.new('RGBA', (im.width*3, im.height*3)); big.paste(im, (im.width, im.height)); px, py = pv[0] + im.width, pv[1] + im.height
-        r = big.rotate(ang, center=(px, py), resample=Image.NEAREST)
-        c.alpha_composite(r, (int(round(ox + at[0] - px)), int(round(oy + at[1] - py))) if at else (0, 0))
+def breaks(R, O, L, G, gp):
+    """Each part broken so it reads at a glance at the game's zoom."""
+    out = {}; H, W = O.shape[:2]; yy, xx = np.mgrid[0:H, 0:W]; P = R['_P']
+    # -- the tail: the club and the end of the tail gone, a ragged stump of cracked rock lit from inside, chips falling
+    tl, pv, back = R['tail']; tb = tl.copy()
+    club = poly_mask(tb.shape, gp([(0, 560), (305, 560), (305, 792), (0, 792)])); tb[..., 3] = np.where(club, 0, tb[..., 3])
+    ex = int(G((170, 0))[0]); tb[:, :ex, 3] = 0      # the tail broken through where it curls up to the club; the face to the left
+    col = np.where(tb[:, ex + 1, 3] > 0)[0]; cy, thick = (col.min() + col.max())/2, col.max() - col.min()
+    tb = stump(tb.transpose(1, 0, 2), cy, ex, thick, P).transpose(1, 0, 2)      # (stump paints a face pointing up: the tail on its side)
+    em = P[1][np.argsort(P[1].sum(1))]
+    for i, (dx, n) in enumerate(((1, 5), (3, 8), (5, 4))):      # embers dripping from the stump's underside
+        x = ex + dx; y0 = int(cy + thick*.3)
+        for t in range(n):
+            y = y0 + t*2 + (t > 2)
+            if tb[y, x, 3] == 0: tb[y, x] = [*em[-1 if t < 2 else len(em)//2 if t < 4 else len(em)//4], 255]
+    out['tail_broken'] = (tb, pv, back)
+    # -- the near foreleg: the talons chipped to stubs, the scales cracked across in ember X's and a split up the shin
+    fl, pv, back = R['fore']; fb = fl.copy(); opf = fb[..., 3] > 0
+    r, g, b = fb[..., 0], fb[..., 1], fb[..., 2]; talon = opf & (r > 150) & (g > 115) & (b > 75) & (yy > G((0, 905))[1])
+    snap = np.zeros_like(talon)      # each talon snapped off at about half its length (its outline with it), a blunt chipped end left
+    tal2 = grow(talon, 1) & opf      # (the talon with its outline, so no strand of it is left hanging)
+    for x in range(W):
+        ys_ = np.where(tal2[:, x])[0]
+        if len(ys_) < 2: continue
+        bot = np.where(opf[:, x])[0].max(); cut = int(ys_.min() + (bot - ys_.min())*.45)
+        snap[cut + 1:bot + 1, x] = opf[cut + 1:bot + 1, x]
+    fb[..., 3] = np.where(snap, 0, fb[..., 3]); opf = fb[..., 3] > 0; dark = P[0][np.argsort(P[0].sum(1))]
+    end = snap & np.roll(opf, 1, 0); fb[end] = [*dark[1], 255]      # the chipped end's edge
+    stub = talon & ~snap & np.roll(snap, -2, 0); fb[stub, :3] = dark[len(dark)//2]
+    em = P[1][np.argsort(P[1].sum(1))] if len(P[1]) else np.array([[200, 70, 20], [255, 150, 40], [255, 230, 120]])
+    def lit(x, y, c):
+        if 0 <= y < H and 0 <= x < W and opf[y, x]: fb[y, x, :3] = c
+    for (cx, cy) in ((1035, 790), (1120, 880), (1065, 960)):      # X cracks across the scales, lit from inside
+        gx, gy = map(int, G((cx, cy)))
+        for t in range(-6, 7):
+            for (x, y) in ((gx + t, gy + t), (gx + t, gy - t)): lit(x, y, em[-1] if abs(t) < 3 else em[len(em)//2]); lit(x, y + 1, dark[1]) if abs(t) > 1 else None
+    rng = np.random.default_rng(7); x, y = map(int, G((1025, 735)))      # a jagged split down the shin, branching
+    for i in range(int(G((0, 935))[1] - y)):
+        y += 1; x += int(rng.choice([-1, 0, 0, 1])) if i % 2 else 0; lit(x, y, em[len(em)//2]); lit(x + 1, y, dark[1])
+        if i in (9, 22):
+            bx, by = x, y
+            for j in range(6): bx += 1; by += int(rng.random() < .5); lit(bx, by, em[len(em)//3])
+    out['fore_broken'] = (fb, pv, back)
+    # -- the jaw: the head sheet's broken head (jaw hanging cracked open) over the skull, the throat and neck gone grey, the eye dim
+    hl, pv, back = R['head']; hb = grey(hl.copy(), hl[..., 3] > 0)
+    gx0, gy0 = G((1105, 120)); gx1, gy1 = G((1482, 395))      # the skull in the pose
+    s = keyed('ash_part_head_b.png'); B = sorted(pieces(s)[:2], key=lambda b: b[0])
+    hd = np.asarray(make(s, B[1], round((gy1 - gy0)*1.32))).astype(np.float32); hd = grey(remap(hd, P), hd[..., 3] > 0, .75)
+    clear = (xx > gx0 + (gx1 - gx0)*.3) & (yy < gy0 + (gy1 - gy0)*.62) & (yy > gy0 - 4)      # the old skull taken out under the new one
+    hb[..., 3] = np.where(clear, 0, hb[..., 3])
+    hb = paste(hb, hd, int(gx1 - hd.shape[1] + 3), int(gy0 - 2)); out['head_broken'] = (hb, pv, back)
+    bd, bpv, bb = R['body']; out['body_jaw'] = (grey(bd.copy(), poly_mask(bd.shape, gp([(1080, 380), (1380, 380), (1380, 720), (1080, 720)]))), bpv, bb)      # the throat's glow out on the chest too
+    return out
+
+def stump(a, ex, ey, thick, P):
+    """The tail broken off where the club was (the face pointing up): a ragged end of cracked rock lit from inside,
+    charred at the rim, cracks running back down the tail, chips and embers falling from it."""
+    a = a.copy(); H, W = a.shape[:2]; yy, xx = np.mgrid[0:H, 0:W]; op = a[..., 3] > 0
+    em = P[1][np.argsort(P[1].sum(1))] if len(P[1]) else np.array([[200, 70, 20], [255, 150, 40], [255, 230, 120]])
+    dark = P[0][np.argsort(P[0].sum(1))]; half = thick/2
+    for x in range(int(ex - half - 2), int(ex + half + 3)):      # the ragged face: a bite out of the top, deeper here and there
+        bite = int(1 + 4*abs(np.sin(x*1.7)*np.cos(x*.6)) + 2*(abs(x - ex) > half*.6))
+        a[:ey + bite, x, 3] = 0
+    op = a[..., 3] > 0; top = np.full(W, -1)
+    for x in range(W):
+        c = np.where(op[:, x] & (yy[:, x] < ey + 10))[0]; top[x] = c.min() if len(c) else -1
+    dface = np.where(op, yy - top[None, :].clip(0), 99); near = op & (np.abs(xx - ex) <= half + 1) & (top[None, :] >= 0)
+    r = np.abs(xx - ex)/max(1, half)
+    a[near & (dface <= 1), :3] = dark[1]                                          # the charred rim
+    heat = (1 - r)*1.25 - dface/15      # lit from inside: hottest at the face's middle, cooling inward and outward
+    a[near & (dface >= 1) & (heat > .15), :3] = em[len(em)//4]; a[near & (dface >= 1) & (heat > .4), :3] = em[len(em)//2]
+    a[near & (dface >= 1) & (heat > .65), :3] = em[-2]; a[near & (dface >= 1) & (heat > .85), :3] = em[-1]
+    for k, dx in enumerate((-half*.45, .5, half*.4)):      # cracks back down the tail, lit from inside
+        for t in range(3, 12 - 2*k):
+            x, y = int(round(ex + dx + np.sin(t*.9 + k)*1.2)), int(ey + t + 2)
+            if 0 <= y < H and 0 <= x < W and op[y, x]: a[y, x, :3] = em[len(em)//2 if t < 7 else len(em)//4]
+    rng = np.random.default_rng(int(ex*31 + ey))
+    rock = P[0][(P[0].sum(1) > 160) & (P[0].sum(1) < 420)]; rock = rock[np.argsort(rock.sum(1))]
+    for i in range(7):      # chips of rock breaking off, each a lit face and an outline
+        cx, cy = int(ex + rng.uniform(-half*1.4, half*1.4)), int(ey - 3 - rng.uniform(0, 13))
+        shape = [(0, 0), (1, 0), (0, 1), (1, 1)] + ([(2, 0), (2, 1)] if i % 3 == 0 else [(1, 2)] if i % 3 == 1 else [])
+        for dx, dy in shape:
+            for ox_, oy_ in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                x, y = cx + dx + ox_, cy + dy + oy_
+                if 0 <= y < H and 0 <= x < W and a[y, x, 3] == 0: a[y, x] = [*dark[0], 255]
+        for j, (dx, dy) in enumerate(shape):
+            x, y = cx + dx, cy + dy
+            if 0 <= y < H and 0 <= x < W: a[y, x] = [*rock[(len(rock) - 1 - j) if dy == 0 else len(rock)//3], 255]
+    for i in range(5):
+        x, y = int(ex + rng.uniform(-half, half)), int(ey - rng.uniform(4, 16))
+        if 0 <= y < H and 0 <= x < W and a[y, x, 3] == 0: a[y, x] = [*em[-1 - i % 2], 255]
+    return a
+def tone(a, ref):
+    """A piece's unlit colours brought to the tone of ref's (mean and spread per channel), its glow left alone."""
+    a = a.copy(); ma = (a[..., 3] > 0) & ~is_glow(a[..., :3]); mb = (ref[..., 3] > 0) & ~is_glow(ref[..., :3])
+    for ch in range(3):
+        x = a[..., ch][ma]; y = ref[..., ch][mb]; a[..., ch] = np.where(ma, (a[..., ch] - x.mean())*(y.std()/max(1, x.std())) + y.mean(), a[..., ch])
+    a[..., :3] = np.clip(a[..., :3], 0, 255); return a
+def paste(dst, src, x, y):
+    H, W = dst.shape[:2]; h, w = src.shape[:2]; out = dst.copy()
+    sx0, sy0 = max(0, -x), max(0, -y); dx0, dy0 = max(0, x), max(0, y); w_ = min(w - sx0, W - dx0); h_ = min(h - sy0, H - dy0)
+    if w_ <= 0 or h_ <= 0: return out
+    s = src[sy0:sy0 + h_, sx0:sx0 + w_]; m = s[..., 3:4] > 0
+    out[dy0:dy0 + h_, dx0:dx0 + w_] = np.where(m, s, out[dy0:dy0 + h_, dx0:dx0 + w_]); return out
+
+WING_ANG = -60
+def rig_frame(R, beat=0., neck=0., tail=0., walk=None, breath=0., glow=0., broken=()):
+    """One drawn frame (a preview of what view/warview.js draws): beat -1 down to 1 up; neck and tail in degrees (neck
+    the head turned to its target); walk the step's phase 0..1 (all four legs, the body's bob); breath 0..1 (chest and
+    flanks swell); glow 0..1 (the throat, belly and embers pulse); broken the parts gone."""
+    Hh, Ww = R['_size']; c = Image.new('RGBA', (Ww + 260, Hh + 200), (0, 0, 0, 0)); ox, oy = 120, 120
+    ground = Hh - 4; lift = lambda y: -(ground - y)*.014*breath      # the breath: everything above the feet rises a little
+    sl = 'fore' in [] or 'claws' in broken
+    def img(a): 
+        a = a.copy()
+        if glow: m = is_glow(a[..., :3]) & (a[..., 3] > 0); a[..., :3] = np.where(m[..., None], np.clip(a[..., :3]*(1 + .22*glow) + 18*glow, 0, 255), a[..., :3])
+        return Image.fromarray(a.astype(np.uint8), 'RGBA')
+    def put(nm, ang=0., dx=0., dy=0., dark=0.):
+        a, pv, _ = R[nm]
+        if dark: a = a.copy(); a[..., :3] *= 1 - dark; a[..., 2] += 10*dark
+        im = img(a); px, py = pv
+        r = im.rotate(ang, center=(px, py), resample=Image.NEAREST) if ang else im
+        c.alpha_composite(r, (int(round(ox + dx)), int(round(oy + dy + lift(py)))))
     def wing(far):
-        k = 'wing_broken' if ('wingL' if far else 'wingR') in broken else 'wing'; im, pv, _ = R[k]
-        put(im, pv, (sx + (40 if far else 0), sy - (14 if far else 0)), WING_ANG - beat*34 + (6 if far else 0), .32 if far else 0)
+        a, pv, _ = R['wing_broken' if ('wingL' if far else 'wingR') in broken else 'wing']
+        if far: a = a.copy(); a[..., :3] *= .68; a[..., 2] += 8
+        im = img(a); big = Image.new('RGBA', (im.width*3, im.height*3)); big.paste(im, (im.width, im.height))
+        px, py = pv[0] + im.width, pv[1] + im.height; sx, sy = R['shoulder']; sx += 14 if far else 0; sy -= 5 if far else 0
+        r = big.rotate(WING_ANG - beat*34 + (6 if far else 0), center=(px, py), resample=Image.NEAREST)
+        c.alpha_composite(r, (int(round(ox + sx - px)), int(round(oy + sy - py + lift(sy)))))
+    sw = (lambda ph: 8*np.sin(2*np.pi*ph)) if walk is not None else (lambda ph: 0)
+    bob = -abs(np.sin(2*np.pi*walk))*2 if walk is not None else 0; w0 = walk or 0
     wing(True)
-    ti, tp, ta = R['tail_broken' if 'tail' in broken else 'tail']; put(ti, tp, (ta[0] + tp[0], ta[1] + tp[1]), tail)
-    c.alpha_composite(body, (ox + int(R['body'][2][0]), oy + int(R['body'][2][1])))
-    fi, fp, fa = R['fore_broken' if 'claws' in broken else 'fore']; put(fi, fp, (fa[0] + fp[0], fa[1] + fp[1]), step)
-    hi, hp, ha = R['head']; put(hi, hp, (ha[0] + hp[0], ha[1] + hp[1]), neck)
-    if 'jaw' in broken:      # the cracked jaw: the head sheet's broken head over the head, at its size
-        hb = R['headp_broken'][0]; A = np.asarray(hb).astype(np.float32); Bh = np.asarray(hi).astype(np.float32); ma, mb = A[..., 3] > 0, Bh[..., 3] > 0
-        for ch in range(3): A[..., ch] = np.where(ma, (A[..., ch] - A[..., ch][ma].mean())*(Bh[..., ch][mb].std()/max(1, A[..., ch][ma].std())) + Bh[..., ch][mb].mean(), A[..., ch])
-        hb = Image.fromarray(np.clip(A, 0, 255).astype(np.uint8), 'RGBA'); hb = hb.resize((round(hi.width*1.05), round(hi.width*1.05*hb.height/hb.width)), Image.NEAREST)
-        c.alpha_composite(hb, (int(ox + ha[0] + hi.width - hb.width + 6), int(oy + ha[1] + hi.height*.22)))
+    put('tail_broken' if 'tail' in broken else 'tail', tail, dy=bob)
+    put('hindF', sw(w0), dy=bob*.5); put('foreF', sw(w0 + .5), dy=bob*.5)
+    put('body_jaw' if 'jaw' in broken else 'body', dy=bob)
+    put('hind', sw(w0 + .5), dy=bob*.5)
+    put('fore_broken' if 'claws' in broken else 'fore', sw(w0) + (3 if 'claws' in broken else 0), dy=bob*.5 + (2 if 'claws' in broken else 0))
+    put('head_broken' if 'jaw' in broken else 'head', neck, dy=bob)
     wing(False)
     return c.crop(c.getbbox())
 
 def rig_preview(path):
     from pixelkit import contact_sheet
-    R = rig_parts(); items = [(n, R[n][0]) for n in ('body', 'head', 'tail', 'fore', 'wing', 'wing_broken')]
-    for nm, kw in (('wings up', {'beat': 1}), ('wings level', {'beat': 0}), ('wings down', {'beat': -1}), ('neck down, tail lash', {'neck': -12, 'tail': 14, 'step': -6}),
-                   ('a wing broken', {'beat': .3, 'broken': ('wingL', 'wingR')}), ('the claws broken', {'broken': ('claws',)}), ('the tail broken', {'broken': ('tail',)}), ('the jaw broken', {'broken': ('jaw',)}), ('all five broken', {'beat': -.4, 'broken': ('wingL', 'wingR', 'claws', 'tail', 'jaw')})):
+    R = rig_parts(); items = []
+    for nm, kw in (('still', {}), ('wings up', {'beat': 1}), ('wings down', {'beat': -1}), ('breath in, glow up', {'breath': 1, 'glow': 1}),
+                   ('head turned down, tail lash', {'neck': -12, 'tail': 14}), ('head up to a flier', {'neck': 14}),
+                   ('walk 1/4', {'walk': 0}), ('walk 2/4', {'walk': .25}), ('walk 3/4', {'walk': .5}), ('walk 4/4', {'walk': .75}),
+                   ('a wing broken', {'beat': .3, 'broken': ('wingR',)}), ('the claws broken', {'broken': ('claws',)}), ('the tail broken', {'broken': ('tail',)}),
+                   ('the jaw broken', {'broken': ('jaw',)}), ('all five broken', {'beat': -.4, 'broken': ('wingL', 'wingR', 'claws', 'tail', 'jaw')})):
         items.append((nm, rig_frame(R, **kw)))
-    contact_sheet(items, path, scale=1, bg='#3c4a2e', cols=3)
+    items.append(('the pose (for colour)', make(keyed('ash_side.png'), pieces(keyed('ash_side.png'))[0], H_ASH)))
+    contact_sheet(items, path, scale=1, bg='#3c4a2e', cols=4)
+
+def rig_labels(path):
+    """A debug picture: which layer each pixel of the pose went to."""
+    side = keyed('ash_side.png'); sb = pieces(side)[0]
+    R = rig_parts(); Hh, Ww = R['_size']; c = np.zeros((Hh, Ww, 3), np.uint8) + 40
+    cols = {'body': (200, 200, 200), 'tail': (80, 160, 255), 'hindF': (60, 90, 160), 'foreF': (150, 90, 40), 'hind': (90, 220, 90), 'fore': (255, 160, 60), 'head': (230, 80, 220)}
+    for nm, col in cols.items():
+        a = R[nm][0]; c[a[..., 3] > 0] = col
+    Image.fromarray(c).resize((Ww*3, Hh*3), Image.NEAREST).save(path)
 
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    if len(sys.argv) > 2 and sys.argv[1] == 'labels': rig_labels(sys.argv[2])
+    else: main(sys.argv[1:])
