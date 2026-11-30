@@ -8,6 +8,7 @@
    Nothing here is random and nothing reaches the sim: the views decide who sits and when (src/view/seating.js), and
    the sim's own seats (a road scene's beats) are untouched. No DOM: the policing reads it (tools/police/seats.mjs). */
 import { CATALOGUE, footOf, frontOf, rotOf, DIRS } from './catalogue.js';
+import { LONG_IDS } from '../view/longprops.js';      /* (furniture that spans cells, U9 in R1) */
 import { pieceKey } from '../view/steady.js';      // a piece's depth as the view draws it (iq-m5-341)
 
 /* A seat: spots [[u, v], ...] in the thing's cells as built; ring {c: [u, v], r, n} for a round rim (n spots round it);
@@ -50,12 +51,16 @@ export const SEATS = {
   sofa: {spots: [[.5, .5], [1.5, .5]], face: 'front', h: 7.6, rest: 1, what: 'a velvet sofa before the family\'s hearth, room for two'},      /* (iq-m5-336m) */
   highchair: {spots: [[.5, .5]], face: 'front', h: 9, rest: 1, child: true, what: 'a child\'s raised chair at table'},      /* (child: raised past a grown sitter's hip on purpose, so a toddler sits up at the table) */
   // a feast's long bench, a place at every cell, turned to its table (iq-m5-320, view/propart.js feastBench)
+  // furniture that spans cells (U9 in R1, view/longprops.js): a place at every cell, each at its own depth
+  ...Object.fromEntries(LONG_IDS.filter(id => /^(backbench|pew|logseat)/.test(id)).map(id => { const n = +id.match(/\d+$/)[0], k = id.replace(/\d+$/, '');
+    return [id, {spots: Array.from({length: n}, (_, j) => [j + .5, .5]), face: k === 'logseat' ? 'any' : 'front', h: k === 'logseat' ? 6 : 7, per: 1, rest: k === 'logseat' ? undefined : 1,
+      what: {backbench: `a high-backed bench, room for ${n}`, pew: `a pew, room for ${n}`, logseat: `a long log by the fire, room for ${n}`}[k]}]; })),
   ...Object.fromEntries([2, 3, 4, 5, 6, 7, 8].map(n => ['feastbench' + n, {spots: Array.from({length: n}, (_, k) => [k + .5, .5]), face: 'any', h: 6, per: 1, what: `a long bench at a feast's table, room for ${n}`}]))};      // (another guild's great hall, iq-m5-276)
 /* what a sitter turns to when the seat has no front of its own: the nearest of these within reach */
 export const FOCUS = /^(f_table|f_desk|f_maptable|longtable|trestleboard|feasttable\d|hightable\d|f_hearth|f_stove|campfire|f_cookfire|firepit|fountain|fountain_small|fountain_grand|well|f_altar|cookpot|loom|spinwheel)$/;
 export const SEAT_TUNE = {fwd: .1, focusR: 2.6};
 /* a thing that looks like a seat by its name must be in SEATS (the policing's check) */
-export const SEAT_LIKE = /^(?!bld_).*(bench|stool|settle(?!r)|chair|pew|seat|f_log$|f_stump$)/;      // (a building's catalogue entry, such as the seats' great hall, is never a seat)
+export const SEAT_LIKE = /^(?!bld_).*((?<!work)bench|stool|settle(?!r)|chair|pew|seat|f_log$|f_stump$)/;      // (a building's catalogue entry, such as the seats' great hall, is never a seat; nor a workbench)
 export const isSeat = id => !!SEATS[id];
 
 const turnPt = (u, v, rot, W, H) => rot === 1 ? [v, W - u] : rot === 2 ? [W - u, H - v] : rot === 3 ? [H - v, u] : [u, v];

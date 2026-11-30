@@ -1,5 +1,6 @@
 import { NORTH_SIGS } from '../sim/northplaces.js';
-import { NORTH_PROPS } from '../view/northprops.js';      // the north's own props (M6.7)      // the north's places (M6.7, iq-m5-352)
+import { NORTH_PROPS } from '../view/northprops.js';
+import { LONG_IDS } from '../view/longprops.js';      /* (furniture that spans cells, U9 in R1) */      // the north's own props (M6.7)      // the north's places (M6.7, iq-m5-352)
 /* The World Builder engine's catalogue (iq-m5-034, the user, 29 Oct: "a world builder engine, which governs the
    creation of (new) environmental assets like buildings, decor, nature, and everything in between, and how and where
    it is placed"). One entry per asset: what it is, how each view draws it, the ground it takes, whether it blocks the
@@ -91,6 +92,9 @@ M('furniture', 'weaponrack armourstand target dummy bannerpole ringrope anvil gr
    or faced); placed by view/feasthall.js (the Guild Quarter's great hall and mess hall) and view/citymap.js commonRoom */
 const FEAST_IDS = []; for (let n = 2; n <= 8; n++) FEAST_IDS.push('feasttable' + n, 'feastbench' + n); for (let n = 2; n <= 8; n++) FEAST_IDS.push('hightable' + n);
 M('furniture', FEAST_IDS.join(' ')); for (const id of FEAST_IDS) set(id, {foot: [+id.match(/\d+$/)[0], 1], turn: 4});
+/* furniture that spans cells (U9 in R1, view/longprops.js): benches, pews, logs, counters, desks, shelves, racks and benches
+   to work at, 2 to 4 cells long, one piece each, laid by the placer's longest fit (world/place.js longRun) */
+M('furniture', LONG_IDS.join(' ')); for (const id of LONG_IDS) set(id, {foot: [+id.match(/\d+$/)[0], 1], turn: 4});
 M('nature', 'oak birch willow poplar autumntree blossomtree fir yew fruittree');
 // the signatures' furniture (iq-m5-042): the night fish market's slabs, the eel weirs' traps and the weirs in the water,
 // the archive's cabinet of curiosities
@@ -432,6 +436,7 @@ const FRONT = {
   // iq-m5-068: a chair is turned to its table and a pew to its altar by the caller (a point to face); a log, a stump, a pot
   // and a wheel are round enough to stand any way; a loom, a wash stand and a dresser put their backs to a wall
   ...Object.fromEntries(FEAST_IDS.map(id => [id, [0, id.startsWith('high') ? 'wall' : 'free']])),
+  ...Object.fromEntries(LONG_IDS.map(id => [id, [0, /^(bookcase|longshelf|armsrack|countdesk)/.test(id) ? 'wall' : 'free']])),
   masterchair: [2, 'free'], highchair: [2, 'free'], famchair: [2, 'free'], famtable: [0, 'free'], sofa: [2, 'free'], teatable: [0, 'free'], kingbed: [0, 'free'], childbed: [0, 'free'], wardrobe: [0, 'wall'], toychest: [0, 'wall'], rockinghorse: [0, 'free'], swordstand: [0, 'wall'],      // (iq-m5-321)
   hisettle: [2, 'free'], armchair: [2, 'free'], firebench: [2, 'free'], hearthchair: [2, 'free'], trestleboard: [0, 'free'], trestlebench: [2, 'free'], loftdeck: [0, 'free'], loftbed: [0, 'free'], deckladder: [2, 'free'], cloisterbay: [0, 'free'], armsawning: [0, 'free'],      // (iq-m5-336a)
   innstair: [0, 'wall'], loftladder: [0, 'wall'], locker: [0, 'wall'], chair: [2, 'free'], pew: [2, 'free'], logseat: [0, 'free'], stumpseat: [0, 'free'], cookpot: [0, 'free'], spinwheel: [0, 'free'], loom: [0, 'wall'], washstand: [0, 'wall'], dresser: [0, 'wall'],

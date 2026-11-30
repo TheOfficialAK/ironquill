@@ -12,6 +12,7 @@
    it (view/world.js sleeper). Nothing here is random and nothing reaches the sim. No DOM. */
 import { CATALOGUE, footOf, frontOf, DIRS } from './catalogue.js';
 import { SEATS } from './seats.js';
+import { LONG_IDS } from '../view/longprops.js';      /* (furniture that spans cells, U9 in R1) */
 
 /* how far a user is drawn towards the piece once at it (tiles): their hands on it, their feet still on their own cell */
 export const USE_TUNE = {lean: .3, reach: 1.6, folkR: 14, folk: .16, hallUse: .45, rot: [10, 22]};
@@ -136,6 +137,16 @@ export const USES = {
   // training
   dummy: U('strike', .55, 'struck at in drill (the heroes, the arms masters, the watch)', {by: 'arms master|sergeant|fencing|pit fighter', hall: ['hero'], hero: true, watch: true}), f_dummy: U('strike', .55, 'struck at in drill', {by: 'arms master|sergeant|fencing|pit fighter', hall: ['hero'], watch: true}),
   target: U('shoot', .55, 'shot at from the line (the heroes)', {hall: ['hero'], hero: true}), f_butt: U('shoot', .55, 'shot at from the line (the heroes)', {hall: ['hero'], hero: true}),
+  /* furniture that spans cells (U9 in R1, view/longprops.js): used as the one-cell piece it stands for, a working spot at
+     every cell down its working side (useSpots), so two or three work along one bar at once */
+  ...Object.fromEntries(LONG_IDS.filter(id => !/^(backbench|pew|logseat)/.test(id)).map(id => [id, {
+    barcounter: U('wipe', .38, 'wiped down, ale drawn and set on it', {side: 'front', by: 'barkeep|innkeeper|serving|cellar', hall: ['cook'], folk: true}),
+    shopcounter: U('wipe', .38, 'goods and coin laid on it, the day book kept', {side: 'front', by: SHOP, folk: true}),
+    countdesk: U('read', .4, 'the ledgers kept and the coin counted', {by: 'clerk|guild|quartermaster|moneychanger|counting|factor|banker|trader', hall: ['scribe', 'clerk', 'qm'], search: true}),
+    bookcase: U('sort', .7, 'books taken down and put back', {side: 'front', by: 'librarian|scholar|copyist|clerk|guild|quartermaster|noble|steward|banker|moneychanger', hall: ['scribe', 'clerk', 'hero'], search: true}),
+    longshelf: U('sort', .6, 'goods taken down and set back', {side: 'front', by: SHOP}),
+    armsrack: U('sort', .55, 'a blade taken down and put back', {side: 'front', by: 'arms master|sergeant|fencing|armourer|fitter|smith|watch|guard|knight|pit fighter', hall: ['hero', 'smith', 'qm']}),
+    workbench: U('mend', .4, 'sawn, planed and fitted at', {by: 'joiner|carpenter|wright|cooper|apprentice|' + SMITH, hall: ['smith'], search: true})}[id.replace(/\d+$/, '')]])),
   weaponrack: U('sort', .55, 'a blade taken down and put back', {by: 'arms master|sergeant|fencing|armourer|fitter|smith|watch|guard|knight|pit fighter', hall: ['hero', 'smith', 'qm']}),
   armourstand: U('sort', .65, 'its harness buckled on and off', {by: 'armourer|fitter|journeyman|knight|footman|watch|castellan', hall: ['hero', 'smith', 'qm']}),
   shieldrack: U('sort', .5, 'a shield taken down and hung back', {hall: ['hero', 'qm']}), tiltrail: U('strike', .5, 'fought along in the Lists\' bouts, and at drill by the watch', {hero: true, watch: true}),

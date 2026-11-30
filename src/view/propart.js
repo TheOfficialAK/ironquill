@@ -12,7 +12,8 @@
    guild's gear: weapon racks, armour stands, archery targets, training dummies, banner poles, the sparring ring's
    ropes, firewood, an anvil, a grindstone and long tables. Cosmetic only. */
 import { hashSeed } from '../sim/rng.js';
-import { northProps } from './northprops.js';      /* (the north's own props, M6.7) */
+import { northProps } from './northprops.js';
+import { longProps } from './longprops.js';      /* (furniture that spans cells, U9 in R1) */      /* (the north's own props, M6.7) */
 import { footOf, modelOf, rotOf, lookOf } from '../world/catalogue.js';
 import { PixelLru } from '../gfx/lru.js';
 import { stripKey } from './steady.js';      // a strip's depth, shared with the depth check (iq-m5-341)
@@ -3717,4 +3718,5 @@ function cindered(S, cloth){ const T = cloth ? CINDER_CLOTH : CINDER_MAT; return
 export const cartReady = (v, dir, frame) => GO.has(v + ':' + dir + ':' + frame);
 
 /* the north's own props (M6.7, iq-m5-352): view/northprops.js */
+export const LONG_BUILD = longProps(MODELS, {box, cyl, cone, ell, rod, sph, hh});
 export const NORTH_BUILD = northProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph, gable, obox, R5, hh, K});      /* (and the herders' felt and hide dwellings, view/buildart.js paintRound) */
