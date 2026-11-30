@@ -59,7 +59,7 @@ export const HANDBOOK = [
   P('company', 'The Company and its journey',
     "The guild's own party: the four founders for good, a fifth seat at rank C and a sixth at rank A; they come and go together.",
     [['nextStop', "The Steward picks the next stop unless you do: NEXT STOP on the Company sheet (dungeons, towns, quests, hunts, or PICK ON THE MAP), or GO HERE NEXT on the map."],
-     ['saveFor', "Seats 5 and 6 are yours: ADD, CHANGE or EMPTY them on the Company sheet; the Steward suggests who should fill a new one, and names first a hero you SAVE FOR THE COMPANY on their page."],
+     ['saveFor', "Seats 5 and 6 are yours: ADD, CHANGE or EMPTY them on the Company sheet; the Steward suggests a hero for each, first one you SAVE FOR THE COMPANY."],
      ['company', "It heads home when the hall needs it, someone is badly hurt, spirits are low or it has been out a while."],
      ['partyRule', "A newcomer travels to it by the roads (it waits for one under 8 hours away); with five or six, foes grow to match."]],
     "COMPANY at the bottom: its card says what it is doing, with CHANGE NEXT STOP, QUESTS, PACK and SQUADS; READY beside each fit member on HEROES.",
