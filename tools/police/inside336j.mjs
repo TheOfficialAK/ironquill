@@ -25,7 +25,7 @@ async function guildAt(rank, tier, o){ o = o || {}; const { quarterGuild } = awa
   return g; }
 
 /* the faults of a layout: every building inside the wall (a Garrison Ward building inside the ward) */
-export function layoutFaults(L, HG, what, ring){ const out = [], R = ring || HG.WALL_RING, Wd = {x: HG.WARD.x - 1, y: HG.WARD.y - 1, w: HG.WARD.w + 2, h: HG.WARD.h + 2}, wardIds = new Set(Object.keys(HG.WARD_B));
+export function layoutFaults(L, HG, what, ring){ const W0 = HG.qmx ? HG.qmx(L.d).r(HG.WARD) : HG.WARD, out = [], R = ring || HG.WALL_RING, Wd = {x: W0.x - 1, y: W0.y - 1, w: W0.w + 2, h: W0.h + 2},      /* (a mirrored seat's Ward read through the transform, Moving the Seat) */ wardIds = new Set(Object.keys(HG.WARD_B));
   for (const b of L.bld || []){ const inWard = wardIds.has(b.id);
     if (!within(b, inWard ? Wd : R)) out.push(`${what}: ${b.name || b.id} (${b.x}, ${b.y}, ${b.w} by ${b.h}) stands outside ${inWard ? 'the Garrison Ward\'s wall' : 'the Quarter\'s wall'}.`); }
   return out; }

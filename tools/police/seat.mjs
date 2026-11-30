@@ -13,6 +13,12 @@ export function openFaults(N, newGuild){ const out = [], bad = what => out.push(
   g.realm.rank = 'A'; g.realm.seat.north = false; if (!N.moveWhy(g)) bad('MOVE THE SEAT offered before the Company stayed in the north.');
   return out; }
 
+/* the mirrored seat (ST7): the plan's own places read through the one transform land where the mirrored Quarter has them:
+   every lane cell on a lane, the memorial's plot on the memorial, the family's door post by the family's house */
+export function mirrorFaults(H, d, mx){ const out = [], bad = what => out.push(F('error', 'world', what, 'src/sim/hallgrid.js'));
+  let ok = 0, n = 0; for (const q of H.LANES){ const [x0, y0, w, h] = mx.r(q); for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++){ n++; const i = y*d.W + x; if (d.tiles[i] === 1 && !d.block[i] && d.fk[i] !== H.FK.grass) ok++; } }
+  if (ok/n < .98) bad(`on the mirrored seat only ${Math.round(100*ok/n)}% of the lanes read through the transform are lane (a reader ignoring mx).`);
+  return out; }
 export async function data(){
   const G = await imp('src/sim/guild.js'), N = await imp('src/sim/newseat.js'), R = await imp('src/sim/realm.js'), T = await imp('src/sim/treasury.js'), TP = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js'), TB = await imp('src/sim/talkbank.js');
   const out = openFaults(N, G.newGuild), bad = (what, where) => out.push(F('error', 'logic', what, where || 'src/sim/newseat.js'));
@@ -22,6 +28,9 @@ export async function data(){
   const tip = TP.tipOf ? TP.tipOf('tre:seat') : null; if (!tip || !tip.how) bad('the tip tre:seat has no HOW.', 'src/view/tips.js');
   if (!(HB.HANDBOOK || []).some(p => p.id === 'seat')) bad('no handbook page for the move.', 'src/view/handbook.js');
   if (!TB.TOPICS.some(t => t.id === 'seat_move')) bad('no talk for the move.', 'src/sim/talkbank.js');
+  { const H = await imp('src/sim/hallgrid.js'), g = G.newGuild(); g.realm.rank = 'A'; Object.assign(g.rooms, {barracks: 3, tavern: 2, forge: 2}); const b = H.buildHall(g, {country: 'fells', site: 'kingsneck', mirror: true});
+    if (!b.d.mirror) bad('the Kingsneck seat is not laid out mirrored.'); out.push(...mirrorFaults(H, b.d, H.qmx(b.d)));
+    for (const [f, rx] of [['src/view/hallmap.js', /LANES\.map\(MX\.r\)/], ['src/view/quarterlights.js', /qmx\(/], ['src/view/estate.js', /qmx\(/]]){ const src = (await import('fs')).readFileSync(new URL('../../' + f, import.meta.url), 'utf8'); if (!rx.test(src)) bad(`${f} reads the plan's places without the transform.`, f); } }
   return out; }
 
 export async function sim(){
@@ -46,4 +55,7 @@ export async function sim(){
   return out; }
 
 export async function canary(){ const G = await imp('src/sim/guild.js'), N = await imp('src/sim/newseat.js'); return openFaults(Object.assign({}, N, {moveWhy: () => null}), G.newGuild).length > 0; }
-if (import.meta.url === `file://${process.argv[1]}`) Promise.all([data(), sim(), canary()]).then(([a, b, c]) => { const f = a.concat(b); for (const x of f) console.log(x.sev, x.text); console.log(f.length, 'faults; canary caught:', c); });
+/* the mirror's canary: a reader ignoring mx (the identity in place of the transform) must be caught */
+export async function canaryMirror(){ const G = await imp('src/sim/guild.js'), H = await imp('src/sim/hallgrid.js'), g = G.newGuild(); g.realm.rank = 'A'; Object.assign(g.rooms, {barracks: 3, tavern: 2, forge: 2});
+  const b = H.buildHall(g, {country: 'fells', site: 'kingsneck', mirror: true}); return mirrorFaults(H, b.d, {r: q => q}).length > 0; }
+if (import.meta.url === `file://${process.argv[1]}`) Promise.all([data(), sim(), canary(), canaryMirror()]).then(([a, b, c, m]) => { const f = a.concat(b); for (const x of f) console.log(x.sev, x.text); console.log(f.length, 'faults; canaries caught:', c, m); });

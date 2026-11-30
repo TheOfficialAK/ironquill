@@ -8,7 +8,7 @@
    and their gateposts, a well on the green, a woodpile and rain butts by the work buildings, log piles, the kitchen
    garden's rows, flower borders in their season, wildflowers in the lawns, a dovecote with its birds, a seat under a
    tree, rocks at the meadow's edge. */
-import { LANES } from '../sim/hallgrid.js';
+import { LANES, qmx } from '../sim/hallgrid.js';
 import { SEASON } from '../world/rules.js';
 import { isSolid } from '../world/catalogue.js';
 
@@ -42,7 +42,7 @@ export function dressEstate(x, o){
   if (rk <= 1) for (let k = 0; k < 26; k++){ const xx = 2 + Math.floor(hv(k, 1, 74)*(zx - 10)), yy = 2 + Math.floor(hv(k, 2, 74)*(H - 4)); if (!free(xx, yy) || inB(xx, yy)) continue;
     const t = hv(k, 3, 74); tryPut(t < .4 ? 'stonepile' : t < .7 ? 'f_log' : 'f_stump', xx, yy, k % 4); }
   // ---- kept grounds: hedges down the lanes (runs with gaps to cross by), once the lanes are cleared
-  if (rk >= 2 && c >= 2) for (const [x0, y0, w, h] of LANES){ const horiz = w >= h, len = horiz ? w : h; if (len < 14) continue;
+  if (rk >= 2 && c >= 2) for (const [x0, y0, w, h] of LANES.map(qmx(d).r)){ const horiz = w >= h, len = horiz ? w : h; if (len < 14) continue;
     for (const side of [0, 1]) for (let k = 2; k < len - 2; k++){ if ((k + side*2) % (ESTATE.hedgeRun + ESTATE.hedgeGap) >= ESTATE.hedgeRun) continue;
       const xx = horiz ? x0 + k : side ? x0 + w : x0 - 1, yy = horiz ? (side ? y0 + h : y0 - 1) : y0 + k;
       if (inB(xx, yy) || inB(xx + (horiz ? 0 : side ? 1 : -1), yy + (horiz ? (side ? 1 : -1) : 0))) continue;      // never against a wall (its door)

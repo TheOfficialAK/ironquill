@@ -8,6 +8,7 @@
    separate map below whose size and defences follow the treasure room's level: an approach with guard alcoves, spike
    traps, the iron door, a labyrinth and the deep vault.
    Pure and deterministic (no Math.random): raids run on it and replay exactly; the hall view draws it. */
+import { seatCountry, seatMirror, seatSite } from './newseat.js';      // Moving the Seat
 import { COUNTRY } from './rivalhall.js';      // a country's stone for the new seat (Moving the Seat)
 import { T } from './dungeon.js';
 import { ROOMS, maxTier, BEDS, guildBeds } from './hall.js';
@@ -34,6 +35,16 @@ import { rankOf, hallCondition, STAGES, hallStage } from './hallstage.js';      
 export { hallCondition, STAGES, hallStage };
 /* the founders' memorial's plot on the square's east side (Treasury II, F2): read by view/hallmap.js to dress it while the
    masons work (iq-m5-198); the same cells buildHall puts it on */
+/* the one transform (mx) for a mirrored Quarter (Moving the Seat: the new seat laid out the other way about, sim/newseat.js
+   SEAT_SITES[].mirror): the readers that keep the plan's own places as constants (the guards' rounds, the memorial's
+   masons, the lights, the estate, the family's door) pass theirs through it. r: a rect, [x, y, w, h] or {x, y, w, h};
+   p: a point [x, y]. Identity when the Quarter is not mirrored */
+/* the mirror's axis: the Quarter's wall ring's own middle, so what stands inside the wall stays inside it */
+const SEAT_M = () => WALL_RING.x*2 + WALL_RING.w;
+const ID = {on: false, r: q => q, p: q => q, x: x => x};
+export function qmx(d){ if (!d || !d.mirror) return ID; const M = SEAT_M();
+  return {on: true, x: x => x < M ? M - x : x, p: ([x, y]) => [x < M ? M - x : x, y],
+    r: q => Array.isArray(q) ? (q[0] < M ? [M - q[0] - (q[2] || 1), q[1], q[2], q[3]] : q) : (q.x < M ? Object.assign({}, q, {x: M - q.x - (q.w || 1)}) : q)}; }
 export const memorialPlot = () => ({x: SQUARE.x + SQUARE.w - 2, y: SQUARE.y + 6, w: 2, h: 3});
 /* the great hall's seats kept ahead of the roster (iq-m5-348): every bed in the guild a tenth over and the staff who eat
    there, at about per seats a table laid (its benches either side, the long boards bridging the rows between) */
@@ -190,6 +201,7 @@ function joinWays(o){ const {W, H, tiles, fk, block, USED, K, bld, laneKind} = o
   // the square's way through to the gate: from its foot and its head over the gate's width, on to the lanes beyond
   for (let x = GATE.x; x < GATE.x + GATE.w; x++){ pave(x, SQUARE.y + SQUARE.h, true, 0, 1); pave(x, SQUARE.y - 1, true, 0, -1); } }
 export function buildHall(g, opts){
+  if (!(opts && opts.look) && !(opts && opts.country) && seatCountry(g)) opts = Object.assign({}, opts, {country: seatCountry(g), site: (seatSite(g) || {}).id || (g.realm.seat || {}).site, mirror: seatMirror(g)});      // the moved seat, for every build of it: the view, the raids, the checks (sim/newseat.js)
   const LK = (opts && opts.look) || null, PLN = planOf(LK), CT = !LK && opts && opts.country ? COUNTRY[opts.country] : null;      /* CT: the new seat's country (sim/newseat.js, Moving the Seat): its lanes, square and wall in its own stone, the rest the guild's own */
   const R = (g && g.rooms) || {}, r = rankOf(g), c = hallCondition(g), vt = R.vault || 0, UX = QW + 10, UY = 2;
   const U = vaultDims(vt), W = UX + U.W + 2, H = Math.max(QH, UY + U.H + 2);
@@ -600,9 +612,11 @@ export function buildHall(g, opts){
     gate: {x: GATE.x, w: GATE.w, y: gy}};      /* (the Quarter's gate in the low wall: where a scouted raid is met, sim/run.js turnOut, 14 Nov) */
   if (LK) lookGrounds(LK, {put, putV, PL, keep, at, tiles, fk, W, H, rooms, YARD, RANGE, ORCHARD, GARDEN, POND, PADDOCK, SQUARE, WALL_RING, hsh, r});      // another guild's grounds by its ways and its country (iq-m5-276)
   if (CT && opts.site) seatGrounds(opts.site, {put, at, tiles, fk, keep, W, H, WALL_RING, hsh});      // the new seat's own ground outside its wall (Moving the Seat)
+  if (!LK && opts && opts.mirror){ mirrorEstate({W, H, M: SEAT_M(), tiles, block, fk, wk, lit, props, objs, deco, decals, rooms, bld, traps, raid, keep});      // the new seat laid out the other way about (Moving the Seat)
+    roomOf.fill(-1); list.forEach((rm, i) => { for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (x >= 0 && y >= 0 && x < W && y < H && roomOf[y*W + x] < 0) roomOf[y*W + x] = i; }); }
   if (LK && LK.mirror){ mirrorEstate({W, H, M: QW, tiles, block, fk, wk, lit, props, objs, deco, decals, rooms, bld, traps, raid, keep});      // the compound laid out the other way about (BC7, iq-m5-306)
     roomOf.fill(-1); list.forEach((rm, i) => { for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (x >= 0 && y >= 0 && x < W && y < H && roomOf[y*W + x] < 0) roomOf[y*W + x] = i; }); }
-  const hd = {W, H, tiles, block, props, deco, decals, objs, traps, gates, rooms: list, roomOf, fk, wk, lastFloor: false, raid};
+  const hd = {W, H, tiles, block, props, deco, decals, objs, traps, gates, rooms: list, roomOf, fk, wk, lastFloor: false, raid, mirror: !LK && !!(opts && opts.mirror)};
   if (LK){ hd.look = LK; hd.bld = bld.map(B => ({id: B.id, svc: B.svc, doors: B.doors, x: B.x, y: B.y, w: B.w, h: B.h, ix: B.ix, iy: B.iy, iw: B.iw, ih: B.ih, state: B.state, tier: B.tier})); }      // (for the view: its stone, its ground, its walls hung, view/rivalhall.js)
   keepLedger('hall', `${r}/${c}/${vt}${opts && opts.raid ? '/raid' : ''}`, PL, hd);
   return {d: hd, rooms, explored: new Uint8Array(W*H).fill(1), visible: lit, rank: r, cond: c, stage: hallStage(g), zoneX: UX - 4, bld,

@@ -31,14 +31,14 @@ import { exposedGold } from './vault.js';
 export const SEAT = {rank: 5, base: 1400000, upfront: .2, days: 56, month: 28, winter: .7, porters: 1.15, convoyH: 0, raidP: .3, loss: .15};
 /* S1 A: the three sites [x, y] on the realm map, the road nodes each joins, its country (the new Quarter's look) */
 export const SEAT_SITES = {
-  kingsneck: {name: 'Below the Kingsneck', at: 'below the Kingsneck', pt: [960, 720], links: ['c_hrimgard', 'r_kneck1'], country: 'fells', stone: 'fell', words: 'On the Kingsneck\'s southern foothills, open all year, the North Road at its gate.'},
-  slowwater: {name: 'By the upper Slowwater', at: 'by the upper Slowwater', pt: [2240, -1010], links: ['v_glassmere'], country: 'downs', stone: 'stone', words: 'On the Slowwater\'s upper reaches under the Shatter, the river\'s boats at its landing.'},
-  weald: {name: 'On the Weald Road', at: 'on the Weald Road', pt: [3180, -100], links: ['v_fernhythe', 'v_honeyhallow'], country: 'weald', stone: 'redst', words: 'At the Deepweald\'s edge where the Weald Road goes in, oak for the building at its door.'}};
+  kingsneck: {id: 'kingsneck', name: 'Below the Kingsneck', at: 'below the Kingsneck', pt: [960, 720], links: ['c_hrimgard', 'r_kneck1'], country: 'fells', stone: 'fell', mirror: true, words: 'On the Kingsneck\'s southern foothills, open all year, the North Road at its gate.'},
+  slowwater: {id: 'slowwater', name: 'By the upper Slowwater', at: 'by the upper Slowwater', pt: [2240, -1010], links: ['v_glassmere'], country: 'downs', stone: 'stone', mirror: true, words: 'On the Slowwater\'s upper reaches under the Shatter, the river\'s boats at its landing.'},
+  weald: {id: 'weald', name: 'On the Weald Road', at: 'on the Weald Road', pt: [3180, -100], links: ['v_fernhythe', 'v_honeyhallow'], country: 'weald', stone: 'redst', mirror: false, words: 'At the Deepweald\'s edge where the Weald Road goes in, oak for the building at its door.'}};
 const OLD = 'oldseat';
 
 export function fixSeat(g){ const R = g && g.realm; if (!R) return null; return R.seat || (R.seat = {north: false, site: null}); }
-export const seatDone = g => !!(g && g.realm && g.realm.seat && g.realm.seat.done != null);
-export const seatSite = g => { const S = g && g.realm && g.realm.seat; return S && S.site ? SEAT_SITES[S.site] : null; };
+export const seatDone = g => !!globalThis.__IQ_SEAT || !!(g && g.realm && g.realm.seat && g.realm.seat.done != null);      /* (__IQ_SEAT: the tools' forced seat) */
+export const seatSite = g => { if (globalThis.__IQ_SEAT) return SEAT_SITES[globalThis.__IQ_SEAT]; const S = g && g.realm && g.realm.seat; return S && S.site ? SEAT_SITES[S.site] : null; };
 /* S3 A: about two seasons of the guild's income (this season's takings so far, made a whole season), and never under the
    Treasury's own price scale for it: the dearest thing in the game */
 export function moveCost(g){ const P = period(g, 'season'), inc = P ? Object.values(P.i).reduce((a, v) => a + v, 0)/Math.max(7, P.days)*SEAT.month : 0;
@@ -105,6 +105,9 @@ export function applySeat(g){ if (HOME.x == null){ HOME.x = HALL.x; HOME.y = HAL
   HOME.at = want; resetRoads(); return true; }
 /* the new seat's country, for the Quarter's look there (sim/hallgrid.js buildHall opts.country), once it stands */
 export const seatCountry = g => seatDone(g) ? (seatSite(g) || {}).country || null : null;
+/* laid out the other way about (sim/hallgrid.js opts.mirror): the hall's face turned to the site's open side, the river's at
+   the Slowwater, the shelf's open east toward the North Road at the Kingsneck; the Weald's clearing keeps the plan's own */
+export const seatMirror = g => seatDone(g) ? !!(seatSite(g) || {}).mirror : false;
 export const oldSeatPt = () => [HOME.x == null ? HALL.x : HOME.x, HOME.y == null ? HALL.y : HOME.y];
 function feed(g, text, o){ const F = g.realm.feed || (g.realm.feed = []); F.push(Object.assign({day: dayNo(g), text}, o || {})); if (F.length > 80) F.splice(0, F.length - 80); }
 /* the card's lines (view/treasury2sheet.js seatBlocks) */

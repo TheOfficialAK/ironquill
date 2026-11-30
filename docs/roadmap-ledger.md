@@ -218,6 +218,7 @@ ST3 | S3 A: the dearest item, a fifth up front then monthly | docs/designs/seat-
 ST4 | S4 A: rooms work at the new seat as each is raised | docs/designs/seat-design.html | built | src/sim/newseat.js S.raised in the queue's order, told in the feed; the rooms' effects do not depend on where the seat stands, so a room raised there works there as told | work-founders-moments
 ST5 | S5 A: the vault's convoy may be raided; winter slows the masons | docs/designs/seat-design.html | built | src/sim/newseat.js moveHour (a Rival or Nemesis, squads on guard and the Company at home), workDay | work-founders-moments
 ST6 | S6 A: once only; the old seat a chapter house | docs/designs/seat-design.html | built | src/sim/newseat.js moveWhy, applySeat ('oldseat'), sim/chapter.js; tools/police/seat.mjs | work-founders-moments
+ST7 | The new seat laid out its own way: mirrored by its ground (the Slowwater's river side, the Kingsneck's open side; the Weald's clearing kept), its own ground round the wall, every reader of the plan's places through one transform | the main session, 30 Nov | built | src/sim/hallgrid.js qmx, opts.mirror, seatGrounds; src/view/hallmap.js rounds, memorialPlot, doorPost; view/quarterlights.js, view/estate.js; tools/police/seat.mjs mirrorFaults and its canary | work-founders-moments
 ST-RULE | A standing rule in CLAUDE.md and an entry in tools/police/rules.mjs | docs/designs/seat-design.html | built | CLAUDE.md Moving the Seat; rules.mjs moving-seat | work-founders-moments
 
 ## The phoenix (phoenix-design.html, signed off 26 Nov)

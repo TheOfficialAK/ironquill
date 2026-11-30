@@ -4,7 +4,7 @@
    level below; and the hall's staff at work (the smith at the anvil, the cook at the hearth, the priest at the altar,
    the scribe, the healer, the quartermaster, the gate wardens, the gardener). Daylight follows the hall clock.
    Cosmetic only: it reads the guild and never changes it, so it can use Math.random freely. */
-import { seatCountry } from '../sim/newseat.js';      // Moving the Seat
+import { seatCountry, seatMirror } from '../sim/newseat.js';      // Moving the Seat
 import { EVERY, houseLine, guildLine, ctxOf } from '../sim/everyday.js';
 import { groupLine } from '../sim/talkhook.js';      /* the household on what just happened (TK5) */      /* everyday small talk (TK, iq-m5-307) */
 import { WD, watchMap } from '../sim/watchdog.js';
@@ -15,7 +15,7 @@ import { otherLine, TALKBANK_TUNE, guardWord } from '../sim/talkbank.js';
 import { shelf } from '../sim/curios.js';
 import { findPath, passable } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
-import { buildHall, LANES, EAST_LANES, memorialPlot, WARD_GATE, MUSTER, WALL_RING } from '../sim/hallgrid.js';
+import { buildHall, LANES, EAST_LANES, memorialPlot as plot0, WARD_GATE, MUSTER, WALL_RING, qmx } from '../sim/hallgrid.js';
 import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
 import { crowdStep } from './crowd.js';
@@ -343,7 +343,7 @@ export class HallMap {
     if (gate && c >= 3 && rk >= 2){ put('bannerpole', gate.x + gate.w + 2, gate.y - 1, 0); }      /* the west post's pole gone: the guild's flag mast stands there (iq-m5-345) */
     // the Treasury's decor (Treasury II, H4, sim/livery.js; cosmetic): banners and lamps down the lanes, flower beds
     // along them and before the great hall, trophy cases in the trophy hall. Each beside a lane, never on it
-    { const G0 = this.g, lanes = d.raid ? LANES.filter(([, , w, h]) => Math.max(w, h) >= 20) : [];
+    { const G0 = this.g, lanes = d.raid ? LANES.filter(([, , w, h]) => Math.max(w, h) >= 20).map(qmx(d).r) : [];
       const along = (type, step, off, side, v) => { for (const [x0, y0, w, h] of lanes){ const horiz = w >= h, len = horiz ? w : h;
         for (let k = off; k < len; k += step){ const x = horiz ? x0 + k : side ? x0 + w : x0 - 1, y = horiz ? (side ? y0 + h : y0 - 1) : y0 + k; put(type, x, y, v); } } };
       if (G0 && decorOn(G0, 'lanes')) along('bannerpole', 9, 3, 0, 0);
@@ -449,7 +449,7 @@ export class HallMap {
   siteTopic(w){ const now = (this.g && this.g.clock) || 0;
     if (this.masonsAt != null && now - this.masonsAt < DAY/12 && !(w.staff && w.staff.mason)) return 'arrive';
     if (this.justDone && now < this.justDone.until) return 'done';
-    let best = null, bd = 10; for (const S of this.sites || []){ const B = S.memorial ? memorialPlot() : this.L.rooms[S.room]; if (!B) continue;
+    let best = null, bd = 10; for (const S of this.sites || []){ const B = S.memorial ? this.memorialPlot() : this.L.rooms[S.room]; if (!B) continue;
       const dx = Math.max(B.x - w.x, 0, w.x - (B.x + B.w)), dy = Math.max(B.y - w.y, 0, w.y - (B.y + B.h)), dd = dx + dy; if (dd < bd){ bd = dd; best = S; } }
     return best ? talkKey(best) : null; }
   siteDress(held, keep){ const L = this.L, d = L.d, W = d.W; this.siteObjs = []; if (!this.sites || !this.sites.length) return;
@@ -461,7 +461,7 @@ export class HallMap {
     for (const S of this.sites){
       if (S.memorial){ /* the founders' memorial on the square (Treasury II, F2): its plinth's footing set out, the plinth rising
            in scaffolding with a gin pole, the Company in stone set up under the scaffold, then the last of it struck */
-        const M = memorialPlot(), inPlot = (x, y) => x >= M.x && x < M.x + 2 && y >= M.y && y < M.y + 3;
+        const M = this.memorialPlot(), inPlot = (x, y) => x >= M.x && x < M.x + 2 && y >= M.y && y < M.y + 3;
         for (const p of d.props) if (/^(f_scaffold|f_rubble)$/.test(p.type) && inPlot(Math.floor(p.x), Math.floor(p.y))){ p.r3 = true; const i = Math.floor(p.y)*W + Math.floor(p.x); d.block[i] = 0; held.delete(i); }
         const st = S.stage, x = M.x, y = M.y;
         if (st === 1){ add(S, 'setline', x, y, 0, 0); add(S, 'blockpile', x + 1, y + 1, 1); }
@@ -489,7 +489,7 @@ export class HallMap {
     const pose = force || siteWork(S, Math.random()), name = S.memorial ? 'the founders\' memorial' : roomName(S.room), objs = this.siteObjs.filter(o => o.siteId === S.room), taken = this.spotsTaken ? this.spotsTaken(w) : new Set();
     const near = types => { const c = objs.filter(o => types.includes(o.type)); for (let n = 0; n < 4 && c.length; n++){ const o = pick(c), at = this.bedside(o); if (at && !taken.has(Math.floor(at[0]) + ',' + Math.floor(at[1]))) return {at, face: {x: o.x + .5, y: o.y + .5}}; } return null; };
     const wallSpot = () => { const out = [];
-      if (S.memorial){ const M = memorialPlot(); for (const [x, y] of [[M.x - 1, M.y], [M.x - 1, M.y + 1], [M.x + 2, M.y], [M.x + 2, M.y + 1], [M.x, M.y - 1], [M.x + 1, M.y - 1]]) out.push([x, y, x < M.x ? M.x : x > M.x + 1 ? M.x + 1 : x, y < M.y ? M.y : y, true]); }
+      if (S.memorial){ const M = this.memorialPlot(); for (const [x, y] of [[M.x - 1, M.y], [M.x - 1, M.y + 1], [M.x + 2, M.y], [M.x + 2, M.y + 1], [M.x, M.y - 1], [M.x + 1, M.y - 1]]) out.push([x, y, x < M.x ? M.x : x > M.x + 1 ? M.x + 1 : x, y < M.y ? M.y : y, true]); }
       else if (S.retier){ for (let x = B.x; x < B.x + B.w; x++) out.push([x, B.y + B.h, x, B.y + B.h - 1]); for (let y = B.y; y < B.y + B.h; y++) out.push([B.x + B.w, y, B.x + B.w - 1, y]); }
       else { for (let x = B.x + 1; x < B.x + B.w - 1; x++) out.push([x, B.y + 1, x, B.y], [x, B.y + B.h - 2, x, B.y + B.h - 1]); for (let y = B.y + 2; y < B.y + B.h - 2; y++) out.push([B.x + 1, y, B.x, y], [B.x + B.w - 2, y, B.x + B.w - 1, y]); }
       const ok = out.filter(([x, y, wx, wy, any]) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1 && !d.block[y*d.W + x] && (any || d.tiles[wy*d.W + wx] === 0) && !taken.has(x + ',' + y)); if (!ok.length) return null;
@@ -852,13 +852,15 @@ export class HallMap {
      0 the lanes inside the wall and round by the east lane (iq-m5-336j), 1 the old lanes the other way about past the great
      hall's front, 2 outside the wall by the road and the Garrison Ward, then in again by the east grounds and the household
      lodge's door. Worked out once a layout */
-  rounds(){ if (this._rounds && this._rounds.L === this.L) return this._rounds.r; const d = this.L.d, Rm = this.L.rooms, [N, Wl, E, S, Gr, Sq] = LANES, c = q => [q[0] + q[2]/2, q[1] + q[3]/2];
-    const nx = c(N)[1], wx = c(Wl)[0], ex = c(E)[0], sy = c(S)[1], gx = c(Gr)[0], qy = c(Sq)[1], fx = c(EAST_LANES[1])[0], gate = Rm.gate ? [Rm.gate.x + Rm.gate.w/2, Rm.gate.y + 1] : [gx, sy];
+  memorialPlot(){ return qmx(this.L && this.L.d).r(plot0()); }      // the memorial's plot, mirrored with the Quarter (Moving the Seat)
+  doorPost(dx = 0, dy = 0){ return qmx(this.L && this.L.d).p([DOOR_POST[0] + dx, DOOR_POST[1] + dy]); }      // the family's door post (and a spot by it), mirrored with the Quarter
+  rounds(){ if (this._rounds && this._rounds.L === this.L) return this._rounds.r; const d = this.L.d, Rm = this.L.rooms, MX = qmx(d), [N, Wl, E, S, Gr, Sq] = LANES.map(MX.r), c = q => [q[0] + q[2]/2, q[1] + q[3]/2];
+    const nx = c(N)[1], wx = c(Wl)[0], ex = c(E)[0], sy = c(S)[1], gx = c(Gr)[0], qy = c(Sq)[1], fx = c(MX.r(EAST_LANES[1]))[0], gate = Rm.gate ? [Rm.gate.x + Rm.gate.w/2, Rm.gate.y + 1] : [gx, sy];
     const snap = ([x, y]) => { for (let r = 0; r < 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ const X = Math.floor(x) + dx, Y = Math.floor(y) + dy, i = Y*d.W + X; if (X >= 0 && Y >= 0 && X < d.W && Y < d.H && d.tiles[i] === 1 && !d.block[i]) return [X + .5, Y + .5]; } return null; };
     const lodge = Rm.lodge && Rm.lodge.state === 'built' ? [Rm.lodge.x + Rm.lodge.w + 2, Rm.lodge.y + Rm.lodge.h/2] : null, ward = Rm.ward ? [gx, WARD_GATE.y + 1] : null, wall = WALL_RING.y + WALL_RING.h;
     const r = [[gate, [gx, sy], [wx, sy], [wx, nx], [(wx + ex)/2, nx], [ex, nx], [fx, nx], [fx, sy], [ex, sy], [gx, sy]],
       [gate, [gx, sy], [ex, sy], [ex, qy], [(wx + ex)/2, qy], [wx, qy], [wx, nx], [ex, nx], [ex, qy], [gx, qy], [gx, sy]],
-      [gate, [gx, wall + 3], ...(ward ? [ward, [MUSTER.x + MUSTER.w/2, MUSTER.y + MUSTER.h/2], ward] : []), [gx, wall + 3], gate, [gx, sy], [fx, sy], ...(lodge ? [lodge] : []), [fx, (nx + sy)/2], [fx, sy], [gx, sy]]].map(L => L.map(snap).filter(Boolean));
+      [gate, [gx, wall + 3], ...(ward ? [ward, [MX.x(MUSTER.x + MUSTER.w/2), MUSTER.y + MUSTER.h/2], ward] : []), [gx, wall + 3], gate, [gx, sy], [fx, sy], ...(lodge ? [lodge] : []), [fx, (nx + sy)/2], [fx, sy], [gx, sy]]].map(L => L.map(snap).filter(Boolean));
     this._rounds = {L: this.L, r}; return r; }
   /* a guard's job: on shift a round from the gate and back, a pause at each corner looking about; the watch handed over at
      the gate as the shifts turn; under a roof in hard rain; at the gate with the wardens while raiders are about (the raid
@@ -962,7 +964,7 @@ export class HallMap {
     // after a raid on the hall (iq-m5-276, addition 31): the damage seen until it is mended, with the masons at the gate and the household sweeping up
     { const A = ((g.realm && g.realm.raids) || {}).after; this.after = A && (g.clock || 0) < A.until ? A : null; }
     if (key !== this.key){ { const was = this.sites || [], now = sitesOf(g, null); if (was.some(q => !now.some(n => n.room === q.room)) && this.key) this.justDone = {until: (g.clock || 0) + DAY}; }      // a room, wing or the memorial just finished: talked about for a day (iq-m5-198)
-      this.key = key; this.L = buildHall(g, seatCountry(g) ? {country: seatCountry(g), site: (g.realm.seat || {}).site} : undefined);      /* (the new seat in its own country's stone, sim/newseat.js) */ this.objs = (this.L.d.objs || []).slice(); this.coopAt = null; this.closeUp(); this.dress(); this.S = this.keepWalkable(this.spots()); this.U = this.uses(); this.QS = this.quarterSpots(); this.seats = seatBook(this.L.d, this.objs.concat(this.r3 || []), {walk: (x, y) => this.walkable(x, y)}); this.shots = []; for (const w of this.walkers.values()){ unseat(w, null); w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
+      this.key = key; this.L = buildHall(g, seatCountry(g) ? {country: seatCountry(g), site: (g.realm.seat || {}).site, mirror: seatMirror(g)} : undefined);      /* (the new seat in its own country's stone, sim/newseat.js) */ this.objs = (this.L.d.objs || []).slice(); this.coopAt = null; this.closeUp(); this.dress(); this.S = this.keepWalkable(this.spots()); this.U = this.uses(); this.QS = this.quarterSpots(); this.seats = seatBook(this.L.d, this.objs.concat(this.r3 || []), {walk: (x, y) => this.walkable(x, y)}); this.shots = []; for (const w of this.walkers.values()){ unseat(w, null); w.path = null; w.wait = 0; w.job = null; } this.cam = null; }
     const hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)); this.hour = hr; this.hourF = ((g.clock || 0) % DAY) / (DAY/24); setNight(hr < 6 || hr >= 20); this.sky = weatherAt(g); this.shift = guardShift(g, hr, [...away]);
     const home = Object.entries(g.heroes || {}).filter(([n]) => !away.has(n)), R = this.L.rooms;
     const gate = () => { const [x, y] = this.spot('gate'); return [x, y]; };
@@ -1329,7 +1331,7 @@ export class HallMap {
         const WD = {alastair: 'In the house with Jasmine and Jovane while raiders are at the hall, Truehold to hand.', jasmine: 'In the house with Jovane while raiders are at the hall, keeping her calm.', butler: 'Barring the house\'s shutters while raiders are at the hall.'};
         const sj = role !== 'butler' && this.famSeat(w, this.famTable(), 6, 'quarters', {pose: 'sit', dur: 40, job: {kind: 'hide', words: WD[role]}}); if (sj) return out(sj);
         return out({spot: {at: this.famNear(w, this.famTable(), 3)}, act: 'stand', pose: 'look', dur: 25, room: 'quarters', words: WD[role]}); } }
-    if (role === 'door') return out({spot: {at: DOOR_POST.slice(), face: {x: DOOR_POST[0] - 2, y: DOOR_POST[1] + 3}}, act: 'stand', pose: 'look', dur: 20 + Math.random()*20, phase: 'work', words: this.hourF >= 21 || this.hourF < 6 ? 'Keeping the door of the Master Emeritus\'s house through the night.' : 'Keeping the door of the Master Emeritus\'s house.'});
+    if (role === 'door') return out({spot: {at: this.doorPost(), face: (q => ({x: q[0], y: q[1]}))(this.doorPost(-2, 3))}, act: 'stand', pose: 'look', dur: 20 + Math.random()*20, phase: 'work', words: this.hourF >= 21 || this.hourF < 6 ? 'Keeping the door of the Master Emeritus\'s house through the night.' : 'Keeping the door of the Master Emeritus\'s house.'});
     if (role === 'alastair'){
       /* (hook, a later build, docs/m5-living.md "Alastair, later": when he is called to a raid the hall would likely lose, or
          to a great beast hunted with the squads, he takes up the sword, helm on, and runs to the hall's door or out at the gate
@@ -1388,7 +1390,7 @@ export class HallMap {
       return out({spot: {at: [w.x, w.y]}, act: 'stand', pose: 'cheer', kind: 'play', dur: 2.5, words: 'Hopping about, delighted with something.'}); }
     if (role === 'ward'){
       if (ph === 'sleep' && (!jas || (jas.job && jas.job.act === 'sleep'))) return out(this.sleepJob(g, w, null));
-      if (jas && (this.inRoom([jas.x, jas.y], 'quarters') || this.inRoom(jas.job && jas.job.spot && jas.job.spot.at || [0, 0], 'quarters'))) return out({spot: {at: [DOOR_POST[0] - 2, DOOR_POST[1] + .5], face: {x: DOOR_POST[0] - 2, y: DOOR_POST[1] - 2}}, act: 'stand', pose: 'look', dur: 8 + Math.random()*6, phase: 'work', words: 'At the house\'s door beside the sergeant while the family is in.'});      // (the house is the family's: she waits outside)
+      if (jas && (this.inRoom([jas.x, jas.y], 'quarters') || this.inRoom(jas.job && jas.job.spot && jas.job.spot.at || [0, 0], 'quarters'))) return out({spot: {at: this.doorPost(-2, .5), face: (q => ({x: q[0], y: q[1]}))(this.doorPost(-2, -2))}, act: 'stand', pose: 'look', dur: 8 + Math.random()*6, phase: 'work', words: 'At the house\'s door beside the sergeant while the family is in.'});      // (the house is the family's: she waits outside)
       const at = jas ? [jas.x, jas.y] : this.spot('court'); return out({spot: {at: this.famNear(w, at, 2.2), face: jov || jas}, act: 'stand', pose: 'look', dur: 6 + Math.random()*6, phase: 'work', words: 'Watching over Jasmine and Jovane, a hand on her sword.'}); }
     if (role === 'butler'){
       if (ph === 'sleep') return out(this.sleepJob(g, w, null));

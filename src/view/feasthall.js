@@ -85,7 +85,7 @@ export function feastHall(L, ctx){ const out = []; if (!FEAST_HALL.on) return ou
         for (let k = 0; k < n; k++){ const i = y*W + x0 + k; d.block[i] = 1; if (ctx.held) ctx.held.add(i); if (ctx.used) ctx.used[i] = 1; }
         // the high seat at the middle (the throne from condition III, else the chair there) is the Master Emeritus's alone, and
         // stands empty when he is not at table; the Guild Master's plainer high-backed chair beside it (iq-m5-321, the user)
-        const throne = d.look ? null : d.props.find(p => !p.r3 && p.type === 'f_throne' && Math.floor(p.x) === mid && Math.floor(p.y) === cy); if (throne){ throne.own = FAMILY.alastair.id; throne.dk = -1.1; }      /* (dk, as the chairs': its sitter behind the whole board) */
+        const throne = d.look ? null : d.props.find(p => !p.r3 && p.type === 'f_throne' && Math.floor(p.x) === (d.mirror ? mid + 1 : mid) && Math.floor(p.y) === cy);      /* (a mirrored seat's throne the runner's other cell, sim/hallgrid.js qmx) */ if (throne){ throne.own = FAMILY.alastair.id; throne.dk = -1.1; }      /* (dk, as the chairs': its sitter behind the whole board) */
         /* the walk behind the chairs kept open (the user, 18 Nov: "make sure the high table and its chairs all look proper when
            people are seated on them"): a standard or brazier against the wall behind a chair moved out to flank the board's
            ends, so every chair is reached from behind and sat in squarely; kept behind the chairs in the draw (their dk) */
@@ -97,7 +97,7 @@ export function feastHall(L, ctx){ const out = []; if (!FEAST_HALL.on) return ou
             p.x = x + .5; const j = by*W + x; if (p.solid !== false) d.block[j] = 1; if (ctx.used) ctx.used[j] = 1; }
           for (const p of d.props) if (!p.r3 && Math.floor(p.y) === by && Math.floor(p.x) >= x0 - 5 && Math.floor(p.x) <= x0 + n + 3) p.dk = (p.dk || 0) - 1.2; }
         for (let k = 0; k < n; k++){ const x = x0 + k, i = cy*W + x; if (d.tiles[i] !== 1 || d.props.some(p => !p.r3 && Math.floor(p.x) === x && Math.floor(p.y) === cy)) continue;
-          const T = x === mid + 1 && !d.look ? {type: 'masterchair', v: faced(bi, 2), own: 'h_Brann'} : {type: 'chair', v: faced(k % 2 ? 1 : 0, 2), own: x === mid && !d.look ? FAMILY.alastair.id : null};
+          const hx = d.mirror ? mid + 1 : mid, bx = d.mirror ? mid : mid + 1, T = x === bx && !d.look ? {type: 'masterchair', v: faced(bi, 2), own: 'h_Brann'} : {type: 'chair', v: faced(k % 2 ? 1 : 0, 2), own: x === hx && !d.look ? FAMILY.alastair.id : null};
           out.push(Object.assign({x, y: cy, w: 1, h: 1, from: true, feast: true, dk: -1.1, high: true}, T));      /* (dk: the chair a hair before its sitter, the sitter before every strip of the long board, which is drawn in strips by the columns of the screen: whoever sits there is seen behind the high table) */ if (ctx.held) ctx.held.add(i); if (ctx.used) ctx.used[i] = 1; }      /* (the chairs, like the benches, never blocked: the head of the hall behind them is still walked to) */
         // the family's side table (iq-m5-321): a short table butting onto the high table's end, running down the hall, with
         // a chair for Jasmine and a child's raised chair for Jovane facing it; the west end (the hall's pillars beside them, not in front, from the eye), else the east; only while they live here
