@@ -14,7 +14,7 @@ import { CLASSES } from './classes.js';
 import { buildWarField, costAt, WF } from './warfield.js';
 import { defenderPlan, hostPlan, ashMind, engineAim, partCall, stewardCard } from './wartac.js';
 
-export const WAR = {dt: .25, lull: 50, waveMax: 260, waveEnd: .14, cap: 3600, askWait: 20, strikeMax: 14,
+export const WAR = {waveGap: 2.5, crowd: 2, crowdK: 1.06, dt: .25, lull: 50, waveMax: 260, waveEnd: .14, cap: 3600, askWait: 20, strikeMax: 14,
   melee: 2.2, ranged: 15, flyHit: .3, rout: .12, steady: .02, losses: 1.6, heroHp: 1.6, lvBase: 60,
   works: [.35, .25, .5], hostFig: 1.7, burn: .018, ram: .05, carry: 16};
 /* the realm's and the guilds' troops (figures, each figure's health and harm a second at the war's scale) */
@@ -106,10 +106,10 @@ function spawnWave(W, wi){
   const cap = {id: W.nextId++, side: 1, cap: true, name: V.cap, move: V.capMove, hp: 4200*k, max: 4200*k, dps: 40*k, x: 0, y: 0, way: 0, wp: 0, tgt: null, call: null, fly: !!V.capFly, cd: 0, alive: true};
   let n = 0;
   for (const [kind, count] of V.mix) for (let i = 0; i < count; i++){
-    const T = HOST[kind], f = Math.round(T.fig*WAR.hostFig), way = ways[(n + wi) % ways.length], j = r.range(-4, 4);
-    const C = {id: W.nextId++, side: 1, kind, name: T.name, fig: f, hpF: T.hp*k, dpsF: T.dps*k, pool: f*T.hp*k, max: f*T.hp*k, range: T.range, speed: T.speed,
+    const T = HOST[kind], f = Math.round(T.fig*WAR.hostFig*WAR.crowd), way = ways[(n + wi) % ways.length], j = r.range(-4, 4), hpF = T.hp*k/(WAR.crowd*WAR.crowdK);      /* (a denser host: more figures, each lighter, the company's strength the same) */
+    const C = {id: W.nextId++, side: 1, kind, name: T.name, fig: f, hpF, dpsF: T.dps*k/(WAR.crowd*WAR.crowdK), pool: f*hpF, max: f*hpF, range: T.range, speed: T.speed,
       morale: T.morale, base: T.morale, ranged: !!T.ranged, fly: !!T.fly, armour: T.armour || 0, burn: !!T.burn, ram: !!T.ram, big: !!T.big, fire: !!T.fire,
-      way: ways.indexOf(way), wp: 0, x: way.pts[0][0] + j, y: -2 - i*6 - r.range(0, 10), state: 'come', tgt: null, wave: wi, harm: 0};
+      way: ways.indexOf(way), wp: 0, x: way.pts[0][0] + j, y: -2 - i*WAR.waveGap - r.range(0, 6),      /* (a wave comes on together: its companies close behind each other on their ways, not strung out) */ state: 'come', tgt: null, wave: wi, harm: 0};
     W.host.push(C); W.waveStart += C.max; n++;
   }
   if (V.all) for (const C of W.host) if (C.state !== 'gone' && C.wave !== wi) C.wave = wi;

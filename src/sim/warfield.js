@@ -22,8 +22,8 @@ export const POSTS = [
   {k: 'lcentre', name: 'the left centre', x: .37, back: 0},
   {k: 'rcentre', name: 'the right centre', x: .63, back: 0},
   {k: 'rflank', name: 'the right flank', x: .85, back: 0},
-  {k: 'engines', name: 'the engines', x: .5, back: 9},
-  {k: 'reserve', name: 'the reserve', x: .5, back: 17}];
+  {k: 'engines', name: 'the engines', x: .5, back: 15},      /* (far enough behind its line that a trebuchet five people tall stands clear of the works in front: the World Builder's spacing, held by the war's world check) */
+  {k: 'reserve', name: 'the reserve', x: .5, back: 22}];
 export const LINE_NAME = ['the outer line', 'the middle line', 'the last line'];
 /* the ways in for the host: each its own lane and look, two or three of them on any one field */
 export const APPROACH = {

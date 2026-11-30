@@ -25,6 +25,12 @@ export async function world(){
   if (new Set(fields.map(key)).size < fields.length) out.push(F('error', 'war field', 'Two seeds laid the same field (the same ways in and gate).', AT));
   if (key(M.buildWarField(17, {})) !== key(fields[1])) out.push(F('error', 'war field', 'The same seed laid two fields.', AT));
   out.push(F('info', 'war field', `Fields: ${fields.map(Fd => Fd.ways.map(w => w.k).join('+')).join(', ')}.`, AT));
+  // no engine stands over a work: each piece's picture on screen (its art's size on the war's page) clear of the palisade's and the wagons'
+  { const WM = (await imp('src/gfx/war-meta.js')).WAR_META, box = (k, x, y) => { const n = k === 'wagon' ? 'wagonwall' : k, b = WM.eng[n + ':base'], w = b.r[2], h = WM.engRig[n].ground - b.at[1], sx = (x - y)*16, sy = (x + y)*8; return [sx - w/2, sy - h, sx + w/2, sy]; };
+    for (const Fd of fields){ const works = Fd.props.filter(p => (p.k === 'palisade' && Math.round(p.x - .5) % 12 === 0) || (p.k === 'wagon' && Math.round(p.x - .5) % 18 === 3));
+      for (const e of Fd.props.filter(p => p.k === 'trebuchet' || p.k === 'ballista')){ const a = box(e.k, e.x, e.y);
+        const w = works.find(q => { const b = box(q.k, q.x, q.y); return a[0] < b[2] - 4 && b[0] < a[2] - 4 && a[1] < b[3] - 4 && b[1] < a[3] - 4; });
+        if (w) out.push(F('error', 'war field', `Seed ${Fd.seed}: the ${e.k} at ${e.x},${e.y} stands over the ${w.k === 'wagon' ? 'wagons' : w.k} at ${w.x},${w.y}.`, 'src/sim/warfield.js')); } } }
   // the war's own art: no placeholder ships (the user's rule), every piece the view draws is on the page
   { const fs = await import('fs'), src = fs.readFileSync(path.join(ROOT, 'src/view/warview.js'), 'utf8'), A = await imp('src/gfx/war-meta.js'), WM = A.WAR_META;
     const ph = (src.match(/export const PLACEHOLDER = \[([^\]]*)\]/) || [])[1]; if (ph == null || ph.trim()) out.push(F('error', 'war art', `Placeholder art is still listed: [${ph}].`, 'src/view/warview.js'));

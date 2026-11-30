@@ -38,6 +38,11 @@ function castShadow(g, img, x, y, k, face, lean = .55, flat = .3, a = .34){
   g.save(); g.globalAlpha = a; g.translate(x, y); g.transform(1, 0, -lean*face, flat, 0, 0); g.scale(face*k, k); g.drawImage(img, -img.width/2, -img.height); g.restore();
   g.fillStyle = 'rgba(14,10,22,.5)'; g.beginPath(); g.ellipse(x, y, img.width*k*.36, Math.max(1.5, 2.4*k), 0, 0, 6.3); g.fill(); }
 
+/* a soft pool of shadow on the ground, darkest under the middle */
+function softShadow(g, x, y, rx, ry){
+  g.save(); g.translate(x, y); g.scale(1, ry/rx); const G = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+  G.addColorStop(0, 'rgba(14,10,22,.42)'); G.addColorStop(.6, 'rgba(14,10,22,.22)'); G.addColorStop(1, 'rgba(14,10,22,0)'); g.fillStyle = G; g.fillRect(-rx, -rx, rx*2, rx*2); g.restore(); }
+
 /* a layer of a rig, turned by ang (degrees, the preview's sense: positive turns the picture anticlockwise) on its pivot */
 function layer(g, gp, nm, ang, dx, dy, dark){
   const m = M[gp][nm]; if (!m) return; const img = dark ? tinted(gp, nm, 'far') : piece(gp, nm); if (!img) return;
@@ -51,10 +56,13 @@ export function drawAshgraveArt(g, x, y, k, face, o){
   if (o.fly && !br.has('wingL') && !br.has('wingR') && !u){      // aloft: the flight sheet, bobbing on its beats
     const img = piece('ash', 'flight'); if (!img) return false; const bob = Math.sin((o.t || 0)*3.2)*4;
     g.save(); g.translate(x, y - bob*k); g.scale(face*k, k); g.drawImage(img, -img.width/2, -img.height); g.restore(); return true; }
-  const body = piece('ash', 'body' + u); if (body) castShadow(g, body, x, y, k, face);
+  const body = piece('ash', 'body' + u); if (body) softShadow(g, x + face*12*k, y, body.width*k*.46, 26*k);      /* (a pool of shadow under him: a sheared silhouette this big ended in a hard line at his feet) */
   g.save(); g.translate(x, y); g.scale(face*k, k); g.translate(-A.size[0]/2, -A.ground);
   const lift = py => -(A.ground - py)*.014*(o.breath || 0), sw = ph => o.walk == null ? 0 : 8*Math.sin(2*Math.PI*ph), w0 = o.walk || 0, bob = o.walk == null ? 0 : -Math.abs(Math.sin(2*Math.PI*w0))*2;
-  const L = (nm, ang, dy, dark) => { const m = M.ash[nm]; if (!m) return; layer(g, 'ash', nm, ang, 0, dy + lift(m.pv ? m.pv[1] : m.at[1]), dark); };
+  const pulse = .35 + .35*Math.sin((o.t || 0)*2.6);      /* the Unbound's veins brightening and dimming, slower than his breath */
+  const L = (nm, ang, dy, dark) => { const m = M.ash[nm]; if (!m) return; const d2 = dy + lift(m.pv ? m.pv[1] : m.at[1]); layer(g, 'ash', nm, ang, 0, d2, dark);
+    const v = nm.endsWith('_u') && M.ash[nm.slice(0, -2) + '_v'] ? nm.slice(0, -2) + '_v' : null;
+    if (v){ g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = pulse; layer(g, 'ash', v, ang, 0, d2); g.restore(); } };
   const wing = far => { const nm = u ? 'wing_u' : br.has(far ? 'wingL' : 'wingR') ? 'wing_broken' : 'wing', m = M.ash[nm], img = far ? tinted('ash', nm, 'far') : piece('ash', nm); if (!img) return;
     const [sx, sy] = A.shoulder, X = sx + (far ? A.far[0] : 0), Y = sy + (far ? A.far[1] : 0) + lift(sy), ang = A.wingAng - (o.beat || 0)*34 + (far ? A.far[2] : 0);
     g.save(); g.translate(X, Y); g.rotate(-ang*R2D); g.drawImage(img, -m.pv[0], -m.pv[1]); g.restore(); };

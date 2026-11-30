@@ -381,30 +381,38 @@ def paste(dst, src, x, y):
     s = src[sy0:sy0 + h_, sx0:sx0 + w_]; m = s[..., 3:4] > 0
     out[dy0:dy0 + h_, dx0:dx0 + w_] = np.where(m, s, out[dy0:dy0 + h_, dx0:dx0 + w_]); return out
 
-def lava(a, seed, cell=17.0):
-    """The Old Flame Unbound: the scales darkened to red-black and split by a net of cracks lit from inside (a
-    cell's border: bright at its middle, orange at its edge), seeded per part so no two parts crack alike."""
-    a = a.copy(); op = (a[..., 3] > 0) & ~grow(a[..., 3] == 0, 1); H, W = a.shape[:2]
-    rng = np.random.default_rng(seed); n = max(6, int(H*W/(cell*cell)))
-    px, py = rng.uniform(0, W, n), rng.uniform(0, H, n); yy, xx = np.mgrid[0:H, 0:W]
-    d1 = np.full((H, W), 1e9); d2 = np.full((H, W), 1e9)
-    for i in range(n):
-        d = np.hypot(xx - px[i], yy - py[i]); m = d < d1; d2 = np.where(m, d1, np.minimum(d2, d)); d1 = np.where(m, d, d1)
-    edge = d2 - d1; al = a[..., 3] > 0
-    a[al, :3] = a[al, :3]*np.array([.62, .44, .46]) + np.array([12, 0, 0])
-    LAVA = np.array([[150, 30, 14], [230, 90, 20], [255, 170, 40], [255, 236, 140]], np.float32)
-    ph = rng.uniform(0, 6.3, 4); live = (np.sin(xx*.09 + ph[0]) + np.sin(yy*.11 + ph[1]) + np.sin((xx + yy)*.05 + ph[2]) + 1.6*(yy/H - .45)) > .15      # (the cracks gather in places, more toward the belly; whole stretches of dark scale between)
-    for lim, c in ((1.5, LAVA[0]), (.95, LAVA[1]), (.55, LAVA[2]), (.25, LAVA[3])): a[op & live & (edge < lim), :3] = c
-    a[op & ~live & (edge < .5), :3] = LAVA[0]*.8      # (the dark stretches still faintly seamed)
-    return a
+def lava(a, seed, cell=17.0, belly=None):
+    """The Old Flame Unbound: the scales darkened to red-black, split along their own crevices (the art's dark lines
+    between scales and plates) by veins lit from inside: gathered and branching where the heat is (the belly, chest,
+    throat and the joints, belly a region in the part's pixels), thick and white-hot at the heart of a gathering, thin
+    and dull at its edge, none across the dark stretches between. Returns the part and its veins alone (for the pulse)."""
+    from PIL import ImageFilter
+    a = a.copy(); H, W = a.shape[:2]; op = a[..., 3] > 0; inner = op & ~grow(~op, 1)
+    lum = a[..., :3].mean(2); lm = np.asarray(Image.fromarray(np.where(op, lum, 0).astype(np.uint8)).filter(ImageFilter.BoxBlur(3))).astype(np.float32)
+    cnt = np.asarray(Image.fromarray((op*255).astype(np.uint8)).filter(ImageFilter.BoxBlur(3))).astype(np.float32)/255
+    crev = inner & (lum < lm/np.maximum(cnt, .05)*.74)      # a pixel darker than its neighbourhood: a crevice between scales
+    yy, xx = np.mgrid[0:H, 0:W]; rng = np.random.default_rng(seed); ph = rng.uniform(0, 6.3, 6)
+    heat = (np.sin(xx*.07 + ph[0])*np.sin(yy*.06 + ph[1]) + .6*np.sin((xx - yy)*.045 + ph[2]) + .45*np.sin(xx*.16 + yy*.11 + ph[3]))*.5
+    if belly is not None: bx, by, br = belly; heat += 1.2*np.exp(-(((xx - bx)/br)**2 + ((yy - by)/(br*.8))**2))
+    else: heat += .9*(yy/H - .5)
+    al = op
+    a[al, :3] = a[al, :3]*np.array([.6, .42, .45]) + np.array([12, 0, 2])
+    LAVA = np.array([[120, 26, 12], [214, 74, 18], [255, 150, 36], [255, 228, 130]], np.float32)
+    v = crev & (heat > .2); hot = grow(v & (heat > .75), 1) & inner      # thicker where it gathers
+    veins = np.zeros_like(a)
+    for m, c in ((v & (heat <= .45), LAVA[0]), (v & (heat > .45), LAVA[1]), (hot, LAVA[2]), (hot & (heat > 1.05), LAVA[3])):
+        a[m, :3] = c; veins[m] = [*c, 255]
+    return a, veins
 
 def unbound(R):
-    """Every part of the rig as the Unbound, and the heart cage burning in the chest."""
-    U = {}
+    """Every part of the rig as the Unbound (veins gathered on the belly, chest, throat and the joints), its veins for the
+    pulse, and the heart cage burning in the chest."""
+    U = {}; G = R['_G']
+    gather = {'body': ((1130, 650), 140), 'head': ((1290, 360), 90), 'fore': ((1070, 760), 55), 'hind': ((700, 720), 60), 'hindF': ((850, 790), 45), 'foreF': ((1230, 760), 45), 'tail': ((470, 700), 70)}
     for i, nm in enumerate(['body', 'tail', 'hindF', 'foreF', 'hind', 'fore', 'head']):
-        a, pv, b = R[nm]; U[nm + '_u'] = (lava(a, 11 + i), pv, b)
-    for nm in ('wing_broken',):
-        a, pv, b = R[nm]; U['wing_u'] = (lava(a, 31, 20), pv, b)
+        a, pv, b = R[nm]; (cx, cy), r = gather[nm]; gx, gy = G((cx, cy)); lv, veins = lava(a, 11 + i, belly=(gx, gy, r*R['_k']))
+        U[nm + '_u'] = (lv, pv, b); U[nm + '_v'] = (veins, pv, b)
+    a, pv, b = R['wing_broken']; lv, veins = lava(a, 31); U['wing_u'] = (lv, pv, b)
     s = keyed('ash_part_heart.png'); B = sorted(pieces(s)[:2], key=lambda b: b[0])
     U['heart_u'] = (np.asarray(make(s, B[0], 30)).astype(np.float32), None, None); U['heart_at'] = R['_G']((1160, 640))
     return U
@@ -705,7 +713,7 @@ def build_page():
     # Ashgrave: every layer of the rig, whole, broken and Unbound, with its place and pivot on the rig's canvas
     R = rig_parts(); R.update(unbound(R))
     for nm in ('body', 'body_jaw', 'tail', 'tail_broken', 'hindF', 'foreF', 'hind', 'fore', 'fore_broken', 'head', 'head_broken',
-               'body_u', 'tail_u', 'hindF_u', 'foreF_u', 'hind_u', 'fore_u', 'head_u'):
+               'body_u', 'tail_u', 'hindF_u', 'foreF_u', 'hind_u', 'fore_u', 'head_u', 'body_v', 'tail_v', 'hind_v', 'fore_v', 'head_v'):
         a, pv, back = R[nm]; im, at = crop(a); add('ash', nm, im, {'at': at, 'pv': [round(float(v), 1) for v in pv]})
     for nm in ('wing', 'wing_broken', 'wing_u'):
         a, pv, _ = R[nm]; im, at = crop(a); add('ash', nm, im, {'at': at, 'pv': [round(float(pv[0] - at[0]), 1), round(float(pv[1] - at[1]), 1)]})
