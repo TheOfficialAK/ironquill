@@ -812,6 +812,7 @@ def _H82c():
         B = bk(); kf, kn = (0, 1) if B else (1, 0)                                                     # (from behind the far shoulder is the near one)
         if cls in ('knight', 'paladin'):
             if cls == 'paladin' and r in ('leg', 'anc'): M = STEEL['epi']
+            if bare: M = M[1:] + [hexmix(M[4], '#140e1c', .45)]                                          # (iq-m5-345) over a typed chest, the chest's deeper steel
             if cls == 'knight' and not bare:                                                              # iq-m5-209 (the user, 11 Nov): band 2 on
                 # a coloured base under the steel: a brigandine of velvet over riveted plates (its own hue, not the steel's or
                 # the surcoat's), the gorget, spaulders and couters over it; from behind its back panel with the rivets in rows
