@@ -5,7 +5,10 @@ import { fillGuild } from '../sim/guildname.js';      // the guild's name in big
 export { META };
 import { lowerAtlas } from './tabletop.js';      // tables and desks at a person's belt (iq-m5-195)
 export let atlas = new Image();
-export const ready = new Promise((res, rej) => { const img = atlas; img.onload = () => { atlas = lowerAtlas(img, META); res(); }; img.onerror = rej; img.src = 'assets/atlas.png'; });
+/* an atlas shorter than the meta needs is a stale copy from the browser's own cache (the user, 30 Nov: Brann drawn
+   bare, his armour's new rows missing): fetched once more past every cache (the service worker lets __fresh through) */
+const ATLAS_ROWS = Object.values(META).reduce((m, r) => Math.max(m, r[1] + r[3]), 0);
+export const ready = new Promise((res, rej) => { const img = atlas; let tried = false; img.onload = () => { if (img.height < ATLAS_ROWS && !tried){ tried = true; img.src = 'assets/atlas.png?__fresh=' + Date.now(); return; } atlas = lowerAtlas(img, META); res(); }; img.onerror = rej; img.src = 'assets/atlas.png'; });
 
 const FLIP = new Map();
 function flipped(n){
