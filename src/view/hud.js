@@ -203,6 +203,8 @@ import { heldLine } from '../sim/refill.js';      // new tenants (iq-m5-188)
 import { openTale, taleLines, heardTales } from '../sim/tales.js';
 import { dismissBlocks, dismissPop } from './dismisssheet.js';      // DISMISS on a hero's page and the hold that confirms it (iq-m5-280)
 import { waitShown } from './waitfoes.js';
+import { fmSpied, momentOf, FM_TIPS } from '../sim/founders.js';      // the founders' moments (1 Dec)
+import { drawFmIcon, FM_ICON_OF } from './founderfx.js';
 import { storyLines, trophyByKey, trophyKey } from './trophyread.js';      // a trophy's story, tapped (iq-m5-311)
 import { liveDraw } from './framepace.js';      // waiting monsters seen only as far as the party sees (iq-m5-281)
 import { callingParts, callingLine, PATH_COL, formLine } from './calling.js';      // the calling and its path, the same everywhere (iq-m5-315)
@@ -677,7 +679,7 @@ export class Hud {
         [['CONFIRM', () => { this.doorAsk = null; this.onDoor && this.onDoor(ask); }], ['NOT YET', () => { this.doorAsk = null; }]].forEach(([t, fn], i) => { const bx = x + 10 + i*(bw + 10);
           g.fillStyle = '#2a2638'; g.fillRect(bx, by, bw, 16); T(g, t, bx + bw/2, by + 4, i ? DIM : GOLD, 'center'); this.hits.unshift({x: bx, y: by - 2, w: bw, h: 20, fn}); }); }
       else {
-      const L = wrap(`${run.bossName} waits beyond the door. The odds look ${D.call.word}.`, w - 20), S = wrap(`The Steward says: ${D.call.back ? 'fall back' : 'go in'}.`, w - 20), bw = Math.floor((w - 30)/2);
+      const L = wrap(`${run.bossName} waits beyond the door. The odds look ${D.call.word}.`, w - 20).concat(D.read ? wrap(`${D.read.who} reads it: ${D.read.name.replace(/^./, c => c.toLowerCase())}. ${D.read.line}`, w - 20) : []),      /* (Odrin's Reading the Master, sim/founders.js) */ S = wrap(`The Steward says: ${D.call.back ? 'fall back' : 'go in'}.`, w - 20), bw = Math.floor((w - 30)/2);
       const SUB = {in: wrap(`Fight ${run.bossName} now`, bw), back: wrap('Leave with part of the finds; come back later', bw)}, sn = Math.max(SUB.in.length, SUB.back.length);
       const ll = wrap(`Goes ahead by itself in ${Math.max(0, Math.ceil(D.t))} s: the Steward's call`, w - 20);
       const by = y + 14 + (L.length + S.length)*10, ch = (L.length + S.length)*10 + 14 + 18 + sn*10 + 4 + ll.length*10 + 10;
@@ -1515,6 +1517,12 @@ export class Hud {
           lit(sx, by, cw, rh); flashOn(sx, by, cw, rh, p.o.i);
           this.hits.push({x: sx, y: by, w: cw, h: rh, fn: () => slotTap(p.o), tip: S ? 'skill:' + S.id : p.lock ? 'lockedSlot' : 'freeSlot'}); })}); } }
     if (m.said && NOW - m.said.t < 8000){ const L = wrap(m.said.text, w - 20); B.push({h: L.length*10 + 4, draw: by => L.forEach((l, k) => T(g, l, x + 10, by + 1 + k*10, GREEN))}); }
+    // a founder's own moment (1 Dec, sim/founders.js): its icon, its name, the three steps it grows by (I, at 40, at 80)
+    { const FMo = momentOf(hh); if (FMo){ const nm = wrap(FMo.name, w - 70);
+      B.push({h: 14, draw: by => this.tipT(g, 'A FOUNDER\'S MOMENT', x + 10, by + 3, GOLD, 'left', 'founders')});
+      B.push({h: Math.max(34, nm.length*10 + 14), draw: by => { g.fillStyle = '#22301e'; g.fillRect(x + 10, by, 30, 30); g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + 10.5, by + .5, 29, 29); drawFmIcon(g, FM_ICON_OF[FMo.key], x + 13, by + 3, 1.5);
+        nm.forEach((l, k) => T(g, l, x + 46, by + 3 + k*10, GOLD)); ['I', '40', '80'].forEach((t, k) => { const on = FMo.tier > k, bx = x + 46 + k*22; g.fillStyle = on ? GOLD : '#2c2839'; g.fillRect(bx, by + 6 + nm.length*10, 18, 3); T(g, t, bx + 9, by + 11 + nm.length*10, on ? CREAM : FAINT, 'center'); });
+        this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: Math.max(34, nm.length*10 + 14), fn: () => {}, tip: 'moment:' + FMo.key}); }}); } }
     // passives (iq-m5-318, the user, 18 Nov): always on once known, never in a slot; their own row, those to come with their level
     if (pas.length){ B.push({h: 14, draw: by => this.tipT(g, 'PASSIVE · ALWAYS ON', x + 10, by + 3, GOLD, 'left', 'passiveSkills')});
       const SPp = Math.max(34, this.thumb()), perP = Math.max(1, Math.floor((w - 20 + 4)/SPp)), rowsP = Math.ceil(pas.length/perP);
@@ -3547,6 +3555,7 @@ export class Hud {
       const [x, y] = P(c, r); g.fillStyle = t === TILE.WATER ? '#4a7ab0' : t === TILE.STAIRS ? '#f2c55e' : t === TILE.GATE ? '#7a8290' : t === TILE.SEAL ? '#b08a5a' : run.visible[i] ? '#b8b0cc' : '#7a7394'; g.fillRect(x, y, Math.max(2, Math.round(k*1.2)), Math.max(1, Math.round(k*.6))); }
     const dot = (x0, y0, col) => { const [x, y] = P(x0, y0); g.fillStyle = '#121018'; g.fillRect(x - 2, y - 1, 4, 3); g.fillStyle = col; g.fillRect(x - 1, y, 2, 1); };
     for (const f of run.foes) if (f.alive && run.visible[Math.floor(f.y)*d.W + Math.floor(f.x)] && waitShown(run, f)) dot(f.x, f.y, f.boss ? '#ff4040' : RED);      /* (a waiting foe only once the party truly sees it, iq-m5-281) */
+    { const SP = fmSpied(run); if (SP && SP.size) for (const f of run.foes) if (f.alive && f.kind !== 'cage' && !run.visible[Math.floor(f.y)*d.W + Math.floor(f.x)] && SP.has(d.roomOf[Math.floor(f.y)*d.W + Math.floor(f.x)])){ const [qx, qy] = P(f.x, f.y); if (Math.abs(qx - ox) <= bw/2 - 2 && qy >= oy + 1 && qy <= oy + bh - 1) dot(f.x, f.y, '#f0b060'); } }      /* Mira scouting ahead: the next room's foes (sim/founders.js) */
     for (const dr of run.drops) if (!dr.taken) dot(dr.x, dr.y, RCOL[dr.rar]);
     for (const h of run.heroes) if (!h.downed) dot(h.x, h.y, GOLD);
   }

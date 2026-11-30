@@ -24,6 +24,8 @@ import { SUBS_OF } from '../src/sim/subclasses.js'; import { FORM_TUNE } from '.
 // SLOTS=4 keeps every hero to the old four skill slots (the fifth from level 40 and sixth from 80 shut, iq-m5-331), for a before and after
 if (process.env.SLOTS === '4'){ const SK = await import('../src/sim/skills.js'); SK.SLOT_LEVELS[4] = SK.SLOT_LEVELS[5] = 1e9; }
 // PATROL=0 keeps every foe at its post (iq-m5-353, sim/patrol.js), for a before and after
+if (process.env.FMOFF){ const F = await import('../src/sim/founders.js'); F.FM_ON.on = false; }      // FMOFF=1: without the founders' moments (1 Dec)
+const FMN = {};      // FMLOG=1: how often each founder's moment fired
 if (process.env.PATROL === '0'){ const P = await import('../src/sim/patrol.js'); P.PATROL.on = false; }
 const S0 = +(process.env.SEED0 || 0);
 // GEARK=k multiplies the starter kit's item power by k (a better or poorer kit than plain gear); GEARK=exp gives the kit a
@@ -71,12 +73,14 @@ for (const gr of grades){ if (process.env.DEALT){ globalThis.__IQ_DEALT = {}; fo
       if (process.env.DEALT) for (const e of run.events) if (e.type === 'leech' && e.style === 'smite' && e.n > 0) HEALT['paladin (his blows)'] = (HEALT['paladin (his blows)'] || 0) + e.n;
       if (process.env.KITE) for (const h of run.heroes){ if (h.downed || h.dead || !['ranger', 'mage', 'warlock', 'bard'].includes(h.cls)) continue; const fo = run.foes.filter(f => f.alive && f.aware && f.kind !== 'cage' && Math.hypot(f.x - h.x, f.y - h.y) < 8); if (!fo.length) continue;
         kf++; if (fo.some(f => !(f.k || {}).proj && Math.hypot(f.x - h.x, f.y - h.y) < 2)) kn++; } }
+    if (process.env.FMLOG) for (const e of (run.result && run.result.fm) || []) FMN[e.m] = (FMN[e.m] || 0) + 1;
     if (!run.result) continue;
     if (process.env.SUP) for (const k in sup0){ SUP0[k] = (SUP0[k] || 0) + sup0[k]; SUP1[k] = (SUP1[k] || 0) + run.supplies[k]; if (sup0[k] > 0 && run.supplies[k] <= 0) DRY[k] = (DRY[k] || 0) + 1; }
     pn += run.patrols || 0; pm += run.patrolMet || 0;
     if (run.result.won) won++; t += run.t; w += run.stats.xp; lv += run.stats.levels; dead += run.result.fallen.length; gold += run.result.gold; items += run.result.items.length;
   }
   const site = process.env.SITES === 'all' ? {name: 'every site', level: '~'} : process.env.SITES === 'great' ? {name: 'the great places', level: '~'} : one;
+  if (process.env.FMLOG){ console.log('  founders\' moments (in n runs): ' + JSON.stringify(FMN)); for (const k in FMN) delete FMN[k]; }
   if (process.env.SUP) console.log('  packs (held > left, ran out in n runs): ' + Object.keys(SUP0).map(k => `${k} ${(SUP0[k]/n).toFixed(1)}>${(SUP1[k]/n).toFixed(1)}${DRY[k] ? ' dry ' + DRY[k] : ''}`).join(', '));
   if (process.env.KITE) console.log(`  the ranged within two paces of a melee foe: ${(100*kn/Math.max(1, kf)).toFixed(1)}% of fighting time`);
   if (process.env.DEALT){ const D = globalThis.__IQ_DEALT, tot = Object.values(D).reduce((a, b) => a + b, 0) || 1, th = Object.values(HEALT).reduce((a, b) => a + b, 0) || 1;

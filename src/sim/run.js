@@ -66,6 +66,7 @@ import { armDeal, armTake, armKill, armStep, armSnap, armCast, armTrap, armMolte
 import { PT, ours, crowdOf, allyWeight, moreOf, allyCut, tagColOf, wingAt, wingLead } from './parties.js';      /* parties together in one dungeon (iq-m5-330b) */
 import { formStats, formAny, FORM_RAID, formChronicle } from './pathforms.js';
 import { packFor, noteUse, BREAD, ROPE_ANTI } from './itemuse.js';      /* items made to matter: the packs by the dungeon's length, each use kept and seen (iq-m5-333) */
+import { fmTick, fmSave, fmDealt, fmCrit, fmDowned, fmRead, FM_SAY, FM_ANSWER } from './founders.js';      // the founders' moments (1 Dec)
 import { OPEN, openKind, foeBeat, heroBeat, partySees, OPEN_TALK } from './opening.js';      // fights start as fights do: a beat to spot, ready and close (iq-m5-327)      // the path's higher form at level 40 (iq-m5-319)
 export const CHARTER = {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: []};
 
@@ -1147,7 +1148,7 @@ function startDoor(run){
   const odds = bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true, (run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? run.bosses.final.k : 1)*(run.sprawl ? SPRAWL_TUNE.boss : 1), run.floors)*Math.pow(party.length/4, 1.5)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0)*(run.survey ? 1.08 : 1)*(run.tale && run.tale.spot && run.tale.truth === 'worse' ? TALE.door : 1);      // (a survey: the Steward reads the lair surer, sim/scholars.js; a worse tale seen through, warier: sim/tales.js)
   const call = doorCall(odds, run.charter.temperament, rng(hashSeed(run.seed, 'door')));
   if (run.graidShut) call.back = true;      // a guild raid whose levers were not pulled: the heart stays shut (sim/guildraid.js)
-  run.door = {t: DOOR_T, call, odds}; run.goal = null;
+  run.door = {t: DOOR_T, call, odds, read: run.graidShut ? null : fmRead(run)}; run.goal = null;      // (read: Odrin's Reading the Master, sim/founders.js)
   logLine(run, run.graidShut ? `The party reaches the heart's door. Both its locks are still fast: no lever was pulled in the other wings.` : `The party gathers at the lair door. ${bossThe(run.bossName, true)} waits beyond. The odds look ${call.word}.`, 'warn');
   run.events.push({type: 'door', word: call.word, back: call.back});
 }
@@ -1862,7 +1863,7 @@ function hurt(run, src, tgt, amount, kind){
       if (tgt.pwK && tgt.pwK.thorns && dmg > 0 && src.alive && src.team === 1){ src.thornsDue = (src.thornsDue || 0) + dmg*tgt.pwK.thorns; pwFire(run, tgt, pwOfKind(tgt, 'thorns'), {fid: src.id, tx: src.x, ty: src.y}); } }      // Riposte (iq-m5-199); Thornward (iq-m5-219, Larkspire's makers)
     if (hero){
       const cc = (.18 + stat(hero, 'crit') + ((hero.bt || {}).keen || 0) + ((hero.bt || {}).arming || 0))*(has(hero, 'nightfang') && tgt.target && tgt.target !== hero ? 1.5 : 1) + (has(hero, 'unwritten') && (kind === 'shot' || kind === 'fire') && isCaster(hero) ? .15 : 0);
-      crit = run.r() < cc; if (tgt.vuln && tgt.vuln.crit && tgt.vuln.until > run.t) crit = true;
+      crit = run.r() < cc; if (tgt.vuln && tgt.vuln.crit && tgt.vuln.until > run.t) crit = true; if (fmCrit(run, hero, kind)) crit = true;      /* Last Light (sim/founders.js) */
       if (hero.fk && hero.fk.still && kind === 'shot'){ if (!(run.t - (hero.stillT == null ? -99 : hero.stillT) < 8)) crit = true; hero.stillT = run.t; }      // Stillness: the Marksman's first shot of a fight (iq-m5-319)
       const PK = hero.pwK; if (PK && PK.firstCrit && kind === 'shot' && tgt.hp >= tgt.maxHp){ crit = true; dmg = Math.round(dmg*(1 + PK.firstCrit)); pwFire(run, hero, pwOfKind(hero, 'firstCrit'), {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }      // Patient Hunter (iq-m5-199)
       if (PK && (PK.lightbane || PK.quiet) && tgt.k && (tgt.k.fam === 'lightless' || (PK.lightbane && (tgt.k.el === 'shadow' || tgt.k.fam === 'gloom')))){ const v = Math.max(PK.lightbane || 0, PK.quiet || 0); dmg = Math.round(dmg*(1 + v)); pwFire(run, hero, pwOfKind(hero, PK.lightbane ? 'lightbane' : 'quiet'), {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }      // the Lantern Blade and the Quiet Staff (iq-m5-219)
@@ -1870,7 +1871,7 @@ function hurt(run, src, tgt, amount, kind){
       if (crit) dmg = Math.round(dmg*((has(hero, 'gauntlets') ? 2.4 : 1.9) + stat(hero, 'critDmg')));
       if (crit && PK && PK.critCrack) armCrit(run, hero, tgt, crit, armA(run));      /* the Shardheart Splinter (G22) */
       const big = tgt.kit || tgt.boss, gx = fightAffix(run, hero, tgt, kind);      // the fight affixes: finisher, close quarters, far shot, sworn friend (iq-m5-170)
-      dmg = Math.round(dmg*(1 + gx + stat(hero, 'dmg') + (big ? stat(hero, 'boss') + (has(hero, 'kingsbane') ? .3 : 0) + (hasTrait(hero, 'glory') ? .05 : 0) : stat(hero, 'adds')) + (tgt.stagger > 0 || tgt.reelT > run.t ? stat(hero, 'stagger') : 0) + ((hero.mood || 0) > .55 ? .03 : 0) + (run.formOn ? formDealt(run, hero, tgt, kind) : 0) + (PK && PK.lowDmg && hero.hp < hero.maxHp*PWT.low ? PK.lowDmg : 0)));
+      dmg = Math.round(dmg*(1 + gx + stat(hero, 'dmg') + (big ? stat(hero, 'boss') + (has(hero, 'kingsbane') ? .3 : 0) + (hasTrait(hero, 'glory') ? .05 : 0) : stat(hero, 'adds')) + (tgt.stagger > 0 || tgt.reelT > run.t ? stat(hero, 'stagger') : 0) + ((hero.mood || 0) > .55 ? .03 : 0) + (run.formOn ? formDealt(run, hero, tgt, kind) : 0) + fmDealt(run, hero, tgt) + (PK && PK.lowDmg && hero.hp < hero.maxHp*PWT.low ? PK.lowDmg : 0)));
       if (PK && PK.lowDmg && hero.hp < hero.maxHp*PWT.low) pwFire(run, hero, pwOfKind(hero, 'lowDmg'));      // Last Light (iq-m5-199)
     }
     if (tgt.stagger > 0 || tgt.reelT > run.t) dmg = Math.round(dmg*1.6);      // (a lesser foe reeling from a mace, iq-m5-158)
@@ -1947,6 +1948,7 @@ function hurt(run, src, tgt, amount, kind){
       if (src && src.rank === 'champion' && run.mon.champion && !run.mon.champion.downed.includes(tgt.name)) run.mon.champion.downed.push(tgt.name);
       stressDown(run, tgt, src);      // what brought them down and where (a fear, sim/stress.js)
       tgt.downed = true; tgt.leap = null; tgt.rush = null; tgt.leapZ = 0; tgt.rot = null; tgt.burn = null; tgt.poison = null; tgt.chill = 0; tgt.ward = 0; run.downs = (run.downs || 0) + 1; run.events.push({type: 'down', id: tgt.id}); moodEvent(run, 'self_down', tgt); moodEvent(run, 'ally_down', tgt); note(run, 'ally_down', {who: tgt}); run.notables.push({k: 'down', who: tgt.name, floor: run.floorIdx + 1});
+      fmDowned(run, tgt, fApi(run));      // Brynja's friends' fury, Last Light ends (sim/founders.js)
       if (tgt.caged){ const c = run.foes.find(q => q.id === tgt.caged); if (c) freeCage(run, c, false); }
       if (run.deathmark && cellRoom(run, tgt.x, tgt.y) === run.d.exit){ tgt.grave = true; logLine(run, `${tgt.name} falls in the Deathmark battle, gravely wounded: out of this fight, and home for a week.`, 'bad'); }
       else logLine(run, run.raid || run.scene ? `${tgt.name} is down.` : `${tgt.name} is down: out for ${(run.mendDays || 1) >= 1 ? 'a day' : `${Math.round((run.mendDays || 1)*24)} hours`} once home.`, 'bad');
@@ -2573,8 +2575,13 @@ function saveFall(run, tgt, dmg, src){
     if (!q || q.floor === run.floorIdx || k.hp <= dmg*.6) continue; q.floor = run.floorIdx; tgt.hp = Math.max(1, Math.round(dmg*.25));
     logLine(run, `${k.name} throws himself in the way and takes the blow meant for ${tgt.name}!`, 'gold'); run.events.push({type: 'skill', id: k.id, name: q.name, sid: q.id, x: k.x, y: k.y, tx: tgt.x, ty: tgt.y});
     hurt(run, src, k, dmg, 'mech'); return true; }
-  return false;
+  return fmSave(run, tgt, dmg, src, fApi(run));      // the Saving Shot, Unbroken (sim/founders.js)
 }
+/* the founders' moments' api (sim/founders.js) and their words, said on the cosmetic stream */
+function fApi(run){ return {log: (t, k) => logLine(run, t, k), the: n => The(String(n)), los: (a, b) => los(run.d, a.x, a.y, b.x, b.y), say: (h, m) => fmSay(run, h, m),
+  open: (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y)}; }
+function fmSay(run, h, m){ const L = FM_SAY[m]; if (!L || !run.br || h.asleep || run.bubbles.some(b => b.id === h.id)) return; const t = freshBark(run, L); if (!t) return; bubble(run, h, voiceLine(run, h, t), 1.6);
+  const A = FM_ANSWER[m], f = A && friendOf(run, h); if (f && run.br() < .5){ const t2 = freshBark(run, A[voiceOf(f)] || A.stoic); if (t2) (run.mq || (run.mq = [])).push({t: run.t + 1, id: f.id, text: t2}); } }
 /* the lasting rare effects, a tick at a time: forms, zones, spirit beasts, ice tombs, falling stars */
 function rareFx(run){
   const t = run.t, foesAlive = run.foes.filter(f => f.alive && f.kind !== 'cage');
@@ -3417,6 +3424,7 @@ function stepCore(run){
     if (run.busy.kind === 'ladder') for (const h of run.heroes) h.anim.work = 0;      // (the shrine or the scout waits for them, iq-m5-077)      // (the quest's work starts again once the fight is done)
     run.busy = null; run.events.push({type: 'camp_end'}); }
   tacStep(run, heroes, fighting ? near : []);      // the fight plan, both sides (iq-m5-167)
+  if (fighting) fmTick(run, heroes, near, fApi(run));      // the founders' moments (sim/founders.js)
   for (const h of heroes) if (!h.asleep) heroAct(run, h, near);
   if (run.quest && (!N || N.phase === 'go' || fighting)) questTick(run, heroes, fighting, qApi(run));
   if (run.meet){ if (N){ if (run.meet.O) run.meet.O.lastT = run.t; } else meetTick(run, heroes, fighting, mApi(run)); }      // (the others rest while the Company does)
@@ -3771,7 +3779,7 @@ function finish(run){
   if (run.allies && run.gold > 0){ const cut = Math.round(run.gold*allyCut(run.heroes)); if (cut > 0){ run.gold -= cut; run.allyGold = cut; logLine(run, `The parties beside the Company take their share of what was found, by heads: ${cut} gold.`); } }      /* (iq-m5-330b, sim/parties.js) */
   if (run.meet) meetEnd(run, mApi(run));      // others in the dungeon: the finds split, the beaten carried out (sim/meet.js, iq-m5-110); after a fall back's loss, so their share is of what came out (iq-m5-318)
   if (run.allDown) logLine(run, run.rival && run.rival.name ? `Lantern light and voices: heroes of ${run.rival.name} have found them.` : 'Hours pass. Then lantern light and voices: someone has come for them.', 'warn');
-  run.result = {used: run.ilog ? JSON.parse(JSON.stringify(run.ilog)) : null, left: Object.assign({}, run.supplies), setGot: run.setGot || null, won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
+  run.result = {fm: run.fm && run.fm.log.length ? run.fm.log.slice() : null, used: run.ilog ? JSON.parse(JSON.stringify(run.ilog)) : null, left: Object.assign({}, run.supplies), setGot: run.setGot || null, won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
     fallen: ours(run.heroes).filter(h => h.dead).map(h => h.name), injured: ours(run.heroes).filter(h => h.downed && !h.dead).map(h => h.name), grave: ours(run.heroes).filter(h => h.grave && !h.dead).map(h => h.name),
     allies: run.allies ? run.allies.map(A => Object.assign({}, A, {down: run.heroes.filter(h => h.ally === A.id && h.downed).length})) : undefined, allyGold: run.allyGold || 0, allyFinds: run.allyFinds ? run.allyFinds.slice() : undefined, levers: run.levers ? run.levers.slice() : undefined,
     gems: (run.gems || []).slice(), gemsBack: (run.gemsBack || []).slice(), puzzles: (run.pzMet || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack, backedOut: !!run.backedOut, stairBack: !!run.stairBack, boss: run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? {site: run.bosses.final.site, slain: run.state === 'won'} : null,

@@ -4,6 +4,7 @@
    have learned of each boss, the Charter) and the same dice source, and it is calibrated against real runs
    (tools/awaycal.mjs). It returns a stand-in run that settle() takes exactly like a real one. */
 import { formAwayK } from './pathforms.js';
+import { fmAwayK } from './founders.js';      // the founders' moments, lightly (1 Dec)
 import { mechAway } from './bossmech.js';
 import { findK, HEAT_AWAY } from './heat.js';
 import { STRESS } from './stress.js';
@@ -108,7 +109,7 @@ export const PHX_AWAY = {rise: .18, line: .02};
 const phxAway = h => (h.name === BRANN && h.ally == null && (((h.gear || {}).weapon || {}).sockets || []).some(isEmber) ? PHX_AWAY.rise : 0) + (linedOf(h) ? PHX_AWAY.line : 0);
 export function strength(party, level){
   let s = 0; const P = powerAt(level)*.82;
-  for (const h of party){ const lf = levelFactor(h.lv || 1, level), m = gearScore(h) / P; s += Math.log(lf*lf*Math.max(.2, m)) / 2 + formAwayK(h) + phxAway(h) + ((h.acumen || .65) - .65)*1.2 - ((h.stress || 0) >= STRESS.away.edge ? STRESS.away.strength : 0); }      // (a hero at the edge of stress a little weaker, lightly: sim/stress.js)
+  for (const h of party){ const lf = levelFactor(h.lv || 1, level), m = gearScore(h) / P; s += Math.log(lf*lf*Math.max(.2, m)) / 2 + formAwayK(h) + fmAwayK(h) + phxAway(h) + ((h.acumen || .65) - .65)*1.2 - ((h.stress || 0) >= STRESS.away.edge ? STRESS.away.strength : 0); }      // (a hero at the edge of stress a little weaker, lightly: sim/stress.js)
   const seat = seats(party.map(h => h.cls));
   return s / Math.max(1, party.length) + (seat.healer ? 0 : CAL.comp.noHeal) + (seat.front ? 0 : CAL.comp.noFront) + (party.three ? CAL.comp.three : 0);
 }

@@ -565,6 +565,25 @@ export const TOPICS = [
     keeper: L('beast|You walked out on your own feet, at least. Sit. Eat.', 'giant|Back from the dark, and all of you breathing. Drink up.'),
     house: L('beast|The infirmary\'s beds are made up. Nobody asked; it was done.', 'giant|The Steward had the bathhouse fires lit the day they came back.')},
 
+  {id: 'founder_moment', feat: ['founders-moments'], where: 'town,hall,camp', w: .8,      /* a founder's moment in the last contract, or grown at 40 or 80 (sim/founders.js) */
+    live: (g, o) => { const R = g.realm || {}, d = day(g), me = o && o.name; const G0 = R.fmGrow && d - R.fmGrow.day <= 5 && (g.heroes || {})[R.fmGrow.name] ? R.fmGrow : null, L = R.fmLast && d - R.fmLast.day <= 4 && (g.heroes || {})[R.fmLast.who] ? R.fmLast : null;
+      if (G0) return {k: me === G0.name ? 'grow' : 'growo', who: G0.name};
+      if (!L) return null; const k = ({dive: 'hawk', saving: 'hawk', lastlight: 'hawk', read: 'lore', word: 'lore', unravel: 'lore', unbroken: 'unb', fury: 'unb', call: 'call', none: 'call'})[L.m]; if (!k) return null;
+      return {k: me === L.who ? k : k + 'o', who: L.who}; },
+    say: L('hawk|wry|Mira earned her supper today. I\'ll see she gets it.', 'hawk|calm|She saw them before I did. She usually does.', 'hawko|warm|That hawk of {who}\'s saw the room before we did.', 'hawko|awed|{who} put an arrow between me and the floor. I owe her.',
+      'lore|proud|Old words still open old doors. I keep telling them.', 'lore|wry|Reading was never a waste of an evening, it turns out.', 'loreo|awed|{who} read that thing like a page of a book.', 'loreo|wry|{who} talked a door open. Talked it.',
+      'unb|proud|They had me. They thought they had me.', 'unb|eager|Next time I get up faster.', 'unbo|awed|{who} went down and came straight back up roaring.', 'unbo|wry|I have stopped worrying when {who} falls. She does not stay down.',
+      'call|calm|The line broke and it came back. That is all a line has to do.', 'call|grim|I will call them back as often as it takes.', 'callo|proud|When {who} calls, you hold. Simple as that.', 'callo|awed|I heard {who} over all of it. Every one of us did.',
+      'grow|proud|Something in me has grown these last weeks. I can feel it.', 'grow|calm|I am not the one I was when we started. Good.', 'growo|awed|{who} has grown into someone the rest of us lean on.', 'growo|proud|Watch {who} in the next fight. Just watch.'),
+    ex: L(['hawk|Where did Mira go?', 'Ahead. She always goes ahead.'], ['hawko|Did you see that shot of {who}\'s?', 'I felt it go past my ear. Yes.'],
+      ['lore|How did you know what it would do?', 'It was written down long ago. Somebody had to read it.'], ['loreo|What did {who} say to that door?', 'Something old. It listened.'],
+      ['unb|Do you never stay down?', 'Not while there is fighting left.'], ['unbo|Is {who} hurt?', 'Always. She just does not let it matter.'],
+      ['call|Will the line hold next time?', 'It will if I am standing.'], ['callo|What did {who} shout back there?', 'Hold. That was all. It was enough.'],
+      ['grow|You seem different.', 'Older. Better at it, I hope.'], ['growo|Has {who} changed?', 'Grown. The way the best of them do.']),
+    folk: L('hawk|They say one of the «G» has a hawk that sees through walls.', 'unb|The «G» has a woman in it who will not stay down. I have it from a man who saw.', 'call|When their Guild Master shouts, they say, the whole line turns.'),
+    keeper: L('lore|A scholar with a sword-arm. You don\'t see that often.', 'hawk|No birds on my tables, mind. Not even that one.'),
+    house: L('hawk|The kitchen keeps a strip of meat aside for the hawk now.', 'call|The Steward wrote the Guild Master\'s Call in the book, word for word.')},
+
   {id: 'slot_open', feat: ['iq-m5-331'], where: 'town,hall,camp', w: .8,
     live: (g, o) => { const O = g.realm && g.realm.slotOpen; if (!O || day(g) - O.day > 5 || !(g.heroes || {})[O.name]) return null; const k = O.n >= 6 ? 'six' : 'five', me = o && o.name;
       return {k: me && me !== O.name ? k + 'm' : k, who: String(O.name).split(' ')[0]}; },      /* (said by the hero who gained the slot, or of them by a friend: 'fivem', 'sixm') */
@@ -1597,6 +1616,7 @@ export const FEATURES = {
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
   'iq-m5-333': {what: 'items made to matter: every draught, bandage, loaf, torch, scroll and bomb used and seen, bread at camp, the packs scaled to the dungeon so running low is real', topics: ['packs'], run: ['items']},
   'iq-m5-332': {what: 'bonds for every member: friends made in a squad, ties grown at home in the Quarter or on a Party Finder run, a pair gone cold', topics: ['bonds_grown']},
+  'founders-moments': {what: 'the founders\' moments: Wren\'s hawk and Saving Shot, Odrin\'s Old Lore, Brynja\'s Unbroken, Brann\'s Call; each growing at 40 and 80', topics: ['founder_moment']},
   'iq-m5-331': {what: 'skill slots: a fifth skill carried from level 40 and a sixth from level 80, the new slot filled by the Steward unless you choose', topics: ['slot_open']},
   'iq-m5-330c': {what: 'a fight lost outside a dungeon: the beast or giant gone its way, the fallen come to and helped up, talked over afterwards', topics: ['beaten_down']},
   'iq-m5-330b': {what: 'parties together: a joint run or a guild raid fought on the same floors beside other guilds, talked over afterwards; a joint run waiting in the lobby', topics: ['fought_together'], run: ['together']},
@@ -1688,6 +1708,7 @@ export const SAMPLES = {
   bonds_grown: ['squad', 'home', 'run', 'cold'].map(k => ({k, a: 'Wren', b: 'Odrin'})).concat(['squadm', 'homem', 'runm', 'coldm'].map(k => ({k, who: 'Odrin'}))),
   packs: ['hungry', 'draughts', 'low', 'drank'].map(k => ({k})),
   ash_web: [{k: 'cell', cell: 'the Ash Camp at Redwater'}, {k: 'scheme', cell: 'the Ash Camp at Redwater'}, {k: 'landed'}, {k: 'broke', cell: 'the Ash Camp at Redwater'}, {k: 'herald'}, {k: 'preacher'}, {k: 'over'}],
+  founder_moment: [['hawk', 'Wren'], ['hawko', 'Wren'], ['lore', 'Odrin'], ['loreo', 'Odrin'], ['unb', 'Brynja'], ['unbo', 'Brynja'], ['call', 'Brann'], ['callo', 'Brann'], ['grow', 'Wren'], ['growo', 'Wren']].map(([k, who]) => ({k, who})),
   slot_open: [{k: 'five', who: 'Wren'}, {k: 'six', who: 'Wren'}, {k: 'fivem', who: 'Wren'}, {k: 'sixm', who: 'Wren'}],
   beaten_down: [{k: 'beast', beast: 'Greymaw'}, {k: 'giant', beast: 'the giant'}],
   fought_together: [{k: 'won', with: 'the Gilded Horn'}, {k: 'lost', with: 'the Gilded Horn'}, {k: 'raidwon', with: 'the Gilded Horn'}, {k: 'raidlost', with: 'the Gilded Horn'}, {k: 'lobby', with: 'the Gilded Horn'}],

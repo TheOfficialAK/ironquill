@@ -169,6 +169,7 @@ import * as WC321 from './wrapcol321.mjs';      // a wrapped line keeps its colo
 import * as Q317B from './quests317b.mjs';      // quests in hand: the book and the limit count the same (iq-m5-317b)
 import * as SLOTS314 from './skillslots314.mjs';
 import * as SLOTS331 from './slots331.mjs';
+import * as FOUNDERS from './founders.mjs';      // the founders' moments (1 Dec)
 import * as BONDS332 from './bonds332.mjs';
 import * as ROUTE333 from './route333.mjs';      // the realm map's route line laid on its road (iq-m5-333)
 import * as KIT334T from './kit334t.mjs';      // the kit refreshed: rope, antidotes, a key to its own floor (iq-m5-334t)
@@ -297,6 +298,7 @@ export function registry(o = {}){
     ['sim', 'the camp struck: nobody stands inside another (iq-m5-290)', () => SW290.strikeBodies()], ['data', 'the visual sweep\'s finds hold (iq-m5-290)', () => SW290.finds()],
     ['data', 'skill slots: set down stays free, carry fills, a chosen slot replaced (iq-m5-314)', () => SLOTS314.data()],
     ['data', 'skill slots: a fifth at level 40, a sixth at 80, locked slots shown (iq-m5-331)', () => SLOTS331.data()], ['sim', 'skill slots: six skills taken into a fight at level 85 and used (iq-m5-331)', () => SLOTS331.sim()],
+    ['data', 'the founders\' moments: each founder\'s own, never on anyone else, growing at 40 and 80', () => FOUNDERS.data()], ['sim', 'the founders\' moments fire as written in a fight', () => FOUNDERS.sim()],
     ['data', 'bonds for every member: the settle merges its own pairs, the squads\' odds capped, the drift, the sheet (iq-m5-332)', () => BONDS332.data()], ['sim', 'bonds for every member: pairs outside the Company, a squad sent to a hunt from the field by the roads (iq-m5-332)', () => BONDS332.sim()],
     ['data', 'the kit refreshed: rope, antidotes, nine slots, the key only while held (iq-m5-334t)', () => KIT334T.data()], ['sim', 'the kit refreshed: never two keys, rope and antidotes used where they belong (iq-m5-334t)', () => KIT334T.sim()],
     ['data', 'RECENT: every card and note recorded, two taps away, tips with HOW (iq-m5-334z)', () => REC334Z.data()], ['sim', 'RECENT: a no taken up again is a yes then, passed stays passed, bounded, recording changes nothing (iq-m5-334z)', o => REC334Z.sim(o)],
