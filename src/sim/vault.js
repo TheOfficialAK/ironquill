@@ -71,7 +71,7 @@ export const NORTH_MARKS = ['crown', 'rime', 'chains', 'runes', 'broken', 'crest
 let MARK_OF = null;      // (each family's masters in a region numbered in a fixed order: none alike under nine of a family)
 const markOf = s => { if (!MARK_OF || !(s.id in MARK_OF)){ MARK_OF = {}; const by = {}; for (const q of SITES.filter(q => q.north && !q.dyn).sort((a, b) => a.id < b.id ? -1 : 1)){ const b = bossSpec(q), k = q.region + '|' + (b ? b.fam : ''); by[k] = (by[k] || 0) + 1; MARK_OF[q.id] = NORTH_MARKS[(by[k] - 1) % NORTH_MARKS.length]; } }
   return MARK_OF[s.id] || NORTH_MARKS[0]; };
-const trophyOf = (s, day) => { const b = bossSpec(s); return b ? {site: s.id, name: `The head of ${b.name}, master of ${s.name}`.replace(/ of The /, ' of the '), grade: s.grade, day, fam: b.fam, look: 'fam:' + b.fam + (s.north ? '@' + markOf(s) : '')}
+const trophyOf = (s, day) => { const b = bossSpec(s); return b ? {site: s.id, name: `The head of ${b.name}, master of ${s.name}`.replace(/ of The /, ' of the '), grade: s.grade, day, fam: b.fam, look: s.special || s.unique ? 'north:' + (s.special || s.unique) : 'fam:' + b.fam + (s.north ? '@' + markOf(s) : '')}
   : {site: s.id, name: `${BOSS_NAME[GRADES[s.grade].final]} of ${s.name}`.replace(/^t/, 'T'), grade: s.grade, day}; };
 export const siteTrophy = s => trophyOf(s, 0);      // (for the checks)
 /* How the trophies are shown as they pile up (round 2, 28 Oct): never crammed. Without a Trophy hall the first three

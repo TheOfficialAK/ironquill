@@ -50,6 +50,7 @@ export async function data(){
   { const V = await imp('src/sim/vault.js'), seen = {};
     for (const s of R.SITES.filter(q => q.north && !q.dyn)){ const b = M.bossSpec(s); if (!b) continue;
       const look = V.siteTrophy ? V.siteTrophy(s).look : null;
+      if (s.special || s.unique){ if (look !== 'north:' + (s.special || s.unique) || !TA.TROPHY_LOOKS.includes(look)) out.push(F('error', 'north', `${s.name}'s master, one of a kind, has no trophy model of its own (${look}).`, 'src/view/trophyart.js')); continue; }
       if (!look || !/@/.test(look) || !TA.TROPHY_MARKS.includes(look.split('@')[1])) { out.push(F('error', 'north', `${s.name}'s master leaves no trophy of its own (${look}).`, 'src/sim/vault.js trophyOf')); continue; }
       const key = s.region + '|' + look; if (seen[key]) out.push(F('warn', 'north', `${s.name}'s master's trophy hangs alike with ${seen[key]}'s.`, 'src/sim/vault.js NORTH_MARKS')); else seen[key] = s.name; } }
   // the north's short-lived dungeons: none before rank C, at most the cap at once, each of a known family
