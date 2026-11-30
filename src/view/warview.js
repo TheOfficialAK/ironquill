@@ -18,8 +18,10 @@ import { warLine } from '../sim/wartalk.js';
 import { gearLayers } from './gearart.js';
 import { G as GK } from '../sim/warfield.js';
 import { PARTS, coShare } from '../sim/war.js';
+import { loadWarArt, drawAshgraveArt, drawDrakeArt, drawFigArt, drawEngineArt } from './warart.js';
+import { hashSeed } from '../sim/rng.js';
 
-export const PLACEHOLDER = ['ashgrave', 'brood', 'siege', 'trebuchet', 'ballista', 'host'];
+export const PLACEHOLDER = [];      /* (every placeholder replaced by the war's own art, view/warart.js; tools/police/war.mjs holds it empty) */
 export const WV = {figs: 300, lod: [.42, .8], budget: 5, CH: 24, far: .5};
 const TW = 16, TH = 8, T_FLOOR = 1, T_WATER = 3, T_VOID = 0;
 const iso = (x, y) => [(x - y)*TW, (x + y)*TH];
@@ -49,15 +51,14 @@ function overview(F){
 /* which 3D model stands for each kind of the field's things (the works and the dressing) */
 const MODEL = {palisade: 'palisade', wagon: 'wagon', tower: 'tower', gatehouse: 'tower', brazier: 'firepit', tree: 'oak', standard: null, stakes: null, trebuchet: null, ballista: null};
 
-/* figures for a company's kind (placeholders where the war's own sheets will give the art) */
-const FIG = {knights: () => gearLayers({name: 'Knight of the realm', cls: 'knight', gear: {}}), militia: () => ['tf_guard'], bowmen: () => ['tf_n_guard'],
-  cultist: () => ['mb_cultist_red', 'mh_cultist_hood', 'mw_maul'], caller: () => ['mb_cultist_black', 'mh_cultist_mask', 'mw_staff'], shield: () => ['mb_cultist_black', 'mh_cultist_hoodk', 'mw_maul'],
-  chosen: () => ['mb_cultist_red', 'mh_cultist_horns', 'mw_maul'], hound: () => ['mq_demon_hound'], wyrmling: () => ['mq_crag_drake'], drake: () => ['mgq_crag_ledgewyrm'], siege: () => ['mgq_crag_ledgewyrm']};
-const FIGC = {};
-const figOf = k => FIGC[k] || (FIGC[k] = (FIG[k] || FIG.cultist)());
-
+/* figures for a company's kind, from the war's own sheets: the host faces the camera as it comes down the field, the realm's
+   troops show their backs as they face it; a company's own colour in place of the realm's blue (a house's or a town's,
+   from its name; the guild's own in its livery) */
+const ART = {knights: 'knight', militia: 'militia', bowmen: 'crossbow', party: 'knight', cultist: 'spear', shield: 'spear', caller: 'firecaller', chosen: 'champion', standard: 'standard', hound: 'ashhound', wyrmling: 'wyrmling', siege: 'slagback'};
+const COLS = ['#a8202c', '#2a6e3a', '#2c2830', '#8a6418', '#5a2a7a', '#1e5a6a', null, null];      /* houses' and towns' colours; null the realm's own blue */
+const colOf = C => C.side ? null : C.ours ? '#b8902c' : COLS[hashSeed('war:co', C.name || C.kind) % COLS.length];
 export class WarView {
-  constructor(){ this.ents = new Map(); this.last = 0; }
+  constructor(){ this.ents = new Map(); this.last = 0; loadWarArt(); }
   /* draw the war W on g (its canvas wv x wh), the camera at cell cam = [x, y], zoom z */
   draw(g, W, cam, z, now, wv, wh, sky){
     this.wallY = W.F.wall + 4; const F = W.F, d = groundMap(F), [cu, cvv] = iso(cam[0], cam[1]), S = (x, y) => { const [u, v] = iso(x, y); return [(u - cu)*z + wv/2, (v - cvv)*z + wh/2]; };
@@ -76,7 +77,8 @@ export class WarView {
     for (const p of F.props){ const [sx, sy] = S(p.x, p.y); if (sx < -80 || sy < -120 || sx > wv + 80 || sy > wh + 60) continue; items.push([p.x + p.y, 0, p, sx, sy]); }
     const live = W.cos.filter(C => C.post != null && C.state !== 'broken').concat(W.host.filter(H => H.state !== 'gone'));
     const total = live.reduce((s, C) => s + Math.ceil(C.pool/Math.max(1, C.hpF)), 0), quota = Math.min(1, WV.figs/Math.max(1, total));
-    for (const C of live){ const n = Math.ceil(C.pool/Math.max(1, C.hpF)), m = Math.max(n ? 1 : 0, Math.round(n*quota)), cols = Math.ceil(Math.sqrt(m*2)), gap = C.big ? 3 : 1.1;
+    if (far) for (const C of live){ const [sx, sy] = S(C.x, C.y); if (sx > -60 && sy > -60 && sx < wv + 60 && sy < wh + 60) items.push([C.x + C.y, 1, {C, block: true}, sx, sy]); }      // far out: each company one block of tiny figures under its banner
+    else for (const C of live){ const n = Math.ceil(C.pool/Math.max(1, C.hpF)), m = Math.max(n ? 1 : 0, Math.round(n*quota)), cols = Math.ceil(Math.sqrt(m*2)), gap = C.big ? 3 : 1.1;
       for (let i = 0; i < m; i++){ const fx = C.x + (i % cols - cols/2)*gap + ((i*7919) % 5 - 2)*.08, fy = C.y + Math.floor(i/cols)*gap*.8 - (C.side ? 0 : 0);
         const [sx, sy] = S(fx, fy); if (sx < -40 || sy < -60 || sx > wv + 40 || sy > wh + 40) continue; items.push([fx + fy, 1, {C, i}, sx, sy]); } }
     for (const h of W.heroes){ if (h.down && h.y > F.wall + 4) continue; const [sx, sy] = S(h.x, h.y); items.push([h.x + h.y, 2, h, sx, sy]); }
@@ -84,7 +86,7 @@ export class WarView {
     items.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     for (const [, k, o, sx, sy] of items){
       if (k === 0) this.prop(g, o, sx, sy, z, now, W);
-      else if (k === 1) this.fig(g, o.C, o.i, sx, sy, z, now, far);
+      else if (k === 1){ if (o.block) this.block(g, o.C, sx, sy, z, now); else this.fig(g, o.C, o.i, sx, sy, z, now, far); }
       else if (k === 2) this.hero(g, o, sx, sy, z, now, far);
       else this.captain(g, o, sx, sy, z, now, far); }
     // the war's blows: stones, bolts, clashes, fire
@@ -97,6 +99,9 @@ export class WarView {
     g.restore();
   }
   prop(g, p, sx, sy, z, now, W){
+    if (p.k === 'palisade' || p.k === 'wagon'){      // the palisade with its watchtower, banners and brazier, the chained wagons: one piece every so many cells
+      if (Math.round(p.x - .5) % (p.k === 'palisade' ? 12 : 18) === (p.k === 'palisade' ? 0 : 3)) drawEngineArt(g, p.k === 'palisade' ? 'palisade' : 'wagonwall', sx, sy, z, 1, {}, now);
+      return; }
     const m = MODEL[p.k];
     if (m){ const B = art(m, p.v || 0, null, null), fx = p.x - Math.floor(p.x), fy = p.y - Math.floor(p.y), cx = sx - (fx - fy)*TW*z, cy = sy - (fx + fy)*TH*z;      // (a model is placed by its cell's corner, view/world.js)
       if (B && B.cv){ if (B.sh) g.drawImage(B.sh.cv, cx + B.sh.ox*z, cy + B.sh.oy*z, B.sh.cv.width*z, B.sh.cv.height*z); g.drawImage(B.cv, cx + B.ox*z, cy + B.oy*z, B.cv.width*z, B.cv.height*z); }
@@ -106,13 +111,9 @@ export class WarView {
     if (p.k === 'standard'){ const C = W.cos.find(c => c.post === p.post && c.state !== 'broken'); if (!C) return; const sw = Math.sin(now*3 + p.x)*2; g.strokeStyle = '#3a2c1c'; g.lineWidth = Math.max(1, z); g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx, sy - 34*z); g.stroke();
       g.fillStyle = C.ours ? '#b8902c' : C.kind === 'knights' ? '#7a2430' : '#3a5a8a'; g.beginPath(); g.moveTo(sx, sy - 34*z); g.lineTo(sx + (12 + sw)*z, sy - 30*z); g.lineTo(sx, sy - 24*z); g.fill(); return; }
     if (p.k === 'stakes'){ g.strokeStyle = '#5a4128'; g.lineWidth = Math.max(1, 1.5*z); for (let i = -2; i <= 2; i++){ g.beginPath(); g.moveTo(sx + i*5*z, sy); g.lineTo(sx + (i*5 - 4)*z, sy - 9*z); g.stroke(); } return; }
-    if (p.k === 'trebuchet' || p.k === 'ballista'){      // PLACEHOLDER: the engines until field_trebuchet.png and field_ballista.png
-      const E = W.engines.find(e => Math.abs(e.x - p.x) < .1 && Math.abs(e.y - p.y) < .1), sw = E ? E.swing : 0, dead = E && E.hp <= 0;
-      g.fillStyle = dead ? '#2a2420' : '#6a4a2a'; g.fillRect(sx - 10*z, sy - 6*z, 20*z, 6*z);
-      g.strokeStyle = dead ? '#2a2420' : '#5a3a20'; g.lineWidth = Math.max(1, 2*z); g.beginPath();
-      if (p.k === 'trebuchet'){ const a = -1.2 + sw*1.6; g.moveTo(sx, sy - 6*z); g.lineTo(sx, sy - 26*z); g.moveTo(sx - 18*Math.cos(a)*z, sy - 26*z + 18*Math.sin(a)*z); g.lineTo(sx + 10*Math.cos(a)*z, sy - 26*z - 10*Math.sin(a)*z); }
-      else { g.moveTo(sx - 9*z, sy - 10*z); g.lineTo(sx + 9*z, sy - 10*z); g.moveTo(sx, sy - 6*z); g.lineTo(sx + 4*z, sy - 16*z); }
-      g.stroke(); }
+    if (p.k === 'trebuchet' || p.k === 'ballista'){      // the field's engines (view/warart.js): the beam thrown and wound back, the bolt loosed and laid
+      const E = W.engines.find(e => Math.abs(e.x - p.x) < .1 && Math.abs(e.y - p.y) < .1), sw = E ? E.swing || 0 : 0;
+      drawEngineArt(g, p.k, sx, sy, z, 1, p.k === 'trebuchet' ? {arm: -90*sw, wind: (1 - sw)*now*40 % 360} : {loosed: sw > .5, wind: sw > .5 ? 0 : now*60 % 360}, now); }
   }
   /* the light and the sky: the day's dimming, his fire lighting what is near it (the breath down its line, the burning pass,
      the Ember Heart, the lava lines), a fog's veil, and rain or snow falling in the world (anchored to the ground, so a pan
@@ -144,14 +145,24 @@ export class WarView {
     speechBubble(g, bx, by, w, 12, x); T(g, Tk.line, bx + 5, by + 3, '#121018');
   }
   ent(key){ let e = this.ents.get(key); if (!e){ e = {id: key, anim: {walk: 0, atk: 0}, px: null, py: null}; this.ents.set(key, e); } return e; }
+  /* a company far out: its figures as tiny ranks (a head and a body each, its colours), its banner on a pole at its back corner */
+  block(g, C, sx, sy, z, now){
+    const n = Math.ceil(C.pool/Math.max(1, C.hpF)); if (!n && !C.heroes) return;
+    const col = C.side ? (C.fly ? '#c4542a' : C.kind === 'hound' ? '#6a5a50' : '#8a1e1e') : colOf(C) || '#2c4a8a', head = C.side ? '#2a1a1a' : C.kind === 'knights' ? '#c8ccd4' : '#c8a070';
+    const m = Math.min(n, 40), cols = Math.ceil(Math.sqrt(m*2.2)), rows = Math.ceil(m/cols), s = Math.max(1, Math.round(3*z*2))/2, lift = C.fly ? 10 : 0;
+    g.fillStyle = 'rgba(14,10,22,.3)'; g.fillRect(sx - cols*s*1.5 - 1, sy - 1, cols*s*3 + 2, rows*s*1.5 + 2);
+    for (let i = 0; i < m; i++){ const cx = sx + (i % cols - cols/2)*s*3 + (Math.floor(i/cols) % 2)*s*1.5, cy = sy + Math.floor(i/cols)*s*1.5 - lift - (C.state === 'move' || C.state === 'come' ? Math.abs(Math.sin(now*6 + i))*s*.5 : 0);
+      g.fillStyle = col; g.fillRect(Math.round(cx), Math.round(cy - s*3), Math.max(1, Math.round(s*1.6)), Math.round(s*2.4)); g.fillStyle = head; g.fillRect(Math.round(cx), Math.round(cy - s*4), Math.max(1, Math.round(s*1.6)), Math.max(1, Math.round(s))); }
+    const bx = Math.round(sx - cols*s*1.5), by = Math.round(sy - s*4 - lift), ph = Math.sin(now*3 + C.id)*1.5;
+    g.fillStyle = '#3a2c1c'; g.fillRect(bx, by - 16*s, Math.max(1, s*.6), 16*s);
+    g.fillStyle = C.side ? '#1a0a0a' : '#d8b048'; g.fillRect(bx, by - 16*s, 7*s + ph, 5*s); g.fillStyle = C.side ? '#c4401c' : col; g.fillRect(bx + s, by - 15*s, 5*s + ph, 3*s); }
   fig(g, C, i, sx, sy, z, now, far){
     if (far){ g.fillStyle = C.side ? (C.fly ? '#c4542a' : '#7a1e1e') : C.ours ? '#d8b048' : C.kind === 'knights' ? '#b8c4d8' : '#8a9a6a'; const s = Math.max(1.5, 3*z); g.fillRect(sx - s/2, sy - s*2, s, s*2); return; }
-    const L = figOf(C.side ? C.kind : C.kind), e = this.ent((C.side ? 'h' : 'd') + C.id + ':' + i), dx = e.px == null ? 0 : sx - e.px, dy = e.py == null ? 0 : sy - e.py, moving = Math.abs(dx) + Math.abs(dy) > .3*z;
-    e.px = sx; e.py = sy; if (C.foe && ((i*13 + Math.floor(now*1.3)) % 7 === 0)) e.anim.atk = now;
-    const fy = C.fly ? 26 + Math.sin(now*4 + i)*3 : 0, k = z*(C.big ? 2.2 : 1);
-    g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(sx, sy, 6*k, 2.4*k, 0, 0, 6.3); g.fill();
-    if (z >= WV.lod[1] && !C.fly){ g.save(); g.translate(sx, sy); g.scale(k, k); const ok = rigDraw(g, e, L, 0, 0, C.side ? (C.face < 0 ? -1 : 1) : -1, 1, now, {moving, dx: dx/k, dy: dy/k, wx: sx/k, wy: sy/k}); g.restore(); if (ok) return; }
-    const st = figureStill(L); if (st){ const bob = moving ? Math.abs(Math.sin(now*9 + i))*1.5 : 0; g.drawImage(st, sx - 13*k, sy - (34 + bob + fy)*k, 26*k, 40*k); }
+    const e = this.ent((C.side ? 'h' : 'd') + C.id + ':' + i), dx = e.px == null ? 0 : sx - e.px, dy = e.py == null ? 0 : sy - e.py, moving = Math.abs(dx) + Math.abs(dy) > .3*z;
+    e.px = sx; e.py = sy; const face = C.side ? (C.face < 0 ? -1 : 1) : (dx < -.2 ? -1 : 1), bob = moving ? Math.abs(Math.sin(now*9 + i))*1.5 : 0;
+    if (C.kind === 'drake'){ drawDrakeArt(g, sx, sy, z*.45, face, {fly: !!C.fly, t: now + i*.37}); return; }
+    const nm = ART[C.kind] || (C.side ? 'spear' : 'militia'), big = C.kind === 'siege' || C.kind === 'wyrmling';
+    drawFigArt(g, C.side || big ? nm : nm + '_back', sx, sy, z*(C.kind === 'siege' ? .6 : 1), big ? face : 1, colOf(C), (C.fly ? 26 + Math.sin(now*4 + i)*3 : 0) + bob);
   }
   hero(g, h, sx, sy, z, now, far){
     if (far){ g.fillStyle = h.down ? '#888' : '#ffd860'; const s = Math.max(2, 3.5*z); g.fillRect(sx - s/2, sy - s*2.2, s, s*2.2); return; }
@@ -159,63 +170,38 @@ export class WarView {
     e.px = sx; e.py = sy; e.downed = h.down; g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(sx, sy, 6*z, 2.4*z, 0, 0, 6.3); g.fill();
     g.save(); g.translate(sx, sy); g.scale(z, z); const ok = rigDraw(g, e, L, 0, 0, dx < 0 ? -1 : 1, 1, now, {moving: Math.abs(dx) + Math.abs(dy) > .3*z, dx: dx/z, dy: dy/z, wx: sx/z, wy: sy/z}); g.restore();
     if (!ok){ const st = figureStill(L); if (st) g.drawImage(st, sx - 13*z, sy - 34*z, 26*z, 40*z); }
-    if (h.down && h.y < this.wallY){ const st = figureStill(figOf('militia')), bob = Math.abs(Math.sin(now*6 + h.id))*1.2;      // carried back on a litter between two of the realm's militia
-      if (st){ g.drawImage(st, sx - 22*z, sy - (34 + bob)*z, 26*z, 40*z); g.drawImage(st, sx + 2*z, sy - (34 + bob)*z, 26*z, 40*z); }
+    if (h.down && h.y < this.wallY){ const bob = Math.abs(Math.sin(now*6 + h.id))*1.2;      // carried back on a litter between two of the realm's militia
+      drawFigArt(g, 'militia', sx - 10*z, sy, z, 1, null, bob); drawFigArt(g, 'militia', sx + 12*z, sy, z, -1, null, bob);
       g.fillStyle = '#5a4128'; g.fillRect(sx - 14*z, sy - 14*z, 28*z, 3*z); }
     if (!h.down){ g.fillStyle = '#300'; g.fillRect(sx - 7*z, sy - 40*z, 14*z, 2*z); g.fillStyle = '#5c5'; g.fillRect(sx - 7*z, sy - 40*z, 14*z*h.hp/h.max, 2*z); }
   }
   captain(g, c, sx, sy, z, now, far){
-    const L = figOf('chosen'), st = figureStill(L), k = z*1.25, fy = c.fly ? 30 : 0;
-    if (st && !far) g.drawImage(st, sx - 13*k, sy - (34 + fy)*k, 26*k, 40*k); else { g.fillStyle = '#ff5030'; g.fillRect(sx - 2, sy - 8, 4, 8); }
-    g.fillStyle = '#300'; g.fillRect(sx - 10*z, sy - (48 + fy)*z, 20*z, 2.5*z); g.fillStyle = '#e44'; g.fillRect(sx - 10*z, sy - (48 + fy)*z, 20*z*c.hp/c.max, 2.5*z);
+    const fy = c.fly ? 30 : 0;
+    if (far){ g.fillStyle = '#ff5030'; g.fillRect(sx - 2, sy - 8, 4, 8); } else drawFigArt(g, 'captain', sx, sy, z*1.15, 1, null, fy);
+    g.fillStyle = '#300'; g.fillRect(sx - 10*z, sy - (52 + fy)*z, 20*z, 2.5*z); g.fillStyle = '#e44'; g.fillRect(sx - 10*z, sy - (52 + fy)*z, 20*z*c.hp/c.max, 2.5*z);
   }
 }
 
-/* ---------------------------------------------------------------- Ashgrave, PLACEHOLDER rig skeleton
-   His size: about twelve times a person (30 px) on the ground, his body some 20 cells long, his wings over 40 across.
-   Each part drawn from his state: the wings beat in the sky and fold on the ground, a broken wing hangs torn; the neck
-   swings to his breath's mark and the jaw opens on a breath or a roar, a broken jaw hangs cracked; the foreclaws step
-   and sweep, one shattered when broken; the tail sways and lashes on its move, its end severed when broken; the flanks
-   breathe; fire runs along the spine; in the Unbound the chest splits on the Ember Heart, which pulses. */
+/* ---------------------------------------------------------------- Ashgrave, from his own sheets (view/warart.js)
+   About twelve times a person on the ground. His state moves every part: his wings beat aloft and stir on the ground, a
+   broken one hangs torn; the head turns down to his breath's mark and up on a roar, cracked and grey once the jaw breaks;
+   all four legs walk as he moves; the tail lashes on its move, its club gone to a glowing stump once broken; the flanks
+   breathe; the Unbound's parts lava-cracked with the heart cage burning in the chest. */
+let ashWas = null;
 function drawAshgrave(g, A, S, z, now, W){
   if (A.state === 'away' || A.state === 'slain' && !(A.slainAt > now - 8)) return;
-  const [gx, gy] = S(A.x, A.y), alt = (A.z || 0)*8*z, x = gx, y = gy - alt, k = z*1.6, face = A.dir != null ? A.dir : (A.face || 1) < 0 ? -1 : 1;
-  const P = A.parts, unb = A.state === 'unbound' || A.state === 'unbinding', fly = A.state === 'sky', breath = .5 + .5*Math.sin(now*1.6), mv = A.move;
-  // his shadow on the ground, crossing whole lines when he flies
-  g.fillStyle = `rgba(0,0,0,${fly ? .22 : .38})`; g.beginPath(); g.ellipse(gx, gy, (fly ? 220 : 120)*k*.5, (fly ? 60 : 34)*k*.5, 0, 0, 6.3); g.fill();
-  g.save(); g.translate(x, y); g.scale(face*k, k);
-  const red = unb ? '#7a1408' : '#4a1410', dark = '#1e0806', ember = unb ? '#ffd040' : '#ff7a20';
-  // the tail: segments swaying, a lash on its move
-  const lash = mv === 'tail' ? Math.sin(now*10)*1.2 : 0; g.lineCap = 'round';
-  let tx = -40, ty = 4; for (let i = 0; i < 9; i++){ if (P.tail.broken && i > 6) break; const a = Math.PI + Math.sin(now*1.3 - i*.5)*.18 + lash*(i/9); const nx = tx + Math.cos(a)*14, ny = ty + Math.sin(a)*6 + i*.6;
-    g.strokeStyle = i % 2 ? red : dark; g.lineWidth = 18 - i*1.7; g.beginPath(); g.moveTo(tx, ty); g.lineTo(nx, ny); g.stroke(); tx = nx; ty = ny; }
-  if (P.tail.broken){ g.fillStyle = '#ff6020'; g.beginPath(); g.arc(tx, ty, 4, 0, 6.3); g.fill(); }
-  // the far wing, then the body, then the near wing (each beats in the sky and folds on the ground; a broken one hangs torn)
-  const wing = (side, part) => { const br = P[part].broken, beat = fly ? Math.sin(now*3.2)*1 : -.6, sp = br ? .35 : fly ? 1 : .45;
-    g.save(); g.translate(-6, -26); g.scale(1, side); g.rotate(-.5 + beat*.6*(br ? .2 : 1));
-    g.fillStyle = br ? '#3a1410' : side < 0 ? '#2e0e0a' : '#5a1a14'; g.strokeStyle = dark; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(0, 0); g.lineTo(70*sp, -60*sp); g.lineTo(140*sp, -40*sp); g.lineTo(120*sp, -10*sp); g.lineTo(150*sp, 10*sp); g.lineTo(100*sp, 14*sp); g.lineTo(110*sp, 34*sp); g.lineTo(50*sp, 22*sp); g.closePath(); g.fill(); g.stroke();
-    g.strokeStyle = '#2a0a06'; for (const [fx, fy] of [[140, -40], [150, 10], [110, 34]]){ g.beginPath(); g.moveTo(70*sp, -60*sp); g.lineTo(fx*sp, fy*sp); g.stroke(); }
-    if (br){ g.fillStyle = '#ff5020'; g.fillRect(60*sp, -20*sp, 18, 3); }
-    if (P[part].flash > 0){ g.fillStyle = 'rgba(255,255,255,.5)'; g.fill(); } g.restore(); };
-  wing(-1, 'wingL');
-  // the body: flanks breathing, fire along the spine, the Ember Heart when Unbound
-  const bw = 46 + breath*2; g.fillStyle = red; g.beginPath(); g.ellipse(0, -18, bw, 22 + breath, 0, 0, 6.3); g.fill(); g.strokeStyle = dark; g.lineWidth = 2; g.stroke();
-  for (let i = 0; i < 8; i++){ const sx = -36 + i*10, f = Math.sin(now*5 + i)*.5 + .5; g.fillStyle = `rgba(255,${110 + 90*f|0},40,${.5 + .4*f})`; g.beginPath(); g.moveTo(sx, -38); g.lineTo(sx + 4, -48 - f*5); g.lineTo(sx + 8, -38); g.fill(); }
-  if (unb){ const p = .6 + .4*Math.sin(now*4); g.fillStyle = `rgba(255,${200 + 40*p|0},80,${p})`; g.beginPath(); g.ellipse(6, -16, 12 + 4*p, 10 + 3*p, 0, 0, 6.3); g.fill(); }
-  // the foreclaws: stepping as he walks, a sweep on its move; one shattered when broken
-  const step = Math.sin(now*2.4), sweep = mv === 'sweep' || mv === 'grab' ? Math.sin(now*12)*14 : 0;
-  for (const s of [-1, 1]){ g.strokeStyle = dark; g.lineWidth = 9; g.beginPath(); g.moveTo(24, -6); g.lineTo(34 + s*step*4 + (s > 0 ? sweep : 0), 16); g.stroke();
-    if (!(P.claws.broken && s > 0)){ g.fillStyle = '#c8b090'; for (let c = 0; c < 3; c++) g.fillRect(32 + c*3 + s*step*4 + (s > 0 ? sweep : 0), 16, 2, 5); } }
-  // the neck and head: swinging to his mark; the jaw opening on breath and roar, cracked when broken
-  const open = P.jaw.broken ? .25 : mv === 'breath' ? .8 : mv === 'roar' ? 1 : .08 + .05*breath, nx = 58, ny = -44 + Math.sin(now*1.1)*3;
-  g.strokeStyle = red; g.lineWidth = 16; g.beginPath(); g.moveTo(34, -24); g.quadraticCurveTo(50, -50, nx, ny); g.stroke();
-  g.fillStyle = red; g.beginPath(); g.moveTo(nx - 6, ny - 8); g.lineTo(nx + 26, ny - 4); g.lineTo(nx + 22, ny + 2); g.lineTo(nx - 4, ny + 4); g.fill();
-  g.save(); g.translate(nx, ny + 2); g.rotate(open*.6); g.fillStyle = P.jaw.broken ? '#3a1410' : dark; g.fillRect(0, 0, 22, 5); g.restore();
-  g.fillStyle = ember; g.fillRect(nx + 10, ny - 5, 3, 2);
-  if (mv === 'breath' && !P.jaw.broken){ for (let i = 0; i < 14; i++){ const d = i*9, a = open*.3 + Math.sin(now*20 + i)*.08; g.fillStyle = `rgba(255,${180 - i*8},40,${1 - i/15})`; g.beginPath(); g.arc(nx + 24 + d*Math.cos(a), ny + 4 + d*Math.sin(a) + i*1.5, 4 + i*.9, 0, 6.3); g.fill(); } }
-  wing(1, 'wingR');
-  g.restore();
+  const [gx, gy] = S(A.x, A.y), alt = (A.z || 0)*8*z, face = A.dir != null ? A.dir : (A.face || 1) < 0 ? -1 : 1, mv = A.move;
+  const moved = ashWas ? Math.hypot(A.x - ashWas[0], A.y - ashWas[1]) : 0; ashWas = [A.x, A.y];
+  if (moved > .01) A._walk = ((A._walk || 0) + moved*.08) % 1;
+  const fly = A.state === 'sky' || A.state === 'rise' || alt > 4*z, broken = new Set(PARTS.filter(P => A.parts[P.k] && A.parts[P.k].broken).map(P => P.k));
+  if (fly && alt > 0){ g.fillStyle = 'rgba(14,10,22,.24)'; g.beginPath(); g.ellipse(gx, gy, 160*z, 40*z, 0, 0, 6.3); g.fill(); }      // his shadow crossing whole lines aloft
+  drawAshgraveArt(g, gx, gy - alt, z, face, {t: now, fly, broken, unbound: A.state === 'unbound' || A.state === 'unbinding',
+    beat: fly ? Math.sin(now*3.2) : mv === 'gale' ? Math.sin(now*6) : -.15 + .12*Math.sin(now*.9),
+    neck: mv === 'breath' || mv === 'burn' ? -10 : mv === 'roar' || mv === 'call' ? 12 : 3*Math.sin(now*.7),
+    tail: mv === 'tail' || mv === 'heartsweep' ? Math.sin(now*10)*14 : 4*Math.sin(now*1.3),
+    walk: moved > .01 ? A._walk : null, breath: .5 + .5*Math.sin(now*1.6)});
+  if ((mv === 'breath' || mv === 'storm') && !broken.has('jaw')){ const hx = gx + face*190*z, hy = gy - alt - 250*z;      // his breath down its line
+    for (let i = 0; i < 16; i++){ const d = i*14*z, a = .5 + Math.sin(now*20 + i)*.08; g.fillStyle = `rgba(255,${180 - i*7},40,${1 - i/17})`; g.beginPath(); g.arc(hx + face*d*Math.cos(a), hy + d*Math.sin(a) + i*4*z, (5 + i*1.4)*z, 0, 6.3); g.fill(); } }
 }
 /* his parts' bars for the war's card (view/hud: AW4): [name, share, broken] */
 export function partBars(A){ return A.state === 'unbound' || A.state === 'unbinding' ? [['the Ember Heart', A.heart/A.heartMax, false]] : PARTS.map(P => [P.name, A.parts[P.k].hp/A.parts[P.k].max, A.parts[P.k].broken]); }

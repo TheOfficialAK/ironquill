@@ -641,7 +641,70 @@ def field_preview(path):
         items.append((f'drake: {lab}', drake_frame(R, **kw)))
     contact_sheet(items, path, scale=2, bg='#4a5a34', cols=4)
 
+# ---------------------------------------------------------------- the war's own page: assets/war.png and src/gfx/war-meta.js
+def crop(a):
+    """A layer cut to what it holds: (the image, its top-left on the rig's canvas)."""
+    al = a[..., 3] > 0
+    if not al.any(): return None, (0, 0)
+    ys, xs = np.where(al); x0, y0 = xs.min(), ys.min()
+    return Image.fromarray(a[y0:ys.max() + 1, x0:xs.max() + 1].astype(np.uint8), 'RGBA'), (int(x0), int(y0))
+
+def build_page():
+    items, meta = [], {'ash': {}, 'drake': {}, 'fig': {}, 'eng': {}}      # (name, image, info) laid by shelves below
+    def add(group, nm, im, info):
+        if im is None: return
+        items.append((group, nm, im, info))
+    # Ashgrave: every layer of the rig, whole, broken and Unbound, with its place and pivot on the rig's canvas
+    R = rig_parts(); R.update(unbound(R))
+    for nm in ('body', 'body_jaw', 'tail', 'tail_broken', 'hindF', 'foreF', 'hind', 'fore', 'fore_broken', 'head', 'head_broken',
+               'body_u', 'tail_u', 'hindF_u', 'foreF_u', 'hind_u', 'fore_u', 'head_u'):
+        a, pv, back = R[nm]; im, at = crop(a); add('ash', nm, im, {'at': at, 'pv': [round(float(v), 1) for v in pv]})
+    for nm in ('wing', 'wing_broken', 'wing_u'):
+        a, pv, _ = R[nm]; im, at = crop(a); add('ash', nm, im, {'at': at, 'pv': [round(float(pv[0] - at[0]), 1), round(float(pv[1] - at[1]), 1)]})
+    im, at = crop(R['heart_u'][0]); add('ash', 'heart_u', im, {'at': at})
+    fl = keyed('ash_flight.png'); b = pieces(fl)[0]; add('ash', 'flight', make(fl, b, round(H_ASH*1.05)), {})
+    meta['ashRig'] = {'size': [int(R['_size'][1]), int(R['_size'][0])], 'shoulder': [round(float(v), 1) for v in R['shoulder']], 'heart': [round(float(v), 1) for v in R['heart_at']],
+                      'far': list(FAR_W), 'wingAng': WING_ANG, 'ground': int(R['_size'][0] - MARGIN - 2)}
+    # the drake in parts, the wyrmling and the slag-backed beast whole
+    D = engine_parts('drake')
+    for nm in ('base', 'wingF', 'hindF', 'foreF', 'tail', 'hind', 'fore', 'wingN'):
+        a = D[nm][0] if nm != 'base' else D['base']; pv = D[nm][1] if nm != 'base' else None; im, at = crop(a)
+        add('drake', nm, im, {'at': at, 'pv': [round(float(v), 1) for v in pv] if pv else None})
+    meta['drakeRig'] = {'ground': int(D['_O'].shape[0] - MARGIN - 2)}
+    for nm, im in host_set():
+        if nm.startswith('brood_drake'): continue
+        add('fig', nm.replace('brood_', '').replace('host_', ''), im, {})
+    for f, h in (('def_militia', PERSON*1.32), ('def_knight', PERSON*1.32), ('def_crossbow', PERSON*1.12)):
+        a = keyed(f + '.png'); B = sorted(pieces(a)[:2], key=lambda b: b[0])
+        for b, t in zip(B, ['', '_back']): add('fig', f.replace('def_', '') + t, make(a, b, round(h)), {})
+    # the field's pieces in parts, with their cloth and fire
+    for name in ('trebuchet', 'ballista', 'palisade', 'wagonwall'):
+        E = engine_parts(name); base = E['base'].copy()
+        for nm in ('rope', 'bolt'):      # what is taken away whole (the pull rope let go, the bolt loosed): its own piece, off the base
+            if nm in E: base[..., 3] = np.where(E[nm][0][..., 3] > 0, 0, base[..., 3])
+        add('eng', name + ':base', *crop(base)[:1], {'at': crop(base)[1]})
+        for nm, poly, pv, layer in E['_parts']:
+            if layer == 'base' and nm not in ('rope', 'bolt'): continue
+            im, at = crop(E[nm][0]); add('eng', f'{name}:{nm}', im, {'at': at, 'pv': [round(float(v), 1) for v in E[nm][1]] if E[nm][1] else None, 'layer': layer})
+        meta.setdefault('engRig', {})[name] = {'cloth': [[round(float(c[0][0])), round(float(c[0][1])), round(float(c[1][0])), round(float(c[1][1])), c[2]] for c in E['_cloth']],
+            'fire': [round(float(v)) for v in (E['_fire'][0] + E['_fire'][1])] if E['_fire'] else None, 'ground': int(E['_O'].shape[0] - MARGIN - 2)}
+    # shelves: tallest first, rows across a page 2048 wide
+    items.sort(key=lambda t: -t[2].height); W = 2048; x = y = rowh = 0; place = []
+    for gp, nm, im, info in items:
+        if x + im.width + 1 > W: x = 0; y += rowh + 1; rowh = 0
+        place.append((gp, nm, im, info, x, y)); x += im.width + 1; rowh = max(rowh, im.height)
+    H = y + rowh; page = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    for gp, nm, im, info, px, py in place:
+        page.paste(im, (px, py)); meta[gp][nm] = dict(info, r=[px, py, im.width, im.height])
+    page.save(os.path.join(ROOT, 'assets', 'war.png'), optimize=True)
+    with open(os.path.join(ROOT, 'src', 'gfx', 'war-meta.js'), 'w') as f:
+        f.write('// The Ashfall War\'s own page (assets/war.png), written by tools/art/war_art.py page: every piece drawn from the user\'s\n'
+                '// reference sheets (docs/art/war/), its rectangle r [x, y, w, h], its place on its rig\'s canvas (at) and its pivot (pv).\n'
+                'export const WAR_META = ' + json.dumps(meta, separators=(',', ':')) + ';\n')
+    print('assets/war.png', W, H, len(place), 'pieces')
+
 if __name__ == '__main__':
     if len(sys.argv) > 2 and sys.argv[1] == 'field': field_preview(sys.argv[2]); sys.exit()
+    if len(sys.argv) > 1 and sys.argv[1] == 'page': build_page(); sys.exit()
     if len(sys.argv) > 2 and sys.argv[1] == 'labels': rig_labels(sys.argv[2])
     else: main(sys.argv[1:])

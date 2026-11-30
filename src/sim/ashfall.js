@@ -17,6 +17,7 @@ import { HOUSES, fixHouses, repTier } from './houses.js';
 import { PLACES } from './world.js';
 import { standingAt } from './places.js';
 import { allies } from './together.js';
+import { FOUNDERS } from './people.js';
 import { scorch } from '../world/rules.js';
 import { beastShare, rankPrize } from './beasts.js';
 import { warMemory, WAVES } from './war.js';
@@ -27,14 +28,29 @@ const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day
 export function fixAsh(g){ const R = g && g.realm; if (!R) return null; const A = R.ashfall || (R.ashfall = {n: 0, mem: {}, war: null, ask: null, back: 0, won: 0, log: []});
   if (!A.mem) A.mem = {}; if (!Array.isArray(A.log)) A.log = []; return A; }
 /* the war's door: rank S, the Crypt of Ash cleared, Ashgrave not yet slain, back from his last withdrawal */
+/* the war's opening rule (the user's choice A, 30 Nov): rank S, the Crypt of Ash cleared, and all four founders at level 100
+   (seats 5 and 6 never count) */
+export const founderGap = g => FOUNDERS.map(f => f.name).filter(n => g.heroes && g.heroes[n] && (g.heroes[n].lv || 0) < 100);
+const said = ns => ns.length > 1 ? ns.slice(0, -1).join(', ') + ' and ' + ns[ns.length - 1] : ns[0];
+export function ashWhy(g){      // what still holds the war back, in plain words ('' when nothing does)
+  const R = g.realm || {}, why = [];
+  if (R.rank !== 'S') why.push('the guild has yet to reach rank S');
+  if (!(R.sites && R.sites.ash && R.sites.ash.clears)) why.push('the Crypt of Ash has yet to be cleared');
+  const ns = founderGap(g); if (ns.length) why.push(`${said(ns)} ${ns.length > 1 ? 'have' : 'has'} yet to reach level 100`);
+  return why.length ? why.join('; ').replace(/^./, c => c.toUpperCase()) + '.' : ''; }
 export function ashOpen(g){ const R = g.realm, E = fixEnd(g), A = fixAsh(g);
-  return !!(R && R.rank === 'S' && R.sites && R.sites.ash && R.sites.ash.clears && E && !E.bossSlain && dayNo(g) >= (A.back || 0)); }
+  return !!(R && R.rank === 'S' && R.sites && R.sites.ash && R.sites.ash.clears && !founderGap(g).length && E && !E.bossSlain && dayNo(g) >= (A.back || 0)); }
 export const warOn = g => !!(g.realm && g.realm.ashfall && g.realm.ashfall.war && !g.realm.ashfall.war.done);
 function note(g, k, text, o){ const A = fixAsh(g); A.log.push(Object.assign({day: dayNo(g), k, text}, o || {})); if (A.log.length > AF.log) A.log.shift(); feed(g, text, Object.assign({war: true}, o || {})); }
 
 /* once a day (from changes.js worldDay): the host gathers, the card asks, the Steward's march after a day */
 export function ashfallDay(g){
-  const A = fixAsh(g); if (!A || A.war || !ashOpen(g)) return;
+  const A = fixAsh(g); if (!A || A.war) return;
+  if (!ashOpen(g)){      // the realm hears him stir once the crypt is cleared at rank S, and waits on the founders
+    const R = g.realm || {}, E = fixEnd(g), gap = founderGap(g).join(',');
+    if (R.rank === 'S' && R.sites && R.sites.ash && R.sites.ash.clears && E && !E.bossSlain && !A.n && A.waitSaid !== gap){ A.waitSaid = gap;
+      note(g, 'wait', gap ? `Ashgrave the Old Flame stirs under the Cinder Reach, but the realm will not call its guilds to Highmoor until the founders stand at their height: ${ashWhy(g)}` : 'Ashgrave the Old Flame stirs under the Cinder Reach: the founders stand at their height.'); }
+    return; }
   if (!A.ask){ A.ask = {day: dayNo(g)}; note(g, 'gather', A.n ? 'Ashgrave is seen over the Cinder Reach again, healed whole, and his host gathers on the road to Highmoor.' : 'Ashgrave the Old Flame has been seen over the Cinder Reach: the Ashen Cult and his brood gather on the road to Highmoor. The realm calls every guild to its walls.', {good: false}); return; }
   if (!A.ask.yes && dayNo(g) - A.ask.day >= AF.ask) answerAsh(g, true, 'steward'); }
 /* MARCH ON HIGHMOOR (the card's only answer; NOT YET holds a day) */
@@ -101,7 +117,7 @@ export function ashfallEnd(g, W){
 /* words for the card and the tips */
 export const WARF_TIPS = {
   ashfall: {title: 'The Ashfall War', forWhat: 'The end game\'s last battle: how the great beast\'s mark is met.', what: 'Ashgrave the Old Flame comes against Highmoor with the Ashen Cult and his brood in seven waves. The realm stands in three lines before the walls: the Company, every squad at home, your sworn allies, guilds from the Party Finder, the houses\' knights and the towns\' militias.',
-    how: 'Reach rank S and clear the Crypt of Ash. When his host gathers, march on Highmoor; the war begins once the Company rests there. Break his wings, claws, tail and jaw in any order, then the Ember Heart. Lost, he comes back in about two weeks, healed and a little stronger and smarter.', page: 'ashfall'},
+    how: 'Reach rank S, clear the Crypt of Ash and bring all four founders, Brann, Wren, Odrin and Brynja, to level 100 (seats 5 and 6 do not count); the quest book\'s END GAME page says what is still missing. When his host gathers, march on Highmoor; the war begins once the Company rests there. Break his wings, claws, tail and jaw in any order, then the Ember Heart. Lost, he comes back in about two weeks, healed and a little stronger and smarter.', page: 'ashfall'},
   ashParts: {title: 'Ashgrave\'s parts', forWhat: 'What to break and why.', what: 'His two wings let him fly and burn a whole line; his foreclaws sweep posts and grab heroes; his tail smashes engines behind him; his jaw breathes fire and roars. Broken, each takes its moves for good.', how: 'Name a part on the strike card, or leave it to the Steward\'s call: the leader reads it like a kill order.', page: 'ashfall'},
   warPost: {title: 'A post of the line', forWhat: 'Where a company stands and holds.', what: 'Each of the three lines has six posts: the two flanks, the two centres, the engines and the reserve behind. Green holds, amber is pressed or falling back, red is badly pressed, grey is empty.', how: 'Tap a post on the strip to look at it. In a lull its card offers HOLD, FALL BACK or SEND THE RESERVE.', page: 'ashfall'},
   emberHeart: {title: 'The Ember Heart', forWhat: 'The last part: never a weakened state.', what: 'With every outer part broken his chest splits on the Ember Heart: a full bar as large as all the parts together, and new moves as dangerous as all he lost.', how: 'Keep the strikers up with healers; every blow at the heart splashes fire back on the one who struck it.', page: 'ashfall'}};

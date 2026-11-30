@@ -60,7 +60,9 @@ import { beyondSheet, feedWatchRow } from './beyondsheet.js';
 import { nextStopTab } from './nextstop.js';      // NEXT STOP in the list sheets' shared pattern (iq-m5-334n)
 import { huntsSheet, huntsChip } from './huntsheet.js';      // the HUNTS board and the fights to watch again (iq-m5-330)      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
 import { beastAskCard, beastAskGeom } from './beastcard.js';
-import { warHud, marchCard } from './warhud.js';      // the Ashfall War's screen (AW4)      // the great beasts' cards: the hunt, a giant beyond the lair (iq-m5-277)
+import { warHud, marchCard } from './warhud.js';
+import { ashWhy } from '../sim/ashfall.js';
+const endBossSlain = G => !!((G.realm && G.realm.end) || {}).bossSlain;      /* (the great beast's mark met: the war is won) */      // the Ashfall War's screen (AW4)      // the great beasts' cards: the hunt, a giant beyond the lair (iq-m5-277)
 import { alliesSheet, waitroomSheet, togetherCard, togetherGeom } from './togethersheet.js';
 import { tourneySheet } from './tourneysheet.js';
 import { boutById, boutLive } from '../sim/tourney.js';      // a bout of the Guild Tourney opened from its feed line (iq-m5-349)      // THE GUILD TOURNEY (iq-m5-344)      // guilds together: ALLIES, THE WAITING ROOM, a pact offered and an ally's call (iq-m5-291)
@@ -869,6 +871,8 @@ export class Hud {
     const EM = endMarks(G); if (!EM.length) B.push(this.tb(g, 'The road to the end is not yet clear: word will come as the guild grows.', x + 10, w - 20, DIM, 4, 'endGame'));
     { for (const m of EM){ const tl = wrap(m.text, w - 40); B.push({h: tl.length*10 + 4, draw: by => { g.fillStyle = m.met ? GOLD : '#3a3448'; g.fillRect(x + 14, by + 2, 7, 7); if (!m.met){ g.fillStyle = '#1c1924'; g.fillRect(x + 15, by + 3, 5, 5); }
         tl.forEach((l, i) => T(g, l, x + 28, by + i*10, m.met ? GOLD : CREAM)); this.tipHit(x + 12, by - 2, w - 24, tl.length*10 + 2, m.key === 'extra' ? 'end:extra:' + ((G.realm.end || {}).extra || '') : 'end:' + m.key); }}); } }
+    { const why = G.realm && G.realm.rank === 'S' && !(endBossSlain(G)) ? ashWhy(G) : '';      // the Ashfall War's opening rule, in plain words
+      if (why){ const tl = wrap('The Ashfall War waits: ' + why, w - 20); B.push({h: tl.length*10 + 6, draw: by => { tl.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, DIM)); this.tipHit(x + 8, by, w - 16, tl.length*10 + 4, 'ashfall'); }}); } }
     this.pagedBlocks(g, 'endgame', B, x, y, w, y + h - 8);
   }
   /* the quest book's LEGENDS (iq-m5-176; the journal's LEGENDS page before): every local legend the guild has heard,

@@ -132,7 +132,7 @@ function warFrame(dt){ const X = warWatch, war = X.live ? guild.realm.ashfall.wa
   while (X.acc >= WAR.dt && n++ < 40 && !X.W.over){ warStep(X.W, {hold: !!(X.live || X.hold)}); soundWar(X.W.ev); X.acc -= WAR.dt; } if (n >= 40) X.acc = 0;
   if (war){ war.ticks = X.W.tick; war.cards = (X.W.answers || []).slice(); if (X.W.over){ const r = ashfallEnd(guild, X.W); warWatch = null; hud.note = {text: r && r.won ? 'Ashgrave the Old Flame is slain. The Ashfall War is won.' : 'The Ashfall War is lost. Ashgrave will come again.', t: 0}; saveGuild(); return; } }
   const fo = X.follow === 'ash' ? (X.W.ash.state !== 'away' ? X.W.ash : null) : X.follow && X.follow.startsWith('co:') ? X.W.cos[+X.follow.slice(3)] : null;
-  if (fo) X.cam = [X.cam[0] + (fo.x - X.cam[0])*.05, X.cam[1] + (fo.y - X.cam[1])*.05];
+  if (fo){ const up = fo === X.W.ash ? 6 + (fo.z || 0)*.5 : 0; X.cam = [X.cam[0] + (fo.x - up - X.cam[0])*.05, X.cam[1] + (fo.y - up - X.cam[1])*.05]; }      /* (Ashgrave followed at his middle, not his feet: he stands twelve people high) */
   X.view.draw(wg, X.W, X.cam, X.z, performance.now()/1000, world.width, world.height, theSky()); }
 const ui = document.createElement('canvas'), ug = ui.getContext('2d');
 const view = new WorldView(), sceneWV = new WorldView(), hud = new Hud(), hall = new HallMap(), hallView = new WorldView(), realm = new RealmMap(), townView = new WorldView(), campView = new WorldView(), bivView = new WorldView(), bivouac = new CampWatch();      // the Company's own camp, watched (view/campwatch.js, iq-m5-100)

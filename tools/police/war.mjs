@@ -25,6 +25,14 @@ export async function world(){
   if (new Set(fields.map(key)).size < fields.length) out.push(F('error', 'war field', 'Two seeds laid the same field (the same ways in and gate).', AT));
   if (key(M.buildWarField(17, {})) !== key(fields[1])) out.push(F('error', 'war field', 'The same seed laid two fields.', AT));
   out.push(F('info', 'war field', `Fields: ${fields.map(Fd => Fd.ways.map(w => w.k).join('+')).join(', ')}.`, AT));
+  // the war's own art: no placeholder ships (the user's rule), every piece the view draws is on the page
+  { const fs = await import('fs'), src = fs.readFileSync(path.join(ROOT, 'src/view/warview.js'), 'utf8'), A = await imp('src/gfx/war-meta.js'), WM = A.WAR_META;
+    const ph = (src.match(/export const PLACEHOLDER = \[([^\]]*)\]/) || [])[1]; if (ph == null || ph.trim()) out.push(F('error', 'war art', `Placeholder art is still listed: [${ph}].`, 'src/view/warview.js'));
+    if (!fs.existsSync(path.join(ROOT, 'assets/war.png'))) out.push(F('error', 'war art', 'The war\'s own page assets/war.png is missing.', 'tools/art/war_art.py'));
+    const need = {ash: ['body', 'body_jaw', 'tail', 'tail_broken', 'hindF', 'foreF', 'hind', 'fore', 'fore_broken', 'head', 'head_broken', 'wing', 'wing_broken', 'flight', 'body_u', 'tail_u', 'head_u', 'wing_u', 'heart_u'],
+      drake: ['base', 'wingF', 'wingN', 'hind', 'fore'], fig: ['spear', 'firecaller', 'standard', 'captain', 'champion', 'ashhound', 'wyrmling', 'slagback', 'militia_back', 'knight_back', 'crossbow_back'],
+      eng: ['trebuchet:base', 'trebuchet:arm', 'trebuchet:weight', 'ballista:base', 'ballista:bolt', 'palisade:base', 'wagonwall:base']};
+    for (const [gp, ns] of Object.entries(need)) for (const n of ns) if (!(WM[gp] || {})[n]) out.push(F('error', 'war art', `The war's page has no ${gp} piece "${n}".`, 'tools/art/war_art.py')); }
   return out; }
 
 /* one played war's findings */
@@ -66,7 +74,11 @@ export async function canary(){
 export async function game(){
   const out = [], RD = await import('../beastroad277.mjs'), AS = await imp('src/sim/ashfall.js'), WR = await imp('src/sim/war.js'), EG = await imp('src/sim/endgame.js');
   const wars = [];
-  const o = RD.playGuild(0, 24, {rank: 'S', level: 90, setup: g => { g.realm.sites.ash = Object.assign(g.realm.sites.ash || {}, {clears: 1}); },
+  { const gg = {realm: {rank: 'S', sites: {ash: {clears: 1}}, end: {met: {}}}, heroes: {Brann: {lv: 100}, Wren: {lv: 97}, Odrin: {lv: 100}, Brynja: {lv: 88}, Tamsin: {lv: 60}}};      // the opening rule: all four founders at 100, seats 5 and 6 never count
+    if (AS.ashOpen(gg)) out.push(F('error', 'war', 'The war opened with Wren and Brynja under level 100.', AT));
+    if (AS.ashWhy(gg) !== 'Wren and Brynja have yet to reach level 100.') out.push(F('error', 'war', `What holds the war back reads "${AS.ashWhy(gg)}".`, AT));
+    gg.heroes.Wren.lv = gg.heroes.Brynja.lv = 100; if (!AS.ashOpen(gg)) out.push(F('error', 'war', 'The war stayed shut with all four founders at 100 (seat 5 at 60 must not count).', AT)); }
+  const o = RD.playGuild(0, 24, {rank: 'S', level: 100, setup: g => { g.realm.sites.ash = Object.assign(g.realm.sites.ash || {}, {clears: 1}); },
     hook: g => { if (!AS.warOn(g)) return; const war = AS.fixAsh(g).war, W = WR.newWar(war.seed, war.inputs, war.mem, {}); let n = 0; while (!W.over && n++ < 1e5) WR.warStep(W);
       const k0 = (war.mem.losses || 0), r = AS.ashfallEnd(g, W); wars.push({day: war.day, won: r.won, burned: r.burned, k0, back: AS.fixAsh(g).back}); }});
   if (!wars.length) return [setupFail('war', 'No Ashfall War began for a rank S guild with the Crypt of Ash cleared in 24 days.')];

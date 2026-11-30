@@ -310,7 +310,7 @@ export const HANDBOOK = [
     'tab:map'),
   P('ashfall', 'The Ashfall War',
     "The end game's last battle: Ashgrave the Old Flame and his host against the realm before Highmoor's walls, and how the great beast's mark is met.",
-    [['ashfall', "At rank S with the Crypt of Ash cleared his host gathers; march on Highmoor and the war begins once the Company rests there."],
+    [['ashfall', "At rank S, with the Crypt of Ash cleared and all four founders at level 100, his host gathers; march on Highmoor and the war begins once the Company rests there."],
      ['warPost', "Three lines of six posts: the outer, the middle and Highmoor's own wall. Your cards say who holds where and when to fall back."],
      ['ashParts', "Break his wings, claws, tail and jaw in any order; each broken part takes its moves for good."],
      ['emberHeart', "Then the Ember Heart: a full bar and new moves. Lost, he comes back in about two weeks, a little stronger and smarter."]],
