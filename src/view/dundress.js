@@ -157,8 +157,8 @@ export const GROUPS = [
   G('crypt cult fort temple frost forge sewer quarry mine fey wreck', 'boss', 1, ['f_bonepile', 'f_cage']),
   G('cave den', 'boss', 2, ['f_bonepile', 'f_skulls'])];
 /* the Unending's bands (R10): each band's litter from its base kind, and its own two pieces standing in its rooms */
-for (const [b, T] of Object.entries(TOWER_BANDS)){ const K0 = KINDS[T.base] || KINDS.crypt; KINDS['tw_' + b] = {wall: K0.wall, open: K0.open, stand: [['m:' + T.props[0], 2], ['m:' + T.props[1], 2]]};
-  GROUPS.push(G('tw_' + b, 'any', 4, ['m:' + T.props[0], 'm:' + T.props[1], 'm:' + T.props[0]], 1)); }
+for (const [b, T] of Object.entries(TOWER_BANDS)){ const K0 = KINDS[T.base] || KINDS.crypt; KINDS['tw_' + b] = {wall: K0.wall, open: K0.open, stand: T.props.map(n => ['m:' + n, 2])};
+  GROUPS.push(G('tw_' + b, 'any', 4, T.props.map(n => 'm:' + n), 1)); }
 const ANY = new Set(['hall', 'store', 'guard', 'ante', 'stairs', 'armoury', 'crypt', 'secret', 'entrance']);      // the rooms 'any' means (never a shrine, a library, the lair, the key's room or a set piece)
 /* what stands taller than a man's shoulder (never under a wall light or banner) */
 const TALL = new Set(['m:starstone', 'm:rootknot', 'm:icestall', 'm:oarrack', 'm:lightstone', 'm:runestone', 'm:icecarve', 'm:canopyrail', 'bookcase', 'f_candelabra', 'f_rack', 'f_rack_rust', 'f_cage', 'f_standard', 'f_altar', 'f_stalag', 'm:boneshelf', 'm:pitprop', 'm:weaponrack', 'm:armourstand', 'm:sluicegate', 'm:anchor', 'm:hullribs', 'm:culvert', 'm:chainwinch', 'm:shieldrack', 'm:rimeurn']);
