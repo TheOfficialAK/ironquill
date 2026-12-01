@@ -117,7 +117,7 @@ function rime(g, now, moving, hit){
   const pul = .6 + .4*Math.sin(now*2.4);
   poly(g, [[-10.5, T - 39], [-8, T - 34], [-10.5, T - 29], [-13, T - 34]], R.ice[1], R.ice[3]); px(g, -12, T - 35, 1, 3, R.ice[0]);
   g.save(); g.globalCompositeOperation = 'lighter';
-  const hl = g.createRadialGradient(-10.5, T - 34, 1, -10.5, T - 34, 12); hl.addColorStop(0, `rgba(170,225,255,${.55*pul})`); hl.addColorStop(1, 'rgba(120,200,255,0)'); g.fillStyle = hl; g.fillRect(-23, T - 46, 26, 26);
+  const hl = g.createRadialGradient(-10.5, T - 34, 1, -10.5, T - 34, 12); hl.addColorStop(0, `rgba(170,225,255,${.55*pul})`); hl.addColorStop(1, 'rgba(120,200,255,0)'); g.fillStyle = hl; g.fillRect(-24, T - 48, 26, 26);
   px(g, -2, T - 30, 1, 1, `rgba(170,230,255,${.8*pul + .2})`); px(g, 1, T - 30, 1, 1, `rgba(170,230,255,${.8*pul + .2})`);
   // shards of ice turning round her: the far ones behind are dimmer
   for (let i = 0; i < 6; i++){ const a = now*.7 + i*1.047, ox = Math.cos(a)*13, oy = Math.sin(a)*4 + T - 18 + Math.sin(now*1.3 + i)*2, near = Math.sin(a) > 0;
@@ -265,3 +265,23 @@ export function drawMythic(g, key, x, y, sc, fc, now, o){
   if (o.hit){ g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,255,255,${Math.min(.5, o.hit*2)})`; g.beginPath(); g.ellipse(0, -16, 15, 18, 0, 0, 7); g.fill(); }
   g.restore(); return true;
 }
+/* a mythic master drawn as a sprite (R7b, view/rigdata.js MYTH_LOOK): only what moves about it, drawn as before at its
+   size: the Rime Sovereign's shards turning round her, the cold mist at her hem, her staff's light */
+const FX = {rime(g, now){ const T = -2 + Math.sin(now*1.6)*.6, pul = .6 + .4*Math.sin(now*2.4); g.globalCompositeOperation = 'lighter';
+  const hl = g.createRadialGradient(-10.5, T - 34, 1, -10.5, T - 34, 12); hl.addColorStop(0, `rgba(170,225,255,${.45*pul})`); hl.addColorStop(1, 'rgba(120,200,255,0)'); g.fillStyle = hl; g.fillRect(-23, T - 46, 26, 26);
+  for (let i = 0; i < 6; i++){ const a = now*.7 + i*1.047, ox = Math.cos(a)*13, oy = Math.sin(a)*4 + T - 18 + Math.sin(now*1.3 + i)*2, near = Math.sin(a) > 0;
+    g.fillStyle = `rgba(200,240,255,${near ? .85 : .35})`; g.beginPath(); g.moveTo(ox, oy - 3); g.lineTo(ox + 1.5, oy); g.lineTo(ox, oy + 2); g.lineTo(ox - 1.5, oy); g.closePath(); g.fill(); }
+  for (let i = 0; i < 5; i++){ const t = (now*.25 + i*.2) % 1, mx = Math.sin(i*7.3)*9 + t*4, a = Math.sin(t*Math.PI)*.22; g.fillStyle = `rgba(200,230,255,${a})`; g.beginPath(); g.ellipse(mx, -1 - t*3, 5, 2, 0, 0, 7); g.fill(); } }};
+FX.cinder = (g, now) => { const T = -18 + Math.sin(now*2.2)*.8, lava = .65 + .35*Math.sin(now*3.1); g.globalCompositeOperation = 'lighter';
+  flame(g, -9, T - 15, 12, 4, now, 1, FIRE); flame(g, 9, T - 15, 11, 4, now, 2.3, FIRE); flame(g, 0, T - 20, 9, 3, now, 3.7, FIRE); flame(g, 12, T - 8, 7, 2, now, 8.2, FIRE);      // licks off the shoulders, a crown of flame between the horns
+  embers(g, now, 14, 13, 46, .3);
+  const halo = g.createRadialGradient(0, T - 12, 2, 0, T - 12, 28); halo.addColorStop(0, `rgba(255,120,40,${.2 + .06*lava})`); halo.addColorStop(1, 'rgba(255,80,20,0)'); g.fillStyle = halo; g.fillRect(-28, T - 40, 56, 56); };
+FX.thunder = (g, now) => { const T = -12, fl = .6 + .4*Math.sin(now*9)*Math.sin(now*3.3); g.globalCompositeOperation = 'lighter';
+  const core = g.createRadialGradient(0, T - 10, 1, 0, T - 10, 9); core.addColorStop(0, `rgba(210,230,255,${.55*fl})`); core.addColorStop(.4, `rgba(140,180,255,${.3*fl})`); core.addColorStop(1, 'rgba(90,130,255,0)');
+  g.fillStyle = core; g.fillRect(-11, T - 21, 22, 22);      // the storm in its chest, behind the grille the sprite draws
+  const bolt = (x0, y0, x1, y1, s) => { g.strokeStyle = `rgba(200,225,255,${.4 + .5*fl})`; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0); const n = 4; for (let i = 1; i <= n; i++){ const t = i/n; g.lineTo(x0 + (x1 - x0)*t + (i < n ? Math.sin(now*23 + s + i*2.7)*2.2 : 0), y0 + (y1 - y0)*t + (i < n ? Math.cos(now*19 + s + i)*1.5 : 0)); } g.stroke(); };
+  if (Math.sin(now*4.1) > -.2) bolt(-11, T - 18, -12, T - 3, 1); if (Math.sin(now*3.3 + 1) > -.2) bolt(11, T - 18, 13, T - 4, 2); if (Math.sin(now*5.2 + 2) > .1) bolt(-2, T - 26, 3, T - 32, 3);
+  const halo = g.createRadialGradient(0, T - 10, 2, 0, T - 10, 24); halo.addColorStop(0, `rgba(150,190,255,${.16*fl})`); halo.addColorStop(1, 'rgba(150,190,255,0)'); g.fillStyle = halo; g.fillRect(-24, T - 34, 48, 48); };
+export function drawMythicFx(g, key, x, y, sc, fc, now){ const D = FX[key]; if (!D) return;
+  g.save(); g.translate(r0(x), r0(y)); g.scale((fc < 0 ? -1 : 1)*sc*.94, sc*.94); D(g, now); g.restore(); }
+

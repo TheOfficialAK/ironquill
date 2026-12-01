@@ -14,7 +14,7 @@ import { art } from './src/view/propart.js';
 // the rig when this tree has one; else the old drawing (a sprite a layer, a sitter squashed), for before/after shots
 let rigDraw = null; try { rigDraw = (await import('./src/view/rig.js')).rigDraw; } catch (e) { rigDraw = null; }
 const oldDraw = (g, e, layers, x, y, fc) => { g.save(); g.translate(Math.round(x), Math.round(y)); if (e.anim.work === 'sit') g.scale(1, .72); for (const n of layers) spr(g, n, 0, 0, fc < 0, 1); g.restore(); };
-const strips0 = JSON.parse(decodeURIComponent(location.hash.slice(1) || '[]')), Z = 4, CELL = strips0.some(s => s.bench) ? [80, 64] : [44, 52];
+const strips0 = JSON.parse(decodeURIComponent(location.hash.slice(1) || '[]')), Z = 4, CELL = strips0.find(s => s.cell) ? strips0.find(s => s.cell).cell : strips0.some(s => s.bench) ? [80, 64] : [44, 52];      /* (cell: a big form's own, R7b) */
 const strips = strips0;
 await ready;
 const out = document.getElementById('out'), cols = Math.max(1, ...strips.map(s => s.n || 8)), W = cols*CELL[0], H = strips.length*CELL[1];
@@ -27,7 +27,7 @@ strips.forEach((S, row) => {
   for (let i = 0; i < n; i++){
     const e = {id: 'u' + row + '_' + i, name: S.name, cls: S.cls, sub: S.sub, ascR: S.ascR, gear: S.gear || {}, layers: S.layers, anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: S.work || 0}, x: 0, y: 0, px: 0, py: 0, facing: S.fc || 1, alive: true, downed: false, target: S.target ? {} : null, cd: 1, sub: S.sub};
     const layers = e.layers || gearLayers(e);
-    const x = i*CELL[0] + 22, y = row*CELL[1] + 44; g.fillStyle = (i + row) % 2 ? '#56664a' : '#5f6f52'; g.fillRect(i*CELL[0], row*CELL[1], CELL[0], CELL[1]);
+    const x = i*CELL[0] + (CELL[0] >> 1), y = row*CELL[1] + CELL[1] - 8; g.fillStyle = (i + row) % 2 ? '#56664a' : '#5f6f52'; g.fillRect(i*CELL[0], row*CELL[1], CELL[0], CELL[1]);
     const t0 = 10, step = S.step || .06, now = t0 + i*step; let o = {};
     // drive the unit's state the way the sim would, then draw the frame at 'now'
     const drive = (t) => rigDraw && rigDraw(g, e, layers, -999, -999, e.facing, 1, t, o);

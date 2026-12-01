@@ -12,12 +12,13 @@ const GIANTS = ['undead', 'cultist', 'giant', 'sylvan', 'construct', 'brood'];
   await p.goto(`http://localhost:${PORT}/?dev=1&fps=free`); await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 180000});
   await p.evaluate(() => { const q = window.__iq; if (q.startTest) q.startTest(); q.guild.realm.welcomed = true; });
   // the boss and the ordinary foe nearest it, the camera between them; 1x and 2x
-  const shoot = async (name, scene) => { for (const z of [1, 2]){ const ok = await p.evaluate(async ([z, scene]) => { const q = window.__iq, run = scene ? q.sceneRun : q.run; if (!run) return null;
+  const shoot = async (name, scene) => { for (const z of [1, 2]){ const ok = await p.evaluate(async ([z, scene]) => { const q = window.__iq, run = scene ? q.sceneRun : q.run; if (!run) return null; q.zoom(z);      /* (the camera at 1x and 2x: R7b, the zoom was never set) */
       const big = run.foes.filter(f => f.alive !== false).sort((a, b) => (b.boss || b.kit || b.great || b.lt ? 1 : 0) - (a.boss || a.kit || a.great || a.lt ? 1 : 0) || (b.maxHp || 0) - (a.maxHp || 0))[0]; if (!big) return null;
       const near = run.foes.filter(f => f !== big && f.alive !== false && !f.boss && !f.kit).sort((a, b) => Math.hypot(a.x - big.x, a.y - big.y) - Math.hypot(b.x - big.x, b.y - big.y))[0];
       const at = near && Math.hypot(near.x - big.x, near.y - big.y) < 6 ? [(big.x*2 + near.x)/3, (big.y*2 + near.y)/3] : [big.x, big.y];
       if (run.explored) run.explored.fill(1); run.cam = at.slice(); const SC = scene && q.sceneCam; if (SC && SC.c){ SC.c[0] = at[0]; SC.c[1] = at[1]; SC.hand = performance.now() + 1e9; }      // (a scene holds its own frame: taken in hand) if (q.view) q.view.cam = null; q.zoom(z, scene ? 'scene' : 'run'); q.hud.modal = null; q.hud.banner = null; await new Promise(r => setTimeout(r, 1400));
       return (big.name || big.kind) + ' / ' + (near ? near.name || near.kind : '-'); }, [z, scene]); if (!ok){ console.log(name, 'nothing to shoot'); return; }
+    await p.waitForTimeout(900);
     await p.screenshot({path: path.join(DIR, `${PRE}${name}-${z}x.png`)}); if (z === 1) console.log(name, ok); } };
   if (WHAT.includes('masters')) for (const site of SITES){
     const ok = await p.evaluate(async site => { const q = window.__iq; q.hud.modal = null; q.guild.realm.trip = null; for (const h of Object.values(q.guild.heroes)){ h.injuredUntil = 0; h.grave = 0; }

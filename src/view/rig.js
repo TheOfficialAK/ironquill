@@ -23,7 +23,7 @@ import { DEPTH, lit } from '../gfx/depth.js';
 import { PixelLru } from '../gfx/lru.js';
 import { BUILDS } from './herolook.js';
 import { takeSwingDelay, blowLook } from './weight.js';      /* fights with weight: the blow's recoil, stagger and slide, trading blows in turn (iq-m5-342) */
-import { PROP, squatY, FAMILY, familyOf, BRUTE, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK } from './rigdata.js';
+import { PROP, squatY, FAMILY, familyOf, BRUTE, NATIVE, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK } from './rigdata.js';
 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
 const WEAP = /^(hw_|mw_)/, OFF = /^ho_/;
@@ -138,7 +138,7 @@ function buildLook(layers, key, build){
   const bodyC = names => bru ? bruteBody(n => rebuild(comp(n), B0[0], B0[1], AX, cutY), names, AX, AY) : rebuild(comp(names), B0[0], B0[1], AX, cutY);
   const body = squat(bodyC(bodyN), AY, sq && PROP.cuts[cf], cf), weap = shift(comp(weapN), B0[1] + bo, -B0[0] + dw), off = shift(comp(offN), -bo, -B0[0] + dof);
   if (fam === 'hero' && layers.fit && layers.fit.length) fitTrim(body, weap, layers.fit, layers.fitCol, AX, AY, y => (sq ? squatY(y, cf) : y) - B0[0], B0[1] + bo, -B0[0] + dw);      // a local craft's trim on the figure (sim/fitting.js)
-  const L = {key, id: ++LID, fam, CW, CH, AX, AY, darkRow: -12, px: 0, shadowOf: bodyN.concat(offN), gait: GAITS.includes(fam)};
+  const L = {key, id: ++LID, fam, CW, CH, AX, AY, darkRow: -12, px: 0, shadowOf: bodyN.concat(offN), gait: GAITS.includes(fam), native: !!NATIVE[layers[0]]};
   const D = rd(body).getImageData(0, 0, CW, CH); if (layers.asc) ascRim(D, CW, CH, layers.ascCol, layers.asc);      // Ascension's rim of light (R9)
   // the true back (iq-m5-195): the same layers' backs, built the same way (the build's rows and columns, the sturdier cut)
   // (iq-m5-209: the monsters too, their bodies and heads and the great forms, tools/art/monbacks209.py; a beast on its gait is drawn side-on and keeps it)
@@ -148,10 +148,12 @@ function buildLook(layers, key, build){
   // a great beast (iq-m5-333b, tools/art/beasts333b.py) moves by its own size: its gait's and its blow's steps, written in
   // pixels for a hound, grow with its height (gk); a serpent glides on its belly, its coils never combed apart (serp)
   if (GAITS.includes(fam) && /^(mgq_wb_|mgc_wb_|mgc_gb_)/.test(layers[0])){ L.gk = Math.max(1, Math.min(3, (bot - top)/30)); L.serp = /^mgc_wb_/.test(layers[0]); }
+  if (!L.gait && NATIVE[layers[0]] > 1.2) L.nk = NATIVE[layers[0]];      /* a form drawn at its own size (R7b) moves by it: a pose's steps are a person's pixels, so on a form of twice the pixels they read half as far */
   L.D = D; L.sets = {};      // the lit parts for each view and facing, cut when first wanted (setOf)
   if (!L.gait){
     let F = FAMILY[cf];
     if (!F){ const H = Math.max(10, AY - top), k = H/30, P = FAMILY.person; F = {head: Math.round(P.head*k), arm: [Math.round(4*k), Math.round(-16*k), Math.round(-9*k)], pivot: [5*k, -16*k], back: [Math.round(-6*k), Math.round(-16*k), Math.round(-9*k)], legs: Math.round(-7*k), split: -1}; }
+    if (FAMILY[layers[0]]) F = Object.assign({}, F, FAMILY[layers[0]]);      // (a form's own cuts, R7b)
     if (fam === 'mon' && !weapN.length) F = Object.assign({}, F, {arm: [99, 0, 0]});      // a monster with nothing held: its arms stay with its body
     if (B0[0] || B0[1]){ const dy = -B0[0], dx = B0[1]; F = Object.assign({}, F, {head: F.head + dy, arm: [F.arm[0] + dx, F.arm[1] + dy, F.arm[2] + dy], pivot: [F.pivot[0] + dx, F.pivot[1] + dy], back: [F.back[0], F.back[1] + dy, F.back[2] + dy], hand: F.hand && [F.hand[0] + dx, F.hand[1] + dy], far: F.far && [F.far[0], F.far[1] + dy], near: F.near && [F.near[0] + dx, F.near[1] + dy]}); }
     if (sq){ const m = y => squatY(y, cf); F = Object.assign({}, F, {head: m(F.head), arm: [F.arm[0], m(F.arm[1]), m(F.arm[2])], pivot: [F.pivot[0], m(F.pivot[1])], back: [F.back[0], m(F.back[1]), m(F.back[2])], legs: m(F.legs),
@@ -386,14 +388,15 @@ function lightData(L, D, flip){
     if (!op(x, y - 1) || !op(x - 1, y)){ let tx = x, ty = y; if (dark(x, y)){ if (!op(x, y - 1)) ty++; else tx++; } if (op(tx, ty) && !dark(tx, ty) && !done[ty*W + tx]){ tint(tx, ty, .26); done[ty*W + tx] = 1; } }
     if (!op(x, y + 1) || !op(x + 1, y)){ let tx = x, ty = y; if (dark(x, y)){ if (!op(x, y + 1)) ty--; else tx--; } if (op(tx, ty) && !dark(tx, ty) && !done[ty*W + tx]){ tint(tx, ty, -.26); done[ty*W + tx] = 1; } } }
   if (!L.gait) for (let y = Math.max(Y0, L.AY + L.darkRow); y <= Y1; y++) for (let x = X0; x <= X1; x++) if (op(x, y) && !dark(x, y) && !done[y*W + x]) tint(x, y, -.1);
-  if (W*H >= VOLUME.area) volume(W, H, op, dark, tint, X0, X1, Y0, Y1);
+  if (W*H >= VOLUME.area && !L.native) volume(W, H, op, dark, tint, X0, X1, Y0, Y1);
   return new ImageData(flip ? mir(out) : out, W, H);
 }
 /* volume on a great form (R7, the user, 1 Dec: "bosses ... have to feel 3 dimensional not 2d sticker"): drawn at twice a
    person's pixels, a master, great beast or giant kept its flat fills and read as a cut-out. Its body is lit as a mass:
    each pixel's depth in from the silhouette's edge and the way its surface turns from there, lit from the upper left in
    four bands (a rim on the light side, the far side shaded, the middle a little raised), the outline and the light's
-   own rim and shade left as they were. Only looks larger than an ordinary foe's (VOLUME.area) */
+   own rim and shade left as they were. Only looks larger than an ordinary foe's (VOLUME.area), never one drawn at its own size and lit as
+   a model (NATIVE in view/rigdata.js, R7b) */
 export const VOLUME = {area: 36*44, reach: 7, bands: [[.42, .3], [.12, .12], [-.2, -.16], [-9, -.34]]};
 function volume(W, H, op, dark, tint, X0, X1, Y0, Y1){ const R = VOLUME.reach, D = new Float32Array(W*H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) D[y*W + x] = op(x, y) ? R : 0;
@@ -577,13 +580,14 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     if (SD && !(P && (P.kneel || P.sit || P.low || P.air))){ if (!P){ [P, pk] = strideBody(SD, crowd); } else { P = Object.assign({}, P, {nolegs: 1}); if (!P.g) P.g = [0, -SD.at.bob]; pk += '~' + SD.at.bob; } }      // striding: the body as posed, its legs drawn apart by the ground covered (iq-m5-154)
     else if (moving){ const W = cyc(speed > 3.2 && !crowd ? 'run' : 'walk', 6, walkPh); if (!P) P = W; else { P = Object.assign({}, P, {la: W.la, lb: W.lb}); if (!P.g) P.g = W.g; } }
     if (!P) P = cyc('idle', 4, (now*.42 + s.ph/6.3) % 1);
+    if (L.nk && P) P = bigPose(P, L.nk);
     if (s.land > 0 && now - s.land < .22){ const k = (now - s.land)/.22; sq = [1 + .14*(1 - k), 1 - .16*(1 - k)]; }
   }
   // a blow taken: knocked back a pixel and squashed for a moment
   // (iq-m5-342: away from the one who struck it, a heavy blow staggering it and sliding it back a few pixels, view/weight.js)
   const BL = blowLook(e, now, fc); let kx = 0, ky = 0;
   if (BL){ if (!e.downed){ kx = BL.kx; ky = BL.ky; if (BL.sq) sq = BL.sq; } }
-  else { const hk = (now - s.hit)/.26; if (hk >= 0 && hk < 1 && !e.downed){ const f = Math.sin(hk*Math.PI); sq = [1 + .08*f, 1 - .1*f]; kx = -Math.round(f*1.6)*fc; } }
+  else { const hk = (now - s.hit)/.26; if (hk >= 0 && hk < 1 && !e.downed){ const f = Math.sin(hk*Math.PI); sq = [1 + .08*f, 1 - .1*f]; kx = -Math.round(f*1.6*(L.nk || 1))*fc; } }
   // downed: the fall over a third of a second with a bounce, then lying; getting up again
   if (e.downed){ const k = s.down < 0 ? 1 : Math.min(1, (now - s.down)/.36); rot = -Math.PI/2*fc*(k < .8 ? ease(k/.8) : 1 - Math.sin((k - .8)/.2*Math.PI)*.06); P = {}; pk = 'down'; view = 'front'; }
   else if (now - s.upT < .5){ const k = (now - s.upT)/.5; if (k < .5) rot = -Math.PI/2*fc*(1 - ease(k/.5))*.7; P = Object.assign({}, CYCLES.kneel[0]); pk = 'getup'; }
@@ -633,6 +637,10 @@ const mulPose = (W, k) => { const P = {}; for (const n in W){ P[n] = Array.isArr
 /* a blow's tempo by the weapon hand's pace (the unit's own, sim/bases.js via h.bt): quick bases a little quicker to watch, slow ones heavier */
 const blowTempo = p => p < 1 ? .55 + .45*p : 1 + .6*(p - 1);
 /* a unit's attack and cast styles, kept on it while its look is the same (cosmetic) */
+/* a pose's steps grown by a form's own size (the arm's turn kept, the legs a pixel at most so the cut never opens) */
+const BIGP = new WeakMap();
+function bigPose(P, k){ let m = BIGP.get(P); if (!m){ m = new Map(); BIGP.set(P, m); } let Q = m.get(k); if (Q) return Q;
+  const sc = v => v && v.map(a => Math.round(a*k)); Q = Object.assign({}, P, {g: sc(P.g), hd: sc(P.hd), bk: sc(P.bk), ar: P.ar && [P.ar[0], Math.round(P.ar[1]*k), Math.round(P.ar[2]*k)]}); m.set(k, Q); return Q; }
 function styleFor(e, L){
   if (e.gear || e.cls && L.fam === 'hero') return heroStyle(e.cls, e.gear);
   for (const n of L.weapN) if (MON_STYLE[n]) return MON_STYLE[n];
@@ -641,6 +649,7 @@ function styleFor(e, L){
 function castFor(e, L){
   if (e.gear || e.cls && L.fam === 'hero') return heroCast(e.cls, e.gear);
   for (const n of L.weapN) if (MON_STYLE[n] === 'draw') return 'draw';
+  for (const n of L.weapN) if (MON_STYLE[n] === 'heave') return 'brandish';
   return 'cast';
 }
 /* for the policing and the debug handle */
