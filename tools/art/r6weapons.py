@@ -166,16 +166,14 @@ def bit(cv, F, pts, S, side=1):
     P = set(cells(F, lambda u, v, pp=pts: inside(pp, u, v)))
     if not P: return P
     vs = [F.uv(x, y)[1]*side for (x, y) in P]; vmax = max(vs)
-    edge = [(x, y) for (x, y) in P if F.uv(x, y)[1]*side >= vmax - 2.2 and any(q not in P for q in ((x + side, y), (x + side, y - 1), (x + side, y + 1)))]
+    edge = [(x, y) for (x, y) in P if F.uv(x, y)[1]*side >= vmax - 1.6 and (x + side, y) not in P]      # the cutting edge: the bit's outer column only
     E = set(edge)
     for (x, y) in P:
         v = F.uv(x, y)[1]*side
         c = S[3]
-        if (x, y - 1) not in P: c = S[1]
-        elif (x, y - 2) not in P or (x - side, y) not in P and v > 2.5: c = S[2]                # the lit top and back of the blade
+        if (x, y - 1) not in P: c = S[2]                                        # the lit top of the blade, one step only
         if v < 1.5: c = S[3]                                                    # the cheek by the socket
         if (x, y) in E: c = S[1]                                                # the bevel down the cutting edge
-        elif any(q in E for q in ((x + side, y), (x + side, y - 1))) and v >= 2: c = S[2] if c == S[3] else c
         cv.p(x, y, c)
     if edge:
         mid = sorted(edge, key=lambda q: q[1])[len(edge)//2]

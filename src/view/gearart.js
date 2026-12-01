@@ -81,11 +81,12 @@ export function gearLayers(h){
   const helmL = g.helm ? setOr(g.helm, () => { const hh = 'hh_' + h.cls + '_' + plain(g.helm); return bandOf(g.helm) === 3 && META[hh + '_3'] ? hh + '_3' : hh; }, () => helm) : null;
   const whole = wholeSetOf(h); if (whole && META['sw_' + whole]) L.push('sw_' + whole);
   const fk = formOf(h) ? 'pf_' + FORMS[formOf(h)][0].toLowerCase() : null; if (fk && META[fk]) L.push(fk);      // the path's higher form over the armour: a mantle, a mask, a sash (tools/art/forms319.py, iq-m5-319)      // the whole set's mark over the armour: a tabard, a shawl, a ruff, a cloak (tools/art/sets305.py, iq-m5-305)
-  if (look.brute && META.hpelt_brute) L.push('hpelt_brute');      // the chunky berserker's wolf-pelt mantle (R6 U6, tools/art/r6brute.py)
+  if (look.brute) for (const n of ['hpelt_brute_harness', 'hpelt_brute']) if (META[n]) L.push(n);      // the chunky berserker's jerkin and belt, and his wolf-pelt mantle (R6 U6, tools/art/r6brute.py)
   if (P.beard) L.push(P.beard); if (P.hair) L.push(P.hair); if (helmL) L.push(helmL);
   if (whole && helmL && META['sw_' + whole + '_top']) L.push('sw_' + whole + '_top');      /* (the Oathbound's winged crest) */
   if (h.sub && META['hp_' + h.sub] && !(fk && META[fk + '_top'])) L.push('hp_' + h.sub);      /* (a form's crest takes the path's place on the head) */
   if (fk && META[fk + '_top']) L.push(fk + '_top');
+  if (look.brute && META.hpelt_brute_horns) L.push('hpelt_brute_horns');      // his horns, whatever helm he wears (R6 U6)
   if (g.offhand){ const o = held('ho', h.cls, g.offhand); if (o) L.push(o); }
   let w = g.weapon ? held('hw', h.cls, g.weapon) : null;
   if (!w){ const [k, v] = DEF[h.cls] || []; w = `hw_${h.cls}_${k}_${v}_unc_1`; }

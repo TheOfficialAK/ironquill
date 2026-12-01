@@ -29,7 +29,7 @@ export const PROP = {on: true, cut: [-17, -15, -7, -5, -3], cuts: {hero: [-17, -
    the neck the figure is spread by a column at each of BRUTE.cols (two either side of the middle: hulking shoulders, a
    broad chest and thick legs), the face and head above it untouched but for the helm spread at its outer columns; one row more taken out of the body (short in the
    body); his arms, hands and what he holds moved out with the shoulders */
-export const BRUTE = {neck: -22, cols: [-5, -3, -1, 1, 3, 5], out: 3, head: [-4, 4]};      // (head: the helm's outer columns, so a horned helm reads wide; the face between them kept)
+export const BRUTE = {neck: -22, cols: [-6, -3, -1, 1, 3, 6], out: 3, head: [-4, 4]};      // (head: the helm's outer columns, so a horned helm reads wide; the face between them kept)
 PROP.cuts.brute = [-17, -15, -11, -9, -7, -5, -3];
 export const squatY = (y, fam) => y + (PROP.cuts[fam || 'hero'] || []).filter(c => c > y).length;
 /* how far a person's crown comes down (what is drawn over their head follows it: bars, bubbles, a hood) */
