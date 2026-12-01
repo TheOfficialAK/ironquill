@@ -8,7 +8,7 @@
 import { FW, FH, warfall, seal, door, board, skull, extra, beacons, rise, folk } from './finaleart.js';
 import { BUILDERS } from './startscenes.js';
 import { canvasOf, titleImage, softLight } from './startkit.js';
-import { cloth } from './bannerart.js';
+import { cloth, toneAt, clothRamp, outlineOf } from './bannerart.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { tableLine } from '../sim/finaletalk.js';
@@ -93,6 +93,9 @@ export function finaleFrame(ctx, ug, dev, dt){ if (!FV.on) return true; buildSte
   const words = []; let say = null, warNow = null, viewNow = null;
   if (id === 'hold'){ if (FV.shot) cg.drawImage(FV.shot, 0, 0, FV.shot.width, FV.shot.height, 0, 0, FW, FH); }
   else if (id === 'last'){ if (FV.sc.last && FV.sc.last.war) warNow = FV.sc.last; else if (FV.views){ const kind = FV.snap.last === 'extra' ? FV.snap.extra || 'hall' : FV.snap.last; viewNow = () => markBeat(ctx, dev, FV.views, kind, bt); } else lay(cg, FV.sc.last, bt); words.push(markWord(FV.snap.last)); }
+  else if (FV.views && id === 'banner'){ const V = FV.views; viewNow = () => { const v = V.hall('great', 1.6, bt, 21); ctx.imageSmoothingEnabled = false; ctx.drawImage(v.c, 0, 0, v.c.width*v.s, v.c.height*v.s); ctx.fillStyle = 'rgba(10,6,14,.55)'; ctx.fillRect(0, 0, dev.W, dev.H);
+      const B = bannerHung(I, bt), ps = Math.max(2, Math.floor(dev.H*.5/B.height)), bx = Math.round((dev.W - B.width*ps)/2), by = Math.round(dev.H*.27);
+      softLight(ctx, dev.W/2, by + B.height*ps*.55, B.width*ps*1.3, '255,170,90', .3 + .08*Math.sin(bt*7) + .05*Math.sin(bt*13)); ctx.drawImage(B, bx, by, B.width*ps, B.height*ps); }; }
   else if (FV.views && ['marks', 'beacons', 'quarter', 'table', 'rise'].includes(id)){ const V = FV.views;
     if (id === 'marks'){ const i = Math.min(4, Math.floor(bt/2.4)), kind = ['rank', 'ash', 'top', 'boss', FV.snap.extra || 'hall'][i]; viewNow = () => markBeat(ctx, dev, V, kind, bt - i*2.4); words.push(markWord(['rank', 'ash', 'top', 'boss', 'extra'][i])); }
     else if (id === 'beacons'){ viewNow = () => beaconsBeat(ctx, dev, V, bt); words.push('THE REALM LIGHTS ITS BEACONS'); }
@@ -132,7 +135,32 @@ function quarterLive(g, t, I){ const cols = I.cols || ['#1e2a5a', '#e8b04a'], pa
   for (let row = 0; row < 3; row++) for (let i = 0; i < 13; i++){ const x = 6 + i*11 + (row % 2)*5, y = 300 + row*8; if (Math.abs(x - 72) < 6 && row < 2) continue; folk(g, x, y, pal[(i*3 + row) % pal.length], ['#f2c49a', '#d6976c', '#ad7c50', '#9c6a48'][(i + row) % 4], t > 7 && (i + row) % 3 === 0, Math.floor(t*3) + i); }
   const top = 196, up = Math.min(1, Math.max(0, t - 1)/6), y = Math.round(292 - (292 - top - 4)*up); g.fillStyle = '#5a3e26'; g.fillRect(71, top, 2, 300 - top); g.fillStyle = '#f2d266'; g.fillRect(71, top - 2, 2, 2);
   const c = cloth(I.design || {div: 'plain', em: 'quill'}, cols, 20, 14, 'flag'); g.save(); g.translate(73, y); g.drawImage(c, 0, Math.round(Math.sin(t*5)*.6)); g.restore(); }
-/* beat 7: the guild's banner in its own design fills the screen */
+/* beat 7, the guild's banner hung as cloth (the user, 1 Dec): its own division, emblem and livery on a grid of three art
+   pixels a cell so the emblem reads, folds running down it lit and shaded and stirring, warmed from below by the hall's
+   fire, a gold fringe swinging at its pointed foot, the crossbar with its cords and gold finials. Painted a frame at a time
+   into a small canvas the size of its art (64 x 116), then laid on the screen in whole pixels */
+const BANNER = {gw: 20, gh: 34, px: 3, c: null};
+function bannerHung(I, t){ const cols = I.cols || ['#1e2a5a', '#e8b04a'], D = I.design || {div: 'plain', em: 'quill'}, {gw, gh, px} = BANNER, W = gw*px, H = gh*px, top = 8, CW = W + 4, CH = top + H + 10;
+  if (!BANNER.c) BANNER.c = canvasOf(CW, CH); const c = BANNER.c, g = c.getContext('2d'); g.clearRect(0, 0, CW, CH);
+  const R = [clothRamp(cols[0]), clothRamp(cols[1])].map(r => r.concat([shadeOf(r[2])])), OL = outlineOf(cols), pt = Math.round(W/2*.55);
+  const inside = (x, y) => x >= 0 && x < W && y >= 0 && y < H && !(y >= H - pt && Math.abs(x - (W - 1)/2) > (H - 1 - y)*(W/2)/pt + .3);
+  const fire = .5 + .25*Math.sin(t*7) + .15*Math.sin(t*13.3);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ if (!inside(x, y)) continue;
+    const tone = toneAt(D, Math.floor(x/px), Math.floor(y/px), gw, gh - Math.round(pt/px*.6), {top: .42});
+    const f = Math.sin(x/W*Math.PI*3.4 + Math.sin(t*.7 + y*.015)*.8 + y*.008), warm = (y/H)*.9 + (1 - x/W)*.3;      /* the folds; the fire below and to the left */
+    let lv = f > .62 ? 0 : f > -.35 ? 1 : f > -.85 ? 2 : 3; if (warm*fire > .62 && lv > 0) lv--; if (y < 2) lv = 0;
+    g.fillStyle = R[tone][lv]; g.fillRect(x + 2, y + top, 1, 1); }
+  g.fillStyle = OL; for (let y = -1; y <= H; y++) for (let x = -1; x <= W; x++) if (!inside(x, y) && (inside(x - 1, y) || inside(x + 1, y) || inside(x, y - 1) || inside(x, y + 1))) g.fillRect(x + 2, y + top, 1, 1);
+  /* the fringe: gold strands along the pointed foot, each swinging a little on its own */
+  for (let x = 0; x < W; x += 2){ let y = H - 1; while (y > 0 && !inside(x, y)) y--; const n = 3 + ((x >> 1) & 1), sw = Math.round(Math.sin(t*2.2 + x*.4)*.8);
+    for (let k = 1; k <= n; k++){ g.fillStyle = k === n ? '#8a5a1a' : k & 1 ? '#f2c54a' : '#c88a2a'; g.fillRect(x + 2 + (k > 2 ? sw : 0), y + top + k, 1, 1); } }
+  /* the crossbar, its cords to the hook and its gold finials */
+  for (let x = 0; x < CW; x++){ g.fillStyle = '#9a6a3a'; g.fillRect(x, top - 3, 1, 1); g.fillStyle = '#6a4424'; g.fillRect(x, top - 2, 1, 1); g.fillStyle = '#3e2616'; g.fillRect(x, top - 1, 1, 1); }
+  for (const ex of [0, CW - 3]){ g.fillStyle = '#8a5a1a'; g.fillRect(ex, top - 5, 3, 5); g.fillStyle = '#f2c54a'; g.fillRect(ex, top - 5, 2, 3); g.fillStyle = '#fff0b0'; g.fillRect(ex, top - 5, 1, 1); }
+  g.fillStyle = '#c8a870'; for (let k = 0; k < top - 3; k++){ const a = Math.round(k*(CW/2 - 3)/(top - 3)); g.fillRect(3 + a, top - 4 - k, 1, 1); g.fillRect(CW - 4 - a, top - 4 - k, 1, 1); }
+  return c; }
+const shadeOf = c => { const n = parseInt(c.slice(1), 16), f = v => Math.round(v*.72).toString(16).padStart(2, '0'); return '#' + f(n >> 16 & 255) + f(n >> 8 & 255) + f(n & 255); };
+/* beat 7 (no views): the guild's banner in its own design fills the screen */
 function bannerLive(g, t, I){ const cols = I.cols || ['#1e2a5a', '#e8b04a'], gr = g.createLinearGradient(0, 0, 0, FH); gr.addColorStop(0, '#1a1426'); gr.addColorStop(1, '#0c0a12'); g.fillStyle = gr; g.fillRect(0, 0, FW, FH);
   const c = cloth(I.design || {div: 'plain', em: 'quill'}, cols, 60, 120, 'tail'), s = 1.4, w = Math.round(c.width*s), h = Math.round(c.height*s), x = Math.round((FW - w)/2), y = 78;
   softLight(g, FW/2, y + h/2, 90, '255,200,120', .25 + .1*Math.sin(t*2));

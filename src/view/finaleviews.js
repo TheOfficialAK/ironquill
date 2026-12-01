@@ -15,7 +15,7 @@ const lerp = (a, b, k) => a + (b - a)*k, ease = k => k*k*(3 - 2*k);
 /* where each mark was won, and which view shows it */
 const MARK_VIEW = {rank: {hall: 'great', z: .5, hour: 15}, ash: {realm: 'ash', z: 3.4}, top: {realm: 'hall', z: 3}, boss: {realm: 'highmoor', z: 3.2},
   bestiary: {hall: 'archive', z: 2.2, hour: 14}, houses: {realm: 'highmoor', z: 2}, hall: {hall: 'great', z: .5, hour: 7}, relics: {hall: 'vault', z: 2, hour: 20},
-  regions: {realm: 'hall', z: 1}, cult: {realm: 'ashencourt', z: 3}, legend: {hall: 'great', z: 2, hour: 20}};
+  regions: {realm: 'hall', z: 1}, cult: {realm: 'ashencourt', z: 3}, legend: {hall: 'great', z: 2.4, hour: 19}};
 const ptOf = id => id === 'hall' ? [HALL.x, HALL.y] : siteById(id) ? [siteById(id).x, siteById(id).y] : placePt(id);
 /* a view laid on the screen: the world canvas at its scale */
 function blit(ctx, dev, v){ ctx.imageSmoothingEnabled = false; ctx.drawImage(v.c, 0, 0, v.c.width*v.s, v.c.height*v.s); }
@@ -36,7 +36,9 @@ export function beaconsBeat(ctx, dev, V, bt){ const k = ease(Math.min(1, bt/11))
 /* the Unending rises: the map at the Ashgate, the ground shaking, the spire pushing up out of it, then its roots cracking the ground violet */
 export function riseBeat(ctx, dev, V, bt){ const z = 3, shake = bt > 1 && bt < 7 ? Math.round(Math.sin(bt*55)*2*(1 - Math.abs(bt - 4)/3)) : 0, v = V.realm([ASHGATE[0], ASHGATE[1] - 10], z, bt), g = v.c.getContext('2d'), S = v.S, A = spireArt();
   if (S && A){ const [x, y] = S(ASHGATE[0], ASHGATE[1]), up = ease(Math.min(1, Math.max(0, (bt - 1.5)/5))), h = Math.round(A.height*up);
-    if (h > 0) g.drawImage(A, 0, A.height - h, A.width, h, Math.round(x - A.width/2), Math.round(y - h + 3), A.width, h);
+    if (h > 0){ const K = 2, hw = A.width*K/2;      /* drawn twice its art's size so it towers over the Ashgate, a violet glow behind it */
+      g.save(); g.globalCompositeOperation = 'lighter'; const G = g.createRadialGradient(x, y - h*K*.5, 0, x, y - h*K*.5, h*K*.7); G.addColorStop(0, `rgba(150,100,230,${(.35*up).toFixed(3)})`); G.addColorStop(1, 'rgba(120,80,200,0)'); g.fillStyle = G; g.fillRect(x - h*K, y - h*K*1.2, h*K*2, h*K*1.4); g.restore();
+      g.imageSmoothingEnabled = false; g.drawImage(A, 0, A.height - h, A.width, h, Math.round(x - hw), Math.round(y - h*K + 3), A.width*K, h*K); }
     for (let i = 0; i < 40; i++){ const a = R(i, 2)*6.28, d = (bt - 1.5)*(6 + R(i, 3)*10), py = y + Math.sin(a)*d*.4 - R(i, 4)*(bt - 1.5)*3; if (bt < 1.5 || bt > 8) continue; g.globalAlpha = Math.max(0, 1 - (bt - 1.5)/6.5)*.8; g.fillStyle = i % 3 ? '#8a8090' : '#5c5664'; g.fillRect(Math.round(x + Math.cos(a)*d), Math.round(py), 1 + (i % 2), 1); }
     g.globalAlpha = 1; const rk = ease(Math.min(1, Math.max(0, (bt - 6.5)/4)));      // the roots: violet cracks spreading out over the ground from its foot
     for (let i = 0; i < 9; i++){ let cx = x, cy = y + 2; const a0 = R(i, 7)*6.28, n = Math.round(rk*(14 + R(i, 8)*18)); for (let s = 0; s < n; s++){ cx += Math.cos(a0 + Math.sin(s*.7 + i)*.6)*1.6; cy += Math.sin(a0 + Math.sin(s*.7 + i)*.6)*.8; g.fillStyle = s % 4 ? '#8a5ed8' : '#e0c8ff'; g.fillRect(Math.round(cx), Math.round(cy), 1, 1); } } }
