@@ -342,7 +342,7 @@ export function buildHall(g, opts){
       const rows = []; for (let y = SY + (LK ? 2 : 4); y <= HB - 4; y += 3) rows.push(y);      /* (ours: a clear walk of two rows below the high table and the family's side table before the first long table; the user, 29 Nov) */
       const cols = [[mid - 3, mid + 4], [mid - 7, mid + 8]].filter(([a, b2]) => a - 1 >= NAVx && b2 + 1 <= NAVx + GW - 1), blocks = [];
       for (const pr of cols) for (const y of rows) for (const x of pr) blocks.push([x, y]);
-      const nb = LK ? (c === 1 ? 2 : rows.length*2) :      /* (a rival's hall seats its whole hall from condition II, never a bare floor, R8) */ Math.min(blocks.length, c === 1 ? 4 : Infinity, 2*Math.ceil(hallSeats(g)/(2*HALL_SEATS.per)));
+      const nb = LK ? rows.length*2 :      /* (a rival's hall seats its whole hall from condition II, never a bare floor, R8) */ Math.min(blocks.length, c === 1 ? 4 : Infinity, 2*Math.ceil(hallSeats(g)/(2*HALL_SEATS.per)));
       if (LK && LK.tables !== 'rows') hallTables(LK.tables, mid, SY, HB, put);      // their own way of sitting at table (iq-m5-276)
       if (LK && LK.sq) for (let y = SY + 4; y < HB - 3; y += 5) PL.put('firepit', mid, y, 0, {why: 'structure', light: 1});      /* (a hearth line of fire pits down a hold's spine, R8) */
       if (LK && LK.tables === 'trade'){      /* (a busy merchants' trading floor, R8 (the user, 1 Dec: "abysmal and empty"): the ledgers, coin boxes and lamps by the counting table at the head, a row of scale stations with sacks waiting, the nave filled with stacks of bales, crates and barrels in blocks with aisles between and the middle way clear, shelves of samples down one gallery and barrels down the other, the loading floor by the door with its cart, the ore and the star-glass) */
@@ -366,6 +366,9 @@ export function buildHall(g, opts){
       for (let x = b.x + 1, k = 0; x < b.x + b.w - 1; x += 3, k++) deco.push({c: x, r: f.y, face: 'L', type: c === 1 ? (k % 3 ? 'itorch' : 'web_l') : k % 2 ? (c >= 3 ? 'itapestry_l' : 'ibanner_l') : 'itorch'});
       for (let y = b.y + 1, k = 0; y < b.y + b.h - 1; y += 3, k++) deco.push({c: f.x, r: y, face: 'R', type: k % 2 ? 'itorch' : c >= 3 ? 'itapestry_r' : 'ibanner_r'});
     } }
+  // RAID-HALL: the treasure room's door opened again through the great hall's back wall (raised after it), the way kept clear either side
+  if (TREASURE_BEHIND.on){ const VB = bld.find(B => B.id === 'vault'), GB = bld.find(B => B.id === 'great');
+    if (VB && GB) for (const [x, y] of VB.doors){ open(x, y, FK.flag); K(x, y); K(x, y - 1); K(x, y + 1); K(x, y + 2); GB.doors.push([x, y, 0, -1]); } }
   // the wings' own furniture, laid once their rooms' are (iq-m5-336a)
   for (const [a, bw] of annexes) furnishAnnex(a, bw, put, putV, deco, decals);
   // ---------------- the estate's other buildings, raised with rank (the household lodge with the hall's restoration)
@@ -832,6 +835,16 @@ for (const [id, G0] of Object.entries(ROOM_GROW)){ for (const f of Object.values
       a.join = [[jx, a.y + 5], [jx, a.y + 6], [jx, y1 - 5], [jx, y1 - 4]]; continue; }
     moveRect(a); for (const q of a.join || []) movePt(q); for (const q of a.gate || []) movePt(q);
     for (const q of a.dress || []){ q[1] = SX(q[1]); q[2] = SY(q[2]); } } }
+/* RAID-HALL (1 Dec, the user: "can we shift the treasure room just behind the great hall, so there's a reason to traverse
+   and enjoy the drawn hall design"): the treasure room an annex against the great hall's back wall, east of the high seat,
+   its one door through that wall, so every raid comes in at the great hall's doors and through the hall; its tier II
+   deeper to the north, its tier III guardroom joined to its east side. Every guild's hall alike (the treasure room is in
+   no rival's shuffled plots); nothing is stored per cell, so old saves keep every tier and piece */
+export const TREASURE_BEHIND = {on: true};
+if (TREASURE_BEHIND.on){ const G = PLAN.great, w = 8, x = G.x + Math.floor(G.w/2) + 3;
+  Object.assign(PLAN.vault, {x, y: G.y - 9, w, h: 10, door: 'S'});
+  ROOM_GROW.vault.feet = {2: {x, y: G.y - 11, w, h: 12}};
+  ROOM_GROW.vault.adds = [{t: 3, id: 'vault_guard', k: 'wing', x: x + w - 1, y: G.y - 8, w: 5, h: 7, svc: 'g_guardroom', name: 'Guardroom', join: [[x + w - 1, G.y - 5], [x + w - 1, G.y - 4]]}]; }
 /* a room's own footprint at tier t (null: its PLAN foot) */
 export function growOf(id, t){ const G0 = ROOM_GROW[id]; if (!G0 || !G0.feet || !PLAN[id]) return null; let f = null;
   for (const k of Object.keys(G0.feet).map(Number).sort((a, b) => a - b)) if (t >= k) f = G0.feet[k];

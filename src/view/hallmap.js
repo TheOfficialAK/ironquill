@@ -1247,7 +1247,7 @@ export class HallMap {
      drawn faint (knocked aside in the fight) rather than walked through */
   raidDressing(run){ const d = run.d, W = d.W, away = !!(run.raid && run.raid.away), B = away ? [] : (this.L && this.L.bld) || [];      // (a rival's hall, iq-m5-276: its own furniture and banners, never ours)
     if (away) dressRival(run, this.g);      // its stone, its ground, its rooms cut away and its back walls hung (view/rivalhall.js)
-    if (away && !d._feast){ const G0 = (d.rooms || []).find(q => q.id === 'great'); d._feast = G0 ? feastHall({d, rooms: {great: Object.assign({}, G0, {state: 'built'})}, keep: new Set()}, {c: 3}) : []; }      /* (their great hall's tables as whole long boards with their benches and the high table, as ours, R8: never rows of one-cell tables) */
+    if (!d._feast){ const G0 = (d.rooms || []).find(q => q.id === 'great'); d._feast = G0 && G0.state !== 'ruin' ? feastHall({d, rooms: {great: Object.assign({}, G0, {state: 'built'})}, keep: new Set()}, {c: 3, g: away ? null : this.g}) : []; }      /* (their great hall's tables as whole long boards with their benches and the high table, as ours, R8: never rows of one-cell tables) */
     if (!d._r3) d._r3 = as3d(d.props, (x, y) => x < d.raid.zoneX && !B.some(b => b.state === 'built' && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h), true).concat(as3d(d.props.filter(p => p.type === 'statue' && !p.r3 && p.x < d.raid.zoneX), () => true), d._feast || []);
     const whole = away ? this.rivalWhole(run) : [];      // a rival's hall stands whole when zoomed out (BC7, iq-m5-306)
     const objs = (away ? (d.objs || []) : (this.objs || [])).concat(d._r3).filter(o => !(away && d.hide && d.hide[Math.floor(o.y)*W + Math.floor(o.x)])); if (!objs.length) return whole;

@@ -3957,6 +3957,7 @@ export function newRaid(o){
    the vault only once a raider is through it (TURN.through). An unscouted raid keeps the late alarm. Each defender's
    ambush strike from cover is kept. Deterministic: places from the gate's cells in a fixed order, no dice. */
 export const TURN = {engage: 4.5, close: 2.5, through: 7, back: .6};
+export const STAND = {reach: 6};      /* (RAID-HALL: how near a raider comes to a stand before it is fought from) */
 function turnOut(run){
   const R = run.raid, d = run.d, P = d.raid, G = P.gate, taken = new Set();
   const cell = (cx, cy) => { for (let rr = 0; rr <= 4; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue;
@@ -3968,10 +3969,24 @@ function turnOut(run){
     if (out.filter(h => !h.warden).length >= 5 && home.length){ const rg = home.find(h => isTank(h)) || home[home.length - 1];      // (none on post: the sturdiest keeps the door)
       rg.post = 'guard'; const at = P.posts.length ? P.posts[0].map(v => v + .5) : null; if (at){ rg.x = rg.px = at[0]; rg.y = rg.py = at[1]; rg.home = at; } rg.rear = true; } }
   let f = 0, w = 0, b = 0;
+  /* RAID-HALL (1 Dec, the user: "not everyone just camp spawning the gate"): the defence spread from the gate back to the
+     treasure door. The wardens and a first line of blades hold the gate; the rest stand in the square, inside the great hall
+     by its tables and pillars, and at the treasure room's door at its back; each holds their stand till raiders come near
+     it (STAND.reach), and the gate's line falls back into the hall once it is pushed */
+  const GR = d.rooms.find(q => q.id === 'great'), CT = d.rooms.find(q => q.id === 'court'), VD = P.vaultRoom, any = (cx, cy) => { const was = G.y; G.y = d.H; const at = cell(cx, cy); G.y = was; return at; };
+  const hallAt = k => GR ? any(GR.x + 3 + (k*5) % Math.max(4, GR.w - 6), GR.y + GR.h - 4 - Math.floor(k*5/Math.max(4, GR.w - 6))*3) : null;
+  const doorAt = k => VD && GR ? any(VD.x + Math.floor(VD.w/2) - 1 + (k % 3), GR.y + 1 + Math.floor(k/3)) : null;
+  const courtAt = k => CT ? any(CT.x + 1 + (k % Math.max(2, CT.w - 2)), CT.y + 1 + Math.floor(k/Math.max(2, CT.w - 2))*2) : null;
+  const STANDS = ['gate', 'court', 'hall', 'door', 'hall', 'gate', 'court', 'hall', 'door'], nd = {gate: 0, court: 0, hall: 0, door: 0};
+  let si = 0;
   for (const h of run.heroes){ if (h.post === 'guard'){ h.rear = true; continue; }
     const ranged = isRanged(h) && !isFront(h), heal = isHealer(h) && !isFront(h);
-    const at = heal ? cell(Math.floor(mid) - 1 + (b++ % 3), G.y - 4) : ranged ? cell(w % 2 ? G.x + G.w + 1 + Math.floor(w++/2) : G.x - 2 - Math.floor(w++/2), G.y - 1) : cell(G.x + (f % G.w), G.y - 1 - Math.floor(f++/G.w));
-    if (!at) continue; h.x = h.px = at[0]; h.y = h.py = at[1]; h.home = at; h.post = 'gate'; h.turn = true; h.facing = 1; h.resp = 0; }
+    const stand = h.warden ? 'gate' : heal ? (nd.hall <= nd.door ? 'hall' : 'door') : STANDS[si++ % STANDS.length];
+    const k = nd[stand]++;
+    const at = stand === 'gate' ? (ranged ? cell(w % 2 ? G.x + G.w + 1 + Math.floor(w++/2) : G.x - 2 - Math.floor(w++/2), G.y - 1) : cell(G.x + (f % G.w), G.y - 1 - Math.floor(f++/G.w)))
+      : (stand === 'court' ? courtAt(k) : stand === 'hall' ? hallAt(k) : doorAt(k)) || cell(Math.floor(mid) - 1 + (b++ % 3), G.y - 4);
+    if (!at) continue; h.x = h.px = at[0]; h.y = h.py = at[1]; h.home = at; h.post = stand === 'gate' ? 'gate' : 'stand'; h.stand = stand; h.turn = true; h.facing = 1; h.resp = 0;
+    if (stand === 'gate') h.back = hallAt(nd.hall++) || at; }
   R.alarm = 0; R.scouted = true;
   logLine(run, `The scouts were right: ${(R.rival && R.rival.name) || 'raiders'} on the road, and the guild is out at the gate to meet them.`, 'warn');
   const sp = run.heroes.filter(h => h.turn && !h.warden), rr = run.heroes.find(h => h.rear);
@@ -4098,13 +4113,19 @@ export function raidStep(run){
   // a scouted raid (14 Nov): the line at the gate holds; the blades take the raiders as they come through it, the ranged
   // shoot from the wall at what they can reach; once a raider is past the line it gives ground back towards the vault
   const G = R.scouted && d.raid.gate, gx = G ? G.x + G.w/2 : 0, gy = G ? G.y : 0;
-  const holdSees = h => raiders.filter(f => (dist(f, h) < TURN.close || Math.hypot(f.x - gx, f.y - gy) < TURN.engage || isRanged(h) && !isFront(h) && dist(f, h) < CLASSES[h.cls].range + .5) && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y)));
-  if (G && !R.pushed && raiders.some(f => zoneOf(run, f) === 1 || f.y < gy - TURN.through)){ R.pushed = true; const sp = heroes.filter(h => h.turn)[0]; if (sp) bubble(run, sp, run.br.pick(WARD_SAY.back), 2.2); }
+  const holdSees = h => raiders.filter(f => (dist(f, h) < TURN.close || (h.stand && h.stand !== 'gate' ? Math.hypot(f.x - h.home[0], f.y - h.home[1]) < STAND.reach : Math.hypot(f.x - gx, f.y - gy) < TURN.engage) || isRanged(h) && !isFront(h) && dist(f, h) < CLASSES[h.cls].range + .5) && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y)));
+  const holding = h => h.turn && (h.stand && h.stand !== 'gate' ? !h.loosed : !R.pushed);      /* (RAID-HALL: each holds their stand till raiders reach it; the gate's line till it is pushed) */
+  if (G) for (const h of heroes) if (h.turn && h.stand && h.stand !== 'gate' && !h.loosed && holdSees(h).some(f => dist(f, h) < STAND.reach)) h.loosed = true;
+  if (G && !R.pushed && raiders.some(f => zoneOf(run, f) === 1 || f.y < gy - TURN.through)){ R.pushed = true; const sp = heroes.filter(h => h.turn)[0]; if (sp) bubble(run, sp, run.br.pick(WARD_SAY.back), 2.2); for (const h of heroes) if (h.stand === 'gate' && !h.warden && h.back){ h.home = h.back; h.stand = 'hall'; h.loosed = false; } }      /* (the gate's line falls back into the great hall, RAID-HALL) */
   if (G && !R.holdSaid && raiders.some(f => Math.hypot(f.x - gx, f.y - gy) < TURN.engage + 2)){ R.holdSaid = true; const sp = heroes.filter(h => h.turn && !h.warden).slice(-1)[0]; if (sp) bubble(run, sp, run.br.pick(WARD_SAY.hold), 2.2); }
+  { const GR = d.rooms.find(q => q.id === 'great'), V = d.raid.vaultRoom, inG = f => GR && f.x >= GR.x && f.x < GR.x + GR.w && f.y >= GR.y && f.y < GR.y + GR.h, say = (k, pick) => { const sp = pick(); if (sp) bubble(run, sp, run.br.pick(WARD_SAY[k]), 2.2); };
+    if (!R.hallIn && raiders.some(inG)){ R.hallIn = true; logLine(run, 'The raiders are into the great hall.', 'warn'); say('hallin', () => heroes.find(h => h.stand === 'hall' && h.alive && !h.downed)); }      /* (RAID-HALL's beats) */
+    if (R.hallIn && !R.tableSaid && heroes.some(h => h.stand === 'hall' && h.loosed)){ R.tableSaid = true; say('hightable', () => heroes.find(h => h.stand === 'hall' && h.loosed && h.alive && !h.downed)); }
+    if (!R.lastSaid && V && raiders.some(f => Math.abs(f.x - (V.x + V.w/2)) < 4 && f.y < GR.y + 4 && inG(f))){ R.lastSaid = true; logLine(run, 'A last stand at the treasure room\'s door.', 'warn'); say('laststand', () => heroes.find(h => (h.stand === 'door' || h.rear) && h.alive && !h.downed)); } }
   if (R.rearSay && run.t > 1.5){ const rr = heroes.find(h => h.id === R.rearSay); R.rearSay = null; if (rr) bubble(run, rr, run.br.pick(WARD_SAY.rear), 2.2); }
   for (const h of heroes){
     if (h.warden && h.post === 'gate' && !h.called && raiders.some(f => dist(f, h) < 6)){ h.called = true; bubble(run, h, run.br.pick(WARD_SAY.gate), 2.2); }
-    const near = h.turn && !R.pushed ? holdSees(h) : respond(run, h) || h.post === 'guard' ? seenBy(h) : raiders.filter(f => dist(f, h) < 2);
+    const near = holding(h) ? holdSees(h) : respond(run, h) || h.post === 'guard' ? seenBy(h) : raiders.filter(f => dist(f, h) < 2);
     if (near.length) run.inFight = true;
     if (heroAct(run, h, near)) continue;
     if (!respond(run, h)) continue;
@@ -4113,7 +4134,7 @@ export function raidStep(run){
       if (tgt) travel(run, h, tgt.x, tgt.y, CLASSES[h.cls].speed, {near: CLASSES[h.cls].range*.8});
       else if (Math.hypot(h.home[0] - h.x, h.home[1] - h.y) > .4) travel(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed*.8, {near: .3});
       continue; }
-    if (h.turn && !R.pushed){ if (Math.hypot(h.home[0] - h.x, h.home[1] - h.y) > TURN.back) travel(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed, {near: .3}); else h.facing = 1; continue; }      // holding the gate: back to their place in the line (a scouted raid, 14 Nov)
+    if (holding(h)){ if (Math.hypot(h.home[0] - h.x, h.home[1] - h.y) > TURN.back) travel(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed, {near: .3}); else h.facing = 1; continue; }      // holding the gate: back to their place in the line (a scouted raid, 14 Nov)
     const tgt = raiders.slice().sort((a, b) => (zoneOf(run, a) !== zoneOf(run, h)) - (zoneOf(run, b) !== zoneOf(run, h)) || dist(a, h) - dist(b, h))[0];
     if (tgt) travel(run, h, tgt.x, tgt.y, CLASSES[h.cls].speed*1.1, {near: CLASSES[h.cls].range*.8});
   }

@@ -243,9 +243,10 @@ export async function piecesFaults(splitGoods){ const out = [], bad = what => ou
   const G = await imp('src/sim/guild.js'), RH = await imp('src/sim/rivalhall.js'), HG = await imp('src/sim/hallgrid.js'), FH = await imp('src/view/feasthall.js'), C = await imp('src/world/catalogue.js');
   const g = G.newGuild(); g.realm.rank = 'B';
   const cases = []; for (const country of Object.keys(RH.COUNTRY)) for (const ways of Object.keys(RH.WAYS)) for (const t of (RH.COUNTRY[country].tables ? [RH.COUNTRY[country].tables] : RH.WAYS[ways].tables)) cases.push([country, ways, t]);      /* (every rival hall: each country, each way and each way of sitting at table) */
-  for (const [country, ways, tables] of cases){ const look = RH.hallLook({id: 71, name: country, ways, country, home: country}, 5); look.country = country; Object.assign(look, {tables, sq: RH.COUNTRY[country].sq || null});
-    const rooms = {}; for (const id of ['barracks', 'tavern', 'infirmary', 'yard', 'archive', 'forge', 'armoury', 'chapel', 'vault', 'trophy', 'maproom']) rooms[id] = id === 'maproom' ? 2 : 3;
-    const L = HG.buildHall({rooms, realm: {rank: 'B', tre: {}, war: {fort: 0}}, clock: 0}, {raid: true, look}), d = L.d, G0 = (d.rooms || []).find(q => q.id === 'great'); if (!G0){ bad(`The ${country}'s hall has no great hall to read.`); continue; }
+  cases.push(['heart', 'raider', 'rows', 1], ['fen', 'trader', 'round', 1]);      /* (a small rival's hall too: its tiers at I, rank D) */
+  for (const [country, ways, tables, lowT] of cases){ const look = RH.hallLook({id: 71, name: country, ways, country, home: country}, 5); look.country = country; Object.assign(look, {tables, sq: RH.COUNTRY[country].sq || null});
+    const rooms = {}; for (const id of ['barracks', 'tavern', 'infirmary', 'yard', 'archive', 'forge', 'armoury', 'chapel', 'vault', 'trophy', 'maproom']) rooms[id] = lowT || (id === 'maproom' ? 2 : 3);
+    const L = HG.buildHall({rooms, realm: {rank: lowT ? 'D' : 'B', tre: {}, war: {fort: 0}}, clock: 0}, {raid: true, look}), d = L.d, G0 = (d.rooms || []).find(q => q.id === 'great'); if (!G0){ bad(`The ${country}'s hall has no great hall to read.`); continue; }
     if (splitGoods) for (const p of (d.objs || [])) if (/^(balelot|cratepallet|orebin|tallyboard|weighbeam)$/.test(p.type)) p.type = 'icrate';
     const r3 = splitGoods ? [] : FH.feastHall({d, rooms: {great: Object.assign({}, G0, {state: 'built'})}, keep: new Set()}, {c: 3});      /* (the canary's: no long boards either) */
     const share = wholeShare(d.props.concat((d.objs || []).map(o => ({type: o.type, x: o.x, y: o.y}))), r3, G0, t => C.footOf(t, 0) || [1, 1]);
