@@ -61,7 +61,7 @@ export function ascHour(g){
     if (was < 1){ h.rare = h.rare || {}; if (!h.rare.ascended) h.rare.ascended = day; }
     const got = h.asc.marks.filter(m => m.r > was).map(m => MARKS[m.k][0]);
     feed(g, (was < 1 ? `${n} is Ascended: Ascension ${rankWord(r)}. The Ascended skills of their calling are theirs` : `${n} reaches Ascension ${rankWord(r)}`) + (got.length ? `; ${was < 1 ? 'they take' : 'and takes'} ${got.join(', ')}` : '') + (r >= ASC.crown && was < ASC.crown ? '. The path\'s crown is theirs' : '') + '.');
-    hookNow(g, was < 1 ? 'self:ascend' : 'self:ascrank', {who: [n]}); } }
+    hookNow(g, was < 1 ? 'self:ascend' : r >= ASC.crown && was < ASC.crown ? 'self:asccrown' : 'self:ascrank', {who: [n]}); } }
 
 /* the policing: marks within their cap, never on a hero short of their rank, ranks never past the XP */
 export function ascFaults(g){ const out = [];

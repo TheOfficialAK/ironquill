@@ -174,7 +174,7 @@ GR1 | Stature and the reserved warnings | docs/designs/grandeur-design.html | bu
 GR2 | Heroes from level 16 and the paths | docs/designs/grandeur-design.html | built | view/stature.js | live
 GR3 | Lieutenants and masters by grade | docs/designs/grandeur-design.html | built | view/stature.js | live
 GR4 | The grandest: mythic masters, beasts, giants, the shake | docs/designs/grandeur-design.html | built | view/stature.js; view/foefx.js dangerRim | live
-GR5 | Rare and Ascended skills' stature; Ascension's path skills when built | docs/designs/grandeur-design.html | partly | rare skills done; Ascension's path skills wait on Ascension | Ascension (roadmap step 5)
+GR5 | Rare and Ascended skills' stature; Ascension's path skills when built | docs/designs/grandeur-design.html | built | rare skills done; the 18 path crowns at Ascension V (src/sim/pathforms.js CROWNS; casts view/spellbook.js cr_*, view/spells.js crownrise; icons with a gold crown) | R9
 
 ## Ascension from 100 (ascension-design.html, signed off 13 Nov)
 
@@ -182,7 +182,7 @@ AS1 | Ascension's core: ranks from banked XP, marks, titles, the hero page, squa
 AS2 | Each hero's own quest through the epic engine | docs/designs/ascension-design.html | built | src/sim/ownquest.js (drawQuest, ownSpec, registerOwn, squadOwnDay), epic.js kind 'own', view/epicview.js A HERO'S OWN; tools/epicplay.mjs own:<name> | R9
 AS3 | The founders' four quests by hand | docs/designs/ascension-design.html | built | src/sim/ownquest.js FOUNDER_OWN (each founder's thread, home, ending, words and master by hand; private) | R9
 AS4 | The far north's part: Steinholt's stones, the Hall of Arms, the rites (Treasury L3 moved here) | docs/designs/ascension-design.html | missing | sim/pathforms.js changePathForm is the Hall of Arms hook only | Ascension (roadmap step 5)
-AS5 | Looks and crowns: three looks by calling and path, 18 path crowns | docs/designs/ascension-design.html | missing | sim/pathforms.js ASCENSION_CROWN words only | Ascension (roadmap step 5)
+AS5 | Looks and crowns: three looks by calling and path, 18 path crowns | docs/designs/ascension-design.html | built | the rim of light at I (view/rig.js ascRim), the path's mantle at VII and the calling's crown of light at X (tools/art/asc_r9.py, page 2 from row 5000; view/gearart.js ascTier); 18 crowns at V (sim/pathforms.js CROWNS); docs/shots/r9/ | R9
 AS6 | Northern finishes at Frostwold and Starfall | docs/designs/ascension-design.html | missing | not in sim/forge.js | Ascension (roadmap step 5)
 AS7 | Mythic endings: quest stages in Grades IX and X | docs/designs/ascension-design.html | missing | not in src | Ascension (roadmap step 5)
 AS8 | The echo at Ascension X and Dynasty's hooks | docs/designs/ascension-design.html | missing | not in src | after the end (roadmap step 8)

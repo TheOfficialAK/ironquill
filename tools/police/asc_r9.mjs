@@ -59,3 +59,12 @@ export async function canary(){ const M = await mods(), out = [];
   const fame = g => { M.A.ascHour(g); g.realm.renown += 50; };      // a rank that gives renown
   if (!judge(M, fame).length) out.push(F('error', 'canary', 'Ascension: a rank that gives renown was not caught.', 'tools/police/asc_r9.mjs'));
   return out; }
+/* the path's crowns at Ascension V: each cast in a fight (twelve contracts at Grade VIII, both paths of every calling) */
+export async function sim(){ const RN = await imp('src/sim/run.js'), RE = await imp('src/sim/realm.js'), SU = await imp('src/sim/subclasses.js'), PF = await imp('src/sim/pathforms.js');
+  const lines = [['knight', 'paladin', 'ranger', 'cleric'], ['berserker', 'rogue', 'mage', 'bard'], ['warlock', 'cleric', 'knight', 'ranger']], cast = {};
+  for (let pass = 0; pass < 2; pass++) for (const [li, L] of lines.entries()) for (const sd of [0, 1]){
+    const party = L.map((c, i) => ({name: 'H' + i + c, cls: c, sub: SU.SUBS_OF[c][pass], lv: 96, ascR: 5})), site = RE.SITES.filter(z => z.grade === 8 && !z.dyn)[(li + sd) % 3];
+    const run = RN.newRun({seed: 7000 + li*7 + pass*31 + sd*101, site: site.id, level: 96, grade: 8, floors: 2, party});
+    let n = 0; while (run.state === 'run' && n < 150000){ RN.step(run); n++; for (const e of run.events) if (e.type === 'skill' && e.sid && e.sid.startsWith('cr_')) cast[e.sid] = (cast[e.sid] || 0) + 1; run.events.length = 0; } }
+  const never = Object.values(PF.CROWN_OF).filter(id => !cast[id]);
+  return never.length ? never.map(id => F('error', A0, `the crown ${id} was never cast in twelve contracts at Grade VIII.`, 'src/sim/pathforms.js CROWNS')) : [F('note', A0, `all ${Object.keys(cast).length} path crowns cast at Ascension V.`, 'src/sim/pathforms.js')]; }

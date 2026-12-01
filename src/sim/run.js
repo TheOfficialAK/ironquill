@@ -243,7 +243,7 @@ export const floorMax = (idx, grand) => Math.min(15, 10 + 1.5*idx) * 60 * (1 + (
    joinRun: a member of the Company back from a Party Finder run, iq-m5-211) */
 function buildHero(run, opts, p, gr){
     const c = CLASSES[p.cls];
-    const h = {id: run.nextId++, team: 0, name: p.name, cls: p.cls, sub: p.sub || null, lv: p.lv || run.level, xp: p.xp || 0, perks: (p.perks || []).slice(), marks: (p.marks || []).slice(), sprite: c.sprite, x: 0, y: 0, px: 0, py: 0,
+    const h = {id: run.nextId++, team: 0, name: p.name, cls: p.cls, sub: p.sub || null, lv: p.lv || run.level, xp: p.xp || 0, perks: (p.perks || []).slice(), marks: (p.marks || []).slice(), ascR: p.ascR || 0, sprite: c.sprite, x: 0, y: 0, px: 0, py: 0,
       hp: c.hp, maxHp: c.hp, mult: 1, cd: 0, cd2: 0, cd3: 0, alive: true, downed: false, dead: false, facing: 1, path: null, pathT: 0,
       anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, target: null, kills: 0, act: null,
       gear: kitFor(opts, p, gr, Math.min(p.lv || run.level, run.level)), acumen: opts.acumen != null ? opts.acumen : Math.min(.97, (p.acumen || ACUMEN[p.name] || .65) + Math.min(.15, (opts.growth || {})[p.name] || 0)), baseAcumen: p.acumen || ACUMEN[p.name] || .65,
@@ -3840,7 +3840,7 @@ export function newRaid(o){
   let post = 0;
   (o.defenders || []).forEach((p, i) => {
     const c = CLASSES[p.cls], gr = rng(hashSeed(seed, 'kit', p.name));
-    const h = {id: run.nextId++, team: 0, name: p.name, cls: p.cls, sub: p.sub || null, lv: p.lv || run.level, xp: p.xp || 0, perks: (p.perks || []).slice(), marks: (p.marks || []).slice(), sprite: c.sprite, x: 0, y: 0, px: 0, py: 0,
+    const h = {id: run.nextId++, team: 0, name: p.name, cls: p.cls, sub: p.sub || null, lv: p.lv || run.level, xp: p.xp || 0, perks: (p.perks || []).slice(), marks: (p.marks || []).slice(), ascR: p.ascR || 0, sprite: c.sprite, x: 0, y: 0, px: 0, py: 0,
       hp: c.hp, maxHp: c.hp, mult: 1, cd: 0, cd2: 0, cd3: 0, alive: true, downed: false, dead: false, facing: 1, path: null, pathT: 0,
       anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, target: null, kills: 0, act: null, traits: p.traits || [],
       gear: kitFor({guild: {heroes: {[p.name]: {gear: p.gear}}}}, p, gr, p.lv || run.level), acumen: p.acumen || .6, baseAcumen: p.acumen || .6,
@@ -4203,7 +4203,7 @@ export function newScene(o){
   const st = d.spots.start;
   (o.party || []).forEach((p, i) => {
     const c = CLASSES[p.cls], gr = rng(hashSeed(seed, 'kit', p.name));
-    const h = {id: run.nextId++, team: 0, name: p.name, cls: p.cls, sub: p.sub || null, lv: p.lv || run.level, xp: p.xp || 0, perks: (p.perks || []).slice(), marks: (p.marks || []).slice(), sprite: c.sprite, x: 0, y: 0, px: 0, py: 0,
+    const h = {id: run.nextId++, team: 0, name: p.name, cls: p.cls, sub: p.sub || null, lv: p.lv || run.level, xp: p.xp || 0, perks: (p.perks || []).slice(), marks: (p.marks || []).slice(), ascR: p.ascR || 0, sprite: c.sprite, x: 0, y: 0, px: 0, py: 0,
       hp: c.hp, maxHp: c.hp, mult: 1, cd: 0, cd2: 0, cd3: 0, alive: true, downed: false, dead: false, facing: 1, path: null, pathT: 0,
       anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, target: null, kills: 0, act: null, traits: p.traits || [],
       gear: kitFor({guild: {heroes: {[p.name]: {gear: p.gear}}}}, p, gr, p.lv || run.level), acumen: p.acumen || .65, baseAcumen: p.acumen || .65,

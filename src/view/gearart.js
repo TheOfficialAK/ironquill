@@ -65,8 +65,12 @@ function held(p, cls0, it){
 const setL = (it, n) => it && it.set && !/^h[ab]_/.test(n) && META[`st_${it.set.id}_${n}`] ? `st_${it.set.id}_${n}` : n; /* (never a chest's body or band: a set chest shows the calling's armour by type, the user, 29 Nov) */
 /* a set piece's own layer (drawn from its calling's layer, tools/art/sets217.py) where there is one, else the typed layer */
 const setOr = (it, untyped, typed) => { if (it && it.set){ const n = untyped(), s = setL(it, n); if (s !== n) return s; } return typed(); };
+/* Ascension's looks by its rank (R9): 1 a rim of light from Ascension I (the rig draws it), 2 the path's mantle from VII,
+   3 the calling's crown of light from X; a run's hero carries its rank as ascR, the guild's as h.asc */
+export const ascTier = h => { const r = h.ascR != null ? h.ascR : (h.asc && h.asc.rank) || 0; return r >= 10 ? 3 : r >= 7 ? 2 : r >= 1 ? 1 : 0; };
+const ASC_COL = {knight: '#e8b04a', ranger: '#7fd06a', mage: '#6aa8f0', cleric: '#f0f0ff', paladin: '#f6cc58', berserker: '#e8603a', rogue: '#c0c0d0', warlock: '#8ad060', bard: '#e896c8'};
 export function gearLayers(h){
-  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) + (g[k].fit ? '^' + g[k].fit.k : '') + (typeOf(g[k]) || '') + '~' + (g[k].temper || 0) + (g[k].sockets || []).map(q => q ? q.k : '').join('') : '-').join('|') + '|' + (wholeSetOf(h) || '') + (NAMELOOK.worn.has(h.name) ? 's' : '') + (NAMELOOK.device && NAMELOOK.company.has(h.name) ? 'd' : '') + h.cls + (h.sub || '') + (formOf(h) ? '^f' : '') + (h.houseCloak || '') + (h.name || '');
+  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) + (g[k].fit ? '^' + g[k].fit.k : '') + (typeOf(g[k]) || '') + '~' + (g[k].temper || 0) + (g[k].sockets || []).map(q => q ? q.k : '').join('') : '-').join('|') + '|' + (wholeSetOf(h) || '') + '|a' + ascTier(h) + (NAMELOOK.worn.has(h.name) ? 's' : '') + (NAMELOOK.device && NAMELOOK.company.has(h.name) ? 'd' : '') + h.cls + (h.sub || '') + (formOf(h) ? '^f' : '') + (h.houseCloak || '') + (h.name || '');
   if (h._lk === key) return h._layers;
   const look = lookOf(h.name || h.cls, h.cls), helm = headOf(h.cls, g.helm);
   const sh = g.helm && g.helm.set ? setL(g.helm, 'hh_' + h.cls + '_' + plain(g.helm)) : null;      /* (a set's own helm says how much hair shows, iq-m5-353) */
@@ -81,19 +85,21 @@ export function gearLayers(h){
   const helmL = g.helm ? setOr(g.helm, () => { const hh = 'hh_' + h.cls + '_' + plain(g.helm); return bandOf(g.helm) === 3 && META[hh + '_3'] ? hh + '_3' : hh; }, () => helm) : null;
   const whole = wholeSetOf(h); if (whole && META['sw_' + whole]) L.push('sw_' + whole);
   const fk = formOf(h) ? 'pf_' + FORMS[formOf(h)][0].toLowerCase() : null; if (fk && META[fk]) L.push(fk);      // the path's higher form over the armour: a mantle, a mask, a sash (tools/art/forms319.py, iq-m5-319)      // the whole set's mark over the armour: a tabard, a shawl, a ruff, a cloak (tools/art/sets305.py, iq-m5-305)
-  if (look.brute) for (const n of ['hpelt_brute_harness', 'hpelt_brute']) if (META[n]) L.push(n);      // the chunky berserker's jerkin and belt, and his wolf-pelt mantle (R6 U6, tools/art/r6brute.py)
+  if (look.brute) for (const n of ['hpelt_brute_harness', 'hpelt_brute']) if (META[n]) L.push(n);
+  const at = ascTier(h); if (at >= 2 && h.sub && META['asc_mantle_' + h.sub]) L.push('asc_mantle_' + h.sub);      // Ascension VII: the path's mantle (R9, tools/art/asc_r9.py)      // the chunky berserker's jerkin and belt, and his wolf-pelt mantle (R6 U6, tools/art/r6brute.py)
   if (P.beard) L.push(P.beard); if (P.hair) L.push(P.hair); if (helmL) L.push(helmL);
   if (whole && helmL && META['sw_' + whole + '_top']) L.push('sw_' + whole + '_top');      /* (the Oathbound's winged crest) */
   if (h.sub && META['hp_' + h.sub] && !(fk && META[fk + '_top'])) L.push('hp_' + h.sub);      /* (a form's crest takes the path's place on the head) */
   if (fk && META[fk + '_top']) L.push(fk + '_top');
-  if (look.brute && META.hpelt_brute_horns) L.push('hpelt_brute_horns');      // his horns, whatever helm he wears (R6 U6)
+  if (look.brute && META.hpelt_brute_horns) L.push('hpelt_brute_horns');
+  if (at >= 3 && META['asc_crown_' + h.cls]) L.push('asc_crown_' + h.cls);      // Ascension X: the calling's crown of light      // his horns, whatever helm he wears (R6 U6)
   if (g.offhand){ const o = held('ho', h.cls, g.offhand); if (o) L.push(o); }
   let w = g.weapon ? held('hw', h.cls, g.weapon) : null;
   if (!w){ const [k, v] = DEF[h.cls] || []; w = `hw_${h.cls}_${k}_${v}_unc_1`; }
   L.push(w);
   { const who = h.name || null; for (let i = 0; i < L.length; i++){ const n = L[i], it = n === w ? g.weapon : /^ho_/.test(n) ? g.offhand : n === body ? g.chest : /^hgl_|st_\w+_hgl_/.test(n) ? g.gloves : /^hbt_|st_\w+_hbt_/.test(n) ? g.boots : n === helmL ? g.helm : null; if (it) L[i] = looked(n, it, who); } }      // each piece's look from its name (view/namelook.js, iq-m5-304)
   if (look.brute) for (let i = 0; i < L.length; i++) if (/^hw_berserker_/.test(L[i]) && META[L[i] + '_bru']) L[i] += '_bru';      // the chunky berserker's oversized weapon (R6 U6, tools/art/r6weapons.py)
-  h._lk = key; h._layers = L.filter(n => META[n]); h._layers.build = look.build; h._layers.brute = !!look.brute; h._layers.fit = fitKinds(g); h._layers.fitCol = Object.fromEntries(h._layers.fit.map(k => [k, (FIT_BY_K[k] || {}).col])); return h._layers;      // (a hero's fittings drawn by the rig, iq-m5-189)
+  h._lk = key; h._layers = L.filter(n => META[n]); h._layers.build = look.build; h._layers.brute = !!look.brute; h._layers.asc = at; h._layers.ascCol = ASC_COL[h.cls] || '#f6cc58'; h._layers.fit = fitKinds(g); h._layers.fitCol = Object.fromEntries(h._layers.fit.map(k => [k, (FIT_BY_K[k] || {}).col])); return h._layers;      // (a hero's fittings drawn by the rig, iq-m5-189)
 }
 /* armour by type (iq-m5-242, sim/armourtype.js, tools/art/armour242.py): each layer by how the piece is made, in the
    calling's cut, a named legendary its own design; the older layers by calling and rarity when there is none */

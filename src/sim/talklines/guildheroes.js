@@ -496,6 +496,31 @@ export const KINDS = {
   heroes: ["They came back from the north Ascended. You can see it on them.", "Ascended, they say. The first time I've seen one up close."],
   house: ["One of them's Ascended now. The whole hall's gone quiet with it."]
  },
+ "self:asccrown": {
+  say: {
+   gruff: ["Something new in my hands. Heavy, like a crown.", "Fifth rank. Felt it settle on me like armour.", "There's a new trick in me. A big one."],
+   dry: ["I seem to have been crowned. Nobody asked about the hat size.", "A new skill, at my age. Who knew.", "The fifth rank comes with a present, apparently."],
+   grand: ["triumphant|The crown of my path is mine at last.", "awed|I feel the whole of my craft gathered into one blow.", "This is what the old masters only dreamed of."],
+   warm: ["I've something new to keep you all safe with.", "It came like a gift. I'll use it well, for you.", "Fifth rank. I wish my teacher could see."],
+   eager: ["Wait till you see what I can do now!", "triumphant|A new skill! The biggest yet!", "I've been itching to try it all morning."],
+   nervous: ["It's very big, this new thing. I hope I can aim it.", "I'll practise it first. Somewhere far away.", "Is it meant to glow like that?"],
+   blunt: ["New skill. Strong one.", "Fifth rank. Watch this.", "Crowned. Moving on."],
+   poetic: ["The path has set its crown on me, light as frost.", "awed|My craft has flowered into something I have no name for.", "A last bloom on an old tree."],
+   devout: ["awed|Grace upon grace. I am given more than I deserve.", "I will carry this crown humbly.", "The light has crowned the work, not the worker."],
+   sly: ["A crown, and not even stolen.", "New trick. The foes won't like it.", "They'll write songs about this one. I'll make sure."],
+   cheerful: ["merry|I've got a crown! Of sorts! Made of light!", "New skill, new me. Same jokes.", "Look out, everyone. Look out, foes."],
+   stoic: ["The crown is mine.", "A new skill. I will use it.", "Fifth rank."],
+   fierce: ["triumphant|Crowned in fire. Let them see it.", "The biggest thing I've ever done. Bring me something to do it to.", "My blood's a crown now."]
+  },
+  ex: {
+   gruff: [["Got a new trick.", "Show us in the next fight."]], dry: [["I've been crowned.", "Mind the doorways."]], grand: [["The crown of my path.", "Long may it shine."]],
+   warm: [["I've something new for us.", "Then we're the luckiest company alive."]], eager: [["Want to see?", "In a fight. Not in here."]], nervous: [["It glows.", "So do you, a bit."]],
+   blunt: [["New skill.", "Good."]], poetic: [["The path has crowned me.", "It chose well."]], devout: [["A crown of grace.", "Wear it well."]],
+   sly: [["Crowned, and honestly.", "First time for everything."]], cheerful: [["I've a crown!", "Of course you do."]], stoic: [["The crown.", "Earned."]], fierce: [["Crowned in fire.", "Point it at them, not us."]]
+  },
+  heroes: ["One of the Ascended is said to wield their path's crown now. Nobody's seen anything like it."],
+  house: ["The Steward says one of them carries a crown of light now. Not the kind you can polish."]
+ },
  "self:ascrank": {
   say: {
    gruff: ["Another rung. Still climbing.", "Getting stronger, slow and steady.", "There's always another step."],
