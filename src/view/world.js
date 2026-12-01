@@ -28,7 +28,7 @@ import { cachedNight, cachedEmber, shadeOf } from './buildart.js';
 import { SHADE, SUN, contactBlob, blurA, fillPoly, hull, shadeCanvas } from '../gfx/shade.js';
 import { wallArt, standArt, drawArt, standSlots, trophyFrame } from './trophy3d.js';      // trophies modelled in the room's own angle (iq-m5-337b)
 import { drawPyreBrazier, drawMount, drawStanding, drawGreatMount, drawShelf, drawPlaque, drawMountMd, drawPlaqueTrophy, drawRail, drawCase, drawTierStand, drawGateArch, drawJaw, CASE_SLOTS, STAND_SLOTS, drawShardCase, SHARD_SLOTS } from './trophyart.js';
-import { foeIngest, drawFoeFx, drawDanger, dangerRim, foeShield, foeOnHero } from './foefx.js';
+import { foeIngest, drawFoeFx, drawDanger, dangerRim, foeShield, foeOnHero, phoenixState, FOE_FX } from './foefx.js';
 import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';
 import { emLayers, drawJasmine, drawJovane } from './emeritusart.js';      // Alastair, Master Emeritus, and his family (iq-m5-321)
 import { founderIngest, drawFounderFx } from './founderfx.js';
@@ -96,6 +96,9 @@ const wickTips = (sn, x, y, flip) => { const m = META[sn], L = WICKS[sn]; if (!m
 /* a candle's flame standing on its wick (sx, sy: the wick's top) */
 /* how high the phoenix is in its Ember Dive, in tiles drawn up the screen (iq-m5-353): climbing while it marks the ground
    (its cast), falling on its mark (the dash); view only, from the sim's own cast and dash */
+const GLOW_POOL = {cap: 4, leg: {r: 48, a: .4, p: .1}, anc: {r: 56, a: .48, p: .12}, old: {r: 36, a: .3, p: .06}};      // the weapons' light pools (U2, iq-m5-355)
+const PHX_LIGHT = {emberfall: {at: .33, r: 150, a: 1}, ashring: {at: 0, r: 120, a: .8}, featherfall: {at: .3, r: 70, a: .55}, pyrefall: {at: 0, r: 110, a: .7}, phxrise: {at: 0, r: 190, a: 1}, heathaze: {at: 0, r: 90, a: .45}};
+const PHX_LIFE = new Set(['heathaze', 'pyrefall', 'phxrise', 'emberflare']);      // the phoenix's own moves keep their own length (iq-m5-355)
 function phxLift(e){ const C = e.cast; if (e.dashTo && C && C.dur > 0) return 2.6*Math.min(1, 1 - C.t/C.dur); if (e.dash && e.dash.t > 0) return 2.6*Math.max(0, Math.min(1, e.dash.t/.8)); return 0; }
 function candleFlame(g, sx, sy, ww, now, seed){ const fl = Math.sin(now*11 + seed) > 0 ? 1 : 0;
   g.fillStyle = '#ff9f45'; g.fillRect(sx, sy - 1, ww, 1); g.fillStyle = '#ffd36a'; g.fillRect(sx, sy - 2 - fl, ww, 1 + fl); g.fillStyle = '#fff6c8'; g.fillRect(sx + (ww > 1 && fl ? 1 : 0), sy - 3 - fl, 1, 1); }
@@ -501,7 +504,7 @@ export class WorldView {
       else if (e.type === 'feast'){ this.fx.push({k: 'feast', id: e.id, t: 0, life: .9}); }
       else if (e.type === 'cleanse' || e.type === 'ward') this.fx.push({k: e.type, id: e.id, t: 0, life: .8});
       else if (e.type === 'zone_hit') this.fx.push({k: 'zonehit', x: e.x, y: e.y, t: 0, life: .35});
-      else if (e.type === 'ltsig') this.fx.push({k: 'ltsig', key: e.key, fx: e.fx, id: e.id, el: e.el, x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0, life: e.key === 'mend' ? 1.1 : .7, seed: Math.random()*6});      // a lieutenant's own move (iq-m5-056)
+      else if (e.type === 'ltsig') this.fx.push({k: 'ltsig', key: e.key, fx: e.fx, id: e.id, el: e.el, x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0, life: e.key === 'mend' ? 1.1 : PHX_LIFE.has([].concat(e.fx || [])[0]) ? FOE_FX[[].concat(e.fx)[0]].life : .7, seed: Math.random()*6});      // a lieutenant's own move (iq-m5-056)
       else if (e.type === 'puff'){ const parts = []; for (let i = 0; i < 3; i++) parts.push([(Math.random() - .3)*.8, Math.random()*.4, Math.random()]); this.fx.push({k: 'puff', x: e.x, y: e.y, z: e.z || 20, dx: e.dx || 0, t: 0, life: 1.6, parts}); }      // a pipe's smoke (iq-m5-168, view/hallmap.js)
       else if (e.type === 'blink' || e.type === 'summon'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: 'rise', x: e.x, y: e.y, t: 0, life: .8, parts}); }
       else if (e.type === 'roll' && (e.kind === 'save' || e.ok || e.word)){
@@ -1057,7 +1060,7 @@ export class WorldView {
       else if (t.k === 'board') add(t.x + t.y - .45 + G, () => { const A = wa('roundel', t.look, {taken: t.taken}); if (A) drawArt(g, A, x, y - t.lift); else drawMountMd(g, t.look, x, y - t.lift, t.taken); takenTag(x, y - t.lift - 10); });
       else if (t.k === 'plaque'){ if (t.rail) add(t.x + t.y + .4, () => { drawRail(g, x, y - t.lift + 7, t.side); drawPlaqueTrophy(g, t.look, x, y - t.lift, t.taken); });      // a front wall's rail: in front of the room, on the low wall's top
         else add(t.x + t.y - .45 + G, () => { const A = wa('plaque', t.look, {taken: t.taken}); if (A) drawArt(g, A, x, y - t.lift); else drawPlaqueTrophy(g, t.look, x, y - t.lift, t.taken); takenTag(x, y - t.lift - 9); }); }
-      else if (t.k === 'great') add(t.x + t.y + .3 + G, () => { const A = wa('great', t.look, {tier: t.tier}); if (A) drawArt(g, A, x, y - t.lift); else drawGreatMount(g, t.look, x, y - t.lift, t.tier); if (t.look === 'beast:flame' || t.look === 'beast:phoenix') drawPyreBrazier(g, x, y - t.lift + 30, performance.now()/1000, t.look === 'beast:flame'); });      // a great beast's head, the trophy hall's grand piece (iq-m5-277)
+      else if (t.k === 'great') add(t.x + t.y + .3 + G, () => { const A = wa('great', t.look, {tier: t.tier}); if (A) drawArt(g, A, x, y - t.lift); else drawGreatMount(g, t.look, x, y - t.lift, t.tier); if (t.look === 'beast:flame' || t.look === 'beast:phoenix'){ drawPyreBrazier(g, x, y - t.lift + 30, performance.now()/1000, t.look === 'beast:flame'); this.ember(x + Math.sin(now*1.3)*6, y - t.lift - 18, t.look === 'beast:flame' ? .9 : .5); } });      /* (its crest still smoulders: embers drift up off the mounted head, iq-m5-355) */      // a great beast's head, the trophy hall's grand piece (iq-m5-277)
       else if (t.k === 'case' || t.k === 'shards' || t.k === 'stand'){ const up = t.k === 'stand' ? (t.lift || 0) : 0;
         add(t.x + t.y + (t.k === 'stand' && t.lift ? 2.05 : 0), () => { const A = standArt(t.k, t.looks, t.face | 0, {n: t.looks.length}); if (A) drawArt(g, A, x, y - up);      /* (on the gallery: after its boards, iq-m5-336b) */
           else if (t.k === 'case') drawCase(g, t.looks, x, y); else if (t.k === 'shards') drawShardCase(g, t.looks.length, x, y); else drawTierStand(g, t.looks, x, y - up); }); }
@@ -1247,6 +1250,10 @@ export class WorldView {
     for (const [ftx, fty, fx, fy, ph] of furnL){ if (fx < -160 || fx > W + 160 || fy < -160 || fy > H + 160) continue; const f = fire(ph*3.1, 1.2); if (soft) light(ftx, fty, fx, fy, 120*f, 120, '255,140,60', Math.min(1, .95*f), 'fu' + ftx + ',' + fty, .3); else plainLight(fx, fy, 70*f, '255,140,60', .8*f); }      // a furnace mouth's light on the street (iq-m5-085)
     for (const e of run.foes){ if (!e.alive || (e.wb !== 'phoenix' && e.wb !== 'flame') || !foeOn(e)) continue; const ex = lerp(e, 'x'), ey = lerp(e, 'y'), lf = phxLift(e), [x, y] = S(ex - lf, ey - lf), big = e.wb === 'flame' ? 1.35 : 1, f = fire(ex*2.3 + ey, .9)*(e.pyre ? 1.25 : 1);
       if (x < -200 || x > W + 200 || y < -200 || y > H + 200) continue; if (soft) light(ex, ey, x, y - 22*big, 140*f*big, 140*big, '255,160,70', Math.min(1, .8*f), null, .3, e.id); else plainLight(x, y - 22*big, 90*f*big, '255,160,70', .75*f); }      // the phoenix's own fire lights the field round it (iq-m5-353)
+    for (const f of this.fx){ const m = f.k === 'foefx' ? f.move : f.k === 'ltsig' ? [].concat(f.fx || [])[0] : null, L = PHX_LIGHT[m]; if (!L || f.x == null) continue; const k = (f.t/f.life - L.at)/(1 - L.at); if (k < 0 || k > 1) continue;      // the phoenix's moves light the field: the dive's landing, the ring, the feathers, the pyre, the rising (iq-m5-355)
+      const [x, y] = S(f.x, f.y), a = L.a*(1 - k)*(1 - k), r = L.r*(.6 + .4*Math.sin(Math.PI*Math.min(1, k*2))); if (soft) light(f.x, f.y, x, y - 16, r, L.r, '255,150,60', a, null, .3); else plainLight(x, y - 16, r*.7, '255,150,60', a); }
+    for (const t of run.trophies || []) if (t.k === 'great' && (t.look === 'beast:flame' || t.look === 'beast:phoenix')){ const [x, y] = S(t.x, t.y), big = t.look === 'beast:flame' ? 1.4 : 1, f = fire(t.x*3.7 + t.y, 1), by = y - t.lift + 16;      // the phoenix's brazier lights the trophy room (P10 A, iq-m5-355)
+      if (soft) light(t.x, t.y, x, by, 110*f*big, 110*big, '255,150,70', Math.min(1, .8*f), null, .3); else plainLight(x, by, 70*f*big, '255,150,70', .7*f); }
     for (const l of run.stageLights || []){ const [x, y] = S(l.x, l.y), f = l.flick ? fire(l.x*3.1 + l.y*1.7, l.flick) : 1; if (soft) light(l.x, l.y, x, y - (l.z || 0), l.r*f, l.r, l.c, Math.min(1, l.a*f), null, .15); else plainLight(x, y - (l.z || 0), l.r*f, l.c, Math.min(1, l.a*f)); }
     for (const s of run.shots) if (s.kind === 'fireball'){ const x0 = s.px == null ? s.x : s.px + (s.x - s.px)*alpha, y0 = s.py == null ? s.y : s.py + (s.y - s.py)*alpha, [x, y] = soft ? S(x0, y0) : S(s.x, s.y); if (soft) light(x0, y0, x, y - 14, 70, 70, '255,140,50', .85, null, .15); else plainLight(x, y - 14, 40, '255,140,50', .8); }
     for (const f of this.fx.filter(q => q.k === 'burst').slice(-4)){ const [x, y] = S(f.x, f.y), r = 60 * (1 - f.t/f.life) + 10; if (soft) light(f.x, f.y, x, y - 14, r*1.3, r*1.3, '255,140,50', 1, null, .3); else plainLight(x, y - 14, r, '255,140,50', 1); }
@@ -1255,7 +1262,14 @@ export class WorldView {
       const k = f.t/f.life, a = .9*Math.min(1, k*14)*(1 - k)*(1 - k), ex = lerp(e, 'x'), ey = lerp(e, 'y'), H = this.heldPrev.get(e.id), tip = H && H.hold.tip; if (a > .03 && tip){ light(ex, ey, tip[0], tip[1], 84, 84, SKILL_ANIM[f.sid][1], a, null, .12, e.id); this.heldLights.push({id: e.id, kind: 'cast', light: tip, src: tip}); } }      // from the head of the staff, mace or blade raised (iq-m5-082)
     if (soft && open && dim < 140) for (const e of run.heroes) if (e.lighter != null && !e.hidden){ const ex = lerp(e, 'x'), ey = lerp(e, 'y'), [x0, y0] = S(ex, ey), fl = (e.facing || 1) < 0, x = x0 + (fl ? -7.5 : 7.5), y = y0 - 29; if (x > -60 && x < W + 60 && y > -60 && y < H + 60){ light(ex, ey, x, y, 46, 46, '255,190,110', .7*fire(ex + ey, .4), null, .1, e.id); this.heldLights.push({id: e.id, kind: 'pole', light: [x, y], src: [x, y]}); } }      // the lantern on the lamplighter's pole (tools/art/heroes82.py tf_lamplighter, its arm held still)
     // a legendary or ancestral weapon's glow lights the ground round its bearer a little (the dark and the night only)
-    if (soft && (!open || dim < 140)) for (const e of run.heroes){ const w = e.gear && e.gear.weapon; if (!w || (w.rar !== 'leg' && w.rar !== 'anc') || !e.alive || e.hidden) continue; const H = this.heldPrev.get(e.id), m = H && H.hold.mid; if (!m) continue; plainLight(m[0], m[1], 36, RG[w.rar], .3 + .06*Math.sin(now*2.2 + m[0])); this.heldLights.push({id: e.id, kind: 'weapon', light: m, src: m}); }      // from the glowing weapon itself, where it is held (iq-m5-082)
+    // U2 (iq-m5-355, the units plan's "glows as light"): legendary 48 px at .4 +- .1, ancestral 56 px at .48 +- .12, the four
+    // finest on screen (ancestral first, then nearest the middle) at that, the rest as before (36 px at .3 +- .06); each asks
+    // the frame's light budget for its share (view/fxbudget.js), so a crowd of legendaries never washes a room out
+    if (soft && (!open || dim < 140)){ const WG = [];
+      for (const e of run.heroes){ const w = e.gear && e.gear.weapon; if (!w || (w.rar !== 'leg' && w.rar !== 'anc') || !e.alive || e.hidden) continue; const H = this.heldPrev.get(e.id), m = H && H.hold.mid; if (!m || m[0] < -60 || m[0] > W + 60 || m[1] < -60 || m[1] > this.h + 60) continue; WG.push({e, m, rar: w.rar, d: Math.hypot(m[0] - W/2, m[1] - this.h/2)}); }
+      WG.sort((a, b) => (b.rar === 'anc') - (a.rar === 'anc') || a.d - b.d);
+      WG.forEach((q, i) => { const P = i < GLOW_POOL.cap ? GLOW_POOL[q.rar] : GLOW_POOL.old, pulse = Math.sin(now*2.2 + q.m[0]), a = takeGlow(P.r, P.a + P.p*pulse);
+        if (a > .01) plainLight(q.m[0], q.m[1], P.r, RG[q.rar], a); this.heldLights.push({id: q.e.id, kind: 'weapon', light: q.m, src: q.m}); }); }      // from the glowing weapon itself, where it is held (iq-m5-082)
     // shadows thrown by the lights (the soft light): in the dark, and in the hall, a town or on the road from dusk, everyone
     // and every solid thing near a light throws a short soft shadow away from the strongest one or two lights that see
     // them (by day only the sun's own shadow, as ever)
@@ -1445,6 +1459,7 @@ export class WorldView {
         glow(g, x + 2, by - 3, 4, '255,190,90', .7 + .3*Math.sin(now*40)); }
       }
     const LPOS = e => [lerp(e, 'x'), lerp(e, 'y')]; setLive(this.fx.filter(f => f.k === 'skillfx').length);
+    for (const e of run.foes) if ((e.haze || e.pyre) && e.alive && foeOn(e)) phoenixState(g, e, S, run, now);      // the phoenix's Heat Haze and its pyre while they hold (iq-m5-355)
     drawAffixMarks(g, run, S, LPOS, now);      // bleeds, burns and chills lasting on foes (iq-m5-170)      // casts follow who they are on; several at once share the light (iq-m5-098)
     for (const f of this.fx){
       if (f.t < 0) continue;      /* (waiting its turn: a swing's arc a beat later, iq-m5-342) */

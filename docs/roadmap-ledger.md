@@ -17,7 +17,6 @@ Signed off or promised, missing or partly built, and not on the roadmap page's p
 - U6: the chunky berserker (half by name hash, Brynja always; its own rig family and armour cut). About 13 h.
 - U5: the backs of U3 and U4's new gear. About 10 h.
 - U7: townsfolk, household and nurses with detail, and their backs. About 8 h.
-- U2: the stronger light pools (48 px and 56 px), the four-pool cap and fxbudget share (kept as a small add-on). About 6 h.
 - VS1: the visual sweep of every surface (13 Nov); only iq-m5-290's part done.
 - N-RIV: the north's two rival guilds with northern halls (Frostwold, the Starfall claim company); a winter raid north waiting on the passes.
 - N-TOG: the north's together events (Greyhedge's firebreak held together, a sledge train escorted).
@@ -27,14 +26,12 @@ Signed off or promised, missing or partly built, and not on the roadmap page's p
 - AL-RET: a retinue for every great beast fight and for raiders, not only Alastair's (asked 18 Nov).
 - AW6: the elder beasts made massive and the lesser a little larger (W9); the roadmap says "no change" without the user's word.
 - G-ADAPT: four G10 set powers built differently from the design, never put to the user.
-- PX-FX: the phoenix's moves drawn as their own (stand-ins still); the bird's own light and lift.
-- CQ3k: why a Company of six loses Karrowdeep's first deep where four and five win (owned in known.json, not fixed).
 - N-PACE: the north's long road measured rank by rank once the north is whole (M6.14).
 
 ## The richer units plan (art-sample-330, U1 to U9; signed off 22 Nov, U1 dropped 1 Dec)
 
 U1 | The look's base: brighter ramps and a bold coloured outline across the atlas | art-sample-330:docs/designs/units-art-plan.html | dropped | the user, 1 Dec (main session brief): U1 dropped by the user's choice | none
-U2 | Glows as light: halo, motes, glint; pools 48 px .4 (legendary) and 56 px .48 (ancestral), four-pool cap, fxbudget share | art-sample-330:docs/designs/units-art-plan.html | partly | halo and 3/4 motes exist (view/gearart.js drawGearFx, gfx/depth.js weaponGlow); pools still 36 px .3, no cap (view/world.js plainLight for held weapons) | R4 small add-ons (U2 glows)
+U2 | Glows as light: halo, motes, glint; pools 48 px .4 (legendary) and 56 px .48 (ancestral), four-pool cap, fxbudget share | art-sample-330:docs/designs/units-art-plan.html | built | pools by rarity, the four finest on screen (ancestral first, nearest the middle), the rest at the old 36 px .3, each through takeGlow (view/world.js GLOW_POOL); halo, motes and glint as before (view/gearart.js drawGearFx, gfx/depth.js weaponGlow) | R4 small add-ons (work-r4r5)
 U3 | Weapons and off-hands richer: 16 weapon and 13 off-hand bases by rarity and band, 40 named pieces, icons, floor sprites | art-sample-330:docs/designs/units-art-plan.html | missing | no routine in tools/art; tools/art/relight345.py only relit flat faces | R6 richer units (scoped against today's art)
 U4 | Armour richer: bodies by type, bands, helms, gloves, boots, set pieces, path capes, crests and forms | art-sample-330:docs/designs/units-art-plan.html | missing | no routine in tools/art; relight345.py touched plate icons only | R6 richer units (scoped against today's art)
 U5 | Backs of every new U3 and U4 piece | art-sample-330:docs/designs/units-art-plan.html | missing | waits on U3 and U4; off-hand backs of today's art laid in (58b270af) | R6 richer units (scoped against today's art)
@@ -225,7 +222,7 @@ ST-RULE | A standing rule in CLAUDE.md and an entry in tools/police/rules.mjs | 
 
 PX1 | P1 C to P12: Emberlings, the grown bird, the Undying Flame, the nest, rivals and memory, the Eyrie, prizes, trophy, talk | docs/designs/phoenix-design.html | built | sim/phoenix.js, sim/phoenixdown.js, sim/phoenixtalk.js; tools/police/phoenix337.mjs | live
 PX-NEST | Its nest moves to the Shatter once the Shatter exists | docs/designs/phoenix-design.html | built | sim/phoenix.js SHATTER, homesOf | live
-PX-FX | The moves' own drawings; the bird's own light and lift in its dive | docs/designs/phoenix-design.html | partly | lift and the Ember drawn (view/world.js phxLift, view/phoenixfx.js); its moves still stand-ins (no phoenix key in view/foefx.js FOE_FX) | R4 small add-ons (phoenix moves)
+PX-FX | The moves' own drawings; the bird's own light and lift in its dive | docs/designs/phoenix-design.html | built | Ash Wings, Ember Dive, Firestorm (ashring, emberfall, featherfall) and now the Heat Haze, the pyre, the rising and the Emberling's flare (heathaze, pyrefall, phxrise, emberflare in view/foefx.js FOE_FX), the haze and pyre drawn while they hold (foefx.js phoenixState), the moves' and the trophy brazier's light (view/world.js PHX_LIGHT), embers off the mounted head, the brazier's glow through fxbudget; tools/police/phoenix337.mjs phxDraws and its canary | R4 small add-ons (work-r4r5)
 
 ## The Party Finder (party-finder.md and .html, signed off 11 Nov)
 
@@ -294,7 +291,7 @@ CQ4a | MOVE TO SQUAD | docs/checkpoint.md | built | sim/squads.js moveToSquad | 
 CQ4b | Heroes in no squad given jobs by the Steward by the Charter, the player's pick kept | docs/checkpoint.md | built | sim/squads.js stewardJobs, FREE_JOBS, FREE_CAP (h.dutyBy, h.dutyYou from hud.js); talk free_hands; tools/police/r3.mjs and its canary | iq-m5-346
 CQ4c | SAVE FOR THE COMPANY on a hero's page | docs/checkpoint.md | built | sim/company.js saveForCompany, stewardSeat; loans.js lendable; finder.js finderWhy; hud.js hero page chip; tip saveFor; tools/police/r3.mjs | iq-m5-346
 CQ5 | Chapter houses redesigned: grey stone with each city's touch, furnished rooms, their own people, three stages by rank | docs/checkpoint.md | built | sim/chapter.js CHAPTER_STAGE, chapterStage, CHAPTER_PEOPLE, chapterMend (the old seat at III); view/buildart.js g_chapter, CHAPTER_TOUCH; world/works.js chapterYard; view/citymap.js furnish and its people; talk chapter_here; tools/police/r3.mjs world, its canary; tools/chapter.cjs, docs/shots/chapter-r3/ | iq-m5-346
-CQ3k | Why six lose Karrowdeep's first deep where four and five win | docs/checkpoint.md | partly | the give-up built (sim/epic.js EPIC_TUNE.giveUp); the cause owned in tools/police/known.json | R5 root-cause fixes (Karrowdeep with six)
+CQ3k | Why six lose Karrowdeep's first deep where four and five win | docs/checkpoint.md | built | three causes fixed at the root: the masters grew by size^1.75 in health and harm against a party grown by its size (PARTY_TUNE boss and bossDmg 1.2, foes hp 1.3 and dmg 1.15), a master's own mending a share of that pool (run.js mendK, sim/bossmech.js), the Steward reading a six as near twice four at the door and stairs (run.js sizeRead); five's second-healer charge .85 to .25; at-level Grade IV wins five and six 16 to 18 of 24 (were 4 to 7 of 12); the knight six clears Karrowdeep unbeaten; known.json entry struck; tools/police/epics.mjs sizeFaults and its canary | R5 root-cause fixes (work-r4r5)
 VS1 | The visual sweep of every surface (13 Nov) | CLAUDE.md | partly | iq-m5-290's fixes only (tools/police/sweep290.mjs) | R7 the visual sweep
 SQ1 | Squires follow their masters inside dungeons (17 Nov) | CLAUDE.md | built | view/world.js squiresFor in dungeons | live
 RM1 | A reduce-motion setting | docs/open-items.md | dropped | the user, 17 Nov: "reduce motion will never be a thing" | none

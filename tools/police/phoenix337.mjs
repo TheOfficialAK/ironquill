@@ -44,9 +44,20 @@ export async function data(){
   if (BF.PHX_FIGHT.at !== .2 || BF.PHX_FIGHT.lo !== .25 || BF.PHX_FIGHT.hi !== .5) err('The pyre is not at a fifth, rising with a quarter to a half (P7 A).', 'src/sim/beastfight.js');
   if (PX.PHOENIX.great < 12 || PX.PHOENIX.great > 16) err(`A grown phoenix becomes the Undying Flame after ${PX.PHOENIX.great} days, not about two weeks.`);
   if (PX.PHOENIX.warm[0] < 21 || PX.PHOENIX.warm[1] > 35) err('The nest is not warm three to five weeks.');
+  for (const t of await phxDraws()) err(t, 'src/view/foefx.js');
   if (!out.some(f => f.level === 'error')) out.push(F('info', AREA, 'two forms, their moves, the Eyrie and its spoor, prizes, curios, trophies, deeds, tips, the page and the talk in place'));
   return out; }
 
+/* the phoenix's moves each drawn as its own (iq-m5-355, PX-FX): Ash Wings, Ember Dive and Firestorm by their fx; the Heat
+   Haze, the pyre, the rising and an Emberling's flare by the first key of the event the sim sends, never a stand-in's */
+const PHX_EVENTS = [['src/sim/beastfight.js', 'haze', 'heathaze'], ['src/sim/beastfight.js', 'pyre', 'pyrefall'], ['src/sim/beastfight.js', 'rise', 'phxrise'], ['src/sim/run.js', 'emberash', 'emberflare'], ['src/sim/run.js', 'rise', 'phxrise']];
+export async function phxDraws(FX){
+  const { readFileSync } = await import('node:fs'), BF = await imp('src/sim/beastfight.js'), out = []; FX = FX || (await imp('src/view/foefx.js')).FOE_FX;
+  for (const m of ['ashwings', 'emberdive', 'firestorm']){ const k = BF.MOVES[m] && BF.MOVES[m].fx; if (!k || !FX[k]) out.push(`The phoenix's ${m} has no drawing of its own (${k}).`); }
+  for (const [file, key, want] of PHX_EVENTS){ const src = readFileSync(new URL('../../' + file, import.meta.url), 'utf8'), re = new RegExp(`key: '${key}', fx: \\['(\\w+)'`, 'g'); let m, seen = 0;
+    while ((m = re.exec(src))){ seen++; if (m[1] !== want || !FX[want]) out.push(`The phoenix's ${key} (${file}) is drawn by ${m[1]}, not its own ${want}.`); }
+    if (!seen) out.push(`The phoenix's ${key} event is not sent (${file}).`); }
+  return out; }
 /* a guild at a rank with the beasts' record as given (no other beast roaming) */
 async function guildAt(rank){
   const GU = await imp('src/sim/guild.js'), R = await imp('src/sim/realm.js'), B = await imp('src/sim/beasts.js');
@@ -134,6 +145,7 @@ export async function live(){
 
 /* the canary: a broken record the continuity check must catch (two phoenixes, the Flame to a rival, a nest with no place) */
 export async function canary(){
+  { const FX = Object.assign({}, (await imp('src/view/foefx.js')).FOE_FX); delete FX.phxrise; if (!(await phxDraws(FX)).some(t => /phxrise/.test(t))) return [F('error', 'canary', 'the phoenix: a move drawn by a stand-in was not caught.', AT)]; }
   const B = await imp('src/sim/beasts.js');
   const bb = (id, kind) => ({id, kind, tier: kind === 'flame' ? 'great' : 'elder', region: 'cinder', near: 'cinderhold', from: [0, 0], to: [0, 0], t0: 0, t1: 0, trail: [], burned: []});
   const g = {clock: 0, realm: {rank: 'S', beasts: {n: 2, list: [bb(1, 'phoenix'), bb(2, 'flame')], kinds: {}, slain: [{kind: 'flame', by: 'The Gilded Horn', day: 3}], log: [], phx: {nest: {pt: [NaN, 0], region: 'nowhere'}}}}};

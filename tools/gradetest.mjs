@@ -77,6 +77,7 @@ for (const gr of grades){ if (process.env.DEALT){ globalThis.__IQ_DEALT = {}; fo
     if (!run.result) continue;
     if (process.env.SUP) for (const k in sup0){ SUP0[k] = (SUP0[k] || 0) + sup0[k]; SUP1[k] = (SUP1[k] || 0) + run.supplies[k]; if (sup0[k] > 0 && run.supplies[k] <= 0) DRY[k] = (DRY[k] || 0) + 1; }
     pn += run.patrols || 0; pm += run.patrolMet || 0;
+    if (process.env.LOSS && !run.result.won) console.log(`  lost: ${site.name}, floor ${run.floorIdx}${run.arena ? ' (lair)' : ''} at ${Math.round(run.t)} s, ${run.doorBack ? 'turned at the lair door' : run.stairBack ? 'turned at a stair' : run.backedOut ? 'backed out' : run.fellBack ? 'fell back' : 'beaten'}; standing ${run.heroes.filter(h => h.alive && !h.downed).length}/${run.heroes.length}`);      // LOSS=1: where each lost contract was lost
     if (run.result.won) won++; t += run.t; w += run.stats.xp; lv += run.stats.levels; dead += run.result.fallen.length; gold += run.result.gold; items += run.result.items.length;
   }
   const site = process.env.SITES === 'all' ? {name: 'every site', level: '~'} : process.env.SITES === 'great' ? {name: 'the great places', level: '~'} : one;

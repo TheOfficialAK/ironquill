@@ -94,7 +94,7 @@ function useMove(run, f, m, H, tgt, A){
   const M = MOVES[m], el = (f.k && f.k.el) || null, base = {kit: null, big: false, el: el === 'physical' ? null : el, kind: 'beast_' + m, fx: [M.fx || 'ltburst'], pct: (M.pct || 0)*(M.fire && wetDay(run) ? PHX_FIGHT.damp : 1)};
   if (M.rebirth) { f.tm[m] = 999; return false; }      // (never on a timer: its pyre comes when it falls to a fifth, sim/run.js hurt)
   if (M.haze){ f.tm[m] = M.cd + A.r()*3; f.haze = {x: f.x, y: f.y, r: M.haze.r, until: A.t() + M.haze.dur};
-    A.ev({type: 'ltsig', key: 'haze', fx: ['elburst'], id: f.id, x: f.x, y: f.y, el: 'fire', r: M.haze.r, dur: M.haze.dur}); A.log(fill(M.say, f), 'warn'); return true; }
+    A.ev({type: 'ltsig', key: 'haze', fx: ['heathaze', 'elburst'], id: f.id, x: f.x, y: f.y, el: 'fire', r: M.haze.r, dur: M.haze.dur}); A.log(fill(M.say, f), 'warn'); return true; }
   if (M.shape === 'storm'){ f.tm[m] = M.cd + A.r()*3;
     A.cast(f, mvName(f, m), M.cast || 1.2, false, () => { const live = H.filter(h => !h.downed).sort((a, b) => a.id - b.id);
       for (let w = 0; w < (M.waves || 3); w++) for (let i = 0; i < live.length && i < 4; i++){ const h = live[(i + w) % live.length], ox = ((w*7 + i*3) % 5 - 2)*.4, oy = ((w*5 + i*7) % 5 - 2)*.3;
@@ -158,14 +158,14 @@ export function pyreTake(run, f, dmg, log){
   if (f.reborn || f.hp - dmg >= f.maxHp*PHX_FIGHT.at) return dmg;
   const floor = Math.round(f.maxHp*PHX_FIGHT.at), land = Math.max(0, f.hp - floor);
   f.reborn = true; f.cast = null; f.dash = null; f.dashTo = null; f.haze = null; f.pyre = {t: PHX_FIGHT.secs, dealt: 0, at: run.t};
-  run.events.push({type: 'ltsig', key: 'pyre', fx: ['shell'], id: f.id, x: f.x, y: f.y, el: 'fire', dur: PHX_FIGHT.secs});
+  run.events.push({type: 'ltsig', key: 'pyre', fx: ['pyrefall', 'shell'], id: f.id, x: f.x, y: f.y, el: 'fire', dur: PHX_FIGHT.secs});
   if (run.bt){ run.bt.pyre = (run.bt.pyre || 0) + 1; }
   if (log) log(MOVES.rebirth.say.replace('{b}', f.name), 'warn');
   return land; }
 function pyreStep(run, f, A){ const P = f.pyre; P.t -= .05; if (P.t > 0) return;
   const k = Math.min(1, P.dealt/(f.maxHp*PHX_FIGHT.soak)), share = PHX_FIGHT.hi - (PHX_FIGHT.hi - PHX_FIGHT.lo)*k, n = Math.max(1, Math.round(f.maxHp*share) - f.hp);
   f.hp = Math.min(f.maxHp, f.hp + n); f.pyre = null; if (run.bt){ run.bt.rose = (run.bt.rose || 0) + 1; run.bt.riseK = Math.round(share*100)/100; }
-  A.ev({type: 'heal', x: f.x, y: f.y, n, id: f.id}); A.ev({type: 'ltsig', key: 'rise', fx: ['elburst'], id: f.id, x: f.x, y: f.y, el: 'fire'});
+  A.ev({type: 'heal', x: f.x, y: f.y, n, id: f.id}); A.ev({type: 'ltsig', key: 'rise', fx: ['phxrise', 'elburst'], id: f.id, x: f.x, y: f.y, el: 'fire'});
   A.log(k >= .99 ? `${f.name} rises from its pyre, but the party beat the fire down: it comes back weak.` : k > .4 ? `${f.name} rises from its pyre, smaller than it was.` : `${f.name} rises from its pyre, blazing.`, k > .4 ? 'gold' : 'bad'); }
 /* does a hero's shot or spell go wide (sim/run.js hurt): from inside a phoenix's Heat Haze, or with sight dimmed by Ash Wings;
    from the fight's own stream, so the fight replays the same */

@@ -717,8 +717,16 @@ function spawnMonster(run, slot, x, y, room, scale, base){
 /* a Company of five or six (the user, 3 Nov): foes and guardians grow with the party, so an at-level five or six wins
    about as often as an at-level four (tools/gradetest.mjs PARTY=...); the packs carry more of what is shared out.
    Four or fewer: as before. PARTY_TUNE: the exponents on the party's size over four */
-export const PARTY_TUNE = {hp: 1.5, dmg: 1.25, boss: 1.75, bossDmg: 1.75, heal: {5: .85, 6: .1},
+export const PARTY_TUNE = {hp: 1.3, dmg: 1.15, boss: 1.2, bossDmg: 1.2, heal: {5: .25, 6: .1},      /* (iq-m5-355, CQ3k: was hp 1.5, dmg 1.25, boss and bossDmg 1.75, heal 5 .85: five and six won a third to two thirds of at-level contracts where four won five in six; now about two in three to three in four, tools/gradetest.mjs PARTY=... MON=1 SITES=all) */
   small: {hp: 1.25, dmg: 1, boss: 1.4, bossDmg: 1.25}};      // small: a Company of three on a contract (one of its own out on a Party Finder run, iq-m5-211, F1 as amended): the foes a little fewer in strength, so three play sensibly, a touch harder than four (tools/gradetest.mjs PARTY=paladin,mage,berserker)      // heal: foes' blows the more for each healer past the first, by the party's size (a second healer outlasts its count, the more so in five: tools/gradetest.mjs, 3 Nov)
+/* a master's own mending, a share of its health, kept to what the party can deal (iq-m5-355, CQ3k): past four its pool grows
+   by pkB (size^1.75) while the party's harm grows about by its size, so a share of the pool healed outran six heroes (the
+   Lamp Road's Gravecaller feeding on its servants beat a Company of six again and again where four and five won) */
+/* the Steward's read of a party's size at the lair door and a stair (iq-m5-355, CQ3k): past four the master grows by pk^boss
+   in health and pk^bossDmg in harm while the party grows about by pk in both, so its edge is pk^(2 - boss - bossDmg); it
+   read (n/4)^1.5, a six as nearly twice as strong as four when it was weaker, and sent it in. Four and under as before */
+export const sizeRead = n => n > 4 ? Math.pow(n/4, 2 - PARTY_TUNE.boss - PARTY_TUNE.bossDmg) : Math.pow(n/4, 1.5);
+export const mendK = run => run.pk > 1 && run.pkB > 1 ? run.pk/run.pkB : 1;
 function partySize(run, small){ if (run.pkSmall == null) run.pkSmall = !!small; else small = run.pkSmall; const n = ours(run.heroes).length; run.pk = small && n === 3 ? n / 4 : Math.max(1, n / 4);
   const aw = allyWeight(run.heroes); if (aw > 0){ run.pk += aw; const M = moreOf(aw); run.more = M.more; run.moreK = M.k; }      /* (parties beside the Company, each counting less than the one before: sim/parties.js, iq-m5-330b) */
   const hk = typeof PARTY_TUNE.heal === 'number' ? PARTY_TUNE.heal : (PARTY_TUNE.heal || {})[Math.min(6, n)] || 0, hf = run.pk > 1 ? 1 + hk*Math.max(0, run.heroes.filter(h => isHealer(h.cls)).length - 1) : 1, X = run.pk < 1 ? PARTY_TUNE.small : PARTY_TUNE;
@@ -1151,7 +1159,7 @@ const bossThe = (n, cap) => /^\S+ the /i.test(String(n)) ? String(n) : cap ? The
 const andList = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || '';
 function startDoor(run){
   const party = run.heroes.filter(h => !h.dead && !h.grave), kit = bossKit(run.finalBoss), hp = avgHp(run);
-  const odds = bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true, (run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? run.bosses.final.k : 1)*(run.sprawl ? SPRAWL_TUNE.boss : 1), run.floors)*Math.pow(party.length/4, 1.5)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0)*(run.survey ? 1.08 : 1)*(run.tale && run.tale.spot && run.tale.truth === 'worse' ? TALE.door : 1);      // (a survey: the Steward reads the lair surer, sim/scholars.js; a worse tale seen through, warier: sim/tales.js)
+  const odds = bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true, (run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? run.bosses.final.k : 1)*(run.sprawl ? SPRAWL_TUNE.boss : 1), run.floors)*sizeRead(party.length)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0)*(run.survey ? 1.08 : 1)*(run.tale && run.tale.spot && run.tale.truth === 'worse' ? TALE.door : 1);      // (a survey: the Steward reads the lair surer, sim/scholars.js; a worse tale seen through, warier: sim/tales.js)
   const call = doorCall(odds, run.charter.temperament, rng(hashSeed(run.seed, 'door')));
   if (run.graidShut) call.back = true;      // a guild raid whose levers were not pulled: the heart stays shut (sim/guildraid.js)
   run.door = {t: DOOR_T, call, odds, read: run.graidShut ? null : fmRead(run)}; run.goal = null;      // (read: Odrin's Reading the Master, sim/founders.js)
@@ -1222,7 +1230,7 @@ function stairRead(run){
   if (!party.length) return false;
   const kind = last ? run.finalBoss : (run.lts && run.lts[next]) || 'sentinel', kit = bossKit(kind);
   const k = last && run.bosses && run.bosses.final ? run.bosses.final.k || 1 : 1;
-  const odds = bossOdds(party, run.level, run.know, kit, next, run.grade, last, k*(run.sprawl ? SPRAWL_TUNE.boss : 1), run.floors)*Math.pow(party.length/4, 1.5)*(.6 + .4*avgHp(run))*Math.pow(.88, run.remember || 0);
+  const odds = bossOdds(party, run.level, run.know, kit, next, run.grade, last, k*(run.sprawl ? SPRAWL_TUNE.boss : 1), run.floors)*sizeRead(party.length)*(.6 + .4*avgHp(run))*Math.pow(.88, run.remember || 0);
   const call = doorCall(odds, run.charter.temperament, rng(hashSeed(run.seed, 'stair' + next))), turn = call.read < call.bar*STAIR.far;
   tacAudit('stair', run, {read: call.read, bar: call.bar, turn, grade: run.grade || 1, level: run.level, floor: next, temper: run.charter.temperament || 'Steady'});
   if (!turn) return false;
@@ -1933,7 +1941,7 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.team === 0 && tgt.act){ tgt.act = null; }
   if (tgt.kit && tgt.hp > 0) bossHealthTriggers(run, tgt);
   if (tgt.hp <= 0 && tgt.team === 1 && (tgt.mech || tgt.twinOf != null) && mechFall(run, tgt, src, bApi(run))) return;      // two bodies: the master held up while its twin stands (sim/bossmech.js)
-  if (tgt.hp <= 0 && tgt.ember && !tgt.rose){ tgt.rose = true; tgt.hp = 1; tgt.ashT = run.t + EMBERLING.secs; tgt.cast = null; tgt.path = null; run.events.push({type: 'ltsig', key: 'emberash', fx: ['shell'], id: tgt.id, x: tgt.x, y: tgt.y, el: 'fire'}); if (!run.emberSaid){ run.emberSaid = true; logLine(run, `${tgt.name} falls in a flare of sparks, and the ash stirs. Strike it again before it rises!`, 'warn'); } return; }      // an Emberling's one trick (iq-m5-337e)
+  if (tgt.hp <= 0 && tgt.ember && !tgt.rose){ tgt.rose = true; tgt.hp = 1; tgt.ashT = run.t + EMBERLING.secs; tgt.cast = null; tgt.path = null; run.events.push({type: 'ltsig', key: 'emberash', fx: ['emberflare', 'shell'], id: tgt.id, x: tgt.x, y: tgt.y, el: 'fire'}); if (!run.emberSaid){ run.emberSaid = true; logLine(run, `${tgt.name} falls in a flare of sparks, and the ash stirs. Strike it again before it rises!`, 'warn'); } return; }      // an Emberling's one trick (iq-m5-337e)
   if (tgt.hp <= 0){
     tgt.hp = 0;
     if (tgt.team === 1){ tgt.alive = false; run.slain++; if (src) src.kills = (src.kills || 0) + 1; run.events.push({type: 'die', x: tgt.x, y: tgt.y, id: tgt.id}); if (hero && hero.pwK) pwKill(run, hero);
@@ -1948,7 +1956,7 @@ function hurt(run, src, tgt, amount, kind){
     } else if (tgt.team === 0 && saveFall(run, tgt, dmg, src)){
     } else if (tgt.phx && !tgt.phxRose && !tgt.ally){ phoenixRise(run, tgt);      // the Rising: Brann's Phoenix Ember, once a contract (iq-m5-353)
     } else if (has(tgt, 'emberheart') && !tgt.emberRose){      // the Ember Heart (iq-m5-337e): once a contract its wearer rises at a fifth
-      tgt.emberRose = true; tgt.hp = Math.max(1, Math.round(tgt.maxHp*EMBER_HEART)); run.events.push({type: 'heal', x: tgt.x, y: tgt.y, n: tgt.hp, id: tgt.id}); run.events.push({type: 'ltsig', key: 'rise', fx: ['elburst'], id: tgt.id, x: tgt.x, y: tgt.y, el: 'fire'}); logLine(run, `The Ember Heart flares and ${tgt.name} rises out of the fire.`, 'gold'); moodEvent(run, 'near_death', tgt); note(run, 'hurt', {who: tgt});
+      tgt.emberRose = true; tgt.hp = Math.max(1, Math.round(tgt.maxHp*EMBER_HEART)); run.events.push({type: 'heal', x: tgt.x, y: tgt.y, n: tgt.hp, id: tgt.id}); run.events.push({type: 'ltsig', key: 'rise', fx: ['phxrise', 'elburst'], id: tgt.id, x: tgt.x, y: tgt.y, el: 'fire'}); logLine(run, `The Ember Heart flares and ${tgt.name} rises out of the fire.`, 'gold'); moodEvent(run, 'near_death', tgt); note(run, 'hurt', {who: tgt});
     } else if (has(tgt, 'hollowmere') && !tgt.spared){
       tgt.spared = true; tgt.hp = Math.round(tgt.maxHp*.3); run.events.push({type: 'heal', x: tgt.x, y: tgt.y, n: tgt.hp, id: tgt.id}); logLine(run, `The Heart of Hollowmere keeps ${tgt.name} on their feet.`, 'gold'); moodEvent(run, 'near_death', tgt); note(run, 'hurt', {who: tgt});
     } else {
@@ -2696,7 +2704,7 @@ function foeAct(run, f){
   if (f.kind === 'cage'){ cageStep(run, f); return; }
   if (f.rush && rushStep(run, f)) return;                                  /* a master's rush, run for real (14 Nov) */
   if (f.stunT && f.stunT > run.t) return;                                  // snared or staggered by a skill
-  if (f.ashT){ if (run.t < f.ashT){ f.still = 'an Emberling in its ash, rising'; f.stillT = run.t; return; } f.ashT = 0; f.hp = Math.max(1, Math.round(f.maxHp*EMBERLING.rise)); run.events.push({type: 'heal', x: f.x, y: f.y, n: f.hp, id: f.id}); run.events.push({type: 'ltsig', key: 'rise', fx: ['elburst'], id: f.id, x: f.x, y: f.y, el: 'fire'}); }      // an Emberling rising from its ash (iq-m5-337e)
+  if (f.ashT){ if (run.t < f.ashT){ f.still = 'an Emberling in its ash, rising'; f.stillT = run.t; return; } f.ashT = 0; f.hp = Math.max(1, Math.round(f.maxHp*EMBERLING.rise)); run.events.push({type: 'heal', x: f.x, y: f.y, n: f.hp, id: f.id}); run.events.push({type: 'ltsig', key: 'rise', fx: ['phxrise', 'elburst'], id: f.id, x: f.x, y: f.y, el: 'fire'}); }      // an Emberling rising from its ash (iq-m5-337e)
   const k = KF(f); f.cd -= DT; f.cd2 -= DT; f.taunt -= DT;
   if (f.thornsDue >= 1){ const n = f.thornsDue; f.thornsDue = 0; hurt(run, null, f, n, 'thorns'); if (!f.alive) return; }
   let heroes = standing(run); if (!heroes.length) return;
@@ -3075,7 +3083,7 @@ function bossAct(run, f, k, heroes, tgt){
   if (f.bspec && f.bspec.great && greatStep(run, f, heroes, tgt, enrageMul(f)*(f.mechK || 1), epicApi(run))) return true;      // a great beast's own moves (sim/epicfoes.js, E4)
   if (f.immune){ f.shellT -= DT; f.still = 'in its shell'; f.stillT = run.t; const adds = run.foes.filter(q => q.alive && q.summoned === f.id);
     if (!adds.length || f.shellT <= 0){ f.immune = false; run.events.push({type: 'shell_end', id: f.id});
-      if (adds.length){ f.hp = Math.min(f.maxHp, f.hp + Math.round(f.maxHp*.05*adds.length)); for (const a of adds){ a.alive = false; run.events.push({type: 'die', x: a.x, y: a.y, id: a.id}); } logLine(run, `${f.name} draws its servants back into itself.`, 'bad'); }
+      if (adds.length){ f.hp = Math.min(f.maxHp, f.hp + Math.round(f.maxHp*.05*adds.length*mendK(run))); for (const a of adds){ a.alive = false; run.events.push({type: 'die', x: a.x, y: a.y, id: a.id}); } logLine(run, `${f.name} draws its servants back into itself.`, 'bad'); }
       else logLine(run, `The bone shell around ${f.name} cracks apart.`); }
     return true; }
   if (f.cast){ f.cast.t -= DT; f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; if (f.cast.t <= 0){ const c = f.cast; f.cast = null; c.done(); if (c.inter) for (const h of heroes) teach(run, h, castM(c), .5); } return true; }
@@ -3093,7 +3101,7 @@ function bossAct(run, f, k, heroes, tgt){
       for (const h of heroes) addZone(run, {shape: 'circle', x: h.x, y: h.y, r: 1.25, t: 1.3, pct: .45*e, kit: f.kit, big: false, kind: 'hands'});
       startCast(run, f, mvName(f, 'hands', 'Grasping Dead'), 1.3, false, () => {}); logLine(run, f.bspec ? (({undead: 'Hands claw up through the floor!', cultist: 'Sigils of ash flare under every hero!', beast: 'The young burrow up under every hero!', construct: 'Gears grind open in the floor under every hero!', fungal: 'Mycelium bursts up under every hero!', drowned: 'Black water swirls up under every hero!', fey: 'A ring of toadstools springs up under every hero!', demon: 'Circles of hellfire open under every hero!', barrow: 'Cold hands reach up from the old graves under every hero!', sylvan: 'Roots burst up under every hero!', bound: 'The air crackles round every hero!', troll: 'Rocks shake loose over every hero!', giant: 'The ground cracks under every hero!', gloom: 'Insects boil up under every hero!', crone: 'Crows wheel down over every hero!', wraith: 'Cold mist rises under every hero!', brood: 'Webs spring up under every hero!', lurker: 'Black water wells up under every hero!'})[f.bspec.fam] || 'The floor heaves under every hero!') : 'Hands claw up through the floor!', 'warn'); return true; }
     if (T0('feast', 6) && adds.length >= 3){ f.tm.feast = 6; const a = adds.sort((p, q) => dist(f, p) - dist(f, q))[0]; a.alive = false; run.events.push({type: 'die', x: a.x, y: a.y, id: a.id});
-      const n = Math.round(f.maxHp*.1); f.hp = Math.min(f.maxHp, f.hp + n); run.events.push({type: 'feast', id: f.id, n}); for (const o of heroes) teach(run, o, 'adds', .34); logLine(run, f.bspec ? `${f.name} feeds on its own servant (${mvName(f, 'feast', 'Feast')}).` : 'The Gravecaller feeds on its own servant.', 'bad'); return true; }
+      const n = Math.round(f.maxHp*.1*mendK(run)); f.hp = Math.min(f.maxHp, f.hp + n); run.events.push({type: 'feast', id: f.id, n}); for (const o of heroes) teach(run, o, 'adds', .34); logLine(run, f.bspec ? `${f.name} feeds on its own servant (${mvName(f, 'feast', 'Feast')}).` : 'The Gravecaller feeds on its own servant.', 'bad'); return true; }
     // keeps its distance
     // (cornered, the step away going nowhere for a moment, it stands and shoots where it is: it stood with its staff down
     // against a wall while the party cut down its servants, iq-m5-327)

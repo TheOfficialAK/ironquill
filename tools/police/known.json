@@ -58,13 +58,6 @@
    "why": "Two foes of one fight 0.13 tiles inside each other (0.12 allowed) for just over 0.6 s, easing apart. Passes on main at iq-m5-317b, fails on work-pathstep319: passives always on (iq-m5-318) change the seeded fight, an edge the shared body push reaches, as with the cases owned by work-m66 and rel/iq-m5-306. Not tuned for one edge."
   },
   {
-   "check": "live:epic journeys: the pilot played to its end",
-   "case": "/a Company of 6|a party without founders/",
-   "owner": "iq-m5-353 (helper B; next: the knight with five others in an epic deep)",
-   "expires": "2026-12-12",
-   "why": "Measured on the branch: Karrowdeep's Lamp Road with six is lost three times only when a knight is one of the two beside the founders (founders with cleric and rogue: never beaten on two seeds; cleric and warlock: once; the founders with a knight alone, five: never beaten; six with knight and cleric or rogue and knight: beaten three times on 2 of 3 seeds). The policing's 'party without founders' is the same six (the founders always stay). Not the master's growth with party size: the guardians' exponent cut from 1.75 to 1.15 still lost; not the epic's bigger floors for six. Left for a build that looks at two tanks in one fight."
-  },
-  {
    "check": "sim:the great beasts over months: roaming, the card, rivals, the dragon (iq-m5-277)",
    "case": "rivals hunting what the Company lets go: cult: a fallen Herald's cells linger in gloamfen",
    "owner": "iq-m5-346 (the Cult's web, on main)",
@@ -84,6 +77,13 @@
    "owner": "main at iq-m5-342 (the memory trim, iq-m5-325)",
    "expires": "2026-12-12",
    "why": "Not this release's: run alone (tools/memwatch325.cjs, MEMFAST 6, STEP 15) origin/main peaks 52.2 then 71.5 Mpx against its bound of 73, this release 50.8 then 67.2 against 71.5, the same caches growing the same way (the rig's looks, the buildings, the realm map's chunks to their cap of 60); the full tier's 56 to 82 was the watch under three workers, where the second round's saltmere and millbrook peaks land with more still painted. The memory build owns the bound or the trims."
+  },
+  {
+   "check": "live:epic journeys: the pilot played to its end",
+   "case": "/a party without founders/",
+   "owner": "work-r4r5 (R5; next: the founderless four's own fight in the Drowned Workings)",
+   "expires": "2026-12-12",
+   "why": "Not party size (CQ3k fixed: the knight six now clears Karrowdeep unbeaten). The policing's party without founders is four heroes (cleric, knight, rogue, bard), untouched by PARTY_TUNE; on work-r4r5 it clears the Lamp Road but is beaten three times in the Drowned Workings (seed 4100) and gives up. A four with no striker beyond the rogue and a bard: left for a look at that line-up's fight, not tuned here."
   }
  ],
  "entries": []

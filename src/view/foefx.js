@@ -67,6 +67,10 @@ export const FOE_FX = {
   // the phoenix's own (iq-m5-353, in place of the stand-ins from the foes' book: docs/m5-living.md "The phoenix, art to draw")
   ashring:  {tele: 'cracks', strike: 'ashring', side: 'danger', life: 1, what: 'the phoenix beats its wings round itself (Ash Wings): a ring of burning ash rolls out across the marked ground, embers and soot rising'},
   emberfall: {tele: 'cracks', strike: 'emberfall', side: 'danger', life: .9, what: 'the phoenix falls out of the sky (Ember Dive): a streak of fire down onto its shadow, the ground bursting into flame and burning feathers flung out'},
+  heathaze:  {strike: 'heathaze', side: 'danger', life: .9, what: 'the air round the phoenix catches (Heat Haze): a ripple of heat rolls out and the ground beneath it glows, shimmering lines rising'},
+  pyrefall:  {strike: 'pyrefall', side: 'theirs', life: .9, what: 'the phoenix drops burning into its pyre (Rebirth from Flame): its wings fold in, flame rushing inwards onto a ring of charred trunks'},
+  phxrise:   {strike: 'phxrise', side: 'theirs', life: 1.3, what: 'the phoenix rising from its pyre: a column of fire, two wings of flame thrown wide, a ring of gold rolling out and burning feathers drifting down'},
+  emberflare:{strike: 'emberflare', side: 'theirs', life: .7, what: 'an Emberling struck down: it flares in a pop of sparks and slumps into a little heap of glowing ash'},
   featherfall: {tele: 'rocks', strike: 'featherfall', side: 'danger', life: .9, what: 'feathers of fire coming down in waves (Firestorm): each one a falling flame that splashes where it lands'},
   gslam:    {tele: 'cracks', strike: 'crater', side: 'danger', life: .85, what: 'a giant raises its fists: cracks spread through the marked ground, then it slams down and the floor breaks'},
   breath:   {tele: 'arrows', strike: 'breath', side: 'danger', life: .7, what: 'a barrow-wight\'s frost breath: a cone of rime and ice shards rolling down the marked line'},
@@ -270,6 +274,25 @@ export function drawFoeFx(g, f, S, run, now, pos){
       for (let i = 0; i < 7; i++){ const d = q()*.35, t = clamp((k - d)/.55), an = q()*TAU, v = q()*(f.r || 1.5)*20, gx = x + Math.cos(an)*v, gy = y + Math.sin(an)*v*.5;
         if (t <= 0) continue; if (t < 1){ const fx0 = gx + 18*(1 - t), fy0 = gy - 110*(1 - t); g.fillStyle = rgba(F[1], .85); g.beginPath(); g.moveTo(fx0, fy0 - 9); g.lineTo(fx0 + 3, fy0); g.lineTo(fx0 - 1, fy0 + 3); g.lineTo(fx0 - 3, fy0 - 2); g.fill(); px(g, fx0 - 1, fy0 - 10, 2, 3, F[0], .9); glow(g, fx0, fy0, 7, F[2], .5); }
         else { const s2 = clamp((k - d - .55)/.3); ell(g, gx, gy, 6 + s2*8, (6 + s2*8)*.5, F[1], (1 - s2)*.9*live, 1.5); part(g, 'ember', gx, gy - 4 - s2*12, 1, F, (1 - s2)*live, 0, i); glow(g, gx, gy - 4, 10, F[2], .45*(1 - s2)); } } break; }
+    case 'heathaze': { const F = ELEM.fire.ramp, rr = (f.r || 3.6)*22.6*ease(k), L = live; add(g);
+      for (let j = 0; j < 3; j++){ const k2 = clamp(k*1.3 - j*.18), r2 = rr*(.55 + .45*k2); ell(g, x, y, r2, r2*.5, j ? F[1] : F[0], .5*L*(1 - k2*.6), 1); }
+      for (let i = 0; i < 16; i++){ const an = i/16*TAU + (f.seed || 0), bx = x + Math.cos(an)*rr*.8, by = y + Math.sin(an)*rr*.4; g.strokeStyle = rgba(F[1], .35*L); g.lineWidth = 1; g.beginPath();
+        for (let j = 0; j <= 6; j++){ const yy = by - j*4*(.4 + .6*k); j ? g.lineTo(bx + Math.sin(now*14 + i + j*1.3)*1.6, yy) : g.moveTo(bx, yy); } g.stroke(); }
+      glow(g, x, y - 4, rr*.6, F[2], .22*L); break; }
+    case 'pyrefall': { const F = ELEM.fire.ramp, fold = ease(clamp(k*1.6)), L = live; add(g);
+      for (const sd of [-1, 1]) for (let j = 0; j < 4; j++){ const w = (34 - j*5)*(1 - fold), h = 26 - j*4; g.fillStyle = rgba(F[Math.min(3, j + 1)], .38*L); g.beginPath(); g.moveTo(x, y - 18); g.quadraticCurveTo(x + sd*w*.8, y - 18 - h, x + sd*w, y - 10 + j*2); g.quadraticCurveTo(x + sd*w*.4, y - 14, x, y - 12); g.fill(); }
+      for (let i = 0; i < 14; i++){ const an = q()*TAU, v = (30 + q()*20)*(1 - fold); part(g, 'ember', x + Math.cos(an)*v, y - 14 + Math.sin(an)*v*.5, 1, F, L, an, i); }
+      ell(g, x, y, 16 + 10*(1 - fold), 7 + 5*(1 - fold), F[1], .8*L, 2); glow(g, x, y - 14, 30, F[2], .5*L); break; }
+    case 'phxrise': { const u = unit(f.id), sm = u && u.ember ? .5 : u && u.wb === 'flame' ? 1.35 : u && u.wb === 'phoenix' ? 1 : .6, F = ELEM.fire.ramp, up = ease(clamp(k*2.2)), spread = ease(clamp(k*1.7 - .2)), L = live; add(g);
+      for (let j = 0; j < 4; j++){ const w = (9 - j*2)*sm, h = (70 - j*10)*up*sm; g.fillStyle = rgba(F[Math.min(4, j + 1)], (.42 - j*.06)*L); g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - w*.5 + Math.sin(now*11 + j)*2, y - h*.6, x + Math.sin(now*7 + j)*2, y - h); g.quadraticCurveTo(x + w*.5, y - h*.6, x + w, y); g.fill(); }
+      if (spread > 0) for (const sd of [-1, 1]) for (let j = 0; j < 5; j++){ const w = (44 - j*6)*spread*sm, wy = y - 30*sm - j*3*sm; g.fillStyle = rgba(F[Math.min(4, j + 1)], .34*L*(1 - j*.1)); g.beginPath(); g.moveTo(x, wy + 6*sm); g.quadraticCurveTo(x + sd*w*.6, wy - 20*sm*spread, x + sd*w, wy - 6*sm); g.lineTo(x + sd*w*.82, wy + 2*sm); g.lineTo(x + sd*w*.9, wy + 6*sm); g.quadraticCurveTo(x + sd*w*.45, wy + 2*sm, x, wy + 10*sm); g.fill(); }
+      { const rr = (8 + 40*ease(k))*sm; ell(g, x, y, rr, rr*.5, F[0], .8*L, 2); ell(g, x, y, rr*.8, rr*.4, F[1], .5*L, 1); }
+      for (let i = 0; i < 12; i++){ const an = q()*TAU, v = (10 + q()*36)*sm*spread, t = clamp(k*1.3 - q()*.3); part(g, 'feather', x + Math.cos(an)*v, y - 40*sm + Math.sin(an)*v*.4 + 30*sm*t*t, 1, F, L*(1 - t*.5), an + now, i); }
+      glow(g, x, y - 30*sm, 46*sm*(.5 + .5*up), F[2], .45*L); glow(g, x, y - 10, 22*sm, F[0], .35*L); break; }
+    case 'emberflare': { const F = ELEM.fire.ramp, L = live; add(g);
+      for (let i = 0; i < 12; i++){ const an = q()*TAU, v = 4 + q()*16, t = ease(k); part(g, 'spark', x + Math.cos(an)*v*t, y - 6 + Math.sin(an)*v*t*.6 - 10*bell(k) + 8*k*k, 1, F, L, an, i); }
+      ell(g, x, y, 4 + 12*ease(k), (4 + 12*ease(k))*.5, F[1], .8*L, 1.5); glow(g, x, y - 5, 14, F[2], .55*L);
+      paint(g); part(g, 'smoke', x, y - 6 - k*12, 2 + k*3, ['140,128,120', '104,94,90', '72,64,62', '44,40,40'], .5*L, 0); break; }
     case 'rocks': { paint(g); for (let i = 0; i < 10; i++){ const an = q()*TAU, v = q()*20; part(g, 'chunk', x + Math.cos(an)*v, y + Math.sin(an)*v*.5 - 4 + 20*k*k, 2, ELEM.earth.ramp, live, 0); } part(g, 'smoke', x, y - 10 - k*16, 4 + k*6, ELEM.earth.ramp.concat(['160,150,140']), .6*live, 0); break; }
     case 'deathbolt': { const a = run.foes.find(u => u.id === f.from), b = run.heroes.find(u => u.id === f.id); if (!a || !b) break; const [x0, y0] = S(...P(a)), [x2, y2] = S(...P(b)), q2 = ease(clamp(k*3));
       add(g); for (const [w, c, al] of [[6, R[3], .3], [3, R[2], .6], [1.2, R[0], 1]]){ g.strokeStyle = rgba(c, al*live); g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0 - 22); for (let i = 1; i <= 8; i++){ const t = i/8*q2; g.lineTo(x0 + (x2 - x0)*t + Math.sin(t*14 + now*20)*3, y0 - 22 + (y2 - 14 - y0 + 22)*t); } g.stroke(); }
@@ -350,4 +373,23 @@ export function foeOnHero(g, run, h, x, y, now){
 /* a foe's ward on its body (a boss's or a shielded monster's): a crimson hex shell, never the heroes' blue */
 export function foeShield(g, x, y, rx, ry, now){ const T = THEIRS.ramp; g.save(); add(g); g.fillStyle = rgba(T[2], .1); g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); ell(g, x, y, rx, ry, T[1], .7, 1);
   for (let i = 0; i < 6; i++){ const an = i/6*TAU + now*.5, hx = x + Math.cos(an)*rx*.7, hy = y + Math.sin(an)*ry*.7; g.strokeStyle = rgba(THEIRS.sick, .55); g.lineWidth = 1; g.beginPath(); for (let s = 0; s <= 6; s++){ const b = s/6*TAU; s ? g.lineTo(hx + Math.cos(b)*2, hy + Math.sin(b)*2) : g.moveTo(hx + 2, hy); } g.stroke(); }
+  g.restore(); }
+
+/* the phoenix's lasting states, drawn on it every frame while they hold (iq-m5-355, view only; the moves' bursts are above):
+   its Heat Haze a shimmering dome of heat over the ground it holds, fading as the haze runs out; its pyre a ring of charred
+   trunks, tongues of fire and a heart of white-gold that beats faster as it nears its rising, the fire beaten lower as the
+   party strikes it (the sim's own pyre.dealt against PHX_FIGHT.soak); all through the frame's light budget (glow) */
+export function phoenixState(g, e, S, run, now){
+  if (!e || !e.alive) return; const F = ELEM.fire.ramp; g.save(); g.lineCap = 'round';
+  if (e.haze && e.haze.until > run.t){ const [x, y] = S(e.haze.x, e.haze.y), left = clamp((e.haze.until - run.t)/2), rr = e.haze.r*22.6, a = .5*left; add(g);
+    ell(g, x, y, rr, rr*.5, F[2], .3*a, 1); for (let i = 0; i < 20; i++){ const ph = (now*.45 + i*.37) % 1, an = i*2.39, d = Math.sqrt((i*.618) % 1), bx = x + Math.cos(an)*rr*d*.92, by = y + Math.sin(an)*rr*d*.46;
+      g.strokeStyle = rgba(i % 3 ? F[1] : F[0], .32*a*bell(ph)); g.lineWidth = 1; g.beginPath(); for (let j = 0; j <= 5; j++){ const yy = by - ph*30 - j*3; j ? g.lineTo(bx + Math.sin(now*12 + i + j*1.4)*1.5, yy) : g.moveTo(bx, yy); } g.stroke(); }
+    glow(g, x, y - 2, rr*.75, F[3], .18*a); }
+  if (e.pyre){ const [x, y] = S(e.x, e.y), big = e.wb === 'flame' ? 1.35 : 1, k = clamp(e.pyre.dealt/((e.maxHp || 1)*.18)), s = 1 - .6*k, near = 1 - clamp(e.pyre.t/4), beat = .5 + .5*Math.sin(now*(6 + 14*near));
+    paint(g); for (let i = 0; i < 9; i++){ const an = i/9*TAU + .3, bx = x + Math.cos(an)*17*big, by = y + Math.sin(an)*8*big; px(g, bx - 3, by - 2, 6, 3, '38,26,22', .95); px(g, bx - 3, by - 2, 6, 1, '84,52,36', .9); px(g, bx + (i % 2 ? 1 : -2), by - 1, 1, 1, F[2], .8); }
+    add(g); for (let i = 0; i < 16; i++){ const an = i/16*TAU, bx = x + Math.cos(an)*12*big, by = y + Math.sin(an)*6*big, h = (14 + 12*Math.sin(now*10 + i*2.1) + (i % 4 ? 0 : 10))*s*big;
+      g.fillStyle = rgba(F[i % 3 ? 1 : 2], .75); g.beginPath(); g.moveTo(bx - 3, by); g.quadraticCurveTo(bx + Math.sin(now*8 + i)*3, by - h*.5, bx + Math.sin(now*6 + i)*2, by - h); g.lineTo(bx + 3, by); g.fill(); }
+    for (let j = 0; j < 3; j++){ const w = (8 - j*2)*big, h = (48 - j*8)*s*big; g.fillStyle = rgba(F[j], .6); g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x + Math.sin(now*9 + j)*3, y - h*.6, x, y - h); g.quadraticCurveTo(x + Math.sin(now*7)*2, y - h*.6, x + w, y); g.fill(); }
+    for (let i = 0; i < 10; i++){ const ph = (now*.8 + i/10) % 1, an = i*2.4 + now*2; part(g, 'ember', x + Math.cos(an)*(14 - ph*8)*big, y - ph*60*s*big, 1, F, 1 - ph, 0, i); }
+    glow(g, x, y - 22*big, (16 + 10*beat)*big, F[0], (.35 + .3*beat)*s); glow(g, x, y - 16, 40*big*s, F[2], .3*s); }
   g.restore(); }
