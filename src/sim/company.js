@@ -79,11 +79,15 @@ export function stewardSeat(g){
   const C = fixCompany(g), have = C.members.map(n => g.heroes[n].cls), need = lacking(have), away = new Set(awayNames(g));
   const cand = Object.entries(g.heroes).filter(([n, h]) => !C.members.includes(n) && !postBound(h) && !injured(g, h));
   if (!cand.length) return null;
-  const score = ([n, h]) => (need.some(k => fills(h.cls, k)) ? 100 : 0) + (have.includes(h.cls) ? 0 : 30) + (h.duty === 'party' ? 8 : 0) + (away.has(n) ? -4 : 0) + (h.lv || 1) + 10*(h.acumen || .6);
+  const score = ([n, h]) => (h.saveFor ? 1000 : 0) + (need.some(k => fills(h.cls, k)) ? 100 : 0) + (have.includes(h.cls) ? 0 : 30) + (h.duty === 'party' ? 8 : 0) + (away.has(n) ? -4 : 0) + (h.lv || 1) + 10*(h.acumen || .6);
   const [n, h] = cand.sort((a, b) => score(b) - score(a) || (a[0] < b[0] ? -1 : 1))[0];
-  const why = need.some(k => fills(h.cls, k)) ? `the Company wants ${need.includes('healer') && fills(h.cls, 'healer') ? 'another who heals' : 'another at the front'}` : !have.includes(h.cls) ? 'a calling the Company does not have' : `the fittest hero free (level ${h.lv || 1})`;
+  const why = h.saveFor ? 'you saved them for the Company' : need.some(k => fills(h.cls, k)) ? `the Company wants ${need.includes('healer') && fills(h.cls, 'healer') ? 'another who heals' : 'another at the front'}` : !have.includes(h.cls) ? 'a calling the Company does not have' : `the fittest hero free (level ${h.lv || 1})`;
   return {n, why};
 }
+/* SAVE FOR THE COMPANY (CQ4c): a hero outside the Company kept for its next seat: they go on levelling in their squad,
+   the Steward never lends them nor puts them on the Party Finder, and the card for seat 5 or 6 names them first */
+export function saveForCompany(g, n, on){ const h = g.heroes && g.heroes[n]; if (!h || fixCompany(g).members.includes(n)) return false;
+  if (on) h.saveFor = true; else delete h.saveFor; return true; }
 /* the player's answer to the Steward's suggestion */
 export function answerSeat(g, take){ const Q = g.realm && g.realm.seatAsk; if (!Q || Q.answer) return false; Q.answer = take ? 'yes' : 'later';
   noteRecent(g, {k: 'seat', key: 'seat:' + Q.seat, title: `A ${Q.seat === 5 ? 'fifth' : 'sixth'} seat in the Company`, text: `The guild's rank opened a ${Q.seat === 5 ? 'fifth' : 'sixth'} seat in the Company.${Q.n ? ` The Steward suggested ${Q.n}: ${Q.why}.` : ''}`,
@@ -172,9 +176,9 @@ const isCampId = p => typeof p === 'string' && p.startsWith('camp:');
 /* where a forward camp stands: a little way out of its city on the side towards the hall */
 export function campPt(placeId){ const P = placeById(placeId); if (!P) return [HALL.x, HALL.y]; const c = P.x != null ? [P.x, P.y] : NODES[P.node].slice(), dx = HALL.x - c[0], dy = HALL.y - c[1], d = Math.hypot(dx, dy) || 1;
   return [Math.round(c[0] + dx/d*30), Math.round(c[1] + dy/d*30)]; }
-export const placeName = p => p === 'hall' ? 'the hall' : p === 'town' ? TOWN.name : isCampId(p) ? `the forward camp outside ${placeName(p.slice(5))}` : (placeById(p) || siteById(p) || {}).name || p;
-export const placeNode = p => isCampId(p) ? placeNode(p.slice(5)) : p === 'hall' || p === 'town' ? p : placeById(p) ? placeById(p).node : (siteById(p) || {node: 'hall'}).node;
-export const placePt = p => isCampId(p) ? campPt(p.slice(5)) : p === 'hall' ? [HALL.x, HALL.y] : p === 'town' ? [TOWN.x, TOWN.y] : placeById(p) ? (placeById(p).x != null ? [placeById(p).x, placeById(p).y] : NODES[placeNode(p)].slice()) : (s => s ? [s.x, s.y] : [HALL.x, HALL.y])(siteById(p));
+export const placeName = p => p === 'hall' ? 'the hall' : p === 'oldseat' ? 'the old seat' : p === 'town' ? TOWN.name : isCampId(p) ? `the forward camp outside ${placeName(p.slice(5))}` : (placeById(p) || siteById(p) || {}).name || p;
+export const placeNode = p => isCampId(p) ? placeNode(p.slice(5)) : p === 'hall' || p === 'town' || p === 'oldseat' ? p : placeById(p) ? placeById(p).node : (siteById(p) || {node: 'hall'}).node;
+export const placePt = p => isCampId(p) ? campPt(p.slice(5)) : p === 'hall' ? [HALL.x, HALL.y] : p === 'oldseat' && NODES.oldseat ? NODES.oldseat.slice() : p === 'town' ? [TOWN.x, TOWN.y] : placeById(p) ? (placeById(p).x != null ? [placeById(p).x, placeById(p).y] : NODES[placeNode(p)].slice()) : (s => s ? [s.x, s.y] : [HALL.x, HALL.y])(siteById(p));
 /* the way from one place to another, in map pixels. With the guild given, it is planned over the roads, coach lines,
    rivers and sea lanes (sim/travel.js) and carries .hours, .fare and .legs; without, it is the walking road */
 export function pathBetween(a, b, g, o){

@@ -14,6 +14,7 @@
    party falls back together carrying its own. The haul is shared by heads; renown as a contract of the grade, under the
    usual caps; the floors' foes and the master grow with every party, each counting a little less than the one before.
    The squads' own parties are a hook for later (`GR_HOOKS`). Never a story step; nothing else's dice move. */
+import { emJoins, emParty, emRide } from './emeritus.js';      // Alastair in battle (1 Dec)
 import { hookNow } from './talkhook.js';      /* told to the talk hook (TK, iq-m5-307) */
 import { rng, hashSeed } from './rng.js';
 import { rankIndex } from './ranks.js';
@@ -73,7 +74,7 @@ export function launchGraid(g, api, plan){ const why = graidWhy(g, api, plan && 
   for (const p of G.plan.parties) if (p.squad != null){ const e = waysTo(g, plan.site, {}).find(x => x.q.id === p.squad);      /* a squad of ours rides there by the roads and waits (iq-m5-353) */
     if (e) p.names = p.names.filter(n => e.fit.includes(n));      // only those fit now: hurt or gear worn past fit since the proposal stay home
     if (!e || p.names.length < 3){ p.gone = true; continue; } const T = setWay(g, e, plan.site, p.names.slice(), hashSeed('graidsquad', e.q.id, (g.clock || 0) | 0) >>> 0, (g.clock || 0) + GR.week*DAYS_S, {graid: plan.site}); p.arrive = T.arrive; }
-  hookNow(g, 'graid:set'); feed(g, `A guild raid is set on ${plan.name}: the Company takes ${plan.wings[0]}, ${plan.parties[0].name} ${plan.wings[1]}, ${plan.parties[1].name} ${plan.wings[2]}.`, {good: true}); return null; }
+  hookNow(g, 'graid:set'); feed(g, `A guild raid is set on ${plan.name}: the Company takes ${plan.wings[0]}, ${plan.parties[0].name} ${plan.wings[1]}, ${plan.parties[1].name} ${plan.wings[2]}.`, {good: true}); if (emJoins(g, 'graid')) emRide(g, 'graid', plan.name, feed); return null; }
 /* a raid set and never reached goes stale after a week (sim/changes.js worldDay) */
 export function graidDay(g){ const G = g.realm && g.realm.graid; if (G && G.plan && dayOf(g) - G.plan.set > GR.week){ feed(g, `The guild raid on ${G.plan.name} has lapsed: the Company never got there, and the other parties went home.`); squadsHome(g, G.plan); G.plan = null; } }
 function squadsHome(g, P){ for (const p of (P && P.parties) || []) if (p.squad != null){ const q = (fixSquads(g).list || []).find(z => z.id === p.squad); if (q && huntTripOf(q) && huntTripOf(q).graid) homeFrom(g, q, g.clock || 0); } }
@@ -93,7 +94,7 @@ export function graidOpts(g, site, seed, NF, lv){
     const q = L.find(z => z.id === p.id), hs = q && q.alive !== false ? allyParty(g, q, GR.party) : (p.cls || []).map((c, j) => ({name: `${['A captain', 'A blade', 'An archer', 'A sister'][j] || 'A hero'} of ${p.name.replace(/^The /, '')}`, cls: c, lv: p.lv}));
     return {id: p.id, name: p.name, cols: q && q.banner ? q.banner.cols || null : null, heroes: hs.map(h => ({name: h.name, cls: h.cls, lv: h.lv || p.lv || lv})), wing: P.wings[i + 1]}; });
   const wings = P.parties.map((p, i) => { const A = allies.find(a => a.id === p.id); return {wing: P.wings[i + 1], name: p.name, id: p.id, n: A ? A.heroes.length : 0, cls: A ? A.heroes.map(h => h.cls) : [], lv: p.lv, pulled: null, squad: p.squad != null ? p.squad : undefined, names: p.squad != null && A ? A.heroes.map(h => h.name) : undefined}; });
-  return {graid: {name: P.name, wings: P.wings.slice(), parties: wings, fell: 0, round: false, shut: false, together: true}, floors: Math.max(4, NF), allies, bossK: null, meet: null}; }
+  return {graid: {name: P.name, wings: P.wings.slice(), parties: wings, fell: 0, round: false, shut: false, together: true}, floors: Math.max(4, NF), allies, bossK: null, meet: null, em: emJoins(g, 'graid') ? emParty(g) : null}; }
 /* the raid has ended (sim/guild.js settle, the Company's contract): the week's mark, the record, the feed. The haul is
    already shared by heads with those who came to the heart (sim/meet.js) */
 export function graidSettle(g, run){ const G = fixGraid(g), O = run.ropts && run.ropts.graid; if (!O || run.squadName) return null; const R = run.result || {}, day = dayOf(g);

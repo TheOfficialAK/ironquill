@@ -37,9 +37,9 @@ const siteName = id => (siteById(id) || {name: 'a dungeon'}).name;
 
 /* who can be lent: a hero at the hall, fit, not of the Company (it comes and goes together), not on a guard post, a
    squad or a journey; the best of them by level (the asking guild wants a good one), a name breaking ties */
-export function lendable(g){
+export function lendable(g, yours){
   const C = new Set((g.company && g.company.members) || []), away = new Set(awayOf(g));
-  return Object.entries(g.heroes || {}).filter(([n, h]) => !C.has(n) && !away.has(n) && !injured(g, h) && h.duty !== 'guard' && !h.graveUntil)
+  return Object.entries(g.heroes || {}).filter(([n, h]) => !C.has(n) && !away.has(n) && !injured(g, h) && h.duty !== 'guard' && !h.graveUntil && (yours || !h.saveFor))      /* (a hero saved for the Company is never the Steward's to lend, CQ4c) */
     .sort((a, b) => (b[1].lv || 1) - (a[1].lv || 1) || (a[0] < b[0] ? -1 : 1)).map(([n]) => n); }
 /* everyone out of the hall (sim/company.js awayNames, read here without importing it) */
 function awayOf(g){ const out = new Set(), T = g.realm && g.realm.trip;

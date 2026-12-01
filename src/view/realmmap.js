@@ -8,6 +8,8 @@
    Every frame adds the living layer: the sites and the hall, the light of the hour, clouds and their shadows, rain,
    smoke, turning windmills, bobbing ships, carts, pilgrims and patrols, other guilds' parties, the guild's squads and
    the Company under its banner. Cosmetic only: it reads the guild, never changes it, and uses Math.random freely. */
+import { SEAT_SITES, SEAT, oldSeatPt } from '../sim/newseat.js';      // Moving the Seat
+import { drawMiraTiny } from './mira.js';      // Wren's hawk over the Company (1 Dec)
 import { ashOnMap } from '../sim/ashcult.js';      /* the Cult's web (iq-m5-346) */
 import { wholeSetOf } from './setfx.js';
 import { SETS as SET_TABLE } from '../sim/setdata.js';
@@ -1466,6 +1468,13 @@ export class RealmMap {
         gflag(c, g, X + 1, Y - L + 1, fw, fh, wv); }
       this.hallAt = {x: IX(HALL.x, HALL.y), y: IY(HALL.x, HALL.y), sp: kp};
       this.labels.push({x: x + kp.label[0], y: y + kp.label[1], text: `${(g.name || DEFAULT_NAME).toUpperCase()} HALL`, town: true}); this.hits.push({id: 'hall', x: x + kp.box[0], y: y + kp.box[1], w: kp.box[2], h: kp.box[3]}); }
+    // Moving the Seat (sim/newseat.js): the new seat rising at its site by the masons' work, and once moved the old Quarter
+    // at its old place as the guild's chapter house
+    { const SM = R.seat, site = SM && SM.site && SEAT_SITES[SM.site];
+      if (site && SM.done == null){ const k = Math.min(1, (SM.work || 0)/SEAT.days), [x, y] = S(site.pt[0], site.pt[1]), kp = A.seatRising(k, site.stone);
+        castOn(c, kp, x, y); c.drawImage(litOf(kp).c, x - kp.ax, y - kp.ay); this.labels.push({x: x + kp.label[0], y: y + kp.label[1], text: `THE NEW SEAT (${Math.round(k*100)}%)`, town: true}); }
+      if (site && SM.done != null){ const [ox, oy] = oldSeatPt(), [x, y] = S(ox, oy), kp = A.hallSeat(hallStage(g), Math.max(0, rankIndex(R.rank || 'F')), Math.floor(t*9) % 3);
+        castOn(c, kp, x, y); c.drawImage(litOf(kp).c, x - kp.ax, y - kp.ay); this.labels.push({x: x + kp.label[0], y: y + kp.label[1], text: 'THE OLD SEAT · CHAPTER HOUSE', town: true}); A.chapterPennant(c, x + 26, y + 6, guildCols(g), t); } }
     // camps, fairs and new villages: drawn live, since they come and go
     for (const pl of PLACES){ if (!pl.dyn || !Number.isFinite(pl.x) || !Number.isFinite(pl.y)) continue; const [x, y] = S(pl.x, pl.y); if (x < -60 || x > vw + 60 || y < -60 || y > vh + 40) continue; const v = pl.id.length + Math.round(pl.x);
       // each piece on dry ground and off the road (iq-m5-034): a house, a tent or a stall that would stand in the water or on
@@ -1740,6 +1749,7 @@ export class RealmMap {
           if (hurt.length && items.length) items.push({k: 'cart', name: hurt[0], look: heroLook(g.heroes[hurt[0]].cls, hurt[0])}); else for (const n of hurt) items.push({k: 'p', name: n, look: heroLook(g.heroes[n].cls, n), opt: {kit: tier ? null : kitOf(g.heroes[n].cls)}}); }
         figHits(this, drawFile(c, S, pth, pa.f, plen(pth), items, t, 0, lit ? lamps : null, 8), {k: 'company', mode: party.mode});      /* (each figure tapped: who it is, iq-m5-333) */
         this.partyPos = [x, y]; } } else this.partyPos = null;
+    if (this.partyPos && ((g.company && g.company.members) || []).includes('Wren') && !((g.heroes.Wren || {}).injuredUntil > (g.clock || 0))) drawMiraTiny(c, this.partyPos[0], this.partyPos[1], t);      // Mira circling over the Company (the founders' moments, view/mira.js)
     // cloud shadows on the ground
     occlude(c, got, ox, oy, TRACK, this._campPlot ? [this._campPlot] : null); TRACK = null; this._campPlot = null;
     // the fog banks over the low wet ground, or the morning's mist along the water (iq-m5-087), laid over everything that

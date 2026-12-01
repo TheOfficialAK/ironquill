@@ -59,7 +59,7 @@ const strengthOf = four => four.reduce((a, h) => a + powerAt(Math.max(1, h.lv ||
 export function fourOf(q){ return (q.heroes || []).slice().sort((a, b) => (b.lv || 1) - (a.lv || 1)).slice(0, TOURNEY.four)
   .map((h, i) => ({name: h.name || `${['A captain', 'A blade', 'An archer', 'A sister'][i]} of ${q.name.replace(/^The /, '')}`, cls: h.cls || 'knight', lv: h.lv || 1})); }
 /* who may ride for the guild: free at the hall (sim/loans.js lendable: never the Company, a guard, a squad's, the wounded) */
-export const freeFour = g => lendable(g);
+export const freeFour = g => lendable(g, true);      /* (the Games are no lending: a hero saved for the Company still rides) */
 /* the guild's four by the switch: yours where they are free, filled by the Steward; or null with why */
 export function ourFour(g){ const T = fixTourney(g); if (T.mode === 'never') return {why: 'the guild stays out this season (your choice on THE GUILD TOURNEY)'};
   const free = freeFour(g), mine = T.mode === 'you' ? T.pick.filter(n => free.includes(n)) : [], names = mine.concat(free.filter(n => !mine.includes(n))).slice(0, TOURNEY.four);

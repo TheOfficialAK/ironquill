@@ -11,6 +11,7 @@
    the guild remembers the last PZ.span it met (g.realm.puzzles, from settle) so the same kind and variant does not come
    round again inside that span. This file holds the library and the planning (pure, seeded); the staging, which needs
    the fight's own helpers, is driven from sim/run.js through the small api it hands puzzleStep. */
+import { fmWord } from './founders.js';
 import { like, isFront, isScout, isTank, KIN, CALLINGS } from './classes.js';
 import { SITE_SET, SETTINGS } from './settings.js';      // the newer dungeons' settings (iq-m5-067)
 import { rng, hashSeed } from './rng.js';
@@ -331,7 +332,9 @@ export function puzzleStep(run, heroes, A){
     h.anim.work = 0; b.chip = false;
     if (P.how === 'sequence' && b.dev < (p.devs || []).length - 1){ b.dev++; b.ph = 'walk'; b.t = 0; b.spot = devSpot(run, p, b.dev, A); return; }
     // the dice, in plain words over the hero's head
-    const ok = A.check(h, p.dc + (p.wxHard || 0), knack(P, h) + (p.bonus || 0) + checkBonus(h, 'puzzle', p.kind), P.words);      // (the stat the puzzle wants, sim/herostats.js, M6.6)
+    const wd = fmWord(run, p);      // the Word that Opens: Odrin, once a floor, no dice (sim/founders.js)
+    if (wd){ run.events.push({type: 'founder', m: 'word', id: wd.id, x: wd.x, y: wd.y, tx: p.at ? p.at[0] + .5 : wd.x, ty: p.at ? p.at[1] + .5 : wd.y}); (run.fm.log || []).push({m: 'word', who: wd.name, t: Math.round(run.t)}); A.log(`${wd.name} speaks a word of the old tongue, and it opens.`, 'gold'); }
+    const ok = wd ? true : A.check(h, p.dc + (p.wxHard || 0), knack(P, h) + (p.bonus || 0) + checkBonus(h, 'puzzle', p.kind), P.words);      // (the stat the puzzle wants, sim/herostats.js, M6.6)
     b.ph = 'after'; b.t = 0; b.ok = ok;
     if (ok){ solved(run, p, h, A); return; }
     failed(run, p, h, A); return; }

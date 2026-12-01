@@ -200,9 +200,33 @@ export function urgentFor(g, q){
   const hours = legHours(g, withNights(pathBetween('hall', s.id, g), hourOfClock(g.clock || 0)));
   return (g.clock || 0) + (hours + GRADES[s.grade].floors*.8 + URGENT_SQ.margin)*HOUR < U.until ? s : null; }
 /* one in-game hour of the squads; returns true when a contract was settled (the caller saves the boss knowledge) */
+/* the Steward's jobs for heroes in no squad (CQ4b): each morning a hero outside the Company and the squads, whose job
+   you did not set (h.dutyYou), is given one by the Charter's Purse: a seat in a squad while one has room (or a new one
+   can form), else guarding the treasure room where it wants a guard (one, two while raiders are scouted), else building,
+   smithing or training where there is work for it, resting when low in spirits or nothing else wants them */
+export const FREE_CAP = {build: 4, smith: 2};      /* (hands a building site and the forge can use) */
+export const FREE_JOBS = {Build: ['build', 'smith', 'train', 'rest'], Arm: ['smith', 'train', 'build', 'rest'], Save: ['train', 'build', 'smith', 'rest']};
+export function stewardJobs(g){
+  const C = fixCompany(g), S = fixSquads(g), SZ = squadSize(g), rooms = g.rooms || {}, R = g.realm || {};
+  const inSq = new Set(S.list.flatMap(q => q.members)), lent = new Set((R.loans || []).map(L => L.name)), past = pastOldBeds(g);
+  const free = Object.entries(g.heroes).filter(([n, h]) => !C.members.includes(n) && !inSq.has(n) && !h.dutyYou && !postBound(h) && !lent.has(n) && !past.has(n))
+    .sort((a, b) => lead(b[1]) - lead(a[1]) || (a[0] < b[0] ? -1 : 1));
+  let seats = S.list.filter(q => !q.trip).reduce((s, q) => s + Math.max(0, SZ - q.members.length), 0) + Math.max(0, squadCap(g) - S.list.length)*SZ;
+  let guards = Object.values(g.heroes).filter(h => h.duty === 'guard').length; const wantG = rooms.vault ? (R.raids && R.raids.plan ? 2 : 1) : 0;
+  const order = FREE_JOBS[(g.charter || {}).purse] || FREE_JOBS.Arm;
+  const has = {build: !!g.project, smith: !!rooms.forge && ((g.forge && g.forge.queue) || []).length > 0, train: !!rooms.yard, rest: true};
+  const on = {}; for (const h of Object.values(g.heroes)) on[h.duty] = (on[h.duty] || 0) + 1;
+  for (const [n, h] of free){ let d; on[h.duty]--;
+    if (h.sqPin !== 'none' && seats > 0){ d = 'party'; seats--; }
+    else if (h.duty === 'guard' || guards < wantG){ d = 'guard'; if (h.duty !== 'guard') guards++; }
+    else d = (h.mood || 0) < -.3 ? 'rest' : order.find(k => has[k] && !((on[k] || 0) >= (FREE_CAP[k] || 1e9)));
+    on[d] = (on[d] || 0) + 1;
+    if (d !== h.duty){ h.duty = d; h.dutyBy = 'steward'; } }
+}
 export function squadsHour(g, know){
   const R = g.realm, S = fixSquads(g), hr = Math.floor((g.clock || 0) / HOUR), r = rng(hashSeed('squads', hr, R.seed));
   let settled = false; const threat = !!(R.raids && (R.raids.plan || R.raids.live));
+  if (hr % 24 === 6) stewardJobs(g);      /* the Steward's jobs for heroes in no squad (CQ4b) */
   form(g, r);
   if (hr % 24 === 6 || S.list.some(q => q.steward == null)) stewardOrders(g);      // the Steward's standing orders, each morning and for a new squad (iq-m5-173)
   // a raid scouted: the Steward reads the defence and calls home just enough squads (iq-m5-197, the user's point 7; until

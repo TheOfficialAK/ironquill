@@ -568,6 +568,65 @@ export const TOPICS = [
     keeper: L('beast|You walked out on your own feet, at least. Sit. Eat.', 'giant|Back from the dark, and all of you breathing. Drink up.'),
     house: L('beast|The infirmary\'s beds are made up. Nobody asked; it was done.', 'giant|The Steward had the bathhouse fires lit the day they came back.')},
 
+  {id: 'seat_move', feat: ['moving-seat'], where: 'town,hall,camp', w: .7,      /* the guild's seat moving north (sim/newseat.js): the masons at work, the convoy, the new seat standing */
+    live: g => { const S = g.realm && g.realm.seat; if (!S || !S.site) return null; if (S.done != null) return (day(g) - S.done) <= 10 ? {k: 'done'} : null; return {k: S.convoy ? 'convoy' : 'building'}; },
+    say: L('building|eager|A new seat in the north. I never thought I would see the guild move house.', 'building|wry|Somebody has to tell the hens we are moving.', 'building|calm|The masons say the walls are up to the shoulder already.', 'building|tense|Every wagon north is gold we do not see again.',
+      'convoy|tense|The whole vault on the road. I will not sleep until it is behind a door.', 'convoy|grim|If anyone tries that convoy, they will learn what the guild is for.',
+      'done|proud|The banner flies over the new seat. Our seat.', 'done|wry|I keep walking to where the old well was.', 'done|calm|The north is on our doorstep now. Good.', 'done|awed|You can see the mountains from the great hall\'s steps.'),
+    ex: L(['building|Will the old Quarter stand empty?', 'No. It stays ours, a chapter house. Somebody will keep the fires lit.'], ['building|How long till it is done?', 'Two seasons, the masons say. Masons always say two seasons.'],
+      ['convoy|Who guards the convoy?', 'Whoever the Steward can spare. Ask me again when it is home.'], ['done|Do you miss the old seat?', 'A little. Then I look out of the window.']),
+    folk: L('building|They say the «G» are building a whole new seat up north.', 'done|The «G» have moved north, bag and banner. The roads will be quieter here.'),
+    house: L('building|The porters have packed the kitchen three times. The cook unpacks it every night.', 'done|The new kitchen draws better than the old one. The cook will not admit it.')},
+  {id: 'emeritus_rides', feat: ['emeritus-battle'], where: 'town,hall,camp', w: .7,      /* Alastair rode, or rides, with them into a major battle (sim/emeritus.js emRide) */
+    live: g => { const E = g.realm && g.realm.emRode; if (!E || (g.clock || 0) - E.at > 4*DAY) return null; return {k: (g.clock || 0) < E.at + DAY/2 ? 'before' : 'after'}; },
+    say: L('before|eager|The old master is coming with us. I did not think I would see that.', 'before|calm|Alastair has his helm on. That says enough.', 'before|tense|If he is riding out, it is a real fight.', 'before|proud|Brann walks taller with him at his shoulder.',
+      'after|awed|I saw him take three at once. Three, and not a scratch.', 'after|proud|He told Brann it was well led. Brann will not say it, but he is glad.', 'after|wry|I would like to be that old and that fast.', 'after|calm|He just wiped the blade and went back to his tea.'),
+    ex: L(['before|Is it true Alastair is coming?', 'Truehold is off its stand. So, yes.'], ['before|Will he lead?', 'No. He says it is Brann\'s call. He means it.'],
+      ['after|Did you see the old man fight?', 'I did. I will not forget it.'], ['after|Where did he learn that?', 'Forty years of it. You learn.']),
+    folk: L('before|They say the old Guild Master has taken up his sword again.', 'after|My cousin saw Alastair at the fight. Says the years have not touched him.'),
+    house: L('before|Fennimore polished the old master\'s plate all night.', 'after|Jasmine was at the gate when he came back. She did not say a word, just took his hand.')},
+  {id: 'chapter_here', feat: ['r3-chapter'], where: 'town', w: .7,      /* the guild's chapter house in this town (sim/chapter.js): its stage, the masons raising it */
+    live: (g, o) => { const C = o && o.place && ((g.realm || {}).chapters || {})[o.place], P = C && placeById(o.place); if (!C || !C.opened || !P) return null;
+      return {k: C.up ? 'up' : (C.stage || 1) >= 3 ? 'grand' : (C.stage || 1) === 2 ? 'grown' : 'new', place: P.name}; },
+    say: L('new|calm|Our own beds in {place}. I could get used to that.', 'new|proud|The banner over that door is ours.', 'new|wry|It is small. It is ours. Both of those matter.',
+      'up|eager|Scaffolding on our house again. They are putting a storey on.', 'up|wry|The masons say a week. I say two.',
+      'grown|calm|A chapel in the chapter house now. Quiet place to think.', 'grown|proud|The groom knows every horse by name already.',
+      'grand|awed|Look at it now. A lantern on the roof and a doorward at the gate.', 'grand|proud|People in {place} point at our house when they give directions.'),
+    ex: L(['new|Who keeps the house while we are away?', 'The chapter steward. Writes everything down.'], ['up|What are they building?', 'Another storey. The rank brought the masons.'],
+      ['grand|Is that our chaplain?', 'It is. Ask him for a blessing before the next one.']),
+    folk: L('new|The «G» have a house here now. You see their banner over the door.', 'up|They are raising the «G»\'s house again. More masons than the cathedral had.', 'grand|That is the «G»\'s chapter house. Grander than the guildhall, some say.'),
+    keeper: L('new|The guild\'s steward pays on the nail. Good neighbours.', 'grand|The guild\'s house brings trade to the whole street.')},
+  {id: 'free_hands', feat: ['r3-free'], where: 'hall,town,camp', w: .6,      /* heroes in no squad set to work by the Steward (sim/squads.js stewardJobs), a hero saved for the Company (h.saveFor) */
+    live: (g, o) => { const H = g.heroes || {}, me = o && o.name, mh = me && H[me], mem = (g.company && g.company.members) || [];
+      if (mh && mh.saveFor) return {k: 'saved'};
+      const sv = Object.keys(H).find(n => H[n].saveFor && !mem.includes(n)); if (sv) return {k: 'savedo', who: sv};
+      if (mh && mh.dutyBy === 'steward' && mh.duty !== 'party') return {k: 'set'};
+      return Object.values(H).some(h => h.dutyBy === 'steward' && h.duty !== 'party') ? {k: 'seto'} : null; },
+    say: L('saved|proud|The master says I am being kept for the Company. I will not waste it.', 'saved|tense|Every fight now, I wonder if they are watching how I do.', 'saved|eager|One day a seat opens. I mean to be ready.',
+      'savedo|calm|{who} is being kept back for the Company. You can see it in how they train.', 'savedo|wry|{who} has stopped lending a hand to other guilds. Saving themselves, they say.',
+      'set|calm|Osric found me work before I could ask for it.', 'set|wry|No squad for me yet, so it is the yard and the anvil.', 'seto|calm|The Steward keeps the spare hands busy. Nobody sits about long here.'),
+    ex: L(['saved|Why are you not on the Finder any more?', 'I am saved for the Company. Only the master sends me now.'], ['savedo|Is {who} joining the Company?', 'When a seat opens, I would think.'],
+      ['set|What are you on today?', 'Whatever Osric wrote by my name.'], ['seto|Who set the rota?', 'The Steward. Who else would.']),
+    house: L('seto|Osric pinned a new rota on the hall door. Half of it is heroes on the woodpile.')},
+  {id: 'founder_moment', feat: ['founders-moments'], where: 'town,hall,camp', w: .8,      /* a founder's moment in the last contract, or grown at 40 or 80 (sim/founders.js) */
+    live: (g, o) => { const R = g.realm || {}, d = day(g), me = o && o.name; const G0 = R.fmGrow && d - R.fmGrow.day <= 5 && (g.heroes || {})[R.fmGrow.name] ? R.fmGrow : null, L = R.fmLast && d - R.fmLast.day <= 4 && (g.heroes || {})[R.fmLast.who] ? R.fmLast : null;
+      if (G0) return {k: me === G0.name ? 'grow' : 'growo', who: G0.name};
+      if (!L) return null; const k = ({dive: 'hawk', saving: 'hawk', lastlight: 'hawk', read: 'lore', word: 'lore', unravel: 'lore', unbroken: 'unb', fury: 'unb', call: 'call', none: 'call'})[L.m]; if (!k) return null;
+      return {k: me === L.who ? k : k + 'o', who: L.who}; },
+    say: L('hawk|wry|Mira earned her supper today. I\'ll see she gets it.', 'hawk|calm|She saw them before I did. She usually does.', 'hawko|calm|That hawk of {who}\'s saw the room before we did.', 'hawko|awed|{who} put an arrow between me and the floor. I owe her.',
+      'lore|proud|Old words still open old doors. I keep telling them.', 'lore|wry|Reading was never a waste of an evening, it turns out.', 'loreo|awed|{who} read that thing like a page of a book.', 'loreo|wry|{who} talked a door open. Talked it.',
+      'unb|proud|They had me. They thought they had me.', 'unb|eager|Next time I get up faster.', 'unbo|awed|{who} went down and came straight back up roaring.', 'unbo|wry|I have stopped worrying when {who} falls. She does not stay down.',
+      'call|calm|The line broke and it came back. That is all a line has to do.', 'call|grim|I will call them back as often as it takes.', 'callo|proud|When {who} calls, you hold. Simple as that.', 'callo|awed|I heard {who} over all of it. Every one of us did.',
+      'grow|proud|Something in me has grown these last weeks. I can feel it.', 'grow|calm|I am not the one I was when we started. Good.', 'growo|awed|{who} has grown into someone the rest of us lean on.', 'growo|proud|Watch {who} in the next fight. Just watch.'),
+    ex: L(['hawk|Where did Mira go?', 'Ahead. She always goes ahead.'], ['hawko|Did you see that shot of {who}\'s?', 'I felt it go past my ear. Yes.'],
+      ['lore|How did you know what it would do?', 'It was written down long ago. Somebody had to read it.'], ['loreo|What did {who} say to that door?', 'Something old. It listened.'],
+      ['unb|Do you never stay down?', 'Not while there is fighting left.'], ['unbo|Is {who} hurt?', 'Always. She just does not let it matter.'],
+      ['call|Will the line hold next time?', 'It will if I am standing.'], ['callo|What did {who} shout back there?', 'Hold. That was all. It was enough.'],
+      ['grow|You seem different.', 'Older. Better at it, I hope.'], ['growo|Has {who} changed?', 'Grown. The way the best of them do.']),
+    folk: L('hawk|They say one of the «G» has a hawk that sees through walls.', 'unb|The «G» has a woman in it who will not stay down. I have it from a man who saw.', 'call|When their Guild Master shouts, they say, the whole line turns.'),
+    keeper: L('lore|A scholar with a sword-arm. You don\'t see that often.', 'hawk|No birds on my tables, mind. Not even that one.'),
+    house: L('hawk|The kitchen keeps a strip of meat aside for the hawk now.', 'call|The Steward wrote the Guild Master\'s Call in the book, word for word.')},
+
   {id: 'slot_open', feat: ['iq-m5-331'], where: 'town,hall,camp', w: .8,
     live: (g, o) => { const O = g.realm && g.realm.slotOpen; if (!O || day(g) - O.day > 5 || !(g.heroes || {})[O.name]) return null; const k = O.n >= 6 ? 'six' : 'five', me = o && o.name;
       return {k: me && me !== O.name ? k + 'm' : k, who: String(O.name).split(' ')[0]}; },      /* (said by the hero who gained the slot, or of them by a friend: 'fivem', 'sixm') */
@@ -1601,6 +1660,11 @@ export const FEATURES = {
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
   'iq-m5-333': {what: 'items made to matter: every draught, bandage, loaf, torch, scroll and bomb used and seen, bread at camp, the packs scaled to the dungeon so running low is real', topics: ['packs'], run: ['items']},
   'iq-m5-332': {what: 'bonds for every member: friends made in a squad, ties grown at home in the Quarter or on a Party Finder run, a pair gone cold', topics: ['bonds_grown']},
+  'moving-seat': {what: 'moving the guild\'s seat to a new one between the old lands and the north', topics: ['seat_move']},
+  'emeritus-battle': {what: 'Alastair, the Master Emeritus, riding with the guild into its major battles', topics: ['emeritus_rides']},
+  'r3-chapter': {what: 'the guild\'s chapter house in a town: new, being raised, grown and grand', topics: ['chapter_here']},
+  'r3-free': {what: 'heroes in no squad set to work by the Steward, and a hero saved for the Company', topics: ['free_hands']},
+  'founders-moments': {what: 'the founders\' moments: Wren\'s hawk and Saving Shot, Odrin\'s Old Lore, Brynja\'s Unbroken, Brann\'s Call; each growing at 40 and 80', topics: ['founder_moment']},
   'iq-m5-331': {what: 'skill slots: a fifth skill carried from level 40 and a sixth from level 80, the new slot filled by the Steward unless you choose', topics: ['slot_open']},
   'iq-m5-330c': {what: 'a fight lost outside a dungeon: the beast or giant gone its way, the fallen come to and helped up, talked over afterwards', topics: ['beaten_down']},
   'iq-m5-330b': {what: 'parties together: a joint run or a guild raid fought on the same floors beside other guilds, talked over afterwards; a joint run waiting in the lobby', topics: ['fought_together'], run: ['together']},
@@ -1700,6 +1764,11 @@ export const SAMPLES = {
   bonds_grown: ['squad', 'home', 'run', 'cold'].map(k => ({k, a: 'Wren', b: 'Odrin'})).concat(['squadm', 'homem', 'runm', 'coldm'].map(k => ({k, who: 'Odrin'}))),
   packs: ['hungry', 'draughts', 'low', 'drank'].map(k => ({k})),
   ash_web: [{k: 'cell', cell: 'the Ash Camp at Redwater'}, {k: 'scheme', cell: 'the Ash Camp at Redwater'}, {k: 'landed'}, {k: 'broke', cell: 'the Ash Camp at Redwater'}, {k: 'herald'}, {k: 'preacher'}, {k: 'over'}],
+  emeritus_rides: [{k: 'before'}, {k: 'after'}],
+  seat_move: [{k: 'building'}, {k: 'convoy'}, {k: 'done'}],
+  chapter_here: ['new', 'up', 'grown', 'grand'].map(k => ({k, place: 'Saltmere'})),
+  free_hands: [{k: 'saved'}, {k: 'savedo', who: 'Wren'}, {k: 'set'}, {k: 'seto'}],
+  founder_moment: [['hawk', 'Wren'], ['hawko', 'Wren'], ['lore', 'Odrin'], ['loreo', 'Odrin'], ['unb', 'Brynja'], ['unbo', 'Brynja'], ['call', 'Brann'], ['callo', 'Brann'], ['grow', 'Wren'], ['growo', 'Wren']].map(([k, who]) => ({k, who})),
   slot_open: [{k: 'five', who: 'Wren'}, {k: 'six', who: 'Wren'}, {k: 'fivem', who: 'Wren'}, {k: 'sixm', who: 'Wren'}],
   beaten_down: [{k: 'beast', beast: 'Greymaw'}, {k: 'giant', beast: 'the giant'}],
   fought_together: [{k: 'won', with: 'the Gilded Horn'}, {k: 'lost', with: 'the Gilded Horn'}, {k: 'raidwon', with: 'the Gilded Horn'}, {k: 'raidlost', with: 'the Gilded Horn'}, {k: 'lobby', with: 'the Gilded Horn'}],

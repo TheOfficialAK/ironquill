@@ -58,8 +58,8 @@ const D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /* a hero for the war: their calling's numbers at their level */
 function warHero(h, id, cid){
-  const C = CLASSES[h.cls] || CLASSES.knight, k = lvK(h.level), mid = (C.dmg[0] + C.dmg[1])/2, hp = C.hp*k*WAR.heroHp;
-  return {id, name: h.name, cls: h.cls, level: h.level || WAR.lvBase, guild: h.guild || null, ours: !!h.ours, company: !!h.company, co: cid,
+  const C = CLASSES[h.cls] || CLASSES.knight, em = h.emeritus ? h.emK || {dmg: 1, hp: 1} : {dmg: 1, hp: 1}, k = lvK(h.level), mid = (C.dmg[0] + C.dmg[1])/2*em.dmg, hp = C.hp*k*WAR.heroHp*em.hp;      /* (Alastair: the old master's own strength over his level's) */
+  return {id, name: h.name, cls: h.cls, em: !!h.emeritus, level: h.level || WAR.lvBase, guild: h.guild || null, ours: !!h.ours, company: !!h.company, co: cid,
     hp, max: hp, dps: mid/(C.rate || 1)*k, heal: C.heal ? (C.heal[0] + C.heal[1])/2/(C.healRate || 2)*k : 0, range: C.range > 3 ? WAR.ranged : WAR.melee,
     armour: C.armour || 0, tank: C.role === 'tank', x: 0, y: 0, job: 'line', down: false, harm: 0, healed: 0};
 }
@@ -88,12 +88,13 @@ export function newWar(seed, inputs, mem, land){
   let eid = 0; for (const p of F.props) if (p.k === 'trebuchet' || p.k === 'ballista'){ const line = Math.abs(p.y - F.lines[0].posts[4].y) < 4 ? 0 : 1;
     W.engines.push({id: eid++, k: p.k, x: p.x, y: p.y, line, reload: p.k === 'trebuchet' ? 12 : 6, t: 0, hp: 1, aim: null, swing: 0}); }
   // Ashgrave, as he has come back (stronger and smarter each lost war, the user's word)
-  const lost = Math.min(ASH.mem.losses, M.losses || 0), k = Math.min(ASH.mem.cap, 1 + ASH.mem.per*lost), lv = inputs && inputs.level ? lvK(inputs.level)/lvK(88) : 1;      /* (he grows no further after about four lost wars) */
+  const em = inputs && inputs.em && inputs.em.host ? inputs.em : {host: 1, ash: 1};      /* the war's foes scaled for Alastair, so it is no easier with him (CLAUDE.md Alastair in battle) */
+  const lost = Math.min(ASH.mem.losses, M.losses || 0), k = Math.min(ASH.mem.cap, 1 + ASH.mem.per*lost)*em.ash, lv = inputs && inputs.level ? lvK(inputs.level)/lvK(88) : 1;      /* (he grows no further after about four lost wars) */
   W.ash = {state: 'away', x: F.W/2, y: -30, z: 60, face: 0, k: k*lv, t: 0, move: null, moveT: 0, cd: {}, parts: {}, heart: 0, heartMax: 0, harmBy: {engine: 0, ranged: 0, melee: 0},
     guard: M.first || null, bias: M.lostTo || null, flights: 0, landed: 0, last: {}};
   for (const P of PARTS) W.ash.parts[P.k] = {hp: ASH.hp*P.hp*W.ash.k, max: ASH.hp*P.hp*W.ash.k, broken: false, flash: 0};
   W.ash.heartMax = ASH.hp*W.ash.k*ASH.heartK;
-  W.hostK = Math.max(.6, lv)*(1 + .01*lost);
+  W.hostK = Math.max(.6, lv)*(1 + .01*lost)*em.host;
   W.r = rng(W.rs);
   stewardCard(W, 'council');
   return W;
@@ -347,11 +348,12 @@ export function sampleForce(level = 88, o = {}){
   const L = level, cls = ['paladin', 'ranger', 'mage', 'berserker', 'cleric', 'knight'];
   const groups = [{name: 'the Company', kind: 'party', ours: true, guild: 'Godhand', level: L, heroes: ['Brann', 'Wren', 'Odrin', 'Brynja', 'Ysolde', 'Corwin'].slice(0, o.six ? 6 : 4).map((n, i) => ({name: n, cls: cls[i], level: L, ours: true, company: true}))}];
   const sq = o.squads == null ? 6 : o.squads, sc = [['knight', 'ranger', 'mage', 'cleric'], ['paladin', 'rogue', 'warlock', 'bard'], ['berserker', 'ranger', 'mage', 'cleric']];
+  if (o.em) groups[0].heroes.push({name: 'Alastair', cls: 'knight', level: Math.min(100, L + 10), ours: true, company: true, emeritus: true, emK: o.em.k});      /* (o.em: sim/emeritus.js emWar(), passed in: war.js stays clear of the items' import loop) */
   for (let s = 0; s < sq; s++) groups.push({name: 'Squad ' + (s + 1), kind: 'party', ours: true, guild: 'Godhand', level: L - 8, heroes: sc[s % 3].map((c, i) => ({name: `S${s}${i}`, cls: c, level: L - 8, ours: true}))});
   for (let a = 0; a < (o.allies == null ? 2 : o.allies); a++) groups.push({name: 'Ally ' + (a + 1), kind: 'party', guild: 'Ally' + a, level: L - 5, heroes: sc[a % 3].map((c, i) => ({name: `A${a}${i}`, cls: c, level: L - 5}))});
   for (let k = 0; k < (o.knights == null ? 4 : o.knights); k++) groups.push({name: 'Knights of house ' + k, kind: 'knights', level: L - 10});
   for (let m = 0; m < (o.militia == null ? 6 : o.militia); m++) groups.push({name: 'Militia ' + m, kind: 'militia', level: L - 20});
   for (let b = 0; b < (o.bowmen == null ? 3 : o.bowmen); b++) groups.push({name: 'Bowmen ' + b, kind: 'bowmen', level: L - 20});
-  return {level: L, groups};
+  return {level: L, groups, em: o.em ? o.em.foe : null};
 }
 

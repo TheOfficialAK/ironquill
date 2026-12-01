@@ -5,6 +5,7 @@
    Greedy ones may skim, and it shows in the ledger). Raider and nemesis rivals in the guild's power band scout the hall,
    then raid it a day later; the raid plays out on the hall map with the combat engine (run.js newRaid). A failed defence
    follows the plan's loss rules. Everything here is seeded from the hall clock, so it replays exactly. */
+import { emJoins, emParty, EMB, emRide } from './emeritus.js';      // Alastair in battle (1 Dec)
 import { gemSpent } from './gemkeep.js';      // gems truly gone by design, the policing's count (iq-m5-353)
 import { armsHome } from './rivalarms.js';      /* a great guild's own arms (iq-m5-353) */
 import { whole } from './numfmt.js';
@@ -239,6 +240,7 @@ function scout(g, q, r, revenge, joint){
   else raidRoad(g, q, R.plan);      // the raiders set out from their own home in time to arrive when the raid comes (iq-m5-197)
   { const A = allyDefence(g, R.plan); if (A.length) R.plan.allies = A; }      // allies who can be at the hall in time ride to hold it with the guild (iq-m5-291, 13A)
   touchRival(g, q, -5, 'raid', 'Their scouts were seen watching «G»\'s hall.'); for (const z of joint || []) touchRival(g, z, -5, 'raid', 'Their scouts were seen watching «G»\'s hall beside other raiders.');
+  if (emJoins(g, 'raid')) emRide(g, 'raid', q.cult ? 'the Ashen Cult' : q.name, feed);      // Alastair will stand at the gate, said beforehand (sim/emeritus.js)
   if (revenge) feed(g, `${q.name} have not forgotten the warband at their gate: they ride for revenge.`, {bad: true, col: q.banner.cols[0], rival: q.id});
   if (joint && joint.length){ feed(g, `Scouts in ${raidNames(R.plan)} colours were seen watching the hall together. They mean to raid it as one, ${raidWhen(g, R.plan.at)}: each warband rides from its own home.`, {bad: true, col: q.banner.cols[0], rival: q.id, jraid: true});
     for (const z of [q].concat(joint)) if (r() < .6) rivalChat(g, z, 'scout', r); return; }
@@ -342,6 +344,12 @@ export function raidDefenders(g, hour, away, against){
    the hall view shows it (sim/hallgrid.js buildHall reads them); a raid begun before they existed replays without */
 export function hallTre(g){ const out = {wings: {}, memorial: memorialState(g)}; if (fortTier(g)) out.fort = fortTier(g);
   for (const id of Object.keys(WINGS)){ const st = wingState(g, id); if (st) out.wings[id] = st; } return out; }
+/* the raiders' retinue (AL-RET; the user, 18 Nov: "a retinue for every great beast fight and for raiders"): a guild rides
+   with hired blades at its back, one to every five raiders and one more when Alastair holds the gate, a few levels below
+   its own and lighter in the fight (RETINUE6.k) */
+export const RETINUE6 = {per: 5, below: 4, k: .7, cls: ['knight', 'ranger', 'berserker', 'rogue']};
+export function raidRetinue(q, raiders, em){ const n = Math.floor(raiders.length/RETINUE6.per) + (em ? 1 : 0), lv = Math.max(1, Math.round(avgLv(q)) - RETINUE6.below), tag = q.name.replace(/^The /, '');
+  return Array.from({length: n}, (_, i) => ({cls: RETINUE6.cls[i % RETINUE6.cls.length], lv, name: `A hired blade of ${tag}`, ltK: RETINUE6.k, retinue: true})); }
 function startRaid(g, hr, away){
   const R = g.realm.raids, P = R.plan, q = P.cult ? cultParty(g) : g.realm.rivals.list.find(z => z.id === P.by);
   if (!q || !q.alive || q.heroes.length < 3){ R.plan = null; feed(g, `${The(P.name)} scouts are gone. No raid came.`); return; }
@@ -352,9 +360,13 @@ function startRaid(g, hr, away){
   R.plan = null;
   const r = rng(hashSeed('raidstart', hr, q.id, g.realm.seed)), n = P.joint ? 0 : warbandSize(g, q, r);
   const raiders = P.joint ? jointRaiders(g, P, r) : q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv, name: h.name}));      /* (every warband of a joint raid, iq-m5-337a) */
+  const em = emJoins(g, 'raid');
+  if (!P.joint && !q.cult) raiders.push(...raidRetinue(q, raiders, em));      // the raiders' retinue: hired blades who ride with them, more when Alastair holds the gate (AL-RET)
   const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away, raiders.length).concat(guestDefenders(g), (P.allies || []).flatMap(A => A.heroes)), wardens: [], raiders,
     rival: Object.assign({id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, P.joint ? {joint: P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols}))} : {}), scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
   inputs.wardens = globalThis.__IQ_NOWARD ? [] : wardensAt(g, hr % 24, !inputs.defenders.length);
+  if (em){ const F = EMB.foe.raid, K = 1 + F.w/Math.max(1, inputs.defenders.length + inputs.wardens.length);      /* Alastair at the gate: the raiders each the stronger by his worth against the hall's own, their two best as lieutenants (sim/emeritus.js) */
+    raiders.slice().sort((a, b) => b.lv - a.lv).forEach((z, i) => { z.ltK = (z.ltK || 1)*K*(i < F.lts ? F.ltK : 1); if (i < F.lts) z.lt = true; }); inputs.defenders.push(emParty(g)); }
   inputs.home = stretched(inputs.home, inputs.defenders.length + inputs.wardens.length, raiders.length, P.joint ? 1 + P.joint.length : 1);      /* (every raid comes from a scouted plan: met at the gate, sim/run.js turnOut, 14 Nov) */
   const run = resolveRaid(inputs);
   R.live = {inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null, bells: P.bells || null, seen: P.seen != null ? P.seen : null, allies: P.allies || null, joint: P.joint ? P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols, n: raiders.filter(z => z.guild === x.id).length})) : null, leadN: P.joint ? raiders.filter(z => z.guild === q.id).length : null};
@@ -406,7 +418,7 @@ export function settleRaid(g){
     if (grow){ const dx = xpBetween(d, grow); if (dx > 0) gainXp(h, d.name, dx); }
     if (res.moods[d.name] != null) h.mood = res.moods[d.name];
     if (res.downed.includes(d.name)) h.injuredUntil = Math.max(h.injuredUntil || 0, g.clock + (.5 + r()*.5) * DAY * [1, .8, .65, .5, .45, .4][(g.rooms || {}).infirmary || 0]); }      // within a day (the user's rule, 28 Oct)
-  const out = {day: dayNo(g), at: L.start, by: L.name, col: L.cols[0], won: res.won, raiders: res.raiders, fallen: res.fallen.length + res.sealed.length, downed: res.downed.slice(), gold: 0, items: [], trophy: null, renown: 0, gear: []};
+  const out = {day: dayNo(g), at: L.start, by: L.name, col: L.cols[0], won: res.won, raiders: res.raiders, fallen: res.fallen.length + res.sealed.length, downed: res.downed.filter(n => g.heroes[n]),      /* (Alastair is never a hero on the books, sim/emeritus.js) */ gold: 0, items: [], trophy: null, renown: 0, gear: []};
   if (res.won){
     out.renown = Math.round(3*gr*gr*(1 + .3*out.fallen)); RL.renown += out.renown;
     // what the beaten raiders left behind

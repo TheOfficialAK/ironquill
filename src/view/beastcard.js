@@ -5,6 +5,7 @@
    - A giant beyond a cleared dungeon (12): COMPANY ALONE, CALL SQUADS, ENLIST A GUILD (greyed with why when no squad is
      free or no guild counts the «G» Friendly).
    One card at a time: none while the camp, seat, epic or quest cards are up. */
+import { emJoins, EM_SAY } from '../sim/emeritus.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, wrap } from '../gfx/font.js';
 import { askWords, giantWords, answerBeast, answerGiant } from '../sim/beasts.js';
@@ -17,7 +18,7 @@ const busy = h => { const G = h.guild, R = G && G.realm; if (!R || h.catchUp) re
 /* the card's words and buttons (null when there is none to show) */
 const BTN = 22, ROW = 28;      /* a button a thumb's height, a list row's 28 CSS px with the gap (iq-m5-290) */
 export function beastAskGeom(h, W, y){ if (busy(h)) return null; const G = h.guild, A = askWords(G), Gt = A ? null : giantWords(G); if (!A && !Gt) return null;
-  const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), Q = A || Gt, L = wrap(Q.text + (Q.why ? ` The Steward: ${Q.why}.` : ''), w - 20);
+  const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), Q = A || Gt, L = wrap(Q.text + (emJoins(G, A ? 'beast' : 'giant') ? ` ${EM_SAY.card}` : '') + (Q.why ? ` The Steward: ${Q.why}.` : ''), w - 20);      /* (Alastair rides with them, said beforehand: sim/emeritus.js) */
   const opts = A ? [['HUNT IT', 'alone', true], ['HUNT WITH SQUADS', 'squads', A.squads > 0], ['LET IT GO', 'pass', true]]
     : [['COMPANY ALONE', 'alone', true], ['CALL SQUADS', 'squads', Gt.squads > 0], ['ENLIST A GUILD', 'guild', !!Gt.friend]];
   const rows = opts.map(([t, v, ok]) => ({t: t + (v === Q.def ? STEWARD : ''), v, ok, why: ok ? null : v === 'squads' ? 'no squad is at the hall and free' : 'no guild counts the «G» Friendly'}));

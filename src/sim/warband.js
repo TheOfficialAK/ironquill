@@ -27,6 +27,7 @@
    - Captured banners (27) hang in the great hall; a rival who raids us and wins takes theirs back down.
    Deterministic: every die on a stream of its own (warhour, warraid, warscout), so contracts and the life engine replay as
    before; nothing here runs unless the guild has reached rank C. State g.realm.war, empty on an older save. */
+import { emJoins, emParty, EMB, emRide } from './emeritus.js';      // Alastair in battle (1 Dec)
 import { takeArms } from './rivalarms.js';      /* a great guild's own arms (iq-m5-353) */
 import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { rng, hashSeed } from './rng.js';
@@ -221,9 +222,11 @@ export function raidInputs(g, q, P, at){
     post: k < Wt.post ? 'guard' : night ? 'sleep' : 'home', room: k < Wt.post ? 'vault' : night ? 'barracks' : ['great', 'tavern', 'yard', 'forge'][k % 4]}));
   const before = fixWar(g).log.filter(l => l.by === q.id && l.ours).length, pct = 12 + 2*t + 2*Math.min(3, t) - Math.min(12, 4*before) - (night ? 3 : 0);
   const raiders = P.names.map(n => raiderOf(g, n)).concat(P.sell ? P.sell.list.map(s => ({name: s.name, cls: s.cls, lv: s.lv, k: RAID6.tune, ours: true, sell: true})) : [], (P.allies || []).flatMap(A => A.list.map(s => ({name: s.name, cls: s.cls, lv: s.lv, k: RAID6.tune, ours: true, ally: A.id}))));
+  const em = P.coal && emJoins(g, 'coalition');      /* Alastair rides with a coalition (sim/emeritus.js): one more of ours, the hall's defenders steadier for it */
+  if (em){ const A = emParty(g); raiders.push({name: A.name, cls: A.cls, lv: A.lv, k: RAID6.tune*EMB.k.dmg, ours: true, emeritus: true}); }
   return {seed: hashSeed('warraid', q.id, at | 0, g.realm.seed) >>> 0, level: lv, rank: q.rank || 'F', rooms: rivalRooms(q), hall: {}, vt: Math.min(5, t), defenders, wardens: [], raiders,
     rival: {id: 'us', name: '«G»', cols: guildCols(g).slice(), ours: true}, host: {id: q.id, name: q.name, cols: q.banner.cols.slice(), charge: q.banner.charge, heads: (q.trophies || []).map(t => ({look: t.look, tier: t.tier, name: t.name}))},      /* (heads: the great beasts' heads on their wall, drawn only, view/rivalhall.js, CG1) */ away: true, ours: true,
-    potions: 4, charter: {}, bonds: {}, look: hallLook(q, g.realm.seed), home: {mult: Math.max(1, Math.min(1.4, 1 + pct/100)), pct: Math.max(0, Math.min(40, pct))}};
+    potions: 4, charter: {}, bonds: {}, look: hallLook(q, g.realm.seed), home: {mult: Math.max(1, Math.min(1.4, 1 + pct/100)) * (em ? 1 + EMB.foe.coal/Math.max(1, defenders.length) : 1), pct: Math.max(0, Math.min(40, pct))}};
 }
 /* the warband sets out (the player's RIDE, or the Steward's): the Company on the road to the hall's edge, the squads from
    the hall, the raid settled now from its seed, played when they get there. Returns null, or why not */
@@ -249,6 +252,7 @@ export function launchRaid(g, q, o){
   W.asked[q.id] = t0; W.ask = null;
   for (const A of P.allies || []){ const z = rivalById(g, A.id); if (z) z.helping = end; }      // (an ally's riders are with the warband until it is over)
   feed(g, `«G»'s ${P.coal ? 'coalition' : 'warband'} rides on ${poss(q.name)} hall by ${seatName(q)}: ${listNames(P.company)}${P.squads.length ? ` with ${listNames(P.squads.map(s => s.name))}` : ''}${P.sell ? ` and ${P.sell.n} sellswords` : ''}${(P.allies || []).length ? `, and riders of ${listNames(P.allies.map(A => A.name))}` : ''}, ${P.size} in all. They should be at the gate ${dateIn(g, at)}.`, {rival: q.id, col: q.banner.cols[0]});
+  if (P.coal && emJoins(g, 'coalition')) emRide(g, 'coalition', q.name, feed);
   touchRival(g, q, -3, 'raid', 'A warband of «G» was seen riding on their hall.');
   return null;
 }

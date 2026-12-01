@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#1a1622">
+<canvas id="c"></canvas>
+<script type="module">
+// Alastair in battle, contact sheet (tools/shotsemeritus.cjs): each cast at five moments of its life and Old Lion's
+// presence, drawn by the game's own view code on a plain floor at 2x
+import { EMFX, drawEmFx, drawEmLasting } from '../src/view/emeritusfx.js';
+import { fxFrame } from '../src/view/fxbudget.js';
+const M = Object.keys(EMFX), CW = 170, CH = 190, KS = [.05, .2, .4, .65, .9], c = document.createElement('canvas');
+c.width = 110 + KS.length*CW; c.height = (M.length + 1)*CH; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+g.fillStyle = '#1a1622'; g.fillRect(0, 0, c.width, c.height); g.font = '10px monospace';
+const fig = (x, y, col) => { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x, y, 6, 3, 0, 0, 7); g.fill(); g.fillStyle = col; g.fillRect(x - 3, y - 22, 6, 20); g.fillRect(x - 2, y - 26, 4, 4); };
+const cell = (r, i) => { const x0 = 110 + i*CW, y0 = r*CH; g.restore(); g.save(); g.fillStyle = '#2a2434'; g.fillRect(x0 + 2, y0 + 2, CW - 4, CH - 4); g.beginPath(); g.rect(x0 + 2, y0 + 2, CW - 4, CH - 4); g.clip(); return [x0, y0]; }; g.save();
+M.forEach((m, r) => {
+  KS.forEach((k, i) => { const [x0, y0] = cell(r, i), S = (x, y) => [x0 + 20 + x*16, y0 + 100 + y*8], LPOS = u => [u.x, u.y];
+    const E = {id: 1, x: 2.5, y: 8, alive: true, team: 0, emeritus: true}, A = {id: 2, x: 4.5, y: 9.5, alive: true, team: 0}, F = {id: 9, x: 7, y: 8, alive: true, team: 1}, D = {id: 3, x: 1.5, y: 10.5, alive: true, team: 0};
+    const run = {heroes: [E, A, D], foes: [F], t: 0, events: [], inFight: true, emOn: true};
+    for (const [u, col] of [[E, '#c8b070'], [A, '#7a9a8a'], [D, '#8a7aa8'], [F, '#9a4a4a']]) fig(...S(u.x, u.y), col); fxFrame(CW, CH);
+    const f = {k: 'em', m, id: 1, to: 2, x: m === 'emcrack' ? F.x : E.x, y: m === 'emcrack' ? F.y : E.y, a: 0, len: 4.5, half: .45, r: m === 'emrise' ? 6 : 2.2, ids: [3], t: k*EMFX[m].life, life: EMFX[m].life, seed: 4.2};
+    if (m === 'emparry'){ f.x = A.x; f.y = A.y; }
+    drawEmFx(g, f, S, run, LPOS); }); });
+{ const r = M.length, y0 = r*CH; 
+  [0, .7, 1.4].forEach((now, i) => { const [x0] = cell(r, i), S = (x, y) => [x0 + 20 + x*16, y0 + 100 + y*8], E = {id: 1, x: 4, y: 8, alive: true, emeritus: true};
+    const A = {id: 2, x: 6.5, y: 9, alive: true}; fig(...S(E.x, E.y), '#c8b070'); fig(...S(A.x, A.y), '#7a9a8a'); fxFrame(CW, CH); drawEmLasting(g, {heroes: [E, A], foes: [], inFight: true, emOn: true}, S, now); }); }
+g.restore(); g.fillStyle = '#e8dcc0'; [...M, 'old lion'].forEach((m, r) => g.fillText(m, 6, r*CH + 100));
+const out = document.getElementById('c'); out.width = c.width*2; out.height = c.height*2; const o = out.getContext('2d'); o.imageSmoothingEnabled = false; o.drawImage(c, 0, 0, out.width, out.height);
+document.title = 'done';
+</script>

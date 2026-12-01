@@ -26,6 +26,7 @@ import { openWishes } from '../sim/wishes.js';
 import { TRAINERS, trainerCost, trainerNow, learners } from '../sim/trainers.js';
 import { squireWage, whyNotSquire } from '../sim/squires.js';
 import { WINGS, WING_ORDER, wingCost, whyNotWing, fixWings } from '../sim/wings.js';
+import { fixSeat, SEAT_SITES, SEAT, moveLine, moveOpen, moveWhy, moveCost } from '../sim/newseat.js';      // Moving the Seat
 import { estatePlaces, estateCost, fixEstates } from '../sim/estates.js';
 import { DECOR, DECOR_ORDER, coloursCost, decorCost, whyNotDecor, decorOn, fixLivery } from '../sim/livery.js';
 import { HOUSES, patronOpen, fixHouses } from '../sim/houses.js';
@@ -37,7 +38,7 @@ import { fixCompany } from '../sim/company.js';
 import { whole } from '../sim/numfmt.js';
 
 export const TRE_TAB_ITEMS = {world: ['works', 'rebuild', 'village', 'roads', 'monument'], company: ['commission', 'scar', 'wish', 'trainer', 'squire'],
-  holdings: ['chapter', 'wings', 'estates', 'livery'], power: ['patron', 'scholars', 'ventures', 'auction', 'games', 'crusade']};
+  holdings: ['chapter', 'wings', 'estates', 'livery', 'seat'], power: ['patron', 'scholars', 'ventures', 'auction', 'games', 'crusade']};
 /* the item whose row opens a sheet of its own (as the old cards' buttons did) */
 export const TRE_OPENS = {commission: 'commission', auction: 'auction', games: 'games', crusade: 'houses'};
 export const TRE_GROUPS = [['now', 'UNDER WAY', 'treGroup:now'], ['fund', 'YOU CAN FUND NOW', 'treGroup:fund'], ['rank', 'OPENS AT RANK', 'treGroup:rank'], ['done', 'DONE OR NOTHING TO FUND NOW', 'treGroup:done']];
@@ -133,6 +134,11 @@ export function treItem(G, k){
   if (k === 'squire'){ const M = fixCompany(G).members.filter(n => G.heroes[n]), none = M.filter(n => may(whyNotSquire(G, n)));
     if (none.length) fund(`${g$(squireWage(G))} A DAY`, `For ${list(none)}.`, 7*squireWage(G));
     else out.why = M.length && M.every(n => G.heroes[n].squire) ? 'Every hero of the Company has a squire.' : 'Nobody of the Company can take a squire now.';
+    return out; }
+  if (k === 'seat'){ const S = fixSeat(G);      // Moving the Seat (sim/newseat.js)
+    if (S && S.site && S.done == null) run(`The new seat ${SEAT_SITES[S.site].at}`, S.convoy ? 'THE CONVOY' : S.paused ? 'PAUSED' : `${Math.round(Math.min(1, S.work/SEAT.days)*100)}%`, moveLine(G), {bar: Math.min(1, S.work/SEAT.days)});
+    else if (moveOpen(G)) fund(g$(moveCost(G)), 'Three sites between the old lands and the north. A fifth now, the rest monthly.', Math.round(moveCost(G)*SEAT.upfront));
+    else out.why = moveWhy(G) || 'The seat stands where it stands.';
     return out; }
   if (k === 'wings'){ const W = fixWings(G);
     for (const id of WING_ORDER){ const q = W[id]; if (q && q.done == null) run(WINGS[id].name, dWord(daysTo(G, q.until)), '', {bar: frac(G, q.start, q.until)}); }

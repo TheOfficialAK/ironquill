@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { isFounder, FM_LV, MOMENTS } from './founders.js';      // the founders' moments (1 Dec)
 import { hookNow } from './talkhook.js';      /* talk everywhere (TK6, iq-m5-307) */
 import { noteMechs } from './bossmech.js';
 import { commContract } from './commissions.js';
@@ -195,11 +196,13 @@ export function settle(g, run){
   if (!run.result || g.applied === run.seed) return false;
   g.applied = run.seed;
   const R = run.result; FATES.clear();
+  if (run.heroes && run.heroes.some(h => h.emeritus)) run = Object.assign({}, run, {heroes: run.heroes.filter(h => !h.emeritus)});      /* Alastair is never on the books (sim/emeritus.js) */
   const AL = run.allies && run.allies.length ? run.heroes.filter(h => h.ally != null) : null; if (AL) run = Object.assign({}, run, {heroes: ours(run.heroes)});      /* the parties beside the Company keep none of the guild's: their gold went by heads as the contract ended (sim/parties.js, iq-m5-330b) */
   for (const it of [...(run.items || []), ...(run.haul || []).map(q => q.it)]) if (it && it.from && typeof it.from === 'object' && it.from.day == null){ it.from.day = dayNo(g); it.from.where = run.site || null; if (run.squadName) it.from.squad = run.squadName; }      /* a legendary's provenance, for its card (iq-m5-324a) */
   for (const h of run.heroes || []) if (g.heroes[h.name] && g.heroes[h.name].formNew) delete g.heroes[h.name].formNew;      // the first contract in the higher form has been fought (iq-m5-319)
   if (R.used && g.realm && !run.squadName){ const U = R.used, L = R.left || {}, low = ['pot_hp', 'bread', 'bandage', 'torch'].find(k => U[k] && U[k].n && (L[k] || 0) <= ({pot_hp: 2, bread: 2, bandage: 1, torch: 1})[k]) || null;      /* what the packs did, for the talk at home (iq-m5-333, sim/itemuse.js) */
     g.realm.packNote = {day: dayNo(g), low, hungry: !!(U.bread && U.bread.hungry), drank: (U.pot_hp || {}).n || 0, site: run.site || null}; }
+  if (R.fm && g.realm && !run.squadName){ const L = R.fm[R.fm.length - 1]; g.realm.fmLast = {who: L.who, m: L.m, day: dayNo(g)}; }      // a founder's moment, for the talk at home (sim/founders.js)
   if (R.puzzles && R.puzzles.length) notePuzzles(g, R.puzzles);
   if (R.ladder && !run.squadName) noteLadder(g, R.ladder);      // what this contract held, so the next ones hold other things (sim/ladder.js)      // the puzzles met, so the next dungeons set others (sim/puzzles.js)
   if (R.stats && g.realm){ const P = g.realm.puzzles || (g.realm.puzzles = {recent: [], met: 0, solved: 0}); P.solved += R.stats.solved || 0; P.secrets = (P.secrets || 0) + (R.stats.secrets || 0); }
@@ -207,6 +210,8 @@ export function settle(g, run){
     const gr = (R.grow || {})[h.name] || {lv: h.lv, xp: was.xp || 0, perks: was.perks || []};
     if (g.heroes[h.name] && g.realm && slotsFor({lv: gr.lv}) > slotsFor({lv: was.lv || 1})){ const sn = slotsFor({lv: gr.lv});      // a skill slot opened (iq-m5-331: a fifth at level 40, a sixth at 80), for the feed and the talk
       g.realm.slotOpen = {name: h.name, n: sn, day: dayNo(g)}; (g.realm.feed || (g.realm.feed = [])).push({day: dayNo(g), text: `${h.name} can carry a ${sn === 5 ? 'fifth' : 'sixth'} skill now.`, good: true}); }
+    if (g.heroes[h.name] && g.realm && isFounder(h)){ const st = FM_LV.findIndex(L => (was.lv || 1) < L && gr.lv >= L); if (st >= 0){ const M = MOMENTS[h.name];      // a founder's moment grows at 40 and 80 (sim/founders.js)
+      g.realm.fmGrow = {name: h.name, tier: st + 2, day: dayNo(g)}; (g.realm.feed || (g.realm.feed = [])).push({day: dayNo(g), text: `${h.name}'s ${M.name} grows: ${M.tiers[st + 1].replace(/^./, c => c.toLowerCase())}`, good: true}); } }
     g.heroes[h.name] = Object.assign(was, {cls: h.cls, gear: clone(h.gear), mood: R.moods ? R.moods[h.name] : 0, traits: traitsOf(h), lv: gr.lv, xp: gr.xp, perks: gr.perks.slice(), acumen: was.acumen, duty: was.duty || 'party'});
     // the wounded stay home to mend; the infirmary shortens it
     if (h.downed && !h.dead) g.heroes[h.name].injuredUntil = (g.clock || 0) + MEND[(g.rooms || {}).infirmary || 0] * DAY * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')); }

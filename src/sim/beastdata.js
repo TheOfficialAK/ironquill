@@ -82,6 +82,23 @@ export const NORTH = new Set(['fells', 'rimefields', 'deepweald', 'shatter']);
 
 /* the scene foes the beasts fight as (sim/run.js SCENE_FOE takes these): the monster builder's brute of the beasts'
    family, at the kind's own strength, in its own art */
+/* what runs with each great beast (AL-RET; the user, 18 Nov: "a retinue for every great beast fight"): its own kind of
+   company, by what it is, placed round it ('set'): [scene foe kind (sim/run.js SCENE_FOE), how many, lieutenant-grade
+   (stronger, a lieutenant in the kill order), its name in the chronicle]; one more of the pack when Alastair rides with
+   them (sim/emeritus.js); rk how hardy, beside its kind on the road (the beasts of a great beast's country, fed on its kills) */
+export const RETINUE = {
+  thornback:  {words: 'its sounder', list: [['boar', 1, false, 'Thornback\'s sounder'], ['greyboar', 1, true, 'The old sow']]},
+  greymaw:    {words: 'its pack', list: [['wolf', 2, false, 'Greymaw\'s pack'], ['snowwolf', 1, true, 'Greymaw\'s mate']]},
+  mirecoil:   {words: 'its brood', list: [['rt_brood', 2, false, 'Mirecoil brood'], ['rt_elder', 1, true, 'The elder coil']]},
+  rimehorn:   {words: 'a frost elk bull of its herd and the wolves that trail them', list: [['wolf', 1, false, 'Herd-wolf'], ['rt_bull', 1, true, 'A frost elk bull']]},
+  gryphon:    {words: 'its fledged young', list: [['rt_fledge', 1, true, 'A young gryphon']]},
+  wealdfather:{words: 'the harts of the weald', list: [['rt_hart', 1, false, 'Hart of the weald'], ['rt_greathart', 1, true, 'The great hart']]},
+  behemoth:   {words: 'the ember beetles of its vents', list: [['emberbeetle', 2, false, 'Vent beetle'], ['emberking', 1, true, 'The ember king']]},
+  dragon:     {words: 'its drakes', list: [['rt_drake', 1, true, 'A drake of the Old Flame'], ['emberbeetle', 2, false, 'Ash-mite']]},
+  phoenix:    {words: 'its Emberlings', list: [['rt_ember', 2, false, 'Emberling']]},
+  flame:      {words: 'its Emberlings', list: [['rt_ember', 3, false, 'Emberling']]}};
+export const RET_K = {pack: .8, lt: 1.1, beast: .7};      /* the pack's and the lieutenant-grade one's hardiness; the beast's own health beside its retinue */
+export const retinueFoes = (kind, em) => (RETINUE[kind] ? RETINUE[kind].list : []).map(([k, n, lt, name]) => ({kind: k, n: n + (em && !lt ? 1 : 0), at: 'set', lt, name, rk: lt ? RET_K.lt : RET_K.pack}));
 export const BEAST_FOES = Object.fromEntries(KIND_IDS.map(k => { const K = KINDS[k];
   return ['wb_' + k, {mon: {fam: 'beast', look: K.art.startsWith('mgc_') ? 'centipede' : 'bear', role: 'brute', el: K.el}, hp: K.hp, dmg: K.dmg, name: K.name.replace(/^./, c => c.toUpperCase()), big: K.big, layers: [K.art], beast: k}]; }));
 /* Greymaw's pack, called in by his howl: wolves of the scene's own kind */

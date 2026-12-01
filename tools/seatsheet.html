@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#3a5a2a">
+<canvas id="c"></canvas>
+<script type="module">
+// Moving the Seat, contact sheet (tools/shotsseat2.cjs): the new seat rising at each site in its own stone at six points
+// of the masons' work, and the old seat's chapter-house pennant; drawn by the game's own realm art at 3x
+import { seatRising, chapterPennant, hallSeat } from '../src/view/realmart.js';
+const KS = [.1, .3, .45, .6, .75, .95], WALLS = [['kingsneck', 'fell'], ['slowwater', 'stone'], ['weald', 'redst']], CW = 150, CH = 120;
+const c = document.createElement('canvas'); c.width = 90 + KS.length*CW; c.height = (WALLS.length + 1)*CH; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+g.fillStyle = '#4a6a34'; g.fillRect(0, 0, c.width, c.height); g.font = '10px monospace';
+WALLS.forEach(([site, wall], r) => { g.fillStyle = '#f0e8d0'; g.fillText(site, 4, r*CH + 60);
+  KS.forEach((k, i) => { const sp = seatRising(k, wall), x = 90 + i*CW + CW/2, y = r*CH + CH*.62; g.drawImage(sp.c, Math.round(x - sp.ax), Math.round(y - sp.ay)); g.fillStyle = '#f0e8d0'; g.fillText(Math.round(k*100) + '%', 90 + i*CW + 4, r*CH + 12); }); });
+{ const y = WALLS.length*CH + CH*.7; g.fillStyle = '#f0e8d0'; g.fillText('old seat', 4, WALLS.length*CH + 60);
+  [0, .4, .8].forEach((t, i) => { const sp = hallSeat(3, 5, 0), x = 90 + i*CW*2 + CW; g.drawImage(sp.c, Math.round(x - sp.ax), Math.round(y - sp.ay)); chapterPennant(g, x + 26, y + 6, ['#7a2a2a', '#d8b060'], t); }); }
+const out = document.getElementById('c'); out.width = c.width*3; out.height = c.height*3; const o = out.getContext('2d'); o.imageSmoothingEnabled = false; o.drawImage(c, 0, 0, out.width, out.height);
+document.title = 'done';
+</script>

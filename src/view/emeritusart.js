@@ -44,7 +44,7 @@ export function drawSword(g, x, y, a, lit, glow, now){ const S = swordAt(stepOf(
     if (gr){ gr.addColorStop(0, 'rgba(255,236,170,.9)'); gr.addColorStop(1, 'rgba(255,200,110,0)'); g.fillStyle = gr; g.fillRect(tx - r, ty - r, r*2, r*2); } g.restore(); }
   g.drawImage(S.cv, Math.round(x - S.ox), Math.round(y - S.oy)); }
 /* his layers: his own kit's, but never the gear's ordinary sword drawn (Truehold is drawn by hand where it rests) */
-export function emLayers(h, gearLayers){ const L = gearLayers(h); if (h._emK === L) return h._emL; const out = L.filter(n => !/^hw_/.test(n)).map(n => /^hc_/.test(n) && META['hc_emeritus'] ? 'hc_emeritus' : n);      /* his own navy and gold cape (south_22, iq-m5-353) */ out.build = L.build; out.fit = L.fit; out.fitCol = L.fitCol; h._emK = L; h._emL = out; return out; }
+export function emLayers(h, gearLayers){ const L = gearLayers(h); if (h._emK === L) return h._emL; const out = L.filter(n => h.emK || !/^hw_/.test(n))      /* (in battle, h.emK, Truehold in his hand: sim/emeritus.js) */.map(n => /^hc_/.test(n) && META['hc_emeritus'] ? 'hc_emeritus' : n);      /* his own navy and gold cape (south_22, iq-m5-353) */ out.build = L.build; out.fit = L.fit; out.fitCol = L.fitCol; h._emK = L; h._emL = out; return out; }
 /* ------------------------------------------------------------------ the Quarter: the sword where it rests */
 /* propped beside his chair (leaning a little, point down, its tip on the flags), or on its stand (lying across its arms);
    (x, y): the ground point on the screen */

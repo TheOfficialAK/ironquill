@@ -48,7 +48,8 @@ import { YEAR_TIPS } from '../sim/year.js';
 import { THEME_TIPS } from '../sim/themes.js';
 import { COMM_TIPS } from '../sim/commissions.js';
 import { SUB_TIPS } from '../sim/subclasses.js';
-import { FORM_TIPS } from '../sim/pathforms.js';      // the paths' higher forms (iq-m5-319)
+import { FORM_TIPS } from '../sim/pathforms.js';
+import { FM_TIPS } from '../sim/founders.js';      // the founders' moments (1 Dec)      // the paths' higher forms (iq-m5-319)
 import { CLASS_INFO, CALLINGS, isFront, isHealer } from '../sim/classes.js';
 import { RELICS, RELIC_HOW } from '../sim/relics.js';
 import { SKILLS, RARE, skillOf, TIER_WORD, DEED_WORD } from '../sim/skills.js';
@@ -91,6 +92,7 @@ import { ASK_TIPS } from '../sim/allyasks.js';      // asks between allies (iq-m
 import { TOURNEY_TIPS } from '../sim/tourney.js';      // the Guild Tourney (iq-m5-344)
 import { FORCE_TIPS } from '../sim/vault.js';      // raiders in force (iq-m5-344)
 import { STAFF_TIPS } from '../sim/staffhouse.js';      // the staff house (iq-m5-349)
+import { EM_TIPS as EMB_TIPS } from '../sim/emeritus.js';
 import { EM_TIPS } from '../sim/alastair.js';      // the Master Emeritus (iq-m5-321)      // the Steward's call and the raiders on the road (iq-m5-197)
 import { BELL_TIPS } from '../sim/militiabell.js';      // the bell rung as raiders pass a town (iq-m5-216)
 import { SCENE_TIPS } from './scenetips.js';
@@ -106,6 +108,7 @@ import { DCARD_TIPS } from './dungeoncard.js';      // the dungeon's card, line 
 import { TOME_TIPS } from '../sim/tomebook.js';      // TOMES AND DEEDS (iq-m5-312)
 import { deedTips } from '../sim/deeds.js'; import { FAME_TIPS } from '../sim/fame.js'; import { COLL_TIPS } from '../sim/collections.js';      // collections (iq-m5-191)      // camping inside a long dungeon (iq-m5-130)
 import { TREASURY_TIPS } from '../sim/treasury.js';
+import { SEAT_TIPS } from '../sim/newseat.js';      // Moving the Seat
 import { FINDER_TIPS } from '../sim/finder.js';
 import { RUN_TIPS } from '../sim/runcards.js';      // a run's card (iq-m5-290)
 import { DISMISS_TIPS } from '../sim/dismiss.js';      // letting a hero go (iq-m5-280)
@@ -281,6 +284,7 @@ export const TIPS = {
   callHome: {title: 'Calling a squad home', what: 'Turns a squad back for the hall: on its outward road it turns at once, in a dungeon it comes home once that contract is done.', forWhat: 'Bringing heroes home when the hall needs them, or to move them between squads.'},
   heroFilter: {title: 'Showing some heroes', what: 'ALL shows every hero; READY only those fit to go (unhurt, their gear fit to fight); HURT only the wounded.', forWhat: 'Finding who can go and who is mending on a long roster.'},
   heroesAway: {title: 'Away', what: 'Heroes outside the Company and the squads who are away from the hall: lent to another guild, out on a Party Finder run, standing in for the Company, or mending or travelling on their own.', forWhat: 'Knowing who is out and when they come back; each one\'s page says where.'},
+  saveFor: {title: 'Saved for the Company', what: 'A hero outside the Company you are keeping for its fifth or sixth seat.', forWhat: 'So the hero you want next in the Company is ready, near, and not off on another guild\'s run when the seat opens.'},
   moveSquad: {title: 'Moving a hero between squads', what: 'Which of the guild\'s squads a hero outside the Company serves in, or none, and whether that is your choice or the Steward\'s.', forWhat: 'To put heroes together who work well, give a squad its healer, or keep a hero at the hall for its work.'},
   followSquad: {title: 'Following a squad', what: 'The realm map keeps one of the guild\'s squads in the middle, with a card saying what it is doing.', forWhat: 'To see where a squad is and what it is at: on the road, camped, in a dungeon, at work of its own or resting at the hall.'},
   squadQuests: {title: 'A squad\'s own quests', what: 'Work a squad takes up by itself from a town\'s notice board: a bounty on a beast, an escort for a merchant\'s wagons, goods to deliver, a lair to clear.', forWhat: 'A smaller share of gold and renown for the guild and a little XP for the squad. It never moves the Company\'s quests or story.'},
@@ -496,7 +500,8 @@ for (const [k, t] of Object.entries(TIER_WORD)) TIPS['skilltier:' + k] = {title:
 const CLASS_HOW = 'Hire recruits of any calling at the hall\'s Tavern or a town\'s tavern. With nobody left to hold the front or to heal, the Steward takes on a volunteer. A hero keeps their calling for good.';
 for (const [c, I] of Object.entries(CLASS_INFO)) if (CALLINGS.includes(c)) TIPS['class:' + c] = {title: I.name, what: dot(I.what), forWhat: `In a party: ${I.part}. Every party needs someone at the front and someone who heals${isFront(c) && isHealer(c) ? '; a ' + I.name.toLowerCase() + ' fills both' : isFront(c) ? '; a ' + I.name.toLowerCase() + ' fills the front' : isHealer(c) ? '; a ' + I.name.toLowerCase() + ' fills the healer\'s seat' : ''}.`, how: CLASS_HOW, page: 'callings'};
 Object.assign(TIPS, SUB_TIPS);      // the paths (part B, sim/subclasses.js)
-Object.assign(TIPS, FORM_TIPS);      // the paths' higher forms at level 40 and their skills (iq-m5-319, sim/pathforms.js)
+Object.assign(TIPS, FORM_TIPS);
+Object.assign(TIPS, FM_TIPS, {founders: {title: 'A founder\'s moment', what: 'Each of the four founders has a moment of their own in a fight: Wren\'s Hawk\'s Eye, Odrin\'s Old Lore, Brynja\'s Unbroken and Brann\'s Call. Nobody else ever has one.', forWhat: 'Small turns in a hard fight: a friend saved, a master read, a fall refused, a broken line held.', how: 'They come with the founders and fire on their own; each grows at level 40 and again at 80. Tap a moment on a founder\'s page for what it does.', page: 'founders'}});      // the founders' moments (1 Dec, sim/founders.js)      // the paths' higher forms at level 40 and their skills (iq-m5-319, sim/pathforms.js)
 TIPS.partyRule = {title: 'The party rule', what: 'Every party needs someone at the front (a knight, paladin or berserker) and someone who heals (a cleric or paladin). A paladin fills both.', forWhat: 'Without them the Company waits, and a squad does not form.', how: 'Keep a hero of each in the guild: the Steward takes on a volunteer when nobody is left in a seat, and stand-ins fill an empty seat first.', page: 'callings'};
 TIPS.rage = {title: 'Rage', what: 'A berserker grows angrier with every wound: each blow she takes adds to her rage, up to ten.', forWhat: 'Rage makes her hit harder and feel each blow a little less; it cools when nothing has hit her for a few seconds. A tenth of every blow she lands heals her, never anyone else.', how: 'It comes by itself in a fight. Watch the red glow and the embers rising off her, and the red mist drawn into her as she strikes.', page: 'callings'};
 TIPS.lifesteal = {title: 'Life steal', what: 'Health drawn back from the blows a hero lands. Each kind shows its own way: a berserker\'s red mist, a warlock\'s green-black tendrils, a rogue\'s crimson sparks, a paladin\'s golden motes, a faint red wisp from gear.', forWhat: 'It keeps a hero standing without a healer\'s help. A paladin\'s goes to the most hurt ally near him, not to himself unless nobody else is hurt.', how: 'Berserkers and warlocks have it by calling; a rogue steals with a blow from behind or a critical one; a paladin with every blow. Anyone gains it from gear with Life steal, Blood Thirst, Drain Life or the Lantern of the Lost.', page: 'callings'};
@@ -736,6 +741,7 @@ const HOW = {
   callHome: 'Tap CALL HOME on a squad\'s card (HEROES or THE MUSTER BOARD, then the squad). It takes up its standing order again once home; a raid scouted makes the Steward call squads home himself.',
   heroFilter: 'Tap ALL, READY or HURT under the head of HEROES. The choice holds while the sheet is open.',
   heroesAway: 'They come back on their own when the run, the loan or the mending is done; tap one for their page and where they are. Lend or put heroes on runs from the FINDER tab.',
+  saveFor: 'Tap SAVE FOR THE COMPANY on a hero\'s page (HEROES, then a hero outside the Company). They keep levelling in their squad, the Steward never lends them or puts them on the Party Finder, and when seat 5 or 6 opens the card names them first. STOP SAVING lets them go.',
   moveSquad: 'Tap MOVE TO SQUAD on a hero\'s page (HEROES, then the hero) and pick a squad, NO SQUAD, or THE STEWARD DECIDES. A squad at home takes them at once; one out on a contract when it is back. A full squad needs someone moved out first. Your choice is kept; the Steward never moves them.',
   followSquad: 'Tap FOLLOW by a squad on the HEROES list or the Company sheet\'s SQUADS tab, or a squad\'s pennant on the realm map. A drag or STOP FOLLOWING lets go.',
   squadQuests: 'Nothing to set: squads choose their own from the boards of towns the guild knows. More squads (Barracks tiers) and more known towns mean more of it.',
@@ -748,7 +754,7 @@ const HOW = {
   ready: 'A Company hero is ready once fit and at hand. The next stop is named above them on the Heroes page; CHANGE picks another.',
   wounded: 'Mends by itself within a day; an Infirmary, healers\' aides or a temple make it quicker.',
   graveWound: 'Only from a fall in a Deathmark battle. The hero mends at the nearest healers and comes back by themselves.',
-  jobs: 'Tap a hero\'s job on the HEROES list and pick from the list.',
+  jobs: 'Tap a hero\'s job on the HEROES list and pick from the list. A hero in no squad whose job you have not picked is given one each morning by the Steward, by the Charter\'s Purse: a squad seat when one opens, a guard when the vault needs one, then building, the forge or training, rest when low. A job you pick stays yours.',
   instincts: 'Nothing to do: they come with the calling and are used by themselves. Their cooldowns show beside them on the hero\'s page; Haste and Quick Study make them, and skills, ready sooner.',
   skills: 'Learned by level and from skill books; rare ones from tomes, deeds and the rite. Choose what they carry on the hero\'s page; a fifth slot opens at level 40 and a sixth at 80.',
   passiveSkills: 'Nothing to do: a passive works from the level that teaches it, whether or not anything is carried. Ranks rise with levels and books, as other skills do.',
@@ -921,13 +927,13 @@ addTips(CHARTER_TIPS);      // THE CHARTER's tabs (iq-m5-334u)
 addTips(UPDATE_TIPS);
 addTips(armouryTips());      /* the Armoury Plan's southern part (iq-m5-353) */
 addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the cabinet, a town's standing, the signatures, the feasts
-addTips(TREASURY_TIPS);
+addTips(TREASURY_TIPS); addTips(SEAT_TIPS);
 addTips(EPIC_TIPS);
 addTips(MAKER_TIPS);      // Larkspire's makers (iq-m5-219)
 addTips(WAR_TIPS);      // raids on rival halls and the war chest (iq-m5-276)
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
 addTips(EM_TIPS); addTips(STAFF_TIPS); addTips(TROPHY_TIPS); addTips(TROPHY_PLACE_TIPS); addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS); addTips(ASK_TIPS); addTips(TOURNEY_TIPS); addTips(FORCE_TIPS);      // the Company's camp (iq-m5-100)
-addTips({'use:g_emeritus': EM_TIPS.emHouse});      /* (the house as the Quarter's building, iq-m5-321) */
+addTips({'use:g_emeritus': EM_TIPS.emHouse, 'use:g_chapter': {title: 'The guild\'s chapter house', what: 'The guild\'s own house in a city, in the Quarter\'s grey stone: a hall and high table, bunks, a strongroom, the steward\'s desk and a stable yard.', forWhat: 'The Company rests and mends there as at the hall; it grows a storey and a chapel at rank B and its lantern at rank A.', how: 'Buy one from a city\'s WORKS; the masons raise each stage for free as the guild\'s rank grows.'}}); addTips(EMB_TIPS);      /* Alastair in battle (1 Dec) */      /* (the house as the Quarter's building, iq-m5-321) */
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(TOME_TIPS);      // TOMES AND DEEDS under COLLECTIONS (iq-m5-312)
 addTips(BOND_TIPS); addTips(FINDER_TIPS); addTips(RUN_TIPS); addTips(DISMISS_TIPS); addTips(PRESET_TIPS); addTips(ANNALS_TIPS);      // the Party Finder (iq-m5-211)

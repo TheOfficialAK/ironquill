@@ -212,13 +212,14 @@ AW-SYL | Since you left: one line per squad (the user, 30 Nov) | docs/checkpoint
 
 ## Moving the Seat (seat-design.html, signed off 29 Nov)
 
-ST1 | S1 A: three sites the World Builder offers between the old lands and the north | docs/designs/seat-design.html | missing | no MOVE THE SEAT in src | Moving the Seat (roadmap step 3)
-ST2 | S2 A: about two seasons of masons' work | docs/designs/seat-design.html | missing | not in src | Moving the Seat (roadmap step 3)
-ST3 | S3 A: the dearest item, a fifth up front then monthly | docs/designs/seat-design.html | missing | not in src | Moving the Seat (roadmap step 3)
-ST4 | S4 A: rooms work at the new seat as each is raised | docs/designs/seat-design.html | missing | not in src | Moving the Seat (roadmap step 3)
-ST5 | S5 A: the vault's convoy may be raided; winter slows the masons | docs/designs/seat-design.html | missing | not in src | Moving the Seat (roadmap step 3)
-ST6 | S6 A: once only; the old seat a chapter house | docs/designs/seat-design.html | missing | not in src | Moving the Seat (roadmap step 3)
-ST-RULE | A standing rule in CLAUDE.md and an entry in tools/police/rules.mjs | docs/designs/seat-design.html | missing | neither names the move | Moving the Seat (roadmap step 3)
+ST1 | S1 A: three sites the World Builder offers between the old lands and the north | docs/designs/seat-design.html | built | src/sim/newseat.js SEAT_SITES, siteHours; view/treasury2sheet.js seatBlocks | work-founders-moments
+ST2 | S2 A: about two seasons of masons' work | docs/designs/seat-design.html | built | src/sim/newseat.js SEAT.days 56, workDay (winter .7, porters 1.15) | work-founders-moments
+ST3 | S3 A: the dearest item, a fifth up front then monthly | docs/designs/seat-design.html | built | src/sim/newseat.js moveCost (two seasons' income, never under trePrice), beginMove, moveDay | work-founders-moments
+ST4 | S4 A: rooms work at the new seat as each is raised | docs/designs/seat-design.html | built | src/sim/newseat.js S.raised in the queue's order, told in the feed; the rooms' effects do not depend on where the seat stands, so a room raised there works there as told | work-founders-moments
+ST5 | S5 A: the vault's convoy may be raided; winter slows the masons | docs/designs/seat-design.html | built | src/sim/newseat.js moveHour (a Rival or Nemesis, squads on guard and the Company at home), workDay | work-founders-moments
+ST6 | S6 A: once only; the old seat a chapter house | docs/designs/seat-design.html | built | src/sim/newseat.js moveWhy, applySeat ('oldseat'), sim/chapter.js; tools/police/seat.mjs | work-founders-moments
+ST7 | The new seat laid out its own way: mirrored by its ground (the Slowwater's river side, the Kingsneck's open side; the Weald's clearing kept), its own ground round the wall, every reader of the plan's places through one transform | the main session, 30 Nov | built | src/sim/hallgrid.js qmx, opts.mirror, seatGrounds; src/view/hallmap.js rounds, memorialPlot, doorPost; view/quarterlights.js, view/estate.js; tools/police/seat.mjs mirrorFaults and its canary | work-founders-moments
+ST-RULE | A standing rule in CLAUDE.md and an entry in tools/police/rules.mjs | docs/designs/seat-design.html | built | CLAUDE.md Moving the Seat; rules.mjs moving-seat | work-founders-moments
 
 ## The phoenix (phoenix-design.html, signed off 26 Nov)
 
@@ -285,14 +286,14 @@ HA5 | 17 and 18: the waiting questions and the partial pieces | docs/designs/his
 ## Queues and promises outside the designs (checkpoint.md, CLAUDE.md, m5-living.md, open-items.md)
 
 AL1 | Alastair, Jasmine and Jovane at the Quarter | CLAUDE.md | built | sim/alastair.js; tools/police/alastair321.mjs | live
-AL2 | Alastair in battle: joins every major battle, said beforehand, foes scaled | CLAUDE.md | missing | rule only (tools/police/rules.mjs alastair-battle todo); first build on origin/work-alastair-battle 8bc73c7 | Alastair in battle (roadmap step 2)
-AL3 | His level ten above Brann's, his words to Brann, the family's hiding in the raid replay | docs/m5-living.md | missing | not in sim/alastair.js | Alastair in battle (roadmap step 2)
-AL-RET | A retinue for every great beast fight and for raiders, bigger with him | docs/m5-living.md | missing | no RETINUE on main | R2 founders, Alastair in battle, Moving the Seat
-FM1 | The founders' signature moments (Wren, Odrin, Brynja, Brann), growing at 40 and 80 | docs/checkpoint.md | built | origin/work-founders-moments fc53bf4c: src/sim/founders.js, tools/police/founders.mjs | R2 founders, Alastair in battle, Moving the Seat
+AL2 | Alastair in battle: joins every major battle, said beforehand, foes scaled | CLAUDE.md | built | src/sim/emeritus.js (joins, words, EMB.foe); vault.js startRaid, beasts.js huntBegin/giantBegin, guildraid.js graidOpts, warband.js raidInputs, ashfall.js warInputs and answerAsh (war.js warHero, newWar EMB.foe.war host 1.3 Ashgrave 1.22: 11 of 16 won with and without him), view/warhud.js marchCard; view/emeritusfx.js; tools/police/emeritus.mjs | work-founders-moments (iq-m5-346)
+AL3 | His level ten above Brann's, his words to Brann, the family's hiding in the raid replay | docs/m5-living.md | built | sim/emeritus.js emLevel, EM_TALK (run.js emSay); the family in the house in a raid since iq-m5-321 | work-founders-moments
+AL-RET | A retinue for every great beast fight and for raiders, bigger with him | docs/m5-living.md | built | sim/beastdata.js RETINUE, retinueFoes, RET_K; sim/vault.js raidRetinue; tools/police/emeritus.mjs | work-founders-moments
+FM1 | The founders' signature moments (Wren, Odrin, Brynja, Brann), growing at 40 and 80 | docs/checkpoint.md | built | src/sim/founders.js, src/view/founderfx.js, src/view/mira.js, tools/police/founders.mjs; at-level wins with the moments and FM_FOE: Grades II 23/24, IV 23/24, VI 22/24 | work-founders-moments
 CQ4a | MOVE TO SQUAD | docs/checkpoint.md | built | sim/squads.js moveToSquad | live
-CQ4b | Heroes in no squad given jobs by the Steward by the Charter, the player's pick kept | docs/checkpoint.md | missing | no Steward duty pass (h.duty set only by squads.js and guild.js) | R3 chapter houses and the Steward's free heroes
-CQ4c | SAVE FOR THE COMPANY on a hero's page | docs/checkpoint.md | missing | not in src | R3 chapter houses and the Steward's free heroes
-CQ5 | Chapter houses redesigned: grey stone with each city's touch, furnished rooms, their own people, three stages by rank | docs/checkpoint.md | missing | sim/chapter.js unchanged since iq-m5-045; no chapter house view | R3 chapter houses and the Steward's free heroes
+CQ4b | Heroes in no squad given jobs by the Steward by the Charter, the player's pick kept | docs/checkpoint.md | built | sim/squads.js stewardJobs, FREE_JOBS, FREE_CAP (h.dutyBy, h.dutyYou from hud.js); talk free_hands; tools/police/r3.mjs and its canary | R3 chapter houses and the Steward's free heroes
+CQ4c | SAVE FOR THE COMPANY on a hero's page | docs/checkpoint.md | built | sim/company.js saveForCompany, stewardSeat; loans.js lendable; finder.js finderWhy; hud.js hero page chip; tip saveFor; tools/police/r3.mjs | R3 chapter houses and the Steward's free heroes
+CQ5 | Chapter houses redesigned: grey stone with each city's touch, furnished rooms, their own people, three stages by rank | docs/checkpoint.md | built | sim/chapter.js CHAPTER_STAGE, chapterStage, CHAPTER_PEOPLE, chapterMend (the old seat at III); view/buildart.js g_chapter, CHAPTER_TOUCH; world/works.js chapterYard; view/citymap.js furnish and its people; talk chapter_here; tools/police/r3.mjs world, its canary; tools/chapter.cjs, docs/shots/chapter-r3/ | R3 chapter houses and the Steward's free heroes
 CQ3k | Why six lose Karrowdeep's first deep where four and five win | docs/checkpoint.md | partly | the give-up built (sim/epic.js EPIC_TUNE.giveUp); the cause owned in tools/police/known.json | R5 root-cause fixes (Karrowdeep with six)
 VS1 | The visual sweep of every surface (13 Nov) | CLAUDE.md | partly | iq-m5-290's fixes only (tools/police/sweep290.mjs) | R7 the visual sweep
 SQ1 | Squires follow their masters inside dungeons (17 Nov) | CLAUDE.md | built | view/world.js squiresFor in dungeons | live
