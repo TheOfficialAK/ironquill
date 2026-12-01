@@ -74,10 +74,11 @@ export async function upscaled(nat){ const MO = await imp('src/sim/monsters.js')
   const m = /let sc = e\.bspec \? e\.big : e\.kind === 'boss' \? ([\d.]+)/.exec(read('src/view/world.js')), hand = m ? +m[1] : 2;
   if (hand/(N.warden || 1) > UP) out.push(`The Bone Warden is drawn at ${(hand/(N.warden || 1)).toFixed(2)} times its pixels.`);
   for (const s of RE.SITES){ let B; try { B = MO.siteBosses(s, ['sentinel', 'gravecaller']); } catch (e){ continue; } if (!B) continue;
-    for (const sp of [B.final, ...(B.lts || [])].filter(Boolean)){ const L = (sp.layers || []).join('|'), gl = RD.GREAT_LOOK[L], n = gl || (sp.layers || [])[0];
-      if (!/^(mg_|mgc_|mx_)/.test(n || '')) continue; const k = (sp.size || 1)*(gl ? RD.GREAT_K : 1)/(N[n] || 1);
+    for (const sp of [B.final, ...(B.lts || [])].filter(Boolean)){ const L = (sp.layers || []).join('|'), gl = RD.GREAT_LOOK[L], n = sp.art ? 'mythic ' + sp.art : gl || (sp.layers || [])[0];
+      if (!n) continue; const k = (sp.size || 1)*(sp.art ? .94 : gl ? RD.GREAT_K : 1)/(N[n] || 1);      /* (a mythic master's hand-drawn form at its size x .94, view/mythicart.js drawMythic) */
       if (k > UP && !(worst[n] && worst[n][0] >= k)) worst[n] = [k, s.name]; } }
   for (const [n, [k, at]] of Object.entries(worst)) out.push(`${n} is drawn at ${k.toFixed(2)} times its pixels (${at}): draw it at its own size.`);
+  const ch = /let sc = e\.bspec[^;]*?e\.rank === 'champion' \? ([\d.]+)/.exec(read('src/view/world.js')); if (ch && +ch[1] > UP) out.push(`Champions are drawn at ${ch[1]} times their pixels: give each family's champion its own look at that size.`);
   return out; }
 export async function upCanary(){ return (await upscaled({})).some(t => /Bone Warden/.test(t)); }
 export function mobCanary(){ const flat = new Uint8Array(20*20*4); for (let i = 0; i < flat.length; i += 4){ flat[i] = 180; flat[i + 1] = 90; flat[i + 2] = 40; flat[i + 3] = 255; }

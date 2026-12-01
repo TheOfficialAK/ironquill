@@ -119,30 +119,61 @@ def biped(m, skin, legr=2.6, hip=30, w=5.2, foot=None, tex=None):
         m.tube([(x, 2.2, -1, legr*.95), (x + side*.4, 1.6, 3.6, legr*.8)], foot or skin)
 
 def demon_lord():
-    m = Model()
-    for side in (1, -1):                                   # the wings first, behind it: a fan of finger-bones and the membrane
-        root = (side*6, 52, -4)
-        tips = [(side*24, 78, -10), (side*28, 62, -11), (side*26, 40, -10), (side*20, 30, -8)]
-        for i in range(len(tips) - 1): m.plate([root, tips[i], tips[i + 1]], WING, seam=1)
-        for t in tips: m.tube([(root[0], root[1], root[2], 1.2), (t[0], t[1], t[2], .5)], DEMON)
-    biped(m, DEMON, 2.8, 30, 5.4, foot=['#4a3036', '#322228', '#221a1e', '#161214'])
-    m.tube([(0, 30, 0, 7.4), (0, 42, .6, 9.6), (0, 52, .2, 9.2)], DEMON, tex='crust')   # the barrel of a chest
-    for (pts) in ([(-3, 49, 9.6), (-4.4, 44, 10), (-2.6, 39, 9.4)], [(3.4, 48, 9.6), (2.4, 43, 10), (4.2, 37, 9)], [(0, 36, 8.2), (.8, 32, 7.4)]):
+    m = Model(); HOOF = ['#4a3036', '#322228', '#221a1e', '#161214']
+    # the wings first, behind it: an arm-bone to a clawed wrist, four fingers fanning from it, the membrane scalloped between
+    for side in (1, -1):
+        sh, wr = (side*7, 54, -5), (side*15, 70, -8)
+        m.tube([sh + (2.0,), wr + (1.4,)], DEMON); m.ball(*wr, 1.6, DEMON)
+        m.tube([wr + (.6,), (side*15.4, 73.6, -8, .4)], HORN2)                                        # the wrist's claw
+        tips = [(side*26, 76, -11), (side*30, 60, -12), (side*28, 44, -11), (side*21, 34, -9)]
+        prev = sh
+        for i, t in enumerate(tips):
+            m.tube([wr + (1.0,), t + (.45,)], DEMON)
+            a0 = tips[i - 1] if i else sh
+            mid = ((a0[0] + t[0])/2*.92, (a0[1] + t[1])/2 - 2.4, (a0[2] + t[2])/2)               # the scallop between two fingers
+            m.plate([wr, a0, mid, t], WING, seam=1)
+        m.plate([wr, tips[-1], (side*10, 34, -6), sh], WING, seam=1)
+    # the tail behind, curling out to its spade
+    m.tube([(0, 30, -4, 2.2), (-6, 18, -10, 1.6), (-12, 10, -8, 1.1), (-17, 12, -4, .8)], DEMON)
+    m.plate([(-17, 14.6, -4), (-20.4, 12, -3.6), (-17, 9.4, -4), (-15.6, 12, -4)], DEMON)
+    # goat-jointed legs, black hooves
+    for side in (1, -1):
+        x = 5.2*side
+        m.tube([(x, 31, 0, 3.4), (x*1.1, 20, 3.6, 2.8)], DEMON, tex='crust'); m.ball(x*1.1, 20, 3.6, 2.6, DEMON)
+        m.tube([(x*1.1, 19.4, 3.6, 2.2), (x*1.05, 9, -2, 1.7), (x, 3, 0, 1.6)], DEMON)
+        m.tube([(x, 2.6, -.6, 2.0), (x, 1.2, 2.4, 1.7)], HOOF)
+    # the body: a barrel of a chest, pectorals and banded belly over a loin of iron rings
+    m.tube([(-6.4, 30, 1, 2.4), (6.4, 30, 1, 2.4)], ['#7e7888', '#585260', '#3c3842', '#26222c'], tex='metal')
+    m.tube([(0, 31, 0, 7.0), (0, 42, .6, 9.4), (0, 53, .2, 9.4)], DEMON, tex='crust')
+    for side in (1, -1): m.ball(side*4.2, 49, 6.4, 4.4, DEMON, tex='crust')
+    for r in range(3):
+        for side in (1, -1): m.ball(side*2.1, 42 - r*3.2, 7.6 - r*.3, 2.0, DEMON)
+    for pts in ([(-3.6, 52, 9.6), (-4.6, 47, 10.2), (-2.8, 41, 9.6)], [(3.4, 51, 9.6), (2.6, 45, 10.2), (4.0, 39, 9.4)], [(0, 37, 8.6), (.8, 33, 7.6)]):
         m.mark(pts, FIRE, glow=True)
+    # shoulders like boulders, a far arm hanging with its claws
+    for side in (1, -1): m.ball(side*10.6, 53, 0, 4.8, DEMON, tex='crust')
+    m.tube([(-11.4, 51, 0, 2.8), (-13.6, 41, 3, 2.4)], DEMON); m.ball(-13.6, 41, 3, 2.6, DEMON)
+    m.tube([(-13.6, 40, 3, 2.2), (-12.8, 31, 6.4, 2.0)], DEMON); m.ball(-12.8, 30, 6.8, 2.4, DEMON)
+    for k in range(3): m.tube([(-12.8 + (k - 1)*1.1, 28.6, 7.6, .55), (-13.2 + (k - 1)*1.3, 25.4, 8.8, .3)], HORN2)
+    n0 = len(m.parts)                                     # the cleaver arm: its own layer (mw_demon_cleaver_x), swung by the rig
+    m.tube([(11.4, 51, 0, 2.8), (13.6, 41, 3, 2.4)], DEMON); m.ball(13.6, 41, 3, 2.6, DEMON)
+    m.tube([(13.6, 40, 3, 2.2), (12.6, 32, 7, 2.0)], DEMON); m.ball(12.6, 31, 7.4, 2.4, DEMON)
+    m.tube([(12.6, 34, 7.8, .9), (12.8, 18, 8.6, .9)], ['#7a5a46', '#523c32', '#362828', '#221a1c'])
+    m.plate([(9.6, 22, 9.6), (18.4, 22, 7.8), (19.2, 9, 7.6), (10.4, 10, 9.2)], ['#c8ccd6', '#9298a8', '#62687c', '#3e4252'], hi=1)
+    m.mark([(18.2, 21, 8.0), (18.8, 10, 7.8)], '#f0f2f8'); m.mark([(11, 20, 9.6), (11.4, 12, 9.4)], '#6c7486')
+    m.blade = set(range(n0, len(m.parts)))
+    # the head: skull and a heavy snout, a brow ridge, fangs, eyes of fire; ram's horns curling forward; a crown of flame
+    m.tube([(0, 55, -1, 3.0), (0, 59, 0, 3.0)], DEMON)
+    m.ball(0, 64, 0, 6.2, DEMON, tex='crust'); m.tube([(0, 62, 3.8, 3.6), (0, 60.4, 7.6, 2.9)], DEMON)
+    m.tube([(-3.8, 66.6, 4.8, 1.4), (3.8, 66.6, 4.8, 1.4)], ['#a83030', '#7a2230', '#521828', '#341020'])      # the brow
+    m.tube([(-2.4, 58.6, 6.0, 1.4), (2.4, 58.6, 6.0, 1.4)], DEMON)                                             # the jaw
     for side in (1, -1):
-        m.ball(side*10, 51, 0, 4.4, DEMON, tex='crust')
-        m.tube([(side*11, 49, 0, 2.6), (side*13.4, 39, 3, 2.2)], DEMON); m.ball(side*13.4, 39, 3, 2.4, DEMON)
-    m.tube([(-13.4, 38, 3, 2.0), (-12.6, 29, 6.4, 1.8)], DEMON); m.ball(-12.6, 28, 6.8, 2.2, DEMON)
-    m.tube([(13.4, 38, 3, 2.0), (12.4, 31, 7, 1.8)], DEMON); m.ball(12.4, 30, 7.4, 2.2, DEMON)
-    m.tube([(12.4, 32, 7.6, .8), (12.6, 20, 8.4, .8)], ['#7a5a46', '#523c32', '#362828', '#221a1c'])      # the cleaver's haft
-    m.plate([(10.4, 22, 8.8), (16.8, 22, 8.6), (17.4, 12, 8.4), (11.2, 13, 8.6)], STEEL, hi=1)
-    m.mark([(16.6, 21, 8.8), (17.0, 13, 8.6)], '#e4e8f0')
-    m.ball(0, 65, 1, 5.4, DEMON, tex='crust'); m.tube([(-2.4, 61.4, 3.6, 2.2), (2.4, 61.4, 3.6, 2.2)], DEMON)
-    for side in (1, -1):
-        m.tube([(side*3.6, 68, 0, 1.6), (side*8, 70, -1, 1.2), (side*10.6, 75, -2, .8), (side*9.6, 79, -2.4, .4)], HORN2)
-        m.glow(side*2.0, 65.6, 6.2, '#ffd060'); m.glow(side*1.6, 65.4, 6.3, '#fff4c0')
-    for k in range(5): m.glow(-2 + k, 70.6, 4.0 + (k % 2)*.4, FIRE if k % 2 else '#ffe080')
-    m.glow(0, 60.6, 6.0, '#3a1418')
+        m.tube([(side*1.6, 59.6, 7.4, .5), (side*1.7, 57.4, 7.6, .3)], BONE)                                    # fangs
+        m.tube([(side*4.4, 68, -2, 2.0), (side*9.4, 71, -4.4, 1.6), (side*11.6, 67, -3, 1.1), (side*10.4, 63.4, -.6, .7), (side*8.6, 63.8, .8, .35)], HORN2)
+        m.glow(side*2.4, 64.8, 6.6, '#ffd060'); m.glow(side*2.0, 65.0, 6.7, '#fff4c0')
+    for k in range(7):
+        a0 = -1.2 + k*.4; m.glow(math.sin(a0)*3.6, 69.4 + (k % 2)*1.2, math.cos(a0)*3.6, FIRE if k % 2 else '#ffe080')
+    m.glow(0, 59.6, 7.4, '#3a1418')
     return m
 
 def colossus():
@@ -272,7 +303,9 @@ if __name__ == '__main__':
         for n in [n for n in BOSSES if n in LAID]:
             for back in (False, True):
                 im, ax, ay = draw(n, back); k = n + ('_bk' if back else ''); ims[k] = im; anc[k] = (ax, ay)
-        if 'warden' in DRAW_EXTRA: ims['mw_warden_blade'] = DRAW_EXTRA['warden']; anc['mw_warden_blade'] = anc['warden']
+        BLADE = {'warden': 'mw_warden_blade', 'mg_demon_lord_x': 'mw_demon_cleaver_x'}
+        for n, b in BLADE.items():
+            if n in DRAW_EXTRA: ims[b] = DRAW_EXTRA[n]; anc[b] = anc[n]
         pack(root, ims, lambda n, w, h: anc[n], page=2, y0=Y0); print('laid', ', '.join(ims))
     else:
         out = sys.argv[1]; names = sys.argv[2].split(',') if len(sys.argv) > 2 else list(BOSSES)

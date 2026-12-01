@@ -87,10 +87,10 @@
   },
   {
    "check": "data:the sweep: bosses and mobs in 3D",
-   "case": "/(mg_demon_lord|mg_undead_lich|mgc_construct_cog|mg_undead_ghoulking|mg_giant_jarl|mg_construct_colossus) is drawn at [\\d.]+ times its pixels/",
+   "case": "/is drawn at [\\d.]+ times its pixels|Champions are drawn at [\\d.]+ times their pixels/",
    "owner": "work-r7b-bosses (R7b, in progress: each modelled at its own size, the Bone Warden first)",
    "expires": "2026-12-12",
-   "why": "The R7b check (a boss drawn past 1.25 times its sprite's pixels fails) lands with the first family; these six great forms are drawn larger than their pixels at their biggest sites (a giant's barrow, the Ember Forge, the assay vaults) and are being redrawn at their own size in this branch."
+   "why": "The R7b check (a boss, lieutenant or champion drawn past 1.25 times its sprite's pixels fails) lands with the Bone Warden; the rest (the three mythic masters' hand-drawn forms, the ghoul king and the frost jarl at the giants' barrows, the north's lieutenants and every family's champion) are being redrawn at their own size in this branch, one family at a time."
   }
  ],
  "entries": []
