@@ -11,7 +11,7 @@ const TOWNS = ['greywater', 'saltmere', 'hrimgard'], LANDS = ['heart', 'coast', 
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 180000});
   const sheets = await p.evaluate(async ([BEFORE, TOWNS, LANDS]) => {
     const P = await import('/src/view/propart.js'), D = await import('/tools/designs/bldmock.mjs'), BA = await import('/src/view/buildart.js'), CM = await import('/src/view/citymap.js'), HM = await import('/src/view/hallmap.js'), GU = await import('/src/sim/guild.js'), H = await import('/src/sim/hall.js');
-    const mk = D.mockModels(P.MODELS, {box: P.box, cyl: P.cyl, cone: P.cone, rod: P.rod, polyOf: P.polyOf, K: P.PROP_K});
+    const mk = D.mockModels(P.MODELS, {box: P.box, cyl: P.cyl, cone: P.cone, rod: P.rod, polyOf: P.polyOf, ell: P.ell, K: P.PROP_K});
     const S = 2, PAD = 16, LAB = 16;
     // a cell: {img, sh, dx, dy} drawn bottom-aligned; the art's shadow by its own offset
     const fromArt = A => ({img: A.cv, sh: A.sh ? A.sh.cv : null, sx: A.sh ? A.sh.ox - A.ox : 0, sy: A.sh ? A.sh.oy - A.oy : 0});

@@ -103,7 +103,7 @@ const MAT = {
   tanbark: {r: R5('#d88c5a', '#c07446', '#a25c36', '#80462a', '#5c3220')}, searock: {r: R5('#948b80', '#7a7268', '#625c56', '#4b4746', '#343136'), tex: 'rough'}, rnew: {r: R5('#f0e8d6', '#e2d8c0', '#c8bca2', '#a89c82', '#80765e'), tex: 'rough'},
   mortar: {r: R5('#b0a286', '#9c8e72', '#867a60', '#6e634e', '#524a3a'), tex: 'soil'}, moss: {r: R5('#94b45c', '#7a9a4a', '#5a7a36', '#44602a', '#30461e'), tex: 'leaf'},
   lime: {r: R5('#eee8da', '#dcd4c2', '#c2b8a2', '#a09682', '#746c5c'), tex: 'rough'},
-  bluetile: {r: R5('#a6b2c0', '#8492a6', '#66748a', '#4c586c', '#333c4c'), tex: 'tiles'}, browntile: {r: R5('#c27a52', '#a05c3a', '#7c442a', '#58301e', '#3a1e14'), tex: 'tiles'}, darktile: {r: R5('#64748e', '#4a5870', '#384256', '#282f40', '#1a1e2c'), tex: 'tiles'}, shingle: {r: R5('#b4a490', '#968670', '#78695a', '#5a4e44', '#3c342e')}, whitewash: {r: R5('#ffffff', '#fdfcf9', '#f6f4ee', '#e8e4da', '#c6c0b2'), tex: 'patch'},      /* (R10b: a place's own roofs and limewash on the ranges, view/rangeart.js) */ petal: {r: R5('#ffeef4', '#f8d2e2', '#eab0c8', '#d08ea8', '#a86a88')},
+  bluetile: {r: R5('#a6b2c0', '#8492a6', '#66748a', '#4c586c', '#333c4c'), tex: 'tiles'}, browntile: {r: R5('#c27a52', '#a05c3a', '#7c442a', '#58301e', '#3a1e14'), tex: 'tiles'}, darktile: {r: R5('#64748e', '#4a5870', '#384256', '#282f40', '#1a1e2c'), tex: 'tiles'}, shingle: {r: R5('#b4a490', '#968670', '#78695a', '#5a4e44', '#3c342e')}, logs: {r: R5('#b88e62', '#9a7048', '#7c5634', '#5e3e24', '#3e2816'), tex: 'logs'}, whitewash: {r: R5('#ffffff', '#fdfcf9', '#f6f4ee', '#e8e4da', '#c6c0b2'), tex: 'patch'},      /* (R10b: a place's own roofs and limewash on the ranges, view/rangeart.js) */ petal: {r: R5('#ffeef4', '#f8d2e2', '#eab0c8', '#d08ea8', '#a86a88')},
   // knapped flint of the downs (iq-m5-276): blue-black cores, grey-white cortex at the edges
   flint: {r: R5('#dcdcdc', '#9a9aa8', '#6c6c7c', '#46465a', '#2c2c3a'), tex: 'rough'},
   gnarl: {r: R5('#8a7262', '#6e5a4a', '#584638', '#42342a', '#2a201a'), tex: 'grain'}};
@@ -225,6 +225,7 @@ function texIdx(m, x, y, z, n, i, sd){
   switch (m.tex){
     case 'block': { if (Math.abs(n[2]) > .7){ const u = x*16, v = y*16; return ((u | 0) % 7 === 0 || (v | 0) % 7 === 0) ? i + 1 : hh(u/7 | 0, v/7 | 0, sd) < .25 ? i + (i < 2 ? 1 : 0) : i; }
       const u = (x + y)*16, c = Math.floor(z/5), off = (c & 1)*4; if (z % 5 < .9 || (u + off) % 8 < .9) return i + 1; return hh((u + off)/8 | 0, c, sd) < .2 ? Math.max(0, i - 1) : i; }
+    case 'logs': { const f = z % 4.5; return f < 1 ? i + 1 : f > 3.6 ? Math.max(0, i - 1) : hh(Math.floor((x - y)*16/9), Math.floor(z/4.5), sd + 2) < .12 ? i + 1 : i; }      // round logs laid course on course: the seam under each, its lit crown (R10b's north)
     case 'grain': { const u = Math.abs(n[2]) > .7 ? x*16 + y*3 : (x + y)*3 + z*.15; return hh(Math.floor(u), Math.floor(z/3) + (n[2] > .7 ? Math.floor(y*16/3) : 0), sd) < .16 ? i + 1 : i; }
     case 'straw': { const k = hh(Math.floor((x - y)*16/2), Math.floor(z/2 + (x + y)*4), sd); return k < .22 ? i + 1 : k > .9 ? Math.max(0, i - 1) : i; }
     case 'bands': return Math.floor(z/3) % 2 ? i + 1 : i;
@@ -253,7 +254,7 @@ function roofPix(s, m, P, n, li, sd, soot){ const R = s.roof, ax = R.ax === 'x',
   else { t = Math.min(1, Math.abs((ax ? y : x) - R.a)/R.hw); u = (ax ? x : y)*16; q = t*Math.hypot(R.hw*16, rs); }
   const sh = n[0]*LS[0] + n[1]*LS[1] + n[2]*LS[2] < .25, at = k => Math.max(0, Math.min(4, k));
   let c = m.r, L = li;
-  if (R.mat === 'thatch'){ const v = hh(Math.floor(u/1.5), Math.floor(q/3), sd + 1); L += v < .26 ? 1 : v > .9 ? -1 : 0; if (q % 7 < 1) L += 1;
+  if (R.mat === 'thatch' || R.mat === 'turf'){ const v = hh(Math.floor(u/1.5), Math.floor(q/3), sd + 1); L += v < .26 ? 1 : v > .9 ? -1 : 0; if (q % 7 < 1) L += 1;
     if (t > .9 + .02*Math.sin(u*.3)) L += 1; if (t < .14 && ((Math.floor(u/4) + Math.floor(q/4)) & 1) && (u + q) % 4 < 1) L += 1;
     if (sh && t > .55 && hh(Math.floor(u/5), Math.floor(q/4), sd + 9) < (t - .55)*.5){ c = MAT.turf.r; L = Math.min(4, li + 1); } }
   else { const [ch, tw, va, alt] = ROOFT[R.mat] || ROOFT.tile, cc = Math.floor(q/ch), f = q/ch - cc, off = (cc & 1)*tw/2, ti = Math.floor((u + off)/tw), fx = (u + off)/tw - ti;
@@ -3776,5 +3777,5 @@ export const DUN_BUILD = dunProps(MODELS, {box, cyl, cone, ell, rod, sph, hh});
 export const TRAP_BUILD = trapProps(MODELS, {box, cyl, cone, ell, rod, sph});
 export const GATE_BUILD = gateProps(MODELS, {box, cyl, cone, ell, rod, sph, MAT, R5});
 export const LONG_BUILD = longProps(MODELS, {box, cyl, cone, ell, rod, sph, hh, MAT, R5});
-export const RANGE_BUILD = rangeModels({box, cyl, cone, rod, polyOf, K});
+export const RANGE_BUILD = rangeModels({box, cyl, cone, rod, polyOf, ell, K});
 export const NORTH_BUILD = northProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph, gable, obox, R5, hh, K});      /* (and the herders' felt and hide dwellings, view/buildart.js paintRound) */

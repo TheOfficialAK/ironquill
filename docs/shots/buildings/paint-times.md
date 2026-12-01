@@ -20,3 +20,14 @@ Milliseconds at the 4x slowdown (divide by about 4 for the phone). "paint max" i
 ranges (the next step) brings them under the same spreading.
 
 Hrimgard swings from run to run (a second run's pan: 1255 ms worst, then 1492): its long frames are the old painter's longhouses, unchanged by this step.
+
+## The North and Cinderhold as ranges (the same tool and slowdown; before is the build before R10b, port 8876)
+
+| Town, moment | before: p95 / worst frame | after: p95 / worst frame | after: paint max |
+|---|---|---|---|
+| Hrimgard, first open | 110 / 595 | 60 / 196 | 169 * |
+| Hrimgard, fast pan | 514 / 955 | 57 / 385 | 350 * |
+| Cinderhold, first open | 113 / 984 | 68 / 636 | 201 * |
+| Cinderhold, fast pan | 370 / 370 | 62 / 290 | 0 |
+
+\* the buildings still on the old painter (Hrimgard's smithy, castle, ice hut, stables and the like; Cinderhold's furnaces and smithies), painted at once.
