@@ -180,8 +180,43 @@ export function placer(G){
   P.tagOf = tag => RES_TAGS[tag];
   /* record what a routine laid down by itself (a pattern the placer did not choose) so the checks see it too */
   P.note = (id, x, y, v, w, h, item) => P.ledger.push({id, x, y, v: v | 0, w: w || 1, h: h || 1, k: (entry(id) || {}).k || 'sprite', item});
+  /* the longest piece that fits (U9 in R1; the user: "if it's a seat it should be a bench, not 2 single chairs; if a
+     counter should be continuous it should be"): every straight line of two or more of the same one-cell seat, table,
+     counter, desk or bookcase inside o.rect is taken up and laid again as long pieces of 4, 3 and 2 cells (a line of five
+     as 3 and 2, never a lone cube left over); a seat's sitters keep their facing, a counter, desk or shelf turns its front
+     to the open room. Chairs facing each other across a table stay chairs; stools, goods, beds and anvils stay apart */
+  P.spanRuns = o => { o = o || {}; const R = o.rect || {x: 0, y: 0, w: G.W, h: G.H}, inR = (x, y) => x >= R.x && y >= R.y && x < R.x + R.w && y < R.y + R.h, cell = new Map();
+    const mine = new Set(P.ledger.map(q => q.item)), loose = o.loose ? (G.props || []).filter(t => !mine.has(t) && !t.r3).map(t => ({id: t.type, x: Math.floor(t.x), y: Math.floor(t.y), v: 0, w: 1, h: 1, k: 'sprite', item: t, loose: true}))
+      .concat((G.objs || []).filter(t => !mine.has(t) && (t.w || 1) === 1 && (t.h || 1) === 1).map(t => ({id: t.type, x: t.x, y: t.y, v: t.v | 0, w: 1, h: 1, k: 'model', item: t, loose: true}))) : [];      /* (o.loose: what another layout laid, such as the hall's own, sim/hallgrid.js: taken up in the drawing only) */
+    for (const q of P.ledger.concat(loose)){ const t = q.item; if (!t || q.w !== 1 || q.h !== 1 || !SPAN[q.id] || !inR(q.x, q.y)) continue;
+      const f = q.k === 'model' ? frontOf(q.id, q.v) : t.face != null ? t.face : null; cell.set(q.x + ',' + q.y, {q, f}); }
+    const depth = (x, y, d) => { let n = 0; for (let k = 1; k <= 4; k++){ const i = at(x + DIRS[d][0]*k, y + DIRS[d][1]*k); if (i < 0 || !open(i) || (G.block && G.block[i])) break; n++; } return n; };
+    const gone = new Set(), laid = [];
+    for (const [dx, dy] of [[1, 0], [0, 1]]) for (const [k, c] of cell){ if (gone.has(c.q)) continue; const [x, y] = k.split(',').map(Number), prev = cell.get((x - dx) + ',' + (y - dy));
+      const same = e => e && !gone.has(e.q) && e.q.id === c.q.id && e.f === c.f && (!SEATED.has(c.q.id) || (c.f != null && (dx ? DIRS[c.f][0] === 0 : DIRS[c.f][1] === 0)));
+      if (same(prev)) continue; const run = [c]; while (true){ const e = cell.get((x + dx*run.length) + ',' + (y + dy*run.length)); if (!same(e)) break; run.push(e); }
+      if (run.length < 2 || !same(c)) continue;
+      let at0 = 0, L = run.length; while (L > 0){ const n = L === 5 ? 3 : Math.min(4, L), seg = run.slice(at0, at0 + n), x0 = x + dx*at0, y0 = y + dy*at0;
+        let d = c.f; if (!SEATED.has(c.q.id) && !SYMM.has(SPAN[c.q.id])){ const s1 = dx ? 0 : 1, a = seg.reduce((m, e) => m + depth(e.q.x, e.q.y, s1), 0), b = seg.reduce((m, e) => m + depth(e.q.x, e.q.y, s1 + 2), 0); d = a >= b ? s1 : s1 + 2; }
+        const kind = typeof SPAN[c.q.id] === 'function' ? SPAN[c.q.id](o) : SPAN[c.q.id], id = LEN_ID(kind, n);
+        let v = null; for (let r = 0; r < 4 && v == null; r++){ const vv = faced((LOOK[kind] || 0) | (SYMM.has(kind) ? 0 : (o.wood | 0) << 4), r), [w, h] = footOf(id, vv); if ((dx ? w : h) !== n) continue; if (d == null || SYMM.has(kind) || frontOf(id, vv) === d) v = vv; }
+        if (v != null){ for (const e of seg) gone.add(e.q); laid.push({id, x: x0, y: y0, v, n, dx, inb: c.q.item.in, blk: !!G.block && seg.some(e => G.block[at(e.q.x, e.q.y)]), scen: seg.every(e => e.q.k !== 'model')}); }
+        at0 += n; L -= n; } }
+    if (!gone.size) return 0;
+    for (const q of gone){ const list = q.k === 'model' ? G.objs : G.props, j = list ? list.indexOf(q.item) : -1; if (j >= 0) list.splice(j, 1); const i = at(q.x, q.y); if (G.block && !q.loose) G.block[i] = 0; }
+    P.ledger = P.ledger.filter(q => !gone.has(q));
+    for (const L of laid){ const [w, h] = footOf(L.id, L.v), item = {type: L.id, v: L.v, x: L.x, y: L.y, w, h}; if (L.inb) item.in = L.inb; const walk = !L.blk;      /* (it blocks only where the cubes it stands for did: a room's walks stay as they were) */
+      for (let k = 0; k < L.n; k++){ const i = at(L.x + L.dx*k, L.y + (1 - L.dx)*k); if (G.used) G.used[i] = 1; if (!walk && G.block) G.block[i] = 1; }
+      if (walk) item.walk = true; if (L.scen) item.scenery = true;      /* (laid from the scene's own sprites: scenery, as they were, never a camp's kit, view/campframe.js) */ if (G.objs) G.objs.push(item);      /* (low, as put marks it: a log or a bench never framed as standing kit) */ P.ledger.push({id: L.id, x: L.x, y: L.y, v: L.v, w, h, k: 'model', why: null, item}); }
+    return gone.size; };
   return P;
 }
+/* what each one-cell piece becomes in a line (U9 in R1): o.bar for an inn's or tavern's counter */
+export const SPAN = {chair: 'backbench', settle: 'backbench', counter: o => o.bar ? 'barcounter' : 'shopcounter', f_bench: 'feastbench', f_table: 'feasttable', f_desk: 'countdesk',
+  f_bookcase_l: 'bookcase', f_bookcase_r: 'bookcase', f_stump: 'logseat', f_log: 'logseat', stumpseat: 'logseat'};
+const LOOK = {feasttable: 2};      /* (a table's bare scrubbed boards, not a feast laid, view/propart.js feastTable) */
+const SEATED = new Set(['chair', 'settle']), SYMM = new Set(['feastbench', 'feasttable', 'logseat']);
+const LEN_ID = (kind, n) => kind === 'logseat' && n === 2 ? 'logseat' : kind + n;
 const RES_TAGS = {};
 
 /* ------------------------------------------------------------------ the ledgers, for the checks (tools/police/world.mjs) */

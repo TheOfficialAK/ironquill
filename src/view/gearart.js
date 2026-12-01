@@ -65,8 +65,12 @@ function held(p, cls0, it){
 const setL = (it, n) => it && it.set && !/^h[ab]_/.test(n) && META[`st_${it.set.id}_${n}`] ? `st_${it.set.id}_${n}` : n; /* (never a chest's body or band: a set chest shows the calling's armour by type, the user, 29 Nov) */
 /* a set piece's own layer (drawn from its calling's layer, tools/art/sets217.py) where there is one, else the typed layer */
 const setOr = (it, untyped, typed) => { if (it && it.set){ const n = untyped(), s = setL(it, n); if (s !== n) return s; } return typed(); };
+/* Ascension's looks by its rank (R9): 1 a rim of light from Ascension I (the rig draws it), 2 the path's mantle from VII,
+   3 the calling's crown of light from X; a run's hero carries its rank as ascR, the guild's as h.asc */
+export const ascTier = h => { const r = h.ascR != null ? h.ascR : (h.asc && h.asc.rank) || 0; return r >= 10 ? 3 : r >= 7 ? 2 : r >= 1 ? 1 : 0; };
+const ASC_COL = {knight: '#e8b04a', ranger: '#7fd06a', mage: '#6aa8f0', cleric: '#f0f0ff', paladin: '#f6cc58', berserker: '#e8603a', rogue: '#c0c0d0', warlock: '#8ad060', bard: '#e896c8'};
 export function gearLayers(h){
-  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) + (g[k].fit ? '^' + g[k].fit.k : '') + (typeOf(g[k]) || '') + '~' + (g[k].temper || 0) + (g[k].sockets || []).map(q => q ? q.k : '').join('') : '-').join('|') + '|' + (wholeSetOf(h) || '') + (NAMELOOK.worn.has(h.name) ? 's' : '') + (NAMELOOK.device && NAMELOOK.company.has(h.name) ? 'd' : '') + h.cls + (h.sub || '') + (formOf(h) ? '^f' : '') + (h.houseCloak || '') + (h.name || '');
+  const g = h.gear || {}, key = ['chest', 'helm', 'weapon', 'offhand', 'gloves', 'boots'].map(k => g[k] ? g[k].name + g[k].rar + bandOf(g[k]) + (g[k].fit ? '^' + g[k].fit.k : '') + (typeOf(g[k]) || '') + '~' + (g[k].temper || 0) + (g[k].sockets || []).map(q => q ? q.k : '').join('') : '-').join('|') + '|' + (wholeSetOf(h) || '') + '|a' + ascTier(h) + (NAMELOOK.worn.has(h.name) ? 's' : '') + (NAMELOOK.device && NAMELOOK.company.has(h.name) ? 'd' : '') + h.cls + (h.sub || '') + (formOf(h) ? '^f' : '') + (h.houseCloak || '') + (h.name || '');
   if (h._lk === key) return h._layers;
   const look = lookOf(h.name || h.cls, h.cls), helm = headOf(h.cls, g.helm);
   const sh = g.helm && g.helm.set ? setL(g.helm, 'hh_' + h.cls + '_' + plain(g.helm)) : null;      /* (a set's own helm says how much hair shows, iq-m5-353) */
@@ -81,19 +85,22 @@ export function gearLayers(h){
   const helmL = g.helm ? setOr(g.helm, () => { const hh = 'hh_' + h.cls + '_' + plain(g.helm); return bandOf(g.helm) === 3 && META[hh + '_3'] ? hh + '_3' : hh; }, () => helm) : null;
   const whole = wholeSetOf(h); if (whole && META['sw_' + whole]) L.push('sw_' + whole);
   const fk = formOf(h) ? 'pf_' + FORMS[formOf(h)][0].toLowerCase() : null; if (fk && META[fk]) L.push(fk);      // the path's higher form over the armour: a mantle, a mask, a sash (tools/art/forms319.py, iq-m5-319)      // the whole set's mark over the armour: a tabard, a shawl, a ruff, a cloak (tools/art/sets305.py, iq-m5-305)
-  if (look.brute) for (const n of ['hpelt_brute_harness', 'hpelt_brute']) if (META[n]) L.push(n);      // the chunky berserker's jerkin and belt, and his wolf-pelt mantle (R6 U6, tools/art/r6brute.py)
+  if (look.brute) for (const n of ['hpelt_brute_harness', 'hpelt_brute']) if (META[n]) L.push(n);
+  const at = ascTier(h); if (at >= 2 && h.sub && META['asc_mantle_' + h.sub]) L.push('asc_mantle_' + h.sub);      // Ascension VII: the path's mantle (R9, tools/art/asc_r9.py)      // the chunky berserker's jerkin and belt, and his wolf-pelt mantle (R6 U6, tools/art/r6brute.py)
+  if (at >= 3 && META['asc_crownb_' + h.cls]) L.push('asc_crownb_' + h.cls);      // Ascension X: the crown's far arc, behind the hair and helm
   if (P.beard) L.push(P.beard); if (P.hair) L.push(P.hair); if (helmL) L.push(helmL);
   if (whole && helmL && META['sw_' + whole + '_top']) L.push('sw_' + whole + '_top');      /* (the Oathbound's winged crest) */
   if (h.sub && META['hp_' + h.sub] && !(fk && META[fk + '_top'])) L.push('hp_' + h.sub);      /* (a form's crest takes the path's place on the head) */
   if (fk && META[fk + '_top']) L.push(fk + '_top');
-  if (look.brute && META.hpelt_brute_horns) L.push('hpelt_brute_horns');      // his horns, whatever helm he wears (R6 U6)
+  if (look.brute && META.hpelt_brute_horns) L.push('hpelt_brute_horns');
+  if (at >= 3 && META['asc_crown_' + h.cls]) L.push('asc_crown_' + h.cls);      // Ascension X: the calling's crown of light      // his horns, whatever helm he wears (R6 U6)
   if (g.offhand){ const o = held('ho', h.cls, g.offhand); if (o) L.push(o); }
   let w = g.weapon ? held('hw', h.cls, g.weapon) : null;
   if (!w){ const [k, v] = DEF[h.cls] || []; w = `hw_${h.cls}_${k}_${v}_unc_1`; }
   L.push(w);
   { const who = h.name || null; for (let i = 0; i < L.length; i++){ const n = L[i], it = n === w ? g.weapon : /^ho_/.test(n) ? g.offhand : n === body ? g.chest : /^hgl_|st_\w+_hgl_/.test(n) ? g.gloves : /^hbt_|st_\w+_hbt_/.test(n) ? g.boots : n === helmL ? g.helm : null; if (it) L[i] = looked(n, it, who); } }      // each piece's look from its name (view/namelook.js, iq-m5-304)
   if (look.brute) for (let i = 0; i < L.length; i++) if (/^hw_berserker_/.test(L[i]) && META[L[i] + '_bru']) L[i] += '_bru';      // the chunky berserker's oversized weapon (R6 U6, tools/art/r6weapons.py)
-  h._lk = key; h._layers = L.filter(n => META[n]); h._layers.build = look.build; h._layers.brute = !!look.brute; h._layers.fit = fitKinds(g); h._layers.fitCol = Object.fromEntries(h._layers.fit.map(k => [k, (FIT_BY_K[k] || {}).col])); return h._layers;      // (a hero's fittings drawn by the rig, iq-m5-189)
+  h._lk = key; h._layers = L.filter(n => META[n]); h._layers.build = look.build; h._layers.brute = !!look.brute; h._layers.asc = at; h._layers.ascCol = ASC_COL[h.cls] || '#f6cc58'; h._layers.fit = fitKinds(g); h._layers.fitCol = Object.fromEntries(h._layers.fit.map(k => [k, (FIT_BY_K[k] || {}).col])); return h._layers;      // (a hero's fittings drawn by the rig, iq-m5-189)
 }
 /* armour by type (iq-m5-242, sim/armourtype.js, tools/art/armour242.py): each layer by how the piece is made, in the
    calling's cut, a named legendary its own design; the older layers by calling and rarity when there is none */
@@ -162,6 +169,8 @@ export function drawGearFx(g, h, layers, x, y, flip, s, now){
       const tx = flip ? w - 1 - b[2] : b[2], px = Math.round(x + (tx - (flip ? w - 1 - ax : ax))*s), py = Math.round(y + (b[1] + 1 - ay)*s), r = Math.sin(k*Math.PI)*2.5*s;
       g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,240,255,${(Math.sin(k*Math.PI)*.9).toFixed(2)})`; g.fillRect(px - Math.round(r), py, Math.round(r*2) + 1, s); g.fillRect(px, py - Math.round(r), s, Math.round(r*2) + 1); g.restore(); } } }
   if (wpn && wl && wpn.sky) skySheen(g, wl, x, y, flip, s, now);      // a skyiron piece (iq-m5-219)
+  { const cl = layers.find(n => n.startsWith('asc_crown_')); if (cl){ crownGlow(g, cl, x, y, flip, s, now); motes(g, cl, x, y, flip, s, '255,244,200', now + .4, 3); } }      // Ascension X: the crown's soft glow and rising motes (R9)
+  if (wpn && wl && wpn.finish) motes(g, wl, x, y, flip, s, wpn.finish === 'star' ? '255,236,168' : '196,232,255', now + 1.1, 2);      // rime- or star-forged (R9): a cold or a starlit drift off it
   if (wpn && wl && wpn.beast && PRIZES[wpn.beast]) motes(g, wl, x, y, flip, s, PRIZES[wpn.beast].glow, now + .7, 3);      // a great beast's prize: its colour drifting off it (iq-m5-277)
   if (off && ol && off.beast && PRIZES[off.beast]) motes(g, ol, x, y, flip, s, PRIZES[off.beast].glow, now + 1.9, 2);
 }
@@ -171,6 +180,10 @@ function skySheen(g, n, x, y, flip, s, now){ const b = boxOf(n), m = META[n]; if
   const cyc = (now*.38 + x*.011) % 3.2; if (cyc > 1) return; const bx0 = flip ? w - 1 - b[2] : b[0], bx1 = flip ? w - 1 - b[0] : b[2];
   const sy = b[1] + (b[3] - b[1])*cyc, sx = bx0 + (bx1 - bx0)*(flip ? cyc : 1 - cyc), px = Math.round(x + (sx - ax)*s), py = Math.round(y + (sy - ay)*s), a = Math.sin(cyc*Math.PI);
   g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(184,196,220,${(a*.75).toFixed(2)})`; g.fillRect(px, py, s, 2*s); g.fillStyle = `rgba(102,112,142,${(a*.35).toFixed(2)})`; g.fillRect(px - s, py - s, 3*s, 4*s); g.restore(); }
+/* the crown of light's glow: a soft pulse over its box, in 'lighter' (cheap: one ellipse a frame) */
+function crownGlow(g, n, x, y, flip, s, now){ const b = boxOf(n), m = META[n]; if (!b || !m) return; const [, , w, , ax0, ay] = m, ax = flip ? w - 1 - ax0 : ax0;
+  const cx = x + ((b[0] + b[2])/2 - (flip ? w - 1 - ax : ax))*s*(flip ? -1 : 1), cy = y + ((b[1] + b[3])/2 - ay)*s, a = .16 + .06*Math.sin(now*2.2);
+  g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,236,170,${a.toFixed(3)})`; g.beginPath(); g.ellipse(cx, cy, (b[2] - b[0] + 6)*s/2, (b[3] - b[1] + 5)*s/2, 0, 0, Math.PI*2); g.fill(); g.restore(); }
 function motes(g, n, x, y, flip, s, rgb, now, k){
   const b = boxOf(n), m = META[n]; if (!b || !m) return; const [, , w, , ax0, ay] = m, ax = flip ? w - 1 - ax0 : ax0, bx0 = flip ? w - 1 - b[2] : b[0], bx1 = flip ? w - 1 - b[0] : b[2];
   g.save(); g.globalCompositeOperation = 'lighter';

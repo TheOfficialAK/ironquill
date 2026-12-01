@@ -13,7 +13,7 @@ import { awayNames, fixCompany } from '../sim/company.js';
 import { readyWord } from '../sim/wear.js';
 
 export const SLOT_CHIPS = [['all', 'ALL'], ['weapons', 'WEAPONS'], ['armour', 'ARMOUR'], ['trinkets', 'TRINKETS']];
-const SLOT_OF = {weapon: 'weapons', offhand: 'weapons', helm: 'armour', chest: 'armour', gloves: 'armour', boots: 'armour', amulet: 'trinkets', ring: 'trinkets', ring2: 'trinkets', trinket: 'trinkets'};
+const SLOT_OF = {keepsake: 'trinkets', keepsake2: 'trinkets', keepsake3: 'trinkets', weapon: 'weapons', offhand: 'weapons', helm: 'armour', chest: 'armour', gloves: 'armour', boots: 'armour', amulet: 'trinkets', ring: 'trinkets', ring2: 'trinkets', trinket: 'trinkets'};
 export const slotGroup = it => SLOT_OF[it && it.slot] || 'trinkets';
 export const chipOf = k => SLOT_CHIPS.some(c => c[0] === k) ? k : 'all';
 const RANK = {anc: 5, leg: 4, epi: 3, rar: 2, unc: 1, com: 0};

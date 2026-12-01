@@ -10,7 +10,7 @@
    tree, rocks at the meadow's edge. */
 import { LANES, qmx } from '../sim/hallgrid.js';
 import { SEASON } from '../world/rules.js';
-import { isSolid } from '../world/catalogue.js';
+import { isSolid, faced } from '../world/catalogue.js';
 
 export const ESTATE = {
   ruinWeeds: [.2, .14, .08, .05, .04, .03, .03],      // the share of a roofless foundation's free floor overgrown, by rank (F to S)
@@ -47,6 +47,14 @@ export function dressEstate(x, o){
       const xx = horiz ? x0 + k : side ? x0 + w : x0 - 1, yy = horiz ? (side ? y0 + h : y0 - 1) : y0 + k;
       if (inB(xx, yy) || inB(xx + (horiz ? 0 : side ? 1 : -1), yy + (horiz ? (side ? 1 : -1) : 0))) continue;      // never against a wall (its door)
       tryPut(rk >= 5 ? 'hedgetall' : 'hedge', xx, yy, horiz ? 0 : 4); } }
+  // ---- the great hall's forecourt (R10b, option A, view only): from the restored hall (condition II), a low wall either side
+  // of the open ground before its south door, a lamp on each wall's end; the court open to the square, nothing in the way
+  { const GB = (L.bld || []).find(B => B.id === 'great' && B.state === 'built'), dr = GB && (GB.doors || []).find(q => q[3] === 1);
+    /* (the square's lane runs two cells off the door, so the court's walls are its wings along the hall's front either side
+       of the steps, on the free ground there; a lamp at each wing's outer end; the steps and the lane never walled) */
+    if (GB && dr && c >= 2) for (const sg of [-1, 1]){ let last = null; for (let k = 4; k <= 9; k++){ const xx = dr[0] + (sg < 0 ? -k : k + 1), yy = GB.y + GB.h; if (!free(xx, yy)) { if (last) break; continue; }
+      if (tryPut('wall_lo', xx, yy, faced(xx % 4, 0))) last = xx; }
+      if (last != null && free(last + sg, GB.y + GB.h)) tryPut('f_lamp', last + sg, GB.y + GB.h, 0); } }
   // ---- the work buildings' yards: a woodpile against the forge and the tavern (the kitchen), rain butts at corners
   const outside = (B, salt, type, v) => { if (!B) return null; const cand = [];
     for (let xx = B.x; xx < B.x + B.w; xx++) cand.push([xx, B.y - 1], [xx, B.y + B.h]); for (let yy = B.y; yy < B.y + B.h; yy++) cand.push([B.x - 1, yy], [B.x + B.w, yy]);

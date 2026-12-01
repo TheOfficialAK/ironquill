@@ -15,7 +15,9 @@ import { buildingLook, BOARDS } from '../world/identity.js';
 import { massesOf, massTop, townMassesOf } from '../world/masses.js';      // the mass grammar (BC2, iq-m5-307)      // each place's own forms and signs (iq-m5-269)
 import { SHADE, SUN, blurA, shadeCanvas, fillPoly, hull } from '../gfx/shade.js';
 import { LRU_CLOCK } from '../gfx/lru.js';
-import { NORTH_BUILD, paintModel } from './propart.js';      // the herders' round dwellings (M6.7, iq-m5-352)
+import { NORTH_BUILD, RANGE_BUILD, paintModel, paintModelSteps, matRGB } from './propart.js';
+import { stripKey } from './steady.js';
+import { rangeOf, rangeMats, quarterRange, SZ as RSZ, COUNTRIES as RCOUNTRY } from './rangeart.js';      // R10b: town buildings as ranges      // the herders' round dwellings (M6.7, iq-m5-352)
 
 export const SH = 30;                                        // a storey, in pixels (a townsman is about 30 tall)
 /* doors (30 Oct, the scale rules in src/world/rules.js SCALE): a man walks in under the lintel, a great door and a
@@ -110,6 +112,7 @@ export const WEATHERING = {
   rival_downs: {foot: [196, 192, 176], footH: 8, footK: .36, streak: [92, 92, 88], streakK: .4, stain: .22, fall: .3},
   rival_cinder: {foot: [40, 36, 38], footH: 10, footK: .5, streak: [34, 32, 34], streakK: .6, stain: .36, fall: .1},
   rival_fells: {foot: [180, 176, 134], footH: 8, footK: .4, streak: [70, 70, 66], streakK: .4, stain: .26, fall: 0},
+  rival_hoarfast: {foot: [222, 230, 240], footH: 9, footK: .46, streak: [60, 64, 72], streakK: .4, stain: .22, fall: 0}, rival_shatter: {foot: [190, 110, 80], footH: 8, footK: .4, streak: [80, 50, 40], streakK: .45, stain: .3, fall: .2},      /* (the Hoarfast's frost, the Shatter's red dust, R8) */
   // the north's (M6.7, iq-m5-352): snow-damp and lichen on the fells; snow banked against the Rimefields' felt; the weald
   // port's salt and moss; the Shatter's red dust; the Hoarfast's frost; the fjords' salt and tar
   fellstown: {foot: [214, 222, 232], footH: 8, footK: .44, streak: [64, 66, 64], streakK: .38, stain: .24, fall: 0}, fellslate: {foot: [200, 206, 216], footH: 7, footK: .4, streak: [50, 54, 62], streakK: .5, stain: .2, fall: 0},
@@ -297,6 +300,7 @@ const GUILD = {
   g_guest: {st: [2, 2], chim: 2, shutters: 1, flowers: 1, dormers: 1, lamps: 1, porch: 1, ws: 'mull', ivy: 1, roses: 1},
   // the staff house (iq-m5-349): two storeys of plainer coursed stone, paired lights, shutters, a washing line's worth of
   // homeliness (flowers at the sills), its two great end stacks the mass grammar's (world/masses.js)
+  g_counting: {st: [2, 2], tall: .9, hearth: 1, shutters: 1, lamps: 1, porch: 1, ws: 'mull', quoins: 1},      // (RAID-HALL: the Counting House, the Steward's office: mullioned windows, a porch over its door)
   g_staffhouse: {st: [2, 2], tall: .96, hearth: 1, shutters: 1, flowers: 1, lamps: 1, porch: 1, ws: 'pair', ivy: 1},
   // the Treasury's new wings (Treasury II, H1; sim/wings.js, plots in sim/hallgrid.js WINGS_B), in the same grey stone
   g_library: {st: [2, 2], imp: 1, roof: 'hip', dormers: 1, lancet: 1, quoins: 1, chim: 1, lamps: 1, banner: 1, buttress: 1, ivy: 1},
@@ -444,6 +448,10 @@ export function makeSpec(b, P){
       if (rf(13) < .34 && Math.min(b.w, b.h) >= 4) SPEC.ridge = SPEC.ridge === 'x' ? 'y' : 'x'; } }      /* (no pale southern ashlar in the north: its own stone) */
   /* a town's landmark shaped by its country (BC6, src/world/masses.js townMassesOf); homes and shops keep the old box */
   const TM = b.grand || b.cond ? [] : townMassesOf(Object.assign({cond: b.cond}, SPEC)); if (TM.length) SPEC.masses = TM;
+  /* R10b (signed off 1 Dec): a town's homes, inns, shops, temples and guildhalls as ranges and bays (view/rangeart.js), its
+     eaves and roof from the model; a burned or ruined one keeps the old painting, which knows how to burn */
+  const RG = !b.cond || b.cond === 'new' ? rangeOf(SPEC) : null;
+  if (RG) SPEC.range = Object.assign(RG, {st: SPEC.storeys, v: seed % 97}, rangeMats(SPEC));
   return SPEC;
 }
 /* a key building's own form and sign (iq-m5-269, src/world/identity.js): an inn's or tavern's gable to the street or its
@@ -483,16 +491,25 @@ function guildSpec(b, P, st, seed, h0){
   const hz = Math.round(storeys*SH*(u.tall || 1)) + 4, len = Math.max(b.w, b.h);
   const roof = u.roof || 'gable', ridge = u.ridge || (b.w >= b.h ? 'x' : 'y');
   const chim = u.chim < 0 ? Math.max(2, Math.round(len/-u.chim)) : u.chim || 0;
-  const SP = {kind: 'house', guild: true, w: b.w, h: b.h, svc: b.svc, seed, tier, storeys, hz, roof, ridge, steep: u.steep || 1, imp: !!u.imp, poor: false,
+  const SP = {kind: 'house', guild: true, w: b.w, h: b.h, svc: b.svc, seed, tier, storeys, hz, roof, ridge, steep: (u.steep || 1)*(st.steep || 1), imp: !!u.imp, poor: false,
     wall: st.wall, base: st.base, timber: false, roofMat: st.roofs[0], soot: !!u.soot, chim, big: !!u.big, bigChim: !!u.bigChim, hearth: !!u.hearth, vent: at(u.vent),
     sign: u.sign, awning: 0, banner: at(u.banner), gallery: !!u.gallery && !worn, cupola: at(u.cupola), cote: !!u.cote, rose: at(u.rose), lancet: !!u.lancet, arched: !!u.arched,
     flag: !!u.flag && !worn, heavy: !!u.heavy, rough: !!u.rough, quoins: !u.rough, barred: !!u.barred, ironDoor: !!u.ironDoor, stalls: !!u.stalls, shutters: !!u.shutters,
     flowers: at(u.flowers), dormers: !!u.dormers && Math.min(b.w, b.h) >= 7, lamps: at(u.lamps), win: u.win || null, tower: null, towers: null, wide: !!u.wide, steam: false,
-    shutter: GUILD_SHUTTER, bannerC: P.banner || GUILD_COLOURS, arms: P.arms || null, cond, worn, raising, stage: stage || (raising ? (raising >= .8 ? 3 : 2) : 0), retier: !raising && b.retier ? Math.max(1, Math.min(4, b.retier | 0)) : 0, snow: false,
+    shutter: GUILD_SHUTTER, bannerC: P.banner || GUILD_COLOURS, arms: P.arms || null, cond, worn, raising, stage: stage || (raising ? (raising >= .8 ? 3 : 2) : 0), retier: !raising && b.retier ? Math.max(1, Math.min(4, b.retier | 0)) : 0, snow: !!P.snow,      /* (a northern guild's hall under its country's snow, R8) */
     buttress: !!u.buttress, porch: !!u.porch && !worn && !raising, ws: u.ws || null, wsg: u.wsg || null, ivy: !!u.ivy && !raising && (worn || tier >= 2 || ((seed >>> 5) & 1) === 1), roses: !!u.roses && !worn && tier >= 2,
     doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + (b.w >= 8 ? 1 : .5) : dy - b.y + (b.h >= 8 ? 1 : .5), two: sy === 1 ? b.w >= 8 : b.h >= 8})).filter(d => d.side)};
+  /* a northern guild's own forms (R8 N-RIV): a longhall and steep-roofed outbuildings of timber on stone, carved gable
+     horns, no southern quoins, ivy, roses, flower boxes, dormers or buttresses (st.hold the Hoarfast's, st.frontier the Shatter's) */
+  if (st.hold || st.frontier){ Object.assign(SP, {quoins: false, ivy: false, roses: false, flowers: false, dormers: false, buttress: false, porch: false, gallery: false, lamps: false, lancet: false, arched: false, rose: false, cupola: false, ws: 'mull', wsg: 'mull', roof: 'gable', rough: true, timber: !!st.hold});
+    SP.hz = Math.round(SP.hz*(st.hold ? .8 : .9)); if (st.hold){ SP.horns = 1; if (b.svc === 'g_great') SP.longhall = 1; } }
   /* the building's masses (BC2, src/world/masses.js), and what its main range gives up to them */
   const MM = massesOf(SP); if (MM.masses.length || Object.keys(MM.over).length){ SP.masses = MM.masses; Object.assign(SP, MM.over); }
+  if (st.hold || st.frontier) Object.assign(SP, {lancet: false, arched: false, rose: false, cupola: false, gallery: false});      /* (the masses' southern glass undone again, R8) */
+  /* R10b: our own Quarter's buildings through the range composer (view/rangeart.js quarterRange), whole when zoomed out; a building
+     being raised, worn or re-tiered keeps the old painting, which knows its scaffolding */
+  if (st === STYLE.guild && !SP.raising && !SP.worn && !P.look){ const QR = quarterRange(SP); if (QR) SP.range = Object.assign(QR, {st: SP.storeys, v: seed % 97, livery: SP.bannerC}); }      /* (its banners in the guild's livery: guildKey carries P.banner, so a new livery repaints) */
+  if (st.hold && SP.masses) SP.masses = SP.masses.map(m => m.k === 'tower' ? Object.assign({}, m, {roof: 'pyr', roofMat: 'turf', clock: false, bell: false}) : m);      /* (a hold's towers under steep turf, never crenels or a southern spire, R8) */
   return SP;
 }
 /* the cache key for a guild building: its place, plot, use, tier, condition and how far it is raised (quarters) */
@@ -550,6 +567,7 @@ export const ICON = {
    screen), strips [{x, y0, y1, k}], wins [x, y, w, h], glass, chim [x, y, soot], ridges [[x0, y0, x1, y1]], px} */
 export function paint(sp){
   if (sp.round) return paintRound(sp);
+  if (sp.range) return paintRanged(sp);
   const {w, h} = sp, hz = sp.hz;
   // the roof's rise and the tallest thing, so the canvas fits
   const run = sp.ridge === 'x' ? h/2 : w/2, rise = sp.roof === 'crenel' ? 6 : Math.round(Math.min(sp.kind === 'tent' ? 40 : sp.guild ? 72 : 50, run*11*sp.steep) + (sp.kind === 'tent' ? 6 : 4));
@@ -1864,6 +1882,15 @@ function paintRound(sp){
   const foot = []; for (let k = 0; k < 16; k++){ const a = k/16*Math.PI*2; foot.push([cx + Math.cos(a)*(R + .15), cy + Math.sin(a)*(R + .15)]); }
   return Object.assign(B, {foot, furn: [], hot: [], ridges: [], w: sp.w, h: sp.h, hz, rise: Math.max(4, (B.hz || 40) - hz), burn: null, scar: null, sv, sh: null}); }
 
+/* a town building as ranges (R10b, view/rangeart.js): its solids painted by the props' ray-caster, handed back in a
+   building's shape; its eaves the lowest range's, its shadow from its body to the ridge */
+function paintRanged(sp){ const g = paintRangedSteps(sp); let r; while (!(r = g.next()).done); return r.value; }
+function* paintRangedSteps(sp){ const R = sp.range, md = RANGE_BUILD(R.kind, R.land, R.o, sp.w, sp.h, {doors: sp.doors || [], v: R.v, st: R.st, wall: R.wall, base: R.base, roof: R.roof, winter: winterOf(sp), svc: sp.svc, tier: R.tier, retier: sp.retier, livery: R.livery}); yield;
+  const B = yield* paintModelSteps(md), w = sp.w, h = sp.h, top = B.hz || 60, hz = Math.min(top - 8, Math.max(RSZ, (R.st || 1)*RSZ));
+  const gc = new Set(B.glass.map(i => Math.floor((i % B.cw)/TW))); for (const st of B.strips) st.g = gc.has(st.x/TW);
+  const F = [[0, 0], [w, 0], [0, h], [w, h]], sv = [F.map(([x, y]) => [x, y, 0]).concat(F.map(([x, y]) => [x, y, hz]), [[0, h/2, top], [w, h/2, top]])];
+  return Object.assign(B, {furn: [], hot: [], ridges: [], w, h, hz, rise: top - hz, burn: null, scar: null, sv, sh: null, px: B.cw*B.ch}); }
+
 /* ------------------------------------------------------------------ fire damage (iq-m5-035) */
 /* soot: a colour darkened by k towards a warm black */
 /* a colour mixed towards (r, g, b) by k */
@@ -2079,12 +2106,40 @@ const CACHE = new Map(); let PX = 0; const BUDGET = 6e6;
 export function painted(key, sp){
   let B = CACHE.get(key);
   if (B){ CACHE.delete(key); CACHE.set(key, B); B._t = LRU_CLOCK.t; return B; }
-  B = paint(sp); B._t = LRU_CLOCK.t; CACHE.set(key, B); PX += B.px;
+  const t0 = PAINT_COST.on ? performance.now() : 0; B = paint(sp); if (PAINT_COST.on){ const d = performance.now() - t0; PAINT_COST.ms += d; if (d > PAINT_COST.big[1]) PAINT_COST.big = [key, d]; } return keep(key, B); }
+function keep(key, B){ B._t = LRU_CLOCK.t; CACHE.set(key, B); PX += B.px;
   for (const [k, v] of CACHE){ if (PX <= BUDGET) break; if (k === key) continue; CACHE.delete(k); PX -= v.px + (v.night ? v.px : 0) + (v.ember ? v.px : 0); }
   return B;
 }
 export function cachedNight(B){ if (!B.night){ B.night = nightLayer(B); PX += B.px; } return B.night; }
 export const isPainted = key => CACHE.has(key);
+/* a building in ranges (R10b) painted a slice at a time (the user, 1 Dec: no frame over budget when a town opens or
+   pans): paintStep goes on with its painting until the clock passes `until` and says true once it is in the cache;
+   meanwhile the view draws the old box art as its stand-in (standIn) and eases it out. RANGE_SPREAD.on false: all at once.
+   PAINT_COST: the milliseconds spent painting, for tools/paint10b.cjs */
+export const RANGE_SPREAD = {on: true, ease: .35}, PAINT_COST = {on: false, ms: 0, big: ['', 0]};
+const JOBS = new Map();
+export function paintStep(key, sp, until){ if (CACHE.has(key)) return true;
+  if (!sp.range || sp.round || !RANGE_SPREAD.on){ painted(key, sp); return true; }
+  let j = JOBS.get(key); if (!j) JOBS.set(key, j = paintRangedSteps(sp));
+  const t0 = performance.now();
+  try { for (;;){ if (performance.now() >= until) return false; const r = j.next(); if (r.done){ JOBS.delete(key); keep(key, r.value); return true; } if (performance.now() >= until) return false; } }
+  finally { if (PAINT_COST.on){ const d = performance.now() - t0; PAINT_COST.ms += d; if (d > PAINT_COST.big[1]) PAINT_COST.big = ['step:' + key, d]; } } }
+export function standIn(key, sp){ const k = key + ':stand'; let B = CACHE.get(k); if (B){ CACHE.delete(k); CACHE.set(k, B); B._t = LRU_CLOCK.t; return B; } return keep(k, blockArt(sp)); }
+/* the stand-in itself: its walls and plain ridged roofs drawn flat in its own stuff's tones (a millisecond or two, never
+   the ray-caster), in a building's shape so the view draws it as any other */
+function blockArt(sp){ const R = sp.range, C = Object.assign({}, RCOUNTRY[R.land] || RCOUNTRY.heart), w = sp.w, h = sp.h; for (const k of ['wall', 'roof']) if (R[k]) C[k] = R[k];
+  const H = Math.max(1, R.st || 1)*RSZ, ax = w >= h ? 'x' : 'y', across = ax === 'x' ? h : w, n = Math.max(1, Math.ceil(across/5)), rise = Math.round(across/n/2*19.6*1.2);
+  const OX = -h*TW - 2, OY = -(H + rise) - 2, CW = (w + h)*TW + 4, CH = (w + h)*TH + H + rise + 4, cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
+  const q = cv.getContext('2d'), P = (x, y, z) => [(x - y)*TW - OX, (x + y)*TH - z - OY], poly = (pts, c) => { q.fillStyle = c; q.beginPath(); pts.forEach((p, i) => { const [u, v] = P(...p); i ? q.lineTo(u, v) : q.moveTo(u, v); }); q.closePath(); q.fill(); };
+  poly([[0, h, 0], [w, h, 0], [w, h, H], [0, h, H]], matRGB(C.wall, 1)); poly([[w, 0, 0], [w, h, 0], [w, h, H], [w, 0, H]], matRGB(C.wall, 2));
+  for (let i = 0; i < n; i++){ const a = across*i/n, b = across*(i + 1)/n, m = (a + b)/2, T = H + rise;
+    if (ax === 'x'){ poly([[0, a, H], [w, a, H], [w, m, T], [0, m, T]], matRGB(C.roof, 2)); poly([[0, m, T], [w, m, T], [w, b, H], [0, b, H]], matRGB(C.roof, 1)); poly([[w, a, H], [w, b, H], [w, m, T]], matRGB(C.wall, 2)); }
+    else { poly([[a, 0, H], [a, h, H], [m, h, T], [m, 0, T]], matRGB(C.roof, 1)); poly([[m, 0, T], [m, h, T], [b, h, H], [b, 0, H]], matRGB(C.roof, 2)); poly([[a, h, H], [b, h, H], [m, h, T]], matRGB(C.wall, 1)); } }
+  const strips = []; for (let sx = 0; sx < CW; sx += TW) strips.push({x: sx, y0: 0, y1: CH, k: stripKey(w, h, Math.round((sx + OX)/TW))});
+  const F = [[0, 0], [w, 0], [0, h], [w, h]], sv = [F.map(([x, y]) => [x, y, 0]).concat(F.map(([x, y]) => [x, y, H]))];
+  return {cv, ox: OX, oy: OY, cw: CW, ch: CH, strips, sh: null, glass: [], winRects: [], chim: [], jets: [], ridges: [], furn: [], hot: [], px: CW*CH, w, h, hz: H, rise, sv, burn: null, scar: null, obj: true}; }
+export const spreads = sp => !!(sp.range && !sp.round && RANGE_SPREAD.on);
 /* buildings not drawn in the last `age` seconds let go (view/memtrim.js, iq-m5-325); the pixels freed */
 export function trimPainted(age){ const before = LRU_CLOCK.t - age; let px = 0;
   for (const [k, v] of CACHE){ if ((v._t ?? -1e9) >= before) break; CACHE.delete(k); const n = v.px + (v.night ? v.px : 0) + (v.ember ? v.px : 0); PX -= n; px += n; }

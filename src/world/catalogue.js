@@ -1,5 +1,7 @@
 import { NORTH_SIGS } from '../sim/northplaces.js';
-import { NORTH_PROPS } from '../view/northprops.js';      // the north's own props (M6.7)      // the north's places (M6.7, iq-m5-352)
+import { NORTH_PROPS } from '../view/northprops.js';
+import { LONG_IDS } from '../view/longprops.js';
+import { DUN_LONG } from '../view/dunlong.js';      /* (the dungeons' pieces whole, R1) */      /* (furniture that spans cells, U9 in R1) */      // the north's own props (M6.7)      // the north's places (M6.7, iq-m5-352)
 /* The World Builder engine's catalogue (iq-m5-034, the user, 29 Oct: "a world builder engine, which governs the
    creation of (new) environmental assets like buildings, decor, nature, and everything in between, and how and where
    it is placed"). One entry per asset: what it is, how each view draws it, the ground it takes, whether it blocks the
@@ -82,7 +84,7 @@ M('street', 'peatstack peatbank spoilheap oldadit fallenframe'); M('wall', 'with
 set('peatstack', {aff: ['fen', 'yard'], biomes: ['fen'], space: 1.5}); set('peatbank', {aff: ['fen'], biomes: ['fen'], foot: [2, 1], turn: 4}); set('withyfence', {aff: ['fen'], biomes: ['fen'], turn: 4});
 set('spoilheap', {aff: ['mine', 'working'], biomes: ['ash'], foot: [2, 2]}); set('oldadit', {aff: ['working'], biomes: ['ash'], foot: [2, 2], solo: true}); set('fallenframe', {aff: ['working'], biomes: ['ash'], foot: [2, 2], solo: true});      // a mining and forge town's industry (iq-m5-145: view/citymap.js industry)
 M('home', 'dovecote beehives kennel coop');
-M('building', 'privy shed tower windmill tent lychgate lighthouse');
+M('building', 'privy shed tower windmill tent lychgate lighthouse holdtower');
 M('wall', 'hedge hedgetall wall_lo wall_post fence paling wall_hi');      // (wall_hi: the Quarter's walls raised, iq-m5-276)
 M('decor', 'grave flowerbed topiary column hallcolumn chandelier greathearth strongbox counter oven breadrack dressform clothtable spapool hotspring longtable');
 M('furniture', 'weaponrack armourstand target dummy bannerpole ringrope anvil grindstone hitchrail');
@@ -91,6 +93,15 @@ M('furniture', 'weaponrack armourstand target dummy bannerpole ringrope anvil gr
    or faced); placed by view/feasthall.js (the Guild Quarter's great hall and mess hall) and view/citymap.js commonRoom */
 const FEAST_IDS = []; for (let n = 2; n <= 8; n++) FEAST_IDS.push('feasttable' + n, 'feastbench' + n); for (let n = 2; n <= 8; n++) FEAST_IDS.push('hightable' + n);
 M('furniture', FEAST_IDS.join(' ')); for (const id of FEAST_IDS) set(id, {foot: [+id.match(/\d+$/)[0], 1], turn: 4});
+/* furniture that spans cells (U9 in R1, view/longprops.js): benches, pews, logs, counters, desks, shelves, racks and benches
+   to work at, 2 to 4 cells long, one piece each, laid by the placer's longest fit (world/place.js longRun) */
+M('furniture', LONG_IDS.join(' ')); for (const id of LONG_IDS) set(id, {foot: [+id.match(/\d+$/)[0], 1], turn: 4});
+/* the dungeons' own (R1, view/gateart.js, trapart.js, dunlong.js): a puzzle's gate across its passage, the traps as
+   mechanisms, the pieces whole across their footprints; laid by sim/dungeon.js bigPut and drawn by view/world.js */
+const GATE_IDS = ['gate2', 'gate3', 'gate4', 'gate5', 'gate6'], TRAP_IDS = ['trapspikes', 'trapblade', 'trapdarts'];
+M('set', GATE_IDS.concat(TRAP_IDS).join(' ')); for (const id of GATE_IDS) set(id, {foot: [+id.slice(4), 1], turn: 4, aff: ['dungeon']}); for (const id of TRAP_IDS) set(id, {aff: ['dungeon']});
+M('furniture', DUN_LONG.join(' ')); const DUN_FOOT = {sarcophagus: [2, 1], altar2: [2, 1], greatforge: [2, 2], statueplinth: [1, 1], dais3: [3, 2], dais4: [4, 2], boneshelf2: [2, 1], boneshelf3: [3, 1], boneshelf4: [4, 1], fallen: [2, 2]};
+for (const id of DUN_LONG) set(id, {foot: DUN_FOOT[id], turn: 4, aff: ['dungeon']});
 M('nature', 'oak birch willow poplar autumntree blossomtree fir yew fruittree');
 // the signatures' furniture (iq-m5-042): the night fish market's slabs, the eel weirs' traps and the weirs in the water,
 // the archive's cabinet of curiosities
@@ -164,7 +175,7 @@ M('nature', 'serac crevasse cornice icefall buttress nurselog waterfall'); for (
 for (const id of ['serac', 'crevasse', 'cornice', 'icefall']) set(id, {biomes: ['glacier']}); for (const id of ['buttress', 'nurselog']) set(id, {biomes: ['weald']}); set('waterfall', {aff: ['falls', 'river', 'weald'], solo: true});      // (on the bank, its falls pouring into the water below its front)
 for (const id of ['crevasse', 'cornice', 'nurselog']) set(id, {turn: 4});
 // the great beasts' spoor on their battlefields (iq-m5-277, sim/battlefield.js SPOOR): what each kind leaves where it lies up
-M('nature', 'wallow wolfden shedskin mammothbed eyrie stagring ashvent hoard charbones pyrenest scorchperch burnfeather'); for (const [id, w, h] of [['pyrenest', 2, 2], ['wallow', 2, 2], ['wolfden', 2, 2], ['shedskin', 3, 1], ['mammothbed', 2, 2], ['eyrie', 2, 2], ['stagring', 2, 2], ['hoard', 2, 2], ['charbones', 2, 1]]) set(id, {foot: [w, h], aff: ['battlefield']});
+M('nature', 'wallow wolfden shedskin mammothbed eyrie stagring ashvent hoard charbones pyrenest scorchperch burnfeather hornscrape tuskrest stormtree serpentrock'); for (const [id, w, h] of [['pyrenest', 2, 2], ['wallow', 2, 2], ['wolfden', 2, 2], ['shedskin', 3, 1], ['mammothbed', 2, 2], ['eyrie', 2, 2], ['stagring', 2, 2], ['hoard', 2, 2], ['charbones', 2, 1], ['hornscrape', 2, 2], ['tuskrest', 2, 2], ['stormtree', 2, 2], ['serpentrock', 2, 2]]) set(id, {foot: [w, h], aff: ['battlefield']});
 set('ashvent', {aff: ['battlefield'], light: {k: 'fire', z: 5, sched: 'always'}}); set('pyrenest', {aff: ['battlefield'], light: {k: 'fire', z: 3, sched: 'always'}}); for (const id of ['shedskin', 'charbones']) set(id, {turn: 4});
 // (iq-m5-049b: each district building made unmistakable: the glassworks' cone kiln, the bellfoundry's casting pit and
 // chimney stack, the assay house's strongroom tower, the chandler's yard under its awning, the ropewalk's bays, the
@@ -191,6 +202,7 @@ M('wall', 'palisade drystone flintwall basaltwall turfbank ashlarwall'); for (co
 M('set', 'spoilpole chevaux tradescales bankerstone stele'); for (const id of ['spoilpole', 'chevaux', 'tradescales', 'bankerstone', 'stele']) set(id, {aff: ['guildhall']}); set('chevaux', {turn: 4});
 M('set', 'gatewreck'); set('gatewreck', {foot: [2, 1], turn: 4, aff: ['hall', 'raid']});      // a raid's aftermath on our gate (iq-m5-276)
 M('set', 'tradebales'); set('tradebales', {foot: [2, 1], turn: 4, aff: ['guildhall']});
+M('set', 'ledgershelf pigeonholes stewarddesk'); for (const [id, w] of [['ledgershelf', 2], ['pigeonholes', 1], ['stewarddesk', 2]]) set(id, {foot: [w, 1], turn: 4, aff: ['guildhall']});      /* (the Counting House's own pieces, RAID-HALL) */ M('set', 'carvedpost figurepost'); for (const id of ['carvedpost', 'figurepost']) set(id, {aff: ['guildhall']}); M('set', 'balelot cratepallet tallyboard weighbeam orebin roundboard'); for (const [id, w, h] of [['balelot', 2, 2], ['cratepallet', 2, 2], ['tallyboard', 4, 1], ['weighbeam', 3, 1], ['orebin', 2, 1], ['roundboard', 2, 2]]) set(id, {foot: [w, h], turn: 4, aff: ['guildhall']});      /* (a trading floor's whole pieces, R8) */
 // the guild's forward camp (iq-m5-323, the user, 18 Nov: "a proper, nicer guild camp"): the pavilion in the livery, the
 // keeper's desk, the spit over the fire, the smith's field forge; and the city's wall and gate along the scene's edge,
 // so the camp is seen to stand just outside them
@@ -213,7 +225,7 @@ M('street', 'sluicegate'); set('sluicegate', {aff: ['sluicehouse', 'water'], wet
 M('street', 'reedstack'); set('reedstack', {aff: ['reedstore', 'fen'], foot: [2, 1]});
 // footprints (cells across x and y), and the variant from which a model is turned a quarter (its footprint swaps)
 for (const [id, w, h] of [['fountain_grand', 6, 6], ['fountain', 5, 5], ['fountain_small', 2, 2], ['cross', 2, 2], ['buttercross', 4, 4], ['trough', 2, 1], ['gallows', 2, 3], ['monument', 2, 2],
-  ['haywain', 2, 1], ['wagon', 2, 1], ['marketcart', 2, 1], ['crane', 2, 2], ['dovecote', 2, 2], ['shed', 2, 1], ['lychgate', 2, 1], ['tower', 3, 3], ['windmill', 3, 3], ['spapool', 2, 2], ['hotspring', 2, 2],
+  ['haywain', 2, 1], ['wagon', 2, 1], ['marketcart', 2, 1], ['crane', 2, 2], ['dovecote', 2, 2], ['shed', 2, 1], ['lychgate', 2, 1], ['tower', 3, 3], ['holdtower', 3, 3], ['windmill', 3, 3], ['spapool', 2, 2], ['hotspring', 2, 2],
   ['cartgo', 4, 1], ['coachgo', 4, 1], ['lighthouse', 3, 3], ['oak', 2, 2], ['willow', 2, 2], ['stall', 2, 1], ['hitchrail', 2, 1], ['tent', 2, 2], ['longtable', 2, 1]]) set(id, {foot: [w, h]});
 for (const id of ['trough', 'haywain', 'wagon', 'marketcart', 'shed', 'lychgate', 'longtable', 'washline', 'orecart']) set(id, {turn: 4});
 set('stall', {turn: 5}); set('bench', {foot: [2, 1]});
@@ -345,7 +357,7 @@ set('itorch', {light: {k: 'torch', z: 18, sched: 'always'}});
 // the Guild Quarter's own wall pieces (iq-m5-073), drawn by hand in view/walldeco.js and hung on its buildings' two back
 // walls by view/hallrooms.js: the guild's shields and banners, a tapestry, a window, racks, armour on pegs, the smith's
 // tools, shelves, a map, a portrait, cloaks on pegs, a notice board, a candle sconce, drying herbs
-def('wd', 'wall', 'wd_arras wd_rose wd_carveddoor wd_shield wd_arms wd_banner wd_tapestry wd_window wd_rack wd_armour wd_tools wd_shelf wd_map wd_portrait wd_pegs wd_board wd_sconce wd_herbs wd_honours wd_taken wd_standard wd_livery', {b: 'walk', aff: ['hall']});
+def('wd', 'wall', 'wd_ascbanner wd_asclikeness wd_arras wd_rose wd_carveddoor wd_shield wd_arms wd_banner wd_tapestry wd_window wd_rack wd_armour wd_tools wd_shelf wd_map wd_portrait wd_pegs wd_board wd_sconce wd_herbs wd_honours wd_taken wd_standard wd_livery', {b: 'walk', aff: ['hall']});
 def('wd', 'wall', 'wd_net wd_wheel wd_lanterns wd_oars wd_eeltrap wd_reeds wd_lamps wd_antlers wd_pelt wd_panel wd_beam wd_hatch wd_gallery', {b: 'walk', aff: ['inn', 'tavern', 'hall']});      // a place's own fittings (iq-m5-269, src/world/identity.js FITTINGS)
 def('wd', 'wall', 'wd_blades wd_heater wd_shoes', {b: 'walk', aff: ['armoury', 'smithy', 'forge', 'arms']});
 def('wd', 'wall', 'wd_plans wd_tally wd_horns wd_laurels', {b: 'walk', aff: ['guildhall']});      // other guilds' halls, each its own ways (iq-m5-276)      // the trades' goods on show (iq-m5-273)
@@ -432,10 +444,12 @@ const FRONT = {
   // iq-m5-068: a chair is turned to its table and a pew to its altar by the caller (a point to face); a log, a stump, a pot
   // and a wheel are round enough to stand any way; a loom, a wash stand and a dresser put their backs to a wall
   ...Object.fromEntries(FEAST_IDS.map(id => [id, [0, id.startsWith('high') ? 'wall' : 'free']])),
+  ...Object.fromEntries(['gate2', 'gate3', 'gate4', 'gate5', 'gate6', 'sarcophagus', 'altar2', 'greatforge', 'statueplinth', 'dais3', 'dais4', 'fallen'].map(id => [id, [0, 'free']])), ...Object.fromEntries(['boneshelf2', 'boneshelf3', 'boneshelf4'].map(id => [id, [0, 'wall']])), trapdarts: [1, 'wall'],
+  ...Object.fromEntries(LONG_IDS.map(id => [id, [/^(backbench|pew|countdesk)/.test(id) ? 2 : 0, /^(bookcase|longshelf|armsrack|countdesk)/.test(id) ? 'wall' : 'free']])),      /* (a backed bench, a pew and a desk sat at from -y, their backs at +y, as a chair; a counter served across and a shelf taken from at +y) */
   masterchair: [2, 'free'], highchair: [2, 'free'], famchair: [2, 'free'], famtable: [0, 'free'], sofa: [2, 'free'], teatable: [0, 'free'], kingbed: [0, 'free'], childbed: [0, 'free'], wardrobe: [0, 'wall'], toychest: [0, 'wall'], rockinghorse: [0, 'free'], swordstand: [0, 'wall'],      // (iq-m5-321)
   hisettle: [2, 'free'], armchair: [2, 'free'], firebench: [2, 'free'], hearthchair: [2, 'free'], trestleboard: [0, 'free'], trestlebench: [2, 'free'], loftdeck: [0, 'free'], loftbed: [0, 'free'], deckladder: [2, 'free'], cloisterbay: [0, 'free'], armsawning: [0, 'free'],      // (iq-m5-336a)
   innstair: [0, 'wall'], loftladder: [0, 'wall'], locker: [0, 'wall'], chair: [2, 'free'], pew: [2, 'free'], logseat: [0, 'free'], stumpseat: [0, 'free'], cookpot: [0, 'free'], spinwheel: [0, 'free'], loom: [0, 'wall'], washstand: [0, 'wall'], dresser: [0, 'wall'],
-  hedge: [0, 'free'], hedgetall: [0, 'free'], wall_lo: [0, 'free'], wall_hi: [0, 'free'], wartable: [0, 'free'], palisade: [0, 'free'], drystone: [0, 'free'], flintwall: [0, 'free'], basaltwall: [0, 'free'], turfbank: [0, 'free'], ashlarwall: [0, 'free'], spoilpole: [0, 'free'], chevaux: [0, 'free'], tradescales: [0, 'free'], tradebales: [0, 'wall'], gatewreck: [0, 'free'], bankerstone: [0, 'free'], stele: [0, 'free'], longhearth: [0, 'free'], countingtable: [0, 'free'], hallmodel: [0, 'free'], gloryseat: [0, 'wall'], fence: [0, 'free'], paling: [0, 'free'], ringrope: [0, 'free'], lychgate: [0, 'free'], longtable: [0, 'free'], washline: [0, 'free'],
+  hedge: [0, 'free'], hedgetall: [0, 'free'], wall_lo: [0, 'free'], wall_hi: [0, 'free'], wartable: [0, 'free'], palisade: [0, 'free'], balelot: [0, 'free'], carvedpost: [0, 'free'], ledgershelf: [0, 'wall'], pigeonholes: [0, 'wall'], stewarddesk: [0, 'free'], figurepost: [0, 'free'], cratepallet: [0, 'free'], tallyboard: [0, 'free'], weighbeam: [0, 'free'], orebin: [0, 'free'], roundboard: [0, 'free'], drystone: [0, 'free'], flintwall: [0, 'free'], basaltwall: [0, 'free'], turfbank: [0, 'free'], ashlarwall: [0, 'free'], spoilpole: [0, 'free'], chevaux: [0, 'free'], tradescales: [0, 'free'], tradebales: [0, 'wall'], gatewreck: [0, 'free'], bankerstone: [0, 'free'], stele: [0, 'free'], longhearth: [0, 'free'], countingtable: [0, 'free'], hallmodel: [0, 'free'], gloryseat: [0, 'wall'], fence: [0, 'free'], paling: [0, 'free'], ringrope: [0, 'free'], lychgate: [0, 'free'], longtable: [0, 'free'], washline: [0, 'free'],
   orecart: [0, 'free'], slagheap: [0, 'free'], peatstack: [0, 'free'], peatbank: [0, 'free'], withyfence: [0, 'free'], spoilheap: [0, 'free'], oldadit: [0, 'lane'], fallenframe: [0, 'free'], chainwinch: [0, 'centre'], counter: [0, 'free'], fishslab: [0, 'centre'], eeltrap: [0, 'wall'], curio_cabinet: [0, 'wall'], weir: [0, 'free'], grave: [0, 'free'], crane: [1, 'free'], windmill: [0, 'free'], lighthouse: [0, 'free'], anvil: [1, 'free'], grindstone: [0, 'free'], monument: [0, 'free'], statue_small: [0, 'free'],
   // the sprites drawn as a 3D model outdoors take their model's (as3d); mirrored sprites back onto a wall
   f_bench: [2, 'centre'], f_cart: [0, 'lane'], f_stall_r: [0, 'centre'], f_stall_g: [0, 'centre'], f_stall_b: [0, 'centre'], f_stall_y: [0, 'centre'], f_wagon: [0, 'lane'],
@@ -459,7 +473,7 @@ const FRONT = {
   // to the rock, the ways run along their span (set by the trek's map), the rest is round or set by its own lie
   stormhut: [0, 'lane'], shieling: [0, 'lane'], treehall: [0, 'centre'], chainpath: [0, 'wall'], lampniche: [0, 'wall'], ropebridge: [1, 'free'], walkway: [1, 'free'], oreboat: [1, 'free'],
   bellows: [0, 'free'], waterfall: [0, 'free'], lanternpost: [0, 'free'], cairn: [0, 'free'], minepillar: [0, 'free'], gianttree: [0, 'free'], larch: [0, 'free'], krummholz: [0, 'free'], juniper: [0, 'free'],
-  wallow: [0, 'free'], wolfden: [0, 'free'], shedskin: [0, 'free'], mammothbed: [0, 'free'], eyrie: [0, 'free'], stagring: [0, 'free'], ashvent: [0, 'free'], hoard: [0, 'free'], charbones: [0, 'free'], pyrenest: [0, 'free'], scorchperch: [0, 'free'], burnfeather: [0, 'free'],      /* (the great beasts' spoor, iq-m5-277: lying where it fell) */
+  wallow: [0, 'free'], wolfden: [0, 'free'], shedskin: [0, 'free'], mammothbed: [0, 'free'], eyrie: [0, 'free'], stagring: [0, 'free'], ashvent: [0, 'free'], hoard: [0, 'free'], charbones: [0, 'free'], pyrenest: [0, 'free'], scorchperch: [0, 'free'], burnfeather: [0, 'free'], hornscrape: [0, 'free'], tuskrest: [0, 'free'], stormtree: [0, 'free'], serpentrock: [0, 'free'],      /* (the great beasts' spoor, iq-m5-277: lying where it fell) */
   meadow: [0, 'free'], scree: [0, 'free'], drift: [0, 'free'], windcrust: [0, 'free'], serac: [0, 'free'], crevasse: [0, 'free'], cornice: [0, 'free'], icefall: [0, 'free'], fern: [0, 'free'], foxglove: [0, 'free'], buttress: [0, 'free'], nurselog: [0, 'free'],
   suitstand: [0, 'wall'], armstable: [0, 'free'], helmshelf: [0, 'wall'], polerack: [0, 'wall'], swordbarrel: [0, 'free'], toolrack: [0, 'wall'], cooltable: [0, 'free'], potionshelf: [0, 'wall'], alembic: [0, 'free'],
   herbtable: [0, 'free'], jewelcase: [0, 'wall'], boltrack: [0, 'wall'], garmentrail: [0, 'wall'], breadtable: [0, 'free'], goodsshelf: [0, 'wall'],      // the trades' goods on show (iq-m5-273)
@@ -580,7 +594,11 @@ export function inside3d(props, isFloor, o){ o = o || {}; const out = [], busy =
     out.push({type: m, v: faced(look, rot), x: Math.min(x, ex), y: Math.min(y, ey), w: dx ? 2 : 1, h: dy ? 2 : 1, from: p, ...(sh ? {dk: sh} : {})}); }
   return out; }
 /* a dungeon floor's things drawn in 3D (d3): marks each (p.r3) and returns the models to draw, with their condition */
-export function dungeon3d(props){ const out = []; for (const p of props){ const e = C[p.type]; if (!e || !e.d3) continue; p.r3 = true;
+export function dungeon3d(props){ const out = []; for (const p of props){
+    if (p.part){ p.r3 = true; continue; }      // a cell under a whole piece (R1-B): drawn by its head's model
+    if (p.big){ p.r3 = true; out.push({type: p.big, v: p.big === 'sarcophagus' && p.searched ? (p.bv | 8) : p.bv, x: Math.floor(p.x), y: Math.floor(p.y), w: p.bw, h: p.bh, from: p}); continue; }
+    if (p.plinth && p.type === 'statue'){ p.r3 = true; out.push({type: 'statueplinth', v: faced(0, p.prot | 0), x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, from: p}); continue; }
+    const e = C[p.type]; if (!e || !e.d3) continue; p.r3 = true;
   out.push({type: e.d3[0], v: e.d3[1], cond: e.d3[2] || null, x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, from: p}); } return out; }
 /* a dungeon floor's things drawn in 3D as the view draws them (src/main.js; read the same by tools/police/flat216.mjs):
    its crypt pieces (d3), what a person lies on (inside3d, from lie: a giant's floor leaves its graves as they are), and,

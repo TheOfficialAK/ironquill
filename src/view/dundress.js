@@ -183,6 +183,10 @@ const pick = (list, u) => { let tot = 0; for (const [, w] of list) tot += w; let
 const IN3D = id => { const e = entry(id); return !!(e && (e.in3d || e.d3)); };
 const GIANT_OK = new Set(GIANT_SCALE.kinds.concat(['bookcase']));
 /* a piece's name to what is drawn: {sprite} or {model, look, len} (len: the cells it takes along its wall) */
+/* a group's bookcases standing side by side laid as one long case of 2 to 4 (U9 in R1, view/longprops.js bookcase) */
+function joinCases(ps){ const out = [], kin = id => id === 'bookcase' ? 'bookcase' : /^m:boneshelf(@|$)/.test(id) ? 'boneshelf' : null;      /* (and the ossuary's shelves side by side as one long shelf, R1-B) */
+  for (let i = 0; i < ps.length;){ const t = kin(ps[i]); let n = 0; while (t && kin(ps[i + n]) === t) n++;
+  if (n < 2){ out.push(ps[i]); i++; continue; } for (let L = n; L > 0;){ const k = L === 5 ? 3 : Math.min(4, L); out.push(k === 1 ? (t === 'bookcase' ? 'bookcase' : 'm:boneshelf') : (t === 'bookcase' ? 'm:bookcase' : 'm:boneshelf') + k); L -= k; } i += n; } return out; }
 function pieceOf(id){ if (!id.startsWith('m:')) return {sprite: id, len: 1};
   const [m, l] = id.slice(2).split('@'), e = entry(m), f = (e && e.foot) || [1, 1]; return {model: m, look: l | 0, len: Math.max(f[0], f[1])}; }
 const DRESSED = new WeakMap();
@@ -279,6 +283,7 @@ function campCells(d, rm, inR){ const W = d.W, out = [], bad = new Set();
 /* the groups along the room's back walls: runs of free wall cells (a run along the north wall, x rising; along the west,
    y rising), the room's share of groups by its size and a roll, each group the weighted pick of those that suit the
    dungeon's kind and the room, laid from a run's corner end where it has one */
+const caseBeside = (d, x, y, wall) => (d.props || []).some(p => /^f_bookcase_[lr]$/.test(p.type) && (wall === 'N' ? Math.floor(p.y) === y && Math.abs(Math.floor(p.x) - x) === 1 : Math.floor(p.x) === x && Math.abs(Math.floor(p.y) - y) === 1));
 function placeGroups(d, rm, R, inR, standOK, at, seed, got, giant){
   const W = d.W, rs = seed ^ Math.imul(rm.id + 1, 40503), area = R.cells;
   if (hv(rm.x ^ rs, rm.y, 21) < DUNDRESS.empty && R.role !== 'library' && R.role !== 'ossuary') return;
@@ -297,6 +302,7 @@ function placeGroups(d, rm, R, inR, standOK, at, seed, got, giant){
     const q = pickW(cand, hv(rm.id ^ rs, gi, 23)); used.add(q);
     let pieces = q.p.filter(id => !giant || (!id.startsWith('m:') && GIANT_OK.has(id))); if (!pieces.length) continue;
     const gap = giant ? Math.max(1, q.gap) : q.gap, lenOf = ps => ps.reduce((s, id) => s + pieceOf(id).len, 0) + gap*(ps.length - 1);
+    if (!gap && !giant) pieces = joinCases(pieces);      /* (bookcases side by side as one long case, U9 in R1) */
     const rl = runs().filter(r => r.len >= pieceOf(pieces[0]).len); if (!rl.length) continue;      // (a group cut short to what its wall has room for, down to its first piece)
     rl.sort((a, b) => (b.corner - a.corner) || (b.len - a.len) || (a.wall < b.wall ? -1 : a.wall > b.wall ? 1 : 0) || a.x0 - b.x0 || a.y0 - b.y0);
     const run = rl[Math.floor(hv(rm.id ^ rs, gi, 25)*Math.min(rl.length, 3))];
@@ -308,6 +314,7 @@ function placeGroups(d, rm, R, inR, standOK, at, seed, got, giant){
     for (const id of pieces){ const P = pieceOf(id), x = run.wall === 'N' ? run.x0 + k : run.x0, y = run.wall === 'N' ? run.y0 : run.y0 + k;
       let under = false; for (let j = 0; j < P.len; j++) if (standOK[(run.wall === 'N' ? y : y + j)*W + (run.wall === 'N' ? x + j : x)] === 4) under = true;
       if (under && TALL.has(id.split('@')[0])){ k += P.len + gap; continue; }      // (nothing tall under a wall light or banner: a gap in the row)
+      if (id === 'bookcase' && caseBeside(d, x, y, run.wall)){ k += P.len + gap; continue; }      // (never a dressing case beside the floor's own searched one: two cases read as one cut short, R1-B)
       putPiece(got, P, id, run.wall, x, y, rm, giant);
       for (let j = 0; j < P.len; j++){ const cx = run.wall === 'N' ? x + j : x, cy = run.wall === 'N' ? y : y + j; standOK[cy*W + cx] = 2; }
       R.pieces++; k += P.len + gap; }

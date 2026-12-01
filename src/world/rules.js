@@ -204,6 +204,10 @@ export const PLACE_STYLE = {
   rival_downs: {wall: 'plaster', base: 'stone', roofs: ['slate'], imp: {wall: 'plaster', roof: 'slate'}, poor: {wall: 'plaster', roof: 'slate'}},
   rival_cinder: {wall: 'darkstone', base: 'darkstone', roofs: ['darkslate'], imp: {wall: 'darkstone', roof: 'darkslate'}, poor: {wall: 'darkstone', roof: 'darkslate'}, soot: true},
   rival_fells: {wall: 'stone', base: 'stone', roofs: ['slate'], imp: {wall: 'stone', roof: 'slate'}, poor: {wall: 'stone', roof: 'slate'}, steep: 1.15},
+  // the north's two guilds (R8 N-RIV): the Rime Oath's longhalls of turf on fell-stone footings, steep turf roofs under
+  // snow; the Starfall Claim Company's raw plank and red stone under tar paper
+  rival_hoarfast: {hold: 1, wall: 'logs', base: 'fellstone', roofs: ['turf'], imp: {wall: 'logs', roof: 'turf'}, poor: {wall: 'sod', roof: 'turf'}, steep: 1.35},
+  rival_shatter: {frontier: 1, wall: 'rawplank', base: 'redstone', roofs: ['tarpaper'], imp: {wall: 'redstone', roof: 'tarpaper'}, poor: {wall: 'rawplank', roof: 'tarpaper'}},
   // the Wealdkin's (iq-m5-187, Larkspire): living timber over carved pale stone, leaf-shingle roofs, lanterns of coloured
   // glass at the doors and eaves (view/buildart.js livewood, leafshingle, glasslamp)
   weald: {wall: 'livewood', base: 'carved', roofs: ['leafshingle', 'leafshingle', 'leafshingle'], imp: {wall: 'carved', roof: 'leafshingle'}, poor: {wall: 'livewood', roof: 'leafshingle'}, lamps: 'glass', tall: 1},
@@ -369,7 +373,8 @@ export const DOORWAY = [.92, 1.2];
 export const TABLE_TOP = [.37, .45];
 /* the table- and desk-like pieces held to it: sprites (lowered as the atlas loads, gfx/tabletop.js TABLE_LOWER) and 3D models */
 export const TABLE_SPRITES = ['f_table', 'f_desk', 'f_maptable'], TABLE_MODELS = ['longtable', 'clothtable', 'famtable', 'feasttable2', 'feasttable5', 'feasttable8', 'hightable3', 'hightable8'];      /* (the feast's long tables, iq-m5-320: each length built alike, the shortest, a middle and the longest held) */
-import { NORTH_SCALE } from '../view/northprops.js';      /* (the north's own props, M6.7) */
+import { NORTH_SCALE } from '../view/northprops.js';
+import { LONG_IDS } from '../view/longprops.js';      /* (furniture that spans cells, U9 in R1) */      /* (the north's own props, M6.7) */
 export const SCALE = {
   // the square's centrepieces, by the place's size
   fountain_grand: {h: [2.4, 3.4], across: [5, 7]}, fountain: {h: [1.6, 2.4], across: [4, 5]}, fountain_small: {h: [.6, 1.2], across: [2, 2]},
@@ -403,11 +408,11 @@ export const SCALE = {
   lychgate: {h: [1.5, 2.1], clear: HEAD}, tent: {h: [1, 1.9]}, pavilion: {h: [2.8, 3.8]}, bigtent: {h: [1.4, 2]}, railfence: {h: [.5, .75]}, sentrybox: {h: [1.6, 2.4]}, spearrack: {h: [1.6, 2.6]}, gatebrazier: {h: [.6, 1]}, campdesk: {h: [.4, .9]}, spit: {h: [.6, 1]}, fieldforge: {h: [1.3, 2.2]}, citywall: {h: [2, 2.9]}, citygate: {h: [2.6, 3.6]}, scaffold: {h: [1.3, 1.8]}, stonepile: {h: [.3, .6]},
   blockpile: {h: [.35, .75]}, timberstack: {h: [.3, .65]}, slatestack: {h: [.25, .6]}, mortarboard: {h: [.5, .95]}, limetub: {h: [.25, .55]}, framestack: {h: [.45, .85]}, ginpole: {h: [2, 3.2]}, sawhorse: {h: [.5, .95]}, setline: {h: [.15, .4]},      // a building site's things (iq-m5-198)
   // the great things of a town: as tall as the houses and taller
-  crane: {h: [2.4, 3.2]}, windmill: {h: [3.1, 4.5]}, tower: {h: [2.5, 4.5]}, lighthouse: {h: [4.2, 5.6], across: [3, 3]}, column: {h: [1.6, 2.2]}, hallcolumn: {h: [1.8, 2.6]}, chandelier: {h: [2, 3.2]}, greathearth: {h: [1.4, 2.2]}, bannerpole: {h: [2, 3]},
+  crane: {h: [2.4, 3.2]}, windmill: {h: [3.1, 4.5]}, tower: {h: [2.5, 4.5]}, holdtower: {h: [2.5, 4.5]}, lighthouse: {h: [4.2, 5.6], across: [3, 3]}, column: {h: [1.6, 2.2]}, hallcolumn: {h: [1.8, 2.6]}, chandelier: {h: [2, 3.2]}, greathearth: {h: [1.4, 2.2]}, bannerpole: {h: [2, 3]},
   // trees: a grown tree tops a cottage's eaves, a fruit tree half again a man
   oak: {h: [2.1, 3]}, birch: {h: [1.8, 2.6]}, willow: {h: [1.9, 2.6]}, poplar: {h: [2.2, 3]}, autumntree: {h: [1.7, 2.4]}, blossomtree: {h: [1.5, 2.2]}, fir: {h: [2.1, 3]}, yew: {h: [1.7, 2.3]}, fruittree: {h: [1.25, 1.9]},
   // the low things: hedges, walls and fences (a paddock's rail at a man's waist at most)
-  hedge: {h: [.35, .7]}, hedgetall: {h: [.6, 1.1]}, wall_lo: {h: [.29, .6]}, wall_post: {h: [.6, .9]}, wall_hi: {h: [.9, 1.25]}, wartable: {h: [.4, .75]}, palisade: {h: [1.1, 1.6]}, drystone: {h: [.7, 1.1]}, flintwall: {h: [.8, 1.1]}, basaltwall: {h: [.9, 1.45]}, turfbank: {h: [.7, 1.05]}, ashlarwall: {h: [.75, 1.05]}, spoilpole: {h: [1.6, 2.2]}, chevaux: {h: [.4, .7]}, gatewreck: {h: [.55, .9]}, tradescales: {h: [1, 1.4]}, tradebales: {h: [.6, .95]}, bankerstone: {h: [.9, 1.3]}, stele: {h: [1.6, 2.1]}, longhearth: {h: [.4, .8]}, countingtable: {h: [.55, .8]}, hallmodel: {h: [.8, 1.15]}, gloryseat: {h: [1.4, 1.9]}, fence: {h: [.3, .6]}, paling: {h: [.3, .6]}, grave: {h: [.25, .7]}, flowerbed: {h: [.15, .3]}, topiary: {h: [.7, 1.2]},
+  hedge: {h: [.35, .7]}, hedgetall: {h: [.6, 1.1]}, wall_lo: {h: [.29, .6]}, wall_post: {h: [.6, .9]}, wall_hi: {h: [.9, 1.25]}, wartable: {h: [.4, .75]}, palisade: {h: [1.1, 1.6]}, balelot: {h: [.9, 1.3]}, carvedpost: {h: [2, 2.8]}, ledgershelf: {h: [1.6, 2.3]}, pigeonholes: {h: [1.25, 1.8]}, stewarddesk: {h: [.6, .9]}, figurepost: {h: [1.6, 2.2]}, cratepallet: {h: [.9, 1.3]}, tallyboard: {h: [.6, 1]}, weighbeam: {h: [1.1, 1.5]}, orebin: {h: [.4, .75]}, roundboard: {h: [.5, .8]}, drystone: {h: [.7, 1.1]}, flintwall: {h: [.8, 1.1]}, basaltwall: {h: [.9, 1.45]}, turfbank: {h: [.7, 1.05]}, ashlarwall: {h: [.75, 1.05]}, spoilpole: {h: [1.6, 2.2]}, chevaux: {h: [.4, .7]}, gatewreck: {h: [.55, .9]}, tradescales: {h: [1, 1.4]}, tradebales: {h: [.6, .95]}, bankerstone: {h: [.9, 1.3]}, stele: {h: [1.6, 2.1]}, longhearth: {h: [.4, .8]}, countingtable: {h: [.55, .8]}, hallmodel: {h: [.8, 1.15]}, gloryseat: {h: [1.4, 1.9]}, fence: {h: [.3, .6]}, paling: {h: [.3, .6]}, grave: {h: [.25, .7]}, flowerbed: {h: [.15, .3]}, topiary: {h: [.7, 1.2]},
   // the guild's gear and things indoors
   weaponrack: {h: [.8, 1.7]}, armourstand: {h: [1, 1.6]}, target: {h: [.8, 1.2]}, dummy: {h: [1, 1.4]}, ringrope: {h: [.5, .9]}, anvil: {h: [.6, .9]}, grindstone: {h: [.8, 1.1]},
   longtable: {h: [.45, .65], top: TABLE_TOP, seat: SEAT}, hitchrail: {h: [.6, 1.4]}, oven: {h: [.9, 1.3]}, breadrack: {h: [.8, 1.1]}, dressform: {h: [.9, 1.2]}, clothtable: {h: [.55, .85], top: TABLE_TOP}, counter: {h: [.6, .8]},
@@ -418,6 +423,18 @@ export const SCALE = {
   suitstand: {h: [1.1, 1.45]}, armstable: {h: [.55, .85], top: TABLE_TOP}, helmshelf: {h: [.9, 1.2]}, polerack: {h: [1.4, 1.75]}, swordbarrel: {h: [.6, .9]}, toolrack: {h: [.9, 1.2]}, cooltable: {h: [.25, .45]},
   potionshelf: {h: [.95, 1.25]}, alembic: {h: [.7, 1]}, herbtable: {h: [.45, .75], top: TABLE_TOP}, jewelcase: {h: [.6, .9], counter: [.45, .6]}, boltrack: {h: [.85, 1.15]}, garmentrail: {h: [.9, 1.2]},
   breadtable: {h: [.4, .65], top: TABLE_TOP}, goodsshelf: {h: [.9, 1.2]},
+  // the dungeons' own (R1): a gate a head over a man, its lintel above; a trap's plate at the floor, the blade and the dart
+  // head to the waist; a chest tomb and an altar to the knee and the belt; a great forge's chimney three men high; a
+  // statue on its plinth a head over a man; a throne's canopy two men high; an ossuary's shelves over a man's head
+  gate2: {h: [1.2, 1.9], across: [2, 2]}, gate3: {h: [1.2, 1.9], across: [3, 3]}, gate4: {h: [1.2, 1.9], across: [4, 4]}, gate5: {h: [1.2, 1.9], across: [5, 5]}, gate6: {h: [1.2, 1.9], across: [6, 6]},
+  trapspikes: {h: [0, .9]}, trapblade: {h: [0, 1]}, trapdarts: {h: [.4, .8]}, sarcophagus: {h: [.3, .7], across: [2, 2]}, altar2: {h: [.6, 1], across: [2, 2]}, greatforge: {h: [1.6, 2.4], across: [2, 2]},
+  statueplinth: {h: [1.1, 1.7]}, dais3: {h: [1.4, 2.1], across: [3, 3]}, dais4: {h: [1.4, 2.1], across: [4, 4]}, boneshelf2: {h: [1, 1.5], across: [2, 2]}, boneshelf3: {h: [1, 1.5], across: [3, 3]}, boneshelf4: {h: [1, 1.5], across: [4, 4]}, fallen: {h: [.1, .6], across: [2, 2]},
+  // furniture that spans cells (U9 in R1, view/longprops.js): a seat at the hip, a back to the shoulder blades; a bar and a
+  // shop's counter a little over the belt; a desk's pigeonholes to the chest; a bookcase and a shelf over a man's head;
+  // an armoury's rack with its spears two heads over; a joiner's bench at the belt
+  ...Object.fromEntries(LONG_IDS.map(id => { const k = id.replace(/\d+$/, ''), n = +id.match(/\d+$/)[0];
+    return [id, Object.assign({across: [n, n]}, {backbench: {h: [.55, .8], seat: SEAT}, pew: {h: [.55, .8], seat: SEAT}, logseat: {h: [.2, .4], seat: SEAT}, barcounter: {h: [.6, .9], counter: [.5, .65]}, shopcounter: {h: [.6, .9], counter: [.5, .65]},
+      countdesk: {h: [.65, .95], top: TABLE_TOP}, bookcase: {h: [1, 1.6]}, longshelf: {h: [.95, 1.35]}, armsrack: {h: [.9, 1.95]}, workbench: {h: [.35, .6], top: TABLE_TOP}}[k])]; })),
   // a feast's long tables, their benches and the high table (iq-m5-320, view/propart.js feastTable): the board at the belt, a candle on it, the bench at the hip, the high table's candelabrum to the shoulder
   ...Object.fromEntries([2, 3, 4, 5, 6, 7, 8].flatMap(n => [['feasttable' + n, {h: [.45, .75], top: TABLE_TOP}], ['feastbench' + n, {h: [.2, .3], seat: SEAT}]].concat(n >= 2 ? [['hightable' + n, {h: [.6, 1], top: TABLE_TOP}]] : []))),
   strongbox: {h: [.3, .5]}, coinheap: {h: [.05, .45]}, hoardpile: {h: [.15, .95], across: [2, 2]}, hoardmound: {h: [.25, 1.3], across: [2, 3]}, reservecoffer: {h: [.25, .6]}, chestpile: {h: [.2, .5]}, lockcage: {h: [.8, 1.15]}, treasurestand: {h: [.5, .95]}, raidspoils: {h: [.2, 1.1]}, ingotstack: {h: [.1, .5]}, goldrack: {h: [.75, 1.05]}, vaultrack: {h: [.75, 1.05]}, vaultarmour: {h: [.8, 1.1]}, vaultplinth: {h: [.55, .8]}, vaultdoor: {h: [1.3, 1.8]}, quench: {h: [.38, .8]}, shieldrack: {h: [.6, 1]}, gearchest: {h: [.35, .6]}, spapool: {h: [.1, .2]}, hotspring: {h: [.2, .35]},
@@ -464,7 +481,7 @@ export const SCALE = {
   boneshelf: {h: [1.2, 1.7]}, bier: {h: [.5, .9], across: [2, 2]}, coalbin: {h: [.5, .9]}, rimeurn: {h: [.7, 1.1]}, hullribs: {h: [1, 1.5], across: [2, 2]}, ropecoil: {h: [.12, .35]}, nest: {h: [.12, .4]}, culvert: {h: [.85, 1.25]},
   // their country's nature
   larch: {h: [2, 2.9]}, krummholz: {h: [.4, .9], across: [2, 2]}, juniper: {h: [.25, .6]}, meadow: {h: [.05, .3]}, scree: {h: [.05, .3]},
-  wallow: {h: [.35, .8], across: [2, 2]}, wolfden: {h: [.35, .8], across: [2, 2]}, shedskin: {h: [.1, .35], across: [3, 3]}, mammothbed: {h: [.35, .8], across: [2, 2]}, eyrie: {h: [1.1, 1.8], across: [2, 2]},      /* (the great beasts' spoor, iq-m5-277: low on the ground but the gryphon's stack of rock) */
+  wallow: {h: [.35, .8], across: [2, 2]}, wolfden: {h: [.35, .8], across: [2, 2]}, shedskin: {h: [.1, .35], across: [3, 3]}, mammothbed: {h: [.35, .8], across: [2, 2]}, hornscrape: {h: [.5, 1.2], across: [2, 2]}, tuskrest: {h: [.6, 1.4], across: [2, 2]}, stormtree: {h: [1, 1.8], across: [2, 2]}, serpentrock: {h: [.4, 1], across: [2, 2]}, eyrie: {h: [1.1, 1.8], across: [2, 2]},      /* (the great beasts' spoor, iq-m5-277: low on the ground but the gryphon's stack of rock) */
   stagring: {h: [.25, .6], across: [2, 2]}, ashvent: {h: [.15, .4]}, hoard: {h: [.4, .9], across: [2, 2]}, charbones: {h: [.15, .45], across: [2, 2]}, pyrenest: {h: [.3, .8], across: [2, 2]}, scorchperch: {h: [1, 1.6]}, burnfeather: {h: [.02, .2]},
   drift: {h: [.1, .45]}, windcrust: {h: [.02, .15]}, serac: {h: [.9, 2], across: [2, 2]}, crevasse: {h: [.01, .15], across: [2, 2]}, cornice: {h: [.25, .7], across: [2, 2]}, icefall: {h: [1.6, 2.8], across: [2, 2]},
   fern: {h: [.3, .65]}, foxglove: {h: [.35, .7]}, buttress: {h: [.2, .75], across: [2, 2]}, nurselog: {h: [.2, .9], across: [3, 3]}, waterfall: {h: [2, 3.6], across: [3, 3]},
@@ -499,7 +516,7 @@ export const WALL_SCALE = {wd_plans: {h: [.55, .75], top: [1.1, 1.3]}, wd_tally:
   wd_shield: {h: [.3, .6], top: [1.05, 1.3]}, wd_arms: {h: [.6, 1], top: [1.15, 1.35]}, wd_banner: {h: [.8, 1.1], top: [1.2, 1.4]}, wd_tapestry: {h: [.65, 1], top: [1.15, 1.35]},
   wd_window: {h: [.55, .8], top: [1, 1.2]}, wd_arras: {h: [.85, 1.05], top: [1.3, 1.42]}, wd_rose: {h: [.45, .65], top: [1.2, 1.35]}, wd_carveddoor: {h: [1.1, 1.3], top: [1.1, 1.25]},      /* a room's finishing touches (iq-m5-341) */ wd_rack: {h: [.4, .65], top: [1, 1.25]}, wd_armour: {h: [.8, 1.05], top: [1.1, 1.3]}, wd_tools: {h: [.4, .65], top: [1, 1.2]}, wd_shelf: {h: [.5, .75], top: [.95, 1.15]},
   wd_map: {h: [.55, .8], top: [1.1, 1.3]}, wd_portrait: {h: [.45, .65], top: [1, 1.2]}, wd_pegs: {h: [.65, .85], top: [1, 1.2]}, wd_board: {h: [.45, .65], top: [.95, 1.15]}, wd_sconce: {h: [.3, .5], top: [.95, 1.15]},
-  wd_herbs: {h: [.45, .65], top: [1.15, 1.35]}, wd_standard: {h: [1.05, 1.4], top: [1.35, 1.5]}, wd_livery: {h: [.8, 1.1], top: [1.2, 1.4]}, wd_honours: {h: [1, 1.35], top: [1.3, 1.5]}, wd_taken: {h: [.8, 1.15], top: [1.2, 1.45]},
+  wd_herbs: {h: [.45, .65], top: [1.15, 1.35]}, wd_standard: {h: [1.05, 1.4], top: [1.35, 1.5]}, wd_livery: {h: [.8, 1.1], top: [1.2, 1.4]}, wd_honours: {h: [1, 1.35], top: [1.3, 1.5]}, wd_taken: {h: [.8, 1.15], top: [1.2, 1.45]}, wd_ascbanner: {h: [.95, 1.35], top: [1.3, 1.55]}, wd_asclikeness: {h: [1.2, 1.6], top: [1.3, 1.55]},
   // a place's own fittings (iq-m5-269): nets and oars hung high, a wheel and lanterns at the head, the lamps on their rail
   // by the shoulder, antlers over a door's height, a pelt stretched, panelling to a man's waist and more
   wd_net: {h: [.6, .85], top: [1.1, 1.3]}, wd_wheel: {h: [.45, .7], top: [1.05, 1.25]}, wd_lanterns: {h: [.45, .65], top: [1.1, 1.3]}, wd_oars: {h: [.75, 1], top: [1.2, 1.35]},

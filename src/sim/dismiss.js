@@ -24,7 +24,7 @@ import { isFounder, fixCompany, keptWith } from './company.js';
 import { placeById } from './world.js';
 import { dayNo, HOUR } from './realm.js';
 import { gearSpot, storeOf } from './gear.js';
-import { SLOTS } from './items.js';
+import { ALL_SLOTS as SLOTS } from './items.js';      // (the keepsakes go to the stash too, R8 G24)
 import { heroWage } from './steward.js';
 import { spend } from './ledger.js';
 import { takeOffFinder } from './finder.js';

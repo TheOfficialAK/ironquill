@@ -14,13 +14,44 @@ export function loadWarArt(src = 'assets/war.png'){
   /* a page shorter than the meta needs is a stale copy from the browser's cache: fetched once more past every cache (as the atlas, iq-m5-344b) */
   const rows = Object.values(M).reduce((m, gp) => Math.max(m, ...Object.values(gp).map(p => p && p.r ? p.r[1] + p.r[3] : 0)), 0);
   page.onload = () => { if (page.height < rows && !tried){ tried = true; page.src = src + '?__fresh=' + Date.now(); return; } WAR_ART.ready = true; }; page.src = src; }
+/* his wing spread wide (tools/art/ashwing.py from the user's flight sheet), for rearing, roaring, taking off and landing;
+   SPREAD.pv where it meets his shoulder. Shaded once like every part of him, then kept */
+const SPREAD = {pv: [559, 258], img: null, c: null, far: null};
+function spreadWing(far){ if (!SPREAD.img && typeof Image !== 'undefined'){ SPREAD.img = new Image(); SPREAD.img.src = 'assets/war_wing.png'; }
+  const im = SPREAD.img; if (!im || !im.complete || !im.naturalWidth) return null;
+  if (!SPREAD.c){ const c = cv(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0); volume(c, true, false); SPREAD.c = c;
+    const f = cv(im.width, im.height), x = f.getContext('2d'); x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(10,4,16,.32)'; x.fillRect(0, 0, f.width, f.height); SPREAD.far = f; }
+  return far ? SPREAD.far : SPREAD.c; }
+/* the whole flight sheet at its own pixels (tools/art/ashwing.py): aloft, wings tip to tip over forty tiles */
+const FLIGHT = {img: null};
+function flightBig(){ if (!FLIGHT.img && typeof Image !== 'undefined'){ FLIGHT.img = new Image(); FLIGHT.img.src = 'assets/war_flight.png'; } const im = FLIGHT.img; return im && im.complete && im.naturalWidth ? im : null; }
 
 const R2D = Math.PI/180;
 const cv = (w, h) => { const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), {width: w, height: h}); return c; };
 /* a piece on its own canvas, once (for tints and shadows) */
 const PIECES = new Map();
 function piece(gp, nm){ const k = gp + ':' + nm; let c = PIECES.get(k); if (c) return c; const m = M[gp][nm]; if (!m || !WAR_ART.ready) return null;
-  c = cv(m.r[2], m.r[3]); c.getContext('2d').drawImage(page, m.r[0], m.r[1], m.r[2], m.r[3], 0, 0, m.r[2], m.r[3]); PIECES.set(k, c); return c; }
+  c = cv(m.r[2], m.r[3]); c.getContext('2d').drawImage(page, m.r[0], m.r[1], m.r[2], m.r[3], 0, 0, m.r[2], m.r[3]); if (gp === 'ash' && !/_v$|heart|flight/.test(nm)) volume(c, /wing/.test(nm), /^(fore|hind)/.test(nm)); PIECES.set(k, c); return c; }
+/* Ashgrave's volume (the user, 1 Dec: "ashgrave looks very 2dimensional compared to the heroes"), once a piece, by hand
+   over the sheet's own pixels in banded steps, never a smooth wash: each plate's upper left lit and its far side in cool
+   shade by the way its edge turns (a distance field from the silhouette), a rim of light along every top edge against the
+   sky, the underside and belly in cool shadow, a wing's membrane thinner in the middle and lit at its edges */
+export const ASH_VOL = {reach: 12, rim: .42, under: -.3, bands: [[.4, .26], [.14, .1], [-.06, 0], [-.22, -.12], [-9, -.24]]};
+function volume(c, wing, leg){ const W = c.width, H = c.height, q = c.getContext('2d'), im = q.getImageData(0, 0, W, H), p = im.data, R = ASH_VOL.reach, D = new Float32Array(W*H), op = i => p[i*4 + 3] > 60;
+  for (let i = 0; i < W*H; i++) D[i] = op(i) ? R : 0;
+  for (let it = 0; it < 2; it++){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y*W + x; if (!D[i]) continue; let m = D[i]; if (x) m = Math.min(m, D[i - 1] + 1); if (y) m = Math.min(m, D[i - W] + 1); D[i] = m; }
+    for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--){ const i = y*W + x; if (!D[i]) continue; let m = D[i]; if (x < W - 1) m = Math.min(m, D[i + 1] + 1); if (y < H - 1) m = Math.min(m, D[i + W] + 1); D[i] = m; } }
+  const at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : D[y*W + x];
+  const tint = (i, f, warm) => { const j = i*4; if (f > 0){ p[j] = p[j] + (255 - p[j])*f*(warm ? 1 : .8); p[j + 1] = p[j + 1] + (255 - p[j + 1])*f*(warm ? .78 : .8); p[j + 2] = p[j + 2] + (255 - p[j + 2])*f*(warm ? .5 : .9); }
+    else { const k = 1 + f; p[j] *= k*.94; p[j + 1] *= k*.97; p[j + 2] = p[j + 2]*k + (1 - k)*38; } };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y*W + x; if (!D[i]) continue; const d = D[i];
+    if (!leg && (!at(x, y - 1) || !at(x, y - 2))){ tint(i, ASH_VOL.rim*(at(x, y - 1) ? .55 : 1), true); continue; }      // the rim along a top edge, against the sky (never a leg's: its top is under the body)
+    if (!at(x, y + 1) && y > H*.35){ tint(i, ASH_VOL.under, false); continue; }      // the underside's edge in cool shadow
+    const gx = at(x + 1, y) - at(x - 1, y), gy = at(x, y + 1) - at(x, y - 1), g = Math.hypot(gx, gy), turn = g ? (gx + gy)/(g*1.414) : 0, edge = 1 - Math.min(d, R)/R;
+    if (leg && y < 8) continue;      /* (a leg's top rows meet the body: left as drawn) */
+    let s = turn*edge*.95 + (wing ? -.1*(1 - edge) : .08*(1 - edge)) - (y/H > .62 && !wing ? (y/H - .62)*.55 : 0);      /* (a wing thinner and darker in its middle; a body's lower part, the belly where the legs meet it, in shade) */
+    for (const [lo, f] of ASH_VOL.bands) if (s >= lo){ if (f) tint(i, f, f > 0); break; } }
+  q.putImageData(im, 0, 0); }
 /* a darker copy (the far wing, the far legs) and a shadow's silhouette */
 const TINTS = new Map();
 function tinted(gp, nm, how){ const k = gp + ':' + nm + ':' + how; let c = TINTS.get(k); if (c) return c; const src = piece(gp, nm); if (!src) return null;
@@ -53,25 +84,29 @@ function layer(g, gp, nm, ang, dx, dy, dark){
   const [px, py] = m.pv; g.save(); g.translate(px + dx, py + dy); g.rotate(-ang*R2D); g.translate(-px, -py); g.drawImage(img, m.at[0], m.at[1]); g.restore(); }
 
 /* Ashgrave: o = {beat -1..1, neck, tail (degrees), walk (0..1 or null), breath 0..1, broken: Set of 'wingL', 'wingR', 'claws',
-   'tail', 'jaw', unbound, fly}. Drawn with his feet at (x, y), k pixels a pixel, face 1 right or -1 left. */
+   'tail', 'jaw', unbound, fly, spread (his wings wide: rearing, roaring, taking off, landing)}. Drawn with his feet at (x, y), k pixels a pixel, face 1 right or -1 left. */
+export const ASH_K = 1.11;      /* (the design's twelve times a person's height: the sheet stood about eleven, R7 measured; within 1.25, never a further upscale) */
 export function drawAshgraveArt(g, x, y, k, face, o){
-  if (!WAR_ART.ready) return false; const A = M.ashRig, br = o.broken || new Set(), u = o.unbound ? '_u' : '';
+  if (!WAR_ART.ready) return false; k *= ASH_K; const A = M.ashRig, br = o.broken || new Set(), u = o.unbound ? '_u' : '';
   if (o.fly && !br.has('wingL') && !br.has('wingR') && !u){      // aloft: the flight sheet, bobbing on its beats
-    const img = piece('ash', 'flight'); if (!img) return false; const bob = Math.sin((o.t || 0)*3.2)*4;
+    const img = flightBig() || piece('ash', 'flight'); if (!img) return false; const bob = Math.sin((o.t || 0)*3.2)*4;
     g.save(); g.translate(x, y - bob*k); g.scale(face*k, k); g.drawImage(img, -img.width/2, -img.height); g.restore(); return true; }
-  const body = piece('ash', 'body' + u); if (body) softShadow(g, x + face*12*k, y, body.width*k*.46, 26*k);      /* (a pool of shadow under him: a sheared silhouette this big ended in a hard line at his feet) */
+  const body = piece('ash', 'body' + u); if (body){ softShadow(g, x + face*12*k, y, body.width*k*.5, 30*k); const sh = tinted('ash', 'body' + u, 'shadow'); if (sh){ g.save(); g.globalAlpha = .16; g.translate(x, y); g.transform(1, 0, -.5*face, .26, 0, 0); g.scale(face*k, k); g.drawImage(sh, -sh.width/2, -sh.height); g.restore(); } }      /* (his cast shadow, sheared away from the sun and faint, over the soft pool) */      /* (a pool of shadow under him: a sheared silhouette this big ended in a hard line at his feet) */
   g.save(); g.translate(x, y); g.scale(face*k, k); g.translate(-A.size[0]/2, -A.ground);
   const lift = py => -(A.ground - py)*.014*(o.breath || 0), sw = ph => o.walk == null ? 0 : 8*Math.sin(2*Math.PI*ph), w0 = o.walk || 0, bob = o.walk == null ? 0 : -Math.abs(Math.sin(2*Math.PI*w0))*2;
   const pulse = .35 + .35*Math.sin((o.t || 0)*2.6);      /* the Unbound's veins brightening and dimming, slower than his breath */
   const L = (nm, ang, dy, dark) => { const m = M.ash[nm]; if (!m) return; const d2 = dy + lift(m.pv ? m.pv[1] : m.at[1]); layer(g, 'ash', nm, ang, 0, d2, dark);
     const v = nm.endsWith('_u') && M.ash[nm.slice(0, -2) + '_v'] ? nm.slice(0, -2) + '_v' : null;
     if (v){ g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = pulse; layer(g, 'ash', v, ang, 0, d2); g.restore(); } };
-  const wing = far => { const nm = u ? 'wing_u' : br.has(far ? 'wingL' : 'wingR') ? 'wing_broken' : 'wing', m = M.ash[nm], img = far ? tinted('ash', nm, 'far') : piece('ash', nm); if (!img) return;
+  const wing = far => { const whole = !u && !br.has(far ? 'wingL' : 'wingR'), sp = o.spread && whole ? spreadWing(far) : null;
+    if (sp){ const [sx, sy] = A.shoulder, X = sx + (far ? A.far[0] : 0), Y = sy + (far ? A.far[1] : 0) + lift(sy), ang = -38 - (o.beat || 0)*14 + (far ? 12 : 0);      /* (spread up and back over him, beating slow: the span over forty tiles) */
+      g.save(); g.translate(X, Y); g.rotate(-ang*R2D); if (far) g.scale(.92, .92); g.drawImage(sp, -SPREAD.pv[0], -SPREAD.pv[1]); g.restore(); return; }
+    const nm = u ? 'wing_u' : br.has(far ? 'wingL' : 'wingR') ? 'wing_broken' : 'wing', m = M.ash[nm], img = far ? tinted('ash', nm, 'far') : piece('ash', nm); if (!img) return;
     const [sx, sy] = A.shoulder, X = sx + (far ? A.far[0] : 0), Y = sy + (far ? A.far[1] : 0) + lift(sy), ang = A.wingAng - (o.beat || 0)*34 + (far ? A.far[2] : 0);
-    g.save(); g.translate(X, Y); g.rotate(-ang*R2D); g.drawImage(img, -m.pv[0], -m.pv[1]); g.restore(); };
+    g.save(); g.translate(X, Y); g.rotate(-ang*R2D); if (far) g.scale(.92, .92); g.drawImage(img, -m.pv[0], -m.pv[1]); g.restore(); };      /* (the far wing a little smaller: further off) */
   wing(true);
   L(br.has('tail') && !u ? 'tail_broken' : 'tail' + u, o.tail || 0, bob);
-  L('hindF' + u, sw(w0), bob*.5); L('foreF' + u, sw(w0 + .5), bob*.5);
+  L('hindF' + u, sw(w0), bob*.5, true); L('foreF' + u, sw(w0 + .5), bob*.5, true);      /* (the far legs in shade: depth) */
   L(br.has('jaw') && !u ? 'body_jaw' : 'body' + u, 0, bob);
   L('hind' + u, sw(w0 + .5), bob*.5);
   const cl = br.has('claws') && !u; L(cl ? 'fore_broken' : 'fore' + u, sw(w0) + (cl ? -7 : 0), bob*.5 + (cl ? -6 : 0));

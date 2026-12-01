@@ -29,6 +29,9 @@ def pack(root, ims, anchor, page=1, y0=0):
     W = px.shape[1]; H = px.shape[0]; occ = np.zeros((H, W), bool); occ[:y0] = True
     for v in BM.values():
         if page_of(v) == page: x, y, w, h = v[:4]; occ[max(0, y - 1):y + h + 1, max(0, x - 1):x + w + 1] = True
+    if y0:      # (a band of its own: nothing packed above row y0, so sessions working at once never meet on a page)
+        if px.shape[0] < y0: px = np.vstack([px, np.zeros((y0 - px.shape[0], W, 4), np.uint8)]); occ = np.vstack([occ, np.zeros((y0 - occ.shape[0], W), bool)])
+        occ[:y0] = True
     def first_free(w, h):
         I = np.zeros((occ.shape[0] + 1, W + 1), np.int32); I[1:, 1:] = occ.cumsum(0).cumsum(1)
         S = I[h:, w:] - I[:-h, w:] - I[h:, :-w] + I[:-h, :-w]; ys, xs = np.nonzero(S == 0)

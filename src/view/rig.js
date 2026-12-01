@@ -53,7 +53,7 @@ export const RIG_BUDGET = {ms: 2, left: 2, at: -1};
    long as the pause lasted */
 const spend = () => { if (globalThis.__IQ_RIG_NOBUDGET) return true; const f = globalThis.__IQ_FRAMEN != null ? globalThis.__IQ_FRAMEN : Math.floor(performance.now()/16); if (f !== RIG_BUDGET.at){ RIG_BUDGET.at = f; RIG_BUDGET.left = RIG_BUDGET.ms; } return RIG_BUDGET.left > 0; };      /* (main.js counts the frames drawn) */
 const lum = (d, i) => .3*d[i] + .59*d[i + 1] + .11*d[i + 2];
-const keyOf = layers => layers.join('|') + (layers.build && layers.build !== 'normal' ? '~' + layers.build : '') + (layers.brute ? '#b' : '') + (layers.fit && layers.fit.length ? '^' + layers.fit.join(',') : '');      // (a hero's fittings, iq-m5-189)
+const keyOf = layers => layers.join('|') + (layers.build && layers.build !== 'normal' ? '~' + layers.build : '') + (layers.brute ? '#b' : '') + (layers.asc ? '#a' + layers.asc : '') + (layers.fit && layers.fit.length ? '^' + layers.fit.join(',') : '');      // (a hero's fittings, iq-m5-189)
 const GBK = new Map();      // a great beast's back as its own layers (iq-m5-333b)
 function lookOf(layers){
   const key = keyOf(layers); let L = LOOKS.get(key); if (L !== undefined) return L;
@@ -120,6 +120,12 @@ function fitTrim(body, weap, kinds, cols, AX, AY, m, wdx, wdy){
     else if (k === 'draft') paint(body, [row(-10), row(-9)], AX - 6, AX + 6, C);
     else if (k === 'drip' && weap){ const hx = AX + 8 + wdx, hy = AY - 13 + wdy; paint(weap, [hy - 1, hy, hy + 1], hx - 1, hx + 1, C); } }
 }
+/* Ascension's rim of light (R9): every empty pixel against the figure takes the calling's colour, faint from Ascension I,
+   brighter at VII and X (the composed frame is cached, so it costs nothing a frame) */
+function ascRim(D, W, H, col, tier){ const c = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16)), a = [0, 70, 110, 160][tier] || 70, d = D.data, add = [];
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++){ const i = (y*W + x)*4; if (d[i + 3] > 40) continue;
+    if (d[i + 7] > 200 || d[i - 1] > 200 || d[i + W*4 + 3] > 200 || d[i - W*4 + 3] > 200) add.push(i); }
+  for (const i of add){ d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = a; } }
 function buildLook(layers, key, build){
   const fam = familyOf(layers); if (!fam || !atlas.complete || !atlas.width) return null;
   let up = 34, down = 6, wide = 26;
@@ -133,7 +139,7 @@ function buildLook(layers, key, build){
   const body = squat(bodyC(bodyN), AY, sq && PROP.cuts[cf], cf), weap = shift(comp(weapN), B0[1] + bo, -B0[0] + dw), off = shift(comp(offN), -bo, -B0[0] + dof);
   if (fam === 'hero' && layers.fit && layers.fit.length) fitTrim(body, weap, layers.fit, layers.fitCol, AX, AY, y => (sq ? squatY(y, cf) : y) - B0[0], B0[1] + bo, -B0[0] + dw);      // a local craft's trim on the figure (sim/fitting.js)
   const L = {key, id: ++LID, fam, CW, CH, AX, AY, darkRow: -12, px: 0, shadowOf: bodyN.concat(offN), gait: GAITS.includes(fam)};
-  const D = rd(body).getImageData(0, 0, CW, CH);
+  const D = rd(body).getImageData(0, 0, CW, CH); if (layers.asc) ascRim(D, CW, CH, layers.ascCol, layers.asc);      // Ascension's rim of light (R9)
   // the true back (iq-m5-195): the same layers' backs, built the same way (the build's rows and columns, the sturdier cut)
   // (iq-m5-209: the monsters too, their bodies and heads and the great forms, tools/art/monbacks209.py; a beast on its gait is drawn side-on and keeps it)
   const backN = !GAITS.includes(fam) && (fam === 'hero' || fam === 'person' || fam === 'child' || fam === 'mon' || fam === 'upright') ? backLayers(bodyN) : null, offB = backN && offN.length ? backLayers(offN) : null;
@@ -153,7 +159,7 @@ function buildLook(layers, key, build){
     if (fam === 'person' && STIFF.test(layers[0])) F = Object.assign({}, F, {arm: [99, 0, 0]});      // a long thing held (a spear, a pole, a fork, a staff) keeps the arm still, so it never breaks at the shoulder
     // the back is composed only when first seen from behind (backOf), so a look never seen walking away costs nothing more
     L.F = F; L.B = backN ? true : backData(L, D); L.back = !!L.B; L.trueBack = !!backN;
-    if (backN) L.mkB = () => { const DB = rd(squat(bodyC(backN), AY, sq && PROP.cuts[cf], cf)).getImageData(0, 0, CW, CH), b = L.box;
+    if (backN) L.mkB = () => { const DB = rd(squat(bodyC(backN), AY, sq && PROP.cuts[cf], cf)).getImageData(0, 0, CW, CH), b = L.box; if (layers.asc) ascRim(DB, CW, CH, layers.ascCol, layers.asc);
       for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (DB.data[(y*CW + x)*4 + 3] > 40){ b[0] = Math.min(b[0], x - AX); b[2] = Math.max(b[2], x - AX); b[1] = Math.min(b[1], y - AY); b[3] = Math.max(b[3], y - AY); }      // (the box holds the back too)
       if (off && offB && offB.join() !== offN.join()) L.OB = rd(shift(comp(offB), -bo, -B0[0] + dof)).getImageData(0, 0, CW, CH);      // an off-hand seen from behind (a quiver on the back, a shield's back)
       L.mkB = null; return DB; };
@@ -380,8 +386,23 @@ function lightData(L, D, flip){
     if (!op(x, y - 1) || !op(x - 1, y)){ let tx = x, ty = y; if (dark(x, y)){ if (!op(x, y - 1)) ty++; else tx++; } if (op(tx, ty) && !dark(tx, ty) && !done[ty*W + tx]){ tint(tx, ty, .26); done[ty*W + tx] = 1; } }
     if (!op(x, y + 1) || !op(x + 1, y)){ let tx = x, ty = y; if (dark(x, y)){ if (!op(x, y + 1)) ty--; else tx--; } if (op(tx, ty) && !dark(tx, ty) && !done[ty*W + tx]){ tint(tx, ty, -.26); done[ty*W + tx] = 1; } } }
   if (!L.gait) for (let y = Math.max(Y0, L.AY + L.darkRow); y <= Y1; y++) for (let x = X0; x <= X1; x++) if (op(x, y) && !dark(x, y) && !done[y*W + x]) tint(x, y, -.1);
+  if (W*H >= VOLUME.area) volume(W, H, op, dark, tint, X0, X1, Y0, Y1);
   return new ImageData(flip ? mir(out) : out, W, H);
 }
+/* volume on a great form (R7, the user, 1 Dec: "bosses ... have to feel 3 dimensional not 2d sticker"): drawn at twice a
+   person's pixels, a master, great beast or giant kept its flat fills and read as a cut-out. Its body is lit as a mass:
+   each pixel's depth in from the silhouette's edge and the way its surface turns from there, lit from the upper left in
+   four bands (a rim on the light side, the far side shaded, the middle a little raised), the outline and the light's
+   own rim and shade left as they were. Only looks larger than an ordinary foe's (VOLUME.area) */
+export const VOLUME = {area: 36*44, reach: 7, bands: [[.42, .3], [.12, .12], [-.2, -.16], [-9, -.34]]};
+function volume(W, H, op, dark, tint, X0, X1, Y0, Y1){ const R = VOLUME.reach, D = new Float32Array(W*H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) D[y*W + x] = op(x, y) ? R : 0;
+  for (let it = 0; it < 2; it++){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y*W + x; if (!D[i]) continue; let m = D[i]; if (x) m = Math.min(m, D[i - 1] + 1); if (y) m = Math.min(m, D[i - W] + 1); if (x && y) m = Math.min(m, D[i - W - 1] + 1.4); if (x < W - 1 && y) m = Math.min(m, D[i - W + 1] + 1.4); D[i] = m; }
+    for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--){ const i = y*W + x; if (!D[i]) continue; let m = D[i]; if (x < W - 1) m = Math.min(m, D[i + 1] + 1); if (y < H - 1) m = Math.min(m, D[i + W] + 1); if (x < W - 1 && y < H - 1) m = Math.min(m, D[i + W + 1] + 1.4); if (x && y < H - 1) m = Math.min(m, D[i + W - 1] + 1.4); D[i] = m; } }
+  const at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : D[y*W + x];
+  for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++){ if (!op(x, y) || dark(x, y)) continue; const d = at(x, y), gx = at(x + 1, y) - at(x - 1, y), gy = at(x, y + 1) - at(x, y - 1), g = Math.hypot(gx, gy);
+    const turn = g ? (gx + gy)/(g*1.414) : 0, edge = 1 - Math.min(d, R)/R, s = turn*edge*.9 + (Math.min(d, R)/R)*.12 - .02;      // facing the light near the edge, raised a little in the middle
+    for (const [lo, f] of VOLUME.bands) if (s >= lo){ tint(x, y, f); break; } } }
 function frame(L, view, flip, pk, P, now){
   const FR = L.frs || (L.frs = new Map()), key = view + (flip ? 'f' : '') + pk; let c = FR.get(key); if (live(c)) return c;      // (kept with its look, iq-m5-325: in a cache of their own the frames of a look let go held its sheets alive, uncounted; and a frame let go was painted onto its sheet again, so the sheets grew)
   if (!setOf(L, view, flip, now) || !spend(now)) return null; const t0 = performance.now();

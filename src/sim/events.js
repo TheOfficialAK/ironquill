@@ -14,13 +14,14 @@
 
    Entry points: roadEvents(g, dest, leg) when the Company sets out (fired along the way by fireRoad), streetEvent(...)
    each hour the Company is in a place, townEvent(...) once a day for each known place. Seeded and deterministic. */
+import { companyKeeps, KEEP_POWERS } from './keepsakes.js';      // the epics' keepsakes (R8 G24)
 import { markDeed } from './deeds.js';
 import { like, isHealer } from './classes.js';
 import { touchRival, ambushFor, ambushAfter, ambushParty, AMBUSH } from './rivals.js';
 import { houseOf } from './houses.js';
 import { openBy } from './changes.js';      // something on the road or a rumour opens a transient dungeon (iq-m5-054)
 import { rng, hashSeed } from './rng.js';
-import { caravanFor, caravanDone } from './together.js';      // a caravan escorted together (iq-m5-291)
+import { caravanFor, caravanDone, fireFor, fireDone } from './together.js';      // a caravan escorted together (iq-m5-291)
 import { dayNo, weatherAt, rankIndex, siteById, HOUR, DAY, NODES, along } from './realm.js';
 const ptOf = P => !P ? null : P.x != null ? [P.x, P.y] : NODES[P.node] || null;
 import { placeById, REGIONS, regionsAt } from './world.js';
@@ -257,6 +258,14 @@ ev({id: 'waylay', at: 'road', w: 0, cool: 0, need: () => false, say: 'Here they 
 ev({id: 'jointcaravan', at: 'road', w: 0, cool: 0, need: () => false, say: 'Wagons in the middle. Riders on the flanks.', fight: true,
   pick: (c, r) => ({hero: bestFor(c, {who: ['ranger', 'knight'], trait: ['vigilant', 'brave']}, r), branch: 'caravan', text: 'The Company and {rival} ride with a merchant\'s wagons towards {dest}, and on the long stretch through the trees bandits come for them.', fx: {detour: .5}, luck: 0,
     fightWon: {text: ' Side by side the two guilds beat them off without losing a wagon; the merchant pays both guilds well, and {rival} drink to the «G» that night.', fx: {gold: 2.4, renown: 1}}})});
+// the north's together events (R8 N-TOG, sim/together.js): a sledge train run beside an ally over the snow, wolves out of
+// the white for the dogs; Greyhedge's firebreak stood on with an ally and the villagers, the Blight coming at the line
+ev({id: 'jointsledge', at: 'road', w: 0, cool: 0, need: () => false, say: 'Sledges in a line. Keep the dogs moving.', fight: true,
+  pick: (c, r) => ({hero: bestFor(c, {who: ['ranger', 'knight'], trait: ['vigilant', 'brave']}, r), branch: 'sledge', text: 'The Company and {rival} run beside a sledge train over the snow towards {dest}, and where the track drops between the drifts wolves come out of the white for the dogs.', fx: {detour: .5}, luck: 0,
+    fightWon: {text: ' The two guilds close round the sledges and drive the pack off without losing a dog; the sledge-master pays both guilds in silver and furs.', fx: {gold: 2.4, renown: 1}}})});
+ev({id: 'jointfirebreak', at: 'road', w: 0, cool: 0, need: () => false, say: 'Hold the line. Nothing grey crosses the break.', fight: true,
+  pick: (c, r) => ({hero: bestFor(c, {who: ['knight', 'paladin'], trait: ['brave', 'stubborn']}, r), branch: 'line', text: 'At Greyhedge the Company and {rival} go out to the firebreak with the villagers, and out of the grey woods the Blight comes at the line.', fx: {detour: .5}, luck: 0,
+    fightWon: {text: ' The two guilds hold the break while the villagers fire the line behind them, and the grey edge goes back from the stockade.', fx: {renown: 1, regard: 3}}})});
 const RIVAL_MEET = {rivalblock: 'Blocked the Company on the road.', rivalcamp: 'Shared a fire with the Company on the road.', rivals: 'Crossed paths with the Company.', waylay: 'Ambushed on the road by the Company.'};
 const WAYLAY = {won: 'AMBUSH! The Company lay in wait in the trees on the road to {dest} and fell on a party of {rival}. They broke and ran, leaving their purses behind. {rival} will not forget it, the other guilds hear of it, and {house} frowns on a feud fought on its roads.',
   betrayed: 'AMBUSH! The Company lay in wait on the road to {dest} and fell on a party of {rival}, who had counted the guild as friends. They broke and ran. Nobody sings of it: the realm thinks the guild betrayed them.',
@@ -425,8 +434,11 @@ export function roadEvents(g, dest, leg, party, path){
   // an ambush the guild laid for a rival guild (sim/rivals.js): sprung on this journey, the first thing on the road
   // a caravan escorted together (iq-m5-291, sim/together.js): staged on this journey from its own stream
   { const CV = leg === 'out' && c.party.length ? caravanFor(g, (g.realm.trip || {}).place || 'hall', dest.id) : null;
-    if (CV){ const rr = rng(hashSeed('jointcaravan', g.realm.seed, g.clock | 0, dest.id)), E = eventById('jointcaravan'); c.rival = CV.q; mark(c, E); const res = resolve(c, E, rr); c.rival = null;
-      out.push({id: 'jointcaravan', at: .35 + rr()*.3, res, detour: 0, caravan: true, allies: {id: CV.q.id, name: CV.q.name, heroes: CV.heroes}, rivalId: CV.q.id}); } }
+    if (CV){ const rr = rng(hashSeed('jointcaravan', g.realm.seed, g.clock | 0, dest.id)), E = eventById(CV.C.sledge ? 'jointsledge' : 'jointcaravan'); c.rival = CV.q; mark(c, E); const res = resolve(c, E, rr); c.rival = null;
+      out.push({id: CV.C.sledge ? 'jointsledge' : 'jointcaravan', at: .35 + rr()*.3, res, detour: 0, caravan: true, allies: {id: CV.q.id, name: CV.q.name, heroes: CV.heroes}, rivalId: CV.q.id}); } }
+  { const FB = leg === 'out' && c.party.length ? fireFor(g, dest.id) : null;      /* Greyhedge's firebreak held together (R8 N-TOG) */
+    if (FB){ const rr = rng(hashSeed('jointfire', g.realm.seed, g.clock | 0)), E = eventById('jointfirebreak'); c.rival = FB.q; mark(c, E); const res = resolve(c, E, rr); c.rival = null;
+      out.push({id: 'jointfirebreak', at: .85, res, detour: 0, fire: true, allies: {id: FB.q.id, name: FB.q.name, heroes: FB.heroes}, rivalId: FB.q.id}); } }
   { const A = ambushFor(g), q = A && RIV(g).find(z => z.id === A.id); if (A && q && c.party.length && (q.heroes || []).length >= AMBUSH.minHeroes){ g.realm.ambush = null; c.rival = q; if (site && houseOf(site)) c.houseKey0 = houseOf(site);
       const E = eventById('waylay'); mark(c, E); const res = resolve(c, E, r); res.foeK = ambushParty(g, q, Math.max(1, Math.round(c.party.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/c.party.length))).foeK;
       out.push({id: 'waylay', at: .25 + r()*.2, res, detour: 0, waylay: {id: q.id}}); } }
@@ -593,14 +605,15 @@ export function fireRoad(g, T, e){
   if (E.id === 'bridgemend' && e.washKey) sawMending(g, e.washKey);
   if (res.hpOf){ T.mods = T.mods || {}; const H = T.mods.hpOf = T.mods.hpOf || {}; for (const [n, f] of Object.entries(res.hpOf)) H[n] = Math.min(H[n] ?? 1, f); }
   const g0 = g.gold, rn0 = g.realm.renown || 0, md0 = party.reduce((a, n) => a + ((g.heroes[n] || {}).mood || 0), 0), dr0 = ((g.town || {}).draughts) || 0;
-  const said = applyFx(g, c, res, {U, grade, T, r, v, place: null});
+  const said = applyFx(g, c, res, {U, grade, T, r, v, place: null, eid: E.id});
   if (said === 'skip') return null;
   const text = fill(res.text, v); g.realm.feed.push({day: dayNo(g), text, good: res.luck > 0 || undefined, bad: res.luck < 0 || undefined}); if (g.realm.feed.length > 80) g.realm.feed.splice(0, g.realm.feed.length - 80);
   // what it came to, for the scene's closing card (view/hud.js sceneCard, iq-m5-064): the line, what was gained or lost,
   // who was hurt; read only by the view
   e.card = {text, gold: g.gold - g0, renown: (g.realm.renown || 0) - rn0, mood: party.length ? (party.reduce((a, n) => a + ((g.heroes[n] || {}).mood || 0), 0) - md0)/party.length : 0, draughts: (((g.town || {}).draughts) || 0) - dr0,
     hurt: Object.entries(res.hpOf || {}).filter(([, f]) => f < .8).map(([n]) => n), detour: Math.round((e.detour || (res.fx && res.fx.detour) || 0)*10)/10, luck: res.luck || 0, lost: e.won === false, dest: destName};
-  if (e.caravan) caravanDone(g, e.won !== false);      // the caravan in, or not: the fee, the pact warmed (sim/together.js, iq-m5-291)
+  if (e.caravan) caravanDone(g, e.won !== false);
+  if (e.fire) fireDone(g, e.won !== false);      // the firebreak held, or not (R8 N-TOG)      // the caravan in, or not: the fee, the pact warmed (sim/together.js, iq-m5-291)
   if (e.won === false && !e.water) robPack(g, hashSeed('robbed', T.start | 0, e.id || e.k));      // (on the water nothing goes over the side for good, iq-m5-256: they take only coin)      // beaten on the road: they lose some of the pack too (sim/pack.js)
   if (e.waylay){ const q = RIV(g).find(z => z.id === e.waylay.id); if (q) ambushAfter(g, q, e.won !== false); }
   // a rockfall, a chapel's loose flag, an old battlefield, a rumour on the road: now and then it opens a dungeon nearby
@@ -694,7 +707,7 @@ function applyFx(g, c, res, o){
   if (F.book){ gainBook(g, rng(hashSeed('roadbook', (o.T && o.T.start) | 0, g.realm.seed)), `A hermit on the road to ${o.v.dest}`); return 'skip'; }
   if (F.mood) for (const n of party) g.heroes[n].mood = clamp((g.heroes[n].mood || 0) + F.mood, -1, 1);
   if (F.heroMood && res.hero && g.heroes[res.hero]) g.heroes[res.hero].mood = clamp((g.heroes[res.hero].mood || 0) + F.heroMood, -1, 1);
-  if (F.gold){ const v = Math.round(F.gold*o.U), paid = v < 0 ? -Math.min(g.gold, -v) : v; move(g, paid, 'quests', 'other'); o.v.gold = Math.abs(paid); if (o.L && o.L.tally) o.L.tally.gold += paid; }
+  if (F.gold){ const v = Math.round(F.gold*o.U*(F.gold < 0 && o.eid === 'toll' && companyKeeps(g, 'caravanSeal') ? 1 - KEEP_POWERS.k_caravanseal[5][0] : 1)),      /* (the Caravan-Master's Seal: a toll cheaper, R8 G24) */ paid = v < 0 ? -Math.min(g.gold, -v) : v; move(g, paid, 'quests', 'other'); o.v.gold = Math.abs(paid); if (o.L && o.L.tally) o.L.tally.gold += paid; }
   if (F.renown) R.renown = (R.renown || 0) + F.renown*Math.max(1, o.grade);
   if (F.regard && o.rec) addRegard(o.rec, F.regard);
   if (F.rep) addRep(g, c.houseKey, F.rep, 'event');

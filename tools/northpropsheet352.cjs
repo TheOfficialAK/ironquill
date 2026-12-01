@@ -8,7 +8,7 @@ const OUT = process.argv[2] || '/tmp/northprops.png', PORT = process.argv[3] || 
   p.on('pageerror', e => console.log('page error', e.message));
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForFunction(() => window.__iq, null, {timeout: 120000});
   const url = await p.evaluate(async (only) => { const P = await import('/src/view/propart.js'), N = await import('/src/view/northprops.js'), C = await import('/src/world/catalogue.js');
-    let ids = Object.values(N.NORTH_PROPS).flatMap(L => Object.keys(L)); if (only) ids = ids.filter(i => only.split(',').includes(i));
+    let ids = Object.values(N.NORTH_PROPS).flatMap(L => Object.keys(L)); if (only && only.split(',').some(i => !ids.includes(i))) ids = only.split(','); if (only) ids = ids.filter(i => only.split(',').includes(i));
     const S = 3, cells = ids.map(id => [0, 1, 2, 3].map(r => P.art(id, C.faced(r === 3 ? 1 : 0, r))));
     const cw = Math.max(...cells.flat().map(A => A.cv.width)) + 10, ch = Math.max(...cells.flat().map(A => A.cv.height)) + 18;
     const cols = 2, c = document.createElement('canvas'); c.width = cols*4*cw*S; c.height = Math.ceil(ids.length/cols)*ch*S; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;

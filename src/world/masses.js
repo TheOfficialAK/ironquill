@@ -24,14 +24,15 @@ export const MASS_RULES = {
   /* (iq-m5-336a, the design's table: II a porch over the great door, its steps the sim's; III the clerestory down the nave;
      IV the tower with the guild's banner; V the gatehouse porch and the side aisles, sim/hallgrid.js ROOM_GROW) */
   g_great: s => { const dm0 = (s.doors || []).find(d => d.side === 'A'), cx0 = dm0 ? dm0.at : s.w/2;
-    if (s.tier < 3) return {masses: s.tier >= 2 ? [{k: 'wing', x0: cx0 - 2.2, y0: s.h - 1.8, x1: cx0 + 2.2, y1: s.h, z: s.hz - 8, roof: 'gy'}] : []};
+    if (s.tier < 3){ const ts2 = lim(s.w*.17, 3, 4); return {masses: s.tier >= 2 ? [{k: 'wing', x0: cx0 - 2.2, y0: s.h - 1.8, x1: cx0 + 2.2, y1: s.h, z: s.hz - 8, roof: 'gy'}, {k: 'tower', x0: 0, y0: s.h - ts2, x1: ts2, y1: s.h, z: s.hz + 8, roof: 'crenel'}, {k: 'tower', x0: s.w - ts2, y0: s.h - ts2, x1: s.w, y1: s.h, z: s.hz + 8, roof: 'crenel'}] : []}; }      /* (R10b, option A: the two towers flanking the front, stumps at II, rising tier by tier) */
     const ww = lim(s.w*.26, 4, 6.5), ts = lim(s.w*.17, 3, 4), out = [];
-    out.push({k: 'wing', x0: 0, y0: 0, x1: ww, y1: s.h, z: s.hz + 26, roof: 'gy', rose: s.tier >= 4});
+    out.push({k: 'wing', x0: 0, y0: 0, x1: ww, y1: s.h - ts, z: s.hz + 26, roof: 'gy', rose: s.tier >= 4});      /* (stopping at the west tower, R10b option A) */
     out.push({k: 'clerestory', x0: ww + .4, y0: 1, x1: s.w - ts - .4, y1: s.h - ts - .4, z: s.hz + 12, roof: 'gx'});
     if (s.tier < 5) out.push({k: 'wing', x0: Math.max(ww + .1, cx0 - 2.2), y0: s.h - 1.8, x1: Math.min(s.w - ts - .1, cx0 + 2.2), y1: s.h, z: s.hz - 6, roof: 'gy'});      // the porch kept till the gatehouse takes its place
     out.push(s.tier === 3 ? {k: 'tower', x0: s.w - ts, y0: s.h - ts, x1: s.w, y1: s.h, z: s.hz + 30, roof: 'crenel'}
       : s.tier === 4 ? {k: 'tower', x0: s.w - ts, y0: s.h - ts, x1: s.w, y1: s.h, z: s.zr + 26, roof: 'pyr', bell: true, flag: true}
       : {k: 'tower', x0: s.w - ts, y0: s.h - ts, x1: s.w, y1: s.h, z: s.zr + 58, roof: 'spire', roofMat: 'copper', bell: true, clock: true, vane: 'vane'});
+    out.push(s.tier === 3 ? {k: 'tower', x0: 0, y0: s.h - ts, x1: ts, y1: s.h, z: s.hz + 22, roof: 'crenel'} : s.tier === 4 ? {k: 'tower', x0: 0, y0: s.h - ts, x1: ts, y1: s.h, z: s.zr + 14, roof: 'pyr', flag: true} : {k: 'tower', x0: 0, y0: s.h - ts, x1: ts, y1: s.h, z: s.zr + 34, roof: 'pyr', flag: true, vane: 'vane'});      /* (its twin on the west front, a little lower, R10b option A) */
     if (s.tier >= 5){ const dm = (s.doors || []).find(d => d.side === 'A'), cx = dm ? dm.at : s.w/2, pw = 2.6; out.push({k: 'porch', x0: Math.max(ww + .1, cx - pw), y0: s.h - 2.2, x1: Math.min(s.w - ts - .1, cx + pw), y1: s.h, z: s.hz + 24, roof: 'crenel', arms: true, pinnacles: true, flag: true}); }
     return {masses: out, over: {lancet: true, arched: true}}; },
   // a long range under its roof, a stair tower at its south-east corner from tier II (taller with each tier)

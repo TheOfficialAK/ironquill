@@ -27,7 +27,7 @@ import { placer, keepLedger } from '../world/place.js';
 const SFK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};      // (sim/scene.js SFK)
 /* the size of every battlefield, the least ways in, and the least open ground a party of twelve needs to spread out */
 export const FIELD = {W: 62, H: 44, ways: 3, open: 900, start: 9};
-export const FIELD_MAPS = new Set(['bf_ravine', 'bf_burnt', 'bf_fort', 'bf_clearing', 'bf_lake', 'bf_cliff', 'bf_mere', 'bf_vents', 'bf_eyrie', 'bf_arena']);
+export const FIELD_MAPS = new Set(['bf_ravine', 'bf_burnt', 'bf_fort', 'bf_clearing', 'bf_lake', 'bf_cliff', 'bf_mere', 'bf_vents', 'bf_eyrie', 'bf_arena', 'bf_icefall', 'bf_crater', 'bf_fjord']);      /* (the north's own three, N-ELD) */
 /* each beast's own spoor (land.beast): its great piece (one or two, round its end of the field, off the hunters' ground)
    and the lesser signs of it scattered over the far half; checked by tools/police/beasts277.mjs (every kind's own) */
 export const SPOOR = {
@@ -35,6 +35,10 @@ export const SPOOR = {
   greymaw: {main: [['wolfden', 1]], more: [['f_bones', 6], ['f_deadbush', 4]], decals: ['d_bones', 10]},
   mirecoil: {main: [['shedskin', 2]], more: [['f_reeds', 10], ['f_willow', 2]]},
   rimehorn: {main: [['mammothbed', 1]], more: [['drift', 8], ['f_stump', 3]]},
+  hornfather: {main: [['hornscrape', 1]], more: [['scree', 8], ['drift', 5], ['f_rock_snow', 3]]},      /* (the north's elder beasts, N-ELD) */
+  oldtusk: {main: [['tuskrest', 1]], more: [['drift', 9], ['windcrust', 4]]},
+  thunderelk: {main: [['stormtree', 1]], more: [['f_charred', 4], ['f_fern', 6], ['f_stump', 3]]},
+  skerry: {main: [['serpentrock', 1]], more: [['f_rocks', 6], ['f_reeds', 3]]},
   gryphon: {main: [['eyrie', 1]], more: [['f_bones', 5], ['scree', 4]], decals: ['d_bones', 6]},
   wealdfather: {main: [['stagring', 1]], more: [['f_fern', 8], ['f_shrooms', 6], ['buttress', 1]]},
   behemoth: {main: [['ashvent', 5]], more: [['f_charred', 5], ['scree', 4]], decals: ['d_ash', 16]},
@@ -51,8 +55,8 @@ export function buildField(seed, map, land){
   const block = new Uint8Array(W*H), used = new Uint8Array(W*H), road = new Uint8Array(W*H), keep = new Uint8Array(W*H), props = [], decals = [], objs = [];
   const at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : y*W + x;
   const region = (land && land.region) || 'heartland', terrain = (land && land.terrain) || 'farm', wx = (land && land.wx) || 'clear', beast = (land && land.beast) || null;
-  const snowy = map === 'bf_lake' || region === 'frostspine' || region === 'rimefields' || region === 'fells' || terrain === 'peaks' || terrain === 'snow';
-  const ashy = !snowy && (region === 'cinder' || terrain === 'ash' || map === 'bf_burnt' || map === 'bf_vents' || map === 'bf_eyrie');
+  const snowy = map === 'bf_lake' || map === 'bf_icefall' || map === 'bf_fjord' || region === 'hoarfast' || region === 'skerry' || region === 'frostspine' || region === 'rimefields' || region === 'fells' || terrain === 'peaks' || terrain === 'snow';
+  const ashy = !snowy && (map === 'bf_crater' || region === 'shatter' || region === 'cinder' || terrain === 'ash' || map === 'bf_burnt' || map === 'bf_vents' || map === 'bf_eyrie');
   const fen = !snowy && !ashy && (region === 'gloamfen' || map === 'bf_mere');
   const under = map === 'bf_arena';
   fk.fill(under ? SFK.flag : snowy || ashy ? SFK.sand : SFK.grass);
@@ -92,6 +96,30 @@ export function buildField(seed, map, land){
     const bt = r.int(4, 6); for (let k = 0; k < bt; k++){ const x = 6 + Math.floor((W - 12)*(k + .5)/bt) + r.int(-2, 2), dd = r.int(2, 4); for (let dx = 0; dx < 3; dx++) for (let dy = 0; dy < dd; dy++) rock(x + dx, n0(x + dx) + dy); }
     { const x = cx + r.int(-12, 10), y = cy + r.int(5, 8); for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 3 - (dy === 2 ? 1 : 0); dx++) rock(x + dx, y + dy); }
     waysIn(2);
+  } else if (map === 'bf_icefall'){
+    // a glacier's tongue coming down out of the fells: its ice (pale stone under snow) across the middle, broken into
+    // seracs, crevasses running across it where the seed lays them, the valley's rock walls north and south
+    const nb = r.int(5, 9), sb = r.int(5, 8), f1 = r.range(.08, .14), p1 = r.range(0, 6.3);
+    const n0 = x => nb + Math.round(2*Math.sin(x*f1 + p1) + wob(x, .2, 1.3)), s0 = x => H - sb + Math.round(1.6*Math.cos(x*f1*1.3 + p1) + wob(x, .17, 1.2));
+    for (let x = 0; x < W; x++){ for (let y = 0; y < n0(x); y++) rock(x, y); for (let y = s0(x); y < H; y++) rock(x, y); for (let y = n0(x) + 2; y < s0(x) - 2; y++) if (Math.abs(x - cx) < 20 + wob(y, .3, 3)) ground(x, y, SFK.stone); }
+    const cv = r.int(3, 5); for (let k = 0; k < cv; k++){ const x = 14 + Math.floor((W - 24)*(k + .5)/cv) + r.int(-2, 2), y0 = n0(x) + 3 + r.int(0, 3), len = r.int(5, 9); for (let d = 0; d < len; d++) rock(x + (d % 3 === 2 ? 1 : 0), y0 + d, 4); }      // the crevasses, across the ice
+    waysIn(0);
+  } else if (map === 'bf_crater'){
+    // a glass crater on the Shatter: a bowl of black glass (stone) with its rim of thrown-up rock, a gap in the rim where
+    // the hunters come down, red plates thrust up out of the floor and a hot pit at its heart
+    const R0 = r.int(16, 19), Rr = R0 + 3, ox = cx + r.int(-2, 3), oy = cy + r.int(-1, 2), gapA = r.range(2.6, 3.6);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const d = Math.hypot((x + .5 - ox)*.8, y + .5 - oy) + wob(x + y, .25, .7), a = Math.atan2(y - oy, x - ox), gap = Math.abs(((a - gapA + 9.42) % 6.283) - 3.14) < .45;
+      if (d < R0) ground(x, y, SFK.stone); else if (d < Rr && !gap) rock(x, y, 3); }
+    const np = r.int(5, 8); for (let k = 0; k < np; k++){ const a = r.range(0, 6.283), dd = r.range(6, R0 - 3), x = Math.round(ox + Math.cos(a)*dd/.8), y = Math.round(oy + Math.sin(a)*dd); for (let q = 0; q < 2; q++) rock(x + q, y + (q ? r.int(-1, 1) : 0), 3); }      // the upthrust plates
+    waysIn(0);
+  } else if (map === 'bf_fjord'){
+    // the sea ice of a fjord: cliffs north and south, the frozen sound between them (pale stone), leads of open black
+    // water cutting across it where the tide has worked, floes thrown up along them
+    const nb = r.int(6, 10), sb = r.int(6, 10), f1 = r.range(.06, .11), p1 = r.range(0, 6.3);
+    const n0 = x => nb + Math.round(2.4*Math.sin(x*f1 + p1) + wob(x, .23, 1.5)), s0 = x => H - sb + Math.round(2*Math.cos(x*f1 + p1*1.3) + wob(x, .19, 1.4));
+    for (let x = 0; x < W; x++){ for (let y = 0; y < n0(x); y++) rock(x, y); for (let y = s0(x); y < H; y++) rock(x, y); for (let y = n0(x) + 1; y < s0(x) - 1; y++) ground(x, y, SFK.stone); }
+    const nl = r.int(2, 3); for (let k = 0; k < nl; k++){ const x0 = 12 + Math.floor((W - 22)*(k + .5)/nl) + r.int(-3, 3), sl = r.range(-.5, .5); for (let y = n0(x0) + 2; y < s0(x0) - 2; y++){ const x = Math.round(x0 + (y - cy)*sl + wob(y, .4, 1)); wet(x, y); if (r() < .5) wet(x + 1, y); } }      // the leads of open water
+    waysIn(0);
   } else if (map === 'bf_fort'){
     // a ruined fort: a square of masonry with towers at its corners, breaches in its faces, its keep fallen in one corner
     const x0 = 11 + r.int(0, 5), x1 = W - 7 - r.int(0, 5), y0 = 5 + r.int(0, 3), y1 = H - 6 - r.int(0, 3);
@@ -183,6 +211,12 @@ export function buildField(seed, map, land){
     scatter(tree, 40 + r.int(0, 12), (x, y) => fk[at(x, y)] !== SFK.stone && (x < 10 || x > W - 9 || y < 7 || y > H - 7 || r() < .2));
     scatter(['serac', 'f_rock_snow', 'boulder'], 7 + r.int(0, 5), (x, y) => fk[at(x, y)] === SFK.stone);
     scatter(['icehole'], r.int(2, 5), (x, y) => fk[at(x, y)] === SFK.stone); scatter(['drift', 'windcrust', 'krummholz', 'f_rock_snow'], 36 + r.int(0, 10), (x, y) => fk[at(x, y)] !== SFK.stone);
+  } else if (map === 'bf_icefall'){
+    scatter(['serac', 'serac', 'f_rock_snow'], 14 + r.int(0, 6), (x, y) => fk[at(x, y)] === SFK.stone); scatter(['drift', 'windcrust', 'f_rock_snow', 'krummholz'], 30 + r.int(0, 10), (x, y) => fk[at(x, y)] !== SFK.stone); scatter(['scree', 'boulder'], 16 + r.int(0, 6), nearRock);
+  } else if (map === 'bf_crater'){
+    scatter(['starshard', 'starshard', 'starstone'], 10 + r.int(0, 6), (x, y) => fk[at(x, y)] === SFK.stone); scatter(['scree', 'f_rocks', 'f_rubble'], 30 + r.int(0, 10), nearRock); scatter(['boulder', 'f_charred'], 8 + r.int(0, 4), (x, y) => fk[at(x, y)] !== SFK.stone);
+  } else if (map === 'bf_fjord'){
+    scatter(['serac', 'f_rock_snow', 'icehole'], 12 + r.int(0, 6), (x, y) => fk[at(x, y)] === SFK.stone && !nearWet(x, y)); scatter(['drift', 'windcrust'], 20 + r.int(0, 8), (x, y) => fk[at(x, y)] !== SFK.stone); scatter(['boulder', 'f_rocks', 'scree'], 18 + r.int(0, 6), nearRock);
   } else if (map === 'bf_mere'){
     scatter(['f_reeds', 'f_reeds', 'reeds'], 60 + r.int(0, 20), nearWet); scatter(tree, 18 + r.int(0, 8), (x, y) => !nearWet(x, y));
     scatter(['peatstack', 'peatbank', 'withyfence'], r.int(3, 6), (x, y) => !nearWet(x, y)); scatter(['eeltrap', 'f_log', stone], r.int(5, 9), nearWet); scatter(['boulder', stone, 'boulder'], r.int(8, 12), (x, y) => !nearWet(x, y)); scatter(['f_tallgrass', 'f_shrooms', 'f_fern'], 26);

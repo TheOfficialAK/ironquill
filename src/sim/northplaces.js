@@ -28,6 +28,10 @@ const NR = g => g.realm.north || (g.realm.north = {at: {}, told: null, iceMarked
 const pick = (r, a) => a[Math.floor(r()*a.length) % a.length];
 /* a star seen falling over the Shatter on night n (seeded, about one night in eleven) */
 export const starNight = (g, n) => hashSeed('starfall352', g.realm.seed, n) % 1000 < 90;
+/* a great star (N7, R8): about one falling star in four comes down bright enough to be seen from every hold, and after
+   it the Starfall epic is offered for a month (sim/epic.js EPICS.starfall when) */
+export const greatStar = (g, n) => starNight(g, n) && hashSeed('greatstar', g.realm.seed, n) % 4 === 0;
+export const greatStarSince = (g, today, back) => { for (let n = today; n > today - back; n--) if (greatStar(g, n)) return n; return null; };
 export const nextStar = (g, from) => { for (let n = from; n < from + 40; n++) if (starNight(g, n)) return n; return null; };
 /* the truce tide at Selsound: one day of Haysel each year, by the realm's seed */
 export const truceDay = (g, year) => 3 + hashSeed('truce352', g.realm.seed, year) % 22;
@@ -259,7 +263,7 @@ export const NORTH_SIGS = [
 /* the realm's Blight: how many cuts of the firebreak count now (a cut a season fades: the line left for months creeps on) */
 export function blightCuts(g){ const F = ((g && g.realm && g.realm.north) || {}).firebreak; if (!F) return 0; const since = dayOf(g) - (F.last || 0); return Math.max(0, (F.cuts || 0) - Math.floor(since/84)); }
 /* the Blight's reach on the realm map: about 1 as it stood, down to .7 with the break kept cut, up to 1.15 left alone a year */
-export function blightK(g){ const F = ((g && g.realm && g.realm.north) || {}).firebreak; if (!F) return 1; const c = blightCuts(g), since = dayOf(g) - (F.last || 0); return Math.round((1 - .05*Math.min(6, c) + (c === 0 ? Math.min(.15, Math.max(0, since - 168)/1120) : 0))*20)/20; }
+export function blightK(g){ const N = (g && g.realm && g.realm.north) || {}, F = N.firebreak, cap = N.burnt ? .8 : 1; if (!F) return cap; const c = blightCuts(g), since = dayOf(g) - (F.last || 0); return Math.min(cap, Math.round((1 - .05*Math.min(6, c) + (c === 0 ? Math.min(.15, Math.max(0, since - 168)/1120) : 0))*20)/20); }      /* (the Greenway's clean fire along the firebreak holds it back for good: N.burnt, N6) */
 
 /* the merges each registry reads */
 export const NORTH_BY_ACT = Object.fromEntries(NORTH_SIGS.map(S => [S.act, S]));

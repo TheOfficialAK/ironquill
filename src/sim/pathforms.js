@@ -98,6 +98,33 @@ export const FORM_OF = Object.fromEntries(Object.keys(FORMS).map(p => [p, p]));
 /* every carried skill by id (for sim/skills.js skillOf and known), and every always-on skill by id */
 export const FORM_SKILLS = {}, FORM_ON = {};
 for (const [p, F] of Object.entries(FORMS)){ for (const [id, row] of Object.entries(F[2])) FORM_SKILLS[id] = {sub: p, row}; FORM_ON[F[3].id] = Object.assign({sub: p}, F[3]); }
+/* Ascension V's crowns (R9, decision 3A): a fourth skill for each path, carried like the form's and competing for the
+   seats, known from Ascension V (sim/skills.js known reads the rank); each a kind the fight already plays, grander than
+   the form's, its cast in view/spellbook.js (the crown of light rising, crownrise) */
+const CL = 100;
+export const CROWNS = {
+  guardian: {cr_bastion: ['Bastion Eternal', CL, 'wardall', 40, .25, 'Every ally within 6 paces is warded for 25% of their health.']},
+  warlord: {cr_banner: ['Banner of Ages', CL, 'buff', 30, .18, 'The party deals 18% more damage and is warded for 8% of its health, 8 seconds.', {k: 'dmg', dur: 8, ward: .08}]},
+  templar: {cr_judgement: ['Final Judgement', CL, 'line', 16, 2.2, 'White fire down a line 7 paces long for 220%; it burns for 4 seconds.', {len: 7, burn: 4, el: 'holy'}]},
+  lightwarden: {cr_noon: ['High Noon', CL, 'heal', 30, 1.6, 'Light falls on every ally within 5 paces for 160% of a heal, and burns the foes beside him.', {burn: .5}]},
+  bloodrager: {cr_bloodmoon: ['Blood Moon', CL, 'whirl', 18, 1.5, 'A storm of blows on every foe within 2.4 paces for 150%; 6% of it heals her.', {r: 2.4, leech: .06}]},
+  ravager: {cr_skyrend: ['Skyrender', CL, 'leapin', 18, 2, 'She falls from the sky on the thickest knot of foes: 200% within 3.2 paces, and they are stunned for 1.5 seconds.', {r: 3.2, stun: 1.5, knot: true}]},
+  beastmaster: {cr_wildhunt: ['The Wild Hunt', CL, 'spirits', 30, .55, 'A spirit pack hunts beside her for 8 seconds at 55% of a blow.', {dur: 8}]},
+  sharpshooter: {cr_volley: ['Volley of Kings', CL, 'multi', 16, 1.1, 'Seven arrows at up to seven foes, 110% of a shot each.', {n: 7}]},
+  assassin: {cr_eclipse: ['Eclipse', CL, 'dash', 16, 1.5, 'Darts through up to four foes, 150% each, and leaves them poisoned.', {through: 4, poison: .8}]},
+  trickster: {cr_masque: ['The Endless Masque', CL, 'spirits', 30, .5, 'Her images fight for 7 seconds at 50% of a blow, and draw the foes onto them.', {dur: 7, draw: true, images: true}]},
+  pyromancer: {cr_sunfall: ['Sunfall', CL, 'blast', 18, 2.4, 'A falling sun bursts for 240% within 2.4 paces.', {r: 2.4}]},
+  frostweaver: {cr_heartfrost: ['Heart of Winter', CL, 'stun', 22, 3.5, 'The strongest foe in sight freezes for 3.5 seconds (great foes less) and takes 30% more while frozen.', {strongest: true, vuln: .3, reach: 9}]},
+  oracle: {cr_stars: ['Written in the Stars', CL, 'beacon', 30, 3, 'The most hurt ally heals for 300% of a heal and is warded.', {ofHeal: true, ward: .15}]},
+  inquisitor: {cr_purge: ['Purging Fire', CL, 'chain', 12, 1.1, 'Holy fire leaps to five foes for 110% each, half again on the dead and the Cult.', {n: 4, undead: 1.5, cult: 1.5, el: 'holy'}]},
+  demonologist: {cr_unchained: ['The Fiend Unchained', CL, 'blast', 18, 2.8, 'His fiend bursts into flame for 280% around it, and comes back 4 seconds later.', {r: 2.2, fiend: true}]},
+  hexblade: {cr_doom: ['Doom', CL, 'mark', 20, .16, 'Every foe within 5 paces takes 16% more damage for 7 seconds.', {r: 5, dur: 7}]},
+  skald: {cr_saga: ['Saga of Heroes', CL, 'buff', 30, .2, 'For 8 seconds the party deals 20% more damage and 10% of its blows heal it.', {k: 'dmg', dur: 8, leech: .1}]},
+  minstrel: {cr_encore: ['Grand Encore', CL, 'heal', 30, 1.4, 'A rising chorus heals every ally within 5 paces for 140% of a heal.']}};
+export const CROWN_LV = 5, CROWN_OF = {};
+for (const [p, C] of Object.entries(CROWNS)) for (const [id, row] of Object.entries(C)){ FORM_SKILLS[id] = {sub: p, row, crown: true}; CROWN_OF[p] = id; }
+/* a hero's Ascension rank (the guild's h.asc, a run's ascR) */
+export const ascRankOf = h => (h && (h.ascR != null ? h.ascR : h.asc && h.asc.rank)) || 0;
 
 /* a path a hero without one would walk (a rival guild's hero has a calling and a level, never a path: read from their
    name or seat, so the same hero keeps the same; never stored) */
@@ -152,7 +179,7 @@ export const formWaiting = (g, seen) => Object.entries(g.heroes || {}).filter(([
 export function changePathForm(h, to){ if (!h || !(SUBS_OF[h.cls] || []).includes(to)) return false; h.sub = to; delete h.formSeen; h.loadout = []; h.loadoutSet = false; return true; }
 /* Ascension V's fourth skill stays one a path (18, as signed off), written as the higher form's crown: its name and look
    follow the form's (docs/designs/ascension-design.html; built with Ascension, after M6.11) */
-export const ASCENSION_CROWN = Object.fromEntries(Object.entries(FORMS).map(([p, F]) => [p, {form: F[0], note: `the ${F[0]}'s crown`}]));
+export const ASCENSION_CROWN = Object.fromEntries(Object.entries(FORMS).map(([p, F]) => [p, {form: F[0], note: `the ${F[0]}'s crown`, skill: CROWN_OF[p]}]));
 
 /* ------------------------------------------------------------------ tips (view/tips.js adds them) */
 const lc = s => s.charAt(0).toLowerCase() + s.slice(1);

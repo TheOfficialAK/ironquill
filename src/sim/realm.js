@@ -118,8 +118,12 @@ export { RANKS, rankIndex };
    later, rank S some 4,000 days after it), so a contract from Grade V up is worth more: `high` by grade, monotone with the
    grade (V 29.7, VI 32.8, VII 35.1, VIII 39.4 against g^1.62's 13.5, 18.2, 23.4, 29.2), the thresholds unchanged;
    Grades I to IV untouched, so the first 500 days do not move (Grade V opens at rank B) */
+/* R8 (the user's choice A of 1 Dec, "tune back to the old pace"): the road to ranks B and A had slowed with the accepted
+   pace stores of 14 to 28 Nov (seed 4100: B on day 1,175, A about 2,400); Grade IV's renown 1.75 (rank C to B is earned
+   at Grades I to IV) and V to VIII a quarter more, so B lands near day 930 to 950 and A near 1,910 to 2,120 on seeds
+   4100 and 6100; ranks F to C and their thresholds unchanged */
 /* Grade III pays 15% more (the user, 29 Nov: its masters were made harder in iq-m5-338, so a win is worth more) */
-export const RENOWN_TUNE = {exp: 1.62, high: {2: 1.05, 3: 1.05, 4: 1.05, 5: 2.2, 6: 1.8, 7: 1.5, 8: 1.55, 9: 1.25, 10: 1.15}};      // (IX and X, M6.5: a little above VIII, under the same caps)
+export const RENOWN_TUNE = {exp: 1.62, high: {2: 1.05, 3: 1.05, 4: 1.75, 5: 2.75, 6: 2.25, 7: 1.85, 8: 1.9, 9: 1.25, 10: 1.15}};      // (IX and X, M6.5: a little above VIII, under the same caps)
 export function renownFor(site, R, first){
   const g = site.grade; let n = 0;
   const G2 = Math.pow(g, RENOWN_TUNE.exp);

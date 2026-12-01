@@ -646,6 +646,7 @@ function audit(k, run, a, b, c){ const A = globalThis.__IQ_TAC; if (!A) return;
 /* ------------------------------------------------------------------ the foes' plan */
 /* a foe's pick among the heroes (and a teamed party's fighters) it can reach, by role, grade and family. `cands` are the
    heroes standing (already narrowed by what hides from it); returns null to keep the old pick (nearest) */
+const PACK_STICK = .6;      // how much softer another mark must be before a pack beast leaves its own
 export function foeTarget(run, f, cands, o){
   if (!cands.length || !TAC.use.foes || f.kit || f.boss || f.lt || f.rank === 'champion') return null;      // masters, lieutenants, champions and guardians keep their scripts (build 3)
   const k = kf(run, f), r = foeRole(run, f), sh = sharpOf(run, f), st = styleOf(f), los = o && o.los;
@@ -671,7 +672,8 @@ export function foeTarget(run, f, cands, o){
     if (st === 'press' || st === 'hold' || (run.grade || 1) <= 2) return null;      // the undead and the constructs press on at whatever is nearest; at Grades I and II a pack goes for whoever is not the tank (by role only, 4A)
     const back = near.filter(h => !isTank(h)); if (!back.length) return null;
     // a pack or a swarm hunts the soft: the softest within a few paces of the nearest, sharper by grade
-    const sc = h => D(h, f) - (SOFT[h.cls] || 0)*.5*sh, got = back.slice().sort((a, b) => sc(a) - sc(b) || byId(a, b))[0]; audit('foe', run, 'pack', backOf(got) ? 'back' : 'front'); return got; }
+    const sc = h => D(h, f) - (SOFT[h.cls] || 0)*.5*sh, best = back.slice().sort((a, b) => sc(a) - sc(b) || byId(a, b))[0], cur = back.includes(f.target) ? f.target : null;
+    const got = cur && sc(cur) - sc(best) < PACK_STICK ? cur : best; audit('foe', run, 'pack', backOf(got) ? 'back' : 'front'); return got; }      /* (kept on its mark unless another is clearly softer: two near-even marks flipped it every tick and it shuffled in place between them, the stillness watchdog, R1) */
   return null;
 }
 function screened(f, h, tank){ const dx = h.x - f.x, dy = h.y - f.y, l = Math.hypot(dx, dy); if (l < 1.2) return false;

@@ -11,6 +11,7 @@
    it, as it loses its purse (sim/events.js). Gems and relics found away travel in the pack too; curios (the Cabinet of
    Curiosities, docs/m5-places-spec.md) will: an entry of kind 'curio' unpacks to the archive's cabinet (g.cabinet).
    Deterministic: nothing here rolls dice except the robbers, from their own seeded stream. */
+import { companyKeeps } from './keepsakes.js';      // the Caravan-Master's Seal (R8 G24)
 import { rng, hashSeed } from './rng.js';
 import { fitGain } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
 import { dayNo, siteById } from './realm.js';
@@ -33,7 +34,7 @@ import { gearOrder } from './gearfirst.js';      // who gear goes to first (iq-m
 export const PACK = {gear: 24, gems: 12, curios: 30, log: 10, perRank: {gear: 4, gems: 2}};
 /* the pack grows with the guild's rank (iq-m5-297, the user: "grow it per level thresholds"): 24 pieces of gear and 12 gems
    at rank F, four more pieces and two more gems a rank, to 48 and 24 at rank S (a bigger mule string and better kit) */
-export const packCap = g => { const r = Math.max(0, rankIndex(((g && g.realm) || {}).rank || 'F')); return {gear: PACK.gear + r*PACK.perRank.gear, gems: PACK.gems + r*PACK.perRank.gems}; };
+export const packCap = g => { const r = Math.max(0, rankIndex(((g && g.realm) || {}).rank || 'F')); return {gear: PACK.gear + r*PACK.perRank.gear + (companyKeeps(g, 'caravanSeal') ? 2 : 0), gems: PACK.gems + r*PACK.perRank.gems}; };      /* (two more with the Caravan-Master's Seal, R8 G24) */
 /* the explanations the player can tap (the glossary helper wires them in at merge) */
 export const PACK_TIPS = {
   pack: {title: 'The Company\'s pack', what: 'What the Company carries on its travels: gear, gems and anything else it bought or found away from the hall.', forWhat: 'It is unpacked into the hall\'s stash when the Company gets home (gear into a forward camp\'s stash when it rests there). Raiders at the hall cannot touch it.'},

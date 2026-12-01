@@ -40,7 +40,7 @@ export function rivalWant(q){ const ri = Math.max(0, rankIndex(q.rank || 'F')), 
   return Math.max(MEMBERS.min + 1, Math.min(MEMBERS.max, Math.round(MEMBERS.byRank[ri]*(MEMBERS.style[q.style] || 1)*j))); }
 export const rivalWage = (q, lv) => Math.round(12 * powerAt(lv) / 720 * (Math.min(q.heroes.length, MEMBERS.core) + MEMBERS.retainer*Math.max(0, q.heroes.length - MEMBERS.core)));
 /* a new guild: fresh, or a splinter of an older one */
-function makeRival(R, r, lv, day){
+export function makeRival(R, r, lv, day){
   const used = new Set(R.rivals.list.map(q => q.name)); let name;
   for (let k = 0; k < 20; k++){ name = (r.pick(A) + r.pick(B)).replace(/^(\w+) (\w)/, '$1 $2'); if (!used.has(name)) break; }
   const style = r.pick(STYLES), n = style === 'builder' ? 5 + r.int(0, 3) : 4 + r.int(0, 2), heroes = [];

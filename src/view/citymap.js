@@ -31,7 +31,7 @@ import { gathering, HOUSES } from '../sim/houses.js';
 import { PLACES, SERVICES, placeById, HIDDEN_PLACES, NORTH_PLACES } from '../sim/world.js';
 import { population, lifeNow } from '../sim/life.js';
 import { speak, actSay, freshPick } from '../sim/voices.js';
-import { seasonTag, makeSpec, painted, isPainted, shadeOf, tallOf } from './buildart.js';
+import { seasonTag, makeSpec, painted, isPainted, shadeOf, tallOf, paintStep, standIn, spreads, RANGE_SPREAD } from './buildart.js';
 import { art, artSteps, artReady, cartArt, cartReady } from './propart.js';
 import { META } from '../gfx/atlas-meta.js';
 import { happenNow } from '../sim/happen.js';
@@ -41,7 +41,8 @@ import { friendAt } from '../sim/friends.js';
 import { lapLayer, floating } from './waterlap.js';
 import { footOf, lightSpec, lightOf, as3d, inside3d, entry, faced, rotsToward, rotToward, frontOf, DIRS, rotOf as rotOfC, lookOf as lookOfC } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
-import { townFlora, scorchedAt, placeState, seasonOf, NEW_FOR, SEASON } from '../world/rules.js';
+import { townFlora, scorchedAt, placeState, seasonOf, NEW_FOR, SEASON, styleOf, PLACE_STYLE } from '../world/rules.js';
+import { woodOfStyle } from './longprops.js';      /* (the long pieces in the town's own wood, U9 in R1) */
 import { placeWork, planWorks, worksKey, WORK_KINDS } from '../world/works.js';
 import { GROW, SIDES, coreOf, growSides, noteGrowth } from '../world/grow.js';
 import { warmGround, bankLine, setGroundSnow } from './ground.js';
@@ -385,7 +386,7 @@ export function* buildCitySteps(placeId, works){
   yield 'layout';
 
   // ---------------- furnish every building for what it is
-  { let n = 0; for (const b of bld){ if (!b.open){ furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props, PL, P}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs, P}); } if (++n % 8 === 0) yield 'furnish'; } }
+  { let n = 0; for (const b of bld){ if (!b.open){ furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props, PL, P}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs, P}); spanIn(PL, b, P); } if (++n % 8 === 0) yield 'furnish'; } }
   // the signatures' own buildings dressed outside (iq-m5-042): weirs across the channels by the eel weirs and traps at
   // its door, the harvest barn's ricks and its haywain, iced slabs on the quay before the night fish market, a sign
   // hung over the tale room's and the parlour's doors; each through the placer, faced to its street
@@ -588,7 +589,7 @@ export function* buildCitySteps(placeId, works){
       for (let y = R0.y; y < R0.y + R0.h; y++) for (let x = R0.x; x < R0.x + R0.w; x++){ const i = at(x, y); if (used[i] || block[i]) dropAt(i); }
       const old = razed[n] || null, b = building(R0.x, R0.y, R0.w, R0.h, 'home', {poor: old ? old.poor : false, rich: old ? old.rich : false});
       if (!b) continue; b.grown = true; if (n < razed.length){ b.rehoused = true; G.rehoused++; } if (old && old.quarter) b.quarter = old.quarter; n++;
-      furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props, PL, P}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs, P});
+      furnish(b, {r, put, obj, deco, decals, kind, at, used, tiles, props, PL, P}); enrich(b, {PL, at, used, tiles, block, deco, decals, props, objs, P}); spanIn(PL, b, P);
       if (q.gap){ const g0 = q.gap, hh = hashSeed('gqg', P.id, g0.x, g0.y); obj(hh % 2 ? 'flowerbed' : 'hedge', g0.x, g0.y + (g0.h > 2 ? 1 : 0), 0) || obj('hedge', g0.x, g0.y, 0); } }
     G.homes = n;
     // the green with its well and benches by the main street, trees in the gardens and along the ends
@@ -906,6 +907,7 @@ export function* buildCitySteps(placeId, works){
   // bridge stands from the square's middle (as a share of the town's half width)
   const RIV = townRiver(P), river = RIV && bridgesL.length ? (() => { const main = bridgesL.slice().sort((a, b) => b.rank - a.rank || b.w*b.h - a.w*a.h)[0], q = market || {x: W/2, y: H/2, w: 0, h: 0}, half = Math.max(8, (x1 - x0)/2);
     return {side: RIV.through ? 'e' : (metro && metro.riverSide) || RIV.edge, run: RIV.through ? 'y' : 'x', edge: !RIV.through, at: [+((main.x + main.w/2 - q.x - q.w/2)/half).toFixed(3), +((main.y + main.h/2 - q.y - q.h/2)/half).toFixed(3)], bridges: bridgesL.length}; })() : null;
+  PL.spanRuns({wood: woodOfStyle(styleKeyOf(P))});      /* (the streets' and yards' lines too: stumps sat on in pairs become a log, U9 in R1) */
   // what grew, for the realm map (src/world/grow.js) and the policing
   const grow = growth && {side: growth.side, D: growth.D, razed: growth.razed, homes: growth.homes, rehoused: growth.rehoused, out: growth.out, lost: growth.lost, reason: growth.reason, why: growth.why || null, rect: growth.rect, q: growth.q, main: growth.main, lanes: growth.lanes, N};
   if (!P.dyn) noteGrowth(P.id, wkey, grow || null);
@@ -2488,6 +2490,11 @@ function display(b, C, D, Q){
   const has = new Set(deco.filter(d => d.r === iy - 1 && d.face === 'L' || d.c === ix - 1 && d.face === 'R').map(d => d.c + ',' + d.r)), near = (c, rr, f) => [-1, 0, 1].some(k => has.has(f === 'L' ? (c + k) + ',' + rr : c + ',' + (rr + k)));
   let h = 0; for (const [c, rr, f] of r.shuffle(slots)){ if (h >= D.hang.length) break; if (near(c, rr, f)) continue; const [type, v] = D.hang[h++]; deco.push({c, r: rr, face: f, type, k: 'wd', v, span: 1}); has.add(c + ',' + rr); }
 }
+/* a building's lines of one-cell seats, counters, desks and bookcases laid again as long pieces (U9 in R1, world/place.js
+   spanRuns): an inn's, tavern's or hall of drink's counter becomes its bar */
+const BAR_SVC = /^(inn|tavern|meadhall|longhouse|alehouse)$/;
+function spanIn(PL, b, P){ PL.spanRuns({rect: {x: b.x, y: b.y, w: b.w, h: b.h}, bar: BAR_SVC.test(b.svc || ''), wood: woodOfStyle(styleKeyOf(P))}); }      /* (in the town's own wood, view/longprops.js WOODS) */
+const styleKeyOf = P => { const S = styleOf(P); return Object.keys(PLACE_STYLE).find(k => PLACE_STYLE[k] === S) || ''; };
 function enrich(b, C){
   const {PL, at, used, tiles, deco, decals} = C, {ix, iy, iw, ih, svc} = b, X1 = ix + iw - 1, Y1 = iy + ih - 1, cx = ix + Math.floor(iw/2), cy = iy + Math.floor(ih/2);
   if (iw < 2 || ih < 2) return; const K = KIT[svc === 'home' ? (b.poor ? 'poor' : 'home') : KIT_OF[svc] || 'goods'], r = rng(hashSeed('enrich', svc, b.x, b.y, b.w, b.h));
@@ -2756,6 +2763,7 @@ export class CityMap {
       mining: ['tf_miner', 'tf_smith', 'tf_man_d', 'tf_woman_c', 'tf_man_b'], village: ['tf_farmer', 'tf_man_b', 'tf_woman_a', 'tf_elder', 'tf_woman_c'], _: ['tf_man_a', 'tf_man_b', 'tf_man_c', 'tf_woman_a', 'tf_woman_b', 'tf_farmer', 'tf_elder']};
     this.pubs.forEach((b, n) => { const P = b.pub, big = b.iw*b.ih >= 100, looks = PATRON[L.kind] || PATRON._;
       P.serve = []; for (const [tx, ty] of P.tables) for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -2], [-2, 0], [2, 0], [0, 2]]){ const x = Math.floor(tx) + dx, y = Math.floor(ty) + dy; if (x >= b.ix && y >= b.iy && x < b.ix + b.iw && y < b.iy + b.ih && freeC(x, y)) P.serve.push([x + .5, y + .5]); }
+      for (const k of ['dance', 'barFront']){ const ok = P[k].filter(([x, y]) => freeC(Math.floor(x), Math.floor(y))); if (ok.length) P[k] = ok; }      /* (a spot a candelabra or a stand was set on after the room was laid: never aimed for, the sweep R7) */
       if (!P.serve.length) P.serve = P.barFront.slice();
       const at = P.barFront[0] || P.stage, add = (id, look, o) => this.walkers.set(id, this.walker(id, '', [look], at[0], at[1], Object.assign({pub: b, away: true, gone: true, wait: R(id)*4}, o)));
       for (let k = 0; k < (big ? 2 : 1); k++) add(`pb${n}m${k}`, 'tf_wench', {barmaid: true, role: 'barmaid', speed: 1.5});
@@ -3210,7 +3218,7 @@ export class CityMap {
     if (!this.warmList){ const L = this.L, todo = [], seen = new Set(), once = (o, look, fn) => { const k = o.type + ':' + (o.v | 0) + ':' + look; if (!seen.has(k)){ seen.add(k); todo.push(fn); } };
       // in the looks view() will draw them in (lookOf, thingLook: the season's, a burned town's, the guild's colours)
       const season = seasonOf(), burnt = g ? this.scorched(g) : null, nowH = g ? Math.floor((g.clock || 0)/75) : 0;
-      if (CITY.closed) for (const b of this.closed) if (this.inWinRect(b.x, b.y, b.w, b.h, 4)){ const {key, spec} = this.lookOf(b, g, burnt, season, nowH); todo.push(() => shadeOf(painted(key, spec))); }      // (its shadow too, so the first frame only stamps it)
+      if (CITY.closed) for (const b of this.closed) if (this.inWinRect(b.x, b.y, b.w, b.h, 4)){ const {key, spec} = this.lookOf(b, g, burnt, season, nowH); todo.push(spreads(spec) ? function*(){ while (!paintStep(key, spec, performance.now() + 3)) yield; shadeOf(painted(key, spec)); } : () => shadeOf(painted(key, spec))); }      /* (a building in ranges a slice at a time, R10b) */      // (its shadow too, so the first frame only stamps it)
       for (const o of (L.objs || []).concat(L.r3 || [])) if (this.inWinRect(o.x, o.y, o.w, o.h, 4)){ const look = this.thingLook(o, season); once(o, look, () => artSteps(o.type, o.v, null, look)); }      // (a big thing painted a slice at a time)
       for (const o of L.d.low || []) if (this.inWin(o.x, o.y, 4)) once(o, 'low', () => artSteps(o.type, o.v, null, L.d.cinder ? 'cinder' : null));
       if (L.d.waterside) todo.push(() => { bankLine(L.d); });      // the lap's line along the soft banks, worked out before the first frame (iq-m5-209, view/waterlap.js)
@@ -3242,13 +3250,20 @@ export class CityMap {
     if (!CITY.closed) near.length = ahead.length = 0;
     const season = seasonOf();
     const nowH = Math.floor((g.clock || 0)/75);
-    for (const b of near){ const {key, cond, spec} = this.lookOf(b, g, burnt, season, nowH); if (!isPainted(key) && performance.now() - t0 > budget && !this.inWinRect(b.x, b.y, b.w, b.h, -3)){ this.skipped = true; continue; }      // (one on the screen itself is painted now whatever it costs: never a black hole where a house will be, iq-m5-083)
-      const B = painted(key, spec); b.painted = true; b._B = B; b._key = key;
-      if (cond === 'burned' && b.openK <= 0) burning.push({x: b.x + b.w/2, y: b.y + b.h/2, k: 'roof', lift: B.hz + (B.rise || 0)*.6, ph: (b.x*7 + b.y*13) % 97/97, dk: b.x + b.y + b.w + b.h + .5}); buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, fa: b.fadeK ? 1 - (1 - PEEK_FADE.alpha)*b.fadeK : 1, dark: !!b.shut, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
+    const now = performance.now();
+    for (const b of near){ const {key, cond, spec} = this.lookOf(b, g, burnt, season, nowH); let B = null, S = null, sk = 1;
+      if (!isPainted(key) && spreads(spec)){ const on = this.inWinRect(b.x, b.y, b.w, b.h, -3);      /* (R10b: a building in ranges painted a slice at a time within the frame's budget, the old box art standing in meanwhile) */
+        if (!on && performance.now() - t0 > budget){ this.skipped = true; continue; }
+        if (!paintStep(key, spec, t0 + Math.min(budget, 9))){ this.skipped = true; if (!on && !isPainted(key + ':stand') && performance.now() - t0 > budget) continue; B = standIn(key, spec); b._stood = true; b._ezT = null; b.painted = true; b._B = B; b._key = key + ':stand'; } }
+      if (!B){ if (!isPainted(key) && performance.now() - t0 > budget && !this.inWinRect(b.x, b.y, b.w, b.h, -3)){ this.skipped = true; continue; }      // (one on the screen itself is painted now whatever it costs: never a black hole where a house will be, iq-m5-083)
+        B = painted(key, spec); b.painted = true; b._B = B; b._key = key;
+        if (b._stood){ if (b._ezT == null) b._ezT = now; sk = Math.min(1, (now - b._ezT)/(RANGE_SPREAD.ease*1000)); if (sk < 1 && isPainted(key + ':stand')) S = standIn(key, spec); else b._stood = false; } }      /* (eased in over its stand-in) */
+      if (S) buildings.push({x: b.x, y: b.y, B: S, a: 1 - b.openK, fa: (b.fadeK ? 1 - (1 - PEEK_FADE.alpha)*b.fadeK : 1)*Math.min(1, 2 - 2*sk), dark: !!b.shut, birds: 0});
+      if (cond === 'burned' && b.openK <= 0) burning.push({x: b.x + b.w/2, y: b.y + b.h/2, k: 'roof', lift: B.hz + (B.rise || 0)*.6, ph: (b.x*7 + b.y*13) % 97/97, dk: b.x + b.y + b.w + b.h + .5}); buildings.push({x: b.x, y: b.y, B, a: 1 - b.openK, fa: (b.fadeK ? 1 - (1 - PEEK_FADE.alpha)*b.fadeK : 1)*(S ? Math.max(.02, sk) : 1), dark: !!b.shut, birds: b.svc === 'home' || b.spec.kind === 'tent' ? (hsh(b.key) % 7 === 0 ? 2 : hsh(b.key) % 5 === 0 ? 1 : 0) : hsh(b.key) % 3 === 0 ? 2 : 0}); }
     // those just off the screen painted ahead, the way the camera is going first (a fast pan meets them painted)
     { const lc = this._lastCam || this.cam, vx = this.cam[0] - lc[0], vy = this.cam[1] - lc[1]; this._lastCam = this.cam.slice(); const V = this._camV || (this._camV = [0, 0]); V[0] += (vx - V[0])*.3; V[1] += (vy - V[1])*.3;
       const fx = this.cam[0] + V[0]*40, fy = this.cam[1] + V[1]*40, fast = Math.abs(V[0]) + Math.abs(V[1]) > .05; if (fast) ahead.sort((a, b) => Math.abs(a.x + a.w/2 - fx) + Math.abs(a.y + a.h/2 - fy) - Math.abs(b.x + b.w/2 - fx) - Math.abs(b.y + b.h/2 - fy));
-      if (this.warm) for (const b of ahead){ if (performance.now() - t0 > (fast ? 6 : 4)) break; const {key, spec} = this.lookOf(b, g, burnt, season, nowH); if (!isPainted(key)) painted(key, spec); } }      // (in the look it will be drawn in: under the plain key, in a season, every one was painted twice, iq-m5-135)
+      if (this.warm) for (const b of ahead){ if (performance.now() - t0 > (fast ? 6 : 4)) break; const {key, spec} = this.lookOf(b, g, burnt, season, nowH); if (!isPainted(key)) paintStep(key, spec, t0 + (fast ? 6 : 4)); } }      // (in the look it will be drawn in: under the plain key, in a season, every one was painted twice, iq-m5-135)
     // the carts' other ways and strides, painted ahead a few at a time so a cart turning a corner never waits on its picture
     if (this.warm && performance.now() - t0 < 3) for (const w of this.walkers.values()){ if (!w.cart || w.cartDone) continue; let all = true;
       for (let k = 0; k < 8 && all; k++) if (!cartReady(w.cartV, k >> 1, k & 1)){ cartArt(w.cartV, k >> 1, k & 1); all = false; }

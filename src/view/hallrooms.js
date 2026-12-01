@@ -13,14 +13,14 @@
 /* the wall pieces two cells long (view/walldeco.js pieceSpan says the same; the policing holds them together) */
 import { faced } from '../world/catalogue.js';      // a great hearth turned to its wall (the user, 28 Nov)
 import { FAMILY } from '../sim/alastair.js';      // Jovane's raised chair kept for her (iq-m5-336m)
-export const SPAN = {wd_tapestry: 2, wd_rack: 2, wd_map: 2, wd_honours: 2, wd_plans: 2, wd_arras: 3, wd_carveddoor: 2};
+export const SPAN = {wd_tapestry: 2, wd_rack: 2, wd_map: 2, wd_honours: 2, wd_plans: 2, wd_arras: 3, wd_carveddoor: 2, wd_asclikeness: 2};
 /* what hangs on each building's back walls, by room: L the north wall's inside, R the west wall's; gap the cells left
    between pieces (the wall's dressing never twice running, src/world/place.js). itorch: a wall torch (it gives light),
    wd_*: a hand-drawn piece with its look [type, v]. From tier: [type, v, tier] */
 export const HANG = {
   // (the great hall's tier is its condition, 1 patched up to 5 proud: a bare hall gets its finery as it is mended)
   great:     {L: [['wd_banner', 0, 2], ['itorch'], ['wd_honours', 0, 0, 'fame'], ['wd_tapestry', 0, 3], ['itorch'], ['wd_window', 0], ['wd_arms', 0, 2], ['itorch'], ['wd_banner', 1, 2], ['wd_tapestry', 1, 4], ['itorch'], ['wd_window', 0], ['wd_board', 0], ['wd_beam', 0, 5], ['wd_banner', 2, 5]],
-              R: [['wd_gallery', 2, 3], ['wd_window', 0], ['wd_taken', 0, 1, 'taken0'], ['itorch'], ['wd_portrait', 0, 3], ['wd_taken', 0, 1, 'taken1'], ['wd_banner', 0, 2], ['itorch'], ['wd_taken', 0, 1, 'taken2'], ['wd_portrait', 5, 4], ['wd_window', 0], ['wd_taken', 0, 1, 'taken3'], ['wd_pegs', 1]]},      // (wd_taken: banners taken in raids, iq-m5-276)
+              R: [['wd_gallery', 2, 3], ['wd_window', 0], ['wd_taken', 0, 1, 'taken0'], ['itorch'], ['wd_portrait', 0, 3], ['wd_taken', 0, 1, 'taken1'], ['wd_banner', 0, 2], ['itorch'], ['wd_taken', 0, 1, 'taken2'], ['wd_portrait', 5, 4], ['wd_window', 0], ['wd_taken', 0, 1, 'taken3'], ['wd_ascbanner', 0, 1, 'ascb0'], ['wd_ascbanner', 1, 1, 'ascb1'], ['wd_pegs', 1]]},      // (wd_taken: banners taken in raids, iq-m5-276)
   barracks:  {L: [['wd_pegs', 0], ['itorch'], ['wd_shield', 0], ['wd_board', 0]], R: [['wd_rack', 0], ['itorch'], ['wd_pegs', 1], ['wd_window', 0], ['wd_shield', 0]]},
   tavern:    {L: [['wd_shelf', 2], ['itorch'], ['wd_herbs', 1], ['wd_window', 0], ['wd_board', 0], ['itorch'], ['wd_shelf', 3]], R: [['wd_shelf', 0], ['itorch'], ['wd_portrait', 2], ['wd_window', 0]]},
   infirmary: {L: [['wd_herbs', 0], ['wd_shelf', 0], ['itorch'], ['wd_window', 0], ['wd_herbs', 2], ['wd_sconce', 0]], R: [['wd_shelf', 0], ['wd_herbs', 1], ['itorch'], ['wd_window', 0]]},
@@ -39,12 +39,13 @@ export const HANG = {
   maproom:   {L: [['wd_map', 1], ['itorch']], R: [['wd_window', 0], ['wd_portrait', 3]]},
   lodge:     {L: [['wd_pegs', 2], ['itorch'], ['wd_shelf', 2], ['wd_herbs', 0]], R: [['wd_shelf', 3], ['itorch']]},
   guest:     {L: [['wd_window', 0], ['itorch'], ['wd_portrait', 7]], R: [['wd_pegs', 1], ['itorch']]},
+  counting: {L: [['wd_tally', 0], ['itorch'], ['wd_map', 0], ['wd_window', 0]], R: [['itorch'], ['wd_portrait', 0]]},      // (RAID-HALL: the tally boards and the realm's map over the shelves)
   staffhouse: {L: [['wd_pegs', 2], ['itorch'], ['wd_shelf', 1], ['itorch'], ['wd_pegs', 0], ['wd_window', 0]], R: [['itorch'], ['wd_herbs', 0]]},      // (iq-m5-349: the staff's cloaks on pegs, their shelf and lights)
   gatelodge: {L: [['wd_board', 0], ['itorch'], ['wd_shield', 0]], R: [['wd_pegs', 0]]},
   stables:   {L: [['wd_pegs', 1], ['itorch'], ['wd_tools', 0], ['wd_window', 0]], R: [['itorch'], ['wd_pegs', 2]]},
   library:   {L: [['wd_window', 0], ['itorch']], R: [['wd_shelf', 1], ['wd_portrait', 4], ['itorch']]},
   observatory: {L: [['wd_map', 2]], R: [['wd_window', 0], ['itorch']]},
-  heroes:    {L: [['wd_arms', 0], ['wd_banner', 0], ['itorch'], ['wd_portrait', 8, 0, 'face0'], ['wd_honours', 0, 0, 'fame'], ['wd_portrait', 9, 0, 'face1'], ['wd_banner', 1]], R: [['wd_portrait', 9, 0, 'face2'], ['itorch'], ['wd_portrait', 10, 0, 'face3']]},
+  heroes:    {L: [['wd_arms', 0], ['wd_banner', 0], ['itorch'], ['wd_portrait', 8, 0, 'face0'], ['wd_honours', 0, 0, 'fame'], ['wd_portrait', 9, 0, 'face1'], ['wd_banner', 1]], R: [['wd_asclikeness', 0, 0, 'ascx0'], ['wd_portrait', 9, 0, 'face2'], ['itorch'], ['wd_asclikeness', 1, 0, 'ascx1'], ['wd_portrait', 10, 0, 'face3']]},
   menagerie: {L: [['wd_tools', 0], ['itorch'], ['wd_pegs', 1]], R: [['itorch'], ['wd_herbs', 1]]},
   bathhouse: {L: [['wd_shelf', 3], ['itorch'], ['wd_window', 0], ['wd_pegs', 2]], R: [['wd_herbs', 0], ['itorch']]},
   // the rooms' wings (iq-m5-336a, iq-m5-336b): each its own back walls hung by its use
@@ -74,7 +75,12 @@ export function setFameWall(W){ FAME = W || {rows: 0, faces: []}; }
 let TAKEN_N = 0;
 /* how many banners taken in raids hang in the great hall (iq-m5-276; view/walldeco.js setTaken holds their colours) */
 export function setTakenWall(n){ TAKEN_N = Math.min(4, n | 0); }
+/* Ascension's own (R9): how many Ascended heroes' banners (from VII) and likenesses (from X) hang; their looks in view/walldeco.js */
+let ASC_B = 0, ASC_X = 0;
+export function setAscHang(b, x){ ASC_B = Math.min(2, b | 0); ASC_X = Math.min(2, x | 0); }
 const fameEntry = q => { if (q[3] === 'fame') return FAME.rows ? [q[0], FAME.rows, q[2]] : null;
+  if (/^ascb\d$/.test(q[3] || '')){ const i = +q[3].slice(4); return i < ASC_B ? [q[0], i, q[2]] : null; }
+  if (/^ascx\d$/.test(q[3] || '')){ const i = +q[3].slice(4); return i < ASC_X ? [q[0], ASC_B + i, q[2]] : null; }
   if (/^taken\d$/.test(q[3] || '')){ const i = +q[3].slice(5); return i < TAKEN_N ? [q[0], i, q[2]] : null; }
   if (/^face\d$/.test(q[3] || '')){ const f = FAME.faces[+q[3].slice(4)]; return [q[0], f != null ? f : q[1], q[2]]; } return q; };
 const QUARTERS = new Set(['barracks', 'bunkhouse', 'longbarracks', 'keep', 'lodge', 'staffhouse']), TALL_AT_WALL = new Set(['f_bunk', 'locker', 'f_hearth', 'loftladder', 'loftdeck', 'loftbed']);      // (the lodge's loft against its back wall, iq-m5-336a)

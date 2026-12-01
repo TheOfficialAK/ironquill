@@ -3,7 +3,7 @@
    a gated vault on a leaf room with its key elsewhere, stairs in the farthest room (or a boss arena on the last floor),
    then props, wall dressing, traps and enemies by a difficulty budget. */
 import { rng, hashSeed } from './rng.js';
-import { furn } from '../world/catalogue.js';
+import { furn, faced, footOf, frontOf, entry } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
 import { sprawlFloor } from './sprawl.js';
 
@@ -335,10 +335,22 @@ function buildFloor(seed, floor, opts, attempt){
   const tryPut = (rm, doors, type, x, y, extra) => {
     if (!inRoom(rm, x, y)) return null;
     const p = PL.put(type, x, y, 0, {extra: ex(type, extra), solid: extra && extra.solid ? true : undefined}); if (!p) return null;
-    if (p.solid && (!roomOk(rm, doors) || pinches(x, y))){ PL.undo(p); return null; }
+    if (p.solid && (!roomOk(rm, doors) || pinches(x, y))){ PL.undo(p); PL.why = !roomOk(rm, doors) ? 'room' : 'pinch'; return null; }
     return p; };
   const anyCell = (rm, m) => { for (let t = 0; t < 30; t++){ const x = r.int(rm.x + m, rm.x + rm.w - 1 - m), y = r.int(rm.y + m, rm.y + rm.h - 1 - m); if (at(x, y) === T.FLOOR && !occupied.has(key(x, y)) && !reserved.has(key(x, y))) return [x, y]; } return null; };
   const putAny = (rm, doors, type, m, extra) => { for (let t = 0; t < 8; t++){ const c = anyCell(rm, m || 0); if (!c) return null; const p = tryPut(rm, doors, type, c[0], c[1], extra); if (p) return p; } return null; };
+  /* a piece whole across its footprint (R1-B; the user, 1 Dec): its head where the one-cell piece stood, carrying the model,
+     its look and its size (p.big, p.bv, p.bw, p.bh, read by world/catalogue.js dungeonPieces); every other cell a solid part
+     (p.part), never searched, drawn under the model. All of it or nothing: a part that cannot stand takes the rest back out */
+  const bigPut = (rm, doors, type, x, y, big, look, rot, extra) => { const v = faced(look | 0, rot | 0), [w, h] = footOf(big, v), got = [];
+    const E0 = entry(type), pt = E0 && E0.solo || ex(type) && ex(type).search ? 'ipillar' : type;      /* (a part of a piece that stands alone or is searched: a plain solid cell, drawn under the model) */
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++){ const q = tryPut(rm, doors, dx || dy ? pt : type, x + dx, y + dy, Object.assign({solid: true}, extra || {})); if (!q){ for (const g of got) PL.undo(g); return null; } got.push(q); }
+    const head = got[0]; Object.assign(head, {big, bv: v, bw: w, bh: h}); for (const q of got.slice(1)){ q.part = [x, y]; q.search = null; q.after = null; } return head; };
+  /* a chest tomb laid along its row first, else upright from it (and from the row above): 'x', 'y' or null */
+  const tomb = (rm, doors, x, y, look) => { const H = rotTo('sarcophagus', 'x'), V = rotTo('sarcophagus', 'y');
+    for (const [dy, rot, k] of [[0, H, 'x'], [-1, H, 'x'], [0, V, 'y'], [-1, V, 'y']]) if (bigPut(rm, doors, 'f_sarc', x, y + dy, 'sarcophagus', look, rot)) return k; return null; };
+  const faceIn = (rm, x, y) => { const dx = rm.cx - (x + .5), dy = rm.cy - (y + .5); return Math.abs(dy) >= Math.abs(dx) ? (dy >= 0 ? 0 : 2) : (dx >= 0 ? 1 : 3); };      // a turn (world/catalogue.js DIRS) towards the room's middle
+  const rotTo = (big, along, front) => { for (let r = 0; r < 4; r++){ const v = faced(0, r), [w] = footOf(big, v); if ((along === 'x') === (w > 1) && (front == null || frontOf(big, v) === front)) return r; } return 0; };
   /* wall dressing along a room's back walls, placed the way a builder would: torches spread out along the wall (never
      bunched), other pieces spaced with a gap between them and never the same piece twice in a row. Its own random stream,
      so the dressing never shifts anything else on the floor. */
@@ -378,8 +390,9 @@ function buildFloor(seed, floor, opts, attempt){
     switch (rm.set){
       case 'throne': {      // the old lord's hall: the throne on a dais at its head, a runner up to it, columns down its length, braziers and the house's banners
         if (elev) for (let y = N; y <= N + 1; y++) for (let x = cx - 2; x <= cx + 2; x++) if (inRoom(rm, x, y) && at(x, y) === T.FLOOR) elev[y*W + x] = 1;
-        tryPut(rm, doors, 'f_throne', cx, N) || putAny(rm, doors, 'f_throne', 1);
-        tryPut(rm, doors, 'statue', cx - 2, N); tryPut(rm, doors, 'statue', cx + 2, N);
+        { const D = GR ? 'dais4' : 'dais3'; let x0 = GR ? cx - 2 : cx - 1; const at0 = [[x0, N], [x0, N + 1], [x0 - 1, N], [x0 + 1, N], [x0 - 1, N + 1], [x0 + 1, N + 1]].find(([x, y]) => bigPut(rm, doors, 'f_throne', x, y, D, 0, 0)); if (at0) x0 = at0[0]; else tryPut(rm, doors, 'f_throne', cx, N) || putAny(rm, doors, 'f_throne', 1);      // the throne on its dais, whole (R1-E)
+          tryPut(rm, doors, 'statue', x0 - 1, N, {plinth: true, prot: faceIn(rm, x0 - 1, N)}); tryPut(rm, doors, 'statue', x0 + (GR ? 4 : 3), N, {plinth: true, prot: faceIn(rm, x0 + (GR ? 4 : 3), N)});
+          if (GR) [[E - 1, S2 - 1], [Wc, S2 - 1], [cx + 3, cy + 1], [cx - 4, cy + 1], [cx + 3, cy - 1], [cx - 4, cy - 1]].find(([x, y]) => bigPut(rm, doors, 'f_rubble_heap', x, y, 'fallen', 0, rm.w >= rm.h ? 0 : 1))      /* (lying along the hall's vault, its long way) */; }      // a vault rib come down in a corner of the grandest
         tryPut(rm, doors, 'brazier', cx - 3, N + 2); tryPut(rm, doors, 'brazier', cx + 3, N + 2);
         runner(cx, N + 2, cx, S2, false);
         colonnade(rm, doors);
@@ -387,7 +400,7 @@ function buildFloor(seed, floor, opts, attempt){
         hang(rm, [['itapestry', 3], ['ibanner', 3], ['itorch', 2], ['iswords', 1]], .6);
         scatter(rm, [['d_crack', 3], ['d_rubble', 2], ['d_stain', 1]], .08); break; }
       case 'ossuary': {      // the bone-house: the dead stacked in the walls, coffins in rows, the charnel heaps in the corners
-        for (let y = N + 2; y <= S2 - 2; y += 3) for (let x = Wc + 2; x <= E - 2; x += 2) if (r.chance(.75)) tryPut(rm, doors, r.chance(.6) ? 'f_sarc' : 'f_coffin', x, y);
+        for (let y = N + 2; y <= S2 - 2; y += 3) for (let x = Wc + 2; x <= E - 2; x += 2) if (r.chance(.75)){ const sarc = r.chance(.6), T2 = sarc && tomb(rm, doors, x, y, 6); if (T2 === 'x') x += 2; else if (!T2) tryPut(rm, doors, 'f_coffin', x, y);      /* (no room for a tomb whole: a coffin, never a tomb cut to one cell) */ }      // a chest tomb at a body's length (R1-B)
         for (const [x, y] of corners) if (r.chance(.8)) tryPut(rm, doors, 'f_bonepile', x, y);
         for (let k = 0; k < 2; k++) putAny(rm, doors, 'f_skulls', 1);
         for (let k = 0; k < 3; k++) putAny(rm, doors, 'f_bones', 0);
@@ -405,8 +418,9 @@ function buildFloor(seed, floor, opts, attempt){
         hang(rm, [['ishelf', 3], ['itorch', 2], ['web', 1]], .5);
         scatter(rm, [['d_papers', 4], ['d_crack', 1]], .18); break; }
       case 'forge': {      // the great forge: hearths at its head, anvils before them, a quench tub, ore and coal, the smiths' racks
-        tryPut(rm, doors, 'iforge', cx - 1, N) || putAny(rm, doors, 'iforge', 0); tryPut(rm, doors, 'iforge', cx + 2, N);
-        for (const x of [cx - 1, cx + 2]) tryPut(rm, doors, 'ianvil', x, N + 2) || putAny(rm, doors, 'ianvil', 1);
+        { const fx = [cx - 2, cx - 1, cx - 3, cx, Wc + 1].find(x => bigPut(rm, doors, 'iforge', x, N, 'greatforge', 3, 0)); if (fx == null) tryPut(rm, doors, 'iforge', cx - 1, N) || putAny(rm, doors, 'iforge', 0);
+          if (![cx + 2, cx + 3, cx + 1, E - 2].some(x => (fx == null || x >= fx + 3) && bigPut(rm, doors, 'iforge', x, N, 'greatforge', 3, 0))) tryPut(rm, doors, 'iforge', cx + 2, N); }      // the great hearths under their hoods (R1-B)
+        for (const x of [cx - 1, cx + 2]) tryPut(rm, doors, 'ianvil', x, N + 3) || putAny(rm, doors, 'ianvil', 1);
         putAny(rm, doors, 'itable0', 1); if (r.chance(.6)) putAny(rm, doors, 'itable1', 1);      // the smiths' benches
         tryPut(rm, doors, 'f_quench', cx + 4, N + 1) || putAny(rm, doors, 'f_quench', 1);
         for (const [x, y] of [[Wc, S2], [E, S2]]) tryPut(rm, doors, 'f_orepile', x, y) || putAny(rm, doors, 'f_orepile', 0);
@@ -421,7 +435,7 @@ function buildFloor(seed, floor, opts, attempt){
         const wet = flood(rm, doors, cells);
         for (const [x, y] of wet) if ((x - Wc) % 3 === 0 && (y - N) % 3 === 0) PL.put('ipillar', x, y, 0, {water: true, why: 'centrepiece'});
         for (const [x, y] of corners) if (r.chance(.7)) tryPut(rm, doors, 'f_brazier_stone', x, y);
-        for (const [x, y] of [[Math.floor(rm.cx) - 2, N + 1], [Math.floor(rm.cx) + 2, S2 - 1]]) tryPut(rm, doors, 'statue', x, y);      // a figure keeping the water
+        for (const [x, y] of [[Math.floor(rm.cx) - 2, N + 1], [Math.floor(rm.cx) + 2, S2 - 1]]) tryPut(rm, doors, 'statue', x, y, {plinth: true, prot: faceIn(rm, x, y)});      // a figure keeping the water
         putAny(rm, doors, 'f_urn', 0); putAny(rm, doors, 'f_rubble', 0);
         hang(rm, [['niche', 2], ['itorch', 2], ['chains', 1]], .45);
         scatter(rm, [['d_moss', 3], ['d_puddle', 3], ['d_crack', 1]], .2); break; }
@@ -466,7 +480,7 @@ function buildFloor(seed, floor, opts, attempt){
         scatter(rm, [['d_crack', 3], ['d_rubble', 2], ['d_stain', 1]], .14); break;
       case 'crypt': {
         const rows = rm.h >= 5 ? [N + 1, S2 - 1] : [N + 1];
-        for (const y of rows) for (let x = Wc + 1; x <= E - 1; x += 2) if (r.chance(.85)) tryPut(rm, doors, r.chance(.65) ? 'f_sarc' : 'f_coffin', x, y);
+        for (const y of rows) for (let x = Wc + 1; x <= E - 1; x += 2) if (r.chance(.85)){ const sarc = r.chance(.65), T2 = sarc && tomb(rm, doors, x, y, 0); if (T2 === 'x') x += 2; else if (!T2) tryPut(rm, doors, 'f_coffin', x, y);      /* (no room for a tomb whole: a coffin, never a tomb cut to one cell) */ }
         for (const [x, y] of corners) if (r.chance(.45)) tryPut(rm, doors, 'f_candelabra', x, y);
         for (let x = Wc; x <= E; x++) if (r.chance(.3)) tryPut(rm, doors, r.chance(.7) ? 'f_urn' : 'f_urn_s', x, N);
         if (r.chance(.3)) putAny(rm, doors, 'f_skulls', 0);
@@ -500,7 +514,7 @@ function buildFloor(seed, floor, opts, attempt){
         scatter(rm, [['d_straw', 4], ['d_stain', 1], ['d_bones', 1]], .2); break; }
       case 'shrine': {
         for (const [dx, dy] of [[-1, 0], [0, 0]]){ const wx = cx + dx, wy = cy + dy + 1; if (at(wx, wy) === T.FLOOR && !reserved.has(key(wx, wy)) && inRoom(rm, wx, wy)){ set(wx, wy, T.WATER); occupied.add(key(wx, wy)); if (!roomOk(rm, doors)){ set(wx, wy, T.FLOOR); occupied.delete(key(wx, wy)); } } }
-        const ax = cx; tryPut(rm, doors, 'f_altar', ax, N);
+        const ax = cx; bigPut(rm, doors, 'f_altar', ax - 1, N, 'altar2', (opts.where && (opts.where.set === 'cult' || opts.where.terrain === 'ash')) ? 8 : 0, 0) || tryPut(rm, doors, 'f_altar', ax, N);      // a long altar (R1-B)
         tryPut(rm, doors, 'f_candelabra', ax - 2, N); tryPut(rm, doors, 'f_candelabra', ax + 2, N);
         tryPut(rm, doors, 'statue', Wc, S2) || putAny(rm, doors, 'statue', 0);
         if (at(ax, N + 1) === T.FLOOR) decals.push({c: ax, r: N + 1, type: 'd_circle'});
@@ -601,11 +615,18 @@ function buildFloor(seed, floor, opts, attempt){
   // a wandering elite in a corridor on deeper floors
   if (floor > 0 && corridor.length > 10){ const [x, y] = corridor[corridor.length - 1]; foes.push({kind: 'skel_elite', x: x + .5, y: y + .5, room: -1, elite: true}); }
 
-  const done = () => { const block = new Uint8Array(W*H);
+  const done = () => { const block = new Uint8Array(W*H); joinCases();
     for (const p of props) if (p.solid) block[Math.floor(p.y)*W + Math.floor(p.x)] = 1;
     props.forEach((p, i) => p.id = i);
     return Object.assign({ seed, floor, W, H, tiles, roomOf, block, rooms, entrance, exit, vault, gates, stairs, props, deco, decals, traps, foes, loot, lastFloor, edges: edgeList,
       start: [rooms[entrance].cx, rooms[entrance].cy] }, GR ? {grand: GR, elev, widths: WD, stairsW: SW} : WD.way > 2 ? {widths: WD} : {}); };
+  /* bookcases standing in a line laid as long cases of 4, 3 and 2 (R1-B, U9): each case's cells stay as they were, solid and
+     searched where they were; the first carries the long case (p.big), the rest are drawn under it (p.part) */
+  function joinCases(){ const at2 = new Map(); for (const p of props){ if (p.cased){ delete p.big; delete p.part; delete p.cased; } if (/^f_bookcase_[lr]$/.test(p.type) && !p.part) at2.set(key(Math.floor(p.x), Math.floor(p.y)), p); }
+    for (const [dx, dy, t] of [[1, 0, 'f_bookcase_l'], [0, 1, 'f_bookcase_r']]) for (const p of at2.values()){ if (p.type !== t || p.cased) continue; const x = Math.floor(p.x), y = Math.floor(p.y), pv = at2.get(key(x - dx, y - dy)); if (pv && pv.type === t && !pv.cased) continue;
+      const run = [p]; for (;;){ const q = at2.get(key(x + dx*run.length, y + dy*run.length)); if (!q || q.type !== t || q.cased) break; run.push(q); } if (run.length < 2) continue;
+      for (let i = 0; i < run.length;){ const n = run.length - i === 5 ? 3 : Math.min(4, run.length - i); if (n < 2) break; const id = 'bookcase' + n, x0 = Math.floor(run[i].x), y0 = Math.floor(run[i].y), shut = dx ? !isOpen(x0, y0 + 1) : !isOpen(x0 + 1, y0), rot = rotTo(id, dx ? 'x' : 'y', dx ? (shut ? 2 : 0) : (shut ? 3 : 1));      /* (its front away from a wall: a stack's last row by the far wall turns to the room) */
+        Object.assign(run[i], {big: id, bv: faced(0, rot), bw: dx ? n : 1, bh: dx ? 1 : n, cased: true}); for (let k = 1; k < n; k++) Object.assign(run[i + k], {part: [Math.floor(run[i].x), Math.floor(run[i].y)], cased: true}); i += n; } } }
   /* ---------------- dressing: bones, webs, a broken column, a cage, candles heaped on a drum... laid last, from its own
      random stream, so the layout, the foes, the traps and the loot are exactly what they were without it. Solid pieces
      stand only against a back wall, clear of doors, foes and other furniture, and only where the room stays walkable;

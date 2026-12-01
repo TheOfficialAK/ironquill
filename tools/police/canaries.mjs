@@ -7,6 +7,10 @@ import * as Q336A from './quarter336a.mjs';      // (iq-m5-336a)
 import * as I336J from './inside336j.mjs';      // (iq-m5-336j)
 import * as Q348 from './quarter348.mjs';
 import * as D341 from './depth341.mjs';      // (iq-m5-341)      // (iq-m5-348)
+import * as SP330 from './spans330.mjs';      // (U9 in R1)
+import * as DP330 from './dunpieces330.mjs';      // (R1)
+import * as SW7 from './sweep7.mjs';
+import * as WFX from './warfx.mjs';      // (R7)
 import * as R336B from './runs336b.mjs';      // (iq-m5-336b)
 import * as SN336K from './snow336k.mjs';      // (iq-m5-336k)
 import * as G336A from './guards336a.mjs';      // (iq-m5-336a)
@@ -30,6 +34,7 @@ import * as SLOTS331 from './slots331.mjs';
 import * as FOUNDERS from './founders.mjs';
 import * as EMER from './emeritus.mjs';
 import * as R3 from './r3.mjs';
+import * as R8 from './r8.mjs';
 import * as SEATM from './seat.mjs';
 import * as BONDS332 from './bonds332.mjs';
 import * as ROUTE333 from './route333.mjs';      // the route line laid on its road (iq-m5-333)
@@ -38,6 +43,7 @@ import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS (iq-m5-292
 import * as QL306 from './lights306.mjs';
 import * as RL306 from './rivallayout306.mjs';      /* BC7 */
 import * as MS307 from './masses307.mjs';      // the Quarter's lights (iq-m5-306)
+import * as RG10 from './ranges10b.mjs';      // R10b: the ranges
 import * as TH307 from './talkhook.mjs';
 import * as FT327 from './fight327.mjs';
 import * as WAR from './war.mjs';
@@ -50,6 +56,7 @@ import * as NS21 from './northsets21.mjs';
 import * as NU22 from './northuq22.mjs';
 import * as OB23 from './offbacks23.mjs';
 import * as BR346 from './brute346.mjs';
+import * as ASC9 from './asc_r9.mjs';
 import * as NU368 from './northunique368.mjs';
 import * as CU327 from './cult327.mjs';
 import * as CU346 from './cult346.mjs';
@@ -178,6 +185,11 @@ export const CANARIES = [
   {name: 'the old flat wash of snow', guards: 'world:real winter snow, trees by the month (iq-m5-336k)', fn: async () => (await SN336K.canary()) ? [] : fail('the old flat wash of snow', 'the old flat white wash over the lawn, or a blossom tree in flower out of spring, was not caught.', 'tools/police/snow336k.mjs')},
   {name: 'a hero walled in at the Quarter', guards: 'live:leaving the Quarter: never stuck at the gate, every stage (iq-m5-336g)', fn: async () => (await LV336G.canary()) ? [] : fail('a hero walled in at the Quarter', 'a hero at home with no way to the gate was not caught.', 'tools/police/leave200.mjs')},
   {name: 'a guard standing idle', guards: 'live:the guild\'s guards on their rounds (iq-m5-336a)', fn: async () => (await G336A.canary()) ? [] : fail('a guard standing idle', 'a guard left standing with no job was not caught.', 'tools/police/guards336a.mjs')},
+  {name: 'a bar of counter cubes', guards: 'world:furniture that spans cells', fn: async () => (await SP330.canary()) ? [] : fail('a bar of counter cubes', 'a bar of three counter cubes or two chairs side by side was not caught, or two chairs back to back were')},
+  {name: 'two tombs cut to one cell', guards: 'world:dungeon pieces whole', fn: async () => (await DP330.canary()) ? [] : fail('two tombs cut to one cell', 'two one-cell sarcophagi side by side or a three-cell seal drawn as three doors were not caught, or two urns side by side were')},
+  {name: 'a patron in the candelabra', guards: 'world:the sweep: nobody inside furniture', fn: async () => (await SW7.canary()) ? [] : fail('a patron in the candelabra', 'a walker deep in a solid cell was not caught, or one against its edge was')},
+  {name: 'a gap in the war\'s wall', guards: 'data:the war field drawn whole', fn: async () => WFX.canary() ? [] : fail('a gap in the war\'s wall', 'a run with a cell missing or a shadowless model was not caught')},
+  {name: 'a flat sticker of a boss', guards: 'data:the sweep: bosses and mobs in 3D', fn: async () => SW7.mobCanary() ? [] : fail('a flat sticker of a boss', 'a sprite of one flat tone was not caught, or a banded one was')},
   {name: 'pieces copied along a row', guards: 'world:the Quarter rework, part 2: runs, rugs, trophies (iq-m5-336b)', fn: async () => (await R336B.canary()) ? [] : fail('pieces copied along a row', 'five identical fence pieces in a row, a rug of two pieces or a trophy on a front wall was not caught.', 'tools/police/runs336b.mjs')},
   {name: 'a building past the Quarter\'s wall', guards: 'world:every guild building inside the Quarter\'s wall (iq-m5-336j)', fn: async () => (await I336J.canary()) ? [] : fail('a building past the Quarter\'s wall', 'the lodge and the house laid past the old wall, or the house finished before the family is home, were not caught.', 'tools/police/inside336j.mjs')},
   {name: 'a side table level with the high table', guards: 'world:pieces drawn in their true order (iq-m5-341)', fn: async () => (await D341.canary()) ? [] : fail('a side table level with the high table', 'with the two-cell tie-break off, the family\'s side table sorting level with the high table\'s end was not caught.', 'tools/police/depth341.mjs')},
@@ -188,6 +200,7 @@ export const CANARIES = [
   {name: 'the Cult pushed back and warned', guards: 'sim:the Cult pushed back and its raids warned (iq-m5-327)', fn: async () => CU327.canary() ? [] : fail('the Cult pushed back and warned', 'a Grade II win that left the meter, a crusade that let it rise or go under 0, an unwarned raid or a squad that ignored an urgent notice was not caught.', 'tools/police/cult327.mjs')},
   {name: 'the north\'s uniques', guards: 'live:the north\'s uniques in play (M6.11c)', fn: async () => NU368.judge(NU368.CANARY).length === 2 ? [] : fail('the north\'s uniques', 'a unique whose own thing never happened or a contract that stood still was not caught.', 'tools/police/northunique368.mjs')},
   {name: 'off-hands from behind', guards: 'data:off-hands from behind: every shield, book, quiver and lute its own back, the rest a stated reason', fn: async () => OB23.canary()},
+  {name: 'Ascension: a mark past its cap, a rank that gives renown', guards: 'data:Ascension from 100: ranks by banked XP, marks capped, no renown (R9)', fn: async () => ASC9.canary()},
   {name: 'the chunky berserker', guards: 'data:the chunky berserker: Brynja always, about half by name, his own rig rows and weapons (R6 U6)', fn: async () => BR346.canary()},
   {name: 'the north\'s uniques and named epics', guards: 'data:the north\'s uniques and named epics: each held to its region and base, each new power played, each named epic its master\'s own, every piece drawn (G22)', fn: async () => NU22.canary()},
   {name: 'the north\'s sets I', guards: 'data:the north\'s sets I: each power plays, each quest in its region, every piece drawn (G21)', fn: async () => NS21.canary()},
@@ -201,6 +214,7 @@ export const CANARIES = [
   {name: 'memories rare and earned', guards: 'sim:memories rare and earned, talk varied', fn: async () => (await T326.canary()) ? [] : fail('memories rare and earned', 'a span full of looking back, a memory said twice in a day or a hundred lines of one line was not caught.', 'tools/police/talk326.mjs')},
   {name: 'memory that keeps climbing', guards: 'live:a long watch holds its memory, then plays offline (iq-m5-325)', fn: async () => MEM325.canary() ? [] : fail('memory that keeps climbing', 'a watch whose heap and canvases kept climbing, with five towns kept, was not caught (or a watch that held was failed).', 'tools/police/mem325.mjs')},
   {name: 'rival compounds crossed', guards: 'data:rival compounds laid out their own way (iq-m5-306)', fn: async () => (await RL306.canary()) ? [] : fail('rival compounds crossed', 'a hall whose way in is walled off was not caught.', 'tools/police/rivallayout306.mjs')},
+  {name: 'the ranges', guards: 'data:town buildings as ranges, never one great roof (R10b)', fn: async () => (await RG10.canary()) ? [] : fail('the ranges', 'a part past its footprint or one great roof over a building was not caught.', 'tools/police/ranges10b.mjs')},
   {name: 'the mass grammar', guards: 'data:the mass grammar: masses inside their footprints (iq-m5-306)', fn: async () => (await MS307.canary()) ? [] : fail('the mass grammar', 'a tower past its footprint or two masses on one ground was not caught.', 'tools/police/masses307.mjs')},
   {name: 'the Quarter\'s lights', guards: 'world:the Quarter lit at night, every lamp a real light (iq-m5-306)', fn: async () => (await QL306.canary()) ? [] : fail('the Quarter\'s lights', 'a lamp lit by day, a lantern with no light or a lit window with nobody inside was not caught.', 'tools/police/lights306.mjs')},
   {name: 'everyday talk', guards: 'data:everyday talk, fitted to the moment (iq-m5-307)', fn: async () => (await TH307.everydayCanary()) ? [] : fail('everyday talk', 'a voice with too few lines or a tag nothing holds was not caught.', 'tools/police/talkhook.mjs')},
@@ -222,6 +236,15 @@ export const CANARIES = [
   {name: 'skill slots hold', guards: 'data:skill slots: set down stays free, carry fills, a chosen slot replaced (iq-m5-314)', fn: async () => (await SLOTS314.canary()) ? [] : fail('skill slots hold', 'a Steward that picks back a skill set down was not caught.', 'tools/police/skillslots314.mjs')},
   {name: 'a mirrored seat read through the one transform', guards: 'data:Moving the Seat: three sites, the item at rank A, the words', fn: async () => (await SEATM.canaryMirror()) ? [] : fail('a mirrored seat read through the one transform', 'a reader ignoring mx was not caught.', 'tools/police/seat.mjs')},
   {name: 'the seat moved only at rank A', guards: 'data:Moving the Seat: three sites, the item at rank A, the words', fn: async () => (await SEATM.canary()) ? [] : fail('the seat moved only at rank A', 'a move offered before rank A was not caught.', 'tools/police/seat.mjs')},
+  {name: 'a northern set II\'s power the fight never reads', guards: 'data:the north\'s sets II and first ancestral sets: each power plays, every piece drawn (R8)', fn: async () => (await R8.canaryG23()) ? [] : fail('a northern set II\'s power the fight never reads was not caught')},
+  {name: 'a raid let over the shut passes', guards: 'sim:the north\'s own guilds and the passes in winter (R8)', fn: async () => (await R8.canaryNriv()) ? [] : fail('a raid let over the shut passes was not caught')},
+  {name: 'a mythic set\'s power the fight never reads', guards: 'data:the mythic ancestral sets: five pieces, each power plays, every piece drawn (R8)', fn: async () => (await R8.canaryMythic()) ? [] : fail('a mythic set\'s power the fight never reads was not caught')},
+  {name: 'a story epic left its old size', guards: 'data:the story epics grown by about half, saves kept (R8)', fn: async () => (await R8.canaryStory()) ? [] : fail('a story epic left its old size was not caught')},
+  {name: 'an elder beast with no prize of its own', guards: 'data:the north\'s elder beasts: art, moves, fields, prizes, heads, spoor (R8)', fn: async () => (await R8.canaryElder()) ? [] : fail('an elder beast with no prize of its own was not caught')},
+  {name: 'a firebreak held for nothing', guards: 'sim:the north together: Greyhedge\'s firebreak and the sledge train (R8)', fn: async () => (await R8.canaryNtog()) ? [] : fail('a firebreak held for nothing', 'A held firebreak that pushed nothing back was not caught.', 'tools/police/r8.mjs')},
+  {name: 'a ring in a keepsake slot', guards: 'data:the epics\' keepsakes: slots by level, nothing else in them (R8)', fn: async () => (await R8.canaryKeep()) ? [] : fail('a ring in a keepsake slot', 'A ring let into a keepsake slot was not caught.', 'tools/police/r8.mjs')},
+  {name: 'the Starfall only after a great star', guards: 'data:the Starfall and Beyond the Hoarfast (R8)', fn: async () => (await R8.canaryStar()) ? [] : fail('the Starfall only after a great star', 'The Starfall offered with no great star was not caught.', 'tools/police/r8.mjs')},
+  {name: 'an epic\'s way offered by a choice', guards: 'data:the north\'s epics doubled, their ways and their saves (R8)', fn: async () => (await R8.canary()) ? [] : fail('an epic\'s way offered by a choice', 'A stage on a way no choice offers was not caught.', 'tools/police/r8.mjs')},
   {name: 'a chapter house only grows at its rank', guards: 'sim:the Steward sets spare hands to work, your pick kept; a saved hero kept for the Company', fn: async () => (await R3.canaryStage()) ? [] : fail('a chapter house only grows at its rank', 'A chapter house raised before its rank was not caught.', 'tools/police/r3.mjs')},
   {name: 'a job you picked stays yours', guards: 'sim:the Steward sets spare hands to work, your pick kept; a saved hero kept for the Company', fn: async () => (await R3.canary()) ? [] : fail('a job you picked stays yours', 'A Steward overriding your picked job was not caught.', 'tools/police/r3.mjs')},
   {name: 'Alastair only once the family is home', guards: 'data:Alastair in battle: joins every major battle once home, said beforehand, drawn; the retinues', fn: async () => (await EMER.canary()) ? [] : fail('Alastair only once the family is home', 'Alastair joining before the family is home was not caught.', 'tools/police/emeritus.mjs')},
@@ -302,6 +325,10 @@ export const CANARIES = [
   {name: 'rooms bare till built', guards: 'live:building sites: the plot dressed, walls rising, builders at work', fn: async () => (await (await import('./build206.mjs')).canary()) ? [] : fail('rooms bare till built', 'a forge at stage 4 with its walls hung as if finished was not caught.', 'tools/police/build206.mjs')},
   {name: 'fights with weight', guards: 'data:fights with weight: numbers only for big hits, crits and kills (iq-m5-342)', fn: async () => (await (await import('./weight342.mjs')).canary()) ? [] : fail('fights with weight', 'the old numbers (every blow shown) were not caught.', 'tools/police/weight342.mjs')},
   {name: 'a party of six against its master', guards: 'data:epic journeys: the epics, words, tips, the director', fn: async () => (await (await import('./epics.mjs')).sizeFaults({hp: 1.5, dmg: 1.25, boss: 1.75, bossDmg: 1.75})).length ? [] : fail('a party of six against its master', 'the old growth (1.75) that beat six in Karrowdeep was not caught.')},
+  {name: 'a great hall of one-cell pieces', guards: 'data:every rival\'s great hall laid in whole pieces, never one-cell tables or goods (R8)', fn: async () => (await R8.canaryPieces()) ? [] : fail('a great hall of one-cell pieces', 'a trading floor of one-cell crates and a hall of one-cell tables were not caught.', 'tools/police/r8.mjs')},
+  {name: 'a Counting House door left unguarded', guards: 'sim:the Counting House: its pieces, its door never unguarded, the Steward at his desk (RAID-HALL)', fn: async () => (await (await import('./counting.mjs')).canary()) ? [] : fail('a Counting House door left unguarded', 'a door left with nobody at it at the turn of the watch was not caught.', 'tools/police/counting.mjs')},
+  {name: 'a treasure room with its own door', guards: 'data:raids through the great hall: the treasure room behind it, the defence spread (RAID-HALL)', fn: async () => (await (await import('./raidhall.mjs')).canary()) ? [] : fail('a treasure room with its own door', 'a treasure room reached without crossing the great hall was not caught.', 'tools/police/raidhall.mjs')},
+  {name: 'a cell-checker ground', guards: 'tools:the ground never square: no cell patches or checker (GROUND-NOSQ)', fn: async () => (await import('./groundsq.mjs')).canary() ? [] : fail('a cell-checker ground', 'a ground laid cell by cell was not caught.', 'tools/police/groundsq.mjs')},
   {name: 'calmer numbers', guards: 'data:calmer numbers (iq-m5-287)', fn: async () => (await (await import('./calm287.mjs')).canary()) ? [] : fail('calmer numbers', 'the old numbers (one for every blow, a 0 for an immune or dodged one) were not caught.', 'tools/police/calm287.mjs')},
 ];
 /* sleepers, sitters and the struck camp (tools/police/camp285.mjs): a sleeper head to foot, under the bed or beside it, a
