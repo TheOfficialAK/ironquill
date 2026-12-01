@@ -16,7 +16,8 @@ import { northProps } from './northprops.js';
 import { longProps } from './longprops.js';
 import { gateProps } from './gateart.js';
 import { trapProps } from './trapart.js';
-import { dunProps } from './dunlong.js';      /* (the dungeons' pieces made whole, R1-B and R1-E) */      /* (traps as mechanisms, R1-C) */      /* (a barrier as one gate across its passage, R1-D) */      /* (furniture that spans cells, U9 in R1) */      /* (the north's own props, M6.7) */
+import { dunProps } from './dunlong.js';
+import { rangeModels } from './rangeart.js';      /* (R10b: a town building's ranges, view/buildart.js paintRanged) */      /* (the dungeons' pieces made whole, R1-B and R1-E) */      /* (traps as mechanisms, R1-C) */      /* (a barrier as one gate across its passage, R1-D) */      /* (furniture that spans cells, U9 in R1) */      /* (the north's own props, M6.7) */
 import { footOf, modelOf, rotOf, lookOf } from '../world/catalogue.js';
 import { PixelLru } from '../gfx/lru.js';
 import { stripKey } from './steady.js';      // a strip's depth, shared with the depth check (iq-m5-341)
@@ -100,7 +101,8 @@ const MAT = {
   seal: {r: R5('#a39c94', '#878079', '#6c6662', '#534e4d', '#3a3638'), tex: 'rough'}, sealpup: {r: R5('#f2ece0', '#ddd4c4', '#c2b8a6', '#a09684', '#7a7062')},
   tanbark: {r: R5('#d88c5a', '#c07446', '#a25c36', '#80462a', '#5c3220')}, searock: {r: R5('#948b80', '#7a7268', '#625c56', '#4b4746', '#343136'), tex: 'rough'}, rnew: {r: R5('#f0e8d6', '#e2d8c0', '#c8bca2', '#a89c82', '#80765e'), tex: 'rough'},
   mortar: {r: R5('#b0a286', '#9c8e72', '#867a60', '#6e634e', '#524a3a'), tex: 'soil'}, moss: {r: R5('#94b45c', '#7a9a4a', '#5a7a36', '#44602a', '#30461e'), tex: 'leaf'},
-  lime: {r: R5('#eee8da', '#dcd4c2', '#c2b8a2', '#a09682', '#746c5c'), tex: 'rough'}, petal: {r: R5('#ffeef4', '#f8d2e2', '#eab0c8', '#d08ea8', '#a86a88')},
+  lime: {r: R5('#eee8da', '#dcd4c2', '#c2b8a2', '#a09682', '#746c5c'), tex: 'rough'},
+  bluetile: {r: R5('#8ab4e8', '#5e8ccc', '#4670ac', '#34568a', '#223c64'), tex: 'tiles'}, browntile: {r: R5('#c27a52', '#a05c3a', '#7c442a', '#58301e', '#3a1e14'), tex: 'tiles'}, darktile: {r: R5('#64748e', '#4a5870', '#384256', '#282f40', '#1a1e2c'), tex: 'tiles'}, whitewash: {r: R5('#ffffff', '#fcfaf4', '#f2ecdc', '#dcd2bc', '#ada28a'), tex: 'rough'},      /* (R10b: a place's own roofs and limewash on the ranges, view/rangeart.js) */ petal: {r: R5('#ffeef4', '#f8d2e2', '#eab0c8', '#d08ea8', '#a86a88')},
   // knapped flint of the downs (iq-m5-276): blue-black cores, grey-white cortex at the edges
   flint: {r: R5('#dcdcdc', '#9a9aa8', '#6c6c7c', '#46465a', '#2c2c3a'), tex: 'rough'},
   gnarl: {r: R5('#8a7262', '#6e5a4a', '#584638', '#42342a', '#2a201a'), tex: 'grain'}};
@@ -239,6 +241,7 @@ function texIdx(m, x, y, z, n, i, sd){
 }
 /* paints a model (a list of solids over a w x h footprint) into a canvas, with its strips for depth sorting, its shadow
    and the points its water jets and smoke come from */
+const NB4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export function paintModel(md){ const g = paintModelSteps(md); let r; while (!(r = g.next()).done); return r.value; }
 /* the same painting a slice at a time (a great city's big things, a tower or the grand fountain, take a tenth of a
    second: view/citymap.js warmStep paints them a few milliseconds a frame behind the arrival's cover); pixel for pixel
@@ -254,16 +257,21 @@ export function* paintModelSteps(md){
   const OX = Math.floor(X0) - 2, OY = Math.floor(Y0) - 2, CW = Math.ceil(X1) - OX + 3, CH = Math.ceil(Y1) - OY + 3;
   const N = CW*CH, T = new Float32Array(N).fill(-1e9), id = new Int16Array(N).fill(-1), NX = new Float32Array(N), NY = new Float32Array(N), NZ = new Float32Array(N);
   const D = [K/2, K/2, 8];
-  for (let si = 0; si < S.length; si++){ const s = S[si]; if (s.ghost){ yield; continue; }      /* (a part kept only for the shadow it casts: a bunk's upper bed over its lower, iq-m5-334g) */
+  /* a ray meets a solid no nearer than its box's nearest corner (t = x + y, in cells): a pixel already nearer is never
+     tested again; a model of many parts (R10b's ranges, md.front) takes its parts front first so most are skipped */
+  const O = [0, 0, 0], order = S.map((s, i) => i); if (md.front) order.sort((a, b) => (S[b].bb[3] + S[b].bb[4]) - (S[a].bb[3] + S[a].bb[4]));
+  for (const si of order){ const s = S[si]; if (s.ghost){ yield; continue; }      /* (a part kept only for the shadow it casts: a bunk's upper bed over its lower, iq-m5-334g) */
+    const tmax = s.bb[3] + s.bb[4] + 1e-6;
     for (let py = Math.max(0, Math.floor(s.sb[1] - OY)); py <= Math.min(CH - 1, Math.ceil(s.sb[3] - OY)); py++)
       for (let px = Math.max(0, Math.floor(s.sb[0] - OX)); px <= Math.min(CW - 1, Math.ceil(s.sb[2] - OX)); px++){
-        const sx = px + .5 + OX, sy = py + .5 + OY, O = [K*sx/32, -K*sx/32, -sy], r = seen(s, O, D); if (!r) continue;
-        const i = py*CW + px; if (r[0] <= T[i]) continue; T[i] = r[0]; id[i] = si; NX[i] = r[1][0]; NY[i] = r[1][1]; NZ[i] = r[1][2]; }
+        const i = py*CW + px; if (T[i] >= tmax) continue;
+        const sx = px + .5 + OX; O[0] = K*sx/32; O[1] = -O[0]; O[2] = -(py + .5 + OY); const r = seen(s, O, D); if (!r) continue;
+        if (r[0] <= T[i]) continue; T[i] = r[0]; id[i] = si; NX[i] = r[1][0]; NY[i] = r[1][1]; NZ[i] = r[1][2]; }
     yield; }
   // colour: light, the sun's shadow from the model's own parts, the material's tones and texture
   // a ray that misses a solid's box misses the solid: that is tested first, so the sun and shadow passes skip most solids cheaply
   for (const s of S){ const b = s.bb; s.mb = [b[0]*K - 1, b[1]*K - 1, b[2] - 1, b[3]*K + 1, b[4]*K + 1, b[5] + 1]; }
-  const sun = (P) => { for (const s of S){ if (s.noShadow || !rayBox(s.mb, P, LS)) continue; const H = hit(s, P, LS); if (H && H[1] > .8 && H[0] < 1e8) return true; } return false; };
+  const CAST = S.filter(s => !s.noShadow), sun = (P) => { for (const s of CAST){ if (!rayBox(s.mb, P, LS)) continue; const H = hit(s, P, LS); if (H && H[1] > .8 && H[0] < 1e8) return true; } return false; };
   const buf = new Uint32Array(N), lvl = new Int8Array(N).fill(-1);
   for (let i = 0; i < N; i++){ if ((i & 2047) === 2047) yield; if (id[i] < 0) continue; const s = S[id[i]], m = MAT[s.m] || MAT.stone, px = i % CW, py = (i / CW) | 0, t = T[i];
     const sx = px + .5 + OX, sy = py + .5 + OY, P = [K*sx/32 + t*D[0], -K*sx/32 + t*D[1], -sy + t*D[2]], n = [NX[i], NY[i], NZ[i]];
@@ -281,11 +289,15 @@ export function* paintModelSteps(md){
   for (let i = 0; i < N; i++){ if (id[i] < 0) continue; const px = i % CW, py = (i / CW) | 0, m = MAT[S[id[i]].m] || MAT.stone;
     if (m.glow || S[id[i]].noLine) continue;
     let edge = false, step = false;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const x = px + dx, y = py + dy; if (x < 0 || y < 0 || x >= CW || y >= CH){ edge = true; continue; } const j = y*CW + x;
+    for (const [dx, dy] of NB4){ const x = px + dx, y = py + dy; if (x < 0 || y < 0 || x >= CW || y >= CH){ edge = true; continue; } const j = y*CW + x;
       if (id[j] < 0) edge = true; else if (T[j] - T[i] > .3 && (dy < 0 || dx < 0)) step = true; }
     if (edge){ const c = m.r[4]; out[i] = pack(c[0]*.72, c[1]*.72, c[2]*.78 + 6); }
     else if (step){ const c = m.r[Math.min(4, lvl[i] + 2)]; out[i] = pack(...c); } }
   const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const q = cv.getContext('2d'), im = q.createImageData(CW, CH); new Uint32Array(im.data.buffer).set(out); q.putImageData(im, 0, 0);
+  // window panes that light at night (a solid marked glass: R10b's ranges), and each pane's box for the street's glow
+  const glass = [], wr = new Map(); for (let i = 0; i < N; i++){ if (id[i] < 0 || !out[i] || !S[id[i]].glass) continue; glass.push(i); const x = i % CW, y = (i / CW) | 0, r = wr.get(id[i]);
+    if (r){ r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y); } else wr.set(id[i], [x, y, x, y]); }
+  const winRects = [...wr.values()].map(([x0, y0, x1, y1]) => [x0, y0, x1 - x0 + 1, y1 - y0 + 1]);
   // the strips (as buildings: a tile-column wide, each sorted at its front-most footprint tile)
   const strips = [];
   for (let sx = 0; sx < CW; sx += TW){ let y0 = CH, y1 = -1; for (let x = sx; x < Math.min(CW, sx + TW); x++) for (let y = 0; y < CH; y++) if (out[y*CW + x]){ if (y < y0) y0 = y; if (y > y1) y1 = y; }
@@ -316,7 +328,7 @@ export function* paintModelSteps(md){
       const G = [x*K, y*K, .5]; for (const s2 of S){ if (s2.noShadow || s2.bb[5] <= 1 || !rayBox(s2.mb, G, LS)) continue; const H = hit(s2, G, LS); if (H && H[1] > 0 && H[0] < 1e8 && s2.bb[5] > 1){ sb[py*sw + px] = SC; any = true; break; } } }
     if (any){ const c2 = document.createElement('canvas'); c2.width = sw; c2.height = shh; const q2 = c2.getContext('2d'), im2 = q2.createImageData(sw, shh); new Uint32Array(im2.data.buffer).set(sb); q2.putImageData(im2, 0, 0); sh = {cv: c2, ox: SX0, oy: SY0}; } }
   const P2 = (x, y, z) => { const [u, v] = proj(x, y, z); return [Math.round(u - OX), Math.round(v - OY)]; };
-  return {cv, ox: OX, oy: OY, cw: CW, ch: CH, strips, sh, glass: [], winRects: [], chim: (md.chim || []).map(([x, y, z, k]) => [...P2(x, y, z), k]), jets: (md.jets || []).map(([x, y, z, k, r]) => [...P2(x, y, z), k, r || 0]),
+  return {cv, ox: OX, oy: OY, cw: CW, ch: CH, strips, sh, glass, winRects, chim: (md.chim || []).map(([x, y, z, k]) => [...P2(x, y, z), k]), jets: (md.jets || []).map(([x, y, z, k, r]) => [...P2(x, y, z), k, r || 0]),
     ridges: (md.perch || []).map(([x0, y0, z0, x1, y1, z1]) => [...P2(x0, y0, z0), ...P2(x1, y1, z1)]), px: CW*CH, w: fw, h: fh, hz, obj: true};
 }
 
@@ -3728,4 +3740,5 @@ export const DUN_BUILD = dunProps(MODELS, {box, cyl, cone, ell, rod, sph, hh});
 export const TRAP_BUILD = trapProps(MODELS, {box, cyl, cone, ell, rod, sph});
 export const GATE_BUILD = gateProps(MODELS, {box, cyl, cone, ell, rod, sph, MAT, R5});
 export const LONG_BUILD = longProps(MODELS, {box, cyl, cone, ell, rod, sph, hh, MAT, R5});
+export const RANGE_BUILD = rangeModels({box, cyl, cone, rod, polyOf, K});
 export const NORTH_BUILD = northProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph, gable, obox, R5, hh, K});      /* (and the herders' felt and hide dwellings, view/buildart.js paintRound) */

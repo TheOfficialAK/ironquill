@@ -161,6 +161,7 @@ import * as SC274 from './scenecam274.mjs';      // road scenes hold their frame
 import * as UI289 from './ui289.mjs';
 import * as QL306 from './lights306.mjs';
 import * as RL306 from './rivallayout306.mjs';      /* every rival's compound laid out its own way (BC7, iq-m5-306) */
+import * as RG10 from './ranges10b.mjs';      // R10b: town buildings as ranges and bays
 import * as MS307 from './masses307.mjs';      // the mass grammar: the Quarter, the great hall, towns' landmarks (iq-m5-306)      // the Guild Quarter lit at night from its first stage (BC1, iq-m5-306)
 import * as TH307 from './talkhook.mjs';      // talk everywhere: every event kind has its row and its lines (TK1 on, iq-m5-307)
 import * as SW290 from './sweep290.mjs';      // the fixes release: the speed box everywhere, the visual sweep (iq-m5-290)
@@ -303,7 +304,7 @@ export function registry(o = {}){
     ['data', 'the quest book one tap from where you look (iq-m5-289)', () => UI289.quests()], ['data', 'the dungeon card reads its master whole (iq-m5-289)', () => UI289.master()], ['static', 'a watched scene keeps the game\'s pace (iq-m5-289)', () => UI289.pace()], ['tools', 'a watched scene keeps the game\'s pace: measured in the browser (iq-m5-289)', () => UI289.paceTools()],
     ['data', 'a squad\'s contract no longer offered to watch (iq-m5-289)', () => UI289.squads()], ['sim', 'carried out, never strolling (iq-m5-289)', () => UI289.carry()], ['data', 'the hero page\'s INSTINCTS (iq-m5-289)', () => UI289.instincts()],
     ['static', 'the speed box wherever game time runs (iq-m5-290)', () => SW290.speed()],
-    ['world', 'the Quarter lit at night, every lamp a real light (iq-m5-306)', () => QL306.world()], ['data', 'rival compounds laid out their own way (iq-m5-306)', () => RL306.data()], ['sim', 'the Quarter\'s lights are the view\'s alone (iq-m5-306)', () => QL306.sim()], ['data', 'the mass grammar: masses inside their footprints (iq-m5-306)', () => MS307.data()],
+    ['world', 'the Quarter lit at night, every lamp a real light (iq-m5-306)', () => QL306.world()], ['data', 'rival compounds laid out their own way (iq-m5-306)', () => RL306.data()], ['sim', 'the Quarter\'s lights are the view\'s alone (iq-m5-306)', () => QL306.sim()], ['data', 'the mass grammar: masses inside their footprints (iq-m5-306)', () => MS307.data()], ['data', 'town buildings as ranges, never one great roof (R10b)', () => RG10.data()],
     ['data', 'talk everywhere: every event kind has its row and its lines (iq-m5-307)', () => TH307.data()], ['data', 'everyday talk, fitted to the moment (iq-m5-307)', () => TH307.everydayData()], ['data', 'talk bank moods the engine knows (iq-m5-307)', () => TH307.bankMoodsData()],
     ['sim', 'the camp struck: nobody stands inside another (iq-m5-290)', () => SW290.strikeBodies()], ['data', 'the visual sweep\'s finds hold (iq-m5-290)', () => SW290.finds()],
     ['data', 'skill slots: set down stays free, carry fills, a chosen slot replaced (iq-m5-314)', () => SLOTS314.data()],

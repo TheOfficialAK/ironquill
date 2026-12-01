@@ -38,6 +38,7 @@ import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS (iq-m5-292
 import * as QL306 from './lights306.mjs';
 import * as RL306 from './rivallayout306.mjs';      /* BC7 */
 import * as MS307 from './masses307.mjs';      // the Quarter's lights (iq-m5-306)
+import * as RG10 from './ranges10b.mjs';      // R10b: the ranges
 import * as TH307 from './talkhook.mjs';
 import * as FT327 from './fight327.mjs';
 import * as WAR from './war.mjs';
@@ -204,6 +205,7 @@ export const CANARIES = [
   {name: 'memories rare and earned', guards: 'sim:memories rare and earned, talk varied', fn: async () => (await T326.canary()) ? [] : fail('memories rare and earned', 'a span full of looking back, a memory said twice in a day or a hundred lines of one line was not caught.', 'tools/police/talk326.mjs')},
   {name: 'memory that keeps climbing', guards: 'live:a long watch holds its memory, then plays offline (iq-m5-325)', fn: async () => MEM325.canary() ? [] : fail('memory that keeps climbing', 'a watch whose heap and canvases kept climbing, with five towns kept, was not caught (or a watch that held was failed).', 'tools/police/mem325.mjs')},
   {name: 'rival compounds crossed', guards: 'data:rival compounds laid out their own way (iq-m5-306)', fn: async () => (await RL306.canary()) ? [] : fail('rival compounds crossed', 'a hall whose way in is walled off was not caught.', 'tools/police/rivallayout306.mjs')},
+  {name: 'the ranges', guards: 'data:town buildings as ranges, never one great roof (R10b)', fn: async () => (await RG10.canary()) ? [] : fail('the ranges', 'a part past its footprint or one great roof over a building was not caught.', 'tools/police/ranges10b.mjs')},
   {name: 'the mass grammar', guards: 'data:the mass grammar: masses inside their footprints (iq-m5-306)', fn: async () => (await MS307.canary()) ? [] : fail('the mass grammar', 'a tower past its footprint or two masses on one ground was not caught.', 'tools/police/masses307.mjs')},
   {name: 'the Quarter\'s lights', guards: 'world:the Quarter lit at night, every lamp a real light (iq-m5-306)', fn: async () => (await QL306.canary()) ? [] : fail('the Quarter\'s lights', 'a lamp lit by day, a lantern with no light or a lit window with nobody inside was not caught.', 'tools/police/lights306.mjs')},
   {name: 'everyday talk', guards: 'data:everyday talk, fitted to the moment (iq-m5-307)', fn: async () => (await TH307.everydayCanary()) ? [] : fail('everyday talk', 'a voice with too few lines or a tag nothing holds was not caught.', 'tools/police/talkhook.mjs')},

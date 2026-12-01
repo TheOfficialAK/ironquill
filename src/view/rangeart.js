@@ -1,0 +1,159 @@
+// R10b, buildings redesigned (signed off 1 Dec, docs/designs/buildings-redesign.html: "as recommended"): a town building's
+// outside as ranges and bays on its own footprint, each with its own storeys and steep roof, built of the props' solids and
+// painted by their ray-caster (view/propart.js paintModel, through view/buildart.js paintRanged), so where roofs meet they
+// meet as solids do: valleys, no holes. The design's mockups (tools/designs/bldmock.mjs reads this file) are these models.
+// x, y in cells from the footprint's north-west corner (the front, side A, to +y; side B to +x: the two faces the camera
+// sees), z in pixels (a storey SZ). Everything stays inside the footprint; doors where the sim has them (X.doors).
+export const COUNTRIES = {
+  heart: {name: 'the Heartland', wall: 'plaster', frame: 'oak', base: 'stone', roof: 'tile', trim: 'trimstone', chim: 'brick', sign: 'cred', snow: false, jetty: true},
+  coast: {name: 'the Coast', wall: 'lime', frame: 'dark', base: 'pale', roof: 'slate', trim: 'pale', chim: 'pale', sign: 'cblue', snow: false, jetty: false},
+  north: {name: 'the North', gend: 'newwood', wall: 'wood', frame: 'dark', base: 'rstone2', roof: 'bark', trim: 'rstone3', chim: 'rstone2', sign: 'crimson', snow: true, jetty: true},
+  fen: {name: 'the Fens', wall: 'plaster', frame: 'wood', base: 'stone', roof: 'thatch', trim: 'stone', chim: 'brick', sign: 'cgreen', snow: false, jetty: false},
+  cinder: {name: 'the Cinder Reach', wall: 'basalt', frame: 'dark', base: 'basalt', roof: 'slate', trim: 'trimstone', chim: 'brick', sign: 'cred', snow: false, jetty: false}};
+export const KINDS = ['house', 'inn', 'shop', 'temple', 'guildhall', 'greathall'];
+export const SZ = 28;      // a storey
+export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, K} = P; let X = {doors: [], chim: []};
+  const n3 = v => { const l = Math.hypot(...v); return v.map(a => a/l); };
+  const gable = (x0, y0, x1, y1, z0, z1, ax, m) => { const pl = [[0, 0, -1, -z0]];
+    if (ax === 'x'){ const ym = (y0 + y1)/2*K, hw = (y1 - y0)/2*K, rs = z1 - z0, a = n3([0, rs, hw]), b = n3([0, -rs, hw]); pl.push([1, 0, 0, x1*K], [-1, 0, 0, -x0*K], [a[0], a[1], a[2], a[1]*ym + a[2]*z1], [b[0], b[1], b[2], b[1]*ym + b[2]*z1]); }
+    else { const xm = (x0 + x1)/2*K, hw = (x1 - x0)/2*K, rs = z1 - z0, a = n3([rs, 0, hw]), b = n3([-rs, 0, hw]); pl.push([0, 1, 0, y1*K], [0, -1, 0, -y0*K], [a[0], a[1], a[2], a[0]*xm + a[2]*z1], [b[0], b[1], b[2], b[0]*xm + b[2]*z1]); }
+    return polyOf(pl, [x0, y0, z0, x1, y1, z1], m); };
+  /* a lean-to: high along its inner side (toward -dir), low on the outer (+x side when dir 'x', +y when 'y') */
+  const pent = (x0, y0, x1, y1, zHi, zLo, dir, m) => { const pl = [[0, 0, -1, -(zLo - 3)], [1, 0, 0, x1*K], [-1, 0, 0, -x0*K], [0, 1, 0, y1*K], [0, -1, 0, -y0*K]];
+    if (dir === 'y'){ const n = n3([0, zHi - zLo, (y1 - y0)*K]); pl.push([n[0], n[1], n[2], n[1]*y0*K + n[2]*zHi]); } else { const n = n3([zHi - zLo, 0, (x1 - x0)*K]); pl.push([n[0], n[1], n[2], n[0]*x0*K + n[2]*zHi]); }
+    return polyOf(pl, [x0, y0, zLo - 3, x1, y1, zHi], m); };
+  const pitch = span => Math.round(span*K*.8);      // steep: about 58 degrees
+  const hh = (a, b) => { let h = Math.imul(a + 7, 2654435761) ^ Math.imul(b + 3, 40503); h ^= h >>> 15; return ((h >>> 0) % 1000)/1000; };
+  const nearDoor = (side, a0, a1) => X.doors.some(d => d.side === side && d.at > a0 - .45 && d.at < a1 + .45);      /* (a window never over a door) */
+  /* windows on the seen faces of a block: leaded panes with a sill and a lintel; the panes light at night (glass) */
+  const windows = (s, x0, y0, x1, y1, z, C, o = {}) => { const h = o.h || 9, gl = o.lit ? 'lampglass' : 'glass', st = o.step || .9, low = z < 20;
+    if (!o.noFront) for (let x = x0 + .4; x < x1 - .35; x += st){ if (low && nearDoor('A', x, x + .26)) continue; s.push(box(x, y1 - .01, z, x + .26, y1 + .02, z + h, gl, {noLine: true, glass: true}), box(x - .04, y1, z - 1, x + .3, y1 + .07, z, C.trim)); if (low) s.push(box(x - .04, y1, z + h, x + .3, y1 + .06, z + h + 1.3, C.trim)); }      /* (a lintel over the ground floor's; above, the frame's rail is the lintel) */
+    if (!o.noSide) for (let y = y0 + .4; y < y1 - .35; y += st){ if (low && nearDoor('B', y, y + .26)) continue; s.push(box(x1 - .01, y, z, x1 + .02, y + .26, z + h, gl, {noLine: true, glass: true}), box(x1, y - .04, z - 1, x1 + .07, y + .3, z, C.trim)); } };
+  /* a timber frame on the seen faces: posts, rails, a brace at each corner */
+  const frame = (s, x0, y0, x1, y1, z0, z1, C) => { const t = .05, nx = Math.max(2, Math.round((x1 - x0)/.75)), ny = Math.max(2, Math.round((y1 - y0)/.75));
+    for (let i = 0; i <= nx; i++){ const x = x0 + (x1 - x0)*i/nx; s.push(box(x - t, y1, z0, x + t, y1 + .04, z1, C.frame)); }
+    for (let i = 0; i <= ny; i++){ const y = y0 + (y1 - y0)*i/ny; s.push(box(x1, y - t, z0, x1 + .04, y + t, z1, C.frame)); }
+    for (const z of [z0, (z0 + z1)/2, z1 - 1.5]) s.push(box(x0, y1, z, x1, y1 + .045, z + 1.5, C.frame), box(x1, y0, z, x1 + .045, y1, z + 1.5, C.frame));
+    s.push(rod([x0 + .06, y1 + .03, z0 + 1], [x0 + .55, y1 + .03, (z0 + z1)/2], .7, C.frame), rod([x1 - .06, y1 + .03, z0 + 1], [x1 - .55, y1 + .03, (z0 + z1)/2], .7, C.frame)); };
+  const chimney = (s, x, y, z0, z1, C) => { s.push(box(x, y, z0, x + .36, y + .36, z1, C.chim), box(x - .05, y - .05, z1, x + .41, y + .41, z1 + 2, C.trim), box(x + .1, y + .1, z1 + 2, x + .26, y + .26, z1 + 6, C.chim)); X.chim.push([x + .18, y + .18, z1 + 6, 0]); };
+  const dormer = (s, x, y, z, C) => s.push(box(x, y, z, x + .46, y + .36, z + 10, C.wall), box(x + .1, y + .35, z + 2, x + .36, y + .37, z + 8, 'glass', {noLine: true, glass: true}), gable(x - .06, y - .06, x + .52, y + .42, z + 10, z + 17, 'y', C.roof));
+  const sign = (s, x, y, z, C) => s.push(rod([x, y, z], [x, y + .55, z], .8, 'iron'), box(x - .025, y + .24, z - 10, x + .025, y + .54, z - 1, C.sign), box(x - .035, y + .22, z - 10.5, x + .035, y + .56, z - 9.5, C.frame));
+  /* the sim's doors (side A the front, B the east end), each under its lintel; w, h its size */
+  const doors = (s, C, w, d, dw = .45, h = 22) => { for (const q of X.doors){ const a = q.at - dw/2;
+    if (q.side === 'A') s.push(box(a, d - .02, 0, a + dw, d + .03, h, 'dark', {noLine: true}), box(a - .06, d, h, a + dw + .06, d + .07, h + 2.4, C.trim));
+    else s.push(box(w - .02, a, 0, w + .03, a + dw, h, 'dark', {noLine: true}), box(w, a - .06, h, w + .07, a + dw + .06, h + 2.4, C.trim)); } };
+  const frontAt = (w, def) => { const q = X.doors.find(d => d.side === 'A'); return q ? q.at : def; };
+  const snowOn = (s, x0, y0, x1, y1, z0, z1, ax, C) => { if (C.snow) s.push(gable(x0 + .04, y0 + .04, x1 - .04, y1 - .04, z0 + 3, z1 + 2, ax, 'snow')); };      /* (lying on the roof, a hand above it, its eaves showing under) */
+  const tower = (s, x, y, r, z1, zr, C, spire = true) => { s.push(cyl(x, y, r, 0, z1, C.base), cyl(x, y, r + .05, z1 - 2.5, z1, C.trim)); if (spire){ s.push(cone(x, y, r + .12, .02, z1, zr, C.roof)); if (C.snow) s.push(cone(x, y, r*.55, .02, zr - (zr - z1)*.42, zr + 1, 'snow')); }
+    else for (let a = 0; a < 8; a++) s.push(box(x + Math.cos(a*.785)*r*.85 - .08, y + Math.sin(a*.785)*r*.85 - .08, z1, x + Math.cos(a*.785)*r*.85 + .08, y + Math.sin(a*.785)*r*.85 + .08, z1 + 6, C.base)); };
+  const arcade = (s, x0, x1, y1, h, C) => { for (let x = x0 + .3; x < x1 - .25; x += .8){ s.push(box(x, y1 - .02, 0, x + .48, y1 + .02, h - 5, 'dark', {noLine: true}), cyl(x + .24, y1 - .02, .23, h - 8, h - 4, 'dark', {noLine: true})); } for (let x = x0; x <= x1 + 1e-6; x += .8) s.push(box(x - .07, y1, 0, x + .07, y1 + .08, h, C.trim)); };
+  /* a range: a block of n storeys, a stone ground floor, timber or stone above (jettied where the country builds so),
+     windows, a steep roof along ax; returns the roof's ridge height */
+  const range = (s, x0, y0, x1, y1, n, ax, C, o = {}) => { const across = ax === 'x' ? y1 - y0 : x1 - x0;
+    if (across > 5.5 && !o.one){ const k = Math.ceil(across/4.5), st = across/k; let r;      /* (never one great roof: a deep range is several, side by side, each its own ridge and the valleys between) */
+      for (let i = 0; i < k; i++){ const a = (ax === 'x' ? y0 : x0) + i*st, b = a + st, front = ax === 'x' ? i === k - 1 : i === 0, ni = front || n < 2 ? n : n - (hh(i, Math.round(across*7 + x0*3 + y0)) < .5 ? 1 : 0), q = ax === 'x' ? range(s, x0, a, x1, b, ni, ax, C, Object.assign({}, o, {one: true})) : range(s, a, y0, b, y1, ni, ax, C, Object.assign({}, o, {one: true}));      /* (the ranges behind the front one lower, now and then) */ if (ax === 'x' ? i === k - 1 : !r) r = q; }
+      return r; }
+    const zg = SZ, top = n*SZ, out = C.jetty && n > 1 && !o.flat ? .16 : 0;
+    s.push(box(x0, y0, 0, x1, y1, zg, C.base)); if (!o.noWin) windows(s, x0, y0, x1, y1, 9, C, {lit: o.lit, noFront: o.arch});
+    if (n > 1){ s.push(box(x0, y0, zg, x1 + out, y1 + out, top, C.wall)); if (C.frame && C.wall !== C.base) frame(s, x0, y0, x1 + out, y1 + out, zg, top, C);
+      if (out) for (let x = x0 + .12; x < x1; x += .32) s.push(box(x, y1, zg - 2.5, x + .09, y1 + out, zg, C.frame));
+      for (let k = 1; k < n; k++) windows(s, x0, y0, x1 + out, y1 + out, k*SZ + 8, C, {lit: o.lit, step: .75}); }
+    const span = ax === 'x' ? (y1 - y0 + out)/2 : (x1 - x0 + out)/2, R = top + pitch(span), ex = ax === 'x' ? 0 : .1, ey = ax === 'x' ? .1 : 0;
+    s.push(gable(x0 - ex, y0 - ey, x1 + out + ex, y1 + out + ey, top, R, ax, C.roof)); snowOn(s, x0 - ex, y0 - ey, x1 + out + ex, y1 + out + ey, top, R, ax, C);
+    s.push(gable(x0 - (.03 - ey/3.3), y0 - (.03 - ex/3.3), x1 + out + .03 - ey/3.3, y1 + out + .03 - ex/3.3, top, R - 3, ax, C.gend || C.wall));      /* (the gable's end in the walls' own stuff under its verge, never a triangle of roof) */
+    return {R, top, out}; };
+  /* bays along the street: the frontage split into houses of their own widths, storeys and gables to the street */
+  const bays = (s, x0, x1, y0, y1, C, o) => { let x = x0, i = 0; const W = [2.6, 2.1, 3, 2.3, 2.8];
+    while (x < x1 - .5){ let w = W[(i + (o.seed || 0)) % W.length]; if (x1 - x < w + 1.4) w = x1 - x; const n = (o.min || 2) + Math.floor(hh(i, o.seed || 0)*((o.max || 3) - (o.min || 2) + 1)); const r = range(s, x, y0, x + w, y1, n, 'y', C, {lit: o.lit});
+      if (i % 2 === 0) chimney(s, x + .3, y0 + .4, r.top - 4, r.R - 6, C); x += w; i++; } };
+  const M = {};
+  // a town house: A bays of their own heights with gables to the street; B one range along the street, a cross gable and dormers
+  M.house = (C, o, w, d, v, st) => { const s = [];
+    if (o === 'A') bays(s, 0, w, 0, d, C, {min: Math.max(1, st), max: Math.min(3, st + 1), seed: v});
+    else if (w < 4 || d < 3){ const r = range(s, 0, 0, w, d, st, w >= d ? 'x' : 'y', C); chimney(s, .3, .3, r.top - 4, r.R + 2, C); }
+    else { const n = Math.max(1, st), r = range(s, 0, 0, w, d, n, 'x', C), cg = Math.min(2.4, w*.4), cx = frontAt(w, 0) > w/2 ? .2 : w - cg - .2; range(s, cx, d*.4, cx + cg, d, Math.min(3, n + 1), 'y', C);
+      if (n >= 2) for (let x = cx < 1 ? cg + .7 : .5; x < (cx < 1 ? w - .6 : cx - .6); x += 1.3) dormer(s, x, d - .45, r.top + 6, C); chimney(s, cx < 1 ? w - .7 : .4, .4, r.top - 4, r.R + 6, C); }
+    doors(s, C, w, d); return s; };
+  // an inn: A a coaching inn round a yard, the front range over a carriage arch, wings and a galleried back; B a street of gabled bays with the long hall behind and a stair tower
+  M.inn = (C, o, w, d) => { const s = [], fd = Math.min(4, d*.3);
+    if (o === 'A'){ const b = range(s, 0, 0, w, Math.min(4, d*.28), 3, 'x', C, {lit: true}); range(s, 0, 0, 3.4, d, 2, 'y', C, {lit: true}); range(s, w - 3.4, 0, w, d, 2, 'y', C, {lit: true});
+      const f = range(s, 3.4, d - fd, w - 3.4, d, 3, 'x', C, {lit: true, arch: true}), ax = Math.max(3.6, Math.min(w - 5.4, frontAt(w, w/2) - .9)); s.push(box(ax, d - .02, 0, ax + 1.8, d + .03, 30, 'dark', {noLine: true}), box(ax - .12, d, 30, ax + 1.92, d + .1, 34, C.trim));
+      arcade(s, 3.6, ax - .2, d, SZ, C); arcade(s, ax + 2, w - 3.6, d, SZ, C); for (let x = 3.8; x < w - 3.8; x += 2.4) dormer(s, x, d - .5, f.top + 6, C); sign(s, ax - .3, d + .2, 52, C); chimney(s, 1.4, 1.2, b.top, b.R + 8, C); chimney(s, w - 1.8, 1.2, b.top, b.R + 8, C);
+      X.doors = X.doors.filter(q => q.side !== 'A'); }
+    else { const tw = w >= 7 ? 2.4 : 0; range(s, 0, 0, w, d - fd, 2, 'x', C, {lit: true}); bays(s, 0, w - tw, d - fd, d, C, {min: 2, max: 3, seed: 2, lit: true}); if (tw) tower(s, w - 1.2, d - 1.2, 1.1, 118, 168, C); sign(s, Math.min(w - tw - .4, frontAt(w, 1) + .8), d + .2, 54, C); }
+    doors(s, C, w, d, .5); return s; };
+  // a shop: A a stone arcade on the street (the goods in its arches), a jettied storey over it and a bay window, the house behind; B a gable to the street with its shutters let down as a counter and a hanging sign, a yard wall
+  M.shop = (C, o, w, d) => { const s = [], fd = Math.min(4, d*.45);
+    if (o === 'A'){ range(s, 0, 0, w, d - fd, 3, 'x', C); range(s, 0, d - fd, w, d, 2, 'x', C, {arch: true}); arcade(s, 0, w, d, SZ, C); for (let x = .45; x < w - .4; x += .8) s.push(box(x, d - .06, 4, x + .36, d + .16, 9, C.sign));
+      const bx = w*.5 - .5; s.push(box(bx, d + .16, SZ + 6, bx + 1, d + .55, SZ + 22, C.wall), box(bx + .06, d + .54, SZ + 8, bx + .94, d + .56, SZ + 20, 'lampglass', {noLine: true, glass: true}), gable(bx - .05, d + .1, bx + 1.05, d + .6, SZ + 22, SZ + 30, 'y', C.roof)); }
+    else { const left = frontAt(w, w) > w/2, gw = Math.min(w*.62, 4.2), g0 = left ? 0 : w - gw; range(s, g0, 0, g0 + gw, d, 3, 'y', C); const r0 = left ? gw : 0, r1 = left ? w : w - gw;
+      if (r1 - r0 > .8){ const ox = left ? r1 - .2 : r0; s.push(box(r0, d - .3, 0, r1, d - .1, 14, C.base), box(ox, d - fd, 0, ox + .2, d - .1, 14, C.base)); range(s, r0, 0, r1, d - fd, 2, 'x', C); }      /* (the yard's low wall along the street and its end, the yard open behind it) */
+      s.push(box(g0 + .3, d, 6, g0 + gw - .3, d + .5, 9, C.frame), box(g0 + .3, d - .01, 9, g0 + gw - .3, d + .02, 22, 'dark', {noLine: true}), box(g0 + .3, d, 22, g0 + gw - .3, d + .3, 25, C.frame)); for (let x = g0 + .45; x < g0 + gw - .4; x += .4) s.push(box(x, d + .06, 9, x + .22, d + .4, 12, C.sign)); sign(s, left ? g0 + gw - .15 : g0 + .15, d + .1, 50, C); }
+    doors(s, C, w, d); return s; };
+  // a temple: a nave down its length with lower aisles, buttresses and tall windows; A a tower with a spire at its front; B a round apse to the street and a squat crossing tower
+  M.temple = (C, o, w, d) => { const s = [], ax = w > d ? 'x' : 'y', L = ax === 'x' ? w : d, S = ax === 'x' ? d : w;      /* (the nave down the footprint's longer way) */
+    const at = (u0, v0, u1, v1) => ax === 'y' ? [v0, u0, v1, u1] : [u0, v0, u1, v1], bx = (u0, v0, z0, u1, v1, z1, m, q) => { const [x0, y0, x1, y1] = at(u0, v0, u1, v1); return box(x0, y0, z0, x1, y1, z1, m, q); };
+    const nw = Math.min(5.4, S*.48), al = Math.min(2.2, (S - nw)/2), nv = (S - nw)/2, top = 70, ne = o === 'A' ? L : L - nw/2, R = top + pitch(nw/2);
+    { const [x0, y0, x1, y1] = at(0, nv, ne, nv + nw); s.push(box(x0, y0, 0, x1, y1, top, C.base), gable(x0 - .08, y0 - .08, x1 + .08, y1 + .08, top, R, ax, C.roof)); snowOn(s, x0 - .08, y0 - .08, x1 + .08, y1 + .08, top, R, ax, C); }
+    for (const [v0, v1, out] of [[nv - al, nv, false], [nv + nw, nv + nw + al, true]]){ const [x0, y0, x1, y1] = at(0, v0, ne, v1); s.push(box(x0, y0, 0, x1, y1, 40, C.base), out ? pent(x0, y0, x1, y1, 52, 38, ax === 'x' ? 'y' : 'x', C.roof) : gable(x0, y0, x1, y1, 38, 50, ax, C.roof)); }
+    for (const [v0, v1] of [[0, nv - al], [nv + nw + al, S]]) if (v1 - v0 > .6){ const [x0, y0, x1, y1] = at(0, v0, ne, v1); range(s, x0, y0, x1, y1, 1, ax, C); }      /* (a wide footprint's chapels and vestry either side, low) */
+    for (let u = .8; u < ne - .5; u += 1.6){ const v = nv + nw + al; s.push(bx(u, v, 0, u + .26, v + .3, 34, C.base)); const [gx0, gy0, gx1, gy1] = at(u + .5, nv + nw - .01, u + .8, nv + nw + .02); s.push(box(gx0, gy0, 46, gx1, gy1, 66, 'lampglass', {noLine: true, glass: true})); }
+    if (o === 'A'){ const tc = nv + nw/2, tw = Math.min(1.3, nw/2), [x0, y0, x1, y1] = at(L - 2*tw, tc - tw, L, tc + tw), cx = (x0 + x1)/2, cy = (y0 + y1)/2; s.push(box(x0, y0, 0, x1, y1, 130, C.base));
+      for (const z of [84, 108]) s.push(ax === 'y' ? box(cx - .3, y1 - .02, z, cx + .3, y1 + .02, z + 16, 'dark', {noLine: true}) : box(x1 - .02, cy - .3, z, x1 + .02, cy + .3, z + 16, 'dark', {noLine: true}));
+      s.push(polyOf([[0, 0, -1, -130]].concat([[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => { const hw = (tw + .05)*K, n = n3([a*90, b*90, hw]); return [n[0], n[1], n[2], n[0]*cx*K + n[1]*cy*K + n[2]*220]; })), [x0 - .05, y0 - .05, 130, x1 + .05, y1 + .05, 220], C.roof)); }
+    else { const [cx, cy] = ax === 'y' ? [nv + nw/2, ne] : [ne, nv + nw/2]; s.push(cyl(cx, cy, nw/2 - .02, 0, 62, C.base), cone(cx, cy, nw/2 + .1, .1, 62, 92, C.roof)); const [tx, ty] = ax === 'y' ? [nv + nw/2, ne*.4 + 1.4] : [ne*.4 + 1.4, nv + nw/2]; s.push(box(tx - 1.4, ty - 1.4, top - 4, tx + 1.4, ty + 1.4, top + 34, C.base)); tower(s, tx, ty, .01, top + 34, top + 34, C, false); }
+    doors(s, C, w, d, .8, 30); return s; };
+  // a guildhall: A the great hall raised on an open arcade (the market under it), a clock gable to the street; B a stone hall with a stepped gable to the street and a corner turret
+  M.guildhall = (C, o, w, d) => { const s = [];
+    if (o === 'A'){ const fd = Math.min(4, d*.45), f = range(s, 0, d - fd, w, d, 2, 'x', C, {arch: true}); arcade(s, 0, w, d, SZ, C); if (d - fd > 1) range(s, 0, 0, w, d - fd, 3, 'x', C);      /* (the hall over its open arcade on the street, the house behind) */
+      const cg = Math.min(2.6, w*.3), cx = w/2 - cg/2, c = range(s, cx, Math.max(0, d - fd - 1.2), cx + cg, d, 3, 'y', C); s.push(cyl(cx + cg/2, d + .02, .34, 2*SZ + 6, 2*SZ + 16, 'cream'), cyl(cx + cg/2, d + .03, .06, 2*SZ + 10, 2*SZ + 12, 'iron'));      /* (the clock gable to the street) */
+      chimney(s, .6, .5, f.top, f.R + 10, C); chimney(s, w - 1, .5, f.top, f.R + 10, C); }
+    else { const k = Math.ceil(w/5), sw = w/k;      /* (a row of stepped gables to the street, each hall its own roof, never one great one) */
+      for (let i = 0; i < k; i++){ const x0 = i*sw, x1 = x0 + sw, last = i === k - 1, R = 84 + pitch(sw/2); s.push(box(x0, 0, 0, x1, d, 84, C.base)); windows(s, x0, 0, x1, d, 12, C, {h: 16, noSide: !last}); windows(s, x0, 0, x1, d, 50, C, {h: 18, noSide: !last}); s.push(gable(x0 - .04, -.04, x1 + .04, d + .04, 84, R, 'y', C.roof));
+        for (let q = 0; q < 6; q++) s.push(box(x0 + q*sw/12 - .04, d - .06, 84 + q*(R - 84)/6, x1 - q*sw/12 + .04, d + .12, 84 + (q + .7)*(R - 84)/6, C.base)); snowOn(s, x0 - .04, -.04, x1 + .04, d + .04, 84, R, 'y', C); }
+      tower(s, w - .7, d - .7, .7, 110, 160, C); }
+    doors(s, C, w, d, .8, 32); return s; };
+  // the Guild Quarter's great hall (the design's own mockups; the court waits on the hall's rooms, part 2)
+  M.greathall = (C, o, w, d) => { const s = [], hd = Math.min(7, d*.45), top = 84, R = top + pitch(hd/2), ww = Math.min(4, w*.22);
+    s.push(box(0, 0, 0, w, hd, top, C.base), gable(-.1, -.1, w + .1, hd + .1, top, R, 'x', C.roof)); snowOn(s, -.1, -.1, w + .1, hd + .1, top, R, 'x', C);
+    for (let x = ww + .6; x < w - ww - .4; x += 1.6){ s.push(box(x, hd, 0, x + .3, hd + .5, 64, C.base)); s.push(box(x + .6, hd - .01, 20, x + 1.05, hd + .02, 72, 'lampglass', {noLine: true, glass: true})); }
+    const lx = w/2 - .5; s.push(box(lx, hd/2 - .5, R - 12, lx + 1, hd/2 + .5, R + 12, C.wall), gable(lx - .1, hd/2 - .6, lx + 1.1, hd/2 + .6, R + 12, R + 26, 'x', C.roof));
+    range(s, 0, hd, ww, d, 2, 'y', C, {lit: true}); range(s, w - ww, hd, w, d, 3, 'y', C, {lit: true}); chimney(s, w - ww + .5, hd + 1, 60, 110, C);
+    if (o === 'A'){ s.push(box(ww, d - .4, 0, w - ww, d, 24, C.base)); for (let x = ww; x < w - ww; x += .42) s.push(box(x, d - .4, 24, x + .26, d, 30, C.base));
+      const gx = w/2 - 1.6; s.push(box(gx, d - 1.6, 0, gx + 3.2, d + .4, 130, C.base)); for (let x = gx; x < gx + 3.2; x += .42) s.push(box(x, d + .32, 130, x + .26, d + .46, 140, C.base)); s.push(box(gx + .9, d + .38, 0, gx + 2.3, d + .42, 46, 'dark', {noLine: true})); windows(s, gx, d - 1.6, gx + 3.2, d + .4, 70, C, {h: 12, step: 1.2}); }
+    else { const px = w/2 - 1.6; s.push(box(px, hd, 0, px + 3.2, hd + 2.4, 70, C.base), gable(px - .1, hd, px + 3.3, hd + 2.5, 70, 70 + pitch(1.65), 'y', C.roof)); tower(s, ww + .2, hd + .3, 1, 124, 190, C); tower(s, w - ww - .2, hd + .3, 1, 124, 190, C);
+      for (let x = ww + .8; x < w - ww - .8; x += 2.2) if (Math.abs(x + .6 - w/2) > 2.4) s.push(cyl(x + .6, d - 1.2, .7, 0, 8, 'turf')); }
+    return s; };
+  // a fen home: each its own ridge height and turn and an eyebrow over the door; B with its timber frame, a porch and a lean-to
+  M.fenhome = (C, o, w, d, v) => { const s = [], h = 22 + (v % 3)*5, ax = v % 2 ? 'x' : 'y', ww = w - .3 - (v % 2)*.4, dd = d - .3;
+    s.push(box(0, 0, 0, ww, dd, h, C.wall)); if (o === 'B') frame(s, 0, 0, ww, dd, 0, h, C); windows(s, 0, 0, ww, dd, 8, C, {h: 7, step: 1.2});
+    const R = h + pitch((ax === 'x' ? dd : ww)/2 + .2) + (v % 2)*6; s.push(gable(-.2, -.2, ww + .2, dd + .2, h - 5, R, ax, C.roof)); const fa = frontAt(w, .7); s.push(gable(fa - .5, dd - .2, fa + .5, dd + .3, h - 2, h + 7, 'y', C.roof));
+    if (o === 'B' && w - ww > .2){ s.push(box(ww, .4, 0, w, dd - .4, 16, C.frame), pent(ww, .3, w, dd - .3, 20, 13, 'x', C.roof)); } chimney(s, ax === 'x' ? ww - .7 : .4, .3, h, R - 5, C);
+    doors(s, C, ww, dd, .4, 18); return s; };
+  /* the solids of a kind, a country and an option on a footprint w by d: x {doors [{side, at}], v (its own variety), st (storeys), roof (a material)} */
+  return (kind, land, o, w, d, x = {}) => { X = {doors: x.doors || [], chim: []}; const C = Object.assign({}, COUNTRIES[land] || COUNTRIES.heart);
+    for (const k of ['wall', 'base', 'roof']) if (x[k]) C[k] = x[k];      /* (the place's own walls and roofs: Saltmere's whitewash under blue and red, never one country's grey) */
+    const solids = M[kind](C, o, w, d, x.v || 0, x.st || 2);
+    for (const q of solids){ const b = q.bb; if (Math.min(b[3] - b[0], b[4] - b[1]) < .2 || b[5] - b[2] < 3) q.noShadow = true; }      /* (panes, sills, posts and rails cast no sun shadow worth the test: the walls and roofs do) */
+    return {w, h: d, solids, chim: X.chim, noShadow: true, front: true}; }; }      /* (its ground shadow is the building's own, view/buildart.js shadeOf) */
+/* which model a town building takes, by its kind and its place's country (the design's recommended options): a home in a
+   row of a town or city bays to the street (A), alone one range and a cross gable (B), in the fens its own fen home (B);
+   an inn round a yard where it has room (A), else and a tavern bays and a stair tower (B); a shop in a city an arcade (A),
+   elsewhere a gable and its counter (B); a temple its spire (A), a shrine its apse (B); a guildhall on its arcade (A), a
+   lawhouse or militia hall stepped and turreted (B). Null: the old painting (burned and ruined buildings, poor huts, a
+   great city's landmarks, the north's own styles, camps and fairs, the Guild Quarter) */
+const LAND = {village: 'heart', town: 'heart', capital: 'heart', port: 'coast', stilt: 'fen'};      /* (the north's log halls, M6.7, and the Cinder Reach's sooted stone and furnaces, iq-m5-085, keep their own) */
+const WALL = {plaster: 'plaster', whitewash: 'whitewash', wattle: 'plaster', stone: 'stone', darkstone: 'basalt', logs: 'wood', planks: 'wood', brick: 'brick'};
+const ROOF = {tile: 'tile', tilebrown: 'browntile', slate: 'slate', darkslate: 'darktile', blue: 'bluetile', thatch: 'thatch'};
+/* the materials of a building's own spec (src/world/rules.js PLACE_STYLE) in the props' names */
+export const rangeMats = sp => ({wall: WALL[sp.wall], base: WALL[sp.base], roof: ROOF[sp.roofMat]});
+const SHOP = new Set(['apothecary', 'jeweller', 'tailor', 'market', 'tradepost', 'arms', 'armoury', 'bakery', 'store', 'chandlery', 'herbhouse']);
+export function rangeOf(sp){ const land = LAND[sp.style], w = sp.w, d = sp.h, svc = sp.svc; if (!land || sp.poor || sp.grand || Math.min(w, d) < 3) return null;
+  const row = /^(town|capital|port|mining)$/.test(sp.style), city = sp.style === 'capital' || sp.style === 'port', pick = (kind, o) => ({kind, o, land});
+  if (svc === 'home') return land === 'fen' && Math.max(w, d) <= 6 ? pick('fenhome', 'B') : pick('house', row && w >= 4 ? 'A' : 'B');
+  if (land === 'fen') return null;      /* (the fens' halls on their piles keep their own; the design's fen homes only) */
+  if (svc === 'inn' || svc === 'tavern') return w >= 4 && d >= 4 ? pick('inn', svc === 'inn' && w >= 9 && d >= 8 ? 'A' : 'B') : null;
+  if (SHOP.has(svc)) return pick('shop', city && d >= 4 ? 'A' : 'B');
+  if (svc === 'temple' || svc === 'shrine') return w >= 4 && d >= 5 ? pick('temple', svc === 'temple' ? 'A' : 'B') : null;
+  if (svc === 'guild') return pick('guildhall', 'A'); if (svc === 'lawhouse' || svc === 'militiahall') return pick('guildhall', 'B');
+  return null; }
