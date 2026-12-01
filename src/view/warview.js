@@ -60,6 +60,8 @@ const COLS = ['#b8bcc4', '#2a6e3a', '#2c2830', '#5a6a2a', '#5a2a7a', '#1e5a6a', 
 const colOf = C => C.side ? null : C.ours ? '#b8902c' : COLS[hashSeed('war:co', C.name || C.kind) % COLS.length];
 export class WarView {
   constructor(){ this.ents = new Map(); this.last = 0; loadWarArt(); }
+  /* a cell's place on the screen for a camera and zoom (the finale lays its dust and the Company by it) */
+  screenOf(x, y, cam, z, wv, wh){ const [cu, cv] = iso(cam[0], cam[1]), [u, v] = iso(x, y); return [(u - cu)*z + wv/2, (v - cv)*z + wh/2]; }
   /* draw the war W on g (its canvas wv x wh), the camera at cell cam = [x, y], zoom z */
   draw(g, W, cam, z, now, wv, wh, sky){
     this.wallY = W.F.wall + 4; const F = W.F, d = groundMap(F), [cu, cvv] = iso(cam[0], cam[1]), S = (x, y) => { const [u, v] = iso(x, y); return [(u - cu)*z + wv/2, (v - cvv)*z + wh/2]; };
@@ -208,8 +210,12 @@ export class WarView {
    breathe; the Unbound's parts lava-cracked with the heart cage burning in the chest. */
 let ashWas = null;
 function drawAshgrave(g, A, S, z, now, W){
-  if (A.state === 'away' || A.state === 'slain' && !(A.slainAt > now - 8)) return;
+  if (A.state === 'away' || A.state === 'slain' && !(A.slainAt > now - 8) && A.fall == null) return;
   const [gx, gy] = S(A.x, A.y), alt = (A.z || 0)*8*z, face = A.dir != null ? A.dir : (A.face || 1) < 0 ? -1 : 1, mv = A.move;
+  if (A.fall != null){ const f = A.fall, e = f*f*(3 - 2*f);      // his fall (the finale, view/finale.js): the head sinks, the wings droop, he tips and settles into the dust, the heart's fire going out
+    g.save(); g.translate(0, Math.round(e*40*z));      /* (never rotated: pixel art turned at an angle smears) */
+    drawAshgraveArt(g, gx, gy, z, face, {t: now, broken: new Set(PARTS.map(P => P.k)), unbound: f < .55, beat: -.15 - e*1.6, neck: -8 - e*48, tail: 4*Math.sin(now*1.3)*(1 - e), walk: null, breath: (1 - e)*(.5 + .5*Math.sin(now*1.6))});
+    g.restore(); return; }
   const moved = ashWas ? Math.hypot(A.x - ashWas[0], A.y - ashWas[1]) : 0; ashWas = [A.x, A.y];
   if (moved > .01) A._walk = ((A._walk || 0) + moved*.08) % 1;
   const fly = A.state === 'sky' || A.state === 'rise' || alt > 4*z, broken = new Set(PARTS.filter(P => A.parts[P.k] && A.parts[P.k].broken).map(P => P.k));

@@ -14,6 +14,9 @@ import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { tableLine } from '../sim/finaletalk.js';
 import { EXTRA } from '../sim/endgame.js';
 import { finaleSeen, BEATS, FIN_END } from '../sim/finale.js';
+import { WAR, warStep, warFromSnap } from '../sim/war.js';
+import { WarView } from './warview.js';
+import { drawHero } from './startheroes.js';
 
 export { BEATS, FIN_END };
 export const SKIP_HOLD = 1, FADE = .4, BUDGET = 12;
@@ -27,9 +30,44 @@ export function openFinale(snap, replay, shot, g){ Object.assign(FV, {on: true, 
   const I = snap.info || {}, last = snap.last, ex = snap.extra;
   const mk = (k, f) => FV.jobs.push([k, f]);
   FV.jobs = []; const exScene = () => ex === 'hall' ? {start: 'dawn'} : extra(I, ex);
-  mk('last', () => last === 'boss' ? warfall(I) : last === 'rank' ? seal(I) : last === 'ash' ? door(I) : last === 'top' ? board(I, snap.rivals) : exScene());
+  mk('last', () => last === 'boss' && climaxOf(g) ? warBeat(climaxOf(g)) : last === 'boss' ? warfall(I) : last === 'rank' ? seal(I) : last === 'ash' ? door(I) : last === 'top' ? board(I, snap.rivals) : exScene());
   mk('m_rank', () => seal(I)); mk('m_ash', () => door(I)); mk('m_top', () => board(I, snap.rivals)); mk('m_boss', () => skull(I)); mk('m_extra', exScene);
   mk('beacons', () => beacons(I)); mk('quarter', () => ({start: 'dawn'})); mk('table', () => ({start: 'night'})); mk('rise', () => rise(I)); }
+/* Ashgrave falling before Highmoor (the user, 1 Dec: pixel art, never a render): the war's own climax, kept as it began
+   (sim/war.js warSnap), played from a few seconds before his fall and drawn by the war's own view (Highmoor's walls, the
+   companies and the heroes in their gear, Ashgrave's own art), then his fall in that art, the dust, ash and embers */
+const climaxOf = g => { const L = g && g.realm && g.realm.ashfall && g.realm.ashfall.last; return L && L.won && L.climax && L.climax.snap ? L.climax : null; };
+const WAR_LEAD = 24;      /* (ticks of war before his fall, six seconds) */
+function* warBeat(C){ const mk = () => { const W = warFromSnap(C.snap, {}); W.replay = (C.cards || []).slice(); return W; };
+  const W = mk(), end = W.tick + (C.n || 0); let n = 0; while (W.tick < end - WAR_LEAD && !W.over && n++ < 40000){ warStep(W); if (n % 120 === 0) yield; }      /* (the climax's own length, sim/ashfall.js) */
+  return {war: W, view: new WarView(), end, acc: 0, cam: [W.ash.x, W.ash.y + 10], fallT: null, puffs: []}; }
+/* a frame of the war beat, straight on the device canvas (the war's art at its own resolution) */
+function warBeatFrame(ctx, dev, sc, bt, dt){ const W = sc.war, A = W.ash;
+  sc.acc += dt; while (sc.acc >= WAR.dt && !W.over){ warStep(W); sc.acc -= WAR.dt; }
+  if (W.over && sc.fallT == null) sc.fallT = bt; const f = sc.fallT == null ? null : Math.min(1, (bt - sc.fallT)/3.2); A.fall = f;
+  W.log.length = 0;      /* (the war's own shouts are not the finale's words) */
+  const FZ = globalThis.__IQ_FALLZ || {}, z = (FZ.z || .62)*dev.W/402, tx = A.x + (FZ.dx || 0), ty = A.y + (FZ.dy == null ? -2 : FZ.dy); sc.cam = [sc.cam[0] + (tx - sc.cam[0])*.04, sc.cam[1] + (ty - sc.cam[1])*.04];
+  const shake = f != null && f > .8 && f < 1 ? Math.round(Math.sin(bt*60)*3*(1 - (f - .8)/.2)) : 0;
+  ctx.save(); ctx.translate(0, shake); sc.view.draw(ctx, W, sc.cam, z, bt + 1000, dev.W, dev.H, {fog: 0}); ctx.restore();
+  const R = (a, b) => { const v = Math.sin(a*127.1 + b*311.7)*43758.5453; return v - Math.floor(v); }, px = Math.max(2, Math.round(dev.W/200));
+  // ash and smoke over the field: grey flakes drifting up and across, a few embers; after the fall a cloud of dust rolling out from where he lies
+  ctx.save(); for (let i = 0; i < 160; i++){ const p = (bt*(.03 + R(i, 1)*.04) + R(i, 2)) % 1, x = ((R(i, 3) + bt*.015*(.5 + R(i, 4)))%1)*dev.W, y = dev.H*(1 - p), s2 = i % 5 ? px : px*2;
+    ctx.globalAlpha = .35 + .5*R(i, 5); ctx.fillStyle = i % 6 ? (i % 2 ? '#9a9088' : '#6e6660') : (i % 4 ? '#ff9a3a' : '#ffd27a'); ctx.fillRect(Math.round(x/px)*px, Math.round(y/px)*px, s2, s2); }
+  if (f != null){ const [cx, cy] = sc.view.screenOf(A.x, A.y, sc.cam, z, dev.W, dev.H), k = Math.min(1, (bt - sc.fallT)/4);      // the dust thrown up as he comes down, rolling out low along the ground
+    for (let i = 0; i < 140; i++){ const a = R(i, 7)*Math.PI*2, d = k*(.35 + R(i, 8)*.75)*dev.W*.5, x = cx + Math.cos(a)*d, y = cy + 14*z + Math.abs(Math.sin(a))*d*.22 - R(i, 9)*k*24*z, s2 = px*(1 + (i % 3));
+      ctx.globalAlpha = (1 - k*.65)*(.45 + .4*R(i, 11)); ctx.fillStyle = i % 4 ? '#b0a090' : '#857868'; ctx.fillRect(Math.round(x/px)*px, Math.round(y/px)*px, s2, s2); } }
+  // the field burning at dusk: smoke rising in columns from the fires along the lines
+  for (let j = 0; j < 4; j++){ const bx = dev.W*(.12 + j*.26 + R(j, 21)*.08), by = dev.H*(.48 + R(j, 22)*.12);
+    for (let i = 0; i < 26; i++){ const p = ((bt*.06 + i/26) % 1), x = bx + Math.sin(p*5 + j)*10*p + p*30, y = by - p*dev.H*.45, s2 = Math.round((3 + p*10)*px/2)*2;
+      ctx.globalAlpha = (1 - p)*.32; ctx.fillStyle = i % 2 ? '#3a3230' : '#4e4440'; ctx.fillRect(Math.round(x/px)*px, Math.round(y/px)*px, s2, s2); }
+    ctx.globalAlpha = .9; ctx.fillStyle = (Math.floor(bt*8 + j) % 2) ? '#ff8a2a' : '#ffc45a'; ctx.fillRect(Math.round(bx/px)*px, Math.round(by/px)*px, px*2, px*2); }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#c89488'; ctx.fillRect(0, 0, dev.W, dev.H); ctx.globalCompositeOperation = 'source-over';      // dusk over the field
+  ctx.globalAlpha = 1;
+  // the Company in the foreground in their real gear, the fire behind them on their edges (view/startheroes.js drawHero)
+  const C = (FV.snap.info || {}).company || [], hs = Math.max(3, Math.round(dev.W/130)), gap = dev.W/(C.length + 1);
+  C.forEach((m, i) => drawHero(ctx, {x: Math.round(gap*(i + 1) + (i % 2 ? 6 : -6)), y: Math.round(dev.H*.9 - (i % 2)*8), layers: m.layers, cls: m.cls, id: 'fin:' + i, fc: i < C.length/2 ? 1 : -1, sc: hs},
+    bt, {amb: [.42, .38, .4], key: [.55, .32, .18], from: [dev.W/2, dev.H*.4], rim: [1, .62, .3], rimFrom: [dev.W/2, dev.H*.3], front: [.12, .1, .14]}));
+  ctx.globalAlpha = 1; const gr = ctx.createLinearGradient(0, 0, 0, dev.H); gr.addColorStop(0, 'rgba(60,20,10,.35)'); gr.addColorStop(.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(20,10,8,.4)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, dev.W, dev.H); ctx.restore(); }
 /* a few milliseconds a frame: the next scene built (the start page's own scenes stepped as it steps them) */
 function buildStep(){ const t0 = performance.now();
   while (FV.jobs.length && performance.now() - t0 < BUDGET){ const J = FV.jobs[0];
@@ -48,9 +86,9 @@ export function finaleFrame(ctx, ug, dev, dt){ if (!FV.on) return true; buildSte
   if (FV.t >= FIN_END) return end();
   if (!COMP.c){ COMP.c = canvasOf(FW, FH); COMP.g = COMP.c.getContext('2d'); COMP.g.imageSmoothingEnabled = false; }
   const cg = COMP.g, I = FV.snap.info || {}; cg.fillStyle = '#07060a'; cg.fillRect(0, 0, FW, FH);
-  const words = []; let say = null;
+  const words = []; let say = null, warNow = null;
   if (id === 'hold'){ if (FV.shot) cg.drawImage(FV.shot, 0, 0, FV.shot.width, FV.shot.height, 0, 0, FW, FH); }
-  else if (id === 'last'){ lay(cg, FV.sc.last, bt); words.push(markWord(FV.snap.last)); }
+  else if (id === 'last'){ if (FV.sc.last && FV.sc.last.war) warNow = FV.sc.last; else lay(cg, FV.sc.last, bt); words.push(markWord(FV.snap.last)); }
   else if (id === 'marks'){ const ks = ['m_rank', 'm_ash', 'm_top', 'm_boss', 'm_extra'], i = Math.min(4, Math.floor(bt/2.4)); lay(cg, FV.sc[ks[i]], bt - i*2.4); words.push(markWord(['rank', 'ash', 'top', 'boss', 'extra'][i])); }
   else if (id === 'beacons'){ const S = FV.sc.beacons; lay(cg, S, bt, (S.h - FH)*Math.min(1, bt/11)); words.push('THE REALM LIGHTS ITS BEACONS'); }
   else if (id === 'quarter'){ lay(cg, FV.sc.quarter, bt); quarterLive(cg, bt, I); }
@@ -61,7 +99,9 @@ export function finaleFrame(ctx, ug, dev, dt){ if (!FV.on) return true; buildSte
   const fadeA = id === 'hold' ? Math.min(.85, bt/5) : Math.max(0, 1 - Math.min(bt, b1 - b0 - bt)/FADE);
   if (fadeA > 0){ cg.fillStyle = `rgba(7,6,10,${fadeA.toFixed(3)})`; cg.fillRect(0, 0, FW, FH); }
   const k = Math.max(dev.W/FW, dev.H/FH), ox = Math.round((dev.W - FW*k)/2), oy = Math.round((dev.H - FH*k)/2);
-  ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, dev.W, dev.H); ctx.drawImage(COMP.c, ox, oy, FW*k, FH*k);
+  ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, dev.W, dev.H);
+  if (warNow){ warBeatFrame(ctx, dev, warNow, bt, Math.min(.1, dt)); if (fadeA > 0){ ctx.fillStyle = `rgba(7,6,10,${fadeA.toFixed(3)})`; ctx.fillRect(0, 0, dev.W, dev.H); } }
+  else ctx.drawImage(COMP.c, ox, oy, FW*k, FH*k);
 
   // the words: one line low on the screen; the founder's few words in a bubble; SKIP after the first beat
   const W = ug.canvas.width, H = ug.canvas.height; ug.clearRect(0, 0, W, H); FV.hits = [];
