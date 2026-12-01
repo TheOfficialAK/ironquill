@@ -1,17 +1,25 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 workers). Tier: preflight. Layers: static, data, world, preflight (quick). 289 checks.
+Build `iq-m5-345`, 2026-12-01 05:46 UTC, 366 s (1093 s of checks across 3 workers). Tier: preflight. Layers: static, data, world, preflight (quick). 300 checks, 1 unchanged since they last ran (cached by their input files).
 
-**1 errors not in the baseline** (the run fails on these) · 0 known failures (owned, in tools/police/known.json) · **221 warnings** · 523 notes · 4 proposals.
+**3 errors not in the baseline** (the run fails on these) · 0 known failures (owned, in tools/police/known.json) · **257 warnings** · 532 notes · 4 proposals.
 
-**The run fails:** 1 error not in the baseline.
+**The run fails:** 3 errors not in the baseline.
 
 ## Errors
 
-- **names** · "Whalesend" (unique whalesend) is the same name as a place, "Whalesend".  
-  _check:_ static:every gear name its own (iq-m5-302)  
-  _where:_ src/sim/gearnames.js  
-  _fix:_ Rename the piece.
+- **world** · "ledgershelf" (variants 0, 1, 2, 3, 4, 5…) stands 2.09 people; the rule is 2.16 to 2.88.  
+  _check:_ world:scale against a person  
+  _where:_ src/view/propart.js  
+  _fix:_ Rescale the model (or, if the rule is wrong, the rule in src/world/rules.js SCALE).
+- **world** · "pigeonholes" (variants 0, 1, 2, 3, 4, 5…) stands 1.66 people; the rule is 1.68 to 2.28.  
+  _check:_ world:scale against a person  
+  _where:_ src/view/propart.js  
+  _fix:_ Rescale the model (or, if the rule is wrong, the rule in src/world/rules.js SCALE).
+- **world** · "carvedpost" (variants 0, 1, 2, 3, 4, 5…) stands 2.55 people; the rule is 2.64 to 3.48.  
+  _check:_ world:scale against a person  
+  _where:_ src/view/propart.js  
+  _fix:_ Rescale the model (or, if the rule is wrong, the rule in src/world/rules.js SCALE).
 
 ## Warnings
 
@@ -336,59 +344,59 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Brann, whoever is actually there: "before|proud|Brann walks taller with him at his shoulder."  
   _check:_ static:text rules  
-  _where:_ src/sim/talkbank.js:582  
+  _where:_ src/sim/talkbank.js:632  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Brann, whoever is actually there: "after|proud|He told Brann it was well led. Brann will not say it, but he is glad."  
   _check:_ static:text rules  
-  _where:_ src/sim/talkbank.js:583  
+  _where:_ src/sim/talkbank.js:633  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Brann, whoever is actually there: "No. He says it is Brann's call. He means it."  
   _check:_ static:text rules  
-  _where:_ src/sim/talkbank.js:584  
+  _where:_ src/sim/talkbank.js:634  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Wren, whoever is actually there: "the founders' moments: Wren's hawk and Saving Shot, Odrin's Old Lore, Brynja's Unbroken, B"  
   _check:_ static:text rules  
-  _where:_ src/sim/talkbank.js:1642  
+  _where:_ src/sim/talkbank.js:1768  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Brann, whoever is actually there: "Guild Master before Brann, who taught Brann the work. He lives in his own house in its wal"  
   _check:_ static:text rules  
-  _where:_ src/view/hallmap.js:241  
+  _where:_ src/view/hallmap.js:245  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Brann, whoever is actually there: "At ${B.tag || 'table'} in the high seat at the head of the high table${this.walkers.get('B"  
   _check:_ static:text rules  
-  _where:_ src/view/hallmap.js:1346  
+  _where:_ src/view/hallmap.js:1370  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Wren, whoever is actually there: "Wren's hawk Mira scouts the next room and marks the worst foe; Wren's Saving Shot stops a "  
   _check:_ static:text rules  
-  _where:_ src/view/handbook.js:297  
+  _where:_ src/view/handbook.js:304  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Odrin, whoever is actually there: "Odrin reads a master at its door and opens a rune door, a ward or a riddle with a word, on"  
   _check:_ static:text rules  
-  _where:_ src/view/handbook.js:298  
+  _where:_ src/view/handbook.js:305  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Brynja, whoever is actually there: "Brynja will not fall once a floor: she rises with a shockwave. While she rages, friends ne"  
   _check:_ static:text rules  
-  _where:_ src/view/handbook.js:299  
+  _where:_ src/view/handbook.js:306  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Brann, whoever is actually there: "When the line breaks, Brann's Call steadies the shaken and wards the party, once a fight."  
   _check:_ static:text rules  
-  _where:_ src/view/handbook.js:300  
+  _where:_ src/view/handbook.js:307  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Brann, whoever is actually there: "Five make the Phoenix Ember, a gem that sits only in Brann's weapon: a touch of fire on ev"  
   _check:_ static:text rules  
-  _where:_ src/view/handbook.js:331  
+  _where:_ src/view/handbook.js:338  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Brann, whoever is actually there: "Once a contract, struck a killing blow, Brann rises with a third of his health, wreathed i"  
   _check:_ static:text rules  
-  _where:_ src/view/handbook.js:332  
+  _where:_ src/view/handbook.js:339  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Brann, whoever is actually there: "The forge: WORK with a chest piece chosen for the lining, MAKE for the Ember; the Steward "  
   _check:_ static:text rules  
-  _where:_ src/view/handbook.js:333  
+  _where:_ src/view/handbook.js:340  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Brann, whoever is actually there: "Alastair, Guild Master before Brann, lives at the Guild Quarter with his wife Jasmine and "  
   _check:_ static:text rules  
-  _where:_ src/view/handbook.js:352  
+  _where:_ src/view/handbook.js:359  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Brann, whoever is actually there: "Stay near Brann while shaken; the fear passes."  
   _check:_ static:text rules  
@@ -396,27 +404,27 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Brann, whoever is actually there: "${DOWN.line} make an ash-feather lining for a chest piece (on WORK). ${DOWN.ember} make th"  
   _check:_ static:text rules  
-  _where:_ src/view/hud.js:3211  
+  _where:_ src/view/hud.js:3225  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Brann, whoever is actually there: "for Brann's weapon only${why ? "  
   _check:_ static:text rules  
-  _where:_ src/view/hud.js:3212  
+  _where:_ src/view/hud.js:3226  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Brann, whoever is actually there: "The forge takes the order: the Phoenix Ember, for Brann."  
   _check:_ static:text rules  
-  _where:_ src/view/hud.js:3213  
+  _where:_ src/view/hud.js:3227  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Wren, whoever is actually there: "Each of the four founders has a moment of their own in a fight: Wren's Hawk's Eye, Odrin's"  
   _check:_ static:text rules  
-  _where:_ src/view/tips.js:503  
+  _where:_ src/view/tips.js:506  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Brann, whoever is actually there: "Keeps the Company steady in a hard fight: fewer heroes shaken, and a shaken friend near Br"  
   _check:_ static:text rules  
-  _where:_ src/view/tips.js:548  
+  _where:_ src/view/tips.js:551  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **dialogue** · A line names the founder Brann, whoever is actually there: "Brann carries it from the start; nobody else can have it."  
   _check:_ static:text rules  
-  _where:_ src/view/tips.js:548  
+  _where:_ src/view/tips.js:551  
   _fix:_ Use the hero who is present (a placeholder), or say it without a name.
 - **item sets** · The Pilgrim's Habit: the card's reckoning sees no gain for a bard from the fourth piece.  
   _check:_ data:item sets: six sets, bonuses, tips, art  
@@ -508,6 +516,69 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **item sets** · The Truce-Tide Silver: the card's reckoning sees no gain for a bard from the fourth piece.  
   _check:_ data:item sets: six sets, bonuses, tips, art  
   _where:_ src/sim/run.js heroFight
+- **item sets** · The Mosslight Raiment: the card's reckoning sees no gain for a mage from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Mosslight Raiment: the card's reckoning sees no gain for a warlock from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Long Watch: the card's reckoning sees no gain for a knight from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Long Watch: the card's reckoning sees no gain for a paladin from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Rune-Carvers' Marks: the card's reckoning sees no gain for a mage from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Rune-Carvers' Marks: the card's reckoning sees no gain for a warlock from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Unlit Kings' Iron: the card's reckoning sees no gain for a knight from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Unlit Kings' Iron: the card's reckoning sees no gain for a paladin from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Grey Mother's Get: the card's reckoning sees no gain for a berserker from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Grey Mother's Get: the card's reckoning sees no gain for a rogue from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Starwatch Sights: the card's reckoning sees no gain for a ranger from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Finwife's Dowry: the card's reckoning sees no gain for a cleric from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Finwife's Dowry: the card's reckoning sees no gain for a bard from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Starwell Harness: the card's reckoning sees no gain for a knight from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Starwell Harness: the card's reckoning sees no gain for a paladin from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Deep Ship's Gear: the card's reckoning sees no gain for a berserker from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Deep Ship's Gear: the card's reckoning sees no gain for a rogue from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Heartwood Mantle: the card's reckoning sees no gain for a cleric from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Heartwood Mantle: the card's reckoning sees no gain for a bard from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Crowned Light's Regalia: the card's reckoning sees no gain for a mage from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Crowned Light's Regalia: the card's reckoning sees no gain for a warlock from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
 - **logic** · The contract's own pace changed: check a watched scene still keeps the same.  
   _check:_ static:a watched scene keeps the game's pace (iq-m5-289)  
   _where:_ src/main.js frame
@@ -520,12 +591,6 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **rules** · ascend100: Ascension from 100: signed off 13 Nov (docs/designs/ascension-design.html); built with the far north after M6.11, nothing of it yet.  
   _check:_ static:the rules ledger  
   _where:_ tools/police/rules.mjs
-- **scenes** · Scene tourney ended with a foe still standing and not running.  
-  _check:_ preflight:road scenes, a sample  
-  _where:_ scene tourney, party: no founders
-- **scenes** · Scene harbourtoll ended with a foe still standing and not running.  
-  _check:_ preflight:road scenes, a sample  
-  _where:_ scene harbourtoll (greed), party: no founders
 - **scenes** · Scene "explore_manor" stages an event that does not exist.  
   _check:_ data:events and scenes  
   _where:_ src/sim/scene.js (scene explore_manor)
@@ -544,7 +609,13 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **tooltips** · The tip "captain" runs to 24 lines on a small phone (at most 22 with its HOW and handbook line).  
   _check:_ data:tooltips  
   _where:_ src/view/tips.js
+- **tooltips** · The tip "saveFor": its how is 263 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
 - **tooltips** · The tip "moveSquad": its how is 280 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "jobs": its how is 318 letters (at most 240).  
   _check:_ data:tooltips  
   _where:_ src/view/tips.js
 - **tooltips** · The tip "moment:hawk": its what is 324 letters (at most 230).  
@@ -580,6 +651,9 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **tooltips** · The tip "northUniques": its what is 272 letters (at most 230).  
   _check:_ data:tooltips  
   _where:_ src/view/tips.js
+- **tooltips** · The tip "tre:chapter": its how is 322 letters (at most 240).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
 - **tooltips** · The tip "tre:seat": its how is 348 letters (at most 240).  
   _check:_ data:tooltips  
   _where:_ src/view/tips.js
@@ -587,6 +661,9 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
   _check:_ data:tooltips  
   _where:_ src/view/tips.js
 - **tooltips** · The tip "staffHouse": its what is 254 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "keepsake": its how is 247 letters (at most 240).  
   _check:_ data:tooltips  
   _where:_ src/view/tips.js
 - **tooltips** · The tip "deed:heat3_steinvault": its title takes two lines.  
@@ -718,6 +795,45 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **tooltips** · The tip "setMark": its what is 255 letters (at most 230).  
   _check:_ data:tooltips  
   _where:_ src/view/tips.js
+- **tooltips** · The tip "iset:unlitiron": its forWhat is 306 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "iset:unlitiron" runs to 23 lines on a small phone (at most 22 with its HOW and handbook line).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "iset:greymother": its forWhat is 299 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "iset:greymother" runs to 23 lines on a small phone (at most 22 with its HOW and handbook line).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "iset:starwatch": its forWhat is 270 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "iset:finwife": its forWhat is 302 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "iset:starwell": its forWhat is 328 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "iset:starwell" runs to 24 lines on a small phone (at most 22 with its HOW and handbook line).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "iset:deepship": its forWhat is 306 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "iset:deepship" runs to 24 lines on a small phone (at most 22 with its HOW and handbook line).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "iset:heartwood": its forWhat is 246 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "iset:crownlight": its forWhat is 358 letters (at most 230).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
+- **tooltips** · The tip "iset:crownlight" runs to 24 lines on a small phone (at most 22 with its HOW and handbook line).  
+  _check:_ data:tooltips  
+  _where:_ src/view/tips.js
 - **world** · The crater floors' standing dressing shows little of its own kind: bookcase, f_rocks, starshard, f_lectern, anvil, f_quench, coalbin, grindstone (wanted starshard, starstone).  
   _check:_ world:standing dressing by the room's kind (iq-m5-209)  
   _where:_ src/view/dundress.js
@@ -745,7 +861,7 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **bigbodies** · Big bodies: past 2.05 people, radius 0.36 a person up to 1.3 tiles, a footprint a cell either side.  
   _check:_ data:the north's big bodies (M6.8)  
   _where:_ src/sim/bodies.js BIG, src/sim/path.js findPath, src/sim/run.js tryMove
-- **bodies** · Sim runs watched: 98; overlaps past 0.6 s: 0; held up too long: 0; the last resort (walked through): 0; squeezed past a friend: 20; the longest overlap: 0.50 s.  
+- **bodies** · Sim runs watched: 100; overlaps past 0.6 s: 0; held up too long: 0; the last resort (walked through): 0; squeezed past a friend: 21; the longest overlap: 0.50 s.  
   _check:_ preflight:bodies take up space, one contract  
   _where:_ src/sim/run.js
 - **bodies** · greywater: about 31 people in view, the longest overlap 0.00 s.  
@@ -754,10 +870,10 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **bodies** · highmoor: about 86 people in view, the longest overlap 0.13 s.  
   _check:_ preflight:bodies take up space, one contract  
   _where:_ src/view/crowd.js
-- **bodies** · The Guild Quarter: about 12 people, the longest overlap 0.00 s.  
+- **bodies** · The Guild Quarter: about 13 people, the longest overlap 0.00 s.  
   _check:_ preflight:bodies take up space, one contract  
   _where:_ src/view/crowd.js
-- **bodies** · Crowds watched: 3; overlaps past 0.6 s: 0; held up too long: 0; stepped aside: 1068; slipped through (last resort): 48.  
+- **bodies** · Crowds watched: 3; overlaps past 0.6 s: 0; held up too long: 0; stepped aside: 1068; slipped through (last resort): 49.  
   _check:_ preflight:bodies take up space, one contract  
   _where:_ src/view/crowd.js
 - **bonds** · bonds for every member: the sheet's row, 3 new tips, the talk; the settle merges only its own pairs; odds within ±0.015 a floor; the drift held to its floor  
@@ -791,7 +907,7 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **collections (iq-m5-191)** · The Armourer's Roll is a hook: when G3 lands, give it its sheet, its row in the table of sheets and its boon (src/sim/collections.js ROLL).  
   _check:_ data:collections: the books, the cap, never a count (iq-m5-191)  
   _where:_ src/sim/collections.js
-- **collections and M6 (CG1)** · the chapters war, beasts, together (8, 12, 8 deeds), 10 beast curios, 3 beast relics, the great boards by tier, three Hall of Fame records and the talk in place  
+- **collections and M6 (CG1)** · the chapters war, beasts, together (8, 12, 8 deeds), 14 beast curios, 3 beast relics, the great boards by tier, three Hall of Fame records and the talk in place  
   _check:_ data:the collections catch up with M6: chapters, curios, relics, trophies (CG1)  
   _where:_ src/sim/deeds.js
 - **collections, the Rifts and the mythic grades (CG2)** · 3 Rift relics in their own share, 8 Rift curios, the heart-shard, 9 deeds past Grade VIII, 6 new deeds of the Dungeons chapter, the Hall of Fame's Rifts and the talk in place  
@@ -850,6 +966,10 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
   _check:_ static:handoff code map  
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
+- **docs** · src/sim/keepsakes.js is not in CLAUDE.md's code map.  
+  _check:_ static:handoff code map  
+  _where:_ CLAUDE.md  
+  _fix:_ Keep the handoff current.
 - **docs** · src/sim/lodging.js is not in CLAUDE.md's code map.  
   _check:_ static:handoff code map  
   _where:_ CLAUDE.md  
@@ -887,6 +1007,10 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
 - **docs** · src/sim/northplaces.js is not in CLAUDE.md's code map.  
+  _check:_ static:handoff code map  
+  _where:_ CLAUDE.md  
+  _fix:_ Keep the handoff current.
+- **docs** · src/sim/northrivals.js is not in CLAUDE.md's code map.  
   _check:_ static:handoff code map  
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
@@ -1168,12 +1292,12 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **dungeon card** · the night's camp: 5 nights inside, every camp on the party's own side, nobody back over a crossing to reach it.  
   _check:_ preflight:the night's camp on the party's own side, short (iq-m5-330c)  
   _where:_ src/sim/dungeoncamp.js
-- **dungeon card** · the dungeon's card: 21 modifiers and 7 weathers in plain words, 6 lines at its fullest, each with its tip.  
-  _check:_ data:the dungeon's card in plain words (iq-m5-330c)  
-  _where:_ src/view/dungeoncard.js
 - **dungeon card** · both clocks: the same gates and the same pace; the cloud never holds the game once signed in.  
   _check:_ static:both clocks, the same gates and pace (iq-m5-330c)  
   _where:_ src/main.js
+- **dungeon card** · the dungeon's card: 21 modifiers and 7 weathers in plain words, 6 lines at its fullest, each with its tip.  
+  _check:_ data:the dungeon's card in plain words (iq-m5-330c)  
+  _where:_ src/view/dungeoncard.js
 - **dungeons** · Dungeons within three and six hours of the south's towns (the walk or the Company's own journeys): Saltmere 4/7, Gullhaven 3/7, Hrimgard 2/6, Fenwick 2/4, Cinderhold 2/7, Millbrook 1/6, Varrow Mill 2/3, Morrandt 1/1, Coldwater 1/4, Reedmarsh 1/5, Ashby 1/5.  
   _check:_ data:a fuller world: roads, dungeons, families  
   _where:_ src/sim/world.js
@@ -1195,7 +1319,7 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **flat** · towns: 54 laid out, 36918 things placed (17730 sprites drawn as their 3D models, 19188 as lit sprites, of which 4313 indoors, 1252 cramped, 6 woods by the catalogue's reasons, 0 lying low on the ground), 69231 3D models standing on their contact shadows.  
   _check:_ world:no flat sprite on any surface (iq-m5-216)  
   _where:_ tools/police/flat216.mjs
-- **flat** · quarter: 6 laid out, 14686 things placed (4326 sprites drawn as their 3D models, 10360 as lit sprites, of which 217 indoors by the catalogue's reasons, 0 lying low on the ground), 12245 3D models standing on their contact shadows.  
+- **flat** · quarter: 6 laid out, 14547 things placed (4304 sprites drawn as their 3D models, 10243 as lit sprites, of which 215 indoors by the catalogue's reasons, 0 lying low on the ground), 12265 3D models standing on their contact shadows.  
   _check:_ world:no flat sprite on any surface (iq-m5-216)  
   _where:_ tools/police/flat216.mjs
 - **flat** · dungeons: 27 laid out, 2593 things placed (400 sprites drawn as their 3D models, 2116 as lit sprites, of which 167 indoors, 11 searched by the catalogue's reasons, 0 lying low on the ground), 400 3D models standing on their contact shadows.  
@@ -1222,10 +1346,10 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **follow-ups** · The Company's rows on one page: 400 sheets paged.  
   _check:_ data:follow-ups: the elk, the Howe, watch again, keepers  
   _where:_ src/view/uiengine.js
-- **furniture in use** · 15894 pieces people use in five towns, the Quarter and a camp; 14398 (91%) with a free side, its user turned to it; 145 kinds; 18510 places a user stands, 0 with the piece drawn over them.  
+- **furniture in use** · 15892 pieces people use in five towns, the Quarter and a camp; 14396 (91%) with a free side, its user turned to it; 145 kinds; 18505 places a user stands, 0 with the piece drawn over them.  
   _check:_ world:furniture in use: a free side, never drawn over its user  
   _where:_ src/world/uses.js
-- **furniture in use** · Catalogue furniture: 202 used at their work, 30 seats, 14 beds, 198 only looked at (EXEMPT, each with its reason).  
+- **furniture in use** · Catalogue furniture: 204 used at their work, 30 seats, 14 beds, 207 only looked at (EXEMPT, each with its reason).  
   _check:_ data:furniture in use: every piece used or exempt  
   _where:_ src/world/uses.js
 - **gathering** · 17 places built: 60 gathering places, each at its new size; every service built.  
@@ -1288,15 +1412,18 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **grander casts** · 235 skills by stature 0 to 4: 63, 46, 54, 54, 18; foes in order at every grade; the dimming at most a sixth, the shake two pixels for a quarter second in a fight only; warnings drawn over every cast.  
   _check:_ data:grander casts (iq-m5-308)  
   _where:_ src/view/stature.js
-- **guildname** · Every written line follows the guild's name; the banner has its divisions, emblems, tips and page.  
-  _check:_ data:the guild's name and banner  
-  _where:_ src/sim/guildname.js
 - **guildname** · No line the player reads hard-codes the guild's name.  
   _check:_ static:the guild's name in the source  
   _where:_ src
+- **guildname** · Every written line follows the guild's name; the banner has its divisions, emblems, tips and page.  
+  _check:_ data:the guild's name and banner  
+  _where:_ src/sim/guildname.js
 - **hall rooms** · The Armoury: Gear is mended at the hall 45% quicker (90% with the Forge built beside it); the repairs bill is 15% less. Wall pieces: 42.  
   _check:_ data:the hall's rooms: armoury, wall pieces  
   _where:_ src/sim/hall.js
+- **handbook** · Every way a curio is found (10 places in the sim) and every curio set is told on the page "Curios and the cabinet"; every curio's tip says how.  
+  _check:_ data:how a curio is found, on its page  
+  _where:_ src/view/handbook.js
 - **handbook** · The handbook maps "moving the seat", which the policing's feature list does not know.  
   _check:_ data:how and the handbook  
   _where:_ tools/police/handbook.mjs
@@ -1645,6 +1772,15 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **handbook** · The handbook maps "high country", which the policing's feature list does not know.  
   _check:_ data:how and the handbook  
   _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "the Starfall", which the policing's feature list does not know.  
+  _check:_ data:how and the handbook  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "Beyond the Hoarfast", which the policing's feature list does not know.  
+  _check:_ data:how and the handbook  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "great stars", which the policing's feature list does not know.  
+  _check:_ data:how and the handbook  
+  _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "Larkspire", which the policing's feature list does not know.  
   _check:_ data:how and the handbook  
   _where:_ tools/police/handbook.mjs
@@ -1819,6 +1955,15 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **handbook** · The handbook maps "the purpose of a visit", which the policing's feature list does not know.  
   _check:_ data:how and the handbook  
   _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "chapter houses' stages", which the policing's feature list does not know.  
+  _check:_ data:how and the handbook  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "spare hands", which the policing's feature list does not know.  
+  _check:_ data:how and the handbook  
+  _where:_ tools/police/handbook.mjs
+- **handbook** · The handbook maps "saved for the Company", which the policing's feature list does not know.  
+  _check:_ data:how and the handbook  
+  _where:_ tools/police/handbook.mjs
 - **handbook** · The handbook maps "events on the water", which the policing's feature list does not know.  
   _check:_ data:how and the handbook  
   _where:_ tools/police/handbook.mjs
@@ -1846,16 +1991,13 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **handbook** · The page "Rare skills, tomes and deeds" tells a tome's odds and grade, the levels, every deed and the rite as the code has them; 100 rare skills' and the book's tips have a HOW and lead to it.  
   _check:_ data:how and the handbook  
   _where:_ src/view/handbook.js
-- **handbook** · Every way a curio is found (10 places in the sim) and every curio set is told on the page "Curios and the cabinet"; every curio's tip says how.  
-  _check:_ data:how a curio is found, on its page  
-  _where:_ src/view/handbook.js
 - **heat and commissions (iq-m5-203)** · Talk: 2 dungeon topics in 13 voices, 320 lines in all (chronicle, chit-chat, wall).  
   _check:_ data:the Heat dial and commissions (iq-m5-203)  
   _where:_ src/sim/heattalk.js
-- **heroes** · People: 6 skin tones, 8 faces, 10 hair styles in 9 colours, 6 beards; 2539 weapons and off-hands, 858 icons, 685 floor sprites.  
+- **heroes** · People: 6 skin tones, 8 faces, 10 hair styles in 9 colours, 6 beards; 2539 weapons and off-hands, 920 icons, 741 floor sprites.  
   _check:_ data:heroes, people and gear (iq-m5-082)  
   _where:_ tools/art/heroes82.py
-- **how** · 3216 tips say how to get, use or complete their thing (46 only describe); 107 handbook pages, 134 features each with a page; 3235 tips lead to their page.  
+- **how** · 3278 tips say how to get, use or complete their thing (46 only describe); 108 handbook pages, 134 features each with a page; 3262 tips lead to their page.  
   _check:_ data:how and the handbook  
   _where:_ src/view/tips.js
 - **hunts** · the beasts made usable: 10 tips, the hunts page, the board's row and tile, the talk; the odds from 0.50 with one party to 0.75 with eight, under 0.9  
@@ -1875,13 +2017,13 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **lair** · Floors built: 238; the end a gateway or on a loop 0; rooms beyond it 0.  
   _check:_ world:the lair at the end of the way  
   _where:_ src/sim/dungeon.js
-- **language** · Talk for every new feature: 31 builds, 158 situations forced on and heard; the bank holds 1340 lines, 615 exchanges, 254 for townsfolk, 163 for keepers, 180 for the household, 40 for leaving (counts only).  
+- **language** · Talk for every new feature: 31 builds, 171 situations forced on and heard; the bank holds 1490 lines, 675 exchanges, 274 for townsfolk, 178 for keepers, 187 for the household, 40 for leaving (counts only).  
   _check:_ data:language: talk for every new feature  
   _where:_ src/sim/talkbank.js
-- **language** · Line breaks: 1717 handbook and tip texts wrapped at four widths; 0 bad breaks.  
+- **language** · Line breaks: 1722 handbook and tip texts wrapped at four widths; 0 bad breaks.  
   _check:_ data:language: every table and tip  
   _where:_ src/gfx/font.js
-- **language** · The language engine read 128383 lines from 499 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
+- **language** · The language engine read 132446 lines from 501 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
   _check:_ data:language: every table and tip  
   _where:_ src
 - **language** · Words that fit the speaker: 22156 lines filled for 101318 speakers (every calling, weapon kind, founder or not); mismatches 0 where nothing gates them, 4 turned away by a gate (the casting or the bubble) (conversations 1, the dungeon's exchanges 2, battle banter 1); reasons: speaks of their blade without one 2, speaks of their bow without one 1, offers to heal, and cannot 1.  
@@ -1899,28 +2041,28 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **lighting** · People are lit as a whole by the light where they stand; the canvas fills the screen to its foot and the strip to its top.  
   _check:_ static:people lit as a whole, the whole screen  
   _where:_ src/view/unitlight.js
+- **logic** · Reaches: ranger 9, mage 9, warlock 9, bard 8.25; foes skel_archer 8.25, gravecaller 8.25, r_ranger 9, r_mage 9; roles archer 8.25, caster 7.5, summoner 6.75.  
+  _check:_ data:the ranged reach half as far again (iq-m5-289a)  
+  _where:_ src/sim/classes.js
 - **logic** · Every grade a rank opens is charted and open; every story dungeon reachable (the Crypt of Ash from rank S).  
   _check:_ data:every grade a rank opens is charted and open (iq-m5-275)  
   _where:_ src/sim/realm.js
 - **logic** · A squad's contract, a lent hero's day and a Party Finder run are told in the feed, no longer offered to watch (the user, 14 Nov); rescues and the Cult's raids are.  
   _check:_ data:a squad's contract no longer offered to watch (iq-m5-289)  
   _where:_ src/sim/beyond.js WATCHABLE
-- **logic** · Reaches: ranger 9, mage 9, warlock 9, bard 8.25; foes skel_archer 8.25, gravecaller 8.25, r_ranger 9, r_mage 9; roles archer 8.25, caster 7.5, summoner 6.75.  
-  _check:_ data:the ranged reach half as far again (iq-m5-289a)  
-  _where:_ src/sim/classes.js
 - **memory** · The trims let go only of idle art; a change of scene and the sweep trim; the safety valve runs once on frames kept slow.  
   _check:_ data:memory kept in bounds: the trims (iq-m5-325)  
   _where:_ src/view/memtrim.js
 - **memory** · main.js trims its towns and the caches on every trim; no trim touches the offline shell or the saves.  
   _check:_ static:memory kept in bounds: towns, caches, offline untouched (iq-m5-325)  
   _where:_ src/main.js
-- **monbacks** · 149 monster backs drawn of 149 wanted; 84 side-on looks on their gaits; 70 of 70 monster looks resolve from behind.  
+- **monbacks** · 149 monster backs drawn of 149 wanted; 88 side-on looks on their gaits; 70 of 70 monster looks resolve from behind.  
   _check:_ data:monster backs (iq-m5-209)  
   _where:_ tools/art/monbacks209.py
 - **mood** · Talk by mood: 271 openings in 54 families, 468 answers and 52 push-backs over 13 voices, 90 townsfolk lines; 20332 two-line exchanges; 82 written conversations by family. Sampled 266 exchanges: storm 8, crowd 8, feast 7, rain 7, crypt 7, depths 6, hardfight 6, camp 6, night 6, newhands 6, fog 6, victory 6, waterside 6, cinder 6, fenland 6, bossdoor 6, pack 6, tavern 6, burned 6, squadsout 6, town 5, ruin 5, road 5, captains 5, hall 5, snow 5, nemesis 5, fey 5, wreck 5, frostvault 5, dawn 5, forge 5, sewer 5, elite 4, lowsupply 4, named 4, hardship 4, clear 4, puzzle 4, wounded 4, tight 4, wealth 4, ash 4, flood 4, mine 4, frost 4, cult 4, rival 3, training 3, drip 3, draft 3, guarding 3, mist 2, fallen 1. Lines by context: node tools/moodsample.mjs.  
   _check:_ data:talk by mood  
   _where:_ src/sim/mood.js
-- **names** · 823 fixed names, none alike; checked against 1847 names of the world.  
+- **names** · 905 fixed names, none alike; checked against 1787 names of the world.  
   _check:_ static:every gear name its own (iq-m5-302)  
   _where:_ src/sim/gearnames.js
 - **names and looks** · 29 looks from names and marks, each drawn on a test blade and none black; the card's words and a named legendary's line; tips and the page.  
@@ -1955,7 +2097,7 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
   _where:_ src/sim/patrol.js, src/sim/run.js enterFloor, foeAct
 - **phoenix down** · the Ember never rolled, Brann's weapon only, moved home, made once; a lining one a hero; 94 lines of talk  
   _check:_ data:the phoenix's down: the lining, the Ember for Brann alone (iq-m5-353)
-- **pieces drawn in their true order (iq-m5-341)** · The Quarter at rank D: 2353 pieces, 3183 shared columns, 0 out of order; The Quarter at rank B: 2700 pieces, 4818 shared columns, 0 out of order; The Quarter at rank S: 2685 pieces, 4836 shared columns, 0 out of order; greywater: 1511 pieces, 2569 shared columns, 0 out of order; saltmere: 3716 pieces, 5233 shared columns, 0 out of order.  
+- **pieces drawn in their true order (iq-m5-341)** · The Quarter at rank D: 2361 pieces, 3167 shared columns, 0 out of order; The Quarter at rank B: 2710 pieces, 4819 shared columns, 0 out of order; The Quarter at rank S: 2694 pieces, 4841 shared columns, 0 out of order; greywater: 1511 pieces, 2569 shared columns, 0 out of order; saltmere: 3716 pieces, 5233 shared columns, 0 out of order.  
   _check:_ world:pieces drawn in their true order (iq-m5-341)  
   _where:_ src/view/steady.js
 - **puzzles** · Floors built: 234; with puzzles 234; secret rooms 167; chasms 112; side wings 181.  
@@ -1979,7 +2121,7 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **quests** · Town quest kinds: 24, with a choice: 10; turning points in the story: 5.  
   _check:_ data:the quest rework: givers, terms, choices, limits  
   _where:_ src/sim/questkinds.js
-- **quests** · Scenes with a closing: 79; the wall builds from 615 parts.  
+- **quests** · Scenes with a closing: 81; the wall builds from 615 parts.  
   _check:_ data:scene closings, the quest log, the wall  
   _where:_ src/sim/scene.js
 - **quests** · Story steps into quest dungeons: 10 (lair, escort, rescue, relic); town quests: 5.  
@@ -1991,7 +2133,7 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **realm map** · The route line on its road: 675 journeys (foot 111, coach+foot 260, boat+foot 103, boat+coach+foot 174, boat+coach+foot+ship 9, coach 5, foot+ship 6, boat+coach 1, boat+foot+ship 2, coach+foot+ship 4), no loop, nothing off the roads, rivers and sea lanes.  
   _check:_ data:the route line laid on its road: no loops, no shortcut, every kind of journey (iq-m5-333)  
   _where:_ src/sim/roadline.js laidOnRoad
-- **realm map** · Thawmoot: 99 chunks; eeltrap 52, game:deer 18, game:hare 46, game:heron 30, hedge 1269, mill 15, peat:cut 21, peat:stack 31, ruin:cairn 7, ruin:chapel 4, ruin:ring 4, ruin:tower 5, ruin:wall 5, wall 725, wattle 30, well 7, withy 116, work:adit 10, work:frame 8, work:pit 14, work:rails 39, work:scrub 69, work:spoil 49, work:tip 23, work:tub 5; open grass by region frostspine 0.8% (0.8% before iq-m5-209, 1.6% without the pass), cinder 5.2% (7.9% before iq-m5-209, 9.4% without the pass), heartland 4.6% (2.9% before iq-m5-209, 6.3% without the pass), vellmarch 3.8% (3.8% before iq-m5-209, 4.3% without the pass), gloamfen 1.0% (1.1% before iq-m5-209, 1.1% without the pass); Heartland hedge pieces 1208 (2117 before); placing 64 ms a chunk (62 without).  
+- **realm map** · Thawmoot: 99 chunks; eeltrap 52, game:deer 18, game:hare 46, game:heron 30, hedge 1269, mill 15, peat:cut 21, peat:stack 31, ruin:cairn 7, ruin:chapel 4, ruin:ring 4, ruin:tower 5, ruin:wall 5, wall 725, wattle 30, well 7, withy 116, work:adit 10, work:frame 8, work:pit 14, work:rails 39, work:scrub 69, work:spoil 49, work:tip 23, work:tub 5; open grass by region frostspine 0.8% (0.8% before iq-m5-209, 1.6% without the pass), cinder 5.2% (7.9% before iq-m5-209, 9.4% without the pass), heartland 4.6% (2.9% before iq-m5-209, 6.3% without the pass), vellmarch 3.8% (3.8% before iq-m5-209, 4.3% without the pass), gloamfen 1.0% (1.1% before iq-m5-209, 1.1% without the pass); Heartland hedge pieces 1208 (2117 before); placing 58 ms a chunk (56 without).  
   _check:_ world:the realm map's open country filled (iq-m5-195)
 - **realm map** · Crossings on the realm map: 12 bridge stone, 4 bridge timber, 2 ferry timber; 14 landings, 205 dungeons' pictures, 304 roads and streets walked (1042 points over water, each on a deck).  
   _check:_ world:realm map crossings and placement  
@@ -2013,6 +2155,9 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **scenefix204** · Road events by how the Company travels, the coach in a scene, the fade and the closing card; words that fit the hand; "on the way" only on the way: checked.  
   _check:_ data:road scenes by the way of travel, words that fit the hand  
   _where:_ src/sim/events.js
+- **scenes** · Scene "jointsledge": a long bubble (57 letters): "Two guilds by my sledges. The wolves can count, they say."  
+  _check:_ data:events and scenes  
+  _where:_ src/sim/scene.js (scene jointsledge)
 - **scenes** · Scene "toll": a long bubble (69 letters): "Carry this writ to the next town. The road is yours, and coin for it."  
   _check:_ data:events and scenes  
   _where:_ src/sim/scene.js (scene toll)
@@ -2037,7 +2182,7 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **seats** · Seats in the registry: 32 kinds.  
   _check:_ data:seats: spots and facing  
   _where:_ src/world/seats.js
-- **sets look the part** · 40 full-set marks front and back, trims for every calling of each set's type, the mark only on a hero of its type, the call naming the set or SET COMPLETE!, tips and the page.  
+- **sets look the part** · 51 full-set marks front and back, trims for every calling of each set's type, the mark only on a hero of its type, the call naming the set or SET COMPLETE!, tips and the page.  
   _check:_ data:sets look the part (iq-m5-305)  
   _where:_ tools/art/sets305.py
 - **sheets** · 83 sheets and 7 scenes in the table. Taps from the tab bar today: 3: couriers, wall, bestiary, deeds, fame, trophies, annals, tomes, warrecord, houses, allies, tourney, waitroom, handbook, settings, changelog, banner, ranks, rival, games, commission, buildq, lodgings, curios, runcard, calendar, graid, beyond, fitpick; 2: charter, guildgroup, epic, ledger, treasury, household, notices, collections, recent, raids, works, auction, build, room, vault, forge, ghero, muster, squad, bonds, recruits, stash, relics, finder, company, site, place, group, feed, hunts, request, away, quests, quest, life, building, keeper, talk, svcs, makers, svc, merchant, temple, stables, campstash, hero, item, supply, contract, boss, map, log; 1: guild, roster.  
@@ -2068,13 +2213,13 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **tactics** · Preflight: 2 line-ups at Grades 5, 67 plans.  
   _check:_ preflight:the fight plan, two line-ups  
   _where:_ src/sim/tactics.js
-- **talk bank moods** · 3167 bank lines read: every key a known mood or the situation's own; 205 written with a mood read as its nearest.  
+- **talk bank moods** · 3479 bank lines read: every key a known mood or the situation's own; 254 written with a mood read as its nearest.  
   _check:_ data:talk bank moods the engine knows (iq-m5-307)  
   _where:_ src/sim/talkbank.js
 - **talk banks** · Item sets' talk: 204 lines in the dungeon and the views, and the talk bank's situation for iq-m5-217; kept private.  
   _check:_ data:item sets: their talk  
   _where:_ src/sim/settalk.js
-- **talk everywhere** · 421 kinds of event in 33 families; every Company voice has fitting lines for 421, some for 0, none for 0.  
+- **talk everywhere** · 423 kinds of event in 33 families; every Company voice has fitting lines for 423, some for 0, none for 0.  
   _check:_ data:talk everywhere: every event kind has its row and its lines (iq-m5-307)  
   _where:_ src/sim/talkhook.js
 - **talk147** · Parts cast over the library, cleric: Brann 2109, Wren 2460, Odrin 1992, Brynja 1848, Mirela 1671.  
@@ -2101,7 +2246,7 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **tenants and tales (iq-m5-188)** · Tales off 26% (firm 10%), worse 50% of those.  
   _check:_ data:tenants and tales (iq-m5-188)  
   _where:_ src/sim/tales.js
-- **the atlas's pages** · 9500 sprites on the first page, 1003 on the second; each reads back from its own page.  
+- **the atlas's pages** · 9500 sprites on the first page, 1740 on the second; each reads back from its own page.  
   _check:_ data:the atlas's pages: every sprite read back from its own page (G21)  
   _where:_ src/gfx/atlas-meta.js
 - **the five ticks (iq-m5-265)** · 409 resettlings with new tenants: the news wrong about 29% of the time, the true family never changed  
@@ -2109,12 +2254,12 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
   _where:_ src/sim/refill.js
 - **the five ticks (iq-m5-265)** · 5 commission deeds, the news and the road tales sometimes wrong, the text size in 3 steps, the build's talk in the bank  
   _check:_ data:the five ticks (iq-m5-265)
-- **the grand vault** · a poor guild: 0 bars, reservecoffer 1, lockcage 1, chestpile 2, vaultarmour 1, vaultplinth 1, vaultdoor 1, treasurestand 2; a middling guild: 12 bars, reservecoffer 2, lockcage 1, chestpile 2, hoardmound 1, vaultplinth 2, vaultarmour 1, goldrack 2, ingotstack 2, vaultdoor 1, treasurestand 3; a rich guild: 30 bars, reservecoffer 3, lockcage 1, chestpile 2, hoardmound 2, hoardpile 1, vaultarmour 1, vaultplinth 3, vaultrack 1, goldrack 2, ingotstack 5, vaultdoor 1, treasurestand 3.  
+- **the grand vault** · a poor guild: 0 bars, reservecoffer 1, lockcage 1, chestpile 2, vaultarmour 1, vaultplinth 1, vaultdoor 1, treasurestand 2; a middling guild: 12 bars, reservecoffer 2, lockcage 1, chestpile 2, hoardmound 1, vaultplinth 2, vaultarmour 1, goldrack 2, ingotstack 2, vaultdoor 1, treasurestand 3; a rich guild: 30 bars, reservecoffer 3, lockcage 1, chestpile 2, hoardmound 2, hoardpile 1, vaultarmour 1, vaultplinth 3, vaultrack 1, goldrack 2, ingotstack 5, vaultdoor 1, treasurestand 5.  
   _check:_ world:the grand vault drawn by the coffers (iq-m5-342)  
   _where:_ src/view/vaultdress.js
-- **the great beasts (iq-m5-277)** · 60 battlefields built (10 kinds in six countries): large, walkable, three ways in or more, with cover; every beast's fields laid four ways (at most 64% alike) with its own spoor  
+- **the great beasts (iq-m5-277)** · 78 battlefields built (13 kinds in six countries): large, walkable, three ways in or more, with cover; every beast's fields laid four ways (at most 64% alike) with its own spoor  
   _check:_ world:the great beasts' battlefields (iq-m5-277)
-- **the great beasts (iq-m5-277)** · 10 kinds in three tiers, each with art, homes, fields, moves drawn and a trophy; tips, page, deeds, the end game's mark and the talk in place  
+- **the great beasts (iq-m5-277)** · 14 kinds in three tiers, each with art, homes, fields, moves drawn and a trophy; tips, page, deeds, the end game's mark and the talk in place  
   _check:_ data:the great beasts: kinds, tiers, art, tips (iq-m5-277)
 - **the Guild Quarter grown tier by tier (iq-m5-336a)** · 12 rooms grow tier by tier on their own ground; the lodge sleeps on its loft.  
   _check:_ world:the Guild Quarter grown tier by tier, the lodge's loft (iq-m5-336a)  
@@ -2146,22 +2291,22 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **the Quarter rework, part 2: runs, rugs, trophies (iq-m5-336b)** · 12 Quarters laid and looked over: runs, rugs and the trophy hall.  
   _check:_ world:the Quarter rework, part 2: runs, rugs, trophies (iq-m5-336b)  
   _where:_ src/view/hallmap.js
-- **the Quarter's lights** · Rank F: {"door":0,"lane":0,"square":0,"greens":0,"brazier":1,"founders":2}, every lamp a real light, lit by night and out by day.  
+- **the Quarter's lights** · Rank F: {"door":1,"lane":0,"square":0,"greens":0,"brazier":1,"founders":2}, every lamp a real light, lit by night and out by day.  
   _check:_ world:the Quarter lit at night, every lamp a real light (iq-m5-306)  
   _where:_ src/view/quarterlights.js
-- **the Quarter's lights** · Rank E: {"door":18,"lane":33,"square":0,"greens":0,"brazier":2,"founders":0}, every lamp a real light, lit by night and out by day.  
+- **the Quarter's lights** · Rank E: {"door":19,"lane":36,"square":0,"greens":0,"brazier":2,"founders":0}, every lamp a real light, lit by night and out by day.  
   _check:_ world:the Quarter lit at night, every lamp a real light (iq-m5-306)  
   _where:_ src/view/quarterlights.js
-- **the Quarter's lights** · Rank D: {"door":23,"lane":33,"square":4,"greens":0,"brazier":2,"founders":0}, every lamp a real light, lit by night and out by day.  
+- **the Quarter's lights** · Rank D: {"door":24,"lane":36,"square":4,"greens":0,"brazier":2,"founders":0}, every lamp a real light, lit by night and out by day.  
   _check:_ world:the Quarter lit at night, every lamp a real light (iq-m5-306)  
   _where:_ src/view/quarterlights.js
-- **the Quarter's lights** · Rank C: {"door":25,"lane":31,"square":4,"greens":5,"brazier":2,"founders":0}, every lamp a real light, lit by night and out by day.  
+- **the Quarter's lights** · Rank C: {"door":25,"lane":35,"square":4,"greens":5,"brazier":2,"founders":0}, every lamp a real light, lit by night and out by day.  
   _check:_ world:the Quarter lit at night, every lamp a real light (iq-m5-306)  
   _where:_ src/view/quarterlights.js
-- **the Quarter's lights** · Rank A: {"door":43,"lane":25,"square":4,"greens":3,"brazier":2,"founders":0}, every lamp a real light, lit by night and out by day.  
+- **the Quarter's lights** · Rank A: {"door":43,"lane":29,"square":4,"greens":3,"brazier":2,"founders":0}, every lamp a real light, lit by night and out by day.  
   _check:_ world:the Quarter lit at night, every lamp a real light (iq-m5-306)  
   _where:_ src/view/quarterlights.js
-- **the roadmap ledger** · 214 lines, 24 designs covered.  
+- **the roadmap ledger** · 219 lines, 25 designs covered.  
   _check:_ data:the roadmap ledger  
   _where:_ docs/roadmap-ledger.md
 - **the treasure room** · The treasure room follows what it holds (more gold, more coin; a raid, less), the walkway is kept and the raid's map is unchanged.  
@@ -2185,9 +2330,9 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **types** · Five types: nine callings at home, eighteen paths placed once; every set's power for its whole type and no other; no old bonus lost; readings by seat the same size; migration 6 records types and cuts.  
   _check:_ data:the five types of hero, no old bonus lost (iq-m5-302)  
   _where:_ src/sim/types.js
-- **ui** · The map to browse holds still; COMPANY's map follows the Company on the road.  
-  _check:_ static:the map to browse holds still (iq-m5-275)  
-  _where:_ src/main.js realm
+- **ui** · Road scenes hold their frame: a still camera that re-frames only when the Company would leave the screen, panned by a drag.  
+  _check:_ static:road scenes hold their frame  
+  _where:_ src/main.js sceneFrame
 - **ui** · The camp framed: 14 camps on 2 phones, every piece and person inside the space between the header and the foot at zoom 1.00 to 2.00, its middle in the middle, held still.  
   _check:_ data:the camp framed on the phones and held still (iq-m5-285)  
   _where:_ src/view/campframe.js
@@ -2200,12 +2345,15 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **ui** · Tap areas: 2149 buttons grown on 400 random screens, none overlapping or off the screen.  
   _check:_ data:tap areas grown, never shared  
   _where:_ src/view/tapslop.js
-- **ui** · INSTINCTS on the hero page, its tip plain: the calling's own moves, always used; skills learned, four carried.  
-  _check:_ data:the hero page's INSTINCTS (iq-m5-289)  
-  _where:_ src/view/hud.js
+- **ui** · THE GUILD'S BONDS: a row, a tile, three ways in, 2 taps from the tab bar, 14 tips with a HOW and a handbook page.  
+  _check:_ data:the guild's bonds: the sheet's ways in and its words (iq-m5-292)  
+  _where:_ src/view/bondsheet.js
 - **ui** · The speed box shows on every screen where game time runs (hallmap, realm, town, camp, bivouac, scene, run, war).  
   _check:_ static:the speed box wherever game time runs (iq-m5-290)  
   _where:_ src/view/hud.js
+- **ui** · The kit refreshed: rope and antidotes packed by length with words, tips and icons; nine slots on the belt at most, the key only while held.  
+  _check:_ data:the kit refreshed: rope, antidotes, nine slots, the key only while held (iq-m5-334t)  
+  _where:_ tools/police/kit334t.mjs
 - **ui** · The sweep's finds hold: the struck camp's card, the welcome card clear of the region names, the booth's boarded back, the camp's words by the hour.  
   _check:_ data:the visual sweep's finds hold (iq-m5-290)  
   _where:_ tools/police/sweep290.mjs
@@ -2215,15 +2363,12 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **ui** · The quest book is one tap from the Company's card everywhere, the Guild screen and HEROES (2 taps from the tab bar).  
   _check:_ data:the quest book one tap from where you look (iq-m5-289)  
   _where:_ src/view/sheets.js
-- **ui** · The kit refreshed: rope and antidotes packed by length with words, tips and icons; nine slots on the belt at most, the key only while held.  
-  _check:_ data:the kit refreshed: rope, antidotes, nine slots, the key only while held (iq-m5-334t)  
-  _where:_ tools/police/kit334t.mjs
-- **ui** · THE GUILD'S BONDS: a row, a tile, three ways in, 2 taps from the tab bar, 14 tips with a HOW and a handbook page.  
-  _check:_ data:the guild's bonds: the sheet's ways in and its words (iq-m5-292)  
-  _where:_ src/view/bondsheet.js
-- **ui** · Road scenes hold their frame: a still camera that re-frames only when the Company would leave the screen, panned by a drag.  
-  _check:_ static:road scenes hold their frame  
-  _where:_ src/main.js sceneFrame
+- **ui** · INSTINCTS on the hero page, its tip plain: the calling's own moves, always used; skills learned, four carried.  
+  _check:_ data:the hero page's INSTINCTS (iq-m5-289)  
+  _where:_ src/view/hud.js
+- **ui** · The map to browse holds still; COMPANY's map follows the Company on the road.  
+  _check:_ static:the map to browse holds still (iq-m5-275)  
+  _where:_ src/main.js realm
 - **waits** · What waits: 12 kinds (haul on company, offer on company, lend on map, raise on hall, request on guild, finder on heroes, urgent on guild, path on heroes, form on heroes, rift on map, season on guild, pact on guild); 6 brought about and dealt with; each dot cleared.  
   _check:_ data:what waits for you  
   _where:_ src/view/waits.js
@@ -2233,7 +2378,7 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **weather** · Lightning: 3.7 flashes a minute in a full storm, at most 0.14 white at the top of the view, rising 0.023 a frame, never under 5.0 s apart.  
   _check:_ world:weather: steady, indoors, seasons  
   _where:_ src/view/wxmix.js
-- **weather** · 10 open rooms watched through rain, sleet and snow: 322228 pixels fell, 0 inside; 130200 puddles, 0 inside.  
+- **weather** · 10 open rooms watched through rain, sleet and snow: 319859 pixels fell, 0 inside; 130000 puddles, 0 inside.  
   _check:_ world:weather: steady, indoors, seasons  
   _where:_ src/view/weather.js
 - **weather** · 330 days of three realms by the game minute (239 changes of weather): the sky's levels move by at most 0.015 a minute (wet), the light by 1.67 levels; layers slide 0.19 px a frame panning, puddles 0.00.  
@@ -2269,7 +2414,7 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **world** · Saltmere (port): a round market 18 cells across round its fountain, 10 stalls, booths and carts on its ring facing in, 8 lamps round the rim.  
   _check:_ world:places as built  
   _where:_ view/citymap.js ROUND
-- **world** · Checked 90 road scenes (12% of the ground taken), 12 dungeon floors (9% of the ground taken), 12 halls (18% of the ground taken), 8 towns (17% of the ground taken).  
+- **world** · Checked 90 road scenes (12% of the ground taken), 12 dungeon floors (9% of the ground taken), 12 halls (17% of the ground taken), 8 towns (17% of the ground taken).  
   _check:_ world:places as built  
   _where:_ tools/police/world.mjs
 - **world** · Street widths in cells (main, side, lane): capital 12/6/4, port 10/6/4, mining 10/6/4, town 8/6/4, hold 8/6/4, stilt 6/5/4, village 6/5/4, camp 5/5/4, fair 5/5/4; checked in all 23 lasting places.  
@@ -2335,9 +2480,6 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **world** · The dungeons' first 3D pieces: 12 columns and anvils across 6 floors.  
   _check:_ world:works, repair, seasons  
   _where:_ src/world/catalogue.js
-- **world** · Grandeur: the capital 352 cells across with 538 buildings, its tallest 334 px (13.4 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
-  _check:_ world:scale against a person  
-  _where:_ view/buildart.js GRAND
 - **world** · Every one of the 12 lasting places keeps every work it was offered.  
   _check:_ world:offers kept, rain outside, lodging  
   _where:_ src/world/towns.js
@@ -2347,17 +2489,20 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **world** · 9 lasting places have an inn and a tavern, each with rooms upstairs; the heroes choose between them by temperament.  
   _check:_ world:offers kept, rain outside, lodging  
   _where:_ view/citymap.js lodgeFor
+- **world** · Grandeur: the capital 352 cells across with 538 buildings, its tallest 334 px (13.4 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
+  _check:_ world:scale against a person  
+  _where:_ view/buildart.js GRAND
+- **world** · Standing dressing by the room's kind (iq-m5-209): 132 floors, 1770 rooms, 0.68 standing pieces a room (9.1 a floor), 63% of rooms bare; 3.9 ms a floor (worst 26), 39 walks worked out a floor.  
+  _check:_ world:standing dressing by the room's kind (iq-m5-209)  
+  _where:_ src/view/dundress.js
 - **world** · The World Builder's bar (80): Greywater (town) 100 (); Highmoor (capital) 99 (repeats -1); Saltmere (port) 96 (repeats -4); Cinderhold (mining) 97 (repeats -3); Hrimgard (hold) 90 (repeats -10); Reedmarsh (stilt) 94 (repeats -6); Millbrook (village) 100 (); Brightwell (village, new) 100 (); Mirewick (village, new) 100 (); Rimeholt (village, new) 100 ().  
   _check:_ world:the World Builder's bar for every town  
   _where:_ tools/police/towns86.mjs
-- **world** · Standing dressing by the room's kind (iq-m5-209): 132 floors, 1770 rooms, 0.68 standing pieces a room (9.1 a floor), 63% of rooms bare; 4.2 ms a floor (worst 20), 39 walks worked out a floor.  
-  _check:_ world:standing dressing by the room's kind (iq-m5-209)  
-  _where:_ src/view/dundress.js
-- **world** · places' own looks: 23 lasting places in 9 styles, every set of looks its own; 37 sign devices, 9 house forms, 6 hall layouts, 4 market layouts.  
-  _check:_ world:each place's own looks (iq-m5-269)
 - **world** · Dungeon dressing (view only): 30 floors, 91 flat pieces and 11.1 standing a floor.  
   _check:_ world:dungeon dressing, view only (iq-m5-195)  
   _where:_ src/view/dundress.js
+- **world** · places' own looks: 23 lasting places in 9 styles, every set of looks its own; 37 sign devices, 9 house forms, 6 hall layouts, 4 market layouts.  
+  _check:_ world:each place's own looks (iq-m5-269)
 - **world** · Tables and desks at the belt: f_table 0.40, f_desk 0.40, f_maptable 0.40, longtable 0.40, clothtable 0.40, famtable 0.42, feasttable2 0.40, feasttable5 0.40, feasttable8 0.40, hightable3 0.42, hightable8 0.42 (band 0.37 to 0.45).  
   _check:_ world:tables at the belt (iq-m5-195)  
   _where:_ src/gfx/tabletop.js
@@ -2367,12 +2512,12 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 - **world** · Sitters on their seats: 286 spots on 32 kinds of seat in every facing, the hips on the seat at its height, drawn over a seat with no back from either side, behind only a backrest.  
   _check:_ world:sitters on their seats, every seat and facing (iq-m5-285)  
   _where:_ src/world/seats.js
-- **world** · The realm map keeps every chunk in view painted, whatever the zoom, and draws the road ahead.  
-  _check:_ static:the realm map fills when zoomed out  
-  _where:_ src/view/realmmap.js
 - **world** · Sleepers in their beds: 16 beds (f_bunk, f_cot, f_massage, f_bedroll) in every facing, the head on the pillow, the body and blanket inside the bed, drawn after its base.  
   _check:_ world:sleepers in their beds, every bed and facing (iq-m5-285)  
   _where:_ src/view/bedlay.js
+- **world** · The realm map keeps every chunk in view painted, whatever the zoom, and draws the road ahead.  
+  _check:_ static:the realm map fills when zoomed out  
+  _where:_ src/view/realmmap.js
 - **world** · Sleepers laid at their beds in the bed's own order with the blanket after; sitters on their seats; the camps struck before they go; framed by view/campframe.js.  
   _check:_ static:camps: sleepers at their beds, sitters on their seats, struck and framed (iq-m5-285)  
   _where:_ src/view/world.js
@@ -2394,54 +2539,54 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 
 ## Timings
 
-**The slowest ten:** world:the new country (iq-m5-187) 143.7 s; preflight:sleepers in every camp, short 104.6 s; data:the route line laid on its road: no loops, no shortcut, every kind of journey (iq-m5-333) 98.4 s; preflight:the watchdogs: summary 89.5 s; preflight:the lair door's card at the door, short (iq-m5-330c) 53.7 s; preflight:the night's camp on the party's own side, short (iq-m5-330c) 50.6 s; world:the realm map's open country filled (iq-m5-195) 44.0 s; world:the treasure room filled by what it holds (iq-m5-311) 41.5 s; preflight:bodies take up space, one contract 39.8 s; data:calmer numbers in a played fight (iq-m5-287) 30.3 s.
+**The slowest ten:** world:the new country (iq-m5-187) 131.1 s; preflight:sleepers in every camp, short 94.6 s; preflight:the watchdogs: summary 81.0 s; data:the route line laid on its road: no loops, no shortcut, every kind of journey (iq-m5-333) 52.7 s; preflight:the lair door's card at the door, short (iq-m5-330c) 51.9 s; preflight:the night's camp on the party's own side, short (iq-m5-330c) 44.2 s; preflight:bodies take up space, one contract 43.1 s; world:the realm map's open country filled (iq-m5-195) 41.0 s; world:the treasure room filled by what it holds (iq-m5-311) 36.8 s; data:calmer numbers in a played fight (iq-m5-287) 27.4 s.
 
-**Over budget (2):** static:code: no undefined names 21.1 s of 15 s; data:calmer numbers in a played fight (iq-m5-287) 30.3 s of 30 s.
+**Over budget (1):** static:code: no undefined names 17.3 s of 15 s.
 
 | Check | Seconds | Budget | Findings |
 |---|---|---|---|
 | static:the rules ledger | 0.0 | 15 | 4 |
-| static:language: the source's words | 0.4 | 15 | 0 |
-| data:language: every table and tip | 1.1 | 30 | 2 |
-| data:language: talk for every new feature | 17.1 | 30 | 1 |
+| static:language: the source's words | 0.5 | 15 | 0 |
+| data:language: every table and tip | 2.2 | 30 | 2 |
+| data:language: talk for every new feature | 18.3 | 30 | 1 |
 | data:numbers the user signed off | 0.0 | 30 | 1 |
 | static:time waits for decisions | 0.0 | 15 | 0 |
 | static:the realm map's crowd budget | 0.0 | 15 | 0 |
 | static:a native app's feel | 0.0 | 15 | 0 |
-| static:no model identifiers | 0.6 | 15 | 0 |
+| static:no model identifiers | 0.1 | 15 | 0 |
 | static:the table of sheets and their reach | 0.1 | 15 | 1 |
 | static:the UI guards wired | 0.0 | 15 | 0 |
 | data:tap areas grown, never shared | 0.0 | 30 | 1 |
 | data:one number formatter | 0.0 | 30 | 1 |
-| static:numbers grouped by the formatter | 0.0 | 15 | 0 |
-| data:the cloud never asks needlessly (iq-m5-289) | 20.1 | 30 | 0 |
+| static:numbers grouped by the formatter | 0.1 | 15 | 0 |
+| data:the cloud never asks needlessly (iq-m5-289) | 17.3 | 30 | 0 |
 | data:the changelog | 0.0 | 30 | 0 |
 | data:every place and effect has a sound | 0.0 | 30 | 0 |
 | static:the sound settings and the Sound page | 0.0 | 15 | 0 |
 | data:numbers and ranges one colour, whole | 0.0 | 30 | 1 |
 | static:the feed scrolls, the screen kept awake, the ways back | 0.0 | 15 | 0 |
-| data:scenes and portraits: the rig, the layouts, the tips | 3.2 | 30 | 1 |
+| data:scenes and portraits: the rig, the layouts, the tips | 2.7 | 30 | 1 |
 | static:scenes and portraits: drawn where they belong | 0.0 | 15 | 0 |
 | static:language: no dead ends | 0.1 | 15 | 1 |
-| data:what waits for you | 4.0 | 30 | 1 |
-| static:text rules | 0.5 | 15 | 48 |
-| static:code hidden by a line comment | 0.5 | 15 | 0 |
-| static:code: no undefined names | 21.1 | 15 | 0 |
-| static:art references | 1.9 | 15 | 0 |
+| data:what waits for you | 3.5 | 30 | 1 |
+| static:text rules | 0.7 | 15 | 48 |
+| static:code hidden by a line comment | 0.6 | 15 | 0 |
+| static:code: no undefined names | 17.3 | 15 | 0 |
+| static:art references | 2.1 | 15 | 0 |
 | static:offline shell and version | 0.0 | 15 | 0 |
-| static:every file parses | 18.6 | 30 | 0 |
-| static:handoff code map | 0.1 | 15 | 89 |
-| data:events and scenes | 0.0 | 30 | 9 |
-| data:tooltips | 0.4 | 30 | 61 |
-| data:how and the handbook | 0.0 | 30 | 184 |
+| static:every file parses | 16.5 | 30 | 0 |
+| static:handoff code map | 0.1 | 15 | 91 |
+| data:events and scenes | 0.0 | 30 | 10 |
+| data:tooltips | 0.4 | 30 | 78 |
+| data:how and the handbook | 0.0 | 30 | 190 |
 | static:tooltip keys | 0.0 | 15 | 0 |
 | data:services, camps, couriers | 0.3 | 30 | 0 |
 | data:household and pack | 0.0 | 30 | 0 |
 | data:gear and care | 0.0 | 30 | 0 |
 | data:worn gear fit to fight | 0.0 | 30 | 0 |
-| data:skill and foe effects | 10.4 | 30 | 1 |
+| data:skill and foe effects | 9.2 | 30 | 1 |
 | data:grander casts (iq-m5-308) | 0.0 | 30 | 1 |
-| data:every skill its own animation | 8.3 | 30 | 1 |
+| data:every skill its own animation | 6.5 | 30 | 1 |
 | data:heroes and fights (iq-m5-137) | 0.3 | 30 | 1 |
 | data:the rig and scale | 0.0 | 30 | 0 |
 | data:the callings | 0.0 | 30 | 0 |
@@ -2453,39 +2598,39 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 | data:heroes, people and gear (iq-m5-082) | 0.0 | 30 | 1 |
 | data:armour by type (iq-m5-242) | 0.0 | 30 | 1 |
 | data:true backs (iq-m5-195) | 0.1 | 30 | 1 |
-| data:monster backs (iq-m5-209) | 1.0 | 30 | 1 |
+| data:monster backs (iq-m5-209) | 1.1 | 30 | 1 |
 | data:how a curio is found, on its page | 0.0 | 30 | 1 |
-| data:gear G1: bases, the card, the haul | 10.9 | 30 | 4 |
+| data:gear G1: bases, the card, the haul | 9.2 | 30 | 4 |
 | data:gear G2: affixes, bosses, traits, the Steward | 0.3 | 30 | 6 |
 | data:gear G3: powers, the Roll, the art | 0.1 | 30 | 7 |
-| data:item sets: six sets, bonuses, tips, art | 0.1 | 30 | 31 |
-| static:every gear name its own (iq-m5-302) | 0.1 | 15 | 2 |
+| data:item sets: six sets, bonuses, tips, art | 0.1 | 30 | 52 |
+| static:every gear name its own (iq-m5-302) | 0.1 | 15 | 1 |
 | data:the Armoury Plan, the south: powers played, art, tips, names (iq-m5-353) | 0.3 | 30 | 0 |
 | data:the name is the look (iq-m5-304) | 0.0 | 30 | 1 |
 | data:sets look the part (iq-m5-305) | 0.0 | 30 | 1 |
 | data:the five types of hero, no old bonus lost (iq-m5-302) | 0.1 | 30 | 1 |
 | data:Charter presets: the dials only, never Heat or your picks | 0.0 | 30 | 0 |
 | data:item sets: their talk | 0.0 | 30 | 1 |
-| data:Brynja, her name and voice | 0.2 | 30 | 1 |
+| data:Brynja, her name and voice | 0.3 | 30 | 1 |
 | data:talk by mood | 0.1 | 30 | 1 |
-| world:signature buildings | 3.8 | 60 | 0 |
-| data:the Treasury | 20.4 | 30 | 0 |
+| world:signature buildings | 4.2 | 60 | 0 |
+| data:the Treasury | 16.5 | 30 | 0 |
 | data:relics | 0.0 | 30 | 0 |
-| data:places' scenes and legends | 1.1 | 30 | 0 |
+| data:places' scenes and legends | 1.2 | 30 | 0 |
 | world:the scenes' maps | 0.0 | 60 | 0 |
 | data:places, the second batch | 0.0 | 30 | 0 |
-| world:the second batch's buildings | 4.1 | 60 | 0 |
+| world:the second batch's buildings | 3.4 | 60 | 0 |
 | data:places, the third batch | 0.5 | 30 | 0 |
-| world:the third batch's buildings | 0.2 | 60 | 0 |
+| world:the third batch's buildings | 0.1 | 60 | 0 |
 | data:the sites' masters | 0.0 | 30 | 69 |
 | data:the new monster families | 0.0 | 30 | 1 |
 | data:the epic quests' foes and puzzles | 0.0 | 30 | 1 |
 | data:the unlock ladder | 0.0 | 30 | 0 |
 | data:dungeon puzzles | 0.0 | 30 | 4 |
-| world:sprawling floors | 2.6 | 60 | 1 |
+| world:sprawling floors | 1.9 | 60 | 1 |
 | data:life steal, seen | 0.0 | 30 | 1 |
-| data:a fuller world: roads, dungeons, families | 5.6 | 30 | 1 |
-| static:the guild's name in the source | 0.3 | 15 | 1 |
+| data:a fuller world: roads, dungeons, families | 4.7 | 30 | 1 |
+| static:the guild's name in the source | 0.2 | 15 | 1 |
 | data:the guild's name and banner | 0.3 | 30 | 1 |
 | data:the quest rework: givers, terms, choices, limits | 0.0 | 30 | 1 |
 | data:scene closings, the quest log, the wall | 0.0 | 30 | 1 |
@@ -2505,51 +2650,51 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 | data:the phoenix: forms, moves, the Eyrie, prizes, deeds, tips (iq-m5-337e) | 0.0 | 30 | 1 |
 | world:the great beasts' battlefields (iq-m5-277) | 0.3 | 60 | 1 |
 | data:the crowns and the mythic masters from behind (iq-m5-261) | 0.0 | 30 | 1 |
-| data:the five ticks (iq-m5-265) | 0.0 | 30 | 2 |
-| world:each place's own looks (iq-m5-269) | 1.1 | 60 | 1 |
-| world:catalogue and art | 0.3 | 60 | 0 |
-| world:scale against a person | 7.7 | 60 | 1 |
-| world:tables at the belt (iq-m5-195) | 0.6 | 60 | 2 |
-| world:dungeon dressing, view only (iq-m5-195) | 0.9 | 60 | 1 |
-| world:standing dressing by the room's kind (iq-m5-209) | 4.6 | 60 | 3 |
-| world:places as built | 21.3 | 60 | 15 |
-| world:works, repair, seasons | 7.8 | 60 | 7 |
+| data:the five ticks (iq-m5-265) | 0.1 | 30 | 2 |
+| world:each place's own looks (iq-m5-269) | 1.0 | 60 | 1 |
+| world:catalogue and art | 0.2 | 60 | 0 |
+| world:scale against a person | 7.7 | 60 | 4 |
+| world:tables at the belt (iq-m5-195) | 0.0 | 60 | 2 |
+| world:dungeon dressing, view only (iq-m5-195) | 0.7 | 60 | 1 |
+| world:standing dressing by the room's kind (iq-m5-209) | 4.1 | 60 | 3 |
+| world:places as built | 19.6 | 60 | 15 |
+| world:works, repair, seasons | 7.2 | 60 | 7 |
 | world:realm map scale | 0.0 | 60 | 1 |
-| world:realm map crossings and placement | 0.4 | 60 | 5 |
-| world:scene crossings and the water | 0.8 | 60 | 1 |
+| world:realm map crossings and placement | 0.6 | 60 | 5 |
+| world:scene crossings and the water | 0.9 | 60 | 1 |
 | data:events on the water: scenes, decks, slots (iq-m5-256) | 0.0 | 30 | 0 |
 | world:realm map seasons, night and scatter | 0.0 | 60 | 1 |
-| world:the realm map's open country filled (iq-m5-195) | 44.0 | 60 | 1 |
-| world:the fen's and the Reach's working country round towns and scenes (iq-m5-209) | 0.3 | 60 | 1 |
+| world:the realm map's open country filled (iq-m5-195) | 41.0 | 60 | 1 |
+| world:the fen's and the Reach's working country round towns and scenes (iq-m5-209) | 0.4 | 60 | 1 |
 | data:the save kept once and trimmed (iq-m5-145) | 0.0 | 30 | 0 |
 | world:Cinderhold's industry (iq-m5-145) | 0.6 | 60 | 0 |
 | data:the realm map: fog over all, snow by the month (iq-m5-145) | 0.0 | 30 | 0 |
-| data:beds and lodgings by rank, the retainer (iq-m5-163) | 0.7 | 30 | 0 |
+| data:beds and lodgings by rank, the retainer (iq-m5-163) | 1.1 | 30 | 0 |
 | data:collections: the books, the cap, never a count (iq-m5-191) | 0.2 | 30 | 1 |
-| data:captains, orders, purses and the renown pool (iq-m5-173) | 0.6 | 30 | 0 |
-| world:places grow | 10.6 | 60 | 5 |
-| world:offers kept, rain outside, lodging | 7.8 | 60 | 3 |
-| world:gathering places bigger | 3.3 | 60 | 1 |
-| data:the keeper's card in person only | 3.6 | 30 | 1 |
-| world:the World Builder's bar for every town | 4.1 | 60 | 1 |
-| world:weather: steady, indoors, seasons | 7.0 | 60 | 3 |
+| data:captains, orders, purses and the renown pool (iq-m5-173) | 0.5 | 30 | 0 |
+| world:places grow | 10.0 | 60 | 5 |
+| world:offers kept, rain outside, lodging | 7.2 | 60 | 3 |
+| world:gathering places bigger | 2.2 | 60 | 1 |
+| data:the keeper's card in person only | 3.3 | 30 | 1 |
+| world:the World Builder's bar for every town | 2.9 | 60 | 1 |
+| world:weather: steady, indoors, seasons | 6.3 | 60 | 3 |
 | data:Hollow Rifts: numbers, tips, talk, the Charter, art (M6.5) | 0.0 | 30 | 0 |
 | data:the mythic grades IX and X (M6.5) | 0.0 | 30 | 0 |
 | data:hero stats: calling, level, gear, drilling; the checks only (M6.6) | 0.0 | 30 | 0 |
 | data:the turning year: seasons, the feast calendar, themed seasons (M6.4) | 0.0 | 30 | 0 |
 | data:guilds together: ranks, tips, talk, sheets (iq-m5-291) | 0.0 | 30 | 0 |
 | data:town works that matter: works by country, plaques, finishing touches (iq-m5-341) | 0.0 | 30 | 0 |
-| world:town works that matter: towns laid out with the guild's works (iq-m5-341) | 1.8 | 60 | 0 |
-| data:renown made visible: tips, shell, wall pieces, talk (iq-m5-345) | 0.1 | 30 | 0 |
+| world:town works that matter: towns laid out with the guild's works (iq-m5-341) | 1.5 | 60 | 0 |
+| data:renown made visible: tips, shell, wall pieces, talk (iq-m5-345) | 0.0 | 30 | 0 |
 | data:other guilds' calls: one waiting room, the CALLS switch (iq-m5-337a) | 0.0 | 30 | 0 |
 | data:more with other guilds: asks, the tourney, raiders in force (iq-m5-344) | 0.0 | 30 | 0 |
 | data:the staff house, the favour's sash, the hoard's lid, watching the tourney (iq-m5-349) | 0.0 | 30 | 0 |
-| world:the staff house at every rank (iq-m5-349) | 0.3 | 60 | 0 |
+| world:the staff house at every rank (iq-m5-349) | 0.2 | 60 | 0 |
 | data:raiding rival halls (iq-m5-276) | 1.1 | 30 | 0 |
 | data:the raiders' road and the raid watched (iq-m5-197) | 0.0 | 30 | 0 |
-| world:the new country (iq-m5-187) | 143.7 | 300 | 5 |
+| world:the new country (iq-m5-187) | 131.1 | 300 | 5 |
 | data:stress, nerve and earned traits (iq-m5-190) | 0.0 | 30 | 0 |
-| data:tenants and tales (iq-m5-188) | 0.4 | 30 | 2 |
+| data:tenants and tales (iq-m5-188) | 0.3 | 30 | 2 |
 | data:a Company of six: seats, founders | 0.2 | 30 | 1 |
 | data:time away's worth and words | 0.0 | 30 | 0 |
 | static:time away settled unseen | 0.0 | 15 | 0 |
@@ -2558,23 +2703,23 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 | static:waiting monsters: one reach (iq-m5-281) | 0.0 | 15 | 0 |
 | data:the ranged reach half as far again (iq-m5-289a) | 0.0 | 30 | 1 |
 | data:calmer numbers (iq-m5-287) | 0.0 | 30 | 0 |
-| data:calmer numbers in a played fight (iq-m5-287) | 30.3 | 30 | 1 |
+| data:calmer numbers in a played fight (iq-m5-287) | 27.4 | 30 | 1 |
 | data:the battery saver (iq-m5-287) | 0.0 | 30 | 0 |
 | data:memory kept in bounds: the trims (iq-m5-325) | 0.0 | 30 | 1 |
 | static:memory kept in bounds: towns, caches, offline untouched (iq-m5-325) | 0.0 | 15 | 1 |
 | static:people lit as a whole, the whole screen | 0.0 | 15 | 1 |
-| world:fire on its source | 0.5 | 60 | 1 |
+| world:fire on its source | 0.6 | 60 | 1 |
 | data:the audit's leftovers held | 0.0 | 30 | 1 |
 | data:every grade a rank opens is charted and open (iq-m5-275) | 0.0 | 30 | 1 |
 | static:the map to browse holds still (iq-m5-275) | 0.0 | 15 | 1 |
 | data:the quest book one tap from where you look (iq-m5-289) | 0.0 | 30 | 1 |
-| data:the dungeon card reads its master whole (iq-m5-289) | 0.1 | 30 | 1 |
+| data:the dungeon card reads its master whole (iq-m5-289) | 0.0 | 30 | 1 |
 | static:a watched scene keeps the game's pace (iq-m5-289) | 0.0 | 15 | 1 |
 | data:a squad's contract no longer offered to watch (iq-m5-289) | 0.0 | 30 | 1 |
 | data:the hero page's INSTINCTS (iq-m5-289) | 0.0 | 30 | 1 |
 | static:the speed box wherever game time runs (iq-m5-290) | 0.0 | 15 | 1 |
-| world:the Quarter lit at night, every lamp a real light (iq-m5-306) | 13.3 | 60 | 5 |
-| data:rival compounds laid out their own way (iq-m5-306) | 0.5 | 30 | 1 |
+| world:the Quarter lit at night, every lamp a real light (iq-m5-306) | 10.8 | 60 | 5 |
+| data:rival compounds laid out their own way (iq-m5-306) | 0.4 | 30 | 1 |
 | data:the mass grammar: masses inside their footprints (iq-m5-306) | 0.0 | 30 | 1 |
 | data:talk everywhere: every event kind has its row and its lines (iq-m5-307) | 0.0 | 30 | 1 |
 | data:everyday talk, fitted to the moment (iq-m5-307) | 0.0 | 30 | 1 |
@@ -2582,58 +2727,69 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 | data:the visual sweep's finds hold (iq-m5-290) | 0.0 | 30 | 1 |
 | data:skill slots: set down stays free, carry fills, a chosen slot replaced (iq-m5-314) | 0.0 | 30 | 0 |
 | data:skill slots: a fifth at level 40, a sixth at 80, locked slots shown (iq-m5-331) | 0.0 | 30 | 0 |
-| data:the founders' moments: each founder's own, never on anyone else, growing at 40 and 80 | 0.0 | 30 | 0 |
+| data:the founders' moments: each founder's own, never on anyone else, growing at 40 and 80 | 0.1 | 30 | 0 |
 | data:Alastair in battle: joins every major battle once home, said beforehand, drawn; the retinues | 0.0 | 30 | 0 |
+| data:the Steward's spare hands and SAVE FOR THE COMPANY: orders, tips, talk | 0.0 | 30 | 0 |
+| world:the chapter houses: the Quarter's stone, their rooms, yard and stages in each city | 5.6 | 60 | 0 |
+| data:the north's epics doubled, their ways and their saves (R8) | 0.0 | 30 | 0 |
+| data:the Starfall and Beyond the Hoarfast (R8) | 0.0 | 30 | 0 |
+| data:the north's elder beasts: art, moves, fields, prizes, heads, spoor (R8) | 0.0 | 30 | 0 |
+| data:the story epics grown by about half, saves kept (R8) | 0.0 | 30 | 0 |
+| data:the mythic ancestral sets: five pieces, each power plays, every piece drawn (R8) | 0.0 | 30 | 0 |
+| data:the north's sets II and first ancestral sets: each power plays, every piece drawn (R8) | 0.0 | 30 | 0 |
+| data:the epics' keepsakes: slots by level, nothing else in them (R8) | 0.0 | 30 | 0 |
+| data:every rival's great hall laid in whole pieces, never one-cell tables or goods (R8) | 0.6 | 30 | 0 |
+| data:raids through the great hall: the treasure room behind it, the defence spread (RAID-HALL) | 0.1 | 30 | 0 |
 | data:Moving the Seat: three sites, the item at rank A, the words | 0.0 | 30 | 0 |
 | data:bonds for every member: the settle merges its own pairs, the squads' odds capped, the drift, the sheet (iq-m5-332) | 0.0 | 30 | 1 |
 | data:the kit refreshed: rope, antidotes, nine slots, the key only while held (iq-m5-334t) | 0.0 | 30 | 1 |
 | data:RECENT: every card and note recorded, two taps away, tips with HOW (iq-m5-334z) | 0.0 | 30 | 1 |
-| data:the route line laid on its road: no loops, no shortcut, every kind of journey (iq-m5-333) | 98.4 | 120 | 1 |
+| data:the route line laid on its road: no loops, no shortcut, every kind of journey (iq-m5-333) | 52.7 | 120 | 1 |
 | data:iq-m5-333: zoom in quarters, the belt, the names over heads, the HEROES list, the wagon's file, the feed's five lines, portraits from the gear (iq-m5-333) | 0.1 | 30 | 1 |
 | data:passives always on: never in a slot, applied when not carried (iq-m5-318) | 0.0 | 30 | 0 |
 | static:a wrapped line keeps its colour (iq-m5-321) | 0.1 | 15 | 0 |
 | data:the Master Emeritus: the family, the house and the talk (iq-m5-321) | 0.0 | 30 | 0 |
-| world:the Master Emeritus at the high table: each seat kept for its own (iq-m5-321) | 2.8 | 60 | 0 |
-| world:the Master Emeritus's family in the Quarter: Jovane never far from her mother, their house their own (iq-m5-321) | 20.9 | 60 | 0 |
-| data:quests in hand: the limit by rank, quests that cannot finish lapse (iq-m5-317b) | 0.9 | 30 | 0 |
+| world:the Master Emeritus at the high table: each seat kept for its own (iq-m5-321) | 2.5 | 60 | 0 |
+| world:the Master Emeritus's family in the Quarter: Jovane never far from her mother, their house their own (iq-m5-321) | 24.3 | 60 | 0 |
+| data:quests in hand: the limit by rank, quests that cannot finish lapse (iq-m5-317b) | 0.7 | 30 | 0 |
 | data:the guild's bonds: the sheet's ways in and its words (iq-m5-292) | 0.0 | 30 | 1 |
-| world:the treasure room filled by what it holds (iq-m5-311) | 41.5 | 60 | 1 |
+| world:the treasure room filled by what it holds (iq-m5-311) | 36.8 | 60 | 1 |
 | data:fights with weight: numbers only for big hits, crits and kills (iq-m5-342) | 0.0 | 30 | 0 |
 | data:fights with weight: the hit-pause, recoil and turns (iq-m5-342) | 0.0 | 30 | 0 |
-| world:the grand vault drawn by the coffers (iq-m5-342) | 4.3 | 60 | 1 |
+| world:the grand vault drawn by the coffers (iq-m5-342) | 4.1 | 60 | 1 |
 | data:the trophy hall: rows, great places, the shelf, a trophy's story (iq-m5-311) | 1.3 | 30 | 1 |
-| data:the trophy hall shows its trophies: walls first, finest nearest the door, the chest last (iq-m5-335l) | 26.4 | 30 | 1 |
+| data:the trophy hall shows its trophies: walls first, finest nearest the door, the chest last (iq-m5-335l) | 24.7 | 30 | 1 |
 | data:the collections catch up with M6: chapters, curios, relics, trophies (CG1) | 0.1 | 30 | 2 |
 | data:the path's second step: forms, names, kinds, casts, icons, looks, rows (iq-m5-319) | 0.0 | 30 | 2 |
-| data:tomes and deeds: the book, its tips, its talk, no boon (iq-m5-312) | 0.0 | 30 | 1 |
+| data:tomes and deeds: the book, its tips, its talk, no boon (iq-m5-312) | 0.1 | 30 | 1 |
 | data:sights and hamlets: placed, drawn, tipped, talked of (iq-m5-309) | 0.0 | 30 | 1 |
 | world:snow lying on the buildings: a cap, uneven, never one tone (iq-m5-352) | 0.8 | 60 | 1 |
-| data:the north: its regions, places, styles, buildings, tips and talk (iq-m5-352) | 3.6 | 30 | 1 |
+| data:the north: its regions, places, styles, buildings, tips and talk (iq-m5-352) | 3.2 | 30 | 1 |
 | static:the realm map fills when zoomed out | 0.0 | 15 | 1 |
 | static:road scenes hold their frame | 0.0 | 15 | 1 |
 | static:camps: sleepers at their beds, sitters on their seats, struck and framed (iq-m5-285) | 0.0 | 15 | 1 |
 | world:sleepers in their beds, every bed and facing (iq-m5-285) | 0.0 | 60 | 1 |
 | world:sitters on their seats, every seat and facing (iq-m5-285) | 0.0 | 60 | 1 |
-| data:the camp framed on the phones and held still (iq-m5-285) | 0.5 | 30 | 1 |
+| data:the camp framed on the phones and held still (iq-m5-285) | 0.6 | 30 | 1 |
 | data:road scenes by the way of travel, words that fit the hand | 0.0 | 30 | 1 |
 | data:camps, the build queue, loans: rules and words | 0.0 | 30 | 0 |
 | data:epic journeys: the epics, words, tips, the director | 0.0 | 30 | 0 |
 | static:epic journeys: the game waits, held, saved | 0.0 | 15 | 0 |
 | data:camping inside a long dungeon: numbers, words, the model | 0.0 | 30 | 0 |
 | data:furniture in use: every piece used or exempt | 0.0 | 30 | 1 |
-| world:furniture in use: a free side, never drawn over its user | 5.0 | 60 | 1 |
+| world:furniture in use: a free side, never drawn over its user | 4.4 | 60 | 1 |
 | data:building sites: stages, kit, poses | 0.0 | 30 | 1 |
-| world:building sites: every stage drawn for every room and tier | 6.8 | 60 | 1 |
+| world:building sites: every stage drawn for every room and tier | 6.0 | 60 | 1 |
 | data:life in the Quarter: days, kinds, words | 0.0 | 30 | 0 |
 | data:leaving together: words and paces | 0.0 | 30 | 0 |
 | data:packs on the road: every calling, front and back | 0.0 | 30 | 1 |
 | static:packs on the road only | 0.0 | 15 | 0 |
-| data:the atlas's pages: every sprite read back from its own page (G21) | 0.7 | 30 | 1 |
-| data:the roadmap ledger | 0.0 | 30 | 1 |
+| data:the atlas's pages: every sprite read back from its own page (G21) | 1.0 | 30 | 1 |
+| data:the roadmap ledger | unchanged | 30 | 1 |
 | data:the north's sets I: each power plays, each quest in its region, every piece drawn (G21) | 0.0 | 30 | 1 |
 | data:the north's uniques and named epics: each held to its region and base, each new power played, each named epic its master's own, every piece drawn (G22) | 0.0 | 30 | 1 |
 | data:off-hands from behind: every shield, book, quiver and lute its own back, the rest a stated reason | 0.0 | 30 | 1 |
-| data:the hourly and daily sim run without a crash (iq-m5-327) | 1.5 | 30 | 1 |
+| data:the hourly and daily sim run without a crash (iq-m5-327) | 0.9 | 30 | 1 |
 | data:fights start realistically (iq-m5-327) | 0.0 | 30 | 1 |
 | data:monsters on patrol (iq-m5-353) | 0.0 | 30 | 1 |
 | data:the north's big bodies (M6.8) | 0.0 | 30 | 1 |
@@ -2641,52 +2797,52 @@ Build `iq-m5-345`, 2026-11-30 20:10 UTC, 413 s (1228 s of checks across 3 worker
 | data:the north's uniques, each its rule (M6.11c) | 0.0 | 30 | 1 |
 | world:the Ashfall War's field (AW1) | 0.0 | 60 | 1 |
 | data:friends' talk whole | 0.0 | 30 | 1 |
-| data:a Company of five or six talks | 0.5 | 30 | 5 |
+| data:a Company of five or six talks | 0.4 | 30 | 5 |
 | data:grand dungeons: widths, art, words | 0.0 | 30 | 0 |
-| world:grand floors as built | 8.4 | 60 | 1 |
-| world:the lair at the end of the way | 5.3 | 60 | 1 |
+| world:grand floors as built | 7.9 | 60 | 1 |
+| world:the lair at the end of the way | 5.9 | 60 | 1 |
 | data:dungeon walls built | 0.1 | 30 | 0 |
-| data:keepers' rumours charted | 3.9 | 30 | 1 |
+| data:keepers' rumours charted | 3.8 | 30 | 1 |
 | data:the Cult's last chapter said plainly | 0.0 | 30 | 0 |
 | static:two saves: the start page's buttons and the hold | 0.0 | 15 | 0 |
 | data:letting a hero go: the hold, the card, tips, talk | 0.0 | 30 | 0 |
 | data:run cards: tips, handbook, sheets, openings, trim | 0.0 | 30 | 0 |
-| data:the save corpus and migrations | 3.6 | 30 | 1 |
+| data:the save corpus and migrations | 2.8 | 30 | 1 |
 | data:great days, goods on show, the Quarter's people | 0.0 | 30 | 0 |
-| world:shops bigger and fitted out, the waterside | 3.2 | 60 | 0 |
+| world:shops bigger and fitted out, the waterside | 2.5 | 60 | 0 |
 | data:the water's edge in towns: the lap and its settings | 0.0 | 30 | 0 |
-| world:the water's edge in towns | 0.9 | 60 | 0 |
+| world:the water's edge in towns | 1.0 | 60 | 0 |
 | data:the water lapping and the boats bobbing | 0.0 | 30 | 0 |
-| world:the lap at soft banks and on the realm map | 1.5 | 60 | 1 |
+| world:the lap at soft banks and on the realm map | 0.8 | 60 | 1 |
 | data:the fight plan: callings, families, calls, edicts | 0.0 | 30 | 0 |
 | data:follow-ups: the elk, the Howe, watch again, keepers | 0.0 | 30 | 2 |
-| world:a giant's furniture in the Howe | 0.4 | 60 | 1 |
+| world:a giant's furniture in the Howe | 0.2 | 60 | 1 |
 | static:the ground's stand-in while it bakes | 0.0 | 15 | 0 |
 | data:the bell, Gull Rock's way home, the fitters' pick, the wake mark, the summary's weather (iq-m5-216) | 1.3 | 30 | 2 |
 | data:names: never "Lark Lark" (iq-m5-233) | 0.1 | 30 | 0 |
 | data:the Party Finder: rules and words | 0.0 | 30 | 0 |
-| world:no flat sprite on any surface (iq-m5-216) | 15.3 | 60 | 7 |
+| world:no flat sprite on any surface (iq-m5-216) | 15.0 | 60 | 7 |
 | data:language: words that fit the speaker | 0.2 | 30 | 1 |
 | data:five tiers for every room (iq-m5-218) | 0.0 | 30 | 0 |
 | world:the Garrison Ward and one bed a hero (iq-m5-218) | 0.0 | 60 | 0 |
 | world:soldiers' quarters: rows, the aisle, two-tier bunks (iq-m5-334g) | 0.2 | 60 | 0 |
 | world:bunks in their places and slept in (iq-m5-335p) | 0.1 | 60 | 1 |
-| world:the Guild Quarter grown tier by tier, the lodge's loft (iq-m5-336a) | 0.5 | 60 | 1 |
-| world:real winter snow, trees by the month (iq-m5-336k) | 1.1 | 60 | 1 |
+| world:the Guild Quarter grown tier by tier, the lodge's loft (iq-m5-336a) | 0.6 | 60 | 1 |
+| world:real winter snow, trees by the month (iq-m5-336k) | 1.0 | 60 | 1 |
 | world:every guild building inside the Quarter's wall (iq-m5-336j) | 0.6 | 60 | 1 |
-| world:the Guild Quarter spread out, the great hall seating the roster (iq-m5-348) | 23.6 | 60 | 1 |
-| world:pieces drawn in their true order (iq-m5-341) | 6.0 | 60 | 1 |
-| world:the Quarter rework, part 2: runs, rugs, trophies (iq-m5-336b) | 17.2 | 60 | 1 |
-| preflight:contracts, two grades, one party | 17.1 | 120 | 0 |
-| preflight:road scenes, a sample | 3.3 | 120 | 2 |
-| preflight:quest dungeons, a lair and a rescue | 13.2 | 120 | 1 |
-| preflight:the fight plan, two line-ups | 2.9 | 120 | 1 |
-| preflight:bodies take up space, one contract | 39.8 | 120 | 5 |
-| preflight:nobody left behind, one contract | 16.9 | 120 | 1 |
-| preflight:fight endings, a beast and a road scene (iq-m5-330c) | 26.6 | 120 | 1 |
-| preflight:the night's camp on the party's own side, short (iq-m5-330c) | 50.6 | 120 | 1 |
-| preflight:the lair door's card at the door, short (iq-m5-330c) | 53.7 | 120 | 1 |
-| preflight:sleepers in every camp, short | 104.6 | 120 | 3 |
-| preflight:determinism, three cases | 15.9 | 120 | 1 |
-| preflight:the watchdogs: summary | 89.5 | 120 | 1 |
+| world:the Guild Quarter spread out, the great hall seating the roster (iq-m5-348) | 23.9 | 60 | 1 |
+| world:pieces drawn in their true order (iq-m5-341) | 5.1 | 60 | 1 |
+| world:the Quarter rework, part 2: runs, rugs, trophies (iq-m5-336b) | 15.1 | 60 | 1 |
+| preflight:contracts, two grades, one party | 14.7 | 120 | 0 |
+| preflight:road scenes, a sample | 3.7 | 120 | 0 |
+| preflight:quest dungeons, a lair and a rescue | 11.0 | 120 | 1 |
+| preflight:the fight plan, two line-ups | 2.0 | 120 | 1 |
+| preflight:bodies take up space, one contract | 43.1 | 120 | 5 |
+| preflight:nobody left behind, one contract | 12.5 | 120 | 1 |
+| preflight:fight endings, a beast and a road scene (iq-m5-330c) | 25.5 | 120 | 1 |
+| preflight:the night's camp on the party's own side, short (iq-m5-330c) | 44.2 | 120 | 1 |
+| preflight:the lair door's card at the door, short (iq-m5-330c) | 51.9 | 120 | 1 |
+| preflight:sleepers in every camp, short | 94.6 | 120 | 3 |
+| preflight:determinism, three cases | 11.7 | 120 | 1 |
+| preflight:the watchdogs: summary | 81.0 | 120 | 1 |
 
