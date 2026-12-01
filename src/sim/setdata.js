@@ -125,6 +125,17 @@ export const SETS = {
     two: {hp: .05, dmg: .03}, power: 'set_hollowreg', col: '#4a2a6a',
     tale: 'A crown, two rings, an eye and a shard that belong to nowhere. Only the hardest Rifts give them up, one at a time.',
     pieces: [['helm', 'Hollow Circlet', 'helm_cloth'], ['ring', 'Rift-Torn Ring', 'ring_ring'], ['ring', 'Rift-Torn Band', 'ring_band'], ['amulet', 'Hollow Eye', 'amulet_amulet'], ['trinket', 'Shard of Nowhere', 'trinket_relic']]},
+  /* ---- G26: the Unending's marks (D2 A): two ancestral sets of five for anyone, a piece now and then from the tower's own
+     wardens (src 'spire' or 'roots'; sim/climb.js towerSetDrop, its bad-luck protection on the wardens alone). Their power
+     acts only inside the Unending (sim/armouryfx.js, run.tower): anywhere else they are prestige. */
+  spiremarks: {name: 'The Spire-Climber\'s Marks', rar: 'anc', src: 'spire', region: null, type: null, armour: 'cloth', quest: null, title: 'The Spire-Climber\'s Marks', steps: {3: .5, 4: 1, 5: 1.6},
+    two: {hp: .04, dodge: .02}, power: 'set_spiremarks', col: '#c8d8f0',
+    tale: 'The Keepers give these to those who keep climbing: pale things that hold the thin air and the starlight above the clouds.',
+    pieces: [['helm', 'Circlet of the Thin Air', 'helm_cloth'], ['boots', 'Cloudstep Boots', 'boots_leather'], ['ring', 'Ring of the Hundredth Landing', 'ring_ring'], ['amulet', 'Spire-Climber\'s Star', 'amulet_pendant'], ['trinket', 'The Rope-Lift Token', 'trinket_token']]},
+  rootmarks: {name: 'The Root-Delver\'s Marks', rar: 'anc', src: 'roots', region: null, type: null, armour: 'leather', quest: null, title: 'The Root-Delver\'s Marks', steps: {3: .5, 4: 1, 5: 1.6},
+    two: {hp: .04, armour: .02}, power: 'set_rootmarks', col: '#5a3a7a',
+    tale: 'Dark iron and root-wood the Keepers hand to those who keep going down: a lamp that will not go out, and a grip that will not let go.',
+    pieces: [['helm', 'Root-Delver\'s Lamp-Crown', 'helm_cloth'], ['gloves', 'Rootgrip Gauntlets', 'gloves_leather'], ['ring', 'Ring of the Deepest Landing', 'ring_band'], ['amulet', 'Root-Delver\'s Knot', 'amulet_talisman'], ['trinket', 'The Keeper\'s Iron Key', 'trinket_relic']]},
   /* ---- G11: beastcraft, made not dropped (src 'beast'): the forge makes each piece from a part of the great beast it
      names (`from`), brought home when the guild takes part in its kill (sim/beastcraft.js). Their powers act only against
      great beasts and giants (outside the contract band). */
@@ -232,6 +243,8 @@ export const SET_POWERS = {
   set_unmade:  ['The Blank Sigil', 'type:caster', '', 'condDmg', null, [.06, .06], 'pc', '{v} more damage for each condition on the floor, up to three.', 'writes the wrongness into the spell', 'spark'],
   set_stitched: ['Mend the Tear', 'type:mender', '', 'condHeal', null, [.25, .25], 'pc', 'While the floor lies under a condition, the wearer\'s healing is {v} stronger.', 'stitches {a} back together', 'mend'],
   set_hollowreg: ['Turned About', 'any', '', 'turned', null, [.06, .06], 'pc', 'For each condition on the floor, up to three, the wearer deals {v} more and takes {v} less.', 'turns the Rift\'s own air against it', 'drain'],
+  set_spiremarks: ['Higher Still', 'any', '', 'spireUp', null, [.02, .02], 'pc', 'Inside the Unending only: for each warden the guild has felled on the Spire, the wearer deals {v} more and takes {v} less, a fifth at most.', 'climbs on the wardens already fallen', 'drain'],
+  set_rootmarks: ['Deeper Still', 'any', '', 'rootsUp', null, [.02, .02], 'pc', 'Inside the Unending only: for each warden the guild has felled down the Roots, the wearer deals {v} more and takes {v} less, a fifth at most.', 'goes down on the wardens already fallen', 'drain'],
   set_lesserhunt: ['Hunter\'s Due', 'any', '', 'beastDmg', null, [.15, .15], 'pc', 'Against a great beast or a giant the wearer deals {v} more, and the party a third of that.', 'finds the old wound', 'blood'],
   set_elderhunt: ['Elder\'s Respect', 'any', '', 'beastGuard', null, [.12, .12], 'pc', 'Against a great beast or a giant the party takes {v} less from its blows.', 'reads the beast\'s next move', 'wall'],
   /* G21: the north's legendary sets I (sim/armouryfx.js: stoop, horn, snowbound, ribbon, lowReady, overWard, ringing, star, crack, hookLine, tide) */

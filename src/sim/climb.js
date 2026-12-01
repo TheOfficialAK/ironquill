@@ -13,6 +13,10 @@ import { CLIMB } from './ownhook.js';
 import { EPICS, fixEpics, epicOn } from './epic.js';
 import { dayNo, levelFactor, gainXp, xpNeed, perLevel } from './realm.js';
 import { rng, hashSeed } from './rng.js';
+import { SETS } from './setdata.js';
+import { dropPiece, missingOf, noteFound } from './sets.js';
+import { goods } from './pack.js';
+import { addToStash } from './guild.js';
 import { towerOpen, fixUnending, FOOT_ID } from './unending.js';
 
 export const CLIMB_TUNE = {lv0: 95, band: 10, landing: 5, ahead: 12, conds: {spire: ['echoing', 'burning', 'cursed'], roots: ['dark', 'flooded', 'cursed']}};
@@ -104,7 +108,16 @@ function after(g, O, S, won){ if (!won || !S || !S.n) return; const U = fixUnend
   if (O.climbed > (R[key].run || 0)) R[key].run = O.climbed;
   if (S.k === 'master' && S.band){ const tr = g.trophies || (g.trophies = []); if (!tr.some(t => t.site === 'warden:' + S.band)) tr.push({site: 'warden:' + S.band, name: `The crest of ${(S.boss && S.boss.name) || 'a warden of the Unending'}, ${WAYS[way].name}, floor ${S.n}`, grade: Math.min(8, S.grade), day: dayNo(g), look: 'warden:' + (S.crest || S.band)}); }      /* (each warden's crest for the trophy room, R10 U8) */
   if (S.k === 'master'){ const b = bandOf(S.n), op = U.bands || (U.bands = {}); op[way] = [...new Set((op[way] || []).concat([b]))].sort((a, c) => a - c);
-    g.realm.feed.push({day: dayNo(g), text: `${P.name}: the warden of floor ${S.n} falls. The guild may start a climb at floor ${S.n + 1} from now on.`, good: true}); } }
+    g.realm.feed.push({day: dayNo(g), text: `${P.name}: the warden of floor ${S.n} falls. The guild may start a climb at floor ${S.n + 1} from now on.`, good: true}); towerSetDrop(g, way, S); } }
+/* the Unending's marks (G26): a warden felled now and then leaves a piece of its way's set, one the guild lacks first; the
+   bad-luck protection only here, on the wardens: sure by the fourth warden in a row that left nothing (the design leaves
+   the numbers open: the rough middle of the other sets', MARKS). From its own stream, so the fight is unchanged. */
+export const MARKS = {p: .35, dry: 3, sets: {spire: 'spiremarks', roots: 'rootmarks'}};
+export function towerSetDrop(g, way, S){ const U = fixUnending(g), id = MARKS.sets[way], dry = U.markDry || (U.markDry = {}), d = dry[way] || 0;
+  const r = rng(hashSeed('marks', g.realm.seed || 0, way, S.n, d) >>> 0); if (d < MARKS.dry && r() >= MARKS.p){ dry[way] = d + 1; return null; }
+  dry[way] = 0; const miss = missingOf(g, id), p = miss.length ? miss[Math.floor(r()*miss.length)] : Math.floor(r()*SETS[id].pieces.length);
+  const it = dropPiece({set: id, p}, hashSeed('marks', way, S.n, p), S.level || floorLevel(S.n), 0); if (g.nextItem != null) it.uid = 'i' + (g.nextItem++);
+  noteFound(g, id, p, it.name); goods(g, it, 'the warden\'s hall', x => addToStash(g, x)); return it; }
 function noteStone(g, way, floor){ const U = fixUnending(g), L = U.stone, q = L.find(s => s.key === 'you' && s.way === way);
   if (q){ q.floor = floor; q.day = dayNo(g); } else L.push({key: 'you', way, floor, day: dayNo(g), name: '«G»'}); }
 /* the season's best beside the all-time one (the realm's themed season, sim/themes.js: the boards' THIS SEASON) */

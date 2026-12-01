@@ -130,9 +130,9 @@ G22 | The north's twelve uniques and twenty-four named epics | docs/designs/g22-
 G23 | Northern legendary II and the first ancestral sets (with their back pieces and trails) | docs/designs/gear-design.html | missing | not in sim/setdata.js | M6.12 (roadmap step 4)
 G24 | Epic keepsakes, one at each northern epic's end | docs/designs/gear-design.html | missing | waits on N6 and N7 | M6.13 (roadmap step 4)
 G25 | Mythic ancestral sets and the elder prizes | docs/designs/gear-design.html | missing | waits on N-ELD | M6.14 (roadmap step 4)
-G26 | The Spire and the Roots' marks sets | docs/designs/gear-design.html | missing | waits on the Unending | finale (roadmap step 6)
+G26 | The Spire and the Roots' marks sets | docs/designs/gear-design.html | built | src/sim/setdata.js spiremarks, rootmarks (ancestral, five each, for anyone, every piece its own name), SET_POWERS set_spiremarks, set_rootmarks (Higher Still, Deeper Still: 2% a warden felled that way, a fifth at most, the rough middle); sim/climb.js MARKS, towerSetDrop (a warden's piece, one lacking first, sure by the fourth dry warden: bad-luck protection on the wardens alone); helms front and back for every calling, icons and floor sprites by tools/art/r10marks.py; the whole-set finish is the tower look (FN-U8); tools/police/climb_r10.mjs | finale (roadmap step 6)
 G-D1 | D1C: the Skald a striker and the Beastmaster a caster by path | docs/designs/gear-design.html | built | sim/setdata.js type by path | live
-G-D2 | D2A: the Unending's marks sets act only inside the Unending | docs/designs/gear-design.html | missing | with G26 | finale (roadmap step 6)
+G-D2 | D2A: the Unending's marks sets act only inside the Unending | docs/designs/gear-design.html | built | src/sim/armouryfx.js towerK (run.tower, set by sim/epic.js epicDeepOpts for a climb's floor only); outside it the marks give their two-piece bonus and look; tools/police/climb_r10.mjs (outside and inside, canary) | finale (roadmap step 6)
 G-D3 | D3A: a named piece the guild holds never drops again (set pieces excepted) | docs/designs/gear-design.html | built | sim/renownplay.js (never one the guild holds) | live
 G-DF | Draft F, folded into the combined plan | docs/designs/gear-draft-f.html | dropped | superseded by gear-design.html (the user, 15 Nov) | none
 G-DO | Draft O, folded into the combined plan | docs/designs/gear-draft-o.html | dropped | superseded by gear-design.html (the user, 15 Nov) | none
@@ -143,7 +143,7 @@ CG1 | Catch up with M6: War, Beasts, Together chapters, beast trophies, curios a
 CG2 | The Rifts and the mythic grades: three Rift relics, curios, nine mythic deeds | docs/designs/collections-design.html | built | commit 0d6fd4ff | live
 CG3 | The north's places: 36 legends, six curio sets, prizes, the North chapter | docs/designs/collections-design.html | built | sim/northcurios.js, northlegends.js (commit 7f877fc4) | iq-m5-345
 CG4 | The north's dungeons: 24 relics, nine tomes, every master's trophy, THE NORTH in the Bestiary | docs/designs/collections-design.html | built | sim/relics.js (70 relics); commits ab4ab25c, c4c8f304, 1673229c | iq-m5-345
-CG5 | The Unending's deeds and records (D4's fifth chapter) | docs/designs/collections-design.html | missing | no Unending in src | finale (roadmap step 6)
+CG5 | The Unending's deeds and records (D4's fifth chapter) | docs/designs/collections-design.html | built | src/sim/deeds.js CHAPTERS unending, eight deeds un_* (a floor climbed, a warden each way, fifty floors, the hundredth, the far reaches, a season's best, climbed with other guilds), read from g.realm.unending; the records on the boards and the Hall of Fame's titles (FN-U6, FN-U8) | finale (roadmap step 6)
 CG-D6 | A beast felled by a rival hangs in the rival's hall, raidable | docs/designs/collections-design.html | built | sim/warband.js | live
 
 ## Talk everywhere (talk-design.html, signed off 17 Nov)

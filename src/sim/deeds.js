@@ -61,6 +61,7 @@ export const CHAPTERS = [
   {k: 'beasts', name: 'Beasts', boon: {standing: .02}, blurb: 'The great beasts that roam the realm brought down, and the giants beyond the lairs.'},
   {k: 'together', name: 'Together', boon: {mend: .02}, blurb: 'Pacts sworn with other guilds, and the work done side by side with them.'},
   // the north (CG3, the collections design section 6: its first deeds, more with its epics and passes)
+  {k: 'unending', name: 'The Unending', boon: {gold: .01}, blurb: 'The tower at the Ashgate climbed: its wardens felled up and down, its floors reached, a season\'s best.'},      // CG5
   {k: 'north', name: 'The North', boon: {standing: .02}, blurb: 'The northern lands opened up: each region\'s dungeons cleared, its legends proved and its strangest places walked.'}];
 export const chapterOf = k => CHAPTERS.find(c => c.k === k) || null;
 export const chapterOpen = c => c && c.open !== false;
@@ -68,6 +69,7 @@ export const chapterOpen = c => c && c.open !== false;
 /* each deed: id, its chapter, its name, what it is (the tip), how it is done (the tip's HOW), a hint of it for the book
    before it is done (never a count), and how it is known from the save (test) */
 const D = (id, ch, name, what, how, hint, test) => ({id, ch, name, what, how, hint, test});
+const unRec = (g, w) => (((g.realm || {}).unending || {}).records || {})[w] || {}, unBest = (g, w) => (unRec(g, w).you || {}).floor || 0, unBands = (g, w) => ((((g.realm || {}).unending || {}).bands || {})[w] || []).length;
 /* the north's records (CG3): its dungeons cleared, by region (the nearest region's heart, as sim/curios.js siteRegion
    reads it), its specials and one-of-a-kind dungeons, its legends found true and its curio sets made whole; read only */
 const NORTH_RG = ['fells', 'rimefields', 'deepweald', 'shatter', 'hoarfast', 'skerry'];
@@ -190,6 +192,24 @@ export const DEEDS = [
     g => shared(g, 'defend').some(e => e.held)),
   D('tog_coal', 'together', 'A Nemesis broken', 'A coalition of the «G» and its friends beat a Nemesis guild at its own gate twice, and broke the feud.', 'From rank A, raise a coalition on ALLIES against a Nemesis and ride with it; two wins break the feud.', 'A Nemesis could be broken with friends beside the «G».',
     g => recs(g, 'coalition').some(e => (e.wins || 0) >= 2)),
+  /* the Unending (CG5, the collections design D4 A: the fifth chapter, with the finale): read from the tower's own records
+     (sim/unending.js g.realm.unending: bands, records), so a save that climbed before this finds its deeds quietly */
+  D('un_climb', 'unending', 'A floor of the Unending', 'The Company climbed a floor of the Unending, up the Spire or down the Roots.', 'Once the end game is met the Unending rises at the Ashgate: the Company climbs from its Foot, HOST A CLIMB or alone.', 'A tower stands where the end of the road was.',
+    g => unBest(g, 'spire') > 0 || unBest(g, 'roots') > 0),
+  D('un_spirew', 'unending', 'A warden of the Spire felled', 'The guild felled the warden at the top of a band of the Spire.', 'Climb the Spire to its tenth floor and fell the warden in its hall.', 'Something waits at the tenth floor up.',
+    g => unBands(g, 'spire') > 0),
+  D('un_rootsw', 'unending', 'A warden of the Roots felled', 'The guild felled the warden at the foot of a band of the Roots.', 'Go down the Roots to its tenth floor and fell the warden in its hall.', 'Something waits at the tenth floor down.',
+    g => unBands(g, 'roots') > 0),
+  D('un_half', 'unending', 'Fifty floors', 'The Company reached the fiftieth floor of the Spire or the Roots.', 'Keep climbing past the wardens: each one felled lets the next climb start above it.', 'Halfway to where the Keepers stop counting.',
+    g => unBest(g, 'spire') >= 50 || unBest(g, 'roots') >= 50),
+  D('un_hundred', 'unending', 'The hundredth floor', 'The Company reached the hundredth floor of the Spire or the Roots.', 'Climb on to floor 100, the last of the bands the Keepers know.', 'The Keepers speak of a hundredth floor.',
+    g => unBest(g, 'spire') >= 100 || unBest(g, 'roots') >= 100),
+  D('un_far', 'unending', 'Into the far reaches', 'The Company climbed past the hundredth floor, where two countries meet under a strange sky.', 'Fell the hundredth floor\'s warden and climb on.', 'Past the hundredth floor, the Keepers say, the countries run together.',
+    g => unBest(g, 'spire') > 100 || unBest(g, 'roots') > 100),
+  D('un_season', 'unending', 'The season\'s best', 'The guild held the highest climb of a themed season, up the Spire or down the Roots.', 'In a themed season climb higher than every other guild that season: THE SPIRE and THE ROOTS on OTHER GUILDS show it.', 'Each season the boards start again.',
+    g => ['spire', 'roots'].some(w => { const R = unRec(g, w), y = R.you; return y && y.sfloor > 0 && Object.entries(R).every(([k, r]) => k === 'you' || !r || r.sn !== y.sn || (r.sfloor || 0) <= y.sfloor); })),
+  D('un_together', 'unending', 'Climbed with other guilds', 'The Company climbed the Unending with other guilds\' parties beside it.', 'HOST A CLIMB at the Foot and invite guilds, or join one in THE WAITING ROOM.', 'The stair is wide enough for more than one guild.',
+    g => ['spire', 'roots'].some(w => ((unRec(g, w).you || {}).with || []).length > 0)),
   /* Heat (iq-m5-261, the user, 11 Nov): the guild's first contract won under Heat, a step held with nobody down, and each
      dungeon cleared at Heat 3 and at Heat 5, kept per site; the hints name a grade, never a count of what is left */
   D('heat_first', 'heat', 'A contract won under Heat', 'The Company won a contract with the Heat dial turned up.', 'Turn up the Heat dial on the Charter (from rank E) and win one of the Company\'s ordinary contracts.', 'The Heat dial has yet to be turned up and won.',

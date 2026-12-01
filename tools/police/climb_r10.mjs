@@ -41,14 +41,21 @@ export function judge(M, o = {}){ const out = [], e = (m, w) => out.push(F('erro
     for (let b = M.C.FAR.from + 1; b <= M.C.FAR.from + n; b++){ const B = far(way, b), k = B.key.split(':').slice(1, 4).join(':'); if (seen.has(k)) e(`${way}: the far reaches repeat a pairing under the same sky at band ${b}.`, 'src/sim/climb.js farBand'); seen.add(k);
       if (!B.warden || !M.MON.FAMILIES[B.warden.fam] || B.fams.some(f => !M.MON.FAMILIES[f]) || !M.SET.SETTINGS[B.set] || !M.HZ.HZ[B.hz]) e(`${way}: the far band ${B.name} has a warden, family, setting or hazard that does not exist.`, 'src/sim/climb.js farBand'); }
     const S = M.C.climbStages(way, 101, 110).find(s => s.k === 'master'); if (!S || !S.crest) e(`${way}: floor 110's warden has no crest.`); }
+  // the Unending's marks (G26, D2 A): their power only on a floor of the Unending, and a warden's piece sure by the fourth dry warden
+  { const AF = o.af, h = {pwK: {spireUp: .02}}, A = {fire(){}}, f = {team: 1, hp: 10, maxHp: 10};
+    if (AF){ if (AF.armDeal({}, h, f, 'melee', 100, false, A).dmg !== 100) e('the Spire-Climber\'s Marks act outside the Unending.', 'src/sim/armouryfx.js towerK');
+      if (AF.armDeal({tower: {way: 'spire', felled: 3}}, h, f, 'melee', 100, false, A).dmg !== 106) e('the Spire-Climber\'s Marks do nothing on a floor of the Spire.', 'src/sim/armouryfx.js towerK'); }
+    const g3 = M.G.newGuild(); let got = 0; for (let b = 1; b <= 4; b++) if ((o.drop || M.C.towerSetDrop)(g3, 'roots', {n: b*10, level: 100})) got++;
+    if (!got) e('four wardens of the Roots felled in a row and not one piece of the Root-Delver\'s Marks.', 'src/sim/climb.js towerSetDrop'); }
   // the seasons (U9): a floor the same for everyone in a season, laid afresh when the tower turns
   const g2 = {realm: {seed: 7}, themes: {n: 3}}, a = M.C.floorSeed(g2, 'spire', 12), b = M.C.floorSeed(g2, 'spire', 12); g2.themes.n = 4; const c = M.C.floorSeed(g2, 'spire', 12);
   if (a !== b || (!o.sameSeason && a === c)) e('a floor is not the same within a season, or the same again after the tower turns.', 'src/sim/climb.js floorSeed');
   return out; }
-export async function data(){ const M = await mods(), out = judge(M, {fs: await import('node:fs')});
+export async function data(){ const M = await mods(), out = judge(M, {fs: await import('node:fs'), af: await imp('src/sim/armouryfx.js')});
   return out.length ? out : [F('note', A0, 'floors a level apart, landings every fifth, wardens every tenth, conditions by band; a felled warden opens its band; an absence takes the Company down, its last landing kept.', 'src/sim/climb.js')]; }
 export async function canary(){ const M = await mods(), out = [];
   if (!judge(M, {after: () => {}}).length) out.push(F('error', 'canary', 'the climb: a felled warden that opens nothing was not caught.', 'tools/police/climb_r10.mjs'));
   if (!judge(M, {far: () => M.C.farBand('spire', 11)}).length) out.push(F('error', 'canary', 'the climb: far reaches that repeat one pairing were not caught.', 'tools/police/climb_r10.mjs'));
+  if (!judge(M, {drop: () => null}).length) out.push(F('error', 'canary', 'the climb: wardens that never leave a piece of their marks were not caught.', 'tools/police/climb_r10.mjs'));
   if (!judge(M, {away: () => {}}).length) out.push(F('error', 'canary', 'the climb: a Company left on the stair while away was not caught.', 'tools/police/climb_r10.mjs'));
   return out; }

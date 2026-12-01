@@ -12,7 +12,7 @@
    this file imports only data. */
 export const ARMFX = {firstR: 2, bigR: 2, besideR: 2, condR: 2, moltenAt: 10, moltenR: 2.2, wispN: {set_boglamp: 1, set_gravelord: 3}, wispR: 7, castEvery: 3,
   lowThr: {set_pilgrim: .5, set_vigil: .25, u_lambward: .5, u_bonesetter: .5}, kiteT: .8, shoveD: .8, tollR: 2.2, scorchR: 1.6, condCap: 3, huntShare: 1/3, hunt: {two: .06, four: true, six: .85},
-  stagger: .5, hornR: 6, lowAt: 1/3, ribbonEvery: 3, ribbonR: 4, ringAt: 8, ringR: 2.2, starEvery: 4, starR: 2, crackEvery: 4, crackT: 4, lineT: 10, tideT: 6, wardCap: .25, blastR: 6, dark: {base: .3, floor: .1}};
+  stagger: .5, towerCap: .2, hornR: 6, lowAt: 1/3, ribbonEvery: 3, ribbonR: 4, ringAt: 8, ringR: 2.2, starEvery: 4, starR: 2, crackEvery: 4, crackT: 4, lineT: 10, tideT: 6, wardCap: .25, blastR: 6, dark: {base: .3, floor: .1}};
 const SPELL = new Set(['fire', 'frost', 'shadow', 'holy', 'arcane', 'storm', 'nature', 'poison', 'spell']);
 /* the tide's turn: flowing (the wearer deals more) or ebbing (takes less), by the fight's own clock */
 const flowing = run => Math.floor((run.t || 0)/ARMFX.tideT) % 2 === 0;
@@ -23,6 +23,8 @@ const armsOf = h => { if (h.armsOf === undefined){ h.armsOf = null; for (const i
 const rivalId = run => !run.raid ? null : run.raid.rival && run.raid.rival.id != null ? run.raid.rival.id : run.raid.host && run.raid.host.id != null ? run.raid.host.id : null;
 /* the conditions the floor lies under: a Rift's or Heat's own, and the ladder's floor condition */
 export const condsOf = run => Math.min(ARMFX.condCap, ((run.heat && run.heat.mods) ? run.heat.mods.length : 0) + (run.lad ? (run.lad.mods || (run.lad.mod ? [run.lad.mod] : [])).length : 0));
+/* the Unending's marks (G26): a step for every warden the guild has felled that way, capped; nothing outside a climb's floor */
+const towerK = (run, pk) => { const T = run.tower; if (!T) return 0; const v = T.way === 'spire' ? pk.spireUp : T.way === 'roots' ? pk.rootsUp : 0; return v ? Math.min(ARMFX.towerCap, v*(T.felled || 0)) : 0; };
 /* a great beast or a giant at its own strength */
 export const isGreat = (run, f) => !!(f && f.team === 1 && ((run.bt && f.id === run.bt.id) || (run.noMatch && (f.boss || f.kit))));
 /* the Great Hunt (G11, the Company's set): the great beasts' prizes worn across the party, read when the fight begins */
@@ -39,6 +41,7 @@ export function armDeal(run, h, tgt, kind, dmg, crit, A){
   if (pk.condOpen && nc && tgt.hp >= tgt.maxHp){ k += pk.condOpen; crit = true; A.fire(h, 'condOpen', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
   if (pk.condDmg && nc){ k += pk.condDmg*nc; A.fire(h, 'condDmg', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
   if (pk.turned && nc){ k += pk.turned*nc; A.fire(h, 'turned', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
+  { const tw = towerK(run, pk); if (tw){ k += tw; A.fire(h, run.tower.way === 'spire' ? 'spireUp' : 'rootsUp', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); } }      // the Unending's marks, inside the Unending only (G26, D2 A)
   if (pk.between && run.fightNo && h.armStep !== run.fightNo && (kind === 'melee' || kind === 'shot')){ h.armStep = run.fightNo; crit = true; k += pk.between; A.fire(h, 'between', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
   if (pk.vsGuild && armsOf(h) != null && rivalId(run) === armsOf(h)) k += pk.vsGuild;      // a rival guild's own arms, against that guild (G13)
   // the south's uniques (G12, G13)
@@ -86,6 +89,7 @@ export function armTake(run, src, tgt, kind, dmg, A){
   const nc = condsOf(run);
   if (nc){ const cg = near('condGuard', ARMFX.condR); if (cg){ dmg = Math.round(dmg*(1 - cg.pwK.condGuard)); A.fire(cg, 'condGuard', {to: tgt.id, tx: tgt.x, ty: tgt.y}); }
     if (K(tgt, 'turned')) dmg = Math.round(dmg*(1 - Math.min(.3, tgt.pwK.turned*nc))); }
+  { const tw = towerK(run, tgt.pwK || {}); if (tw) dmg = Math.round(dmg*(1 - tw)); }
   if (src && isGreat(run, src)){ greatHunt(run); const bg = H.find(o => o.pwK.beastGuard); if (bg){ dmg = Math.round(dmg*(1 - bg.pwK.beastGuard)); A.fire(bg, 'beastGuard', {to: tgt.id, tx: tgt.x, ty: tgt.y}); }
     if (run.ghunt >= 2) dmg = Math.round(dmg*(1 - ARMFX.hunt.two)); }
   if (K(tgt, 'vsGuild') && src && src.team === 1 && armsOf(tgt) != null && rivalId(run) === armsOf(tgt)) dmg = Math.round(dmg*(1 - tgt.pwK.vsGuild));
