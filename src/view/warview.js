@@ -85,7 +85,7 @@ export class WarView {
     // the lava lines the Unbound cracks open, the fire on the field
     const A = W.ash; for (const L of A.lava || []){ const [ax, ay] = S(L.x0, L.y), [bx, by] = S(L.x1, L.y); g.strokeStyle = `rgba(255,${120 + 60*Math.sin(now*6)|0},40,${Math.min(1, L.t/4)})`; g.lineWidth = Math.max(2, 4*z); g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
     // the war's own marks (view/warfx.js): scorch on his fire's line, torn earth where he landed, a broken company's ground
-    if (!this.marks || this.marks.F !== F){ this.marks = newMarks(); this.marks.F = F; } noteMarks(this.marks, W, now); if (z >= WV.far && !(globalThis.__IQ_WFXOFF || '').includes('marks')) drawMarks(g, this.marks, S, z, wv, wh);
+    if (!this.marks || this.marks.F !== F){ this.marks = newMarks(); this.marks.F = F; } noteMarks(this.marks, W, now); if (z >= WV.far) drawMarks(g, this.marks, S, z, wv, wh);
     // everything that stands, by depth: props, figures, heroes, the captains, Ashgrave's shadow under all
     const items = [], far = z < WV.lod[0];
     const live = W.cos.filter(C => C.post != null && C.state !== 'broken').concat(W.host.filter(H => H.state !== 'gone'));
@@ -97,7 +97,7 @@ export class WarView {
     const key = (x, y, self) => { const w = self ? null : workAt(x, y); return w ? w.key + (y < w.y ? -.5 : .5) + (x + y)*1e-4 : x + y; };      /* (a long piece sorts by its line, not its middle) */
     for (const p of F.props){ const [sx, sy] = S(p.x, p.y); if (sx < -80 || sy < -120 || sx > wv + 80 || sy > wh + 60) continue; if (p.k === 'palisade' || p.k === 'wagon' || p.k === 'gatehouse' && Math.abs(p.x - .5 - F.gateX) < 1) continue; items.push([key(p.x, p.y), 0, p, sx, sy]); }
     this.burn = []; const DR = dressing(F), seen = (sx, sy, m = 120) => sx > -m && sy > -m && sx < wv + m && sy < wh + m*2;
-    if (z >= WV.far && !(globalThis.__IQ_WFXOFF || '').includes('wreck')) for (const o of DR.wrecks){ const [sx, sy] = S(o.x, o.y); if (seen(sx, sy)) items.push([key(o.x, o.y), 0, {wreck: o}, sx, sy]); }
+    if (z >= WV.far) for (const o of DR.wrecks){ const [sx, sy] = S(o.x, o.y); if (seen(sx, sy)) items.push([key(o.x, o.y), 0, {wreck: o}, sx, sy]); }
     for (const o of DR.wall){ const [sx, sy] = S(o.x, o.y); if (seen(sx, sy, 60)) items.push([o.x + o.y, 0, {stone: o}, sx, sy]); }
     { const o = DR.gate, [sx, sy] = S(o.x, o.y); if (seen(sx, sy, 160)) items.push([o.x + o.y + 1, 0, {citygate: o}, sx, sy]); }
     if (z >= WV.far) for (const H of DR.houses){ const [sx, sy] = S(H.b.x, H.b.y); if (seen(sx, sy, 260)) items.push([H.b.x + H.b.y + H.b.w, 0, {house: H}, sx, sy]); }
@@ -129,7 +129,7 @@ export class WarView {
     // heroes hidden behind him: a soft silhouette in their colours, so the player still sees where they are
     if (A.state !== 'away' && !(A.state === 'slain' && !(A.slainAt > now - 8))){ const [ax, ay] = S(A.x, A.y), top = ay - (A.z || 0)*8*z - 330*z;
       g.save(); g.globalAlpha = .45; for (const h of W.heroes){ if (h.down || h.x + h.y >= A.x + A.y) continue; const [sx, sy] = S(h.x, h.y); if (Math.abs(sx - ax) < 250*z && sy > top && sy < ay + 4) this.hero(g, h, sx, sy, z, now, far); } g.restore(); }
-    const OFF = globalThis.__IQ_WFXOFF || ''; if (z >= WV.far){ if (!OFF.includes('sky')) smokeSky(g, wv, wh, S, F, now); if (!OFF.includes('fx')) drawFieldFx(g, F, S, z, now, wv, wh, this.marks, this.burn); }
+    if (z >= WV.far){ smokeSky(g, wv, wh, S, F, now); drawFieldFx(g, F, S, z, now, wv, wh, this.marks, this.burn); }
     this.light(g, W, S, z, now, wv, wh, sky);
     this.speech(g, W, S, now, wv);
     g.restore();
