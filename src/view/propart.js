@@ -3957,5 +3957,7 @@ export const DUN_BUILD = dunProps(MODELS, {box, cyl, cone, ell, rod, sph, hh});
 export const TRAP_BUILD = trapProps(MODELS, {box, cyl, cone, ell, rod, sph});
 export const GATE_BUILD = gateProps(MODELS, {box, cyl, cone, ell, rod, sph, MAT, R5});
 export const LONG_BUILD = longProps(MODELS, {box, cyl, cone, ell, rod, sph, hh, MAT, R5});
-export const RANGE_BUILD = rangeModels({box, cyl, cone, rod, polyOf, ell, K});
+/* a material from a colour of the guild's livery (R10b's banners, sim/livery.js guildCols): its five tones, made once */
+export function hexMat(hex){ const k = 'hx' + hex; if (!MAT[k]){ const [r, g, b] = hexRGB(hex); MAT[k] = {r: [1.18, 1, .82, .64, .46].map(f => [Math.min(255, r*f), Math.min(255, g*f), Math.min(255, b*f)])}; } return k; }
+export const RANGE_BUILD = rangeModels({box, cyl, cone, rod, polyOf, ell, K, hexMat});
 export const NORTH_BUILD = northProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph, gable, obox, R5, hh, K});      /* (and the herders' felt and hide dwellings, view/buildart.js paintRound) */

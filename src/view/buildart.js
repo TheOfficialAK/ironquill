@@ -508,7 +508,7 @@ function guildSpec(b, P, st, seed, h0){
   if (st.hold || st.frontier) Object.assign(SP, {lancet: false, arched: false, rose: false, cupola: false, gallery: false});      /* (the masses' southern glass undone again, R8) */
   /* R10b: our own Quarter's buildings through the range composer (view/rangeart.js quarterRange), whole when zoomed out; a building
      being raised, worn or re-tiered keeps the old painting, which knows its scaffolding */
-  if (st === STYLE.guild && !SP.raising && !SP.worn && !P.look){ const QR = quarterRange(SP); if (QR) SP.range = Object.assign(QR, {st: SP.storeys, v: seed % 97}); }
+  if (st === STYLE.guild && !SP.raising && !SP.worn && !P.look){ const QR = quarterRange(SP); if (QR) SP.range = Object.assign(QR, {st: SP.storeys, v: seed % 97, livery: SP.bannerC}); }      /* (its banners in the guild's livery: guildKey carries P.banner, so a new livery repaints) */
   if (st.hold && SP.masses) SP.masses = SP.masses.map(m => m.k === 'tower' ? Object.assign({}, m, {roof: 'pyr', roofMat: 'turf', clock: false, bell: false}) : m);      /* (a hold's towers under steep turf, never crenels or a southern spire, R8) */
   return SP;
 }
@@ -1885,7 +1885,7 @@ function paintRound(sp){
 /* a town building as ranges (R10b, view/rangeart.js): its solids painted by the props' ray-caster, handed back in a
    building's shape; its eaves the lowest range's, its shadow from its body to the ridge */
 function paintRanged(sp){ const g = paintRangedSteps(sp); let r; while (!(r = g.next()).done); return r.value; }
-function* paintRangedSteps(sp){ const R = sp.range, md = RANGE_BUILD(R.kind, R.land, R.o, sp.w, sp.h, {doors: sp.doors || [], v: R.v, st: R.st, wall: R.wall, base: R.base, roof: R.roof, winter: winterOf(sp), svc: sp.svc, tier: R.tier, retier: sp.retier}); yield;
+function* paintRangedSteps(sp){ const R = sp.range, md = RANGE_BUILD(R.kind, R.land, R.o, sp.w, sp.h, {doors: sp.doors || [], v: R.v, st: R.st, wall: R.wall, base: R.base, roof: R.roof, winter: winterOf(sp), svc: sp.svc, tier: R.tier, retier: sp.retier, livery: R.livery}); yield;
   const B = yield* paintModelSteps(md), w = sp.w, h = sp.h, top = B.hz || 60, hz = Math.min(top - 8, Math.max(RSZ, (R.st || 1)*RSZ));
   const gc = new Set(B.glass.map(i => Math.floor((i % B.cw)/TW))); for (const st of B.strips) st.g = gc.has(st.x/TW);
   const F = [[0, 0], [w, 0], [0, h], [w, h]], sv = [F.map(([x, y]) => [x, y, 0]).concat(F.map(([x, y]) => [x, y, hz]), [[0, h/2, top], [w, h/2, top]])];

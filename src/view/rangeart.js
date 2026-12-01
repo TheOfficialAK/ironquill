@@ -13,7 +13,7 @@ export const COUNTRIES = {
   cinder: {name: 'the Cinder Reach', wall: 'cinderstone', frame: 'dark', base: 'cinderstone', roof: 'cindertile', trim: 'basalt', chim: 'cinderstone', sign: 'cred', snow: false, jetty: false, shutters: 'iron', smoke: 1, grime: 1.9}};
 export const KINDS = ['house', 'inn', 'shop', 'temple', 'guildhall', 'greathall'];
 export const SZ = 28;      // a storey
-export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K} = P; let X = {doors: [], chim: [], soot: []};
+export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexMat} = P; let X = {doors: [], chim: [], soot: []};
   const n3 = v => { const l = Math.hypot(...v); return v.map(a => a/l); };
   /* a gabled roof's solid (ridge along ax); o.h0, o.h1 a half-hip at the low or high end: the fraction of the rise its
      hipped face takes (the verge cut back over the top of the gable). Marked roof: the course painting reads it */
@@ -209,7 +209,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K} = P;
      tier by tier), and every other building by its kind; X.tier its tier */
   const QMAT = {g_tavern: {roof: 'tile'}, g_stables: {roof: 'shingle'}, g_menagerie: {roof: 'shingle'}, g_chapel: {roof: 'slate', base: 'hallstone', wall: 'hallstone'}, g_staffhouse: {wall: 'whitewash'}, g_guest: {wall: 'whitewash'}, g_lodge: {wall: 'whitewash'}};      /* (the grey stone family, not one tone: warm tile, timber shingles, lead-grey slate, limewash) */
   const louvre = (s, x, y, R, C) => s.push(box(x - .6, y - .6, R - 12, x + .6, y + .6, R + 12, 'oak'), box(x - .61, y + .58, R, x + .61, y + .61, R + 9, 'dark', NL), box(x + .58, y - .61, R, x + .61, y + .61, R + 9, 'dark', NL), gable(x - .78, y - .78, x + .78, y + .78, R + 12, R + 24, 'x', C.roof));      /* (a timber louvre on the ridge, its slatted sides dark) */
-  const banner = (s, x, y, z, m) => s.push(rod([x, y, z], [x, y, z + 26], .6, 'iron', NL), box(x + .02, y - .02, z + 12, x + .55, y + .02, z + 25, m, NL));      /* (a pennant in the livery's red on its pole) */
+  const banner = (s, x, y, z) => { const L = X.livery && hexMat ? X.livery.map(hexMat) : ['crimson', 'gold']; s.push(rod([x, y, z], [x, y, z + 26], .6, 'iron', NL), box(x + .02, y - .02, z + 12, x + .55, y + .02, z + 25, L[0], NL), box(x + .02, y - .025, z + 17, x + .55, y + .025, z + 19, L[1] || L[0], NL)); };      /* (a pennant in the guild's own livery, its band in the second colour, sim/livery.js guildCols) */
   const sqTower = (s, x, y, r, z1, C, t, grand) => { s.push(box(x - r, y - r, 0, x + r, y + r, z1, C.base), box(x - r - .05, y - r - .05, z1 - 3, x + r + .05, y + r + .05, z1, C.trim));
     if (grand){ s.push(box(x - .35, y + r - .01, z1 - 22, x + .35, y + r + .03, z1 - 8, 'pale', NL), box(x - .04, y + r + .02, z1 - 17, x + .04, y + r + .04, z1 - 12, 'dark', NL), box(x + r - .01, y - .35, z1 - 22, x + r + .03, y + .35, z1 - 8, 'pale', NL));      /* (the clock's faces) */
       s.push(...steeple(x, y, r*1.25, z1, z1 + 150, 'verdigris'), rod([x, y, z1 + 150], [x, y, z1 + 164], .6, 'iron', NL), box(x - .02, y, z1 + 158, x + .35, y + .02, z1 + 161, 'iron', NL)); return; }      /* (the Quarter's landmark: a tall copper-green spire, its vane) */
@@ -225,12 +225,12 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K} = P;
     { const k = Math.ceil((ny0 + .1)/4.5); for (let i = 0; i < k; i++){ const a0 = -.1 + (ny0 + .1)*i/k, a1 = -.1 + (ny0 + .1)*(i + 1)/k; s.push(gable(hx0, a0, hx1, a1, ah - 2, ah + pitch((a1 - a0)/2, C), 'x', C.roof)); } }      /* (the north aisle under ridges of its own, never one great roof) */
     s.push(pent(hx0, ny1, hx1, hy1 + .1, top - 6, ah - 2, 'y', C.roof));
     for (let x = hx0 + 3; x < hx1 - 2; x += 7) louvre(s, x, nm, RN, Object.assign({}, C, {roof: 'verdigris'}));      /* (copper caps, gone green, on the ridge's louvres) */
-    if (t >= 3) for (const x of [hx0 + .4, hx1 - .4]) banner(s, x, ny1 + .1, top, 'crimson');      /* (the ridge broken by its louvres) */
+    if (t >= 3) for (const x of [hx0 + .4, hx1 - .4]) banner(s, x, ny1 + .1, top);      /* (the ridge broken by its louvres) */
     for (let x = hx0 + .7; x < hx1 - .5; x += 1.5){ s.push(box(x, ny1 - .01, ah + 3, x + .5, ny1 + .02, top - 5, 'lampglass', {noLine: true, glass: true}), box(x + .22, ny1, ah + 3, x + .28, ny1 + .03, top - 5, 'dark', NL), box(x - .05, ny1, top - 6, x + .55, ny1 + .06, top - 4, C.trim));      /* (tall traceried lights down the clerestory) */
       s.push(box(x + .75, hy1, 0, x + 1.05, hy1 + .45, ah - 8, C.base), box(x + .75, hy1, ah - 8, x + 1.05, hy1 + .25, ah, C.base)); }      /* (the aisle's buttresses, stepped) */
     windows(s, hx0, ny1, hx1, hy1, 12, C, {noSide: true, h: 12, step: 1.5});
     const pn = t >= 3 ? 2 : 1, pw = 2.4; range(s, fa - pw, hy1 - .6, fa + pw, d, pn, 'y', C, {arch: true});      /* (the porch its own range, its gable to the square) */
-    if (t >= 2 && w >= 16){ const tz = top + [0, 0, 8, 26, 40, 56][Math.min(5, t)]; sqTower(s, fa - pw - 1.2, hy1 - .4, 1.05, tz, C, t); sqTower(s, fa + pw + 1.2, hy1 - .4, 1.25, tz + (t >= 4 ? 14 : 4), C, t, t >= 5); if (t >= 3) banner(s, fa - pw - 1.2, hy1 - .4, tz + (t >= 4 ? 44 : 6), 'crimson'); }
+    if (t >= 2 && w >= 16){ const tz = top + [0, 0, 8, 26, 40, 56][Math.min(5, t)]; sqTower(s, fa - pw - 1.2, hy1 - .4, 1.05, tz, C, t); sqTower(s, fa + pw + 1.2, hy1 - .4, 1.25, tz + (t >= 4 ? 14 : 4), C, t, t >= 5); if (t >= 3) banner(s, fa - pw - 1.2, hy1 - .4, tz + (t >= 4 ? 44 : 6)); }
     chimney(s, 1.2, d*.3, SZ, SZ + pitch(ww/2, C) + 6, C); chimney(s, w - ww + 1.2, d*.6, SZ, SZ + pitch(ww/2, C) + 6, C);
     doors(s, C, w, d, .9, 30); return s; };
   M.quarter = (C0, o, w, d, v, st) => { const C = Object.assign({}, C0, QMAT[X.svc] || {}), s = [], t = X.tier || 1, n = Math.max(1, st), ax = w >= d ? 'x' : 'y', L = Math.max(w, d);
@@ -246,7 +246,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K} = P;
     else { const r = range(s, 0, 0, w, d, n, ax, C); if (w >= 4 && d >= 3){ const cg = Math.min(2.2, w*.35), cx = frontAt(w, w/2) > w/2 ? .3 : w - cg - .3; range(s, cx, d*.45, cx + cg, d, n, 'y', C); } chimney(s, .4, .4, r.top - 4, r.R + 4, C); }
     doors(s, C, w, d); return s; };
   /* the solids of a kind, a country and an option on a footprint w by d: x {doors [{side, at}], v (its own variety), st (storeys), roof (a material)} */
-  return (kind, land, o, w, d, x = {}) => { X = {doors: x.doors || [], chim: [], soot: [], d, svc: x.svc, v: x.v || 0, tier: x.tier || 1}; const C = Object.assign({}, COUNTRIES[land] || COUNTRIES.heart);
+  return (kind, land, o, w, d, x = {}) => { X = {doors: x.doors || [], chim: [], soot: [], d, svc: x.svc, v: x.v || 0, tier: x.tier || 1, livery: x.livery || null}; const C = Object.assign({}, COUNTRIES[land] || COUNTRIES.heart);
     for (const k of ['wall', 'base', 'roof']) if (x[k]) C[k] = x[k];
     if (land === 'north' && (x.v || 0) % 3 === 0) C.roof = 'turf';
     if (land === 'cinder'){ for (const k of ['wall', 'base']) if (C[k] === 'basalt' || C[k] === 'stone') C[k] = 'cinderstone'; if (C.roof !== 'thatch') C.roof = 'cindertile'; }      /* (the soot town: its own blackened stone and near-black slate, whatever the plan's stone)*/      /* (a third of the north's roofs turf over birch bark) */
