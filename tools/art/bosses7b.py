@@ -333,12 +333,12 @@ def burning_lord():
     # back-bent legs on cloven hooves, cracks of magma down the thighs
     for side in (1, -1):
         x = 6.0*side
-        m.tube([(x, 30, 0, 4.2), (x*1.12, 19, 4.4, 3.4)], HIDEK, tex='crust'); m.ball(x*1.12, 19, 4.4, 3.2, HIDEK, tex='crust')
+        m.tube([(x, 30, 0, 4.2), (x*1.12, 19, 4.4, 3.4)], HIDEK); m.ball(x*1.12, 19, 4.4, 3.2, HIDEK)
         m.tube([(x*1.12, 18.4, 4.4, 2.6), (x*1.06, 8, -2.4, 2.0), (x, 2.8, 0, 1.9)], HIDEK)
         m.tube([(x, 2.6, -.8, 2.4), (x, 1.0, 2.6, 2.0)], HOOF)
         m.mark([(x*1.04, 28, 4.0), (x*1.12, 22, 5.6), (x*1.08, 20, 7.2)], LAVA, glow=True)
     # the body: a barrel chest hunched forward, shoulders broad as a door, a furnace under the hide
-    m.tube([(0, 30, 0, 8.0), (0, 41, 1.4, 11.0), (0, 51, 2.4, 11.6)], HIDEK, tex='crust')
+    m.tube([(0, 30, 0, 8.0), (0, 41, 1.4, 11.0), (0, 51, 2.4, 11.6)], HIDEK)
     for side in (1, -1): m.ball(side*4.6, 47, 7.6, 4.6, HIDEK)                      # the chest's great plates
     for r in range(3):
         for side in (1, -1): m.ball(side*2.4, 39 - r*3.0, 9.4 - r*.4, 2.2, HIDEK)
@@ -346,8 +346,8 @@ def burning_lord():
                 [(0, 48, 12.6), (1.6, 41, 12.0), (.4, 35, 10.6)], [(-3, 36, 10.0), (-1, 32, 8.6)], [(5, 37, 10.2), (3, 32, 8.4)]):
         m.mark(pts, LAVA, glow=True)
     m.glow(0, 43, 12.4, '#ffb050'); m.glow(.6, 44, 12.6, '#ffe8a8')                  # the furnace's heart showing through
-    for side in (1, -1): m.ball(side*12.4, 53, .6, 6.0, HIDEK, tex='crust')         # shoulders like boulders
-    m.tube([(-10, 55, -3, 4.6), (10, 55, -3, 4.6)], HIDEK, tex='crust')               # the hump between them
+    for side in (1, -1): m.ball(side*12.4, 53, .6, 6.0, HIDEK)         # shoulders like boulders
+    m.tube([(-10, 55, -3, 4.6), (10, 55, -3, 4.6)], HIDEK)               # the hump between them
     for pts in ([(-8, 54, -7.2), (-4, 47, -10), (-6, 40, -9.4)], [(7, 53, -7.4), (3, 46, -10.2), (5, 38, -9.2)], [(0, 50, -10.6), (-1, 42, -10.8)], [(-13, 56, -3), (-15, 52, -4)], [(13, 56, -3), (15, 51, -4)]):
         m.mark(pts, LAVA, glow=True)                                                   # the cracks down its back
     # the far arm hanging, its claws
@@ -356,7 +356,7 @@ def burning_lord():
     m.mark([(15.2, 47, 3.6), (16.4, 41, 5.4)], LAVA, glow=True)
     for k in range(3): m.tube([(15.0 + (k - 1)*1.2, 26.4, 7.8, .6), (15.2 + (k - 1)*1.4, 22.8, 9.0, .3)], HORN2)
     # the head, low between the shoulders: a heavy brow, a jaw of tusks, burning eyes; the great horns up, out and curling forward
-    m.ball(0, 57, 6.0, 5.4, HIDEK, tex='crust'); m.tube([(0, 55.4, 9.4, 3.6), (0, 53.6, 12.0, 2.8)], HIDEK)
+    m.ball(0, 57, 6.0, 5.4, HIDEK); m.tube([(0, 55.4, 9.4, 3.6), (0, 53.6, 12.0, 2.8)], HIDEK)
     m.tube([(-4.2, 59.6, 9.6, 1.7), (4.2, 59.6, 9.6, 1.7)], HIDEK)                      # the brow
     for side in (1, -1):
         m.tube([(side*2.6, 52.6, 12.0, .8), (side*3.4, 56.8, 12.8, .4)], HORNI)          # tusks
@@ -375,6 +375,53 @@ def burning_lord():
     m.blade = set(range(n0, len(m.parts)))
     return m
 BOSSES['mx_cinder'] = (burning_lord, 64, 72, 32, 70)
+BRONZEG = ['#6e9e7e', '#447a5c', '#2c5440', '#1a3228']
+STONEG = ['#8e8a82', '#68645e', '#48443f', '#2e2c28']
+STORM = '#b8d4ff'
+
+def thunder_colossus():
+    m = Model()
+    # pillar legs of stacked stone drums, a bronze greave round each
+    for side in (1, -1):
+        x = 6.0*side
+        for k, (y0, y1, r) in enumerate([(30, 22, 4.6), (22, 13, 4.2), (13, 3, 4.4)]):
+            m.tube([(x, y0, 0, r), (x, y1 + .6, .4, r*.96)], STONEG, tex='stone')
+        m.tube([(x, 17.6, .2, 4.9), (x, 11.6, .4, 5.0)], BRONZEG, tex='metal')
+        m.tube([(x, 2.4, -.4, 5.0), (x, 0.4, 1.0, 5.2)], STONEG, tex='stone')           # the foot, a plinth
+    # the body: a block of coursed stone, broader than it is deep
+    for k, y in enumerate((30, 36, 42, 48)):
+        m.tube([(-9.4, y + 3, 0, 5.4 - k*.1), (9.4, y + 3, 0, 5.4 - k*.1)], STONEG, tex='stone')
+    m.tube([(-11, 53.6, 0, 4.6), (11, 53.6, 0, 4.6)], STONEG, tex='stone')
+    # the storm caught in its chest behind a grille of bronze bars
+    m.plate([(-5.4, 50, 5.6), (5.4, 50, 5.6), (5.4, 39, 5.8), (-5.4, 39, 5.8)], ['#24304a', '#1c2434', '#141a28', '#0c101a'])
+    for gx, gy in ((0, 44.4), (-2.6, 41.6), (2.6, 47.2), (-2.4, 48), (2.4, 41), (0, 40), (0, 49)): m.glow(gx, gy, 6.0, STORM)
+    m.glow(0, 44.6, 6.2, '#ffffff'); m.glow(-.6, 45.6, 6.2, '#e0ecff')
+    for i in (-4.2, -1.4, 1.4, 4.2): m.tube([(i, 50.6, 6.4, .7), (i, 38.4, 6.6, .7)], BRONZEG, tex='metal')
+    m.tube([(-6, 50.8, 6.2, .8), (6, 50.8, 6.2, .8)], BRONZEG); m.tube([(-6, 38.2, 6.4, .8), (6, 38.2, 6.4, .8)], BRONZEG)
+    # bronze plates riveted over the shoulders, a gorget, plates down the back
+    for side in (1, -1):
+        m.ball(side*13.6, 55.6, 0, 6.4, BRONZEG, tex='metal')                       # domed pauldrons
+        m.tube([(side*8.6, 53.6, 4.6, 1.0), (side*19, 52, 2.4, 1.0)], BRONZEG)           # their rims
+        for rx in (9, 12.4, 15.6): m.ball(side*rx, 56.4 - (rx - 9)*.2, 4.4 - (rx - 9)*.18, .6, ['#d8f0dc', '#a8d4b4', '#6aa086', '#3e6a56'])
+    m.plate([(-7, 52, -6), (7, 52, -6), (6, 34, -6.4), (-6, 34, -6.4)], BRONZEG)
+    for y in (48, 42, 37): m.mark([(-6, y, -6.5), (6, y, -6.5)], '#284c3e')
+    m.mark([(-4, 51, -6.6), (-1, 45, -6.7), (-3, 39, -6.7)], STORM, glow=True)              # lightning leaking from its back
+    # the far arm: a stone upper arm, a bronze band, a great fist
+    m.tube([(16, 53, 0, 4.0), (17.4, 40, 2, 3.6)], STONEG, tex='stone'); m.tube([(17.4, 41, 2, 4.0), (17.6, 37, 2.4, 4.0)], BRONZEG, tex='metal')
+    m.tube([(17.4, 37, 2.6, 3.4), (17.0, 26, 5.6, 3.2)], STONEG, tex='stone'); m.ball(17.0, 22.6, 6.0, 4.6, STONEG, tex='stone')
+    # the head: a bronze block with a slit visor, sunk between the shoulder plates
+    m.tube([(0, 57, 0, 4.4), (0, 66, .4, 4.6)], BRONZEG, tex='metal')
+    m.plate([(-4.6, 67, 3.4), (4.6, 67, 3.4), (4.6, 57, 3.6), (-4.6, 57, 3.6)], BRONZEG, hi=1)
+    m.tube([(-4.8, 67.4, .4, 1.0), (4.8, 67.4, .4, 1.0)], BRONZEG)                    # the crest's brim
+    m.mark([(-3.4, 62.6, 3.8), (3.4, 62.6, 3.8)], STORM, glow=True, w=1)                 # the slit visor, glowing
+    m.glow(0, 62.6, 4.2, '#e8f2ff')
+    n0 = len(m.parts)                                     # the near arm and its fist: its own layer (mw_thunder_fist), swung by the rig
+    m.tube([(-16, 53, 0, 4.0), (-17.4, 40, 2, 3.6)], STONEG, tex='stone'); m.tube([(-17.4, 41, 2, 4.0), (-17.6, 37, 2.4, 4.0)], BRONZEG, tex='metal')
+    m.tube([(-17.4, 37, 2.6, 3.4), (-17.0, 26, 5.6, 3.2)], STONEG, tex='stone'); m.ball(-17.0, 22.6, 6.0, 4.6, STONEG, tex='stone')
+    m.mark([(-17.6, 33, 5.6), (-16, 28, 7.0), (-17.4, 24, 9.4)], STORM, glow=True)         # lightning crawling down to the fist
+    m.blade = set(range(n0, len(m.parts)))
+    return m
+BOSSES['mx_thunder'] = (thunder_colossus, 64, 60, 32, 58)
 XK = {'mg_demon_lord_x': 1.85, 'mg_construct_colossus_x': 1.8, 'mgc_construct_cog_x': 1.8, 'mg_giant_jarl_x': 1.44, 'mg_undead_ghoulking_x': 1.39, 'mg_undead_lich_x': 1.31}
 
 def draw(name, back=False):
@@ -391,7 +438,7 @@ def draw(name, back=False):
     return im, ax, ay
 DRAW_EXTRA = {}
 
-LAID = ['warden', 'mx_rime', 'mx_cinder']                                          # the six '_x' wait on the main session's review
+LAID = ['warden', 'mx_rime', 'mx_cinder', 'mx_thunder']                                          # the six '_x' wait on the main session's review
 if __name__ == '__main__':
     if sys.argv[1] == '--lay':
         root = sys.argv[2]; from lay368 import pack
@@ -399,7 +446,7 @@ if __name__ == '__main__':
         for n in [n for n in BOSSES if n in LAID]:
             for back in (False, True):
                 im, ax, ay = draw(n, back); k = n + ('_bk' if back else ''); ims[k] = im; anc[k] = (ax, ay)
-        BLADE = {'warden': 'mw_warden_blade', 'mx_rime': 'mw_rime_staff', 'mx_cinder': 'mw_cinder_cleaver'}
+        BLADE = {'warden': 'mw_warden_blade', 'mx_rime': 'mw_rime_staff', 'mx_cinder': 'mw_cinder_cleaver', 'mx_thunder': 'mw_thunder_fist'}
         for n, b in BLADE.items():
             if n in DRAW_EXTRA: ims[b] = DRAW_EXTRA[n]; anc[b] = anc[n]
         pack(root, ims, lambda n, w, h: anc[n], page=2, y0=Y0); print('laid', ', '.join(ims))

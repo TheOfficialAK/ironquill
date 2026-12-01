@@ -276,6 +276,12 @@ FX.cinder = (g, now) => { const T = -18 + Math.sin(now*2.2)*.8, lava = .65 + .35
   flame(g, -9, T - 15, 12, 4, now, 1, FIRE); flame(g, 9, T - 15, 11, 4, now, 2.3, FIRE); flame(g, 0, T - 20, 9, 3, now, 3.7, FIRE); flame(g, 12, T - 8, 7, 2, now, 8.2, FIRE);      // licks off the shoulders, a crown of flame between the horns
   embers(g, now, 14, 13, 46, .3);
   const halo = g.createRadialGradient(0, T - 12, 2, 0, T - 12, 28); halo.addColorStop(0, `rgba(255,120,40,${.2 + .06*lava})`); halo.addColorStop(1, 'rgba(255,80,20,0)'); g.fillStyle = halo; g.fillRect(-28, T - 40, 56, 56); };
+FX.thunder = (g, now) => { const T = -12, fl = .6 + .4*Math.sin(now*9)*Math.sin(now*3.3); g.globalCompositeOperation = 'lighter';
+  const core = g.createRadialGradient(0, T - 10, 1, 0, T - 10, 9); core.addColorStop(0, `rgba(210,230,255,${.55*fl})`); core.addColorStop(.4, `rgba(140,180,255,${.3*fl})`); core.addColorStop(1, 'rgba(90,130,255,0)');
+  g.fillStyle = core; g.fillRect(-11, T - 21, 22, 22);      // the storm in its chest, behind the grille the sprite draws
+  const bolt = (x0, y0, x1, y1, s) => { g.strokeStyle = `rgba(200,225,255,${.4 + .5*fl})`; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0); const n = 4; for (let i = 1; i <= n; i++){ const t = i/n; g.lineTo(x0 + (x1 - x0)*t + (i < n ? Math.sin(now*23 + s + i*2.7)*2.2 : 0), y0 + (y1 - y0)*t + (i < n ? Math.cos(now*19 + s + i)*1.5 : 0)); } g.stroke(); };
+  if (Math.sin(now*4.1) > -.2) bolt(-11, T - 18, -12, T - 3, 1); if (Math.sin(now*3.3 + 1) > -.2) bolt(11, T - 18, 13, T - 4, 2); if (Math.sin(now*5.2 + 2) > .1) bolt(-2, T - 26, 3, T - 32, 3);
+  const halo = g.createRadialGradient(0, T - 10, 2, 0, T - 10, 24); halo.addColorStop(0, `rgba(150,190,255,${.16*fl})`); halo.addColorStop(1, 'rgba(150,190,255,0)'); g.fillStyle = halo; g.fillRect(-24, T - 34, 48, 48); };
 export function drawMythicFx(g, key, x, y, sc, fc, now){ const D = FX[key]; if (!D) return;
   g.save(); g.translate(r0(x), r0(y)); g.scale((fc < 0 ? -1 : 1)*sc*.94, sc*.94); D(g, now); g.restore(); }
 
