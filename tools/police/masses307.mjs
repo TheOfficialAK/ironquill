@@ -2,7 +2,7 @@
 // building's masses, view/buildart.js paints them as one solid.
 //   data  every Guild Quarter building (its real footprint from sim/hallgrid.js) at tiers I to V: its masses inside the
 //         footprint, above the ground, the towers and stacks over the eaves, never two on the same ground, a round tower
-//         square; the shaped uses have masses by their top tier; ordinary town homes keep the old box (no masses); the
+//         square; the shaped uses have masses by their top tier; every town kind in every country shaped by its masses, never over its front door (R10b); the
 //         sim's footprints and doors are the same with the grammar as without (nothing is read back from the view)
 // Run on its own: node tools/police/masses307.mjs
 import { F } from './lib.mjs';
@@ -17,12 +17,16 @@ export async function judge(mutate){ await imp('src/view/citymap.js'); const BA 
   for (const style of ['village', 'town', 'capital', 'port', 'mining', 'hold', 'stilt']) for (const svc of M.LANDMARKS) for (const [w, hh] of [[9, 7], [6, 5], [12, 9]]){
     const sp = BA.makeSpec({svc, x: 0, y: 0, w, h: hh, doors: [[3, hh, 0, 1]]}, {id: 'p-' + style, kind: 'town', style}); let ms = sp.masses || []; if (mutate) ms = mutate(ms, sp);
     for (const e of M.massFaults(sp, ms)) bad.push(`${style} ${w}x${hh}: ${e}`); }
-  const home = BA.makeSpec({svc: 'home', x: 3, y: 4, w: 5, h: 4, doors: [], tier: 1}, {id: 'greywater', kind: 'town'}); if (home.masses && home.masses.length) bad.push('an ordinary town home was given masses (homes keep the old box)');
+  for (const style of ['village', 'town', 'capital', 'port', 'mining', 'hold', 'stilt']) for (const svc of ['home', 'inn', 'tavern', 'apothecary', 'shrine', 'guild']) for (const [w, hh] of [[8, 4], [6, 5], [4, 4], [12, 9], [20, 15]]){      /* (R10b: every town kind in every country) */
+    const sp = BA.makeSpec({svc, x: 0, y: 0, w, h: hh, doors: [[Math.floor(w/2), hh, 0, 1]]}, {id: 'p-' + style, kind: 'town', style}); let ms = sp.masses || []; if (mutate) ms = mutate(ms, sp);
+    for (const e of M.massFaults(sp, ms)) bad.push(`${style} ${svc} ${w}x${hh}: ${e}`);
+    const fd = (sp.doors || []).find(d => d.side === 'A'); if (fd) for (const m of ms) if (m.y1 >= hh - .05 && fd.at > m.x0 + .2 && fd.at < m.x1 - .2) bad.push(`${style} ${svc} ${w}x${hh}: a ${m.k} over the front door`); }
+  const row = BA.makeSpec({svc: 'home', x: 3, y: 4, w: 8, h: 4, doors: [[5, 8, 0, 1]], tier: 1}, {id: 'p-town', kind: 'town', style: 'town'}); if (!(row.masses || []).length) bad.push('a town home in a row has no gable to the street (R10b)');
   return {bad, shaped}; }
 
 export async function data(){ const out = [], {bad, shaped} = await judge();
   for (const b of bad.slice(0, 8)) out.push(F('error', 'the mass grammar', b, 'src/world/masses.js'));
-  if (!bad.length) out.push(F('info', 'the mass grammar', `${shaped} Quarter buildings shaped by their masses at tier V, every mass inside its footprint; homes keep the old box.`, 'src/world/masses.js'));
+  if (!bad.length) out.push(F('info', 'the mass grammar', `${shaped} Quarter buildings shaped by their masses at tier V, every mass inside its footprint; the towns' kinds shaped, never over a door.`, 'src/world/masses.js'));
   return out; }
 
 /* the canary: a tower pushed out past its footprint and two masses on one ground must be caught */

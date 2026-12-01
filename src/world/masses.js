@@ -92,9 +92,52 @@ export const TOWN_MASS = {
   hold: s => { const r = lim(Math.min(s.w, s.h)*.4, 2, 3); const x0 = s.doorAt != null && s.doorAt > s.w/2 ? 0 : s.w - r; return [{k: 'turret', round: true, x0, y0: s.h - r, x1: x0 + r, y1: s.h, z: s.zr - 4, cap: Math.round(r*16*.7), mat: 'stone'}]; },      // (a round stone tower)
   stilt: () => []
 };
+/* R10b, buildings redesigned (signed off 1 Dec, docs/designs/buildings-redesign.html: "as recommended"): every town building
+   broken into masses by its kind and its country, never one box under one roof; always inside the footprint and never
+   over the front door's span (the sim's door stays where it is). By the recommended options: a home in a row of a town or
+   city gables to the street (A), a home standing alone a cross wing and a stack (B); an inn a coaching inn's two front
+   wings (A), a tavern one gable to the street and a stair tower (B); a shop in a city a gable to the street over its jetty
+   and bay (A), a town's a gable and its shutters (B); a temple its spired tower (A, as it had), a shrine its round apse
+   (B); a guildhall a clock gable to the street (A); Reedmarsh's fen homes a low lean-to each, their ridges and pitches
+   their own (sp.steep, view/buildart.js makeSpec). The country is the place's style (src/world/rules.js PLACE_STYLE) */
+export const COUNTRY_OF = {village: 'heart', town: 'heart', capital: 'heart', rival_heart: 'heart', rival_downs: 'heart', port: 'coast', mining: 'cinder', rival_cinder: 'cinder', stilt: 'fen', rival_fen: 'fen'};
+const ROWS = new Set(['town', 'capital', 'port', 'mining']), CITY = new Set(['capital', 'port']);
+export const SHOPS = new Set(['apothecary', 'jeweller', 'tailor', 'market', 'tradepost', 'arms', 'armoury', 'bakery', 'store', 'chandlery', 'herbhouse']);
+const hashOf = s => { let h = (s.seed | 0) ^ 0x9e3779b9; h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); h ^= h >>> 13; return (h >>> 0)/4294967296; };
+/* a span along the front [a, b] clear of the front door (its span .9 either side) */
+const clear = (s, a, b) => { const fd = s.doorAt; return fd == null || b < fd - .9 || a > fd + .9; };
+/* a gabled wing to the street over [a, b], back to y0 */
+const gableTo = (s, a, b, y0, z, o = {}) => { if (!clear(s, a, b)) return []; const cross = 'gy', own = Math.round(Math.min(64, (cross === 'gy' ? b - a : s.h)/2*11*(s.steep || 1)) + 4);      /* (a front gable across the main ridge, which runs along the street when a building takes wings: view/buildart.js makeSpec) */
+  return [Object.assign({k: 'wing', x0: a, y0: 0, x1: b, y1: s.h, z, roof: cross, rise: Math.max(own, s.zr - z + 3 + Math.round(hashOf(Object.assign({}, s, {seed: (s.seed | 0) + a*31}))*8))}, o)]; };      /* (its ridge never under the main one: the main roof is cut away beneath it) */      /* (a cross wing the building's full depth: the main roof is cut away over a mass, so a wing stopping short would leave a hole) */
+export const KIND_MASS = {
+  home: s => { const r = hashOf(s), C = COUNTRY_OF[s.style];
+    if (C === 'fen') return s.w >= 4 ? [{k: 'wing', x0: s.w - 1.3, y0: .5, x1: s.w, y1: s.h - .5, z: s.hz - 10, roof: 'gx', low: false}] : [];      // the lean-to on its end
+    if (ROWS.has(s.style) && s.w >= 5){ const half = s.w/2, out = []; const lift = r < .5 ? 6 : -4;      // A: gables to the street, each its own height
+      out.push(...gableTo(s, .1, half - .05, s.h*.32, s.hz + (r < .5 ? 0 : 8)), ...gableTo(s, half + .05, s.w - .1, s.h*.32, s.hz + 8 + lift));
+      if (out.length) return out; }
+    const gw = lim(s.w*.38, 2, 3.4), left = s.doorAt != null && s.doorAt > s.w/2, a = left ? 0 : s.w - gw;      // B: a cross wing at the end away from the door, a stack at the other
+    return gableTo(s, a, a + gw, 0, s.hz + 4).concat(s.w >= 5 ? [{k: 'stack', x0: left ? s.w - 1.2 : .3, y0: s.h*.35, x1: left ? s.w - .3 : 1.2, y1: s.h*.35 + .9, z: s.zr + 6, roof: 'stack', mat: stackMat(s)}] : []); },
+  inn: s => { const ww = lim(s.w*.26, 2.4, 4.2), out = [...gableTo(s, 0, ww, 0, s.hz + 10), ...gableTo(s, s.w - ww, s.w, 0, s.hz + 10)];      // A: the coaching inn's two front wings
+    return out.concat([{k: 'stack', x0: s.w*.5 - .5, y0: .3, x1: s.w*.5 + .5, y1: 1.3, z: s.zr + 8, roof: 'stack', mat: stackMat(s)}]); },
+  tavern: s => { const left = s.doorAt != null && s.doorAt > s.w/2, gw = lim(s.w*.4, 2.4, 4), a = left ? 0 : s.w - gw, ts = 2.2;      // B: a gable to the street, a stair tower at the back corner
+    return gableTo(s, a, a + gw, s.h*.3, s.hz + 6).concat(s.h >= 5 ? [{k: 'tower', x0: left ? s.w - ts : 0, y0: 0, x1: left ? s.w : ts, y1: ts, z: s.zr + 4, roof: 'pyr'}] : []); },
+  shop: s => { const left = s.doorAt != null && s.doorAt > s.w/2, gw = lim(s.w*(CITY.has(s.style) ? .45 : .55), 2.2, 4.2), a = left ? 0 : s.w - gw;      // A city or B town: a gable to the street beside the shop door
+    return gableTo(s, a, a + gw, s.h*.3, s.hz + (CITY.has(s.style) ? 8 : 2)); },
+  /* (a temple keeps its own spired tower, view/buildart.js USE: a clerestory under its steep roof barely showed) */
+  shrine: s => { const r = lim(Math.min(s.w, s.h)*.42, 1.6, 2.6), left = s.doorAt != null && s.doorAt > s.w/2;      // B: the round apse at the back corner
+    return [{k: 'turret', round: true, x0: left ? 0 : s.w - r, y0: 0, x1: left ? r : s.w, y1: r, z: s.hz + 6, cap: Math.round(r*16*.6)}]; },
+  guild: s => { const left = s.doorAt != null && s.doorAt > s.w/2, gw = lim(s.w*.34, 2.6, 4), a = left ? 0 : s.w - gw;      // A: the clock gable to the street
+    return gableTo(s, a, a + gw, s.h*.25, s.hz + 18, {clock: true}); }
+};
+/* a stack is built of stone (the plinth's, else plain stone), never of the walls' logs, lime or plaster */
+const stackMat = s => s.base && s.base !== s.wall && !/plaster|whitewash|planks|logs/.test(s.base) ? s.base : 'stone';
+const kindOf = svc => SHOPS.has(svc) ? 'shop' : KIND_MASS[svc] ? svc : null;
 /* a corner tower away from the front door, its own roof */
 function tower(s, roof, z, size){ const ts = lim(size || Math.min(s.w, s.h)*.36, 2, 3.4), x0 = s.doorAt != null && s.doorAt > s.w/2 ? 0 : s.w - ts; return {k: 'tower', x0, y0: s.h - ts, x1: x0 + ts, y1: s.h, z, roof, flag: roof === 'crenel', mat: /plaster|wattle|whitewash/.test(s.wall) && roof === 'crenel' ? 'stone' : null}; }      // (Vellmarch's towers of stone whatever the hall's walls)
-export function townMassesOf(sp){ if (!(LANDMARKS.has(sp.svc) || sp.work) || sp.poor || sp.cond === 'burned' || Math.min(sp.w, sp.h) < 5) return []; const f = TOWN_MASS[sp.style]; if (!f) return [];
+export const KIND_OF = svc => kindOf(svc);
+export function townMassesOf(sp){ if (sp.poor || sp.cond === 'burned' || sp.kind === 'tent') return [];
+  const kind = !(LANDMARKS.has(sp.svc) || sp.work) && kindOf(sp.svc), f = kind ? KIND_MASS[kind] : TOWN_MASS[sp.style]; if (!f || Math.min(sp.w, sp.h) < (kind ? 3.5 : 5)) return [];
+  if (kind && !COUNTRY_OF[sp.style] && !/fell|weald|hold|stave|whalebone|amber|lodge|stockade|hollow|trapper|refuge|cloister|redstone/.test(sp.style || '')) return [];      /* (camps, fairs and the guild's own keep theirs) */
   const run = sp.ridge === 'x' ? sp.h/2 : sp.w/2, rise = sp.roof === 'crenel' ? 6 : Math.round(Math.min(50, run*11*(sp.steep || 1)) + 4), fd = (sp.doors || []).find(d => d.side === 'A');
   return (f(Object.assign({}, sp, {zr: sp.hz + rise, doorAt: fd ? fd.at : null})) || []).filter(m => m.x1 - m.x0 > .8 && m.y1 - m.y0 > .8); }
 

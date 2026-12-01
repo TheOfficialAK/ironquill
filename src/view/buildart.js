@@ -12,7 +12,7 @@ import { NORTH_SIGS } from '../sim/northplaces.js';      // the north's places (
 import { toneAt } from './bannerart.js';      // the guild's banner design (iq-m5-066e): sp.arms {div, em}
 import { PLACE_STYLE as STYLE, styleOf } from '../world/rules.js';
 import { buildingLook, BOARDS } from '../world/identity.js';
-import { massesOf, massTop, townMassesOf } from '../world/masses.js';      // the mass grammar (BC2, iq-m5-307)      // each place's own forms and signs (iq-m5-269)
+import { massesOf, massTop, townMassesOf, COUNTRY_OF, SHOPS, KIND_OF, LANDMARKS } from '../world/masses.js';      // the mass grammar (BC2, iq-m5-307)      // each place's own forms and signs (iq-m5-269)
 import { SHADE, SUN, blurA, shadeCanvas, fillPoly, hull } from '../gfx/shade.js';
 import { LRU_CLOCK } from '../gfx/lru.js';
 import { NORTH_BUILD, paintModel } from './propart.js';      // the herders' round dwellings (M6.7, iq-m5-352)
@@ -435,7 +435,12 @@ export function makeSpec(b, P){
       else SPEC.hz = Math.round(SPEC.hz*(.92 + rf(15)*.2));
       if (rf(13) < .34 && Math.min(b.w, b.h) >= 4) SPEC.ridge = SPEC.ridge === 'x' ? 'y' : 'x'; } }      /* (no pale southern ashlar in the north: its own stone) */
   /* a town's landmark shaped by its country (BC6, src/world/masses.js townMassesOf); homes and shops keep the old box */
-  const TM = b.grand || b.cond ? [] : townMassesOf(Object.assign({cond: b.cond}, SPEC)); if (TM.length) SPEC.masses = TM;
+  if (!b.grand && !b.cond && !LANDMARKS.has(b.svc) && KIND_OF(b.svc) && KIND_OF(b.svc) !== 'shrine') SPEC.ridge = 'x';      /* (R10b: the ridge along the street, so a wing is a front gable across it; a wing run alongside the main ridge left an open valley) */
+  const TM = b.grand || b.cond ? [] : townMassesOf(Object.assign({cond: b.cond}, SPEC)); if (TM.length){ SPEC.masses = TM; if (SPEC.roof === 'hip' && TM.some(m => m.k === 'wing')) SPEC.roof = 'gable'; }      /* (a hip cut by a cross wing leaves a hole at its hip: gabled under wings) */
+  /* R10b: Reedmarsh's homes each their own pitch, a porch on most and their frames showing (never a row of one house);
+     a city's shop jettied over its street with a bay window (src/world/masses.js KIND_MASS) */
+  if (b.svc === 'home' && COUNTRY_OF[SPEC.style] === 'fen'){ SPEC.steep = (SPEC.steep || 1)*(.82 + rf(21)*.5); if (rf(22) < .65) SPEC.porch = 1; SPEC.timber = true; }
+  if (SHOPS.has(b.svc) && (SPEC.style === 'capital' || SPEC.style === 'port') && SPEC.storeys >= 2 && !SPEC.imp){ SPEC.jetty = 1; SPEC.bay = 1; }
   return SPEC;
 }
 /* a key building's own form and sign (iq-m5-269, src/world/identity.js): an inn's or tavern's gable to the street or its
@@ -1141,6 +1146,9 @@ export function paint(sp){
     // its windows over the main range's eaves (a tower's belfry, a wing's upper lights, a clerestory's row)
     if (m.roof === 'stack'){ TAG = 4; const o = .08, cx = (x0 + x1)/2, cy = (y0 + y1)/2; box(x0 - o, y0 - o, x1 + o, y1 + o, mz - 3, mz, wmat, {topFn: (x, y) => (Math.abs(x - cx) < mw*.3 && Math.abs(y - cy) < mh*.3) ? col('#141018') : ramp(MAT[wmat], 1.05)[1]});
       const [tx, ty] = P(cx, cy, mz); MCHIM.push([Math.round(tx), Math.round(ty), 1]); TAG = 1; continue; }
+    if (m.k === 'wing' && !sp.guild) for (let st = 0; st*SH + 24 <= Math.min(mz, hz); st++){ const wz = st*SH + 9;      /* (R10b: a town wing's own windows on every storey below the eaves, its sills; never left a blank face) */
+      for (const [side, len, plane, a00] of [['A', mw, y1, x0], ['B', mh, x1, h - y1]]){ const step = 1.5, nW = Math.max(1, Math.floor((len - .4)/step)), s0 = (len - (nW - 1)*step)/2;
+        for (let k = 0; k < nW; k++){ const at = a00 + s0 + k*step; win(side, at, wz, .32, 12, plane, sp.arched ? 'round' : false); if (TRIM) sill(side, at - .21, at + .21, wz, plane); } } }
     if (mz - hz >= 14){ const wz = hz + Math.max(3, Math.round((mz - hz - 14)/2)), ht = Math.min(16, mz - hz - 6), arc = m.k === 'clerestory' || m.k === 'tower' || sp.lancet ? 'round' : false;
       for (const [side, len, plane, a00] of [['A', mw, y1, x0], ['B', mh, x1, h - y1]]){ const step = m.k === 'clerestory' ? 1.6 : 1.8, nW = Math.max(1, Math.floor((len - .5)/step)), s0 = (len - (nW - 1)*step)/2;
         for (let k = 0; k < nW; k++){ const at = a00 + s0 + k*step, wd = m.k === 'tower' ? .3 : .34; win(side, at, wz, wd, ht, plane, arc); if (TRIM){ sill(side, at - wd/2 - .05, at + wd/2 + .05, wz, plane); if (arc) ring(side, at - wd/2, at + wd/2, wz, ht, plane); else lintel(side, at - wd/2 - .06, at + wd/2 + .06, wz + ht, plane); } } } }
@@ -1160,11 +1168,14 @@ export function paint(sp){
     if (m.roof === 'gx'){ const ym = (y0 + y1)/2, L = Math.hypot(mh/2*12, rise2);
       face([[x0 - ox, ym, Z], [x1 + ox, ym, Z], [x1 + ox, y0 - oh, E], [x0 - ox, y0 - oh, E]], mroof(.72, x => (x + ox)*16, (x, y) => (ym - y)/(ym - y0 + oh), L));
       const G = Gf(fB, mh); face([[x1, y0, mz], [x1, y1, mz], [x1, ym, Z]], (x, y, z) => G((y1 - y)*16, z, (Z - z) - Math.abs(y - ym)*(rise2/(mh/2))));
+      { const Gw = Gf(.66, mh); face([[x0, y1, mz], [x0, y0, mz], [x0, ym, Z]], (x, y, z) => Gw((y - y0)*16, z, (Z - z) - Math.abs(y - ym)*(rise2/(mh/2)))); }      /* (its west gable too, R10b) */
       face([[x0 - ox, ym, Z], [x1 + ox, ym, Z], [x1 + ox, y1 + oh, E], [x0 - ox, y1 + oh, E]], mroof(1, x => (x + ox)*16, (x, y) => (y - ym)/(y1 - ym + oh), L));
       ridges.push([x0 - ox, ym, Z, x1 + ox, ym, Z]); }
     else if (m.roof === 'gy'){ const xm = (x0 + x1)/2, L = Math.hypot(mw/2*12, rise2);
       face([[xm, y0 - ox, Z], [xm, y1 + ox, Z], [x0 - oh, y1 + ox, E], [x0 - oh, y0 - ox, E]], mroof(.7, (x, y) => (y + ox)*16, x => (xm - x)/(xm - x0 + oh), L));
       const G = Gf(fA, mw); face([[x0, y1, mz], [x1, y1, mz], [xm, y1, Z]], (x, y, z) => G((x - x0)*16, z, (Z - z) - Math.abs(x - xm)*(rise2/(mw/2))));
+      { const Gn = Gf(.66, mw); face([[x1, y0, mz], [x0, y0, mz], [xm, y0, Z]], (x, y, z) => Gn((x1 - x)*16, z, (Z - z) - Math.abs(x - xm)*(rise2/(mw/2)))); }
+      if (m.k === 'wing' && !sp.guild && sp.ridge === 'x' && x0 > .05 && Zr > E){ const Gs = Gf(.7, h); face([[x0, 0, hz], [x0, h, hz], [x0, h/2, Zr]], (x, y, z) => Gs(y*16, z, (Zr - z) - Math.abs(y - h/2)*((Zr - hz)/(h/2)))); }      /* (R10b: the main roof's own gable where a wing cuts it, closing the step to the wing's lower eave) */      /* (its back gable too: seen over a lower main roof behind it, R10b) */
       face([[xm, y0 - ox, Z], [xm, y1 + ox, Z], [x1 + oh, y1 + ox, E], [x1 + oh, y0 - ox, E]], mroof(.86, (x, y) => (y + ox)*16, x => (x - xm)/(x1 - xm + oh), L));
       if (m.rose){ const zc = mz + rise2*.38, rr = Math.max(3.5, Math.min(6, rise2*.2)), St = ['#c8402e', '#3a6ab8', '#f2c55e', '#3a8a5a', '#8a4aa8'].map(c => col(c, .9)), Fr = ramp(MAT[wmat], 1.08);
         onFace('A', xm - rr/16, xm + rr/16, zc - rr, zc + rr, y1 + .01, (lu, lz) => { const du = lu - rr, dz = lz - rr, d = Math.hypot(du, dz); if (d > rr) return 0; if (d > rr - 1.1 || d < .9) return d < .9 ? col('#f2c55e') : Fr[1]; return St[(Math.floor((Math.atan2(dz, du) + Math.PI)/(Math.PI/4))) % St.length]; }, .03); }
