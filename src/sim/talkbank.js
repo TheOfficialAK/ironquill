@@ -589,6 +589,18 @@ export const TOPICS = [
     folk: L('new|They say a tower came up out of the mountain at the Ashgate, all in one night.', 'stands|Guilds from all over are making for the Ashgate now. The tower, they say.', 'new|The beacons were lit from here to the hall. My grandmother cried.'),
     keeper: L('new|A tower at the Ashgate! Every road will run past my door now.', 'stands|Climbers in every week now. They all want to talk about floors.'),
     house: L('new|The Steward opened the old wine for the guild tonight.', 'stands|The Steward has begun a new ledger. He has titled it The Unending.')},
+  {id: 'climbing', feat: ['r10-climb'], where: 'town,hall,camp', w: .8,      /* a climb of the Unending: under way, the record, a warden felled (sim/climb.js, R10 FN-U3) */
+    live: (g, o) => { const U = g.realm && g.realm.unending; if (!U) return null; const E = g.realm.epics, O = E && E.on;
+      if (O && String(O.id).startsWith('climb:')) return {k: 'on', way: O.id === 'climb:roots' ? 'the Roots' : 'the Spire', n: String(O.climbed || 0)};
+      const b = Object.values(U.bands || {}).some(a => a && a.length), r = ['spire', 'roots'].map(w => ((U.records || {})[w] || {}).you).filter(Boolean).sort((a, c) => c.floor - a.floor)[0];
+      return r ? {k: b ? 'warden' : 'record', floor: String(r.floor)} : null; },
+    say: L('on|tense|Floor after floor of {way}. My legs have stopped arguing.', 'on|calm|The Keepers say the next landing is not far. They always say that.', 'on|grim|Something on this stair watched us the whole way up.', 'on|wry|I counted the steps for a while. I stopped counting.',
+      'record|proud|Floor {floor}. They are cutting it on the stone at the Foot.', 'record|eager|Floor {floor} is only where we stopped. Next time, higher.', 'record|wry|Floor {floor}, and my knees remember every one of them.',
+      'warden|proud|We felled a warden of the Unending. We start further on now.', 'warden|awed|The warden\'s hall was nothing like the floors below it.', 'warden|grim|Every band has its warden. I would rather not think how many bands there are.'),
+    ex: L(['on|How far now?', 'Far enough that the Foot is a rumour.'], ['record|Floor {floor}. Is that good?', 'Ask the other guilds. Then watch their faces.'], ['warden|Will the next warden be worse?', 'Worse, and it will know we are coming.']),
+    folk: L('record|The «G» went up the Unending to floor {floor}, they say. I can barely manage my own stairs.', 'warden|They say the «G» felled one of the tower\'s wardens.'),
+    keeper: L('record|Floor {floor}! You will want a strong drink and a stronger bed.', 'warden|A warden felled? That calls for the good bottle.'),
+    house: L('record|The Steward has written floor {floor} in the new ledger, and underlined it twice.')},
   {id: 'ascended', feat: ['r9-ascension'], where: 'town,hall,camp', w: .7,      /* Ascension from 100 (sim/ascension.js, R9): a hero at the height of their craft, one Ascended, one climbing the ranks */
     live: (g, o) => { const H = Object.entries(g.heroes || {}).filter(([, h]) => h.asc); if (!H.length) return null;
       const r = H.filter(([, h]) => (h.asc.rank || 0) >= 1); if (r.length){ const [n, h] = r.sort((a, b) => b[1].asc.rank - a[1].asc.rank)[0]; return {k: h.asc.rank >= 2 ? 'ranks' : 'ascended', who: n}; }
@@ -1573,6 +1585,7 @@ export const FEATURES = {
   'ashfall-war': {what: 'the Ashfall War: Ashgrave\'s host gathering, the march on Highmoor, a war lost and a war won', topics: ['ashfall']},
   'iq-m5-349': {what: 'the Guild Tourney watched live: our bouts fought again before the crowd in Highmoor\'s tiltyard, waited on at the hall and cheered in the city', topics: ['tourney_watch']},
   'iq-m5-345': {what: 'renown made visible: the guild\'s colours known in towns, heroes greeted by name, new colours learnt again, the livery in the Guild Quarter and a raid\'s marks on it', topics: ['colours_known', 'colours_new', 'colours_home']},
+  'r10-climb': {what: 'A climb of the Unending: under way, the record and a warden felled', topics: ['climbing']},
   'r10-finale': {what: 'The finale played and the Unending risen at the Ashgate: the news fresh, then the tower standing', topics: ['unending_rose']},
   'r9-ascension': {what: 'Ascension from 100: a hero at the height of their craft, one Ascended after their own quest, one climbing the ranks', topics: ['ascended']},
   'iq-m5-346': {what: 'the Ashen Cult\'s web: its cells on the map, their schemes stopped or landed, a Herald fallen, the Ash Preacher hunted', topics: ['ash_web']},
@@ -1721,6 +1734,7 @@ export const SAMPLES = {
   bonds_grown: ['squad', 'home', 'run', 'cold'].map(k => ({k, a: 'Wren', b: 'Odrin'})).concat(['squadm', 'homem', 'runm', 'coldm'].map(k => ({k, who: 'Odrin'}))),
   packs: ['hungry', 'draughts', 'low', 'drank'].map(k => ({k})),
   unending_rose: [{k: 'new'}, {k: 'stands'}],
+  climbing: [{k: 'on', way: 'the Spire', n: '3'}, {k: 'record', floor: '14'}, {k: 'warden', floor: '20'}],
   ascended: [{k: 'height', who: 'Brann'}, {k: 'ascended', who: 'Wren'}, {k: 'ranks', who: 'Odrin'}],
   ash_web: [{k: 'cell', cell: 'the Ash Camp at Redwater'}, {k: 'scheme', cell: 'the Ash Camp at Redwater'}, {k: 'landed'}, {k: 'broke', cell: 'the Ash Camp at Redwater'}, {k: 'herald'}, {k: 'preacher'}, {k: 'over'}],
   slot_open: [{k: 'five', who: 'Wren'}, {k: 'six', who: 'Wren'}, {k: 'fivem', who: 'Wren'}, {k: 'sixm', who: 'Wren'}],

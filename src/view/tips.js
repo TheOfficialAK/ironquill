@@ -51,7 +51,8 @@ import { SUB_TIPS } from '../sim/subclasses.js';
 import { FORM_TIPS } from '../sim/pathforms.js';
 import { ASC_TIPS } from '../sim/ascension.js';
 import { FINALE_TIPS } from '../sim/finale.js';      // the finale and the Unending (R10)
-import { UN_TIPS } from '../sim/unending.js';      // Ascension from 100 (R9)      // the paths' higher forms (iq-m5-319)
+import { UN_TIPS } from '../sim/unending.js';
+import { CLIMB_TIPS } from '../sim/climb.js';      // Ascension from 100 (R9)      // the paths' higher forms (iq-m5-319)
 import { CLASS_INFO, CALLINGS, isFront, isHealer } from '../sim/classes.js';
 import { RELICS, RELIC_HOW } from '../sim/relics.js';
 import { SKILLS, RARE, skillOf, TIER_WORD, DEED_WORD } from '../sim/skills.js';
@@ -499,7 +500,7 @@ for (const [k, t] of Object.entries(TIER_WORD)) TIPS['skilltier:' + k] = {title:
 const CLASS_HOW = 'Hire recruits of any calling at the hall\'s Tavern or a town\'s tavern. With nobody left to hold the front or to heal, the Steward takes on a volunteer. A hero keeps their calling for good.';
 for (const [c, I] of Object.entries(CLASS_INFO)) if (CALLINGS.includes(c)) TIPS['class:' + c] = {title: I.name, what: dot(I.what), forWhat: `In a party: ${I.part}. Every party needs someone at the front and someone who heals${isFront(c) && isHealer(c) ? '; a ' + I.name.toLowerCase() + ' fills both' : isFront(c) ? '; a ' + I.name.toLowerCase() + ' fills the front' : isHealer(c) ? '; a ' + I.name.toLowerCase() + ' fills the healer\'s seat' : ''}.`, how: CLASS_HOW, page: 'callings'};
 Object.assign(TIPS, SUB_TIPS);      // the paths (part B, sim/subclasses.js)
-Object.assign(TIPS, FORM_TIPS, ASC_TIPS, FINALE_TIPS, UN_TIPS);      // the paths' higher forms at level 40 and their skills (iq-m5-319, sim/pathforms.js)
+Object.assign(TIPS, FORM_TIPS, ASC_TIPS, FINALE_TIPS, UN_TIPS, CLIMB_TIPS);      // the paths' higher forms at level 40 and their skills (iq-m5-319, sim/pathforms.js)
 TIPS.partyRule = {title: 'The party rule', what: 'Every party needs someone at the front (a knight, paladin or berserker) and someone who heals (a cleric or paladin). A paladin fills both.', forWhat: 'Without them the Company waits, and a squad does not form.', how: 'Keep a hero of each in the guild: the Steward takes on a volunteer when nobody is left in a seat, and stand-ins fill an empty seat first.', page: 'callings'};
 TIPS.rage = {title: 'Rage', what: 'A berserker grows angrier with every wound: each blow she takes adds to her rage, up to ten.', forWhat: 'Rage makes her hit harder and feel each blow a little less; it cools when nothing has hit her for a few seconds. A tenth of every blow she lands heals her, never anyone else.', how: 'It comes by itself in a fight. Watch the red glow and the embers rising off her, and the red mist drawn into her as she strikes.', page: 'callings'};
 TIPS.lifesteal = {title: 'Life steal', what: 'Health drawn back from the blows a hero lands. Each kind shows its own way: a berserker\'s red mist, a warlock\'s green-black tendrils, a rogue\'s crimson sparks, a paladin\'s golden motes, a faint red wisp from gear.', forWhat: 'It keeps a hero standing without a healer\'s help. A paladin\'s goes to the most hurt ally near him, not to himself unless nobody else is hurt.', how: 'Berserkers and warlocks have it by calling; a rogue steals with a blow from behind or a critical one; a paladin with every blow. Anyone gains it from gear with Life steal, Blood Thirst, Drain Life or the Lantern of the Lost.', page: 'callings'};

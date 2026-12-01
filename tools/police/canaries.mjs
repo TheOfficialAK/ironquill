@@ -48,6 +48,7 @@ import * as OB23 from './offbacks23.mjs';
 import * as BR346 from './brute346.mjs';
 import * as ASC9 from './asc_r9.mjs';
 import * as FIN10 from './finale_r10.mjs';
+import * as CLB10 from './climb_r10.mjs';
 import * as NU368 from './northunique368.mjs';
 import * as CU327 from './cult327.mjs';
 import * as CU346 from './cult346.mjs';
@@ -186,6 +187,7 @@ export const CANARIES = [
   {name: 'the Cult pushed back and warned', guards: 'sim:the Cult pushed back and its raids warned (iq-m5-327)', fn: async () => CU327.canary() ? [] : fail('the Cult pushed back and warned', 'a Grade II win that left the meter, a crusade that let it rise or go under 0, an unwarned raid or a squad that ignored an urgent notice was not caught.', 'tools/police/cult327.mjs')},
   {name: 'the north\'s uniques', guards: 'live:the north\'s uniques in play (M6.11c)', fn: async () => NU368.judge(NU368.CANARY).length === 2},
   {name: 'off-hands from behind', guards: 'data:off-hands from behind: every shield, book, quiver and lute its own back, the rest a stated reason', fn: async () => OB23.canary()},
+  {name: 'the climb: a warden that opens nothing, a climb holding the game', guards: 'data:the climb: floors, landings, wardens, bands, held alone while away (R10)', fn: async () => CLB10.canary()},
   {name: 'the finale: a beat left out, due again once seen', guards: 'data:the finale: eight beats, every mark\'s scene, due once (R10)', fn: async () => FIN10.canary()},
   {name: 'Ascension: a mark past its cap, a rank that gives renown', guards: 'data:Ascension from 100: ranks by banked XP, marks capped, no renown (R9)', fn: async () => ASC9.canary()},
   {name: 'the chunky berserker', guards: 'data:the chunky berserker: Brynja always, about half by name, his own rig rows and weapons (R6 U6)', fn: async () => BR346.canary()},

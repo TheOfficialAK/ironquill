@@ -10,6 +10,7 @@ import { stageOf, siteLine } from './buildsite.js';      // a room being raised,
 import { stressWord, earnedOf, VIRTUES } from '../sim/stress.js';
 import { epicLine, epicCards, epicAskCard, epicAskGeom, epicChip, epicSheet } from './epicview.js';
 import { finaleCard } from './finale.js';
+import { unendingSheet } from './unendingsheet.js';      // THE UNENDING page (R10)
 import { unendingMode, setUnendingMode, UN_MODES, UN_WORDS, towerOpen } from '../sim/unending.js';      // the Unending (R10)
 import { EPICS, stageNow } from '../sim/epic.js';      // epic journeys (iq-m5-187)
 import { nextNote, dropNote, topGradeOf } from '../sim/ladder.js';
@@ -2002,6 +2003,7 @@ export class Hud {
     } else if (m.k === 'temple'){ this.templeSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'stables'){ this.stablesSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'beyond'){ beyondSheet(this, g, x, y, w, h, closeBtn);
+    } else if (m.k === 'unending'){ unendingSheet(this, g, x, y, w, h, closeBtn);      // the Unending's page (R10)
     } else if (m.k === 'hunts'){ huntsSheet(this, g, x, y, w, h, closeBtn);      // the HUNTS board (iq-m5-330, view/huntsheet.js)
     } else if (m.k === 'feed'){ this.feedSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'away'){ this.awaySheet(g, x, y, w, h, closeBtn, para);

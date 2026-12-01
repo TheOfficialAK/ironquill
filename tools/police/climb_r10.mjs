@@ -1,0 +1,35 @@
+// R10, the climb (docs/designs/finale-design.html U5 A, U6 A, U7 A, U9 A): every floor one stage a level harder than the one
+// below, a landing after every fifth, a warden's hall on every tenth, one more condition a band (three at most); a climb
+// starts at floor 1 or at a band whose warden the guild has felled; a felled warden opens its band and a floor reached is the
+// record; a climb holds only itself while you are away. Canaries: a felled warden that opens nothing, and a climb that holds
+// the whole game while away.
+import { F } from './lib.mjs';
+const imp = p => import(new URL('../../' + p, import.meta.url));
+const A0 = 'the climb';
+async function mods(){ return {C: await imp('src/sim/climb.js'), U: await imp('src/sim/unending.js'), EP: await imp('src/sim/epic.js'), EG: await imp('src/sim/endgame.js'), G: await imp('src/sim/guild.js'), HOOK: await imp('src/sim/ownhook.js')}; }
+export function judge(M, o = {}){ const out = [], e = (m, w) => out.push(F('error', A0, m, w || 'src/sim/climb.js'));
+  for (const way of Object.keys(M.C.WAYS)){ const S = M.C.climbStages(way, 1, 30), fl = S.filter(s => s.k !== 'haven');
+    fl.forEach((s, i) => { if (s.n !== i + 1) e(`${way}: floor ${i + 1} is missing or out of order.`);
+      if (i && s.level !== fl[i - 1].level + 1) e(`${way}: floor ${s.n} is not one level harder than the floor below.`);
+      if ((s.k === 'master') !== (s.n % 10 === 0)) e(`${way}: floor ${s.n} ${s.k === 'master' ? 'is a warden\'s hall off the tenth' : 'is the tenth with no warden'}.`);
+      const want = Math.min(3, Math.ceil(s.n/10)); if ((s.conds || []).length !== want) e(`${way}: floor ${s.n} has ${(s.conds || []).length} conditions, not ${want}.`); });
+    for (const n of [5, 10, 15, 20, 25, 30]){ const i = S.findIndex(s => s.id === 'f' + n); if (!S[i + 1] || S[i + 1].k !== 'haven') e(`${way}: no landing after floor ${n}.`); } }
+  // the sim: the tower stands, a warden felled opens its band, a floor reached is the record
+  const g = M.G.newGuild(), E = M.EG.fixEnd(g); for (const [k] of M.EG.NEEDS) E.met[k] = 1; E.done = 1; g.clock = 3*1200;
+  if (!M.U.towerOpen(g)) return out.concat([F('error', A0, 'the tower does not stand the day after the end game was met: the climb could not be checked.', 'src/sim/unending.js')]);
+  M.EP.fixEpics(g); const id = M.C.climbId('spire'), P = M.EP.EPICS[id]; if (!P){ e('no climb of the Spire registered once the tower stands.'); return out; }
+  const O = {id}, warden = P.stages.find(s => s.k === 'master'), after = o.after || M.HOOK.CLIMB.after;
+  after(g, O, warden, true);
+  const starts = M.C.startsFor(g, 'spire'); if (!starts.includes(11)) e(`a felled warden of floor 10 opens nothing: a climb starts only at ${starts.join(', ')}.`);
+  const R = M.C.climbRecords(g).find(r => r.way === 'spire'); if (!R || R.floor !== 10) e(`the record reads floor ${R ? R.floor : 'none'} after the warden of floor 10 fell.`);
+  if (M.C.climbWhy(g, 'spire', 21) == null) e('a climb may start at floor 21 before its band\'s warden is felled.');
+  // time away: a climb holds only itself
+  g.realm.epics.on = {id}; const holds = o.holds || M.EP.epicHolds; if (holds(g)) e('a climb holds the whole game while you are away; only the climb should wait.', 'src/sim/epic.js epicHolds');
+  if (!M.EP.climbHeld(g)) e('a climb under way is not held while you are away.', 'src/sim/epic.js climbHeld');
+  return out; }
+export async function data(){ const M = await mods(), out = judge(M);
+  return out.length ? out : [F('note', A0, 'floors a level apart, landings every fifth, wardens every tenth, conditions by band; a felled warden opens its band; a climb holds only itself while away.', 'src/sim/climb.js')]; }
+export async function canary(){ const M = await mods(), out = [];
+  if (!judge(M, {after: () => {}}).length) out.push(F('error', 'canary', 'the climb: a felled warden that opens nothing was not caught.', 'tools/police/climb_r10.mjs'));
+  if (!judge(M, {holds: () => true}).length) out.push(F('error', 'canary', 'the climb: a climb holding the whole game while away was not caught.', 'tools/police/climb_r10.mjs'));
+  return out; }
