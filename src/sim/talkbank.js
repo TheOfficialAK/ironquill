@@ -47,6 +47,7 @@ const SET_NAME = Object.fromEntries(Object.entries(ITEM_SETS).map(([k, v]) => [k
 import { typeWord } from './armourtype.js';
 import { KINDS as BEAST_KINDS } from './beastdata.js';      // the great beasts (iq-m5-277)
 import { passShut } from './northways.js';      /* the passes shut in winter (R8 N-RIV's talk) */
+import { KEEP_SLOTS } from './keepsakes.js';      /* the epics' keepsakes worn (R8 G24's talk) */
 const ELDER_KEY = {hornfather: 'ram', oldtusk: 'tusk', thunderelk: 'elk', skerry: 'serpent'};      /* the north's elder beasts' talk (R8) */
 import { stretchName, stretchById } from './roads.js';      // tales of the roads (iq-m5-265)
 import { isOpen as isOpenTale } from './roadtales.js';      /* a road tale told and not gone stale (iq-m5-270) */
@@ -313,6 +314,22 @@ export const TOPICS = [
       ['pass|Could we ride north now?', 'Through ten feet of snow? Wait for the thaw.']),
     folk: L('frostwold|The hold-guild came down for salt and furs. Big folk, quiet.', 'starfall|A claim company man paid me in star-glass. I think it\'s real.'),
     keeper: L('pass|No word from the north till the passes open.', 'starfall|Claim company men drink like the world ends tomorrow.')},
+  /* the epics' keepsakes (R8 G24, sim/keepsakes.js): one worn by one of the Company, by its own name */
+  {id: 'keepsake', feat: ['r8-keepsakes'], where: 'town,hall,camp', w: .8,
+    live: g => { const M = (g.company && g.company.members) || [], L = [];
+      for (const n of M){ const h = g.heroes && g.heroes[n]; for (const s of KEEP_SLOTS){ const it = h && h.gear && h.gear[s]; if (it && it.keepsake) L.push({k: it.keepsake, who: n, item: it.name}); } }
+      return L.length ? L[(day(g) >> 1) % L.length] : null; },
+    say: L('bellrope|{who} still has that bit of bell-rope round the neck. Swears it hums before a fight.', 'bellrope|calm|You can hear Whitecrown in that rope, if you\'re quiet enough.',
+      'ninthlamp|{who}\'s lamp never gutters. Not once, in all that dark.', 'ninthlamp|wry|Dwarf brass. It\'ll outlast the lot of us.',
+      'glenleaf|The leaf on {who}\'s ring went gold again. Must be winter coming.', 'glenleaf|calm|That glade was the quietest place I\'ve ever stood.',
+      'caravanseal|{who} flashed the caravan seal at the toll and the man went pale.', 'caravanseal|wry|Half the merchants on this road owe that seal a favour.',
+      'starshard|There\'s a light inside {who}\'s shard. It moves when you don\'t look at it.', 'starshard|tense|Don\'t touch the star-iron. It bites.',
+      'wardknot|{who}\'s knot has frost on it in summer. In summer!', 'wardknot|calm|Cold doesn\'t get past that knot. I\'ve stopped asking how.'),
+    ex: L(['bellrope|Does it really ring?', 'Once. When we needed it.'], ['ninthlamp|Where did the lamp come from?', 'The ninth level. Don\'t ask what else was down there.'],
+      ['glenleaf|Is the leaf alive?', 'Alive enough to change colour. That\'s more than I manage some mornings.'], ['caravanseal|Can I wear the seal?', 'Not unless you want every toll-keeper asking you for news.'],
+      ['starshard|Is it safe to wear that?', 'Safe as a falling star.'], ['wardknot|Doesn\'t it melt by the fire?', 'Never has. Never will, I think.']),
+    folk: L('caravanseal|That\'s the old caravan house mark. Where did you get it?', 'starshard|Star-glass on a cord. Folk up north would pay well for that.'),
+    keeper: L('caravanseal|For the seal\'s bearer, the road toll\'s lighter. Old debts.', 'wardknot|That knot\'s Hoarfast work. You don\'t see it this far south.')},
   /* the phoenix (iq-m5-337e, sim/phoenix.js): it roaming near, grown into the Undying Flame, fallen and its ash nest warm,
      risen again; heard in town, at the hall and at camp */
   {id: 'phoenix', feat: ['iq-m5-337e'], where: 'town,hall,camp', w: 1.1,
@@ -1725,6 +1742,7 @@ export const FEATURES = {
   'iq-m5-273': {what: 'the trades\' goods on show in their rooms', topics: ['displays']},
   'iq-m5-280': {what: 'a hero let go from the guild for good: friends downcast, the others, the Steward and the household; the walk out by the gate', topics: ['let_go'], leave: true},
   'r8-story': {what: 'the story epics grown by about half: the Company at each new stage of the Ninth Level, the White Causeway and the Road to Ashgate', topics: ['epic_grown']},
+  'r8-keepsakes': {what: 'the epics\' keepsakes: one worn by one of the Company', topics: ['keepsake']},
   'r8-rivals': {what: 'the north\'s own guilds: the Rime Oath at Frostwold, the Starfall Claim Company, and the passes shut to raids in winter', topics: ['north_guilds']},
   'r8-elders': {what: 'the north\'s elder beasts roaming: the Hornfather, Old Tusk, the Thunder Elk, the Skerry Serpent', topics: ['elder_north']},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
@@ -1880,6 +1898,7 @@ export const SAMPLES = {
   tome_deed: [{k: 'found'}, {k: 'read'}, {k: 'deed'}, {k: 'shelf'}],
   yearpart: ['winter', 'thaw', 'harvest', 'summer'].map(k => ({k})), themed: [{k: 'on'}, {k: 'got'}], stats: ['str', 'dex', 'int', 'wil', 'vit'].map(k => ({k, mate: 'Wren'})), loyal: ['ask', 'word', 'raise', 'no'].map(k => ({k, mate: 'Halvard'})), mythic: [{k: 'nine'}, {k: 'ten'}], adapt: [{k: 'up', fam: 'undead', more: 'archers'}, {k: 'fade', fam: 'undead', more: 'archers'}], graid: ['set', 'won', 'shut', 'lost'].map(k => ({k, ward: 'the Deep Wards of Miller\'s Barrow', with: 'the Gilded Horn and the Brass Owls'})),
   rift: [{k: 'open', rift: 'the Violet Rift'}, {k: 'hard', rift: 'the Violet Rift'}, {k: 'ours', rift: 'the Violet Rift', by: ''}, {k: 'theirs', rift: 'the Violet Rift', by: 'The Gilded Horn'}],
+  keepsake: ['bellrope', 'ninthlamp', 'glenleaf', 'caravanseal', 'starshard', 'wardknot'].map(k => ({k, who: 'Wren', item: 'a keepsake'})),
   north_guilds: [{k: 'frostwold', guild: 'The Rime Oath'}, {k: 'starfall', guild: 'The Starfall Claim Company'}, {k: 'pass', guild: 'The Rime Oath'}],
   elder_north: ['ram', 'tusk', 'elk', 'serpent'].map(k => ({k, place: 'Frostwold'})),
   beast_near: ['here', 'far', 'hunt'].map(k => ({k, beast: 'the Thornback', Beast: 'The Thornback', place: 'Ashcombe'})), phoenix: ['near', 'risen', 'flame', 'nest', 'fell'].map(k => ({k, place: 'Cinderhold'})), pact: ['sworn', 'held', 'cool'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), ally_call: ['hold', 'caravan', 'asked'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn', town: 'Ashcombe'})), together_done: ['joint', 'held', 'caravan', 'defend', 'rode', 'hunt'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), waiting_room: [{k: 'hunt', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'Ashcombe'}, {k: 'joint', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'the Sunken Crypt'}], coalition: ['feud', 'won', 'broken'].map(k => ({k, foe: 'the Black Lantern', Foe: 'The Black Lantern'})), beast_rank: [{k: 'top', hero: 'Brynja', by: '', beast: 'the Thornback', healer: 'Brann'}, {k: 'theirs', hero: 'Ser Hale', by: 'the Gilded Horn', beast: 'the Ossuary Colossus', healer: 'Brann'}, {k: 'lost', hero: 'Wren', by: '', beast: 'Greymaw', healer: ''}], beast_slain: [{k: 'ours', beast: 'the Thornback', by: ''}, {k: 'theirs', beast: 'the Thornback', by: 'The Gilded Horn'}, {k: 'giant', beast: 'the Ossuary Colossus', by: ''}],

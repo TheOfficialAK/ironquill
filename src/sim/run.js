@@ -435,7 +435,7 @@ function pwKill(run, h){ const K = h.pwK; if (!K || !h.alive || h.downed) return
   if (K.killHeal){ const n = Math.round(h.maxHp*K.killHeal); h.hp = Math.min(h.maxHp, h.hp + n); run.events.push({type: 'heal', x: h.x, y: h.y, n, id: h.id, src: h.id}); pwFire(run, h, pwOfKind(h, 'killHeal')); }
   if (K.killHaste){ h.buffs = (h.buffs || []).filter(b => !(b.pwHaste && b.until > run.t)); h.buffs.push({k: 'aspd', v: K.killHaste, until: run.t + 4, pwHaste: true}); pwFire(run, h, pwOfKind(h, 'killHaste')); }
   if (K.killCd){ for (const q of h.skills || []) if (q.kind !== 'passive' && q.cdT > 0) q.cdT = Math.max(0, q.cdT - K.killCd); pwFire(run, h, pwOfKind(h, 'killCd')); }
-  if (K.killCrit || K.wisp || K.stoop) armKill(run, h, armA(run)); }
+  if (K.killCrit || K.wisp || K.stoop || K.pullDeep || K.moonFrenzy) armKill(run, h, armA(run)); }
 const pwOfKind = (h, k) => Object.keys(h.pw || {}).find(id => PWR[id] && PWR[id][3] === k);
 /* the api the set powers' mechanics play through (sim/armouryfx.js; no dice: a blow's strength the calling's middle) */
 function armA(run){ return run.armApi || (run.armApi = {fire: (h, k, o) => pwFire(run, h, pwOfKind(h, k), o), dist, hurt: (h, f, dm, k) => hurt(run, h, f, dm, k),
@@ -835,7 +835,7 @@ function wxFit(run, e, key){ const v = WX(run)[key]; if (v === 1 || !e || e.team
 const TORCH_T = 240;                                                   // a torch burns for four minutes
 const torchLit = run => (run.torchT || 0) > run.t;
 /* how far the party sees and spots things: the weather's sight, given back by a burning torch */
-const lightOf = run => Math.min(1, WX(run).sight + (torchLit(run) ? .25 : 0));      // never past a clear floor's reach: the party still walks the rooms
+const lightOf = run => Math.min(1, WX(run).sight + (torchLit(run) ? .25 : 0) + (run.heroes.some(h => h.pwK && h.pwK.lampLight) ? .36 : 0));      // never past a clear floor's reach: the party still walks the rooms
 const tally = (run, k) => { run.used = run.used || {torch: 0, scroll: 0, bomb: 0, pot_mp: 0}; run.used[k] = (run.used[k] || 0) + 1; };
 /* poor light: fog or mist, a flooded floor, or the deeper half of the dungeon */
 function darkWhy(run){
@@ -2496,7 +2496,7 @@ function skillStep(run, h, tgt, foesNear, allies){
     if (q.kind === 'passive' || q.kind === 'intercept' || q.kind === 'miracle' && !(standing(run).length <= run.heroes.length - 2) || q.cdT > 0) continue;
     const X = skillGate(run, h, q, X0); if (!X) continue;      // kept back for a reason: the master ahead, a stun for danger, a blow waiting for its mark (sim/tactics.js)
     const pre = h.pwSk && h.pwSk[q.id], qq = pre ? pwPre(h, q, pre) : q, snap = pre ? pwSnap(run, h, X) : null;      // a power tied to the skill (iq-m5-199)
-    const armS = h.pwK && (h.pwK.castCd || h.pwK.lowHeal || h.pwK.condHeal || h.pwK.star || h.pwK.overWard || h.pwK.tide || h.pwK.wetHeal) ? armSnap(run) : null;      // (the new set powers read the allies' health round a cast, iq-m5-353)
+    const armS = h.pwK && (h.pwK.castCd || h.pwK.lowHeal || h.pwK.condHeal || h.pwK.star || h.pwK.overWard || h.pwK.tide || h.pwK.wetHeal || h.pwK.rooted || h.pwK.highWater || h.pwK.starShard) ? armSnap(run) : null;      // (the new set powers read the allies' health round a cast, iq-m5-353)
     const used = castOne(run, h, qq, X);
     if (used && pre) pwPost(run, h, q, qq, X, pre, snap);
     if (used && armS) armCast(run, h, q, armS, armA(run));
@@ -2670,7 +2670,7 @@ function rareFx(run){
 }
 /* bleeds and burns on foes, heals over time on heroes, a tick at a time */
 function skillFx(run){
-  rareFx(run); pwEchoes(run); glowStep(run); if (run.armWisp || run.armBurn || run.armKite) armStep(run, armA(run));
+  rareFx(run); pwEchoes(run); glowStep(run); if (run.armWisp || run.armBurn || run.armKite || run.armTick) armStep(run, armA(run));
   for (const f of run.foes) if (f.alive && f.dots && f.dots.length){ f.dots = f.dots.filter(d => d.until > run.t); for (const d of f.dots) if (d.dps){ const src = run.heroes.find(q => q.id === d.src); f.dotAcc = (f.dotAcc || 0) + d.dps*DT; if (f.dotAcc >= 1){ const n = Math.floor(f.dotAcc); f.dotAcc -= n; hurt(run, src, f, n, 'rot2'); } } }
   for (const h of run.heroes) if (h.alive && !h.downed && h.dots && h.dots.length){ h.dots = h.dots.filter(d => d.until > run.t); for (const d of h.dots) if (d.hps){ h.hotAcc = (h.hotAcc || 0) + d.hps*DT; if (h.hotAcc >= 1){ const n = Math.floor(h.hotAcc); h.hotAcc -= n; h.hp = Math.min(h.maxHp, h.hp + n); } } }
 }

@@ -51,8 +51,8 @@ export const RAMP = {com: ['#e8e2f2', '#bdb6cc', '#6f6888', '#3a3448'], unc: ['#
   epi: ['#f4d8ff', '#d08af0', '#8a4ab0', '#432862'], leg: ['#ffdcaa', '#f39a48', '#b0582a', '#5a2c22'], anc: ['#fff2bc', '#ffcf5a', '#c08a2a', '#664218'],
   set: ['#c8fff0', '#4fd0b0', '#2a8a74', '#163e3a']};      // a set piece's sea-green (iq-m5-217): the legendary band's frame in its own colour
 const CREAM = '#e8e2f2', DIM = '#a39cba', FAINT = '#6f6888', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a', POW = '#f3a85a';
-const SLOTW = {weapon: 'weapon hand', offhand: 'off hand', helm: 'head', chest: 'body', gloves: 'hands', boots: 'feet', amulet: 'neck', ring: 'finger', ring2: 'finger', trinket: 'trinket'};
-const KINDW = {sword: 'sword', axe: 'axe', bow: 'bow', staff: 'staff', mace: 'mace', shield: 'shield', quiver: 'quiver', tome: 'tome', hatchet: 'hand axe', dagger: 'dagger', lute: 'lute', plate: 'plate', leather: 'leather', cloth: 'cloth', ring: 'ring', amulet: 'amulet', trinket: 'trinket'};
+const SLOTW = {keepsake: 'keepsake', keepsake2: 'keepsake', keepsake3: 'keepsake', weapon: 'weapon hand', offhand: 'off hand', helm: 'head', chest: 'body', gloves: 'hands', boots: 'feet', amulet: 'neck', ring: 'finger', ring2: 'finger', trinket: 'trinket'};
+const KINDW = {keepsake: 'keepsake', sword: 'sword', axe: 'axe', bow: 'bow', staff: 'staff', mace: 'mace', shield: 'shield', quiver: 'quiver', tome: 'tome', hatchet: 'hand axe', dagger: 'dagger', lute: 'lute', plate: 'plate', leather: 'leather', cloth: 'cloth', ring: 'ring', amulet: 'amulet', trinket: 'trinket'};
 /* an affix's kind, for its mark: offence, defence, support or utility */
 const AKIND = {dmg: 'o', aspd: 'o', crit: 'o', critDmg: 'o', boss: 'o', adds: 'o', pierce: 'o', stagger: 'o', vs_undead: 'o', vs_cultist: 'o', vs_beast: 'o',
   hp: 'd', armour: 'd', block: 'd', thorns: 'd', save: 'd', leech: 's', potion: 's', mend: 's', heal: 's', ward: 's', cdr: 's', move: 'u', spot: 'u', gold: 'u', find: 'u', search: 'u',

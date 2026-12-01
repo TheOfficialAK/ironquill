@@ -55,7 +55,7 @@ export const exposedGold = g => Math.max(0, (g.gold || 0) - safeGold(g));
 /* what raiders can carry off: unlocked items, best first, less the best few the secret compartment hides */
 export function exposedItems(g){
   const hidden = 10*((g.perks || {}).vault || 0);
-  return g.stash.filter(it => !it.locked).sort((a, b) => sellPrice(b) - sellPrice(a) || b.power - a.power).slice(hidden);
+  return g.stash.filter(it => !it.locked && !it.keepsake).sort((a, b) => sellPrice(b) - sellPrice(a) || b.power - a.power).slice(hidden);
 }
 export const BOSS_NAME = {boss: 'the Bone Warden', gravecaller: 'the Gravecaller', sentinel: 'the Ashen Sentinel'};
 

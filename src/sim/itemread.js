@@ -11,7 +11,7 @@
    - Condition: the wearer's gear condition from the mending (sim/wear.js), never per piece (the 1 Nov decision). */
 import { spct } from './numfmt.js';
 import { heroFight, fitGain } from './run.js';
-import { SLOTS, canUse, score, slotFor, gearStats, setsWorn } from './items.js';
+import { ALL_SLOTS as SLOTS, canUse, score, slotFor, gearStats, setsWorn } from './items.js';
 import { SETS as SET_TABLE } from './setdata.js';
 import { isHealer, isTank } from './classes.js';
 import { powerCap } from './realm.js';

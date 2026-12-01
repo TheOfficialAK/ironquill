@@ -8,7 +8,8 @@
    snowbound, ribbon, lowReady, overWard, ringing, star, crack, hookLine, tide; and the north's uniques (G22): blast, rootSpell,
    critCrack (armCrit, after a blow's critical is reckoned), darkDmg, wetHeal; and the mythic ancestral sets (G25): burnBright,
    pullDeep, rooted, lightsDown; the north's sets II and first ancestral sets (G23): bloom, keepFire, cutDeep, holdDark,
-   moonFrenzy, readFall, highWater (each ancestral one its great step's clause when its strength is past half again its whole set's: great()).
+   moonFrenzy, readFall, highWater; the epics' keepsakes (G24, sim/keepsakes.js): bellRing, leafMend, starShard, frostWard
+   (each ancestral one its great step's clause when its strength is past half again its whole set's: great()).
    Deterministic: no dice of its own (what it needs is read from the fight's state); the fight's numbers only ever move
    for a hero who wears a whole set of these. Played through an api handed in by run.js (hurt, fire, dist, heroes), so
    this file imports only data. */
@@ -16,7 +17,7 @@ export const ARMFX = {firstR: 2, bigR: 2, besideR: 2, condR: 2, moltenAt: 10, mo
   lowThr: {set_pilgrim: .5, set_vigil: .25, u_lambward: .5, u_bonesetter: .5}, kiteT: .8, shoveD: .8, tollR: 2.2, scorchR: 1.6, condCap: 3, huntShare: 1/3, hunt: {two: .06, four: true, six: .85},
   stagger: .5, hornR: 6, lowAt: 1/3, ribbonEvery: 3, ribbonR: 4, ringAt: 8, ringR: 2.2, starEvery: 4, starR: 2, crackEvery: 4, crackT: 4, lineT: 10, tideT: 6, wardCap: .25, blastR: 6, dark: {base: .3, floor: .1},
   base: {burnBright: 3, pullDeep: 1.2, rooted: 2, lightsDown: .8, holdDark: .2, moonFrenzy: .04, readFall: .15, highWater: .06},
-  bloomT: 6, bloomR: 1.5, fireR: 2, fireMend: .005, cutT: 5, darkCap: .05, lampR: 3, lampGuard: .1, moonMax: 5, waterEvery: 10, waterMax: 3, waterWard: .15, readShare: 1/3, burnR: 2, burnGuard: .25, pullR: 2, pullD: .8, rootR: 2, lightsEvery: 4, curtainR: 2, curtainK: .5, lightsCd: 1};
+  bloomT: 6, bloomR: 1.5, fireR: 2, fireMend: .005, cutT: 5, darkCap: .025, lampR: 3, lampGuard: .1, moonMax: 5, waterEvery: 10, waterMax: 3, waterWard: .15, readShare: 1/3, burnR: 2, burnGuard: .25, pullR: 2, pullD: .8, rootR: 2, lightsEvery: 4, curtainR: 2, curtainK: .5, lightsCd: 1};
 const SPELL = new Set(['fire', 'frost', 'shadow', 'holy', 'arcane', 'storm', 'nature', 'poison', 'spell']);
 /* the tide's turn: flowing (the wearer deals more) or ebbing (takes less), by the fight's own clock */
 const flowing = run => Math.floor((run.t || 0)/ARMFX.tideT) % 2 === 0;
@@ -37,7 +38,7 @@ export function greatHunt(run){ if (run.ghunt != null) return run.ghunt; let n =
 /* a hero's blow on a foe: {dmg, crit} */
 export function armDeal(run, h, tgt, kind, dmg, crit, A){
   if (!h || !tgt || tgt.team !== 1) return {dmg, crit};
-  const pk = h.pwK || {}; let k = 0;
+  const pk = h.pwK || {}; let k = 0; if (pk.keepFire || pk.moonFrenzy || pk.bellRing) run.armTick = true;      /* (armStep then runs: Keep the Fire's mending, the allies' kills for Under the Moon)*/
   if (pk.killCrit && h.armKill){ h.armKill = false; crit = true; k += pk.killCrit; A.fire(h, 'killCrit', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
   if (pk.wetDmg && A.wet()){ k += pk.wetDmg; A.fire(h, 'wetDmg', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
   if (pk.openHit && tgt.hp >= tgt.maxHp){ k += pk.openHit; if (tgt.target !== h.id && tgt.target !== h) crit = true; A.fire(h, 'openHit', {fid: tgt.id, tx: tgt.x, ty: tgt.y}); }
@@ -96,6 +97,8 @@ export function armCrit(run, h, tgt, crit, A){ const v = K(h, 'critCrack'); if (
 /* a blow landing on a hero: the harm after these */
 export function armTake(run, src, tgt, kind, dmg, A){
   if (!tgt || tgt.team !== 0 || !(dmg > 0)) return dmg;
+  if (tgt.pwK && (tgt.pwK.keepFire || tgt.pwK.moonFrenzy || tgt.pwK.bellRing)) run.armTick = true;
+  if (K(tgt, 'frostWard') && kind === 'frost') dmg = Math.round(dmg*(1 - tgt.pwK.frostWard));      // the Hoarfast Ward-Knot (G24)
   const H = (run.heroes || []).filter(o => alive(o) && o.pwK), near = (k, r) => H.find(o => o.pwK[k] && (o === tgt || A.dist(o, tgt) < r));
   // Burn Bright (G25): the burning one is untouched, and at five pieces the allies beside take a quarter less
   if (tgt.armBurnT > run.t) return 0;
@@ -131,6 +134,8 @@ export function armTake(run, src, tgt, kind, dmg, A){
   // the mythic ancestral sets (G25): Rooted Fast holds a healed ally up; Burn Bright once a contract instead of falling
   if (tgt.armRoot > run.t && dmg >= tgt.hp){ dmg = Math.max(0, tgt.hp - 1); if (tgt.armRootSaid !== run.fightNo){ tgt.armRootSaid = run.fightNo; const rh = H.find(o => o.pwK.rooted) || tgt; A.fire(rh, 'rooted', {to: tgt.id, tx: tgt.x, ty: tgt.y}); } }
   if (K(tgt, 'burnBright') && !tgt.armBurnUsed && dmg >= tgt.hp){ tgt.armBurnUsed = true; tgt.armBurnT = run.t + tgt.pwK.burnBright; A.fire(tgt, 'burnBright', {tx: tgt.x, ty: tgt.y, r: great(tgt, 'burnBright') ? ARMFX.burnR : 0}); return Math.max(0, tgt.hp - 1); }
+  // the Leaf of the Quiet Glade (G24): once a fight, an ally about to drop under a quarter is given back a share
+  if (tgt.hp >= tgt.maxHp*.25 && tgt.hp - dmg < tgt.maxHp*.25){ const lw = H.find(o => o.pwK.leafMend && o.armLeaf !== run.fightNo); if (lw && run.fightNo){ lw.armLeaf = run.fightNo; dmg = Math.max(0, dmg - Math.round(tgt.maxHp*lw.pwK.leafMend)); A.fire(lw, 'leafMend', {to: tgt.id, tx: tgt.x, ty: tgt.y}); } }
   // Molten Core: heat builds on blows taken (a slayer's on blows landed: armMolten)
   if (K(tgt, 'molten') && kind !== 'rot' && kind !== 'thorns') armMolten(run, tgt, A);
   return dmg;
@@ -138,12 +143,14 @@ export function armTake(run, src, tgt, kind, dmg, A){
 export function armMolten(run, h, A){ h.armHeat = (h.armHeat || 0) + 1; if (h.armHeat < ARMFX.moltenAt) return; h.armHeat = 0;
   const hit = (run.foes || []).filter(f => f.alive && f.team === 1 && f.kind !== 'cage' && A.dist(h, f) < ARMFX.moltenR); for (const f of hit) A.hurt(h, f, A.blow(h)*h.pwK.molten, 'fire');
   A.fire(h, 'molten', {tx: h.x, ty: h.y, r: ARMFX.moltenR}); }
+/* Under the Moon's frenzy grows by n for o, in this fight */
+function moonFeed(run, o, n){ if (o.armMoonF !== run.fightNo){ o.armMoonF = run.fightNo; o.armMoon = 0; } o.armMoon += n; }
 /* a kill by a hero who wears one: the next blow's critical, a wisp */
 export function armKill(run, h, A){ const pk = h.pwK || {};
   if (pk.killCrit) h.armKill = true;
   if (pk.stoop) h.armStoop = true;
-  for (const o of run.heroes || []) if (o.pwK && o.pwK.moonFrenzy && (o === h || great(o, 'moonFrenzy'))){      /* Under the Moon (G23) */
-    if (o.armMoonF !== run.fightNo){ o.armMoonF = run.fightNo; o.armMoon = 0; } o.armMoon++; if (o === h) A.fire(o, 'moonFrenzy'); }
+  if (pk.moonFrenzy){ moonFeed(run, h, 1); A.fire(h, 'moonFrenzy'); }      /* Under the Moon (G23): the wearer's own kill (an ally's is counted in armStep) */
+  run.armSlain = run.slain || 0;
   if (pk.pullDeep){ const big = great(h, 'pullDeep'), r = ARMFX.pullR*(big ? 2 : 1), F = (run.foes || []).filter(f => f.alive && f.team === 1 && f.kind !== 'cage' && !f.boss && !f.kit && A.dist(h, f) < r);      /* Pull of the Deep (G25) */
     for (const f of F){ A.shove(h, f, -Math.min(ARMFX.pullD, Math.max(0, A.dist(h, f) - .8))); f.reelT = Math.max(f.reelT || 0, run.t + pk.pullDeep); if (big){ f.chillT = Math.max(f.chillT || 0, run.t + pk.pullDeep*2); f.hookT = Math.max(f.hookT || 0, run.t + pk.pullDeep*2); } }
     if (F.length) A.fire(h, 'pullDeep', {tx: h.x, ty: h.y, r}); }
@@ -153,8 +160,12 @@ export function armKill(run, h, A){ const pk = h.pwK || {};
 export function armStep(run, A){
   if (run.armBurn && run.armBurn.length){ const B = run.armBurn; run.armBurn = []; for (const b of B){ const h = (run.heroes || []).find(o => o.id === b.hid); if (!alive(h)) continue;
     for (const f of run.foes || []) if (f.alive && f.team === 1 && f.id !== b.not && f.kind !== 'cage' && Math.hypot(f.x - b.x, f.y - b.y) < ARMFX.scorchR) A.hurt(h, f, b.dm, 'fire'); } }
+  { const sl = run.slain || 0, d = sl - (run.armSlain != null ? run.armSlain : sl); run.armSlain = sl;      /* the allies' kills feed Under the Moon at five pieces (G23) */
+    if (d > 0) for (const o of run.heroes || []) if (alive(o) && o.pwK && o.pwK.moonFrenzy && great(o, 'moonFrenzy')) moonFeed(run, o, d); }
+  for (const w of run.heroes || []) if (alive(w) && w.pwK && w.pwK.bellRing && w.armBell !== run.fightNo && run.fightNo){      /* the Bell-Rope of Whitecrown (G24): a shaken ally steadies, once a fight */
+    const s = (run.heroes || []).find(a => alive(a) && a.shaken); if (s){ w.armBell = run.fightNo; s.shaken = false; A.fire(w, 'bellRing', {to: s.id, tx: s.x, ty: s.y}); } }
   const sec = Math.floor(run.t || 0); if (run.armSec !== sec){ run.armSec = sec;      /* Keep the Fire's mending, once a second (G23) */
-    for (const w of run.heroes || []) if (alive(w) && w.pwK && w.pwK.keepFire) for (const a of run.heroes || []) if (alive(a) && a.hp < a.maxHp && A.dist(a, w) < ARMFX.fireR){ a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.round(a.maxHp*ARMFX.fireMend))); } }
+    for (const w of run.heroes || []) if (alive(w) && w.pwK && w.pwK.keepFire) for (const a of run.heroes || []) if (alive(a) && a.hp < a.maxHp && A.dist(a, w) < ARMFX.fireR){ a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.round(a.maxHp*ARMFX.fireMend))); if (w.armFireF !== run.fightNo && run.fightNo){ w.armFireF = run.fightNo; A.fire(w, 'keepFire', {to: a.id, tx: a.x, ty: a.y}); } } }
   for (const h of run.heroes || []) if (h.pwK && h.pwK.kiteShot){ if (h.armPx != null && Math.hypot(h.x - h.armPx, h.y - h.armPy) > .04) h.armMoved = run.t; h.armPx = h.x; h.armPy = h.y; }
   const q = run.armWisp; if (!q || !q.length) return; const due = q.filter(w => run.t >= w.at); if (!due.length) return; run.armWisp = q.filter(w => run.t < w.at);
   for (const w of due){ const h = (run.heroes || []).find(o => o.id === w.hid); if (!alive(h)) continue;
@@ -164,6 +175,9 @@ export function armStep(run, A){
 export const armSnap = run => (run.heroes || []).map(a => [a, a.hp]);
 /* after a cast: Midnight Oil, and the stronger healing of Staff and Scallop, Lamp at the Graveside and Mend the Tear */
 export function armCast(run, h, q, snap, A){ const pk = h.pwK; if (!pk) return;
+  if (pk.starShard && h.armShard !== run.fightNo && run.fightNo && !A.helps(q)){      /* a Shard of the Great Star (G24): the fight's first skill bites a master or lieutenant harder */
+    const f = (run.foes || []).filter(o => o.alive && o.team === 1 && (o.boss || o.lt) && A.dist(h, o) < 9).sort((a, b) => A.dist(h, a) - A.dist(h, b))[0];
+    if (f){ h.armShard = run.fightNo; A.hurt(h, f, A.blow(h)*2*pk.starShard, 'shadow'); A.fire(h, 'starShard', {fid: f.id, tx: f.x, ty: f.y}); } }
   if (pk.castCd){ h.armCasts = (h.armCasts || 0) + 1; if (h.armCasts % ARMFX.castEvery === 0){ for (const s of h.skills || []) if (s !== q && s.kind !== 'passive' && s.cdT > 0) s.cdT = Math.max(0, s.cdT - pk.castCd); A.fire(h, 'castCd'); } }
   if (pk.star){ h.armStars = (h.armStars || 0) + 1; if (h.armStars % ARMFX.starEvery === 0){      // Falling Star: on the thickest knot of foes
       const F = (run.foes || []).filter(f => f.alive && f.team === 1 && f.kind !== 'cage' && A.dist(h, f) < 9), knot = (f) => F.filter(o => A.dist(o, f) < ARMFX.starR).length;

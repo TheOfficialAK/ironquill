@@ -46,7 +46,10 @@ import { rareFor } from './skills.js';
 import { seasonAt, MONTHS } from './calendar.js';
 import * as WORLD from './world.js';      // (Karrowdeep's gates on the map, the new country's E3)
 import { gearHold } from './wear.js';
-import { greatStarSince } from './northplaces.js';      // (the Starfall epic follows a great star, N7)
+import { greatStarSince } from './northplaces.js';
+import { keepOfEpic, keepHeld, makeKeepsake, KEEPSAKES } from './keepsakes.js';      // the epics' keepsakes (R8 G24)
+import { itemPower, slotFor } from './items.js';
+import { fixNorth } from './northways.js';      // (the Starfall epic follows a great star, N7)
 
 /* ------------------------------------------------------------------ the tuning */
 export const EPIC_TUNE = {
@@ -739,7 +742,8 @@ export function epicAfterDeep(g, run){
   burn(g, O, secs);
   if (R.won){ if (S.relight) O.bud.light = Math.min(1, O.bud.light + S.relight); if (S.relight) O.lit = (O.lit || 0) + 1;
     feed(g, `${P.name}: ${S.name} is behind the Company${rn ? `, +${rn} renown` : ''}.${S.rescued ? ` They bring ${S.rescued} out with them.` : ''}`, {good: true}); if (S.rescued) O.rescued = (O.rescued || []).concat([S.rescued]);
-    if (S.k === 'master'){ O.slain = true; O.saves++; if (S.beast && MON.recordGreat) try { MON.recordGreat(g, S.beast, dayNo(g)); } catch (e) {} }      // (the Bestiary records the great beast)
+    if (S.k === 'master'){ O.slain = true; O.saves++; const top = (run.heroes || []).filter(h => !h.ally && g.heroes[h.name]).sort((a, b) => (b.kills || 0) - (a.kills || 0) || (b.lv || 0) - (a.lv || 0))[0]; if (top) O.best = top.name;      // (who did most in the last fight: the keepsake's, R8 G24)
+      if (S.beast && MON.recordGreat) try { MON.recordGreat(g, S.beast, dayNo(g)); } catch (e) {} }      // (the Bestiary records the great beast)
     noteWay(g, O, S); O.cur = null; payOwed(g, O); return; }
   // beaten: carried back to the last haven by those who would be there; the master heals and remembers them
   O.remember[O.si] = (O.remember[O.si] || 0) + 1; O.try++; O.cur = null;
@@ -777,6 +781,10 @@ function epicEnd(g){ const E = fixEpics(g), O = E.on, P = EPICS[O.id], Rw = P.re
   if (O.slain && Rw.trophy){ g.trophies = g.trophies || []; if (!g.trophies.some(t => t.site === 'epic:' + O.id)) g.trophies.push({site: 'epic:' + O.id, name: Rw.trophy, grade: P.grade, day: dayNo(g), fam: (P.fams || [])[0], look: 'fam:' + ((P.fams || [])[0] || 'beast')}); lines.push(Rw.trophy.replace(/^The /, 'the ').replace(/^A /, 'a ') + ' for the trophy hall'); }
   if (Rw.curio){ E.kit.keep = (E.kit.keep || []).concat([{name: Rw.curio, epic: O.id, day: dayNo(g)}]); lines.push(Rw.curio.replace(/^A /, 'a ')); }
   if (Rw.mat){ g.materials = g.materials || {}; g.materials[Rw.mat] = (g.materials[Rw.mat] || 0) + SKYIRON.found; lines.push('skyiron for the forge'); }      // (the forge's store, sim/forge.js; a skyiron commission takes SKYIRON.need)
+  { const kid = keepOfEpic(O.id); if (O.slain && kid && !keepHeld(g, kid)){      /* the epic's keepsake, to the hero who did most in its last fight: worn in a free keepsake slot, else the stash (R8 G24) */
+      const it = makeKeepsake(kid, itemPower(P.level, 0, 'leg', rng(hashSeed('keepsake', g.realm.seed, O.id)))); it.uid = 'i' + (g.nextItem = (g.nextItem || 1) + 1);
+      const name = O.best && g.heroes[O.best] ? O.best : Object.keys(g.heroes).find(n => g.heroes[n].company) || Object.keys(g.heroes)[0], h = g.heroes[name], sl = h && slotFor(h, it);
+      if (h && sl && !h.gear[sl]) h.gear[sl] = it; else (g.stash = g.stash || []).push(it); lines.push(`${KEEPSAKES[kid].name} for ${name}`); } }
   for (const pid of Rw.regard || []) regardIn(g, pid, Rw.regardK || 8);
   if (O.regardK && (Rw.regard || []).length) regardIn(g, Rw.regard[0], O.regardK);      // (how the Company treated the wood, the glade's choice)
   if ((Rw.regard || []).length) lines.push(`the thanks of ${listOf(Rw.regard.map(trailheadName))}`);
@@ -784,7 +792,7 @@ function epicEnd(g){ const E = fixEpics(g), O = E.on, P = EPICS[O.id], Rw = P.re
   if (Rw.cairn){ E.cairns = Object.assign({}, E.cairns, {[Rw.cairn]: dayNo(g)}); lines.push('a cairn with the guild\'s banner on the summit'); }
   if (Rw.route === 'underway') lines.push('the Underway, a lit road under the mountains between Hrimgard and Cinderhold');
   if (Rw.route === 'greenway') lines.push('the Greenway open, and a Wealdkin runner for the makers\' work');
-  if (Rw.blight){ const N = g.realm.north || (g.realm.north = {}); N.burnt = dayNo(g); lines.push('the Blight driven back from Greyhedge\'s firebreak for good'); }
+  if (Rw.blight){ const N = fixNorth(g); N.burnt = dayNo(g); lines.push('the Blight driven back from Greyhedge\'s firebreak for good'); }
   if (Rw.allies){ const L = ((g.realm.rivals || {}).list || []).filter(q => q.alive && (q.stand || 0) >= 25); for (const q of L) q.stand = Math.min(100, (q.stand || 0) + Rw.allies); if (L.length) lines.push(`the friendship of ${listOf(L.slice(0, 3).map(q => q.name))}`); }
   // someone met on the way may ask to join the guild later, when a bed is free (sim/couriers.js rescueJoinHour)
   if (Rw.joins){ const Q = g.realm.qd || (g.realm.qd = {n: 0, list: [], walk: []}); Q.join = Q.join || []; if (!Q.join.some(j => j.name === Rw.joins.name) && !g.heroes[Rw.joins.name]) Q.join.push({name: Rw.joins.name, home: Rw.joins.from, q: 'epic:' + O.id, until: (g.clock || 0) + 28*DAY});

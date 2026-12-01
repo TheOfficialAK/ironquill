@@ -1,4 +1,5 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
+import { KEEP_SLOTS, keepOpenAt } from '../sim/keepsakes.js';      // the keepsake slots (R8 G24)
 import { crumbBegin, crumb, lastProblem } from './crumb.js';      // where HEROES stopped, if it ever does (iq-m5-335c)
 import { wholeSetOf } from './setfx.js';
 import { trophyChestTip } from './trophyplace.js';      // the chest of trophies with no place yet (iq-m5-337b)
@@ -268,7 +269,7 @@ const SEEN = {cage: 'Bone Prison', rot: 'Grave Rot', shell: 'Bone shell', feast:
    hand-made name ("the Warden", "the Sentinel") reads as "it" */
 const bossInfo = f => { const base = BOSSINFO[f.kit] || []; if (!f.bspec) return base; const keys = FRAME_MOVES[KIND_FRAME[f.kind]] || [];
   return base.map(([nm, d], i) => [f.bspec.moves[keys[i]] || nm, d.replace(/\b[Tt]he (Warden|Sentinel|Gravecaller)\b/g, 'it').replace(/^it/, 'It')]); };
-const SLOTNAME = {weapon: 'WEAPON', offhand: 'OFF-HAND', helm: 'HEAD', chest: 'CHEST', gloves: 'HANDS', boots: 'FEET', ring: 'RING', ring2: 'RING', amulet: 'AMULET', trinket: 'TRINKET'};
+const SLOTNAME = {keepsake: 'KEEPSAKE', keepsake2: 'KEEPSAKE', keepsake3: 'KEEPSAKE', weapon: 'WEAPON', offhand: 'OFF-HAND', helm: 'HEAD', chest: 'CHEST', gloves: 'HANDS', boots: 'FEET', ring: 'RING', ring2: 'RING', amulet: 'AMULET', trinket: 'TRINKET'};
 const INSTINCTS = {      // the calling's own moves, always used, never chosen (the hero page's INSTINCTS: the user's word, 14 Nov)
   knight: [['Taunt', 'cd2', 9, 'Pulls nearby foes onto him.'], ['Shield Bash', 'bashCD', 12, 'Interrupts a cast up close.']],
   ranger: [['Pinning Shot', 'pinCD', 16, 'Interrupts a cast from range.']],
@@ -302,7 +303,7 @@ const goLine = (G, name) => { const w = pickWait(G); return `The Company goes to
 /* hero jobs at the hall: the list, what each does, and why one may not count yet */
 const DUTY_LIST = [['party', 'SQUADS'], ['train', 'TRAIN'], ['build', 'BUILD'], ['smith', 'SMITH'], ['rest', 'REST'], ['guard', 'GUARD']];
 const DN = Object.fromEntries(DUTY_LIST);
-const EMPTY_IC = {helm: 'helm', chest: 'chest', gloves: 'gloves', boots: 'boots', trinket: 'trinket', weapon: 'sword', offhand: 'shield', amulet: 'amulet', ring: 'ring_b', ring2: 'ring_b'};
+const EMPTY_IC = {keepsake: 'trinket', keepsake2: 'trinket', keepsake3: 'trinket', helm: 'helm', chest: 'chest', gloves: 'gloves', boots: 'boots', trinket: 'trinket', weapon: 'sword', offhand: 'shield', amulet: 'amulet', ring: 'ring_b', ring2: 'ring_b'};
 const JOB_WORD = {party: 'Squads', train: 'Training', build: 'Building', smith: 'Smithing', rest: 'Resting', guard: 'Guarding'};
 /* a room the guild can start now, with the gold and materials in hand (iq-m5-172, the HALL tab's card): the player's
    queue first, then the hall's own order; null while building or when nothing can start */
@@ -1421,6 +1422,14 @@ export class Hud {
       { const LY = heroLayers({cls: hh.cls, gear, name: n, sub: hh.sub}), still = figureStill(LY); if (still) g.drawImage(still, fx, fy, 52, 80);      // as the world draws them (view/rig.js figureStill: the sturdier proportions, iq-m5-137)
         else for (const L of LY){ const mm = META[L]; if (mm) g.drawImage(pageImg(mm), mm[0], mm[1], mm[2], mm[3], fx + (13 - mm[4])*2, fy + (34 - mm[5])*2, mm[2]*2, mm[3]*2); } } g.restore();      // by each layer's anchor (gloves and boots are cropped)
       this.tipT(g, `GEAR ${gearPower(hh)}`, x + w/2, fy + 82, DIM, 'center', 'gearPower'); }});
+    // the keepsakes (R8 G24): one slot, a second from level 40 and a third from 80, a locked one showing the level that opens it
+    B.push({h: SR + 18, draw: by => { this.tipT(g, 'KEEPSAKES', x + 14, by + 2, FAINT, 'left', 'keepsake'); const lv = hh.lv || 1;
+      KEEP_SLOTS.forEach((sl, i) => { const sx = x + 14 + i*(SR + 10), sy = by + 12, at = keepOpenAt(sl), it = gear[sl];
+        if (lv < at){ g.fillStyle = '#100e16'; g.fillRect(sx, sy, 26, 26); g.strokeStyle = '#2c2839'; g.lineWidth = 1; g.strokeRect(sx + .5, sy + .5, 25, 25); lockIcon(g, sx + 13, sy + 13); T(g, `LV ${at}`, sx + 13, sy + 28, FAINT, 'center');
+          this.hits.push({x: sx - 2, y: sy - 2, w: 30, h: 30, fn: () => {}, tip: 'keepsakeLocked'}); return; }
+        blit(g, 'bslot', sx, sy); if (it){ blit(g, 'bring_leg', sx, sy); blit(g, itemIcon(it), sx + 5, sy + 5); }
+        if (m.slot === sl){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(sx - .5, sy - .5, 27, 27); }
+        this.hits.push({x: sx - 2, y: sy - 2, w: 30, h: 30, fn: () => { m.slot = sl; m.pop = {k: 'slot', id: sl}; }, tip: it ? {item: it} : 'keepsake'}); }); }});
     // the hero's numbers at their own level: health, damage per blow, armour, and a healer's prayer
     { const S0 = heroSheetStats(Object.assign({}, hh, {gear})), cells = [['HEALTH', String(S0.hp), 'health'], ['DAMAGE', `${S0.dmg} a blow`, 'damage'], ['ARMOUR', `${S0.armour}%`, 'armour']].concat(S0.heal ? [['HEALS', `${S0.heal} a prayer`, 'heals']] : []);
       const per = cells.length, CWn = (w - 20)/per;      /* (the numbers in the same grid as the stats, never a word wrapped on its own, iq-m5-334h) */

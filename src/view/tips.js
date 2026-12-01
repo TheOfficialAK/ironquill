@@ -77,6 +77,7 @@ import { HOUSEHOLD_TIPS, ROLES as HROLES } from '../sim/household.js';
 import { pageFor, pageById } from './handbook.js';
 import { PACK_TIPS } from '../sim/pack.js';
 import { GEAR_TIPS } from '../sim/gear.js';
+import { KEEP_TIPS } from '../sim/keepsakes.js';      // the epics' keepsakes (R8 G24)
 import { EPIC_TIPS } from '../sim/epic.js';      // epic journeys (iq-m5-187)
 import { MAKER_TIPS } from '../sim/makers.js';
 import { QUEST_TIPS } from '../sim/questkinds.js';
@@ -457,7 +458,7 @@ Object.assign(TIPS, {
 });
 
 /* ---------------------------------------------------------------- tips made from the game's tables */
-const KIND_WORD = {sword: 'sword', axe: 'axe', bow: 'bow', staff: 'staff', mace: 'mace', shield: 'shield', quiver: 'quiver', tome: 'tome', plate: 'plate armour', leather: 'leather armour', cloth: 'cloth garment', ring: 'ring', amulet: 'amulet', trinket: 'trinket'};
+const KIND_WORD = {keepsake: 'keepsake', sword: 'sword', axe: 'axe', bow: 'bow', staff: 'staff', mace: 'mace', shield: 'shield', quiver: 'quiver', tome: 'tome', plate: 'plate armour', leather: 'leather armour', cloth: 'cloth garment', ring: 'ring', amulet: 'amulet', trinket: 'trinket'};
 const SLOT_WORD = {weapon: 'weapon hand', offhand: 'off hand', helm: 'head', chest: 'chest', gloves: 'hands', boots: 'feet', ring: 'ring finger', ring2: 'ring finger', amulet: 'neck', trinket: 'belt'};
 export const RAR_WORD = {com: 'common', unc: 'uncommon', rar: 'rare', epi: 'epic', leg: 'legendary', anc: 'ancestral'};
 const RAR_TEXT = {com: 'Plain gear with no affixes.', unc: 'One affix.', rar: 'Two affixes.', epi: 'Three affixes.', leg: 'Three affixes and a unique power.', anc: 'Four affixes, one of them greater, and a unique power.'};
@@ -932,7 +933,7 @@ addTips(EPIC_TIPS);
 addTips(MAKER_TIPS);      // Larkspire's makers (iq-m5-219)
 addTips(WAR_TIPS);      // raids on rival halls and the war chest (iq-m5-276)
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
-addTips(EM_TIPS); addTips(STAFF_TIPS); addTips(TROPHY_TIPS); addTips(TROPHY_PLACE_TIPS); addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS); addTips(ASK_TIPS); addTips(TOURNEY_TIPS); addTips(FORCE_TIPS);      // the Company's camp (iq-m5-100)
+addTips(EM_TIPS); addTips(STAFF_TIPS); addTips(TROPHY_TIPS); addTips(TROPHY_PLACE_TIPS); addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(KEEP_TIPS); addTips(READ_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS); addTips(ASK_TIPS); addTips(TOURNEY_TIPS); addTips(FORCE_TIPS);      // the Company's camp (iq-m5-100)
 addTips({'use:g_emeritus': EM_TIPS.emHouse, 'use:g_chapter': {title: 'The guild\'s chapter house', what: 'The guild\'s own house in a city, in the Quarter\'s grey stone: a hall and high table, bunks, a strongroom, the steward\'s desk and a stable yard.', forWhat: 'The Company rests and mends there as at the hall; it grows a storey and a chapel at rank B and its lantern at rank A.', how: 'Buy one from a city\'s WORKS; the masons raise each stage for free as the guild\'s rank grows.'}}); addTips(EMB_TIPS);      /* Alastair in battle (1 Dec) */      /* (the house as the Quarter's building, iq-m5-321) */
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(TOME_TIPS);      // TOMES AND DEEDS under COLLECTIONS (iq-m5-312)

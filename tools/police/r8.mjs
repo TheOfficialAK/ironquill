@@ -91,6 +91,60 @@ export async function elderFaults(K){ const out = [], bad = what => out.push(F('
   return out; }
 export async function elders(){ const BD = await imp('src/sim/beastdata.js'); return elderFaults({kinds: BD.KINDS, prizes: BD.PRIZES, neighbours: BD.NEIGHBOURS}); }
 export async function canaryElder(){ const BD = await imp('src/sim/beastdata.js'), P = Object.assign({}, BD.PRIZES); delete P.oldtusk; return (await elderFaults({kinds: BD.KINDS, prizes: P, neighbours: BD.NEIGHBOURS})).length > 0; }
+/* the eleven sets' powers and the six keepsakes' fight powers in real played contracts (each set worn whole by a party of
+   its type at its grade, each keepsake worn by one of a party; the run stepped as the game steps it, never a hook called
+   by hand): each must go off within a few contracts, so a gate in run.js that keeps a power from its hook is caught here */
+export const KEEP_FIGHT = ['k_bellrope', 'k_glenleaf', 'k_starshard'];
+export async function liveSets(only){ const out = [], Run = await imp('src/sim/run.js'), I = await imp('src/sim/items.js'), D = await imp('src/sim/setdata.js'), Rg = await imp('src/sim/rng.js'), TY = await imp('src/sim/types.js'), K = await imp('src/sim/keepsakes.js');
+  const { realOpts, gradeSites } = await imp('tools/realopts.mjs'), CUT = {knight: 'plate', paladin: 'plate', berserker: 'leather', ranger: 'leather', rogue: 'leather', mage: 'cloth', warlock: 'cloth', cleric: 'cloth', bard: 'cloth'};
+  const fired = {}, TRIES = 5, cases = G23.concat(MYTHIC).map(id => ({id, pw: D.SETS[id].power, name: `${D.SETS[id].name}'s ${D.SET_POWERS[D.SETS[id].power][0]}`}))
+    .concat(KEEP_FIGHT.map(pw => { const k = K.KEEP_IDS.find(x => K.KEEPSAKES[x].pw === pw); return {keep: k, pw, name: `${K.KEEPSAKES[k].name}'s ${K.KEEP_POWERS[pw][0]}`}; }))
+    .filter(c => !only || only.includes(c.pw));
+  cases.forEach((c, k) => { const S = c.id && D.SETS[c.id], gr = S ? Math.min(8, S.grades[0]) : 4, home = S ? TY.TYPES[S.type].home : ['knight', 'cleric', 'mage', 'ranger'], r = Rg.rng(Rg.hashSeed('r8live', c.pw));
+    for (let t = 0; t < TRIES && !fired[c.pw]; t++){ const heroes = {}, party = [], lv = Math.max(1, gradeSites(gr)[0].level - 6*t);      /* (each try a little under level, so a power wanting a near thing meets one) */
+      for (let i = 0; i < 4; i++){ const cl = home[i % home.length], name = ['Ash', 'Bree', 'Cole', 'Dara'][i], gear = I.starterKit(r, cl, lv);
+        if (S && i < 2) S.pieces.forEach((q, p) => { const it = I.makeSetPiece(r, lv, 0, c.id, p, CUT[cl]); gear[I.slotFor({gear}, it)] = it; });
+        if (c.keep) { const it = K.makeKeepsake(c.keep, I.itemPower(lv, 0, 'leg', r)); gear[I.slotFor({gear, lv}, it)] = it; }
+        heroes[name] = {gear, stress: c.keep === 'bellrope' ? .95 : 0}; party.push({name, cls: cl, lv}); }      /* (the Bell-Rope wants a shaken ally: its party comes in near the edge) */
+      const G = gradeSites(gr), site = G[(k + t) % G.length], run = Run.newRun(Object.assign({seed: 3800 + k*7 + t*13, party, guild: {heroes, bonds: {}}}, realOpts(site, 3800 + k + t, 5), {floors: 2}));
+      while (!run.result && run.t < 5000){ run.events.length = 0; Run.step(run); for (const e of run.events) if (e.type === 'power') fired[e.pid] = (fired[e.pid] || 0) + 1; } } });
+  for (const c of cases) if (!fired[c.pw]) out.push(F('error', 'the north\'s sets', `${c.name} never went off in ${TRIES} played contracts.`, c.keep ? 'src/sim/keepsakes.js' : 'src/sim/armouryfx.js'));
+  out.push(F('info', 'the north\'s sets', `${cases.filter(c => fired[c.pw]).length} of ${cases.length} powers went off in played contracts.`, 'src/sim/armouryfx.js'));
+  return out; }
+/* the epics' keepsakes (R8 G24): each its power, icon, epic and tips; a kind of its own; a keepsake only in an open keepsake
+   slot and nothing else in one; a slot locked below its level. fits: gear.js fitsSlot (the canary hands in one that lets a ring in) */
+export async function keepFaults(fits){ await imp('src/sim/guild.js'); const out = [], bad = what => out.push(F('error', 'the epics\' keepsakes', what, 'src/sim/keepsakes.js'));
+  const K = await imp('src/sim/keepsakes.js'), PW = await imp('src/sim/powers.js'), EP = await imp(at), M = (await imp('src/gfx/atlas-meta.js')).META, GR = await imp('src/sim/gear.js'), TP = await imp('src/view/tips.js'), SD = await imp('src/sim/setdata.js');
+  const f = fits || GR.fitsSlot;
+  for (const id of K.KEEP_IDS){ const D = K.KEEPSAKES[id]; if (!PW.PWR[D.pw]) bad(`${D.name}'s power is not in the library.`); if (!M['ic_keep_' + id]) bad(`${D.name} has no icon.`);
+    if (!EP.EPICS[D.epic]) bad(`${D.name}'s epic ${D.epic} does not exist.`); if (!TP.tipOf('power:' + D.pw)) bad(`${D.name}'s power has no tip.`); }
+  for (const k of ['keepsake', 'keepsakeLocked']) if (!TP.tipOf(k)) bad(`No tip for ${k}.`);
+  const kinds = new Set(Object.values(PW.POWERS).map(P => P[3]).concat(Object.values(SD.SET_POWERS).map(P => P[3])));      /* (run.js reads some kinds by name, e.g. steady) */
+  for (const [id, P] of Object.entries(K.KEEP_POWERS)) if (kinds.has(P[3])) bad(`${id}'s kind ${P[3]} is another power's too.`);
+  const ks = K.makeKeepsake('bellrope', 500), ring = {slot: 'ring', kind: 'ring', rar: 'rare', power: 300, affixes: []};
+  for (const lv of [1, 39, 40, 79, 80]){ const h = {cls: 'knight', lv, gear: {}}, open = K.keepSlotsFor(lv);
+    for (const sl of K.KEEP_SLOTS){ if (f(h, ks, sl) !== open.includes(sl)) bad(`At level ${lv} a keepsake ${open.includes(sl) ? 'does not fit' : 'fits'} ${sl}${open.includes(sl) ? '' : ', locked until ' + K.keepOpenAt(sl)}.`);
+      if (f(h, ring, sl)) bad(`A ring fits the keepsake slot ${sl}.`); }
+    for (const sl of ['ring', 'amulet', 'weapon']) if (f(h, ks, sl)) bad(`A keepsake fits the ${sl} slot.`); }
+  return out; }
+export async function keeps(){ return keepFaults(); }
+/* a keepsake is never lost or doubled: worn through a settled contract (the Steward's tidy and fitting after it), worn by a
+   hero who is let go (it goes to the stash), and in the stash through a lost raid (never carried off) */
+export async function keepLife(){ await imp('src/sim/guild.js'); const out = [], bad = what => out.push(F('error', 'the epics\' keepsakes', what, 'src/sim/keepsakes.js'));
+  const G = await imp('src/sim/guild.js'), H = await imp('src/sim/hall.js'), D = await imp('src/sim/dismiss.js'), V = await imp('src/sim/vault.js'), K = await imp('src/sim/keepsakes.js'), I = await imp('src/sim/items.js');
+  const Re = await imp('src/sim/realm.js'), Tr = await imp('src/sim/trip.js'), Aw = await imp('src/sim/away.js'), CO = await imp('src/sim/company.js'), RN = await imp('src/sim/rng.js');
+  const g = G.newGuild(); g.gold = 1e6; g.rooms.barracks = 1; g.recruits = [{name: 'Tamsin Reed', cls: 'cleric', traits: [], acumen: .5, lv: 42, fee: 1}]; if (H.hire(g, 0) !== 'ok') return [F('error', 'the epics\' keepsakes', 'Could not hire the test hero.', at)];
+  const n = 'Tamsin Reed', give = (id, where) => { const it = K.makeKeepsake(id, 500); it.uid = 'i' + (g.nextItem++); where(it); return it; };
+  give('bellrope', it => { g.heroes[n].gear.keepsake = it; }); give('glenleaf', it => { g.heroes[n].gear.keepsake2 = it; }); give('starshard', it => { g.stash.push(it); });
+  const b = CO.fixCompany(g).members[0]; give('wardknot', it => { g.heroes[b].gear.keepsake = it; });
+  const count = () => { const c = {}; const see = it => { if (it && it.keepsake) c[it.keepsake] = (c[it.keepsake] || 0) + 1; };
+    for (const h of Object.values(g.heroes)) for (const sl of I.ALL_SLOTS) see((h.gear || {})[sl]); (g.stash || []).forEach(see); ((g.company && g.company.pack && g.company.pack.goods) || []).forEach(see); return c; };
+  const want = JSON.stringify({bellrope: 1, glenleaf: 1, starshard: 1, wardknot: 1}), same = what => { const c = count(), k = Object.keys(c).sort(), x = JSON.stringify(Object.fromEntries(k.map(q => [q, c[q]]))); if (x !== want) bad(`After ${what} the keepsakes are ${x}, not one of each.`); };
+  const s = Re.SITES.find(q => q.grade === 2), names = CO.fixCompany(g).members.slice(), gs = G.startOf(g, s, names), o = Tr.contractOpts(g, s), S = Aw.resolveContract(gs, o, RN.hashSeed('keeplife', 1), {}); S.result.won = true; S.ropts = o; G.settle(g, S); same('a settled contract');
+  const r = D.dismissHero(g, n); if (!r.ok) bad(`The test hero could not be let go: ${r.why}`); same('a hero let go');
+  if (V.exposedItems(g).some(it => it.keepsake)) bad('Raiders could carry off a keepsake from the stash.'); same('a raid');
+  return out; }
+export async function canaryKeep(){ await imp('src/sim/guild.js'); const GR = await imp('src/sim/gear.js'); return (await keepFaults((h, it, sl) => GR.fitsSlot(h, it, sl) || (sl === 'keepsake' && it.slot === 'ring'))).length > 0; }
 export async function nrivFaults(wait){ const out = [], bad = what => out.push(F('error', 'the north\'s guilds', what, 'src/sim/northrivals.js'));
   const G = await imp('src/sim/guild.js'), NW = await imp('src/sim/northways.js'), RV = await imp('src/sim/rivals.js'), RH = await imp('src/sim/rivalhall.js'), NR = await imp('src/sim/northrivals.js'), V = await imp('src/sim/vault.js');
   const g = G.newGuild(); g.realm.rank = 'C'; RV.freshRivals(g.realm); NW.northDay(g); NW.northDay(g);
@@ -124,7 +178,7 @@ export async function plays23(D, X, id){ const {fight} = await imp('tools/police
       case 'keepFire': { b.chillT = 9; const d = X.armTake(run, fs[1], b, 'melee', 100, A), hp = b.hp; run.t = 2; X.armStep(run, A); return d < 100 && b.chillT === 0 && b.hp > hp; }
       case 'cutDeep': return deal(h, fs[1], 'fire') && fired('cutDeep') && deal(o, fs[1], 'melee') > 100 && deal(o, fs[2], 'melee') === 100;
       case 'holdDark': { const d = X.armTake(run, fs[1], h, 'melee', 90, A), d2 = X.armTake(run, fs[1], b, 'melee', 90, A); return d < 50 && (big ? d2 < 90 : d2 === 90); }
-      case 'moonFrenzy': { X.armKill(run, h, A); X.armKill(run, h, A); const one = deal(h, fs[1], 'melee'); X.armKill(run, o, A); const two = deal(h, fs[1], 'melee'); return one > 100 && (big ? two > one : two === one); }
+      case 'moonFrenzy': { X.armKill(run, h, A); X.armKill(run, h, A); const one = deal(h, fs[1], 'melee'); run.slain = (run.slain || 0) + 1; X.armStep(run, A); const two = deal(h, fs[1], 'melee'); return one > 100 && (big ? two > one : two === one); }
       case 'readFall': { run.tac = {mark: fs[1].id}; return deal(h, fs[1], 'melee') > 100 && deal(h, fs[2], 'melee') === 100 && (big ? deal(o, fs[1], 'melee') > 100 : deal(o, fs[1], 'melee') === 100); }
       case 'highWater': { run.fightT0 = 0; run.t = 5; b.hp = 60; X.armCast(run, h, h.skills[0], [[b, 40]], A); const early = b.hp; run.t = 35; b.hp = 60; X.armCast(run, h, h.skills[0], [[b, 40]], A);
         return early === 60 && b.hp > 60 && (big ? (o.ward || b.ward || h.ward || 0) > 0 : !(b.ward || o.ward || h.ward)); } }
@@ -153,4 +207,4 @@ export async function mythicFaults(D, X){ const out = [], bad = (what, where) =>
 export async function mythic(){ return mythicFaults(await imp('src/sim/setdata.js'), await imp('src/sim/armouryfx.js')); }
 export async function canaryMythic(){ const D = await imp('src/sim/setdata.js'), X = await imp('src/sim/armouryfx.js'), P = D.SET_POWERS.set_heartwood, was = P[3];
   P[3] = 'nothing_at_all'; try { return !(await playsMythic(D, X, 'heartwood')); } finally { P[3] = was; } }
-if (import.meta.url === `file://${process.argv[1]}`) Promise.all([data(), n7(), canary(), canaryStar(), elders(), canaryElder(), story(), canaryStory(), mythic(), canaryMythic(), g23(), nriv(), canaryNriv()]).then(([a, b, c, c2, e, c3, s8, c4, m, c5, g, nr, c6]) => { a = a.concat(b, e, s8, m, g, nr); c = c && c2 && c3 && c4 && c5 && c6; for (const x of a) console.log(x.sev, x.text); console.log(a.length, 'faults; canary caught:', c); });
+if (import.meta.url === `file://${process.argv[1]}`) Promise.all([data(), n7(), canary(), canaryStar(), elders(), canaryElder(), story(), canaryStory(), mythic(), canaryMythic(), g23(), nriv(), canaryNriv(), keeps(), canaryKeep()]).then(([a, b, c, c2, e, c3, s8, c4, m, c5, g, nr, c6, kp, c7]) => { a = a.concat(b, e, s8, m, g, nr, kp); c = c && c2 && c3 && c4 && c5 && c6 && c7; for (const x of a) console.log(x.sev, x.text); console.log(a.length, 'faults; canary caught:', c); });

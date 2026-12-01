@@ -14,6 +14,7 @@
 
    Entry points: roadEvents(g, dest, leg) when the Company sets out (fired along the way by fireRoad), streetEvent(...)
    each hour the Company is in a place, townEvent(...) once a day for each known place. Seeded and deterministic. */
+import { companyKeeps, KEEP_POWERS } from './keepsakes.js';      // the epics' keepsakes (R8 G24)
 import { markDeed } from './deeds.js';
 import { like, isHealer } from './classes.js';
 import { touchRival, ambushFor, ambushAfter, ambushParty, AMBUSH } from './rivals.js';
@@ -593,7 +594,7 @@ export function fireRoad(g, T, e){
   if (E.id === 'bridgemend' && e.washKey) sawMending(g, e.washKey);
   if (res.hpOf){ T.mods = T.mods || {}; const H = T.mods.hpOf = T.mods.hpOf || {}; for (const [n, f] of Object.entries(res.hpOf)) H[n] = Math.min(H[n] ?? 1, f); }
   const g0 = g.gold, rn0 = g.realm.renown || 0, md0 = party.reduce((a, n) => a + ((g.heroes[n] || {}).mood || 0), 0), dr0 = ((g.town || {}).draughts) || 0;
-  const said = applyFx(g, c, res, {U, grade, T, r, v, place: null});
+  const said = applyFx(g, c, res, {U, grade, T, r, v, place: null, eid: E.id});
   if (said === 'skip') return null;
   const text = fill(res.text, v); g.realm.feed.push({day: dayNo(g), text, good: res.luck > 0 || undefined, bad: res.luck < 0 || undefined}); if (g.realm.feed.length > 80) g.realm.feed.splice(0, g.realm.feed.length - 80);
   // what it came to, for the scene's closing card (view/hud.js sceneCard, iq-m5-064): the line, what was gained or lost,
@@ -694,7 +695,7 @@ function applyFx(g, c, res, o){
   if (F.book){ gainBook(g, rng(hashSeed('roadbook', (o.T && o.T.start) | 0, g.realm.seed)), `A hermit on the road to ${o.v.dest}`); return 'skip'; }
   if (F.mood) for (const n of party) g.heroes[n].mood = clamp((g.heroes[n].mood || 0) + F.mood, -1, 1);
   if (F.heroMood && res.hero && g.heroes[res.hero]) g.heroes[res.hero].mood = clamp((g.heroes[res.hero].mood || 0) + F.heroMood, -1, 1);
-  if (F.gold){ const v = Math.round(F.gold*o.U), paid = v < 0 ? -Math.min(g.gold, -v) : v; move(g, paid, 'quests', 'other'); o.v.gold = Math.abs(paid); if (o.L && o.L.tally) o.L.tally.gold += paid; }
+  if (F.gold){ const v = Math.round(F.gold*o.U*(F.gold < 0 && o.eid === 'toll' && companyKeeps(g, 'caravanSeal') ? 1 - KEEP_POWERS.k_caravanseal[5][0] : 1)),      /* (the Caravan-Master's Seal: a toll cheaper, R8 G24) */ paid = v < 0 ? -Math.min(g.gold, -v) : v; move(g, paid, 'quests', 'other'); o.v.gold = Math.abs(paid); if (o.L && o.L.tally) o.L.tally.gold += paid; }
   if (F.renown) R.renown = (R.renown || 0) + F.renown*Math.max(1, o.grade);
   if (F.regard && o.rec) addRegard(o.rec, F.regard);
   if (F.rep) addRep(g, c.houseKey, F.rep, 'event');

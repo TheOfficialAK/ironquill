@@ -8,6 +8,7 @@
    - summer (Highsun to Reaping): the travelling fairs pitch their tents a little more often.
    Time away counts them too (the same journeys and prices). Pure readings of the day: no stream, no state but the note of
    the last season told. The north's high passes (Frostmoot to Candlemark) come with the north. */
+import { companyKeeps } from './keepsakes.js';      // the Hoarfast Ward-Knot (R8 G24)
 import { hookNow } from './talkhook.js';      /* told to the talk hook (TK, iq-m5-307) */
 import { dateOf, MONTHS } from './calendar.js';
 import { rankIndex } from './ranks.js';
@@ -22,14 +23,14 @@ export const yearOn = g => !!(g && g.realm && rankIndex(g.realm.rank || 'F') >= 
 export function yearNow(g){ if (!yearOn(g)) return {}; const D = dateOf(day(g)), m = D.month;
   return {winter: m >= 9, thaw: m === 0 && D.day <= YEAR.thawDays, harvest: m === 5 || m === 6, summer: m >= 3 && m <= 5, month: m}; }
 /* the journeys' cache key part (sim/roads.js roadsKey): changes only when the roads' pace does */
-export const yearKey = g => { const N = yearNow(g); return N.winter ? ':w' : N.thaw ? ':t' : ''; };
+export const yearKey = g => { const N = yearNow(g); return N.winter ? (companyKeeps(g, 'frostWard') ? ':wk' : ':w') : N.thaw ? ':t' : ''; };
 const GROUND = new Map();
 function groundOf(a, b){ const k = a < b ? a + '|' + b : b + '|' + a; if (GROUND.has(k)) return GROUND.get(k); const A = NODES[a], B = NODES[b]; let v = null;
   if (A && B){ const gs = [.3, .5, .7].map(t => groundAt(A[0] + (B[0] - A[0])*t, A[1] + (B[1] - A[1])*t)); v = gs.some(q => YEAR.hardGround.includes(q)); }
   GROUND.set(k, v); return v; }
 /* a stretch of road's pace this day (sim/roads.js roadK): foot and coach only */
 export function yearRoadK(g, a, b, mode){ if ((mode !== 'foot' && mode !== 'coach') || a == null || b == null) return 1; const N = yearNow(g); let k = 1;
-  if (N.winter) k *= groundOf(a, b) ? YEAR.hard : YEAR.winter;
+  if (N.winter && !companyKeeps(g, 'frostWard')) k *= groundOf(a, b) ? YEAR.hard : YEAR.winter;      // shortcut: the Hoarfast Ward-Knot (R8 G24) lifts winter on the guild's roads as reckoned here, the squads' and couriers' too; give roadK the traveller to keep it to the Company
   if (N.thaw){ const s = stretchById(a < b ? `${a}|${b}` : `${b}|${a}`) || stretchById(`${a}|${b}`) || stretchById(`${b}|${a}`); if (s && s.river && !s.river.broad) k *= YEAR.thaw; }
   return k; }
 /* a price this day (sim/services.js priceK): bread and supplies cheaper at harvest, everything a little dearer in winter */
