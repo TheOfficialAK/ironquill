@@ -2376,10 +2376,13 @@ export const MODELS = {
   // a rock overhang: a shelf of the country's stone over a dry hollow (the mountains and the Frostspine; basalt in the
   // Reach); v 0 grey stone, 1 basalt, 2 snow lying on its top
   overhang: (v) => { const k = v % 3, m = k === 1 ? 'rbasalt' : 'rstone2', m2 = k === 1 ? 'basalt' : 'rstone3', s = [];
-    s.push(ell(1.5, 1.62, 0, 1.5, .42, 44, m), ell(.45, 1.25, 0, .45, .55, 26, m2), ell(2.55, 1.2, 0, .45, .6, 30, m2), ell(1.5, 1.05, 37, 1.38, .62, 5, m), ell(1.1, .9, 33.5, .5, .3, 2.5, m2));      // the crag, its shoulders, the shelf jutting out over the hollow
+    const J = [.04, -.06, .08, -.03, .05, -.07, .02];      // each course's own jag (no die: the same rock every time)
+    for (let c = 0; c < 6; c++){ const z0 = c*7, y0 = 1.25 + J[c] + (c > 3 ? .12 : 0); s.push(box(.08 + J[c + 1]*2, y0, z0, 2.92 - J[c]*2, 1.98, z0 + 7.4, c % 2 ? m2 : m)); }      // the crag's back face, laid in strata
+    for (const [x0, x1, top] of [[0, .82, 24], [2.2, 3, 29]]) for (let c = 0; c*6 < top; c++) s.push(box(x0 + (x0 ? 0 : c*.05), .7 + c*.05, c*6, x1 - (x0 ? c*.05 : 0), 1.4, Math.min(top, c*6 + 6.4), c % 2 ? m : m2));      // its shoulders, stepping back as they rise
+    s.push(box(.18, .55, 33, 2.82, 1.62, 38, m), box(.34, .42, 34, 1.05, .6, 37.4, m2), box(1.6, .38, 33.6, 2.4, .58, 37.8, m2), box(1.05, .5, 32.2, 1.6, .62, 33.4, m2));      // the shelf jutting out over the hollow, its front broken
     s.push(ell(1.5, 1.45, 0, 1.05, .25, 2, 'soot', {noLine: true, noShadow: true}));      // the dry, dark ground under it
     for (const [x, y, r] of [[.6, .4, .16], [2.4, .3, .2], [1.9, .75, .12]]) s.push(ell(x, y, 1.6, r, r*.8, 3, m2));
-    if (k === 2) s.push(ell(1.5, 1.15, 42, 1.25, .55, 2.5, 'snow', {noLine: true}), ell(1.5, 1.7, 43.5, 1.2, .3, 2, 'snow', {noLine: true}));
+    if (k === 2) s.push(box(.24, .6, 38, 2.76, 1.6, 39.6, 'snow', {noLine: true}), box(.2, 1.3, 42, 2.8, 1.96, 43.6, 'snow', {noLine: true}));      // snow lying on the shelf and the crag's top
     return {w: 3, h: 2, solids: s, dims: {clear: 31}}; },
   // a dungeon's way in, seen from its camp, by the site's kind (v): 0 a cave mouth in a rock bank, 1 a barrow's stone door
   // in its mound, 2 a crypt's stair house, 3 a mine's timbered adit, 4 a ruined tower's door, 5 a broken arch over steps
