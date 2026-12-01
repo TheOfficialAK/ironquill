@@ -24,7 +24,12 @@ export function snapGlobals(){ const own = new Map(Object.getOwnPropertyNames(gl
     Date.now = now; if (perf && globalThis.performance) globalThis.performance.now = perf; }; }
 /* run fn with Math.random on the check's own stream (the same however the checks are scheduled), isolated from the
    checks before and after it, then put everything back */
-export async function withSeed(id, fn){ const back = snapGlobals(); Math.random = stream(seedFor(id)); Date.now = checkClock(id); try { return await fn(); } finally { Math.random = RANDOM; back(); } }
+export async function withSeed(id, fn){ const back = snapGlobals(), lists = await snapLists(); Math.random = stream(seedFor(id)); Date.now = checkClock(id); try { return await fn(); } finally { Math.random = RANDOM; back(); lists(); } }
+/* the world's shared lists a check's guild fills (src/sim/changes.js syncDyn lists the north's places, dyn sites and
+   places): put back as they were, so a check that reads PLACES never sees another check's guild's north */
+const SRC = new URL('../../src/', import.meta.url).href;
+async function snapLists(){ const W = await import(SRC + 'sim/world.js'), R = await import(SRC + 'sim/realm.js'), was = [W.PLACES, R.SITES].map(a => [a, a.slice()]);
+  return () => { for (const [a, s] of was) a.splice(0, a.length, ...s); }; }
 /* the check's own clock: a fresh guild seeds its realm from Date.now (src/sim/guild.js), so the clock is the check's too.
    It starts at the same moment for the same check and moves a microsecond a reading, never by the wall: a budget
    counted on it (a contract resumed within its milliseconds) runs to its own end, the same every time */
