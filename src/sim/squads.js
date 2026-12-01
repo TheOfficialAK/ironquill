@@ -214,6 +214,7 @@ export function squadsHour(g, know){
     if (T){
       if (!T.recalled && !T.settled && (g.clock || 0) >= T.done && T.hold){ T.settled = true; }      // (a town held for the night, settled by sim/cultwarn.js squadHolds; no raid came: home again)
       if (!T.recalled && !T.settled && (g.clock || 0) >= T.done){ if (T.sq){ if (finishQuest(g, q, know)) settled = true; } else { settleSquad(g, q, know); settled = true; } }
+      if (q.huntNext && T.settled && !T.hunt && gearHold(g, q.huntNext.party)) q.huntNext = null;      // (its gear worn past fit by the contract just done: it goes home as it would have, never on to the hunt or raid)
       if (q.huntNext && T.settled && !T.hunt){ q.trip = Object.assign(q.huntNext, {start: Math.max(q.huntNext.start, Math.min(g.clock || 0, q.huntNext.arrive))}); q.huntNext = null; continue; }      // its contract done, it rides from there to the hunt it was called to (sim/squadway.js, iq-m5-332)
       if ((g.clock || 0) >= T.end){ noteBack(g, {names: (T.party || q.members || []).filter(n => g.heroes[n]), from: 'squad', squad: q.name, since: T.start, won: q.lastWon});      // (home to the Quarter: for the talk, iq-m5-202)
         q.trip = null; q.readyAt = (g.clock || 0) + REST[(g.charter || {}).care || 'Balanced']*HOUR*(1 - relicPower(g, 'rest')) + (q.resting ? PURSE.rest*DAY : 0); }      // (a squad home from a loss with its purse near empty rests a while longer, on half a wage: sim/steward.js)

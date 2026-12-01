@@ -17,6 +17,7 @@ import { pathBetween, legHours, placeName, placePt } from './company.js';
 import { withNights, reversePath, hourOfClock } from './travel.js';
 import { fixSquads, squadAt } from './squads.js';
 import { injured } from './hall.js';
+import { heldByGear } from './wear.js';
 
 export const WAY = {near: 4};      /* hours: a squad this near the Company travels with it */
 
@@ -28,7 +29,7 @@ export function cut(p, f0, f1){
   for (let i = 1; i < p.length; i++){ acc += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (acc > a + 1e-6 && acc < b - 1e-6) out.push(p[i].slice(0, 2)); }
   out.push(along(p, f1).slice(0, 2)); return out; }
 const same = (a, b) => a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 1.5;
-const fitOf = (g, names) => (names || []).filter(n => g.heroes[n] && !injured(g, g.heroes[n]));
+const fitOf = (g, names) => (names || []).filter(n => g.heroes[n] && !injured(g, g.heroes[n]) && !heldByGear(g, n));      // gear worn past fit stays home, as squads.js does
 
 /* where a squad can start a way from: {pts (from where it stands to a node), hours (to walk them), node, at (when it
    starts walking), word, kind}; null when it cannot come */
